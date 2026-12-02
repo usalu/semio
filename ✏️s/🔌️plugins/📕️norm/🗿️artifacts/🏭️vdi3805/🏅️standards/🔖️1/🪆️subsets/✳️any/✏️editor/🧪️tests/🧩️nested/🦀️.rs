@@ -62,6 +62,7 @@ fn a_rendered_product_row_removes_its_owned_identity_without_mutating_the_origin
     assert!(messages.is_empty(), "typed removal diagnostics: {messages:?}");
     let mut expected = original.clone();
     expected.pointer_mut(&pointer).and_then(serde_json::Value::as_array_mut).expect("independent collection").remove(0);
+    expected.pointer_mut("/index/entries").and_then(serde_json::Value::as_array_mut).expect("derived index").retain(|entry| entry["productId"] != id);
     assert_eq!(serde_json::to_value(&changed).expect("changed document"), expected);
     assert_eq!(serde_json::to_value(&document).expect("unchanged original"), original);
 }

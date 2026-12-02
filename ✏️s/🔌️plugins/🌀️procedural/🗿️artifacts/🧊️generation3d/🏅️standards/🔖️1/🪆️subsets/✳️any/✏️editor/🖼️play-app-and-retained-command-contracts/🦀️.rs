@@ -303,7 +303,6 @@ mod work_frame_size_laws {
             ("Generation3dPreviewCommandWork", size_of::<Generation3dPreviewCommandWork>()),
             ("Emit", size_of::<Emit<Generation3dMutation, Generation3dConfigMutation, NoDraftMutation>>()),
         ];
-        eprintln!("[work-frame-sizes] {frames:?}");
         assert!(frames[0].1 <= 64 * 1024, "{frames:?}");
         assert!(frames[0].1 <= 1024 * 1024, "the work frame fits one close release grant: {frames:?}");
     }

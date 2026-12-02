@@ -323,11 +323,13 @@ gitTest("the configuration is normalised through git, keeps remotes, drops a for
  expect(value("maintenance.auto")).toBe("false");expect(value("core.logallrefupdates")).toBe("true");expect(value("core.symlinks")).not.toBeNull();expect(value("commit.template")).toBeNull();
  expect(value("remote.origin.url")).toBe("https://example.test/r.git");expect(value("user.name")).toBe("kept");
  expect(await normaliseGitConfigV1(root,"linux")).toEqual([]);
- expect(await normaliseGitConfigV1(root,"darwin")).toEqual(["core.precomposeunicode"]);
+ expect(await normaliseGitConfigV1(root,"darwin")).toEqual(["core.fsmonitor","core.precomposeunicode"]);
+ expect(value("core.fsmonitor")).toBe("true");
  expect(await normaliseGitConfigV1(root,"win32")).toEqual(["core.filemode","core.longpaths"]);
  expect(value("core.safecrlf")).toBe("false");expect(value("core.eol")).toBe("lf");expect(value("core.protectntfs")).toBe("true");expect(value("core.protecthfs")).toBe("true");
  mkdirSync(join(root,"tpl"));writeFileSync(join(root,"tpl","t.txt"),"");cli(root,["config","commit.template",join(root,"tpl","t.txt")]);
- expect(await normaliseGitConfigV1(root,"linux")).toEqual(["core.filemode"]);
+ expect(await normaliseGitConfigV1(root,"linux")).toEqual(["core.filemode","core.fsmonitor"]);
+ expect(value("core.fsmonitor")).toBe("false");
  expect(value("commit.template")).toBe(join(root,"tpl","t.txt"));
 });
 

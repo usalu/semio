@@ -31,7 +31,7 @@ test("the predicate names a path below the directory, in either separator, and n
 
 test("every kind the schema declares is a fact that observes the filesystem, and every such kind of the verifier is declared",async()=>{
  const text=await Bun.file(new URL("../../../🟨️.mjs",import.meta.url)).text(),block=text.slice(text.indexOf("const facts = {"),text.indexOf("\n};",text.indexOf("const facts = {"))),found=[...block.matchAll(/^\s{2}(\w+):/gmu)].map(match=>match[1]!);
- const other=new Set(["stamp","closure","registry","resolve"]);
+ const other=new Set(["stamp","closure","registry","resolve","global"]);
  expect([...new Set([...found.filter(kind=>!other.has(kind)),"file"])].sort()).toEqual([...kinds].sort());
 });
 

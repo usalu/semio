@@ -63,14 +63,14 @@ impl DatabaseCreateCatalogBackingLedger {
 }
 
 #[derive(Clone, Copy)]
-struct DatabaseCreateCatalogAdmissionSlot {
+pub(super) struct DatabaseCreateCatalogAdmissionSlot {
     pub generation: u64,
     pub occupied: bool,
 }
 
 const EMPTY_DATABASE_CREATE_CATALOG_SLOT: DatabaseCreateCatalogAdmissionSlot = DatabaseCreateCatalogAdmissionSlot { generation: 0, occupied: false };
 
-struct DatabaseCreateCatalogAdmissionState {
+pub(super) struct DatabaseCreateCatalogAdmissionState {
     pub slots: [DatabaseCreateCatalogAdmissionSlot; DATABASE_CREATE_CATALOG_SLOTS],
     pub items: u64,
     pub bytes: u64,

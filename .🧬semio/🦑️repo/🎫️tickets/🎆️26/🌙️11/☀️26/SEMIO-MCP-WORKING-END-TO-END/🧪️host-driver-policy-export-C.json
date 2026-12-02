@@ -1,0 +1,43 @@
+{
+  "admission": {
+    "maximumItems": 2048,
+    "maximumCopyBytes": 67108864,
+    "maximumCapacityBytes": 134217728,
+    "maximumReleaseBytes": 536870912,
+    "maximumDepth": 64
+  },
+  "drive": {
+    "maximumItems": 262144,
+    "maximumCopyBytes": 67108864,
+    "maximumCapacityBytes": 134217728,
+    "maximumReleaseBytes": 536870912,
+    "maximumDepth": 64
+  },
+  "wake": {
+    "maximumItems": 2048,
+    "maximumCopyBytes": 67108864,
+    "maximumCapacityBytes": 134217728,
+    "maximumReleaseBytes": 536870912,
+    "maximumDepth": 64
+  },
+  "operation": {
+    "maximumItems": 480000000,
+    "maximumCopyBytes": 30000000000,
+    "maximumCapacityBytes": 2147483648,
+    "maximumReleaseBytes": 2147483648,
+    "maximumDepth": 64
+  },
+  "root": {
+    "operation": 71,
+    "generation": 3,
+    "turnFuel": 262144,
+    "operationFuel": 40000000000,
+    "maximumTurnMicroseconds": 2000000,
+    "turnExecutionFuel": 1000000,
+    "operationExecutionFuel": 500000000000,
+    "maxEffects": 256,
+    "maxPatchBytes": 1048576,
+    "maxFrames": 256,
+    "maximumLifetimeMicroseconds": 86400000000
+  }
+}

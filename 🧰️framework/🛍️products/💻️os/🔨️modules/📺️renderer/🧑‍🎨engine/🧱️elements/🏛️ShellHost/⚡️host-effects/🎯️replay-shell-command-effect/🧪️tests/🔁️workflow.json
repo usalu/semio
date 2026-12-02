@@ -1,0 +1,42 @@
+[
+  {
+    "name": "warm",
+    "warm": true,
+    "outcome": "active",
+    "current": true,
+    "ready": true,
+    "requests": 0
+  },
+  {
+    "name": "cold",
+    "warm": false,
+    "outcome": "active",
+    "current": true,
+    "ready": true,
+    "requests": 1
+  },
+  {
+    "name": "unavailable",
+    "warm": false,
+    "outcome": "unavailable",
+    "current": true,
+    "ready": false,
+    "requests": 1
+  },
+  {
+    "name": "cancelled",
+    "warm": false,
+    "outcome": "cancelled",
+    "current": true,
+    "ready": false,
+    "requests": 1
+  },
+  {
+    "name": "retired",
+    "warm": false,
+    "outcome": "active",
+    "current": false,
+    "ready": false,
+    "requests": 1
+  }
+]

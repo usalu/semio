@@ -42,7 +42,7 @@ pub const ROOT: &str = "puzzle3d-play-document";
 pub fn definition() -> PanelTabDefinition {
     PanelTabDefinition {
         kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()),
-        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"),
+        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Dokument"),
         group: PanelGroup::Workbench,
         body_key: Some(BODY_KEY.into()),
         children: Vec::new(),

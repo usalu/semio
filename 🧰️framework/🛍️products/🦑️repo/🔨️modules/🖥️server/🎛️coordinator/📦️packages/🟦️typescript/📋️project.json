@@ -2,6 +2,11 @@
   "name": "@semio-tech/repo-coordinator",
   "$schema": "../../../../📚️library/🏗️build/🧬️schema/📋️project/🔣️.json",
   "sourceRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator",
+  "metadata": {
+    "semio": {
+      "vitestConfigs": ["{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"]
+    }
+  },
   "namedInputs": {
     "default": [
       "{projectRoot}/**/*",

@@ -4,6 +4,14 @@ use super::*;
 use semio_plugin_child::ChildContentRetirement;
 use semio_framework::Fault;
 
+/// 📦️ Most one-item cleanup units one driver turn batches inside its grant, so retiring a long history costs a bounded number of turns per operation.
+const TIME_TRAVEL_UNIT_BATCH: usize = 64;
+
+/// 🧮️ The part of `grant` a turn still holds after it already spent `spent`.
+fn grant_left(grant: RetainedCloneGrant, spent: RetainedCloneProgress) -> RetainedCloneGrant {
+    RetainedCloneGrant { maximum_items: grant.maximum_items.saturating_sub(spent.copied_items), maximum_copy_bytes: grant.maximum_copy_bytes.saturating_sub(spent.copied_bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.saturating_sub(spent.released_bytes), ..grant }
+}
+
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> TimeTravelCtx<'ctx, A, M, X> {
     /// ⏯️ One bounded driver turn (≤ [`TIME_TRAVEL_TURN_WALL_US`], design §20.14): owed scope, retirement, base watch, one
     /// replay slice, one authoring slice and one deferred-reprojection slice, all against ONE wall deadline taken when the
@@ -21,15 +29,36 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             self.flush_time_travel_ui_dirty();
             return Ok(());
         }
-        if let TimeTravelStoreOutput::OriginalProgress(progress) = self.time_travel_run(TimeTravelStoreCommand::CloseOriginalSources { grant }, Some(cx)).await? {
-            if progress != RetainedCloneProgress::default() {
-                assert!(self.time_travel.command_receipt.is_none());
-                self.time_travel.command_receipt = Some((grant, progress));
-                return Ok(());
-            }
+        let mut closed = RetainedCloneProgress::default();
+        for _ in 0..grant.maximum_items.min(TIME_TRAVEL_UNIT_BATCH) {
+            let left = grant_left(grant, closed);
+            if left.maximum_items == 0 { break }
+            let command = TimeTravelStoreCommand::CloseOriginalSources { grant: left };
+            let output = if self.time_travel.document.original_sources_close_pending() {
+                self.time_travel.document.run(&mut self.stores.store, command, Some(cx))?
+            } else if self.time_travel.member.as_ref().and_then(|member| member.owners.as_deref()).is_some_and(TimeTravelOwners::original_sources_close_pending) {
+                self.time_travel_run(command, Some(cx)).await?
+            } else {
+                break;
+            };
+            let progress=match output {
+                TimeTravelStoreOutput::OriginalProgress(progress)=>progress,
+                TimeTravelStoreOutput::OriginalReceivingProgress(_) if closed == RetainedCloneProgress::default()=>return Ok(()),
+                TimeTravelStoreOutput::OriginalReceivingProgress(_)=>break,
+                TimeTravelStoreOutput::OriginalCloseRefused(failure)=>return Err(failure.into()),
+                _=>break,
+            };
+            if progress == RetainedCloneProgress::default() { break }
+            closed = closed.saturating_add(progress);
+            if cx.should_yield() { break }
+        }
+        if closed != RetainedCloneProgress::default() {
+            assert!(self.time_travel.command_receipt.is_none());
+            self.time_travel.command_receipt = Some((grant, closed));
+            return Ok(());
         }
         let preview_closing = self.time_travel.owners().any(TimeTravelOwners::original_sources_close_pending);
-        if self.time_travel.finalize_outcome.is_some(){self.drive_time_travel_finalize_outcome(cx)?;return Ok(())}
+        if self.time_travel.finalize_outcome.is_some(){self.drive_time_travel_finalize_outcome(grant, cx)?;return Ok(())}
         if self.time_travel.owners().any(TimeTravelOwners::finalizing)&&!(self.time_travel.authoring.as_ref().is_some_and(|owner|!owner.closing)&&self.time_travel.document.admitting_report()){let before=(cx.retained_progress(),cx.original_work_units_spent());let output=self.time_travel_run(TimeTravelStoreCommand::StepCommit,Some(cx)).await?;let progressed=before!=(cx.retained_progress(),cx.original_work_units_spent());match output{TimeTravelStoreOutput::Committed(outcome)=>if outcome!=TimeTravelCommit::Pending{self.time_travel.finalize_outcome=Some(outcome);self.time_travel.unfunded_turns=0;}else if observe_turn_funding(&mut self.time_travel.unfunded_turns,progressed){return Err(semio_framework_job::OriginalTurnFailure::from(time_travel_underfunded()).into())},TimeTravelStoreOutput::CommitRefused(failure)=>return Err(failure.into()),_=>unreachable!("original finalize command output")};return Ok(())}
         if self.drive_original_discard_command_context(grant,cx)?{return Ok(())}
         if self.drive_original_review_children(grant)?{return Ok(())}
@@ -39,7 +68,20 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         self.prepare_time_travel_patch().await?;
         self.flush_time_travel_ui_dirty();
-        if self.time_travel_retire_step_context(grant,cx)?.is_some() || preview_closing {
+        let mut retired = RetainedCloneProgress::default();
+        let mut retiring = false;
+        for _ in 0..grant.maximum_items.min(TIME_TRAVEL_UNIT_BATCH) {
+            let left = grant_left(grant, retired);
+            if left.maximum_items == 0 { break }
+            let before = (cx.retained_progress(), cx.original_work_units_spent());
+            let Some(step) = self.time_travel_retire_step_context(left, cx)? else { break };
+            retiring = true;
+            let progress = step.progress();
+            retired = retired.saturating_add(progress);
+            if progress == RetainedCloneProgress::default() && before == (cx.retained_progress(), cx.original_work_units_spent()) { break }
+            if cx.should_yield() { break }
+        }
+        if retiring || preview_closing {
             return Ok(());
         }
         let moved = self.watch_time_travel_base(identity).await?;
@@ -199,11 +241,40 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 }
 
 impl<'ctx,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceExtension> TimeTravelCtx<'ctx,A,M,X>{
+ /// 🪆️ Updates the parent view from the exact published child before the session returns to its live render.
+ fn publish_finalized_child(&mut self, generation: u64, revision: [u8; 32], maximum: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    let Some(member) = self.time_travel.member.as_mut() else { return Ok(true); };
+    if member.finalized_projection { return Ok(true); }
+    let key = member.key.borrowed();
+    let composition = &mut self.child_composition;
+    let next_generation = composition.child_content_generation.checked_add(1)
+        .ok_or_else(|| Fault::from("time-travel child publication generation exhausted"))?;
+    if !composition.child_content_retirements.can_insert(next_generation) { return Ok(false); }
+    let entry = composition.children.member(key).ok_or_else(|| Fault::from("time-travel child publication lost its exact live member"))?;
+    let grant = cx.retained_grant().restricted_by(maximum);
+    let Some((replacement, work)) = cx.with_original_effect(grant, |_, effect| {
+        composition.child_content_root.replace_committed_member(key, &entry.member, generation, revision, effect)
+    })? else { return Ok(false); };
+    cx.consume_work(work);
+    let Some((next, progress)) = replacement? else { return Ok(false); };
+    cx.consume_retained(progress)?;
+    let previous = std::mem::replace(&mut *composition.child_content_root, next);
+    composition.child_content_retirements.insert_admitted(next_generation, ChildContentRetirement::new(previous, false));
+    composition.child_content_generation = next_generation;
+    member.finalized_projection = true;
+    Ok(true)
+ }
+
  /// 🧾️ Session completion retains the original accepted payloads in paid retirement before publishing its empty local state.
- fn drive_time_travel_finalize_outcome(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+ fn drive_time_travel_finalize_outcome(&mut self, grant: RetainedCloneGrant, cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
   use semio_framework_value::retirement::controlled::ControlledRetirement;
   use semio_framework_time_travel::TimeTravelSession;
   let Some(outcome)=self.time_travel.finalize_outcome else{return Ok(())};if self.time_travel.authoring_finalization{let d=RetirementDemand{copy_bytes:size_of::<TimeTravelCommit>()+size_of::<bool>(),depth:1,..Default::default()};let mut done=false;semio_framework_job::close_original_retained_step(cx,d,|_|{self.time_travel.finalize_outcome=None;self.time_travel.authoring_finalization=false;done=true;semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})),work:1}})?;if done{self.history.invalidate_cache();self.note_time_travel_changed(matches!(outcome,TimeTravelCommit::Finalized{..}),true);}return Ok(())}let success=matches!(outcome,TimeTravelCommit::Finalized{..});let code=match outcome{TimeTravelCommit::Stale=>TimeTravelRefusal::Stale.code(),TimeTravelCommit::Blocked=>TimeTravelRefusal::Blocked.code(),_=>TIME_TRAVEL_COMMIT_FAILED_CODE};
+  if let TimeTravelCommit::Finalized { receipt } = outcome {
+      if receipt.applies_to_head && !self.publish_finalized_child(receipt.generation_after, receipt.revision, grant, cx)? {
+          return Ok(());
+      }
+  }
   let d=RetirementDemand{copy_bytes:2*size_of::<TimeTravelSession>()+size_of::<ControlledRetirement<TimeTravelSession>>()+size_of::<TimeTravelCommit>()+if success{0}else{code.len()},capacity_bytes:if success{0}else{code.len()},depth:1,..Default::default()};
   let mut completed = false;
   semio_framework_job::close_original_retained_turn(cx,d,|_|{

@@ -18,11 +18,13 @@ pub use ledger_types::*;
 
 #[path = "🗺️gis-map-undo/🦀️.rs"]
 mod gis_map_undo;
-pub use gis_map_undo::*;
+pub use gis_map_undo::{GisMapApprovalUndoAdmissionV1, GisMapApprovalUndoRecoveryV1, GisMapApprovalUndoTargetV1};
 
 #[path = "✅️approvals/🦀️.rs"]
 mod approvals;
-pub(crate) use approvals::*;
+pub use approvals::InferenceApprovalReconciliationV1;
+#[cfg(test)]
+use approvals::last_approval_reconciliation_conflict;
 
 #[path = "🎬️job-lifecycle/🦀️.rs"]
 mod job_lifecycle;

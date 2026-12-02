@@ -14,10 +14,12 @@ import{machinePathV1}from"../../../../../../../../../🔨️modules/🏃️proce
 import{NX_CACHE_POLICY_V1}from"../../../../../⚡️caching/🚀️bootstrap/📊️nx-cache/🟦️.ts";
 import{cacheStatusMetricsSourcesV1,fleetMetricsSourcesV1,metricsScratchPathV1,schedulerMetricsSourcesV1,startFleetMetricsThreadV1,startFleetMetricsV1,startFleetScopeMetricsV1}from"../🟦️.ts";
 import{readRingFileV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
+import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 /** 📈️ Contract: the product sources read the unit, offload, content store and remote cache counters and the origin files of the fleet store as the collectors expect them, and answer null for what is missing or stale.
  * @see ../🟦️.ts */
 const NOW=1_800_000_000_000,roots:string[]=[],saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+const settled=async(store:string):Promise<string>=>{await storeGateV1.settle(store);return store;};
 const scratch=(name:string):string=>{const path=mkdtempSync(join(tmpdir(),`fleet-metrics-${name}-`));roots.push(path);return path;};
 beforeAll(()=>{process.env.SEMIO_MACHINE_STATE_DIRECTORY=scratch("state");});
 afterAll(()=>{if(saved===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;else process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;for(const path of roots)rmSync(path,{recursive:true,force:true});});
@@ -41,8 +43,8 @@ function fixture(origin:string,publisher:string=origin){
  return {root,store,environment:{SEMIO_FLEET_STORE_ROOT:store,SEMIO_CAS_ROOT:cas},host,own};
 }
 
-test("the product sources read every counter file and every origin file of the store",()=>{
- const f=fixture("g1-t"),sources=fleetMetricsSourcesV1({root:f.root,environment:f.environment,origin:"g1-t",now:()=>NOW,directory:f.host});
+test("the product sources read every counter file and every origin file of the store",async()=>{
+ const f=fixture("g1-t");await settled(f.store);const sources=fleetMetricsSourcesV1({root:f.root,environment:f.environment,origin:"g1-t",now:()=>NOW,directory:f.host});
  expect(sources.unitCounters!()).toEqual({localHit:2,remoteHit:1,miss:3,stored:1,skipped:9});
 
  expect(sources.cacheCounters!()).toEqual({localHit:4,localMiss:1,bytes:12345});
@@ -59,8 +61,8 @@ test("the product sources read every counter file and every origin file of the s
  expect(sources.journal!()).toEqual({events:99,bytes:4096});
 });
 
-test("a remote cache of another machine, stale pool and slice files and a missing store are gaps, never zeros; a store that has counted nothing yet has zero local hits and misses",()=>{
- const f=fixture("g1-t","g1-server"),stale=fleetMetricsSourcesV1({root:f.root,environment:f.environment,origin:"g1-t",now:()=>NOW+10*60_000,directory:f.host});
+test("a remote cache of another machine, stale pool and slice files and a missing store are gaps, never zeros; a store that has counted nothing yet has zero local hits and misses",async()=>{
+ const f=fixture("g1-t","g1-server");await settled(f.store);const stale=fleetMetricsSourcesV1({root:f.root,environment:f.environment,origin:"g1-t",now:()=>NOW+10*60_000,directory:f.host});
  expect(stale.remoteCache!()!.groups.ac!.hits,"the counts are this machine's own client counts, whichever machine serves the cache").toBeGreaterThanOrEqual(5);expect(stale.pool!()).toBeNull();expect(stale.phase!()).toBeNull();expect(stale.facts!()).toBeNull();
 
  process.env.SEMIO_MACHINE_STATE_DIRECTORY=scratch("state2");
@@ -68,8 +70,8 @@ test("a remote cache of another machine, stale pool and slice files and a missin
  expect(none.pool!()).toBeNull();expect(none.ready!()).toBeNull();expect(none.journal!()).toBeNull();expect(none.remoteCache!()!.groups.ac).toEqual({hits:0,misses:0,puts:0,conflicts:0,refused:0});expect(none.cacheCounters!(),"no counter file yet means no event yet: zero hits and misses, so the first event of the machine is counted").toEqual({localHit:0,localMiss:0});expect(none.facts!()).toBeNull();
 });
 
-test("a collector fed by the product sources writes the deltas of the counters into the rings of the machine",()=>{
- const f=fixture("g1-t"),directory=scratch("rings"),sources=fleetMetricsSourcesV1({root:f.root,environment:f.environment,origin:"g1-t",now:()=>NOW,directory:f.host});
+test("a collector fed by the product sources writes the deltas of the counters into the rings of the machine",async()=>{
+ const f=fixture("g1-t");await settled(f.store);const directory=scratch("rings"),sources=fleetMetricsSourcesV1({root:f.root,environment:f.environment,origin:"g1-t",now:()=>NOW,directory:f.host});
  const collector=createFleetMetricsCollectorV1({directory,sources});
  collector.step(NOW);
  for(let index=0;index<4;index++)countUnitV1(f.root,"miss");countUnitV1(f.root,"localHit");
@@ -96,8 +98,8 @@ test("the scheduler source counts the executions it holds and the units offloade
  expect(cacheStatusMetricsSourcesV1({usage:()=>null}).remoteCacheStatus!()).toBeNull();
 });
 
-test("a fleet-scope service starts its collector, the first sample is written and the last window is published below fleet/metrics/<source> when it stops",()=>{
- const store=scratch("fleetstore"),host=scratch("fleethost"),abort=new AbortController(),lines:string[]=[];
+test("a fleet-scope service starts its collector, the first sample is written and the last window is published below fleet/metrics/<source> when it stops",async()=>{
+ const store=await settled(scratch("fleetstore")),host=scratch("fleethost"),abort=new AbortController(),lines:string[]=[];
  const environment={SEMIO_FLEET_STORE_ROOT:store,SEMIO_HOST_CAPACITY_DIRECTORY:host};
  const stop=startFleetScopeMetricsV1({environment,signal:abort.signal,write:line=>lines.push(line)},{source:"remote-cache",sources:cacheStatusMetricsSourcesV1({usage:()=>({entries:3,bytes:30})})});
  stop();stop();

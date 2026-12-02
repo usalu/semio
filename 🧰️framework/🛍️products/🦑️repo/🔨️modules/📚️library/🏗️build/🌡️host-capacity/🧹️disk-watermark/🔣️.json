@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "alignBytes": 268435456,
+  "platforms": {
+    "darwin": {
+      "soft": {
+        "bytes": 26843545600,
+        "percent": 12
+      },
+      "hard": {
+        "bytes": 16106127360,
+        "percent": 6
+      },
+      "hysteresis": {
+        "bytes": 5368709120,
+        "percent": 2
+      }
+    },
+    "linux": {
+      "soft": {
+        "bytes": 21474836480,
+        "percent": 10
+      },
+      "hard": {
+        "bytes": 10737418240,
+        "percent": 5
+      },
+      "hysteresis": {
+        "bytes": 5368709120,
+        "percent": 2
+      }
+    },
+    "win32": {
+      "soft": {
+        "bytes": 26843545600,
+        "percent": 12
+      },
+      "hard": {
+        "bytes": 16106127360,
+        "percent": 6
+      },
+      "hysteresis": {
+        "bytes": 5368709120,
+        "percent": 2
+      }
+    }
+  },
+  "levels": {
+    "soft": {
+      "areas": [
+        "unit-cache",
+        "cargo-store"
+      ],
+      "minimumReclaimBytes": 10737418240,
+      "cooldownMilliseconds": 300000,
+      "settleMilliseconds": 30000,
+      "priority": "batch"
+    },
+    "hard": {
+      "areas": [],
+      "minimumReclaimBytes": 21474836480,
+      "cooldownMilliseconds": 15000,
+      "settleMilliseconds": 5000,
+      "priority": "interactive"
+    }
+  },
+  "usefulBytes": 268435456,
+  "runMaximumMilliseconds": 3600000,
+  "lineMaximumCharacters": 240,
+  "state": {
+    "file": "disk-watermark.json",
+    "leaseFile": "disk-watermark.lease.json",
+    "staleMilliseconds": 30000,
+    "overrideReadMilliseconds": 10000
+  },
+  "admission": {
+    "heavyOperations": [
+      "cargo"
+    ],
+    "heavyTargetPattern": "(^|[^a-z0-9])(wasm|journey)",
+    "pollMilliseconds": 1000,
+    "progressMilliseconds": 5000,
+    "startGraceMilliseconds": 15000,
+    "maximumWaitMilliseconds": 1800000
+  },
+  "images": {
+    "partitions": [
+      "rust",
+      "dependencies",
+      "graph",
+      "products",
+      "tools"
+    ],
+    "soft": {
+      "bytes": 12884901888,
+      "percent": 15
+    },
+    "hard": {
+      "bytes": 5368709120,
+      "percent": 6
+    },
+    "hysteresis": {
+      "bytes": 4294967296,
+      "percent": 3
+    },
+    "areas": {
+      "rust": [
+        "unit-cache",
+        "cargo-store"
+      ]
+    },
+    "compactMinimumBytes": 8589934592,
+    "compactMinimumPercent": 20,
+    "compactArguments": [
+      "cache",
+      "gc",
+      "--idle"
+    ],
+    "growTargets": {
+      "rust": "repo-cache-reset:cache-grow-rust"
+    },
+    "growEnvironment": "SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES"
+  },
+  "reclaimMode": "enforce",
+  "escalateStallMilliseconds": 120000,
+  "unmanaged": {
+    "roots": [
+      "{home}/t"
+    ],
+    "refreshMilliseconds": 900000,
+    "maximum": 8,
+    "minimumBytes": 1073741824
+  },
+  "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY"
+}

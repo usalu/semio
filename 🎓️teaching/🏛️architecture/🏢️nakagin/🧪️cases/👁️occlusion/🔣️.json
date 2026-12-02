@@ -5686,6 +5686,12 @@
       }
     ]
   },
+  "reciprocal_refinement": {
+    "bounds": [[0, 0, 2, 2], [1, 1, 3, 3], [3, 3, 5, 5], [4, 4, 6, 6]],
+    "edges": [[0, 1], [1, 0], [1, 2], [2, 1], [2, 3], [3, 2], [3, 0]],
+    "retained": [[0, 1], [1, 0], [2, 3], [3, 2]],
+    "pairChecks": 4
+  },
   "refinement_progress": {
     "phase": "occlusion-refine",
     "interval": 128,

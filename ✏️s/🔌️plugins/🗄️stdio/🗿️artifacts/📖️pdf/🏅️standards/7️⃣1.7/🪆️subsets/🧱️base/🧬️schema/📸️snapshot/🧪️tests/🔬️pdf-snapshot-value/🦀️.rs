@@ -31,6 +31,25 @@ fn populated_snapshot_round_trips_through_value() {
 }
 
 #[test]
+fn snapshot_paths_match_the_materialized_value() {
+    let mut snapshot = populated_snapshot();
+    snapshot.document_id = Some([vec![0, 255], vec![1, 2]]);
+    let value = snapshot.to_value();
+    for path in [&[][..], &["schema"][..], &["pages"][..], &["pages", "0", "rotate"][..], &["objects", "0"][..], &["documentId"][..], &["documentId", "0"][..]] {
+        assert_eq!(snapshot.value_at_path(path), value.value_at_path(path));
+        assert_eq!(snapshot.value_shape_at_path(path), value.value_shape_at_path(path));
+        if let Ok(pack::value::ValueShape::Object { len }) = value.value_shape_at_path(path) {
+            for index in 0..len { assert_eq!(snapshot.value_key_at_path(path, index), value.value_key_at_path(path, index)); }
+        }
+    }
+    for path in [&["missing"][..], &["pages", "999"][..], &["schema", "child"][..], &["documentId", "0", "child"][..]] {
+        assert_eq!(snapshot.value_at_path(path), value.value_at_path(path));
+        assert_eq!(snapshot.value_shape_at_path(path), value.value_shape_at_path(path));
+        assert_eq!(snapshot.value_key_at_path(path, 0), value.value_key_at_path(path, 0));
+    }
+}
+
+#[test]
 fn owned_reference_snapshot_reuses_document_id_storage() {
     use semio_framework_dsl_record::FieldValue;
     let snapshot = populated_snapshot();
@@ -164,9 +183,10 @@ fn genuine_pdf_paged_snapshot_export_matches_reference_pack_and_digest() {
     let pdf = include_bytes!("../../../../🔨️modules/🗜️filters/🪣️stream-data/🧪️tests/🔬️unit/🧪️streams.pdf");
     let mut snapshot = crate::standards::v1_7::subsets::base::io::import::decode_pdf(pdf).unwrap();
     snapshot.document_id = Some([vec![0,255,9],Vec::new()]);
-    let view = || snapshot.native_pack_source().unwrap();
-    let original_identity = view().source.projection_identity();
     let reference = (PdfSnapshot::reference_snapshot_codec().unwrap().encode)(&snapshot).unwrap();
+    let mut snapshot = Some(snapshot);
+    let view = || snapshot.as_ref().unwrap().native_pack_source().unwrap();
+    let original_identity = view().source.projection_identity();
     const MAX_TURNS: usize = 2_000_000;
     let stock = RetainedCloneGrant { maximum_items: 2 * MAX_TURNS, ..OriginalWorkFixture::stock() };
     let mut caller = OriginalWorkFixture::with_source(
@@ -208,11 +228,30 @@ fn genuine_pdf_paged_snapshot_export_matches_reference_pack_and_digest() {
     let exporter = export.as_mut().unwrap();
     assert!(exporter.ready(),"genuine PDF export did not reach its sealed paged result");
     let mut output = None;
-    assert!(caller.turn(grant,|cx|exporter.take(cx,&mut output)).unwrap());
+    let mut foreign = Some(crate::standards::v1_7::subsets::base::io::import::decode_pdf(pdf).unwrap());
+    caller.turn(grant, |cx| {
+        assert!(exporter.take_encoded_genesis(&mut foreign, 17, &mut output, cx).is_err());
+        Ok(())
+    }).unwrap();
+    assert!(foreign.is_some() && output.is_none() && exporter.ready());
+    caller.retire_owned(foreign.take().unwrap(), grant);
+    assert!(!caller.turn(grant,|cx|exporter.take_encoded_genesis(&mut snapshot,17,&mut output,cx)).unwrap());
+    assert!(snapshot.is_some() && output.is_none() && exporter.ready());
+    assert!(caller.turn(grant,|cx|exporter.take_encoded_genesis(&mut snapshot,17,&mut output,cx)).unwrap());
+    assert!(snapshot.is_none());
     assert!(exporter.terminal_is_empty());
     let output = output.unwrap();
-    assert_eq!(output.bytes().to_vec_owner(),reference);
-    assert_eq!(output.digest(),*semio_framework_hash::hash(&reference).as_bytes());
+    assert!(caller.turn(grant, |cx| Ok(output.matches_source(cx))).unwrap());
+    let mut other_caller = OriginalWorkFixture::with_source(
+        semio_plugin::__job::OperationId(991), semio_plugin::__job::Generation(18),
+        stock, || Some(1), u64::MAX, 4 * MAX_TURNS as u64,
+    );
+    assert!(!other_caller.turn(grant, |cx| Ok(output.matches_source(cx))).unwrap());
+    let genesis = output.genesis();
+    let store::os_vcs::io::binary::genesis::ArtifactGenesisPack::Paged(bytes) = genesis.pack() else { panic!("native genesis flattened the Pack pages") };
+    assert_eq!(bytes.to_vec_owner(),reference);
+    assert_eq!(genesis.facts().digest(),*semio_framework_hash::hash(&reference).as_bytes());
+    assert_eq!(genesis.facts().snapshot().document_id, Some([vec![0,255,9],Vec::new()]));
     caller.retire_owned(output,grant);
     caller.turn(grant,|cx|{
         let demand=Export::boxed_release_demands();

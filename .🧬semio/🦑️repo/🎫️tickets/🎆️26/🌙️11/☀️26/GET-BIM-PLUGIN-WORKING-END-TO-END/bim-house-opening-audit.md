@@ -1,0 +1,15 @@
+# BIM Family and Demo Opening Audit
+
+## Inputs
+
+Both examples use `ExampleSource::new` and the same `setActiveExample` catalogue route. `🎬️demo/🗣️.dsl.semio` is 4,373 bytes and its reference snapshot is 6,797 bytes; `🏡️house/🗣️.dsl.semio` is 65,638 bytes (15.0×), and its reference snapshot is 125,292 bytes (18.4×). The registered primary text is the DSL, not the reference snapshot. Family has 30 walls, 35 openings, 12 spaces, seven families, 21 family solids and 12 components; demo has four walls and none of those other kinds. Family also has more schedules, sheets, viewports, MEP and annotations. These counts establish larger potential parsing, replacement and inference work, not the point of the observed stall. The family DSL exceeds 65,536 bytes by 102; no applicable 64 KiB limit on this catalogue path was established.
+
+## Branch and admission
+
+`EditorApp::catalogue_example_document` selects the named registered body. `actions/🦀️.rs` routes the unclaimed `setActiveExample` action to `dispatch_catalogue_example`. The helper `catalogue_snapshot_from_document` selects JSON only when the body starts with `{`; otherwise it invokes the snapshot owner's reference DSL parser. Both registered bodies are DSL. The dispatcher parses the entire body synchronously, encodes the snapshot to pack, constructs an empty document SPR and emits `Effect::LoadDocument` with full UI dirty scope. The larger family body can cost more on this path and on later document replacement/inference, but there is no evidence here that any specific admission or parser limit was exceeded.
+
+The observed two family attempts timed out waiting for visible canvas after 120 seconds without reported browser/network errors; this does not establish whether the action, document replacement, rendering, a yielded continuation, or host contention was responsible. The earlier demo mounted within five seconds on a previous published guest; that is not an equal-receipt comparison. Editor button visibility is shell state, not evidence that the document opened.
+
+## Minimal diagnostic
+
+Run paired demo and house on the same attested guest, browser settings and adequate capacity, enabling `SEMIO_RUNTIME_DIAGNOSTICS` before navigation. Record elapsed time to `setActiveExample` action completion and `semio.hop.*` encode/channel/decode/invoke measurements with action ID, then document readiness and first canvas; capture shard turn stage, outstanding continuation and progress witness at timeout. Compare source events and resource pressure. A finished action followed by missing document points downstream of dispatch; an unfinished action requires shard-side stage observations, since unclosed performance spans are not emitted. If needed, use the existing direct guest harness with real original stock to send each example command and require actual ReadDocument content; that separates guest command/load from shell projection under matched setup. No production edit, new build, or capacity override is implied by these diagnostics.

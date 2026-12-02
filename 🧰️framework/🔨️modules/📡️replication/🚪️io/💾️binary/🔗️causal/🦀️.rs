@@ -1,6 +1,8 @@
 //! 🔗️ Binary causal envelope, frontier and bounded batch representations.
 use crate::{ArtifactDiff, FrontierSummary, InverseMutation, MutationEnvelope};
 use semio_framework_value::ByteReadSource;
+#[path = "🛬️retained/🦀️.rs"]
+pub mod retained;
 
 //#region 🔖️EnvelopeCodec
 /// 🎞️ Binary record codec for `MutationEnvelope`/`FrontierSummary`, built on

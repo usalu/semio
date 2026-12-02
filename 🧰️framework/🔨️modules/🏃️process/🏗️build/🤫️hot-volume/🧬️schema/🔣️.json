@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/hot-volume/v1",
+  "description": "EN: The machine state (central run records, build output, caches) is written all day by many processes; on macOS every write on a volume is logged by the file event service of that volume, which grew to gigabytes of memory and swap. The hot state therefore lives on a dedicated volume whose event log is switched off (`.fseventsd/no_log` at its root). The system data volume cannot be silenced by a user, so the state directory must be a mount of its own; elsewhere there is nothing to do. DE: Der Maschinenzustand (zentrale Laufprotokolle, Build-Ausgaben, Caches) wird den ganzen Tag von vielen Prozessen geschrieben; auf macOS protokolliert der Dateiereignisdienst jedes Volumes jeden Schreibvorgang und wuchs auf Gigabyte an Speicher und Swap. Der heiße Zustand liegt daher auf einem eigenen Volume mit abgeschaltetem Ereignisprotokoll (`.fseventsd/no_log` in seiner Wurzel). Das Systemdaten-Volume kann ein Benutzer nicht stumm schalten, daher muss das Zustandsverzeichnis ein eigener Mount sein; anderswo ist nichts zu tun.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "platform": "darwin",
+        "systemMounts": [
+          "/",
+          "/System/Volumes/Data"
+        ],
+        "volumeName": "semio-hot",
+        "imageName": "hot.dmg",
+        "imageBytes": 137438953472,
+        "dfTimeoutMilliseconds": 10000
+      }
+    },
+    "Actions": {
+      "enum": [
+        "not-applicable",
+        "silent",
+        "silence",
+        "provision",
+        "unknown"
+      ]
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "hot-volume",
+        "languages": [
+          "en",
+          "de"
+        ],
+        "messages": {
+          "hot.not-applicable": {
+            "en": "{directory}: nothing to do on this platform.",
+            "de": "{directory}: auf dieser Plattform ist nichts zu tun."
+          },
+          "hot.silent": {
+            "en": "{directory}: the volume {mount} already has its file event log switched off.",
+            "de": "{directory}: beim Volume {mount} ist das Dateiereignisprotokoll bereits abgeschaltet."
+          },
+          "hot.silence": {
+            "en": "{directory}: the volume {mount} logs every write; switching its file event log off.",
+            "de": "{directory}: das Volume {mount} protokolliert jeden Schreibvorgang; das Dateiereignisprotokoll wird abgeschaltet."
+          },
+          "hot.provision": {
+            "en": "{directory} is on the system data volume {mount}, whose file event log cannot be switched off by a user. Create a volume of its own and mount it there: hdiutil {create}, then hdiutil {attach}; declare the directory in SEMIO_MACHINE_STATE_DIRECTORY.",
+            "de": "{directory} liegt auf dem Systemdaten-Volume {mount}, dessen Dateiereignisprotokoll ein Benutzer nicht abschalten kann. Ein eigenes Volume anlegen und dort einhängen: hdiutil {create}, danach hdiutil {attach}; das Verzeichnis in SEMIO_MACHINE_STATE_DIRECTORY angeben."
+          },
+          "hot.unknown": {
+            "en": "{directory}: the volume could not be determined, so it counts as logging every write.",
+            "de": "{directory}: das Volume ließ sich nicht bestimmen und gilt daher als jeden Schreibvorgang protokollierend."
+          }
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "platform",
+        "kind",
+        "marker",
+        "action"
+      ],
+      "properties": {
+        "platform": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "system",
+            "volume",
+            "unknown"
+          ]
+        },
+        "marker": {
+          "enum": [
+            "present",
+            "absent",
+            "unsafe"
+          ]
+        },
+        "action": {
+          "$ref": "#/definitions/Actions"
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cases"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        }
+      }
+    }
+  }
+}

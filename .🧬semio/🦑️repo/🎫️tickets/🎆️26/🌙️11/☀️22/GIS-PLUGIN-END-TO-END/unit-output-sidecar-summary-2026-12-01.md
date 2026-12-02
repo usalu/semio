@@ -1,0 +1,7 @@
+# Compiler Output Sidecar Measurement
+
+`unitOutputBytesV1` excludes `.semio-key` and `.semio-unit` cache sidecars and their atomic six-hex-character temporary siblings before asking for file size. The unit-cache writer uses `randomBytes(3).toString("hex")` for these siblings. Matching compiler outputs with multiple suffixes remain counted. Both completion-time and final-pass measurement use this helper.
+
+The language-neutral output fixture covers both sidecar types, both temporary forms, a real `.rcgu.o` output, and a name containing `.semio-key` followed by a different suffix. The focused retained `unit-output-check.ts` cross-checks the total with SQLite and throws if a sidecar is sampled: before the fix it failed on the permanent key sidecar; after the fix it passed at 4,832 bytes. The regular focused Bun suite was requested through `repo tools exec`, but cancelled while waiting for a 2 GiB capacity grant to avoid competing with the active GIS build. No Cargo build was started.
+
+A subsequent live run exposed `.d.semio-canonical`, the exact dep-info rewrite temporary name. The exclusion also covers this suffix and `.semio-run` build-script identities with their six-hex atomic temporary siblings. The expanded fixture preserves `.semio-run.o` and `.rmeta.semio-canonical` as ordinary multi-suffix outputs. The SQLite reproduction failed on `.d.semio-canonical` before the extension and passed afterward at 4,896 bytes. No build was started.

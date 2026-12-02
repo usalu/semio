@@ -64,6 +64,33 @@ export function registerFoldSeedingIdsAndDuplicateTests(kit: TreeWindowsTestKit)
       expect(id).not.toBe(`${SURFACE}/edit`);
     }
   });
+  it.each([false, true])("keeps the containing window path for an embedded tree in an inline row control (windowed item: %s)", async (windowed) => {
+    const reports: { requests: readonly AnyRecord[]; viewportRows: number }[] = [];
+    const toggles: unknown[] = [];
+    const nodes = [
+      node(1, "outer", { type: "tree" }, [2]),
+      node(2, "fields", { type: "treeSection", label: "Fields", defaultOpen: true, headerToolbar: null, window: { rowExtent: "standard", total: 1, offset: 0 } }, [3]),
+      treeItem(3, "root", "Root", { defaultOpen: true, ...(windowed ? { window: { rowExtent: "standard", total: 1, offset: 0 } } : {}) }, [4]),
+      node(4, "controls", { type: "container", role: "plain" }, [5]),
+      node(5, "nested", { type: "tree" }, [6]),
+      node(6, "add", { type: "treeSection", label: "Add", defaultOpen: true, headerToolbar: null, window: { rowExtent: "standard", total: 7, offset: 0 } }, []),
+    ];
+    const rendered = renderWindowedTree(nodes, (requests, viewportRows) => reports.push({ requests, viewportRows }), tree => createElement(Scrollable, null, tree), { setOpen: (key: string, open: boolean) => toggles.push({ key, open }) });
+    const area = rendered.container.querySelector('[data-slot="scroll-area"]') as HTMLElement;
+    const path = ["fields", ...(windowed ? ["root"] : []), "add"].join(TREE_WINDOW_PATH_SEPARATOR);
+    const nested = rendered.container.querySelector('[data-tree-window-key="add"]') as HTMLElement;
+    expect(nested.getAttribute("data-tree-window-path")).toBe(path);
+    scrollTo(area, 0, 20);
+    for (const window of rendered.container.querySelectorAll<HTMLElement>('[data-tree-window-key]')) stubRect(window, 0, 7);
+    area.dispatchEvent(new Event("scroll"));
+    await frame();
+    expect(reports.at(-1)?.requests.some(request => request.nodeKey === path && request.rows > 0)).toBe(true);
+    const { fireEvent } = await import("@semio-tech/ui-react/test");
+    const header = rendered.container.querySelector('[id$="add"][role="button"]');
+    if (!header) throw Error("Embedded section header required");
+    fireEvent.click(header);
+    expect(toggles).toContainEqual({ key: path, open: false });
+  });
   it("gives the same node key under two different parents two independent windows", async () => {
     const reports: { requests: readonly AnyRecord[]; viewportRows: number }[] = [];
     const shared = (parent: string, id: number) => [

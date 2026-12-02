@@ -1,0 +1,40 @@
+--- 🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
++++ 🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
+@@ -435,7 +435,7 @@
+ }
+ 
+ /** 🎟️ One live grant of the capacity gate as the warden reads it: the process that holds it and the megabytes the gate reserved for it. */
+-export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;startMs?:number}>;
++export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;startMs?:number;parentId?:string}>;
+ 
+ /** 🛟️ Gives every live grant a subject, so a grant is enforced whatever its process runs: a subject at the pid of a grant carries the sum of the reservations booked on it; a subject without a grant of its own below a granted process carries the reservation of its nearest granted ancestor, so a kind cap never cancels work its owner booked memory for (the whole tree stays bounded by the `granted` subject of that ancestor); a grant whose pid is no subject (a test runner, a shell, an editor job started by the owner) becomes the subject `granted` of its whole process tree (everything below the pid, including other subjects), which the danger cancel takes after every other candidate (`lastResort`). A grant whose pid is not in the table, or whose start time (`startMs`, tolerance `startToleranceMilliseconds`) is another process, is ignored. Pure.
+  * @see ./🧬️schema/🔣️.json (`grantOverMinimumMegabytes`, `grantOverBasisPoints`) */
+@@ -445,6 +445,13 @@
+   const row=byPid.get(grant.pid);
+   if(row===undefined||grant.startMs!==undefined&&Math.abs(nowMs-row.elapsedSeconds*1000-grant.startMs)>startToleranceMilliseconds)continue;
+   booked.set(grant.pid,(booked.get(grant.pid)??0)+grant.reservedMegabytes);
++ }
++ const valid=grants.filter(grant=>{const row=byPid.get(grant.pid);return row!==undefined&&(grant.startMs===undefined||Math.abs(nowMs-row.elapsedSeconds*1000-grant.startMs)<=startToleranceMilliseconds);}),byId=new Map(valid.map(grant=>[grant.id,grant] as const)),linked=new Set<string>();
++ for(const growth of valid){
++  const parent=byId.get(growth.parentId??"");if(parent===undefined||parent.pid===growth.pid)continue;
++  const seen=new Set<number>();let at=byPid.get(growth.pid)?.parent,descends=false;
++  while(at!==undefined&&!seen.has(at)){if(at===parent.pid){descends=true;break;}seen.add(at);at=byPid.get(at)?.parent;}
++  if(descends){const key=String(growth.pid)+":"+parent.id;if(!linked.has(key)){linked.add(key);booked.set(growth.pid,(booked.get(growth.pid)??0)+parent.reservedMegabytes);}booked.set(parent.pid,(booked.get(parent.pid)??0)+growth.reservedMegabytes);}
+  }
+  const children=new Map<number,number[]>();for(const row of rows){const list=children.get(row.parent)??[];list.push(row.pid);children.set(row.parent,list);}
+  const tree=(pid:number):number=>{let kilobytes=0;const seen=new Set<number>();for(const stack=[pid];stack.length>0;){const at=stack.pop()!;if(seen.has(at))continue;seen.add(at);const row=byPid.get(at);if(row===undefined)continue;kilobytes+=row.memoryKilobytes;stack.push(...children.get(at)??[]);}return Math.floor(kilobytes/1024);};
+--- 🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
++++ 🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+@@ -67,10 +67,10 @@
+  const folder=join(dirname(wardenDirectory),"grants"),found:HostWardenGrantV1[]=[];
+  try{for(const name of readdirSync(folder)){
+   if(!name.endsWith(".json"))continue;
+-  const value=readJson(join(folder,name)) as {id?:unknown;pid?:unknown;reservedMegabytes?:unknown;startMs?:unknown;retainReservation?:unknown}|undefined;
++  const value=readJson(join(folder,name)) as {id?:unknown;pid?:unknown;reservedMegabytes?:unknown;startMs?:unknown;retainReservation?:unknown;operation?:unknown;label?:unknown}|undefined;
+   if(value!==undefined&&value!==null&&typeof value.id==="string"&&Number.isInteger(value.pid)&&(value.pid as number)>1&&typeof value.reservedMegabytes==="number"&&value.reservedMegabytes>=0){
+    const stats=readJson(join(folder,`${value.id}.stats`)),row=value as unknown as HostGrantV1,charged=charge!==undefined&&value.retainReservation===true&&isHostCapacityV1("Grant",row)?chargedHostMegabytesV1(charge.policy,isHostCapacityV1("GrantStats",stats)?{...row,...stats as object}:row,charge.nowMs):value.reservedMegabytes;
+-   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...typeof value.startMs==="number"?{startMs:value.startMs}:{}});
++   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...typeof value.startMs==="number"?{startMs:value.startMs}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
+   }
+  }}catch{}
+  return found;

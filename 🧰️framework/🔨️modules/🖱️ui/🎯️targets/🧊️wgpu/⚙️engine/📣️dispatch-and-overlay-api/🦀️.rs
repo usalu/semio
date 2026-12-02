@@ -33,7 +33,7 @@ impl Ui {
     /// the surface has no window, no root or no accepted layout yet.
     pub fn surface_content_height(&self, window_id: &str) -> Option<f32> {
         let window = self.windows.get(window_id)?;
-        let (tree, intrinsic) = if window.candidate_ready || !window.presented_ready { (&window.tree, window.intrinsic_content_height) } else { (&window.presented_tree, window.presented_intrinsic_content_height) };
+        let (tree, intrinsic) = if (window.candidate_ready && !window.scene_resource_visibility_hold) || !window.presented_ready { (&window.tree, window.intrinsic_content_height) } else { (&window.presented_tree, window.presented_intrinsic_content_height) };
         let root = tree.root?;
         let root_layout = tree.accepted_layout(root)?;
         if intrinsic.is_finite() && intrinsic > 0.0 {

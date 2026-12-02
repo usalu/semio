@@ -46,6 +46,9 @@
         "requesterLeaseMs": 600000,
         "transientSegmentBytes": 8388608,
         "sweepEveryMs": 60000,
+        "watermarkTickMs": 60000,
+        "watermarkDebounceMs": 2000,
+        "watermarkStallMs": 600000,
         "sweepStepBytes": 4294967296,
         "holderTtlMs": 86400000,
         "holderRenewMs": 900000,
@@ -341,6 +344,10 @@
         "retirementStarted": {
           "en": "Unit cache retirement started ({reason}): the host store holds {usedGib} GiB of {capGib} GiB cap in force, {freeGib} GiB free on the partition; {removed} entries retired.",
           "de": "Ausmusterung des Einheiten-Caches gestartet ({reason}): der Host-Speicher hält {usedGib} GiB von {capGib} GiB wirksamer Grenze, {freeGib} GiB frei auf der Partition; {removed} Einträge ausgemustert."
+        },
+        "retirementFutile": {
+          "en": "Unit cache retirement retired nothing at {usedGib} GiB of {capGib} GiB ({passes} in a row): the units are not what fills the store, so the cache store is asked to collect down to its bound now; the next pressure pass waits {waitSeconds} s.",
+          "de": "Die Ausmusterung des Einheiten-Caches hat bei {usedGib} GiB von {capGib} GiB nichts ausgemustert ({passes} in Folge): die Einheiten füllen den Speicher nicht, darum wird der Cache-Speicher jetzt gebeten, bis auf seine Grenze zu sammeln; die nächste Druck-Ausmusterung wartet {waitSeconds} s."
         },
         "retirementReasonInterval": {"en": "scheduled", "de": "planmäßig"},
         "retirementReasonHighWatermark": {"en": "store at its high watermark", "de": "Speicher an der oberen Marke"},

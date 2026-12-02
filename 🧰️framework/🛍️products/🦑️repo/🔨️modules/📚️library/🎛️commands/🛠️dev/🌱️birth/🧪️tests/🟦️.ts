@@ -8,7 +8,8 @@ import Ajv from "ajv";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { rootDevMcpBuildRequestsV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevPlaygroundRequestV1 } from "../🟦️.ts";
+import { MCP_BINARY_TARGET, isMcpBinaryStagingTargetV1, mcpStagingTargetV1 } from "../../../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts";
+import { rootDevMcpBuildModeV1, rootDevMcpBuildRequestsV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevPlaygroundRequestV1 } from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import cases from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
@@ -38,24 +39,34 @@ test("canonical dev MCP birth agrees with independent SQLite selection and AJV t
       const result = select.get({ $args: JSON.stringify(row.argv) }) as { selected: number; flags: number; target: unknown };
       const refused = Boolean(result.selected && (result.flags > 1 || result.flags === 1 && !oracle.validate(schema.$defs.Target, result.target)));
       expect(refused, row.id).toBe(row.rejected);
-      if (refused) { expect(() => rootDevMcpBuildRequestsV1(row.argv), row.id).toThrow(); continue; }
-      const targets = result.selected ? [...new Set([schema.$defs.Protocol.const.buildTarget, ...(result.flags ? [result.target as string] : [])])] : null;
+      if (refused) { expect(() => rootDevMcpBuildRequestsV1(row.argv, "prototype"), row.id).toThrow(); continue; }
+      const targets = result.selected ? [...new Set([MCP_BINARY_TARGET, ...(result.flags ? [result.target as string] : [])])] : null;
       expect(targets, row.id).toEqual(row.targets);
-      expect(rootDevMcpBuildRequestsV1(row.argv)?.map(request => request[1]) ?? null, row.id).toEqual(targets);
+      for (const mode of ["prototype", "release"] as const) expect(rootDevMcpBuildRequestsV1(row.argv, mode)?.map(request => request[1]) ?? null, row.id).toEqual(targets && targets.map(target => `${target}:${mode}`));
     }
   } finally { database.close(); }
 });
 
-test("fresh dev MCP receives original providers and both declared native children", async () => {
-  const environment: Record<string, string | undefined> = {}, root = resolve(import.meta.dirname, "../../../../../../../../..");
+test("fresh dev MCP declares exactly the mode-suffixed launches the launcher stages, for prototype and release", async () => {
+  const root = resolve(import.meta.dirname, "../../../../../../../../..");
   const args = ["dev", "mcp", "stdio", "os", "--catalog-target", "@semio-tech/s-dev-composition:generate"];
-  const capabilities = await rootDevMcpFreshCapabilitiesV1(root, args, environment) as { workspaceRoot: string; buildMode: string; native: unknown; launches: string[][] };
-  expect(capabilities.workspaceRoot).toBe(root);
-  expect(capabilities.buildMode).toBe("prototype");
-  expect(capabilities.native).toBeDefined();
-  expect(environment.SEMIO_SCRIPT_PROVIDERS).toBeDefined();
-  for (const request of rootDevMcpBuildRequestsV1(args)!) expect(capabilities.launches).toContainEqual(["repo", ...request]);
   expect(await rootDevMcpFreshCapabilitiesV1(root, ["dev", "s"], {})).toBeNull();
+  expect(() => rootDevMcpBuildModeV1({ SEMIO_BUILD_MODE: "nightly" })).toThrow();
+  expect(rootDevMcpBuildModeV1({})).toBe("prototype");
+  for (const mode of ["prototype", "release"] as const) {
+    const environment: Record<string, string | undefined> = mode === "prototype" ? {} : { SEMIO_BUILD_MODE: mode };
+    const capabilities = await rootDevMcpFreshCapabilitiesV1(root, args, environment) as { workspaceRoot: string; buildMode: string; native: unknown; launches: string[][] };
+    expect(capabilities.workspaceRoot).toBe(root);
+    expect(capabilities.buildMode).toBe(mode);
+    expect(capabilities.native).toBeDefined();
+    expect(environment.SEMIO_SCRIPT_PROVIDERS).toBeDefined();
+    const staged = [MCP_BINARY_TARGET, "@semio-tech/s-dev-composition:generate"].map(target => mcpStagingTargetV1(target, mode));
+    expect(isMcpBinaryStagingTargetV1(staged[0]!)).toBe(true);
+    expect(isMcpBinaryStagingTargetV1(MCP_BINARY_TARGET)).toBe(false);
+    expect(rootDevMcpBuildRequestsV1(args, mode)).toEqual(staged.map(target => ["run", target, "--output=stream"]));
+    for (const target of staged) expect(capabilities.launches).toContainEqual(["repo", "run", target, "--output=stream"]);
+    for (const other of [MCP_BINARY_TARGET, "@semio-tech/s-dev-composition:generate"]) expect(capabilities.launches).not.toContainEqual(["repo", "run", other, "--output=stream"]);
+  }
 });
 
 test("graph-free playground admits exact renderer requests and keeps their original profiles", async () => {
@@ -161,7 +172,8 @@ test("graph-free playground stages exactly the missing components needed to boot
       WHERE NOT (json_extract(staging.value, '$.directoryPresent') AND
                  COALESCE(json_extract(staging.value, '$.descriptorPluginId') = boot.value, 0) AND
                  json_extract(staging.value, '$.bridgePresent') AND
-                 json_extract(staging.value, '$.artifactMarkerPresent'))
+                 json_extract(staging.value, '$.artifactMarkerPresent') AND
+                 COALESCE(json_extract(staging.value, '$.sourceVerdict.kind') = 'current', 0))
       ORDER BY boot.key`);
     for (const row of stagingCases) {
       expect(missing.all({ $boot: JSON.stringify(row.boot), $staging: JSON.stringify(row.staging) }), row.id)
@@ -415,7 +427,14 @@ test("cold playground retains the original runtime through import, closed stores
     }
     ts.forEachChild(node, visit);
   };
-  visit(tree);
+  let playground: import("typescript").IfStatement | undefined;
+  const findPlayground = (node: import("typescript").Node): void => {
+    if (ts.isIfStatement(node) && node.expression.getText(tree) === 'segments[0] === "playground"') playground = node;
+    ts.forEachChild(node, findPlayground);
+  };
+  findPlayground(tree);
+  expect(playground).toBeDefined();
+  visit(playground!);
   const database = new Database(":memory:");
   try {
     const oracle = database.query(`

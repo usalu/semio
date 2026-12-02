@@ -13,6 +13,24 @@ pub fn initialize() {
     semio_plugin::register_spawn_refusal_observer(spawn_refused);
 }
 
+/// 🔔️ Takes the retry owed when retirement released a selected request key.
+pub fn take_pending_effects_retry(app: u32) -> bool {
+    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); registry.app_slots.lookup(app).is_some_and(|slot| std::mem::take(&mut registry.retry_pending_effects[slot.index()])) })
+}
+
+/// 🖼️ Whether a completed rebind still owes an owned UI refresh.
+pub fn mounted_ui_refresh_pending(app: u32) -> bool {
+    MOUNTED.with(|registry| { let registry = registry.borrow(); registry.app_slots.lookup(app).is_some_and(|slot| registry.ui_refresh_pending[slot.index()]) })
+}
+
+/// 📬️ Acknowledges a rebind refresh only after the host has admitted its UI scope.
+pub fn take_mounted_ui_refresh(app: u32) -> bool {
+    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); registry.app_slots.lookup(app).is_some_and(|slot| std::mem::take(&mut registry.ui_refresh_pending[slot.index()])) })
+}
+
+/// ⏳️ Whether a current result request awaits retirement of its exact owner.
+pub fn deferred_retirement_pending(app: u32) -> bool { MOUNTED.with(|registry| registry.borrow().requests.has_closing_selector(app)) }
+
 #[cfg(test)]
 pub(super) fn current_identity(app_instance_id: u32) -> Option<Identity> {
     MOUNTED.with(|registry| {
@@ -92,26 +110,45 @@ pub fn prepare_snapshot_read(render: AppRenderOperationContext, snapshot: &Fem3d
         }
         Default::default()
     });
-    if progress != Default::default() { { thread_local! { static N: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; } let n = N.with(|n| { n.set(n.get() + 1); n.get() }); if n <= 40 || n % 200 == 0 { eprintln!("[TRACE] read early-progress n={n} items={} bytes={}", progress.copied_items, progress.copied_bytes); } } return semio_plugin::MountedSnapshotReadPreparation { ready: false, progress }; }
+    if progress != Default::default() { return semio_plugin::MountedSnapshotReadPreparation { ready: false, progress }; }
     prepare_snapshot_admission(render, snapshot, grant)
 }
 
-/// 🔏️ Re-binds every finished generation (results complete, no cancelled or faulted terminal; a completed job that has not yet reported its `Done` step still counts, since a completed state never cancels itself) whose physics fingerprint equals the render's to the render's revision, so a display-only edit neither spawns a solve nor marks the fields stale.
-fn rebind_display_only(registry: &mut Registry, render: AppRenderOperationContext, snapshot: &Fem3dSnapshot) {
+fn rebind_demand() -> semio_framework_value::RetirementDemand {
+    semio_framework_value::RetirementDemand { copy_bytes: size_of::<Current>() + size_of::<Option<PendingSnapshot>>() + size_of::<Option<([u8; 32], u64)>>() + size_of::<bool>(), depth: 1, ..Default::default() }
+}
+
+fn rebind_candidate(registry: &Registry, render: AppRenderOperationContext, snapshot: &Fem3dSnapshot) -> Option<(usize, Current, u64)> {
     let mut fingerprint = registry.fingerprint_memo.filter(|(revision, _)| *revision == render.canonical_base_revision).map(|(_, fingerprint)| fingerprint);
     for index in 0..ACTIVE_CAPACITY {
         let Some(current) = registry.current[index].filter(|current| current.app_instance_id == render.app_instance_id && !current.matches(render)) else { continue };
         let validated = registry.requests.at(index).is_some_and(|(owner, _, _)| registry.requests.terminal(owner, identity_version(current.identity)).is_none_or(|receipt| receipt.job == current.identity.job && receipt.kind == semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated));
-        { thread_local! { static N: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; } let n = N.with(|n| { n.set(n.get() + 1); n.get() }); if n <= 60 || n % 200 == 0 { let (done, numerical, ready) = registry.shells[current.shell as usize].try_borrow().ok().and_then(|owner| owner.as_ref().map(|state| (state.done, state.numerical_done, state.solver.as_ref().is_some_and(Fem3dSolverView::ready)))).unwrap_or((false, false, false)); let receipt = registry.requests.at(index).and_then(|(owner, _, _)| registry.requests.terminal(owner, identity_version(current.identity))).map(|receipt| (receipt.job == current.identity.job, format!("{:?}", receipt.kind))); eprintln!("[TRACE] rebind n={n} slot={index} validated={validated} receipt={receipt:?} done={done} numerical={numerical} ready={ready} bound_fp={} memo={:?}", current.fingerprint, registry.fingerprint_memo.map(|(_, fingerprint)| fingerprint)); } }
         let finished = validated && registry.shells[current.shell as usize].try_borrow().is_ok_and(|owner| owner.as_ref().is_some_and(|state| state.done && state.numerical_done && state.solver.as_ref().is_some_and(Fem3dSolverView::ready)));
         if !finished { continue }
         let fingerprint = *fingerprint.get_or_insert_with(|| snapshot.physics_fingerprint());
-        eprintln!("[TRACE] rebind fp edited={fingerprint} bound={} equal={}", current.fingerprint, rebinds_generation(finished, current.fingerprint, fingerprint));
-        registry.fingerprint_memo = Some((render.canonical_base_revision, fingerprint));
         if !rebinds_generation(finished, current.fingerprint, fingerprint) { continue }
-        registry.pending[index] = None;
-        registry.current[index] = Some(Current { bound: RevisionBinding::of_render(render), ..current });
+        return Some((index, current, fingerprint));
     }
+    None
+}
+
+/// 📏️ Quotes the unchanged completed generation when a later preparation turn must fund its rebind.
+pub fn mounted_rebind_preparation_demand(render: AppRenderOperationContext, snapshot: &Fem3dSnapshot) -> Option<semio_framework_value::RetirementDemand> {
+    if render.app_instance_id == 0 || snapshot.solids.len() > MAXIMUM_REGIONS || snapshot.nodes.len() > MAXIMUM_NODES || snapshot.elements.len() > MAXIMUM_ELEMENTS || snapshot.supports.len() > MAXIMUM_SUPPORTS { return None; }
+    MOUNTED.with(|registry| rebind_candidate(&registry.borrow(), render, snapshot).map(|_| rebind_demand()))
+}
+
+/// 🔏️ Re-binds one finished generation whose physics remains unchanged, charging its original turn.
+fn rebind_display_only(registry: &mut Registry, render: AppRenderOperationContext, snapshot: &Fem3dSnapshot, grant: RetainedCloneGrant) -> Result<Option<RetainedCloneProgress>, ()> {
+    let Some(app_slot) = registry.app_slots.lookup(render.app_instance_id).map(|slot| slot.index()) else { return Ok(None) };
+    let Some((index, current, fingerprint)) = rebind_candidate(registry, render, snapshot) else { return Ok(None) };
+    let demand = rebind_demand();
+    if grant.maximum_items == 0 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_depth < demand.depth { return Err(()); }
+    registry.fingerprint_memo = Some((render.canonical_base_revision, fingerprint));
+    registry.pending[index] = None;
+    registry.current[index] = Some(Current { bound: RevisionBinding::of_render(render), ..current });
+    registry.ui_refresh_pending[app_slot] = true;
+    Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
 }
 
 pub(super) fn prepare_snapshot_admission(render: AppRenderOperationContext, snapshot: &Fem3dSnapshot, grant: RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
@@ -121,7 +158,7 @@ pub(super) fn prepare_snapshot_admission(render: AppRenderOperationContext, snap
     }
     let ready = MOUNTED.with(|registry| {
         let mut registry = registry.borrow_mut();
-        rebind_display_only(&mut registry, render, snapshot);
+        match rebind_display_only(&mut registry, render, snapshot, grant) { Ok(Some(rebound)) => { progress = rebound; return false; }, Err(()) => return false, Ok(None) => {} }
         let mut selected = None;
         for _ in 0..ACTIVE_CAPACITY {
             let index = registry.request_cursor; registry.request_cursor = (index + 1) % ACTIVE_CAPACITY;

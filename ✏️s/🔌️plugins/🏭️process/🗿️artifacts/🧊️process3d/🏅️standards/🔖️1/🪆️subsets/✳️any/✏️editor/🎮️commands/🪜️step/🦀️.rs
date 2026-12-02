@@ -282,7 +282,7 @@ pub mod clipboard {
                 (Some(target), Some(anchor)) => [target[0] - anchor[0], target[1] - anchor[1], target[2] - anchor[2]],
                 _ => [PASTE_OFFSET * k as f64, 0.0, 0.0],
             };
-            let mut k = usize::from(placement.position.is_none());
+            let mut k = 0;
             loop {
                 step.measure = origin.clone();
                 let delta = shift(k);

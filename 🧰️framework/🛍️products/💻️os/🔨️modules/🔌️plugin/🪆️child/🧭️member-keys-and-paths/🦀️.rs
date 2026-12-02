@@ -35,7 +35,26 @@ impl MemberPath {
 
     /// 🧗️ The text of the owner's path — every step but the member's own; empty for a member of the document.
     pub fn owner_text(&self) -> String {
-        Self(self.0[..self.0.len().saturating_sub(1)].to_vec()).to_string()
+        let mut text = String::with_capacity(self.owner_text_bytes());
+        self.write_owner_text(&mut text).expect("writing to a String is infallible");
+        text
+    }
+
+    /// 📏️ Quotes the exact escaped owner text without cloning or formatting a temporary path.
+    pub fn owner_text_bytes(&self) -> usize {
+        let steps = self.owner_steps();
+        steps.iter().flat_map(|step| [&step.slot, &step.child_id])
+            .map(|part| part.len() + 2 * part.bytes().filter(|byte| matches!(byte, b'%' | b'/')).count())
+            .sum::<usize>() + (steps.len() * 2).saturating_sub(1)
+    }
+
+    /// 📝️ Writes the canonical owner text into an already-admitted destination.
+    pub fn write_owner_text(&self, destination: &mut impl std::fmt::Write) -> std::fmt::Result {
+        Self::write_steps(self.owner_steps(), destination)
+    }
+
+    fn owner_steps(&self) -> &[MemberStep] {
+        &self.0[..self.0.len().saturating_sub(1)]
     }
 
     /// 🪢️ The path of the member at `(slot, child_id)` under the owner whose path text is `owner` (empty: the document).
@@ -84,11 +103,9 @@ impl MemberPath {
         text.push_str(rest);
         Some(text)
     }
-}
 
-impl std::fmt::Display for MemberPath {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        for (index, component) in self.0.iter().flat_map(|step| [step.slot.as_str(), step.child_id.as_str()]).enumerate() {
+    fn write_steps(steps: &[MemberStep], formatter: &mut impl std::fmt::Write) -> std::fmt::Result {
+        for (index, component) in steps.iter().flat_map(|step| [step.slot.as_str(), step.child_id.as_str()]).enumerate() {
             if index != 0 {
                 formatter.write_str("/")?;
             }
@@ -101,5 +118,11 @@ impl std::fmt::Display for MemberPath {
             }
         }
         Ok(())
+    }
+}
+
+impl std::fmt::Display for MemberPath {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        Self::write_steps(&self.0, formatter)
     }
 }

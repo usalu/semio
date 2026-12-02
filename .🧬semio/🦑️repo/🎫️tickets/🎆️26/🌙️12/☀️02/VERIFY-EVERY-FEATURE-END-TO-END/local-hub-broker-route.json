@@ -1,0 +1,14 @@
+[
+  {
+    "broker": {
+      "schema": "semio.hub.local-session/v1",
+      "profileId": "fixture",
+      "token": "session.v1.11111111111111111111111111111111.2222222222222222222222222222222222222222222222222222222222222222",
+      "userId": "local-fixture"
+    },
+    "expectStatus": 200,
+    "expectOffered": true
+  },
+  { "broker": { "schema": "semio.hub.local-session/v1", "token": "fixture" }, "expectStatus": 503 },
+  { "broker": null, "expectStatus": 200, "expectOffered": false }
+]

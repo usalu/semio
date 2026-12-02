@@ -132,3 +132,75 @@ fn a_content_type_row_inserts_removes_and_changes_through_its_own_kinds() {
     let inserted = resolve(&base, SnapshotEditEvent::InsertValue { path: "/opc/contentTypes/defaults/-".into(), value: ("zzpointer".to_string(), "application/x-semio-demo".to_string()).to_value() });
     assert!(matches!(inserted.as_slice(), [XlsxMutation::SetContentType(set_content_type::SetContentType { is_override: false, index: Some(_), .. })]));
 }
+
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn sheets_location(base: &XlsxSnapshot) -> (usize, usize) {
+    let workbook = part_row(base, "xl/workbook.xml");
+    let XmlNode::Element { children, .. } = base.xml_parts[workbook].document.root.as_ref().unwrap() else { panic!("workbook element") };
+    (workbook, children.iter().position(|child| matches!(child, XmlNode::Element { name, .. } if name.ends_with("sheets"))).expect("sheets element"))
+}
+
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn sheet_names(snapshot: &XlsxSnapshot) -> Vec<String> {
+    snapshot.project_workbook().unwrap().sheets.into_iter().map(|sheet| sheet.name).collect()
+}
+
+#[test]
+fn moving_a_sheet_entry_reorders_the_sheets_and_a_no_op_publishes_nothing() {
+    let base = fixture();
+    let (workbook, sheets) = sheets_location(&base);
+    let entry = |index: &str| format!("{}/children/{index}", pointer(workbook, &[sheets]));
+    let first_to_front = resolve(&base, SnapshotEditEvent::MoveValue { from: entry("1"), path: entry("0") });
+    assert_eq!(first_to_front, vec![XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: "Sheet2".into(), index: 0 })]);
+    assert_eq!(sheet_names(&replay(&base, &first_to_front)), vec!["Sheet2", "Sheet1"]);
+    let to_end = resolve(&base, SnapshotEditEvent::MoveValue { from: entry("0"), path: entry("-") });
+    assert_eq!(to_end, vec![XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: "Sheet1".into(), index: 1 })]);
+    assert_eq!(sheet_names(&replay(&base, &to_end)), vec!["Sheet2", "Sheet1"]);
+    assert!(resolve(&base, SnapshotEditEvent::MoveValue { from: entry("0"), path: entry("0") }).is_empty());
+    assert!(resolve(&base, SnapshotEditEvent::MoveValue { from: entry("1"), path: entry("1") }).is_empty());
+}
+
+fn move_refusal(base: &XlsxSnapshot, from: String, path: String) -> String {
+    special(&SnapshotEditEvent::MoveValue { from, path }, base).expect_err("the move is refused").code.to_string()
+}
+
+#[test]
+fn every_move_but_a_sheet_reorder_is_refused_with_the_reason_of_what_it_moves() {
+    let base = fixture();
+    let (workbook, sheets) = sheets_location(&base);
+    let strings = part_row(&base, "xl/sharedStrings.xml");
+    let worksheet = part_row(&base, "xl/worksheets/sheet1.xml");
+    let cell = cell_address::xlsx_cell_address(&base, "Sheet1", 1, 0).unwrap().node_path;
+    let entry = |index: &str| format!("{}/children/{index}", pointer(workbook, &[sheets]));
+    assert_eq!(move_refusal(&base, pointer(strings, &[0]), format!("{}/children/-", pointer(strings, &[]))), "stdio.xlsx.snapshot-edit.shared-string-unmovable");
+    assert_eq!(move_refusal(&base, pointer(worksheet, &cell), format!("{}/children/-", pointer(worksheet, &cell[..2]))), "stdio.xlsx.snapshot-edit.cell-unmovable");
+    assert_eq!(move_refusal(&base, "/opc/relationships//0".into(), "/opc/relationships//1".into()), "stdio.xlsx.snapshot-edit.package-entry-unmovable");
+    assert_eq!(move_refusal(&base, "/opc/contentTypes/defaults/0".into(), "/opc/contentTypes/defaults/1".into()), "stdio.xlsx.snapshot-edit.package-entry-unmovable");
+    assert_eq!(move_refusal(&base, pointer(workbook, &[0]), pointer(workbook, &[sheets])), "stdio.xlsx.snapshot-edit.workbook-node-unmovable");
+    assert_eq!(move_refusal(&base, entry("0"), format!("{}/children/-", pointer(worksheet, &[]))), "stdio.xlsx.snapshot-edit.sheet-move-target");
+    assert_eq!(move_refusal(&base, entry("0"), format!("{}/children/-", pointer(strings, &[]))), "stdio.xlsx.snapshot-edit.sheet-move-target");
+    assert_eq!(move_refusal(&base, entry("0"), entry("5")), "stdio.snapshot-edit.index-out-of-bounds");
+}
+
+#[test]
+fn renaming_a_key_is_refused_because_the_workbook_tree_keys_are_fixed_and_a_sheet_name_is_a_value() {
+    let base = fixture();
+    let (workbook, sheets) = sheets_location(&base);
+    for path in [format!("{}/attrs/0", pointer(workbook, &[sheets, 0])), format!("{}/name", pointer(workbook, &[sheets, 0])), "/opc/relationships//0/id".to_string(), pointer(part_row(&base, "xl/sharedStrings.xml"), &[0])] {
+        let error = special(&SnapshotEditEvent::RenameKey { path: path.clone(), key: "other".into() }, &base).expect_err("every key rename is refused");
+        assert_eq!((error.code, error.path.as_str()), ("stdio.xlsx.snapshot-edit.key-unrenamable", path.as_str()));
+    }
+}
+
+#[test]
+fn every_refusal_this_vocabulary_raises_has_a_notice_in_both_languages() {
+    use semio_ui_locale::{Locale, Terminology};
+    let notices = xlsx_edit_fault_notices();
+    let codes: std::collections::BTreeSet<&str> = notices.iter().map(|(code, _)| *code).collect();
+    assert_eq!(codes.len(), notices.len(), "no notice is declared twice");
+    for code in ["stdio.snapshot-edit.unsupported-path", "stdio.xlsx.snapshot-edit.shared-string-unmovable", "stdio.xlsx.snapshot-edit.cell-unmovable", "stdio.xlsx.snapshot-edit.workbook-node-unmovable", "stdio.xlsx.snapshot-edit.sheet-move-target", "stdio.xlsx.snapshot-edit.package-entry-unmovable", "stdio.xlsx.snapshot-edit.part-unmovable", "stdio.xlsx.snapshot-edit.key-unrenamable"] {
+        let (_, label) = notices.iter().find(|(declared, _)| *declared == code).unwrap_or_else(|| panic!("no notice for {code}"));
+        let (en, de) = (label.resolve(Terminology::Native, Locale::En), label.resolve(Terminology::Native, Locale::De));
+        assert!(!en.trim().is_empty() && !de.trim().is_empty() && en != de, "{code}");
+    }
+}

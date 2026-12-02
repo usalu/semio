@@ -7,6 +7,7 @@ use semio_plugin::PluginAssemblyError;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiValue;
 use semio_plugin::DslValue;
+use semio_s_artifact_bim_model_plan_linework::render::plan::CANVAS_TEXT_FONT_FAMILY;
 use semio_ui_locale::Label;
 
 //#region 🔖️Constants
@@ -210,7 +211,7 @@ pub fn text_record(id: &str, at: (f64, f64), content: &str, size: f64, rgba: Rgb
         ("opacity".to_string(), float(1.0)),
         ("blendMode".to_string(), text("normal")),
         ("visible".to_string(), DslValue::Bool(true)),
-        ("text".to_string(), DslValue::object([("content".to_string(), text(content)), ("size".to_string(), float(size))])),
+        ("text".to_string(), DslValue::object([("content".to_string(), text(content)), ("size".to_string(), float(size)), ("fontFamily".to_string(), text(CANVAS_TEXT_FONT_FAMILY))])),
     ])
 }
 

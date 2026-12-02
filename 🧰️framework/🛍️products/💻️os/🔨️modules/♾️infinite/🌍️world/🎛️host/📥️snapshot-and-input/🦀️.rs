@@ -35,6 +35,12 @@ pub fn step_world3d_snapshot(state: &mut World3dState, context: &mut semio_frame
     if context.should_yield() {
         return World3dSnapshotApplyStep::Pending;
     }
+    if state.bridge.snapshot_apply.is_none() && state.bridge.scene_bridge_selected {
+        if let Some(lease) = state.bridge.scene_bridge_lease.filter(|lease| state.bridge.snapshot_lease != Some(*lease)) {
+            state.bridge.snapshot_apply = Some(World3dSnapshotApplyCursor::new(lease));
+            state.session.snapshot_fault = None;
+        }
+    }
     let Some(mut cursor) = state.bridge.snapshot_apply.take() else {
         return World3dSnapshotApplyStep::Idle;
     };
@@ -567,6 +573,6 @@ pub fn world3d_cursor_work_pending(state: &World3dState) -> bool {
         || state.scene.retired_draws.is_some()
         || state.retirement.dynamic_retirement.is_some()
         || state.bridge.scene_bridge_retired.is_some()
-        || state.bridge.scene_bridge_lease.is_some_and(|lease| state.bridge.snapshot_lease != Some(lease))
+        || (state.bridge.scene_bridge_selected && state.bridge.scene_bridge_lease.is_some_and(|lease| state.bridge.snapshot_lease != Some(lease)))
         || world3d_camera_fit_work_pending(&state.camera, &state.scene)
 }

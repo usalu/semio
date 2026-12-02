@@ -501,6 +501,7 @@ pub fn agent_lane_uncarried_lanes(publication: &AgentLanePublication<'_>) -> Vec
     let effect_lanes = publication.effects.iter().map(|effect| match effect {
         _ if is_inline_interaction_verb(effect) => "selection changes",
         Effect::LoadDocument { .. } => "a whole-document replacement",
+        Effect::LoadOperationDocument { .. } => "a whole-document replacement",
         Effect::DownloadMediaExport { .. } | Effect::IconRenderExport { .. } | Effect::VideoRenderExport { .. } => "a file download",
         Effect::RequestFileOpen { .. } | Effect::RequestMediaFrames { .. } => "a file request",
         Effect::DispatchAction { .. } => "a follow-up dispatch",

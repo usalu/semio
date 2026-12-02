@@ -186,6 +186,10 @@
       "reason": "The root playground builds, activates and serves the product through installed dependencies; dev playground loads it by a dynamic import inside the opened dependency and product stores only."
     },
     {
+      "module": "🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts",
+      "reason": "The root Hub command loads the product owner only after dependency and product storage are opened."
+    },
+    {
       "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/📦️packages/🟦️typescript/🏗️builder/📥️inputs/🔌️nx/🟦️.ts",
       "reason": "The public Nx consumer entry re-exports the Nx graph consumer seam statically, so it is itself post-install; importers reach it by a dynamic import only."
     }

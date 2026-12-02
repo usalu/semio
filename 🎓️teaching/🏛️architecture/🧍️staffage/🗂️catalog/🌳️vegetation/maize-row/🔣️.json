@@ -72822,822 +72822,2462 @@
       }
      },
      {
-      "t": 1.2,
+      "t": 0.9,
       "pose": "windy",
       "ease": "smooth",
       "bones": {
        "stalk-1-lo": {
-        "angleDeg": -0.40091
+        "angleDeg": -0.27075
        },
        "stalk-1-hi": {
-        "angleDeg": -0.74455
+        "angleDeg": -0.46918
        },
        "tassel-1": {
-        "angleDeg": -1.60364
+        "angleDeg": -0.93548
        },
        "leaf-1-1": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.58537
        },
        "leaf-1-2": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.83956
        },
        "leaf-1-3": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.56981
        },
        "leaf-1-4": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.8171
        },
        "leaf-1-5": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.53654
        },
        "leaf-1-6": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.79587
        },
        "leaf-1-7": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.52343
        },
        "leaf-1-8": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.74997
        },
        "stalk-2-lo": {
-        "angleDeg": -0.40091
+        "angleDeg": -0.25466
        },
        "stalk-2-hi": {
-        "angleDeg": -0.74455
+        "angleDeg": -0.44261
        },
        "tassel-2": {
-        "angleDeg": -1.60364
+        "angleDeg": -0.88542
        },
        "leaf-2-1": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.7898
        },
        "leaf-2-2": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.55476
        },
        "leaf-2-3": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.76996
        },
        "leaf-2-4": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.54074
        },
        "leaf-2-5": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.72638
        },
        "leaf-2-6": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.52746
        },
        "leaf-2-7": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.70963
        },
        "leaf-2-8": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.49798
        },
        "stalk-3-lo": {
-        "angleDeg": -0.40091
+        "angleDeg": -0.24015
        },
        "stalk-3-hi": {
-        "angleDeg": -0.74455
+        "angleDeg": -0.41858
        },
        "tassel-3": {
-        "angleDeg": -1.60364
+        "angleDeg": -0.84
        },
        "leaf-3-1": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.52343
        },
        "leaf-3-2": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.74997
        },
        "leaf-3-3": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.51101
        },
        "leaf-3-4": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.73207
        },
        "leaf-3-5": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.48297
        },
        "leaf-3-6": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.71509
        },
        "leaf-3-7": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.47245
        },
        "leaf-3-8": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.67633
        },
        "stalk-4-lo": {
-        "angleDeg": -0.40091
+        "angleDeg": -0.22704
        },
        "stalk-4-hi": {
-        "angleDeg": -0.74455
+        "angleDeg": -0.39681
        },
        "tassel-4": {
-        "angleDeg": -1.60364
+        "angleDeg": -0.79869
        },
        "leaf-4-1": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.70963
        },
        "leaf-4-2": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.49798
        },
        "leaf-4-3": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.69372
        },
        "leaf-4-4": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.48675
        },
        "leaf-4-5": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.65681
        },
        "leaf-4-6": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.47608
        },
        "leaf-4-7": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.6433
        },
        "leaf-4-8": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.45106
        },
        "stalk-5-lo": {
-        "angleDeg": -0.40091
+        "angleDeg": -0.21517
        },
        "stalk-5-hi": {
-        "angleDeg": -0.74455
+        "angleDeg": -0.37702
        },
        "tassel-5": {
-        "angleDeg": -1.60364
+        "angleDeg": -0.76103
        },
        "leaf-5-1": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.47245
        },
        "leaf-5-2": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.67633
        },
        "leaf-5-3": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.46244
        },
        "leaf-5-4": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.66194
        },
        "leaf-5-5": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.43858
        },
        "leaf-5-6": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.64823
        },
        "leaf-5-7": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.43007
        },
        "leaf-5-8": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.61519
        },
        "stalk-6-lo": {
-        "angleDeg": -0.40091
+        "angleDeg": -0.20437
        },
        "stalk-6-hi": {
-        "angleDeg": -0.74455
+        "angleDeg": -0.35899
        },
        "tassel-6": {
-        "angleDeg": -1.60364
+        "angleDeg": -0.72661
        },
        "leaf-6-1": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.6433
        },
        "leaf-6-2": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.45106
        },
        "leaf-6-3": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.63043
        },
        "leaf-6-4": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.44199
        },
        "leaf-6-5": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.59887
        },
        "leaf-6-6": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.43335
        },
        "leaf-6-7": {
-        "angleDeg": 1.37455
+        "angleDeg": 0.58789
        },
        "leaf-6-8": {
-        "angleDeg": -0.96218
+        "angleDeg": -0.41192
        }
       }
      },
      {
-      "t": 2.5,
+      "t": 1.7,
       "pose": "windy",
       "ease": "smooth",
       "bones": {
        "stalk-1-lo": {
-        "angleDeg": -2.45
+        "angleDeg": -1.25161
        },
        "stalk-1-hi": {
-        "angleDeg": -4.55
+        "angleDeg": -2.04914
        },
        "tassel-1": {
-        "angleDeg": -9.8
+        "angleDeg": -3.77818
        },
        "leaf-1-1": {
-        "angleDeg": -5.88
+        "angleDeg": -2.49536
        },
        "leaf-1-2": {
-        "angleDeg": 8.4
+        "angleDeg": 3.6258
        },
        "leaf-1-3": {
-        "angleDeg": -5.88
+        "angleDeg": -2.33967
        },
        "leaf-1-4": {
-        "angleDeg": 8.4
+        "angleDeg": 3.40273
        },
        "leaf-1-5": {
-        "angleDeg": -5.88
+        "angleDeg": -2.10363
        },
        "leaf-1-6": {
-        "angleDeg": 8.4
+        "angleDeg": 3.18743
        },
        "leaf-1-7": {
-        "angleDeg": -5.88
+        "angleDeg": -1.96776
        },
        "leaf-1-8": {
-        "angleDeg": 8.4
+        "angleDeg": 2.86412
        },
        "stalk-2-lo": {
-        "angleDeg": -2.45
+        "angleDeg": -1.12022
        },
        "stalk-2-hi": {
-        "angleDeg": -4.55
+        "angleDeg": -1.82476
        },
        "tassel-2": {
-        "angleDeg": -9.8
+        "angleDeg": -3.35058
        },
        "leaf-2-1": {
-        "angleDeg": 8.4
+        "angleDeg": 3.17001
        },
        "leaf-2-2": {
-        "angleDeg": -5.88
+        "angleDeg": -2.25931
        },
        "leaf-2-3": {
-        "angleDeg": 8.4
+        "angleDeg": 2.966
        },
        "leaf-2-4": {
-        "angleDeg": -5.88
+        "angleDeg": -2.11541
        },
        "leaf-2-5": {
-        "angleDeg": 8.4
+        "angleDeg": 2.66359
        },
        "leaf-2-6": {
-        "angleDeg": -5.88
+        "angleDeg": -1.97813
        },
        "leaf-2-7": {
-        "angleDeg": 8.4
+        "angleDeg": 2.48985
        },
        "leaf-2-8": {
-        "angleDeg": -5.88
+        "angleDeg": -1.77618
        },
        "stalk-3-lo": {
-        "angleDeg": -2.45
+        "angleDeg": -0.99809
        },
        "stalk-3-hi": {
-        "angleDeg": -4.55
+        "angleDeg": -1.61955
        },
        "tassel-3": {
-        "angleDeg": -9.8
+        "angleDeg": -2.96746
        },
        "leaf-3-1": {
-        "angleDeg": -5.88
+        "angleDeg": -1.96776
        },
        "leaf-3-2": {
-        "angleDeg": 8.4
+        "angleDeg": 2.86412
        },
        "leaf-3-3": {
-        "angleDeg": -5.88
+        "angleDeg": -1.83911
        },
        "leaf-3-4": {
-        "angleDeg": 8.4
+        "angleDeg": 2.67799
        },
        "leaf-3-5": {
-        "angleDeg": -5.88
+        "angleDeg": -1.65169
        },
        "leaf-3-6": {
-        "angleDeg": 8.4
+        "angleDeg": 2.5027
        },
        "leaf-3-7": {
-        "angleDeg": -5.88
+        "angleDeg": -1.54515
        },
        "leaf-3-8": {
-        "angleDeg": 8.4
+        "angleDeg": 2.24867
        },
        "stalk-4-lo": {
-        "angleDeg": -2.45
+        "angleDeg": -0.88617
        },
        "stalk-4-hi": {
-        "angleDeg": -4.55
+        "angleDeg": -1.4347
        },
        "tassel-4": {
-        "angleDeg": -9.8
+        "angleDeg": -2.63013
        },
        "leaf-4-1": {
-        "angleDeg": 8.4
+        "angleDeg": 2.48985
        },
        "leaf-4-2": {
-        "angleDeg": -5.88
+        "angleDeg": -1.77618
        },
        "leaf-4-3": {
-        "angleDeg": 8.4
+        "angleDeg": 2.32762
        },
        "leaf-4-4": {
-        "angleDeg": -5.88
+        "angleDeg": -1.66051
        },
        "leaf-4-5": {
-        "angleDeg": 8.4
+        "angleDeg": 2.09395
        },
        "leaf-4-6": {
-        "angleDeg": -5.88
+        "angleDeg": -1.55319
        },
        "leaf-4-7": {
-        "angleDeg": 8.4
+        "angleDeg": 1.96411
        },
        "leaf-4-8": {
-        "angleDeg": -5.88
+        "angleDeg": -1.39898
        },
        "stalk-5-lo": {
-        "angleDeg": -2.45
+        "angleDeg": -0.78515
        },
        "stalk-5-hi": {
-        "angleDeg": -4.55
+        "angleDeg": -1.27095
        },
        "tassel-5": {
-        "angleDeg": -9.8
+        "angleDeg": -2.3392
        },
        "leaf-5-1": {
-        "angleDeg": -5.88
+        "angleDeg": -1.54515
        },
        "leaf-5-2": {
-        "angleDeg": 8.4
+        "angleDeg": 2.24867
        },
        "leaf-5-3": {
-        "angleDeg": -5.88
+        "angleDeg": -1.44734
        },
        "leaf-5-4": {
-        "angleDeg": 8.4
+        "angleDeg": 2.10534
        },
        "leaf-5-5": {
-        "angleDeg": -5.88
+        "angleDeg": -1.30694
        },
        "leaf-5-6": {
-        "angleDeg": 8.4
+        "angleDeg": 1.9748
        },
        "leaf-5-7": {
-        "angleDeg": -5.88
+        "angleDeg": -1.23207
        },
        "leaf-5-8": {
-        "angleDeg": 8.4
+        "angleDeg": 1.78714
        },
        "stalk-6-lo": {
-        "angleDeg": -2.45
+        "angleDeg": -0.69545
        },
        "stalk-6-hi": {
-        "angleDeg": -4.55
+        "angleDeg": -1.12869
        },
        "tassel-6": {
-        "angleDeg": -9.8
+        "angleDeg": -2.09474
        },
        "leaf-6-1": {
-        "angleDeg": 8.4
+        "angleDeg": 1.96411
        },
        "leaf-6-2": {
-        "angleDeg": -5.88
+        "angleDeg": -1.39898
        },
        "leaf-6-3": {
-        "angleDeg": 8.4
+        "angleDeg": 1.84749
        },
        "leaf-6-4": {
-        "angleDeg": -5.88
+        "angleDeg": -1.31446
        },
        "leaf-6-5": {
-        "angleDeg": 8.4
+        "angleDeg": 1.67879
        },
        "leaf-6-6": {
-        "angleDeg": -5.88
+        "angleDeg": -1.23937
        },
        "leaf-6-7": {
-        "angleDeg": 8.4
+        "angleDeg": 1.59499
        },
        "leaf-6-8": {
-        "angleDeg": -5.88
+        "angleDeg": -1.12993
        }
       }
      },
      {
-      "t": 3.6,
+      "t": 2.2,
       "pose": "windy",
       "ease": "smooth",
       "bones": {
        "stalk-1-lo": {
-        "angleDeg": -1.24727
+        "angleDeg": -2.26047
        },
        "stalk-1-hi": {
-        "angleDeg": -2.31636
+        "angleDeg": -3.97684
        },
        "tassel-1": {
-        "angleDeg": -4.98909
+        "angleDeg": -7.93361
        },
        "leaf-1-1": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.96052
        },
        "leaf-1-2": {
-        "angleDeg": 4.27636
+        "angleDeg": 7.09032
        },
        "leaf-1-3": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.83865
        },
        "leaf-1-4": {
-        "angleDeg": 4.27636
+        "angleDeg": 6.92664
        },
        "leaf-1-5": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.5137
        },
        "leaf-1-6": {
-        "angleDeg": 4.27636
+        "angleDeg": 6.74364
        },
        "leaf-1-7": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.37721
        },
        "leaf-1-8": {
-        "angleDeg": 4.27636
+        "angleDeg": 6.27978
        },
        "stalk-2-lo": {
-        "angleDeg": -1.24727
+        "angleDeg": -2.15626
        },
        "stalk-2-hi": {
-        "angleDeg": -2.31636
+        "angleDeg": -3.75924
        },
        "tassel-2": {
-        "angleDeg": -4.98909
+        "angleDeg": -7.43046
        },
        "leaf-2-1": {
-        "angleDeg": 4.27636
+        "angleDeg": 6.67931
        },
        "leaf-2-2": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.68719
        },
        "leaf-2-3": {
-        "angleDeg": 4.27636
+        "angleDeg": 6.48529
        },
        "leaf-2-4": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.55735
        },
        "leaf-2-5": {
-        "angleDeg": 4.27636
+        "angleDeg": 6.02419
        },
        "leaf-2-6": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.41738
        },
        "leaf-2-7": {
-        "angleDeg": 4.27636
+        "angleDeg": 5.81848
        },
        "leaf-2-8": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.09683
        },
        "stalk-3-lo": {
-        "angleDeg": -1.24727
+        "angleDeg": -2.04032
        },
        "stalk-3-hi": {
-        "angleDeg": -2.31636
+        "angleDeg": -3.52855
        },
        "tassel-3": {
-        "angleDeg": -4.98909
+        "angleDeg": -6.91647
        },
        "leaf-3-1": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.37721
        },
        "leaf-3-2": {
-        "angleDeg": 4.27636
+        "angleDeg": 6.27978
        },
        "leaf-3-3": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.23238
        },
        "leaf-3-4": {
-        "angleDeg": 4.27636
+        "angleDeg": 6.07979
        },
        "leaf-3-5": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.91638
        },
        "leaf-3-6": {
-        "angleDeg": 4.27636
+        "angleDeg": 5.86945
        },
        "leaf-3-7": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.76868
        },
        "leaf-3-8": {
-        "angleDeg": 4.27636
+        "angleDeg": 5.4234
        },
        "stalk-4-lo": {
-        "angleDeg": -1.24727
+        "angleDeg": -1.91683
        },
        "stalk-4-hi": {
-        "angleDeg": -2.31636
+        "angleDeg": -3.29101
        },
        "tassel-4": {
-        "angleDeg": -4.98909
+        "angleDeg": -6.40191
        },
        "leaf-4-1": {
-        "angleDeg": 4.27636
+        "angleDeg": 5.81848
        },
        "leaf-4-2": {
-        "angleDeg": -2.99345
+        "angleDeg": -4.09683
        },
        "leaf-4-3": {
-        "angleDeg": 4.27636
+        "angleDeg": 5.60458
        },
        "leaf-4-4": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.95093
        },
        "leaf-4-5": {
-        "angleDeg": 4.27636
+        "angleDeg": 5.16797
        },
        "leaf-4-6": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.80023
        },
        "leaf-4-7": {
-        "angleDeg": 4.27636
+        "angleDeg": 4.95619
        },
        "leaf-4-8": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.49957
        },
        "stalk-5-lo": {
-        "angleDeg": -1.24727
+        "angleDeg": -1.78924
        },
        "stalk-5-hi": {
-        "angleDeg": -2.31636
+        "angleDeg": -3.05172
        },
        "tassel-5": {
-        "angleDeg": -4.98909
+        "angleDeg": -5.89512
        },
        "leaf-5-1": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.76868
        },
        "leaf-5-2": {
-        "angleDeg": 4.27636
+        "angleDeg": 5.4234
        },
        "leaf-5-3": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.61746
        },
        "leaf-5-4": {
-        "angleDeg": 4.27636
+        "angleDeg": 5.21159
        },
        "leaf-5-5": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.32498
        },
        "leaf-5-6": {
-        "angleDeg": 4.27636
+        "angleDeg": 4.99587
        },
        "leaf-5-7": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.17879
        },
        "leaf-5-8": {
-        "angleDeg": 4.27636
+        "angleDeg": 4.58645
        },
        "stalk-6-lo": {
-        "angleDeg": -1.24727
+        "angleDeg": -1.66038
        },
        "stalk-6-hi": {
-        "angleDeg": -2.31636
+        "angleDeg": -2.81485
        },
        "tassel-6": {
-        "angleDeg": -4.98909
+        "angleDeg": -5.40285
        },
        "leaf-6-1": {
-        "angleDeg": 4.27636
+        "angleDeg": 4.95619
        },
        "leaf-6-2": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.49957
        },
        "leaf-6-3": {
-        "angleDeg": 4.27636
+        "angleDeg": 4.74204
        },
        "leaf-6-4": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.35186
        },
        "leaf-6-5": {
-        "angleDeg": 4.27636
+        "angleDeg": 4.34599
        },
        "leaf-6-6": {
-        "angleDeg": -2.99345
+        "angleDeg": -3.20316
        },
        "leaf-6-7": {
-        "angleDeg": 4.27636
+        "angleDeg": 4.14315
        },
        "leaf-6-8": {
-        "angleDeg": -2.99345
+        "angleDeg": -2.93248
        }
       }
      },
      {
-      "t": 5.0,
+      "t": 2.45,
       "pose": "windy",
       "ease": "smooth",
       "bones": {
        "stalk-1-lo": {
-        "angleDeg": -0.44545
+        "angleDeg": -2.44992
        },
        "stalk-1-hi": {
-        "angleDeg": -0.82727
+        "angleDeg": -4.50411
        },
        "tassel-1": {
-        "angleDeg": -1.78182
+        "angleDeg": -9.40098
        },
        "leaf-1-1": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.69828
        },
        "leaf-1-2": {
-        "angleDeg": 1.52727
+        "angleDeg": 8.06843
        },
        "leaf-1-3": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.68453
        },
        "leaf-1-4": {
-        "angleDeg": 1.52727
+        "angleDeg": 8.06591
        },
        "leaf-1-5": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.41541
        },
        "leaf-1-6": {
-        "angleDeg": 1.52727
+        "angleDeg": 8.02474
        },
        "leaf-1-7": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.35836
        },
        "leaf-1-8": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.62637
        },
        "stalk-2-lo": {
-        "angleDeg": -0.44545
+        "angleDeg": -2.43028
        },
        "stalk-2-hi": {
-        "angleDeg": -0.82727
+        "angleDeg": -4.40681
        },
        "tassel-2": {
-        "angleDeg": -1.78182
+        "angleDeg": -9.07872
        },
        "leaf-2-1": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.93107
        },
        "leaf-2-2": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.51801
        },
        "leaf-2-3": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.86115
        },
        "leaf-2-4": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.47931
        },
        "leaf-2-5": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.4458
        },
        "leaf-2-6": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.41847
        },
        "leaf-2-7": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.3285
        },
        "leaf-2-8": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.12147
        },
        "stalk-3-lo": {
-        "angleDeg": -0.44545
+        "angleDeg": -2.38128
        },
        "stalk-3-hi": {
-        "angleDeg": -0.82727
+        "angleDeg": -4.26854
        },
        "tassel-3": {
-        "angleDeg": -1.78182
+        "angleDeg": -8.69602
        },
        "leaf-3-1": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.35836
        },
        "leaf-3-2": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.62637
        },
        "leaf-3-3": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.28178
        },
        "leaf-3-4": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.52944
        },
        "leaf-3-5": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.97763
        },
        "leaf-3-6": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.40689
        },
        "leaf-3-7": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.87641
        },
        "leaf-3-8": {
-        "angleDeg": 1.52727
+        "angleDeg": 6.96754
        },
        "stalk-4-lo": {
-        "angleDeg": -0.44545
+        "angleDeg": -2.30944
        },
        "stalk-4-hi": {
-        "angleDeg": -0.82727
+        "angleDeg": -4.09927
        },
        "tassel-4": {
-        "angleDeg": -1.78182
+        "angleDeg": -8.26982
        },
        "leaf-4-1": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.3285
        },
        "leaf-4-2": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.12147
        },
        "leaf-4-3": {
-        "angleDeg": 1.52727
+        "angleDeg": 7.18875
        },
        "leaf-4-4": {
-        "angleDeg": -1.06909
+        "angleDeg": -5.03105
        },
        "leaf-4-5": {
-        "angleDeg": 1.52727
+        "angleDeg": 6.74476
        },
        "leaf-4-6": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.9263
        },
        "leaf-4-7": {
-        "angleDeg": 1.52727
+        "angleDeg": 6.58006
        },
        "leaf-4-8": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.61445
        },
        "stalk-5-lo": {
-        "angleDeg": -0.44545
+        "angleDeg": -2.22025
        },
        "stalk-5-hi": {
-        "angleDeg": -0.82727
+        "angleDeg": -3.90733
        },
        "tassel-5": {
-        "angleDeg": -1.78182
+        "angleDeg": -7.81432
        },
        "leaf-5-1": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.87641
        },
        "leaf-5-2": {
-        "angleDeg": 1.52727
+        "angleDeg": 6.96754
        },
        "leaf-5-3": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.76277
        },
        "leaf-5-4": {
-        "angleDeg": 1.52727
+        "angleDeg": 6.8141
        },
        "leaf-5-5": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.45084
        },
        "leaf-5-6": {
-        "angleDeg": 1.52727
+        "angleDeg": 6.6446
        },
        "leaf-5-7": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.32575
        },
        "leaf-5-8": {
-        "angleDeg": 1.52727
+        "angleDeg": 6.20022
        },
        "stalk-6-lo": {
-        "angleDeg": -0.44545
+        "angleDeg": -2.11829
        },
        "stalk-6-hi": {
-        "angleDeg": -0.82727
+        "angleDeg": -3.69972
        },
        "tassel-6": {
-        "angleDeg": -1.78182
+        "angleDeg": -7.34133
        },
        "leaf-6-1": {
-        "angleDeg": 1.52727
+        "angleDeg": 6.58006
        },
        "leaf-6-2": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.61445
        },
        "leaf-6-3": {
-        "angleDeg": 1.52727
+        "angleDeg": 6.40164
        },
        "leaf-6-4": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.49477
        },
        "leaf-6-5": {
-        "angleDeg": 1.52727
+        "angleDeg": 5.96083
        },
        "leaf-6-6": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.36649
        },
        "leaf-6-7": {
-        "angleDeg": 1.52727
+        "angleDeg": 5.77325
        },
        "leaf-6-8": {
-        "angleDeg": -1.06909
+        "angleDeg": -4.06031
+       }
+      }
+     },
+     {
+      "t": 2.65,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stalk-1-lo": {
+        "angleDeg": -2.37028
+       },
+       "stalk-1-hi": {
+        "angleDeg": -4.5019
+       },
+       "tassel-1": {
+        "angleDeg": -9.79913
+       },
+       "leaf-1-1": {
+        "angleDeg": -5.76654
+       },
+       "leaf-1-2": {
+        "angleDeg": 8.09758
+       },
+       "leaf-1-3": {
+        "angleDeg": -5.8753
+       },
+       "leaf-1-4": {
+        "angleDeg": 8.26621
+       },
+       "leaf-1-5": {
+        "angleDeg": -5.71559
+       },
+       "leaf-1-6": {
+        "angleDeg": 8.4
+       },
+       "leaf-1-7": {
+        "angleDeg": -5.76646
+       },
+       "leaf-1-8": {
+        "angleDeg": 8.14512
+       },
+       "stalk-2-lo": {
+        "angleDeg": -2.41924
+       },
+       "stalk-2-hi": {
+        "angleDeg": -4.54505
+       },
+       "tassel-2": {
+        "angleDeg": -9.75209
+       },
+       "leaf-2-1": {
+        "angleDeg": 8.28435
+       },
+       "leaf-2-2": {
+        "angleDeg": -5.71518
+       },
+       "leaf-2-3": {
+        "angleDeg": 8.37994
+       },
+       "leaf-2-4": {
+        "angleDeg": -5.79482
+       },
+       "leaf-2-5": {
+        "angleDeg": 8.0862
+       },
+       "leaf-2-6": {
+        "angleDeg": -5.84209
+       },
+       "leaf-2-7": {
+        "angleDeg": 8.09772
+       },
+       "leaf-2-8": {
+        "angleDeg": -5.62072
+       },
+       "stalk-3-lo": {
+        "angleDeg": -2.4456
+       },
+       "stalk-3-hi": {
+        "angleDeg": -4.54137
+       },
+       "tassel-3": {
+        "angleDeg": -9.59296
+       },
+       "leaf-3-1": {
+        "angleDeg": -5.76646
+       },
+       "leaf-3-2": {
+        "angleDeg": 8.14512
+       },
+       "leaf-3-3": {
+        "angleDeg": -5.787
+       },
+       "leaf-3-4": {
+        "angleDeg": 8.19183
+       },
+       "leaf-3-5": {
+        "angleDeg": -5.54527
+       },
+       "leaf-3-6": {
+        "angleDeg": 8.19819
+       },
+       "leaf-3-7": {
+        "angleDeg": -5.51859
+       },
+       "leaf-3-8": {
+        "angleDeg": 7.83634
+       },
+       "stalk-4-lo": {
+        "angleDeg": -2.44736
+       },
+       "stalk-4-hi": {
+        "angleDeg": -4.48359
+       },
+       "tassel-4": {
+        "angleDeg": -9.3449
+       },
+       "leaf-4-1": {
+        "angleDeg": 8.09772
+       },
+       "leaf-4-2": {
+        "angleDeg": -5.62072
+       },
+       "leaf-4-3": {
+        "angleDeg": 8.07305
+       },
+       "leaf-4-4": {
+        "angleDeg": -5.61399
+       },
+       "leaf-4-5": {
+        "angleDeg": 7.69031
+       },
+       "leaf-4-6": {
+        "angleDeg": -5.58373
+       },
+       "leaf-4-7": {
+        "angleDeg": 7.61236
+       },
+       "leaf-4-8": {
+        "angleDeg": -5.30773
+       },
+       "stalk-5-lo": {
+        "angleDeg": -2.41991
+       },
+       "stalk-5-hi": {
+        "angleDeg": -4.38108
+       },
+       "tassel-5": {
+        "angleDeg": -9.02782
+       },
+       "leaf-5-1": {
+        "angleDeg": -5.51859
+       },
+       "leaf-5-2": {
+        "angleDeg": 7.83634
+       },
+       "leaf-5-3": {
+        "angleDeg": -5.47087
+       },
+       "leaf-5-4": {
+        "angleDeg": 7.78119
+       },
+       "leaf-5-5": {
+        "angleDeg": -5.18503
+       },
+       "leaf-5-6": {
+        "angleDeg": 7.69823
+       },
+       "leaf-5-7": {
+        "angleDeg": -5.10846
+       },
+       "leaf-5-8": {
+        "angleDeg": 7.28251
+       },
+       "stalk-6-lo": {
+        "angleDeg": -2.3676
+       },
+       "stalk-6-hi": {
+        "angleDeg": -4.24361
+       },
+       "tassel-6": {
+        "angleDeg": -8.65858
+       },
+       "leaf-6-1": {
+        "angleDeg": 7.61236
+       },
+       "leaf-6-2": {
+        "angleDeg": -5.30773
+       },
+       "leaf-6-3": {
+        "angleDeg": 7.50968
+       },
+       "leaf-6-4": {
+        "angleDeg": -5.24371
+       },
+       "leaf-6-5": {
+        "angleDeg": 7.08561
+       },
+       "leaf-6-6": {
+        "angleDeg": -5.16372
+       },
+       "leaf-6-7": {
+        "angleDeg": 6.95194
+       },
+       "leaf-6-8": {
+        "angleDeg": -4.86413
+       }
+      }
+     },
+     {
+      "t": 2.85,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stalk-1-lo": {
+        "angleDeg": -2.16075
+       },
+       "stalk-1-hi": {
+        "angleDeg": -4.20944
+       },
+       "tassel-1": {
+        "angleDeg": -9.45361
+       },
+       "leaf-1-1": {
+        "angleDeg": -5.4419
+       },
+       "leaf-1-2": {
+        "angleDeg": 7.59497
+       },
+       "leaf-1-3": {
+        "angleDeg": -5.63202
+       },
+       "leaf-1-4": {
+        "angleDeg": 7.87412
+       },
+       "leaf-1-5": {
+        "angleDeg": -5.5688
+       },
+       "leaf-1-6": {
+        "angleDeg": 8.13
+       },
+       "leaf-1-7": {
+        "angleDeg": -5.71911
+       },
+       "leaf-1-8": {
+        "angleDeg": 8.01964
+       },
+       "stalk-2-lo": {
+        "angleDeg": -2.25522
+       },
+       "stalk-2-hi": {
+        "angleDeg": -4.34995
+       },
+       "tassel-2": {
+        "angleDeg": -9.65421
+       },
+       "leaf-2-1": {
+        "angleDeg": 8.0052
+       },
+       "leaf-2-2": {
+        "angleDeg": -5.48737
+       },
+       "leaf-2-3": {
+        "angleDeg": 8.23603
+       },
+       "leaf-2-4": {
+        "angleDeg": -5.65561
+       },
+       "leaf-2-5": {
+        "angleDeg": 8.09511
+       },
+       "leaf-2-6": {
+        "angleDeg": -5.80484
+       },
+       "leaf-2-7": {
+        "angleDeg": 8.26374
+       },
+       "leaf-2-8": {
+        "angleDeg": -5.69177
+       },
+       "stalk-3-lo": {
+        "angleDeg": -2.33324
+       },
+       "stalk-3-hi": {
+        "angleDeg": -4.45547
+       },
+       "tassel-3": {
+        "angleDeg": -9.77074
+       },
+       "leaf-3-1": {
+        "angleDeg": -5.71911
+       },
+       "leaf-3-2": {
+        "angleDeg": 8.01964
+       },
+       "leaf-3-3": {
+        "angleDeg": -5.84892
+       },
+       "leaf-3-4": {
+        "angleDeg": 8.21641
+       },
+       "leaf-3-5": {
+        "angleDeg": -5.71406
+       },
+       "leaf-3-6": {
+        "angleDeg": 8.38255
+       },
+       "leaf-3-7": {
+        "angleDeg": -5.79663
+       },
+       "leaf-3-8": {
+        "angleDeg": 8.16908
+       },
+       "stalk-4-lo": {
+        "angleDeg": -2.39268
+       },
+       "stalk-4-hi": {
+        "angleDeg": -4.52288
+       },
+       "tassel-4": {
+        "angleDeg": -9.79757
+       },
+       "leaf-4-1": {
+        "angleDeg": 8.26374
+       },
+       "leaf-4-2": {
+        "angleDeg": -5.69177
+       },
+       "leaf-4-3": {
+        "angleDeg": 8.39982
+       },
+       "leaf-4-4": {
+        "angleDeg": -5.79615
+       },
+       "leaf-4-5": {
+        "angleDeg": 8.15134
+       },
+       "leaf-4-6": {
+        "angleDeg": -5.87598
+       },
+       "leaf-4-7": {
+        "angleDeg": 8.2079
+       },
+       "leaf-4-8": {
+        "angleDeg": -5.68479
+       },
+       "stalk-5-lo": {
+        "angleDeg": -2.43179
+       },
+       "stalk-5-hi": {
+        "angleDeg": -4.54962
+       },
+       "tassel-5": {
+        "angleDeg": -9.71825
+       },
+       "leaf-5-1": {
+        "angleDeg": -5.79663
+       },
+       "leaf-5-2": {
+        "angleDeg": 8.16908
+       },
+       "leaf-5-3": {
+        "angleDeg": -5.84978
+       },
+       "leaf-5-4": {
+        "angleDeg": 8.26242
+       },
+       "leaf-5-5": {
+        "angleDeg": -5.63586
+       },
+       "leaf-5-6": {
+        "angleDeg": 8.31427
+       },
+       "leaf-5-7": {
+        "angleDeg": -5.63862
+       },
+       "leaf-5-8": {
+        "angleDeg": 7.98984
+       },
+       "stalk-6-lo": {
+        "angleDeg": -2.44918
+       },
+       "stalk-6-hi": {
+        "angleDeg": -4.52975
+       },
+       "tassel-6": {
+        "angleDeg": -9.54318
+       },
+       "leaf-6-1": {
+        "angleDeg": 8.2079
+       },
+       "leaf-6-2": {
+        "angleDeg": -5.68479
+       },
+       "leaf-6-3": {
+        "angleDeg": 8.22692
+       },
+       "leaf-6-4": {
+        "angleDeg": -5.70878
+       },
+       "leaf-6-5": {
+        "angleDeg": 7.87815
+       },
+       "leaf-6-6": {
+        "angleDeg": -5.70821
+       },
+       "leaf-6-7": {
+        "angleDeg": 7.83901
+       },
+       "leaf-6-8": {
+        "angleDeg": -5.4544
+       }
+      }
+     },
+     {
+      "t": 3.05,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stalk-1-lo": {
+        "angleDeg": -1.87957
+       },
+       "stalk-1-hi": {
+        "angleDeg": -3.74058
+       },
+       "tassel-1": {
+        "angleDeg": -8.62847
+       },
+       "leaf-1-1": {
+        "angleDeg": -4.87413
+       },
+       "leaf-1-2": {
+        "angleDeg": 6.7671
+       },
+       "leaf-1-3": {
+        "angleDeg": -5.11242
+       },
+       "leaf-1-4": {
+        "angleDeg": 7.1093
+       },
+       "leaf-1-5": {
+        "angleDeg": -5.12531
+       },
+       "leaf-1-6": {
+        "angleDeg": 7.44084
+       },
+       "leaf-1-7": {
+        "angleDeg": -5.33811
+       },
+       "leaf-1-8": {
+        "angleDeg": 7.44324
+       },
+       "stalk-2-lo": {
+        "angleDeg": -1.99884
+       },
+       "stalk-2-hi": {
+        "angleDeg": -3.94327
+       },
+       "tassel-2": {
+        "angleDeg": -8.99809
+       },
+       "leaf-2-1": {
+        "angleDeg": 7.31672
+       },
+       "leaf-2-2": {
+        "angleDeg": -4.98817
+       },
+       "leaf-2-3": {
+        "angleDeg": 7.633
+       },
+       "leaf-2-4": {
+        "angleDeg": -5.21233
+       },
+       "leaf-2-5": {
+        "angleDeg": 7.61021
+       },
+       "leaf-2-6": {
+        "angleDeg": -5.42575
+       },
+       "leaf-2-7": {
+        "angleDeg": 7.88263
+       },
+       "leaf-2-8": {
+        "angleDeg": -5.39757
+       },
+       "stalk-3-lo": {
+        "angleDeg": -2.10939
+       },
+       "stalk-3-hi": {
+        "angleDeg": -4.12345
+       },
+       "tassel-3": {
+        "angleDeg": -9.30628
+       },
+       "leaf-3-1": {
+        "angleDeg": -5.33811
+       },
+       "leaf-3-2": {
+        "angleDeg": 7.44324
+       },
+       "leaf-3-3": {
+        "angleDeg": -5.53834
+       },
+       "leaf-3-4": {
+        "angleDeg": 7.73525
+       },
+       "leaf-3-5": {
+        "angleDeg": -5.49123
+       },
+       "leaf-3-6": {
+        "angleDeg": 8.00768
+       },
+       "leaf-3-7": {
+        "angleDeg": -5.65632
+       },
+       "leaf-3-8": {
+        "angleDeg": 7.92189
+       },
+       "stalk-4-lo": {
+        "angleDeg": -2.20818
+       },
+       "stalk-4-hi": {
+        "angleDeg": -4.27648
+       },
+       "tassel-4": {
+        "angleDeg": -9.54522
+       },
+       "leaf-4-1": {
+        "angleDeg": 7.88263
+       },
+       "leaf-4-2": {
+        "angleDeg": -5.39757
+       },
+       "leaf-4-3": {
+        "angleDeg": 8.13314
+       },
+       "leaf-4-4": {
+        "angleDeg": -5.57841
+       },
+       "leaf-4-5": {
+        "angleDeg": 8.01903
+       },
+       "leaf-4-6": {
+        "angleDeg": -5.74289
+       },
+       "leaf-4-7": {
+        "angleDeg": 8.21394
+       },
+       "leaf-4-8": {
+        "angleDeg": -5.6496
+       },
+       "stalk-5-lo": {
+        "angleDeg": -2.29266
+       },
+       "stalk-5-hi": {
+        "angleDeg": -4.3985
+       },
+       "tassel-5": {
+        "angleDeg": -9.70841
+       },
+       "leaf-5-1": {
+        "angleDeg": -5.65632
+       },
+       "leaf-5-2": {
+        "angleDeg": 7.92189
+       },
+       "leaf-5-3": {
+        "angleDeg": -5.80357
+       },
+       "leaf-5-4": {
+        "angleDeg": 8.14183
+       },
+       "leaf-5-5": {
+        "angleDeg": -5.68993
+       },
+       "leaf-5-6": {
+        "angleDeg": 8.33499
+       },
+       "leaf-5-7": {
+        "angleDeg": -5.79508
+       },
+       "leaf-5-8": {
+        "angleDeg": 8.15312
+       },
+       "stalk-6-lo": {
+        "angleDeg": -2.36069
+       },
+       "stalk-6-hi": {
+        "angleDeg": -4.48629
+       },
+       "tassel-6": {
+        "angleDeg": -9.79059
+       },
+       "leaf-6-1": {
+        "angleDeg": 8.21394
+       },
+       "leaf-6-2": {
+        "angleDeg": -5.6496
+       },
+       "leaf-6-3": {
+        "angleDeg": 8.38016
+       },
+       "leaf-6-4": {
+        "angleDeg": -5.77381
+       },
+       "leaf-6-5": {
+        "angleDeg": 8.16892
+       },
+       "leaf-6-6": {
+        "angleDeg": -5.87711
+       },
+       "leaf-6-7": {
+        "angleDeg": 8.2681
+       },
+       "leaf-6-8": {
+        "angleDeg": -5.71479
+       }
+      }
+     },
+     {
+      "t": 3.25,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stalk-1-lo": {
+        "angleDeg": -1.58497
+       },
+       "stalk-1-hi": {
+        "angleDeg": -3.19895
+       },
+       "tassel-1": {
+        "angleDeg": -7.5362
+       },
+       "leaf-1-1": {
+        "angleDeg": -4.19334
+       },
+       "leaf-1-2": {
+        "angleDeg": 5.79902
+       },
+       "leaf-1-3": {
+        "angleDeg": -4.44525
+       },
+       "leaf-1-4": {
+        "angleDeg": 6.1549
+       },
+       "leaf-1-5": {
+        "angleDeg": -4.50795
+       },
+       "leaf-1-6": {
+        "angleDeg": 6.51376
+       },
+       "leaf-1-7": {
+        "angleDeg": -4.75139
+       },
+       "leaf-1-8": {
+        "angleDeg": 6.59342
+       },
+       "stalk-2-lo": {
+        "angleDeg": -1.7062
+       },
+       "stalk-2-hi": {
+        "angleDeg": -3.4249
+       },
+       "tassel-2": {
+        "angleDeg": -7.99909
+       },
+       "leaf-2-1": {
+        "angleDeg": 6.39804
+       },
+       "leaf-2-2": {
+        "angleDeg": -4.34243
+       },
+       "leaf-2-3": {
+        "angleDeg": 6.75291
+       },
+       "leaf-2-4": {
+        "angleDeg": -4.58969
+       },
+       "leaf-2-5": {
+        "angleDeg": 6.81573
+       },
+       "leaf-2-6": {
+        "angleDeg": -4.83514
+       },
+       "leaf-2-7": {
+        "angleDeg": 7.14867
+       },
+       "leaf-2-8": {
+        "angleDeg": -4.87043
+       },
+       "stalk-3-lo": {
+        "angleDeg": -1.8281
+       },
+       "stalk-3-hi": {
+        "angleDeg": -3.64366
+       },
+       "tassel-3": {
+        "angleDeg": -8.42882
+       },
+       "leaf-3-1": {
+        "angleDeg": -4.75139
+       },
+       "leaf-3-2": {
+        "angleDeg": 6.59342
+       },
+       "leaf-3-3": {
+        "angleDeg": -4.99087
+       },
+       "leaf-3-4": {
+        "angleDeg": 6.93609
+       },
+       "leaf-3-5": {
+        "angleDeg": -5.01203
+       },
+       "leaf-3-6": {
+        "angleDeg": 7.27114
+       },
+       "leaf-3-7": {
+        "angleDeg": -5.2302
+       },
+       "leaf-3-8": {
+        "angleDeg": 7.28698
+       },
+       "stalk-4-lo": {
+        "angleDeg": -1.94661
+       },
+       "stalk-4-hi": {
+        "angleDeg": -3.84892
+       },
+       "tassel-4": {
+        "angleDeg": -8.81434
+       },
+       "leaf-4-1": {
+        "angleDeg": 7.14867
+       },
+       "leaf-4-2": {
+        "angleDeg": -4.87043
+       },
+       "leaf-4-3": {
+        "angleDeg": 7.47121
+       },
+       "leaf-4-4": {
+        "angleDeg": -5.09803
+       },
+       "leaf-4-5": {
+        "angleDeg": 7.46426
+       },
+       "leaf-4-6": {
+        "angleDeg": -5.31713
+       },
+       "leaf-4-7": {
+        "angleDeg": 7.74899
+       },
+       "leaf-4-8": {
+        "angleDeg": -5.30113
+       },
+       "stalk-5-lo": {
+        "angleDeg": -2.05829
+       },
+       "stalk-5-hi": {
+        "angleDeg": -4.03527
+       },
+       "tassel-5": {
+        "angleDeg": -9.1463
+       },
+       "leaf-5-1": {
+        "angleDeg": -5.2302
+       },
+       "leaf-5-2": {
+        "angleDeg": 7.28698
+       },
+       "leaf-5-3": {
+        "angleDeg": -5.43809
+       },
+       "leaf-5-4": {
+        "angleDeg": 7.58851
+       },
+       "leaf-5-5": {
+        "angleDeg": -5.40475
+       },
+       "leaf-5-6": {
+        "angleDeg": 7.87378
+       },
+       "leaf-5-7": {
+        "angleDeg": -5.58175
+       },
+       "leaf-5-8": {
+        "angleDeg": 7.80911
+       },
+       "stalk-6-lo": {
+        "angleDeg": -2.16014
+       },
+       "stalk-6-hi": {
+        "angleDeg": -4.19812
+       },
+       "tassel-6": {
+        "angleDeg": -9.41679
+       },
+       "leaf-6-1": {
+        "angleDeg": 7.74899
+       },
+       "leaf-6-2": {
+        "angleDeg": -5.30113
+       },
+       "leaf-6-3": {
+        "angleDeg": 8.0152
+       },
+       "leaf-6-4": {
+        "angleDeg": -5.4919
+       },
+       "leaf-6-5": {
+        "angleDeg": 7.92435
+       },
+       "leaf-6-6": {
+        "angleDeg": -5.66871
+       },
+       "leaf-6-7": {
+        "angleDeg": 8.14101
+       },
+       "leaf-6-8": {
+        "angleDeg": -5.59265
+       }
+      }
+     },
+     {
+      "t": 3.7,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stalk-1-lo": {
+        "angleDeg": -1.13242
+       },
+       "stalk-1-hi": {
+        "angleDeg": -2.24238
+       },
+       "tassel-1": {
+        "angleDeg": -5.20249
+       },
+       "leaf-1-1": {
+        "angleDeg": -2.92104
+       },
+       "leaf-1-2": {
+        "angleDeg": 4.05742
+       },
+       "leaf-1-3": {
+        "angleDeg": -3.07147
+       },
+       "leaf-1-4": {
+        "angleDeg": 4.26296
+       },
+       "leaf-1-5": {
+        "angleDeg": -3.11575
+       },
+       "leaf-1-6": {
+        "angleDeg": 4.49674
+       },
+       "leaf-1-7": {
+        "angleDeg": -3.30547
+       },
+       "leaf-1-8": {
+        "angleDeg": 4.5722
+       },
+       "stalk-2-lo": {
+        "angleDeg": -1.19864
+       },
+       "stalk-2-hi": {
+        "angleDeg": -2.36747
+       },
+       "tassel-2": {
+        "angleDeg": -5.55895
+       },
+       "leaf-2-1": {
+        "angleDeg": 4.41731
+       },
+       "leaf-2-2": {
+        "angleDeg": -3.00031
+       },
+       "leaf-2-3": {
+        "angleDeg": 4.67817
+       },
+       "leaf-2-4": {
+        "angleDeg": -3.17301
+       },
+       "leaf-2-5": {
+        "angleDeg": 4.76772
+       },
+       "leaf-2-6": {
+        "angleDeg": -3.36654
+       },
+       "leaf-2-7": {
+        "angleDeg": 5.07021
+       },
+       "leaf-2-8": {
+        "angleDeg": -3.43396
+       },
+       "stalk-3-lo": {
+        "angleDeg": -1.26509
+       },
+       "stalk-3-hi": {
+        "angleDeg": -2.52257
+       },
+       "tassel-3": {
+        "angleDeg": -5.96806
+       },
+       "leaf-3-1": {
+        "angleDeg": -3.30547
+       },
+       "leaf-3-2": {
+        "angleDeg": 4.5722
+       },
+       "leaf-3-3": {
+        "angleDeg": -3.51298
+       },
+       "leaf-3-4": {
+        "angleDeg": 4.85712
+       },
+       "leaf-3-5": {
+        "angleDeg": -3.58497
+       },
+       "leaf-3-6": {
+        "angleDeg": 5.16471
+       },
+       "leaf-3-7": {
+        "angleDeg": -3.81158
+       },
+       "leaf-3-8": {
+        "angleDeg": 5.26967
+       },
+       "stalk-4-lo": {
+        "angleDeg": -1.34618
+       },
+       "stalk-4-hi": {
+        "angleDeg": -2.70544
+       },
+       "tassel-4": {
+        "angleDeg": -6.41011
+       },
+       "leaf-4-1": {
+        "angleDeg": 5.07021
+       },
+       "leaf-4-2": {
+        "angleDeg": -3.43396
+       },
+       "leaf-4-3": {
+        "angleDeg": 5.39145
+       },
+       "leaf-4-4": {
+        "angleDeg": -3.65247
+       },
+       "leaf-4-5": {
+        "angleDeg": 5.49651
+       },
+       "leaf-4-6": {
+        "angleDeg": -3.88234
+       },
+       "leaf-4-7": {
+        "angleDeg": 5.83234
+       },
+       "leaf-4-8": {
+        "angleDeg": -3.95461
+       },
+       "stalk-5-lo": {
+        "angleDeg": -1.44297
+       },
+       "stalk-5-hi": {
+        "angleDeg": -2.90653
+       },
+       "tassel-5": {
+        "angleDeg": -6.86779
+       },
+       "leaf-5-1": {
+        "angleDeg": -3.81158
+       },
+       "leaf-5-2": {
+        "angleDeg": 5.26967
+       },
+       "leaf-5-3": {
+        "angleDeg": -4.04706
+       },
+       "leaf-5-4": {
+        "angleDeg": 5.59927
+       },
+       "leaf-5-5": {
+        "angleDeg": -4.1156
+       },
+       "leaf-5-6": {
+        "angleDeg": 5.93928
+       },
+       "leaf-5-7": {
+        "angleDeg": -4.35345
+       },
+       "leaf-5-8": {
+        "angleDeg": 6.03205
+       },
+       "stalk-6-lo": {
+        "angleDeg": -1.55022
+       },
+       "stalk-6-hi": {
+        "angleDeg": -3.11743
+       },
+       "tassel-6": {
+        "angleDeg": -7.32602
+       },
+       "leaf-6-1": {
+        "angleDeg": 5.83234
+       },
+       "leaf-6-2": {
+        "angleDeg": -3.95461
+       },
+       "leaf-6-3": {
+        "angleDeg": 6.17532
+       },
+       "leaf-6-4": {
+        "angleDeg": -4.19145
+       },
+       "leaf-6-5": {
+        "angleDeg": 6.25822
+       },
+       "leaf-6-6": {
+        "angleDeg": -4.43185
+       },
+       "leaf-6-7": {
+        "angleDeg": 6.59475
+       },
+       "leaf-6-8": {
+        "angleDeg": -4.48435
+       }
+      }
+     },
+     {
+      "t": 4.6,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stalk-1-lo": {
+        "angleDeg": -0.56103
+       },
+       "stalk-1-hi": {
+        "angleDeg": -1.13653
+       },
+       "tassel-1": {
+        "angleDeg": -2.71459
+       },
+       "leaf-1-1": {
+        "angleDeg": -1.49537
+       },
+       "leaf-1-2": {
+        "angleDeg": 2.06495
+       },
+       "leaf-1-3": {
+        "angleDeg": -1.59553
+       },
+       "leaf-1-4": {
+        "angleDeg": 2.20358
+       },
+       "leaf-1-5": {
+        "angleDeg": -1.63556
+       },
+       "leaf-1-6": {
+        "angleDeg": 2.35081
+       },
+       "leaf-1-7": {
+        "angleDeg": -1.74358
+       },
+       "leaf-1-8": {
+        "angleDeg": 2.4087
+       },
+       "stalk-2-lo": {
+        "angleDeg": -0.60568
+       },
+       "stalk-2-hi": {
+        "angleDeg": -1.22828
+       },
+       "tassel-2": {
+        "angleDeg": -2.92995
+       },
+       "leaf-2-1": {
+        "angleDeg": 2.30817
+       },
+       "leaf-2-2": {
+        "angleDeg": -1.56187
+       },
+       "leaf-2-3": {
+        "angleDeg": 2.4612
+       },
+       "leaf-2-4": {
+        "angleDeg": -1.66605
+       },
+       "leaf-2-5": {
+        "angleDeg": 2.51963
+       },
+       "leaf-2-6": {
+        "angleDeg": -1.77569
+       },
+       "leaf-2-7": {
+        "angleDeg": 2.68206
+       },
+       "leaf-2-8": {
+        "angleDeg": -1.81661
+       },
+       "stalk-3-lo": {
+        "angleDeg": -0.65458
+       },
+       "stalk-3-hi": {
+        "angleDeg": -1.32641
+       },
+       "tassel-3": {
+        "angleDeg": -3.15562
+       },
+       "leaf-3-1": {
+        "angleDeg": -1.74358
+       },
+       "leaf-3-2": {
+        "angleDeg": 2.4087
+       },
+       "leaf-3-3": {
+        "angleDeg": -1.85674
+       },
+       "leaf-3-4": {
+        "angleDeg": 2.5664
+       },
+       "leaf-3-5": {
+        "angleDeg": -1.89737
+       },
+       "leaf-3-6": {
+        "angleDeg": 2.73116
+       },
+       "leaf-3-7": {
+        "angleDeg": -2.01594
+       },
+       "leaf-3-8": {
+        "angleDeg": 2.78864
+       },
+       "stalk-4-lo": {
+        "angleDeg": -0.707
+       },
+       "stalk-4-hi": {
+        "angleDeg": -1.42972
+       },
+       "tassel-4": {
+        "angleDeg": -3.38927
+       },
+       "leaf-4-1": {
+        "angleDeg": 2.68206
+       },
+       "leaf-4-2": {
+        "angleDeg": -1.81661
+       },
+       "leaf-4-3": {
+        "angleDeg": 2.85112
+       },
+       "leaf-4-4": {
+        "angleDeg": -1.93236
+       },
+       "leaf-4-5": {
+        "angleDeg": 2.90735
+       },
+       "leaf-4-6": {
+        "angleDeg": -2.05254
+       },
+       "leaf-4-7": {
+        "angleDeg": 3.08261
+       },
+       "leaf-4-8": {
+        "angleDeg": -2.09114
+       },
+       "stalk-5-lo": {
+        "angleDeg": -0.76229
+       },
+       "stalk-5-hi": {
+        "angleDeg": -1.53708
+       },
+       "tassel-5": {
+        "angleDeg": -3.62879
+       },
+       "leaf-5-1": {
+        "angleDeg": -2.01594
+       },
+       "leaf-5-2": {
+        "angleDeg": 2.78864
+       },
+       "leaf-5-3": {
+        "angleDeg": -2.13867
+       },
+       "leaf-5-4": {
+        "angleDeg": 2.9605
+       },
+       "leaf-5-5": {
+        "angleDeg": -2.17589
+       },
+       "leaf-5-6": {
+        "angleDeg": 3.13805
+       },
+       "leaf-5-7": {
+        "angleDeg": -2.30202
+       },
+       "leaf-5-8": {
+        "angleDeg": 3.18968
+       },
+       "stalk-6-lo": {
+        "angleDeg": -0.81984
+       },
+       "stalk-6-hi": {
+        "angleDeg": -1.64748
+       },
+       "tassel-6": {
+        "angleDeg": -3.87231
+       },
+       "leaf-6-1": {
+        "angleDeg": 3.08261
+       },
+       "leaf-6-2": {
+        "angleDeg": -2.09114
+       },
+       "leaf-6-3": {
+        "angleDeg": 3.2632
+       },
+       "leaf-6-4": {
+        "angleDeg": -2.21528
+       },
+       "leaf-6-5": {
+        "angleDeg": 3.31224
+       },
+       "leaf-6-6": {
+        "angleDeg": -2.34299
+       },
+       "leaf-6-7": {
+        "angleDeg": 3.49652
+       },
+       "leaf-6-8": {
+        "angleDeg": -2.37598
+       }
+      }
+     },
+     {
+      "t": 5.6,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stalk-1-lo": {
+        "angleDeg": -0.31159
+       },
+       "stalk-1-hi": {
+        "angleDeg": -0.6107
+       },
+       "tassel-1": {
+        "angleDeg": -1.4041
+       },
+       "leaf-1-1": {
+        "angleDeg": -0.79488
+       },
+       "leaf-1-2": {
+        "angleDeg": 1.10723
+       },
+       "leaf-1-3": {
+        "angleDeg": -0.83139
+       },
+       "leaf-1-4": {
+        "angleDeg": 1.15793
+       },
+       "leaf-1-5": {
+        "angleDeg": -0.83839
+       },
+       "leaf-1-6": {
+        "angleDeg": 1.21153
+       },
+       "leaf-1-7": {
+        "angleDeg": -0.87795
+       },
+       "leaf-1-8": {
+        "angleDeg": 1.22199
+       },
+       "stalk-2-lo": {
+        "angleDeg": -0.32673
+       },
+       "stalk-2-hi": {
+        "angleDeg": -0.64122
+       },
+       "tassel-2": {
+        "angleDeg": -1.47649
+       },
+       "leaf-2-1": {
+        "angleDeg": 1.19274
+       },
+       "leaf-2-2": {
+        "angleDeg": -0.81378
+       },
+       "leaf-2-3": {
+        "angleDeg": 1.24858
+       },
+       "leaf-2-4": {
+        "angleDeg": -0.85176
+       },
+       "leaf-2-5": {
+        "angleDeg": 1.25976
+       },
+       "leaf-2-6": {
+        "angleDeg": -0.89192
+       },
+       "leaf-2-7": {
+        "angleDeg": 1.32023
+       },
+       "leaf-2-8": {
+        "angleDeg": -0.9001
+       },
+       "stalk-3-lo": {
+        "angleDeg": -0.34301
+       },
+       "stalk-3-hi": {
+        "angleDeg": -0.67404
+       },
+       "tassel-3": {
+        "angleDeg": -1.55424
+       },
+       "leaf-3-1": {
+        "angleDeg": -0.87795
+       },
+       "leaf-3-2": {
+        "angleDeg": 1.22199
+       },
+       "leaf-3-3": {
+        "angleDeg": -0.91978
+       },
+       "leaf-3-4": {
+        "angleDeg": 1.28006
+       },
+       "leaf-3-5": {
+        "angleDeg": -0.92847
+       },
+       "leaf-3-6": {
+        "angleDeg": 1.34144
+       },
+       "leaf-3-7": {
+        "angleDeg": -0.97372
+       },
+       "leaf-3-8": {
+        "angleDeg": 1.35437
+       },
+       "stalk-4-lo": {
+        "angleDeg": -0.36051
+       },
+       "stalk-4-hi": {
+        "angleDeg": -0.70929
+       },
+       "tassel-4": {
+        "angleDeg": -1.63762
+       },
+       "leaf-4-1": {
+        "angleDeg": 1.32023
+       },
+       "leaf-4-2": {
+        "angleDeg": -0.9001
+       },
+       "leaf-4-3": {
+        "angleDeg": 1.38413
+       },
+       "leaf-4-4": {
+        "angleDeg": -0.94358
+       },
+       "leaf-4-5": {
+        "angleDeg": 1.39779
+       },
+       "leaf-4-6": {
+        "angleDeg": -0.98951
+       },
+       "leaf-4-7": {
+        "angleDeg": 1.46679
+       },
+       "leaf-4-8": {
+        "angleDeg": -0.99941
+       },
+       "stalk-5-lo": {
+        "angleDeg": -0.37931
+       },
+       "stalk-5-hi": {
+        "angleDeg": -0.74712
+       },
+       "tassel-5": {
+        "angleDeg": -1.72686
+       },
+       "leaf-5-1": {
+        "angleDeg": -0.97372
+       },
+       "leaf-5-2": {
+        "angleDeg": 1.35437
+       },
+       "leaf-5-3": {
+        "angleDeg": -1.02149
+       },
+       "leaf-5-4": {
+        "angleDeg": 1.42073
+       },
+       "leaf-5-5": {
+        "angleDeg": -1.03189
+       },
+       "leaf-5-6": {
+        "angleDeg": 1.49075
+       },
+       "leaf-5-7": {
+        "angleDeg": -1.0847
+       },
+       "leaf-5-8": {
+        "angleDeg": 1.50644
+       },
+       "stalk-6-lo": {
+        "angleDeg": -0.39949
+       },
+       "stalk-6-hi": {
+        "angleDeg": -0.78764
+       },
+       "tassel-6": {
+        "angleDeg": -1.82381
+       },
+       "leaf-6-1": {
+        "angleDeg": 1.46679
+       },
+       "leaf-6-2": {
+        "angleDeg": -0.99941
+       },
+       "leaf-6-3": {
+        "angleDeg": 1.53969
+       },
+       "leaf-6-4": {
+        "angleDeg": -1.04895
+       },
+       "leaf-6-5": {
+        "angleDeg": 1.56094
+       },
+       "leaf-6-6": {
+        "angleDeg": -1.10294
+       },
+       "leaf-6-7": {
+        "angleDeg": 1.65121
+       },
+       "leaf-6-8": {
+        "angleDeg": -1.12092
+       }
+      }
+     },
+     {
+      "t": 6.8,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stalk-1-lo": {
+        "angleDeg": -0.12034
+       },
+       "stalk-1-hi": {
+        "angleDeg": -0.23396
+       },
+       "tassel-1": {
+        "angleDeg": -0.53366
+       },
+       "leaf-1-1": {
+        "angleDeg": -0.30467
+       },
+       "leaf-1-2": {
+        "angleDeg": 0.42646
+       },
+       "leaf-1-3": {
+        "angleDeg": -0.31645
+       },
+       "leaf-1-4": {
+        "angleDeg": 0.44273
+       },
+       "leaf-1-5": {
+        "angleDeg": -0.31987
+       },
+       "leaf-1-6": {
+        "angleDeg": 0.46015
+       },
+       "leaf-1-7": {
+        "angleDeg": -0.33297
+       },
+       "leaf-1-8": {
+        "angleDeg": 0.46533
+       },
+       "stalk-2-lo": {
+        "angleDeg": -0.12529
+       },
+       "stalk-2-hi": {
+        "angleDeg": -0.24416
+       },
+       "tassel-2": {
+        "angleDeg": -0.55856
+       },
+       "leaf-2-1": {
+        "angleDeg": 0.4545
+       },
+       "leaf-2-2": {
+        "angleDeg": -0.31148
+       },
+       "leaf-2-3": {
+        "angleDeg": 0.47287
+       },
+       "leaf-2-4": {
+        "angleDeg": -0.32391
+       },
+       "leaf-2-5": {
+        "angleDeg": 0.47851
+       },
+       "leaf-2-6": {
+        "angleDeg": -0.33724
+       },
+       "leaf-2-7": {
+        "angleDeg": 0.49903
+       },
+       "leaf-2-8": {
+        "angleDeg": -0.34142
+       },
+       "stalk-3-lo": {
+        "angleDeg": -0.13071
+       },
+       "stalk-3-hi": {
+        "angleDeg": -0.25535
+       },
+       "tassel-3": {
+        "angleDeg": -0.58601
+       },
+       "leaf-3-1": {
+        "angleDeg": -0.33297
+       },
+       "leaf-3-2": {
+        "angleDeg": 0.46533
+       },
+       "leaf-3-3": {
+        "angleDeg": -0.34705
+       },
+       "leaf-3-4": {
+        "angleDeg": 0.48474
+       },
+       "leaf-3-5": {
+        "angleDeg": -0.35162
+       },
+       "leaf-3-6": {
+        "angleDeg": 0.50561
+       },
+       "leaf-3-7": {
+        "angleDeg": -0.36739
+       },
+       "leaf-3-8": {
+        "angleDeg": 0.51252
+       },
+       "stalk-4-lo": {
+        "angleDeg": -0.13666
+       },
+       "stalk-4-hi": {
+        "angleDeg": -0.26769
+       },
+       "tassel-4": {
+        "angleDeg": -0.61634
+       },
+       "leaf-4-1": {
+        "angleDeg": 0.49903
+       },
+       "leaf-4-2": {
+        "angleDeg": -0.34142
+       },
+       "leaf-4-3": {
+        "angleDeg": 0.5211
+       },
+       "leaf-4-4": {
+        "angleDeg": -0.35633
+       },
+       "leaf-4-5": {
+        "angleDeg": 0.52863
+       },
+       "leaf-4-6": {
+        "angleDeg": -0.37237
+       },
+       "leaf-4-7": {
+        "angleDeg": 0.55344
+       },
+       "leaf-4-8": {
+        "angleDeg": -0.37796
+       },
+       "stalk-5-lo": {
+        "angleDeg": -0.14322
+       },
+       "stalk-5-hi": {
+        "angleDeg": -0.28131
+       },
+       "tassel-5": {
+        "angleDeg": -0.64995
+       },
+       "leaf-5-1": {
+        "angleDeg": -0.36739
+       },
+       "leaf-5-2": {
+        "angleDeg": 0.51252
+       },
+       "leaf-5-3": {
+        "angleDeg": -0.38439
+       },
+       "leaf-5-4": {
+        "angleDeg": 0.53592
+       },
+       "leaf-5-5": {
+        "angleDeg": -0.39048
+       },
+       "leaf-5-6": {
+        "angleDeg": 0.56117
+       },
+       "leaf-5-7": {
+        "angleDeg": -0.40965
+       },
+       "leaf-5-8": {
+        "angleDeg": 0.5704
+       },
+       "stalk-6-lo": {
+        "angleDeg": -0.15045
+       },
+       "stalk-6-hi": {
+        "angleDeg": -0.29638
+       },
+       "tassel-6": {
+        "angleDeg": -0.68729
+       },
+       "leaf-6-1": {
+        "angleDeg": 0.55344
+       },
+       "leaf-6-2": {
+        "angleDeg": -0.37796
+       },
+       "leaf-6-3": {
+        "angleDeg": 0.58023
+       },
+       "leaf-6-4": {
+        "angleDeg": -0.39602
+       },
+       "leaf-6-5": {
+        "angleDeg": 0.59029
+       },
+       "leaf-6-6": {
+        "angleDeg": -0.41554
+       },
+       "leaf-6-7": {
+        "angleDeg": 0.62063
+       },
+       "leaf-6-8": {
+        "angleDeg": -0.42301
        }
       }
      },

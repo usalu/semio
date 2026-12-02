@@ -25,9 +25,10 @@ type AdminTab = (typeof ADMIN_TABS)[number];
  * shell chrome to theme, just a small self-contained locale pair). */
 function LocaleSwitch(): React.ReactElement {
   const { locale, setLocale } = useAdminLocale();
+  const t = useAdminT();
   return (
     <Select id="admin-locale-switch-select" value={locale} onValueChange={(next) => setLocale(next as AdminLocale)}>
-      <SelectTrigger id="admin-locale-switch" className="w-24">
+      <SelectTrigger id="admin-locale-switch" aria-label={t("admin.language")} className="w-16">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

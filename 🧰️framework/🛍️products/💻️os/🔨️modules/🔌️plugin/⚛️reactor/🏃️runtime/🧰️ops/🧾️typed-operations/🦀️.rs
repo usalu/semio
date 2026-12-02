@@ -16,7 +16,6 @@ use crate::ops_ingress::{OriginalPublicationFamily, OriginalPublicationReceiving
 use semio_plugin_reactor_lifecycle::life_instance_registry::{PLUGIN_RUNTIME_INSTANCE_SLOTS, PluginRuntime};
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_plugin_program::{PluginProgram, encode_wire_serialized};
-use semio_plugin_peer::PresenceRosterAdmission;
 use semio_framework_value::retained_clone::RetainedCloneProgress;
 use crate::ops_wire_limits::{find_instance, runtime_instance_cell};
 use semio_plugin_runtime_instances::inst_wire_frames::{push_app_fault, with_instances_mut, with_instances_original_mut, with_instances_turn_mut};
@@ -26,16 +25,23 @@ impl PluginExchangeOutput{
     /// 🧾️ Keeps original ownership receipts ahead of the next semantic producer.
     pub fn ownership_receipt_pending(&self)->bool{self.original_receiving.is_some()||self.constructor_receipt.is_some()||self.preparation_receipt.is_some()||self.retirement_receipt.is_some()||self.history_command_receipt.is_some()||self.tool_run_receipt.is_some()}
     /// 🧾️ Takes at most one pending receipt family per collection, so each posted publication binds a unique family; the app keeps any other pending family for its own later turn.
-    fn collect_original_receipts<PA:PluginApp>(&mut self,app:&mut PA){
+    fn collect_original_receipts<PA:PluginApp>(&mut self,app:&mut PA)->bool{
+        let mut pending_admission = false;
         self.constructor_receipt=app.take_constructor_receipt();
-        if self.constructor_receipt.is_none(){self.preparation_receipt=app.take_typed_operation_preparation_receipt().map(|(operation,grant,progress)|(operation.0,grant,progress));}
+        if self.constructor_receipt.is_none(){
+            if let Some((operation, grant, progress, admission)) = app.take_typed_operation_preparation_receipt() {
+                self.preparation_receipt = Some((operation.0, grant, progress));
+                pending_admission = admission;
+            }
+        }
         if self.constructor_receipt.is_none()&&self.preparation_receipt.is_none(){self.retirement_receipt=app.take_typed_operation_retirement_receipt().map(|(operation,grant,progress)|(operation.0,grant,progress));}
         if self.constructor_receipt.is_none()&&self.preparation_receipt.is_none()&&self.retirement_receipt.is_none(){self.history_command_receipt=app.take_history_command_receipt();}
         if self.constructor_receipt.is_none()&&self.preparation_receipt.is_none()&&self.retirement_receipt.is_none()&&self.history_command_receipt.is_none(){self.tool_run_receipt=app.take_tool_run_receipt();}
+        pending_admission
     }
     /// 🧾️ Binds what one publication window posted straight into its recipient to the one family receipt it served; a History receipt is its own producer's progress (sources closed, previews stepped), never what the window posted, so it binds nothing; a window with no pending receipt owes no receiving, so control-metadata claims such as the command-scope lease stay direct and uncounted here. See `ops/🧪️tests/🦀️.rs`.
-    pub(crate) fn bind_window_posting(&mut self,before:RetainedCloneProgress,after:RetainedCloneProgress,reserved:RetainedCloneProgress,grant:semio_framework_value::RetainedCloneGrant,recipient:usize)->Result<(),semio_framework_value::ValueError>{
-        if !self.ownership_receipt_pending(){return Ok(())}
+    pub(crate) fn bind_window_posting(&mut self,before:RetainedCloneProgress,after:RetainedCloneProgress,reserved:RetainedCloneProgress,grant:semio_framework_value::RetainedCloneGrant,recipient:usize,pending_admission:bool)->Result<(),semio_framework_value::ValueError>{
+        if pending_admission || !self.ownership_receipt_pending(){return Ok(())}
         if self.original_receipt_family()==Some(OriginalPublicationFamily::History){return Ok(())}
         // Redeemed returns use their own reservation. The physical recipient records
         // both payments, while the publication family reports only its own loan.
@@ -94,10 +100,10 @@ fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u
         return Ok((PluginExchangeOutput::default(),None));
     }
     trace_typed_operation_slot_occupancy(app, instance);
-    output.collect_original_receipts(app);
+    let pending_admission = output.collect_original_receipts(app);
     if output.ownership_receipt_pending() {
         let reserved = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(reserved_before, cx.reserved_return_progress())?;
-        output.bind_window_posting(before,cx.retained_progress(),reserved,original,recipient)?;
+        output.bind_window_posting(before,cx.retained_progress(),reserved,original,recipient,pending_admission)?;
         return Ok((output, None));
     }
     match app.take_reserved_commit_outcome().or_else(|| app.take_task_resume_outcome()) {
@@ -565,44 +571,27 @@ pub async fn plugin_dispatch_intent<PA:PluginApp>(runtime:&PluginRuntime<PA>,ins
     push_invocation_side_frames(&mut output.effects,&mut output.events,&result).await;
     Ok(Some(output))
 }
-pub async fn plugin_reserve_presence_ingress<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, seq: u64) -> Result<PresenceRosterAdmission, Fault> {
-    with_instances_mut(runtime, |list| {
-        let mut instance = find_instance(list, instance_id)?;
-        instance.app.reserve_presence_ingress(seq)
-    })
-    .await
-}
-#[expect(clippy::result_large_err, reason = "Refusal returns the original fixed-capacity input so its caller can retry or retire that exact owner without an extra allocation.")]
-pub async fn plugin_admit_reserved_presence<PA: PluginApp>(
+/// 👥️ Reserves and publishes a first presence page under the same exact instance borrow.
+pub fn plugin_admit_presence_page<PA: PluginApp>(
     runtime: &PluginRuntime<PA>,
-    instance_id: u32,
-    admission: PresenceRosterAdmission,
-    own_color: Option<u8>,
-    item_count: u32,
-    page: semio_framework::kernel::FixedCommandPage,
+    incoming: &mut Option<(semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage)>,
     now_ms: i64,
-) -> Result<u64, (Fault, PresenceRosterAdmission, semio_framework::kernel::FixedCommandPage)> {
-    let instances = match runtime.instances.try_borrow_mut() {
-        Ok(instances) => instances,
-        Err(_) => return Err((plugin_internal_fault("runtime instance authority is busy"), admission, page)),
-    };
-    let mut instance = match find_instance(&instances, instance_id) {
-        Ok(instance) => instance,
-        Err(fault) => return Err((fault, admission, page)),
-    };
+) -> Result<u64, Fault> {
+    let (cursor, _) = incoming.as_ref().ok_or_else(|| plugin_internal_fault("presence input page is absent"))?;
+    let instances = runtime.instances.try_borrow_mut().map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?;
+    let mut instance = find_instance(&instances, cursor.instance)?;
+    let admission = instance.app.reserve_presence_ingress(cursor.seq)?;
+    let (cursor, page) = incoming.take().expect("reservation preserves the caller page");
+    let own_color = (cursor.metadata & 0x100 != 0).then_some((cursor.metadata & 0xff) as u8);
     let generation = admission.generation();
-    let cursor = match protocol::PresenceCommandCursor::admit_page(admission.sequence(), own_color, item_count, page) {
-        Ok(cursor) => cursor,
-        Err((error, rejected)) => {
-            instance.app.reject_presence_ingress(admission, rejected, error.into_fault());
-            return Ok(generation);
-        }
-    };
-    instance.app.admit_presence_ingress(admission, cursor, now_ms);
+    match protocol::PresenceCommandCursor::admit_page(admission.sequence(), own_color, cursor.item_count, page) {
+        Ok(command) => instance.app.admit_presence_ingress(admission, command, now_ms),
+        Err((error, rejected)) => instance.app.reject_presence_ingress(admission, rejected, error.into_fault()),
+    }
     Ok(generation)
 }
 #[expect(clippy::result_large_err, reason = "Refusal returns the original fixed-capacity input so its caller can retry or retire that exact owner without an extra allocation.")]
-pub async fn plugin_push_reserved_presence_page<PA: PluginApp>(
+pub fn plugin_push_reserved_presence_page<PA: PluginApp>(
     runtime: &PluginRuntime<PA>,
     instance_id: u32,
     generation: u64,
@@ -618,25 +607,6 @@ pub async fn plugin_push_reserved_presence_page<PA: PluginApp>(
         Err(fault) => return Err((fault, page)),
     };
     instance.app.push_presence_ingress(generation, page_index, page)
-}
-#[expect(clippy::result_large_err, reason = "Refusal returns the original fixed-capacity input so its caller can retry or retire that exact owner without an extra allocation.")]
-pub async fn plugin_reject_reserved_presence<PA: PluginApp>(
-    runtime: &PluginRuntime<PA>,
-    instance_id: u32,
-    admission: PresenceRosterAdmission,
-    command: semio_framework::kernel::FixedCommandPage,
-    fault: Fault,
-) -> Result<(), (Fault, semio_framework::kernel::FixedCommandPage)> {
-    let instances = match runtime.instances.try_borrow_mut() {
-        Ok(instances) => instances,
-        Err(_) => return Err((plugin_internal_fault("runtime instance authority is busy"), command)),
-    };
-    let mut instance = match find_instance(&instances, instance_id) {
-        Ok(instance) => instance,
-        Err(error) => return Err((error, command)),
-    };
-    instance.app.reject_presence_ingress(admission, command, fault);
-    Ok(())
 }
 /// 🔀️ The single bidirectional entry point behind WIT `exchange` (see `📜️wit/📜️world.wit`'s
 /// `interface plugin` doc) — decodes each `protocol::AppCommand` in `commands`, dispatches it

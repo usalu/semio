@@ -221,11 +221,11 @@ pub(super) fn push_collection_integrity(report: &mut CheckReport, document: &En1
     let total: f64 = lanes.iter().map(|l| l.width).sum();
     if document.structure_kind == StructureKind::Bridge && !lanes.is_empty() && total > document.bridge_lane_width + EXTENT_TOLERANCE_M {
         let subject = SubjectRef::new("", "bridgeLaneWidth", copy("Carriageway width", "Fahrbahnbreite"));
-        report.push(fail("en1991.integrity.bridgeLanes.width-sum".into(), subject.clone(), copy("Lanes fit the carriageway", "Fahrstreifen passen in die Fahrbahn"), copy(&format!("The lane widths add up to {total:.2} m, the carriageway is {:.2} m wide.", document.bridge_lane_width), &format!("Die Fahrstreifenbreiten ergeben {total:.2} m, die Fahrbahn ist {:.2} m breit.", document.bridge_lane_width)), Remedy::exactly(subject, length(document.bridge_lane_width), length(total), copy(&format!("Widen the carriageway to {total:.2} m or narrow the lanes."), &format!("Fahrbahn auf {total:.2} m verbreitern oder Fahrstreifen verschmälern.")))));
+        report.push(fail("en1991.integrity.bridgeLanes.width-sum".into(), subject.clone(), copy("Lanes fit the carriageway", "Fahrstreifen passen in die Fahrbahn"), copy(&format!("The lane widths add up to {total:.2} m, the carriageway is {:.2} m wide.", document.bridge_lane_width), &format!("Die Fahrstreifenbreiten ergeben {total:.2} m, die Fahrbahn ist {:.2} m breit.", document.bridge_lane_width)), Remedy::advisory(subject, copy(&format!("Widen the carriageway to {total:.2} m or narrow the lanes."), &format!("Fahrbahn auf {total:.2} m verbreitern oder Fahrstreifen verschmälern.")))));
     }
     for surface in &document.roof_surfaces {
         if document.wind_faces.iter().all(|f| f.id != surface.face) {
-            push_dangling_ref(report, document, format!("en1991.integrity.roofSurfaces.{}.face", surface.id), format!("roofSurfaces[id={}].face", surface.id), &surface.id, "Roof surface face", "Dachflächen-Seite", &surface.face, document.wind_faces.iter().map(|f| f.id.clone()).collect());
+            push_dangling_ref(report, document, format!("en1991.integrity.roofSurfaces.{}.face", surface.id), format!("roofSurfaces[id={}].face", surface.id), &surface.id, "Roof surface face", "Dachflächen-Seite", &surface.face, document.wind_faces.iter().filter(|f| is_roof_zone(f)).map(|f| f.id.clone()).collect());
         }
     }
     let mut faces: Vec<&str> = document.roof_surfaces.iter().map(|s| s.face.as_str()).collect();

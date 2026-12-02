@@ -239,22 +239,22 @@ where
     view_work::<E>(tool_id, bounded_native_edit_work::<E>)
 }
 /// 🔌️ The page window painter an editor's main window supplies: snapshot, selected object, view, viewport, highlights.
-pub type MainRender = fn(&PdfSnapshot, &[String], &ViewState, (f64, f64), Vec<OverlayLayer>, Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode>;
+pub type MainRender = fn(&PdfSnapshot, &[String], &ViewState, (f64, f64), Vec<OverlayLayer>, &semio_plugin::ViewModel, Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode>;
 
 /// 🖼️ Renders the bodies every PDF editor shares (page window through the view, thumbnails, text layer, inspector); `None` for any other body.
-pub fn render_page_body(body_key: &str, doc: &ArtifactView<'_, PdfSnapshot>, controller: &str, interaction: Option<&semio_plugin::app::InteractionView<'_>>, transient: Option<&PdfViewTransient>, locale: Locale, main: MainRender) -> Option<UiAssemblyResult<ComponentTree>> {
-    render_page_body_of(body_key, doc.snapshot, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), controller, interaction, transient, locale, main)
+pub fn render_page_body(body_key: &str, doc: &ArtifactView<'_, PdfSnapshot>, controller: &str, interaction: Option<&semio_plugin::app::InteractionView<'_>>, transient: Option<&PdfViewTransient>, view_model: &semio_plugin::ViewModel, locale: Locale, main: MainRender) -> Option<UiAssemblyResult<ComponentTree>> {
+    render_page_body_of(body_key, doc.snapshot, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), controller, interaction, transient, view_model, locale, main)
 }
 
 /// 🖼️ [`render_page_body`] over a page model the caller already holds, with the publication revision asked for only when a body needs it.
 #[allow(clippy::too_many_arguments)]
-pub fn render_page_body_of(body_key: &str, snapshot: &PdfSnapshot, revision: &dyn Fn() -> UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, interaction: Option<&semio_plugin::app::InteractionView<'_>>, transient: Option<&PdfViewTransient>, locale: Locale, main: MainRender) -> Option<UiAssemblyResult<ComponentTree>> {
-    render_page_body_peers(body_key, snapshot, revision, controller, interaction, transient, locale, main, &|interaction| interaction_samples(interaction, page::OBJECT_DOMAIN, &page::object_page_of(snapshot)))
+pub fn render_page_body_of(body_key: &str, snapshot: &PdfSnapshot, revision: &dyn Fn() -> UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, interaction: Option<&semio_plugin::app::InteractionView<'_>>, transient: Option<&PdfViewTransient>, view_model: &semio_plugin::ViewModel, locale: Locale, main: MainRender) -> Option<UiAssemblyResult<ComponentTree>> {
+    render_page_body_peers(body_key, snapshot, revision, controller, interaction, transient, view_model, locale, main, &|interaction| interaction_samples(interaction, page::OBJECT_DOMAIN, &page::object_page_of(snapshot)))
 }
 
 /// 👥️ [`render_page_body_of`] with the collaborators supplied by `samples` from the interaction view; editors that receive typed presence pass [`typed_samples`] here.
 #[allow(clippy::too_many_arguments)]
-pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision: &dyn Fn() -> UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, interaction: Option<&semio_plugin::app::InteractionView<'_>>, transient: Option<&PdfViewTransient>, locale: Locale, main: MainRender, samples: &dyn Fn(&semio_plugin::app::InteractionView<'_>) -> Vec<PeerSample>) -> Option<UiAssemblyResult<ComponentTree>> {
+pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision: &dyn Fn() -> UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, interaction: Option<&semio_plugin::app::InteractionView<'_>>, transient: Option<&PdfViewTransient>, view_model: &semio_plugin::ViewModel, locale: Locale, main: MainRender, samples: &dyn Fn(&semio_plugin::app::InteractionView<'_>) -> Vec<PeerSample>) -> Option<UiAssemblyResult<ComponentTree>> {
     let selected = interaction.map_or(&[][..], |interaction| interaction.selection(page::OBJECT_DOMAIN).ids.as_slice());
     let peers = || interaction.map_or_else(PeerBoard::default, |interaction| PeerBoard::of_samples(samples(interaction)));
     let built = match body_key {
@@ -263,15 +263,15 @@ pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision: 
             let hits = if view.query.is_empty() { Vec::new() } else { search(snapshot, &view.query, view.match_case, &mut SearchControl { cancelled: &|| false, progress: &mut |_, _| {} }).hits };
             let mut layers = hit_layers(snapshot, &hits, view.active);
             layers.extend(page::peer_overlay_layers(snapshot, &peers().overlay(0, view.page as u32)));
-            main(snapshot, selected, &view, NOMINAL_VIEWPORT, layers, locale)
+            main(snapshot, selected, &view, NOMINAL_VIEWPORT, layers, view_model, locale)
         }
         page::THUMBNAILS_BODY_KEY => {
             let overlay = peers().overlay(0, 0);
-            page::render_thumbnail_strip_marked(snapshot, controller, page::OBJECT_DOMAIN, locale, &|page| overlay.on_page(page as u32).iter().map(|mark| mark.caption(locale)).collect())
+            page::render_thumbnail_strip_marked(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, page::OBJECT_DOMAIN, locale, &|page| overlay.on_page(page as u32).iter().map(|mark| mark.caption(locale)).collect())
         }
         page::TEXT_LAYER_BODY_KEY => {
             let hovered = interaction.and_then(|interaction| interaction.hover(page::OBJECT_DOMAIN, "pointer").ids.first().map(String::as_str));
-            page::render_text_layer(snapshot, controller, hovered, locale)
+            page::render_text_layer(snapshot, controller, transient.map_or(0, |transient| view_state(transient).page), hovered, locale)
         }
         page::INSPECTOR_BODY_KEY => revision().and_then(|revision| page::render_inspector(snapshot, selected.first().map(String::as_str), controller, revision, locale)),
         _ => return None,

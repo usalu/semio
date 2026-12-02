@@ -70,20 +70,95 @@
     }
   ],
   "schemaReads": [
-    {"id":"live","live":"os.agent.probe/v1","storedAlias":null,"ownerSchema":null,"schema":"os.agent.probe/v1","error":null},
-    {"id":"cold","live":null,"storedAlias":"friendly-alias","ownerSchema":"os.agent.probe/v1","schema":"os.agent.probe/v1","error":null},
-    {"id":"malformed","live":null,"storedAlias":"s.wfc.bitmap","ownerSchema":null,"schema":null,"error":"PLUGIN_UNAVAILABLE"},
-    {"id":"missing","live":null,"storedAlias":null,"ownerSchema":null,"schema":null,"error":"PLUGIN_UNAVAILABLE"}
+    {
+      "id": "live",
+      "live": "os.agent.probe/v1",
+      "storedAlias": null,
+      "ownerSchema": null,
+      "schema": "os.agent.probe/v1",
+      "error": null
+    },
+    {
+      "id": "cold",
+      "live": null,
+      "storedAlias": "friendly-alias",
+      "ownerSchema": "os.agent.probe/v1",
+      "schema": "os.agent.probe/v1",
+      "error": null
+    },
+    {
+      "id": "malformed",
+      "live": null,
+      "storedAlias": "s.wfc.bitmap",
+      "ownerSchema": null,
+      "schema": null,
+      "error": "PLUGIN_UNAVAILABLE"
+    },
+    {
+      "id": "missing",
+      "live": null,
+      "storedAlias": null,
+      "ownerSchema": null,
+      "schema": null,
+      "error": "PLUGIN_UNAVAILABLE"
+    }
   ],
-  "reopenIdentity": {"schema":"note.document","artifactKind":"s.note.note","pluginId":"note","appId":"s.note.note@1/*#editor"},
+  "reopenIdentity": {
+    "schema": "note.document",
+    "artifactKind": "s.note.note",
+    "pluginId": "note",
+    "appId": "s.note.note@1/*#editor"
+  },
   "reopens": [
-    {"id":"first-open","observed":"one","durable":"one","archive":false,"expected":"bind"},
-    {"id":"unchanged-reopen","observed":"one","durable":"one","archive":false,"expected":"reuse"},
-    {"id":"changed-after-read","observed":"one","durable":"two","archive":false,"expected":"conflict"},
-    {"id":"externally-changed","observed":"two","durable":"two","archive":false,"expected":"replace"},
-    {"id":"updated-reopen","observed":"two","durable":"two","archive":false,"expected":"reuse"},
-    {"id":"archive-only-change","observed":"two","durable":"two","archive":true,"expected":"replace"},
-    {"id":"unchanged-archive-reopen","observed":"two","durable":"two","archive":true,"expected":"reuse"}
+    {
+      "id": "first-open",
+      "observed": "one",
+      "durable": "one",
+      "archive": false,
+      "expected": "bind"
+    },
+    {
+      "id": "unchanged-reopen",
+      "observed": "one",
+      "durable": "one",
+      "archive": false,
+      "expected": "reuse"
+    },
+    {
+      "id": "changed-after-read",
+      "observed": "one",
+      "durable": "two",
+      "archive": false,
+      "expected": "conflict"
+    },
+    {
+      "id": "externally-changed",
+      "observed": "two",
+      "durable": "two",
+      "archive": false,
+      "expected": "replace"
+    },
+    {
+      "id": "updated-reopen",
+      "observed": "two",
+      "durable": "two",
+      "archive": false,
+      "expected": "reuse"
+    },
+    {
+      "id": "archive-only-change",
+      "observed": "two",
+      "durable": "two",
+      "archive": true,
+      "expected": "replace"
+    },
+    {
+      "id": "unchanged-archive-reopen",
+      "observed": "two",
+      "durable": "two",
+      "archive": true,
+      "expected": "reuse"
+    }
   ],
   "owners": [
     {
@@ -153,6 +228,54 @@
       ],
       "accepted": true,
       "artifactKind": "s.example.primary"
+    }
+  ],
+  "unloadedReads": [
+    {
+      "id": "folder-read-of-a-guest-that-never-loaded-the-document",
+      "folder": true,
+      "commands": [
+        "ReadArtifact"
+      ],
+      "holds": false,
+      "source": "stored"
+    },
+    {
+      "id": "folder-read-of-a-guest-holding-the-document",
+      "folder": true,
+      "commands": [
+        "ReadArtifact"
+      ],
+      "holds": true,
+      "source": "guest"
+    },
+    {
+      "id": "hub-read-of-a-guest-that-never-loaded-the-document",
+      "folder": false,
+      "commands": [
+        "ReadArtifact"
+      ],
+      "holds": false,
+      "source": "guest"
+    },
+    {
+      "id": "folder-history-read-needs-the-guest",
+      "folder": true,
+      "commands": [
+        "ReadHistory"
+      ],
+      "holds": false,
+      "source": "guest"
+    },
+    {
+      "id": "folder-batch-with-a-read-needs-the-guest",
+      "folder": true,
+      "commands": [
+        "ReadArtifact",
+        "ReadHistory"
+      ],
+      "holds": false,
+      "source": "guest"
     }
   ]
 }

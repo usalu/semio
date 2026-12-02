@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "profile": "release",
+  "componentReceiptSha256": "6f32860910ca0fb2a20c7fda143666b09dbf8db5238195c90a586fb542ff0cad",
+  "rawComponentSha256": "d7439bee24773bcbfa2d0a97947ee36227b10d1022b1a55847e928965bb6bfde",
+  "strippedComponentSha256": "8531d8960e7f2447508d80e80d48fd96730cf89a9987268971d858fc49cba71a",
+  "transpile": {
+    "key": {
+      "stage": "transpile",
+      "schemaVersion": 3,
+      "inputs": {
+        "component": "8531d8960e7f2447508d80e80d48fd96730cf89a9987268971d858fc49cba71a"
+      },
+      "tools": {
+        "materialization": "b29631f6bd4cff69ed1b05a4b6da2b8922377dc20ef6796a14902ff87fae2dce",
+        "base": "example",
+        "native-transpile": "bef32d2c315a289576f2a6828d27edb16bb316a4d85c271f2d794045f3ea668d",
+        "maps": "325392e8dd2826a53a9a35b7a7f8d71683cd27ebc2c73fee85dab673bc909b67"
+      }
+    },
+    "digest": "c19295bcb1196020cc8c9d050cb02f48031a65101c0a4484c2e449471cb5052e",
+    "files": [
+      {
+        "path": "example.core.wasm",
+        "sha256": "0d45f5fd462b8c70bffb10021ac1bcff3f58f29b1faf7568595095427d42812c",
+        "bytes": 4
+      },
+      {
+        "path": "example.js",
+        "sha256": "16cedf80ade01c62bdd1ae931d0492330c0b62bf294c08c095ce2fab21a9298d",
+        "bytes": 2
+      }
+    ]
+  },
+  "optimized": [
+    {
+      "core": "example.core.wasm",
+      "observation": {
+        "key": {
+          "stage": "optimize",
+          "schemaVersion": 2,
+          "inputs": {
+            "core": "0d45f5fd462b8c70bffb10021ac1bcff3f58f29b1faf7568595095427d42812c"
+          },
+          "tools": {
+            "wasm-opt": "version",
+            "binary": "23732d00643137c9b14b11bdb90f47a8e97b4da42cdfc0887912f4ff732c689c",
+            "args": "-Oz"
+          }
+        },
+        "digest": "1df2523c60007d9814e9445dbf35d03d9b38576aef0dc4d298abac43179a28a5",
+        "files": [
+          {
+            "path": "core.wasm",
+            "sha256": "e309757b16e4781dee884fe56c14c35467a2a7982825775ac766b0af6ad8ff4c",
+            "bytes": 9
+          }
+        ]
+      }
+    }
+  ]
+}

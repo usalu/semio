@@ -4,7 +4,7 @@ import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator
 import {binary64} from "@semio-tech/framework/value/ieee754";
 import { produce } from "immer";
 import { applyPathGeometry } from "../../🦠️mutation/🟦️.ts";
-import { drawingPathFromGeometry, parseDrawingArtifact, type DrawingArtifact, type PathGeometrySegment } from "../../../../../../✳️any/🧬️schema/🟦️.ts";
+import { DrawingAssetsOwner, drawingPathFromGeometry, parseDrawingArtifact, type DrawingArtifact, type PathGeometrySegment } from "../../../../../../✳️any/🧬️schema/🟦️.ts";
 import artifactSchema from "../../../../../../✳️any/🧬️schema/🔣️.json";
 import { parseDrawingLayerPatch } from "../../../../../../✳️any/🧬️schema/🔺️diff/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
@@ -15,7 +15,7 @@ import scenarioMutation from "../../../../../🧪️tests/🧫️fixtures/🧬�
 
 function ownedScenario(value:typeof scenarioBefore):DrawingArtifact {
  const layer=value.layers[0]!,t=layer.transform,c=layer.attributes.fill.color;
- return {schema:value.schema,id:value.id,title:value.title,assets:{},artboard:{width:binary64(value.artboard.width),height:binary64(value.artboard.height)},layers:[{kind:"path",id:layer.id,name:layer.name,visible:layer.visible,locked:layer.locked,opacity:binary64(layer.opacity),blendMode:layer.blendMode,transform:{x:binary64(t.x),y:binary64(t.y),scaleX:binary64(t.scaleX),scaleY:binary64(t.scaleY),shear:binary64(t.shear),rotation:binary64(t.rotation)},attributes:{fillRule:"evenodd",fill:{kind:"solid",color:[binary64(c[0]!),binary64(c[1]!),binary64(c[2]!),binary64(c[3]!)]}},segments:layer.segments.map(s=>drawingPathFromGeometry(s as PathGeometrySegment))}]};
+ return {schema:value.schema,id:value.id,title:value.title,assets:DrawingAssetsOwner.fromEntriesCold([]),artboard:{width:binary64(value.artboard.width),height:binary64(value.artboard.height)},layers:[{kind:"path",id:layer.id,name:layer.name,visible:layer.visible,locked:layer.locked,opacity:binary64(layer.opacity),blendMode:layer.blendMode,transform:{x:binary64(t.x),y:binary64(t.y),scaleX:binary64(t.scaleX),scaleY:binary64(t.scaleY),shear:binary64(t.shear),rotation:binary64(t.rotation)},attributes:{fillRule:"evenodd",fill:{kind:"solid",color:[binary64(c[0]!),binary64(c[1]!),binary64(c[2]!),binary64(c[3]!)]}},segments:layer.segments.map(s=>drawingPathFromGeometry(s as PathGeometrySegment))}]};
 }
 
 test("canonical geometry scenario agrees with Immer", () => {

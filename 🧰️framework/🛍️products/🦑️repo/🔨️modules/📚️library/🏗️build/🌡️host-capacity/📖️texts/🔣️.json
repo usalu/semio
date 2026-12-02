@@ -27,8 +27,8 @@
       "de": "Das Warten auf die Kapazität des Graph-Plans wurde abgebrochen"
     },
     "cargo-orchestration-grant": {
-      "en": "Cargo orchestration needs a live local reservation of {minimum} MB. The enclosing grant supplies {reserved} MB.",
-      "de": "Die Cargo-Koordination benötigt eine aktive lokale Reservierung von {minimum} MB. Die übergeordnete Zusage stellt {reserved} MB bereit."
+      "en": "Cargo orchestration needs a live local reservation of {minimum} MB. The enclosing grant supplies {reserved} MB (check failed: {why}).",
+      "de": "Die Cargo-Koordination benötigt eine aktive lokale Reservierung von {minimum} MB. Die übergeordnete Zusage stellt {reserved} MB bereit (Prüfung gescheitert: {why})."
     }
   }
 }

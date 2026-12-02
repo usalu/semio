@@ -46,11 +46,11 @@ export function sqliteHostOracleV1(policy:HostCapacityPolicyV1,item:Omit<HostCas
      CASE WHEN s.blocked=1 THEN s.heads WHEN ${admit} THEN CASE WHEN s.heads IS NULL THEN NULL ELSE s.heads+1 END WHEN ${waiting} AND NOT ${patient} THEN MAX(COALESCE(s.heads,-1),${bypassed}) ELSE s.heads END,
      s.own+(${jobs})*w.cpu,
      s.rampers+CASE WHEN ${admit} AND w.slot=1 THEN 1 ELSE 0 END,
-     CASE WHEN s.reserve=1 THEN 1 WHEN ${foreignHeld} AND ${patient} THEN 1 ELSE 0 END
+     CASE WHEN s.reserve=1 THEN 1 WHEN ${foreignHeld} AND ${patient} AND ${item.nowMs}-w.arrived<${policy.wait.agingMilliseconds} THEN 1 ELSE 0 END
     FROM step s JOIN w ON w.ord=s.ord+1)
    SELECT id,verdict,jobs,reserved,reason FROM step WHERE ord>0 ORDER BY ord`;
   const decisions=(database.query(sql).all() as {id:string;verdict:"admit"|"wait";jobs:number;reserved:number;reason:HostDecisionV1["reason"]}[]).map(row=>({id:row.id,verdict:row.verdict,jobs:row.jobs,reservedMegabytes:row.reserved,reason:row.reason}));
-  return {floorMegabytes:floor,unrealizedMegabytes:totals.unrealized,headroomMegabytes:room,binding:budget<observed?"budget":"available",loadRoom:load,decisions};
+  return {floorMegabytes:floor,unrealizedMegabytes:totals.unrealized,headroomMegabytes:room,binding:budget<observed?"budget":"available",loadRoom:load,reachableMegabytes:drainedRoom,decisions};
  }finally{database.close();}
 }
 

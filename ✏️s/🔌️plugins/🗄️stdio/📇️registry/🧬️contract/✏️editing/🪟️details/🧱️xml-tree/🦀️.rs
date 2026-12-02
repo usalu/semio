@@ -131,7 +131,9 @@ fn add_section<P: SnapshotDetailsProvider + ?Sized>(provider: &P, path: &[Snapsh
     }
     let section = tree_window_indexed_section(windows, &format!("{id}-xml-add"), label(labels.add)?, false, entries.len(), |index| {
         let (title, insert_path, template) = &entries[index];
-        template_control(&format!("{id}-xml-add-{index}"), title, insert_path, template.clone(), true, labels, controller_id, publication_revision)
+        let row_id = format!("{id}-xml-add-{index}");
+        let control = template_control(&row_id, title, insert_path, template.clone(), true, labels, controller_id, publication_revision)?;
+        control_row(&format!("{row_id}-row"), title, control)
     })?;
     Ok(Some(section))
 }

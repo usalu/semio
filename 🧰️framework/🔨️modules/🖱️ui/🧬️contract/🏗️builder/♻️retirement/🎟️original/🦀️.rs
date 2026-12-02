@@ -2,6 +2,8 @@
 use super::*;
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError,ValueRefusalKind};
 
+/// 🔭️ The most steps one funded call folds into its run, so a call costs a bounded constant of CPU.
+const BUILT_RUN_STEPS:usize=8192;
 const ORIGINAL_BUILT_DEPTH:usize=typed::UI_TYPED_RETIREMENT_DEPTH*2;
 enum OriginalBuiltNode{Root(BuiltNode),Child(Box<BuiltNode>)}
 impl OriginalBuiltNode{
@@ -30,7 +32,22 @@ impl OriginalBuiltTreeRetirement{
   demand.release_bytes=if let Some(page)=self.pages.len().checked_sub(1).and_then(|index|self.pages.get(index)){page.original_release_demand()}else{self.pages.next_release_allocation_bytes().map_err(|error|invalid(error.reason))?};
   Ok(demand)
  }
+ /// 🧱️ One funded call retires a run of nodes and pages as long as the same grant keeps funding them: the run costs one item, its released bytes are the exact sum of its steps and no axis ever exceeds the grant, so a tree retires in items proportional to its released bytes over the grant, never per field.
  pub fn step(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{
+  let first=self.step_one(grant)?;
+  let RetainedCloneStep::Progress(mut total)=first else{return Ok(first)};
+  if total==RetainedCloneProgress::default(){return Ok(first)}
+  for _ in 1..BUILT_RUN_STEPS{
+   let remaining=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(total.released_bytes),..grant};
+   let demand=self.next_demand(remaining.maximum_copy_bytes)?;
+   if remaining.maximum_items==0||remaining.maximum_depth<demand.depth||remaining.maximum_capacity_bytes<demand.capacity_bytes||remaining.maximum_release_bytes<demand.release_bytes{break}
+   let(next,complete)=match self.step_one(remaining)?{RetainedCloneStep::Progress(next)=>(next,false),RetainedCloneStep::Complete(next)=>(next,true)};
+   total.copied_items=total.copied_items.max(next.copied_items.min(1));total.copied_bytes+=next.copied_bytes;total.retained_capacity_bytes+=next.retained_capacity_bytes;total.released_bytes+=next.released_bytes;
+   if complete{return Ok(RetainedCloneStep::Complete(total))}
+  }
+  Ok(RetainedCloneStep::Progress(total))
+ }
+ fn step_one(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{
   if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()))}
   let demand=self.next_demand(grant.maximum_copy_bytes)?;
   if grant.maximum_items==0||grant.maximum_depth<demand.depth||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes{return Ok(RetainedCloneStep::Progress(Default::default()))}

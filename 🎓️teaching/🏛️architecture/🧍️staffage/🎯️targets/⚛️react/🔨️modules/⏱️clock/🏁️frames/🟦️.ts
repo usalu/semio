@@ -3,14 +3,14 @@
  * @see ../🧱️core/🟦️.ts — the clock and its single `requestAnimationFrame` loop
  * @see ../../📍️placed/🟦️.tsx — the figure that draws through it
  */
-import type { StaffageClock } from "../🧱️core/🟦️.ts";
+import { absoluteFrameTime, type StaffageClock } from "../🧱️core/🟦️.ts";
 
 /** 🎯️ A figure the frame driver steps. */
 export type FrameTarget = { readonly element: Element; readonly animated: () => boolean; readonly step: (timeS: number) => void; readonly cancelPending?: () => void };
 
 type Entry = { readonly target: FrameTarget; visible: boolean };
 
-const timeOf = (clock: StaffageClock): number => clock.state.frame / clock.state.fps;
+const timeOf = (clock: StaffageClock): number => absoluteFrameTime(clock.state);
 
 class Driver {
   readonly entries = new Set<Entry>();

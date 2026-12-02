@@ -20,6 +20,7 @@ export { uiSpacingLen };
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import type { UiLabel } from "../🎗️UiLabel/🟦️.tsx";
 import { beginNativeDragGhost } from "../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
+import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { FlowProvider } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { TREE_SECTION_REORDER_MIME } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
 import { usePanelGhost, interactionMergeFromModifiers } from "../👻️PanelGhost/🟦️.tsx";
@@ -49,6 +50,7 @@ const PALETTE_SURFACE_DRAG_EXCLUDED_SELECTOR = 'input, select, textarea, [data-s
 
 export const Tree = (({
   className = "",
+  label,
   presentation = "standard",
   showLines = true,
   sections,
@@ -289,7 +291,10 @@ export const Tree = (({
       event.preventDefault();
       const dropPosition = targetKind === "item" ? resolveTreeDropPosition(event) : undefined;
       const data = getTreeDropData(event);
-      if ("onDropData" in target && target.onDropData) {
+      const reorderMime = dragAndDropController?.rowReorderMime;
+      const reorderDrop = reorderMime && data[reorderMime] && "dragData" in target && target.dragData?.[reorderMime];
+      if (reorderDrop) event.stopPropagation();
+      if (!reorderDrop && "onDropData" in target && target.onDropData) {
         event.stopPropagation();
         delete data[treeDefaultDragMimeKind];
         target.onDropData(data);
@@ -543,9 +548,10 @@ export const Tree = (({
             tabIndex={-1}
             data-tree-presentation={presentation}
             role="tree"
+            aria-label={label}
             aria-multiselectable={selectionMode === "multiple" ? true : undefined}
             dir="auto"
-            className={`w-full min-w-0 overflow-hidden ${className}`}
+            className={cn("w-full min-w-0 overflow-hidden", className)}
             style={{
               "--tree-row-height": presentation === "compact" ? "auto" : presentation === "touch" ? TREE_TOUCH_ROW_LENGTH : "var(--size-workbench)",
               "--tree-row-min-height": presentation === "compact" ? "calc(var(--size-tiny) * 1.5)" : presentation === "touch" ? TREE_TOUCH_ROW_LENGTH : "var(--size-workbench)",

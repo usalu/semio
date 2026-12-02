@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "id": "active",
+      "owner": "active",
+      "match": true,
+      "accepted": true
+    },
+    {
+      "id": "closing",
+      "owner": "closing",
+      "match": true,
+      "accepted": true
+    },
+    {
+      "id": "closing-with-new-activation",
+      "owner": "closing",
+      "replacement": true,
+      "accepted": true
+    },
+    {
+      "id": "foreign-actor",
+      "owner": "closing",
+      "actor": "other",
+      "accepted": false
+    },
+    {
+      "id": "foreign-activation",
+      "owner": "closing",
+      "activation": 2,
+      "accepted": false
+    },
+    {
+      "id": "foreign-operation",
+      "owner": "closing",
+      "operation": 8,
+      "accepted": false
+    },
+    {
+      "id": "foreign-source",
+      "owner": "closing",
+      "generation": 2,
+      "accepted": false
+    },
+    {
+      "id": "foreign-worker",
+      "owner": "closing",
+      "worker": 1,
+      "accepted": false
+    }
+  ]
+}

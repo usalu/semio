@@ -34,10 +34,23 @@ pub mod set_content_type;
 #[path = "🧺remove-content-type/🦀️.rs"]
 pub mod remove_content_type;
 use canonical_edit::XlsxPlan;
-#[path = "🧭️cell-address/🦀️.rs"]
-pub mod cell_address;
+pub mod cell_address {
+    pub use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::array_groups;
+    pub use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{addressed_cell_mut, resolve_xlsx_cell_address, resolve_xlsx_cell_vacancy_address, resolve_xlsx_worksheet_address, validate_cell_edit_worksheet_location, xlsx_cell_address, xlsx_cell_address_at_path, xlsx_cell_target_revision, xlsx_cell_vacancy_address, xlsx_worksheet_address, ResolvedXlsxCellAddress, ResolvedXlsxWorksheetAddress, XlsxCellAddress, XlsxCellPlacement, XlsxCellVacancyAddress, XlsxWorksheetAddress, XlsxWorksheetAuthority, WorksheetAddressCursor, WorksheetAddressStatus, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
+    pub(crate) use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{addressed_cell_scope, addressed_worksheet_scope, cell_address_in, cell_address_in_view, scoped_node_at_path, worksheet_address_in, worksheet_address_in_view};
+}
+#[path = "🔁️restore-shared-formula/🦀️.rs"]
+pub mod restore_shared_formula;
 #[path = "🧮️recalculation/🦀️.rs"]
 pub mod recalculation;
+#[path = "🧮️update-array-formula/🦀️.rs"]
+pub mod update_array_formula;
+#[path = "🧮️replace-array-cells/🦀️.rs"]
+pub mod replace_array_cells;
+#[path = "🧮️create-array-formula/🦀️.rs"]
+pub mod create_array_formula;
+#[path = "🔁️calculation-properties/🦀️.rs"]
+pub mod calculation_properties;
 #[path = "➕️insert-cell/🦀️.rs"]
 pub mod insert_cell;
 #[path = "📥️insert-shared-string/🦀️.rs"]
@@ -53,6 +66,8 @@ pub mod remove_cell;
 pub mod remove_shared_string;
 #[path = "➖remove-sheet/🦀️.rs"]
 pub mod remove_sheet;
+#[path = "↕️move-sheet/🦀️.rs"]
+pub mod move_sheet;
 #[path = "🏷️rename-sheet/🦀️.rs"]
 pub mod rename_sheet;
 #[path = "✍️set-cell/🦀️.rs"]
@@ -75,6 +90,8 @@ pub enum XlsxMutation {
     /// 🏷️ Renames the sheet named `name` to `new_name` (a remove-old+add-new at the diff level —
     /// `name` is the sheet's identity, see the snapshot module's doc comment).
     RenameSheet(rename_sheet::RenameSheet),
+    /// ↕️ Moves the sheet named `name` to the zero-based position `index`.
+    MoveSheet(move_sheet::MoveSheet),
     /// ✍️ Replaces one revision-bound canonical SpreadsheetML cell value.
     SetCell(set_cell::SetCell),
     /// ➕️ Inserts one cell into a revision-bound canonical SpreadsheetML vacancy.
@@ -95,16 +112,25 @@ pub enum XlsxMutation {
     SetContentType(set_content_type::SetContentType),
     /// 🧺 Removes one `[Content_Types].xml` entry.
     RemoveContentType(remove_content_type::RemoveContentType),
+    /// 🔁️ Updates the calculation properties of the workbook.
+    SetCalculationProperties(calculation_properties::SetCalculationProperties),
+    /// 🧮️ Atomically replaces every selected cell of an array group.
+    ReplaceArrayCells(replace_array_cells::ReplaceArrayCells),
+    /// 🧮️ Rewrites an array anchor or invalidates all its member caches atomically.
+    UpdateArrayFormula(update_array_formula::UpdateArrayFormula),
+    /// ➕️ Creates an array group on a vacant rectangle.
+    CreateArrayFormula(create_array_formula::CreateArrayFormula),
+    /// 🔁️ Restores a shared formula group atomically.
+    RestoreSharedFormula(restore_shared_formula::RestoreSharedFormula),
 }
 dsl::original_pack_value_operation_receiving!(XlsxMutation);
-dsl::artifact_persisted_binary_operation!(XlsxMutation);
 #[path = "🎯️history-target/🦀️.rs"]
 mod history_target;
 
 /// 🧾️ Kebab-case spelling of every `XlsxMutation` variant, in declaration order — the exhaustive
 /// mutation catalog `xlsx-ecma-376-base` (`../../🔣️oracle.json`) is measured against
 /// this exact list. `kinds_match_enum_and_catalog` proves it never drifts from either side.
-pub const KINDS: &[&str] = &["insert-sheet", "remove-sheet", "rename-sheet", "set-cell", "insert-cell", "remove-cell", "insert-shared-string", "remove-shared-string", "set-shared-string", "set-relationship", "remove-relationship", "set-content-type", "remove-content-type"];
+pub const KINDS: &[&str] = &["insert-sheet", "remove-sheet", "rename-sheet", "move-sheet", "set-cell", "insert-cell", "remove-cell", "insert-shared-string", "remove-shared-string", "set-shared-string", "set-relationship", "remove-relationship", "set-content-type", "remove-content-type", "set-calculation-properties", "replace-array-cells", "update-array-formula", "create-array-formula", "restore-shared-formula"];
 //#endregion 🔖️Mutations
 
 //#region 🔖️Apply
@@ -333,6 +359,7 @@ pub fn demo_mutation_cases() -> Vec<XlsxMutation> {
         XlsxMutation::InsertSheet(insert_sheet::InsertSheet::minted(&base, XlsxSheet { name: "x".into(), cells: vec![] }, None).expect("the gesture mints the sheet slot")),
         XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: "Sheet2".into() }),
         XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: "Sheet2".into(), new_name: "Renamed".into() }),
+        XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: "Sheet2".into(), index: 0 }),
         XlsxMutation::SetCell(set_cell::SetCell { address, value: XlsxCellValue::Boolean(true), node: None }),
         XlsxMutation::InsertCell(insert_cell::InsertCell { address: vacancy, value: XlsxCellValue::InlineString("created".into()), node: None }),
         XlsxMutation::RemoveCell(remove_cell::RemoveCell { address: cell_address::xlsx_cell_address(&base, "Sheet1", 1, 0).expect("fixture cell address"), keep_row: false }),

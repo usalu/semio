@@ -1,0 +1,7 @@
+# Flow and Procedural Retained Handoffs
+
+Flow command and parent intake now keep resident destinations across publication turns, quote `take_output_demand`, and report readiness or borrow only after the admission is terminal and publication is no longer pending. The owned command explicitly funds `project_owned` at `projectionStart`. Its close path quotes and settles a ready donor into the same resident destination; a completed owned projection is discarded before returning an uncommitted donor. Parent close similarly settles a ready donor first. The borrowed parent projection path was not otherwise redesigned.
+
+Procedural provisional intake now quotes `take_output_demand`, does not stop at the pending destination marker, and guards leaf borrowing until its donor is terminal. Close settles a ready donor into the resident destination before closing it; non-ready donor inputs are returned first.
+
+The existing language-neutral Flow donation fixture's Rust test now observes the pending marker and requires that readiness remain false while the donor is alive. It also exercises cancellation across additional early turn boundaries. This test was not run: the parent requested no heavyweight build while the BIM component build is active. `repo limits` passed for the three changed files; it is not compilation or behavioral validation. The procedural change has no dedicated existing source test found in the scoped search; it needs a focused exact-turn regression and native verification when capacity permits.

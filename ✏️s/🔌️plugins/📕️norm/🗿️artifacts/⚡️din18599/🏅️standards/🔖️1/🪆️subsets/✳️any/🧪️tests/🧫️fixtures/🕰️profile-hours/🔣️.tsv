@@ -1,0 +1,3 @@
+usageProfile	floorAreaM2	lightingPowerWM2	lightingControlFactor	lightingHoursA	fanPowerW	fanHoursA	lightingKwh	fanKwh
+WFH	140	10	0.8	1700	60	5000	1904	300
+Office	140	10	0.8	2500	60	2500	2800	150

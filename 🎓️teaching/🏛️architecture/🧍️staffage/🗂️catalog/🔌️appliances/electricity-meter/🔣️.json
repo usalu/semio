@@ -224,10 +224,7 @@
           "lengthM": 0.062,
           "joint": {
             "type": "revolute",
-            "minDeg": 0,
-            "maxDeg": 0,
-            "twistMinDeg": -720,
-            "twistMaxDeg": 720
+            "continuousTwist": true
           },
           "mass": {
             "kg": 0.025,
@@ -1658,34 +1655,59 @@
           "de": "Der Zähler trägt eine Grundlast, nach einer Minute die volle Abendspitze und fällt nach drei Minuten in den Leerlauf zurück; das Messwerk erwärmt sich und kühlt ab."
         },
         "durationS": 360,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "idle",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "disc": {
+                "twistDeg": 0
+              }
+            }
           },
           {
             "t": 5,
             "pose": "half-load",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "disc": {
+                "twistDeg": 0
+              }
+            }
           },
           {
             "t": 65,
             "pose": "full-load",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "disc": {
+                "twistDeg": 5400
+              }
+            }
           },
           {
             "t": 185,
             "pose": "idle",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "disc": {
+                "twistDeg": 27000
+              }
+            }
           },
           {
             "t": 360,
             "pose": "idle",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "disc": {
+                "twistDeg": 27000
+              }
+            }
           }
         ],
         "contacts": [

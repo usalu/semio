@@ -81,6 +81,7 @@ class PreparationScript extends BundleScript {
     const verdicts = session.plugins.map((plugin: { readonly pluginId: string }) => preparedComponentVerdict(stagedComponentFacts(moduleRoot, plugin.pluginId)));
     const healthy = healthyPreparedComponents(verdicts, playground.pluginId);
     for (const line of preparedComponentReportLines(healthy.excluded, `repo run @semio-tech/framework-os-dev:activate-${variant}-${renderer}-${profile}`)) console.warn(line);
+    for (const row of verdicts) if (row.kind === "prepared" && row.detail) console.warn(`[stale-served] ${row.pluginId}: ${row.detail}`);
     if (healthy.refusal) throw new Error(healthy.refusal);
     const vendorMarker = join(moduleRoot, PREVIEW2_VENDOR_RELATIVE, ".semio-artifact.json"), shardWorker = join(moduleRoot, MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE);
     if (!existsSync(vendorMarker)) throw missingProducedOutputV1("vendor-shims", relative(repoRoot, vendorMarker));
@@ -90,7 +91,7 @@ class PreparationScript extends BundleScript {
       const bindings = frameworkOsEngineBindingsV1(relative(repoRoot, resolve(repoRoot, engine)));
       if (bindings === undefined) continue;
       const absent = missingFilesV1(join(repoRoot, bindings.directory), bindings.files, path => existsSync(path));
-      if (absent.length > 0) throw missingEngineBindingsV1(bindings.directory, absent, `${JSON.parse(readFileSync(join(repoRoot, relative(repoRoot, resolve(repoRoot, engine)), "📋️project.json"), "utf8")).name}:wasm`);
+      if (absent.length > 0) throw missingEngineBindingsV1(bindings.directory, absent, `${JSON.parse(readFileSync(join(repoRoot, bindings.sourceOwner, "📋️project.json"), "utf8")).name}:wasm`);
     }
     const fontAsset = join(fontAssetPublicationRootV1(repositoryCachePartitionRootDataV1(repoRoot, "products"), profile), FONT_ASSET);
     if (!existsSync(fontAsset)) throw missingProducedOutputV1("fonts", relative(repoRoot, fontAsset));

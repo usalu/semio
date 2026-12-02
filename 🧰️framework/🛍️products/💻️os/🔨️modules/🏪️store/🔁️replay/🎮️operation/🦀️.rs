@@ -102,6 +102,12 @@ pub trait ArtifactReplayPreparation<P, M>: Send {
     /// ⛽️ The entire latest advance or close work survives CPU-only progress and partial failure.
     fn last_turn_work(&self)->u64;
     fn advance(&mut self, body:usize, grant: ArtifactStoreOneItemGrant, control: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<ArtifactReplayPreparationStep, semio_framework_value::OriginalRetirementFailure>;
+    /// 🛟️ Whether the original receiving frame must resume before retirement.
+    fn pending_receiving_recovery(&self)->bool{false}
+    /// 📏️ Quotes the retained receiving frame without replacing its Work or Source.
+    fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{None}
+    /// 🔁️ Resumes the original producer through its native retirement decoder.
+    fn recover_receiving(&mut self,_body:usize,_:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"replay preparation has no pending native receiving recovery").into()),work:0}}
     fn take_prepared(&mut self) -> Option<ArtifactReplayPrepared<P, M>>;
     fn cancel(&mut self);
     fn begin_close(&mut self);
@@ -149,6 +155,15 @@ impl<P, M> ArtifactReplayPreparationTask<P, M> {
         let identity=(control.ledger_identity(),control.retirement_recipient_identity());
         if self.original_control.is_some_and(|original|original!=identity){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"semantic preparation requires its original decoder and recipient").into());}
         self.original_control=Some(identity);
+        if self.cursor.pending_receiving_recovery(){
+            let demand=match self.cursor.pending_receiving_demand(){Some(demand)=>demand,None=>self.cursor.advance_demands(body,u64::MAX)?};
+            if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant.retained_grant(),demand){return Ok(ArtifactReplayPreparationStep::Blocked)}
+            let turn=control.with_retirement(grant.retained_grant(),|native|Ok::<_,ValueError>(self.cursor.recover_receiving(body,native)))?;
+            self.last_work=u64::try_from(turn.work).unwrap_or(u64::MAX);let progress=turn.result?;
+            self.completed.items=self.completed.items.saturating_add(progress.copied_items);
+            self.completed.bytes=self.completed.bytes.saturating_add(progress.copied_bytes).saturating_add(progress.retained_capacity_bytes).saturating_add(progress.released_bytes);
+            return admit_replay_preparation_step(ArtifactReplayPreparationStep::Pending(progress),grant).map_err(Into::into);
+        }
         let result=self.cursor.advance(body,grant,control);self.last_work=self.cursor.last_turn_work();
         let step = admit_replay_preparation_step(result?, grant)?;
         let progress = step.progress();
@@ -160,6 +175,15 @@ impl<P, M> ArtifactReplayPreparationTask<P, M> {
 
     pub fn validate_retirement_control(&self,control:&dyn semio_framework_value::OriginalRetirementControl)->Result<(),ValueError>{if self.original_control.is_some_and(|original|original!=(control.ledger_identity(),control.retirement_recipient_identity())){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"semantic retirement requires its original decoder and recipient"));}Ok(())}
     pub fn last_turn_work(&self)->u64{self.last_work}
+    /// 🛟️ Reports the original receiving frame without taking its owner.
+    pub fn pending_receiving_recovery(&self)->bool{self.cursor.pending_receiving_recovery()}
+    /// 📏️ Quotes the original receiving recovery.
+    pub fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{self.cursor.pending_receiving_demand()}
+    /// 🔁️ Resumes the original receiving frame on its original decoder.
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+        if let Err(error)=self.validate_retirement_control(control){return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0};}
+        self.cursor.recover_receiving(body,control)
+    }
     pub fn progress(&self) -> ArtifactReplayPreparationProgress { self.completed }
     /// 🏁️ Keeps prepared owners in the exact producer until a separately granted task handoff.
     pub fn is_ready(&self)->bool{self.ready&&!self.cancelled}
@@ -207,6 +231,16 @@ impl<P, M> ArtifactReplayPreparationRetirement<P, M> {
 }
 
 impl<P, M> ArtifactReplayPreparationRetirement<P, M> {
+    /// 🛟️ Reports whether the original receiving frame must settle before erased retirement.
+    pub fn pending_receiving_recovery(&self)->bool{self.cursor.as_ref().is_some_and(|cursor|cursor.pending_receiving_recovery())}
+    /// 📏️ Quotes the original receiving frame.
+    pub fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{self.cursor.as_ref().and_then(|cursor|cursor.pending_receiving_demand())}
+    /// 🔁️ Resumes the retained producer on its original native decoder and recipient.
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+        let identity=(semio_framework_value::OriginalRetirementControl::ledger_identity(control),semio_framework_value::OriginalRetirementControl::retirement_recipient_identity(control));
+        if self.original_control.is_some_and(|original|original!=identity){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"semantic retirement requires its original decoder and recipient").into()),work:0};}
+        match self.cursor.as_mut(){Some(cursor)=>cursor.recover_receiving(body,control),None=>semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"replay receiving owner is absent").into()),work:0}}
+    }
     pub fn next_computational_work(&self,body:usize)->Result<u64,ValueError>{self.cursor.as_ref().map_or(Ok(0),|cursor|if cursor.terminal_is_empty(){Ok(1)}else{cursor.close_work_demand(body)})}
     pub fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{let Some(cursor)=self.cursor.as_ref()else{return Ok(Default::default())};if cursor.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{release_bytes:size_of_val(cursor.as_ref()),depth:1,..Default::default()});}let mut demand=cursor.close_demands(body)?;demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"operation preparation cleanup depth overflow"))?;Ok(demand)}
     pub fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, receiving: &mut dyn semio_framework_value::OriginalRetirementControl) -> semio_framework_value::OriginalRetirementPoll {
@@ -215,6 +249,7 @@ impl<P, M> ArtifactReplayPreparationRetirement<P, M> {
             let grant=effect.grant();
             let empty = RetainedCloneProgress::default();
             let Some(cursor) = self.cursor.as_ref() else { return Ok(RetainedCloneStep::Complete(empty)) };
+            if cursor.pending_receiving_recovery(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"replay receiving recovery requires its original native decoder").into());}
             let demand=self.next_demand(grant.maximum_copy_bytes)?;
             if grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(RetainedCloneStep::Progress(empty));}
             let identity=(receiving.ledger_identity(),receiving.retirement_recipient_identity());

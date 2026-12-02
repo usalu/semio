@@ -513,7 +513,7 @@ test(`overview chrome ${language}`, async ({ page }) => {
     await expect(card.locator('[data-slot="demonstrator-pane-card-title-chip"] svg')).toHaveCount(1);
     await expect(card.locator('[data-slot="demonstrator-pane-card-tagline"]')).toHaveText(catalogText(`demonstrator.brand.pane.${paneId}.tagline`, language));
     await expect(card.locator('[data-slot="introduction-body-paragraph"]')).toHaveCount(2);
-    await expect(card.locator('[data-slot="demonstrator-pane-card-open-chip"]')).toContainText(catalogText("demonstrator.card.open.label.normal", language));
+    await expect(card.locator('[data-slot="demonstrator-pane-card-open-chip"]')).toHaveCount(0);
     await expect(card.locator('[data-slot*="drag"], [data-drag-handle]')).toHaveCount(0);
   }
 
@@ -523,6 +523,8 @@ test(`overview chrome ${language}`, async ({ page }) => {
     const sameRow = boxes.filter((box) => Math.round(box.top) === row).sort((a, b) => a.left - b.left);
     for (let index = 1; index < sameRow.length; index++) expect(Math.abs(sameRow[index]!.left - sameRow[index - 1]!.right)).toBeLessThan(1);
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("[data-layered-overview]")).toHaveAttribute("data-mode", "swipe");
 });
 });
 
@@ -608,7 +610,7 @@ test("language switch live", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await dismissIntroduction(page, page.locator('[id="ui.introduction.skip"]'));
   const paneId = "koordinator";
-  await page.locator(`[data-layered-card="${paneId}"] [data-slot="demonstrator-pane-card-open-chip"]`).click();
+  await page.locator(`[data-layered-card="${paneId}"] button[data-overview-card]`).click();
   expect(await waitForPaneShellOutcome(page, paneId)).toBe("ready");
   await dismissIntroductionIfPresent(page, paneId);
   const shell = page.locator(`[data-shell-id="${paneId}"]`);
@@ -779,14 +781,14 @@ test('aussuchen undo-redo', async ({ page }) => {
 
   await page.locator("[data-layered-overview-button]").click();
   await dismissIntroduction(page, page.locator('[id="ui.introduction.skip"]'));
-  await page.locator(`[data-layered-card="${curationCase.revisit.viaPane}"] [data-slot="demonstrator-pane-card-open-chip"]`).click();
+  await page.locator(`[data-layered-card="${curationCase.revisit.viaPane}"] button[data-overview-card]`).click();
   await expect(page).toHaveURL(new RegExp(`#${curationCase.revisit.viaPane}$`));
   expect(await waitForPaneShellOutcome(page, curationCase.revisit.viaPane)).toBe("ready");
   await dismissIntroductionIfPresent(page, curationCase.revisit.viaPane);
   await page.waitForTimeout(curationCase.revisit.offscreenMs);
   await expect(page.locator('[data-shell-id="aussuchen"]'), "edited pane stays mounted beyond the pristine-pane suspension threshold").toHaveCount(1);
   await page.locator("[data-layered-overview-button]").click();
-  await page.locator('[data-layered-card="aussuchen"] [data-slot="demonstrator-pane-card-open-chip"]').click();
+  await page.locator('[data-layered-card="aussuchen"] button[data-overview-card]').click();
   await expect(page).toHaveURL(/#aussuchen$/);
   await assertCount(curationCase.revisit.afterUndoCount, "after revisiting the edited pane");
   await stock.getByText(curationCase.name, { exact: true }).click();

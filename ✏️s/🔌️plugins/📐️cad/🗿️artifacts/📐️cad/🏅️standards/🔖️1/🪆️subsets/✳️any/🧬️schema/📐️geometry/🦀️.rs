@@ -684,15 +684,41 @@ pub const CAD_OBJECT_PSET: &str = "cad";
 pub(crate) const CAD_PRIMITIVE_PSET: &str = "cad.primitive";
 
 /// 🏷️ The name properties a cad object's [`CAD_OBJECT_PSET`] carries: a typed name as `label` text, a generated name as its key and ordinals only.
-fn object_name_properties(name: &CadObjectName) -> Vec<semio_s_artifact_stdio_semio_model::schema::snapshot::Property> {
+fn object_name_properties(name: &CadObjectName, properties: &mut Vec<semio_s_artifact_stdio_semio_model::schema::snapshot::Property>) {
     use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PsetValue};
     let text = |key: &str, value: &str| Property { key: key.into(), value: PsetValue::Text { value: value.into() } };
     let number = |key: &str, value: u32| Property { key: key.into(), value: PsetValue::Number { value: f64::from(value) } };
     match name {
-        CadObjectName::Literal { text: literal } => vec![text("label", literal)],
-        CadObjectName::Interaction { interaction_id, ordinal, part } => [vec![text("nameKind", "interaction"), text("nameInteraction", interaction_id), number("nameOrdinal", *ordinal)], part.map(|part| number("namePart", part)).into_iter().collect()].concat(),
-        CadObjectName::Typology { ordinal } => [vec![text("nameKind", "typology")], ordinal.map(|ordinal| number("nameOrdinal", ordinal)).into_iter().collect()].concat(),
+        CadObjectName::Literal { text: literal } => properties.push(text("label", literal)),
+        CadObjectName::Interaction { interaction_id, ordinal, part } => {
+            properties.push(text("nameKind", "interaction")); properties.push(text("nameInteraction", interaction_id)); properties.push(number("nameOrdinal", *ordinal));
+            if let Some(part) = part { properties.push(number("namePart", *part)); }
+        },
+        CadObjectName::Typology { ordinal } => {
+            properties.push(text("nameKind", "typology"));
+            if let Some(ordinal) = ordinal { properties.push(number("nameOrdinal", *ordinal)); }
+        },
     }
+}
+
+/// 📏️ Quotes the exact requested heap bytes for one canonical CAD Model element.
+pub fn model_element_allocation_bytes(object: &CadObject) -> Option<usize> {
+    use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet};
+    let (name_count, name_bytes) = match &object.label {
+        CadObjectName::Literal { text } => (1usize, "label".len().checked_add(text.len())?),
+        CadObjectName::Interaction { interaction_id, part, .. } => (3 + usize::from(part.is_some()), "nameKind".len().checked_add("interaction".len())?.checked_add("nameInteraction".len())?.checked_add(interaction_id.len())?.checked_add("nameOrdinal".len())?.checked_add(if part.is_some() { "namePart".len() } else { 0 })?),
+        CadObjectName::Typology { ordinal } => (1 + usize::from(ordinal.is_some()), "nameKind".len().checked_add("typology".len())?.checked_add(if ordinal.is_some() { "nameOrdinal".len() } else { 0 })?),
+    };
+    let count = name_count.checked_add(4)?.checked_add(usize::from(object.mesh_url.is_some()))?.checked_add(if object.extent.is_some() { 3 } else { 0 })?;
+    let mut bytes = count.checked_mul(std::mem::size_of::<Property>())?.checked_add((object.primitives.len().checked_add(1)?).checked_mul(std::mem::size_of::<PropertySet>())?)?;
+    for value in [object.id.as_str(), object.typology.as_str(), "cad", "visible", "locked", "hasOrientation", "hasScale"] { bytes = bytes.checked_add(value.len())?; }
+    bytes = bytes.checked_add(name_bytes)?.checked_add(object.solid_handle.as_ref().map_or(0, String::len))?;
+    if let Some(url) = &object.mesh_url { bytes = bytes.checked_add("meshUrl".len())?.checked_add(url.len())?; }
+    if object.extent.is_some() { bytes = bytes.checked_add("extentX".len() + "extentY".len() + "extentZ".len())?; }
+    for primitive in &object.primitives {
+        bytes = bytes.checked_add(3usize.checked_mul(std::mem::size_of::<Property>())?)?.checked_add(CAD_PRIMITIVE_PSET.len())?.checked_add("slot".len() + "primitiveId".len() + "kind".len())?.checked_add(primitive.slot.len())?.checked_add(primitive.primitive_id.len())?.checked_add(primitive.kind.len())?;
+    }
+    Some(bytes)
 }
 
 /// 🌉️ WRITE direction: one `CadObject` → one `SemioModelElement`, exactly invertible by
@@ -706,11 +732,14 @@ pub fn model_element_from_cad_object(object: &CadObject) -> SemioModelElement {
     let text = |key: &str, value: &str| Property { key: key.into(), value: PsetValue::Text { value: value.into() } };
     let flag = |key: &str, value: bool| Property { key: key.into(), value: PsetValue::Boolean { value } };
     let number = |key: &str, value: f64| Property { key: key.into(), value: PsetValue::Number { value } };
-    let mut properties = vec![flag("visible", object.visible), flag("locked", object.locked), flag("hasOrientation", object.orientation.is_some()), flag("hasScale", object.scale.is_some())];
-    properties.splice(0..0, object_name_properties(&object.label));
+    let names = match &object.label { CadObjectName::Literal { .. } => 1, CadObjectName::Interaction { part, .. } => 3 + usize::from(part.is_some()), CadObjectName::Typology { ordinal } => 1 + usize::from(ordinal.is_some()) };
+    let mut properties = Vec::with_capacity(names + 4 + usize::from(object.mesh_url.is_some()) + if object.extent.is_some() { 3 } else { 0 });
+    object_name_properties(&object.label, &mut properties);
+    properties.extend([flag("visible", object.visible), flag("locked", object.locked), flag("hasOrientation", object.orientation.is_some()), flag("hasScale", object.scale.is_some())]);
     properties.extend(object.mesh_url.as_deref().map(|url| text("meshUrl", url)));
     properties.extend(object.extent.into_iter().flat_map(|[x, y, z]| [number("extentX", x), number("extentY", y), number("extentZ", z)]));
-    let mut psets = vec![PropertySet { name: CAD_OBJECT_PSET.into(), properties }];
+    let mut psets = Vec::with_capacity(1 + object.primitives.len());
+    psets.push(PropertySet { name: CAD_OBJECT_PSET.into(), properties });
     psets.extend(object.primitives.iter().map(|primitive| PropertySet { name: CAD_PRIMITIVE_PSET.into(), properties: vec![text("slot", &primitive.slot),text("primitiveId", &primitive.primitive_id),text("kind", &primitive.kind)] }));
     SemioModelElement {
         id: object.id.clone(),

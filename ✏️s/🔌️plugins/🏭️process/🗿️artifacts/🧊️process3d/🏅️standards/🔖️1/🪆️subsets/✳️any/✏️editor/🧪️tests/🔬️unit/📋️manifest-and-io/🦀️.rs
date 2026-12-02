@@ -23,6 +23,17 @@ async fn utility_registry_declares_four_flat_utilities_scoped_to_workpiece_windo
     let window = definition.window_kinds.iter().find(|window| window.id == workpiece::PROCESS_3D_PLAY_WINDOW_MAIN).expect("workpiece window");
     let scoped: Vec<&str> = window.utilities.iter().map(|utility| utility.as_str()).collect();
     assert_eq!(scoped, ["select", "cut", "drill", "attach"], "all four utilities scoped to the workpiece window kind");
+    assert_eq!(window.initial_utility_id.as_ref().map(|utility| utility.as_str()), Some("select"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn workpiece_utility_action_policy_matches_fixture() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/workpiece-utilities.json")).expect("utility action policy fixture");
+    let definition = create_process3d_app();
+    let window = definition.window_kinds.iter().find(|window| window.id == workpiece::PROCESS_3D_PLAY_WINDOW_MAIN).expect("workpiece window");
+    let policies: serde_json::Map<String, serde_json::Value> = definition.utilities.iter().map(|utility| (utility.id.clone(), utility.allows_actions_while_active.into())).collect();
+    let actual = serde_json::json!({"initialUtility": window.initial_utility_id.as_ref().map(|utility| utility.as_str()), "allowsActionsWhileActive": policies});
+    assert_eq!(actual, expected);
 }
 //#endregion 🔖️ManifestSanity
 

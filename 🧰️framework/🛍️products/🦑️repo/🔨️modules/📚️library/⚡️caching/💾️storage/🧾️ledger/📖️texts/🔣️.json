@@ -9,6 +9,7 @@
     "status.retired": { "en": "Retired roots still present (repo cache gc removes them)", "de": "Stillgelegte Wurzeln noch vorhanden (repo cache gc entfernt sie)" },
     "status.undeclared": { "en": "Undeclared entries (collected after {days} days unused)", "de": "Nicht deklarierte Einträge (werden nach {days} Tagen Nichtbenutzung eingesammelt)" },
     "status.clean": { "en": "Nothing retired or undeclared remains.", "de": "Es bleibt nichts Stillgelegtes oder Nicht-Deklariertes übrig." },
+    "row.hostBlocks": { "en": "the host holds {allocated} for this image, {reclaimable} of it reclaimable at host level (`repo cache gc --idle`)", "de": "der Host belegt {allocated} für dieses Image, davon {reclaimable} auf Host-Ebene rückgewinnbar (`repo cache gc --idle`)" },
     "row.partition": { "en": "{id}: {state}, {used} of {budget} ({percent}%){note}", "de": "{id}: {state}, {used} von {budget} ({percent} %){note}" },
     "row.area": { "en": "{id}: {used} of {budget} ({percent}%){note}", "de": "{id}: {used} von {budget} ({percent} %){note}" },
     "row.partitionUnmeasured": { "en": "{id}: {state}, {used} of {budget}{note}", "de": "{id}: {state}, {used} von {budget}{note}" },

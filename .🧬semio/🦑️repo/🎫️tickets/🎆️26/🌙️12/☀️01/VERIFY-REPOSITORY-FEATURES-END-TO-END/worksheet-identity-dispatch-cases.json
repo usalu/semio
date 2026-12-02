@@ -1,0 +1,22 @@
+[
+  [
+    "xl/workbook.xml",
+    "worksheets/sheet.xml",
+    "xl/worksheets/sheet.xml"
+  ],
+  [
+    "xl/workbook.xml",
+    "../other/./x",
+    "other/x"
+  ],
+  [
+    "xl/ü.xml",
+    "./表/../甲.xml",
+    "xl/甲.xml"
+  ],
+  [
+    "a/b/c.xml",
+    "../../x/./y",
+    "x/y"
+  ]
+]

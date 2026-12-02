@@ -290,6 +290,9 @@ pub(super) fn merge_scene_lanes<T: ui_scene::SceneDoc>(document: &UiDocumentTree
         let Some(child) = document.record(*child_id) else { continue };
         let Some(name) = lane_name(child.key.as_str()) else { continue };
         let Some(reference) = declared.iter().find(|entry| entry.lane == name) else { continue };
+        if child.children.iter().filter_map(|id| document.record(*id)).any(|segment| ui_contract::window_resource::WindowResourcePage::parse(segment.key.as_str()).is_some()) {
+            continue;
+        }
         let Some(payload) = lane_payload(document, child) else { continue };
         if payload.len() as u32 != reference.bytes {
             continue;

@@ -7,11 +7,11 @@
     "label": {
       "native": {
         "en": "CAD AEC Building Structure",
-        "de": "CAD AEC Gebäude Struktur"
+        "de": "CAD AEC Gebäudetragwerk"
       },
       "reuse": {
         "en": "CAD AEC Building Structure",
-        "de": "CAD AEC Gebäude Struktur"
+        "de": "CAD AEC Gebäudetragwerk"
       }
     },
     "version": "0.1.0",
@@ -25,7 +25,16 @@
           "appId": "cad-play",
           "computersJson": "{\"modelDefinitionIds\":[\"aec.building.structure\",\"aec.building.structure.classic\",\"aec.building.structure.fem.line\",\"aec.building.structure.fem.solid\",\"aec.building.structure.fem.surface\"],\"statComputers\":[\"structure.stability\"],\"propertyComputers\":[],\"importProfiles\":[{\"modelDefinitionId\":\"aec.building.structure\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"namespacedDomain\":\"structure\"},{\"modelDefinitionId\":\"aec.building.structure.classic\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"preferPresentationLayers\":true,\"presentationGeometry\":\"wireframe\",\"namespacedDomain\":\"structure\"},{\"modelDefinitionId\":\"aec.building.structure.fem.line\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"namespacedDomain\":\"structure\"},{\"modelDefinitionId\":\"aec.building.structure.fem.solid\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"namespacedDomain\":\"structure\"},{\"modelDefinitionId\":\"aec.building.structure.fem.surface\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"namespacedDomain\":\"structure\"}],\"transformationAppliers\":[\"aec.building.structure/from_building\"]}",
           "iconId": "landmark",
-          "label": "AEC Building Structure",
+          "label": {
+            "native": {
+              "de": "AEC Gebäudetragwerk",
+              "en": "AEC Building Structure"
+            },
+            "reuse": {
+              "de": "AEC Gebäudetragwerk",
+              "en": "AEC Building Structure"
+            }
+          },
           "moduleId": "aec-building-structure"
         }
       }
@@ -52,7 +61,16 @@
           "appId": "cad-play",
           "computersJson": "{\"modelDefinitionIds\":[\"aec.building.structure\",\"aec.building.structure.classic\",\"aec.building.structure.fem.line\",\"aec.building.structure.fem.solid\",\"aec.building.structure.fem.surface\"],\"statComputers\":[\"structure.stability\"],\"propertyComputers\":[],\"importProfiles\":[{\"modelDefinitionId\":\"aec.building.structure\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"namespacedDomain\":\"structure\"},{\"modelDefinitionId\":\"aec.building.structure.classic\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"preferPresentationLayers\":true,\"presentationGeometry\":\"wireframe\",\"namespacedDomain\":\"structure\"},{\"modelDefinitionId\":\"aec.building.structure.fem.line\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"namespacedDomain\":\"structure\"},{\"modelDefinitionId\":\"aec.building.structure.fem.solid\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"namespacedDomain\":\"structure\"},{\"modelDefinitionId\":\"aec.building.structure.fem.surface\",\"layerTypology\":{\"beam\":\"structure.structure.reinforcedconcreteinternalwall\",\"beams\":\"structure.structure.reinforcedconcreteinternalwall\",\"column\":\"structure.structure.reinforcedconcretecolumn\",\"columns\":\"structure.structure.reinforcedconcretecolumn\",\"slab\":\"structure.structure.onewayreinforcedconcreteslab\",\"wall\":\"structure.structure.reinforcedconcreteexternalwall\",\"walls\":\"structure.structure.reinforcedconcreteexternalwall\"},\"fallbackTypology\":\"structure.structure.onewayreinforcedconcreteslab\",\"namespacedDomain\":\"structure\"}],\"transformationAppliers\":[\"aec.building.structure/from_building\"]}",
           "iconId": "landmark",
-          "label": "AEC Building Structure",
+          "label": {
+            "native": {
+              "de": "AEC Gebäudetragwerk",
+              "en": "AEC Building Structure"
+            },
+            "reuse": {
+              "de": "AEC Gebäudetragwerk",
+              "en": "AEC Building Structure"
+            }
+          },
           "moduleId": "aec-building-structure"
         }
       }

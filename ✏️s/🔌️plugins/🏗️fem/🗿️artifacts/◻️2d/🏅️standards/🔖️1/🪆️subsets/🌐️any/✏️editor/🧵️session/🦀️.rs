@@ -84,7 +84,7 @@ mod model_build_close;
 #[path = "🗂️mounted-state-and-preparation/🦀️.rs"]
 mod mounted_state_and_preparation;
 use mounted_state_and_preparation::{
-    child_end, publish_visual_field, session_child_failure, session_pending, ChildEnd, MountedState,
+    child_end, final_visual_state, publish_visual_field, session_child_failure, session_pending, ChildEnd, MountedState,
     SESSION_CLOSE_COPY_BYTES, SESSION_CLOSE_DEPTH, SESSION_CLOSE_RELEASE_BYTES, terminal_visual_state,
 };
 
@@ -111,7 +111,7 @@ mod job_bridge_and_live_mount;
 use job_bridge_and_live_mount::{decode_input, encode_input, prepare_result_demand};
 pub use job_bridge_and_live_mount::{
     close_demands, close_step, initialize, maintenance_demands, maintenance_pending, maintenance_step, prepare_snapshot_read, reconcile,
-    terminal_is_empty, with_live_visual, with_live_fields, fields_generation, FieldsGeneration, MountedFieldsView, retain_result_windows, source_version,
+    terminal_is_empty, with_live_visual, with_live_fields, fields_generation, FieldsGeneration, MountedFieldsView, retain_result_windows, source_version, take_pending_effects_retry, deferred_retirement_pending,
 };
 #[cfg(test)]
 pub use job_bridge_and_live_mount::result_request_key;

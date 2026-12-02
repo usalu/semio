@@ -1,6 +1,5 @@
 #!/usr/bin/env repo
 import { withComponentModelV1 } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/👓️reading/🟦️.ts";
-import { scriptCompilerAdmissionControlV1 } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { readNativeCallerAuthorityV1 } from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { validateDrawGuestScenarios } from "../../🧪️tests/🌐️guest/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -13,12 +12,12 @@ import { runScriptMain } from "../../../../../🧰️framework/🔨️modules/�
 class DrawTestScript extends BundleScript {
   protected async test(packages: string[], args: string[]): Promise<void> {
     const mode = readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode;
-    await withComponentModelV1(this.repoRoot, this.invocation, { version: 1, mode, pluginId: "draw", cratePath: "🌎️hub/🧩️compositions/🖍️draw/🧩️component/📦️packages/🦀️rust" }, scriptCompilerAdmissionControlV1(this.invocation, "draw:guest-model", 0), async model => {
+    await runRepositoryCargoTests(packages, import.meta.dir, this.invocation, args, process.env, (run, control) => withComponentModelV1(this.repoRoot, this.invocation, { version: 1, mode, pluginId: "draw", cratePath: "🌎️hub/🧩️compositions/🖍️draw/🧩️component/📦️packages/🦀️rust" }, control, async model => {
       await validateDrawGuestScenarios(this.repoRoot, model.descriptor);
       await model.recheck();
-      await runRepositoryCargoTests(packages, import.meta.dir, this.invocation, args, { ...process.env, SEMIO_DRAW_GUEST_COMPONENT: model.component, SEMIO_DRAW_GUEST_DESCRIPTOR: model.descriptor });
+      await run({ SEMIO_DRAW_GUEST_COMPONENT: model.component, SEMIO_DRAW_GUEST_DESCRIPTOR: model.descriptor });
       await model.recheck();
-    });
+    }));
   }
 }
 

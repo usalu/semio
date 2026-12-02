@@ -43,7 +43,7 @@ export function jointOf(bone: Bone, root: boolean, outOfPlane: boolean): ModelJo
     }
     case "revolute":
       if (joint.continuousTwist) return { type: "revolute", axis: [1, 0, 0] };
-      if (outOfPlane) return { type: "spherical", axis: [1, 0, 0], max: Math.PI, twistMin: (joint.twistMinDeg ?? -180) * RAD, twistMax: (joint.twistMaxDeg ?? 180) * RAD };
+      if (outOfPlane) return { type: "euler-zyx", axis: [1, 0, 0], minAngles: [(joint.twistMinDeg ?? -180) * RAD, -Math.PI, (joint.minDeg ?? -180) * RAD], maxAngles: [(joint.twistMaxDeg ?? 180) * RAD, Math.PI, (joint.maxDeg ?? 180) * RAD] };
       return { type: "revolute", axis: [0, 0, 1], ...(joint.minDeg === undefined ? {} : { min: joint.minDeg * RAD }), ...(joint.maxDeg === undefined ? {} : { max: joint.maxDeg * RAD }) };
   }
 }

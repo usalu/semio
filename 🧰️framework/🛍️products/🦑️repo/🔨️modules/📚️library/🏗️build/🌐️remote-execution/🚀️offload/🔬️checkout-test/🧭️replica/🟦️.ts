@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
+import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {resolve} from "node:path";
 import {readAttestationV1} from "../../../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
@@ -23,11 +24,15 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now):Chec
   origin,
   async cut(){return (await readAttestationV1(store,origin))?.cursors;},
   async ready(){
+   await storeGateV1.settle(store);
+   const skipped=storeGateV1.skip(store);
+   if(skipped!==undefined)return {ready:false,detail:`${skipped.en} / ${skipped.de}`};
    const row=readReadyWorkersV1({store,nowMs:now()}).find(item=>item.origin===origin);
    return row===undefined?{ready:false,detail:"no readiness record"}:{ready:row.liveness==="ready",detail:row.liveness};
   },
   digest:file=>checkoutTestFileDigestV1(root,file),
   async peers(){
+   await storeGateV1.settle(store);
    const own=(await readAttestationV1(store,origin))?.platform,rows=readReadyWorkersV1({store,nowMs:now()}).filter(row=>row.origin!==origin&&row.liveness==="ready"&&(own===undefined||row.platform===null||row.platform===own)).map(row=>row.origin);
    for(let at=rows.length-1;at>0;at--){const other=Math.floor(Math.random()*(at+1));[rows[at],rows[other]]=[rows[other]!,rows[at]!];}
    return rows;

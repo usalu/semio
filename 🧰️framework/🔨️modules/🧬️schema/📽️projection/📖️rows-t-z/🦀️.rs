@@ -504,7 +504,7 @@ export type ViewWindowInstance = { id: string, windowKindId: string, };"####,
         SchemaMetadata {
             name: "WindowEngagement",
             version: 1,
-            typescript: r####"export type WindowEngagement = { sessionActive?: boolean, options?: Array<WindowEngagementOption>, input?: WindowEngagementInput, control?: WindowEngagementControl, controls?: Array<WindowEngagementControl>, status?: Array<WindowEngagementStatus>, possibleEngagements?: Array<WindowEngagementPossible>, };"####,
+            typescript: r####"export type WindowEngagement = { sessionActive?: boolean, options?: Array<WindowEngagementOption>, input?: WindowEngagementInput, control?: WindowEngagementControl, controls?: Array<WindowEngagementControl>, status?: Array<WindowEngagementStatus>, possibleEngagements?: Array<WindowEngagementPossible>, requestedUtility?: WindowEngagementUtilityRequest, };"####,
         },
         SchemaMetadata {
             name: "WindowEngagementControl",
@@ -534,6 +534,7 @@ export type WindowEngagementSlot = { "kind": "none" } | { "kind": "some", "value
         },
         SchemaMetadata { name: "WindowEngagementStatus", version: 1, typescript: r####"export type WindowEngagementStatus = { id: string, text: string, };"#### },
         SchemaMetadata { name: "WindowEngagementToggleGroupOption", version: 1, typescript: r####"export type WindowEngagementToggleGroupOption = { id: string, label: string, disabled?: boolean, };"#### },
+        SchemaMetadata { name: "WindowEngagementUtilityRequest", version: 1, typescript: r####"export type WindowEngagementUtilityRequest = { utility: string, revision: number, };"#### },
         SchemaMetadata {
             name: "WindowKindDefinition",
             version: 1,

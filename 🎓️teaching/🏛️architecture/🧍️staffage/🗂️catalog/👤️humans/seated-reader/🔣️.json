@@ -1038,6 +1038,25 @@
             "reference": "de-leva-1996"
           },
           "z": -0.34
+        },
+        {
+          "id": "chest-wall",
+          "parent": "torso",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.307,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -2659,7 +2678,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -5761,7 +5780,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -12614,7 +12633,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 6.2,
               "filled": true,
@@ -14402,7 +14421,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.2,
               "filled": true,
@@ -16226,7 +16245,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.1,
               "filled": true,
@@ -19557,7 +19576,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.9,
               "filled": true,
@@ -21122,7 +21141,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.4,
               "filled": true,
@@ -21982,7 +22001,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 1.5,
               "filled": true,
@@ -24136,7 +24155,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.9,
               "filled": true,
@@ -25244,7 +25263,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.2,
               "filled": true,
@@ -25930,7 +25949,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 1.5,
               "filled": true,
@@ -27688,7 +27707,7 @@
             },
             {
               "id": "sweater",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.9,
               "filled": true,
@@ -30770,9 +30789,9 @@
         ],
         "motion": [
           {
-            "bone": "torso",
-            "angleDeg": 0.5,
-            "dy": 0.003
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.003
           }
         ],
         "source": "authored-estimate",
@@ -32343,7 +32362,7 @@
           {
             "id": "sweater",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "knit-wool",
             "role": "body",
             "tone": 0.62,
@@ -38026,7 +38045,7 @@
           {
             "id": "th-sweater-tee",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "knit-wool",
             "role": "body",
             "tone": 0.62,
@@ -38294,7 +38313,7 @@
           {
             "id": "th-sweater-underwear",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "knit-wool",
             "role": "body",
             "tone": 0.62,
@@ -48747,7 +48766,7 @@
           {
             "id": "sweater",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "knit-wool",
             "role": "body",
             "tone": 0.62,
@@ -56618,7 +56637,7 @@
           {
             "id": "sweater",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "knit-wool",
             "role": "body",
             "tone": 0.62,
@@ -61031,7 +61050,7 @@
           {
             "id": "sweater",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "knit-wool",
             "role": "body",
             "tone": 0.62,

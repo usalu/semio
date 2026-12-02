@@ -1,5 +1,6 @@
 /** 🔁️ The generated worker, the generated component bridge, the real shard transport and the real kernel stock carry one actor past several exhausted stocks; only the component is a stand-in that enforces the guest's own accounting. */
 import { test, expect } from "bun:test";
+import { Database } from "bun:sqlite";
 import { pathToFileURL } from "node:url";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +12,7 @@ import { faultNotice } from "../../../../../../../../🔨️modules/🎠️kerne
 const operation = { grant: fixture.stock.grant, fuel: fixture.stock.fuel, maximumElapsedUs: 3_600_000_000n };
 const packs = new URL("../../../../../../../../🔨️modules/🎁️packs/🟦️.ts", import.meta.url).href;
 
-async function host(operations: number, command: typeof fixture.run.command) {
+async function host(operations: number, command: typeof fixture.run.command, contextClose?: typeof fixture.retirement.context) {
   const { shardWorkerSource } = await import("../../🧵️shard-worker-source/🟦️.ts");
   const { pluginComponentBridgeSource } = await import("../../🌉️component-bridge-source/🟦️.ts");
   const { hostShimSource } = await import("../../🪢️host-shim-source/🟦️.ts");
@@ -29,6 +30,8 @@ async function host(operations: number, command: typeof fixture.run.command) {
     const axes = [["maximumItems", "copiedItems"], ["maximumCopyBytes", "copiedBytes"], ["maximumCapacityBytes", "retainedCapacityBytes"], ["maximumReleaseBytes", "releasedBytes"]];
     const none = { copiedItems: 0, copiedBytes: 0, retainedCapacityBytes: 0, releasedBytes: 0 };
     const command = ${JSON.stringify(command)};
+    const contextClose = ${JSON.stringify(contextClose)};
+    let closeStep = 0;
     const number = (value) => packUIntSafeOrNull(value);
     let staged, left, fuel, epoch = 0n, source, tenure, input, document = 0, successions = 0;
     const jobs = new Map();
@@ -70,7 +73,15 @@ async function host(operations: number, command: typeof fixture.run.command) {
         const { work, ...spent } = command, { refusal: _, ...receipt } = spend(budget, spent, work);
         return { retainedReceipt: receipt, uiPatches: [], effects: [], presence: [], nextWake: { tag: "none" }, status: { tag: "idle" }, fuelUsed: BigInt(work), commandIngress: { kind: 0, cursor: {}, fault: new Uint8Array() }, coldPairIngress: { tag: "idle" }, lifecycleReceipt: { tag: "none" }, uiPatchReceipt: { tag: "none" }, probe: { document, successions, tenure, jobs: jobs.size } };
       },
-      closeActorContext: async () => { const budget = staged; begin(budget); if (registered) return { ...spend(budget, none, 0), complete: false, blocked: false }; return { ...spend(budget, { ...none, copiedItems: 1 }, 1), complete: true, blocked: false }; },
+      closeActorContext: async () => {
+        const budget = staged;
+        begin(budget);
+        if (registered) return { ...spend(budget, none, 0), complete: false, blocked: false };
+        const copy = contextClose === undefined ? 0 : closeStep === 0 ? contextClose.firstCopyBytes : contextClose.lastCopyBytes;
+        if (budget.input.grant.maximumCopyBytes < BigInt(copy)) return { ...spend(budget, none, 0), complete: false, blocked: false };
+        closeStep += 1;
+        return { ...spend(budget, { ...none, copiedItems: 1, copiedBytes: copy }, 1), complete: contextClose === undefined || closeStep === 2, blocked: false };
+      },
     };
     let jobBudget;
     const work = (extra) => { const budget = jobBudget; begin(budget); const { work, ...spent } = command; return { ...spend(budget, spent, work), ...extra }; };
@@ -94,13 +105,13 @@ async function host(operations: number, command: typeof fixture.run.command) {
   const stock = new KernelOriginalBootstrapStock({ version: 1, operation, stock: { grant: { maximumItems: operation.grant.maximumItems * operations, maximumCopyBytes: operation.grant.maximumCopyBytes * operations, maximumCapacityBytes: operation.grant.maximumCapacityBytes * operations, maximumReleaseBytes: operation.grant.maximumReleaseBytes * operations, maximumDepth: operation.grant.maximumDepth }, fuel: operation.fuel * operations, maximumElapsedUs: operation.maximumElapsedUs } });
   const owner = new RootOriginalBootstrapOwner(stock), shards: any[] = [];
   const state: any = { shards, pending: new Map(), originalClosures: new Map(), originalReturns: new Map(), actorActivations: new Map(), actorsPastFirstTurn: new Set(), actorShard: new Map(), originalWorkStock: owner, now: () => performance.now(), heartbeatSabView: null, requestSeq: 0, onActorTrap: () => {}, createWorker: () => { const port: any = { postMessage: (message: unknown) => worker.postMessage(message) }; worker.on("message", (data) => port.onmessage({ data })); worker.on("error", (error) => port.onerror(error)); return port; } };
-  const transport = new ShardRequestTransport({ state, watchdog: { noteLiveness() {}, recordHeartbeat() {} }, activations: { inboundActivation: () => undefined }, effects: { handleInboundFrame() {}, abortOutstandingEffects() {} } } as never);
+  const transport = new ShardRequestTransport({ state, watchdog: { noteLiveness() {}, recordHeartbeat() {} }, activations: { inboundActivation: () => undefined }, routing: { recycleIdle() {} }, effects: { handleInboundFrame() {}, abortOutstandingEffects() {} } } as never);
   shards.push(transport.spawnShard(0));
   const originalAdmission = await owner.admit();
   state.actorActivations.set("a", { originalAdmission, slot: shards[0], actorId: "a", generation: 1n, available: true });
   const send = (message: Record<string, unknown>): Promise<any> => { const requestId = transport.nextRequestId(); return transport.send(shards[0], { requestId, actorId: "a", ...message } as never, requestId); };
   await send({ kind: "activate", activationGeneration: 1n, moduleUrl: pathToFileURL(join(directory, "🌉️bridge.js")).href, assets: [], originalAdmission });
-  return { stock, state, originalAdmission, send, turn: () => send({ kind: "turn", activationGeneration: 1n, events: [], budget: { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 } }), start: (job: bigint) => send({ kind: "startJob", job, jobKind: "kind", input: new Uint8Array([1]) }), step: (job: bigint) => send({ kind: "stepJob", job, budget: { deadlineMs: 1000 } }), cancel: (job: bigint) => send({ kind: "cancelJob", job }), retire: async () => { state.originalClosures.set(originalAdmission.operation, state.actorActivations.get("a")); shards[0].worker.postMessage({ kind: "dispose", actorId: "a", activationGeneration: 1n }); for (let wait = 0; wait < 500 && stock.liveSources > 0; wait += 1) await new Promise((resolve) => setTimeout(resolve, 10)); }, close: async () => { await worker.terminate(); rmSync(directory, { recursive: true, force: true }); } };
+  return { stock, state, originalAdmission, send, turn: () => send({ kind: "turn", activationGeneration: 1n, events: [], budget: { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 } }), start: (job: bigint) => send({ kind: "startJob", job, jobKind: "kind", input: new Uint8Array([1]) }), step: (job: bigint) => send({ kind: "stepJob", job, budget: { deadlineMs: 1000 } }), cancel: (job: bigint) => send({ kind: "cancelJob", job }), retire: async () => { state.originalClosures.set(originalAdmission.operation, state.actorActivations.get("a")); state.actorActivations.delete("a"); shards[0].worker.postMessage({ kind: "dispose", actorId: "a", activationGeneration: 1n }); for (let wait = 0; wait < 500 && stock.liveSources > 0; wait += 1) await new Promise((resolve) => setTimeout(resolve, 10)); }, close: async () => { await worker.terminate(); rmSync(directory, { recursive: true, force: true }); } };
 }
 const heavy = { ...fixture.run.command, copiedBytes: 1 << 18, retainedCapacityBytes: 1 << 17 };
 
@@ -161,6 +172,25 @@ test("an actor that ran a job closes its context on retirement and returns its w
       for (;;) if ((await actor.step(job)).status === "done") break;
     }
     expect(actor.stock.liveSources).toBe(1);
+    await actor.retire();
+    expect(actor.stock.liveSources).toBe(fixture.retirement.liveSourcesAfterClose);
+    expect(actor.state.originalClosures.size).toBe(0);
+  } finally { await actor.close(); }
+}, 60_000);
+
+test("retirement renews stock between context close turns", async () => {
+  const context = fixture.retirement.context;
+  const initialCopyBytes = fixture.stock.grant.maximumCopyBytes;
+  const db = new Database(":memory:");
+  try {
+    const result = db.query(`select ? - ? - ? < ? as needsSuccessor, ? >= ? as successorFundsClose`)
+      .get(initialCopyBytes, fixture.run.command.copiedBytes, context.firstCopyBytes,
+        context.lastCopyBytes, initialCopyBytes, context.lastCopyBytes);
+    expect(result).toEqual({ needsSuccessor: 1, successorFundsClose: 1 });
+  } finally { db.close(); }
+  const actor = await host(context.stocks, fixture.run.command, context);
+  try {
+    await actor.turn();
     await actor.retire();
     expect(actor.stock.liveSources).toBe(fixture.retirement.liveSourcesAfterClose);
     expect(actor.state.originalClosures.size).toBe(0);

@@ -56,7 +56,7 @@
  },
  {
   "name": "W.00a arm Circular Saw — Crosscut from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Circular Saw\",\"Crosscut\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Circular Saw\",\"Crosscut\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -74,7 +74,7 @@
  },
  {
   "name": "W.00c Circular Saw — Crosscut adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Circular Saw\",cap:\"Crosscut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Circular Saw\",cap:\"Crosscut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -120,7 +120,7 @@
  },
  {
   "name": "W.01a arm Table Saw — Rip from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Table Saw\",\"Rip\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Table Saw\",\"Rip\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -138,7 +138,7 @@
  },
  {
   "name": "W.01c Table Saw — Rip adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Table Saw\",cap:\"Rip\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Table Saw\",cap:\"Rip\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -184,7 +184,7 @@
  },
  {
   "name": "W.02a arm Band Saw — Curve Cut from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Band Saw\",\"Curve Cut\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Band Saw\",\"Curve Cut\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -202,7 +202,7 @@
  },
  {
   "name": "W.02c Band Saw — Curve Cut adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Band Saw\",cap:\"Curve Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Band Saw\",cap:\"Curve Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -248,7 +248,7 @@
  },
  {
   "name": "W.03a arm Chain Saw — Rough Cut from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Chain Saw\",\"Rough Cut\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Chain Saw\",\"Rough Cut\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -266,7 +266,7 @@
  },
  {
   "name": "W.03c Chain Saw — Rough Cut adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Chain Saw\",cap:\"Rough Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Chain Saw\",cap:\"Rough Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -312,7 +312,7 @@
  },
  {
   "name": "W.04a arm Drill Press — Bore from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Drill Press\",\"Bore\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Drill Press\",\"Bore\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -330,7 +330,7 @@
  },
  {
   "name": "W.04c Drill Press — Bore adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'drill must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Drill Press\",cap:\"Bore\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'drill must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Drill Press\",cap:\"Bore\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -376,7 +376,7 @@
  },
  {
   "name": "W.05a arm CNC Router — Pocket from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"CNC Router\",\"Pocket\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"CNC Router\",\"Pocket\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -394,7 +394,7 @@
  },
  {
   "name": "W.05c CNC Router — Pocket adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"CNC Router\",cap:\"Pocket\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"CNC Router\",cap:\"Pocket\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -440,7 +440,7 @@
  },
  {
   "name": "W.06a arm CNC Router — Bore from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"CNC Router\",\"Bore\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"CNC Router\",\"Bore\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -458,7 +458,7 @@
  },
  {
   "name": "W.06c CNC Router — Bore adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'drill must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"CNC Router\",cap:\"Bore\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'drill must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"CNC Router\",cap:\"Bore\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -504,7 +504,7 @@
  },
  {
   "name": "W.07a arm Doweling Jig — Dowel from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Doweling Jig\",\"Dowel\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Doweling Jig\",\"Dowel\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -522,7 +522,7 @@
  },
  {
   "name": "W.07c Doweling Jig — Dowel adds one step and adds to the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol>b.vol+1e-6,'attach must add volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Doweling Jig\",cap:\"Dowel\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol>b.vol*(1+1e-5),'attach must add volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Doweling Jig\",cap:\"Dowel\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -562,7 +562,7 @@
  },
  {
   "name": "W.08a arm Generic Saw — Cut from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Saw\",\"Cut\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Saw\",\"Cut\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -580,7 +580,7 @@
  },
  {
   "name": "W.08c Generic Saw — Cut adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Saw\",cap:\"Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Saw\",cap:\"Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -620,7 +620,7 @@
  },
  {
   "name": "W.09a arm Generic Drill — Drill from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Drill\",\"Drill\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Drill\",\"Drill\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -638,7 +638,7 @@
  },
  {
   "name": "W.09c Generic Drill — Drill adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'drill must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Drill\",cap:\"Drill\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'drill must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Drill\",cap:\"Drill\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
@@ -678,7 +678,7 @@
  },
  {
   "name": "W.10a arm Generic Attacher — Attach from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Attacher\",\"Attach\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Attacher\",\"Attach\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
@@ -696,7 +696,7 @@
  },
  {
   "name": "W.10c Generic Attacher — Attach adds one step and adds to the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol>b.vol+1e-6,'attach must add volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Attacher\",cap:\"Attach\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol>b.vol*(1+1e-5),'attach must add volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Attacher\",cap:\"Attach\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  }

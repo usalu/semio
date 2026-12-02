@@ -32,13 +32,16 @@ export const MEASURED_VIEWS: readonly View[] = ["thermal", "forces", "moments"];
 export const isStyled = (view: View): boolean => !MEASURED_VIEWS.includes(view);
 
 /** 🚫️ Why a style is not offered: the representation is measured, the asset has no rendition, the rendition does not cover the scale, or the file could not be read. */
-export type StyleUnavailable = { readonly why: "analytic" } | { readonly why: "none" } | { readonly why: "failed" } | { readonly why: "range"; readonly min: number; readonly max: number } | { readonly why: "volume"; readonly scales: readonly number[] };
+export type StyleUnavailable = { readonly why: "analytic" } | { readonly why: "none" } | { readonly why: "failed" } | { readonly why: "range"; readonly scales: readonly number[] } | { readonly why: "volume"; readonly scales: readonly number[] };
 
 /** 🧊️ Whether a viewpoint is made from the volumes of the asset: the axonometric drawing and the interactive 3D model. */
 export const isSolid = (viewpoint: string | undefined): boolean => viewpoint === "axonometric" || viewpoint === "model";
 
 /** 🔢️ The scales a rendition has handcrafted volumes for, finest first. */
 export const volumeScalesOf = (rendition: RenditionFile): readonly number[] => Object.keys(rendition.rendition.volumes ?? {}).map(Number).sort((a, b) => a - b);
+
+/** 🔢️ The scales a rendition has handcrafted drawings for, finest first. */
+export const drawnScalesOf = (rendition: RenditionFile): readonly number[] => Object.keys(rendition.rendition.representations).map(Number).sort((a, b) => a - b);
 
 /** 🧮️ Whether `style` is offered for `view` and `scale` of an asset that lists `listed` in the manifest; `null` when offered. */
 export function styleUnavailable(input: { readonly style: StyleId; readonly view: View; readonly viewpoint?: string; readonly scale: number; readonly listed: readonly StyleId[]; readonly rendition?: RenditionState }): StyleUnavailable | null {
@@ -51,7 +54,7 @@ export function styleUnavailable(input: { readonly style: StyleId; readonly view
   if (isSolid(input.viewpoint) && !volumeScalesOf(rendition.document).includes(scale)) return { why: "volume", scales: volumeScalesOf(rendition.document) };
   const ranges = Object.values(rendition.document.rendition.representations).flatMap((representation) => (representation === undefined ? [] : [representation.validRange]));
   if (ranges.some((range) => range.minDenominator <= scale && scale <= range.maxDenominator)) return null;
-  return ranges.length === 0 ? { why: "none" } : { why: "range", min: Math.min(...ranges.map((range) => range.minDenominator)), max: Math.max(...ranges.map((range) => range.maxDenominator)) };
+  return ranges.length === 0 ? { why: "none" } : { why: "range", scales: drawnScalesOf(rendition.document) };
 }
 
 /** 🗣️ The reason in words. */
@@ -64,7 +67,7 @@ export function styleReason(t: Translate, name: string, scale: number, unavailab
     case "failed":
       return t("style.failed", { name });
     case "range":
-      return t("style.reason.range", { name, min: unavailable.min, max: unavailable.max, scale });
+      return t("style.reason.range", { name, scales: unavailable.scales.map((one) => `1:${one}`).join(", "), scale });
     case "volume":
       return unavailable.scales.length === 0 ? t("style.reason.none", { name }) : t("style.reason.volume", { name, scales: unavailable.scales.map((one) => `1:${one}`).join(", "), scale });
   }

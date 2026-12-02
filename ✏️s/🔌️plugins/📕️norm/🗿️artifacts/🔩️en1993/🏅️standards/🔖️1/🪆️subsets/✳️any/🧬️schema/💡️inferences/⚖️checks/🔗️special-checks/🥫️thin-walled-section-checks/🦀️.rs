@@ -101,7 +101,7 @@ mod tests {
         exact(k.area, (0.2 + 2.0 * 0.075 + 2.0 * 0.02) * 0.002, "A = sum l t");
         exact(k.it, (0.2 + 2.0 * 0.075 + 2.0 * 0.02) * 0.002_f64.powi(3) / 3.0, "I_t = sum l t^3 / 3");
         close(k.iw, 5.112_886e-9, "I_w");
-        let (h, b, cp, wall_t) = (0.2, 0.075, 0.02, 0.002);
+        let (h, b, cp, wall_t): (f64, f64, f64, f64) = (0.2, 0.075, 0.02, 0.002);
         let yc = (b * b + 2.0 * cp * b) / (h + 2.0 * b + 2.0 * cp);
         let strips = |got: f64, want: f64, what: &str| assert!((got - want).abs() / want.abs() < 1e-3, "{what} {got} vs {want}");
         strips(k.iy, wall_t * (h.powi(3) / 12.0 + 2.0 * b * (h / 2.0).powi(2) + 2.0 * (cp.powi(3) / 12.0 + cp * (h / 2.0 - cp / 2.0).powi(2))), "I_y of the thin strips");

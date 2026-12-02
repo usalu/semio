@@ -54,7 +54,7 @@ fn retarget_namespace_declarations(node: &mut XmlNode, main: &str, relationships
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn sst_to_xml(shared: &[String], reference_count: usize) -> XmlDocument {
     let children =
-        shared.iter().map(|s| XmlNode::Element { name: "si".into(), attrs: vec![], children: vec![XmlNode::Element { name: "t".into(), attrs: vec![attr("xml:space", "preserve")], children: text_children(s) }] }).collect();
+        shared.iter().map(|s| XmlNode::Element { name: "si".into(), attrs: vec![], children: vec![XmlNode::Element { name: "t".into(), attrs: vec![], children: text_children(&encode_cell_text(s)) }] }).collect();
     XmlDocument {
         root: Some(XmlNode::Element { name: "sst".into(), attrs: vec![attr("xmlns", SML_NS), attr("count", &reference_count.to_string()), attr("uniqueCount", &shared.len().to_string())], children }),
         doctype: None,
@@ -93,7 +93,7 @@ fn v_element(text: &str) -> XmlNode {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn is_element(text: &str) -> XmlNode {
-    XmlNode::Element { name: "is".into(), attrs: vec![], children: vec![XmlNode::Element { name: "t".into(), attrs: vec![attr("xml:space", "preserve")], children: text_children(text) }] }
+    XmlNode::Element { name: "is".into(), attrs: vec![], children: vec![XmlNode::Element { name: "t".into(), attrs: vec![], children: text_children(&encode_cell_text(text)) }] }
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -118,7 +118,7 @@ fn cached_value_xml(cached: &XlsxCellValue) -> (Option<semio_s_artifact_stdio_xm
     match cached {
         XlsxCellValue::Number(n) => (None, Some(v_element(&format_number(*n)))),
         XlsxCellValue::SharedString(idx) => (Some(attr("t", "s")), Some(v_element(&idx.to_string()))),
-        XlsxCellValue::InlineString(s) => (Some(attr("t", "str")), Some(v_element(s))),
+        XlsxCellValue::InlineString(s) => (Some(attr("t", "str")), Some(v_element(&encode_cell_text(s)))),
         XlsxCellValue::Boolean(b) => (Some(attr("t", "b")), Some(v_element(if *b { "1" } else { "0" }))),
         XlsxCellValue::Error(error) => (Some(attr("t", "e")), Some(v_element(error))),
         XlsxCellValue::Formula { .. } => (None, None),

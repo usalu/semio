@@ -1,0 +1,36 @@
+ready to land: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-VO2sOR/f3e01f96-aa68-4672-9770-6d78f95afaef/scratchpad/H373/stage (14 files; gate check by the train pending; `repo land check` run 12:1x: debug-lines, dangling-imports, limits, suite-law, tests PASSED; typecheck FAILED only on 3 live-red errors in files the stage does not touch, see Proof). Land order: any time; independent of H355/stage (disjoint hunks in rust-change/gate, 3-way clean).
+
+# H373: sustainable Rust gate for framework-wide changes (11/30)
+
+## Defect
+`rustScopeV1` refused every stage whose touched crates plus dependents exceeded `gate.maximumCrates` = 400 ("Rust gate refuses 4345 dependents > 400 cap" H341, "blast radius 3313 > 400" H331). A framework-wide Rust change could never land. The cap is NOT raised: it now means "crates per shard".
+
+## Design (all in rust-change, schema-first, tests with fixture graphs)
+1. **Always checked fully:** the touched crates (tier `touched`) and their direct dependents (tier `direct`) are never narrowed; the touched tier runs first and a compile error there stops the rest (as before).
+2. **Shards, cap per shard:** `rustShardsV1` cuts the scope into shards: tier (touched, direct, transitive `rest`) x one Cargo workspace x at most `shardCrates` (400, renamed from `maximumCrates`) crates; each shard holds the worker jobs (groups of at most `groupCrates` = 24). Groups of all shards of a tier are fanned out over the same offload path as before (`rustFleetPortV1`, H355 need = one job ceiling per group), parallel limit unchanged. The scope has no size refusal any more.
+3. **Verdict cache by unit key:** `rustUnitKeysV1` = sha256(crate, component hash of {own inputs, workspace seed, keys of all dependencies}); dependency cycles (dev-dependencies) share a component hash (Tarjan). Own inputs are all files of the crate (byte exact, not only .rs, mounted sources included); seed = workspace manifest, workspace Cargo.lock, root rust-toolchain.toml, the check arguments of the workspace kind. Only passes are stored (`.cache/f/rust-gate-verdicts/<2>/<rest>`, machine state, shared by all lanes); a crate whose key is stored is restored (counted built, no job). Independent of the unit-cache (compile artefacts, back on since H362/s2): this caches the gate answer.
+4. **Progress per shard, bilingual:** notices `shard.start/done/restored` (en/de), `group.unverified`; the verdict carries `shards` (id, tier, workspace, crates, restored, state) and the lines summarise tiers and restored crates.
+5. **Refuse only on a compile error; no silent pass:** a group no worker takes runs here only for the touched tier or a shard of at most one group; otherwise its crates are `unverified`. Verdict: `failed` on any compile error (even if other shards are unverified), else `unverified` (reason "k of n shards, m crates", crate list, advice "retry later") , else `passed`. `SEMIO_LAND_RUST_REMOTE=never` follows the same rule.
+6. **Train treats unverified as retry-later:** `landRetryLaterV1` (land command): a failed landing whose gates are only unverified (none failed) exits 3 (like queued), its total reads "n gate(s) not verified, nothing was applied: retry later" (en/de), and the rust row says "NOT VERIFIED after s s, some shards found no fleet worker" instead of the misleading "host budget expired" (`landUnverifiedKeyV1`). Nothing is applied in any case.
+
+## Files (stage, bases are live hashes at 12:2x)
+rust-change: 🔣️.json (shardCrates, verdicts), 🟦️.ts (shards, unit keys, verdict), 🚦️gate/🟦️.ts (shard run, cache, unverified, rustCrateFilesV1, rustUnitKeysOfV1, rustVerdictStoreV1), 📖️texts, 🧬️schema (Verdict += unverified, shards), 🧪️tests/🟦️.ts (existing tests adapted: cap test, unverified verdict, injected stores), new 🧪️tests/🧱️shards/{🔣️.json,🐍️.py,🟦️.ts}. land: 📖️texts/{🔣️.json,🟦️.ts}, ⌨️command/🟦️.ts, 🔬️gates/🟦️.ts, new 🧪️tests/🔁️retry-later/🟦️.ts.
+
+## Tests (language-agnostic fixture + Python oracle)
+- 🧱️shards fixture: 16 crates in two workspaces (emoji path, a dependency cycle), cap 3, group 2: expected shards hand-written in the fixture and recomputed by the Python oracle (BFS closure, UTF-16 string order, slicing); unit keys recomputed by the oracle from mutual reachability (not Tarjan), and "differs" sets for 5 changes (leaf, middle crate, cycle member, shared crate, workspace seed).
+- Gate scenarios (fake fleet, real files): blast radius far above the cap runs as 8 shards, each under the cap, touched first, each crate sent once, progress en/de; verdict cache: repeat sends nothing (16 restored), a source change re-checks exactly the crate and its dependents (equals the fixture set), a data file change only its crate; no fleet capacity: 3 of 8 shards / 9 crates unverified (never passed, en/de lines, retry advice), a real error beats unverified, remote=never likewise.
+- land retry-later: exit-3 predicate on 5 result shapes, en/de rendering, rust notice text.
+- Existing rust-change tests (17) pass with the stage.
+
+## Proof (`repo land check` on the stage, load 50-70, many parts ran here)
+- debug-lines, dangling-imports, limits: passed. suite-law: passed. tests: passed (58 declared files; rust-change 17, shards 5, land 67, retry-later 2, memo-root, offload, scheduler, ...). Baseline reds named by the tool are live reds of other files.
+- typecheck: FAILED with 3 errors, none in a staged file: storage/.../opening/reset/recovery/tests (32,225) is H375's known live-red (coordination 11:58); offload/tests/memo-root (30,31) toBe typing, the test file and what it checks (a memo guard result type) are not touched by the stage and the same two errors showed in the earlier run too; I did not run a live-only typecheck to prove it is live-red (never ran). The staged files type-check clean (my own earlier type errors in the new test were fixed: run 2 found them, run 3 shows none). Never ran: the train's gate on a worker; a real compile of a >400-crate scope (fixture graphs only, fake fleet); the Rust gate row of this very landing (no Rust file touched: "rust: skipped").
+- Earlier red of run 1/2 that this rebase repairs: the stage copy of the gate predated H355/stage-3 (memoRoot); merged by hand (import + `memoRoot:checkoutTestMemoRootV1(root)`), memo-root test green in run 3.
+
+## Open items
+- `land batch` result status stays "failed" for an unverified-only landing; the exit-3 rule is in the single-stage command only (never use batch per lane rules; the trains read exit 3 = retry later).
+- The guard still writes a "refused" board row for an unverified verdict (existing behaviour); a retry-later row would be more accurate.
+- Verdict cache has no pruning (empty files, 64-char names); a sweep by age can be added to the store sweeper.
+- Cache key ignores dependencies outside the checkout graph and environment variables read by build scripts; passes only are cached.
+- Per-shard need is still one job ceiling per group (H355); shards add no new need class. Persisting shard progress across a gate restart is not done (a rerun restores the passed crates through the cache, which is the same effect).
+- H341/H331 rerun through the train will now shard; with 13 fleet workers at 1.5 GB need per group the offload may still return no-idle-machine: then the answer is "unverified, retry later" instead of a refusal.

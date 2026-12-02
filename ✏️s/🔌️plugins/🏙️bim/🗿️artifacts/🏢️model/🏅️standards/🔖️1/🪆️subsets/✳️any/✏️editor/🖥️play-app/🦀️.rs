@@ -58,7 +58,7 @@ fn hover_ids(interaction: &InteractionView<'_>, domain: &str) -> Vec<String> {
 
 /// 🚨️ The findings of the model by severity, from the instance's inference (the diagnostic index).
 fn problems_of(doc: &ArtifactView<'_, ModelSnapshot>) -> semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::SeverityCounts {
-    semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, doc.snapshot, |inference| inference.diagnostic_index.total)
+    semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_view_inference(doc.instance(), doc, |inference| inference.diagnostic_index.total)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -77,7 +77,12 @@ pub(crate) fn render_body(instance: semio_s_artifact_bim_model_inferences::stand
         }
         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::BODY_KEY => {
             let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::current(cfg);
-            let body = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::render_over(snapshot, inference, &config, elements, hover, semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&format!("{}{}", config.isolated_storey, config.projection.kind)), view_state.locale, preview)?;
+            use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world;
+            let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&format!("{}{}", config.isolated_storey, config.projection.kind));
+            let body = match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {
+                Some(requests) => world::render_over_with_resources(snapshot, inference, &config, elements, hover, revision, view_state.locale, preview, &requests),
+                None => world::render_over(snapshot, inference, &config, elements, hover, revision, view_state.locale, preview),
+            }?;
             semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::with_switcher(snapshot, inference, &config.selected_options, &config.workset_visibility, labels, &windows(), body)
         }
         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::BODY_KEY => {
@@ -99,7 +104,7 @@ pub(crate) fn render_body(instance: semio_s_artifact_bim_model_inferences::stand
         }
         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::render(snapshot, inference, labels, &windows()),
         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::render(snapshot, inference, labels, &windows()),
-        semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::BODY_KEY => semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::render(snapshot, inference, elements, library, labels),
+        semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::BODY_KEY => semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::render(snapshot, inference, elements, library, labels, &windows()),
         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::render(snapshot, labels, &windows()),
         semio_s_artifact_bim_model_gestures::editor::bim::panels::families::BODY_KEY => semio_s_artifact_bim_model_gestures::editor::bim::panels::families::render(snapshot, inference, labels, library, &windows()),
         semio_s_artifact_bim_model_gestures::editor::bim::panels::classification::BODY_KEY => semio_s_artifact_bim_model_gestures::editor::bim::panels::classification::render(snapshot, labels, elements, library, &windows()),

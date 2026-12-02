@@ -1,10 +1,11 @@
 /** 🌊️ The air flow on screen: the layer code of the address round-trips, a clock time maps to a transport time that never runs backwards, the solver protocol reports progress, answers with the field of a direct solve, cancels and resumes, the figure takes the paper its flow needs, mounts the flow layer for the thermal view only and says what is shown.
  * @see ./🥒️.feature — the scenarios */
 import { cleanup, render, waitFor } from "@testing-library/react";
+import { Vector3 } from "three";
 import { afterEach, describe, expect, it } from "vitest";
 import { StaffageFigure } from "@teaching/staffage-react";
 import { defaultDepictionOptions, depict, evaluate, flowDomainOf, solveTransport, type FlowField } from "@teaching/staffage";
-import { ALL_FLOW_LAYERS, SHOWN_FLOW_LAYERS, FLOW_DEVELOP_S, flowFrameOf, flowLayersCode, flowLayersFrom, flowPeriodS, flowTimeS, flowsIn, unionFrame } from "../../🔨️modules/🌊️flow/🟦️.ts";
+import { ALL_FLOW_LAYERS, SHOWN_FLOW_LAYERS, FLOW_DEVELOP_S, flowCycleShift, flowFrameOf, flowLayersCode, flowLayersFrom, flowPeriodS, flowTimeS, flowsIn, unionFrame } from "../../🔨️modules/🌊️flow/🟦️.ts";
 import { FlowSession } from "../../🔨️modules/🌊️flow/📡️session/🟦️.ts";
 import { FlowServer, type FlowReply } from "../../🔨️modules/🌊️flow/🧵️server/🟦️.ts";
 import { DEFAULT_VIEWER, viewerFromParams, viewerToParams } from "../../🔨️modules/🗺️routing/🟦️.ts";
@@ -57,6 +58,36 @@ describe("🌊️ flow rules", () => {
       last = t;
     }
     expect(flowTimeS({ kind: "clip", clip: "once", timeS: 0 }, 0, 2.5, 0, 9)).toBe(2.5);
+  });
+
+  it("aligns a developed field to the displayed round of a traveling figure", () => {
+    const period = 1.3577;
+    const stride = new Vector3(2, 0.1, -0.3);
+    const developed = stride.clone().multiplyScalar(5);
+    for (const displayCycle of [-1, 0, 3, 5, 6]) {
+      const expected = stride.clone().multiplyScalar(displayCycle).sub(developed);
+      const shift = flowCycleShift(5 * period, period, displayCycle, stride);
+      expect(shift.x).toBeCloseTo(expected.x, 12);
+      expect(shift.y).toBeCloseTo(expected.y, 12);
+      expect(shift.z).toBeCloseTo(expected.z, 12);
+    }
+  });
+
+  it("translates the air domain and its plan window with lateral world travel", () => {
+    const source = walker.clips.find((candidate) => candidate.id === walk.clip)!;
+    const asset = { ...walker, clips: [{ ...source, rootMotion: "none", inPlaceVelocity: { forwardMS: 0, leftMS: 6 } } as const] };
+    const timeS = 0.5;
+    const actor = { ...walk, timeS };
+    const world = { ...actor, space: "world" } as const;
+    const expectShift = new Vector3(0, 0, 6).multiplyScalar(timeS);
+    const localField = solveTransport(asset, actor, environment, { flow: true, pathlines: false }).flow!;
+    const placedField = solveTransport(asset, world, environment, { flow: true, pathlines: false }).flow!;
+    expect(placedField.domain.min.z - localField.domain.min.z).toBeCloseTo(expectShift.z, 10);
+    expect(placedField.domain.max.z - localField.domain.max.z).toBeCloseTo(expectShift.z, 10);
+    const localFrame = flowFrameOf(evaluate(asset, actor), "plan", 10);
+    const placedFrame = flowFrameOf(evaluate(asset, world), "plan", 10);
+    expect(localFrame.minY - placedFrame.minY).toBeCloseTo(expectShift.z * 10, 10);
+    expect(localFrame.maxY - placedFrame.maxY).toBeCloseTo(expectShift.z * 10, 10);
   });
 
   it("gives the figure the paper its flow domain needs", () => {

@@ -1,0 +1,93 @@
+{
+  "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx",
+  "setup": {
+    "sheet": "Sheet1",
+    "master": "B2",
+    "forward": "removeCell",
+    "forgedInverse": "inverse of the actual master removal, with the last follower and matching member both removed"
+  },
+  "cases": [
+    {
+      "id": "direct-apply",
+      "route": "Apply",
+      "payload": "intactInverse",
+      "expect": "refused"
+    },
+    {
+      "id": "both-witnesses-omitted",
+      "route": "Apply",
+      "payload": "forgedInverse",
+      "expect": "refused"
+    },
+    {
+      "id": "lane",
+      "route": "ApplyInLane:Document",
+      "payload": "intactInverse",
+      "expect": "refused"
+    },
+    {
+      "id": "transaction-append",
+      "route": "AppendTransaction",
+      "payload": "intactInverse",
+      "expect": "refused"
+    },
+    {
+      "id": "batch-second",
+      "route": "Apply",
+      "payload": "validForwardThenInverse",
+      "expect": "refusedAtomically"
+    },
+    {
+      "id": "one-item",
+      "route": "apply_one",
+      "payload": "intactInverse",
+      "expect": "refused"
+    },
+    {
+      "id": "owned-publication",
+      "route": "begin_apply_batch",
+      "payload": "intactInverse",
+      "expect": "refused"
+    },
+    {
+      "id": "text",
+      "route": "print_parse_then_Apply",
+      "payload": "intactInverse",
+      "expect": "refused"
+    },
+    {
+      "id": "binary",
+      "route": "encode_decode_then_Apply",
+      "payload": "intactInverse",
+      "expect": "refused"
+    },
+    {
+      "id": "valid-forward",
+      "route": "Apply",
+      "payload": "removeMaster",
+      "expect": "applied"
+    },
+    {
+      "id": "history-undo-redo",
+      "route": "UndoThenRedo",
+      "payload": "removeMaster",
+      "expect": "baseThenPost"
+    },
+    {
+      "id": "replay",
+      "route": "nonTailUndoThenRedoAndReopen",
+      "payload": "removeMaster",
+      "expect": "baseThenPost"
+    }
+  ],
+  "refusalInvariant": [
+    "snapshot",
+    "generation",
+    "contentRevision",
+    "appliedEditIds",
+    "history",
+    "openTransaction",
+    "eventLog",
+    "outbound"
+  ]
+}

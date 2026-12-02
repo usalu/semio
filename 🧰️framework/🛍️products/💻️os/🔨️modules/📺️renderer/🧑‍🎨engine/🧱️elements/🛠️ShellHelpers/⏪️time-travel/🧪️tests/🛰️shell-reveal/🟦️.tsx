@@ -8,7 +8,7 @@ import type { PanelDock, PanelTabNode } from "@semio-tech/ui-react";
 import { type ShellState } from "../../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { type ShellAction } from "../../../../🐚️Shell/🎛️shell-actions/🟦️.ts";
 import { initialShellState, shellReducer } from "../../../../🐚️Shell/🕹️shell-store/🟦️.ts";
-import { revealHistoryPanelV1, timeTravelTransitionV1, useTimeTravelRevealV1, type TimeTravelFocusTargetV1 } from "../../🟦️.tsx";
+import { revealHistoryPanelV1, scheduleTimeTravelFocusV1, timeTravelTransitionV1, useTimeTravelRevealV1, type TimeTravelFocusTargetV1 } from "../../🟦️.tsx";
 import { Transition, corpus, nextFrames } from "../🧰️history-test-support/🟦️.tsx";
 
 //#region 🛰️ShellReveal
@@ -161,6 +161,21 @@ describe("🛰️ ShellHost's reveal and focus wiring drives the shell's real la
       expect(answer, `${row.name}: the statechart`).toEqual({ reveal: row.reveal, focus: row.focus });
       expect(timeTravelTransitionV1(row.from, row.to), `${row.name}: the shell`).toEqual({ ...answer, scrollTo: row.scrollTo });
     }
+  });
+
+  it("scrolls the History panel back to the editor when a long history left it windowed away, then focuses its first input", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<div id="scroller" style="overflow-y:auto"><div id="panel:framework.panel.history/framework.history.entry.1"></div></div>';
+    document.body.append(root);
+    const scroller = root.querySelector<HTMLElement>("#scroller")!;
+    let top = 480;
+    Object.defineProperty(scroller, "scrollTop", { get: () => top, set: (value: number) => { top = value; if (value === 0) scroller.insertAdjacentHTML("afterbegin", '<div id="panel:framework.panel.history/framework.history.editor.input.dx.row"><input id="panel:framework.panel.history/framework.history.editor.input.dx.row/framework.history.editor.input.dx"></div>'); } });
+    const cancel = scheduleTimeTravelFocusV1(root, "editor", 10);
+    await nextFrames(3);
+    expect(top, "the panel scrolled to the editor").toBe(0);
+    expect(document.activeElement, "the first editor input took focus").toBe(root.querySelector("input"));
+    cancel();
+    root.remove();
   });
 });
 //#endregion 🛰️ShellReveal

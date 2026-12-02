@@ -22,14 +22,13 @@ export function localOutputTicketStatusV1(text:string|null):LocalOutputStatusV1{
  try{const status=(JSON.parse(text) as{status?:unknown}|null)?.status;return status==="closed"?"closed":typeof status==="string"?"open":"unknown";}catch{return"unknown";}
 }
 
-/** ⚖️ The whole decision table, pure: an output of an unknown ticket is never removed, one of an open ticket only under pressure when it is big (`openPressureMinimumBytes`) and idle for `openPressureIdleMilliseconds`, a folder with a live process or with processes that cannot be determined is never removed, and a closed ticket's folder goes only after the idle limit that fits (pressure, big, age).
+/** ⚖️ The whole decision table, pure: an output of an unknown or an open ticket is never removed, whatever the pressure, size or age, a folder with a live process or with processes that cannot be determined is never removed, and a closed ticket's folder goes only after the idle limit that fits (pressure, big, age).
  * @see ./🧪️tests/🟦️.ts */
 export function decideLocalOutputRemovalV1(input:LocalOutputDecisionInputV1,policy:typeof LOCAL_OUTPUT_POLICY_V1=LOCAL_OUTPUT_POLICY_V1):LocalOutputDecisionV1{
  if(input.status==="unknown")return{allow:false,reason:"unknown-ticket"};
- if(input.status==="open"&&!(input.pressure&&input.bytes>=policy.openPressureMinimumBytes&&input.idleMs>=policy.openPressureIdleMilliseconds))return{allow:false,reason:"open-ticket"};
+ if(input.status==="open")return{allow:false,reason:"open-ticket"};
  if(input.holders===null)return{allow:false,reason:"holders-unknown"};
  if(input.holders.length>0)return{allow:false,reason:"held"};
- if(input.status==="open")return{allow:true,reason:"open-pressure"};
  const[limit,reason]=input.pressure?[policy.pressureIdleMilliseconds,"pressure"as const]:input.bytes>=policy.bigBytes?[policy.bigIdleMilliseconds,"big"as const]:[policy.idleMilliseconds,"age"as const];
  return input.idleMs>=limit?{allow:true,reason}:{allow:false,reason:"recent"};
 }

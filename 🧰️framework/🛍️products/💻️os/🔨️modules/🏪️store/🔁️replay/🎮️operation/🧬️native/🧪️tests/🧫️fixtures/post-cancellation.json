@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "pending-original-post",
+      "candidate": 17,
+      "expected": {
+        "returned": 17,
+        "terminal": true
+      }
+    }
+  ]
+}

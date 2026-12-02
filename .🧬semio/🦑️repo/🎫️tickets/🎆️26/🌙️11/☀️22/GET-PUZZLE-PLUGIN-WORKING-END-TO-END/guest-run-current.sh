@@ -12,7 +12,7 @@ if [[ "${1:-}" == "--await-build" ]]; then
   build_log="$2"
   printf '%s\n' '[DEBUG] Waiting for the fresh Puzzle component'
   while [[ ! "$component" -nt "$generated/guest-frozen-component.wasm" ]]; do
-    if rg -q '^error:' "$build_log"; then
+    if rg -q '^error(:|\[)' "$build_log"; then
       printf '%s\n' '[DEBUG] Cargo stopped before producing the component'
       exit 1
     fi
@@ -33,7 +33,11 @@ repo capacity run --memory=512 --cpu=1 -- "${bun[0]}" build --target=node --outf
 
 failed=0
 for dimension in 2 3 5; do
-  app="s.puzzle.puzzle${dimension}d@1/*#editor"
-  repo capacity run --memory=2350 --cpu=1 -- timeout 170 node --v8-pool-size=1 --experimental-wasm-jspi "$output/editor-probe.mjs" "$output/🌉️bridge.js" "$app" --edit > "$output/editor-${dimension}d.log" 2>&1 || failed=1
+  for role in editor viewer; do
+    app="s.puzzle.puzzle${dimension}d@1/*#$role"
+    flags=()
+    if [[ "$role" == editor ]]; then flags+=(--edit); fi
+    repo capacity run --memory=2350 --cpu=1 -- timeout 170 node --v8-pool-size=1 --experimental-wasm-jspi "$output/editor-probe.mjs" "$output/🌉️bridge.js" "$app" "${flags[@]}" > "$output/$role-${dimension}d.log" 2>&1 || failed=1
+  done
 done
 exit "$failed"

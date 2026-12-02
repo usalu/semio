@@ -9,11 +9,12 @@ import {dirname,join} from "node:path";
 import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import reloadFixture from "./🕰️reload-coalescing/🔣️.json" with {type:"json"};
 import {listOriginsV1} from "../../📒️journal/🟦️.ts";
 import type {LatencyReportV1} from "../../🎣️tiers/🟦️.ts";
 import {platformV1} from "../../🗺️topology/🟦️.ts";
 import {parseGitViewV1} from "../../🌿️git/🟦️.ts";
-import {closeReplicaV1,CompactTableV1,compactV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBookV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
+import {closeReplicaV1,CompactTableV1,fullWalkDueV1,stateIdleMillisecondsV1,compactV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBookV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
 import {homedOriginsV1,relayOnceV1} from "../../🔁️replica/🛰️relay/🟦️.ts";
 import {runReplicaCommandV1} from "../../🔁️replica/⌨️command/🟦️.ts";
 import {attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,fleetReportV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
@@ -1084,4 +1085,71 @@ test("the replica mirrors one closed observation failure per episode in its exis
   await until(async()=>await count()===2);
   expect((await read())?.checkpoints?.git).toBeUndefined();
  }finally{await Promise.all(runners.map(stop));}
+});
+
+const reloadSecond=async(item:(typeof reloadFixture)["cases"][number]):Promise<number|null>=>{
+ const root=code("reload"),step=reloadFixture.stepSeconds*1000,snapshot={sync:true,files:1,manifest:"1".repeat(64),cursors:{},incoming:0,hlc:"0000001000000-000000-a1"};
+ let clock=1_000_000;
+ const attester=createAttesterV1({storeRoot:temp("store"),originId:"a1",groupId:"g1",platform:"linux",now:()=>clock,heartbeatMilliseconds:step,stableMilliseconds:item.policy.quietSeconds*1000,deferLimitMilliseconds:item.policy.maximumDeferSeconds*1000,minimumUptimeMilliseconds:item.policy.minimumIntervalSeconds*1000,jitterSpanMilliseconds:0,codeRoot:root,git:async()=>git,reachable:async()=>true});
+ await attester.start();
+ const begin=clock,edits=[...item.editsAtSeconds];
+ let applied=0;
+ for(let second=0;second<=reloadFixture.horizonSeconds;second+=reloadFixture.stepSeconds){
+  clock=begin+second*1000;
+  while(applied<edits.filter(at=>at<=second).length){applied++;writeFileSync(join(root,"x","🟦️.ts"),`export const a=${"x".repeat(applied+1)};\n`);}
+  if(await attester.tick(snapshot)==="restart")return second;
+ }
+ return null;
+};
+
+for(const item of reloadFixture.cases)test(`reload coalescing: ${item.name}`,async()=>{
+ expect(await reloadSecond(item)).toBe(item.reloadAtSeconds);
+});
+
+test("the independent Python model of the reload coalescing agrees with the fixture and the attester",async()=>{
+ const oracle=Bun.spawnSync([python!,"-I",join(import.meta.dirname,"🐍️reload.py")],{stdin:new TextEncoder().encode(JSON.stringify(reloadFixture)),stdout:"pipe",stderr:"pipe"});
+ expect(oracle.exitCode,oracle.stderr.toString()).toBe(0);
+ const modelled=JSON.parse(oracle.stdout.toString()) as (number|null)[];
+ expect(modelled).toEqual(reloadFixture.cases.map(item=>item.reloadAtSeconds));
+ expect(await Promise.all(reloadFixture.cases.map(reloadSecond))).toEqual(modelled);
+});
+
+test("a burst of edits that ends is adopted once the tree is quiet again",async()=>{
+ const burst=reloadFixture.cases[2]!;
+ expect(await reloadSecond({...burst,policy:{...burst.policy,maximumDeferSeconds:3600}})).toBe(645);
+});
+
+test("a full walk is due only for a cold state or a gap that reached the limit",()=>{
+ expect(fullWalkDueV1(0,0,900_000)).toBe(true);
+ expect(fullWalkDueV1(5,899_999,900_000)).toBe(false);
+ expect(fullWalkDueV1(5,900_000,900_000)).toBe(true);
+ expect(fullWalkDueV1(5,Infinity,900_000)).toBe(true);
+});
+
+test("the idle time of the state is infinite without state and small right after a run",async()=>{
+ const store=temp("store"),who=runner("a1",store,{});
+ expect(await stateIdleMillisecondsV1(who.options.worktree)).toBe(Infinity);
+ writeFileSync(join(who.options.worktree,"a.txt"),"alpha\n");
+ await seedV1(who.options);
+ expect(await stateIdleMillisecondsV1(who.options.worktree)).toBeLessThan(30_000);
+});
+
+test("a restart from a fresh state does not walk the whole tree again, a restart after the gap limit does",async()=>{
+ const scans=async(extra:Partial<ReplicaOptionsV1>):Promise<number>=>{
+  const store=temp("store"),first=runner("a1",store,{walkSeconds:3600});
+  writeFileSync(join(first.options.worktree,"a.txt"),"alpha\n");
+  mkdirSync(join(first.options.worktree,"sub"));writeFileSync(join(first.options.worktree,"sub","b.txt"),"beta\n");
+  await seedV1(first.options);
+  start(first);
+  await until(()=>first.events.some(event=>event.event==="scan"));
+  await stop(first);
+  const second:Runner={name:"a1",events:[],controller:new AbortController(),options:{...first.options,...extra}};
+  start(second);
+  await until(async()=>(await readAttestationV1(store,"a1"))!==undefined);
+  await Bun.sleep(1200);
+  await stop(second);
+  return second.events.filter(event=>event.event==="scan").length;
+ };
+ expect(await scans({fullWalkAfterGapMilliseconds:900_000})).toBe(0);
+ expect(await scans({fullWalkAfterGapMilliseconds:0})).toBeGreaterThan(0);
 });

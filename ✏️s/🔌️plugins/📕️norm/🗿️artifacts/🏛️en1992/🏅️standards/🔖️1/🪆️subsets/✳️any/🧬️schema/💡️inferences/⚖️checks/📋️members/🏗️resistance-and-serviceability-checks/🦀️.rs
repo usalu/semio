@@ -475,13 +475,13 @@ pub(super) fn check_deflection_profile(
     let (Some(sls), Some(profile)) = (sls_qp, Profile::quasi_permanent(member, &doc.action_factors())) else { return };
     let h = geo.h;
     let h0 = 2.0e3 * geo.area / geo.u.max(1e-9);
-    let phi = creep_phi(concrete.f_ck / 1.0e6 + 8.0, 100.0 * member.relative_humidity.clamp(0.2, 1.0), h0, 28.0, 18_250.0, "N");
+    let phi = creep_phi(concrete.f_ck / 1.0e6 + 8.0, 100.0 * member.relative_humidity.clamp(0.2, 1.0), h0, 28.0, 18_250.0, &format!("{:?}", doc.cement_type));
     let e_eff = concrete.e_cm() / (1.0 + phi);
     let i_1 = geo.i_y;
     let mut cracked = sec.clone();
     cracked.c.ecm = e_eff / 1.0e6;
     cracked.es = e_s / 1.0e6;
-    let i_2 = cracked.elastic(sls.m_ed.abs() * 1.0e3, -sls.n_ed, false).filter(|e| e.x < h * 1.0e3 - 1e-6).map_or(i_1, |e| e.i_ii * 1.0e-12);
+    let i_2 = cracked.elastic(sls.m_ed.abs() * 1.0e3, -sls.n_ed, false).filter(|e| e.x < h * 1.0e3 - 1e-6).map_or(i_1, |e| e.i_sec * 1.0e-12);
     let m_cr = sec.cracking(-sls.n_ed).0 / 1.0e3;
     let zeta = if sls.m_ed.abs() > m_cr { 1.0 - 0.5 * (m_cr / sls.m_ed.abs()).powi(2) } else { 0.0 };
     let ei = e_eff / ((1.0 - zeta) / i_1 + zeta / i_2.max(1e-18));

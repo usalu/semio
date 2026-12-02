@@ -12,6 +12,7 @@ use crate::io::text::snapshot::dec_semio_value_snapshot;
 use crate::io::text::snapshot::enc_semio_value_snapshot;
 semio_s_artifact_stdio_semio_base::semio_snapshot_record_pack!(SemioValueSnapshot);
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for SemioValueSnapshot {
+    fn native_pack_source(&self)->Option<store::os_store::serialization::OriginalSnapshotPackView<'_>>{Some(store::os_store::serialization::OriginalSnapshotPackView{source:self,spec:<Self as semio_framework_dsl_record::BorrowedDslRecord>::RECORD,envelope:<Self as pack::snapshot::ArtifactDsl>::envelope_id()})}
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}
 
 fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSqliteSnapshotCodec> {

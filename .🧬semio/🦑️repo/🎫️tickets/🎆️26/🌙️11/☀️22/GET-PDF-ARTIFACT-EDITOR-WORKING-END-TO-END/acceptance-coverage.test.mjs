@@ -7,13 +7,21 @@ import { CONNECTED_AGENT_TEXT, CONNECTED_TEXT, connectedPdfVerdicts } from "./co
 test("the five connected rows require the same real-product witnesses", async () => {
   const product = { "fixture.wasm": "a".repeat(64) };
   const marker = { actor: "b", x: 20, y: 30, width: 10, height: 10 };
+  const phase = (head, value) => ({ head, digest: value.repeat(64), peerDigests: [value.repeat(64), value.repeat(64)], peers: [true, true] });
   const report = {
-    schema: "semio.pdf.connected-acceptance/v1", product, productStable: true, closed: true, peerCleanup: true, localActor: "peer:a",
+    schema: "semio.pdf.connected-acceptance/v1", product, productStable: true, pass: true, history: { pass: true }, closed: true, peerCleanup: true, localActor: "peer:a",
     catalogGeneration: "b".repeat(64), artifact: { kind: "s.stdio.pdf", space: "private", document: "pdf" },
     joined: [{ peers: ["peer:a", "peer:b"] }, { peers: ["peer:b", "peer:a"] }],
     served: [[{ name: "fixture.wasm", sha256: product["fixture.wasm"] }], [{ name: "fixture.wasm", sha256: product["fixture.wasm"] }]],
     paths: ["/private/pdf", "/private/pdf"], remoteText: CONNECTED_TEXT,
     pointer: { appeared: true, cleared: true, marker }, caret: { appeared: true, cleared: true, marker },
+    agent: {
+      pass: true, channel: "shell", peerChannel: "shell", principals: ["agent:a", "agent:b"], audience: "agent", status: "SUCCEEDED", capabilityId: "stdio-pdf.s.stdio.pdf@1.7/*#editor.cmd.insert-text",
+      baseline: { artifactId: "pdf", headEditId: "one" }, before: { headEditId: "one" }, after: { artifactId: "pdf", headEditId: "two" }, initialDigest: "1".repeat(64),
+      initial: phase("one", "1"), inserted: phase("two", "2"), undone: phase("one", "3"), redone: phase("three", "4"),
+      undo: { members: 1, warnings: [] }, redo: { members: 1, warnings: [] },
+      saved: { ...phase("three", "4"), pass: true, format: "artifact:native", sha256: "5".repeat(64) },
+    },
     export: {
       pass: true, audience: "chrome", action: "saveArtifactFile", declaration: "exportMediaFile",
       hidden: true, outputPort: "artifact:native", markers: [CONNECTED_TEXT, CONNECTED_AGENT_TEXT], sha256: "c".repeat(64),
@@ -22,12 +30,15 @@ test("the five connected rows require the same real-product witnesses", async ()
   const { features } = JSON.parse(await readFile(new URL("./acceptance-features.json", import.meta.url), "utf8"));
   const connected = features.filter(feature => ["presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear", "exportMediaFile"].includes(feature.id));
   assert.equal(connected.length, 5);
-  const isCovered = (value, verified = true) => assessCoverage(connected, connectedPdfVerdicts(value, product, verified)).map(row => row.pass);
+  const isCovered = (value, verified = true, agentVerified = true) => assessCoverage(connected, connectedPdfVerdicts(value, product, verified, agentVerified)).map(row => row.pass);
   assert.deepEqual(isCovered(report), [true, true, true, true, true]);
   assert.deepEqual(isCovered({ ...report, pointer: { ...report.pointer, cleared: false } }), [true, true, false, true, true]);
   assert.deepEqual(isCovered(report, false), [false, true, true, true, true]);
   assert.deepEqual(isCovered({ ...report, peerCleanup: false }), [false, false, false, false, false]);
   assert.deepEqual(isCovered({ ...report, served: [report.served[0], []] }), [false, false, false, false, false]);
+  for (const broken of [{ ...report, pass: false }, { ...report, history: { pass: false } }, { ...report, agent: undefined }, { ...report, agent: { ...report.agent, undone: undefined } }, { ...report, agent: { ...report.agent, redone: { ...report.agent.redone, peers: [true, false] } } }, { ...report, agent: { ...report.agent, saved: { ...report.agent.saved, digest: "6".repeat(64) } } }]) assert.deepEqual(isCovered(broken), [false, false, false, false, false]);
+  assert.deepEqual(isCovered(report, true, false), [false, false, false, false, false]);
+  for (const agent of [{ ...report.agent, principals: ["agent:a", "agent:a"] }, { ...report.agent, inserted: { ...report.agent.inserted, peerDigests: ["2".repeat(64), "3".repeat(64)] } }, { ...report.agent, saved: { ...report.agent.saved, peerDigests: undefined } }]) assert.deepEqual(isCovered({ ...report, agent }), [false, false, false, false, false]);
   assert.throws(() => connectedPdfVerdicts(report, { "fixture.wasm": "d".repeat(64) }, true));
 });
 
@@ -99,4 +110,24 @@ test("protected PDF coverage requires authenticated retry and cancellation in ea
   assert.equal(assessCoverage([feature], verdicts)[0].pass, true);
   assert.equal(assessCoverage([feature], verdicts.slice(0, -1))[0].pass, false);
   assert.equal(assessCoverage([feature], verdicts.map(verdict => ({ ...verdict, suite: "document" })))[0].pass, false);
+});
+
+test("official host requires loopback URL, staging proof, instance and a single worker", async () => {
+  const { officialHost } = await import("./acceptance-host.mjs");
+  assert.equal(officialHost({}), undefined);
+  const env = { PDF_OFFICIAL_URL: "http://127.0.0.1:4123/", PDF_ACCEPTANCE_STAGED_PROOF: "/proof.json", PDF_OFFICIAL_INSTANCE: "/instance" };
+  assert.deepEqual(officialHost(env), { url: env.PDF_OFFICIAL_URL, proof: env.PDF_ACCEPTANCE_STAGED_PROOF, instance: env.PDF_OFFICIAL_INSTANCE, jobs: 1 });
+  assert.throws(() => officialHost({ ...env, PDF_OFFICIAL_INSTANCE: "" }));
+  assert.throws(() => officialHost({ ...env, PDF_ACCEPTANCE_STAGED_PROOF: "" }));
+  assert.throws(() => officialHost({ ...env, PDF_ACCEPTANCE_JOBS: "2" }));
+  assert.throws(() => officialHost({ ...env, PDF_OFFICIAL_URL: "https://example.com/" }));
+});
+
+test("official delivery proof requires one successful receipt per locale", async () => {
+  const { officialReceiptsComplete } = await import("./acceptance-host.mjs");
+  const row = (locale, pass = true) => ({ suite: "journey", step: "the official browser received fresh PDF 1.7 editor WASM", pass, evidence: { locale } });
+  assert.equal(officialReceiptsComplete([row("en-US"), row("de-DE")]), true);
+  assert.equal(officialReceiptsComplete([row("en-US")]), false);
+  assert.equal(officialReceiptsComplete([row("en-US"), row("en-US")]), false);
+  assert.equal(officialReceiptsComplete([row("en-US"), row("de-DE", false)]), false);
 });

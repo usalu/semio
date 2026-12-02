@@ -56,7 +56,7 @@ export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTas
    stopper.addEventListener("abort",stop,{once:true});
    child.once("spawn",announce);
    child.stdout!.setEncoding("utf8").on("data",write);child.stderr!.setEncoding("utf8").on("data",write);
-   child.once("error",()=>{stopper.removeEventListener("abort",stop);accept(127);});
+   child.once("error",error=>{stopper.removeEventListener("abort",stop);write(`[semio] ${task.id}: ${error.message}\n`);accept(127);});
    child.once("close",code=>{stopper.removeEventListener("abort",stop);accept(code??1);});
   });
   const cancelled=()=>signal.reason??Error("Cancelled");

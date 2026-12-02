@@ -1,12 +1,17 @@
 /** ⏱️ The clock is deterministic: elapsed-time accumulation, exact frame stepping, loops, reduced motion; two figures on one clock show one instant.
  * @see ./🥒️.feature — the scenarios */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { StaffageClock, StaffageFigure } from "@teaching/staffage-react";
 import type { ClockScheduler } from "@teaching/staffage-react";
 import { walker } from "../🧰️support/🧰️.ts";
 import { useHeldTime } from "../../🔨️modules/⏱️clock/🟦️.ts";
-import { defaultQuery, figureFrame, inlineSvg } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
+import { travelledM } from "../../🔨️modules/📍️placed/🟦️.tsx";
+import { defaultQuery, evaluateState, figureFrame, inlineSvg } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
+import { clipWindow } from "../../🔨️modules/🧮️pipeline/🎥️framing/🟦️.ts";
+import { depictionOptions } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
 
 function manual(): ClockScheduler & { tick: (nowMs: number) => void } {
   let next: ((nowMs: number) => void) | null = null;
@@ -34,6 +39,31 @@ describe("⏱️ clock", () => {
     expect(clock.timeS).toBeCloseTo(0, 9);
     scheduler.tick(1750);
     expect(clock.timeS).toBeCloseTo(0.5, 9);
+  });
+
+  it("retains elapsed cycles while exposing a wrapped scrub phase", () => {
+    const clock = new StaffageClock({ fps: 30, durationS: 1, loop: true, playing: false, reducedMotion: false });
+    clock.advance(2.25);
+    expect(clock.state.timeS).toBeCloseTo(0.25, 12);
+    expect(clock.state.absoluteTimeS).toBeCloseTo(2.25, 12);
+    clock.setRate(-1);
+    clock.advance(1.5);
+    expect(clock.state.timeS).toBeCloseTo(0.75, 12);
+    expect(clock.state.absoluteTimeS).toBeCloseTo(0.75, 12);
+    clock.seek(0.5);
+    expect(clock.state.absoluteTimeS).toBe(0.5);
+    clock.setDuration(2.6);
+    clock.seek(7 * 2.6);
+    expect(clock.state.timeS).toBe(0);
+    expect(clock.state.absoluteTimeS).toBe(7 * 2.6);
+  });
+
+  it("carries an untracked lane by the native root displacement per loop", () => {
+    const clip = walker.clips.find((candidate) => candidate.loop && candidate.rootMotion === "plant" && candidate.advanceM)!;
+    const root = (timeS: number) => evaluateState(walker, { kind: "clip", clip: clip.id, timeS }).bones[walker.rig.root]!.origin.x;
+    const delta = root(clip.durationS) - root(0);
+    expect(travelledM(walker, { kind: "clip", clip: clip.id, timeS: clip.durationS * 2.5 })).toBeCloseTo(delta * 2, 9);
+    expect(travelledM(walker, { kind: "clip", clip: clip.id, timeS: -clip.durationS })).toBeCloseTo(-delta, 9);
   });
 
   it("steps and seeks onto exact frames and clamps non-looping clips", () => {
@@ -102,6 +132,20 @@ describe("⏱️ clock", () => {
     expect(shown()).toBeCloseTo(1.1, 9);
   });
 
+  it("renders the exact endpoint when a non-looping clock reaches it inside a frame", () => {
+    const vector = JSON.parse(readFileSync(resolve(process.cwd(), "../../../../🧫️fixtures/🎬️playback-clock/🔣️.json"), "utf8")).previewEndpoint;
+    const scheduler = manual();
+    const clock = new StaffageClock({ fps: vector.fps, durationS: vector.durationS, loop: false, scheduler, playing: true, reducedMotion: false });
+    const Probe = () => <span data-probe>{useHeldTime(clock, true)}</span>;
+    const { container } = render(<Probe />);
+    const shown = () => Number(container.querySelector("[data-probe]")!.textContent);
+    act(() => { scheduler.tick(0); scheduler.tick(vector.beforeS * 1000); });
+    expect(shown()).toBeCloseTo(vector.beforeFrameTimeS, 12);
+    act(() => scheduler.tick(vector.durationS * 1000));
+    expect(shown()).toBeCloseTo(vector.durationS, 12);
+    clock.dispose();
+  });
+
   it("does not re-render a figure that shows a pose when the clock runs", () => {
     const clock = new StaffageClock({ fps: 30, durationS: 10, playing: false, reducedMotion: false });
     const query = defaultQuery(walker, null);
@@ -119,9 +163,10 @@ describe("⏱️ clock", () => {
     const ink = () => container.querySelector("[data-staffage-figure] > div")!.innerHTML;
     for (const frame of [0, 4, 9, 4]) {
       act(() => clock.seek(frame / 30));
-      const scene = figureFrame(walker, { kind: "clip", clip: walker.presentation.defaultClip, timeS: frame / 30 }, request).scene;
+      const query = { kind: "clip", clip: walker.presentation.defaultClip, timeS: frame / 30 } as const;
+      const scene = figureFrame(walker, query, request).scene;
       const parsed = document.createElement("div");
-      parsed.innerHTML = inlineSvg(scene);
+      parsed.innerHTML = inlineSvg(scene, clipWindow(walker, query, depictionOptions(request)));
       expect(ink()).toBe(parsed.innerHTML);
     }
   });

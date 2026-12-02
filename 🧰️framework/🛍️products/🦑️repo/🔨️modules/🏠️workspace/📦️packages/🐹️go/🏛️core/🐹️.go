@@ -1,6 +1,10 @@
 package workspace
 
 import (
+ "errors"
+ "crypto/sha256"
+ "strconv"
+ "encoding/json"
 	"os"
  "fmt"
  "unicode/utf16"
@@ -93,6 +97,32 @@ func SelectRepoRoot(start string, explicit *string) (string, error) {
  if !info.IsDir() || len(utf16.Encode([]rune(selected))) > 256 { return "", fmt.Errorf("bounded repository directory required / begrenztes Repository-Verzeichnis erforderlich") }; return selected, nil
 }
 
+// 🔌️SelectMCPRoot chooses an explicit root, workspace environment, or nearest paired workspace.
+func SelectMCPRoot(start string, explicit, workspace, repo *string) (string, error) {
+ if explicit != nil { return SelectRepoRoot(start, explicit) }
+ for _, value := range []*string{workspace, repo} { if value != nil && *value != "" { return SelectRepoRoot(start, value) } }
+ start, err := filepath.EvalSymlinks(start); if err != nil { return "", err }; start, err = filepath.Abs(start); if err != nil { return "", err }
+ root, found := ascend(start, func(candidate string) bool {
+  info, err := os.Stat(filepath.Join(candidate,"📋️project.json")); if err != nil || !info.Mode().IsRegular() { return false }
+  raw, err := os.ReadFile(filepath.Join(candidate,"package.json")); if err != nil { return false }; var value map[string]json.RawMessage; if json.Unmarshal(raw,&value) != nil { return false }; _, ok := value["workspaces"]; return ok
+ }); if !found { return "", fmt.Errorf("repository root not found; supply --repo or SEMIO_WORKSPACE_ROOT / Repository-Wurzel nicht gefunden") }; return SelectRepoRoot(start,&root)
+}
+
+// 🌍️SelectMCPRootFromEnvironment applies the established workspace environment precedence.
+func SelectMCPRootFromEnvironment(start string, explicit *string) (string, error) {
+ var workspaceRoot, repoRoot *string
+ if value := os.Getenv("SEMIO_WORKSPACE_ROOT"); value != "" { workspaceRoot = &value }
+ if value := os.Getenv("REPO_ROOT"); value != "" { repoRoot = &value }
+ return SelectMCPRoot(start, explicit, workspaceRoot, repoRoot)
+}
+
+// 📄️TicketPage returns a bounded, stable page and rejects cursors after the listing changes.
+func TicketPage(text, cursor string, size int) (string, string, error) {
+ digest := fmt.Sprintf("%x", sha256.Sum256([]byte(text)))
+ offset := 0; if cursor != "" { parts := strings.Split(cursor, ":"); if len(parts) != 2 || parts[0] != digest { return "", "", errors.New("ticket listing changed or cursor is invalid") }; var err error; offset, err = strconv.Atoi(parts[1]); if err != nil || offset < 0 { return "", "", errors.New("invalid ticket cursor") } }
+ runes := []rune(text); if offset > len(runes) || size < 1 { return "", "", errors.New("invalid ticket cursor") }; end := offset + size; if end > len(runes) { end = len(runes) }; next := ""; if end < len(runes) { next = fmt.Sprintf("%s:%d",digest,end) }; return string(runes[offset:end]), next, nil
+}
+
 // 🔍️ResolveRepoRoot walks upwards from startDir and returns the first monorepo root it recognises without reporting it.
 func ResolveRepoRoot(startDir string) string {
 	if strings.TrimSpace(startDir) == "" {
@@ -165,7 +195,11 @@ func GetRootDir() string {
 
 // 📥️SetRootDir binds the monorepo root containing dir, drops the root-derived caches and notifies the watchers.
 func SetRootDir(dir string) {
-	resolved := FindRepoRoot(dir)
+ BindSelectedRoot(FindRepoRoot(dir))
+}
+
+// 🧷️BindSelectedRoot binds an already validated repository root without ancestor discovery.
+func BindSelectedRoot(resolved string) {
 	rootStateMutex.Lock()
 	rootDir = resolved
 	rootStateMutex.Unlock()

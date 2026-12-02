@@ -24,6 +24,7 @@ const REL_PATH=/^[^\s"'\\`$;|&<>*?(){}\[\]!~#%^=:,\u0000-\u001f\u007f]{1,512}$/u
 const relative=(value:string):boolean=>value!==""&&!isAbsolute(value)&&!value.startsWith("/")&&!value.startsWith("\\")&&!value.includes("\\")&&!/^[A-Za-z]:/u.test(value)&&!value.split(/[\\/]/u).includes("..")&&SAFE_TEXT.test(value);
 const strict=(value:string):boolean=>relative(value)&&REL_PATH.test(value);
 const lint=/^[A-Za-z0-9_:-]{1,128}$/u,token=/^[A-Za-z0-9_.,=+:@-]{1,512}$/u;
+const NO_DEBUG_MAP="-Wl,-S";
 const INSTALL_NAME=/^-Wl,-install_name,@rpath\/lib[A-Za-z0-9_]{1,200}(?:-[0-9a-f]{1,32})?\.dylib$/u;
 const NAME_TEXT=/^[^\0\r\n]{0,1024}$/u;
 
@@ -48,7 +49,7 @@ function flag(name:string,value:string):string|undefined{
   case "--allow":case "--warn":case "--deny":case "--forbid":case "--force-warn":case "-A":case "-W":case "-D":case "-F":return lint.test(value)?undefined:name;
   case "-L":return value.startsWith("dependency=")?strict(value.slice("dependency=".length))?undefined:"-L":offloadSearchDirectoryRefusalV1(value);
   case "-l":return offloadLinkLibraryRefusalV1(value);
-  case "-C":{const equals=value.indexOf("="),key=equals<0?value:value.slice(0,equals);if(key==="link-arg"){const link=value.slice(equals+1);return INSTALL_NAME.test(link)||link===OSO_PREFIX||offloadWasmLinkArgumentV1(link)||offloadLinkArgumentV1(link)?undefined:"-C link-arg";}return CODEGEN.has(key)&&token.test(value.slice(equals+1))?undefined:`-C ${key}`;}
+  case "-C":{const equals=value.indexOf("="),key=equals<0?value:value.slice(0,equals);if(key==="link-arg"){const link=value.slice(equals+1);return INSTALL_NAME.test(link)||link===OSO_PREFIX||link===NO_DEBUG_MAP||offloadWasmLinkArgumentV1(link)||offloadLinkArgumentV1(link)?undefined:"-C link-arg";}return CODEGEN.has(key)&&token.test(value.slice(equals+1))?undefined:`-C ${key}`;}
  }
  return `${name} is not allowed`;
 }

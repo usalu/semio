@@ -4,6 +4,7 @@
   "required": [
     "version",
     "maximumPages",
+    "closeLoanStarvation",
     "receiverGrant",
     "pageLengths",
     "cancellationPrefixes",
@@ -16,12 +17,27 @@
     "maximumPages": {
       "const": 8
     },
+    "closeLoanStarvation": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource", "temporary"],
+        "properties": {
+          "resource": { "enum": ["copy", "capacity", "release"] },
+          "temporary": { "type": "boolean" }
+        }
+      }
+    },
     "receiverGrant": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "maximumItems",
-        "maximumCopyBytes",
+        "minimumCopyBytes",
         "maximumCapacityBytes",
         "maximumReleaseBytes",
         "maximumDepth"
@@ -30,7 +46,7 @@
         "maximumItems": {
           "const": 64
         },
-        "maximumCopyBytes": {
+        "minimumCopyBytes": {
           "const": 4096
         },
         "maximumCapacityBytes": {

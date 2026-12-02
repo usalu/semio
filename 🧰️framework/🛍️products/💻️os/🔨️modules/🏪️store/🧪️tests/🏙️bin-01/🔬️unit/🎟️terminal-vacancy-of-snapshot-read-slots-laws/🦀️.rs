@@ -122,6 +122,72 @@ fn returned_reads_raise_pressure_at_an_eighth_of_the_table_and_the_pump_clears_i
     assert!(!registry.returned_under_pressure() && registry.terminal_is_empty());
 }
 
+/// 🚰️ LAW: issuing several times the table's slots over many turns against a pump slower than the issue rate never faults and ends terminal-empty, because a turn that finds no headroom waits (pending) while the pump retires returned reads, and exhaustion with returned reads raises pressure so the ladder pumps first.
+#[test]
+fn exhausting_the_issuer_applies_backpressure_instead_of_faulting_and_ends_terminal_empty() {
+    const READS_PER_TURN: usize = 3;
+    let registry = VacancyRegistry::new();
+    let (mut issued, mut waited, mut pumped, mut pressured) = (0usize, 0usize, 0usize, false);
+    assert!(registry.has_headroom());
+    for turn in 0..16 * SNAPSHOT_READ_LEASE_CAPACITY {
+        if issued >= 4 * SNAPSHOT_READ_LEASE_CAPACITY { break; }
+        if registry.has_headroom() {
+            for _ in 0..READS_PER_TURN {
+                let (owner, lease) = vacancy_issue(&registry, None);
+                drop(semio_framework_value_snapshot_read::SnapshotRead::new(owner, lease));
+                issued += 1;
+            }
+        } else {
+            waited += 1;
+            pressured |= registry.returned_under_pressure();
+        }
+        if turn % 2 == 0 && registry.has_returned() {
+            drop(take_one_returned::<String>(&registry).expect("the maintenance pump admits a returned root").expect("a returned root waits"));
+            pumped += 1;
+        }
+    }
+    assert!(issued >= 4 * SNAPSHOT_READ_LEASE_CAPACITY, "every turn eventually issues: {issued}");
+    assert!(waited > 0 && pressured, "the pump was slower than the issue rate, so turns waited under pressure");
+    assert!(pumped > 0);
+    pumped += vacancy_pump(&registry);
+    assert!(pumped >= issued - SNAPSHOT_READ_LEASE_CAPACITY, "the pump retired the reads that were returned: {pumped} of {issued}");
+    assert!(!registry.returned_under_pressure() && registry.has_headroom());
+    assert!(registry.terminal_is_empty());
+}
+
+/// 📌️ LAW: ten thousand polls over many turns on a store frontier that moves rarely retain one read per frontier through `FrontierRead`, so the issuer is never exhausted, no read waits for the pump, and the registry ends terminal-empty.
+#[test]
+fn ten_thousand_polls_on_an_unchanged_frontier_retain_one_read_and_end_terminal_empty() {
+    use semio_framework_value_snapshot_read::{FrontierRead, SnapshotRead};
+    const POLLS: usize = 10_000;
+    const POLLS_PER_FRONTIER: usize = 500;
+    let registry = VacancyRegistry::new();
+    let owner = Arc::new(TERMINAL_VACANCY_TEXT.to_string());
+    let (mut retained, mut issued): (Option<FrontierRead<String>>, usize) = (None, 0);
+    let mut peak = 0usize;
+    for poll in 0..POLLS {
+        let (generation, revision) = (1u64, [(poll / POLLS_PER_FRONTIER) as u8; 32]);
+        if retained.as_ref().is_some_and(|held| !held.holds(generation, revision)) { retained = None; }
+        let read: SnapshotRead<String> = match retained.take() {
+            Some(held) => held.into_read(),
+            None => {
+                assert!(registry.has_headroom(), "a frontier-retained poll never meets an exhausted issuer");
+                issued += 1;
+                SnapshotRead::new(owner.clone(), registry.try_issue(owner.clone()).expect("a retained-per-frontier issuer admits its read"))
+            }
+        };
+        retained = Some(FrontierRead::new(generation, revision, read));
+        peak = peak.max(registry.occupied_count());
+        if poll % 7 == 0 && registry.has_returned() { drop(take_one_returned::<String>(&registry).expect("the pump admits a returned root").expect("a returned root waits")); }
+    }
+    assert_eq!(issued, POLLS / POLLS_PER_FRONTIER, "one read per frontier, not per poll");
+    assert!(peak < SNAPSHOT_READ_TURN_RESERVE, "occupancy tracks frontiers, not polls: {peak}");
+    drop(retained);
+    vacancy_pump(&registry);
+    drop(owner);
+    assert!(registry.terminal_is_empty());
+}
+
 /// 🧯️ LAW: an admission that consumes its returned original and then faults or refuses leaves its slot vacated exactly once, never occupied with nothing inside.
 #[test]
 fn a_faulted_returned_admission_that_consumed_its_original_still_vacates_the_slot() {

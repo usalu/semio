@@ -47,6 +47,7 @@
         "originalWorkStock",
         "originalClosures",
         "originalReturns",
+        "guestTrace",
         "coreModules"
       ]
     },
@@ -168,7 +169,7 @@
   ],
   "minimumShells": {
     "client": {
-      "bytes": 992,
+      "bytes": 1008,
       "slots": 3,
       "owners": 3
     },
@@ -213,8 +214,14 @@
         "caps",
         "budget",
         "assets",
-        "coreModules"
+        "coreModules",
+        "guestTrace"
       ]
+    },
+    {
+      "kind": "guest-trace",
+      "ok": null,
+      "fields": ["kind", "requestId", "actorId"]
     },
     {
       "kind": "turn",
@@ -227,6 +234,7 @@
         "events",
         "commandPage",
         "budget",
+        "batched",
         "postedAtEpochMs"
       ]
     },
@@ -431,6 +439,11 @@
       ]
     },
     {
+      "kind": "guest-trace",
+      "ok": null,
+      "fields": ["kind", "actorId", "activationGeneration", "trace"]
+    },
+    {
       "kind": "worker-fault",
       "ok": null,
       "fields": [
@@ -442,7 +455,8 @@
         "message",
         "stack",
         "filename",
-        "lineno"
+        "lineno",
+        "fault"
       ]
     },
     {
@@ -464,6 +478,7 @@
     "frame",
     "activate",
     "cancelJob",
+    "guest-trace",
     "turn",
     "startJob",
     "stepJob",
@@ -483,7 +498,8 @@
     "core-module",
     "original-turn-receipt",
     "original-producer-held",
-    "original-source-close"
+    "original-source-close",
+    "guest-trace"
   ],
   "hostFramePayloadKinds": [
     "effect-request",

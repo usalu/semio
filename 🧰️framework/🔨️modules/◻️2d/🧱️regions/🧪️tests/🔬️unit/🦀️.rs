@@ -91,3 +91,34 @@ fn sharp_corners_obey_the_miter_limit() {
     let cut = offset_regions(&[spike], 0.1, OffsetJoin::Miter { limit: 2.0 }, &mut |_| true, &mut semio_framework_2d_retire::BlockingTurns::new(TURN_WORK)).unwrap();
     assert!(total_area(&cut) < total_area(&long));
 }
+
+#[test]
+fn exact_opposite_edges_preserve_union_and_multiplicity() {
+    let fixtures: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔀️edge-cancellation.json")).unwrap();
+    for case in fixtures["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let regions: Vec<Region> = case["regions"].as_array().unwrap().iter().map(|region| {
+            let holes: Vec<Vec<Vec2>> = region["holes"].as_array().unwrap().iter().map(ring).collect();
+            Region::new(&ring(&region["outer"]), &holes)
+        }).collect();
+        let original = operand(&regions);
+        let simplified = cancel_opposite_edges(&original.contours).unwrap_or(original.contours);
+        assert_eq!(simplified.iter().map(Vec::len).sum::<usize>(), case["edges"].as_u64().unwrap() as usize, "{name}: edge count");
+        let union = region_boolean(BooleanOperation::Union, &regions, &[], &mut |_| true, &mut semio_framework_2d_retire::BlockingTurns::new(TURN_WORK)).unwrap();
+        assert!((total_area(&union) - case["area"].as_f64().unwrap()).abs() < 1e-9, "{name}: area");
+    }
+}
+
+#[test]
+fn edge_cancellation_leaves_nonfinite_input_for_validation() {
+    let bad = vec![vec![[0.0, 0.0], [1.0, 0.0], [f64::NAN, 1.0]]];
+    assert!(cancel_opposite_edges(&bad).is_none());
+}
+
+#[test]
+fn edge_cancellation_preserves_unmodified_and_out_of_range_input() {
+    let separate = vec![vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], vec![[3.0, 0.0], [4.0, 0.0], [3.0, 1.0]]];
+    assert!(cancel_opposite_edges(&separate).is_none());
+    let bad = vec![vec![[1e12 + 1.0, 0.0], [1.0, 0.0], [0.0, 1.0]], vec![[0.0, 1.0], [1.0, 0.0], [1e12 + 1.0, 0.0]]];
+    assert!(cancel_opposite_edges(&bad).is_none());
+}

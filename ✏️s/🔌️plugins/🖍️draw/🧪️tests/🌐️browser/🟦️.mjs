@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import Ajv from "ajv";
+import { openCommandForm } from "./🎛️commands.mjs";
 import { assertPdfDifference, assertPdfPainting } from "./🔮️oracle.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -24,7 +25,8 @@ assert(!existsSync(folder), "Acceptance requires a fresh document folder; choose
 mkdirSync(folder, { recursive: true });
 const url = new URL(flag("--serve"));
 url.searchParams.set("plugin", "draw");
-const report = { url: url.href, locale: flag("--locale"), steps: [], errors: [], debug: [] };
+const report = { url: url.href, locale: flag("--locale"), steps: [], errors: [] };
+const writeReport = () => writeFileSync(join(output, "report.json"), JSON.stringify(report, null, 2));
 const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-unsafe-webgpu"] });
 const cancellation = new AbortController();
 const cancel = signal => {
@@ -53,7 +55,6 @@ page.on("worker", worker => {
 page.on("pageerror", error => errors.push(String(error)));
 page.on("console", message => {
   const value = message.text();
-  if (value.startsWith("[DEBUG] ")) return void report.debug.push(value);
   if (message.type() === "error" || message.type() === "warning" && value.includes("refused: dispatch-failed")) errors.push(value);
 });
 const engagement = page.locator('[id^="framework.window."][id$=".engagement.toggle"]').first();
@@ -142,22 +143,24 @@ const note = async step => {
   assert.equal(current.error, undefined, JSON.stringify(current));
   assert.equal(current.locale, report.locale, "Draw must render the explicitly requested language");
   report.steps.push({ step, ...current });
-  writeFileSync(join(output, "report.json"), JSON.stringify(report, null, 2));
+  writeReport();
   if (step === "rectangle" || step === "reload") await page.screenshot({ path: join(output, `${step}.png`) });
   console.log(`[draw-browser] ${step}`);
 };
 const exportPdf = async name => {
   const started = performance.now();
+  const attempt = { name };
+  (report.exportAttempts ??= []).push(attempt);
   await setEngagement(true);
-  const format = page.locator('[id$=".action.exportDocument.arg.format.input"][role="combobox"]').first();
-  if (!(await format.isVisible())) await click("action.exportDocument");
-  await format.click({ timeout: 15000 });
+  const form = await openCommandForm(page, fixture.exportCommand);
+  await form.arg("format").click({ timeout: 15000 });
   await page.getByRole("option", { name: "PDF", exact: true }).click({ timeout: 15000 });
   console.log("[draw-browser] waiting for PDF export");
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 120000 }),
-    page.locator('[id^="framework.window."][id$=".action.exportDocument.execute"]').first().click({ timeout: 15000 }),
+    form.execute.click({ timeout: 15000 }).then(() => { attempt.clickMs = Math.round(performance.now() - started); }),
   ]);
+  attempt.downloadMs = Math.round(performance.now() - started);
   const pdfPath = join(output, name);
   await download.saveAs(pdfPath);
   assert.equal(await download.failure(), null);
@@ -194,8 +197,8 @@ try {
   const canvasSurface = page.locator('[data-surface-role="editor"] [data-ui-node-key="drawing.play.composite"]').first();
   report.bootPixels = await waitPainted(canvasSurface, fixture.bootPaint);
   const labels = report.locale === "de"
-    ? { artifact: "Dokument", catalogue: "Katalog", inspection: "Inspektion", addPath: "Pfad hinzufügen", path: "Pfad" }
-    : { artifact: "Artifact", catalogue: "Catalogue", inspection: "Inspection", addPath: "Add Path", path: "Path" };
+    ? { artifact: "Dokument", catalogue: "Katalog", inspection: "Inspektion", path: "Pfad" }
+    : { artifact: "Artifact", catalogue: "Catalogue", inspection: "Inspection", path: "Path" };
   const openPanel = async (id, name) => {
     const button = page.locator(`button[id="${id}"]`).first();
     assert((await button.innerText()).includes(name), `Localized panel label required: ${name}`);
@@ -205,7 +208,7 @@ try {
     return panel;
   };
   const layersPanel = await openPanel("framework.panel.artifact", labels.artifact);
-  await layersPanel.getByText(labels.addPath, { exact: true }).first().waitFor({ state: "visible", timeout: 15000 });
+  assert.equal(await layersPanel.getByText(fixture.artifactPanelAddRow.labels[report.locale], { exact: true }).count(), 0, "The Artifact panel lists only the layer tree; layers are added through the Catalogue");
   const layerRow = layersPanel.locator(`[role="treeitem"][id="panel:framework.panel.artifact/${fixture.exampleLayer}"]`);
   await layerRow.click({ timeout: 15000 });
   await waitSelected(1);
@@ -213,6 +216,8 @@ try {
   await inspectionPanel.locator(`[id*="/drawing-inspector."]`).first().waitFor({ state: "visible", timeout: 15000 });
   const cataloguePanel = await openPanel("framework.panel.catalogue", labels.catalogue);
   await cataloguePanel.getByText(labels.path, { exact: true }).first().waitFor({ state: "visible", timeout: 15000 });
+  const kinds = await cataloguePanel.locator('[id^="panel:framework.panel.catalogue/"][role="treeitem"]').count();
+  assert.equal(kinds, fixture.catalogueLayerKinds, "The Catalogue lists exactly the draggable layer kinds");
   await openPanel("framework.panel.artifact", labels.artifact);
   await note("boot");
   await picker.click({ timeout: 15000 });
@@ -314,7 +319,7 @@ try {
   await page.screenshot({ path: join(output, "failure.png") }).catch(() => undefined);
   throw error;
 } finally {
-  writeFileSync(join(output, "report.json"), JSON.stringify(report, null, 2));
+  writeReport();
   await browser.close();
   process.off("SIGINT", interrupt);
   process.off("SIGTERM", terminate);

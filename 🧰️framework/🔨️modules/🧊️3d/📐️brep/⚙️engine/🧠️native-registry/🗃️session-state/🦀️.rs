@@ -52,8 +52,12 @@ impl BrepRegistry {
     /// 📥️ Merges mathematical topology while preserving every prior live handle.
     pub fn merge_representation(&mut self, imported: Body) -> Vec<GeometryHandle> {
         let solids = imported.solids.ids().collect::<Vec<_>>();
+        let owned_shells: std::collections::HashSet<_> = imported.solids.iter().flat_map(|(_, solid)| std::iter::once(solid.outer).chain(solid.inners.iter().copied())).collect();
+        let shells = imported.shells.ids().filter(|id| !owned_shells.contains(id)).collect::<Vec<_>>();
         let map = self.body.merge(&imported);
-        solids.into_iter().map(|id| self.register_solid(map.solids[&id])).collect()
+        let mut roots = solids.into_iter().map(|id| self.register_solid(map.solids[&id])).collect::<Vec<_>>();
+        roots.extend(shells.into_iter().map(|id| self.register_shell(map.shells[&id])));
+        roots
     }
 
     /// 🪪️ Enumerates registered handles for explicit session operation claims.
@@ -102,4 +106,9 @@ impl BrepRegistry {
 
     /// 🧊️ Quotes the original borrowed handle index before cold query admission.
     pub fn tessellation_source_depth_demand(&self,source:&str)->Result<usize,semio_framework_value::ValueError>{self.live.next_contains_depth_demand(source)}
+
+    /// 🌀️ Borrows a certified exact conic boundary from a live planar face.
+    pub fn conic_face_boundary(&self, id:FaceId) -> Option<(&Curve3,EVec3,bool)> {
+        semio_framework_3d_brep_solid_topology::complete_conic_boundary(&self.body,id)
+    }
 }

@@ -431,10 +431,9 @@ fn fill_revalidate_job_translates_provisional_placements_and_their_conflicts() {
 //#region ⏱️Interactive
 #[derive(Default)]
 struct TurnClock {
-    reads: u64,
-    deadline: u64,
-    first_expired: Option<u64>,
-    replay_expiry: Option<u64>,
+    samples: Vec<Option<u64>>,
+    reads: usize,
+    closing: bool,
 }
 
 thread_local! {
@@ -445,10 +444,7 @@ fn recording_clock() -> Option<u64> {
     let now = semio_framework_job::default_now_us();
     TURN_CLOCK.with(|clock| {
         let mut clock = clock.borrow_mut();
-        clock.reads += 1;
-        if clock.first_expired.is_none() && now.is_none_or(|now| now >= clock.deadline) {
-            clock.first_expired = Some(clock.reads);
-        }
+        if !clock.closing { clock.samples.push(now); }
     });
     now
 }
@@ -456,14 +452,16 @@ fn recording_clock() -> Option<u64> {
 fn replaying_clock() -> Option<u64> {
     TURN_CLOCK.with(|clock| {
         let mut clock = clock.borrow_mut();
+        if clock.closing { return semio_framework_job::default_now_us(); }
+        let now = *clock.samples.get(clock.reads).expect("clock replay exceeded its recorded readings");
         clock.reads += 1;
-        Some(if clock.replay_expiry.is_some_and(|expiry| clock.reads >= expiry) { u64::MAX } else { 0 })
+        now
     })
 }
 
 /// ⏱️ LAW: on the plugin's largest examples every host turn (admission, preparation or `drive_step`) of the 5d fill run job — the planner's slice plus
 /// the tick translation onto the 5d document — stays below the interactive ceiling. Each turn takes its best of
-/// several cold runs: the first slices by the real clock and the others replay its slice boundaries exactly,
+/// several cold runs: the first slices by the real clock and the others replay its exact clock readings,
 /// so every run yields the same ticks in the same order.
 #[test]
 fn fill_run_job_step_stays_below_the_interactive_ceiling_on_the_largest_examples() {
@@ -475,38 +473,50 @@ fn fill_run_job_step_stays_below_the_interactive_ceiling_on_the_largest_examples
     let requested = law["requested"].as_u64().expect("requested") as u32;
     for name in law["examples"].as_array().expect("examples").iter().map(|entry| entry.as_str().expect("example")) {
         let document = example(name);
-        let mut expiries: Vec<Option<u64>> = Vec::new();
+        let mut initialization = Vec::new();
+        let mut recordings: Vec<(u64, Vec<Option<u64>>)> = Vec::new();
         let mut best: Vec<Duration> = Vec::new();
         let mut placed = 0;
         for run in 0..runs {
             let mut job = job(&document, requested, ToolRunJobPurpose::Run, &[]);
             let mut mirror = Mirror::default();
             let source_clock: fn() -> Option<u64> = if run == 0 { recording_clock } else { replaying_clock };
+            TURN_CLOCK.with(|clock| *clock.borrow_mut() = TurnClock { samples: if run == 0 { Vec::new() } else { initialization.clone() }, ..TurnClock::default() });
             let mut original = crate::puzzle_job::testing::OriginalFixture::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), crate::puzzle_job::testing::fixture_stock(), source_clock, u64::MAX, 1 << 32);
+            TURN_CLOCK.with(|clock| {
+                let clock = clock.borrow();
+                if run == 0 { initialization = clock.samples.clone(); } else { assert_eq!(clock.reads, clock.samples.len(), "{name}: initialization clock replay diverged"); }
+            });
             for turn in 0..FILL_RUN_TURNS {
                 let recording = run == 0;
-                assert!(recording || turn < expiries.len(), "{name}: cold run {run} took more turns than the recorded run");
-                let (step_budget, _clock): (StepBudget, fn() -> Option<u64>) = if recording {
+                assert!(recording || turn < recordings.len(), "{name}: cold run {run} took more turns than the recorded run");
+                let deadline = if recording {
                     let start = semio_framework_job::default_now_us().expect("clock");
-                    TURN_CLOCK.with(|clock| *clock.borrow_mut() = TurnClock { deadline: start + slice, ..TurnClock::default() });
-                    (StepBudget::new(semio_framework_job::INTERACTIVE_LANE_FUEL, start + slice, crate::puzzle_job::testing::fixture_stock()), recording_clock)
+                    TURN_CLOCK.with(|clock| *clock.borrow_mut() = TurnClock { samples: Vec::with_capacity(4096), ..TurnClock::default() });
+                    start + slice
                 } else {
-                    TURN_CLOCK.with(|clock| *clock.borrow_mut() = TurnClock { replay_expiry: expiries[turn], ..TurnClock::default() });
-                    (StepBudget::new(semio_framework_job::INTERACTIVE_LANE_FUEL, slice, crate::puzzle_job::testing::fixture_stock()), replaying_clock)
+                    TURN_CLOCK.with(|clock| *clock.borrow_mut() = TurnClock { samples: recordings[turn].1.clone(), ..TurnClock::default() });
+                    recordings[turn].0
                 };
+                let step_budget = StepBudget::new(semio_framework_job::INTERACTIVE_LANE_FUEL, deadline, crate::puzzle_job::testing::fixture_stock());
                 let started = Instant::now();
                 let complete = mirror.host_turn(&mut job, step_budget, &mut original);
                 let elapsed = started.elapsed();
                 if recording {
-                    expiries.push(TURN_CLOCK.with(|clock| clock.borrow().first_expired));
+                    let mut samples = TURN_CLOCK.with(|clock| std::mem::take(&mut clock.borrow_mut().samples));
+                    samples.shrink_to_fit();
+                    recordings.push((deadline, samples));
                     best.push(elapsed);
                 } else {
+                    TURN_CLOCK.with(|clock| { let clock = clock.borrow(); assert_eq!(clock.reads, clock.samples.len(), "{name}: cold run {run} clock readings diverged at turn {turn}"); });
                     best[turn] = best[turn].min(elapsed);
                 }
                 if complete {
+                    assert!(recording || turn + 1 == recordings.len(), "{name}: cold run {run} completed before the recorded run");
                     break;
                 }
             }
+            TURN_CLOCK.with(|clock| clock.borrow_mut().closing = true);
             original.close_job(&mut job);
             original.finish();
             placed = mirror.ops.len() / PUZZLE5D_PLACEMENT_OPS;

@@ -186,7 +186,7 @@ impl Ui {
         }
         let node_count = header.node_count;
         let document = UiDocumentTree::new(header.clone()).map_err(|fault| (UiDocumentIngressFault::Invalid(fault), header))?;
-        window.document_ingress = Some(UiDocumentIngress { document, next_page: 0, node_count, validation_cursor: 0, validation_started: false, validation_stack: UiFixedList::default(), validation_seen: UiFixedList::default() });
+        window.document_ingress = Some(UiDocumentIngress { document, has_resource_marker: false, has_world3d_lane: false, next_page: 0, node_count, validation_cursor: 0, validation_started: false, validation_stack: UiFixedList::default(), validation_seen: UiFixedList::default() });
         Ok(())
     }
 
@@ -201,7 +201,11 @@ impl Ui {
         if cx.is_cancelled() || cx.should_yield() {
             return Err(UiDocumentPageRejection { fault: UiDocumentTreeFault::Generation, generation: page.generation(), revision: page.revision(), index: page.index(), record: page.into_record() });
         }
+        let has_resource_marker = page.record().key.as_str().starts_with("framework.resource.");
+        let has_world3d_lane = semio_ui_wgpu_engine_surface::is_world3d_lane_key(page.record().key.as_str());
         ingress.document.try_push_page(page, ingress.next_page)?;
+        ingress.has_resource_marker |= has_resource_marker;
+        ingress.has_world3d_lane |= has_world3d_lane;
         ingress.next_page += 1;
         cx.consume_fuel(1);
         Ok(ingress.next_page)
@@ -249,6 +253,8 @@ impl Ui {
         let Some(next_layout_generation) = window.layout_generation.checked_add(1) else { return Err(UiDocumentIngressFault::StaleGeneration) };
         let next_accessibility_generation = if window.accessibility_generation == 0 { Some(next_document_generation.ok_or(UiDocumentIngressFault::StaleGeneration)?) } else { None };
         let Some(ingress) = window.document_ingress.take() else { return Err(UiDocumentIngressFault::StaleGeneration) };
+        window.candidate_resource_marker = ingress.has_resource_marker;
+        window.candidate_world3d_lane = ingress.has_world3d_lane;
         if let Some(generation) = next_accessibility_generation {
             window.accessibility_generation = generation;
         }
@@ -320,6 +326,8 @@ impl Ui {
             window.accessibility_generation = generation;
         }
         window.candidate_preserves_prior_mounts = window.presented_ready && window.revision > window.presented_revision;
+        window.candidate_resource_marker = document.nodes.values().any(|record| record.key.as_str().starts_with("framework.resource."));
+        window.candidate_world3d_lane = document.nodes.values().any(|record| semio_ui_wgpu_engine_surface::is_world3d_lane_key(record.key.as_str()));
         window.retiring_document = window.tree.publish_document(document);
         window.intrinsic_content_height = f32::NAN;
         window.candidate_ready = false;
@@ -360,6 +368,8 @@ impl Ui {
                 UiCandidateBaselineStep::Complete(document) => {
                     window.candidate_baseline = None;
                     window.candidate_preserves_prior_mounts = false;
+                    window.candidate_resource_marker = window.presented_resource_marker;
+                    window.candidate_world3d_lane = window.presented_world3d_lane;
                     window.retiring_document = window.tree.publish_document(document);
                     window.intrinsic_content_height = f32::NAN;
                     window.candidate_ready = false;

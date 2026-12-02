@@ -1,0 +1,92 @@
+/* 🎨️ The site's styles are the semio design system's own chain: Tailwind, the palette (colours, fonts and their @font-face rules), the tokens, levels, glass and utilities of `🖱️ui`, and its document globals. The volleyball app is its only class-name surface besides `🖱️ui` itself. */
+@import "../../../🧰️framework/🔨️modules/🖱️ui/🧵️styles/🎨️.css";
+@source "./🎯️targets/⚛️react";
+@source not "../../../**/{🧪️tests,🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples,📖️stories,🎭️e2e}";
+@source not "../../../**/*.{feature,stories.*,story.*,mdx}";
+
+/* 🏐️ The volleyball app: touch sizes, safe areas, themes of the 2D board, high contrast and reduced motion. Colours come from the design system's tokens; nothing is conveyed by colour alone. */
+.volleyball-app {
+  --vb-home: var(--color-secondary);
+  --vb-away: var(--color-tertiary);
+  --vb-select: var(--color-primary);
+  --vb-ink: var(--color-foreground);
+  --vb-halo: var(--color-background);
+  --vb-line: var(--color-background);
+  --vb-free: color-mix(in oklab, var(--color-muted) 70%, var(--color-background));
+  --vb-floor: color-mix(in oklab, var(--color-tertiary) 30%, var(--color-background));
+  --vb-zone: var(--color-muted-foreground);
+  --vb-net: var(--color-foreground);
+  --vb-ok: var(--color-success);
+  --vb-fault: var(--color-primary);
+  --vb-info: var(--color-muted-foreground);
+  --vb-move: var(--color-foreground);
+  --vb-ball-path: var(--color-tertiary);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  touch-action: manipulation;
+}
+.volleyball-app :focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.volleyball-app [data-volleyball-board2d] svg text {
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+.volleyball-app .vb-t {
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--vb-halo);
+  stroke-width: 0.12;
+  stroke-linejoin: round;
+}
+@media (pointer: coarse) {
+  .volleyball-app button,
+  .volleyball-app a[data-shared-border-cell],
+  .volleyball-app a[data-shared-border-frame],
+  .volleyball-app select,
+  .volleyball-app input[type="checkbox"] + span,
+  .volleyball-app summary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .volleyball-app input[type="range"] {
+    min-height: 44px;
+  }
+}
+.volleyball-tabs {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.volleyball-zone-tap {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.volleyball-zone-tap:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+.volleyball-zone-tap:hover {
+  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+}
+:root[data-contrast="high"] .volleyball-app {
+  --color-muted-foreground: var(--color-foreground);
+  --vb-line: var(--color-foreground);
+}
+:root[data-contrast="high"] .volleyball-app :focus-visible {
+  outline-width: 4px;
+}
+:root[data-contrast="high"] .volleyball-app [data-shared-border-cell] {
+  border-color: var(--color-foreground);
+}
+.volleyball-app[data-motion="reduced"] *,
+.volleyball-app[data-motion="reduced"] *::before,
+.volleyball-app[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .volleyball-app[data-volleyball-phone] [data-volleyball-sim] {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+}

@@ -56,11 +56,9 @@ pub fn handle(payload: &OpenSpace, doc: &ArtifactView<'_, WorkflowSnapshot>, _cf
     config_mutations.push(SpaceConfigMutation::SetActiveNode(ActiveNodeSetting { node_id: active_node_id }));
     match resolve_future(crate::workflow_artifact_envelope_pack(&workflow_snapshot)) {
         Some(files) => {
-            eprintln!("[TRACE] openSpace id={} workflow_id={} nodes={} collections={}", space_id, workflow_snapshot.id, workflow_snapshot.vcs.genesis.facts().snapshot().graph.nodes.len(), document.vcs.genesis.facts().snapshot().collections.len());
             Ok(Emit { config_mutations, effects: vec![Effect::LoadDocument { pack: files.pack, spr: files.spr }], ..Default::default() })
         }
         None => {
-            eprintln!("[TRACE] openSpace workflow pack export failed id={space_id}");
             Ok(Emit::config(config_mutations))
         }
     }

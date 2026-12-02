@@ -530,6 +530,7 @@ async fn wit_effect_to_kernel(effect: wit_effects::Effect) -> Result<semio_frame
             }
         }
         E::LoadDocument(inner) => K::LoadDocument { pack: inner.doc_pack, spr: inner.spr },
+        E::LoadOperationDocument(inner) => K::LoadOperationDocument { pack: inner.doc_pack, spr: inner.spr, origin: semio_framework::kernel::HostEffectOrigin { receiver: inner.origin.receiver, operation: inner.origin.operation.to_string(), generation: inner.origin.generation.to_string(), sequence: inner.origin.sequence, attempt: inner.origin.attempt } },
         E::RequestSync => K::RequestSync,
         E::SetTimer(inner) => K::SetTimer { id: inner.id, after_ms: inner.after_ms as u64, repeat: inner.repeat },
         E::SpawnJob(inner) => K::SpawnJob {

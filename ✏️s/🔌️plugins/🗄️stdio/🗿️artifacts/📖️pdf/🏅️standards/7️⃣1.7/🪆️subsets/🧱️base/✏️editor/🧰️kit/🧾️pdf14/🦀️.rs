@@ -205,7 +205,7 @@ impl ArtifactEditor for $editor {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<ComponentTree> {
-        if let Some(tree) = canvas::render_body(body_key, doc, $controller, None, None, view_state.locale) { return tree; }
+        if let Some(tree) = canvas::render_body(body_key, doc, $controller, None, None, view_state, view_state.locale) { return tree; }
         match body_key {
             main::BODY_KEY => main::render_windowed(doc.snapshot, semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY), view_state.locale).map(built_to_component_tree),
             semio_s_artifact_stdio_contract::editing::ARTIFACT_TREE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_artifact_tree_snapshot(doc, view_state, $controller).map(semio_plugin::built_to_component_tree),
@@ -236,7 +236,7 @@ impl ArtifactEditor for $editor {
         peers: &semio_plugin::PresencePeersView<'_, Self::Presence>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        let rendered = match canvas::render_body_peers(body_key, doc, $controller, interaction, transient.snapshot, view_state.locale, peers.iter()) {
+        let rendered = match canvas::render_body_peers(body_key, doc, $controller, interaction, transient.snapshot, view_state, view_state.locale, peers.iter()) {
             Some(tree) => tree,
             None => Self::render(body_key, doc, cfg, view_state),
         };
@@ -253,7 +253,7 @@ impl ArtifactEditor for $editor {
         interaction: &semio_plugin::app::InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        let rendered = match canvas::render_body(body_key, doc, $controller, Some(interaction), Some(transient.snapshot), view_state.locale) {
+        let rendered = match canvas::render_body(body_key, doc, $controller, Some(interaction), Some(transient.snapshot), view_state, view_state.locale) {
             Some(tree) => tree,
             None => Self::render(body_key, doc, cfg, view_state),
         };

@@ -1,0 +1,18 @@
+import { strict as assert } from "node:assert";
+import fixture from "./cad-export-fixture.json";
+import { compareCadMeshes, inspectCadMesh, inspectCadStep } from "./cad-export-geometry.ts";
+const encode = (text: string) => new TextEncoder().encode(text);
+const stl = new Uint8Array(134), view = new DataView(stl.buffer);
+view.setUint32(80, 1, true);
+for (const [index, value] of [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0].entries()) view.setFloat32(84 + index * 4, value, true);
+const obj = inspectCadMesh("OBJ", encode(fixture.obj)), binary = inspectCadMesh("STL", stl);
+assert.equal(obj.triangles, fixture.triangles); assert.deepEqual(obj.bounds, fixture.bounds);
+compareCadMeshes(obj, binary);
+assert.equal(inspectCadStep(encode(fixture.step)).solids, 1);
+assert.throws(() => inspectCadStep(encode(fixture.step.replace("#5);", "#99);"))), /references missing/u);
+assert.throws(() => inspectCadStep(encode(fixture.step.replace("END-ISO-10303-21;", ""))));
+assert.throws(() => inspectCadMesh("OBJ", encode("v 0 0 0\n")));
+assert.throws(() => inspectCadMesh("STL", stl.slice(0, -1)));
+const mismatch = { ...binary, bounds: [[0,0,0],[2,1,0]] as typeof binary.bounds };
+assert.throws(() => compareCadMeshes(obj, mismatch));
+console.log("CAD export fixture: 8 checks passed");

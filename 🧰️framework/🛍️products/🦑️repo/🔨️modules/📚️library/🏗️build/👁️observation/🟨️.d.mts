@@ -139,7 +139,7 @@ export function memoizedFileRecordAsyncV1<T>(namespace:string,path:fs.PathLike,c
 /** 🪨️ Reports a current inference round through its original caller callback. */
 export type SourceSettlementRoundV1 = Readonly<{round:number;settled?:true;conflict?:string;paths?:readonly string[];failure?:unknown}>;
 /** ⏳️ Settles mutually consistent original facts under the existing signal and finite round limit. */
-export function settleObservedComputationV1<T>(compute:()=>T|PromiseLike<T>,options?:Readonly<{signal?:AbortSignal;limit?:number;onRound?:(round:SourceSettlementRoundV1)=>void|Promise<void>}>):Promise<Awaited<T>>;
+export function settleObservedComputationV1<T>(compute:()=>T|PromiseLike<T>,options?:Readonly<{signal?:AbortSignal;limit?:number;pinned?:(path:string)=>boolean;onRound?:(round:SourceSettlementRoundV1)=>void|Promise<void>}>):Promise<Awaited<T>>;
 /** 🗃️ Reuses an inference result only while its complete current facts hold. */
 export function observeInference<T>(options:Readonly<{cachePath:string;key:unknown;verdictFinal?:boolean;prepare?:()=>boolean|PromiseLike<boolean>;prepareAttempts?:number;reusable?:(value:unknown)=>boolean|PromiseLike<boolean>;verdict?:(asked:{readonly headerDigest:string})=>PromiseLike<{readonly verdict?:string;readonly headerDigest?:string}|undefined>}>,compute:()=>T|PromiseLike<T>):Promise<Awaited<T>>;
 /** 🪢️ Publishes dependencies only with complete original inference and consumed facts. */
@@ -155,8 +155,8 @@ export function inferenceHeaderLine(path:string):string|null;
 /** 🖋️ A persisted record header with its fact blocks expanded. */
 export function readInferenceHeaderV1(path:string):{digest:string;resultSha256:string;authorityObservations:readonly SourceObservationV1[];blocks:readonly string[];observations:readonly SourceObservationV1[]};
 /** ✅️ Rechecks untrusted captured facts without admitting a provider or renewing Source authority. */
-export function observationsHold(observations:readonly unknown[],limit?:number,stableDirectories?:Set<string>,symlinks?:Set<string>|true,signal?:AbortSignal,onStale?:((row:SourceObservationV1)=>void)|undefined,onVerified?:(rows:number)=>void,exhaustive?:boolean,clean?:(row:SourceObservationV1)=>boolean):Promise<boolean>;
-export function observationsHoldWithinRoundV1(observations:readonly unknown[],limit:number,signal?:AbortSignal,onStale?:(row:SourceObservationV1)=>void,onVerified?:(rows:number)=>void,clean?:(row:SourceObservationV1)=>boolean,chunkRows?:number):Promise<boolean>;
+export function observationsHold(observations:readonly unknown[]|import("../🧠️memory/🗜️packed-rows/🟨️.mjs").PackedRowListV1,limit?:number,stableDirectories?:Set<string>,symlinks?:Set<string>|true,signal?:AbortSignal,onStale?:((row:SourceObservationV1)=>void)|undefined,onVerified?:(rows:number)=>void,exhaustive?:boolean,clean?:(row:SourceObservationV1)=>boolean,chunkRows?:number):Promise<boolean>;
+export function observationsHoldWithinRoundV1(observations:readonly unknown[]|import("../🧠️memory/🗜️packed-rows/🟨️.mjs").PackedRowListV1,limit:number,signal?:AbortSignal,onStale?:(row:SourceObservationV1)=>void,onVerified?:(rows:number)=>void,clean?:(row:SourceObservationV1)=>boolean,chunkRows?:number):Promise<boolean>;
 /** 📊️ Exposes owned computation counts without affecting admission. */
 export function projectInferenceCountsV1():Record<string,number>;
 /** 🌐️ The facts one project record consumed, whether it was computed or reused in this process. */

@@ -2158,58 +2158,58 @@
       "choices": [
         {
           "value": "X0",
-          "en": "X0",
-          "de": "X0"
+          "en": "X0 · No corrosion or attack",
+          "de": "X0 · Keine Korrosion oder kein Angriff"
         },
         {
           "value": "XC1",
-          "en": "XC1",
-          "de": "XC1"
+          "en": "XC1 · Dry or permanently wet",
+          "de": "XC1 · Trocken oder ständig nass"
         },
         {
           "value": "XC2",
-          "en": "XC2",
-          "de": "XC2"
+          "en": "XC2 · Wet, rarely dry",
+          "de": "XC2 · Nass, selten trocken"
         },
         {
           "value": "XC3",
-          "en": "XC3",
-          "de": "XC3"
+          "en": "XC3 · Moderate humidity",
+          "de": "XC3 · Mäßige Feuchte"
         },
         {
           "value": "XC4",
-          "en": "XC4",
-          "de": "XC4"
+          "en": "XC4 · Alternating wet and dry",
+          "de": "XC4 · Wechselnd nass und trocken"
         },
         {
           "value": "XD1",
-          "en": "XD1",
-          "de": "XD1"
+          "en": "XD1 · Non-marine chlorides, moderate humidity",
+          "de": "XD1 · Chloride ohne Meerwasser, mäßige Feuchte"
         },
         {
           "value": "XD2",
-          "en": "XD2",
-          "de": "XD2"
+          "en": "XD2 · Non-marine chlorides, wet and rarely dry",
+          "de": "XD2 · Chloride ohne Meerwasser, nass und selten trocken"
         },
         {
           "value": "XD3",
-          "en": "XD3",
-          "de": "XD3"
+          "en": "XD3 · Non-marine chlorides, alternating wet and dry",
+          "de": "XD3 · Chloride ohne Meerwasser, wechselnd nass und trocken"
         },
         {
           "value": "XS1",
-          "en": "XS1",
-          "de": "XS1"
+          "en": "XS1 · Airborne sea salt",
+          "de": "XS1 · Salzhaltige Meeresluft"
         },
         {
           "value": "XS2",
-          "en": "XS2",
-          "de": "XS2"
+          "en": "XS2 · Permanently submerged in seawater",
+          "de": "XS2 · Ständig unter Meerwasser"
         },
         {
           "value": "XS3",
-          "en": "XS3",
-          "de": "XS3"
+          "en": "XS3 · Seawater tidal, splash or spray zone",
+          "de": "XS3 · Gezeiten-, Spritzwasser- oder Sprühnebelbereich"
         }
       ],
       "example": "XC4"

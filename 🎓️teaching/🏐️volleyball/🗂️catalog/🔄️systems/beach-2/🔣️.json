@@ -1,0 +1,305 @@
+{
+  "schema": "semio.volleyball.rotation/v1",
+  "sources": [
+    {
+      "id": "fivb-beach-2025",
+      "title": {
+        "en": "FIVB Official Beach Volleyball Rules 2025-2028",
+        "de": "FIVB Offizielle Beachvolleyball-Regeln 2025-2028"
+      },
+      "publisher": "Fédération Internationale de Volleyball",
+      "year": 2025,
+      "edition": "2025-2028: Rule 18.2.1 court switches every 7 points (sets 1-2) and 5 points (set 3)",
+      "url": "https://www.fivb.com/wp-content/uploads/2025/02/FIVB-BeachVolleyball_Rules2025_2028-EN-v01.pdf"
+    },
+    {
+      "id": "coaching-convention",
+      "title": {
+        "en": "Common coaching conventions for the 5-1 system and beach hand signals",
+        "de": "Gängige Trainerkonventionen für das 5-1-System und Beach-Handzeichen"
+      },
+      "publisher": "Coaching practice (not normative)",
+      "year": 2024,
+      "edition": "Teams agree on their own variants; the data shows one widely used choice"
+    }
+  ],
+  "system": {
+    "id": "beach-2",
+    "discipline": "beach",
+    "court": "beach",
+    "title": {
+      "en": "Beach pair",
+      "de": "Beach-Paar"
+    },
+    "summary": {
+      "en": "Two players, no substitutions, no zones. The players alternate serving; one blocks at the net while the other defends. In serve receive the court is split between the two players. The sides are switched after every 7 points (sets 1 and 2) and every 5 points (set 3).",
+      "de": "Zwei Spieler, keine Wechsel, keine Zonen. Die Spieler schlagen abwechselnd auf; einer blockt am Netz, der andere verteidigt. In der Annahme wird das Feld zwischen den beiden aufgeteilt. Die Seiten werden nach jeweils 7 Punkten (Satz 1 und 2) und 5 Punkten (Satz 3) gewechselt."
+    },
+    "roles": [
+      {
+        "id": "P1",
+        "kind": "player",
+        "name": {
+          "en": "Player 1",
+          "de": "Spieler 1"
+        },
+        "job": {
+          "en": "One of the two players: serves in turn, blocks or defends.",
+          "de": "Einer der zwei Spieler: schlägt abwechselnd auf, blockt oder verteidigt."
+        }
+      },
+      {
+        "id": "P2",
+        "kind": "player",
+        "name": {
+          "en": "Player 2",
+          "de": "Spieler 2"
+        },
+        "job": {
+          "en": "The partner: serves in turn, blocks or defends.",
+          "de": "Der Partner: schlägt abwechselnd auf, blockt oder verteidigt."
+        }
+      }
+    ],
+    "rotations": [
+      {
+        "id": 1,
+        "name": "P1",
+        "receive": {
+          "P1": {
+            "x": -5.4,
+            "z": -2.0
+          },
+          "P2": {
+            "x": -5.4,
+            "z": 2.0
+          }
+        },
+        "serve": {
+          "P1": {
+            "x": -8.6,
+            "z": 2.0
+          },
+          "P2": {
+            "x": -0.9,
+            "z": 0.0
+          }
+        },
+        "why": {
+          "receive": {
+            "P1": {
+              "en": "You own the left half of the court, about 5.4 m behind the net: call the ball early, pass to the setter target 1 m off the net and then attack. Your partner owns the right half. If we win the rally you serve next.",
+              "de": "Dir gehört die linke Feldhälfte, etwa 5,4 m hinter dem Netz: Rufe den Ball früh, spiele zum Zuspielziel 1 m vom Netz und greife dann an. Deinem Partner gehört die rechte Hälfte. Gewinnen wir den Ballwechsel, schlägst du als Nächster auf."
+            },
+            "P2": {
+              "en": "You own the right half of the court, about 5.4 m behind the net: call the ball early, pass to the setter target 1 m off the net and then attack. Your partner owns the left half. If we win the rally your partner serves next.",
+              "de": "Dir gehört die rechte Feldhälfte, etwa 5,4 m hinter dem Netz: Rufe den Ball früh, spiele zum Zuspielziel 1 m vom Netz und greife dann an. Deinem Partner gehört die linke Hälfte. Gewinnen wir den Ballwechsel, schlägt dein Partner als Nächster auf."
+            }
+          },
+          "serve": {
+            "P1": {
+              "en": "You serve from the service zone behind the end line. After the serve you run in as defender behind your blocker.",
+              "de": "Du schlägst aus der Aufschlagzone hinter der Grundlinie auf. Nach dem Aufschlag läufst du als Abwehrspieler hinter deinen Blocker."
+            },
+            "P2": {
+              "en": "You stand at the net as blocker and give your partner a hand signal behind your back before the serve (see the signals); after the serve you block at the net.",
+              "de": "Du stehst als Blocker am Netz und gibst deinem Partner vor dem Aufschlag ein Handzeichen hinter dem Rücken (siehe Handzeichen); nach dem Aufschlag blockst du am Netz."
+            }
+          }
+        }
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "receive": {
+          "P1": {
+            "x": -5.4,
+            "z": -2.0
+          },
+          "P2": {
+            "x": -5.4,
+            "z": 2.0
+          }
+        },
+        "serve": {
+          "P2": {
+            "x": -8.6,
+            "z": 2.0
+          },
+          "P1": {
+            "x": -0.9,
+            "z": 0.0
+          }
+        },
+        "why": {
+          "receive": {
+            "P1": {
+              "en": "You own the left half of the court, about 5.4 m behind the net: call the ball early, pass to the setter target 1 m off the net and then attack. Your partner owns the right half. If we win the rally your partner serves next.",
+              "de": "Dir gehört die linke Feldhälfte, etwa 5,4 m hinter dem Netz: Rufe den Ball früh, spiele zum Zuspielziel 1 m vom Netz und greife dann an. Deinem Partner gehört die rechte Hälfte. Gewinnen wir den Ballwechsel, schlägt dein Partner als Nächster auf."
+            },
+            "P2": {
+              "en": "You own the right half of the court, about 5.4 m behind the net: call the ball early, pass to the setter target 1 m off the net and then attack. Your partner owns the left half. If we win the rally you serve next.",
+              "de": "Dir gehört die rechte Feldhälfte, etwa 5,4 m hinter dem Netz: Rufe den Ball früh, spiele zum Zuspielziel 1 m vom Netz und greife dann an. Deinem Partner gehört die linke Hälfte. Gewinnen wir den Ballwechsel, schlägst du als Nächster auf."
+            }
+          },
+          "serve": {
+            "P2": {
+              "en": "You serve from the service zone behind the end line. After the serve you run in as defender behind your blocker.",
+              "de": "Du schlägst aus der Aufschlagzone hinter der Grundlinie auf. Nach dem Aufschlag läufst du als Abwehrspieler hinter deinen Blocker."
+            },
+            "P1": {
+              "en": "You stand at the net as blocker and give your partner a hand signal behind your back before the serve (see the signals); after the serve you block at the net.",
+              "de": "Du stehst als Blocker am Netz und gibst deinem Partner vor dem Aufschlag ein Handzeichen hinter dem Rücken (siehe Handzeichen); nach dem Aufschlag blockst du am Netz."
+            }
+          }
+        }
+      }
+    ],
+    "switches": {
+      "base-defense": {
+        "blocker": {
+          "at": {
+            "x": -0.8,
+            "z": 0.0
+          },
+          "name": {
+            "en": "Blocker",
+            "de": "Blocker"
+          },
+          "why": {
+            "en": "You block at the net and take the line or the angle as signalled; the signal tells your partner what is open behind you.",
+            "de": "Du blockst am Netz und nimmst Linie oder Diagonale, wie signalisiert; das Zeichen sagt deinem Partner, was hinter dir offen ist."
+          }
+        },
+        "defender": {
+          "at": {
+            "x": -5.8,
+            "z": 0.0
+          },
+          "name": {
+            "en": "Defender",
+            "de": "Abwehrspieler"
+          },
+          "why": {
+            "en": "You dig behind the block: cover what the block leaves open and call the ball that falls short of you.",
+            "de": "Du verteidigst hinter dem Block: Decke ab, was der Block offenlässt, und rufe den Ball, der vor dir fällt."
+          }
+        }
+      },
+      "transition": {
+        "setter": {
+          "at": {
+            "x": -1.2,
+            "z": 0.6
+          },
+          "name": {
+            "en": "Release to set",
+            "de": "Start zum Zuspiel"
+          },
+          "why": {
+            "en": "The partner of the player who touched the ball first moves to the net to set.",
+            "de": "Der Partner des Spielers, der den Ball zuerst berührt hat, läuft zum Netz, um zu stellen."
+          }
+        },
+        "hitter": {
+          "at": {
+            "x": -4.2,
+            "z": -1.8
+          },
+          "name": {
+            "en": "Approach start",
+            "de": "Anlaufstart"
+          },
+          "why": {
+            "en": "After the pass or the dig you step off the net and start the approach so that you arrive at speed.",
+            "de": "Nach Annahme oder Abwehr gehst du vom Netz weg und startest den Anlauf, damit du mit Tempo ankommst."
+          }
+        }
+      },
+      "attack": {
+        "setter": {
+          "at": {
+            "x": -1.0,
+            "z": 0.6
+          },
+          "name": {
+            "en": "Set",
+            "de": "Zuspiel"
+          },
+          "why": {
+            "en": "Set the ball 0.5 to 1 m off the net to the hitter; in beach volleyball a hand set is judged strictly, so use the bump set when the pass is low.",
+            "de": "Spiele den Ball 0,5 bis 1 m vom Netz zum Angreifer; im Beachvolleyball wird das Pritschen streng beurteilt, also baggere, wenn der Pass tief ist."
+          }
+        },
+        "hitter": {
+          "at": {
+            "x": -1.5,
+            "z": -1.6
+          },
+          "name": {
+            "en": "Attack",
+            "de": "Angriff"
+          },
+          "why": {
+            "en": "Hit hard only if the block is not ready; otherwise place the ball or play a shot into the open court.",
+            "de": "Schlage nur hart, wenn der Block nicht bereit ist; sonst platziere den Ball oder spiele einen Lob ins freie Feld."
+          }
+        }
+      }
+    },
+    "sideSwitch": {
+      "everyPointsSets1And2": 7,
+      "everyPointsDecidingSet": 5
+    },
+    "signals": [
+      {
+        "id": "line",
+        "gesture": {
+          "en": "One finger behind the back",
+          "de": "Ein Finger hinter dem Rücken"
+        },
+        "meaning": {
+          "en": "I block the line; you defend the angle (cross court).",
+          "de": "Ich blocke die Linie; du verteidigst die Diagonale."
+        }
+      },
+      {
+        "id": "angle",
+        "gesture": {
+          "en": "Two fingers behind the back",
+          "de": "Zwei Finger hinter dem Rücken"
+        },
+        "meaning": {
+          "en": "I block the angle (cross court); you defend the line.",
+          "de": "Ich blocke die Diagonale; du verteidigst die Linie."
+        }
+      },
+      {
+        "id": "no-block",
+        "gesture": {
+          "en": "Closed fist behind the back",
+          "de": "Geschlossene Faust hinter dem Rücken"
+        },
+        "meaning": {
+          "en": "I do not block: I drop off the net and we defend the whole court.",
+          "de": "Ich blocke nicht: Ich gehe vom Netz weg und wir verteidigen das ganze Feld."
+        }
+      },
+      {
+        "id": "read",
+        "gesture": {
+          "en": "Open hand behind the back",
+          "de": "Offene Hand hinter dem Rücken"
+        },
+        "meaning": {
+          "en": "Read block: I decide with the set whether to block line or angle; you adapt late.",
+          "de": "Read-Block: Ich entscheide mit dem Zuspiel, ob ich Linie oder Diagonale blocke; du passt dich spät an."
+        }
+      }
+    ],
+    "sources": [
+      "fivb-beach-2025",
+      "coaching-convention"
+    ]
+  }
+}

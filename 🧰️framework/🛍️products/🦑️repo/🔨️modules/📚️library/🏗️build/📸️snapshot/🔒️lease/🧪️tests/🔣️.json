@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "scenarios": [
+    {"name": "free lease", "owner": "none", "reentrant": true, "expect": "taken"},
+    {"name": "lease of a dead process", "owner": "dead", "reentrant": true, "expect": "taken"},
+    {"name": "lease without an owner file", "owner": "corrupt", "reentrant": true, "expect": "taken"},
+    {"name": "lease of a live other process", "owner": "live", "reentrant": true, "expect": "busy"},
+    {"name": "own lease, reentrant", "owner": "self", "reentrant": true, "expect": "taken"},
+    {"name": "own lease, exclusive", "owner": "self", "reentrant": false, "expect": "busy"}
+  ]
+}

@@ -5845,17 +5845,27 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 1,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 2.0,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "lift": {
+        "dy": 0.05
+       }
+      }
      },
      {
       "t": 3,
       "pose": "carried",
-      "ease": "smooth",
+      "ease": "in",
       "bones": {
        "carcass": {
         "angleDeg": 0
@@ -5863,9 +5873,19 @@
       }
      },
      {
+      "t": 4.0,
+      "pose": "carried",
+      "ease": "out",
+      "bones": {
+       "carcass": {
+        "angleDeg": 2.5
+       }
+      }
+     },
+     {
       "t": 5,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 6,

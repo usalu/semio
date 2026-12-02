@@ -7,7 +7,7 @@
     "pointerBytes": 65536
   },
   "current": {
-    "profileId": "local-stdio-gis-open-v1",
+    "profileId": "local-stdio-stdio-text-gis-open-v1",
     "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "bundleSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "publicationRevision": "1"

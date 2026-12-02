@@ -20,7 +20,7 @@ pub struct ShellRefreshSections {
 /// section read is a guest turn, so the settle lane hands them off ([`ShellState::advance_owed_refresh`])
 /// and the frame loop keeps building frames while they run; the refresh that consumes them then only
 /// applies documents ([`ShellState::refresh_ui_rendered`]).
-pub async fn render_refresh_detached(program: ProgramBridgeEntry, instance_id: u32, jobs: Vec<(String, String, ViewModel)>, sections: ShellRefreshSections, panel_view: ViewModel, view_state: ViewModel) -> ShellRenderedRefresh {
+pub async fn render_refresh_detached(program: ProgramBridgeEntry, instance_id: u32, jobs: Vec<(String, String, semio_renderer_wgpu_shell_session::LiveViewState)>, sections: ShellRefreshSections, panel_view: semio_renderer_wgpu_shell_session::LiveViewState, view_state: semio_renderer_wgpu_shell_session::LiveViewState) -> ShellRenderedRefresh {
     let mut rendered = ShellRenderedRefresh::empty(instance_id);
     for (surface_id, body_key, view) in jobs {
         let mut effects = Vec::new();

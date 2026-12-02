@@ -89,7 +89,7 @@ fn system_response(site: &Site, building: &En1998Building, system: &super::model
             let (cs_x, cs_y, _) = wall_plan::stiffness_centre_of(&building.members, s);
             if along_y { (s.centre_of_mass_x_m - cs_x).abs() } else { (s.centre_of_mass_y_m - cs_y).abs() }
         }).fold(0.0_f64, f64::max);
-        part_1::torsion_amplification(0.5 * plan.max(1e-9) + e0, plan.max(1e-9))
+        part_1::torsion_amplification(0.5 * plan.max(1e-9) + e0 + building.accidental_eccentricity_ratio.max(0.0) * plan, plan.max(1e-9))
     } else {
         1.0
     };

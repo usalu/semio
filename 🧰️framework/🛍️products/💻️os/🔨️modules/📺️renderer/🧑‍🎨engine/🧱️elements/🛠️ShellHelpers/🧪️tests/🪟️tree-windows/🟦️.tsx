@@ -74,6 +74,38 @@ function hostFor(openStates: Readonly<Record<string, boolean>>, sink: { readonly
 
 //#region ⏱️Scheduling
 describe("🪟️ tree window scheduler", () => {
+  it("coalesces resource switches without delaying ordinary actions or reviving reset work", async () => {
+    const snapshots: unknown[] = [];
+    const scheduler = createTreeWindowSchedulerV1({ refresh: () => snapshots.push(scheduler.viewStateFields().treeWindows ?? []) });
+    const first = "framework.resource.v1.0000000000000001.0000000000000002.4";
+    const second = "framework.resource.v1.0000000000000003.0000000000000004.4";
+    scheduler.setFormPage("body", first, 1);
+    expect(snapshots).toEqual([]);
+    await Promise.resolve();
+    expect(snapshots).toEqual([[{ bodyKey: "body", nodeKey: first, offset: 1, rows: 1 }]]);
+    scheduler.settled("body");
+    scheduler.setFormPage("body", first, 0);
+    scheduler.setFormPage("body", second, 1);
+    expect(snapshots).toHaveLength(1);
+    await Promise.resolve();
+    expect(snapshots[1]).toEqual([{ bodyKey: "body", nodeKey: second, offset: 1, rows: 1 }]);
+    scheduler.setFormPage("body", second, 2);
+    scheduler.settled("body");
+    expect(snapshots).toHaveLength(2);
+    await Promise.resolve();
+    expect(snapshots[2]).toEqual([{ bodyKey: "body", nodeKey: second, offset: 2, rows: 1 }]);
+    scheduler.settled("body");
+    scheduler.setFormPage("body", second, 0);
+    scheduler.reset();
+    await Promise.resolve();
+    expect(snapshots).toHaveLength(3);
+    scheduler.setFormPage("body", "ordinary-form", 1);
+    expect(snapshots).toHaveLength(4);
+    scheduler.settled("body");
+    scheduler.setOpen("body", "section", true);
+    expect(snapshots).toHaveLength(5);
+  });
+
   it("reads current disclosure state through a stable body channel", () => {
     const law = reportsFixture.disclosure;
     let open: Readonly<Record<string, boolean>> = {};

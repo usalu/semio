@@ -1,0 +1,2975 @@
+{
+  "title": "Natural Motion Across the Staffage Catalog",
+  "emoji": "🎞️",
+  "status": "closed",
+  "description": "Audit and repair unnatural motion across every staffage asset and authored clip, including pose transitions, contacts, loops, and 2D and 3D playback across eligible scales and styles. Verify the complete live catalog with native measurements and visual review.",
+  "summary": "Reviewed all 382 staffage assets and 1,009 clips and corrected motion, support contacts, wheeled travel, breathing surfaces, ground grades and playback. Verified 3,983 contact spans, all 1,910 renditions, 51,984 styled drawings, 825 loop boundaries and end-to-end volleyball playback. See motion-status.md for coverage and export limits.",
+  "goal": "animate",
+  "sessions": [
+    "c8f58b75-4819-40cf-bba3-ff77d44e42ed"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-02 00:43:06",
+      "author": "",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "",
+      "prompt": "Audit and repair unnatural motion across every staffage asset and authored clip, including pose transitions, contacts, loops, and 2D and 3D playback across eligible scales and styles. Verify the complete live catalog with native measurements and visual review.",
+      "llm": "codex",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-02 03:26:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a849835cc0c7cc2d9bd40783d9a7870efcf8120f",
+      "summary": "Reviewed all 382 staffage assets and 1,009 clips and corrected motion, support contacts, wheeled travel, breathing surfaces, ground grades and playback. Verified 3,983 contact spans, all 1,910 renditions, 51,984 styled drawings, 825 loop boundaries and end-to-end volleyball playback. See motion-status.md for coverage and export limits.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-acceleration.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-body-clearance.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-bound.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-clearance.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-contact-check.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-contact-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-cow-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-easing.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-motion-review.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-motion-sheets.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-motion.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-rhythm.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-rig.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-sole-clearance.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-swing.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-transfer-fit.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-transfer-geometry.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-transfer-limits.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-transfer-mesh.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-transfer-probe.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-transfer-review.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-transfers.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-udder-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/animal-volume-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/basket-reach-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/basket-reach.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/basket-reach.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/basket-wall-intersections.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-attack-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-crossover-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-dive-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-dive-hit.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-drawing-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-gait-travel.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-jump-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-model-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-motion-results.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-pass-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-positioning-travel.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-ready-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-recovery-footing.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-running-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/beach-standing-actions.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/breath-support-audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/breath-support-probe.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/broom-contact-audit.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/bus-style-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/bus-style-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/carried-child-stance.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/catalog-motion-validation.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/catalog-styled-motion.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/catalog-volume-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/child-jump-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/contact-model-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/contact-rendition-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/cow-swing-clearance.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/diurnal-motion-probe.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/doe-torso-junctions.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/football-shot-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/football-shot-review.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/football-shot-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/football-shot.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/fridge-wheel-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/fridge-wheel.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/fridge-wheel.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/ground-datum-audit.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/ground-motion.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/ground-schema-audit.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/hand-vehicle-model-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-gallery-audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-motion-checks.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-motion-validation.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-motion.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-motion.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-tool-model.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-wheel-expected.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-wheel-rendition.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-wheel-secondary.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-wheel-travel-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-wheel-travel-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-wheel-travel.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/human-wheel-travel.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/indoor-action-events.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/indoor-action-events.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/indoor-action-results.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/indoor-drawing-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/indoor-hand-lod.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/indoor-volleyball-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/indoor-volume-findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/jackhammer-rock-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/joint-travel-comparison.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/joint-travel.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/loop-root-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/mechanical-contact-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/mechanical-contacts.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/mechanical-motion-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/mechanical-motion.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/mechanical-motion.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/mechanical-support-scan.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/mechanical-travel.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/mechanical-vegetation-gallery.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/mechanical-wheel-motion.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/motion-audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/motion-engine.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/motion-scan.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/motion-sheet.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/motion-status.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/multi-axis-joints.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/neutral-loop-motion.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/parked-support-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/parked-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/pregnant-rest-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/projectile-motion.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/respiratory-modeling-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/respiratory-modeling.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/respiratory-modeling.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/respiratory-projection.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/respiratory-validation.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/ridden-and-pushed-support.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/ride-model.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/ride-support-mesh.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/ride-support-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/ride-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/skate-model-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/skate-ollie-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/skate-push-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/skateboarder-ollie.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/standing-work-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/static-work-fit.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/static-work-review.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/static-work-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/static-work-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/stretching-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/suitcase-model-replay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/suitcase-tilt-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/suitcase-wheel-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/suitcase-wheel-tread.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/suitcase-wheel.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/support-contact-screen.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/support-ik.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/supported-carry-rest.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/sweep-and-crutches-mesh.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/sweep-and-crutches-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/sweep-and-crutches.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/sweep-and-crutches.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vegetation-motion.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vegetation-phase-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vegetation-phase.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vehicle-stand-model.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vehicle-stand-mount.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vehicle-stand-vectors.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vehicle-stand.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vehicle-support-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vehicle-support.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/vehicles-motion.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/volleyball-body-continuity.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/volleyball-breath-support.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/volleyball-ground-wash.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/volleyball-renditions.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/volleyball-respiration.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/volleyball-surface-extent.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/volleyball-transport-contact.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/volleyball-transport.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/walking-contact-transitions.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/wall-release-step.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/wheel-roll.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/wheelchair-castor-radius.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/world-placement.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/🎫️ticket.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/NATURAL-MOTION-ACROSS-THE-STAFFAGE-CATALOG/📌️important/📝️.md"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🔨️modules/🎬️rally/📋️clips/🧮️derive/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🔨️modules/🧍️figures/🏃️travel/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🔨️modules/🧍️figures/🏗️compile/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🔨️modules/🧍️figures/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🗂️catalog/🎞️clips/🧮️derived/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🧪️tests/🎞️clip-contract/🐍️.py"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🧪️tests/🎞️clip-contract/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🧪️tests/🎞️clip-contract/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🧪️tests/🧍️figure-sampler/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🧪️tests/🧍️figure-sampler/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🧫️fixtures/🎬️rally-choreo/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏐️volleyball/🧫️fixtures/🎬️rally/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/⏱️clock/🏁️frames/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/⏱️clock/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/⏱️clock/🧱️core/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌊️flow/🖥️stage/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌊️flow/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🎛️viewer/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📍️placed/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔎️search/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/🎞️clips/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🏭️prepare/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/📤️exports/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🖥️stage/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧍️figure/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧩️element/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧮️pipeline/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/⏱️clock-determinism/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/⏱️clock-determinism/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🌊️flow/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🌊️flow/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-view/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/📦️packages/🟦️typescript/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎞️animation/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎨️depiction/🏗️structural-view/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎨️depiction/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎨️depiction/🧊️axonometric/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/💨️transport/🌊️flow/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/💨️transport/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/💨️transport/🫁️respiration/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎞️frames/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎭️cast/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🔗️contracts/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🎭️styles/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🦴️rig/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/🎞️clips/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/🦴️skeleton/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧮️evaluation/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/agave/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/apple-tree/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/atlas-cedar/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/bamboo-clump/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/banana-plant/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/banana-plant/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/black-alder/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/black-locust/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/boxwood-ball/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/cherry-laurel/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/common-ash/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/common-lilac/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/common-reed/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/common-reed/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/crab-apple/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/date-palm/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/dawn-redwood/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-oak/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-yew/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-beech/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-larch/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fiddle-leaf-fig/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/field-maple/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fig-tree/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ginkgo/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/grapevine-row/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/grapevine-row/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hawthorn/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hornbeam-hedge/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hornbeam-hedge/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/horse-chestnut/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hosta-clump/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hydrangea/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/italian-cypress/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ivy-on-trellis/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-cherry/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-maple/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lombardy-poplar/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/london-plane-pollarded/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/maize-row/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/maize-row/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/miscanthus-grass/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/miscanthus-grass/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/multi-stem-birch/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/multi-stem-birch/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/norway-maple/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/norway-spruce/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/olive-tree/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/pampas-grass/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/pampas-grass/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/potted-monstera/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/prickly-pear/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/privet-hedge/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/privet-hedge/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/red-oak/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rhododendron/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rosemary-bush/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rosemary-bush/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/saguaro-cactus/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/saucer-magnolia/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/scots-pine/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/small-leaved-lime/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/snake-plant/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/stone-pine/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sunflower/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sunflower/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sweetgum/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sycamore-maple/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/tree-fern/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/tree-fern/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/tulip-tree/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/windmill-palm/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/windmill-palm/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/wisteria-pergola/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/wisteria-pergola/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/yucca/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/concrete-mixer-truck/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/diesel-generator/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/evaporative-humidifier/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/evaporative-humidifier/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/excavator/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/expansion-valve/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/finned-heat-exchanger/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/forklift/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/heat-pump-outdoor-unit/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/oil-pumpjack/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/plate-heat-exchanger/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/scissor-lift/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/scroll-compressor/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/solar-thermal-collector/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/sorption-wheel/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/tower-crane/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/tower-crane/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏗️machinery/wheel-loader/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/dairy-cow/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/dairy-cow/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/dairy-cow/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/dairy-cow/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/dairy-cow/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/dairy-cow/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/domestic-cat/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/domestic-cat/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/domestic-cat/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/domestic-cat/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/domestic-cat/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/domestic-cat/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/goat/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/goat/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/goat/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/goat/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/goat/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/goat/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/hedgehog/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/hedgehog/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/hedgehog/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/hedgehog/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/hedgehog/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/hedgehog/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/herring-gull/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/herring-gull/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/herring-gull/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/herring-gull/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/herring-gull/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/herring-gull/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/horse/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/horse/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/horse/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/horse/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/horse/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/horse/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/labrador-dog/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/labrador-dog/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/labrador-dog/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/labrador-dog/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/labrador-dog/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/labrador-dog/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/mallard-duck/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/mallard-duck/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/mallard-duck/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/mallard-duck/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/mallard-duck/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/mallard-duck/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/pig/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/pig/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/pig/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/pig/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/pig/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/pig/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/pigeon/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/pigeon/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-fox/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-fox/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-fox/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-fox/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-fox/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-fox/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-squirrel/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-squirrel/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-squirrel/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-squirrel/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-squirrel/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/red-squirrel/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/roe-deer/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/roe-deer/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/roe-deer/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/roe-deer/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/roe-deer/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/roe-deer/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/sheep/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/sheep/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/sheep/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/sheep/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/sheep/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/sheep/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/barista/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/basketball-player/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/basketball-player/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/basketball-player/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/basketball-player/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/basketball-player/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/basketball-player/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/beach-volleyball-player/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/beach-volleyball-player/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/beach-volleyball-player/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/beach-volleyball-player/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/beach-volleyball-player/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/beach-volleyball-player/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/child-on-kick-scooter/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/child-on-kick-scooter/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/child-on-kick-scooter/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/child-on-kick-scooter/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/construction-worker-with-shovel/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/construction-worker-with-shovel/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/construction-worker-with-shovel/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/construction-worker-with-shovel/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/construction-worker-with-shovel/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/construction-worker-with-shovel/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/courier-with-hand-truck/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/cyclist/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/cyclist/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/cyclist/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/dancer/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/dancer/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/dancer/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/dancer/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/dancer/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/dancer/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/doctor-with-clipboard/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/e-scooter-rider/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/e-scooter-rider/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/e-scooter-rider/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/e-scooter-rider/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/e-scooter-rider/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/e-scooter-rider/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-person-knitting/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-person-knitting/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-person-knitting/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-person-knitting/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-person-knitting/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-person-knitting/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-with-cane/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-with-cane/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-with-cane/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-with-cane/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-with-cane/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/elderly-with-cane/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/hiker-with-trekking-poles/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/hiker-with-trekking-poles/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/hiker-with-trekking-poles/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/hiker-with-trekking-poles/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/hiker-with-trekking-poles/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/hiker-with-trekking-poles/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/jogger/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/jogger/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/jogger/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/jogger/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/jogger/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/jogger/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/kneeling-gardener/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/kneeling-gardener/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/kneeling-gardener/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/kneeling-gardener/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/kneeling-gardener/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/kneeling-gardener/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/leaning-person/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/leaning-person/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/leaning-person/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/leaning-person/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/leaning-person/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/leaning-person/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/mobility-scooter-user/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/mobility-scooter-user/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/mobility-scooter-user/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/mobility-scooter-user/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/mobility-scooter-user/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/mobility-scooter-user/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/nurse-walking/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/office-worker-carrying-laptop/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/painter-at-easel/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-carrying-toddler/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-carrying-toddler/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-carrying-toddler/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-carrying-toddler/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-carrying-toddler/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-carrying-toddler/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-child-on-shoulders/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-child-on-shoulders/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-child-on-shoulders/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-child-on-shoulders/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-child-on-shoulders/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-child-on-shoulders/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-stroller/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-stroller/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-stroller/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-stroller/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-stroller/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/parent-with-stroller/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/patient-with-iv-pole/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-carrying-ladder/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-carrying-shopping-bags/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-checking-watch/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-cooking/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-drinking-coffee/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-eating-standing/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-hanging-laundry/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-hanging-laundry/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-hanging-laundry/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-hanging-laundry/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-hanging-laundry/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-hanging-laundry/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-in-rain-poncho/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-in-winter-coat/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-in-winter-coat/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-on-crutches/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-on-crutches/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-on-crutches/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-on-crutches/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-on-crutches/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-on-crutches/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-pushing-bicycle/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-pushing-bicycle/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-pushing-bicycle/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-pushing-bicycle/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-pushing-bicycle/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-pushing-bicycle/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-queuing/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-signing/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-stretching/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-stretching/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-sweeping/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-sweeping/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-sweeping/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-sweeping/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-sweeping/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-sweeping/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-taking-selfie/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-arm-sling/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-guide-dog/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-rollator/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-rollator/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-umbrella/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-umbrella/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-umbrella/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-umbrella/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-umbrella/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-umbrella/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/person-with-white-cane/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/photographer-with-camera/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/photographer-with-camera/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/photographer-with-camera/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/photographer-with-camera/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/photographer-with-camera/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/photographer-with-camera/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/picnicker-sitting-on-ground/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/picnicker-sitting-on-ground/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/picnicker-sitting-on-ground/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/picnicker-sitting-on-ground/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/picnicker-sitting-on-ground/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/picnicker-sitting-on-ground/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/postal-carrier/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/pregnant-person/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/pregnant-person/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/presenter-at-flipchart/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/presenter-at-flipchart/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/presenter-at-flipchart/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/presenter-at-flipchart/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/presenter-at-flipchart/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/presenter-at-flipchart/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/runner-with-blade-prosthesis/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/running-child/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/running-child/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/schoolchild-with-backpack/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-guitarist/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-guitarist/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-guitarist/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-guitarist/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-guitarist/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-guitarist/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-office-worker/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-office-worker/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-office-worker/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-office-worker/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-office-worker/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-office-worker/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-reader/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-reader/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-reader/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-reader/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-reader/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/seated-reader/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/skateboarder/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/skateboarder/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sleeping-person/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sleeping-person/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sleeping-person/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sleeping-person/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sleeping-person/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sleeping-person/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/standing-adult/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/standing-adult/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/standing-desk-worker/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/standing-phone-user/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/standing-violinist/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sunbather-on-towel/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sunbather-on-towel/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sunbather-on-towel/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sunbather-on-towel/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sunbather-on-towel/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/sunbather-on-towel/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/surveyor-with-total-station/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/teenager-with-headphones/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tennis-player/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tennis-player/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tennis-player/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tennis-player/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tennis-player/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tennis-player/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tour-guide/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tour-guide/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tour-guide/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tour-guide/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tour-guide/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/tour-guide/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/traveller-with-rolling-suitcase/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/traveller-with-rolling-suitcase/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/traveller-with-rolling-suitcase/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/traveller-with-rolling-suitcase/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/traveller-with-rolling-suitcase/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/traveller-with-rolling-suitcase/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/volleyball-player/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/volleyball-player/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/volleyball-player/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/volleyball-player/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/volleyball-player/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/volleyball-player/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/waiter-with-tray/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/waiter-with-tray/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/walking-commuter/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/walking-toddler/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/walking-toddler/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/waving-person/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/wheelchair-user/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/wheelchair-user/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-carrying-box/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-carrying-box/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-carrying-box/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-carrying-box/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-carrying-box/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-carrying-box/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-with-jackhammer/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-with-jackhammer/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-with-jackhammer/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-with-jackhammer/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-with-jackhammer/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-with-jackhammer/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/worker-with-pallet-jack/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/ceiling-diffuser/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/circulation-pump/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/decentralised-hrv-fan/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/desktop-monitor/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/duct-fan/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/electric-fan-heater/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/electric-fan-heater/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/electric-kettle/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/electric-kettle/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/electricity-meter/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/electricity-meter/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/gas-boiler/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/gas-boiler/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/gas-hob/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/gas-meter/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/gas-meter/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/hot-water-cylinder/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/kitchen-extractor-hood/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/kitchen-extractor-hood/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/laptop/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/laptop/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/mvhr-unit/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/mvhr-unit/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/pendant-lamp/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/room-thermostat/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/room-thermostat/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/server-rack/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/server-rack/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/shower-head/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/shower-head/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/split-ac-indoor-unit/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/thermostatic-radiator-valve/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/toaster/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/toaster/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/tower-server/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/tower-server/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-crt-television/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-crt-television/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-dishwasher/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-dishwasher/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-electric-bass-and-cabinet/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-electric-cooker/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-electric-guitar-and-combo/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-electronic-drum-kit/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-electronic-drum-kit/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-electronic-organ/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-floor-lamp/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-fridge-freezer/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-fridge-freezer/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-fridge-freezer/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-fridge-freezer/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-fridge-freezer/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-fridge-freezer/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-microwave-oven/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-microwave-oven/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-oil-filled-radiator/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-sewing-machine/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-stage-piano/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-stage-piano/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-tumble-dryer/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-tumble-dryer/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/used-washing-machine/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/vacuum-cleaner/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/vacuum-cleaner/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/cargo-bike/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bicycle/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bicycle/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bicycle/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bicycle/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bicycle/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bicycle/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bus/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bus/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bus/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bus/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bus/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-bus/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-car/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/city-car/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/delivery-van/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/electric-kick-scooter/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/motor-scooter/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/motor-scooter/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/motor-scooter/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/motor-scooter/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/motor-scooter/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/motor-scooter/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/tram/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🚜️vehicles/vintage-car-1929/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/bar-stool/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/bookshelf/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/cafe-chair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/dining-table/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/folding-deck-chair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/height-adjustable-desk/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/office-swivel-chair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/operating-table/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/park-bench/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/picnic-table/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/single-bed/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/three-seat-sofa/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-baby-cot/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-baby-cot/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-backrest-park-bench/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-bedside-table/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-beer-garden-set/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-bentwood-dining-chairs/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-bunk-bed/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-chess-table/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-chest-of-drawers/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-chest-of-drawers/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-coat-stand/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-coffee-table/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-coffee-table/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-concrete-bench-block/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-concrete-bench-block/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-corner-sofa/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-double-bed/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-extendable-dining-table/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-folding-bookcase-ladder/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-high-chair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-hinged-wardrobe/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-hinged-wardrobe/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-kitchen-base-cabinet/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-park-armchair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-recliner-chair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-shoe-cabinet/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-sun-lounger-bench/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-tree-surround-bench/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-tv-sideboard/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-tv-sideboard/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-wall-unit/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-wall-unit/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-wingback-armchair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🛋️furniture/used-writing-desk/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/cantilever-balcony/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/curtain-wall-bay/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/etics-brick-wall-12/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/etics-brick-wall-30/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/external-venetian-blind/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/glass-balustrade/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/glulam-beam/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/masonry-wall-with-lintel/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/panel-radiator/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/panel-radiator/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-brick-pallet/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-cast-iron-column/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-cast-iron-column/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-cobblestone-bag/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-concrete-wall-panel/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-floorboard-stack/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-glulam-girder/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-glulam-girder/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-granite-kerbs/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-hollow-core-slab/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-hollow-core-slab/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-lattice-girder/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-oak-beam/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-parquet-crate/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-paving-slab-pallet/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-precast-stair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-rafter-bundle/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-roof-tile-pallet/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-sandstone-window-surround/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-steel-column/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-steel-i-beam/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-steel-stair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-steel-stair/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-stone-steps/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-timber-roof-truss/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-timber-roof-truss/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-trapezoidal-sheet-stack/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/reclaimed-trapezoidal-sheet-stack/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/sectional-garage-door/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/sliding-door/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/solid-brick-wall-1960/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/spiral-stair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/stair-flight/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/steel-column/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/tied-canopy/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/tilt-window/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-air-water-heat-pump-monobloc/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-brine-water-heat-pump/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-buffer-storage-tank/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-cast-iron-sectional-boiler/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-district-heating-substation/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-district-heating-substation/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-dry-rotor-inline-pump/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-expansion-vessels/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-expansion-vessels/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-forced-draught-oil-burner/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-insulated-copper-coils/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-panel-radiator-pallet/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-pellet-boiler/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-radiant-ceiling-strip/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-steel-oil-storage-tanks/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-steel-pipe-rack/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-towel-radiator/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-trench-convector/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-underfloor-heating-manifold/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-wall-hung-gas-boiler/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/wheelchair-ramp/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/beach-volleyball-court/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/beach-volleyball-court/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/beach-volleyball/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/bicycle-stand/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/chalkboard/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/charcoal-grill/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/charcoal-grill/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/cooking-pot/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/drinking-fountain/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/drinking-fountain/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/market-parasol/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/patio-heater/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/patio-heater/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/playground-swing/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/retractable-bollard/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/shopping-trolley/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/stepladder/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/storage-crate-stack/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/street-lamp/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/tealight/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-accordion/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-baby-grand-piano/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-baby-grand-piano/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-basketball-hoop/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-basketball-hoop/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-bathtub/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-bicycle-shelter/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-bollard-light/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-bubbler-stone-fountain/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-cello/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-classical-guitar/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-classical-guitar/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-climbing-net-pyramid/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-concert-harp/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-concrete-table-tennis/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-djembe-and-cajon/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-dog-waste-station/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-double-bass/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-double-bass/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-double-swing/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-drum-kit/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-drum-kit/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-football-goal/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-football-goal/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-football-goal/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-football-goal/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-football-goal/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-harmonium/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-litter-bin-post/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-marching-snare-and-bass-drum/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-moving-boxes/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-outdoor-fitness-station/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-park-lantern/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-park-noticeboard/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-playground-roundabout/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-pump-drinking-fountain/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-recycling-bin-cluster/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-sandpit-digger/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-seesaw/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-slide-tower/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-spring-rocker/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-steel-string-acoustic-guitar/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-timpani-pair/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-trumpet/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-upright-piano/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-viola/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-violin/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-violin/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-washbasin-vanity/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-water-play-table/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-wayfinding-signpost/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-wc-pan-cistern/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-xylophone/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/volleyball-court/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/volleyball-net-system/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/volleyball/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/waste-bin/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌊️smooth-continuity/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌊️smooth-continuity/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎞️clip-sampling/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎞️frame-timing/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎬️playback-clock/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎬️playback-clock/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎭️cast-export/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎭️style-schema/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️model-skeleton/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️model-skeleton/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️solid-sweep/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️solid-sweep/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧮️evaluation-state/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧮️evaluation-state/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🌊️smooth-continuity/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🎞️clip-sampling/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🎬️playback-clock/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🎭️style-schema/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🧊️model-skeleton/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🧊️solid-sweep/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🧮️evaluation-state/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/✅️validation/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🕹️controller/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🧪️tests/🕹️controller/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🧫️fixtures/🧱️rig/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🦴️mechanism/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧪️tests/🎞️pose-animation/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧫️fixtures/✅️validation/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧫️fixtures/🎞️pose-animation/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧬️schema/🟦️.ts"
+        }
+      ]
+    }
+  ]
+}

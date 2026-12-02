@@ -1,5 +1,6 @@
 /** 🦀️ Resolves Cargo and Go manifests, native dependency closures, mounted Rust Source and native generator preparation. */
 import { createHash } from "node:crypto";
+import { selectGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
 import { dirname, isAbsolute, sep, join, relative, resolve } from "node:path";
 import { memoizedObservedComputationV1, memoizedFileRecord, observedSourceAnalysisV1, observedFs, observedFieldV1, jsonPointerValueV1, registerFieldExtractorV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { cargoInheritedAliasesV1, cargoManifestProjectionV1, cargoWorkspaceDependenciesV1, cargoWorkspaceMarkerV1 } from "./📐️projection/🟨️.mjs";
@@ -314,8 +315,7 @@ export function nativeDependencyRoots(root, workspaceRoot, tests = false, cache 
 /** 🧬️ Selects declared generators across Cargo's compilation closure without scheduling native dependencies twice. */
 export function nativePreparation(root, workspaceRoot, contracts, tests = false, cache = new Map(), closures = new Map()) {
   const roots = new Set(nativeDependencyRoots(root, workspaceRoot, tests, cache, closures));
-  return Object.values(contracts).filter((contract) => {
-    if (!contract.nativeConsumers?.some((path) => roots.has(path))) return false;
+  return selectGeneratorContractsV1(contracts, "native-consumed-by", [...roots].sort()).filter((contract) => {
     if (contract.ownership !== "owned" || !contract.target) throw new Error(`Native prerequisite needs an owned generator: ${root}`);
     return true;
   }).sort((a, b) => a.target.localeCompare(b.target));
@@ -325,7 +325,7 @@ export function nativePreparation(root, workspaceRoot, contracts, tests = false,
 export function withNativePreparation(project, workspaceRoot, contracts, cache = new Map(), projectsByRoot = new Map(), closures = new Map()) {
   const nativeRoot = project.metadata?.nativeRoot ?? project.root, manifest = join(workspaceRoot, nativeRoot, "Cargo.toml");
   if (!existsSync(manifest) || !readToml(manifest).package) return project;
-  const generatorTargets = new Set(Object.values(contracts).flatMap((contract) => [contract.target, contract.previewTarget, contract.checkTarget]));
+  const generatorTargets = new Set(selectGeneratorContractsV1(contracts, "targets-of-project", project.name).flatMap((contract) => [contract.target, contract.previewTarget, contract.checkTarget]));
   const plans = new Map();
   for (const [name, target] of Object.entries(project.targets)) {
     const execution = targetExecutionKindV1(target);

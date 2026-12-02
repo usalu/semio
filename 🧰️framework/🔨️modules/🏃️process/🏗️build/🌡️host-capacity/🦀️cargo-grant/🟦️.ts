@@ -1,4 +1,5 @@
-import {existsSync,readFileSync}from"node:fs";
+import {createHash}from"node:crypto";
+import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync}from"node:fs";
 import {dirname,join}from"node:path";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
@@ -96,4 +97,21 @@ export function readCargoPinnedToolchainV1(directory:string,triple:string=cargoH
 export function cargoGrantEnvironmentV1(jobs:number,environment:Readonly<Record<string,string|undefined>>,directory:string,triple:string=cargoHostTripleV1()):Readonly<Record<string,string>>{
  const pinned=environment.RUSTUP_TOOLCHAIN===undefined?readCargoPinnedToolchainV1(directory,triple):null;
  return Object.freeze({[policy.jobsVariable]:String(jobs),...pinned===null?{}:{RUSTUP_TOOLCHAIN:pinned}});
+}
+
+/** 🧮️ The memory the process that orchestrates a Cargo build holds for a graph of `units` compilation units: the measured base plus the measured share per unit, with the margin, never under `fixedMegabytes` (the flat reservation of a small graph).
+ * @see ./🧪️tests/🟦️.ts */
+export function cargoOrchestrationMegabytesV1(fixedMegabytes:number,units:number|undefined):number{
+ const rule=policy.orchestration;
+ return units===undefined||!(units>0)?fixedMegabytes:Math.max(fixedMegabytes,Math.ceil((rule.baseMegabytes+units*rule.perUnitKilobytes/1024)*(10000+rule.marginBasisPoints)/10000));
+}
+
+const hintPath=(directory:string,lineage:readonly string[]):string=>join(directory,policy.orchestration.hintDirectory,createHash("sha256").update(lineage.join("\n")).digest("hex").slice(0,32)+".json");
+/** 📝️ Remembers the unit count of the graph an invocation class just planned, so the next admission of the class reserves what the graph needs; best effort, never fails a build. */
+export function writeCargoUnitsHintV1(directory:string,lineage:readonly string[],units:number):void{
+ try{const path=hintPath(directory,lineage),temporary=`${path}.${process.pid}.tmp`;mkdirSync(dirname(path),{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,units}));renameSync(temporary,path);}catch{}
+}
+/** 🔎️ The unit count the last plan of an invocation class had, undefined when none was remembered. */
+export function readCargoUnitsHintV1(directory:string,lineage:readonly string[]):number|undefined{
+ try{const value=JSON.parse(readFileSync(hintPath(directory,lineage),"utf8")) as {version?:number;units?:number};return value.version===1&&Number.isSafeInteger(value.units)&&value.units!>0?value.units:undefined;}catch{return undefined;}
 }

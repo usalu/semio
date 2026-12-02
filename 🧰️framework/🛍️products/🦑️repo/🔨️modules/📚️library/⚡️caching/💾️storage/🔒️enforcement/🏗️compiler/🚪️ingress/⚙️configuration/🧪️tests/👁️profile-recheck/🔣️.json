@@ -6,9 +6,13 @@
     "replacement": "{\"version\":1,\"opt\":\"s\"}",
     "cases": [
       { "id": "same descriptor Original retains captured policy", "producer": "descriptor-emitter", "pinned": true, "loaded": "initial", "edit": "after", "result": "accepted" },
-      { "id": "descriptor edit precedes initial capture", "producer": "descriptor-emitter", "pinned": true, "loaded": "initial", "edit": "before", "result": "stale" },
+      { "id": "pinned descriptor Original keeps its loaded policy when a peer edits the live file first", "producer": "descriptor-emitter", "pinned": true, "loaded": "initial", "edit": "before", "result": "accepted" },
       { "id": "unpin refuses subsequent edit", "producer": "descriptor-emitter", "pinned": false, "loaded": "initial", "edit": "after", "result": "drift" },
-      { "id": "another pinned producer still checks its capture", "producer": "artifact", "pinned": true, "loaded": "initial", "edit": "after", "result": "drift" },
+      { "id": "pinned artifact producer keeps its loaded policy through a live edit after capture", "producer": "artifact", "pinned": true, "loaded": "initial", "edit": "after", "result": "accepted" },
+      { "id": "pinned artifact producer keeps its loaded policy when a peer edits the live file first", "producer": "artifact", "pinned": true, "loaded": "initial", "edit": "before", "result": "accepted" },
+      { "id": "pinned artifact producer keeps its loaded policy while a peer replaces the live file", "producer": "artifact", "pinned": true, "loaded": "initial", "edit": "vanished", "result": "accepted" },
+      { "id": "unpinned artifact producer refuses a policy that vanished", "producer": "artifact", "pinned": false, "loaded": "initial", "edit": "vanished", "result": "drift" },
+      { "id": "unpinned artifact producer refuses an edit after capture", "producer": "artifact", "pinned": false, "loaded": "initial", "edit": "after", "result": "drift" },
       { "id": "fresh request refuses stale load", "producer": "descriptor-emitter", "pinned": false, "loaded": "initial", "edit": "before", "result": "stale" },
       { "id": "fresh request admits updated policy", "producer": "descriptor-emitter", "pinned": false, "loaded": "replacement", "edit": "before", "result": "accepted" }
     ]

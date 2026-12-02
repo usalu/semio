@@ -265,8 +265,8 @@ pub fn quantity_text(quantity: &Quantity, locale: Locale) -> String {
 }
 
 /// ✅️ Status glyph plus word, so status is never carried by colour alone.
-pub fn status_glyph_text(status: CheckStatus, utilization: f64, locale: Locale) -> String {
-    format!("{} {}", UtilisationBand::of(status, utilization).glyph(), status_label(status, locale))
+pub fn status_glyph_text(status: CheckStatus, locale: Locale) -> String {
+    format!("{} {}", UtilisationBand::from_status(status).glyph(), status_label(status, locale))
 }
 
 /// 🗣️ The facts a screen reader speaks for a check row, the one source of [`check_accessible_name`] and of the row node of the screen-reader contract.
@@ -314,7 +314,7 @@ pub fn check_accessible_name(check: &CheckResult, locale: Locale) -> String {
 
 fn check_row_label(check: &CheckResult, locale: Locale) -> String {
     let protocol = protocol_locale(locale);
-    let band = UtilisationBand::of(check.status, check.utilization);
+    let band = UtilisationBand::from_status(check.status);
     let percent = if band == UtilisationBand::NotApplicable { "—".to_string() } else { utilisation_percent_text(check.utilization, locale) };
     format!("{} {:>6} {}  {}", band.glyph(), percent, utilisation_bar_text(check.status, check.utilization), check.title.resolve(&protocol))
 }
@@ -343,7 +343,7 @@ fn explanation_row(id: String, label: ui::Label, explanation: &str) -> UiAssembl
 pub fn check_detail_rows(id: &str, check: &CheckResult, locale: Locale, spec: &ChecksWindowSpec) -> UiAssemblyResult<Vec<BuiltNode>> {
     let protocol = protocol_locale(locale);
     let mut rows = vec![
-        tree_item_desc(format!("{id}.status"), norm_ui_label(chrome("Status", "Status", locale))?, Some(status_glyph_text(check.status, check.utilization, locale)))?,
+        tree_item_desc(format!("{id}.status"), norm_ui_label(chrome("Status", "Status", locale))?, Some(status_glyph_text(check.status, locale)))?,
         explanation_row(format!("{id}.explanation"), norm_ui_label(chrome("Explanation", "Erläuterung", locale))?, check.explanation.resolve(&protocol).as_ref())?,
         tree_item_desc(format!("{id}.computed"), norm_ui_label(chrome("Computed", "Berechnet", locale))?, Some(quantity_text(&check.computed, locale)))?,
         tree_item_desc(format!("{id}.limit"), norm_ui_label(chrome("Limit", "Grenzwert", locale))?, Some(quantity_text(&check.limit, locale)))?,
@@ -361,7 +361,7 @@ pub fn check_detail_rows(id: &str, check: &CheckResult, locale: Locale, spec: &C
 fn check_row(check: &CheckResult, index: usize, state: &ChecksViewState, locale: Locale, spec: &ChecksWindowSpec) -> UiAssemblyResult<BuiltNode> {
     let selection_only = spec.controller_id.is_some_and(|controller| controller.ends_with("#viewer")) && spec.interaction_domain.is_some();
     let id = if selection_only { crate::check_address(&check.id).ok_or_else(|| row_error("ui.node.id"))? } else { format!("norm-checks-check-{index}") };
-    let band = UtilisationBand::of(check.status, check.utilization);
+    let band = UtilisationBand::from_status(check.status);
     let mut builder = ui::tree_item(norm_ui_label(check_row_label(check, locale))?)
         .try_id(&id)
         .map_err(|_| row_error("ui.node.id"))?
@@ -454,17 +454,21 @@ fn summary_row(report: &CheckReport, row: &ChecksSummaryRow, locale: Locale) -> 
     let summary = &report.summary;
     match row {
         ChecksSummaryRow::Verdict => {
-            let verdict = if summary.complies { chrome("✓ Complies", "✓ Erfüllt", locale) } else { chrome("✗ Does not comply", "✗ Nicht erfüllt", locale) };
-            let description = format!("✓{} ⚠{} ✗{} ∅{} · u {}", summary.pass, summary.warning, summary.fail, summary.not_applicable, utilisation_percent_text(summary.worst_utilization, locale));
+            let verdict = match (summary.fail, summary.unverified) {
+                (0, 0) => chrome("✓ Complies", "✓ Erfüllt", locale),
+                (0, _) => chrome("? Compliance unverified", "? Konformität ungeprüft", locale),
+                _ => chrome("✗ Does not comply", "✗ Nicht erfüllt", locale),
+            };
+            let description = format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", summary.pass, summary.warning, summary.fail, summary.unverified, summary.not_applicable, utilisation_percent_text(summary.worst_utilization, locale));
             tree_item_desc("norm-checks.summary.verdict", norm_ui_label(verdict)?, Some(description))
         }
         ChecksSummaryRow::Part(index) => {
             let part = &summary.parts[*index];
-            let state_glyph = if part.complies { '✓' } else { '✗' };
+            let state_glyph = match (part.fail, part.unverified) { (0, 0) => '✓', (0, _) => '?', _ => '✗' };
             tree_item_desc(
                 format!("norm-checks.summary.part-{index}"),
                 norm_ui_label(format!("{state_glyph} {}", part.part))?,
-                Some(format!("✓{} ⚠{} ✗{} ∅{} · u {}", part.pass, part.warning, part.fail, part.not_applicable, utilisation_percent_text(part.worst_utilization, locale))),
+                Some(format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", part.pass, part.warning, part.fail, part.unverified, part.not_applicable, utilisation_percent_text(part.worst_utilization, locale))),
             )
         }
         ChecksSummaryRow::Pending(pending) => tree_item_desc("norm-checks.summary.pending", norm_ui_label(chrome("Evaluating…", "Berechnung läuft…", locale))?, Some(format!("{} / {}", pending.completed, pending.total))),

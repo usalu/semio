@@ -173,6 +173,8 @@ export const EMPTY_TREE_SECTIONS: TreeDataSection[] = [];
 
 export interface TreeRootProps {
   className?: string;
+  /** 🏷️ Accessible name of the tree (`aria-label`): what the sole or joined section headers call it, so a screen reader announces "Sheets" on entering the tree instead of an unnamed tree. */
+  label?: string;
   presentation?: TreePresentation;
   showLines?: boolean;
   sections?: TreeDataSection[];

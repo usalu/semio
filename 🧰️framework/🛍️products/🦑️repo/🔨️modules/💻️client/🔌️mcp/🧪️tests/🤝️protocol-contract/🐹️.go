@@ -554,7 +554,7 @@ func TestRepositoryToolsDeclareTheSharedOutputSchema(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	var want any
 	if err := json.Unmarshal(fixture.OutputSchema, &want); err != nil { t.Fatal(err) }
-	if len(server.tools) != 6 { t.Fatalf("tools=%d want 6", len(server.tools)) }
+	if len(server.tools) != 7 { t.Fatalf("tools=%d want 7", len(server.tools)) }
 	for name, registration := range server.tools {
 		encoded, err := json.Marshal(registration.schema.OutputSchema)
 		if err != nil { t.Fatal(err) }

@@ -4,6 +4,11 @@
       "operation": 71,
       "generation": 3,
       "epoch": 19,
+      "work": {
+        "clockBinding": 1,
+        "absoluteDeadlineUs": 18446744073709551615,
+        "fuel": 1000000
+      },
       "grant": {
         "maximumItems": 100000,
         "maximumCopyBytes": 1048576,

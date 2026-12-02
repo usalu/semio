@@ -121,6 +121,23 @@ def structure_de(path):
     print("ok structure-de: insert, remove and move left 2 pages in the order [two-body, rich]")
 
 
+def structure_stage(path, expected):
+    mu, py = read(path)
+    kinds = expected.split(",")
+    assert kinds and all(kind in ("rich", "two", "blank") for kind in kinds), kinds
+    assert mu.page_count == len(py.pages) == len(kinds)
+    for index, kind in enumerate(kinds):
+        for text in (mu[index].get_text(), py.pages[index].extract_text()):
+            assert ("Rich Fixture Helvetica" in text) == (kind == "rich"), (index, kind, text)
+            assert ("Page two body" in text) == (kind == "two"), (index, kind, text)
+            if kind == "blank":
+                assert not text.strip(), (index, text)
+        if kind == "blank":
+            assert near(tuple(mu[index].rect), (0, 0, 300, 300)), mu[index].rect
+            assert [round(float(value)) for value in py.pages[index].mediabox] == [0, 0, 300, 300]
+    print(f"both readers confirmed page order {expected}")
+
+
 def props(path, mode="full"):
     mu, py = read(path)
     one = py.pages[0]
@@ -336,6 +353,6 @@ def live_export(path, *markers):
     print(f"ok live export: {len(markers)} distinct text markers each occur once and render inside the page")
 
 
-CHECKS = {"merged-pages": merged_pages, "page-transfer": page_transfer, "clipboard": clipboard, "clipboard-rectangle": clipboard_rectangle, "clipboard-anchor": clipboard_anchor, "clipboard-anchors": clipboard_anchors, "live-export": live_export, "dump": dump, "rail": rail, "inline": inline, "structure": structure, "structure-de": structure_de, "props": props, "props-de": props_de, "images": images, "extract": extract}
+CHECKS = {"merged-pages": merged_pages, "page-transfer": page_transfer, "clipboard": clipboard, "clipboard-rectangle": clipboard_rectangle, "clipboard-anchor": clipboard_anchor, "clipboard-anchors": clipboard_anchors, "live-export": live_export, "dump": dump, "rail": rail, "inline": inline, "structure": structure, "structure-de": structure_de, "structure-stage": structure_stage, "props": props, "props-de": props_de, "images": images, "extract": extract}
 if __name__ == "__main__":
     CHECKS[sys.argv[1]](*sys.argv[2:])

@@ -1,0 +1,24 @@
+{
+  "root": "/workspace/cut",
+  "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "name": "exact",
+      "status": 200,
+      "root": "/workspace/cut",
+      "valid": true
+    },
+    {
+      "name": "wrong-root",
+      "status": 200,
+      "root": "/workspace/other",
+      "valid": false
+    },
+    {
+      "name": "refused",
+      "status": 403,
+      "root": "/workspace/cut",
+      "valid": false
+    }
+  ]
+}

@@ -247,8 +247,20 @@ pub enum TimeTravelStoreOutput {
     Committed(TimeTravelCommit),
     CommitRefused(semio_framework_job::OriginalTurnFailure),
     OriginalProgress(RetainedCloneProgress),
+    OriginalReceivingProgress(RetainedCloneProgress),
+    OriginalCloseRefused(semio_framework_job::OriginalTurnFailure),
     Read(Option<(store::os_store::snapshot_read::ErasedSnapshotRead, [u8; 32])>),
     Done,
+}
+
+fn recover_store_source(
+    cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,demand:RetirementDemand,
+    recover:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>,
+)->TimeTravelStoreOutput{
+    match cx.with_retained_loan(grant,|cx|cx.recover_native_receiving(demand,recover)){
+        Ok(progress)=>TimeTravelStoreOutput::OriginalReceivingProgress(progress),
+        Err(failure)=>TimeTravelStoreOutput::OriginalCloseRefused(failure),
+    }
 }
 
 /// 🔎️ One store-only read a session takes synchronously.
@@ -389,6 +401,9 @@ where
     pub fn settle(&mut self, store: &ArtifactStore<P, Mu>, stage: TimeTravelStage) -> Result<(), Fault> {
         self.snapshot_custody_available(2)?;
         if stage != TimeTravelStage::Editing {
+            if (self.kind.is_some() || self.staged.is_some()) && self.discarded_factory.is_none() {
+                self.discarded_factory = Some(Arc::clone(store.owned_mutation_retirement_factory().map_err(ValueError::into_fault)?));
+            }
             self.cancel_preview(store)?;
             self.kind_fallback=None;self.staged_fallback=None;
             let kind = self.kind.take();
@@ -427,6 +442,9 @@ where
         Ok(match command {
             TimeTravelStoreCommand::Open { target, current, withdraw } => TimeTravelStoreOutput::Opened(self.open(store, &target, current.as_ref(), withdraw)),
             TimeTravelStoreCommand::Adopt(adopt) => {
+                if (self.staged.is_some() || self.kind.is_some()) && self.discarded_factory.is_none() {
+                    self.discarded_factory = Some(Arc::clone(store.owned_mutation_retirement_factory().map_err(ValueError::into_fault)?));
+                }
                 let staged = self.staged.take();let fallback=self.staged_fallback.take();
                 match adopt {
                     true => {
@@ -469,6 +487,20 @@ where
             }
             TimeTravelStoreCommand::CloseOriginalSources { grant } => {
                 let cx=receiving.ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"history source closure requires its original Job receiving context").into_fault())?;
+                let finished=self.finished_cancelled&&self.finished.is_some();
+                if !finished {
+                    if let Some(preview)=self.preview_job.as_mut().filter(|_|self.preview_cancelled||self.preview_job_closing) {
+                        if preview.pending_receiving_recovery(){
+                            let body=grant.maximum_copy_bytes;
+                            let demand=match preview.pending_receiving_demand(){Some(demand)=>demand,None=>store.derived_history_preview_retirement_demands(preview,body).map_err(ValueError::into_fault)?};
+                            return Ok(recover_store_source(cx,grant,demand,|native|{let turn=preview.recover_receiving(body,native);preview.take_preparation_receipt();preview.take_preparation_work();turn}))
+                        }
+                    }else if let Some(replay)=self.replay.as_mut().filter(|replay|self.replay_cancelled&&replay.pending_receiving_recovery()){
+                        let body=grant.maximum_copy_bytes;
+                        let demand=match replay.pending_receiving_demand(){Some(demand)=>demand,None=>store.derived_report_replay_retirement_demands(replay,body).map_err(ValueError::into_fault)?};
+                        return Ok(recover_store_source(cx,grant,demand,|native|{let turn=replay.recover_receiving(body,native);replay.take_preparation_receipt();replay.take_preparation_work();turn}))
+                    }
+                }
                 let needs=self.store_sources_require_original_control();
                 let outcome=if needs{
                     cx.with_original_source_effect(grant,|cx,effect|cx.with_native_retirement(|control|self.close_original_store_sources_with_control(store,effect,Some(control))))
@@ -576,6 +608,9 @@ where
 
     /// 🎚️ The validated draft payload `candidate` rebuilt into the edited kind and canonically encoded.
     pub fn rebuild(&mut self, store: &ArtifactStore<P, Mu>, candidate: DslValue) -> Result<protocol::InputReplacement, String> {
+        if self.discarded_factory.is_none() {
+            self.discarded_factory = Some(Arc::clone(store.owned_mutation_retirement_factory().map_err(|error| error.to_string())?));
+        }
         let op=match self.kind.as_ref(){Some(kind)=>kind.with_payload_value(candidate),None=>Mu::from_payload_value(self.kind_fallback.ok_or("the draft editor lost its original semantic kind")?,candidate)}.map_err(|error|error.to_string())?;
         let encoded = <Mu as ::protocol::OpBinary>::encode_op(&op);
         self.discard(Some(op));

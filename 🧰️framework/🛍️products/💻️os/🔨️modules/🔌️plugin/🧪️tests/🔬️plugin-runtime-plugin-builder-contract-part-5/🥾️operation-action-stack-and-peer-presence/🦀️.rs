@@ -245,6 +245,62 @@
         };
         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
 
+        let mut retained = contract_app_raw(mounted_policy, &mut identity).await;
+        let admission = retained.reserve_presence_ingress(1).expect("retained roster admission");
+        let alias = admission.cancel.clone();
+        let generation = admission.generation();
+        let cursor = protocol::PresenceCommandCursor::admit_page(1, None, 0, FixedCommandPage::try_copy_from(&[]).unwrap()).map_err(|(error, _)| error).unwrap();
+        retained.admit_presence_ingress(admission, cursor, 0);
+        for _ in 0..64 {
+            retained.maintenance.maintenance_stage = 7;
+            let _ = app_maintenance_turn(&mut retained, cx).expect("retained roster maintenance");
+        }
+        assert_eq!(retained.roster.peer_presence_generation, generation, "the roster commits exactly once before cancellation retirement");
+        assert!(retained.roster.peer_roster_publications.get(generation).is_some(), "a child alias keeps the original publication mounted");
+        assert!(retained.take_presence_outcome().is_none(), "outcome waits for the original cancellation owner");
+        drop(alias);
+        for _ in 0..64 {
+            if retained.roster.peer_roster_publications.get(generation).is_some_and(|owner| owner.terminal_is_empty()) { break; }
+            retained.maintenance.maintenance_stage = 7;
+            let _ = app_maintenance_turn(&mut retained, cx).expect("retained roster retirement");
+        }
+        assert!(retained.roster.peer_roster_publications.get(generation).is_some_and(|owner| owner.terminal_is_empty()));
+        retained.maintenance.maintenance_stage = 7;
+        let demand = retained.maintenance_retirement_demands(mounted_grant.maximum_copy_bytes, cx.fuel_remaining()).expect("terminal roster handoff quote");
+        assert!(demand.copy_bytes > 0);
+        let exact = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, ..fixture_close_grant(demand) };
+        let short = RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..exact };
+        let denied = semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx, short, demand, |same, grant| Ok((retained.maintenance_step(same, grant)?, retained.maintenance_terminal_is_empty()))).expect("short roster handoff");
+        assert_eq!(denied.progress().unwrap_or_default(), RetainedCloneProgress::default());
+        assert!(retained.roster.peer_roster_publications.get(generation).is_some());
+        assert!(retained.take_presence_outcome().is_none());
+        retained.maintenance.maintenance_stage = 7;
+        let paid = semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx, exact, demand, |same, grant| Ok((retained.maintenance_step(same, grant)?, retained.maintenance_terminal_is_empty()))).expect("paid roster handoff");
+        assert_eq!(paid.progress().unwrap_or_default().copied_bytes, demand.copy_bytes);
+        assert!(retained.take_presence_outcome().expect("retired roster outcome").fault.is_none());
+        assert_eq!(retained.roster.peer_presence_generation, generation);
+        drain_and_close_fixture(&mut retained, mounted_policy, cx);
+
+        fn roster_close_turn<P: PluginApp>(app: &mut P, cx: &mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<semio_plugin_ownership::bounded_ownership::PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+            let demand = app.close_retirement_demands(grant.maximum_copy_bytes)?;
+            semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx, grant, demand, |same, grant| Ok((app.close_step(same, grant)?, app.close_terminal_is_empty())))
+        }
+        let mut closing = contract_app_raw(mounted_policy, &mut identity).await;
+        let admission = closing.reserve_presence_ingress(2).expect("closing roster admission");
+        let alias = admission.cancel.clone();
+        let generation = admission.generation();
+        let cursor = protocol::PresenceCommandCursor::admit_page(2, None, 0, FixedCommandPage::try_copy_from(&[]).unwrap()).map_err(|(error, _)| error).unwrap();
+        closing.admit_presence_ingress(admission, cursor, 0);
+        for _ in 0..512 {
+            let _ = roster_close_turn(&mut closing, cx, mounted_grant).expect("bounded roster app close");
+            if closing.roster.peer_roster_publications.get(generation).is_some_and(|owner| owner.cancel.is_none() && owner.close_demands(32768, closing.roster.peer_roster_scope.as_ref().unwrap()).unwrap().release_bytes > 0) { break; }
+        }
+        for _ in 0..4 { let _ = roster_close_turn(&mut closing, cx, mounted_grant).expect("blocked roster app close"); }
+        assert!(closing.roster.peer_roster_publications.get(generation).is_some(), "app close keeps the original aliased publication");
+        assert!(closing.roster.peer_roster_scope.is_some(), "app close keeps the exact parent witness alive");
+        drop(alias);
+        artifact_app_laws::close_registered_fixture_app(&mut closing, mounted_policy, cx).expect("roster closes after its alias returns");
+
         let mut saturated = contract_app_raw(mounted_policy, &mut identity).await;
         for seq in 0..ARTIFACT_LIVE_OUTPUT_SLOTS as u64 {
             let admission = saturated.reserve_presence_ingress(seq).expect("fixed roster slot admits before decode");
@@ -278,7 +334,6 @@
         let generation = admission.generation();
         cancelled.admit_presence_ingress(admission, cursor, 0);
         cancel.cancel_now();
-        drop(cancel);
         cancelled.maintenance.maintenance_stage = 7;
         let quote = cancelled.maintenance_retirement_demands(16,cx.fuel_remaining()).expect("quoted cancelled roster demand");
         let exact = fixture_close_grant(quote);
@@ -286,6 +341,13 @@
         let interrupted = semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,short,quote,|same,grant|Ok((cancelled.maintenance_step(same,grant)?,cancelled.maintenance_terminal_is_empty()))).expect("original sub-page close grant");
         assert!(matches!(interrupted, semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Progress(progress) if progress.released_bytes == 0), "interrupted close released bytes under a grant one short of its retained page: {interrupted:?}");
         assert!(cancelled.roster.peer_roster_publications.get(generation).is_some(), "cancelled publication stays mounted until its retained page closes");
+        for _ in 0..32 {
+            cancelled.maintenance.maintenance_stage = 7;
+            let _ = app_maintenance_turn(&mut cancelled, cx).expect("cancelled roster waits for its child alias");
+        }
+        assert!(cancelled.roster.peer_roster_publications.get(generation).is_some(), "fault cleanup retains the aliased cancellation owner");
+        assert!(cancelled.take_presence_outcome().is_none());
+        drop(cancel);
         for _ in 0..64 {
             cancelled.maintenance.maintenance_stage = 7;
             let _ = app_maintenance_turn(&mut cancelled,cx).expect("bounded cancelled roster close");

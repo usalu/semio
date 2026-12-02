@@ -39961,12 +39961,61 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "step"
+     },
+     {
+      "t": 0.6,
+      "pose": "stored",
+      "ease": "in"
+     },
+     {
+      "t": 1.05,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "leg-bass-slide": {
+        "dx": -0.04
+       },
+       "leg-tail-slide": {
+        "dx": -0.04
+       },
+       "leg-treble-slide": {
+        "dx": -0.04
+       },
+       "lyre-slide": {
+        "dx": -0.04
+       },
+       "skid-lift": {
+        "dy": 0.04
+       }
+      }
      },
      {
       "t": 1.5,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 3.75,
+      "pose": "carried",
+      "ease": "out",
+      "bones": {
+       "leg-bass-lift": {
+        "dy": 0.6
+       },
+       "leg-tail-lift": {
+        "dy": 0.6
+       },
+       "leg-treble-lift": {
+        "dy": 0.6
+       },
+       "lyre-lift": {
+        "dy": 0.6
+       },
+       "skid-slide": {
+        "dx": 0.6
+       }
+      }
      },
      {
       "t": 6,

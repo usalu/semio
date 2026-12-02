@@ -24,9 +24,9 @@ pub const SESSION_MAXIMUM_ELEMENTS: usize = semio_s_fem_analyses_model::MOUNTED_
 
 pub const SESSION_MAXIMUM_SUPPORTS: usize = 64;
 
-pub const SESSION_MAXIMUM_MESH_POINTS: usize = 80;
+pub const SESSION_MAXIMUM_MESH_POINTS: usize = semio_s_fem_mesh::MOUNTED_MESH_POINT_SLOTS;
 
-pub const SESSION_MAXIMUM_MESH_TRIANGLES: usize = 40;
+pub const SESSION_MAXIMUM_MESH_TRIANGLES: usize = semio_s_fem_mesh::MOUNTED_MESH_TRIANGLE_SLOTS;
 
 pub const SESSION_MAXIMUM_REGION_HOLES: usize = 16;
 

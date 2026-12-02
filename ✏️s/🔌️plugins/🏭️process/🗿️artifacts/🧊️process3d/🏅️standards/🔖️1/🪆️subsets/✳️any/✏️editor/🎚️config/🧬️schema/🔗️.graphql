@@ -10,4 +10,7 @@ type Process3dConfig {
   sunColor: String! @state(class: CONFIG)
   contributionsJson: String! @state(class: CONFIG)
   resolvedUpTo: Int @state(class: CONFIG)
+  utilityRequestWindowId: String! @state(class: CONFIG)
+  utilityRequest: String! @state(class: CONFIG)
+  utilityRequestRevision: Int! @state(class: CONFIG)
 }

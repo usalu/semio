@@ -8,7 +8,7 @@ import { WORLD_PROJECTION_COMMAND, worldProjectionDefaults } from "../🧮️pro
 export type WorldProjectionLabelId =
   | "parallel" | "orthographic" | "axonometric" | "axonometricIsometric" | "axonometricDimetric" | "axonometricTrimetric"
   | "oblique" | "obliqueCabinet" | "obliqueCavalier" | "obliqueMilitary"
-  | "perspective" | "onePoint" | "twoPoint" | "threePoint" | "curvilinear"
+  | "perspective" | "onePoint" | "twoPoint" | "threePoint" | "curvilinear" | "curvilinearFisheye" | "curvilinearPanini"
   | "viewPlan" | "viewTop" | "viewBottom" | "viewFront" | "viewBack" | "viewLeft" | "viewRight" | "free";
 
 /** 🌐️ The label of `id` in the language the shell chrome currently reads (`uiI18n`, the port `shellLabel` reads); no language is assumed, a port without one yields the key. */

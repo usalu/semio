@@ -1,0 +1,29 @@
+{
+  "extends": "../../../../../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "composite": false
+  },
+  "include": [],
+  "files": [
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\udee1\ufe0fAdminApp/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\udcc3\ufe0fDocumentsPage/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\udcc4\ufe0fAdminPage/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\udd17\ufe0fConnectionsPage/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\udcf0\ufe0fEventsPage/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\udcda\ufe0fI18n/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83c\udfe0\ufe0fOverviewPage/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\udcca\ufe0fObservabilityPage/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\udcca\ufe0fStatTiles/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\udd11\ufe0fAdminSession/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83d\ude4b\ufe0fUsersPage/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83c\udf0e\ufe0fhub/\ud83d\udd28\ufe0fmodules/\ud83d\udee1\ufe0fadmin/\ud83e\uddf1\ufe0felements/\ud83c\udfdb\ufe0fSpacesPage/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\u270f\ufe0fs/\ud83d\udd0c\ufe0fplugins/\ud83d\udcd0\ufe0fcad/\ud83d\uddff\ufe0fartifacts/\ud83d\udcd0\ufe0fcad/\ud83c\udfc5\ufe0fstandards/\ud83d\udd16\ufe0f1/\ud83e\ude86\ufe0fsubsets/\u2733\ufe0fany/\u270f\ufe0feditor/\u2699\ufe0fengine/\ud83d\udcfa\ufe0frenderer/\ud83d\udccb\ufe0frepl-panes/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\u270f\ufe0fs/\ud83d\udd0c\ufe0fplugins/\ud83d\udcd0\ufe0fcad/\ud83d\uddff\ufe0fartifacts/\ud83d\udcd0\ufe0fcad/\ud83c\udfc5\ufe0fstandards/\ud83d\udd16\ufe0f1/\ud83e\ude86\ufe0fsubsets/\u2733\ufe0fany/\u270f\ufe0feditor/\u2699\ufe0fengine/\ud83d\udcfa\ufe0frenderer/\ud83c\udf9b\ufe0frepl/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83e\uddf0\ufe0fframework/\ud83d\udecd\ufe0fproducts/\ud83d\udcbb\ufe0fos/\ud83d\udd28\ufe0fmodules/\ud83d\udcfa\ufe0frenderer/\ud83e\uddd1\u200d\ud83c\udfa8engine/\ud83e\uddf1\ufe0felements/\ud83c\udfac\ufe0fMediaTransportHost/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83e\uddf0\ufe0fframework/\ud83d\udecd\ufe0fproducts/\ud83d\udcbb\ufe0fos/\ud83d\udd28\ufe0fmodules/\ud83d\udcfa\ufe0frenderer/\ud83e\uddd1\u200d\ud83c\udfa8engine/\ud83e\uddf1\ufe0felements/\ud83c\udf10\ufe0fWorld3dHost/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83e\uddf0\ufe0fframework/\ud83d\udecd\ufe0fproducts/\ud83d\udcbb\ufe0fos/\ud83d\udd28\ufe0fmodules/\ud83d\udcfa\ufe0frenderer/\ud83e\uddd1\u200d\ud83c\udfa8engine/\ud83e\uddf1\ufe0felements/\ud83c\udf10\ufe0fWorld3dHost/\ud83c\udfaf\ufe0fmarquee-and-bridges/\ud83d\udfe6\ufe0f.tsx",
+    "../../../../../../../\ud83e\uddf0\ufe0fframework/\ud83d\udecd\ufe0fproducts/\ud83d\udcbb\ufe0fos/\ud83d\udd28\ufe0fmodules/\ud83d\udcfa\ufe0frenderer/\ud83e\uddd1\u200d\ud83c\udfa8engine/\ud83e\uddf1\ufe0felements/\ud83c\udf10\ufe0fWorld3dHost/\ud83e\uddf1\ufe0finstance-layers/\ud83c\udf2a\ufe0fvortex-markers/\ud83d\udfe6\ufe0f.tsx"
+  ]
+}

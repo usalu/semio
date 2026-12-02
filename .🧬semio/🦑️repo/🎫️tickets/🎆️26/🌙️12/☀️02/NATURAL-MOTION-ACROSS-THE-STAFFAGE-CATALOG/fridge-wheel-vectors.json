@@ -1,0 +1,44 @@
+{
+  "asset": "used-fridge-freezer",
+  "bone": "wheel-pair",
+  "base": "truck-base",
+  "radiusM": 0.13,
+  "widthCentreM": 0.2425,
+  "treadToleranceM": 0.0008,
+  "rollToleranceM": 2e-05,
+  "clips": [
+    {
+      "id": "carry",
+      "motion": [
+        [
+          0,
+          1.6
+        ],
+        [
+          4,
+          7
+        ]
+      ],
+      "netM": 1.851
+    },
+    {
+      "id": "set-down",
+      "motion": [
+        [
+          0,
+          2
+        ],
+        [
+          3.8,
+          6
+        ]
+      ],
+      "netM": 0.049
+    },
+    {
+      "id": "door-cycle",
+      "motion": [],
+      "netM": 0
+    }
+  ]
+}

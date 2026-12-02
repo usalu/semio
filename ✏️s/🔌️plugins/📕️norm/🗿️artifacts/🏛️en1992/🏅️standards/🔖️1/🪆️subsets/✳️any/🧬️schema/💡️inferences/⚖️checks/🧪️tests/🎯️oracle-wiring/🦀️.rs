@@ -111,9 +111,7 @@ fn effective_tension_area(inputs: &Inputs) -> Outputs {
 
 /// 🔭️ Maximum crack spacing s_r,max = 1.3 (h − x) for bars farther apart than 5 (c + φ/2) (Eq. 7.14).
 fn far_bar_spacing(inputs: &Inputs) -> Outputs {
-    let case = crack_case(inputs).with_n("s", 1.0e3);
-    let crack = checks::serviceability::crack_width(&case).unwrap_or_else(|reason| panic!("crack_width: {reason}"));
-    Outputs::default().with("sr_max", crack.sr_max / 1.0e3)
+    Outputs::default().with("sr_max", checks::serviceability::sr_max_far(mm(inputs, "h"), mm(inputs, "x")) / 1.0e3)
 }
 
 /// ✂️ Shear resistance without links V_Rd,c (Eq. 6.2a/b); the annex is the one whose registry C_Rd,c = 0.18 or 0.15 over γ_c equals the case C_Rd,c.
@@ -445,7 +443,7 @@ static ADAPTERS: [Adapter; 47] = [
     Adapter { check: "en1992.4.2.c-min", evaluator: "checks::part_1_1::c_nom_m", run: minimum_cover },
     Adapter { check: "en1992.7.3.min-reinforcement", evaluator: "checks::catalogue SL-04 (serviceability::sl04)", run: minimum_reinforcement },
     Adapter { check: "en1992.7.3.effective-tension-area", evaluator: "checks::serviceability::crack_width", run: effective_tension_area },
-    Adapter { check: "en1992.7.14.sr-max-far", evaluator: "checks::serviceability::crack_width", run: far_bar_spacing },
+    Adapter { check: "en1992.7.14.sr-max-far", evaluator: "checks::serviceability::sr_max_far", run: far_bar_spacing },
     Adapter { check: "en1992.6.2.shear-vrdc", evaluator: "checks::shear_torsion::v_rd_c", run: shear_without_links },
     Adapter { check: "en1992.6.2.shear-links", evaluator: "checks::part_1_1::{shear_v_rd_max_n, shear_v_rd_s_n}", run: shear_with_links },
     Adapter { check: "en1992.6.8.vrds", evaluator: "checks::part_1_1::shear_v_rd_s_n", run: link_resistance },

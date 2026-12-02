@@ -82,6 +82,8 @@ impl RetainedDeflateEncoder {
         let depth = self.head.next_pop_depth_demand().map_err(page_error)?.max(self.previous.next_pop_depth_demand().map_err(page_error)?).max(self.bytes.next_pop_depth_demand().map_err(page_error)?) + 1;
         Ok((0, match self.phase { RetainedDeflatePhase::Input => 1, RetainedDeflatePhase::Search => 11, RetainedDeflatePhase::Compare => 6, RetainedDeflatePhase::Token => 1, RetainedDeflatePhase::Insert => 23, _ => 0 }, depth))
     }
+    /// 🎟️ Quotes the next indivisible compressor transition or page reservation.
+    pub fn next_work_demand(&self)->Result<u64,ValueError>{if self.phase==RetainedDeflatePhase::Initialize&&self.next_capacity_byte_demand()?!=0{match self.initialize{0=>self.head.reserve_one_work_demand(),1=>self.previous.reserve_one_work_demand(),2=>self.bytes.reserve_one_work_demand(),_=>return Err(invalid("Deflate initialization frontier exceeded owners"))}.map_err(page_error)}else{Ok(1)}}
     pub fn next_capacity_byte_demand(&self) -> Result<usize, ValueError> { self.demands().map(|demand| demand.0) }
     pub fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { self.demands().map(|demand| demand.1) }
     pub fn next_depth_demand(&self) -> Result<usize, ValueError> { self.demands().map(|demand| demand.2) }

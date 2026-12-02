@@ -8,7 +8,7 @@ import { verifyCapturedCargoArtifactsV1 } from "../../../../../../🔨️modules
 import { buildBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { stageRepositoryArtifacts, withRepositoryArtifactDestinationV1, withArtifactScratchV1, withArtifactDestinationTaskV1, readNativeCallerAuthorityV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { FONT_ASSET, validateFontAsset } from "../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
-import { withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+import { withRepositoryCacheStoreV1, repositoryLeaseDirectoryV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { withRepositoryPublishedCargoExecutableV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import { scriptInvocationEnvironment } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { readBuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
@@ -30,8 +30,8 @@ export class FontsScript extends BundleScript {
     if (args.length) throw new Error("fonts takes no arguments");
     const workspace = this.repoRoot, authority = readNativeCallerAuthorityV1(this.invocation.capabilities), mode = authority.original.buildMode, phaseControl = scriptCompilerAdmissionControlV1(this.invocation, "font-assets:publication", 0), manifest = resolve(workspace, "🧰️framework/🔨️modules/🖼️canvas/🔤️fonts/📦️packages/🦀️rust/Cargo.toml"), owner = relative(workspace, ROOT).replaceAll("\\", "/");
     if (process.env.SEMIO_BUILD_MODE !== undefined && readBuildMode(process.env.SEMIO_BUILD_MODE) !== mode) throw new Error("Original font asset build mode required");
-    const lease = await acquireCompilerCapacityLeaseV1({ directory: join(workspace, ".cache/b/l/m/data"), control: phaseControl, environment: scriptInvocationEnvironment(this.invocation, {}), request: { kind: "exact", parallelism: 1 } });
-    try { await withRepositoryCacheStoreV1(workspace, "products", this.invocation, phaseControl,products => withRepositoryCacheStoreV1(workspace, "diagnostics", this.invocation, products.control,diagnostics => withArtifactScratchV1({ workspace, invocation: this.invocation, storage: diagnostics.storage, control: diagnostics.control, phaseControl, request: { version: 1, mode, owner } }, destination => withArtifactDestinationTaskV1(destination, this.invocation, async sink => {
+    const lease = await acquireCompilerCapacityLeaseV1({ directory: repositoryLeaseDirectoryV1(workspace), control: phaseControl, environment: scriptInvocationEnvironment(this.invocation, {}), request: { kind: "exact", parallelism: 1 } });
+    try { await withRepositoryCacheStoreV1(workspace, "products", this.invocation, phaseControl,(products, productsPhase) => withRepositoryCacheStoreV1(workspace, "diagnostics", this.invocation, productsPhase,(diagnostics, diagnosticsPhase) => withArtifactScratchV1({ workspace, invocation: this.invocation, storage: diagnostics.storage, control: diagnostics.control, phaseControl: diagnosticsPhase, request: { version: 1, mode, owner } }, destination => withArtifactDestinationTaskV1(destination, this.invocation, async sink => {
       const asset = join(sink.directory, FONT_ASSET);
       await withRepositoryPublishedCargoExecutableV1(manifest, FONT_TOOL + (process.platform === "win32" ? ".exe" : ""), workspace, mode, this.invocation, sink.control, async (artifact, control) => {
         const environment = scriptInvocationEnvironment(this.invocation, { ...artifact.environment, ...sink.environment });

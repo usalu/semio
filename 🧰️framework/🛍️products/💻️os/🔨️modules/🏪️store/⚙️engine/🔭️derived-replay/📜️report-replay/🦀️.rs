@@ -53,7 +53,10 @@ where
     if selected.is_some()&&owner.target_operation!=Some((replay.cursor,replay.operation,1)){let wire=self.log.operation_wire.ok_or_else(||VcsError::HistoryReplaying)?;owner.preparation_receipt=capture_target(owner,wire,0,grant,control,maximum_work).map_err(VcsError::InverseRefused)?;return Ok(ReplayStep::Pending(progress));}
     if let Some(selected)=selected{let coordinate=(replay.cursor,replay.operation);if let Some(p)=self.begin_replacement(&mut replaced!(),coordinate,selected,grant)?{owner.preparation_receipt=p;}return Ok(ReplayStep::Pending(progress));}
    }
-   let turn=self.advance_replacement(&mut replaced!(),size_of::<ArtifactReplayPrepared<P,M>>(),grant,control,maximum_work)?;
+   let turn=match self.advance_replacement(&mut replaced!(),size_of::<ArtifactReplayPrepared<P,M>>(),grant,control,maximum_work){
+    Ok(turn)=>turn,
+    Err(error)=>{if let VcsError::InverseRefused(ref refusal)=error{owner.preparation_receipt=refusal.retained_progress();}return Err(error)}
+   };
    match turn{
     Some(ReplacementTurn::Pending(p))=>{owner.preparation_receipt=p;return Ok(ReplayStep::Pending(progress));}
     Some(ReplacementTurn::Withdrawn(p))=>{replay.prepared_operation=Some(ArtifactReplayPrepared{next:None,inverse:Ok(Default::default()),messages:Vec::new(),apply_refusal:None,input_refusal:None,foreign_steps:false});owner.preparation_receipt=p;return Ok(ReplayStep::Pending(progress));}

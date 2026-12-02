@@ -1,0 +1,8 @@
+{
+  "architecture-parametric-parametrization-en.pdf": ["parametrization-en/en.pdf", "dcd6e7250f46e082e723de79b776531632b8c9e8db181636fbd67c0085e23cc3"],
+  "architecture-parametric-parametrization-de.pdf": ["parametrization-de/de.pdf", "d3807f9d353216ec6c401a0b0bf5ca8fe6f7053e47435c799b2dd4906d6492e2"],
+  "architecture-parametric-typology-en.pdf": ["typology-en/en.pdf", "14c1e791cd60011bdd63efa7062b87891e88d38b6edb079c3c1bc1b3e649012b"],
+  "architecture-parametric-typology-de.pdf": ["typology-de/de.pdf", "c5c4c9cb17cb0205e31c6a6a8ab68511ebc8eccd5bea2548f5b6b6c74e9c1c9a"],
+  "architecture-energy-heating-cooling-en.pdf": ["output/en.pdf", "c5c3b2800b840277416c4c9dd72d5ac8673e04c0ba48e557836998a5fd37a42a"],
+  "architecture-energy-heating-cooling-de.pdf": ["heating-cooling-de/de.pdf", "ddf88975114d727949aeac5028936fd388328637962cbed1b98a7f20de21fbaa"]
+}

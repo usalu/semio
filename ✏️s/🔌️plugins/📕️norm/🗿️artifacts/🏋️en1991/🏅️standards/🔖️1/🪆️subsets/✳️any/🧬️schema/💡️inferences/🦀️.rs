@@ -127,7 +127,6 @@ fn push_duplicate_ids(report: &mut CheckReport, document: &En1991Snapshot, table
 #[allow(dead_code)]
 fn push_dangling_ref(report: &mut CheckReport, document: &En1991Snapshot, check_id: String, path: String, subject_id: &str, label_en: &str, label_de: &str, current: &str, options: Vec<String>) {
     let subject = SubjectRef::new(subject_id, &path, copy(label_en, label_de));
-    let opts = if options.is_empty() { vec![format!("{current}-missing")] } else { options };
     report.push(
         CheckResult::assess(
             check_id,
@@ -142,14 +141,11 @@ fn push_dangling_ref(report: &mut CheckReport, document: &En1991Snapshot, check_
             &format!("'{current}' verweist auf kein vorhandenes Ziel; abhängige Nachweise für diese Zeile dürfen nicht bestehen."),
         ))
         .status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
-        .remedy(Remedy::one_of(
-            subject,
-            opts,
-            copy(
-                &format!("Set {label_en} to one of the existing target ids."),
-                &format!("{label_de} auf eine der vorhandenen Ziel-Ids setzen."),
-            ),
-        ))
+        .remedy(if options.is_empty() {
+            Remedy::advisory(subject, copy(&format!("Add a target for {label_en} and point the row at it."), &format!("Ein Ziel für {label_de} anlegen und die Zeile darauf zeigen lassen.")))
+        } else {
+            Remedy::one_of(subject, options, copy(&format!("Set {label_en} to one of the existing target ids."), &format!("{label_de} auf eine der vorhandenen Ziel-Ids setzen.")))
+        })
         .build(),
     );
 }
@@ -202,6 +198,7 @@ pub fn check_full_actions(document: &En1991Snapshot) -> CheckReport {
 /// 🎯️ The actions check restricted to `scope`: the parts `integrity`, `floors-none`, `self-weight-none`, `fire`, `snow`, `wind`, `thermal`, `construction`, `accidental-none`, `traffic` or one row of `floors`, `selfWeightElements`, `roofs`, `windFaces`, `accidentalCases`, `bridgeLanes`, `constructionStages`, `roofSurfaces`; the ordered concatenation of the units in [`En1991Units`] is [`check_full_actions`].
 pub fn check_full_actions_scoped(document: &En1991Snapshot, scope: Scope<'_>) -> CheckReport {
     let annex = document.annex;
+    let _ = (semio_s_plugin_norm_compliance::drain_ndp_reads(), semio_s_plugin_norm_compliance::drain_ndp_gaps());
     let mut report = CheckReport::default();
     if scope.part("integrity") {
         push_referential_integrity(&mut report, document);
@@ -614,22 +611,24 @@ fn check_bridge_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_co
         invalid(report, annex, "en1991.input.bridgeLoadGroup".into(), "DIN EN 1991-2", ClauseId::new("EN 1991-2", "Table 4.4a", "4.5"), "", "bridgeLoadGroup".into(), ("load group", "Lastgruppe"), selected, part_2::GROUPS.iter().map(|g| g.to_string()).collect());
         return;
     };
-    let mut scores: Vec<(&str, f64, &str)> = Vec::new();
+    let mut scores: Vec<(&str, f64, &str, Vec<f64>)> = Vec::new();
     for group in part_2::GROUPS {
         let m = part_2::group_members(group).unwrap_or(part_2::GroupMembers { lm1: false, lm2: false, lm3: false, lm4: false, footway: false });
         let mut demand: f64 = 0.0;
         let mut worst_path = path_u;
-        let mut take = |r: f64, path: &'static str| { if r > demand { demand = r; worst_path = path; } };
+        let mut ratios: Vec<f64> = Vec::new();
+        let mut take = |r: f64, path: &'static str| { ratios.push(r); if r > demand { demand = r; worst_path = path; } };
         if m.lm1 { take(ratio(req_t, document.assumed_bridge_tandem), path_t); take(ratio(req_u, document.assumed_bridge_udl), path_u); }
         if m.lm2 { take(ratio(req_lm2, document.assumed_bridge_lm2), path_lm2); }
         if m.lm3 { take(ratio(req_lm3, document.assumed_bridge_lm3), path_lm3); }
         if m.lm4 { take(ratio(req_lm4, document.assumed_bridge_lm4), path_lm4); }
         if m.footway { take(ratio(if group == "gr1a" { part_2::footway_reduced_pa() } else { req_fw }, document.assumed_bridge_footway), path_fw); }
-        scores.push((group, demand, worst_path));
+        scores.push((group, demand, worst_path, ratios));
     }
     let max_d = scores.iter().map(|s| s.1).fold(0.0_f64, f64::max);
     let governors: Vec<&str> = scores.iter().filter(|s| (s.1 - max_d).abs() < 1e-6).map(|s| s.0).collect();
-    let (_, selected_demand, fail_path) = scores.iter().find(|s| s.0 == selected).copied().unwrap_or((selected, 0.0, path_u));
+    let (_, selected_max, fail_path, selected_ratios) = scores.iter().find(|s| s.0 == selected).cloned().unwrap_or((selected, 0.0, path_u, Vec::new()));
+    let selected_demand = if selected_max > 1.0 { 1.0 + selected_ratios.iter().filter(|r| **r > 1.0).map(|r| r - 1.0).sum::<f64>() } else { selected_max };
     let governs = governors.iter().any(|g| *g == selected);
     let governing = governors.first().copied().unwrap_or("gr1a");
     let covered = semio_s_plugin_norm_compliance::within_limit(selected_demand);

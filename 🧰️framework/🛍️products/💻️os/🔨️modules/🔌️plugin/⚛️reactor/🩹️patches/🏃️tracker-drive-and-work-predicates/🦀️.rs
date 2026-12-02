@@ -59,13 +59,14 @@ impl PatchTracker {
                                 state.rejected[producer.rejected_index] = Some(RejectedSlot { key: slot.key, surface: slot.surface.clone(), authority });
                             }
                         }
-                        state.producer_terminals[target]=Some(MountedTreeTerminal{key:slot.key,instance:surface_instance(slot.surface.as_ref()),surface_index:None,surface:slot.surface.clone(),reconciler:None,reservation:None,authority:Some(producer.authority),close:true});
+                        state.producer_terminals[target]=Some(MountedTreeTerminal{key:slot.key,instance:surface_instance(slot.surface.as_ref()),surface_index:None,generation:slot.generation,surface:slot.surface.clone(),reconciler:None,reservation:None,authority:Some(producer.authority),close:true});
                     } else {
                         state.rejected_reserved[producer.rejected_index] = None;
                         state.producer_terminals[target] = Some(MountedTreeTerminal {
                             key: slot.key,
                             instance: surface_instance(slot.surface.as_ref()),
                             surface_index: Some(index),
+                            generation: slot.generation,
                             surface: slot.surface.clone(),
                             reconciler: producer.reconciler.take(),
                             reservation: producer.reservation.take(),
@@ -81,6 +82,7 @@ impl PatchTracker {
                             key: slot.key,
                             instance: surface_instance(slot.surface.as_ref()),
                             surface_index: Some(index),
+                            generation: slot.generation,
                             surface: slot.surface.clone(),
                             reconciler: producer.reconciler.take(),
                             reservation: producer.reservation.take(),
@@ -212,6 +214,15 @@ impl PatchTracker {
             || state.closing_instances.iter().any(Option::is_some)
     }
 
+    /// 🎯️ Work [`Self::drive_one`] can pick: [`Self::has_drivable_work`] minus a closing instance, whose retirement is the close ladder's and never the drive loop's, so a closing instance does not burn the drive loop's whole opportunity budget on turns that drive nothing.
+    pub fn has_drive_candidates(&self) -> bool {
+        let state = self.state.borrow();
+        output_fault_unreported(&state)
+            || state.slots.iter().flatten().any(|slot| slot.producer.is_some() || slot.job.is_some() || pending_render_ready(slot))
+            || state.deferred.iter().flatten().any(|surface| deferred_surface_ready(&state, surface))
+            || state.unadmitted.iter().any(Option::is_some)
+    }
+
     pub fn has_work(&self) -> bool {
         has_work(&self.state.borrow())
     }
@@ -254,7 +265,8 @@ impl PatchTracker {
 fn drive_job_one(state: &mut PatchTrackerState, index: usize, cx: &mut StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
     let Some(slot) = state.slots[index].as_ref() else { return Ok(()) };
     let Some(job) = slot.job.as_ref() else { return Ok(()) };
-    if slot.reconciler.is_some() && !job.is_ready() {
+    let job_ready = job.is_ready();
+    if slot.reconciler.is_some() && !job_ready {
         let Some(target) = state.terminals.iter().position(Option::is_none) else { return Ok(()) };
         let stranded = slot.output_index.and_then(|output| state.ready[output].as_ref()).is_some_and(|ready| !ready.published);
         if stranded {
@@ -265,9 +277,8 @@ fn drive_job_one(state: &mut PatchTrackerState, index: usize, cx: &mut StepConte
         slot.output_index = None;
         return Ok(());
     }
-    let Some(output_index) = slot.output_index else { return Ok(()) };
-    let Some(_) = state.ready[output_index].as_ref().filter(|output| output.key == slot.key && output.generation == slot.generation) else { return Ok(()) };
-    if job.is_ready() {
+    let Some(output_index) = ensure_job_output(state, index, cx) else { return Ok(()) };
+    if job_ready {
         let slot = state.slots[index].as_mut().expect("retained ready job slot");
         if slot.job.as_mut().expect("retained ready job authority").drive_one(slot.generation, cx)? != SurfaceReconcileJobStep::Ready {
             return Ok(());
@@ -300,6 +311,37 @@ fn drive_job_one(state: &mut PatchTrackerState, index: usize, cx: &mut StepConte
         }
     }
     Ok(())
+}
+
+/// 📬️ Restores an output receiver while the exact live job still owns its canonical root. A
+/// completed transfer leaves the root in the surface slot, so a handed-off patch cannot be issued again.
+fn ensure_job_output(state: &mut PatchTrackerState, index: usize, cx: &StepContext<'_>) -> Option<usize> {
+    let slot = state.slots[index].as_ref()?;
+    let (key, generation) = (slot.key, slot.generation);
+    let matches_job = |output: &ReadySlot| output.belongs_to(key, generation);
+    if let Some(output_index) = slot.output_index.filter(|output_index| state.ready[*output_index].as_ref().is_some_and(matches_job)) {
+        return state.ready[output_index].as_ref().filter(|output| !output.closing).map(|_| output_index);
+    }
+    if slot.cancelled || slot.reconciler.is_some() || cx.should_yield() {
+        return None;
+    }
+    let output_index = if let Some(output_index) = state.ready.iter().position(|output| output.as_ref().is_some_and(matches_job)) {
+        if state.ready[output_index].as_ref().is_some_and(|output| output.closing) { return None }
+        output_index
+    } else {
+        let output_index = state.ready.iter().position(Option::is_none)?;
+        match ReadySlot::try_reserve(key, generation) {
+            Ok(Some(output)) => state.ready[output_index] = Some(output),
+            Ok(None) => return None,
+            Err(fault) => {
+                state.output_fault = Some((key, fault, false));
+                return None;
+            }
+        }
+        output_index
+    };
+    state.slots[index].as_mut().expect("live structural job retains its surface").output_index = Some(output_index);
+    Some(output_index)
 }
 
 /// 🎟️ Whether a deferred surface can be re-admitted now: no slot holds it, or its slot has no live

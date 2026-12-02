@@ -2,6 +2,8 @@
 
 use super::*;
 use semio_framework_job::{OriginalTurnFailure, StepContext};
+#[path = "🚪️directive-gate/🦀️.rs"]
+mod directive_gate;
 
 fn frame_present_fault(message: String) -> OriginalTurnFailure {
     semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message).into()
@@ -474,6 +476,9 @@ impl AppPresenter {
         }
         semio_framework_job_worker::pump_worker_job_retirements(1, cx)?;
         if cx.should_yield() {
+            return Ok(AppPresentStep::Pending);
+        }
+        if !directive_gate::ready(self.pending.as_ref().is_some_and(|cursor| cursor.phase == AppPresentPhase::Directives), cx.retained_grant().maximum_items) {
             return Ok(AppPresentStep::Pending);
         }
         if self.pending.is_none() {

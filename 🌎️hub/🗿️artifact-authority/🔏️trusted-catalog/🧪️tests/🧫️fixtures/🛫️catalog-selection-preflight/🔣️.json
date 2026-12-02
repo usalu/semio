@@ -1390,6 +1390,288 @@
       "findings": [
         "demonstrator: hosts 3d.cad"
       ]
+    },
+    {
+      "id": "linked-stdio-text-gis-hosted-kinds-accepted",
+      "profileId": "local-stdio-stdio-text-gis-open-v1",
+      "packages": [
+        {
+          "pluginId": "stdio",
+          "componentPackageId": "semio:stdio",
+          "outputName": "semio_hub_stdio_component.wasm",
+          "linkedCodecRegistry": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories.json",
+          "linkedCodecRegistryPresent": true,
+          "descriptor": {
+            "manifest": {
+              "pluginId": "stdio",
+              "apps": [
+                {
+                  "id": "s.stdio.stdio@1/*#editor",
+                  "artifactKinds": []
+                },
+                {
+                  "id": "s.stdio.stdio@1/*#viewer",
+                  "artifactKinds": []
+                }
+              ],
+              "artifactKinds": [
+                {
+                  "id": "s.stdio.txt",
+                  "schema": "stdio.txt"
+                },
+                {
+                  "id": "s.stdio.xml",
+                  "schema": "stdio.xml"
+                },
+                {
+                  "id": "s.stdio.json",
+                  "schema": "stdio.json"
+                },
+                {
+                  "id": "s.stdio.csv",
+                  "schema": "stdio.csv"
+                },
+                {
+                  "id": "s.stdio.tsv",
+                  "schema": "stdio.tsv"
+                },
+                {
+                  "id": "s.stdio.html",
+                  "schema": "stdio.html"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "pluginId": "stdio-text",
+          "componentPackageId": "semio:stdio-text",
+          "outputName": "semio_hub_stdio_text_component.wasm",
+          "linkedCodecRegistry": null,
+          "linkedCodecRegistryPresent": false,
+          "descriptor": {
+            "manifest": {
+              "pluginId": "stdio-text",
+              "apps": [],
+              "dependencies": [
+                {
+                  "pluginId": "stdio",
+                  "version": "=0.1.0"
+                }
+              ],
+              "hostedArtifactKinds": [
+                {
+                  "id": "s.stdio.txt",
+                  "schema": "stdio.txt",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.xml",
+                  "schema": "stdio.xml",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.json",
+                  "schema": "stdio.json",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.csv",
+                  "schema": "stdio.csv",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.tsv",
+                  "schema": "stdio.tsv",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.html",
+                  "schema": "stdio.html",
+                  "owner": "stdio"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "pluginId": "gis",
+          "componentPackageId": "semio:gis",
+          "outputName": "semio_hub_gis_component.wasm",
+          "linkedCodecRegistry": "🌎️hub/🧩️compositions/🌍️gis/📇️native-codecs/🔣️.json",
+          "linkedCodecRegistryPresent": true,
+          "descriptor": {
+            "manifest": {
+              "pluginId": "gis",
+              "apps": [
+                {
+                  "id": "s.gis.gis@1/*#editor",
+                  "artifactKinds": []
+                },
+                {
+                  "id": "s.gis.gis@1/*#viewer",
+                  "artifactKinds": []
+                }
+              ],
+              "artifactKinds": [
+                {
+                  "id": "s.gis.gismap",
+                  "schema": "gis.map"
+                }
+              ],
+              "dependencies": [
+                {
+                  "pluginId": "stdio",
+                  "version": "=0.1.0"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "findings": []
+    },
+    {
+      "id": "linked-stdio-text-without-owner-dependency-refused",
+      "profileId": "local-stdio-stdio-text-gis-open-v1",
+      "packages": [
+        {
+          "pluginId": "stdio",
+          "componentPackageId": "semio:stdio",
+          "outputName": "semio_hub_stdio_component.wasm",
+          "linkedCodecRegistry": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories.json",
+          "linkedCodecRegistryPresent": true,
+          "descriptor": {
+            "manifest": {
+              "pluginId": "stdio",
+              "apps": [
+                {
+                  "id": "s.stdio.stdio@1/*#editor",
+                  "artifactKinds": []
+                },
+                {
+                  "id": "s.stdio.stdio@1/*#viewer",
+                  "artifactKinds": []
+                }
+              ],
+              "artifactKinds": [
+                {
+                  "id": "s.stdio.txt",
+                  "schema": "stdio.txt"
+                },
+                {
+                  "id": "s.stdio.xml",
+                  "schema": "stdio.xml"
+                },
+                {
+                  "id": "s.stdio.json",
+                  "schema": "stdio.json"
+                },
+                {
+                  "id": "s.stdio.csv",
+                  "schema": "stdio.csv"
+                },
+                {
+                  "id": "s.stdio.tsv",
+                  "schema": "stdio.tsv"
+                },
+                {
+                  "id": "s.stdio.html",
+                  "schema": "stdio.html"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "pluginId": "stdio-text",
+          "componentPackageId": "semio:stdio-text",
+          "outputName": "semio_hub_stdio_text_component.wasm",
+          "linkedCodecRegistry": null,
+          "linkedCodecRegistryPresent": false,
+          "descriptor": {
+            "manifest": {
+              "pluginId": "stdio-text",
+              "apps": [],
+              "dependencies": [],
+              "hostedArtifactKinds": [
+                {
+                  "id": "s.stdio.txt",
+                  "schema": "stdio.txt",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.xml",
+                  "schema": "stdio.xml",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.json",
+                  "schema": "stdio.json",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.csv",
+                  "schema": "stdio.csv",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.tsv",
+                  "schema": "stdio.tsv",
+                  "owner": "stdio"
+                },
+                {
+                  "id": "s.stdio.html",
+                  "schema": "stdio.html",
+                  "owner": "stdio"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "pluginId": "gis",
+          "componentPackageId": "semio:gis",
+          "outputName": "semio_hub_gis_component.wasm",
+          "linkedCodecRegistry": "🌎️hub/🧩️compositions/🌍️gis/📇️native-codecs/🔣️.json",
+          "linkedCodecRegistryPresent": true,
+          "descriptor": {
+            "manifest": {
+              "pluginId": "gis",
+              "apps": [
+                {
+                  "id": "s.gis.gis@1/*#editor",
+                  "artifactKinds": []
+                },
+                {
+                  "id": "s.gis.gis@1/*#viewer",
+                  "artifactKinds": []
+                }
+              ],
+              "artifactKinds": [
+                {
+                  "id": "s.gis.gismap",
+                  "schema": "gis.map"
+                }
+              ],
+              "dependencies": [
+                {
+                  "pluginId": "stdio",
+                  "version": "=0.1.0"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "findings": [
+        "stdio-text: hosts s.stdio.txt",
+        "stdio-text: hosts s.stdio.xml",
+        "stdio-text: hosts s.stdio.json",
+        "stdio-text: hosts s.stdio.csv",
+        "stdio-text: hosts s.stdio.tsv",
+        "stdio-text: hosts s.stdio.html"
+      ]
     }
   ]
 }

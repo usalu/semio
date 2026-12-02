@@ -1,0 +1,45 @@
+{
+  "schema": "bim.arc-wall-analytic-regression/v1",
+  "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "wall": "w-g-bay",
+  "axis": {
+    "start": [
+      10.0,
+      1.0
+    ],
+    "end": [
+      10.0,
+      4.0
+    ],
+    "bulge": 0.5
+  },
+  "thickness": 0.37,
+  "height": 2.8,
+  "opening_width": 0.9,
+  "opening_height": 1.6,
+  "opening_offsets": [
+    0.75,
+    1.74,
+    2.73
+  ],
+  "sagitta_tolerance_m": 0.0001,
+  "reference_chords": 4096,
+  "expected": {
+    "radius_m": 1.875,
+    "sweep_radians": 1.8545904360032246,
+    "axis_length_m": 3.477357067506046,
+    "ideal_unjoined_footprint_m2": 1.286622114977237,
+    "ideal_unjoined_gross_volume_m3": 3.6025419219362633,
+    "ideal_unjoined_net_volume_m3": 2.0041419219362635,
+    "outer_radius_equal_chord_min_segments": 95
+  },
+  "comparison": {
+    "analytic_abs": 1e-12,
+    "sampled_area_abs": 1e-07
+  },
+  "assumptions": [
+    "Ideal unjoined centered annular wall of constant height and radial thickness.",
+    "Windows are nonoverlapping through full thickness, with axis arc-length widths; no join trim, reveals, floor/roof attachment or clipping.",
+    "These analytic ideal values do not assert the live joined solid mesh or projected silhouette."
+  ]
+}

@@ -42,6 +42,7 @@ semio-plugin-interpreter-runtime = { workspace = true }
 semio-framework-schema-registry = { workspace = true }
 semio-framework = { path = "../../../../../🧰️framework/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true }
+semio-framework-job = { workspace = true }
 directory = { path = "../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", package = "semio-os-kernel" }
 
 [dev-dependencies]

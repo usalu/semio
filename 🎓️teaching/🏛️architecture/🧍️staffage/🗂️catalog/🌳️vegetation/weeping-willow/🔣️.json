@@ -2261,246 +2261,734 @@
             }
           },
           {
-            "t": 1.2,
+            "t": 0.9,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "trunk-1": {
-                "angleDeg": -0.27
+                "angleDeg": -0.19711
               },
               "trunk-2": {
-                "angleDeg": -0.39
+                "angleDeg": -0.27928
               },
               "limb-w-a": {
-                "angleDeg": -0.3
+                "angleDeg": -0.21901
               },
               "limb-w-b": {
-                "angleDeg": -0.4125
+                "angleDeg": -0.29018
               },
               "limb-w-c": {
-                "angleDeg": -0.525
+                "angleDeg": -0.35533
               },
               "cap-w": {
-                "angleDeg": -0.75
+                "angleDeg": -0.52694
               },
               "curt-w1": {
-                "angleDeg": 9.96
+                "angleDeg": 6.57877
               },
               "curt-w2": {
-                "angleDeg": 10.3725
+                "angleDeg": 6.20808
               },
               "curt-w3": {
-                "angleDeg": 10.8975
+                "angleDeg": 6.90522
               },
               "curt-w4": {
-                "angleDeg": 10.8975
+                "angleDeg": 7.5142
               },
               "limb-e-a": {
-                "angleDeg": -0.3
+                "angleDeg": -0.19371
               },
               "limb-e-b": {
-                "angleDeg": -0.4125
+                "angleDeg": -0.25755
               },
               "limb-e-c": {
-                "angleDeg": -0.525
+                "angleDeg": -0.31611
               },
               "cap-e": {
-                "angleDeg": -0.75
+                "angleDeg": -0.46741
               },
               "curt-e1": {
-                "angleDeg": 9.96
+                "angleDeg": 5.44625
               },
               "curt-e2": {
-                "angleDeg": 10.3725
+                "angleDeg": 5.11341
               },
               "curt-e3": {
-                "angleDeg": 10.8975
+                "angleDeg": 5.5009
               },
               "curt-e4": {
-                "angleDeg": 10.8975
+                "angleDeg": 5.72083
               }
             }
           },
           {
-            "t": 2.5,
+            "t": 1.7,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "trunk-1": {
-                "angleDeg": -0.63
+                "angleDeg": -0.43114
               },
               "trunk-2": {
-                "angleDeg": -0.91
+                "angleDeg": -0.60991
               },
               "limb-w-a": {
-                "angleDeg": -0.7
+                "angleDeg": -0.47904
               },
               "limb-w-b": {
-                "angleDeg": -0.9625
+                "angleDeg": -0.63162
               },
               "limb-w-c": {
-                "angleDeg": -1.225
+                "angleDeg": -0.7711
               },
               "cap-w": {
-                "angleDeg": -1.75
+                "angleDeg": -1.14865
               },
               "curt-w1": {
-                "angleDeg": 23.24
+                "angleDeg": 14.22762
               },
               "curt-w2": {
-                "angleDeg": 24.2025
+                "angleDeg": 13.20133
               },
               "curt-w3": {
-                "angleDeg": 25.4275
+                "angleDeg": 14.83349
               },
               "curt-w4": {
-                "angleDeg": 25.4275
+                "angleDeg": 16.34411
               },
               "limb-e-a": {
-                "angleDeg": -0.7
+                "angleDeg": -0.41719
               },
               "limb-e-b": {
-                "angleDeg": -0.9625
+                "angleDeg": -0.55036
               },
               "limb-e-c": {
-                "angleDeg": -1.225
+                "angleDeg": -0.6727
               },
               "cap-e": {
-                "angleDeg": -1.75
+                "angleDeg": -1.00082
               },
               "curt-e1": {
-                "angleDeg": 23.24
+                "angleDeg": 11.37892
               },
               "curt-e2": {
-                "angleDeg": 24.2025
+                "angleDeg": 10.5352
               },
               "curt-e3": {
-                "angleDeg": 25.4275
+                "angleDeg": 11.35603
               },
               "curt-e4": {
-                "angleDeg": 25.4275
+                "angleDeg": 11.86991
               }
             }
           },
           {
-            "t": 3.6,
+            "t": 2.2,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "trunk-1": {
-                "angleDeg": -0.405
+                "angleDeg": -0.59324
               },
               "trunk-2": {
-                "angleDeg": -0.585
+                "angleDeg": -0.84751
               },
               "limb-w-a": {
-                "angleDeg": -0.45
+                "angleDeg": -0.65916
               },
               "limb-w-b": {
-                "angleDeg": -0.62
+                "angleDeg": -0.88594
               },
               "limb-w-c": {
-                "angleDeg": -0.7875
+                "angleDeg": -1.09956
               },
               "cap-w": {
-                "angleDeg": -1.125
+                "angleDeg": -1.61089
               },
               "curt-w1": {
-                "angleDeg": 14.94
+                "angleDeg": 20.48767
               },
               "curt-w2": {
-                "angleDeg": 15.56
+                "angleDeg": 19.59223
               },
               "curt-w3": {
-                "angleDeg": 16.3475
+                "angleDeg": 21.67611
               },
               "curt-w4": {
-                "angleDeg": 16.3475
+                "angleDeg": 23.11971
               },
               "limb-e-a": {
-                "angleDeg": -0.45
+                "angleDeg": -0.60009
               },
               "limb-e-b": {
-                "angleDeg": -0.62
+                "angleDeg": -0.80185
               },
               "limb-e-c": {
-                "angleDeg": -0.7875
+                "angleDeg": -0.99021
               },
               "cap-e": {
-                "angleDeg": -1.125
+                "angleDeg": -1.45799
               },
               "curt-e1": {
-                "angleDeg": 14.94
+                "angleDeg": 16.99716
               },
               "curt-e2": {
-                "angleDeg": 15.56
+                "angleDeg": 15.67015
               },
               "curt-e3": {
-                "angleDeg": 16.3475
+                "angleDeg": 16.95657
               },
               "curt-e4": {
-                "angleDeg": 16.3475
+                "angleDeg": 17.76722
               }
             }
           },
           {
-            "t": 5,
+            "t": 2.45,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "trunk-1": {
-                "angleDeg": -0.18
+                "angleDeg": -0.62886
               },
               "trunk-2": {
-                "angleDeg": -0.26
+                "angleDeg": -0.90589
               },
               "limb-w-a": {
-                "angleDeg": -0.2
+                "angleDeg": -0.69873
               },
               "limb-w-b": {
-                "angleDeg": -0.275
+                "angleDeg": -0.95448
               },
               "limb-w-c": {
-                "angleDeg": -0.35
+                "angleDeg": -1.20192
               },
               "cap-w": {
-                "angleDeg": -0.5
+                "angleDeg": -1.73544
               },
               "curt-w1": {
-                "angleDeg": 6.64
+                "angleDeg": 22.5952
               },
               "curt-w2": {
-                "angleDeg": 6.915
+                "angleDeg": 22.30858
               },
               "curt-w3": {
-                "angleDeg": 7.265
+                "angleDeg": 24.24841
               },
               "curt-w4": {
-                "angleDeg": 7.265
+                "angleDeg": 25.0938
               },
               "limb-e-a": {
-                "angleDeg": -0.2
+                "angleDeg": -0.66166
               },
               "limb-e-b": {
-                "angleDeg": -0.275
+                "angleDeg": -0.89509
               },
               "limb-e-c": {
-                "angleDeg": -0.35
+                "angleDeg": -1.11763
               },
               "cap-e": {
-                "angleDeg": -0.5
+                "angleDeg": -1.62741
               },
               "curt-e1": {
-                "angleDeg": 6.64
+                "angleDeg": 19.63311
               },
               "curt-e2": {
-                "angleDeg": 6.915
+                "angleDeg": 18.53096
               },
               "curt-e3": {
-                "angleDeg": 7.265
+                "angleDeg": 19.95854
               },
               "curt-e4": {
-                "angleDeg": 7.265
+                "angleDeg": 20.73212
+              }
+            }
+          },
+          {
+            "t": 2.65,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "trunk-1": {
+                "angleDeg": -0.62177
+              },
+              "trunk-2": {
+                "angleDeg": -0.90235
+              },
+              "limb-w-a": {
+                "angleDeg": -0.69085
+              },
+              "limb-w-b": {
+                "angleDeg": -0.95795
+              },
+              "limb-w-c": {
+                "angleDeg": -1.22435
+              },
+              "cap-w": {
+                "angleDeg": -1.74168
+              },
+              "curt-w1": {
+                "angleDeg": 23.23841
+              },
+              "curt-w2": {
+                "angleDeg": 23.73867
+              },
+              "curt-w3": {
+                "angleDeg": 25.32262
+              },
+              "curt-w4": {
+                "angleDeg": 25.37349
+              },
+              "limb-e-a": {
+                "angleDeg": -0.68045
+              },
+              "limb-e-b": {
+                "angleDeg": -0.93275
+              },
+              "limb-e-c": {
+                "angleDeg": -1.17848
+              },
+              "cap-e": {
+                "angleDeg": -1.69584
+              },
+              "curt-e1": {
+                "angleDeg": 21.22043
+              },
+              "curt-e2": {
+                "angleDeg": 20.56103
+              },
+              "curt-e3": {
+                "angleDeg": 22.02396
+              },
+              "curt-e4": {
+                "angleDeg": 22.65633
+              }
+            }
+          },
+          {
+            "t": 2.85,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "trunk-1": {
+                "angleDeg": -0.58983
+              },
+              "trunk-2": {
+                "angleDeg": -0.8611
+              },
+              "limb-w-a": {
+                "angleDeg": -0.65536
+              },
+              "limb-w-b": {
+                "angleDeg": -0.91991
+              },
+              "limb-w-c": {
+                "angleDeg": -1.19024
+              },
+              "cap-w": {
+                "angleDeg": -1.67216
+              },
+              "curt-w1": {
+                "angleDeg": 22.78617
+              },
+              "curt-w2": {
+                "angleDeg": 24.19711
+              },
+              "curt-w3": {
+                "angleDeg": 25.22682
+              },
+              "curt-w4": {
+                "angleDeg": 24.512
+              },
+              "limb-e-a": {
+                "angleDeg": -0.66724
+              },
+              "limb-e-b": {
+                "angleDeg": -0.92714
+              },
+              "limb-e-c": {
+                "angleDeg": -1.18766
+              },
+              "cap-e": {
+                "angleDeg": -1.68555
+              },
+              "curt-e1": {
+                "angleDeg": 22.07766
+              },
+              "curt-e2": {
+                "angleDeg": 22.11838
+              },
+              "curt-e3": {
+                "angleDeg": 23.52726
+              },
+              "curt-e4": {
+                "angleDeg": 23.90552
+              }
+            }
+          },
+          {
+            "t": 3.05,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "trunk-1": {
+                "angleDeg": -0.54225
+              },
+              "trunk-2": {
+                "angleDeg": -0.79543
+              },
+              "limb-w-a": {
+                "angleDeg": -0.6025
+              },
+              "limb-w-b": {
+                "angleDeg": -0.85428
+              },
+              "limb-w-c": {
+                "angleDeg": -1.11633
+              },
+              "cap-w": {
+                "angleDeg": -1.55228
+              },
+              "curt-w1": {
+                "angleDeg": 21.5239
+              },
+              "curt-w2": {
+                "angleDeg": 23.60993
+              },
+              "curt-w3": {
+                "angleDeg": 24.13986
+              },
+              "curt-w4": {
+                "angleDeg": 22.87074
+              },
+              "limb-e-a": {
+                "angleDeg": -0.63036
+              },
+              "limb-e-b": {
+                "angleDeg": -0.88582
+              },
+              "limb-e-c": {
+                "angleDeg": -1.14752
+              },
+              "cap-e": {
+                "angleDeg": -1.61004
+              },
+              "curt-e1": {
+                "angleDeg": 21.99711
+              },
+              "curt-e2": {
+                "angleDeg": 22.9788
+              },
+              "curt-e3": {
+                "angleDeg": 24.22539
+              },
+              "curt-e4": {
+                "angleDeg": 24.22683
+              }
+            }
+          },
+          {
+            "t": 3.25,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "trunk-1": {
+                "angleDeg": -0.48813
+              },
+              "trunk-2": {
+                "angleDeg": -0.71827
+              },
+              "limb-w-a": {
+                "angleDeg": -0.54236
+              },
+              "limb-w-b": {
+                "angleDeg": -0.77445
+              },
+              "limb-w-c": {
+                "angleDeg": -1.01923
+              },
+              "cap-w": {
+                "angleDeg": -1.40652
+              },
+              "curt-w1": {
+                "angleDeg": 19.76109
+              },
+              "curt-w2": {
+                "angleDeg": 22.26053
+              },
+              "curt-w3": {
+                "angleDeg": 22.39553
+              },
+              "curt-w4": {
+                "angleDeg": 20.80008
+              },
+              "limb-e-a": {
+                "angleDeg": -0.57886
+              },
+              "limb-e-b": {
+                "angleDeg": -0.82101
+              },
+              "limb-e-c": {
+                "angleDeg": -1.07321
+              },
+              "cap-e": {
+                "angleDeg": -1.49166
+              },
+              "curt-e1": {
+                "angleDeg": 21.10548
+              },
+              "curt-e2": {
+                "angleDeg": 22.9436
+              },
+              "curt-e3": {
+                "angleDeg": 23.94878
+              },
+              "curt-e4": {
+                "angleDeg": 23.58603
+              }
+            }
+          },
+          {
+            "t": 3.7,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "trunk-1": {
+                "angleDeg": -0.38667
+              },
+              "trunk-2": {
+                "angleDeg": -0.56797
+              },
+              "limb-w-a": {
+                "angleDeg": -0.42963
+              },
+              "limb-w-b": {
+                "angleDeg": -0.6118
+              },
+              "limb-w-c": {
+                "angleDeg": -0.80215
+              },
+              "cap-w": {
+                "angleDeg": -1.1101
+              },
+              "curt-w1": {
+                "angleDeg": 15.56676
+              },
+              "curt-w2": {
+                "angleDeg": 17.97185
+              },
+              "curt-w3": {
+                "angleDeg": 17.76
+              },
+              "curt-w4": {
+                "angleDeg": 16.38593
+              },
+              "limb-e-a": {
+                "angleDeg": -0.45631
+              },
+              "limb-e-b": {
+                "angleDeg": -0.65136
+              },
+              "limb-e-c": {
+                "angleDeg": -0.85832
+              },
+              "cap-e": {
+                "angleDeg": -1.18212
+              },
+              "curt-e1": {
+                "angleDeg": 17.4813
+              },
+              "curt-e2": {
+                "angleDeg": 20.28703
+              },
+              "curt-e3": {
+                "angleDeg": 20.82367
+              },
+              "curt-e4": {
+                "angleDeg": 19.9944
+              }
+            }
+          },
+          {
+            "t": 4.6,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "trunk-1": {
+                "angleDeg": -0.22426
+              },
+              "trunk-2": {
+                "angleDeg": -0.332
+              },
+              "limb-w-a": {
+                "angleDeg": -0.24918
+              },
+              "limb-w-b": {
+                "angleDeg": -0.36018
+              },
+              "limb-w-c": {
+                "angleDeg": -0.48139
+              },
+              "cap-w": {
+                "angleDeg": -0.65445
+              },
+              "curt-w1": {
+                "angleDeg": 9.43773
+              },
+              "curt-w2": {
+                "angleDeg": 11.24466
+              },
+              "curt-w3": {
+                "angleDeg": 10.92811
+              },
+              "curt-w4": {
+                "angleDeg": 9.74815
+              },
+              "limb-e-a": {
+                "angleDeg": -0.27724
+              },
+              "limb-e-b": {
+                "angleDeg": -0.4006
+              },
+              "limb-e-c": {
+                "angleDeg": -0.53384
+              },
+              "cap-e": {
+                "angleDeg": -0.72745
+              },
+              "curt-e1": {
+                "angleDeg": 11.12056
+              },
+              "curt-e2": {
+                "angleDeg": 13.26463
+              },
+              "curt-e3": {
+                "angleDeg": 13.5227
+              },
+              "curt-e4": {
+                "angleDeg": 12.84994
+              }
+            }
+          },
+          {
+            "t": 5.6,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "trunk-1": {
+                "angleDeg": -0.13896
+              },
+              "trunk-2": {
+                "angleDeg": -0.2037
+              },
+              "limb-w-a": {
+                "angleDeg": -0.1544
+              },
+              "limb-w-b": {
+                "angleDeg": -0.21896
+              },
+              "limb-w-c": {
+                "angleDeg": -0.28695
+              },
+              "cap-w": {
+                "angleDeg": -0.39764
+              },
+              "curt-w1": {
+                "angleDeg": 4.94717
+              },
+              "curt-w2": {
+                "angleDeg": 5.93371
+              },
+              "curt-w3": {
+                "angleDeg": 5.74079
+              },
+              "curt-w4": {
+                "angleDeg": 5.10098
+              },
+              "limb-e-a": {
+                "angleDeg": -0.16388
+              },
+              "limb-e-b": {
+                "angleDeg": -0.23271
+              },
+              "limb-e-c": {
+                "angleDeg": -0.30556
+              },
+              "cap-e": {
+                "angleDeg": -0.42275
+              },
+              "curt-e1": {
+                "angleDeg": 5.93217
+              },
+              "curt-e2": {
+                "angleDeg": 7.3209
+              },
+              "curt-e3": {
+                "angleDeg": 7.37222
+              },
+              "curt-e4": {
+                "angleDeg": 6.90467
+              }
+            }
+          },
+          {
+            "t": 6.8,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "trunk-1": {
+                "angleDeg": -0.07227
+              },
+              "trunk-2": {
+                "angleDeg": -0.10541
+              },
+              "limb-w-a": {
+                "angleDeg": -0.0803
+              },
+              "limb-w-b": {
+                "angleDeg": -0.11352
+              },
+              "limb-w-c": {
+                "angleDeg": -0.14631
+              },
+              "cap-w": {
+                "angleDeg": -0.20473
+              },
+              "curt-w1": {
+                "angleDeg": 1.36823
+              },
+              "curt-w2": {
+                "angleDeg": 1.56196
+              },
+              "curt-w3": {
+                "angleDeg": 1.55026
+              },
+              "curt-w4": {
+                "angleDeg": 1.45357
+              },
+              "limb-e-a": {
+                "angleDeg": -0.08378
+              },
+              "limb-e-b": {
+                "angleDeg": -0.11866
+              },
+              "limb-e-c": {
+                "angleDeg": -0.15347
+              },
+              "cap-e": {
+                "angleDeg": -0.21415
+              },
+              "curt-e1": {
+                "angleDeg": 1.52803
+              },
+              "curt-e2": {
+                "angleDeg": 1.89259
+              },
+              "curt-e3": {
+                "angleDeg": 1.89957
+              },
+              "curt-e4": {
+                "angleDeg": 1.77619
               }
             }
           },

@@ -60,6 +60,9 @@ where
     /// 📦️ Admits contiguous inputs and owned mutation pages as one typed edit.
     #[inline] pub fn admit_apply_batch_with_pages( &self, operation:semio_framework_job::OperationId, expected_generation:u64, expected_revision:[u8;32], actor:&mut Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_framework_value::SharedUtf8>>, mutations:&mut Vec<Mutation>, pages:&mut Option<semio_os_store_one_item_publication::ArtifactMutationPages<Mutation>>, lane:HistoryLane, factory:Option<&Arc<dyn ArtifactStoreOneItemPreparationFactory<P,Mutation>>>, transaction:&mut Option<protocol::TransactionRef>, verb:Option<&str>, group:Option<&str>, outbound:bool, grant:RetainedCloneGrant, )->Result<Option<(ArtifactStoreBatchPublication<P,Mutation>,RetainedCloneProgress)>,ValueError> where P:Sync,Mutation:Send { self.cursor.admit_apply_batch_with_pages(&self.log, &self.owners, &self.wire, operation, expected_generation, expected_revision, actor, mutations, pages, lane, factory, transaction, verb, group, outbound, grant) }
 
+    /// 📏️ Quotes the Store's ordinary paged batch birth using the same concrete layout as admission.
+    #[inline] pub fn apply_batch_birth_demand(&self,paged:bool,factory:&Arc<dyn ArtifactStoreOneItemPreparationFactory<P,Mutation>>)->Result<semio_framework_value::RetirementDemand,ValueError>{self.cursor.apply_batch_birth_demand(&self.log,paged,factory)}
+
     /// 🪞️ Delegates to [`StoreCursor::begin_apply_batch`].
     #[inline] pub fn begin_apply_batch( &self, operation: semio_framework_job::OperationId, expected_generation: u64, expected_revision: [u8; 32], actor: semio_framework_value::SharedUtf8, mutations: Vec<Mutation>, lane: HistoryLane, factory: Option<&Arc<dyn ArtifactStoreOneItemPreparationFactory<P, Mutation>>>, transaction: Option<protocol::TransactionRef>, ) -> Result<ArtifactStoreBatchPublication<P, Mutation>, ArtifactStoreBatchAdmissionRejected<Mutation>> where P: Sync, Mutation: Send, { self.cursor.begin_apply_batch(&self.log, &self.owners, &self.wire, operation, expected_generation, expected_revision, actor, mutations, lane, factory, transaction) }
 
@@ -457,7 +460,7 @@ where
     #[inline] pub async fn send_member_mutations(&mut self, owner: &str, slot: &str, child_id: &str, envelopes: Vec<u8>) -> Result<(), VcsError> { self.wire.send_member_mutations(&mut self.owners, owner, slot, child_id, envelopes).await }
 
     /// 🪞️ Delegates to [`StoreWire::take_member_inbound`].
-    #[inline] pub fn take_member_inbound(&mut self) -> Vec<(String, String, String, Vec<u8>)> { self.wire.take_member_inbound() }
+    #[inline] pub fn take_member_inbound(&mut self) -> Vec<(String, String, String, semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>)> { self.wire.take_member_inbound() }
 
     /// 🪞️ Delegates to [`StoreWire::announce_history`].
     #[inline] pub(super) async fn announce_history(&mut self) -> Result<(), VcsError> { self.wire.announce_history(&mut self.log, &mut self.owners).await }

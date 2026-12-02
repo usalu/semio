@@ -6373,12 +6373,52 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 1.0,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "sling-leg-a": {
+        "angleDeg": -45.0
+       },
+       "sling-leg-b": {
+        "angleDeg": 45.0
+       }
+      }
      },
      {
       "t": 2,
       "pose": "slings-tensioned",
-      "ease": "smooth"
+      "ease": "step"
+     },
+     {
+      "t": 2.2,
+      "pose": "slings-tensioned",
+      "ease": "in"
+     },
+     {
+      "t": 4.1,
+      "pose": "slings-tensioned",
+      "ease": "out",
+      "bones": {
+       "bearer-1": {
+        "dy": -0.75
+       },
+       "bearer-2": {
+        "dy": -0.75
+       },
+       "bearer-3": {
+        "dy": -0.75
+       },
+       "bearer-4": {
+        "dy": -0.75
+       },
+       "bundle": {
+        "dy": 0.75
+       }
+      }
      },
      {
       "t": 6,

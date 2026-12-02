@@ -59,7 +59,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         for _ in 0..TYPED_OPERATION_PUBLICATION_PUMPS {
             let before = cx.retained_progress();
             self.advance_typed_operation_publication_unit(identity, cx).await?;
-            if selected.is_none() || !self.tools.tool_operations.is_empty()
+            if self.tools.detached_retirement_receipt.is_some() || selected.is_none() || !self.tools.tool_operations.is_empty()
                 || self.tools.latest_wins_order.items.front().copied() != selected
                 || cx.retained_progress() == before || cx.should_yield() || cx.fuel_exhausted()
                 || cx.now_us().zip(started).is_none_or(|(now, start)| now.saturating_sub(start) >= INTERACTIVE_TURN_WORKER_WALL_US) {
@@ -83,7 +83,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// revalidation belongs; `mounted` is out of the registry here, so the async pass is free
     /// to borrow the app, and the flag makes it exactly one pass per operation.
     async fn advance_typed_operation_publication_unit(&mut self,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
-        let retained=cx.retained_grant();if cx.fuel_exhausted(){return Ok(())}
+        let retained=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(self.mounted_policy.preparation,cx.retained_grant());if cx.fuel_exhausted(){return Ok(())}
         if !cx.should_yield() && !self.tools.latest_wins_commands.is_empty() && (self.tools.latest_wins_turn || self.tools.tool_operations.is_empty()) {
             self.tools.latest_wins_turn = false;
             record_typed_operation_unit(TypedOperationUnitKind::LatestWins);

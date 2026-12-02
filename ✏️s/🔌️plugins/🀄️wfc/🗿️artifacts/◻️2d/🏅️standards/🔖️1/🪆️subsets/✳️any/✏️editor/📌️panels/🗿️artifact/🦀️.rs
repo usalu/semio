@@ -46,7 +46,7 @@ pub const WFC_2D_TREE_RULES: &str = "wfc-wfc2d-artifact.rules";
 pub fn definition() -> PanelTabDefinition {
     PanelTabDefinition {
         kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()),
-        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"),
+        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Dokument"),
         group: PanelGroup::Workbench,
         body_key: Some(WFC_2D_BODY_ARTIFACT.into()),
         children: Vec::new(),

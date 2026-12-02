@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"required":["version","ready"],"properties":{"version":{"const":1},"ready":{"const":true}}}

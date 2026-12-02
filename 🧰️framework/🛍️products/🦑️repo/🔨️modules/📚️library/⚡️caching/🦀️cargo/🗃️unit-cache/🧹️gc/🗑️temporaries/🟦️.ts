@@ -53,7 +53,7 @@ const turn=()=>new Promise<void>(done=>setImmediate(done));
 const allocated=(info:Stats):number=>Math.round((info.blocks??Math.ceil(info.size/512))*512/Math.max(1,info.nlink));
 
 /** 🔭️ Reads every lane's holders and temporary files below a cache root, read-only, yielding between bounded batches of entries. */
-export async function measureTemporariesV1(root:string,options:CargoGcControlV1&Readonly<{alive?:(holder:Readonly<{pid:number;startMs:number}>)=>boolean}>={}):Promise<TemporariesLaneV1[]>{
+export async function measureTemporariesV1(root:string,options:CargoGcControlV1&Readonly<{alive?:(holder:Readonly<{pid:number;startMs:number}>)=>boolean;compilerActive?:(lane:string)=>boolean}>={}):Promise<TemporariesLaneV1[]>{
  const rows:TemporariesLaneV1[]=[],ids=laneIdsV1(root).filter(id=>!cache.pool.reserved.includes(id));let seen=0,done=0;
  for(const id of ids){
   options.signal?.throwIfAborted();
@@ -68,7 +68,7 @@ export async function measureTemporariesV1(root:string,options:CargoGcControlV1&
     if(++seen%policy.scanYieldEntries===0)await turn();
    }
   }
-  rows.push({id,holders:temporariesHoldersV1(paths.live,options.alive),files});
+  rows.push({id,holders:[...temporariesHoldersV1(paths.live,options.alive),...options.compilerActive?.(id)===true?[{startedMs:null}]:[]],files});
   await options.progress?.(++done,ids.length,"scan",paths.temporaries);
  }
  return rows;
@@ -85,7 +85,7 @@ const gib=(bytes:number)=>bytes>=1073741824?(bytes/1073741824).toFixed(1)+" GiB"
 export type TemporariesReportV1=Readonly<{language:"en"|"de";write:(line:string)=>void}>;
 
 /** 🧹️ Measures, plans and (unless `dryRun`) removes the compiler temporaries of every lane of the cache root `root`. Liveness is read again before every batch and every file is checked against it right before its removal, so a compiler that starts meanwhile keeps its files; a vanished file is fine. Without `pressure` only the files older than the stale age go (the routine pass of every collection); with it the idle and holder rules apply too. Removal stops as soon as `satisfied()` says the image has freed what was needed (while `needBytes()` is above zero). Progress and cancellation are served between batches. */
-export async function collectTemporariesV1(root:string,options:CargoGcControlV1&Readonly<{dryRun:boolean;needBytes?:()=>number;satisfied?:()=>boolean;alive?:(holder:Readonly<{pid:number;startMs:number}>)=>boolean;report?:TemporariesReportV1;batchFiles?:number;now?:()=>number;pressure?:boolean}>):Promise<TemporariesResultV1>{
+export async function collectTemporariesV1(root:string,options:CargoGcControlV1&Readonly<{dryRun:boolean;needBytes?:()=>number;satisfied?:()=>boolean;alive?:(holder:Readonly<{pid:number;startMs:number}>)=>boolean;compilerActive?:(lane:string)=>boolean;report?:TemporariesReportV1;batchFiles?:number;now?:()=>number;pressure?:boolean}>):Promise<TemporariesResultV1>{
  const report=options.report,say=(key:keyof typeof messages,variables:Readonly<Record<string,string|number>>={}):void=>{if(report)report.write(temporariesTextV1(key,report.language,variables));};
  const now=options.now??Date.now;
  say("scan",{root});
@@ -99,7 +99,7 @@ export async function collectTemporariesV1(root:string,options:CargoGcControlV1&
   for(let from=0;from<rows.length&&!stopped;from+=batch){
    options.signal?.throwIfAborted();
    if(done>0&&(options.needBytes?.()??0)>0&&options.satisfied?.()){stopped=true;break;}
-   const cutoff=temporariesCutoffV1(temporariesHoldersV1(live,options.alive),now(),{},pressure);
+   const cutoff=temporariesCutoffV1([...temporariesHoldersV1(live,options.alive),...options.compilerActive?.(lane.id)===true?[{startedMs:null}]:[]],now(),{},pressure);
    for(const row of rows.slice(from,from+batch)){
     try{if(lstatSync(row.path).mtimeMs>=cutoff)continue;}catch{continue;}
     try{rmSync(row.path,{force:true});laneFiles++;laneBytes+=row.bytes;}catch{}

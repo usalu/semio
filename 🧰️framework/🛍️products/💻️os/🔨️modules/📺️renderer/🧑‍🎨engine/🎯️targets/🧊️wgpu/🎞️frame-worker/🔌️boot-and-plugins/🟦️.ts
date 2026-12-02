@@ -36,7 +36,7 @@ async function mountPluginHandles(targets: readonly { readonly pluginId: string;
     progress(`plugin:${target.pluginId}`, share);
     await macrotask();
     try {
-      const module = await monitoredSuspension(`plugin:${target.pluginId}`, () => loadPluginModule(target.pluginId, target.moduleUrl, bootAbort.signal, descriptors?.get(target.pluginId), consumedTopics(target.pluginId)), suspensionLedger);
+      const module = await monitoredSuspension(`plugin:${target.pluginId}`, () => loadPluginModule(target.pluginId, target.moduleUrl, bootAbort.signal, descriptors?.get(target.pluginId), consumedTopics(target.pluginId), undefined, () => frameTurns?.requestRuntimeWake()), suspensionLedger);
       typedMediaPlugins.set(target.pluginId, module);
       mounted.push(ownedStep(`plugin-handle:${target.pluginId}`, () => ({ pluginId: target.pluginId, typedHandle: module, handle: pluginHandleForBridge(module) })));
     } catch (error) {
@@ -167,7 +167,7 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
     setOnDemandActivator(createWgpuOnDemandActivator(prepared, componentPackageReceiptSource, {
       mount: async (pluginId, moduleUrl, descriptor) => {
         if (closed || closing) throw new Error("plugin-install.closing: the frame Worker is closing");
-        const module = await monitoredSuspension(`on-demand:${pluginId}`, () => loadPluginModule(pluginId, moduleUrl, bootAbort.signal, descriptor, consumedTopics(pluginId)), suspensionLedger);
+        const module = await monitoredSuspension(`on-demand:${pluginId}`, () => loadPluginModule(pluginId, moduleUrl, bootAbort.signal, descriptor, consumedTopics(pluginId), undefined, () => frameTurns?.requestRuntimeWake()), suspensionLedger);
         typedMediaPlugins.set(pluginId, module);
         onDemandModules.set(pluginId, module);
       },

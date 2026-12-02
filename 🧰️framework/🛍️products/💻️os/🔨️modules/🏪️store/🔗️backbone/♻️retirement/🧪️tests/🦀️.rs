@@ -14,7 +14,7 @@ fn backbone_retirement_preserves_original_empty_capacities_and_exact_release() {
     ids.push("雪\0🌍".into());
     queue.push_back(BackboneMessage::Genesis { pack: vec![0; 65536] });
     queue.push_back(BackboneMessage::Ack { op_ids: ids });
-    queue.push_back(BackboneMessage::Member { owner: String::with_capacity(97), slot: "tree".into(), child_id: String::with_capacity(71), envelopes: Vec::with_capacity(8192) });
+    queue.push_back(BackboneMessage::Member { owner: String::with_capacity(97), slot: "tree".into(), child_id: String::with_capacity(71), envelopes: crate::original_outbox::OriginalBackboneMessageBytes::try_from_slice(&[0; 8192]).unwrap() });
     queue.push_back(BackboneMessage::Retract { mutation_ids: Vec::with_capacity(31) });
     let (mut owner, birth) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| ArtifactStoreBackboneRetirement::from_queue(queue));
     assert_eq!((birth.requested_bytes, birth.released_bytes), (0, 0));

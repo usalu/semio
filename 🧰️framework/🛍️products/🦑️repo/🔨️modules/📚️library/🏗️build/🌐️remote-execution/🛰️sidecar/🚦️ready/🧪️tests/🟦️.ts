@@ -9,6 +9,7 @@ import{READY_CONTAINMENT_POLICY_V1 as CONTAIN,readyContainmentStatusV1}from"../�
 import{validateJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import heartbeatFixture from"./💓️heartbeat/🔣️.json"with{type:"json"};
+import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{READY_TREE_POLICY_V1 as TREE}from"../🌲️process-tree/🟦️.ts";
 import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,READY_STATUS_SCHEMA_V1,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,readyWriteStoreFileV1,readyInputHashV1,readyReasonV1,readyRepoBinaryV1,emptyReadyStateV1,readyBackoffV1,readyDecideV1,readyDigestsV1,readyHumanActiveV1,readyHumanRecordV1,readyHumanVerdictV1,readyIsServerV1,readyJobsV1,readyRefusalV1,readyStoreFullV1,readyTreeMegabytesV1,runReadyStageV1,runReadyV1,type ReadyCodeV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1}from"../🟦️.ts";
 
@@ -17,6 +18,7 @@ import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,
 const slow=Math.max(1,Math.min(4,Math.ceil(loadavg()[0]/Math.max(1,cpus().length)/2)));
 const scratch:string[]=[];
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`ready-${label}-`));scratch.push(path);return path;};
+const settledTemp=async(label:string):Promise<string>=>{const path=temp(label);await storeGateV1.settle(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const fixtureFile=join(import.meta.dir,"🧫️fixtures","🔣️.json"),schemaFile=join(import.meta.dir,"..","🧬️schema","🔣️.json"),nativeSchemaFile=join(import.meta.dir,"../../../../../../🔩️native/🥾️bootstrap/🧬️schema/🔣️.json");
 
@@ -88,7 +90,7 @@ test("Ready input hashing observes original bytes after stale path identity, mis
  writeFileSync(file,"alpha");utimesSync(file,date,date);expect(await read()).toBe(first);
 });
 
-test("every refusal code has its text in English and German and the stage table is the order the bootstrap needs",()=>{
+test("every refusal code has its text in English and German and the stage table is the order the bootstrap needs",async()=>{
  const codes=schema.definitions.Refusal.properties.code.enum as ReadyCodeV1[];
  expect(Object.keys(schema.definitions.Texts.const.en).sort()).toEqual([...codes,"ready"].sort());
  expect(Object.keys(schema.definitions.Texts.const.de).sort()).toEqual([...codes,"ready"].sort());
@@ -148,7 +150,7 @@ test("a machine made ready by a person (marker and binary, no stage run here) ad
 });
 
 test("a machine that is not ready runs every stage in order, records each, writes the marker last and ready.json validates against the schema",async()=>{
- const store=temp("store"),w=world({store,stopAfterSleeps:1,repo:false});
+ const store=await settledTemp("store"),w=world({store,stopAfterSleeps:1,repo:false});
  let writes=0;const original=w.ports.marker.write;
  const ports:ReadyPortsV1={...w.ports,marker:{exists:w.ports.marker.exists,write:()=>{writes=w.shared.calls.length;original();}},repoPresent:()=>w.shared.calls.length>0};
  await runReadyV1(ports,w.controller.signal);
@@ -165,7 +167,7 @@ test("a machine that is not ready runs every stage in order, records each, write
 });
 
 test("a failed stage is recorded with both texts, waits for its back-off exactly, is retried, and a success clears the attempts",async()=>{
- const store=temp("store"),w=world({store,outcomes:[{},{},{},{exit:7,tail:["boom"]},{exit:7,tail:["boom again"]}],stopAfterSleeps:12});
+ const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{exit:7,tail:["boom"]},{exit:7,tail:["boom again"]}],stopAfterSleeps:12});
  await runReadyV1(w.ports,w.controller.signal);
  expect(w.shared.calls.slice(0,7)).toEqual(["native","repo-mcp","dependencies","tools","tools","tools","workspace"]);
  expect(w.sleeps.slice(0,2)).toEqual([30000,60000]);
@@ -204,7 +206,7 @@ test("timeouts and spawn failures are recorded with their own code and the stage
 });
 
 test("the group server never runs a stage and writes nothing",async()=>{
- const store=temp("store"),w=world({server:true,store,stopAfterSleeps:1});
+ const store=await settledTemp("store"),w=world({server:true,store,stopAfterSleeps:1});
  await runReadyV1(w.ports,w.controller.signal);
  expect(w.shared.calls).toEqual([]);expect(w.updates).toEqual([]);expect(existsSync(join(store,"v1","origins","g1-m99","ready.json"))).toBe(false);
  expect(readyIsServerV1("g1-server","g1")).toBe(true);expect(readyIsServerV1("g1-m03","g1")).toBe(false);expect(readyIsServerV1("g1-server",undefined)).toBe(false);expect(readyIsServerV1("g2-server","g1")).toBe(false);
@@ -250,7 +252,7 @@ test("two runners on one machine never overlap: one lease, every stage runs once
  expect(sawLoser||a.updates.length+b.updates.length>0).toBe(true);
 });
 
-test("the lease: exclusive, renewed by its holder, taken over only when stale or its process is gone, released by its owner only",()=>{
+test("the lease: exclusive, renewed by its holder, taken over only when stale or its process is gone, released by its owner only",async()=>{
  const directory=temp("lease3");let clock=1000;
  const make=(owner:string,alive=(_pid:number)=>true)=>createReadyLeaseV1({directory,owner,pid:owner==="a"?111:222,now:()=>clock,alive,startOf:()=>null});
  const a=make("a"),b=make("b");
@@ -264,8 +266,8 @@ test("the lease: exclusive, renewed by its holder, taken over only when stale or
  expect(existsSync(join(directory,"takeover"))).toBe(false);
 });
 
-test("the status file is replaced atomically, validated, and a document that violates the schema is not written",()=>{
- const store=temp("status");let clock=5;
+test("the status file is replaced atomically, validated, and a document that violates the schema is not written",async()=>{
+ const store=await settledTemp("status");let clock=5;
  const status=createReadyStatusV1({store,origin:"g1-m98",platform:"linux",now:()=>clock});
  status.update({state:"running",stage:"native"});
  const file=join(store,"v1","origins","g1-m98","ready.json");
@@ -373,7 +375,7 @@ posix("a stage that runs too long is stopped as timed out, with its group",async
 },30000*slow);
 
 test("the output of a stage and its timings are mirrored into the store: at most 200 lines and 64 KiB per stage, rotated by stage, timings capped, both validated",async()=>{
- const store=temp("mirror"),root=temp("mirror-root");
+ const store=await settledTemp("mirror"),root=temp("mirror-root");
  const ports=createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",say:()=>undefined});
  const origin=join(store,"v1","origins","g1-m97");
  ports.mirror!("tools",Array.from({length:200},(_all,index)=>`line ${index} ${"x".repeat(600)}`));
@@ -506,7 +508,7 @@ posix("a stage past its soft cap goes on while a counter of its log moves and is
  }finally{still.restore();}
 },60000);
 
-test("the lease names its holder and is free at once when its pid belongs to another process now",()=>{
+test("the lease names its holder and is free at once when its pid belongs to another process now",async()=>{
  const directory=temp("lease-holder");let clock=1000;
  const make=(owner:string,startOf:(pid:number)=>number|null)=>createReadyLeaseV1({directory,owner,pid:owner==="a"?111:222,startMs:owner==="a"?5000:6000,now:()=>clock,alive:()=>true,startOf});
  const a=make("a",()=>5000),b=make("b",pid=>pid===111?5000:6000);
@@ -516,7 +518,7 @@ test("the lease names its holder and is free at once when its pid belongs to ano
 });
 
 test("a stalled stage is stopped and started again after its first pause of 30 s: no failure, no attempt, the reason in English and German in status, log line and the next start",async()=>{
- const store=temp("store"),w=world({store,outcomes:[{},{},{},{exit:null,stalled:true,tail:["Reading the project graph slice (4313 s): verification 3575 of 3575."]},{}],stopAfterSleeps:6});
+ const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{exit:null,stalled:true,tail:["Reading the project graph slice (4313 s): verification 3575 of 3575."]},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
  expect(w.shared.calls.slice(0,6)).toEqual(["native","repo-mcp","dependencies","tools","tools","workspace"]);
  expect(w.sleeps).toEqual([30000,P.idlePollMilliseconds,P.idlePollMilliseconds,P.idlePollMilliseconds,P.idlePollMilliseconds,P.idlePollMilliseconds]);
@@ -599,19 +601,19 @@ test("a stage that failed because the disk or the quota is full is a store-full 
  expect(readyStoreFullV1(["a",full,"repository:command failed with exit code 1"])).toEqual({errno:"EDQUOT",path:"/home/deck/.cache/semio/leases"});
  expect(readyStoreFullV1(["Internal error: unable to open database file"])).toBeNull();
  expect(readyStoreFullV1(["Internal error: No space left (ENOSPC) in C:\\Users\\x\\leases: the disk"])).toEqual({errno:"ENOSPC",path:"C:\\Users\\x\\leases"});
- const w=world({store:temp("store"),outcomes:[{},{},{},{exit:1,tail:['[script] {"activity":{"resource":"dependencies:selected-plan:7"}}',full,"repository:command failed with exit code 1"]}],stopAfterSleeps:1});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{exit:1,tail:['[script] {"activity":{"resource":"dependencies:selected-plan:7"}}',full,"repository:command failed with exit code 1"]}],stopAfterSleeps:1});
  await runReadyV1(w.ports,w.controller.signal);
  const refused=w.updates.find(update=>update.state==="backoff")!;
  expect(refused.refusal!.code).toBe("store-full");expect(w.shared.state.failure!.code).toBe("store-full");
  expect(refused.refusal!.en).toContain("/home/deck/.cache/semio/leases");expect(refused.refusal!.en).toContain("EDQUOT");expect(refused.refusal!.en).toContain("tools");
  expect(refused.refusal!.de).toContain("/home/deck/.cache/semio/leases");expect(refused.refusal!.de).toContain("Stufe tools");expect(refused.refusal!.de).toContain("Quote");
- const plain=world({store:temp("store"),outcomes:[{},{},{},{exit:1,tail:["Internal error: unable to open database file"]}],stopAfterSleeps:1});
+ const plain=world({store:await settledTemp("store"),outcomes:[{},{},{},{exit:1,tail:["Internal error: unable to open database file"]}],stopAfterSleeps:1});
  await runReadyV1(plain.ports,plain.controller.signal);
  expect(plain.updates.find(update=>update.state==="backoff")!.refusal!.code).toBe("stage-failed");
 });
 
 test("a stage stopped because it waited on a holder while its code changed starts again at once: no failure, no attempt, no back-off, its own refusal and reason in both languages",async()=>{
- const w=world({store:temp("store"),outcomes:[{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🔨️modules/🏃️process/x.ts",tail:["Process 48352 (x show projects) holds the dependency store since 2026-11-14T16:34:21.027Z; waiting for it (700 s of at most 21600 s)"]},{}],stopAfterSleeps:6});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🔨️modules/🏃️process/x.ts",tail:["Process 48352 (x show projects) holds the dependency store since 2026-11-14T16:34:21.027Z; waiting for it (700 s of at most 21600 s)"]},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
  expect(w.shared.calls.slice(0,6)).toEqual(["native","repo-mcp","dependencies","tools","tools","workspace"]);
  expect(w.updates.some(update=>update.state==="backoff")).toBe(false);expect(w.shared.state.failure).toBeNull();expect(w.shared.state.attempts).toBe(0);
@@ -644,8 +646,8 @@ posix("a stage whose only moving values are elapsedMs floats is stopped as stall
  expect(moving.stalled).toBe(false);expect(moving.exit).toBe(0);
 },90000*slow);
 
-test("the status file is still written when the rename over the old file is refused (Windows with an open reader): the new document replaces it directly and no temporary file is left",()=>{
- const store=temp("status-rename");let clock=5,refused=0;
+test("the status file is still written when the rename over the old file is refused (Windows with an open reader): the new document replaces it directly and no temporary file is left",async()=>{
+ const store=await settledTemp("status-rename");let clock=5,refused=0;
  const status=createReadyStatusV1({store,origin:"g1-m97",platform:"windows",now:()=>clock,rename:()=>{refused++;throw Object.assign(Error("EPERM: operation not permitted, rename"),{code:"EPERM"});}});
  status.update({state:"running",stage:"tools"});
  const directory=join(store,"v1","origins","g1-m97");
@@ -656,7 +658,7 @@ test("the status file is still written when the rename over the old file is refu
 });
 
 test("what a stage run reaped and what survived its stop is in ready.json in English and German until the next run, and the file still validates",async()=>{
- const store=temp("store"),containment={reaped:[{pid:91672,name:"bun.exe",kind:"registry" as const}],survivors:[{pid:610,startMs:1,name:"stubborn.exe"}]};
+ const store=await settledTemp("store"),containment={reaped:[{pid:91672,name:"bun.exe",kind:"registry" as const}],survivors:[{pid:610,startMs:1,name:"stubborn.exe"}]};
  const w=world({store,outcomes:[{},{},{},{exit:null,stalled:true,containment},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
  const stalled=w.updates.find(update=>update.refusal?.code==="stage-stalled")!;
@@ -735,7 +737,7 @@ posix("a stage that waits on a holder that is an orphan of a stopped try reaps i
  }finally{fake.restore();if(orphan!==undefined)try{process.kill(orphan,"SIGKILL");}catch{}}
 },120000);
 
-test("a store file is written whole even where the rename over the old file is refused, and no temporary file is left (the mirrors of g1-m05 stayed at 17:24 for hours)",()=>{
+test("a store file is written whole even where the rename over the old file is refused, and no temporary file is left (the mirrors of g1-m05 stayed at 17:24 for hours)",async()=>{
  const directory=temp("store-file"),file=join(directory,"ready-log-tools.txt");
  readyWriteStoreFileV1(file,"one\n");expect(readFileSync(file,"utf8")).toBe("one\n");
  let refused=0;readyWriteStoreFileV1(file,"two\n",()=>{refused++;throw Object.assign(Error("EPERM"),{code:"EPERM"});});
@@ -771,7 +773,7 @@ test("a stop in a row is forgotten by a stage that ends: a stalled stage that th
 });
 
 test("a stage stopped because it had run long while its code changed starts again at once: no failure, no attempt, no back-off, its own refusal and reason in both languages",async()=>{
- const w=world({store:temp("store"),outcomes:[{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts",codeStale:true,tail:["Reading the project graph slice (13930 s): taken 1657 of 4455."]},{}],stopAfterSleeps:6});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts",codeStale:true,tail:["Reading the project graph slice (13930 s): taken 1657 of 4455."]},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
  expect(w.shared.calls.slice(0,6)).toEqual(["native","repo-mcp","dependencies","tools","tools","workspace"]);
  expect(w.updates.some(update=>update.state==="backoff")).toBe(false);expect(w.shared.state.failure).toBeNull();expect(w.shared.state.attempts).toBe(0);
@@ -796,7 +798,7 @@ test("a stopped current attempt replaces the historical failure tail while it wa
 });
 
 test("a quiet stage refreshes its running receipt only on owned movement and respects cancellation",async()=>{
- const store=temp("heartbeat-store"),w=world(),{stage}=heartbeatFixture;
+ const store=await settledTemp("heartbeat-store"),w=world(),{stage}=heartbeatFixture;
  const origin="g1-m99",file=join(store,"v1","origins",origin,"ready.json"),started=w.shared.now,publications:number[]=[];
  const status=createReadyStatusV1({store,origin,platform:"linux",now:()=>w.shared.now,rename(from,to){renameSync(from,to);publications.push(w.shared.now-started);}});
  const receipt=()=>JSON.parse(readFileSync(file,"utf8")) as ReadyStatusV1;
@@ -822,7 +824,7 @@ test("a quiet stage refreshes its running receipt only on owned movement and res
 });
 
 test("a long loop backoff renews only its stated wait up to the original retry deadline",async()=>{
- const store=temp("backoff-store"),w=world(),{loopBackoff,heartbeatMs}=heartbeatFixture;
+ const store=await settledTemp("backoff-store"),w=world(),{loopBackoff,heartbeatMs}=heartbeatFixture;
  const receipts:ReadyStatusV1[]=[];
  let failures=0,backoffStarted=0;
  const status=createReadyStatusV1({store,origin:"g1-m99",platform:"linux",now:()=>w.shared.now,rename(from,to){
@@ -861,7 +863,7 @@ print(json.dumps(written))`,JSON.stringify(fixture)],{encoding:"utf8"});
  expect(JSON.parse(oracle.stdout)).toEqual(fixture.expectedPublicationsMs);
  for(const cancel of [false,true]){
   const probe=world(),stages=Object.fromEntries(probe.digest.stages.filter(row=>row.name!==fixture.stage).map(row=>[row.name,{digest:row.digest,doneMs:1}]));
-  const w=world({state:{...emptyReadyStateV1(),stages}}),store=temp("disk-heartbeat"),origin="g1-m99",file=join(store,"v1","origins",origin,"ready.json"),started=w.shared.now,receipts:ReadyStatusV1[]=[];
+  const w=world({state:{...emptyReadyStateV1(),stages}}),store=await settledTemp("disk-heartbeat"),origin="g1-m99",file=join(store,"v1","origins",origin,"ready.json"),started=w.shared.now,receipts:ReadyStatusV1[]=[];
   const read=()=>JSON.parse(readFileSync(file,"utf8")) as ReadyStatusV1;
   const status=createReadyStatusV1({store,origin,platform:"linux",now:()=>w.shared.now,rename(from,to){renameSync(from,to);const doc=read();if(doc.refusal?.code==="disk-collecting")receipts.push(doc);}});
   const interval=globalThis.setInterval,clear=globalThis.clearInterval;
@@ -900,7 +902,7 @@ print(json.dumps(written))`,JSON.stringify(fixture)],{encoding:"utf8"});
 });
 
 test("late movement from a failed stage cannot renew its replacement's running receipt",async()=>{
- const w=world(),store=temp("replacement-store"),origin="g1-m99",file=join(store,"v1","origins",origin,"ready.json");
+ const w=world(),store=await settledTemp("replacement-store"),origin="g1-m99",file=join(store,"v1","origins",origin,"ready.json");
  const status=createReadyStatusV1({store,origin,platform:"linux",now:()=>w.shared.now});
  let oldActivity:(()=>void)|undefined,observed:ReadyStatusV1|undefined,replacementStarted=0;
  await runReadyV1({...w.ports,status,sleep:async(milliseconds)=>{w.shared.now+=milliseconds;},run:async(_stage,options)=>{
@@ -917,8 +919,8 @@ test("late movement from a failed stage cannot renew its replacement's running r
  expect([observed?.state,observed?.stage,observed?.updatedMs]).toEqual(["running","tools",replacementStarted]);
 });
 
-test("the memory mirror keeps the warden alive and writes memory.json at most every five seconds, at once when the level or a counter changed, and an absent record when no warden state is fresh",()=>{
- const store=temp("memory"),file=join(store,"v1","origins","w1",P.memoryMirrorName),clock={now:1000000};
+test("the memory mirror keeps the warden alive and writes memory.json at most every five seconds, at once when the level or a counter changed, and an absent record when no warden state is fresh",async()=>{
+ const store=await settledTemp("memory"),file=join(store,"v1","origins","w1",P.memoryMirrorName),clock={now:1000000};
  let ensured=0,state:object={version:1,atMs:0,absent:true};
  const mirror=createReadyMemoryMirrorV1({store,origin:"w1",now:()=>clock.now,ensure:()=>{ensured++;},current:at=>({...state,atMs:at}) as never});
  const read=()=>JSON.parse(readFileSync(file,"utf8")) as {version?:number;atMs:number;absent?:boolean;level?:string;counters?:{cancelled:number}};

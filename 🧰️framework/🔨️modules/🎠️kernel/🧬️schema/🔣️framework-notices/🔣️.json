@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/framework/kernel/framework-notices/schema.json",
   "title": "Framework Notice Catalog",
-  "description": "Framework-owned EN/DE notices of the refusals any app may raise under a framework-owned code (`app.command.*`, `mutation.*`; design §20.12): every shell resolves them before the refusing app's own `faultNotices`, told with the fault's own severity. `{name}` placeholders are filled from `Fault.params` only.",
+  "description": "Framework-owned EN/DE notices of the refusals any app may raise under a framework-owned code (`app.command.*`, `mutation.*`, `clipboard.*`; design §20.12): every shell resolves them before the refusing app's own `faultNotices`, told with the fault's own severity. `{name}` placeholders are filled from `Fault.params` only.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -24,7 +24,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "pattern": "^(app|mutation|plugin|history-filter|window-transient|timeTravel|toolRun|toolTransaction|transaction|interactive-job|artifact-envelope|artifact-store|window-config)(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)+$"
+            "pattern": "^(app|mutation|plugin|history-filter|window-transient|timeTravel|toolRun|toolTransaction|transaction|interactive-job|artifact-envelope|artifact-store|window-config|interaction|file-import|clipboard)(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)+$"
           },
           "en": {
             "type": "string",

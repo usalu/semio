@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"name": "rect-drag", "utility": "shapeRect", "start": [10, 20], "end": [50, 80], "commits": true, "shapeKind": "rect", "geometry": [10, 20, 40, 60]},
+    {"name": "rect-reverse-drag", "utility": "shapeRect", "start": [50, 80], "end": [10, 20], "commits": true, "shapeKind": "rect", "geometry": [10, 20, 40, 60]},
+    {"name": "ellipse-drag", "utility": "shapeEllipse", "start": [10, 20], "end": [50, 80], "commits": true, "shapeKind": "ellipse", "geometry": [30, 50, 20, 30]},
+    {"name": "ellipse-reverse-drag", "utility": "shapeEllipse", "start": [50, 80], "end": [10, 20], "commits": true, "shapeKind": "ellipse", "geometry": [30, 50, 20, 30]},
+    {"name": "ellipse-subpixel-drag", "utility": "shapeEllipse", "start": [10, 20], "end": [10.5, 20.5], "commits": false},
+    {"name": "line-drag", "utility": "shapeLine", "start": [10, 20], "end": [50, 80], "commits": true, "shapeKind": "line", "geometry": [10, 20, 50, 80]},
+    {"name": "line-reverse-drag", "utility": "shapeLine", "start": [50, 80], "end": [10, 20], "commits": true, "shapeKind": "line", "geometry": [50, 80, 10, 20]},
+    {"name": "line-horizontal-drag", "utility": "shapeLine", "start": [10, 20], "end": [60, 20], "commits": true, "shapeKind": "line", "geometry": [10, 20, 60, 20]},
+    {"name": "line-subpixel-drag", "utility": "shapeLine", "start": [10, 20], "end": [10.5, 20.5], "commits": false}
+  ]
+}

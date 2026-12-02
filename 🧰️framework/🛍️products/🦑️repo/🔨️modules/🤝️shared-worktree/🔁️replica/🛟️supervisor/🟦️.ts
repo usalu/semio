@@ -358,8 +358,18 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
  });
 }
 
+/** 🔓️ Starts the reclaimer of a stale `.git/index.lock` from the module of the worktree (a dynamic import, so a missing or broken module only means no reclaiming); it runs as long as `signal` is not aborted, whatever the daemon does.
+ * @see ../🔓️index-lock/🟦️.ts */
+async function reclaimIndexLock(root:string,module:string,signal:AbortSignal,notice:Sink):Promise<void>{
+ try{
+  const loaded=await import(pathToFileURL(join(module,"🔁️replica","🔓️index-lock","🟦️.ts")).href) as {startIndexLockReclaimerV1?:(options:{root:string;notice:Sink},signal:AbortSignal)=>void};
+  loaded.startIndexLockReclaimerV1?.({root,notice},signal);
+ }catch{}
+}
+
 async function supervise(args:readonly string[],root:string,module:string,environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal,notice:Sink):Promise<number>{
  const limits=bootLimitsV1(environment);
+ void reclaimIndexLock(root,module,signal,notice);
  let rejected=false,reason="";
  const first=await candidate(args,root,environment,limits,signal,notice,root,"worktree","",false);
  if(first.kind==="exit")return first.code;
@@ -439,9 +449,9 @@ async function readStandardInput():Promise<string>{
 
 const entry=process.argv[1],canonical=(path:string):string=>{const real=realpathSync(path);return process.platform==="win32"?real.toLowerCase():real;};
 
-/** 🚪️ Runs the script `argv` (the arguments after the script name) with the process signals wired to an abort and the process streams as sinks, and returns the exit code. `📜️script.ts` (the trampoline the service managers run) calls it when no installed boot program takes over; the daemon child (`--boot-child`) and the copy in `.cache/f/boot/stage.ts` reach it through the same path. */
+/** 🚪️ Runs the script `argv` (the arguments after the script name) with the process signals wired to an abort and the process streams as sinks, and returns the exit code. A stop signal always ends the process: when the run has not returned `graceMs` minus five seconds after the abort (a read stuck in the kernel on a blocked folder or a hard network mount cannot be cancelled), the process exits with 143 on its own. `📜️script.ts` (the trampoline the service managers run) calls it when no installed boot program takes over; the daemon child (`--boot-child`) and the copy in `.cache/f/boot/stage.ts` reach it through the same path. */
 export async function scriptMainV1(argv:readonly string[]):Promise<number>{
- const controller=new AbortController(),stop=():void=>{controller.abort();},signals:NodeJS.Signals[]=process.platform==="win32"?["SIGINT","SIGTERM","SIGBREAK","SIGHUP"]:["SIGINT","SIGTERM"];
+ const controller=new AbortController(),stop=():void=>{controller.abort();setTimeout(()=>{process.exit(143);},Math.max(1000,bootLimitsV1(process.env).graceMs-5000)).unref?.();},signals:NodeJS.Signals[]=process.platform==="win32"?["SIGINT","SIGTERM","SIGBREAK","SIGHUP"]:["SIGINT","SIGTERM"];
  for(const name of signals)process.once(name,stop);
  const staged=import.meta.dirname.endsWith(join(".cache","f","boot")),worktreeRoot=process.env.SEMIO_FLEET_BOOT_ROOT??(staged?resolve(import.meta.dirname,"../../.."):resolve(import.meta.dirname,"../../../../../../..")),out:Sink=line=>{process.stdout.write(`${line}\n`);},err:Sink=line=>{process.stderr.write(`${line}\n`);};
  const childMode=argv[0]==="--boot-child",args=argv.slice(childMode?1:0);

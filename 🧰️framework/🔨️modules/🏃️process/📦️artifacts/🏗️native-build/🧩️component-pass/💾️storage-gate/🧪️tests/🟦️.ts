@@ -2,11 +2,13 @@ import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { testPythonV1 } from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import { componentBatchesV1 } from "../../🟦️.ts";
+import { componentBatchesV1, NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../🟦️.ts";
 import fixture from "../../🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
+import scenarios from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import cachePolicy from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with { type: "json" };
 import { admitPassStorageV1, batchAdditionsV1, COMPONENT_STORAGE_GATE_POLICY_V1 as policy, creditPresentBytesV1, describeStorageGateV1, learnedBatchBytesV1, measurePresentDepsBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageChargeBytesV1, storageGateV1, storageGrowDecisionV1, storageGrowthKeyV1, type StorageGatePortsV1, type StorageRunV1 } from "../🟦️.ts";
 
 const oracle = fileURLToPath(new URL("./🐍️oracle/🐍️.py", import.meta.url));
@@ -56,6 +58,22 @@ test("the play case: a second pass starts while the first runs because only what
   expect(state.slept).toBe(0);
   expect(state.held).toBe(1);
   expect(state.log).toEqual([]);
+});
+
+test("a stale mounted figure is reconciled before waiting for a previous reclaim", async () => {
+  const row = scenarios.staleMountedAvailability;
+  const predicted = row.predictedMiB * MiB, reserve = row.reserveMiB * MiB;
+  const state = world({ headroom: row.reportedMiB * MiB, settled: [new Promise(() => undefined)] });
+  const [before, after] = python([row.reportedMiB, row.reconciledMiB].map(headroom => ({ kind: "gate", headroom: headroom * MiB, reserve, predicted, running: [] }))) as { admitted: boolean }[];
+  expect(before!.admitted).toBe(false);
+  expect(after!.admitted).toBe(true);
+  const gate = await admitPassStorageV1(ports(state, {
+    predictedBytes: predicted, reserveBytes: reserve,
+    reconcile: () => { state.headroom = row.reconciledMiB * MiB; },
+    sleep: async () => { throw Error("storage waited on a reclaim with sufficient reconciled space"); },
+  }));
+  expect(gate).toEqual(after as typeof gate);
+  expect(state.held).toBe(1);
 });
 
 test("written bytes are charged once: a pass that wrote its whole prediction charges nothing, one that wrote more never charges below zero", async () => {
@@ -139,7 +157,7 @@ test("a later batch of the shared build directory adds only the units no earlier
   const vector = JSON.parse(JSON.stringify(fixture.batches));
   const whole = componentBatchesV1(vector.pass, vector.graph, new Map(Object.entries(vector.histories.warm)) as never, 1_000_000, vector.footprints)[0]!;
   const split = componentBatchesV1(vector.pass, vector.graph, new Map(Object.entries(vector.histories.warm)) as never, 460, vector.footprints);
-  expect(split.map((row) => row.bytes)).toEqual([450, 570]);
+  expect(split.map((row) => row.bytes)).toEqual([450, 565]);
   const present = new Set<string>();
   const increments = componentBatchesV1(vector.pass, vector.graph, new Map(Object.entries(vector.histories.warm)) as never, 460, vector.footprints, present);
   expect(increments.map((row) => row.pass.id)).toEqual(["release-00-b0", "release-00-b1"]);
@@ -191,4 +209,38 @@ test("bytes already on disk from the run a restart replaces are measured from th
     expect(text).toContain("34509 MiB of its predicted 52573 MiB are already on disk");
     expect(text).toContain("liegen schon im gemeinsamen Build-Verzeichnis");
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("the refused stdio component build is admitted by growing the image by what is short, while the host keeps its reserve, and the Python model agrees", async () => {
+  const row = scenarios.stdioComponent, tight = scenarios.hostTight;
+  for (const [scenario, host] of [[row, row], [tight, tight]] as const) {
+    const model = python([{ kind: "admit", predicted: scenario.predictedMiB * MiB, reserve: scenario.reserveMiB * MiB, remain: scenario.remainMiB * MiB, running: scenario.running, hostFree: scenario.hostFreeGiB * GiB, image: scenario.imageGiB * GiB, align: policy.growAlignBytes, initial: policy.growInitialBytes, hostReserve: policy.growHostReserveBytes }])[0] as any;
+    const state = world({ headroom: scenario.remainMiB * MiB, hostFree: host.hostFreeGiB * GiB, imageBytes: scenario.imageGiB * GiB });
+    const grow = { facts: () => ({ imageBytes: state.imageBytes, hostFreeBytes: state.hostFree }), run: async (target: number) => { state.grown.push(target); state.headroom += target - state.imageBytes; state.imageBytes = target; } };
+    const attempt = admitPassStorageV1(ports(state, { pass: "prototype-00", measured: false, predictedBytes: scenario.predictedMiB * MiB, grow }));
+    if (model.admitted) { await attempt; expect(state.grown.length).toBe(1); expect(state.grown[0]! - scenario.imageGiB * GiB).toBe(model.addedBytes); expect(model.addedBytes / MiB).toBe((scenario as typeof row).expected.addedMiB); }
+    else { await expect(attempt).rejects.toThrow(/Native build storage refused: prototype-00 needs 30271 MiB/u); expect(state.grown).toEqual([]); }
+    expect(model.how).toBe(scenario.expected.how === "grow" ? "grow" : scenario.expected.how);
+    expect(model.admitted).toBe(scenario.expected.admitted);
+  }
+});
+
+test("unmeasured units are estimated by the median of their kind, so a heavy-tailed pool of crates does not inflate a build of a thousand small ones, and the Python model agrees", () => {
+  const vector = JSON.parse(JSON.stringify(fixture.batches).replaceAll("path+file:///w", "path+" + pathToFileURL(resolve("/w")).href)), pool = scenarios.poolEstimate;
+  const model = python([{ kind: "estimate", pool: [90, 100, ...pool.library] }])[0] as { median: number; p95: number };
+  expect(model.median).toBe(pool.expectedMedian);
+  expect(model.p95).toBe(pool.expectedP95);
+  const rows = pool.library.map((outputBytes) => ({ v: 1, key: "other@other|wasm32-wasip2|release|lib", peakRssBytes: 1, outputBytes, wallMs: 1, cpuMs: 1, remainingMs: 0, atMs: 1 }));
+  const history = new Map(Object.entries({ ...vector.histories.warm, "other@other|wasm32-wasip2|release|lib": rows })) as never;
+  const bytes = (poolQuantile: number) => componentBatchesV1(vector.pass, vector.graph, history, 1_000_000, { ...vector.footprints, poolQuantile })[0]!.bytes;
+  expect(NATIVE_BUILD_DRIVER_POLICY_V1.unitFootprintPoolQuantile).toBe(pool.poolQuantile);
+  expect(bytes(pool.poolQuantile)).toBe(615 - 95 + model.median);
+  expect(bytes(0.95)).toBe(615 - 95 + model.p95);
+  expect(bytes(pool.poolQuantile)).toBeLessThan(bytes(0.95));
+});
+
+test("the Rust image may grow past the size it is created at: the in-place grower refuses a target above the elastic maximum, so that maximum must hold the image and its headroom", () => {
+  const { minimumBytes, needBytes, maximumBytes } = cachePolicy.elastic.rust;
+  expect(maximumBytes).toBeGreaterThanOrEqual(Math.max(minimumBytes, needBytes) + NATIVE_BUILD_DRIVER_POLICY_V1.storageReserveBytes);
+  expect(maximumBytes).toBeLessThanOrEqual(cachePolicy.partitions.rust.capacityBytes);
 });

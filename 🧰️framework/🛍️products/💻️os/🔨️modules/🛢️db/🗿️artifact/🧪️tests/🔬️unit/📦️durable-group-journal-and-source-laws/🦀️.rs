@@ -1,6 +1,16 @@
 // 📦️ Durable group journal and source laws: the durable group journal commits, the committed group decision and recovery, the journal cancellation, the finite pool turns, the group commit close drain and the runner source laws.
 
 //#region 🔖️Actor
+struct JournalReplyTestWork;
+impl semio_framework_value::native_encoding::OriginalWorkRecipient for JournalReplyTestWork {
+    type Context<'turn, 'source> = u64 where 'source: 'turn;
+    fn validate_context<'turn, 'source>(&self, _: &u64) -> Result<(), semio_framework_value::ValueError> where 'source: 'turn { Ok(()) }
+    fn source_turn<'turn, 'source>(&self, _: &u64) -> Option<semio_framework_value::native_encoding::OriginalSourceTurnIdentity> where 'source: 'turn { None }
+    fn admits<'reply, 'turn, 'source>(&mut self, budget: &mut u64, quote: semio_framework_value::native_encoding::OriginalWorkQuote<'reply>, observed: u64, additional: u64) -> semio_framework_value::native_encoding::OriginalWorkQuoteComplete<'reply> where 'source: 'turn { quote.complete(Ok(observed.checked_add(additional).is_some_and(|total| total <= *budget))) }
+    fn settle_partial<'reply, 'turn, 'source>(&mut self, _: &mut u64, check: semio_framework_value::native_encoding::OriginalWorkPartialCheck<'reply>) -> semio_framework_value::native_encoding::OriginalWorkPartialCheckComplete<'reply> where 'source: 'turn { check.complete(Ok(())) }
+    fn recover_partial<'reply, 'turn, 'source>(&mut self, _: &mut u64, check: semio_framework_value::native_encoding::OriginalWorkPartialCheck<'reply>) -> semio_framework_value::native_encoding::OriginalWorkPartialCheckComplete<'reply> where 'source: 'turn { check.complete(Ok(())) }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn document_authority_durable_group_journal_commits_one_exact_fsync_event() {
     let (authority, storage, pool) = journal_authority().await;
@@ -12,10 +22,26 @@ async fn document_authority_durable_group_journal_commits_one_exact_fsync_event(
     let durable_chain_hash = record.parent_post_revision();
     let mut sink = authority.durable_group_journal_sink(7);
     let mut commit = sink.begin_commit(canonical_pack.clone(), decision_sha256.clone());
+    let insufficient = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_copy_bytes: canonical_pack.len() - 1, ..journal_grant() };
+    for _ in 0..3 {
+        assert_eq!(commit.advance(insufficient).unwrap(), store::durable_group::DurableOwnedGroupJournalAdvanceV1::Pending);
+    }
+    let before_admission = authority.checkpoint_publication_snapshot().await.unwrap();
+    assert_eq!((before_admission.frontier.head_seq, before_admission.frontier.commit_seq), (0, 0), "underfunded turns do not submit the decision");
     let receipt = loop {
+        if let Some(demand) = commit.committed_receipt_demand() {
+            let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+            let mut observer = |_| true;
+            let mut native = semio_framework_value::NativeEncodeControl::new_retained(&mut observer);
+            let mut issuer = semio_framework_value::native_encoding::OriginalWorkAuthority::new(JournalReplyTestWork);
+            let mut budget = 1;
+            let mut output = None;
+            issuer.with_loan(&mut budget, |loan| native.with_work_recipient(loan, |native| native.with_effect(grant, 1, |_, effect| commit.take_committed_receipt_into(&mut output, effect)))).unwrap().unwrap().unwrap().unwrap().expect("funded original receipt");
+            break output.expect("original actor reply transferred");
+        }
         match commit.advance(journal_grant()).unwrap() {
             store::durable_group::DurableOwnedGroupJournalAdvanceV1::Pending => semio_framework_async::yield_once().await,
-            store::durable_group::DurableOwnedGroupJournalAdvanceV1::Committed(receipt) => break receipt,
+            store::durable_group::DurableOwnedGroupJournalAdvanceV1::Committed(_) => panic!("production actor must retain its original resolved receipt"),
             other => panic!("exact durable journal was not committed: {other:?}"),
         }
     };
@@ -214,8 +240,17 @@ async fn document_authority_durable_group_journal_cancellation_before_handoff_is
     let record = store::durable_group::durable_owned_group_journal_test_record(include_str!("../../../../../🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🧫️fixtures/🔣️.json"));
     let mut sink = authority.durable_group_journal_sink(9);
     let mut commit = sink.begin_commit(record.canonical_pack().to_vec(), record.decision_sha256().to_string());
+    let insufficient = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_copy_bytes: 0, ..journal_grant() };
+    assert_eq!(commit.advance(insufficient).unwrap(), store::durable_group::DurableOwnedGroupJournalAdvanceV1::Pending);
     commit.cancel();
-    assert_eq!(commit.advance(journal_grant()).unwrap(), store::durable_group::DurableOwnedGroupJournalAdvanceV1::Absent);
+    let demand = commit.pre_submission_absence_demand().expect("unsubmitted cancellation selects its original absence proof");
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+    let mut observer = |_| true;
+    let mut native = semio_framework_value::NativeEncodeControl::new_retained(&mut observer);
+    let mut issuer = semio_framework_value::native_encoding::OriginalWorkAuthority::new(JournalReplyTestWork);
+    let mut budget = 1;
+    issuer.with_loan(&mut budget, |loan| native.with_work_recipient(loan, |native| native.with_effect(grant, 1, |_, effect| commit.confirm_pre_submission_absence(effect)))).unwrap().unwrap().unwrap().unwrap().expect("funded original absence proof");
+    assert_eq!(commit.advance(insufficient).unwrap(), store::durable_group::DurableOwnedGroupJournalAdvanceV1::Absent);
     close_journal_commit(commit.as_mut());
     drop(commit);
     drop(sink);

@@ -20,7 +20,7 @@ export function registerZoomsHoveredTopicPansTests(): void {
     expect(translation(gridStrip("quizzes"))).toBe("translate(-50%, 0%)");
     expect(translation(gridStrip("energy"))).toBe("translate(-66.6667%, -50%)");
     expect(gridVeil("energy").dataset.veil).toBe("whole");
-    const explore = within(screen.getByRole("region", { name: "Energy" })).getByRole("button", { name: "Explore" });
+    const explore = within(screen.getByRole("region", { name: "Energy" })).getByRole("link", { name: "Energy" });
     fireEvent.pointerOver(explore, { pointerType: "mouse" });
     for (let spent = 0; spent < 600; spent += 10) act(() => void vi.advanceTimersByTime(10));
     expect(translation(gridStrip("quizzes"))).toBe("translate(0%, 0%)");
@@ -39,7 +39,7 @@ export function registerZoomsHoveredTopicPansTests(): void {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "requestAnimationFrame", "cancelAnimationFrame", "performance", "Date"] });
     const topics = fixture.hierarchy.topics!.map((topic) => ({ ...topic, quizzes: topic.id === "energy" ? ["physics", "heating", "cooling", "demand", "storage", "network"] : [] }));
     render(<Home session={stubSession()} course={{ ...COURSE, topics }} />);
-    const explore = within(screen.getByRole("region", { name: "Quizzes" })).getByRole("button", { name: "Explore" });
+    const explore = within(screen.getByRole("region", { name: "Quizzes" })).getByRole("link", { name: "Quizzes" });
     fireEvent.pointerOver(explore, { pointerType: "mouse" });
     for (let spent = 0; spent < 600; spent += 10) act(() => void vi.advanceTimersByTime(10));
     expect(translation(gridStrip("root"))).toBe("translate(-33.3333%, 0%)");
@@ -65,7 +65,7 @@ export function registerZoomsHoveredTopicPansTests(): void {
     const veil = document.querySelector<HTMLElement>('[data-grid-active] > [data-layered-overview] > [data-layered-veil]')!;
     moveMouseOver(1, 1);
     expect(translation(strip)).toBe("translate(0%, 0%)");
-    const explore = within(screen.getByRole("region", { name: "Badges" })).getByRole("button", { name: "All badges" });
+    const explore = within(screen.getByRole("region", { name: "Badges" })).getByRole("link", { name: "Badges" });
     fireEvent.pointerOver(explore, { pointerType: "mouse" });
     fireEvent.pointerDown(explore, { pointerType: "mouse", button: 0 });
     expect(translation(strip)).toBe("translate(0%, -50%)");

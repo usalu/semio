@@ -19,7 +19,8 @@ const outer=(directory:string,body:(id:string,environment:NodeJS.ProcessEnv)=>Pr
  const id=newHostCapacityIdV1();
  return withHostCapacityV1({directory,policy:fast,request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixture.parentMegabytes,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:fixture.parentMegabytes,label:"outer"},control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample},async()=>body(id,{LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory}));
 };
-const plan=(directory:string,environment:NodeJS.ProcessEnv,parentGrant:string,over:Partial<typeof fixture.plan>={})=>reserveGraphPlanCapacityV1({...fixture.plan,...over,parentGrant,environment,directory,policy:fast,write:()=>undefined,sample});
+const tight=async()=>({host:{...host(),availableMegabytes:fixture.extension.tightAvailableMegabytes},swappedOutMegabytes:0});
+const plan=(directory:string,environment:NodeJS.ProcessEnv,parentGrant:string,over:Partial<typeof fixture.plan>&{nestedWaitMilliseconds?:number;sample?:typeof sample}={})=>reserveGraphPlanCapacityV1({...fixture.plan,...over,parentGrant,environment,directory,policy:fast,write:()=>undefined,sample:over.sample??sample});
 
 test("a plan the parent grant can carry only in part is admitted within the grant with what it holds, books no second grant, and gives the room back",async()=>{
  const directory=fresh();
@@ -27,7 +28,7 @@ test("a plan the parent grant can carry only in part is admitted within the gran
   const first=await plan(directory,environment,id);
   expect(first.megabytes).toBe(fixture.expected.reducedGrantMegabytes);
   expect(rows(directory)).toEqual([`${id}.json`]);
-  await expect(plan(directory,environment,id,{megabytes:fixture.second.megabytes,minimumMegabytes:fixture.second.minimumMegabytes})).rejects.toThrow(/enclosing grant outer holds 4500 MB and only 0 MB are free/u);
+  await expect(plan(directory,environment,id,{megabytes:fixture.second.megabytes,minimumMegabytes:fixture.second.minimumMegabytes,nestedWaitMilliseconds:fixture.extension.waitMilliseconds,sample:tight})).rejects.toThrow(/enclosing grant outer holds 4500 MB and only 0 MB are free/u);
   first.attach(process.pid);first.release();first.release();
   const second=await plan(directory,environment,id,{megabytes:fixture.second.megabytes,minimumMegabytes:fixture.second.minimumMegabytes});
   expect(second.megabytes).toBe(fixture.expected.afterReleaseGrantMegabytes);second.release();
@@ -35,14 +36,30 @@ test("a plan the parent grant can carry only in part is admitted within the gran
  });
 },60000);
 
-test("a plan whose minimum exceeds the parent grant is refused at once, never waited for, and the need is declared to the holder",async()=>{
+test("a plan whose minimum exceeds the parent grant while the machine cannot lend the shortfall is refused after the extension wait, never waited for longer, and the need is declared to the holder",async()=>{
  const directory=fresh();
  await outer(directory,async(id,environment)=>{
   const started=Date.now();
-  await expect(plan(directory,environment,id,{minimumMegabytes:fixture.plan.megabytes})).rejects.toThrow(/needs at least 6553 MB.*enclosing grant outer holds 4500 MB/su);
+  await expect(plan(directory,environment,id,{minimumMegabytes:fixture.plan.megabytes,nestedWaitMilliseconds:fixture.extension.waitMilliseconds,sample:tight})).rejects.toThrow(/needs at least 6553 MB.*enclosing grant outer holds 4500 MB/su);
   expect(Date.now()-started).toBeLessThan(3000);
   expect(Number(readFileSync(hostNeedPathV1(directory,id),"utf8"))).toBe(fixture.expected.refusedMinimumMegabytes);
   expect(rows(directory)).toEqual([`${id}.json`]);
+ });
+},60000);
+
+test("a plan whose minimum exceeds the parent grant holds the free part of the grant and the shortfall the machine lends, and gives both back",async()=>{
+ const directory=fresh();
+ await outer(directory,async(id,environment)=>{
+  const lent=await plan(directory,environment,id,{minimumMegabytes:fixture.plan.megabytes});
+  expect(lent.megabytes).toBe(fixture.plan.megabytes);
+  expect(rows(directory).length,"the parent grant and the grant of the shortfall").toBe(2);
+  lent.attach(process.pid);
+  expect(await lent.shrink!(fixture.expected.shrunkMegabytes)).toBe(fixture.plan.megabytes-fixture.expected.shrunkMegabytes);
+  lent.release();lent.release();
+  for(let waited=0;rows(directory).length>1&&waited<200;waited++)await new Promise<void>(next=>setTimeout(next,10));
+  expect(rows(directory)).toEqual([`${id}.json`]);
+  const again=await plan(directory,environment,id,{megabytes:fixture.second.megabytes,minimumMegabytes:fixture.second.minimumMegabytes});
+  expect(again.megabytes,"the room of the parent grant is whole again").toBe(fixture.expected.afterReleaseGrantMegabytes);again.release();
  });
 },60000);
 

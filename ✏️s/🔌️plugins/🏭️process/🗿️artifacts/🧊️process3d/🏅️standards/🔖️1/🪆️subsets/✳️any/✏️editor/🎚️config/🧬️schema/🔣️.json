@@ -14,7 +14,10 @@
     "sunElevation",
     "sunIntensity",
     "sunColor",
-    "contributionsJson"
+    "contributionsJson",
+    "utilityRequestWindowId",
+    "utilityRequest",
+    "utilityRequestRevision"
   ],
   "properties": {
     "engagementInput": {
@@ -72,6 +75,20 @@
         "integer",
         "null"
       ],
+      "minimum": 0,
+      "x-semio-state": "config"
+    },
+    "utilityRequestWindowId": {
+      "type": "string",
+      "x-semio-state": "config"
+    },
+    "utilityRequest": {
+      "type": "string",
+      "x-semio-state": "config"
+    },
+    "utilityRequestRevision": {
+      "type": "integer",
+      "format": "uint32",
       "minimum": 0,
       "x-semio-state": "config"
     }

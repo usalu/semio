@@ -391,6 +391,19 @@ describe("strict plugin catalog completion", () => {
     }
   });
 
+  it("admits a reserved artifact outside a held source tree without admitting other roots", async () => {
+    const sourceRoot = temporaryRoot(), storageRoot = temporaryRoot(), outsideRoot = temporaryRoot();
+    const artifactRoot = join(storageRoot, "run"), outsideArtifactRoot = join(outsideRoot, "run");
+    mkdirSync(artifactRoot); mkdirSync(outsideArtifactRoot);
+    const component = join(artifactRoot, "component.wasm"), outside = join(outsideArtifactRoot, "component.wasm");
+    writeFileSync(component, "raw-component"); writeFileSync(outside, "raw-component");
+    const compiler = phaseCompilerAdmissionControlV1(new AbortController().signal, 30000, () => undefined, async () => undefined);
+    await expect(validateDescriptorEmissionInputV1(sourceRoot, { artifactRoot, component }, { compiler })).rejects.toThrow(/resolves outside/);
+    const admitted = await validateDescriptorEmissionInputV1(storageRoot, { artifactRoot, component }, { compiler });
+    expect(admitted.component.sha256).toBe(createHash("sha256").update("raw-component").digest("hex"));
+    await expect(validateDescriptorEmissionInputV1(storageRoot, { artifactRoot: outsideArtifactRoot, component: outside }, { compiler })).rejects.toThrow(/resolves outside/);
+  });
+
   it("refuses every unusable emission validation input and leaves no staging behind", async () => {
     const repoRoot = temporaryRoot();
     const artifactRoot = join(repoRoot, "target-emission");

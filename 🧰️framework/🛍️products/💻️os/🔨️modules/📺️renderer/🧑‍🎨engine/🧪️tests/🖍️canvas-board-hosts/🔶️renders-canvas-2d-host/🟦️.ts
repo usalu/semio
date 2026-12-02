@@ -1,14 +1,60 @@
 /** 🔶️ The renders canvas 2d host tests of the framework renderer hosts suite. */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { act, renderHook } from "@testing-library/react";
 import { cleanup } from "@semio-tech/ui-react/test";
-import { afterEach, expect, it } from "vitest";
+import { frameDemandingSessionV1 } from "@semio-tech/framework/canvas/react-renderer";
+import { afterEach, expect, it, vi } from "vitest";
 import { Canvas2dHost, Board2dHost, applyBoard2dHighlightedIds, board2dCameraActionArgs, coalesceBoard2dEvents } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { useSceneState } from "../../../🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx";
+import { CAMERA_SYNC_DEBOUNCE_MS } from "../../../🧱️elements/📐️Canvas2dHost/🟢️shared/🟦️.tsx";
 import { noopAction } from "../../🧰️engine-contract-helpers/🟦️.ts";
+import cameraFixture from "./📋️camera-publication.json";
 
 /** 🔷 Registers the renders canvas 2d host tests of the framework renderer hosts suite. */
 export function registerRendersCanvas2dHostTests(): void {
   afterEach(() => cleanup());
+  it("applies a published canvas focus and keeps a newer local gesture when its previous pose is echoed", () => {
+    vi.useFakeTimers();
+    try {
+      const onAction = vi.fn();
+      const view = renderHook(({ x, y, zoom }) => useSceneState({
+        node: {
+          type: "componentScene", surfaceId: "fem.model", controllerId: "fem", componentKind: "canvas-2d",
+          canvas2d: { cameraX: x, cameraY: y, zoom, layersJson: "[]" },
+        },
+        onAction,
+      }), { initialProps: cameraFixture.initial });
+      const session = view.result.current.sessionFactory();
+      const updateCamera = vi.spyOn(session, "updateCamera");
+      const invalidate = vi.fn();
+      view.result.current.onSessionReady(frameDemandingSessionV1(session, { invalidate, paintNow: vi.fn() }));
+      const { width, height } = cameraFixture.viewport;
+      session.setSize(width, height, 1);
+      view.rerender(cameraFixture.focus);
+      expect(updateCamera).toHaveBeenLastCalledWith(cameraFixture.focus);
+      expect(invalidate).toHaveBeenCalledTimes(1);
+      expect(view.result.current.presenceCamera).toEqual(cameraFixture.focus);
+      expect(onAction).not.toHaveBeenCalled();
+
+      act(() => session.wheel(width / 2, height / 2, -1));
+      const sentCamera = view.result.current.cameraRef.current;
+      act(() => vi.advanceTimersByTime(CAMERA_SYNC_DEBOUNCE_MS));
+      expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ action: "setCamera", args: { surfaceId: "fem.model", camera: sentCamera } }));
+      act(() => session.wheel(width / 2, height / 2, -1));
+      const currentCamera = view.result.current.cameraRef.current;
+      expect(currentCamera.zoom).toBeGreaterThan(sentCamera.zoom);
+      act(() => vi.advanceTimersByTime(CAMERA_SYNC_DEBOUNCE_MS));
+      expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ action: "setCamera", args: { surfaceId: "fem.model", camera: currentCamera } }));
+      view.rerender(sentCamera);
+      expect(view.result.current.cameraRef.current).toEqual(currentCamera);
+      view.rerender(currentCamera);
+      expect(view.result.current.cameraRef.current).toEqual(currentCamera);
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
   it("renders canvas 2d host with infinite canvas session", () => {
     const markup = renderToStaticMarkup(
       createElement(Canvas2dHost, {

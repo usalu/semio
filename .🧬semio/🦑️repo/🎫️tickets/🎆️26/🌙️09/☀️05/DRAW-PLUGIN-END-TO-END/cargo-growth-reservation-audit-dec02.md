@@ -1,0 +1,5 @@
+# Cargo Growth Reservation Audit
+
+The active 3,000 MiB exact `repo capacity run` reservation and separately queued 1,691 MiB `cargo-growth` request match the owned admission design. `parentCompilerGrantExactV1` states that an exact parent reservation is not grown in place. The host growth port removes the inherited grant from the growth request and books the supplementary difference beside the parent in the fair queue, keeping it until release. The previous successful 3,000 MiB parent plus 2,074 MiB child is consistent with that model.
+
+The compiler broker prices predicted work against the original parent allowance after measured non-compiler overhead; a current low parent resident sample is not a transferable reservation or evidence that the compile's forecast can be discarded. This source audit found no supported in-place transfer or release for the already-running exact parent. The existing growth queue retains its own deadline and cancellation handling; no process or admission setting was changed.

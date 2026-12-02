@@ -139,8 +139,12 @@ impl<'a> NativeDecodeControl<'a> {
         if matches!(self.allocation,allocation::Binding::Forwarded(_))||self.retirement.is_some()||self.construction.is_some(){return Err((ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native decode continuation requires original allocation and retirement authority"),self));}
         match self.continuation(){Ok(receipt)=>{Ok(receipt)},Err(error)=>Err((error,self))}
     }
-    fn validate_continuation(&self)->Result<(),ValueError>{
-        if self.ledger.as_ref().is_none_or(|ledger|ledger.is_bound())||self.work.recipient.is_some()||self.work.has_live_actions()||self.depth!=0||(self.total!=0&&self.completed>self.total){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native decode continuation lacks valid cumulative accounting"));}
+    fn validate_continuation(&self)->Result<(),ValueError>{self.validate_continuation_work(false)}
+    fn validate_continuation_work(&self,retains_resident_work:bool)->Result<(),ValueError>{
+        if self.ledger.as_ref().is_none_or(|ledger|ledger.is_bound()){return Err(ValueError::invariant("native decode continuation requires its unbound allocation ledger"))}
+        if self.work.recipient.is_some(){return Err(ValueError::invariant("native decode continuation still borrows its Work recipient"))}
+        if self.work.has_live_actions()&&!retains_resident_work{return Err(ValueError::invariant("native decode continuation has unresolved Work outside its resident receiving frame and Source"))}
+        if self.depth!=0||(self.total!=0&&self.completed>self.total){return Err(ValueError::invariant("native decode continuation has invalid stage accounting"))}
         Ok(())
     }
     fn continuation(&mut self)->Result<NativeDecodeContinuation,ValueError>{self.validate_continuation()?;

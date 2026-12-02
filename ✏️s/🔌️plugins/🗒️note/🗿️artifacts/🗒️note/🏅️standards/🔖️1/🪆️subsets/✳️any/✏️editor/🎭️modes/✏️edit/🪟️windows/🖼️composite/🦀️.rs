@@ -87,6 +87,7 @@ pub fn engagement(document: &NoteSnapshot, camera: &NoteCamera, engagement_input
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "note-status.counts".into(), text: format!("{block_count} blocks · zoom {zoom:.2}") }, WindowEngagementStatus { id: "note-status.grid".into(), text: format!("{grid_status} · {snap_status}") }]),
         possible_engagements: None,
+        requested_utility: None,
     }
 }
 //#endregion 🔖️Definition

@@ -15,3 +15,11 @@ Feature: The 3D model in the viewer and the address
     When the browser cancels the pointer to scroll the page
     Then the temporary transform clears and no pan is saved
     And a subsequent completed drag saves its pan
+  Scenario: Inspecting on a narrow screen
+    When a model is opened on a phone or tablet
+    Then the collapsed viewer controls sit immediately before the stage
+    And opening the controls reveals the representation, viewpoint and scale selectors
+  Scenario: Reading and operating a tall native select
+    Given a camera or speed selector with a touch-sized target
+    Then its selected value and arrow are vertically centered beside the label
+    And a long choice can be reached by keyboard and read within the available width

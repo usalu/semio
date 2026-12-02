@@ -46,7 +46,7 @@ pub const WFC_GRID3D_TREE_MASKS: &str = "wfc-grid3d-artifact.masks";
 pub fn definition() -> PanelTabDefinition {
     PanelTabDefinition {
         kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()),
-        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"),
+        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Dokument"),
         group: PanelGroup::Workbench,
         body_key: Some(WFC_GRID3D_BODY_ARTIFACT.into()),
         children: Vec::new(),

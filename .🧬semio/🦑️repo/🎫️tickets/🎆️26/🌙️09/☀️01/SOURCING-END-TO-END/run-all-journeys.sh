@@ -1,11 +1,28 @@
 #!/bin/sh
-# 🧭️ Runs every sourcing journey (core, editing, history, surfaces, collaboration, operations) in English and German one after another, each under a host capacity grant (the warden cancels ungranted browsers), against the host on 6081 and writes one log per journey to `🗑️generated/all-journeys/`.
+# 🧭️ Runs the requested sourcing journeys in English and German, each under a host capacity grant, and writes per-journey logs.
+# Usage: [SOURCING_URL=http://127.0.0.1:6081/] run-all-journeys.sh [journey editing history surfaces collaboration operations]
 # @see ./journey-kit.ts
 set -u
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-out="$here/🗑️generated/all-journeys"; mkdir -p "$out"
-BUN=$(ls -d ~/Library/Caches/semio/runtimes/bun/*/bun | head -1)
-for pair in journey:sourcing-journey editing:journey-editing history:journey-history surfaces:journey-surfaces collaboration:journey-collaboration operations:journey-operations; do
-  name=${pair%%:*}; file=${pair#*:}
-  repo capacity run --memory=${JOURNEY_MEMORY:-3072} --cpu=2 -- env JOURNEY=$name "$BUN" "$here/$file.ts" ${LANGS:-en de} > "$out/$name.txt" 2>&1; echo "$name exit $?" >> "$out/summary.txt"
+out="${JOURNEY_OUTPUT:-$here/🗑️generated/all-journeys}"
+mkdir -p "$out" || exit 1
+out=$(CDPATH= cd -- "$out" && pwd) || exit 1
+: > "$out/summary.txt"
+bun=$(repo tools list | awk '/^bun[[:space:]]/{sub(/^[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+/,""); print; exit}')
+[ -x "$bun" ] || exit 1
+[ "$#" -gt 0 ] || set -- journey editing history surfaces collaboration operations
+status=0
+for name do
+  mem=${JOURNEY_MEMORY:-3072}
+  case "$name" in
+    journey) file=sourcing-journey ;;
+    history) file=journey-history; mem=${HISTORY_MEMORY:-4096} ;;
+    editing|surfaces|collaboration|operations) file=journey-$name ;;
+    *) echo "Unknown sourcing journey $name" >&2; exit 2 ;;
+  esac
+  repo capacity run --memory="$mem" --cpu=2 -- env JOURNEY="$name" JOURNEY_ARTIFACTS="$out/$name" "$bun" "$here/$file.ts" ${LANGS:-en de} > "$out/$name.txt" 2>&1
+  result=$?
+  printf '%s exit %s\n' "$name" "$result" >> "$out/summary.txt"
+  [ "$result" -eq 0 ] || status=1
 done
+exit "$status"

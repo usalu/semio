@@ -49,7 +49,8 @@ describe("PresentationDeck", () => {
     expect(sections.length).toBe(7);
     expect(sections[0]?.hasAttribute("data-auto-animate")).toBe(true);
     const revealEl = container.querySelector(".reveal");
-    expect(revealEl?.getAttribute("style")).toContain("100vw");
+    expect((revealEl as HTMLElement).style.width).toBe("100%");
+    expect((revealEl as HTMLElement).style.height).toBe("100dvh");
     expect(container.querySelector('[data-id^="title"]')).toBeTruthy();
     expect(container.querySelector('[data-id^="description"]')).toBeTruthy();
     expect(container.querySelector('[data-id^="goal"]')).toBeTruthy();

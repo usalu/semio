@@ -43,7 +43,7 @@ const PLAY_INTRODUCTION_EN: IntroductionDefinition = {
     {
       id: "navigate",
       title: "Find an app",
-      body: "Move the mouse to glide across the grid. Hover Open to reveal its app, click the card to open the app full screen, and press Escape or Overview to come back.",
+      body: "Hold the mouse button on a card to preview its app. Select the card to open it. On a narrow screen, swipe or use the arrows to browse. Escape or Overview returns to the apps.",
       introduce: null,
       show: [],
       placement: "center",
@@ -71,7 +71,7 @@ export function playIntroduction(locale: ShellLocale): IntroductionDefinition {
   if (locale === "en") return PLAY_INTRODUCTION_EN;
   const steps = [
     ["Willkommen bei semio Play", `Play vereint alle semio Apps in einem Raster — ${PLAY_RUNTIME_PANES.length} Apps in ${PLAY_GROUPS.length} Gruppen, von CAD und prozeduraler Modellierung bis Strukturanalyse, Baunormen und Notizen.\n\nJeder Bereich führt die echte App mit einem eigenen Dokument direkt im Browser aus.`],
-    ["Eine App finden", "Bewegen Sie die Maus durch das Raster. Zeigen Sie auf eine Karte, um ihre App zu sehen. Klicken Sie, um sie im Vollbild zu öffnen. Mit Escape oder Übersicht kehren Sie zurück."],
+    ["Eine App finden", "Halten Sie eine Karte mit der Maustaste gedrückt, um die App anzusehen. Wählen Sie die Karte, um die App zu öffnen. Auf schmalen Bildschirmen können Sie wischen oder die Pfeile nutzen. Mit Escape oder Übersicht kehren Sie zu den Apps zurück."],
     ["Früher Prototyp", "Play wird aktiv entwickelt. Einige Apps sind noch unvollständig. Laden Sie die Seite neu, falls etwas nicht mehr reagiert."],
   ];
   return {...PLAY_INTRODUCTION_EN, title:steps[0]![0]!, steps:PLAY_INTRODUCTION_EN.steps.map((step,index)=>({...step,title:steps[index]![0]!,body:steps[index]![1]!}))};

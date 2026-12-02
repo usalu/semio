@@ -32777,37 +32777,639 @@
           {
             "t": 0,
             "pose": "hands-in-pockets",
-            "ease": "smooth"
+            "ease": "in",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
+          },
+          {
+            "t": 0.05,
+            "pose": "hands-in-pockets",
+            "ease": "out",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
           },
           {
             "t": 0.4,
             "pose": "stamping-feet",
-            "ease": "smooth"
+            "ease": "in",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
+          },
+          {
+            "t": 0.65,
+            "pose": "hands-in-pockets",
+            "ease": "in",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
           },
           {
             "t": 0.7,
             "pose": "hands-in-pockets",
-            "ease": "in"
+            "ease": "in",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
           },
           {
             "t": 1.2,
             "pose": "hands-in-pockets",
-            "ease": "smooth"
+            "ease": "in",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
+          },
+          {
+            "t": 1.25,
+            "pose": "hands-in-pockets",
+            "ease": "out",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
           },
           {
             "t": 1.6,
             "pose": "stamping-left",
-            "ease": "smooth"
+            "ease": "in",
+            "bones": {
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
+          },
+          {
+            "t": 1.85,
+            "pose": "hands-in-pockets",
+            "ease": "in",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
           },
           {
             "t": 1.9,
             "pose": "hands-in-pockets",
-            "ease": "in"
+            "ease": "in",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
           },
           {
             "t": 2.4,
             "pose": "hands-in-pockets",
-            "ease": "smooth"
+            "ease": "in",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-l": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "thigh-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "shank-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "foot-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              },
+              "toe-r": {
+                "angleDeg": 0,
+                "abductionDeg": 0,
+                "twistDeg": 0,
+                "dx": 0,
+                "dy": 0
+              }
+            }
           }
         ],
         "contacts": [

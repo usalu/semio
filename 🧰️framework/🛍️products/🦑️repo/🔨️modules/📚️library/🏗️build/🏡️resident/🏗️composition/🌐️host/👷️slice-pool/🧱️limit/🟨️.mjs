@@ -31,6 +31,15 @@ export function sliceLeanMegabytesV1({bookedMegabytes,floorMegabytes=0,leanBasis
  return Math.min(bookedMegabytes,Math.max(floorMegabytes,Math.ceil(bookedMegabytes*leanBasisPoints/10000)));
 }
 
+/** 🏃 Whether a load that is already minimal and measured (`peakMegabytes`) runs alone when the capacity broker cannot fund it: the run-alone rule of the compiler broker, so that a load smaller than the machine is never refused because other processes hold the memory the broker would lend. It runs when nothing else of the plan runs (`runningLoads` is 0) and what it will take (the peak with `headroomBasisPoints`) fits the hard ceiling, the lesser of `ceilingBasisPoints` of the physical memory and the physical memory less `reserveMegabytes`; a load above it, an unmeasured one or a machine of unknown memory is not admitted, so an impossible load still fails typed. The memory warden keeps guarding it.
+ * @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
+ * @see ../../../../🧬️schema/🔣️.json `sliceRunAlone` */
+export function sliceRunAloneV1({peakMegabytes=0,hostMegabytes=0,runningLoads=0,reserveMegabytes=0,ceilingBasisPoints=10000,headroomBasisPoints=10000}){
+ const ceilingMegabytes=hostMegabytes>0?Math.max(0,Math.min(Math.floor(hostMegabytes*ceilingBasisPoints/10000),hostMegabytes-reserveMegabytes)):0,wantedMegabytes=peakMegabytes>0?Math.ceil(peakMegabytes*headroomBasisPoints/10000):0;
+ const reason=!(peakMegabytes>0)?"unmeasured":runningLoads>0?"busy":wantedMegabytes>ceilingMegabytes?"above-ceiling":"alone";
+ return{alone:reason==="alone",reason,ceilingMegabytes,wantedMegabytes};
+}
+
 /** 🏔️ The most one load may take before the plan guard refuses it (`planGuardVerdictV1`): the larger of the ceiling share of the physical memory and the plan limit, 0 where the guard is off or the memory unknown, so the kernel limit of a load never lies below the point where the guard settles and judges it.
  * @see ../🟨️.mjs */
 export function slicePlanCeilingMegabytesV1({hostMegabytes=0,ceilingBasisPoints=0,planLimitMegabytes=Infinity}){
@@ -64,4 +73,12 @@ export function planGuardVerdictV1({treeMegabytes,limitMegabytes,ceilingMegabyte
  if(pressure==="critical")return{action:"refuse",reason:"pressure"};
  if(availableMegabytes===undefined)return{action:"refuse",reason:"unknown"};
  return availableMegabytes<reserveMegabytes?{action:"refuse",reason:"memory"}:{action:"continue"};
+}
+
+/** 🧮️ How many slice reads the host can carry at the same time: the memory the host can give them (what is available now plus what the running reads already hold, above the floor; the whole memory above the floor where `availableMegabytes` is not given) divided by the largest of the learned peak of a read, the largest reservation a running read holds, the unlearned size and the least a read is booked with, at least one and at most `maximum`; a host that cannot say its memory runs one read. A second read beside a first one asks the gate for memory that only the first one needs (the 08:45 deadlock: two plans of 6357 and 2850 MB reserved on a host with 3.9 GB available).
+ * @see ../../../../../🧪️tests/🧮️slice-concurrency/🟦️.ts */
+export function sliceConcurrencyV1({hostMegabytes=0,floorMegabytes=0,peakMegabytes=0,unlearnedMegabytes=0,minimumMegabytes=1,maximum=2,availableMegabytes=undefined,heldMegabytes=0,largestMegabytes=0}){
+ if(!(hostMegabytes>0))return 1;
+ const each=Math.max(peakMegabytes>0?peakMegabytes:unlearnedMegabytes,largestMegabytes,minimumMegabytes,1),give=availableMegabytes===undefined?hostMegabytes:Math.min(hostMegabytes,availableMegabytes+heldMegabytes),carry=Math.floor(Math.max(0,give-floorMegabytes)/each);
+ return Math.max(1,Math.min(maximum,carry));
 }

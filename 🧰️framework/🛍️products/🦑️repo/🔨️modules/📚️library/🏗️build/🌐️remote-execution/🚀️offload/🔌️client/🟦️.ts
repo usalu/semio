@@ -14,12 +14,12 @@ const STAGES=["UNKNOWN","CACHE_CHECK","QUEUED","EXECUTING","COMPLETED"] as const
 /** 📣️ The stage an offloaded action reached, for progress. */
 export type OffloadStageV1=typeof STAGES[number];
 /** 🏁️ How one remote execution ended: a result, or a reason to stay local. */
-export type OffloadExecutionV1=Readonly<{kind:"done";actionResult:ProtobufMessageV1;cached:boolean;origin:string}>|Readonly<{kind:"declined";reason:OffloadReasonV1;detail:string;transient?:true}>;
+export type OffloadExecutionV1=Readonly<{kind:"done";actionResult:ProtobufMessageV1;cached:boolean;origin:string}>|Readonly<{kind:"declined";reason:OffloadReasonV1;detail:string;transient?:true;retryAfterMilliseconds?:number}>;
 
 /** ⏳️ How long the client waits for one action overall, from submitting to the answer: the time the action itself may run (`actionSeconds`) plus a small margin (`executeMarginMilliseconds`); the wait is derived from the action timeout and can never outlast it by more than the margin. */
 export function offloadExecuteBudgetMillisecondsV1(actionSeconds:number=timeouts.actionSeconds):number{return actionSeconds*1000+timeouts.executeMarginMilliseconds;}
 
-const declined=(reason:OffloadReasonV1,detail:string,transient=false):OffloadExecutionV1=>({kind:"declined",reason,detail,...(transient?{transient:true as const}:{})});
+const declined=(reason:OffloadReasonV1,detail:string,transient=false,retryAfterMilliseconds?:number):OffloadExecutionV1=>({kind:"declined",reason,detail,...(transient?{transient:true as const}:{}),...(retryAfterMilliseconds===undefined?{}:{retryAfterMilliseconds})});
 /** 🔌️ Submits an action once with `semio-offload=if-idle` semantics and waits for it under per-phase timeouts: connecting, being taken by an idle machine, running. The wait for the answer never outlasts three limits: the overall wait (`executeMilliseconds`), the deadline of the unit (`deadlineMilliseconds`, counted from the moment it executes and never restarted when the scheduler hands it to another machine) and the requeue of the operation (its worker dropped it and no other machine took it within `requeueMilliseconds`, see the policy: the unit compiles here at once) and the silence of the server: the server repeats its operation every few seconds (`keepAliveSeconds`), so a stream that stays silent for `silenceMilliseconds` is closed and the client re-attaches to the operation by name (`WaitExecution`) on a new connection, as often as the server answers that attach and the other limits hold; a call the transport loses (the server restarts: connection refused or reset, the stream ends without an answer) is never the end of the wait: the client reconnects with jittered back-off and re-attaches to the same operation by name (`WaitExecution`), for as long as the outage lasts at most `rideThroughMilliseconds` (counted from the first lost call, reset by every row heard) and the three limits above hold; an operation the server does not know after it is back (up to three times in a row) is submitted again (the scheduler joins the identical action in flight, restores it from its journal, or answers a finished one from the action cache, so the unit never runs twice); an attach that stays silent ends the wait; a `FAILED_PRECONDITION` that names missing blobs (a blob the store collected between the existence check and the fetch) is answered by `repair`, which sends exactly those blobs again, and the same action runs once more, at most `repairRounds` times (`limits.repairRounds`), before the unit is declined as `incomplete-inputs`. A refusal for lack of an idle machine, a timeout, a lost operation or any fault is a decline the caller answers by compiling here; a cancelled `signal` closes the call, which cancels the remote action. */
 export async function executeOffloadV1(input:Readonly<{endpoint:string;token:string|undefined;sign?:(method:string,content:string)=>Record<string,string>;instance:string;action:OffloadDigestV1;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;queueMilliseconds?:number;executeMilliseconds?:number;connectMilliseconds?:number;deadlineMilliseconds?:number;requeueMilliseconds?:number;silenceMilliseconds?:number;reattachMilliseconds?:number;rideThroughMilliseconds?:number;repair?:(missing:readonly OffloadDigestV1[],signal:AbortSignal)=>Promise<Readonly<{blobs:number;bytes:number}>|undefined>;repairRounds?:number;onRepair?:(row:Readonly<{round:number;named:number;blobs:number;bytes:number}>)=>void;pause?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<OffloadExecutionV1>{
  const controller=new AbortController(),connect=():GrpcClientV1=>connectGrpcV1(input.endpoint,input.sign===undefined?{}:{sign:input.sign}),cancel=()=>controller.abort();
@@ -39,7 +39,7 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
  arm("connect");
  const metadata:Record<string,string>=input.token?{authorization:`Bearer ${input.token}`}:{};
  try{
-  let response:ProtobufMessageV1|undefined,name:string|undefined,seen:OffloadStageV1|undefined;
+  let response:ProtobufMessageV1|undefined,name:string|undefined,seen:OffloadStageV1|undefined,lastSchedulerRow:Readonly<{stage:OffloadStageV1;at:number}>|undefined;
   for(;;){for(let round=0;response===undefined;round++){
    const resume=name!==undefined,attempt=new AbortController(),link=()=>attempt.abort(),silenceFor=resume?reattachLimit:silenceLimit;
    let lastRow=Date.now(),silent=false,heard=false,lost:string|undefined;
@@ -50,7 +50,7 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
     for await(const row of stream){
      lastRow=Date.now();heard=true;outageSince=undefined;if(resume)unknown=0;
      if(typeof row.name==="string"&&row.name!=="")name=row.name;
-     const stage=STAGES[decodeProtobufV1(REAPI_V1.executeMetadata,row.metadata.value).stage]??"UNKNOWN";
+     const stage=STAGES[decodeProtobufV1(REAPI_V1.executeMetadata,row.metadata.value).stage]??"UNKNOWN";lastSchedulerRow={stage,at:lastRow};
      if(stage!==seen){
       seen=stage;input.onStage?.(stage);
       if(stage==="CACHE_CHECK"||stage==="QUEUED"){if(phase==="connect")arm("queue");else if(phase==="execute")arm("requeue");}
@@ -70,7 +70,7 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
    if(controller.signal.aborted)throw Error("aborted");
    if(silent){
     if(name===undefined)return declined("infrastructure","silent");
-    if(resume&&!heard)return declined("infrastructure","silent after attach");
+    if(resume&&!heard)return declined("infrastructure",`silent after attach; last scheduler row ${lastSchedulerRow===undefined?"none":`${lastSchedulerRow.stage} ${Date.now()-lastSchedulerRow.at} ms ago`}; attach first-row deadline ${reattachLimit} ms; original client subscription held: no`);
    }else if(lost===undefined){
     if(name!==undefined||unknown===0)lost="stream ended without an answer";
    }
@@ -96,10 +96,10 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
   const sent=await input.repair(named,controller.signal);
   if(sent===undefined)return declined("incomplete-inputs",`${named.length} blobs missing that cannot be sent again: ${first}`);
   repairs++;resent+=sent.bytes;input.onRepair?.({round:repairs,named:named.length,blobs:sent.blobs,bytes:sent.bytes});
-  response=undefined;name=undefined;seen=undefined;unknown=0;outageSince=undefined;arm("connect");
+  response=undefined;name=undefined;seen=undefined;lastSchedulerRow=undefined;unknown=0;outageSince=undefined;arm("connect");
   }
   const code=response.status?.code??0;
-  if(code!==0){const message=String(response.status?.message??""),verdict=classifyOffloadStatusV1({code,message});return declined(verdict.reason,verdict.reason==="infrastructure"?`${code} ${message}`:message.slice(0,200));}
+  if(code!==0){const message=String(response.status?.message??""),verdict=classifyOffloadStatusV1({code,message});const after=/^retry-after (\d{1,9})$/u.exec(String(response.message??""))?.[1];return declined(verdict.reason,verdict.reason==="infrastructure"?`${code} ${message}`:message.slice(0,200),false,after===undefined?undefined:Number(after));}
   const result=response.result;
   if(!result)return declined("infrastructure","no result");
   const worker=/^executed by (.+)$/u.exec(String(response.message??""))?.[1]??"",cached=response.cached_result===true;

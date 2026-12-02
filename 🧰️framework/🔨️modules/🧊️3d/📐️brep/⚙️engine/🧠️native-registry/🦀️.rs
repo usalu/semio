@@ -46,14 +46,6 @@ pub use vertex_publication::VertexPublication;
 mod polygon_wire_publication;
 pub use polygon_wire_publication::{HelixWireRecipe, PolygonWirePublication, PolygonWireRecipe};
 
-#[path = "📐️polygon-face-publication/🦀️.rs"]
-mod polygon_face_publication;
-pub use polygon_face_publication::{PolygonFacePublication};
-
-#[path = "🪷️conic-face-publication/🦀️.rs"]
-mod conic_face_publication;
-pub use conic_face_publication::{ConicFacePublication,PolygonSectionSet,SECTION_FACE_LIMIT,SectionPlan};
-
 #[path = "🗜️prism-boundary/🦀️.rs"]
 mod prism_boundary;
 pub use prism_boundary::{PrismDraft};

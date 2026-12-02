@@ -435,7 +435,7 @@ pub fn sequence_context_menu_items(registry: &AppActionRegistry, view_state: &se
 
     let (nodes, edges) = selection_domains_from_surface(surface, selected, &[]);
 
-    let mut menu = Menu::of(registry, view_state).action("run").action("stop").action("addStep").group("transform", |m| m.action_args("reorganize", semio_framework_value::DslValue::object([("orientation".to_string(), semio_framework_value::DslValue::String(orientation.to_string()))])));
+    let mut menu = Menu::of(registry, view_state).action("run").action("stop").command("addStep").group("transform", |m| m.command_args("reorganize", semio_framework_value::DslValue::object([("orientation".to_string(), semio_framework_value::DslValue::String(orientation.to_string()))])));
 
     if nodes.len() == 1 {
         let id = nodes[0].clone();

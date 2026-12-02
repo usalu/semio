@@ -137,6 +137,8 @@ export function publicInvocationStringPages(text: string): readonly string[] {
 export const VIEW_CONTEXT_LONG_STRING_CHARS = 65_536;
 /** 📏️ Bounded opaque inputs: panel state and one embedded surface's parameters. */
 export const VIEW_CONTEXT_LONG_STRING_FIELDS = ["panelJson", "extensionInputJson"] as const;
+/** 🌳️ Maximum number of tree window requests admitted by the view context schema. */
+export const VIEW_CONTEXT_TREE_WINDOWS = 128;
 
 //#endregion 📏️ViewContextCapacity
 /** 🔌️ Admits an explicit host projection before it crosses a process boundary. */
@@ -191,7 +193,7 @@ export function parseResolvedPluginViewState(value: unknown): ResolvedPluginView
   }
   const boundedInteger = (input: unknown, maximum: number): boolean => Number.isInteger(input) && (input as number) >= 0 && (input as number) <= maximum;
   if (row.treeWindows !== undefined) {
-    if (!Array.isArray(row.treeWindows) || row.treeWindows.length > 128) throw new Error("view context: tree window capacity exceeded");
+    if (!Array.isArray(row.treeWindows) || row.treeWindows.length > VIEW_CONTEXT_TREE_WINDOWS) throw new Error("view context: tree window capacity exceeded");
     for (const item of row.treeWindows) {
       const request = object(item);
       const keys = Object.keys(request).sort().join(",");

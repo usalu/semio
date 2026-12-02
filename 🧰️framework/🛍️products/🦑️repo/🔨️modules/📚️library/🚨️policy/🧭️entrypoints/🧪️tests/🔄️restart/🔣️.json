@@ -1,0 +1,1 @@
+[{"name":"stale cause","failure":"stale","nested":false,"outcome":"reexecuted","launches":1},{"name":"ordinary cause","failure":"ordinary","nested":false,"outcome":"thrown","launches":0},{"name":"nested stale","failure":"stale","nested":true,"outcome":"yielded","launches":0}]

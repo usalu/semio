@@ -70,8 +70,8 @@ real("a body-only edit of a library: it is compiled once, its dependants are hit
  const hashAfter=listRootV1([rustc!],rmetaOf(w,"a"),{...process.env,RUSTC_BOOTSTRAP:"1"})!.svh;
  expect(hashAfter,"the library really is another crate").not.toBe(hashBefore);
  const table=JSON.parse(readFileSync(dependenciesFileV1(rmetaOf(w,"c")),"utf8")).dependencies as [string,string][];
- expect(table.find(([id])=>id==="a-a")?.[1],"the served dependant records the hash of the rebuilt library").toBe(hashAfter);
- expect(table.find(([id])=>id==="b-b")?.[1]).toBe(JSON.parse(readFileSync(dependenciesFileV1(rmetaOf(w,"b")),"utf8")).svh);
+ expect(table.find(([id])=>id.startsWith("a-"))?.[1],"the served dependant records the hash of the rebuilt library").toBe(hashAfter);
+ expect(table.find(([id])=>id.startsWith("b-"))?.[1]).toBe(JSON.parse(readFileSync(dependenciesFileV1(rmetaOf(w,"b")),"utf8")).svh);
  const consumer=rustcCheck(w,"d","pub fn run() -> u32 { c::thrice(1) + b::twice(1) + a::answer(1) + b::make().f }\n",["a","b","c"]);
  expect(consumer.status,consumer.stderr).toBe(0);
  expect(existsSync(identityFileV1(rmetaOf(w,"b")))).toBe(true);

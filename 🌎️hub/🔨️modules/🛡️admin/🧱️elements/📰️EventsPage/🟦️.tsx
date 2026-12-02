@@ -8,44 +8,52 @@
 import * as React from "react";
 import { Button, Table, uiDataLabel, type TableColumn } from "@semio-tech/ui-react";
 import type { DirectoryEvent } from "@semio-tech/framework-os";
-import { AdminPage } from "../📄️AdminPage/🟦️.tsx";
-import { useAdminT } from "../📚️I18n/🟦️.tsx";
+import { AdminNote, AdminPage } from "../📄️AdminPage/🟦️.tsx";
+import { useAdminLocale, useAdminT } from "../📚️I18n/🟦️.tsx";
 import { useAdminSession } from "../🔑️AdminSession/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 /** 📰️ Bounded opaque-cursor event pages. */
 export function EventsPage(): React.ReactElement {
   const t = useAdminT();
+  const { locale } = useAdminLocale();
   const { client } = useAdminSession();
   const [events, setEvents] = React.useState<DirectoryEvent[]>([]);
-  const [cursor, setCursor] = React.useState<string | undefined>();
+  const [cursor, setCursor] = React.useState<string>();
+  const [request, setRequest] = React.useState<{ cursor?: string }>({});
+  const [loading, setLoading] = React.useState(true);
+  const [failed, setFailed] = React.useState(false);
 
-  const load = React.useCallback(() => {
-    client.events(cursor).then((page) => {
-      if (page.rows.length === 0) return;
-      setEvents((existing) => [...existing, ...page.rows]);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    client.events(request.cursor, controller.signal).then((page) => {
+      if (controller.signal.aborted) return;
+      setEvents((existing) => request.cursor ? [...existing, ...page.rows] : [...page.rows]);
       setCursor(page.nextCursor);
+      setFailed(false);
+    }).catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
     });
-  }, [client, cursor]);
+    return () => controller.abort();
+  }, [client, request]);
 
-  const initialLoad = React.useCallback((): void => {
-    client.events().then((page) => {
-      setEvents([...page.rows]);
-      setCursor(page.nextCursor);
-    });
-  }, [client]);
-
-  React.useEffect(initialLoad, [initialLoad]);
+  const load = () => {
+    setLoading(true);
+    setRequest({ cursor });
+  };
 
   const columns: TableColumn<DirectoryEvent>[] = [
     { id: "seq", header: "#", accessor: (row) => row.seq, width: "4rem" },
     { id: "kind", header: t("admin.events.kind"), accessor: (row) => row.body.kind },
     { id: "actor", header: t("admin.events.actor"), accessor: (row) => `${row.actor.kind}:${row.actor.id}` },
-    { id: "time", header: t("admin.events.time"), accessor: (row) => new Date(row.recordedAtMs).toLocaleString() },
+    { id: "time", header: t("admin.events.time"), accessor: (row) => new Date(row.recordedAtMs).toLocaleString(locale) },
   ];
 
   return (
-    <AdminPage title={t("admin.events.title")} data-slot="admin-events" actions={<Button id="admin-events-load-more" icon="save" text={t("admin.events.loadMore")} variant="ghost" onClick={load} />}>
+    <AdminPage title={t("admin.events.title")} data-slot="admin-events" actions={<Button id={cursor ? "admin-events-load-more" : "admin-events-refresh"} icon={cursor ? "arrow-down" : "rotate-cw"} text={t(cursor ? "admin.events.loadMore" : "admin.events.refresh")} disabled={loading} variant="ghost" onClick={load} />}>
+      {failed && <AdminNote role="alert">{t("admin.events.loadError")}</AdminNote>}
       <Table columns={columns} data={events} emptyMessage={uiDataLabel(t("admin.events.empty"))} getRowId={(row) => `event:${row.id}`} />
     </AdminPage>
   );

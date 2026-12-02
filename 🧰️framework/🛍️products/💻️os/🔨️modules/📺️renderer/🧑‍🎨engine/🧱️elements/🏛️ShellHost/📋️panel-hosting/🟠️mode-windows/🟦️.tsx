@@ -13,6 +13,7 @@ import { MediaTransportOwnerScope } from "../../../🎬️MediaTransportHost/�
 import type { MediaTransportOwnerV1 } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
 import { ShellFaultBoundary } from "../../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { allowsWorld3dCameraSync, World3dCameraSyncContext, World3dWindowViewStoreContext } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
+import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext } from "../../../📐️Canvas2dHost/📷️camera-owner/🟦️.ts";
 import { wireLabel, WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { appBreadcrumb, appWindowLabel, resolveAppBreadcrumb, resolveFrameworkLayoutSeed, frameworkLayoutDeclaredInstances, resolveWindowEngagement, spawnedWindowChromeForKind, windowEngagementToSearchSpec, windowEngagementToSpec } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { introductionTargetsWindow } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
@@ -89,14 +90,16 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
           status: (actorState?.root == null ? undefined : actorState.nodes.get(actorState.root)?.activity) ?? spawnedWindowActivityByWindowId[windowId],
           skeleton: <WindowBodySkeleton />,
           children: (
-            <ChromeAwareWindowScrollSurface data-window-content-layout={surfaceContentLayout(windowKind.surfaceKind)} {...windowIdentityAttributesV1({ app: spawnedApp.id, role: spawnedApp.role, instance: spawned.instanceId, window: windowId, kind: windowKind.id, document: spawnedScope })} id={childElementId("framework.window", windowId)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(spawnedApp, windowId)} {...windowHostEventHandlersV1(spawnedApp.controllerId, windowId, onActionStable)}>
+            <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(windowKind.surfaceKind)} {...windowIdentityAttributesV1({ app: spawnedApp.id, role: spawnedApp.role, instance: spawned.instanceId, window: windowId, kind: windowKind.id, document: spawnedScope })} id={childElementId("framework.window", windowId)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(spawnedApp, windowId)} {...windowHostEventHandlersV1(spawnedApp.controllerId, windowId, onActionStable)}>
               <World3dWindowViewStoreContext.Provider key={`${spawned.pluginId}:${spawned.appId}:${spawned.instanceId}`} value={spawnedWorld3dViews}>
                 <World3dCameraSyncContext.Provider value={cameraSync}>
+                <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(spawnedApp, windowKind)}>
                 <WindowInstanceIdContext.Provider value={windowId}>
                   <ShellFaultBoundary boundaryId={`window-${windowId}`} fallbackLabel={shellLabel("ui.common.renderError")}>
-                    {bodyStore ? <TreeWindowContext.Provider value={windowTreeContext(windowId)}><MediaTransportOwnerScope owner={browserActorStore === undefined ? spawnedMediaOwner(windowId) : null}><InterpretedUiNode windowId={windowId} windowUtilityId={activeUtilityByWindowId[windowId]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && spawnedActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, spawnedActorUi, guestId, intent) : undefined} /></MediaTransportOwnerScope></TreeWindowContext.Provider> : spawnedWindowFault ? <WindowFaultStatus fault={spawnedWindowFault} /> : <WindowBodySkeleton />}
+                    {bodyStore ? <TreeWindowContext.Provider value={windowTreeContext(windowId)}><MediaTransportOwnerScope owner={browserActorStore === undefined ? spawnedMediaOwner(windowId) : null}><InterpretedUiNode windowId={windowId} guestWindowId={guestId} windowUtilityId={activeUtilityByWindowId[windowId]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && spawnedActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, spawnedActorUi, guestId, intent) : undefined} /></MediaTransportOwnerScope></TreeWindowContext.Provider> : spawnedWindowFault ? <WindowFaultStatus fault={spawnedWindowFault} /> : <WindowBodySkeleton />}
                   </ShellFaultBoundary>
                 </WindowInstanceIdContext.Provider>
+                </Canvas2dCameraSyncContext.Provider>
                 </World3dCameraSyncContext.Provider>
               </World3dWindowViewStoreContext.Provider>
             </ChromeAwareWindowScrollSurface>
@@ -128,9 +131,10 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
         status: browserActorStore?.getState().root === null ? windowUiByWindowId[kind.id]?.activity : browserActorStore?.getState().nodes.get(browserActorStore.getState().root!)?.activity ?? windowUiByWindowId[kind.id]?.activity,
         skeleton: <WindowBodySkeleton />,
         children: (
-          <ChromeAwareWindowScrollSurface data-window-content-layout={surfaceContentLayout(kind.surfaceKind)} {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: kind.id, kind: kind.id, document: primaryScope })} id={childElementId("framework.window", kind.id)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(session.app, kind.id)} {...windowHostEventHandlersV1(session.app.controllerId, kind.id, onActionStable)}>
+          <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(kind.surfaceKind)} {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: kind.id, kind: kind.id, document: primaryScope })} id={childElementId("framework.window", kind.id)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(session.app, kind.id)} {...windowHostEventHandlersV1(session.app.controllerId, kind.id, onActionStable)}>
             <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
               <World3dCameraSyncContext.Provider value={cameraSync}>
+              <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(session.app, kind)}>
               <WindowInstanceIdContext.Provider value={kind.id}>
                 <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                   {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
@@ -139,6 +143,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                   </TreeWindowContext.Provider>
                 </ShellFaultBoundary>
               </WindowInstanceIdContext.Provider>
+              </Canvas2dCameraSyncContext.Provider>
               </World3dCameraSyncContext.Provider>
             </World3dWindowViewStoreContext.Provider>
           </ChromeAwareWindowScrollSurface>
@@ -171,7 +176,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
           skeleton: <WindowBodySkeleton />,
           children: (
             <ChromeAwareWindowScrollSurface
-              data-window-content-layout={surfaceContentLayout(kind.surfaceKind)}
+              data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(kind.surfaceKind)}
               {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: instance.id, kind: kind.id, document: primaryScope })}
               id={childElementId("framework.window", instance.id)}
               data-element-alias={childElementId("framework.window", kind.id)}
@@ -181,6 +186,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
             >
               <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
                 <World3dCameraSyncContext.Provider value={cameraSync}>
+                <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(session.app, kind)}>
                 <WindowInstanceIdContext.Provider value={instance.id}>
                   <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
@@ -189,6 +195,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                     </TreeWindowContext.Provider>
                   </ShellFaultBoundary>
                 </WindowInstanceIdContext.Provider>
+                </Canvas2dCameraSyncContext.Provider>
                 </World3dCameraSyncContext.Provider>
               </World3dWindowViewStoreContext.Provider>
             </ChromeAwareWindowScrollSurface>

@@ -93,7 +93,11 @@ impl<T: Send + Sync + 'static> ReaderState<T> {
         let demand = self.demands(grant.maximum_copy_bytes)?;
         if grant.maximum_depth < demand.depth { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "canonical reader exceeds admitted depth").into()); }
         if demand.copy_bytes > grant.maximum_copy_bytes || demand.capacity_bytes > grant.maximum_capacity_bytes || demand.release_bytes > grant.maximum_release_bytes { return Ok(RetainedCloneStep::Progress(Default::default())); }
-        if !self.encoder.terminal_is_empty() { let progress = self.encoder.close_step(grant)?.progress(); RetirementPollExit::pay(effect, 1)?; return Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) }); }
+        if !self.encoder.terminal_is_empty() {
+            RetirementPollExit::pay(effect, 1)?;
+            let progress = self.encoder.close_step(grant)?.progress();
+            return Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) });
+        }
         let child = RetainedCloneGrant { maximum_items: 1, maximum_depth: grant.maximum_depth.saturating_sub(1), ..grant };
         if self.active.is_some() { let step = RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.active, grant.maximum_copy_bytes, &mut effect.nested(child)))?; return Ok(RetainedCloneStep::Progress(step.progress())); }
         if self.root.is_some() {

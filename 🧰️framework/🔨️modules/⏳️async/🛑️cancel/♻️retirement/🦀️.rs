@@ -14,6 +14,8 @@ impl CancelTokenRetirement{
     /// 🧳️ Transfers the original small token into inline custody, separately from retirement work.
     pub fn from_token(token:CancelToken)->Self{Self{current:ManuallyDrop::new(Some(token)),node:ManuallyDrop::new(None),waiter_capacity:0}}
     pub fn terminal_is_empty(&self)->bool{self.current.is_none()&&self.node.is_none()}
+    /// 🌱️ Reports whether the frontier is an unopened token that can match a strong witness.
+    pub fn has_unopened_current(&self)->bool{self.current.is_some()&&self.node.is_none()}
     /// 🔎️ Borrows the original root identity without changing cancellation custody.
     pub fn is_original_alias_witness(&self,witness:&CancelToken)->bool{self.node.is_none()&&self.current.as_ref().is_some_and(|original|Arc::ptr_eq(&original.0,&witness.0))}
     /// 📏️ Quotes only the selected original Arc, empty waiter backing or retained node metadata.

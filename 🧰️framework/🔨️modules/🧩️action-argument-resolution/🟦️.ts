@@ -28,7 +28,10 @@ export function missingRequiredArgs(defs: readonly ActionArgDef[], effective: Re
     .filter((def) => def.required)
     .filter((def) => {
       const value = effective[def.id];
-      return value === undefined || value === null || value === "";
+      if (value === undefined) return true;
+      if (def.schema.kind === "any") return false;
+      if (value === null) return true;
+      return value === "" && !(def.schema.kind === "string" && def.schema.minLen === 0);
     })
     .map((def) => def.id);
 }

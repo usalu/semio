@@ -536,4 +536,27 @@ fn node_graph_surface_reconciles_paged_records_and_host_snapshot() { let _arena 
     let mut restored = projected.node_graph.unwrap();
     restored.lanes.clear();
     assert_eq!(restored, scene);
+
+    let lane = &lanes[0];
+    let owner = format!("graph/{}/0", lane.key);
+    let resource = ui_contract::window_resource::WindowResource::new("node.graph", &owner, &lane.payload).unwrap();
+    let page = ui_contract::window_resource::WindowResourcePage { resource, index: 1 };
+    let root_id = carrier_ids[0];
+    let root = document.record(ui_contract::UiNodeId(root_id)).unwrap();
+    let children: Vec<u64> = serde_json::from_value(serde_json::to_value(&root.children).unwrap()).unwrap();
+    let container = || serde_json::from_value::<ui_contract::Component>(serde_json::json!({ "type": "container", "role": "plain" })).unwrap();
+    document.try_upsert_record(record(root_id, lane.key, container(), &[next_id])).unwrap();
+    document.try_upsert_record(record(next_id, &page.key(), container(), &children)).unwrap();
+    let mut invalid_spine = spine.clone();
+    let invalid_lane = ui_scene::NodeGraphSceneLane::from_body_key(lane.key).unwrap().name();
+    invalid_spine.lanes.iter_mut().find(|reference| reference.lane == invalid_lane).unwrap().hash = "0000000000000000".to_string();
+    let invalid_props = ui_scene::encode(ui_contract::SurfaceKind::NodeGraph, &invalid_spine).unwrap();
+    let mut expected = invalid_spine.clone();
+    for lane in &lanes {
+        let name = ui_scene::NodeGraphSceneLane::from_body_key(lane.key).unwrap().name();
+        if name != invalid_lane { assert!(expected.merge_lane(lane.key, lane.payload.clone())); }
+    }
+    let surface = document.record(ui_contract::UiNodeId(0)).unwrap();
+    let projected = surface_scene_node(&document, surface, &invalid_props, "node.graph", "procedural");
+    assert_eq!(projected.node_graph.unwrap(), expected, "resource payload with a mismatched declared hash must not merge");
 }

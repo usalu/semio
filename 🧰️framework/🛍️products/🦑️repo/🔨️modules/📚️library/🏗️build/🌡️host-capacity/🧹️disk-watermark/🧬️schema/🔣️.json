@@ -1,0 +1,913 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:disk-watermark:v1",
+  "title": "Disk watermarks of the machine / Platten-Wasserstände der Maschine",
+  "$comment": "EN: One authored policy, per platform, for the free space of the host volume: below the soft watermark the resident host warden starts `repo cache gc` of the cache areas itself, below the hard watermark it escalates to the whole machine and heavy admissions (cargo, wasm builds) wait for it instead of failing with ENOSPC. A watermark is the smaller of its bytes and its percent of the volume, like the free-space floors of the machine disk budget, and every number can be replaced per machine in the machine budget file (`diskWatermarks`). DE: Eine festgelegte Richtlinie je Plattform für den freien Platz des Host-Volumes: unter dem weichen Wasserstand startet der residente Host-Wächter `repo cache gc` der Cache-Bereiche selbst, unter dem harten Wasserstand eskaliert er auf die ganze Maschine und schwere Zulassungen (Cargo, Wasm-Builds) warten darauf, statt mit ENOSPC zu scheitern. Ein Wasserstand ist der kleinere Wert aus seinen Bytes und seinem Prozentanteil des Volumes, wie die Freiplatz-Untergrenzen des Plattenbudgets der Maschine, und jede Zahl lässt sich je Maschine in der Budgetdatei der Maschine (`diskWatermarks`) ersetzen.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "alignBytes",
+    "platforms",
+    "levels",
+    "usefulBytes",
+    "runMaximumMilliseconds",
+    "lineMaximumCharacters",
+    "state",
+    "admission",
+    "images",
+    "reclaimMode",
+    "escalateStallMilliseconds",
+    "unmanaged",
+    "priorityEnvironment"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "alignBytes": {
+      "type": "integer",
+      "minimum": 1048576,
+      "maximum": 4294967296
+    },
+    "platforms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "darwin",
+        "linux",
+        "win32"
+      ],
+      "properties": {
+        "darwin": {
+          "$ref": "#/$defs/Platform"
+        },
+        "linux": {
+          "$ref": "#/$defs/Platform"
+        },
+        "win32": {
+          "$ref": "#/$defs/Platform"
+        }
+      }
+    },
+    "levels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "soft",
+        "hard"
+      ],
+      "properties": {
+        "soft": {
+          "$ref": "#/$defs/Level"
+        },
+        "hard": {
+          "$ref": "#/$defs/Level"
+        }
+      }
+    },
+    "usefulBytes": {
+      "$ref": "#/$defs/bytes"
+    },
+    "runMaximumMilliseconds": {
+      "type": "integer",
+      "minimum": 60000,
+      "maximum": 86400000
+    },
+    "lineMaximumCharacters": {
+      "type": "integer",
+      "minimum": 40,
+      "maximum": 2000
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "leaseFile",
+        "staleMilliseconds",
+        "overrideReadMilliseconds"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.-]{0,60}\\.json$"
+        },
+        "leaseFile": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.-]{0,60}\\.json$"
+        },
+        "staleMilliseconds": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 3600000
+        },
+        "overrideReadMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600000
+        }
+      }
+    },
+    "admission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heavyOperations",
+        "heavyTargetPattern",
+        "pollMilliseconds",
+        "progressMilliseconds",
+        "startGraceMilliseconds",
+        "maximumWaitMilliseconds"
+      ],
+      "properties": {
+        "heavyOperations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "heavyTargetPattern": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pollMilliseconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 60000
+        },
+        "progressMilliseconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 600000
+        },
+        "startGraceMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600000
+        },
+        "maximumWaitMilliseconds": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 86400000
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partitions",
+        "soft",
+        "hard",
+        "hysteresis",
+        "areas",
+        "compactMinimumBytes",
+        "compactMinimumPercent",
+        "compactArguments",
+        "growTargets",
+        "growEnvironment"
+      ],
+      "properties": {
+        "partitions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "uniqueItems": true
+        },
+        "soft": {
+          "$ref": "#/$defs/Rule"
+        },
+        "hard": {
+          "$ref": "#/$defs/Rule"
+        },
+        "hysteresis": {
+          "$ref": "#/$defs/Rule"
+        },
+        "areas": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            }
+          }
+        },
+        "compactMinimumBytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "compactMinimumPercent": {
+          "$ref": "#/$defs/percent"
+        },
+        "compactArguments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "growTargets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$"
+          }
+        },
+        "growEnvironment": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+        }
+      }
+    },
+    "reclaimMode": {
+      "enum": [
+        "observe",
+        "enforce"
+      ]
+    },
+    "escalateStallMilliseconds": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 3600000
+    },
+    "unmanaged": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roots",
+        "refreshMilliseconds",
+        "maximum",
+        "minimumBytes"
+      ],
+      "properties": {
+        "roots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "refreshMilliseconds": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "maximum": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "minimumBytes": {
+          "$ref": "#/$defs/bytes"
+        }
+      }
+    },
+    "priorityEnvironment": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+    }
+  },
+  "$defs": {
+    "bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1125899906842624
+    },
+    "percent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bytes",
+        "percent"
+      ],
+      "properties": {
+        "bytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "percent": {
+          "$ref": "#/$defs/percent"
+        }
+      }
+    },
+    "Platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "soft",
+        "hard",
+        "hysteresis"
+      ],
+      "properties": {
+        "soft": {
+          "$ref": "#/$defs/Rule"
+        },
+        "hard": {
+          "$ref": "#/$defs/Rule"
+        },
+        "hysteresis": {
+          "$ref": "#/$defs/Rule"
+        }
+      }
+    },
+    "Level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "areas",
+        "minimumReclaimBytes",
+        "cooldownMilliseconds",
+        "settleMilliseconds",
+        "priority"
+      ],
+      "properties": {
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "uniqueItems": true
+        },
+        "minimumReclaimBytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "cooldownMilliseconds": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 86400000
+        },
+        "settleMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600000
+        },
+        "priority": {
+          "enum": [
+            "batch",
+            "interactive"
+          ]
+        }
+      }
+    },
+    "OverrideRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "bytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "percent": {
+          "$ref": "#/$defs/percent"
+        }
+      }
+    },
+    "Override": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "soft": {
+          "$ref": "#/$defs/OverrideRule"
+        },
+        "hard": {
+          "$ref": "#/$defs/OverrideRule"
+        },
+        "hysteresis": {
+          "$ref": "#/$defs/OverrideRule"
+        },
+        "images": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "soft": {
+              "$ref": "#/$defs/OverrideRule"
+            },
+            "hard": {
+              "$ref": "#/$defs/OverrideRule"
+            },
+            "hysteresis": {
+              "$ref": "#/$defs/OverrideRule"
+            }
+          }
+        }
+      }
+    },
+    "State": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "pid",
+        "mode",
+        "enabled",
+        "platform",
+        "source",
+        "level",
+        "gc",
+        "counters"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mode": {
+          "enum": [
+            "observe",
+            "enforce"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "default",
+            "machine-file"
+          ]
+        },
+        "level": {
+          "enum": [
+            "ok",
+            "soft",
+            "hard"
+          ]
+        },
+        "volume": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "partition",
+            "totalBytes",
+            "freeBytes"
+          ],
+          "properties": {
+            "partition": {
+              "type": "string"
+            },
+            "totalBytes": {
+              "$ref": "#/$defs/bytes"
+            },
+            "freeBytes": {
+              "$ref": "#/$defs/bytes"
+            }
+          }
+        },
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "softBytes",
+            "hardBytes",
+            "targetBytes"
+          ],
+          "properties": {
+            "softBytes": {
+              "$ref": "#/$defs/bytes"
+            },
+            "hardBytes": {
+              "$ref": "#/$defs/bytes"
+            },
+            "targetBytes": {
+              "$ref": "#/$defs/bytes"
+            }
+          }
+        },
+        "gc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "idle",
+                "running",
+                "cooling"
+              ]
+            },
+            "level": {
+              "enum": [
+                "soft",
+                "hard"
+              ]
+            },
+            "startedMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "startFreeBytes": {
+              "$ref": "#/$defs/bytes"
+            },
+            "reclaimBytes": {
+              "$ref": "#/$defs/bytes"
+            },
+            "arguments": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "progress": {
+              "type": "string"
+            },
+            "nextMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "scope": {
+              "enum": [
+                "host",
+                "image",
+                "compact",
+                "grow"
+              ]
+            },
+            "image": {
+              "type": "string"
+            }
+          }
+        },
+        "last": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level",
+            "startedMs",
+            "endedMs",
+            "outcome",
+            "freedBytes"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "soft",
+                "hard"
+              ]
+            },
+            "startedMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "endedMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "outcome": {
+              "enum": [
+                "reclaimed",
+                "futile",
+                "failed",
+                "cancelled",
+                "escalated"
+              ]
+            },
+            "exitCode": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "freedBytes": {
+              "type": "integer"
+            },
+            "scope": {
+              "enum": [
+                "host",
+                "image",
+                "compact",
+                "grow"
+              ]
+            },
+            "image": {
+              "type": "string"
+            }
+          }
+        },
+        "counters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "started",
+            "escalated",
+            "cancelled",
+            "failed",
+            "futile"
+          ],
+          "properties": {
+            "started": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "escalated": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cancelled": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "futile": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "capacityBytes",
+              "freeBytes",
+              "level"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "capacityBytes": {
+                "$ref": "#/$defs/bytes"
+              },
+              "freeBytes": {
+                "$ref": "#/$defs/bytes"
+              },
+              "allocatedBytes": {
+                "$ref": "#/$defs/bytes"
+              },
+              "reclaimableBytes": {
+                "$ref": "#/$defs/bytes"
+              },
+              "level": {
+                "enum": [
+                  "ok",
+                  "soft",
+                  "hard"
+                ]
+              },
+              "softBytes": {
+                "$ref": "#/$defs/bytes"
+              },
+              "hardBytes": {
+                "$ref": "#/$defs/bytes"
+              },
+              "partition": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "unmanaged": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "bytes"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "bytes": {
+                "$ref": "#/$defs/bytes"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "disk-watermark",
+        "languages": [
+          "en",
+          "de"
+        ],
+        "messages": {
+          "status": {
+            "en": "Disk: {free} free of {total} on {partition}; watermarks soft {soft}, hard {hard}, target {target}; level {level}; reclaim {state} ({mode}).",
+            "de": "Platte: {free} frei von {total} auf {partition}; Wasserstände weich {soft}, hart {hard}, Ziel {target}; Stufe {level}; Rückgewinnung {state} ({mode})."
+          },
+          "statusRunning": {
+            "en": "Disk reclaim {level} running for {seconds}s since {startFree} free, goal {reclaim}: {progress}",
+            "de": "Plattenrückgewinnung {level} läuft seit {seconds}s ab {startFree} frei, Ziel {reclaim}: {progress}"
+          },
+          "statusCooling": {
+            "en": "Disk reclaim {level} cools down for {seconds}s more after a run that freed little.",
+            "de": "Plattenrückgewinnung {level} pausiert noch {seconds}s nach einem Lauf, der wenig freigab."
+          },
+          "statusLast": {
+            "en": "Last disk reclaim: {level} ended {seconds}s ago, {outcome}, freed {freed}.",
+            "de": "Letzte Plattenrückgewinnung: {level} endete vor {seconds}s, {outcome}, {freed} freigegeben."
+          },
+          "statusCounters": {
+            "en": "Disk reclaims since the warden started: {started} started, {escalated} escalated, {cancelled} cancelled, {failed} failed, {futile} futile.",
+            "de": "Plattenrückgewinnungen seit dem Start des Wächters: {started} gestartet, {escalated} eskaliert, {cancelled} abgebrochen, {failed} fehlgeschlagen, {futile} wirkungslos."
+          },
+          "statusAbsent": {
+            "en": "Disk watermarks: no warden state (the warden starts with the next heavy command).",
+            "de": "Platten-Wasserstände: kein Zustand des Wächters (er startet mit dem nächsten schweren Befehl)."
+          },
+          "statusDisabled": {
+            "en": "Disk watermarks: switched off by the machine budget file.",
+            "de": "Platten-Wasserstände: durch die Budgetdatei der Maschine abgeschaltet."
+          },
+          "outcome.reclaimed": {
+            "en": "reclaimed",
+            "de": "zurückgewonnen"
+          },
+          "outcome.futile": {
+            "en": "futile",
+            "de": "wirkungslos"
+          },
+          "outcome.failed": {
+            "en": "failed",
+            "de": "fehlgeschlagen"
+          },
+          "outcome.cancelled": {
+            "en": "cancelled",
+            "de": "abgebrochen"
+          },
+          "outcome.escalated": {
+            "en": "escalated",
+            "de": "eskaliert"
+          },
+          "level.ok": {
+            "en": "ok",
+            "de": "in Ordnung"
+          },
+          "level.soft": {
+            "en": "soft",
+            "de": "weich"
+          },
+          "level.hard": {
+            "en": "hard",
+            "de": "hart"
+          },
+          "gc.idle": {
+            "en": "idle",
+            "de": "ruht"
+          },
+          "gc.running": {
+            "en": "running",
+            "de": "läuft"
+          },
+          "gc.cooling": {
+            "en": "cooling",
+            "de": "pausiert"
+          },
+          "started": {
+            "en": "[disk] {free} free on {partition}, below the {level} watermark {mark}: starting `repo cache gc {arguments}` (goal {reclaim}).",
+            "de": "[disk] {free} frei auf {partition}, unter dem {level}en Wasserstand {mark}: `repo cache gc {arguments}` startet (Ziel {reclaim})."
+          },
+          "observed": {
+            "en": "[disk] {free} free on {partition}, below the {level} watermark {mark}: observe mode, `repo cache gc {arguments}` not started.",
+            "de": "[disk] {free} frei auf {partition}, unter dem {level}en Wasserstand {mark}: Beobachtungsmodus, `repo cache gc {arguments}` nicht gestartet."
+          },
+          "escalating": {
+            "en": "[disk] {free} free, below the hard watermark {mark}: cancelling the soft reclaim and escalating to the whole machine.",
+            "de": "[disk] {free} frei, unter dem harten Wasserstand {mark}: die weiche Rückgewinnung wird abgebrochen und auf die ganze Maschine eskaliert."
+          },
+          "finished": {
+            "en": "[disk] reclaim {level} {outcome}: freed {freed}, {free} free now.",
+            "de": "[disk] Rückgewinnung {level} {outcome}: {freed} freigegeben, jetzt {free} frei."
+          },
+          "progress": {
+            "en": "[disk] reclaim {level}: {line}",
+            "de": "[disk] Rückgewinnung {level}: {line}"
+          },
+          "cancelled": {
+            "en": "[disk] reclaim {level} cancelled.",
+            "de": "[disk] Rückgewinnung {level} abgebrochen."
+          },
+          "overrideInvalid": {
+            "en": "[disk] the `diskWatermarks` of the machine budget file are refused ({reason}); the declared watermarks stay in force.",
+            "de": "[disk] die `diskWatermarks` der Budgetdatei der Maschine werden abgelehnt ({reason}); die festgelegten Wasserstände bleiben in Kraft."
+          },
+          "overrideOrder": {
+            "en": "the hard watermark {hard} must be below the soft watermark {soft}",
+            "de": "der harte Wasserstand {hard} muss unter dem weichen Wasserstand {soft} liegen"
+          },
+          "waiting": {
+            "en": "[disk] {free} free on {partition}, below the hard watermark {mark}: waiting for the disk reclaim ({progress}) instead of failing with no space left; waited {seconds}s of {maximum}s.",
+            "de": "[disk] {free} frei auf {partition}, unter dem harten Wasserstand {mark}: es wird auf die Plattenrückgewinnung gewartet ({progress}), statt mit Speicherplatz-Mangel zu scheitern; {seconds}s von {maximum}s gewartet."
+          },
+          "waitDone": {
+            "en": "[disk] the disk reclaim made room: {free} free on {partition}.",
+            "de": "[disk] die Plattenrückgewinnung hat Platz geschaffen: {free} frei auf {partition}."
+          },
+          "waitGaveUp": {
+            "en": "[disk] the disk reclaim did not make room ({reason}): {free} free; the admission judges the volume itself.",
+            "de": "[disk] die Plattenrückgewinnung hat keinen Platz geschaffen ({reason}): {free} frei; die Zulassung beurteilt das Volume selbst."
+          },
+          "reason.cooling": {
+            "en": "it freed too little and cools down",
+            "de": "sie gab zu wenig frei und pausiert"
+          },
+          "reason.timeout": {
+            "en": "the wait limit was reached",
+            "de": "die Wartegrenze wurde erreicht"
+          },
+          "reason.idle": {
+            "en": "no reclaim is running or about to start",
+            "de": "keine Rückgewinnung läuft oder steht bevor"
+          },
+          "reason.observe": {
+            "en": "the warden only observes",
+            "de": "der Wächter beobachtet nur"
+          },
+          "progress.starting": {
+            "en": "starting",
+            "de": "startet"
+          },
+          "progress.pending": {
+            "en": "about to start",
+            "de": "steht bevor"
+          },
+          "statusImage": {
+            "en": "Image {id}: {free} free of {capacity} inside (soft {soft}, hard {hard}), host holds {allocated}, {reclaimable} reclaimable at host level; level {level}.",
+            "de": "Image {id}: {free} frei von {capacity} im Inneren (weich {soft}, hart {hard}), Host belegt {allocated}, davon {reclaimable} auf Host-Ebene rückgewinnbar; Stufe {level}."
+          },
+          "startedImage": {
+            "en": "[disk] image {image}: {free} free inside, below the {level} watermark {mark}: starting `repo {arguments}` (goal {reclaim}).",
+            "de": "[disk] Image {image}: {free} frei im Inneren, unter dem {level}en Wasserstand {mark}: `repo {arguments}` startet (Ziel {reclaim})."
+          },
+          "startedCompact": {
+            "en": "[disk] host {free} free, image {image} holds {reclaimable} the host could get back: starting `repo {arguments}` (compaction).",
+            "de": "[disk] Host {free} frei, Image {image} belegt {reclaimable}, die der Host zurückbekommen könnte: `repo {arguments}` startet (Verdichtung)."
+          },
+          "scope.host": {
+            "en": "host",
+            "de": "Host"
+          },
+          "scope.image": {
+            "en": "image",
+            "de": "Image"
+          },
+          "scope.compact": {
+            "en": "compaction",
+            "de": "Verdichtung"
+          },
+          "scope.grow": {
+            "en": "growth",
+            "de": "Vergrößerung"
+          },
+          "startedGrow": {
+            "en": "[disk] image {image}: {free} free inside, below the hard watermark {mark}, the host has {host} free above its soft watermark {soft}: growing the image in place (`repo {arguments}`), nothing writes to it meanwhile.",
+            "de": "[disk] Image {image}: {free} frei im Inneren, unter dem harten Wasserstand {mark}, der Host hat {host} frei über seinem weichen Wasserstand {soft}: das Image wird an Ort und Stelle vergrößert (`repo {arguments}`), währenddessen schreibt nichts hinein."
+          },
+          "statusUnmanaged": {
+            "en": "Build directories outside the managed caches hold {total} the reclaim cannot free ({list}); remove one when no build uses it, or point native builds at a managed lane so the reclaim can see it.",
+            "de": "Build-Verzeichnisse außerhalb der verwalteten Caches belegen {total}, die die Rückgewinnung nicht freigeben kann ({list}); eines entfernen, wenn kein Build es nutzt, oder native Builds auf eine verwaltete Lane legen, damit die Rückgewinnung es sieht."
+          },
+          "progress.cooling": {
+            "en": "no space came back yet, the reclaim cools down and retries",
+            "de": "noch kein Platz zurückgekommen, die Rückgewinnung pausiert und versucht es erneut"
+          },
+          "progress.observing": {
+            "en": "the warden only observes, waiting for space from elsewhere",
+            "de": "der Wächter beobachtet nur, es wird auf Platz von anderer Seite gewartet"
+          }
+        }
+      }
+    }
+  }
+}

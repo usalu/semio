@@ -21,7 +21,14 @@ pub struct OriginalReceivingRefusal{pub progress:RetainedCloneProgress}
 pub struct OriginalNativeDecodeOutcome<T,E=ValueError,R=OriginalReceivingRefusal>{pub value:Result<T,E>,pub progress:RetainedCloneProgress,pub work:u64,pub reported_work:u64,pub observed_native_work:u64,pub receiving_refusal:Option<R>}
 
 #[derive(Default)]
-struct AllocationLedger{pending:Option<NativeAllocationRequest>,actual:u128}
+struct AllocationLedger{pending:Option<NativeAllocationRequest>,admitted:usize}
+impl AllocationLedger {
+ fn accepts(&self, request: NativeAllocationRequest) -> bool {
+  request.owned_bytes == self.admitted
+   && self.admitted.checked_add(request.bytes) == Some(request.next_owned_bytes)
+   && request.next_owned_bytes <= request.maximum_bytes
+ }
+}
 struct ActualTurn<'a,'source>{actual:UnsafeCell<&'a mut StepContext<'source>>,reserved:UnsafeCell<u128>,borrowed:AtomicBool}
 /// 🔒️ Every mutable caller access is excluded by the atomic gate; its declared context supports transfer.
 unsafe impl<'a,'source> Sync for ActualTurn<'a,'source> where StepContext<'source>:Send{}
@@ -67,19 +74,21 @@ impl ActualWorkContext for ActualWorkTurn<'_,'_,'_>{
   self.turn.with(|cx,_|!paused(cx,self.closing)&&(self.closing||!cx.is_cancelled())&&observed.checked_add(additional).is_some_and(|work|work<=cx.fuel_remaining())).unwrap_or(false)
  }
  fn allocate(&self,ledger:&mut AllocationLedger,event:NativeAllocationEvent)->Result<(),ValueError>{let closing=self.closing;self.turn.with(|actual,reserved|match event{
-  NativeAllocationEvent::Admit(request)=>{if request.owned_bytes.checked_add(request.bytes)!=Some(request.next_owned_bytes)||request.next_owned_bytes>request.maximum_bytes{return Err(refusal("original native decoder allocation coordinates are invalid"))}Ok(())}
+  NativeAllocationEvent::Admit(request)=>{
+   if ledger.pending.is_some()||!ledger.accepts(request){return Err(refusal("original native decoder allocation coordinates are invalid"))}
+   ledger.admitted=request.next_owned_bytes;Ok(())
+  }
   NativeAllocationEvent::Quote(request)=>{
    if ledger.pending.is_some(){return Err(refusal("original native decoder already has a pending allocation"))}
    if !closing&&actual.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"original native decode caller canceled before allocation"))}
-   if request.owned_bytes as u128!=ledger.actual||request.owned_bytes.checked_add(request.bytes)!=Some(request.next_owned_bytes)||request.next_owned_bytes>request.maximum_bytes{return Err(refusal("original native decoder allocation coordinates are invalid"))}
+   if !ledger.accepts(request){return Err(refusal("original native decoder allocation coordinates are invalid"))}
    if reserved.checked_add(request.bytes as u128).is_none_or(|bytes|bytes>actual.retained_grant().maximum_capacity_bytes as u128){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original native allocation exceeds the actual turn capacity"))}
    ledger.pending=Some(request);Ok(())
   }
   NativeAllocationEvent::Post{request,actual:born}=>{
-   ledger.actual=ledger.actual.checked_add(born as u128).ok_or_else(||refusal("original native allocation observation overflow"))?;
    *reserved=reserved.checked_add(born as u128).ok_or_else(||refusal("original native turn allocation overflow"))?;
    if ledger.pending!=Some(request){return Err(refusal("original native allocation post does not match its reservation"))}
-   ledger.pending=None;
+   ledger.pending=None;ledger.admitted=request.next_owned_bytes;
    if born>request.bytes||*reserved>actual.retained_grant().maximum_capacity_bytes as u128{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original native allocation exceeded its reservation"))}
    if !closing&&actual.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"original native allocation post was refused"))}Ok(())
   }

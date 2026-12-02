@@ -49,8 +49,8 @@ export type PaintLight = { readonly azimuthDeg: number };
 /** 💡️ How the solids of a style are shaded in 3D: `lit` (rough PBR) or `unlit` (flat colour). */
 export type StyleShading = "lit" | "unlit";
 
-/** 🧊️ How a style looks in 3D, the counterpart of {@link StylePaint} made of material fields only (glTF and FBX core): `shading`, the default `roughness` and `metallic` of a swatch material, and the ink feature edges `outline` in paper millimetres (absent: none in the solid views; the line views always draw them). A swatch with `emissive` glows in its own colour. */
-export type StyleLook = { readonly shading: StyleShading; readonly roughness: number; readonly metallic: number; readonly outline?: { readonly widthMm: number } };
+/** 🧊️ How a style looks in 3D, the counterpart of {@link StylePaint} made of material fields only (glTF and FBX core): `shading`, the default `roughness` and `metallic` of a swatch material, and the ink feature edges `outline` in paper millimetres, `widthMm` or the entry of `scales` for the denominator (absent: none in the solid views; the line views always draw them). A swatch with `emissive` glows in its own colour. */
+export type StyleLook = { readonly shading: StyleShading; readonly roughness: number; readonly metallic: number; readonly outline?: { readonly widthMm: number; readonly scales?: Readonly<Partial<Record<`${ScaleDenominator}`, number>>> } };
 
 /** 🖌️ How a style paints its shapes. */
 export type StylePaint = { readonly fill: PaintFill; readonly outline: PaintOutline; readonly light: PaintLight };
@@ -98,8 +98,8 @@ export type RenditionRepresentation = {
 /** 🧱️ A solid of a styled body: a {@link VolumeSolid} of the asset's rig with its swatch (required). */
 export type StyleVolumeSolid = VolumeSolid & { readonly swatch: Slug };
 
-/** 🧊️ The handcrafted 3D body of a rendition at one preset scale: the same figure as the 2D drawing of that scale, hung on the bones of the asset (thermal and structural scenes always come from the realistic asset). */
-export type StyleVolume = { readonly status: "authored"; readonly denominator: ScaleDenominator; readonly body: readonly StyleVolumeSolid[]; readonly decisions: RenditionDecisions };
+/** 🧊️ The handcrafted 3D body of a rendition at one preset scale (`outlineMm`: the paper width of the ink hull of this figure instead of the one of the style, for small figures whose 2D shapes use a thinner `penMm`): the same figure as the 2D drawing of that scale, hung on the bones of the asset (thermal and structural scenes always come from the realistic asset). */
+export type StyleVolume = { readonly status: "authored"; readonly denominator: ScaleDenominator; readonly body: readonly StyleVolumeSolid[]; readonly outlineMm?: number; readonly decisions: RenditionDecisions };
 
 /** 🧾️ Who drew the rendition and how. */
 export type RenditionProvenance = { readonly author: string; readonly method: "handcrafted"; readonly created: string; readonly notes: Text };

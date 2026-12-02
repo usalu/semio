@@ -12,6 +12,12 @@
     13,
     64
   ],
+  "handoffCancellationCuts": [
+    "projectionStart",
+    "projectionAnswer",
+    "handoff",
+    "authorityReturned"
+  ],
   "source": "accepted-fixture-owner",
   "presenterSlice": {
     "unfundedItems": 0,

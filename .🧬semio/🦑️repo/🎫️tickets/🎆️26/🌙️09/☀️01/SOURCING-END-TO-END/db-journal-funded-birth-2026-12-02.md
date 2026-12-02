@@ -1,0 +1,11 @@
+# DB Journal Funded Birth
+
+The DB sink declares the concrete digest, cancellation allocation, owner box and header-copy extents. Its retained producer checks the original grant and Work before moving the exact Pack, records the exact boxed digest length and concrete cancellation/owner-box allocations, and installs the actual journal in the caller's resident output slot before construction settlement. The independent DB actor law checks Work and capacity denial, original Pack pointer custody, and the funded physical receipt.
+
+StartingJournal now retains its original NativeReceivingEffect, selected physical/Work quotes and the exact result across pending callbacks. A completed compound receiving refusal stays resident, and a funded take transfers that exact failure owner without flattening its causes. Cancellation can abort an unstarted empty frame; after a born owner or pending settlement it stays resident until settlement and then forwards cancellation through the journal. Coordinated compilation and execution remain pending. The public host still needs to route the retained compound failure to an original caller and retire it under that caller's custody; no failure is silently discarded in this increment.
+
+A durable refusal latch prevents a taken fault from being mistaken for an accepted construction post; the journal stays resident and nonterminal until the original Source has a real resolution path. That resolution and host-level compound-fault handoff remain outstanding.
+
+The new sink birth ports refuse undeclared implementations rather than inventing a quote. The legacy direct constructor remains available to other callers, but StartingJournal uses only the new funded port.
+
+Post-birth cancellation is now a selected original effect: the DB token declares one Work unit and zero allocation, and the coordinator separately pays its flag update while retaining the same construction/Work settlement frame across pending or refused posts. The actor law checks zero-Work cancellation denial followed by funded Absent. Normal journal polling still lacks truthful selected Work and physical receipt ports for full canonical record decode and actor-future birth; it is not claimed funded by this increment.

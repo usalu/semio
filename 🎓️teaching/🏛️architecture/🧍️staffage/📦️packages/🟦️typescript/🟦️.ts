@@ -6,7 +6,7 @@ export * from "../../🔨️modules/🔗️contracts/🟦️.ts";
 export { ANNOTATION_PEN_MM, CSS_PX_PER_MM, SCALE_PRESETS, decimalsFor, formatNumber, formatQuantity, metresToMm, mmPerMetre, mmToMetres, paperMm, quantityParts, textSizeMm, viewportMm } from "../../🔨️modules/📐️units/🟦️.ts";
 export type { QuantityParts, QuantityUnit } from "../../🔨️modules/📐️units/🟦️.ts";
 export { solveRig } from "../../🔨️modules/🦴️rig/🟦️.ts";
-export { clipOf, cycleOf, frameAt, poseOf, sampleClip, samplePose, transition, wrapTime } from "../../🔨️modules/🎞️animation/🟦️.ts";
+export { clipOf, cycleOf, frameAt, inPlaceDisplacement, poseOf, sampleClip, samplePose, transition, wrapTime } from "../../🔨️modules/🎞️animation/🟦️.ts";
 export { SolidSweepError, evaluate, evaluateDrawing, flattenGeometry, flattenPath, rigBounds } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 export { uncoveredDenominators, validateAsset, validateManifest, validateRanges, validateSymbols, viewExtent } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 export type { AssetContext, Issue, RangeGap } from "../../🔨️modules/🗂️catalog/🟦️.ts";
@@ -36,7 +36,7 @@ export { writePdf } from "../../🔨️modules/📤️export/📕️pdf/🟦️.
 export { writeDxf } from "../../🔨️modules/📤️export/📐️dxf/🟦️.ts";
 export { DwgUnavailableError, configureDwg, dwgAvailability, writeDwg } from "../../🔨️modules/📤️export/🖊️dwg/🟦️.ts";
 export { crc32, withPngText, writeZip, type ZipEntry } from "../../🔨️modules/📤️export/🗜️zip/🟦️.ts";
-export { FLOW_MODEL, FLOW_TAG, MODEL_REFUSALS, ModelRequestError, SCALE_KEYS, authoredAt, edgeMaterialOf, flowParts, frameTimes, listOf, modelOf, modelOfAsset, outOfPlaneBones, restPlacements, skeletonOf, surfacesOf } from "../../🔨️modules/🧊️volume/🟦️.ts";
+export { FLOW_MODEL, FLOW_TAG, MODEL_REFUSALS, ModelRequestError, SCALE_KEYS, authoredAt, edgeMaterialOf, flowParts, frameTimes, listOf, modelNodePoseOf, modelOf, modelOfAsset, outOfPlaneBones, restPlacements, skeletonOf, surfacesOf } from "../../🔨️modules/🧊️volume/🟦️.ts";
 export type { AssetModelOptions, FlowMaterial, FlowParts, ModelOptions, ModelRefusal, SharedModelOptions } from "../../🔨️modules/🧊️volume/🟦️.ts";
 export { qualityOf } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
 export { writeGlb, type GlbFileOptions } from "../../🔨️modules/📤️export/🧊️glb/🟦️.ts";

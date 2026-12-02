@@ -353,12 +353,16 @@ impl ArtifactCanonicalEditEncoder {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.depth == 0 && self.root_address == 0 && !self.started
+        self.depth == 0 && self.root_address == 0 && !self.started && self.frames.capacity() == 0
     }
 
-    /// 🎟️ Quotes the upper bound of the release the next retirement turn reports: dropping the top frame drops its boxed iterator with every unconsumed nested value, so the quote is everything the encoder still owns.
+    /// 🎟️ Quotes the retained traversal heap while a frame is active and the exact frame buffer once the traversal is empty.
     pub fn next_close_release_byte_demand(&self) -> usize {
-        if self.depth == 0 { 0 } else { self.live_bytes }
+        if self.depth == 0 {
+            self.frames.capacity() * size_of::<Option<BorrowedFrame<'static>>>()
+        } else {
+            self.live_bytes
+        }
     }
 
     pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Result<RetainedCloneStep, ValueError> {
@@ -366,10 +370,22 @@ impl ArtifactCanonicalEditEncoder {
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
         if grant.maximum_depth == 0 { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "canonical encoder retirement requires admitted depth")); }
+        let release_bytes = self.next_close_release_byte_demand();
+        if grant.maximum_release_bytes < release_bytes {
+            return Ok(RetainedCloneStep::Progress(Default::default()));
+        }
+        if self.depth == 0 {
+            self.reset()?;
+            drop(std::mem::take(&mut self.frames));
+            return Ok(RetainedCloneStep::Complete(RetainedCloneProgress {
+                copied_items: 1, released_bytes: release_bytes, ..Default::default()
+            }));
+        }
         self.open_receipt();
-        if self.depth != 0 { self.depth -= 1; drop(self.frames[self.depth].take()); } else { self.reset()?; }
+        self.depth -= 1;
+        drop(self.frames[self.depth].take());
         let progress = self.settle_receipt(RetainedCloneProgress { copied_items: 1, ..Default::default() });
-        Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) })
+        Ok(RetainedCloneStep::Progress(progress))
     }
 }
 //#endregion 🔒️RootedEncoding

@@ -61,6 +61,7 @@ pub use record_routing_and_actions::{component_scene_host_id, tree_drop_action};
 
 #[path = "🖼️surface-scene-and-row-nodes/🦀️.rs"]
 mod surface_scene_and_row_nodes;
+pub use surface_scene_and_row_nodes::{handoff_verified_world3d_lane, handoff_verified_world3d_lane_digest};
 use surface_scene_and_row_nodes::{
     data_attributes, drag_data, row_actions, surface_scene_node, table_section, tree_window,
 };

@@ -203,7 +203,9 @@ fn local_stdio_gis_profile_bundle() -> TrustedBundleV1 {
     };
     let gis_identity = TrustedBundleIdentityV1 { plugin_id: "gis".into(), package_id: "semio:gis".into(), version: version.clone() };
     let stdio_identity = TrustedBundleIdentityV1 { plugin_id: "stdio".into(), package_id: "semio:stdio".into(), version: version.clone() };
-    let stdio_codecs = (0u8..29).map(|index| TrustedBundleCodecV1 { artifact_kind: format!("s.stdio.fixture{index:02}"), artifact_schema: format!("stdio.fixture{index:02}"), pack_schema_hash: format!("{:02x}", index + 1).repeat(32) }).collect();
+    let text_identity = TrustedBundleIdentityV1 { plugin_id: "stdio-text".into(), package_id: "semio:stdio-text".into(), version: version.clone() };
+    let text_target = TrustedBundleOpenTargetV1 { artifact_kind: "s.stdio.fixture00".into(), artifact_schema: "stdio.fixture00".into(), pack_schema_hash: "01".repeat(32), surface_id: "s.stdio.fixture00@1/*#editor".into(), app_id: "s.stdio.fixture00@1/*#editor".into(), window_kind_id: "text-editor".into(), parent_dialect: semio_framework::ArtifactDialect { artifact_kind: "s.stdio.fixture00".into(), standard: "1".into(), subset: "*".into() }, ..target.clone() };
+    let stdio_codecs = (0u8..35).map(|index| TrustedBundleCodecV1 { artifact_kind: format!("s.stdio.fixture{index:02}"), artifact_schema: format!("stdio.fixture{index:02}"), pack_schema_hash: format!("{:02x}", index + 1).repeat(32) }).collect();
     let packages = vec![
         TrustedBundlePackageV1 {
             plugin_id: "gis".into(),
@@ -238,15 +240,25 @@ fn local_stdio_gis_profile_bundle() -> TrustedBundleV1 {
             native_codecs: stdio_codecs,
             open_targets: vec![],
         },
+        TrustedBundlePackageV1 {
+            plugin_id: "stdio-text".into(), package_id: "semio:stdio-text".into(), version: version.clone(), role: TrustedBundlePackageRole::Plugin,
+            execution_protocol: semio_framework::ExecutionProtocol { app_channel_version: directory::os_spr::CHANNEL_VERSION }, dependencies: vec![stdio_identity.clone()],
+            component: TrustedBundleComponentV1 { path: "packages/stdio-text/component.wasm".into(), byte_length: 1, sha256: "31".repeat(32), blake3: "32".repeat(32) },
+            descriptor: TrustedBundleFileV1 { path: "packages/stdio-text/descriptor.semio".into(), byte_length: 1, sha256: "33".repeat(32) },
+            receipt: ComponentReceiptV1 { wasm_sha256: "31".repeat(32), semantic_descriptor_sha256: "33".repeat(32), ..fixture_component_receipt("stdio-text", "semio:stdio-text", &"31".repeat(32), 8, b"") },
+            browser_actor: serde_json::from_value(synthetic_browser_actor(&"31".repeat(32), &"33".repeat(32), "packages/stdio-text/browser/closed-actor.mjs")).unwrap(),
+            plugin_module: TrustedBundlePluginModuleV1 { path: "packages/stdio-text/plugin-module.json".into(), byte_length: 1, sha256: "34".repeat(32), blake3: "35".repeat(32) },
+            native_codecs: vec![], open_targets: vec![text_target.clone()],
+        },
     ];
-    let selected_closure = vec![gis_identity.clone(), stdio_identity];
+    let selected_closure = vec![gis_identity.clone(), stdio_identity, text_identity.clone()];
     let mut bundle = TrustedBundleV1 {
         schema_version: TRUSTED_BUNDLE_SCHEMA_VERSION,
         profiles: vec![TrustedBundleProfileV1 {
-            id: "local-stdio-gis-open-v1".into(),
+            id: "local-stdio-stdio-text-gis-open-v1".into(),
             selected_closure,
             selected_closure_sha256: "01".repeat(32),
-            open_targets: vec![TrustedBundleProfileOpenTargetV1 { package: gis_identity.clone(), target }, TrustedBundleProfileOpenTargetV1 { package: gis_identity, target: viewer }],
+            open_targets: vec![TrustedBundleProfileOpenTargetV1 { package: gis_identity.clone(), target }, TrustedBundleProfileOpenTargetV1 { package: gis_identity, target: viewer }, TrustedBundleProfileOpenTargetV1 { package: text_identity, target: text_target }],
             generation_id: "02".repeat(32),
         }],
         packages,

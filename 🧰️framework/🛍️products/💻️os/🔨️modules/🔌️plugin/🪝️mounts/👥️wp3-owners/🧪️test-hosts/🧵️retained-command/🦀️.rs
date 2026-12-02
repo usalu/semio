@@ -51,7 +51,7 @@ pub async fn test_retained_keyed_dispatch<A, F, R>(
                     break;
                 }
                 app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
-                if let Some((_,grant,progress))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
+                if let Some((_,grant,progress,_))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
                 plugin_job_yield_once().await;
             }
             let first_token = app.tools.tool_operations.get(first_id).expect("actual registered first worker").cancellation_lease.as_ref().unwrap().token.clone();
@@ -66,7 +66,7 @@ pub async fn test_retained_keyed_dispatch<A, F, R>(
                     break;
                 }
                 app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
-                if let Some((_,grant,progress))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
+                if let Some((_,grant,progress,_))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
                 plugin_job_yield_once().await;
             }
             let mounted = app.tools.tool_operations.get(next_id).expect("accepted key creates actual fresh worker");
@@ -143,7 +143,7 @@ pub async fn test_retained_keyed_dispatch<A, F, R>(
             app.tools.typed_operation_reservations[slot] = case["foreignReservation"].as_bool().unwrap().then_some(foreign);
             for _ in 0..8 {
                 app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
-                if let Some((_,grant,progress))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
+                if let Some((_,grant,progress,_))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
                 assert!(app.tools.tool_operations.get(id).is_none());
                 if case["foreignReservation"].as_bool().unwrap() {
                     assert_eq!(app.tools.typed_operation_reservations[slot], Some(foreign));
@@ -155,7 +155,7 @@ pub async fn test_retained_keyed_dispatch<A, F, R>(
                     break;
                 }
                 app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
-                if let Some((_,grant,progress))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
+                if let Some((_,grant,progress,_))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
             }
             let mounted = app.tools.tool_operations.get_mut(id).expect("vacant rejected slot receives its retained terminal result");
             assert!(mounted.session.is_none());
@@ -229,7 +229,7 @@ pub async fn test_typed_operation_slot_preadmission<A: ArtifactApp + Default>(re
                 break;
             }
             app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
-                if let Some((_,grant,progress))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
+                if let Some((_,grant,progress,_))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
             plugin_job_yield_once().await;
         }
         let mounted = app.tools.tool_operations.get_mut(operation_id).expect("the cancelled pending command lands its retained terminal result");

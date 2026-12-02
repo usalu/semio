@@ -179,10 +179,33 @@ pub struct MeshJob {
     /// 🔁️ Most bounded units one interactive turn runs back to back before the job yields to its host; the turn's fuel and deadline still stop it sooner.
     pub(super) units_per_turn: usize,
     pub(super) pending_run: Option<MeshRun>,
+    pub(super) fault_code: MeshFaultCode,
     pub(super) markers: MeshOutcomeMarkers,
     pub(super) close_lane: u8,
     pub(super) maximum_points: usize,
     pub(super) maximum_triangles: usize,
+}
+
+/// 🏷️ The kebab-case reason a mesh run faulted, kept in a fixed buffer because the lent fault payload is empty by design.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MeshFaultCode { bytes: [u8; 48], length: u8 }
+
+impl MeshFaultCode {
+    pub(super) const NONE: Self = Self { bytes: [0; 48], length: 0 };
+
+    pub(super) fn new(message: &[u8]) -> Self {
+        let mut code = Self::NONE;
+        for byte in message.iter().map(u8::to_ascii_lowercase) {
+            let byte = if byte.is_ascii_alphanumeric() { byte } else { b'-' };
+            let usable = usize::from(code.length) < code.bytes.len() && !(byte == b'-' && (code.length == 0 || code.bytes[usize::from(code.length) - 1] == b'-'));
+            if usable { code.bytes[usize::from(code.length)] = byte; code.length += 1; }
+        }
+        while code.length > 0 && code.bytes[usize::from(code.length) - 1] == b'-' { code.length -= 1; }
+        code
+    }
+
+    /// 🔤️ The kebab-case reason, empty when the job has not faulted.
+    pub fn as_bytes(&self) -> &[u8] { &self.bytes[..usize::from(self.length)] }
 }
 
 /// 🧭️ What one internal step decided before any outcome is lent to the caller.
@@ -190,7 +213,7 @@ pub struct MeshJob {
 pub(super) enum MeshRun {
     Yield,
     Cancelled,
-    Fault,
+    Fault(MeshFaultCode),
     Preview,
     Checkpoint(u64),
     Complete,
@@ -274,6 +297,7 @@ impl MeshJob {
             publishes: true,
             units_per_turn: semio_s_fem_payload_turns::NUMERICAL_UNITS_PER_TURN,
             pending_run: None,
+            fault_code: MeshFaultCode::NONE,
             markers: MeshOutcomeMarkers::default(),
             close_lane: 0,
             maximum_points: usize::MAX,
@@ -747,7 +771,7 @@ impl MeshJob {
     }
 
     pub(super) fn fail(_message: impl Into<Vec<u8>>) -> MeshRun {
-        MeshRun::Fault
+        MeshRun::Fault(MeshFaultCode::new(&_message.into()))
     }
 
     pub(super) fn begin_edge_index_candidate(&mut self, triangle: usize, local: usize) -> bool {

@@ -3,11 +3,12 @@ import { isDeepStrictEqual } from "node:util";
 export const CONNECTED_TEXT = "Shared PDF caret probe";
 export const CONNECTED_AGENT_TEXT = "Shared PDF agent insert";
 export const CONNECTED_FILE = "live-chrome-export.pdf";
+export const CONNECTED_AGENT_FILE = "live-agent-export.pdf";
 
 const digest = /^[0-9a-f]{64}$/u;
 
 /** 🧾️ Admits only connected verdicts bound to the same staged PDF product and observed browser output. */
-export function connectedPdfVerdicts(report, product, exportVerified) {
+export function connectedPdfVerdicts(report, product, exportVerified, agentExportVerified) {
   if (report?.schema !== "semio.pdf.connected-acceptance/v1" || !isDeepStrictEqual(report.product, product)
     || !Object.values(product).length || !Object.values(product).every(hash => digest.test(hash))) {
     throw new Error("The connected evidence does not match the verified staged PDF product");
@@ -19,7 +20,18 @@ export function connectedPdfVerdicts(report, product, exportVerified) {
   const files = report.served;
   const served = Array.isArray(files) && files.length === 2 && files.every(browser =>
     Array.isArray(browser) && browser.some(file => file.name.endsWith(".wasm") && product[file.name] === file.sha256));
-  const shared = samePair && served && report.closed === true && report.peerCleanup === true
+  const agent = report.agent;
+  const phase = value => typeof value?.head === "string" && digest.test(value.digest) && Array.isArray(value.peerDigests) && value.peerDigests.length === 2 && value.peerDigests.every(hash => hash === value.digest) && Array.isArray(value.peers) && value.peers.length === 2 && value.peers.every(peer => peer === true);
+  const native = agent?.pass === true && agent.channel === "shell" && agent.peerChannel === "shell" && agent.audience === "agent" && agent.status === "SUCCEEDED"
+    && Array.isArray(agent.principals) && agent.principals.length === 2 && agent.principals.every(id => typeof id === "string" && id.startsWith("agent:") && id.length > 6) && agent.principals[0] !== agent.principals[1]
+    && agent.capabilityId === "stdio-pdf.s.stdio.pdf@1.7/*#editor.cmd.insert-text"
+    && agent.baseline?.artifactId === report.artifact?.document && agent.before?.headEditId === agent.baseline?.headEditId && agent.after?.artifactId === report.artifact?.document
+    && digest.test(agent.initialDigest) && phase(agent.initial) && agent.initial.head === agent.baseline.headEditId && agent.initial.digest === agent.initialDigest && phase(agent.inserted) && phase(agent.undone) && phase(agent.redone) && phase(agent.saved)
+    && agent.inserted.head === agent.after.headEditId && agent.inserted.head !== agent.baseline.headEditId && agent.inserted.digest !== agent.initialDigest
+    && agent.undone.head === agent.baseline.headEditId && agent.undone.digest !== agent.inserted.digest && agent.redone.head !== agent.undone.head && agent.redone.digest !== agent.undone.digest
+    && agent.undo?.members > 0 && Array.isArray(agent.undo.warnings) && agent.undo.warnings.length === 0 && agent.redo?.members > 0 && Array.isArray(agent.redo.warnings) && agent.redo.warnings.length === 0
+    && agent.saved.pass === true && agent.saved.format === "artifact:native" && digest.test(agent.saved.sha256) && agent.saved.head === agent.redone.head && agent.saved.digest === agent.redone.digest && agentExportVerified === true;
+  const shared = samePair && served && report.pass === true && report.history?.pass === true && native && report.closed === true && report.peerCleanup === true
     && report.productStable === true && digest.test(report.catalogGeneration)
     && report.artifact?.kind === "s.stdio.pdf" && Boolean(report.artifact?.space && report.artifact?.document)
     && Array.isArray(report.paths) && report.paths.length === 2 && report.paths[0] === report.paths[1]

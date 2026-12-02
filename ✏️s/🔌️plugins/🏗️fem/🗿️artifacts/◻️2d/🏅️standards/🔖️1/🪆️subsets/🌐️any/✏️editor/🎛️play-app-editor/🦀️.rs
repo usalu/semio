@@ -31,10 +31,9 @@ fn fem2d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ("fem2d.combination.terms-factor-invalid", notice("The factor of '{case}' is not a finite number.", "Der Faktor von '{case}' ist keine endliche Zahl.")),
             ("fem2d.region.material-unknown", notice("'{material}' is not a material of this document. Add a material first or use the id of an existing one.", "'{material}' ist kein Material dieses Dokuments. Füge zuerst ein Material hinzu oder nutze die Kennung eines vorhandenen.")),
             ("fem2d.region.extent", notice("A region needs a positive width and height.", "Ein Bereich braucht positive Breite und Höhe.")),
+            ("fem2d.region.mesh-size-capacity", notice("A mesh size of {size} is too fine for this region: a session meshes at most 80 points and 40 triangles per region. Use {smallest} or larger.", "Eine Netzweite von {size} ist für diesen Bereich zu fein: Eine Sitzung vernetzt höchstens 80 Punkte und 40 Dreiecke je Bereich. Nutze {smallest} oder größer.")),
             ("fem2d.interaction.identity", notice("The selection no longer matches the document. Select again.", "Die Auswahl passt nicht mehr zum Dokument. Wähle erneut.")),
             ("fem2d.remove-selection.combination-cycle", notice("Nothing was removed: a combination would refer to itself.", "Nichts wurde entfernt: Eine Kombination würde auf sich selbst verweisen.")),
-            ("clipboard.copy.empty-selection", notice("Nothing is selected to copy or cut. Select something in the model first.", "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas im Modell aus.")),
-            ("clipboard.paste.empty", notice("The clipboard holds nothing this editor can paste. Copy something here first.", "Die Zwischenablage enthält nichts, das dieser Editor einfügen kann. Kopiere zuerst etwas.")),
             ("fem2d.self-weight.case-unknown", notice("'{case}' is not a load case of this document.", "'{case}' ist kein Lastfall dieses Dokuments.")),
             ("fem2d.analysis.nothing", notice("Give at least one analysis setting to change: modal count, buckling count or deformation scale.", "Gib mindestens eine zu ändernde Analyseeinstellung an: Anzahl Moden, Anzahl Beulmoden oder Verformungsmaßstab.")),
             ("fem2d.analysis.value", notice("'{value}' is not a number.", "'{value}' ist keine Zahl.")),
@@ -274,6 +273,14 @@ impl ArtifactEditor for Fem2dPlayApp {
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::maintenance_step(instance_id, cx, grant)
     }
 
+    fn take_mounted_pending_effects_retry(instance_id: u32) -> bool {
+        semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::take_pending_effects_retry(instance_id)
+    }
+
+    fn mounted_deferred_retirement_pending(instance_id: u32) -> bool {
+        semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::deferred_retirement_pending(instance_id)
+    }
+
     fn mounted_job_close_step(instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure> {
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::close_step(instance_id, cx, grant)
     }
@@ -434,7 +441,11 @@ impl ArtifactEditor for Fem2dPlayApp {
             })),
             "removeSelection" => Ok(Fem2dCommand::RemoveSelection(remove_selection::RemoveSelection { ids: list("ids").unwrap_or_default() })),
             "setActiveExample" => Ok(Fem2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: text("exampleId").or_else(|| text("id")).unwrap_or_default() })),
-            "setCamera" => Ok(Fem2dCommand::SetCamera(set_camera::SetCamera { x: number("x").unwrap_or_default(), y: number("y").unwrap_or_default(), zoom: number("zoom").unwrap_or(1.0) })),
+            "setCamera" => {
+                let camera = lookup("camera").cloned().ok_or_else(|| Fault::from("fem2d.camera.invalid"))?;
+                let camera = semio_framework_value::FromValue::from_value(camera).map_err(|_| Fault::from("fem2d.camera.invalid"))?;
+                Ok(Fem2dCommand::SetCamera(camera))
+            }
             "setResultDisplay" => Ok(Fem2dCommand::SetResultDisplay(set_result_display::SetResultDisplay {
                 source_id: text("sourceId").filter(|id| !id.is_empty()),
                 mode: text("mode").unwrap_or_else(|| "static".into()),

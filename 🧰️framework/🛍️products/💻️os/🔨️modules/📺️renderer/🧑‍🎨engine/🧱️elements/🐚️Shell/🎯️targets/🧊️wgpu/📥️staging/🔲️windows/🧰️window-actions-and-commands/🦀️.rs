@@ -44,6 +44,27 @@ impl WindowState {
         self.set_active_utility(window_id, next, chrome, docs);
     }
 
+    /// 🎯️ Applies each window's committed utility request once per revision; a window's first sight only records its revision.
+    pub fn apply_requested_utilities(&mut self, chrome: &mut ChromeState, docs: &mut DocumentState) {
+        let mut due = Vec::new();
+        for (window_id, engagement) in &self.window_engagements {
+            let request = engagement.requested_utility.as_ref();
+            let revision = request.map_or(0, |request| request.revision);
+            let seen = self.utility_request_revisions.get(window_id).copied();
+            if seen.is_none_or(|seen| revision > seen) {
+                self.utility_request_revisions.insert(window_id.clone(), revision);
+            }
+            if let (Some(seen), Some(request)) = (seen, request) {
+                if revision > seen {
+                    due.push((window_id.clone(), request.utility.clone()));
+                }
+            }
+        }
+        for (window_id, utility) in due {
+            self.set_active_utility(&window_id, (!utility.is_empty()).then_some(utility.as_str()), chrome, docs);
+        }
+    }
+
     /// 🎯️ An explicit guest arm is idempotent and only a changed activation advances its tutorial.
     pub fn set_active_utility(&mut self, window_id: &str, utility_id: Option<&str>, chrome: &mut ChromeState, docs: &mut DocumentState) {
         if self.active_utility_for_window(window_id) == utility_id { return; }

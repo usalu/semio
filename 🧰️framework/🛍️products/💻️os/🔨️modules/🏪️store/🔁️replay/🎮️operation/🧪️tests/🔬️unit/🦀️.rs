@@ -251,6 +251,9 @@ impl ArtifactReplayPreparation<(), ()> for EmptyPreparation {
     fn close_demands(&self,_:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()})}
     fn advance_demands(&self,_:usize,_:u64)->Result<semio_framework_value::RetirementDemand,ValueError>{Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()})}
     fn advance(&mut self,body:usize,_:ArtifactStoreOneItemGrant,_control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<ArtifactReplayPreparationStep, semio_framework_value::OriginalRetirementFailure> { Ok(ArtifactReplayPreparationStep::Blocked) }
+    fn pending_receiving_recovery(&self)->bool{self.payload[1]!=0}
+    fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{(self.payload[1]==2).then_some(semio_framework_value::RetirementDemand{copy_bytes:7,depth:1,..Default::default()})}
+    fn recover_receiving(&mut self,body:usize,_:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{assert_eq!(body,4096);self.payload[1]=0;semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
     fn take_prepared(&mut self) -> Option<ArtifactReplayPrepared<(), ()>> { None }
     fn cancel(&mut self) { self.payload[0] = 1; }
     fn begin_close(&mut self) { self.closing = true; }
@@ -291,6 +294,23 @@ fn cooperative_history_preparation_receipts_keep_each_physical_currency() {
     task.cancel();
     assert_eq!(task.demands(7,[9;32],4096,1).unwrap(),Default::default());
     close(&mut bank,task.into_retirement(),&mut control);
+ finish(bank);
+}
+
+/// 🛟️ Both an already quoted recovery and a new native close keep their producer through task handoff.
+#[test]
+fn replay_retirement_forwards_both_pending_receiving_frontiers(){
+ let mut bank=bank();
+ let mut callback=|_:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|true;let mut recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new_retained(&mut callback);control.install_retirement_recipient(&mut recipient).unwrap();
+ let context=ArtifactReplayPreparationContext{mode:ArtifactReplayPreparationMode::Report,operation_index:0,generation:7,base_revision:[9;32]};
+ for pending in [1,2]{
+  let mut cursor=EmptyPreparation{payload:[0;513],closing:false};cursor.payload[1]=pending;
+  let task=ArtifactReplayPreparationTask::new(context,Box::new(cursor));assert!(task.pending_receiving_recovery());assert_eq!(task.pending_receiving_demand().map(|d|d.copy_bytes),(pending==2).then_some(7));
+  let mut owner=task.into_retirement();assert!(owner.pending_receiving_recovery());assert_eq!(owner.pending_receiving_demand().map(|d|d.copy_bytes),(pending==2).then_some(7));
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:0,maximum_release_bytes:1024,maximum_depth:4};
+  let turn=control.with_retirement(grant,|native|Ok::<_,ValueError>(owner.recover_receiving(4096,native))).unwrap();assert!(turn.result.is_ok());assert!(!owner.pending_receiving_recovery());
+  assert!(close_turn(&mut bank,&mut owner,&mut control,grant,grant).0.is_ok());assert!(owner.terminal_is_empty());
+ }
  finish(bank);
 }
 

@@ -110,6 +110,8 @@ class FragmentRendering(unittest.TestCase):
             result.append(base._replace(centre=base.centre+offset,verts=base.verts+offset,polygons=tuple(p+offset for p in base.polygons)))
         return result
 
+    @patch.object(V, '_load_order', new=lambda _: None)
+    @patch.object(V, '_store_order', new=lambda *_: None)
     def test_preparation_and_overlap_progress_counts_are_truthful_and_bounded(self):
         items=self.progress_items()
         view=V.make_view((0,90),(0,0,0),1,(0,0,0))
@@ -127,6 +129,8 @@ class FragmentRendering(unittest.TestCase):
         unchanged=V._section_order(items,view)
         self.assertEqual([id(item) for item in unchanged],[id(item) for item in ordered])
 
+    @patch.object(V, '_load_order', new=lambda _: None)
+    @patch.object(V, '_store_order', new=lambda *_: None)
     def test_cancellation_during_preparation_precedes_component_ordering(self):
         items=self.progress_items()
         view=V.make_view((0,90),(0,0,0),1,(0,0,0))

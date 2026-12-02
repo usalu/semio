@@ -145,6 +145,7 @@ pub struct Remedy {
     pub current: Quantity,
     pub required: Quantity,
     pub bound: RemedyBound,
+    /// 🧩 Choice tokens for OneOf, a JSON row for Insert, or ordered peer target paths for a joint numeric remedy. Numeric peers share this list and each supplies its own required value.
     pub options: Vec<String>,
     pub action: LocalizedCopy,
     pub applicable: bool,

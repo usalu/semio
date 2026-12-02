@@ -18,6 +18,20 @@ use std::collections::HashSet;
 use semio_plugin_decl_views::history_view::{HistoryCommandFilter, InverseAction, ShellHistoryReplay};
 
 enum FrameworkHistoryRouteOutcome{Complete(InvocationResult),Pins{changed:bool}}
+
+/// 🚦️ The typed refusal code of a checkout that cannot run yet, in the order the store would refuse it: an open tool recording, a busy durable writer (a running analysis), a history step that still replays; `None` once checkout may run. Never a silent drop: the shell shows the code's EN and DE notice.
+#[doc(hidden)]
+pub fn checkout_wait_refusal(transaction_open: bool, writer_busy: bool, local_step_pending: bool) -> Option<&'static str> {
+    if transaction_open {
+        Some("history.checkout-waits-for-transaction")
+    } else if writer_busy {
+        Some("history.checkout-waits-for-writer")
+    } else if local_step_pending {
+        Some("history.checkout-waits-for-replay")
+    } else {
+        None
+    }
+}
 use semio_plugin_interaction::interaction_topology::INTERACTION_ACTION_IDS;
 use semio_plugin_instance_extension::InstanceExtension;
 use store::{MemberFactory, Mutation, ReferenceSpaceMember, SpaceMember};
@@ -123,6 +137,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
             match commit.permit.lease.retire_step(&self.tools.tool_cancellations, cx) {
                 Ok(true) => {
+                    if let Some(Some(Ok(result))) = commit.sealed.as_ref() {
+                        if !self.tools.typed_completion_outbox.can_push() {
+                            self.pending.reserved_commits.push_front(commit);
+                            return Ok(());
+                        }
+                        let witness = TypedOperationCompletionWitness { operation: commit.permit.operation.operation.0, ui_scope: result.ui_scope.clone() };
+                        if self.tools.typed_completion_outbox.push(witness).is_err() {
+                            self.pending.reserved_commits.push_front(commit);
+                            return Ok(());
+                        }
+                    }
                     if let Some(Some(outcome)) = commit.sealed.take() {
                         self.pending.reserved_commit_outcome = Some(outcome);
                     }
@@ -138,7 +163,6 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         match self.run_framework_reserved_commit_unit(&mut commit,cx).await {
             Ok(Some(result)) => {
                 let result = self.as_render().finish_recorded(commit.log_generation_before, &commit.action, result).await;
-                let _ = self.tools.typed_completion_outbox.push(TypedOperationCompletionWitness { operation: commit.permit.operation.operation.0, ui_scope: result.ui_scope.clone() });
                 commit.sealed = Some(Some(Ok(result)));
                 self.pending.reserved_commits.push_front(commit);
             }
@@ -352,6 +376,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 }
             }
         }
+        let checkout_before = (action == "checkoutCheckpoint").then(|| (self.stores.store.applied_edit_ids().len(), self.stores.store.viewer_head_now()));
+        if action == "checkoutCheckpoint" {
+            if let Some(code) = checkout_wait_refusal(self.stores.store.open_transaction().is_some(), self.stores.store.ensure_durable_group_idle().is_err(), self.stores.store.local_step_pending()) {
+                return Err(Fault::new(FaultOrigin::Framework, FaultCode::new(code), format!("checkoutCheckpoint cannot run yet: {code}")));
+            }
+        }
         let current_checkpoint = self.stores.store.current_checkpoint_id().map(str::to_string);
         let command = match (action, current_checkpoint) {
             ("checkoutCheckpoint", Some(checkpoint_id)) if args.and_then(|value| value.get("checkpointId")).is_none() => Some(ArtifactCommand::CheckoutCheckpoint { checkpoint_id }),
@@ -362,6 +392,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         })?;
         match self.stores.store.dispatch(command, identity).await {
             Ok(_) => {
+                if let Some(before) = checkout_before {
+                    if !self.stores.store.local_step_pending() && before == (self.stores.store.applied_edit_ids().len(), self.stores.store.viewer_head_now()) {
+                        return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("history.checkout-unchanged"), "checkoutCheckpoint left the document unchanged".to_string()));
+                    }
+                }
                 if defer_receipt{return Ok(FrameworkHistoryRouteOutcome::Pins{changed:true})}
                 self.history.invalidate_cache();
                 if self.stores.store.local_step_pending() {
@@ -423,7 +458,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 .map(|inverse_command_id| InverseAction { action_id: inverse_command_id.to_string(), args: args.and_then(|value| value.get("inverseArgs")).cloned().or(detail) });
             self.stores.validate_framework_reserved_commit(X::reserved_action_refusal(&*self.time_travel, &*self.tool_runs, action), action, permit).await?;
             self.tools.record_command(&mut *self.history, command_id, ActionKind::Shell, Some(label), None, Vec::new(), inverse);
-            return Ok(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await);
+            return Ok(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![FRAMEWORK_HISTORY_BODY_KEY.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }).await);
         }
         if action == RECORD_TUTORIAL_ACTION_ID {
             return Ok(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await);

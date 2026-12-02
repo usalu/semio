@@ -13,7 +13,7 @@ def simulate(scenario):
     budget=scenario["budgetMegabytes"];avail=scenario.get("availableMegabytes")
     specs={j["ticket"]:j for j in scenario["jobs"]}
     jobs={};ticket_job={};key_job={};agents={};vt=[0];seq=[0];starts=[];running_end={}
-    def eff(j,t): return min(len(bands)-1,bands.index(j["priority"])+(t-j["at"])//p["agingMs"])
+    def eff(j,t): return len(bands) if j["top"] else min(len(bands)-1,bands.index(j["priority"])+(t-j["at"])//p["agingMs"])
     def tag(j): return max(agents.get(j["owner"],{"vt":0})["vt"],vt[0])
     def pick(cands,t):
         if not cands: return None
@@ -37,7 +37,7 @@ def simulate(scenario):
             j["depth"]=max(j["depth"],s["depth"]);return
         if len([1 for j in jobs.values() if j["status"]=="queued"])>=p["maxQueued"]: return
         seq[0]+=1
-        jobs[s["ticket"]]={"id":s["ticket"],"key":s["key"],"owner":s["agent"],"priority":s["priority"],"depth":s["depth"],"reserve":s["peakMegabytes"],"at":t,"seq":seq[0],"status":"queued","tickets":{s["ticket"]:"live"},"lane":s.get("lane"),"runner":None}
+        jobs[s["ticket"]]={"id":s["ticket"],"key":s["key"],"owner":s["agent"],"priority":s["priority"],"depth":s["depth"],"reserve":s["peakMegabytes"],"at":t,"seq":seq[0],"status":"queued","tickets":{s["ticket"]:"live"},"lane":s.get("lane"),"runner":None,"top":False}
         ticket_job[s["ticket"]]=s["ticket"];key_job[s["key"]]=s["ticket"]
         a=agents.setdefault(s["agent"],{"vt":0,"last":t});a["last"]=t
     def cancel(k,t):
@@ -60,7 +60,7 @@ def simulate(scenario):
             if head is None: break
             chosen=None
             if fits(head): chosen=head
-            elif t-head["at"]<p["agingMs"]: chosen=pick([j for j in elig if fits(j)],t)
+            elif not head["top"] and t-head["at"]<p["agingMs"]: chosen=pick([j for j in elig if fits(j)],t)
             if chosen is None: break
             runner=live(chosen)[0];chosen["status"]="running";chosen["runner"]=runner
             a=agents.setdefault(chosen["owner"],{"vt":0,"last":t});start=max(a["vt"],vt[0])
@@ -76,7 +76,8 @@ def simulate(scenario):
                     del agents[n];excess-=1
     cancels=[(specs[k]["cancelAt"],k) for k in specs if "cancelAt" in specs[k]]
     arrivals=[(s["at"],s["ticket"]) for s in scenario["jobs"]]
-    times=set(a for a,_ in arrivals)|set(c for c,_ in cancels)
+    tops=[(specs[k]["topAt"],k) for k in specs if "topAt" in specs[k]]
+    times=set(a for a,_ in arrivals)|set(c for c,_ in cancels)|set(x for x,_ in tops)
     clock=-1
     while True:
         nxt=[x for x in times if x>clock]+[e for e in running_end.values() if e>clock]
@@ -88,6 +89,8 @@ def simulate(scenario):
             if c==clock: cancel(k,clock)
         for a,k in arrivals:
             if a==clock: submit(specs[k],clock)
+        for x,k in tops:
+            if x==clock and k in ticket_job: jobs[ticket_job[k]]["top"]=True
         tick(clock)
     return starts
 
@@ -101,6 +104,7 @@ def generate(seed):
         job={"ticket":"t%d"%i,"at":rng.randint(0,rng.choice([0,3000,20000])),"agent":rng.choice(AGENTS[:agents]),"durationMs":rng.randint(100,3000),"priority":rng.choice(["background","agent","agent","interactive"]),"depth":rng.randint(0,6),"key":"k%d"%rng.randint(0,count),"peakMegabytes":rng.choice([0,200,512,1024,2048,4096])}
         if rng.random()<0.3: job["lane"]=rng.choice(["rustc","tsc"])
         if rng.random()<0.12: job["cancelAt"]=job["at"]+rng.randint(0,2500)
+        if rng.random()<0.08: job["topAt"]=job["at"]+rng.randint(0,2500)
         jobs.append(job)
     scenario={"id":"seed-%d"%seed,"policy":policy,"budgetMegabytes":rng.choice([2048,4096,8192]),"jobs":jobs}
     if rng.random()<0.3: scenario["availableMegabytes"]=rng.choice([1024,3000,6000])

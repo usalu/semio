@@ -293,23 +293,17 @@ func (repository *mcpRepository) handleDefinitionResource(ctx context.Context, r
 }
 
 // 🎫️handleTicketsResource holds the data fields for a handleTicketsResource record.
+func (repository *mcpRepository) ticketListing(ctx context.Context) (string, error) {
+ result, err := repository.query(ctx, `query Tickets { repo { tickets { id slug title status prompt interactions { prompt } } } }`, nil); if err != nil { return "", err }; return languagespkg.JsonToYaml(result)
+}
+
 func (repository *mcpRepository) handleTicketsResource(ctx context.Context, request ReadResourceRequest) ([]ResourceContents, error) {
-	query := `query Tickets { repo { tickets { id slug title status prompt interactions { prompt } } } }`
-	result, err := repository.query(ctx,query, nil)
-	if err != nil {
-		return nil, err
-	}
-	yaml, err := languagespkg.JsonToYaml(result)
-	if err != nil {
-		return nil, err
-	}
-	return []ResourceContents{
-		TextResourceContents{
-			URI:      request.Params.URI,
-			MIMEType: "text/plain",
-			Text:     yaml,
-		},
-	}, nil
+ text, err := repository.ticketListing(ctx); if err != nil { return nil, err }; page, next, err := workspace.TicketPage(text, "", 16384); if err != nil { return nil, err }; if next != "" { page += "\nNext page: call ticket_page with cursor " + next }; return []ResourceContents{TextResourceContents{URI: request.Params.URI, MIMEType: "text/plain", Text: page}}, nil
+}
+
+// 📄️ticketPage serves a bounded continuation of the ticket resource.
+func (repository *mcpRepository) ticketPage(ctx context.Context, request CallToolRequest) (*CallToolResult, error) {
+ cursor, err := requireStringArg(getArgs(request), "cursor"); if err != nil { return nil, err }; text, err := repository.ticketListing(ctx); if err != nil { return nil, err }; page, next, err := workspace.TicketPage(text, cursor, 16384); if err != nil { return nil, err }; data, err := json.Marshal(map[string]string{"text": page, "nextCursor": next}); if err != nil { return nil, err }; return textResult(string(data)), nil
 }
 
 // 🔶️handleTicketResource holds the data fields for a handleTicketResource record.

@@ -1,0 +1,387 @@
+[
+  {
+    "asset": "weeping-willow",
+    "bones": [
+      "curt-w4",
+      "curt-e4"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        19.36,
+        26.679
+      ],
+      [
+        19.36,
+        26.679
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035,
+    "groupBones": [
+      "curt-w1",
+      "curt-w2",
+      "curt-w3",
+      "curt-w4",
+      "curt-e1",
+      "curt-e2",
+      "curt-e3",
+      "curt-e4"
+    ],
+    "minDistinctGustPeaks": 6
+  },
+  {
+    "asset": "hornbeam-hedge",
+    "bones": [
+      "block-1",
+      "block-6"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        2.665,
+        3.672
+      ],
+      [
+        2.665,
+        3.672
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035,
+    "groupBones": [
+      "block-1",
+      "block-2",
+      "block-3",
+      "block-4",
+      "block-5",
+      "block-6"
+    ],
+    "minDistinctGustPeaks": 5
+  },
+  {
+    "asset": "privet-hedge",
+    "bones": [
+      "block-1",
+      "block-8"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        1.756,
+        2.42
+      ],
+      [
+        1.756,
+        2.42
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035,
+    "groupBones": [
+      "block-1",
+      "block-2",
+      "block-3",
+      "block-4",
+      "block-5",
+      "block-6",
+      "block-7",
+      "block-8"
+    ],
+    "minDistinctGustPeaks": 7
+  },
+  {
+    "asset": "grapevine-row",
+    "bones": [
+      "bunch-1a",
+      "bunch-4b"
+    ],
+    "fixedBones": [
+      "root-plate",
+      "post-l"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        10.144,
+        13.979
+      ],
+      [
+        10.144,
+        13.979
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "common-reed",
+    "bones": [
+      "panicle-5",
+      "panicle-6"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        13.087,
+        18.035
+      ],
+      [
+        13.087,
+        18.035
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "maize-row",
+    "bones": [
+      "tassel-1",
+      "tassel-6"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        7.89,
+        10.873
+      ],
+      [
+        7.89,
+        10.873
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "pampas-grass",
+    "bones": [
+      "plume-5",
+      "plume-6"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        8.725,
+        12.023
+      ],
+      [
+        8.725,
+        12.023
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "multi-stem-birch",
+    "bones": [
+      "fol-l-top",
+      "fol-r-top"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        6.396,
+        8.814
+      ],
+      [
+        6.396,
+        8.814
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "wisteria-pergola",
+    "bones": [
+      "raceme-1",
+      "raceme-13"
+    ],
+    "fixedBones": [
+      "root-plate",
+      "post-fl"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        14.878,
+        20.503
+      ],
+      [
+        15.892,
+        21.901
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "miscanthus-grass",
+    "bones": [
+      "bl-l1b",
+      "bl-r1b"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        6.396,
+        8.814
+      ],
+      [
+        6.396,
+        8.814
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "sunflower",
+    "bones": [
+      "head-1",
+      "head-2"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        8.725,
+        12.023
+      ],
+      [
+        8.725,
+        12.023
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "lavender-bush",
+    "bones": [
+      "spikes-left",
+      "spikes-right"
+    ],
+    "fixedBones": [
+      "root-crown"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        8.856,
+        12.204
+      ],
+      [
+        8.856,
+        12.204
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "rosemary-bush",
+    "bones": [
+      "shoot-1",
+      "shoot-4"
+    ],
+    "fixedBones": [
+      "root-crown"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        5.166,
+        7.119
+      ],
+      [
+        5.166,
+        7.119
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "banana-plant",
+    "bones": [
+      "lf-r1b",
+      "lf-r2b"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        5.579,
+        7.688
+      ],
+      [
+        3.835,
+        5.285
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "tree-fern",
+    "bones": [
+      "fr-r1b",
+      "fr-r2b"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        4.152,
+        5.722
+      ],
+      [
+        3.178,
+        4.379
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  },
+  {
+    "asset": "windmill-palm",
+    "bones": [
+      "lf-r1b",
+      "lf-r2b"
+    ],
+    "fixedBones": [
+      "root-plate"
+    ],
+    "gustPeakSpreadMinS": 0.18,
+    "gustExcursionDeg": [
+      [
+        4.884,
+        6.73
+      ],
+      [
+        3.896,
+        5.368
+      ]
+    ],
+    "swayPeakSpreadMinS": 0.035
+  }
+]

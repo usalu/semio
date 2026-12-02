@@ -182,6 +182,9 @@ fn a_vortex_mirror_in_the_readback_does_not_make_an_intact_pick_read_as_lost() {
     let witness = |state: &protocol::InteractionState| state.selection.iter().map(|(domain, selection)| format!("{domain}={}:{}", selection.granularity, selection.ids.join(","))).collect::<Vec<_>>().join(";");
     let mirrored = interaction_readback_of_dispatched_domains_v1(state(&[("geometry", &["dowel-drill"]), ("vortex", &["dowel-drill"])]), &dispatched);
     assert_eq!(witness(&mirrored), witness(&dispatched), "the mirror is not compared");
+    assert_eq!(interaction_selection_loss_v1(&witness(&dispatched), &witness(&dispatched), &witness(&mirrored), false), None, "an unminted, unchanged store whose readback only adds the mirror is not persist-skipped either");
+    let unmirrored_loss = interaction_readback_of_dispatched_domains_v1(state(&[("vortex", &["dowel-drill"])]), &dispatched);
+    assert_eq!(interaction_selection_loss_v1(&witness(&dispatched), &witness(&dispatched), &witness(&unmirrored_loss), false), Some("persist-skipped"), "a dispatched domain missing from the readback is still persist-skipped when nothing was minted");
     let lost = interaction_readback_of_dispatched_domains_v1(state(&[("geometry", &[]), ("vortex", &["dowel-drill"])]), &dispatched);
     assert_eq!(interaction_selection_loss_v1(&witness(&dispatched), &witness(&dispatched), &witness(&lost), true), Some("store-readback-lost"), "an emptied dispatched domain is still a loss");
 }

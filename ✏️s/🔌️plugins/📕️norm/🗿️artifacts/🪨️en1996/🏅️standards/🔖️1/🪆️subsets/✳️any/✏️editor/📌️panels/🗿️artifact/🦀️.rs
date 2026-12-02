@@ -16,7 +16,7 @@ pub const BODY_ARTIFACT: &str = "norm.en1996.play.artifact";
 
 //#region 🔖️Definition
 pub fn definition() -> PanelTabDefinition {
-    semio_s_plugin_norm_app_surface::panel_definition(FRAMEWORK_PANEL_TAB_ARTIFACT_ID, LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"), PanelGroup::Workbench, BODY_ARTIFACT)
+    semio_s_plugin_norm_app_surface::panel_definition(FRAMEWORK_PANEL_TAB_ARTIFACT_ID, LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Dokument"), PanelGroup::Workbench, BODY_ARTIFACT)
 }
 //#endregion 🔖️Definition
 

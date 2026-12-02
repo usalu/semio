@@ -1,0 +1,30 @@
+[
+  {
+    "formula": "",
+    "content": false
+  },
+  {
+    "formula": "  ",
+    "content": false
+  },
+  {
+    "formula": "\t\n",
+    "content": false
+  },
+  {
+    "formula": "  ",
+    "content": false
+  },
+  {
+    "formula": " x ",
+    "content": true
+  },
+  {
+    "formula": "\t=1",
+    "content": true
+  },
+  {
+    "formula": "​",
+    "content": true
+  }
+]

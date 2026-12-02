@@ -146,10 +146,9 @@ pub fn rect_segments(x: f64, y: f64, width: f64, height: f64) -> Value {
     json!([{ "kind": "move", "to": [x, y] }, { "kind": "line", "to": [x + width, y] }, { "kind": "line", "to": [x + width, y + height] }, { "kind": "line", "to": [x, y + height] }, { "kind": "close" }])
 }
 
-/// 🖼️ The page scene (`layers_json` is the painted page) with the view's camera, host framing for the fit modes, and `overlay` layers on top.
+/// 🖼️ The page scene with the view's camera, host framing for the fit modes, and `overlay` layers on top.
 /// The camera is the view's centre; fit modes hand the host the page bounds so it fits its own measured viewport.
-pub fn scene_for_view(snapshot: &PdfSnapshot, layers_json: &str, view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>) -> Canvas2dScene {
-    let mut layers: Vec<Value> = serde_json::from_str(layers_json).unwrap_or_default();
+pub fn scene_for_view(snapshot: &PdfSnapshot, mut layers: Vec<Value>, view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>) -> Canvas2dScene {
     layers.extend(overlay);
     let (width, height) = page_size(snapshot, view.page).unwrap_or((0.0, 0.0));
     let top = page_top(snapshot, view.page);

@@ -291,22 +291,24 @@ pub fn validate_bundle(bundle: &TrustedBundleV1, profile_id: &str) -> Result<Sel
                 return Err(catalog("trusted profile declares the same document-open target twice"));
             }
         }
-        if profile.id == "local-stdio-gis-open-v1" {
+        if profile.id == "local-stdio-stdio-text-gis-open-v1" {
             let identities = profile.selected_closure.iter().map(|identity| (identity.plugin_id.as_str(), identity.package_id.as_str())).collect::<Vec<_>>();
             let gis = bundle.packages.iter().find(|package| package.plugin_id == "gis");
             let stdio = bundle.packages.iter().find(|package| package.plugin_id == "stdio");
-            if identities != [("gis", "semio:gis"), ("stdio", "semio:stdio")]
-                || bundle.packages.len() != 2
+            let text = bundle.packages.iter().find(|package| package.plugin_id == "stdio-text");
+            if identities != [("gis", "semio:gis"), ("stdio", "semio:stdio"), ("stdio-text", "semio:stdio-text")]
+                || bundle.packages.len() != 3
                 || gis.is_none_or(|package| {
                     package.native_codecs.len() != 2
                         || package.dependencies.as_slice() != std::slice::from_ref(&profile.selected_closure[1])
                         || !package.native_codecs.iter().any(|codec| codec.artifact_kind == "s.gis.gismap" && codec.artifact_schema == "gis.map")
                         || !package.native_codecs.iter().any(|codec| codec.artifact_kind == "s.gis.gisterrain" && codec.artifact_schema == "gis.terrain")
                 })
-                || stdio.is_none_or(|package| package.native_codecs.len() != 29 || !package.dependencies.is_empty())
+                || stdio.is_none_or(|package| package.native_codecs.len() != 35 || !package.dependencies.is_empty())
+                || text.is_none_or(|package| !package.native_codecs.is_empty() || package.dependencies.as_slice() != std::slice::from_ref(&profile.selected_closure[1]))
                 || profile.open_targets.len() != bundle.packages.iter().map(|package| package.open_targets.len()).sum::<usize>()
             {
-                return Err(catalog("local stdio plus GIS profile is not its exact closed two-package native-codec closure opening every package target"));
+                return Err(catalog("local stdio plus GIS profile is not its exact closed three-package native-codec closure opening every package target"));
             }
         }
         if profile.id == profile_id {

@@ -1,0 +1,313 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.volleyball.technique/v1",
+  "title": "Volleyball Techniques",
+  "description": "Catalog of volleyball techniques. Frame: metres, origin court centre on the floor, x toward the opponent, y up, z right of a player facing the net. Launch vectors are given for a ball travelling toward +x (mirror for the other side): topspin is angular velocity (0,0,-1), backspin (0,0,1), sidespin (0,1,0) as unit axis. Units: speed m/s, angle degrees of elevation above the horizontal (negative is downward), spin rate rad/s, contactHeight a fraction of standing body height, offsetMs milliseconds relative to the anchor event. Every Range carries its basis: literature (with source ids) or authored-estimate.",
+  "type": "object",
+  "required": [
+    "schema",
+    "sources",
+    "techniques"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "semio.volleyball.technique/v1"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Source"
+      }
+    },
+    "techniques": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Technique"
+      }
+    }
+  },
+  "$defs": {
+    "Slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "Text": {
+      "type": "object",
+      "required": [
+        "en",
+        "de"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Source": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "publisher",
+        "year"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 1980,
+          "maximum": 2100
+        }
+      }
+    },
+    "Basis": {
+      "enum": [
+        "literature",
+        "authored-estimate"
+      ]
+    },
+    "Range": {
+      "type": "object",
+      "required": [
+        "min",
+        "max",
+        "basis",
+        "sources"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "basis": {
+          "$ref": "#/$defs/Basis"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Slug"
+          }
+        }
+      }
+    },
+    "Clip": {
+      "enum": [
+        "ready-stance",
+        "walk",
+        "jog",
+        "run",
+        "backpedal",
+        "shuffle-left",
+        "shuffle-right",
+        "crossover-left",
+        "crossover-right",
+        "transition-to-approach",
+        "approach-spike",
+        "block-jump",
+        "swing-block-jump",
+        "underhand-serve",
+        "float-serve",
+        "topspin-serve",
+        "jump-serve",
+        "jump-float-serve",
+        "overhand-set",
+        "bump-set",
+        "back-set",
+        "forearm-pass",
+        "dig",
+        "overhand-pass",
+        "tip",
+        "pokey",
+        "roll-shot",
+        "cut-shot",
+        "sky-ball-serve",
+        "sprawl",
+        "pancake",
+        "celebrate"
+      ]
+    },
+    "Spin": {
+      "type": "object",
+      "required": [
+        "kind",
+        "rate",
+        "axis"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "topspin",
+            "backspin",
+            "sidespin",
+            "none"
+          ]
+        },
+        "rate": {
+          "$ref": "#/$defs/Range"
+        },
+        "axis": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "Launch": {
+      "type": "object",
+      "required": [
+        "speed",
+        "angle",
+        "spin"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "speed": {
+          "$ref": "#/$defs/Range"
+        },
+        "angle": {
+          "$ref": "#/$defs/Range"
+        },
+        "spin": {
+          "$ref": "#/$defs/Spin"
+        }
+      }
+    },
+    "Timing": {
+      "type": "object",
+      "required": [
+        "event",
+        "anchor",
+        "offsetMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "enum": [
+            "contact",
+            "take-off",
+            "platform-ready"
+          ]
+        },
+        "anchor": {
+          "enum": [
+            "toss-apex",
+            "ball-arrival",
+            "set-release",
+            "set-apex",
+            "attacker-takeoff",
+            "attacker-contact"
+          ]
+        },
+        "offsetMs": {
+          "$ref": "#/$defs/Range"
+        }
+      }
+    },
+    "Technique": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "summary",
+        "discipline",
+        "family",
+        "contact",
+        "clip",
+        "cues",
+        "launch",
+        "contactHeight",
+        "timing"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "summary": {
+          "$ref": "#/$defs/Text"
+        },
+        "discipline": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "indoor",
+              "beach"
+            ]
+          }
+        },
+        "family": {
+          "enum": [
+            "serve",
+            "pass",
+            "set",
+            "attack",
+            "block",
+            "defense"
+          ]
+        },
+        "contact": {
+          "enum": [
+            "hands",
+            "forearms",
+            "one-hand",
+            "block"
+          ]
+        },
+        "clip": {
+          "$ref": "#/$defs/Clip"
+        },
+        "cues": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "launch": {
+          "$ref": "#/$defs/Launch"
+        },
+        "contactHeight": {
+          "$ref": "#/$defs/Range"
+        },
+        "timing": {
+          "$ref": "#/$defs/Timing"
+        }
+      }
+    }
+  }
+}

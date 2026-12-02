@@ -268,8 +268,6 @@ pub fn retire_scene_identity(owner: &crate::element_contracts::ScenePointerTarge
                 .map(|state| (state.mount_owner.as_ref().is_some_and(|current| current.same_component_host(owner)), state.map_interaction_owner.as_ref().is_some_and(|current| current.same_component_host(owner)), state.drag.is_some()))
         });
         let _interaction = retire_tiled_map_scene_identity(owner);
-        #[cfg(test)]
-        eprintln!("[TRACE] scene retirement map host={} before={before:?} exact-interaction={_interaction}", owner.host_id);
     }
     if owner.kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d {
         request_canvas_pointer_gesture_cancel_for_host(&owner.host_id);

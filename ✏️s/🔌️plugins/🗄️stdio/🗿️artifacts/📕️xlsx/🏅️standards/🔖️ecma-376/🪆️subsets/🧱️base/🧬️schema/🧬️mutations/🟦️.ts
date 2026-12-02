@@ -3,7 +3,7 @@ import type { XmlAttr, XmlDocument, XmlNode } from '@semio-tech/stdio-xml/standa
 export type { XlsxCellAddress } from './🧭️cell-address/🟦️.ts';
 export type { XlsxCellVacancyAddress, XlsxWorksheetAddress } from './🧭️cell-vacancy-address/🟦️.ts';
 import type { XlsxCellAddress } from './🧭️cell-address/🟦️.ts';
-import type { XlsxCellVacancyAddress } from './🧭️cell-vacancy-address/🟦️.ts';
+import type { XlsxCellVacancyAddress, XlsxWorksheetAddress } from './🧭️cell-vacancy-address/🟦️.ts';
 
 /** 🧩️ Everything the workbook holds for one sheet beyond its typed cells; written verbatim so a removed sheet returns exactly as it stood. */
 export interface XlsxSheetSlot {
@@ -13,15 +13,23 @@ export interface XlsxSheetSlot {
   readonly content_type: string;
   readonly document: XmlDocument;
   readonly part_relationships: readonly { readonly id: string; readonly relType: string; readonly target: string; readonly targetMode: 'internal' | 'external' }[];
+  readonly workbook_metadata?: readonly { readonly index: number; readonly before: XmlNode; readonly after: XmlNode }[];
+  readonly placement?: { readonly sheet_child_index: number; readonly relationship_index: number; readonly part_index: number; readonly override_index?: number; readonly override_content_type?: string; readonly owner_index?: number };
 }
+
+type SetCellPayload = { address: XlsxCellAddress; value: XlsxCellValue; node?: XmlNode };
+type InsertCellPayload = { address: XlsxCellVacancyAddress; value: XlsxCellValue; node?: XmlNode };
+type SharedFormulaMember = { row: number; column: number };
+type SharedFormulaAnchor = { setAnchor: Required<SetCellPayload>; insertAnchor?: never } | { setAnchor?: never; insertAnchor: Required<InsertCellPayload> };
 
 /** 🧬️ Canonical XLSX mutation union. */
 export type XlsxMutation =
   | { mutation: 'insertSheet'; sheet: XlsxSheet; index?: number; slot?: XlsxSheetSlot }
   | { mutation: 'removeSheet'; name: string }
   | { mutation: 'renameSheet'; name: string; newName: string }
-  | { mutation: 'setCell'; address: XlsxCellAddress; value: XlsxCellValue; node?: XmlNode }
-  | { mutation: 'insertCell'; address: XlsxCellVacancyAddress; value: XlsxCellValue; node?: XmlNode }
+  | { mutation: 'moveSheet'; name: string; index: number }
+  | ({ mutation: 'setCell' } & SetCellPayload)
+  | ({ mutation: 'insertCell' } & InsertCellPayload)
   | { mutation: 'removeCell'; address: XlsxCellAddress; keepRow?: boolean }
   | { mutation: 'insertSharedString'; value: string; index?: number; node?: XmlNode }
   | { mutation: 'removeSharedString'; index: number }
@@ -29,4 +37,9 @@ export type XlsxMutation =
   | { mutation: 'setRelationship'; owner: string; id: string; relType: string; target: string; external?: boolean; index?: number }
   | { mutation: 'removeRelationship'; owner: string; id: string }
   | { mutation: 'setContentType'; isOverride?: boolean; name: string; contentType: string; index?: number }
-  | { mutation: 'removeContentType'; isOverride?: boolean; name: string };
+  | { mutation: 'removeContentType'; isOverride?: boolean; name: string }
+  | { mutation: 'setCalculationProperties'; partPath: string; node?: XmlNode; index?: number }
+  | { mutation: 'replaceArrayCells'; worksheet: XlsxWorksheetAddress; firstRow: number; firstCol: number; lastRow: number; lastCol: number; cells: readonly { row: number; column: number; value: XlsxCellValue }[]; restore?: XmlNode }
+  | { mutation: 'updateArrayFormula'; address: XlsxCellAddress; formula?: string; cache?: readonly XlsxCellValue[]; restore?: readonly { path: readonly number[]; node: XmlNode }[] }
+  | { mutation: 'createArrayFormula'; worksheet: XlsxWorksheetAddress; firstRow: number; firstCol: number; lastRow: number; lastCol: number; formula: string }
+  | ({ mutation: 'restoreSharedFormula'; followers: readonly [Required<SetCellPayload>, ...Required<SetCellPayload>[]]; members: readonly [SharedFormulaMember, ...SharedFormulaMember[]] } & SharedFormulaAnchor);

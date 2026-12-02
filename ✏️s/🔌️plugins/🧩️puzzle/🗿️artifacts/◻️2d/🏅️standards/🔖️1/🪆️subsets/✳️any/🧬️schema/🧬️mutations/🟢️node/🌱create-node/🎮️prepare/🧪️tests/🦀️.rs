@@ -55,8 +55,16 @@ fn history_edit_puzzle2d_borrowed_create_preparation_preserves_invariant_priorit
         assert_eq!(zero.unwrap(), Puzzle2dCreateNodePreparationStep::Pending(RetainedCloneProgress::default()));
         assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
         let mut plan = None;
-        for turn in 0..100_000 {
-            let permit=if turn%2==0{grant}else{RetainedCloneGrant::one_release_turn(4096,64)};
+        for _turn in 0..100_000 {
+            let (demand, work)=cursor.advance_demand(source.borrow(&snapshot),mutation.borrow(&payload)).unwrap();
+            assert!(work>0 && demand.depth>0);
+            let permit=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+            if demand.copy_bytes>0 {
+                let mut short=permit; short.maximum_copy_bytes-=1;
+                let step=test_source_custody::run(short, |effect| cursor.advance(source.borrow(&snapshot),mutation.borrow(&payload),effect)).unwrap();
+                assert!(matches!(step,Puzzle2dCreateNodePreparationStep::Pending(progress) if progress==RetainedCloneProgress::default()));
+                assert_eq!(cursor.advance_demand(source.borrow(&snapshot),mutation.borrow(&payload)).unwrap(),(demand,work));
+            }
             let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| test_source_custody::run(permit, |effect| cursor.advance(source.borrow(&snapshot), mutation.borrow(&payload), effect)));
             assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
             assert!(!heap.overflowed);
@@ -80,6 +88,7 @@ fn history_edit_puzzle2d_borrowed_create_preparation_preserves_invariant_priorit
             assert!(matches!(test_source_custody::run(grant, |effect| cancelled.advance(source.borrow(&snapshot), mutation.borrow(&payload), effect)).unwrap(), Puzzle2dCreateNodePreparationStep::Pending(progress) if progress.copied_items == 1));
         }
         let swapped = payload.clone();
+        assert!(cancelled.advance_demand(source.borrow(&snapshot),mutation.borrow(&swapped)).is_err());
         assert!(test_source_custody::run(grant, |effect| cancelled.advance(source.borrow(&snapshot), mutation.borrow(&swapped), effect)).is_err());
         close(&mut cancelled);
         assert_eq!(cancelled.take(), None);

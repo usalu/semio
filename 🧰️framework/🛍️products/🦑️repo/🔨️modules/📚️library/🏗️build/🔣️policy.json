@@ -47,7 +47,7 @@
       "retention": { "minimumAgeSeconds": 86400, "targetHours": 48, "consistencyBatch": 4096, "dropLogBytes": 67108864, "warnBelowPercent": 50, "warnMinimumPuts": 200 },
       "graph": { "sharePercent": 10, "supersedeGraceSeconds": 1800 },
       "graceSeconds": 600,
-      "responsiveness": {"sliceMilliseconds": 10, "stopGraceSeconds": 10, "closeSeconds": 5},
+      "responsiveness": {"sliceMilliseconds": 10, "stopGraceSeconds": 4, "closeSeconds": 3},
       "staleness": {
         "mode": "dry-run",
         "recheckSeconds": 3,

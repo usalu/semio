@@ -15,7 +15,7 @@ import Ajv from "ajv";
 import { type ChildProcessByStdio, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:net";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Readable } from "node:stream";
 import { randomBytes } from "node:crypto";
 import { cargoTargetDirectory } from "@semio-tech/process/execution";
@@ -78,6 +78,7 @@ function schemaModulePath(repoRoot: string, scope: string): string {
 // rather than being loosened — an unknown keyword must still be an error everywhere else.
 const schemaAjv = new Ajv({ strict: true, allErrors: true }).addKeyword({ keyword: "x-semio-formats", metaSchema: { type: "array", minItems: 1, items: { type: "string" } } });
 const schemaModuleIds = new Map<string, string>();
+const registeredSchemaIds = new Set<string>();
 
 const SCHEMA_ID_PREFIX = "https://json.schemas.assets.semio-tech.com/";
 
@@ -87,35 +88,47 @@ function schemaScopeOfId(id: string): string {
   return segments.slice(0, -1).join(".");
 }
 
-/** 🔎️ Every foreign scope one module `$ref`s, so a cross-scope reference names its own dependency. */
-function schemaReferencedScopes(document: unknown, own: string): readonly string[] {
-  const scopes = new Set<string>();
+/** 🔎️ Every foreign schema document one module references. */
+function schemaReferences(document: unknown, ownId: string): readonly string[] {
+  const ids = new Set<string>();
   const walk = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(walk);
     if (node === null || typeof node !== "object") return;
     for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
       if (key === "$ref" && typeof value === "string" && value.startsWith(SCHEMA_ID_PREFIX)) {
-        const scope = schemaScopeOfId(value.split("#", 1)[0]!);
-        if (scope !== own) scopes.add(scope);
+        const id = value.split("#", 1)[0]!;
+        if (id !== ownId) ids.add(id);
       } else walk(value);
     }
   };
   walk(document);
-  return [...scopes].sort();
+  return [...ids].sort();
 }
 
-/** 🔗️ Loads one scope module and every scope it depends on into the one shared draft-07 validator,
- * so a `$ref` from one scope into another resolves instead of being restated. */
-function schemaModuleId(repoRoot: string, scope: string): string {
-  const cached = schemaModuleIds.get(scope);
+/** 🔗️ Loads a catalogued scope or the exact sibling facet named by a schema reference. */
+function schemaModuleId(repoRoot: string, scope: string, requestedId?: string): string {
+  const key = requestedId ?? scope;
+  const cached = schemaModuleIds.get(key);
   if (cached !== undefined) return cached;
-  const document = JSON.parse(readFileSync(join(repoRoot, schemaModulePath(repoRoot, scope)), "utf8")) as { $schema?: string; $id?: string };
+  const indexed = join(repoRoot, schemaModulePath(repoRoot, scope));
+  let candidate = indexed;
+  let document = JSON.parse(readFileSync(candidate, "utf8")) as { $schema?: string; $id?: string };
+  for (let ancestor = dirname(dirname(indexed)); requestedId && document.$id !== requestedId && ancestor.startsWith(repoRoot); ancestor = dirname(ancestor)) {
+    candidate = join(ancestor, "🧬️schema", "🔣️.json");
+    if (existsSync(candidate)) {
+      const sibling = JSON.parse(readFileSync(candidate, "utf8")) as { $schema?: string; $id?: string };
+      if (sibling.$id === requestedId) document = sibling;
+    }
+    if (ancestor === repoRoot) break;
+  }
+  if (requestedId && document.$id !== requestedId) throw new Error(`scope ${scope} provides no schema document ${requestedId}`);
   if (document.$schema !== "http://json-schema.org/draft-07/schema#") throw new Error(`${scope} module must declare the draft-07 dialect`);
   if (typeof document.$id !== "string" || !document.$id.startsWith(SCHEMA_ID_PREFIX)) throw new Error(`${scope} module must declare a semio.tech $id`);
   if (scope.startsWith("hub.") && !document.$id.startsWith(`${SCHEMA_ID_PREFIX}hub/`)) throw new Error(`${scope} module must declare a hub $id`);
-  schemaModuleIds.set(scope, document.$id);
-  for (const dependency of new Set([...(schemaCatalog(repoRoot)[scope]?.dependsOn ?? []), ...schemaReferencedScopes(document, scope)])) schemaModuleId(repoRoot, dependency);
-  schemaAjv.addSchema(document);
+  schemaModuleIds.set(key, document.$id);
+  for (const dependency of schemaCatalog(repoRoot)[scope]?.dependsOn ?? []) schemaModuleId(repoRoot, dependency);
+  for (const id of schemaReferences(document, document.$id)) schemaModuleId(repoRoot, schemaScopeOfId(id), id);
+  if (!registeredSchemaIds.has(document.$id)) { schemaAjv.addSchema(document); registeredSchemaIds.add(document.$id); }
   return document.$id;
 }
 

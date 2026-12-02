@@ -166,9 +166,10 @@ export type Section = {
   readonly title?: Text;
 };
 
-/** 🦴️ A bone: a rigid frame with the axes `u` (along the bone, local x), `v` (its normal, local y) and `w` (its joint axis), placed at (`x`, `y`, `z`) along the parent's (`u`, `v`, `w`) (`z` default 0; left is + under a sagittal parent: a wing root, a shoulder) and oriented in the parent at rest by `angleDeg` about the parent's `w`, then `abductionDeg` about its own `v` (positive turns `u` towards `w`; 90 lays the bone laterally: a clavicle, a pelvis half, an axle, a handlebar), then `twistDeg` about its own `u` (positive turns `v` to `-w` and `w` to `v`; it sets the joint axis of the bone and the frame of its children). Both default to 0: the sagittal rest placement. A pose or clip offset turns the bone about its own rest axes in the same order. */
+/** 🦴️ A bone: a rigid frame with the axes `u` (along the bone, local x), `v` (its normal, local y) and `w` (its joint axis), placed at (`x`, `y`, `z`) along the parent's (`u`, `v`, `w`) (`z` default 0; left is + under a sagittal parent: a wing root, a shoulder) and oriented in the parent at rest by `angleDeg` about the parent's `w`, then `abductionDeg` about its own `v` (positive turns `u` towards `w`; 90 lays the bone laterally: a clavicle, a pelvis half, an axle, a handlebar), then `twistDeg` about its own `u` (positive turns `v` to `-w` and `w` to `v`; it sets the joint axis of the bone and the frame of its children). Both default to 0: the sagittal rest placement. A pose or clip offset turns the bone about its own rest axes in the same order. A `surfaceOnly` bone is a massless leaf that carries visual and thermal surfaces at its authored length, outside the load-bearing rig. */
 export type Bone = {
   readonly id: Slug;
+  readonly surfaceOnly?: true;
   readonly parent: Slug | null;
   readonly title: Text;
   readonly x: number;
@@ -283,11 +284,13 @@ export type Solid = { readonly kind: "revolved"; readonly axisBone: Slug; readon
 /** ✏️ An authored shape of one representation, bound to a bone. `swatch` names the palette colour of a style rendition (required there, forbidden in the representations of an asset); `region` binds it to one thermal region; a shape that merges several
  * surfaces at a small scale lists them in `regions` instead and is painted with their area-weighted value (labelled as merged). `hatch`
  * names a hatch of the representation drawn inside the shape. `pen` overrides the representation's pen of the role (paper mm).
+ * `groundProjection` carries a planar contour by the horizontal displacement of its bone, without its vertical movement or rotation.
  * Fill rule, one for every filled shape and every renderer and check: even-odd. A ring inside another is a hole, and the overlap of two rings of one shape is a hole too, so parts that overlap are separate shapes (or one union outline), never overlapping subpaths. */
 export type Shape = ShapeGeometry & {
   readonly id: Slug;
   readonly bone: Slug;
   readonly role: ShapeRole;
+  readonly groundProjection?: boolean;
   readonly z: number;
   readonly filled: boolean;
   readonly tone: number;
@@ -578,7 +581,7 @@ export type Pose = {
 
 //#region 🎞️Clips
 /** 📈️ How a key eases into the next one: `smooth` is a C1 cubic Hermite (Catmull-Rom tangents from the neighbouring keys, wrapped for
- * looping clips, zero at the ends of non-looping ones); `linear` constant rate; `in`/`out` accelerate/decelerate; `step` holds. */
+ * looping clips, zero at the ends of non-looping ones, and limited to the joint travel for constrained bone channels); `linear` constant rate; `in`/`out` accelerate/decelerate; `step` holds. */
 export const EASES = ["linear", "smooth", "in", "out", "step"] as const;
 
 /** 🎢️ One of {@link EASES}. */
@@ -604,7 +607,7 @@ export type ClipEvent = { readonly t: number; readonly kind: (typeof EVENT_KINDS
 export type ScalarTrack = { readonly target: string; readonly ease: Ease; readonly keys: readonly { readonly t: number; readonly v: number }[] };
 
 /** 🎞️ A deterministic clip over named poses. `rootMotion: "plant"` solves the root so planted contacts stay fixed in world space; for a
- * looping clip each cycle advances the root by `advanceM` on the absolute timeline. */
+ * looping clip each cycle advances the root by `advanceM` on the absolute timeline. An in-place clip may supply a signed world velocity along +x (forward), +z (left) and optionally +y (up) for standalone playback. */
 export type Clip = {
   readonly id: Slug;
   readonly title: Text;
@@ -614,6 +617,7 @@ export type Clip = {
   readonly loop: boolean;
   readonly rootMotion: "none" | "plant";
   readonly advanceM?: number;
+  readonly inPlaceVelocity?: { readonly forwardMS: number; readonly leftMS: number; readonly upMS?: number };
   readonly keys: readonly ClipKey[];
   readonly contacts: readonly ContactSpan[];
   readonly phases: readonly Phase[];

@@ -174,6 +174,7 @@ pub fn lowpoly_window_engagement_with_selection(view: LowpolyView<'_>, active_ut
             WindowEngagementPossible { id: "lowpoly.eng.extrude".into(), label: labels.extrude.into(), detail: None, action: Some(lowpoly_window_action("extrude", None)) },
             WindowEngagementPossible { id: "lowpoly.eng.triangulate".into(), label: labels.triangulate.into(), detail: None, action: Some(lowpoly_window_action("triangulate", None)) },
         ]),
+        requested_utility: None,
     }
 }
 //#endregion 🔖️SharedEngagement

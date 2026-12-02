@@ -1,0 +1,30 @@
+[
+  {
+    "name": "valid",
+    "method": "POST",
+    "path": "/cut",
+    "secret": "correct",
+    "status": 200
+  },
+  {
+    "name": "wrong-key",
+    "method": "POST",
+    "path": "/cut",
+    "secret": "wrong",
+    "status": 403
+  },
+  {
+    "name": "wrong-path",
+    "method": "POST",
+    "path": "/other",
+    "secret": "correct",
+    "status": 403
+  },
+  {
+    "name": "wrong-method",
+    "method": "GET",
+    "path": "/cut",
+    "secret": "correct",
+    "status": 403
+  }
+]

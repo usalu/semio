@@ -13,8 +13,10 @@ import {rustFleetPortV1,rustGateV1,rustKnownBrokenV1,rustLinesV1,rustScopeOfV1,t
 import {rustDecideV1,rustHeldLinesV1,rustHeldReadV1,rustHeldWriteV1,rustInterfaceDigestV1,rustPublishOutcomeV1,rustRefusalRowV1,rustSharedV1,type RustHeldRowV1} from "../🛡️guard/🟦️.ts";
 import {runRustChangeCliV1} from "../⌨️command/🟦️.ts";
 import {rustChangedNamesV1,rustSurfaceV1} from "../🔭️surface/🟦️.ts";
+import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();
+const settled=async(store:string):Promise<string>=>{mkdirSync(store,{recursive:true});await storeGateV1.settle(store);return store;};
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{mkdirSync(artifacts,{recursive:true});const directory=mkdtempSync(join(artifacts,"semio-rust-change-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
 const workspace=(directory:string,name:string,edit:Readonly<Record<string,string>>={}):string=>{const root=join(directory,name);for(const [path,text] of Object.entries(fixture.workspace))write(root,path,text);for(const [path,text] of Object.entries(edit))write(root,path,text);return root;};
@@ -183,8 +185,8 @@ test("the interface digest ignores unobservable bodies and test files and sees s
 });
 function workspaceSync():string{const root=mkdtempSync(join(artifacts,"semio-rust-change-g-"));for(const [path,text] of Object.entries(fixture.workspace))write(root,path,text);process.on("exit",()=>rmSync(root,{recursive:true,force:true}));return root;}
 
-test("held and refused changes are written atomically per machine, newest first, replaced by id, dropped after their time to live, skipped when invalid, and shown in both languages with author, crate and the first failure",scratch(directory=>{
- const store=join(directory,"store"),row=(id:string,atMs:number,kind:"held"|"refused"):RustHeldRowV1=>({id,kind,author:"g1-m07",lane:"H12",crate:"base",atMs,failures:[{crate:"mid",role:"dependent",via:["base"],error:{code:"E0425",message:"cannot find function `one`",file:"✏️s/mid/src/lib.rs",line:2}}]});
+test("held and refused changes are written atomically per machine, newest first, replaced by id, dropped after their time to live, skipped when invalid, and shown in both languages with author, crate and the first failure",scratch(async directory=>{
+ const store=await settled(join(directory,"store")),row=(id:string,atMs:number,kind:"held"|"refused"):RustHeldRowV1=>({id,kind,author:"g1-m07",lane:"H12",crate:"base",atMs,failures:[{crate:"mid",role:"dependent",via:["base"],error:{code:"E0425",message:"cannot find function `one`",file:"✏️s/mid/src/lib.rs",line:2}}]});
  rustHeldWriteV1(store,"g1-m07",row("a",1000,"held"),1000);
  const file=rustHeldWriteV1(store,"g1-m07",row("b",2000,"refused"),2000);
  rustHeldWriteV1(store,"g1-m07",row("a",3000,"refused"),3000);
@@ -224,13 +226,13 @@ test("the command lists the dependents of a crate (digest, shared note, limit), 
  out.length=0;
  expect(await runRustChangeCliV1(root,["--dependents","--lang=en"],{},say,{now})).toBe(2);expect(out[0]).toContain("Usage: repo affected --dependents");
  out.length=0;
- const store=join(directory,"store");rustHeldWriteV1(store,"g1-m07",{id:"a",kind:"held",author:"g1-m07",lane:"H12",crate:"base",atMs:0,failures:[]},0);
+ const store=await settled(join(directory,"store"));rustHeldWriteV1(store,"g1-m07",{id:"a",kind:"held",author:"g1-m07",lane:"H12",crate:"base",atMs:0,failures:[]},0);
  expect(await runRustChangeCliV1(root,["held","--lang=en"],{},say,{now,store})).toBe(0);expect(out[0]).toBe("Held and refused changes: 1");
 }));
 
-test("a refused landing goes on the board with its lane, author machine, crate and the failing dependents, an unverified one carries its reason, a passing retry takes the row off, and a machine without a fleet store changes nothing",scratch(directory=>{
+test("a refused landing goes on the board with its lane, author machine, crate and the failing dependents, an unverified one carries its reason, a passing retry takes the row off, and a machine without a fleet store changes nothing",scratch(async directory=>{
  const root=join(directory,"checkout"),store=join(directory,"store"),cs=changeset(root,{"✏️s/base/src/lib.rs":"pub fn uno()->u32{1}\n"});
- mkdirSync(store,{recursive:true});write(root,".cache/f/machine.json",JSON.stringify({version:1,originId:"g1-m09",groupId:"g1",storeRoot:store}));
+ mkdirSync(store,{recursive:true});await storeGateV1.settle(store);write(root,".cache/f/machine.json",JSON.stringify({version:1,originId:"g1-m09",groupId:"g1",storeRoot:store}));
  const failure={crate:"mid",role:"dependent" as const,via:["base"],error:{code:"E0425",message:"cannot find function `one`",file:"✏️s/mid/src/lib.rs",line:2}};
  const failed={status:"failed" as const,touched:["base"],dependents:["mid"],failures:[failure],blocked:[],groups:[]};
  const row=rustRefusalRowV1({changeset:cs,verdict:failed,author:"g1-m09",nowMs:7});
@@ -249,7 +251,7 @@ test("a refused landing goes on the board with its lane, author machine, crate a
 
 test("a dependent the fleet board already lists as broken with the same error does not fail the landing, and a machine without a fleet store knows nothing",scratch(async directory=>{
  const live=workspace(directory,"live"),edit=edits.find(row=>row.id==="rename")!.files,overlay=workspace(directory,"overlay",edit),store=join(directory,"store");
- mkdirSync(store,{recursive:true});write(live,".cache/f/machine.json",JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:store}));
+ mkdirSync(store,{recursive:true});await storeGateV1.settle(store);write(live,".cache/f/machine.json",JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:store}));
  const error={code:"E0425",message:"cannot find function `one` in crate `base`",file:"✏️s/mid/src/lib.rs",line:2};
  brokenWriteBoardV1(store,{version:1,origin:"g1-m01",atMs:5,cursor:{},dirty:{},rows:[{crate:"mid",status:"broken",firstError:error,checkedAtMs:5,brokenSinceMs:1},{crate:"top",status:"ok",checkedAtMs:5}]});
  expect([...rustKnownBrokenV1(live,{},10).keys()]).toEqual(["mid"]);

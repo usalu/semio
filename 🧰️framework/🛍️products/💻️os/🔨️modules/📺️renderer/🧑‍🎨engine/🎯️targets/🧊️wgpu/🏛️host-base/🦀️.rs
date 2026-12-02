@@ -96,6 +96,8 @@ pub fn log_debug_once_per_transition(site: &'static str, state: bool, message: &
     log_debug(message);
 }
 
+pub use semio_framework_trace::runtime_diagnostics_enabled;
+
 /// 🩺️ A PER-FRAME `[TRACE]` dump. Printed only while runtime diagnostics are armed
 /// (`SEMIO_RUNTIME_DIAGNOSTICS` — the process environment natively, the url stamp the UI isolate puts
 /// on the frame Worker in a browser, `localStorage` in React's own shell), because sixty of these a

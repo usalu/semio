@@ -6,7 +6,7 @@ import * as observationV1 from "../../👁️observation/🟨️.mjs";
 import {decodeAuthorityObservationsV1,distinctObservationRowsV1,encodeAuthorityObservationsV1} from "../../👁️observation/🔢️row-table/🟨️.mjs";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {repositoryBuildGraphWriterDirectoryV1,withBuildGraphOptionalPublicationsV1,withRepositoryBuildGraphConsumerV1} from "../../📥️inputs/💾️storage/🟨️.mjs";
-import {settleOwnerRegistryV1,withOwnerRegistryCustodyV1} from "./🧭️registry-follow/🟦️.ts";
+import {settleOwnerRegistryV1,withOwnerRegistryCustodyV1,type RegistryCarryV1,type RoundBudgetV1} from "./🧭️registry-follow/🟦️.ts";
 import {staleOwnerManifestFailureV1} from "./🥀️stale-manifest/🟦️.ts";
 import {ownerRegistryDigestV1,askOwnerRegistryV1} from "../🧾️registry-reads/🟨️.mjs";
 import {readBuildOwnerRegistryV1,readBuildGraphSelectionV1,closeBuildOwnerAdmissionV1,buildGraphScopeKeyV1,type BuildGraphSelectionV1,type OwnerObservationRequestV1,type BuildOwnerRegistryV1,type BuildOwnerAdmissionV1} from "../🚪️admission/🟦️.ts";
@@ -28,22 +28,25 @@ import {graphSnapshotPolicyV1,GRAPH_LIMITS_V1,graphDeclarationV1,graphPinSchemaV
 import {openOwnerCheckpointV1} from "./💾️owner-checkpoint/🟦️.ts";
 import {pinInflightOptionalGroupV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
 import {openOwnerVouchV1,vouchedOwnerV1} from "./🪪️owner-vouch/🟦️.ts";
+import {movedRowRuleV1} from "./🎯️moved-scope/🟦️.ts";
 import {forgetPersistedPathsV1,readForgottenPathsV1,rowsForgottenV1} from "./🪦️forgotten-paths/🟦️.ts";
 import {createPassReuseV1} from "./♻️pass-reuse/🟦️.ts";
 import type {TakenMemoV1} from "../📥️inference/📦️project-nodes/♻️taken-memo/🟨️.mjs";
-import {settleInventoryRoundsV1,type InventoryVolatileV1} from "./🔁️inventory-rounds/🟦️.ts";
-import {journalCleanRowsV1,journalMembershipRecordsV1,readJournalAttestationV1,writeJournalAttestationV1,type JournalCleanV1,type JournalFeedV1,type JournalRowV1} from "./🗞️journal-clean/🟦️.ts";
+import {followBoundV1,settleInventoryRoundsV1,type InventoryVolatileV1} from "./🔁️inventory-rounds/🟦️.ts";
+import {journalCleanRowsV1,journalMembershipRecordsV1,readJournalAttestationV1,writeJournalAttestationV1,type JournalCleanV1,type JournalFeedV1,type JournalRowV1,type JournalRowsV1} from "./🗞️journal-clean/🟦️.ts";
 import {createStringSharingV1} from "./🪢️string-sharing/🟦️.ts";
 import {createMemoryReleaseV1} from "../../🧠️memory/🫧️release/🟨️.mjs";
 import {graphInventoryTextV1,graphRetryTextV1,graphSettleTextV1,graphDirtyTextV1,graphVolatileTextV1,membershipChangePathsV1,followedPathsV1,untoleratedFollowedPathsV1} from "./🧲️membership-follow/🟦️.ts";
 import {awaitPlannerQuietV1} from "./🔕️settle-quiet/🟦️.ts";
+import {createPlanPinV1,planPinRootsV1,planPinDeferredTextV1} from "./📌️plan-pin/🟦️.ts";
+import {fileURLToPath} from "node:url";
 import {observeOwnerWithRetryV1,ownerWithheldTextV1,stableOwnerFailureHoldsV1} from "./🛟️owner-isolation/🟦️.ts";
 import {readAdmissionMemoV1,writeAdmissionMemoV1,packAdmissionMemoV1,ownersOfAdmissionMemoV1} from "./🧠️admission-memo/🟦️.ts";
 import {seedFromSiblingMemosV1} from "./🌱️sibling-seed/🟦️.ts";
 import {createOwnerFactsPagesV1,ownerFactsResidentCharactersV1} from "./📚️owner-facts-pages/🟦️.ts";
 import {sharedPackedRowStoreV1} from "../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import {SLICE_RECYCLE_POLICY_V1} from "../../🧠️memory/♻️recycle/🟨️.mjs";
-import {describeCollectionV1,registerSliceCollectionsV1,sliceReadStepV1,sliceReadWaitStepV1} from "../../🧠️memory/📋️slice-report/🟨️.mjs";
+import {describeCollectionV1,registerSliceCollectionsV1,registerSliceReportSourceV1,sliceReadStepV1,sliceReadWaitStepV1} from "../../🧠️memory/📋️slice-report/🟨️.mjs";
 import sourceAuthoritySchema from "../../🧬️schema/📥️authority.json" with {type:"json"};
 import sliceReportSchema from "../../🧠️memory/📋️slice-report/🧬️schema/🔣️.json" with {type:"json"};
 import {loadSelectedThroughFleetV1} from "./🤝️selected-exchange/🔌️attempt/🟦️.ts";
@@ -54,6 +57,7 @@ import {discoverBuildGraphV1} from "../🧭️discovery/🟦️.ts";
 import {generationHostV1,requireEqualBuildGraphsV1} from "../🕰️host/🟦️.ts";
 import {boundGenerationPinV1} from "../📍️pin/🟦️.ts";
 import {withBuildGraphStateV1,type BuildGraphCriticalV1} from "../🛑️custody/🟦️.ts";
+const PLAN_PIN_ROOTS_V1=planPinRootsV1(dirname(fileURLToPath(physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),2);
 
 
 type OwnerRegistryInvalidationV1={readonly kind:"invalidated";readonly reason:"owner-registry"};
@@ -64,9 +68,10 @@ const buildGraphErrorCodeV1=(error:unknown):unknown=>error!==null&&typeof error=
 
 const isOwnerRegistryInvalidationV1=(value:unknown):value is OwnerRegistryInvalidationV1=>value===ownerRegistryInvalidationV1;
 
-/** 🫧️ The release of resident memory between two owners (a pause between discoveries is harmless): a full collection and a shrink while the process holds far more than its live heap, at most once per declared interval, each said on the service log.
+/** 🫧️ The release of memory between two owners, at the end of a settle round and before a seal (a pause there is harmless): a full collection and a shrink while the process holds far more than its live heap, or while the late-freed external memory is a large share of its footprint, at most once per declared interval, each said on the service log with what it freed and counted in the slice report (`release`).
  * @see ../../🧠️memory/🫧️release/🟨️.mjs */
 const memoryReleaseV1=createMemoryReleaseV1({report:row=>{process.stderr.write("[slice-release] "+JSON.stringify(row)+"\n");}});
+registerSliceReportSourceV1("release",()=>memoryReleaseV1.stats());
 
 /** 🕯️ The admission facts of the owners this process observed, each with the rows that observation consumed: a later attempt of the same read asks for the same owner again, and a memo whose rows still hold answers without observing it, so one edit re-observes the owners whose rows it touched and no others.
  * @see ../../🧪️tests/🕸️graph/🩹️repair-rounds */
@@ -94,28 +99,29 @@ function forgetOwnerFactV1(key:string):void{
  * @see ./🤝️selected-exchange/🔌️attempt/🟦️.ts */
 export const selectedAdmissionFactsV1={
   suffixes(scope:string):string[]{const prefix=scope+"\0"+loadedGraphAdmissionFormatV1+"\0";return [...ownerFactsMemoV1.keys()].filter(key=>key.startsWith(prefix)).map(key=>key.slice(prefix.length));},
-  entries(scope:string):readonly {suffix:string;readonly facts:unknown;rows:readonly unknown[]}[]{const prefix=scope+"\0"+loadedGraphAdmissionFormatV1+"\0";return [...ownerFactsMemoV1].filter(([key])=>key.startsWith(prefix)).map(([key,entry])=>({suffix:key.slice(prefix.length),get facts(){return ownerFactsPagesV1.facts(entry);},get rows(){return entry.rows;}}));},
+  entries(scope:string):readonly {suffix:string;readonly facts:unknown;rows:readonly unknown[];readonly ids:Uint32Array|undefined;factsText():string|undefined}[]{const prefix=scope+"\0"+loadedGraphAdmissionFormatV1+"\0";return [...ownerFactsMemoV1].filter(([key])=>key.startsWith(prefix)).map(([key,entry])=>({suffix:key.slice(prefix.length),get facts(){return ownerFactsPagesV1.facts(entry);},get rows(){return entry.rows;},get ids(){return ownerFactsPagesV1.rowIds(entry);},factsText(){return ownerFactsPagesV1.text(entry);}}));},
   seed(scope:string,suffix:string,facts:unknown,rows:readonly unknown[]):void{rememberOwnerFactsV1(scope+"\0"+loadedGraphAdmissionFormatV1+"\0"+suffix,{facts,rows:observationV1.shareObservationRowsV1((Object.isFrozen(rows)?[...rows]:rows) as unknown[])});}
 };
 
 /** 🪄️ Answers the admission facts of one owner from the memo while every row of its observation holds, and observes the owner (recording its rows apart) otherwise; the rows of a reused answer are retained by the capture around the caller, so the result stays held to what it rests on. An entry the caller already `trust`s (verified or observed earlier in the same follow-up of one read, whose final seal verifies every row again) answers without a second verification, so a restart of the inventory pays only for the owners that were forgotten.
  * @see ../../🧪️tests/🕸️graph/🩹️repair-rounds
  * @see ../../🧪️tests/🕸️graph/🩹️repair-rounds */
-export async function observeOwnerFactsMemoizedV1(input:{readonly key:string;readonly hold:(rows:readonly unknown[])=>Promise<boolean>;readonly observation:{readonly captureObservedSourceInputsV1:(compute:()=>Promise<unknown>,onFailure:never,includeAuthority:false)=>Promise<Readonly<{value:unknown;observations:readonly unknown[]}>>}&Pick<typeof observationV1,"retainObservedRowsV1">&Partial<Pick<typeof observationV1,"shareObservationRowsV1"|"withObservationRoundV1">>;readonly observe:()=>Promise<unknown>;readonly boundary?:(error:unknown)=>unknown;readonly recover?:()=>Promise<{readonly facts:unknown;readonly rows:readonly unknown[]}|undefined>;readonly persist?:(entry:{readonly facts:unknown;readonly rows:readonly unknown[]})=>void;readonly outcome?:(kind:"memo"|"checkpoint"|"discovery")=>void;readonly owner?:string;readonly aborted?:()=>boolean;readonly foreign?:(error:unknown)=>boolean;readonly onRetry?:Parameters<typeof observeOwnerWithRetryV1>[0]["onRetry"];readonly trust?:{has(entry:object):boolean;add(entry:object):void}}):Promise<unknown>{
+export async function observeOwnerFactsMemoizedV1(input:{readonly key:string;readonly hold:(rows:readonly unknown[])=>Promise<boolean>;readonly observation:{readonly captureObservedSourceInputsV1:(compute:()=>Promise<unknown>,onFailure:never,includeAuthority:false)=>Promise<Readonly<{value:unknown;observations:readonly unknown[]}>>}&Pick<typeof observationV1,"retainObservedRowsV1">&Partial<Pick<typeof observationV1,"shareObservationRowsV1"|"withObservationRoundV1">>;readonly observe:()=>Promise<unknown>;readonly boundary?:(error:unknown)=>unknown;readonly recover?:()=>Promise<{readonly facts:unknown;readonly rows:readonly unknown[]}|undefined>;readonly persist?:(entry:{readonly facts:unknown;readonly rows:readonly unknown[]})=>void;readonly outcome?:(kind:"memo"|"checkpoint"|"discovery",rows:readonly unknown[])=>void;readonly owner?:string;readonly aborted?:()=>boolean;readonly foreign?:(error:unknown)=>boolean;readonly onRetry?:Parameters<typeof observeOwnerWithRetryV1>[0]["onRetry"];readonly trust?:{has(entry:object):boolean;add(entry:object):void}}):Promise<unknown>{
   const memoized=ownerFactsMemoV1.get(input.key);
   if(memoized!==undefined&&(input.trust?.has(memoized)===true||await input.hold(memoized.rows))){
     let facts:unknown,readable=true;
     try{facts=ownerFactsPagesV1.facts(memoized);}catch{readable=false;forgetOwnerFactV1(input.key);}
-    if(readable){input.trust?.add(memoized);input.observation.retainObservedRowsV1(memoized.rows as never);input.outcome?.("memo");return facts;}
+    if(readable){input.trust?.add(memoized);input.observation.retainObservedRowsV1(memoized.rows as never);input.outcome?.("memo",memoized.rows);return facts;}
   }
   const recovered=await input.recover?.();
-  if(recovered!==undefined&&await input.hold(recovered.rows)){input.observation.shareObservationRowsV1?.(recovered.rows as never);rememberOwnerFactsV1(input.key,recovered);input.trust?.add(recovered);input.observation.retainObservedRowsV1(recovered.rows as never);input.outcome?.("checkpoint");return recovered.facts;}
+  if(recovered!==undefined&&await input.hold(recovered.rows)){input.observation.shareObservationRowsV1?.(recovered.rows as never);rememberOwnerFactsV1(input.key,recovered);input.trust?.add(recovered);input.observation.retainObservedRowsV1(recovered.rows as never);input.outcome?.("checkpoint",recovered.rows);return recovered.facts;}
   const observe=input.boundary===undefined?input.observe:async()=>{try{return await input.observe();}catch(error){let classified:unknown;try{classified=input.boundary!(error);}catch{classified=undefined;}throw classified??error;}},fresh=await observeOwnerWithRetryV1({owner:input.owner??input.key,attempt:onFailure=>{const discover=()=>input.observation.captureObservedSourceInputsV1(observe,onFailure as never,false);return input.observation.withObservationRoundV1===undefined?discover():input.observation.withObservationRoundV1(discover);},hold:input.hold,aborted:input.aborted,foreign:input.foreign,onRetry:input.onRetry}),entry={facts:fresh.value,rows:input.observation.shareObservationRowsV1?.(fresh.observations as never)??fresh.observations};
-  input.persist?.(entry);rememberOwnerFactsV1(input.key,entry);input.trust?.add(entry);input.outcome?.("discovery");return fresh.value;
+  input.persist?.(entry);rememberOwnerFactsV1(input.key,entry);input.trust?.add(entry);input.outcome?.("discovery",entry.rows);return fresh.value;
 }
 
 
 /** 🧹️ Forgets the memoized owner facts of `scope` whose rows name one of `paths` or the listing of its parent directory, so a member that vanished or changed type re-observes exactly the owners that read it; the answer is the number forgotten.
+ * @see ./🎯️moved-scope/🟦️.ts
  * @see ./🧪️tests/🧲️membership-follow */
 export function evictOwnerFactsReferencingV1(scope:string,paths:readonly string[]):number{
   return forgetOwnerFactsReferencingV1(scope,paths).length;
@@ -125,9 +131,9 @@ export function evictOwnerFactsReferencingV1(scope:string,paths:readonly string[
  * @see ./🔁️inventory-rounds/🟦️.ts */
 export function forgetOwnerFactsReferencingV1(scope:string,paths:readonly string[]):string[]{
   if(paths.length===0)return [];
-  const named=new Set(paths),listings=new Set(paths.map(path=>path.slice(0,Math.max(path.lastIndexOf("/"),path.lastIndexOf("\\")))));
+  const moved=movedRowRuleV1(paths);
   const prefix=scope+"\0"+loadedGraphAdmissionFormatV1+"\0";const forgotten:string[]=[];
-  for(const [key,entry] of [...ownerFactsMemoV1])if(key.startsWith(prefix)&&(ownerFactsPagesV1.references?.(entry,(kind,path)=>named.has(path)||(kind==="readdir"||kind==="readdirNames")&&listings.has(path))??entry.rows.some(row=>{const {kind,path}=row as {kind:string;path:string};return named.has(path)||(kind==="readdir"||kind==="readdirNames")&&listings.has(path);}))){forgetOwnerFactV1(key);forgotten.push(key.slice(prefix.length).split(" ")[0]!);}
+  for(const [key,entry] of [...ownerFactsMemoV1])if(key.startsWith(prefix)&&(ownerFactsPagesV1.references?.(entry,(kind,path)=>moved({kind,path}))??entry.rows.some(row=>moved(row as {kind:string;path:string})))){forgetOwnerFactV1(key);forgotten.push(key.slice(prefix.length).split(" ")[0]!);}
   return [...new Set(forgotten)];
 }
 
@@ -189,7 +195,7 @@ function createGraphInventoryAwaitReportV1(clock=()=>performance.now()){
 }
 
 /** 🎬️ Resolves one candidate while keeping every candidate's memory within its own finite attempt. */
-async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:{selection:BuildGraphSelectionV1;reuse?:boolean;sealedOnly?:boolean;takenMemo?:TakenMemoV1},registry?:BuildOwnerRegistryV1,scope?:string,critical:BuildGraphCriticalV1=work=>work()):Promise<BuildGraphV1|OwnerRegistryInvalidationV1|undefined> {
+async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:{selection:BuildGraphSelectionV1;reuse?:boolean;sealedOnly?:boolean;takenMemo?:TakenMemoV1;roundBudget?:RoundBudgetV1},registry?:BuildOwnerRegistryV1,scope?:string,critical:BuildGraphCriticalV1=work=>work()):Promise<BuildGraphV1|OwnerRegistryInvalidationV1|undefined> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);
   const invalidated=(reason:string,details:Record<string,unknown>={})=>{if(process.env.SEMIO_BUILD_TRACE_AUTHORITY==="true"){let diagnostic;try{diagnostic=buildGraphRetryDiagnosticV1(root,reason,details,path=>captureBoundedSourceRevisionV1(path,REVISION_POLICY_V1.maximumSourceBytes).sha256);}catch{diagnostic=buildGraphRetryDiagnosticV1(root,reason);}process.stderr.write("[graph-retry] "+JSON.stringify(diagnostic)+"\n");}else process.stderr.write("[graph-retry] "+JSON.stringify({version:1,reason,stale:((details.stale as {path:string}[]|undefined)??[]).map(row=>row.path)})+"\n");return undefined;};
   const phaseRows:{phase:string;milliseconds:number}[]=[],timing=(phase:string,started:number,details:Record<string,unknown>={})=>{const row={phase,milliseconds:Math.round(performance.now()-started),...details};phaseRows.push(row);if(process.env.SEMIO_BUILD_PROFILE_INPUTS==="1"||process.env.SEMIO_GRAPH_PHASES==="1")process.stderr.write("[graph-phase] "+JSON.stringify(row)+"\n");};
@@ -199,6 +205,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
   const selected=options.selection.kind!=="all",path=scope?join(dirname(buildGraphPathV1(root)),"selected",scope+".json"):buildGraphPathV1(root),authorityPath=scope?join(dirname(path),scope+".authority.json"):join(dirname(path),graphDeclarationV1("../🧬️schema/📣️publication.json").properties.authority.const);
   if(options.sealedOnly){if(selected)return undefined;try{if(!buildGraphProducerAuthorityV1(JSON.parse(await readFile(authorityPath,"utf8")),loadedGraphModuleAuthorityV1))return undefined;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"||error instanceof SyntaxError)return undefined;throw error;}}
   const check=()=>checkResourceLeaseControl(phaseControl);
+  const pinRoots=PLAN_PIN_ROOTS_V1,pin=createPlanPinV1(pinRoots);
   const observation=observationV1,[producer]=await sliceReadStepV1("module-load",()=>Promise.all([import("../📥️inference/🟨️.mjs"),import("../../../../🧪️test/📦️packages/🟦️typescript/🟨️.mjs"),import("../📥️inference/🛡️policy/🟨️.mjs")]));checkResourceLeaseControl(phaseControl);
   const memoPath=scope?join(dirname(path),scope+".admission.json"):"",forgottenFile=scope?join(dirname(path),scope+".forgotten.json"):"";
   let recovery:Promise<Awaited<ReturnType<typeof openOwnerCheckpointV1>>|undefined>|undefined,journalFeed:Promise<JournalFeedV1|undefined>|undefined;
@@ -221,7 +228,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
     let journal:JournalCleanV1|undefined,journalMemo:string|undefined;const usedSuffixes=new Set<string>();
     if(selected&&scope&&!followUp){
       const feed=await feedOf();journalMemo=lent!==undefined?await memoKeyOf(lent.observations.length):undefined;
-      if(feed!==undefined)journal=await journalCleanRowsV1({feed,root,read:()=>readJournalAttestationV1(attestationFile),write:value=>writeJournalAttestationV1(attestationFile,value),signal:invocation?.control.signal},journalMemo,(lent?.observations??[]) as readonly JournalRowV1[]);
+      if(feed!==undefined)journal=await journalCleanRowsV1({feed,root,read:()=>readJournalAttestationV1(attestationFile),write:value=>writeJournalAttestationV1(attestationFile,value),signal:invocation?.control.signal},journalMemo,(lent?.observations??[]) as unknown as JournalRowsV1);
     }
     if(lent!==undefined&&scope!==undefined){
       report.count({observations:lent.observations.length});report.begin("memo-seed");
@@ -236,7 +243,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
     if(selected)timing("admission-memo",started,{hit:remembered!==undefined});started=performance.now();
     if(remembered===undefined&&selected)report.begin("scoped-discovery",{completedOwners:0});
     const checkpoint=remembered===undefined&&selected&&scope?await checkpointForScope():undefined;
-    const vouch=checkpoint===undefined?undefined:await feedOf().then(feed=>feed===undefined?undefined:openOwnerVouchV1({feed:feed as never,root,file:join(dirname(path),scope+".vouched.json"),key:scope+"\0"+loadedGraphAdmissionFormatV1,signal:invocation?.control.signal}),()=>undefined);
+    const vouch=checkpoint===undefined?undefined:await feedOf().then(feed=>feed===undefined?undefined:openOwnerVouchV1({feed:feed as never,root,file:join(dirname(path),"owners.vouched.json"),key:loadedGraphAdmissionFormatV1,signal:invocation?.control.signal}),()=>undefined);
     if(vouch!==undefined)process.stderr.write("[owner-vouch] "+JSON.stringify({version:1,phase:"open",...vouch.counts()})+"\n");
     invocation?.control.signal.addEventListener("abort",()=>{try{checkpoint?.flush(true);}catch{}try{vouch?.flush();}catch{}},{once:true});
     const captured=remembered!==undefined?{value:remembered.admission as unknown,observations:remembered.observations}:selected?await observation.captureObservedSourceInputsV1(()=>observation.settleObservedComputationV1(async()=>{
@@ -262,11 +269,11 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
         try{
           const facts=await observeOwnerFactsMemoizedV1({
             key,owner:owner.name,aborted:()=>invocation?.control.signal.aborted===true,foreign:error=>untoleratedFollowedPathsV1(root,error,volatile).length>0,onRetry:event=>{process.stderr.write("[graph-owner-retry] "+JSON.stringify({version:1,...event})+"\n");},
-            hold:rows=>{lookup.stage("memo-check");return vouched.hold(rows as never);},
+            hold:rows=>{lookup.stage("memo-check");return pin.hold(rows,checked=>vouched.hold(checked as never));},
             observation,
             recover:()=>checkpoint?.read(suffix)??Promise.resolve(undefined),
             persist:entry=>checkpoint?.save(suffix,entry),
-            outcome:kind=>{report.outcome(kind);vouched.outcome();},
+            outcome:(kind,rows)=>{report.outcome(kind);vouched.outcome(rows as never);},
             trust:{has:entry=>trust.current.has(entry),add:entry=>trust.current.add(entry)},
             boundary:error=>staleOwnerManifestFailureV1(error,{root,registry:registry!,owner:owner.name})??producer.ownerBoundaryFailureV1(error,{workspaceRoot:root,fallback:join(root,owner.manifest)}),
             observe:()=>{lookup.stage("discovery");return discoverThrough(owner,targets,inputs,lookup,priorRows);},
@@ -275,7 +282,8 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
         }finally{lookup.end();}
       };
       return closeBuildOwnerAdmissionV1(options.selection,registry!,(owner,targets,inputs)=>run({owner,targets,inputs}) as never,failure=>{process.stderr.write("[graph-owner] "+JSON.stringify({version:1,owners:failure.error.owners,needed:failure.needed,text:failure.needed?failure.error.text:ownerWithheldTextV1(failure.owner,failure.error)})+"\n");},(name,target)=>{const manifest=registry!.owners.find(owner=>owner.name===name)?.manifest;if(manifest===undefined||!manifest.endsWith(".json"))return undefined;try{const targets=(JSON.parse(observation.observedFs.readFileSync(join(root,manifest),"utf8")) as {targets?:Record<string,unknown>}).targets;return targets===undefined?undefined:Object.hasOwn(targets,target);}catch{return undefined;}},summary=>{report.count({admittedOwners:summary.owners});process.stderr.write("[graph-closure] "+JSON.stringify({version:1,...summary})+"\n");},()=>farm?.ready()===true?farm.size:0);
-    },{signal:invocation?.control.signal,onRound:async event=>{
+    },{signal:invocation?.control.signal,pinned:pin.pinned,onRound:async event=>{
+      memoryReleaseV1.settled();
       const paths=event.paths??[],settled=event.settled===true,evicted=!settled&&scope?evictOwnerFactsReferencingV1(scope,paths):0,first=paths.slice(0,5).map(path=>path.startsWith(root)?path.slice(root.length+1):path);
       if(paths.length>0)process.stderr.write("[graph-settle] "+JSON.stringify({version:1,round:event.round,settled,paths:paths.length,first,evicted,text:graphSettleTextV1(event.round,paths.length,first.slice(0,3),evicted,settled)})+"\n");
       if(!settled&&paths.length===0)trust.current=new WeakSet();
@@ -285,12 +293,12 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
     if(vouch!==undefined)process.stderr.write("[owner-vouch] "+JSON.stringify({version:1,phase:"end",...vouch.counts(),...report.outcomes(),journal:journal?.counts()??null})+"\n");
     const owners=report.outcomes(),unchanged=storedAdmission!==undefined&&owners.discovery===0&&owners.checkpoint===0&&JSON.stringify(captured?.value)===JSON.stringify(storedAdmission);
     if(remembered===undefined&&selected&&scope&&captured!==undefined&&!followUp&&!unchanged){
-      checkpoint?.flush();
+      checkpoint?.flush();memoryReleaseV1.settled();
       report.count({observations:captured.observations.length});report.begin("memo-publish",{observations:captured.observations.length});
       if(invocation)checkScriptInvocation(invocation);let published:boolean|undefined;
-      try{published=await writeAdmissionMemoV1(memoPath,packAdmissionMemoV1({format:loadedGraphAdmissionFormatV1,scope,admission:candidate as BuildOwnerAdmissionV1,observations:captured.observations,owners:selectedAdmissionFactsV1.entries(scope).filter(entry=>usedSuffixes.has(entry.suffix))}),graphSnapshotPolicyV1.maximumSnapshotBytes);}catch(error){if(invocation)checkScriptInvocation(invocation);}
+      try{published=await writeAdmissionMemoV1(memoPath,packAdmissionMemoV1({format:loadedGraphAdmissionFormatV1,scope,admission:candidate as BuildOwnerAdmissionV1,observations:captured.observations,owners:selectedAdmissionFactsV1.entries(scope).filter(entry=>usedSuffixes.has(entry.suffix)),store:sharedPackedRowStoreV1()}),graphSnapshotPolicyV1.maximumSnapshotBytes);}catch(error){if(invocation)checkScriptInvocation(invocation);process.stderr.write("[graph-memo] "+JSON.stringify({version:1,published:false,reason:String((error as Error)?.message??error).slice(0,200)})+"\n");}
+      if(published===false)process.stderr.write("[graph-memo] "+JSON.stringify({version:1,published:false,reason:"over the snapshot limit",limit:graphSnapshotPolicyV1.maximumSnapshotBytes})+"\n");
       if(published!==undefined)report.count({published});
-      if(published===true)vouch?.clear();
       if(published===true&&journal!==undefined){const key=await memoKeyOf(captured.observations.length);if(key!==undefined)await journal.seal(key,captured.observations as readonly JournalRowV1[]);}
       timing("admission-memo-write",started);
     }
@@ -309,12 +317,12 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
     const started=performance.now(),trust={current:new WeakSet<object>()},relative=(path:string)=>(path.startsWith(root)?path.slice(root.length+1):path).split("\\").join("/");
     let attemptStarted=performance.now(),note:{en:string;de:string}|undefined,report=createGraphInventoryAwaitReportV1(),attempts=0;
     const settled=await settleInventoryRoundsV1({
-      limits:{repairRounds:GRAPH_LIMITS_V1.repairRounds,volatileRounds:GRAPH_LIMITS_V1.inventoryVolatileRounds,inventoryRounds:GRAPH_LIMITS_V1.inventoryRounds},orNothing,lenient:true,
+      limits:{repairRounds:GRAPH_LIMITS_V1.repairRounds,volatileRounds:GRAPH_LIMITS_V1.inventoryVolatileRounds,inventoryRounds:GRAPH_LIMITS_V1.inventoryRounds},orNothing,lenient:true,pinned:pin.pinned,
       attempt:async(round,volatile,lenient)=>{
         attempts=round;report=createGraphInventoryAwaitReportV1();attemptStarted=performance.now();
         const value=await sliceReadStepV1("inventory",()=>inventory(report,round>1,trust,new Set([...volatile].map(relative)),lenient?path=>{(volatile as Set<string>).add(join(root,path));}:undefined),{round:++inventoryAttempts},()=>({...report.read(),...(note&&{note})}));
         if(round>1)process.stderr.write("[graph-inventory] "+JSON.stringify({version:1,round,elapsedMilliseconds:Math.round(performance.now()-started),...report.outcomes(),text:graphInventoryTextV1(round,report.outcomes(),Math.round(performance.now()-started))})+"\n");
-        return value;
+        memoryReleaseV1.settled();return value;
       },
       follow:error=>{const membership=buildGraphErrorCodeV1(error)==="BUILD_MEMBERSHIP_CHANGED";return {membership,paths:membership?membershipChangePathsV1(root,error):followedPathsV1(root,error)};},
       forget:paths=>scope?forgetOwnerFactsReferencingV1(scope,paths):[],
@@ -346,11 +354,12 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
     }
     timing("source-authority-schema",phaseStarted,{admitted:cachedObservations!==undefined});phaseStarted=performance.now();const factsHold=cachedObservations!==undefined&&await sliceReadStepV1("receipt-check",()=>buildGraphSourceFactsHoldV1(cachedObservations!,invocation));timing("source-authority-facts",phaseStarted,{holds:factsHold});
     if(factsHold){
-      phaseStarted=performance.now();const source=await readFile(path,"utf8");timing("graph-file-read",phaseStarted,{bytes:Buffer.byteLength(source)});phaseStarted=performance.now();const digest=createHash("sha256").update(source).digest("hex");timing("graph-content-hash",phaseStarted);if(digest===cachedReceipt.graph){const graph=await image(source);if(selected&&JSON.stringify(graph.admission?.selection)!==JSON.stringify(options.selection))throw Error("Original selected publication scope differs");if(await buildGraphSourceFactsHoldV1([...initial.observations,...cachedObservations!],invocation))return graph;}
+      phaseStarted=performance.now();const source=await readFile(path,"utf8");timing("graph-file-read",phaseStarted,{bytes:Buffer.byteLength(source)});phaseStarted=performance.now();const digest=createHash("sha256").update(source).digest("hex");timing("graph-content-hash",phaseStarted);if(digest===cachedReceipt.graph){const graph=await image(source);if(selected&&JSON.stringify(graph.admission?.selection)!==JSON.stringify(options.selection))throw Error("Original selected publication scope differs");if(Array.isArray(initial.observations)?await buildGraphSourceFactsHoldV1([...initial.observations,...cachedObservations!],invocation):await buildGraphSourceFactsHoldV1(initial.observations,invocation)&&await buildGraphSourceFactsHoldV1(cachedObservations!,invocation))return graph;}
     }
   }catch(error){const code=buildGraphErrorCodeV1(error);if(code!=="ENOENT"&&code!=="closure-missing")throw error;check();}
   if(options.sealedOnly)return undefined;
   let captured!:{value:BuildGraphV1;observations:readonly unknown[]};
+  let capturedBasis:Basis|undefined;
   const reuse=createPassReuseV1(options.takenMemo===undefined?{}:{memo:options.takenMemo});
   const leanBasis=(value:Basis):Basis=>({...value,observations:[]}),admissionDigests=new WeakMap<object,string>(),admissionDigest=(value:Basis)=>{const key=value.admission as object|undefined;if(key===undefined)return "";let digest=admissionDigests.get(key);if(digest===undefined){digest=createHash("sha256").update(JSON.stringify(key)).digest("hex");admissionDigests.set(key,digest);}return digest;};
   let basis=leanBasis(initial as Basis),failedFacts:unknown[]=[],failedAuthority:unknown[]=[];initial=undefined as never;
@@ -363,38 +372,60 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
     return discoverBuildGraphV1(root,options.selection,registry!,invocation,phaseControl,on.files,on.admission,true,reuse.memo);
   },(rows:unknown[],authority:unknown[])=>{failedFacts=rows;failedAuthority=authority;});
   type Basis=Exclude<Awaited<ReturnType<typeof inventory>>,OwnerRegistryInvalidationV1>;
-  const stale:{kind:string;path:string;fact:unknown}[]=[];let moved:string[]=[],staleCount=0,rounds=reuse.carried.round,previousStale="",refreshedSignature="",membershipMoved=false,admissionMoved=false;
-  const collect=(row:{kind:string;path:string;fact:unknown})=>{staleCount++;if(stale.length<GRAPH_LIMITS_V1.sealStalePaths)stale.push(row);},sameAdmission=(left:Basis,right:Basis)=>!selected||admissionDigest(left)===admissionDigest(right);
-  const followed=(current:Awaited<ReturnType<typeof inventory>>|undefined)=>{rounds++;if(current!==undefined&&!isOwnerRegistryInvalidationV1(current))basis=leanBasis(current);};
+  const stale:{kind:string;path:string;fact:unknown}[]=[];let moved:string[]=[],staleCount=0,rounds=Math.max(reuse.carried.round,options.roundBudget?.used??0),previousStale="",refreshedSignature="",membershipMoved=false,admissionMoved=false;
+  const deferred:{kind:string;path:string;fact:unknown}[]=[];let deferredCount=0;
+  const collect=(row:{kind:string;path:string;fact:unknown})=>{if(pin.pinned(row.path)){deferredCount++;if(deferred.length<GRAPH_LIMITS_V1.sealStalePaths)deferred.push(row);return;}staleCount++;if(stale.length<GRAPH_LIMITS_V1.sealStalePaths)stale.push(row);},sameAdmission=(left:Basis,right:Basis)=>!selected||admissionDigest(left)===admissionDigest(right);
+  const verify=async(rows:readonly unknown[],round:number)=>{
+    deferred.length=0;deferredCount=0;
+    let holds=await sliceReadStepV1("facts-hold",()=>buildGraphSourceFactsHoldV1(rows,invocation,collect),{round});
+    if(!holds&&staleCount===0&&deferredCount>0){deferred.length=0;deferredCount=0;holds=await sliceReadStepV1("facts-hold",()=>buildGraphSourceFactsHoldV1(rows,invocation,collect,undefined,false,true),{round});}
+    return holds||staleCount===0&&deferredCount>0;
+  };
+  const followed=(current:Awaited<ReturnType<typeof inventory>>|undefined)=>{rounds++;if(options.roundBudget)options.roundBudget.used=Math.max(options.roundBudget.used,rounds);if(current!==undefined&&!isOwnerRegistryInvalidationV1(current))basis=leanBasis(current);};
+  const sealAtRegistryMoveV1=async()=>{
+    if(captured===undefined||followBoundV1({round:rounds,limit:GRAPH_LIMITS_V1.repairRounds,sealable:true})!=="seal")return false;
+    basis=capturedBasis!;stale.length=0;staleCount=0;await verify(captured.observations,rounds+1);membershipMoved=true;admissionMoved=false;
+    process.stderr.write("[graph-repair] "+JSON.stringify({round:rounds+1,registry:"moved",sealed:true,staleCount})+"\n");return true;
+  };
   for(;;){
-    stale.length=0;staleCount=0;reuse.boundary({round:rounds,moved});moved=[];
+    stale.length=0;staleCount=0;deferred.length=0;deferredCount=0;reuse.boundary({round:rounds,moved});moved=[];
     let produced:Awaited<ReturnType<typeof discoverOnce>>;
     try{produced=await sliceReadStepV1("owners-round",()=>discoverOnce(basis),{round:rounds+1});}catch(error){
       if(invocation)checkScriptInvocation(invocation);if(buildGraphErrorCodeV1(error)==="BUILD_AUTHORITY_CHANGED")throw error;
       observation.requirePinnedImplementationFactsV1(failedFacts as readonly observationV1.SourceObservationV1[],invocation?.control.signal);
       const current=await settledInventory(true);if(current!==undefined&&isOwnerRegistryInvalidationV1(current))throw error;
-      const holds=await sliceReadStepV1("facts-hold",()=>buildGraphSourceFactsHoldV1(failedFacts,invocation,collect),{round:rounds+1});
-      if(stableOwnerFailureHoldsV1(error,holds)||holds&&current!==undefined&&current.digest===basis.digest&&sameAdmission(basis,current)||rounds>=GRAPH_LIMITS_V1.repairRounds)throw error;
+      const holds=await verify(failedFacts,rounds+1);
+      if(stableOwnerFailureHoldsV1(error,holds)||holds&&current!==undefined&&current.digest===basis.digest&&sameAdmission(basis,current))throw error;
+      const bound=followBoundV1({round:rounds,limit:GRAPH_LIMITS_V1.repairRounds,sealable:captured!==undefined});
+      if(bound==="fail")throw error;
+      if(bound==="seal"){
+        basis=capturedBasis!;stale.length=0;staleCount=0;await verify(captured.observations,rounds+1);
+        membershipMoved=current===undefined||current.digest!==basis.digest;admissionMoved=current!==undefined&&!sameAdmission(basis,current);
+        process.stderr.write("[graph-repair] "+JSON.stringify({round:rounds+1,failure:true,sealed:true,staleCount,membershipMoved,admissionMoved,cause:String((error as Error)?.message??error).slice(0,200)})+"\n");break;
+      }
       process.stderr.write("[graph-repair] "+JSON.stringify({round:rounds+1,failure:true,stale:stale.map(row=>row.path)})+"\n");moved=[...stale.map(row=>row.path),...followedPathsV1(root,error)];if(scope){evictOwnerFactsReferencingV1(scope,moved);await forgetPersistedPathsV1(forgottenFile,moved);}followed(current);continue;
     }
-    if(isOwnerRegistryInvalidationV1(produced.value)){invalidated("owner-registry",{before:basis.digest});return produced.value;}
+    if(isOwnerRegistryInvalidationV1(produced.value)){if(await sealAtRegistryMoveV1())break;invalidated("owner-registry",{before:basis.digest});return produced.value;}
     if(rounds===0)timing("graph-original-inference",phaseStarted,{observations:produced.observations.length});
     observation.requirePinnedImplementationFactsV1(produced.observations,invocation?.control.signal);
     const current=await settledInventory(true);
-    if(current!==undefined&&isOwnerRegistryInvalidationV1(current)){invalidated("owner-registry",{before:basis.digest});return current;}
-    const observed=distinctObservationRowsV1((current?.observations??[]) as readonly observationV1.SourceObservationV1[],produced.observations),holds=await sliceReadStepV1("facts-hold",()=>buildGraphSourceFactsHoldV1(observed,invocation,collect),{round:rounds+1});
+    if(current!==undefined&&isOwnerRegistryInvalidationV1(current)){if(await sealAtRegistryMoveV1())break;invalidated("owner-registry",{before:basis.digest});return current;}
+    const observed=distinctObservationRowsV1((current?.observations??[]) as readonly observationV1.SourceObservationV1[],produced.observations),holds=await verify(observed,rounds+1);
     membershipMoved=current===undefined||current.digest!==basis.digest;admissionMoved=current!==undefined&&!sameAdmission(basis,current);
     captured={value:produced.value as BuildGraphV1,observations:observed};
+    capturedBasis=basis;
     if(holds&&!membershipMoved&&!admissionMoved)break;
+    const pinnedDrift=deferredCount>0||(current?.volatile?.paths??[]).some(each=>pin.pinned(join(root,each)));
+    if(pinnedDrift&&staleCount===0){const paths=[...new Set([...deferred.map(row=>row.path),...(current?.volatile?.paths??[]).map(each=>join(root,each)).filter(pin.pinned)])],text=planPinDeferredTextV1(paths,new Set(deferred.map(row=>row.path)).size,root);process.stderr.write("[graph-pin] "+JSON.stringify({version:1,round:rounds+1,paths:paths.length,first:paths.slice(0,5).map(each=>each.slice(root.length+1)),membershipMoved,admissionMoved,text})+"\n");break;}
     const signature=JSON.stringify(stale.map(row=>[row.path,row.fact]).sort());
     if(staleCount>0&&!membershipMoved&&!admissionMoved&&signature===previousStale){
       if(refreshedSignature!==signature){refreshedSignature=signature;moved=stale.map(row=>row.path);if(scope){evictOwnerFactsReferencingV1(scope,moved);await forgetPersistedPathsV1(forgottenFile,moved);}process.stderr.write("[graph-retry] "+JSON.stringify({version:1,reason:"refresh-facts",stale:stale.slice(0,8).map(row=>row.path),staleCount})+"\n");followed(current);continue;}
       process.stderr.write("[graph-retry] "+JSON.stringify({version:1,reason:"unrefreshed-facts",stale:stale.map(row=>row.path)})+"\n");throw observation.staleSourceFactsErrorV1(stale);
     }
-    if(rounds>=GRAPH_LIMITS_V1.repairRounds)break;
+    if(followBoundV1({round:rounds,limit:GRAPH_LIMITS_V1.repairRounds,sealable:true})==="seal")break;
     previousStale=signature;const repairStarted=performance.now();process.stderr.write("[graph-repair] "+JSON.stringify({round:rounds+1,stale:stale.slice(0,8).map(row=>row.path),staleCount,membershipMoved,admissionMoved})+"\n");moved=stale.map(row=>row.path);if(scope){evictOwnerFactsReferencingV1(scope,moved);await forgetPersistedPathsV1(forgottenFile,moved);}followed(current);timing("graph-repair",repairStarted,{round:rounds,holds});
   }
-  const verdict=sealVerdictV1({rounds,staleCount,stale,membershipMoved,admissionMoved,projects:captured.value.projects as never,rows:captured.observations as never});
+  const verdict=sealVerdictV1({rounds,staleCount:staleCount+deferredCount,stale:[...stale,...deferred],membershipMoved,admissionMoved,projects:captured.value.projects as never,rows:captured.observations as never});
   reportSealV1(verdict);process.stderr.write("[graph-seal] "+JSON.stringify({version:1,mode:verdict.mode,rounds,sealedWithLaterChanges:verdict.sealedWithLaterChanges,laterChangedOwners:verdict.laterChangedOwners,membershipMoved,admissionMoved,owners:Object.keys(verdict.owners).length})+"\n");
   const publishStarted=performance.now(),compact=captured.value,source=JSON.stringify(compact),digest=createHash("sha256").update(source).digest("hex"),authorityHead=JSON.stringify({version:sourceAuthoritySchema.properties.version.const,module:loadedGraphModuleAuthorityV1,membership:basis.digest,graph:digest,seal:verdict}).slice(0,-1)+',"observations":',authority=authorityHead+encodeAuthorityObservationsV1(captured.observations as readonly observationV1.SourceObservationV1[],graphSnapshotPolicyV1.maximumSnapshotBytes-Buffer.byteLength(authorityHead)-1,check)+"}";timing("graph-serialize",publishStarted,{graphBytes:Buffer.byteLength(source),authorityBytes:Buffer.byteLength(authority)});if(Buffer.byteLength(source)>graphSnapshotPolicyV1.maximumSnapshotBytes||Buffer.byteLength(authority)>graphSnapshotPolicyV1.maximumSnapshotBytes)throw Error("Build graph cache exceeds its finite publication limit: "+Buffer.byteLength(source)+" graph bytes, "+Buffer.byteLength(authority)+" authority bytes, "+graphSnapshotPolicyV1.maximumSnapshotBytes+" allowed");await mkdir(dirname(path),{recursive:true});const expandStarted=performance.now(),graph=readBuildGraphV1(await sliceReadStepV1("seal",()=>portableInputs(root,compact,invocation,phaseControl)));timing("graph-expansion",expandStarted);
   const temporary=path+"."+randomUUID(),receipt=authorityPath+"."+randomUUID();try{await sliceReadStepV1("seal",async()=>{await writeFile(temporary,source,{flag:"wx"});await writeFile(receipt,authority,{flag:"wx"});});if(invocation)checkScriptInvocation(invocation);timing("graph-publication",publishStarted);process.stderr.write("[graph-phase] "+JSON.stringify({summary:phaseRows.map(row=>[row.phase,row.milliseconds])})+"\n");await sliceReadStepV1("seal",()=>critical(async()=>{await rename(temporary,path);await rename(receipt,authorityPath);}));}finally{await Promise.all([rm(temporary,{force:true}),rm(receipt,{force:true})]);}
@@ -424,7 +455,7 @@ export {pendingOwnerRootsV1,vanishedOwnerRootsV1,adoptPendingBuildOwnersV1} from
 /** 🕸️ Loads the graph and follows the owner registry when inference started before a peer added, moved or removed a native owner.
  * @see ./🧭️registry-follow/🟦️.ts */
 export async function loadBuildGraphV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:BuildGraphLoadOptionsV1):Promise<BuildGraphV1> {
-  const attempt=(carried?:{readonly takenMemo:TakenMemoV1})=>loadBuildGraphOnceV1(root,invocation,phaseControl,carried===undefined?options:{...options,takenMemo:carried.takenMemo});
+  const attempt=(carried?:RegistryCarryV1)=>loadBuildGraphOnceV1(root,invocation,phaseControl,carried===undefined?options:{...options,takenMemo:carried.takenMemo,roundBudget:carried.budget});
   if(options.reuse)return attempt();
   return settleOwnerRegistryV1(root,attempt,{aborted:()=>invocation?.control.signal.aborted===true,say:line=>{process.stderr.write(line);}});
 }
@@ -469,13 +500,13 @@ function requireSelectedSubgraphV1(slice:BuildGraphV1,selected:BuildGraphV1):voi
 }
 
 
-type BuildGraphLoadOptionsV1={selection:BuildGraphSelectionV1;reuse?:boolean;baseline?:boolean;takenMemo?:TakenMemoV1;onStats?:(stats:GenerationLoadStatsV1)=>void;graph?:{policy?:"fresh"|"current";closure?:readonly string[];sealedOnly?:boolean;lean?:boolean;compact?:boolean;externalInputs?:readonly string[]}};
+type BuildGraphLoadOptionsV1={selection:BuildGraphSelectionV1;reuse?:boolean;baseline?:boolean;takenMemo?:TakenMemoV1;roundBudget?:RoundBudgetV1;onStats?:(stats:GenerationLoadStatsV1)=>void;graph?:{policy?:"fresh"|"current";closure?:readonly string[];sealedOnly?:boolean;lean?:boolean;compact?:boolean;externalInputs?:readonly string[]}};
 
 
 /** 🕸️ Loads the graph with the strict self-checks of the loaded implementation; the generation path runs pinned and completes with what it loaded. A moved owner registry is adopted (the authority snapshot is dropped and the registry read once more, its owners are inferred or served by their own records) and never ends the read: under the pin the next registry read is fixed again, so the loop has no count to give up at and ends with the first candidate that holds. */
 async function loadBuildGraphUnpinnedV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:BuildGraphLoadOptionsV1):Promise<BuildGraphV1> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);checkScriptInvocation(invocation);
-  options={...options,selection:readBuildGraphSelectionV1(options.selection)};
+  options={...options,selection:readBuildGraphSelectionV1(options.selection),roundBudget:options.roundBudget??{used:0}};
   if(options.reuse)return withRepositoryBuildGraphPublicationV1(root,phaseControl,async graph=>{checkScriptInvocation(invocation);if(!graph.admission||JSON.stringify(readBuildGraphSelectionV1(graph.admission.selection))!==JSON.stringify(readBuildGraphSelectionV1(options.selection)))throw Error("Original selected build graph admission required");if(options.graph?.externalInputs!==undefined)requireBuildGraphExternalInputsV1(graph,options.graph.externalInputs);return graph;});
   if(!invocation)throw Error("Original build graph producer invocation required");
   if(options.selection.kind==="all"&&!options.baseline){

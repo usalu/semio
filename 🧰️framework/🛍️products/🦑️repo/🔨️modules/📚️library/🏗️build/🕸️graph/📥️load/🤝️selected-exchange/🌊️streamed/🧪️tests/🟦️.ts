@@ -40,3 +40,12 @@ test("a worker-size publication stays within its declared peak",()=>{
  expect(result.rows).toBeGreaterThanOrEqual(270_000);expect(result.entries).toBe(2_800);expect(result.references).toBeGreaterThanOrEqual(950_000);expect(result.graphMegabytes).toBeGreaterThanOrEqual(28);expect(result.blobs).toBeGreaterThanOrEqual(3);
  expect(result.addedMegabytes).toBeLessThanOrEqual(policy.peakMegabytes);
 },900_000);
+
+/** 🛑️ A cancelled publication writes nothing more: an aborted signal ends the stream before the next blob is put and rejects with the reason of the abort. */
+test("an aborted publication puts no further blob",async()=>{
+ const records=makeRecords(),machine=makeMachine({name:"a",count:6,records}),sealed=(await machine.read(undefined))!,controller=new AbortController();let puts=0;
+ const run=streamSelectedDocumentsV1({host:machine.host,sealed,ownerOf:ownerOfV1,signal:controller.signal,put:async()=>{puts++;controller.abort(Error("bound"));return true;}});
+ await expect(run).rejects.toThrow("bound");expect(puts).toBe(1);
+ const early=new AbortController();early.abort(Error("early"));let first=0;
+ await expect(streamSelectedDocumentsV1({host:machine.host,sealed,ownerOf:ownerOfV1,signal:early.signal,put:async()=>{first++;return true;}})).rejects.toThrow("early");expect(first).toBe(0);
+});

@@ -10,7 +10,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {createOwnerFactsPagesV1,type PagedOwnerEntryV1} from "../../../🕸️graph/📥️load/📚️owner-facts-pages/🟦️.ts";
 import {packAdmissionMemoV1,writeAdmissionMemoV1} from "../../../🕸️graph/📥️load/🧠️admission-memo/🟦️.ts";
-import {PACKED_ROW_LAW_V1 as law,createPackedRowStoreV1} from "../🟨️.mjs";
+import {PACKED_ROW_LAW_V1 as law,createPackedRowListBuilderV1,createPackedRowStoreV1,packRowListV1} from "../🟨️.mjs";
 import fixture from "./🧫️fixtures/🔣️.json";
 
 import {createArenaStringTableV1} from "../../../👁️observation/🔢️row-table/🟨️.mjs";
@@ -107,4 +107,29 @@ test("one distinct packed row costs less heap than the declared law and the pack
  expect(liveBytes).toBeGreaterThan(0);
  expect(packedObjects*1000).toBeLessThanOrEqual(law.maximumObjectsPerThousandRows*table.size());
  expect(packedObjects*law.minimumObjectShrinkFactor).toBeLessThanOrEqual(liveObjects);
+});
+
+test("a packed row list built row by row reads back every row byte-equal, in order, by position, by window and by walk, and holds four bytes per row",()=>{
+ const store=createPackedRowStoreV1(),rows=workspace(5,40,6).flatMap(owner=>owner.rows),builder=createPackedRowListBuilderV1(store);
+ for(const row of rows)builder.push(row.kind,row.path,row.fact);
+ const list=builder.finish();
+ expect(builder.size()).toBe(rows.length);expect(list.length).toBe(rows.length);
+ expect(list.ids.byteLength).toBe(rows.length*4);expect(new Set(list.ids).size).toBe(new Set(rows.map(row=>JSON.stringify(row))).size);
+ expect([...list].map(row=>JSON.stringify(row))).toEqual(rows.map(row=>JSON.stringify(row)));
+ expect(list.slice(3,9).map(row=>JSON.stringify(row))).toEqual(rows.slice(3,9).map(row=>JSON.stringify(row)));
+ expect(list.slice().length).toBe(rows.length);expect(list.slice(rows.length-2,rows.length+5).length).toBe(2);expect(list.slice(5,5)).toEqual([]);
+ for(const at of [0,1,7,rows.length-1]){expect(JSON.stringify(list.at(at))).toBe(JSON.stringify(rows[at]));expect(JSON.stringify(list.freshAt(at))).toBe(JSON.stringify(rows[at]));expect(list.kindAt(at)).toBe(rows[at]!.kind);expect(list.pathAt(at)).toBe(rows[at]!.path);}
+ expect(list.at(rows.length)).toBeUndefined();expect(list.at(-1)).toBeUndefined();expect(list.freshAt(rows.length)).toBeUndefined();expect(list.kindAt(-1)).toBeUndefined();
+ expect(list.at(2)).toBe(list.at(2));expect(list.freshAt(2)).not.toBe(list.freshAt(2));expect(list.slice(2,3)[0]).toBe(list.at(2));
+ expect(list.some((kind,path)=>kind==="readdir"&&path.endsWith("-1.ts"))).toBe(rows.some(row=>row.kind==="readdir"&&row.path.endsWith("-1.ts")));expect(list.some(()=>false)).toBe(false);
+ expect(JSON.stringify(list.rows())).toBe(JSON.stringify(rows));
+ const again=packRowListV1(store,rows)!;expect(Array.from(again.ids)).toEqual(Array.from(list.ids));
+ const empty=createPackedRowListBuilderV1(store).finish();expect(empty.length).toBe(0);expect([...empty]).toEqual([]);expect(empty.slice()).toEqual([]);
+});
+
+test("a packed row list of many rows grows its numbers by doubling and keeps the order across the growth",()=>{
+ const store=createPackedRowStoreV1(),builder=createPackedRowListBuilderV1(store);
+ for(let at=0;at<5000;at++)builder.push("exists","/w/"+at,at%2===0);
+ const list=builder.finish();expect(list.length).toBe(5000);
+ for(const at of [0,1023,1024,1025,4095,4096,4999])expect(list.pathAt(at)).toBe("/w/"+at);
 });

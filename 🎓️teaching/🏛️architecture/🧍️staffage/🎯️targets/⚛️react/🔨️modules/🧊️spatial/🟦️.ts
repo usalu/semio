@@ -76,7 +76,7 @@ export function scaleChoices(asset: Asset, language: Language): readonly ScaleCh
 /** 🔑️ What, when it changes, makes the model a new one: the pose or clip, the style, and the analytic settings of the thermal and structural looks. The scale, the view and the camera are not part of it: they select a scene and a variant of the one model. */
 export function modelKey(asset: Asset, request: SpatialRequest): string {
   const { query } = request;
-  const what = query.kind === "pose" ? ["pose", query.pose] : query.kind === "clip" ? ["clip", query.clip] : [query.kind];
+  const what = query.kind === "pose" ? ["pose", query.pose] : query.kind === "clip" ? ["clip", query.clip, query.space ?? "actor"] : [query.kind];
   return JSON.stringify([asset.id, request.style, what, request.environment ?? null, request.thermalQuantity ?? null, request.forceQuantity ?? null, request.range?.mode === "span" ? request.range.spanK : null, request.theme ?? null, request.scales ?? null]);
 }
 

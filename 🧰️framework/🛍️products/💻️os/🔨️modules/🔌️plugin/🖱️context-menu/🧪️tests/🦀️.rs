@@ -90,3 +90,53 @@ fn a_menu_resolves_declared_rows_and_reasons_in_the_callers_locale() {
         assert_eq!((rows[1].label.as_deref(), rows[1].disabled, rows[1].reason.as_deref(), rows[1].action.as_deref(), rows[1].destructive), (Some(label), Some(true), Some(because), Some("clearSelection"), Some(true)));
     }
 }
+
+/// 🎛️ Declared commands retain their localized presentation and dispatch payload.
+#[test]
+fn commands_resolve_and_carry_arguments() {
+    let case: serde_json::Value = serde_json::from_str(include_str!("command-cases.json")).unwrap();
+    let id = case["id"].as_str().unwrap();
+    let en = case["labels"]["en"].as_str().unwrap();
+    let de = case["labels"]["de"].as_str().unwrap();
+    let icon = case["icon"].as_str().unwrap();
+    let mut registry = AppActionRegistry::default();
+    registry.app_commands.insert(id.into(), CommandDefinition::new(id, LocalizedLabel::native(en, de), "object", icon, ActionKind::Mutation));
+    let args = &case["args"];
+    for (locale, label) in [(Locale::En, en), (Locale::De, de)] {
+        let rows = Menu::of(&registry, &ViewModel::new(locale, Terminology::Native)).command(id).command_args(id, DslValue::from(args)).destructive_command(id).build();
+        assert_eq!(rows.len(), 3);
+        for row in &rows {
+            assert_eq!((row.id.as_str(), row.label.as_deref(), row.icon.as_deref(), row.action.as_deref()), (id, Some(label), Some(icon), Some(id)));
+        }
+        assert_eq!(rows[0].args, None);
+        assert_eq!(rows[1].args, Some(DslValue::from(args)));
+        assert_eq!(rows[2].destructive, Some(true));
+    }
+}
+
+/// 🚫 Unknown declarations panic in debug and leave preceding rows untouched in release.
+#[test]
+fn unknown_rows_do_not_modify_the_previous_row() {
+    let registry = AppActionRegistry::default();
+    let axes = ViewModel::new(Locale::En, Terminology::Native);
+    for variant in 0..4 {
+        let build = || {
+            let menu = Menu::of(&registry, &axes).item(ContextMenuItemSpec { id: "prior".into(), ..Default::default() });
+            match variant {
+                0 => menu.destructive_command("unknown"),
+                1 => menu.destructive("unknown"),
+                2 => menu.checked("unknown", true),
+                _ => menu.command("unknown").disabled_because(&nothing_selected()),
+            }.build()
+        };
+        if cfg!(debug_assertions) {
+            let error = std::panic::catch_unwind(std::panic::AssertUnwindSafe(build)).unwrap_err();
+            let message = error.downcast_ref::<String>().map(String::as_str).or_else(|| error.downcast_ref::<&str>().copied()).unwrap();
+            assert!(message.contains(if variant == 0 || variant == 3 { "Menu::command: unknown command id" } else { "Menu::action: unknown action id" }));
+        } else {
+            let rows = build();
+            assert_eq!(rows.len(), 1);
+            assert_eq!((rows[0].id.as_str(), rows[0].destructive, rows[0].checked, rows[0].disabled), ("prior", None, None, None));
+        }
+    }
+}

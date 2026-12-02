@@ -85,7 +85,8 @@ async fn drive_inbound_request(runtime: &semio_plugin_reactor_lifecycle::life_in
         payload: request.as_bytes().to_vec(),
     };
     let budget = inbound_request_budget(cx);
-    semio_plugin_reactor_turn::poll_kernel(runtime, &mut Some(event), &mut None, None, budget, identity, cx).await.expect("one inbound-request turn").effects
+    let state=std::pin::pin!(semio_plugin_reactor_turn::ReactorTurnState::new());
+    semio_plugin_reactor_turn::poll_kernel(runtime, state.as_ref(), &mut Some(event), &mut None, None, budget, identity, cx).await.expect("one inbound-request turn").effects
 }
 
 /// ⚖️ LAW: every fixture row is answered by exactly one `Effect::Respond` carrying the SAME `req`, on

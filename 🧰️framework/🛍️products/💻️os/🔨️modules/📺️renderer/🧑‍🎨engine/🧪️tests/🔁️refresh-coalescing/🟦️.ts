@@ -7,9 +7,13 @@ import { type UiDirtyScope } from "@semio-tech/framework";
 import { panelViewContext } from "@semio-tech/framework-manifest/view-state-and-public-invocation";
 import { cleanup, render } from "@semio-tech/ui-react/test";
 import { describe, expect, it, vi } from "vitest";
+import Ajv2020 from "ajv/dist/2020";
+import { flatten, take } from "lodash";
+import refreshEffectSchema from "./🧫️fixtures/📐️effects.json";
+import refreshEffectCases from "./🧫️fixtures/🔣️effects.json";
 import { type UtilityNode } from "@semio-tech/framework";
 import { InterpretedUiNode, UiDocumentStore, applyUiRefreshResponseToCache, buildActiveUtilityByWindowId, buildUiRefreshRequest, groupUtilityNodesByCategory, mergeRecordPreservingIdentity, preserveJsonIdentity, createLatestAsyncDispatcher, createDirectionalAsyncDispatcher, createInFlightSkippingInterval, createCoalescingActionDispatcher, type UiRefreshCache, SyncAttachCard } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
-import { createUiRefreshCoalescerV1, mergeUiDirtyScopeV1 } from "../../🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { createUiRefreshCoalescerV1, mergeUiDirtyScopeV1, withUiRefreshEffectsV1 } from "../../🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { buildContractSnapshot, computeAccessibleName, noopAction } from "../🧰️engine-contract-helpers/🟦️.ts";
 
 it("keeps the interpreted canvas visible beneath expanded Actions chrome", () => {
@@ -776,4 +780,32 @@ it("buildUiRefreshRequest forwards per-window utility map on viewState without a
     applyUiRefreshResponseToCache(cache, { catalogue: { key: "catalogue", hash: "cat-hash" } });
     expect(cache.get("catalogue")).toEqual({ hash: "cat-hash", value });
   });
+});
+
+
+it("delivers each received refresh effect once after stale or failed passes, only to the live owner", async () => {
+  expect(new Ajv2020().compile(refreshEffectSchema)(refreshEffectCases)).toBe(true);
+  for (const row of refreshEffectCases) {
+    const delivered: string[] = [];
+    let cached = false;
+    let deliveries = 0;
+    const lane = createUiRefreshCoalescerV1<{ scope: UiDirtyScope }>(() => withUiRefreshEffectsV1<readonly string[]>(async capture => {
+      for (const [index, response] of row.responses.entries()) {
+        await Promise.resolve();
+        capture(response);
+        if (row.staleAfter === index) return;
+        if (row.throwsAfter === index) throw Error("slot failure");
+      }
+      cached = true;
+    }, batches => { deliveries++; if (row.ownerLive) delivered.push(...batches.flat()); }), (_owed, next) => next);
+    const pass = lane.request({ scope: { kind: "full" } });
+    if (row.throwsAfter === null) await pass;
+    else await expect(pass).rejects.toThrow("slot failure");
+    const stop = Math.min(row.staleAfter ?? row.responses.length - 1, row.throwsAfter ?? row.responses.length - 1);
+    const independent = row.ownerLive ? flatten(take(row.responses, stop + 1)) : [];
+    expect(independent, row.name).toEqual(row.expected);
+    expect(delivered, row.name).toEqual(independent);
+    expect(deliveries, row.name).toBe(1);
+    expect(cached, row.name).toBe(row.staleAfter === null && row.throwsAfter === null);
+  }
 });

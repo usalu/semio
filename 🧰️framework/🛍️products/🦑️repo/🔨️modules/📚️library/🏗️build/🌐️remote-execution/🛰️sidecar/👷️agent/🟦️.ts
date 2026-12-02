@@ -1,6 +1,7 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {cacheAreaHomeV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {availableParallelism,homedir,hostname,networkInterfaces} from "node:os";
 import {delimiter,join} from "node:path";
 import {refreshFleetCacheFactsV1,remoteCacheFetchV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
@@ -30,12 +31,14 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
  let child:ReturnType<typeof Bun.spawn>|undefined;
  const finished=(async():Promise<void>=>{
   if(context.environment[role==="graph"?"SEMIO_GRAPH_SERVER":role==="pool"?"SEMIO_OWNER_POOL":role==="spool"?"SEMIO_SPOOL":"SEMIO_READY"]==="off")return;
+  const store=context.environment.SEMIO_FLEET_STORE_ROOT;
+  if(role==="ready"&&store!==undefined&&store!=="")await storeGateV1.settle(store);
   let delay=1000,startedMs=Date.now();
   const statusFile=role==="ready"?readySilenceStatusFileV1(context.environment):undefined,watch=readySilenceChildWatchV1({...readySilencePolicyV1,silenceChildGraceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
   const beatFile=role==="ready"?readyBeatFileV1(machinePathV1(context.root,...readySilencePolicyV1.directory)):undefined;let busySaid=-Infinity;
   const watchdog=statusFile===undefined||beatFile===undefined?undefined:setInterval(()=>{
    const old=child;
-   if(old===undefined||signal.aborted)return;
+   if(old===undefined||signal.aborted||!storeGateV1.open(store))return;
    try{
     const status=JSON.parse(readFileSync(statusFile,"utf8")),now=Date.now(),decision=readyRestartDecisionV1({watch,status,beat:readReadyBeatV1(beatFile),pid:old.pid,nowMs:now,childStartedMs:startedMs,graceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
     if(decision.action==="busy"&&now-busySaid>=600_000){busySaid=now;context.write(`ready ${decision.notice} [record: ${status.state}/${status.stage??"-"}]`);}

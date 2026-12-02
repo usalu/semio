@@ -60,13 +60,13 @@ pub fn keybinding_unowned_text_v1(locale: &str, chord: &str, label: &str) -> Str
 impl<'ctx> ActionsCtx<'ctx> {
     /// 🚀️ Executes a staged action once (P2): validates required args, dispatches exactly one
     /// `ActionDescriptor` with the merged effective args, and keeps the staged values for tweak-and-
-    /// repeat. No-operations when the active utility gates actions or a required arg is still unset.
+    /// repeat. No-operations when the active utility gates this action or a required arg is still unset.
     pub fn execute_staged_action<'a>(&'a mut self, window_id: &'a str, action_id: &'a str) -> ShellTurn<'a, Result<(), String>> {
         shell_turn(async move {
             let Some(session) = self.docs.session.clone() else {
                 return Ok(());
             };
-            if !self.windows.actions_enabled_for_window(&session.app, window_id) {
+            if semio_renderer_wgpu_shell_window_actions::utility_gates_window_action(!self.windows.actions_enabled_for_window(&session.app, window_id), action_id) {
                 return Ok(());
             }
             let Some(action) = window_action_definition(&session.app, window_id, action_id).cloned() else {

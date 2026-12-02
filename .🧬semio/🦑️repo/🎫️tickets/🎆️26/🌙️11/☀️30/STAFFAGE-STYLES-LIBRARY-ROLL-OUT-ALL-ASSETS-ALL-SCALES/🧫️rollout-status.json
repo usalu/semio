@@ -1,0 +1,134 @@
+{
+  "cases": [
+    {
+      "name": "complete 3D-only availability",
+      "drawings": [
+        "50"
+      ],
+      "volumes": [
+        "50",
+        "500"
+      ],
+      "queue": [
+        "humans/example"
+      ],
+      "exit": 0,
+      "reviews": [
+        "done",
+        "report"
+      ]
+    },
+    {
+      "name": "missing 3D-only scale",
+      "drawings": [
+        "50"
+      ],
+      "volumes": [
+        "50"
+      ],
+      "queue": [
+        "humans/example"
+      ],
+      "exit": 1,
+      "reviews": [
+        "done",
+        "report"
+      ]
+    },
+    {
+      "name": "drawing at unavailable scale",
+      "drawings": [
+        "50",
+        "500"
+      ],
+      "volumes": [
+        "50",
+        "500"
+      ],
+      "queue": [
+        "humans/example"
+      ],
+      "exit": 1,
+      "reviews": [
+        "done",
+        "report"
+      ]
+    },
+    {
+      "name": "duplicate and stale queue entries",
+      "drawings": [
+        "50"
+      ],
+      "volumes": [
+        "50",
+        "500"
+      ],
+      "queue": [
+        "humans/example",
+        "humans/example",
+        "humans/stale"
+      ],
+      "exit": 1,
+      "reviews": [
+        "done",
+        "report"
+      ]
+    },
+    {
+      "name": "done marker without the report",
+      "drawings": [
+        "50"
+      ],
+      "volumes": [
+        "50",
+        "500"
+      ],
+      "queue": [
+        "humans/example"
+      ],
+      "exit": 1,
+      "reviews": [
+        "done"
+      ]
+    },
+    {
+      "name": "report without the done marker",
+      "drawings": [
+        "50"
+      ],
+      "volumes": [
+        "50",
+        "500"
+      ],
+      "queue": [
+        "humans/example"
+      ],
+      "exit": 1,
+      "reviews": [
+        "report"
+      ]
+    }
+  ],
+  "claimChunks": [
+    "01-humans",
+    "02-humans"
+  ],
+  "claims": [
+    {
+      "requested": "02-humans",
+      "expected": "02-humans"
+    },
+    {
+      "requested": "02-humans",
+      "expected": null
+    },
+    {
+      "requested": null,
+      "expected": "01-humans"
+    },
+    {
+      "requested": null,
+      "expected": null
+    }
+  ]
+}

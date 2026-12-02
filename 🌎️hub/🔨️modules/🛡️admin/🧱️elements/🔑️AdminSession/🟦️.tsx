@@ -133,8 +133,8 @@ export class AdminClient {
     return this.getJson<AdminPageV1<DocumentView>>(`/admin/api/documents?${query.toString()}`);
   }
 
-  events(cursor?: string): Promise<AdminPageV1<DirectoryEvent>> {
-    return this.getJson<AdminPageV1<DirectoryEvent>>(`/admin/api/events?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+  events(cursor?: string, signal?: AbortSignal): Promise<AdminPageV1<DirectoryEvent>> {
+    return this.getJson<AdminPageV1<DirectoryEvent>>(`/admin/api/events?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, signal);
   }
 
   createSpace(name: string, spaceKind: DirectorySpaceKind, visibility: DirectorySpaceVisibility): Promise<AdminIntentReceiptV1> {

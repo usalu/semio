@@ -1,9 +1,9 @@
 {
   "maximumAdmissionBytes": 262144,
   "aliasCount": 4,
-  "payloadBytes": [
-    8194,
-    65536
+  "coldPayloads": [
+    {"inputBytes":8194,"copiedBytes":0,"releasedBytes":8194},
+    {"inputBytes":65536,"copiedBytes":0,"releasedBytes":65536}
   ],
   "winnerCount": 1,
   "deniedReleaseBytes": 0,

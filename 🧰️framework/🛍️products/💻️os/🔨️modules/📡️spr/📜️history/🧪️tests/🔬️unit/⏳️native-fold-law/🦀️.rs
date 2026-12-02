@@ -56,3 +56,49 @@ fn retained_native_history_fold_obeys_the_neutral_law() {
     }
     }
 }
+
+/// 🧪️ Drives an empty Model member history under the original one-item lifecycle ceiling.
+#[test]
+fn empty_model_member_history_fold_makes_bounded_one_item_progress() {
+    use semio_framework_value::{ErasedSnapshotRetirement, retained_clone::RetainedCloneGrant};
+    let law: serde_json::Value = serde_json::from_str(include_str!("empty-member.json")).unwrap();
+    let text = |value: &serde_json::Value| value.as_str().unwrap().to_string();
+    let owner = law["owner"].as_array().unwrap();
+    let dialect = law["dialect"].as_array().unwrap();
+    let source = std::sync::Arc::new(HistoryLog {
+        doc_id: text(&law["documentId"]), schema: text(&law["schema"]),
+        composition: Some(HistoryComposition { owner: Some((text(&owner[0]), text(&owner[1]), text(&owner[2]))), dialect: Some((text(&dialect[0]), text(&dialect[1]), text(&dialect[2]))) }),
+        ..Default::default()
+    });
+    let copy = law["copyBytes"].as_u64().unwrap() as usize;
+    let cap = law["capacityBytes"].as_u64().unwrap() as usize;
+    let depth = law["depth"].as_u64().unwrap() as usize;
+    let mut job = HistoryLog::fold_job(source, protocol::HistoryShape::Document);
+    let mut reached = false;
+    let mut last = String::new();
+    let mut quoted_above_ceiling = false;
+    for turn in 0..law["maxTurns"].as_u64().unwrap() {
+        let quote = job.next_step_grant(1, copy).unwrap();
+        let funded = quote.maximum_copy_bytes > copy;
+        quoted_above_ceiling |= funded;
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy.max(quote.maximum_copy_bytes), maximum_capacity_bytes: cap.max(quote.maximum_capacity_bytes), maximum_release_bytes: (1 << 20).max(quote.maximum_release_bytes), maximum_depth: depth.max(quote.maximum_depth) };
+        let result = job.step(grant, copy, &mut || false).unwrap();
+        match result {
+            protocol::HistoryFoldJobStep::Pending { completed, progress, .. } => { assert!(progress.fits(grant)); last = format!("turn={turn} completed={completed} quote={quote:?} receipt={progress:?}"); },
+            protocol::HistoryFoldJobStep::Ready { value: (fold, transitions, order, conflicts), .. } => { assert!(fold.applied.is_empty() && fold.redo.is_empty() && transitions.is_empty() && order.is_empty() && conflicts.is_empty()); reached = true; break; },
+            protocol::HistoryFoldJobStep::Rejected { .. } => panic!("empty history fold refused: {:?}", job.rejection()),
+        }
+    }
+    if !reached {
+        job.request_cancel();
+        for _ in 0..10000 {
+            if job.terminal_is_empty() { break; }
+            let grant = job.next_step_grant(1, 1 << 20).unwrap();
+            let (turn, _) = semio_framework_value::AuthoringWallet::new(grant, 1 << 20).run_settled(grant, 1 << 20, |effect| job.close_step(grant.maximum_copy_bytes, effect)).unwrap().expect("funded fold cancellation");
+            turn.result.unwrap();
+        }
+    }
+    assert!(reached, "empty member history did not finish: {last}");
+    assert!(quoted_above_ceiling, "the fold must expose its indivisible copy demand beyond the page target");
+    assert!(job.terminal_is_empty());
+}

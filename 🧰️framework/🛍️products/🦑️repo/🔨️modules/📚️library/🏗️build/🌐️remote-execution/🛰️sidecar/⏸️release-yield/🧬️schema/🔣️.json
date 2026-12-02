@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Yield of background automation to release builds / Zurückweichen der Hintergrundautomatik vor Release-Builds",
+  "$comment": "EN: The background automation of a machine (the refresh of a ready worker, the warm-ups of the owner pool, the upload of spooled units) waits while a release build runs on that machine. The classes are those of the one priority table of the machine (`Protocol.priorityOrder` of the host capacity schema): the automation has the class `automationClass`, a release build the class `releaseBuildClass`; the automation yields only to a class that the table serves before its own. DE: Die Hintergrundautomatik einer Maschine (Auffrischung eines bereiten Workers, Aufwärmen des Eigentümer-Pools, Hochladen gespoolter Einheiten) wartet, solange auf dieser Maschine ein Release-Build läuft. Die Klassen stammen aus der einen Prioritätstabelle der Maschine (`Protocol.priorityOrder` des Host-Kapazitätsschemas): die Automatik hat die Klasse `automationClass`, ein Release-Build die Klasse `releaseBuildClass`; sie weicht nur einer Klasse, die die Tabelle vor ihrer eigenen bedient.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "automationClass": "background",
+        "releaseBuildClass": "interactive",
+        "releaseBuildPatterns": [
+          "(^|[\\\\/ ])cargo(\\.exe)? +(build|b|rustc|install)( .*)? --release( |$)",
+          "(^|[\\\\/ ])repo(\\.exe)? +(.* )?release( |$)"
+        ],
+        "processListMaximumAgeMilliseconds": 5000
+      }
+    }
+  }
+}

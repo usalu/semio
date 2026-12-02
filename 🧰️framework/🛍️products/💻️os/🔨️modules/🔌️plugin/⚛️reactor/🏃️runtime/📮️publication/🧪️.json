@@ -1,9 +1,17 @@
 {
   "version": 1,
   "maximumPages": 8,
+  "closeLoanStarvation": [
+    { "resource": "copy", "temporary": true },
+    { "resource": "capacity", "temporary": true },
+    { "resource": "release", "temporary": true },
+    { "resource": "copy", "temporary": false },
+    { "resource": "capacity", "temporary": false },
+    { "resource": "release", "temporary": false }
+  ],
   "receiverGrant": {
     "maximumItems": 64,
-    "maximumCopyBytes": 4096,
+    "minimumCopyBytes": 4096,
     "maximumCapacityBytes": 65536,
     "maximumReleaseBytes": 262144,
     "maximumDepth": 64

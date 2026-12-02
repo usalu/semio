@@ -29,6 +29,7 @@ impl Serializer<Snapshot> for DxfFormat{
 const JSON:Dialect=Dialect{artifact_kind:"s.stdio.json",standard:StandardId("rfc8259"),subset:SubsetId::ANY};
 pub struct JsonFormat;
 impl Serializer<Snapshot> for JsonFormat{
+ const OWNED_FACTORY:Option<semio_os_kernel::io::io_mechanism::OwnedSerializerFactory>=Some(super::owned::JSON_FACTORY);
  const INTO:Dialect=JSON;
  const FIDELITY:IoFidelity=IoFidelity::Exact;
  async fn serialize(from:&Snapshot,_:&ArchiveChildren,control:&mut IoRunControl<'_,'_>)->IoResult<IoPayload>{control.checkpoint().map_err(IoError::from_value_error)?;crate::standards::v1::subsets::any::io::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(from).map_err(failure).and_then(text)}

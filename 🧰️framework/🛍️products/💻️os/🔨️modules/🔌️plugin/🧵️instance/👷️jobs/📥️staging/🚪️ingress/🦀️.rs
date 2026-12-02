@@ -1,7 +1,7 @@
 //! 🔧️ Staged slice of the `ingress` band of the mounted artifact instance: its `instance-jobs` members (WP6 step S0 of the instance family).
 //!
 //! 🚪️ Ingress of the mounted artifact instance: framework-reserved job driving, constructors, store-constructor units, envelope ingress and decode, document archive genesis and merge, child members and packs.
-use semio_plugin_ownership::bounded_ownership::{ARTIFACT_LIVE_OUTPUT_SLOTS, plugin_retirement_fault};
+use semio_plugin_ownership::bounded_ownership::{ARTIFACT_LIVE_OUTPUT_SLOTS, plugin_grant_funds, plugin_retirement_fault};
 use semio_os_kernel::SpaceMember;
 use semio_framework::{ActionKind, Fault, FaultCode, FaultFrom, FaultOrigin};
 use semio_plugin_decl_app::ArtifactApp;
@@ -10,7 +10,7 @@ use pack::snapshot::ArtifactPack;
 use std::collections::{BTreeMap, BTreeSet};
 use semio_plugin_instance_children::children_components::ChildComposition;
 use semio_plugin_instance_history::history_components::{CommandHistory, HostEvents};
-use semio_framework_value::RetirementDemand;
+use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError};
 use semio_plugin_job::reserved_jobs::{FrameworkReservedCommitPermit, QualifiedToolView};
 use semio_plugin_instance_stores::stores_components::InstanceStores;
 use store::{MemberFactory, Mutation, ReferenceSpaceMember};
@@ -21,7 +21,68 @@ use crate::jobs_components::ToolOperations;
 use semio_plugin_window_kits::validate_ui_dispatch_classification;
 use semio_ui_contract::*;
 
+fn checked_retirement_receipt(grant: RetainedCloneGrant, spent: RetainedCloneProgress, progress: RetainedCloneProgress) -> Result<RetainedCloneProgress, ValueError> {
+    let total = spent.checked_add(progress)?;
+    if !total.fits(grant) {
+        return Err(ValueError::invariant("detached retirement receipt exceeds its original grant"));
+    }
+    Ok(total)
+}
+
 impl<A: ArtifactApp> ToolOperations<A> {
+    /// 📏️ Quotes the terminal frame and the original receipt's move to its fixed caller-owned slot.
+    pub fn typed_operation_frame_release_demands(&self, operation_id: u64, publish: bool) -> Result<RetirementDemand, ValueError> {
+        let owner = self.tool_operations.get(operation_id).ok_or_else(|| ValueError::invariant("terminal typed operation is absent"))?;
+        let mut demand = owner.original_frame_release_demands();
+        if publish || owner.original_retirement_receipt.is_some() {
+            demand.copy_bytes = demand.copy_bytes
+                .checked_add(std::mem::size_of_val(&self.detached_retirement_receipt))
+                .ok_or_else(|| ValueError::invariant("typed retirement receipt transfer overflow"))?;
+        }
+        if owner.original_retirement_receipt.is_some() {
+            demand.copy_bytes = demand.copy_bytes
+                .checked_add(std::mem::size_of_val(&owner.original_retirement_receipt))
+                .ok_or_else(|| ValueError::invariant("typed retirement receipt transfer overflow"))?;
+        }
+        Ok(demand)
+    }
+    /// 📦️ Preserves the original retirement receipt while releasing its terminal owner frame.
+    pub fn release_terminal_typed_operation(&mut self, operation_id: u64, grant: RetainedCloneGrant, publication: Option<(RetainedCloneGrant, RetainedCloneProgress)>) -> Result<RetainedCloneProgress, ValueError> {
+        let owner = self.tool_operations.get(operation_id).ok_or_else(|| ValueError::invariant("terminal typed operation is absent"))?;
+        if !owner.terminal_is_empty() || self.detached_retirement_receipt.is_some() {
+            return Ok(Default::default());
+        }
+        let demand = self.typed_operation_frame_release_demands(operation_id, publication.is_some())?;
+        if !plugin_grant_funds(demand, grant) || grant.maximum_items == 0 {
+            return Ok(Default::default());
+        }
+        let progress = RetainedCloneProgress {
+            copied_items: 1,
+            copied_bytes: demand.copy_bytes,
+            released_bytes: demand.release_bytes,
+            ..Default::default()
+        };
+        let receipt = owner.original_retirement_receipt.or(publication);
+        if let Some((original, spent)) = receipt {
+            if checked_retirement_receipt(original, spent, progress).is_err() {
+                return Ok(Default::default());
+            }
+        }
+        let owner = self.tool_operations.remove(operation_id).expect("validated terminal typed operation");
+        if let Some((original, spent)) = receipt {
+            self.detached_retirement_receipt = Some((owner.operation.operation, original, spent));
+        }
+        self.operation_progress_retired |= owner.progress.is_some() || owner.contract.is_some_and(|contract| matches!(contract.shape, semio_framework::ToolExecutionShape::Resumable));
+        drop(owner);
+        Ok(progress)
+    }
+    /// 🧾️ Adds the settled frame receipt to its original detached Source authority.
+    pub fn settle_detached_retirement_receipt(&mut self, progress: RetainedCloneProgress) -> Result<(), ValueError> {
+        if let Some((_, grant, spent)) = self.detached_retirement_receipt.as_mut() {
+            *spent = checked_retirement_receipt(*grant, *spent, progress)?;
+        }
+        Ok(())
+    }
     #[cfg(any(test, feature = "artifact-app-testing"))]
     pub fn test_registered_tool_keys(&self) -> BTreeSet<(String, String)> {
         self.tool_jobs.keys().into_iter().map(|key| (key.controller_id, key.tool_id)).collect()
@@ -163,10 +224,10 @@ impl<A: ArtifactApp> ToolOperations<A> {
     }
 
     /// 📏️ Quotes the next retiring typed-operation turn: its private child group's close, one owner hand-off, or the operation's own retirement.
-    pub fn typed_operation_retirement_demands<M: SpaceMember + MemberFactory + 'static>(&self, child_composition: &ChildComposition<M>, operation_id: u64, stores:&InstanceStores<A>, body: usize) -> Result<RetirementDemand, Fault> {
+    pub fn typed_operation_retirement_demands<M: SpaceMember + MemberFactory + 'static>(&self, child_composition: &ChildComposition<M>, operation_id: u64, stores:&InstanceStores<A>, body: usize, publish: bool) -> Result<RetirementDemand, Fault> {
         let operation = self.tool_operations.get(operation_id).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.typed-operation-retirement-authority"), "typed operation owner changed before its retirement quote"))?;
         if operation.stream_abort_open(){return operation.stream_abort_close_demands(&stores.store,body).map_err(plugin_retirement_fault)}
-        if operation.terminal_is_empty(){return Ok(operation.original_frame_release_demands())}
+        if operation.terminal_is_empty(){return self.typed_operation_frame_release_demands(operation_id,publish).map_err(plugin_retirement_fault)}
         if operation.close_fault_pending(){return operation.close_fault_demands(body).map_err(plugin_retirement_fault);}
         if let Some(group) = operation.owned_child_group {
             if child_composition.private_child_groups.get(group).is_some() { return child_composition.private_child_group_operation_close_demands(group, body).map_err(plugin_retirement_fault); }

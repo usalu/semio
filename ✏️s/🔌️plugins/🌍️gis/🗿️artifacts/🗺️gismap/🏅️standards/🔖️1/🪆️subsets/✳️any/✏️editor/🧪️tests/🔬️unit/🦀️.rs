@@ -234,7 +234,7 @@ async fn gis_map_window_ownership_one_item_preparation_transfers_its_candidate_o
     assert!(publication.acknowledge());
     let close = semio_framework_value::testing::physical_test_close_grant();
     for _ in 0..4096 {
-        if matches!(publication.close_step(close).expect("GIS Map publication close"), semio_framework_value::RetainedCloneStep::Complete(_)) {
+        if matches!(semio_framework_value::AuthoringWallet::new(close, 4096).run(close, 4096, |effect| publication.close_step(effect)).expect("GIS Map publication close wallet").expect("GIS Map publication close work quote").output, Ok(semio_framework_value::RetainedCloneStep::Complete(_))) {
             break;
         }
     }
@@ -294,7 +294,7 @@ fn gis_map_envelope_wire() -> Vec<u8> {
     let mut retirement = semio_s_artifact_gis_gismap_gis2d::host::owned::gis_map_envelope_decode_owner_bundle().retire_envelope(envelope);
     let grant = semio_framework_value::testing::physical_test_close_grant();
     for _ in 0..100_000 {
-        let turn = semio_framework_value::AuthoringWallet::new(grant, 4096).run(grant, 4096, |effect| retirement.close_step(effect)).expect("GIS fixture envelope retirement wallet").expect("GIS fixture envelope retirement work quote").output;
+        let turn = semio_framework_value::AuthoringWallet::new(grant, 4096).run(grant, 4096, |effect| retirement.close_step(grant.maximum_copy_bytes, effect)).expect("GIS fixture envelope retirement wallet").expect("GIS fixture envelope retirement work quote").output;
         let turn = match turn { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn, semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("GIS fixture envelope retirement stayed pending") };
         match turn.result.expect("GIS fixture envelope retirement") {
             semio_framework_value::RetainedCloneStep::Complete(_) => {

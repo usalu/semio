@@ -1,5 +1,5 @@
 //! 📊️ The table window kit and its editable row windows.
-use semio_framework::{ActionArgDef, ActionDefinition, ActionKind, InteractionRef, WindowKindDefinition};
+use semio_framework::{ActionArgDef, ActionDefinition, ActionKind, InteractionRef, WindowKindDefinition, INTERACTION_SELECT_ACTION_ID};
 use semio_ui_contract::BuiltNode;
 /// 🧬️ SEMANTIC-UI-CONTRACT-AND-RENDERER-FAMILY (`sdk-flip`, 26/08/20): the choke point. Every
 /// UI-bearing plugin in the fleet imports its UI vocabulary through THIS block, so flipping it
@@ -354,6 +354,28 @@ pub fn editable_table_window_row_at(
     actions: impl IntoIterator<Item = RowAction>,
     target: Option<RowTarget>,
 ) -> UiAssemblyResult<BuiltNode> {
+    editable_table_window_row_picking(key, controller_id, locale, column_offset, cells, actions, target, &[])
+}
+
+/// 🧭️ The pick-binding half of a table: the controller whose `interactionSelect` verb the table's own `Activate` binding fires, the app-declared `domain` it selects in and the `granularity` of every pickable cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TablePicks<'a> {
+    pub controller_id: &'a str,
+    pub domain: &'a str,
+    pub granularity: &'a str,
+}
+
+/// 🧭️ Pick-aware counterpart of [`editable_table_window_row_at`]: `cell_ids` names the pick id of each cell positional to `cells`, empty for a row whose cells are not pick targets.
+pub fn editable_table_window_row_picking(
+    key: &str,
+    controller_id: &str,
+    locale: Locale,
+    column_offset: usize,
+    cells: impl IntoIterator<Item = WindowedEditableTableCell>,
+    actions: impl IntoIterator<Item = RowAction>,
+    target: Option<RowTarget>,
+    cell_ids: &[String],
+) -> UiAssemblyResult<BuiltNode> {
     let mut row_cells = UiFixedList::default();
     let mut children = Vec::new();
     for (index, cell) in cells.into_iter().enumerate() {
@@ -420,6 +442,13 @@ pub fn editable_table_window_row_at(
     }
     let mut builder = table_row(row_cells).try_id(key).map_err(|_| ui_assembly_error("table-window.editable-row-key"))?;
     builder = builder.try_children(children).map_err(|_| ui_assembly_error("table-window.editable-row-children"))?;
+    if !cell_ids.is_empty() {
+        let mut ids = UiFixedList::default();
+        for id in cell_ids {
+            ids.try_push(UiText::try_from_str(id).ok_or_else(|| ui_assembly_error("table-window.cell-id"))?).map_err(|_| ui_assembly_error("table-window.cell-ids"))?;
+        }
+        builder = builder.cell_ids(ids);
+    }
     for action in actions {
         builder = builder.try_row_action(action).map_err(|_| ui_assembly_error("table-window.editable-row-actions"))?;
     }
@@ -499,10 +528,27 @@ impl TableWindowKit {
         row_label: &str,
         column_label: &str,
         column_total: usize,
+        column: impl FnMut(usize) -> UiAssemblyResult<Label>,
+        actions_label: Option<&str>,
+        row_total: usize,
+        row: impl FnMut(usize, std::ops::Range<usize>) -> UiAssemblyResult<BuiltNode>,
+    ) -> UiAssemblyResult<BuiltNode> {
+        Self::render_indexed_matrix_picking_with_id(windows, id, label, row_label, column_label, column_total, column, actions_label, row_total, row, None)
+    }
+
+    /// 🧭️ Matrix projection whose cells are pick targets: the table is bound to `picks.domain` at `picks.granularity` and stamped with the one table-level `interactionSelect` activation, so a cell costs no binding of its own — rows name their cells through [`editable_table_window_row_picking`].
+    pub fn render_indexed_matrix_picking_with_id(
+        windows: &TreeWindows<'_>,
+        id: &str,
+        label: &str,
+        row_label: &str,
+        column_label: &str,
+        column_total: usize,
         mut column: impl FnMut(usize) -> UiAssemblyResult<Label>,
         actions_label: Option<&str>,
         row_total: usize,
         mut row: impl FnMut(usize, std::ops::Range<usize>) -> UiAssemblyResult<BuiltNode>,
+        picks: Option<&TablePicks<'_>>,
     ) -> UiAssemblyResult<BuiltNode> {
         TreeWindows::admit_key(id)?;
         let column_id = table_column_window_key(id);
@@ -527,6 +573,21 @@ impl TableWindowKit {
             .map_err(|_| ui_assembly_error("table-window.id"))?;
         let builder = match actions_label {
             Some(actions_label) => builder.actions_label(Label::try_from(actions_label).map_err(|_| ui_assembly_error("table-window.actions-label"))?),
+            None => builder,
+        };
+        let builder = match picks {
+            Some(picks) => {
+                let domain = UiText::try_from_str(picks.domain).ok_or_else(|| ui_assembly_error("table-window.interaction-domain"))?;
+                let granularity = UiText::try_from_str(picks.granularity).ok_or_else(|| ui_assembly_error("table-window.granularity"))?;
+                let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_assembly_error("table-window.interaction-args"))?;
+                args.push("domainId".to_owned(), UiValue::Text(domain.clone())).map_err(|_| ui_assembly_error("table-window.interaction-args"))?;
+                let action = ActionId::try_v1(picks.controller_id, INTERACTION_SELECT_ACTION_ID).ok_or_else(|| ui_assembly_error("action-factory.id"))?; let args = Some(UiValue::Map(args.finish()));
+                let builder = builder.interaction_domain(domain, granularity);
+                match args {
+                    Some(args) => builder.try_on_with(Trigger::Activate, action, args).map_err(|_| ui_assembly_error("table-window.interaction-binding"))?,
+                    None => builder.try_on(Trigger::Activate, action).map_err(|_| ui_assembly_error("table-window.interaction-binding"))?,
+                }
+            }
             None => builder,
         };
         let columns = column_slice.offset..column_slice.offset + column_slice.len;

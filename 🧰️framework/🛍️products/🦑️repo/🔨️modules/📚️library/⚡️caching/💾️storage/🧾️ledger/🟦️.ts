@@ -1,4 +1,5 @@
 import {statSync} from "node:fs";
+import {homedir} from "node:os";
 import {isAbsolute,join,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import native from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
@@ -13,13 +14,15 @@ export type CacheLanguageV1="en"|"de";
 export type CacheRootIdV1=keyof typeof policy.roots;
 /** 🗝️ Enumerates every schema-closed root for validation and physical accounting. */
 export const CACHE_ROOT_IDS_V1:readonly CacheRootIdV1[]=Object.freeze(Object.keys(policy.roots) as CacheRootIdV1[]);
+/** 🏠️ The roots a ledger declares (`host` is optional: a ledger without a folder below the home directory names three). */
+export const cacheRootIdsV1=(ledger:CacheLedgerV1):readonly CacheRootIdV1[]=>CACHE_ROOT_IDS_V1.filter(root=>ledger.roots[root]!==undefined);
 /** 🧑‍🔧️ Names the owner responsible for an area outside generic collection. */
 export type CacheOwnerV1="image"|"control"|"fleet"|"cargo"|"nx"|"nx-tooling"|"bazel"|"semio"|"test-evidence"|"dashboard"|"graph"|"remote-cache"|"remote-execution";
 type Bilingual=Readonly<Record<CacheLanguageV1,string>>;
 /** 💰️ One declared budget: explicit bytes, a share of the partition, or whatever its siblings leave. */
 export type CacheBudgetV1=Readonly<{bytes:number}>|Readonly<{basisPoints:number}>|Readonly<{remainder:true}>;
 /** 🧹️ How an area is collected: how long it may stay unused, how long a unit must be quiet, what proves a unit is in use (`pid`: the unit name carries the process id, `(?<pid>…)` in `units`, and a live process holds it), whether a unit is a child (default) or a grandchild of the area directory, and which children of the directory are units at all (`units`, a nested area may then share its directory with the homes of other areas). */
-export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";lease?:string;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned"}>;
+export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";guard?:"snapshot"|"mounts";lease?:string;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned"}>;
 /** 🚰️ The free space below which an owner is asked to reclaim in the background, and the free space it reclaims up to. */
 export type CacheReclaimV1=Readonly<{softAvailableBytes:number;targetAvailableBytes:number}>;
 /** 📐️ The same thresholds relative to the volume of an image, for images whose size differs per machine: a share of the volume in basis points, raised to a floor that never exceeds one and a half times the share, so a small image can always satisfy it and soft stays below target. */
@@ -117,7 +120,7 @@ export function readCacheLedgerV1(value:unknown,partitions:CachePartitionBudgets
  for(const[partition,row]of nested){
   const limit=partitions[partition]!.maximumLogicalBytes;if(row.remainders>1||row.explicit>=limit||row.remainders===1&&limit-row.explicit<1048576)refuse("nested budgets exceed partition "+partition);
  }
- for(const root of CACHE_ROOT_IDS_V1){
+ for(const root of cacheRootIdsV1(ledger)){
   const total=ledger.areas.filter(area=>area.root===root&&area.kind==="tree"||area.root===root&&area.kind==="control"&&area.collect).reduce((sum,area)=>sum+bytesOf(area.budget),0);
   if(total>ledger.roots[root].maximumBytes)refuse("area budgets exceed the budget of the "+root+" root");
  }
@@ -142,7 +145,7 @@ export function cacheAreaBudgetBytesV1(ledger:CacheLedgerV1,area:CacheAreaV1,par
 export function cacheAreaDirectoryV1(workspace:string,ledger:CacheLedgerV1,area:CacheAreaV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions):string|null{
  if(!isAbsolute(workspace)||resolve(workspace)!==workspace)throw Error("Canonical workspace required");
  if(area.kind==="nested")return area.directory===undefined?join(workspace,partitions[area.partition!]!.directory,mountDirectory):join(workspace,partitions[area.partition!]!.directory,mountDirectory,...segments(area.directory));
- return area.directory===undefined?null:join(workspace,ledger.roots[area.root].directory,...segments(area.directory));
+ return area.directory===undefined?null:join(cacheRootDirectoryV1(workspace,ledger,area.root),...segments(area.directory));
 }
 
 /** 🏠️ The home of one declared area for a long-running writer: its directory, its budget in bytes and, on macOS where a partition is an attached image, a refusal while that image is not attached (a write below an unattached mount point lands on the host volume and is hidden when the image attaches later). A missing partition directory is refused the same way: on macOS every partition becomes an image, and a home written before it exists is content the image receiver must refuse. The refusal is a `CacheAreaDetachedError`. */
@@ -157,7 +160,7 @@ export function cacheAreaHomeV1(workspace:string,id:string,ledger:CacheLedgerV1=
 }
 
 /** 🗂️ Resolves a loose root to its absolute directory. */
-export function cacheRootDirectoryV1(workspace:string,ledger:CacheLedgerV1,root:CacheRootIdV1):string{return join(workspace,...segments(ledger.roots[root].directory));}
+export function cacheRootDirectoryV1(workspace:string,ledger:CacheLedgerV1,root:CacheRootIdV1):string{const parts=segments(ledger.roots[root].directory);return parts[0]==="~"?join(homedir(),...parts.slice(1)):join(workspace,...parts);}
 
 /** 🚧️ Refuses a cache path whose first segments name no declared home of `root` (the repository cache root by default, `native` for `.cache`); the one runtime door every TypeScript writer of the repository root passes and the test of the native law. */
 export function requireDeclaredCacheSegmentsV1(path:readonly string[],ledger:CacheLedgerV1=cacheLedgerV1(),root:CacheRootIdV1="repository"):void{
@@ -170,7 +173,7 @@ export function requireDeclaredCacheSegmentsV1(path:readonly string[],ledger:Cac
 /** 🔎️ Names what a path below a loose root is: a declared area, a container of declared homes, a retired root, an ignored file or nobody's. */
 export type CacheClassV1=Readonly<{kind:"area"|"container"|"retired"|"ignored"|"undeclared";id?:string}>;
 /** 🌿️ The single-segment directory names of the loose roots (`.cache`, `.r`): a directory of such a name below any member directory is a stray root. */
-export function cacheStrayNamesV1(ledger:CacheLedgerV1):readonly string[]{return Object.freeze([...new Set(CACHE_ROOT_IDS_V1.map(root=>ledger.roots[root].directory).filter(directory=>!directory.includes("/")))]);}
+export function cacheStrayNamesV1(ledger:CacheLedgerV1):readonly string[]{return Object.freeze([...new Set(cacheRootIdsV1(ledger).map(root=>ledger.roots[root].directory).filter(directory=>!directory.includes("/")))]);}
 /** 🧮️ Classifies one root-relative path against the ledger: an ignored entry is a listed root-relative path, or a listed file name anywhere inside a container of declared homes. */
 export function classifyCachePathV1(ledger:CacheLedgerV1,root:CacheRootIdV1,path:string):CacheClassV1{
  const parts=segments(path),ignored=ledger.roots[root].ignored;if(ignored.includes(path))return{kind:"ignored"};
@@ -264,7 +267,7 @@ export function planCachePressureV1(targets:readonly CacheTargetV1[],plans:reado
 /** 🔬️ Where a size came from: the filesystem's own (virtual) statfs, the size ledger written by a collection or a deep status, a walk of this very call, or nowhere. */
 export type CacheSourceV1="statfs"|"recorded"|"walked"|"unknown";
 /** 🏛️ One partition or control row of a status report. */
-export type CachePartitionRowV1=Readonly<{id:string;kind:"partition"|"control";directory:string;state:"mounted"|"detached"|"directory"|"absent";usedBytes:number|null;budgetBytes:number|null;capacityBytes:number|null;partial:boolean;owner:CacheOwnerV1;source:CacheSourceV1;recordedAtMs:number|null;envelopeBytes:number|null;declaredBytes:number|null;recreate:boolean}>;
+export type CachePartitionRowV1=Readonly<{id:string;kind:"partition"|"control";directory:string;state:"mounted"|"detached"|"directory"|"absent";usedBytes:number|null;budgetBytes:number|null;capacityBytes:number|null;partial:boolean;owner:CacheOwnerV1;source:CacheSourceV1;recordedAtMs:number|null;envelopeBytes:number|null;declaredBytes:number|null;recreate:boolean;hostAllocatedBytes?:number|null;reclaimableBytes?:number|null}>;
 /** 🧩️ One area row of a status report. */
 export type CacheAreaRowV1=Readonly<{id:string;root:CacheRootIdV1;partition:string|null;directory:string|null;present:boolean;measurable:boolean;usedBytes:number|null;budgetBytes:number|null;entries:number;partial:boolean;over:boolean;owner:CacheOwnerV1|null;source:CacheSourceV1;recordedAtMs:number|null}>;
 /** 🏚️ One retired or undeclared entry still on disk. */
@@ -282,6 +285,7 @@ export function formatCacheReportV1(language:CacheLanguageV1,report:CacheReportV
  for(const row of report.partitions){
   const note=(row.owner==="control"||row.owner==="image"?"":text("note.managed",{owner:row.owner}))+(row.recreate&&row.envelopeBytes!==null&&row.declaredBytes!==null&&row.envelopeBytes!==row.declaredBytes?text("note.recreate",{actual:formatCacheBytesV1(row.envelopeBytes),declared:formatCacheBytesV1(row.declaredBytes)}):"");
   lines.push("  "+(row.budgetBytes===null?text("row.unbudgeted",{id:row.id,used:unit(row),note}):row.usedBytes===null?text("row.partitionUnmeasured",{id:row.id,state:text("state."+row.state),used:unit(row,row.state==="detached"||row.state==="absent"),budget:formatCacheBytesV1(row.budgetBytes),note}):text("row.partition",{id:row.id,state:text("state."+row.state),used:unit(row),budget:formatCacheBytesV1(row.budgetBytes),percent:percent(row.usedBytes,row.budgetBytes),note})));
+  if((row.reclaimableBytes??0)>=CACHE_RUNTIME_V1.hostReclaimableReportBytes&&row.hostAllocatedBytes!=null)lines.push("    "+text("row.hostBlocks",{allocated:formatCacheBytesV1(row.hostAllocatedBytes),reclaimable:formatCacheBytesV1(row.reclaimableBytes!)}));
  }
  const nested=report.areas.filter(row=>row.partition!==null);
  if(nested.length){lines.push("",text("status.nested"));for(const row of nested)lines.push("  "+areaLine(text,row,unit));}

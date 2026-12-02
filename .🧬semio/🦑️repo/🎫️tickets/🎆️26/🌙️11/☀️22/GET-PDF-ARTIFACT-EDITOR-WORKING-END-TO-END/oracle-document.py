@@ -144,8 +144,10 @@ def check_docid(doc, py, want):
     if want is None:
         assert py.trailer.get("/ID") is None
         return
-    got = [getattr(item, "original_bytes", None) or str(item).encode("latin-1") for item in py.trailer["/ID"]]
-    assert got == [value.encode() for value in want], (got, want)
+    ids = lambda reader: [getattr(item, "original_bytes", None) or str(item).encode("latin-1") for item in reader.trailer["/ID"]]
+    got = ids(py)
+    expected = ids(pypdf.PdfReader(want["fixture"], strict=True)) if isinstance(want, dict) else [value.encode() for value in want]
+    assert got == expected, (got, expected)
 
 
 def check_dests(doc, py, want):
@@ -262,9 +264,9 @@ def compare(original, saved, title=None, marker=None):
     assert before.page_count == after.page_count, (before.page_count, after.page_count)
     xref_offsets(saved)
     strict = pypdf.PdfReader(saved, strict=True)
-    original_pdf = pypdf.PdfReader(original, strict=True)
+    original_pdf = pypdf.PdfReader(original, strict=True) if marker else None
     for index in range(1 if marker else 0, after.page_count):
-        if marker:
+        if original_pdf is not None:
             assert strict.pages[index].get_contents().get_data() == original_pdf.pages[index].get_contents().get_data(), f"page {index + 1} content changed"
         assert before[index].get_text() == after[index].get_text(), f"page {index + 1} text differs"
         assert before[index].rect == after[index].rect, f"page {index + 1} size differs"
@@ -272,10 +274,10 @@ def compare(original, saved, title=None, marker=None):
         reference = before[index].get_pixmap(dpi=36)
         assert pixmap.width > 0 and pixmap.height > 0 and reference.samples == pixmap.samples, f"page {index + 1} pixels differ"
     if title is not None:
-        assert after.metadata["title"] == title, (after.metadata["title"], title)
+        assert after.metadata["title"] == strict.metadata.title == title, (after.metadata["title"], strict.metadata.title, title)
     assert len(strict.pages) == after.page_count
     if marker:
-        assert strict.metadata.title == title and marker in strict.pages[0].extract_text()
+        assert marker in strict.pages[0].extract_text()
         bounds = after[0].search_for(marker)
         expected = pymupdf.Rect(68, after[0].rect.height - 723, 180, after[0].rect.height - 692)
         assert any(expected.contains(rect) for rect in bounds), f"missing {marker!r} at PDF point (72, 700), matched {bounds}"

@@ -1,0 +1,5 @@
+# XLSX Worksheet Authority Exports
+
+The frozen Hub generation 169ef6bf6cbe uses an outdated mutations cell_address reexport: it names the nonexistent validate_cell_edit_worksheet_root and omits the already-defined XlsxWorksheetAuthority and validate_cell_edit_worksheet_location. The live mutation facade has already been corrected by another writer and also exports WorksheetAddressCursor and WorksheetAddressStatus. Existing mutation unit coverage exercises the cursor, authority, preview, stale and occupied outcomes. No source was changed in this investigation.
+
+A locked offline check of the XLSX workspace was refused before compilation because its unrelated calamine dev dependency is not in the local registry. The Hub lockfile excludes that dependency. A focused `cargo check --locked --offline --lib -p semio-s-artifact-stdio-xlsx-base-mutations --manifest-path 🌎️hub/Cargo.toml` passed in the dev profile (exit 0, 8m35s) under a 1300 MB single-core repo capacity grant using the authorized scratch target. The check also passed the current store-document crate.

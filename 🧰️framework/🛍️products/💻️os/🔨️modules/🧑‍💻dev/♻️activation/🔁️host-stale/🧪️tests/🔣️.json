@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"host":"space","kind":"stale","eligible":true},{"host":"space","kind":"unattested","eligible":false},{"host":"space","kind":"incomplete","eligible":false},{"host":"other","kind":"stale","eligible":false}]}

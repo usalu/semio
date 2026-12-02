@@ -766,19 +766,29 @@ export const UNDECLARED_FAULT_NOTICE_V1: Readonly<Record<"en" | "de", string>> =
   de: "Der Vorgang wurde abgelehnt ({code}).",
 };
 
+/** 🔎️ The same words with the refusal's own cause (its message, `{cause}`), so the person and a bug report see why the operation was refused and not only its code. */
+export const UNDECLARED_FAULT_CAUSE_NOTICE_V1: Readonly<Record<"en" | "de", string>> = {
+  en: "The operation was refused ({code}): {cause}",
+  de: "Der Vorgang wurde abgelehnt ({code}): {cause}",
+};
+
 /** 📢️ The notice of a guest fault settled after its call returned — a typed operation's refusal: the app's declared notice ({@link appFaultNoticeV1}) in the shell's language, else {@link UNDECLARED_FAULT_NOTICE_V1} naming the code. Never `null`, never a swallowed code; the fault's own severity, an error when it carries none. */
-export function settledFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 {
+export function settledFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly message?: string; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 {
   const declared = appFaultNoticeV1(fault, app, terminology);
-  if (declared === null) console.error(`undeclared refusal ${fault.code}: ${(fault as { readonly message?: string }).message ?? "no message"}`, fault.causes ?? []);
-  return declared ?? { text: UNDECLARED_FAULT_NOTICE_V1[currentShellLocaleV1()].replace("{code}", fault.code), kind: fault.severity ?? "error", code: fault.code };
+  if (declared !== null) return declared;
+  console.error(`undeclared refusal ${fault.code}: ${fault.message ?? "no message"}`, fault.causes ?? []);
+  const locale = currentShellLocaleV1();
+  const cause = fault.message !== undefined && fault.message !== "" && fault.message !== fault.code ? fault.message : null;
+  const template = cause === null ? UNDECLARED_FAULT_NOTICE_V1[locale] : UNDECLARED_FAULT_CAUSE_NOTICE_V1[locale].replace("{cause}", () => cause);
+  return { text: template.replace("{code}", fault.code), kind: fault.severity ?? "error", code: fault.code };
 }
 
 /** 🚫️ The typed fault a guest refusal carries as the actor's rejected-result reason (`action-guest-refused: <code>: <message>`, see `browserActorGuestRefusalReasonV1`), else `null`. The `{domain}`/`{granularity}`/`{mode}` notice parameter of an undeclared interaction value is read from the message's fixed tail (`undeclared interaction <param> <value>`, `undeclared_interaction_fault`). */
-export function guestRefusalFaultV1(reason: string | undefined): { readonly code: string; readonly params?: Readonly<Record<string, string>> } | null {
+export function guestRefusalFaultV1(reason: string | undefined): { readonly code: string; readonly message: string; readonly params?: Readonly<Record<string, string>> } | null {
   const match = /^action-guest-refused: ([a-z][a-z0-9_.-]*): (.*)$/su.exec(reason ?? "");
   if (match === null) return null;
   const undeclared = /undeclared interaction (domain|granularity|mode) (.+)$/su.exec(match[2]!);
-  return { code: match[1]!, ...(undeclared === null ? {} : { params: { [undeclared[1]!]: undeclared[2]! } }) };
+  return { code: match[1]!, message: match[2]!, ...(undeclared === null ? {} : { params: { [undeclared[1]!]: undeclared[2]! } }) };
 }
 
 /** 🧭️ The typed refusal of an interaction verb naming a domain, granularity or selection mode the app never declared (`AppDefinition.interactions`), else `null` — the host's twin of the guest's `undeclared_interaction_fault`, so the person is told at once, in their language, which value the domain does not offer instead of the verb vanishing. Codes and `{domain}`/`{granularity}`/`{mode}` parameters are the framework notices' own. */

@@ -7,7 +7,7 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "program", "property", "environment", "request", "wait", "timeouts", "limits", "load", "stream"],
+      "required": ["version", "program", "property", "environment", "request", "wait", "timeouts", "limits", "load", "measured", "stream"],
       "properties": {
         "version": {"const": 1},
         "program": {
@@ -31,7 +31,7 @@
             "modes": {"type": "array", "minItems": 1, "items": {"type": "string"}},
             "default": {"type": "string"},
             "workerMode": {"type": "string"},
-            "forward": {"type": "array", "items": {"type": "string", "pattern": "^SEMIO_TEST_SERVICE_[A-Z0-9_]{1,40}$"}}
+            "forward": {"type": "array", "items": {"type": "string", "pattern": "^SEMIO_TEST_(?:LEVEL|SERVICE_[A-Z0-9_]{1,40})$"}}
           }
         },
         "request": {
@@ -86,6 +86,18 @@
             "file": {"type": "string", "minLength": 1}
           }
         },
+        "measured": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The need a gate asks a worker for once runs of its class were measured: the learned peak (the larger measurement at once, a smaller one only halfway) times `marginBasisPoints`, between `minimumMegabytes` and `maximumMegabytes`; the peaks live in `directory` below the fleet folder of the checkout.",
+          "required": ["marginBasisPoints", "minimumMegabytes", "maximumMegabytes", "directory"],
+          "properties": {
+            "marginBasisPoints": {"type": "integer", "minimum": 10000},
+            "minimumMegabytes": {"type": "integer", "minimum": 1},
+            "maximumMegabytes": {"type": "integer", "minimum": 1},
+            "directory": {"type": "string", "minLength": 1}
+          }
+        },
         "stream": {
           "type": "object",
           "additionalProperties": false,
@@ -131,7 +143,7 @@
             "conditions": {"type": "array", "maxItems": 16, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,40}$"}}
           }
         },
-        "environment": {"type": "object", "additionalProperties": false, "properties": {"SEMIO_TEST_SERVICE_ORIGIN": {"$ref": "#/definitions/ServiceOrigin"}}},
+        "environment": {"type": "object", "additionalProperties": false, "properties": {"SEMIO_TEST_LEVEL": {"enum": ["fundamental", "quick", "long", "exhaustive"]}, "SEMIO_TEST_SERVICE_ORIGIN": {"$ref": "#/definitions/ServiceOrigin"}}},
         "overlay": {"$ref": "#/definitions/Overlay"}
       }
     },
@@ -141,7 +153,7 @@
       "required": ["entries", "gate"],
       "properties": {
         "entries": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"$ref": "#/definitions/OverlayEntry"}},
-        "gate": {"type": "object", "additionalProperties": false, "required": ["kind", "paths"], "properties": {"kind": {"enum": ["typecheck", "tests", "cargo"]}, "paths": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "string", "minLength": 1, "maxLength": 1024}}}}
+        "gate": {"type": "object", "additionalProperties": false, "required": ["kind", "paths"], "properties": {"kind": {"enum": ["typecheck", "tests", "cargo"]}, "paths": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "string", "minLength": 1, "maxLength": 1024}}, "family": {"type": "string", "minLength": 1, "maxLength": 32}}}
       }
     },
     "OverlayEntry": {
@@ -245,12 +257,13 @@
     "version": 1,
     "program": {"name": "@checkout-test:v1"},
     "property": {"format": "semio-checkout-test", "formatValue": "1"},
-    "environment": {"mode": "SEMIO_TEST_FILE_OFFLOAD", "modes": ["auto", "never", "always"], "default": "auto", "workerMode": "never", "forward": ["SEMIO_TEST_SERVICE_ORIGIN"]},
+    "environment": {"mode": "SEMIO_TEST_FILE_OFFLOAD", "modes": ["auto", "never", "always"], "default": "auto", "workerMode": "never", "forward": ["SEMIO_TEST_LEVEL", "SEMIO_TEST_SERVICE_ORIGIN"]},
     "request": {"path": "checkout-test/request.json"},
     "wait": {"replicaMilliseconds": 8000, "pollMilliseconds": 1000, "retryMilliseconds": 8000, "pauseMilliseconds": 3000},
     "timeouts": {"marginSeconds": 120, "uploadMilliseconds": 60000, "downloadMilliseconds": 60000, "idleMilliseconds": 20000},
     "limits": {"maximumRequestBytes": 524288, "maximumResultBytes": 8388608, "maximumTailCharacters": 6000, "maximumCandidates": 4, "maximumParallel": 4},
     "load": {"perCoreMeasured": 0.5, "remoteWorthRatio": 0.8, "maximumAgeSeconds": 3600, "maximumFiles": 256, "file": "offload-test-measure.json"},
+    "measured": {"marginBasisPoints": 11500, "minimumMegabytes": 512, "maximumMegabytes": 8192, "directory": "gate-peaks"},
     "stream": {"key": "checkout-test-chunk", "flushMilliseconds": 400, "pollMilliseconds": 600, "maximumChunkBytes": 16384, "maximumChunks": 4096, "drainMilliseconds": 3000}
   },
   "messages": {

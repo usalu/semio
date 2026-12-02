@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:shared-worktree-replica-conflicts:v1",
+  "title": "Shared Worktree Conflict Ledger",
+  "description": "📣️ What a replica records when an incoming change overwrites a local edit: the ledger `origins/<origin>/conflicts.json` of the origin that lost, newest last, and the fixture of the ledger rules (dedupe by path, winner hlc and loser content; cap keeps the newest records).",
+  "$ref": "#/definitions/Ledger",
+  "definitions": {
+    "Origin": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+    "Hlc": { "type": "string", "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$" },
+    "Sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "loserOrigin", "loserSha256", "loserBytes", "retrievable", "winnerOrigin", "winnerHlc", "winnerOperation", "winnerSha256", "atMs"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "loserOrigin": { "$ref": "#/definitions/Origin" },
+        "loserSha256": { "$ref": "#/definitions/Sha256" },
+        "loserBytes": { "type": "integer", "minimum": 0 },
+        "retrievable": { "type": "boolean" },
+        "winnerOrigin": { "$ref": "#/definitions/Origin" },
+        "winnerHlc": { "$ref": "#/definitions/Hlc" },
+        "winnerOperation": { "enum": ["put", "delete", "link", "structure"] },
+        "winnerSha256": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Sha256" }] },
+        "atMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "Ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "originId", "conflicts"],
+      "properties": {
+        "version": { "const": 1 },
+        "originId": { "$ref": "#/definitions/Origin" },
+        "conflicts": { "type": "array", "items": { "$ref": "#/definitions/Record" } }
+      }
+    },
+    "Vector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "cap", "appends", "kept"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "cap": { "type": "integer", "minimum": 1 },
+        "appends": { "type": "array", "items": { "$ref": "#/definitions/Record" } },
+        "kept": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vectors"],
+      "properties": { "vectors": { "type": "array", "items": { "$ref": "#/definitions/Vector" } } }
+    }
+  }
+}

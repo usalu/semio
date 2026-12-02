@@ -42,6 +42,7 @@ fn close_typed<T:RetireOwned>(bank:&mut EffectBank,value:T){let mut owner=semio_
 struct OriginalLawCaller{caller:semio_framework_job::OriginalJobFixtureCaller,decoder:semio_framework_job::OriginalJobDecodeOwner,refusal:Option<ValueError>}
 impl OriginalLawCaller{
  const WORK:u64=1<<16;
+ fn scope_grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:256,maximum_copy_bytes:16<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128}}
  const STARVED:u64=PROBE_CEILING_FLOOR+semio_framework_value::ORIGINAL_INVOCATION_WORK-1;
  fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1<<24,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:128}}
  fn new()->Self{let mut owner=Self{caller:semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(3671),semio_framework_job::Generation(7),Self::stock(),||Some(1),u64::MAX,1<<28),decoder:semio_framework_job::OriginalJobDecodeOwner::empty(),refusal:None};
@@ -53,12 +54,15 @@ impl OriginalLawCaller{
  fn native_work<R>(&mut self,g:RetainedCloneGrant,fuel:u64,run:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->(R,RetainedCloneProgress,u64))->R{self.native_scope(g,fuel,false,run)}
  fn native_scope<R>(&mut self,g:RetainedCloneGrant,fuel:u64,quoted:bool,run:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->(R,RetainedCloneProgress,u64))->R{
   let mut run=Some(run);let mut output=None;
-  for _ in 0..4096{self.caller.turn_with_decoder(Self::stock(),&mut self.decoder,|cx|cx.with_original_work_loan(fuel,u64::MAX,|cx|{let mut out=None;cx.with_native_receiving_quoted(&mut out,if quoted{(g,fuel)}else{(Self::stock(),fuel)},|control,_|{let run=run.take().expect("receiving scope runs once");let((value,p,_),heap)=observe(||run(control));assert!(p.fits(g));assert!(control.owned_bytes()<=control.maximum_bytes());assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));output=Some(value);Ok(())})?;Ok(())})).unwrap();if output.is_some(){break}}
+  let scope=Self::scope_grant();
+  let quantum=if quoted{g}else{RetainedCloneGrant{maximum_capacity_bytes:g.maximum_capacity_bytes.min(scope.maximum_capacity_bytes),maximum_release_bytes:g.maximum_release_bytes.min(scope.maximum_release_bytes),..scope}};
+  let (_,_,overhead)=semio_framework_job::original_receiving_scope_headroom();
+  for _ in 0..4096{self.caller.turn_with_decoder(Self::stock(),&mut self.decoder,|cx|cx.with_original_work_loan(fuel.saturating_add(overhead),u64::MAX,|cx|{let mut out=None;let opened=cx.with_native_receiving_quoted(&mut out,(quantum,fuel),|control,_|{let run=run.take().expect("receiving scope runs once");let((value,p,_),heap)=observe(||run(control));assert!(p.fits(g));assert!(control.owned_bytes()<=control.maximum_bytes());assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));output=Some(value);Ok(())})?;if opened{let source=out.expect("opened native receiving returns its source outcome");assert!(source.call.is_ok()&&source.source_refusal.is_none(),"native receiving failed: {source:?}");}Ok(())})).unwrap();if output.is_some(){break}}
   output.expect("original receiving scope opened")
  }
  fn probe_scope(&mut self,fuel:u64,run:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->bool)->bool{
   let mut run=Some(run);let mut admitted=false;
-  self.caller.turn_with_decoder(Self::stock(),&mut self.decoder,|cx|cx.with_original_work_loan(fuel,u64::MAX,|cx|{let mut out=None;cx.with_native_receiving_quoted(&mut out,(Self::stock(),fuel),|control,_|{admitted=(run.take().expect("probe scope runs once"))(control);Ok(())})?;Ok(())})).unwrap();admitted
+  self.caller.turn_with_decoder(Self::stock(),&mut self.decoder,|cx|cx.with_original_work_loan(fuel,u64::MAX,|cx|{let mut out=None;cx.with_native_receiving_quoted(&mut out,(Self::scope_grant(),fuel),|control,_|{admitted=(run.take().expect("probe scope runs once"))(control);Ok(())})?;Ok(())})).unwrap();admitted
  }
  fn scope_floor(&mut self)->u64{(0..=PROBE_CEILING_FLOOR).find(|&fuel|self.probe_scope(fuel,|_|true)).expect("a receiving scope opens within the probe floor")}
  fn retire_with(&mut self,g:RetainedCloneGrant,loan:u64,ceiling:Option<u64>,run:impl for<'a,'b,'c,'d,'e> FnOnce(&'a mut semio_framework_value::RetainedAllocationEffect<'b>,&'c mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'d,'e>)->semio_framework_value::OriginalRetirementPoll)->Option<semio_framework_value::RetainedWorkOutcome<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>>{
@@ -136,6 +140,66 @@ fn original_semantic_factory_matches_neutral_outputs_and_exact_physical_turns(){
  }
  }
  finish(bank);
+}
+
+
+#[test]
+fn pending_original_post_cancels_with_its_receiving_work() {
+    use super::post::{PostCustody, PostWant};
+
+    const BODY: usize = 4096;
+    const MAX_TURNS: usize = 512;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/post-cancellation.json")).unwrap();
+    let poll = |caller: &mut OriginalLawCaller, custody: &mut PostCustody<u64>, want, value: &mut Option<u64>, funded| {
+        caller.native(funded, |decoder| {
+            let (progress, work) = custody.run_native(want, BODY, value, funded, decoder).unwrap();
+            ((progress, work), progress.unwrap_or_default(), u64::try_from(work).unwrap())
+        })
+    };
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut caller = OriginalLawCaller::new();
+        let mut value = Some(row["candidate"].as_u64().unwrap());
+        let mut custody = PostCustody::default();
+        for _ in 0..MAX_TURNS {
+            let demand = if custody.transfer_ready() { custody.transfer_demand().unwrap() } else { PostCustody::<u64>::capture_quote().0 };
+            poll(&mut caller, &mut custody, PostWant::Capture, &mut value, grant(demand));
+            if custody.captured() && !custody.pending_receiving_recovery() { break; }
+        }
+        assert!(custody.captured());
+        assert!(value.is_none());
+
+        let mode = PagedOneItemPostMode::Original;
+        for _ in 0..MAX_TURNS {
+            let (demand, _) = custody.due(mode, BODY).unwrap().expect("unpaid original post frontier");
+            poll(&mut caller, &mut custody, PostWant::Edit(mode), &mut value, grant(demand));
+            if custody.has_pending_callback() {
+                break;
+            }
+        }
+        assert!(custody.has_pending_callback(), "the original Post callback must have started without replying");
+
+        let mut denied_transfer = false;
+        for _ in 0..MAX_TURNS {
+            if custody.terminal_is_empty() { break; }
+            if custody.transfer_ready() && !denied_transfer {
+                let demand = custody.transfer_demand().unwrap();
+                let mut short = grant(demand);
+                short.maximum_copy_bytes -= 1;
+                assert_eq!(poll(&mut caller, &mut custody, PostWant::Close, &mut value, short), (None, 0));
+                assert_eq!(custody.transfer_demand().unwrap(), demand);
+                assert!(value.is_none());
+                denied_transfer = true;
+            }
+            let (demand, _) = custody.closing_quote(BODY).unwrap();
+            caller.caller.retirement_turn_with_decoder(OriginalLawCaller::scope_grant(), &mut caller.decoder, |cx| {
+                cx.recover_native_receiving(demand, |retirement| custody.recover_receiving(BODY, &mut value, retirement))
+            }).unwrap();
+        }
+        assert!(denied_transfer, "cancellation must exercise the unpaid transfer frontier");
+        assert!(!custody.has_pending_callback(), "the original Post response must settle during cancellation");
+        assert_eq!(serde_json::json!({"returned": value, "terminal": custody.terminal_is_empty()}), row["expected"]);
+        caller.finish();
+    }
 }
 
 /// 🔗️ Turns a wide production grant needs to finish one mutation source: actions chain per effect inside the turn, the alias bind ends it.
@@ -357,4 +421,24 @@ fn the_probe_ceiling_never_reserves_a_whole_shard_turn() {
     assert_eq!(probe_ceiling(Some(4_096)),4_095);
     assert_eq!(probe_ceiling(Some(0)),PROBE_CEILING_FLOOR);
     assert_eq!(probe_ceiling(Some(3)),PROBE_CEILING_FLOOR);
+}
+
+#[test]
+fn post_custody_completes_each_ready_projection_in_its_original_work_action() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/👁️post-turns.json")).unwrap();
+ let mut caller=OriginalLawCaller::new();let mut custody=PostCustody::<u64>::default();let mut post=Some(law["value"].as_u64().unwrap());let limit=law["maximumTurns"].as_u64().unwrap();
+ let mut turn=|want,quote:(RetirementDemand,u64),custody:&mut PostCustody<u64>,post:&mut Option<u64>|{
+  let g=grant(quote.0);caller.native(g,|control|{
+   let(result,work)=custody.run_native(want,4096,post,g,control).unwrap();
+   let p=result.unwrap_or_default();(result.is_some(),p,u64::try_from(work).unwrap())
+  })
+ };
+ for index in 0..limit{if custody.captured()&&!custody.pending_receiving_recovery(){break}assert!(index+1<limit,"post capture did not settle");let quote=(custody.capture_due().unwrap(),1);turn(PostWant::Capture,quote,&mut custody,&mut post);}
+ assert!(custody.captured());assert!(post.is_none());
+ for mode in [PagedOneItemPostMode::Original,PagedOneItemPostMode::Mutable]{
+  for index in 0..limit{let Some(quote)=custody.due(mode,4096).unwrap() else{break};assert!(index+1<limit,"post preparation did not settle");let drive=custody.projection_drive_required(mode).unwrap();let settled=turn(PostWant::Edit(mode),quote,&mut custody,&mut post);if drive&&!custody.projection_drive_required(mode).unwrap(){assert!(settled||custody.pending_receiving_recovery(),"a completed projection retains its original receipt until settlement");}}
+  assert_eq!(*custody.read(mode).unwrap().get(),law["value"].as_u64().unwrap());
+ }
+ for index in 0..limit{if custody.terminal_is_empty(){break}assert!(index+1<limit,"post custody did not close");let quote=custody.closing_quote(4096).unwrap();turn(PostWant::Close,quote,&mut custody,&mut post);}
+ assert!(custody.terminal_is_empty());assert_eq!(post,Some(law["value"].as_u64().unwrap()));drop(turn);caller.finish();
 }

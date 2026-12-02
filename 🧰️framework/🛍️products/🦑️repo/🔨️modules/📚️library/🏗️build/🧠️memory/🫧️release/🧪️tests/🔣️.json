@@ -1,0 +1,2415 @@
+{
+ "decide": [
+  {
+   "name": "m07 swapped out: resident 1.0 GB, heap 2.5 GB, external 1.6 GB",
+   "residentBytes": 1048576000,
+   "heapBytes": 2621440000,
+   "externalBytes": 1677721600,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "m07 resident 3.6 GB over heap 2.5 GB and external 1.6 GB: the ratio is 0.88, the external share fires",
+   "residentBytes": 3774873600,
+   "heapBytes": 2621440000,
+   "externalBytes": 1677721600,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "resident bloat only: 3000 over 800 + 500",
+   "residentBytes": 3145728000,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "resident 1950 of 1300 is the 1.5 boundary",
+   "residentBytes": 2044723200,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "resident 1951 of 1300 is above it",
+   "residentBytes": 2045771776,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "external exactly 20 percent of 2560 = 512 MB",
+   "residentBytes": 943718400,
+   "heapBytes": 2147483648,
+   "externalBytes": 536870912,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "external just below 20 percent",
+   "residentBytes": 943718400,
+   "heapBytes": 2148532224,
+   "externalBytes": 536870912,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "external below its 512 MB minimum although a third of the footprint",
+   "residentBytes": 943718400,
+   "heapBytes": 838860800,
+   "externalBytes": 419430400,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "lean process",
+   "residentBytes": 314572800,
+   "heapBytes": 209715200,
+   "externalBytes": 41943040,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "interval not passed",
+   "residentBytes": 3145728000,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": 85001,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "interval just passed",
+   "residentBytes": 3145728000,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": 85000,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "one fruitless release doubles the interval",
+   "residentBytes": 3145728000,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": 70001,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "one fruitless release, doubled interval passed",
+   "residentBytes": 3145728000,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": 70000,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "backoff stops at the limit of 3 (8 x 15000)",
+   "residentBytes": 3145728000,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": -20000,
+   "nowMilliseconds": 100000,
+   "fruitless": 9,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "backoff limit not yet passed",
+   "residentBytes": 3145728000,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": -19999,
+   "nowMilliseconds": 100000,
+   "fruitless": 9,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "switched off",
+   "residentBytes": 3145728000,
+   "heapBytes": 838860800,
+   "externalBytes": 524288000,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": true
+  },
+  {
+   "name": "settled with a 1 GB footprint",
+   "residentBytes": 419430400,
+   "heapBytes": 629145600,
+   "externalBytes": 444596224,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "settled below 1 GB",
+   "residentBytes": 419430400,
+   "heapBytes": 629145600,
+   "externalBytes": 443547648,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "settled within 5 s of the last release",
+   "residentBytes": 419430400,
+   "heapBytes": 2097152000,
+   "externalBytes": 444596224,
+   "lastAtMilliseconds": 95001,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "settled exactly 5 s after",
+   "residentBytes": 419430400,
+   "heapBytes": 2097152000,
+   "externalBytes": 444596224,
+   "lastAtMilliseconds": 95000,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "settled ignores the fruitless backoff",
+   "residentBytes": 419430400,
+   "heapBytes": 2097152000,
+   "externalBytes": 444596224,
+   "lastAtMilliseconds": 95000,
+   "nowMilliseconds": 100000,
+   "fruitless": 9,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 0",
+   "residentBytes": 4560257024,
+   "heapBytes": 1094713344,
+   "externalBytes": 221249536,
+   "lastAtMilliseconds": 34267,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 1",
+   "residentBytes": 5225054208,
+   "heapBytes": 3314548736,
+   "externalBytes": 278921216,
+   "lastAtMilliseconds": 55041,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 2",
+   "residentBytes": 2239758336,
+   "heapBytes": 2743074816,
+   "externalBytes": 1864368128,
+   "lastAtMilliseconds": 26952,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 3",
+   "residentBytes": 563085312,
+   "heapBytes": 2564816896,
+   "externalBytes": 880803840,
+   "lastAtMilliseconds": 892,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 4",
+   "residentBytes": 802160640,
+   "heapBytes": 3802136576,
+   "externalBytes": 2171600896,
+   "lastAtMilliseconds": -37615,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 5",
+   "residentBytes": 5198839808,
+   "heapBytes": 1025507328,
+   "externalBytes": 390070272,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 6",
+   "residentBytes": 1309671424,
+   "heapBytes": 2268069888,
+   "externalBytes": 2304770048,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 7",
+   "residentBytes": 2363490304,
+   "heapBytes": 586153984,
+   "externalBytes": 2419064832,
+   "lastAtMilliseconds": 93029,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 8",
+   "residentBytes": 3095396352,
+   "heapBytes": 3599761408,
+   "externalBytes": 814743552,
+   "lastAtMilliseconds": 51756,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 9",
+   "residentBytes": 5135925248,
+   "heapBytes": 324009984,
+   "externalBytes": 2214592512,
+   "lastAtMilliseconds": -15967,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 10",
+   "residentBytes": 3275751424,
+   "heapBytes": 3265265664,
+   "externalBytes": 1092616192,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 11",
+   "residentBytes": 1526726656,
+   "heapBytes": 3458203648,
+   "externalBytes": 3062890496,
+   "lastAtMilliseconds": 44617,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 12",
+   "residentBytes": 2721054720,
+   "heapBytes": 4192206848,
+   "externalBytes": 1243611136,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 13",
+   "residentBytes": 1829765120,
+   "heapBytes": 406847488,
+   "externalBytes": 888143872,
+   "lastAtMilliseconds": 31324,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 14",
+   "residentBytes": 3883925504,
+   "heapBytes": 3556769792,
+   "externalBytes": 1429209088,
+   "lastAtMilliseconds": -15957,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 15",
+   "residentBytes": 862978048,
+   "heapBytes": 4056940544,
+   "externalBytes": 1413480448,
+   "lastAtMilliseconds": 41380,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 16",
+   "residentBytes": 1458569216,
+   "heapBytes": 466616320,
+   "externalBytes": 1970274304,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 17",
+   "residentBytes": 3828350976,
+   "heapBytes": 3175088128,
+   "externalBytes": 531628032,
+   "lastAtMilliseconds": 37523,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 18",
+   "residentBytes": 1363148800,
+   "heapBytes": 1337982976,
+   "externalBytes": 2238709760,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": true
+  },
+  {
+   "name": "seeded 19",
+   "residentBytes": 1064304640,
+   "heapBytes": 346030080,
+   "externalBytes": 542113792,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 20",
+   "residentBytes": 48234496,
+   "heapBytes": 1335885824,
+   "externalBytes": 2184183808,
+   "lastAtMilliseconds": 14889,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 21",
+   "residentBytes": 1143996416,
+   "heapBytes": 4142923776,
+   "externalBytes": 2919235584,
+   "lastAtMilliseconds": 92436,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 22",
+   "residentBytes": 298844160,
+   "heapBytes": 2367684608,
+   "externalBytes": 2585788416,
+   "lastAtMilliseconds": -28684,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 23",
+   "residentBytes": 4393533440,
+   "heapBytes": 2652897280,
+   "externalBytes": 1578106880,
+   "lastAtMilliseconds": 26017,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 24",
+   "residentBytes": 329252864,
+   "heapBytes": 3193962496,
+   "externalBytes": 319815680,
+   "lastAtMilliseconds": 78606,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 25",
+   "residentBytes": 3794796544,
+   "heapBytes": 2993684480,
+   "externalBytes": 251658240,
+   "lastAtMilliseconds": 26383,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": true,
+   "disabled": true
+  },
+  {
+   "name": "seeded 26",
+   "residentBytes": 3643801600,
+   "heapBytes": 4168089600,
+   "externalBytes": 3085959168,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": true
+  },
+  {
+   "name": "seeded 27",
+   "residentBytes": 4785700864,
+   "heapBytes": 4000317440,
+   "externalBytes": 2995781632,
+   "lastAtMilliseconds": 29281,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 28",
+   "residentBytes": 1022361600,
+   "heapBytes": 2246049792,
+   "externalBytes": 2384461824,
+   "lastAtMilliseconds": 66694,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 29",
+   "residentBytes": 5009047552,
+   "heapBytes": 1010827264,
+   "externalBytes": 1411383296,
+   "lastAtMilliseconds": 28190,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 30",
+   "residentBytes": 617611264,
+   "heapBytes": 1203765248,
+   "externalBytes": 1111490560,
+   "lastAtMilliseconds": 11282,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 31",
+   "residentBytes": 3294625792,
+   "heapBytes": 3741319168,
+   "externalBytes": 797966336,
+   "lastAtMilliseconds": 66705,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 32",
+   "residentBytes": 4332716032,
+   "heapBytes": 3753902080,
+   "externalBytes": 84934656,
+   "lastAtMilliseconds": -36459,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 33",
+   "residentBytes": 415236096,
+   "heapBytes": 1577058304,
+   "externalBytes": 789577728,
+   "lastAtMilliseconds": 4967,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 34",
+   "residentBytes": 4756340736,
+   "heapBytes": 23068672,
+   "externalBytes": 927989760,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 35",
+   "residentBytes": 988807168,
+   "heapBytes": 585105408,
+   "externalBytes": 2444230656,
+   "lastAtMilliseconds": 27794,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 36",
+   "residentBytes": 2068840448,
+   "heapBytes": 2133852160,
+   "externalBytes": 2014314496,
+   "lastAtMilliseconds": 23580,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 37",
+   "residentBytes": 2250244096,
+   "heapBytes": 1431306240,
+   "externalBytes": 294649856,
+   "lastAtMilliseconds": 98656,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 38",
+   "residentBytes": 3689938944,
+   "heapBytes": 2190475264,
+   "externalBytes": 3034578944,
+   "lastAtMilliseconds": 71352,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 39",
+   "residentBytes": 3682598912,
+   "heapBytes": 1242562560,
+   "externalBytes": 3105882112,
+   "lastAtMilliseconds": -13292,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 40",
+   "residentBytes": 2270167040,
+   "heapBytes": 3897556992,
+   "externalBytes": 1469054976,
+   "lastAtMilliseconds": 56684,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 41",
+   "residentBytes": 4182769664,
+   "heapBytes": 2798649344,
+   "externalBytes": 2443182080,
+   "lastAtMilliseconds": -37173,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 42",
+   "residentBytes": 2154823680,
+   "heapBytes": 2462056448,
+   "externalBytes": 840957952,
+   "lastAtMilliseconds": 55433,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 43",
+   "residentBytes": 3827302400,
+   "heapBytes": 2221932544,
+   "externalBytes": 1044381696,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 44",
+   "residentBytes": 2845835264,
+   "heapBytes": 2312110080,
+   "externalBytes": 542113792,
+   "lastAtMilliseconds": -28486,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": true,
+   "disabled": true
+  },
+  {
+   "name": "seeded 45",
+   "residentBytes": 1256194048,
+   "heapBytes": 3649044480,
+   "externalBytes": 3049259008,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 46",
+   "residentBytes": 667942912,
+   "heapBytes": 1515192320,
+   "externalBytes": 80740352,
+   "lastAtMilliseconds": 80320,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 47",
+   "residentBytes": 3142582272,
+   "heapBytes": 423624704,
+   "externalBytes": 423624704,
+   "lastAtMilliseconds": 92335,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 48",
+   "residentBytes": 1953497088,
+   "heapBytes": 3876585472,
+   "externalBytes": 1719664640,
+   "lastAtMilliseconds": 88729,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 49",
+   "residentBytes": 4902092800,
+   "heapBytes": 2982150144,
+   "externalBytes": 1551892480,
+   "lastAtMilliseconds": 9995,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 50",
+   "residentBytes": 3975151616,
+   "heapBytes": 779091968,
+   "externalBytes": 2153775104,
+   "lastAtMilliseconds": 91537,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 51",
+   "residentBytes": 4729077760,
+   "heapBytes": 252706816,
+   "externalBytes": 2664431616,
+   "lastAtMilliseconds": 71745,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 52",
+   "residentBytes": 4604297216,
+   "heapBytes": 2465202176,
+   "externalBytes": 2792357888,
+   "lastAtMilliseconds": 13488,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 53",
+   "residentBytes": 5160042496,
+   "heapBytes": 1378877440,
+   "externalBytes": 666894336,
+   "lastAtMilliseconds": 6136,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 54",
+   "residentBytes": 1505755136,
+   "heapBytes": 810549248,
+   "externalBytes": 2792357888,
+   "lastAtMilliseconds": 61736,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 55",
+   "residentBytes": 3032481792,
+   "heapBytes": 3522166784,
+   "externalBytes": 3052404736,
+   "lastAtMilliseconds": 99098,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": true,
+   "disabled": true
+  },
+  {
+   "name": "seeded 56",
+   "residentBytes": 2399141888,
+   "heapBytes": 2095054848,
+   "externalBytes": 2037383168,
+   "lastAtMilliseconds": 19621,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 57",
+   "residentBytes": 1212153856,
+   "heapBytes": 1646264320,
+   "externalBytes": 2212495360,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 58",
+   "residentBytes": 1047527424,
+   "heapBytes": 602931200,
+   "externalBytes": 1869611008,
+   "lastAtMilliseconds": 53804,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 59",
+   "residentBytes": 3474980864,
+   "heapBytes": 791674880,
+   "externalBytes": 865075200,
+   "lastAtMilliseconds": 20248,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 60",
+   "residentBytes": 1377828864,
+   "heapBytes": 2918187008,
+   "externalBytes": 2838495232,
+   "lastAtMilliseconds": 76606,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 61",
+   "residentBytes": 155189248,
+   "heapBytes": 3912237056,
+   "externalBytes": 2831155200,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 62",
+   "residentBytes": 3152019456,
+   "heapBytes": 1450180608,
+   "externalBytes": 1294991360,
+   "lastAtMilliseconds": -13783,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 63",
+   "residentBytes": 245366784,
+   "heapBytes": 3568304128,
+   "externalBytes": 845152256,
+   "lastAtMilliseconds": -38162,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 64",
+   "residentBytes": 2565865472,
+   "heapBytes": 316669952,
+   "externalBytes": 1044381696,
+   "lastAtMilliseconds": 63874,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 65",
+   "residentBytes": 2691694592,
+   "heapBytes": 1341128704,
+   "externalBytes": 1932525568,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 66",
+   "residentBytes": 4417650688,
+   "heapBytes": 3700424704,
+   "externalBytes": 2639265792,
+   "lastAtMilliseconds": 35517,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 67",
+   "residentBytes": 3072327680,
+   "heapBytes": 4108320768,
+   "externalBytes": 1412431872,
+   "lastAtMilliseconds": 8025,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 68",
+   "residentBytes": 5024776192,
+   "heapBytes": 4042260480,
+   "externalBytes": 1222639616,
+   "lastAtMilliseconds": 5932,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 69",
+   "residentBytes": 4188012544,
+   "heapBytes": 1929379840,
+   "externalBytes": 65011712,
+   "lastAtMilliseconds": -1897,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 70",
+   "residentBytes": 1578106880,
+   "heapBytes": 852492288,
+   "externalBytes": 2959081472,
+   "lastAtMilliseconds": -404,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 71",
+   "residentBytes": 5050990592,
+   "heapBytes": 1400897536,
+   "externalBytes": 2080374784,
+   "lastAtMilliseconds": -7226,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 72",
+   "residentBytes": 4580179968,
+   "heapBytes": 1000341504,
+   "externalBytes": 1073741824,
+   "lastAtMilliseconds": 27557,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 73",
+   "residentBytes": 481296384,
+   "heapBytes": 1430257664,
+   "externalBytes": 2493513728,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 74",
+   "residentBytes": 1090519040,
+   "heapBytes": 224395264,
+   "externalBytes": 2268069888,
+   "lastAtMilliseconds": -17866,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 75",
+   "residentBytes": 3369074688,
+   "heapBytes": 3600809984,
+   "externalBytes": 1892679680,
+   "lastAtMilliseconds": 58098,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 76",
+   "residentBytes": 2451570688,
+   "heapBytes": 324009984,
+   "externalBytes": 1344274432,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 77",
+   "residentBytes": 2917138432,
+   "heapBytes": 2818572288,
+   "externalBytes": 102760448,
+   "lastAtMilliseconds": -24744,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 78",
+   "residentBytes": 4269801472,
+   "heapBytes": 420478976,
+   "externalBytes": 1796210688,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 79",
+   "residentBytes": 3292528640,
+   "heapBytes": 783286272,
+   "externalBytes": 2585788416,
+   "lastAtMilliseconds": 61106,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 80",
+   "residentBytes": 3899654144,
+   "heapBytes": 3509583872,
+   "externalBytes": 1299185664,
+   "lastAtMilliseconds": 47056,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": true,
+   "disabled": true
+  },
+  {
+   "name": "seeded 81",
+   "residentBytes": 5063573504,
+   "heapBytes": 3852468224,
+   "externalBytes": 2860515328,
+   "lastAtMilliseconds": 23164,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 82",
+   "residentBytes": 3289382912,
+   "heapBytes": 1041235968,
+   "externalBytes": 253755392,
+   "lastAtMilliseconds": -8683,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 83",
+   "residentBytes": 1025507328,
+   "heapBytes": 3948937216,
+   "externalBytes": 128974848,
+   "lastAtMilliseconds": 62661,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 84",
+   "residentBytes": 4776263680,
+   "heapBytes": 2818572288,
+   "externalBytes": 330301440,
+   "lastAtMilliseconds": 82832,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 85",
+   "residentBytes": 1126170624,
+   "heapBytes": 1601175552,
+   "externalBytes": 925892608,
+   "lastAtMilliseconds": -37335,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 86",
+   "residentBytes": 1559232512,
+   "heapBytes": 1096810496,
+   "externalBytes": 2538602496,
+   "lastAtMilliseconds": 32802,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 87",
+   "residentBytes": 3647995904,
+   "heapBytes": 3106930688,
+   "externalBytes": 1882193920,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 88",
+   "residentBytes": 4105175040,
+   "heapBytes": 479199232,
+   "externalBytes": 2979004416,
+   "lastAtMilliseconds": -27826,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 89",
+   "residentBytes": 564133888,
+   "heapBytes": 2130706432,
+   "externalBytes": 1572864000,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 90",
+   "residentBytes": 2748317696,
+   "heapBytes": 592445440,
+   "externalBytes": 1535115264,
+   "lastAtMilliseconds": 73599,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 91",
+   "residentBytes": 989855744,
+   "heapBytes": 1236271104,
+   "externalBytes": 622854144,
+   "lastAtMilliseconds": 63217,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 92",
+   "residentBytes": 1121976320,
+   "heapBytes": 2134900736,
+   "externalBytes": 2508193792,
+   "lastAtMilliseconds": -31569,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 93",
+   "residentBytes": 1296039936,
+   "heapBytes": 3641704448,
+   "externalBytes": 2913992704,
+   "lastAtMilliseconds": 71590,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 94",
+   "residentBytes": 5190451200,
+   "heapBytes": 3358588928,
+   "externalBytes": 350224384,
+   "lastAtMilliseconds": -7041,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 95",
+   "residentBytes": 634388480,
+   "heapBytes": 2376073216,
+   "externalBytes": 74448896,
+   "lastAtMilliseconds": 60078,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 96",
+   "residentBytes": 893386752,
+   "heapBytes": 2501902336,
+   "externalBytes": 40894464,
+   "lastAtMilliseconds": 76263,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 97",
+   "residentBytes": 2273312768,
+   "heapBytes": 9437184,
+   "externalBytes": 189792256,
+   "lastAtMilliseconds": 90610,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 98",
+   "residentBytes": 1677721600,
+   "heapBytes": 1363148800,
+   "externalBytes": 1363148800,
+   "lastAtMilliseconds": 10079,
+   "nowMilliseconds": 100000,
+   "fruitless": 0,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 99",
+   "residentBytes": 4694474752,
+   "heapBytes": 3214934016,
+   "externalBytes": 1889533952,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": true,
+   "disabled": true
+  },
+  {
+   "name": "seeded 100",
+   "residentBytes": 4782555136,
+   "heapBytes": 1794113536,
+   "externalBytes": 553648128,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 101",
+   "residentBytes": 3029336064,
+   "heapBytes": 2275409920,
+   "externalBytes": 413138944,
+   "lastAtMilliseconds": -5574,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 102",
+   "residentBytes": 2091909120,
+   "heapBytes": 0,
+   "externalBytes": 415236096,
+   "lastAtMilliseconds": 94577,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 103",
+   "residentBytes": 2395996160,
+   "heapBytes": 262144000,
+   "externalBytes": 480247808,
+   "lastAtMilliseconds": 80549,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 104",
+   "residentBytes": 2569011200,
+   "heapBytes": 824180736,
+   "externalBytes": 824180736,
+   "lastAtMilliseconds": 14614,
+   "nowMilliseconds": 100000,
+   "fruitless": 2,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 105",
+   "residentBytes": 4594860032,
+   "heapBytes": 414187520,
+   "externalBytes": 2171600896,
+   "lastAtMilliseconds": 61076,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 106",
+   "residentBytes": 1999634432,
+   "heapBytes": 2290089984,
+   "externalBytes": 1115684864,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 107",
+   "residentBytes": 591396864,
+   "heapBytes": 650117120,
+   "externalBytes": 74448896,
+   "lastAtMilliseconds": -28185,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 108",
+   "residentBytes": 4356833280,
+   "heapBytes": 3513778176,
+   "externalBytes": 123731968,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": true
+  },
+  {
+   "name": "seeded 109",
+   "residentBytes": 1322254336,
+   "heapBytes": 2310012928,
+   "externalBytes": 2160066560,
+   "lastAtMilliseconds": -10528,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 110",
+   "residentBytes": 3273654272,
+   "heapBytes": 1479540736,
+   "externalBytes": 1092616192,
+   "lastAtMilliseconds": 1253,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 111",
+   "residentBytes": 1121976320,
+   "heapBytes": 1227882496,
+   "externalBytes": 2349858816,
+   "lastAtMilliseconds": null,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 112",
+   "residentBytes": 3896508416,
+   "heapBytes": 4174381056,
+   "externalBytes": 2351955968,
+   "lastAtMilliseconds": 51000,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 113",
+   "residentBytes": 4365221888,
+   "heapBytes": 2750414848,
+   "externalBytes": 1811939328,
+   "lastAtMilliseconds": -19859,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": true,
+   "disabled": true
+  },
+  {
+   "name": "seeded 114",
+   "residentBytes": 3340763136,
+   "heapBytes": 49283072,
+   "externalBytes": 2503999488,
+   "lastAtMilliseconds": 48829,
+   "nowMilliseconds": 100000,
+   "fruitless": 3,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 115",
+   "residentBytes": 1087373312,
+   "heapBytes": 1327497216,
+   "externalBytes": 1777336320,
+   "lastAtMilliseconds": -21599,
+   "nowMilliseconds": 100000,
+   "fruitless": 4,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 116",
+   "residentBytes": 554696704,
+   "heapBytes": 881852416,
+   "externalBytes": 2285895680,
+   "lastAtMilliseconds": 91570,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 117",
+   "residentBytes": 1206910976,
+   "heapBytes": 1880096768,
+   "externalBytes": 2585788416,
+   "lastAtMilliseconds": 51128,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": false,
+   "disabled": false
+  },
+  {
+   "name": "seeded 118",
+   "residentBytes": 4806672384,
+   "heapBytes": 3449815040,
+   "externalBytes": 878706688,
+   "lastAtMilliseconds": -10904,
+   "nowMilliseconds": 100000,
+   "fruitless": 5,
+   "settled": true,
+   "disabled": false
+  },
+  {
+   "name": "seeded 119",
+   "residentBytes": 3215982592,
+   "heapBytes": 3615490048,
+   "externalBytes": 261095424,
+   "lastAtMilliseconds": 40890,
+   "nowMilliseconds": 100000,
+   "fruitless": 1,
+   "settled": true,
+   "disabled": false
+  }
+ ],
+ "fruitful": [
+  {
+   "name": "external garbage freed: 4100 to 2500",
+   "before": {
+    "rss": 3670016000,
+    "heapUsed": 2621440000,
+    "external": 1677721600
+   },
+   "after": {
+    "rss": 3145728000,
+    "heapUsed": 2516582400,
+    "external": 104857600
+   }
+  },
+  {
+   "name": "nothing freed",
+   "before": {
+    "rss": 3670016000,
+    "heapUsed": 2621440000,
+    "external": 1677721600
+   },
+   "after": {
+    "rss": 3670016000,
+    "heapUsed": 2621440000,
+    "external": 1677721600
+   }
+  },
+  {
+   "name": "exactly 10 percent of the footprint freed",
+   "before": {
+    "rss": 2097152000,
+    "heapUsed": 1048576000,
+    "external": 1048576000
+   },
+   "after": {
+    "rss": 2097152000,
+    "heapUsed": 943718400,
+    "external": 943718400
+   }
+  },
+  {
+   "name": "just below 10 percent",
+   "before": {
+    "rss": 2097152000,
+    "heapUsed": 1048576000,
+    "external": 1048576000
+   },
+   "after": {
+    "rss": 2097152000,
+    "heapUsed": 944766976,
+    "external": 943718400
+   }
+  },
+  {
+   "name": "only the resident memory fell by 10 percent",
+   "before": {
+    "rss": 2097152000,
+    "heapUsed": 1048576000,
+    "external": 1048576000
+   },
+   "after": {
+    "rss": 1887436800,
+    "heapUsed": 1048576000,
+    "external": 1048576000
+   }
+  },
+  {
+   "name": "the footprint grew",
+   "before": {
+    "rss": 2097152000,
+    "heapUsed": 1048576000,
+    "external": 1048576000
+   },
+   "after": {
+    "rss": 2202009600,
+    "heapUsed": 1258291200,
+    "external": 1048576000
+   }
+  },
+  {
+   "name": "seeded 0",
+   "before": {
+    "rss": 1245708288,
+    "heapUsed": 3709861888,
+    "external": 2560622592
+   },
+   "after": {
+    "rss": 4874829824,
+    "heapUsed": 1669332992,
+    "external": 2157969408
+   }
+  },
+  {
+   "name": "seeded 1",
+   "before": {
+    "rss": 22020096,
+    "heapUsed": 722468864,
+    "external": 98566144
+   },
+   "after": {
+    "rss": 503316480,
+    "heapUsed": 731906048,
+    "external": 938475520
+   }
+  },
+  {
+   "name": "seeded 2",
+   "before": {
+    "rss": 2752512000,
+    "heapUsed": 2936012800,
+    "external": 1645215744
+   },
+   "after": {
+    "rss": 1825570816,
+    "heapUsed": 296747008,
+    "external": 1994391552
+   }
+  },
+  {
+   "name": "seeded 3",
+   "before": {
+    "rss": 3196059648,
+    "heapUsed": 2890924032,
+    "external": 37748736
+   },
+   "after": {
+    "rss": 1699741696,
+    "heapUsed": 3298820096,
+    "external": 2643460096
+   }
+  },
+  {
+   "name": "seeded 4",
+   "before": {
+    "rss": 2750414848,
+    "heapUsed": 303038464,
+    "external": 458227712
+   },
+   "after": {
+    "rss": 484442112,
+    "heapUsed": 2295332864,
+    "external": 2049966080
+   }
+  },
+  {
+   "name": "seeded 5",
+   "before": {
+    "rss": 2020605952,
+    "heapUsed": 1958739968,
+    "external": 1284505600
+   },
+   "after": {
+    "rss": 2649751552,
+    "heapUsed": 167772160,
+    "external": 2148532224
+   }
+  },
+  {
+   "name": "seeded 6",
+   "before": {
+    "rss": 382730240,
+    "heapUsed": 3498049536,
+    "external": 1078984704
+   },
+   "after": {
+    "rss": 3975151616,
+    "heapUsed": 188743680,
+    "external": 741343232
+   }
+  },
+  {
+   "name": "seeded 7",
+   "before": {
+    "rss": 4708106240,
+    "heapUsed": 2499805184,
+    "external": 1580204032
+   },
+   "after": {
+    "rss": 914358272,
+    "heapUsed": 160432128,
+    "external": 1260388352
+   }
+  },
+  {
+   "name": "seeded 8",
+   "before": {
+    "rss": 5085593600,
+    "heapUsed": 1877999616,
+    "external": 3120562176
+   },
+   "after": {
+    "rss": 5168431104,
+    "heapUsed": 3810525184,
+    "external": 583008256
+   }
+  },
+  {
+   "name": "seeded 9",
+   "before": {
+    "rss": 3501195264,
+    "heapUsed": 1154482176,
+    "external": 2373976064
+   },
+   "after": {
+    "rss": 2906652672,
+    "heapUsed": 737148928,
+    "external": 29360128
+   }
+  },
+  {
+   "name": "seeded 10",
+   "before": {
+    "rss": 2131755008,
+    "heapUsed": 3587178496,
+    "external": 2803892224
+   },
+   "after": {
+    "rss": 2012217344,
+    "heapUsed": 3278897152,
+    "external": 2873098240
+   }
+  },
+  {
+   "name": "seeded 11",
+   "before": {
+    "rss": 2322595840,
+    "heapUsed": 869269504,
+    "external": 1975517184
+   },
+   "after": {
+    "rss": 3616538624,
+    "heapUsed": 1821376512,
+    "external": 183500800
+   }
+  },
+  {
+   "name": "seeded 12",
+   "before": {
+    "rss": 696254464,
+    "heapUsed": 1311768576,
+    "external": 509607936
+   },
+   "after": {
+    "rss": 2797600768,
+    "heapUsed": 877658112,
+    "external": 262144000
+   }
+  },
+  {
+   "name": "seeded 13",
+   "before": {
+    "rss": 2373976064,
+    "heapUsed": 1746927616,
+    "external": 2016411648
+   },
+   "after": {
+    "rss": 2901409792,
+    "heapUsed": 1864368128,
+    "external": 1941962752
+   }
+  },
+  {
+   "name": "seeded 14",
+   "before": {
+    "rss": 3447717888,
+    "heapUsed": 3679453184,
+    "external": 1274019840
+   },
+   "after": {
+    "rss": 4657774592,
+    "heapUsed": 2141192192,
+    "external": 2861563904
+   }
+  },
+  {
+   "name": "seeded 15",
+   "before": {
+    "rss": 1542455296,
+    "heapUsed": 3103784960,
+    "external": 2812280832
+   },
+   "after": {
+    "rss": 5164236800,
+    "heapUsed": 3519021056,
+    "external": 3074424832
+   }
+  },
+  {
+   "name": "seeded 16",
+   "before": {
+    "rss": 4685037568,
+    "heapUsed": 2768240640,
+    "external": 720371712
+   },
+   "after": {
+    "rss": 3597664256,
+    "heapUsed": 3627024384,
+    "external": 753926144
+   }
+  },
+  {
+   "name": "seeded 17",
+   "before": {
+    "rss": 5165285376,
+    "heapUsed": 799014912,
+    "external": 3103784960
+   },
+   "after": {
+    "rss": 4863295488,
+    "heapUsed": 1820327936,
+    "external": 520093696
+   }
+  },
+  {
+   "name": "seeded 18",
+   "before": {
+    "rss": 2564816896,
+    "heapUsed": 3719299072,
+    "external": 1350565888
+   },
+   "after": {
+    "rss": 4811915264,
+    "heapUsed": 3109027840,
+    "external": 277872640
+   }
+  },
+  {
+   "name": "seeded 19",
+   "before": {
+    "rss": 3160408064,
+    "heapUsed": 1047527424,
+    "external": 218103808
+   },
+   "after": {
+    "rss": 1695547392,
+    "heapUsed": 3858759680,
+    "external": 1303379968
+   }
+  },
+  {
+   "name": "seeded 20",
+   "before": {
+    "rss": 3468689408,
+    "heapUsed": 4176478208,
+    "external": 2416967680
+   },
+   "after": {
+    "rss": 2367684608,
+    "heapUsed": 2921332736,
+    "external": 573571072
+   }
+  },
+  {
+   "name": "seeded 21",
+   "before": {
+    "rss": 1990197248,
+    "heapUsed": 4104126464,
+    "external": 1653604352
+   },
+   "after": {
+    "rss": 1621098496,
+    "heapUsed": 3994025984,
+    "external": 2801795072
+   }
+  },
+  {
+   "name": "seeded 22",
+   "before": {
+    "rss": 1879048192,
+    "heapUsed": 4045406208,
+    "external": 2977955840
+   },
+   "after": {
+    "rss": 3542089728,
+    "heapUsed": 3126853632,
+    "external": 3005218816
+   }
+  },
+  {
+   "name": "seeded 23",
+   "before": {
+    "rss": 1495269376,
+    "heapUsed": 1462763520,
+    "external": 917504000
+   },
+   "after": {
+    "rss": 3666870272,
+    "heapUsed": 1768947712,
+    "external": 2782920704
+   }
+  },
+  {
+   "name": "seeded 24",
+   "before": {
+    "rss": 3167748096,
+    "heapUsed": 2938109952,
+    "external": 55574528
+   },
+   "after": {
+    "rss": 2082471936,
+    "heapUsed": 51380224,
+    "external": 1918894080
+   }
+  },
+  {
+   "name": "seeded 25",
+   "before": {
+    "rss": 3330277376,
+    "heapUsed": 838860800,
+    "external": 2394947584
+   },
+   "after": {
+    "rss": 3355443200,
+    "heapUsed": 1630535680,
+    "external": 1716518912
+   }
+  },
+  {
+   "name": "seeded 26",
+   "before": {
+    "rss": 168820736,
+    "heapUsed": 1627389952,
+    "external": 167772160
+   },
+   "after": {
+    "rss": 4345298944,
+    "heapUsed": 3747610624,
+    "external": 1537212416
+   }
+  },
+  {
+   "name": "seeded 27",
+   "before": {
+    "rss": 4821352448,
+    "heapUsed": 2598371328,
+    "external": 1638924288
+   },
+   "after": {
+    "rss": 2267021312,
+    "heapUsed": 4157603840,
+    "external": 1321205760
+   }
+  },
+  {
+   "name": "seeded 28",
+   "before": {
+    "rss": 157286400,
+    "heapUsed": 2209349632,
+    "external": 769654784
+   },
+   "after": {
+    "rss": 4017094656,
+    "heapUsed": 297795584,
+    "external": 1701838848
+   }
+  },
+  {
+   "name": "seeded 29",
+   "before": {
+    "rss": 3852468224,
+    "heapUsed": 490733568,
+    "external": 2783969280
+   },
+   "after": {
+    "rss": 2662334464,
+    "heapUsed": 3269459968,
+    "external": 4194304
+   }
+  },
+  {
+   "name": "seeded 30",
+   "before": {
+    "rss": 1902116864,
+    "heapUsed": 1810890752,
+    "external": 2729443328
+   },
+   "after": {
+    "rss": 3746562048,
+    "heapUsed": 2132803584,
+    "external": 2602565632
+   }
+  },
+  {
+   "name": "seeded 31",
+   "before": {
+    "rss": 426770432,
+    "heapUsed": 844103680,
+    "external": 2845835264
+   },
+   "after": {
+    "rss": 1084227584,
+    "heapUsed": 1039138816,
+    "external": 2680160256
+   }
+  },
+  {
+   "name": "seeded 32",
+   "before": {
+    "rss": 5130682368,
+    "heapUsed": 2197815296,
+    "external": 1604321280
+   },
+   "after": {
+    "rss": 3850371072,
+    "heapUsed": 1585446912,
+    "external": 2205155328
+   }
+  },
+  {
+   "name": "seeded 33",
+   "before": {
+    "rss": 5085593600,
+    "heapUsed": 3634364416,
+    "external": 2253389824
+   },
+   "after": {
+    "rss": 4928307200,
+    "heapUsed": 446693376,
+    "external": 2513436672
+   }
+  },
+  {
+   "name": "seeded 34",
+   "before": {
+    "rss": 1715470336,
+    "heapUsed": 2758803456,
+    "external": 2125463552
+   },
+   "after": {
+    "rss": 2570059776,
+    "heapUsed": 238026752,
+    "external": 2981101568
+   }
+  },
+  {
+   "name": "seeded 35",
+   "before": {
+    "rss": 3973054464,
+    "heapUsed": 1118830592,
+    "external": 2624585728
+   },
+   "after": {
+    "rss": 1918894080,
+    "heapUsed": 1500512256,
+    "external": 753926144
+   }
+  },
+  {
+   "name": "seeded 36",
+   "before": {
+    "rss": 4163895296,
+    "heapUsed": 558891008,
+    "external": 2011168768
+   },
+   "after": {
+    "rss": 2336227328,
+    "heapUsed": 4043309056,
+    "external": 513802240
+   }
+  },
+  {
+   "name": "seeded 37",
+   "before": {
+    "rss": 3091202048,
+    "heapUsed": 3409969152,
+    "external": 3073376256
+   },
+   "after": {
+    "rss": 2886729728,
+    "heapUsed": 447741952,
+    "external": 2279604224
+   }
+  },
+  {
+   "name": "seeded 38",
+   "before": {
+    "rss": 4888461312,
+    "heapUsed": 241172480,
+    "external": 1204813824
+   },
+   "after": {
+    "rss": 1587544064,
+    "heapUsed": 3606052864,
+    "external": 189792256
+   }
+  },
+  {
+   "name": "seeded 39",
+   "before": {
+    "rss": 96468992,
+    "heapUsed": 3047161856,
+    "external": 2875195392
+   },
+   "after": {
+    "rss": 3072327680,
+    "heapUsed": 67108864,
+    "external": 1576009728
+   }
+  },
+  {
+   "name": "seeded 40",
+   "before": {
+    "rss": 4264558592,
+    "heapUsed": 3580887040,
+    "external": 810549248
+   },
+   "after": {
+    "rss": 2630877184,
+    "heapUsed": 200278016,
+    "external": 115343360
+   }
+  },
+  {
+   "name": "seeded 41",
+   "before": {
+    "rss": 4342153216,
+    "heapUsed": 4040163328,
+    "external": 2704277504
+   },
+   "after": {
+    "rss": 3308257280,
+    "heapUsed": 943718400,
+    "external": 1714421760
+   }
+  },
+  {
+   "name": "seeded 42",
+   "before": {
+    "rss": 3030384640,
+    "heapUsed": 1166016512,
+    "external": 2764046336
+   },
+   "after": {
+    "rss": 2287992832,
+    "heapUsed": 2036334592,
+    "external": 2598371328
+   }
+  },
+  {
+   "name": "seeded 43",
+   "before": {
+    "rss": 4330618880,
+    "heapUsed": 334495744,
+    "external": 175112192
+   },
+   "after": {
+    "rss": 2963275776,
+    "heapUsed": 2101346304,
+    "external": 140509184
+   }
+  },
+  {
+   "name": "seeded 44",
+   "before": {
+    "rss": 3230662656,
+    "heapUsed": 3901751296,
+    "external": 260046848
+   },
+   "after": {
+    "rss": 318767104,
+    "heapUsed": 897581056,
+    "external": 289406976
+   }
+  },
+  {
+   "name": "seeded 45",
+   "before": {
+    "rss": 3214934016,
+    "heapUsed": 643825664,
+    "external": 307232768
+   },
+   "after": {
+    "rss": 1951399936,
+    "heapUsed": 1168113664,
+    "external": 2357198848
+   }
+  },
+  {
+   "name": "seeded 46",
+   "before": {
+    "rss": 4526702592,
+    "heapUsed": 3103784960,
+    "external": 218103808
+   },
+   "after": {
+    "rss": 4837081088,
+    "heapUsed": 3309305856,
+    "external": 1292894208
+   }
+  },
+  {
+   "name": "seeded 47",
+   "before": {
+    "rss": 1699741696,
+    "heapUsed": 2119172096,
+    "external": 2916089856
+   },
+   "after": {
+    "rss": 2054160384,
+    "heapUsed": 2857369600,
+    "external": 1528823808
+   }
+  },
+  {
+   "name": "seeded 48",
+   "before": {
+    "rss": 3960471552,
+    "heapUsed": 1074790400,
+    "external": 79691776
+   },
+   "after": {
+    "rss": 1783627776,
+    "heapUsed": 3809476608,
+    "external": 2199912448
+   }
+  },
+  {
+   "name": "seeded 49",
+   "before": {
+    "rss": 3023044608,
+    "heapUsed": 1357905920,
+    "external": 184549376
+   },
+   "after": {
+    "rss": 1782579200,
+    "heapUsed": 1400897536,
+    "external": 381681664
+   }
+  },
+  {
+   "name": "seeded 50",
+   "before": {
+    "rss": 201326592,
+    "heapUsed": 2550136832,
+    "external": 587202560
+   },
+   "after": {
+    "rss": 5014290432,
+    "heapUsed": 2476736512,
+    "external": 1379926016
+   }
+  },
+  {
+   "name": "seeded 51",
+   "before": {
+    "rss": 1912602624,
+    "heapUsed": 3572498432,
+    "external": 736100352
+   },
+   "after": {
+    "rss": 1378877440,
+    "heapUsed": 1142947840,
+    "external": 1263534080
+   }
+  },
+  {
+   "name": "seeded 52",
+   "before": {
+    "rss": 3357540352,
+    "heapUsed": 499122176,
+    "external": 1340080128
+   },
+   "after": {
+    "rss": 1132462080,
+    "heapUsed": 2771386368,
+    "external": 1629487104
+   }
+  },
+  {
+   "name": "seeded 53",
+   "before": {
+    "rss": 3340763136,
+    "heapUsed": 2285895680,
+    "external": 2560622592
+   },
+   "after": {
+    "rss": 665845760,
+    "heapUsed": 2882535424,
+    "external": 1624244224
+   }
+  },
+  {
+   "name": "seeded 54",
+   "before": {
+    "rss": 326107136,
+    "heapUsed": 1398800384,
+    "external": 811597824
+   },
+   "after": {
+    "rss": 4141875200,
+    "heapUsed": 449839104,
+    "external": 1402994688
+   }
+  },
+  {
+   "name": "seeded 55",
+   "before": {
+    "rss": 2222981120,
+    "heapUsed": 1442840576,
+    "external": 2753560576
+   },
+   "after": {
+    "rss": 1110441984,
+    "heapUsed": 3845128192,
+    "external": 1438646272
+   }
+  },
+  {
+   "name": "seeded 56",
+   "before": {
+    "rss": 4374659072,
+    "heapUsed": 4168089600,
+    "external": 2079326208
+   },
+   "after": {
+    "rss": 869269504,
+    "heapUsed": 1039138816,
+    "external": 1264582656
+   }
+  },
+  {
+   "name": "seeded 57",
+   "before": {
+    "rss": 34603008,
+    "heapUsed": 2505048064,
+    "external": 1022361600
+   },
+   "after": {
+    "rss": 73400320,
+    "heapUsed": 2988441600,
+    "external": 2406481920
+   }
+  },
+  {
+   "name": "seeded 58",
+   "before": {
+    "rss": 3076521984,
+    "heapUsed": 1213202432,
+    "external": 1808793600
+   },
+   "after": {
+    "rss": 1248854016,
+    "heapUsed": 3033530368,
+    "external": 814743552
+   }
+  },
+  {
+   "name": "seeded 59",
+   "before": {
+    "rss": 1033895936,
+    "heapUsed": 2397044736,
+    "external": 1337982976
+   },
+   "after": {
+    "rss": 1539309568,
+    "heapUsed": 1474297856,
+    "external": 1548746752
+   }
+  }
+ ]
+}

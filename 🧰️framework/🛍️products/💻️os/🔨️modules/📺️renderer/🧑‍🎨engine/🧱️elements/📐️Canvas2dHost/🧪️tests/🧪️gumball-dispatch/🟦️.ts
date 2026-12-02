@@ -1,6 +1,6 @@
 // #region 🧲️Header
-/** 🧫️ The shared Canvas2d gumball dispatch corpus: Ajv validates it against its schema of record (the meta layer resolved
- * by `$id`), every case replays through React's pure gumball algebra — press hit test, live stream/commit/abort, non-live
+/** 🧫️ The shared Canvas2d gumball dispatch corpus: Ajv validates each meta layer against its schema of record,
+ * every case replays through React's pure gumball algebra — press hit test, live stream/commit/abort, non-live
  * one-shot — and the net motion of every released gesture is re-derived with the third-party `gl-matrix` (affine
  * screen → model map, signed angle, reach ratio). The wgpu twin `canvas2d_gumball` replays the same corpus
  * (`🧪️tests/🧪️wgpu-gumball-dispatch`). */
@@ -8,9 +8,11 @@
 
 // #region 🔌️Adapters
 
+import Ajv from "ajv";
 import { glMatrix, mat2d, vec2 } from "gl-matrix";
 import { describe, expect, it } from "vitest";
 import corpus from "../🧫️fixtures/🧫️gumball-dispatch/🔣️.json" with { type: "json" };
+import metaSchema from "../../🧬️schema/🔣️gumball-meta/🔣️.json" with { type: "json" };
 
 import {
   canvas2dGumballBegin,
@@ -26,7 +28,10 @@ import {
 // #endregion 🔌️Adapters
 
 //#region 🧫️Corpus
-type CorpusEvent = { readonly kind: "move" | "release"; readonly x: number; readonly y: number } | { readonly kind: "cancel"; readonly reason: Canvas2dGumballCancelReason };
+type CorpusEvent =
+  | { readonly kind: "move"; readonly x: number; readonly y: number }
+  | { readonly kind: "release"; readonly x: number; readonly y: number }
+  | { readonly kind: "cancel"; readonly reason: Canvas2dGumballCancelReason };
 type CorpusCase = {
   readonly name: string;
   readonly viewport: { readonly width: number; readonly height: number };
@@ -90,10 +95,17 @@ function expectClose(actual: unknown, expected: unknown, tolerance: number, path
 
 describe("canvas2d gumball dispatch corpus", () => {
   it("is valid against its schema of record, which refuses a pivotless gumball and an undeclared field", () => {
+    const ajv = new Ajv();
+    const validate = ajv.compile(metaSchema);
+    for (const entry of cases) expect(validate(entry.layer), entry.name).toBe(true);
     const pivotless = structuredClone(corpus) as { cases: { layer: { gumball: Record<string, unknown> } }[] };
     delete pivotless.cases[0]!.layer.gumball.pivotLayer;
+    expect(validate(pivotless.cases[0]!.layer)).toBe(false);
+    expect(validate.errors?.[0]?.keyword).toBe("required");
     const stray = structuredClone(corpus) as { cases: { layer: { gumball: Record<string, unknown> } }[] };
     stray.cases[0]!.layer.gumball.space = "fem2d";
+    expect(validate(stray.cases[0]!.layer)).toBe(false);
+    expect(validate.errors?.[0]?.keyword).toBe("additionalProperties");
   });
 
   it("every stream tick of a live gesture is its whole offset from the press — what a release at that very point commits — so a tick dropped as stale costs nothing", () => {

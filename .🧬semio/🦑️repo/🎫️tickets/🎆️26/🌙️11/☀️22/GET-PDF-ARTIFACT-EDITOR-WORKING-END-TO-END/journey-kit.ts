@@ -2,10 +2,12 @@ import { python } from "./command-python.ts";
 import { strict as assert } from "node:assert";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { createWriteStream } from "node:fs";
+import { createHash } from "node:crypto";
+import { productFingerprint, verifiedCoreReceipts, type CoreReceipt } from "./browser-fingerprint.ts";
 import { finished } from "node:stream/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
-import type { Browser, ConsoleMessage, Download, Page } from "playwright";
+import type { Browser, BrowserContext, ConsoleMessage, Download, Page, Request } from "playwright";
 
 /** 🧰️ Shared kit of the PDF 1.7 pane journeys (port 6260): one browser session per step with notice, console-fault and download recorders, form-driven actions, Save and Open through the real Actions rail, and the verdict runner.
  * Used by `pdf-pane-journey.ts` and the action sweeps (`sweep-*.ts`); host from `serve-pdf-native.sh`.
@@ -37,12 +39,119 @@ export const verdicts: Verdict[] = [];
 const consoleWrites: Promise<void>[] = [];
 export const labels = { en: { save: "Save File", open: "Open File…", insertPage: "Insert Page…", title: "Title", pageSize: ["Page width", "Page height"], range: /^Page 99 does not exist\. Enter a page number from 1 to \d+\.$/u, unknownField: /^The document has no field nonexistent\.$/u }, de: { save: "Datei speichern", open: "Datei öffnen …", insertPage: "Seite einfügen …", title: "Titel", pageSize: ["Seitenbreite", "Seitenhöhe"], range: /^Seite 99 existiert nicht\. Geben Sie eine Seitenzahl von 1 bis \d+ ein\.$/u, unknownField: /^Das Dokument hat kein Feld nonexistent\.$/u } };
 
+/** 🎛️ Resolves PDF commands, actions and history rows from the descriptor served to this page. */
+export function pdfPaneControls(page: Page) {
+  let verbs: { commands: Set<string>; history: Set<string> } | undefined;
+  const verbsOf = async () => {
+    if (verbs === undefined) {
+      const response = await page.request.get(new URL("/🔌️plugin-modules/📘️stdio-pdf/🔣️.json", page.url()).href);
+      if (!response.ok()) throw new Error(`PDF descriptor request returned ${response.status()}`);
+      const { manifest } = await response.json() as { manifest: { apps: { id: string; actions?: { id: string; kind?: string }[]; commands?: { id: string }[]; modes?: { commands?: { id: string }[] }[] }[] } };
+      const app = manifest.apps.find(candidate => candidate.id === "s.stdio.pdf@1.7/*#editor");
+      if (app === undefined) throw new Error("PDF 1.7 editor descriptor is missing from the served manifest");
+      verbs = { commands: new Set([...(app.commands ?? []), ...(app.modes ?? []).flatMap(mode => mode.commands ?? [])].map(command => command.id)), history: new Set((app.actions ?? []).filter(action => action.kind === "history").map(action => action.id)) };
+    }
+    return verbs;
+  };
+  const isCommand = async (id: string) => (await verbsOf()).commands.has(id);
+  const historyRow = (id: string) => `[id="panel:framework.panel.history/framework.history.${id}"]`;
+  const press = async (id: string) => {
+    if (await isCommand(id)) return clickCommandRow(page, id);
+    if ((await verbsOf()).history.has(id)) {
+      if (await page.locator(historyRow(id)).count() === 0) await clickUncovered(page, '[id="framework.panel.history"]');
+      await page.locator(historyRow(id)).waitFor({ state: "attached", timeout: 10_000 });
+      return clickUncovered(page, historyRow(id));
+    }
+    const selector = `[data-slot="window-action-pane"] [id="action.${id}"]`;
+    if (await page.locator(selector).count() === 0) await unfoldActionsRail(page);
+    return clickUncovered(page, selector);
+  };
+  const camelOf = (id: string) => id.replace(/-(\w)/gu, (_, letter: string) => letter.toUpperCase());
+  const fieldSelector = async (id: string, key: string) => await isCommand(id) ? `[id^="command."][id$=".${id}.arg.${key}"] :is(input,textarea,select,[contenteditable="true"])` : `[id$="action.${camelOf(id)}.arg.${key}.input"]`;
+  const executeSelector = async (id: string) => await isCommand(id) ? `[id^="command-"][id$=".${id}-execute"]` : `[id$="action.${camelOf(id)}.execute"]`;
+  const field = async (id: string, key: string) => page.locator(await fieldSelector(id, key)).first();
+  const submit = async (id: string) => clickUncovered(page, await executeSelector(id));
+  return { isCommand, press, fieldSelector, executeSelector, field, submit };
+}
+
+/** 🧾️ Compares the official instance module with fresh staging and hashes the editor cores Chromium received. */
+async function observeOfficialEditor(context: BrowserContext, locale: "en-US" | "de-DE") {
+  const proofPath = process.env.PDF_OFFICIAL_COMPONENT_PROOF;
+  if (!proofPath) return;
+  const instance = process.env.PDF_OFFICIAL_INSTANCE;
+  assert.ok(instance, "the official serve instance path is required for component proof");
+  const proof = await Bun.file(proofPath).json() as { files: Record<string, string> };
+  const expected = proof.files;
+  const actual = await productFingerprint(join(instance, "modules", "📘️stdio-pdf"));
+  assert.deepEqual(actual, expected, "the official PDF instance must have the verified staged module");
+  const editorCore = /^semio_hub_stdio_pdf_1_7_editors_component\.core\d*\.wasm$/u;
+  const expectedCores = Object.keys(expected).filter(name => editorCore.test(name)).sort();
+  assert.ok(expectedCores.length > 0, "the verified instance must name its editor cores");
+  const origin = new URL(url).origin;
+  const received = new Map<string, CoreReceipt[]>();
+  const requests = new Map<Request, CoreReceipt>();
+  const pending = new Set<Promise<void>>();
+  await context.route(source => source.origin === origin && editorCore.test(decodeURIComponent(source.pathname.split("/").at(-1) ?? "")), route => {
+    const source = new URL(route.request().url());
+    const name = decodeURIComponent(source.pathname.split("/").at(-1) ?? "");
+    const receipt: CoreReceipt = { url: source.href };
+    const attempts = received.get(name) ?? [];
+    attempts.push(receipt);
+    received.set(name, attempts);
+    requests.set(route.request(), receipt);
+    const task = (async () => {
+      try {
+        const upstream = await route.fetch();
+        try {
+          if (new URL(upstream.url()).origin !== origin) throw new Error("editor core redirected outside the official origin");
+          receipt.status = upstream.status();
+          const body = await upstream.body();
+          receipt.hash = createHash("sha256").update(body).digest("hex");
+          await route.fulfill({ response: upstream, body });
+          receipt.fulfilled = true;
+        } finally { await upstream.dispose(); }
+      } catch (error) {
+        receipt.error = String(error);
+        await route.abort().catch(() => undefined);
+      }
+    })();
+    pending.add(task);
+    void task.finally(() => pending.delete(task));
+    return task;
+  });
+  context.on("response", response => {
+    const source = new URL(response.url());
+    const name = decodeURIComponent(source.pathname.split("/").at(-1) ?? "");
+    if (source.origin !== origin || !editorCore.test(name)) return;
+    const receipt = requests.get(response.request());
+    if (receipt) receipt.browserStatus = response.status();
+  });
+  return async () => {
+    await Promise.all([...pending]);
+    const served = Object.fromEntries(received);
+    const verified = verifiedCoreReceipts(expected, expectedCores, served);
+    verdicts.push({ step: "the official browser received fresh PDF 1.7 editor WASM", pass: verified, evidence: { locale, instance, proofPath, expectedCores, served } });
+  };
+}
+
 /** 🪟️ One pane session in one browser locale with notice, console-fault and download recorders. */
-export async function session(browser: Browser, locale: "en-US" | "de-DE", step: string, viewport?: { width: number; height: number }) {
+export async function session(browser: Browser, locale: "en-US" | "de-DE", step: string, viewport?: { width: number; height: number }, options?: { officialProof?: boolean }) {
   const context = await browser.newContext({
     locale, acceptDownloads: true, viewport: viewport ?? device?.viewport ?? { width: 1600, height: 1000 },
     hasTouch: device?.hasTouch, isMobile: device?.isMobile, deviceScaleFactor: device?.deviceScaleFactor, userAgent: device?.userAgent,
   });
+  const verifyOfficialEditor = options?.officialProof ? await observeOfficialEditor(context, locale) : undefined;
+  let canvasSource: Promise<{ url: string; status: number; cameraOwner: boolean; adoptsAuthoredCamera: boolean }> | undefined;
+  if (process.env.PDF_JOURNEY_CANVAS_SOURCE_PROOF === "1") {
+    const origin = new URL(url).origin;
+    context.on("response", response => {
+      const source = new URL(response.url());
+      if (canvasSource || source.origin !== origin || !decodeURIComponent(source.pathname).endsWith("/📐️Canvas2dHost/🔶️scene/🟦️.tsx")) return;
+      canvasSource = response.text().then(text => ({
+        url: source.href, status: response.status(), cameraOwner: text.includes("Canvas2dCameraSyncContext"), adoptsAuthoredCamera: text.includes("framingEnded"),
+      }), error => ({ url: source.href, status: response.status(), cameraOwner: false, adoptsAuthoredCamera: false, error: String(error) }));
+    });
+  }
   if (process.env.SEMIO_RUNTIME_DIAGNOSTICS === "1") await context.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
   const page = await context.newPage();
   await page.addInitScript(() => {
@@ -70,51 +179,74 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
   await page.goto(url);
   const beacon = await awaitBeacon(page, Date.now() + 240_000);
   assert.match(beacon ?? "", /^ready/u, `the pane must report ready, got ${beacon}`);
+  if (process.env.PDF_JOURNEY_CANVAS_SOURCE_PROOF === "1") {
+    const source = await canvasSource;
+    verdicts.push({ step: `${step}: browser loads the camera ownership fix`, pass: source?.status === 200 && source.cameraOwner && source.adoptsAuthoredCamera, evidence: { source } });
+  }
   await dismissIntroduction(page);
-  let commandIds: Set<string> | undefined;
-  const isCommand = async (id: string) => {
-    if (commandIds === undefined) {
-      const response = await page.request.get(new URL("/🔌️plugin-modules/📘️stdio-pdf/🔣️.json", page.url()).href);
-      if (!response.ok()) throw new Error(`PDF descriptor request returned ${response.status()}`);
-      const { manifest } = await response.json() as { manifest: { apps: { id: string; commands?: { id: string }[]; modes?: { commands?: { id: string }[] }[] }[] } };
-      const app = manifest.apps.find(candidate => candidate.id === "s.stdio.pdf@1.7/*#editor");
-      if (app === undefined) throw new Error("PDF 1.7 editor descriptor is missing from the served manifest");
-      commandIds = new Set([...(app.commands ?? []), ...(app.modes ?? []).flatMap(mode => mode.commands ?? [])].map(command => command.id));
-    }
-    return commandIds.has(id);
-  };
-  const press = async (id: string) => {
-    if (await isCommand(id)) return clickCommandRow(page, id);
-    const selector = `[data-slot="window-action-pane"] [id="action.${id}"]`;
-    if (await page.locator(selector).count() === 0) await unfoldActionsRail(page);
-    return clickUncovered(page, selector);
-  };
-  const camelOf = (id: string) => id.replace(/-(\w)/gu, (_, letter: string) => letter.toUpperCase());
-  const fieldSelector = async (id: string, key: string) => await isCommand(id) ? `[id^="command."][id$=".${id}.arg.${key}"]` : `[id$="action.${camelOf(id)}.arg.${key}.input"]`;
-  const executeSelector = async (id: string) => await isCommand(id) ? `[id^="command-"][id$=".${id}-execute"]` : `[id$="action.${camelOf(id)}.execute"]`;
-  const field = async (id: string, key: string) => page.locator(await fieldSelector(id, key)).first();
-  const submit = async (id: string) => clickUncovered(page, await executeSelector(id));
-  const open = async (path: string, timeout = OPEN_BOUND_MS) => {
+  const { isCommand, press, fieldSelector, executeSelector, field, submit } = pdfPaneControls(page);
+  const open = async (path: string, timeout = OPEN_BOUND_MS, options?: { abort?: () => string | undefined; progress?: (phase: string, elapsedMs: number) => void }) => {
+    const started = Date.now();
+    const status = (phase: string) => options?.progress?.(phase, Date.now() - started);
+    const stopped = () => options?.abort?.();
+    const read = async <T>(request: Promise<T>): Promise<{ value: T } | { timeout: true }> => {
+      if (!options) return { value: await request };
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try { return await Promise.race([request.then(value => ({ value })), new Promise<{ timeout: true }>(resolve => { timer = setTimeout(() => resolve({ timeout: true }), 10_000); })]); }
+      finally { if (timer !== undefined) clearTimeout(timer); }
+    };
+    const early = stopped();
+    if (early) return { pressed: "not pressed", notice: "aborted on Page custody failure", aborted: early };
+    status("dismiss-notice");
     const previous = page.locator("[data-semio-transient-notice] button");
-    if (await previous.count()) await previous.first().click({ timeout: 1500 }).catch(() => undefined);
-    const cursor = (await notices()).length;
+    const count = await read(previous.count());
+    if ("timeout" in count) return { pressed: "not pressed", notice: "notice lookup timed out", readTimeout: true };
+    if (count.value) {
+      const beforeDismiss = stopped();
+      if (beforeDismiss) return { pressed: "not pressed", notice: "aborted on Page custody failure", aborted: beforeDismiss };
+      await previous.first().click({ timeout: 1500 }).catch(() => undefined);
+    }
+    const beforeNotices = stopped();
+    if (beforeNotices) return { pressed: "not pressed", notice: "aborted on Page custody failure", aborted: beforeNotices };
+    const initialNotices = await read(notices());
+    if ("timeout" in initialNotices) return { pressed: "not pressed", notice: "notice read timed out", readTimeout: true };
+    const cursor = initialNotices.value.length;
+    status("choose-file");
     const [chooser, pressed] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30_000 }), press("openArtifactFile")]);
     await chooser.setFiles(path);
+    status("wait-open-notice");
     let notice: string | undefined;
-    for (const deadline = Date.now() + timeout; notice === undefined && Date.now() < deadline; await page.waitForTimeout(500)) notice = (await notices()).slice(cursor).find(line => OPENED.test(line));
+    let lastStatus = Date.now();
+    for (const deadline = Date.now() + timeout; notice === undefined && Date.now() < deadline;) {
+      const failure = stopped();
+      if (failure) { status("aborted"); return { pressed, notice: "aborted on Page custody failure", aborted: failure }; }
+      const currentNotices = await read(notices());
+      if ("timeout" in currentNotices) { status("notice-read-timeout"); return { pressed, notice: "notice read timed out", readTimeout: true }; }
+      notice = currentNotices.value.slice(cursor).find(line => OPENED.test(line));
+      if (notice !== undefined) break;
+      if (Date.now() - lastStatus >= 10_000) { status("wait-open-notice"); lastStatus = Date.now(); }
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    status(notice === undefined ? "timeout" : "opened");
     return { pressed, notice: notice ?? "no notice within the bound" };
   };
   const save = async (name: string, timeout = Number(process.env.PDF_SAVE_BOUND_MS ?? 90_000)) => {
     let resolveDownload!: (download: Download) => void;
     let rejectDownload!: (reason: Error) => void;
+    let pressResult: string | undefined;
     const terminal = new Promise<Download>((resolve, reject) => { resolveDownload = resolve; rejectDownload = reject; });
     const onConsole = (entry: ConsoleMessage) => {
       if (/\bshell\.documentTransfer\.file-save-failed\b/u.test(entry.text())) rejectDownload(new Error(entry.text()));
     };
     const onClose = () => rejectDownload(new Error("The page closed during Save"));
     page.on("download", resolveDownload).on("console", onConsole).on("close", onClose);
-    const timer = setTimeout(() => rejectDownload(new Error(`No download within ${timeout} ms`)), timeout);
-    const [download, pressed] = await Promise.all([terminal, press("saveArtifactFile")]).finally(() => {
+    const timer = setTimeout(() => rejectDownload(new Error(`No download within ${timeout} ms after Save File ${pressResult ?? "pending"}`)), timeout);
+    const saving = press("saveArtifactFile").then(pressed => {
+      pressResult = pressed;
+      if (pressed !== "ok") throw new Error(`Save File did not execute: ${pressed}`);
+      return pressed;
+    });
+    const [download, pressed] = await Promise.all([terminal, saving]).finally(() => {
       clearTimeout(timer);
       page.off("download", resolveDownload).off("console", onConsole).off("close", onClose);
     });
@@ -165,11 +297,15 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
       if (await input.getAttribute("role") === "combobox") {
         await input.click();
         await page.getByRole("listbox").locator(`[role="option"][data-value=${JSON.stringify(entry)}]`).click();
-      } else await input.fill(entry);
+      } else {
+        const untouched = entry === "" && await input.evaluate(element => (element instanceof HTMLTextAreaElement || element instanceof HTMLInputElement && /^(text|password|search|email|tel|url)$/u.test(element.type)) && element.value === "");
+        if (untouched) await input.fill(" ");
+        await input.fill(entry);
+      }
     }
-    const form = await page.evaluate(() => [...document.querySelectorAll('[id*="action."][id$=".input"],[id^="command."][id*=".arg."]')].map(element => `${element.id.slice(-48)}=${(element as HTMLInputElement).value}`));
+    const form = await page.evaluate(() => [...document.querySelectorAll('[id*="action."][id$=".input"],[id^="command."][id*=".arg."] :is(input,textarea,select)')].map(element => `${element.id.slice(-48)}=${(element as HTMLInputElement).value}`));
     const executeState = await page.evaluate((selector) => [...document.querySelectorAll(selector)].map(element => `${(element as HTMLButtonElement).disabled}|${element.getAttribute("aria-disabled")}|${(element.textContent ?? "").trim()}`), executeId);
-    const hit = await page.evaluate((selector) => [...document.querySelectorAll(selector)].map(element => { const box = element.getBoundingClientRect(); const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return `${Math.round(box.left)},${Math.round(box.top)},${Math.round(box.width)}x${Math.round(box.height)} top=${top === element || element.contains(top) ? "self" : `${top?.tagName}#${top?.id}.${(top?.className as string | undefined)?.toString().slice(0, 60)}`}`; }), executeId);
+    const hit = await page.evaluate((selector) => [...document.querySelectorAll(selector)].map(element => { element.scrollIntoView({ block: "center", inline: "center" }); const box = element.getBoundingClientRect(); const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return `${Math.round(box.left)},${Math.round(box.top)},${Math.round(box.width)}x${Math.round(box.height)} top=${top === element || element.contains(top) ? "self" : `${top?.tagName}#${top?.id}.${(top?.className as string | undefined)?.toString().slice(0, 60)}`}`; }), executeId);
     const covered = hit.some(line => !line.endsWith("top=self"));
     const submitted = await submit(id);
     await page.waitForTimeout(Number(process.env.ACT_WAIT_MS ?? 2500));
@@ -177,7 +313,7 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
     return { id, pressed, submitted, covered, hit, form, executeState, after, notices: (await notices()).slice(-4), alerts: await alerts() };
   };
   const titleValue = (language: "en" | "de") => page.getByRole("textbox", { name: labels[language].title, exact: true }).first().inputValue().catch(() => "");
-  return { context, page, faults, notices, alerts, noticeWithCode, open, save, shot, text, pageRows, press, act, isCommand, field, submit, executeSelector, insertText, setTitle, titleValue, canvasHash };
+  return { context, page, faults, notices, alerts, noticeWithCode, open, save, shot, text, pageRows, press, act, isCommand, field, submit, executeSelector, insertText, setTitle, titleValue, canvasHash, verifyOfficialEditor };
 }
 
 export const pdfText = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes);

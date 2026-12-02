@@ -6,7 +6,7 @@ import { assert, boot, cad, names, panelNames, runJourneys, session, type Browse
 
 async function journey(browser: Browser, language: "en" | "de") {
   const s = await session(browser, language);
-  const { page, step, eventually, settle } = s;
+  const { page, step, eventually } = s;
   const n = names[language], c = cad(page);
   try {
     await boot(s);
@@ -33,20 +33,27 @@ async function journey(browser: Browser, language: "en" | "de") {
       await eventually(async () => assert.equal(await c.treeCount(), base + 1), 10_000);
       return {};
     });
-    await step("undo reverts a gumball move", async () => {
-      const first = c.objectItems().first();
-      await first.click(); await settle(500);
-      const before = await c.positionValue(n.position);
-      const box = await c.window(n.windows[0]!).locator("canvas").first().boundingBox();
-      assert.ok(box, "no canvas box");
-      const x = box.x + box.width / 2, y = box.y + box.height / 2;
-      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 80, y, { steps: 12 }); await page.mouse.up(); await settle(1000);
-      const moved = await c.positionValue(n.position);
-      assert.notEqual(moved, before, "move had no effect");
-      await page.mouse.click(1300, 300);
-      await page.keyboard.press("ControlOrMeta+z"); await settle(1000);
-      assert.equal(await c.positionValue(n.position), before, "undo did not restore the position");
-      return { before, moved };
+    await step("undo and redo restore the positions of a gumball move", async () => {
+      const select = async () => {
+        await c.openPanel(panelNames[language].artifact);
+        const object = c.buildingObject(n.buildingObjects[0]);
+        await object.click();
+        await eventually(async () => assert.equal(await object.getAttribute("aria-selected"), "true"));
+        await c.openPanel(panelNames[language].inspection);
+      };
+      await select();
+      const before = await c.selectedPosition(n.position);
+      await c.activateDislocate(n.windows[1], n);
+      const gumball = await c.dragGumball(n.windows[1]);
+      await eventually(async () => assert.notEqual(await c.selectedPosition(n.position), before, "move had no effect"), 15_000);
+      const moved = await c.selectedPosition(n.position);
+      await c.palette(n.undo);
+      await select();
+      await eventually(async () => assert.equal(await c.selectedPosition(n.position), before, "undo did not restore the position"), 15_000);
+      await c.palette(n.redo);
+      await select();
+      await eventually(async () => assert.equal(await c.selectedPosition(n.position), moved, "redo did not restore the moved position"), 15_000);
+      return { before, moved, gumball };
     });
   } finally { await s.context.close(); }
 }

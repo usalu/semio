@@ -90,7 +90,7 @@ fn typed_samples(demo: &semio_s_artifact_norm_en1997_model::En1997Snapshot) -> V
         En1997Mutation::Uplift(UpliftMutation::ChangeUpliftVarDestabilizing(change_uplift_var_destabilizing::ChangeUpliftVarDestabilizing { id: demo.uplift_cases[0].id.clone(), new_variable_destabilizing: 1.5 })),
         En1997Mutation::Uplift(UpliftMutation::ChangeUpliftPorePressure(change_uplift_pore_pressure::ChangeUpliftPorePressure { id: demo.uplift_cases[0].id.clone(), new_pore_pressure: 1.5 })),
         En1997Mutation::Uplift(UpliftMutation::ChangeUpliftTotalStress(change_uplift_total_stress::ChangeUpliftTotalStress { id: demo.uplift_cases[0].id.clone(), new_total_stress: 1.5 })),
-        En1997Mutation::Anchor(AnchorMutation::ChangeAnchorWallId(change_anchor_wall_id::ChangeAnchorWallId { id: demo.anchors[0].id.clone(), new_wall_id: demo.embedded_walls[0].id.clone() })),
+        En1997Mutation::Anchor(AnchorMutation::ChangeAnchorWallId(change_anchor_wall_id::ChangeAnchorWallId { id: demo.anchors[0].id.clone(), new_wall_id: demo.embedded_walls[1].id.clone() })),
         En1997Mutation::Anchor(AnchorMutation::ChangeAnchorTendon(change_anchor_tendon::ChangeAnchorTendon { id: demo.anchors[0].id.clone(), new_tendon: semio_s_artifact_norm_en1997_model::TendonType::Bar })),
         En1997Mutation::Anchor(AnchorMutation::ChangeAnchorHeadDepth(change_anchor_head_depth::ChangeAnchorHeadDepth { id: demo.anchors[0].id.clone(), new_head_depth: 1.5 })),
         En1997Mutation::Anchor(AnchorMutation::ChangeAnchorInclinationDeg(change_anchor_inclination_deg::ChangeAnchorInclinationDeg { id: demo.anchors[0].id.clone(), new_inclination_deg: 1.5 })),
@@ -114,9 +114,9 @@ fn typed_samples(demo: &semio_s_artifact_norm_en1997_model::En1997Snapshot) -> V
         En1997Mutation::EmbeddedWallPressure(EmbeddedWallPressureMutation::ChangeEmbWallDeltaPassiveDeg(change_emb_wall_delta_passive_deg::ChangeEmbWallDeltaPassiveDeg { id: demo.embedded_walls[0].id.clone(), new_delta_passive_deg: 1.5 })),
         En1997Mutation::EmbeddedWallPressure(EmbeddedWallPressureMutation::ChangeEmbWallSurcharge(change_emb_wall_surcharge::ChangeEmbWallSurcharge { id: demo.embedded_walls[0].id.clone(), new_surcharge: 1.5 })),
         En1997Mutation::EmbeddedWallPressure(EmbeddedWallPressureMutation::ChangeEmbWallUndrStrength(change_emb_wall_undr_strength::ChangeEmbWallUndrStrength { id: demo.embedded_walls[0].id.clone(), new_undrained_strength: 1.5 })),
-        En1997Mutation::PileGroup(PileGroupMutation::ChangePileGroupPileId(change_pile_group_pile_id::ChangePileGroupPileId { id: demo.pile_groups[0].id.clone(), new_pile_id: demo.piles[0].id.clone() })),
-        En1997Mutation::PileGroup(PileGroupMutation::ChangePileGroupRows(change_pile_group_rows::ChangePileGroupRows { id: demo.pile_groups[0].id.clone(), new_rows: 2 })),
-        En1997Mutation::PileGroup(PileGroupMutation::ChangePileGroupColumns(change_pile_group_columns::ChangePileGroupColumns { id: demo.pile_groups[0].id.clone(), new_columns: 2 })),
+        En1997Mutation::PileGroup(PileGroupMutation::ChangePileGroupPileId(change_pile_group_pile_id::ChangePileGroupPileId { id: demo.pile_groups[0].id.clone(), new_pile_id: demo.piles[1].id.clone() })),
+        En1997Mutation::PileGroup(PileGroupMutation::ChangePileGroupRows(change_pile_group_rows::ChangePileGroupRows { id: demo.pile_groups[0].id.clone(), new_rows: 3 })),
+        En1997Mutation::PileGroup(PileGroupMutation::ChangePileGroupColumns(change_pile_group_columns::ChangePileGroupColumns { id: demo.pile_groups[0].id.clone(), new_columns: 3 })),
         En1997Mutation::PileGroup(PileGroupMutation::ChangePileGroupSpacing(change_pile_group_spacing::ChangePileGroupSpacing { id: demo.pile_groups[0].id.clone(), new_spacing: 1.5 })),
         En1997Mutation::PileGroup(PileGroupMutation::ChangePileGroupCapVertical(change_pile_group_cap_vertical::ChangePileGroupCapVertical { id: demo.pile_groups[0].id.clone(), new_cap_vertical: 1.5 })),
         En1997Mutation::PileGroup(PileGroupMutation::ChangePileGroupCapMomentX(change_pile_group_cap_moment_x::ChangePileGroupCapMomentX { id: demo.pile_groups[0].id.clone(), new_cap_moment_x: 1.5 })),
@@ -124,7 +124,7 @@ fn typed_samples(demo: &semio_s_artifact_norm_en1997_model::En1997Snapshot) -> V
         En1997Mutation::PileGroupResistance(PileGroupResistanceMutation::ChangePileGroupSingleRes(change_pile_group_single_res::ChangePileGroupSingleRes { id: demo.pile_groups[0].id.clone(), new_single_resistance: 1.5 })),
         En1997Mutation::PileGroupResistance(PileGroupResistanceMutation::ChangePileGroupShaftCohSum(change_pile_group_shaft_coh_sum::ChangePileGroupShaftCohSum { id: demo.pile_groups[0].id.clone(), new_shaft_cohesion_sum: 1.5 })),
         En1997Mutation::PileGroupResistance(PileGroupResistanceMutation::ChangePileGroupBaseCohesion(change_pile_group_base_cohesion::ChangePileGroupBaseCohesion { id: demo.pile_groups[0].id.clone(), new_base_cohesion: 1.5 })),
-        En1997Mutation::LabTest(LabTestMutation::ChangeLabTestLayerId(change_lab_test_layer_id::ChangeLabTestLayerId { id: demo.lab_tests[0].id.clone(), new_layer_id: demo.layers[1].id.clone() })),
+        En1997Mutation::LabTest(LabTestMutation::ChangeLabTestLayerId(change_lab_test_layer_id::ChangeLabTestLayerId { id: demo.lab_tests[0].id.clone(), new_layer_id: demo.layers[0].id.clone() })),
         En1997Mutation::LabTest(LabTestMutation::ChangeLabTestKind(change_lab_test_kind::ChangeLabTestKind { id: demo.lab_tests[0].id.clone(), new_kind: semio_s_artifact_norm_en1997_model::LabTestKind::Triaxial })),
         En1997Mutation::LabTest(LabTestMutation::ChangeLabTestVoidRatio(change_lab_test_void_ratio::ChangeLabTestVoidRatio { id: demo.lab_tests[0].id.clone(), new_void_ratio: 1.5 })),
         En1997Mutation::LabTest(LabTestMutation::ChangeLabTestPreloadStress(change_lab_test_preload_stress::ChangeLabTestPreloadStress { id: demo.lab_tests[0].id.clone(), new_preload_stress: 1.5 })),
@@ -151,7 +151,14 @@ fn typed_samples(demo: &semio_s_artifact_norm_en1997_model::En1997Snapshot) -> V
 
 /// 🎲️ The one document every demo case applies to.
 fn demo_mutation_base() -> semio_s_artifact_norm_en1997_model::En1997Snapshot {
-    compliant_demo()
+    let mut demo = compliant_demo();
+    let mut wall = demo.embedded_walls[0].clone();
+    wall.id = "ewall-E2".into();
+    demo.embedded_walls.push(wall);
+    let mut pile = demo.piles[0].clone();
+    pile.id = "pile-P2".into();
+    demo.piles.push(pile);
+    demo
 }
 
 /// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
@@ -170,22 +177,22 @@ fn every_mutation() -> Vec<En1997Mutation> {
     let layer_water_row = demo.layer_waters[0].clone();
     let case_row = demo.cases[0].clone();
     let mut all = vec![
-        En1997Mutation::Design(DesignMutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: AnnexChoice::De })),
-        En1997Mutation::DesignMore(DesignMoreMutation::ChangeGeotechnicalCategory(change_geotechnical_category::ChangeGeotechnicalCategory { new_geotechnical_category: 2 })),
-        En1997Mutation::Design(DesignMutation::ChangeDesignSituation(change_design_situation::ChangeDesignSituation { new_design_situation: semio_s_artifact_norm_en1997_model::SituationChoice::Persistent })),
-        En1997Mutation::Design(DesignMutation::ChangeDesignApproach(change_design_approach::ChangeDesignApproach { new_design_approach: semio_s_artifact_norm_en1997_model::ApproachChoice::Da2 })),
+        En1997Mutation::Design(DesignMutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: AnnexChoice::En })),
+        En1997Mutation::DesignMore(DesignMoreMutation::ChangeGeotechnicalCategory(change_geotechnical_category::ChangeGeotechnicalCategory { new_geotechnical_category: 3 })),
+        En1997Mutation::Design(DesignMutation::ChangeDesignSituation(change_design_situation::ChangeDesignSituation { new_design_situation: semio_s_artifact_norm_en1997_model::SituationChoice::Transient })),
+        En1997Mutation::Design(DesignMutation::ChangeDesignApproach(change_design_approach::ChangeDesignApproach { new_design_approach: semio_s_artifact_norm_en1997_model::ApproachChoice::Da3 })),
         En1997Mutation::DesignMore(DesignMoreMutation::ChangeGroundwaterLevel(change_groundwater_level::ChangeGroundwaterLevel { new_groundwater_level: -2.0 })),
         En1997Mutation::DesignMore(DesignMoreMutation::ChangeInvestigationDepth(change_investigation_depth::ChangeInvestigationDepth { new_investigation_depth: 12.0 })),
-        En1997Mutation::Foundations(FoundationsMutation::ChangeFootingWidth(change_footing_width::ChangeFootingWidth { id: demo.footings[0].id.clone(), new_width: 2.5 })),
+        En1997Mutation::Foundations(FoundationsMutation::ChangeFootingWidth(change_footing_width::ChangeFootingWidth { id: demo.footings[0].id.clone(), new_width: 3.0 })),
         En1997Mutation::Foundations(FoundationsMutation::ChangeFootingEmbedment(change_footing_embedment::ChangeFootingEmbedment { id: demo.footings[0].id.clone(), new_embedment: 1.2 })),
-        En1997Mutation::Foundations(FoundationsMutation::ChangePileLength(change_pile_length::ChangePileLength { id: demo.piles[0].id.clone(), new_length: 14.0 })),
+        En1997Mutation::Foundations(FoundationsMutation::ChangePileLength(change_pile_length::ChangePileLength { id: demo.piles[0].id.clone(), new_length: 15.0 })),
         En1997Mutation::Foundations(FoundationsMutation::ChangePileCount(change_pile_count::ChangePileCount { id: demo.piles[0].id.clone(), new_count: 4 })),
         En1997Mutation::FoundationsMore(FoundationsMoreMutation::ChangeWallBaseWidth(change_wall_base_width::ChangeWallBaseWidth { id: demo.retaining_walls[0].id.clone(), new_base_width: 2.0 })),
         En1997Mutation::Ground(GroundMutation::ChangeSlopeAngle(change_slope_angle::ChangeSlopeAngle { id: demo.slopes[0].id.clone(), new_angle_deg: 28.0 })),
-        En1997Mutation::Ground(GroundMutation::ChangeLayerPhiPrime(change_layer_phi_prime::ChangeLayerPhiPrime { id: demo.layers[0].id.clone(), new_phi_prime_deg: 32.0 })),
+        En1997Mutation::Ground(GroundMutation::ChangeLayerPhiPrime(change_layer_phi_prime::ChangeLayerPhiPrime { id: demo.layers[0].id.clone(), new_phi_prime_deg: 33.0 })),
         En1997Mutation::Ground(GroundMutation::ChangeLayerOedometricModulus(change_layer_oedometric_modulus::ChangeLayerOedometricModulus {
             id: demo.layers[0].id.clone(),
-            new_oedometric_modulus: 40e6,
+            new_oedometric_modulus: 45e6,
         })),
         En1997Mutation::Ground(GroundMutation::InsertLayer(insert_layer::InsertLayer { index: 0, layer: { let mut row = layer.clone(); row.id = "layer-new".into(); row } })),
         En1997Mutation::Ground(GroundMutation::RemoveLayer(remove_layer::RemoveLayer { index: 0 })),
@@ -209,14 +216,14 @@ fn every_mutation() -> Vec<En1997Mutation> {
         En1997Mutation::Investigation(InvestigationMutation::RemoveLabTest(remove_lab_test::RemoveLabTest { index: 0 })),
         En1997Mutation::Investigation(InvestigationMutation::InsertLayerWater(insert_layer_water::InsertLayerWater { index: 0, layer_water: { let mut row = layer_water_row.clone(); row.id = "layer-water-new".into(); row } })),
         En1997Mutation::Investigation(InvestigationMutation::RemoveLayerWater(remove_layer_water::RemoveLayerWater { index: 0 })),
-        En1997Mutation::DesignCases(DesignCasesMutation::InsertCase(insert_case::InsertCase { index: 0, case: { let mut row = case_row.clone(); row.id = "case-new".into(); row } })),
+        En1997Mutation::DesignCases(DesignCasesMutation::InsertCase(insert_case::InsertCase { index: 0, case: { let mut row = case_row.clone(); row.id = "case-new".into(); row.entry_id = demo.uplift_cases[0].id.clone(); row } })),
         En1997Mutation::DesignCases(DesignCasesMutation::RemoveCase(remove_case::RemoveCase { id: case_row.id.clone() })),
         En1997Mutation::DesignCases(DesignCasesMutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: case_row.id.clone(), key: "m_dst_g".into(), value: Some(500_000.0) })),
         En1997Mutation::DesignCases(DesignCasesMutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: case_row.id.clone(), key: "m_dst_q".into(), value: None })),
         En1997Mutation::DesignCases(DesignCasesMutation::ChangeCaseText(change_case_text::ChangeCaseText { case_id: case_row.id.clone(), key: "situation".into(), value: Some("bsT".into()) })),
         En1997Mutation::DesignCases(DesignCasesMutation::ChangeCaseLabelEn(change_case_label_en::ChangeCaseLabelEn { case_id: case_row.id.clone(), new_value: "Overturning".into() })),
         En1997Mutation::DesignCases(DesignCasesMutation::ChangeCaseLabelDe(change_case_label_de::ChangeCaseLabelDe { case_id: case_row.id.clone(), new_value: "Kippen".into() })),
-        En1997Mutation::DesignCases(DesignCasesMutation::ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId { case_id: case_row.id.clone(), new_value: "EQU-01".into() })),
+        En1997Mutation::DesignCases(DesignCasesMutation::ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId { case_id: case_row.id.clone(), new_value: "UPL-01".into() })),
     ];
     all.extend(typed_samples(&demo));
     all

@@ -1,21 +1,30 @@
-not ready: stage built and unit-tested, but the Rust compile proof (`repo cargo check --tests` on the hosts) never ran. Stage: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-VO2sOR/f3e01f96-aa68-4672-9770-6d78f95afaef/scratchpad/H334/stage (404 files, 365 bases).
+ready to land: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-VO2sOR/f3e01f96-aa68-4672-9770-6d78f95afaef/scratchpad/H334/stage (709 files, 667 bases, all bases equal live at 05:3x) — gate check pending (train). Land after H288/stage-observed, then regenerate (see "Regenerate").
 
 # H334 (F3): merge the bim unit-test binaries
 
-## Facts (live, measured by census scripts in MY/H334)
-- Workspace ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model has 255 carved member crates; none declares test = false, so every one is a unit-test binary (plus 4 [[test]] integration binaries in viewer) = 259 binaries, each linking the same ~1100-unit closure (repo cargo source admission: 1097 units). Only 36 members reach any test (1050 tests). The "~165" of the worker report matches neither; H116 already found 255 → 36 by test = false (not landed, in H288/stage-observed).
-- The 12 "tests" crates are carved production crates; only their cfg(test) mounts are movable. There is no live generator that emits them (one-off carve scripts), so the change is a new generator module that converts a carved workspace.
-- Link size/time: not measured. A cold check of one crate needs ~1100 units and ran 18 min at load 35 (260 units done) before I stopped it; recorded grant peaks: window crates 1763 MB (H266), mut-any-56 predicted 1466 MB (H184), kit 1538 MB. Linking was never run.
+## Result
+- Before: 255 carved member crates = 255 unit-test binaries (none had test = false) + 4 viewer [[test]] binaries = 259, each linking the same ~1100-unit closure. Only 36 reached any test.
+- After: 14 test hosts + 5 crates that keep a unit-test binary (gestures, viewer, model-graph families, snapshot, inferences tests-5) = 19 binaries; 250 crates get test = false. Hosts carry 1038 test functions (1050 before, 2 shared helper files are mounted once more in a host); 18 pinned test files (~27 tests) stay with their owners (see Open).
+- Closure links once per host instead of once per crate: 259 -> 19 (-93 %).
 
-## Stage (generator + outputs produced by it, nothing by hand)
-- New module 🏗️authoring/📦️crate-tree/🏠️test-host (+ 🏗️workspace/convertToTestHosts): finds cfg(test) file mounts with the module-tree parser, removes them with emptied namespaces, packs mounts by path family into hosts at 80 % of the hard crate budget (25 files / 209 715 B / 3200 lines), writes host crate (manifest = union of owner deps, extern crates, nest with glob re-exports of the owner where a test names crate::/super::), rebases CARGO_MANIFEST_DIR/fixture paths of moved files, adds test = false to crates that reach no test, removes [[test]] targets (viewer) into the host, updates workspace members, Cargo.lock, and 📋️build-owners.json rows.
-- Result of the run on live: 13 hosts hold 957 of 1050 tests plus the 4 viewer integration files; 245 crates get test = false. Binaries 259 → 13 hosts + 11 crates that keep 89 tests (cfg(any(test, feature = "testkit")) mounts and tests mounted inside production component files with super::: v1, dispatch-context, gestures, sheets, ifc-2, model-graph families, plan-linework, ramp-runs, tests-5, components, snapshot). Not "no leftovers": those 11 need a visibility rewrite of their tests.
-- Tests (bun, on a symlink overlay of live + stage, 34/34 pass): corpus 🧪️tests/🔣️.json + schema, independent Python line-scanner oracle (same verdicts), tree-sitter Rust grammar cross-check of mounts and validity of the output nests, in-memory mini-workspace conversion.
-- Static checks on all outputs: 269 host mounts and every host path dependency resolve to existing files; 258 manifests parse (Bun.TOML).
+## Proof (worker none free; local, nice 10, load 25-55, one cargo at a time, APFS-clone overlay ~/.l/h334 of live + stage, SEMIO_WORKSPACE_ROOT=overlay, H309/H304 landed)
+- `repo cargo --store=shared --configuration=prototype -- check --tests --keep-going --jobs 2 -p semio-s-artifact-bim-model-test-host-{1..14}`: exit 0, 54 min (3421 s), 0 errors, peak RSS of the cargo orchestrator 1.2 GB (all host and crate units re-checked).
+- Host 1 alone: exit 0 in 2224 s (37 min; features differ from the combined run, so every unit was re-checked); orchestrator max RSS 0.98 GB; rustc unit memory grant for the host unit grew to 1823 MB (earlier 13-host layout, same host). Per-host solo runs of 2..14 were stopped: each is ~37 min under this load. The combined run is the proof for all hosts.
+- Earlier fix loop (all on the same overlay): run 1 92 errors in 8 hosts, run 2 13 errors in 2 hosts, run 3 clean. Causes fixed in the generator: owner module re-exports for modules the owner does not declare, `crate::` paths of moved tests retargeted to the owner crate, child files of moved tests, tests that reference other mounted test modules packed into one host, name clash of integration test modules (now integration_<name>), 18 files pinned.
+- bun tests of the generator: 39/39 (corpus + schema + independent Python line-scanner oracle + tree-sitter Rust grammar cross-check + in-memory workspace conversion + pin list schema). Run on the clone overlay.
+- Bases of the stage checked against live before and after the proofs: 0 of 667 changed.
+- Before/after link memory for one representative crate: NOT measured. A cold `check --tests` of one crate in the pristine tree costs the same ~37 min, and `check` does not link. Recorded unit grants: window crates 1763 MB (H266), mut-any-56 predicted 1466 MB (H184), host-1 1823 MB.
 
-## Not done / open
-1. Compile proof: `repo cargo` refuses an overlay workspace with symlinks, then ("lacks authored member authority") any overlay outside the real owner registry; the real land overlay still needs H309 (not landed). Needs the train gate or a worker: `repo cargo --store=shared --configuration=prototype -- check --tests -p semio-s-artifact-bim-model-test-host-N` one at a time, N = 1..13, then the 11 residual crates. Expect fixes: tests that use private items of their owner through super:: would have to go into the pin list (option pinned).
-2. Addendum 02:05 (load 30 > 22) also forbade starting the heavy check locally; I removed my overlay (.cache/scratch/h334).
-3. Land order: before H288/stage-observed (that stage's 219 bim manifests would go stale; drop them there, this stage writes test = false itself). 📝️render carriesTests (H116) is not touched; a regenerated manifest would lose test = false until it lands.
-4. repo test-file for Rust modules: NOT done (policy/schema/route for .rs files, mapping file → host + libtest filter). Design: generator writes a table (file → package, module path); route mode "cargo" runs `repo cargo ... test -p <host> --lib -- <module>::`.
-5. Oracle registry 🔮️oracles still names the old test crates as subjects; unchanged.
+## What the stage contains (generator, schema, outputs produced by it)
+- New module 🏗️authoring/📦️crate-tree/🏠️test-host (+ 🏗️workspace/🟦️.ts, 🔣️.json pin list with reasons, 🧬️schema, 🧪️tests): finds cfg(test) and cfg(any(test, ..)) file mounts in every reachable file of every crate, removes them with emptied namespaces, packs by path family at 80 % of the hard crate budget (25 files / 209 715 B / 3200 lines), writes host crates (union of owner dependencies, extern crates, nest), retargets crate::/top-level super paths of moved files to the owner crate (child files too), rebases CARGO_MANIFEST_DIR and fixture paths, folds [[test]] targets into hosts, sets test = false where no test is reachable, updates workspace members, Cargo.lock and 📋️build-owners.json.
+- 304 moved test files edited only in paths; 255 manifests; 14 host crates; owner nests; workspace Cargo.toml/lock; build owners rows.
+
+## Regenerate on live (after H288/stage-observed lands)
+The conversion is a function of the live tree: run it again with root = the model directory and the pin list, then `repo land checkout` the changed files (script: MY/H334/dump.ts + registry.py + assemble.py). H288/stage-observed's 219 bim manifest edits are subsumed (this stage writes test = false itself); drop them there.
+
+## Open
+1. 18 test files stay in 5 crates (27 tests). They need visibility edits of production code (private kit modules, private macros, private functions and imports reached through super), or a rewrite; the pin list names each with its reason. Choosing the exposure per item by hand was not done blind.
+2. `repo test-file` for a Rust file/module: NOT done. Design: the hosts' mirrors already map every test file to a host package and module path; a route mode "cargo" would run `repo cargo ... test -p <host> --lib -- <module>::`.
+3. Per-host solo timings and a pristine before/after link measurement need a worker with headroom (each cold unit set is ~37 min here).
+4. 📝️render carriesTests (H116) is untouched; regenerating manifests with the old generator would drop test = false.
+5. The oracle registry 🔮️oracles still names the former test crates as subjects.

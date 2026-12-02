@@ -153,8 +153,10 @@ export type ShardInstanceOwner = {
   phase: ShardInstancePhase;
   lifetime: ActorInstanceLifetime | null;
   receipt: ActorInstanceLifecycleReceipt | null;
+  ackAdmitted: ActorInstanceLifecycleReceipt | null;
   accepted: ActorInstanceLifecycleReceipt | null;
   close: ActorInstanceCloseRequest | null;
+  closeAdmitted: boolean;
   host: OwnedUiInstance | null;
   inFlight: boolean;
   failure: ShardInstanceFailure | null;

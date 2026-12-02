@@ -100,7 +100,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
             let curve = line(d.height, cantilever_stiffness(w, d.height), Ends::Cantilever, w).map(|c| c.into_iter().map(|(at, u)| (at, [u[0], u[1], -u[2]])).collect::<Curve>());
             let overlay = curve.as_ref().and_then(|c| overlay(c, &pose.dir(&Vec3::X), d.height));
             let drift = d.height / WIND_DRIFT_RATIO * 1000.0;
-            member(WIND_FRAME, start, end, frame, EndRelease::Rigid, loc("Wind-loaded column (indicative)", "Windbelastete Stütze (indikativ)"), bi(|de| format!("w = {} kN/m, {} for H/{WIND_DRIFT_RATIO:.0} = {} mm", num(w / 1000.0, 2, de), if de { "angenommene Steifigkeit" } else { "assumed stiffness" }, num(drift, 1, de))), binding_prefixed(report, &["en1991.1-4."]), overlay, out);
+            member(WIND_FRAME, start, end, frame, EndRelease::Rigid, loc("Wind-loaded column (indicative)", "Windbelastete Stütze (indikativ)"), bi(|de| format!("w = {} kN/m, {} {} H/{WIND_DRIFT_RATIO:.0} = {} mm", num(w / 1000.0, 2, de), if de { "angenommene Steifigkeit" } else { "assumed stiffness" }, if de { "bei" } else { "for" }, num(drift, 1, de))), binding_prefixed(report, &["en1991.1-4."]), overlay, out);
         }
         if let Some(w) = snow_line_load(d).filter(|w| *w > 0.0).filter(|_| d.width > 0.0) {
             let (start, end) = (pose.at(0.0, 0.0, d.height), pose.at(0.0, d.width, d.height));
@@ -108,7 +108,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
             let curve = line(d.width, beam_stiffness(w, d.width), Ends::Pinned, w);
             let overlay = curve.as_ref().and_then(|c| overlay(c, &Vec3::Z, d.width));
             let sag = d.width / SNOW_SAG_RATIO * 1000.0;
-            member(SNOW_BEAM, start, end, frame, EndRelease::Pinned, loc("Snow-loaded roof beam (indicative)", "Schneebelasteter Dachträger (indikativ)"), bi(|de| format!("s = {} kN/m, {} for L/{SNOW_SAG_RATIO:.0} = {} mm", num(w / 1000.0, 2, de), if de { "angenommene Steifigkeit" } else { "assumed stiffness" }, num(sag, 1, de))), binding_prefixed(report, &["en1991.1-3."]), overlay, out);
+            member(SNOW_BEAM, start, end, frame, EndRelease::Pinned, loc("Snow-loaded roof beam (indicative)", "Schneebelasteter Dachträger (indikativ)"), bi(|de| format!("s = {} kN/m, {} {} L/{SNOW_SAG_RATIO:.0} = {} mm", num(w / 1000.0, 2, de), if de { "angenommene Steifigkeit" } else { "assumed stiffness" }, if de { "bei" } else { "for" }, num(sag, 1, de))), binding_prefixed(report, &["en1991.1-3."]), overlay, out);
         }
     }
 }

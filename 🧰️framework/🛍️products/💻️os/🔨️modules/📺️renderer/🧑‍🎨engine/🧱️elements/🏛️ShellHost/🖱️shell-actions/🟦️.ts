@@ -120,10 +120,11 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
       const requestedWindowId = inputActionWindowV1(requested, activeWindowIdRef.current);
       const ledger = inputLedgerRef.current;
       const entry = ledger.issue(requested, { windowId: requestedWindowId ?? activeWindowIdRef.current ?? null, origin: requested.provenance?.origin ?? "user" });
-      const refuse = (reason: InputRefusalReasonV1, detail?: string, alreadyNotified = false, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1): InputOutcomeV1 => {
+      const refuse = (reason: InputRefusalReasonV1, detail?: string, alreadyNotified = false, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level: "warning" | "debug" = "warning"): InputOutcomeV1 => {
         const outcome = inputRefusedV1(entry.provenance.inputSeq, reason, detail, diagnostic, draftDisposition);
         if (ledger.settle(outcome) && outcome.kind === "refused") {
-          console.warn(inputRefusalTextV1(entry.action, outcome, entry.provenance));
+          const text = inputRefusalTextV1(entry.action, outcome, entry.provenance);
+          if (level === "debug") console.debug(text); else console.warn(text);
           if (!alreadyNotified && inputRefusalNotifiesV1(outcome, entry.provenance) && refusalNoticeThrottleRef.current.admit(reason, performance.now())) {
             showTransientNoticeRef.current(inputRefusalNoticeTextV1(reason, uiLocaleRef.current), "info");
           }

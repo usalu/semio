@@ -5,13 +5,13 @@
  * @see ../../../../../🔨️modules/📤️export/🧊️glb/🟦️.ts — the library writers
  */
 import { ModelRequestError, authoredScales, writeFbxDetailed, writeGlb, writeModel, writeModelBundle } from "@teaching/staffage";
-import type { Asset, JobControl, Slug, Text, View } from "@teaching/staffage";
+import type { Asset, JobControl, SharedModelOptions, Slug, Text, View } from "@teaching/staffage";
 import { spatialFilename, type SpatialExportFormat } from "../../📤️downloads/🟦️.ts";
 import { analyticOptionsOf } from "../🏭️prepare/🟦️.ts";
 import type { SpatialRequest } from "../🟦️.ts";
 
 /** ⚙️ What a 3D download is made of: the analytic settings of the request, the representation (FBX only), and the pose (GLB) or the clip (FBX) or either (model JSON). */
-export type SpatialExportOptions = Pick<SpatialRequest, "style" | "styling" | "scale" | "view" | "environment" | "thermalQuantity" | "forceQuantity" | "range" | "theme"> & { readonly pose?: Slug; readonly clip?: Slug };
+export type SpatialExportOptions = Pick<SpatialRequest, "style" | "styling" | "scale" | "view" | "environment" | "thermalQuantity" | "forceQuantity" | "range" | "theme"> & Pick<SharedModelOptions, "clipSpace"> & { readonly pose?: Slug; readonly clip?: Slug };
 
 /** 📦️ A finished 3D download. */
 export type SpatialExport = { readonly bytes: Uint8Array; readonly filename: string; readonly mime: string; readonly notes: readonly Text[]; readonly representation: View | "all" };
@@ -45,6 +45,7 @@ export async function exportSpatial(asset: Asset, format: SpatialExportFormat, o
   const refusal = spatialRefusal(asset, format);
   if (refusal !== null) throw refusal;
   const analytic = analyticOptionsOf(options);
+  const clipSpace = options.clipSpace ?? "world";
   const done = (bytes: Uint8Array, what: { readonly pose?: Slug; readonly clip?: Slug }, representation: View | "all", notes: readonly Text[] = []): SpatialExport => ({ bytes, filename: spatialFilename(asset, format, what, options.scale, options.view, options.style), mime: SPATIAL_MIME[format], notes, representation });
   if (format === "glb") {
     if (options.pose === undefined) throw new ModelRequestError("glb-needs-pose");
@@ -52,13 +53,13 @@ export async function exportSpatial(asset: Asset, format: SpatialExportFormat, o
   }
   if (format === "fbx") {
     if (options.clip === undefined) throw new ModelRequestError("fbx-needs-clip");
-    const result = await writeFbxDetailed(asset, { ...analytic, clip: options.clip, scale: options.scale, view: options.view }, control);
+    const result = await writeFbxDetailed(asset, { ...analytic, clipSpace, clip: options.clip, scale: options.scale, view: options.view }, control);
     return done(result.bytes, { clip: options.clip }, options.view, groupNotices(result.notices));
   }
   if (format === "model") {
     if ((options.pose === undefined) === (options.clip === undefined)) throw new ModelRequestError("model-needs-one");
-    const text = await writeModel(asset, { ...analytic, ...(options.pose === undefined ? { clip: options.clip! } : { pose: options.pose }) }, control);
+    const text = await writeModel(asset, { ...analytic, clipSpace, ...(options.pose === undefined ? { clip: options.clip! } : { pose: options.pose }) }, control);
     return done(encoder.encode(text), options.pose === undefined ? { clip: options.clip! } : { pose: options.pose }, "all");
   }
-  return done(await writeModelBundle(asset, { ...analytic, scales: [options.scale], views: [options.view] }, control), {}, "all");
+  return done(await writeModelBundle(asset, { ...analytic, clipSpace, scales: [options.scale], views: [options.view] }, control), {}, "all");
 }

@@ -181,6 +181,8 @@
 :root,
 [data-ui-theme],
 .semio-scope {
+  color-scheme: light;
+  accent-color: var(--accent);
   --base: var(--theme-light-chrome-base, var(--color-light));
   --panel: var(--theme-light-chrome-panel, var(--color-light-5-7));
   --foreground: var(--theme-light-chrome-foreground, var(--color-dark));
@@ -198,6 +200,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+  accent-color: var(--accent);
   --base: var(--theme-dark-chrome-base, var(--color-dark));
   --panel: var(--theme-dark-chrome-panel, var(--color-dark-7-9));
   --foreground: var(--theme-dark-chrome-foreground, var(--color-light));
@@ -295,12 +299,12 @@
 
     ::selection {
       background-color: var(--accent);
-      color: var(--border-emphasized-color);
+      color: var(--accent-foreground);
     }
 
     ::-moz-selection {
       background-color: var(--accent);
-      color: var(--border-emphasized-color);
+      color: var(--accent-foreground);
     }
 
     html {
@@ -7549,6 +7553,17 @@
     background-color: transparent;
     color: inherit;
     cursor: pointer;
+  }
+
+  @supports (appearance: base-select) {
+    select:not([multiple]):is(:not([size]), [size="1"]) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      column-gap: var(--spacing-single);
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
   }
 
   select::picker-icon {

@@ -2,6 +2,7 @@ import {createHash} from "node:crypto";
 import {readFileSync,statSync} from "node:fs";
 import {encodeProtobufV1,REAPI_V1} from "../../📡️wire/📦️protobuf/🟦️.ts";
 import {readRemoteCachePolicyV1} from "../../../🌐️remote-cache/🟦️.ts";
+import {debugMapArgumentsV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../🗄️content/🟦️.ts";
 import type {RemoteExecutionPropertyV1} from "../../🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadActionSecondsV1,offloadCrateTypesOfV1,offloadTargetOfV1,type OffloadReasonV1} from "../📐️policy/🟦️.ts";
@@ -37,7 +38,7 @@ export function offloadFrontEndArgumentsV1(args:readonly string[]):readonly stri
  return args.map((argument,index)=>args[index-1]==="-Z"?threads(argument):argument.startsWith("-Zthreads=")?"-Z"+threads(argument.slice(2)):argument);
 }
 
-/** 🧬️ The command of one planned unit in argv form, the same on every operating system and run without a shell: the program `@tool:rustc`, the compiler arguments (the working-directory remap and, for a macOS host, the object-prefix flag first; the remaps of the shipped directories and the source of an absolute path last) and the environment, where every path below the worker's private input root is spelled `@root/<relative posix path>` and mapped to native separators by the worker. The platform key decides who may run it, never its encoding: remapped names are written with `/`, and no input carries an executable bit, so the same unit described from a POSIX and from a Windows requester has one digest. */
+/** 🧬️ The command of one planned unit in argv form, the same on every operating system and run without a shell: the program `@tool:rustc`, the compiler arguments (the working-directory remap and, for a macOS host, the object-prefix flag and, for a linked output, the flag that leaves the debug map out, exactly the flags a local compile gets, first; the remaps of the shipped directories and the source of an absolute path last) and the environment, where every path below the worker's private input root is spelled `@root/<relative posix path>` and mapped to native separators by the worker. The platform key decides who may run it, never its encoding: remapped names are written with `/`, and no input carries an executable bit, so the same unit described from a POSIX and from a Windows requester has one digest. */
 export function offloadRustcCommandV1(plan:OffloadPlanV1,host:string):Readonly<{arguments:readonly string[];environment:readonly (readonly [string,string])[]}>{
  const mark=policy.root.placeholder,env=plan.environment,remaps=(env.SEMIO_REMAPS??"").split("\n").filter(line=>line!==""),source=env.SEMIO_SOURCE;
  const spelled=(text:string):string=>text.replace(/\\/gu,"/"),rooted=(path:string):string=>path==="."||path===""?mark:`${mark}/${path}`;
@@ -45,7 +46,7 @@ export function offloadRustcCommandV1(plan:OffloadPlanV1,host:string):Readonly<{
  const variables:[string,string][]=Object.entries(env).filter(([name])=>!name.startsWith("SEMIO_")&&!absolute.includes(name)).map(([name,value])=>[name,value]);
  for(const name of absolute)variables.push([name,rooted(env[`SEMIO_REL_${name}`]??"")]);
  variables.push(["HOME",rooted(policy.root.home)],[policy.root.report,policy.virtual.root]);
- const argumentsList=[`${policy.tool.placeholder}:${policy.tool.name}`,`--remap-path-prefix=${mark}=${spelled(env.SEMIO_CWD_NAME??"")}`,...host.includes("apple-darwin")&&(plan.target===undefined||plan.target.includes("-apple-"))?[`-Clink-arg=-Wl,-oso_prefix,${rooted(policy.virtual.out)}/`]:[],...offloadFrontEndArgumentsV1(plan.arguments),...remaps.map(entry=>{const equals=entry.indexOf("=");return `--remap-path-prefix=${rooted(entry.slice(0,equals))}=${spelled(entry.slice(equals+1))}`;}),...source===undefined?[]:[rooted(source)]];
+ const argumentsList=[`${policy.tool.placeholder}:${policy.tool.name}`,`--remap-path-prefix=${mark}=${spelled(env.SEMIO_CWD_NAME??"")}`,...host.includes("apple-darwin")&&(plan.target===undefined||plan.target.includes("-apple-"))?[`-Clink-arg=-Wl,-oso_prefix,${rooted(policy.virtual.out)}/`,...debugMapArgumentsV1(plan.arguments,"darwin")]:[],...offloadFrontEndArgumentsV1(plan.arguments),...remaps.map(entry=>{const equals=entry.indexOf("=");return `--remap-path-prefix=${rooted(entry.slice(0,equals))}=${spelled(entry.slice(equals+1))}`;}),...source===undefined?[]:[rooted(source)]];
  return Object.freeze({arguments:Object.freeze(argumentsList),environment:Object.freeze(variables.sort(([left],[right])=>left<right?-1:left>right?1:0))});
 }
 

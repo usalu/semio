@@ -57,7 +57,7 @@ repo run @semio-tech/repo-test-domain:test-gc -- [--apply]       # mark-and-swee
 ```
 
 `--owner <path>`, `--owner-root <path>`, `--case <slug>` and `--project <name>` narrow case-based phases;
-`--implementation <id>` narrows their subject implementations. `discover` lists all cases.
+`--implementation <id>` narrows their subject implementations. In `run`, `oracle`, `subject`, and `parity`, `--scenario <expanded-id>` selects exactly one scenario within exactly one selected case; unknown IDs and scenarios above the requested level are errors. `discover` lists all cases.
 Choose **New Task** (`Ctrl+B n`), search `repo test` plus the phase and select its registered target. Extra selectors go in **Arguments**, results appear in the task output and the task menu controls cancellation. Every
 test owner has one generated project (`repo run <project>:lint|test`): `lint` runs its contract phase and `test` runs its cases
 (`cases <owner> [level] [--facet <phase>] [--case <slug>]`), the level and selection passed as arguments.

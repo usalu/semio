@@ -1,6 +1,7 @@
 {
   "schema": "semio.course.home-grid/v1",
   "description": "Every overview uses the same layered grid, with immediate children in reading order. The root has five general cards; quizzes opens the authored topics or flat quiz course; a populated topic opens its quizzes and an empty topic opens a placeholder. Desktop and mobile have three equal columns, tablets two equal columns. Pages remain live but inert behind glass until opened.",
+  "navigation": { "pages": ["Quizzes", "Leaderboard", "Badges", "Settings"], "linksToPage": 1, "duplicateOpenButtons": 0 },
   "breakpoints": {
     "mobileMaxPx": 767,
     "tabletMaxPx": 1023

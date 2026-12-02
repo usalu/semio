@@ -16,6 +16,7 @@ import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
 import { exampleRestoredAfterUnappliedLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import type { DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
 
 /**
  * 📦️ Loads a pack and spr pair through the program's stepped archive loader with progress and cancellation.
@@ -23,11 +24,12 @@ import { exampleRestoredAfterUnappliedLoadV1 } from "../../../🛠️ShellHelper
  * 🚧️ `Effect::LoadDocument` is pack+spr bytes only (no JSON-text fallback exists on the wire) and loads through the
  * stepped archive load — a program without `loadAppDocumentArchive` simply cannot receive this effect.
  */
-export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "uiTerminologyRef" | "uiLocaleRef" | "historyStore" | "loadDocumentPair" | "isCurrentEffectOwner" | "refreshHistorySnapshot"> & {
+export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, operation }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "uiTerminologyRef" | "uiLocaleRef" | "historyStore" | "loadDocumentPair" | "isCurrentEffectOwner" | "refreshHistorySnapshot"> & {
   readonly baseSession: ActiveSession;
   readonly effect: Extract<Effect, Readonly<Record<"loadDocument", unknown>>>;
   readonly core: ShellCoreAfterSpawnedSession;
   readonly effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
+  readonly operation?: DocumentLoadOperationV1;
 }) {
   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId);
   const payload = effect.loadDocument;
@@ -35,8 +37,13 @@ export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef,
     const packBytes = coerceWireBytes(payload.pack);
     const sprBytes = coerceWireBytes(payload.spr);
     const file = resolveManifestLabel(baseSession.app.label, uiTerminologyRef.current, uiLocaleRef.current) || baseSession.app.id;
+    const current = () => isCurrentEffectOwner(effectOwner);
+    if (operation !== undefined && operation.instanceId !== baseSession.instanceId) return false;
     const task = core.documentTransferRef.current.trackDocumentTransfer(file, baseSession.pluginId);
-    task.signal.addEventListener("abort", () => core.documentLoadGateRef.current.markCancelling(baseSession.pluginId, baseSession.instanceId), { once: true });
+    const ownedLoad = operation === undefined ? undefined : core.operationDocumentLoads.begin(baseSession.pluginId, operation, current);
+    if (operation !== undefined && ownedLoad === undefined) { task.finish(); return false; }
+    const signal = ownedLoad === undefined ? task.signal : AbortSignal.any([task.signal, ownedLoad.signal]);
+    signal.addEventListener("abort", () => core.documentLoadGateRef.current.markCancelling(baseSession.pluginId, baseSession.instanceId), { once: true });
     const exampleKey = programHistoryKeyV1(baseSession);
     let restored = false;
     const restoreExample = () => {
@@ -50,16 +57,19 @@ export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef,
     };
     const showLoad = (load: { readonly completed: number; readonly total: number } | null) => historyStore.update((projections) => programHistoryProjectionsWithLoadV1(projections, programHistoryKeyV1(baseSession), load));
     try {
-      const loaded = await loadDocumentPair(pluginEntry.handle, baseSession.instanceId, packBytes, sprBytes, () => isCurrentEffectOwner(effectOwner), { signal: task.signal, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
+      signal.throwIfAborted();
+      const loaded = await loadDocumentPair(pluginEntry.handle, baseSession.instanceId, packBytes, sprBytes, current, { signal, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
+      ownedLoad?.finish(loaded);
       if (loaded) { core.exampleBeforePickByProgramRef.current.delete(exampleKey); await refreshHistorySnapshot(baseSession); }
       return loaded;
     } catch (error) {
-      const cancelled = documentLoadCancelledV1(error, task.signal);
+      const cancelled = documentLoadCancelledV1(error, signal);
       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(cancelled ? "load-cancelled" : "load-failed")} ${baseSession.pluginId}#${baseSession.instanceId}`, error);
       core.documentTransferRef.current.notifyDocumentTransfer(cancelled ? "load-cancelled" : "load-failed", file, cancelled ? "info" : "error");
       noteDocumentLoadEndV1(effectOwner, cancelled);
       if (!cancelled) restoreExample();
     } finally {
+      ownedLoad?.finish(false);
       showLoad(null);
       task.finish();
     }
@@ -101,6 +111,7 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
     } catch (error) {
       if (!pickedName) throw error;
       const code = error instanceof Error && error.message === "The selected media exceeds its admitted source extent" ? "import-size-limit" : "import-failed";
+      if (code === "import-failed") console.warn(`[os-shell] ${documentTransferNoticeCodeV1(code)} ${baseSession.pluginId}#${baseSession.instanceId}: ${error instanceof Error ? error.message : String(error)}`, error);
       transfers.notifyDocumentTransfer(code, pickedName, "error");
     }
     return;

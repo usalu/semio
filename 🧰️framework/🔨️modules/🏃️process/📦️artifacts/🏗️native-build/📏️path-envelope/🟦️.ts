@@ -5,6 +5,8 @@ import type {CargoCompilationUnitV1} from "../🕸️units/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 type Unit=Pick<CargoCompilationUnitV1,"packageName"|"name"|"platform"|"profileName"|"kind"|"operation">;
 const policy=schema.definitions.Policy.const;
+/** 📏️ The maximum UTF-16 length of one materialized path, owned by the path-envelope policy schema. */
+export const cargoMaximumPathCharactersV1:number=policy.maximumCharacters;
 /** 📏️ Models every selected Cargo metadata, native-library and incremental suffix below the unit directory, and every codegen temporary below the lane temporary directory that the compiler wrapper hands to `-Z temps-dir`, before compiler writes. */
 export function cargoCompilerIntermediatePathsV1(buildDirectory:string,units:readonly unknown[],flavor:"posix"|"win32"=process.platform==="win32"?"win32":"posix"):readonly string[]{
  const path=flavor==="win32"?win32:posix,hash="0".repeat(policy.fingerprintCharacters),recipe="0".repeat(policy.recipeCharacters),codegen="0".repeat(policy.codegenUnitCharacters),disambiguator="0".repeat(policy.codegenDisambiguatorCharacters),paths=new Set<string>();

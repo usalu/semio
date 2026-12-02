@@ -777,11 +777,16 @@ export class StreamMuxChannelV1 implements StreamMuxEndpointV1 {
     this.release();
   }
 
+  /** 💤️ Closes an idle link after `lingerMs`, but never one still connecting: a page whose event loop stalled past the linger runs this
+   * timer before the socket's `open` event, and closing a CONNECTING socket aborts a healthy handshake and logs a browser
+   * error (`interrupted while the page was loading`); a connect that really hangs ends by the browser's own timeout. */
   private release(): void {
     if (this.streams.size > 0 || this.linger !== null || this.link === null) return;
     this.linger = this.timers.setTimeout(() => {
       this.linger = null;
-      if (this.streams.size === 0) this.shut();
+      if (this.streams.size > 0) return;
+      if (this.linkOpen) this.shut();
+      else this.release();
     }, STREAM_MUX_BOUNDS_V1.lingerMs);
   }
 
@@ -835,11 +840,16 @@ export class StreamMuxChannelV1 implements StreamMuxEndpointV1 {
     if (frame.kind === "end") this.release();
   }
 
+  /** 🐕️ Declares the link dead after `deadAfterMs` of silence, unless the timer itself ran later than `beatMs` past its due time:
+   * the page's own event loop was stalled (a long synchronous task), the beats it missed are still queued behind it, and
+   * closing the socket now would drop a healthy link whose reconnect the browser then delays for seconds. */
   private arm(): void {
     if (this.watchdog !== null) this.timers.clearTimeout(this.watchdog);
+    const armedAt = this.timers.now();
     this.watchdog = this.timers.setTimeout(() => {
       this.watchdog = null;
-      this.link?.close();
+      if (this.timers.now() - armedAt > STREAM_MUX_BOUNDS_V1.deadAfterMs + STREAM_MUX_BOUNDS_V1.beatMs) this.arm();
+      else this.link?.close();
     }, STREAM_MUX_BOUNDS_V1.deadAfterMs);
   }
 

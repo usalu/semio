@@ -11,6 +11,26 @@ pub struct Puzzle2dPlaySnapshot {
 }
 
 impl Puzzle2dPlaySnapshot {
+    /// 📏️ Quotes the original typed Arc and empty projection header handoff.
+    pub fn publish_typed_demand() -> (semio_framework_value::RetirementDemand,u64) {
+        (semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<std::sync::Arc<Puzzle2dSnapshot>>>() + std::mem::size_of::<Self>() + std::mem::size_of::<Option<Self>>(), depth: 1, ..Default::default() },1)
+    }
+
+    /// 📤️ Moves the already funded typed Arc into a fresh root without projecting the original.
+    pub fn publish_typed_from(source: &mut Option<std::sync::Arc<Puzzle2dSnapshot>>, output: &mut Option<Self>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkOutcome {
+        use semio_framework_value::retained_clone::{retained_clone_grant_admits,RetainedCloneProgress,RetainedCloneStep};
+        let before=effect.performed_boundary();
+        let result=(|| {
+            if source.is_none() || output.is_some() {return Err(ValueError::invariant("play publication requires its original Arc and an empty output"));}
+            let (demand,work)=Self::publish_typed_demand();
+            if !retained_clone_grant_admits(effect.grant(),demand) || effect.remaining_work_units()?<work {return Ok(RetainedCloneStep::Progress(Default::default()));}
+            if !effect.performed(work)? {return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"play publication exceeded its original work"));}
+            *output=Some(Self {typed:source.take().expect("funded play publication source"),value:std::sync::OnceLock::new()});
+            Ok(RetainedCloneStep::Complete(RetainedCloneProgress {copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
+        })();
+        semio_framework_value::RetainedWorkOutcome {result,work:effect.performed_since(before).expect("same original play publication receipt")}
+    }
+
     /// 🎯️ Builds an immutable root from an admitted typed snapshot.
     pub fn new(typed: Puzzle2dSnapshot) -> Self {
         Self::from_typed(typed)
@@ -243,3 +263,7 @@ fn from_sqlite_database(database:&SqliteDatabase,control:&mut SqliteSnapshotCont
  }
 }
 //#endregion 🚪️Codecs
+
+#[cfg(test)]
+#[path = "🧪️publication.rs"]
+mod publication_tests;

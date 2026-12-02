@@ -232,7 +232,12 @@
   },
   "retirement": {
     "jobs": 1,
-    "liveSourcesAfterClose": 0
+    "liveSourcesAfterClose": 0,
+    "context": {
+      "stocks": 2,
+      "firstCopyBytes": 13631488,
+      "lastCopyBytes": 4194304
+    }
   },
   "reserve": [
     {

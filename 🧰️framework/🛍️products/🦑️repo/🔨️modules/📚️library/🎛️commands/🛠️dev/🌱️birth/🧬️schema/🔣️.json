@@ -6,7 +6,6 @@
       "const": {
         "prefix": ["dev", "mcp", "stdio", "os"],
         "helpFlags": ["-h", "--help"],
-        "buildTarget": "@semio-tech/framework-os-mcp-rs:build",
         "catalogFlag": "--catalog-target",
         "outputFlag": "--output=stream"
       }
@@ -16,6 +15,17 @@
         "prefix": ["dev", "playground"],
         "operands": 5,
         "publishedEmitterFlag": "--published-emitter"
+      }
+    },
+    "HubProtocol": {
+      "const": { "prefix": ["dev", "hub"], "packagesFlag": "--packages", "profile": "release" }
+    },
+    "HubRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^https?://[^\\s]+$" },
+        "packages": { "type": "string", "minLength": 1, "maxLength": 2048, "pattern": "^[a-z0-9, -]+$" }
       }
     },
     "PlaygroundRequest": {

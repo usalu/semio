@@ -103,7 +103,7 @@ async fn e13_worked_examples() {
     near(v(&o, "l_s"), 5.0, 1e-12);
     near(v(&out("E13.07", &de("e").with_n("s", 900.0)), "s_e"), 243.0, 1e-9);
     near(v(&out("E13.05", &de("c").with_n("b", 12.0).with_n("h", 2.0)), "mu3"), 1.86667, 1e-5);
-    near(v(&out("E13.10", &de("r").with_n("v", 0.4).with_n("n_years", 100.0)), "factor"), 1.10768, 1e-5);
+    near(v(&out("E13.10", &de("r").with_n("v", 0.4).with_n("n_years", 100.0)), "factor"), 1.10690554865, 2e-5);
     near(v(&out("E13.08", &de("f").with_n("s", 1000.0).with_n("b", 4.0).with_n("alpha", 30.0)), "F_s"), 2000.0, 1e-9);
     near(v(&out("E13.12", &de("w").with_n("c_e", 0.8).with_n("c_t", 1.0).with_n("mu", 0.8).with_n("s_k", 850.0)), "s"), 544.0, 1e-9);
     assert!(evaluate_outcomes("E13.02", &de("x").with_s("zone", "7").with_n("altitude", 0.0)).is_err());

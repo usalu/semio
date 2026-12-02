@@ -167,7 +167,7 @@ test("directory stamp passes skip packed content-only rows without losing struct
   }}});
   const fresh=await store.refresh({identity:IDENTITY,implementation:IMPLEMENTATION,
    membership:async()=>({digest:IDENTITY,frontier:createFrontierV1({members:[],directories:[],capturedAt:1}),changes:[]}),
-   compute:async()=>({owners:[{name:"owner",root:"owner",kind:"project",node:{name:"owner"},edges:[],targets:[],rows:rows.filter(row=>row.kind!=="derived")}],env:{digest:IDENTITY,rows:[]}})
+   compute:async()=>({owners:[{name:"owner",root:"owner",kind:"project",node:{name:"owner"},edges:[],targets:[],rows:rows.filter(row=>row.kind!=="derived")}],env:{digest:IDENTITY,parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:IDENTITY},rows:[]}})
   });
   expect(fresh.published).toBe(true);
   expect((await store.read())?.pointer).toEqual(fresh.current.pointer);

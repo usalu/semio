@@ -109,11 +109,48 @@ impl<T: Send + Sync + 'static> OwnedSchemaBoundedArrayAuthority<T> {
     }
 
     pub fn accept(&mut self, token: OwnedSchemaToken, terminal: bool, source: &OwnedSchemaRecordCursor, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactEnvelopeFieldDecodeStep, OwnedSchemaDecodeDiagnostic> {
+        if self.entry_depth == 0 && self.rejected.is_some() {
+            if self.active_decoder.is_some() {
+                let demand = self.close_demands(cx.retained_grant().maximum_copy_bytes)?;
+                let mut child_diagnostic = None;
+                let result = semio_framework_job::close_original_effect_step(cx, demand, |effect| {
+                    self.close_step(effect).map_err(|diagnostic| {
+                        child_diagnostic = Some(diagnostic);
+                        artifact_envelope_diagnostic_error(diagnostic)
+                    })
+                });
+                if result.is_ok() { self.state = OwnedSchemaBoundedArrayState::Entries; }
+                result.map_err(|failure| {
+                    let diagnostic = child_diagnostic.unwrap_or_else(|| self.diagnostic("artifact-envelope.history-entry-close", token));
+                    let refusal_kind = failure.primary_value().map_or(diagnostic.refusal_kind, |error| error.kind);
+                    OwnedSchemaDecodeDiagnostic { refusal_kind, ..diagnostic.with_progress(failure.retained_progress()) }
+                })?;
+                if self.active_decoder.is_some() {
+                    cx.note_silent_gate("envelope:history-entry-close-pending", None);
+                    return Ok(ArtifactEnvelopeFieldDecodeStep::Pending);
+                }
+            }
+            let value = self.rejected.take().expect("completed history entry retains its value");
+            let Some(reservation) = self.reservation.take() else {
+                *self.rejected = Some(value);
+                return Err(self.diagnostic("artifact-envelope.history-reservation-missing", token));
+            };
+            let Some(values) = self.values.as_mut() else {
+                *self.rejected = Some(value);
+                return Err(self.diagnostic("artifact-envelope.history-ledger-missing", token));
+            };
+            if let Err((reservation, value)) = values.insert_reserved(reservation, value) {
+                self.reservation = Some(reservation);
+                *self.rejected = Some(value);
+                return Err(self.diagnostic("artifact-envelope.history-reservation-stale", token));
+            }
+            return Ok(ArtifactEnvelopeFieldDecodeStep::TokenComplete);
+        }
         if let Some(decoder) = self.active_decoder.as_mut() {
             let path = self.path;
             let entry_terminal = self.entry_depth == 1 && token.kind == OwnedSchemaTokenKind::ObjectEnd;
             return match decoder.accept_token(token, entry_terminal, source, cx)? {
-                ArtifactEnvelopeFieldDecodeStep::Pending => Ok(ArtifactEnvelopeFieldDecodeStep::Pending),
+                ArtifactEnvelopeFieldDecodeStep::Pending => { cx.note_silent_gate("envelope:history-entry-pending", None); Ok(ArtifactEnvelopeFieldDecodeStep::Pending) },
                 ArtifactEnvelopeFieldDecodeStep::TokenComplete if entry_terminal => Err(self.diagnostic("artifact-envelope.history-entry-false-terminal", token)),
                 ArtifactEnvelopeFieldDecodeStep::FieldComplete if !entry_terminal => Err(self.diagnostic("artifact-envelope.history-entry-early-terminal", token)),
                 ArtifactEnvelopeFieldDecodeStep::RecordComplete => Err(self.diagnostic("artifact-envelope.history-entry-record-terminal", token)),
@@ -129,25 +166,8 @@ impl<T: Send + Sync + 'static> OwnedSchemaBoundedArrayAuthority<T> {
                     }
                     if self.entry_depth == 0 {
                         let value = decoder.take_value().ok_or(OwnedSchemaDecodeDiagnostic { code: "artifact-envelope.history-entry-owner-missing", offset: token.start, line: 0, column: 0, path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() })?;
-                        if !decoder.terminal_is_empty() {
-                            *self.rejected = Some(value);
-                            return Err(self.diagnostic("artifact-envelope.history-entry-live-after-take", token));
-                        }
-                        drop(self.active_decoder.take());
-                        let Some(reservation) = self.reservation.take() else {
-                            *self.rejected = Some(value);
-                            return Err(self.diagnostic("artifact-envelope.history-reservation-missing", token));
-                        };
-                        let Some(values) = self.values.as_mut() else {
-                            *self.rejected = Some(value);
-                            return Err(self.diagnostic("artifact-envelope.history-ledger-missing", token));
-                        };
-                        if let Err((reservation, value)) = values.insert_reserved(reservation, value) {
-                            self.reservation = Some(reservation);
-                            *self.rejected = Some(value);
-                            return Err(self.diagnostic("artifact-envelope.history-reservation-stale", token));
-                        }
-                        return Ok(ArtifactEnvelopeFieldDecodeStep::TokenComplete);
+                        *self.rejected = Some(value);
+                        return self.accept(token, terminal, source, cx);
                     }
                     Ok(step)
                 }
@@ -216,6 +236,7 @@ impl<T: Send + Sync + 'static> OwnedSchemaBoundedArrayAuthority<T> {
             let refusal_kind = failure.primary_value().map_or(diagnostic.refusal_kind, |error| error.kind);
             OwnedSchemaDecodeDiagnostic { refusal_kind, ..diagnostic.with_progress(failure.retained_progress()) }
         })?;
+        if !self.terminal_is_empty() { cx.note_silent_gate("envelope:history-close-pending", None); }
         Ok(if self.terminal_is_empty() {
             ArtifactEnvelopeFieldDecodeStep::TokenComplete
         } else {

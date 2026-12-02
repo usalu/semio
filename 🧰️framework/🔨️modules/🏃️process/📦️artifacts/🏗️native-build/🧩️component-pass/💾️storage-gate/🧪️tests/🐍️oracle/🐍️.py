@@ -5,7 +5,7 @@ charged its prediction less what it already wrote (never negative), a pass is ad
 its prediction and the reserve, the image grows only while no pass runs, only when the host stays at or above its reserve after
 holding the whole larger envelope, a batch's prediction takes only the units no earlier batch of its lane accounted, bytes already
 on disk are credited against the batches of a lane in planned order, and a ledger of at least two measurements replaces the
-computed footprint by its type-7 quantile. It shares no code with the TypeScript implementation.
+computed footprint by its type-7 quantile, an unmeasured unit is estimated by the median of its kind and a short pass is admitted by growing the image. It shares no code with the TypeScript implementation.
 """
 import json
 import math
@@ -66,5 +66,17 @@ def additions(c):
     return {"added": sorted(added), "present": sorted(present | set(c["identities"]))}
 
 
-LAWS = {"gate": gate, "grow": grow, "credit": credit, "learned": learned, "additions": additions}
+def estimate(c):
+    return {"median": math.ceil(quantile(c["pool"], 0.5)), "p95": math.ceil(quantile(c["pool"], 0.95))}
+
+
+def admit(c):
+    short = max(0, c["predicted"] + c["reserve"] - c["remain"])
+    if short == 0:
+        return {"admitted": True, "how": "room"}
+    g = grow({"running": c["running"], "hostFree": c["hostFree"], "image": c["image"], "need": short, "align": c["align"], "initial": c["initial"], "hostReserve": c["hostReserve"]})
+    return {"admitted": g["kind"] == "grow", "how": g["kind"], **({"addedBytes": g["addedBytes"]} if g["kind"] == "grow" else {})}
+
+
+LAWS = {"estimate": estimate, "admit": admit, "gate": gate, "grow": grow, "credit": credit, "learned": learned, "additions": additions}
 print(json.dumps([LAWS[c["kind"]](c) for c in json.load(sys.stdin)]))

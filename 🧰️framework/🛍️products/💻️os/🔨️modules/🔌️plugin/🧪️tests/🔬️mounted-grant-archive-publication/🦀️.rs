@@ -6,6 +6,11 @@
         semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant }
     }
 
+    #[test]
+    fn mounted_output_retirement_quotes_the_executed_body(){
+        semio_plugin_retained_command_operation::typed_operation::test_mounted_output_retirement_body::<semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestApp>();
+    }
+
     #[semio_framework_async_macros::async_test]
     async fn a_document_archive_load_and_its_typed_publication_complete_under_the_browser_mounted_grant() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{

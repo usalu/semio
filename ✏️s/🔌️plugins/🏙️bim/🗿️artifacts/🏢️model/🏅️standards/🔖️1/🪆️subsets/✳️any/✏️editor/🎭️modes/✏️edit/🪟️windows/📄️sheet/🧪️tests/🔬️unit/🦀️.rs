@@ -126,6 +126,7 @@ fn a_transform_the_record_already_had_is_composed_not_replaced() {
     let moved = placed_records(vec![rotated], &placed);
     let matrix: Vec<f64> = moved[0].get("transform").and_then(DslValue::as_array).expect("a transform").iter().filter_map(DslValue::as_f64).collect();
     assert_eq!(matrix, [20.0, 0.0, 0.0, 20.0, 20.0 * 1.0 + 10.0, 20.0 * 2.0 + 10.0]);
+    assert_eq!(moved[0].get("text").and_then(|label| label.get("fontFamily")).and_then(DslValue::as_str), Some("Anta"));
 }
 
 #[test]

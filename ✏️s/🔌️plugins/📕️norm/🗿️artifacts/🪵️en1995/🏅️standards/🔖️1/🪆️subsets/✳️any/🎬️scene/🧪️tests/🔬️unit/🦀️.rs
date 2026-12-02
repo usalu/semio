@@ -127,8 +127,14 @@ fn utilisation_colouring_follows_the_governing_check() {
     let (scene, report) = scene_of(&compliant(), &[]);
     let member = entity(&scene, "beam-B1");
     let binding = member.utilisation.as_ref().expect("binding");
-    let expected = report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.subject.entity_id == "beam-B1" && c.utilization.is_finite()).map(|c| c.utilization).fold(0.0_f64, f64::max);
-    assert!((binding.ratio - expected).abs() < 1e-12);
+    let severity = |c: &norm::CheckResult| match c.status {
+        norm::CheckStatus::Fail => 3,
+        norm::CheckStatus::Warning | norm::CheckStatus::UnverifiedBasis => 2,
+        _ => 1,
+    };
+    let governing = report.checks.iter().filter(|c| !matches!(c.status, norm::CheckStatus::NotApplicable | norm::CheckStatus::Info) && c.subject.entity_id == "beam-B1" && c.utilization.is_finite()).max_by(|a, b| severity(*a).cmp(&severity(*b)).then(a.utilization.total_cmp(&b.utilization))).expect("a governing check");
+    let expected = governing.utilization.max(0.0);
+    assert!((binding.ratio - expected).abs() < 1e-12, "the binding {} = {} against the governing check {} = {expected}", binding.check_id, binding.ratio, governing.id);
     assert_eq!(member.appearance.channel, scene::ColourChannel::Utilisation);
 }
 
@@ -229,7 +235,7 @@ fn a_connection_projects_layers_a_fastener_grid_zones_and_a_group() {
     assert!(matches!(entity(&scene, "conn-C1:layer-0").geometry, scene::Geometry::Solid(_)));
     assert!(matches!(entity(&scene, "conn-C1:zone-a1").geometry, scene::Geometry::Surface(_)));
     let scene::Geometry::Group { members } = &entity(&scene, "conn-C1").geometry else { panic!("group") };
-    assert_eq!(members.len(), 2 + 1 + 4);
+    assert_eq!(members.len(), 2 + 1 + 2 + 4);
 }
 
 #[test]
@@ -444,7 +450,7 @@ fn focus_narrows_the_diagram_set() {
     let document = failing();
     let report = report_of(&document);
     let only = diagrams(&document, &report, Some("conn-C2"));
-    assert_eq!(only.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), vec!["embedment:conn-C2", "johansen:conn-C2", "spacing:conn-C2", "n-ef:conn-C2"]);
+    assert_eq!(only.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), vec!["embedment:conn-C2", "johansen:conn-C2", "failure-modes:conn-C2", "spacing:conn-C2", "n-ef:conn-C2"]);
     assert!(diagrams(&document, &report, Some("nothing")).is_empty());
 }
 
@@ -603,16 +609,16 @@ fn catalogue_cases_are_drawn_bound_and_editable() {
     let (scene, report) = scene_of(&document, &[]);
     assert_eq!(scene.validate(), Ok(()));
     for id in ["case-kser", "case-t45", "case-t71"] {
-        assert!(scene.entities.iter().any(|e| e.entity.id == id && e.entity.collection == "cases"), "{id} group");
+        assert!(scene.entities.iter().any(|e| e.entity.id == id && e.entity.path.starts_with("cases[")), "{id} group");
     }
     assert!(scene.entities.iter().any(|e| e.entity.id == "case-t45:notch"), "notch void of the notched support");
     assert!(scene.entities.iter().any(|e| e.entity.id == "case-t71:fastener-0"), "fastener of the bolt case");
     let group = scene.entities.iter().find(|e| e.entity.id == "case-t71").unwrap();
     assert!(group.utilisation.is_some(), "the case is bound to its verification");
-    let handles = handles(&document, &[], &[group.entity.clone()]);
-    assert_handle_laws(&handles);
-    assert!(handles.iter().any(|h| h.writes.iter().any(|w| w.path == "cases[id=case-t71].numbers[id=d].value")));
-    assert!(handles.iter().any(|h| h.writes.iter().any(|w| w.path == "cases[id=case-t71].numbers[id=t1].value")));
+    let group_handles = handles(&document, &[], &[group.entity.clone()]);
+    assert_handle_laws(&group_handles);
+    assert!(group_handles.iter().any(|h| h.writes.iter().any(|w| w.path == "cases[id=case-t71].numbers[id=d].value")));
+    assert!(group_handles.iter().any(|h| h.writes.iter().any(|w| w.path == "cases[id=case-t71].numbers[id=t1].value")));
     let notched = scene.entities.iter().find(|e| e.entity.id == "case-t45").unwrap();
     assert!(handles(&document, &[], &[notched.entity.clone()]).iter().any(|h| h.writes.iter().any(|w| w.path == "cases[id=case-t45].numbers[id=h_ef].value")));
     assert!(report.checks.iter().any(|c| c.subject.entity_id == "case-t45"));
@@ -891,7 +897,7 @@ fn every_restored_count_spacing_and_gauge_grip_binds_its_own_input() {
 fn the_declared_truss_and_bracing_details_make_the_catalogue_cases_editable_like_the_typed_entities() {
     let (document, scene) = catalogue_grips();
     let has = |id: &str| scene.entities.iter().any(|e| e.entity.id == id);
-    assert!(has("tr:member1") && has("tr:joint1") && has("br:member1") && has("br:diagonal1"), "both cases are drawn from their detail inputs");
+    assert!(has("tr") && has("tr:member2") && has("tr:joint1") && has("br") && has("br:member2") && has("br:diagonal1"), "both cases are drawn from their detail inputs: the first member is the body");
     for (case, tag) in [("tr", "span"), ("tr", "height"), ("tr", "bays"), ("tr", "chord_h"), ("tr", "web_h"), ("br", "n_braced"), ("br", "spacing"), ("br", "member_b"), ("br", "member_h")] {
         let handle = grip_of(&document, &scene, case, tag);
         assert_handle_laws(std::slice::from_ref(&handle));
@@ -1207,7 +1213,9 @@ fn the_laminate_follows_the_layer_rows_in_thickness_and_grain_direction() {
     };
     let layers = grain(&document);
     assert_eq!(layers.len(), 5);
-    assert!((layers[2].0 - 0.06).abs() < 1e-9 && layers.iter().all(|l| l.1.abs() < 1e-12));
+    assert!((layers[2].0 - 0.06).abs() < 1e-9, "the thickness of a layer follows its row");
+    let right_angle = std::f64::consts::FRAC_PI_2;
+    assert!(layers.iter().zip([0.0, 0.0, 0.0, right_angle, 0.0]).all(|(l, grain)| (l.1 - grain).abs() < 1e-12), "a longitudinal layer lies along the span, a transverse one at a right angle: {layers:?}");
     document.panels[0].layers[1].orientation = LayerOrientation::Transverse;
     assert!((grain(&document)[1].1 - std::f64::consts::FRAC_PI_2).abs() < 1e-12, "a transverse layer lies at a right angle");
 }

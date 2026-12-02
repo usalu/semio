@@ -39,11 +39,11 @@ test("a narrow read is served while a whole read holds the custody: no queue, no
   const narrow=createMockHost(dir,{custody});overlayOf(narrow);
   const started=Date.now(),answer=await Promise.race([loadGenerationGraphV1(narrow.host,{closure:["a"]}),new Promise(resolve=>setTimeout(()=>resolve("timeout"),20000))]) as any;
   expect(answer).not.toBe("timeout");expect(Date.now()-started).toBeLessThan(20000);
-  expect(narrow.events).toEqual(["shared","overlay"]);
+  expect(narrow.events.filter(event=>event!=="shared")).toEqual(["overlay"]);
   expect(narrow.log.map(row=>row.full)).toEqual([["c"]]);
   expect(shape(answer.graph)).toEqual(pythonGraph(dir,["a","b","c"]));
   expect(generationOf(dir)).toBe(0);
-  expect(narrow.said.map(row=>row.key)).toContain("overlay");
+  expect(narrow.said.map(row=>row.key)).toContain("current");
   open();await wholeRead;
   expect(generationOf(dir)).toBe(1);
  }finally{clean(dir);}
@@ -70,7 +70,7 @@ test("a private refresh that fails is told and the read queues as before; a stru
   await applyOps(dir,[{op:"write",path:"pkg/c/src/index.ts",content:"export const v=3;\n"}]);
   const failing=createMockHost(dir);overlayOf(failing,{fail:true});
   const answer=await loadGenerationGraphV1(failing.host,{closure:["a"]});
-  expect(failing.events).toEqual(["shared","overlay","builder:wait","builder:held","builder:released"]);
+  expect(failing.events.filter(event=>event!=="shared")).toEqual(["overlay","builder:wait","builder:held","builder:released"]);
   expect(failing.said.map(row=>row.key)).toContain("overlayFailed");
   expect(shape(answer.graph)).toEqual(pythonGraph(dir,["a","b","c"]));
   await applyOps(dir,[{op:"write",path:"pkg/f/project.json",content:JSON.stringify({name:"f",package:"@syn/f",uses:[]})},{op:"write",path:"pkg/f/src/index.ts",content:'import "@syn/c";\nexport const v=1;\n'}]);

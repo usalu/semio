@@ -8,6 +8,17 @@ fn generous_capacities() -> MailboxCapacities {
 
 //#region 🔖️Mailbox
 #[test]
+fn mailbox_witness_requires_the_same_allocation_and_generation() {
+    let (address,_receiver)=mailbox::<u8>(generous_capacities());
+    let alias=address.clone();
+    let (other,_other_receiver)=mailbox::<u8>(generous_capacities());
+    let stale=Address { inner: address.inner.clone(), bound_generation: GenerationId(address.bound_generation.0+1) };
+    assert!(address.same_mailbox_generation(&alias));
+    assert!(!address.same_mailbox_generation(&other));
+    assert!(!address.same_mailbox_generation(&stale));
+}
+
+#[test]
 fn system_and_recovery_lanes_drain_strictly_ahead_of_the_drr_lanes() {
     let (address, receiver) = mailbox::<&'static str>(generous_capacities());
     address.try_send(Priority::Preview, "preview").unwrap();

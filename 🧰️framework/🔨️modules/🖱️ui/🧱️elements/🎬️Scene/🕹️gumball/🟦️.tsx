@@ -28,6 +28,7 @@ export interface UnifiedGumballProps {
   readonly onDrag?: (kind: GumballHandleKind, pose: GumballPose) => void;
   readonly onDragEnd?: (kind: GumballHandleKind, before: GumballPose, after: GumballPose) => void;
   readonly onDraggingChanged?: (active: boolean) => void;
+  readonly onHandleHit?: (kind: GumballHandleKind | null) => void;
 }
 
 export function gumballApplyHandleVisualMaterial(root: THREE.Object3D, material: THREE.MeshBasicMaterial): void {
@@ -468,6 +469,8 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
 
   const beginDragRef = reactHostPort.useRef(beginDrag);
   beginDragRef.current = beginDrag;
+  const handleHitRef = reactHostPort.useRef(props.onHandleHit);
+  handleHitRef.current = props.onHandleHit;
 
   reactHostPort.useEffect(() => {
     if (!pointerGuardEnabled) return;
@@ -490,6 +493,7 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
       const group = groupRef.current;
       if (!group) return;
       const ownedHit = gumballRaycastOwnedAtClientPoint(camera, canvas, event.clientX, event.clientY, group);
+      handleHitRef.current?.(ownedHit?.kind ?? null);
       if (ownedHit) {
         setHovered((prev) => (prev === ownedHit.kind ? prev : ownedHit.kind));
         invalidate();
@@ -509,6 +513,7 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
       pressTarget.removeEventListener("pointermove", onPointerMoveCapture, true);
       pressTarget.removeEventListener("pointerup", clearPointerCapture, true);
       pressTarget.removeEventListener("pointercancel", clearPointerCapture, true);
+      handleHitRef.current?.(null);
       clearPointerCapture();
     };
   }, [camera, connectedEvents, gl.domElement, invalidate, pointerGuardEnabled, scene]);

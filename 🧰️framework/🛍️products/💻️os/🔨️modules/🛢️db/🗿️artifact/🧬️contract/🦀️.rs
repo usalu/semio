@@ -7,6 +7,7 @@ use db_artifact_history::{ArtifactHistoryView, HistoryReplayReservation};
 use db_durability::{DurabilityClass, Frontier};
 use db_ids::{*, ActorId, ArtifactId, DbError};
 use db_io_core::WalStorage;
+pub use db_wal_log::WalJournalCancellation;
 use pack::ContentHash;
 use protocol::MutationDiff as _;
 use semio_framework_value::DslValue;

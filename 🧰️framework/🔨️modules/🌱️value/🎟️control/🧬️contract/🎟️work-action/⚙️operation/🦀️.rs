@@ -11,6 +11,15 @@ impl OriginalWorkState{
  pub fn has_live_actions(&self)->bool{self.scope.as_ref().is_some_and(OriginalWorkScope::has_live_actions)}
  /// 🪪️ Checks that the single live action is the actual retained reservation.
  pub fn owns_only_action(&self,identity:OriginalWorkActionIdentity)->bool{self.scope.as_ref().is_some_and(|scope|scope.open==1)&&self.action_identity()==Some(identity)}
+ /// 🧳️ Records the live action retained by its native receiving frame.
+ pub(crate) fn record_resident_receiving(&mut self,identity:OriginalWorkActionIdentity){if self.owns_only_action(identity){self.action.as_mut().expect("checked resident action").resident_receiving=true}}
+ /// 🪪️ Checks that the only pending action remains with a resident receiver under this Source.
+ pub fn retains_resident_receiving(&self,source:crate::OriginalSourceTurnIdentity)->bool{
+  self.scope.as_ref().is_some_and(|scope|scope.open==1&&match self.action.as_ref(){
+   Some(action)=>action.live&&action.resident_receiving&&action.source_turn==Some(source),
+   None=>scope.resident_receiving_proof.is_some_and(|(_,original)|original==source),
+  })
+ }
  /// 🔁️ A reservation that outlived the turn which issued it keeps its issuer, quote, performed receipt and partial work and is re-bound to the current Source turn of that same issuer.
  pub fn rebind_pending(&mut self,loan:&OriginalWorkLoan<'_>){let turn=loan.source_turn();let state=self;let (Some(scope),Some(action))=(state.scope.as_ref(),state.action.as_mut())else{return};if action.source_turn!=turn&&loan.issued_reservation(scope,action){action.source_turn=turn}}
  pub fn begin_turn(&mut self){self.baseline=self.actual()}
@@ -69,6 +78,8 @@ pub struct OriginalWorkTurn<'turn,'source>{original:&'turn mut OriginalWork<'sou
 impl<'turn,'source> OriginalWorkTurn<'turn,'source>{
  /// 🔗️ Binds the actual original work owner for one shorter turn.
  pub fn new(original:&'turn mut OriginalWork<'source>)->Self{Self{original}}
+ /// 🧵️ Lends the same original Work owner for one shorter nested operation.
+ pub fn with_original<R>(&mut self,operation:impl FnOnce(&mut OriginalWork<'_>)->R)->R{operation(self.original)}
  /// 📊️ Observes the original committed work count.
  pub fn actual(&self)->u128{self.original.actual()}
  /// 🏭️ Issues construction only through this same original Work owner.
@@ -110,7 +121,11 @@ impl std::ops::DerefMut for OriginalWork<'_>{fn deref_mut(&mut self)->&mut Origi
 fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"original work requires its original issuer and resolved quote")}
 impl OriginalWork<'_>{
  pub fn empty()->Self{Self{state:OriginalWorkState::fresh(),recipient:None}}
- pub fn validate_recipient(&self,loan:&OriginalWorkLoan<'_>)->Result<(),ValueError>{loan.validate_context()?;if self.recipient.is_some()||self.issuer_identity().is_some_and(|id|id!=loan.identity().get())||(self.issuer_identity().is_some()&&(self.action_identity().is_none()||!loan.has_live_actions())){Err(invalid())}else{Ok(())}}
+ pub fn validate_recipient(&self,loan:&OriginalWorkLoan<'_>)->Result<(),ValueError>{
+  loan.validate_context()?;
+  let foreign_proof=self.state.scope.as_ref().and_then(|scope|scope.resident_receiving_proof).is_some_and(|(action,source)|action.issuer!=loan.identity()||Some(source)!=loan.source_turn());
+  if self.recipient.is_some()||foreign_proof||self.issuer_identity().is_some_and(|id|id!=loan.identity().get())||(self.issuer_identity().is_some()&&(self.action_identity().is_none()||!loan.has_live_actions())){Err(invalid())}else{Ok(())}
+ }
  /// 🔐️ Validates the borrowed Source and actual original action before effect entry.
  pub fn validate_action_source(&self,identity:Option<OriginalWorkActionIdentity>)->Result<(),ValueError>{if identity.is_none()||identity!=self.state.action_identity()||self.quote_pending||!self.same_issuer(){return Err(invalid())}self.recipient.as_ref().ok_or_else(invalid)?.validate_context()}
  pub fn same_issuer(&self)->bool{match(self.recipient.as_ref(),self.state.scope.as_ref(),self.state.action.as_ref()){(Some(loan),Some(scope),Some(action))=>loan.owns_reservation(scope,action),_=>false}}

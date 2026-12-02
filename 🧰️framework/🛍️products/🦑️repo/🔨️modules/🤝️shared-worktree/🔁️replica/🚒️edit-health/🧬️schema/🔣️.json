@@ -1,0 +1,204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: The edit health of a machine: after a burst of local edits the replica checks the touched TypeScript files (with the files that failed before) and, when it is cheap, the touched Rust crate, and states the result as origins/<origin>/edit-health.json in the store. The replica never waits for the check and never holds an edit back; peers read the records to start long builds and landings later while the tree is known broken. DE: Die Editiergesundheit eines Rechners: nach einer Folge lokaler Änderungen prüft die Replik die berührten TypeScript-Dateien (mit den zuvor fehlerhaften) und, wenn es billig ist, die berührte Rust-Kiste und hält das Ergebnis als origins/<origin>/edit-health.json im Store fest. Die Replik wartet nie auf die Prüfung und hält keine Änderung zurück; Peers lesen die Einträge, um lange Builds und Landungen später zu starten, solange der Baum als defekt bekannt ist.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "recordName": "edit-health.json",
+        "localName": "edit-health.json",
+        "debounceMilliseconds": 1500,
+        "heartbeatMilliseconds": 60000,
+        "staleMilliseconds": 180000,
+        "maximumPaths": 2000,
+        "maximumFiles": 20,
+        "maximumDiagnostics": 10,
+        "maximumMessageCharacters": 300,
+        "maximumWaitMilliseconds": 120000,
+        "pollMilliseconds": 5000,
+        "waitOperations": ["cargo", "test-file", "typecheck", "land"],
+        "waitedVariable": "SEMIO_EDIT_HEALTH_WAITED",
+        "switchVariable": "SEMIO_EDIT_HEALTH",
+        "storeVariable": "SEMIO_FLEET_STORE_ROOT",
+        "excludedSegments": ["node_modules", "target", ".cache", ".git", "🗑️generated", "🎫️tickets"],
+        "inconclusivePattern": "^Cannot find module '[^./]",
+        "lanes": {
+          "typescript": { "extensions": [".ts", ".mts", ".cts", ".tsx", ".mjs"], "names": [], "minimumGapMilliseconds": 3000, "maximumCrates": 0, "maximumLoadPerCpu": 4 },
+          "rust": { "extensions": [".rs"], "names": ["Cargo.toml"], "minimumGapMilliseconds": 30000, "maximumCrates": 1, "maximumLoadPerCpu": 1.5 }
+        },
+        "statuses": ["ok", "broken", "unchecked"]
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "replica-edit-health",
+        "languages": ["en", "de"],
+        "messages": {
+          "notice.broken": {
+            "en": "your edit broke {lane}: {count} failing file(s) {files}; first error {code} at {file}:{line}: {message}. Peers see this tree as known broken until it checks clean.",
+            "de": "Ihre Änderung hat {lane} gebrochen: {count} fehlerhafte Datei(en) {files}; erster Fehler {code} in {file}:{line}: {message}. Peers sehen diesen Baum als bekannt defekt, bis er sauber prüft."
+          },
+          "notice.recovered": {
+            "en": "{lane} checks clean again after your edit.",
+            "de": "{lane} prüft nach Ihrer Änderung wieder sauber."
+          },
+          "defer.broken": {
+            "en": "the tree is known broken: {agent} on {origin} left {count} failing file(s) of {lane} {seconds} s ago ({files})",
+            "de": "der Baum ist bekannt defekt: {agent} auf {origin} hat vor {seconds} s {count} fehlerhafte Datei(en) in {lane} hinterlassen ({files})"
+          },
+          "wait.broken": {
+            "en": "waiting for {origin}'s broken edit of {files} (edited by {agent})",
+            "de": "warte auf die defekte Änderung von {origin} an {files} (bearbeitet von {agent})"
+          },
+          "defer.waiting": {
+            "en": "waiting up to {seconds} s for the tree to check clean before starting",
+            "de": "warte bis zu {seconds} s, bis der Baum sauber prüft, bevor es startet"
+          },
+          "defer.gaveup": {
+            "en": "the tree is still known broken after {seconds} s; starting anyway",
+            "de": "der Baum ist nach {seconds} s weiterhin bekannt defekt; starte trotzdem"
+          },
+          "report.clean": {
+            "en": "no machine states a broken tree",
+            "de": "kein Rechner meldet einen defekten Baum"
+          },
+          "report.unchecked": {
+            "en": "{origin}: {lane} was not checked ({reason})",
+            "de": "{origin}: {lane} wurde nicht geprüft ({reason})"
+          }
+        }
+      }
+    },
+    "Diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line", "code", "message"],
+      "properties": {
+        "file": { "type": "string", "maxLength": 4096 },
+        "line": { "type": "integer", "minimum": 0 },
+        "code": { "type": "string", "maxLength": 40 },
+        "message": { "type": "string", "maxLength": 300 }
+      }
+    },
+    "Lane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lane", "status", "atMs", "sinceMs", "agent", "files", "diagnostics", "reason"],
+      "properties": {
+        "lane": { "enum": ["typescript", "rust"] },
+        "status": { "enum": ["ok", "broken", "unchecked"] },
+        "atMs": { "type": "integer", "minimum": 0 },
+        "sinceMs": { "type": "integer", "minimum": 0 },
+        "agent": { "type": "string", "maxLength": 200 },
+        "files": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 4096 } },
+        "diagnostics": { "type": "array", "maxItems": 10, "items": { "$ref": "#/definitions/Diagnostic" } },
+        "reason": { "type": "string", "maxLength": 300 }
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "origin", "atMs", "status", "lanes"],
+      "properties": {
+        "version": { "const": 1 },
+        "origin": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+        "atMs": { "type": "integer", "minimum": 0 },
+        "status": { "enum": ["ok", "broken", "unchecked"] },
+        "lanes": { "type": "array", "maxItems": 2, "items": { "$ref": "#/definitions/Lane" } }
+      }
+    },
+    "Outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "files"],
+      "properties": {
+        "status": { "enum": ["ok", "broken", "unchecked"] },
+        "files": { "type": "array", "items": { "type": "string" } },
+        "diagnostics": { "type": "array", "items": { "$ref": "#/definitions/Diagnostic" } },
+        "reason": { "type": "string" }
+      }
+    },
+    "Route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "lane"],
+      "properties": { "path": { "type": "string" }, "lane": { "enum": ["typescript", "rust", null] } }
+    },
+    "Fold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "steps", "lanes"],
+      "properties": {
+        "id": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["atMs", "lane", "agent", "outcome"],
+            "properties": {
+              "atMs": { "type": "integer" },
+              "lane": { "enum": ["typescript", "rust"] },
+              "agent": { "type": "string" },
+              "outcome": { "$ref": "#/definitions/Outcome" }
+            }
+          }
+        },
+        "lanes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["lane", "status", "sinceMs", "files"],
+            "properties": {
+              "lane": { "enum": ["typescript", "rust"] },
+              "status": { "enum": ["ok", "broken", "unchecked"] },
+              "sinceMs": { "type": "integer" },
+              "files": { "type": "array", "items": { "type": "string" } },
+              "agent": { "type": "string" }
+            }
+          }
+        },
+        "status": { "enum": ["ok", "broken", "unchecked"] }
+      }
+    },
+    "Deferral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "nowMs", "records", "rows"],
+      "properties": {
+        "id": { "type": "string" },
+        "nowMs": { "type": "integer" },
+        "records": { "type": "array", "items": { "$ref": "#/definitions/Record" } },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["origin", "agent", "lane", "files", "sinceMs", "ageMs"],
+            "properties": {
+              "origin": { "type": "string" },
+              "agent": { "type": "string" },
+              "lane": { "enum": ["typescript", "rust"] },
+              "files": { "type": "array", "items": { "type": "string" } },
+              "sinceMs": { "type": "integer" },
+              "ageMs": { "type": "integer" }
+            }
+          }
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "routes", "folds", "deferrals"],
+      "properties": {
+        "version": { "const": 1 },
+        "routes": { "type": "array", "items": { "$ref": "#/definitions/Route" } },
+        "folds": { "type": "array", "items": { "$ref": "#/definitions/Fold" } },
+        "deferrals": { "type": "array", "items": { "$ref": "#/definitions/Deferral" } }
+      }
+    }
+  }
+}

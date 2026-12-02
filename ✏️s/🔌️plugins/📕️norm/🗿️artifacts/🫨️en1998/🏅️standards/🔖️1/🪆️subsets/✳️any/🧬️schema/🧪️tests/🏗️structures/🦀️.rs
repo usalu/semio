@@ -119,7 +119,8 @@ fn structures() -> En1998Snapshot {
 #[semio_framework_async_macros::async_test]
 async fn the_structures_subject_complies_and_reports_every_new_check() {
     let report = inferences::evaluate(&structures());
-    assert!(report.complies(), "fails: {:?}", report.checks.iter().filter(|c| c.status == CheckStatus::Fail).map(|c| (&c.id, c.utilization)).collect::<Vec<_>>());
+    assert!(report.failing().next().is_none(), "fails: {:?}", report.failing().map(|c| (&c.id, c.utilization)).collect::<Vec<_>>());
+    assert_eq!(report.complies(), report.unverified().next().is_none(), "complies only without an unverified basis");
     for suffix in [
         ".analysis.massParticipation",
         ".pier.pier-1.flexure",
@@ -281,7 +282,8 @@ async fn the_new_checks_are_traced_in_the_spec_table() {
     let report = inferences::evaluate(&structures());
     let base = inferences::evaluate(&En1998Snapshot::compliant_de_multipart());
     let assessed = inferences::evaluate(&En1998Snapshot::full_showcase());
-    let emitted = Emitted::default().with_checks(report.checks.iter().chain(base.checks.iter()).chain(assessed.checks.iter()).map(|c| c.id.clone()));
+    let emitted = Emitted::default().with_checks(report.checks.iter().chain(base.checks.iter()).chain(assessed.checks.iter()).map(|c| c.id.clone()))
+        .with_case_catalogue::<semio_s_artifact_norm_en1998_schema::case_catalogue::En1998Cases>(semio_s_plugin_norm_compliance::AnnexChoice::De);
     assert_traced(&inferences::spec_trace::TABLE, &emitted);
     let overview = standing(&inferences::spec_trace::TABLE, &report);
     for id in ["BR-01", "BR-03", "BR-04", "BR-06", "BR-07", "BR-08", "BR-09", "ST-02", "TW-02", "TW-03", "TW-04"] {

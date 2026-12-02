@@ -1,0 +1,7 @@
+# 🔐 Frozen Release Lease Paths
+
+The Nx authorizer compiler child enters \`runScriptProgram\` and previously built its lease directory with \`join(backing, ".cache/b/l/m/data")\`. A frozen checkout mirrors the cache mount using a symbolic link; the lease boundary correctly refuses that path. The compiler now resolves the repository-owned lease directory through \`repositoryLeaseDirectoryV1\`, which uses the existing machine-state mapping, while leaving the lease API's caller-path validation intact.
+
+The Play cohort publisher and reader had the same direct join. Both now use the same resolver; the release export reads through the cohort reader. A quick source scan of Play and the plugin release driver found no other direct lease joins; the driver's one matching path already uses \`machinePathV1\`. This was a targeted audit, not a proof over all transitive dependencies.
+
+The focused Bun regression models a frozen checkout with a symlinked mount. It verifies the snapshot and live roots resolve to the same physical store, successfully acquires there, and confirms that explicitly passing the symlinked path remains refused. It also checks the normal workspace with no machine-state override. It passed via \`repo tools exec --light bun -- test './🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🔬️script-commands/🧪️tests/🟦️.ts'\` (1 test, 455 ms). The actual frozen release and full suite have not been rerun.

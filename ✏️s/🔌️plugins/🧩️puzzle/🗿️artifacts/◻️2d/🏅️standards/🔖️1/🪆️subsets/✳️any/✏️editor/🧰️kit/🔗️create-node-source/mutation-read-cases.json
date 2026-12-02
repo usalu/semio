@@ -1,0 +1,1 @@
+{"sameFactory":true,"stages":[{"name":"installed","original":true,"read":false,"factoryReturned":false},{"name":"read-birth","original":true,"read":true,"factoryReturned":false},{"name":"read-returned","original":true,"read":false,"factoryReturned":true},{"name":"forward-returned","original":false,"read":false,"factoryReturned":false}]}

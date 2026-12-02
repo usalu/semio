@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"maximum":4,"environment":{},"expected":4},
+    {"maximum":4,"environment":{"CARGO_BUILD_JOBS":"1"},"expected":1},
+    {"maximum":4,"environment":{"CARGO_BUILD_JOBS":"2"},"expected":2},
+    {"maximum":2,"environment":{"CARGO_BUILD_JOBS":"9"},"expected":2},
+    {"maximum":4,"environment":{"CARGO_BUILD_JOBS":"0"},"expected":4},
+    {"maximum":4,"environment":{"CARGO_BUILD_JOBS":"1x"},"expected":4},
+    {"maximum":4,"environment":{"CARGO_BUILD_JOBS":"9007199254740992"},"expected":4}
+  ]
+}

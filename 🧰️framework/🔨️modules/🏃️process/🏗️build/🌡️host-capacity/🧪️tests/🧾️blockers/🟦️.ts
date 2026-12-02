@@ -35,7 +35,7 @@ test("What a waiting request stands behind equals the independent Python model o
 test("A request waiting at the door names the runs of ours that hold the memory it needs, in English and German",async()=>{
  for(const [language,expected] of [["en_US.UTF-8","; behind @semio-tech/print-rs:test (running, 8 job(s), 3649 MB), @teaching/architecture-course:build (running, 8 job(s), 2861 MB)"],["de_DE.UTF-8","; hinter @semio-tech/print-rs:test (läuft, 8 Job(s), 3649 MB), @teaching/architecture-course:build (läuft, 8 Job(s), 2861 MB)"]] as const){
   const directory=fresh(),now=Date.now(),boot=hostBootAtV1(directory,now);mkdirSync(join(directory,"grants"),{recursive:true});mkdirSync(join(directory,"queue"),{recursive:true});
-  for(const grant of [running("courseaaaa000001","@teaching/architecture-course:build",2861,process.pid,boot,now),running("printaaaaa000001","@semio-tech/print-rs:test",3649,process.pid,boot,now)]){writeFileSync(join(directory,"grants",grant.id+".format"),'{"format":1}');writeFileSync(join(directory,"grants",grant.id+".json"),JSON.stringify(grant));}
+  for(const grant of [running("courseaaaa000001","@teaching/architecture-course:build",2861,process.pid,boot,now),running("printaaaaa000001","@semio-tech/print-rs:test",3649,process.pid,boot,now)]){writeFileSync(join(directory,"grants",grant.id+".format"),'{"format":2}');writeFileSync(join(directory,"grants",grant.id+".json"),JSON.stringify(grant));}
   const abort=new AbortController(),lines:string[]=[],request:HostRequestV1={id:"dashaaaaaa000001",operation:"run",label:"@semio-tech/repo-dashboard-rs:build",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:3684,perJobMegabytes:0,cpuPerJob:1};
   const waited=withHostCapacityV1({directory,policy:fast,request,control:control(abort.signal),environment:{LANG:language},write:line=>{lines.push(line);abort.abort();},sample:async()=>({host:machine(9000),swappedOutMegabytes:0})},async()=>"admitted").catch(()=>"cancelled");
   expect(await waited).toBe("cancelled");
@@ -65,7 +65,7 @@ test("Waiting arithmetic shows the managed-budget adjustment in English and Germ
   const oracle=database.query("select ?1 - ?2 - ?3 - ?4 as adjustment, ?4 - ?5 as spare").get(row.available,row.floor,row.held,row.headroom,row.ahead) as {adjustment:number;spare:number};
   expect(oracle.adjustment).toBe(row.budgetAdjustment);
   const decisions=[{id:"ahead00000000001",verdict:"admit",jobs:1,reservedMegabytes:row.ahead,reason:"fits"},{id:request.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:"memory"}] as const;
-  const binding=row.binding as "available"|"budget",evaluation={floorMegabytes:row.floor,unrealizedMegabytes:row.held,headroomMegabytes:row.headroom,binding,loadRoom:null,decisions};
+  const binding=row.binding as "available"|"budget",evaluation={floorMegabytes:row.floor,unrealizedMegabytes:row.held,headroomMegabytes:row.headroom,binding,loadRoom:null,reachableMegabytes:Number.MAX_SAFE_INTEGER,decisions};
   for(const [language,spareLabel,budgetLabel] of [["en","MB spare","MB unavailable under the managed budget"],["de","MB frei","MB im verwalteten Budget nicht verfügbar"]] as const){
    const line=hostWaitingLineV1(language,request,machine(row.available),evaluation,0,1,policy,[],[{request,pid:process.pid,arrivedAtMs:now}],now);
    expect(line).toContain(oracle.spare+" "+spareLabel);

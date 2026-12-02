@@ -25,6 +25,22 @@ function shortSandboxBaseV1(): string {
   try { return realpathSync(base); } catch { return base; }
 }
 
+/** 🧫️ The short scratch parent a private test repository may live below (`<base>/sg`): the temporary directory of the host, or the shortest physical base when the temporary path leaves no room. Windows keeps it below the temporary directory. */
+export function privateRepositoryShortParentV1(platform: NodeJS.Platform = process.platform, temporary: string = tmpdir(), declared: TestSandboxProtocolV1 = protocol): string {
+  return join(platform === "win32" ? temporary : "/tmp", declared.layout.privateRepositoryParent);
+}
+
+/** 🗺️ Names every directory in which this host may place test sandboxes, as the layout can choose them on any platform: `roots` hold private repository roots (`r` plus six characters, owner in `.owner`) and `sessions` hold session sandboxes (`<session>/<id>`, owner in `owner.json`); the temporary directory and the short host base both count, each by its real path, without duplicates. */
+export function sandboxParentsV1(options: Readonly<{ extra?: readonly string[]; environment?: Readonly<Record<string, string | undefined>>; temporary?: string; short?: string; uid?: string | number; platform?: NodeJS.Platform }> = {}, declared: TestSandboxProtocolV1 = protocol): Readonly<{ roots: readonly string[]; sessions: readonly string[] }> {
+  const temporary = options.temporary ?? tmpdir(), short = options.short ?? shortSandboxBaseV1(), uid = String(options.uid ?? process.getuid?.() ?? ""), environment = options.environment ?? process.env;
+  const real = (path: string): string => { try { return realpathSync(path); } catch { return resolve(path); } };
+  const unique = (paths: readonly (string | undefined)[]): readonly string[] => [...new Set(paths.filter((path): path is string => path !== undefined && path !== "").map(real))];
+  return {
+    roots: unique([...(options.extra ?? []), environment.SEMIO_PRIVATE_REPOSITORY_PARENT, environment[declared.environment.artifacts], privateRepositoryShortParentV1(options.platform, temporary, declared), join(short, declared.layout.privateRepositoryParent)]),
+    sessions: unique([join(temporary, declared.layout.parent), join(short, declared.layout.parent + uid)]),
+  };
+}
+
 /** 🧱️ Names the managed native parent mount (`<partition>/m` beside a declared backing file) that hosts a path, if any: a sandbox must never nest its images in it, because the parent then verifies every kernel mount below its root as one of its own funded children and refuses every build while a test image is attached. */
 export function managedNativeParentOfV1(path: string): string | undefined {
   const mount = imageSchema.definitions.ImageProtocol.const.mountDirectory, backings = backendSchema.definitions.Protocol.const.backends.map((row) => row.backingFilename);

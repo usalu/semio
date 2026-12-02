@@ -40,8 +40,8 @@ Feature: EN 1992 verification catalogue worked examples
       | t-01-tef-link-de | T-01  | De    | b=300;h=550;c=45;phi_l=25                              | tef        | 0.115        | 0.00001 |
       | t-02-links-util-de | T-02  | De    | fck=30;b=400;h=600;t_ed=35000000;cot_theta=1.5;c=30;phi_l=20;asw_s_provided=0.9;asl_provided=2200 | util_links | 0.2218364 | 0.00001 |
       | t-02-long-bending-de | T-02  | De    | fck=30;b=400;h=600;t_ed=35000000;cot_theta=1.5;c=30;phi_l=20;asl_provided=1000;asl_bending=700;tension_share=0.5 | util_long | 1.0414063 | 0.00001 |
-      | st-01-cracked-de | ST-01 | De    | fck=30;strut_force=300000;b=300;w=100;kind=cracked | util | 0.8912656 | 0.00001 |
-      | st-03-cct-de | ST-03 | De    | fck=30;sigma_c=12;node=CCT | util | 1.0695187 | 0.00001 |
+      | st-01-cracked-de | ST-01 | De    | fck=30;strut_force=300000;b=300;w=100;kind:cracked | util | 0.8912656 | 0.00001 |
+      | st-03-cct-de | ST-03 | De    | fck=30;sigma_c=12;node:CCT | util | 1.0695187 | 0.00001 |
       | t-04-util-max-de   | T-04  | De    | fck=30;b=300;h=500;t_ed=20000000;cot_theta=1;bw=300;d=450;asl=1257;v_ed=150000 | util_max | 0.3933 | 0.002 |
       | t-04-t-rd-max-de   | T-04  | De    | fck=30;b=300;h=500;t_ed=20000000;cot_theta=1;bw=300;d=450;asl=1257;v_ed=150000 | t_rd_max | 100154.11 | 0.0001 |
       | a-10-e2-de         | A-10  | De    | fck=30;b=400;h=400;n_ed=1200000;l0=6000;as=1600;is=160;phi_ef=1.2 | e2 | 0.05517953 | 0.00001 |
@@ -55,14 +55,14 @@ Feature: EN 1992 verification catalogue worked examples
       | m-02-ecm-de | M-02 | De | fck=30 | ecm | 33000000000 | 0.000001 |
       | m-08-sigma-inclined-de | M-08 | De | fyk=500;es=200000;k=1.08;eps_uk=50;eps=3 | sigma_s | 435453542.2644 | 0.00001 |
       | m-08-eps-ud-de | M-08 | De | fyk=500;es=200000;k=1.08;eps_uk=50;eps=3 | eps_ud | 45 | 0.000001 |
-      | b-01-fbd-good-de | B-01 | De | fck=30;phi=20;bond=good | fbd | 2550000 | 0.000001 |
-      | b-01-fbd-poor-de | B-01 | De | fck=30;phi=20;bond=poor | fbd | 1785000 | 0.000001 |
+      | b-01-fbd-good-de | B-01 | De | fck=30;phi=20;bond:good | fbd | 2550000 | 0.000001 |
+      | b-01-fbd-poor-de | B-01 | De | fck=30;phi=20;bond:poor | fbd | 1785000 | 0.000001 |
       | a-16-sigma-limit-de | A-16 | De | ap=1000;fpk=1860;fp01k=1640;pm0=1200000 | sigma_pm0_max | 1394000000 | 0.000001 |
       | a-16-util-de | A-16 | De | ap=1000;fpk=1860;fp01k=1640;pm0=1200000 | util | 0.8608321 | 0.00001 |
-      | dt-14-peripheral-de | DT-14 | De | li=6;tie=peripheral;as_provided=150 | f_tie | 60000 | 0.000001 |
-      | dt-14-peripheral-util-de | DT-14 | De | li=6;tie=peripheral;as_provided=150 | util | 0.8 | 0.000001 |
-      | dt-14-internal-de | DT-14 | De | li=6;width_m=8;tie=internal | f_tie | 160000 | 0.000001 |
-      | dt-14-column-de | DT-14 | De | li=6;wall_length_m=5;tie=column | f_tie | 750000 | 0.000001 |
+      | dt-14-peripheral-de | DT-14 | De | li=6;tie:peripheral;as_provided=150 | f_tie | 60000 | 0.000001 |
+      | dt-14-peripheral-util-de | DT-14 | De | li=6;tie:peripheral;as_provided=150 | util | 0.8 | 0.000001 |
+      | dt-14-internal-de | DT-14 | De | li=6;width_m=8;tie:internal | f_tie | 160000 | 0.000001 |
+      | dt-14-column-de | DT-14 | De | li=6;wall_length_m=5;tie:column | f_tie | 750000 | 0.000001 |
       | m-03-cube-30       | M-03  | De    | fck=30                                             | fck_cube      | 37             | 1e-06     |
       | m-03-cube-interp   | M-03  | De    | fck=32                                             | fck_cube      | 40.2           | 1e-06     |
       | m-09-elastic       | M-09  | De    | fp01k=1500;fpk=1700;eps=5                          | sigma_p       | 975            | 1e-06     |

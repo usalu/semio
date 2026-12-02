@@ -36,6 +36,7 @@ semio-ui-declaration = { path = "../../../../../📜️declaration/📦️packag
 semio-ui-draw-contract = { path = "../../../🖍️draw/🏷️types/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../🌐️locale/📦️packages/🦀️rust" }
 semio-ui-retained-tree = { path = "../../../../../🌳️retained/🌳️tree/📦️packages/🦀️rust" }
+semio-ui-world-resources = { path = "../../../../../🌳️retained/🌳️tree/🚚️world-resources/📦️packages/🦀️rust" }
 semio-ui-surface-identity = { path = "../../../../../🪟️surface/🪪️identity/📦️packages/🦀️rust" }
 semio-ui-text = { path = "../../../../../🔤️typography/📦️packages/🦀️rust" }
 semio-ui-theme = { path = "../../../../../🎨️styling/🎭️theme/📦️packages/🦀️rust" }

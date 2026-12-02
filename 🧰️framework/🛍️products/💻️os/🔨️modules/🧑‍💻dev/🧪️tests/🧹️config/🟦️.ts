@@ -187,7 +187,7 @@ describe("dev server watch policy", () => {
     const events: string[] = [];
     const closed: (() => void)[] = [];
     const siblings: string[] = [];
-    const freshness: Pick<ReturnType<typeof createSourceFreshnessRegistry>, "movedFile" | "movedInDirectory" | "tracks"> = { movedFile: () => true, movedInDirectory: (directory: string) => (siblings.push(directory), [join(directory, "source.ts")]), tracks: () => true };
+    const freshness: Pick<ReturnType<typeof createSourceFreshnessRegistry>, "movedFile" | "movedInDirectory" | "tracks" | "tracksDirectory" | "trackedDirectories"> = { tracksDirectory: () => true, trackedDirectories: () => [], movedFile: () => true, movedInDirectory: (directory: string) => (siblings.push(directory), [join(directory, "source.ts")]), tracks: () => true };
     expect(fs.existsSync(target)).toBe(false);
     vi.mocked(existsSync).mockImplementation((path) => path === target ? watchPolicy.vanishedRename.previousExists : fs.existsSync(path));
     vi.mocked(watch).mockImplementation(((root: string, _options: unknown, callback: (event: string, name: string) => void) => {
@@ -332,7 +332,14 @@ const DEV_SERVER_WRITE_STYLES: readonly (readonly [string, (target: string, body
     renameSync(temporary, target);
   }],
   ["sed -i '' (macOS temporary + rename)", (target, body) => {
-    spawnSync("sed", ["-i", ...(process.platform === "darwin" ? [""] : []), `1s|.*|${body.trim()}|`, target]);
+    const result = spawnSync("sed", ["-i", ...(process.platform === "darwin" ? [""] : []), `1s|.*|${body.trim()}|`, target], { encoding: "utf8" });
+    if (result.error && (result.error as NodeJS.ErrnoException).code === "ENOENT") {
+      const temporary = `${target}.sed-tmp`;
+      writeFileSync(temporary, body);
+      renameSync(temporary, target);
+    } else if (result.error || result.status !== 0) {
+      throw result.error ?? new Error(`sed failed (${result.status}): ${result.stderr}`);
+    }
   }],
 ];
 
@@ -360,6 +367,7 @@ describe("dev server transform freshness", () => {
       expect(cached).toContain("export const value = 0");
       const stamp = `export const value = ${Date.now()};`;
       write(target, `${stamp}\n`);
+      expect(readFileSync(target, "utf8"), "the writer must actually replace the source").toContain(stamp);
       expect(await request(), "the first request after an edit must carry the edited bytes").toContain(stamp);
     } finally {
       await server.close();

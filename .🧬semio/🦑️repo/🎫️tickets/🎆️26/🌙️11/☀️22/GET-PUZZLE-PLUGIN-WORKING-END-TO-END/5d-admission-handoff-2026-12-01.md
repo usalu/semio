@@ -1,0 +1,11 @@
+# 5D Host Admission Handoff
+
+The recorded `l5d7-p1` run reaches the grip suggestion test's mounted-app close and fails with `original lifecycle child receipt differs from its whole producer receipt`. The same run's effect-step probes did not identify the source. A search of the current Puzzle tree finds no calls to `original_lifecycle_unposted` or `original_lifecycle_delta`; the exact failing caller remains unproven.
+
+The framework's mounted close ladder has a candidate at `CloseRung::OwnedStores`, stage 6: it obtains `window_config_store.close_step_context`, compares the returned progress with the context delta via `original_lifecycle_unposted`, and posts the difference. The window registry delegates to its typed owner, whose close may delegate to a partially initialized owner or pending partition. This is a hypothesis, not a diagnosis. Existing registration coverage exercises the registry under the same unposted check, but the empty-registry fuel test does not assert returned progress equals context delta for every initialized state. Instrumenting the exact failing caller and receipt axes before changing the implementation would establish the owner.
+
+The `l5d7` report attributes the separate many-step fill close stall to the fixture paying the origin refresh per turn, and records an existing 64-step batching change and law in Puzzle jobs. A focused revalidation was attempted through `repo capacity run` with 3000 MB and one job using the existing native 5D lane. It stopped before compilation: the 5D `Cargo.lock` no longer satisfies `--locked`. The test has not been verified by this attempt; no source or lock file was changed.
+
+## Lockfile refresh
+
+The 5D lock was refreshed using offline Cargo metadata resolution with the existing lock retained. The complete diff removes four edges from `semio-plugin-instance-original-typing`: `semio-framework-tool-typing-edit`, `semio-framework-trace`, `semio-plugin-tool-run-operations`, and `serde_json`. All four are now dev-dependencies in that package's manifest, while its ordinary dependencies match the remaining lock entry. No registry versions or other package entries changed. Full `cargo metadata --offline --locked --format-version 1` completed successfully through a 512 MB `repo capacity` reservation. This resolves the lock prerequisite only; no build or test was run.

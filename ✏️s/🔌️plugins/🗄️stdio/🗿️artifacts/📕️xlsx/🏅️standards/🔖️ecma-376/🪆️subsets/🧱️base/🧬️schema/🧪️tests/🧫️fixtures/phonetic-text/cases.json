@@ -1,0 +1,7 @@
+{
+  "schema": "semio.xlsx.phonetic-text/v1",
+  "profiles": ["transitional", "strict"],
+  "inline": { "xml": "<r><t>In</t></r><r><t>line</t></r><rPh sb=\"0\" eb=\"2\"><t>hint</t></rPh><phoneticPr fontId=\"0\"/>", "value": "Inline" },
+  "shared": { "xml": "<r><t>Po</t></r><r><t>ol</t></r><rPh sb=\"0\" eb=\"2\"><t>reading</t></rPh><phoneticPr fontId=\"0\"/>", "value": "Pool", "edited": "Changed", "secondEdit": "Later" },
+  "empty": ["<t/>", "<r><t/></r>"]
+}

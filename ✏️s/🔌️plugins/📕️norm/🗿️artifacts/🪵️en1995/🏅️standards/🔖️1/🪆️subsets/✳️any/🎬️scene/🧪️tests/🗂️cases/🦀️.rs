@@ -41,7 +41,7 @@ fn the_shared_forms_draw_every_case_and_the_entity_engine_none() {
         let body = scene.entities.iter().find(|e| e.entity.id == case.id).unwrap_or_else(|| panic!("{} is not in the scene", case.id));
         assert!(matches!(body.geometry, scene::Geometry::Solid(_)), "{}: the body of a case is a solid of its form", case.id);
     }
-    assert!(!scene.entities.iter().any(|e| e.entity.collection == "cases" && matches!(e.geometry, scene::Geometry::Group { .. })), "no case is a group of the entity engine");
+    assert!(!scene.entities.iter().any(|e| e.entity.path.starts_with("cases[") && matches!(e.geometry, scene::Geometry::Group { .. })), "no case is a group of the entity engine");
 }
 
 #[test]
@@ -134,18 +134,22 @@ fn the_twenty_two_kernel_cases_are_coloured_by_their_worst_check_and_carry_grips
 
 #[test]
 fn a_two_span_taper_is_drawn_and_gripped_over_both_spans() {
-    let mut document = demo();
-    let case = document.cases.iter_mut().find(|c| c.entry_id == "T-30").expect("T-30 in the demo");
-    let span = case.numbers.iter().find(|n| n.id == "l").expect("span l").value / 1e3;
+    let mut document = En1995Snapshot::compliant_building_beam();
+    document.members[0].support = model::SupportType::ContinuousTwoSpan;
+    let member = document.members[0].clone();
+    document.tapers.push(model::Taper { id: "taper-1".into(), member_id: member.id.clone(), kind: model::TaperKind::SingleTapered, taper_angle_rad: 0.05, apex_depth_m: 0.0, inner_radius_m: 0.0, lamella_thickness_m: 0.0, apex_angle_rad: 0.0, tension_side: model::TensionSide::Tension, rods: 0, rod_resistance_n: 0.0 });
+    let span = member.span_m;
+    let (row, _) = schema::checks::timber::drawing_row(&document, "tapers", 0).expect("the taper row");
+    assert!(row.texts.iter().any(|t| t.id == "load_case" && t.value == "two_span_udl"), "the two-span member loads the taper as two spans");
     let reach = |case: &model::CaseRow| entities::elevation(&entities::geo(case)).expect("tapered profile").0.iter().fold(0.0_f64, |m, p| m.max(p.x));
-    assert!((reach(case) - span).abs() < 1e-9, "one span of the single-span case");
-    case.texts.iter_mut().find(|t| t.id == "load_case").expect("load case").value = "two_span_udl".into();
-    assert!((reach(case) - 2.0 * span).abs() < 1e-9, "the prism runs over both spans");
-    let id = case.id.clone();
-    let selection = vec![scene::EntityRef::new(scene::EntityKind::Solid, &id, format!("cases[id={id}]"))];
+    assert!((reach(&row) - 2.0 * span).abs() < 1e-9, "the prism runs over both spans");
+    let mut single = row.clone();
+    single.texts.retain(|t| t.id != "load_case");
+    assert!((reach(&single) - span).abs() < 1e-9, "one span of the single-span load case");
+    let selection = vec![scene::EntityRef::new(scene::EntityKind::Group, "taper-1", "tapers[id=taper-1]")];
     let grips = handles(&document, &[], &selection);
     assert_handle_laws(&grips);
-    let l = grips.iter().find(|h| h.id == format!("{id}:l")).expect("the l grip");
+    let l = grips.iter().find(|h| h.id == "taper-1:l").expect("the l grip");
     let writes = l.writes_at(2.0 * span);
-    assert!(writes[0].path.ends_with("numbers[id=l].value") && (writes[0].value - span * 1e3).abs() < 1e-6, "the end of the second span writes one span: {writes:?}");
+    assert!(writes[0].path == format!("members[id={}].spanM", member.id) && (writes[0].value - span).abs() < 1e-6, "the end of the second span writes one span: {writes:?}");
 }

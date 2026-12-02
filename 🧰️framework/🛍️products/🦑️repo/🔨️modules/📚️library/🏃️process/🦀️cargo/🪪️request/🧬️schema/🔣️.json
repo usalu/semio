@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "🪪️ Cargo request identity",
+  "description": "Keys of one Cargo launch: sha256 over canonical JSON of [subcommand, selectors], where selectors are [flag, value|null] pairs in argument order; buildKey keeps only Build flags.",
+  "definitions": {
+    "Valued": {"type": "string", "enum": ["-p", "--package", "--target", "--profile", "--features", "-F", "--bin", "--test", "--example", "--bench", "--manifest-path"]},
+    "Bare": {"type": "string", "enum": ["--lib", "--bins", "--tests", "--examples", "--benches", "--all-targets", "--workspace", "--release", "--all-features", "--no-default-features"]},
+    "Build": {"type": "string", "enum": ["--target", "--profile", "--features", "-F", "--release", "--all-features", "--no-default-features"]},
+    "Key": {"type": "string", "pattern": "^[0-9a-f]{16}$", "maxLength": 16},
+    "Identity": {"type": "object", "required": ["buildKey", "requestKey"], "additionalProperties": false, "properties": {"buildKey": {"$ref": "#/definitions/Key"}, "requestKey": {"$ref": "#/definitions/Key"}}}
+  }
+}

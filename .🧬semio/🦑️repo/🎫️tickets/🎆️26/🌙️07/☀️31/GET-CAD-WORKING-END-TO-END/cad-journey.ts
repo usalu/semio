@@ -1,4 +1,4 @@
-import { BAD, assert, boot, cad, names, timings, panelNames, runJourneys, session, type Browser } from "./journey-kit.ts";
+import { BAD, assert, boot, cad, names, timings, panelNames, runJourneys, session, observeArchiveLoads, readArchiveLoads, type Browser } from "./journey-kit.ts";
 
 /** 📐️ Cad surfaces journey (6020): boot without faults, the four windows render non-blank, the artifact tree lists objects, select and hover, language applied; English and German.
  * Usage: `bun cad-journey.ts [en|de ...]` with the native cad host answering on 6020 (override with `CAD_URL`). Writes screenshots and `cad-journey.json` under `🗑️generated/journey`.
@@ -8,7 +8,9 @@ async function journey(browser: Browser, language: "en" | "de") {
   const s = await session(browser, language);
   const { page, step, body, eventually } = s;
   const n = names[language], c = cad(page);
+  const measureArchive = process.env.CAD_ARCHIVE_PROBE === "1";
   try {
+    if (measureArchive) await observeArchiveLoads(page);
     const beacon = await boot(s);
     await step("boot without program/descriptor faults or page errors", async () => {
       assert.match(beacon ?? "", /^ready/u, `beacon ${beacon}`);
@@ -18,7 +20,7 @@ async function journey(browser: Browser, language: "en" | "de") {
     await step("the four windows render and each is non-blank", async () => {
       const sizes: Record<string, number[]> = {};
       for (const name of n.windows) {
-        assert.equal(await c.window(name).count(), 1, `window ${name} missing`);
+        await eventually(async () => assert.equal(await c.window(name).count(), 1, `window ${name} missing`));
         const canvases = c.window(name).locator("canvas"), count = await canvases.count();
         sizes[name] = [];
         for (let index = 0; index < count; index++) sizes[name]!.push((await canvases.nth(index).screenshot()).length);
@@ -32,6 +34,14 @@ async function journey(browser: Browser, language: "en" | "de") {
       await c.openPanel(panelNames[language].artifact);
       await eventually(async () => assert.ok(await c.treeCount() > 0, "tree empty"));
       return { items: (await c.treeItems().allInnerTexts()).slice(0, 20), total: await c.treeCount() };
+    });
+    if (measureArchive) await step("the startup archive sends its terminal work count", async () => {
+      const readLoads = () => readArchiveLoads(page);
+      await eventually(async () => {
+        const loads = await readLoads();
+        assert.ok(loads.some(load => load.terminal?.state === "ready"), JSON.stringify(loads));
+      }, 120_000);
+      return { loads: await readLoads() };
     });
     await step("selecting a tree item marks it selected and the status counts it", async () => {
       const first = c.treeItems().first();

@@ -2,6 +2,52 @@ use semio_plugin::WindowLayoutNode;
 /// 🌳️ Collection rows, table first paint, paging, derived schema controls and revisioned inputs.
 
 #[test]
+fn root_add_section_uses_the_parent_window_path_for_all_seven_variants() {
+    struct Root;
+    impl SnapshotDetailsProvider for Root {
+        fn value(&self, path: &[SnapshotDetailPathSegment]) -> Option<SnapshotDetailValue> {
+            match path { [] => Some(SnapshotDetailValue::Object), [SnapshotDetailPathSegment::Key(_)] => Some(SnapshotDetailValue::String("value".into())), _ => None }
+        }
+        fn child_count(&self, path: &[SnapshotDetailPathSegment]) -> usize { if path.is_empty() { 33 } else { 0 } }
+        fn object_key(&self, path: &[SnapshotDetailPathSegment], index: usize) -> Option<String> { (path.is_empty() && index < 33).then(|| format!("field-{index}")) }
+        fn has_source(&self) -> bool { true }
+        fn source(&self) -> Option<String> { Some(serde_json::json!({"fields": vec!["x".repeat(115); 33]}).to_string()) }
+        fn collection_insertion_key(&self, _: &[SnapshotDetailPathSegment]) -> Option<String> { Some("extra".into()) }
+    }
+    let _arena = ui_arena();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🪟️collection-tree-shape/🔣️.json")).unwrap();
+    let case = &fixture["rootAddWindow"];
+    let parent = case["parent"].as_str().unwrap();
+    let section = case["section"].as_str().unwrap();
+    let rows = case["rows"].as_u64().unwrap() as u32;
+    assert_eq!(parent, ROOT_SECTION_ID);
+    for (open, expected) in [(false, 0), (true, rows as usize)] {
+        let view = ViewModel { tree_windows: vec![
+            TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: SOURCE_ID.into(), open: Some(true), offset: 0, rows: 1 },
+            TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: parent.into(), open: Some(true), offset: 0, rows: 33 },
+            TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: [parent, section].join(TREE_WINDOW_PATH_SEPARATOR), open: Some(open), offset: 0, rows },
+        ], tree_viewport_rows: Some(39), ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+        let root = render_snapshot_details_provider_revisioned(&Root, semio_ui_contract::UiPublicationRevision(1), Locale::En, "test.root#editor", &TreeWindows::for_body(&view, SNAPSHOT_DETAILS_BODY_KEY)).expect("root Add section");
+        let add = find_key(&root, section).expect("Add window");
+        assert_eq!(add.children.len(), expected);
+        if open {
+            assert!(contains_key(add, case["first"].as_str().unwrap()));
+            assert!(contains_key(add, case["last"].as_str().unwrap()));
+            for (index, row) in add.children.iter().enumerate() {
+                let semio_ui_contract::Component::TreeItem(props) = &row.component else { panic!("each window row must be a tree item") };
+                assert!(row.bindings.is_empty(), "tree row actions belong to its target");
+                let target = props.target.as_ref().expect("Add row target");
+                assert_eq!(target.scope.as_str(), "test.root#editor");
+                assert_eq!(target.activation.as_ref().map(|name| name.as_str()), Some(INSERT_SNAPSHOT_VALUE_ACTION_ID));
+                let args = serde_json::to_value(target.args.as_ref().expect("Add row insertion arguments")).expect("row arguments JSON");
+                assert_eq!(args["path"], case["insertPath"]);
+                assert_eq!(args["value"], case["values"][index]);
+            }
+        }
+    }
+}
+
+#[test]
 fn collection_rows_are_open_windowed_tree_item_descendants_with_edit_controls() {
     let _arena = ui_arena();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🪟️collection-tree-shape/🔣️.json")).expect("collection tree fixture");

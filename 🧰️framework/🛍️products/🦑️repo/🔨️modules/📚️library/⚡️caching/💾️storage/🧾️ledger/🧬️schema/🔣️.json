@@ -32,6 +32,9 @@
         },
         "rust": {
           "$ref": "#/$defs/root"
+        },
+        "host": {
+          "$ref": "#/$defs/root"
         }
       }
     },
@@ -252,6 +255,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200
+        },
+        "guard": {
+          "enum": [
+            "snapshot",
+            "mounts"
+          ]
         }
       }
     },
@@ -274,7 +283,8 @@
           "enum": [
             "repository",
             "native",
-            "rust"
+            "rust",
+            "host"
           ]
         },
         "kind": {
@@ -530,6 +540,7 @@
         "listedRemovalsPerTarget": 25,
         "sqliteProbesPerUnit": 5000,
         "progressIntervalMs": 250,
+        "hostReclaimableReportBytes": 268435456,
         "sizeLedgerFile": "🧭️size-ledger.json",
         "maximumSizeRecords": 4096,
         "imageOverheadBytes": 268435456,

@@ -1,10 +1,10 @@
-/** 🎯️ Contract: a role restarts by the rule of its own code, and by the (here longer, in a test rig) foreign wait when nothing but a library of its closure changed; in the declared policy every role, the cache too, gives libraries the same rule as its own code, and every role declares what its own code is. */
+/** 🎯️ Contract: a role restarts by the rule of its own code, and by the (here longer, in a test rig) foreign wait when nothing but a library of its closure changed; in the declared policy every role but the cache gives libraries the same rule as its own code, the cache server waits a day for a library and restarts at once (by its own rule) only for its own code, and every role declares what its own code is. */
 import {afterAll,expect,test} from "bun:test";
 import {appendFileSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {createSidecarClosureWatchV1} from "../../🧮️closure/🟦️.ts";
-import {createSidecarRestartV1,sidecarRestartPolicyForV1,sidecarRestartPolicyV1,sidecarRestartScopeV1} from "../../🟦️.ts";
+import {createSidecarRestartV1,remoteExecutionSidecarWatchV1,sidecarOwnPathV1,sidecarRestartPolicyForV1,sidecarRestartPolicyV1,sidecarRestartScopeV1} from "../../🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -50,17 +50,38 @@ for(const row of timeline)test(row.name,()=>{
  const seconds=rig.events[0]!/1000;expect(seconds).toBeGreaterThanOrEqual(row.restartsAt[0]);expect(seconds).toBeLessThanOrEqual(row.restartsAt[1]);
 });
 
-test("every role, the cache too, restarts for its whole closure by its own 15 minute rule, and the cache hands over within a bound that leaves room to read its index but not to wait an hour for a retry",()=>{
- for(const role of ["agent","scheduler","cache","graph","pool","ready","spool"]){
+test("every role but the cache restarts for its whole closure by its own 15 minute rule, and the cache hands over within a bound that leaves room to read its index but not to wait an hour for a retry",()=>{
+ for(const role of ["agent","scheduler","graph","pool","ready","spool"]){
   const scope=sidecarRestartScopeV1(role),policy=sidecarRestartPolicyForV1(role);
   expect(scope.own.length,role).toBeGreaterThan(0);
   expect(policy.maximumDeferralMilliseconds+policy.graceMilliseconds,role).toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
   expect(scope.foreign,role).toEqual({quietMilliseconds:policy.quietMilliseconds,maximumDeferralMilliseconds:policy.maximumDeferralMilliseconds,minimumIntervalMilliseconds:policy.minimumIntervalMilliseconds});
  }
  const cache=sidecarRestartScopeV1("cache"),own=sidecarRestartPolicyForV1("cache");
- expect(cache.own).toEqual(["/🌐️remote-cache/","/🗄️cas/","/🛰️sidecar/"]);
+ expect(own.maximumDeferralMilliseconds+own.graceMilliseconds).toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
+ expect(cache.foreign).toEqual({quietMilliseconds:21_600_000,maximumDeferralMilliseconds:86_400_000,minimumIntervalMilliseconds:21_600_000});
  expect(own.handoverMilliseconds).toBe(600_000);
  expect(own.handoverRetryAfterMilliseconds).toBe(120_000);
  expect(own.handoverMilliseconds!+own.handoverRetryAfterMilliseconds!,"a failed hand-over is tried again well inside the 15 minute reload rule").toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
  expect(sidecarRestartPolicyV1.shutdownMilliseconds,"a stop ends in declared seconds").toBeLessThanOrEqual(60_000);
+});
+
+const root="/build/",edits:readonly Readonly<{path:string;own:boolean}>[]=[
+ {path:"🌐️remote-cache/🖥️server/🟦️.ts",own:true},{path:"🌐️remote-cache/💾️store/🟦️.ts",own:true},{path:"🗄️cas/🧊️volume/🧬️schema/🔣️.json",own:true},
+ {path:"🌐️remote-execution/🛰️sidecar/🗄️cache/🟦️.ts",own:true},{path:"🌐️remote-execution/🛰️sidecar/🟦️.ts",own:true},{path:"🌐️remote-execution/🛰️sidecar/🧰️shared/🟦️.ts",own:true},{path:"🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts",own:true},
+ {path:"⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json",own:true},
+ {path:"🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json",own:false},{path:"🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts",own:false},{path:"🌐️remote-execution/🛰️sidecar/🗓️scheduler/🟦️.ts",own:false},{path:"🌐️remote-execution/🛰️sidecar/🚦️ready/💓️beat/🟦️.ts",own:false},
+ {path:"🕸️graph/🕰️generations/🔌️load/🟨️.mjs",own:false},{path:"🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts",own:false},{path:"🌡️host-capacity/🧹️disk-watermark/🟦️.ts",own:false},{path:"🚉️land/🏷️checkout/🟦️.ts",own:false},
+];
+for(const row of edits)test(`an edit of ${row.path} ${row.own?"restarts the cache server by its own rule":"waits for the foreign rule of a day"}`,()=>{
+ expect(sidecarOwnPathV1(sidecarRestartScopeV1("cache").own,root+row.path)).toBe(row.own);
+});
+
+test("the real closure of the cache server is mostly libraries: its own digest holds the cache, store, cas and cache role only, so a landing elsewhere never moves it",()=>{
+ const watch=remoteExecutionSidecarWatchV1("cache"),closure=watch.closure(),own=sidecarRestartScopeV1("cache").own;
+ const paths=[...closure.files.keys()],owned=paths.filter(path=>sidecarOwnPathV1(own,path));
+ expect(closure.ownDigest).not.toBe(closure.digest);
+ expect(owned.length).toBeGreaterThan(0);expect(owned.length,"the libraries it imports are the larger part").toBeLessThan(paths.length*0.5);
+ expect(paths.some(path=>path.includes("/🌐️remote-cache/🖥️server/")&&sidecarOwnPathV1(own,path))).toBe(true);
+ expect(paths.filter(path=>/[\\/]🚦️ready[\\/]/u.test(path)).every(path=>!sidecarOwnPathV1(own,path)),"the readiness role is not part of the cache").toBe(true);
 });

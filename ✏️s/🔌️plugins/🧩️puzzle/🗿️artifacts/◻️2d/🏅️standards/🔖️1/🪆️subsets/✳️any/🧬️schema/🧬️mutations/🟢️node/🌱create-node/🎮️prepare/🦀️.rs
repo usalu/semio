@@ -3,7 +3,7 @@
 use crate::standards::v1::subsets::any::schema::mutations::create_node::CreateNode;
 use crate::{Puzzle2dSnapshot, standards::v1::subsets::any::schema::lookup::{Puzzle2dLookupStep, pay}};
 use crate::standards::v1::subsets::any::schema::lookup::borrowed::{BorrowedIdentity,BorrowedNodeLookup};
-use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetirementPollExit, ValueError, ValueRefusalKind, retained_clone::{RetainedCloneProgress, RetainedCloneRef, RetainedCloneStep}};
+use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetirementDemand, RetirementPollExit, ValueError, ValueRefusalKind, retained_clone::{RetainedCloneProgress, RetainedCloneRef, RetainedCloneStep}};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Puzzle2dCreateNodeDisposition { Changed, DuplicateId, NonfiniteX, NonfiniteY, InvalidShape, InvalidRadius, InvalidWidth, InvalidHeight, InvalidScale, InvalidHandleAngle, InvalidHandleRadius, InvalidHandleScale }
@@ -35,6 +35,22 @@ impl Default for Puzzle2dCreateNodePreparationCursor {
 }
 
 impl Puzzle2dCreateNodePreparationCursor {
+    pub fn advance_demand(&self, source: RetainedCloneRef<'_, Puzzle2dSnapshot>, mutation: RetainedCloneRef<'_, CreateNode>) -> Result<(RetirementDemand,u64), ValueError> {
+        if self.closing || self.spent { return Err(ValueError::new(ValueRefusalKind::InvariantViolated, "create preparation is closing or spent")); }
+        let source_bound=self.source.check(source)?;
+        let mutation_bound=self.mutation.check(mutation)?;
+        if !source_bound { return Ok((self.source.bind_demand(),1)); }
+        if !mutation_bound { return Ok((self.mutation.bind_demand(),1)); }
+        if self.output.is_some() { return Ok((RetirementDemand::default(),0)); }
+        let node=&mutation.get().node;
+        let bytes=if self.phase<7 || self.phase==7 && self.handle<node.handles.len() {
+            match self.phase { 0|1=>size_of::<f64>(), 2=>node.shape.as_ref().map_or(0,|shape|if shape.len()==6 || shape.len()==9 {shape.len()} else {0}), 7 if self.handle_field==0=>size_of::<f64>(), _=>size_of::<Option<f64>>() }
+        } else if self.phase==7 { 0 }
+        else if self.phase==8 { return self.lookup.advance_demand(source.get(),&node.id); }
+        else { size_of::<Option<usize>>()+size_of::<usize>() };
+        Ok((RetirementDemand {copy_bytes:bytes,depth:1,..Default::default()},1))
+    }
+
     pub fn advance(&mut self, source: RetainedCloneRef<'_, Puzzle2dSnapshot>, mutation: RetainedCloneRef<'_, CreateNode>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Puzzle2dCreateNodePreparationStep, ValueError> {
         let grant = effect.grant();
         if self.closing || self.spent { return Err(ValueError::new(ValueRefusalKind::InvariantViolated, "create preparation is closing or spent")); }
@@ -42,9 +58,10 @@ impl Puzzle2dCreateNodePreparationCursor {
         if let Some(progress)=self.source.bind(source,effect)?{return Ok(Puzzle2dCreateNodePreparationStep::Pending(progress))}
         if let Some(progress)=self.mutation.bind(mutation,effect)?{return Ok(Puzzle2dCreateNodePreparationStep::Pending(progress))}
         if let Some(plan) = self.output { return Ok(Puzzle2dCreateNodePreparationStep::Complete { plan, progress: Default::default() }); }
+        let (quote, _)=self.advance_demand(source,mutation)?;
         let node = &mutation.get().node;
         if self.phase < 7 || self.phase == 7 && self.handle < node.handles.len() {
-            let bytes = match self.phase { 0 | 1 => size_of::<f64>(), 2 => node.shape.as_ref().map_or(0, |shape| if shape.len() == 6 || shape.len() == 9 { shape.len() } else { 0 }), 7 if self.handle_field == 0 => size_of::<f64>(), _ => size_of::<Option<f64>>() };
+            let bytes = quote.copy_bytes;
             if grant.maximum_copy_bytes < bytes || !pay(effect)? { return Ok(Puzzle2dCreateNodePreparationStep::Pending(Default::default())); }
             let invalid = match self.phase {
                 0 => (!node.x.is_finite()).then_some(Puzzle2dCreateNodeDisposition::NonfiniteX),
@@ -69,7 +86,7 @@ impl Puzzle2dCreateNodePreparationCursor {
                 Puzzle2dLookupStep::Complete { location, progress } => { if location.is_some() { self.disposition = Puzzle2dCreateNodeDisposition::DuplicateId; } self.lookup.take(); self.phase = 9; Ok(Puzzle2dCreateNodePreparationStep::Pending(progress)) },
             };
         }
-        let bytes = size_of::<Option<usize>>() + size_of::<usize>();
+        let bytes = quote.copy_bytes;
         if grant.maximum_copy_bytes < bytes || !pay(effect)? { return Ok(Puzzle2dCreateNodePreparationStep::Pending(Default::default())); }
         let position = (self.disposition == Puzzle2dCreateNodeDisposition::Changed).then(|| mutation.get().index.unwrap_or(source.get().nodes.len()).min(source.get().nodes.len()));
         let plan = Puzzle2dCreateNodePlan { disposition: self.disposition, position };
@@ -105,3 +122,5 @@ impl Puzzle2dCreateNodePreparationCursor {
 
 #[path = "📸️candidate/🦀️.rs"]
 pub mod candidate;
+#[path = "↩️inverse/🦀️.rs"]
+pub mod inverse;

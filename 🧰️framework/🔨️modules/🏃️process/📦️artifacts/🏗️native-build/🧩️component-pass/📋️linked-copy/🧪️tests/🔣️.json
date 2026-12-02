@@ -1,0 +1,5 @@
+{
+  "sourceHex": "0061736d0d000100cafe00010203ff",
+  "replacementHex": "0061736d0d000100beef",
+  "existingHex": "01020304"
+}

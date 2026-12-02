@@ -83,6 +83,15 @@ function groundSpan(viewpoint: Viewpoint, bounds: EvaluatedState["bounds"], shap
   if (viewpoint !== "front" || shapes.length === 0) return null;
   return { minX: Math.min(...shapes.map((p) => p.box.minX)) / k, maxX: Math.max(...shapes.map((p) => p.box.maxX)) / k };
 }
+/** 🛤️ The ground profile along the figure in the selected elevation. */
+function groundLine(state: EvaluatedState, viewpoint: Viewpoint, span: { readonly minX: number; readonly maxX: number }): Point[] {
+  const { x: ahead = 0, z: left = 0 } = state.groundGrade ?? {};
+  return [span.minX - GROUND_OVERHANG_M, span.maxX + GROUND_OVERHANG_M].map(x => ({
+    x,
+    y: viewpoint === "front" ? ahead * state.root.x + left * x : ahead * x + left * state.root.z,
+  }));
+}
+
 /** 📐️ The extent in metres the overall dimension measures: the rig bounds in the side elevation (the height), the drawn shapes of the viewpoint itself in front (the height) and plan (the depth along the paper's vertical axis), never the side view's extent; none when nothing is drawn. */
 export function dimensionExtent(viewpoint: Viewpoint, bounds: EvaluatedState["bounds"], shapes: readonly Prepared[], k: number): DimensionExtent | null {
   if (viewpoint === "elevation") return bounds;
@@ -189,6 +198,11 @@ export function depict(state: EvaluatedState, options: DepictionOptions, analysi
   return drive(depictSteps(state, options, analysis), control);
 }
 
+/** 🎥️ The paper and annotations required to frame one pose. Axonometric bounds include the projected solids before hidden-surface removal. */
+export function depictForFraming(state: EvaluatedState, options: DepictionOptions, analysis: Analysis): DrawingScene {
+  return drive(depictSteps(state, options, analysis, undefined, undefined, true));
+}
+
 /** 🪢️ {@link depict} with the resolution {@link resolveDepiction} gave for the same representation, scale and profile, so a caller that draws several viewpoints, modes or languages of one state measures the print suitability once. `shared` holds what those drawings have in common ({@link Shared}). */
 export function depictResolved(state: EvaluatedState, options: DepictionOptions, resolution: Extract<RepresentationResolution, { readonly kind: "authored" | "symbol" }>, analysis: Analysis = {}, shared: Shared = sharedOf()): DrawingScene {
   return drive(depictSteps(state, options, analysis, resolution, shared));
@@ -242,7 +256,7 @@ export function shownFlow(state: Pick<EvaluatedState, "asset" | "query" | "bones
   return from === undefined || to === undefined ? flow : moveFlow(flow, { x: from.x - to.x, y: from.y - to.y, z: from.z - to.z });
 }
 
-function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis: Analysis, resolution = resolveDepiction(state.asset, options), shared: Shared = sharedOf()): Generator<Checkpoint, DrawingScene> {
+function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis: Analysis, resolution = resolveDepiction(state.asset, options), shared: Shared = sharedOf(), framing = false): Generator<Checkpoint, DrawingScene> {
   checkState(state, options, resolution);
   const k = mmPerMetre(options.scale);
   const theme = themeOf(options.view, options.theme);
@@ -262,7 +276,7 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
   let figure: AxonometricFigure | null = null;
   if (camera !== undefined) {
     if (resolution.kind === "symbol") throw new ViewMissingError(state.asset.id, "axonometric");
-    figure = yield* axonometricOf().drawAxonometric(canvas, ctx, source, { ...(thermal ? { thermal } : {}), ...(structure ? { structure } : {}) }, { groundOverhangM: options.annotations.ground ? GROUND_OVERHANG_M : null });
+    figure = yield* axonometricOf().drawAxonometric(canvas, ctx, source, { ...(thermal ? { thermal } : {}), ...(structure ? { structure } : {}) }, { groundOverhangM: options.annotations.ground ? GROUND_OVERHANG_M : null, framing });
   } else {
     const viewpoint = options.viewpoint as PlanarViewpoint;
     if (state.shapes[viewpoint].length === 0) throw new ViewMissingError(state.asset.id, viewpoint);
@@ -276,7 +290,7 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
 
     const span = groundSpan(options.viewpoint, b, figureOf(everything), k);
     if (options.annotations.ground && span !== null && metric) {
-      canvas.path("ground", "ground:line", commandsOf([ctx.paper({ x: span.minX - GROUND_OVERHANG_M, y: 0 }), ctx.paper({ x: span.maxX + GROUND_OVERHANG_M, y: 0 })], false), { stroke: { color: colours.ink, widthMm: source.pens.ground, cap: "butt" } });
+      canvas.path("ground", "ground:line", commandsOf(groundLine(state, options.viewpoint, span).map(ctx.paper), false), { stroke: { color: colours.ink, widthMm: source.pens.ground, cap: "butt" } });
     }
 
     analytic =
@@ -377,7 +391,7 @@ export function modelScene(state: EvaluatedState, options: ModelSceneOptions): M
   }
   const b = state.bounds;
   const span = groundSpan(options.viewpoint, b, figureOf(shapes), millimetres);
-  if (span !== null && !source.paperUnits) polylines.set("ground", [...(polylines.get("ground") ?? []), { points: [{ x: span.minX - GROUND_OVERHANG_M, y: 0 }, { x: span.maxX + GROUND_OVERHANG_M, y: 0 }], closed: false }]);
+  if (span !== null && !source.paperUnits) polylines.set("ground", [...(polylines.get("ground") ?? []), { points: groundLine(state, options.viewpoint, span), closed: false }]);
   const layers: ModelLayer[] = (Object.keys(CAD_LAYERS) as (keyof typeof CAD_LAYERS)[]).flatMap((role) => {
     const list = polylines.get(role);
     if (!list?.length) return [];

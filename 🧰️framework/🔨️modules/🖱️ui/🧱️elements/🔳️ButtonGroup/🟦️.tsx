@@ -107,7 +107,9 @@ type ButtonGroupItemProps = React.ComponentProps<"button"> &
 function ButtonGroupItem({ className, children, id, icon, text, asChild = false, variant, ...props }: ButtonGroupItemProps) {
   const context = reactHostPort.useContext(ButtonGroupContext);
   const level = context.level ?? "base";
+  const childContent = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children.props.children : children;
   const inlineText = useControlInlineText(id, text);
+  const content = inlineText && typeof childContent === "string" && childContent.trim() === inlineText.trim() ? null : childContent;
   const accessibleLabel = useControlAccessibleLabel(id, text);
   const tooltipText = useControlTooltipText(id, text);
   const ariaLabel = inlineText ? undefined : accessibleLabel;
@@ -144,13 +146,13 @@ function ButtonGroupItem({ className, children, id, icon, text, asChild = false,
     if (React.Children.count(children) !== 1 || !React.isValidElement<{ children?: React.ReactNode }>(children)) {
       throw new Error("ButtonGroupItem with asChild requires exactly one valid React element child.");
     }
-    const child = React.cloneElement(children, undefined, children.props.children, decorations);
+    const child = React.cloneElement(children, undefined, content, decorations);
     return <Slot {...itemProps}>{child}</Slot>;
   }
 
   return (
     <button {...itemProps}>
-      {children}
+      {content}
       {decorations}
     </button>
   );

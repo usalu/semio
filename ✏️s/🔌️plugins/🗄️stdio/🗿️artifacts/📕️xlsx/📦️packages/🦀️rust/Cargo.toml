@@ -75,9 +75,41 @@ name = "model_laws"
 path = "../../🧪️tests/🔬️model-laws/🦀️.rs"
 
 [[test]]
+name = "clipboard_laws"
+path = "../../🧪️tests/🔬️clipboard-laws/🦀️.rs"
+
+[[test]]
+name = "grid_pick_laws"
+path = "../../🧪️tests/🔬️grid-pick-laws/🦀️.rs"
+
+[[test]]
 name = "mutation_laws"
 path = "../../🧪️tests/🔬️mutation-laws/🦀️.rs"
 
 [[test]]
+name = "edit_rules_laws"
+path = "../../🧪️tests/🔬️edit-rules-laws/🦀️.rs"
+
+[[test]]
+name = "formula_cache_laws"
+path = "../../🧪️tests/🔬️formula-cache-laws/🦀️.rs"
+
+[[test]]
 name = "base_io_laws"
 path = "../../🧪️tests/🔬️base-io-laws/🦀️.rs"
+
+[[test]]
+name = "array_mutation_laws"
+path = "../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️array-laws/🦀️.rs"
+
+[[test]]
+name = "formula_mutation_laws"
+path = "../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️formula-laws/🦀️.rs"
+
+[[test]]
+name = "package_mutation_laws"
+path = "../../🧪️tests/🔬️package-mutation-laws/🦀️.rs"
+
+[[test]]
+name = "array_creation_laws"
+path = "../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️array-create/🦀️.rs"

@@ -1,0 +1,1 @@
+{"minimumTurns":8,"steps":["slot-bind","arc-birth","arc-publish","play-header","candidate-clear","inverse-pop","inverse-vector","paged-release","paged-clear","assembly-borrow","binding-clear"],"inverse":[{"kind":"delete-node","id":"original-row"}],"slotCases":[{"original":31,"current":31,"admitted":true},{"original":31,"current":32,"admitted":false}]}

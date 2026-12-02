@@ -29,7 +29,7 @@ use tokio::sync::broadcast;
 use semio_hub_runtime::support::{DirectoryJson, now_ms, bearer, directory_error_status};
 use semio_hub_state::HubState;
 use semio_hub_ledgers::socket_grants::{SOCKET_PROTOCOL_V1, SocketAudienceV1, SocketBindingValidityV1, SocketGrantRecordV1, SocketGrantAdmissionV1, SocketLiveLeaseV1};
-use crate::socket_grants::socket_live_authority_with_bindings;
+use crate::socket_grants::{socket_live_authority, socket_live_authority_with_bindings};
 use semio_hub_ledgers::guard::session_access_roles;
 use semio_hub_ledgers::access_grants::socket_text_bounded;
 use semio_hub_session_routes::access_grants::socket_binding_validity;

@@ -1,6 +1,6 @@
 //! 🔄 ISO 16757-5 exchange process, part numbers, IFC/STEP, script limits.
 
-use semio_s_artifact_norm_iso16757_checks_common::{Section, ALL_FACETS, assess, copy, fail, na, pass, q_dim, subject, controlled_ordinal, reference_slot_score};
+use semio_s_artifact_norm_iso16757_checks_common::{Section, ALL_FACETS, assess, copy, fail, na, q_dim, subject, controlled_ordinal, reference_slot_score};
 use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, Remedy, RemedyBound};
 use semio_s_artifact_norm_iso16757_model::part_5::{ExchangeProcess, PartNumberRule, ScriptLimits};
 use semio_s_artifact_norm_iso16757_checks_common::part_libraries::part_5::ScriptRuntime;
@@ -33,7 +33,8 @@ fn check_edition_profile(doc: &Iso16757Snapshot, report: &mut CheckReport) {
         EditionProfile::Part5_2025 => (true, "part5_2025"),
     };
     if ok {
-        report.push(pass(
+        const EDITIONS: [&str; 5] = ["fullPublished", "part1_2015", "part2_2016", "part4_2025", "part5_2025"];
+        report.push(assess(
             "iso16757.5.edition.profile",
             "5",
             "4.1",
@@ -43,6 +44,10 @@ fn check_edition_profile(doc: &Iso16757Snapshot, report: &mut CheckReport) {
                 format!("Document declares supported edition profile {:?} ({required}).", profile),
                 format!("Dokument deklariert unterstütztes Editionsprofil {:?} ({required}).", profile),
             ),
+            CheckStatus::Pass,
+            q_dim(controlled_ordinal(required, &EDITIONS)),
+            q_dim(EDITIONS.len() as f64),
+            Vec::new(),
         ));
     } else {
         report.push(fail(
@@ -118,7 +123,15 @@ fn check_exchange_process(doc: &Iso16757Snapshot, report: &mut CheckReport) {
         }
     }
     if missing.is_empty() {
-        report.push(pass(
+        const STAGES: [&str; 5] = ["createFromDictionary", "provideCatalogue", "determineProduct", "integrateIntoSystem", "exchangeSystemModel"];
+        let stage = match doc.exchange_process {
+            ExchangeProcess::CreateFromDictionary => STAGES[0],
+            ExchangeProcess::ProvideCatalogue => STAGES[1],
+            ExchangeProcess::DetermineProduct => STAGES[2],
+            ExchangeProcess::IntegrateIntoSystem => STAGES[3],
+            ExchangeProcess::ExchangeSystemModel => STAGES[4],
+        };
+        report.push(assess(
             "iso16757.5.4.1.exchangeProcess",
             "5",
             "4.1",
@@ -128,6 +141,10 @@ fn check_exchange_process(doc: &Iso16757Snapshot, report: &mut CheckReport) {
                 format!("Exchange process {:?} has all mandatory catalogue content.", doc.exchange_process),
                 format!("Austauschprozess {:?} hat alle verpflichtenden Kataloginhalte.", doc.exchange_process),
             ),
+            CheckStatus::Pass,
+            q_dim(controlled_ordinal(stage, &STAGES)),
+            q_dim(STAGES.len() as f64),
+            Vec::new(),
         ));
     } else {
         report.push(fail(

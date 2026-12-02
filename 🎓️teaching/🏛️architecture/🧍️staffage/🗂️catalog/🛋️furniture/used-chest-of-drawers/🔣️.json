@@ -7022,14 +7022,24 @@
     "rootMotion": "none",
     "keys": [
      {
-      "t": 0.0,
+      "t": 0,
       "pose": "in-use",
-      "ease": "out"
+      "ease": "in"
+     },
+     {
+      "t": 0.45,
+      "pose": "in-use",
+      "ease": "out",
+      "bones": {
+       "drawer-4": {
+        "dx": 0.125
+       }
+      }
      },
      {
       "t": 0.9,
       "pose": "in-use",
-      "ease": "linear",
+      "ease": "step",
       "bones": {
        "drawer-4": {
         "dx": 0.25
@@ -7047,14 +7057,34 @@
       }
      },
      {
-      "t": 2.0,
+      "t": 1.65,
       "pose": "in-use",
-      "ease": "out"
+      "ease": "out",
+      "bones": {
+       "drawer-4": {
+        "dx": 0.125
+       }
+      }
+     },
+     {
+      "t": 2,
+      "pose": "in-use",
+      "ease": "in"
+     },
+     {
+      "t": 2.45,
+      "pose": "in-use",
+      "ease": "out",
+      "bones": {
+       "drawer-3": {
+        "dx": 0.125
+       }
+      }
      },
      {
       "t": 2.9,
       "pose": "in-use",
-      "ease": "linear",
+      "ease": "step",
       "bones": {
        "drawer-3": {
         "dx": 0.25
@@ -7072,14 +7102,34 @@
       }
      },
      {
-      "t": 4.0,
+      "t": 3.65,
       "pose": "in-use",
-      "ease": "out"
+      "ease": "out",
+      "bones": {
+       "drawer-3": {
+        "dx": 0.125
+       }
+      }
+     },
+     {
+      "t": 4,
+      "pose": "in-use",
+      "ease": "in"
+     },
+     {
+      "t": 4.45,
+      "pose": "in-use",
+      "ease": "out",
+      "bones": {
+       "drawer-2": {
+        "dx": 0.125
+       }
+      }
      },
      {
       "t": 4.9,
       "pose": "in-use",
-      "ease": "linear",
+      "ease": "step",
       "bones": {
        "drawer-2": {
         "dx": 0.25
@@ -7097,14 +7147,34 @@
       }
      },
      {
-      "t": 6.0,
+      "t": 5.65,
       "pose": "in-use",
-      "ease": "out"
+      "ease": "out",
+      "bones": {
+       "drawer-2": {
+        "dx": 0.125
+       }
+      }
+     },
+     {
+      "t": 6,
+      "pose": "in-use",
+      "ease": "in"
+     },
+     {
+      "t": 6.45,
+      "pose": "in-use",
+      "ease": "out",
+      "bones": {
+       "drawer-1": {
+        "dx": 0.125
+       }
+      }
      },
      {
       "t": 6.9,
       "pose": "in-use",
-      "ease": "linear",
+      "ease": "step",
       "bones": {
        "drawer-1": {
         "dx": 0.25
@@ -7122,9 +7192,19 @@
       }
      },
      {
-      "t": 8.0,
+      "t": 7.65,
       "pose": "in-use",
-      "ease": "linear"
+      "ease": "out",
+      "bones": {
+       "drawer-1": {
+        "dx": 0.125
+       }
+      }
+     },
+     {
+      "t": 8,
+      "pose": "in-use",
+      "ease": "step"
      }
     ],
     "contacts": [

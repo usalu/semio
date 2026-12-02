@@ -1,0 +1,8395 @@
+{
+ "policy": {
+  "stages": [
+   "workspace"
+  ],
+  "candidateStates": [
+   "waiting",
+   "observing"
+  ],
+  "pollMilliseconds": 60000,
+  "freshMilliseconds": 300000,
+  "patienceMilliseconds": 7200000,
+  "rankHexDigits": 8
+ },
+ "cases": [
+  {
+   "name": "all-waiting-d1-g1-m01",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m01",
+   "peers": [
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m02",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m03",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m03",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m04",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m04",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m05",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m05",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m06",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m06",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m07",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m07",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m08",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m08",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m09",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m09",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m10",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m10",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m11",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m11",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m12",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m12",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m13",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m13",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m14",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m14",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m15",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m15",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d1-g1-m16",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m16",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m01",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m01",
+   "peers": [
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m02",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m03",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m03",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m04",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m04",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m05",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m05",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m06",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m06",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m07",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m07",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m08",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m08",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m09",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m09",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m10",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m10",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m11",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m11",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m12",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m12",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m13",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m13",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m14",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m14",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m15",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m15",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d2-g1-m16",
+   "stage": "workspace",
+   "digest": "d2",
+   "origin": "g1-m16",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d2",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m14"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m01",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m01",
+   "peers": [
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m02",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m03",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m03",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m04",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m04",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m05",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m05",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m06",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m06",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m07",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m07",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m08",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m08",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m09",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m09",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m10",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m10",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m11",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m11",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m12",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m12",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m13",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m13",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m14",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m14",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m15",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m15",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "all-waiting-d3-g1-m16",
+   "stage": "workspace",
+   "digest": "d3",
+   "origin": "g1-m16",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d3",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "one-builds-g1-m01",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m01",
+   "peers": [
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "building",
+    "g1-m09"
+   ]
+  },
+  {
+   "name": "one-builds-g1-m02",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "building",
+    "g1-m09"
+   ]
+  },
+  {
+   "name": "one-builds-g1-m03",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m03",
+   "peers": [
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "building",
+    "g1-m09"
+   ]
+  },
+  {
+   "name": "one-builds-g1-m04",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m04",
+   "peers": [
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m02",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "building",
+    "g1-m09"
+   ]
+  },
+  {
+   "name": "two-build-lowest-rank-named",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m01",
+   "peers": [
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "building",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "builder-failed-backoff",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "backoff",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": "stage-failed",
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m07",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m08",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m09",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m10",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m11",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m12",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m13",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m14",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m15",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m16",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "builder-silent",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999699999
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m04",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m05",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m06",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "follower",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "builder-fresh-edge",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999700000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "wait",
+    "building",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "peer-ready-publishes",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "ready",
+     "ready": true,
+     "stage": null,
+     "refusal": null,
+     "updatedMs": 1799999999000
+    },
+    {
+     "origin": "g1-m03",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "published",
+    null
+   ]
+  },
+  {
+   "name": "peer-ready-stale-no",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "ready",
+     "ready": true,
+     "stage": null,
+     "refusal": null,
+     "updatedMs": 1799999699999
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m02"
+   ]
+  },
+  {
+   "name": "peer-ready-other-digest",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d9",
+     "state": "ready",
+     "ready": true,
+     "stage": null,
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m02"
+   ]
+  },
+  {
+   "name": "candidate-low-memory-excluded",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": "memory-low",
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m02"
+   ]
+  },
+  {
+   "name": "candidate-waiting-on-herd-counts",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "waiting",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": "fleet-building",
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m02"
+   ]
+  },
+  {
+   "name": "peer-at-earlier-stage",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "dependencies",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m02"
+   ]
+  },
+  {
+   "name": "peer-other-digest-building",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d9",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m02"
+   ]
+  },
+  {
+   "name": "not-herded-stage",
+   "stage": "tools",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "tools",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "not-herded",
+    null
+   ]
+  },
+  {
+   "name": "patience-spent",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 7200000,
+   "expected": [
+    "go",
+    "patience",
+    null
+   ]
+  },
+  {
+   "name": "patience-almost",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "running",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 7199999,
+   "expected": [
+    "wait",
+    "building",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "alone",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m02"
+   ]
+  },
+  {
+   "name": "observing-peer-is-candidate",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "observing",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m02"
+   ]
+  },
+  {
+   "name": "backoff-peer-not-candidate",
+   "stage": "workspace",
+   "digest": "d1",
+   "origin": "g1-m02",
+   "peers": [
+    {
+     "origin": "g1-m01",
+     "digest": "d1",
+     "state": "backoff",
+     "ready": false,
+     "stage": "workspace",
+     "refusal": null,
+     "updatedMs": 1799999999000
+    }
+   ],
+   "nowMs": 1800000000000,
+   "waitedMilliseconds": 0,
+   "expected": [
+    "go",
+    "leader",
+    "g1-m02"
+   ]
+  }
+ ]
+}

@@ -35,6 +35,7 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   if(args[0]==="run"){const {runFleetRunCliV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🟦️.ts");return runFleetRunCliV1(root,args,environment,write);}
   if(args[0]==="collect"){const {runFleetCollectCliV1}=await import("../../🧺️fleet-collect/⌨️command/🟦️.ts");return runFleetCollectCliV1(root,args,environment,write);}
   if(args[0]==="clean"){const {runFleetCleanCliV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🟦️.ts");return runFleetCleanCliV1(root,args,environment,write);}
+  if(args[0]==="schedule"){const {runHealthCliV1}=await import("../../🏥️compile-health/⌨️command/🟦️.ts");return runHealthCliV1(root,args,environment,write);}
   if(args[0]==="broken"){const {runBrokenCliV1}=await import("../../💥️broken/⌨️command/🟦️.ts");return runBrokenCliV1(root,args.slice(1),environment,write);}
   if(args[0]==="hostname"){
   const language:FleetLanguageV1=resolveLanguageV1(["en","de"] as const,args,environment).language,rest=args.slice(1).filter((argument,at,all)=>argument!=="--lang"&&!argument.startsWith("--lang=")&&all[at-1]!=="--lang");
@@ -52,7 +53,8 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   return result.exitCode;
  }
  const parsed=fleetArgumentsV1(args),language:FleetLanguageV1=resolveLanguageV1(["en","de"] as const,args,environment).language,now=ports.now??Date.now;
- const facts=await collectFleetFactsV1({root,environment,language,now},ports.readers??FLEET_READERS_V1),report=summarizeFleetV1(facts,language),problems=validateFleetReportV1(report);
+ const sectionReaders=parsed.origin===undefined&&parsed.section!==undefined?(schema.definitions.Policy.const.summary.sectionReaders as Readonly<Record<string,readonly string[]>>)[parsed.section]:undefined;
+ const facts=await collectFleetFactsV1({root,environment,language,now},ports.readers??FLEET_READERS_V1,undefined,sectionReaders as never),report=summarizeFleetV1(facts,language),problems=validateFleetReportV1(report);
  if(problems.length>0)throw Error(fleetTextV1(language,"error.invalid",{details:problems.slice(0,3).join("; ")}));
  if(!parsed.detail&&parsed.origin===undefined&&parsed.section===undefined){
   const summary=summarizeFleetReportV1(report,parsed.limit),invalid=validateFleetSummaryV1(summary);
@@ -66,6 +68,8 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   return 0;
  }
  const view=parsed.origin===undefined?report:filterFleetReportV1(report,parsed.origin),sections=parsed.section===undefined?undefined:new Set([parsed.section]);
+ const failed=parsed.section===undefined?undefined:report.sources.find(source=>!source.ok&&(sectionReaders??[parsed.section]).includes(source.id)),absent=failed===undefined||(report as Record<string,unknown>)[parsed.section!]!==undefined?undefined:failed;
+ if(absent!==undefined)(ports.refuse??console.error)(fleetTextV1(language,"error.absent",{section:parsed.section!,reason:absent.error??"?"}));
  if(parsed.json&&parsed.origin===undefined&&parsed.section===undefined)write(JSON.stringify(report,null,2));
  else if(parsed.json){
   const selection=selectFleetSectionsV1(view,parsed.section===undefined?schema.definitions.Policy.const.summary.sections:[parsed.section],parsed.origin),invalid=validateFleetSelectionV1(selection);
@@ -73,5 +77,5 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   write(JSON.stringify(selection,null,2));
  }
  else for(const line of formatFleetReportV1(language,view,parsed.limit,sections))write(line);
- return 0;
+ return absent===undefined?0:1;
 }

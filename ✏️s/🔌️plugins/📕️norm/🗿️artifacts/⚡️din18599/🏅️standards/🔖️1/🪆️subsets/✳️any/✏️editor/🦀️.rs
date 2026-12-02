@@ -94,7 +94,7 @@ impl ArtifactEditor for Din18599PlayApp {
     fn examples() -> Vec<semio_plugin::ExampleSource> {
         vec![semio_s_artifact_norm_din18599_examples::demo::source(), semio_s_artifact_norm_din18599_examples::compliant_detached::source(), semio_s_artifact_norm_din18599_examples::noncompliant_detached::source(), semio_s_artifact_norm_din18599_examples::compliant_two_zone::source(), semio_s_artifact_norm_din18599_examples::cooled_office::source()]
     }
-    type Members = semio_s_artifact_stdio_semio::SemioMembers;
+    type Members = semio_s_artifact_norm_din18599_model::Din18599Members;
     type Snapshot = Din18599Snapshot;
     type Mutation = Din18599Mutation;
     type Config = NoConfig;

@@ -1,4 +1,4 @@
-/** 🛡️ Contract: the `🗑️generated` folder of a ticket belongs to that ticket: the ownership table (language-agnostic fixture, checked against an independent Python oracle) decides who may clear it, files that git tracks and live registered writers stop every removal, and the table agrees with the local output policy on the status and pressure rules.
+/** 🛡️ Contract: the `🗑️generated` folder of a ticket belongs to that ticket: the ownership table (language-agnostic fixture, checked against an independent Python oracle) decides who may clear it, files that git tracks and live registered writers stop every removal, and the table agrees with the local output policy on the status rules.
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
@@ -6,7 +6,7 @@ import{spawnSync}from"node:child_process";
 import{mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import{LOCAL_OUTPUT_POLICY_V1 as local,decideLocalOutputRemovalV1}from"../../🏠️local-outputs/🟦️.ts";
+import{decideLocalOutputRemovalV1}from"../../🏠️local-outputs/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
 import{TICKET_OUTPUT_GUARD_POLICY_V1 as policy,decideTicketOutputOwnershipV1,gitTrackedBelowV1,guardTicketOutputV1,liveTicketWritersV1,registerTicketWriterV1,ticketOutputVerdictTextV1,ticketWriterFolderV1,type TicketOutputStatusV1}from"../🟦️.ts";
@@ -17,11 +17,11 @@ const git=(cwd:string,...args:string[])=>{const run=spawnSync("git",args,{cwd,en
 test("the fixture satisfies the closed schema",()=>{
  const check=new Ajv({strict:false,allowUnionTypes:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Fixture"});
  expect(check(fixture),JSON.stringify(check.errors)).toBe(true);
- expect(fixture.cases.length).toBe((policy.owners.length+1)*3*2*3*3);
+ expect(fixture.cases.length).toBe((policy.owners.length+1)*3*3*3);
 });
 
 test("every ownership vector holds",()=>{
- for(const row of fixture.cases)expect(decideTicketOutputOwnershipV1({actor:row.actor,status:row.status as TicketOutputStatusV1,pressure:row.pressure,tracked:row.tracked,writers:row.writers}),JSON.stringify(row)).toEqual({allow:row.allow,reason:row.reason as never});
+ for(const row of fixture.cases)expect(decideTicketOutputOwnershipV1({actor:row.actor,status:row.status as TicketOutputStatusV1,tracked:row.tracked,writers:row.writers}),JSON.stringify(row)).toEqual({allow:row.allow,reason:row.reason as never});
 });
 
 test("the independent Python oracle reaches the same verdicts and the same writer keys",()=>{
@@ -29,13 +29,12 @@ test("the independent Python oracle reaches the same verdicts and the same write
  expect(run.stderr).toBe("");expect(run.stdout).toContain(" 0 mismatches");expect(run.status).toBe(0);
 });
 
-test("the sweep and the collection agree with the local output policy on status and pressure, the close and the purge never touch an open ticket",()=>{
+test("the sweep and the collection agree with the local output policy on every status and pressure, the close and the purge never touch an open ticket",()=>{
  for(const status of["open","closed","unknown"]as const)for(const pressure of[false,true]){
   const policyAllows=decideLocalOutputRemovalV1({status,holders:[],idleMs:10**12,bytes:10**13,pressure}).allow;
-  for(const actor of["sweep","collect"])expect(decideTicketOutputOwnershipV1({actor,status,pressure,tracked:[],writers:[]}).allow,`${actor} ${status} ${pressure}`).toBe(policyAllows);
-  for(const actor of["ticket-close","purge-command"])expect(decideTicketOutputOwnershipV1({actor,status,pressure,tracked:[],writers:[]}).allow,`${actor} ${status}`).toBe(status==="closed");
+  for(const actor of["sweep","collect"])expect(decideTicketOutputOwnershipV1({actor,status,tracked:[],writers:[]}).allow,`${actor} ${status} ${pressure}`).toBe(policyAllows);
+  for(const actor of["ticket-close","purge-command"])expect(decideTicketOutputOwnershipV1({actor,status,tracked:[],writers:[]}).allow,`${actor} ${status}`).toBe(status==="closed");
  }
- expect(local.openPressureMinimumBytes).toBeGreaterThan(0);
 });
 
 test("tracked files are found by git itself, a pathspec is taken literally, and a checkout without git has nothing tracked",async()=>{
@@ -80,8 +79,8 @@ test("the writer folder key is the one the independent oracle computes and the G
 
 test("a refused folder costs no git call, a tracked file or a live writer refuses with a bilingual sentence that names them",async()=>{
  let calls=0;
- const base={root:"/r",ticketFolder:"/r/t",folder:"/r/t/🗑️generated",pressure:false,tracked:async()=>{calls++;return["t/🗑️generated/keep.md","t/🗑️generated/a.md","t/🗑️generated/b.md","t/🗑️generated/c.md"];},writers:()=>[]as number[]};
- expect((await guardTicketOutputV1({...base,actor:"sweep",status:"open"})).verdict).toEqual({allow:false,reason:"needs-pressure"});
+ const base={root:"/r",ticketFolder:"/r/t",folder:"/r/t/🗑️generated",tracked:async()=>{calls++;return["t/🗑️generated/keep.md","t/🗑️generated/a.md","t/🗑️generated/b.md","t/🗑️generated/c.md"];},writers:()=>[]as number[]};
+ expect((await guardTicketOutputV1({...base,actor:"sweep",status:"open"})).verdict).toEqual({allow:false,reason:"not-owner"});
  expect((await guardTicketOutputV1({...base,actor:"stranger",status:"closed"})).verdict.reason).toBe("not-owner");
  expect(calls).toBe(0);
  const tracked=await guardTicketOutputV1({...base,actor:"sweep",status:"closed"});

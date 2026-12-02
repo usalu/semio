@@ -76,6 +76,28 @@ test("the wire messages satisfy their closed schemas under both validators and b
  }
 });
 
+test("forwards the requested test level through the closed wire schema", async () => {
+ const file="a/b.ts", root=temporary(), signal=new AbortController().signal;
+ const worker=createCheckoutTestsV1({root,replica:replica({origin:"g1-m06"}),repo:"repo",environment:{}});
+ const check=validator("Request");
+ for(const {level,expected} of vectors.testLevels){
+  const environment={SEMIO_TEST_LEVEL:level};
+  const request={version:1,nonce:"0".repeat(32),file,fileSha256:sha("file"),cut:cut(1,2),language:"en",budgetSeconds:60,environment};
+  expect(check(request),level).toBe(expected);
+  expect(checkoutTestProblemV1("Request",request)===undefined,level).toBe(expected);
+  const job=await worker.begin(new TextEncoder().encode(JSON.stringify(request)),signal);
+  try{
+   expect(job.kind,level).toBe(expected?"run":"fail");
+   if(job.kind==="run"){
+    expect(checkoutTestForwardedV1(environment),level).toEqual({environment});
+    expect(job.env.SEMIO_TEST_LEVEL,level).toBe(level);
+   }
+  }finally{
+   if(job.kind==="run") await job.dispose();
+  }
+ }
+});
+
 test("every text exists in both languages with the same placeholders, and differs between them",()=>{
  const keys=Object.keys(schema.messages.en);
  expect(Object.keys(schema.messages.de).sort()).toEqual([...keys].sort());

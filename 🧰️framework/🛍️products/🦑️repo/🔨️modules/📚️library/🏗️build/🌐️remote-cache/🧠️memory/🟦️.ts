@@ -1,0 +1,102 @@
+import {totalmem} from "node:os";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.const;
+
+/** 🧠️ The numbers of the memory bounds, as authored in `./🧬️schema/🔣️.json`. */
+export const REMOTE_CACHE_MEMORY_POLICY_V1=Object.freeze({...policy});
+
+/** 📏️ The byte bounds of one host: where the governor starts to collect and to admit fewer exchanges (`softBytes`), where it collects at once, drops its caches and admits one exchange at a time (`hardBytes`) and what the sealed exchanges in flight may hold together (`bufferBytes`). */
+export type RemoteCacheMemoryBoundsV1=Readonly<{softBytes:number;hardBytes:number;bufferBytes:number}>;
+
+/** 🚦️ How much the server holds back: `0` normal, `1` above the soft bound, `2` above the hard bound. */
+export type RemoteCacheMemoryLevelV1=0|1|2;
+
+/** 🧾️ The typed record of one change of level, with its sentence in both languages: what was measured, the bounds it was measured against, how often the runtime was asked to collect and the caches dropped so far (`soft`/`hard`: the level entered, `calm`: back to normal).
+ * @see ./🧬️schema/🔣️.json */
+export type RemoteCacheMemoryRecordV1=Readonly<{version:1;stage:"soft"|"hard"|"calm";heapBytes:number;softBytes:number;hardBytes:number;hostBytes:number;reclaims:number;sheds:number;atMs:number;text:Readonly<{en:string;de:string}>}>;
+
+const share=(bytes:number,percent:number):number=>Math.floor(bytes*percent/100);
+const size=(bytes:number):string=>bytes>=1073741824?`${Math.round(bytes/1073741824*100)/100} GiB`:`${Math.round(bytes/1048576)} MiB`;
+
+/** 📐️ Derives the bounds from the memory of the host: soft = max(floor, share), hard = min(ceiling, max(share, soft)), soft at most hard; the buffer bound is a share with a floor.
+ * @see ./🧪️tests/🐍️.py */
+export function remoteCacheMemoryBoundsV1(hostBytes:number):RemoteCacheMemoryBoundsV1{
+ const wanted=Math.max(policy.softFloorBytes,share(hostBytes,policy.softPercentOfHost)),hardBytes=Math.min(policy.hardCeilingBytes,Math.max(share(hostBytes,policy.hardPercentOfHost),wanted));
+ return Object.freeze({softBytes:Math.min(wanted,hardBytes),hardBytes,bufferBytes:Math.max(policy.bufferFloorBytes,share(hostBytes,policy.bufferPercentOfHost))});
+}
+
+/** 🗣️ One sentence of the memory texts in both languages, `English / Deutsch`. */
+export function remoteCacheMemoryTextV1(key:keyof typeof texts.en,fields:Readonly<Record<string,string|number>>):Readonly<{en:string;de:string}>{
+ const fill=(language:"en"|"de"):string=>texts[language][key].replace(/\{(\w+)\}/gu,(_all,name:string)=>String(fields[name]??""));
+ return Object.freeze({en:fill("en"),de:fill("de")});
+}
+
+/** 🛡️ What the governor does with one sample: the level after it, whether it asked the runtime to collect (`reclaim`: `"full"` waits for the collection, `"async"` does not) and whether it dropped the caches (`shed`). */
+export type RemoteCacheMemoryDecisionV1=Readonly<{level:RemoteCacheMemoryLevelV1;reclaim:"full"|"async"|null;shed:boolean}>;
+
+/** 🛡️ Judges the heap of the process and never ends it: a sample above the hard bound is level 2, above the soft bound level 1, and a level ends only when the heap is at most `relaxPercent` of its bound (no flapping at the edge). At level 1 the runtime is asked to collect without waiting every `reclaimEverySamples` samples; at level 2 it collects at once and waits, every `reclaimEverySamples` samples, and the caches that are rebuilt on demand are dropped every `shedEverySamples` samples; entering a level acts at once. `level` tells the server how much to admit, `report` receives the typed record of every change of level, `tick` is one sample (the timer calls it, tests call it with an injected `measure` and clock).
+ * @see ./🧪️tests/🐍️.py */
+export function createRemoteCacheMemoryGovernorV1(input:Readonly<{hostBytes:number;measure:()=>number;reclaim?:(full:boolean)=>void;shed?:()=>void;now?:()=>number;bounds?:RemoteCacheMemoryBoundsV1;report?:(record:RemoteCacheMemoryRecordV1)=>void}>):Readonly<{tick():RemoteCacheMemoryDecisionV1;level():RemoteCacheMemoryLevelV1;bounds:RemoteCacheMemoryBoundsV1;counts():Readonly<{reclaims:number;sheds:number}>}>{
+ const bounds=input.bounds??remoteCacheMemoryBoundsV1(input.hostBytes),clock=input.now??Date.now,relax=(limit:number):number=>share(limit,policy.relaxPercent);
+ let level:RemoteCacheMemoryLevelV1=0,sinceReclaim=0,sinceShed=0,reclaims=0,sheds=0;
+ const tick=():RemoteCacheMemoryDecisionV1=>{
+  const heap=input.measure(),above:RemoteCacheMemoryLevelV1=heap>bounds.hardBytes?2:heap>bounds.softBytes?1:0;
+  const held:RemoteCacheMemoryLevelV1=level===2&&heap>relax(bounds.hardBytes)?2:level>=1&&heap>relax(bounds.softBytes)?1:0,next:RemoteCacheMemoryLevelV1=Math.max(above,held) as RemoteCacheMemoryLevelV1;
+  const entered=next>level;
+  if(next===0){sinceReclaim=0;sinceShed=0;}
+  else{
+   if(entered){sinceReclaim=policy.reclaimEverySamples;if(next===2)sinceShed=policy.shedEverySamples;}
+   else{sinceReclaim++;if(next===2)sinceShed++;}
+  }
+  let reclaim:"full"|"async"|null=null,shed=false;
+  if(next>=1&&sinceReclaim>=policy.reclaimEverySamples){sinceReclaim=0;reclaim=next===2?"full":"async";reclaims++;input.reclaim?.(next===2);}
+  if(next===2&&sinceShed>=policy.shedEverySamples){sinceShed=0;shed=true;sheds++;input.shed?.();}
+  if(next!==level){
+   const stage=next===0?"calm":next===2?"hard":"soft",fields={heap:size(heap),soft:size(bounds.softBytes),hard:size(bounds.hardBytes),host:size(input.hostBytes),percent:policy.softPercentOfHost};
+   input.report?.(Object.freeze({version:1,stage,heapBytes:heap,softBytes:bounds.softBytes,hardBytes:bounds.hardBytes,hostBytes:input.hostBytes,reclaims,sheds,atMs:clock(),text:remoteCacheMemoryTextV1(stage,fields)}));
+  }
+  level=next;
+  return Object.freeze({level,reclaim,shed});
+ };
+ return Object.freeze({tick,level:()=>level,bounds,counts:()=>({reclaims,sheds})});
+}
+
+/** 📡️ The heap the governor judges: the size of the runtime heap (`bun:jsc` `heapSize`, constant time; `heapStats` walks every object, 260 ms for 10 million of them, so sampling it four times a second kept a cache with 100 million objects busy for seconds at a time and starved the very work that frees memory), or the heap and external memory of the process where the runtime has no such report.
+ * @see ./🧪️tests/🟦️.ts */
+export async function remoteCacheHeapMeasureV1():Promise<()=>number>{
+ try{const specifier="bun:jsc",jsc=await import(specifier) as {heapSize():number};if(typeof jsc.heapSize!=="function")throw Error("no heapSize");jsc.heapSize();return ()=>jsc.heapSize();}
+ catch{return ()=>{const usage=process.memoryUsage();return usage.heapUsed+usage.external;};}
+}
+
+/** 🫀️ Starts the governor on the real clock: a timer that samples the heap every `sampleMilliseconds`; the default collection asks the runtime (`Bun.gc`, waiting only when `full`). Returns `stop`, the live `level` and the bounds. The host memory is the total memory of the machine. */
+export async function startRemoteCacheMemoryGovernorV1(input:Readonly<{bounds?:RemoteCacheMemoryBoundsV1;shed?:()=>void;report?:(record:RemoteCacheMemoryRecordV1)=>void;hostBytes?:number;measure?:()=>number;reclaim?:(full:boolean)=>void;sampleMilliseconds?:number}>):Promise<Readonly<{stop():void;level():RemoteCacheMemoryLevelV1;bounds:RemoteCacheMemoryBoundsV1}>>{
+ const governor=createRemoteCacheMemoryGovernorV1({hostBytes:input.hostBytes??totalmem(),measure:input.measure??await remoteCacheHeapMeasureV1(),...input.bounds===undefined?{}:{bounds:input.bounds},reclaim:input.reclaim??(full=>{Bun.gc(full);}),...input.shed===undefined?{}:{shed:input.shed},...input.report===undefined?{}:{report:input.report}}),timer=setInterval(()=>{governor.tick();},input.sampleMilliseconds??policy.sampleMilliseconds);
+ timer.unref();
+ return Object.freeze({stop(){clearInterval(timer);},level:governor.level,bounds:governor.bounds});
+}
+
+/** 🪣️ One exchange of a buffer budget: `reserve` adds `copies` times the given bytes to what the exchange holds and answers whether it fits (an exchange that is the only one in flight always fits, so no body is refused for ever); `release` gives back everything it holds, once. */
+export type RemoteCacheBufferExchangeV1=Readonly<{reserve(bytes:number):boolean;release():void}>;
+
+/** 🪣️ The memory the buffered copies of requests and the working chunks of replies in flight may take together; `used` is the reserved sum, `bytes` the bound at normal level.
+ * @see ./🧬️schema/🔣️.json */
+export type RemoteCacheBufferBudgetV1=Readonly<{open():RemoteCacheBufferExchangeV1;used():number;bytes:number}>;
+
+/** 🪣️ Creates a buffer budget of `bytes` where an exchange reserves `copies` times its size; `level` (the governor's) shrinks what other exchanges may add: a quarter of the bytes at level 1, nothing at level 2 (then the only exchange in flight is the only one admitted). */
+export function createRemoteCacheBufferBudgetV1(input:Readonly<{bytes:number;copies?:number;level?:()=>RemoteCacheMemoryLevelV1}>):RemoteCacheBufferBudgetV1{
+ const copies=input.copies??policy.bufferCopies;let used=0,exchanges=0;
+ const allowed=():number=>{const level=input.level?.()??0;return level===0?input.bytes:level===1?share(input.bytes,policy.softBufferPercent):0;};
+ return Object.freeze({bytes:input.bytes,used:()=>used,open:()=>{
+  let held=0,released=false;exchanges++;
+  return Object.freeze({
+   reserve:(bytes:number)=>{const add=Math.max(0,Math.floor(bytes))*copies;if(exchanges>1&&used+add>allowed())return false;used+=add;held+=add;return true;},
+   release:()=>{if(released)return;released=true;used-=held;exchanges--;},
+  });
+ }});
+}
+
+/** 💬️ The refusal sentence of a buffer budget in both languages, `English / Deutsch`. */
+export function remoteCacheBufferRefusalV1(budget:Pick<RemoteCacheBufferBudgetV1,"bytes"|"used">):string{
+ const text=remoteCacheMemoryTextV1("busy",{used:size(budget.used()),budget:size(budget.bytes)});return `${text.en} / ${text.de}`;
+}

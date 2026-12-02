@@ -1,0 +1,4050 @@
+{
+ "version": 1,
+ "scenarios": [
+  {
+   "name": "calm volume never reclaims",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 10000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 3000,
+     "deltaBytes": -21474836480
+    }
+   ],
+   "admissions": [],
+   "expect": {
+    "trace": []
+   }
+  },
+  {
+   "name": "falling below the soft watermark starts a soft reclaim of the cache areas",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 42949672960,
+   "endMilliseconds": 20000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 2000,
+     "deltaBytes": -21474836480
+    }
+   ],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 2000,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 2000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 7000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 12884901888
+     },
+     {
+      "atMs": 7000,
+      "kind": "level",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a reclaim that stays below the target repeats after the settle pause",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 42949672960,
+   "endMilliseconds": 60000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 7516192768,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 2000,
+     "deltaBytes": -21474836480
+    }
+   ],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 2000,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 2000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 7000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 7516192768
+     },
+     {
+      "atMs": 37000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 42000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 7516192768
+     },
+     {
+      "atMs": 42000,
+      "kind": "level",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "falling below the hard watermark starts the whole machine reclaim at once",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 42949672960,
+   "endMilliseconds": 20000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 1000,
+     "deltaBytes": -34359738368
+    }
+   ],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 1000,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 1000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 23622320128,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=23622320128"
+      ]
+     },
+     {
+      "atMs": 5000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 26843545600
+     },
+     {
+      "atMs": 5000,
+      "kind": "level",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a running soft reclaim is replaced only when it cannot reach its goal in time",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 42949672960,
+   "endMilliseconds": 200000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 300000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 2000,
+     "deltaBytes": -21474836480
+    },
+    {
+     "atMs": 10000,
+     "deltaBytes": -6442450944
+    }
+   ],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 2000,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 2000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 10000,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 122000,
+      "kind": "escalate"
+     },
+     {
+      "atMs": 122000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "escalated",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 123000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 127000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 26843545600
+     },
+     {
+      "atMs": 127000,
+      "kind": "level",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a running soft reclaim that can reach its goal is not cancelled by a dip below the hard watermark",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 42949672960,
+   "endMilliseconds": 70000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 60000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 2000,
+     "deltaBytes": -21474836480
+    },
+    {
+     "atMs": 10000,
+     "deltaBytes": -6442450944
+    }
+   ],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 2000,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 2000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 10000,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 62000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 6442450944
+     },
+     {
+      "atMs": 62000,
+      "kind": "level",
+      "level": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a futile soft reclaim cools down before the next one",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 21474836480,
+   "endMilliseconds": 700000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 107374182,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 5000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "futile",
+      "freedBytes": 107374182
+     },
+     {
+      "atMs": 305000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 310000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "futile",
+      "freedBytes": 107374182
+     },
+     {
+      "atMs": 610000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 615000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "futile",
+      "freedBytes": 107374182
+     }
+    ]
+   }
+  },
+  {
+   "name": "a futile hard reclaim retries after the short hard cool-down",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 10737418240,
+   "endMilliseconds": 130000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 0,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 4000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 19000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 23000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 38000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 42000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 57000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 61000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 76000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 80000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 95000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 99000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 114000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 118000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "a failing reclaim is counted failed and cools down",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 21474836480,
+   "endMilliseconds": 320000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 3000,
+     "freesBytes": 0,
+     "exitCode": 1
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 3000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "failed",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 303000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 306000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "failed",
+      "freedBytes": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "observe mode names the reclaim once and starts nothing",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "observe",
+   "startFreeBytes": 21474836480,
+   "endMilliseconds": 8000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "observe",
+      "level": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "name": "another holder of the lease keeps the controller from starting a second reclaim",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 21474836480,
+   "endMilliseconds": 12000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "leaseBusy": [
+    0,
+    6000
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 6000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 11000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 12884901888
+     },
+     {
+      "atMs": 11000,
+      "kind": "level",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the machine file replaces the watermarks",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 42949672960,
+   "endMilliseconds": 12000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "override": {
+    "soft": {
+     "bytes": 53687091200
+    },
+    "hard": {
+     "bytes": 32212254720
+    }
+   },
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 16106127360,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=16106127360",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 5000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 12884901888
+     }
+    ]
+   }
+  },
+  {
+   "name": "the machine file switches the reclaim off",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 5368709120,
+   "endMilliseconds": 6000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "override": {
+    "enabled": false
+   },
+   "expect": {
+    "trace": []
+   }
+  },
+  {
+   "name": "a machine file with the hard watermark above the soft one is refused and the declared watermarks stay",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 21474836480,
+   "endMilliseconds": 8000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "override": {
+    "hard": {
+     "bytes": 42949672960
+    }
+   },
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 5000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 12884901888
+     },
+     {
+      "atMs": 5000,
+      "kind": "level",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a small volume is bound by the percent of its size",
+   "platform": "darwin",
+   "totalBytes": 137438953472,
+   "mode": "enforce",
+   "startFreeBytes": 16106127360,
+   "endMilliseconds": 8000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 5000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 12884901888
+     },
+     {
+      "atMs": 5000,
+      "kind": "level",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "linux has its own watermarks",
+   "platform": "linux",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 23622320128,
+   "endMilliseconds": 8000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 2000,
+     "deltaBytes": -5368709120
+    }
+   ],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 2000,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 2000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 7000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 12884901888
+     },
+     {
+      "atMs": 7000,
+      "kind": "level",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a heavy admission on a roomy volume passes at once",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 4000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [
+    {
+     "id": "cargo-roomy",
+     "atMs": 1000,
+     "needBytes": 4294967296
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 1000,
+      "kind": "admission",
+      "id": "cargo-roomy",
+      "startedMs": 1000,
+      "outcome": "clear"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a heavy admission below the hard watermark waits for the reclaim",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 10737418240,
+   "endMilliseconds": 12000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 32212254720,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [
+    {
+     "id": "cargo-waits",
+     "atMs": 2000,
+     "needBytes": 4294967296
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 8000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 32212254720
+     },
+     {
+      "atMs": 8000,
+      "kind": "level",
+      "level": "ok"
+     },
+     {
+      "atMs": 8000,
+      "kind": "admission",
+      "id": "cargo-waits",
+      "startedMs": 2000,
+      "outcome": "waited"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a heavy admission keeps waiting while the reclaim freed too little and cools down, and goes on when space comes back",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 10737418240,
+   "endMilliseconds": 24000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 107374182,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 20000,
+     "deltaBytes": 32212254720
+    }
+   ],
+   "admissions": [
+    {
+     "id": "wasm-cools",
+     "atMs": 9000,
+     "needBytes": 4294967296
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 4000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 107374182
+     },
+     {
+      "atMs": 19000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 20000,
+      "kind": "level",
+      "level": "ok"
+     },
+     {
+      "atMs": 20000,
+      "kind": "admission",
+      "id": "wasm-cools",
+      "startedMs": 9000,
+      "outcome": "waited"
+     },
+     {
+      "atMs": 23000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 32319628902
+     }
+    ]
+   }
+  },
+  {
+   "name": "without a controller a heavy admission leaves the volume to the admission",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 10737418240,
+   "endMilliseconds": 4000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [
+    {
+     "id": "cargo-alone",
+     "atMs": 1000,
+     "needBytes": 4294967296
+    }
+   ],
+   "controller": false,
+   "expect": {
+    "trace": [
+     {
+      "atMs": 1000,
+      "kind": "admission",
+      "id": "cargo-alone",
+      "startedMs": 1000,
+      "outcome": "no-controller"
+     }
+    ]
+   }
+  },
+  {
+   "name": "in observe mode a heavy admission still waits below the hard watermark until space comes from elsewhere",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "observe",
+   "startFreeBytes": 10737418240,
+   "endMilliseconds": 9000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 5000,
+     "deltaBytes": 32212254720
+    }
+   ],
+   "admissions": [
+    {
+     "id": "cargo-observed",
+     "atMs": 1000,
+     "needBytes": 4294967296
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "observe",
+      "level": "hard"
+     },
+     {
+      "atMs": 5000,
+      "kind": "level",
+      "level": "ok"
+     },
+     {
+      "atMs": 5000,
+      "kind": "admission",
+      "id": "cargo-observed",
+      "startedMs": 1000,
+      "outcome": "waited"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a heavy admission stops waiting at the wait limit",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 10737418240,
+   "endMilliseconds": 1900000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 9000000,
+     "freesBytes": 32212254720,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [
+    {
+     "id": "cargo-patient",
+     "atMs": 1000,
+     "needBytes": 4294967296
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 1801000,
+      "kind": "admission",
+      "id": "cargo-patient",
+      "startedMs": 1000,
+      "outcome": "gave-up",
+      "reason": "timeout"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a heavy admission that needs more than the room above the hard watermark waits without a reclaim and goes on when space comes back",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 32212254720,
+   "endMilliseconds": 30000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 10000,
+     "deltaBytes": 10737418240
+    }
+   ],
+   "admissions": [
+    {
+     "id": "cargo-large",
+     "atMs": 1000,
+     "needBytes": 21474836480
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 10000,
+      "kind": "admission",
+      "id": "cargo-large",
+      "startedMs": 1000,
+      "outcome": "waited"
+     }
+    ]
+   }
+  },
+  {
+   "name": "two heavy admissions wait for the same reclaim and leave in arrival order",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 10737418240,
+   "endMilliseconds": 14000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 32212254720,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [
+    {
+     "id": "first",
+     "atMs": 2000,
+     "needBytes": 4294967296
+    },
+    {
+     "id": "second",
+     "atMs": 3000,
+     "needBytes": 6442450944
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 8000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 32212254720
+     },
+     {
+      "atMs": 8000,
+      "kind": "level",
+      "level": "ok"
+     },
+     {
+      "atMs": 8000,
+      "kind": "admission",
+      "id": "first",
+      "startedMs": 2000,
+      "outcome": "waited"
+     },
+     {
+      "atMs": 8000,
+      "kind": "admission",
+      "id": "second",
+      "startedMs": 3000,
+      "outcome": "waited"
+     }
+    ]
+   }
+  },
+  {
+   "name": "an image below its soft watermark is reclaimed inside while the host has room",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 12000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 6000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "images": [
+    {
+     "id": "rust",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 11811160064,
+     "startAllocatedBytes": 85899345920
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 4026531840,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=4026531840",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 6000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 10737418240,
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 6000,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the image with the least room is reclaimed first and every image has its own level",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 20000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 8589934592,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "images": [
+    {
+     "id": "dependencies",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 4294967296,
+     "startAllocatedBytes": 85899345920
+    },
+    {
+     "id": "graph",
+     "capacityBytes": 8589934592,
+     "startFreeBytes": 536870912,
+     "startAllocatedBytes": 6442450944
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "dependencies",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "graph",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11542724608,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11542724608",
+       "--area=dependencies"
+      ],
+      "scope": "image",
+      "image": "dependencies"
+     },
+     {
+      "atMs": 4000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 8589934592,
+      "scope": "image",
+      "image": "dependencies"
+     },
+     {
+      "atMs": 4000,
+      "kind": "image-level",
+      "image": "dependencies",
+      "level": "soft"
+     },
+     {
+      "atMs": 4000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 805306368,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=805306368",
+       "--area=graph"
+      ],
+      "scope": "image",
+      "image": "graph"
+     },
+     {
+      "atMs": 8000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 8589934592,
+      "scope": "image",
+      "image": "graph"
+     },
+     {
+      "atMs": 8000,
+      "kind": "image-level",
+      "image": "graph",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a futile image reclaim cools down before the next one",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 130000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 107374182,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "images": [
+    {
+     "id": "products",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 4294967296,
+     "startAllocatedBytes": 85899345920
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "products",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11542724608,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11542724608",
+       "--area=products"
+      ],
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 4000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 107374182,
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 19000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11435350426,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11435350426",
+       "--area=products"
+      ],
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 23000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 107374182,
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 38000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11327976244,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11327976244",
+       "--area=products"
+      ],
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 42000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 107374182,
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 57000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11220602062,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11220602062",
+       "--area=products"
+      ],
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 61000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 107374182,
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 76000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11113227880,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11113227880",
+       "--area=products"
+      ],
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 80000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 107374182,
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 95000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11005853698,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11005853698",
+       "--area=products"
+      ],
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 99000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 107374182,
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 114000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 10898479516,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10898479516",
+       "--area=products"
+      ],
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 118000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 107374182,
+      "scope": "image",
+      "image": "products"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a host that is low compacts the image that holds blocks it no longer uses",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 21474836480,
+   "endMilliseconds": 20000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 107374182,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 6000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "images": [
+    {
+     "id": "rust",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 64424509440,
+     "startAllocatedBytes": 96636764160
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 5000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "futile",
+      "freedBytes": 107374182
+     },
+     {
+      "atMs": 5000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 57982058496,
+      "arguments": [
+       "cache",
+       "gc",
+       "--idle"
+      ],
+      "scope": "compact",
+      "image": "rust"
+     },
+     {
+      "atMs": 15000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 42949672960,
+      "scope": "compact",
+      "image": "rust"
+     },
+     {
+      "atMs": 15000,
+      "kind": "level",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a heavy admission waits for the room inside the build image",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 12000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 6000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [
+    {
+     "id": "cargo-image",
+     "atMs": 1000,
+     "needBytes": 4294967296
+    }
+   ],
+   "images": [
+    {
+     "id": "rust",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 7516192768,
+     "startAllocatedBytes": 64424509440
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 8321499136,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=8321499136",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 6000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 10737418240,
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 6000,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "ok"
+     },
+     {
+      "atMs": 6000,
+      "kind": "admission",
+      "id": "cargo-image",
+      "startedMs": 1000,
+      "outcome": "waited"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a host that falls below the hard watermark replaces a running image reclaim",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 42949672960,
+   "endMilliseconds": 20000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 60000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 5000,
+     "deltaBytes": -34359738368
+    }
+   ],
+   "admissions": [],
+   "images": [
+    {
+     "id": "products",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 4294967296,
+     "startAllocatedBytes": 85899345920
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "products",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11542724608,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11542724608",
+       "--area=products"
+      ],
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 5000,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 5000,
+      "kind": "escalate"
+     },
+     {
+      "atMs": 5000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "escalated",
+      "freedBytes": 0,
+      "scope": "image",
+      "image": "products"
+     },
+     {
+      "atMs": 6000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 23622320128,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=23622320128"
+      ]
+     },
+     {
+      "atMs": 10000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 26843545600
+     },
+     {
+      "atMs": 10000,
+      "kind": "level",
+      "level": "ok"
+     },
+     {
+      "atMs": 10000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11542724608,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11542724608",
+       "--area=products"
+      ],
+      "scope": "image",
+      "image": "products"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the machine file replaces the image watermarks",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 12000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 6000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "override": {
+    "images": {
+     "soft": {
+      "bytes": 21474836480,
+      "percent": 25
+     },
+     "hard": {
+      "bytes": 10737418240,
+      "percent": 10
+     }
+    }
+   },
+   "images": [
+    {
+     "id": "rust",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 16106127360,
+     "startAllocatedBytes": 85899345920
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 8321499136,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=8321499136",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 6000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 10737418240,
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 6000,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a full build image grows in place when the host keeps its soft watermark afterwards",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 14000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 6000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "images": [
+    {
+     "id": "rust",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 4294967296,
+     "startAllocatedBytes": 85899345920
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11542724608,
+      "arguments": [
+       "run",
+       "repo-cache-reset:cache-grow-rust"
+      ],
+      "scope": "grow",
+      "image": "rust"
+     },
+     {
+      "atMs": 8000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 34359738368,
+      "scope": "grow",
+      "image": "rust"
+     },
+     {
+      "atMs": 8000,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a full build image is reclaimed instead when growing would take the host below its soft watermark",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 32212254720,
+   "endMilliseconds": 12000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 6000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "images": [
+    {
+     "id": "rust",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 4294967296,
+     "startAllocatedBytes": 85899345920
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11542724608,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11542724608",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 6000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 10737418240,
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 6000,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a growth that frees nothing cools down and the image is reclaimed meanwhile",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 40000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 6000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 3000,
+     "freesBytes": 0,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "images": [
+    {
+     "id": "rust",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 4294967296,
+     "startAllocatedBytes": 85899345920
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11542724608,
+      "arguments": [
+       "run",
+       "repo-cache-reset:cache-grow-rust"
+      ],
+      "scope": "grow",
+      "image": "rust"
+     },
+     {
+      "atMs": 3000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0,
+      "scope": "grow",
+      "image": "rust"
+     },
+     {
+      "atMs": 3000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 11542724608,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=11542724608",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 9000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 10737418240,
+      "scope": "image",
+      "image": "rust"
+     },
+     {
+      "atMs": 9000,
+      "kind": "image-level",
+      "image": "rust",
+      "level": "soft"
+     },
+     {
+      "atMs": 39000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 805306368,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=805306368",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust"
+     }
+    ]
+   }
+  },
+  {
+   "name": "shard images are judged one by one and reclaimed once per partition",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 107374182400,
+   "endMilliseconds": 70000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 26843545600,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [],
+   "admissions": [],
+   "images": [
+    {
+     "id": "rust",
+     "capacityBytes": 103079215104,
+     "startFreeBytes": 32212254720,
+     "startAllocatedBytes": 64424509440
+    },
+    {
+     "id": "rust/q90be4b",
+     "capacityBytes": 34359738368,
+     "startFreeBytes": 2147483648,
+     "startAllocatedBytes": 30064771072,
+     "partition": "rust"
+    },
+    {
+     "id": "rust/a1b2c3d",
+     "capacityBytes": 34359738368,
+     "startFreeBytes": 3221225472,
+     "startAllocatedBytes": 30064771072,
+     "partition": "rust"
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "rust/a1b2c3d",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "rust/q90be4b",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 3758096384,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=3758096384",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust/q90be4b"
+     },
+     {
+      "atMs": 5000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 10737418240,
+      "scope": "image",
+      "image": "rust/q90be4b"
+     },
+     {
+      "atMs": 5000,
+      "kind": "image-level",
+      "image": "rust/q90be4b",
+      "level": "ok"
+     },
+     {
+      "atMs": 35000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 2684354560,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=2684354560",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust/a1b2c3d"
+     },
+     {
+      "atMs": 40000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "reclaimed",
+      "freedBytes": 10737418240,
+      "scope": "image",
+      "image": "rust/a1b2c3d"
+     },
+     {
+      "atMs": 40000,
+      "kind": "image-level",
+      "image": "rust/a1b2c3d",
+      "level": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "name": "free space oscillating around the hard watermark does not thrash: an image reclaim runs on while the host cools down",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 15300820992,
+   "endMilliseconds": 60000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 0,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 30000,
+     "freesBytes": 4294967296,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 1000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 2000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 3000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 4000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 5000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 6000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 7000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 8000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 9000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 10000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 11000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 12000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 13000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 14000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 15000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 16000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 17000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 18000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 19000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 20000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 21000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 22000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 23000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 24000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 25000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 26000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 27000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 28000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 29000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 30000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 31000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 32000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 33000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 34000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 35000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 36000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 37000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 38000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 39000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 40000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 41000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 42000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 43000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 44000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 45000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 46000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 47000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 48000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 49000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 50000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 51000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 52000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 53000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 54000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 55000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 56000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 57000,
+     "deltaBytes": -2147483648
+    },
+    {
+     "atMs": 58000,
+     "deltaBytes": 2147483648
+    },
+    {
+     "atMs": 59000,
+     "deltaBytes": -2147483648
+    }
+   ],
+   "admissions": [],
+   "images": [
+    {
+     "id": "rust/d",
+     "capacityBytes": 17179869184,
+     "startFreeBytes": 2147483648,
+     "startAllocatedBytes": 10737418240,
+     "partition": "rust"
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "image-level",
+      "image": "rust/d",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 4000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 4000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 536870912,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=536870912",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust/d"
+     },
+     {
+      "atMs": 19000,
+      "kind": "escalate"
+     },
+     {
+      "atMs": 19000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "escalated",
+      "freedBytes": 0,
+      "scope": "image",
+      "image": "rust/d"
+     },
+     {
+      "atMs": 20000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 24000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 24000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 536870912,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=536870912",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust/d"
+     },
+     {
+      "atMs": 39000,
+      "kind": "escalate"
+     },
+     {
+      "atMs": 39000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "escalated",
+      "freedBytes": 0,
+      "scope": "image",
+      "image": "rust/d"
+     },
+     {
+      "atMs": 40000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 44000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 44000,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 536870912,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=536870912",
+       "--area=unit-cache,cargo-store"
+      ],
+      "scope": "image",
+      "image": "rust/d"
+     },
+     {
+      "atMs": 59000,
+      "kind": "escalate"
+     },
+     {
+      "atMs": 59000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "escalated",
+      "freedBytes": 0,
+      "scope": "image",
+      "image": "rust/d"
+     },
+     {
+      "atMs": 60000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "free space hovering just under the hard watermark keeps one level and starts one reclaim per cool-down",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 15461882265,
+   "endMilliseconds": 130000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 5000,
+     "freesBytes": 12884901888,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 0,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 6000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 1000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 2000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 3000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 4000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 5000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 6000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 7000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 8000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 9000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 10000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 11000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 12000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 13000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 14000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 15000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 16000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 17000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 18000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 19000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 20000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 21000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 22000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 23000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 24000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 25000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 26000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 27000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 28000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 29000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 30000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 31000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 32000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 33000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 34000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 35000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 36000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 37000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 38000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 39000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 40000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 41000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 42000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 43000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 44000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 45000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 46000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 47000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 48000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 49000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 50000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 51000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 52000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 53000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 54000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 55000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 56000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 57000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 58000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 59000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 60000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 61000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 62000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 63000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 64000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 65000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 66000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 67000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 68000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 69000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 70000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 71000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 72000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 73000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 74000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 75000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 76000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 77000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 78000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 79000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 80000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 81000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 82000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 83000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 84000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 85000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 86000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 87000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 88000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 89000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 90000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 91000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 92000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 93000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 94000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 95000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 96000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 97000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 98000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 99000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 100000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 101000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 102000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 103000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 104000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 105000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 106000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 107000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 108000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 109000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 110000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 111000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 112000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 113000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 114000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 115000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 116000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 117000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 118000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 119000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 120000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 121000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 122000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 123000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 124000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 125000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 126000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 127000,
+     "deltaBytes": 214748364
+    },
+    {
+     "atMs": 128000,
+     "deltaBytes": -214748364
+    },
+    {
+     "atMs": 129000,
+     "deltaBytes": 214748364
+    }
+   ],
+   "admissions": [],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 4000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 19000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 23000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 38000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 42000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 57000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 61000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 76000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 80000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 95000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 99000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 114000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 118000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "futile",
+      "freedBytes": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "a fast fill during an active compiler: the soft reclaim frees nothing, the hard reclaim starts at the next tick, and the heavy admission waits until it made room",
+   "platform": "darwin",
+   "totalBytes": 999653638144,
+   "mode": "enforce",
+   "startFreeBytes": 26414048870,
+   "endMilliseconds": 14000,
+   "reclaim": {
+    "soft": {
+     "durationMilliseconds": 3000,
+     "freesBytes": 0,
+     "exitCode": 0
+    },
+    "hard": {
+     "durationMilliseconds": 4000,
+     "freesBytes": 23622320128,
+     "exitCode": 0
+    },
+    "image": {
+     "durationMilliseconds": 6000,
+     "freesBytes": 10737418240,
+     "exitCode": 0
+    },
+    "compact": {
+     "durationMilliseconds": 10000,
+     "hostFreesBytes": 42949672960,
+     "exitCode": 0
+    },
+    "grow": {
+     "durationMilliseconds": 8000,
+     "freesBytes": 34359738368,
+     "exitCode": 0
+    }
+   },
+   "changes": [
+    {
+     "atMs": 4000,
+     "deltaBytes": -11918534246
+    },
+    {
+     "atMs": 6000,
+     "deltaBytes": -12884901888
+    }
+   ],
+   "admissions": [
+    {
+     "id": "cargo-fill",
+     "atMs": 5000,
+     "needBytes": 4294967296
+    }
+   ],
+   "expect": {
+    "trace": [
+     {
+      "atMs": 0,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 0,
+      "kind": "start",
+      "level": "soft",
+      "reclaimBytes": 10737418240,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=10737418240",
+       "--area=unit-cache,cargo-store"
+      ]
+     },
+     {
+      "atMs": 3000,
+      "kind": "end",
+      "level": "soft",
+      "outcome": "futile",
+      "freedBytes": 0
+     },
+     {
+      "atMs": 4000,
+      "kind": "level",
+      "level": "hard"
+     },
+     {
+      "atMs": 4000,
+      "kind": "start",
+      "level": "hard",
+      "reclaimBytes": 21474836480,
+      "arguments": [
+       "cache",
+       "gc",
+       "--reclaim=21474836480"
+      ]
+     },
+     {
+      "atMs": 8000,
+      "kind": "end",
+      "level": "hard",
+      "outcome": "reclaimed",
+      "freedBytes": 10737418240
+     },
+     {
+      "atMs": 8000,
+      "kind": "level",
+      "level": "soft"
+     },
+     {
+      "atMs": 8000,
+      "kind": "admission",
+      "id": "cargo-fill",
+      "startedMs": 5000,
+      "outcome": "waited"
+     }
+    ]
+   }
+  }
+ ]
+}

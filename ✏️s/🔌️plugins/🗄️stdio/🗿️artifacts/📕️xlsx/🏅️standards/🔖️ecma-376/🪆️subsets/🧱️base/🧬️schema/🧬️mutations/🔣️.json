@@ -5,6 +5,12 @@
   "description": "Discriminated union over this module's mutation leaves (internally tagged); every payload is the leaf's own schema, referenced, never restated.",
   "oneOf": [
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/replace-array-cells/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/update-array-formula/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/insert-sheet/schema.json"
     },
     {
@@ -12,6 +18,9 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/rename-sheet/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/move-sheet/schema.json"
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json"
@@ -42,6 +51,15 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/remove-content-type/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-calculation-properties/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/create-array-formula/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/restore-shared-formula/schema.json"
     }
   ]
 }

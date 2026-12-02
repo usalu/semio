@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "profiles": ["prototype", "release"],
+  "sourcePath": "shared/value.rs",
+  "snapshotText": "snapshot A\n",
+  "liveText": "live B\n",
+  "componentId": "demo",
+  "directoryName": "demo",
+  "bridge": "export const value = 1;\n",
+  "substitutedBridge": "export const value = 2;\n"
+}

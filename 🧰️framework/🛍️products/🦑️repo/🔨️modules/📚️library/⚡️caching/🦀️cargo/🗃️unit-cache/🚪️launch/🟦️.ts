@@ -104,9 +104,14 @@ export function fleetRemoteEnvironmentV1(environment:Readonly<Record<string,stri
  }catch{return{};}
 }
 
+/** 🏠️ The checkout that holds `start`: the nearest directory above it (or it) with the replica's `.cache/f/machine.json`; `undefined` outside any checkout. A launcher that was not started by `repo` (no `SEMIO_WORKSPACE_ROOT`) still names its checkout, so the fleet tier, the offload and their counters never silently switch off. */
+export function checkoutRootFromV1(start:string):string|undefined{
+ for(let at=start;;at=dirname(at)){if(existsSync(join(at,".cache","f","machine.json")))return at;if(dirname(at)===at)return undefined;}
+}
+
 /** 🧩️ The one assembly of the environment block that routes every compiler call of a Cargo process through the unit cache, whoever launches it (`repo cargo` through {@link unitCacheEnvironmentV1}, the native-build driver for its passes): the wrapper, the cache and lane, the compiler chain (`inner`), the slots and the fleet tier ({@link fleetRemoteEnvironmentV1}, empty when `SEMIO_UNIT_CACHE_REMOTE=off`). Nothing else builds these variables, so no entry point can leave the fleet out. */
 export function unitCacheChainEnvironmentV1(input:Readonly<{wrapper:string;cacheRoot:string;lane:string;laneRoot:string;inner:readonly string[];toolchain?:string;focus:readonly string[];slots:number;lightSlots?:number;workspaceRoot?:string;environment?:Readonly<Record<string,string|undefined>>;features?:Readonly<{buildScripts?:boolean;brokerReplay?:boolean}>}>):Record<string,string>{
- const workspace=input.workspaceRoot??fleetCacheRootV1(input.environment??process.env);
+ const workspace=input.workspaceRoot??fleetCacheRootV1(input.environment??process.env)??checkoutRootFromV1(input.cacheRoot)??checkoutRootFromV1(process.cwd());
  return{
   RUSTC_WRAPPER:input.wrapper,
   SEMIO_UNIT_CACHE_ROOT:input.cacheRoot,
@@ -203,9 +208,9 @@ const realRecheckTimerV1:UnitRecheckTimerV1=(tick,milliseconds)=>{const timer=se
 
 /** 🪐️ Runs a build again after it failed with the operating system's out-of-space error: the ballast of the cache root is given back, the unit cache of the store is collected right now (single-flight) and the build is retried with a backoff while the host recovers, `attempts` times; a failure that is no full disk is rethrown at once, and a build that stays refused ends in the typed refusal `NativeImageFullErrorV1` that names the image, its usable and inside free bytes and the host.
  * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts */
-export async function retryAfterOutOfSpaceV1<T>(options:Readonly<{store:string;language:"en"|"de";report:(line:string)=>void;sleep?:(milliseconds:number)=>Promise<void>}>,run:()=>Promise<T>):Promise<T>{
+export async function retryAfterOutOfSpaceV1<T>(options:Readonly<{store:string;language:"en"|"de";report:(line:string)=>void;sleep?:(milliseconds:number)=>Promise<void>;check?:()=>void;retryable?:(error:unknown)=>boolean}>,run:()=>Promise<T>):Promise<T>{
  const root=unitCacheRootV1(options.store),facts=()=>{const volume=measureVolumeV1(root,1),space=nativeFreeSpaceSyncV1(root);return{image:root,partition:options.store,capacityBytes:volume.volumeBytes,availableBytes:volume.freeBytes,innerFreeBytes:volume.freeBytes,hostFreeBytes:space?.availableBytes??0};};
- return retryOnImageFullV1(run,{image:root,facts,release:()=>releaseBallastV1(root),reclaim:async()=>{const applied=await collectAfterOutOfSpaceV1({root,capacityBytes:measureVolumeV1(root,1).volumeBytes,language:options.language,report:options.report});return applied.units+applied.lanes+applied.sessions+applied.incremental;},sleep:options.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds)))});
+  return retryOnImageFullV1(run,{image:root,facts,release:()=>releaseBallastV1(root),reclaim:async()=>{const applied=await collectAfterOutOfSpaceV1({root,capacityBytes:measureVolumeV1(root,1).volumeBytes,language:options.language,report:options.report});return applied.units+applied.lanes+applied.sessions+applied.incremental;},sleep:options.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))),...options.check?{check:options.check}:{},...options.retryable?{retryable:options.retryable}:{}});
 }
 
 /** 🛑️ After a compile ran out of space: collects once, right now, and says so in the selected language. The caller retries its command once and calls `reportUnitCacheStillFullV1` if that fails the same way. */

@@ -1,0 +1,47 @@
+[
+  {
+    "asset": "horse",
+    "clip": "walk-cycle",
+    "maxStanceSlipM": 0.014
+  },
+  {
+    "asset": "dairy-cow",
+    "clip": "walk-cycle",
+    "maxStanceSlipM": 0.016
+  },
+  {
+    "asset": "labrador-dog",
+    "clip": "sit-and-pant",
+    "maxStanceSlipM": 0.05
+  },
+  {
+    "asset": "red-fox",
+    "clip": "mousing-pounce",
+    "maxStanceSlipM": 0.049
+  },
+  {
+    "asset": "roe-deer",
+    "clip": "alarm-freeze",
+    "maxStanceSlipM": 0.012
+  },
+  {
+    "asset": "goat",
+    "clip": "browse-rear",
+    "maxStanceSlipM": 0.017
+  },
+  {
+    "asset": "herring-gull",
+    "clip": "landing",
+    "maxStanceSlipM": 0.005
+  },
+  {
+    "asset": "sheep",
+    "clip": "graze-cycle",
+    "maxStanceSlipM": 0.017
+  },
+  {
+    "asset": "dairy-cow",
+    "clip": "lie-down",
+    "maxStanceSlipM": 0.074
+  }
+]

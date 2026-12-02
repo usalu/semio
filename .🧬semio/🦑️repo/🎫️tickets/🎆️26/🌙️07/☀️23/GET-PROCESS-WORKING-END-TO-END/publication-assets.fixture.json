@@ -1,0 +1,7 @@
+{
+  "vendor": "shim",
+  "worker": "worker",
+  "core": "core",
+  "supportSha256": "a3f4f06a7349880bc254a1df6ec5050c1efab4c69d2ecde9d3e493320b1a1c4b",
+  "bundleSha256": "34ba655577a8fe119032ecd895ccec9b6cd59613ff0871fa00e2a0df0b856172"
+}

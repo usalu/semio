@@ -1,0 +1,7 @@
+# Browser replay workbook recovery
+
+The shared generated directory was removed inadvertently by the previous isolated work harness. Recreated both shared-string pool workbooks with `make-xlsx-strict-schema-witness.py`; regenerated escaped and CDATA text, rich phonetic, explicit and implicit shared formula, cleared and orphan controls, array formula and array creation witnesses with the existing ticket scripts and their original fixture data. The tracked Strict marketplace workbook is already present.
+
+The actual `xlsx-replay.py` `selected_cases` function selects 21 cases when all replay options are enabled: 11 Strict and 10 Transitional, sharing 15 unique workbook files. Every selected file exists, has a valid ZIP CRC and contains its first worksheet. Calamine 0.9.1 independently confirmed escaped and CDATA decoding and phonetic text in both profiles. OpenPyXL 3.1.5, XlsxWriter 3.2.9 and Calamine confirmed the array fixtures and caches. The existing independent oracle confirmed explicit and implicit shared-master clearing for both profiles. These readers are installed only under the ticket generated directory. Calamine 0.6.1 failed the existing CDATA oracle, and was replaced by the documented previously used 0.9.1.
+
+Official schema archive reconstruction and schema validation are separately owned by the coordinator. No browser run or product source change was performed. The generated inputs must remain in place for replay.

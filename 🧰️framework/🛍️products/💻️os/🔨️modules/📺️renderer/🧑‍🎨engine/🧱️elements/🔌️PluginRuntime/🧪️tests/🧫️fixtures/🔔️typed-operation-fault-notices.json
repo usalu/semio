@@ -51,8 +51,8 @@
       "id": "unknown code",
       "page": { "origin": "app", "code": "stdio.pdf.never-declared", "severity": "error", "message": "internal text", "scope": {}, "retryable": false },
       "expected": {
-        "en": { "text": "The operation was refused (stdio.pdf.never-declared).", "kind": "error", "code": "stdio.pdf.never-declared" },
-        "de": { "text": "Der Vorgang wurde abgelehnt (stdio.pdf.never-declared).", "kind": "error", "code": "stdio.pdf.never-declared" }
+        "en": { "text": "The operation was refused (stdio.pdf.never-declared): internal text", "kind": "error", "code": "stdio.pdf.never-declared" },
+        "de": { "text": "Der Vorgang wurde abgelehnt (stdio.pdf.never-declared): internal text", "kind": "error", "code": "stdio.pdf.never-declared" }
       }
     }
   ],
@@ -60,8 +60,8 @@
     "text": "typed-operation cancelled before its next publication unit",
     "code": "interactive-job.undecodable-fault",
     "expected": {
-      "en": { "text": "The operation was refused (interactive-job.undecodable-fault).", "kind": "error", "code": "interactive-job.undecodable-fault" },
-      "de": { "text": "Der Vorgang wurde abgelehnt (interactive-job.undecodable-fault).", "kind": "error", "code": "interactive-job.undecodable-fault" }
+      "en": { "text": "The operation was refused (interactive-job.undecodable-fault): typed-operation cancelled before its next publication unit", "kind": "error", "code": "interactive-job.undecodable-fault" },
+      "de": { "text": "Der Vorgang wurde abgelehnt (interactive-job.undecodable-fault): typed-operation cancelled before its next publication unit", "kind": "error", "code": "interactive-job.undecodable-fault" }
     }
   }
 }

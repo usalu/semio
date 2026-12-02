@@ -79,8 +79,8 @@
       "de": "Die Bescheinigung des Ursprungs {origin} existiert, ist aber nicht lesbar, sein Zustand ist daher unbekannt. Gib --force an, um ihn trotzdem stillzulegen."
     },
     "error.syntax": {
-      "en": "Expected seed|join|run|status|snapshot|relay|compact|compaction|verify|bootstrap-archive|bootstrap-settle|sync|fleet|rebase|repair|retire|touch|self-check.",
-      "de": "Erwartet wird seed|join|run|status|snapshot|relay|compact|compaction|verify|bootstrap-archive|bootstrap-settle|sync|fleet|rebase|repair|retire|touch|self-check."
+      "en": "Expected seed|join|run|status|snapshot|relay|compact|compaction|verify|bootstrap-archive|bootstrap-settle|sync|fleet|edit-health|rebase|repair|retire|touch|self-check.",
+      "de": "Erwartet wird seed|join|run|status|snapshot|relay|compact|compaction|verify|bootstrap-archive|bootstrap-settle|sync|fleet|edit-health|rebase|repair|retire|touch|self-check."
     },
     "error.bootstrap.identity": {
       "en": "bootstrap-archive needs the identity of the group server in .cache/f/machine.json: join the server first.",

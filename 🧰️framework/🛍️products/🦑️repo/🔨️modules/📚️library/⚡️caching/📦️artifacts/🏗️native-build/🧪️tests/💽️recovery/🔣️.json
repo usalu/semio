@@ -1,0 +1,17 @@
+[
+  {
+    "name": "compiler disk full",
+    "message": "Cargo artifact build failed: owner\nNo space left on device",
+    "retry": true
+  },
+  {
+    "name": "compiler error",
+    "message": "Cargo artifact build failed: owner\nsyntax error",
+    "retry": false
+  },
+  {
+    "name": "consumer disk full",
+    "message": "No space left on device",
+    "retry": false
+  }
+]

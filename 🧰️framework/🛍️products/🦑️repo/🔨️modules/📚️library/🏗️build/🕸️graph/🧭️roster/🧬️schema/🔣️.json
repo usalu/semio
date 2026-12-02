@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.roster-never-input/1",
+  "title": "Paths that are never build inputs / Pfade, die nie Build-Eingaben sind",
+  "description": "EN: The directories the root .gitignore ignores at any depth can never be members or sources of a build: a peer, a test or a tool fills them while a plan is read. The workspace walk (the inventory of the tree, the membership frontier, the closure inventory) and the directory facts of the observation never enter or list them, so a file that appears, changes or vanishes there neither enters a membership hash nor forces another pass over the owners. directoryNames are exact names, directoryPrefixes are names that start with one of them (the gitignore patterns target* and .tmp*), fileInfixes are the parts of a file name that mark it as ignored output (the pattern *.log*), ticketPath is the run of directories that holds the tickets of the repository (a build writes its own logs there). A law proves every name against the root .gitignore. DE: Die Verzeichnisse, die das Wurzel-.gitignore in jeder Tiefe ignoriert, können nie Mitglieder oder Quellen eines Builds sein: ein Peer, ein Test oder ein Werkzeug füllt sie, während ein Plan gelesen wird. Der Arbeitsbaum-Lauf (das Verzeichnis des Baums, die Mitgliedschaftsgrenze, das Abschlussverzeichnis) und die Verzeichnistatsachen der Beobachtung betreten oder nennen sie nie, sodass eine Datei, die dort erscheint, sich ändert oder verschwindet, weder in einen Mitgliedschafts-Hash gelangt noch einen weiteren Durchgang über die Eigentümer erzwingt. directoryNames sind genaue Namen, directoryPrefixes sind Namen, die mit einem von ihnen beginnen (die gitignore-Muster target* und .tmp*), fileInfixes sind die Teile eines Dateinamens, die ihn als ignorierte Ausgabe kennzeichnen (das Muster *.log*), ticketPath ist die Verzeichnisfolge, die die Tickets des Repositorys hält (ein Build schreibt dort seine eigenen Logs). Ein Gesetz beweist jeden Namen gegen das Wurzel-.gitignore.",
+  "$defs": {
+    "NeverInput": {
+      "const": {
+        "directoryNames": ["local", "debug", "old", "generated", "reports", "temp", "🗑generated", "🗑️temp", "🧾️runs", "🧪️runs", ".🧾️store", "📤️dist", "📤️distribution"],
+        "directoryPrefixes": ["target", ".tmp"],
+        "fileInfixes": [".log"],
+        "ticketPath": [".🧬semio", "🦑️repo", "🎫️tickets"]
+      }
+    }
+  }
+}

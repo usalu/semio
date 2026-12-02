@@ -43,9 +43,9 @@ describe("architecture course", () => {
   it("shares valid proctor fixtures with the Rust unit and HTTP suites", () => {
     const proctor = resolve(siteRoot, "../../🛂️proctor");
     const source = readFileSync(resolve(proctor, "🔨️modules/📚️course/🧰️fixtures/🦀️.rs"), "utf8");
-    const relative = source.match(/fixture_path!\("([^"]+)"\)/u)?.[1];
+    const relative = source.match(/repo_root!\(\)\.join\("([^"]+)"\)/u)?.[1];
     expect(relative).toBeDefined();
-    const path = resolve(proctor, "🔨️modules/🧱️base/📦️packages/🦀️rust", relative!);
+    const path = resolve(siteRoot, "../../..", relative!);
     const fixture = read(path) as Course;
     const documents = fixture.quizzes.map(file => read(resolve(dirname(path), file)) as Quiz);
     expect(courseIssues(fixture, documents)).toEqual([]);

@@ -98,6 +98,19 @@ describe("owner-only files", () => {
     expect(host.calls[2]!.args.join(" ")).not.toContain(directoryCase.path);
   });
 
+  test.skipIf(process.platform !== "win32")("Windows: Get-Acl uses its own module under an inherited PowerShell 7 path", () => {
+    const fixture = load("🧪️tests/🧫️fixtures/🔐️owner-only/🪟️module-path.json");
+    const host = recordingWindowsHost({ whoami: { status: 0, stdout: ownerOnly.whoami[0].stdout }, "powershell.exe": { status: 0, stdout: ownerOnly.sddl[0].sddl } });
+    assertOwnerOnly(ownerOnly.icacls[0].path, host);
+    const args = host.calls.find(call => call.command === "powershell.exe")!.args;
+    expect(args.join(" ")).toContain(fixture.expectedModule);
+    const result = spawnSync("powershell.exe", [...args], { encoding: "utf8", env: { ...process.env, PSModulePath: fixture.inherited, SEMIO_OWNER_ONLY_PATH: repoRoot } });
+    expect(result.status, result.stderr).toBe(0);
+    const oracle = spawnSync("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "[System.IO.Directory]::GetAccessControl($env:SEMIO_OWNER_ONLY_PATH).GetSecurityDescriptorSddlForm([System.Security.AccessControl.AccessControlSections]::Access -bor [System.Security.AccessControl.AccessControlSections]::Owner -bor [System.Security.AccessControl.AccessControlSections]::Group)"], { encoding: "utf8", env: { ...process.env, SEMIO_OWNER_ONLY_PATH: repoRoot } });
+    expect(oracle.status, oracle.stderr).toBe(0);
+    expect(result.stdout.trim()).toBe(oracle.stdout.trim());
+  });
+
   test("Windows: a DACL that kept another principal, a failing icacls or a missing whoami is an error, never a silent pass", () => {
     const leaking = ownerOnly.sddl.find((row: { violations: string[] }) => row.violations.includes("grants AU access"));
     const path = ownerOnly.icacls[0].path;

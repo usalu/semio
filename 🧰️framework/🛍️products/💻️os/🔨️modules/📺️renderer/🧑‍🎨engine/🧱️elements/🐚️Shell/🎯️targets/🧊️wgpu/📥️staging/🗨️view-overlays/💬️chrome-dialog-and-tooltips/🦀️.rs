@@ -284,6 +284,13 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 overlay.push_glass([0.0, 0.0, width, height], 0.0, theme.veil_glass(Level::Dialog));
             }
             AgentApprovalPaintOp::Modal(rect) => open_chrome_overlay_glass_content(cursor, overlay, *rect, theme.glass(Level::Dialog)),
+            AgentApprovalPaintOp::List { rect, scroll } => {
+                let id = semio_renderer_wgpu_agent_elements::agent_approvals::APPROVALS_CONTROL_PREFIX;
+                self.input.scroll_offsets.insert(id.into(), *scroll);
+                input.register_hit(HitTarget { rect: *rect, event: None, control_id: Some(id.into()), kind: HitKind::ScrollRegion, drag_axis: None, drag_data: None });
+                overlay.push_scissor(*rect);
+            }
+            AgentApprovalPaintOp::EndList => overlay.pop_scissor(),
             AgentApprovalPaintOp::Fill { rect, color } => overlay.push_rounded([rect.x, rect.y, rect.w, rect.h], *color, theme.border_radius),
             AgentApprovalPaintOp::Text { value, x, y, max_w, size, color } => match chrome_text_complete_step(overlay, atlas, value, *x, *y, *max_w, *size, *color, &mut cursor.glyph) {
                 Ok(false) => return false,
@@ -314,14 +321,15 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
     /// ✅️ This frame's flat paint program for the approvals modal — rebuilt per opportunity (it is
     /// pure and small) so the retained step only has to carry an index, not a nested cursor.
     pub fn agent_approvals_paint_ops(&self, width: f32, height: f32, theme: &Theme) -> Vec<AgentApprovalPaintOp> {
-                use semio_renderer_wgpu_agent_elements::agent_approvals as approvals;
+        use semio_renderer_wgpu_agent_elements::agent_approvals as approvals;
         let locale = self.prefs.active_locale();
         let pad = theme.padding_standard;
         let line_h = theme.font_size_small * 1.6;
         let now_ms = chrome_now_ms();
         let parsed: Vec<(String, approvals::ParsedApprovalSummary, f64)> =
             self.chrome.chrome_build.agent.pending_approvals.iter().map(|approval| (approval.approval_id.clone(), approvals::parse_approval_summary(&approval.summary), approval.requested_at_ms)).collect();
-        let heights: Vec<f32> = parsed.iter().map(|(_, summary, _)| approvals::approval_row_height(summary, theme)).collect();
+        let row_width = (approvals::approvals_modal_width(width, theme) - 2.0 * pad).max(1.0);
+        let heights: Vec<f32> = parsed.iter().map(|(_, summary, _)| approvals::approval_row_height(summary, row_width, theme)).collect();
         let modal = approvals::approvals_modal_rect(width, height, &heights, theme);
         let list = approvals::approvals_list_rect(modal, theme);
         let close_label = shell_chrome_string("common.close", locale == Locale::De);
@@ -338,12 +346,17 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
         if parsed.is_empty() {
             ops.push(text(approvals::approvals_empty(locale), list.x, list.y + theme.font_size_small, list.w, theme.font_size_small, theme.text_muted));
         }
-        let mut row_y = list.y;
+        let limit = (heights.iter().sum::<f32>() - list.h).max(0.0);
+        let scroll = self.input.scroll_offsets.get(approvals::APPROVALS_CONTROL_PREFIX).copied().unwrap_or_default().clamp(0.0, limit);
+        ops.push(AgentApprovalPaintOp::List { rect: list, scroll });
+        let mut row_y = list.y - scroll;
         for ((approval_id, summary, requested_at_ms), row_h) in parsed.iter().zip(heights.iter()) {
-            if row_y + row_h > list.y + list.h {
+            if row_y >= list.y + list.h {
                 break;
             }
             let row = Rect::new(list.x, row_y, list.w, *row_h);
+            row_y += row_h;
+            if row_y <= list.y { continue; }
             let seconds_left = approvals::approval_seconds_remaining(summary.timeout_ms, *requested_at_ms, now_ms);
             for (index, approval_line) in approvals::approval_row_lines(summary, seconds_left, locale).into_iter().enumerate() {
                 let color = match approval_line.tone {
@@ -358,16 +371,18 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 ops.push(AgentApprovalPaintOp::Fill { rect, color: theme.button });
                 ops.push(AgentApprovalPaintOp::Text {
                     value: approvals::approvals_decision_label(decision, locale),
-                    x: rect.x + theme.gap_standard * 2.0,
+                    x: rect.x + theme.gap_standard,
                     y: rect.y + (rect.h + theme.font_size_small) * 0.5 - 1.0,
-                    max_w: (rect.w - theme.gap_standard * 4.0).max(1.0),
+                    max_w: (rect.w - theme.gap_standard * 2.0).max(1.0),
                     size: theme.font_size_small,
                     color: label_color,
                 });
-                ops.push(AgentApprovalPaintOp::Hit { rect, control_id: approvals::approval_decision_control_id(approval_id, decision) });
+                if let Some(visible) = rect.intersection(list) {
+                    ops.push(AgentApprovalPaintOp::Hit { rect: visible, control_id: approvals::approval_decision_control_id(approval_id, decision) });
+                }
             }
-            row_y += row_h;
         }
+        ops.push(AgentApprovalPaintOp::EndList);
         ops.push(AgentApprovalPaintOp::Clicks);
         ops
     }

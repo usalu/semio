@@ -1,0 +1,181 @@
+{
+  "format": "xlsx-sparse-xml-child-origins-v1",
+  "cases": [
+    {
+      "id": "empty",
+      "base": 0,
+      "removed": [],
+      "added": [],
+      "finalOrigins": [],
+      "originalPositions": []
+    },
+    {
+      "id": "interleaved-and-follower-replacement",
+      "base": 6,
+      "removed": [
+        1,
+        4
+      ],
+      "added": [
+        0,
+        3
+      ],
+      "finalOrigins": [
+        "a0",
+        "o0",
+        "o2",
+        "a1",
+        "o3",
+        "o5"
+      ],
+      "originalPositions": [
+        1,
+        null,
+        2,
+        4,
+        null,
+        5
+      ],
+      "followerOriginal": 3,
+      "followerFinal": 4
+    },
+    {
+      "id": "all-removed-replaced",
+      "base": 3,
+      "removed": [
+        0,
+        1,
+        2
+      ],
+      "added": [
+        0,
+        1
+      ],
+      "finalOrigins": [
+        "a0",
+        "a1"
+      ],
+      "originalPositions": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "trillion-sparse",
+      "base": 1000000000000,
+      "removed": [
+        10,
+        999999999998
+      ],
+      "added": [
+        5,
+        999999999999
+      ],
+      "finalSamples": [
+        [
+          0,
+          "o0"
+        ],
+        [
+          5,
+          "a0"
+        ],
+        [
+          6,
+          "o5"
+        ],
+        [
+          10,
+          "o9"
+        ],
+        [
+          11,
+          "o11"
+        ],
+        [
+          999999999998,
+          "o999999999999"
+        ],
+        [
+          999999999999,
+          "a1"
+        ]
+      ],
+      "originalSamples": [
+        [
+          0,
+          0
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          10,
+          null
+        ],
+        [
+          11,
+          11
+        ],
+        [
+          999999999998,
+          null
+        ],
+        [
+          999999999999,
+          999999999998
+        ]
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "base": 3,
+      "removed": [
+        1,
+        1
+      ],
+      "added": []
+    },
+    {
+      "base": 3,
+      "removed": [
+        2,
+        1
+      ],
+      "added": []
+    },
+    {
+      "base": 3,
+      "removed": [
+        3
+      ],
+      "added": []
+    },
+    {
+      "base": 3,
+      "removed": [],
+      "added": [
+        1,
+        1
+      ]
+    },
+    {
+      "base": 3,
+      "removed": [],
+      "added": [
+        3,
+        1
+      ]
+    },
+    {
+      "base": 0,
+      "removed": [],
+      "added": [
+        1
+      ]
+    }
+  ]
+}

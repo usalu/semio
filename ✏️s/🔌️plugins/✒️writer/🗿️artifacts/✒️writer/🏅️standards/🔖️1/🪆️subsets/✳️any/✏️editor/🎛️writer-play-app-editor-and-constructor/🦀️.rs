@@ -315,6 +315,7 @@ impl ArtifactEditor for WriterPlayApp {
                 WindowEngagementPossible { id: "writer-lint".into(), label: labels.lint.into(), detail: None, action: Some(writer_action("lintDocument", None)) },
                 WindowEngagementPossible { id: "writer-line-numbers".into(), label: labels.line_numbers.into(), detail: None, action: Some(writer_action("toggleLineNumbers", None)) },
             ]),
+            requested_utility: None,
         };
         let Some(window_id) = view_state.window_id.clone() else { return HashMap::new() };
         HashMap::from([(window_id, engagement)])

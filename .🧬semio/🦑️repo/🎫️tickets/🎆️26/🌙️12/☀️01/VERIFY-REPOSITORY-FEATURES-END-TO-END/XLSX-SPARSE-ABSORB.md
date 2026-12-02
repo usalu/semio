@@ -1,0 +1,19 @@
+# XML Sparse Child Diff Composition Draft
+
+The ticket draft replaces the synthetic dense mid-array with sparse origin lookups and retains authored addition ordinals. It derives a minimum synthetic length directly from sparse coordinates rather than incrementing to the largest reference. Production composer code is extracted into the isolated harness for direct comparison; simplified XML types and materialization are used for that harness.
+
+Before the duplicate-compatibility extension, the candidate matched the extracted production composer and sequential child-tree materialization across 19,480 valid two-step edits (base length zero through three, each existing child kept, removed, or modified, and at most one addition per step). Separate cases passed for authored out-of-order additions, a follower replacement, and an index near one trillion without invoking dense composition. A nested element edit also matched sequential materialization and an independent jsdom XML reference.
+
+A fifth test adds exhaustive up-to-two-addition coverage for base lengths zero through two, but its isolated rustc compile was cancelled after 63 seconds of host memory pressure; it must be rerun. The parent agent is extending and checking the candidate's behavior for duplicate removals, duplicate or clamped additions, and other malformed inputs. No compatibility claim is made for missing/conflicting targets, malformed nested modifications, arithmetic overflow or indices at `usize::MAX` without further tests. The draft is not production code and synchronous sparse sorting/indexing still needs a bounded or funded retained-work design.
+
+## Duplicate coordinates and expanded parity
+
+The revised candidate preserves the existing composer's raw removal count for synthetic length while deduplicating the actual removed positions. Addition positions preserve authored ordinals. Unique positions need no shifting, while repeated positions are normalized using only the sparse addition list, including clamping to the length at each insertion. This avoids scanning or allocating in proportion to the base worksheet. Duplicate normalization can take quadratic work in the number of additions and still needs a bounded policy before retained use.
+
+The full isolated seven-test run passed. It compared 19,480 valid two-step edits, 36,355 expanded two-addition pairs, and 1,200 duplicate or unordered coordinate pairs to the extracted current composer. The valid cases also compared materialized trees. Nested and authored-order controls passed, as did two sparse cases around index one trillion, including a clamped duplicate. The independent JS DOM reference passed on the nested case. The malformed cases compare composition output only. They do not make those diffs valid for XML publication. No watched production source changed during this check.
+
+## Production XML diff composition
+
+The live XML diff composer now keeps sparse origins for intermediate child coordinates instead of allocating an entry for each untouched position. The original captured composer and the live production implementation were compiled together in the isolated harness. All seven tests passed, including 19,480 valid two-step edits, 36,355 two-addition pairs, 1,200 duplicate/unordered coordinate pairs, nested materialization, and trillion-index cases. The independent jsdom nested reference also passed. `git diff --check` and the repository XML limits passed. A registered XML law now checks a location near the platform index limit without dense materialization. It has not yet run in the full native crate.
+
+This change affects synchronous XML composition. It does not fund preparation, authenticate a shared group, or complete the retained XLSX restore. The active scoped XLSX check sealed its input before this XML change, so its eventual verdict cannot verify this later composition change.

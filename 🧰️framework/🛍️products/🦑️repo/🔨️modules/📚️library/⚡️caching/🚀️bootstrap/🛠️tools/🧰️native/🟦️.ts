@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
-import {chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, writeFileSync} from "node:fs";
-import {open} from "node:fs/promises";
+import {chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync} from "node:fs";
+import {lstat, open, readFile, readdir, readlink, rm} from "node:fs/promises";
 import {delimiter, dirname, join, relative, sep} from "node:path";
 import {
   NATIVE_TOOLCHAINS_V1,
@@ -34,6 +34,8 @@ export type NativeToolPortV1 = Readonly<{
   run(command: string, args: readonly string[], cwd: string, signal: AbortSignal): Promise<void>;
   capture(command: string, args: readonly string[], cwd: string, signal: AbortSignal): Promise<string>;
   log(text: string): void;
+  step?(name: "download" | "extract" | "verify" | "install", total?: number): void;
+  progress?(received: number): void;
 }>;
 /** 🧾️ The receipt published next to an installed tool: who owns it, which pin it is and the digest of every executable. */
 export type NativeToolReceiptV1 = Readonly<{owner: string; identity: string; files: Readonly<Record<string, string>>}>;
@@ -43,21 +45,22 @@ type ArchiveSubjectV1 = Readonly<{tool: string; version: string; host: Toolchain
 
 const owner = "workspace:native-tools", ceiling = Object.freeze({entries: 200000, depth: 32});
 const digest = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+const digestAsync = async (path: string): Promise<string> => createHash("sha256").update(await readFile(path)).digest("hex");
 const regular = (path: string): boolean => {
   const stat = lstatSync(path);
   return stat.isFile() && !stat.isSymbolicLink();
 };
 
-/** 🛣️ Rejects a substituted directory between a path and the tools root; the ancestors of the root belong to the host, whose own links (`/var`, `/home`) are legitimate. */
+/** 🛣️ Rejects a substituted directory between a path and the tools root; the root itself and its ancestors belong to the host, whose own links (`/var`, `/home`, and the tools mount a source snapshot links into its checkout) are legitimate. */
 function plainDirectoryChain(path: string, root: string): void {
   for (let current = path; current.length >= root.length && (current === root || current.startsWith(root + sep)); current = dirname(current)) {
+    if (current === root) return;
     try {
       const stat = lstatSync(current);
       if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error(toolchainMessageV1("directory", {path: current}));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
-    if (current === root) return;
   }
 }
 
@@ -91,23 +94,23 @@ function preparedArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, environ
   return subject.binaryDirectory;
 }
 
-/** 🧪️ Walks an extracted tree under a finite ceiling and refuses a link that leaves it. */
-export function verifyExtractedTreeV1(root: string): number {
+/** 🧪️ Walks an extracted tree under a finite ceiling and refuses a link that leaves it; every call is asynchronous, so a tree of hundreds of thousands of entries on a volume under an antivirus scan never holds the event loop of the process that serves the repository. */
+export async function verifyExtractedTreeV1(root: string): Promise<number> {
   let count = 0;
-  const visit = (directory: string, depth: number): void => {
+  const visit = async (directory: string, depth: number): Promise<void> => {
     if (depth > ceiling.depth) throw new Error(toolchainMessageV1("depth", {}));
-    for (const entry of readdirSync(directory, {withFileTypes: true})) {
+    for (const entry of await readdir(directory, {withFileTypes: true})) {
       const path = join(directory, entry.name);
       if (++count > ceiling.entries) throw new Error(toolchainMessageV1("size", {}));
-      const stat = lstatSync(path);
+      const stat = await lstat(path);
       if (stat.isSymbolicLink()) {
-        const target = readlinkSync(path);
+        const target = await readlink(path);
         if (extractedLinkEscapesV1(relative(root, path), target)) throw new Error(toolchainMessageV1("link", {path: relative(root, path), target}));
-      } else if (stat.isDirectory()) visit(path, depth + 1);
+      } else if (stat.isDirectory()) await visit(path, depth + 1);
       else if (!stat.isFile()) throw new Error(toolchainMessageV1("special", {path: relative(root, path)}));
     }
   };
-  visit(root, 0);
+  await visit(root, 0);
   return count;
 }
 
@@ -116,6 +119,7 @@ async function download(subject: ArchiveSubjectV1, directory: string, port: Nati
   const {row, version, tool, host} = subject, values = {tool, version, host, bytes: row.bytes};
   if (port.offline) throw new Error(toolchainMessageV1("offline", values, port.environment));
   port.log(toolchainMessageV1("download", values, port.environment));
+  port.step?.("download", row.bytes);
   const response = await port.fetch(subject.url, signal, {sha256: row.sha256, bytes: row.bytes});
   if (!response.ok || !response.body) throw new Error(toolchainMessageV1("http", {status: response.status, url: subject.url}, port.environment));
   const archive = join(directory, row.archive), file = await open(archive, "wx"), hash = createHash("sha256"), reader = response.body.getReader();
@@ -124,6 +128,7 @@ async function download(subject: ArchiveSubjectV1, directory: string, port: Nati
     for (let read = await reader.read(); !read.done; read = await reader.read()) {
       signal.throwIfAborted();
       bytes += read.value.byteLength;
+      port.progress?.(bytes);
       if (Date.now() - reported >= 2000) {
         reported = Date.now();
         port.log(toolchainMessageV1("progress", {...values, received: bytes, percent: Math.floor(bytes * 100 / row.bytes)}, port.environment));
@@ -229,6 +234,7 @@ async function prepareArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, po
   const temporary = mkdtempSync(join(parent, ".prepare-"));
   try {
     const archive = await download(subject, temporary, port, signal), extracted = join(temporary, "extracted");
+    port.step?.("extract");
     mkdirSync(extracted);
     const extractors: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = NATIVE_TOOLCHAINS_V1.extract;
     const [program, ...template] = extractors[row.format]![port.platform]!;
@@ -243,7 +249,8 @@ async function prepareArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, po
     }
     const payload = row.prefix === "" ? extracted : join(extracted, row.prefix);
     if (!lstatSync(payload).isDirectory()) throw new Error(toolchainMessageV1("member", {...values, member: row.prefix}, port.environment));
-    verifyExtractedTreeV1(payload);
+    port.step?.("verify");
+    await verifyExtractedTreeV1(payload);
     const base = row.binaryDirectory === "." ? "" : row.binaryDirectory + "/", files: Record<string, string> = {};
     for (const name of row.binaries) {
       const path = join(payload, ...(base + name).split("/"));
@@ -256,10 +263,11 @@ async function prepareArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, po
       }
       if (!present) throw new Error(toolchainMessageV1("binary", {...values, binary: name}, port.environment));
       if (port.platform !== "win32") chmodSync(path, 0o755);
-      files[base + name] = digest(path);
+      files[base + name] = await digestAsync(path);
     }
     const main = join(payload, ...(base + row.binaries[0]!).split("/")), reported = await port.capture(main, [...subject.versionArguments], temporary, signal);
     if (!reported.includes(version)) throw new Error(toolchainMessageV1("pin", {tool, actual: reported.trim().split(/\r?\n/u)[0] ?? "", expected: version, source: subject.versionArguments.join(" ")}, port.environment));
+    port.step?.("install");
     writeFileSync(join(payload, ".toolchain.json"), JSON.stringify({owner, identity: subject.identity, files}) + "\n");
     signal.throwIfAborted();
     try {
@@ -275,7 +283,7 @@ async function prepareArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, po
     }
     return preparedArchiveV1(subject, toolsRoot, port.environment);
   } finally {
-    rmSync(temporary, {recursive: true, force: true});
+    await rm(temporary, {recursive: true, force: true, maxRetries: 3, retryDelay: 200});
   }
 }
 

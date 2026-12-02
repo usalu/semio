@@ -143,7 +143,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         result
     }
 
-    fn typed_with_original_typing(&mut self)->(semio_plugin_instance_typed_ops::typed_bundle::TypedCtx<'_,A,M,X>,&mut semio_plugin_instance_typed_ops::original_typing::OriginalTypingDispatch<A>){
+    fn typed_with_original_typing(&mut self)->(semio_plugin_instance_typed_ops::typed_bundle::TypedCtx<'_,A,M,X>,&mut semio_plugin_instance_original_typing::OriginalTypingDispatch<A>){
         (semio_plugin_instance_typed_ops::typed_bundle::TypedCtx{app:&mut *self.app,mounted_policy:self.mounted_policy,stores:&mut *self.stores,roster:&mut *self.roster,interaction:&mut *self.interaction,history:&mut *self.history,host_events:&mut *self.host_events,txn:&mut *self.txn,child_composition:&mut *self.child_composition,pending:&mut *self.pending,tools:&mut *self.tools,media:&mut *self.media,ingest:&mut *self.ingest,tool_runs:&mut *self.tool_runs,time_travel:&mut *self.time_travel,tool_machines:&mut *self.tool_machines,extension:std::marker::PhantomData::<fn()->X>},&mut *self.original_typing)
     }
 

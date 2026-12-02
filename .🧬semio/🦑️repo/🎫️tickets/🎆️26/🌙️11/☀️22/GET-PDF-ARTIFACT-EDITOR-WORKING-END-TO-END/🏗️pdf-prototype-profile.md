@@ -1,0 +1,5 @@
+# PDF Prototype Component Profile
+
+The four PDF component packages now join the existing prototype lean composition policy. A component build selected solely from these packages and the existing Space/Stdio lean entries uses the existing `component-lean` settings (`opt-level=s`, 16 codegen units, LTO off); a mixed selection containing an unlisted package retains prototype thin LTO. Release entries and settings are unchanged.
+
+Seven neutral JSON policy vectors cover each PDF package individually, the six-component PDF/Space/Stdio selection, an unlisted mixed selection, and the same six-component release selection. The existing profile test checks the actual planner and validates requests; an additional SQLite query independently checks composition selection against the authored policy. The focused planner test first failed with thin LTO before the policy change. The full profile test file then passed 16/16, 761 assertions, via `repo tools exec --light bun -- test ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧪️tests/🟦️.ts`. No Cargo build ran; linker resource use and browser performance remain for the coordinated rebuild.

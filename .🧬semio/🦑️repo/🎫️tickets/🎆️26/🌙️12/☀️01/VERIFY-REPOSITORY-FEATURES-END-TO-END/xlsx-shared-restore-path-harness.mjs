@@ -1,0 +1,4 @@
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const base=path.dirname(fileURLToPath(import.meta.url)); const source=fs.readFileSync(path.join(process.cwd(),'✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️canonical-edit/🔁️restore-shared/🦀️.rs'),'utf8');
+const start=source.indexOf('fn follower_after_anchor('); if(start<0) throw Error('follower_after_anchor not present'); let open=source.indexOf('{',start),depth=1,end=open+1;while(depth && end<source.length){if(source[end]==='{')depth++;else if(source[end]==='}')depth--;end++} if(depth)throw Error('unterminated function');
+const harness=fs.readFileSync(path.join(base,'xlsx-shared-restore-path-harness.rs'),'utf8').replace('/* SOURCE */',source.slice(start,end)); fs.mkdirSync(path.join(base,'🗑️generated'),{recursive:true});fs.writeFileSync(path.join(base,'🗑️generated/shared-restore-path-test.rs'),harness);

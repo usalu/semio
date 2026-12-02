@@ -25,7 +25,16 @@
           "appId": "cad-play",
           "computersJson": "{\"modelDefinitionIds\":[\"aec.building.energy\"],\"statComputers\":[\"energy.demand\"],\"propertyComputers\":[\"energy.heatedvolume\"],\"importProfiles\":[{\"modelDefinitionId\":\"aec.building.energy\",\"layerTypology\":{\"baseplate\":\"energy.energy.baseplate\",\"hull\":\"energy.energy.hull\",\"roof\":\"energy.energy.roof\",\"slab\":\"energy.energy.baseplate\",\"wall\":\"energy.energy.externalwall\",\"walls\":\"energy.energy.externalwall\",\"window\":\"energy.energy.windows\",\"windows\":\"energy.energy.windows\"},\"fallbackTypology\":\"energy.energy.hull\",\"preferPresentationLayers\":true,\"presentationGeometry\":\"wireframe\",\"namespacedDomain\":\"energy\"}],\"transformationAppliers\":[]}",
           "iconId": "zap",
-          "label": "AEC Building Energy",
+          "label": {
+            "native": {
+              "de": "AEC Gebäudeenergie",
+              "en": "AEC Building Energy"
+            },
+            "reuse": {
+              "de": "AEC Gebäudeenergie",
+              "en": "AEC Building Energy"
+            }
+          },
           "moduleId": "aec-building-energy"
         }
       }
@@ -52,7 +61,16 @@
           "appId": "cad-play",
           "computersJson": "{\"modelDefinitionIds\":[\"aec.building.energy\"],\"statComputers\":[\"energy.demand\"],\"propertyComputers\":[\"energy.heatedvolume\"],\"importProfiles\":[{\"modelDefinitionId\":\"aec.building.energy\",\"layerTypology\":{\"baseplate\":\"energy.energy.baseplate\",\"hull\":\"energy.energy.hull\",\"roof\":\"energy.energy.roof\",\"slab\":\"energy.energy.baseplate\",\"wall\":\"energy.energy.externalwall\",\"walls\":\"energy.energy.externalwall\",\"window\":\"energy.energy.windows\",\"windows\":\"energy.energy.windows\"},\"fallbackTypology\":\"energy.energy.hull\",\"preferPresentationLayers\":true,\"presentationGeometry\":\"wireframe\",\"namespacedDomain\":\"energy\"}],\"transformationAppliers\":[]}",
           "iconId": "zap",
-          "label": "AEC Building Energy",
+          "label": {
+            "native": {
+              "de": "AEC Gebäudeenergie",
+              "en": "AEC Building Energy"
+            },
+            "reuse": {
+              "de": "AEC Gebäudeenergie",
+              "en": "AEC Building Energy"
+            }
+          },
           "moduleId": "aec-building-energy"
         }
       }

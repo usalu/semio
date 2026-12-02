@@ -23,7 +23,7 @@ async function publish(corpus:Corpus){
  const memory=createMemoryFilePort(),store=createGenerationStoreV1({root:"/store",fs:memory.port as never,holds:async()=>true,resources:{facts:"facts"}});
  const result=await store.refresh({identity:IDENTITY,implementation:IMPLEMENTATION,membership:async()=>({digest:sha("membership"),frontier:createFrontierV1({directories:[],members:[],capturedAt:0}),changes:[]}),compute:async()=>({
   owners:corpus.owners.map(owner=>({name:owner.name,root:owner.root,kind:owner.kind,node:owner.node,edges:owner.edges,targets:Object.keys((owner.node as {targets?:object}).targets??{}),rows:[]})),
-  env:{digest:sha("environment"),rows:[]},global:{version:1,...corpus.global},
+  env:{digest:sha("environment"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:sha("environment")},rows:[]},global:{version:1,...corpus.global},
  })});
  return{store,current:result.current};
 }

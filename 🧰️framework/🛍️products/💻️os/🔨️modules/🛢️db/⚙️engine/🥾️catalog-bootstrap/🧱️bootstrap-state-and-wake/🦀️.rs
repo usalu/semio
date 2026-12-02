@@ -114,7 +114,7 @@ pub(super) enum DatabaseCatalogBootstrapDriverAuthority {
     Retry,
 }
 
-pub(super) struct DatabaseCatalogBootstrapState {
+pub struct DatabaseCatalogBootstrapState {
     pub pool: Arc<WorkerPool>,
     pub _pool_use: Arc<WorkerPoolUse>,
     pub slot: usize,

@@ -29,6 +29,7 @@ pub const STDIO_SEMIOMODEL_DOCUMENT_SCHEMA: &str = "stdio.semio.model";
 #[derive(semio_framework_value::RetireOwned, Clone, Copy, Debug, Default, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslScalar)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslReceiving))]
 pub enum SpatialKind {
     #[default]
     Site,
@@ -48,6 +49,7 @@ pub enum SpatialKind {
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct SpatialNode {
     pub id: String,
     pub kind: SpatialKind,
@@ -68,6 +70,7 @@ pub struct SpatialNode {
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslEnum)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub enum ElementClass {
     #[default]
     Wall,
@@ -90,6 +93,7 @@ pub enum ElementClass {
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslEnum)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub enum GeometryRef {
     #[default]
     None,
@@ -106,6 +110,7 @@ pub enum GeometryRef {
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslEnum)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub enum PsetValue {
     Text { value: String },
     Number { value: f64 },
@@ -115,6 +120,7 @@ pub enum PsetValue {
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct Property {
     pub key: String,
     #[dsl(statements, block)]
@@ -125,6 +131,7 @@ pub struct Property {
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct PropertySet {
     pub name: String,
     #[value(default)]
@@ -137,6 +144,7 @@ pub struct PropertySet {
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct SemioModelElement {
     pub id: String,
     #[dsl(statements, block)]
@@ -163,6 +171,7 @@ pub struct SemioModelElement {
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslEnum)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub enum RelationKind {
     #[default]
     Aggregates,
@@ -183,6 +192,7 @@ pub enum RelationKind {
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct ModelRelation {
     pub id: String,
     #[dsl(statements, block)]
@@ -198,6 +208,7 @@ pub struct ModelRelation {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[artifact_schema(id = "stdio.semio.model")]
+#[cfg_attr(feature = "owned-receiving-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct SemioModelSnapshot {
     #[state(artifact)]
     pub schema: String,

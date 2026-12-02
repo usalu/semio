@@ -34,6 +34,11 @@ pub struct RetainedTurnReceipt{pub input:RetainedTurnInput,pub spent:RetainedClo
 }
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all="camelCase",deny_unknown_fields)]
+pub struct HostEffectOrigin{pub receiver:u32,pub operation:String,pub generation:String,pub sequence:u32,pub attempt:u8}
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginDocumentTarget {
     pub document_id: String,
@@ -67,6 +72,11 @@ pub enum Effect {
     LoadDocument {
         pack: Vec<u8>,
         spr: Vec<u8>,
+    },
+    LoadOperationDocument {
+        pack: Vec<u8>,
+        spr: Vec<u8>,
+        origin: HostEffectOrigin,
     },
     OpenExternalUrl {
         url: String,

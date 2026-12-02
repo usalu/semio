@@ -5,19 +5,21 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "keysMarker", "absentMarker", "hasPrefix", "referencesMarker"],
+      "required": ["name", "keysMarker", "absentMarker", "hasPrefix", "selectionPrefix", "selectionSeparator", "referencesMarker"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
         "keysMarker": { "type": "string", "minLength": 1 },
         "absentMarker": { "type": "string", "minLength": 1 },
         "hasPrefix": { "type": "string", "minLength": 1 },
+        "selectionPrefix": { "type": "string", "minLength": 1 },
+        "selectionSeparator": { "type": "string", "minLength": 1 },
         "referencesMarker": { "type": "string", "minLength": 1 }
       },
-      "const": { "name": "generator-contracts", "keysMarker": "\u0000keys", "absentMarker": "\u0000absent", "hasPrefix": "\u0000has\u0000", "referencesMarker": "closure-references/4" }
+      "const": { "name": "generator-contracts", "keysMarker": "\u0000keys", "absentMarker": "\u0000absent", "hasPrefix": "\u0000has\u0000", "selectionPrefix": "\u0000select\u0000", "selectionSeparator": "\u0000with\u0000", "referencesMarker": "closure-references/4" }
     },
     "ReadsTree": {
       "type": "object",
-      "description": "A node is a map from a property name to a primitive (the value that was read), to a child node, to {absentMarker: true} (the property was read and absent), and holds optionally keysMarker (the own keys that were listed) and hasPrefix+name (an `in` probe and its answer).",
+      "description": "A node is a map from a property name to a primitive (the value that was read), to a child node, to {absentMarker: true} (the property was read and absent), and holds optionally keysMarker (the own keys that were listed) and hasPrefix+name (an `in` probe and its answer); the root node holds selectionPrefix+name+selectionSeparator+JSON(argument) (a named selection of the contracts and the names of the contracts it picked, in contract order) instead of the listing of every contract when the inference selected the contracts it needs.",
       "additionalProperties": true
     },
     "Head": {

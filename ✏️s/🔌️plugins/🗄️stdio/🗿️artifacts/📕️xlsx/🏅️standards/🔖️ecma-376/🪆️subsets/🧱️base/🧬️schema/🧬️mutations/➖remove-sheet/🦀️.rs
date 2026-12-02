@@ -23,10 +23,10 @@ impl protocol::MutationKind<XlsxSnapshot, XlsxMutation> for RemoveSheet {
 
 impl protocol::ColdMutationKind<XlsxSnapshot, XlsxMutation> for RemoveSheet {
     fn diff(&self, base: &XlsxSnapshot) -> protocol::MutationOutcome<XlsxDiff> {
-        plan_outcome(canonical_edit::remove_sheet_plan(base, &self.name))
+        plan_outcome(recalculation::sheet_plan(base, recalculation::SheetChange::Remove { name: self.name.clone() }, false))
     }
     fn inverse(&self, base: &XlsxSnapshot) -> Result<Vec<XlsxMutation>, semio_framework_value::ValueError> {
-        Ok(plan_inverse(canonical_edit::remove_sheet_plan(base, &self.name)))
+        Ok(plan_inverse(recalculation::sheet_plan(base, recalculation::SheetChange::Remove { name: self.name.clone() }, true)))
     }
 }
 //#endregion 🔖️Payload

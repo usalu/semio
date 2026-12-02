@@ -1,0 +1,34 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve, join } from "node:path";
+import { strict as assert } from "node:assert";
+const root = process.cwd();
+const registry = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry";
+const stageRoot = resolve(root, ".cache/b/r/m/components/stages/describe/8db025814ecfbe62070597af1dc7f6b232446dbed74118b9075899074d08f4ee");
+const runRoot = resolve(root, ".cache/b/r/m/components/runs/wsRFHnz/w/7dcd44ff430d28916e89e450");
+const manifest = "🌎️hub/🧩️compositions/🌍️gis/🧩️component/📦️packages/🦀️rust/Cargo.toml";
+const { componentStageTargetV1, settleComponentDescriptorV1 } = await import(resolve(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🧩️component-stage/🟦️.ts"));
+const { verifySemanticDescriptorPairBytesV1 } = await import(resolve(root, registry, "✅️catalog-verification/🧬️descriptor-pair/🟦️.ts"));
+const { decodeRegistryDescriptorV1 } = await import(resolve(root, registry, "🧬️schema/🟦️.ts"));
+const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+const entry = JSON.parse(readFileSync(join(stageRoot, "🧾️entry.json"), "utf8"));
+const owner = JSON.parse(readFileSync(join(runRoot, ".semio-artifact.json"), "utf8"));
+assert.equal(owner.owner, manifest);
+assert.equal(hash(readFileSync(join(runRoot, "component.wasm"))), entry.key.inputs.component);
+const jsonBytes = readFileSync(join(stageRoot, "🔣️.json")), packBytes = readFileSync(join(stageRoot, "🛂️.descriptor.semio"));
+for (const [name, bytes] of [["🔣️.json", jsonBytes], ["🛂️.descriptor.semio", packBytes]] as const) {
+  const file = entry.files.find((row: { path: string }) => row.path === name);
+  assert.equal(hash(bytes), file.sha256); assert.equal(bytes.length, file.bytes); assert.equal(hash(readFileSync(join(runRoot, name))), file.sha256);
+}
+const pair = verifySemanticDescriptorPairBytesV1(jsonBytes, packBytes);
+assert.equal(pair.pluginId, "gis"); assert.equal(pair.packageId, "semio:gis"); assert.equal(pair.role, "plugin");
+const descriptor = decodeRegistryDescriptorV1(jsonBytes) as { manifest: { apps: { id: string }[] } };
+for (const artifact of ["gismap", "gisterrain"]) for (const role of ["editor", "viewer"]) assert.ok(descriptor.manifest.apps.some(app => app.id === `s.gis.${artifact}@1/*#${role}`));
+const target = componentStageTargetV1(root, manifest);
+const before = ["🔣️.json", "🛂️.descriptor.semio"].map(name => hash(readFileSync(join(target.ownerRoot, name))));
+assert.deepEqual(["🔣️.json", "🛂️.descriptor.semio"].map(name => hash(readFileSync(join(target.ownerRoot, name)))), before);
+const drift = settleComponentDescriptorV1(root, target, { profile: "prototype", directory: runRoot }, { jsonBytes, packBytes }, "write");
+verifySemanticDescriptorPairBytesV1(readFileSync(join(target.ownerRoot, "🔣️.json")), readFileSync(join(target.ownerRoot, "🛂️.descriptor.semio")));
+assert.equal(hash(readFileSync(join(target.ownerRoot, "🔣️.json"))), hash(jsonBytes));
+assert.equal(hash(readFileSync(join(target.ownerRoot, "🛂️.descriptor.semio"))), hash(packBytes));
+console.log(`Published GIS descriptor pair; ${drift.length} changed paths; all four app roles and registry schema valid`);

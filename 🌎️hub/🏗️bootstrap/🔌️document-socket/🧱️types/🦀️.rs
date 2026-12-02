@@ -11,6 +11,7 @@ use axum::extract::ws::{Message, WebSocket};
 use semio_hub_lag_rebootstrap::{RebootstrapProgress, RebootstrapTransferControl};
 use semio_hub_ledgers::socket_grants::{SESSION_PROTOCOL_V1, SOCKET_PROTOCOL_V1};
 use futures::stream::{SplitSink, SplitStream};
+use futures::{SinkExt, StreamExt};
 use semio_hub_runtime::support::now_ms;
 
 //#region 🔖️WebSocket
@@ -140,7 +141,7 @@ pub async fn submit_admitted_batch(handle: &db::ArtifactHandle, gate: &db::secur
     let envelopes = batch.envelopes.clone();
     match handle.submit(batch, db::document::SubmitOptions { durability: db::DurabilityClass::Fsync, policy }).await {
         Ok(Ok(receipt)) => {
-            gate.record_committed(&envelopes.iter().map(|envelope| (&envelope.actor, &envelope.mutation_id)).collect::<Vec<_>>(), now_ms().max(0) as u64);
+            gate.record_committed(&db::security::DocumentLane::Root { parent: handle.document_id().await.clone() }, None, &envelopes.iter().map(|envelope| (&envelope.actor, &envelope.mutation_id)).collect::<Vec<_>>(), now_ms().max(0) as u64);
             let frontier = engine_frontier_to_wire(&receipt.frontier, group_id.unwrap_or_else(|| receipt.command_id.0.clone()));
             let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Received, AckStage::Persisted, AckStage::Applied { outcome: Box::new(ApplyOutcome::Accepted) }], frontier: frontier.clone() };
             let advanced = committed_before.is_some_and(|before| receipt.frontier.commit_seq > before);
@@ -164,7 +165,7 @@ pub async fn submit_admitted_batch(handle: &db::ArtifactHandle, gate: &db::secur
 /// command-kind granularity inside one document is not this wave's concern.
 pub async fn admit_writes(gate: &db::security::SecurityGate, principal: &db::security::Principal, tenant: &db::security::TenantId, document: &ProtocolArtifactId, envelopes: &[MutationEnvelope], physical_ms: u64) -> Result<(), db::DbError> {
     let commands: Vec<(&ActorId, &protocol::MutationId)> = envelopes.iter().map(|envelope| (&envelope.actor, &envelope.mutation_id)).collect();
-    gate.admit_commands(principal, tenant, document, "write", &commands, physical_ms).await
+    gate.admit_commands(principal, tenant, document, &db::security::DocumentLane::Root { parent: document.clone() }, None, "write", &commands, physical_ms).await
 }
 
 /// 🪣️ A document socket's DoS budget, in commands: its capacity is the document backbone's declared

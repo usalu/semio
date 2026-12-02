@@ -84,10 +84,11 @@ fn checkpoint_restart_transient_close_retains_the_exact_store_until_granted() {
 /// arguments the WIT bridge instantiates.
 fn reactor_turn_future_bytes() -> usize {
     let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
+    let turn_state = std::pin::pin!(semio_plugin_reactor_turn::ReactorTurnState::new());
     let budget = Budget::from_retained(semio_plugin_testing_laws::artifact_app_laws::fixture_retained_turn(), 64, 16, 65536, 16);
     let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
     let mut context = semio_plugin_testing_laws::artifact_app_laws::fixture_step_context();
-    let future = semio_plugin_reactor_turn::poll_kernel(&runtime, &mut None, &mut None, None, budget, &mut identity, &mut context);
+    let future = semio_plugin_reactor_turn::poll_kernel(&runtime, turn_state.as_ref(), &mut None, &mut None, None, budget, &mut identity, &mut context);
     let bytes = size_of_val(&future);
     drop(future);
     bytes

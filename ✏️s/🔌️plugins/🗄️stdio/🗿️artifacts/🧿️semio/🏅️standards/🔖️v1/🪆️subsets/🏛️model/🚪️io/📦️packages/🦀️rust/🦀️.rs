@@ -65,3 +65,7 @@ pub mod viewer {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../🧪️tests/🔬️bind-genesis/🦀️.rs"]
+mod bind_genesis_tests;

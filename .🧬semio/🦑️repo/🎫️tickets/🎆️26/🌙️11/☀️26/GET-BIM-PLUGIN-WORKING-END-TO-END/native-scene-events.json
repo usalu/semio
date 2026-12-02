@@ -1,0 +1,318 @@
+[
+  {
+    "name": "verified",
+    "events": [
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "request",
+        "page": 1,
+        "bytes": 0
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "page",
+        "page": 1,
+        "bytes": 5
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "clear",
+        "page": 0,
+        "bytes": 5
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "verified",
+        "page": 0,
+        "bytes": 5
+      },
+      {
+        "event": "ready",
+        "window": "w1",
+        "generation": 7
+      }
+    ],
+    "expected": true
+  },
+  {
+    "name": "missing-clear",
+    "events": [
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "request",
+        "page": 1,
+        "bytes": 0
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "page",
+        "page": 1,
+        "bytes": 5
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "verified",
+        "page": 0,
+        "bytes": 5
+      },
+      {
+        "event": "ready",
+        "window": "w1",
+        "generation": 7
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "wrong-page",
+    "events": [
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "request",
+        "page": 2,
+        "bytes": 0
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "page",
+        "page": 1,
+        "bytes": 5
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "clear",
+        "page": 0,
+        "bytes": 5
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "verified",
+        "page": 0,
+        "bytes": 5
+      },
+      {
+        "event": "ready",
+        "window": "w1",
+        "generation": 7
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "missing-ready",
+    "events": [
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "request",
+        "page": 1,
+        "bytes": 0
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "page",
+        "page": 1,
+        "bytes": 5
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "clear",
+        "page": 0,
+        "bytes": 5
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "verified",
+        "page": 0,
+        "bytes": 5
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "wrong-owner",
+    "events": [
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "request",
+        "page": 1,
+        "bytes": 0
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "aaaaaaaaaaaaaaaa",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "page",
+        "page": 1,
+        "bytes": 5
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "clear",
+        "page": 0,
+        "bytes": 5
+      },
+      {
+        "window": "w1",
+        "generation": 7,
+        "lane": "meshes",
+        "segment": 0,
+        "owner": "0123456789abcdef",
+        "digest": "fedcba9876543210",
+        "segmentBytes": 5,
+        "hash": "1111111111111111",
+        "total": 5,
+        "event": "verified",
+        "page": 0,
+        "bytes": 5
+      },
+      {
+        "event": "ready",
+        "window": "w1",
+        "generation": 7
+      }
+    ],
+    "expected": false
+  }
+]

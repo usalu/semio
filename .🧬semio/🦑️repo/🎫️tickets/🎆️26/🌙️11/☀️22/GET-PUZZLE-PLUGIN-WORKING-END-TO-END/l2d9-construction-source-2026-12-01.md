@@ -1,0 +1,5 @@
+# Construction Source Law
+
+The focused test first reproduced the prior failure: the source assertion expected `min(issued_fuel)`, while the fixture caller now uses the smaller of Source remaining fuel and issued fuel minus measured original work. It also debits the corresponding amount from renewed lifetime fuel. The existing JSON Patch stock and work-loan scenarios passed before the source assertion. The law now checks the current measured-work and lifetime-debit expressions and exercises a distinguishing numerical case through JSON Patch: issued 20, Source remaining 12, measured work 13 yields remaining 7 and lifetime 27 from 40. No source production behavior was changed.
+
+The five source files were rechecked through Bun in two batches: 5 passed in each, 10 total, zero failures. A single combined invocation was SIGKILLed with exit 137 after the first five passed; the two subsequent batches both exited successfully. These source and fixture checks do not execute the Rust caller; no native build was run.

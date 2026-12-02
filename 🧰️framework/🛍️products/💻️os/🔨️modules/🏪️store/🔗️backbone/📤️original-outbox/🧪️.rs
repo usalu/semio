@@ -88,7 +88,15 @@ fn original_local_queue_donation_preserves_pages_and_all_denied_axes() {
     let pattern = law["pattern"].as_array().unwrap();
     let bytes: Vec<_> = (0..law["bytes"].as_u64().unwrap() as usize)
         .map(|i| pattern[i % pattern.len()].as_u64().unwrap() as u8).collect();
-    for (memory, prefix) in [(true, 0), (true, 2), (false, 0), (false, 2)] {
+    for (memory, prefix, member) in [true, false].into_iter()
+        .flat_map(|memory| [0, 2].into_iter().flat_map(move |prefix| [false, true].into_iter().map(move |member| (memory, prefix, member)))) {
+        let expected = &law["memberLane"];
+        let mut lane = member.then(|| OriginalBackboneMemberLane {
+            owner: expected["owner"].as_str().unwrap().into(),
+            slot: expected["slot"].as_str().unwrap().into(),
+            child_id: expected["childId"].as_str().unwrap().into(),
+        });
+        let lane_pointer = lane.as_ref().map(|lane| lane.owner.as_ptr());
         let mut source = OriginalBackboneOutbox::default();
         let queue = Arc::new(Mutex::new(VecDeque::new()));
         let wakes = Arc::new(AtomicUsize::new(0));
@@ -116,7 +124,10 @@ fn original_local_queue_donation_preserves_pages_and_all_denied_axes() {
         let d = source.append_demands().unwrap();
         observed(|| ((), source.append_reserved(&mut payload, fund(d)).unwrap().unwrap()));
         loop {
-            let d = source.channel_demands(&queue.lock().unwrap()).unwrap().unwrap();
+            let d = {
+                let queue = queue.lock().unwrap();
+                if member { source.member_channel_demands(&queue) } else { source.channel_demands(&queue) }.unwrap().unwrap()
+            };
             for axis in 0..5 {
                 let mut grant = fund(d);
                 let limit = match axis {
@@ -126,15 +137,19 @@ fn original_local_queue_donation_preserves_pages_and_all_denied_axes() {
                 if *limit == 0 { continue; }
                 *limit -= 1;
                 crate::test_effect::funded(grant, |e| observed(|| {
-                    assert!(endpoint.send_original(&mut source, e).unwrap().is_none());
+                    let result = if member { endpoint.send_original_member(&mut source, &mut lane, e) }
+                        else { endpoint.send_original(&mut source, e) };
+                    assert!(result.unwrap().is_none());
                     assert_eq!(e.performed_work(), 0);
                     ((), Default::default())
                 }));
                 assert_eq!(source.front().unwrap().retained_bytes().backing_ptr(0).unwrap(), pointer);
                 assert_eq!(queue.lock().unwrap().len(), prefix);
+                assert_eq!(lane.as_ref().map(|lane| lane.owner.as_ptr()), lane_pointer);
             }
             let moved = crate::test_effect::funded(fund(d), |e| observed(|| {
-                let result = endpoint.send_original(&mut source, e).unwrap().unwrap();
+                let result = if member { endpoint.send_original_member(&mut source, &mut lane, e) }
+                    else { endpoint.send_original(&mut source, e) }.unwrap().unwrap();
                 assert_eq!(e.performed_work(), 1);
                 result
             }));
@@ -144,7 +159,18 @@ fn original_local_queue_donation_preserves_pages_and_all_denied_axes() {
         assert_eq!(source.len(), 0);
         let mut queue = queue.lock().unwrap();
         assert_eq!(queue.len(), prefix + 1);
-        let Some(BackboneMessage::Mutations { envelopes }) = queue.back() else { panic!("queue owns its mutation message"); };
+        assert!(lane.is_none());
+        let envelopes = match (member, queue.back()) {
+            (false, Some(BackboneMessage::Mutations { envelopes })) => envelopes,
+            (true, Some(BackboneMessage::Member { owner, slot, child_id, envelopes })) => {
+                assert_eq!(owner, expected["owner"].as_str().unwrap());
+                assert_eq!(slot, expected["slot"].as_str().unwrap());
+                assert_eq!(child_id, expected["childId"].as_str().unwrap());
+                assert_eq!(Some(owner.as_ptr()), lane_pointer);
+                envelopes
+            }
+            _ => panic!("queue owns its mutation message in the exact lane"),
+        };
         assert_eq!(envelopes.retained_bytes().backing_ptr(0).unwrap(), pointer);
         assert_eq!(envelopes.to_vec_owner(), bytes);
         let mut owner = crate::backbone_retirement::ArtifactStoreBackboneRetirement::from_queue(std::mem::take(&mut *queue));

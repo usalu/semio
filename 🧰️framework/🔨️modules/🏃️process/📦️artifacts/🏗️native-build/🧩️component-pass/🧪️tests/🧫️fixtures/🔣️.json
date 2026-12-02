@@ -57,6 +57,7 @@
       "keepGoingMilliseconds": 1100,
       "cases": [
         {"name":"edited primary span","changed":true,"primary":true,"retired":true,"attempts":2},
+        {"name":"edited primary span pair","packages":["seal-a","seal-b"],"changed":true,"primary":true,"retired":true,"attempts":2},
         {"name":"unchanged primary span","changed":false,"primary":true,"retired":false,"attempts":1},
         {"name":"edited secondary span","changed":true,"primary":false,"retired":false,"attempts":2}
       ]
@@ -1139,7 +1140,7 @@
               "comp-a",
               "comp-b"
             ],
-            "bytes": 620,
+            "bytes": 615,
             "measured": false
           }
         ]
@@ -1161,7 +1162,7 @@
             "packages": [
               "comp-b"
             ],
-            "bytes": 570,
+            "bytes": 565,
             "measured": false
           }
         ]
@@ -1206,6 +1207,7 @@
     ],
     "footprints": {
       "quantile": 0.95,
+      "poolQuantile": 0.5,
       "bounds": {
         "library": 1000,
         "component": 5000,

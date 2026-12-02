@@ -7,7 +7,7 @@ import { TreeStatusAnnouncement } from "../../🧱️elements/🗣️Interpreter
 afterEach(cleanup);
 
 describe("transient notices announce by severity and name their close button", () => {
-  const notice = (kind: "info" | "warning" | "error") => ({ message: "Disk is full", kind, code: "x" });
+  const notice = (kind: "info" | "warning" | "error", id = 1) => ({ id, message: "Disk is full", kind, code: "x" });
 
   it("uses assertive alerts for errors and warnings and polite status for info", () => {
     for (const kind of ["error", "warning"] as const) {
@@ -24,6 +24,16 @@ describe("transient notices announce by severity and name their close button", (
     render(<TransientNotice notice={notice("error")} closeLabel="Close" onClose={() => { closed += 1; }} />);
     fireEvent.click(screen.getByRole("button", { name: "Close: Disk is full" }));
     expect(closed).toBe(1);
+  });
+
+  it("announces a repeated identical refusal as a new live region", () => {
+    const view = render(<TransientNotice notice={notice("error", 1)} closeLabel="Close" onClose={() => undefined} />);
+    const first = screen.getByRole("alert");
+    view.rerender(<TransientNotice notice={notice("error", 2)} closeLabel="Close" onClose={() => undefined} />);
+    const second = screen.getByRole("alert");
+    expect(second).not.toBe(first);
+    expect(second.textContent).toBe(first.textContent);
+    expect(second.getAttribute("aria-live")).toBe("assertive");
   });
 });
 

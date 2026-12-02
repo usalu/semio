@@ -15,7 +15,7 @@ import {authorizeCapabilityV1,createRootKeyV1,verifyCapabilityV1} from "../../�
 import {keepRootKeyV1} from "../../📨️protocol/🔑️capability/🛟️keeper/🟨️.mjs";
 import {workspaceIdV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {BusyErrorV1,createGovernorV1} from "../🚦️governor/🟨️.mjs";
-import {failureRefusalV1,serviceRouteV1} from "../🧯️failure/🟨️.mjs";
+import {failureRefusalV1,serviceRouteV1,settleFailureMirrorV1} from "../🧯️failure/🟨️.mjs";
 import {createIndexPoolV1} from "./🧊️pool/🟨️.mjs";
 import {planRetentionV1} from "./🧹️retention/🟨️.mjs";
 import {boundedCacheStatsV1} from "../../../🧊️bounded/🟨️.mjs";
@@ -77,6 +77,20 @@ export function olderBusyServiceV1({directory,tag,since,identity,alive:exists=al
   }
  }catch{}
  return undefined;
+}
+
+/** 🔭️ Every live service of this workspace, whatever its implementation, state directory or stage: each descriptor of the runtime directory whose identity names `root` and whose process lives with the start time it recorded (a reused pid is none), a service that is `stopping` or draining included, newest first. `repo service host status` and `stop` act on this list, not only on the service of the implementation the caller computed, so a generation that is superseded, draining or stuck is found and ended too.
+ * @see ../../⌨️command/🌐️host/🟨️.mjs */
+export function liveServicesV1({directory,root,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory)}){
+ const found=[];
+ try{
+  for(const name of list()){
+   if(!/^host-[0-9a-f]{12}\.json$/u.test(name))continue;
+   let other;try{other=read(name);}catch{continue;}
+   if(other?.identity?.root===root&&Number.isSafeInteger(other.pid)&&other.pid>1&&exists(other.pid,other.startMs))found.push({pid:other.pid,implementation:String(other.implementation??""),startedAt:Number(other.startedAt)||0,busy:Number(other.busy)||0,stopping:other.stopping===true,endpoint:String(other.endpoint??"")});
+  }
+ }catch{}
+ return found.sort((left,right)=>right.startedAt-left.startedAt);
 }
 
 /** 🧬️ The live service generations of this checkout, newest first: every descriptor of the runtime directory with this identity whose process lives and that is not stopping, with its implementation and whether it still holds plans (`busy`). A client that wants a new generation while `generations` of them live rides the newest instead (see `settleHostImplementationV1`), so at most that many services share the host.
@@ -273,6 +287,7 @@ export function createHostServiceV1(options){
     else if(reason?.code==="handover")await refuse(connection,frame.id,"handover","host-service-handover",{reason:String(reason.reason)},"later");
     else await refuse(connection,frame.id,"shutdown","shutdown",{},"never");
    }else{
+    await settleFailureMirrorV1();
     const failure=failureRefusalV1(error,{streak:failureStreak,sameCauseMaximum:policy.sliceRestartSameCauseMaximum,log,logPath:runtime.log,root:options.access?.root??process.cwd(),platform:options.access?.platform,home:options.access?.home});
     await refuse(connection,frame.id,failure.code,failure.key,failure.fields,failure.retry);
     if(failure.key==="access-denied")void drainAndExit("access-denied");

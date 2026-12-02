@@ -32,7 +32,7 @@ import { useCadLabelText, useCadReplLabels } from "../🗣️labels/🟦️.ts";
 import { type SelectionTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
 import { type SpatialKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { primaryAttributeSelectionTarget } from "../../🎬️actions/🧲️selection-targets/🟦️.ts";
-import { cadFieldClass, ENUM_FIELD_NONE_VALUE } from "../🎨️style/🟦️.ts";
+import { cadFieldClass } from "../🎨️style/🟦️.ts";
 
 // #region 🪩️Repl
 export interface SelectionAttributesPaneProps {
@@ -104,17 +104,13 @@ export function SelectionAttributesPane({ model, activeModelDefinitionId, select
             current,
             <Select
               id={`cad.attribute.${defn.id}`}
-              value={typeof current === "string" ? current : ENUM_FIELD_NONE_VALUE}
-              onValueChange={(value) => {
-                if (value === ENUM_FIELD_NONE_VALUE) clearField(defn);
-                else setField(defn, value);
-              }}
+              value={typeof current === "string" ? current : ""}
+              onValueChange={(value) => setField(defn, value)}
             >
               <SelectTrigger className={`${cadFieldClass} flex-1`}>
-                <SelectValue />
+                <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ENUM_FIELD_NONE_VALUE}>—</SelectItem>
                 {options.map((option) => (
                   <SelectItem key={option} value={option}>
                     {option}

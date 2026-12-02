@@ -11,8 +11,11 @@
         "DRAWING_SVG_TOOL_IDS",
         "DRAWING_EXPORT_TOOL_IDS"
       ],
-      "source": "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-      "manifestSource": "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+      "sources": [
+        "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+        "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/🦀️.rs"
+      ],
       "routes": [
         {
           "id": "canvasPointerDown",

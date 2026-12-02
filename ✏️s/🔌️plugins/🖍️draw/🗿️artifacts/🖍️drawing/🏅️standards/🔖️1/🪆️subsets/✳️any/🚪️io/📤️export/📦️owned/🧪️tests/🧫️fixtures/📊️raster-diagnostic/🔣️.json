@@ -1,0 +1,1 @@
+{"interval":4096,"turns":[{"phase":"path","work":3,"semantic":2,"silent":false},{"phase":"path","work":0,"semantic":0,"silent":true},{"phase":"compositing","work":7,"semantic":6,"silent":false},{"phase":"compositing","work":2,"semantic":2,"silent":false}],"expected":{"callbacks":4,"work":12,"semantic":10,"silent":1,"emittedAt":[1,3]}}

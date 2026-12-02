@@ -4,7 +4,7 @@ use std::sync::Arc;
 use semio_hub_inference::command::CanonicalInferenceCommandV1;
 use semio_hub_inference_binding::{ComposedMapCommitBindingV1, MapBindingRefusalV1};
 use directory::os_directory::DocumentScope;
-use semio_hub_inference_runtime_contract::{GisMapApprovalCommitErrorV1, GisMapApprovalRequestTokenV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentStoresV1, GisMapDocumentWriteAuthorityV1, GisMapDocumentWriteLeaseV1, GisMapDrawingStoreV1, GisMapParentSnapshotV1, GisMapParentStoreV1, GisMapValueStoreV1, InferenceMapBaseV1, approval_mutation_id, document_key, gis_map_storage_refusal, record_prepare_conflict};
+use semio_hub_inference_runtime_contract::{GisMapApprovalCommitErrorV1, GisMapApprovalRequestTokenV1, GisMapAssemblyV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentStoresV1, GisMapDocumentWriteAuthorityV1, GisMapDrawingStoreV1, GisMapParentSnapshotV1, GisMapParentStoreV1, GisMapValueStoreV1, InferenceMapBaseV1, approval_mutation_id, document_key, gis_map_storage_refusal, record_prepare_conflict};
 use semio_hub_inference::wal::InferenceDocumentFenceV1;
 use crate::{RetainedGisMapApprovalCommitterV1, RetainedGisMapDocumentStateV1};
 use semio_hub_inference::sha256;
@@ -189,10 +189,9 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
     pub(super) fn build_assembly(
         &self,
         mut owners: GisMapDocumentStoresV1<B>,
-        identity: GisMapCommitIdentityV1,
+        identity: &GisMapCommitIdentityV1,
         snapshot: &GisMapParentSnapshotV1<B>,
-        document_write: GisMapDocumentWriteLeaseV1,
-    ) -> Result<RetainedGisMapDocumentStateV1<B>, (GisMapApprovalCommitErrorV1, GisMapDocumentStoresV1<B>)> {
+    ) -> Result<(GisMapAssemblyV1<B>, GisMapDocumentStoresV1<B>), (GisMapApprovalCommitErrorV1, GisMapDocumentStoresV1<B>)> {
         use directory::os_store::durable_group::{DurableOwnedMapMemberAdmissionV1, DurableOwnedThreeStoreMapAssemblyV1};
         let work = match &identity.operation {
             GisMapCommitOperationV1::Approval => B::approval_work(snapshot, &identity.job_id),
@@ -220,9 +219,6 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
             Ok(operations) => operations,
             Err(error) => return Err((error, owners)),
         };
-        let parent = owners.parent.take().expect("mounted Map owner retains parent Store");
-        let drawing = owners.drawing.take().expect("mounted Map owner retains drawing Store");
-        let value = owners.value.take().expect("mounted Map owner retains value Store");
         let (parent_mutation, drawing_mutation, value_mutation) = match &identity.operation {
             GisMapCommitOperationV1::Approval => (work.parent, work.drawing, work.value),
             GisMapCommitOperationV1::Undo { .. } => {
@@ -232,16 +228,15 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 (work.parent_inverse.into_iter().next().expect("one parent inverse"), work.drawing_inverse.into_iter().next().expect("one drawing inverse"), work.value_inverse.into_iter().next().expect("one value inverse"))
             }
         };
-        let parent_admission = DurableOwnedMapMemberAdmissionV1::new(operations[0], parent.generation_now(), parent.content_revision_now(), identity.actor.clone(), parent_mutation);
-        let drawing_admission = DurableOwnedMapMemberAdmissionV1::new(operations[1], drawing.generation_now(), drawing.content_revision_now(), identity.actor.clone(), drawing_mutation);
-        let value_admission = DurableOwnedMapMemberAdmissionV1::new(operations[2], value.generation_now(), value.content_revision_now(), identity.actor.clone(), value_mutation);
+        let parent = owners.parent.take().expect("mounted Map owner retains parent Store");
+        let drawing = owners.drawing.take().expect("mounted Map owner retains drawing Store");
+        let value = owners.value.take().expect("mounted Map owner retains value Store");
+        let actor: directory::__value::SharedUtf8 = identity.actor.clone().into();
+        let parent_admission = DurableOwnedMapMemberAdmissionV1::new(operations[0], parent.generation_now(), parent.content_revision_now(), actor.clone(), parent_mutation);
+        let drawing_admission = DurableOwnedMapMemberAdmissionV1::new(operations[1], drawing.generation_now(), drawing.content_revision_now(), actor.clone(), drawing_mutation);
+        let value_admission = DurableOwnedMapMemberAdmissionV1::new(operations[2], value.generation_now(), value.content_revision_now(), actor, value_mutation);
         let sink = owners.handle.durable_group_journal_sink(identity.journal_now_ms);
-        let handle = owners.handle;
-        let scope = owners.scope;
-        let generation = owners.generation;
-        let fence = owners.fence;
-        Ok(RetainedGisMapDocumentStateV1::Assembly {
-            owner: DurableOwnedThreeStoreMapAssemblyV1::new(
+        Ok((DurableOwnedThreeStoreMapAssemblyV1::new(
                 parent,
                 drawing,
                 value,
@@ -252,14 +247,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 B::drawing_preparation_factory(format!("{}:drawing", identity.mutation_id), identity.timestamp),
                 B::value_preparation_factory(format!("{}:value", identity.mutation_id), identity.timestamp),
                 sink,
-            ),
-            handle,
-            scope,
-            generation,
-            identity,
-            document_write,
-            fence,
-        })
+        ), owners))
     }
 
     pub(super) fn restored_stores(

@@ -43,13 +43,14 @@ fn describe<PA: PluginApp>(bundle: Result<Plugin<PA>, PluginAssemblyError>) -> P
     semio_framework_value::FromValue::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).expect("descriptor bytes")).expect("strict descriptor")
 }
 
-/// 📦️ The stdio component and its nine family components.
-const PACKAGE_IDS: [&str; 10] = ["stdio", "stdio-image", "stdio-media", "stdio-cad", "stdio-bim", "stdio-mesh", "stdio-pdf", "stdio-office", "stdio-semio", "stdio-binary"];
+/// 📦️ The stdio component and its ten family components.
+const PACKAGE_IDS: [&str; 11] = ["stdio", "stdio-text", "stdio-image", "stdio-media", "stdio-cad", "stdio-bim", "stdio-mesh", "stdio-pdf", "stdio-office", "stdio-semio", "stdio-binary"];
 
 /// 🎁️ Assembles and describes one stdio package by id.
 fn shipped(id: &'static str) -> ShippedPackage {
     let (manifest, descriptor) = match id {
         "stdio" => (include_str!("../../🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_router::plugin())),
+        "stdio-text" => (include_str!("../../🧩️extensions/🔤️text/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_text::plugin())),
         "stdio-image" => (include_str!("../../🧩️extensions/🖼️image/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_image::plugin())),
         "stdio-media" => (include_str!("../../🧩️extensions/🎵️media/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_media::plugin())),
         "stdio-cad" => (include_str!("../../🧩️extensions/🛠️cad/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_cad::plugin())),

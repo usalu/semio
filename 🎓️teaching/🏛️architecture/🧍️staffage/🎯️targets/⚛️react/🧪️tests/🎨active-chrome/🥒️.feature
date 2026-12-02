@@ -28,3 +28,7 @@ Feature: Active chrome uses the design system
     Given a desktop reader has opened the asset catalog
     Then the home, back and page links are adjacent cells in the same row
     And the active page remains identified as current
+  Scenario: Searching the catalog
+    Given the All assets page
+    Then its filter search is the only archive search field
+    And the search shortcut focuses that field

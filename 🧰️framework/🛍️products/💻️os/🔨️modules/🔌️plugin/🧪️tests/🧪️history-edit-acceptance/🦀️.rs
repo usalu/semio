@@ -107,7 +107,7 @@ mod acceptance_policy_pump_and_drive;
 pub use acceptance_policy_pump_and_drive::{assert_latest_history_preview, assert_mounted_history_overwrite};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use acceptance_policy_pump_and_drive::{
-    acceptance_close, acceptance_context, acceptance_drive, acceptance_head, acceptance_meta, acceptance_policy,
+    acceptance_close, acceptance_close_after, acceptance_context, acceptance_drive, acceptance_head, acceptance_meta, acceptance_policy,
     acceptance_pump, acceptance_seeded, acceptance_verb, with_acceptance_caller,
 };
 

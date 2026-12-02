@@ -11,6 +11,8 @@
 //! capability metadata (audit Phase 0/1) instead of silently mixing exact analytic results with
 //! tessellate-then-rebuild mesh approximations under one undifferentiated `Result`.
 
+extern crate semio_framework_value_derive as value_derive;
+
 #[path="🧭️revolution-distance/🦀️.rs"]
 mod revolution_distance;
 pub use revolution_distance::frustum_signed_distance;

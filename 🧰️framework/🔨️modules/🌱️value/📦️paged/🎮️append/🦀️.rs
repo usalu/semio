@@ -75,9 +75,10 @@ impl PagedUtf8AppendCursor {
         let mut end=self.position.saturating_add(PAGED_UTF8_CHUNK_BYTES).min(source.len());while !source.is_char_boundary(end){end-=1}let mut bytes=Vec::new();if let Some(effect)=effect.as_deref_mut(){*effect.actual()=Some(0)}if bytes.try_reserve_exact(end-self.position).is_err(){return crate::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::AllocationFailed,"native UTF-8 append chunk allocation failed")),work:1}}let capacity=bytes.capacity();if let Some(effect)=effect{*effect.actual()=Some(capacity)}self.bytes=Some(bytes);self.end=end;let p=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:capacity,..Default::default()};if capacity>grant.maximum_capacity_bytes{return crate::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native UTF-8 append allocator exceeded its admitted chunk").with_retained_progress(p)),work:1}}crate::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(p)),work:1}
     }
     pub fn begin_close(&mut self) -> bool { if self.closing { return false; } self.closing = true; self.close_faulted = false; true }
+    pub fn close_started(&self) -> bool { self.closing }
     fn close_demands(&self,body:usize)->Result<crate::RetirementDemand,ValueError>{
         if !self.controlled_close.is_empty(){return self.controlled_close.demands(body)}if self.pending.is_some(){return self.controlled_close.next_owner_demands::<String>(true,&None,body)}if self.bytes.is_some(){return self.controlled_close.next_owner_demands::<Vec<u8>>(true,&None,body)}
-        Ok(crate::RetirementDemand {depth:usize::from(!self.terminal_is_empty()),..Default::default()})
+        Ok(crate::RetirementDemand {copy_bytes:if self.terminal_is_empty(){0}else{2*size_of::<Option<(usize,usize)>>() + size_of::<Option<&'static str>>()},depth:usize::from(!self.terminal_is_empty()),..Default::default()})
     }
     /// 🧮️ Reads the exact next pending chunk or metadata movement.
     pub fn next_close_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(self.close_demands(0)?.copy_bytes)}
@@ -104,10 +105,11 @@ impl PagedUtf8AppendCursor {
             return crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome { result: turn.result.and_then(|step|step.map(|s|RetainedCloneStep::Progress(s.progress())).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "native UTF-8 append retirement omitted its retained pending chunk"))).map_err(Into::into), work: turn.work });
         }
         if self.bytes.is_some(){let turn=self.controlled_close.begin_granted(&mut self.bytes,effect);return crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome{result:turn.result.map(|s|RetainedCloneStep::Progress(s.unwrap_or(RetainedCloneStep::Progress(Default::default())).progress())).map_err(Into::into),work:turn.work});}
+        match effect.performed(1) { Ok(true)=>{}, Ok(false)=>return crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}), Err(error)=>return crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome{result:Err(error.into()),work:0}) }
         self.source = None;
         self.destination = None;
         self.advance_fault = None;
-        crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome { result: Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, ..Default::default() })), work: 1 })
+        crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome { result: Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes:demand.copy_bytes, ..Default::default() })), work: 1 })
     }
 
     pub fn terminal_is_empty(&self) -> bool { self.closing && self.source.is_none() && self.destination.is_none() && self.pending.is_none() && self.bytes.is_none() && self.advance_fault.is_none() && self.controlled_close.is_empty() }

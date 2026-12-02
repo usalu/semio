@@ -1,0 +1,13 @@
+"""🧊 Front-loading washer on a shipping pallet"""
+from plant_studio import Plant
+s=Plant("used-washing-machine","enamelled-steel-aged","door-glass","🔌️appliances")
+s.cut("""
+crystal pallet pallet D@pallet-softwood|-.40 .4 0 .144 -.3 .3 .022 .16|-.40 .4 0 .144 -.3 .3 .028 .16|-.40 .4 0 .144 -.3 .3 .035 .16|-.40 .4 0 .144 -.3 .3 .041 .16
+crystal cabinet cabinet H|-.336 .29 .144 .994 -.3 .3 .024 .17|-.336 .29 .144 .994 -.3 .3 .033 .17|-.336 .29 .144 .994 -.3 .3 .042 .17|-.336 .29 .144 .994 -.3 .3 .052 .17
+crystal cabinet control L|.262 .29 .853 .974 -.283 .283 .01 .17|.262 .29 .853 .974 -.283 .283 .01 .17|.262 .29 .853 .974 -.283 .283 .01 .17|.262 .29 .853 .974 -.283 .283 .01 .17
+crystal cabinet status C|.277 .292 .891 .944 .061 .204 .006 .19|.277 .292 .891 .944 .061 .204 .006 .19|.277 .292 .891 .944 .061 .204 .006 .19|.277 .292 .891 .944 .061 .204 .006 .19
+cross door gasket D|-.012 .027 -.018 -.065 -.06 -.152 -.152 -.168 -.292 -.141 -.357 -.074 -.374 .026 -.332 .121 -.253 .17 -.12 .165 -.031 .114 .009 .04|-.012 .027 -.018 -.065 -.06 -.152 -.152 -.168 -.292 -.141 -.357 -.074 -.374 .026 -.332 .121 -.253 .17 -.12 .165 -.031 .114 .009 .04|-.012 .027 -.018 -.065 -.06 -.152 -.152 -.168 -.292 -.141 -.357 -.074 -.374 .026 -.332 .121 -.253 .17 -.12 .165 -.031 .114 .009 .04|-.012 .027 -.018 -.065 -.06 -.152 -.152 -.168 -.292 -.141 -.357 -.074 -.374 .026 -.332 .121 -.253 .17 -.12 .165 -.031 .114 .009 .04
+cross door window V|.008 .033 -.014 -.057 -.069 -.132 -.177 -.149 -.282 -.112 -.333 -.04 -.331 .043 -.27 .114 -.166 .146 -.078 .121 -.022 .061|.008 .033 -.014 -.057 -.069 -.132 -.177 -.149 -.282 -.112 -.333 -.04 -.331 .043 -.27 .114 -.166 .146 -.078 .121 -.022 .061|.008 .033 -.014 -.057 -.069 -.132 -.177 -.149 -.282 -.112 -.333 -.04 -.331 .043 -.27 .114 -.166 .146 -.078 .121 -.022 .061|.008 .033 -.014 -.057 -.069 -.132 -.177 -.149 -.282 -.112 -.333 -.04 -.331 .043 -.27 .114 -.166 .146 -.078 .121 -.022 .061
+turn drum drum L@stainless-steel|1 0 .206 .019 .231 .308 .229 .33 .212|1 0 .206 .019 .231 .308 .229 .33 .212|1 0 .206 .019 .231 .308 .229 .33 .212|1 0 .206 .019 .231 .308 .229 .33 .212
+""")
+s.finish(["Front-loading washer on a shipping pallet","Frontlader auf Versandpalette","Round front door under a slim control shelf","Runde Fronttür unter einer schmalen Bedienblende"],[["Layered porthole and drum","Geschichtetes Bullauge und Trommel","Button labels","Tastenbeschriftung"],["Distinct pallet and top","Abgesetzte Palette und Deckel","Hose ties","Schlauchbinder"],["Wider case facets","Breitere Gehäusefacetten","Seal seams","Dichtfugen"],["Deep corner chamfers","Tiefe Eckfasen","Pallet grain","Palettenmaserung"]])

@@ -20,5 +20,12 @@
   "rebindWork": 1,
   "pendingCloseRefusal": "original native decoder still owns unresolved original work",
   "foreignSourceRefused": true,
-  "unwindPaidWork": 1
+  "unwindPaidWork": 1,
+  "allocationCoordinates": {
+    "historicalAdmission": 7,
+    "quotes": [32, 64],
+    "physicalPosts": [16, 8],
+    "cumulativeAdmissions": [39, 103],
+    "physicalTotal": 24
+  }
 }

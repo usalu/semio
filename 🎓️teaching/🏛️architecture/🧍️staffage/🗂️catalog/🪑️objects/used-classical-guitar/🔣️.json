@@ -40734,7 +40734,7 @@
      "de": "Wie der Gebrauchtinstrumentenhandel sie anbietet: Die Gitarre lehnt 15 Grad zurück auf dem gepolsterten A-Ständer, der Boden in der Schaumauflage; der leere Gigbag liegt zugezogen daneben auf seinen Rucksackgurten, die Fußbank steht auf 15 cm eingestellt; Saiten gestimmt."
     },
     "bones": {},
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "stand-foot-front-left",
      "stand-foot-front-right",
@@ -40847,7 +40847,7 @@
       "angleDeg": -82
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "stand-foot-front-left",
      "stand-foot-front-right",
@@ -41275,7 +41275,7 @@
       "angleDeg": 105
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "stand-foot-front-left",
      "stand-foot-front-right",
@@ -41380,7 +41380,7 @@
       "angleDeg": 105
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "stand-foot-front-left",
      "stand-foot-front-right",
@@ -41494,7 +41494,7 @@
       "angleDeg": 105
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "stand-foot-front-left",
      "stand-foot-front-right",
@@ -41608,7 +41608,7 @@
       "angleDeg": 105
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "stand-foot-front-left",
      "stand-foot-front-right",
@@ -41713,7 +41713,7 @@
       "angleDeg": 75
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "stand-foot-front-left",
      "stand-foot-front-right",
@@ -41821,7 +41821,7 @@
       "angleDeg": -45
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "stand-foot-front-left",
      "stand-foot-front-right",
@@ -41924,37 +41924,145 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 0.75,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "bag-lid": {
+        "angleDeg": 52.5
+       }
+      }
      },
      {
       "t": 1.5,
       "pose": "bag-opened",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 2.25,
+      "pose": "bag-opened",
+      "ease": "out",
+      "bones": {
+       "guitar-slide-x": {
+        "dx": -0.03
+       },
+       "guitar-slide-y": {
+        "dy": 0.265
+       }
+      }
      },
      {
       "t": 3,
       "pose": "guitar-lifted",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 3.75,
+      "pose": "guitar-lifted",
+      "ease": "out",
+      "bones": {
+       "guitar": {
+        "angleDeg": 37.5
+       },
+       "guitar-slide-x": {
+        "dx": 0.187445
+       },
+       "guitar-slide-y": {
+        "dy": 0.44
+       }
+      }
      },
      {
       "t": 4.5,
       "pose": "guitar-over-bag",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 5.25,
+      "pose": "guitar-over-bag",
+      "ease": "out",
+      "bones": {
+       "guitar-slide-y": {
+        "dy": 0.17425
+       }
+      }
      },
      {
       "t": 6,
       "pose": "guitar-bagged",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 6.75,
+      "pose": "guitar-bagged",
+      "ease": "out",
+      "bones": {
+       "bag-lid": {
+        "angleDeg": 52.5
+       }
+      }
      },
      {
       "t": 7.5,
       "pose": "bag-closed",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 8.25,
+      "pose": "bag-closed",
+      "ease": "out",
+      "bones": {
+       "bag": {
+        "angleDeg": -22.5
+       },
+       "guitar": {
+        "angleDeg": 52.5
+       },
+       "guitar-slide-x": {
+        "dx": 0.408325
+       },
+       "guitar-slide-y": {
+        "dy": -0.005875
+       }
+      }
      },
      {
       "t": 9,
       "pose": "bag-tipped",
-      "ease": "smooth"
+      "ease": "step"
+     },
+     {
+      "t": 9.6,
+      "pose": "bag-tipped",
+      "ease": "in"
+     },
+     {
+      "t": 10.05,
+      "pose": "bag-tipped",
+      "ease": "out",
+      "bones": {
+       "bag": {
+        "angleDeg": -63.5
+       },
+       "bag-slide-x": {
+        "dx": 0.100555
+       },
+       "bag-slide-y": {
+        "dy": 0.4
+       },
+       "guitar": {
+        "angleDeg": 11.5
+       },
+       "guitar-slide-x": {
+        "dx": 0.468075
+       },
+       "guitar-slide-y": {
+        "dy": 0.372565
+       }
+      }
      },
      {
       "t": 10.5,

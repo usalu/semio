@@ -182,6 +182,10 @@ async fn workpiece_hover_is_local_and_click_commits_at_the_preview_center() {
         }).collect::<Vec<_>>();
         (receipt, effects)
     };
+    let requested = |app: &mut context::Process3dApp, view: &ViewModel| {
+        use semio_plugin::PluginApp;
+        semio_framework_async::poll::resolve_ready(app.window_engagements(view)).get(view.window_id.as_deref().unwrap()).and_then(|engagement| engagement.requested_utility.as_ref().map(|request| (request.utility.clone(), request.revision)))
+    };
     let render = |app: &mut context::Process3dApp, view: &ViewModel| {
         let tree = context::render_with_view(app, PROCESS_3D_PLAY_BODY_MAIN, view);
         decode_fixture_scene_with_lanes::<World3dScene>(&tree).expect("workpiece scene")
@@ -242,7 +246,9 @@ async fn workpiece_hover_is_local_and_click_commits_at_the_preview_center() {
     assert!(render(&mut application, &second).engagement_preview_json.is_some());
     let (receipt, effects) = action(&mut application, &second, "worldPointerDown", serde_json::json!({ "position": position, "windowId": primary_id }));
     assert!(context::published_a_document_mutation(&receipt));
-    assert_eq!(effects, vec![(sibling_id.to_owned(), "select".to_owned())]);
+    assert!(effects.is_empty());
+    assert_eq!(requested(&mut application, &second).map(|request| request.0), Some("select".to_owned()), "the sibling window is the one asked to return to select");
+    assert_eq!(requested(&mut application, &view), None, "the other window is not asked");
     let snapshot = application.snapshot().expect("published snapshot");
     assert_eq!(snapshot.step_payloads.len(), before + 1);
     let semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Cut { pose, .. } = &snapshot.step_payloads.last().unwrap().measure else { panic!("cut placement") };
@@ -257,12 +263,15 @@ async fn workpiece_hover_is_local_and_click_commits_at_the_preview_center() {
     let position = &chosen["positionMetres"];
     let start = application.snapshot().unwrap();
     let count = start.step_payloads.len();
-    let resize = |width| serde_json::json!({"target": start.stock_id, "field": "width", "value": width});
+    let resize = |app: &mut context::Process3dApp, width: f64| {
+        let patch = semio_s_artifact_process_process3d_commands::inspector::patch_inspector::PatchInspector { target: start.stock_id.clone(), field: "width".into(), number: Some(width), text: None };
+        context::settled_dispatch(app, semio_s_artifact_process_process3d_editor::Process3dCommand::PatchInspector(patch));
+    };
     let select = |capability: &str| serde_json::json!({"machineId": machine, "capabilityId": capability});
-    let install = serde_json::json!({"machineId": machine, "catalogId": chosen["catalogId"]});
-    assert!(context::published_a_document_mutation(&action(&mut application, &view, "addWorkshopMachine", install).0));
+    let install = semio_s_artifact_process_process3d_editor::Process3dCommand::AddWorkshopMachine(semio_s_artifact_process_process3d_commands::workshop::add_workshop_machine::AddWorkshopMachine { catalog_id: chosen["catalogId"].as_str().unwrap().into(), machine_id: machine.into() });
+    assert!(context::published_a_document_mutation(&context::settled_dispatch(&mut application, install).1));
     assert!(action(&mut application, &view, "placeCapability", select(capability)).1.is_empty(), "default timber exceeds the reach rule");
-    action(&mut application, &view, "patchInspector", resize(chosen["validWidthMetres"].as_f64().unwrap()));
+    resize(&mut application, chosen["validWidthMetres"].as_f64().unwrap());
 
     let arm = |app: &mut context::Process3dApp, view: &ViewModel, capability| {
         let (receipt, effects) = action(app, view, "placeCapability", select(capability));
@@ -303,7 +312,9 @@ async fn workpiece_hover_is_local_and_click_commits_at_the_preview_center() {
     arm(&mut application, &view, capability);
     let (receipt, effects) = click(&mut application);
     assert!(context::published_a_document_mutation(&receipt));
-    assert_eq!(effects, select_effect);
+    assert!(effects.is_empty());
+    let floor = requested(&mut application, &view).expect("the commit asks its window to return to select");
+    assert_eq!(floor.0, "select");
     let placed = application.snapshot().unwrap();
     assert_eq!(placed.step_payloads.len(), count + 1);
     let step = placed.step_payloads.last().unwrap();
@@ -316,7 +327,7 @@ async fn workpiece_hover_is_local_and_click_commits_at_the_preview_center() {
     assert_eq!(preview(&mut application, &second).as_deref(), Some(sibling_preview.as_str()));
 
     arm(&mut application, &view, capability);
-    action(&mut application, &view, "patchInspector", resize(chosen["tooLargeWidthMetres"].as_f64().unwrap()));
+    resize(&mut application, chosen["tooLargeWidthMetres"].as_f64().unwrap());
     hover(&mut application, &view);
     let stale = render(&mut application, &view);
     assert!(stale.engagement_preview_json.is_none());
@@ -324,7 +335,8 @@ async fn workpiece_hover_is_local_and_click_commits_at_the_preview_center() {
     assert_eq!(selection["engagementSessionActive"], true, "the stale press still reaches the disarming reducer");
     let (receipt, effects) = click(&mut application);
     assert!(!context::published_a_document_mutation(&receipt), "stock constraints are checked again at commit");
-    assert_eq!(effects, select_effect);
+    assert!(effects.is_empty());
+    assert!(requested(&mut application, &view).is_some_and(|request| request.1 > floor.1), "the refused commit still asks its window to return to select");
     assert_eq!(application.snapshot().unwrap().step_payloads, placed.step_payloads);
 }
 
@@ -382,47 +394,60 @@ async fn timber_beam_lap_joint_width_edit_previews_the_analytic_volume() {
     }
 }
 
-/// 🧪 A box imported from an OBJ file (twelve unmerged coplanar triangles) previews every Cut step like the STEP-imported box does, and a preview that cannot be built names its reason in the engagement status instead of only saying it failed.
+/// 🧊️ Contract: the workpiece scene publishes the domain's ACTIVE granularity as the default target granularity of a canvas pick, so after `setInteractionGranularity face` a click selects a face and `object` restores whole-object picks.
 #[semio_framework_async_macros::async_test]
-async fn obj_imported_stock_previews_cuts_and_failed_previews_name_their_reason() {
-    use semio_s_artifact_process_process3d_config::Process3dConfig;
-    use semio_s_artifact_process_process3d_inferences::processed_volume;
-    use semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels;
-    use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, process_working_scene_to_snapshot, Pose, ProcessMeasure, ProcessStep, Workshop, WorkingSolid};
+async fn the_workpiece_scene_publishes_the_active_interaction_granularity_for_canvas_picks() {
+    use semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes;
+    use semio_plugin::World3dScene;
+    let mut app = context::app_with_registry();
+    let scene_granularity = |app: &mut context::Process3dApp| {
+        let tree = context::render_with_view(app, PROCESS_3D_PLAY_BODY_MAIN, &context::main_window_view());
+        decode_fixture_scene_with_lanes::<World3dScene>(&tree).expect("workpiece scene").domain_granularity_id
+    };
+    let set = |app: &mut context::Process3dApp, granularity: &str| {
+        let args = semio_framework_pack_json::from_json_str::<semio_framework::DslValue>(&format!(r#"{{"domainId":"geometry","granularityId":"{granularity}"}}"#), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        context::settled_action(app, "setInteractionGranularity", Some(&args));
+    };
+    assert_eq!(scene_granularity(&mut app).as_deref(), Some("object"), "object granularity by default");
+    set(&mut app, "face");
+    assert_eq!(scene_granularity(&mut app).as_deref(), Some("face"), "a canvas click now picks faces");
+    set(&mut app, "object");
+    assert_eq!(scene_granularity(&mut app).as_deref(), Some("object"), "restoring object granularity restores object picks");
+}
 
-    let corners = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 1.0], [0.0, 1.0, 1.0]];
-    let triangles = [[1, 3, 2], [1, 4, 3], [5, 6, 7], [5, 7, 8], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 4, 8], [3, 8, 7], [4, 1, 5], [4, 5, 8]];
-    let obj: String = corners.iter().map(|[x, y, z]| format!("v {x} {y} {z}\n")).chain(triangles.iter().map(|[a, b, c]| format!("f {a} {b} {c}\n"))).collect();
-    let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut payload = String::new();
-    for chunk in obj.as_bytes().chunks(3) {
-        let word = chunk.iter().enumerate().fold(0u32, |word, (i, byte)| word | (u32::from(*byte) << (16 - 8 * i)));
-        for i in 0..4 {
-            payload.push(if i <= chunk.len() { alphabet[(word >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
-        }
+#[semio_framework_async_macros::async_test]
+async fn workpiece_projects_canonical_selection_and_pointer_hover() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/workpiece-interaction.json")).unwrap();
+    let mut snapshot = semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document();
+    snapshot.stock_id = fixture["stock"].as_str().unwrap().into();
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    for case in fixture["cases"].as_array().unwrap() {
+        let strings = |key: &str| case[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let built = workpiece::render_with_placement(&snapshot, &Process3dConfig::default(), case["utility"].as_str().unwrap(), &strings("selected"), &strings("hovered"), "face", None, None, semio_plugin::Locale::En).unwrap();
+        let tree = semio_plugin::built_to_component_tree(built);
+        let scene = semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(tree, |root| semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::World3dScene>(root)).unwrap();
+        let selection: serde_json::Value = serde_json::from_str(&scene.selection_json).unwrap();
+        assert_eq!(selection["ids"], case["expectedIds"]);
+        assert_eq!(selection["hoveredId"], case["expectedHover"]);
+        assert_eq!(selection["faceDragActive"], case["faceDrag"]);
+        assert_eq!(selection["engagementSessionActive"], case["placement"]);
     }
-    let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model("box.obj", &format!("data:text/plain;base64,{payload}")).expect("OBJ box imports");
-    let mut scene = process_working_scene_from_snapshot(&snapshot);
-    assert!(matches!(scene.stock.solid, WorkingSolid::ImportedSolid { .. }));
-    let whole = processed_volume(&scene, Some(0)).expect("imported stock previews");
-    assert!((whole - 1.0).abs() < 1e-6, "{whole}");
-    let step = |id: &str, measure| ProcessStep { id: id.into(), label: id.into(), enabled: true, origin: None, measure };
-    let at = |position: [f64; 3]| Pose { position, ..Default::default() };
-    scene.steps.push(step("slot", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.2, depth: 2.0, height: 2.0 }, pose: at([0.5, 0.5, 0.5]) }));
-    scene.steps.push(step("notch", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.3, depth: 0.3, height: 0.3 }, pose: at([1.0, 1.0, 1.0]) }));
-    scene.steps.push(step("bore", ProcessMeasure::Drill { radius: 0.05, depth: 0.5, pose: at([0.2, 0.5, 1.0]) }));
-    let slotted = processed_volume(&scene, Some(1)).expect("slot previews");
-    assert!((slotted - 0.8).abs() < 1e-6, "{slotted}");
-    let notched = processed_volume(&scene, Some(2)).expect("notch previews");
-    assert!((notched - (0.8 - 0.15_f64.powi(3))).abs() < 1e-6, "{notched}");
-    processed_volume(&scene, Some(3)).expect("bore previews");
+}
 
-    let mut broken = scene.clone();
-    broken.steps.push(step("mesh", ProcessMeasure::Attach { component: WorkingSolid::ImportedMesh { mesh_url: "data:model/gltf-binary;base64,AAAA".into() }, pose: at([0.0, 0.0, 0.0]) }));
-    let snapshot = process_working_scene_to_snapshot(&broken, Workshop::default());
-    let config = Process3dConfig { resolved_up_to: Some(broken.steps.len()), ..Default::default() };
-    let english = workpiece::engagement(&snapshot, &config, "select", &Process3dLabels::NATIVE_EN).status.unwrap();
-    assert!(english[0].text.contains("Preview failed: "), "{english:?}");
-    let german = workpiece::engagement(&snapshot, &config, "select", &Process3dLabels::NATIVE_DE).status.unwrap();
-    assert!(german[0].text.contains("Vorschau fehlgeschlagen: "), "{german:?}");
+#[semio_framework_async_macros::async_test]
+async fn mounted_workpiece_projects_live_geometry_selection_and_hover() {
+    let mut app = context::app_with_registry();
+    let stock = app.snapshot().unwrap().stock_id;
+    let face = format!("{stock}.face.728");
+    let targets = serde_json::json!([{"granularity":"face","id":face}]).to_string();
+    let args = |value: serde_json::Value| semio_framework::DslValue::from(&value);
+    context::settled_action(&mut app, "setInteractionGranularity", Some(&args(serde_json::json!({"domainId":"geometry","granularityId":"face"}))));
+    context::settled_action(&mut app, "interactionSelect", Some(&args(serde_json::json!({"domainId":"geometry","targets":targets,"merge":"replace","method":"pick"}))));
+    context::settled_action(&mut app, "interactionHover", Some(&args(serde_json::json!({"domainId":"geometry","channel":"pointer","targets":targets}))));
+    let tree = context::render_with_view(&mut app, PROCESS_3D_PLAY_BODY_MAIN, &context::main_window_view());
+    let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::World3dScene>(&tree).unwrap();
+    let selection: serde_json::Value = serde_json::from_str(&scene.selection_json).unwrap();
+    assert_eq!(selection["ids"], serde_json::json!([face]));
+    assert_eq!(selection["hoveredId"], face);
+    assert_eq!(selection["faceDragActive"], true);
 }

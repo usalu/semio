@@ -38,6 +38,11 @@ export async function semioInventoryV1(workspace:string):Promise<string[]>{
    return [...new Set(result.stdout.split("\0").filter(Boolean))].filter(path=>!path.split("/").some(part=>EXCLUDED.has(part))).sort(order);
   }
  }
+ return semioFilesystemInventoryV1(workspace);
+}
+
+/** 🌳️ Lists an independent workspace without inheriting an enclosing checkout's ignore rules. */
+export async function semioFilesystemInventoryV1(workspace:string):Promise<string[]>{
  const files:string[]=[],pending=[""];
  while(pending.length){
   const directory=pending.pop()!;

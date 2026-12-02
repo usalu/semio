@@ -1,5 +1,6 @@
 #!/usr/bin/env repo
-import { guardedPlay, play, publishedModules, runPlayPlan, waitForPublication, type PlayPlan } from "./guarded-play.ts";
+import { guardedPlay, play, publishedModules, replayCapacity, runPlayPlan, waitForPublication, type PlayPlan } from "./guarded-play.ts";
+import { holdNormSourceSnapshot, inspectNormSourceCohort } from "./verify-norm-source-cohort.ts";
 
 const required = ["norm", "norm-eurocode", "norm-eurocode-structural", "norm-eurocode-materials", "norm-energy"];
 
@@ -24,9 +25,11 @@ async function waitForStandards(_: string[], signal: AbortSignal) {
   let ready: string[] = [];
   try {
     await waitForPublication(async () => {
-      const receipts = new Map((await publishedModules()).map(receipt => [receipt.pluginId, receipt.wasmSha256]));
-      const next = required.filter(id => receipts.has(id) && (id !== "norm" || receipts.get(id) !== superseded)).sort();
-      if (next.join() !== ready.join()) console.log(`[DEBUG] Published Norm modules ${next.join(", ")}`);
+      const receipts = (await publishedModules()).filter(receipt => receipt.pluginId !== "norm" || receipt.wasmSha256 !== superseded);
+      const candidates = required.filter(id => receipts.some(receipt => receipt.pluginId === id));
+      const next = (await inspectNormSourceCohort(candidates, receipts))
+        .filter(result => result.verdict?.kind === "current").map(result => result.pluginId).sort();
+      if (next.join() !== ready.join()) console.log(`[DEBUG] Published current Norm modules ${next.join(", ")}`);
       ready = next;
       return ready.length === required.length;
     }, 12000, "Missing signed Norm modules", signal);
@@ -36,7 +39,18 @@ async function waitForStandards(_: string[], signal: AbortSignal) {
   }
 }
 
-if (import.meta.main) await guardedPlay(import.meta.path, async (_, signal) => {
-  await runPlayPlan(standardsPlan, signal);
+if (import.meta.main) await guardedPlay(import.meta.path, async (args, signal) => {
+  const snapshot = args[1];
+  await runPlayPlan(snapshot ? {
+    ...standardsPlan, lanes: [], serverLog: "standards-replay-server",
+    environment: { ...standardsPlan.environment, NORM_PLAY_REPLAY_SOURCE: snapshot },
+    probes: standardsPlan.probes.map(probe => ({ ...probe, log: "replay-" + probe.log,
+      ...(probe.script === "verify-norm-source-cohort.ts" ? { args: ["--snapshot-root", snapshot] } : {}) })),
+  } : standardsPlan, signal, snapshot ? replayCapacity : undefined);
   console.log("[DEBUG] All Standards browser verification completed");
-}, waitForStandards);
+}, async (args, signal) => {
+  if (!args.length) return waitForStandards(args, signal);
+  if (args.length !== 2 || args[0] !== "--replay-snapshot" || !args[1]) throw Error("Usage: verify-standards-publication [--replay-snapshot <managed-checkout>]");
+  await holdNormSourceSnapshot(args[1]);
+  if ((await inspectNormSourceCohort(required, undefined, args[1])).some(row => row.verdict?.kind !== "current")) throw Error("The published Norm cohort does not attest the replay checkout");
+}, args => args[0] === "--replay-snapshot" ? replayCapacity : undefined);

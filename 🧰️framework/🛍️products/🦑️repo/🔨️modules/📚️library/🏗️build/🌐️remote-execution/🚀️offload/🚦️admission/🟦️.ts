@@ -1,5 +1,5 @@
 import {existsSync,mkdirSync,readdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
-import {dirname,join} from "node:path";
+import {dirname,isAbsolute,join} from "node:path";
 import {randomBytes} from "node:crypto";
 import {availableParallelism} from "node:os";
 import {evaluateHostCapacityV1,type HostCapacityPolicyV1,type HostReasonV1,type HostRequestV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
@@ -12,10 +12,10 @@ import {OFFLOAD_POLICY_V1,offloadExpenseV1,offloadFamilyCrateV1,offloadFamilyMil
 import {parseProcessIdentityV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const limits=OFFLOAD_POLICY_V1.limits;
-/** 🚦️ The machine's own answer to "may one more compiler unit start here now". */
-export type OffloadAdmissionV1=Readonly<{verdict:"admit"|"wait";reason:HostReasonV1;atMs:number}>;
+/** 🚦️ The machine's own answer to "may one more compiler unit start here now": the host capacity decision, and `warden` while the host warden stands at `guard` or `danger` (the compiler broker holds every unit it did not grant at those levels, so a unit started here would only queue). */
+export type OffloadAdmissionV1=Readonly<{verdict:"admit"|"wait";reason:HostReasonV1|"warden";atMs:number}>;
 /** 🔌️ The seam of the host-capacity decision: tests hand in a probe that reports a pressured machine or a policy, production uses the machine and the authored policy. */
-export type OffloadAdmissionPortsV1=Readonly<{probe?:HostProbeV1;policy?:HostCapacityPolicyV1;now?:()=>number;signal?:AbortSignal;doorRefused?:boolean;peakMegabytes?:number;fleet?:Readonly<{fetch?:typeof fetch;timeoutMilliseconds?:number}>}>;
+export type OffloadAdmissionPortsV1=Readonly<{probe?:HostProbeV1;policy?:HostCapacityPolicyV1;now?:()=>number;signal?:AbortSignal;doorRefused?:boolean;peakMegabytes?:number;fleet?:Readonly<{fetch?:typeof fetch;timeoutMilliseconds?:number}>;warden?:()=>"calm"|"guard"|"danger"|undefined}>;
 
 /** 🚦️ Asks the single admission decision of the host (`evaluateHostCapacityV1`) about one more unit: a sample of the machine, an empty ledger (what is committed by other builds already shows in the sample's free memory, swap, pressure and load) and one waiting request for one job of the unit's size. `wait` means the unit would queue here. */
 export async function localUnitAdmissionV1(ports:OffloadAdmissionPortsV1={}):Promise<OffloadAdmissionV1>{
@@ -25,6 +25,8 @@ export async function localUnitAdmissionV1(ports:OffloadAdmissionPortsV1={}):Pro
  const record=await readHostSampleV1(policy,signal===undefined||probe.signal===signal?probe:{...probe,signal:probe.signal===undefined?signal:AbortSignal.any([probe.signal,signal])},undefined,()=>now),host:HostSampleV1=record.host;
  signal?.throwIfAborted();
  const request:HostRequestV1={id:"offload-"+process.pid,operation:"rustc",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:limits.unitMegabytes,cpuPerJob:1};
+ const level=ports.warden!==undefined?ports.warden():(await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")).readHostWardenStateV1(undefined,now)?.level;
+ if(level==="guard"||level==="danger")return Object.freeze({verdict:"wait" as const,reason:"warden" as const,atMs:now});
  const decision=evaluateHostCapacityV1(policy,host,[],[{request,arrivedAtMs:now,pid:process.pid}],now).decisions[0]!;
  return Object.freeze({verdict:decision.verdict,reason:decision.reason,atMs:now});
 }
@@ -34,8 +36,15 @@ const memoPath=(root:string,name:string)=>join(root,"offload-"+name+".json");
 export function readOffloadMemoV1<T extends {atMs:number}>(root:string,name:string,now:number,windowMilliseconds:number):T|undefined{
  try{const value=JSON.parse(readFileSync(memoPath(root,name),"utf8")) as T;return now-value.atMs<windowMilliseconds&&now>=value.atMs?value:undefined;}catch{return undefined;}
 }
-/** 🖊️ Writes the shared verdict atomically; a failure only costs the next caller one more question. */
+/** 🧷️ Why a directory cannot hold offload memos: `relative` (it would resolve against whatever the working directory is) or `checkout` (it is a source checkout, marked by `.git` or `.cargo/config.toml`, where a memo rewritten every few minutes counts as a source change). `undefined` for a cache directory.
+ * @see ../🧪️tests/🧷️memo-root/🔣️.json */
+export function offloadMemoRootRefusalV1(root:string):"relative"|"checkout"|undefined{
+ if(!isAbsolute(root))return "relative";
+ return existsSync(join(root,".git"))||existsSync(join(root,".cargo","config.toml"))?"checkout":undefined;
+}
+/** 🖊️ Writes the shared verdict atomically; a failure only costs the next caller one more question. A root that is no cache directory is a programming error and throws, so a caller never litters the source tree. */
 export function writeOffloadMemoV1<T extends {atMs:number}>(root:string,name:string,value:T):void{
+ const refusal=offloadMemoRootRefusalV1(root);if(refusal!==undefined)throw new Error(`offload memo root ${JSON.stringify(root)} is no cache directory (${refusal}); pass a directory below the unit cache or the cache partitions`);
  try{mkdirSync(root,{recursive:true});const path=memoPath(root,name),temporary=path+"."+randomBytes(3).toString("hex");writeFileSync(temporary,JSON.stringify(value));renameSync(temporary,path);}catch{}
 }
 /** 🚦️ The host's verdict, shared within the memo window. */
@@ -280,8 +289,8 @@ export async function awaitFleetFitV1(environment:Readonly<Record<string,string|
  }
 }
 
-/** 🧭️ The signals one unit's offload decision reads, each asked only when the cheaper ones before it did not decide: an expensive unit (`expensive`, see `offloadExpenseV1`) asks only for a worker with room (`workerFits`, which waits at most the given milliseconds), a free compile slot of this machine taken at once (`localSlot(0)`, the caller keeps it and compiles in it, unless the host would make the unit wait: a memory-pressured or overloaded machine offers a unit worth a round trip although a slot is free), the round trip test (`worth`: a unit cheaper than the overhead of a round trip stays; a unit without a recorded cost waits up to `unmeasuredWaitMilliseconds` for a slot here, so it is measured, and goes away only when none became free), the door's verdict on the whole build (`SEMIO_OFFLOAD_PRESSURE=door`), the unit-cache slot queue, the host-capacity verdict and the build's own admission broker (`wait` when the unit would queue behind the memory budget or a frozen broker, `unknown` when no broker answers). */
-export type OffloadGateInputV1=Readonly<{mode:"distribute"|"pin"|"never";door:boolean;fleetRequired?:boolean;expensive:()=>boolean;workerFits:(waitMilliseconds:number)=>Promise<boolean>;localSlot:(waitMilliseconds:number)=>Promise<boolean>;worth:()=>OffloadWorthV1;beyondHost?:()=>boolean;slotQueueMilliseconds:()=>number;host:()=>Promise<"admit"|"wait">;broker:()=>Promise<"admit"|"wait"|"unknown">}>;
+/** 🧭️ The signals one unit's offload decision reads, each asked only when the cheaper ones before it did not decide: an expensive unit (`expensive`, see `offloadExpenseV1`) asks only for a worker with room (`workerFits`, which waits at most the given milliseconds), a free compile slot of this machine taken at once (`localSlot(0)`, the caller keeps it and compiles in it, unless the host or the build's own admission broker would make the unit wait: a memory-pressured or overloaded machine offers a unit worth a round trip although a slot is free), the round trip test (`worth`: a unit cheaper than the overhead of a round trip stays unless the host warden holds every start here (`held`); a unit without a recorded cost waits up to `unmeasuredWaitMilliseconds` for a slot here, so it is measured, and goes away only when none became free), the door's verdict on the whole build (`SEMIO_OFFLOAD_PRESSURE=door`), the unit-cache slot queue, the host-capacity verdict (`held`: the host warden holds every unit this machine would start, which even a unit cheaper than a round trip cannot wait out) and the build's own admission broker (`wait` when the unit would queue behind the memory budget or a frozen broker, `unknown` when no broker answers). */
+export type OffloadGateInputV1=Readonly<{mode:"distribute"|"pin"|"never";door:boolean;fleetRequired?:boolean;expensive:()=>boolean;workerFits:(waitMilliseconds:number)=>Promise<boolean>;localSlot:(waitMilliseconds:number)=>Promise<boolean>;worth:()=>OffloadWorthV1;beyondHost?:()=>boolean;slotQueueMilliseconds:()=>number;host:()=>Promise<"admit"|"wait"|"held">;broker:()=>Promise<"admit"|"wait"|"unknown">}>;
 /** 🧭️ Why a unit is offered to the fleet or stays: the first signal that decides (`final`: an expensive unit and a worker has room for it, whatever this machine's slots are; `final-wait`: an expensive unit but no worker had room in time, it compiles here; `final-beyond-host`: an expensive unit that no worker had room for in time and that is known to need more than this machine can carry (`beyondHost`), it queues on the fleet for a bigger machine instead of compiling here; `local-slot`: a compile slot here was free, local first; `unmeasured`: its cost is unknown and a slot came free soon; `headroom`: every slot here is busy, the unit goes where another machine has room). */
 export type OffloadGateReasonV1="never"|"pin"|"fleet-required"|"final"|"final-wait"|"final-beyond-host"|"local-slot"|"cheap"|"unmeasured"|"door"|"slot-queue"|"host-wait"|"broker-wait"|"headroom";
 /** 🚪️ Whether a unit is offered to the fleet, and whether it queues there. Local first, except for expensive units: an expensive unit (a linked component final: 10 to 60 minutes, up to 6.5 GB) goes to a worker that has the room for it even while a slot here is free (it frees this machine for the next unit and runs with the worker's own cores), queued there for a short while if another unit took the room first, and compiles here when no worker has room within `finals.waitMilliseconds`; a cheaper unit that finds a free compile slot compiles here at once, the fleet only takes units that would wait for one. `pin` offers every unit and queues it on the named machine. `distribute` offers a unit that would wait here and is worth a round trip: where this machine is saturated (the door refused the build, a slot queue, the host or the build's memory budget would make the unit wait) the unit queues on the fleet because waiting here would be no better; where the wait is short, the fleet takes it only if another machine has headroom now, else it compiles here. Unknown signals count as calm. */
@@ -293,14 +302,14 @@ export async function offloadGateV1(input:OffloadGateInputV1):Promise<Readonly<{
   if(await input.workerFits(OFFLOAD_POLICY_V1.finals.waitMilliseconds))return{offload:true,queue:true,reason:"final"};
   return input.beyondHost?.()===true?{offload:true,queue:true,reason:"final-beyond-host"}:{offload:false,queue:false,reason:"final-wait"};
  }
- let hostVerdict:"admit"|"wait"|undefined;
- if(await input.localSlot(0)){hostVerdict=await input.host();if(hostVerdict!=="wait")return{offload:false,queue:false,reason:"local-slot"};}
+ let hostVerdict:"admit"|"wait"|"held"|undefined,brokerVerdict:"admit"|"wait"|"unknown"|undefined;
+ if(await input.localSlot(0)){hostVerdict=await input.host();if(hostVerdict==="admit"&&(brokerVerdict=await input.broker())!=="wait")return{offload:false,queue:false,reason:"local-slot"};}
  const worth=input.worth();
- if(worth==="cheap")return{offload:false,queue:false,reason:"cheap"};
+ if(worth==="cheap"&&(hostVerdict??=await input.host())!=="held")return{offload:false,queue:false,reason:"cheap"};
  if(hostVerdict===undefined&&worth==="unmeasured"&&await input.localSlot(limits.unmeasuredWaitMilliseconds))return{offload:false,queue:false,reason:"unmeasured"};
  if(input.door)return{offload:true,queue:true,reason:"door"};
  if(input.slotQueueMilliseconds()>=limits.queueThresholdMilliseconds)return{offload:true,queue:true,reason:"slot-queue"};
- if((hostVerdict??=await input.host())==="wait")return{offload:true,queue:true,reason:"host-wait"};
- if(await input.broker()==="wait")return{offload:true,queue:true,reason:"broker-wait"};
+ if((hostVerdict??=await input.host())!=="admit")return{offload:true,queue:true,reason:"host-wait"};
+ if((brokerVerdict??=await input.broker())==="wait")return{offload:true,queue:true,reason:"broker-wait"};
  return{offload:true,queue:false,reason:"headroom"};
 }

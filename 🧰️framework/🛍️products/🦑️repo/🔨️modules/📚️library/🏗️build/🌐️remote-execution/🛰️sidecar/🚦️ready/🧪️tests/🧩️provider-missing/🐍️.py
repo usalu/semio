@@ -1,0 +1,78 @@
+"""🐍️ Independent Python oracle of the missing-provider rules of the readiness loop: which failure lines of the stage tools name a package missing from the dependency store (and which package, range and declaring manifest), how often the same fault met the same digest, and when the loop stops with one typed refusal. Reads the limit from the schema. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
+import json,os,sys
+
+HERE=os.path.dirname(os.path.abspath(__file__))
+SCHEMA=os.path.join(HERE,"..","..","🧬️schema","🔣️.json")
+POLICY=json.load(open(SCHEMA))["definitions"]["Policy"]["const"]
+TARGET=os.path.join(HERE,"🔣️.json")
+PATTERN=POLICY["providerMissingPattern"]
+LIMIT=POLICY["providerRepeatLimit"]
+
+EVIDENCE=[
+ ("the line of g1-m12 (11/30 05:33), bare","tools",["Internal error: Original physical body, drain and cleanup settlement failed: Protected maintenance and accepted drainage failed: Producer reader and completed input validation failed: Required declared runtime provider missing; Original process admission closed - first failure: Required declared runtime provider missing"]),
+ ("the line with the package named","tools",["Internal error: Producer reader and completed input validation failed: Required declared runtime provider missing {\"package\":\"@semio-tech/framework-filesystem\",\"range\":\"workspace:*\",\"from\":\"j/98bcd02f92e33a230c9a/w/0\"}"]),
+ ("the line with the package and the declaring manifest","tools",["Internal error: Producer reader failed: Required declared runtime provider missing {\"package\":\"@semio-tech/print\",\"range\":\"workspace:*\",\"from\":\"j/4eab113fe6aca4aa0688\",\"manifest\":\"🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📦️packages/🟦️typescript/package.json\"}; Original process admission closed"]),
+ ("another failure of tools","tools",["[tools:setup-refusal] {\"id\":\"rustup\",\"phase\":\"verify\",\"status\":\"differs\",\"pin\":\"1.29.0\",\"found\":\"1.29.2\",\"location\":\"/x\",\"primary\":null}","repository:command failed with exit code 1"]),
+ ("the same text in another stage","dependencies",["Required declared runtime provider missing"]),
+ ("no lines","tools",[]),
+]
+RERUN=[
+ ("tools",True,True,False),("tools",True,True,True),("tools",True,False,False),("tools",False,True,False),("native",True,True,False),
+]
+
+def fault_of(stage,lines):
+    if stage!="tools":return None
+    for line in lines:
+        at=line.find(PATTERN)
+        if at<0:continue
+        row={}
+        open_=line.find("{",at)
+        if open_>=0:
+            close=line.find("}",open_)
+            try:row=json.loads(line[open_:close+1])
+            except ValueError:row={}
+        def text(key):
+            value=row.get(key)
+            return value if isinstance(value,str) and value else "-"
+        return {"package":text("package"),"range":text("range"),"manifest":text("manifest")}
+    return None
+
+def repeats_of(before,digest,fault):
+    if fault is None:return 0
+    if before is not None and before["digest"]==digest and before["package"]==fault["package"] and before["manifest"]==fault["manifest"]:return before["repeats"]+1
+    return 1
+
+def record(digest,package,manifest,repeats):
+    return {"digest":digest,"package":package,"range":"workspace:*","manifest":manifest,"repeats":repeats}
+
+PRINT={"package":"@semio-tech/print","manifest":"a/package.json"}
+SEQUENCE=[
+ ("no fault","d1",None,None),
+ ("a first fault","d1",None,PRINT),
+ ("the same fault again","d1",record("d1","@semio-tech/print","a/package.json",1),PRINT),
+ ("the same fault at the limit","d1",record("d1","@semio-tech/print","a/package.json",LIMIT-1),PRINT),
+ ("the same fault past the limit","d1",record("d1","@semio-tech/print","a/package.json",LIMIT),PRINT),
+ ("a changed digest starts again","d2",record("d1","@semio-tech/print","a/package.json",LIMIT),PRINT),
+ ("another package starts again","d1",record("d1","@semio-tech/print","a/package.json",LIMIT),{"package":"@semio-tech/other","manifest":"a/package.json"}),
+ ("another declaring manifest starts again","d1",record("d1","@semio-tech/print","a/package.json",LIMIT),{"package":"@semio-tech/print","manifest":"b/package.json"}),
+ ("another failure leaves the record to the caller","d1",record("d1","@semio-tech/print","a/package.json",2),None),
+]
+
+def build():
+    evidence=[]
+    for name,stage,lines in EVIDENCE:
+        fault=fault_of(stage,lines)
+        evidence.append({"name":name,"stage":stage,"lines":lines,"lacking":fault is not None,"fault":fault})
+    rerun=[{"stage":s,"lacking":l,"dependencies":d,"sent":n,"rerun":s=="tools" and l and d and not n} for s,l,d,n in RERUN]
+    repeats=[]
+    for name,digest,before,fault in SEQUENCE:
+        full=None if fault is None else {"package":fault["package"],"manifest":fault["manifest"]}
+        count=repeats_of(before,digest,full)
+        repeats.append({"name":name,"digest":digest,"before":before,"fault":full,"repeats":count,"refused":count>=LIMIT})
+    return {"version":1,"limit":LIMIT,"evidence":evidence,"rerun":rerun,"repeats":repeats}
+
+if __name__=="__main__":
+    text=json.dumps(build(),indent=1,ensure_ascii=False)+"\n"
+    if "--check" in sys.argv:
+        sys.exit(0 if os.path.exists(TARGET) and open(TARGET).read()==text else 1)
+    open(TARGET,"w").write(text)

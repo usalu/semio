@@ -2,6 +2,18 @@
 
 use super::*;
 
+fn document_operation_cancel(args: Option<&semio_framework::DslValue>) -> Option<(u64, u64)> {
+    let semio_framework::DslValue::Object(fields) = args? else { return None };
+    let window = fields.iter().filter(|(name, _)| name == "windowId").count();
+    if window > 1 || fields.len() != 2 + window { return None; }
+    let read = |name: &str| {
+        let text = fields.iter().find(|(key, _)| key == name)?.1.as_str()?;
+        if text.len() != 16 || !text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) { return None; }
+        u64::from_str_radix(text, 16).ok()
+    };
+    Some((read("operationId")?, read("generation")?))
+}
+
 #[path = "🎛️settings/🦀️.rs"]
 mod settings;
 
@@ -25,22 +37,7 @@ mod native_file_open;
 #[path = "🌐️open.rs"]
 mod browser_file_open;
 
-/// 🪪️ One live view state owned for the span of one dispatch, which retires the ordered maps the host restamps onto it on every exit.
-struct LiveViewState(ViewModel);
-
-impl core::ops::Deref for LiveViewState {
-    type Target = ViewModel;
-    fn deref(&self) -> &ViewModel {
-        &self.0
-    }
-}
-
-impl Drop for LiveViewState {
-    fn drop(&mut self) {
-        core::mem::take(&mut self.0.active_utility_by_window_id).retire_cold();
-        core::mem::take(&mut self.0.tool_run_trace_cursor_by_window_id).retire_cold();
-    }
-}
+use semio_renderer_wgpu_shell_session::LiveViewState;
 
 //#region ShellActions
 impl<'ctx> ActionsCtx<'ctx> {
@@ -193,6 +190,8 @@ impl<'ctx> ActionsCtx<'ctx> {
 
         shell_turn(async move {
             self.chrome.chrome_build.refused_guest_fault = None;
+            let owner = self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
+            self.settle.document_load_operations.bind(owner);
             if let Some(owner) = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str).and_then(window_pane_owner).map(str::to_string) {
                 scope_action_to_window(&mut action, &owner);
             }
@@ -200,8 +199,8 @@ impl<'ctx> ActionsCtx<'ctx> {
             if action.action == semio_framework::FOCUS_WINDOW_ACTION_ID {
                 return self.framework_focus_window(&action);
             }
-            if action.controller_id == "framework" && action.action == "setImageSourcePage" {
-                return self.framework_set_image_source_page(&action);
+            if action.controller_id == "framework" && action.action == ui_contract::window_resource::WINDOW_RESOURCE_REQUEST_ACTION_ID {
+                return self.framework_set_window_resource_page(&action);
             }
             if action.controller_id == "framework" && action.action == "setFormPage" {
                 return self.framework_set_form_page(&action);
@@ -402,6 +401,30 @@ impl<'ctx> ActionsCtx<'ctx> {
             let Some(session) = self.docs.action_session(&action, &self.plugins).cloned() else {
                 return Err("action has no mounted app owner".into());
             };
+            let mut cancelled_handoff = None;
+            if action.action == "cancelTypedOperation" {
+                if let Some((operation, generation)) = document_operation_cancel(action.args.as_ref()).filter(|_| self.docs.session.as_ref().is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id)) {
+                    let key = semio_renderer_wgpu_shell_surfaces::DocumentLoadOperation { plugin: session.plugin_id.clone(), instance: session.instance_id, operation, generation };
+                    if self.settle.document_load_operations.committed.contains(&key) {
+                        let code = "interactive-job.cancellation-already-finished";
+                        let mut refusal = semio_renderer_wgpu_program_bridge::ProgramFault::from(code);
+                        refusal.fault = Some(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new(code), "the operation to cancel has already finished"));
+                        return Err(self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome));
+                    }
+                    let matches_origin = |origin: &semio_framework::kernel::HostEffectOrigin| origin.receiver == session.instance_id && origin.operation == operation.to_string() && origin.generation == generation.to_string();
+                    let queued = matches!(self.settle.deferred_document_load.as_ref(), Some(semio_renderer_wgpu_shell_surfaces::DeferredDocumentLoad::Queued { origin: Some(origin), following, .. }) if following.session.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id) && matches_origin(origin));
+                    let held = self.settle.held_host_effects.iter().filter(|batch| batch.session.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id)).flat_map(|batch| &batch.effects).any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadOperationDocument { origin, .. } if matches_origin(origin)));
+                    let active = self.settle.document_load_operations.active.iter().any(|(operation, _)| operation == &key);
+                    if queued || held || active {
+                        let cancel = self.settle.document_load_operations.reserve(key.clone()).map_err(str::to_string)?;
+                        cancel.store(true, std::sync::atomic::Ordering::Release);
+                    }
+                    if let Some(program) = self.plugins.plugins.iter().find(|program| program.plugin_id == session.plugin_id) {
+                        program.cancel_operation_document_load(session.instance_id, operation, generation);
+                    }
+                    cancelled_handoff = Some(key);
+                }
+            }
             self.docs.bind_workspace_paste(&mut action);
             let live_view_state = LiveViewState(self.as_session().live_view_state(&session));
             let program = self.plugins.plugins.iter().find(|p| p.plugin_id == session.plugin_id).ok_or("action program missing")?;
@@ -409,6 +432,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             let action_json = semio_framework_pack_json::to_json_string(&invocation);
             let answer = program.handle_action(session.instance_id, &action_json, &live_view_state).await;
             let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
+            if let Some(key) = &cancelled_handoff { self.settle.document_load_operations.discard_cancelled_handoff(key, &mut result.requested_effects); }
             self.observe_invocation_history(result.history_patch.as_ref()).await;
             self.input.observe_interaction_output(&result.output);
             if record_tutorial_after_acceptance {

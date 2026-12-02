@@ -1,0 +1,30 @@
+{
+  "description": "Language-agnostic law of grid cell picks: a table bound to a selection domain turns pointer and keyboard gestures over cells into one `interactionSelect` intent whose input carries the merge word, the `pick` method and the JSON `targets` of cell ids, rectangles in row-major order. Read by the renderer's table-picks laws and by the contract's typed-wire laws.",
+  "domain": "cells",
+  "granularity": "cell",
+  "verb": "interactionSelect",
+  "controller": "s.stdio.xlsx@ecma-376/*#editor",
+  "columns": ["A", "B", "C"],
+  "rows": [
+    { "key": "row-1", "cells": ["1", "2", "3"], "cellIds": ["Sheet1!A1", "Sheet1!B1", "Sheet1!C1"] },
+    { "key": "row-2", "cells": ["4", "5", "6"], "cellIds": ["Sheet1!A2", "Sheet1!B2", "Sheet1!C2"] },
+    { "key": "row-3", "cells": ["7", "8", "9"], "cellIds": ["Sheet1!A3", "Sheet1!B3", "Sheet1!C3"] }
+  ],
+  "selected": ["Sheet1!B2", "Sheet1!C2"],
+  "scenarios": [
+    { "name": "click selects one cell", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!B2" }], "intents": [{ "merge": "replace", "ids": ["Sheet1!B2"] }] },
+    { "name": "ctrl click toggles one cell", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!B2", "ctrl": true }], "intents": [{ "merge": "invertive", "ids": ["Sheet1!B2"] }] },
+    { "name": "shift click extends to a rectangle", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!B2" }, { "gesture": "mouseDown", "cell": "Sheet1!C3", "shift": true }], "intents": [{ "merge": "replace", "ids": ["Sheet1!B2"] }, { "merge": "replace", "ids": ["Sheet1!B2", "Sheet1!C2", "Sheet1!B3", "Sheet1!C3"] }] },
+    { "name": "drag extends to a rectangle", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!A1" }, { "gesture": "mouseEnter", "cell": "Sheet1!B1" }, { "gesture": "mouseEnter", "cell": "Sheet1!B2" }, { "gesture": "mouseUp" }, { "gesture": "mouseEnter", "cell": "Sheet1!C3" }], "intents": [{ "merge": "replace", "ids": ["Sheet1!A1"] }, { "merge": "replace", "ids": ["Sheet1!A1", "Sheet1!B1"] }, { "merge": "replace", "ids": ["Sheet1!A1", "Sheet1!B1", "Sheet1!A2", "Sheet1!B2"] }] },
+    { "name": "arrow moves the selection", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!B2" }, { "gesture": "keyDown", "cell": "Sheet1!B2", "key": "ArrowDown" }, { "gesture": "keyDown", "cell": "Sheet1!B3", "key": "ArrowLeft" }], "intents": [{ "merge": "replace", "ids": ["Sheet1!B2"] }, { "merge": "replace", "ids": ["Sheet1!B3"] }, { "merge": "replace", "ids": ["Sheet1!A3"] }] },
+    { "name": "shift arrow extends the selection", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!B2" }, { "gesture": "keyDown", "cell": "Sheet1!B2", "key": "ArrowRight", "shift": true }, { "gesture": "keyDown", "cell": "Sheet1!C2", "key": "ArrowDown", "shift": true }], "intents": [{ "merge": "replace", "ids": ["Sheet1!B2"] }, { "merge": "replace", "ids": ["Sheet1!B2", "Sheet1!C2"] }, { "merge": "replace", "ids": ["Sheet1!B2", "Sheet1!C2", "Sheet1!B3", "Sheet1!C3"] }] },
+    { "name": "arrow stops at the grid edge", "steps": [{ "gesture": "keyDown", "cell": "Sheet1!A1", "key": "ArrowUp" }], "intents": [{ "merge": "replace", "ids": ["Sheet1!A1"] }] }
+  ],
+  "stepLaw": [
+    { "key": "ArrowDown", "from": [0, 0], "rows": 3, "columns": 3, "to": [1, 0] },
+    { "key": "ArrowUp", "from": [0, 0], "rows": 3, "columns": 3, "to": [0, 0] },
+    { "key": "ArrowRight", "from": [2, 2], "rows": 3, "columns": 3, "to": [2, 2] },
+    { "key": "ArrowLeft", "from": [1, 1], "rows": 3, "columns": 3, "to": [1, 0] },
+    { "key": "Tab", "from": [1, 1], "rows": 3, "columns": 3, "to": null }
+  ]
+}

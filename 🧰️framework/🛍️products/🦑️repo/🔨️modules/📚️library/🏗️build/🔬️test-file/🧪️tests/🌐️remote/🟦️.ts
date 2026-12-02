@@ -206,3 +206,27 @@ test("H159: a file whose declared needs no machine meets is not verified: nothin
  expect(again.files.map(row=>row.status)).toEqual(["skipped","skipped"]);
  expect(provisions,"one check per file per run").toEqual(["cargo-nextest","cargo-nextest"]);
 });
+
+test("cargo test-file funding extends the compiler route and keeps other test ceilings",async()=>{
+ const {fundTestFileRouteV1}=await import("../../🏃️run/🟦️.ts");
+ const {default:corpus}=await import("./🔣️native-budgets.json",{with:{type:"json"}});
+ const {Database}=await import("bun:sqlite");
+ const oracle=new Database(":memory:");
+ try{
+  for(const row of corpus){
+   const expected=oracle.query("SELECT min(? * ?, ?) AS funded, ? * ? AS needed").get(row.budgetMs,row.stretch,row.ceilingMs,row.budgetMs,row.stretch) as {funded:number;needed:number};
+   expect(expected.funded).toBe(row.fundedMs);
+   expect(fundTestFileRouteV1(row.mode as TestFileRouteV1["mode"],row.budgetMs,policy,row.stretch)).toEqual({milliseconds:expected.funded,neededMilliseconds:expected.needed,clamped:expected.needed>expected.funded});
+  }
+ }finally{oracle.close();}
+});
+
+test("cargo test-file funding reaches the remote offer with the running slack",async()=>{
+ const cargo=route("native.rs","cargo:fixture",{mode:"cargo",runner:"cargo-test",environment:"native",budgetMs:3_600_000});
+ const rules={...policy,native:{...policy.native,cargo:{...policy.native.cargo,maximumFundedMs:cargo.budgetMs}}};
+ const calls:number[]=[];
+ const remote:TestFileRemoteV1=async(file,budget)=>{calls.push(budget);return{kind:"ran",origin:"g1-test",seconds:1,result:passed(file,cargo.suite),output:""};};
+ const result=await runTestFileRoutesV1(root,[cargo],{bail:false,json:true,language:"en"},{remote,policy:rules,notice:()=>{},tables:new Map()});
+ expect(calls).toEqual([cargo.budgetMs+policy.elapsedSlackMs]);
+ expect(result.status).toBe("passed");
+});

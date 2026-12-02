@@ -84,20 +84,20 @@ export function openClaimFileV1(path:string,world:Readonly<{platform?:string;sle
  throw error;
 }
 
-function tryCreate(path:string,heartbeatMs:number):ClaimV1|undefined{
+function tryCreate(path:string,heartbeatMs:number,note?:string):ClaimV1|undefined{
  const token=randomBytes(8).toString("hex");const fd=openClaimFileV1(path);if(fd===undefined)return undefined;
- try{writeSync(fd,JSON.stringify({...ownProcessIdentityV1(),token,atMs:Date.now(),command:process.argv.slice(1).join(" ").slice(0,240)}));}finally{closeSync(fd);}
+ try{writeSync(fd,JSON.stringify({...ownProcessIdentityV1(),token,atMs:Date.now(),command:process.argv.slice(1).join(" ").slice(0,240),...note===undefined?{}:{note:note.slice(0,120)}}));}finally{closeSync(fd);}
  const beat=setInterval(()=>{try{const now=new Date();utimesSync(path,now,now);}catch{}},heartbeatMs);beat.unref?.();
  let released=false;
  return Object.freeze({path,waitedMs:0,release(){if(released)return;released=true;clearInterval(beat);if(holderOf(path)?.token===token)removeClaimFileV1(path);}});
 }
 
-/** 🚪️ Takes the claim only if it is free right now, replacing a dead or silent holder; never waits. */
-export function tryClaimV1(directory:string,name:string):ClaimV1|undefined{
+/** 🚪️ Takes the claim only if it is free right now, replacing a dead or silent holder; never waits. The optional `note` is written into the claim so a waiter can name its holder. */
+export function tryClaimV1(directory:string,name:string,note?:string):ClaimV1|undefined{
  mkdirSync(directory,{recursive:true});
  const path=join(directory,name+".lock");
  for(let attempt=0;attempt<2;attempt++){
-  const claim=tryCreate(path,policy.lock.heartbeatMilliseconds);if(claim)return claim;
+  const claim=tryCreate(path,policy.lock.heartbeatMilliseconds,note);if(claim)return claim;
   if(!stale(path,policy.lock.staleMilliseconds,Date.now()))return undefined;
   removeStale(path,policy.lock.staleMilliseconds);
  }
@@ -110,27 +110,30 @@ export function claimHeldV1(directory:string,name:string):boolean{
  return ageOf(path,Date.now())!==undefined&&!stale(path,policy.lock.staleMilliseconds,Date.now());
 }
 
-/** 🪪️ Who holds the claim `name` right now (pid, creation time and claim time), `undefined` when it is free or its holder is unreadable; reads only. */
-export function claimHolderV1(directory:string,name:string):Readonly<{pid:number;startMs:number;atMs:number;command?:string}>|undefined{
- const path=join(directory,name+".lock"),holder=holderOf(path) as (Holder&{command?:unknown})|undefined;
- return holder===undefined||!claimHeldV1(directory,name)?undefined:Object.freeze({pid:holder.pid,startMs:holder.startMs,atMs:holder.atMs,...typeof holder.command==="string"&&holder.command?{command:holder.command}:{}});
+/** 🪪️ Who holds a claim: the process (pid and creation time), when it took the claim, its command line and the note it left (a lane and a crate for a unit claim). */
+export type ClaimHolderViewV1=Readonly<{pid:number;startMs:number;atMs:number;command?:string;note?:string}>;
+
+/** 🪪️ Who holds the claim `name` right now (pid, creation time, claim time, command and note), `undefined` when it is free or its holder is unreadable; reads only. */
+export function claimHolderV1(directory:string,name:string):ClaimHolderViewV1|undefined{
+ const path=join(directory,name+".lock"),holder=holderOf(path) as (Holder&{command?:unknown;note?:unknown})|undefined;
+ return holder===undefined||!claimHeldV1(directory,name)?undefined:Object.freeze({pid:holder.pid,startMs:holder.startMs,atMs:holder.atMs,...typeof holder.command==="string"&&holder.command?{command:holder.command}:{},...typeof holder.note==="string"&&holder.note?{note:holder.note}:{}});
 }
 
-/** 🔐️ Takes the per-unit claim named `name` inside `directory`. Waiting is bounded: `undefined` after the maximum wait means "compile anyway", so no wait chain can become a deadlock. A holder that died or stopped beating is replaced atomically. */
-export async function acquireUnitClaimV1(directory:string,name:string,options:Readonly<{maximumWaitMs?:number;signal?:AbortSignal;onWait?:(waitedMs:number)=>void}>={}):Promise<ClaimV1|undefined>{
+/** 🔐️ Takes the per-unit claim named `name` inside `directory`. The wait is bounded and never a deadlock: `undefined` means "compile anyway", answered when `decide` (asked with the time waited and the named holder at every look, see `unitWaitDecisionV1`) says compile, else after `maximumWaitMs`. A holder that died or stopped beating is replaced atomically. `note` is written into the claim so a waiter can name its holder; `onWait` is told at the first wait and then every `progressMs` (once by default); `world` replaces the clock and the pause for tests. */
+export async function acquireUnitClaimV1(directory:string,name:string,options:Readonly<{maximumWaitMs?:number;signal?:AbortSignal;onWait?:(waitedMs:number,holder?:ClaimHolderViewV1)=>void;note?:string;progressMs?:number;decide?:(waitedMs:number,holder:ClaimHolderViewV1|undefined)=>Readonly<{action:"wait"|"compile"}>;world?:Readonly<{now?:()=>number;wait?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>}>={}):Promise<ClaimV1|undefined>{
  mkdirSync(directory,{recursive:true});
- const path=join(directory,name+".lock"),started=Date.now(),limit=options.maximumWaitMs??policy.lock.maximumWaitMilliseconds,listener=watchChangesV1([directory]);
- let poll=policy.lock.pollMinimumMilliseconds,reported=false;
+ const path=join(directory,name+".lock"),now=options.world?.now??Date.now,started=now(),limit=options.maximumWaitMs??policy.lock.maximumWaitMilliseconds,listener=options.world?.wait===undefined?watchChangesV1([directory]):undefined,pause=options.world?.wait??((milliseconds:number,signal?:AbortSignal)=>listener!.wait(milliseconds,signal)),progress=options.progressMs??Infinity;
+ let poll=policy.lock.pollMinimumMilliseconds,reportedAt:number|undefined;
  try{for(;;){
-  const claim=tryCreate(path,policy.lock.heartbeatMilliseconds);
-  if(claim)return Object.freeze({...claim,waitedMs:Date.now()-started});
-  if(stale(path,policy.lock.staleMilliseconds,Date.now())){removeStale(path,policy.lock.staleMilliseconds);continue;}
-  const waited=Date.now()-started;
-  if(waited>=limit)return undefined;
-  if(!reported){reported=true;options.onWait?.(0);}
-  await listener.wait(Math.min(poll,Math.max(1,limit-waited)),options.signal);
+  const claim=tryCreate(path,policy.lock.heartbeatMilliseconds,options.note);
+  if(claim)return Object.freeze({...claim,waitedMs:now()-started});
+  if(stale(path,policy.lock.staleMilliseconds,now())){removeStale(path,policy.lock.staleMilliseconds);continue;}
+  const waited=now()-started,due=reportedAt===undefined||waited-reportedAt>=progress,holder=options.decide!==undefined||due?claimHolderV1(directory,name):undefined;
+  if(options.decide===undefined?waited>=limit:options.decide(waited,holder).action==="compile")return undefined;
+  if(due){reportedAt=waited;options.onWait?.(waited,holder);}
+  await pause(options.decide===undefined?Math.min(poll,Math.max(1,limit-waited)):poll,options.signal);
   poll=Math.min(policy.lock.pollMaximumMilliseconds,Math.ceil(poll*policy.lock.pollBackoffBasisPoints/10000));
- }}finally{listener.close();}
+ }}finally{listener?.close();}
 }
 
 /** 🪶️ A light slot of a unit that only ships its inputs to a worker and waits for the answer: it holds no compile slot, so it is not charged against the local CPU and memory grant, and is bounded by its own count (`count` files `light-<n>.lock` beside the compile slots, the first free one wins, no ticket queue because a light slot is rarely contended). Waits while all are taken, so a unit never fails for want of one. */
@@ -170,24 +173,38 @@ export function lightSlotsHeldV1(root:string,count:number):number{
  return held;
 }
 
-/** 🥇️ Takes a compile slot at once when one is free and nobody waits for it, else answers `undefined` without joining the queue: the local-first placement of a unit (a unit that finds a free slot compiles here, only a unit that would wait may go to the fleet). The oldest live ticket keeps its turn, so a free slot never overtakes a waiter; the claim itself is atomic (`tryCreate`), so concurrent callers never share one slot. */
+function blockedTicketPrefixV1(tickets:string,now:number,until?:string):number{
+ let blocked=0,found=until===undefined;
+ for(const entry of readdirSync(tickets).sort()){
+  if(entry===until){found=true;break;}
+  const path=join(tickets,entry);
+  if(stale(path,policy.slot.staleMilliseconds,now)){removeStale(path,policy.slot.staleMilliseconds);if(ageOf(path,now)===undefined)continue;}
+  try{const row=JSON.parse(readFileSync(path,"utf8"));if(parseProcessIdentityV1(row)===undefined||!Number.isSafeInteger(row.startMs)||Object.keys(row).length!==5||row.token!==entry||!Number.isSafeInteger(row.atMs)||row.atMs<0||!Number.isSafeInteger(row.count)||row.count<1)return Infinity;blocked=Math.max(blocked,row.count);}catch{return Infinity;}
+ }
+ return found?blocked:Infinity;
+}
+
+/** 🥇️ Takes a compile slot at once when one is free and nobody waits for it, else answers `undefined` without joining the queue: the local-first placement of a unit (a unit that finds a free slot compiles here, only a unit that would wait may go to the fleet). Earlier live tickets keep their turns for slots in their eligible prefixes; the claim itself is atomic (`tryCreate`), so concurrent callers never share one slot. */
 export function tryAcquireSlotV1(root:string,count:number):ClaimV1|undefined{
  if(!Number.isSafeInteger(count)||count<1)return undefined;
  const slots=join(root,policy.layout.slots),tickets=join(root,policy.layout.tickets),now=Date.now();
  try{
-  mkdirSync(slots,{recursive:true});
-  for(const entry of readdirSync(tickets)){const path=join(tickets,entry);if(stale(path,policy.slot.staleMilliseconds,now))removeStale(path,policy.slot.staleMilliseconds);else return undefined;}
- }catch{}
- for(let index=0;index<count;index++){
+  mkdirSync(slots,{recursive:true});mkdirSync(tickets,{recursive:true});
+ }catch{return undefined;}
+ let blocked:number;try{blocked=blockedTicketPrefixV1(tickets,now);}catch{return undefined;}
+ for(let index=blocked;index<count;index++){
   const path=join(slots,String(index)+".lock");
   if(stale(path,policy.slot.staleMilliseconds,now))removeStale(path,policy.slot.staleMilliseconds);
   const claim=tryCreate(path,policy.slot.heartbeatMilliseconds);
-  if(claim)return Object.freeze({...claim,waitedMs:0});
+  if(claim){
+   try{if(index>=blockedTicketPrefixV1(tickets,Date.now()))return Object.freeze({...claim,waitedMs:0});}catch{}
+   claim.release();
+  }
  }
  return undefined;
 }
 
-/** 🎰️ Host-wide compile slots. Waiters take a numbered ticket and only the oldest live ticket may claim a free slot, so grants are first-in-first-out and no waiter starves; tickets and slots of dead processes are reaped. */
+/** 🎰️ Host-wide compile slots. Waiters take a numbered ticket and each slot goes to its oldest eligible live waiter; tickets and slots of dead processes are reaped. */
 /** ⌛️ The compile slot was not free within its deadline: a live holder whose compile makes no progress (its compiler waits for an admission verdict that never comes) must not stall every other unit of the host; the caller compiles without the slot and the memory broker still admits it. */
 export class SlotWaitTimeoutV1 extends Error{readonly waitedMs:number;constructor(waitedMs:number){super("compile slot not free after "+String(waitedMs)+" ms");this.waitedMs=waitedMs;this.name="SlotWaitTimeoutV1";}}
 
@@ -195,21 +212,22 @@ export async function acquireSlotV1(root:string,count:number,options:Readonly<{s
  if(!Number.isSafeInteger(count)||count<1)throw Error("Positive compile slot count required");
  const slots=join(root,policy.layout.slots),tickets=join(root,policy.layout.tickets);mkdirSync(slots,{recursive:true});mkdirSync(tickets,{recursive:true});
  const started=Date.now(),name=String(Math.min(started,options.since??started)).padStart(15,"0")+"-"+randomBytes(4).toString("hex")+"-"+process.pid,ticket=join(tickets,name);
- const writeTicket=()=>{const fd=openSync(ticket,"w");try{writeSync(fd,JSON.stringify({...ownProcessIdentityV1(),token:name,atMs:started}));}finally{closeSync(fd);}};
+ const writeTicket=()=>{const fd=openSync(ticket,"w");try{writeSync(fd,JSON.stringify({...ownProcessIdentityV1(),token:name,atMs:started,count}));}finally{closeSync(fd);}};
  const listener=watchChangesV1([slots,tickets]);writeTicket();
  const beat=setInterval(()=>{try{const now=new Date();utimesSync(ticket,now,now);}catch{}},policy.slot.heartbeatMilliseconds);beat.unref?.();
  let reported=false;
  try{
   for(;;){
-   const now=Date.now(),live:string[]=[];
-   for(const entry of readdirSync(tickets).sort()){const path=join(tickets,entry);if(stale(path,policy.slot.staleMilliseconds,now))removeStale(path,policy.slot.staleMilliseconds);else live.push(entry);}
-   if(live[0]===name){
-    for(let index=0;index<count;index++){
+   const now=Date.now(),blocked=blockedTicketPrefixV1(tickets,now,name);
+   for(let index=blocked;index<count;index++){
      const path=join(slots,String(index)+".lock");
      if(stale(path,policy.slot.staleMilliseconds,now))removeStale(path,policy.slot.staleMilliseconds);
      const claim=tryCreate(path,policy.slot.heartbeatMilliseconds);
-     if(claim){clearInterval(beat);removeClaimFileV1(ticket);return Object.freeze({...claim,waitedMs:Date.now()-started});}
-    }
+     if(claim){
+      let eligible=false;try{eligible=index>=blockedTicketPrefixV1(tickets,Date.now(),name);}catch{}
+      if(eligible){clearInterval(beat);removeClaimFileV1(ticket);return Object.freeze({...claim,waitedMs:Date.now()-started});}
+      claim.release();
+     }
    }
    if(!reported&&Date.now()-started>200){reported=true;options.onWait?.(Date.now()-started);}
    if(options.maximumWaitMilliseconds!==undefined&&Date.now()-started>=options.maximumWaitMilliseconds)throw new SlotWaitTimeoutV1(Date.now()-started);

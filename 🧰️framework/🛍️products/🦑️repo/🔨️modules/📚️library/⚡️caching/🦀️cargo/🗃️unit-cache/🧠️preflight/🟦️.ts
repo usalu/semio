@@ -1,5 +1,6 @@
 import {existsSync,readdirSync,readFileSync,statSync} from "node:fs";
 import {dirname,join} from "node:path";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import admissionSchema from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json" with {type:"json"};
 import {carvingOfUnitV1,decideGrantGrowthV1,hostHoldableMegabytesV1,unitBudgetKindV1,type CompileBudgetKindV1,type CompileBudgetPolicyV1,type GrantGrowthVerdictV1,type GrowthHostV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
@@ -136,7 +137,8 @@ export async function collectMemoryPreflightV1(input:Readonly<{lockPath?:string;
  const states:unknown[]=[];
  try{states.push(input.wardenState());}catch{}
  const store=input.environment["SEMIO_FLEET_STORE_ROOT"];
- if(store){try{const base=join(store,"v1","origins");for(const origin of readdirSync(base)){try{const file=join(base,origin,"memory.json");if(statSync(file).size<=policy.maximumTelemetryBytes)states.push(JSON.parse(readFileSync(file,"utf8")));}catch{}}}catch{}}
+ if(store)await storeGateV1.settle(store);
+ if(store&&storeGateV1.open(store)){try{const base=join(store,"v1","origins");for(const origin of readdirSync(base)){try{const file=join(base,origin,"memory.json");if(statSync(file).size<=policy.maximumTelemetryBytes)states.push(JSON.parse(readFileSync(file,"utf8")));}catch{}}}catch{}}
  let scope:ReadonlySet<string>|undefined;
  try{if(input.lockPath!==undefined&&input.roots!==undefined&&input.roots.length>0&&existsSync(input.lockPath)&&statSync(input.lockPath).size<=policy.maximumLockBytes)scope=lockClosureV1(readFileSync(input.lockPath,"utf8"),input.roots);}catch{}
  const local=input.localHost(),peaks=mergePreflightPeaksV1(telemetryPeaksV1(telemetry,input.mode),wardenPeaksV1(states,nowMs),carvingPeaksV1(input.policy)),rows=planMemoryPreflightV1({peaks,policy:input.policy,local,fleet:input.fleetHosts(),...scope===undefined?{}:{scope}});

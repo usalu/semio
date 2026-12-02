@@ -40,3 +40,21 @@ test("a live broker answers the probe without queueing the asker", async () => {
     held.close();
   } finally { await broker.close(); }
 });
+
+test("the probe holds a unit the broker would hold back for the host: a warden at guard or danger, or less available memory than the unit and the margin need", async () => {
+  const GB = 1024 ** 3, plain = { ...requests.requests.valid[0]!, op: "probe" };
+  const cases: readonly Readonly<{ name: string; available: number; warden: "calm" | "guard" | "danger"; wait: boolean }>[] = [
+    { name: "room and calm", available: 16 * GB, warden: "calm", wait: false },
+    { name: "warden guard", available: 16 * GB, warden: "guard", wait: true },
+    { name: "warden danger", available: 16 * GB, warden: "danger", wait: true },
+    { name: "available memory below the margin", available: 1 * GB, warden: "calm", wait: true },
+  ];
+  for (const row of cases) {
+    const broker = await startAdmissionBrokerV1({ physicalBytes: 15 * GB, totalBytes: 16 * GB, available: () => row.available, warden: () => row.warden, cancels: () => [], history: new Map() });
+    try {
+      broker.registerPass({ id: plain.pass, profile: "dev", target: "host" });
+      expect((await exchange(broker.endpoint, plain)).row, row.name).toEqual({ v: 1, op: "headroom", wait: row.wait });
+      expect(broker.stats(), row.name).toMatchObject({ running: 0, waiting: 0 });
+    } finally { await broker.close(); }
+  }
+});

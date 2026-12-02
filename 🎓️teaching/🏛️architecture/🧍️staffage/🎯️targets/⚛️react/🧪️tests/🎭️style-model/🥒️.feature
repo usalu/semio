@@ -2,9 +2,14 @@ Feature: The 3D model, the axonometric view, the 3D playground and the 3D downlo
   A style is a handcrafted rendition with its own volumes. The model of the stage, the axonometric drawing, the playground and the GLB, FBX and model downloads are built from them; measured views stay realistic inside the same model. Nothing is substituted: a scale without handcrafted volumes disables the style with the scales that have them.
 
   Scenario: The model viewpoints are offered only where the rendition has volumes
-    Given a goofy rendition drawn for 1:20 to 1:75 with volumes at 1:50
+    Given a goofy rendition drawn and modelled only at 1:50
     When the viewpoint is the 3D model or the axonometric drawing at 1:50 and at 1:60
     Then goofy is offered at 1:50 and refused at 1:60 with the scales that have volumes, while a planar viewpoint at 1:60 is still offered
+
+  Scenario: A rendition is offered at exactly the scales it has
+    Given a goofy rendition drawn and modelled at 1:50, 1:200 and 1:500 but not at 1:100
+    When the style is asked for at 1:100 in a drawing, in the 3D model and at the other scales
+    Then it is offered at 1:50, 1:200 and 1:500 and refused at 1:100 naming the scales it has, in English and German
 
   Scenario: The viewer no longer says that the 3D model stays realistic
     Given the viewer of an asset with a goofy rendition at the 3D model viewpoint

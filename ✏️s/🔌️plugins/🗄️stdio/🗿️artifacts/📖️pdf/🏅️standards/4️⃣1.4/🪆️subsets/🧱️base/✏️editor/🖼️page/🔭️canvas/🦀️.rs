@@ -126,25 +126,25 @@ pub fn emit_page_edit(snapshot: &Snapshot14, action: &str, payload: &str) -> Res
 }
 
 /// 🖼️ Paints the shared page bodies (canvas through the view, thumbnails, text layer) over the lifted pages; `None` for any other body.
-pub fn render_body(body_key: &str, doc: &ArtifactView<'_, Snapshot14>, controller: &str, interaction: Option<&InteractionView<'_>>, transient: Option<&PdfViewTransient>, locale: Locale) -> Option<UiAssemblyResult<ComponentTree>> {
+pub fn render_body(body_key: &str, doc: &ArtifactView<'_, Snapshot14>, controller: &str, interaction: Option<&InteractionView<'_>>, transient: Option<&PdfViewTransient>, view_model: &semio_plugin::ViewModel, locale: Locale) -> Option<UiAssemblyResult<ComponentTree>> {
     if ![page::BODY_KEY, page::THUMBNAILS_BODY_KEY, page::TEXT_LAYER_BODY_KEY].contains(&body_key) { return None; }
     let lifted = match lift(doc.snapshot) {
         Ok(lifted) => lifted,
         Err(fault) => return Some(Err(PluginAssemblyError::new("stdio.pdf.1.4.lift", fault.message))),
     };
-    render_page_body_of(body_key, &lifted, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), controller, interaction, transient, locale, page::render_view)
+    render_page_body_of(body_key, &lifted, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), controller, interaction, transient, view_model, locale, page::render_view_hosted)
 }
 
 /// 👥️ [`render_body`] with the collaborators' typed presence: `typed` lists every peer's presence, `domain` is the object selection domain.
 #[allow(clippy::too_many_arguments)]
-pub fn render_body_peers<'a>(body_key: &str, doc: &ArtifactView<'_, Snapshot14>, controller: &str, interaction: &InteractionView<'_>, transient: &PdfViewTransient, locale: Locale, typed: impl Iterator<Item = (&'a str, &'a semio_s_artifact_stdio_pdf_presence_lane::PdfPresence)>) -> Option<UiAssemblyResult<ComponentTree>> {
+pub fn render_body_peers<'a>(body_key: &str, doc: &ArtifactView<'_, Snapshot14>, controller: &str, interaction: &InteractionView<'_>, transient: &PdfViewTransient, view_model: &semio_plugin::ViewModel, locale: Locale, typed: impl Iterator<Item = (&'a str, &'a semio_s_artifact_stdio_pdf_presence_lane::PdfPresence)>) -> Option<UiAssemblyResult<ComponentTree>> {
     if ![page::BODY_KEY, page::THUMBNAILS_BODY_KEY, page::TEXT_LAYER_BODY_KEY].contains(&body_key) { return None; }
     let lifted = match lift(doc.snapshot) {
         Ok(lifted) => lifted,
         Err(fault) => return Some(Err(PluginAssemblyError::new("stdio.pdf.1.4.lift", fault.message))),
     };
     let typed: Vec<_> = typed.collect();
-    render_page_body_peers(body_key, &lifted, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), controller, Some(interaction), Some(transient), locale, page::render_view, &|interaction| semio_s_artifact_stdio_pdf_presence_lane::typed_samples(interaction, page::OBJECT_DOMAIN, &page::object_page_of(&lifted), typed.iter().copied()))
+    render_page_body_peers(body_key, &lifted, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), controller, Some(interaction), Some(transient), view_model, locale, page::render_view_hosted, &|interaction| semio_s_artifact_stdio_pdf_presence_lane::typed_samples(interaction, page::OBJECT_DOMAIN, &page::object_page_of(&lifted), typed.iter().copied()))
 }
 
 /// 🧵️ The work of one tool of a 1.4 editor: the view work for a view tool over the lifted pages, the shared bounded edit work for every other.

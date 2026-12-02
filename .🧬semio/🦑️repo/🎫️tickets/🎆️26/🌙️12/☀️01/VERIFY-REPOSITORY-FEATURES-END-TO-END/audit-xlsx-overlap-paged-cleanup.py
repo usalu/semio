@@ -1,0 +1,30 @@
+"""🧪 Exercise incremental cleanup of a grown overlap path."""
+from pathlib import Path
+p=Path(__file__).resolve().parent
+s=(p/'audit-xlsx-overlap-paged-growth.py').read_text()
+anchor="exec(compile(s,str(p/'audit-xlsx-overlap-paged-growth.py'),'exec'),"
+assert s.count(anchor)==1
+extra = r"""
+replace("    piece('    pub fn pop(&mut self)', '    /// ♻️ Returns the exact physical byte grant'),", "    piece('    pub fn pop(&mut self)', '    /// ♻️ Returns the exact physical byte grant'),\n    piece('    pub fn terminal_is_empty(&self)', '    pub fn iter_mut(&mut self)'),\n    piece('    pub fn next_release_allocation_bytes(&self)', '    pub fn truncate_retired_last(&mut self)'),\n    piece('    pub fn next_release_copy_byte_demand(&self)', '    /// 🪶️ Releases one empty page inside an exclusive lease'),")
+replace("pub maximum_copy_bytes:usize,pub maximum_depth:usize}","pub maximum_copy_bytes:usize,pub maximum_depth:usize,pub maximum_release_bytes:usize}")
+replace("pub struct RetirementDemand {pub copy_bytes:usize,pub depth:usize}","pub struct RetirementDemand {pub copy_bytes:usize,pub depth:usize,pub release_bytes:usize}")
+replace("pub fn maximum_work_units(&self)","pub fn performed_work(&self)->u128{self.done as u128} pub fn maximum_work_units(&self)")
+replace("maximum_copy_bytes:usize::MAX,maximum_depth:usize::MAX}","maximum_copy_bytes:usize::MAX,maximum_depth:usize::MAX,maximum_release_bytes:usize::MAX}")
+replace("#[derive(Debug,Default)] struct PagedListProgress{work:u64,progressed:bool,allocated_bytes:usize,placed_bytes:usize}","#[derive(Debug,Default)] struct PagedListProgress{work:u64,progressed:bool,allocated_bytes:usize,placed_bytes:usize,released_allocation_bytes:usize}")
+replace("#[derive(Debug)] enum PagedListReservationFailure", "#[derive(Debug)] enum PagedListReleaseOutcome{Denied,Ready(PagedListProgress)}\n#[derive(Debug)] enum PagedListReleaseFailure{Work(ValueError),Release(PagedListError)}\nimpl From<PagedListError> for PagedListReleaseFailure{fn from(e:PagedListError)->Self{Self::Release(e)}}\n#[derive(Debug)] enum PagedListReservationFailure")
+replace("addon=r\"\"\"", "release_body=piece('fn release_page<T>(', 'impl<T, const N: usize> std::ops::Index<usize> for PagedList')\naddon=r\"\"\"")
+replace("\"\"\".replace('METHODS',methods)", "\"\"\".replace('METHODS',methods)+'\\n'+release_body")
+replace("impl Drop for PathOwner{fn drop(&mut self){ALIVE.fetch_sub(1,std::sync::atomic::Ordering::SeqCst);}}", "impl Drop for PathOwner{fn drop(&mut self){while self.list.length!=0{let _=self.pop();}while !self.list.terminal_is_empty(){let quote=self.list.next_release_demand().unwrap();let allocated=self.list.allocated;let mut no=RetainedAllocationEffect{remaining:0,done:0,grant:Self::grant(),attempted:None};let denied=self.list.release_empty_page(&mut no);assert!(matches!(denied.result,Ok(PagedListReleaseOutcome::Denied)));assert_eq!(denied.work,0);assert_eq!(self.list.allocated,allocated);if quote.release_bytes>0{let mut low=Self::grant();low.maximum_release_bytes=quote.release_bytes-1;let mut no=RetainedAllocationEffect{remaining:1,done:0,grant:low,attempted:None};assert!(matches!(self.list.release_empty_page(&mut no).result,Ok(PagedListReleaseOutcome::Denied)));assert_eq!(self.list.allocated,allocated);}let mut paid=RetainedAllocationEffect{remaining:1,done:0,grant:Self::grant(),attempted:None};let result=self.list.release_empty_page(&mut paid);let Ok(PagedListReleaseOutcome::Ready(progress))=result.result else{panic!(\"paid release failed\")};assert!(progress.progressed);assert_eq!(result.work,1);assert_eq!(progress.released_allocation_bytes,quote.release_bytes);assert_eq!(allocated-self.list.allocated,quote.release_bytes);RELEASES.fetch_add(1,std::sync::atomic::Ordering::SeqCst);}assert_eq!(self.list.allocated,0);ALIVE.fetch_sub(1,std::sync::atomic::Ordering::SeqCst);}}")
+s=s.replace('static ALIVE:std::sync::atomic::AtomicUsize','pub fn release_count()->usize{RELEASES.load(std::sync::atomic::Ordering::SeqCst)}\nstatic RELEASES:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);\nstatic ALIVE:std::sync::atomic::AtomicUsize')
+s=s.replace('if staged::insertion(&retired).is_some(){break;}','if staged::insertion(&retired).is_some_and(|x|x.2>=2){break;}')
+s=s.replace('let alive_before=staged::live_paths();','let releases_before=staged::release_count();let alive_before=staged::live_paths();')
+s=s.replace('assert_eq!(staged::live_paths()+1,alive_before);','assert_eq!(staged::live_paths()+1,alive_before);assert!(staged::release_count()>releases_before);')
+s=s.replace("harness=root+", "law=law.replace('if staged::insertion(&retired).is_some(){break;}','if staged::insertion(&retired).is_some_and(|x|x.2>=2){break;}')\nharness=root+")
+s=s.replace('#![allow(dead_code,unused_imports)]\nmod semio_framework', '#![allow(dead_code,unused_imports)]\nuse std::alloc::{GlobalAlloc,Layout,System};\nstatic FREES:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);\nstruct Watch;unsafe impl GlobalAlloc for Watch{unsafe fn alloc(&self,l:Layout)->*mut u8{unsafe{System.alloc(l)}} unsafe fn dealloc(&self,p:*mut u8,l:Layout){FREES.fetch_add(1,std::sync::atomic::Ordering::SeqCst);unsafe{System.dealloc(p,l)}}}\n#[global_allocator] static WATCH:Watch=Watch;\nmod semio_framework')
+s=s.replace('use crate::semio_framework_value_control_contract;', 'use crate::semio_framework_value_control_contract;\nuse crate::FREES;')
+s=s.replace('let quote=self.list.next_release_demand().unwrap();let allocated=self.list.allocated;', 'let before=FREES.load(std::sync::atomic::Ordering::SeqCst);let quote=self.list.next_release_demand().unwrap();let allocated=self.list.allocated;')
+s=s.replace('assert_eq!(allocated-self.list.allocated,quote.release_bytes);RELEASES.fetch_add', 'assert_eq!(allocated-self.list.allocated,quote.release_bytes);assert_eq!(FREES.load(std::sync::atomic::Ordering::SeqCst)-before,usize::from(quote.release_bytes>0));RELEASES.fetch_add')
+
+"""
+s=s.replace(anchor,extra+'\n'+anchor,1)
+exec(compile(s,str(p/'audit-xlsx-overlap-paged-cleanup.py'),'exec'),{'__file__':str(p/'audit-xlsx-overlap-paged-cleanup.py'),'__name__':'__main__'})

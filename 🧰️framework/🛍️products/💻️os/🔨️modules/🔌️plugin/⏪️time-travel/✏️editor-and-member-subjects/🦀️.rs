@@ -44,11 +44,18 @@ pub struct TimeTravelMemberSubject {
     pub review_children: Option<TimeTravelReviewChildren>,
     pub metadata_close: Option<ControlledRetirement<TimeTravelMemberMetadata>>,
     pub metadata_retired: bool,
+    pub finalized_projection: bool,
+    pub replay_outbound_lane: Option<store::os_store::backbone::original_outbox::OriginalBackboneMemberLane>,
 }
 
 #[doc(hidden)]
 #[derive(semio_framework_value::RetireOwned)]
-pub struct TimeTravelMemberMetadata {pub key:MemberKey,pub path:MemberPath,pub dialect:ArtifactDialect}
+pub struct TimeTravelMemberMetadata {
+    pub key: MemberKey,
+    pub path: MemberPath,
+    pub dialect: ArtifactDialect,
+    pub replay_outbound_lane: Option<store::os_store::backbone::original_outbox::OriginalBackboneMemberLane>,
+}
 
 #[doc(hidden)]
 pub struct TimeTravelReviewChildren {

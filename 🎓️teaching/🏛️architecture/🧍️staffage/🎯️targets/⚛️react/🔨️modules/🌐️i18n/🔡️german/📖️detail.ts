@@ -38,6 +38,7 @@ export const DETAIL_DE: Record<keyof typeof DETAIL_EN, string> = {
   "detail.clips.once": "einmalig",
   "detail.clips.plant": "Wurzelbewegung: Füße haften",
   "detail.clips.noRoot": "keine Wurzelbewegung",
+  "detail.clips.worldTravel": "Weltbewegung",
   "detail.clips.advance": "{distance} m je Zyklus",
   "detail.timeline.title": "Zeitleiste von {clip}",
   "detail.timeline.label": "Zeitleiste des Clips",

@@ -100,7 +100,7 @@ fn retire_bounded(mut child: Box<dyn ErasedSnapshotRetirement>, bytes: usize) {
     for _ in 0..1_000_000 {
         if child.terminal_is_empty() { return; }
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: child.next_copy_byte_demand().unwrap(), maximum_capacity_bytes: child.next_capacity_byte_demand(4096).unwrap(), maximum_release_bytes: child.next_release_byte_demand().unwrap().max(bytes), maximum_depth: child.next_depth_demand().unwrap() };
-        let step = child.close_step(grant).result.expect("message retirement");
+        let step = close_granted(&mut *child, grant);
         assert!(step.progress().fits(grant));
     }
     panic!("message retirement did not terminate");
@@ -108,12 +108,12 @@ fn retire_bounded(mut child: Box<dyn ErasedSnapshotRetirement>, bytes: usize) {
 fn paged_rows(rows: Vec<semio_os_spr::MutationMessage>) -> semio_os_spr::command::ReplayMessageAccumulator {
     use semio_framework_value::retained_clone::RetainedCloneGrant;
     let mut owner = semio_os_spr::command::ReplayMessageAccumulator::default();
-    for row in rows { let mut pending = Some(row); while pending.is_some() { let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: if owner.rows().has_reserved_slot() { std::mem::size_of::<semio_os_spr::MutationMessage>() } else { 0 }, maximum_capacity_bytes: owner.next_capacity_byte_demand().unwrap(), maximum_release_bytes: 0, maximum_depth: 1 }; assert!(owner.append(&mut pending, grant).unwrap().fits(grant)); } }
+    for row in rows { let mut pending = Some(row); while pending.is_some() { let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: if owner.rows().has_reserved_slot() { std::mem::size_of::<semio_os_spr::MutationMessage>() } else { 0 }, maximum_capacity_bytes: owner.next_capacity_byte_demand().unwrap(), maximum_release_bytes: 0, maximum_depth: 1 }; assert!(pump_turn(grant, |effect| owner.append(&mut pending, effect)).unwrap().unwrap().fits(grant)); } }
     owner
 }
 fn close_pages(owner: &mut semio_os_spr::command::ReplayMessageAccumulator) {
     use semio_framework_value::retained_clone::RetainedCloneGrant;
-    while !owner.terminal_is_empty() { let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: owner.next_close_copy_byte_demand(), maximum_capacity_bytes: 0, maximum_release_bytes: owner.next_close_release_byte_demand().unwrap(), maximum_depth: 1 }; assert!(owner.close_step(grant).unwrap().fits(grant)); }
+    while !owner.terminal_is_empty() { let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: owner.next_close_copy_byte_demand(), maximum_capacity_bytes: 0, maximum_release_bytes: owner.next_close_release_byte_demand().unwrap(), maximum_depth: 1 }; assert!(pump_turn(grant, |effect| owner.close_step(effect)).unwrap().unwrap().fits(grant)); }
 }
 #[test]
 fn edit_message_clamp_cursor_matches_neutral_rows_and_cancels_bounded() {
@@ -129,14 +129,14 @@ fn edit_message_clamp_cursor_matches_neutral_rows_and_cancels_bounded() {
                 let mut actual = paged_rows(original.clone()); let mut cursor = FinalMessageSelection::new(row["editId"].as_str().unwrap().len(), actual.rows().len());
                 for turn in 0..1_000_000 {
                     if cursor.is_finished() { break; } let before = cursor.completed_work();
-                    for _ in 0..work { let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: cursor.next_copy_byte_demand(&actual), maximum_capacity_bytes: cursor.next_capacity_byte_demand(), maximum_release_bytes: cursor.next_release_byte_demand(&actual).unwrap().max(bytes), maximum_depth: 1 }; assert!(cursor.step(&mut actual, grant).unwrap().fits(grant)); if cursor.is_finished() { break; } }
+                    for _ in 0..work { let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: cursor.next_copy_byte_demand(&actual), maximum_capacity_bytes: cursor.next_capacity_byte_demand(), maximum_release_bytes: cursor.next_release_byte_demand(&actual).unwrap().max(bytes), maximum_depth: 1 }; assert!(pump_turn(grant, |effect| cursor.step(&mut actual, effect)).unwrap().unwrap().fits(grant)); if cursor.is_finished() { break; } }
                     assert!(cursor.completed_work() - before <= work); assert_eq!(baseline.n, Some(71)); assert!(turn < 999_999);
                 }
                 let selected = cursor.take().unwrap(); assert_eq!(selected, expected, "{}", row["name"]); assert_eq!(cursor.changed(), row["expected"]["changed"].as_bool().unwrap()); assert!(actual.terminal_is_empty()); drop(cursor);
                 retire_bounded(Box::new(ArtifactStoreMessageLedgerRetirement::new(String::new(), selected)), bytes);
                 for cancel in law["cancelAt"].as_array().unwrap() {
                     let mut actual = paged_rows(original.clone()); let mut cursor = FinalMessageSelection::new(row["editId"].as_str().unwrap().len(), actual.rows().len());
-                    for _ in 0..cancel.as_u64().unwrap() { if cursor.is_finished() { break; } let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: cursor.next_copy_byte_demand(&actual), maximum_capacity_bytes: cursor.next_capacity_byte_demand(), maximum_release_bytes: cursor.next_release_byte_demand(&actual).unwrap().max(bytes), maximum_depth: 1 }; assert!(cursor.step(&mut actual, grant).unwrap().fits(grant)); }
+                    for _ in 0..cancel.as_u64().unwrap() { if cursor.is_finished() { break; } let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: cursor.next_copy_byte_demand(&actual), maximum_capacity_bytes: cursor.next_capacity_byte_demand(), maximum_release_bytes: cursor.next_release_byte_demand(&actual).unwrap().max(bytes), maximum_depth: 1 }; assert!(pump_turn(grant, |effect| cursor.step(&mut actual, effect)).unwrap().unwrap().fits(grant)); }
                     cursor.begin_close(); while !cursor.terminal_is_empty() { let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: cursor.next_close_copy_byte_demand(), maximum_capacity_bytes: 0, maximum_release_bytes: cursor.next_close_release_byte_demand().max(bytes), maximum_depth: 1 }; assert!(cursor.close_step(grant).fits(grant)); }
                     assert!(cursor.terminal_is_empty()); drop(cursor); close_pages(&mut actual); assert_eq!(baseline.n, Some(71));
                 }

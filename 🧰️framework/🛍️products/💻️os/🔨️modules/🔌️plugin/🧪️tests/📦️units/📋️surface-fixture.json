@@ -1884,6 +1884,11 @@
       "name": "semio-plugin-instance-jobs",
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust/Cargo.toml",
       "features": []
+    },
+    {
+      "name": "semio-plugin-instance-reserved",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/📦️packages/🦀️rust/Cargo.toml",
+      "features": []
     }
   ]
 }

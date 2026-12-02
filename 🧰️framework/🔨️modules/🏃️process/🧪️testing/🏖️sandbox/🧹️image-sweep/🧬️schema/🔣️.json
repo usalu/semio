@@ -28,7 +28,7 @@
     "Report": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["total", "ours", "leaked", "foreign", "detached", "failed", "sandboxesRemoved", "sandboxesKept"],
+      "required": ["total", "ours", "leaked", "foreign", "detached", "failed", "sandboxesRemoved", "sandboxesKept", "leakedSandboxes"],
       "properties": {
         "total": { "type": "integer", "minimum": 0 },
         "ours": { "type": "integer", "minimum": 0 },
@@ -37,7 +37,59 @@
         "detached": { "type": "integer", "minimum": 0 },
         "failed": { "type": "integer", "minimum": 0 },
         "sandboxesRemoved": { "type": "integer", "minimum": 0 },
-        "sandboxesKept": { "type": "integer", "minimum": 0 }
+        "sandboxesKept": { "type": "integer", "minimum": 0 },
+        "leakedSandboxes": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "ClassificationCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "image", "alive", "kind", "sandbox"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "image": { "type": "string", "minLength": 1 },
+          "alive": { "type": "boolean" },
+          "kind": { "enum": ["ours", "leaked", "foreign"] },
+          "sandbox": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "ParentCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "platform", "temporary", "short", "uid", "environment", "extra", "roots", "sessions"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "platform": { "enum": ["darwin", "linux", "win32"] },
+          "temporary": { "type": "string", "minLength": 1 },
+          "short": { "type": "string", "minLength": 1 },
+          "uid": { "type": "string" },
+          "environment": { "type": "object", "additionalProperties": { "type": "string" } },
+          "extra": { "type": "array", "items": { "type": "string" } },
+          "roots": { "type": "array", "items": { "type": "string" } },
+          "sessions": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "LivenessCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "owner", "ageMilliseconds", "alive"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "owner": { "enum": ["alive", "dead", "none"] },
+          "ageMilliseconds": { "type": "integer", "minimum": 0 },
+          "alive": { "type": "boolean" }
+        }
       }
     },
     "WorkspaceCollectorCases": {
@@ -59,7 +111,9 @@
         "ledger": ".images.jsonl",
         "owner": ".owner",
         "sandboxName": "^r[A-Za-z0-9]{6}$",
-        "sandboxSegment": "/.cache/test-sandbox/",
+        "sandboxSegments": ["/.cache/test-sandbox/", "/sg/"],
+        "ownerlessGraceMilliseconds": 60000,
+        "listedSandboxes": 3,
         "ourSegment": "/.cache/b/",
         "workspaceOnlyFlag": "--workspace-images-only",
         "workspaceCollectorBudgetMilliseconds": 30000,
@@ -67,6 +121,11 @@
         "messages": {
           "en": "{total} disk images are attached: {ours} are ours, {leaked} belong to dead test sandboxes and {foreign} are foreign",
           "de": "{total} Disk-Images sind eingehängt: {ours} gehören uns, {leaked} gehören toten Test-Sandboxes und {foreign} sind fremd",
+          "leakedSandboxes": {
+            "en": "dead test sandboxes still holding images: {list}",
+            "de": "tote Test-Sandboxes halten noch Images: {list}",
+            "more": { "en": "and {count} more", "de": "und {count} weitere" }
+          },
           "swept": {
             "en": "detached {detached} leaked disk image(s) of dead test sandboxes and removed {removed} sandbox(es); {failed} could not be detached",
             "de": "{detached} verwaiste Disk-Image(s) toter Test-Sandboxes ausgehängt und {removed} Sandbox(es) entfernt; {failed} ließen sich nicht aushängen"

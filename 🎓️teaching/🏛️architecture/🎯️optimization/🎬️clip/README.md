@@ -28,16 +28,16 @@ Six independent architecture videos teach optimization with **one concrete desig
 Render one video:
 
 ~~~text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video optimization_extrema --language en --audience speaker --no-play
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video optimization_extrema --language en --audience speaker --no-play --profile preview
 ~~~
 
 Render all six German videos:
 
 ~~~text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video optimization_extrema --video optimization_sampling --video optimization_experiments --video optimization_index --video optimization_pareto --video optimization_algorithms --language de --audience speaker --no-play
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video optimization_extrema --video optimization_sampling --video optimization_experiments --video optimization_index --video optimization_pareto --video optimization_algorithms --language de --audience speaker --no-play --profile final
 ~~~
 
-For the delivered Full HD format, add `--profile final`. Use `--audience spectator` for the same animation without captions; omitting `--audience` renders both. Progress, cancellation, job count and cache provenance use the shared renderer.
+Select `--profile preview` for a preview or `--profile final` for Full HD. Use `--audience spectator` for the same animation without captions. Omitting `--audience` renders both. The shared renderer handles progress, cancellation, job count and cache provenance.
 
 Run the contract and independent numerical checks:
 
@@ -77,16 +77,16 @@ Sechs eigenständige Architekturvideos lehren Optimierung an **einer konkreten E
 Ein Video rendern:
 
 ~~~text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video optimization_extrema --language en --audience speaker --no-play
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video optimization_extrema --language en --audience speaker --no-play --profile preview
 ~~~
 
 Alle sechs deutschen Videos rendern:
 
 ~~~text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video optimization_extrema --video optimization_sampling --video optimization_experiments --video optimization_index --video optimization_pareto --video optimization_algorithms --language de --audience speaker --no-play
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video optimization_extrema --video optimization_sampling --video optimization_experiments --video optimization_index --video optimization_pareto --video optimization_algorithms --language de --audience speaker --no-play --profile final
 ~~~
 
-Für das gelieferte Full-HD-Format `--profile final` ergänzen. `--audience spectator` rendert dieselbe Animation ohne Untertitel; ohne `--audience` entstehen beide Varianten. Fortschritt, Abbruch, Job-Anzahl und Zwischenergebnisse stellt der gemeinsame Renderer bereit.
+Wähle `--profile preview` für eine Vorschau oder `--profile final` für Full HD. `--audience spectator` rendert dieselbe Animation ohne Untertitel. Ohne `--audience` entstehen beide Varianten. Fortschritt, Abbruch, Job-Anzahl und Zwischenergebnisse stellt der gemeinsame Renderer bereit.
 
 Vertrags- und unabhängige Zahlenprüfungen ausführen:
 

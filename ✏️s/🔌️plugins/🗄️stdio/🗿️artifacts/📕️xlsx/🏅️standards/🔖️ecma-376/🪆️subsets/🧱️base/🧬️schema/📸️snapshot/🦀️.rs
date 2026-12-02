@@ -200,7 +200,7 @@ impl XlsxSnapshot {
         if !workbook_media_type_matches(&workbook.content_type) {
             return Err(XlsxError::Malformed(format!("workbook content type does not identify an XLSX document: {main_path}")));
         }
-        self.project_workbook()?;
+        crate::standards::v_ecma_376::subsets::base::schema::inferences::workbook::workbook_from_snapshot(self, false)?;
         Ok(())
     }
 

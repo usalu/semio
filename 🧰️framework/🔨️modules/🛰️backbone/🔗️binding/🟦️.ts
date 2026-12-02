@@ -14,6 +14,7 @@ export function documentBackboneEffectV1(bytes: Uint8Array): "mutations" | "remo
   const message = decodeBackboneMessage(bytes);
   if (message.kind === "genesis") throw new Error("actor-document-port.genesis-requires-cold-pair");
   if (message.kind === "retract") throw new Error("actor-document-port.retract-flows-to-the-store");
+  if (message.kind === "member") throw new Error("actor-document-port.member-lane-unavailable");
   return message.kind === "ack" ? "remote-ingest-receipt" : "mutations";
 }
 
@@ -177,6 +178,9 @@ export interface ActorDocumentBindingPortsV1 extends Omit<ActorDocumentMessagePo
   takeControlOutbound?(): readonly Uint8Array[];
 }
 
+/** 🎟️ Owns the outbound effects of one admitted turn until they have been routed. */
+export type ActorDocumentTurnPortV1 = Readonly<{ uri: string; send(uri: string, payload: Uint8Array): boolean; sendRefusal(): string | null; release(): void }>;
+
 /** 🎟️ Keeps guest binding receipt authority separate from document-message admission. */
 export class ActorDocumentBindingV1 {
   readonly port: ActorDocumentMessagePortV1;
@@ -286,6 +290,8 @@ export class ActorDocumentMessagePortV1 {
   #closing = false;
   #pendingBytes = 0;
   #pendingMessages = 0;
+  #turns = 0;
+  #turnsDrained: (() => void) | null = null;
 
   constructor(owner: ActorDocumentOwnerV1, ports: ActorDocumentMessagePortsV1) {
     if (!owner.actorId || !owner.runtimeKey || !owner.clientInstanceId || typeof owner.activationGeneration !== "bigint" || owner.activationGeneration < 0n || !Number.isSafeInteger(owner.instanceId) || owner.instanceId < 0 || owner.instanceId > 0xffffffff || (owner.scope !== null && (!owner.scope.spaceId || !owner.scope.documentId))) throw new Error("actor-document-port.owner");
@@ -301,6 +307,16 @@ export class ActorDocumentMessagePortV1 {
   }
 
   get closing(): boolean { return this.#closing; }
+
+  sendRefusal(): string | null { return this.#sendRefusal(false); }
+
+  #sendRefusal(admitted: boolean): string | null {
+    if (!admitted && this.#closing) return "closing";
+    if (!this.#ports.current()) return "source-stale";
+    try { this.#ports.assertActive(); } catch { return "activation-stale"; }
+    if (this.#ports.outboundReady?.() === false) return "not-bound";
+    return null;
+  }
 
   #current(): boolean {
     if (this.#closing || !this.#ports.current()) return false;
@@ -323,6 +339,29 @@ export class ActorDocumentMessagePortV1 {
     return true;
   }
 
+  acquireTurn(): ActorDocumentTurnPortV1 | null {
+    if (!this.#current() || this.#ports.outboundReady?.() === false) return null;
+    if (this.#turns === this.#limits.pendingMessages) throw new Error("actor-document-port.capacity");
+    this.#turns++;
+    let released = false;
+    return {
+      uri: this.uri,
+      sendRefusal: () => released ? "released" : this.#sendRefusal(true),
+      send: (uri, payload) => {
+        if (released || uri !== this.uri || !this.#ports.current() || this.#ports.outboundReady?.() === false) return false;
+        try { this.#ports.assertActive(); } catch { return false; }
+        this.#checkPayload(payload);
+        this.#ports.send(payload);
+        return true;
+      },
+      release: () => {
+        if (released) return;
+        released = true;
+        if (--this.#turns === 0) this.#turnsDrained?.();
+      },
+    };
+  }
+
   async receive(source: ActorDocumentSourceV1, payload: Uint8Array): Promise<boolean> {
     if (!this.#matches(source) || !this.#current()) return false;
     this.#checkPayload(payload);
@@ -342,7 +381,8 @@ export class ActorDocumentMessagePortV1 {
   retire(): Promise<void> {
     if (this.#retirement !== null) return this.#retirement;
     this.#closing = true;
-    this.#retirement = this.#tail.then(() => this.#ports.retire());
+    const turns = this.#turns === 0 ? Promise.resolve() : new Promise<void>(resolve => { this.#turnsDrained = resolve; });
+    this.#retirement = Promise.all([this.#tail, turns]).then(() => this.#ports.retire());
     return this.#retirement;
   }
 }

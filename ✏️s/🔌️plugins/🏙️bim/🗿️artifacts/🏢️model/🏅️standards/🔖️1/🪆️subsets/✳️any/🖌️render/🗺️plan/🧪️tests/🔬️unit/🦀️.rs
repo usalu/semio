@@ -61,6 +61,15 @@ fn the_demo_ground_plan_draws_its_cut_walls_as_poche_before_any_line() {
 }
 
 #[test]
+fn plan_labels_declare_a_canvas_catalog_font_family() {
+    let mut plan = manual(vec![], vec![]);
+    plan.texts.push(PlanText { id: "label".into(), element: "grid".into(), kind: PlanKind::GridLabel, style: PlanStyle::Annotation, x: 1.0, y: 1.0, rotation: 0.0, label: "A".into(), detail: String::new(), measure: None, height: 0.0 });
+    let records = layers(&plan, &[]);
+    let label = records[0].get("text").expect("canvas label");
+    assert_eq!(label.get("fontFamily").and_then(DslValue::as_str), Some("Anta"));
+}
+
+#[test]
 fn a_bulged_edge_is_flattened_onto_its_circle() {
     let half_circle = PlanPolyline { id: "arc".into(), element: "e".into(), kind: PlanKind::WallOutline, style: PlanStyle::Cut, closed: false, vertices: vec![vertex(1.0, 0.0, 1.0), vertex(-1.0, 0.0, 0.0)] };
     let segments = ring(&half_circle.vertices, false);

@@ -21,6 +21,15 @@ impl<S:RetireOwned+Sync+'static> PostFixture<S>{
   owner.prepare(PagedOneItemPostMode::Original);owner
  }
  fn prepare_once(&mut self,mode:PagedOneItemPostMode,body:usize,g:RetainedCloneGrant)->Result<RetainedCloneStep,OriginalRetirementFailure>{
+  if self.original_post_read.projection_drive_required(mode)?{
+   let mut action=None;let mut answer=None;
+   return drive_reply::<RetainedCloneStep,OriginalRetirementFailure>(g,UNITS,progress_of,|effect,reply:Reply<'_,OriginalRetirementFailure>,_|->Done<'_,OriginalRetirementFailure>{
+    let frame=self.original_post_read.projection_frame(effect)?;let mut context=frame.context()?;
+    if !frame.authority()?.drive(&mut context,effect,&mut action)?{return Ok(reply.pending())}
+    if !action.as_mut().ok_or_else(||fault("test post projection action absent"))?.transfer_reply(&mut answer)?{return Ok(reply.pending())}
+    frame.authority()?.finish(&mut action)?;Ok(reply.complete(answer.take().ok_or_else(||fault("test post projection reply absent"))?.map_err(Into::into)))
+   }).result
+  }
   drive_reply::<RetainedCloneStep,OriginalRetirementFailure>(g,UNITS,progress_of,|effect,reply:Reply<'_,OriginalRetirementFailure>,recover|->Done<'_,OriginalRetirementFailure>{if recover{self.original_post_read.recover_prepare_into(mode,body,effect,reply)}else{self.original_post_read.prepare_into(mode,body,effect,reply)}}).result
  }
  fn prepare(&mut self,mode:PagedOneItemPostMode){for _ in 0..100000{let Some(d)=self.original_post_read.demand(mode,BODY).unwrap()else{return};let step=self.prepare_once(mode,BODY,grant(d)).unwrap_or_else(|_|panic!("test post original preparation"));assert!(step.progress().fits(grant(d)));}panic!("test post original handback stalled");}

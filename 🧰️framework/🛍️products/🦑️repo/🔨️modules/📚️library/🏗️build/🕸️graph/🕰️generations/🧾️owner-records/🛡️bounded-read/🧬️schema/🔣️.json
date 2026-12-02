@@ -1,0 +1,49 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Bounded, resumable whole read of the graph",
+ "description": "A whole read of the graph runs inside a firm budget: the parent process may hold `maximumMegabytes` resident and one read may take `maximumSeconds` in all, in segments of `segmentSeconds`. When a segment runs out of time or the process of memory the read stops between owners, writes a progress checkpoint and continues after the process released its caches; every finished owner is already a published owner record keyed by the digests of its inputs, so the continuation (also in a new process) derives only the owners that do not hold. Small plans (at most `fastLane.maximumRoots` roots and `fastLane.maximumOwners` owners in their closure) are answered from the records without waiting for a whole read. Before a long read the modules a farm child imports are loaded once in a child process, so a broken import fails within `preflight.seconds`. Deutsch: Ein ganzes Lesen des Graphen läuft in einem festen Rahmen: der Elternprozess darf `maximumMegabytes` belegen, das Lesen insgesamt `maximumSeconds`, in Abschnitten zu `segmentSeconds`. Ist ein Abschnitt zu lang oder der Speicher zu gross, hält das Lesen zwischen zwei Owners an, schreibt einen Fortschrittspunkt und macht weiter, nachdem der Prozess seine Zwischenspeicher freigegeben hat; jeder fertige Owner ist schon ein veröffentlichter Owner-Eintrag, benannt nach den Digests seiner Eingaben, die Fortsetzung (auch in einem neuen Prozess) leitet also nur die Owner ab, deren Eintrag nicht mehr gilt. Kleine Pläne werden aus den Einträgen beantwortet, ohne auf ein ganzes Lesen zu warten. Vor einem langen Lesen werden die Module, die ein Farm-Kind importiert, einmal in einem Kindprozess geladen, ein kaputter Import scheitert also innerhalb von `preflight.seconds`.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "maximumMegabytes": 3072,
+    "maximumSeconds": 21600,
+    "segmentSeconds": 3600,
+    "maximumSegments": 12,
+    "sampleMilliseconds": 5000,
+    "observeSlice": 512,
+    "checkpoint": "read-progress.json",
+    "fastLane": {"maximumRoots": 32, "maximumOwners": 256},
+    "preflight": {"seconds": 120, "environment": "SEMIO_GRAPH_PREFLIGHT_MODULES", "modules": ["🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️service/🟨️.mjs", "🕸️graph/📥️inference/🟨️.mjs"]}
+   }
+  },
+  "Messages": {
+   "const": {
+    "en": {
+     "paused": "graph: whole read paused after {done} of {total} owners in segment {segment}: {reason}; every finished owner stays published",
+     "resumed": "graph: whole read continues in segment {segment} at {megabytes} MB resident",
+     "overBudget": "graph: whole read stopped after {done} of {total} owners: {reason} ({megabytes} MB resident, {seconds} s); run it again to continue with the owners that do not hold yet",
+     "resuming": "graph: whole read resumes: the last run stopped after {done} of {total} owners ({reason})",
+     "preflightFailed": "graph: the farm cannot load {module}: {detail}",
+     "preflightTimeout": "graph: loading the farm modules took longer than {seconds} s",
+     "fastLane": "graph: small plan of {owners} owners answered from owner records ({derived} derived)",
+     "reason.memory": "memory above the budget",
+     "reason.segment": "segment time used up",
+     "reason.time": "total time used up"
+    },
+    "de": {
+     "paused": "graph: ganzes Lesen nach {done} von {total} Owners in Abschnitt {segment} angehalten: {reason}; jeder fertige Owner bleibt veröffentlicht",
+     "resumed": "graph: ganzes Lesen geht in Abschnitt {segment} weiter bei {megabytes} MB belegt",
+     "overBudget": "graph: ganzes Lesen nach {done} von {total} Owners gestoppt: {reason} ({megabytes} MB belegt, {seconds} s); nochmals starten, um mit den Owners weiterzumachen, deren Eintrag noch nicht gilt",
+     "resuming": "graph: ganzes Lesen setzt fort: der letzte Lauf endete nach {done} von {total} Owners ({reason})",
+     "preflightFailed": "graph: die Farm kann {module} nicht laden: {detail}",
+     "preflightTimeout": "graph: das Laden der Farm-Module dauerte länger als {seconds} s",
+     "fastLane": "graph: kleiner Plan aus {owners} Owners aus Owner-Einträgen beantwortet ({derived} abgeleitet)",
+     "reason.memory": "Speicher über dem Rahmen",
+     "reason.segment": "Abschnittszeit aufgebraucht",
+     "reason.time": "Gesamtzeit aufgebraucht"
+    }
+   }
+  }
+ }
+}

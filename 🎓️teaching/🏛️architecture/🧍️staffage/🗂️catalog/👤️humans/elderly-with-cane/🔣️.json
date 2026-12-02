@@ -1434,6 +1434,25 @@
           },
           "z": 0.027,
           "abductionDeg": 50
+        },
+        {
+          "id": "chest-wall",
+          "parent": "chest",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.27,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -3255,7 +3274,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 5.6,
               "filled": true,
@@ -3422,7 +3441,7 @@
             },
             {
               "id": "collar",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 5.8,
               "filled": true,
@@ -6072,7 +6091,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.8,
               "filled": true,
@@ -6214,7 +6233,7 @@
             },
             {
               "id": "waistcoat",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3,
               "filled": true,
@@ -6260,7 +6279,7 @@
             },
             {
               "id": "shirt-front",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.2,
               "filled": true,
@@ -6298,7 +6317,7 @@
             },
             {
               "id": "lapel-l",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.4,
               "filled": true,
@@ -6364,7 +6383,7 @@
             },
             {
               "id": "lapel-r",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.4,
               "filled": true,
@@ -6534,7 +6553,7 @@
             },
             {
               "id": "jacket-breast-pocket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.6,
               "filled": true,
@@ -6580,7 +6599,7 @@
             },
             {
               "id": "jacket-button-0",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.6,
               "filled": true,
@@ -6680,7 +6699,7 @@
             },
             {
               "id": "jacket-front-edge",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.7,
               "filled": false,
@@ -8105,7 +8124,7 @@
             },
             {
               "id": "collar",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 5.2,
               "filled": true,
@@ -11697,7 +11716,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -12634,7 +12653,7 @@
             },
             {
               "id": "collar",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4.8,
               "filled": true,
@@ -14347,7 +14366,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 5.6,
               "filled": true,
@@ -15901,7 +15920,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.8,
               "filled": true,
@@ -15987,7 +16006,7 @@
             },
             {
               "id": "jacket-front-edge",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.7,
               "filled": false,
@@ -18805,7 +18824,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -20185,7 +20204,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 5.6,
               "filled": true,
@@ -21408,7 +21427,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.8,
               "filled": true,
@@ -23355,7 +23374,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -24396,7 +24415,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 5.6,
               "filled": true,
@@ -25153,7 +25172,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.8,
               "filled": true,
@@ -26430,7 +26449,7 @@
             },
             {
               "id": "jacket",
-              "bone": "chest",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -32914,9 +32933,9 @@
         ],
         "motion": [
           {
-            "bone": "chest",
-            "angleDeg": 0.8,
-            "dy": 0.004
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.004
           }
         ],
         "source": "authored-estimate",
@@ -33915,7 +33934,7 @@
           {
             "id": "jacket",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.5,
@@ -34623,7 +34642,7 @@
           {
             "id": "collar",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.46,
@@ -34811,7 +34830,7 @@
           {
             "id": "lapel-l",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "detail",
             "tone": 0.45,
@@ -34919,7 +34938,7 @@
           {
             "id": "lapel-r",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "detail",
             "tone": 0.45,
@@ -35027,7 +35046,7 @@
           {
             "id": "shirt-front",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "cotton-flannel",
             "role": "detail",
             "tone": 0.86,
@@ -35103,7 +35122,7 @@
           {
             "id": "waistcoat",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "wool-knit",
             "role": "detail",
             "tone": 0.34,
@@ -35233,7 +35252,7 @@
           {
             "id": "jacket-breast-pocket",
             "kind": "box",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "detail",
             "tone": 0.38,
@@ -35260,7 +35279,7 @@
           {
             "id": "jacket-button-0",
             "kind": "ellipsoid",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "detail",
             "tone": 0.1,
@@ -43937,7 +43956,7 @@
           {
             "id": "th-jacket-jk-waistcoat",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.4,
@@ -44431,7 +44450,7 @@
           {
             "id": "th-jacket-jk-shirt",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.3,
@@ -44925,7 +44944,7 @@
           {
             "id": "th-jacket-jk-air",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.2,
@@ -45431,7 +45450,7 @@
           {
             "id": "th-collar-jk-waistcoat",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.36,
@@ -45621,7 +45640,7 @@
           {
             "id": "th-collar-jk-shirt",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.26,
@@ -45811,7 +45830,7 @@
           {
             "id": "th-collar-jk-air",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.16,
@@ -66962,7 +66981,7 @@
           {
             "id": "jacket",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.5,
@@ -78772,7 +78791,7 @@
           {
             "id": "jacket",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.5,
@@ -85163,7 +85182,7 @@
           {
             "id": "jacket",
             "kind": "loft",
-            "bone": "chest",
+            "bone": "chest-wall",
             "material": "tweed",
             "role": "body",
             "tone": 0.5,

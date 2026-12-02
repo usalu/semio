@@ -70,15 +70,20 @@ impl Brep {
         Ok(self.native.register_solid(solid))
     }
     /// 🔁 Dispatches an exact affine transform to whichever geometry kind `shape` resolves to: a
-    /// solid (topology deep copy, [`transform_solid`]), a face ([`transform_face`]), a wire
+    /// solid (topology deep copy, [`transform_solid`]), a shell ([`transform_shell`]), a face ([`transform_face`]), a wire
     /// ([`transform_wire`]), or a bare curve/surface ([`Curve3`]/[`Surface::transformed`] directly
-    /// — cheap, since neither lives in `self.native.body`). Vertex/Edge/🐚️Shell/Compound handles are out of
+    /// — cheap, since neither lives in `self.native.body`). Vertex/Edge/Compound handles are out of
     /// this ticket's scope (audit §6.2 only covers solids/faces/wires/curves/surfaces).
     fn transform_shape_sync(&mut self, shape: &GeometryHandle, map: &Affine3) -> Result<GeometryHandle, BrepError> {
         let mut rec = OpRecorder::new();
         if let Ok(id) = self.native.solid_id(shape) {
             let out = transform_solid(&mut self.native.body, id, map, &mut rec).map_err(|error| map_err(&error))?;
             return Ok(self.native.register_solid(out));
+        }
+        if let Ok(Entity::Shell(id)) = self.native.entity(shape) {
+            let id = *id;
+            let out = transform_shell(&mut self.native.body, id, map, &mut rec).map_err(|error| map_err(&error))?;
+            return Ok(self.native.register_shell(out));
         }
         if let Ok(id) = self.native.face_id(shape) {
             let out = transform_face(&mut self.native.body, id, map, &mut rec).map_err(|error| map_err(&error))?;
@@ -97,7 +102,7 @@ impl Brep {
             let out = surface.transformed(map);
             return Ok(self.native.register_surface(out));
         }
-        Err(BrepError::InvalidInput(format!("{} is not a solid/face/wire/curve/surface", shape.as_str())))
+        Err(BrepError::InvalidInput(format!("{} is not a solid/shell/face/wire/curve/surface", shape.as_str())))
     }
     pub fn translate_sync(&mut self, shape: &GeometryHandle, offset: EVec3) -> Result<GeometryHandle, BrepError> {
         require_finite_vector("translate offset", offset)?;

@@ -21,7 +21,9 @@
       "variant": "puzzle5d",
       "react": 6014,
       "wgpu": 6114,
-      "targets": []
+      "targets": [
+        "puzzle-5d-react:verify-lifecycle"
+      ]
     }
   ],
   "browserTargets": [
@@ -42,6 +44,12 @@
       "target": "test-browser-wgpu-clipboard",
       "variant": "puzzle3d",
       "renderer": "wgpu"
+    },
+    {
+      "project": "✏️s/🔌️plugins/🧩️puzzle/🎯️targets/⚛️5d-react/📦️packages/🟦️typescript/📋️project.json",
+      "target": "verify-lifecycle",
+      "variant": "puzzle5d",
+      "renderer": "react"
     }
   ]
 }

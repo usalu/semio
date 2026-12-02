@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "cases": [
+    { "kind": "create-node", "index": null, "tag": 10 },
+    { "kind": "create-node", "index": 1, "tag": 10 },
+    { "kind": "create-shape-model", "tag": 0 }
+  ]
+}

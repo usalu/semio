@@ -41,6 +41,7 @@ message XlsxCellVacancyAddress {
 message InsertSheet { XlsxSheet sheet = 1; optional uint64 index = 2; optional bytes slot = 3; }
 message RemoveSheet { string name = 1; }
 message RenameSheet { string name = 1; string new_name = 2; }
+message MoveSheet { string name = 1; uint64 index = 2; }
 message SetCell { XlsxCellAddress address = 1; XlsxCellValue value = 2; optional bytes node = 3; }
 message InsertCell { XlsxCellVacancyAddress address = 1; XlsxCellValue value = 2; optional bytes node = 3; }
 message RemoveCell { XlsxCellAddress address = 1; bool keep_row = 2; }
@@ -51,6 +52,7 @@ message SetRelationship { string owner = 1; string id = 2; string rel_type = 3; 
 message RemoveRelationship { string owner = 1; string id = 2; }
 message SetContentType { bool is_override = 1; string name = 2; string content_type = 3; optional uint64 index = 4; }
 message RemoveContentType { bool is_override = 1; string name = 2; }
+message SetCalculationProperties { string part_path = 1; optional bytes node = 2; optional uint64 index = 3; }
 message XlsxMutation {
   oneof mutation {
     InsertSheet insert_sheet = 3;
@@ -66,5 +68,7 @@ message XlsxMutation {
     RemoveRelationship remove_relationship = 13;
     SetContentType set_content_type = 14;
     RemoveContentType remove_content_type = 15;
+    MoveSheet move_sheet = 16;
+    SetCalculationProperties set_calculation_properties = 17;
   }
 }

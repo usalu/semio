@@ -1,0 +1,7 @@
+# Cargo Closed Capture And Landing Overlay
+
+The Repo Cargo closed-source authorizer encountered Vite through fleet status, the remote worker, and the landing gate module. That module served both overlay construction and test execution. Overlay operations now live in `land/🪟️overlay/🟦️.ts`; landing flow, remote worker, snapshots, and their tests route to the same implementation. No authorizer exception or installed-package trust expansion was added.
+
+The first scoped Repo MCP test-file run, while snapshot consumers were still being routed, returned 3 passing files and 1 failing file: overlay checkout 5/5, inputs 4/4, staged schema 1/1; closure-law 5/6. The failure revealed an additional snapshot → frozen/used → land/recheck → gates → test-file → Vite route. The bare/relative source resolver is now shared from `land/🧭️resolver/🟦️.ts`, with recheck, gates, and snapshot using that one implementation.
+
+After both extractions, the focused Repo-managed Bun closure-law test passed: 1 test, 6 assertions, capturing both `land/👷️remote-worker/🟦️.ts` and `build/⌨️command/🦀️cargo/🟦️.ts` with the actual closed authorizer and checking neither captured closure contains the test-file command or Vitest module. Three focused existing landing tests also passed: workspace dependency binding, package/tsconfig alias closure, and overlay removal with the independent Python model (28 assertions). These are source-capture and unit/integration test results; an actual Repo Cargo invocation and its Puzzle target remain for the parent run.

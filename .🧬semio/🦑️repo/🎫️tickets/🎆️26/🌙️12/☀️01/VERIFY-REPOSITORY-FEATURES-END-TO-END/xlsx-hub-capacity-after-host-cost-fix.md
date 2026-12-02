@@ -1,0 +1,5 @@
+# XLSX Hub Capacity After Host Cost Fix
+
+A read-only `repo capacity status --json` snapshot on 2026-12-02 reported a 16,384 MB host with 2,959 MB available, 3,555 MB swap used, warning pressure, and -541 MB evaluated headroom. The warden reported danger with a hold triggered by compressed memory. Graph-plan PID 23226 held 6,377 MB and had an upgrade queued for 7,197 MB (minimum 6,633 MB), with verdict wait/memory. The XLSX cargo orchestration held 1,536 MB. These values are transient and do not establish the cost or outcome of a new matrix invocation.
+
+The host-cost fix regression does not establish a newly available safe admission route. Let the existing managed work finish and reassess capacity and warden state before submitting the normal registered `repo run os-hub:io-matrix -- --local-hub --only stdio-office/xlsx` route. No matrix, build, cache mutation or intervention was initiated in this check. A `repo service host status` observation itself encountered a warden cancellation while reading implementation sources; it reported graph service PID 23226 with one running plan and an internal error. That error is not an XLSX matrix result.

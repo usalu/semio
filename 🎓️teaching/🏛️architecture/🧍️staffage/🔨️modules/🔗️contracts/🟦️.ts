@@ -12,8 +12,8 @@ import type { FileStyle, Rendition } from "../../🧬️schema/🎭️style/🟦
 
 //#region 🧮️Evaluation
 /** 🎯️ What to evaluate: a static pose (at `timeS` on its own timeline, default 0, so respiration and transport still evolve), a clip
- * at an absolute timeline time (seconds ≥ 0; a looping clip wraps the pose, root advance and transport continue), or a transition. */
-export type EvaluationQuery = { readonly kind: "pose"; readonly pose: Slug; readonly timeS?: number } | { readonly kind: "clip"; readonly clip: Slug; readonly timeS: number } | { readonly kind: "transition"; readonly from: Slug; readonly to: Slug; readonly durationS: number; readonly timeS: number };
+ * at an absolute timeline time, or a transition. A looping clip wraps the pose while root travel and transport continue. An in-place clip uses actor coordinates by default and adds its authored travel in `space: "world"`. */
+export type EvaluationQuery = { readonly kind: "pose"; readonly pose: Slug; readonly timeS?: number } | { readonly kind: "clip"; readonly clip: Slug; readonly timeS: number; readonly space?: "actor" | "world" } | { readonly kind: "transition"; readonly from: Slug; readonly to: Slug; readonly durationS: number; readonly timeS: number };
 
 /** 🧭️ Which drawing to evaluate the geometry of: the authored representation chosen for a scale, or a named symbol. */
 export type RepresentationSelector = { readonly kind: "scale"; readonly scale: DrawingScale } | { readonly kind: "symbol"; readonly symbol: Slug };
@@ -88,6 +88,8 @@ export type EvaluatedState = {
   readonly bones: Readonly<Record<Slug, EvaluatedBone>>;
   readonly shapes: Readonly<Record<PlanarViewpoint, readonly EvaluatedShape[]>>;
   readonly root: { readonly x: number; readonly y: number; readonly z: number; readonly angleDeg: number };
+  /** 🛤️ Rise per metre forward and left of the world reference plane. */
+  readonly groundGrade?: { readonly x: number; readonly z: number };
   readonly anchors: Readonly<Record<Slug, { readonly anchor: Anchor; readonly at: Point; readonly z: number }>>;
   readonly contacts: readonly Slug[];
   readonly loads: readonly WorldForce[];

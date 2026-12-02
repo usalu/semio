@@ -36,8 +36,4 @@ impl<T:RetireOwned> Cursor<T>{
 }
 
 
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
-
 

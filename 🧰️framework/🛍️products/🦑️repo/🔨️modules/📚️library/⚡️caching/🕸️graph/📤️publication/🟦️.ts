@@ -2,6 +2,7 @@ import{withRepositoryRuntimeEntriesV1}from"../../../🏗️build/📥️source/�
 import {withGraphPublicationLeaseV1,publishGraphTransactionV1,readGraphPublicationSnapshotV1,recoverGraphPublicationV1,requireGraphPublicationLeaseV1} from "./📦️transaction/🟦️.ts";
 import {graphPublicationFileAllocationV1} from "../../💾️storage/🔒️enforcement/🔌️nx/📦️graph/📒️journal/🟦️.ts";
 import {existsSync,lstatSync,mkdirSync,realpathSync} from "node:fs";
+import {manifestGateV1,manifestKeepV1} from "../../../🏗️build/📸️snapshot/📜️manifest/🟦️.ts";
 import {dirname,join,resolve} from "node:path";
 import {receiveScriptProcessRequestInvocationV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
@@ -40,6 +41,7 @@ export async function publishGraphFilesV1(value:GraphPublicationV1):Promise<void
 /** 📦️ Shares the same admitted generation step between genuine private fixtures and the public publisher. */
 export async function publishGraphGenerationV1(graph:NxGraphCacheStoreV1,lease:GraphPublicationLeaseV1,value:GraphPublicationV1):Promise<void>{
  requireGraphPublicationV1(value);requireNxGraphCacheStoreV1(graph);requireGraphPublicationLeaseV1(lease);if(lease.directory!==resolve(value.directory)||lease.toolingIdentity!==value.toolingIdentity)throw Error("Exact graph publication owner required");requireNxGraphNativeDirectoryV1(value.environment.NX_WORKSPACE_ROOT_PATH!,value.environment);if(value.environment.SEMIO_NX_GRAPH_STORAGE!==graph.root||value.environment.NX_WORKSPACE_DATA_DIRECTORY!==lease.directory)throw Error("Original graph publication namespace required");
+ const stale=manifestGateV1({...process.env,...value.environment});if(stale?.publish==="keep"){manifestKeepV1(graph.root,stale.key,"project-graph.json",JSON.stringify(value.files.map(file=>file.name)));return;}
  const directory=lease.directory,rows=value.files.map(file=>({name:file.name,file:requireMaterializedPathV1(join(directory,file.name)),image:JSON.stringify(file.value)})),check=()=>{checkResourceLeaseControl(lease.control);if(!value.generationHolds())throw Error("Original graph publication generation changed");};await withNxGraphPoolAdmissionV1(graph.invocation,graph.storage,graph.control,graph.recheck,async()=>recoverGraphPublicationV1(lease));
  if(!value.published&&generationUnchanged(rows,readGraphPublicationSnapshotV1(directory,value.files.map(file=>file.name),lease),check))return;
  const rounded=(bytes:number)=>Math.ceil(bytes/4096)*4096,nextBytes=rows.reduce((sum,row)=>sum+rounded(Buffer.byteLength(row.image)),0)+32768,priorBytes=rows.reduce((sum,row)=>{if(!existsSync(row.file))return sum;const stat=lstatSync(row.file);if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1)throw Error("Graph publication regular single-owner file required");return sum+Math.max(stat.blocks*512,rounded(stat.size));},0);

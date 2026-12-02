@@ -88,7 +88,7 @@ def main():
         if "as" in call:
             saved[call["as"]] = reply_data(reply)
         shown = {"name": call.get("name") or call.get("method"), "arguments": call["arguments"]}
-        print(json.dumps({"call": shown, "seconds": round(time.time() - started, 2), "isError": reply.get("result", {}).get("isError"), "reply": reply_data(reply) if "result" in reply else reply}, ensure_ascii=False)[:3500], flush=True)
+        print(json.dumps({"call": shown, "seconds": round(time.time() - started, 2), "isError": reply.get("result", {}).get("isError"), "reply": reply_data(reply) if "result" in reply else reply}, ensure_ascii=False)[:40000], flush=True)
     proc.terminate()
 
 

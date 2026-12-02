@@ -1,0 +1,64 @@
+{
+  "scenario": "array-formula-creation",
+  "worksheet": "Sheet1",
+  "range": "B2:B4",
+  "formula": "A2:A4*3",
+  "cachedValues": [
+    3,
+    6,
+    9
+  ],
+  "sha256": {
+    "vacant": "7d8255a7b1c13502b583ff3b44e3bc0fbec130b7b2fcfcc6f8a0af1e9df8b831",
+    "created": "0410ca89fdc80286e7ade7ea74ca6b4accd869eb9d041d017e1e40a418a55a0b",
+    "occupied": "31cab9f714bc53a17af1bb562ce978e3835282036867dfa1fab5b7fea2fd2582",
+    "overlap": "621dc7e9352058c26971f3bce3a11d3a8f5725599ba38c9fcf7cd17edadad6ef",
+    "merged": "01c84988025df0d5c245834e4557fe9b3e23f528f9d5640531e8436f6fb9e733"
+  },
+  "mergedRange": "B2:B4",
+  "revisionHashStream": {
+    "algorithm": "fnv-1a-64",
+    "utf8": "hello",
+    "vectors": [
+      {
+        "prefixBytes": 0,
+        "revision": "cbf29ce484222325"
+      },
+      {
+        "prefixBytes": 2,
+        "revision": "08ba5307b55eaf76"
+      },
+      {
+        "prefixBytes": 5,
+        "revision": "a430d84680aabd0b"
+      }
+    ],
+    "lengthPrefixedUtf8": {
+      "text": "Grüße",
+      "bytes": 7,
+      "revision": "74141b6312878235"
+    },
+    "nodeHeader": {
+      "name": "c",
+      "attributes": [
+        {
+          "name": "r",
+          "value": "B2"
+        }
+      ],
+      "childCount": 0,
+      "bytes": 45,
+      "revision": "30a7515947d6fa3d"
+    },
+    "tree": {
+      "shape": "r(c[r=B2](Grüße),x)",
+      "hashBytes": 112,
+      "revision": "4617c07794bfb5ae"
+    }
+  },
+  "workbookRelationship": {
+    "preferred": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+    "fallback": "http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument",
+    "expectedTarget": "xl/workbook.xml"
+  }
+}

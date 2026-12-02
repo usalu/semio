@@ -15,6 +15,8 @@ use semio_framework_value::{DslValue, ToValue};
 pub const FLATTEN_TOLERANCE: f64 = 5e-4;
 /// 🔤️ Text height in metres.
 pub const TEXT_SIZE: f64 = 0.22;
+/// 🔡️ Catalog family used for BIM canvas annotations.
+pub const CANVAS_TEXT_FONT_FAMILY: &str = "Anta";
 pub const ACCENT: [f64; 4] = [0.95, 0.5, 0.1, 1.0];
 const FRAMING_PADDING: f64 = 48.0;
 //#endregion 🔖️Constants
@@ -142,7 +144,7 @@ fn text_record(text: &PlanText, selected: bool) -> DslValue {
         ("x".to_string(), DslValue::float(x)),
         ("y".to_string(), DslValue::float(y - size)),
         ("fill".to_string(), DslValue::object([("kind".to_string(), DslValue::String("solid".to_string())), ("color".to_string(), color.to_vec().to_value())])),
-        ("text".to_string(), DslValue::object([("content".to_string(), DslValue::String(content)), ("size".to_string(), DslValue::float(size))])),
+        ("text".to_string(), DslValue::object([("content".to_string(), DslValue::String(content)), ("size".to_string(), DslValue::float(size)), ("fontFamily".to_string(), DslValue::String(CANVAS_TEXT_FONT_FAMILY.into()))])),
         ("opacity".to_string(), DslValue::float(1.0)),
         ("blendMode".to_string(), DslValue::String("normal".to_string())),
         ("visible".to_string(), DslValue::Bool(true)),

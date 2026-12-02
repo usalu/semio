@@ -202,7 +202,7 @@ test("a changed derived fact is told in both languages with the first entry of i
 
 test("shaping hands the derived facts of the inference to the store and keeps the derived row among the rows of its project",()=>{
  const head:GenerationRowV1={kind:"derived",path:"q",fact:"d"},support=[raw("s1"),raw("s2")];
- const part={owners:[{name:"a",root:"a",node:{},nodeRows:[raw("own"),head]}],edgeOnly:[],edges:[],rows:[],env:{digest:"e".repeat(64),rows:[]},derived:[{row:head,support}]};
+ const part={owners:[{name:"a",root:"a",node:{},nodeRows:[raw("own"),head]}],edgeOnly:[],edges:[],rows:[],env:{digest:"e".repeat(64),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:"e".repeat(64)},rows:[]},derived:[{row:head,support}]};
  const shaped=shapeComputeResultV1({workspaceRoot:"/w",part:part as never,stubs:{}});
  expect(shaped.derived).toEqual([{row:head,support}]);
  expect(shaped.owners[0]!.rows).toContainEqual(head);
@@ -392,10 +392,25 @@ test("the supports of thousands of unchanged answers that read the same rows thr
  expect(result.retained,"heap held for "+questions+" supports of 150 rows: "+result.retained.toFixed(1)+" MB").toBeLessThan(bound);
 },300000);
 
+/** 📉 Megabytes the heap kept over the run: the lowest of the last three samples above the lowest of the first three, so one transient spike in any sample never counts and a steady climb always does. */
+const heapRetainedV1=(samples:readonly number[])=>Math.min(...samples.slice(-3))-Math.min(...samples.slice(0,3));
+
+test("the retained heap ignores a single spike between steady samples and sees a steady climb",()=>{
+ expect(heapRetainedV1([22,24,27,31,34,37,109,46,49]),"the spike of 109 MB is no retention").toBeLessThan(50);
+ expect(heapRetainedV1([24,24,25,24,26,25,200,25,24])).toBeLessThan(5);
+ expect(heapRetainedV1([20,40,60,80,100,120,140,160])).toBeGreaterThanOrEqual(100);
+ expect(heapRetainedV1([20,22,150,180,200,230,260,290])).toBeGreaterThanOrEqual(150);
+});
+
 test("the heap after each settle chunk stays flat while thousands of closures with distinct supports settle through a durable store",()=>{
  const questions=Number(process.env.SEMIO_CHUNK_QUESTIONS??2560),tolerance=Number(process.env.SEMIO_CHUNK_HEAP_MB??50),result=heapChild("chunks",questions,400,256),settled=result.after.slice(1);
  expect(result.after.length).toBeGreaterThanOrEqual(questions/256-1);
- expect(Math.max(...settled)-Math.min(...settled),"heap after each chunk (MB): "+result.after.map(value=>value.toFixed(0)).join(", ")).toBeLessThan(tolerance);
+ expect(heapRetainedV1(settled),"heap after each chunk (MB): "+result.after.map(value=>value.toFixed(0)).join(", ")).toBeLessThan(tolerance);
+},300000);
+
+test("a heap that grows by a fresh allocation per settle chunk is caught by the same measure",()=>{
+ const questions=2560,tolerance=Number(process.env.SEMIO_CHUNK_HEAP_MB??50),result=heapChild("leaky",questions,400,256),settled=result.after.slice(1);
+ expect(heapRetainedV1(settled),"heap after each chunk (MB): "+result.after.map(value=>value.toFixed(0)).join(", ")).toBeGreaterThanOrEqual(tolerance);
 },300000);
 
 test("rounds answered from the settle manifest equal the full re-verification under random edits, adds, deletes and renames, with directory listings, absence rows and configuration rows",async()=>{

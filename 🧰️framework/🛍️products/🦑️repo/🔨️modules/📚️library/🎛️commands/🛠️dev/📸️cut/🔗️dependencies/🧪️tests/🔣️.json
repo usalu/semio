@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"name":"bound captured workspace package","captured":true,"bind":true,"accepted":true},{"name":"live workspace package","captured":true,"bind":false,"accepted":false},{"name":"absent captured workspace package","captured":false,"bind":true,"accepted":false}]}

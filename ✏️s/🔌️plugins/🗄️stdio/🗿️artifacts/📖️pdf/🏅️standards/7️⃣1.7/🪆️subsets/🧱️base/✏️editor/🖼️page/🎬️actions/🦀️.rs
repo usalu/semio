@@ -53,7 +53,11 @@ pub fn edit_from_action(action: &str, args: Option<&semio_framework_value::DslVa
         "set-named-destination" => (page_number()?, object_id()?, String::new(), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
         "set-page-label" => (page_number()?, String::new(), text_arg(args, "text"), text_arg(args, "extra"), opt_num(args, "x", 1.0), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
         "set-mark-info" => (None, String::new(), String::new(), String::new(), opt_num(args, "x", 0.0), opt_num(args, "y", 0.0), opt_num(args, "width", 0.0), 0.0, 0.0, 0.0, 0.0),
-        "set-viewer-preferences" => (None, object_id()?, text_arg(args, "text"), String::new(), viewer_preference_value(args)?, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        "set-viewer-preferences" => {
+            let key = object_id()?;
+            let (text, value) = viewer_preference_input(args, &key)?;
+            (None, key, text, String::new(), value, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        }
         "set-info-field" => (None, text_arg(args, "object"), text_arg(args, "text"), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
         "set-page-extra" => (page_number()?, text_arg(args, "object"), page_extra_text(args)?, text_arg(args, "extra"), opt_num(args, "x", 0.0), opt_num(args, "y", 0.0), 0.0, 0.0, 0.0, 0.0, 0.0),
         "set-annotation-style" => (page_number()?, object_id()?, text_value()?, text_arg(args, "extra"), opt_num(args, "x", 0.0), 0.0, 0.0, 0.0, opt_num(args, "red", 0.0), opt_num(args, "green", 0.0), opt_num(args, "blue", 0.0)),
@@ -92,10 +96,10 @@ pub fn edit_from_action(action: &str, args: Option<&semio_framework_value::DslVa
     Ok(payload_edit(action, page, object, text, extra, x, y, width, height, red, green, blue))
 }
 
-/// 🎚️ The numeric reading of a viewer preference: flags and `numCopies` need it, the text keys (`direction`, `printPageRange`, areas, clips, scaling, duplex, `nonFullScreenPageMode`) take their value from `text` and read `x` as zero when it is absent.
-fn viewer_preference_value(args: Option<&semio_framework_value::DslValue>) -> Result<f64, Fault> {
+/// 🎚️ Requires the value appropriate to the preference. An explicit empty text clears a text preference.
+fn viewer_preference_input(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<(String, f64), Fault> {
     const TEXT_KEYS: [&str; 9] = ["nonFullScreenPageMode", "printPageRange", "direction", "viewArea", "viewClip", "printArea", "printClip", "printScaling", "duplex"];
-    if TEXT_KEYS.contains(&text_arg(args, "object").as_str()) { Ok(opt_num(args, "x", 0.0)) } else { req_num(args, "x") }
+    if TEXT_KEYS.contains(&key) { Ok((req_text(args, "text")?, opt_num(args, "x", 0.0))) } else { Ok((String::new(), req_num(args, "x")?)) }
 }
 
 /// 📄️ The one-based destination page of an open action: only the `page` kind carries one, and it must be given.

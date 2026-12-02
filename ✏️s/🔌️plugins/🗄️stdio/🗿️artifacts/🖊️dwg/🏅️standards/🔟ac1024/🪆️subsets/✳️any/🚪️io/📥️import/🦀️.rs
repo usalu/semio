@@ -48,11 +48,17 @@ use semio_s_artifact_stdio_dwg_read_objects::standards::v_ac1024::subsets::any::
 /// 📐️ Reads the drawing of a DWG file of any version this codec supports.
 pub fn dwg_from_bytes(bytes: &[u8]) -> Result<DwgDrawing, String> {
     let mut read = DwgDrawingRead::open(bytes)?;
-    loop {
+    for _ in 0..dwg_step_bound(bytes.len()) {
         if let DwgDrawingReadStep::Complete(drawing) = read.step()? {
             return Ok(drawing);
         }
     }
+    Err("DWG drawing did not finish within the steps its size allows".into())
+}
+
+/// 🧱️ The most steps a drawing of `length` bytes may take: every step consumes a page, a padding chunk, a record or a geometry row, each of which owns at least one byte, so a reader that outlives this bound is spinning, not reading.
+fn dwg_step_bound(length: usize) -> usize {
+    length.saturating_mul(4).saturating_add(4096)
 }
 
 /// 🔖️ Progress while projecting drawing pages and handle records into native geometry.

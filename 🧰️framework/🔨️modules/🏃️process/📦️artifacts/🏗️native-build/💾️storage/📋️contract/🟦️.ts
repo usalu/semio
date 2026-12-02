@@ -14,7 +14,7 @@ export type NativeProtectedParentRequestV1=Readonly<{version:1;purpose:"mounted-
 /** 🚦️ Chooses required quiescence or an immediate optional-maintenance attempt. */
 export type NativeImageMaintenanceRequestV1=Readonly<{version:1;wait:boolean;yielding?:true}>;
 /** 🧲️ Binds optional historical backing authority to one exact stable receipt and physical allocation. */
-export type NativeImageRetirementExpectationV1=Readonly<{receiptSha256:string;dev:number;ino:number;size:number;allocatedBytes:number}>;
+export type NativeImageRetirementExpectationV1=Readonly<{receiptSha256:string;dev:string;ino:string;size:number;allocatedBytes:number}>;
 /** ♻️ Separates historical retirement admission from reader maintenance. */
 export type NativeImageRetirementRequestV1=Readonly<{version:1;wait:boolean;expectedImage?:NativeImageRetirementExpectationV1}>;
 /** 📎️ Distinguishes retained readers from an actual exclusive maintenance result. */

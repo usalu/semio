@@ -1,0 +1,15 @@
+{
+  "windowId": "window",
+  "activeUtilityByWindowId": {
+    "window": "inspect",
+    "world": null,
+    "section": null,
+    "schedule": null,
+    "family": null,
+    "family-view": null,
+    "sheet": null
+  },
+  "poseX": 2.5,
+  "expectedWindowMutations": 1,
+  "wrongKindFault": "bim.camera.pose-mismatch"
+}

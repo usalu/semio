@@ -1,0 +1,17 @@
+/** 🚲 Author uphill propulsion, battery-powered travel and the braking bicycle from the rolling radii. */
+import {join,readFileSync,writeFileSync} from "./animal-rig";import {humans} from "./static-work-support";import {validateAsset} from "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🟦️.ts";
+for(const [slug,id,r] of [["wheelchair-user","ramp-roll",.305],["mobility-scooter-user","drive-cruise",.125],["cyclist","brake-and-stop",.34]] as const){
+ const file=join(humans,slug,"🔣️.json"),raw=readFileSync(file,"utf8"),doc=JSON.parse(raw),a=doc.asset,c=a.clips.find(k=>k.id===id);
+ const arc=k=>-r*k.bones["rear-wheel"].angleDeg*Math.PI/180,dist=arc(c.keys.at(-1)),speed=dist/c.durationS;
+ if(slug==="cyclist"){
+  const drive="bicycle-travel";if(!a.rig.bones.some(b=>b.id===drive)){a.rig.bones.find(b=>b.id===a.rig.root).parent=drive;a.rig.bones.unshift({id:drive,parent:null,title:{en:"Bicycle travel along the path",de:"Fahrradfahrt entlang des Weges"},x:0,y:0,angleDeg:0,lengthM:0,joint:{type:"prismatic",axisDeg:0,minM:0,maxM:4}});a.rig.root=drive;}
+  for(const k of c.keys)k.bones[drive]={dx:arc(k)};
+  c.description={en:"The cyclist stops pedalling and brakes to rest in 1.6 s. The bicycle rolls 3.42 m as both tyres slow together. The rider leans forward and the cranks settle near four o’clock.",de:"Der Radfahrer tritt nicht mehr und bremst in 1,6 s bis zum Stillstand. Das Fahrrad rollt 3,42 m, während beide Reifen gemeinsam langsamer werden. Der Fahrer lehnt sich vor und die Kurbeln bleiben etwa in Vier-Uhr-Stellung stehen."};
+ }else if(slug==="wheelchair-user"){
+  const tan=1/12,cos=1/Math.hypot(1,tan);c.advanceM=dist*cos;c.inPlaceVelocity={forwardMS:speed*cos,leftMS:0,upMS:speed*cos*tan};
+  a.poses.find(p=>p.id==="ramp-ascent").root.angleDeg=Math.atan(tan)*180/Math.PI;
+
+  c.description={en:"Four pushes roll the chair 3.83 m up a 1:12 ramp. The chair follows the grade and the rider leans forward into the push. In world space the chair gains 0.318 m in height each cycle. Actor space holds the chair at its placement on the ramp.",de:"Vier Antriebsschübe bewegen den Stuhl um 3,83 m entlang einer Rampe mit der Steigung 1:12. Der Stuhl folgt der Steigung und der Fahrer neigt sich beim Schub nach vorn. In Weltkoordinaten gewinnt der Stuhl je Zyklus 0,318 m an Höhe. In Figurenkoordinaten bleibt er an seinem Platz auf der Rampe."};
+ }else{c.advanceM=dist;c.inPlaceVelocity={forwardMS:speed,leftMS:0};c.description={en:"The four 250 mm tyres roll through five revolutions and carry the scooter 3.93 m per cycle at 5.89 km/h. The motor runs at 30% of its 400 W rating. Actor space holds the scooter at its placement for composition.",de:"Die vier Reifen mit 250 mm Durchmesser drehen sich fünfmal und bewegen das Elektromobil je Zyklus 3,93 m mit 5,89 km/h. Der Motor nutzt 30 % seiner Nennleistung von 400 W. In Figurenkoordinaten bleibt das Elektromobil an seinem Platz."};}
+ const errs=validateAsset(a);console.log(slug,id,dist,errs);if(errs.length)throw Error("Invalid "+slug);if(process.argv.includes("--apply")){if(raw!==readFileSync(file,"utf8"))throw Error("Changed "+slug);writeFileSync(file,JSON.stringify(doc,null,2)+(raw.endsWith("\n")?"\n":""));}
+}

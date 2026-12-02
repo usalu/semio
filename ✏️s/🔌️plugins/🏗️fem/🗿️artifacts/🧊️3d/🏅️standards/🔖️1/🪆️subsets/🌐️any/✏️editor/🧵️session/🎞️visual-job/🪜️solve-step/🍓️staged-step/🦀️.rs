@@ -30,6 +30,9 @@ impl Fem3dNumericalChild {
             if context.is_cancelled() {
                 return Err((b"fem3d.numerical-cancelled".to_vec()).into());
             }
+            if self.stage == Fem3dNumericalStage::ReserveNodes && self.request.mode.is_none() && self.request.buckling.is_none() && doc.supports.len() == 0 && (doc.elements.len() != 0 || doc.solids.len() != 0) {
+                return Err((b"fem3d.numerical-unrestrained".to_vec()).into());
+            }
             if context.should_yield() || self.delegated() {
                 return Ok(false);
             }

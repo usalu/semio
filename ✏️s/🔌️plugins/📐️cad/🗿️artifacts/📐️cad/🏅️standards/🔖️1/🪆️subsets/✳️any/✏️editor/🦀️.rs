@@ -207,14 +207,14 @@ pub struct CadPlayApp;
 impl CadPlayApp {
     /// 🪟️ The one window-chrome implementation both trait entry points share — `interaction` is the
     /// live `"cad"` domain for the request-context twin and empty for the interaction-less one.
-    fn window_engagements_body(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, transient: &CadWorldWindowTransient, interaction: CadInteractionSnapshot) -> HashMap<String, WindowEngagement> {
-        let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, transient), interaction).with_axes(view_state.terminology, view_state.locale);
+    fn window_engagements_body(cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, transient: &CadWorldWindowTransient, selected_count: usize) -> HashMap<String, WindowEngagement> {
+        let runtime = runtime_of(cfg, transient);
         let labels = cad_labels(view_state);
         HashMap::from([
-            (shape::WINDOW_KIND_ID.to_string(), shape::engagement(&view, labels, view_state.terminology, view_state.locale)),
-            (building::WINDOW_KIND_ID.to_string(), building::engagement(&view, labels, view_state.terminology, view_state.locale)),
-            (energy::WINDOW_KIND_ID.to_string(), energy::engagement(&view, labels, view_state.terminology, view_state.locale)),
-            (structure_classic::WINDOW_KIND_ID.to_string(), structure_classic::engagement(&view, labels, view_state.terminology, view_state.locale)),
+            (shape::WINDOW_KIND_ID.to_string(), shape::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale)),
+            (building::WINDOW_KIND_ID.to_string(), building::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale)),
+            (energy::WINDOW_KIND_ID.to_string(), energy::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale)),
+            (structure_classic::WINDOW_KIND_ID.to_string(), structure_classic::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale)),
         ])
     }
 
@@ -297,6 +297,6 @@ pub mod testing {
     pub use crate::config_store_preparation::{admit_cad_config_mutation, prepare_cad_config};
     pub use crate::editor_and_interaction_scope::{cad_interaction_scope, CAD_WORLD_BODY_KEYS};
     pub use crate::media_export_job::CadMediaWork;
-    pub use crate::retained_command_tools::{cad_child_edit_fault, CadRetainedCommandJobFactory, CAD_CHILD_EDIT_AUTHORITY_REFUSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_PANE_UNCOMPOSED, CAD_RETAINED_CHILD_EDIT_TOOL_IDS, CAD_CONFIG_STORE_MAXIMUM_BYTES, CAD_RETAINED_COMMAND_SCHEMA, CAD_RETAINED_PUBLICATION_CONTRACTS, CAD_RETAINED_RAW_BYTES, CAD_RETAINED_TOOL_IDS};
+    pub use crate::retained_command_tools::{CAD_PICKER_STEP_WORK, cad_child_edit_fault, CadRetainedCommandJobFactory, CAD_CHILD_EDIT_AUTHORITY_REFUSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_PANE_UNCOMPOSED, CAD_RETAINED_CHILD_EDIT_TOOL_IDS, CAD_CONFIG_STORE_MAXIMUM_BYTES, CAD_RETAINED_COMMAND_SCHEMA, CAD_RETAINED_PUBLICATION_CONTRACTS, CAD_RETAINED_RAW_BYTES, CAD_RETAINED_TOOL_IDS};
 }
 //#endregion 🪢️TaxonomyMounts

@@ -97,6 +97,60 @@ fn item(id: &str, value: i64) -> Item {
     Item { id: id.into(), value, label: format!("label-{id}"), parts: Vec::new() }
 }
 
+#[test]
+fn modification_staging_agrees_with_list_application() {
+    let base = vec![item("first", 1), item("second", 2)];
+    let patch = |value| ItemPatch { value: Some(value), ..ItemPatch::default() };
+    let mut delta = Parts::<Item, ItemPatch>::modification("second".into(), patch(3));
+    delta.modified.push(("second".into(), patch(4)));
+    let (index, row) = delta.stage_modifications(&base, capability()).unwrap().unwrap().pop().unwrap();
+    let after = delta.commit_onto(&base, capability()).unwrap();
+    assert_eq!((index, row), (1, after[1].clone()));
+    assert_eq!(base[1].value, 2);
+    delta.modified.push(("missing".into(), patch(5)));
+    let sparse = delta.stage_modifications(&base, capability()).unwrap_err();
+    let complete = delta.commit_onto(&base, capability()).unwrap_err();
+    assert_eq!((sparse.code, sparse.message, sparse.target), (complete.code, complete.message, complete.target));
+    let relocated = Parts::<Item, ItemPatch>::relocation_by_id("second".into(), 1, 0);
+    assert!(relocated.stage_modifications(&base, capability()).unwrap().is_none());
+}
+
+#[test]
+fn borrowed_first_staging_preserves_order_identity_and_retirement() {
+    thread_local! { static CLONES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; static RETIRES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+    #[derive(Debug, PartialEq)] struct Row { id: String, value: i64 }
+    impl Clone for Row { fn clone(&self) -> Self { CLONES.with(|count| count.set(count.get() + 1)); Self { id: self.id.clone(), value: self.value } } }
+    impl crate::Keyed for Row { type Key = String; fn key(&self) -> String { self.id.clone() } fn retire_cold(self) { RETIRES.with(|count| count.set(count.get() + 1)); } }
+    #[derive(Clone, PartialEq)] struct Patch { add: i64, bad_key: bool, refuse: bool }
+    impl RowPatch<Row> for Patch {
+        fn commit_into(&self, row: &mut Row, _: ApplyCapability) -> Result<(), crate::ApplyError> {
+            if self.refuse { return Err(crate::ApplyError::new("test.refused", "refused")); }
+            row.value += self.add; if self.bad_key { row.id = "changed".into(); } Ok(())
+        }
+        fn stage_from(&self, row: &Row, capability: ApplyCapability) -> Result<Option<Row>, crate::ApplyError> {
+            let mut next = Row { id: row.id.clone(), value: row.value }; self.commit_into(&mut next, capability)?; Ok(Some(next))
+        }
+        fn absorb(&mut self, later: Self) { self.add += later.add; }
+        fn inverse(&self, _: &Row) -> Self { Self { add: -self.add, bad_key: false, refuse: false } }
+        fn is_empty(&self) -> bool { self.add == 0 && !self.bad_key && !self.refuse }
+    }
+    let base = vec![Row { id: "one".into(), value: 1 }];
+    let patch = |add| Patch { add, bad_key: false, refuse: false };
+    let mut delta = Parts::<Row, Patch>::modification("one".into(), patch(2));
+    delta.modified.push(("one".into(), patch(4)));
+    CLONES.with(|count| count.set(0));
+    let staged = delta.stage_modifications(&base, capability()).unwrap().unwrap();
+    assert_eq!(staged[0].1.value, 7); assert_eq!(base[0].value, 1); assert_eq!(CLONES.with(|count| count.get()), 0);
+    let mut invalid = Parts::<Row, Patch>::modification("one".into(), Patch { bad_key: true, ..patch(0) });
+    RETIRES.with(|count| count.set(0));
+    let error = invalid.stage_modifications(&base, capability()).unwrap_err();
+    assert_eq!(error.code, "mutation.apply.identity-change"); assert_eq!(RETIRES.with(|count| count.get()), 1);
+    invalid.modified[0].1 = Patch { refuse: true, ..patch(0) };
+    let sparse = invalid.stage_modifications(&base, capability()).unwrap_err();
+    let full = invalid.commit_onto(&base, capability()).unwrap_err();
+    assert_eq!((sparse.code, sparse.message, sparse.target), (full.code, full.message, full.target));
+}
+
 fn random_step(rng: &mut Rng, state: &[Item], fresh: &mut usize, graveyard: &mut Vec<String>) -> Option<ItemDelta> {
     match rng.below(9) {
         0 | 1 => {

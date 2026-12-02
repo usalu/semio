@@ -48,7 +48,7 @@ impl StockRun {
     /// ➕️ Merges every not-yet-present kind of the next module; `false` once every module is merged.
     pub fn advance(&mut self) -> bool {
         let Some(module) = self.pending.next() else { return false };
-        self.stock.extend(module.kinds.into_iter().filter(|kind| !self.existing.contains(&kind.id)));
+        self.stock.extend(module.kinds.into_iter().filter(|kind| self.existing.insert(kind.id.clone())));
         self.done += 1;
         true
     }

@@ -1,9 +1,9 @@
 import {mkdirSync} from "node:fs";
 import {createRequire} from "node:module";
-import {join} from "node:path";
+import {join, resolve} from "node:path";
 import type {Download, FileChooser, Page} from "playwright";
 
-export const root = "/Users/ueli/Documents/semio";
+export const root = resolve(import.meta.dir, "../../../../../../..");
 const osDev = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
 export const matrix = await import(join(osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(root, ".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright");
@@ -12,10 +12,10 @@ const {chromium} = createRequire(join(osDev, "📦️packages/🟦️typescript/
 export type Verdict = {step: string; status: "pass" | "fail"; detail: string};
 
 /** 🧭 One headless shell session with notice capture, a scripted file picker, downloads and fault capture, shared by the probe and the end-to-end journey. */
-export async function session(locale: "en" | "de", serve: string, out: string) {
+export async function session(locale: "en" | "de", serve: string, out: string, launch?: import("playwright").LaunchOptions) {
   mkdirSync(out, {recursive: true});
   const {awaitBeacon, dismissIntroduction, seatLocale, windowIds, readShell, unfoldActionsRail, clickUncovered} = matrix;
-  const browser = await chromium.launch({args: ["--js-flags=--experimental-wasm-jspi", "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas"], env: {...process.env}});
+  const browser = await chromium.launch({args: ["--js-flags=--experimental-wasm-jspi", "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas"], env: {...process.env}, ...launch});
   const page: Page = await browser.newPage({viewport: {width: 1600, height: 1000}, acceptDownloads: true, locale: locale === "de" ? "de-DE" : "en-US"});
   await page.addInitScript(() => {
     const events: string[] = [];
@@ -27,8 +27,9 @@ export async function session(locale: "en" | "de", serve: string, out: string) {
   const downloads: Download[] = [], faults: string[] = [], verdicts: Verdict[] = [];
   const picker: {next: Uint8Array | null; name: string} = {next: null, name: ""};
   page.on("download", d => downloads.push(d));
+  page.on("console", async m => { if (m.type() === "error" && /\[os-shell\]/.test(m.text())) { const args = await Promise.all(m.args().map(a => a.evaluate((v: any) => (v instanceof Error ? v.name + ": " + v.message + " " + (v.stack ?? "").slice(0, 400) : String(v))).catch(() => "?"))); console.log(`[e2e ${locale}] shell-error ${m.text().slice(0, 200)} :: ${args.slice(1).join(" | ").slice(0, 700)}`); } });
   page.on("pageerror", e => faults.push("pageerror: " + e.message.slice(0, 300)));
-  page.on("console", m => { const t = m.text(); if (/unreachable|trapped|panicked|Uncaught|dispatch-failed|refused:/i.test(t) && !/instance-(?:sealed|retired)\b/.test(t)) faults.push(`${m.type()}: ${t.slice(0, 300)}`); });
+  page.on("console", m => { const t = m.text(); if (/unreachable|trapped|panicked|Uncaught|dispatch-failed|refused:/i.test(t)) { if (/instance-(?:sealed|retired)\b/.test(t)) console.log(`[e2e ${locale}] tolerated ${new Date().toISOString()} ${t.slice(0, 260)}`); else faults.push(`${m.type()}: ${t.slice(0, 300)}`); } });
   page.on("filechooser", (c: FileChooser) => { const bytes = picker.next; picker.next = null; void c.setFiles(bytes === null ? [] : [{name: picker.name, mimeType: "application/octet-stream", buffer: Buffer.from(bytes)}]); });
   const record = (step: string, ok: boolean, detail: string) => { verdicts.push({step, status: ok ? "pass" : "fail", detail}); console.log(`[e2e ${locale}] ${ok ? "PASS" : "FAIL"} ${step}: ${detail}`); return ok; };
   const notices = (): Promise<string[]> => page.evaluate(() => (window as unknown as {__notices: string[]}).__notices ?? []);
@@ -99,8 +100,16 @@ export async function session(locale: "en" | "de", serve: string, out: string) {
     return {...result, bootstrap};
   }
   async function closeWindows(ids: string[]) {
-    for (const id of ids) await page.evaluate(wid => { const tab = [...document.querySelectorAll('[data-slot="mode-dock-tab"]')].find(el => el.getAttribute("data-window-id") === wid); (tab?.querySelector('[data-slot="mode-dock-tab-close"], button[aria-label*="lose"], button[aria-label*="chließen"]') as HTMLElement | null)?.click(); }, id);
-    await waitFor(30_000, async () => (await windowIds(page)).every((id: string) => !ids.includes(id)));
+    for (const id of ids) {
+      const clicked = await waitFor(10_000, () => page.evaluate(wid => {
+        const tab = [...document.querySelectorAll('[data-slot="mode-dock-tab"]')].find(el => el.getAttribute("data-window-id") === wid);
+        const close = tab?.querySelector('[data-slot="mode-dock-tab-close"]') ?? tab?.parentElement?.querySelector('[data-slot="mode-dock-tab-close"]');
+        if (!(close instanceof HTMLElement)) return false;
+        close.click();
+        return true;
+      }, id));
+      if (clicked) await waitFor(15_000, async () => !(await windowIds(page)).includes(id));
+    }
   }
   async function download(trigger: () => Promise<void>, path: string) {
     const cursor = downloads.length, seen = (await notices()).length;
@@ -118,7 +127,7 @@ export async function session(locale: "en" | "de", serve: string, out: string) {
     record("boot", !!beacon?.startsWith("ready"), String(beacon));
     if (!beacon?.startsWith("ready")) throw new Error("shell not ready");
     await dismissIntroduction(page);
-    await seatLocale(page, locale);
+    if (!(await page.evaluate(() => document.documentElement.lang)).startsWith(locale)) await seatLocale(page, locale);
     await page.waitForTimeout(500);
     for (let attempt = 0; attempt < 4 && (await settingsOpen()); attempt += 1) { await clickUncovered(page, '[id="framework.settings"]').catch(() => undefined); await page.waitForTimeout(1_000); }
     record("settings-closed", !(await settingsOpen()), "settings panel closed after seating the locale");

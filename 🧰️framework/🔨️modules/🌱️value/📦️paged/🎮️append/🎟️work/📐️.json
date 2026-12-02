@@ -56,6 +56,10 @@
         "work": 0
       },
       {
+        "case": "underCopy",
+        "work": 0
+      },
+      {
         "case": "clear",
         "work": 1
       },
@@ -64,7 +68,7 @@
         "work": 0
       }
     ],
-    "copyBytes": 0,
+    "copyWords": 8,
     "headerIdentity": [
       [
         17,

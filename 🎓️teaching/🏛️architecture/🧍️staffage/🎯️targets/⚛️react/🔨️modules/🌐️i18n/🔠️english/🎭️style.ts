@@ -14,10 +14,8 @@ export const STYLE_EN = {
   "style.failed": "The {name} rendition could not be read. Check the connection and try again.",
   "style.reason.analytic": "Measured views (thermal, forces, moments) always show the realistic model; choose a drawing representation to pick a style.",
   "style.reason.none": "No {name} rendition of this asset has been drawn yet.",
-  "style.reason.range": "The {name} rendition is drawn for 1:{min} to 1:{max}, not for 1:{scale}.",
+  "style.reason.range": "The {name} rendition is drawn for {scales}, not for 1:{scale}.",
   "style.reason.volume": "The {name} 3D model and axonometric drawing are handcrafted for {scales}, not for 1:{scale}.",
   "style.reason.unknown": "The {name} style is not part of the catalog.",
-  "style.chips": "Styles",
-  "style.chipTitle": "Drawn in the style {name}",
   "filters.styles": "Styles",
 } as const;

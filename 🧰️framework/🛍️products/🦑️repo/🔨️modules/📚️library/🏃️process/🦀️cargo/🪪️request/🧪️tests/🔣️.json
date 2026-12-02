@@ -1,0 +1,11 @@
+{"cases":[
+ {"args":["build","--offline","-j","6","-p","semio-hub-fem-component","--lib","--profile","prototype","--target","wasm32-wasip2"]},
+ {"args":["build","-p","semio-hub-fem-2d","--profile","prototype","--target","wasm32-wasip2"]},
+ {"args":["test","--package=semio-plugin","--features=x,y","--","--nocapture","-p","ignored"]},
+ {"args":["test","--package=semio-plugin","--features=x,y"]},
+ {"args":["check","--workspace","--message-format","json"]},
+ {"args":["build","-p"]},
+ {"args":[]}
+],
+"sameBuild":[[0,1]],
+"sameRequest":[[2,3]]}

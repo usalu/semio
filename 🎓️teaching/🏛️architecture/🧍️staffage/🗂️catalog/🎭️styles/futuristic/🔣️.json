@@ -11,7 +11,10 @@
     "rendition": "file",
     "envelope": { "tolerance": 0.06 },
     "pens": {
-      "50": { "body": 0.18, "detail": 0.13, "texture": 0.09, "glazing": 0.13, "ground": 0.18 }
+      "50": {"body": 0.18, "detail": 0.13, "texture": 0.09, "glazing": 0.13, "ground": 0.18},
+      "100": {"body": 0.15, "detail": 0.11, "texture": 0.08, "glazing": 0.11, "ground": 0.15},
+      "200": {"body": 0.13, "detail": 0.09, "texture": 0.07, "glazing": 0.09, "ground": 0.13},
+      "500": {"body": 0.11, "detail": 0.08, "texture": 0.06, "glazing": 0.08, "ground": 0.11}
     },
     "hatches": [
       { "id": "scanline", "title": { "en": "Hologram scan lines", "de": "Hologramm-Abtastzeilen" }, "pattern": "lines", "angleDeg": 0, "spacingMm": 0.45, "penMm": 0.07 },

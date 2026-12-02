@@ -37,9 +37,6 @@ import { PLAY_PANES, playIntroduction, SEMIO_TECH_PLAY_LOGO_SVG, type PlayPaneSp
 // each pane's own `FrameworkOsShell` gets its own `ShellScope` (ephemeral brands → in-memory storage).
 export const playStorage = createBrowserStoragePort();
 
-/** 📱️ Touch phones swipe through the same grid one app at a time instead of seeing every card at once. */
-const PLAY_SWIPE_MEDIA_QUERY = `${UI_MOBILE_MEDIA_QUERY} and (hover: none) and (pointer: coarse)`;
-
 //#region 🌐️PlayLandingLabels
 /** 🌐️ Landing chrome resolves English and German through the explicit user locale. */
 export const playLandingUiLabel = registerUiTranslationBundles({
@@ -81,17 +78,20 @@ export const playLandingUiLabel = registerUiTranslationBundles({
 //#endregion 🌐️PlayLandingLabels
 
 //#region 🎡️PlayPages
-/** 📍️ Every app's cell: row-major with a short last row centred, so no empty cell trails off to one side. */
-const PLAY_CELLS = Object.fromEntries(centeredLastRowCells(PLAY_PANES.length).map((cell, index) => [PLAY_PANES[index]!.id, cell]));
-
-/** 🔢️ The card grid mirrors the strip: one card per cell. */
 const PLAY_GRID = nearSquareGrid(PLAY_PANES.length);
-const PLAY_OVERLAY_STYLE = {
-  gridTemplateColumns: `repeat(${PLAY_GRID.columns}, minmax(0, 1fr))`,
-  gridTemplateRows: `repeat(${PLAY_GRID.rows}, minmax(min(10rem, 100%), 1fr))`,
-  paddingBlockStart: "var(--navbar-band-height)",
-  scrollPaddingBlockStart: "var(--navbar-band-height)",
-} as const;
+
+/** 📍️ The strip and its cards share column widths and a centred final row. */
+function playGrid(columns: number) {
+  const positions = centeredLastRowCells(PLAY_PANES.length, columns);
+  const cells = Object.fromEntries(positions.map((cell, index) => [PLAY_PANES[index]!.id, cell]));
+  const style = {
+    gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+    gridTemplateRows: `repeat(${Math.ceil(PLAY_PANES.length / columns)}, minmax(min(10rem, 100%), 1fr))`,
+    paddingBlockStart: "var(--navbar-band-height)",
+    scrollPaddingBlockStart: "var(--navbar-band-height)",
+  };
+  return { cells, style };
+}
 
 /** 🧮️ Four shells live at most (the least recently touched pristine one goes to its poster first); the first warm boot waits 4 s so the
  * introduction never fights a wasm boot, every later one a 35 s plugin-load budget; a pristine shell untouched for two minutes is released. */
@@ -106,10 +106,10 @@ const playPaneShortLabel = (pane: (typeof PLAY_PANES)[number]): string => pane.b
 const PLAY_SPECS = new Map(PLAY_PANES.map((pane) => [pane.id, pane]));
 
 /** 🃏️ An app's card, in its own cell of the card grid (when swiping, the overview centres it on its page itself). */
-function renderPlayCard(page: LayeredPane, state: LayeredCardState) {
+function renderPlayCard(page: LayeredPane, state: LayeredCardState, cells: ReturnType<typeof playGrid>["cells"]) {
   const card = <PlayCard pane={PLAY_SPECS.get(page.id)!} onClick={state.open} />;
   if (state.mode === "swipe") return card;
-  const cell = PLAY_CELLS[page.id]!;
+  const cell = cells[page.id]!;
   return (
     <CardGridCell column={cell.column} row={cell.row}>
       {card}
@@ -122,11 +122,17 @@ function renderPlayCard(page: LayeredPane, state: LayeredCardState) {
 export function PlayLanding({locale, renderPane}: {readonly locale: ShellLocale; readonly renderPane: (pane: PlayPaneSpec, opened: boolean, locale: ShellLocale) => React.ReactNode}) {
   const pages: readonly LayeredPane[] = useMemo(() => PLAY_PANES.map(pane => ({id:pane.id,label:pane.label,shortLabel:playPaneShortLabel(pane),icon:pane.icon,capturePoster:capturePosterFromCanvases,render:({opened}:{opened:boolean})=>renderPane(pane,opened,locale) })), [locale, renderPane]);
   const viewportMobile = useMediaQuery(UI_MOBILE_MEDIA_QUERY);
-  const swipe = useMediaQuery(PLAY_SWIPE_MEDIA_QUERY);
+  const wide = useMediaQuery("(min-width: 90rem)");
+  const desktop = useMediaQuery("(min-width: 64rem)");
+  const extraWide = useMediaQuery("(min-width: 120rem)");
+  const availableColumns = extraWide ? 8 : wide ? 6 : desktop ? 4 : 3;
+  const columns = viewportMobile ? PLAY_GRID.columns : Math.min(availableColumns, PLAY_GRID.columns);
+  const grid = useMemo(() => playGrid(columns), [columns]);
+  const renderCard = useCallback((page: LayeredPane, card: LayeredCardState) => renderPlayCard(page, card, grid.cells), [grid]);
   const surfaceChrome = useMemo(() => {
-    const device: "mobile" | "tablet" | "desktop" = viewportMobile ? "mobile" : readStoredUiChromeLayout(playStorage) === "tablet" ? "tablet" : "desktop";
+    const device: "mobile" | "tablet" | "desktop" = viewportMobile ? "mobile" : !desktop || readStoredUiChromeLayout(playStorage) === "tablet" ? "tablet" : "desktop";
     return { appearance: readStoredUiChromeAppearance(playStorage), device, driver: readStoredUiDriver(playStorage) };
-  }, [viewportMobile]);
+  }, [desktop, viewportMobile]);
   useElementsSurfaceChrome(surfaceChrome);
 
   const [introductionStep, setIntroductionStep] = useState(0);
@@ -189,12 +195,12 @@ export function PlayLanding({locale, renderPane}: {readonly locale: ShellLocale;
   return (
     <LayeredOverview
       panes={pages}
-      cells={PLAY_CELLS}
-      renderCard={renderPlayCard}
+      cells={grid.cells}
+      renderCard={renderCard}
       overlayClassName="grid items-stretch"
-      overlayStyle={PLAY_OVERLAY_STYLE}
+      overlayStyle={grid.style}
       renderChrome={renderChrome}
-      mode={swipe ? "swipe" : "strip"}
+      mode={viewportMobile ? "swipe" : "strip"}
       insets={PLAY_INSETS}
       lifecycle={PLAY_LIFECYCLE}
       labels={labels}

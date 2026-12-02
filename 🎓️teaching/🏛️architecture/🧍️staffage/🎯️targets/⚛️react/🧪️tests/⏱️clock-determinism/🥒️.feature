@@ -15,3 +15,8 @@ Feature: A shared clock keeps figures frame-identical
     Given two figures of the reference walker in different views bound to one clock
     When the clock seeks to frame 10 and steps 5 frames
     Then both figures report the same time, 10/30 s and then 15/30 s
+
+  Scenario: A one-shot shows its exact final pose
+    Given a non-looping clip ending at 0.72 seconds with a 30 fps clock
+    When playback reaches the end within its last frame
+    Then the figure shows the pose at 0.72 seconds

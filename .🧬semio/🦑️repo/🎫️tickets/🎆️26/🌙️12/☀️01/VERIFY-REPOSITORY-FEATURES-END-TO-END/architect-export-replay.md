@@ -1,0 +1,9 @@
+# Architect XLSX Export Replay
+
+On 2026-12-01, reran the registered `@semio-tech/repo-test-domain:test` quick case `📤️export-program-xlsx` for the Architect program v1 any owner. The run captured consistent source snapshot `sha256:a04f57e6469b` (174,108 files, 39.54 seconds). It then queued for a 512 MB capacity grant behind existing jobs; execution of the test has not yet been observed. The capacity report showed negative spare above the reserved memory floor. This is not a test pass or failure.
+
+The current adapter reads the corrected populated program fixture, calls the production program XLSX serializer, asserts 70 sheets, and sends the exact raw bytes to the Calamine oracle for ordered worksheet and nonempty-cell comparison. The actual editor export remains a separate, unverified journey.
+
+The registered route was admitted after about 80 seconds, then waited on graph planning and its capacity request. It was cancelled before test execution. A graph-free invocation of the same documented `cases` router was subsequently queued under `repo capacity run --memory=1024`; it was admitted after 61 seconds and exited 1 before case execution with `Original native caller capabilities required` from native orchestration. The standalone invocation did not have original build caller authority; it establishes no test result. A second registered run was started.
+
+The second registered run captured snapshot `sha256:bf50108bbc48` (174,116 files) and was cancelled after approximately 170 seconds waiting for the 512 MB grant. At 156 seconds, the capacity report showed 2,964 MB negative spare, with graph planning and two other managed jobs running. Neither registered attempt reached test execution. No editor export was attempted; this replay leaves both the independent differential and actual editor journey open.

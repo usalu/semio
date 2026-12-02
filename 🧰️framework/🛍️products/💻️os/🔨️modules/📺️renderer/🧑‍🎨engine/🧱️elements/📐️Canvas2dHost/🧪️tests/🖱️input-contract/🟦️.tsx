@@ -5,6 +5,8 @@ import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { createElement, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../🧫️fixtures/🖱️input-contract/🔣️.json" with { type: "json" };
+import cameraProvenance from "../🧫️fixtures/🖱️input-contract/📷️provenance.json" with { type: "json" };
+import cameraOwnership from "../🧫️fixtures/🖱️input-contract/📷️ownership.json" with { type: "json" };
 import surfaceBehavior from "@semio-tech/framework-os/modules/renderer/engine/testing/fixtures/surface-behavior.json";
 
 import Ajv2020 from "ajv/dist/2020";
@@ -16,6 +18,7 @@ import { Tree, catalogueTreeDragController, getActiveCataloguePointerDragData } 
 import { mountedHost, canvasInputSessions, settle, bounds, type HostAction } from "../../🔮️oracles/🖱️mounted-input/🟦️.tsx";
 import { Canvas2dHost } from "../../🟦️.tsx";
 import { wheelCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
+import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext } from "../../📷️camera-owner/🟦️.ts";
 
 describe("🖱️ Canvas2d mounted input contract", () => {
   beforeEach(() => {
@@ -214,6 +217,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
       expect(actions).toEqual([{
         controllerId: cameraGestures.surface.controllerId,
         action: expectedAction,
+        provenance: { windowId: null, causedBy: null, origin: cameraProvenance.wheel },
         args: {
           surfaceId: cameraGestures.surface.id,
           camera: wheelCameraAtScreen(initialCamera, anchor.x, anchor.y, zoomInDeltaY, cameraGestures.surface.width, cameraGestures.surface.height),
@@ -366,6 +370,41 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("acknowledges local cameras before adopting a later authoritative camera", async () => {
+    vi.useFakeTimers();
+    try {
+      const schema = (await import("../🧫️fixtures/🖱️input-contract/📷️ack.schema.json", { with: { type: "json" } })).default;
+      const law = (await import("../🧫️fixtures/🖱️input-contract/📷️ack.json", { with: { type: "json" } })).default;
+      expect(new Ajv2020().compile(schema)(law)).toBe(true);
+      expect(law.firstZoom).toBeCloseTo(law.initialZoom * 1.1, 12);
+      expect(law.secondZoom).toBeCloseTo(law.firstZoom * 1.1, 12);
+      expect(law.postExternalZoom).toBeCloseTo(law.externalZoom * 1.1, 12);
+      const actions: HostAction[] = [];
+      const onAction = (action: HostAction) => { actions.push(action); return Promise.resolve(); };
+      const host = (zoom: number) => createElement(Canvas2dHost, {
+        node: { type: "componentScene", surfaceId: cameraGestures.surface.id, controllerId: cameraGestures.surface.controllerId, componentKind: "canvas-2d", canvas2d: { cameraX: 0, cameraY: 0, zoom, layersJson: "[]" } }, onAction,
+      } as never);
+      const view = render(host(law.initialZoom));
+      const wheel = () => {
+        const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+        canvas.getBoundingClientRect = () => bounds;
+        canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: fixture.surface.width / 2, clientY: fixture.surface.height / 2, deltaY: cameraGestures.wheel.zoomInDeltaY }));
+      };
+      wheel();
+      await vi.advanceTimersByTimeAsync(120);
+      wheel();
+      view.rerender(host(law.firstZoom));
+      await vi.advanceTimersByTimeAsync(120);
+      expect((actions.at(-1)?.args?.camera as { zoom: number }).zoom).toBeCloseTo(law.secondZoom, 12);
+      view.rerender(host((actions.at(-1)?.args?.camera as { zoom: number }).zoom));
+      view.rerender(host(law.externalZoom));
+      wheel();
+      await vi.advanceTimersByTimeAsync(120);
+      expect((actions.at(-1)?.args?.camera as { zoom: number }).zoom).toBeCloseTo(law.postExternalZoom, 12);
+      view.unmount();
+    } finally { vi.useRealTimers(); }
   });
 
   it("preserves a same-key scene refresh and resets that key after a real component remount", async () => {
@@ -586,6 +625,60 @@ describe("🖱️ Canvas2d mounted input contract", () => {
   });
 
 
+it("validates the neutral camera origin law independently", () => {
+  const valid = new Ajv2020().compile({ type: "object", required: ["initial", "wheel", "revision"], additionalProperties: false, properties: { initial: { const: "tick" }, wheel: { const: "gesture" }, revision: { const: "tick" } } });
+  expect(valid(cameraProvenance)).toBe(true);
+});
+
+it("keeps camera publication within the mounted window's declared view actions", () => {
+  const validate = new Ajv2020().compile({ type: "array", items: { type: "object", required: ["name", "own", "other", "app", "allowed"], additionalProperties: false, properties: { name: { type: "string" }, own: { type: "array" }, other: { type: "array" }, app: { type: "array" }, allowed: { type: "boolean" } } } });
+  expect(validate(cameraOwnership)).toBe(true);
+  for (const row of cameraOwnership) {
+    const own = { id: "pdf.page", actions: row.own }, other = { id: "other", actions: row.other };
+    expect(allowsCanvas2dCameraSync({ windowKinds: [own, other], actions: row.app } as never, own as never), row.name).toBe(row.allowed);
+  }
+});
+
+it("does not queue an undeclared camera and accepts later authored views, including after an owner switch", async () => {
+  vi.useFakeTimers();
+  try {
+    const law = framingFixture.cases.find(item => item.name === "point")!, actions: HostAction[] = [];
+    const onAction = (action: HostAction) => { actions.push(action); return Promise.resolve(); };
+    const host = (allowed: boolean, x: number, zoom: number, framed: boolean) => createElement(Canvas2dCameraSyncContext.Provider, { value: allowed }, createElement(Canvas2dHost, {
+      node: { type: "componentScene", surfaceId: "camera-owner", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: x, cameraY: 0, zoom, layersJson: "[]", ...(framed ? { framing: { ...law.request, revision: 1 } } : {}) } }, onAction,
+    } as never));
+    const view = render(host(false, 0, 8, true));
+    await vi.advanceTimersByTimeAsync(120);
+    expect(actions).toEqual([]);
+    const session = canvasInputSessions().at(-1);
+    expect(session.camera).toEqual({ x: law.expected![0], y: law.expected![1], zoom: law.expected![2] });
+    view.rerender(host(false, 0, 8, false));
+    expect(session.camera).toEqual({ x: 0, y: 0, zoom: 8 });
+    view.rerender(host(false, 55, 2, false));
+    expect(session.camera).toEqual({ x: 55, y: 0, zoom: 2 });
+    const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => bounds;
+    canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
+    await vi.advanceTimersByTimeAsync(120);
+    expect(actions).toEqual([]);
+    view.rerender(host(true, 55, 2, false));
+    canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
+    await vi.advanceTimersByTimeAsync(120);
+    expect(actions.filter(action => action.action === "setCamera")).toHaveLength(1);
+    view.rerender(host(false, 77, 3, false));
+    expect(session.camera).toEqual({ x: 77, y: 0, zoom: 3 });
+    view.rerender(host(false, 99, 4, false));
+    expect(session.camera).toEqual({ x: 99, y: 0, zoom: 4 });
+    view.rerender(host(true, 99, 4, false));
+    canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
+    view.rerender(host(false, 101, 5, false));
+    await vi.advanceTimersByTimeAsync(120);
+    expect(actions.filter(action => action.action === "setCamera")).toHaveLength(1);
+    expect(session.camera).toEqual({ x: 101, y: 0, zoom: 5 });
+    view.unmount();
+  } finally { cleanup(); vi.useRealTimers(); }
+});
+
 it("publishes initial framing once and keeps navigation through same-window refreshes", async () => {
   vi.useFakeTimers();
   try {
@@ -600,10 +693,12 @@ it("publishes initial framing once and keeps navigation through same-window refr
     const view = render(host(1));
     await vi.advanceTimersByTimeAsync(120);
     expect(actions.at(-1)?.args?.camera).toEqual({ x: law.expected![0],y: law.expected![1],zoom: law.expected![2] });
+    expect((actions.at(-1) as HostAction & { provenance?: { origin: string } }).provenance?.origin).toBe(cameraProvenance.initial);
     const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
     canvas.getBoundingClientRect = () => bounds;
     canvas.dispatchEvent(new WheelEvent("wheel",{ bubbles: true,clientX: 50,clientY: 50,deltaY: -1 }));
     await vi.advanceTimersByTimeAsync(120);
+    expect((actions.at(-1) as HostAction & { provenance?: { origin: string } }).provenance?.origin).toBe(cameraProvenance.wheel);
     const navigated = actions.at(-1)?.args?.camera;
     const count = actions.length;
     view.rerender(host(1));
@@ -614,6 +709,7 @@ it("publishes initial framing once and keeps navigation through same-window refr
     await vi.advanceTimersByTimeAsync(120);
     expect(actions).toHaveLength(count+1);
     expect(actions.at(-1)?.args?.camera).toEqual({ x: law.expected![0],y: law.expected![1],zoom: law.expected![2] });
+    expect((actions.at(-1) as HostAction & { provenance?: { origin: string } }).provenance?.origin).toBe(cameraProvenance.revision);
     view.unmount();
   } finally {
     cleanup();

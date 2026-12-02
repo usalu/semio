@@ -96,10 +96,10 @@ export interface OnDemandActivator {
 
 const abortReason = (pluginId: string): Error => new Error(`on-demand.cancelled: ${pluginId}`);
 
-/** 🧩️ Builds the activator over the injected seams. Requests for a plugin already loading join the running activation; a withdrawn request settles at once while a started load runs on into the host's own cache. */
+/** 🧩️ Builds the activator over the injected seams. Requests for a plugin already loading join the running activation; each withdrawal settles independently, and the shared load is cancelled when its last waiter withdraws. */
 export function createOnDemandActivator(options: OnDemandActivatorOptions): OnDemandActivator {
   const settled = new Set<string>();
-  const running = new Map<string, { readonly promise: Promise<OnDemandStatus>; readonly abort: AbortController }>();
+  const running = new Map<string, { readonly promise: Promise<OnDemandStatus>; readonly abort: AbortController; waiters: number }>();
   const latest = new Map<string, OnDemandStatus>();
   const listeners = new Set<(status: OnDemandStatus) => void>();
   const publish = (status: OnDemandStatus): OnDemandStatus => {
@@ -111,10 +111,30 @@ export function createOnDemandActivator(options: OnDemandActivatorOptions): OnDe
   };
   const activeIds = (): ReadonlySet<string> => new Set([...options.active(), ...settled]);
   const activateOne = (entry: PluginRegistryEntry, completed: number, total: number, callerSignal: AbortSignal | undefined): Promise<OnDemandStatus> => {
+    const cancelled = (): OnDemandStatus => ({ pluginId: entry.pluginId, phase: "cancelled", completed, total });
+    if (callerSignal?.aborted) return Promise.resolve(cancelled());
+    const join = (job: { readonly promise: Promise<OnDemandStatus>; readonly abort: AbortController; waiters: number }): Promise<OnDemandStatus> => {
+      job.waiters += 1;
+      return new Promise(resolve => {
+        let done = false;
+        const finish = (status: OnDemandStatus, withdrawn: boolean): void => {
+          if (done) return;
+          done = true;
+          callerSignal?.removeEventListener("abort", cancel);
+          job.waiters -= 1;
+          if (withdrawn && job.waiters === 0) job.abort.abort();
+          resolve(status);
+        };
+        const cancel = (): void => finish(cancelled(), true);
+        callerSignal?.addEventListener("abort", cancel, { once: true });
+        if (callerSignal?.aborted) cancel();
+        void job.promise.then(status => finish(status, false));
+      });
+    };
     const existing = running.get(entry.pluginId);
-    if (existing) return existing.promise;
+    if (existing) return join(existing);
     const abort = new AbortController();
-    const signal = callerSignal ? AbortSignal.any([abort.signal, callerSignal]) : abort.signal;
+    const signal = abort.signal;
     publish({ pluginId: entry.pluginId, phase: "resolving", completed, total });
     const withdrawn = new Promise<never>((_, reject) => {
       if (signal.aborted) reject(abortReason(entry.pluginId));
@@ -132,8 +152,9 @@ export function createOnDemandActivator(options: OnDemandActivatorOptions): OnDe
         ? publish({ pluginId: entry.pluginId, phase: "cancelled", completed, total })
         : publish({ pluginId: entry.pluginId, phase: "unavailable", completed, total, reason: "load-failed" }),
     ).finally(() => { if (running.get(entry.pluginId)?.promise === promise) running.delete(entry.pluginId); });
-    running.set(entry.pluginId, { promise, abort });
-    return promise;
+    const job = { promise, abort, waiters: 0 };
+    running.set(entry.pluginId, job);
+    return join(job);
   };
   const activateOwner = async (pluginId: string, signal: AbortSignal | undefined): Promise<OnDemandStatus> => {
     if (activeIds().has(pluginId)) return publish({ pluginId, phase: "active", completed: 1, total: 1 });

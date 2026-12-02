@@ -9,6 +9,7 @@ import schema from "./🧬️schema/🔣️.json" with {type: "json"};
 import bootstrapPins from "../../../🔩️native/🥾️bootstrap/🧬️schema/🔣️.json" with {type: "json"};
 import document from "./🔣️.json" with {type: "json"};
 import {toolSetupRefusalLinesV1} from "./🛑️refusal/🟦️.ts";
+import {ToolStepStalledV1, retryToolStepV1, runToolStepV1, toolStepAttemptsV1, type ToolStepPortsV1, type ToolStepReporterV1} from "./📈️step-progress/🟦️.ts";
 
 if (validateJsonSchemaSubset(schema, document, schema).length) throw new Error("Closed pinned tool table required / Geschlossene Tabelle der gepinnten Werkzeuge erforderlich");
 
@@ -241,8 +242,11 @@ export function runningRuntimeLineV1(reports: readonly ToolReportV1[], running: 
   return toolSetupMessageV1("running", {found: running, path: executable, pin: reports.find(report => report.id === "bun")?.pin ?? "-"}, environment);
 }
 
-/** 🖥️ What setting up one tool needs from the machine: the provisioner of its kind. */
-export type ToolProvisionerV1 = (row: ToolRowV1, pin: string, signal: AbortSignal) => Promise<void>;
+/** 🖥️ What setting up one tool needs from the machine: the provisioner of its kind, which tells the reporter the step it is in (`download`, `extract`, `verify`, `install`) and what it has handled. */
+export type ToolProvisionerV1 = (row: ToolRowV1, pin: string, signal: AbortSignal, report: ToolStepReporterV1) => Promise<void>;
+
+/** 🎛️ What a setup adds to the table: the ports of the watched steps (clock, timer, line sink, disk measurement), the check of the volume before a tool is downloaded, the removal of abandoned download areas (before the first tool and after each provisioning) and the ports of a retry after a stall. */
+export type ToolSetupOptionsV1 = Readonly<{steps?: ToolStepPortsV1; preflight?: (row: ToolRowV1) => void; cleanup?: (signal: AbortSignal) => Promise<unknown>; retry?: Parameters<typeof retryToolStepV1>[2]}>;
 
 /** ⛓️ Whether the pin of a row is written in a package of the installed dependencies and those are not installed yet. */
 export function toolPinAwaitsDependenciesV1(row: ToolRowV1, context: Pick<ToolContextV1, "root" | "exists">): boolean {
@@ -250,12 +254,14 @@ export function toolPinAwaitsDependenciesV1(row: ToolRowV1, context: Pick<ToolCo
 }
 
 /** 📥️ Provisions every tool of a selection that does not match its pin, then verifies it again; a tool installed by the bootstrap script is reported, not installed, and a provisioned tool that still differs fails the whole setup. */
-export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolContextV1, provision: ToolProvisionerV1, signal: AbortSignal, log: (line: string) => void, deadlineMilliseconds: number = document.provision.deadlineSeconds * 1000): Promise<readonly ToolReportV1[]> {
+export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolContextV1, provision: ToolProvisionerV1, signal: AbortSignal, log: (line: string) => void, deadlineMilliseconds: number = document.provision.deadlineSeconds * 1000, options: ToolSetupOptionsV1 = {}): Promise<readonly ToolReportV1[]> {
   const reports: ToolReportV1[] = [];
+  const verify = (row: ToolRowV1): Promise<ToolReportV1> => row.probe.mode === "hook" ? verifyToolV1(row, context, signal) : runToolStepV1({tool: row.id, step: "verify", signal}, stop => verifyToolV1(row, context, stop), options.steps);
+  await options.cleanup?.(signal).catch(() => undefined);
   for (const row of rows) {
     signal.throwIfAborted();
     log(toolSetupMessageV1("verifying", {tool: row.id}, context.environment));
-    const before = await verifyToolV1(row, context, signal);
+    const before = await verify(row);
     if (before.status === "ok") {
       log(toolSetupMessageV1("skipped", {tool: row.id, found: before.found ?? before.pin}, context.environment));
       reports.push(before);
@@ -274,16 +280,23 @@ export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolCont
       reports.push(before);
       continue;
     }
+    options.preflight?.(row);
     log(toolSetupMessageV1("step", {tool: row.id, pin: before.pin}, context.environment));
-    const bounded = AbortSignal.any([signal, AbortSignal.timeout(deadlineMilliseconds)]);
     try {
-      await provision(row, before.pin, bounded);
-    } catch (error) {
-      signal.throwIfAborted();
-      if (!bounded.aborted) throw error;
-      throw new Error(toolSetupMessageV1("deadline", {tool: row.id, pin: before.pin, seconds: Math.round(deadlineMilliseconds / 1000)}, context.environment), {cause: error});
+      await retryToolStepV1({tool: row.id, attempts: toolStepAttemptsV1(row.setup.kind), signal}, async () => {
+        const bounded = AbortSignal.any([signal, AbortSignal.timeout(deadlineMilliseconds)]);
+        try {
+          await runToolStepV1({tool: row.id, step: "install", signal: bounded}, (stop, report) => provision(row, before.pin, stop, report), options.steps);
+        } catch (error) {
+          signal.throwIfAborted();
+          if (!bounded.aborted || error instanceof ToolStepStalledV1) throw error;
+          throw new Error(toolSetupMessageV1("deadline", {tool: row.id, pin: before.pin, seconds: Math.round(deadlineMilliseconds / 1000)}, context.environment), {cause: error});
+        }
+      }, options.retry);
+    } finally {
+      await options.cleanup?.(signal).catch(() => undefined);
     }
-    const after = await verifyToolV1(row, context, signal);
+    const after = await verify(row);
     if (after.status !== "ok") throw new Error(toolSetupMessageV1("mismatch", {tool: row.id, found: after.found ?? "-", pin: after.pin}, context.environment) + (after.message === undefined ? "" : toolSetupMessageV1("mismatchReason", {message: after.message}, context.environment)));
     log(toolSetupMessageV1("done", {tool: row.id, found: after.found ?? after.pin}, context.environment));
     reports.push(after);

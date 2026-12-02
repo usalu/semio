@@ -149,12 +149,16 @@ export class WgpuOwnedUiInstanceRoute {
   readonly lifecycle: ShardInstanceLifecycleLease;
   readonly owner: OwnedUiInstance;
   readonly #surfaces = new Map<string, OwnedUiInstanceSurface>();
+  readonly #bodySurfaces = new Set<string>();
+  #bodyRevision = 0;
   readonly #intakes = new Set<OwnedUiPatchIntake>();
   readonly #reads = new Set<Promise<unknown>>();
   #retirement: OwnedUiInstanceRetirement | null = null;
   #closing = false;
   #intakeSteps = 0;
   get intakeSteps(): number { return this.#intakeSteps; }
+  get bodyRevision(): number { return this.#bodyRevision; }
+  trackBodySurface(surface: string): void { this.#bodySurfaces.add(surface); }
 
   constructor(lifecycle: ShardInstanceLifecycleLease) {
     const lifetime = lifecycle.lifetime;
@@ -196,10 +200,11 @@ export class WgpuOwnedUiInstanceRoute {
       return [];
     }
     if (!turn.original || !turn.uiPatchReceipt) throw new Error("wgpu-ui.native-owner-required");
-    const admitted: { readonly surfaceId: string; readonly intake: OwnedUiPatchIntake; readonly cursor: WgpuUiIntakeCursor; readonly entry: OwnedUiPatchAcknowledgementEntry }[] = [];
+    const admitted: { readonly surfaceId: string; readonly previousRevision: number | undefined; readonly intake: OwnedUiPatchIntake; readonly cursor: WgpuUiIntakeCursor; readonly entry: OwnedUiPatchAcknowledgementEntry }[] = [];
     for (const [index, patch] of turn.uiPatches.entries()) {
       const surfaceId = patch.surface?.surface;
       if (!surfaceId) throw new Error("wgpu-ui.projection-surface-required");
+      const previousRevision = this.#surfaces.get(surfaceId)?.view.revision;
       const source = this.lifecycle.captureUiPatchAuthority(turn.original, index);
       const intake = new OwnedUiPatchIntake(this.owner, source);
       this.#intakes.add(intake);
@@ -212,11 +217,11 @@ export class WgpuOwnedUiInstanceRoute {
         if (current.kind === "blocked" && token === null) throw new Error(`wgpu-ui.intake-blocked:${current.phase}`);
         { const pending = cursor.next("intake"); if (pending) await pending; }
       }
-      admitted.push({ surfaceId, intake, cursor, entry: { source, token } });
+      admitted.push({ surfaceId, previousRevision, intake, cursor, entry: { source, token } });
     }
     const acknowledged = await execute(() => this.lifecycle.submitUiAcknowledgements(admitted.map(({ entry }) => entry), DEFAULT_SHARD_BUDGET));
     if (acknowledged.receipts.length !== admitted.length) throw new Error("wgpu-ui.acknowledgement-refused");
-    for (const [index, { surfaceId, intake, cursor }] of admitted.entries()) {
+    for (const [index, { surfaceId, previousRevision, intake, cursor }] of admitted.entries()) {
       if (!intake.acceptAcknowledgement(acknowledged.receipts[index]!)) throw new Error("wgpu-ui.acknowledgement-refused");
       for (;;) {
         const current = intake.advance(WGPU_UI_GRANT);
@@ -227,6 +232,7 @@ export class WgpuOwnedUiInstanceRoute {
       const surface = intake.takeSurface();
       if (!surface) throw new Error("wgpu-ui.surface-missing");
       this.#surfaces.set(surfaceId, surface);
+      if (this.#bodySurfaces.has(surfaceId) && previousRevision !== surface.view.revision) this.#bodyRevision++;
       this.#intakeSteps += cursor.steps;
       await this.#closeIntake(intake);
     }
@@ -288,6 +294,7 @@ export class WgpuOwnedUiInstanceRoute {
     await Promise.allSettled([...this.#reads]);
     for (const intake of [...this.#intakes]) await this.#closeIntake(intake);
     this.#surfaces.clear();
+    this.#bodySurfaces.clear();
     this.owner.beginClose();
     const cursor = new WgpuUiIntakeCursor();
     while (!this.owner.terminalIsEmpty()) {

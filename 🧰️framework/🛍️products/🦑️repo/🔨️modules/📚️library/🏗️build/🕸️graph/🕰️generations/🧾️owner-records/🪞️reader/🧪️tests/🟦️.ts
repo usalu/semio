@@ -7,6 +7,8 @@ import {environmentPartsV1} from "../../../🌍️environment/🟨️.mjs";
 import {indexEnvironmentV1} from "../../../🧩️environment-components/🟨️.mjs";
 import {createOwnerRecordStoreV1,makeOwnerRecordV1} from "../../🟨️.mjs";
 import {createPartRecordStoreV1} from "../../🌐️part-records/🟨️.mjs";
+import {createHash} from "node:crypto";
+import {createFleetExchangeV1} from "../../🛰️fleet-exchange/🟨️.mjs";
 import {composeViewManifestV1,ownerTableOfManifestV1,pinOfManifestV1,renderViewCoverageV1,viewRowV1,withOwnerViewV1} from "../🟨️.mjs";
 
 const ORACLE=fileURLToPath(new URL("./🐍️oracle/🐍️.py",import.meta.url)),scratch:string[]=[];
@@ -78,4 +80,35 @@ test("the engine answers when a closure owner has no record, its record no longe
 test("a whole current read is answered from the records when every untagged owner holds one",async()=>{
  const h=await harness(),result:any=await h.view.refresh({identity:"id",policy:"current"});
  expect(result.served).toBe("records");expect(result.current.manifest.owners[h.target].fragment).toBe("d".repeat(64));expect(h.calls.inner).toBe(0);
+});
+
+const fleetWorld=async(producerIndex:"same"|"other")=>{
+ const{w,names,pin}=await world(),base={pointer:{generation:5,manifest:"m"},manifest:{...w.manifest,identity:"id"}},blobs=new Map<string,Uint8Array>(),heads=new Map<string,Uint8Array>(),sha=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex");
+ const port={
+  async missing(digests:any[]){return digests.filter(digest=>!blobs.has(digest.hash));},
+  async put(digest:any,bytes:Uint8Array){blobs.set(digest.hash,bytes);},
+  async get(digest:any){return blobs.get(digest.hash);},
+  async putHead(key:string,note:Uint8Array){heads.set(key,note);},
+  async getHead(key:string){return heads.get(key);},
+ },installed:string[]=[],documents={
+  async neutral(input:{name:string}){const bytes=Buffer.from("fragment "+input.name);return{hash:sha(bytes),bytes};},
+  async install(input:{bytes:Uint8Array}){const name=sha(input.bytes);installed.push(name);return name;},
+ };
+ const producer=createOwnerRecordStoreV1({fs:memory(),root:"/r"}),index=producerIndex==="same"?pin.index:indexEnvironmentV1({...environmentPartsV1({...w.manifest.envParts,owners:w.expected.table}),lock:"changed",taxonomy:"changed"});
+ for(const name of names){const row=base.manifest.owners[name];await producer.put(makeOwnerRecordV1({row:{name,root:row.root,nativeRoot:row.nativeRoot},reads:undefined,inference:"1".repeat(64),fragment:row.fragment,implementation:"2".repeat(64),seq:0,at:1,by:"t"},index));}
+ const exchange=createFleetExchangeV1({port:port as any,documents:documents as any,platform:"p"});
+ await exchange.publishOwners({identity:"id",names,records:producer});
+ const fs=memory(),records=createOwnerRecordStoreV1({fs,root:"/r"}),calls={inner:0,said:[] as any[]};
+ const engine={read:async()=>base,closureOf:async(_base:any,roots:string[])=>new Set(roots),readFragment:async()=>({root:"changed/root",kind:"project",targets:{}}),refreshClosure:async(_input?:unknown)=>{calls.inner++;return{served:"current"};},refresh:async(_input?:unknown)=>{calls.inner++;return{served:"current"};}};
+ const view=withOwnerViewV1(engine,{records,parts:createPartRecordStoreV1({fs,root:"/parts"}),implementation:"2".repeat(64),fleet:exchange,say:(key,fields)=>calls.said.push({key,...fields})});
+ return{view,calls,names,records,installed};
+};
+
+test("owners this machine has no record for are fetched from the fleet and the closure is answered from the records without asking the engine; records made for another environment are judged stale and the engine answers",async()=>{
+ const h=await fleetWorld("same"),result:any=await h.view.refreshClosure({roots:h.names,identity:"id",policy:"current"});
+ expect(result.served).toBe("records");expect(h.calls.inner).toBe(0);expect(result.fleet).toEqual({owners:h.names.length,parts:0});expect(h.installed).toHaveLength(h.names.length);
+ expect((await h.records.heads(h.names)).heads.size).toBe(h.names.length);
+ const again:any=await h.view.refreshClosure({roots:h.names,identity:"id",policy:"current"});expect(again.fleet.owners).toBe(0);expect(h.installed).toHaveLength(h.names.length);
+ const other=await fleetWorld("other"),answered:any=await other.view.refreshClosure({roots:other.names,identity:"id",policy:"current"});
+ expect(answered.served).toBe("current");expect(other.calls.inner).toBe(1);expect((await other.records.heads(other.names)).heads.size).toBe(0);expect(other.installed).toHaveLength(0);
 });

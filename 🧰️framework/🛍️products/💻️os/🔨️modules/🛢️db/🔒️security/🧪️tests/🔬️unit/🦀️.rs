@@ -165,10 +165,10 @@ async fn replay_guard_rejects_a_recorded_operation_within_window() {
     let mut guard = ReplayGuard::new(1_000, 16);
     let a = actor("alice").await;
     let o = op("op-1").await;
-    assert!(guard.check(&a, &o, 0).is_ok());
-    assert!(guard.check(&a, &o, 100).is_ok(), "checking alone must never make an operation a replay");
-    guard.record(&a, &o, 100);
-    let err = guard.check(&a, &o, 500).unwrap_err();
+    assert!(guard.check(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &o, 0).is_ok());
+    assert!(guard.check(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &o, 100).is_ok(), "checking alone must never make an operation a replay");
+    guard.record(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &o, 100);
+    let err = guard.check(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &o, 500).unwrap_err();
     assert!(matches!(err, DbError::Conflict(_)));
 }
 
@@ -177,17 +177,17 @@ async fn replay_guard_allows_same_operation_id_after_window_expires() {
     let mut guard = ReplayGuard::new(1_000, 16);
     let a = actor("alice").await;
     let o = op("op-1").await;
-    guard.record(&a, &o, 0);
-    assert!(guard.check(&a, &o, 2_000).is_ok());
+    guard.record(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &o, 0);
+    assert!(guard.check(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &o, 2_000).is_ok());
 }
 
 #[semio_framework_async_macros::async_test]
 async fn replay_guard_is_isolated_per_actor() {
     let mut guard = ReplayGuard::new(1_000, 16);
     let o = op("op-1").await;
-    guard.record(&actor("alice").await, &o, 0);
-    assert!(guard.check(&actor("bob").await, &o, 0).is_ok());
-    assert!(guard.check(&actor("alice").await, &o, 0).is_err());
+    guard.record(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &actor("alice").await, &o, 0);
+    assert!(guard.check(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &actor("bob").await, &o, 0).is_ok());
+    assert!(guard.check(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &actor("alice").await, &o, 0).is_err());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -195,13 +195,45 @@ async fn replay_guard_evicts_oldest_beyond_capacity_bounding_memory() {
     let mut guard = ReplayGuard::new(1_000_000, 2);
     let a = actor("alice").await;
     for id in ["op-1", "op-2", "op-3"] {
-        guard.record(&a, &op(id).await, 0);
+        guard.record(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &op(id).await, 0);
     }
-    guard.record(&a, &op("op-3").await, 0);
-    assert!(guard.check(&a, &op("op-1").await, 0).is_ok(), "op-1 should have been evicted to bound memory");
-    assert!(guard.check(&a, &op("op-2").await, 0).is_err(), "re-recording op-3 must not evict op-2");
-    assert!(guard.check(&a, &op("op-3").await, 0).is_err(), "op-3 is still within capacity and must still be caught");
+    guard.record(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &op("op-3").await, 0);
+    assert!(guard.check(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &op("op-1").await, 0).is_ok(), "op-1 should have been evicted to bound memory");
+    assert!(guard.check(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &op("op-2").await, 0).is_err(), "re-recording op-3 must not evict op-2");
+    assert!(guard.check(&DocumentLane::Root { parent: protocol::ArtifactId("doc".into()) }, None, &a, &op("op-3").await, 0).is_err(), "op-3 is still within capacity and must still be caught");
 }
+#[semio_framework_async_macros::async_test]
+async fn document_lane_fixture_and_replay_isolation() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/document-lane.json")).unwrap();
+    let mut lanes = Vec::new();
+    for case in fixture["cases"].as_array().unwrap() {
+        let value = &case["lane"];
+        let parent = protocol::ArtifactId(value["parent"].as_str().unwrap().into());
+        let lane = match value["kind"].as_str().unwrap() {
+            "root" => DocumentLane::Root { parent },
+            "member" => DocumentLane::Member { parent, owner: value["owner"].as_str().unwrap().into(), slot: value["slot"].as_str().unwrap().into(), child_id: value["childId"].as_str().unwrap().into() },
+            _ => panic!("unknown lane"),
+        };
+        let document = protocol::ArtifactId(case["document"].as_str().unwrap().into());
+        let member_artifact = case["memberArtifact"].as_str().map(|value| protocol::ArtifactId(value.into()));
+        assert_eq!(lane.matches_document(&document, member_artifact.as_ref()), case["valid"].as_bool().unwrap(), "{}", case["id"]);
+        lanes.push(lane);
+    }
+    let mut guard = ReplayGuard::new(1_000, 2);
+    let actor = actor("alice").await;
+    let operation = op("same").await;
+    let target = doc("child").await;
+    guard.record(&lanes[0], None, &actor, &operation, 0);
+    assert!(guard.check(&lanes[0], None, &actor, &operation, 0).is_err());
+    assert!(guard.check(&lanes[2], Some(&target), &actor, &operation, 0).is_ok());
+    guard.record(&lanes[2], Some(&target), &actor, &operation, 0);
+    assert!(guard.check(&lanes[3], Some(&target), &actor, &operation, 0).is_ok());
+    guard.record(&lanes[3], Some(&target), &actor, &operation, 0);
+    assert!(guard.check(&lanes[0], None, &actor, &operation, 0).is_ok());
+    assert!(guard.check(&lanes[2], Some(&target), &actor, &operation, 0).is_err());
+    assert!(guard.check(&lanes[2], Some(&doc("replacement").await), &actor, &operation, 0).is_ok());
+}
+
 //#endregion 🔖️Replay
 
 //#region 🔖️Budget
@@ -298,6 +330,14 @@ async fn audit_decision_emits_named_event_with_reason_on_deny() {
 
 //#region 🔖️Gate
 #[semio_framework_async_macros::async_test]
+async fn security_gate_rejects_a_lane_from_another_parent() {
+    let policy = RoleBasedPolicy::new().with_grant(Grant::allow("editor", &["db", "document", "*", "**"], &[Action::Write]));
+    let gate = SecurityGate::new(policy, ReplayGuard::new(1_000, 16), BudgetRegistry::new(10, 1), std::sync::Arc::new(NullEmit));
+    let lane = DocumentLane::Member { parent: doc("other").await, owner: String::new(), slot: "content".into(), child_id: "child".into() };
+    assert!(matches!(gate.admit_commands(&principal("editor").await, &TenantId::from("tenant-1"), &doc("doc-1").await, &lane, Some(&doc("child").await), "edit", &[(&actor("alice").await, &op("op-1").await)], 0).await, Err(DbError::Unauthorized(_))));
+}
+
+#[semio_framework_async_macros::async_test]
 async fn security_gate_admit_commands_enforces_authz_then_budget_then_replay() {
     let policy = RoleBasedPolicy::new().with_grant(Grant::allow("editor", &["db", "document", "*", "**"], &[Action::Write]));
     let sink = std::sync::Arc::new(RecordingEmit { events: std::sync::Mutex::new(Vec::new()) });
@@ -305,17 +345,17 @@ async fn security_gate_admit_commands_enforces_authz_then_budget_then_replay() {
     let editor = principal("editor").await;
     let (alice, op1, op2) = (actor("alice").await, op("op-1").await, op("op-2").await);
 
-    assert!(gate.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, "edit", &[(&alice, &op1)], 0).await.is_ok());
-    let budget_err = gate.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, "edit", &[(&alice, &op2)], 0).await.unwrap_err();
+    assert!(gate.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, &DocumentLane::Root { parent: doc("doc-1").await }, None, "edit", &[(&alice, &op1)], 0).await.is_ok());
+    let budget_err = gate.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, &DocumentLane::Root { parent: doc("doc-1").await }, None, "edit", &[(&alice, &op2)], 0).await.unwrap_err();
     assert!(matches!(budget_err, DbError::Unavailable(_)), "an exhausted budget is a transient refusal");
 
     let gate2 = SecurityGate::new(RoleBasedPolicy::new().with_grant(Grant::allow("editor", &["db", "document", "*", "**"], &[Action::Write])), ReplayGuard::new(10_000, 16), BudgetRegistry::new(10, 1), sink);
-    assert!(gate2.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, "edit", &[(&alice, &op1)], 0).await.is_ok());
-    assert!(gate2.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, "edit", &[(&alice, &op1)], 50).await.is_ok(), "an admitted but uncommitted batch is resent, never a replay");
-    gate2.record_committed(&[(&alice, &op1)], 60);
-    let replay_err = gate2.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, "edit", &[(&alice, &op1)], 100).await.unwrap_err();
+    assert!(gate2.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, &DocumentLane::Root { parent: doc("doc-1").await }, None, "edit", &[(&alice, &op1)], 0).await.is_ok());
+    assert!(gate2.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, &DocumentLane::Root { parent: doc("doc-1").await }, None, "edit", &[(&alice, &op1)], 50).await.is_ok(), "an admitted but uncommitted batch is resent, never a replay");
+    gate2.record_committed(&DocumentLane::Root { parent: doc("doc-1").await }, None, &[(&alice, &op1)], 60);
+    let replay_err = gate2.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, &DocumentLane::Root { parent: doc("doc-1").await }, None, "edit", &[(&alice, &op1)], 100).await.unwrap_err();
     assert!(matches!(replay_err, DbError::Conflict(_)));
-    let duplicate_err = gate2.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, "edit", &[(&alice, &op2), (&alice, &op2)], 100).await.unwrap_err();
+    let duplicate_err = gate2.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, &DocumentLane::Root { parent: doc("doc-1").await }, None, "edit", &[(&alice, &op2), (&alice, &op2)], 100).await.unwrap_err();
     assert!(matches!(duplicate_err, DbError::Conflict(_)), "one operation twice in one batch is a replay");
 }
 
@@ -327,8 +367,8 @@ async fn security_gate_charges_a_whole_batch_at_once_and_never_partially() {
     let alice = actor("alice").await;
     let ids: Vec<protocol::MutationId> = (1..=5).map(|index| protocol::MutationId(format!("op-{index}"))).collect();
     let five: Vec<(&protocol::ActorId, &protocol::MutationId)> = ids.iter().map(|id| (&alice, id)).collect();
-    assert!(matches!(gate.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, "edit", &five, 0).await, Err(DbError::Unavailable(_))), "a batch above the bucket capacity is refused whole");
-    assert!(gate.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, "edit", &five[..4], 0).await.is_ok(), "the refused batch consumed nothing: a capacity-sized batch still fits the full bucket");
+    assert!(matches!(gate.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, &DocumentLane::Root { parent: doc("doc-1").await }, None, "edit", &five, 0).await, Err(DbError::Unavailable(_))), "a batch above the bucket capacity is refused whole");
+    assert!(gate.admit_commands(&editor, &TenantId::from("tenant-1"), &doc("doc-1").await, &DocumentLane::Root { parent: doc("doc-1").await }, None, "edit", &five[..4], 0).await.is_ok(), "the refused batch consumed nothing: a capacity-sized batch still fits the full bucket");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -337,7 +377,7 @@ async fn security_gate_admit_commands_rejects_cross_tenant_before_authz() {
     let sink = std::sync::Arc::new(RecordingEmit { events: std::sync::Mutex::new(Vec::new()) });
     let gate = SecurityGate::new(policy, ReplayGuard::new(10_000, 16), BudgetRegistry::new(10, 1), sink);
     let editor = principal("editor").await;
-    let err = gate.admit_commands(&editor, &TenantId::from("tenant-2"), &doc("doc-1").await, "edit", &[(&actor("alice").await, &op("op-1").await)], 0).await.unwrap_err();
+    let err = gate.admit_commands(&editor, &TenantId::from("tenant-2"), &doc("doc-1").await, &DocumentLane::Root { parent: doc("doc-1").await }, None, "edit", &[(&actor("alice").await, &op("op-1").await)], 0).await.unwrap_err();
     assert!(matches!(err, DbError::Unauthorized(_)));
 }
 

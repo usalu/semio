@@ -1,0 +1,21 @@
+@font-face {
+  font-family: Anta;
+  src: url("../../../../../../🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/🗜️compressed.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root { color-scheme: light dark; }
+body {
+  margin: 0;
+  background: light-dark(var(--repo-light), var(--repo-dark));
+  color: light-dark(var(--repo-dark), var(--repo-light));
+  font: 1rem/1.5 Anta, system-ui, sans-serif;
+}
+main { max-inline-size: 40rem; margin-inline: auto; padding: clamp(1rem, 5vw, 4rem); }
+header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+header { justify-content: space-between; border-block-end: 1px solid var(--repo-border); }
+h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.5rem); font-weight: normal; }
+a { color: inherit; display: inline-flex; align-items: center; min-block-size: 2.75rem; text-underline-offset: .2em; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+a:hover { text-decoration-color: var(--repo-active); }
+pre { overflow-x: auto; font-size: 1rem; }

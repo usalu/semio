@@ -13,7 +13,7 @@ import {refuseLandV1,type LandLanguageV1} from "./📖️texts/🟦️.ts";
  * @see ./🧬️schema/🔣️.json */
 export type LandPolicyV1=Readonly<typeof policy>;
 /** 📝️ The closed arguments of `repo land`. */
-export type LandOptionsV1=Readonly<{words:readonly string[];json:boolean;dryRun:boolean;outage:boolean;rebase:boolean;noWait:boolean;bench:boolean;lane:string|undefined;title:string|undefined;wave:string|undefined;language:LandLanguageV1|undefined}>;
+export type LandOptionsV1=Readonly<{words:readonly string[];json:boolean;dryRun:boolean;outage:boolean;rebase:boolean;noWait:boolean;bench:boolean;list:boolean;lane:string|undefined;title:string|undefined;wave:string|undefined;language:LandLanguageV1|undefined}>;
 /** 🗂️ A staged changeset on disk: the base hash of every path when it was staged, the paths staged for deletion (`null` base = a new file) and the ids of the stages of the same batch it needs landed before it (`after`). */
 export type LandStageV1=Readonly<{version:1;id:string;lane:string;title:string;bases:Readonly<Record<string,string|null>>;deletes:readonly string[];after?:readonly string[]}>;
 /** 🧾️ One change: the content hash it was staged against and the one it leaves. */
@@ -27,13 +27,13 @@ export type LandAreaV1=Readonly<{area:string;cadence:"closure"|"fixed"|undefined
 /** 📍️ A rollback point on disk: the entries as landed; the previous bytes sit beside it. */
 export type LandRollbackPointV1=Readonly<{version:1;id:string;lane:string;title:string;atMs:number;entries:readonly LandEntryV1[]}>;
 
-const rules=policy as LandPolicyV1,valued=["--lane","--title","--wave","--lang"] as const,plain=["--json","--dry-run","--outage","--rebase","--no-wait","--bench"] as const;
+const rules=policy as LandPolicyV1,valued=["--lane","--title","--wave","--lang"] as const,plain=["--json","--dry-run","--outage","--rebase","--no-wait","--bench","--list"] as const;
 const posix=(path:string):string=>path.split(sep).join("/");
 const keyOf=(file:string):string=>file.replace(/(?:\.d\.mts|\.mts|\.mjs|\.tsx|\.ts|\.js|\.jsx|\.cjs|\.cts)$/u,"");
 
-/** 🛡️ Reads the policy under its closed schema. */
-export function readLandPolicyV1(value:unknown=policy):LandPolicyV1{
- const errors=validateJsonSchemaSubset({$ref:"#/definitions/Policy"},value,schema as never);
+/** 🛡️ Reads the policy under its closed schema (the live one, or the staged one a staged policy is judged by). */
+export function readLandPolicyV1(value:unknown=policy,definitions:unknown=schema):LandPolicyV1{
+ const errors=validateJsonSchemaSubset({$ref:"#/definitions/Policy"},value,definitions as never);
  if(errors.length)throw Error("land-policy-invalid:"+JSON.stringify(errors[0]));
  return value as LandPolicyV1;
 }
@@ -62,7 +62,7 @@ export function landArgumentsV1(args:readonly string[]):LandOptionsV1{
  const language=values.get("--lang");
  if(language!==undefined&&language!=="en"&&language!=="de")throw refuseLandV1("usage","language.unknown",{value:language});
  if(!words.length)throw refuseLandV1("usage","usage");
- return Object.freeze({words:Object.freeze(words),json:flags.has("--json"),dryRun:flags.has("--dry-run"),outage:flags.has("--outage"),rebase:flags.has("--rebase"),noWait:flags.has("--no-wait"),bench:flags.has("--bench"),lane:values.get("--lane"),title:values.get("--title"),wave:values.get("--wave"),language:language as LandLanguageV1|undefined});
+ return Object.freeze({words:Object.freeze(words),json:flags.has("--json"),dryRun:flags.has("--dry-run"),outage:flags.has("--outage"),rebase:flags.has("--rebase"),noWait:flags.has("--no-wait"),bench:flags.has("--bench"),list:flags.has("--list"),lane:values.get("--lane"),title:values.get("--title"),wave:values.get("--wave"),language:language as LandLanguageV1|undefined});
 }
 
 /** #️⃣ The SHA-256 of bytes as lowercase hex. */
@@ -76,11 +76,25 @@ export function landCacheDirectoryV1(root:string,environment:NodeJS.ProcessEnv=p
  return join(parent,"semio",limits.overlay.cacheDirectory,hash);
 }
 
-/** 🗂️ The short parent of the scratch overlays of one checkout (`~/.l/<4 hex>`, always shorter than a checkout below `~/Documents`): the repository limits every path to 256 characters and a Unix socket path must stay below `SUN_LEN` (104 on macOS), so an overlay may not sit deep in a platform cache directory; the variable of the policy, when set, still wins. */
-export function landOverlayBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:LandPolicyV1=rules,home:string=homedir()):string{
+/** 🧭️ The device of the nearest existing ancestor of a path, `undefined` when none can be read. */
+export function landDeviceOfV1(path:string):number|undefined{
+ for(let at=resolve(path);;at=dirname(at)){
+  try{return statSync(at).dev;}catch{if(dirname(at)===at)return undefined;}
+ }
+}
+
+/** 🪞️ The first overlay parent on the device of the checkout, `undefined` when there is none: only there is the overlay an APFS or reflink clone of the checkout (near-zero cost); a parent on another device would make every file a full copy. */
+export function landSameDeviceParentV1(root:string,candidates:readonly string[],deviceOf:(path:string)=>number|undefined=landDeviceOfV1):string|undefined{
+ const device=deviceOf(root);
+ return device===undefined?undefined:candidates.find(candidate=>deviceOf(candidate)===device);
+}
+
+/** 🗂️ The short parent of the scratch overlays of one checkout (`~/.l/<4 hex>`, always shorter than a checkout below `~/Documents`): the repository limits every path to 256 characters and a Unix socket path must stay below `SUN_LEN` (104 on macOS), so an overlay may not sit deep in a platform cache directory; the variable of the policy, when set, still wins, else the first of `~/.l` and `<checkout parent>/.l` that sits on the device of the checkout (never another volume, such as the host store: a clone cannot cross devices), else `~/.l` (a plain copy). */
+export function landOverlayBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:LandPolicyV1=rules,home:string=homedir(),deviceOf:(path:string)=>number|undefined=landDeviceOfV1):string{
  const chosen=environment[limits.overlay.variable],hash=createHash("sha256").update(root).digest("hex").slice(0,4);
  if(chosen)return resolve(chosen,"o",hash);
- return join(home,".l",hash);
+ const candidates=[join(home,".l"),join(dirname(resolve(root)),".l")];
+ return join(landSameDeviceParentV1(root,candidates,deviceOf)??candidates[0]!,hash);
 }
 
 /** 📍️ Resolves one path to a checkout-relative POSIX path of a regular-file candidate; protected folders, paths outside the checkout and overlong paths are refused. */

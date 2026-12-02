@@ -1,0 +1,3 @@
+# Mounted Refresh Build Check
+
+The failed lean capture reported missing `ArtifactEditor` mounted UI refresh methods. The live declaration now includes both `mounted_ui_refresh_pending` and `take_mounted_ui_refresh`; `EditorApp<E>` forwards each to `E`. The existing neutral surface law `mounted_editor_refresh_and_retry_demand_forward_original_values` checks the real fixture through `EditorApp`, including a foreign instance and clearing the original pending refresh. Inspection found the live tree already reconciled, so no Rust source was changed. No Cargo build ran; a fresh coherent capture must compile and exercise the law.

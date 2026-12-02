@@ -24,15 +24,20 @@ fn rows() -> Vec<Row> {
 
 fn case_from(index: usize, row: &Row) -> Case {
     let mut case = Case::new(&index.to_string(), row.annex);
+    let mut vectors: BTreeMap<&str, Vec<f64>> = BTreeMap::new();
     for pair in row.inputs.split(';').filter(|p| !p.is_empty()) {
         if let Some((k, v)) = pair.split_once('=') {
-            case = case.with_n(k, v.parse::<f64>().expect("number"));
+            let number = v.parse::<f64>().expect("number");
+            match k.rsplit_once('.').filter(|(_, index)| index.parse::<usize>().is_ok()) {
+                Some((name, _)) => vectors.entry(name).or_default().push(number),
+                None => case = case.with_n(k, number),
+            }
         } else {
             let (k, v) = pair.split_once(':').expect("name=value or name:value");
             case = case.with_s(k, v);
         }
     }
-    case
+    vectors.into_iter().fold(case, |case, (name, values)| case.with_v(name, &values))
 }
 
 fn encode(entry: &str, case: &Case) -> String {

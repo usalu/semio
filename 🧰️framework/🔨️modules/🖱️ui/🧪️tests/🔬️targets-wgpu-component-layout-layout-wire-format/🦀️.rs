@@ -210,7 +210,7 @@ mod layout_wire_format_tests {
         assert!(std::ptr::eq(rejected, &measures[WINDOW_MEASURE_PARTITION_CAPACITY]));
     }
 
-    const GOLDEN_WINDOW_ENGAGEMENT_JSON: &str = "{\"sessionActive\":true,\"options\":[{\"id\":\"opt1\",\"label\":\"Option\",\"pressed\":false}],\"input\":{\"id\":\"in1\",\"value\":\"v\"},\"control\":{\"kind\":\"slider\",\"id\":\"sl1\",\"label\":null,\"value\":1.0,\"min\":0.0,\"max\":2.0,\"step\":null,\"unit\":null,\"disabled\":null,\"onChange\":null,\"onCommit\":null},\"status\":[{\"id\":\"st1\",\"text\":\"Ready\"}],\"possibleEngagements\":[{\"id\":\"pe1\",\"label\":\"Possible\"}]}";
+    const GOLDEN_WINDOW_ENGAGEMENT_JSON: &str = "{\"sessionActive\":true,\"options\":[{\"id\":\"opt1\",\"label\":\"Option\",\"pressed\":false}],\"input\":{\"id\":\"in1\",\"value\":\"v\"},\"control\":{\"kind\":\"slider\",\"id\":\"sl1\",\"label\":null,\"value\":1.0,\"min\":0.0,\"max\":2.0,\"step\":null,\"unit\":null,\"disabled\":null,\"onChange\":null,\"onCommit\":null},\"status\":[{\"id\":\"st1\",\"text\":\"Ready\"}],\"possibleEngagements\":[{\"id\":\"pe1\",\"label\":\"Possible\"}],\"requestedUtility\":{\"utility\":\"select\",\"revision\":3}}";
 
     #[semio_framework_async_macros::async_test]
     async fn window_engagement_serializes_to_golden_json() {
@@ -222,6 +222,7 @@ mod layout_wire_format_tests {
             controls: None,
             status: Some(vec![WindowEngagementStatus { id: "st1".into(), text: "Ready".into() }]),
             possible_engagements: Some(vec![WindowEngagementPossible { id: "pe1".into(), label: "Possible".into(), detail: None, action: None }]),
+            requested_utility: Some(WindowEngagementUtilityRequest { utility: "select".into(), revision: 3 }),
         };
         let json = serde_json::to_string(&engagement).unwrap();
         assert_eq!(json, GOLDEN_WINDOW_ENGAGEMENT_JSON);

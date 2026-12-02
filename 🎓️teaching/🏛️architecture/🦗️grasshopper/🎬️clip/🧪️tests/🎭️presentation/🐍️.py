@@ -124,6 +124,34 @@ class GrasshopperPresentationContract(unittest.TestCase):
                 self.assertEqual(scene.tr("Slider", "Schieberegler"), "Slider" if language == "en" else "Schieberegler")
                 self.assertEqual(scene.number(-2.5, 1), ("−2.5" if language == "en" else "−2,5"))
 
+    def test_anatomy_labels_stay_inside_their_panes(self):
+        """📐 Compare Manim's English and German label bounds with an independent geometry oracle."""
+        import numpy as np
+        from shapely import box
+
+        module = importlib.import_module(PACKAGE + ".🦴️anatomy.🐍️")
+        scene = module.Beat1_Anatomy.__new__(module.Beat1_Anatomy)
+        vectors = CASES["anatomy_labels"]
+
+        def contains(label, pane, width):
+            left, right = pane[0] - width / 2, pane[0] + width / 2
+            pane_bounds = box(left, label.get_bottom()[1], right, label.get_top()[1])
+            actual = box(label.get_left()[0], label.get_bottom()[1], label.get_right()[0], label.get_top()[1])
+            self.assertTrue(pane_bounds.covers(actual), (actual.bounds, pane_bounds.bounds))
+
+        for language in CASES["languages"]:
+            with self.subTest(language=language, pane="canvas"):
+                case = vectors["canvas"]
+                label = scene._tag(case["text"][language], module._at(*case["position"]), color=module.RED)
+                contains(label, module.SHEET, module.SHEET_W)
+            for case in vectors["viewport"]:
+                with self.subTest(language=language, pane="viewport", offset=case["offset"]):
+                    spot = np.array(case["spot"], dtype=float)
+                    leader, label = scene._tower_mark(case["text"][language], spot, *case["offset"])
+                    contains(label, module.VIEW, module.VIEW_W)
+                    self.assertFalse(label.get_left()[0] <= spot[0] <= label.get_right()[0])
+                    np.testing.assert_allclose(leader[-1].get_center(), spot)
+
     def test_native_play_preserves_scene_sequence(self):
         """🎼 Native timing reaches the Manim leaf after the capsule's own ordered callbacks and animations."""
         from manim import Dot, FadeIn, Scene

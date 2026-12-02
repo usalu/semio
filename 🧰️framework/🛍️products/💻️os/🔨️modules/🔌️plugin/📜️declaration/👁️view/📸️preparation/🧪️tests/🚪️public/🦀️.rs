@@ -7,7 +7,7 @@ use semio_ui_runtime::ComponentTree;
 mod receipts;
 
 #[derive(Clone, Copy, Default)]
-struct Probe { step: MountedSnapshotReadPreparation, calls: usize, reads: usize, parent_identity:usize, source_version:Option<semio_framework_value_registry::fixed_request_owners::RequestSourceVersion>, pre_heap:Option<semio_framework_trace::HeapAllocationObservation>, grant: RetainedCloneGrant }
+struct Probe { step: MountedSnapshotReadPreparation, demand: Option<semio_framework_value::RetirementDemand>, calls: usize, reads: usize, parent_identity:usize, source_version:Option<semio_framework_value_registry::fixed_request_owners::RequestSourceVersion>, pre_heap:Option<semio_framework_trace::HeapAllocationObservation>, grant: RetainedCloneGrant }
 std::thread_local! { static ORIGINAL: std::cell::Cell<Option<Probe>> = const { std::cell::Cell::new(None) }; }
 
 #[derive(Default)]
@@ -33,6 +33,9 @@ impl ArtifactApp for PreparationApp {
     }
     fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _view: Option<&ViewModel>, grant: RetainedCloneGrant) -> MountedSnapshotReadPreparation {
         ORIGINAL.with(|probe| { let Some(mut original) = probe.get() else { return Default::default() }; original.pre_heap=semio_framework_trace::heap_allocation_observation_on_this_thread(); original.calls += 1; original.grant = grant; probe.set(Some(original)); original.step })
+    }
+    fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> {
+        ORIGINAL.with(|probe| probe.get().and_then(|original| original.demand))
     }
     async fn pending_effects(_owner: &ArtifactInstanceOperationOwnerHandle, doc: &crate::ArtifactPendingView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view: Option<&ViewModel>) -> Vec<Effect> {
         ORIGINAL.with(|probe| { if let Some(mut original) = probe.get() { original.reads += usize::from(doc.take_snapshot_read().is_ok()); original.parent_identity=doc.parent_document_id().as_ptr()as usize; original.source_version=Some(doc.source_version()); probe.set(Some(original)); } });
@@ -77,6 +80,20 @@ async fn mounted_snapshot_preparation_boundary_uses_original_context_and_readine
         let observed = ORIGINAL.with(|probe| probe.take().unwrap());
         let published = result.as_ref().is_ok_and(Option::is_some);
         let pre_heap=observed.pre_heap.expect("original callback samples live allocator scope");assert_eq!(pre_heap.requested_bytes,fixture["preAdmissionHeap"]["requestedBytes"].as_u64().unwrap()as usize);assert_eq!(pre_heap.released_bytes,fixture["preAdmissionHeap"]["releasedBytes"].as_u64().unwrap()as usize);assert!(!pre_heap.overflowed);assert_eq!(observed.source_version,published.then_some(original_source_version)); assert_eq!(observed.parent_identity,if published{original_parent_identity}else{0},"published poll view must borrow original envelope identity"); assert_eq!(observed.calls, 1); assert_eq!(observed.grant, admitted_grant); assert_eq!(observed.reads, usize::from(ready && published));
+    }
+    for row in fixture["retryCases"].as_array().unwrap() {
+        let number = |field: &str, index: usize| row[field][index].as_u64().unwrap() as usize;
+        let grant = RetainedCloneGrant { maximum_items: number("grant", 0), maximum_copy_bytes: number("grant", 1), maximum_capacity_bytes: number("grant", 2), maximum_release_bytes: number("grant", 3), maximum_depth: number("grant", 4) };
+        let progress = RetainedCloneProgress { copied_items: number("progress", 0), copied_bytes: number("progress", 1), retained_capacity_bytes: number("progress", 2), released_bytes: number("progress", 3) };
+        let copy_bytes = if row["unfundable"].as_bool().unwrap() { policy.preparation.maximum_copy_bytes + 1 } else { row["demandCopy"].as_u64().unwrap() as usize };
+        let demand = semio_framework_value::RetirementDemand { copy_bytes, depth: 1, ..Default::default() };
+        ORIGINAL.with(|probe| probe.set(Some(Probe { step: MountedSnapshotReadPreparation { ready: false, progress }, demand: Some(demand), ..Default::default() })));
+        let mut sequence = 0; let mut receipt = RetainedCloneProgress::default();
+        let mut cx = StepContext::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1), StepBudget::new(8, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);
+        let result = PluginApp::pending_effects(&mut app, None, &mut cx).await;
+        match row["result"].as_str().unwrap() { "retry" => assert!(matches!(result, Ok(None)), "{}", row["name"]), "fault" => assert!(result.is_err(), "{}", row["name"]), _ => panic!("invalid retry fixture") }
+        assert_eq!(cx.retained_progress(), progress, "{}", row["name"]);
+        ORIGINAL.with(|probe| { probe.take(); });
     }
     let mut sequence = 0; let mut receipt = RetainedCloneProgress::default();
     let mut cx = StepContext::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1), StepBudget::new(0, u64::MAX, policy.preparation), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);

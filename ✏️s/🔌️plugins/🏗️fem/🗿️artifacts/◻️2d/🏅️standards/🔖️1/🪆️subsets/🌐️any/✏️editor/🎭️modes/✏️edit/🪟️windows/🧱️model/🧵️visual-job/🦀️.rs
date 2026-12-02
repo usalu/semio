@@ -289,15 +289,16 @@ impl Fem2dVisualJob {
             return Err(b"fem2d.visual-maximum-plus-one".to_vec());
         }
         if self.reserve_lane == 0 {
-            self.token = Some(
-                canvas2d_snapshot_begin(Canvas2dSnapshotDescriptor {
-                    revision: self.freshness.model_revision,
-                    generation: self.freshness.renderer_scene_generation,
-                    page_count: FEM2D_MOUNTED_VISUAL_PAGE_COUNT as u8,
-                    byte_count: FEM2D_MOUNTED_VISUAL_OUTPUT_BYTES as u32,
-                })
-                .map_err(|_| b"fem2d.visual-snapshot-preflight".to_vec())?,
-            );
+            self.token = Some(match canvas2d_snapshot_begin(Canvas2dSnapshotDescriptor {
+                revision: self.freshness.model_revision,
+                generation: self.freshness.renderer_scene_generation,
+                page_count: FEM2D_MOUNTED_VISUAL_PAGE_COUNT as u8,
+                byte_count: FEM2D_MOUNTED_VISUAL_OUTPUT_BYTES as u32,
+            }) {
+                Ok(token) => token,
+                Err(semio_ui_scene::Canvas2dSnapshotFault::SlotsFull) => return Err(b"fem2d.visual-snapshot-slots-full".to_vec()),
+                Err(_) => return Err(b"fem2d.visual-snapshot-preflight".to_vec()),
+            });
         } else if usize::from(self.reserve_lane) <= FEM2D_MOUNTED_VISUAL_PAGE_COUNT {
             self.output.admit_page(usize::from(self.reserve_lane) - 1).map_err(<[u8]>::to_vec)?;
         } else {

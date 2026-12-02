@@ -1,4 +1,19 @@
 {
+  "dataPaths": [
+    { "name": "mac", "root": "/Users/ueli/Documents/semio/.cache/b/p/m/persistent/development/m/data", "platform": "posix", "owner": "agent-a", "variant": "stdio-pdf-1-7", "profile": "prototype" },
+    { "name": "linux", "root": "/home/dev/semio/.cache/b/p/m/persistent/development/m/data", "platform": "posix", "owner": "agent-b", "variant": "stdio-pdf-1-7", "profile": "prototype" },
+    { "name": "container", "root": "/workspaces/semio/.cache/b/p/m/persistent/development/m/data", "platform": "posix", "owner": "agent-a", "variant": "s", "profile": "prototype" },
+    { "name": "windows", "root": "C:\\work\\semio\\.cache\\b\\p\\m\\persistent\\development\\m\\data", "platform": "win32", "owner": "agent-a", "variant": "stdio-pdf-1-7", "profile": "release" }
+  ],
+  "dataDecisions": [
+    { "name": "local default", "profile": "prototype", "connected": false, "localOnly": false, "own": true },
+    { "name": "forced local", "profile": "prototype", "connected": false, "localOnly": true, "hubUrl": "http://127.0.0.1:8787", "own": true },
+    { "name": "caller override", "profile": "prototype", "connected": false, "localOnly": true, "dataDir": "/chosen", "own": false },
+    { "name": "explicit empty override", "profile": "prototype", "connected": false, "localOnly": false, "dataDir": "", "own": false },
+    { "name": "connected", "profile": "prototype", "connected": true, "localOnly": false, "own": false },
+    { "name": "explicit hub offline", "profile": "prototype", "connected": false, "localOnly": false, "hubUrl": "http://127.0.0.1:8787", "own": false },
+    { "name": "release", "profile": "release", "connected": false, "localOnly": true, "own": false }
+  ],
   "ownerKeys": [
     {
       "owner": "a27rcf7knax",

@@ -31,17 +31,18 @@ export function applySetActiveToolEffect({ writeToolRegister, clearAllWindowUtil
 }
 
 /** 💬️ Opens an owned dialog when the effect's session is still the shown one. */
-export function applyOpenDialogEffect({ shellStateRef, makeOwnedDialog, liveDialogRef, dispatch, effect, baseSession, effectOrigin }: Pick<ShellCoreAfterSpawnedSession, "shellStateRef" | "makeOwnedDialog" | "liveDialogRef" | "dispatch"> & {
+export function applyOpenDialogEffect({ shellStateRef, spawnedAppsRef, makeOwnedDialog, liveDialogRef, dispatch, effect, baseSession, effectOrigin }: Pick<ShellCoreAfterSpawnedSession, "shellStateRef" | "spawnedAppsRef" | "makeOwnedDialog" | "liveDialogRef" | "dispatch"> & {
   readonly effect: Extract<Effect, Readonly<Record<"openDialog", unknown>>>;
   readonly baseSession: ActiveSession;
   readonly effectOrigin: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>["presentation"];
 }) {
   const { dialogId, args } = effect.openDialog;
-  if (shellDialogSessionIsCurrentV1(baseSession, shellStateRef.current.pluginRuntime.session)) {
-    const value = makeOwnedDialog(dialogId, effectOrigin, args as Record<string, unknown> | undefined);
-    if (value !== null) {
-      liveDialogRef.current = value;
-      dispatch({ type: "SET_DIALOG", value });
-    }
+  const primary = shellDialogSessionIsCurrentV1(baseSession, shellStateRef.current.pluginRuntime.session);
+  const spawned = primary || (spawnedAppsRef.current ?? []).some((entry) => entry.pluginId === baseSession.pluginId && entry.appId === baseSession.app.id && entry.instanceId === baseSession.instanceId);
+  if (!spawned) return;
+  const value = makeOwnedDialog(dialogId, effectOrigin, args as Record<string, unknown> | undefined, primary ? undefined : baseSession.app);
+  if (value !== null) {
+    liveDialogRef.current = value;
+    dispatch({ type: "SET_DIALOG", value });
   }
 }

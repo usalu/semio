@@ -1,0 +1,11 @@
+{
+ "description": "Probes of the store root: the worker that lists it, the state of the root and what the probe reports. `blocks-after-stat` answers the stat and never lists (macOS holds every open of a network volume until its consent prompt is answered); `blocks-at-stat` never answers (a hard mount whose server is gone).",
+ "deadlineMilliseconds": 200,
+ "limitMilliseconds": 3000,
+ "cases": [
+  {"name": "a listed directory", "root": "directory", "worker": "normal", "expect": "ok"},
+  {"name": "a missing mount", "root": "missing", "worker": "normal", "expect": "missing"},
+  {"name": "a volume that waits for consent", "root": "directory", "worker": "blocks-after-stat", "expect": "waiting-for-consent"},
+  {"name": "a server that does not answer", "root": "directory", "worker": "blocks-at-stat", "expect": "stalled"}
+ ]
+}

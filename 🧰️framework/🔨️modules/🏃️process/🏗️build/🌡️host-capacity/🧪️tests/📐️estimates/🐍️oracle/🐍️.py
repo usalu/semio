@@ -115,7 +115,8 @@ def scale(policy, request, ratio, capacity):
 
 def ramp_request(base, scaled, estimate, measured=False):
     shrunk = scaled["fixedMegabytes"] < base["fixedMegabytes"] or scaled["perJobMegabytes"] < base["perJobMegabytes"]
-    return {**scaled, "rampMilliseconds": estimate["rampMilliseconds"], "rampSlot": shrunk and not measured}
+    curve = {"curveMegabytes": max(1, scaled["fixedMegabytes"] + scaled["minimumJobs"] * scaled["perJobMegabytes"])} if measured else {}
+    return {**scaled, "rampMilliseconds": estimate["rampMilliseconds"], "rampSlot": shrunk and not measured, **curve}
 
 def learnable(status, limited, pressured):
     return (not pressured) and (status == "ok" or limited)

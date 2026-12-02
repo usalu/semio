@@ -229,27 +229,29 @@ export function createRowTableV1({maximumRows=Infinity,maximumCharacters=Infinit
 
 
 /**
- * 🪢️ Creates a weak pool that makes equal observation rows one live instance, however many stored records and detached computations hand them over: unlike the bounded {@link createRowTableV1} it never empties itself, because it holds nothing a live row does not hold, so a working set larger than any table bound still costs one object per distinct row. The rows an analysis row nests are shared first, so equal nested rows are equal by their instance and an analysis row is keyed by its fields and those instances, never by the text of the whole record. A row that is the pooled instance and a list that was handed over complete are remembered, so the many closure entries that carry the same shared layers cost their distinct rows once, not their rows once per entry.
+ * 🪢️ Creates a weak pool (`hash` replaces the key function of the identity text, for a test that forces collisions) that makes equal observation rows one live instance, however many stored records and detached computations hand them over: unlike the bounded {@link createRowTableV1} it never empties itself, because it holds nothing a live row does not hold, so a working set larger than any table bound still costs one object per distinct row. The rows an analysis row nests are shared first, so equal nested rows are equal by their instance and an analysis row is keyed by its fields and those instances, never by the text of the whole record. The pool is keyed by a 53-bit hash of the identity text, never by the text itself (a key text of a row is its path and its stamp, 500 bytes held for as long as the row lives), and a hit is verified against the identity of the pooled row, so a collision never merges two rows (the second one stays unpooled). A row that is the pooled instance and a list that was handed over complete are remembered, so the many closure entries that carry the same shared layers cost their distinct rows once, not their rows once per entry.
  */
-export function createRowPoolV1(){
+export function createRowPoolV1({hash:keyOf}={}){
  const pool=new Map(),numbers=new WeakMap(),canonical=new WeakSet(),settled=new WeakSet(),dead=new FinalizationRegistry(key=>{if(pool.get(key)?.deref()===undefined)pool.delete(key);});
  let next=0;
+ const hashOf=keyOf??(text=>{let low=0x811c9dc5,high=0x9e3779b9;for(let at=0;at<text.length;at++){const unit=text.charCodeAt(at);low=Math.imul(low^unit,16777619);high=Math.imul(high+unit,0x85ebca6b)^(high>>>13);}return (low>>>0)*2097152+(high>>>11);});
  const number=row=>{let known=numbers.get(row);if(known===undefined)numbers.set(row,known=++next);return known;};
  const stampOf=value=>value!==null&&typeof value==="object"&&Object.keys(value).length===5&&typeof value.sha256==="string"?value.size+":"+value.mtimeMs+":"+value.ctimeMs+":"+value.ino+":"+value.sha256:undefined;
- const identity=row=>{
-  const fact=row.fact,head=row.kind+"\0"+row.path+"\0";
-  if(fact===null||typeof fact!=="object")return head+typeof fact+String(fact);
-  if(Array.isArray(fact.nestedObservations)&&Object.keys(fact).length===5&&typeof fact.provider==="string"&&typeof fact.revision==="string"&&typeof fact.resultSha256==="string"){const source=stampOf(fact.source);if(source!==undefined)return head+"a\0"+fact.provider+"\0"+fact.revision+"\0"+fact.resultSha256+"\0"+source+"\0"+fact.nestedObservations.map(number).join(",");}
+ const factKey=fact=>{
+  if(fact===null||typeof fact!=="object")return typeof fact+String(fact);
+  if(Array.isArray(fact.nestedObservations)&&Object.keys(fact).length===5&&typeof fact.provider==="string"&&typeof fact.revision==="string"&&typeof fact.resultSha256==="string"){const source=stampOf(fact.source);if(source!==undefined)return "a\0"+fact.provider+"\0"+fact.revision+"\0"+fact.resultSha256+"\0"+source+"\0"+fact.nestedObservations.map(number).join(",");}
   const flat=stampOf(fact);
-  if(flat!==undefined)return head+"f\0"+flat;
+  if(flat!==undefined)return "f\0"+flat;
   const text=JSON.stringify(fact);
-  return head+(text.length>POOL_DIGEST_CHARACTERS?"h\0"+createHash("sha256").update(text).digest("base64"):"j\0"+text);
+  return text.length>POOL_DIGEST_CHARACTERS?"h\0"+createHash("sha256").update(text).digest("base64"):"j\0"+text;
  };
+ const identity=row=>row.kind+"\0"+row.path+"\0"+factKey(row.fact);
+ const equal=(left,right)=>left.kind===right.kind&&left.path===right.path&&factKey(left.fact)===factKey(right.fact);
  const share=row=>{
   if(canonical.has(row))return row;
   if(row.kind==="analysis"&&Array.isArray(row.fact?.nestedObservations)){const nested=row.fact.nestedObservations;for(let at=0;at<nested.length;at++)nested[at]=share(nested[at]);}
-  const key=identity(row),known=pool.get(key)?.deref();
-  if(known!==undefined)return known;
+  const text=identity(row),key=hashOf(text),known=pool.get(key)?.deref();
+  if(known!==undefined)return equal(known,row)?known:row;
   pool.set(key,new WeakRef(row));dead.register(row,key);canonical.add(row);return row;
  };
  return Object.freeze({

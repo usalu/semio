@@ -42,6 +42,16 @@ export async function testArtifactPublication(output: string): Promise<void> {
     assert.ok(waits > 0, "Waiting must report progress");
     lease.release();
     await pending;
+    let checks = 0;
+    await assert.rejects(() => stageArtifacts(staging, fixture.owner, files, { leaseDirectory, beforeCommit: async () => { checks++; throw Error("source drift"); } }), /source drift/);
+    assert.equal(checks, 1);
+    assert.deepEqual(JSON.parse(readFileSync(join(staging, fixture.markerFilename), "utf8")), { version: 1, owner: fixture.owner, files: Object.keys(fixture.files).sort() });
+    const changed = files.values().next().value!, original = readFileSync(changed);
+    writeFileSync(changed, "replacement");
+    await assert.rejects(() => stageArtifacts(staging, fixture.owner, files, { leaseDirectory, beforeCommit: async () => { checks++; throw Error("source drift"); } }), /source drift/);
+    assert.equal(checks, 2);
+    assert.deepEqual(readFileSync(join(staging, [...files.keys()][0]!)), original);
+    writeFileSync(changed, original);
     const markerOracle = Bun.spawnSync([testPythonV1() ?? "python", "-c", "import json,pathlib,sys\np=pathlib.Path(sys.argv[1]);print(json.dumps(json.loads((p/sys.argv[2]).read_text())))", staging, fixture.markerFilename], { stdout: "pipe", stderr: "pipe" });
     assert.equal(markerOracle.exitCode, 0, markerOracle.stderr.toString());
     assert.deepEqual(JSON.parse(markerOracle.stdout.toString()), { version: 1, owner: fixture.owner, files: Object.keys(fixture.files).sort() });

@@ -1,0 +1,11 @@
+# Array Clone Advance Invocation Coordination
+
+`xlsx-array-clone-advance.rs` stages a typed coordinator for the original sheetData clone's **advance** operation. It obtains the genuine effect invocation and callback mode, and stores the framework reply-scope key containing invocation identity, projected source identity, body, work limit and exact grant. A receive is accepted only with no resident key, and a recovery only while one is resident. The real `OriginalEffectReply::scope` retains that key on a pending reply, rejects a changed key, and clears it when the nested cursor deposits the original reply. Cancellation marks the underlying clone closed to new work while permitting recovery; the wrapper does not lend the cursor for take or close until the pending advance is settled.
+
+This is not yet a full operation owner: take and close need their own scoped keys, including caller output-slot identity; close after cancellation also needs a source-authorized close-only projection. Cancellation, key comparison and owner headers require funded work/copy accounting. The scope itself authenticates no source or work: the implementation relies on the actual effect issuer plus `ArrayOriginalClone`'s projected-reference identity check and the original cursor's binding. It must not be used as evidence that Store publication is ready. Clone birth, source admission and retirement of output/read/cursor remain separate.
+
+## Verification
+
+`audit-xlsx-array-clone-advance.py` extracts and compiles the live framework `OriginalEffectReply` and reply-scope implementation with the actual staged coordinator. A lightweight stub supplies effect identities and a clone that deliberately suspends once. The law passed pending-state retention, cancellation while pending, blocking access to take/close, rejection of changed invocation, callback mode, grant, source, body and work, then successful matching recovery and exact completion deposit. The unique insertion anchor and combined staged Rust source passed the Rust AST parser.
+
+Only the reply-scope body and coordinator are real in the harness; invocation issuer, physical grants, XmlNode clone and Store are stubs. The test does not establish workspace type compatibility, actual framework work receipts, pending-take/close handling or mounted cancellation.

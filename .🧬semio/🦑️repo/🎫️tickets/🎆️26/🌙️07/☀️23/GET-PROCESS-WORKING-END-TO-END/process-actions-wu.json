@@ -1,0 +1,101 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "W0 demo loaded; world host publishes camera, sun, selection",
+  "js": "(async()=>{const h=window.__h;await h.actions();await h.stepsNow(s=>s.n===4,150000,'demo');window.__w={host:()=>document.querySelector('.semio-world-3d-host'),j(k){const e=this.host();const v=e&&e.dataset[k];return v?JSON.parse(v):null},sel(){return this.j('selectionJson')},prev(){return this.j('engagementPreviewJson')},cam(){return this.j('viewportCameraJson')},sun(){return this.j('sunJson')},inter(){return this.j('interactionJson')},util(){const s=this.sel();return s&&s.activeUtility},\nrect(){const r=this.host().querySelector('canvas').getBoundingClientRect();return r},pt(fx,fy){const r=this.rect();return [Math.round(r.x+r.width*fx),Math.round(r.y+r.height*fy)]},\nfree(fx,fy){const r=this.rect();const ok=(x,y)=>{if(x<=r.x||x>=r.right||y<=r.y||y>=r.bottom)return false;const e=document.elementFromPoint(x,y);return !!(e&&e.closest('.semio-world-3d-host'))};const cx=r.x+r.width*fx,cy=r.y+r.height*fy;for(let d=0;d<=Math.max(r.width,r.height);d+=16)for(let k=0;k<16;k++){const a=k*Math.PI/8,x=Math.round(cx+d*Math.cos(a)),y=Math.round(cy+d*Math.sin(a));if(ok(x,y))return [x,y]}throw new Error('no free host point near '+fx+','+fy)},\nmv(p,pause){return {type:'pointerMove',x:p[0],y:p[1],duration:pause||0}},\nsrc(acts){return JSON.stringify([{type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:acts}])},\ndrag(a,b,n){const acts=[this.mv(a),{type:'pointerDown',button:0}];for(let i=1;i<=(n||12);i++)acts.push(this.mv([Math.round(a[0]+(b[0]-a[0])*i/(n||12)),Math.round(a[1]+(b[1]-a[1])*i/(n||12))],20));acts.push({type:'pointerUp',button:0});return this.src(acts)},\nhover(a,b){return this.src([this.mv(a),this.mv(b,60),this.mv([b[0]+2,b[1]+1],60),this.mv(b,60)])},\nbtn(label){return [...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||'').trim()===label)},\nbpt(el){el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])},\nasync settle(fn,ms,what){const t=Date.now();let v;while(Date.now()-t<ms){try{v=fn()}catch(e){v=null}if(v)return v;await new Promise(r=>setTimeout(r,250))}throw new Error('timeout '+what)},\nstepEls(){return [...document.querySelectorAll('[data-slot=tree-row-content]')].filter(r=>[...r.querySelectorAll('button')].some(b=>{const t=(b.getAttribute('aria-label')||b.innerText||'').trim();return /^(enabled|disabled)$/i.test(t)||/enable/i.test(t)})).map(r=>r.querySelector('[data-slot=tree-label]')).filter(Boolean)},\nsteps(){return this.stepEls().map(e=>window.__h.nm(e).replace(/ pending$/,''))}};const w=window.__w;await w.settle(()=>w.host()&&w.cam()&&w.sun(),60000,'world host data');await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');window.__d0={s:h.steps(),cam:w.cam(),sun:w.sun(),util:w.util(),rows:w.steps()};h.ok(w.util()==='select','initial utility '+w.util());h.ok(w.steps().length===4,'rows '+h.json(w.steps()));return h.json(window.__d0)})()",
+  "settleMs": 300,
+  "timeoutMs": 300000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "W0b unfold window options and utility bar",
+  "js": "(async()=>{const h=window.__h;const u=document.getElementById('framework.window.processWorkpiece.utilityBar.unfold');if(u&&!document.getElementById('cut'))u.click();const m=document.getElementById('framework.window.processWorkpiece.measures.unfold');if(m)m.click();await h.until(()=>document.getElementById('cut')&&/SUN/.test(document.getElementById('framework.window.processWorkpiece.measures').innerText),20000,'bars');await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue row');return 'open'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "P0 locate Place capability on Generic Saw — Cut",
+  "js": "(async()=>{const h=window.__h;window.__p0=h.steps();const row=h.find('Generic Saw — Cut').closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('no Place capability button');window.__pc=window.__w.bpt(b);return h.json(window.__p0)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "P1 click Place capability (real pointer)",
+  "js": "(async()=>{const h=window.__h;return 'x'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>window.__pc)()"
+ },
+ {
+  "name": "P2 armed, document untouched",
+  "js": "(async()=>{const h=window.__h;const w=window.__w;await w.settle(()=>w.util()==='placeCapability',60000,'armed');h.ok(h.steps().n===window.__p0.n,'arming changed the document');h.ok(!w.prev(),'preview before hover');window.__hv=w.hover(w.pt(0.9,0.1),w.pt(0.5,0.55));return 'armed'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "P3 hover the workpiece (worldPointerMove)",
+  "js": "(async()=>{const h=window.__h;return 'x'})()",
+  "settleMs": 2000,
+  "input": "(async()=>window.__hv)()"
+ },
+ {
+  "name": "P4 engagement preview appears with role cut",
+  "js": "(async()=>{const h=window.__h;const w=window.__w;const p=await w.settle(()=>w.prev(),30000,'engagement preview');h.ok(Array.isArray(p)&&p.length>0,'preview empty');h.ok(p.every(x=>x.role==='cut'),'roles '+h.json(p.map(x=>x.role)));return h.json({items:p.length})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "P5 click the workpiece to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit'})()",
+  "settleMs": 3000,
+  "pointer": "(async()=>{const p=window.__w.pt(0.5,0.5);const e=document.elementFromPoint(p[0],p[1]);if(!e||!e.closest('.semio-world-3d-host'))throw new Error('workpiece point covered by '+(e?e.tagName+'#'+e.id+'.'+String(e.className).slice(0,60):'nothing'));return JSON.stringify(p)})()"
+ },
+ {
+  "name": "P6 exactly one Cut step, utility back to select, preview gone",
+  "js": "(async()=>{const h=window.__h;const s=await h.stepsNow(s=>s.n===window.__p0.n+1,90000,'one placed step');const w=window.__w;await w.settle(()=>w.util()==='select',60000,'select, util stays '+w.util());await h.wait(1500);h.ok(h.steps().n===window.__p0.n+1,'more than one step');await h.panel('Artifact');await h.until(()=>w.steps().filter(x=>x==='Cut').length===1,20000,'one Cut row');h.ok(!w.prev(),'preview remains');return h.json({s,rows:w.steps()})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "U-Cut-1 click the Cut utility button",
+  "js": "(async()=>{const h=window.__h;await h.panel('Artifact');window.__n0=h.steps().n;window.__lab0=window.__w.steps();return h.json({n:window.__n0,rows:window.__lab0})})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const w=window.__w;const b=document.getElementById('cut');if(!b)throw new Error('no utility button Cut');return w.bpt(b)})()"
+ },
+ {
+  "name": "U-Cut-2 utility armed",
+  "js": "(async()=>{const h=window.__h;const w=window.__w;await w.settle(()=>w.util()==='cut',60000,'armed cut');return w.util()})()",
+  "settleMs": 300
+ },
+ {
+  "name": "U-Cut-3 click the workpiece",
+  "js": "(async()=>{const h=window.__h;return 'apply'})()",
+  "settleMs": 3000,
+  "pointer": "(async()=>{const p=window.__w.pt(0.5,0.5);const e=document.elementFromPoint(p[0],p[1]);if(!e||!e.closest('.semio-world-3d-host'))throw new Error('workpiece point covered by '+(e?e.tagName+'#'+e.id+'.'+String(e.className).slice(0,60):'nothing'));return JSON.stringify(p)})()"
+ },
+ {
+  "name": "U-Cut-4 exactly one new step with the Cut label",
+  "js": "(async()=>{const h=window.__h;const s=await h.stepsNow(s=>s.n===window.__n0+1,90000,'one new step');await h.wait(1500);h.ok(h.steps().n===window.__n0+1,'more than one step');const w=window.__w;await w.settle(()=>w.util()==='select',60000,'utility returns to select after apply');await h.panel('Artifact');const l=await w.settle(()=>{const x=w.steps();return x.length===window.__n0+1?x:null},20000,'rows');const rest=[...window.__lab0];const added=l.filter(x=>{const i=rest.indexOf(x);if(i>=0){rest.splice(i,1);return false}return true});h.ok(added.length===1&&added[0]==='Cut','added rows '+h.json(added));return h.json({s,added,util:w.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "U-Cut-5 Escape back to select",
+  "js": "(async()=>{const h=window.__h;return 'esc'})()",
+  "settleMs": 1500,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "WU dump utility timeline and worker effect messages",
+  "js": "(async()=>{const h=window.__h;return h.json({utl:window.__utl,msgs:window.__wmsg,notice:window.__notice,now:Date.now()})})()",
+  "settleMs": 300
+ }
+]

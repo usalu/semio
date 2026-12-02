@@ -18,6 +18,7 @@
  },
  "layout": {
   "parent": "st",
+  "privateRepositoryParent": "sg",
   "owner": "owner.json",
   "directories": [
    "artifacts",
@@ -25,7 +26,18 @@
    "images",
    "cache"
   ],
-  "maximumRootLength": 90,
+  "maximumRootLength": 56,
+  "deepestBelowRoot": [
+   "artifacts",
+   "process-contract",
+   "i-000000",
+   "i",
+   "m",
+   "o",
+   "c-000000",
+   "compiler",
+   "prototype"
+  ],
   "sessionRootCharacters": 6,
   "idCharacters": 8,
   "heartbeatMilliseconds": 30000,

@@ -1,0 +1,25 @@
+import { writeFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
+import { SoftwareBackend } from "@semio-tech/framework-3d-js/model/viewer";
+import { loadStaffage } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🧍️figures/🔌️staffage/📥️files/🟦️.ts";
+import { loadFigure } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🧍️figures/🟦️.ts";
+import { Scene3dRenderer } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🧊️scene3d/🟦️.ts";
+import { createCameraRig, updateCamera, snapCamera } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🎥️camera/🟦️.ts";
+import { sampleTimeline } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🎞️snapshot/🟦️.ts";
+import { rallyFixture } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🧪️tests/🧰️scene-support/🧰️.ts";
+const kind = process.argv[2] ?? "end-line", t = Number(process.argv[3] ?? 0.4), W = Number(process.argv[4] ?? 640), H = Number(process.argv[5] ?? 360), disc = (process.argv[6] ?? "indoor") as "indoor" | "beach";
+const asset = (await loadStaffage(undefined, undefined, new Set(["basketball-player"]))).assets[0]!;
+const model = await loadFigure({ asset, scale: 200 });
+const backend = new SoftwareBackend(W, H), r = new Scene3dRenderer(backend, { figures: { indoor: model, beach: model } });
+backend.resize(W, H, 1);
+const s = sampleTimeline(rallyFixture(disc), t, { selectedId: "h6", trailCount: 8, trailStepS: 0.04 });
+const rig = createCameraRig(kind as never); updateCamera(rig, s, W / H, 1 / 60); snapCamera(rig);
+const pose = updateCamera(rig, s, W / H, 1 / 60, true);
+r.render(s, pose, W / H, 0);
+const px = backend.readPixels(), raw = Buffer.alloc((W * 4 + 1) * H);
+for (let y = 0; y < H; y++) { raw[y * (W * 4 + 1)] = 0; Buffer.from(px.buffer, px.byteOffset + y * W * 4, W * 4).copy(raw, y * (W * 4 + 1) + 1); }
+const crc = (b: Buffer) => { let c, t = new Int32Array(256).map((_, n) => { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; }); let x = -1; for (const v of b) x = t[(x ^ v) & 255]! ^ (x >>> 8); return (x ^ -1) >>> 0; };
+const chunk = (type: string, d: Buffer) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(type), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 6;
+writeFileSync(process.argv[7] ?? "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️30/VOLLEYBALL-TEACHING-WEBSITE-WITH-5-1-ROTATION-SIMULATION/🗑️generated/dump.png", Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
+console.log("draws", r.drawCalls);

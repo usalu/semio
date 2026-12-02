@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "cases": [
+    {"name":"partial-resume", "source":"source-a", "donor":"donor-a", "events":["prepare", "prepare", "prepare", "borrow", "return", "settle", "release"], "states":["preparing", "preparing", "preparing", "borrowed", "returned", "idle", "empty"]},
+    {"name":"foreign-cannot-steal", "source":"source-a", "donor":"donor-a", "events":["prepare", "foreign", "prepare", "cancel", "settle", "release"], "states":["preparing", "preparing", "preparing", "returning", "idle", "empty"]},
+    {"name":"returned-owner-is-settled", "source":"source-a", "donor":"donor-a", "events":["prepare", "borrow", "return", "settle", "prepare", "cancel", "settle", "release"], "states":["preparing", "borrowed", "returned", "idle", "preparing", "returning", "idle", "empty"]}
+  ]
+}

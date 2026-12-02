@@ -8,7 +8,7 @@
  },
  {
   "name": "P0 demo loaded",
-  "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4,150000,'demo steps');window.__installed=()=>{const l=window.__h.labels();const hdr=['METAL','CONCRETE','ROBOTIC'].map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)};return h.json(s)})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4,150000,'demo steps');window.__installed=()=>{const sc=window.__h.scroller();if(sc)sc.scrollTop=0;const l=window.__h.labels();const hdr=['METAL','CONCRETE','ROBOTIC'].map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)};return h.json(s)})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
@@ -19,12 +19,12 @@
  },
  {
   "name": "P2 expanding the sections lists all 19 machines of the metal, concrete and robotic extensions",
-  "js": "(async()=>{const h=window.__h;for(const g of ['METAL','CONCRETE','ROBOTIC']){if(!h.find('Chop Saw')||!h.find('Diamond Saw')||!h.find('Waterjet')){const b=h.find(g);if(b)b.click();await h.wait(700)}}const l=h.labels();const miss=[\"Chop Saw\", \"Angle Grinder\", \"Pillar Drill\", \"Mag Drill\", \"Plasma Cutter\", \"MIG Welder\", \"Stud Welder\", \"Diamond Saw\", \"Wall Saw\", \"Wire Saw\", \"Core Drill\", \"Rotary Hammer\", \"Anchor Setter\", \"Surface Grinder\", \"6-Axis Robotic Mill\", \"5-Axis Gantry CNC\", \"Waterjet\", \"Laser Cutter\", \"Robotic Assembler\"].filter(m=>!l.includes(m));h.ok(!miss.length,'missing machines '+h.json(miss)+' in '+h.json(l));return h.json(l)})()",
+  "js": "(async()=>{const h=window.__h;for(const g of ['METAL','CONCRETE','ROBOTIC']){const b=await h.seek(g);if(b)b.click();await h.wait(900)}const l=await h.allLabels();const miss=[\"Chop Saw\", \"Angle Grinder\", \"Pillar Drill\", \"Mag Drill\", \"Plasma Cutter\", \"MIG Welder\", \"Stud Welder\", \"Diamond Saw\", \"Wall Saw\", \"Wire Saw\", \"Core Drill\", \"Rotary Hammer\", \"Anchor Setter\", \"Surface Grinder\", \"6-Axis Robotic Mill\", \"5-Axis Gantry CNC\", \"Waterjet\", \"Laser Cutter\", \"Robotic Assembler\"].filter(m=>!l.includes(m));h.ok(!miss.length,'missing machines '+h.json(miss)+' in '+h.json(l));return h.json(l)})()",
   "settleMs": 300
  },
  {
   "name": "P3 installing Waterjet, Chop Saw and Diamond Saw through their Workshop rows moves them into the installed list",
-  "js": "(async()=>{const h=window.__h;const done=[];for(const [g,m] of [['ROBOTIC','Waterjet'],['METAL','Chop Saw'],['CONCRETE','Diamond Saw']]){if(!h.find(m)){h.find(g).click();await h.until(()=>h.find(m),15000,'expand '+g)}h.find(m).click();await h.until(()=>window.__installed().includes(m),30000,m+' installed');done.push(m)}const inst=window.__installed();for(const m of [\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Chain Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"])h.ok(inst.includes(m),'demo machine kept '+m);return h.json([done,inst])})()",
+  "js": "(async()=>{const h=window.__h;const done=[];for(const [g,m] of [['ROBOTIC','Waterjet'],['METAL','Chop Saw'],['CONCRETE','Diamond Saw']]){let r=await h.seek(m);if(!r){(await h.seek(g)).click();await h.wait(900);r=await h.seek(m);h.ok(r,'row '+m)}r.click();await h.until(()=>window.__installed().includes(m),30000,m+' installed');done.push(m)}const inst=window.__installed();for(const m of [\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Chain Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"])h.ok(inst.includes(m),'demo machine kept '+m);return h.json([done,inst])})()",
   "settleMs": 300,
   "capture": true,
   "minCanvasPixels": 200
@@ -43,7 +43,7 @@
   "name": "P6 right-click the installed Waterjet row",
   "js": "(async()=>{const h=window.__h;return 'r'})()",
   "settleMs": 1200,
-  "pointer": "(async()=>{const e=window.__h.find(\"Waterjet\");if(!e)throw new Error('no row Waterjet');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify([r.x+Math.min(40,r.width/2),r.y+r.height/2])})()",
+  "pointer": "(async()=>{const e=await window.__h.seek(\"Waterjet\");if(!e)throw new Error('no row Waterjet');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify([r.x+Math.min(40,r.width/2),r.y+r.height/2])})()",
   "button": 2
  },
  {
@@ -59,7 +59,7 @@
  },
  {
   "name": "P9 Waterjet is uninstalled while Chop Saw, Diamond Saw and the demo machines remain",
-  "js": "(async()=>{const h=window.__h;const inst=await h.until(()=>{const i=window.__installed();return i.includes('Waterjet')?null:i},30000,'waterjet removed');for(const m of ['Chop Saw','Diamond Saw',...[\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Chain Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"]])h.ok(inst.includes(m),'kept '+m+' in '+h.json(inst));h.ok(h.labels().includes('Waterjet'),'Waterjet returns to the uninstalled robotic section');return h.json(inst)})()",
+  "js": "(async()=>{const h=window.__h;const inst=await h.until(()=>{const i=window.__installed();return i.includes('Waterjet')?null:i},30000,'waterjet removed');for(const m of ['Chop Saw','Diamond Saw',...[\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Chain Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"]])h.ok(inst.includes(m),'kept '+m+' in '+h.json(inst));h.ok((await h.allLabels()).includes('Waterjet'),'Waterjet returns to the uninstalled robotic section');return h.json(inst)})()",
   "settleMs": 300,
   "capture": true,
   "minCanvasPixels": 200

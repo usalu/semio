@@ -1,0 +1,13 @@
+const fs = require('fs');
+const path = '🌎️hub/Cargo.lock';
+let lock = fs.readFileSync(path, 'utf8');
+const marker = '[[package]]\nname = "semio-hub-stdio"\n';
+const start = lock.indexOf(marker), end = lock.indexOf('[[package]]', start + marker.length);
+if (start < 0 || end < 0 || lock.includes('name = "semio-hub-stdio-text"')) throw Error('unexpected lock state');
+let entry = lock.slice(start, end).replace(/^ "semio-hub-stdio-(?:csv|html|json|tsv|txt|xml)-[^"\n]+",\n/gm, '');
+entry = entry.replace(' "semio-hub-stdio-semio",\n', ' "semio-hub-stdio-semio",\n "semio-hub-stdio-text",\n');
+lock = lock.slice(0, start) + entry + lock.slice(end);
+const extra = `[[package]]\nname = "semio-hub-stdio-text"\nversion = "0.1.0"\ndependencies = [\n "semio-framework",\n "semio-framework-dispatch-macros",\n "semio-framework-job",\n "semio-framework-pack",\n "semio-framework-value",\n "semio-os-kernel",\n "semio-plugin",\n "semio-s-artifact-stdio-contract",\n "semio-s-artifact-stdio-csv",\n "semio-s-artifact-stdio-html",\n "semio-s-artifact-stdio-json",\n "semio-s-artifact-stdio-tsv",\n "semio-s-artifact-stdio-txt",\n "semio-s-artifact-stdio-xml",\n]\n\n[[package]]\nname = "semio-hub-stdio-text-component"\nversion = "0.1.0"\ndependencies = [\n "semio-framework-pack",\n "semio-hub-stdio-text",\n "semio-plugin",\n]\n\n`;
+const next = '[[package]]\nname = "semio-hub-stdio-tsv-editor-apps"';
+if (!lock.includes(next)) throw Error('missing lock insertion point');
+fs.writeFileSync(path, lock.replace(next, extra + next));

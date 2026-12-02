@@ -11,6 +11,7 @@
     "build": {
       "executor": "repo:script",
       "cache": true,
+      "dependsOn": ["@semio-tech/framework-rs:generate"],
       "inputs": [
         "production",
         "^production",
@@ -28,6 +29,7 @@
     },
     "check": {
       "executor": "repo:script",
+      "dependsOn": ["@semio-tech/framework-rs:generate"],
       "inputs": [
         "default",
         "^default",
@@ -42,6 +44,7 @@
     },
     "test": {
       "executor": "repo:script",
+      "dependsOn": ["@semio-tech/framework-rs:generate"],
       "inputs": [
         "default",
         "^default",

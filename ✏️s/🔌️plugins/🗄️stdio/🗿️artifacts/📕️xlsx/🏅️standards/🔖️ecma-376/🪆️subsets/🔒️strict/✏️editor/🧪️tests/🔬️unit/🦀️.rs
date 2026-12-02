@@ -61,7 +61,7 @@ async fn new_workbook_provides_an_editable_sheet_and_roundtrips_through_its_nati
 }
 
 fn command_revision(command: &XlsxStrictEditorCommand) -> String {
-    let XlsxStrictEditorCommand::SetCell { revision, .. } = command;
+    let XlsxStrictEditorCommand::SetCell { revision, .. } = command else { panic!("expected a cell command") };
     revision.clone()
 }
 
@@ -129,4 +129,14 @@ fn paged_natural_route_refuses_a_transitional_workbook_with_the_strict_gate_of_t
     let expected = io::decode_xlsx(input).expect_err("openpyxl writes the transitional namespaces").to_string();
     let refusal = paged_natural_open(input).expect_err("the strict gate refuses the paged route too");
     assert!(refusal.contains(&expected), "{refusal} must carry {expected}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn array_creation_action_uses_its_native_tool_id() {
+    use semio_s_artifact_stdio_contract::editing::BoundedNativeEditingEditor;
+    let args = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(r#"{"sheetName":"Sheet 1","range":"B2:B4","value":"=A2:A4*3"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let command = XlsxStrictEditor::command_from_action("create-array-formula", &mut Some(args), &mut None).unwrap();
+    assert_eq!(XlsxStrictEditor::command_id(&command), "create-array-formula");
+    assert!(XlsxStrictEditor::bounded_first_step_tool_proofs().iter().any(|proof| proof.tool_id() == "create-array-formula"));
+    assert!(<XlsxStrictEditor as BoundedNativeEditingEditor>::native_edit_extent(&command, &fixture(), &protocol::InteractionState::default()).is_some());
 }

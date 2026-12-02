@@ -1,5 +1,6 @@
 /** 🔂 submitPluginTurn: owed settles, retained surface acknowledgement and continuation ceilings. */
 import { encodeAppFrame } from "@semio-tech/framework-os";
+import { createRefreshUi } from "../../🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts";
 import type { WireTurnResult, WireVariant } from "../../🧱️elements/🔌️PluginRuntime/🟦️.tsx";
 import { createPluginRuntimeSupport, type PluginRuntimeVitest, type PluginRuntimeDependencies } from "../🛠️plugin-runtime-helpers/🟦️.tsx";
 
@@ -47,6 +48,55 @@ export async function registerSettleContinuationsTests(vitest: PluginRuntimeVite
         await held;
         expect(await waiting).toBe("poll");
         expect(commandIngressQueuedV1("law-actor#1")).toBe(0);
+      });
+
+      it("resumes a sliced surface refresh after the competing command even with an older retained root", async () => {
+        const { default: fixture } = await import("../../🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/🔄️surface-refresh.json");
+        const { instance, window, body, order, effects } = fixture.commandHandoff;
+        const actorId = "surface-refresh-handoff#7";
+        const surfaceId = retainedSurfaceId(instance, window);
+        const { serializeCommandIngressForActor } = dependencies;
+        const steps: string[] = [];
+        const pending = { uiPatches: [], effects: [], nextWake: null, status: { tag: "more-work" } } as const;
+        const notice = (message: string) => ({ tag: "notify", val: { message } });
+        const activation = { actorId, assertActive: () => undefined, turn: async () => { steps.push("pending"); return pending; } };
+        let command: Promise<void> | undefined;
+        type Dependencies = Parameters<typeof createRefreshUi>;
+        const refresh = createRefreshUi({
+          shardClient: { captureActorActivation: () => activation },
+          state: { eventSeq: 0 },
+          documentBindings: new Map(),
+          uiSurfaceByInstance: new Map([[instance, new Map([[surfaceId, { view: { root: 1 } }]])]]),
+          appIdByInstance: new Map(),
+          manifest: { apps: [] },
+        } as unknown as Dependencies[0], {
+          requireActorId: () => actorId,
+          submitTurn: async (_actor: string, events: readonly { kind: string }[]) => {
+            if (events.length) {
+              steps.push("visible");
+              command = serializeCommandIngressForActor(actorId, async () => { steps.push("command"); });
+              return { ...pending, effects: [notice(effects[0]!)] };
+            }
+            steps.push("resume");
+            return { ...pending, effects: [notice(effects[1]!)], status: { tag: "idle" }, uiPatches: [{ surface: pluginSurfaceRef(instance, window), revision: 2, baseRevision: 1, ops: [] }] };
+          },
+        } as unknown as Dependencies[1], {
+          acceptUiPatches: (_instance: number, turn: WireTurnResult) => { if (turn.uiPatches.length) steps.push("install"); return []; },
+          explainUiIntakeFailure: (_instance: number, _surfaces: unknown, failure: unknown) => failure,
+          ownedUiRefreshResponse: async (_instance: number, _actor: string, _request: unknown, retainedEffects: unknown) => {
+            steps.push("project");
+            expect(retainedEffects).toEqual(effects.map(notice));
+            return {};
+          },
+        } as unknown as Dependencies[2], {
+          routeHostEffects: (_instance: number, effects: unknown) => effects,
+        } as unknown as Dependencies[3]);
+        await refresh(instance, {
+          viewState: { locale: "en", terminology: "reuse", windowInstances: [{ id: window, windowKindId: body }] },
+          windows: [{ key: window, bodyKey: body }],
+        });
+        await command;
+        expect(steps).toEqual(order);
       });
 
       /** 🎞️ …and the other half of the same defect: the frames that settle produced must still reach the

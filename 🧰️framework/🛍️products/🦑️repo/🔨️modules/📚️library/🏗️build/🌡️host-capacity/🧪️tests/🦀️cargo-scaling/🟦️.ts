@@ -158,10 +158,10 @@ test("fleet orchestration requires a sufficient retained parent grant",async()=>
   await withHostCapacityV1({...ports,environment,request},async parent=>{
    const scoped={...environment,...parent.environment};
    const nested=withBuildCapacityV1(pinned,scoped,async active=>{
-    expect(active.handle?.id).toBe(parent.id);
-    expect(active.handle?.inherited).toBe(true);
+    expect(active.handle?.id===parent.id).toBe(row.inherited);
+    expect(active.handle?.inherited).toBe(row.inherited);
     expect(active.args).toEqual(pinned);
-    expect(readdirSync(join(directory,"grants")).filter(path=>path.endsWith(".json"))).toEqual([`${parent.id}.json`]);
+    expect(readdirSync(join(directory,"grants")).filter(path=>path.endsWith(".json")).length).toBe(row.inherited?1:2);
     return parent.id;
    },ports);
    if(row.admitted)expect(await nested).toBe(parent.id);

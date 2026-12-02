@@ -1,0 +1,237 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "used-bollard-light",
+    "style": "futuristic",
+    "provenance": {"author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-30", "notes": {"en": "An opal lantern caps a short aluminium bollard above a buried footing.", "de": "Eine opale Laterne krönt einen kurzen Aluminiumpoller über einem versenkten Fundament."}},
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {"minDenominator": 20, "maxDenominator": 75},
+        "geometry": {
+          "elevation": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 32.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.24], [0.055, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 31.4, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.125], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 31.5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.06, 0.145], [0.113, 0.095], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.101], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.15, 0.0], [0.15, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 32.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.24], [0.055, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 31.4, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.125], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 31.5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.06, 0.145], [0.113, 0.095], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.101], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.15, 0.0], [0.15, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 30.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.24], [0.055, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 30.25, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.125], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 37.01, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.06, 0.145], [0.113, 0.095], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 38.57, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.101], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 39.0, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.15, 0.0], [0.15, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "An opal lantern caps a short aluminium bollard above a buried footing.", "de": "Eine opale Laterne krönt einen kurzen Aluminiumpoller über einem versenkten Fundament."},
+          "proportions": {"en": "The narrow stem rises through a flared base to a broad luminous head.", "de": "Der schmale Schaft steigt aus einem ausgestellten Fuß zu einem breiten Leuchtkopf."},
+          "simplified": {"en": "Separate lens and cap", "de": "Getrennte Linse und Kappe"},
+          "omitted": {"en": "Seal threads", "de": "Dichtgewinde"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 32.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.243], [0.062, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 31.4, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.13], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 31.5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.066, 0.145], [0.113, 0.099], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.103], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.145, 0.0], [0.145, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 32.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.243], [0.062, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 31.4, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.13], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 31.5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.066, 0.145], [0.113, 0.099], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.103], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.145, 0.0], [0.145, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 30.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.243], [0.062, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 30.25, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.13], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 37.01, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.066, 0.145], [0.113, 0.099], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 38.57, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.103], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 39.0, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.145, 0.0], [0.145, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "An opal lantern caps a short aluminium bollard above a buried footing.", "de": "Eine opale Laterne krönt einen kurzen Aluminiumpoller über einem versenkten Fundament."},
+          "proportions": {"en": "The narrow stem rises through a flared base to a broad luminous head.", "de": "Der schmale Schaft steigt aus einem ausgestellten Fuß zu einem breiten Leuchtkopf."},
+          "simplified": {"en": "Footing and lift cage", "de": "Fundament und Hebekorb"},
+          "omitted": {"en": "Fasteners", "de": "Beschläge"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 32.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.247], [0.073, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 31.4, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.136], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 31.5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.077, 0.145], [0.113, 0.105], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.106], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.138, 0.0], [0.138, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 32.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.247], [0.073, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 31.4, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.136], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 31.5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.077, 0.145], [0.113, 0.105], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.106], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.138, 0.0], [0.138, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 30.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.247], [0.073, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 30.25, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.136], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 37.01, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.077, 0.145], [0.113, 0.105], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 38.57, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.106], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 39.0, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.138, 0.0], [0.138, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "An opal lantern caps a short aluminium bollard above a buried footing.", "de": "Eine opale Laterne krönt einen kurzen Aluminiumpoller über einem versenkten Fundament."},
+          "proportions": {"en": "The narrow stem rises through a flared base to a broad luminous head.", "de": "Der schmale Schaft steigt aus einem ausgestellten Fuß zu einem breiten Leuchtkopf."},
+          "simplified": {"en": "Bright head above column", "de": "Heller Kopf über Säule"},
+          "omitted": {"en": "Casting marks", "de": "Gussmarken"}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 32.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.25], [0.087, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 31.42, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.142], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 31.5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.094, 0.145], [0.113, 0.114], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.11], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.128, 0.0], [0.128, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 32.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.25], [0.087, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 31.42, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.142], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 31.5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.094, 0.145], [0.113, 0.114], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.11], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 31.1, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.128, 0.0], [0.128, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "foot", "bone": "footing", "role": "body", "z": 30.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.25], [0.087, 0.25], [0.6, 0.228], [0.6, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "footing", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cage", "bone": "cage", "role": "body", "z": 30.25, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.142], [0.445, 0.14], [0.445, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cage", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "stem", "bone": "bollard", "role": "body", "z": 37.01, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.15], [0.094, 0.145], [0.113, 0.114], [0.701, 0.096], [0.701, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bollard", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "lens", "bone": "head", "role": "body", "z": 38.57, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.11], [0.033, 0.11], [0.157, 0.108], [0.157, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "cap", "bone": "head", "role": "body", "z": 39.0, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.128, 0.0], [0.128, 0.109], [0.186, 0.11], [0.2, 0.091], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "head", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "An opal lantern caps a short aluminium bollard above a buried footing.", "de": "Eine opale Laterne krönt einen kurzen Aluminiumpoller über einem versenkten Fundament."},
+          "proportions": {"en": "The narrow stem rises through a flared base to a broad luminous head.", "de": "Der schmale Schaft steigt aus einem ausgestellten Fuß zu einem breiten Leuchtkopf."},
+          "simplified": {"en": "Short post and footing", "de": "Kurzer Poller und Fundament"},
+          "omitted": {"en": "Small joints", "de": "Kleinfugen"}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id": "foot", "bone": "footing", "material": "concrete", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.25, -0.1036], [0.25, 0.1036], [0.1036, 0.25], [-0.1036, 0.25], [-0.25, 0.1036], [-0.25, -0.1036], [-0.1036, -0.25], [0.1036, -0.25]], "from": 0.0, "to": 0.055, "taperTo": [0.96, 1.0]},
+          {"id": "foot-1", "bone": "footing", "material": "concrete", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.25, -0.1036], [0.25, 0.1036], [0.1036, 0.25], [-0.1036, 0.25], [-0.25, 0.1036], [-0.25, -0.1036], [-0.1036, -0.25], [0.1036, -0.25]], "from": 0.055, "to": 0.6, "taperTo": [1.0, 0.912]},
+          {"id": "cage", "bone": "cage", "material": "steel-galv", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.14, -0.058], [0.14, 0.058], [0.058, 0.14], [-0.058, 0.14], [-0.14, 0.058], [-0.14, -0.058], [-0.058, -0.14], [0.058, -0.14]], "from": 0.0, "to": 0.445, "taperTo": [0.8929, 1.0]},
+          {"id": "stem", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.15, -0.0621], [0.15, 0.0621], [0.0621, 0.15], [-0.0621, 0.15], [-0.15, 0.0621], [-0.15, -0.0621], [-0.0621, -0.15], [0.0621, -0.15]], "from": 0.0, "to": 0.06, "taperTo": [1.0, 0.9667]},
+          {"id": "stem-1", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.145, -0.0601], [0.145, 0.0601], [0.0601, 0.145], [-0.0601, 0.145], [-0.145, 0.0601], [-0.145, -0.0601], [-0.0601, -0.145], [0.0601, -0.145]], "from": 0.06, "to": 0.113, "taperTo": [1.0, 0.6552]},
+          {"id": "stem-2", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.096, -0.0398], [0.096, 0.0398], [0.0398, 0.096], [-0.0398, 0.096], [-0.096, 0.0398], [-0.096, -0.0398], [-0.0398, -0.096], [0.0398, -0.096]], "from": 0.113, "to": 0.701, "taperTo": [0.9896, 1.0]},
+          {"id": "lens", "bone": "head", "material": "pmma-opal", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.0, "to": 0.033, "taperTo": [0.9182, 1.0]},
+          {"id": "lens-1", "bone": "head", "material": "pmma-opal", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.033, "to": 0.157, "taperTo": [1.0, 0.9818]},
+          {"id": "cap", "bone": "head", "material": "alu-cast", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.15, "to": 0.186, "taperTo": [0.9909, 1.0]},
+          {"id": "cap-1", "bone": "head", "material": "alu-cast", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.186, "to": 0.2, "taperTo": [1.0, 0.8273]}
+        ],
+        "decisions": {
+          "essence": {"en": "An opal lantern caps a short aluminium bollard above a buried footing.", "de": "Eine opale Laterne krönt einen kurzen Aluminiumpoller über einem versenkten Fundament."},
+          "proportions": {"en": "The narrow stem rises through a flared base to a broad luminous head.", "de": "Der schmale Schaft steigt aus einem ausgestellten Fuß zu einem breiten Leuchtkopf."},
+          "simplified": {"en": "Separate lens and cap", "de": "Getrennte Linse und Kappe"},
+          "omitted": {"en": "Seal threads", "de": "Dichtgewinde"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "foot", "bone": "footing", "material": "concrete", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.25, -0.1036], [0.25, 0.1036], [0.1036, 0.25], [-0.1036, 0.25], [-0.25, 0.1036], [-0.25, -0.1036], [-0.1036, -0.25], [0.1036, -0.25]], "from": 0.0, "to": 0.062, "taperTo": [0.972, 1.0]},
+          {"id": "foot-1", "bone": "footing", "material": "concrete", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.25, -0.1036], [0.25, 0.1036], [0.1036, 0.25], [-0.1036, 0.25], [-0.25, 0.1036], [-0.25, -0.1036], [-0.1036, -0.25], [0.1036, -0.25]], "from": 0.062, "to": 0.6, "taperTo": [1.0, 0.912]},
+          {"id": "cage", "bone": "cage", "material": "steel-galv", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.14, -0.058], [0.14, 0.058], [0.058, 0.14], [-0.058, 0.14], [-0.14, 0.058], [-0.14, -0.058], [-0.058, -0.14], [0.058, -0.14]], "from": 0.0, "to": 0.445, "taperTo": [0.9286, 1.0]},
+          {"id": "stem", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.15, -0.0621], [0.15, 0.0621], [0.0621, 0.15], [-0.0621, 0.15], [-0.15, 0.0621], [-0.15, -0.0621], [-0.0621, -0.15], [0.0621, -0.15]], "from": 0.0, "to": 0.066, "taperTo": [1.0, 0.9667]},
+          {"id": "stem-1", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.145, -0.0601], [0.145, 0.0601], [0.0601, 0.145], [-0.0601, 0.145], [-0.145, 0.0601], [-0.145, -0.0601], [-0.0601, -0.145], [0.0601, -0.145]], "from": 0.066, "to": 0.113, "taperTo": [1.0, 0.6828]},
+          {"id": "stem-2", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.099, -0.041], [0.099, 0.041], [0.041, 0.099], [-0.041, 0.099], [-0.099, 0.041], [-0.099, -0.041], [-0.041, -0.099], [0.041, -0.099]], "from": 0.113, "to": 0.701, "taperTo": [1.0, 0.9697]},
+          {"id": "lens", "bone": "head", "material": "pmma-opal", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.0, "to": 0.033, "taperTo": [0.9364, 1.0]},
+          {"id": "lens-1", "bone": "head", "material": "pmma-opal", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.033, "to": 0.157, "taperTo": [1.0, 0.9818]},
+          {"id": "cap", "bone": "head", "material": "alu-cast", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.145, "to": 0.186, "taperTo": [0.9909, 1.0]},
+          {"id": "cap-1", "bone": "head", "material": "alu-cast", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.186, "to": 0.2, "taperTo": [1.0, 0.8273]}
+        ],
+        "decisions": {
+          "essence": {"en": "An opal lantern caps a short aluminium bollard above a buried footing.", "de": "Eine opale Laterne krönt einen kurzen Aluminiumpoller über einem versenkten Fundament."},
+          "proportions": {"en": "The narrow stem rises through a flared base to a broad luminous head.", "de": "Der schmale Schaft steigt aus einem ausgestellten Fuß zu einem breiten Leuchtkopf."},
+          "simplified": {"en": "Footing and lift cage", "de": "Fundament und Hebekorb"},
+          "omitted": {"en": "Fasteners", "de": "Beschläge"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "foot", "bone": "footing", "material": "concrete", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.25, -0.1036], [0.25, 0.1036], [0.1036, 0.25], [-0.1036, 0.25], [-0.25, 0.1036], [-0.25, -0.1036], [-0.1036, -0.25], [0.1036, -0.25]], "from": 0.0, "to": 0.073, "taperTo": [0.988, 1.0]},
+          {"id": "foot-1", "bone": "footing", "material": "concrete", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.25, -0.1036], [0.25, 0.1036], [0.1036, 0.25], [-0.1036, 0.25], [-0.25, 0.1036], [-0.25, -0.1036], [-0.1036, -0.25], [0.1036, -0.25]], "from": 0.073, "to": 0.6, "taperTo": [1.0, 0.912]},
+          {"id": "cage", "bone": "cage", "material": "steel-galv", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.14, -0.058], [0.14, 0.058], [0.058, 0.14], [-0.058, 0.14], [-0.14, 0.058], [-0.14, -0.058], [-0.058, -0.14], [0.058, -0.14]], "from": 0.0, "to": 0.445, "taperTo": [0.9714, 1.0]},
+          {"id": "stem", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.15, -0.0621], [0.15, 0.0621], [0.0621, 0.15], [-0.0621, 0.15], [-0.15, 0.0621], [-0.15, -0.0621], [-0.0621, -0.15], [0.0621, -0.15]], "from": 0.0, "to": 0.077, "taperTo": [1.0, 0.9667]},
+          {"id": "stem-1", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.145, -0.0601], [0.145, 0.0601], [0.0601, 0.145], [-0.0601, 0.145], [-0.145, 0.0601], [-0.145, -0.0601], [-0.0601, -0.145], [0.0601, -0.145]], "from": 0.077, "to": 0.113, "taperTo": [1.0, 0.7241]},
+          {"id": "stem-2", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.105, -0.0435], [0.105, 0.0435], [0.0435, 0.105], [-0.0435, 0.105], [-0.105, 0.0435], [-0.105, -0.0435], [-0.0435, -0.105], [0.0435, -0.105]], "from": 0.113, "to": 0.701, "taperTo": [1.0, 0.9143]},
+          {"id": "lens", "bone": "head", "material": "pmma-opal", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.0, "to": 0.033, "taperTo": [0.9636, 1.0]},
+          {"id": "lens-1", "bone": "head", "material": "pmma-opal", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.033, "to": 0.157, "taperTo": [1.0, 0.9818]},
+          {"id": "cap", "bone": "head", "material": "alu-cast", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.138, "to": 0.186, "taperTo": [0.9909, 1.0]},
+          {"id": "cap-1", "bone": "head", "material": "alu-cast", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.186, "to": 0.2, "taperTo": [1.0, 0.8273]}
+        ],
+        "decisions": {
+          "essence": {"en": "An opal lantern caps a short aluminium bollard above a buried footing.", "de": "Eine opale Laterne krönt einen kurzen Aluminiumpoller über einem versenkten Fundament."},
+          "proportions": {"en": "The narrow stem rises through a flared base to a broad luminous head.", "de": "Der schmale Schaft steigt aus einem ausgestellten Fuß zu einem breiten Leuchtkopf."},
+          "simplified": {"en": "Bright head above column", "de": "Heller Kopf über Säule"},
+          "omitted": {"en": "Casting marks", "de": "Gussmarken"}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "foot", "bone": "footing", "material": "concrete", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.25, -0.1036], [0.25, 0.1036], [0.1036, 0.25], [-0.1036, 0.25], [-0.25, 0.1036], [-0.25, -0.1036], [-0.1036, -0.25], [0.1036, -0.25]], "from": 0.0, "to": 0.087},
+          {"id": "foot-1", "bone": "footing", "material": "concrete", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.25, -0.1036], [0.25, 0.1036], [0.1036, 0.25], [-0.1036, 0.25], [-0.25, 0.1036], [-0.25, -0.1036], [-0.1036, -0.25], [0.1036, -0.25]], "from": 0.087, "to": 0.6, "taperTo": [1.0, 0.912]},
+          {"id": "cage", "bone": "cage", "material": "steel-galv", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.142, -0.0588], [0.142, 0.0588], [0.0588, 0.142], [-0.0588, 0.142], [-0.142, 0.0588], [-0.142, -0.0588], [-0.0588, -0.142], [0.0588, -0.142]], "from": 0.0, "to": 0.445, "taperTo": [1.0, 0.9859]},
+          {"id": "stem", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.15, -0.0621], [0.15, 0.0621], [0.0621, 0.15], [-0.0621, 0.15], [-0.15, 0.0621], [-0.15, -0.0621], [-0.0621, -0.15], [0.0621, -0.15]], "from": 0.0, "to": 0.094, "taperTo": [1.0, 0.9667]},
+          {"id": "stem-1", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.145, -0.0601], [0.145, 0.0601], [0.0601, 0.145], [-0.0601, 0.145], [-0.145, 0.0601], [-0.145, -0.0601], [-0.0601, -0.145], [0.0601, -0.145]], "from": 0.094, "to": 0.113, "taperTo": [1.0, 0.7862]},
+          {"id": "stem-2", "bone": "bollard", "material": "alu-tube", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.114, -0.0472], [0.114, 0.0472], [0.0472, 0.114], [-0.0472, 0.114], [-0.114, 0.0472], [-0.114, -0.0472], [-0.0472, -0.114], [0.0472, -0.114]], "from": 0.113, "to": 0.701, "taperTo": [1.0, 0.8421]},
+          {"id": "lens", "bone": "head", "material": "pmma-opal", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.0, "to": 0.033},
+          {"id": "lens-1", "bone": "head", "material": "pmma-opal", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.033, "to": 0.157, "taperTo": [1.0, 0.9818]},
+          {"id": "cap", "bone": "head", "material": "alu-cast", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.128, "to": 0.186, "taperTo": [0.9909, 1.0]},
+          {"id": "cap-1", "bone": "head", "material": "alu-cast", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.11, -0.0456], [0.11, 0.0456], [0.0456, 0.11], [-0.0456, 0.11], [-0.11, 0.0456], [-0.11, -0.0456], [-0.0456, -0.11], [0.0456, -0.11]], "from": 0.186, "to": 0.2, "taperTo": [1.0, 0.8273]}
+        ],
+        "decisions": {
+          "essence": {"en": "An opal lantern caps a short aluminium bollard above a buried footing.", "de": "Eine opale Laterne krönt einen kurzen Aluminiumpoller über einem versenkten Fundament."},
+          "proportions": {"en": "The narrow stem rises through a flared base to a broad luminous head.", "de": "Der schmale Schaft steigt aus einem ausgestellten Fuß zu einem breiten Leuchtkopf."},
+          "simplified": {"en": "Short post and footing", "de": "Kurzer Poller und Fundament"},
+          "omitted": {"en": "Small joints", "de": "Kleinfugen"}
+        }
+      }
+    }
+  }
+}

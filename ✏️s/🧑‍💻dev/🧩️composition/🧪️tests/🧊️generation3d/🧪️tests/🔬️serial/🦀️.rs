@@ -45,9 +45,10 @@ fn thread_token() -> u64 {
     THREAD_TOKEN.with(|token| *token)
 }
 
-/// 🔒️ The held lock. Releasing is `Drop`, so every exit path releases and the owner record is
-/// cleared with it.
+/// 🔒️ The held lock and the UI value arena Source its laws render against. Releasing is `Drop`, so every exit path releases and the owner record is
+/// cleared with it; the arena returns first, the mutex last.
 pub(crate) struct TestSerialGuard {
+    _arena: semio_plugin::artifact_app_laws::FixtureUiArena,
     _inner: MutexGuard<'static, ()>,
 }
 
@@ -70,7 +71,7 @@ pub(crate) fn lock() -> TestSerialGuard {
     let inner = TEST_SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     OWNER.store(token, Ordering::Release);
     crate::flow_operators::installed();
-    TestSerialGuard { _inner: inner }
+    TestSerialGuard { _arena: semio_plugin::artifact_app_laws::FixtureUiArena::admit(), _inner: inner }
 }
 
 // 🚫️ This guard deliberately does NOT drain the flow registry's retired-version queue.

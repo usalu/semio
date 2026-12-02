@@ -15,6 +15,7 @@
     {"id": "vitest-unowned-browser", "runner": "vitest", "environment": "browser", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["browser"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
     {"id": "vitest-unowned-dom", "runner": "vitest", "environment": "dom", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["dom"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
     {"id": "vitest-unowned-node", "runner": "vitest", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["plain"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
+    {"id": "vitest-api-declared", "runner": "vitest", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["api"], "outside": [".🧬semio/🦑️repo/🎫️tickets"], "under": ["🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧹️config/🟦️.ts", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖼️icon-svg-preview/🟦️.ts", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx"]},
     {"id": "tickets", "runner": "bun-test", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "under": [".🧬semio/🦑️repo/🎫️tickets"]},
     {"id": "cargo-test", "runner": "cargo-test", "environment": "native", "extensions": [".rs"]},
     {"id": "go-test", "runner": "go-test", "environment": "native", "extensions": [".go"]}
@@ -57,11 +58,18 @@
   "sources": {
     "browser": ["@vitest-environment\\s+browser", "from\\s*[\"'](?:@vitest/browser[a-z/-]*|playwright[a-z/-]*)[\"']"],
     "dom": ["@vitest-environment\\s+(?:jsdom|happy-dom)", "from\\s*[\"'](?:@testing-library/[a-z-]+|jsdom|happy-dom|react-dom(?:/[a-z-]+)?)[\"']", "GlobalRegistrator"],
-    "globals": "(?<![\\w$.])(?:HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|localStorage|sessionStorage|getComputedStyle|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|MouseEvent|KeyboardEvent|PointerEvent|DocumentFragment)\\b|(?<![\\w$.])(?:document\\.(?:createElement|createElementNS|createTextNode|createEvent|querySelector|querySelectorAll|getElementById|getElementsBy\\w+|body|head|documentElement|activeElement|addEventListener|removeEventListener|title|cookie|hidden)|window\\.(?:addEventListener|removeEventListener|innerWidth|innerHeight|devicePixelRatio|location|navigator|dispatchEvent|scrollTo|open|history)|navigator\\.|globalThis\\.(?:window|document))",
+    "api": "(?<![\\w$.])vi\\.(?:hoisted|importActual|importMock|doMock)\\b|\\bimportOriginal\\b|(?<![\\w$.])vi\\.mock\\s*\\([^,)]*,\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|\\w+\\s*=>)",
+ "globals": "(?<![\\w$.])(?:HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|localStorage|sessionStorage|getComputedStyle|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|MouseEvent|KeyboardEvent|PointerEvent|DocumentFragment)\\b|(?<![\\w$.])(?:document\\.(?:createElement|createElementNS|createTextNode|createEvent|querySelector|querySelectorAll|getElementById|getElementsBy\\w+|body|head|documentElement|activeElement|addEventListener|removeEventListener|title|cookie|hidden)|window\\.(?:addEventListener|removeEventListener|innerWidth|innerHeight|devicePixelRatio|location|navigator|dispatchEvent|scrollTo|open|history)|navigator\\.|globalThis\\.(?:window|document))",
     "guard": "typeof\\s+(?:document|window|navigator|Element|localStorage|sessionStorage|HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|getComputedStyle)\\b"
   },
   "discovery": {"roots": [".storybook", "♻️mit-bestand", "✏️s", "🌎️hub", "🎓️teaching", "🏢️semio-tech", "🧪️tests", "🧰️framework"], "skip": ["node_modules", "target", "dist", ".cache", "🗑️generated", "bazel-out", ".nx", ".git", "generated"]},
-  "native": {"budgetMs": 900000, "go": {"manifest": "go.mod"}, "cargo": {"manifest": "Cargo.toml", "manifestLocations": [".", "📦️packages/🦀️rust"], "arguments": ["cargo", "--store=shared", "--configuration=prototype", "--"]}},
+  "native": {"budgetMs": 900000, "go": {"manifest": "go.mod"}, "cargo": {"maximumFundedMs": 7200000, "manifest": "Cargo.toml", "manifestLocations": [".", "📦️packages/🦀️rust"], "arguments": ["cargo", "--store=shared", "--configuration=prototype", "--"], "uncompiled": [
+      "✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/📋️rows/🧪️tests/🦀️.rs",
+      "✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/🔎️rows/🧪️tests/🦀️.rs",
+      "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧪️tests/🔬️unit/🦀️.rs",
+      "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🖊️dwg-format/🦀️.rs",
+      "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🖊️dwg-reopen/🦀️.rs"
+    ]}},
   "tables": [
     {
       "id": "build",
@@ -107,7 +115,7 @@
     "projectFile": "📋️project.json",
     "projectLocations": [".", "📦️packages/🟦️typescript"],
     "declaration": "vitestConfigs",
-    "foreignProjects": ["✏️s/🧑‍💻dev/📐️cad/📦️packages/🟦️typescript"]
+    "foreignProjects": ["✏️s/🧑‍💻dev/📐️cad/📦️packages/🟦️typescript", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/📦️packages/🟦️typescript", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🟦️typescript"]
   },
   "providers": [
     {
@@ -124,6 +132,7 @@
       "cargo-orchestration-headroom": {"kind": "memory-headroom", "megabytes": 1536, "floorMegabytes": 4096},
       "dependency-image-headroom": {"kind": "volume-headroom", "platforms": ["darwin"], "reference": {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json", "pointer": "/partitions/dependencies/needBytes/darwin"}, "extraGibibytes": 10},
       "real-graph-headroom": {"kind": "memory-headroom", "megabytes": 6144, "floorMegabytes": 4096},
+      "tracked-checkout": {"kind": "tracked-checkout", "checkoutOnly": true},
       "declared-source-roots": {"kind": "source-roots", "reference": {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧫️fixtures/✂️node-native-typescript/🔣️.json", "pointer": "/sourceRoots"}}
     },
     "files": [
@@ -133,7 +142,49 @@
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🟦️.ts", "managed": ["rust"], "conditions": ["cargo-orchestration-headroom"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🐹️executable-owners/🟦️.ts", "managed": ["go"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/🧾️inventory/🟦️.ts", "conditions": ["declared-source-roots"]},
-      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/🕸️graph-owners/🟦️.ts", "conditions": ["declared-source-roots", "real-graph-headroom"]}
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/🕸️graph-owners/🟦️.ts", "conditions": ["declared-source-roots", "real-graph-headroom"]},
+      {"file": "🧰️framework/🔨️modules/⚙️runtime/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🔓️uncontrolled-owners/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🔒️law/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/⚖️law/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🔨️modules/🏃️process/🧭️routing/🎛️command/🧪️tests/🏠️runtime-store/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🎮️registry/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/⛓️cpu-last/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/🔒️exclusive-writer/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/⚖️law/🌐️native/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/⚖️law/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🧪️tests/🧭️bundle-runtime/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧾️incremental/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧪️tests/🦀️native-dependency-closures/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧪️tests/🎮️playground-engines/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧪️tests/🕸️wasm-bindgen-locks/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/📂️source-names/🧪️tests/🤖️machine-local-dirs/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🌳️owner-view/🧪️tests/🏝️reach/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧭️closure/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🎪️demonstrator-targets/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🧬️generated-imports/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🧾️demonstrator-union/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔀️router/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/📥️intent/🧪️tests/🪢️trim-paths/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟢️readiness/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧪️tests/🔬️testkit-feature-gate/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🟦️bun/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/✂️node-native-typescript/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🏠️owner-projection-policy/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔧️build-surfaces/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🧳️generated-outputs/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🗂️mutation-leaf-case-table/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧊️fixture-payload/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧪️script-async-runners/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧮️tracked-path-budget/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧰️toolchain-pins/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧱️manifestless-source-closure/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧱️owned-script-routes/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🪟️windows-command-paths/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🪢️cargo-workspace-root-features/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🐚️bash-three/🟦️.ts", "conditions": ["tracked-checkout"]}
     ]
   },
   "launcherScript": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌱️genuine-birth/📜️script.ts",
@@ -159,6 +210,7 @@
   },
   "defaultBuildMode": "prototype",
   "elapsedSlackMs": 120000,
+  "capacityWaitMs": 900000,
   "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"],
   "pythonHints": ["python", "🐍️"],
   "oracle": {

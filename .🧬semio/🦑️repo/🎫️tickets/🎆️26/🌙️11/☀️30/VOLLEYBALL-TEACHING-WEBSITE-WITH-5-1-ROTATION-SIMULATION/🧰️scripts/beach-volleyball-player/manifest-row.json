@@ -1,0 +1,104 @@
+{
+ "id": "beach-volleyball-player",
+ "category": "humans",
+ "styles": [
+  "realistic"
+ ],
+ "title": {
+  "en": "Beach Volleyball Player",
+  "de": "Beachvolleyball spielende Person"
+ },
+ "heightM": 1.9,
+ "widthM": 0.347,
+ "powerW": 226.3,
+ "poses": [
+  "ready",
+  "standing",
+  "spike-contact",
+  "tip-contact",
+  "cut-contact",
+  "roll-contact",
+  "pokey-contact",
+  "block-ready",
+  "block-penetrate",
+  "serve-stance",
+  "float-contact",
+  "topspin-contact",
+  "skyball-contact",
+  "set-contact",
+  "pass-contact",
+  "dig-contact",
+  "sprawl-down",
+  "dive-flight",
+  "signal-line",
+  "signal-angle",
+  "signal-no-block",
+  "signal-ball",
+  "celebrate-arms-up"
+ ],
+ "clips": [
+  "ready-stance",
+  "walk",
+  "jog",
+  "run",
+  "backpedal",
+  "shuffle-left",
+  "shuffle-right",
+  "crossover-left",
+  "crossover-right",
+  "approach-spike",
+  "tip",
+  "cut-shot",
+  "roll-shot",
+  "pokey",
+  "block-jump",
+  "float-serve",
+  "topspin-serve",
+  "jump-serve",
+  "jump-float-serve",
+  "sky-ball-serve",
+  "overhand-set",
+  "back-set",
+  "bump-set",
+  "forearm-pass",
+  "dig",
+  "sprawl",
+  "sand-dive",
+  "hand-signal",
+  "celebrate",
+  "side-switch-walk"
+ ],
+ "representations": {
+  "50": "authored",
+  "100": "authored",
+  "200": "authored",
+  "500": "authored"
+ },
+ "symbols": [
+  "player-position-mark"
+ ],
+ "analytics": [
+  "thermal",
+  "transport",
+  "structural"
+ ],
+ "exports": [
+  "svg",
+  "pdf",
+  "dxf",
+  "dwg",
+  "png-sequence",
+  "mp4",
+  "webm",
+  "component",
+  "glb",
+  "fbx",
+  "model",
+  "model-zip"
+ ],
+ "distinction": {
+  "en": "The only person of the catalog who plays in sand: barefoot with sunk soles on a sand root, with every beach volleyball skill as a clip, block signals shown by index and middle finger bones behind the back, and the ball contact points as anchors for a simulator.",
+  "de": "Die einzige Person des Katalogs, die im Sand spielt: barfuss mit eingesunkenen Sohlen auf einem Sandpunkt, mit jeder Beachvolleyball-Technik als Clip, Blockzeichen mit Zeige- und Mittelfingerknochen hinter dem Rücken und den Ballkontaktpunkten als Anker für einen Simulator."
+ },
+ "completion": "authored"
+}

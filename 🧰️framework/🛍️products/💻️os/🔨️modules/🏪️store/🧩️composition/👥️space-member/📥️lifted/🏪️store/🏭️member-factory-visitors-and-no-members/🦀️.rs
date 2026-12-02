@@ -129,12 +129,14 @@ impl SpaceMember for NoMembers {
 
     fn snapshot_read_erased_for_publication(&self, _publication: &mut dyn ErasedMemberStoreOneItemPublication, _visibility: &Arc<semio_os_vcs::ArtifactGroupVisibility>, _grant: ArtifactStoreOneItemGrant) -> Result<Option<(u64, [u8; 32], ErasedSnapshotRead, RetainedCloneProgress)>, ValueError> { match *self {} }
     fn return_prepared_snapshot_read_erased(&self, _publication: &mut dyn ErasedMemberStoreOneItemPublication, _visibility: &Arc<semio_os_vcs::ArtifactGroupVisibility>, _snapshot: ErasedSnapshotRead, _grant: ArtifactStoreOneItemGrant) -> Result<RetainedCloneStep, (ValueError, ErasedSnapshotRead)> { match *self {} }
+    fn snapshot_read_erased_for_genesis(&self, _expected: &semio_framework_artifact_reference::ArtifactRef, _owner_key: (&str, &str, &str), _visibility: &Arc<semio_os_vcs::ArtifactGroupVisibility>, _grant: ArtifactStoreOneItemGrant) -> Result<Option<(u64, [u8; 32], ErasedSnapshotRead, RetainedCloneProgress)>, ValueError> { match *self {} }
+    fn return_genesis_snapshot_read_erased(&self, _snapshot: ErasedSnapshotRead, _grant: ArtifactStoreOneItemGrant) -> Result<RetainedCloneStep, (ValueError, ErasedSnapshotRead)> { match *self {} }
 
     fn abort_one_item_publication(&mut self, _publication: &mut dyn ErasedMemberStoreOneItemPublication, _original:&mut ::semio_framework_value::OriginalRetirementCloseLoan<'_>, _effect: &mut ::semio_framework_value::RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ::semio_framework_value::RetirementPollExit> {
         match *self {}
     }
 
-    fn snapshot_read_erased_now(&self) -> Result<ErasedSnapshotRead, String> {
+    fn snapshot_read_erased_now(&self) -> Result<ErasedSnapshotRead, ValueError> {
         match *self {}
     }
 

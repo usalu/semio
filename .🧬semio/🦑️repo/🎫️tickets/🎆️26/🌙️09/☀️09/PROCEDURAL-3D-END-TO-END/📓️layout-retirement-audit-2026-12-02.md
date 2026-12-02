@@ -1,0 +1,23 @@
+# Layout Retirement Audit — 2026-12-02
+
+Both older direct requester logs panic during `reactor.poll` while `setActiveExample` remains command-pending: the dropped root is `OrderedMap<WidgetLayout>` with seven entries. The fixed-clock run reaches this after its twentieth reported settle turn. The logs do not identify the owner that dropped it.
+
+The production law `set_active_example_publishes_hex_column` dispatches the actual action, settles it, checks the fault lane and published widget IDs, and closes the app. It allows unchanged widget IDs for hex because the initial document is already the same example; it exercises replacement nonetheless. The current law, editor command, instance-operation owner, DSL mirror, pack codec, and typed publication unit byte-match immutable `~/.l/3f08/s/repo-3`; no later fix is evidenced in those files.
+
+The command's `emit` constructs `target` using `example_snapshot`, encodes it through `reset_generation3d_document_effect`, computes config mutations, and explicitly calls `target.retire_cold()`. `example_snapshot` parses the DSL, `generation3d_document_from_dsl` builds the seven-entry `FlowHostSnapshot.layout`, and the pack encoder projects it to a DSL record. Typed publication subsequently stamps the `LoadDocument` effect and sends it through the effect outbox. These are concrete ownership boundaries, but the panic stack has no symbol identifying which boundary owns the dropped map. Existing `ParsedDocumentText` load sites checked in the plugin use `into_envelope`; that alone does not establish a fix for this panic.
+
+Discriminating checks: first compare the queued open-only actor poll with the same component and stock; if it fails, command-specific attribution is invalid. If open succeeds, run a focused direct `emit` of the same example with explicit retirement of the resulting effect, before host publication. A panic there isolates example parsing, pack projection, or target retirement; a successful emit followed by failure in the production retained law puts the remaining boundary in publication or later app work. Run the existing named law on the current source when capacity permits; record whether it reaches its store and paid-close assertions. No tests or builds were run in this audit.
+
+## Historical routes checked
+
+The September 9 symbolized `pending_effects → with_scratch_session → FlowHost` route has changed: current editor `pending_effects` borrows the retained instance owner's preview session, and contains neither a scratch session nor a local `FlowHost`. The separate scratch helper now explicitly calls `session.retire_cold()` after its body. The September 10 `VcsArtifactApp::load_document_pack` entry point is absent from the current plugin source; normal loading now enters the bounded `begin_document_archive_load`/poll route through the members owner. This establishes that the old entry point changed, but does not prove all current archive owners retire correctly. The current editor implementation, scratch helper owner and instance plugin implementation byte-match repo-3. No demonstrably unretired local owner was identified in these two historical routes, and neither historical stack identifies the owner in the new stripped panic.
+
+## Open-only control completed
+
+The managed fixed-clock open-only control was admitted at 1,408 MB and exited zero. The same older installed requester reached idle at crossing nine after its opening receipt acknowledgements. No example command was submitted. This identifies a successful startup path and rules out an inevitable startup-only panic in that specific control.
+
+The post-idle example control now waits for this same startup state, submits the same hexagonal mushroom example, and requires a newly completed operation and a newly emitted archive. Its new Node bundle was built successfully. The command is live as handle 9413 and has entered host admission for 1,408 MB. Its log is `🗑️generated/codex-components-2026-12-01/react-direct-example-after-open-managed.log`. The control has not produced a result.
+
+## Post-idle selection reproduced the panic
+
+The managed post-idle control was admitted and ran against the same B4 browser core. This run reached idle at crossing eight, offered the same setActiveExample action, and trapped after three reported pending continuations. The trap was the same unretired seven-entry OrderedMap<WidgetLayout>, with the same leading anonymous Wasm frames as the older reproduction. The startup-only control exited cleanly. The failure is reproducible in the action path after startup has settled, and no new completed operation or archive was established by this run.

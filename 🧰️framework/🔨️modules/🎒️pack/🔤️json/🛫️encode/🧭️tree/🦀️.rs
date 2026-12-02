@@ -479,7 +479,7 @@ fn flat_run(frame: &mut NativeFrame, output: &mut [u8], fallback_work: u64, effe
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[doc(hidden)]
-pub enum Phase { Inspect, Scalar, Text, ArrayStart, ArrayNext, ArrayChild, ObjectStart, ObjectNext, ObjectKey, ObjectColon, ObjectChild, Complete }
+pub enum Phase { Inspect, Scalar, Text, ArrayStart, ArrayNext, ArrayChild, ArrayEnd, ObjectStart, ObjectNext, ObjectKey, ObjectColon, ObjectColonSpace, ObjectChild, ObjectEnd, PrettyLine, PrettyIndent, WordStart, WordKey, WordValue, Complete }
 
 #[derive(Default)]
 struct TextState { chunk: usize, offset: usize, pub phase: u8, original: u8, escaped: usize }
@@ -506,17 +506,108 @@ pub struct NativeFrame {
     scalar: ScalarBytes,
     offset: usize,
     pub text: TextState,
+    indent: usize,
+    indent_target: Phase,
 }
 impl NativeFrame {
-    fn child_pending(&self) -> bool {
+    fn child_pending(&self, pretty: bool) -> bool {
         matches!(self.phase, Phase::ArrayChild | Phase::ObjectChild)
-            || self.phase == Phase::ArrayNext && self.ordinal == 0 && self.ordinal < self.length
+            || !pretty && self.phase == Phase::ArrayNext && self.ordinal == 0 && self.ordinal < self.length
     }
-    fn new(owner: RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>) -> Self { Self { owner, phase: Phase::Inspect, ordinal: 0, length: 0, scalar: ScalarBytes { bytes: [0; 64], length: 0 }, offset: 0, text: TextState::default() } }
+    fn new(owner: RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>) -> Self { Self { owner, phase: Phase::Inspect, ordinal: 0, length: 0, scalar: ScalarBytes { bytes: [0; 64], length: 0 }, offset: 0, text: TextState::default(), indent: 0, indent_target: Phase::Complete } }
+    fn pretty_line(&mut self, depth: usize, target: Phase) -> Result<(), ValueError> {
+        self.indent = depth.checked_mul(2).ok_or_else(|| refusal("pretty JSON indentation exceeds addressable size"))?;
+        self.indent_target = target;
+        self.phase = Phase::PrettyLine;
+        Ok(())
+    }
     fn closure_demand(&self) -> Result<RetirementDemand, ValueError> {
         let copy_bytes = self.owner.next_close_copy_byte_demand()?;
         Ok(RetirementDemand { copy_bytes, capacity_bytes: self.owner.next_close_capacity_byte_demand(copy_bytes)?, release_bytes: self.owner.next_close_release_byte_demand()?, depth: self.owner.next_close_depth_demand()? })
     }
+}
+
+fn pretty_scalar(tree:&dyn ArtifactCanonicalJsonTree,depth:usize,words:bool,output:&mut[u8])->Result<Option<(usize,usize)>,ValueError>{
+    match tree.canonical_tree_node()?{
+        Node::Array(0)|Node::Object(0)=>Ok(flat_encode(tree,output,0)?.map(|length|(length,0))),
+        Node::Array(_)|Node::Object(_)=>Ok(None),
+        Node::F64(value) if words=>{
+            let indent=depth.checked_mul(2).ok_or_else(||refusal("pretty JSON indentation exceeds addressable size"))?;
+            let size=indent.checked_mul(2).and_then(|n|n.checked_add(32)).ok_or_else(||refusal("pretty JSON indentation exceeds addressable size"))?;
+            if output.len()<size{return Ok(None)}
+            let mut at=0;
+            output[at..at+2].copy_from_slice(b"{\n");at+=2;
+            output[at..at+indent+2].fill(b' ');at+=indent+2;
+            output[at..at+9].copy_from_slice(b"\"bits\": \"");at+=9;
+            let bits=value.to_bits();let hex=b"0123456789abcdef";
+            for index in 0..16{output[at+index]=hex[((bits>>((15-index)*4))&15)as usize]}
+            at+=16;output[at..at+2].copy_from_slice(b"\"\n");at+=2;
+            output[at..at+indent].fill(b' ');at+=indent;output[at]=b'}';at+=1;
+            Ok(Some((at,0)))
+        }
+        Node::String(text)=>Ok(flat_text(text.into(),output)?.map(|length|(length,0))),
+        Node::Text(text)=>Ok(flat_text(text,output)?.map(|length|(length,0))),
+        scalar=>{
+            let mut bytes=ScalarBytes{bytes:[0;64],length:0};bytes.write_node(scalar)?;
+            match output.get_mut(..bytes.length){Some(window)=>{window.copy_from_slice(&bytes.bytes[..bytes.length]);Ok(Some((bytes.length,bytes.length)))},None=>Ok(None)}
+        }
+    }
+}
+
+fn pretty_run(frame:&mut NativeFrame,depth:usize,words:bool,output:&mut[u8],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(usize,usize)>,ValueError>{
+    if matches!(frame.phase,Phase::Inspect|Phase::ArrayChild|Phase::ObjectChild|Phase::Complete){return Ok(None)}
+    let work=usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX).saturating_mul(FLAT_BYTES_PER_WORK_UNIT);
+    let window=output.len().min(effect.grant().maximum_copy_bytes/2).min(FLAT_MAXIMUM_BYTES).min(work);
+    if window<2{return Ok(None)}
+    if !effect.performed(window.div_ceil(FLAT_BYTES_PER_WORK_UNIT) as u64)?{return Ok(None)}
+    let mut scratch=[0;FLAT_MAXIMUM_BYTES];
+    let mut length=0;let mut scalar_copies=0;
+    while length<window{
+    let available=window-length;
+    match frame.phase{
+        Phase::Scalar|Phase::WordValue=>{
+            let count=available.min(frame.scalar.length-frame.offset);
+            scratch[length..length+count].copy_from_slice(&frame.scalar.bytes[frame.offset..frame.offset+count]);
+            frame.offset+=count;length+=count;
+            if frame.offset==frame.scalar.length{if frame.phase==Phase::WordValue{frame.pretty_line(depth-1,Phase::ObjectEnd)?}else{frame.phase=Phase::Complete}}
+        }
+        Phase::WordKey=>{
+            let key=b"\"bits\": ";let count=available.min(key.len()-frame.offset);
+            scratch[length..length+count].copy_from_slice(&key[frame.offset..frame.offset+count]);frame.offset+=count;length+=count;
+            if frame.offset==key.len(){frame.offset=0;frame.phase=Phase::WordValue}
+        }
+        Phase::PrettyIndent=>{
+            let count=available.min(frame.indent);scratch[length..length+count].fill(b' ');frame.indent-=count;length+=count;
+            if frame.indent==0{frame.phase=frame.indent_target}
+        }
+        Phase::Text|Phase::ObjectKey=>{
+            let reference=frame.owner.borrow()?;
+            let text=if frame.phase==Phase::ObjectKey{reference.get().canonical_tree_key(frame.ordinal)?}else{match reference.get().canonical_tree_node()?{Node::String(text)=>text.into(),Node::Text(text)=>text,_=>return Err(refusal("pretty JSON text role changed"))}};
+            while length<window&&frame.text.phase!=3{if let Some(byte)=frame.text.step(text)?{scratch[length]=byte;length+=1}}
+            if frame.text.phase==3{frame.phase=if frame.phase==Phase::ObjectKey{Phase::ObjectColon}else{Phase::Complete}}
+        }
+        Phase::ArrayStart=>{scratch[length]=b'[';length+=1;if frame.length!=0{frame.pretty_line(depth,Phase::ArrayChild)?}else{frame.phase=Phase::ArrayNext}}
+        Phase::ArrayNext=>{if frame.ordinal==frame.length{if frame.length!=0{frame.pretty_line(depth-1,Phase::ArrayEnd)?}else{frame.phase=Phase::ArrayEnd}}else{scratch[length]=b',';length+=1;frame.pretty_line(depth,Phase::ArrayChild)?}}
+        Phase::ArrayEnd=>{scratch[length]=b']';length+=1;frame.phase=Phase::Complete}
+        Phase::ObjectStart=>{scratch[length]=b'{';length+=1;frame.phase=Phase::ObjectNext}
+        Phase::ObjectNext=>{if frame.ordinal==frame.length{if frame.length!=0{frame.pretty_line(depth-1,Phase::ObjectEnd)?}else{frame.phase=Phase::ObjectEnd}}else{frame.text=TextState::default();if frame.ordinal!=0{scratch[length]=b',';length+=1}frame.pretty_line(depth,Phase::ObjectKey)?}}
+        Phase::ObjectColon=>{scratch[length]=b':';length+=1;frame.phase=Phase::ObjectColonSpace}
+        Phase::ObjectColonSpace=>{scratch[length]=b' ';length+=1;frame.phase=Phase::ObjectChild}
+        Phase::ObjectEnd=>{scratch[length]=b'}';length+=1;frame.phase=Phase::Complete}
+        Phase::PrettyLine=>{scratch[length]=b'\n';length+=1;frame.phase=if frame.indent==0{frame.indent_target}else{Phase::PrettyIndent}}
+        Phase::WordStart=>{scratch[length]=b'{';length+=1;frame.pretty_line(depth,Phase::WordKey)?}
+        Phase::ArrayChild|Phase::ObjectChild=>{
+            if effect.grant().maximum_depth<2||effect.remaining_work_units()?==0{break}
+            if !effect.performed(1)?{break}
+            let reference=frame.owner.borrow()?;
+            let child=reference.get().canonical_tree_child(frame.ordinal)?;
+            let Some((written,copies))=pretty_scalar(child,depth,words,&mut scratch[length..window])? else{break};
+            length+=written;scalar_copies+=copies;frame.ordinal+=1;
+            frame.phase=if frame.phase==Phase::ObjectChild{Phase::ObjectNext}else{Phase::ArrayNext};
+        }
+        Phase::Inspect|Phase::Complete=>break,
+    }}
+    output[..length].copy_from_slice(&scratch[..length]);Ok(Some((length,length+scalar_copies)))
 }
 
 pub struct ArtifactCanonicalJsonTreeStep { pub ownership: RetainedCloneStep, pub written_bytes: usize }
@@ -525,15 +616,28 @@ pub struct ArtifactCanonicalJsonTreeCursor {
     #[doc(hidden)] pub frames: PagedList<NativeFrame, {usize::MAX}>,
     #[doc(hidden)] pub pending: Option<RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>>,
     #[doc(hidden)] pub closing: bool,
+    pretty: bool,
+    f64_words: bool,
     last_turn_work:u64,
 }
 
 impl ArtifactCanonicalJsonTreeCursor {
     pub fn constructor_demand() -> RetirementDemand { RetirementDemand { depth: 1, ..Default::default() } }
     pub fn admit(owner: RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>, grant: RetainedCloneGrant) -> Result<(Self, RetainedCloneProgress), (ValueError, RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>)> {
+        Self::admit_format(owner, grant, false, false)
+    }
+    /// 🎀️ Admits a two-space pretty cursor over the original tree.
+    pub fn admit_pretty(owner: RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>, grant: RetainedCloneGrant) -> Result<(Self, RetainedCloneProgress), (ValueError, RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>)> {
+        Self::admit_format(owner, grant, true, false)
+    }
+    /// 🧬️ Admits a pretty cursor that presents each declared f64 as its exact binary64 word object.
+    pub fn admit_pretty_f64_words(owner: RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>, grant: RetainedCloneGrant) -> Result<(Self, RetainedCloneProgress), (ValueError, RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>)> {
+        Self::admit_format(owner, grant, true, true)
+    }
+    fn admit_format(owner: RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>, grant: RetainedCloneGrant, pretty: bool, f64_words: bool) -> Result<(Self, RetainedCloneProgress), (ValueError, RetainedOwnedProjection<dyn ArtifactCanonicalJsonTree>)> {
         let demand = Self::constructor_demand();
         if !Self::admitted(demand, grant) { return Err((ValueError::literal(ValueRefusalKind::WorkLimit, "canonical tree constructor requires original alias transfer admission"), owner)); }
-        Ok((Self { frames: PagedList::empty(), pending: Some(owner), closing: false,last_turn_work:0 }, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+        Ok((Self { frames: PagedList::empty(), pending: Some(owner), closing: false, pretty, f64_words, last_turn_work:0 }, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
     }
 
     fn admitted(demand: RetirementDemand, grant: RetainedCloneGrant) -> bool { grant.maximum_items != 0 && demand.copy_bytes <= grant.maximum_copy_bytes && demand.capacity_bytes <= grant.maximum_capacity_bytes && demand.release_bytes <= grant.maximum_release_bytes && demand.depth <= grant.maximum_depth }
@@ -556,10 +660,10 @@ impl ArtifactCanonicalJsonTreeCursor {
                 if frame.owner.terminal_is_empty() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
                 return frame.closure_demand();
             }
-            if frame.child_pending() { return retained_alias_demand(frame.owner.borrow()?); }
+            if frame.child_pending(self.pretty) { return retained_alias_demand(frame.owner.borrow()?); }
             let copy_bytes = match frame.phase {
                 Phase::Inspect => frame.scalar.bytes.len(),
-                Phase::ObjectNext if frame.ordinal < frame.length && frame.ordinal == 0 => 0,
+                Phase::ObjectNext if !self.pretty && frame.ordinal < frame.length && frame.ordinal == 0 => 0,
                 _ => 1,
             };
             return Ok(RetirementDemand { copy_bytes, depth: 1, ..Default::default() });
@@ -601,20 +705,26 @@ impl ArtifactCanonicalJsonTreeCursor {
                 self.frames.push_reserved(frame).unwrap_or_else(|_| unreachable!("canonical frontier reserved its exact native slot"));
                 progress.copied_bytes = demand.copy_bytes;
             }
-        } else if let Some(frame) = self.frames.last_mut() {
+        } else if !self.frames.is_empty() {
+            let depth = self.frames.len();
+            let frame = self.frames.last_mut().unwrap();
             if self.closing || frame.phase == Phase::Complete {
                 if frame.owner.terminal_is_empty() { pay_traversal(effect)?; drop(self.frames.pop().unwrap()); progress.copied_bytes = demand.copy_bytes; }
                 else { progress=settled(frame.owner.close_step(demand.copy_bytes,effect))?.0.progress(); }
             } else {
-                let child_pending = frame.child_pending();
+                let child_pending = frame.child_pending(self.pretty);
                 let work = if child_pending {
                     retained_alias_work_demand(frame.owner.borrow()?)?.checked_add(1).ok_or_else(|| refusal("canonical child traversal work overflow"))?
                 } else { 1 };
                 if effect.remaining_work_units()? < work { return Ok(pending()); }
-                if let Some(written_bytes) = flat_run(frame, output, work, effect)? {
+                if self.pretty { if let Some((written_bytes,copied_bytes))=pretty_run(frame,depth,self.f64_words,output,effect)? {
+                    progress.copied_bytes=copied_bytes;
+                    return Ok(ArtifactCanonicalJsonTreeStep{ownership:RetainedCloneStep::Progress(progress),written_bytes});
+                }}
+                if !self.pretty { if let Some(written_bytes) = flat_run(frame, output, work, effect)? {
                     progress.copied_bytes = written_bytes;
                     return Ok(ArtifactCanonicalJsonTreeStep { ownership: RetainedCloneStep::Progress(progress), written_bytes });
-                }
+                }}
                 if output.is_empty() && frame.phase != Phase::Inspect && !child_pending { return Ok(pending()); }
                 pay_traversal(effect)?;
                 let byte = match frame.phase {
@@ -625,6 +735,16 @@ impl ArtifactCanonicalJsonTreeCursor {
                             Node::Array(length) => { frame.length = length; frame.phase = Phase::ArrayStart; }
                             Node::Object(length) => { frame.length = length; frame.phase = Phase::ObjectStart; }
                             Node::String(_) | Node::Text(_) => frame.phase = Phase::Text,
+                            Node::F64(value) if self.f64_words => {
+                                let hex = b"0123456789abcdef";
+                                let bits = value.to_bits();
+                                frame.scalar.bytes[0] = b'"';
+                                for index in 0..16 { frame.scalar.bytes[index + 1] = hex[((bits >> ((15 - index) * 4)) & 15) as usize]; }
+                                frame.scalar.bytes[17] = b'"';
+                                frame.scalar.length = 18;
+                                progress.copied_bytes = 18;
+                                frame.phase = Phase::WordStart;
+                            }
                             scalar => { progress = frame.scalar.write_node(scalar)?; frame.phase = Phase::Scalar; }
                         }
                         None
@@ -652,12 +772,13 @@ impl ArtifactCanonicalJsonTreeCursor {
                         if frame.text.phase == 3 { frame.phase = Phase::Complete; }
                         byte
                     }
-                    Phase::ArrayStart => { frame.phase = Phase::ArrayNext; Some(b'[') }
-                    Phase::ArrayNext => { if frame.ordinal == frame.length { frame.phase = Phase::Complete; Some(b']') } else { frame.phase = Phase::ArrayChild; Some(b',') } }
+                    Phase::ArrayStart => { if self.pretty && frame.length != 0 { frame.pretty_line(depth, Phase::ArrayChild)?; } else { frame.phase = Phase::ArrayNext; } Some(b'[') }
+                    Phase::ArrayNext => { if frame.ordinal == frame.length { if self.pretty && frame.length != 0 { frame.pretty_line(depth - 1, Phase::ArrayEnd)?; None } else { frame.phase = Phase::Complete; Some(b']') } } else { if self.pretty { frame.pretty_line(depth, Phase::ArrayChild)?; } else { frame.phase = Phase::ArrayChild; } Some(b',') } }
+                    Phase::ArrayEnd => { frame.phase = Phase::Complete; Some(b']') }
                     Phase::ObjectStart => { frame.phase = Phase::ObjectNext; Some(b'{') }
                     Phase::ObjectNext => {
-                        if frame.ordinal == frame.length { frame.phase = Phase::Complete; Some(b'}') }
-                        else { frame.phase = Phase::ObjectKey; frame.text = TextState::default(); if frame.ordinal != 0 { Some(b',') } else { None } }
+                        if frame.ordinal == frame.length { if self.pretty && frame.length != 0 { frame.pretty_line(depth - 1, Phase::ObjectEnd)?; None } else { frame.phase = Phase::Complete; Some(b'}') } }
+                        else { frame.text = TextState::default(); if self.pretty { frame.pretty_line(depth, Phase::ObjectKey)?; } else { frame.phase = Phase::ObjectKey; } if frame.ordinal != 0 { Some(b',') } else { None } }
                     }
                     Phase::ObjectKey => {
                         let reference = frame.owner.borrow()?;
@@ -666,7 +787,14 @@ impl ArtifactCanonicalJsonTreeCursor {
                         if frame.text.phase == 3 { frame.phase = Phase::ObjectColon; }
                         byte
                     }
-                    Phase::ObjectColon => { frame.phase = Phase::ObjectChild; Some(b':') }
+                    Phase::ObjectColon => { frame.phase = if self.pretty { Phase::ObjectColonSpace } else { Phase::ObjectChild }; Some(b':') }
+                    Phase::ObjectColonSpace => { frame.phase = Phase::ObjectChild; Some(b' ') }
+                    Phase::ObjectEnd => { frame.phase = Phase::Complete; Some(b'}') }
+                    Phase::PrettyLine => { frame.phase = if frame.indent == 0 { frame.indent_target } else { Phase::PrettyIndent }; Some(b'\n') }
+                    Phase::PrettyIndent => { frame.indent -= 1; if frame.indent == 0 { frame.phase = frame.indent_target; } Some(b' ') }
+                    Phase::WordStart => { frame.pretty_line(depth, Phase::WordKey)?; Some(b'{') }
+                    Phase::WordKey => { let byte = b"\"bits\": "[frame.offset]; frame.offset += 1; if frame.offset == 8 { frame.offset = 0; frame.phase = Phase::WordValue; } Some(byte) }
+                    Phase::WordValue => { let byte = frame.scalar.bytes[frame.offset]; frame.offset += 1; if frame.offset == frame.scalar.length { frame.pretty_line(depth - 1, Phase::ObjectEnd)?; } Some(byte) }
                     _ => return Err(refusal("canonical native traversal phase is invalid")),
                 };
                 if demand.copy_bytes == 1 && progress.copied_bytes == 0 { progress.copied_bytes = 1; }

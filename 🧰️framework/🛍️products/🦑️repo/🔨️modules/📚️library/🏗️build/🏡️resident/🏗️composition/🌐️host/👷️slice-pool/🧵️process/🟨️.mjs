@@ -24,15 +24,16 @@ export function workerCauseV1(text){
 /** 📦 Why the result travels as a file: measured on generated graphs, JSON over the IPC pipe cost 0.9 s for 50 MB, 4 s for 200 MB and 43 s (2 GB peak in both processes) for 600 MB; stringifying into a file in the child and parsing it in the service cost 0.9 s, 2.9 s and 9.5 s.
  * 🚀 Starts the load script at `url` as a process with the request in its environment and an IPC channel; answers a `Worker`-shaped handle (`on("message"|"error"|"exit")`, `pid`, `terminate()`). */
 export function createProcessWorkerV1(url,data,env,{spawn=fork,graceMilliseconds=SLICE_GRACE_MILLISECONDS_V1,platform=process.platform}={}){
- const spool=createScratchDirectoryV1("slice");
+ const root=typeof data?.root==="string"&&data.root!==""?data.root:undefined,spool=createScratchDirectoryV1("slice",root===undefined?{}:{root});
  let child;
- try{child=spawn(url instanceof URL?fileURLToPath(url):String(url),[],{execPath:process.execPath,env:{...env,[SLICE_REQUEST_VARIABLE_V1]:JSON.stringify(data),[SLICE_SPOOL_VARIABLE_V1]:spool},detached:platform!=="win32",windowsHide:true,stdio:["ignore","ignore","pipe","ipc"]});}catch(error){removeScratchDirectoryV1(spool);throw error;}
+ try{child=spawn(url instanceof URL?fileURLToPath(url):String(url),[],{execPath:process.execPath,...root===undefined?{}:{cwd:root},env:{...env,[SLICE_REQUEST_VARIABLE_V1]:JSON.stringify(data),[SLICE_SPOOL_VARIABLE_V1]:spool},detached:platform!=="win32",windowsHide:true,stdio:["ignore","ignore","pipe","ipc"]});}catch(error){removeScratchDirectoryV1(spool);throw error;}
  const pending=new Set();
  let tail="";
  child.stderr?.on("data",chunk=>{try{process.stderr.write(chunk);}catch{}tail=(tail+chunk.toString("utf8")).slice(-STDERR_TAIL_CHARACTERS_V1);});
  let exited=child.exitCode!==null||child.signalCode!==null;
  const gone=new Promise(resolve=>{if(exited)resolve();else child.once("exit",()=>{exited=true;resolve();});});
- void gone.then(()=>Promise.allSettled([...pending])).then(()=>removeScratchDirectoryV1(spool));
+ const closed=new Promise(resolve=>child.once("close",resolve)),disconnected=new Promise(resolve=>child.once("disconnect",resolve)),drained=Promise.race([closed,disconnected]);
+ void gone.then(()=>drained).then(()=>Promise.allSettled([...pending])).then(()=>removeScratchDirectoryV1(spool));
  return{
   pid:child.pid,
   stderrTail:()=>tail,
@@ -44,7 +45,7 @@ export function createProcessWorkerV1(url,data,env,{spawn=fork,graceMilliseconds
     const reading=readFile(graphFile,"utf8").then(text=>listener({...rest,graph:JSON.parse(text)}),error=>listener({type:"error",message:"Slice result unreadable: "+String(error?.message??error)}));
     pending.add(reading);void reading.finally(()=>pending.delete(reading));
    });
-   else if(event==="exit")child.on("exit",(code,signal)=>{void Promise.race([new Promise(done=>child.once("close",done)),new Promise(done=>setTimeout(done,STDERR_DRAIN_MILLISECONDS_V1).unref?.())]).then(()=>Promise.allSettled([...pending])).then(()=>listener(code,signal));});
+   else if(event==="exit")child.on("exit",(code,signal)=>{const stderr=Promise.race([closed,new Promise(done=>setTimeout(done,STDERR_DRAIN_MILLISECONDS_V1).unref?.())]);void Promise.all([drained,stderr]).then(()=>Promise.allSettled([...pending])).then(()=>listener(code,signal));});
    else child.on(event==="error"?event:"never",listener);
   },
   /** 🛑 SIGINT to the group, SIGKILL after the grace period whether or not the process answered; resolves when the process is gone. */

@@ -28,6 +28,12 @@ pub struct Process3dConfig {
     pub contributions_json: String,
     #[state(config)]
     pub resolved_up_to: Option<usize>,
+    #[state(config)]
+    pub utility_request_window_id: String,
+    #[state(config)]
+    pub utility_request: String,
+    #[state(config)]
+    pub utility_request_revision: u32,
 }
 
 //#region 🔖️AppSchemaDescriptor

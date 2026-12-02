@@ -11,6 +11,7 @@ import{wantedServerPolicyV1}from"../../../../../🪪️graph-state/🙋️wanted
 import schema from"../../../../../🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json"with{type:"json"};
 import{queuedGraphRebuildDecisionV1}from"../../../🕸️graph/🔭️read/⏳️wait/📜️script.ts";
 import type{ReadMemorySampleV1}from"../../../🕸️graph/🔬️stall/🌳️tree/🟦️.ts";
+import{servicePriorityV1}from"../../../🪜️priority/🟦️.ts";
 import{adoptGraphReadV1,GRAPH_READ_FILES_V1,inferGraphReadV1,liveGraphReadV1,rotateGraphReadLogV1}from"../../../🕸️graph/🔭️read/🟦️.ts";
 
 /** 🔭️ Contract: a graph read is never thrown away for a code change. It runs under a detached runner with a record, a log and a watch file; the process that started it, the build agent or a launcher that restarts for new code may die at any moment, the next process attaches to the same read, tells nothing twice and never starts a second read for the generation; a runner nobody watches stops its read after the orphan time; a read that ended while nobody watched is answered from its record; a read that crashed is not attached to, the next one starts anew. */
@@ -113,6 +114,14 @@ test("the record the runner writes has the shape of the schema while the read ru
  process.kill(running.runner,"SIGTERM");
  await until("the record shows the end",()=>recordOf(directory)?.status!==null&&recordOf(directory)?.status!==undefined);
  const ended=recordOf(directory)!;expect(ended.status).toBe(130);expect(ended.endedMs).toBeGreaterThan(0);expect(readFileSync(repo.starts,"utf8")).toContain("interrupted");
+});
+
+test("the read runs in the background class of the priority table, so every child it starts gives way to the landing train and to interactive builds",async()=>{
+ const repo=fake("nice",'echo "nice=$(ps -o nice= -p $$ | tr -d \' \')" >&2\nexit 0'),directory=temp("nice-dir");
+ const result=await inferGraphReadV1(input(repo,directory,{reason:"refresh"}));
+ expect(result.ok).toBe(true);
+ const nice=Number(/nice=(-?\d+)/u.exec(readFileSync(join(directory,GRAPH_READ_FILES_V1.log),"utf8"))?.[1]);
+ expect(nice).toBeGreaterThanOrEqual(servicePriorityV1.classes.background.nice);
 });
 
 test("the read gets the environment of the server and the arguments `show projects`, and its output reaches the log in order",async()=>{

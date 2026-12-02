@@ -62,6 +62,11 @@
   "minCanvasPixels": 200
  },
  {
+  "name": "D5b the navbar picker follows the action-form load and selects Drilled Plate",
+  "js": "(async()=>{const h=window.__h;const p=document.querySelector('[role=combobox][aria-label=Example]').innerText.trim();h.ok(p==='Drilled Plate','picker '+p);return p})()",
+  "settleMs": 300
+ },
+ {
   "name": "D6 Set Active Example Timber Beam Joinery loads the demo document",
   "js": "(async()=>{const h=window.__h;await h.form('Set Active Example…');await h.pick('Timber Beam Joinery');await h.exec();return 'requested'})()",
   "settleMs": 300
@@ -88,20 +93,25 @@
   "minCanvasPixels": 200
  },
  {
+  "name": "D9b the navbar picker follows the action-form load: it shows Concrete Forest",
+  "js": "(async()=>{const h=window.__h;const p=document.querySelector('[role=combobox][aria-label=Example]').innerText.trim();h.ok(p==='Concrete Forest','picker '+p);return p})()",
+  "settleMs": 300
+ },
+ {
   "name": "D10 navbar picker opens",
   "js": "(async()=>{const h=window.__h;return 'o'})()",
   "settleMs": 1000,
   "pointer": "(async()=>{const e=document.querySelector('[role=combobox][aria-label=Example]');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
  },
  {
-  "name": "D11 navbar picker Demo",
+  "name": "D11 navbar picker Concrete Forest",
   "js": "(async()=>{const h=window.__h;return 'p'})()",
   "settleMs": 1000,
-  "pointer": "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=option]')].find(e=>e.innerText.trim()===\"Demo\"),8000,'option Demo');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+  "pointer": "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=option]')].find(e=>e.innerText.trim()===\"Concrete Forest\"),8000,'option Concrete Forest');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
  },
  {
-  "name": "D12 navbar Demo loads the timber document",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')),'timeout waiting for demo: '+h.json(d));h.ok(d.picker==='Demo'&&d.rows.includes('Timber Beam')&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3,'demo '+h.json(d));return h.json(d)})()",
+  "name": "D12 navbar Concrete Forest loads the forest document",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left')),'timeout waiting for forest: '+h.json(d));h.ok(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left'),'forest '+h.json(d));return h.json(d)})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true,
@@ -114,14 +124,14 @@
   "pointer": "(async()=>{const e=document.querySelector('[role=combobox][aria-label=Example]');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
  },
  {
-  "name": "D14 navbar picker Concrete Forest",
+  "name": "D14 navbar picker Demo",
   "js": "(async()=>{const h=window.__h;return 'p'})()",
   "settleMs": 1000,
-  "pointer": "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=option]')].find(e=>e.innerText.trim()===\"Concrete Forest\"),8000,'option Concrete Forest');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+  "pointer": "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=option]')].find(e=>e.innerText.trim()===\"Demo\"),8000,'option Demo');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
  },
  {
-  "name": "D15 navbar Concrete Forest loads the forest document",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left')),'timeout waiting for forest: '+h.json(d));h.ok(d.picker==='Concrete Forest'&&d.rows.includes('Hexagonal Cut Concrete Forest Left')&&d.steps.n===7,'forest '+h.json(d));return h.json(d)})()",
+  "name": "D15 navbar Demo loads the timber document",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')),'timeout waiting for demo: '+h.json(d));h.ok(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam'),'demo '+h.json(d));return h.json(d)})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true,

@@ -9,6 +9,7 @@
         "maximumDepth": 64,
         "maximumRecordBytes": 33554432,
         "batchEntries": 64,
+        "payloadBatchEntries": 1024,
         "recordRescans": 8,
         "recordRescanMilliseconds": 25
       }

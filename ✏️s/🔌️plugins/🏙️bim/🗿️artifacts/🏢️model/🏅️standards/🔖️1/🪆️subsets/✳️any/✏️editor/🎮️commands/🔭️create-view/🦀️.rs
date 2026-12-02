@@ -195,11 +195,11 @@ pub fn handle(payload: &CreateView, doc: &ArtifactView<'_, ModelSnapshot>, _cfg:
     let mut emit = Emit::mutations(mutations);
     if let Some((kind, id)) = made.first() {
         emit.effects.push(select_effect(BIM_ELEMENT_DOMAIN, &[("view".to_string(), id.clone())], "replace"));
-        if let Some(view) = ctx.view.clone() {
+        if let Some(view) = ctx.view {
             if kind.is_plan() && ctx.window_kind == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID {
-                emit.window_config_mutations.push(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::addressed(&view, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig { view: id.clone(), framed: false, ..ctx.plan.clone() })?);
+                emit.window_config_mutations.push(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::addressed(view, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig { view: id.clone(), framed: false, ..ctx.plan.clone() })?);
             } else if kind.is_vertical() && ctx.window_kind == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID {
-                emit.window_config_mutations.push(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::addressed(&view, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig { view: id.clone(), framed: false, ..ctx.section.clone() })?);
+                emit.window_config_mutations.push(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::addressed(view, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig { view: id.clone(), framed: false, ..ctx.section.clone() })?);
             }
         }
     }

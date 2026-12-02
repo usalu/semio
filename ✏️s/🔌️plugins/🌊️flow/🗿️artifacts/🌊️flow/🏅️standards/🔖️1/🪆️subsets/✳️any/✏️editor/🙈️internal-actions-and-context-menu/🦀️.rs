@@ -34,7 +34,7 @@ pub(super) fn flow_context_menu_items(registry: &AppActionRegistry, source: &dyn
             menu = menu
                 .item(ContextMenuItemSpec { id: "add-node".into(), label: Some(labels.add_node.into()), icon: Some("plus".into()), action: Some("openSpotlight".into()), ..Default::default() })
                 .action("selectAll")
-                .group("transform", |m| m.action("reorganize"));
+                .group("transform", |m| m.command("reorganize"));
         }
         if let Some(node_id) = hit_node {
             menu = menu.group("actions", |m| {

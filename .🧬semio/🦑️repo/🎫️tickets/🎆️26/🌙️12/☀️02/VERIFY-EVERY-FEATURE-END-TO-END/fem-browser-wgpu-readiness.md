@@ -1,0 +1,51 @@
+# FEM Browser WGPU Readiness
+
+Chromium's successful Vulkan/WebGPU capability probe establishes browser adapter availability; it does not load or execute the Rust WGPU renderer or FEM plugin.
+
+The Vite artifact reader names the renderer owner `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🦀️rust`. `rendererWasmPublicationV1` hashes that owner and maps the prototype product to `C:/semio/.cache/b/p/m/renderer/513017abe154c7333be5/prototype/wasm`, with owner `wgpu-renderer:prototype`. That directory and its parent `renderer` were absent at inspection. Vite maps `/renderer-modules/wgpu` to this product; the dev entry selects `bootFrameworkOsWgpu` only for renderer `wgpu`. No matching renderer or WGPU Wasm filename was found in the bounded named `J:/t/codex-wgpu-fem/debug` and `J:/t/codex-fem-camera` search. The prior WGPU Windows test executable was incomplete after link stalls. These observations do not cover every external cache.
+
+The smallest proper declared browser entry is `repo run @semio-tech/framework-os-dev:dev-fem2d-wgpu-prototype --lang=en` (or `dev-fem3d-wgpu-prototype`), with its generated activation dependency. The parity URL builder uses `http://127.0.0.1:<port>/?plugin=fem2d` (or `fem3d`); Vite defaults to port 6066 unless configured. It must provision the renderer publication and selected WGPU activation, then exercise the mounted FEM UI and actual rendered output. The currently available React FEM sessions and their component do not establish that WGPU product is present. No build or browser was started during this audit.
+
+## Local Rust browser build
+
+The pinned Rust toolchain has its `wasm32-unknown-unknown` target, and the repository tool's wasm-bindgen version 0.2.129 matches Cargo.lock. The locally issued profile data come from the production browser-canvas prototype policy. The corresponding locked offline native fallback started building `semio-renderer-wgpu-component` from the root workspace on J:. The build has yet to emit the browser renderer. [Profile input](fem-browser-renderer-profile.ts)
+
+The normal FEM Vite entry started in WGPU mode on loopback. A separate ticket preview serves the final staged FEM component and is prepared to serve the renderer's real wasm-bindgen outputs. Its direct and proxied WebSockets negotiated `semio.stream-mux.v1`, and the proxy refused the deliberately mismatched origin. This checks transport before renderer staging. The browser smoke probe waits for the real Worker readiness beacon and checks native frame draws, semantic nodes and accepted World3d windows. [Preview transport](fem-preview-mux-handshake.mjs) [Browser probe](fem-browser-wgpu-smoke.mjs)
+
+## Browser Startup and Worker Build
+
+The first Chromium run failed with HTTP 500 because the shared OS dev entry eagerly resolved React host ports and their Surface WASM package while starting WGPU. Resolving host ports within the React branch let the WGPU browser start its frame Worker. The next run reached the Worker request, but the Vite SPA fallback responded `200 text/html` to a nonexistent source-relative route. The OS dev WGPU entry now selects the published frame Worker URL and its Vite configuration mounts the frame Worker and compiler artifact directories. The direct Vite renderer route now returns 404 while its publication is absent.
+
+The canonical frame Worker producer initially rejected the workspace because its closed browser imports omitted the WGPU operation document loader. The closure check independently identified one new module and two missing Nx named inputs. The repository script wrapper returned `Original parent Script process invocation required` when run directly. Invoking its owned closure and frame Worker generator functions through the repo Bun tool refreshed the taxonomy, project inputs and Worker. The exact closure check, canonical frame Worker comparison and credential-carrier census then passed.
+
+The Chromium Vulkan preflight replay received `200 text/javascript` at `/🎞️frame-worker.js/🟨️.js`, requested the renderer module and made zero React host port requests. The browser's HTTP response bytes matched the schema-owned frame Worker SHA-256 `26974bdf707484da988e136e3ab2447323d5be7a7e7d759632bd89988e431d57`. Full FEM WGPU frame and interaction verification still awaits the renderer compiler output. [Canonical Worker probe](fem-browser-frame-worker.ts) [Browser preflight](fem-browser-wgpu-smoke.mjs)
+
+## Runtime Asset Availability
+
+The direct Vite and proxy routes agreed on HTTP 200 and nonzero lengths for all five compiler fonts, MapLabelSans and the icon catalogue. The guest font Pack also responded on both routes with 8,757,072 bytes. This HTTP check precedes the renderer's asset decoding and installation.
+
+## Compiled Renderer
+
+The locked Rust browser build finished successfully and emitted 116,733,318 bytes with SHA-256 `6fd3f65722720c99eda066f6158eaad6a6f31d794e229ccdfceff626fcf7cdcd`. The pinned wasm-bindgen generated a 196,432-byte JavaScript module and a 135,389,273-byte Wasm module. They are staged together at the expected renderer URLs under the ticket proxy. These are freshly built artifacts from the actual Rust renderer. Browser frame validation is running separately.
+
+The first full browser attempt fetched both renderer artifacts with HTTP 200 and reached FEM package admission in the frame Worker. The local FEM archive replay staging has no managed per-component provenance receipt and deliberately responds 404 at that URL. The WGPU Worker refused the missing receipt. The next replay forwards the complete repository-issued FEM prototype package at SHA-256 `ab5449a29bb1148e044108270549516367b2ba755b08ae8d8bb5c5c4482d569c`, which is an older build than the final local React replay. A separate managed iterate command requests a fresh issued package. [FEM preview input](fem-preview.ts)
+
+The issued guest opened the engine and reported `fem3d` readiness on its embedded root div. The full-page Vite runner now opts into existing page bindings, so the same real browser publishes readiness on `html`, exposes the canvas introspection interface and installs the interactive job port. Embedded mounts keep their root-scoped bindings by default.
+
+The issued guest then hit `worker-frame-failed: world3d typed snapshot apply faulted` after page readiness. The real trace showed two box/cone mesh definitions and live Model and Results lanes. The Model supplied 65,401 instance bytes with 21 pages; Results supplied 71,055 instance bytes. The last visible snapshot diagnostic was the Model authority at page zero with no prior fault. The renderer quarantined the surface before the model mesh was accepted. This failure reproduces with and without diagnostics. A warm renderer rebuild is running with an additional diagnostic that reports the exact terminal snapshot step and the renderer's retained-source census. The managed `repo run workspace:components --configuration=prototype --output=stream -- iterate fem` is scanning the owner graph for a fresh issued package. [Frame probe](fem-browser-wgpu-smoke.mjs)
+
+The first diagnostic rebuild exited before compilation. The shared workspace manifest acquired a `semio-os-store-replay-post` member during the earlier successful Cargo run, and the declared member's Cargo.toml was absent at the new transaction. Both root and Hub lockfiles now include the new package. The runnable previously compiled renderer is still staged.
+
+The snapshot receiver now clears the raw serialized lease before any lookup, so a guest cannot select a host-owned slot by presenting matching numeric fields. The geometry lanes still reach the renderer's bridge. The direct typed path retains its local lease. The detached renderer rebuild uses only exact canonical dependency identities and is compiling the live correction. [Snapshot authority regression](fem-wgpu-snapshot-authority.md) [Compiler verification](detached-compiler-verification.md)
+
+## FEM 2D and Standalone Server
+
+A separate FEM 2D Vite run selected the correct variant and reported readiness with two draw calls. A diagnostic replay showed the 2D Model and Results document headers before admission. The chrome ledger stayed empty and no Canvas2d content appeared. The empty shell graph registration counter describes NodeGraph. An earlier socket buffer error did not reproduce and the run did not establish the same failure cause as 3D. The renderer rebuild adds opt-in logs for accepted document starts, page progress and phase transitions. [2D diagnostics](fem-wgpu-2d-smoke.md)
+
+The canonical producers regenerated both standalone browser entry bundles. Manually opening the standalone server through the local tool requires the repository's issued script provider for its cache directory. This manual start refused the missing provider. The issued package can still be exercised through the running normal OS dev Vite entry and its verified local preview. [Standalone staging input](fem-wgpu-standalone.ts)
+
+## Rebuilt Browser Replay
+
+The repaired renderer linked twice to identical Wasm. Its staged browser SHA-256 is `84a6b724b8235a162a1ed247cbd9a7053243666644b6532ba4b70d0d6bf8c9fd`. The real 2D and 3D browsers started it with the existing issued FEM plugin. 2D admitted and painted the Model's three pages and Results' six pages through the per-window completion phase, but the chrome and visible canvas remained empty. The 3D trace now advanced into the renderer-owned mesh bridge and both document paint completions. The previous typed-snapshot fault did not occur. About 114 seconds after readiness, 3D faulted with `original-frame-failure: original native failure retained`. A passive Worker message probe is collecting the retained native failure payload. The current evidence does not establish a rendered frame or successful WGPU interaction. [Compiler outputs](detached-compiler-verification.md)
+
+The passive Worker probe captured the 3D fault payload. The roster had received its measured output while the original handback still owned a retirement shell. The renderer now drives that handback to completion before donating the roster. A separate 2D probe saw GPU work submitted as early as the 120-second sample and no canvas texture acquisition through 180 seconds. [Roster handback and 2D GPU trace](fem-wgpu-roster-handback.md)

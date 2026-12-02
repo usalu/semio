@@ -41,7 +41,7 @@ async fn gis_map_approval_committed_event_reaches_actor_frontier_and_public_chec
         pause: Some((publisher_entered.clone(), publisher_release.clone())),
     });
     let backend_witness = backend.clone();
-    let committer = Arc::new(GisRetainedCommitterV1::new(database.clone(), backend, ledger.clone(), publisher));
+    let committer = Arc::new(GisRetainedCommitterV1::new(database.clone(), backend, ledger.clone(), publisher).with_durable_source_policy(fixture_durable_source_policy(), || Some(1_000)));
     let committer_port: Arc<dyn GisMapApprovalCommitterV1> = committer.clone();
     let gate = Arc::new(tokio::sync::Mutex::new(()));
     let composed_children = base.composed_children(&GisMapInferenceBindingV1).expect("canonical fixed-three children");
@@ -66,7 +66,10 @@ async fn gis_map_approval_committed_event_reaches_actor_frontier_and_public_chec
         ingress: pure_ingress,
     };
     assert!(committer.validate_prepared_request(&pure_request).is_ok(), "the exact ledger/base tuple passes immutable admission before any owner reservation");
-    assert!(GisRetainedCommitterV1::preflight(&pure_request).is_ok(), "the exact fixed-three command passes pure GIS preflight before Store assembly");
+    let (retained_identity, _) = GisRetainedCommitterV1::preflight(&pure_request).expect("the exact fixed-three command passes pure GIS preflight before Store assembly");
+    assert_eq!(retained_identity.request_deadline_ms, Some(pure_request.deadline_ms));
+    let expired_request = GisMapApprovalCommitRequestV1 { deadline_ms: pure_request.now_ms, ..pure_request };
+    assert!(GisRetainedCommitterV1::preflight(&expired_request).is_err(), "an expired HTTP request never admits a resident Source");
     let wrong_ingress: Arc<dyn GisMapApprovalIngressAuthorityV1> =
         Arc::new(TestApprovalIngressAuthorityV1 { scope: scope.clone(), user_id: identity.user_id.clone(), session_id: identity.session_id.clone(), authorization_generation: identity.authorization_generation + 1, released: None });
     assert!(
@@ -95,7 +98,8 @@ async fn gis_map_approval_committed_event_reaches_actor_frontier_and_public_chec
         use directory::os_store::SpaceMember;
         let documents = committer.documents.lock().await;
         match documents.get(&document_key(&scope)) {
-            Some(RetainedGisMapDocumentStateV1::Publishing { owners, .. }) => {
+            Some(RetainedGisMapDocumentStateV1::Publishing { owners, identity: retained, .. }) => {
+                assert_eq!(retained.request_deadline_ms, Some(60_000));
                 let parent = owners.parent.as_ref().expect("retained parent Store");
                 let drawing = owners.drawing.as_ref().expect("retained drawing Store");
                 let value = owners.value.as_ref().expect("retained value Store");
@@ -133,7 +137,7 @@ async fn gis_map_approval_committed_event_reaches_actor_frontier_and_public_chec
         command: command.as_slice(),
         base: &base,
         base_frontier: &base.frontier,
-        deadline_ms: 60_000,
+        deadline_ms: 61_000,
         now_ms: 1_006,
         document_write: gate.clone(),
         ingress: retry_ingress,
@@ -142,6 +146,11 @@ async fn gis_map_approval_committed_event_reaches_actor_frontier_and_public_chec
     tokio::select! {
         _ = publisher_entered.notified() => {}
         _ = &mut retry => panic!("fresh retry completed before the retained publisher pause"),
+    }
+    {
+        let documents = committer.documents.lock().await;
+        let Some(RetainedGisMapDocumentStateV1::Publishing { identity: retained, .. }) = documents.get(&document_key(&scope)) else { panic!("retry retains the admitted publication") };
+        assert_eq!(retained.request_deadline_ms, Some(60_000), "a matching retry cannot extend the admitted request deadline");
     }
     let mut close = Box::pin(committer.close());
     let close_wake = Arc::new(ApprovalPollWakeV1 { ready: std::sync::atomic::AtomicBool::new(true) });

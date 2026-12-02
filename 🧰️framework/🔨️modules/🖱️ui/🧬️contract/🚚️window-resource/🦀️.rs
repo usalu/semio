@@ -2,8 +2,15 @@
 
 pub const WINDOW_RESOURCE_PAGE_BYTES: usize = 128 * 1024;
 pub const WINDOW_RESOURCE_MAX_BYTES: usize = 4 * 1024 * 1024;
+pub const WINDOW_RESOURCE_SCENE_SUPPORT_KEY: &str = "framework.resource.scene.v1";
+pub const WINDOW_RESOURCE_REQUEST_ACTION_ID: &str = "setWindowResourcePage";
+pub const WINDOW_RESOURCE_REQUEST_OWNER_ARG: &str = "ownerKey";
 const PREFIX: &str = "framework.resource.v1.";
 const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+
+fn positive_decimal(text: &str) -> Option<u32> {
+    (!text.starts_with('0') && text.bytes().all(|byte| byte.is_ascii_digit())).then(|| text.parse().ok()).flatten()
+}
 
 fn hash_from(mut hash: u64, source: &[u8]) -> u64 {
     for byte in source {
@@ -47,6 +54,14 @@ impl WindowResource {
     pub fn request_key(self) -> String {
         format!("{PREFIX}{:016x}.{:016x}.{}", self.owner, self.digest, self.bytes)
     }
+
+    /// 📬️ Parses a resource address before the requested page is chosen.
+    pub fn parse_request_key(key: &str) -> Option<Self> {
+        let mut fields = key.strip_prefix(PREFIX)?.split('.');
+        let hex = |text: &str| (text.len() == 16 && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))).then(|| u64::from_str_radix(text, 16).ok()).flatten();
+        let resource = Self { owner: hex(fields.next()?)?, digest: hex(fields.next()?)?, bytes: positive_decimal(fields.next()?)? };
+        (fields.next().is_none() && resource.bytes as usize <= WINDOW_RESOURCE_MAX_BYTES).then_some(resource)
+    }
 }
 
 /// 📄️ Identifies one one-based page of an owned resource.
@@ -62,12 +77,10 @@ impl WindowResourcePage {
     }
 
     pub fn parse(key: &str) -> Option<Self> {
-        let mut fields = key.strip_prefix(PREFIX)?.split('.');
-        let hex = |text: &str| (text.len() == 16 && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))).then(|| u64::from_str_radix(text, 16).ok()).flatten();
-        let decimal = |text: &str| (!text.starts_with('0') && text.bytes().all(|b| b.is_ascii_digit())).then(|| text.parse::<u32>().ok()).flatten();
-        let resource = WindowResource { owner: hex(fields.next()?)?, digest: hex(fields.next()?)?, bytes: decimal(fields.next()?)? };
-        let index = decimal(fields.next()?)?;
-        (fields.next().is_none() && resource.bytes as usize <= WINDOW_RESOURCE_MAX_BYTES && index <= resource.pages()).then_some(Self { resource, index })
+        let (key, index) = key.rsplit_once('.')?;
+        let resource = WindowResource::parse_request_key(key)?;
+        let index = positive_decimal(index)?;
+        (index <= resource.pages()).then_some(Self { resource, index })
     }
 
     /// ✂️ Borrows one page without cutting a UTF-8 scalar.
@@ -99,23 +112,21 @@ pub enum WindowResourceRefusal {
 
 /// 📥️ Retains only the contiguous pages of one exact resource until completion.
 pub struct WindowResourceReader {
-    resource: WindowResource,
-    next: u32,
-    hash: u64,
+    witness: WindowResourceWitness,
     source: String,
 }
 
 impl WindowResourceReader {
     pub fn new(resource: WindowResource) -> Self {
-        Self { resource, next: 1, hash: OFFSET, source: String::new() }
+        Self { witness: WindowResourceWitness::new(resource), source: String::new() }
     }
 
     pub fn resource(&self) -> WindowResource {
-        self.resource
+        self.witness.resource
     }
 
     pub fn next(&self) -> Option<u32> {
-        (self.next <= self.resource.pages()).then_some(self.next)
+        self.witness.next()
     }
 
     pub fn completed_bytes(&self) -> usize {
@@ -123,31 +134,11 @@ impl WindowResourceReader {
     }
 
     pub fn accept(&mut self, page: WindowResourcePage, text: &str) -> Result<(), WindowResourceRefusal> {
-        use WindowResourceRefusal::*;
-
-        if page.resource != self.resource {
-            return Err(Authority);
-        }
-        if self.next() != Some(page.index) {
-            return Err(Sequence);
-        }
-        if self.resource.bytes as usize > WINDOW_RESOURCE_MAX_BYTES || text.is_empty() {
-            return Err(Extent);
-        }
-        let end = self.source.len().checked_add(text.len()).ok_or(Extent)?;
-        let expected = (page.index as usize * WINDOW_RESOURCE_PAGE_BYTES).min(self.resource.bytes as usize);
-        let terminal = page.index == self.resource.pages();
-        if end > expected || end < expected.saturating_sub(if terminal { 0 } else { 3 }) {
-            return Err(Extent);
-        }
-        let hash = hash_from(self.hash, text.as_bytes());
-        if terminal && hash != self.resource.digest {
-            return Err(Digest);
-        }
-        self.source.try_reserve(text.len()).map_err(|_| Capacity)?;
+        let mut witness = self.witness;
+        witness.accept(page, text)?;
+        self.source.try_reserve(text.len()).map_err(|_| WindowResourceRefusal::Capacity)?;
         self.source.push_str(text);
-        self.hash = hash;
-        self.next += 1;
+        self.witness = witness;
         Ok(())
     }
 
@@ -155,3 +146,72 @@ impl WindowResourceReader {
         self.next().is_none().then_some(self.source.as_str())
     }
 }
+
+/// 🧮️ Verifies ordered resource pages without owning their allocated storage.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct WindowResourceWitness {
+    resource: WindowResource,
+    next: u32,
+    hash: u64,
+    bytes: usize,
+}
+
+impl WindowResourceWitness {
+    pub fn new(resource: WindowResource) -> Self {
+        Self { resource, next: 1, hash: OFFSET, bytes: 0 }
+    }
+
+    pub fn next(&self) -> Option<u32> {
+        (self.next <= self.resource.pages()).then_some(self.next)
+    }
+
+    pub fn accept(&mut self, page: WindowResourcePage, text: &str) -> Result<(), WindowResourceRefusal> {
+        let mut pending = self.begin(page)?;
+        pending.append(text)?;
+        pending.finish(self)
+    }
+
+    pub fn begin(&self, page: WindowResourcePage) -> Result<WindowResourcePageWitness, WindowResourceRefusal> {
+        use WindowResourceRefusal::*;
+        if page.resource != self.resource { return Err(Authority); }
+        if self.next() != Some(page.index) { return Err(Sequence); }
+        if self.resource.bytes as usize > WINDOW_RESOURCE_MAX_BYTES { return Err(Extent); }
+        let expected = (page.index as usize * WINDOW_RESOURCE_PAGE_BYTES).min(self.resource.bytes as usize);
+        Ok(WindowResourcePageWitness { initial: *self, hash: self.hash, end: self.bytes, expected })
+    }
+}
+
+/// 🧾️ Folds bounded UTF-8 chunks into a page that can commit once at its original position.
+pub struct WindowResourcePageWitness {
+    initial: WindowResourceWitness,
+    hash: u64,
+    end: usize,
+    expected: usize,
+}
+
+impl WindowResourcePageWitness {
+    pub fn append(&mut self, text: &str) -> Result<(), WindowResourceRefusal> {
+        let end = self.end.checked_add(text.len()).ok_or(WindowResourceRefusal::Extent)?;
+        if end > self.expected { return Err(WindowResourceRefusal::Extent); }
+        self.hash = hash_from(self.hash, text.as_bytes());
+        self.end = end;
+        Ok(())
+    }
+
+    pub fn finish(self, witness: &mut WindowResourceWitness) -> Result<(), WindowResourceRefusal> {
+        use WindowResourceRefusal::*;
+        if witness.resource != self.initial.resource { return Err(Authority); }
+        if *witness != self.initial { return Err(Sequence); }
+        let terminal = witness.next == witness.resource.pages();
+        if self.end == witness.bytes || self.end < self.expected.saturating_sub(if terminal { 0 } else { 3 }) { return Err(Extent); }
+        if terminal && self.hash != witness.resource.digest { return Err(Digest); }
+        witness.bytes = self.end;
+        witness.hash = self.hash;
+        witness.next += 1;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

@@ -128,7 +128,9 @@ function renderFields(node: Node, scope: RustScope, skip: (key: string, member: 
 /** 📝️ The generated struct of a leaf payload (the leaf template), or `undefined` when a property has no derivable Rust type. */
 export function renderLeafStruct(module: SchemaModule, index: ReadonlyMap<string, SchemaModule>): string | undefined {
   const fields = renderFields(module.schema, { module, index }, (key, member) => key === "mutation" && member.const !== undefined);
-  return fields === undefined ? undefined : [...LEAF_ATTRIBUTES, `pub struct ${module.schema.title} {`, ...fields, "}"].join("\n");
+  const derives = stringList(module.schema["x-semio-rust"]?.derive);
+  const attributes = derives.length === 0 ? LEAF_ATTRIBUTES : [`#[derive(${derives.join(", ")})]`, ...LEAF_ATTRIBUTES.slice(1)];
+  return fields === undefined ? undefined : [...attributes, `pub struct ${module.schema.title} {`, ...fields, "}"].join("\n");
 }
 
 /** 📸️ A snapshot module (or a folder below it): its records are document state and never derive `Default`, unlike diff patches and inference roots whose empty value means "no change". */

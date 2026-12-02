@@ -1,0 +1,3 @@
+{
+  "expected": ["short-depth-denied", "short-release-denied", "exact-progress", "ready", "consumed"]
+}

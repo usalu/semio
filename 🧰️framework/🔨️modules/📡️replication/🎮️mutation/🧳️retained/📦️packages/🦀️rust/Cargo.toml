@@ -25,6 +25,10 @@ path = "🦀️.rs"
 name = "original-diagnostic"
 path = "../../⚠️diagnostic/🧪️tests/owning.rs"
 
+[[test]]
+name = "original-work-grant"
+path = "../../🧪️tests/work-grant.rs"
+
 [dependencies]
 semio-framework-replication-retained-key = { path = "../../🔎️key/📦️packages/🦀️rust" }
 semio-framework-value-factory = { path = "../../../../../🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }

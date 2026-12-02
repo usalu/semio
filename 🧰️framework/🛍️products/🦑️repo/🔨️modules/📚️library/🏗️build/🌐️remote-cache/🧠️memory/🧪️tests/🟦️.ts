@@ -1,0 +1,154 @@
+import {expect,test} from "bun:test";
+import {join} from "node:path";
+import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {createRemoteCacheBufferBudgetV1,createRemoteCacheMemoryGovernorV1,remoteCacheBufferRefusalV1,remoteCacheHeapMeasureV1,remoteCacheMemoryBoundsV1,startRemoteCacheMemoryGovernorV1,REMOTE_CACHE_MEMORY_POLICY_V1,type RemoteCacheMemoryLevelV1,type RemoteCacheMemoryRecordV1} from "../🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+
+const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️.py"),policy=schema.definitions.Policy.const,GIB=2**30;
+const seeded=(seed:number)=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+
+test("the incident of 12/01: on a 32 GiB host 8.3 GB is above both bounds and the bounds sit above the 1.3 GB the server holds when it has read its index",()=>{
+ const bounds=remoteCacheMemoryBoundsV1(32*GIB);
+ expect(bounds.softBytes).toBe(Math.max(policy.softFloorBytes,Math.floor(32*GIB*policy.softPercentOfHost/100)));
+ expect(bounds.hardBytes).toBe(Math.floor(32*GIB*policy.hardPercentOfHost/100));
+ expect(bounds.bufferBytes).toBe(Math.floor(32*GIB*policy.bufferPercentOfHost/100));
+ expect(8.3*GIB).toBeGreaterThan(bounds.hardBytes);
+ expect(1.4*GIB).toBeLessThan(bounds.softBytes);
+});
+
+test("the bounds are clamped: a small host never goes below the floor, a huge one never above the ceiling, and soft is never above hard",()=>{
+ const small=remoteCacheMemoryBoundsV1(2*GIB),huge=remoteCacheMemoryBoundsV1(2048*GIB);
+ expect(small.softBytes).toBe(policy.softFloorBytes);
+ expect(small.hardBytes).toBe(policy.softFloorBytes);
+ expect(small.bufferBytes).toBe(policy.bufferFloorBytes);
+ expect(huge.hardBytes).toBe(policy.hardCeilingBytes);
+ expect(huge.softBytes).toBe(policy.hardCeilingBytes);
+ for(const host of [0,GIB,8*GIB,16*GIB,64*GIB,128*GIB]){const row=remoteCacheMemoryBoundsV1(host);expect(row.softBytes).toBeLessThanOrEqual(row.hardBytes);}
+ expect(REMOTE_CACHE_MEMORY_POLICY_V1.reclaimEverySamples).toBe(policy.reclaimEverySamples);
+});
+
+const run=(host:number,samples:readonly number[])=>{
+ const records:RemoteCacheMemoryRecordV1[]=[],queue=[...samples],calls:string[]=[];let at=1000;
+ const governor=createRemoteCacheMemoryGovernorV1({hostBytes:host,measure:()=>queue.shift()!,reclaim:full=>{calls.push(full?"full":"async");},shed:()=>{calls.push("shed");},now:()=>at+=1000,report:record=>{records.push(record);}});
+ return {records,calls,rows:samples.map(()=>governor.tick()),governor};
+};
+
+test("a spike is judged by the level it reaches, the level is held until the heap is at most 85 % of its bound, and the process is never ended: only collections, shedding and admission change",()=>{
+ const bounds=remoteCacheMemoryBoundsV1(32*GIB),soft=bounds.softBytes+1,hard=bounds.hardBytes+1,edge=Math.floor(bounds.softBytes*0.9),calm=Math.floor(bounds.softBytes*0.8);
+ const sequence=run(32*GIB,[1,soft,edge,edge,calm,hard,soft,Math.floor(bounds.hardBytes*0.8),calm]);
+ expect(sequence.rows.map(row=>row.level)).toEqual([0,1,1,1,0,2,1,1,0]);
+ expect(sequence.records.map(record=>record.stage)).toEqual(["soft","calm","hard","soft","calm"]);
+ expect(sequence.rows[1]!.reclaim).toBe("async");
+ expect(sequence.rows[5]!.reclaim).toBe("full");
+ expect(sequence.rows[5]!.shed).toBe(true);
+});
+
+test("level 1 collects without waiting every fourth sample, level 2 collects fully every fourth sample and drops the caches every twentieth, entering a level acts at once",()=>{
+ const bounds=remoteCacheMemoryBoundsV1(32*GIB),soft=bounds.softBytes+1,hard=bounds.hardBytes+1,every=policy.reclaimEverySamples,shedEvery=policy.shedEverySamples,length=2*shedEvery+3;
+ const first=run(32*GIB,Array.from({length},()=>soft));
+ expect(first.rows.map(row=>row.reclaim)).toEqual(Array.from({length},(_,index)=>index%every===0?"async":null));
+ expect(first.rows.some(row=>row.shed)).toBe(false);
+ const second=run(32*GIB,Array.from({length},()=>hard));
+ expect(second.rows.map(row=>row.reclaim)).toEqual(Array.from({length},(_,index)=>index%every===0?"full":null));
+ expect(second.rows.map(row=>row.shed)).toEqual(Array.from({length},(_,index)=>index%shedEvery===0));
+ expect(second.governor.counts()).toEqual({reclaims:Math.ceil(length/every),sheds:3});
+});
+
+test("every record is typed and bilingual: what was measured, the bounds, the counts, the time of the injected clock and one sentence per language, none of them speaking of a restart",()=>{
+ const {records,governor}=run(32*GIB,[Math.floor(8.3*GIB)]);
+ const record=records[0]!;
+ expect(record.version).toBe(1);
+ expect(record.stage).toBe("hard");
+ expect(record.heapBytes).toBe(Math.floor(8.3*GIB));
+ expect(record.softBytes).toBe(governor.bounds.softBytes);
+ expect(record.hardBytes).toBe(governor.bounds.hardBytes);
+ expect(record.hostBytes).toBe(32*GIB);
+ expect(record.reclaims).toBe(1);
+ expect(record.sheds).toBe(1);
+ expect(record.atMs).toBe(2000);
+ expect(record.text.en).toContain("8.3 GiB");
+ expect(record.text.en).toContain("3.84 GiB");
+ expect(record.text.de).toContain("harten Grenze");
+ expect(record.text.en).toContain("no restart");
+ expect(record.text.de).toContain("kein Neustart");
+});
+
+test("the timer samples the heap, collects and sheds at level 2 and reports the record",async()=>{
+ const bounds=remoteCacheMemoryBoundsV1(32*GIB);let collected=0,shed=0;
+ const record=await new Promise<RemoteCacheMemoryRecordV1>(done=>{void startRemoteCacheMemoryGovernorV1({hostBytes:32*GIB,measure:()=>bounds.hardBytes+1,reclaim:()=>{collected++;},shed:()=>{shed++;},sampleMilliseconds:1,report:done}).then(governor=>{setTimeout(()=>governor.stop(),50);});});
+ expect(record.stage).toBe("hard");
+ expect(collected).toBeGreaterThan(0);
+ expect(shed).toBeGreaterThan(0);
+ expect(await remoteCacheHeapMeasureV1().then(measure=>measure())).toBeGreaterThan(0);
+});
+
+test("the heap measure costs the same on a heap of a million objects as on an empty one: the governor samples four times a second and a measure that walks every object kept a cache of 100 million objects busy for seconds",async()=>{
+ const measure=await remoteCacheHeapMeasureV1(),held:{index:number;rows:number[]}[]=[];
+ for(let index=0;index<1_000_000;index++)held.push({index,rows:[index]});
+ const began=performance.now();let last=0;for(let sample=0;sample<400;sample++)last=measure();
+ expect(performance.now()-began).toBeLessThan(500);
+ expect(last).toBeGreaterThan(held.length);
+});
+
+test("the buffer budget reserves copies of every exchange, refuses another exchange that does not fit, always admits the only one and releases once",()=>{
+ const budget=createRemoteCacheBufferBudgetV1({bytes:1000,copies:5}),first=budget.open();
+ expect(first.reserve(150)).toBe(true);
+ expect(budget.used()).toBe(750);
+ const second=budget.open();
+ expect(second.reserve(60)).toBe(false);
+ expect(second.reserve(50)).toBe(true);
+ expect(budget.used()).toBe(1000);
+ first.release();first.release();
+ expect(budget.used()).toBe(250);
+ second.release();
+ expect(budget.used()).toBe(0);
+ const alone=budget.open();
+ expect(alone.reserve(10_000)).toBe(true);
+ expect(alone.reserve(10_000)).toBe(true);
+ expect(budget.used()).toBe(100_000);
+ const waiting=budget.open();
+ expect(waiting.reserve(1)).toBe(false);
+ alone.release();waiting.release();
+ expect(budget.used()).toBe(0);
+ expect(remoteCacheBufferRefusalV1(budget)).toContain(" / Ausgelastet");
+});
+
+test("under pressure the budget shrinks to a quarter at level 1 and admits one exchange at a time at level 2, and grows back with the level",()=>{
+ let level:RemoteCacheMemoryLevelV1=0;
+ const budget=createRemoteCacheBufferBudgetV1({bytes:1000,copies:1,level:()=>level}),a=budget.open(),b=budget.open();
+ expect(a.reserve(100)).toBe(true);
+ expect(b.reserve(800)).toBe(true);
+ b.release();
+ level=1;
+ const c=budget.open();
+ expect(c.reserve(100)).toBe(true);
+ expect(c.reserve(100)).toBe(false);
+ c.release();
+ level=2;
+ const d=budget.open();
+ expect(d.reserve(1)).toBe(false);
+ a.release();d.release();
+ expect(budget.open().reserve(5_000)).toBe(true);
+});
+
+const cases=(seed:number)=>{
+ const random=seeded(seed),host=()=>Math.floor(random()*600*GIB);
+ const hosts=Array.from({length:400},()=>({hostBytes:random()<0.1?Math.floor(random()*2*GIB):host()}));
+ const governors=Array.from({length:150},()=>{
+  const hostBytes=1+(random()<0.5?32*GIB:host()),bounds=remoteCacheMemoryBoundsV1(hostBytes);
+  return {hostBytes,samples:Array.from({length:40},()=>Math.floor(random()<0.5?random()*bounds.softBytes*1.1:random()*bounds.hardBytes*1.3))};
+ });
+ return {hosts,governors};
+};
+
+test.skipIf(!python)("the bounds and the governor equal an independent Python model on 400 seeded hosts and 150 seeded sample runs",()=>{
+ const {hosts,governors}=cases(20261202),run1=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({policy,bounds:hosts,governors})),stdout:"pipe",stderr:"pipe"});
+ expect(run1.stderr.toString()).toBe("");
+ const expected=JSON.parse(run1.stdout.toString()) as {bounds:unknown[];governors:{level:RemoteCacheMemoryLevelV1;reclaim:"full"|"async"|null;shed:boolean}[][]};
+ expect(hosts.map(row=>remoteCacheMemoryBoundsV1(row.hostBytes))).toEqual(expected.bounds as never);
+ expect(governors.map(row=>run(row.hostBytes,row.samples).rows.map(decision=>({level:decision.level,reclaim:decision.reclaim,shed:decision.shed})))).toEqual(expected.governors);
+ const flat=expected.governors.flat();
+ expect(flat.filter(row=>row.level===1).length).toBeGreaterThan(50);
+ expect(flat.filter(row=>row.level===2).length).toBeGreaterThan(50);
+ expect(flat.filter(row=>row.shed).length).toBeGreaterThan(5);
+});

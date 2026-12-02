@@ -22,6 +22,8 @@ const model=(mode:string):any=>{const done=Bun.spawnSync([python,"-I",oracle,mod
 const roots:string[]=[],fresh=():string=>{const root=mkdtempSync(join(tmpdir(),"warden-"));roots.push(root);return root;};
 const children:{pid:number;kill:(signal?:number|NodeJS.Signals)=>void}[]=[];
 const reap=async():Promise<void>=>{for(const child of children.splice(0)){try{process.kill(child.pid,"SIGCONT");}catch{}try{child.kill("SIGKILL");}catch{}}await Bun.sleep(150);};
+/** ⏱️ The declared budget of a mounted test: its fixed sleeps, eight real ticks and the signalling of real children, with the headroom of a loaded host. */
+const MOUNTED_BUDGET_MS=30000;
 afterAll(async()=>{await reap();for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const repoRoot=fileURLToPath(import.meta.url).split("/🧰️framework/")[0]!;
 const mutable=<T>(value:unknown):T=>value as T;
@@ -79,7 +81,7 @@ test("victim choice: the danger cancel takes the large process by the memory its
  expect(decision.actions.some(action=>action.id===small.id)).toBe(false);
  const running=subjects.map(subject=>subject.suspended?{...subject,suspended:false,suspendedSeconds:0}:subject);
  const unpaused=decideHostWardenV1(HOST_WARDEN_POLICY_V1,mutable<HostWardenHostV1>(row.host),running,mutable(row.previous)).actions;
- expect(unpaused.every(action=>action.action==="cancel"),"danger never suspends: pausing a large consumer frees nothing").toBe(true);
+ expect(unpaused.every(action=>action.action==="cancel"),"danger pauses only a process within its grant: pausing an ungranted or over-grant consumer frees nothing").toBe(true);
  expect(unpaused.some(action=>action.id===small.id),"the small young step is still no victim").toBe(false);
 });
 
@@ -117,10 +119,9 @@ test("every decision equals the independent Python oracle and the expectation st
   expect(isHostWardenV1("Decision",decision),row.name).toBe(true);
  });
  const seen=new Set(fixture.decisions.flatMap(row=>(row as {expect:{actions:{action:string;reason:string}[]}}).expect.actions.map(action=>`${action.action}.${action.reason}`)));
- for(const key of["suspend.guard","cancel.danger","cancel.overdue","resume.overdue","resume.calm","cancel.cap","cancel.unadmitted"])expect(seen.has(key),key).toBe(true);
+ for(const key of["suspend.guard","suspend.danger","cancel.danger","cancel.overdue","resume.overdue","resume.calm","cancel.cap","cancel.unadmitted"])expect(seen.has(key),key).toBe(true);
  const levels=new Set(fixture.decisions.map(row=>(row as {expect:{level:string}}).expect.level));
  expect([...levels].sort()).toEqual(["calm","danger","guard"]);
- expect(seen.has("suspend.danger"),"danger never suspends").toBe(false);
 });
 
 test("the ladder lines clamp on small and large hosts as the law says",()=>{
@@ -315,7 +316,7 @@ test("MOUNTED: real children are suspended, resumed and killed by the ladder; re
  expect(state.overhead.tickMillisecondsP95).toBeGreaterThan(0);
  expect(readHostWardenStateV1(base)?.pid).toBe(process.pid);
  expect(existsSync(join(directory,"lock.json")),"the lock is released").toBe(false);
-});
+},MOUNTED_BUDGET_MS);
 
 test("MOUNTED: a fresh loop resumes what the journal of a dead predecessor records, whatever its state file says, removes the journal and takes over its stale lock",async()=>{
  await reap();
@@ -837,8 +838,9 @@ test("loop: a granted tree the warden stopped is resumed after the quiet ticks w
 });
 
 const unitTables:HostWardenTablesV1={roots:["^/fake/root"],never:[],kinds:[{name:"unit",rank:20,pattern:"^/fake/rustc",actions:["suspend","cancel"],signal:"SIGKILL",scope:"tree",capMegabytes:10240,capCritical:true,ceiling:"unit"}]};
-const ceilingRun=async(rows:readonly HostWardenRowV1[],options:Readonly<{mode?:"observe"|"enforce";available?:number;pressure?:"normal"|"warn"|"critical";ticks?:number}>={})=>{
+const ceilingRun=async(rows:readonly HostWardenRowV1[],options:Readonly<{mode?:"observe"|"enforce";available?:number;pressure?:"normal"|"warn"|"critical";ticks?:number;grant?:number}>={})=>{
  const base=fresh(),directory=join(base,"warden"),written:string[]=[],signals:string[]=[];
+ if(options.grant!==undefined)claimHostWardenSubjectV1(11,{grantMegabytes:options.grant,stopped:false,owner:"capacity-run"},base);
  const ports:HostWardenPortsV1={directory,now:Date.now,write:line=>written.push(line),mode:()=>options.mode??"enforce",sample:async()=>memoryCase(options.available??9000,{pressure:options.pressure??"normal"}),table:async()=>rows,signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>undefined};
  const result=await runHostWardenLoopV1({ports,tables:unitTables,policy:{...quickPolicy,capMilliseconds:0},maxTicks:options.ticks??1,code:"fake",platform:"linux",workspaces:[]});
  const alarms=(()=>{try{return readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").filter(Boolean).map(line=>JSON.parse(line));}catch{return[];}})();
@@ -893,6 +895,27 @@ test("ceiling: a carving-listed unit gets its declared budget: reported above it
  const hub=(megabytes:number)=>unitRows(megabytes,"semio_hub_sourcing_component","wasm32-wasip2","cdylib");
  expect((await ceilingRun(hub(3996))).alarms,"4096 MB in total is within the default final ceiling").toEqual([]);
  expect((await ceilingRun(hub(3997))).alarms[0].ceiling).toEqual({unit:"semio_hub_sourcing_component|wasm32-wasip2",kind:"final",megabytes:4096,listed:false});
+});
+
+test("ceiling: a unit under a capacity grant is governed by its grant: over the ceiling of its kind and within the grant it is reported and never cancelled, whatever the host; above its grant it is cancelled by the grant law; the ceiling still kills an ungranted unit",async()=>{
+ const hub=(megabytes:number)=>unitRows(megabytes,"semio_hub_sourcing_component","wasm32-wasip2","cdylib");
+ for(const host of [{available:9000},{available:9000,pressure:"warn" as const},{available:1700}]){
+  const run=await ceilingRun(hub(4700),{...host,grant:5307});
+  expect(run.signals,JSON.stringify(host)+": 4800 MB in total is above the final ceiling of 4096 MB and within the grant of 5307 MB").toEqual([]);
+  expect(run.alarms.map(alarm=>[alarm.action,alarm.reason]),"the ceiling stays a carving report").toEqual([["report","ceiling"]]);
+  expect(run.alarms[0].ceiling).toEqual({unit:"semio_hub_sourcing_component|wasm32-wasip2",kind:"final",megabytes:4096,listed:false});
+  expect(run.result.counters.cancelled).toBe(0);
+  expect(readdirSync(join(run.directory,"cancelled"))).toEqual([]);
+ }
+ const starved=await ceilingRun(hub(4700),{available:300,grant:5307});
+ expect(starved.alarms.map(alarm=>[alarm.action,alarm.reason]),"a host that really lacks memory pauses the unit within its grant (resumable) as a victim, never for the ceiling of its kind").toEqual([["report","ceiling"],["suspend","danger"]]);
+ const ungranted=await ceilingRun(hub(4700),{available:300});
+ expect(ungranted.alarms.map(alarm=>[alarm.action,alarm.reason]),"without a grant the ceiling is still the kill rule").toEqual([["cancel","ceiling"]]);
+ const over=await ceilingRun(hub(4700),{available:300,grant:3800});
+ expect(over.signals,"4800 MB under a grant of 3800 MB is ended by the grant law").toEqual(["SIGKILL:11","SIGKILL:12"]);
+ expect(over.alarms.map(alarm=>[alarm.action,alarm.reason]),"not for the generic ceiling").not.toContainEqual(["cancel","ceiling"]);
+ const calm=await ceilingRun(hub(4700),{available:9000,grant:3800});
+ expect(calm.signals,"a roomy host lets a unit above its grant run").toEqual([]);
 });
 
 test("ceiling: observe mode reports the breach once and signals nothing; at critical the unit is cancelled before any cap or shedding",async()=>{
@@ -955,7 +978,7 @@ test("MOUNTED: a real unit over its ceiling is killed with its tree at a critica
  const tag="unit",child=spawnProbe(`${hog(tag,40)}/* --crate-name warden_probe --crate-type lib --target wasm32-wasip2 */`);children.push(child);
  await Bun.sleep(400);
  const tables:HostWardenTablesV1={roots:[`warden-test-${token}`],never:[],kinds:[{name:"unit",rank:20,pattern:`warden-test-${token}-${tag}`,actions:["suspend","cancel"],signal:"SIGKILL",scope:"tree",capMegabytes:10240,capCritical:true,ceiling:"unit"}]};
- const ceilings={workerClass:"tiny",classes:{tiny:{hostMegabytes:4096,libraryMegabytes:20,finalMegabytes:30,finalBackend:"serial"}},carving:[],families:[]};
+ const ceilings={workerClass:"tiny",enforcement:"report" as const,classes:{tiny:{hostMegabytes:4096,libraryMegabytes:20,finalMegabytes:30,finalBackend:"serial"}},carving:[],finalLinks:[],families:[]};
  const base=fresh(),directory=join(base,"warden"),written:string[]=[],begun=Date.now();
  const ports:HostWardenPortsV1={directory,now:Date.now,write:line=>written.push(line),mode:()=>"enforce",sample:async()=>host(300),table:realTable,signal:(pid,name)=>{if(!children.some(entry=>entry.pid===pid))throw Error(`the test refuses to signal pid ${pid}`);process.kill(pid,name);},sleep:async()=>{await Bun.sleep(60);}};
  const result=await runHostWardenLoopV1({ports,policy:quickPolicy,tables,ceilings,within:process.pid,maxTicks:4,code:"mounted",platform:process.platform});
@@ -1282,7 +1305,7 @@ test("MOUNTED: churn: a resident graph service host whose slice worker queues at
  const run=async(queued:readonly number[],ticks:number)=>{
   const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=0;
   const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(9000),table:async()=>serviceHostRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
-  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25},grants:()=>[],waiters:()=>queued.map(pid=>({pid})),maxTicks:ticks,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
+  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0},grants:()=>[],waiters:()=>queued.map(pid=>({pid})),maxTicks:ticks,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
   return{signals,asked};
  };
  const waiting=await run([12],40);
@@ -1308,7 +1331,7 @@ test("MOUNTED: the bun --eval worker of a repo command that holds its own grant 
  const run=async(grants:boolean)=>{
   const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=0;
   const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(9000),table:async()=>repoCommandRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
-  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25},grants:()=>grants?[{id:"gcache",pid:11,reservedMegabytes:2048}]:[],maxTicks:6,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
+  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0},grants:()=>grants?[{id:"gcache",pid:11,reservedMegabytes:2048}]:[],maxTicks:6,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
   return{signals,asked};
  };
  const held=await run(true);

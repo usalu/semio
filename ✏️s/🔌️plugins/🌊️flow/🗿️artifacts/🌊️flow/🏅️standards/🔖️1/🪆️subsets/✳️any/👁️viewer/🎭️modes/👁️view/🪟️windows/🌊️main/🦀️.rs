@@ -88,7 +88,7 @@ fn dag_host_snapshot_to_workflow(host_snapshot: &DagHostSnapshot) -> (Vec<NodeGr
 /// 👁️ Projects the original composed scene with the viewer canvas defaults.
 pub fn render(document: &FlowSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let live=document.read_source().map_err(|error|semio_plugin::PluginAssemblyError::new("flow.source",error.into_message()))?;
-    let (nodes,edges)=dag_host_snapshot_to_workflow(&flow::FlowHost::project_dag_snapshot(&live,&flow::flow_neuron_kind_info_map()));
+    let (nodes,edges)=dag_host_snapshot_to_workflow(&flow::FlowHost::project_dag_snapshot(&live,&flow::flow_neuron_kind_infos_ref()));
     let viewport = Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 };
     let snapshot_json = Some(semio_framework_pack_json::to_json_string(document));
     let mut flow_extras = flow_backed_node_graph_extras(&live, FLOW_LOD_MODE_AUTOMATIC, FLOW_DEFAULT_PROXIMITY_DISTANCE, true, false, FLOW_DEFAULT_GRID_FACTOR, None);

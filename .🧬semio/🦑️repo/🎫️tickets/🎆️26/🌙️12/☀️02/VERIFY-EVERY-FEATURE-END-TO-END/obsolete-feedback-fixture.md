@@ -1,0 +1,5 @@
+# Obsolete feedback fixture under serial admission
+
+`PatchTracker::begin` exists only for tests or artifact-app testing and delegates to mounted reservation. The prior fixture's second `begin` before the first issued publication receives feedback contradicts the mounted host revision admission law. No ordinary mounted rollover before feedback was found. The adjacent first-ACK ABA test already models supersession by advancing a slot generation in test state.
+
+The pending-authority test continues to construct and issue a real reconcile publication and exercises both issued ACK and rejection, but now explicitly advances the current slot generation synthetically. It checks that feedback retires only the old pending owner and leaves the newer slot's generation and revision unchanged. This is a defensive synthetic state, not evidence that concurrent same-surface host publication is allowed. No production source changed. Native suite verification is owned by the coordinating agent and was not started here.

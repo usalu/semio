@@ -11,17 +11,32 @@ import { adoptedCapturedBuildLaunchV1 } from "../../../../../🏗️build/📥�
 import { GRAPH_FARM_WORKER_ROLE_V1, graphFarmIdentityDifferenceV1, graphFarmIdentityV1 } from "./🪆️captured/🟨️.mjs";
 import graphSchema from "../../../🧬️schema/🔣️.json" with { type: "json" };
 import { graphWaveMeterV1 } from "../../../📈️wave-row/🟨️.mjs";
+import { readWidthV1 } from "../../../🕰️generations/🧭️steering/🟨️.mjs";
 import { FOOTPRINT_POLICY_V1, createFootprintMeterV1, footprintAtLeastManagedV1, footprintGateV1, readTreeFootprintBytesV1 } from "../../../../🧠️memory/🦶️footprint/🟨️.mjs";
 
 let farmMeter, farmParentMeter;
 
-/** 📏️ What the next farm child is booked at: the declared megabytes of a child until three children have reported their footprint, then the 75th percentile of the measured footprints plus 15 percent, never under 768 MB and never over the declared size, so the reservation follows what children really hold and the gate carries as many of them as the memory allows.
+/** 📏️ What the next farm child is booked at: the declared megabytes of a child until three children have reported their resident size (the memory the process really holds, which is what the booking has to cover; never the footprint with its compressed pages), then the 75th percentile of the measured resident sizes plus 15 percent, never under 768 MB and never over the declared size, so the reservation follows what children really hold and the gate carries as many of them as the memory allows.
  * @see ./🧪️tests/🧮️measured-ask/🟦️.ts */
-export const askWorkerMegabytesV1 = (declaredMegabytes, footprintsMegabytes) => {
-  const sizes = footprintsMegabytes.filter(value => Number.isFinite(value) && value > 0).sort((left, right) => left - right);
+export const askWorkerMegabytesV1 = (declaredMegabytes, residentMegabytes) => {
+  const sizes = residentMegabytes.filter(value => Number.isFinite(value) && value > 0).sort((left, right) => left - right);
   if (sizes.length < 3) return declaredMegabytes;
   return Math.max(768, Math.min(declaredMegabytes, Math.ceil(sizes[Math.min(sizes.length - 1, Math.ceil(sizes.length * 0.75) - 1)] * 1.15)));
 };
+
+const RESIDENT_HISTORY_LIMIT_V1 = 256;
+const residentHistory = new Map();
+
+/** 🧠️ Remembers the resident megabytes a child held for one owner, across the farms of every wave of this process, so the first child of a wave is booked at what children held before instead of at the declared worst case; the oldest owner is forgotten beyond 256.
+ * @see ./🧪️tests/🧮️measured-ask/🟦️.ts */
+export const rememberResidentMegabytesV1 = (name, megabytes, history = residentHistory) => {
+  if (!Number.isFinite(megabytes) || megabytes <= 0) return;
+  history.delete(name); history.set(name, megabytes);
+  if (history.size > RESIDENT_HISTORY_LIMIT_V1) history.delete(history.keys().next().value);
+};
+
+/** 🧠️ The resident megabytes remembered so far, oldest owner first. */
+export const rememberedResidentMegabytesV1 = (history = residentHistory) => [...history.values()];
 
 /** 🛑️ Whether the farm holds its next job: admitting a job adds a child that peaks at `farmWorkerPeakMegabytes` of the plan policy (measured), so the farm holds while the tree footprint of this process (the worker and its farm children) plus that one child would pass the hard share of the ceiling of the footprint gate; with no gate it never holds. The reading is the farm's own meter of the same tree footprint the gate and the pool read, refreshed after one second: the meter of the gate answers from a reading up to five seconds old (`ttlMilliseconds`), and a farm child grew the tree to 9.4 and 10.0 GB within that time.
  * A farm whose children the host booked one by one (`funded`: the megabytes of every booked child, and the meter of this process alone) is judged on its children alone: their footprint (the tree less this process) plus the one child it would admit against the hard share of what the host booked for them. The parent is never a fund of its children: a read whose parent holds 2.6 to 6.2 GB beside a rebuild grant of 3072 MB stood above the hard share of that grant for its whole length, so the farm held at once and ran one child at a time (busy 1 in 424 of 432 pool snapshots of the read of 11/29, 7 children idle with jobs queued).
@@ -39,6 +54,8 @@ export const farmHeldV1 = (gate = footprintGateV1(), allowanceMegabytes = PLAN_S
 };
 
 /** 💰️ What the host booked for the children of a farm: every pool the host granted counts its workers at their booked megabytes, and the parent is measured alone, so the tree less the parent is the children. Undefined for a farm that runs inside the grant of this process (its one worker is judged with the tree against that grant). */
+/** 📏️ The width one pool of the read may use while the graph server steers it: the workers the host carries (`workers` of the width file; none without steering) less the workers the other open pools run, so nine pools of one worker share the width of the whole read and not one each. */
+export const steeredPoolWidthV1 = (pool, workers, pools) => workers === undefined ? Infinity : workers - pools.reduce((sum, each) => sum + (each === pool || each.closing ? 0 : each.farm?.snapshot?.busy ?? 0), 0);
 const fundedChildrenV1 = pools => pools.some(pool => pool.source === "host") ? { megabytes: pools.reduce((sum, pool) => sum + pool.workers * pool.megabytes, 0), parent: (farmParentMeter ??= createFootprintMeterV1({ ttlMilliseconds: GRAPH_FARM_POLICY_V1.holdMeterMilliseconds })) } : undefined;
 import { requestBuildFarmCapacityV1 } from "../../../../../🏗️build/🌡️host-capacity/🟦️.ts";
 import { PLAN_STAGE_POLICY_V1, leanSliceV1, reserveFarmV1 } from "../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
@@ -96,6 +113,16 @@ export async function closeProjectFarmsV1() {
   const results = await Promise.allSettled([...HUBS.values()].map(retireHubV1));
   const failed = results.find(row => row.status === "rejected");
   if (failed) throw failed.reason;
+}
+
+/** 🧾️ The marker of the line a farm writes when its call closes: the accounting of its children for the wave, with no switch to set. */
+export const FARM_ACCOUNTING_MARKER_V1 = "[graph-farm-accounting] ";
+
+/** 🧾️ What the children of one farm call did, summed over its pools: `jobs` they ran, `workedMilliseconds` they were busy (wall time from dispatch to reply), `cpuMilliseconds` they used of it, `queuedMilliseconds` the jobs waited for a child, `bootMilliseconds` children took to start, and `restarts` and `lost`. A busy child with a small `cpuShare` waits (for the parent, the memory of the host, the disk); a queue with idle children holds jobs back; a large boot time is the price of recycling.
+ * @param {{ jobs: number, workedMilliseconds: number, queuedMilliseconds: number, bootMilliseconds: number, restarts: number, lost: number, recycled: number }[]} stats @param {number} cpuMilliseconds @param {number} projects */
+export function farmAccountingV1(stats, cpuMilliseconds, projects) {
+  const sum = key => stats.reduce((total, each) => total + (each[key] ?? 0), 0), worked = sum("workedMilliseconds");
+  return { projects, pools: stats.length, jobs: sum("jobs"), workedMilliseconds: Math.round(worked), cpuMilliseconds: Math.round(cpuMilliseconds), cpuShare: worked > 0 ? Math.round(1000 * cpuMilliseconds / worked) / 1000 : null, queuedMilliseconds: Math.round(sum("queuedMilliseconds")), bootMilliseconds: Math.round(sum("bootMilliseconds")), restarts: sum("restarts"), lost: sum("lost"), recycled: sum("recycled") };
 }
 
 /**
@@ -159,7 +186,8 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
     pool.farm = createFarmV1({
       entry: captured === undefined ? ENTRY : GRAPH_FARM_WORKER_ROLE_V1, service: SERVICE, workers, megabytes, policy, limitMegabytes: lean.limitMegabytes ?? Infinity, environment: captured === undefined ? environment : { ...environment, ...captured.environment },
       session: { version: 3, workspaceRoot, closureStore, registry: context.registry ?? null, contracts, commandInputs: commandInputs ?? null, lateClosures, projectsByRoot: [...projectsByRoot], componentRoots, stagingBase: base, authority: inferenceAuthorityRowsV1() },
-      hold: () => farmHeldV1(undefined, undefined, undefined, releaseCaches, fundedChildrenV1(pools.includes(pool) ? pools : [...pools, pool])),
+      hold: () => readWidthV1(environment)?.hold === true || farmHeldV1(undefined, undefined, undefined, releaseCaches, fundedChildrenV1(pools.includes(pool) ? pools : [...pools, pool])),
+      width: () => steeredPoolWidthV1(pool, readWidthV1(environment)?.workers, [...HUBS.values()].flatMap(hub => hub.pools)),
       accept: identity => { const difference = graphFarmIdentityDifferenceV1(graphFarmIdentityV1(inferenceRecordIdentityV1(), captured?.implementation), identity); hub.refusal = difference === "" ? undefined : difference + (Array.isArray(identity?.conflicts) && identity.conflicts.length ? " (" + identity.conflicts.join(", ") + ")" : ""); return difference === ""; },
       report: (event, fields) => {
         if (event === "disabled") {
@@ -192,7 +220,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
     if (first !== undefined) start(first, () => {});
     say("waiting", { workers: plan.workers, projects });
     const ask = (want, essential = false) => {
-      const raw = request({ preferredJobs: want, essential, megabytes: askWorkerMegabytesV1(policy.workerMegabytes, [...peaks.values()].map(bytes => bytes / 1048576)), environment, signal, write });
+      const raw = request({ preferredJobs: want, essential, megabytes: askWorkerMegabytesV1(policy.workerMegabytes, rememberedResidentMegabytesV1()), environment, signal, write });
       let given = false;
       const asked = { granted: raw.granted, release: () => { if (!given) { given = true; raw.release(); } } };
       hub.capacity = asked; hub.waiting = asked;
@@ -224,7 +252,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
     if (outcome.lost !== undefined) { counts.lostJobs++; (counts.lostReasons ??= {})[outcome.lost] = (counts.lostReasons[outcome.lost] ?? 0) + 1; note.reason = "lost: " + outcome.lost; return AGAIN; }
     const adopting = performance.now(), adoption = adopt(workspaceRoot, join(pool.base, "w" + outcome.slot + "-g" + outcome.generation), outcome.reply.names);
     counts.adoptMilliseconds += performance.now() - adopting;
-    counts.leaves += outcome.reply.names.length; counts.workerCpuMilliseconds += outcome.reply.cpuMilliseconds; if (typeof outcome.reply.peakMegabytes === "number") peaks.set(job.name, outcome.reply.peakMegabytes * 1048576);
+    counts.leaves += outcome.reply.names.length; counts.workerCpuMilliseconds += outcome.reply.cpuMilliseconds; if (typeof outcome.reply.peakMegabytes === "number") peaks.set(job.name, outcome.reply.peakMegabytes * 1048576); if (typeof outcome.reply.residentMegabytes === "number") rememberResidentMegabytesV1(job.name, outcome.reply.residentMegabytes);
     if (adoption.declined) { counts.declined++; say("declined", { project: job.name, reason: adoption.reason }); if (hub.state !== "off") { stop("degraded", { reason: "the graph cache declined the leaves of " + job.name + ", reason=" + adoption.reason }); for (const each of pools) { each.ready = false; void closePoolV1(each).catch(() => {}); } } return false; }
     if (adoption.published + adoption.present === 0) { note.reason = "nothing adopted"; return AGAIN; }
     counts.adopted++;
@@ -327,6 +355,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
       graphWaveMeterV1.farm({ workers: pools.reduce((total, pool) => total + pool.workers, 0), projects, adopted: counts.adopted, failed: counts.failed, lost: counts.lostJobs, declined: counts.declined });
       if (pools.length > 0) {
         say("finished", { adopted: counts.adopted, projects, workers: pools.reduce((total, pool) => total + pool.workers, 0), seconds: Math.round((performance.now() - started) / 1000), failed: counts.failed, lost: counts.lost, recycled: counts.recycled });
+        write(FARM_ACCOUNTING_MARKER_V1 + JSON.stringify(farmAccountingV1(pools.map(pool => pool.farm.stats()), counts.workerCpuMilliseconds, projects)));
         if (environment[policy.phasesEnvironment] === "1") write("[graph-farm] " + JSON.stringify({ pools: pools.map(pool => pool.farm.stats()), ...counts, adoptMilliseconds: Math.round(counts.adoptMilliseconds), projects, reason: plan.reason }));
       }
       if (hub.closing) return retireHubV1(hub);

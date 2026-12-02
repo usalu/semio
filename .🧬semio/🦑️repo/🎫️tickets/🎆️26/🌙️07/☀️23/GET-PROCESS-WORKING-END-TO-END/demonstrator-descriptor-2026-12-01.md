@@ -1,0 +1,7 @@
+# Demonstrator Descriptor Verification
+
+The earlier Demonstrator-only emission was cancelled at the host-capacity gate before Cargo started, according to `utility-verification-2026-12-01.md`. The previous successful pair predates the subsequent utility and manifest changes and does not establish freshness for the current tree.
+
+An existing `utility-state-chain.sh` process was found waiting to run `regen-descriptors.sh process demonstrator` under the shared 4,096 MB capacity guard, with output in `🗑️generated/us-g6.txt`. To avoid duplicate work, the earlier focused request was cancelled while unadmitted. The chain owner simultaneously cancelled its own unstarted request, leaving neither running. A single focused Demonstrator-only retry was immediately queued with a 4,096 MB grant and one job.
+
+The retry built the component, emitted the descriptor pair and installed it. The emission test reported the old committed pack as stale (exit 101), as expected when regeneration is required. Running the freshly built `descriptor_is_fresh` executable against the installed pair passed 1/1 (exit 0; workflow overall exit 0). An independent byte comparison confirmed that both installed files match the emitted pair, and Python parsed the installed JSON. The verified pair is `🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json` and `🛂️.descriptor.semio`. Logs: `🗑️generated/descriptors/emit-demonstrator.txt` and `verify-demonstrator.txt`. The result establishes freshness for the sources compiled in this run; later source changes require another check.

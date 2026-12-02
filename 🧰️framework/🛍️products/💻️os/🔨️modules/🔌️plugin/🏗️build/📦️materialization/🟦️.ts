@@ -4,7 +4,7 @@ import { readNativeCallerAuthorityV1 } from "../../../../../🦑️repo/🔨️m
 import { type CargoDependencyNetworkV1 } from "@semio-tech/repo-lib/cargo";
 import {buildComponentClosureV1} from "../🧩️driver-stages/🟦️.ts";
 /** 🔁️ Builds one iterated component through the same actual managed driver and selected-mode publication. */
-export async function iterateComponentV1(workspace:string,invocation:ScriptInvocation,pluginId:string,control:CompilerAdmissionControl,network:CargoDependencyNetworkV1):Promise<void>{
+export async function iterateComponentV1(workspace:string,invocation:ScriptInvocation,pluginId:string,control:CompilerAdmissionControl,network:CargoDependencyNetworkV1,snapshotSources?:true):Promise<void>{
  const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(authority.repositoryRoot!==workspace||authority.original.buildMode!=="prototype")throw Error("Iterated component requires its actual prototype Original");
- const outcome=await buildComponentClosureV1(workspace,new Set([pluginId]),{facet:"browser",invocation,control,network});console.log(`Iterated ${pluginId}; report ${outcome.report}`);
+ const outcome=await buildComponentClosureV1(workspace,new Set([pluginId]),{facet:"browser",invocation,control,network,snapshotSources});console.log(`Iterated ${pluginId}; report ${outcome.report}`);
 }

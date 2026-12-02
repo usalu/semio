@@ -1,0 +1,784 @@
+{
+  "schema": "semio.volleyball.rules/v1",
+  "discipline": "indoor",
+  "edition": {
+    "en": "FIVB Official Volleyball Rules 2025-2028",
+    "de": "FIVB Offizielle Volleyball-Regeln 2025-2028"
+  },
+  "sections": [
+    {
+      "id": "court-equipment",
+      "title": {
+        "en": "Court and Equipment",
+        "de": "Spielfeld und Ausrüstung"
+      },
+      "rules": [
+        {
+          "id": "court-size",
+          "title": {
+            "en": "Court Size",
+            "de": "Spielfeldgröße"
+          },
+          "explanation": {
+            "en": "The playing court is 18 m by 9 m, split by the net into two 9 m by 9 m halves. It is surrounded by a free zone of at least 3 m.",
+            "de": "Das Spielfeld misst 18 m mal 9 m und wird durch das Netz in zwei Hälften von 9 m mal 9 m geteilt. Darum liegt eine Freizone von mindestens 3 m."
+          },
+          "rule": "1.1",
+          "scene": {
+            "kind": "court"
+          }
+        },
+        {
+          "id": "lines-and-zones",
+          "title": {
+            "en": "Lines and Zones",
+            "de": "Linien und Zonen"
+          },
+          "explanation": {
+            "en": "Lines are 5 cm wide and belong to the court (a ball touching a line is in). The rear edge of the attack line is 3 m from the axis of the centre line and marks the front zone.",
+            "de": "Die Linien sind 5 cm breit und gehören zum Feld (ein Ball, der eine Linie berührt, ist im Feld). Die Hinterkante der Angriffslinie liegt 3 m von der Mittellinienachse entfernt und begrenzt die Vorderzone."
+          },
+          "rule": "1.3.4",
+          "scene": {
+            "kind": "court"
+          }
+        },
+        {
+          "id": "net-height",
+          "title": {
+            "en": "Net Height",
+            "de": "Netzhöhe"
+          },
+          "explanation": {
+            "en": "The top of the net is 2.43 m for men and 2.24 m for women. The net is 1 m wide and hangs over the centre line.",
+            "de": "Die Netzoberkante liegt bei 2,43 m für Männer und 2,24 m für Frauen. Das Netz ist 1 m breit und hängt über der Mittellinie."
+          },
+          "rule": "2.1",
+          "scene": {
+            "kind": "net"
+          }
+        },
+        {
+          "id": "antennae",
+          "title": {
+            "en": "Antennae",
+            "de": "Antennen"
+          },
+          "explanation": {
+            "en": "Two flexible antennae, 1.80 m long, stand at the outer edge of the side bands above the sidelines and laterally delimit the crossing space. The ball must cross the net plane between them; touching an antenna makes the ball out.",
+            "de": "Zwei flexible Antennen von 1,80 m Länge stehen am äußeren Rand der Seitenbänder über den Seitenlinien und begrenzen den Überquerungsraum seitlich. Der Ball muss die Netzebene zwischen ihnen überqueren; eine Berührung der Antenne macht den Ball aus."
+          },
+          "rule": "2.4",
+          "scene": {
+            "kind": "antenna"
+          }
+        },
+        {
+          "id": "ball-spec",
+          "title": {
+            "en": "The Ball",
+            "de": "Der Ball"
+          },
+          "explanation": {
+            "en": "The ball is spherical, 65 to 67 cm around and 260 to 280 g, with an inside pressure of 0.30 to 0.325 kg/cm² (4.26 to 4.61 psi).",
+            "de": "Der Ball ist kugelförmig, hat 65 bis 67 cm Umfang, wiegt 260 bis 280 g und hat einen Innendruck von 0,30 bis 0,325 kg/cm² (4,26 bis 4,61 psi)."
+          },
+          "rule": "3.1"
+        }
+      ]
+    },
+    {
+      "id": "scoring",
+      "title": {
+        "en": "Scoring and Match",
+        "de": "Zählweise und Spiel"
+      },
+      "rules": [
+        {
+          "id": "rally-point",
+          "title": {
+            "en": "Rally Point Scoring",
+            "de": "Rally-Point-Zählweise"
+          },
+          "explanation": {
+            "en": "Every rally ends with a point for one team, whoever served. A team scores by grounding the ball on the opponent's court, when the opponent faults, or after a penalty.",
+            "de": "Jeder Ballwechsel endet mit einem Punkt für ein Team, egal wer aufgeschlagen hat. Punkte gibt es für einen Ball im gegnerischen Feld, einen Fehler des Gegners oder eine Strafe."
+          },
+          "rule": "6.1",
+          "scene": {
+            "kind": "scoring"
+          }
+        },
+        {
+          "id": "set-25",
+          "title": {
+            "en": "Winning a Set",
+            "de": "Satzgewinn"
+          },
+          "explanation": {
+            "en": "A set is won by the first team to reach 25 points with a lead of at least two. At 24:24 play continues until one team leads by two.",
+            "de": "Einen Satz gewinnt das erste Team mit 25 Punkten und mindestens zwei Punkten Vorsprung. Bei 24:24 wird bis zu zwei Punkten Abstand weitergespielt."
+          },
+          "rule": "6.2",
+          "scene": {
+            "kind": "scoring"
+          }
+        },
+        {
+          "id": "match-best-of-5",
+          "title": {
+            "en": "Winning a Match",
+            "de": "Spielgewinn"
+          },
+          "explanation": {
+            "en": "A match is won by the team that wins three sets. The deciding fifth set goes only to 15 points, again with a two-point lead.",
+            "de": "Ein Spiel gewinnt das Team, das drei Sätze gewinnt. Der entscheidende fünfte Satz geht nur bis 15 Punkte, ebenfalls mit zwei Punkten Vorsprung."
+          },
+          "rule": "6.3",
+          "scene": {
+            "kind": "scoring"
+          }
+        },
+        {
+          "id": "side-out",
+          "title": {
+            "en": "Side-Out",
+            "de": "Seitenaus (Aufschlagwechsel)"
+          },
+          "explanation": {
+            "en": "When the receiving team wins the rally, it gains the serve and rotates one position clockwise before serving.",
+            "de": "Gewinnt das annehmende Team den Ballwechsel, bekommt es den Aufschlag und rotiert vor dem Aufschlag eine Position im Uhrzeigersinn."
+          },
+          "rule": "7.6.2",
+          "scene": {
+            "kind": "rotation",
+            "system": "5-1",
+            "rotation": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "teams-positions",
+      "title": {
+        "en": "Teams, Rotation and Overlap",
+        "de": "Mannschaft, Rotation und Überlappung"
+      },
+      "rules": [
+        {
+          "id": "team-composition",
+          "title": {
+            "en": "Team Composition",
+            "de": "Mannschaftsgröße"
+          },
+          "explanation": {
+            "en": "Six players are on the court, three in the front row and three in the back row. A team consists of up to 12 players (14 in FIVB senior competitions), including up to two liberos.",
+            "de": "Sechs Spieler stehen auf dem Feld, drei in der Vorderreihe und drei in der Hinterreihe. Eine Mannschaft besteht aus bis zu 12 Spielern (14 im FIVB-Spielbetrieb der Senioren), darunter bis zu zwei Liberos."
+          },
+          "rule": "4.1.1"
+        },
+        {
+          "id": "positions",
+          "title": {
+            "en": "Positions 1 to 6",
+            "de": "Positionen 1 bis 6"
+          },
+          "explanation": {
+            "en": "Positions are numbered clockwise: 2, 3, 4 along the net from right to left, 5, 6, 1 behind them. Position 1 serves.",
+            "de": "Die Positionen werden im Uhrzeigersinn gezählt: 2, 3, 4 am Netz von rechts nach links, dahinter 5, 6, 1. Position 1 schlägt auf."
+          },
+          "rule": "7.4.1",
+          "scene": {
+            "kind": "rotation",
+            "system": "5-1",
+            "rotation": 1
+          }
+        },
+        {
+          "id": "rotation-order",
+          "title": {
+            "en": "Rotation Order",
+            "de": "Rotationsreihenfolge"
+          },
+          "explanation": {
+            "en": "The line-up of a set fixes the rotation order. After each side-out every player moves one position clockwise; the player coming to position 1 serves.",
+            "de": "Die Aufstellung eines Satzes legt die Rotationsreihenfolge fest. Nach jedem Seitenaus rückt jeder Spieler eine Position im Uhrzeigersinn; wer auf Position 1 kommt, schlägt auf."
+          },
+          "rule": "7.6",
+          "scene": {
+            "kind": "rotation",
+            "system": "5-1",
+            "rotation": 2
+          }
+        },
+        {
+          "id": "overlap",
+          "title": {
+            "en": "Overlap",
+            "de": "Überlappung"
+          },
+          "explanation": {
+            "en": "At the moment of the service hit the receiving team must stand in its rotational order: each back-row player further from the net than the front-row player in front of him, and each row in left-to-right order, judged by the feet. The serving team is free to stand anywhere on its own court. After the service hit all players of both teams may move freely.",
+            "de": "Im Moment des Aufschlagkontakts muss die annehmende Mannschaft in Rotationsreihenfolge stehen: jeder Hinterspieler weiter vom Netz entfernt als der Vorderspieler vor ihm, und jede Reihe in der Reihenfolge von links nach rechts, beurteilt nach den Füßen. Die aufschlagende Mannschaft darf sich auf ihrem Feld frei aufstellen. Nach dem Aufschlagkontakt dürfen sich alle Spieler beider Mannschaften frei bewegen."
+          },
+          "rule": "7.4.2",
+          "scene": {
+            "kind": "overlap",
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "receive"
+          }
+        },
+        {
+          "id": "serving-team-free",
+          "title": {
+            "en": "Serving Team Is Free",
+            "de": "Aufschlagende Mannschaft frei"
+          },
+          "explanation": {
+            "en": "Since 2025-2028 only the receiving team has to stand in rotational order at the service hit. The serving team may occupy any position on its own court, so the setter may stand where the attack needs her.",
+            "de": "Seit 2025-2028 muss beim Aufschlagkontakt nur die annehmende Mannschaft in Rotationsreihenfolge stehen. Die aufschlagende Mannschaft darf auf ihrem Feld beliebige Positionen einnehmen, der Zuspieler kann also dort stehen, wo der Angriff ihn braucht."
+          },
+          "rule": "7.4",
+          "scene": {
+            "kind": "overlap",
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "serve"
+          }
+        },
+        {
+          "id": "positional-fault",
+          "title": {
+            "en": "Positional and Rotation Faults",
+            "de": "Stellungs- und Rotationsfehler"
+          },
+          "explanation": {
+            "en": "A positional fault (Stellungsfehler) is a receiving-team player out of position at the service hit; a rotational fault is a service not made in the rotational order (Rule 7.7). Both give the opponent a point and the serve.",
+            "de": "Ein Stellungsfehler liegt vor, wenn ein Spieler der annehmenden Mannschaft beim Aufschlagkontakt nicht in der richtigen Position steht; ein Rotationsfehler, wenn der Aufschlag nicht in der Rotationsreihenfolge erfolgt (Regel 7.7). Beides gibt dem Gegner einen Punkt und den Aufschlag."
+          },
+          "rule": "7.5",
+          "scene": {
+            "kind": "overlap",
+            "system": "5-1",
+            "rotation": 5,
+            "phase": "receive"
+          }
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "title": {
+        "en": "Service",
+        "de": "Aufschlag"
+      },
+      "rules": [
+        {
+          "id": "service-order",
+          "title": {
+            "en": "Service Order",
+            "de": "Aufschlagreihenfolge"
+          },
+          "explanation": {
+            "en": "The server is the back-right player (position 1). He serves until his team loses a rally; then the opponent serves and rotates one position clockwise.",
+            "de": "Aufschläger ist der Spieler hinten rechts (Position 1). Er schlägt auf, bis seine Mannschaft einen Ballwechsel verliert; dann schlägt der Gegner auf und rotiert eine Position im Uhrzeigersinn."
+          },
+          "rule": "12.2",
+          "scene": {
+            "kind": "service",
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "serve"
+          }
+        },
+        {
+          "id": "service-eight-seconds",
+          "title": {
+            "en": "Eight Seconds",
+            "de": "Acht Sekunden"
+          },
+          "explanation": {
+            "en": "The server must hit the ball within eight seconds of the referee's whistle.",
+            "de": "Der Aufschläger muss den Ball innerhalb von acht Sekunden nach dem Pfiff des Schiedsrichters schlagen."
+          },
+          "rule": "12.4",
+          "scene": {
+            "kind": "service"
+          }
+        },
+        {
+          "id": "service-toss",
+          "title": {
+            "en": "Toss or Release",
+            "de": "Ballwurf oder Loslassen"
+          },
+          "explanation": {
+            "en": "The ball is hit with one hand or any part of the arm after being tossed or released from the hand(s). Only one toss or release is allowed; moving or dribbling the ball in the hands is permitted.",
+            "de": "Der Ball wird mit einer Hand oder einem beliebigen Teil des Arms geschlagen, nachdem er aus der Hand (den Händen) geworfen oder losgelassen wurde. Nur ein Wurf oder Loslassen ist erlaubt; den Ball in den Händen zu bewegen oder zu tippen ist erlaubt."
+          },
+          "rule": "12.4.1",
+          "scene": {
+            "kind": "service"
+          }
+        },
+        {
+          "id": "service-zone",
+          "title": {
+            "en": "Service Zone",
+            "de": "Aufschlagzone"
+          },
+          "explanation": {
+            "en": "The server hits from the 9 m wide service zone behind the end line. At the moment of the hit, or of the take-off for a jump serve, he must not touch the court (end line included) or the floor outside the zone. After the hit he may land inside the court.",
+            "de": "Der Aufschläger schlägt in der 9 m breiten Aufschlagzone hinter der Grundlinie. Im Moment des Schlags oder des Absprungs beim Sprungaufschlag darf er weder das Feld (Grundlinie eingeschlossen) noch den Boden außerhalb der Zone berühren. Nach dem Schlag darf er im Feld landen."
+          },
+          "rule": "12.4.3",
+          "scene": {
+            "kind": "service"
+          }
+        },
+        {
+          "id": "service-net",
+          "title": {
+            "en": "Serve Touching the Net",
+            "de": "Aufschlag berührt das Netz"
+          },
+          "explanation": {
+            "en": "A serve that touches the net but still crosses the net plane completely through the crossing space stays in play (net serve). It is a fault if it touches a teammate, goes out or over a screen, or fails to cross completely through the crossing space.",
+            "de": "Ein Aufschlag, der das Netz berührt, die Netzebene aber trotzdem vollständig im Überquerungsraum überquert, bleibt im Spiel (Netzaufschlag). Ein Fehler liegt vor, wenn er einen Mitspieler berührt, aus geht, über eine Sichtblockade fliegt oder den Überquerungsraum nicht vollständig durchquert."
+          },
+          "rule": "12.6.2",
+          "scene": {
+            "kind": "net"
+          }
+        },
+        {
+          "id": "service-screen",
+          "title": {
+            "en": "Screening",
+            "de": "Sichtblockade"
+          },
+          "explanation": {
+            "en": "Players of the serving team must not hide the server or the flight of the ball by waving arms, jumping or moving sideways, or by standing grouped. No player of the serving team may raise the hands above the head during the serve until the ball has passed the net; the first referee may warn through the captain.",
+            "de": "Spieler der aufschlagenden Mannschaft dürfen den Aufschläger und die Ballflugbahn nicht durch Armbewegungen, Springen, seitliches Bewegen oder dichtes Gruppieren verdecken. Beim Aufschlag darf kein Spieler der aufschlagenden Mannschaft die Hände über den Kopf heben, bis der Ball das Netz passiert hat; der 1. Schiedsrichter darf über den Spielführer verwarnen."
+          },
+          "rule": "12.5",
+          "scene": {
+            "kind": "service"
+          }
+        }
+      ]
+    },
+    {
+      "id": "playing-the-ball",
+      "title": {
+        "en": "Contacts and Hits",
+        "de": "Berührungen"
+      },
+      "rules": [
+        {
+          "id": "three-hits",
+          "title": {
+            "en": "Three Hits",
+            "de": "Drei Berührungen"
+          },
+          "explanation": {
+            "en": "A team may touch the ball at most three times before returning it, not counting the block. A fourth touch is a fault.",
+            "de": "Eine Mannschaft darf den Ball höchstens dreimal berühren, bevor sie ihn zurückspielt, die Blockberührung nicht mitgezählt. Eine vierte Berührung ist ein Fehler."
+          },
+          "rule": "9.1",
+          "scene": {
+            "kind": "contacts"
+          }
+        },
+        {
+          "id": "no-two-in-a-row",
+          "title": {
+            "en": "No Two in a Row",
+            "de": "Nicht zweimal hintereinander"
+          },
+          "explanation": {
+            "en": "A player may not hit the ball twice in succession. Exceptions: consecutive contacts of the block in one action, the first team hit when the contacts happen in one action, and the first hit after a block, which any player including the blocker may play.",
+            "de": "Ein Spieler darf den Ball nicht zweimal hintereinander berühren. Ausnahmen: aufeinanderfolgende Berührungen beim Block in einer Aktion, die erste Mannschaftsberührung, wenn die Kontakte in einer Aktion erfolgen, und die erste Berührung nach dem Block, die jeder Spieler einschließlich des Blockspielers spielen darf."
+          },
+          "rule": "9.1.1",
+          "scene": {
+            "kind": "double-contact"
+          }
+        },
+        {
+          "id": "catch-throw",
+          "title": {
+            "en": "Catch and Throw",
+            "de": "Fangen und Werfen"
+          },
+          "explanation": {
+            "en": "The ball must be hit: it may rebound in any direction but must not be caught and/or thrown. A ball that comes to rest in the hands or is carried does not rebound from the hit and is a catch.",
+            "de": "Der Ball muss geschlagen werden: Er darf in jede Richtung abprallen, aber nicht gefangen und/oder geworfen werden. Ein Ball, der in den Händen liegen bleibt oder getragen wird, prallt nicht ab und ist ein Fangfehler."
+          },
+          "rule": "9.3.3",
+          "scene": {
+            "kind": "catch"
+          }
+        },
+        {
+          "id": "double-contact",
+          "title": {
+            "en": "Double Contact",
+            "de": "Doppelberührung"
+          },
+          "explanation": {
+            "en": "Hitting the ball twice in a row with one player is a double contact fault. At the first team hit, several contacts in one action are tolerated, for instance a dig that touches both arms in sequence.",
+            "de": "Berührt ein Spieler den Ball zweimal hintereinander, ist das eine Doppelberührung. Bei der ersten Mannschaftsberührung werden mehrere Kontakte in einer Aktion geduldet, zum Beispiel beim Baggern."
+          },
+          "rule": "9.3.4",
+          "scene": {
+            "kind": "double-contact"
+          }
+        },
+        {
+          "id": "extended-contact",
+          "title": {
+            "en": "Simultaneous Contact at the Net",
+            "de": "Gleichzeitige Berührung am Netz"
+          },
+          "explanation": {
+            "en": "When two opponents touch the ball simultaneously over the net and the ball stays in play, the receiving team gets three new hits. Since 2025 play also continues when an extended contact is completed above the opponent's court.",
+            "de": "Berühren zwei Gegner den Ball gleichzeitig über dem Netz und bleibt er im Spiel, hat die annehmende Mannschaft wieder drei Berührungen. Seit 2025 geht das Spiel auch weiter, wenn eine verlängerte Berührung über dem gegnerischen Feld beendet wird."
+          },
+          "rule": "9.1.2"
+        },
+        {
+          "id": "block-not-counted",
+          "title": {
+            "en": "Block Is Not a Hit",
+            "de": "Block zählt nicht als Berührung"
+          },
+          "explanation": {
+            "en": "A block contact is not counted as a team hit, so after a block the team still has three touches, and the blocker may play the next ball.",
+            "de": "Eine Blockberührung zählt nicht als Mannschaftsberührung; nach einem Block bleiben also drei Berührungen, und der Blockspieler darf den nächsten Ball spielen."
+          },
+          "rule": "14.4.1",
+          "scene": {
+            "kind": "block",
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "base-defense"
+          }
+        },
+        {
+          "id": "ball-in-out",
+          "title": {
+            "en": "In and Out",
+            "de": "Ball im Feld und Aus"
+          },
+          "explanation": {
+            "en": "The ball is in if any part of it touches the court, lines included (8.3). It is out when it lands completely outside the lines, touches an object outside the court, the ceiling or a person out of play, touches the antennae, ropes, posts or the net outside the side bands, crosses the net plane outside the crossing space, or crosses completely under the net.",
+            "de": "Der Ball ist im Feld, wenn irgendein Teil von ihm das Feld einschließlich der Linien berührt (8.3). Er ist aus, wenn er vollständig außerhalb der Linien landet, einen Gegenstand außerhalb des Feldes, die Decke oder eine Person außerhalb des Spiels berührt, Antennen, Seile, Pfosten oder das Netz außerhalb der Seitenbänder berührt, die Netzebene außerhalb des Überquerungsraums überquert oder vollständig unter dem Netz durchfliegt."
+          },
+          "rule": "8.4",
+          "scene": {
+            "kind": "court"
+          }
+        }
+      ]
+    },
+    {
+      "id": "net-faults",
+      "title": {
+        "en": "Net and Faults",
+        "de": "Netz und Fehler"
+      },
+      "rules": [
+        {
+          "id": "net-touch",
+          "title": {
+            "en": "Net Touch",
+            "de": "Netzberührung"
+          },
+          "explanation": {
+            "en": "Contact with the net between the antennae, or with an antenna, during the action of playing the ball is a fault; the action includes take-off, hit or attempt and a safe landing. Touching the net outside the antennae, or the posts and ropes, is no fault unless it interferes with play.",
+            "de": "Eine Berührung des Netzes zwischen den Antennen oder einer Antenne während der Aktion des Ballspielens ist ein Fehler; die Aktion umfasst Absprung, Schlag (oder Versuch) und sicheres Landen. Das Netz außerhalb der Antennen sowie Pfosten und Seile zu berühren ist kein Fehler, solange es das Spiel nicht beeinflusst."
+          },
+          "rule": "11.3.1",
+          "scene": {
+            "kind": "net-touch"
+          }
+        },
+        {
+          "id": "centre-line",
+          "title": {
+            "en": "Centre Line",
+            "de": "Mittellinie"
+          },
+          "explanation": {
+            "en": "A foot may cross the centre line if some part of it stays on or above the line. Any other body part may enter the opponent's space only without interfering with their play.",
+            "de": "Ein Fuß darf die Mittellinie überschreiten, wenn ein Teil davon auf oder über der Linie bleibt. Andere Körperteile dürfen nur ins gegnerische Feld, wenn sie das Spiel des Gegners nicht stören."
+          },
+          "rule": "11.2.2",
+          "scene": {
+            "kind": "centre-line"
+          }
+        },
+        {
+          "id": "reach-over-net",
+          "title": {
+            "en": "Reaching Over the Net",
+            "de": "Hinüberreichen"
+          },
+          "explanation": {
+            "en": "In blocking, a player may touch the ball beyond the net if he does not interfere with the opponent's play before the opponent's attack hit. After an attack hit, a player may pass the hand beyond the net if the initial contact was made in his own playing space and the ball is not caught or thrown.",
+            "de": "Beim Block darf ein Spieler den Ball jenseits des Netzes berühren, wenn er das gegnerische Spiel vor dem Angriffsschlag nicht stört. Nach einem Angriffsschlag darf ein Spieler die Hand über das Netz führen, wenn der erste Kontakt im eigenen Spielraum erfolgte und der Ball nicht gefangen oder geworfen wird."
+          },
+          "rule": "11.1.1",
+          "scene": {
+            "kind": "block"
+          }
+        },
+        {
+          "id": "antenna-fault",
+          "title": {
+            "en": "Crossing Outside the Antennae",
+            "de": "Ball außerhalb der Antennen"
+          },
+          "explanation": {
+            "en": "The ball sent to the opponent must cross the net plane within the crossing space, limited by the top of the net, the antennae with their imaginary extension and the ceiling. A ball that crosses outside the antennae or touches an antenna is out, and the team that played it loses the rally.",
+            "de": "Der zum Gegner gespielte Ball muss die Netzebene im Überquerungsraum überqueren, der von der Netzoberkante, den Antennen samt gedachter Verlängerung und der Decke begrenzt wird. Ein Ball, der außerhalb der Antennen überquert oder eine Antenne berührt, ist aus; die Mannschaft, die ihn gespielt hat, verliert den Ballwechsel."
+          },
+          "rule": "10.1.1",
+          "scene": {
+            "kind": "antenna"
+          }
+        },
+        {
+          "id": "external-space",
+          "title": {
+            "en": "Playing Back From the External Space",
+            "de": "Rückspiel aus dem Außenraum"
+          },
+          "explanation": {
+            "en": "Only a ball from the team's first hit that crossed the net plane through the external space may be played back, and it must return through the external space on the same side without the player touching the opponent's court. A second or third hit crossing the plane outside the antennae is out at once (new in 2025).",
+            "de": "Nur ein Ball aus der ersten Mannschaftsberührung, der die Netzebene durch den Außenraum überquert hat, darf zurückgespielt werden; er muss auf derselben Seite wieder durch den Außenraum zurück, ohne dass der Spieler das gegnerische Feld berührt. Ein Ball der zweiten oder dritten Berührung, der die Netzebene außerhalb der Antennen überquert, ist sofort aus (neu 2025)."
+          },
+          "rule": "10.1.2"
+        },
+        {
+          "id": "back-row-attack",
+          "title": {
+            "en": "Back-Row Attack",
+            "de": "Hinterfeldangriff"
+          },
+          "explanation": {
+            "en": "A back-row player may attack from anywhere if he takes off behind the attack line. He may land in the front zone but may not hit a ball that is entirely above the net from inside the front zone.",
+            "de": "Ein Hinterfeldspieler darf von überall angreifen, wenn er hinter der Angriffslinie abspringt. Er darf in der Vorderzone landen, darf aber einen Ball, der ganz über der Netzkante ist, nicht aus der Vorderzone schlagen."
+          },
+          "rule": "13.2.2",
+          "scene": {
+            "kind": "back-row-attack",
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "attack",
+            "role": "OH2"
+          }
+        },
+        {
+          "id": "setter-dump",
+          "title": {
+            "en": "Back-Row Setter and the Dump",
+            "de": "Hinterfeld-Zuspieler und Überspielen"
+          },
+          "explanation": {
+            "en": "A back-row player (for instance the setter) in the front zone may play the ball overhand to a teammate, but he must not complete an attack hit while the ball is entirely higher than the top of the net. Pushing it over the net from there is a fault; a front-row setter may dump at any height.",
+            "de": "Ein Hinterfeldspieler (zum Beispiel der Zuspieler) in der Vorderzone darf den Ball mit den Fingern zu einem Mitspieler spielen, darf aber keinen Angriffsschlag vollenden, solange der Ball ganz höher als die Netzoberkante ist. Ihn von dort über das Netz zu drücken ist ein Fehler; ein Vorderspieler als Zuspieler darf in jeder Höhe überspielen."
+          },
+          "rule": "13.3.3",
+          "scene": {
+            "kind": "setter-dump",
+            "system": "5-1",
+            "rotation": 3,
+            "role": "S"
+          }
+        },
+        {
+          "id": "attack-on-serve",
+          "title": {
+            "en": "No Attack on the Serve",
+            "de": "Kein Angriff auf den Aufschlag"
+          },
+          "explanation": {
+            "en": "No player may complete an attack hit on the opponent's serve when the ball is in the front zone and entirely higher than the top of the net.",
+            "de": "Kein Spieler darf einen Angriffsschlag auf den gegnerischen Aufschlag vollenden, wenn sich der Ball in der Vorderzone befindet und ganz höher als die Netzoberkante ist."
+          },
+          "rule": "13.2.4",
+          "scene": {
+            "kind": "block"
+          }
+        },
+        {
+          "id": "block-the-serve",
+          "title": {
+            "en": "Blocking the Serve",
+            "de": "Aufschlagblock"
+          },
+          "explanation": {
+            "en": "Blocking the opponent's serve is forbidden and a fault.",
+            "de": "Der Block des gegnerischen Aufschlags ist verboten und ein Fehler."
+          },
+          "rule": "14.5",
+          "scene": {
+            "kind": "block"
+          }
+        }
+      ]
+    },
+    {
+      "id": "libero",
+      "title": {
+        "en": "The Libero",
+        "de": "Der Libero"
+      },
+      "rules": [
+        {
+          "id": "libero-role",
+          "title": {
+            "en": "Libero Role",
+            "de": "Rolle des Liberos"
+          },
+          "explanation": {
+            "en": "The libero is a defensive specialist in a differently coloured uniform. He may replace any back-row player, plays only as a back-row player, and may not serve, block or attempt to block.",
+            "de": "Der Libero ist ein Abwehrspezialist im andersfarbigen Trikot. Er darf jeden Hinterspieler ersetzen, spielt nur als Hinterspieler und darf weder aufschlagen noch blocken noch einen Blockversuch machen."
+          },
+          "rule": "19.3.1",
+          "scene": {
+            "kind": "libero-zone",
+            "system": "5-1",
+            "rotation": 1,
+            "role": "L"
+          }
+        },
+        {
+          "id": "libero-replacement",
+          "title": {
+            "en": "Libero Replacements",
+            "de": "Liberowechsel"
+          },
+          "explanation": {
+            "en": "Libero replacements are unlimited and not counted as substitutions, but need a completed rally between two replacements. The acting libero can be replaced only by the regular replacement player of that position or by the second libero, through the libero replacement zone.",
+            "de": "Liberowechsel sind unbegrenzt und zählen nicht als Auswechslung, brauchen aber einen vollständigen Ballwechsel dazwischen. Der Libero auf dem Feld darf nur vom regulären Ersatzspieler dieser Position oder vom zweiten Libero ersetzt werden, und zwar über die Liberowechselzone."
+          },
+          "rule": "19.3.2",
+          "scene": {
+            "kind": "libero-replacement",
+            "system": "5-1",
+            "rotation": 1,
+            "role": "L"
+          }
+        },
+        {
+          "id": "libero-no-attack",
+          "title": {
+            "en": "Libero Cannot Attack Above the Net",
+            "de": "Libero greift nicht über der Netzkante an"
+          },
+          "explanation": {
+            "en": "The libero may not complete an attack hit when the ball is entirely higher than the net, anywhere on the court.",
+            "de": "Der Libero darf keinen Angriffsschlag spielen, wenn der Ball ganz über der Netzkante ist, egal wo."
+          },
+          "rule": "19.3.1.2",
+          "scene": {
+            "kind": "back-row-attack",
+            "role": "L"
+          }
+        },
+        {
+          "id": "libero-overhand-set",
+          "title": {
+            "en": "Libero Overhand Set in the Front Zone",
+            "de": "Libero-Zuspiel mit den Fingern in der Vorderzone"
+          },
+          "explanation": {
+            "en": "If the libero sets overhand with the fingers from his front zone, no player may complete an attack hit while the ball is entirely higher than the top of the net. The same action from outside the front zone, or a forearm set, is not restricted.",
+            "de": "Spielt der Libero in seiner Vorderzone mit den Fingern zu, darf kein Spieler einen Angriffsschlag vollenden, solange der Ball ganz höher als die Netzoberkante ist. Dieselbe Aktion außerhalb der Vorderzone oder ein Zuspiel mit den Unterarmen ist nicht eingeschränkt."
+          },
+          "rule": "19.3.1.4",
+          "scene": {
+            "kind": "libero-zone",
+            "system": "5-1",
+            "rotation": 4,
+            "role": "L"
+          }
+        },
+        {
+          "id": "libero-serve",
+          "title": {
+            "en": "Libero Does Not Serve",
+            "de": "Libero schlägt nicht auf"
+          },
+          "explanation": {
+            "en": "The libero may not serve in the FIVB rules. National leagues may allow it, so check the league rules.",
+            "de": "Nach den FIVB-Regeln darf der Libero nicht aufschlagen. Nationale Ligen können es erlauben; die Ligaregeln prüfen."
+          },
+          "rule": "19.3.1.3",
+          "scene": {
+            "kind": "libero-zone",
+            "role": "L"
+          }
+        }
+      ]
+    },
+    {
+      "id": "interruptions",
+      "title": {
+        "en": "Timeouts and Substitutions",
+        "de": "Auszeiten und Auswechslungen"
+      },
+      "rules": [
+        {
+          "id": "time-outs",
+          "title": {
+            "en": "Time-Outs",
+            "de": "Auszeiten"
+          },
+          "explanation": {
+            "en": "Each team may request two time-outs of 30 seconds per set (15.1, 15.4.1). Technical time-outs are not part of the playing rules; competition regulations may add them.",
+            "de": "Jede Mannschaft darf pro Satz zwei Auszeiten zu 30 Sekunden verlangen (15.1, 15.4.1). Technische Auszeiten gehören nicht zu den Spielregeln; Wettbewerbsreglemente können sie vorsehen."
+          },
+          "rule": "15.4.1",
+          "scene": {
+            "kind": "timeout"
+          }
+        },
+        {
+          "id": "substitutions",
+          "title": {
+            "en": "Substitutions",
+            "de": "Auswechslungen"
+          },
+          "explanation": {
+            "en": "A team has six substitutions per set. A starter may leave once and come back once, and only into his own position in the order.",
+            "de": "Pro Satz hat ein Team sechs Auswechslungen. Ein Starter darf einmal ausscheiden und einmal zurückkehren, nur auf seine Position in der Reihenfolge."
+          },
+          "rule": "15.6.1",
+          "scene": {
+            "kind": "substitution"
+          }
+        },
+        {
+          "id": "deciding-set-court-change",
+          "title": {
+            "en": "Court Change in the Deciding Set",
+            "de": "Seitenwechsel im Entscheidungssatz"
+          },
+          "explanation": {
+            "en": "In the fifth set the teams change sides when the leading team reaches eight points; the line-up stays unchanged.",
+            "de": "Im fünften Satz wechseln die Teams die Seiten, wenn die führende Mannschaft acht Punkte erreicht; die Aufstellung bleibt."
+          },
+          "rule": "18.2.2",
+          "scene": {
+            "kind": "side-switch"
+          }
+        }
+      ]
+    }
+  ]
+}

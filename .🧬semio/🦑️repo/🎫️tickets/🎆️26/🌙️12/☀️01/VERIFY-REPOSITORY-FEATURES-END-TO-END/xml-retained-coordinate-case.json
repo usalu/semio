@@ -1,0 +1,20 @@
+{
+  "source": "<root><a>old-a</a><b>old-b</b><c>old-c</c></root>",
+  "removed": [
+    0
+  ],
+  "modified": [
+    {
+      "index": 2,
+      "text": "new-c"
+    }
+  ],
+  "added": [
+    {
+      "index": 2,
+      "name": "x",
+      "text": "new-x"
+    }
+  ],
+  "expected": "<root><b>old-b</b><c>new-c</c><x>new-x</x></root>"
+}

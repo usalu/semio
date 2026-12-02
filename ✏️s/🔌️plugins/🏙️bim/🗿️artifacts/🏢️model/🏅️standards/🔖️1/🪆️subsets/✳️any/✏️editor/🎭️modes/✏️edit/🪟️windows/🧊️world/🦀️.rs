@@ -226,6 +226,10 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &con
 pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, locale: semio_plugin::Locale, preview: &Preview) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     semio_plugin::scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::World3d, &scene_over(snapshot, inference, config, selection, hover, revision, preview), semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)
 }
+/// 🚚️ Renders the addressed world through bounded window resource pages.
+pub fn render_over_with_resources(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, locale: semio_plugin::Locale, preview: &Preview, requests: &semio_plugin::WindowResourceRequests<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    semio_plugin::scene_surface_with_resources(SURFACE_ID, semio_ui_contract::SurfaceKind::World3d, &scene_over(snapshot, inference, config, selection, hover, revision, preview), semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None, requests)
+}
 //#endregion 🔖️Scene
 
 

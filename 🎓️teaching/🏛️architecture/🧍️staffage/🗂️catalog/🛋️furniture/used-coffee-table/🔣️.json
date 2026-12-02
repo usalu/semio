@@ -4600,7 +4600,7 @@
       "angleDeg": 180
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "depot-foot-fl",
      "depot-foot-fr",
@@ -4677,7 +4677,7 @@
       "angleDeg": 180
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "depot-foot-fl",
      "depot-foot-fr",
@@ -5285,12 +5285,22 @@
      {
       "t": 0,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 1.3,
+      "pose": "carried",
+      "ease": "out",
+      "bones": {
+       "carry-lift": {
+        "dy": -0.12075
+       }
+      }
      },
      {
       "t": 2.6,
       "pose": "in-use",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 3,

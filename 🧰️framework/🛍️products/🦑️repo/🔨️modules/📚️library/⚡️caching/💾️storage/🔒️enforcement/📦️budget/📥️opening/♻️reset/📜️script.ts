@@ -1,5 +1,5 @@
 import {readImageRecoveryVolumeV1,IMAGE_RECOVERY_VOLUME_ENV_V1} from "./🧭️volume/🟦️.ts";
-import {reclaimImageIfQuiescentV1,relayoutRepositoryPartitionIfQuiescentV1,reclaimRepositoryRustImageWithWaitV1,regrowElasticImageOutcomeV1,resetInactiveRepositoryCacheNamespaceV1,type RepositoryCacheResetProfileV1} from "./🟦️.ts";
+import {recoverRepositoryRustPassStorageV1,reclaimImageIfQuiescentV1,relayoutRepositoryPartitionIfQuiescentV1,reclaimRepositoryRustImageWithWaitV1,regrowElasticImageOutcomeV1,resetInactiveRepositoryCacheNamespaceV1,type RepositoryCacheResetProfileV1} from "./🟦️.ts";
 import type {RepositoryCachePartitionIdV1} from "../../🟦️.ts";
 import {BundleScript,ScriptRouter,runScriptMain,receiveScriptProcessInvocation,requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1,createIssuedResourceControlV1,advanceScriptInvocation,type ScriptInvocation} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -30,6 +30,24 @@ export function runRepositoryElasticRegrowV1(context:ImageOwnerContextV1,profile
  return withRequestedIssuedResourceControlV1(control,schema.$defs.Protocol.const.maximumMilliseconds,async phase=>{
   const outcome=await regrowElasticImageOutcomeV1(invocation,phase,profile,pressed,readImageRecoveryVolumeV1(process.env[IMAGE_RECOVERY_VOLUME_ENV_V1]));
   console.log(JSON.stringify({version:1,kind:"repository-cache-regrow",partition:profile,outcome}));
+ });
+}
+/** 📈️ Reads the one elastic profile a growth is admitted for (the Rust image) and the bytes that must be free inside it afterwards (`SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES`, a positive safe integer), nothing else. */
+export function readElasticGrowArgumentsV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env):Readonly<{profile:"rust";minimumFreeBytes:number}>{
+ const minimum=Number(environment.SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES);
+ if(args.length!==1||args[0]!=="rust"||!Number.isSafeInteger(minimum)||minimum<=0)throw Error("The rust profile and SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES (a positive integer) required");
+ return Object.freeze({profile:"rust" as const,minimumFreeBytes:minimum});
+}
+/** 📈️ Stretches the idle-enough Rust image in place so that the bytes asked for are free inside it (one exclusive non-waiting lease on the image: no build writes while it is detached, resized and attached again) and prints one JSON line with the outcome: `grown`, `held` while a command holds the image, `declined` when the host has no room, the platform cannot grow in place or the image is at its maximum. */
+class ElasticRepositoryCacheGrowScript extends BundleScript {async run(args:string[]):Promise<void>{const{profile,minimumFreeBytes}=readElasticGrowArgumentsV1(args);await runRepositoryElasticGrowV1({repoRoot:this.repoRoot,invocation:this.invocation,control:createIssuedResourceControlV1(this.invocation,"cache:grow-"+profile,schema.$defs.Protocol.const.maximumMilliseconds)},profile,minimumFreeBytes);}}
+/** 📈️ Retains the same Original for the exact registered in-place growth target. */
+export function runRepositoryElasticGrowV1(context:ImageOwnerContextV1,profile:"rust",minimumFreeBytes:number):Promise<void>{
+ const{invocation,control}=context;
+ requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
+ if(readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot!==context.repoRoot)throw Error("Exact repository cache grow owner required");
+ return withRequestedIssuedResourceControlV1(control,schema.$defs.Protocol.const.maximumMilliseconds,async phase=>{
+  const result=await recoverRepositoryRustPassStorageV1(invocation,phase,minimumFreeBytes);
+  console.log(JSON.stringify({version:1,kind:"repository-cache-grow",partition:profile,outcome:result===true?"grown":result==="held"?"held":"declined"}));
  });
 }
 /** ♻️ Reads one declared partition, nothing else. */
@@ -78,5 +96,5 @@ export function runRepositoryRustImageReclaimWaitV1(context:ImageOwnerContextV1)
   console.log(JSON.stringify(result));
  });
 }
-const router=new ScriptRouter(import.meta.dirname).register("reset",InactiveRepositoryCacheResetScript).register("regrow",ElasticRepositoryCacheRegrowScript).register("reclaim",ImageReclaimScript).register("relayout",ImageRelayoutScript).register("reclaim-wait",RustImageReclaimWaitScript);
+const router=new ScriptRouter(import.meta.dirname).register("reset",InactiveRepositoryCacheResetScript).register("regrow",ElasticRepositoryCacheRegrowScript).register("grow",ElasticRepositoryCacheGrowScript).register("reclaim",ImageReclaimScript).register("relayout",ImageRelayoutScript).register("reclaim-wait",RustImageReclaimWaitScript);
 if(isMainModuleV1(import.meta.url))await receiveScriptProcessInvocation(process.env,invocation=>runScriptMain(router,{invocation}));

@@ -21,6 +21,7 @@ semio-framework-async = { workspace = true }
 semio-s-artifact-bim-model = { workspace = true }
 semio-ui-contract.workspace = true
 semio-framework-job.workspace = true
+semio-framework-value.workspace = true
 semio-os-kernel = { path = "../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true }
 semio-framework-dispatch-macros = { path = "../../../../../🧰️framework/🔨️modules/🔀️dispatch/📦️packages/🦀️rust" }

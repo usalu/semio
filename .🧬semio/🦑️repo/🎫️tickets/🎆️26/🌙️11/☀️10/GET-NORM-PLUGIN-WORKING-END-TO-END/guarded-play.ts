@@ -14,7 +14,9 @@ const output = join(ticket, "🗑️generated");
 const os = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules");
 const budget = policy.envelopes.find(row => row.name === "end-to-end");
 if (!budget) throw Error("The repository has no end-to-end capacity envelope");
-const { megabytes, cpu } = budget;
+type PlayCapacity = Readonly<{megabytes:number;cpu:number}>;
+const endToEndCapacity: PlayCapacity = budget;
+export const replayCapacity: PlayCapacity = Object.freeze({ megabytes: 3072, cpu: 1 });
 
 /** 🚦️ Starts every scope only while its predecessor and shared resource grant still hold. */
 export async function runSweep(scopes: readonly string[], signal: AbortSignal, run: (scope: string) => Promise<void>): Promise<void> {
@@ -26,31 +28,44 @@ export async function runSweep(scopes: readonly string[], signal: AbortSignal, r
 }
 
 /** 🌳️ Starts an owned command and binds cancellation to its process tree. */
-export function startSweepCommand(command: readonly [string, ...string[]], signal: AbortSignal, options: Parameters<typeof spawn>[2]) {
+export function startSweepCommand(command: readonly [string, ...string[]], signal: AbortSignal, options: Parameters<typeof spawn>[2], stopWithInput = false) {
   signal.throwIfAborted();
   const child = spawn(command[0], command.slice(1), options) as ChildProcess;
-  const stop = () => terminateOwnedChildTree(child);
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => {
+    if (!stopWithInput || !child.stdin) return terminateOwnedChildTree(child);
+    if (deadline || child.exitCode !== null || child.signalCode !== null) return;
+    deadline = setTimeout(() => terminateOwnedChildTree(child), 20_000);
+    child.stdin.once("error", () => terminateOwnedChildTree(child));
+    child.stdin.end();
+  };
   signal.addEventListener("abort", stop, { once: true });
   const exit = new Promise<number>((accept, reject) => {
     child.once("error", reject);
     child.once("exit", (code, reason) => accept(code ?? (reason === "SIGINT" ? 130 : reason === "SIGKILL" ? 137 : 143)));
-  }).finally(() => signal.removeEventListener("abort", stop));
+  }).finally(() => {
+    clearTimeout(deadline);
+    signal.removeEventListener("abort", stop);
+  });
   return { child, exit, stop };
 }
 
-function requireReservation(env: NodeJS.ProcessEnv) {
+function requireReservation(env: NodeJS.ProcessEnv, { megabytes, cpu }: PlayCapacity) {
   const reservation = readLiveHostCapacityReservationV1(env, policy);
   if (reservation?.retainReservation !== true || reservation.reservedMegabytes < megabytes || reservation.cpu < cpu) {
-    throw Error("The Norm workflow requires the full retained end-to-end capacity grant");
+    throw Error(`The Norm workflow requires a retained grant of ${megabytes} MB and ${cpu} CPU slots`);
   }
 }
 
-function logged(args: readonly string[], name: string, cwd: string, env: NodeJS.ProcessEnv, signal: AbortSignal) {
+function logged(args: readonly string[], name: string, cwd: string, env: NodeJS.ProcessEnv, signal: AbortSignal, capacity: PlayCapacity, stopWithInput = false) {
   signal.throwIfAborted();
-  requireReservation(env);
+  requireReservation(env, capacity);
   const log = openSync(join(output, name + ".log"), "w");
   try {
-    return startSweepCommand(["repo", ...args], signal, { cwd, env, stdio: ["ignore", log, log], windowsHide: true });
+    return startSweepCommand(["repo", ...args], signal, {
+      cwd, env: stopWithInput ? {...env, NORM_PLAY_SUPERVISED:"1"} : env,
+      stdio: [stopWithInput ? "pipe" : "ignore", log, log], windowsHide: true,
+    }, stopWithInput);
   } finally {
     closeSync(log);
   }
@@ -70,7 +85,7 @@ export async function publishedModules(browserRoot = join(root, ".cache/b/p/m/br
     const receipt = await read(join(directory, generation, "🧾️receipt.json"));
     if (receipt && await stat(join(directory, generation, "📦️component.wasm")).then(file => file.isFile() && file.size > 0, () => false)) active.add(receipt);
   }
-  const receipts: { pluginId: string; wasmSha256: string }[] = [];
+  const receipts: { pluginId: string; wasmSha256: string; directory: string }[] = [];
   const staged = join(browserRoot, "modules");
   for (const entry of await readdir(staged).catch(() => [])) {
     const dir = join(staged, entry);
@@ -81,7 +96,7 @@ export async function publishedModules(browserRoot = join(root, ".cache/b/p/m/br
     const files = await readdir(dir).catch(() => []);
     if (typeof receipt.pluginId === "string" && receipt.pluginId && typeof receipt.wasmSha256 === "string" && receipt.wasmSha256 &&
       files.includes("🌉️bridge.js") && files.includes("🟨️.js") && files.some(name => name.endsWith(".core.wasm"))) {
-      receipts.push({ pluginId: receipt.pluginId, wasmSha256: receipt.wasmSha256 });
+      receipts.push({ pluginId: receipt.pluginId, wasmSha256: receipt.wasmSha256, directory: dir });
     }
   }
   return receipts;
@@ -105,7 +120,7 @@ export type PlayPlan = Readonly<{
 }>;
 
 /** 🎡️ Activates lanes, runs their probes and closes the owned service before releasing the grant. */
-export async function runPlayPlan(plan: PlayPlan, signal: AbortSignal) {
+export async function runPlayPlan(plan: PlayPlan, signal: AbortSignal, capacity = endToEndCapacity) {
   const origin = `http://127.0.0.1:${plan.port}`;
   const env: NodeJS.ProcessEnv = {
     ...process.env, ...plan.environment, SEMIO_TECH_PLAY_PORT: plan.port, SEMIO_TECH_PLAY_SCOPE: plan.scope, PLAYWRIGHT_BASE_URL: origin,
@@ -113,7 +128,7 @@ export async function runPlayPlan(plan: PlayPlan, signal: AbortSignal) {
     SEMIO_PLUGIN_CATALOG: join(root, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated"),
   };
   const check = async (args: string[], name: string, cwd = root, activity = signal, environment = env) => {
-    const result = await logged(args, name, cwd, environment, activity).exit;
+    const result = await logged(args, name, cwd, environment, activity, capacity).exit;
     activity.throwIfAborted();
     if (result) throw Error(`${name} exited with status ${result}`);
   };
@@ -124,7 +139,7 @@ export async function runPlayPlan(plan: PlayPlan, signal: AbortSignal) {
       await check([join(ticket, "native-exec.ts"), owner!, "./📜️script.ts", phase!, lane, ...tail], plan.laneLog(lane, phase!));
     }
   }
-  const service = logged([join(ticket, "serve-play-native.ts")], plan.serverLog, root, env, signal);
+  const service = logged([join(ticket, "serve-play-native.ts")], plan.serverLog, root, env, signal, capacity, true);
   const stopped = new AbortController();
   const activity = AbortSignal.any([signal, stopped.signal]);
   void service.exit.then(code => stopped.abort(Error(`${plan.scope} Play service stopped with status ${code}`)), error => stopped.abort(error));
@@ -154,7 +169,7 @@ export async function runPlayPlan(plan: PlayPlan, signal: AbortSignal) {
 }
 
 /** 🎟️ Runs one Play entrypoint under a single live end-to-end capacity reservation. */
-export async function guardedPlay(entry: string, run: (args: string[], signal: AbortSignal) => Promise<void>, before?: (args: string[], signal: AbortSignal) => Promise<void>) {
+export async function guardedPlay(entry: string, run: (args: string[], signal: AbortSignal) => Promise<void>, before?: (args: string[], signal: AbortSignal) => Promise<void>, capacityFor?: (args: string[]) => PlayCapacity | undefined) {
   const [first, ...tail] = process.argv.slice(2);
   const controller = new AbortController();
   let cancellation = 0;
@@ -164,12 +179,13 @@ export async function guardedPlay(entry: string, run: (args: string[], signal: A
   const signal = controller.signal;
   try {
     if (first === "--admitted") {
-      requireReservation(process.env);
+      requireReservation(process.env, capacityFor?.(tail) ?? endToEndCapacity);
       mkdirSync(output, { recursive: true });
       await run(tail, signal);
     } else {
       const args = first === undefined ? [] : [first, ...tail];
       await before?.(args, signal);
+      const { megabytes, cpu } = capacityFor?.(args) ?? endToEndCapacity;
       process.exitCode = await startSweepCommand(["repo", "capacity", "run", `--memory=${megabytes}`, `--cpu=${cpu}`, "--",
         "repo", entry, "--admitted", ...args], signal, { cwd: root, stdio: "inherit", windowsHide: true }).exit;
     }

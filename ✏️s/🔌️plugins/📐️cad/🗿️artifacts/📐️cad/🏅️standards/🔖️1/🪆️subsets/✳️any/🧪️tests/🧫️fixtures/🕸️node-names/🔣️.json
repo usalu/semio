@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "an unnamed node reads as the viewer's word for a node and the ordinal of its id", "id": "node-3", "label": "", "en": "Node 3", "de": "Knoten 3" },
+    { "name": "the ordinal is the part after the last dash", "id": "node-12", "label": "", "en": "Node 12", "de": "Knoten 12" },
+    { "name": "an id without a dash is the ordinal as is", "id": "7", "label": "", "en": "Node 7", "de": "Knoten 7" },
+    { "name": "typed text reads as typed in every language", "id": "node-1", "label": "Root", "en": "Root", "de": "Root" },
+    { "name": "typed text in another language is never translated", "id": "node-2", "label": "Wurzel", "en": "Wurzel", "de": "Wurzel" }
+  ]
+}

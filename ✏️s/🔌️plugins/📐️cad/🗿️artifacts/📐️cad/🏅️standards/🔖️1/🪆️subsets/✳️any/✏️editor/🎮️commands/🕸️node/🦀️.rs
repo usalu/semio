@@ -27,8 +27,7 @@ pub mod add_node {
         let document = doc.snapshot;
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
         let id = next_cad_id("node");
-        let label = format!("Node {}", document.nodes.len() + 1);
-        let node = CadNode { id: id.clone(), label, kind: payload.kind.clone() };
+        let node = CadNode { id: id.clone(), label: String::new(), kind: payload.kind.clone() };
         runtime.selected_node_ids = vec![id];
         let mut emit = Emit::mutations(vec![CadMutation::CreateNode(CreateNodeMutation { node, index: None })]);
         emit.config_mutations = vec![snapshot_of(&runtime, cfg.snapshot)?];

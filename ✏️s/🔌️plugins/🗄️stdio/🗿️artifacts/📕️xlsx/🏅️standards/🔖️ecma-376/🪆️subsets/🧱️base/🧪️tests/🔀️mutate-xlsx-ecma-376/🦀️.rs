@@ -9,7 +9,7 @@
 //! oracle-only run never compiles the local implementation — see §5.3 of the fleet brief.
 
 use semio_repo_test_host::{Adapter, Context, Json, Outcome};
-use semio_s_artifact_stdio_xlsx_test_oracle::standards::v_ecma_376::subsets::base::{calamine_shared_string_law, oracle_apply_inverse, oracle_apply_mutation, oracle_arrange, oracle_round_trip, project_shared_string_pool, project_xlsx_workbook};
+use semio_s_artifact_stdio_xlsx_test_oracle::standards::v_ecma_376::subsets::base::{calamine_shared_string_law, oracle_apply_inverse, oracle_apply_mutation, oracle_arrange, oracle_round_trip, project_array_creation, project_shared_string_pool, project_xlsx_workbook};
 
 
 //#region 🔖️Input
@@ -109,6 +109,8 @@ fn mutate_oracle(ctx: &Context) -> Result<Outcome, String> {
     let project = |bytes: &[u8]| -> Result<Json, String> {
         if is_pool_kind(&kind) {
             project_shared_string_pool(bytes)
+        } else if kind == "create-array-formula" {
+            project_array_creation(&input, bytes, &spec)
         } else {
             project_xlsx_workbook(bytes, shared_string_count_after(BASELINE_SHARED_STRING_COUNT, &kind))
         }
@@ -140,6 +142,8 @@ fn inverse_oracle(ctx: &Context) -> Result<Outcome, String> {
     let restored = oracle_apply_inverse(&input, &mutated, &spec)?;
     let (projection, original) = if is_pool_kind(&kind) {
         (project_shared_string_pool(&restored)?, project_shared_string_pool(&input)?)
+    } else if kind == "create-array-formula" {
+        (project_array_creation(&input, &restored, &spec)?, project_array_creation(&input, &input, &spec)?)
     } else {
         (project_xlsx_workbook(&restored, BASELINE_SHARED_STRING_COUNT)?, project_xlsx_workbook(&input, BASELINE_SHARED_STRING_COUNT)?)
     };
@@ -180,16 +184,19 @@ mod subject {
     use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{apply_xlsx_mutation, insert_sheet::InsertSheet, XlsxMutation};
     use semio_s_artifact_stdio_contract::{mutation_from_payload_json, mutation_inverse, mutation_payload_json};
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
-    use semio_s_artifact_stdio_xlsx_test_oracle::standards::v_ecma_376::subsets::base::{project_shared_string_pool, project_xlsx_workbook};
+    use semio_s_artifact_stdio_xlsx_test_oracle::standards::v_ecma_376::subsets::base::{project_array_creation, project_shared_string_pool, project_xlsx_workbook};
     use semio_repo_test_host::law::wire_operation;
 
     /// 📑️ The SAME projector choice the oracle half makes for the same scenario id: the three pool
     /// kinds read `xl/sharedStrings.xml` back with `zip` + `quick-xml`, every other kind reads the grid
     /// back with `calamine`, carrying the subject's own real pool size.
-    fn outcome_of(kind: &str, snapshot: &XlsxSnapshot) -> Result<Outcome, String> {
+    fn outcome_of(kind: &str, snapshot: &XlsxSnapshot, context: Option<(&[u8], &Json)>) -> Result<Outcome, String> {
         let output = encode_xlsx(snapshot).map_err(|error| error.to_string())?;
         let projection = if is_pool_kind(kind) {
             project_shared_string_pool(&output)?
+        } else if kind == "create-array-formula" {
+            let (original, spec) = context.ok_or("array projection requires its original input and mutation")?;
+            project_array_creation(original, &output, spec)?
         } else {
             project_xlsx_workbook(&output, snapshot.project_workbook().map_err(|error| error.to_string())?.shared_strings.len())?
         };
@@ -229,10 +236,11 @@ mod subject {
 
     pub fn mutate(ctx: &Context) -> Result<Outcome, String> {
         let spec = ctx.doc_json()?;
-        let mut snapshot = decode(&arranged_input(ctx, &spec)?)?;
+        let input = arranged_input(ctx, &spec)?;
+        let mut snapshot = decode(&input)?;
         let kind = spec.str("kind");
         let mutation = mutation_from_spec(&spec, &snapshot)?;
-        let before = outcome_of(&kind, &snapshot)?;
+        let before = outcome_of(&kind, &snapshot, Some((&input, &spec)))?;
         apply(&mut snapshot, &mutation)?;
         let after = outcome_of(&kind, &snapshot)?;
         if is_pool_kind(&kind) {
@@ -248,7 +256,8 @@ mod subject {
     /// algebra is the law under test, never a transcription of it.
     pub fn inverse(ctx: &Context) -> Result<Outcome, String> {
         let spec = ctx.doc_json()?;
-        let base = decode(&arranged_input(ctx, &spec)?)?;
+        let input = arranged_input(ctx, &spec)?;
+        let base = decode(&input)?;
         let mutation = mutation_from_spec(&spec, &base)?;
         let undo = mutation_inverse(&mutation, &base).map_err(|error| error.to_string())?;
         if undo.is_empty() {
@@ -259,7 +268,7 @@ mod subject {
         for step in &undo {
             apply(&mut snapshot, step)?;
         }
-        outcome_of(&spec.str("kind"), &snapshot)
+        outcome_of(&spec.str("kind"), &snapshot, Some((&input, &spec)))
     }
 
     /// 🔁️ Full semantic parse, re-serialized from the model alone — copying, splicing or patching
@@ -286,7 +295,7 @@ mod subject {
             return Err(format!("XLSX analysis failed: {:?}", analysis.diagnostics));
         }
         let snapshot = analysis.parts.snapshot.ok_or("XLSX analysis did not produce a snapshot")?;
-        outcome_of("native-document", &snapshot)
+        outcome_of("native-document", &snapshot, None)
     }
 }
 //#endregion 🔖️Subject

@@ -439,12 +439,7 @@ where
         if let Some(owner)=self.retained.as_ref(){return parent(store::os_store::snapshot_read::artifact_retirement_box_demands(owner,body)?);}
         if let Some(owner)=self.archive_retirement.as_ref(){return parent(store::os_store::snapshot_read::artifact_retirement_box_demands(owner,body)?);}
         if let Some(hydration)=self.hydration.as_ref(){
-            if hydration.original_failure.is_some() {
-                return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&hydration.original_failure);
-            }
-            if hydration.original_context_failure.is_some() {
-                return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&hydration.original_context_failure);
-            }
+            if let Some(demand) = hydration.original_failure_retirement_demands()? { return Ok(demand); }
             if store::ErasedSnapshotRetirement::terminal_is_empty(hydration){return Ok(RetirementDemand{depth:1,..Default::default()});}
             return parent(RetirementDemand{copy_bytes:store::ErasedSnapshotRetirement::next_copy_byte_demand(hydration)?,capacity_bytes:store::ErasedSnapshotRetirement::next_capacity_byte_demand(hydration,body)?,release_bytes:store::ErasedSnapshotRetirement::next_release_byte_demand(hydration)?,depth:store::ErasedSnapshotRetirement::next_depth_demand(hydration)?});
         }

@@ -36,16 +36,16 @@ The standalone entries live in `📊️excel/<topic>/🎬️clip/🐍️.py`. Ca
 Run one video from the repository root:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_anatomy --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_references --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_program --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_energy --language en --audience speaker
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_anatomy --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_references --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_program --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_energy --language en --audience speaker --profile preview
 ```
 
 Render the entire four-video playlist in German:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_anatomy --video excel_references --video excel_program --video excel_energy --language de --audience spectator
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_anatomy --video excel_references --video excel_program --video excel_energy --language de --audience spectator --profile final
 ```
 
 Choose `--language en` or `--language de` (required) and `--audience speaker` or `--audience spectator` for any video or playlist; omitting `--audience` renders both. Use `--output-root` for a chosen output location, and `--profile final` for Full HD. The shared renderer provides bounded work, progress, cancellation, cache provenance and the speaker/spectator presentation.
@@ -98,13 +98,13 @@ Die eigenständigen Einstiege liegen in `📊️excel/<Thema>/🎬️clip/🐍�
 Ein Video vom Repository-Wurzelverzeichnis aus rendern:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_anatomy --language de --audience speaker
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_anatomy --language de --audience speaker --profile preview
 ```
 
 Die gesamte Playlist auf Englisch rendern:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_anatomy --video excel_references --video excel_program --video excel_energy --language en --audience spectator
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video excel_anatomy --video excel_references --video excel_program --video excel_energy --language en --audience spectator --profile final
 ```
 
 `--language en` oder `--language de` ist verpflichtend, `--audience speaker` oder `--audience spectator` ist für jedes Video und jede Playlist wählbar; ohne `--audience` werden beide gerendert. Der gemeinsame Renderer liefert begrenzte Arbeit, Fortschritt, Abbruch, Cache-Herkunft und die Sprecher-/Zuschauerdarstellung.

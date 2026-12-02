@@ -18,16 +18,18 @@ use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::view;
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{demo, run};
 use semio_ui_locale::Locale;
 
-fn window(kind: &str) -> BimDispatchCtx {
-    let view = view(Locale::En, &[("window", kind)], Some("window"));
-    BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None)
-}
 
-fn set(kind: &str, field: &str, value: &str, pressed: Option<bool>) -> (Result<Emit<ModelMutation, NoConfigMutation>, Fault>, BimDispatchCtx) {
+
+fn set(kind: &str, field: &str, value: &str, pressed: Option<bool>) -> (Result<Emit<ModelMutation, NoConfigMutation>, Fault>, bool) {
     let snapshot = demo();
-    let mut ctx = window(kind);
+    let mut view = view(Locale::En, &[("window", kind)], Some("window"));
+    view.active_utility_by_window_id.cold_insert("window".into(), Some("utility".into()));
+    let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None);
     let result = run(&snapshot, |doc, cfg| handle(&SetView { field: field.into(), value: value.into(), pressed }, doc, cfg, &mut ctx));
-    (result, ctx)
+    let storey_shared = ctx.presence_out == vec![ctx.presence.on_storey("st-first")];
+    drop(ctx);
+    std::mem::take(&mut view.active_utility_by_window_id).retire_cold();
+    (result, storey_shared)
 }
 
 fn code(result: Result<Emit<ModelMutation, NoConfigMutation>, Fault>) -> Option<String> {
@@ -36,11 +38,11 @@ fn code(result: Result<Emit<ModelMutation, NoConfigMutation>, Fault>) -> Option<
 
 #[semio_framework_async_macros::async_test]
 async fn choosing_the_plan_view_writes_the_window_config_and_shares_its_storey_as_presence() {
-    let (result, ctx) = set(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID, "view", "v-plan-st-first", None);
+    let (result, storey_shared) = set(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID, "view", "v-plan-st-first", None);
     let emit = result.expect("sets");
     assert_eq!(emit.window_config_mutations.len(), 1);
     assert!(emit.artifact_mutations.is_empty(), "a view parameter never edits the document");
-    assert_eq!(ctx.presence_out, vec![ctx.presence.on_storey("st-first")]);
+    assert!(storey_shared);
 }
 
 #[semio_framework_async_macros::async_test]

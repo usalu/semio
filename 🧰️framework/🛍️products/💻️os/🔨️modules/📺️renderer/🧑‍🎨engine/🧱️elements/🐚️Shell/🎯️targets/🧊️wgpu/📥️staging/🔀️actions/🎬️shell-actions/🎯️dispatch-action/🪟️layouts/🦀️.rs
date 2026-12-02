@@ -61,25 +61,25 @@ impl<'ctx> ActionsCtx<'ctx> {
         Ok(())
     }
 
-    /// 🖼️ Requests a page from the live window body for its exact image and source revision.
-    pub(super) fn framework_set_image_source_page(&mut self, action: &ActionDescriptor) -> Result<(), String> {
-        use ui_contract::window_resource::WindowResourcePage;
-        let args = action.args.as_ref().ok_or("image-source-page.needs-address")?;
+    /// 📨️ Requests a page from the live window body for its exact resource owner and revision.
+    pub(super) fn framework_set_window_resource_page(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+        use ui_contract::window_resource::{WindowResource, WINDOW_RESOURCE_REQUEST_OWNER_ARG};
+        let args = action.args.as_ref().ok_or("window-resource-page.needs-address")?;
         let text = |key| args.get(key).and_then(semio_framework_value::DslValue::as_str);
-        let window_id = text("windowId").ok_or("image-source-page.needs-window")?;
-        let generation: u64 = text("windowGeneration").and_then(|value| value.parse().ok()).ok_or("image-source-page.needs-generation")?;
-        let image_id = text("imageId").ok_or("image-source-page.needs-image")?;
-        let key = text("resourceKey").ok_or("image-source-page.needs-resource")?;
-        let resource = WindowResourcePage::parse(&format!("{key}.1")).ok_or("image-source-page.invalid-resource")?.resource;
+        let window_id = text("windowId").ok_or("window-resource-page.needs-window")?;
+        let generation: u64 = text("windowGeneration").and_then(|value| value.parse().ok()).ok_or("window-resource-page.needs-generation")?;
+        let owner = text(WINDOW_RESOURCE_REQUEST_OWNER_ARG).ok_or("window-resource-page.needs-owner")?;
+        let key = text("resourceKey").ok_or("window-resource-page.needs-resource")?;
+        let resource = WindowResource::parse_request_key(key).ok_or("window-resource-page.invalid-resource")?;
         let page = args.get("page").and_then(semio_framework_value::DslValue::as_f64)
             .filter(|page| page.fract() == 0.0 && (0.0..=f64::from(resource.pages())).contains(page))
-            .ok_or("image-source-page.out-of-range")? as u32;
-        if !resource.matches_owner(window_id, image_id) || self.dock.dock.window_kind_id(window_id).is_none()
-            || semio_renderer_wgpu_ui_engine::retained_document_consumer::ui_document_window_generation(window_id) != Some(generation) {
-            return Err("image-source-page.owner-unmounted".into());
+            .ok_or("window-resource-page.out-of-range")? as u32;
+        if !resource.matches_owner(window_id, owner) || self.dock.dock.window_kind_id(window_id).is_none()
+            || !semio_renderer_wgpu_ui_engine::retained_document_consumer::ui_document_window_accepts_resource_generation(window_id, generation) {
+            return Err("window-resource-page.owner-unmounted".into());
         }
-        let body = self.dock.document_body_key(window_id, &self.docs).ok_or("image-source-page.window-no-body")?;
-        self.dock.tree_windows.set_form_page(&body, key, page);
+        let body = self.dock.document_body_key(window_id, &self.docs).ok_or("window-resource-page.window-no-body")?;
+        self.dock.tree_windows.set_window_resource_page(&body, window_id, key, page);
         Ok(())
     }
 

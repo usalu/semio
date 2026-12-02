@@ -3,7 +3,7 @@
 use super::XlsxMutation;
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use std::io::Write;
-use store::{ArtifactOperationTargets, ArtifactOperationWire};
+use store::{ArtifactOperationTargets, ArtifactOperationWire, ArtifactPersistedOperation};
 
 struct ConflictPath<'a> {
     prefix: [&'a str; 4],
@@ -50,6 +50,12 @@ fn absent_segment() -> ValueError {
     ValueError::literal(ValueRefusalKind::InvalidValue, "XLSX conflict path segment is absent")
 }
 
+impl ArtifactPersistedOperation for XlsxMutation {
+    fn install_persisted_receiving(wire: ArtifactOperationWire<Self>) -> ArtifactOperationWire<Self> {
+        Self::install_original_history_wire(wire)
+    }
+}
+
 impl XlsxMutation {
     /// 🎒️ The mounted XLSX profiles share the original Pack Value receiver and authored target.
     pub fn install_original_history_wire(wire: ArtifactOperationWire<Self>) -> ArtifactOperationWire<Self> {
@@ -59,6 +65,13 @@ impl XlsxMutation {
     fn conflict_path(&self) -> Option<ConflictPath<'_>> {
         use XlsxMutation::*;
         Some(match self {
+            ReplaceArrayCells(operation) => ConflictPath::worksheet(&operation.worksheet.part_path, &[], None),
+            UpdateArrayFormula(operation) => ConflictPath::worksheet(&operation.address.part_path, &[], None),
+            RestoreSharedFormula(operation) => {
+                let part = operation.set_anchor.as_ref().map(|anchor| &anchor.address.part_path).or_else(|| operation.insert_anchor.as_ref().map(|anchor| &anchor.address.worksheet.part_path))?;
+                ConflictPath::worksheet(part, &[], None)
+            }
+            CreateArrayFormula(_) => return None,
             SetCell(operation) => ConflictPath::worksheet(&operation.address.part_path, &operation.address.node_path, None),
             RemoveCell(operation) => ConflictPath::worksheet(&operation.address.part_path, &operation.address.node_path, None),
             InsertCell(operation) => {
@@ -69,7 +82,8 @@ impl XlsxMutation {
             RemoveRelationship(operation) => ConflictPath::package(["opc", "relationships", &operation.owner, &operation.id]),
             SetContentType(operation) => ConflictPath::package(["opc", "contentTypes", content_type_list(operation.is_override), &operation.name]),
             RemoveContentType(operation) => ConflictPath::package(["opc", "contentTypes", content_type_list(operation.is_override), &operation.name]),
-            InsertSheet(_) | RemoveSheet(_) | RenameSheet(_) | InsertSharedString(_) | RemoveSharedString(_) | SetSharedString(_) => return None,
+            SetCalculationProperties(operation) => ConflictPath::package(["xmlParts", &operation.part_path, "document", "calcPr"]),
+            InsertSheet(_) | RemoveSheet(_) | RenameSheet(_) | MoveSheet(_) | InsertSharedString(_) | RemoveSharedString(_) | SetSharedString(_) => return None,
         })
     }
 

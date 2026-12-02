@@ -121,6 +121,7 @@ impl ToolRunJobPort {
 
     /// 🎟️ Births the original native queue before moving the unchanged caller effect.
     pub fn admit_original_dispatch(&self,source:&mut Option<Effect>,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{
+        if matches!(source,Some(Effect::LoadOperationDocument{..})){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"typed document origin belongs to the publication owner"));}
         let empty=Default::default();if source.is_none(){return Ok(RetainedCloneStep::Complete(empty))}if grant.maximum_items==0||grant.maximum_depth==0{return Ok(RetainedCloneStep::Progress(empty))}let mut effects=self.inner.effects.try_write().map_err(|_|ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original tool port queue is unavailable"))?;
         if effects.len()==effects.capacity(){let old=effects.capacity();let extent=old.checked_add(1).and_then(|capacity|capacity.checked_mul(size_of::<Effect>())).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original tool port queue extent overflow"))?;let released=old.checked_mul(size_of::<Effect>()).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original tool port prior queue extent overflow"))?;if grant.maximum_capacity_bytes<extent||grant.maximum_release_bytes<released{return Ok(RetainedCloneStep::Progress(empty))}effects.try_reserve_exact(1).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"original tool port queue backing unavailable"))?;let progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:effects.capacity()*size_of::<Effect>(),released_bytes:released,..empty};if effects.capacity()!=old+1{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original tool port native queue changed its quoted extent").with_retained_progress(progress))}return Ok(RetainedCloneStep::Progress(progress))}
         effects.push_back(source.take().unwrap());Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..empty}))
@@ -149,11 +150,13 @@ impl ToolRunJobPort {
     }
 
     pub fn has_effects(&self) -> bool {
-        self.inner.effects.write().is_ok_and(|effects| !effects.is_empty())
+        self.inner.effects.read().is_ok_and(|effects| effects.front().is_some_and(|effect| !matches!(effect,Effect::LoadOperationDocument{..})))
     }
 
     pub fn pop_effect(&self) -> Option<Effect> {
-        self.inner.effects.write().ok()?.pop_front()
+        let mut effects=self.inner.effects.write().ok()?;
+        if matches!(effects.front(),Some(Effect::LoadOperationDocument{..})){return None}
+        effects.pop_front()
     }
 
     pub fn restore_effect(&self, effect: Effect) {

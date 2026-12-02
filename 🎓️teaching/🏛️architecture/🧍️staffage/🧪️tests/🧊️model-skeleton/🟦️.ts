@@ -11,14 +11,17 @@ import { poseModel, type ModelDocument } from "../../../../../🧰️framework/�
 import type { Asset, VolumeSolid } from "../../🧬️schema/🟦️.ts";
 import { VOLUME_LIMITS, featureOf, isSheet, sortedExtents } from "../../🔨️modules/🗂️catalog/🧊️volumes/🧱️rules/🟦️.ts";
 import { writeFbx } from "../../🔨️modules/📤️export/🎬️fbx/🟦️.ts";
-import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
-import { frameTimes, modelOf } from "../../🔨️modules/🧊️volume/🟦️.ts";
+import { evaluate, loftRings } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
+import { posedFrames } from "../../🔨️modules/🧊️volume/🥽️posed/🟦️.ts";
+import { frameTimes, modelNodePoseOf, modelOf } from "../../🔨️modules/🧊️volume/🟦️.ts";
 import { catalogAsset } from "../../🧫️fixtures/🌡️thermal/🟦️.ts";
 import { fixture } from "../🧰️support/🧰️.ts";
 import { loadFbx, sampleFigure } from "../🧰️support/🧊️.ts";
 
 type Joint = Record<string, unknown>;
 type Vectors = {
+  multiAxis: { asset: string; clip: string; bones: string[]; tolerance: number }[];
+  liveRespiration: { asset: string; clip: string; timesS: number[]; minimumBakedDifference: number; maximumLiveDifference: number };
   doeSuspension: { asset: string; massKg: number; skinAreaM2: number; poses: Record<string,number> };
   adultLongBones: { subjects: string[]; pairedShafts: string[]; scales: number[]; toleranceM: number };
   roadWheels: Record<string,{slots: number; style: string; diameterM: number}>;
@@ -31,7 +34,7 @@ type Vectors = {
   craneCarriage: { asset: string; treadRadiusM: number; flangeRadiusM: number; grooveDepthM: number; wheelbaseM: number };
   skateboard: { asset: string; deckGaugeM: number; wheelRadiusM: number; trackM: number };
   canineLumbar: { asset: string; levels: number; canalHeightM: number; centrumHeightM: number };
-  goatBarrel: { asset: string; parts: string[]; joints: string[]; jointToleranceM: number };
+  goatBarrel: { asset: string; parts: string[]; timesS: number[]; minimumTravelM: number; jointToleranceM: number };
   hedgeClipping: { asset: string; plants: number; blades: number[]; crosswindTipM: number };
   gullWing: { asset: string; primaries: number; secondaries: number; minimumSpanM: number; maximumSpanM: number; foldDeg: number; glideDeg: number };
   passengers: { asset: string; root: string; neck: string; head: string; outlets: [string, string][]; segments: string[] }[];
@@ -82,6 +85,40 @@ const expectedWorld = (frame: { o: { x: number; y: number; z: number }; u: { x: 
 const worldOf = (document: ModelDocument, pose: Parameters<typeof poseModel>[1]) => poseModel(document, pose);
 
 describe("🧊️ the rig as the neutral node tree", () => {
+  it.each(vectors.multiAxis)("preserves the authored three-axis thumb joint for $asset", async ({ asset: id, clip, bones, tolerance }) => {
+    const asset = catalogAsset(id);
+    const animation = asset.clips.find(candidate => candidate.id === clip)!;
+    const document = await modelOf(asset, { ...OPTIONS, poses: [], clips: [clip] });
+    const samples = frameTimes(animation);
+    for (const index of [0, Math.floor(samples.length / 3), Math.floor(samples.length * 2 / 3)]) {
+      const timeS = samples[index]!;
+      const current = evaluate(asset, { kind: "clip", clip, timeS });
+      const replay = poseModel(document, { animation: clip, timeS });
+      expect(replay.issues).toEqual([]);
+      for (const bone of bones) near(expectedWorld(current.bones[bone]!.frame).elements, replay.world[bone]!, tolerance, `${bone} at ${timeS}`);
+    }
+  });
+  it("uses the current breath as well as gait phase for live model nodes", async () => {
+    const { asset: id, clip, timesS, minimumBakedDifference, maximumLiveDifference } = vectors.liveRespiration;
+    const asset = catalogAsset(id);
+    const document = await modelOf(asset, { ...OPTIONS, poses: [], clips: [clip] });
+    let worstBaked = 0;
+    for (const timeS of timesS) {
+      const current = evaluate(asset, { kind: "clip", clip, timeS });
+      const frames = Object.fromEntries(Object.entries(current.bones).map(([id, bone]) => [id, bone.frame]));
+      const baked = poseModel(document, { animation: clip, timeS });
+      const nodes = modelNodePoseOf(current);
+      const live = poseModel(document, { animation: clip, timeS, nodes });
+      expect(live.issues).toEqual([]);
+      for (const { id } of asset.rig.bones) {
+        const expected = expectedWorld(frames[id]!).elements;
+        worstBaked = Math.max(worstBaked, ...expected.map((value, i) => Math.abs(value - baked.world[id]![i]!)));
+        near(expected, live.world[id]!, maximumLiveDifference, `${id} at ${timeS}`);
+      }
+    }
+    expect(worstBaked).toBeGreaterThan(minimumBakedDifference);
+  });
+
   it("suspends the doe’s paired glands and exposes the bare skin at every scale whose feature admits them", () => {
     const f = vectors.doeSuspension, asset = catalogAsset(f.asset), id = "mammary-suspension";
     const suspension = asset.rig.bones.find(b => b.id === id)!;
@@ -409,26 +446,36 @@ describe("🧊️ the rig as the neutral node tree", () => {
     }
   });
 
-  it("keeps both sections of each doe torso junction coincident through every named pose", () => {
+  it("keeps the breathing doe's torso rings coincident through every named pose", () => {
     const f = vectors.goatBarrel, asset = catalogAsset(f.asset);
     for (const pose of asset.poses) {
-      const state = evaluate(asset,{kind:"pose",pose:pose.id});
-      for (const vol of Object.values(asset.volumes ?? {})) {
-        if (vol.status !== "authored") throw new Error(pose.id);
-        const ends = f.parts.map((id,i) => {
-          const segment = vol.body.find(q => q.id === id);
-          if (segment?.kind !== "loft") throw new Error(id);
-          expect(segment.bone).toBe(f.joints[i]);
-          const frame = state.bones[segment.bone]!.frame;
-          const v = (p: {x:number;y:number;z:number}) => new Vector3(p.x,p.y,p.z);
-          const world = (point: readonly number[]) => v(frame.o).addScaledVector(v(frame.u),point[0]!).addScaledVector(v(frame.v),point[1]!).addScaledVector(v(frame.w),point[2]!);
-          const start = segment.sections[0]!, end = segment.sections[segment.sections.length-1]!;
-          return { start:world(start.at), end:world(end.at), first:[start.rx,start.ry], last:[end.rx,end.ry] };
+      const samples = f.timesS.map(timeS => {
+        const state = evaluate(asset, { kind: "pose", pose: pose.id, timeS });
+        return { frameOf: posedFrames(asset, state.bones), pelvis: state.bones.pelvis!.frame.o };
+      });
+      for (const [scale, vol] of Object.entries(asset.volumes ?? {})) {
+        if (vol.status !== "authored") throw new Error(scale);
+        const junctions = samples.map(({ frameOf, pelvis }) => {
+          const ends = f.parts.map(id => {
+            const segment = vol.body.find(q => q.id === id);
+            if (segment?.kind !== "loft") throw new Error(id);
+            const { o, u, v, w } = frameOf(segment);
+            const world = (ring: readonly (readonly number[])[]) => ring.map(([x, y, z]) => new Vector3(
+              o.x - pelvis.x + u.x*x! + v.x*y! + w.x*z!,
+              o.y - pelvis.y + u.y*x! + v.y*y! + w.y*z!,
+              o.z - pelvis.z + u.z*x! + v.z*y! + w.z*z!,
+            ));
+            const rings = loftRings(segment);
+            return { first: world(rings[0]!), last: world(rings.at(-1)!) };
+          });
+          return ends.slice(1).map((next, i) => {
+            const gap = Math.max(...next.first.map((point, k) => point.distanceTo(ends[i]!.last[k]!)));
+            expect(gap, `${pose.id} 1:${scale} ${f.parts[i]}`).toBeLessThan(f.jointToleranceM);
+            return next.first[0]!;
+          });
         });
-        for (let i=1; i<ends.length; i++) {
-          expect(ends[i-1]!.end.distanceTo(ends[i]!.start)).toBeLessThan(f.jointToleranceM);
-          expect(ends[i-1]!.last).toEqual(ends[i]!.first);
-        }
+        for (const [i, start] of junctions[0]!.entries())
+          expect(Math.max(...junctions.map(sample => start.distanceTo(sample[i]!)))).toBeGreaterThan(f.minimumTravelM);
       }
     }
   });
@@ -543,6 +590,7 @@ describe("🧊️ the rig as the neutral node tree", () => {
     expect(joint.type).toBe(variant.expected.type);
     near(joint.axis, variant.expected.axis as number[], 1e-12);
     for (const key of ["min", "max", "twistMin", "twistMax"] as const) if (variant.expected[key] !== undefined) expect(joint[key], key).toBeCloseTo(variant.expected[key] as number, 12);
+    for (const key of ["minAngles", "maxAngles"] as const) if (variant.expected[key] !== undefined) near(joint[key]!, variant.expected[key] as number[], 1e-12, key);
     for (const pose of document.poses) {
       const replay = worldOf(document, pose.id);
       expect(replay.issues, pose.id).toEqual([]);
@@ -618,6 +666,35 @@ describe("🧊️ the rig as the neutral node tree", () => {
     expect(last[2]! - first[2]!).toBeCloseTo(walk.advanceM!, 3);
     for (const animation of document.animations) for (const c of animation.channels.filter((k) => "node" in k.target && k.target.path === "rotation"))
       for (let i = 1; i < c.times.length; i++) expect(c.values.slice(i * 4, i * 4 + 4).reduce((s, v, k) => s + v * c.values[(i - 1) * 4 + k]!, 0)).toBeGreaterThanOrEqual(0);
+  });
+
+  it("bakes world travel and replays its three-axis stride over successive rounds", async () => {
+    const source = sampleFigure();
+    const placement = fixture<{ worldPlacement: { clip: string; velocity: { forwardMS: number; leftMS: number; upMS: number } } }>("🧮️evaluation-state").worldPlacement;
+    const sourceClip = source.clips.find((candidate) => candidate.id === placement.clip)!;
+    const clip = { ...sourceClip, rootMotion: "none", inPlaceVelocity: placement.velocity } as const;
+    const asset = { ...source, clips: [clip] };
+    const local = await modelOf(asset, { ...OPTIONS, poses: [] });
+    const fps = 60;
+    const world = await modelOf(asset, { ...OPTIONS, poses: [], clipSpace: "world", clipFps: fps });
+    const translation = world.animations[0]!.channels.find(channel => "node" in channel.target && channel.target.node === asset.rig.root && channel.target.path === "translation")!;
+    expect(translation.times[1]).toBe(1 / fps);
+    expect(translation.times.at(-1)).toBe(clip.durationS);
+    const stride = new Vector3(placement.velocity.leftMS, placement.velocity.upMS, placement.velocity.forwardMS);
+    for (const timeS of [-2, 0, 0.5, 1, 3].map(round => round * clip.durationS)) {
+      const selector = { animation: clip.id, timeS };
+      const a = worldOf(local, selector), b = worldOf(world, selector);
+      near(b.world[asset.rig.root]!.slice(12, 15), new Vector3().fromArray(a.world[asset.rig.root]!, 12).addScaledVector(stride, timeS).toArray(), 1e-8);
+    }
+    const scene = loadFbx(await writeFbx(asset, { style: "realistic", clip: clip.id, scale: 50, clipSpace: "world" }));
+    const mixer = new AnimationMixer(scene);
+    mixer.clipAction(scene.animations[0]!).play();
+    const timeS = clip.durationS / 2;
+    mixer.setTime(timeS);
+    scene.updateMatrixWorld(true);
+    const origin = scene.getObjectByName(asset.rig.root)!.getWorldPosition(new Vector3());
+    const reference = worldOf(world, { animation: clip.id, timeS });
+    near(origin.toArray(), reference.world[asset.rig.root]!.slice(12, 15), vectors.tolerances.clipBetweenKeysM);
   });
 
   it("replays the FBX of a clip through three's FBXLoader and AnimationMixer to the evaluated bone positions", async () => {

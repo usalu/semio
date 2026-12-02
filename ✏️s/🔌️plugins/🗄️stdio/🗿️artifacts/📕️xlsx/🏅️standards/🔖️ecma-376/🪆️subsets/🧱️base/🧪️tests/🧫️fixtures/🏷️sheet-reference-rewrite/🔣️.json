@@ -476,5 +476,39 @@
     }
    }
   }
+ ],
+ "opaqueReferenceCases": [
+  {
+   "id": "external-index",
+   "operand": "[1]Sheet2!$A$1"
+  },
+  {
+   "id": "external-filename",
+   "operand": "[Other.xlsx]Sheet2!A1:B2"
+  },
+  {
+   "id": "external-quoted-index",
+   "operand": "'[1]Sheet2'!A1"
+  },
+  {
+   "id": "external-quoted-path",
+   "operand": "'C:\\Archive\\[Other.xlsx]Sheet2'!A1"
+  },
+  {
+   "id": "external-sheet-span",
+   "operand": "[1]Start:Sheet2!A1"
+  },
+  {
+   "id": "external-quoted-sheet-span",
+   "operand": "'[1]Start:Sheet2'!A1"
+  },
+  {
+   "id": "structured-column",
+   "operand": "Table1[Sheet2!A1]"
+  },
+  {
+   "id": "structured-nested-column",
+   "operand": "Table1[[#Headers],[Sheet2!A1]]"
+  }
  ]
 }

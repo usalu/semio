@@ -24,7 +24,7 @@ export type Effect =
   | { readonly navigate: { readonly uri: string } }
   /** 📂️ Replaces the active app instance's document with pack+spr bytes — host-owned
    * counterpart of `loadAppArtifactPack` for catalog/example studio opens. */
-  | { readonly loadDocument: { readonly pack: readonly number[]; readonly spr: readonly number[] } }
+  | { readonly loadDocument: { readonly pack: readonly number[]; readonly spr: readonly number[] }; readonly operationOrigin?: { readonly receiver: number; readonly operation: bigint; readonly generation: bigint; readonly sequence: number; readonly attempt: number } }
   | { readonly openExternalUrl: { readonly url: string } }
   | { readonly setPanel: { readonly panelJson: string } }
   | { readonly downloadMediaExport: { readonly filename: string; readonly mimeType: string; readonly data: string; readonly encoding?: string } }

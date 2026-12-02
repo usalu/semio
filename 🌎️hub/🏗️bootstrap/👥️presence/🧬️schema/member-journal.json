@@ -1,0 +1,16 @@
+{
+  "schema": "semio.hub.member-journal-key.v1",
+  "domain": "member-v1:",
+  "digest": "sha256",
+  "inputFields": [
+    "space",
+    "parent",
+    "owner",
+    "slot",
+    "childId",
+    "artifactId"
+  ],
+  "fieldEncoding": "u64-big-endian-utf8-byte-length-followed-by-utf8",
+  "encoding": "lowercase-hex",
+  "authority": "address-only; parent composition ownership must be proven separately"
+}

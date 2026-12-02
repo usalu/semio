@@ -126,7 +126,7 @@ impl DocumentState {
     /// (ticket 26/09/02/PUZZLE-3D-END-TO-END wave B37).
     pub fn host_effect_earned_scope(&self, effects: &[semio_framework::kernel::Effect]) -> UiDirtyScope {
         use semio_framework::kernel::Effect;
-        if effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. })) {
+        if effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. })) {
             return UiDirtyScope::Full;
         }
         if !effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })) {

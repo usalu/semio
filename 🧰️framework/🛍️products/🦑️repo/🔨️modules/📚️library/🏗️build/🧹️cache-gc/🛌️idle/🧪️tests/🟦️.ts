@@ -6,7 +6,9 @@ import {join} from "node:path";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import {acquireResourceLease} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {createNativeImageDarwinReclaimPortV1,reclaimNativeImageV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
-import {compactOnIdleV1,planIdleCompactionV1,retireOversizeImagesV1,type IdleCompactionPortsV1,type OversizeRetirementPortsV1} from "../🟦️.ts";
+import {compactOnIdleV1,planIdleCompactionV1,retireOversizeImagesV1,runIdleCacheCollectionV1,type IdleCompactionPortsV1,type OversizeRetirementPortsV1} from "../🟦️.ts";
+
+import idleCollectionCases from "./🔣️idle-run.json" with {type:"json"};
 
 const HOUR=3600000;
 test("the plan equals the independent Python model on every combination",()=>{
@@ -101,5 +103,20 @@ test("idle oversize retirement never requests a writer drain under pressure",asy
   await retireOversizeImagesV1({partitions:["rust"],mode:row.mode,ports:{oversize:()=>true,pressureDrain:()=>row.pressureDrain,
    dismantle:async(_partition,wait)=>{waits.push(wait);return"done";},regrow:async(_partition,wait)=>{waits.push(wait);return"retired";}}});
   expect(waits).toEqual([row.expected,row.expected]);
+ }
+});
+
+test("idle dry-run preserves dependency generations, worker homes and image contents",async()=>{
+ const oracle=spawnSync("python3",["-I","-c","import json,sqlite3,sys; rows=json.load(sys.stdin); db=sqlite3.connect(':memory:'); print(json.dumps([[v for (v,) in db.execute(\"select 'dependencies:' || case ? when 1 then 'plan' else 'collect' end union all select 'retire' where ?=0 union all select 'images:' || case ? when 1 then 'plan' else 'reclaim' end\",(row['dryRun'],)*3)] for row in rows]))"],{input:JSON.stringify(idleCollectionCases),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual(idleCollectionCases.map(row=>row.actions));
+ for(const row of idleCollectionCases){
+  const actions:string[]=[];
+  await runIdleCacheCollectionV1(row.dryRun,{
+   collectDependencies:async plan=>{actions.push(plan?"dependencies:plan":"dependencies:collect");},
+   retire:async()=>{actions.push("retire");},
+   reclaimImages:async plan=>{actions.push(plan?"images:plan":"images:reclaim");},
+  });
+  expect(actions).toEqual(row.actions);
  }
 });

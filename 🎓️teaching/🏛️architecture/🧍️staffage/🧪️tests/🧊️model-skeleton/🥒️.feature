@@ -1,7 +1,7 @@
 @capability-staffage-model-skeleton
 Feature: The rig, its poses and its clips become a neutral node tree through the single evaluation
   Every bone of the rig is one node of the neutral model in its rest placement, parents first. The staffage joint becomes the mechanism: a revolute joint turns about the node's own +Z
-  (the staffage lateral axis) within its angle limits in radians; a bone that a pose or a clip key spreads or twists, or whose joint limits a twist, is spherical about its bone axis; a
+  (the staffage lateral axis) within its angle limits in radians; a bone that a pose or a clip key spreads or twists, or whose joint limits a twist, uses the original independently limited angles in intrinsic ZYX order; a
   prismatic joint slides along its axis in the parent frame; a fixed joint is fixed; the rig root is free. No kinematics is repeated: every pose and every clip frame is the bone frames
   of `evaluate`, expressed relative to the parent. A clip is sampled at its own fps with the closing key on the absolute timeline (root motion), rotation keys continuous.
 
@@ -15,7 +15,7 @@ Feature: The rig, its poses and its clips become a neutral node tree through the
   Scenario: Spread, twisted, sliding and fixed bones get their own joint
     Given the sample figure with a spread arm, a head with twist limits, a sliding foot and a fixed head
     When the model is built and every pose is replayed by the kernel
-    Then each joint is spherical, spherical, prismatic and fixed as hand-computed, no joint limit is clamped and the replayed world matrices equal the evaluated frames
+    Then each joint is Euler, Euler, prismatic and fixed as hand-computed, no joint limit is clamped and the replayed world matrices equal the evaluated frames
 
   Scenario: Every pose is the evaluated pose
     Given every named and key pose of the sample figure
@@ -84,3 +84,24 @@ Feature: The rig, its poses and its clips become a neutral node tree through the
     Given the authored front and rear wheels at each digital scale
     Then each bicycle wheel carries thirty-six spokes and an independently ray-tested bore in each nipple
     And the scooter rear wheel has five windows and two 14 by 32 by 9 millimetre annular bearings at every scale whose feature admits them
+
+  Scenario: A live respiratory pose continues across gait cycles
+    Given a jogger whose gait and breath have independent rates
+    When the spatial model samples just before and after the gait seam and in subsequent cycles
+    Then its live node transforms match the native source pose at each absolute instant
+
+  Scenario: Bending and spreading a thumb preserves its authored twist limit
+    Given the coffee-drinking and signing clips rotate their thumb bases about multiple local axes
+    When the neutral model replays the authored clip frames
+    Then each thumb base matches its native pose and has no joint clamp warning
+
+  Scenario: Standalone model playback carries an in-place clip through world space
+    Given the sample figure with forward, lateral and upward clip velocities
+    When the model is baked in the world frame and replayed over successive rounds
+    Then its root has the absolute travel in the baked model's coordinate basis
+    And the FBX shows the same travel during its baked period
+
+  Scenario: Breathing preserves the doe's continuous torso surface
+    Given the pelvic, abdominal and costal barrel lofts of the horned doe at every scale
+    When each named pose is sampled through breathing
+    Then both adjoining rings coincide around their full perimeter and move relative to the pelvis

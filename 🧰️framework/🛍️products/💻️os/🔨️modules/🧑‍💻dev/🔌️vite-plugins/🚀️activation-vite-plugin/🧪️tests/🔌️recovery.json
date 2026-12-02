@@ -1,0 +1,27 @@
+{
+  "components": [
+    { "pluginId": "gis", "dependsOn": ["stdio"] },
+    { "pluginId": "stdio" },
+    { "pluginId": "unrelated" }
+  ],
+  "cases": [
+    {
+      "name": "existing GIS bridge and receipt without source list, Stdio absent",
+      "facts": [
+        { "pluginId": "gis", "directoryPresent": true, "descriptorPluginId": "gis", "bridgePresent": true, "artifactMarkerPresent": true, "receipt": true, "sources": "missing" },
+        { "pluginId": "stdio", "directoryPresent": false, "bridgePresent": false, "artifactMarkerPresent": false, "receipt": false, "sources": "missing" }
+      ],
+      "verdicts": ["unattested", "unstaged"],
+      "build": ["gis", "stdio"]
+    },
+    {
+      "name": "both freshly prepared",
+      "facts": [
+        { "pluginId": "gis", "directoryPresent": true, "descriptorPluginId": "gis", "bridgePresent": true, "artifactMarkerPresent": true, "receipt": true, "sources": "current" },
+        { "pluginId": "stdio", "directoryPresent": true, "descriptorPluginId": "stdio", "bridgePresent": true, "artifactMarkerPresent": true, "receipt": true, "sources": "current" }
+      ],
+      "verdicts": ["prepared", "prepared"],
+      "build": []
+    }
+  ]
+}

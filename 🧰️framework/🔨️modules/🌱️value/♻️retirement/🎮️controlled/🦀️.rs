@@ -192,7 +192,7 @@ impl ControlledCore {
         let result=(||{
           if !owner.ready(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original owner requires recovery before retirement").into())}
           if owner.present()&&!owner.supported(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"typed owner has no controlled retirement authority").into())}
-          if self.next_computational_work(owner,body)?>effect.maximum_work_units(){return Ok(Some(RetainedCloneStep::Progress(Default::default())))}
+          {let need=self.next_computational_work(owner,body)?;if need>effect.maximum_work_units(){return Ok(Some(RetainedCloneStep::Progress(Default::default())))}}
           self.step_original(owner,body,effect,invoke)
         })();
         self.finish_step_result(result)

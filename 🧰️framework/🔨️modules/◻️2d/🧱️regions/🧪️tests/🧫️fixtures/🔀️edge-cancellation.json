@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"name":"adjacent", "regions":[{"outer":[[0,0],[1,0],[1,1],[0,1]],"holes":[]},{"outer":[[1,0],[2,0],[2,1],[1,1]],"holes":[]}],"edges":6,"area":2},
+    {"name":"duplicate multiplicity", "regions":[{"outer":[[0,0],[1,0],[1,1],[0,1]],"holes":[]},{"outer":[[0,0],[1,0],[1,1],[0,1]],"holes":[]}],"edges":8,"area":1},
+    {"name":"touch at vertex", "regions":[{"outer":[[0,0],[1,0],[1,1],[0,1]],"holes":[]},{"outer":[[1,1],[2,1],[2,2],[1,2]],"holes":[]}],"edges":8,"area":2},
+    {"name":"hole filled", "regions":[{"outer":[[0,0],[3,0],[3,3],[0,3]],"holes":[[[1,1],[1,2],[2,2],[2,1]]]},{"outer":[[1,1],[2,1],[2,2],[1,2]],"holes":[]}],"edges":4,"area":9},
+    {"name":"partial overlap retained", "regions":[{"outer":[[0,0],[2,0],[2,1],[0,1]],"holes":[]},{"outer":[[1,0],[3,0],[3,1],[1,1]],"holes":[]}],"edges":8,"area":3},
+    {"name":"signed zero", "regions":[{"outer":[[-1,0],[0,0],[0,1],[-1,1]],"holes":[]},{"outer":[[-0.0,0],[1,0],[1,1],[-0.0,1]],"holes":[]}],"edges":6,"area":2}
+  ]
+}

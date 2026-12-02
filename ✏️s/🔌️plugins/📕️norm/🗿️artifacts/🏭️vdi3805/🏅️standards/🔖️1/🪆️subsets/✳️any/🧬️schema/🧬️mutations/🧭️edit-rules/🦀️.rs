@@ -44,6 +44,10 @@ fn edited_row<T: FromValue>(document: &Vdi3805Snapshot, path: &str, value: &DslV
     T::from_value(get_value_at_path(&tree, row_path)?.clone()).map_err(|error| format!("{error:?}"))
 }
 
+fn curve_points_leaf(leaf: &str) -> bool {
+    leaf == "points" || leaf.starts_with("points[")
+}
+
 fn resolve_map_edit(document: &Vdi3805Snapshot, path: &str, value: &DslValue) -> Option<Result<Vec<Vdi3805Mutation>, String>> {
     if let Some((id, leaf)) = map_row(path, "geometry") {
         let row = edited_row::<ParametricGeometry>(document, path, value);
@@ -54,9 +58,12 @@ fn resolve_map_edit(document: &Vdi3805Snapshot, path: &str, value: &DslValue) ->
         }));
     }
     let (id, leaf) = map_row(path, "curves")?;
-    Some(edited_row::<CharacteristicCurve>(document, path, value).and_then(|row| match leaf.split('.').next() {
-        Some("points") => Ok(vec![Vdi3805Mutation::ChangeCurvePoints(ChangeCurvePoints { id, new_points: row.points })]),
-        _ => Err(format!("curve leaf '{leaf}' has no editor setter")),
+    Some(edited_row::<CharacteristicCurve>(document, path, value).and_then(|row| {
+        if curve_points_leaf(&leaf) {
+            Ok(vec![Vdi3805Mutation::ChangeCurvePoints(ChangeCurvePoints { id, new_points: row.points })])
+        } else {
+            Err(format!("curve leaf '{leaf}' has no editor setter"))
+        }
     }))
 }
 
@@ -64,7 +71,7 @@ fn resolve_map_edit(document: &Vdi3805Snapshot, path: &str, value: &DslValue) ->
 pub fn can_set_field(path: &str) -> bool {
     EDIT_RULES.can_set_field(path)
         || map_row(path, "geometry").is_some_and(|(_, leaf)| leaf.starts_with("bbox") || leaf.starts_with("parameters"))
-        || map_row(path, "curves").is_some_and(|(_, leaf)| leaf.starts_with("points"))
+        || map_row(path, "curves").is_some_and(|(_, leaf)| curve_points_leaf(&leaf))
 }
 
 /// 🎯️ Resolves an editor edit into concrete kind mutations: the `geometry[id=…]` and `curves[id=…]` rows of the id-keyed maps first, then row-id removals, then every other path through [`EDIT_RULES`].

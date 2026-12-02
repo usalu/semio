@@ -250,6 +250,7 @@ members = [
     "🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🌳️retained/🌳️tree/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🌳️retained/🌳️tree/🚚️world-resources/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🌳️retained/🏟️arena/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🎨️styling/🎭️theme/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust",
@@ -430,9 +431,11 @@ members = [
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🏗️solid-topology/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🌀️conic-family/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧿️face-publication/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧬️kernel-contract/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🪅️shape-value/📦️packages/🦀️rust",
@@ -447,8 +450,10 @@ members = [
     "🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/📸️representation/〰️polynomial/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/📸️representation/📏️tolerance/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust",
@@ -677,6 +682,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🧪️tests/🔐️authority/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/📦️packages/🦀️rust",
@@ -933,6 +939,8 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/🎛️session/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔧️engine/📦️packages/🦀️rust",
@@ -978,13 +986,16 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🪟️surface-carriers/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🪟️surface-fixture/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/⌨️original-typing/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/🧪️tests/🪟️native-window/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🎟️natural-publication/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🧷️declared-capture/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📦️packages/🦀️rust",
@@ -1254,6 +1265,12 @@ semio-framework-value-original-slot = { path = "🔨️modules/🌱️value/🧬
     [workspace.dependencies.semio-framework-3d-brep-validation]
     path = "🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/📦️packages/🦀️rust"
 
+    [workspace.dependencies.semio-framework-3d-brep-arena]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-contract]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust"
+
     [workspace.dependencies.semio-framework-3d-brep-curve]
     path = "🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust"
 
@@ -1275,8 +1292,14 @@ semio-framework-value-original-slot = { path = "🔨️modules/🌱️value/🧬
     [workspace.dependencies.semio-framework-3d-brep-native-registry]
     path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust"
 
+    [workspace.dependencies.semio-framework-3d-brep-native-face-publication]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧿️face-publication/📦️packages/🦀️rust"
+
     [workspace.dependencies.semio-framework-3d-brep-solid-topology]
     path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🏗️solid-topology/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-solid-conics]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🌀️conic-family/📦️packages/🦀️rust"
 
     [workspace.dependencies.semio-framework-3d-brep-solid-transaction]
     path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/📦️packages/🦀️rust"

@@ -371,4 +371,4 @@ pub use semio_renderer_wgpu_contracts::framework_widget_context;
 
 #[path = "🚚️window-source/🦀️.rs"]
 mod window_resource;
-pub use window_resource::{close_hidden_window_image_resource, close_window_image_resource_step, render_window_image_resource, replace_window_image_resource};
+pub use window_resource::{close_hidden_window_image_resource, close_window_image_resource_step, publish_window_resource_page, render_window_image_resource, replace_window_image_resource};

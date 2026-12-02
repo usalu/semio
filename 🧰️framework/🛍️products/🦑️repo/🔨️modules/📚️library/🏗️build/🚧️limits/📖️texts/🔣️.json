@@ -39,8 +39,8 @@
       "de": "Grenzen: mehr als {maximum} Zeilen, die größten werden gezeigt."
     },
     "usage": {
-      "en": "Expected: repo limits [--all | <path>...] [--strict] [--json] [--lang en|de] (a path is a file or a folder; --all looks at every source and manifest of the checkout)",
-      "de": "Erwartet: repo limits [--all | <Pfad>...] [--strict] [--json] [--lang en|de] (ein Pfad ist eine Datei oder ein Ordner; --all prüft jede Quelle und jedes Manifest des Checkouts)"
+      "en": "Expected: repo limits [--all | <path>... | --watch] [--page <number>] [--strict] [--json] [--lang en|de] (a path is a file or a folder; --all looks at every source and manifest of the checkout, crates 200 at a time by --page; --watch stays resident and warns about what this machine saves)",
+      "de": "Erwartet: repo limits [--all | <Pfad>... | --watch] [--page <Nummer>] [--strict] [--json] [--lang en|de] (ein Pfad ist eine Datei oder ein Ordner; --all prüft jede Quelle und jedes Manifest des Checkouts, Crates seitenweise mit --page; --watch bleibt aktiv und warnt vor dem, was diese Maschine speichert)"
     },
     "path.missing": {
       "en": "Limits: {path} does not exist.",
@@ -53,6 +53,14 @@
     "row.estimate": {
       "en": "{status} unit {subject}: predicted peak {value} MB of the {limit} MB ceiling ({percent} %) from {variants} variants ({weighted} weighted) in {aggregates}, no recorded peak yet (model {base} MB plus {rate} MB per 1000 variants) - split the aggregate into #[mutations(group)] families of at most {capacity} variants below one #[mutations(grouped)] root before a build refuses the unit",
       "de": "{status} Einheit {subject}: vorhergesagter Spitzenwert {value} MB der {limit} MB Obergrenze ({percent} %) aus {variants} Varianten ({weighted} gewichtet) in {aggregates}, noch kein aufgezeichneter Spitzenwert (Modell {base} MB plus {rate} MB je 1000 Varianten) - das Aggregat in #[mutations(group)]-Familien mit höchstens {capacity} Varianten unter einer #[mutations(grouped)]-Wurzel aufteilen, bevor ein Bau die Einheit ablehnt"
+    },
+    "row.crate": {
+      "en": "{status} crate {subject}: {value} of {limit} active lines ({percent} %, read from {unit} as {set}; largest {largest}) - plan the split before the compiler admission refuses the crate",
+      "de": "{status} Crate {subject}: {value} von {limit} aktiven Zeilen ({percent} %, gelesen ab {unit} als {set}; größte {largest}) - die Aufteilung planen, bevor die Compiler-Zulassung das Crate ablehnt"
+    },
+    "row.predict": {
+      "en": "{status} crate {subject}: predicted compile peak {value} MB of the {limit} MB budget ({percent} %, {source} for {class}, {lines} active lines, {dependencies} dependencies) - split it into {parts} crates of about {partLines} active lines (each below {target} MB), starting with {largest}",
+      "de": "{status} Crate {subject}: vorhergesagter Übersetzungs-Spitzenwert {value} MB des Budgets von {limit} MB ({percent} %, {source} für {class}, {lines} aktive Zeilen, {dependencies} Abhängigkeiten) - in {parts} Crates mit je etwa {partLines} aktiven Zeilen aufteilen (je unter {target} MB), beginnend mit {largest}"
     },
     "lock.missing": {
       "en": "{status} {file}: the workspace {item} has no {lock}, so a locked build refuses it. Fix: create it with {command}",
@@ -109,6 +117,26 @@
     "derive.enum-only": {
       "en": "{status} {file}:{line}: {item} - #[derive(Mutations)] supports enums only and this is a {kind}. Fix: wrap the leaves in an enum",
       "de": "{status} {file}:{line}: {item} - #[derive(Mutations)] unterstützt nur Enums und dies ist ein {kind}. Behebung: die Blätter in ein Enum fassen"
+    },
+    "debug.marker": {
+      "en": "{status} {file}:{line}: the temporary diagnostic marker {item} must not be merged; it ships into builds (a hub wasm, shared test support) and fails runs that never read it. Fix: delete the probe; a lasting diagnostic goes through {alternative}",
+      "de": "{status} {file}:{line}: die temporäre Diagnosemarke {item} darf nicht übernommen werden; sie gelangt in Builds (ein Hub-Wasm, gemeinsame Testhilfen) und lässt Läufe scheitern, die sie nie lesen. Behebung: die Sonde löschen; eine dauerhafte Diagnose läuft über {alternative}"
+    },
+    "debug.macro": {
+      "en": "{status} {file}:{line}: {item}! in library code writes to a stream the host owns and allocates inside observed regions; only binary targets and test files print. Fix: delete it, or report through {alternative}",
+      "de": "{status} {file}:{line}: {item}! in Bibliothekscode schreibt in einen Strom, der dem Host gehört, und belegt Speicher in beobachteten Bereichen; nur Binärziele und Testdateien geben aus. Behebung: löschen oder über {alternative} melden"
+    },
+    "debug.statement": {
+      "en": "{status} {file}:{line}: the {item} statement is a leftover probe. Fix: delete it; a lasting diagnostic goes through {alternative}",
+      "de": "{status} {file}:{line}: die Anweisung {item} ist eine übrig gebliebene Sonde. Behebung: löschen; eine dauerhafte Diagnose läuft über {alternative}"
+    },
+    "pages": {
+      "en": "Limits: page {page} of {pages} ({maximum} crates per page); the other pages are looked at with --page <number>.",
+      "de": "Grenzen: Seite {page} von {pages} ({maximum} Crates je Seite); die anderen Seiten werden mit --page <Nummer> angesehen."
+    },
+    "progress": {
+      "en": "Limits: {measured} of {total} crates measured.",
+      "de": "Grenzen: {measured} von {total} Crates gemessen."
     }
   }
 }

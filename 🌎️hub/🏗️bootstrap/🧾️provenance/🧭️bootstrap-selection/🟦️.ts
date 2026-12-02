@@ -59,15 +59,22 @@ export function trustedBootstrapSelectionFindingsV1(profileId: string, packages:
   return Object.freeze(findings);
 }
 
+const regenerateBootstrapRegistry = "repo run @semio-tech/s-dev-composition:generate";
+
+/** 📇️ Reads the deployed registry produced by the Semio development catalog publication. */
+function readBootstrapRegistry(repoRoot: string): readonly { pluginId?: unknown; packageId?: unknown; packageName?: unknown; cratePath?: unknown; role?: unknown; extends?: unknown }[] {
+  const registryPath = join(repoRoot, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🔌️plugins.json");
+  if (!existsSync(registryPath)) throw new Error(`trusted catalog preflight needs the generated plugin registry ${relative(repoRoot, registryPath)}; run ${regenerateBootstrapRegistry}`);
+  return JSON.parse(readFileSync(registryPath, "utf8"));
+}
+
 /** 🛫️ [[trustedBootstrapSelectionFindingsV1]] over the selected packages' committed owner-root `🔣️.json` descriptors; throws every
  * finding at once. First step of `trusted-catalog-preflight` and `trusted-catalog-bootstrap`. */
 export function trustedBootstrapPreflightSelectionV1(repoRoot: string, selection: readonly TrustedBootstrapPackageSpecV1[]): void {
-  const registryPath = join(repoRoot, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🔌️plugins.json");
-  if (!existsSync(registryPath)) throw new Error(`trusted catalog preflight needs the generated plugin registry ${relative(repoRoot, registryPath)}; run repo run @semio-tech/plugin-registry:generate`);
-  const registry = JSON.parse(readFileSync(registryPath, "utf8")) as readonly { pluginId?: unknown; cratePath?: unknown }[];
+  const registry = readBootstrapRegistry(repoRoot);
   const packages = selection.map((spec) => {
     const row = registry.find((entry) => entry.pluginId === spec.pluginId);
-    if (typeof row?.cratePath !== "string") throw new Error(`trusted catalog preflight: ${spec.pluginId} is not a row of the generated plugin registry`);
+    if (typeof row?.cratePath !== "string") throw new Error(`trusted catalog preflight: the generated plugin registry lacks ${spec.pluginId}; run ${regenerateBootstrapRegistry}`);
     const descriptor = JSON.parse(readFileSync(join(repoRoot, row.cratePath, "..", "..", "🔣️.json"), "utf8")) as Record<string, any>;
     return { ...spec, linkedCodecRegistryPresent: spec.linkedCodecRegistry !== null && existsSync(join(repoRoot, spec.linkedCodecRegistry)), descriptor };
   });
@@ -81,12 +88,10 @@ export function trustedBootstrapPreflightSelectionV1(repoRoot: string, selection
  * dependency pins, every dependency inside the selected closure at that package's own version). A stale or malformed
  * declaration therefore surfaces before an hour of fresh release builds, and `describe` is the fix it names. */
 export function trustedBootstrapPreflightDescriptorsV1(repoRoot: string, selection: readonly TrustedBootstrapPackageSpecV1[]): void {
-  const registryPath = join(repoRoot, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🔌️plugins.json");
-  if (!existsSync(registryPath)) throw new Error(`trusted catalog preflight needs the generated plugin registry ${relative(repoRoot, registryPath)}; run repo run @semio-tech/plugin-registry:generate`);
-  const registry = JSON.parse(readFileSync(registryPath, "utf8")) as readonly { pluginId?: unknown; cratePath?: unknown }[];
+  const registry = readBootstrapRegistry(repoRoot);
   const claims = selection.map((spec) => {
     const row = registry.find((entry) => entry.pluginId === spec.pluginId);
-    if (typeof row?.cratePath !== "string") throw new Error(`trusted catalog preflight: ${spec.pluginId} is not a row of the generated plugin registry`);
+    if (typeof row?.cratePath !== "string") throw new Error(`trusted catalog preflight: the generated plugin registry lacks ${spec.pluginId}; run ${regenerateBootstrapRegistry}`);
     const bytes = trustedBootstrapReadRegular(join(repoRoot, row.cratePath, "..", "..", "🛂️.descriptor.semio"), DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES, `committed ${spec.pluginId} descriptor`, () => {});
     try {
       return { spec, claims: trustedBootstrapDescriptorClaims(bytes) };
@@ -111,13 +116,11 @@ export function trustedBootstrapPreflightDescriptorsV1(repoRoot: string, selecti
  * the actor build applies to the release component after its build (`browserActorImportAdmissionV1`). Every finding of every
  * component is reported at once, with the fix it needs. */
 export function trustedBootstrapPreflightComponentsV1(repoRoot: string, selection: readonly TrustedBootstrapPackageSpecV1[]): void {
-  const registryPath = join(repoRoot, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🔌️plugins.json");
-  if (!existsSync(registryPath)) throw new Error(`trusted catalog preflight needs the generated plugin registry ${relative(repoRoot, registryPath)}; run repo run @semio-tech/plugin-registry:generate`);
-  const registry = JSON.parse(readFileSync(registryPath, "utf8")) as readonly { pluginId?: unknown; packageId?: unknown; packageName?: unknown; cratePath?: unknown; role?: unknown; extends?: unknown }[];
+  const registry = readBootstrapRegistry(repoRoot);
   const selected = new Set(selection.map((spec) => spec.pluginId));
   const rows = registry.filter((row) => (row.role === "plugin" && selected.has(String(row.pluginId))) || (row.role === "extension" && selected.has(String(row.extends))));
   const missing = [...selected].filter((pluginId) => !rows.some((row) => row.pluginId === pluginId));
-  if (missing.length > 0) throw new Error(`trusted catalog preflight: ${missing.join(", ")} not rows of the generated plugin registry`);
+  if (missing.length > 0) throw new Error(`trusted catalog preflight: the generated plugin registry lacks ${missing.join(", ")}; run ${regenerateBootstrapRegistry}`);
   const findings: string[] = [];
   for (const row of rows) {
     if (typeof row.cratePath !== "string" || typeof row.packageName !== "string" || typeof row.packageId !== "string") { findings.push(`${String(row.pluginId)}: registry row carries no crate path, package name or package id`); continue; }
@@ -158,20 +161,21 @@ export type TrustedBootstrapPackageSpecV1 = Readonly<{
 }>;
 
 /** 🎯️ What `trusted-catalog-bootstrap` publishes when no `--packages` list is given. */
-export const TRUSTED_BOOTSTRAP_DEFAULT_PACKAGES = "stdio,gis,note,space";
+export const TRUSTED_BOOTSTRAP_DEFAULT_PACKAGES = "stdio,stdio-text,gis,note,space";
 
 /** 🌎️ Every selectable `s` plugin package — the top-level plugins and the stdio family components right after the `stdio`
  * package they depend on — in publication order: a host after every owner it hosts kinds of (the publisher binds a hosted row to
  * the owner's already-published codec rows), so `demonstrator` comes last. */
-const TRUSTED_BOOTSTRAP_ALL_PACKAGES = "stdio,stdio-image,stdio-media,stdio-cad,stdio-bim,stdio-mesh,stdio-pdf,stdio-office,stdio-semio,stdio-binary,gis,animate,architect,bim,block,cad,dag,draw,energy,fem,flow,forms,imperative,layout,lowpoly,mathematical,norm,norm-energy,norm-eurocode,norm-eurocode-structural,norm-eurocode-materials,note,playbook,procedural,process,puzzle,raster,reasoning,remodel,sequence,shooting,sourcing,space,trinity,vcs,wfc,writer,demonstrator";
+const TRUSTED_BOOTSTRAP_ALL_PACKAGES = "stdio,stdio-text,stdio-image,stdio-media,stdio-cad,stdio-bim,stdio-mesh,stdio-pdf,stdio-office,stdio-semio,stdio-binary,gis,animate,architect,bim,block,cad,dag,draw,energy,fem,flow,forms,imperative,layout,lowpoly,mathematical,norm,norm-energy,norm-eurocode,norm-eurocode-structural,norm-eurocode-materials,note,playbook,procedural,process,puzzle,raster,reasoning,remodel,sequence,shooting,sourcing,space,trinity,vcs,wfc,writer,demonstrator";
 
 /** 🔗️ The closure every gate, rotation and process law in this file proves: exactly the packages
- * this hub binary links Rust codecs for. They keep minting `local-stdio-gis-open-v1`, so the hub's
+ * this hub binary links Rust codecs for. They keep minting `local-stdio-stdio-text-gis-open-v1`, so the hub's
  * own exactness fence on that profile id keeps guarding them. */
-export const TRUSTED_BOOTSTRAP_LINKED_PACKAGES = "stdio,gis";
+export const TRUSTED_BOOTSTRAP_LINKED_PACKAGES = "stdio,stdio-text,gis";
 
 const TRUSTED_BOOTSTRAP_PACKAGES: readonly TrustedBootstrapPackageSpecV1[] = Object.freeze([
   Object.freeze({ pluginId: "stdio", cargoPackage: "semio-hub-stdio-component", componentPackageId: "semio:stdio", outputName: "semio_hub_stdio_component.wasm", linkedCodecRegistry: "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories.json", opensDocuments: true }),
+  Object.freeze({ pluginId: "stdio-text", cargoPackage: "semio-hub-stdio-text-component", componentPackageId: "semio:stdio-text", outputName: "semio_hub_stdio_text_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "stdio-image", cargoPackage: "semio-hub-stdio-image-component", componentPackageId: "semio:stdio-image", outputName: "semio_hub_stdio_image_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "stdio-media", cargoPackage: "semio-hub-stdio-media-component", componentPackageId: "semio:stdio-media", outputName: "semio_hub_stdio_media_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "stdio-cad", cargoPackage: "semio-hub-stdio-cad-component", componentPackageId: "semio:stdio-cad", outputName: "semio_hub_stdio_cad_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
@@ -228,7 +232,7 @@ const TRUSTED_PROFILE_ID_MAX_BYTES = 256;
 
 /** 🏷️ The profile name one selection publishes under — a name only: the bundle's profile carries the exact selected closure and its
  * digest. `local-all-open-v1` for the whole selectable closure ([[TRUSTED_BOOTSTRAP_ALL_PACKAGES]]); otherwise the REQUESTED order,
- * `local-<plugin>-…-open-v1` (`--packages stdio,gis` keeps minting `local-stdio-gis-open-v1`), while that fits the hub's identity
+ * `local-<plugin>-…-open-v1` (`--packages stdio,stdio-text,gis` keeps minting `local-stdio-stdio-text-gis-open-v1`), while that fits the hub's identity
  * bound, and `local-<count>-packages-<16 hex of the requested list's sha256>-open-v1` beyond it (ticket 26/09/23 W4: a 34-package
  * list minted a 260-byte name the pointer reader refused after the whole publication). */
 export function trustedBootstrapProfileIdV1(selection: readonly TrustedBootstrapPackageSpecV1[]): string {

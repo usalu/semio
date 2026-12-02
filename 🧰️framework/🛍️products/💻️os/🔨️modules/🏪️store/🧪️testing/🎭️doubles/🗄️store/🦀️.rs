@@ -215,10 +215,16 @@ where
     fn return_prepared_snapshot_read_erased(&self, publication: &mut dyn ErasedMemberStoreOneItemPublication, visibility: &Arc<semio_os_vcs::ArtifactGroupVisibility>, snapshot: ErasedSnapshotRead, grant: ArtifactStoreOneItemGrant) -> Result<RetainedCloneStep, (ValueError, ErasedSnapshotRead)> {
         SpaceMember::return_prepared_snapshot_read_erased(&self.0, publication, visibility, snapshot, grant)
     }
+    fn snapshot_read_erased_for_genesis(&self, expected: &semio_framework_artifact_reference::ArtifactRef, owner_key: (&str, &str, &str), visibility: &Arc<semio_os_vcs::ArtifactGroupVisibility>, grant: ArtifactStoreOneItemGrant) -> Result<Option<(u64, [u8; 32], ErasedSnapshotRead, RetainedCloneProgress)>, ValueError> {
+        SpaceMember::snapshot_read_erased_for_genesis(&self.0, expected, owner_key, visibility, grant)
+    }
+    fn return_genesis_snapshot_read_erased(&self, snapshot: ErasedSnapshotRead, grant: ArtifactStoreOneItemGrant) -> Result<RetainedCloneStep, (ValueError, ErasedSnapshotRead)> {
+        SpaceMember::return_genesis_snapshot_read_erased(&self.0, snapshot, grant)
+    }
     fn abort_one_item_publication(&mut self, publication: &mut dyn ErasedMemberStoreOneItemPublication, original:&mut ::semio_framework_value::OriginalRetirementCloseLoan<'_>, effect: &mut ::semio_framework_value::RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ::semio_framework_value::RetirementPollExit> {
         SpaceMember::abort_one_item_publication(&mut self.0, publication, original,effect)
     }
-    fn snapshot_read_erased_now(&self) -> Result<ErasedSnapshotRead, String> {
+    fn snapshot_read_erased_now(&self) -> Result<ErasedSnapshotRead, ValueError> {
         SpaceMember::snapshot_read_erased_now(&self.0)
     }
     async fn snapshot_read_erased(&self) -> Result<ErasedSnapshotRead, String> {
@@ -345,7 +351,7 @@ where P:Clone+ToValue+FromValue+ArtifactPack+semio_os_store_text_io::ArtifactSto
     async fn announce_tail_edit_payload(&mut self) -> Result<Vec<u8>, VcsError> {
         ReferenceSpaceMember::announce_tail_edit_payload(&mut self.0).await
     }
-    async fn ingest_remote_payload(&mut self, envelopes: &[u8]) -> Result<(), VcsError> {
+    async fn ingest_remote_payload(&mut self, envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<(), VcsError> {
         ReferenceSpaceMember::ingest_remote_payload(&mut self.0, envelopes).await
     }
     async fn stamp_tail_group_id(&mut self, group_id: &str) -> Result<(), VcsError> {
@@ -801,7 +807,7 @@ impl ArtifactStoreOneItemPreparation<DemoSnapshot, DemoMutation> for DemoMemberW
     fn has_pending_receiving_recovery(&self)->bool{self.inner.as_ref().is_some_and(|inner|inner.has_pending_receiving_recovery())}
     fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{self.inner.as_ref().and_then(|inner|inner.pending_receiving_demand())}
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{self.inner.as_mut().and_then(|inner|inner.pending_receiving_recovery())}
-    fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{match self.inner.as_mut(){Some(inner)=>inner.finish_receiving_recovery(control),None=>semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"wire preparation has no inner preparation to recover").into()),work:0}}}
+    fn finish_receiving_recovery(&mut self,body:usize,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{match self.inner.as_mut(){Some(inner)=>inner.finish_receiving_recovery(body,control),None=>semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"wire preparation has no inner preparation to recover").into()),work:0}}}
 
     fn checkpoint(&self) -> ArtifactStoreOneItemCheckpoint {
         let inner = self.inner.as_ref().map_or_else(ArtifactStoreOneItemCheckpoint::default, |inner| inner.checkpoint());

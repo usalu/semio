@@ -443,7 +443,7 @@
         close_reserved_app(&mut app, mounted_policy,cx);
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
-    
+    }
     /// ⌖ A hover between the delete and its undo is not a selection change: the pruned selection is still restored.
     #[semio_framework_async_macros::async_test]
     async fn delete_then_hover_then_undo_restores_the_pruned_selection() {
@@ -581,4 +581,3 @@
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
-}

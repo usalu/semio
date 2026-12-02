@@ -1,5 +1,7 @@
 //#region 🧪️NativeAggregateBackingAdmission
 use super::*;
+use crate::life_instance_registry::{RuntimeActorAuthority, RuntimeInstanceRegistry, PLUGIN_RUNTIME_INSTANCE_SLOTS};
+use serde_json::Value;
 
 #[test]
 fn native_aggregate_registry_does_not_allocate_backing_before_admission() {

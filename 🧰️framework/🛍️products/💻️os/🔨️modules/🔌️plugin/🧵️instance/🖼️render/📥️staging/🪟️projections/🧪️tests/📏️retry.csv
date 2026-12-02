@@ -1,0 +1,7 @@
+demand,items,copy,depth,ceiling_items,ceiling_copy,ceiling_depth,result
+none,0,0,0,1,100,1,idle
+some,1,0,1,1,100,1,retry
+some,0,100,1,1,100,1,retry
+some,1,100,1,1,100,1,idle
+some,1,0,1,1,99,1,fault
+some,1,0,1,0,100,1,fault

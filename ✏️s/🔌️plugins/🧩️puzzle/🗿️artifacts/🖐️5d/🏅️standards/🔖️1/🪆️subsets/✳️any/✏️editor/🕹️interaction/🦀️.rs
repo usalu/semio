@@ -243,7 +243,7 @@ pub fn puzzle5d_context_menu_items(
         return Menu::of(registry, view_state)
             .item(bespoke("select-all", labels.select_all.into(), "box-select", "selectAll", None, false))
             .item(bespoke("paste", labels.paste.into(), "clipboard-paste", "paste", None, false))
-            .action("openAddPartDialog")
+            .command("openAddPartDialog")
             .build();
     }
     if !selection.part_ids.is_empty() {
@@ -253,7 +253,7 @@ pub fn puzzle5d_context_menu_items(
         let all_locked = !selected.is_empty() && selected.iter().all(|part| part.part_2d.locked.unwrap_or(false));
         let phrase = selection_count_phrase(view_state.locale, &[(part_ids.len(), SelectionKind::Part)]).unwrap_or_default();
         return Menu::of(registry, view_state)
-            .action("duplicateSelection")
+            .command("duplicateSelection")
             .item(bespoke("copy", labels.copy.into(), "copy", "copy", None, false))
             .item(bespoke("cut", labels.cut.into(), "scissors", "cut", None, false))
             .action("selectSameKindSelection")

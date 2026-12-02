@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "name": "ordinary workspace uses its own bounded cache",
+      "root": "/work/live",
+      "state": null,
+      "bad": null,
+      "accepted": true
+    },
+    {
+      "name": "frozen workspace uses shared machine state",
+      "root": "/work/snapshot",
+      "state": "/work/live/.cache",
+      "bad": null,
+      "accepted": true
+    },
+    {
+      "name": "a workspace inside the machine state keeps its own cache",
+      "root": "/work/live/.cache/test",
+      "state": "/work/live/.cache",
+      "bad": null,
+      "accepted": true
+    },
+    {
+      "name": "a relative machine state is ignored",
+      "root": "/work/snapshot",
+      "state": "relative",
+      "bad": null,
+      "accepted": true
+    },
+    {
+      "name": "forged physical image root is refused",
+      "root": "/work/snapshot",
+      "state": "/work/live/.cache",
+      "bad": "owned",
+      "accepted": false
+    },
+    {
+      "name": "forged cache namespace is refused",
+      "root": "/work/snapshot",
+      "state": "/work/live/.cache",
+      "bad": "cache",
+      "accepted": false
+    },
+    {
+      "name": "a sibling with a shared prefix uses machine state",
+      "root": "/work/live/.cache-other",
+      "state": "/work/live/.cache",
+      "bad": null,
+      "accepted": true
+    },
+    {
+      "name": "an overlong machine state is ignored",
+      "root": "/work/snapshot",
+      "state": "/work/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "bad": null,
+      "accepted": true
+    }
+  ]
+}

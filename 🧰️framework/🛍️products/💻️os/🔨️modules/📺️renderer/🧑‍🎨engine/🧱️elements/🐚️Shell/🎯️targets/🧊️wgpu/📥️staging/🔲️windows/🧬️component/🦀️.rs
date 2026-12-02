@@ -72,6 +72,8 @@ pub struct WindowState {
     /// [`ProgramBridgeEntry::tool_measures_section`] on the same refresh pass window measures ride.
     pub tool_measures: HashMap<String, Vec<WindowMeasure>>,
     pub window_engagements: HashMap<String, WindowEngagement>,
+    /// 🎯️ The last utility-request revision seen per window; a window's first sight records without applying.
+    pub utility_request_revisions: HashMap<String, u32>,
     /// 🪪️ `(revision, generation)` last minted per Measures overlay surface — the ledger
     /// `ui_document_ingress_generation` reads, kept across retirements so a reopened overlay moves forward.
     pub window_measures_minted: HashMap<String, (u64, u64)>,

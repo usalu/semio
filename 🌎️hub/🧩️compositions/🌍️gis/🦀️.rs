@@ -23,12 +23,12 @@ pub mod editor {
 
 //#region 🗃️Apps
 semio_framework_dispatch_macros::dyn_enum_close! {
-    /// 🗃️ Closed runtime app fleet for both GIS artifact surfaces.
+    /// 🗃️ Closed runtime app fleet for both GIS artifact surfaces; each app is instantiated once in its own crate.
     pub enum GisApps: PluginApp {
-        Gis2dEditor(VcsArtifactApp<EditorApp<semio_s_artifact_gis_gismap::editor::gis2d::Gis2dPlayApp>, semio_s_artifact_gis_gismap::GisMapMembers>),
-        GisMapViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_gis_gismap::viewer::gismap::GisMapViewer>, semio_s_artifact_gis_gismap::GisMapMembers>),
-        Gis3dEditor(VcsArtifactApp<EditorApp<semio_s_artifact_gis_gisterrain::editor::gis3d::Gis3dPlayApp>>),
-        GisTerrainViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_gis_gisterrain::viewer::gisterrain::GisTerrainViewer>>),
+        Gis2dEditor(semio_hub_gis_gismap_editor::GisMapEditorApp),
+        GisMapViewer(semio_hub_gis_gismap_viewer::GisMapViewerApp),
+        Gis3dEditor(semio_hub_gis_gisterrain_editor::GisTerrainEditorApp),
+        GisTerrainViewer(semio_hub_gis_gisterrain_viewer::GisTerrainViewerApp),
     }
 }
 //#endregion 🗃️Apps
@@ -55,13 +55,13 @@ pub fn plugin() -> Result<Plugin<GisApps>, PluginAssemblyError> {
             "gis2d",
             semio_s_artifact_gis_gismap::standards::v1::subsets::any::io::text::snapshot::gis2d_document_json_to_svg,
         )?)
-        .editor::<semio_s_artifact_gis_gismap::editor::gis2d::Gis2dPlayApp>(semio_s_artifact_gis_gismap::editor::gis2d::create_gis2d_app())
+        .registered::<semio_hub_gis_gismap_editor_registration::GisMapEditorCreate>(semio_hub_gis_gismap_editor_registration::registration())
         .editor_mutation_roster::<semio_s_artifact_gis_gismap::editor::gis2d::Gis2dPlayApp>()
-        .viewer::<semio_s_artifact_gis_gismap::viewer::gismap::GisMapViewer>(semio_s_artifact_gis_gismap::viewer::gismap::create_gismap_viewer())
+        .registered::<semio_hub_gis_gismap_viewer_registration::GisMapViewerCreate>(semio_hub_gis_gismap_viewer_registration::registration())
         .viewer_mutation_roster::<semio_s_artifact_gis_gismap::viewer::gismap::GisMapViewer>()
-        .editor::<semio_s_artifact_gis_gisterrain::editor::gis3d::Gis3dPlayApp>(semio_s_artifact_gis_gisterrain::editor::gis3d::create_gis3d_app())
+        .registered::<semio_hub_gis_gisterrain_editor_registration::GisTerrainEditorCreate>(semio_hub_gis_gisterrain_editor_registration::registration())
         .editor_mutation_roster::<semio_s_artifact_gis_gisterrain::editor::gis3d::Gis3dPlayApp>()
-        .viewer::<semio_s_artifact_gis_gisterrain::viewer::gisterrain::GisTerrainViewer>(semio_s_artifact_gis_gisterrain::viewer::gisterrain::create_gisterrain_viewer())
+        .registered::<semio_hub_gis_gisterrain_viewer_registration::GisTerrainViewerCreate>(semio_hub_gis_gisterrain_viewer_registration::registration())
         .viewer_mutation_roster::<semio_s_artifact_gis_gisterrain::viewer::gisterrain::GisTerrainViewer>()
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_gis_gismap::artifact_kind().id })
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_gis_gisterrain::artifact_kind().id })

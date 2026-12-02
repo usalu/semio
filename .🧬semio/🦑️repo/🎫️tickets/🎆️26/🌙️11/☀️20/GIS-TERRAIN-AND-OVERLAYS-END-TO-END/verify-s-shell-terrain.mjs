@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maximumTerrainBrowserRaster } from "./terrain-browser-fixtures.mjs";
+import { requireTerrainBrokerOfferV1 } from "./terrain-broker-preflight.mjs";
 
 const cliArgs = process.argv.slice(2);
 const requested = new URL(cliArgs.find((argument) => !argument.startsWith("--")) ?? "http://127.0.0.1:6070/");
@@ -13,6 +14,8 @@ assert(!requested.username && !requested.password, "Supply a loopback URL withou
 assert(!requested.search && !requested.hash, "Supply the full s landing or Studio URL");
 assert(requested.pathname === "/" || /^\/spaces\/[^/]+(?:\/studio)?$/.test(requested.pathname));
 const landing = new URL("/", requested);
+const useCreatedSpaceIndex = cliArgs.includes("--space-index");
+assert(!useCreatedSpaceIndex || requested.pathname === "/", "Supply the landing URL with --space-index");
 const existingSpace = requested.pathname === "/" ? null : requested;
 const brokerPath = "/_semio/dev/local-session";
 const homeRoleQuery = '[data-slot="surface-role-chip"][data-app-id="s.space.home@1/*#editor"]';
@@ -22,8 +25,10 @@ const health = await fetch(landing, { signal: AbortSignal.timeout(5_000) }).catc
 });
 assert(health.ok, `Full s shell returned HTTP ${health.status}`);
 await health.body?.cancel();
+const offer = await fetch(new URL(brokerPath, landing), { signal: AbortSignal.timeout(5_000) });
+await requireTerrainBrokerOfferV1(offer);
 
-const generated = fileURLToPath(new URL("./🗑️generated/", import.meta.url));
+const generated = process.env.SEMIO_GIS_ACCEPTANCE_OUTPUT_DIR ?? fileURLToPath(new URL("./🗑️generated/", import.meta.url));
 await mkdir(generated, { recursive: true });
 const profile = await mkdtemp(join(generated, "s-shell-terrain-"));
 const editorId = "s.gis.gisterrain@1/*#editor";
@@ -97,7 +102,7 @@ try {
   if (space === null) {
     complete("create a disposable private Atelier on Home");
     const name = "Terrain E2E " + crypto.randomUUID();
-    await shell.locator("#s-home-create-space").click();
+    await shell.locator("[data-ui-node-key=\"s-home-create-space\"]").click();
     const dialog = page.getByRole("dialog", { name: "Create Space", exact: true });
     await dialog.getByRole("textbox", { name: "Name", exact: true }).fill(name);
     await dialog.getByRole("button", { name: "Create", exact: true }).click();
@@ -107,7 +112,8 @@ try {
     assert(/^space:[A-Za-z0-9][A-Za-z0-9._-]{0,255}$/u.test(rowId ?? ""), "Home publishes the newly created Space ID");
     const spaceId = rowId.slice("space:".length);
     createdSpace = { rowId, name };
-    space = new URL(`/spaces/${encodeURIComponent(spaceId)}/studio`, landing);
+    const spacePath = `/spaces/${encodeURIComponent(spaceId)}`;
+    space = new URL(useCreatedSpaceIndex ? spacePath : spacePath + "/studio", landing);
   }
   const isStudio = space.pathname.endsWith("/studio");
   const spaceId = decodeURIComponent(space.pathname.split("/")[2]);
@@ -116,6 +122,7 @@ try {
   complete(isStudio ? "mount the persisted Studio Workflow" : "open the Space Index");
   await page.goto(space.href, { waitUntil: "domcontentloaded", timeout: 50_000 });
   let reopenDocument;
+  let openMap;
   if (isStudio) {
     const studio = shell.locator(`${surfaceQuery("s.space.studio@1/*#editor", "editor")}[data-surface-space-id="${spaceId}"][data-surface-document-id]`).filter({ has: page.locator(graphQuery) });
     await studio.waitFor({ timeout: 180_000 });
@@ -151,7 +158,7 @@ try {
       if (!raw) return false;
       const state = JSON.parse(raw);
       return state.widgets.find((widget) => widget.params?.pluginId === "gis" && widget.params.appId === appId && !existingIds.includes(widget.id)) ?? false;
-    }, { selector: graphQuery, existingIds: initial.widgets.map(({ id }) => id), appId: editorId }, { timeout: 180_000 });
+    }, { selector: graphQuery, existingIds: initial.widgets.map(({ id }) => id), appId: editorId }, { timeout: Number(process.env.SEMIO_GIS_FIRST_OPEN_TIMEOUT_MS ?? 180_000) });
     const created = await createdHandle.jsonValue();
     await createdHandle.dispose();
     assert.equal(created.params.instanceId, created.id, "Workflow publishes the exact instance ID for node activation");
@@ -178,16 +185,47 @@ try {
       }, { query: graphQuery, instanceId: created.id }, { timeout: 90_000 });
       await openWorkflowNode(created.id);
     };
+    openMap = async () => {
+      await page.goto(space.href, { waitUntil: "domcontentloaded", timeout: 50_000 });
+      await workflow.waitFor({ state: "visible", timeout: 90_000 });
+      const before = await snapshot();
+      const catalogue = shell.getByRole("tab", { name: "Catalogue", exact: true });
+      if (await catalogue.getAttribute("aria-selected") !== "true") await catalogue.click();
+      for (const group of ["semio", "semio.gis", "semio.gis.2d"]) {
+        const branch = row(group);
+        await branch.waitFor();
+        if (await branch.getAttribute("aria-expanded") !== "true") await branch.click();
+      }
+      const mapId = "s.gis.gismap@1/*#editor";
+      const mapRow = row(`semio.gis.2d.gis/${mapId}`);
+      await mapRow.getByText("Editor", { exact: true }).waitFor();
+      assert.equal(await mapRow.getAttribute("data-draggable"), "true");
+      const bounds = await workflow.boundingBox();
+      assert(bounds, "Workflow canvas must be visible");
+      await drag(mapRow, bounds.x + bounds.width * 0.35, bounds.y + bounds.height * 0.42);
+      const handle = await page.waitForFunction(({ selector, existingIds, appId }) => {
+        const raw = document.querySelector(selector)?.getAttribute("data-host-snapshot-json");
+        if (!raw) return false;
+        return JSON.parse(raw).widgets.find(widget => widget.params?.pluginId === "gis" && widget.params.appId === appId && !existingIds.includes(widget.id)) ?? false;
+      }, { selector: graphQuery, existingIds: before.widgets.map(({ id }) => id), appId: mapId }, { timeout: 180_000 });
+      const node = await handle.jsonValue();
+      await handle.dispose();
+      assert.equal(node.params.instanceId, node.id);
+      observed.mapNode = node.id;
+      await openWorkflowNode(node.id);
+    };
   } else {
     complete("create GIS Terrain from the Space Index");
     const name = "Terrain E2E " + crypto.randomUUID();
-    const create = shell.locator("#s-space-create-artifact");
+    const create = shell.locator("[data-ui-node-key=\"s-space-create-artifact\"]");
     await create.waitFor({ state: "visible", timeout: 90_000 });
     await create.click();
     const dialog = page.getByRole("dialog", { name: "Create Artifact", exact: true });
     await dialog.getByRole("textbox", { name: "Name", exact: true }).fill(name);
     const kind = dialog.getByLabel("Kind", { exact: true });
     await kind.click();
+    await page.getByRole("option", { name: "2D Map", exact: true }).waitFor();
+    observed.availableArtifactKinds = ["2D Map", "GIS Terrain"];
     await page.getByRole("option", { name: /^(GIS\s+)?Terrain$/i }).click();
     await dialog.getByRole("button", { name: "Create", exact: true }).click();
     observed.artifactName = name;
@@ -197,9 +235,21 @@ try {
       const row = shell.getByRole("row").filter({ hasText: name });
       await row.getByRole("button", { name: "Open", exact: true }).click();
     };
+    openMap = async () => {
+      await page.goto(space.href, { waitUntil: "domcontentloaded", timeout: 50_000 });
+      await create.waitFor({ state: "visible", timeout: 90_000 });
+      await create.click();
+      const dialog = page.getByRole("dialog", { name: "Create Artifact", exact: true });
+      const mapName = "Map E2E " + crypto.randomUUID();
+      await dialog.getByRole("textbox", { name: "Name", exact: true }).fill(mapName);
+      await dialog.getByLabel("Kind", { exact: true }).click();
+      await page.getByRole("option", { name: "2D Map", exact: true }).click();
+      await dialog.getByRole("button", { name: "Create", exact: true }).click();
+      observed.mapName = mapName;
+    };
   }
   const editor = shell.locator(surfaceQuery(editorId, "editor")).filter({ has: page.locator(".semio-world-3d-host") });
-  await editor.waitFor({ timeout: 90_000 });
+  await editor.waitFor({ timeout: Number(process.env.SEMIO_GIS_FIRST_OPEN_TIMEOUT_MS ?? 90_000) });
   const terrain = editor.locator("xpath=ancestor::*[@data-slot='window-body']");
   observed.editor = {
     app: await editor.getAttribute("data-surface-app-id"),
@@ -313,6 +363,23 @@ try {
   await switchTo("editor");
   await editor.waitFor({ timeout: 90_000 });
   assert.equal(await editor.getAttribute("data-surface-document-id"), observed.editor.document);
+  complete("create and open the GIS Map Editor");
+  await openMap();
+  const map = shell.locator(surfaceQuery("s.gis.gismap@1/*#editor", "editor")).filter({ has: page.locator(".semio-tiled-map-host") });
+  await map.waitFor({ timeout: 120_000 });
+  const canvas = map.locator(".semio-tiled-map-host canvas");
+  await canvas.waitFor({ state: "visible", timeout: 120_000 });
+  const bounds = await canvas.boundingBox();
+  assert(bounds && bounds.width > 100 && bounds.height > 100, "GIS Map opens a usable canvas");
+  observed.map = { app: await map.getAttribute("data-surface-app-id"), document: await map.getAttribute("data-surface-document-id"), width: bounds.width, height: bounds.height };
+  assert(observed.map.document, "GIS Map Editor exposes its artifact document ID");
+  complete("switch the same Map document to Viewer");
+  assert(await roles.isVisible(), "The navbar exposes no role switch scoped to the open Map Editor");
+  await switchTo("viewer");
+  const mapViewer = shell.locator(surfaceQuery("s.gis.gismap@1/*#viewer", "viewer")).filter({ has: page.locator(".semio-tiled-map-host") });
+  await mapViewer.locator(".semio-tiled-map-host canvas").waitFor({ state: "visible", timeout: 120_000 });
+  assert.equal(await mapViewer.getAttribute("data-surface-document-id"), observed.map.document);
+  observed.map.viewer = await mapViewer.getAttribute("data-surface-app-id");
   observed.completed.push(stage);
   assert.deepEqual(errors, []);
 } catch (error) {

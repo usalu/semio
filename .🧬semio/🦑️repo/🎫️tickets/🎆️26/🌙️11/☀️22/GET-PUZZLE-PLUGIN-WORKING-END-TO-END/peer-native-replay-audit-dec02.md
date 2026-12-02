@@ -1,0 +1,37 @@
+# Peer Native Replay Audit
+
+The current native peer source compiled successfully with `--emit=metadata`, one rustc thread, and the ten exact retained n2 direct dependency identities listed in `peer-native-metadata-check.py`. The command and its two dead-code warnings are in `🗑️generated/peer-native-metadata-check.log`; the output is `🗑️generated/peer-native-meta/`. This checks the production peer library against that retained test-profile dependency snapshot only. It does not compile the app, prove dependency source freshness, or run the regression.
+
+The live n2 pool has no compiled native instance-ladders, instance-stores, instance-app or tests-09-2 owner. Their direct manifest dependencies missing live `.rlib` or proc-macro artifacts are 12 of 40 for instance-ladders, 24 of 66 for instance-app, and 15 of 51 for tests-09-2. The live pool also lacks `semio-framework-value-testing-admission`, so it cannot directly compile the peer unit-test module.
+
+The archive `native-n2-metadata-only-verified-dec02.tar` contains a separate check-profile snapshot: ladder `02254b9c8c322ecc` and 39/39 exact direct dependency metadata, and app `dee2379432386f1a` with 63/64 direct metadata identities resolved by matching Cargo fingerprint markers. The missing app edge is `semio_plugin_instance_dispatch`. The archived ladder and its dependencies refer to peer `84520a2281b3c6fb`, not the live n2 test-profile graph used for the current peer check. Their sources predate the current edits.
+
+Following resolved archived Cargo fingerprint edges from that peer to the ladder identifies at least 16 affected owners, and to the app at least 25. The graph walk leaves 44 build-script, proc-macro, or alias edges unresolved, so these are lower bounds. Stores, reactor-app, and multiple instance components depend on the old peer crate identity. Compiling a new peer beside their old metadata cannot prove a coherent app graph; replacing or renaming an artifact without rebuilding dependents would risk rustc crate-hash mismatch or a stale result. Other verified archives contain multiple historical Linux app and ladder variants, but no current coherent tested closure was established.
+
+The narrow honest current-source app check remains `repo run @semio-tech/plugin-instance-app-rs:typecheck --exclude-dependencies`, or a coordinated managed Cargo check of `semio-plugin-instance-app --lib` where Repo graph startup is unavailable. The integration regression requires `semio-plugin-tests-09-2` and its own missing test closure. No app or test build was started by this audit.
+
+Current peer source SHA-256 after the check: `0b6db246c52c89266e95e875fae65b44e87b07b0a49bf2f72763ff144f8c6abe`.
+
+## Restored Check Lane Review
+
+After restoration, the original n2 paths contain fingerprints and metadata for peer `84520a2281b3c6fb`, instance stores `9b068900c8ebe131`, ladder `02254b9c8c322ecc`, and app `dee2379432386f1a`. Their recorded Linux rustflags match the current repository target configuration: `-Z threads=0 -C linker-features=+lld -C link-self-contained=+linker -Z unstable-options`. Their owner feature sets are empty. The archived dependencies nevertheless select job `testkit`, async `entrypoint` and `testkit`, and kernel `mutation-testing`; plain app check can resolve a different feature union. Cargo must independently validate checksums, toolchain, profiles, and feature identities before reusing a unit.
+
+The managed check should point `CARGO_TARGET_DIR` and `CARGO_BUILD_BUILD_DIR` to the absolute `n2/t` and `n2/b` respectively, use the repository-pinned nightly and configured compiler ingress/wrapper, preserve the repository Linux flags and prototype build mode, and use the populated offline Cargo home. Ambient rustflags, profile, incremental or wrapper overrides can cause fingerprint changes. The earlier explicit-pinned three-Puzzle Cargo log terminated before diagnostics and does not record enough per-process environment to prove an exact match. No build was launched and n2 was not modified by this review.
+
+The later review of the successful `codex-native-puzzle-three-dimensions-retirement-current-dec02.log` found an explicit n2 dispatch output path and `Finished dev profile [unoptimized + debuginfo]`. The dispatch unit `01b4a7b1c2a12cbb` still exists live with metadata and a fingerprint that exactly matches the archived app dependency, filling the archive-only missing edge. The log does not print its complete environment or compiler argv. A `CARGO_PROFILE_DEV_DEBUG=0` override therefore differs from the successful receipt and may alter fingerprints; the log does not establish its incremental setting.
+
+## Current Check-Graph Source Audit
+
+A read-only walk of restored n2 fingerprints from ladder `02254b9c8c322ecc` reached 774 distinct unit records. Matching the saved dependency fingerprints by their original 64-bit values left 43 unresolved edges and no value collisions. The live dispatch unit `01b4a7b1c2a12cbb` matches its archived edge; the direct value-derive proc macro `8251f180c26a8e43` and dispatch proc macro `86858f14c3e5157d` also match their recorded fingerprints.
+
+For reachable units with exactly one depfile, the saved `checksum:blake3` values were compared against current file bytes using the host system BLAKE3 implementation. The comparison found 33 changed source entries, no missing files, and 26 unit records lacking exactly one independently verifiable depfile. Changed entries include peer, stores and ladder plus replication edit/causal/IDs, store backbone/engine/core and space member, actor retained context, DSL schema index, plugin declaration views, document media and time travel. Multiple entries can belong to the same unit or path. The path-safe restore or build-script/proc-macro layout can account for some missing graph or depfile records, but this was not proven for each edge.
+
+A peer-only replay cannot establish the current ladder graph with these unresolved edges and independently changed dependencies. No replay or build was launched, no n2 cache was modified, and no new result is claimed beyond the earlier peer-only native metadata check. The normal Cargo graph remains the honest route to resolve current checksums, features, build-script inputs and compiler identities.
+
+## Serial native Cargo attempt
+
+The native check stayed behind its original 8,200 MB threshold while WASIp2 held priority. The host then recovered from zero to over 202,000 free inodes and showed calm warden, 6,994 MB headroom, 1,695 MB free swap and load 4.91. I confirmed the original native waiter had not opened its log before replacing it. The restored n2 check now uses a single native Cargo job, the default dev profile, verbose compiler commands, and a 30-second admission window at 5,700 MB headroom and 12,000 free inodes. The running WASIp2 attempt was already terminal. The selected scope remains the actual instance-app library, with its native publication integration test still separate.
+
+## Native launch at the requested reservation
+
+Repeated calm host samples had 4,000–4,500 MB reported capacity headroom with over 201,000 free inodes. The measured headroom clears the existing 3,600 MB Repo reservation. The earlier 5,700 MB extra threshold still held the queue. I confirmed no native Cargo process had opened its log before replacing the idle waiter. The new job uses the original 3,600 MB reservation, 30 consecutive seconds of measured eligibility, one verbose Cargo job and the same restored default dev check cache.

@@ -5,6 +5,7 @@ import {expect,test} from "bun:test";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 
+delete process.env.SEMIO_HOST_CAPACITY;
 const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number;leanBasisPoints:number},guard=HOST_POLICY_V1.slicePlanGuard as {reserveMegabytes:number;ceilingBasisPoints:number;settleWaitMilliseconds:number},growth=HOST_POLICY_V1.sliceGrantGrowth as {standingBasisPoints:number;minimumMegabytes:number;headroomBasisPoints:number;triggerBasisPoints:number;maximum:number;cutsBeforeReadmit:number},MiB=1048576;
 const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 type Fake={emit:(event:string,...values:unknown[])=>void;env:Record<string,string|undefined>;calls:string[]};
@@ -50,13 +51,23 @@ test("while the gate has no room the worker waits stopped in admission: it is ne
  first.emit("message",{type:"done",graph:{}});await run;await pool.close();expect(workers).toHaveLength(1);
 });
 
-test("growths are bounded: a worker that keeps outgrowing every grant is judged by the plan guard after the declared maximum, not grown for ever",async()=>{
- const{pool,asks,next}=harness({hostMegabytes:65536,grant:1024,footprint:()=>2048*1.6**Math.min(9,asks.length)}),run=pool.run({root:"/tmp/bounded"},{}),first=await next(1);
- for(let tries=0;asks.length<growth.maximum+1&&tries<400;tries++)await wait(10);
- await wait(300);
- expect(asks.length).toBeLessThanOrEqual(growth.maximum+1);
- first.emit("message",{type:"done",graph:{}});await run;await pool.close();
-});
+test("a plan that legitimately needs more than its grant is never failed for it: with no growth left it is ended and admitted again at a booking that holds its footprint, and that admission waits in the queue like any other",async()=>{
+ const{pool,asks,workers,next}=harness({hostMegabytes:65536,grant:1024,footprint:()=>3000,growth:{...growth,maximum:0}}),run=pool.run({root:"/tmp/readmit-wait"},{});
+ const last=await next(2);await wait(100);
+ expect(workers).toHaveLength(2);last.emit("message",{type:"done",graph:{ok:2}});
+ expect(await run).toEqual({graph:{ok:2}});await pool.close();
+ expect(pool.stats().overGrant,"the worker that outgrew its booking was ended, the plan was not failed").toBe(1);
+ expect(workers[0]!.calls).toContain("terminate");expect(workers[0]!.calls).not.toContain("resume");
+ expect(asks[1]!.megabytes,"the second admission books at least the footprint of the first times the headroom").toBeGreaterThanOrEqual(Math.ceil(3000*growth.headroomBasisPoints/10000));
+ expect(asks[1]!.minimumMegabytes!,"and asks the gate for all of it: it waits in the queue for the full booking").toBeGreaterThanOrEqual(Math.ceil(3000*growth.headroomBasisPoints/10000));
+},20000);
+
+test("a plan whose footprint is above everything the host can book is not re-admitted for ever: the guard stops at the booking ceiling and the plan guard answers with its typed refusal",async()=>{
+ const{pool,asks}=harness({hostMegabytes:16384,grant:1024,footprint:()=>12000,growth:{...growth,maximum:0}}),run=pool.run({root:"/tmp/readmit-ceiling"},{});
+ const failure=await Promise.race([run.then(()=>undefined,error=>error),wait(8000).then(()=>({code:"HUNG"}))]);await pool.close();
+ if(failure?.code==="HUNG")console.error("DIAG2",asks.length,JSON.stringify(asks.map(ask=>ask.megabytes)),JSON.stringify(pool.stats()));
+ expect(failure?.code).not.toBe("plan-grant");expect(failure?.code).not.toBe("HUNG");expect(failure?.code).toBeDefined();expect(asks.length).toBeLessThanOrEqual(12);
+},20000);
 
 test("a load cut twice asks the gate for its measured peak, not for the reduced share it was admitted with the first time",async()=>{
  const{pool,workers,asks,next}=harness({hostMegabytes:16384,grant:2048,footprint:index=>index<=growth.cutsBeforeReadmit?10500:3000}),run=pool.run({root:"/tmp/readmit"},{});
@@ -115,10 +126,12 @@ test("the grant of a read stands at its measured peak: the first growth asks the
  second.emit("message",{type:"done",graph:{}});await again;await fresh.pool.close();
 });
 
-test("a growth that the gate cannot answer does not hold the worker stopped for ever: after the declared wait the worker runs on, the wait is abandoned and the pool does not ask again within the cooldown (two planners that each wait for the memory of the other cannot deadlock)",async()=>{
- const{pool,asks,next}=harness({hostMegabytes:65536,grant:2048,footprint:()=>3500,growth:{...growth,waitMilliseconds:150,cooldownMilliseconds:60000},extra:ask=>new Promise((_resolve,reject)=>{ask.signal?.addEventListener("abort",()=>reject(ask.signal?.reason),{once:true});})}),run=pool.run({root:"/tmp/deadlock"},{}),first=await next(1);
- for(let tries=0;!first.calls.includes("resume")&&tries<300;tries++)await wait(10);
- expect(first.calls.slice(0,2)).toEqual(["suspend","resume"]);expect(first.calls).not.toContain("terminate");
- const asked=asks.length;await wait(300);expect(asks.length).toBe(asked);
- first.emit("message",{type:"done",graph:{ok:1}});expect(await run).toEqual({graph:{ok:1}});await pool.close();
+test("a growth that the gate cannot answer never lets the worker run on above its grant: after the declared wait it is ended and admitted again with the booking its footprint needs (no deadlock between two planners, no memory the gate does not know)",async()=>{
+ const{pool,workers,asks,next}=harness({hostMegabytes:65536,grant:2048,footprint:index=>index<2?3500:1000,growth:{...growth,waitMilliseconds:150,cooldownMilliseconds:60000},extra:(ask,index)=>index===2?new Promise((_resolve,reject)=>{ask.signal?.addEventListener("abort",()=>reject(ask.signal?.reason),{once:true});}):Promise.resolve()}),run=pool.run({root:"/tmp/deadlock"},{}),first=await next(1);
+ const second=await next(2);
+ expect(first.calls[0]).toBe("suspend");expect(first.calls).toContain("terminate");
+ expect(asks[2]!.megabytes,"the admission of the second worker books what the first one needed").toBeGreaterThanOrEqual(Math.ceil(3500*growth.headroomBasisPoints/10000));
+ second.emit("message",{type:"done",graph:{ok:1}});expect(await run).toEqual({graph:{ok:1}});await pool.close();
+ expect(workers).toHaveLength(2);expect(pool.stats().overGrant).toBe(1);
 });
+

@@ -1,0 +1,79 @@
+{
+  "schema": {
+    "type": "object",
+    "required": [
+      "scenario",
+      "level"
+    ],
+    "properties": {
+      "scenario": {
+        "type": "string",
+        "enum": [
+          "annual-energy-600",
+          "annual-energy-610"
+        ]
+      },
+      "level": {
+        "enum": [
+          "long",
+          "exhaustive"
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
+  "scenarios": [
+    {
+      "id": "quick",
+      "level": "quick"
+    },
+    {
+      "id": "annual-energy-600",
+      "level": "long"
+    },
+    {
+      "id": "annual-energy-610",
+      "level": "long"
+    },
+    {
+      "id": "hourly-600",
+      "level": "exhaustive"
+    }
+  ],
+  "cases": [
+    {
+      "scenario": "annual-energy-600",
+      "level": "long",
+      "accepted": true,
+      "expected": [
+        "annual-energy-600"
+      ]
+    },
+    {
+      "scenario": "annual-energy-610",
+      "level": "exhaustive",
+      "accepted": true,
+      "expected": [
+        "annual-energy-610"
+      ]
+    },
+    {
+      "scenario": "annual-energy-600",
+      "level": "quick",
+      "accepted": false,
+      "error": "not available"
+    },
+    {
+      "scenario": "annual-energy",
+      "level": "long",
+      "accepted": false,
+      "error": "unknown"
+    },
+    {
+      "scenario": "",
+      "level": "long",
+      "accepted": false,
+      "error": "unknown"
+    }
+  ]
+}

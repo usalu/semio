@@ -25,6 +25,9 @@ const host = {version:1,atMs:Date.now(),platform:process.platform,cores:10,total
 process.exitCode = await runCapacityCommandV1(["run","--memory=100","--",process.execPath,"-e",process.env.SEMIO_CAPACITY_SIGNAL_CHILD], {directory:process.env.SEMIO_CAPACITY_SIGNAL_FIXTURE,environment:process.env,write:()=>undefined,sample:async()=>({host,swappedOutMegabytes:0})});
 `;
 
+/** 🎟️ The grant records of a capacity directory: the `<id>.json` files; the sidecars of a grant (`.attached`, `.stats`, phases) are no grants. */
+const grantRecords=(directory:string):string[]=>readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"));
+
 async function waitFor(condition:()=>boolean):Promise<boolean>{
  for(let attempt=0;attempt<100;attempt++){
   if(condition())return true;
@@ -39,11 +42,11 @@ for(const {signal,status} of cases)test.skipIf(process.platform==="win32")(`capa
  const fixture=Bun.spawn([process.execPath,"-e",fixtureRunner],{env:{...environment,LANG:"en_US.UTF-8",SEMIO_CAPACITY_SIGNAL_FIXTURE:directory,SEMIO_CAPACITY_SIGNAL_CASE:signal,SEMIO_CAPACITY_SIGNAL_CHILD:fixtureChild,SEMIO_CAPACITY_SIGNAL_GRANDCHILD:fixtureGrandchild},stdout:"ignore",stderr:"inherit"});
  try{
   expect(await waitFor(()=>existsSync(ready))).toBe(true);
-  expect(readdirSync(join(directory,"grants"))).toHaveLength(1);
+  expect(grantRecords(directory)).toHaveLength(1);
   fixture.kill(signal as "SIGINT"|"SIGTERM");
   expect(await waitFor(()=>existsSync(seen))).toBe(true);
   expect(readFileSync(seen,"utf8")).toBe(signal);
-  expect(readdirSync(join(directory,"grants"))).toHaveLength(1);
+  expect(grantRecords(directory)).toHaveLength(1);
   writeFileSync(release,"");
   expect(status).toBe(128+constants.signals[signal as "SIGINT"|"SIGTERM"]);
   expect(await fixture.exited).toBe(status);

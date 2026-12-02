@@ -4,9 +4,10 @@ import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {expandProcessTestSuiteV1,processTestSuiteToolsV1,readProcessTestTableV1,type ProcessTestSuiteV1,type ProcessTestTableV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
+import {cargoWorkspaceForManifest,cargoWorkspaceMembers} from "../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "./📖️texts/🟦️.ts";
 import type {TestFileVitestOwnerV1} from "./🧪️vitest/🟦️.ts";
-import {testFileCargoSelectionV1,testFileDeclarationProblemsV1,testFileDeclaredByPathV1,testFileDeclaredOrRefuseV1,testFileFactsV1,testFileGoSelectionV1,type TestFileEnvironmentV1,type TestFileRunnerIdV1,type TestFileSelectionV1} from "./🧭️runner/🟦️.ts";
+import {testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileDeclarationProblemsV1,testFileDeclaredByPathV1,testFileDeclaredOrRefuseV1,testFileFactsV1,testFileGoSelectionV1,type TestFileEnvironmentV1,type TestFileRunnerIdV1,type TestFileSelectionV1} from "./🧭️runner/🟦️.ts";
 
 /** 📐️ The closed policy of `repo test-file`: the suite tables it routes through, what it strips from and scrubs out of the environment, and its limits.
  * @see ./🧬️schema/🔣️.json */
@@ -19,15 +20,15 @@ export type TestFileOptionsV1=Readonly<{files:readonly string[];json:boolean;bai
 export type TestFileRouteV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"cargo"|"go";runner:TestFileRunnerIdV1;environment:TestFileEnvironmentV1;table:string|null;suite:string;owner:string;typecheck:"none"|"strict"|"strict-indexed";budgetMs:number;python:boolean;launcher:string|null;runsOnHost:boolean;vitestRoot?:string;vitestConfig?:string;selection?:TestFileSelectionV1}>;
 /** 📋️ What a dry run prints: every route and nothing executed. */
 export type TestFilePlanV1=Readonly<{version:1;files:readonly TestFileRouteV1[]}>;
-/** 🧾️ The outcome of one file. */
-export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"cargo"|"go";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;ranOn?:string;ranHere?:string;unverified?:readonly TestFileUnmetV1[]}>;
+/** 🧾️ The outcome of one file. `seconds` and `runningMs` count only the time the file's child ran, from the moment its capacity grant was held; `budgetMs` is the running budget it was given (a file used `runningMs` of `budgetMs`), `waitedMs` the time it waited for the grant before that. A file that waited longer than the capacity bound never ran: status `not-run` with `notRun` `capacity`, which is neither a pass nor a failure. */
+export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"cargo"|"go";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;ranOn?:string;ranHere?:string;unverified?:readonly TestFileUnmetV1[];runningMs?:number;budgetMs?:number;waitedMs?:number;notRun?:"capacity"}>;
 /** 🚫️ One declared need of a test file that no machine could meet: a managed tool, a system tool or a condition of the machine. */
 export type TestFileUnmetV1=Readonly<{kind:"managed"|"system"|"condition";id:string}>;
 /** 🧰️ What one test file declares it needs to run at all: managed tools (provisioned through `repo tools setup` when missing), system tools (only found) and conditions of the machine.
  * @see ./🧬️schema/🔣️.json */
 export type TestFileNeedV1=Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>;
-/** 📤️ The structured result of one run. */
-export type TestFileResultV1=Readonly<{version:1;status:"passed"|"failed";seconds:number;bail:boolean;counts:Readonly<{passed:number;failed:number;skipped:number;notRun:number}>;files:readonly TestFileRowV1[]}>;
+/** 📤️ The structured result of one run: `failed` when a file failed, else `incomplete` when a file was not run for lack of capacity (retry later, exit code 3), else `passed`. */
+export type TestFileResultV1=Readonly<{version:1;status:"passed"|"failed"|"incomplete";seconds:number;bail:boolean;counts:Readonly<{passed:number;failed:number;skipped:number;notRun:number}>;files:readonly TestFileRowV1[]}>;
 
 const toolPolicy=policy as TestFilePolicyV1,valuedOptions=["--lang"] as const,plainOptions=["--json","--bail","--dry-run","--affected"] as const;
 
@@ -84,14 +85,14 @@ export function testFileArgumentsV1(args:readonly string[],rules:TestFilePolicyV
  return Object.freeze({files:Object.freeze([...new Set(files)]),json:flags.has("--json"),bail:flags.has("--bail"),dryRun:flags.has("--dry-run"),affected:flags.has("--affected"),language:language as TestFileLanguageV1|undefined});
 }
 
-/** 📍️ Resolves each argument to a checkout-relative POSIX path: an absolute path as is, a relative one against the directory the caller stands in when it exists there, else against the checkout; the file must exist, be a regular test source and lie inside the checkout once links are resolved. */
-export function resolveTestFilesV1(root:string,directory:string,files:readonly string[],rules:TestFilePolicyV1=toolPolicy):readonly string[]{
- const base=realpathSync(root),found:string[]=[];
+/** 📍️ Resolves each argument to a checkout-relative POSIX path: an absolute path as is, a relative one against the directory the caller stands in when it exists there, else against the checkout; the file must exist, be a regular test source and lie inside the checkout once links are resolved; on a source snapshot the live checkout counts as the checkout too, because the heavy members (the plugins) are linked from it, not copied. */
+export function resolveTestFilesV1(root:string,directory:string,files:readonly string[],rules:TestFilePolicyV1=toolPolicy,live?:string):readonly string[]{
+ const bases=[realpathSync(root),...live!==undefined&&existsSync(live)?[realpathSync(live)]:[]],found:string[]=[];
  for(const file of files){
   const candidate=isAbsolute(file)?file:existsSync(resolve(directory,file))?resolve(directory,file):resolve(root,file);
   if(!existsSync(candidate))throw refuseTestFileV1("missing","file.missing",{file});
-  const real=realpathSync(candidate),inside=relative(base,real);
-  if(inside===""||inside===".."||inside.startsWith(".."+sep)||isAbsolute(inside))throw refuseTestFileV1("invalid","file.outside",{file});
+  const real=realpathSync(candidate),inside=bases.map(from=>relative(from,real)).find(path=>path!==""&&path!==".."&&!path.startsWith(".."+sep)&&!isAbsolute(path))??"";
+  if(inside==="")throw refuseTestFileV1("invalid","file.outside",{file});
   if(!statSync(real).isFile())throw refuseTestFileV1("invalid","file.not-file",{file});
   const accepted=[...new Set([...rules.extensions,...rules.oracle.extensions,...rules.runners.flatMap(runner=>runner.extensions)])];
   if(!accepted.some(extension=>real.endsWith(extension)))throw refuseTestFileV1("invalid","file.not-test",{file,extensions:accepted.join(", ")});
@@ -141,6 +142,13 @@ export function testFileOracleArgumentsV1(root:string,file:string,text:string,ru
 /** 🧭️ Routes each file to the suite that owns it in the table whose root holds it, exactly as the suite runner's own routing does (explicit file first, else the deepest tree, name-filtered suites besides); a declared helper (child program) is refused as no test; a file no suite owns but a Vitest config its project declares includes runs through that config and its environment (`vitest` holds those owners, read by `readTestFileVitestOwnersV1`); any other file runs the plain route. A suite declared for other hosts is routed and reported as not running here. */
 export function routeTestFilesV1(root:string,files:readonly string[],tables:ReadonlyMap<string,ProcessTestTableV1>,rules:TestFilePolicyV1=toolPolicy,platform:string=process.platform,read:(file:string)=>string=file=>readFileSync(resolve(root,file),"utf8"),vitest:ReadonlyMap<string,TestFileVitestOwnerV1>=new Map()):readonly TestFileRouteV1[]{
  const routes:TestFileRouteV1[]=[],source=(path:string):string|null=>{try{return read(relative(root,path).split(sep).join("/"));}catch{return null;}};
+ const cargoDomains=new Map<string,ReadonlyMap<string,readonly string[]>>(),siblings=(manifest:string,domain:string,file:string):readonly string[]=>{
+  if(!existsSync(resolve(root,manifest)))return [];
+  const owner=cargoWorkspaceForManifest(root,manifest),key=owner.manifest+"\0"+domain;
+  let index=cargoDomains.get(key);
+  if(index===undefined){index=testFileCargoTargetManifestsV1(cargoWorkspaceMembers(root,owner,undefined,domain).map(row=>row.manifest),path=>{try{return read(path);}catch{return null;}});cargoDomains.set(key,index);}
+  return [...new Set([...(index.get(file)??[]),...(index.get("\0")??[])])];
+ };
  for(const file of files){
   if(testFileIsOracleV1(file,rules)){
    const owned=testFileOracleOwnerV1(file,path=>{try{return read(path);}catch{return null;}},rules);
@@ -160,7 +168,8 @@ export function routeTestFilesV1(root:string,files:readonly string[],tables:Read
     else throw refuseTestFileV1("invalid","runner.vitest-unowned",{file,declaration:declared.declaration});
    }
    else if(declared.runner==="cargo-test"||declared.runner==="go-test"){
-    const selection=declared.runner==="cargo-test"?testFileCargoSelectionV1(file,path=>{try{return read(path);}catch{return null;}},rules):testFileGoSelectionV1(file,path=>{try{return read(path);}catch{return null;}},rules);
+    if(declared.runner==="cargo-test"&&rules.native.cargo.uncompiled.includes(file))throw refuseTestFileV1("invalid","runner.cargo-uncompiled",{file});
+    const selection=declared.runner==="cargo-test"?testFileCargoSelectionV1(file,path=>{try{return read(path);}catch{return null;}},rules,siblings):testFileGoSelectionV1(file,path=>{try{return read(path);}catch{return null;}},rules);
     routes.push(Object.freeze({...base,mode:declared.runner==="cargo-test"?"cargo":"go",suite:declared.runner,budgetMs:rules.native.budgetMs,python:false,selection}));
    }
    else routes.push(Object.freeze({...base,mode:"plain",suite:rules.plain.id,budgetMs:rules.plain.budgetMs,python:testFileWantsPythonV1(text,rules)}));
@@ -195,10 +204,10 @@ export function testFileCountsV1(rows:readonly TestFileRowV1[]):TestFileResultV1
  return Object.freeze({passed:count("passed"),failed:count("failed"),skipped:count("skipped"),notRun:count("not-run")});
 }
 
-/** 🏁️ Assembles the result of a run: it passed when no file failed. */
+/** 🏁️ Assembles the result of a run: it passed when no file failed and none was left unrun for lack of capacity. */
 export function testFileResultV1(rows:readonly TestFileRowV1[],seconds:number,bail:boolean):TestFileResultV1{
- const counts=testFileCountsV1(rows);
- return Object.freeze({version:1,status:counts.failed===0?"passed":"failed",seconds,bail,counts,files:Object.freeze([...rows])});
+ const counts=testFileCountsV1(rows),waiting=rows.some(row=>row.notRun==="capacity");
+ return Object.freeze({version:1,status:counts.failed>0?"failed":waiting?"incomplete":"passed",seconds,bail,counts,files:Object.freeze([...rows])});
 }
 
 /** 🔢️ Reads the pass and fail counts of the last summary bun prints (`N pass`, `N fail`), so a test that runs bun itself does not add its nested summaries to its own. */
@@ -242,15 +251,17 @@ export function testFileUnmetTextV1(language:TestFileLanguageV1,unmet:readonly T
 /** 🖨️ Renders a result: one line per file, for several files a final table of verdict, worker, seconds and file, and the totals. */
 export function renderTestFileResultV1(result:TestFileResultV1,language:TestFileLanguageV1):string{
  const lines=result.files.map(row=>{
-  const counts=(row.pass===undefined?"":testFileTextV1(language,"row.counts",{pass:row.pass,fail:row.fail??0}))+(row.ranOn===undefined?"":testFileTextV1(language,"row.ran-on",{origin:row.ranOn}))+(row.ranHere===undefined?"":testFileTextV1(language,"row.ran-here",{reason:row.ranHere})),ran={file:row.file,suite:row.suite,seconds:row.seconds,counts},idle={file:row.file,suite:row.suite};
+  const used=row.runningMs===undefined||row.budgetMs===undefined?"":testFileTextV1(language,"row.budget",{running:Math.round(row.runningMs/100)/10,budget:Math.round(row.budgetMs/100)/10}),waited=row.waitedMs===undefined||row.waitedMs<1000?"":testFileTextV1(language,"row.waited",{seconds:Math.round(row.waitedMs/1000)});
+  const counts=(row.pass===undefined?"":testFileTextV1(language,"row.counts",{pass:row.pass,fail:row.fail??0}))+used+waited+(row.ranOn===undefined?"":testFileTextV1(language,"row.ran-on",{origin:row.ranOn}))+(row.ranHere===undefined?"":testFileTextV1(language,"row.ran-here",{reason:row.ranHere})),ran={file:row.file,suite:row.suite,seconds:row.seconds,counts},idle={file:row.file,suite:row.suite};
+  if(row.notRun==="capacity")return testFileTextV1(language,"row.not-run-capacity",{file:row.file,suite:row.suite,seconds:Math.round((row.waitedMs??0)/1000)})+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):"");
   if(row.unverified!==undefined)return testFileTextV1(language,"row.not-verified",{file:row.file,suite:row.suite,missing:testFileUnmetTextV1(language,row.unverified)});
   return row.status==="passed"?testFileTextV1(language,"row.passed",ran):row.status==="failed"?testFileTextV1(language,"row.failed",ran)+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):""):testFileTextV1(language,row.status==="skipped"?"row.skipped":"row.not-run",idle);
  });
  if(result.files.length>1){
   const verdicts={passed:"table.verdict-passed",failed:"table.verdict-failed",skipped:"table.verdict-skipped","not-run":"table.verdict-not-run"} as const;
   lines.push(testFileTextV1(language,"table.header"));
-  for(const row of result.files)lines.push(testFileTextV1(language,"table.row",{verdict:testFileTextV1(language,verdicts[row.status]),worker:row.ranOn??testFileTextV1(language,"table.local"),seconds:row.seconds,file:row.file}));
+  for(const row of result.files)lines.push(testFileTextV1(language,"table.row",{verdict:testFileTextV1(language,row.notRun==="capacity"?"table.verdict-not-run-capacity":verdicts[row.status]),worker:row.ranOn??testFileTextV1(language,"table.local"),seconds:row.seconds,file:row.file}));
  }
- lines.push(testFileTextV1(language,result.status==="passed"?"totals.passed":"totals.failed",{...result.counts,seconds:result.seconds}));
+ lines.push(testFileTextV1(language,result.status==="passed"?"totals.passed":result.status==="incomplete"?"totals.incomplete":"totals.failed",{...result.counts,seconds:result.seconds}));
  return lines.join("\n");
 }

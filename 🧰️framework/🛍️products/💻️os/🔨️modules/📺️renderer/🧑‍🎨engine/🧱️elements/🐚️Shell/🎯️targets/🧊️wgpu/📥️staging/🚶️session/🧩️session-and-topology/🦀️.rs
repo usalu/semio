@@ -230,6 +230,7 @@ impl<'ctx> SessionCtx<'ctx> {
                 self.dock.dock.sync_active_window(id);
             }
             let live = self.dock.dock.collect_window_ids();
+            self.dock.tree_windows.retain_resource_windows(|window| !owner_changed && live.iter().any(|id| id == window));
             if owner_changed {
                 self.windows.world_projection_template.clear();
             }
@@ -255,6 +256,7 @@ impl<'ctx> SessionCtx<'ctx> {
             }
             self.dock.dock_instance_owner = Some(owner);
         } else {
+            self.dock.tree_windows.retain_resource_windows(|_| false);
             self.windows.world_projection_template.clear();
             self.windows.window_icon_overrides.clear();
             self.windows.window_title_overrides.clear();
@@ -274,6 +276,7 @@ impl<'ctx> SessionCtx<'ctx> {
         if !spawned {
             view_state.window_instances = session_window_instances(session, &self.dock.dock);
         }
+        retire_view_roots(&mut view_state);
         view_state.active_utility_by_window_id = self.windows.active_utility_by_window.iter().map(|(id, utility)| (id.clone(), Some(utility.clone()))).collect();
         view_state.tool_run_trace_cursor_by_window_id = infinite_world::world::world3d_tool_run_trace_cursors(self.surfaces.world3d_states.values())
             .into_iter()

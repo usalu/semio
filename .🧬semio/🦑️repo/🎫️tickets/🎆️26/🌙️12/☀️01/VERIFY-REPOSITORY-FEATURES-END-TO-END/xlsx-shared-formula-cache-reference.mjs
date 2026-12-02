@@ -1,0 +1,12 @@
+import { readFileSync,mkdirSync,writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { JSDOM } from 'jsdom'; import assert from 'node:assert/strict';
+const base=new URL('./',import.meta.url), data=JSON.parse(readFileSync(fileURLToPath(new URL('xlsx-shared-formula-cache-cases.json',base)),'utf8')); const w=new JSDOM('').window; const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'; const rows=[];
+for(const test of data.cases){
+    const xml='<worksheet xmlns="'+ns+'" xmlns:x="urn:test">'+test.cells.map(c=>'<c'+(c.typeError?' x:type-error="1"':'')+'><'+(c.foreign?'x:':'')+'f t="shared" si="'+c.group+'"'+(c.groupError?' x:index-error="1"':'')+'>'+c.formula+'</'+(c.foreign?'x:':'')+'f>'+(c.cached===undefined?'':'<v>'+c.cached+'</v>')+'</c>').join('')+'</worksheet>';
+    const doc=new w.DOMParser().parseFromString(xml,'application/xml'); assert.equal(doc.getElementsByTagName('parsererror').length,0); const cells=[...doc.documentElement.children];
+    const formula=c=>[...c.children].find(n=>n.namespaceURI===ns&&n.localName==='f');
+    const index=c=>{const f=formula(c);if(!f)return null;if(f.getAttributeNS('urn:test','index-error'))throw Error('index');return f.getAttribute('t')==='shared'?f.getAttribute('si'):null};
+    let result='ok',values=[],matchCount=0;try{for(const [n,c] of cells.entries()){if(n===test.anchor||index(c)!==test.target)continue;matchCount++;if(c.getAttributeNS('urn:test','type-error'))throw Error('type');const masters=new Map();for(const candidate of cells){const i=index(candidate),f=formula(candidate);if(i!==null&&f.textContent&&!masters.has(i))masters.set(i,f.textContent)}const f=formula(c);const expression=f.textContent||masters.get(index(c))||'';if(expression){const v=[...c.children].find(n=>n.namespaceURI===ns&&n.localName==='v');values.push(expression+'|'+(v?.textContent??''));}}}catch(error){result=error.message}
+    assert.equal(result,test.expected,test.id);if(result==='ok'){assert.deepEqual(values,test.expectedValues,test.id);assert.equal(matchCount,test.matching,test.id)}
+    const cellsText=test.cells.map(c=>[c.group,c.formula||'=',c.cached??'=',c.typeError?'1':'0',c.groupError?'1':'0',c.foreign?'1':'0'].join(',')).join(';');rows.push([test.id,test.anchor,test.target,test.shared??'=',cellsText,result,values.join(';')||'-',test.matching].join('\t'));console.log('PASS '+test.id);
+}
+mkdirSync(fileURLToPath(new URL('🗑️generated/',base)),{recursive:true});writeFileSync(fileURLToPath(new URL('🗑️generated/shared-formula-cache.tsv',base)),rows.join('\n')+'\n');

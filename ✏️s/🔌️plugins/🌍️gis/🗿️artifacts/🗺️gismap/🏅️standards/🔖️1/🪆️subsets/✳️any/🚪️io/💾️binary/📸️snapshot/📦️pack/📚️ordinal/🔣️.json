@@ -1,0 +1,9 @@
+{
+  "positions": [{"id": "p", "data": {"group": [true, null], "level": -4}}],
+  "routes": [{"id": "r", "data": 3.25}],
+  "regions": [{"id": "g", "data": "room"}],
+  "featureValues": [0, 1, 2],
+  "valueKinds": [8, 4, 5, 7, 3, 1, 0],
+  "objectChildren": [3, 4],
+  "arrayChildren": [5, 6]
+}

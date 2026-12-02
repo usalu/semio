@@ -135,7 +135,7 @@ pub use fixture_dispatch_steps_and_document_loading::{
     dispatch_fixture_action, dispatch_original_fixture_command, ensure_fixture_cancellation_issuer, FixtureOriginalJob, dispatch_fixture_command, dispatch_fixture_response_action, poll_fixture_media_export, produce_fixture_media, retain_fixture_media_export_result, submit_fixture_media_export, take_fixture_media_export_chunk, drain_maintenance_pressure, export_fixture_media,
     fixture_identity, CallerIdentityWork, fixture_job_outcome, fixture_mounted_policy, fixture_payload_bytes, fixture_pending_effects,
     fixture_progress, fixture_retained_turn, fixture_step, fixture_step_context,
-    fixture_step_context_for,fixture_step_context_funded, load_document, load_published_documents, load_document_measured, DocumentLoadMeasure, settle_document_archive_load_measured, join_document, load_document_text, settle_document_archive_load, plugin_load_document, plugin_admit_document_load, plugin_poll_document_load,
+    fixture_step_context_for,fixture_step_context_funded, load_document, load_published_documents, load_document_measured, DocumentLoadMeasure, settle_document_archive_load_measured, settle_document_archive_load_observed, join_document, load_document_text, settle_document_archive_load, plugin_load_document, plugin_admit_document_load, plugin_poll_document_load,
     plugin_load_document_text, plugin_settle_store_constructor, with_document_view,
     FixtureStepOutcome, KeyedCancellationFixture, LAW_DOCUMENT_LOAD_OPERATION,
 };
@@ -144,7 +144,7 @@ pub use fixture_dispatch_steps_and_document_loading::{
 #[path = "🏗️registered-app-construction-and-typed-operation-settlement/🦀️.rs"]
 mod registered_app_construction_and_typed_operation_settlement;
 pub use registered_app_construction_and_typed_operation_settlement::{
-    capture_fixture_window_config, close_registered_fixture_app, consume_media, consume_media_refused_then_funded, drain_store_displaced_retirements, import_media,
+    advance_registered_typed_operation_within, capture_fixture_window_config, close_registered_fixture_app, consume_media, consume_media_refused_then_funded, drain_store_displaced_retirements, import_media,
     fixture_close_grant, meta, new_app, new_app_with_registry, new_app_with_registry_and_members,
     new_app_with_registry_boxed, new_app_with_registry_boxed_and_members, new_registered_app, new_registered_app_boxed_with_members, new_registered_app_with_members,
     publish_framework_schemas,

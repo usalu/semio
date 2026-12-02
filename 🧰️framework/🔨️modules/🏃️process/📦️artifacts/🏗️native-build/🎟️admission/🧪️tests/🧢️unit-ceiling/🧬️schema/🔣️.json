@@ -25,6 +25,21 @@
             "type": "string",
             "minLength": 1
           },
+          "carving": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["crate", "target", "measuredMegabytes", "budgetMegabytes", "action"],
+              "properties": {
+                "crate": {"type": "string", "minLength": 1},
+                "target": {"type": "string", "minLength": 1},
+                "measuredMegabytes": {"type": "integer", "minimum": 1},
+                "budgetMegabytes": {"type": "integer", "minimum": 1},
+                "action": {"type": "string", "minLength": 1}
+              }
+            }
+          },
           "observations": {
             "type": "array",
             "items": {

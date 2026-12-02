@@ -8560,14 +8560,1304 @@
         "rootMotion": "none",
         "keys": [
           {
-            "t": 0,
+            "t": 0.0,
             "pose": "running",
             "ease": "smooth"
           },
           {
-            "t": 2,
+            "t": 0.125,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -25.20589
+              },
+              "hose-2": {
+                "angleDeg": 8.67635
+              },
+              "hose-3": {
+                "angleDeg": 24.20073
+              },
+              "hose-4": {
+                "angleDeg": 38.57034
+              },
+              "hose-5": {
+                "angleDeg": 40.24277
+              },
+              "hose-6": {
+                "angleDeg": 28.93423
+              },
+              "hose-7": {
+                "angleDeg": 11.6745
+              },
+              "hose-8": {
+                "angleDeg": -3.00872
+              },
+              "hose-9": {
+                "angleDeg": -17.13858
+              },
+              "hose-10": {
+                "angleDeg": -29.2052
+              },
+              "grip": {
+                "angleDeg": -139.81738
+              },
+              "nozzle": {
+                "angleDeg": 62.07686
+              }
+            }
+          },
+          {
+            "t": 0.25,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -25.70076
+              },
+              "hose-2": {
+                "angleDeg": 8.9992
+              },
+              "hose-3": {
+                "angleDeg": 25.0909
+              },
+              "hose-4": {
+                "angleDeg": 39.14358
+              },
+              "hose-5": {
+                "angleDeg": 40.00225
+              },
+              "hose-6": {
+                "angleDeg": 28.5754
+              },
+              "hose-7": {
+                "angleDeg": 11.25434
+              },
+              "hose-8": {
+                "angleDeg": -3.53074
+              },
+              "hose-9": {
+                "angleDeg": -17.58551
+              },
+              "hose-10": {
+                "angleDeg": -29.30263
+              },
+              "grip": {
+                "angleDeg": -139.25051
+              },
+              "nozzle": {
+                "angleDeg": 62.30448
+              }
+            }
+          },
+          {
+            "t": 0.375,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -26.48885
+              },
+              "hose-2": {
+                "angleDeg": 9.53759
+              },
+              "hose-3": {
+                "angleDeg": 26.5512
+              },
+              "hose-4": {
+                "angleDeg": 40.08538
+              },
+              "hose-5": {
+                "angleDeg": 39.60461
+              },
+              "hose-6": {
+                "angleDeg": 27.96892
+              },
+              "hose-7": {
+                "angleDeg": 10.54083
+              },
+              "hose-8": {
+                "angleDeg": -4.40982
+              },
+              "hose-9": {
+                "angleDeg": -18.33622
+              },
+              "hose-10": {
+                "angleDeg": -29.47332
+              },
+              "grip": {
+                "angleDeg": -138.25444
+              },
+              "nozzle": {
+                "angleDeg": 62.67412
+              }
+            }
+          },
+          {
+            "t": 0.5,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -27.51158
+              },
+              "hose-2": {
+                "angleDeg": 10.29455
+              },
+              "hose-3": {
+                "angleDeg": 28.5471
+              },
+              "hose-4": {
+                "angleDeg": 41.37152
+              },
+              "hose-5": {
+                "angleDeg": 39.04971
+              },
+              "hose-6": {
+                "angleDeg": 27.10083
+              },
+              "hose-7": {
+                "angleDeg": 9.51603
+              },
+              "hose-8": {
+                "angleDeg": -5.65576
+              },
+              "hose-9": {
+                "angleDeg": -19.39509
+              },
+              "hose-10": {
+                "angleDeg": -29.7263
+              },
+              "grip": {
+                "angleDeg": -136.76259
+              },
+              "nozzle": {
+                "angleDeg": 63.17157
+              }
+            }
+          },
+          {
+            "t": 0.625,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -28.68024
+              },
+              "hose-2": {
+                "angleDeg": 11.27852
+              },
+              "hose-3": {
+                "angleDeg": 31.02947
+              },
+              "hose-4": {
+                "angleDeg": 42.95924
+              },
+              "hose-5": {
+                "angleDeg": 38.32791
+              },
+              "hose-6": {
+                "angleDeg": 25.95013
+              },
+              "hose-7": {
+                "angleDeg": 8.16023
+              },
+              "hose-8": {
+                "angleDeg": -7.27308
+              },
+              "hose-9": {
+                "angleDeg": -20.75785
+              },
+              "hose-10": {
+                "angleDeg": -30.06658
+              },
+              "grip": {
+                "angleDeg": -134.70547
+              },
+              "nozzle": {
+                "angleDeg": 63.77772
+              }
+            }
+          },
+          {
+            "t": 0.75,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -29.87189
+              },
+              "hose-2": {
+                "angleDeg": 12.50422
+              },
+              "hose-3": {
+                "angleDeg": 33.93002
+              },
+              "hose-4": {
+                "angleDeg": 44.77686
+              },
+              "hose-5": {
+                "angleDeg": 37.41331
+              },
+              "hose-6": {
+                "angleDeg": 24.49094
+              },
+              "hose-7": {
+                "angleDeg": 6.46103
+              },
+              "hose-8": {
+                "angleDeg": -9.24793
+              },
+              "hose-9": {
+                "angleDeg": -22.39822
+              },
+              "hose-10": {
+                "angleDeg": -30.48609
+              },
+              "grip": {
+                "angleDeg": -132.04151
+              },
+              "nozzle": {
+                "angleDeg": 64.46927
+              }
+            }
+          },
+          {
+            "t": 0.875,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -30.93294
+              },
+              "hose-2": {
+                "angleDeg": 13.98742
+              },
+              "hose-3": {
+                "angleDeg": 37.15158
+              },
+              "hose-4": {
+                "angleDeg": 46.71246
+              },
+              "hose-5": {
+                "angleDeg": 36.26211
+              },
+              "hose-6": {
+                "angleDeg": 22.70219
+              },
+              "hose-7": {
+                "angleDeg": 4.43039
+              },
+              "hose-8": {
+                "angleDeg": -11.52791
+              },
+              "hose-9": {
+                "angleDeg": -24.24942
+              },
+              "hose-10": {
+                "angleDeg": -30.95278
+              },
+              "grip": {
+                "angleDeg": -128.80274
+              },
+              "nozzle": {
+                "angleDeg": 65.21964
+              }
+            }
+          },
+          {
+            "t": 1.0,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -31.7031
+              },
+              "hose-2": {
+                "angleDeg": 15.728
+              },
+              "hose-3": {
+                "angleDeg": 40.55629
+              },
+              "hose-4": {
+                "angleDeg": 48.61165
+              },
+              "hose-5": {
+                "angleDeg": 34.8258
+              },
+              "hose-6": {
+                "angleDeg": 20.58998
+              },
+              "hose-7": {
+                "angleDeg": 2.12902
+              },
+              "hose-8": {
+                "angleDeg": -14.00001
+              },
+              "hose-9": {
+                "angleDeg": -26.18867
+              },
+              "hose-10": {
+                "angleDeg": -31.40394
+              },
+              "grip": {
+                "angleDeg": -125.14502
+              },
+              "nozzle": {
+                "angleDeg": 66.0
+              }
+            }
+          },
+          {
+            "t": 1.125,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -32.06756
+              },
+              "hose-2": {
+                "angleDeg": 17.68232
+              },
+              "hose-3": {
+                "angleDeg": 43.96296
+              },
+              "hose-4": {
+                "angleDeg": 50.301
+              },
+              "hose-5": {
+                "angleDeg": 33.08682
+              },
+              "hose-6": {
+                "angleDeg": 18.21952
+              },
+              "hose-7": {
+                "angleDeg": -0.31364
+              },
+              "hose-8": {
+                "angleDeg": -16.48481
+              },
+              "hose-9": {
+                "angleDeg": -28.04342
+              },
+              "hose-10": {
+                "angleDeg": -31.75561
+              },
+              "grip": {
+                "angleDeg": -121.36794
+              },
+              "nozzle": {
+                "angleDeg": 66.78036
+              }
+            }
+          },
+          {
+            "t": 1.25,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -32.01624
+              },
+              "hose-2": {
+                "angleDeg": 19.74276
+              },
+              "hose-3": {
+                "angleDeg": 47.16972
+              },
+              "hose-4": {
+                "angleDeg": 51.64214
+              },
+              "hose-5": {
+                "angleDeg": 31.10362
+              },
+              "hose-6": {
+                "angleDeg": 15.73451
+              },
+              "hose-7": {
+                "angleDeg": -2.70913
+              },
+              "hose-8": {
+                "angleDeg": -18.7706
+              },
+              "hose-9": {
+                "angleDeg": -29.63629
+              },
+              "hose-10": {
+                "angleDeg": -31.93495
+              },
+              "grip": {
+                "angleDeg": -117.85628
+              },
+              "nozzle": {
+                "angleDeg": 67.53073
+              }
+            }
+          },
+          {
+            "t": 1.375,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -31.65694
+              },
+              "hose-2": {
+                "angleDeg": 21.75177
+              },
+              "hose-3": {
+                "angleDeg": 50.00029
+              },
+              "hose-4": {
+                "angleDeg": 52.58534
+              },
+              "hose-5": {
+                "angleDeg": 29.02472
+              },
+              "hose-6": {
+                "angleDeg": 13.33338
+              },
+              "hose-7": {
+                "angleDeg": -4.86221
+              },
+              "hose-8": {
+                "angleDeg": -20.68314
+              },
+              "hose-9": {
+                "angleDeg": -30.85214
+              },
+              "hose-10": {
+                "angleDeg": -31.9189
+              },
+              "grip": {
+                "angleDeg": -114.94445
+              },
+              "nozzle": {
+                "angleDeg": 68.22228
+              }
+            }
+          },
+          {
+            "t": 1.5,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -31.15846
+              },
+              "hose-2": {
+                "angleDeg": 23.54941
+              },
+              "hose-3": {
+                "angleDeg": 52.34267
+              },
+              "hose-4": {
+                "angleDeg": 53.17528
+              },
+              "hose-5": {
+                "angleDeg": 27.04748
+              },
+              "hose-6": {
+                "angleDeg": 11.208
+              },
+              "hose-7": {
+                "angleDeg": -6.63477
+              },
+              "hose-8": {
+                "angleDeg": -22.14202
+              },
+              "hose-9": {
+                "angleDeg": -31.67556
+              },
+              "hose-10": {
+                "angleDeg": -31.74643
+              },
+              "grip": {
+                "angleDeg": -112.79403
+              },
+              "nozzle": {
+                "angleDeg": 68.82843
+              }
+            }
+          },
+          {
+            "t": 1.625,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -30.67202
+              },
+              "hose-2": {
+                "angleDeg": 25.01687
+              },
+              "hose-3": {
+                "angleDeg": 54.15223
+              },
+              "hose-4": {
+                "angleDeg": 53.50723
+              },
+              "hose-5": {
+                "angleDeg": 25.35434
+              },
+              "hose-6": {
+                "angleDeg": 9.49222
+              },
+              "hose-7": {
+                "angleDeg": -7.9724
+              },
+              "hose-8": {
+                "angleDeg": -23.16162
+              },
+              "hose-9": {
+                "angleDeg": -32.1715
+              },
+              "hose-10": {
+                "angleDeg": -31.49577
+              },
+              "grip": {
+                "angleDeg": -111.37546
+              },
+              "nozzle": {
+                "angleDeg": 69.32588
+              }
+            }
+          },
+          {
+            "t": 1.75,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -30.29086
+              },
+              "hose-2": {
+                "angleDeg": 26.08791
+              },
+              "hose-3": {
+                "angleDeg": 55.42755
+              },
+              "hose-4": {
+                "angleDeg": 53.67657
+              },
+              "hose-5": {
+                "angleDeg": 24.07487
+              },
+              "hose-6": {
+                "angleDeg": 8.25242
+              },
+              "hose-7": {
+                "angleDeg": -8.88515
+              },
+              "hose-8": {
+                "angleDeg": -23.80977
+              },
+              "hose-9": {
+                "angleDeg": -32.43645
+              },
+              "hose-10": {
+                "angleDeg": -31.25043
+              },
+              "grip": {
+                "angleDeg": -110.54218
+              },
+              "nozzle": {
+                "angleDeg": 69.69552
+              }
+            }
+          },
+          {
+            "t": 1.875,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -30.05532
+              },
+              "hose-2": {
+                "angleDeg": 26.73525
+              },
+              "hose-3": {
+                "angleDeg": 56.18336
+              },
+              "hose-4": {
+                "angleDeg": 53.7525
+              },
+              "hose-5": {
+                "angleDeg": 23.28396
+              },
+              "hose-6": {
+                "angleDeg": 7.50873
+              },
+              "hose-7": {
+                "angleDeg": -9.41014
+              },
+              "hose-8": {
+                "angleDeg": -24.16223
+              },
+              "hose-9": {
+                "angleDeg": -32.55751
+              },
+              "hose-10": {
+                "angleDeg": -31.07647
+              },
+              "grip": {
+                "angleDeg": -110.12528
+              },
+              "nozzle": {
+                "angleDeg": 69.92314
+              }
+            }
+          },
+          {
+            "t": 2.0,
             "pose": "running-pulled",
             "ease": "smooth"
+          },
+          {
+            "t": 2.125,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -30.05532
+              },
+              "hose-2": {
+                "angleDeg": 26.73525
+              },
+              "hose-3": {
+                "angleDeg": 56.18336
+              },
+              "hose-4": {
+                "angleDeg": 53.7525
+              },
+              "hose-5": {
+                "angleDeg": 23.28396
+              },
+              "hose-6": {
+                "angleDeg": 7.50873
+              },
+              "hose-7": {
+                "angleDeg": -9.41014
+              },
+              "hose-8": {
+                "angleDeg": -24.16223
+              },
+              "hose-9": {
+                "angleDeg": -32.55751
+              },
+              "hose-10": {
+                "angleDeg": -31.07647
+              },
+              "grip": {
+                "angleDeg": -110.12528
+              },
+              "nozzle": {
+                "angleDeg": 69.92314
+              }
+            }
+          },
+          {
+            "t": 2.25,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -30.29086
+              },
+              "hose-2": {
+                "angleDeg": 26.08791
+              },
+              "hose-3": {
+                "angleDeg": 55.42755
+              },
+              "hose-4": {
+                "angleDeg": 53.67657
+              },
+              "hose-5": {
+                "angleDeg": 24.07487
+              },
+              "hose-6": {
+                "angleDeg": 8.25242
+              },
+              "hose-7": {
+                "angleDeg": -8.88515
+              },
+              "hose-8": {
+                "angleDeg": -23.80977
+              },
+              "hose-9": {
+                "angleDeg": -32.43645
+              },
+              "hose-10": {
+                "angleDeg": -31.25043
+              },
+              "grip": {
+                "angleDeg": -110.54218
+              },
+              "nozzle": {
+                "angleDeg": 69.69552
+              }
+            }
+          },
+          {
+            "t": 2.375,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -30.67202
+              },
+              "hose-2": {
+                "angleDeg": 25.01687
+              },
+              "hose-3": {
+                "angleDeg": 54.15223
+              },
+              "hose-4": {
+                "angleDeg": 53.50723
+              },
+              "hose-5": {
+                "angleDeg": 25.35434
+              },
+              "hose-6": {
+                "angleDeg": 9.49222
+              },
+              "hose-7": {
+                "angleDeg": -7.9724
+              },
+              "hose-8": {
+                "angleDeg": -23.16162
+              },
+              "hose-9": {
+                "angleDeg": -32.1715
+              },
+              "hose-10": {
+                "angleDeg": -31.49577
+              },
+              "grip": {
+                "angleDeg": -111.37546
+              },
+              "nozzle": {
+                "angleDeg": 69.32588
+              }
+            }
+          },
+          {
+            "t": 2.5,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -31.15846
+              },
+              "hose-2": {
+                "angleDeg": 23.54941
+              },
+              "hose-3": {
+                "angleDeg": 52.34267
+              },
+              "hose-4": {
+                "angleDeg": 53.17528
+              },
+              "hose-5": {
+                "angleDeg": 27.04748
+              },
+              "hose-6": {
+                "angleDeg": 11.208
+              },
+              "hose-7": {
+                "angleDeg": -6.63477
+              },
+              "hose-8": {
+                "angleDeg": -22.14202
+              },
+              "hose-9": {
+                "angleDeg": -31.67556
+              },
+              "hose-10": {
+                "angleDeg": -31.74643
+              },
+              "grip": {
+                "angleDeg": -112.79403
+              },
+              "nozzle": {
+                "angleDeg": 68.82843
+              }
+            }
+          },
+          {
+            "t": 2.625,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -31.65694
+              },
+              "hose-2": {
+                "angleDeg": 21.75177
+              },
+              "hose-3": {
+                "angleDeg": 50.00029
+              },
+              "hose-4": {
+                "angleDeg": 52.58534
+              },
+              "hose-5": {
+                "angleDeg": 29.02472
+              },
+              "hose-6": {
+                "angleDeg": 13.33338
+              },
+              "hose-7": {
+                "angleDeg": -4.86221
+              },
+              "hose-8": {
+                "angleDeg": -20.68314
+              },
+              "hose-9": {
+                "angleDeg": -30.85214
+              },
+              "hose-10": {
+                "angleDeg": -31.9189
+              },
+              "grip": {
+                "angleDeg": -114.94445
+              },
+              "nozzle": {
+                "angleDeg": 68.22228
+              }
+            }
+          },
+          {
+            "t": 2.75,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -32.01624
+              },
+              "hose-2": {
+                "angleDeg": 19.74276
+              },
+              "hose-3": {
+                "angleDeg": 47.16972
+              },
+              "hose-4": {
+                "angleDeg": 51.64214
+              },
+              "hose-5": {
+                "angleDeg": 31.10362
+              },
+              "hose-6": {
+                "angleDeg": 15.73451
+              },
+              "hose-7": {
+                "angleDeg": -2.70913
+              },
+              "hose-8": {
+                "angleDeg": -18.7706
+              },
+              "hose-9": {
+                "angleDeg": -29.63629
+              },
+              "hose-10": {
+                "angleDeg": -31.93495
+              },
+              "grip": {
+                "angleDeg": -117.85628
+              },
+              "nozzle": {
+                "angleDeg": 67.53073
+              }
+            }
+          },
+          {
+            "t": 2.875,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -32.06756
+              },
+              "hose-2": {
+                "angleDeg": 17.68232
+              },
+              "hose-3": {
+                "angleDeg": 43.96296
+              },
+              "hose-4": {
+                "angleDeg": 50.301
+              },
+              "hose-5": {
+                "angleDeg": 33.08682
+              },
+              "hose-6": {
+                "angleDeg": 18.21952
+              },
+              "hose-7": {
+                "angleDeg": -0.31364
+              },
+              "hose-8": {
+                "angleDeg": -16.48481
+              },
+              "hose-9": {
+                "angleDeg": -28.04342
+              },
+              "hose-10": {
+                "angleDeg": -31.75561
+              },
+              "grip": {
+                "angleDeg": -121.36794
+              },
+              "nozzle": {
+                "angleDeg": 66.78036
+              }
+            }
+          },
+          {
+            "t": 3.0,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -31.7031
+              },
+              "hose-2": {
+                "angleDeg": 15.728
+              },
+              "hose-3": {
+                "angleDeg": 40.55629
+              },
+              "hose-4": {
+                "angleDeg": 48.61165
+              },
+              "hose-5": {
+                "angleDeg": 34.8258
+              },
+              "hose-6": {
+                "angleDeg": 20.58998
+              },
+              "hose-7": {
+                "angleDeg": 2.12902
+              },
+              "hose-8": {
+                "angleDeg": -14.00001
+              },
+              "hose-9": {
+                "angleDeg": -26.18867
+              },
+              "hose-10": {
+                "angleDeg": -31.40394
+              },
+              "grip": {
+                "angleDeg": -125.14502
+              },
+              "nozzle": {
+                "angleDeg": 66.0
+              }
+            }
+          },
+          {
+            "t": 3.125,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -30.93294
+              },
+              "hose-2": {
+                "angleDeg": 13.98742
+              },
+              "hose-3": {
+                "angleDeg": 37.15158
+              },
+              "hose-4": {
+                "angleDeg": 46.71246
+              },
+              "hose-5": {
+                "angleDeg": 36.26211
+              },
+              "hose-6": {
+                "angleDeg": 22.70219
+              },
+              "hose-7": {
+                "angleDeg": 4.43039
+              },
+              "hose-8": {
+                "angleDeg": -11.52791
+              },
+              "hose-9": {
+                "angleDeg": -24.24942
+              },
+              "hose-10": {
+                "angleDeg": -30.95278
+              },
+              "grip": {
+                "angleDeg": -128.80274
+              },
+              "nozzle": {
+                "angleDeg": 65.21964
+              }
+            }
+          },
+          {
+            "t": 3.25,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -29.87189
+              },
+              "hose-2": {
+                "angleDeg": 12.50422
+              },
+              "hose-3": {
+                "angleDeg": 33.93002
+              },
+              "hose-4": {
+                "angleDeg": 44.77686
+              },
+              "hose-5": {
+                "angleDeg": 37.41331
+              },
+              "hose-6": {
+                "angleDeg": 24.49094
+              },
+              "hose-7": {
+                "angleDeg": 6.46103
+              },
+              "hose-8": {
+                "angleDeg": -9.24793
+              },
+              "hose-9": {
+                "angleDeg": -22.39822
+              },
+              "hose-10": {
+                "angleDeg": -30.48609
+              },
+              "grip": {
+                "angleDeg": -132.04151
+              },
+              "nozzle": {
+                "angleDeg": 64.46927
+              }
+            }
+          },
+          {
+            "t": 3.375,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -28.68024
+              },
+              "hose-2": {
+                "angleDeg": 11.27852
+              },
+              "hose-3": {
+                "angleDeg": 31.02947
+              },
+              "hose-4": {
+                "angleDeg": 42.95924
+              },
+              "hose-5": {
+                "angleDeg": 38.32791
+              },
+              "hose-6": {
+                "angleDeg": 25.95013
+              },
+              "hose-7": {
+                "angleDeg": 8.16023
+              },
+              "hose-8": {
+                "angleDeg": -7.27308
+              },
+              "hose-9": {
+                "angleDeg": -20.75785
+              },
+              "hose-10": {
+                "angleDeg": -30.06658
+              },
+              "grip": {
+                "angleDeg": -134.70547
+              },
+              "nozzle": {
+                "angleDeg": 63.77772
+              }
+            }
+          },
+          {
+            "t": 3.5,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -27.51158
+              },
+              "hose-2": {
+                "angleDeg": 10.29455
+              },
+              "hose-3": {
+                "angleDeg": 28.5471
+              },
+              "hose-4": {
+                "angleDeg": 41.37152
+              },
+              "hose-5": {
+                "angleDeg": 39.04971
+              },
+              "hose-6": {
+                "angleDeg": 27.10083
+              },
+              "hose-7": {
+                "angleDeg": 9.51603
+              },
+              "hose-8": {
+                "angleDeg": -5.65576
+              },
+              "hose-9": {
+                "angleDeg": -19.39509
+              },
+              "hose-10": {
+                "angleDeg": -29.7263
+              },
+              "grip": {
+                "angleDeg": -136.76259
+              },
+              "nozzle": {
+                "angleDeg": 63.17157
+              }
+            }
+          },
+          {
+            "t": 3.625,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -26.48885
+              },
+              "hose-2": {
+                "angleDeg": 9.53759
+              },
+              "hose-3": {
+                "angleDeg": 26.5512
+              },
+              "hose-4": {
+                "angleDeg": 40.08538
+              },
+              "hose-5": {
+                "angleDeg": 39.60461
+              },
+              "hose-6": {
+                "angleDeg": 27.96892
+              },
+              "hose-7": {
+                "angleDeg": 10.54083
+              },
+              "hose-8": {
+                "angleDeg": -4.40982
+              },
+              "hose-9": {
+                "angleDeg": -18.33622
+              },
+              "hose-10": {
+                "angleDeg": -29.47332
+              },
+              "grip": {
+                "angleDeg": -138.25444
+              },
+              "nozzle": {
+                "angleDeg": 62.67412
+              }
+            }
+          },
+          {
+            "t": 3.75,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -25.70076
+              },
+              "hose-2": {
+                "angleDeg": 8.9992
+              },
+              "hose-3": {
+                "angleDeg": 25.0909
+              },
+              "hose-4": {
+                "angleDeg": 39.14358
+              },
+              "hose-5": {
+                "angleDeg": 40.00225
+              },
+              "hose-6": {
+                "angleDeg": 28.5754
+              },
+              "hose-7": {
+                "angleDeg": 11.25434
+              },
+              "hose-8": {
+                "angleDeg": -3.53074
+              },
+              "hose-9": {
+                "angleDeg": -17.58551
+              },
+              "hose-10": {
+                "angleDeg": -29.30263
+              },
+              "grip": {
+                "angleDeg": -139.25051
+              },
+              "nozzle": {
+                "angleDeg": 62.30448
+              }
+            }
+          },
+          {
+            "t": 3.875,
+            "pose": "running",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": -25.20589
+              },
+              "hose-2": {
+                "angleDeg": 8.67635
+              },
+              "hose-3": {
+                "angleDeg": 24.20073
+              },
+              "hose-4": {
+                "angleDeg": 38.57034
+              },
+              "hose-5": {
+                "angleDeg": 40.24277
+              },
+              "hose-6": {
+                "angleDeg": 28.93423
+              },
+              "hose-7": {
+                "angleDeg": 11.6745
+              },
+              "hose-8": {
+                "angleDeg": -3.00872
+              },
+              "hose-9": {
+                "angleDeg": -17.13858
+              },
+              "hose-10": {
+                "angleDeg": -29.2052
+              },
+              "grip": {
+                "angleDeg": -139.81738
+              },
+              "nozzle": {
+                "angleDeg": 62.07686
+              }
+            }
           }
         ],
         "contacts": [
@@ -8670,14 +9960,72 @@
           "de": "Aus der Parkstellung läuft der Motor an, die Düse geht zehn Minuten hinaus, dann wird der Motor abgeschaltet und das Gerät geparkt, während die Schale abkühlt."
         },
         "durationS": 1500,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "parked",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "grip": {
+                "angleDeg": -220.0009
+              }
+            }
+          },
+          {
+            "t": 1,
+            "pose": "parked",
+            "ease": "smooth",
+            "bones": {
+              "grip": {
+                "angleDeg": -220.0009
+              }
+            }
+          },
+          {
+            "t": 3,
+            "pose": "parked",
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": 55
+              },
+              "hose-2": {
+                "angleDeg": 10
+              },
+              "hose-3": {
+                "angleDeg": 13
+              },
+              "hose-4": {
+                "angleDeg": 13
+              },
+              "hose-5": {
+                "angleDeg": 13
+              },
+              "hose-6": {
+                "angleDeg": 9
+              },
+              "hose-7": {
+                "angleDeg": 3
+              },
+              "hose-8": {
+                "angleDeg": -2
+              },
+              "hose-9": {
+                "angleDeg": -7
+              },
+              "hose-10": {
+                "angleDeg": -12
+              },
+              "grip": {
+                "angleDeg": -185
+              },
+              "nozzle": {
+                "angleDeg": 90
+              }
+            }
           },
           {
             "t": 5,
@@ -8686,13 +10034,71 @@
           },
           {
             "t": 605,
+            "pose": "running",
+            "ease": "smooth"
+          },
+          {
+            "t": 607,
             "pose": "parked",
-            "ease": "step"
+            "ease": "smooth",
+            "bones": {
+              "hose-1": {
+                "angleDeg": 55
+              },
+              "hose-2": {
+                "angleDeg": 10
+              },
+              "hose-3": {
+                "angleDeg": 13
+              },
+              "hose-4": {
+                "angleDeg": 13
+              },
+              "hose-5": {
+                "angleDeg": 13
+              },
+              "hose-6": {
+                "angleDeg": 9
+              },
+              "hose-7": {
+                "angleDeg": 3
+              },
+              "hose-8": {
+                "angleDeg": -2
+              },
+              "hose-9": {
+                "angleDeg": -7
+              },
+              "hose-10": {
+                "angleDeg": -12
+              },
+              "grip": {
+                "angleDeg": -185
+              },
+              "nozzle": {
+                "angleDeg": 90
+              }
+            }
+          },
+          {
+            "t": 609,
+            "pose": "parked",
+            "ease": "step",
+            "bones": {
+              "grip": {
+                "angleDeg": -220.0009
+              }
+            }
           },
           {
             "t": 1500,
             "pose": "parked",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "grip": {
+                "angleDeg": -220.0009
+              }
+            }
           }
         ],
         "contacts": [
@@ -8719,6 +10125,16 @@
           {
             "anchor": "nozzle-contact",
             "fromS": 0,
+            "toS": 1
+          },
+          {
+            "anchor": "nozzle-contact",
+            "fromS": 5,
+            "toS": 605
+          },
+          {
+            "anchor": "nozzle-contact",
+            "fromS": 609,
             "toS": 1500
           }
         ],

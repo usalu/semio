@@ -26,8 +26,8 @@ export type RemoteCacheFillV1=Readonly<{entries:number;bytes:number}>;
 /** 📋️ What one collection did or, for a plan, would do. */
 export type RemoteCacheCollectionReportV1=Readonly<{version:1;dryRun:boolean;scanned:RemoteCacheFillV1;removed:RemoteCacheFillV1&Readonly<Record<RemoteCacheDropReasonV1,number>>;remaining:RemoteCacheFillV1;reclaimed:RemoteCacheFillV1;deferred:boolean;staleness?:ReturnType<typeof stalenessReportV1>}>;
 
-/** 🔌️ Progress and cancellation of one directory walk or collection. */
-export type RemoteCacheWalkHooksV1=Readonly<{concurrency?:number;signal?:AbortSignal;onProgress?:(stage:"scan"|"verify"|"remove",done:number,bytes:number)=>void;onStep?:(point:RemoteCacheStepV1)=>void}>;
+/** 🔌️ Progress and cancellation of one directory walk or collection; `known` is the rows of the last walk of this process: a file it lists is not looked at again (the row is reused as it is), so a refresh pays for the names of the directories and the stat of new files only. */
+export type RemoteCacheWalkHooksV1=Readonly<{concurrency?:number;signal?:AbortSignal;onProgress?:(stage:"scan"|"verify"|"remove",done:number,bytes:number)=>void;onStep?:(point:RemoteCacheStepV1)=>void;known?:ReadonlyMap<string,{size:number;accessed:number}>}>;
 
 /** 💥️ The points of one removal at which a crash can be simulated: before the value goes, after it went and after its sidecar went. */
 export type RemoteCacheStepV1="before-unlink"|"after-unlink"|"after-meta";
@@ -146,8 +146,8 @@ export async function scanRemoteCacheDirectoryV1(root:string,hooks:RemoteCacheWa
   }
   for(let at=0;at<files.length;at+=width){
    if(at>0&&width<=16)await new Promise<void>(done=>{setImmediate(done);});
-   const batch=files.slice(at,at+width),infos=await Promise.all(batch.map(async name=>{try{return await stat(join(directory,name));}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}}));
-   batch.forEach((name,offset)=>{const info=infos[offset];if(info===undefined)return;index.set([...prefix,name].join("/"),{size:info.size,accessed:info.mtimeMs});bytes+=info.size;});
+   const batch=files.slice(at,at+width),kept=hooks.known===undefined?[]:batch.map(name=>hooks.known!.get([...prefix,name].join("/"))),infos=await Promise.all(batch.map(async(name,offset)=>{if(kept[offset]!==undefined)return undefined;try{return await stat(join(directory,name));}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}}));
+   batch.forEach((name,offset)=>{const row=kept[offset],info=infos[offset];if(row!==undefined){index.set([...prefix,name].join("/"),row);bytes+=row.size;return;}if(info===undefined)return;index.set([...prefix,name].join("/"),{size:info.size,accessed:info.mtimeMs});bytes+=info.size;});
    hooks.signal?.throwIfAborted();hooks.onProgress?.("scan",index.size,bytes);
   }
  };

@@ -29,11 +29,12 @@
         },
         "then": {
           "required": ["appLibraries"],
-          "properties": { "shards": { "maxItems": 0 } }
+          "properties": { "shards": { "type": "array", "maxItems": 0 } }
         },
-        "else": {
-          "not": { "required": ["appLibraries"] }
-        },
+        "allOf": [{
+          "if": { "properties": { "appLibraries": {} }, "required": ["appLibraries"] },
+          "then": { "properties": { "shards": { "type": "array", "maxItems": 0 } } }
+        }],
         "properties": {
           "id": {
             "type": "string",

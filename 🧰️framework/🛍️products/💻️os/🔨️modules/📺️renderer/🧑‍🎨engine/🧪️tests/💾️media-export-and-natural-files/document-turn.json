@@ -1,0 +1,1 @@
+{"cases":[{"name":"bound","bound":true,"fail":false,"events":["acquire","run:owned","release"]},{"name":"unbound","bound":false,"fail":false,"events":["run:none"]},{"name":"failure","bound":true,"fail":true,"events":["acquire","run:owned","release"]}]}

@@ -2,6 +2,7 @@ import { PNG } from "pngjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { chromium } from "playwright";
 import { profileTerrainArchiveWorkers } from "./profile-terrain-archive-worker.mjs";
 
@@ -13,7 +14,7 @@ const oracle = JSON.parse(await readFile(new URL("🔣️.json", fixture), "utf8
 const source = fileURLToPath(new URL("🔼️slope.asc", fixture));
 const geoJsonSource = fileURLToPath(new URL("../../../🌍️geojson/🧪️tests/🧫️fixtures/🔣️.geojson", fixture));
 const geoJsonOracle = JSON.parse(await readFile(geoJsonSource, "utf8"));
-const generated = fileURLToPath(new URL("./🗑️generated/", import.meta.url));
+const generated = process.env.SEMIO_GIS_ACCEPTANCE_OUTPUT_DIR ?? fileURLToPath(new URL("./🗑️generated/", import.meta.url));
 await mkdir(generated, { recursive: true });
 
 const shellSelector = "[data-semio-os-ready][data-history-json]";
@@ -125,7 +126,7 @@ try {
       if (!archiveProfile && repeats >= 3) {
         archiveProfile = profileTerrainArchiveWorkers(
           profilePort,
-          new URL("./🗑️generated/terrain-archive-workers-late-profile.json", import.meta.url),
+          join(generated, "terrain-archive-workers-late-profile.json"),
         ).catch((error) => console.log("[DEBUG] Terrain worker profile failed", error));
       }
       previousArchiveStatus = match[1];
@@ -273,7 +274,7 @@ try {
     const filename = saved.suggestedFilename();
     assert(archiveBytes.length > 0);
     if (process.argv.includes("--capture-archive")) {
-      await writeFile(new URL("./🗑️generated/mounted-terrain.semio-archive", import.meta.url), archiveBytes);
+      await writeFile(join(generated, "mounted-terrain.semio-archive"), archiveBytes);
     }
     await saved.delete();
     const beforeClear = await history();

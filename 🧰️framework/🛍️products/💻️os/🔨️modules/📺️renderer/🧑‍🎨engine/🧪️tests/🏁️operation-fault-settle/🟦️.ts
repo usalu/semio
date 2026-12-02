@@ -1,8 +1,11 @@
 /** 🏁️ Laws of the program route's settlement: two inputs sent back to back both reach a typed ledger outcome; a stale one is rerun against the latest root a bounded number of times. */
 import { describe, expect, test } from "bun:test";
+import { syncShellLabelLocale } from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import Ajv from "ajv";
+import noticeFixture from "./🔣️.json" with { type: "json" };
 import { SemioFaultError } from "@semio-tech/framework";
-import { createInputLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
-import { dispatchProgramAction } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
+import { createInputLedgerV1, type InputOriginV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { dispatchDirectBrowserActorAction, dispatchProgramAction } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
 
 const stale = new SemioFaultError({ origin: "framework", code: "interactive-job.stale", severity: "error", message: "stale", scope: {}, retryable: true });
 
@@ -12,14 +15,16 @@ function harness() {
   const pending = new Map<string, Settler[]>();
   const settlers = { get: (id: string): Settler | undefined => pending.get(id)?.shift() };
   const notices: string[] = [];
+  const refusalLevels: string[] = [];
   let throwStale = 0;
+  let throwNotice = false;
   const plugin = {
-    handleCommand: async (_instance: number, invocation: string) => { if (throwStale > 0) { throwStale -= 1; throw stale; } return ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }); },
+    handleCommand: async (_instance: number, invocation: string) => { if (throwStale > 0) { throwStale -= 1; throw stale; } if (throwNotice) throw new SemioFaultError({ origin: "app", code: "sample.frame.invalid", severity: "error", message: "invalid frame", scope: {}, retryable: false }); return ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }); },
     handleAction: async () => { throw new Error("commands only"); },
   };
-  const dispatch = (operation: string) => {
+  const dispatch = (operation: string, origin: InputOriginV1 = "user", passiveLoadCancellation?: (fault: string) => boolean) => {
     const action = { controllerId: "c", action: "setFilterModule", commandAddress: { owner: { app: { pluginId: "sourcing", appId: "editor" } }, commandId: "setFilterModule" }, args: { operation } } as const;
-    const entry = ledger.issue(action, { windowId: null, origin: "user" });
+    const entry = ledger.issue(action, { windowId: null, origin });
     const outcomeOf = (outcome: Parameters<typeof ledger.settle>[0]) => { ledger.settle(outcome); return outcome; };
     return dispatchProgramAction({
       sessionWorkRef: { current: { begin: () => () => {} } },
@@ -35,7 +40,7 @@ function harness() {
       uiLocale: "en",
       dropForSealedInstance: () => false,
       dropForRetiredInstance: () => false,
-      targetSession: { pluginId: "sourcing", instanceId: 1, app: { id: "editor", windowKinds: [] }, viewState: {} },
+      targetSession: { pluginId: "sourcing", instanceId: 1, app: { id: "editor", windowKinds: [], faultNotices: [{ code: "sample.frame.invalid", label: { native: { en: "Frame invalid", de: "Rahmen ungültig" }, reuse: { en: "Frame invalid", de: "Rahmen ungültig" } } }] }, viewState: {} },
       plugin,
       dispatchViewState: {},
       action,
@@ -47,14 +52,15 @@ function harness() {
       onAction: async () => { throw new Error("no follow-up"); },
       actionOrigin: undefined,
       hostWindowId: undefined,
+      passiveLoadCancellation,
       core: { localSourceOwnerRef: { current: null }, showTransientNotice: (text: string) => notices.push(text), isViewerReadOnlyFault: () => false, isMutationRejectedFault: () => false },
       applied: () => outcomeOf({ kind: "applied", inputSeq: entry.provenance.inputSeq }),
-      refuse: (reason: string, detail?: string) => outcomeOf({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: true, detail } as never),
+      refuse: (reason: string, detail?: string, _notified?: boolean, diagnostic?: unknown, _draft?: unknown, level?: string) => { refusalLevels.push(level ?? "warning"); return outcomeOf({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: true, detail, ...(diagnostic ? { diagnostic } : {}) } as never); },
       refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
       propagateFailure: false,
     } as never);
   };
-  return { dispatch, settlers, ledger, notices, failNextInvocations: (count: number) => { throwStale = count; } };
+  return { dispatch, settlers, ledger, notices, refusalLevels, failNotice: () => { throwNotice = true; }, failNextInvocations: (count: number) => { throwStale = count; } };
 }
 
 describe("program route settlement", () => {
@@ -130,4 +136,50 @@ describe("two quick property patches", () => {
     expect((await Promise.all([first, second])).map(outcome => outcome.kind)).toEqual(["applied", "applied"]);
     expect([1, 2].map(seq => ledger.outcome(seq)?.kind)).toEqual(["applied", "applied"]);
   });
+});
+
+for (const row of noticeFixture.origins) test(`declared fault respects ${row.origin} notice origin`, async () => {
+  syncShellLabelLocale("en");
+  const { dispatch, ledger, notices, failNotice } = harness();
+  failNotice();
+  const outcome = await dispatch("notice", row.origin as InputOriginV1);
+  expect(outcome).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "sample.frame.invalid" });
+  expect(ledger.outcome(1)?.kind).toBe("refused");
+  expect(notices.length).toBe(Number(row.notice));
+});
+
+for (const row of noticeFixture.origins) test(`direct guest fault respects ${row.origin} notice origin`, async () => {
+  syncShellLabelLocale("en");
+  const notices: string[] = [];
+  const fault = new SemioFaultError({ origin: "app", code: "sample.frame.invalid", severity: "error", message: "invalid frame", scope: {}, retryable: false });
+  const outcome = await dispatchDirectBrowserActorAction({
+    dispatchDirectBrowserActorCommand: async () => { throw fault; },
+    uiTerminologyRef: { current: "native" }, directBrowserActor: {},
+    targetSession: { pluginId: "sourcing", instanceId: 1, app: { id: "editor", windowKinds: [], faultNotices: [{ code: "sample.frame.invalid", label: { native: { en: "Frame invalid", de: "Rahmen ungültig" }, reuse: { en: "Frame invalid", de: "Rahmen ungültig" } } }] }, viewState: {} },
+    dispatchViewState: {}, action: { controllerId: "c", action: "setCamera", commandAddress: { owner: { app: { pluginId: "sourcing", appId: "editor" } }, commandId: "setCamera" } }, dispatchExtraInstances: [], dispatchWindowId: undefined, inputSeq: 1, inputOrigin: row.origin,
+    applied: () => ({ kind: "applied", inputSeq: 1 }), refuse: (reason: string, detail: string) => ({ kind: "refused", inputSeq: 1, reason, detail }),
+    refusalReasonForError: () => ({ reason: "dispatch-failed", detail: fault.message }), core: { showTransientNotice: (text: string) => notices.push(text) }, propagateFailure: false,
+  } as never);
+  expect(outcome).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "sample.frame.invalid" });
+  expect(notices.length).toBe(Number(row.notice));
+});
+
+test("the neutral notice decisions agree with an independent JSON Schema validator", () => {
+  const validate = new Ajv().compile({ type: "object", properties: { origin: { type: "string" }, notice: { type: "boolean" } }, required: ["origin", "notice"], additionalProperties: false, oneOf: [
+    { properties: { origin: { enum: ["user", "tutorial", "replay"] }, notice: { const: true } } },
+    { properties: { origin: { enum: ["gesture", "guest", "tick", "agent"] }, notice: { const: false } } },
+  ] });
+  for (const row of noticeFixture.origins) expect(validate(row), row.origin).toBe(true);
+});
+
+for (const correlated of [false, true]) test(`settled cancellation remains refused with ${correlated ? "debug" : "warning"} correlation`, async () => {
+  const { dispatch, settlers, ledger, refusalLevels } = harness();
+  const run = dispatch("199", "tick", () => correlated);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const fault = new SemioFaultError({ origin: "framework", code: "interactive-job.cancelled", severity: "error", message: "cancelled", scope: {}, retryable: false });
+  settlers.get("199")!({ operation: 199n, revision: 1n, fault });
+  const outcome = await run;
+  expect(outcome).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "interactive-job.cancelled", diagnostic: { code: "interactive-job.cancelled", message: "cancelled" } });
+  expect(ledger.outcome(1)).toEqual(outcome);
+  expect(refusalLevels).toEqual([correlated ? "debug" : "warning"]);
 });

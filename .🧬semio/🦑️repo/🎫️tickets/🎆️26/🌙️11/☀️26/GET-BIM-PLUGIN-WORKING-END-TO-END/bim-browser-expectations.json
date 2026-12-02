@@ -1,0 +1,6 @@
+{
+  "house": { "file": "Family-House.ifc", "name": "Family House", "walls": 30, "slabs": 15, "floors": 4 },
+  "office": { "file": "Office-Building.ifc", "name": "Office Building", "walls": 60, "slabs": 8, "floors": 4 },
+  "demo": { "file": "Demo-House.ifc", "name": "Demo House", "walls": 4, "slabs": 0, "floors": 0 },
+  "demoEdited": { "file": "Demo-Audit-42.ifc", "name": "Demo Audit 42", "walls": 4, "slabs": 0, "floors": 0 }
+}

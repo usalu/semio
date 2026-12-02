@@ -1,0 +1,59 @@
+# Official PDF Editor Entry Readiness
+
+Run the normal target with its dependencies:
+
+```sh
+repo run @semio-tech/framework-os-dev:dev-stdio-pdf-1-7-react-prototype --lang=en --output=stream
+```
+
+The React serve implementation in `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts:68–83` allocates an instance port unless `S_OS_PORT` supplies one. After the TCP listener is ready, it prints `[dev] serving stdio-pdf-1-7 for agent <owner> at http://127.0.0.1:<port>`; use that reported origin with `/` in the browser. The host is `0.0.0.0` in a devcontainer. Vite also reports its local URL. An existing instance may instead print `[dev] stdio-pdf-1-7 prototype is already served for agent <owner> at <origin> (pid <pid>)`.
+
+The 6260 URL in older ticket scripts and `🚀️pdf-official-routes.md` describes an earlier host or an `--exclude-dependencies` run; it is not the current normal target's port contract. The same report records that the full target includes the component dependency and its wasm build. This audit inspected source and existing evidence only; it did not launch the graph, build, server, or browser.
+
+## Direct Owner Fallback and Freshness
+
+The TypeScript PDF package's `📦️packages/🟦️typescript/📋️project.json` declares `repo:script` targets `check`, `build`, and `test`, invoking `repo ./📜️script.ts` with the corresponding argument. Its inputs include the PDF standards and framework SQLite snapshot trees. Build is cacheable and declares `.🧾️store/build.json` as its output; this receipt is not the Rust WASM component. The package router registers 19 suites and uses the shared artifact TypeScript provider: check bundles and typechecks the source and suites; build bundles JavaScript and emits and stages declarations; test builds, imports and typechecks a consumer, then typechecks and runs each registered suite. None of these target results alone proves a fresh browser guest.
+
+When using the documented `--exclude-dependencies` option, independently establish that every skipped prerequisite is already current. In particular, rebuild the actual PDF 1.7 editor component from current Rust sources and ensure the corresponding built plugin modules and activation extensions are current and staged before running the official dev target with that option. The editor shard is `semio-hub-stdio-pdf-1-7-editors-component` (`🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🧩️component/📦️packages/🦀️rust/Cargo.toml`); a native Rust test or TypeScript package build is not its browser WASM rebuild. The separate `@semio-tech/stdio-pdf-plugin:test` target runs Cargo tests for `semio-hub-stdio-pdf`.
+
+The serve owner reads an existing activation receipt, rerunning activation if the receipt is absent or does not include the selected host plugin; it reports staged-module freshness asynchronously and seeds an instance from the built plugin modules and activation extensions. A receipt's existence, an instance staging count, and TCP readiness do not themselves establish that the current Rust source reached the served component. Record the successful build and verify the actual served component against the fresh output, then perform independent browser acceptance at the reported URL. This source audit did not establish the entire inferred dependency closure or execute any target.
+
+## Semio Backend Fallback
+
+The stalled `nx:received-graph native:existing-journal` stage belongs to the Nx native graph storage adapter (`⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts:137`). The backend registry selects the in-house Semio engine for `--tool=semio`; the shared task entry loads and pins the neutral graph and passes the original invocation and issued control to the selected backend (`🏗️build/⌨️command/🏃️task/🤝️shared/🟦️.ts:17–27`). Semio plans, caches and executes tasks through its own scheduler, retaining task authority rather than entering that Nx adapter. `--workers=off` selects one process per action.
+
+After establishing skipped prerequisites, a candidate direct-owner fallback is:
+
+```sh
+repo --tool=semio --workers=off run @semio-tech/stdio-pdf:check --exclude-dependencies --lang=en --output=stream
+```
+
+The same backend selection applies to the package's `build` and `test` targets and the official developer target. It avoids the identified Nx rebind path, but still requires neutral graph loading, dependency setup, storage and capacity admission. This is a source-based prediction, not an observed successful run; it does not prove prerequisites or WASM freshness.
+
+## Source Facts Validation
+
+The Semio attempt's `checking that the observed source facts still hold (round 1) 3 of 600` is a neutral graph read, not the Nx rebind. `🏗️build/🕸️graph/📥️load/🟦️.ts:365–411` discovers owners and verifies captured source observations with `buildGraphSourceFactsHoldV1`; changed facts can trigger repair rounds. `🏗️build/🧠️memory/📋️slice-report/🟨️.mjs:97–100` reports elapsed seconds against the declared bound, so `3 of 600` is not a count of checked files. The `facts-hold` schema declares 600000 ms. This number alone does not establish a hung process or a completed package check.
+
+The supported owner-scoped option is `--exclude-dependencies`, documented by `repo run --help`: it resolves the named target from its own manifest without dependency-owner inference while retaining the invocation envelope, caller capabilities, provider designation, task identity and store receipt. The previous Semio command omitted that option. The candidate command is shown above; its source-facts checks and neutral graph/service admission may still run, and skipped prerequisites must already be current. The run help offers no separate nonresident switch; `--workers=off` changes action execution, not the graph-service route. No nonresident route that preserves the exact project target has been established by this audit.
+
+## Journal Host and Terminal Failure
+
+The observed Semio package task reported failure, followed by launcher heartbeats after the task ended. `🏗️build/🏡️resident/📜️journal/🟦️.ts:208–225` starts the per-user shared journal host on demand with ignored stdio, `detached: true`, inherited environment and `child.unref()`; it registers an exit listener to detect failed startup. The host owns workspace journal services and their shared native watcher, not one build request. Lines 163–205 stop it after its workspace services have closed and it has been idle for 60 seconds; shutdown awaits service stops and removes its heartbeat and lock. Lines 230–241 handle signals, await host closure and release host resources.
+
+The surviving host and `semio-repo-watch serve` are therefore not by themselves evidence that the requester should wait for them: the host is explicitly detached and unreferenced. The source inspection and process-tree observation do not identify which requester handle or cleanup promise remained pending. A narrow durable fix candidate is to add an isolated regression that starts the actual managed task path, makes a task fail, asserts bounded return of its failure while the detached journal remains usable by a second requester, and identifies the still-referenced handle or process wait. Correct the identified requester's cleanup to wait only for request-owned resources; do not terminate the shared journal on each task failure. No processes or service state were changed by this audit.
+
+## Generated Dev Target and Local-Only Scope
+
+The target is generated by `🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs:245–260`: `dev-stdio-pdf-1-7-react-prototype` is continuous, uncached, has no outputs, runs `repo ./📜️script.ts serve stdio-pdf-1-7 react prototype`, and depends on `activate-stdio-pdf-1-7-react-prototype`. Activation depends on preparation and outputs `.cache/b/p/m/browser/prototype/runtime/react/stdio-pdf-1-7`. Preparation depends on `@semio-tech/plugin-registry:session-stdio-pdf-1-7`, `@semio-tech/framework-plugin-web:support`, `semio-os-infinite:fonts`, the renderer and declared contribution engines, and the boot component closure. The latter lists derive from the current catalog and contribution; this source-only audit does not claim their expanded closure is complete.
+
+For `--exclude-dependencies`, establish those prerequisites are current, not merely present: preserve the producing build's input identity and successful output evidence, compare current source to that identity, verify the staged PDF browser products and official instance's served core bytes as in `🧭️browser-staging-freshness.md`, and validate the session, support, fonts, engine and boot-component outputs for the same profile. The activation receipt is `runtime/react/stdio-pdf-1-7/activation/🔣️receipt.json`; each staged module's `🧾️receipt.json` is separate. The package router registers `cold-boot-check stdio-pdf-1-7 react prototype`; it checks session component staging and activation membership, not source-to-WASM freshness or the live browser. A missing activation receipt can cause the serve owner itself to invoke activation even when dependency execution is excluded.
+
+`S_LOCAL_ONLY=1` is consumed by the serve owner and makes `withDevLocalHubSessionV1` return a null hub session before joining or starting a local hub. It is appropriate to test a standalone single pane; it does not establish connected, multi-user behavior. The native acceptance host similarly sets local-only when no hub URL is supplied. No server, graph or compiler was run in this audit.
+
+The direct script router accepts `--catalog <root>` and sets `SEMIO_PLUGIN_CATALOG` before dispatch (`🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts:178–181`). Its bare `receiveOrOpenScriptProcessInvocationV1` path creates an invocation with empty capabilities (`🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts:330–333`), so supplying the catalog does not grant Original native caller authority. Generated playground targets inject `SEMIO_PLUGIN_CATALOG` from the matched build catalog's publication output (`🎮️playground-targets/🟨️.mjs:322–325`), including the dev target when its dependencies are excluded; that points at an existing publication but does not prove freshness. No public graph-free primary-runner path that supplies the required native capabilities was established. The owner-scoped `repo run --exclude-dependencies` still may use the resident slice; do not fabricate an invocation envelope.
+
+The original Semio invocation did advance beyond source-facts validation and executed the TypeScript check. Its task failed on generated manifest drift, then its already-failed launcher retained its capacity grant while the command child and journal watcher stayed present. After inspecting only that invocation, the launcher was interrupted. The graph service remained available and a fresh retry was admitted. A process probe through the same managed Bun showed that a detached child with ignored stdio, `unref()`, and an exit listener did not by itself hold its parent open. The hanging command cleanup still lacks a positive reproduction with just the journal launch.
+
+## Managed cold-boot preflight, December 2
+
+The owner router without a catalog failed with `Missing generated playground stdio-pdf-1-7`. Its `--catalog` option resolved the correct PDF 1.7 editor entry from `✏️s/🧑‍💻dev/🧩️catalog/🤖️generated`, then the registry session rejected the plain router invocation with `Original native caller capabilities required`. The inferred official target supplies `SEMIO_PLUGIN_CATALOG` from that publication owner and carries task authority. A managed `repo --tool=semio exec --projects=@semio-tech/framework-os-dev` cold-boot check with the same explicit catalog has been launched. An already-loaded graph slice currently holds the single slice worker. Run the definitive preflight against the freshly staged editor components.

@@ -53,7 +53,7 @@ where
         if self.envelope.is_some() { return Ok(frame(size_of::<semio_os_store_read::ArtifactStoreEnvelopeRetirement<P, M>>())); }
         if let Some(initial) = self.initial.as_ref() {
             let owners = self.owners.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "hydration original projection lost its declared factory"))?;
-            return Ok(frame(owners.initial_snapshot_retirement.retirement_birth_bytes(initial)));
+            return owners.initial_snapshot_retirement_demand(initial);
         }
         leased!(history);
         original!(mutation_lookup);
@@ -63,7 +63,11 @@ where
         original!(pack);
         original!(expected);
         original!(owner);
-        if self.actor.0.has_owner() { return Ok(frame(semio_framework_value::retirement::owned_retirement_birth_bytes::<semio_framework_value::SharedUtf8>())); }
+        if self.actor.0.has_owner() {
+            let mut demand = semio_framework_value::retirement::controlled::controlled_retirement_birth_demand(&self.actor.0)?;
+            demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(ValueRefusalKind::DepthLimit, "hydration actor retirement depth overflow"))?;
+            return Ok(demand);
+        }
         original!(schema);
         let owners = self.owners.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "hydration retained owner catalog is missing"))?;
         nested(owners.uninstalled_owners_demands(body)?)

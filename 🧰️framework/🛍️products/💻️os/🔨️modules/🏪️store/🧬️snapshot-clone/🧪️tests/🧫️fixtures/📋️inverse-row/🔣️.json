@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "id": "zero",
+      "value": 0
+    },
+    {
+      "id": "maximum-byte",
+      "value": 255
+    }
+  ],
+  "steps": [
+    "pop",
+    "vector",
+    "release",
+    "complete"
+  ]
+}

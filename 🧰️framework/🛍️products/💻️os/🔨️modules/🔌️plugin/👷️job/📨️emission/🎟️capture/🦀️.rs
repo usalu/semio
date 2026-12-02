@@ -91,7 +91,7 @@ impl<A:ArtifactApp> OriginalEmissionSource<A>{
  fn validate_source(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if !self.binding.is_some_and(|binding|binding.matches(cx))||self.decoder!=cx.native_receiving_identity(){return Err(refusal().into())}Ok(())}
  fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{self.validate_source(cx)?;if let Some(caller)=self.caller.as_ref(){caller.validate_context(cx)?}Ok(())}
  pub fn pending(&self)->bool{self.bound||self.failure.is_some()||!self.frame.terminal_is_empty()||self.body.is_some()||self.input.is_some()||self.verb.is_some()||self.caller.is_some()||self.host.is_some()||self.host_mutation.is_some()||self.host_emit.is_some()||!self.retirement.is_empty()||!self.construction.terminal_is_empty()}
- pub fn close_demands(&self)->Result<RetirementDemand,ValueError>{if let Some(host)=self.host.as_ref(){return if host.terminal_is_empty(){Ok(OriginalHostConfiguration::<A::ConfigMutation>::release_demands())}else{host.close_demands()}}if !self.retirement.is_empty(){return self.retirement.demands(self.body.ok_or_else(refusal)?)}if self.host_mutation.is_some(){return self.retirement.next_owner_demands::<A::ConfigMutation>(true,&None,self.body.ok_or_else(refusal)?)}if self.host_emit.is_some(){return self.retirement.next_owner_demands::<Emit<A::Mutation,A::ConfigMutation,A::DraftMutation>>(true,&None,self.body.ok_or_else(refusal)?)}if self.input.is_some(){return self.retirement.next_owner_demands::<OriginalEmissionInput<A>>(true,&None,self.body.ok_or_else(refusal)?)}if self.verb.is_some(){return self.retirement.next_owner_demands::<String>(true,&None,self.body.ok_or_else(refusal)?)}if self.failure.is_some(){return self.retirement.next_owner_demands::<OriginalConstructionFailure>(true,&None,self.body.ok_or_else(refusal)?)}if let Some(caller)=self.caller.as_ref(){return Ok(caller.retirement_demands())}if self.body.is_some()||self.bound||!self.frame.terminal_is_empty(){return Ok(fixed::<Self>())}Ok(Default::default())}
+ pub fn close_demands(&self)->Result<RetirementDemand,ValueError>{if let Some(host)=self.host.as_ref(){return if host.terminal_is_empty(){Ok(OriginalHostConfiguration::<A::ConfigMutation>::release_demands())}else{host.close_demands()}}if !self.retirement.is_empty(){return self.retirement.demands(self.body.ok_or_else(refusal)?)}if self.host_mutation.is_some(){return self.retirement.next_owner_demands::<A::ConfigMutation>(true,&None,self.body.ok_or_else(refusal)?)}if self.host_emit.is_some(){return self.retirement.next_owner_demands::<Emit<A::Mutation,A::ConfigMutation,A::DraftMutation>>(true,&None,self.body.ok_or_else(refusal)?)}if self.input.is_some(){return self.retirement.next_owner_demands::<OriginalEmissionInput<A>>(true,&None,self.body.ok_or_else(refusal)?)}if self.verb.is_some(){return self.retirement.next_owner_demands::<String>(true,&None,self.body.ok_or_else(refusal)?)}if self.failure.is_some(){return self.retirement.next_owner_demands::<OriginalConstructionFailure>(true,&None,self.body.ok_or_else(refusal)?)}if !self.construction.terminal_is_empty(){return Ok(self.construction.close_demand())}if let Some(caller)=self.caller.as_ref(){return Ok(caller.retirement_demands())}if !self.frame.terminal_is_empty(){return Ok(self.frame.close_demand())}if self.body.is_some()||self.bound{return Ok(fixed::<Self>())}Ok(Default::default())}
  /// 🪦️ The same original caller closes the retained input before its real loan returns.
  pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if !self.pending(){return Ok(true)}if self.binding.is_some(){self.validate_source(cx)?;}if let Some(host)=self.host.as_mut(){if host.terminal_is_empty(){let d=OriginalHostConfiguration::<A::ConfigMutation>::release_demands();retired(cx,d,|_|{self.host.take();Ok(RetainedCloneStep::Progress(progress(d)))})?;}else{host.close_step(cx)?;}return Ok(false)}if self.input.is_none()&&self.verb.is_none()&&self.host_mutation.is_none()&&self.host_emit.is_none()&&self.failure.is_none()&&self.retirement.is_empty(){if !self.construction.terminal_is_empty(){unbuilt(cx,&mut self.construction)?;return Ok(false)}if let Some(caller)=self.caller.as_mut(){caller.close_step(cx.original_source_parent()?,cx)?;if caller.terminal_is_empty(){self.caller.take();}return Ok(false)}if !self.frame.terminal_is_empty(){self.frame.close_step(cx)?;return Ok(false)}}let d=self.close_demands()?;if !self.retirement.is_empty(){let body=self.body.unwrap();retired_poll(cx,d,|effect|self.retirement.step_granted(body,effect))?;return Ok(false)}retired(cx,d,|effect|{if self.host_mutation.is_some(){return Ok(self.retirement.begin_granted(&mut self.host_mutation,effect).result?.unwrap_or(RetainedCloneStep::Complete(Default::default())))}if self.host_emit.is_some(){return Ok(self.retirement.begin_granted(&mut self.host_emit,effect).result?.unwrap_or(RetainedCloneStep::Complete(Default::default())))}if self.input.is_some(){return Ok(self.retirement.begin_granted(&mut self.input,effect).result?.unwrap_or(RetainedCloneStep::Complete(Default::default())))}if self.verb.is_some(){return Ok(self.retirement.begin_granted(&mut self.verb,effect).result?.unwrap_or(RetainedCloneStep::Complete(Default::default())))}if self.failure.is_some(){return Ok(self.retirement.begin_granted(&mut self.failure,effect).result?.unwrap_or(RetainedCloneStep::Complete(Default::default())))}self.body=None;self.binding=None;self.decoder=None;self.offset=0;self.verb_source=None;self.host_base=None;self.host_metadata=None;self.host_finished=false;self.bound=false;self.bind_slot=None;Ok(RetainedCloneStep::Complete(progress(d)))})?;Ok(!self.pending())}
 }
@@ -129,10 +129,55 @@ impl<A:ArtifactApp> Drop for OriginalEmissionCapture<A>{fn drop(&mut self){asser
 
 fn decimal_bytes(value:u64,bytes:&mut [u8;20])->&str{let mut value=value;let mut offset=20;loop{offset-=1;bytes[offset]=b'0'+(value%10)as u8;value/=10;if value==0{break}}std::str::from_utf8(&bytes[offset..]).unwrap()}
 /// 🧾️ The admission receipt identifies the actual mounted operation whose original outbox owns mutation delivery.
-pub fn admit_original_emission_receipt(operation:semio_framework_job::Operation,cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<semio_framework::kernel::InvocationResult>)->Result<bool,OriginalTurnFailure>{
- use semio_framework::kernel::{InvocationResult,InvocationId,UndoGroup,UiDirtyScope};use semio_framework_value::DslValue;
- let mut id_bytes=[0;20];let mut generation_bytes=[0;20];let id=decimal_bytes(operation.operation.0,&mut id_bytes);let generation=decimal_bytes(operation.generation.0,&mut generation_bytes);let invocation_len="operation::".len()+id.len()+generation.len();let text_bytes="operationId".len()+"generation".len()+id.len()+generation.len()+invocation_len;let capacity=2*size_of::<(String,DslValue)>()+text_bytes;let d=RetirementDemand{copy_bytes:2*size_of::<InvocationResult>()+text_bytes+2*size_of::<(String,DslValue)>(),capacity_bytes:capacity,depth:1,..Default::default()};
- built(cx,admission,output,original(d),||{let mut invocation=String::with_capacity(invocation_len);invocation.push_str("operation:");invocation.push_str(id);invocation.push(':');invocation.push_str(generation);let mut fields=Vec::with_capacity(2);fields.push(("operationId".to_owned(),DslValue::String(id.to_owned())));fields.push(("generation".to_owned(),DslValue::String(generation.to_owned())));let result=InvocationResult{output:DslValue::Object(fields),mutations:Vec::new(),inverse_group:UndoGroup{invocation_id:InvocationId(invocation),mutations:Vec::new(),inverse_mutations:Vec::new(),member_edits:Vec::new()},diagnostics:Vec::new(),requested_effects:Vec::new(),events:Vec::new(),ui_scope:UiDirtyScope::None,history_patch:None};Ok((result,progress(d)))})
+pub fn admit_original_emission_receipt(
+ operation: semio_framework_job::Operation,
+ cx: &mut StepContext<'_>,
+ admission: &mut OriginalConstructionAdmission,
+ output: &mut Option<semio_framework::kernel::InvocationResult>,
+)->Result<bool,OriginalTurnFailure>{
+ use semio_framework::kernel::{InvocationId,InvocationResult,UiDirtyScope,UndoGroup};
+ use semio_framework_value::{DslValue,RetainedWorkOutcome};
+
+ let mut id_bytes=[0;20];
+ let mut generation_bytes=[0;20];
+ let id=decimal_bytes(operation.operation.0,&mut id_bytes);
+ let generation=decimal_bytes(operation.generation.0,&mut generation_bytes);
+ let invocation_len="operation::".len()+id.len()+generation.len();
+ let text_bytes="operationId".len()+"generation".len()+id.len()+generation.len()+invocation_len;
+ let fields_bytes=2*size_of::<(String,DslValue)>();
+ let demand=RetirementDemand{
+  copy_bytes:2*size_of::<InvocationResult>()+text_bytes+fields_bytes,
+  capacity_bytes:fields_bytes+text_bytes,
+  depth:1,
+  ..Default::default()
+ };
+ semio_framework_job::admit_original_construction_resumable(cx,admission,output,original(demand),1,|_,_|{
+  let mut invocation=String::with_capacity(invocation_len);
+  invocation.push_str("operation:");
+  invocation.push_str(id);
+  invocation.push(':');
+  invocation.push_str(generation);
+  let fields=vec![
+   ("operationId".to_owned(),DslValue::String(id.to_owned())),
+   ("generation".to_owned(),DslValue::String(generation.to_owned())),
+  ];
+  let result=InvocationResult{
+   output:DslValue::Object(fields),
+   mutations:Vec::new(),
+   inverse_group:UndoGroup{
+    invocation_id:InvocationId(invocation),
+    mutations:Vec::new(),
+    inverse_mutations:Vec::new(),
+    member_edits:Vec::new(),
+   },
+   diagnostics:Vec::new(),
+   requested_effects:Vec::new(),
+   events:Vec::new(),
+   ui_scope:UiDirtyScope::None,
+   history_patch:None,
+  };
+  RetainedWorkOutcome{result:Ok((result,progress(demand))),work:1}
+ })
 }
 
 /// 🪪️ A fixed admission receipt retains the same original source and receiving recipient until handoff.

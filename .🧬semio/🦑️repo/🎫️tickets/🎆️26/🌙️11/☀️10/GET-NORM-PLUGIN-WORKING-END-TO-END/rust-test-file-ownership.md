@@ -1,0 +1,9 @@
+# Rust Test File Ownership Routing
+
+`repo test-file` selects `semio-s-plugin-norm-app-surface-edit-rules` for `✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🧪️tests/🦀️.rs`, although the actual test suite is mounted by `semio-s-plugin-norm-app-surface-live-core`: its library mounts `✏️edit-rules/🎮️commands/🦀️.rs` using `#[path]`, which mounts the test file using `#[cfg(test)]` and `#[path]`.
+
+The resolver in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧭️runner/🟦️.ts` recognizes direct test-only library modules and direct unconditional integration-test modules, then falls back to the nearest manifest. Its candidate index only records direct path references from each library root, and sibling discovery in `🔬️test-file/🟦️.ts` searches at most two ancestor domains that themselves contain manifests. Neither step discovers this sibling crate through the intermediate module.
+
+A sound general repair requires indexing actual test-enabled Cargo target module closures, including intermediate modules and their Rust path resolution, while rejecting unsupported conditional metadata and preserving ambiguous-owner refusal. Candidate discovery must include all relevant workspace members or a source-bound reverse index; simply broadening the existing regular expression or trusting the nearest manifest can silently claim the wrong crate. The existing Rust module graph retains lexical scope and denied participation, but its source membership contract and conditional metadata need integration with test-enabled Cargo semantics before it can establish this ownership. A workspace-wide traversal also needs a measured dry-run budget on the large tree.
+
+No routing code was changed: the narrow fix cannot be validated soundly using the current direct-module mechanism. Run the actual test through the explicitly known `semio-s-plugin-norm-app-surface-live-core` Cargo library target in the meantime.

@@ -20,6 +20,7 @@ import {admitBuildDiskV1,expectedDiskGrowthBytesV1} from "../../💽️disk/🟦
 import {DISK_WRITERS_V1,consumersOfV1,judgeDiskV1,machineDiskBudgetV1,recoverDiskV1,recoverNeedV1,refuseDiskRecoveryV1,sweepDiskV1,requireDiskWritersV1,type DiskFactsV1,type DiskWriterRowV1,type DiskWriterV1} from "../🟦️.ts";
 import {applyBoundV1,DISK_BOUNDS_V1,finishedReadVerdictV1,selectExpiredV1,selectRotatedV1,selectTemporaryV1} from "../🧺️bounds/🟦️.ts";
 import {collectMachineBoundsV1,realDiskWritersV1} from "../🔌️real/🟦️.ts";
+import {RUN_RECORD_POLICY_V1,runIdV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import {CACHE_SIZE_FILE_V1,readCacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {readMachinePolicyV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import {cacheRunnerPortsV1} from "../../../🧹️cache-gc/🏃️runner/🟦️.ts";
@@ -54,7 +55,7 @@ test("every command the registry names is a command that exists: a cache area th
  for(const item of DISK_WRITERS_V1){
   const named=/--area=([a-z0-9,-]+)/u.exec(item.command)?.[1];
   if(named)for(const id of named.split(","))expect(areas.has(id)).toBe(true);
-  expect(["repo cache gc","repo cache cas gc","repo doctor --fix --only=host"].some(command=>item.command.startsWith(command))||["manual","image-reset","store-compaction"].includes(item.collector)).toBe(true);
+  expect(["repo cache gc","repo cache cas gc","repo doctor --fix --only=host","repo fleet collect"].some(command=>item.command.startsWith(command))||["manual","image-reset","store-compaction"].includes(item.collector)).toBe(true);
  }
 });
 
@@ -386,4 +387,23 @@ test("verdict collection measures and removes only expired directories of dead r
   expect(readdirSync(dir).sort()).toEqual(expectKept);
   expect([...new Set(probes)].sort()).toEqual([18021,18022]);
  }finally{db.close();}
+});
+
+test("the run records and the ticket output are registered writers: old finished runs go beyond the newest ones, a live run stays, and the output of an open ticket stays under pressure while a closed ticket's goes",async()=>{
+ const rows=new Map(DISK_WRITERS_V1.map(item=>[item.id,item]));
+ expect(rows.get("run-records")).toMatchObject({relief:"host",collector:"age-prune",command:"repo cache gc"});
+ expect(rows.get("ticket-output")).toMatchObject({relief:"host",collector:"ticket-output",command:"repo fleet collect"});
+ expect(DISK_BOUNDS_V1.runRecords.directoryPattern).toBe(RUN_RECORD_POLICY_V1.idPattern);
+ const workspace=fresh(),now=Date.now(),runs=join(workspace,".cache","f","runs"),keep=DISK_BOUNDS_V1.runRecords.keepNewest,count=keep+8;
+ const make=(id:string,record:object,seconds:number)=>{const dir=join(runs,id);mkdirSync(dir,{recursive:true});writeFileSync(join(dir,"run.json"),JSON.stringify(record));writeFileSync(join(dir,"output.log"),"x".repeat(9000));for(const path of [join(dir,"output.log"),join(dir,"run.json"),dir])utimesSync(path,seconds,seconds);};
+ const old=(now-30*86400000)/1000;
+ for(let index=0;index<count;index++){const id=runIdV1(now-30*86400000+index*1000,100+index,"abcdef");make(id,{version:1,id,command:"x",pid:100+index,startedAtMs:0,state:"finished",exitCode:0},old+index);}
+ const live=runIdV1(now-31*86400000,process.pid,"live00");make(live,{version:1,id:live,command:"x",pid:process.pid,startedAtMs:0,state:"running"},old-86400);
+ const tickets=join(workspace,".🧬semio","🦑️repo","🎫️tickets","🎆️26","🌙️11","☀️30"),oldTime=(now-30*86400000)/1000;
+ for(const[name,status]of[["OPEN","open"],["DONE","closed"]]as const){const folder=join(tickets,name,"🗑️generated");mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"a.bin"),"x".repeat(9000));writeFileSync(join(tickets,name,"🎫️ticket.json"),JSON.stringify({status}));for(const path of[join(folder,"a.bin"),folder,join(tickets,name)])utimesSync(path,oldTime,oldTime);}
+ const real=realDiskWritersV1({workspace,home:fresh(),tmp:fresh(),uid:501,environment:{},imageBacked:false});
+ expect(await real.find(item=>item.row.id==="run-records")!.collect!({needBytes:1})).toBeGreaterThan(0);
+ const left=readdirSync(runs);expect(left.length).toBe(count+1-8);expect(left).toContain(live);
+ await real.find(item=>item.row.id==="ticket-output")!.collect!({needBytes:1});
+ expect(existsSync(join(tickets,"OPEN","🗑️generated","a.bin"))).toBe(true);expect(existsSync(join(tickets,"DONE","🗑️generated"))).toBe(false);
 });

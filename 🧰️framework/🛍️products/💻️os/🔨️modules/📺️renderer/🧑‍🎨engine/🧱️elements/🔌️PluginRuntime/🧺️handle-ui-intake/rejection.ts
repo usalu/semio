@@ -11,6 +11,8 @@
  * @see 🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🖼️surface/🟦️.ts (`graphViolationMessage`, the failure text parsed here)
  */
 
+import { markPluginInstanceRetiredV1, PLUGIN_INSTANCE_RETIRED } from "../🪦️instance-retirement/🟦️.ts";
+
 /** 🏷️ The fault code every refused guest UI patch carries. */
 export const PLUGIN_UI_INTAKE_REJECTED_CODE = "plugin-ui.intake-rejected";
 
@@ -64,7 +66,7 @@ export function pluginUiIntakeRejectionV1(surfaceId: string, phase: string, fail
 
 /** 📒️ The rejections of one plugin handle, per instance and surface, until the surface installs or the instance closes. */
 export type PluginUiIntakeRejectionLedgerV1 = Readonly<{
-  record: (instanceId: number, rejection: PluginUiIntakeRejectionV1) => PluginUiIntakeRejectedError;
+  record: (instanceId: number, rejection: PluginUiIntakeRejectionV1, ownerRetired?: boolean) => Error;
   clear: (instanceId: number, surfaceId: string) => void;
   forget: (instanceId: number) => void;
   explain: (instanceId: number, surfaceIds: Iterable<string>, error: unknown) => unknown;
@@ -76,7 +78,10 @@ export type PluginUiIntakeRejectionLedgerV1 = Readonly<{
 export function createPluginUiIntakeRejectionLedgerV1(report: (error: PluginUiIntakeRejectedError) => void): PluginUiIntakeRejectionLedgerV1 {
   const byInstance = new Map<number, Map<string, PluginUiIntakeRejectionV1>>();
   return {
-    record: (instanceId, rejection) => {
+    record: (instanceId, rejection, ownerRetired) => {
+      if (ownerRetired && rejection.failure === "actor-activation.revoked") {
+        return markPluginInstanceRetiredV1(new Error(rejection.failure));
+      }
       const surfaces = byInstance.get(instanceId) ?? new Map<string, PluginUiIntakeRejectionV1>();
       surfaces.set(rejection.surfaceId, rejection);
       byInstance.set(instanceId, surfaces);
@@ -87,7 +92,7 @@ export function createPluginUiIntakeRejectionLedgerV1(report: (error: PluginUiIn
     clear: (instanceId, surfaceId) => { byInstance.get(instanceId)?.delete(surfaceId); },
     forget: (instanceId) => { byInstance.delete(instanceId); },
     explain: (instanceId, surfaceIds, error) => {
-      if (error instanceof PluginUiIntakeRejectedError) return error;
+      if (error instanceof PluginUiIntakeRejectedError || (error instanceof Error && PLUGIN_INSTANCE_RETIRED in error && error[PLUGIN_INSTANCE_RETIRED] === true)) return error;
       const surfaces = byInstance.get(instanceId);
       if (!surfaces) return error;
       for (const surfaceId of surfaceIds) {

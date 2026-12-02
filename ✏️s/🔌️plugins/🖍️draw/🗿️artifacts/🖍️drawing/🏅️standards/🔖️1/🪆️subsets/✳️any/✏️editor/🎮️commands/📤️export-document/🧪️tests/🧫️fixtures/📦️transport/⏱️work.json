@@ -1,0 +1,38 @@
+{
+  "unitsPerStep": 512,
+  "stepMicros": 7500,
+  "cases": [
+    {
+      "hostUnits": 0,
+      "fundedUnits": 0
+    },
+    {
+      "hostUnits": 1,
+      "fundedUnits": 1
+    },
+    {
+      "hostUnits": 7,
+      "fundedUnits": 7
+    },
+    {
+      "hostUnits": 64,
+      "fundedUnits": 64
+    },
+    {
+      "hostUnits": 511,
+      "fundedUnits": 511
+    },
+    {
+      "hostUnits": 512,
+      "fundedUnits": 512
+    },
+    {
+      "hostUnits": 513,
+      "fundedUnits": 512
+    },
+    {
+      "hostUnits": 4096,
+      "fundedUnits": 512
+    }
+  ]
+}

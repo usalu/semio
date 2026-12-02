@@ -2,7 +2,7 @@ import type{ScriptInvocation}from"../../../../../../../🔨️modules/🏃️pro
 import{requireIssuedResourceControlInvocationV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type{parseBuildInvocationV1,resolveBuildInvocationV1,readBuildGraphAncestorSelectionV1}from"../../🧭️invocation/🟦️.ts";
-import type{readOwnedBuildInvocationV1}from"../../📥️caller/🟦️.ts";
+import type{readOwnedBuildInvocationV1}from"../../📥️caller/🪪️owned/🟦️.ts";
 import {scriptInvocationEnvironment} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withProvisionedPythonV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
@@ -16,7 +16,7 @@ export async function withRepositoryCommandEnvironmentV1(root:string,args:readon
 const {parseBuildInvocationV1,resolveBuildInvocationV1,readBuildDependencyInvocationV1,readBuildGraphAncestorSelectionV1}=await import("../../🧭️invocation/🟦️.ts");
   const {scriptInvocationEnvironment,checkScriptInvocation}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
   checkScriptInvocation(parent);
-  const{readIssuedScriptProcessEnvelopeV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{readOwnedBuildInvocationV1}=await import("../../📥️caller/🟦️.ts"),capabilities=readOwnedBuildInvocationV1(root,parent,args),environment={...process.env,SEMIO_BUILD_TOOL:capabilities.tool,SEMIO_BUILD_MODE:capabilities.buildMode},selected=parseBuildInvocationV1(args,environment),resolved=resolveBuildInvocationV1(root,selected.args,environment),original=capabilities,ancestor=readBuildGraphAncestorSelectionV1(root,original),invocation=parent;
+  const{readIssuedScriptProcessEnvelopeV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{readOwnedBuildInvocationV1}=await import("../../📥️caller/🪪️owned/🟦️.ts"),capabilities=readOwnedBuildInvocationV1(root,parent,args),environment={...process.env,SEMIO_BUILD_TOOL:capabilities.tool,SEMIO_BUILD_MODE:capabilities.buildMode},selected=parseBuildInvocationV1(args,environment),resolved=resolveBuildInvocationV1(root,selected.args,environment),original=capabilities,ancestor=readBuildGraphAncestorSelectionV1(root,original),invocation=parent;
   readIssuedScriptProcessEnvelopeV1(parent);
   const patch:NodeJS.ProcessEnv={...resolved.env,SEMIO_BUILD_MODE:capabilities.buildMode,CARGO_NET_OFFLINE:String(capabilities.native.network.offline),SEMIO_BUILD_TOOL:selected.tool,SEMIO_BUILD_WORKERS:selected.workers,SEMIO_WORKSPACE_ROOT:root,...repositoryPythonPatchV1(environment,root),SEMIO_BUILD_INVOCATION_PID:process.env.SEMIO_BUILD_INVOCATION_PID??String(process.pid),SEMIO_BUILD_REUSE_GRAPH:process.env.SEMIO_BUILD_REUSE_GRAPH,SEMIO_BUILD_GRAPH_PATH:process.env.SEMIO_BUILD_GRAPH_PATH,SEMIO_BUILD_GRAPH_DIGEST:process.env.SEMIO_BUILD_GRAPH_DIGEST};
   const encoded=scriptInvocationEnvironment(invocation,{...process.env,...patch});

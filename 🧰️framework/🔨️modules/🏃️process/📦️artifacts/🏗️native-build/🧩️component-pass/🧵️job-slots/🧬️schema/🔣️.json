@@ -49,7 +49,8 @@
         "parent-memory",
         "local-memory",
         "local-pressure",
-        "local-unknown"
+        "local-unknown",
+        "local-alone"
       ]
     },
     "LocalJobsHost": {
@@ -351,6 +352,7 @@
           },
           "local": {
             "plan": "[component-jobs] {operation}: {jobs} component job(s) may hold a local reservation at once ({reason}); {available} MB free, {floor} MB kept free, the next finals counted at {peak} MB",
+            "alone": "[component-jobs] {pass} needs {required} MB beside the controller but the parent grant carries {peak} MB and no wider grant came in time ({reason})",
             "waiting": "[component-jobs] {pass} waits for memory beside {running} running final(s): it needs {peak} MB, {free} MB are free above the {floor} MB floor ({reason})",
             "started": "[component-jobs] {pass} starts beside {running} running final(s) and reserves {peak} MB ({reason})",
             "reasons": {
@@ -362,7 +364,8 @@
               "parent-memory": "running passes hold the rest of the parent's memory grant",
               "local-memory": "the free memory above the floor does not carry another final",
               "local-pressure": "memory pressure is raised, so no further local final starts",
-              "local-unknown": "the free memory of this machine cannot be read, so only one job runs here"
+              "local-unknown": "the free memory of this machine cannot be read, so only one job runs here",
+              "local-alone": "nothing else runs here, so it runs alone now with the whole rest of the grant, under the warden, so that the build cannot stand still"
             }
           },
           "errors": {
@@ -396,6 +399,7 @@
           },
           "local": {
             "plan": "[component-jobs] {operation}: {jobs} Komponenten-Job(s) dürfen gleichzeitig eine lokale Reservierung halten ({reason}); {available} MB frei, {floor} MB bleiben frei, die nächsten Endstücke zählen mit {peak} MB",
+            "alone": "[component-jobs] {pass} braucht {required} MB neben der Steuerung, aber die übergeordnete Zuteilung trägt {peak} MB und keine größere Zuteilung kam rechtzeitig ({reason})",
             "waiting": "[component-jobs] {pass} wartet auf Speicher neben {running} laufenden Endstück(en): es braucht {peak} MB, über der Untergrenze von {floor} MB sind {free} MB frei ({reason})",
             "started": "[component-jobs] {pass} startet neben {running} laufenden Endstück(en) und reserviert {peak} MB ({reason})",
             "reasons": {
@@ -407,7 +411,8 @@
               "parent-memory": "laufende Durchläufe belegen den Rest der übergeordneten Speicherzuteilung",
               "local-memory": "der freie Speicher über der Untergrenze trägt kein weiteres Endstück",
               "local-pressure": "der Speicherdruck ist erhöht, daher startet kein weiteres lokales Endstück",
-              "local-unknown": "der freie Speicher dieser Maschine ist nicht lesbar, daher läuft hier nur ein Job"
+              "local-unknown": "der freie Speicher dieser Maschine ist nicht lesbar, daher läuft hier nur ein Job",
+              "local-alone": "sonst läuft hier nichts, daher läuft es jetzt allein mit dem ganzen Rest der Zuteilung unter dem Wächter, damit der Build nicht stehen bleibt"
             }
           },
           "errors": {

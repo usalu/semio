@@ -1,0 +1,9 @@
+[
+  {"phase":0,"ready":false,"action":"direct"},
+  {"phase":1,"ready":false,"action":"direct"},
+  {"phase":2,"ready":false,"action":"clone"},
+  {"phase":7,"ready":false,"action":"clone"},
+  {"phase":8,"ready":false,"action":"direct"},
+  {"phase":12,"ready":true,"action":"take"},
+  {"phase":14,"ready":false,"action":"direct"}
+]

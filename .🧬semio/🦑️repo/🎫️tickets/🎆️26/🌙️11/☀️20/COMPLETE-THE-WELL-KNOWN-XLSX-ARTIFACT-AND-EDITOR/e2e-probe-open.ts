@@ -1,20 +1,24 @@
-import {writeFileSync} from "node:fs";
+import {mkdirSync} from "node:fs";
 import {join} from "node:path";
-import {session} from "./e2e-harness.ts";
-import {budgetWorkbook} from "./e2e-fixture.ts";
-
-const out = join(import.meta.dir, "🗑️generated/e2e/probe-open");
-const s = await session("en", process.env.SERVE ?? "http://127.0.0.1:6072/", out);
-const lines: string[] = [];
-s.page.on("console", m => { const t = m.text(); if (!t.includes("[DEBUG] cft")) lines.push(`${m.type()}: ${t.slice(0, 600)}`); });
-s.page.on("pageerror", e => lines.push(`pageerror: ${e.message}`));
+import {matrix, session} from "./e2e-harness.ts";
+import {formulaWorkbook} from "./e2e-fixture.ts";
+const locale = (process.argv[2] ?? "en") as "en" | "de", runs = Number(process.argv[4] ?? 6);
+const out = join(import.meta.dir, "🗑️generated/probe-open", locale); mkdirSync(out, {recursive: true});
+const s = await session(locale, process.argv[3] ?? "http://127.0.0.1:6073/", out);
+const {page} = s;
+const results: string[] = [];
 try {
   await s.boot();
-  const opened = await s.openViaPicker(budgetWorkbook(), "Budget.xlsx");
-  console.log("opened", JSON.stringify({windows: opened.opened.length, notes: opened.notes, bootstrap: opened.bootstrap}));
-  await s.shot("open");
-} finally {
-  writeFileSync(join(out, "console.log"), lines.join("\n"));
-  console.log(lines.filter(l => /error|warn|fail|panic|trap|refus/i.test(l)).slice(-25).join("\n"));
-  await s.browser.close();
-}
+  await matrix.raiseHistory(page); await page.waitForTimeout(1500);
+  for (let n = 1; n <= runs; n += 1) {
+    const t0 = Date.now();
+    await s.openViaPicker(formulaWorkbook(), `Formulas${n}.xlsx`);
+    const grid = page.locator('[role="grid"][aria-label="Calc"]');
+    let ok = false;
+    while (Date.now() - t0 < 60_000) { if ((await grid.count()) > 0) { ok = true; break; } await page.waitForTimeout(500); }
+    results.push(`${n}:${ok ? ((Date.now() - t0) / 1000).toFixed(1) + "s" : "SKELETON>60s"}`);
+    console.log("open", results[results.length - 1]);
+  }
+} catch (e) { console.log("ERR", String(e).slice(0, 400)); }
+console.log("RESULT", results.join(" "));
+await s.browser.close().catch(() => undefined);

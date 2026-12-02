@@ -24,7 +24,24 @@
         "retentionManifest": "stage.json",
         "redeclareMaximumMilliseconds": 3000,
         "lookMaximumMilliseconds": 120000,
-        "readBesideMinimumTotalMegabytes": 24576
+        "readBesideMinimumTotalMegabytes": 24576,
+        "publishCeilingBasisPoints": 8500,
+        "publishSampleMilliseconds": 200,
+        "publishCheckMilliseconds": 50
+      }
+    },
+    "PublishBoundCases": {
+      "description": "EN: Language-agnostic cases of the memory bound of the fleet publication (a side effect for other machines, never a cost of the local read): the ceiling is publishCeilingBasisPoints of the plan ceiling the host names in the environment variable `ceilingEnvironment` (none: no bound), the publication starts only while the resident size is below it and is cancelled the moment the resident size reaches it; a cancelled or refused publication never discards the sealed graph the machine holds. DE: Sprachunabhängige Fälle der Speichergrenze der Flottenveröffentlichung (eine Nebenwirkung für andere Maschinen, nie ein Preis des lokalen Lesens): die Grenze ist publishCeilingBasisPoints der Plan-Obergrenze, die der Host in der Umgebungsvariable `ceilingEnvironment` nennt (keine: keine Grenze), die Veröffentlichung beginnt nur unterhalb davon und wird abgebrochen, sobald der residente Speicher sie erreicht; eine abgebrochene oder verweigerte Veröffentlichung verwirft nie den versiegelten Graphen, den die Maschine hält.",
+      "const": {
+        "ceilingEnvironment": "SEMIO_GRAPH_PLAN_CEILING_MB",
+        "cases": [
+          {"name": "no ceiling named", "ceiling": null, "residentMegabytes": 99999, "limitMegabytes": null, "starts": true},
+          {"name": "far below the bound", "ceiling": "6553", "residentMegabytes": 1000, "limitMegabytes": 5570, "starts": true},
+          {"name": "just below the bound", "ceiling": "6553", "residentMegabytes": 5569, "limitMegabytes": 5570, "starts": true},
+          {"name": "at the bound", "ceiling": "6553", "residentMegabytes": 5570, "limitMegabytes": 5570, "starts": false},
+          {"name": "the worker of the stopped read at 9840 MB", "ceiling": "6553", "residentMegabytes": 9840, "limitMegabytes": 5570, "starts": false},
+          {"name": "an unreadable ceiling is no ceiling", "ceiling": "many", "residentMegabytes": 99999, "limitMegabytes": null, "starts": true}
+        ]
       }
     },
     "Head": {

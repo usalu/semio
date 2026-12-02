@@ -9,8 +9,6 @@ export const PLAYGROUND_EN = {
   "playground.undo": "Undo",
   "playground.redo": "Redo",
   "playground.clear": "Remove all",
-  "playground.scale": "Drawing scale",
-  "playground.scaleCustom": "Custom 1 :",
   "playground.view": "Representation",
   "playground.background": "Ground",
   "playground.background.paper": "Paper (follows representation)",

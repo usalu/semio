@@ -41,27 +41,17 @@ semio-s-artifact-stdio-contract = { workspace = true }
 pack = { workspace = true }
 # 🧩️ Composition Dependencies
 semio-hub-stdio-catalog = { workspace = true }
-semio-s-artifact-stdio-txt = { workspace = true }
-semio-s-artifact-stdio-xml = { workspace = true }
-semio-s-artifact-stdio-json = { workspace = true }
-semio-s-artifact-stdio-csv = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
-semio-s-artifact-stdio-tsv = { workspace = true }
-semio-s-artifact-stdio-html = { workspace = true }
-semio-hub-stdio-html-apps = { path = "../../🗃️apps/🌐️html/📦️packages/🦀️rust" }
-semio-hub-stdio-md-apps = { path = "../../🗃️apps/📝️md/📦️packages/🦀️rust" }
-semio-hub-stdio-csv-apps = { path = "../../🗃️apps/📋️csv/📦️packages/🦀️rust" }
-semio-hub-stdio-tsv-apps = { path = "../../🗃️apps/📑️tsv/📦️packages/🦀️rust" }
-semio-hub-stdio-txt-apps = { path = "../../🗃️apps/🔤️txt/📦️packages/🦀️rust" }
-semio-hub-stdio-json-any-apps = { path = "../../🗃️apps/🧬️json/🌐️any/📦️packages/🦀️rust" }
-semio-hub-stdio-json-i-json-apps = { path = "../../🗃️apps/🧬️json/🔒️i-json/📦️packages/🦀️rust" }
-semio-hub-stdio-xml-any-apps = { path = "../../🗃️apps/🏷️xml/🌐️any/📦️packages/🦀️rust" }
-semio-hub-stdio-xml-valid-apps = { path = "../../🗃️apps/🏷️xml/✅️valid/📦️packages/🦀️rust" }
+semio-hub-stdio-md-editor-apps = { path = "../../🗃️apps/📝️md/✏️editor/📦️packages/🦀️rust" }
+semio-hub-stdio-md-viewer-apps = { path = "../../🗃️apps/📝️md/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-stdio-md-editor-registration = { path = "../../🗃️apps/📝️md/✏️editor/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-md-viewer-registration = { path = "../../🗃️apps/📝️md/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
 # /🧩️ Composition Dependencies
 serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+semio-hub-stdio-text = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 blake3 = "1.8.2"
@@ -82,8 +72,12 @@ semio-hub-stdio-semio = { workspace = true }
 semio-hub-stdio-binary = { workspace = true }
 # 🧩️ Composition Test Dependencies
 semio-s-artifact-stdio-binary = { workspace = true }
+semio-s-artifact-stdio-txt = { workspace = true }
+semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-deflate = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
+semio-s-artifact-stdio-json = { workspace = true }
+semio-s-artifact-stdio-csv = { workspace = true }
 semio-s-artifact-stdio-gltf = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-gltf-mutations = { workspace = true }
@@ -191,6 +185,8 @@ semio-s-artifact-stdio-avi = { workspace = true }
 semio-s-artifact-stdio-mp3 = { workspace = true }
 semio-s-artifact-stdio-wav = { workspace = true }
 semio-s-artifact-stdio-epw = { workspace = true }
+semio-s-artifact-stdio-tsv = { workspace = true }
+semio-s-artifact-stdio-html = { workspace = true }
 semio-s-artifact-stdio-idml = { workspace = true }
 semio-s-artifact-stdio-idml-any = { workspace = true }
 semio-s-artifact-stdio-idml-story = { workspace = true }

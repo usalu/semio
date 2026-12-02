@@ -125,7 +125,7 @@ describe("🎭️ style schema", () => {
 
   it("has additionalProperties false on every object and a code for every contract rule", () => {
     for (const [name, def] of Object.entries(styleSchema.$defs) as [string, any][]) if (def.type === "object" && def.properties) expect(def.additionalProperties, name).toBe(false);
-    expect(STYLE_CODES).toEqual(["style-unknown", "style-asset-mismatch", "style-bone-unknown", "style-swatch-unknown", "style-swatch-forbidden", "style-hatch-unknown", "style-envelope", "style-view-empty", "style-range-invalid", "manifest-styles-mismatch", "style-analytic-view", "style-volumes-mismatch", "style-material-unknown", "style-volume-empty"]);
+    expect(STYLE_CODES).toEqual(["style-unknown", "style-asset-mismatch", "style-bone-unknown", "style-swatch-unknown", "style-swatch-forbidden", "style-hatch-unknown", "style-envelope", "style-view-empty", "style-range-invalid", "manifest-styles-mismatch", "style-analytic-view", "style-volumes-mismatch", "style-material-unknown", "style-volume-empty", "style-outline-unused", "ground-projection-type", "ground-projection-geometry"]);
   });
 
   it("has an optional swatch on all eight shape kinds and a required styles on the manifest row", () => {

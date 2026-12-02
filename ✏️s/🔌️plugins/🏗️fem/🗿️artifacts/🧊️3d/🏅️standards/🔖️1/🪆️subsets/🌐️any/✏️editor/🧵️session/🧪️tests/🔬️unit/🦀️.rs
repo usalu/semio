@@ -285,6 +285,38 @@ async fn fem3d_repeated_source_and_mode_switches_mid_solve_settle_on_the_last_ch
     window_owners.fixture_close();
 }
 
+/// 🔔️ Returning to a completed modal key wakes its deferred poll exactly when that owner retires.
+#[semio_framework_async_macros::async_test]
+async fn fem3d_return_to_retiring_modal_rearms_pending_effects_once() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔀️source-switching/🔣️.json")).unwrap();
+    let mut doc = Doc::default();
+    doc.load_cases = vec![semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemLoadCase { id: "a".into(), name: "a".into(), loads: vec![], self_weight: false }];
+    let identity = recovery_identity(8125, 42);
+    let render = AppRenderOperationContext { app_instance_id: identity.app_instance_id, base_revision: identity.base_revision, generation: identity.generation, canonical_base_revision: identity.canonical_base_revision, mounted_policy: semio_plugin::MountedOwnerPolicyV1 { preparation: TEST_GRANT, maintenance: TEST_GRANT, close: TEST_GRANT } };
+    let window = corpus["window"].as_str().unwrap();
+    let mut windows = fixture_windows(&[window]).await;
+    let modal = Fem3dResultRequest { mode: Some(0), ..Default::default() };
+    let buckling = Fem3dResultRequest { buckling: Some(0), ..Default::default() };
+    for _ in 0..128 { fixture_prepare_result_edit(render, &doc, &windows, window, modal, 1); }
+    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); let owner = registry.requests.binding(identity.app_instance_id, fixture_consumer(&windows, window)).unwrap(); assert!(registry.requests.begin_execution(owner, source_version(render), 99)); assert!(registry.requests.record_terminal(owner, source_version(render), 99, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated)); });
+    for _ in 0..128 { fixture_prepare_result_edit(render, &doc, &windows, window, buckling, 2); }
+    assert!(!deferred_retirement_pending(identity.app_instance_id));
+    for _ in 0..128 { fixture_prepare_result_edit(render, &doc, &windows, window, modal, 3); }
+    assert!(deferred_retirement_pending(identity.app_instance_id));
+    assert!(!take_pending_effects_retry(identity.app_instance_id));
+    let mut woke = false;
+    for _ in 0..128 { if take_pending_effects_retry(identity.app_instance_id) { woke = true; break; } with_context(TEST_GRANT, |cx| maintenance_step(identity.app_instance_id, cx, TEST_GRANT)).unwrap(); }
+    assert!(woke, "releasing the selected modal owner wakes its deferred poll");
+    assert!(!deferred_retirement_pending(identity.app_instance_id));
+    MOUNTED.with(|registry| assert!(registry.borrow().requests.lookup(identity.app_instance_id, request_key(&doc, modal).unwrap()).is_none()));
+    assert!(!take_pending_effects_retry(identity.app_instance_id));
+    for _ in 0..128 { fixture_prepare_result_edit(render, &doc, &windows, window, modal, 3); }
+    MOUNTED.with(|registry| { let registry = registry.borrow(); let owner = registry.requests.live_binding(identity.app_instance_id, fixture_consumer(&windows, window)).unwrap(); assert_eq!(registry.requests.key(owner).unwrap().1, request_key(&doc, modal).unwrap()); });
+    for _ in 0..512 { if terminal_is_empty(identity.app_instance_id) { break; } lifecycle_close(identity.app_instance_id, TEST_GRANT); }
+    assert!(terminal_is_empty(identity.app_instance_id));
+    windows.fixture_close();
+}
+
 #[semio_framework_async_macros::async_test]
 async fn fem3d_wide_physical_request_and_window_text_use_shared_granted_custody() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎞️results/🔣️.json")).unwrap();
@@ -767,6 +799,19 @@ fn recoverable_state(identity: Identity, recovery: Rc<MountedRecoverySlot>) -> M
         done: false,
         recovery,
     }
+}
+
+#[test]
+fn shell_credit_accumulates_and_returns_every_3d_reservation() {
+    let mut registry = Registry::new();
+    for shell in 0..SHELL_CAPACITY {
+        assert!(registry.reserve_credit(shell as u16));
+        assert!(!registry.reserve_credit(shell as u16));
+    }
+    assert_eq!(registry.reserved_items, SHELL_CAPACITY as u64 * FEM3D_PROCESS_BACKING_ITEMS as u64);
+    assert_eq!(registry.reserved_bytes, SHELL_CAPACITY as u64 * FEM3D_PROCESS_BACKING_BYTES as u64);
+    for shell in 0..SHELL_CAPACITY { registry.release_credit(shell as u16); }
+    assert_eq!((registry.reserved_items, registry.reserved_bytes), (0, 0));
 }
 
 fn reserve_recovery_state(registry: &mut Registry, identity: Identity) -> (u16, Rc<MountedRecoverySlot>) {

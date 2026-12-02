@@ -1,10 +1,10 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import vectors from "./🔣️.json" with {type:"json"};
-import {appleLinkV1,canonicalOutDirectoryArgumentsV1,canonicalSourceArgumentsV1,installNameArgumentsV1,linkRootArgumentsV1,machineNeutralRemapV1,objectRootArgumentsV1,remappedNameV1,remapsOfV1,rustSourceRemapArgumentsV1} from "../🟦️.ts";
+import {appleLinkV1,canonicalOutDirectoryArgumentsV1,canonicalSourceArgumentsV1,canonicalWorkspaceArgumentsV1,debugMapArgumentsV1,installNameArgumentsV1,linkRootArgumentsV1,machineNeutralRemapV1,objectRootArgumentsV1,remappedNameV1,remapsOfV1,rustSourceRemapArgumentsV1} from "../🟦️.ts";
 
 const fromSpec=(specs:readonly string[])=>remapsOfV1(specs.map(spec=>"--remap-path-prefix="+spec));
 test("every vector gives the recorded name (TypeScript model)",()=>{for(const row of vectors.cases)expect(remappedNameV1(fromSpec(row.remaps),row.path),row.label).toBe(row.name);});
@@ -141,4 +141,99 @@ test("the generated-source remapping is appended last, once, and only for an abs
  expect(canonicalOutDirectoryArgumentsV1(args,out+"/")).toEqual([...args,"--remap-path-prefix="+out+"=/cargo/out-dir"]);
  expect(remappedNameV1(remapsOfV1(once),out+"/private.rs")).toBe("/cargo/out-dir/private.rs");
  for(const from of["/b/x/1111111111111111/out","/Users/a/lane/build/y/2222222222222222/out"])expect(machineNeutralRemapV1("--remap-path-prefix="+from+"=/cargo/out-dir")).toBe("--remap-path-prefix=⟨cargo-out-dir⟩=/cargo/out-dir");
+});
+
+test("the workspace remapping is appended last, once, for every crate type of a compile and an absolute working directory; the key sees it as a role and every machine keys it alike",()=>{
+ const macro=["--crate-name","m","--crate-type","proc-macro","--out-dir","o","--remap-path-prefix=/b=/cargo/build-dir","x.rs"];
+ for(const cwd of ["/Users/a/semio","/home/b/semio/"]){
+  const once=canonicalWorkspaceArgumentsV1(macro,cwd);
+  expect(once).toEqual([...macro,"--remap-path-prefix="+cwd.replace(/\/+$/u,"")+"=/semio/workspace"]);
+  expect(canonicalWorkspaceArgumentsV1(once,cwd),"idempotent").toEqual(once);
+  expect(remappedNameV1(remapsOfV1(once),cwd.replace(/\/+$/u,"")+"/crate/lib.rs")).toBe("/semio/workspace/crate/lib.rs");
+  expect(once.map(machineNeutralRemapV1).slice(-1)).toEqual(["--remap-path-prefix=⟨cargo-workspace⟩=/semio/workspace"]);
+ }
+ for(const type of ["bin","lib","rlib","staticlib","cdylib","dylib","proc-macro"])expect(canonicalWorkspaceArgumentsV1(["--crate-type="+type,"--out-dir","o","x.rs"],"/w"),type).toEqual(["--crate-type="+type,"--out-dir","o","x.rs","--remap-path-prefix=/w=/semio/workspace"]);
+ for(const probe of [["-","--crate-name","___","--print=file-names","--crate-type","bin"],["-vV"],["--crate-type","bin","x.rs"],["--out-dir","o","x.rs"]])expect(canonicalWorkspaceArgumentsV1(probe,"/w"),probe.join(" ")).toEqual(probe);
+ expect(canonicalWorkspaceArgumentsV1(macro,"w")).toEqual(macro);expect(canonicalWorkspaceArgumentsV1(macro,"")).toEqual(macro);
+ const given=[...macro,"--remap-path-prefix=/w=/mine"];expect(canonicalWorkspaceArgumentsV1(given,"/w/")).toEqual(given);
+});
+test("a macOS link leaves out the debug map; any other target, platform, crate type or an explicit flag gets none",()=>{
+ const macro=["--crate-type","proc-macro","--crate-name","m"];
+ expect(debugMapArgumentsV1(macro,"darwin")).toEqual(["-Clink-arg=-Wl,-S"]);expect(debugMapArgumentsV1(["--crate-type","cdylib"],"darwin")).toEqual(["-Clink-arg=-Wl,-S"]);
+ expect(debugMapArgumentsV1(macro,"linux")).toEqual([]);expect(debugMapArgumentsV1(macro,"win32")).toEqual([]);
+ expect(debugMapArgumentsV1(["--crate-type","bin"],"darwin")).toEqual(["-Clink-arg=-Wl,-S"]);expect(debugMapArgumentsV1(["--crate-type","dylib"],"darwin")).toEqual(["-Clink-arg=-Wl,-S"]);
+ for(const type of ["lib","rlib","staticlib"])expect(debugMapArgumentsV1(["--crate-type",type],"darwin"),type).toEqual([]);
+ expect(debugMapArgumentsV1([...macro,"--target","wasm32-wasip2"],"darwin")).toEqual([]);
+ expect(debugMapArgumentsV1([...macro,"-Clink-arg=-Wl,-S"],"darwin")).toEqual([]);
+});
+test("a proc-macro built in two checkouts has the same bytes and holds neither path once the workspace is remapped and the debug map left out (oracle: rustc and the bytes themselves)",()=>{
+ const base=realpathSync(mkdtempSync(join(realpathSync(tmpdir()),"remap-ws-")));
+ try{
+  const build=(name:string,canonical:boolean):Buffer=>{
+   const root=join(base,name);mkdirSync(join(root,"crate"),{recursive:true});mkdirSync(join(root,"out"),{recursive:true});
+   writeFileSync(join(root,"crate","lib.rs"),"extern crate proc_macro;\nuse proc_macro::TokenStream;\n#[proc_macro]\npub fn m(_i:TokenStream)->TokenStream{\"1\".parse().unwrap()}\n");
+   const given=["--edition=2021","--crate-type","proc-macro","--crate-name","m","-Cdebuginfo=2","-Cmetadata=a","--out-dir","out","crate/lib.rs"];
+   const args=canonical?[...canonicalWorkspaceArgumentsV1(given,root),...debugMapArgumentsV1(given)]:given;
+   const run=spawnSync("rustc",args as string[],{encoding:"utf8",cwd:root,env:{...process.env,RUSTC_BOOTSTRAP:"1"}});expect(run.status,run.stderr).toBe(0);
+   const library=readdirSync(join(root,"out")).find(file=>/^libm\.(dylib|so)$|^m\.dll$/u.test(file))!;
+   const bytes=readFileSync(join(root,"out",library));
+   if(canonical)expect(bytes.includes(Buffer.from(root)),"no path of the checkout is left in the library").toBe(false);
+   return bytes;
+  };
+  const [rawA,rawB]=[build("wsA",false),build("wsB",false)];
+  expect(rawA.equals(rawB),"control: the checkout path alone changes the library").toBe(false);
+  expect(build("wsC",true).equals(build("wsD",true)),"the same unit is the same library in two checkouts").toBe(true);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+const WORKSPACE_UNIT_KINDS=[
+ {kind:"rlib with a dependency",type:"rlib",crate:"l",extern:"d",find:/^libl-.*\.rlib$/u},
+ {kind:"binary",type:"bin",crate:"b",extern:"d",find:/^b-.*$/u},
+ {kind:"build script",type:"bin",crate:"build_script_build",extern:undefined,find:/^build_script_build-.*$/u},
+ {kind:"test binary",type:"bin",crate:"t",extern:"d",find:/^t-.*$/u,test:true},
+ {kind:"cdylib",type:"cdylib",crate:"c",extern:"d",find:/^libc-.*\.(dylib|so)$|^c-.*\.dll$/u},
+] as const;
+test("a unit of every kind built in two checkouts at different depths has the same bytes and holds neither path once the workspace is remapped and the debug map left out (oracle: rustc and the bytes themselves)",()=>{
+ const base=realpathSync(mkdtempSync(join(realpathSync(tmpdir()),"remap-kinds-")));
+ try{
+  const build=(row:typeof WORKSPACE_UNIT_KINDS[number],name:string,canonical:boolean):Buffer=>{
+   const root=join(base,name);mkdirSync(join(root,"crate"),{recursive:true});mkdirSync(join(root,"out"),{recursive:true});
+   writeFileSync(join(root,"crate","d.rs"),"pub fn d()->&'static str{file!()}\npub fn p(x:Option<u8>)->u8{x.unwrap()}\n");
+   writeFileSync(join(root,"crate","l.rs"),"pub fn l()->&'static str{file!()}\npub fn q(x:Option<u8>)->u8{x.expect(\"q\")}\n");
+   writeFileSync(join(root,"crate","b.rs"),"fn main(){println!(\"{}\",file!());let v:Option<u8>=std::env::args().nth(5).map(|_|1);println!(\"{}\",v.unwrap()+d::p(v));}\n");
+   writeFileSync(join(root,"crate","t.rs"),"#[test]\nfn t(){assert_eq!(d::p(Some(1)),1);assert!(file!().ends_with(\"t.rs\"));}\n");
+   writeFileSync(join(root,"crate","c.rs"),"#[no_mangle]\npub extern \"C\" fn c(x:u8)->u8{d::p(Some(x))}\n");
+   writeFileSync(join(root,"crate","build_script_build.rs"),"fn main(){println!(\"{}\",file!());let v:Option<u8>=std::env::args().nth(5).map(|_|1);println!(\"{}\",v.unwrap());}\n");
+   const environment={...process.env,RUSTC_BOOTSTRAP:"1"},compile=(args:readonly string[])=>{
+    const withFlags=canonical?[...canonicalWorkspaceArgumentsV1(args,root),...debugMapArgumentsV1(args),...objectRootArgumentsV1(args,join(root,"out"))]:args,run=spawnSync("rustc",withFlags as string[],{encoding:"utf8",cwd:root,env:environment});expect(run.status,run.stderr).toBe(0);
+   };
+   const common=["--edition=2021","-Cdebuginfo=2","--out-dir","out","-Ldependency=out"];
+   compile([...common,"--crate-type","rlib","--crate-name","d","-Cmetadata=d","-Cextra-filename=-d","crate/d.rs"]);
+   const source=row.crate==="l"?"crate/l.rs":row.crate==="b"?"crate/b.rs":row.crate==="t"?"crate/t.rs":row.crate==="c"?"crate/c.rs":"crate/build_script_build.rs";
+   compile([...common,"--crate-type",row.type,"--crate-name",row.crate,"-Cmetadata=x","-Cextra-filename=-x",...row.extern?["--extern","d="+join(root,"out","libd-d.rlib")]:[],...("test" in row)?["--test"]:[],source]);
+   const file=readdirSync(join(root,"out")).find(entry=>row.find.test(entry)&&!entry.endsWith(".dSYM")&&!entry.endsWith(".d"))!;
+   expect(file,row.kind).toBeDefined();
+   const bytes=readFileSync(join(root,"out",file));
+   if(canonical)expect(bytes.includes(Buffer.from(root)),`${row.kind}: no path of the checkout is left`).toBe(false);
+   return bytes;
+  };
+  for(const row of WORKSPACE_UNIT_KINDS){
+   const [rawA,rawB]=[build(row,row.kind.replaceAll(" ","")+"-a",false),build(row,"x/"+row.kind.replaceAll(" ","")+"-bb/deeper",false)];
+   expect(rawA.equals(rawB),`${row.kind}: control, the checkout path alone changes the unit`).toBe(false);
+   expect(build(row,row.kind.replaceAll(" ","")+"-c",true).equals(build(row,"y/z/"+row.kind.replaceAll(" ","")+"-dd",true)),`${row.kind}: the same unit is the same bytes in two checkouts`).toBe(true);
+  }
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+test("a crate that bakes `env!(\"CARGO_MANIFEST_DIR\")` into its code keeps the manifest path although the workspace is remapped: the compiler reads the variable before any remapping, so the unit stays keyed on the root `manifest` (oracle: rustc)",()=>{
+ const base=realpathSync(mkdtempSync(join(realpathSync(tmpdir()),"remap-manifest-")));
+ try{
+  const build=(name:string):Buffer=>{
+   const root=join(base,name);mkdirSync(join(root,"crate"),{recursive:true});mkdirSync(join(root,"out"),{recursive:true});
+   writeFileSync(join(root,"crate","m.rs"),"pub const M:&str=env!(\"CARGO_MANIFEST_DIR\");\n");
+   const args=["--edition=2021","-Cdebuginfo=2","--out-dir","out","--crate-type","rlib","--crate-name","m","-Cmetadata=m","-Cextra-filename=-m","crate/m.rs"],run=spawnSync("rustc",[...canonicalWorkspaceArgumentsV1(args,root)] as string[],{encoding:"utf8",cwd:root,env:{...process.env,RUSTC_BOOTSTRAP:"1",CARGO_MANIFEST_DIR:join(root,"crate")}});expect(run.status,run.stderr).toBe(0);
+   return readFileSync(join(root,"out","libm-m.rlib"));
+  };
+  const [first,second]=[build("one"),build("two/deeper")];
+  expect(first.includes(Buffer.from(join(base,"one","crate")))).toBe(true);expect(first.equals(second)).toBe(false);
+ }finally{rmSync(base,{recursive:true,force:true});}
 });

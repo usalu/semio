@@ -1,4 +1,6 @@
 import {posix as unix} from "node:path";
+import {inspectRustModuleGraphFacts} from "../../../🔍️discovery/🌐️rust-module-graph/🟦️.ts";
+import {parseRustSourceTree} from "../../../🏗️authoring/📦️crate-tree/🌳️module-tree/🟦️.ts";
 import {refuseTestFileV1} from "../📖️texts/🟦️.ts";
 import type {TestFilePolicyV1} from "../🟦️.ts";
 
@@ -15,7 +17,7 @@ export type TestFileDeclaredV1=Readonly<{runner:TestFileRunnerIdV1;environment:T
 /** 👥️ Who runs a file before any rule is asked: a suite table that routes it, a declared Vitest config that includes it, or nobody. */
 export type TestFileOwnerV1="table"|"config"|"nobody";
 /** 🔍️ What a source says about the DOM it needs: a browser provider, a DOM, or nothing. */
-export type TestFileSourceKindV1="browser"|"dom"|"plain";
+export type TestFileSourceKindV1="browser"|"dom"|"api"|"plain";
 /** 🧾️ The facts a rule reads about a test file besides its path: the runner its source imports a test API from, who owns it, the environment of the owning config and what its source needs. */
 export type TestFileFactsV1=Readonly<{imported:TestFileRunnerIdV1|"both"|"none";owner:TestFileOwnerV1;config?:TestFileEnvironmentV1;source:TestFileSourceKindV1}>;
 /** 📏️ One rule of the declaration: every condition it names must hold, a condition it leaves out holds always.
@@ -29,7 +31,7 @@ export type TestFileGoSelectionV1=Readonly<{directory:string;manifest:string;pro
 export type TestFileSelectionV1=TestFileCargoSelectionV1|TestFileGoSelectionV1;
 
 type Rules=Pick<TestFilePolicyV1,"runners">&Readonly<{rules:readonly TestFileRuleV1[];exceptions:readonly Readonly<{file:string;environment:TestFileEnvironmentV1}>[]}>;
-type Sources=Readonly<{browser:readonly string[];dom:readonly string[];globals:string;guard:string}>;
+type Sources=Readonly<{browser:readonly string[];dom:readonly string[];api:string;globals:string;guard:string}>;
 
 const cache=new Map<string,RegExp>();
 const compiled=(patterns:readonly string[]):RegExp=>{const key=patterns.join("\0");let found=cache.get(key);if(found===undefined){found=new RegExp(patterns.join("|"),"u");cache.set(key,found);}return found;};
@@ -94,13 +96,14 @@ export function testFileScanV1(text:string):TestFileScanV1{
 /** ✂️ Removes comments and the text of strings and templates from a source (the code of a template substitution stays), so that only code is read for the DOM globals it uses. */
 export function testFileCodeV1(text:string):string{return testFileScanV1(text).code;}
 
-/** 🔬️ Reads what the source of a Vitest file needs: `browser` when it declares a browser provider, `dom` when it declares a DOM environment, imports a testing library, jsdom or happy-dom (the patterns read its comments, its import statements and its code, never the text of a string), or its code (comments and string text removed, `typeof` guards removed) uses a DOM-only global, `plain` otherwise. The only judge of an unowned Vitest file.
+/** 🔬️ Reads what the source of a Vitest file needs: `browser` when it declares a browser provider, `dom` when it declares a DOM environment, imports a testing library, jsdom or happy-dom (the patterns read its comments, its import statements and its code, never the text of a string), or its code (comments and string text removed, `typeof` guards removed) uses a DOM-only global, `api` when its code uses Vitest-only API Bun does not run (no rule takes such a file unowned, so it is refused instead of failing under Bun), `plain` otherwise. The only judge of an unowned Vitest file.
  * @see ../🔣️.json */
 export function testFileSourceKindV1(text:string,sources:Sources):TestFileSourceKindV1{
  const scan=testFileScanV1(text),read=[...scan.comments,...scan.imports,scan.code].join("\n");
  if(compiled(sources.browser).test(read))return "browser";
  if(compiled(sources.dom).test(read))return "dom";
- return new RegExp(sources.globals,"u").test(scan.code.replace(new RegExp(sources.guard,"gu"),""))?"dom":"plain";
+ if(new RegExp(sources.globals,"u").test(scan.code.replace(new RegExp(sources.guard,"gu"),"")))return "dom";
+ return new RegExp(sources.api,"u").test(scan.code)?"api":"plain";
 }
 
 /** 🔎️ Names the runner a source imports a test API from: a real import statement of the source (never a string, a template or a comment that spells one) that one of the import patterns of its runner row matches; the literal `markers` of the row only skip the pattern for a source that cannot match. `both` when it imports two runners and `none` for any other source. */
@@ -183,21 +186,76 @@ const section=(text:string,header:string):readonly (Readonly<Record<string,strin
  return rows;
 };
 
-/** 🗺️ Maps a Rust test file to the smallest cargo selection through the manifests around it: walking up from the file, at each directory the manifest there and the manifest of its `📦️packages/🦀️rust` package; the first manifest that declares the file as a `[[test]]` path gives `--test <name>`, else the nearest manifest gives its library's tests (`--lib`). The arguments are those of `repo cargo`, never a new cargo route. A file with no manifest around it is refused. */
-export function testFileCargoSelectionV1(file:string,read:(path:string)=>string|null,rules:Pick<TestFilePolicyV1,"native">):TestFileCargoSelectionV1{
- let nearest:{manifest:string;crate:string}|undefined;
+const libraryTestModules=(manifest:string,text:string,read:(path:string)=>string|null):readonly string[]=>{
+ const path=section(text,"[lib]")[0]?.path;
+ if(path===undefined||/^\s*test\s*=\s*false\s*(?:#.*)?$/mu.test(text.split(/^\s*\[lib\]\s*$/mu)[1]?.split(/^\s*\[/mu)[0]??""))return [];
+ const root=unix.normalize(unix.join(unix.dirname(manifest),path)),source=read(root);
+ if(source===null||!source.includes("test")||!source.includes("path"))return [];
+ return parseRustSourceTree(source).modules.filter(module=>!module.inline&&module.pathAttribute!==null&&module.attributeTexts.some(attribute=>/^cfg\s*\(\s*test\s*\)$/u.test(attribute))&&!module.attributeTexts.some(attribute=>/^cfg(?:_attr)?\s*\(/u.test(attribute)&&!/^cfg\s*\(\s*test\s*\)$/u.test(attribute))).map(module=>unix.normalize(unix.join(unix.dirname(root),module.pathAttribute!)));
+};
+
+/** 📇️ Indexes explicit Cargo test roots, direct modules and test-only library modules to their declaring manifests. */
+export function testFileCargoTargetManifestsV1(manifests:readonly string[],read:(path:string)=>string|null):ReadonlyMap<string,readonly string[]>{
+ const index=new Map<string,Set<string>>(),add=(file:string,manifest:string)=>{let owners=index.get(file);if(owners===undefined){owners=new Set();index.set(file,owners);}owners.add(manifest);};
+ for(const manifest of manifests){
+  const text=read(manifest);if(text===null)continue;
+  const lib=section(text,"[lib]")[0]?.path;
+  if(lib!==undefined){
+   const root=unix.normalize(unix.join(unix.dirname(manifest),lib)),source=read(root);
+   if(source!==null&&source.includes("test")&&source.includes("path")){
+    const headers=[...source.matchAll(/#\s*\[\s*path\s*=/gu)];
+    const paths=[...source.matchAll(/#\s*\[\s*path\s*=\s*"([^"\\]*)"\s*\]/gu)];
+    for(const path of paths)add(unix.normalize(unix.join(unix.dirname(root),path[1]!)),manifest);
+    if(paths.length<headers.length)add("\0",manifest);
+   }
+  }
+  for(const test of section(text,"[[test]]")){
+   if(test.path===undefined||test.name===undefined)continue;
+   const root=unix.normalize(unix.join(unix.dirname(manifest),test.path));add(root,manifest);
+   const source=read(root);if(source===null)continue;
+   for(const module of inspectRustModuleGraphFacts(source).modules)if(module.modulePath.length===1&&!module.inline&&!module.conditional&&!module.unresolved&&module.pathTarget!==null)add(unix.normalize(unix.join(unix.dirname(root),module.pathTarget)),manifest);
+  }
+ }
+ return new Map([...index].map(([file,owners])=>[file,[...owners]] as const));
+}
+
+/** 🗺️ Maps a Rust test file to a declared integration root or its literal direct path module, otherwise to the nearest library. Ambiguous module owners are refused. */
+export function testFileCargoSelectionV1(file:string,read:(path:string)=>string|null,rules:Pick<TestFilePolicyV1,"native">,siblings:(manifest:string,domain:string,file:string)=>readonly string[]=()=>[]):TestFileCargoSelectionV1{
+ let nearest:{manifest:string;crate:string;domain:string}|undefined;
+ const included:TestFileCargoSelectionV1[]=[],direct:TestFileCargoSelectionV1[]=[],seen=new Set<string>(),domains:string[]=[];
+ const inspect=(manifest:string,text:string,crate:string)=>{
+  if(seen.has(manifest))return;
+  seen.add(manifest);
+  const candidate=unix.dirname(manifest);
+  if(libraryTestModules(manifest,text,read).includes(file))included.push(Object.freeze({crate,kind:"lib",target:null,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--lib"])}));
+  for(const test of section(text,"[[test]]")){
+   if(test.path===undefined||test.name===undefined)continue;
+   const root=unix.normalize(unix.join(candidate,test.path));
+   const selection:TestFileCargoSelectionV1=Object.freeze({crate,kind:"test",target:test.name,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--test",test.name])});
+   if(root===file){direct.push(selection);continue;}
+   const source=read(root);
+   if(source!==null&&inspectRustModuleGraphFacts(source).modules.some(module=>module.modulePath.length===1&&!module.inline&&!module.conditional&&!module.unresolved&&module.pathTarget!==null&&unix.normalize(unix.join(unix.dirname(root),module.pathTarget))===file))included.push(selection);
+  }
+ };
  for(let directory=unix.dirname(file);;directory=unix.dirname(directory)){
   for(const candidate of rules.native.cargo.manifestLocations.map(location=>location==="."?directory:unix.join(directory,location))){
    const manifest=unix.join(candidate,rules.native.cargo.manifest),text=read(manifest);
    if(text===null)continue;
    const crate=section(text,"[package]")[0]?.name;
    if(crate===undefined)continue;
-   nearest??={manifest,crate};
-   const test=section(text,"[[test]]").find(row=>row.path!==undefined&&unix.normalize(unix.join(candidate,row.path))===file);
-   if(test?.name!==undefined)return Object.freeze({crate,kind:"test",target:test.name,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--test",test.name])});
+   if(!domains.includes(directory))domains.push(directory);
+   nearest??={manifest,crate,domain:directory};
+   inspect(manifest,text,crate);
   }
   if(directory==="."||directory==="/")break;
  }
+ if(nearest!==undefined)for(const domain of domains.slice(0,2)){
+  for(const manifest of siblings(nearest.manifest,domain,file)){const text=read(manifest),crate=text===null?undefined:section(text,"[package]")[0]?.name;if(text!==null&&crate!==undefined)inspect(manifest,text,crate);}
+  if(direct.length+included.length>0)break;
+ }
+ const matches=[...direct,...included];
+ if(matches.length>1)throw refuseTestFileV1("invalid","runner.cargo-ambiguous",{file,targets:matches.map(row=>row.crate+":"+row.target).join(", ")});
+ if(matches.length===1)return matches[0]!;
  if(nearest===undefined)throw refuseTestFileV1("invalid","runner.cargo-manifest",{file});
  return Object.freeze({crate:nearest.crate,kind:"lib",target:null,manifest:nearest.manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",nearest.crate,"--lib"])});
 }

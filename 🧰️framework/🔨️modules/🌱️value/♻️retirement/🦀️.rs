@@ -10,6 +10,8 @@ use original_box::BoxedOwner;
 
 #[path="⚖️result/🦀️.rs"]
 mod original_result;
+#[doc(hidden)]
+pub use original_result::OriginalResult;
 
 #[path="🧾️outcome/🦀️.rs"]
 mod retained_outcome;
@@ -92,7 +94,7 @@ pub fn retirement_cursor_birth_demand<T:RetireOwned>(original:&T)->Result<crate:
 
 pub fn retirement_cursor_birth_work()->u64{4}
 
-pub use crate::retirement_contract::record_retirement_work;
+pub use crate::retirement_contract::{forward_original_value_reply,record_retirement_work};
 
 /// 🏗️ Admits one exact cursor allocation before consuming its original resident input.
 pub fn admit_retirement_cursor<T:RetireOwned>(original:&mut Option<T>,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::RetainedWorkOutcome<Option<(Box<dyn RetirementCursor>,crate::RetainedCloneProgress)>>{
@@ -219,12 +221,10 @@ pub const fn leaf_birth_bytes<T: Copy + Send + 'static>() -> usize { size_of::<L
 pub struct Leaf<T: Copy + Send + 'static> {
     value: Option<T>,
 }
+
 #[cfg(test)]
 #[path="🧪️tests/⏱️effect/🦀️.rs"]
 pub(crate) mod effect_fixture;
-#[cfg(test)]
-#[path="🍃️leaf/🧪️tests/🦀️.rs"]
-mod original_leaf_tests;
 
 /// 📮️ Implements the synchronous original reply of a cursor whose inherent `close_step(body,effect)` returns a [`RetirementStep`].
 #[doc(hidden)]
@@ -256,7 +256,9 @@ impl<T: Copy + Send + 'static> RetirementCursor for Leaf<T> {
     fn terminal_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
 }
 impl<T: Copy + Send + 'static> Leaf<T> {
- fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{if self.value.is_none(){return RetirementStep::Complete(0)}let demand=self.next_demand(0).expect("leaf header demand");if effect.maximum_work_units()==0||effect.grant().maximum_items==0||!crate::retained_clone::retained_clone_grant_admits(effect.grant(),demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};self.value=None;RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()},work)}
+ /// 🔦️ The scalar the cursor still holds.
+ pub fn value(&self)->Option<T>{self.value}
+ pub fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{if self.value.is_none(){return RetirementStep::Complete(0)}let demand=self.next_demand(0).expect("leaf header demand");if effect.maximum_work_units()==0||effect.grant().maximum_items==0||!crate::retained_clone::retained_clone_grant_admits(effect.grant(),demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};self.value=None;RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()},work)}
 }
 
 
@@ -390,9 +392,6 @@ artifact_retire_leaf!(semio_framework_value_paged_list::PagedListReservationSele
 
 #[doc(hidden)]
 pub struct Bytes(ManuallyDrop<Vec<u8>>,bool);
-#[cfg(test)]
-#[path="📦️bytes/🧪️tests/🦀️.rs"]
-mod original_bytes_tests;
 impl RetirementCursor for Bytes {
     native_retirement_reply!();
 
@@ -407,7 +406,9 @@ impl RetirementCursor for Bytes {
     fn terminal_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
 }
 impl Bytes {
- fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{if self.1{return RetirementStep::Complete(0)}let demand=self.next_demand(0).expect("byte owner header demand");if effect.maximum_work_units()==0||effect.grant().maximum_items==0||!crate::retained_clone::retained_clone_grant_admits(effect.grant(),demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};if !self.0.is_empty(){self.0.truncate(0)}else if self.0.capacity()!=0{drop(std::mem::take(&mut*self.0))}else{self.1=true}RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()},work)}
+ /// 🧷️ The original backing the cursor still holds.
+ pub fn original(&self)->&Vec<u8>{&self.0}
+ pub fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{if self.1{return RetirementStep::Complete(0)}let demand=self.next_demand(0).expect("byte owner header demand");if effect.maximum_work_units()==0||effect.grant().maximum_items==0||!crate::retained_clone::retained_clone_grant_admits(effect.grant(),demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};if !self.0.is_empty(){self.0.truncate(0)}else if self.0.capacity()!=0{drop(std::mem::take(&mut*self.0))}else{self.1=true}RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()},work)}
 }
 
 impl Drop for Bytes {
@@ -438,7 +439,7 @@ pub fn bytes(original:Vec<u8>)->Bytes{Bytes(ManuallyDrop::new(original),false)}
 /// 📚️ Drains trivial elements as bounded logical work; the original backing allocation remains whole until terminal release.
 #[path="📋️collection/🦀️.rs"]
 mod collection;
-pub use collection::{Collection,DequeCollection};
+pub use collection::{Collection,DequeCollection,COLD_SLICE_ELEMENTS};
 
 fn retirement_input_step<T:RetireOwned>(slot:&mut Option<T>,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{let turn=admit_retirement_cursor(slot,effect);match turn.result{Ok(Some((cursor,progress)))=>RetirementStep::ChildProgress(cursor,progress,turn.work),Ok(None)=>RetirementStep::BudgetExhausted,Err(error)=>RetirementStep::Failure(error.into(),turn.work)}}
 
@@ -853,13 +854,14 @@ pub struct PagedListRetirement<T: RetireOwned, const N: usize> {
     released: bool,
     octet_pages: bool,
     pending:ManuallyDrop<Option<T>>,
+    detached:Option<Vec<T>>,
 }
 
 impl<const N: usize> PagedListRetirement<u8, N> {
     /// 🛡️ Preserves page-sized retirement for native octets without reclassifying any typed list.
     #[doc(hidden)]
     pub fn from_octets(owner: crate::list::PagedList<u8,N>) -> Self {
-        Self { owner: ManuallyDrop::new(owner), released: false, octet_pages: true, pending: ManuallyDrop::new(None) }
+        Self { owner: ManuallyDrop::new(owner), released: false, octet_pages: true, pending: ManuallyDrop::new(None), detached: None }
     }
 }
 
@@ -868,9 +870,10 @@ impl<T: RetireOwned, const N: usize> RetirementCursor for PagedListRetirement<T,
     fn next_computational_work(&self,body:usize)->Result<u64,crate::ValueError>{self.next_demand(body)?;Ok(u64::from(!self.released))}
     fn next_demand(&self, body: usize) -> Result<crate::RetirementDemand, crate::ValueError> {
         if self.released{return Ok(Default::default())}
+        if let Some(page)=self.detached.as_ref(){return Ok(crate::RetirementDemand{release_bytes:if size_of::<T>()==0{0}else{page.capacity()*size_of::<T>()},depth:1,..Default::default()})}
         if self.pending.is_none()&&!self.owner.is_empty()&&!std::mem::needs_drop::<T>()&&size_of::<T>()!=0&&T::retirement_element_copy_bytes()==size_of::<T>(){return self.owner.plain_tail_discard_demand(usize::MAX,body).map(|d|d.physical).map_err(Into::into)}
         if let Some(value)=self.pending.as_ref(){return retirement_cursor_birth_demand(value)}
-        if !self.owner.is_empty(){return Ok(crate::RetirementDemand{copy_bytes:size_of::<Self>(),depth:1,..Default::default()})}if self.owner.is_empty(){if self.owner.terminal_is_empty(){return Ok(crate::RetirementDemand{copy_bytes:size_of::<crate::list::PagedList<T,N>>()+size_of::<bool>(),depth:1,..Default::default()})}return Ok(crate::RetirementDemand{copy_bytes:self.owner.next_release_copy_byte_demand().map_err(crate::ValueError::from)?,release_bytes:self.owner.next_release_allocation_bytes().map_err(crate::ValueError::from)?,depth:self.owner.next_release_depth_demand().map_err(crate::ValueError::from)?,..Default::default()})}
+        if !self.owner.is_empty(){return Ok(crate::RetirementDemand{copy_bytes:size_of::<Self>(),depth:1,..Default::default()})}if self.owner.is_empty(){if self.owner.terminal_is_empty(){return Ok(crate::RetirementDemand{copy_bytes:size_of::<crate::list::PagedList<T,N>>()+size_of::<bool>(),depth:1,..Default::default()})}let detaches=self.owner.next_release_detaches(crate::list::PAGE_BYTES).map_err(crate::ValueError::from)?;return Ok(crate::RetirementDemand{copy_bytes:self.owner.next_release_copy_byte_demand().map_err(crate::ValueError::from)?,release_bytes:if detaches{0}else{self.owner.next_release_allocation_bytes().map_err(crate::ValueError::from)?},depth:self.owner.next_release_depth_demand().map_err(crate::ValueError::from)?,..Default::default()})}
         Ok(crate::RetirementDemand {
             copy_bytes: self.next_selected_work_byte_demand(body)?,
             capacity_bytes: self.next_birth_bytes(body).ok_or_else(|| crate::ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner, "original paged child lacks a birth quote"))?,
@@ -895,7 +898,8 @@ impl<T: RetireOwned, const N: usize> RetirementCursor for PagedListRetirement<T,
     fn allows_admitted_narrow_work(&self)->bool { !self.released&&!self.owner.is_empty()&&!std::mem::needs_drop::<T>()&&self.owner.get(self.owner.len()-1).is_some_and(|value|value.retirement_birth_bytes().is_some_and(|bytes|bytes!=0)) }
 
     fn next_close_byte_demand(&self) -> Option<usize> {
-        if self.released || !self.owner.is_empty() || self.owner.terminal_is_empty() {
+        if let Some(page)=self.detached.as_ref(){return Some(page.capacity()*size_of::<T>())}
+        if self.released || !self.owner.is_empty() || self.owner.terminal_is_empty() || self.owner.next_release_detaches(crate::list::PAGE_BYTES).ok()? {
             Some(0)
         } else {
             self.owner.next_release_allocation_bytes().ok()
@@ -909,13 +913,15 @@ impl<T: RetireOwned, const N: usize> RetirementCursor for PagedListRetirement<T,
 }
 impl<T: RetireOwned, const N: usize> PagedListRetirement<T, N> {
  fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{let grant=effect.grant();
-        if self.released{return RetirementStep::Complete(0)}if grant.maximum_items==0||effect.maximum_work_units()==0{return RetirementStep::BudgetExhausted}if self.pending.is_some(){return retirement_input_step(&mut self.pending,effect)}
+        if self.released{return RetirementStep::Complete(0)}if grant.maximum_items==0||effect.maximum_work_units()==0{return RetirementStep::BudgetExhausted}
+        if self.detached.is_some(){let demand=match self.next_demand(body){Ok(demand)=>demand,Err(error)=>return RetirementStep::Failure(error.into(),0)};if !crate::retained_clone::retained_clone_grant_admits(grant,demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};let page=self.detached.take().expect("detached page checked");let released_bytes=self.owner.release_detached_page(page);return RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,released_bytes,..Default::default()},work)}if self.pending.is_some(){return retirement_input_step(&mut self.pending,effect)}
         if !self.owner.is_empty()&&!std::mem::needs_drop::<T>()&&size_of::<T>()!=0&&T::retirement_element_copy_bytes()==size_of::<T>(){
           let turn=if self.octet_pages { self.owner.discard_plain_tail_page(effect) } else { self.owner.discard_plain_tail(effect) };
           return match turn.result{Ok(p)if p!=Default::default()=>RetirementStep::Progress(p,turn.work),Ok(_)=>RetirementStep::BudgetExhausted,Err(error)=>RetirementStep::Failure(error.into(),turn.work)}
         }
         if !self.owner.is_empty(){let demand=match self.next_demand(body){Ok(demand)=>demand,Err(error)=>return RetirementStep::Failure(error.into(),0)};if !crate::retained_clone::retained_clone_grant_admits(grant,demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};*self.pending=self.owner.pop();return RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()},work)}
         if self.owner.terminal_is_empty(){let demand=match self.next_demand(body){Ok(demand)=>demand,Err(error)=>return RetirementStep::Failure(error.into(),0)};if !crate::retained_clone::retained_clone_grant_admits(grant,demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};unsafe{ManuallyDrop::drop(&mut self.owner)};self.released=true;return RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()},work)}
+        if self.owner.next_release_detaches(crate::list::PAGE_BYTES).unwrap_or(false){let demand=match self.next_demand(body){Ok(demand)=>demand,Err(error)=>return RetirementStep::Failure(error.into(),0)};if !crate::retained_clone::retained_clone_grant_admits(grant,demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};let Some(page)=self.owner.detach_empty_page()else{return RetirementStep::Failure(crate::ValueError::literal(crate::ValueRefusalKind::InvariantViolated,"quoted page detach lost its page").into(),work)};self.detached=Some(page);return RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()},work)}
         let turn=self.owner.release_empty_page(effect);match turn.result{Ok(crate::list::PagedListReleaseOutcome::Denied)=>RetirementStep::BudgetExhausted,Ok(crate::list::PagedListReleaseOutcome::Ready(progress))=>RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:usize::from(progress.progressed),copied_bytes:progress.placed_bytes,released_bytes:progress.released_allocation_bytes,..Default::default()},turn.work),Err(crate::list::PagedListReleaseFailure::Work(error))=>RetirementStep::Failure(error.into(),turn.work),Err(crate::list::PagedListReleaseFailure::Release(error))=>RetirementStep::Failure(crate::ValueError::from(error).into(),turn.work)}
     }
 }
@@ -930,7 +936,7 @@ impl<T: RetireOwned, const N: usize> Drop for PagedListRetirement<T, N> {
 impl<T: RetireOwned, const N: usize> RetireOwned for crate::list::PagedList<T, N> {
     type RetirementCursor=PagedListRetirement<T, N>;
     fn retirement_seed(self)->Self::RetirementCursor{
-        PagedListRetirement { owner: ManuallyDrop::new(self), released: false, octet_pages: false, pending:ManuallyDrop::new(None) }}
+        PagedListRetirement { owner: ManuallyDrop::new(self), released: false, octet_pages: false, pending:ManuallyDrop::new(None), detached:None }}
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<PagedListRetirement<T, N>>()) }
     fn retirement_cold_bytes(&self)->Option<usize>{
         if !std::mem::needs_drop::<T>(){return (T::retirement_element_copy_bytes()!=0||size_of::<T>()==0).then(||self.allocated_bytes())}

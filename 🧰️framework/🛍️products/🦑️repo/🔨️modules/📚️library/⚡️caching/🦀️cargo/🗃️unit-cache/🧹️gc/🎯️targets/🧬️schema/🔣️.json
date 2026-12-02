@@ -10,7 +10,7 @@
      ".rustc_info.json",
      "CACHEDIR.TAG"
     ],
-    "lockName": ".cargo-lock",
+    "lockNames": [".cargo-lock", ".cargo-build-lock"],
     "maximumDepth": 3,
     "maximumEntriesPerTarget": 262144,
     "recencyDirectories": [

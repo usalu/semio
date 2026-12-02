@@ -2571,7 +2571,7 @@
           "de": "Die Pumpe startet und die Matte kühlt sich binnen weniger Minuten ab."
         },
         "durationS": 300,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -2582,6 +2582,16 @@
           },
           {
             "t": 5,
+            "pose": "dry",
+            "ease": "in"
+          },
+          {
+            "t": 5.4,
+            "pose": "wetting",
+            "ease": "linear"
+          },
+          {
+            "t": 5.6,
             "pose": "running",
             "ease": "step"
           },

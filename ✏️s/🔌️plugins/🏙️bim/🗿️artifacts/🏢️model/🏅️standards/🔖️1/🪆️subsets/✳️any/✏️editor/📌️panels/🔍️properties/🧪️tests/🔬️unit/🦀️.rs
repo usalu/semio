@@ -52,8 +52,30 @@ fn text(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[&str],
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let own = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
     let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
-    let node = render(snapshot, inference, &own(elements), &own(library), semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view)).expect("the properties panel renders");
+    let node = render(snapshot, inference, &own(elements), &own(library), semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &semio_plugin::TreeWindows::unhosted()).expect("the properties panel renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")
+}
+
+#[test]
+fn family_house_summary_is_windowed_and_every_kind_remains_reachable() {
+    let snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::decode_model_snapshot_json(include_str!("../../../../../🖼️assets/🏡️house/📸️snapshot.json")).expect("the shipped house decodes");
+    let inference = ModelInference::default();
+    let rows = summary_rows(&snapshot);
+    assert!(rows.len() > semio_ui_contract::UI_FIXED_LIST_ITEMS);
+    let mut pages = String::new();
+    for offset in (0..rows.len()).step_by(16) {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let mut view = semio_plugin::ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
+        view.tree_viewport_rows = Some(16);
+        view.tree_windows = vec![semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: format!("{ROOT}.summary"), open: Some(true), offset: offset as u32, rows: 16 }];
+        let windows = semio_plugin::TreeWindows::for_body(&view, BODY_KEY);
+        let node = render(&snapshot, &inference, &[], &[], semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &windows).expect("the house properties panel renders");
+        pages.push_str(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("the page projects"));
+    }
+    for row in rows {
+        let key = match row { SummaryRow::Empty => "empty", SummaryRow::Schema => "schema", SummaryRow::Entity(kind) => kind.kind };
+        assert!(pages.contains(&format!("{ROOT}.summary.{key}")), "missing summary row {key}");
+    }
 }
 
 #[semio_framework_async_macros::async_test]

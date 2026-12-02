@@ -1,6 +1,7 @@
 //! 🖱️ Store cursor operations: the cursor demands, time travel reads, one item publication and event sourced history operations of the store cursor. See [`super`].
 
 use super::*;
+use semio_framework_value::{RetirementDemand,ValueError};
 
 //#region 🔖️EphemeralLanes
 //#region 🔖️Backbone
@@ -225,6 +226,22 @@ where
 
     //#endregion 🔖️TimeTravelReads
     //#region 📬️OneItemPublication
+    fn batch_birth_demand(paged:bool,text_bytes:usize,media:RetirementDemand)->Result<RetirementDemand,ValueError>{
+        let overflow=||ValueError::invariant("batched publication birth extent overflow");
+        let copy=[size_of::<ArtifactTypedBatchItemAuthority<P,Mutation>>(),size_of::<ArtifactStoreBatchSourceOf<P,Mutation,ArtifactTypedBatchItemAuthority<P,Mutation>>>(),size_of::<ArtifactStoreOneItemLiveAuthority>(),size_of::<ArtifactStoreBatchPublication<P,Mutation>>(),size_of::<Vec<Mutation>>(),if paged{size_of::<Option<semio_os_store_one_item_publication::ArtifactMutationPages<Mutation>>>()}else{0},size_of::<Option<protocol::TransactionRef>>(),size_of::<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_framework_value::SharedUtf8>>>(),text_bytes,media.copy_bytes].into_iter().try_fold(0usize,|sum,bytes|sum.checked_add(bytes).ok_or_else(overflow))?;
+        let capacity=size_of::<ArtifactStoreBatchSourceOf<P,Mutation,ArtifactTypedBatchItemAuthority<P,Mutation>>>()
+            .checked_add(semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<ArtifactStoreOneItemLiveAuthority>()).and_then(|bytes|bytes.checked_add(text_bytes)).and_then(|bytes|bytes.checked_add(media.capacity_bytes)).ok_or_else(overflow)?;
+        Ok(RetirementDemand{copy_bytes:copy,capacity_bytes:capacity,depth:1,..Default::default()})
+    }
+
+    /// 📏️ Quotes the actual ordinary paged batch birth before its original inputs move.
+    pub fn apply_batch_birth_demand(&self,store_log:&StoreLog<P,Mutation>,paged:bool,factory:&Arc<dyn ArtifactStoreOneItemPreparationFactory<P,Mutation>>)->Result<RetirementDemand,ValueError>{
+        let stamped=factory.stamped_mutation_id().map_or(0,|identity|identity.0.len());
+        let line=store_log.envelope.active_alternative_id.as_ref().map_or(0,String::len);
+        let text=stamped.checked_add(line).ok_or_else(||ValueError::invariant("batched publication metadata extent overflow"))?;
+        Self::batch_birth_demand(paged,text,RetirementDemand::default())
+    }
+
     /// 🎯️ Publishes exactly one durable lane item after validating the live generation.
     /// The returned lane witness is independent of the edit receipt so a retained publisher can
     /// validate, ACK, retry, and retire one semantic unit without entering a batch API.
@@ -301,8 +318,9 @@ where
         let media_demand = media_app.map(|app| tool_transaction_demand(original_actor.as_str(), app, ATOMIC_BACKBONE_TOOL))
             .transpose()?.unwrap_or_default();
         let text_bytes=stamped.map_or(0,str::len)+line.map_or(0,str::len)+verb.map_or(0,str::len)+group.map_or(0,str::len);
-        let copied_bytes=size_of::<ArtifactTypedBatchItemAuthority<P,Mutation>>()+size_of::<ArtifactStoreBatchSourceOf<P,Mutation,ArtifactTypedBatchItemAuthority<P,Mutation>>>()+size_of::<ArtifactStoreOneItemLiveAuthority>()+size_of::<ArtifactStoreBatchPublication<P,Mutation>>()+size_of::<Vec<Mutation>>()+pages.as_ref().map_or(0, |_| size_of_val(pages))+size_of::<Option<protocol::TransactionRef>>()+size_of_val(actor)+text_bytes+media_demand.copy_bytes;
-        let retained_capacity_bytes=size_of::<ArtifactStoreBatchSourceOf<P,Mutation,ArtifactTypedBatchItemAuthority<P,Mutation>>>()+semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<ArtifactStoreOneItemLiveAuthority>()+text_bytes+media_demand.capacity_bytes;
+        let birth=Self::batch_birth_demand(pages.is_some(),text_bytes,media_demand)?;
+        let copied_bytes=birth.copy_bytes;
+        let retained_capacity_bytes=birth.capacity_bytes;
         if grant.maximum_items==0||grant.maximum_copy_bytes<copied_bytes||grant.maximum_capacity_bytes<retained_capacity_bytes||grant.maximum_depth==0{return Ok(None);}
         let text=|original:&str|{let mut value=String::with_capacity(original.len());value.push_str(original);value};
         let minted = if let Some(app) = media_app {

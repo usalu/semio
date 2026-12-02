@@ -270,6 +270,7 @@ struct Puzzle3dTurnCensus {
     delete_turn_census: Vec<semio_plugin::app::TypedOperationUnitCensus>,
     translate_turn_pending: Vec<String>,
     delete_turn_pending: Vec<String>,
+    retirement_receipts_after_frame_release: [usize; 2],
 }
 
 impl Puzzle3dTurnCensus {
@@ -325,6 +326,7 @@ async fn turn_census(app: &mut Puzzle3dApp, label: &'static str) -> Puzzle3dTurn
         delete_turn_census: deleted.turn_census,
         translate_turn_pending: translated.turn_pending,
         delete_turn_pending: deleted.turn_pending,
+        retirement_receipts_after_frame_release: [translated.retirement_receipts_after_frame_release, deleted.retirement_receipts_after_frame_release],
     }
 }
 
@@ -370,6 +372,7 @@ async fn one_mutation_publishes_in_a_bounded_size_independent_number_of_host_tur
     let large = turn_census(&mut app, "nakagin").await;
     assert!(large.objects >= 100, "the law needs a document where O(1) and O(n) differ; got {}", large.objects);
     for census in [&small, &large] {
+        assert_eq!(census.retirement_receipts_after_frame_release, [1, 1], "the caller receives each mutation's retirement receipt after its frame is released: {census}\n{}", census.turn_log());
         assert!(
             census.translate_ladder_turns() <= LADDER_TURN_CEILING,
             "translate on {} objects exceeded {LADDER_TURN_CEILING} publication turns. Small fixture {small}. Large fixture {large}.\nper-turn census of {}:\n{}",

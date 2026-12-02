@@ -26,6 +26,7 @@ afterEach(() => {
 });
 
 const withVolumes = (scales: readonly string[]): RenditionFile => ({ rendition: { asset: walker.id, style: "goofy", representations: { "50": { denominator: 50, validRange: { minDenominator: 20, maxDenominator: 75 } } }, volumes: Object.fromEntries(scales.map((scale) => [scale, { status: "authored", denominator: Number(scale), body: [] }])) } }) as unknown as RenditionFile;
+const multi = (scales: readonly string[]): RenditionFile => ({ rendition: { asset: walker.id, style: "goofy", representations: Object.fromEntries(scales.map((scale) => [scale, { denominator: Number(scale), validRange: { 50: { minDenominator: 20, maxDenominator: 75 }, 100: { minDenominator: 75, maxDenominator: 150 }, 200: { minDenominator: 150, maxDenominator: 350 }, 500: { minDenominator: 350, maxDenominator: 1000 } }[scale as "50"] }])), volumes: Object.fromEntries(scales.map((scale) => [scale, { status: "authored", denominator: Number(scale), body: [] }])) } }) as unknown as RenditionFile;
 const ready: RenditionState = { state: "ready", document: withVolumes(["50"]) };
 const input = { style: "goofy", view: "dark-solid", scale: 50, listed: ["realistic", "goofy"], rendition: ready } as const;
 
@@ -35,11 +36,20 @@ describe("🧊️ the model viewpoints are made from volumes", () => {
     for (const viewpoint of ["model", "axonometric"]) expect(styleUnavailable({ ...input, viewpoint })).toBeNull();
   });
 
+  it("offers a rendition at exactly the scales it has drawn and modelled, and names them otherwise", () => {
+    const partial: RenditionState = { state: "ready", document: multi(["50", "200", "500"]) };
+    const at = (scale: number, viewpoint: string) => styleUnavailable({ ...input, scale, viewpoint, rendition: partial });
+    for (const scale of [50, 200, 500]) for (const viewpoint of ["elevation", "model", "axonometric"]) expect(at(scale, viewpoint)).toBeNull();
+    for (const viewpoint of ["elevation", "front", "plan"]) expect(at(100, viewpoint)).toEqual({ why: "range", scales: [50, 200, 500] });
+    expect(at(100, "model")).toEqual({ why: "volume", scales: [50, 200, 500] });
+    for (const language of ["en", "de"] as const) expect(styleReason(translator(language), "Goofy", 100, at(100, "elevation")!)).toMatch(/1:50, 1:200, 1:500/u);
+  });
+
   it("refuses a scale without volumes by name and keeps the planar viewpoints and the other reasons", () => {
     for (const viewpoint of ["model", "axonometric"]) expect(styleUnavailable({ ...input, viewpoint, scale: 60 })).toEqual({ why: "volume", scales: [50] });
     for (const viewpoint of ["elevation", "front", "plan"]) expect(styleUnavailable({ ...input, viewpoint, scale: 60 })).toBeNull();
     expect(styleUnavailable({ ...input, viewpoint: "model", scale: 100 })).toEqual({ why: "volume", scales: [50] });
-    expect(styleUnavailable({ ...input, viewpoint: "elevation", scale: 100 })).toEqual({ why: "range", min: 20, max: 75 });
+    expect(styleUnavailable({ ...input, viewpoint: "elevation", scale: 100 })).toEqual({ why: "range", scales: [50] });
     expect(styleUnavailable({ ...input, viewpoint: "model", view: "thermal" })).toEqual({ why: "analytic" });
     expect(styleUnavailable({ ...input, viewpoint: "model", rendition: { state: "ready", document: withVolumes([]) } })).toEqual({ why: "volume", scales: [] });
     expect(styleUnavailable({ ...input, viewpoint: "model", scale: 60, rendition: { state: "loading" } })).toBeNull();

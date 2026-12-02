@@ -13,10 +13,13 @@
     "liveRoot": "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT",
     "receipt": "SEMIO_SOURCE_SNAPSHOT_RECEIPT",
     "mode": "SEMIO_SOURCE_SNAPSHOT_MODE",
-    "agent": "SEMIO_AGENT"
+    "agent": "SEMIO_AGENT",
+    "used": "SEMIO_SOURCE_SNAPSHOT_USED"
   },
   "roots": [
-    "🧰️framework"
+    "🧰️framework",
+    ".storybook",
+    "🏢️semio-tech"
   ],
   "rustRoots": [
     "✏️s"
@@ -28,7 +31,12 @@
     ".cache",
     ".git",
     "🗑️generated",
-    "🤖️generated"
+    "offload-admission.json",
+    "offload-declined.json",
+    "offload-linker.json",
+    "offload-reachable.json",
+    "offload-store-full.json",
+    "offload-workers.json"
   ],
   "capture": {
     "maximumRounds": 4,
@@ -45,11 +53,25 @@
   },
   "incremental": {
     "lane": "main",
-    "fullVerifyMinutes": 30,
+    "fullVerifySeconds": 1800,
     "maximumRounds": 4,
     "changelogKeep": 500,
     "fullChangelogThreshold": 2000,
     "lockWaitSeconds": 120,
     "pendingSeconds": 120
+  },
+  "defaultMode": "on",
+  "ownWrites": {
+    "names": [
+      "Cargo.lock",
+      "bun.lock"
+    ],
+    "maximumBytes": 33554432
+  },
+  "ledger": {
+    "file": "voids.jsonl",
+    "keep": 2000,
+    "firstExamples": 3,
+    "exitJudgeMinimumSeconds": 60
   }
 }

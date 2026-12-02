@@ -201,6 +201,7 @@ pub fn engaged_pane_shell() -> ShellState {
             controls: None,
             status: Some(vec![semio_ui_layout::layout::WindowEngagementStatus { id: "pane.status".into(), text: "Ready".into() }]),
             possible_engagements: None,
+            requested_utility: None,
         },
     );
     shell

@@ -1,0 +1,19 @@
+# PNG Raster Demand Investigation
+
+`DocumentRasterJob` passes a single `RetainedWorkLedger` through `RasterSceneJob` and its `PathRasterJob` or `CompositeJob` children. Each layer retains the ledger's absolute pending demand when a work step is blocked. `advance_original_scene`, however, builds that ledger from the current `StepContext` grant and does not call `admit_work_step` with the job's pending demand. A demand outside a narrowed turn grant can therefore return no receipt and no CPU work repeatedly; whether the actual browser loan has this mismatch remains to be measured.
+
+Both `PathRasterJob` and `CompositeJob` reserve their entire RGBA candidate vector in one allocation. The requested byte count is four times the rendered pixel count; this is a possible grant bottleneck, not yet a demonstrated cause. PNG export uses the document artboard as its default extent, with a 1024 × 1024 fallback for absent artboards. The Demo artboard is 200 × 200, so its full compositor candidate requires 160,000 bytes. The nested demand and current grant must be captured before selecting a correction.
+
+The recorded browser report shows zero-work raster turns, but its worker diagnostics identify the restored enclosing context rather than the child's grant or pending demand. The 24 × 24 browser case passes and does not establish that larger allocations fit the mounted loan.
+
+## Raster Turn Batching
+
+Source inspection identified another concrete cost: every single-pixel raster turn previously opened a fresh original effect, and that effect recalibrated a clock loan with an initial real clock read. PNG export now requests a bounded raster batch within one original effect. The batch shares one ledger, limits each child effect to the remaining ledger grant and Work, charges the sum of each atomic unit's greater CPU or physical Work, checks cancellation and the strided deadline between units, and stops after 64 units, an allocation, a block, completion, or an error. Other scene callers retain their existing single-turn API.
+
+The language-neutral batch law compares the output to an independently created tiny-skia transparent image, compares clock-read and turn counts against the single-turn path, and checks narrow Work, deadline, and cancellation behavior. Native execution and the real browser result remain pending; this source-level explanation is an inference until those measurements complete.
+
+The batch fixture's adjacent draft 2020-12 JSON Schema compiled and validated the fixture with Ajv. The system Python interpreter does not have `jsonschema` installed.
+
+The immutable scene companion snapshot `c0060084aaa2` compiled the changed production scene and passed `raster_original_batch_matches_single_turn_and_reduces_clock_reads`: one test passed in 0.16 seconds, after a 61 minute 39 second cold build. The test establishes byte equality with tiny-skia, strictly fewer clock reads and turns than the single-step path, and a batch performing more than one work unit. It did not print the exact counters. The repository reported 470 files changed on the live tree during that run, so its result is limited to the captured snapshot. The deadline, one-unit fuel and cancellation checks were added after that snapshot and require a fresh run; browser performance remains unmeasured. The follow-up run captured snapshot `b9b22d5c123a`.
+
+The follow-up `repo cargo --store=shared --configuration=prototype --parallelism=1 -- test -p semio-s-artifact-draw-drawing-scene-tests raster_original_batch_matches_single_turn_and_reduces_clock_reads -- --nocapture` did not reach the test. Cargo failed to create a build output directory with OS error 28. The repository retried after collecting no reclaimable units, then reported lane `p09eb6c` at 15.9 of 16.0 GiB with nothing reclaimable while the host had 35.9 GiB free. It exited 101; the newer deadline, fuel, and cancellation checks remain unverified.

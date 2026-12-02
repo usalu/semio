@@ -164,6 +164,15 @@ pub struct WindowResourceRequests<'a> {
 }
 
 impl WindowResourceRequests<'_> {
+    /// 📡️ Binds scene paging to a renderer that has advertised its page receiver on this body.
+    pub fn scene<'a>(view: &'a semio_framework::ViewModel, body_key: &'a str) -> Option<WindowResourceRequests<'a>> {
+        let window_id = view.window_id.as_deref()?;
+        view.tree_windows.iter().any(|request| request.body_key == body_key
+            && request.node_key == window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY
+            && request.open.is_none() && request.offset == 0 && request.rows == 0)
+            .then_some(WindowResourceRequests { window_id, body_key, requests: &view.tree_windows })
+    }
+
     fn paged(source: &str, inline_carrier_nodes: usize) -> bool {
         source.starts_with("data:image/") && source.len() <= window_resource::WINDOW_RESOURCE_MAX_BYTES
             && paged_text_carrier_nodes(source) > inline_carrier_nodes
@@ -232,6 +241,68 @@ pub fn scene_surface<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, s
         Some(description) => surface.try_describe(description).map_err(|_| ui_assembly_error("scene-surface.description"))?,
         None => surface,
     };
+    surface.try_children(carriers).map_err(|_| ui_assembly_error("scene-surface.lanes"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))
+}
+
+/// 🚚️ Publishes one bounded resource page across all scene lanes for an addressed window.
+pub fn scene_surface_with_resources<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: &T, name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    let (spine, lanes) = scene.split_lanes();
+    let props = semio_ui_scene::encode(kind, &spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?;
+    let overhead = 1 + lanes.len() + lanes.iter().filter(|lane| lane.payload.is_empty()).count() + WindowResourceRequests::image_page_nodes();
+    let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(overhead).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
+    let mut resources = Vec::new();
+    for lane in &lanes {
+        let mut start = 0;
+        let mut segment = 0;
+        while start < lane.payload.len() {
+            if resources.len() >= resource_limit || segment >= UI_BUILT_CHILDREN_MAX {
+                return Err(ui_assembly_error("scene-resource.metadata-capacity"));
+            }
+            let mut end = (start + window_resource::WINDOW_RESOURCE_MAX_BYTES).min(lane.payload.len());
+            while !lane.payload.is_char_boundary(end) { end -= 1; }
+            let text = &lane.payload[start..end];
+            let owner = format!("{id}/{}/{segment}", lane.key);
+            let resource = window_resource::WindowResource::new(requests.window_id, &owner, text).ok_or_else(|| ui_assembly_error("scene-resource.size"))?;
+            resources.push((lane.key, text, resource));
+            start = end;
+            segment += 1;
+        }
+    }
+    let mut inline = vec![false; lanes.len()];
+    let mut remaining = (resource_limit - resources.len()).min(WindowResourceRequests::image_page_nodes());
+    let mut candidates: Vec<_> = lanes.iter().enumerate().filter(|(_, lane)| !lane.payload.is_empty()).map(|(index, lane)| {
+        let segments = resources.iter().filter(|(key, _, _)| *key == lane.key).count();
+        (paged_text_carrier_nodes(&lane.payload).saturating_sub(1 + segments), index)
+    }).collect();
+    candidates.sort_unstable();
+    for (cost, index) in candidates {
+        if cost <= remaining { inline[index] = true; remaining -= cost; }
+    }
+    let paged = |key: &str| lanes.iter().position(|lane| lane.key == key).is_some_and(|index| !inline[index]);
+    let active = requests.requests.iter().filter(|request| request.body_key == requests.body_key && request.open.is_none() && request.rows == 1)
+        .find_map(|request| resources.iter().position(|(key, _, resource)| paged(key) && resource.request_key() == request.node_key).map(|index| (index, request.offset)));
+    let active = active.or_else(|| resources.iter().position(|(key, _, _)| paged(key)).map(|index| (index, 1)));
+    let mut carriers = Vec::new();
+    for (lane_index, lane) in lanes.iter().enumerate() {
+        if lane.payload.is_empty() || inline[lane_index] {
+            carriers.push(paged_text_carrier(lane.key, &lane.payload)?);
+            continue;
+        }
+        let mut pages = Vec::new();
+        for (index, (_, text, resource)) in resources.iter().enumerate().filter(|(_, (key, _, _))| *key == lane.key) {
+            let selected = active.is_some_and(|(current, _)| current == index);
+            let page = window_resource::WindowResourcePage { resource: *resource, index: if selected { active.unwrap().1.clamp(1, resource.pages()) } else { 1 } };
+            let child = if selected {
+                paged_text_carrier(&page.key(), page.text(text).ok_or_else(|| ui_assembly_error("scene-resource.page"))?)?
+            } else {
+                column().try_id(page.key()).map_err(|_| ui_assembly_error("scene-resource.id"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?
+            };
+            pages.push(child);
+        }
+        carriers.push(column().try_id(lane.key).map_err(|_| ui_assembly_error("scene-resource.lane"))?.try_children(pages).map_err(|_| ui_assembly_error("scene-resource.segments"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?);
+    }
+    let surface = surface(props).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_label(name).map_err(|_| ui_assembly_error("scene-surface.label"))?;
+    let surface = match description { Some(description) => surface.try_describe(description).map_err(|_| ui_assembly_error("scene-surface.description"))?, None => surface };
     surface.try_children(carriers).map_err(|_| ui_assembly_error("scene-surface.lanes"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))
 }
 
@@ -343,3 +414,7 @@ pub mod engagement;
 pub mod window_mutation;
 #[path = "🫧️transient/🦀️.rs"]
 pub mod window_transient;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚚️scene-resources/🦀️.rs"]
+mod scene_resource_tests;

@@ -1077,7 +1077,7 @@ fn answer_with(owner: &mut ExtensionEvaluationResources, caller: &mut OriginalJo
             assert!(done || logical["phase"] != "complete", "{label} {operator} round {round}: unfinished work reports completion");
             previous_units = units_done;
             if done {
-                eprintln!("[DEBUG] {label} {operator} ({round_units} requested round units) took {round} compact resumes, {total_polls} total polls, {total_crossings} worker crossings at full poll allowance, maximum {largest_poll_count} polls per request, {}ms native wall time", started.elapsed().as_millis());
+                eprintln!("{label} {operator} ({round_units} requested round units) took {round} compact resumes, {total_polls} total polls, {total_crossings} worker crossings at full poll allowance, maximum {largest_poll_count} polls per request, {}ms native wall time", started.elapsed().as_millis());
                 return (logical["output"].clone(), round + 1);
             }
         } else {
@@ -1187,7 +1187,7 @@ fn live_graph_extrude_answers_within_the_live_turn_budget_under_the_live_actor_c
             assert!(stalled < GUEST_POLLS_PER_CROSSING, "{label}: owner close stopped with demand {:?}", owner.retirement_demands(grant.maximum_copy_bytes));
         }
         assert!(owner.terminal_is_empty(), "{label}: owner did not close");
-        eprintln!("[DEBUG] {label} released the original extension resources in {close_turns} close turns");
+        eprintln!("{label} released the original extension resources in {close_turns} close turns");
         session.close();
         caller.retire(wide);
     }

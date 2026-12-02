@@ -1,0 +1,143 @@
+{
+  "format": "xlsx-remove-cell-sparse-path-v1",
+  "cases": [
+    {
+      "id": "row-drop",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\"><sheetData><row r=\"1\"><c r=\"A1\" x:id=\"keep\"/></row>gap<row r=\"2\"><c r=\"A2\" x:id=\"remove\"/></row><x:gap/><row r=\"3\"><c r=\"A3\" x:id=\"later\"/></row></sheetData></worksheet>",
+      "remove": "remove",
+      "dropRow": true,
+      "paths": {
+        "keep": {
+          "before": [
+            0,
+            0,
+            0
+          ],
+          "after": [
+            0,
+            0,
+            0
+          ]
+        },
+        "later": {
+          "before": [
+            0,
+            4,
+            0
+          ],
+          "after": [
+            0,
+            3,
+            0
+          ]
+        }
+      },
+      "removedPath": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "cell-removal-physical-siblings",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\"><sheetData><row r=\"1\"><c r=\"A1\" x:id=\"remove\"/>gap<x:gap/><c r=\"C1\" x:id=\"successor\"/>mid<c r=\"D1\" x:id=\"later\"/></row><row r=\"2\"><c r=\"A2\" x:id=\"other-row\"/></row></sheetData></worksheet>",
+      "remove": "remove",
+      "dropRow": false,
+      "paths": {
+        "successor": {
+          "before": [
+            0,
+            0,
+            3
+          ],
+          "after": [
+            0,
+            0,
+            2
+          ]
+        },
+        "later": {
+          "before": [
+            0,
+            0,
+            5
+          ],
+          "after": [
+            0,
+            0,
+            4
+          ]
+        },
+        "other-row": {
+          "before": [
+            0,
+            1,
+            0
+          ],
+          "after": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "removedPath": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "implicit-follower-reanchored",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\"><sheetData><row r=\"1\"><c r=\"B1\" x:id=\"remove\"/><c x:id=\"implicit\"><v>implicit</v></c><c r=\"D1\" x:id=\"later\"/></row><row r=\"2\"><c r=\"A2\" x:id=\"other-row\"/></row></sheetData></worksheet>",
+      "remove": "remove",
+      "dropRow": false,
+      "reanchor": {
+        "id": "implicit",
+        "reference": "C1"
+      },
+      "paths": {
+        "implicit": {
+          "before": [
+            0,
+            0,
+            1
+          ],
+          "after": [
+            0,
+            0,
+            0
+          ]
+        },
+        "later": {
+          "before": [
+            0,
+            0,
+            2
+          ],
+          "after": [
+            0,
+            0,
+            1
+          ]
+        },
+        "other-row": {
+          "before": [
+            0,
+            1,
+            0
+          ],
+          "after": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "removedPath": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

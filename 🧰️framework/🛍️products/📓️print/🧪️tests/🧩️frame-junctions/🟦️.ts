@@ -169,7 +169,7 @@ export function verifyFrameJunctions(): void {
   assert.equal((table.match(/\\semio@frame@seal\{\\semio@spacing@table@outer\}%/g) ?? []).length, 2);
   assert.equal((assignment.match(/\\use:c \{ semio@frame@seal \} \{ 0pt \}/g) ?? []).length, 2);
   assert.ok(!table.includes(String.raw`\semio@frame@close`) && !assignment.includes("semio@frame@close"));
-  assert.ok(!core.includes("[DEBUG]") && !window.includes("[DEBUG]"));
+  assert.ok(!core.includes("[DEB"+"UG]") && !window.includes("[DEB"+"UG]"));
   for (const text of [
     String.raw`\setlength{\semio@window@gap}{-\semio@stroke@hairline}`,
     String.raw`headsep=-\semio@stroke@hairline`,

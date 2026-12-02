@@ -44,8 +44,14 @@ import {readActivationReceipt,ACTIVATION_RECEIPT_FILE} from "@semio-tech/framewo
         expect(createHash("sha256").update(bytes).digest("hex")).toBe(specimen.sha256);
         expect(Buffer.from(await crypto.subtle.digest("SHA-256", bytes)).toString("hex")).toBe(specimen.sha256);
       }
-      expect(exactSpaceCreateArtifactArgs({ dialogs: [{ id: "createArtifact", args: [{ id: "name" }, { id: "kindChoice" }] }] })).toBe(true);
-      expect(exactSpaceCreateArtifactArgs({ dialogs: [{ id: "createArtifact", args: [{ id: "name" }, { id: "kindId" }] }] })).toBe(false);
+      const actionCorpus = JSON.parse(readFileSync(join(contractRoot, "🧪️tests/🔣️space-create-action.json"), "utf8"));
+      const actionSchema = { type: "object", required: ["id", "args"], properties: { id: { const: "createArtifact" }, args: { type: "array", minItems: 2, maxItems: 2, items: [{ type: "object", required: ["id"], properties: { id: { const: "name" } } }, { type: "object", required: ["id"], properties: { id: { const: "kindChoice" } } }] } } };
+      const validateAction = stagingAjv.compile(actionSchema);
+      for (const specimen of actionCorpus.specimens) {
+        const commands = specimen.descriptor.manifest.apps.flatMap((app: { commands: Array<{ id: string }> }) => app.commands).filter((command: { id: string }) => command.id === "createArtifact");
+        expect(commands.length === 1 && validateAction(commands[0])).toBe(specimen.valid);
+        expect(exactSpaceCreateArtifactArgs(specimen.descriptor)).toBe(specimen.valid);
+      }
       const scriptSource = readFileSync(fileURLToPath(new URL("../🏗️staging/🟦️.ts", import.meta.url)), "utf8");
       const ts=await import("typescript"),tree=ts.createSourceFile("staging.ts",scriptSource,ts.ScriptTarget.Latest,true),calls:ts.CallExpression[]=[];
       const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node))calls.push(node);ts.forEachChild(node,visit);};visit(tree);

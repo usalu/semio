@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vitest";
 import fixture from "../🧫️fixtures/🔝️navbar-centered-band/🔣️.json" with { type: "json" };
-import { navbarCenteredLeftV1, navbarFlowChildOccupiesV1, navbarFreeBandV1 } from "../../🧱️elements/🔝️Navbar/🟦️.tsx";
+import { navbarNeedsScrollRail, navbarCenteredLeftV1, navbarFlowChildOccupiesV1, navbarFreeBandV1 } from "../../🧱️elements/🔝️Navbar/🟦️.tsx";
 
 describe("🛟️ navbar centered band", () => {
   it("declares the contract the bar answers to", () => {
@@ -27,6 +27,12 @@ describe("🛟️ navbar centered band", () => {
     expect(fixture.contract.mobileFooterKeepsHubConnection).toBe(true);
     expect(fixture.contract.dockCapDepthUsesControlAndPadding).toBe(true);
   });
+
+  for (const scenario of fixture.compactRail) {
+    it(scenario.name, () => {
+      expect(navbarNeedsScrollRail(scenario.width, scenario.occupied, scenario.centered)).toBe(scenario.scroll);
+    });
+  }
 
   for (const scenario of fixture.occupancy) {
     it(scenario.name, () => {

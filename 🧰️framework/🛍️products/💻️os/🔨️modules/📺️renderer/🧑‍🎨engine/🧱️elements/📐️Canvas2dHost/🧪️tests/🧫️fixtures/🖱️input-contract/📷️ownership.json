@@ -1,0 +1,7 @@
+[
+  {"name":"undeclared","own":[],"other":[],"app":[],"allowed":false},
+  {"name":"owned-view","own":[{"id":"setCamera","kind":"view"}],"other":[],"app":[],"allowed":true},
+  {"name":"foreign-window","own":[],"other":[{"id":"setCamera","kind":"view"}],"app":[],"allowed":false},
+  {"name":"unclaimed-app-view","own":[],"other":[],"app":[{"id":"setCamera","kind":"view"}],"allowed":true},
+  {"name":"mutation-is-not-camera-view","own":[{"id":"setCamera","kind":"mutation"}],"other":[],"app":[],"allowed":false}
+]

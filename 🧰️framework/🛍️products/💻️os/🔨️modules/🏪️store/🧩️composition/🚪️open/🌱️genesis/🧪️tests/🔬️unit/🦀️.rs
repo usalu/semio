@@ -77,6 +77,34 @@ async fn member_genesis_envelope_streams_exact_canonical_bytes_with_bounded_work
 }
 
 #[test]
+fn member_genesis_envelope_streams_original_paged_pack_without_flattening() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+    let maximum = fixture["maximumCopyBytes"].as_u64().unwrap() as usize;
+    for row in fixture["cases"].as_array().unwrap() {
+        let expected = reference(&row["expected"]);
+        let owner = OwnerRef { parent: reference(&row["owner"]["parent"]), slot: row["owner"]["slot"].as_str().unwrap().into(), child_id: row["owner"]["child_id"].as_str().unwrap().into() };
+        let segment = row["initialPackHex"].as_str().unwrap().as_bytes().as_chunks::<2>().0.iter().map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect::<Vec<_>>();
+        let bytes = segment.repeat(row["packRepeats"].as_u64().unwrap() as usize);
+        let pack = semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(&bytes).unwrap();
+        let source = MemberGenesisEnvelopeSource { schema: row["schema"].as_str().unwrap(), expected: &expected, owner: &owner, initial_pack: &pack };
+        let mut encoder = MemberGenesisEnvelopeEncoder::new();
+        let birth = encoder.next_capacity_byte_demand(source).unwrap();
+        encoder.encode_step(source, &mut [], grant(0, birth, 0)).unwrap();
+        let mut output = Vec::new();
+        let mut complete = false;
+        for _ in 0..10_000 {
+            let mut chunk = [0; 128];
+            let progress = encoder.encode_step(source, &mut chunk, grant(maximum, 0, 0)).unwrap();
+            output.extend_from_slice(&chunk[..progress.written_bytes]);
+            if progress.complete { complete = true; break; }
+        }
+        assert!(complete);
+        assert_eq!(semio_framework_hash::hex_lower(&semio_framework_hash::Sha256::digest(&output)), row["expectedSha256"].as_str().unwrap());
+        close(&mut encoder);
+    }
+}
+
+#[test]
 fn member_genesis_envelope_cancel_retains_uri_until_one_whole_release_grant() {
     let expected = ArtifactRef { artifact_id: "child".into(), dialect: ArtifactDialect { artifact_kind: "kind".into(), standard: "1".into(), subset: "*".into() } };
     let owner = OwnerRef { parent: expected.clone(), slot: "geometry".into(), child_id: "child".into() };

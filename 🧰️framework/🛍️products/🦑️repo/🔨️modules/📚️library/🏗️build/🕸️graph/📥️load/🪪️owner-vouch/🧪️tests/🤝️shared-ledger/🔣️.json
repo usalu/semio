@@ -1,0 +1,23 @@
+{
+  "rows": {
+    "a": [["file", "pkg/a/one.json", 1], ["file", "pkg/a/two.json", 2], ["readdir", "pkg/a", 3]],
+    "a-wider": [["file", "pkg/a/one.json", 1], ["file", "pkg/a/two.json", 2], ["file", "pkg/a/extra.json", 4], ["readdir", "pkg/a", 3]],
+    "b": [["file", "pkg/b/one.json", 1], ["stat", "pkg/b/two.json", 2]],
+    "c": [["file", "pkg/c/one.json", 1]],
+    "d": [["file", "pkg/d/one.json", 1], ["readdir", "pkg/d", 2]]
+  },
+  "scopes": {
+    "run-target": {"a": "a", "b": "b", "c": "c"},
+    "test-target": {"a": "a", "b": "b", "d": "d"},
+    "wider-target": {"a": "a-wider", "b": "b"}
+  },
+  "steps": [
+    {"name": "the first read of a scope probes every owner", "read": "run-target", "changes": [], "expect": {"probed": ["a", "b", "c"]}},
+    {"name": "a second scope probes only the owners the first never saw", "read": "test-target", "changes": [], "expect": {"probed": ["d"]}},
+    {"name": "an owner whose rows differ in the second scope is probed, the others are not", "read": "wider-target", "changes": [], "expect": {"probed": ["a"]}},
+    {"name": "an edit to one owner's file re-probes that owner in every scope that holds it", "read": "run-target", "changes": [["m", 0, "pkg/a/one.json"]], "expect": {"probed": ["a"]}},
+    {"name": "the same edit seen from the other scope", "read": "test-target", "changes": [["m", 0, "pkg/a/one.json"]], "expect": {"probed": ["a"]}},
+    {"name": "an edit to an owner only one scope holds leaves the other scope untouched", "read": "test-target", "changes": [["m", 0, "pkg/a/one.json"], ["m", 0, "pkg/c/one.json"]], "expect": {"probed": ["a"]}},
+    {"name": "and re-probes it where it is held", "read": "run-target", "changes": [["m", 0, "pkg/a/one.json"], ["m", 0, "pkg/c/one.json"]], "expect": {"probed": ["a", "c"]}}
+  ]
+}

@@ -1,3 +1,4 @@
+use semio_plugin_reactor_core::reconcile_step_opportunities;
 use semio_plugin_reactor_lifecycle::with_state as with_pending;
 use semio_plugin_reactor_turn::{drive_reconcile_within, reconcile_arms_turn, take_turn_patch_page, turn_patch_budget_bytes};
 use semio_plugin_reactor_turn_limits::{PATCH_RETIREMENT_BYTES_PER_UNIT, PATCH_RETIREMENT_ITEMS_PER_UNIT};

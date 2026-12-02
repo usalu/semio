@@ -19,7 +19,7 @@ import {
   packWireNatural
 } from "@semio-tech/framework/packs";
 import { type UiNodeRecord, type UiPatchOp } from "@semio-tech/framework";
-import { leftoverShellInvocationFrames as wireLeftoverShellInvocationFrames, shellFrameBytes as wireShellFrameBytes } from "@semio-tech/framework/actor/wire-turn";
+import { leftoverShellInvocationFrames as wireLeftoverShellInvocationFrames, shellFrameBytes as wireShellFrameBytes, wireHostEffect, type WireVariant as ActorWireVariant } from "@semio-tech/framework/actor/wire-turn";
 // #region 🔌️Adapters
 import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES } from "@semio-tech/framework/wire-contracts";
 import { decodeBackboneMessage } from "@semio-tech/framework/backbone";
@@ -33,7 +33,7 @@ import { decodeBackboneMessage } from "@semio-tech/framework/backbone";
  * header docs flag). Assumed shape: jco's standard variant binding, `tag` the WIT case name
  * (kebab-case) and `val` its payload record (fields camelCased from kebab), matching the SAME
  * convention this ticket's other packets already documented for this exact boundary. */
-export type WireVariant<T = unknown> = { readonly tag?: string; readonly val?: T };
+export type WireVariant<T = unknown> = ActorWireVariant<T>;
 
 export type WireUiPatch = {
   readonly surface?: { readonly instance?: number; readonly surface?: string };
@@ -66,7 +66,7 @@ export type WireTurnResult = {
 export function coerceTurnResult(raw: unknown): WireTurnResult {
   const record = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const uiPatches = Array.isArray(record.uiPatches) ? (record.uiPatches as WireUiPatch[]) : [];
-  const effects = Array.isArray(record.effects) ? (record.effects as WireVariant[]) : [];
+  const effects = Array.isArray(record.effects) ? record.effects.map(wireHostEffect) : [];
   const presence = Array.isArray(record.presence) ? (record.presence as { readonly update?: unknown }[]) : [];
   const nextWake = typeof record.nextWake === "number" ? record.nextWake : null;
   const status = record.status;

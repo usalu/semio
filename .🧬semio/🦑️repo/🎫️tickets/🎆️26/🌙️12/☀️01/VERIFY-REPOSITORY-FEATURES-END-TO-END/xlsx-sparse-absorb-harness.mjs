@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const base=path.dirname(fileURLToPath(import.meta.url));
+const source=fs.readFileSync(path.join(process.cwd(),'✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🦀️.rs'),'utf8');
+const first=source.indexOf('fn transform_index('), end=source.indexOf('\n//#endregion 🔖️Absorb',first), composer=source.slice(first,end);
+const candidate=fs.readFileSync(path.join(base,'xlsx-sparse-absorb.rs'),'utf8').replace(/^\/\/!.*\n/,'');
+const last=composer.indexOf('fn absorb_children_rows(');
+const sparse=composer.slice(0,last)+candidate;
+const harness=fs.readFileSync(path.join(base,'xlsx-sparse-absorb-harness.rs'),'utf8').replace('/* DENSE */',composer).replace('/* SPARSE */',sparse);
+fs.mkdirSync(path.join(base,'🗑️generated'),{recursive:true}); fs.writeFileSync(path.join(base,'🗑️generated/sparse-absorb-test.rs'),harness);

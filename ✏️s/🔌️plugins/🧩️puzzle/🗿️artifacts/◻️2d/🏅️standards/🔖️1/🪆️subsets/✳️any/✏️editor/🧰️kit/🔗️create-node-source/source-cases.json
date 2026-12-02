@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "denied",
+      "input": true,
+      "held": false
+    },
+    {
+      "id": "installed",
+      "input": false,
+      "held": true
+    },
+    {
+      "id": "returned",
+      "input": true,
+      "held": false
+    }
+  ]
+}

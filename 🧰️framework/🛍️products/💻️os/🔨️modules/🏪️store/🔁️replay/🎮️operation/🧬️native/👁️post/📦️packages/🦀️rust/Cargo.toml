@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-os-store-replay-post"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Original post projection custody for store operations"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-store-replay-post"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+test-support = []
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-snapshot-projection = { path = "../../../../../../../../../../🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust" }

@@ -70,12 +70,22 @@ impl World3dState {
     /// but no frame has painted them since" — this separates the three
     /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
     pub fn ingest_census(&self) -> String {
+        let bridge = self.bridge.scene_bridge.as_ref();
+        let parse = bridge.filter(|cursor| cursor.phase == World3dSceneBridgePhase::Parse && semio_framework_job::runtime_diagnostics_enabled()).map(|cursor| semio_framework_pack_json::from_json_str::<Vec<World3dSceneMeshEntry>>(&cursor.meshes_json, semio_framework_pack_json::JsonMemberPolicy::Reject).is_ok());
+        let placeholder = self.scene.placeholder_build.as_ref();
         format!(
-            "state-draws={} state-instances={} state-meshes={} bridge={} bridge-lease={} apply={} apply-page={}/{} apply-item={} apply-faulted={} rebuild={} retired-draws={} retirement={} blocked={} snapshot-lease={} fault={:?}",
+            "state-draws={} state-instances={} state-meshes={} bridge={} bridge-phase={:?} bridge-mesh={}/{} bridge-instances={} bridge-parse={:?} placeholder={:?} placeholder-item={} bridge-lease={} apply={} apply-page={}/{} apply-item={} apply-faulted={} rebuild={} retired-draws={} retirement={} blocked={} snapshot-lease={} fault={:?}",
             self.scene.draws.len,
             self.scene.draws.iter().map(|draw| draw.instances.len()).sum::<usize>(),
             self.scene.meshes.len,
             self.bridge.scene_bridge.is_some(),
+            bridge.map(|cursor| cursor.phase),
+            bridge.map_or(0, |cursor| cursor.mesh_cursor),
+            bridge.map_or(0, |cursor| cursor.meshes.len()),
+            bridge.map_or(0, |cursor| cursor.instances.len()),
+            parse,
+            placeholder.map(|cursor| cursor.phase),
+            placeholder.map_or(0, |cursor| cursor.item),
             self.bridge.scene_bridge_lease.is_some(),
             self.bridge.snapshot_apply.is_some(),
             self.bridge.snapshot_apply.as_ref().map_or(0, |cursor| cursor.page),

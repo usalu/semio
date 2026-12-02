@@ -12,14 +12,14 @@ pub const PROCESS3D_EXPORT_FORMATS: &[&str] = &["step", "obj", "stl", "glb"];
 /// 🧱️ Every window/panel body of the process3d editor, rendered against one already-resolved
 /// `"geometry"` selection — shared by `render` (empty selection) and `render_with_request_context`
 /// (the live selection) so there is exactly one body-key match in the app.
-pub(super) fn process3d_render_body(body_key: &str, document: &ArtifactView<'_, Process3dSnapshot>, config: &Process3dConfig, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hover: &placement_hover::PlacementHover) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+pub(super) fn process3d_render_body(body_key: &str, document: &ArtifactView<'_, Process3dSnapshot>, config: &Process3dConfig, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_ids: &[String], granularity: &str, hover: &placement_hover::PlacementHover) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let doc = document.snapshot;
     let labels = process3d_labels(view_state);
     let active_utility = view_state.active_utility_id.as_deref().filter(|utility| !utility.is_empty()).unwrap_or(PROCESS3D_DEFAULT_UTILITY);
     let base_body_key = body_key.split_once(':').map_or(body_key, |(base, _)| base);
     let windows = semio_plugin::TreeWindows::for_body(view_state, base_body_key);
     match base_body_key {
-        PROCESS_3D_PLAY_BODY_MAIN => workpiece::render_with_placement(doc, config, active_utility, selected_ids, hover.position(active_utility), hover.capability(), view_state.locale).map(semio_plugin::built_to_component_tree),
+        PROCESS_3D_PLAY_BODY_MAIN => workpiece::render_with_placement(doc, config, active_utility, selected_ids, hovered_ids, granularity, hover.position(active_utility), hover.capability(), view_state.locale).map(semio_plugin::built_to_component_tree),
         PROCESS_3D_PLAY_BODY_ARTIFACT => document_panel::render(doc, config.resolved_up_to, labels, &windows, document.parent_document_id()).map(semio_plugin::built_to_component_tree),
         PROCESS_3D_PLAY_BODY_CATALOGUE => catalogue::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
         PROCESS_3D_PLAY_BODY_WORKSHOP => workshop_panel::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
@@ -70,7 +70,7 @@ impl ArtifactEditor for Process3dPlayApp {
 
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
-        vec![semio_s_artifact_process_process3d_examples::source(), semio_s_artifact_process_process3d_examples::examples::concrete_forest::source()]
+        vec![semio_s_artifact_process_process3d_examples::source(), semio_plugin::ExampleSource::new(PROCESS3D_EXAMPLE_PLATE, LocalizedLabel::native("Drilled Plate", "Gebohrte Platte"), semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::PROCESS_3D_PLATE_EXAMPLE_TEXT, "file"), semio_s_artifact_process_process3d_examples::examples::concrete_forest::source()]
     }
     /// 🧩️ The roster the three composed `s.stdio.semio` members (`stockSolid`/`steps`/`toolSolids`)
     /// open through — a `NoMembers` editor cannot materialise the children `genesis_child_pack`
@@ -448,7 +448,7 @@ impl ArtifactEditor for Process3dPlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        process3d_render_body(body_key, doc, cfg.snapshot, view_state, &[], &Default::default())
+        process3d_render_body(body_key, doc, cfg.snapshot, view_state, &[], &[], PROCESS3D_GRANULARITY_OBJECT, &Default::default())
     }
 
     /// 👆️ FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM (26/08/14): resolves the live `"geometry"`
@@ -466,15 +466,19 @@ impl ArtifactEditor for Process3dPlayApp {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
         let selected_ids = interaction.selection(PROCESS3D_INTERACTION_DOMAIN).ids.clone();
-        process3d_render_body(body_key, doc, cfg.snapshot, view_state, &selected_ids, &placement_hover::current(transient))
+        process3d_render_body(body_key, doc, cfg.snapshot, view_state, &selected_ids, &interaction.hover(PROCESS3D_INTERACTION_DOMAIN, "pointer").ids, interaction.active_granularity(PROCESS3D_INTERACTION_DOMAIN).unwrap_or(PROCESS3D_GRANULARITY_OBJECT), &placement_hover::current(transient))
 
         })();
         rendered.map(Some).map_err(Into::into)
         }
 
     fn window_engagements(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, semio_plugin::WindowEngagement> {
+        use semio_plugin::WindowEngagement;
         let active_utility = view_state.active_utility_id.as_deref().filter(|utility| !utility.is_empty()).unwrap_or(PROCESS3D_DEFAULT_UTILITY);
-        HashMap::from([(workpiece::PROCESS_3D_PLAY_WINDOW_MAIN.into(), workpiece::engagement(doc.snapshot, cfg.snapshot, active_utility, process3d_labels(view_state)))])
+        let main = workpiece::PROCESS_3D_PLAY_WINDOW_MAIN;
+        std::iter::once(main).chain(view_state.window_instances.iter().filter(|window| window.window_kind_id == main).map(|window| window.id.as_str()))
+            .map(|id| (id.to_owned(), WindowEngagement { requested_utility: workpiece::requested_utility(cfg.snapshot, id), ..workpiece::engagement(doc.snapshot, cfg.snapshot, active_utility, process3d_labels(view_state)) }))
+            .collect()
     }
 
     fn window_measures(_doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {

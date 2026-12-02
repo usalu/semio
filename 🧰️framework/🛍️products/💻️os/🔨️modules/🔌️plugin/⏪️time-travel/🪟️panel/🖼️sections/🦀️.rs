@@ -291,6 +291,10 @@ pub(crate) fn time_travel_reprojection_section(remote: &HistoryReprojection, con
 /// over every row, so a payload of any size stays reachable: the host streams the slice it scrolls to.
 #[doc(hidden)]
 pub fn time_travel_editor_sections(panel: &TimeTravelPanel, editor: &TimeTravelEditorPanel, windows: &TreeWindows<'_>, controller_id: &str, locale: Locale) -> UiAssemblyResult<[BuiltNode; 2]> {
+    time_travel_editor_sections_with_fixed(panel, editor, windows, 0, controller_id, locale)
+}
+
+pub(crate) fn time_travel_editor_sections_with_fixed(panel: &TimeTravelPanel, editor: &TimeTravelEditorPanel, windows: &TreeWindows<'_>, fixed: usize, controller_id: &str, locale: Locale) -> UiAssemblyResult<[BuiltNode; 2]> {
     let error = ui_assembly_error;
     let scope = "framework.history.editor";
     let generation = panel.status.generation;
@@ -340,6 +344,7 @@ pub fn time_travel_editor_sections(panel: &TimeTravelPanel, editor: &TimeTravelE
         .map_err(|_| error("time-travel-panel.editor-rows"))?
         .try_build()
         .map_err(|_| error("time-travel-panel.editor-build"))?;
+    crate::command_history_panel_lift::debit_fixed(windows, fixed + crate::command_history_panel_lift::fixed_nodes(&section))?;
     let inputs = tree_window_indexed_section(windows, "framework.history.editor.inputs", ui_label(HistoryPanelText::Inputs.text(locale), "time-travel-panel.inputs-label")?, true, editor.rows.len(), |index| {
         time_travel_input_row(&editor.rows[index], editor, windows, controller_id, generation, locale)
     })?;

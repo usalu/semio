@@ -45,9 +45,8 @@ fn first_clash(snapshot: &ModelSnapshot) -> (String, Clash) {
     inference.clash_sets.iter().find_map(|(id, result)| result.clashes.iter().find(|clash| clash.kind == ClashKind::Hard).map(|clash| (id.clone(), clash.clone()))).expect("the frame has a hard clash")
 }
 
-fn window(kind: &str) -> BimDispatchCtx {
-    let view = view(Locale::En, &[("window", kind)], Some("window"));
-    BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None)
+fn window(kind: &str) -> semio_plugin::ViewModel {
+    view(Locale::En, &[("window", kind)], Some("window"))
 }
 
 fn code<T>(result: Result<T, Fault>) -> Option<String> {
@@ -70,11 +69,15 @@ async fn framing_a_clash_centres_the_camera_on_its_box_and_keeps_the_minimum_dis
 async fn viewing_a_clash_writes_only_the_window_config_of_the_world_window() {
     let snapshot = frame();
     let (_, clash) = first_clash(&snapshot);
-    let mut ctx = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    let mut ctx_view = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    ctx_view.active_utility_by_window_id.cold_insert("window".into(), Some("utility".into()));
+    let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&ctx_view), None, None);
     let payload = ViewClash { first: clash.first.clone(), second: clash.second.clone(), mode: "both".into() };
     let emit = run(&snapshot, |doc, cfg| handle(&payload, doc, cfg, &mut ctx)).expect("frames and isolates");
     assert_eq!(emit.window_config_mutations.len(), 1);
     assert!(emit.artifact_mutations.is_empty());
+    drop(ctx);
+    std::mem::take(&mut ctx_view.active_utility_by_window_id).retire_cold();
 }
 
 #[semio_framework_async_macros::async_test]
@@ -82,11 +85,13 @@ async fn a_clash_view_needs_a_world_window_a_known_mode_and_a_clash_that_exists(
     let snapshot = frame();
     let (_, clash) = first_clash(&snapshot);
     let payload = |mode: &str| ViewClash { first: clash.first.clone(), second: clash.second.clone(), mode: mode.into() };
-    let mut plan = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID);
+    let plan_view = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID);
+    let mut plan = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&plan_view), None, None);
     assert_eq!(code(run(&snapshot, |doc, cfg| handle(&payload("zoom"), doc, cfg, &mut plan))), Some("bim.clash.world-required".to_string()));
     let mut none = BimDispatchCtx::default();
     assert_eq!(code(run(&snapshot, |doc, cfg| handle(&payload("zoom"), doc, cfg, &mut none))), Some("bim.clash.window-required".to_string()));
-    let mut world = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    let world_view = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    let mut world = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&world_view), None, None);
     assert_eq!(code(run(&snapshot, |doc, cfg| handle(&payload("sideways"), doc, cfg, &mut world))), Some("bim.clash.mode-unknown".to_string()));
     let missing = ViewClash { first: "w-1".into(), second: "c-1".into(), mode: "zoom".into() };
     assert_eq!(code(run(&snapshot, |doc, cfg| handle(&missing, doc, cfg, &mut world))), Some("bim.clash.missing".to_string()));
@@ -123,7 +128,8 @@ async fn a_viewpoint_is_captured_from_the_world_window_and_restored_into_it() {
     let [ModelMutation::CreateIssue(create)] = emit.artifact_mutations.as_slice() else { panic!("one create-issue") };
     snapshot.issues.cold_insert(create.id.clone(), Issue { viewpoint: None, ..create.issue.clone() });
 
-    let mut world = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    let world_view = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    let mut world = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&world_view), None, None);
     world.world.camera = store::Viewport3dOrbit { position: [10.0, -6.0, 8.0], target: [3.0, 3.0, 1.5], zoom: 1.0, up: None };
     world.world.isolated_elements = vec![clash.first.clone(), "gone".into()];
     world.world.section_box = vec![0.0, 0.0, 0.0, 6.0, 6.0, 4.0];
@@ -138,7 +144,8 @@ async fn a_viewpoint_is_captured_from_the_world_window_and_restored_into_it() {
 
     snapshot.issues.get_mut(&create.id).expect("issue").viewpoint = Some(viewpoint);
     let restore = RestoreViewpoint { issue: create.id.clone() };
-    let mut back = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    let back_view = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    let mut back = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&back_view), None, None);
     let emit = run(&snapshot, |doc, cfg| handle(&restore, doc, cfg, &mut back)).expect("restores");
     assert_eq!(emit.window_config_mutations.len(), 1);
     assert!(emit.artifact_mutations.is_empty());
@@ -148,7 +155,8 @@ async fn a_viewpoint_is_captured_from_the_world_window_and_restored_into_it() {
 async fn viewpoints_need_a_world_window_and_an_issue_and_for_restoring_a_stored_viewpoint() {
     let mut snapshot = frame();
     snapshot.issues.cold_insert("i-1".into(), Issue { title: "x".into(), description: String::new(), status: IssueStatus::Open, priority: IssuePriority::Normal, assignee: String::new(), author: "UG".into(), created: "2026-10-09".into(), labels: Vec::new(), elements: Vec::new(), clash: None, viewpoint: None });
-    let mut world = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    let world_view = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
+    let mut world = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&world_view), None, None);
     let restore = RestoreViewpoint { issue: "i-1".into() };
     assert_eq!(code(run(&snapshot, |doc, cfg| handle(&restore, doc, cfg, &mut world))), Some("bim.issue.viewpoint-missing".to_string()));
     let unknown = RestoreViewpoint { issue: "i-9".into() };

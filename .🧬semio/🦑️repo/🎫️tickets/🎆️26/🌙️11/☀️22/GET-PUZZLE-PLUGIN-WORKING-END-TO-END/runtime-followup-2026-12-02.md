@@ -1,0 +1,27 @@
+# Original Emission Runtime Follow-up
+
+The December 1 observations remain unresolved. The shared `OriginalConstructionAdmission::is_failed` regards any Source call error as terminal before `admit_original_construction` checks its interrupted frame. A deadline expiration before the callback can therefore become a permanent construction failure. Recovery must distinguish a pure, empty deadline interruption from actual cancellation and independent context, receipt, or Source refusals, then return the retained outcome under a paid turn; simply suppressing all `Canceled` errors would lose failures and violate custody. The deadline fixture also needs to arm each clock cut only once so a fresh turn can resume.
+
+The allocation discrepancy is in the cold mutation preparation implementation selected by the test app. Its diff, inverse, apply and retirement allocations need actual per-turn accounting and bounded ownership, not a larger quote. Both issues affect shared framework code and need targeted native laws before a production change.
+
+A Repo test-file invocation for the Puzzle fill scripts and mutation schema stopped before execution: the fill script has no declared test runner. No production files were changed in this follow-up.
+
+## Deadline regression
+
+The original-emission law now arms each deadline cut once, so an interrupted handoff is followed by a fresh turn. Deadline cases cancel the admitted operation after handoff and still verify paid retirement, isolating the handoff from the independent cold-publication accounting failure. The direct native relink of the first change against the previously resolved Cargo artifacts failed at cut zero during the handoff with `original construction failed; its complete causes remain in the admission`. The same run reproduced the separate observed-versus-posted allocation failure in both publication lanes. The registered Repo Cargo ingress failed on its read-only scheduler lock. A correct production fix must retain the origin of the native cancellation and its outcome through a paid turn; no production fix has been applied.
+
+The handoff-only cancellation was diagnostic. The retained regression keeps the one-shot cut and the original requirement that the interrupted operation successfully publishes after handoff.
+
+## Construction boundary regression
+
+The full original-emission publication assertion is retained. The lower construction suite now has a language-neutral clock sweep requiring each interrupted construction to finish on a fresh clock, produce the expected byte, and invoke its constructor exactly once. Repo identifies the owning native test as `semio-framework-job --lib`; the run is pending repository ingress. The decisive provenance boundary is the readiness closure in `StepContext::original_receiving_outcome_exact`, which combines the cancellation token and deadline into one Boolean before native decoding. A subsequent clock read cannot reconstruct which check failed. A correct production change must retain the actual readiness cause at that boundary, distinguish an untouched attempt from a born candidate, and fund both the new marker and outcome retirement. No production recovery has been installed without that evidence.
+
+The focused test-file request remains in repository ingress without a verdict. The prior direct original-emission run provides the red native reproduction; the new construction-level sweep has not yet executed. Deadline provenance must be captured at the combined readiness closure, and any retained indication and Source outcome must be charged and retired without suppressing a real cancellation or a child, context, receipt, or Source failure. No runtime patch was made without those guarantees.
+
+## Scoped pre-callback deadline recovery
+
+The native readiness callback now records whether cancellation or the deadline stopped its invocation, with cancellation taking precedence. The construction admission can retain a pre-callback deadline interruption only when the producer did not enter, the candidate, child and native frame are empty, and the original outcome has a sole borrowed zero-progress cancellation with no independent refusal. It pays the marker in the capture reservation and returns the Source outcome and marker on a subsequent funded turn. Constructed candidates and other failures retain their existing handling; post-candidate deadline recovery is still unresolved.
+
+The language-neutral construction clock sweep and a separate real cancellation law were added. A direct current-source metadata compilation of `semio-framework-job-context-step` succeeded against the matching 2D testkit fingerprint; two pre-existing unused warnings remain. The native fallback test was terminated while compiling `proc-macro2`, the MCP test request timed out after 300 seconds, and the isolated Repo context check is still running through Cargo build ingress. None is a passing construction behavior test. The first direct metadata probe also exposed duplicate readiness enum declarations in the shared tree; the redundant declarations were removed before the successful probe.
+
+The current StepContext step owner passed a direct `rustc --emit=metadata` compile against its exact previously resolved 2D testkit fingerprint; the ticket input is `runtime-context-check.py`. The isolated Repo check admitted all 98 dependency units but failed to listen at its `/tmp/semio-broker-73-ec21fa4014b3.sock` before Cargo compilation. This does not validate construction, cancellation, or end-to-end behavior.

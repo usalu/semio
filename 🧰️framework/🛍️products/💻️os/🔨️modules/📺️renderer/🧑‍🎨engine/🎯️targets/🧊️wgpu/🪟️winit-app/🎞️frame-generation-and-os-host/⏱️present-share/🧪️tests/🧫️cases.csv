@@ -1,0 +1,7 @@
+fuel,stop_after,cancel_after,expire_after,expected_calls,remaining
+100,0,0,0,64,36
+3,0,0,0,3,0
+10,3,0,0,3,7
+10,0,2,0,2,8
+10,0,0,4,4,6
+0,0,0,0,0,0

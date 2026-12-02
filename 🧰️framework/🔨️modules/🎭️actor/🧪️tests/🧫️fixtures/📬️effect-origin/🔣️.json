@@ -1,0 +1,7 @@
+{
+  "effects": [
+    { "tag": "load-operation-document", "val": { "docPack": [1], "spr": [2], "origin": { "receiver": 7, "operation": "9007199254740993", "generation": "9", "sequence": 1, "attempt": 1 } } },
+    { "tag": "load-operation-document", "val": { "docPack": [3], "spr": [4], "origin": { "receiver": 7, "operation": "9007199254740994", "generation": "10", "sequence": 2, "attempt": 1 } } },
+    { "tag": "notify", "val": { "message": "ordinary" } }
+  ]
+}

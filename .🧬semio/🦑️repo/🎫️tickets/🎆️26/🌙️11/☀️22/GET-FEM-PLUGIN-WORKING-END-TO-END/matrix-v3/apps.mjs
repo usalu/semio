@@ -4,7 +4,7 @@ export const VIEWPORT = { width: 1600, height: 1000 };
 export const APPS = {
   "2d": {
     key: "2d", dim: 2, kind: "editor", prefix: "A2D", inv: "E2D", url: "http://127.0.0.1:6086/", pfx: "fem2dModel",
-    viewLabel: "Structure view", resultsLabel: "Results view", bootCaption: /Converged|Residual/, pending: /Pending/,
+    viewLabel: "Structure view", resultsLabel: "Results view", bootCaption: /^Converged\b/, pending: /Pending|Updating results/,
     groups: ["Nodes", "Elements", "Regions", "Supports", "Load Cases", "Combinations", "Materials", "Sections"],
     nodeA: { re: /^ridge\b/, at: [520, 402] }, nodeB: { re: /^p0_l2\b/, at: [380, 472] }, nodeC: { re: /^p8_l2\b/, at: [660, 472] },
     marquee: [380, 370, 660, 660], lasso: [[410, 370], [640, 370], [640, 520], [410, 520], [410, 370]], empty: [300, 300],
@@ -18,7 +18,7 @@ export const APPS = {
   },
   "3d": {
     key: "3d", dim: 3, kind: "editor", prefix: "A3D", inv: "E3D", url: "http://127.0.0.1:6087/", pfx: "fem3dModel",
-    viewLabel: "Model view", resultsLabel: "Results view", bootCaption: /^Case: [^·]+$/m, pending: /Preparing|Pending/,
+    viewLabel: "Model view", resultsLabel: "Results view", bootCaption: /^Case: [^·]+$/, pending: /Preparing|Pending|Updating results/,
     groups: ["Nodes", "Elements", "Solids", "Supports", "Load Cases", "Combinations", "Materials", "Sections"],
     nodeA: { re: /^col_20_u\b/, at: [391, 540] }, nodeB: { re: /^col_20_l\b/, at: [391, 640] }, nodeC: { re: /^col_20_u\b/, at: [391, 540] },
     marquee: [330, 480, 520, 700], lasso: [[330, 480], [520, 480], [520, 700], [330, 700], [330, 480]], empty: [700, 120],

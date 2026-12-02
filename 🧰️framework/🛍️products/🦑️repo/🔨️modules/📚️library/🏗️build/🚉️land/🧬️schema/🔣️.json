@@ -67,6 +67,13 @@
             "staleMinutes": {"type": "integer", "minimum": 1}
           }
         },
+        "rechecks": {
+          "description": "How often a landing whose staged files moved on the live tree while its gates ran merges again and checks only what the change touches, before it refuses.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maximum"],
+          "properties": {"maximum": {"type": "integer", "minimum": 0}}
+        },
         "landings": {
           "type": "object",
           "additionalProperties": false,
@@ -76,7 +83,7 @@
         "overlay": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "heavyMembers", "rootFiles", "links", "inputs", "cacheDirectory", "variable", "removal"],
+          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "heavyMembers", "rootFiles", "links", "inputs", "cacheDirectory", "variable", "retain", "removal"],
           "properties": {
             "roots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
             "rustRoots": {"type": "array", "items": {"type": "string", "minLength": 1}},
@@ -89,6 +96,7 @@
             "inputs": {"description": "Files and folders below the root that tests read and no cloned root holds (a pin file or setup script of the tool table, the dev container definition): copied into the overlay, never linked, so a staged write never reaches the live tree. A declared input that is absent from the live tree is not copied; the law test of the overlay inputs names it.", "type": "array", "items": {"type": "string", "minLength": 1}},
             "cacheDirectory": {"type": "string", "minLength": 1},
             "variable": {"type": "string", "minLength": 1},
+            "retain": {"description": "Whether the scratch overlay of a lane stays between runs and is brought up to date in place (only the files whose size or modification time differ from the live tree are cloned again, files the live tree no longer holds are removed) instead of being removed after a run and cloned whole at the next one. A whole clone and a whole removal write one file system event per file (about 95 thousand for the cloned roots), which the system event daemon keeps in memory and never gives back; the in-place update writes only the difference. false restores the clone per run.", "type": "boolean"},
             "removal": {
               "description": "How the removal of a scratch overlay treats a late child: a mounted image still being detached or a test process still closing its files holds a folder busy for a moment, so a refusal whose code is in retryCodes is tried again up to `attempts` times with `retryMilliseconds` between them; the last refusal is reported and never thrown.",
               "type": "object",
@@ -105,7 +113,7 @@
         "gates": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["scriptExtensions", "rustExtensions", "suiteLaw", "maximumTests", "affected", "testBudgetMs", "offloadEnvironment", "workspaceBound", "grantWait", "debugMarker", "debugAllowPaths", "benchCommand", "remote"],
+          "required": ["scriptExtensions", "rustExtensions", "suiteLaw", "maximumTests", "affected", "testBudgetMs", "offloadEnvironment", "workspaceBound", "grantWait", "benchCommand", "remote"],
           "properties": {
             "scriptExtensions": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^\\."}},
             "rustExtensions": {"type": "array", "items": {"type": "string", "minLength": 1}},
@@ -116,8 +124,6 @@
             "offloadEnvironment": {"type": "object", "additionalProperties": {"type": "string"}},
             "workspaceBound": {"type": "array", "items": {"type": "string", "minLength": 3}},
             "grantWait": {"type": "object", "additionalProperties": false, "required": ["milliseconds", "waiting", "admitted"], "properties": {"milliseconds": {"type": "integer", "minimum": 1000}, "waiting": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "admitted": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}}},
-            "debugMarker": {"type": "string", "minLength": 3},
-            "debugAllowPaths": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "benchCommand": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
             "remote": {"type": "object", "additionalProperties": false, "required": ["variable", "modes", "typecheckSeconds", "testSeconds", "parallel", "waitSeconds", "pollSeconds"], "properties": {"variable": {"type": "string", "minLength": 1}, "modes": {"type": "array", "minItems": 1, "items": {"enum": ["auto", "never"]}}, "typecheckSeconds": {"type": "integer", "minimum": 1}, "testSeconds": {"type": "integer", "minimum": 1}, "parallel": {"type": "integer", "minimum": 1}, "waitSeconds": {"type": "integer", "minimum": 0}, "pollSeconds": {"type": "integer", "minimum": 1}}}
           }
@@ -133,7 +139,8 @@
             "diagnosticCharacters": {"type": "integer", "minimum": 1}
           }
         },
-        "refusedSegments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+        "refusedSegments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "verbs": {"description": "The options each verb of `repo land` honours; the parser refuses every other option for that verb, so no option is accepted and then ignored.", "type": "object", "minProperties": 1, "additionalProperties": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^--[a-z-]+$"}}}
       }
     },
     "Stage": {
@@ -185,6 +192,7 @@
         "seconds": {"type": "number", "minimum": 0},
         "detail": {"type": "array", "items": {"type": "string"}},
         "notVerified": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "reason": {"description": "Why an unverified gate is unverified when it is not its host budget: its test files waited past the capacity bound and did not run (retry later).", "enum": ["capacity"]},
         "ran": {"description": "Where the gate ran: on a fleet worker (the detail names it) or on this machine (the detail names why no worker verified it, empty when no worker was asked); absent for a gate that is always local or skipped.", "type": "object", "additionalProperties": false, "required": ["kind", "detail"], "properties": {"kind": {"enum": ["fleet", "local"]}, "detail": {"type": "string"}}}
       }
     },
@@ -215,7 +223,7 @@
       "required": ["version", "status", "results", "landed", "left", "runs", "admission"],
       "properties": {
         "version": {"const": 1},
-        "status": {"enum": ["landed", "failed", "refused", "queued"]},
+        "status": {"enum": ["landed", "checked", "failed", "refused", "queued"]},
         "results": {"type": "array", "items": {"$ref": "#/definitions/Result"}},
         "landed": {"type": "array", "items": {"type": "string"}},
         "left": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "reason"], "properties": {"id": {"type": "string"}, "reason": {"enum": ["red", "bound-tests", "overlap", "limit", "stale", "invalid", "order", "dependency", "budget"]}, "detail": {"type": "string"}}}},

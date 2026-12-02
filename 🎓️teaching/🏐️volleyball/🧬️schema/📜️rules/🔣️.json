@@ -1,0 +1,180 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.volleyball.rules/v1",
+  "title": "Volleyball Rules Explainer",
+  "description": "Structured plain-language explainer of the FIVB Official Volleyball Rules 2025-2028 (indoor) and the FIVB Beach Volleyball Rules 2025-2028. Every rule carries its rule number and an optional scene hint with which the simulator shows the situation.",
+  "type": "object",
+  "required": [
+    "schema",
+    "discipline",
+    "edition",
+    "sections"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "semio.volleyball.rules/v1"
+    },
+    "discipline": {
+      "enum": [
+        "indoor",
+        "beach"
+      ]
+    },
+    "edition": {
+      "$ref": "#/$defs/Text"
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Section"
+      }
+    }
+  },
+  "$defs": {
+    "Slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "Text": {
+      "type": "object",
+      "required": [
+        "en",
+        "de"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Scene": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "court",
+            "net",
+            "scoring",
+            "overlap",
+            "rotation",
+            "service",
+            "contacts",
+            "double-contact",
+            "catch",
+            "net-touch",
+            "centre-line",
+            "antenna",
+            "back-row-attack",
+            "setter-dump",
+            "libero-zone",
+            "libero-replacement",
+            "block",
+            "side-switch",
+            "timeout",
+            "substitution",
+            "sand"
+          ]
+        },
+        "system": {
+          "enum": [
+            "5-1",
+            "beach-2"
+          ]
+        },
+        "rotation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "phase": {
+          "enum": [
+            "receive",
+            "serve",
+            "base-defense",
+            "attack",
+            "transition"
+          ]
+        },
+        "role": {
+          "enum": [
+            "S",
+            "OPP",
+            "OH1",
+            "OH2",
+            "MB1",
+            "MB2",
+            "L",
+            "P1",
+            "P2"
+          ]
+        }
+      }
+    },
+    "Rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "explanation",
+        "rule"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "explanation": {
+          "$ref": "#/$defs/Text"
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)*$"
+        },
+        "scene": {
+          "$ref": "#/$defs/Scene"
+        }
+      }
+    },
+    "Section": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "rules"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Rule"
+          }
+        }
+      }
+    }
+  }
+}

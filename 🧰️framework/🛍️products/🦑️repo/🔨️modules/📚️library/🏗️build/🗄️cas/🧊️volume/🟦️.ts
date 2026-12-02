@@ -57,9 +57,9 @@ export const casVolumeTextV1=(name:keyof typeof texts,values:Record<string,strin
 /** ⚙️ The default runner: one program with a closed argument list, cancellable, bounded in time. */
 export const casVolumeRunV1=(program:string,args:readonly string[],signal:AbortSignal):Promise<void>=>new Promise((done,fail)=>{execFile(program,[...args],{signal,timeout:protocol.commandMilliseconds,maxBuffer:1<<20},error=>error?fail(error):done());});
 
-/** 🧊️ Puts the store root onto its own volume: removes a legacy store only when `reset` asks, creates the seeded image (it carries `.fseventsd/no_log` from its first mount) and stretches it to its declared size without writing a byte, attaches it at the root and verifies the silence markers. Reports every step in both languages, stops when cancelled and changes nothing on other platforms. */
-export async function ensureCasVolumeV1(root:string,ports:CasVolumePortsV1,options:Readonly<{reset?:boolean;platform?:NodeJS.Platform;capacityBytes?:number}>={}):Promise<CasVolumePlanV1>{
- const backing=casVolumeImageV1(root),decision=casVolumePlanV1(observeCasVolumeV1(root,backing,options.reset===true,options.platform));
+/** 🧊️ Puts the store root onto its own volume: removes a legacy store only when `reset` asks, creates the seeded image (it carries `.fseventsd/no_log` from its first mount) and stretches it to its declared size without writing a byte, attaches it at the root and verifies the silence markers (also on an already mounted volume: a volume whose event log cannot be switched off is reported, not hidden). Reports every step in both languages, stops when cancelled and changes nothing on other platforms. */
+export async function ensureCasVolumeV1(root:string,ports:CasVolumePortsV1,options:Readonly<{reset?:boolean;platform?:NodeJS.Platform;capacityBytes?:number;facts?:CasVolumeFactsV1;silence?:(...arguments_:Parameters<typeof applyNativeImageVolumeSilenceV1>)=>Promise<unknown>}>={}):Promise<CasVolumePlanV1>{
+ const backing=casVolumeImageV1(root),decision=casVolumePlanV1(options.facts??observeCasVolumeV1(root,backing,options.reset===true,options.platform)),silence=options.silence??applyNativeImageVolumeSilenceV1;
  if(decision.refusal){ports.say(casVolumeTextV1(decision.refusal,{root,image:backing}));return decision;}
  for(const action of decision.actions){
   ports.signal.throwIfAborted();
@@ -82,6 +82,6 @@ export async function ensureCasVolumeV1(root:string,ports:CasVolumePortsV1,optio
    await applyNativeImageVolumeSilenceV1(root,"open",{check:()=>ports.signal.throwIfAborted()});
   }
  }
- if(decision.outcome==="ready")await applyNativeImageVolumeSilenceV1(root,"open",{check:()=>ports.signal.throwIfAborted()}).catch(()=>undefined);
+ if(decision.outcome==="ready")await silence(root,"open",{check:()=>ports.signal.throwIfAborted()}).catch((error:unknown)=>{if(ports.signal.aborted)throw error;ports.say(casVolumeTextV1("silence-failed",{root,message:String((error as Error)?.message??error).slice(0,200)}));});
  ports.say(casVolumeTextV1("ready",{root}));return decision;
 }

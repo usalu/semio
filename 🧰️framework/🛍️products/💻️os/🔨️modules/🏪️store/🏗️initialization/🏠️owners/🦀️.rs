@@ -175,7 +175,13 @@ where
     }
     /// ♻️ Closes the same native producer through the initializer's original cleanup authority.
     pub fn close_native_replay_preparation(&self,owner:&mut semio_os_store_replay_operation::ArtifactReplayPreparationRetirement<P,Mutation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<RetainedCloneStep,semio_framework_job::OriginalTurnFailure>{
-        let grant=cx.retained_grant();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,owner.next_demand(grant.maximum_copy_bytes)?){return Ok(RetainedCloneStep::Progress(Default::default()));}
+        let grant=cx.retained_grant();
+        if owner.pending_receiving_recovery(){
+            let demand=match owner.pending_receiving_demand(){Some(demand)=>demand,None=>owner.next_demand(grant.maximum_copy_bytes)?};
+            if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(RetainedCloneStep::Progress(Default::default()));}
+            return cx.recover_native_receiving(demand,|control|owner.recover_receiving(grant.maximum_copy_bytes,control)).map(RetainedCloneStep::Progress);
+        }
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,owner.next_demand(grant.maximum_copy_bytes)?){return Ok(RetainedCloneStep::Progress(Default::default()));}
         close_poll(cx,grant,|cx,effect|cx.with_native_retirement(|control|Ok(owner.close_step(effect,control))))
     }
     /// 📏️ Quotes the installed canonical operation receiver before retained replacement ingress.
@@ -490,10 +496,12 @@ where
     }
 
     /// 📏️ Quotes the constructor frame of [`Self::retire_initial_snapshot_owned`] before ownership transfers.
-    pub fn initial_snapshot_retirement_demand(&self, snapshot: &P) -> semio_framework_value::RetirementDemand
+    pub fn initial_snapshot_retirement_demand(&self, snapshot: &P) -> Result<semio_framework_value::RetirementDemand, ValueError>
     where P: 'static,
     {
-        semio_framework_value::RetirementDemand { capacity_bytes: self.initial_snapshot_retirement.retirement_birth_bytes(snapshot), depth: 2, ..Default::default() }
+        let mut demand = self.initial_snapshot_retirement.retire_owned_demands(snapshot)?;
+        demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "initial snapshot retirement depth overflow"))?;
+        Ok(demand)
     }
 
     pub fn retire_initial_snapshot_owned(&self, snapshot: &mut Option<P>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkPoll<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress), semio_framework_value::OriginalRetirementFailure>

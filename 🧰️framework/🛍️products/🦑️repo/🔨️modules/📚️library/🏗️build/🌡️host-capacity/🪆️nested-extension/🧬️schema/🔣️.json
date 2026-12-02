@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Nested graph plan that outgrew the grant of its command",
+  "description": "A graph plan asked for by a command that runs under a live grant is charged to that grant. When the grant holds less than the plan needs at least, the shortfall is lent by the machine as a second grant of the plan, but only when the machine can give it within `waitMilliseconds`; the plan then holds the free part of the command grant and the shortfall, both released with the plan. A machine that cannot carry the shortfall in time refuses the plan as before (`nestedExceedsGrant`), declares the need to the command and never waits longer, so the command can never wait for itself. Deutsch: Ein Graphplan, den ein Befehl unter einer lebenden Zusage verlangt, wird dieser Zusage belastet. Hält die Zusage weniger als der Plan mindestens braucht, leiht die Maschine den Fehlbetrag als zweite Zusage des Plans, aber nur wenn sie ihn innerhalb von `waitMilliseconds` geben kann; der Plan hält dann den freien Teil der Befehlszusage und den Fehlbetrag, beide werden mit dem Plan freigegeben. Eine Maschine, die den Fehlbetrag nicht rechtzeitig tragen kann, lehnt den Plan wie bisher ab (`nestedExceedsGrant`), meldet den Bedarf dem Befehl und wartet nie länger, der Befehl wartet also nie auf sich selbst.",
+  "definitions": {
+    "Policy": {"const": {"waitMilliseconds": 2000}}
+  }
+}

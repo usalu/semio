@@ -9,19 +9,20 @@ import {limitsCheckV1,limitsFilesV1,limitsFormatV1,limitsLinesV1,limitsPeaksV1,l
 import {runLimitsCliV1} from "../⌨️command/🟦️.ts";
 import {landRunGatesV1,type LandGatePortsV1} from "../../🚉️land/🔬️gates/🟦️.ts";
 import {readLandPolicyV1} from "../../🚉️land/🟦️.ts";
+import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
-const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-limits-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
+const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-limits-"));try{await storeGateV1.settle(directory);await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
 const body=(lines:number,end="\n")=>Array.from({length:lines},(_,at)=>"let x"+at+"=1;").join("\n")+(lines>0?end:"");
 const alarm=(unit:string,megabytes:number,atMs:number)=>({version:1,atMs,reason:"ceiling",owner:`semio-build-scheduler rustc --crate-name ${unit} --edition=2021 `,megabytes,ceiling:{unit:unit+"|host",kind:"library",megabytes:1536,listed:false}});
 const warden=(store:string,origin:string,alarms:unknown[])=>write(store,`v1/origins/${origin}/memory.json`,JSON.stringify({version:1,lastAlarms:alarms}));
 const NOW=1795827800000;
-const measured=(report:LimitsReportV1):readonly LimitsMeasureRowV1[]=>report.rows.filter((row):row is LimitsMeasureRowV1=>row.kind!=="lock"&&row.kind!=="derive");
+const measured=(report:LimitsReportV1):readonly LimitsMeasureRowV1[]=>report.rows.filter((row):row is LimitsMeasureRowV1=>row.kind!=="lock"&&row.kind!=="derive"&&row.kind!=="debug");
 
 test("both languages have every text and the declared limits are 4000 lines, 1536 MB and one 80 percent warning value per limit kind",()=>{
  for(const row of Object.values(texts.messages))expect(row.en.length>0&&row.de.length>0).toBe(true);
  for(const [key,row] of Object.entries(texts.messages)){const names=(text:string)=>[...text.matchAll(/\{(\w+)\}/gu)].map(match=>match[1]).sort().join();expect(names(row.en),key).toBe(names(row.de));}
- expect([policy.lines.maximum,policy.memory.ceilingMegabytes]).toEqual([4000,1536]);expect(policy.warnBasisPoints).toEqual({lines:8000,memory:8000,estimate:8000});
+ expect([policy.lines.maximum,policy.memory.ceilingMegabytes]).toEqual([4000,1536]);expect(policy.warnBasisPoints).toEqual({lines:8000,memory:8000,estimate:8000,crate:8000,predict:8000});
 });
 
 test("the line count equals wc -l for terminated files and counts an unterminated last line (oracle: wc and Python)",scratch(directory=>{
@@ -80,6 +81,12 @@ test("a changed Rust file warns for its compile unit at 80 percent of the memory
  expect(measured(limitsCheckV1(directory,["✏️s/mid"],{store:directory,nowMs:NOW})).map(row=>[row.subject,row.status])).toEqual([["semio_s_mid","near"]]);
 }));
 
+test("a changed Rust file in the layout of this repository finds its crate for the recorded peak, from the file upward, without indexing the checkout",scratch(directory=>{
+ write(directory,"x/📦️packages/🦀️rust/Cargo.toml",'[package]\nname="semio-s-laid"\nversion="0.1.0"\n\n[lib]\npath="../../🦀️.rs"\n');write(directory,"x/🦀️.rs","pub fn a(){}\n");write(directory,"x/m/🦀️.rs","pub fn b(){}\n");
+ warden(directory,"g1-m10",[alarm("semio_s_laid",1750,NOW)]);
+ for(const path of ["x/🦀️.rs","x/m/🦀️.rs","x"])expect(measured(limitsCheckV1(directory,[path],{store:directory,nowMs:NOW})).map(row=>[row.kind,row.subject,row.status,row.value]),path).toEqual([["memory","semio-s-laid","over",1750]]);
+}));
+
 test("the report prints in the chosen language only, with the head, one line per finding and the clean line",scratch(directory=>{
  write(directory,"src/over.ts",body(4100));
  const report=limitsCheckV1(directory,["src"]),english=limitsFormatV1(report,"en"),german=limitsFormatV1(report,"de");
@@ -98,6 +105,16 @@ test("the command exits 0 for near, 1 for over or near with --strict, 2 for usag
  expect(await run([])).toBe(2);expect(await run(["--all","src"])).toBe(2);expect(await run(["--bogus","src"])).toBe(2);
  expect(await run(["nope.ts"])).toBe(2);
  expect(await runLimitsCliV1(directory,["src/near.ts","--lang","de"],{},line=>out.push(line),{directory,check:{peaks:new Map()}})).toBe(0);expect(out.at(-1)).toContain("NAHE");
+}));
+
+test("the limits gate warns for a written crate near the active line boundary of the compiler admission and for its predicted peak, still never failing the landing",scratch(async directory=>{
+ const overlay=join(directory,"overlay"),live=join(directory,"live");
+ write(overlay,"c/Cargo.toml",'[package]\nname="gated"\nversion="0.1.0"\n\n[package.metadata.semio.rust-source-boundary]\nmaxSourceBytes=262144\nmaxSourceFiles=32\nmaxActiveLines=100\n');write(overlay,"c/src/lib.rs",body(90));write(live,"x","");
+ const notices:string[]=[],stub:LandGatePortsV1={notice:line=>notices.push(line),typecheck:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),bench:async()=>({passed:true,lines:[]}),environment:{}};
+ const changeset={stage:{version:1 as const,id:"t",lane:"T",title:"t",bases:{"c/src/lib.rs":null},deletes:[]},entries:[{path:"c/src/lib.rs",op:"write" as const,base:null,after:"0",area:"c"}],bytes:new Map<string,Uint8Array>([["c/src/lib.rs",new Uint8Array()]])};
+ const rows=await landRunGatesV1({root:live,overlay,cacheDirectory:join(directory,"cache"),changeset,language:"en",bench:false},stub,readLandPolicyV1());
+ const gate=rows.find(row=>row.id==="limits")!;
+ expect(gate.status).toBe("passed");expect(gate.detail.join("\n")).toContain("NEAR crate gated: 91 of 100 active lines");expect(notices.join("\n")).toContain("NEAR crate gated");
 }));
 
 test("the limits gate of repo land check warns for every written source and never fails the landing",scratch(async directory=>{

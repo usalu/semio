@@ -12,29 +12,43 @@ pub fn pending_mounted_render_survives_denied_original_retry_without_heap_or_los
     let recipient=cx.original_recipient_identity();
     let patches=PatchTracker::new();
     let key=NativeCloseKey::fixture(941,1);
-    patches.reserve_mounted(ui_contract::SurfaceId::try_from("941:original").unwrap(),key).unwrap_or_else(|_|panic!("original fixed surface admission")).cancel_and_defer();
+    let surface = "941:original-é";
+    patches.reserve_mounted(ui_contract::SurfaceId::try_from(surface).unwrap(),key).unwrap_or_else(|_|panic!("original fixed surface admission")).cancel_and_defer();
     for _ in 0..OriginalFixtureCaller::maximum_turns(){
         if patches.state.borrow().ready.iter().all(Option::is_none){break}
         patches.close_step(&mut cx).unwrap();
     }
     assert!(patches.state.borrow().ready.iter().all(Option::is_none));
     assert!(patches.has_publishable_work()&&patches.has_drivable_work()&&patches.has_work());
-    let original=cx.retained_grant();
-    let bytes=size_of::<ui_contract::SurfaceId>();
-    for loan in [RetainedCloneGrant{maximum_items:0,..original},RetainedCloneGrant{maximum_copy_bytes:bytes-1,..original}]{
-        let before=cx.retained_progress();let fuel=cx.fuel_remaining();
-        let mut offered=None;let (result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(loan,|same|{offered=patches.take_pending_render_on_original(same)?;Ok(offered.is_some())}));
-        assert!(!result.unwrap());assert!(offered.is_none());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
-        assert_eq!(cx.retained_progress(),before);assert_eq!(cx.fuel_remaining(),fuel);
-        assert!(patches.has_publishable_work()&&patches.has_drivable_work()&&patches.has_work());
+    let split = surface.len() - 1;
+    let copied = |items, bytes| RetainedCloneProgress { copied_items: items, copied_bytes: bytes, ..Default::default() };
+    for (items, bytes, depth, expected, finished) in [
+        (0, split, 1, copied(0, 0), false),
+        (1, split, 0, copied(0, 0), false),
+        (1, 0, 1, copied(1, 0), false),
+        (1, 0, 1, copied(0, 0), false),
+        (1, split, 1, copied(1, split), false),
+        (1, 1, 1, copied(1, 1), false),
+        (1, 0, 1, copied(1, 0), true),
+    ] {
+        let loan = RetainedCloneGrant { maximum_items: items, maximum_copy_bytes: bytes, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: depth };
+        let before = cx.retained_progress();
+        let fuel = cx.fuel_remaining();
+        let mut offered = None;
+        let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| {
+            cx.with_retained_loan(loan, |same| {
+                offered = patches.take_pending_render_on_original(same)?;
+                Ok(())
+            })
+        });
+        result.unwrap();
+        assert_eq!(offered.as_ref().map(ui_contract::SurfaceId::as_ref), finished.then_some(surface));
+        assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
+        assert_eq!(cx.retained_progress(), before.checked_add(expected).unwrap());
+        assert_eq!(cx.fuel_remaining(), fuel - if expected.copied_items == 0 { 0 } else { 1 });
+        assert_eq!(cx.original_recipient_identity(), recipient);
+        assert_eq!([patches.has_publishable_work(), patches.has_drivable_work(), patches.has_work()], [!finished; 3]);
     }
-    let loan=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:bytes,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};
-    let before=cx.retained_progress();let fuel=cx.fuel_remaining();
-    let mut offered=None;let (result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(loan,|same|{offered=patches.take_pending_render_on_original(same)?;Ok(offered.is_some())}));
-    assert!(result.unwrap());assert_eq!(offered.unwrap().as_ref(),"941:original");assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
-    assert_eq!(cx.retained_progress(),before.checked_add(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}).unwrap());
-    assert_eq!(cx.fuel_remaining(),fuel-1);assert_eq!(cx.original_recipient_identity(),recipient);
-    assert!(!patches.has_publishable_work()&&!patches.has_drivable_work()&&!patches.has_work());
     patches.reserve_close_instance(key).unwrap();patches.activate_close_instance(key).unwrap();
     for _ in 0..OriginalFixtureCaller::maximum_turns(){if patches.close_instance_complete(key).unwrap(){break}patches.close_step(&mut cx).unwrap();}
     assert!(patches.close_instance_complete(key).unwrap());patches.release_close_instance(key).unwrap();

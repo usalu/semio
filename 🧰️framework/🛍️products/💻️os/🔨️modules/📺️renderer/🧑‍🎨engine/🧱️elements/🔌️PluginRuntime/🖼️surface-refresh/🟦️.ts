@@ -1,4 +1,6 @@
 import {bindStagedFormTargets,type StagedActionDefinition} from "@semio-tech/framework/manifest/staging";
+import { VIEW_CONTEXT_TREE_WINDOWS } from "@semio-tech/framework-manifest/view-state-and-public-invocation";
+import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
 /** 🖼️ Window, panel and section refresh: retained surfaces per actor, refresh request to surface-visible events, section values, refresh responses and guest presence updates.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
@@ -207,12 +209,23 @@ export function admitCrossingViewContext<T>(where: string, view: T): T {
 /** 🪟️ Binds each concrete host surface to its authored body and projected ViewModel. */
 export function uiRefreshSurfaceEvents(instanceId: number, request: PluginUiRefreshRequest,definition:(window:string,action:string)=>StagedActionDefinition|undefined=()=>undefined) {
   admitCrossingViewContext("refresh-ui", request.viewState);
-  const windows = windowHostContextBindings(instanceId, request.windows ?? [], request.viewState).flatMap((binding) => {
-    const viewState = windowViewContext(request.viewState, binding.windowKey);
+  const treeWindows = request.viewState.treeWindows?.filter(row => row.nodeKey !== WINDOW_RESOURCE.sceneSupportKey);
+  const view = treeWindows ? { ...request.viewState, treeWindows } : request.viewState;
+  const windows = windowHostContextBindings(instanceId, request.windows ?? [], view).flatMap((binding) => {
+    const viewState = windowViewContext(view, binding.windowKey);
     if (!viewState) return [];
+    const bodyKey = binding.bodyKey;
+    const windowRequests = [...(viewState.treeWindows ?? [])];
+    if (windowRequests.length === VIEW_CONTEXT_TREE_WINDOWS) {
+      const unrelated = windowRequests.findLastIndex(row => row.bodyKey !== bodyKey);
+      const replace = unrelated >= 0 ? unrelated : windowRequests.findLastIndex(row => !row.nodeKey.startsWith(WINDOW_RESOURCE.prefix));
+      windowRequests.splice(replace < 0 ? windowRequests.length - 1 : replace, 1);
+    }
+    windowRequests.push({ bodyKey, nodeKey: WINDOW_RESOURCE.sceneSupportKey, offset: 0, rows: 0 });
+    const packed = encodePackValue(viewContextWireValue({ ...viewState, treeWindows: windowRequests }));
     return [{
       kind: "surface-visible",
-      payload: { surface: binding.surface, bodyKey: binding.bodyKey, viewState: encodePackValue(viewContextWireValue(viewState)) },
+      payload: { surface: binding.surface, bodyKey, viewState: packed },
     } satisfies ShardEventEnvelope];
   });
   const panels = (request.panels ?? []).flatMap((target) => target.bodyKey ? [{
@@ -220,7 +233,7 @@ export function uiRefreshSurfaceEvents(instanceId: number, request: PluginUiRefr
       payload: {
         surface: pluginSurfaceRef(instanceId, target.key),
         bodyKey: target.bodyKey,
-        viewState: encodePackValue(viewContextWireValue(panelViewContext(request.viewState))),
+        viewState: encodePackValue(viewContextWireValue(panelViewContext(view))),
       },
     } satisfies ShardEventEnvelope] : []);
   const sections = uiRefreshSectionTargets(request).map((section) => ({
@@ -228,7 +241,7 @@ export function uiRefreshSurfaceEvents(instanceId: number, request: PluginUiRefr
     payload: {
       surface: pluginSurfaceRef(instanceId, section.bodyKey),
       bodyKey: section.bodyKey,
-      viewState: encodePackValue(viewContextWireValue(sectionViewContext(request.viewState))),
+      viewState: encodePackValue(viewContextWireValue(sectionViewContext(view))),
     },
   } satisfies ShardEventEnvelope));
   const occupied=[...(request.windows??[]).map(target=>target.key),...(request.panels??[]).map(target=>target.key),...uiRefreshSectionTargets(request).map(target=>target.bodyKey)];

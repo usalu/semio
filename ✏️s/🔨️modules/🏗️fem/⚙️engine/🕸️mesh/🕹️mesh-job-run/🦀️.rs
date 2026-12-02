@@ -389,6 +389,11 @@ impl InteractiveJob for MeshJob {
     }
 }
 
+impl MeshJob {
+    /// 🏷️ The kebab-case reason of the fault this job ended with, empty before any fault.
+    pub fn fault_code(&self) -> &[u8] { self.fault_code.as_bytes() }
+}
+
 impl NumericalStep for MeshJob {
     fn step_plain<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure> {
         if self.lent_delivered && !cx.is_cancelled() && cx.operation() == self.operation.operation && cx.generation() == self.operation.generation {
@@ -405,7 +410,7 @@ impl NumericalStep for MeshJob {
         let admitted = match run {
             MeshRun::Yield => return Ok(None),
             MeshRun::Cancelled => JobOutcomeBorrow::admit_cancelled(cx)?,
-            MeshRun::Fault => JobOutcomeBorrow::admit_fault(cx, &self.markers.fault)?,
+            MeshRun::Fault(code) => { self.fault_code = code; JobOutcomeBorrow::admit_fault(cx, &self.markers.fault)? }
             MeshRun::Preview => JobOutcomeBorrow::admit_preview(cx, &self.lent.as_ref().ok_or_else(||ValueError::invariant("a staged mesh preview"))?.payload)?,
             MeshRun::Checkpoint(applied_progress) => JobOutcomeBorrow::admit_checkpoint(cx, &self.lent.as_ref().ok_or_else(||ValueError::invariant("a staged mesh checkpoint"))?.payload, applied_progress)?,
             MeshRun::Complete => JobOutcomeBorrow::admit_complete(cx, Some(&self.markers.state), self.lent.as_ref().map(|lent| &lent.payload))?,

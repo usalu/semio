@@ -32,6 +32,16 @@ test("the facts digest of each owner equals the CPython oracle on random fact in
  expect(seen).toBeGreaterThan(100);
 });
 
+test("a pin names the overlay manifest its read stored: the same head writes nothing, another head is a new pin, a pin without head says null and a head that is no digest is refused",async()=>{
+ const[w]=await run(READER,77,1),port=memory(),store=createEnvPinStoreV1({fs:port.fs,root:"/p"}),identity=hex("1");
+ const bare=(await store.put({manifest:w.manifest,identity,base:5,by:"t"}))!;expect(bare.head).toBeNull();
+ const headed=(await store.put({manifest:w.manifest,identity,base:5,head:hex("a"),by:"t"}))!;expect(headed.seq).toBe(1);expect(headed.head).toBe(hex("a"));
+ expect((await store.put({manifest:w.manifest,identity,base:5,head:hex("a"),by:"t"}))!.seq).toBe(1);expect(port.files.size).toBe(2);
+ expect((await store.put({manifest:w.manifest,identity,base:5,head:hex("b"),by:"t"}))!.seq).toBe(2);expect((await store.newest())!.head).toBe(hex("b"));
+ expect((await store.put({manifest:w.manifest,identity,base:5,by:"t"}))!.head).toBe(hex("b"));expect(port.files.size).toBe(3);expect((await store.put({manifest:w.manifest,identity,base:6,by:"t"}))!.head).toBeNull();
+ expect(()=>readEnvPinV1(new TextEncoder().encode(JSON.stringify({...headed,head:"zz"})))).toThrow();expect(()=>readEnvPinV1(new TextEncoder().encode(JSON.stringify({...headed,head:undefined})))).toThrow();
+});
+
 test("a published pin carries the facts of the pin before it across environments, an unchanged read writes nothing, damaged files are skipped and a tampered manifest pins nothing",async()=>{
  const[w]=await run(READER,77,1),port=memory(),clock={now:1},store=createEnvPinStoreV1({fs:port.fs,root:"/p",now:()=>clock.now}),identity=hex("1");
  expect(await store.newest()).toBeUndefined();expect(await store.pin()).toBeUndefined();

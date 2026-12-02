@@ -57,18 +57,15 @@ pub struct XlsxDiff {
 //#endregion 🔖️Diff
 
 //#region 🔖️XmlPartDiffLogic
-fn xml_snapshot(document: &semio_s_artifact_stdio_xml::schema::snapshot::XmlDocument) -> XmlSnapshot {
-    XmlSnapshot { schema: STDIO_XML_DOCUMENT_SCHEMA.into(), doc: document.clone() }
-}
-
 fn apply_xml_part(part: &mut XlsxXmlPart, diff: &XlsxXmlPartDiff, capability: protocol::ApplyCapability) -> MutationApplyResult<()> {
+    if let Some(document) = &diff.document {
+        let mut snapshot = XmlSnapshot { schema: STDIO_XML_DOCUMENT_SCHEMA.into(), doc: std::mem::take(&mut part.document) };
+        let result = document.apply(&mut snapshot, capability);
+        part.document = snapshot.doc;
+        result?;
+    }
     if let Some(content_type) = &diff.content_type {
         part.content_type.clone_from(content_type);
-    }
-    if let Some(document) = &diff.document {
-        let mut snapshot = xml_snapshot(&part.document);
-        document.apply(&mut snapshot, capability)?;
-        part.document = snapshot.doc;
     }
     Ok(())
 }
@@ -76,6 +73,11 @@ fn apply_xml_part(part: &mut XlsxXmlPart, diff: &XlsxXmlPartDiff, capability: pr
 impl RowPatch<XlsxXmlPart> for XlsxXmlPartDiff {
     fn commit_into(&self, row: &mut XlsxXmlPart, capability: protocol::ApplyCapability) -> Result<(), MutationApplyError> {
         apply_xml_part(row, self, capability)
+    }
+
+    fn stage_from(&self, row: &XlsxXmlPart, capability: protocol::ApplyCapability) -> Result<Option<XlsxXmlPart>, MutationApplyError> {
+        let document = match &self.document { Some(diff) => diff.stage_document(&row.document, capability)?, None => row.document.clone() };
+        Ok(Some(XlsxXmlPart { path: row.path.clone(), content_type: self.content_type.clone().unwrap_or_else(|| row.content_type.clone()), document }))
     }
 
     fn absorb(&mut self, later: Self) {
@@ -92,7 +94,7 @@ impl RowPatch<XlsxXmlPart> for XlsxXmlPartDiff {
     }
 
     fn inverse(&self, row: &XlsxXmlPart) -> Self {
-        Self { content_type: self.content_type.as_ref().map(|_| row.content_type.clone()), document: self.document.as_ref().map(|document| document.inverse(&xml_snapshot(&row.document))) }
+        Self { content_type: self.content_type.as_ref().map(|_| row.content_type.clone()), document: self.document.as_ref().map(|document| document.inverse_document(&row.document)) }
     }
 
     fn is_empty(&self) -> bool {
@@ -100,14 +102,6 @@ impl RowPatch<XlsxXmlPart> for XlsxXmlPartDiff {
     }
 }
 
-fn apply_xml_parts(items: &mut Vec<XlsxXmlPart>, diff: &XlsxXmlPartsDelta, capability: protocol::ApplyCapability) -> MutationApplyResult<()> {
-    *items = diff.commit_onto(items, capability)?;
-    Ok(())
-}
-
-fn rewind_xml_parts(base: &Vec<XlsxXmlPart>, diff: &XlsxXmlPartsDelta) -> XlsxXmlPartsDelta {
-    diff.inverse(base)
-}
 /// 🔢️ `(advertised, actual)`: the `uniqueCount` a shared strings table (`sst` root) advertises and the number of `si` entries it holds; `None` for any other part and for a
 /// table that advertises no readable count.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -127,17 +121,12 @@ fn shared_string_counts(part: &XlsxXmlPart) -> Option<(usize, usize)> {
 /// 🧮️ The central applier's derived-data rule: a shared strings table whose advertised `uniqueCount` matched its entries before the diff keeps matching after it. The count is
 /// never written by a leaf diff -- every kind that adds or removes an entry leaves it to this rule -- and a table that already disagreed with itself is left untouched.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn refresh_unique_counts(next: &mut Vec<XlsxXmlPart>, base: &[XlsxXmlPart], diff: &XlsxXmlPartsDelta) {
-    for modification in &diff.modified {
-        if !base.iter().find(|part| part.path == modification.id).and_then(shared_string_counts).is_some_and(|(advertised, actual)| advertised == actual) {
-            continue;
-        }
-        let Some(part) = next.iter_mut().find(|part| part.path == modification.id) else { continue };
-        let Some((_, actual)) = shared_string_counts(part) else { continue };
-        if let Some(XmlNode::Element { attrs, .. }) = part.document.root.as_mut() {
-            if let Some(attr) = attrs.iter_mut().find(|attr| attr.name == "uniqueCount") {
-                attr.value = actual.to_string();
-            }
+fn refresh_unique_count(base: &XlsxXmlPart, next: &mut XlsxXmlPart) {
+    if !shared_string_counts(base).is_some_and(|(advertised, actual)| advertised == actual) { return; }
+    let Some((_, actual)) = shared_string_counts(next) else { return };
+    if let Some(XmlNode::Element { attrs, .. }) = next.document.root.as_mut() {
+        if let Some(attr) = attrs.iter_mut().find(|attr| attr.name == "uniqueCount") {
+            attr.value = actual.to_string();
         }
     }
 }
@@ -159,17 +148,31 @@ impl protocol::ColdMutationDiff<XlsxSnapshot> for XlsxDiff {
     }
 
     fn apply(&self, unpublished: &mut XlsxSnapshot, capability: protocol::ApplyCapability) -> MutationApplyResult<()> {
-        let base = &*unpublished;
-        let mut next = base.clone();
-        if let Some(d) = &self.opc {
-            d.commit_into(&mut next.opc, capability).map_err(|error| error.under(["opc"]))?;
+        let opc = self.opc.as_ref().map(|diff| {
+            let mut next = unpublished.opc.clone();
+            diff.commit_into(&mut next, capability).map_err(|error| error.under(["opc"]))?;
+            Ok::<_, MutationApplyError>(next)
+        }).transpose()?;
+        let (parts, mut sparse) = if let Some(diff) = &self.xml_parts {
+            let apply = |error: MutationApplyError| error.under(["xmlParts"]);
+            if let Some(rows) = diff.stage_modifications(&unpublished.xml_parts, capability).map_err(apply)? { (None, rows) }
+            else {
+                let mut next = diff.commit_onto(&unpublished.xml_parts, capability).map_err(apply)?;
+                for change in &diff.modified {
+                    if let (Some(base), Some(part)) = (unpublished.xml_parts.iter().find(|p| p.path == change.id), next.iter_mut().find(|p| p.path == change.id)) { refresh_unique_count(base, part); }
+                }
+                (Some(next), Vec::new())
+            }
+        } else { (None, Vec::new()) };
+        for (index, part) in &mut sparse { refresh_unique_count(&unpublished.xml_parts[*index], part); std::mem::swap(&mut unpublished.xml_parts[*index], part); }
+        let previous_opc = opc.map(|next| std::mem::replace(&mut unpublished.opc, next));
+        let previous_parts = parts.map(|next| std::mem::replace(&mut unpublished.xml_parts, next));
+        if let Err(error) = unpublished.validate_authority() {
+            if let Some(opc) = previous_opc { unpublished.opc = opc; }
+            if let Some(parts) = previous_parts { unpublished.xml_parts = parts; }
+            for (index, part) in &mut sparse { std::mem::swap(&mut unpublished.xml_parts[*index], part); }
+            return Err(MutationApplyError::new("mutation.apply.invalid-snapshot", error.to_string()));
         }
-        if let Some(diff) = &self.xml_parts {
-            apply_xml_parts(&mut next.xml_parts, diff, capability).map_err(|error| error.under(["xmlParts"]))?;
-            refresh_unique_counts(&mut next.xml_parts, &base.xml_parts, diff);
-        }
-        next.validate_authority().map_err(|error| MutationApplyError::new("mutation.apply.invalid-snapshot", error.to_string()))?;
-        *unpublished = next;
         Ok(())
     }
 }
@@ -184,7 +187,7 @@ impl DiffAlgebra<XlsxSnapshot> for XlsxDiff {
 
 impl protocol::ColdDiffAlgebra<XlsxSnapshot> for XlsxDiff {
     fn inverse(&self, base: &XlsxSnapshot) -> Self {
-        XlsxDiff { opc: self.opc.as_ref().map(|d| d.rewind(&base.opc)), xml_parts: self.xml_parts.as_ref().map(|diff| rewind_xml_parts(&base.xml_parts, diff)) }
+        XlsxDiff { opc: self.opc.as_ref().map(|d| d.rewind(&base.opc)), xml_parts: self.xml_parts.as_ref().map(|diff| diff.inverse(&base.xml_parts)) }
     }
 }
 //#endregion 🔖️DiffAlgebra

@@ -50,3 +50,16 @@ test("the live case: one path moved, no owner forgotten, a heap of 2351 MB stays
  expect(sliceRecycleDecisionV1({environment,heapBytes:2195*MiB,kept:1340,evicted:33})).toBeUndefined();
  expect(sliceRecycleDecisionV1({environment,heapBytes:Math.ceil(policy.heapMegabytes*policy.ceilingBasisPoints/10000+1)*MiB,kept:1373,evicted:0})).toBeDefined();
 });
+
+test("the live case of the stalled read: a fresh worker that is not smaller than the one it replaced stays, one that shrank by the declared share may hand over again (SQL oracle)",()=>{
+ const db=new Database(":memory:");
+ db.run("create table policy(limit_mb integer,futile integer)");db.run("insert into policy values(?,?)",[policy.heapMegabytes,policy.futileBasisPoints]);
+ for(const previous of[2494,2962,3025])for(const heap of[2049,2200,2494,2962,3025,3564,9000]){
+  const carried={recycles:1,round:4,passes:2,owners:1035,heapMegabytes:previous},state={...environment,...sliceRecycleEnvironmentV1(carried)};
+  const oracle=db.query("select case when ?1<=limit_mb then 0 when ?1*10000>=?2*futile then 0 else 1 end as recycle from policy").get(heap,previous) as {recycle:number};
+  expect(sliceRecycleDecisionV1({environment:state,heapBytes:heap*MiB,kept:0,evicted:0})!==undefined).toBe(oracle.recycle===1);
+ }
+ expect(sliceRecycleDecisionV1({environment:{...environment,...sliceRecycleEnvironmentV1({recycles:1,round:4,passes:2,owners:1035,heapMegabytes:2962})},heapBytes:3025*MiB,kept:0,evicted:0})).toBeUndefined();
+ expect(sliceRecycleDecisionV1({environment:{...environment,...sliceRecycleEnvironmentV1({recycles:1,round:4,passes:2,owners:1035,heapMegabytes:3564})},heapBytes:2962*MiB,kept:0,evicted:0})).toBeDefined();
+ expect(sliceRecycleDecisionV1({environment,heapBytes:3000*MiB,kept:0,evicted:0})).toBeDefined();
+});

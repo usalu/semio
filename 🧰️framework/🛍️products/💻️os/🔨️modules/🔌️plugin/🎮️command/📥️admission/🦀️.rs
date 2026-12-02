@@ -160,7 +160,7 @@ impl ToolLatestWinsRegistry {
     fn retire_scope(&mut self,scope:ToolLatestWinsScope){assert!(self.retired_scope.is_none(),"one original latest scope frontier");*self.retired_scope=Some(scope);}
     pub fn retirement_step(&mut self,step:semio_framework_value_ordered::ordered::RetirementStep<ToolLatestWinsScope>)->Result<RetainedCloneStep,Fault>{
         use semio_framework_value_ordered::ordered::RetirementStep;
-        Ok(match step{RetirementStep::Blocked=>RetainedCloneStep::Progress(Default::default()),RetirementStep::Progress{released_items,released_bytes}=>RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:released_items,released_bytes,..Default::default()}),RetirementStep::ProcessedBytes(copied_bytes)=>RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes,..Default::default()}),RetirementStep::OwnedValue(scope)=>{self.retire_scope(scope);RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})},RetirementStep::Failure(error)=>return Err(refused(&error)),RetirementStep::Complete=>RetainedCloneStep::Progress(Default::default())})
+        Ok(match step{RetirementStep::Blocked=>RetainedCloneStep::Progress(Default::default()),RetirementStep::Progress{released_items,released_bytes}=>RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:released_items,released_bytes,..Default::default()}),RetirementStep::ProcessedBytes(_)=>RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}),RetirementStep::OwnedValue(scope)=>{self.retire_scope(scope);RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})},RetirementStep::Failure(error)=>return Err(refused(&error)),RetirementStep::Complete=>RetainedCloneStep::Progress(Default::default())})
     }
     /// 📏️ Quotes the exact next [`Self::advance`] turn, one original owner at a time in the same order.
     pub fn advance_demands(&self)->Result<RetirementDemand,ValueError>{
@@ -273,6 +273,8 @@ pub struct PendingLatestWinsCommand<A: ArtifactApp> {
 }
 
 impl<A: ArtifactApp> PendingLatestWinsCommand<A> {
+    /// 🚦️ Whether this command is ordinary: it declares no latest-wins target, so it is neither superseded by a newer one nor a gesture stream.
+    pub fn ordinary(&self)->bool{match(&self.admission,&*self.command){(Some(AdmittedToolCommand{proof:QualifiedToolProof::AppOwned(registration),..}),Some(command))=>(registration.latest_wins_target)(command.as_ref()).is_none(),_=>false}}
     pub fn metadata(&self)->Result<&ActionMeta,ValueError>{self.meta.as_ref().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"pending command lost its original metadata"))}
     pub fn validate_original(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if !self.source_identity.matches(cx)||cx.native_receiving_identity()!=Some(self.original_decoder){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"pending command requires its original receiving continuation").into())}if let Some(caller)=self.original_caller.as_ref(){caller.validate_retirement_context(cx)?}Ok(())}
     /// 🪪️ Admits the exact view alias the command context will consume.

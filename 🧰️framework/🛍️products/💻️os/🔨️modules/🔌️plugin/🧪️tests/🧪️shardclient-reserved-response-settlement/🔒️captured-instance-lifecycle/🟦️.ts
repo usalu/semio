@@ -25,6 +25,23 @@ export function registerCapturedInstanceLifecycleTests(kit: ShardClientSettlemen
       await answer(worker, lease.acknowledge(captured, BUDGET));
       return captured;
     }
+    it("sends an admitted close and exact acknowledgement once while polling pending receipts", async () => {
+      const { client, workers } = harness(1); const worker = workers[0]!; const lease = await activateCaptured(client, worker);
+      const captured = await openCaptured(worker, lease); const close = lease.beginClose();
+      const refused = lease.close(BUDGET); const rejected = afterSettle(refused, () => expect(refused).rejects.toThrow("actor-lifecycle.turn-not-admitted"));
+      worker.deliver({ kind: "result", requestId: (worker.sent.at(-1) as { requestId: string }).requestId, ok: true, value: { status: { tag: "faulted" } } }); await rejected;
+      const start = worker.sent.length; await answer(worker, lease.close(BUDGET)); await answer(worker, lease.close(BUDGET));
+      const accepted: ActorInstanceLifecycleReceipt = { kind: "accepted", lifetime: captured.lifetime, requestSequence: close.requestSequence, closeGeneration: 41n };
+      await answer(worker, lease.close(BUDGET), accepted); expect(lease.pendingReceipt).toEqual(accepted);
+      const refusedAck = lease.acknowledge(accepted, BUDGET); const rejectedAck = afterSettle(refusedAck, () => expect(refusedAck).rejects.toThrow("actor-lifecycle.ack-not-admitted"));
+      worker.deliver({ kind: "result", requestId: (worker.sent.at(-1) as { requestId: string }).requestId, ok: true, value: { status: { tag: "faulted" } } }); await rejectedAck;
+      await answer(worker, lease.acknowledge(accepted, BUDGET), accepted); await answer(worker, lease.acknowledge(accepted, BUDGET), accepted);
+      const retired: ActorInstanceLifecycleReceipt = { ...accepted, kind: "retired" }; await answer(worker, lease.acknowledge(accepted, BUDGET), retired);
+      expect(lease.pendingReceipt).toEqual(retired);
+      const events = worker.sent.slice(start).map(value => (value as { events?: ShardEventEnvelope[] }).events?.map(event => event.kind));
+      expect(events).toEqual([["instance-close"], [], [], ["instance-lifecycle-ack"], ["instance-lifecycle-ack"], [], []]);
+      client.disposeAll();
+    });
     it("joins canonical captured accepted retired and exact ACK with host retirement", async () => {
       const { readFileSync } = await import("node:fs");
       const { default: Ajv } = await import("ajv");

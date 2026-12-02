@@ -29,6 +29,8 @@ semio-hub-inference-runtime-contract = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
 semio-framework-async = { workspace = true }
 semio-framework-job = { workspace = true }
+semio-framework-job-headless = { path = "../../../../../../🧰️framework/🔨️modules/🧵️job/🏃️headless/📦️packages/🦀️rust" }
+semio-framework-job-native-decode = { path = "../../../../../../🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }
 semio-hub-inference-binding = { workspace = true }
 protocol = { path = "../../../../../../🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
 directory = { path = "../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", package = "semio-os-kernel" }
@@ -36,3 +38,4 @@ db = { path = "../../../../../../🧰️framework/🛍️products/💻️os/🔨
 pack = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }

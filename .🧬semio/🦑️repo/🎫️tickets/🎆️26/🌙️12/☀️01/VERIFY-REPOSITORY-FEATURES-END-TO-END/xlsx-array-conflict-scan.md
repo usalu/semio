@@ -1,0 +1,7 @@
+# XLSX Array Conflict Scan
+
+Canonical CreateArrayFormula now drains a reusable indexed rectangle scan for merged ranges, existing arrays and occupied cells, preserving the original order of parsing and the three distinct refusal messages. Styled physical cells remain occupied because the same worksheet cell enumeration feeds the scan; sparse absent cells remain vacant. The comparison is inclusive at all boundaries and each candidate consumes one work unit. The caller must retain an unchanged target and indexed candidate source across turns.
+
+Pinned nightly rustc tests passed zero grant, inclusive edges, empty source, resumed terminal state and 10,000 single-work turns. Six language-neutral cases in xlsx-rectangle-overlap-cases.json passed independently against OpenPyXL 3.1.5 CellRange.isdisjoint and the compiled cursor using one-unit turns. The extracted inventory module and this child compiled together against lightweight stubs. Focused repo limits: 3868/4000 active mutation lines, no exceeded limit. Existing typed mutation fixtures remain intact; a full dependency-graph build has not run.
+
+The original merged-cell, array-group and cell discovery routines still construct their complete collections synchronously before each scan, and the Store still uses cold publication. This work bounds only the indexed overlap comparisons and does not establish a bounded end-to-end array mutation.

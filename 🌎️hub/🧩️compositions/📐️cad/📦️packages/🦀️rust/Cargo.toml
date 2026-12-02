@@ -52,3 +52,4 @@ serde.workspace = true
 serde_json.workspace = true
 semio-framework-async-macros = { path = "../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
 semio-plugin-identity = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪪️identity/📦️packages/🦀️rust" }
+semio-s-artifact-cad-cad-editor-fixture-dispatch = { path = "../../../../../✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🎮️dispatch/📦️packages/🦀️rust" }

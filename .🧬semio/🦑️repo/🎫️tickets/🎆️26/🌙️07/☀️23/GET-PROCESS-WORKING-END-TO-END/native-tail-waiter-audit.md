@@ -1,0 +1,7 @@
+# Native Tail Waiter Audit
+
+The parked coordinator 83593 has already had its Process3D workspace child cancelled while waiting for capacity. On resumption it records that terminal and advances to descriptor regeneration; the later Process3D workspace run is therefore not a duplicate successful run. The downstream Hub, archive and workspace waiters advance on terminal status file existence, not success; inspect each recorded exit before accepting coverage.
+
+The queued archive stall waiter 69846 referenced a nonexistent `🔌️plugin/🏃️runtime/...` manifest. The live crate is `🔌️plugin/⚛️reactor/🏃️runtime/📦️instances/📦️packages/🦀️rust`. Before its prerequisite completed and before admission, the census waiter 68819 was stopped, the old waiter terminated, and the corrected `native-archive-stall-funded.sh` was started as PID 38708. No original terminal marker was emitted; the existing claim retains the old PID and the replacement PID has its own generated receipt. After confirming the replacement was waiting and the marker absent, the census waiter was resumed. No Cargo work was started.
+
+The pages crate mounts exactly five `result_publication::tests` cases; the tests-10 census crate includes the named census law. The runtime-instances crate contains both stall tests; the pinned nightly libtest accepts multiple filters. Script syntax was checked with `zsh -n`. Completion, actual source equivalence, and test success remain to be verified when the native chain is allowed to run.

@@ -49,6 +49,119 @@
           "simplified": {"en": "Bracket and strut merged into one boomerang with a pierced eye; luminaire housing, gear tray and glass merged into saucer and lens; the shadow of the mast is one halftone strip.", "de": "Ausleger und Strebe zu einem Bumerang mit Auge verschmolzen; Leuchtengehäuse, Geräteträger und Glas zu Untertasse und Linse; der Mastschatten ist ein Rasterstreifen."},
           "omitted": {"en": "Service door, anchor bolts, cable entry and fixing screws.", "de": "Wartungstür, Ankerbolzen, Kabeleinführung und Befestigungsschrauben."}
         }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"id": "plinth", "bone": "foundation", "role": "detail", "z": 1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.25, 0.0], [0.25, 0.0], [0.17, 0.15], [-0.17, 0.15]], "closed": true},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[0.0, 0.12], [0.0, -0.12], [5.78, -0.042], [5.78, 0.042]], "closed": true},
+            {"id": "pole-sleeve", "bone": "pole", "role": "body", "z": 2.2, "filled": true, "tone": 0.1, "swatch": "brown-black", "kind": "poly", "points": [[0.0, 0.124], [0.0, -0.124], [0.88, -0.111], [0.88, 0.111]], "closed": true},
+            {"id": "pole-band", "bone": "pole", "role": "body", "z": 2.3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.88, 0.114], [0.88, -0.114], [1.06, -0.111], [1.06, 0.111]], "closed": true},
+            {"id": "finial", "bone": "pole", "role": "body", "z": 2.4, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[5.81, -0.07], [5.8404, -0.0631], [5.8647, -0.0436], [5.8782, -0.0156], [5.8782, 0.0156], [5.8647, 0.0436], [5.8404, 0.0631], [5.81, 0.07], [5.7796, 0.0631], [5.7553, 0.0436], [5.7418, 0.0156], [5.7418, -0.0156], [5.7553, -0.0436], [5.7796, -0.0631]], "closed": true},
+            {"id": "arm-boomerang", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[-0.03, -0.47], [0.1, -0.4435], [0.2312, -0.4001], [0.3612, -0.3426], [0.4876, -0.2736], [0.6078, -0.1959], [0.7194, -0.1121], [0.82, -0.025], [0.82, 0.045], [0.82, 0.045], [0.6989, 0.0399], [0.5763, 0.0279], [0.4529, 0.0079], [0.3297, -0.0216], [0.2076, -0.0619], [0.0874, -0.1143], [-0.03, -0.18]], "closed": true},
+            {"id": "arm-eye", "bone": "arm", "role": "detail", "z": 3.1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[0.205, -0.28], [0.1945, -0.2477], [0.167, -0.2277], [0.133, -0.2277], [0.1055, -0.2477], [0.095, -0.28], [0.1055, -0.3123], [0.133, -0.3323], [0.167, -0.3323], [0.1945, -0.3123]], "closed": true},
+            {"id": "head-saucer", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[-0.03, 0.0], [0.0176, 0.023], [0.0817, 0.0394], [0.1569, 0.0492], [0.2375, 0.0525], [0.3181, 0.0492], [0.3933, 0.0394], [0.4574, 0.023], [0.505, 0.0], [0.45, -0.025], [0.025, -0.025]], "closed": true},
+            {"id": "head-lens", "bone": "head", "role": "detail", "z": 4.1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[0.08, -0.025], [0.4, -0.025], [0.4, -0.025], [0.3466, -0.0418], [0.2773, -0.0502], [0.2027, -0.0502], [0.1334, -0.0418]], "closed": true}
+          ],
+          "front": [
+            {"id": "plinth", "bone": "foundation", "role": "detail", "z": 1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.25, 0.0], [0.25, 0.0], [0.17, 0.15], [-0.17, 0.15]], "closed": true},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[-0.12, 0.12], [0.12, 0.12], [0.042, 5.9], [-0.042, 5.9]], "closed": true},
+            {"id": "pole-sleeve", "bone": "pole", "role": "body", "z": 2.2, "filled": true, "tone": 0.1, "swatch": "brown-black", "kind": "poly", "points": [[-0.124, 0.12], [0.124, 0.12], [0.111, 1.0], [-0.111, 1.0]], "closed": true},
+            {"id": "pole-band", "bone": "pole", "role": "body", "z": 2.3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[-0.114, 1.0], [0.114, 1.0], [0.111, 1.18], [-0.111, 1.18]], "closed": true},
+            {"id": "finial", "bone": "pole", "role": "body", "z": 2.4, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.07, 5.93], [0.0631, 5.9604], [0.0436, 5.9847], [0.0156, 5.9982], [-0.0156, 5.9982], [-0.0436, 5.9847], [-0.0631, 5.9604], [-0.07, 5.93], [-0.0631, 5.8996], [-0.0436, 5.8753], [-0.0156, 5.8618], [0.0156, 5.8618], [0.0436, 5.8753], [0.0631, 5.8996]], "closed": true},
+            {"id": "arm-boomerang", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[-0.05, 5.33], [0.05, 5.33], [0.05, 5.845], [-0.05, 5.845]], "closed": true},
+            {"id": "head-saucer", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[-0.137, 5.8], [-0.1137, 5.823], [-0.081, 5.8394], [-0.042, 5.8492], [0.0, 5.8525], [0.042, 5.8492], [0.081, 5.8394], [0.1137, 5.823], [0.137, 5.8], [0.105, 5.775], [-0.105, 5.775]], "closed": true},
+            {"id": "head-lens", "bone": "head", "role": "detail", "z": 4.1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.085, 5.775], [0.085, 5.775], [0.085, 5.775], [0.0572, 5.7582], [0.0201, 5.7498], [-0.0201, 5.7498], [-0.0572, 5.7582]], "closed": true}
+          ],
+          "plan": [
+            {"id": "plinth", "bone": "foundation", "role": "detail", "z": 1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.25, -0.2], [-0.2, -0.25], [0.2, -0.25], [0.25, -0.2], [0.25, 0.2], [0.2, 0.25], [-0.2, 0.25], [-0.25, 0.2]], "closed": true},
+            {"id": "pole-sleeve", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.1, "swatch": "brown-black", "kind": "poly", "points": [[0.124, 0.0], [0.1146, 0.0475], [0.0877, 0.0877], [0.0475, 0.1146], [0.0, 0.124], [-0.0475, 0.1146], [-0.0877, 0.0877], [-0.1146, 0.0475], [-0.124, 0.0], [-0.1146, -0.0475], [-0.0877, -0.0877], [-0.0475, -0.1146], [-0.0, -0.124], [0.0475, -0.1146], [0.0877, -0.0877], [0.1146, -0.0475]], "closed": true},
+            {"id": "arm-boomerang", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.0, -0.05], [0.82, -0.05], [0.82, 0.05], [0.0, 0.05]], "closed": true},
+            {"id": "finial", "bone": "pole", "role": "body", "z": 3.2, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.07, 0.0], [0.0631, 0.0304], [0.0436, 0.0547], [0.0156, 0.0682], [-0.0156, 0.0682], [-0.0436, 0.0547], [-0.0631, 0.0304], [-0.07, 0.0], [-0.0631, -0.0304], [-0.0436, -0.0547], [-0.0156, -0.0682], [0.0156, -0.0682], [0.0436, -0.0547], [0.0631, -0.0304]], "closed": true},
+            {"id": "head-saucer", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[1.225, 0.0], [1.2159, 0.0355], [1.1892, 0.0685], [1.1467, 0.0969], [1.0913, 0.1186], [1.0267, 0.1323], [0.9575, 0.137], [0.8883, 0.1323], [0.8238, 0.1186], [0.7683, 0.0969], [0.7258, 0.0685], [0.6991, 0.0355], [0.69, 0.0], [0.6991, -0.0355], [0.7258, -0.0685], [0.7683, -0.0969], [0.8237, -0.1186], [0.8883, -0.1323], [0.9575, -0.137], [1.0267, -0.1323], [1.0913, -0.1186], [1.1467, -0.0969], [1.1892, -0.0685], [1.2159, -0.0355]], "closed": true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Atomic street lamp as a poster cut-out: needle mast with a dark sleeve and a mustard band, boomerang bracket with its eye, saucer lantern with a lens.", "de": "Atomzeitalter-Strassenleuchte als Plakatschnitt: Nadelmast mit dunkler Hülse und senfgelbem Band, Bumerang-Ausleger mit Auge, Untertassenleuchte mit Linse."},
+          "proportions": {"en": "Height 6 m, outreach 1.225 m and plinth 0.5 m as measured; the mast tapers from 240 mm to 84 mm, 2.4 to 0.8 mm on paper.", "de": "Höhe 6 m, Ausladung 1,225 m und Sockel 0,5 m wie gemessen; der Mast verjüngt sich von 240 auf 84 mm, 2,4 bis 0,8 mm auf dem Papier."},
+          "simplified": {"en": "Against 1:50: the plinth is one trapezoid, the saucer one arc and an oval in plan, the bracket is a plain bar from the front; every ink is printed solid: no part is 3 mm thick on paper.", "de": "Gegenüber 1:50: der Sockel ist ein Trapez, die Untertasse ein Bogen und im Grundriss ein Oval, der Ausleger von vorn ein einfacher Stab; jede Farbe ist im Vollton gedruckt: kein Teil ist auf dem Papier 3 mm dick."},
+          "omitted": {"en": "The halftone shadow strip of the mast and the crest stroke of the plan; service door, bolts and screws.", "de": "Der Rasterschattenstreifen des Masts und der Kammstrich des Grundrisses; Wartungstür, Bolzen und Schrauben."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "plinth", "bone": "foundation", "role": "detail", "z": 1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.25, 0.0], [0.25, 0.0], [0.18, 0.15], [-0.18, 0.15]], "closed": true},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[0.0, 0.12], [0.0, -0.12], [5.78, -0.044], [5.78, 0.044]], "closed": true},
+            {"id": "pole-collar", "bone": "pole", "role": "body", "z": 2.2, "filled": true, "tone": 0.1, "swatch": "brown-black", "kind": "poly", "points": [[0.0, 0.128], [0.0, -0.128], [1.03, -0.112], [1.03, 0.112]], "closed": true},
+            {"id": "finial", "bone": "pole", "role": "body", "z": 2.4, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[5.8, -0.08], [5.847, -0.0647], [5.8761, -0.0247], [5.8761, 0.0247], [5.847, 0.0647], [5.8, 0.08], [5.753, 0.0647], [5.7239, 0.0247], [5.7239, -0.0247], [5.753, -0.0647]], "closed": true},
+            {"id": "arm-boomerang", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[-0.03, -0.48], [0.33, -0.37], [0.62, -0.2], [0.82, -0.03], [0.82, 0.045], [0.5, 0.03], [0.2, -0.04], [-0.03, -0.17]], "closed": true},
+            {"id": "head-saucer", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[-0.03, 0.0], [0.0573, 0.036], [0.1742, 0.054], [0.3008, 0.054], [0.4177, 0.036], [0.505, 0.0], [0.44, -0.03], [0.035, -0.03]], "closed": true},
+            {"id": "head-lens", "bone": "head", "role": "detail", "z": 4.1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[0.08, -0.03], [0.4, -0.03], [0.32, -0.075], [0.16, -0.075]], "closed": true}
+          ],
+          "front": [
+            {"id": "plinth", "bone": "foundation", "role": "detail", "z": 1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.25, 0.0], [0.25, 0.0], [0.18, 0.15], [-0.18, 0.15]], "closed": true},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[-0.12, 0.12], [0.12, 0.12], [0.044, 5.9], [-0.044, 5.9]], "closed": true},
+            {"id": "pole-collar", "bone": "pole", "role": "body", "z": 2.2, "filled": true, "tone": 0.1, "swatch": "brown-black", "kind": "poly", "points": [[-0.128, 0.12], [0.128, 0.12], [0.112, 1.15], [-0.112, 1.15]], "closed": true},
+            {"id": "finial", "bone": "pole", "role": "body", "z": 2.4, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.08, 5.92], [0.0647, 5.967], [0.0247, 5.9961], [-0.0247, 5.9961], [-0.0647, 5.967], [-0.08, 5.92], [-0.0647, 5.873], [-0.0247, 5.8439], [0.0247, 5.8439], [0.0647, 5.873]], "closed": true},
+            {"id": "arm-boomerang", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[-0.055, 5.32], [0.055, 5.32], [0.055, 5.845], [-0.055, 5.845]], "closed": true},
+            {"id": "head-saucer", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[-0.14, 5.8], [-0.0965, 5.836], [-0.0342, 5.854], [0.0342, 5.854], [0.0965, 5.836], [0.14, 5.8], [0.105, 5.77], [-0.105, 5.77]], "closed": true},
+            {"id": "head-lens", "bone": "head", "role": "detail", "z": 4.1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.085, 5.77], [0.085, 5.77], [0.05, 5.725], [-0.05, 5.725]], "closed": true}
+          ],
+          "plan": [
+            {"id": "plinth", "bone": "foundation", "role": "detail", "z": 1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.25, -0.19], [-0.19, -0.25], [0.19, -0.25], [0.25, -0.19], [0.25, 0.19], [0.19, 0.25], [-0.19, 0.25], [-0.25, 0.19]], "closed": true},
+            {"id": "pole-collar", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.1, "swatch": "brown-black", "kind": "poly", "points": [[0.128, 0.0], [0.1109, 0.064], [0.064, 0.1109], [0.0, 0.128], [-0.064, 0.1109], [-0.1109, 0.064], [-0.128, 0.0], [-0.1109, -0.064], [-0.064, -0.1109], [-0.0, -0.128], [0.064, -0.1109], [0.1109, -0.064]], "closed": true},
+            {"id": "arm-boomerang", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.0, -0.055], [0.82, -0.055], [0.82, 0.055], [0.0, 0.055]], "closed": true},
+            {"id": "finial", "bone": "pole", "role": "body", "z": 3.2, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.08, 0.0], [0.0647, 0.047], [0.0247, 0.0761], [-0.0247, 0.0761], [-0.0647, 0.047], [-0.08, 0.0], [-0.0647, -0.047], [-0.0247, -0.0761], [0.0247, -0.0761], [0.0647, -0.047]], "closed": true},
+            {"id": "head-saucer", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[1.225, 0.0], [1.2046, 0.0536], [1.1467, 0.099], [1.0599, 0.1293], [0.9575, 0.14], [0.8551, 0.1293], [0.7683, 0.099], [0.7104, 0.0536], [0.69, 0.0], [0.7104, -0.0536], [0.7683, -0.099], [0.8551, -0.1293], [0.9575, -0.14], [1.0599, -0.1293], [1.1467, -0.099], [1.2046, -0.0536]], "closed": true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Atomic street lamp as a stencil: needle mast with one dark collar, a mustard boomerang and finial, a teal saucer with a cream lens.", "de": "Atomzeitalter-Strassenleuchte als Schablone: Nadelmast mit einer dunklen Manschette, senfgelber Bumerang und Kugel, petrolfarbene Untertasse mit cremefarbener Linse."},
+          "proportions": {"en": "Height 6 m, outreach and plinth as measured; the mast is 240 to 88 mm (1.2 to 0.44 mm on paper), the finial 160 mm so it prints as a dot of 0.8 mm.", "de": "Höhe 6 m, Ausladung und Sockel wie gemessen; der Mast misst 240 bis 88 mm (1,2 bis 0,44 mm auf dem Papier), die Kugel 160 mm, damit sie als Punkt von 0,8 mm druckt."},
+          "simplified": {"en": "Against 1:100: sleeve and mustard band merged into one brown-black collar, the boomerang is eight straight cuts without its eye, the lens is a flat trapezoid; every ink is printed solid.", "de": "Gegenüber 1:100: Hülse und senfgelbes Band zu einer braunschwarzen Manschette verschmolzen, der Bumerang besteht aus acht geraden Schnitten ohne Auge, die Linse ist ein flaches Trapez; jede Farbe ist im Vollton gedruckt."},
+          "omitted": {"en": "The eye of the bracket, the mustard band, every halftone; service door, bolts and screws.", "de": "Das Auge des Auslegers, das senfgelbe Band, jeder Raster; Wartungstür, Bolzen und Schrauben."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "plinth", "bone": "foundation", "role": "detail", "z": 1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.25, 0.0], [0.25, 0.0], [0.2, 0.16], [-0.2, 0.16]], "closed": true},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[0.0, 0.125], [0.0, -0.125], [5.76, -0.05], [5.76, 0.05]], "closed": true},
+            {"id": "finial", "bone": "pole", "role": "body", "z": 2.4, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[5.78, -0.1], [5.8507, -0.0707], [5.88, -0.0], [5.8507, 0.0707], [5.78, 0.1], [5.7093, 0.0707], [5.68, 0.0], [5.7093, -0.0707]], "closed": true},
+            {"id": "arm-boomerang", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[-0.03, -0.5], [0.45, -0.3], [0.82, -0.04], [0.82, 0.05], [0.35, 0.0], [-0.03, -0.16]], "closed": true},
+            {"id": "head-saucer", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[-0.03, 0.0], [0.11, 0.075], [0.365, 0.075], [0.505, 0.0], [0.4, -0.06], [0.075, -0.06]], "closed": true}
+          ],
+          "front": [
+            {"id": "plinth", "bone": "foundation", "role": "detail", "z": 1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.25, 0.0], [0.25, 0.0], [0.2, 0.16], [-0.2, 0.16]], "closed": true},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[-0.125, 0.12], [0.125, 0.12], [0.05, 5.88], [-0.05, 5.88]], "closed": true},
+            {"id": "finial", "bone": "pole", "role": "body", "z": 2.4, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.1, 5.9], [0.0707, 5.9707], [0.0, 6.0], [-0.0707, 5.9707], [-0.1, 5.9], [-0.0707, 5.8293], [-0.0, 5.8], [0.0707, 5.8293]], "closed": true},
+            {"id": "arm-boomerang", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[-0.06, 5.3], [0.06, 5.3], [0.06, 5.85], [-0.06, 5.85]], "closed": true},
+            {"id": "head-saucer", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[-0.15, 5.8], [-0.08, 5.875], [0.08, 5.875], [0.15, 5.8], [0.09, 5.74], [-0.09, 5.74]], "closed": true}
+          ],
+          "plan": [
+            {"id": "plinth", "bone": "foundation", "role": "detail", "z": 1, "filled": true, "tone": 0.92, "swatch": "cream", "kind": "poly", "points": [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]], "closed": true},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[0.125, 0.0], [0.0884, 0.0884], [0.0, 0.125], [-0.0884, 0.0884], [-0.125, 0.0], [-0.0884, -0.0884], [-0.0, -0.125], [0.0884, -0.0884]], "closed": true},
+            {"id": "arm-boomerang", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.0, -0.06], [0.82, -0.06], [0.82, 0.06], [0.0, 0.06]], "closed": true},
+            {"id": "finial", "bone": "pole", "role": "body", "z": 3.2, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "kind": "poly", "points": [[0.1, 0.0], [0.0707, 0.0707], [0.0, 0.1], [-0.0707, 0.0707], [-0.1, 0.0], [-0.0707, -0.0707], [-0.0, -0.1], [0.0707, -0.0707]], "closed": true},
+            {"id": "head-saucer", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "kind": "poly", "points": [[1.225, 0.0], [1.1739, 0.0882], [1.0402, 0.1427], [0.8748, 0.1427], [0.7411, 0.0882], [0.69, 0.0], [0.7411, -0.0882], [0.8748, -0.1427], [1.0402, -0.1427], [1.1739, -0.0882]], "closed": true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Atomic street lamp as a pictogram of 12 mm: a teal needle on a cream foot, a mustard boomerang with a dot on top, a teal saucer.", "de": "Atomzeitalter-Strassenleuchte als Piktogramm von 12 mm: petrolfarbene Nadel auf cremefarbenem Fuss, senfgelber Bumerang mit Punkt obenauf, petrolfarbene Untertasse."},
+          "proportions": {"en": "Height 6 m, outreach and plinth as measured; the mast is drawn 250 to 100 mm (0.5 to 0.2 mm on paper), the finial 200 mm, the bracket 120 mm and the saucer 135 mm thick so they print.", "de": "Höhe 6 m, Ausladung und Sockel wie gemessen; der Mast ist 250 bis 100 mm stark gezeichnet (0,5 bis 0,2 mm auf dem Papier), die Kugel 200 mm, der Ausleger 120 mm und die Untertasse 135 mm dick, damit sie drucken."},
+          "simplified": {"en": "Against 1:200: collar and lens are gone into mast and saucer, the bracket is six cuts, the saucer a flat hexagon, the plinth a square in plan; three inks, all solid.", "de": "Gegenüber 1:200: Manschette und Linse sind in Mast und Untertasse aufgegangen, der Ausleger besteht aus sechs Schnitten, die Untertasse ist ein flaches Sechseck, der Sockel im Grundriss ein Quadrat; drei Farben, alle im Vollton."},
+          "omitted": {"en": "Collar, lens, eye, every halftone and every fitting.", "de": "Manschette, Linse, Auge, jeder Raster und jedes Beschlagteil."}
+        }
       }
     },
     "volumes": {
@@ -71,6 +184,62 @@
           "proportions": {"en": "Height 6 m, outreach and plinth as in the drawing; the mast tapers from 240 mm at the plinth to 84 mm under the finial ball; the saucer is an oval of 535 by 274 mm.", "de": "Höhe 6 m, Ausladung und Sockel wie in der Zeichnung; der Mast verjüngt sich von 240 mm am Sockel auf 84 mm unter der Kugel; die Untertasse ist ein Oval von 535 auf 274 mm."},
           "simplified": {"en": "The bracket is one flat plate 104 mm thick with a real hole; the saucer is one turned oval body instead of the drop of the plan; sleeve and band are turned collars on the mast.", "de": "Der Ausleger ist eine ebene, 104 mm dicke Platte mit echtem Loch; die Untertasse ein gedrechselter ovaler Körper statt des Tropfens im Grundriss; Hülse und Band sind gedrechselte Manschetten am Mast."},
           "omitted": {"en": "The halftone shadow strip of the mast and the crest stroke of the plan (print effects), service door, anchor bolts and screws.", "de": "Der Rasterschattenstreifen des Masts und der Kammstrich des Grundrisses (Druckeffekte), Wartungstür, Ankerbolzen und Schrauben."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "plinth", "kind": "extrude", "bone": "foundation", "material": "concrete", "role": "detail", "tone": 0.92, "swatch": "cream", "profile": [[-0.2, -0.25], [-0.25, -0.2], [-0.25, 0.2], [-0.2, 0.25], [0.2, 0.25], [0.25, 0.2], [0.25, -0.2], [0.2, -0.25]], "plane": "zx", "from": 0.0, "to": 0.15, "taperTo": [1, 0.68]},
+          {"id": "pole", "kind": "revolve", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.4, "swatch": "teal-flat", "profile": [[0.0, 0.0], [0.0, 0.12], [5.78, 0.042], [5.78, 0.0]], "axis": [1, 0, 0], "origin": [0, 0, 0]},
+          {"id": "pole-sleeve", "kind": "revolve", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.1, "swatch": "brown-black", "profile": [[0.0, 0.0], [0.0, 0.124], [0.88, 0.111], [0.88, 0.0]], "axis": [1, 0, 0], "origin": [0, 0, 0]},
+          {"id": "pole-band", "kind": "revolve", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.68, "swatch": "mustard-flat", "profile": [[0.88, 0.0], [0.88, 0.114], [1.06, 0.111], [1.06, 0.0]], "axis": [1, 0, 0], "origin": [0, 0, 0]},
+          {"id": "finial", "kind": "ellipsoid", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.68, "swatch": "mustard-flat", "radii": [0.07, 0.07, 0.07], "transform": {"rotation": [0.0, 0.0, -0.707107, 0.707107], "translation": [5.81, 0.0, 0.0]}},
+          {"id": "arm-boomerang", "kind": "extrude", "bone": "arm", "material": "aluminium-anodised", "role": "body", "tone": 0.68, "swatch": "mustard-flat", "profile": [[-0.03, 5.33], [0.1, 5.35649], [0.23122, 5.39985], [0.36122, 5.45739], [0.48755, 5.52638], [0.60776, 5.60413], [0.71939, 5.6879], [0.82, 5.775], [0.82, 5.845], [0.69892, 5.83988], [0.57627, 5.82794], [0.45292, 5.80787], [0.32974, 5.77835], [0.20761, 5.73808], [0.08741, 5.68573], [-0.03, 5.62]], "plane": "xy", "from": -0.05, "to": 0.05, "holes": [[[0.205, 5.52], [0.19763, 5.5475], [0.1775, 5.56763], [0.15, 5.575], [0.1225, 5.56763], [0.10237, 5.5475], [0.095, 5.52], [0.10237, 5.4925], [0.1225, 5.47237], [0.15, 5.465], [0.1775, 5.47237], [0.19763, 5.4925]]], "transform": {"translation": [0.0, -5.8, 0.0]}},
+          {"id": "head-saucer", "kind": "revolve", "bone": "head", "material": "aluminium-anodised", "role": "body", "tone": 0.4, "swatch": "teal-flat", "profile": [[0.0, 0.0], [0.0, 0.105], [0.025, 0.137], [0.06, 0.105], [0.085, 0.05], [0.094, 0.0]], "axis": [0, 1, 0], "origin": [0.2375, -0.025, 0], "lateralScale": 1.953},
+          {"id": "head-lens", "kind": "ellipsoid", "bone": "head", "material": "polycarbonate", "role": "detail", "tone": 0.92, "swatch": "cream", "radii": [0.16, 0.034, 0.085], "transform": {"translation": [0.24, -0.024, 0.0]}}
+        ],
+        "decisions": {
+          "essence": {"en": "The poster lamp in the round: turned needle mast with sleeve and band, a boomerang plate with a real eye, a turned saucer with a lens underneath.", "de": "Die Plakatleuchte als Körper: gedrechselter Nadelmast mit Hülse und Band, Bumerangplatte mit echtem Auge, gedrechselte Untertasse mit Linse an der Unterseite."},
+          "proportions": {"en": "Height 6 m, outreach and plinth as in the drawing of 1:100; mast 240 to 84 mm; saucer an oval of 535 by 274 mm.", "de": "Höhe 6 m, Ausladung und Sockel wie in der Zeichnung 1:100; Mast 240 bis 84 mm; die Untertasse ein Oval von 535 auf 274 mm."},
+          "simplified": {"en": "Against 1:50: the plinth is one frustum instead of slab and cone, the saucer profile has six stations, the bracket is 100 mm thick.", "de": "Gegenüber 1:50: der Sockel ist ein Pyramidenstumpf statt Platte und Kegel, das Untertassenprofil hat sechs Stützpunkte, der Ausleger ist 100 mm dick."},
+          "omitted": {"en": "Print effects, service door, anchor bolts and screws.", "de": "Druckeffekte, Wartungstür, Ankerbolzen und Schrauben."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "plinth", "kind": "extrude", "bone": "foundation", "material": "concrete", "role": "detail", "tone": 0.92, "swatch": "cream", "profile": [[-0.19, -0.25], [-0.25, -0.19], [-0.25, 0.19], [-0.19, 0.25], [0.19, 0.25], [0.25, 0.19], [0.25, -0.19], [0.19, -0.25]], "plane": "zx", "from": 0.0, "to": 0.15, "taperTo": [1, 0.72]},
+          {"id": "pole", "kind": "revolve", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.4, "swatch": "teal-flat", "profile": [[0.0, 0.0], [0.0, 0.12], [5.78, 0.044], [5.78, 0.0]], "axis": [1, 0, 0], "origin": [0, 0, 0]},
+          {"id": "pole-collar", "kind": "revolve", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.1, "swatch": "brown-black", "profile": [[0.0, 0.0], [0.0, 0.128], [1.03, 0.112], [1.03, 0.0]], "axis": [1, 0, 0], "origin": [0, 0, 0]},
+          {"id": "finial", "kind": "ellipsoid", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.68, "swatch": "mustard-flat", "radii": [0.08, 0.08, 0.08], "transform": {"rotation": [0.0, 0.0, -0.707107, 0.707107], "translation": [5.8, 0.0, 0.0]}},
+          {"id": "arm-boomerang", "kind": "extrude", "bone": "arm", "material": "aluminium-anodised", "role": "body", "tone": 0.68, "swatch": "mustard-flat", "profile": [[-0.03, 5.32], [0.33, 5.43], [0.62, 5.6], [0.82, 5.77], [0.82, 5.845], [0.5, 5.83], [0.2, 5.76], [-0.03, 5.63]], "plane": "xy", "from": -0.055, "to": 0.055, "transform": {"translation": [0.0, -5.8, 0.0]}},
+          {"id": "head-saucer", "kind": "revolve", "bone": "head", "material": "aluminium-anodised", "role": "body", "tone": 0.4, "swatch": "teal-flat", "profile": [[0.0, 0.0], [0.0, 0.105], [0.03, 0.14], [0.075, 0.09], [0.105, 0.0]], "axis": [0, 1, 0], "origin": [0.2375, -0.03, 0], "lateralScale": 1.911},
+          {"id": "head-lens", "kind": "extrude", "bone": "head", "material": "polycarbonate", "role": "detail", "tone": 0.92, "swatch": "cream", "profile": [[0.8, 5.77], [1.12, 5.77], [1.04, 5.725], [0.88, 5.725]], "plane": "xy", "from": -0.085, "to": 0.085, "transform": {"translation": [-0.72, -5.8, 0.0]}}
+        ],
+        "decisions": {
+          "essence": {"en": "The stencil lamp in the round: a turned needle with one dark collar, a flat boomerang plate, a turned saucer on a lens block.", "de": "Die Schablonenleuchte als Körper: gedrechselte Nadel mit einer dunklen Manschette, ebene Bumerangplatte, gedrechselte Untertasse auf einem Linsenblock."},
+          "proportions": {"en": "Height 6 m, outreach and plinth as in the drawing of 1:200; mast 240 to 88 mm, finial ball 160 mm, bracket 110 mm thick.", "de": "Höhe 6 m, Ausladung und Sockel wie in der Zeichnung 1:200; Mast 240 bis 88 mm, Kugel 160 mm, Ausleger 110 mm dick."},
+          "simplified": {"en": "Against 1:100: one collar instead of sleeve and band, the bracket without its eye, the saucer profile with five stations, the lens a wedge-sided block.", "de": "Gegenüber 1:100: eine Manschette statt Hülse und Band, der Ausleger ohne Auge, das Untertassenprofil mit fünf Stützpunkten, die Linse ein Block mit schrägen Seiten."},
+          "omitted": {"en": "Print effects, the eye of the bracket, service door, bolts and screws.", "de": "Druckeffekte, das Auge des Auslegers, Wartungstür, Bolzen und Schrauben."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "plinth", "kind": "extrude", "bone": "foundation", "material": "concrete", "role": "detail", "tone": 0.92, "swatch": "cream", "profile": [[-0.25, -0.25], [-0.25, 0.25], [0.25, 0.25], [0.25, -0.25]], "plane": "zx", "from": 0.0, "to": 0.16, "taperTo": [1, 0.8]},
+          {"id": "pole", "kind": "revolve", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.4, "swatch": "teal-flat", "profile": [[0.0, 0.0], [0.0, 0.125], [5.76, 0.05], [5.76, 0.0]], "axis": [1, 0, 0], "origin": [0, 0, 0]},
+          {"id": "finial", "kind": "ellipsoid", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.68, "swatch": "mustard-flat", "radii": [0.1, 0.1, 0.1], "transform": {"rotation": [0.0, 0.0, -0.707107, 0.707107], "translation": [5.78, 0.0, 0.0]}},
+          {"id": "arm-boomerang", "kind": "extrude", "bone": "arm", "material": "aluminium-anodised", "role": "body", "tone": 0.68, "swatch": "mustard-flat", "profile": [[-0.03, 5.3], [0.45, 5.5], [0.82, 5.76], [0.82, 5.85], [0.35, 5.8], [-0.03, 5.64]], "plane": "xy", "from": -0.06, "to": 0.06, "transform": {"translation": [0.0, -5.8, 0.0]}},
+          {"id": "head-saucer", "kind": "revolve", "bone": "head", "material": "aluminium-anodised", "role": "body", "tone": 0.4, "swatch": "teal-flat", "profile": [[0.0, 0.0], [0.0, 0.09], [0.06, 0.15], [0.135, 0.08], [0.135, 0.0]], "axis": [0, 1, 0], "origin": [0.2375, -0.06, 0], "lateralScale": 1.783}
+        ],
+        "decisions": {
+          "essence": {"en": "The pictogram lamp in the round: a needle, a foot, a boomerang plate with a ball, a saucer; five solids.", "de": "Die Piktogrammleuchte als Körper: Nadel, Fuss, Bumerangplatte mit Kugel, Untertasse; fünf Körper."},
+          "proportions": {"en": "Height 6 m, outreach and plinth as in the drawing of 1:500; mast 250 to 100 mm, finial 200 mm, bracket 120 mm thick, saucer 535 by 300 by 135 mm.", "de": "Höhe 6 m, Ausladung und Sockel wie in der Zeichnung 1:500; Mast 250 bis 100 mm, Kugel 200 mm, Ausleger 120 mm dick, Untertasse 535 auf 300 auf 135 mm."},
+          "simplified": {"en": "Against 1:200: no collar and no lens; the saucer is a double cone, the plinth a square frustum.", "de": "Gegenüber 1:200: keine Manschette und keine Linse; die Untertasse ist ein Doppelkegel, der Sockel ein quadratischer Pyramidenstumpf."},
+          "omitted": {"en": "Collar, lens, eye and every fitting.", "de": "Manschette, Linse, Auge und jedes Beschlagteil."}
         }
       }
     }

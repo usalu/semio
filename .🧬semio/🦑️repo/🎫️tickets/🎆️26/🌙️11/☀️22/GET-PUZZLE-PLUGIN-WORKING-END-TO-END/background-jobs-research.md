@@ -1,0 +1,7 @@
+# Repo background job and reattachment research
+
+The repository CLI documents `repo scheduler run` as a foreground, fair host-wide queue: identical keys share a run, and `repo scheduler status --json` reports running, queued, and finished jobs. `cancel` and `prioritize` act on tickets. Its documented commands do not expose terminal attachment, log retrieval, or a detached job submission mechanism. `repo scheduler status --json` on 2026-12-02 showed no running or queued jobs and multiple previous Cargo jobs recorded as `runner-lost`; those entries demonstrate that scheduler history does not prove a runner survived.
+
+`repo service host start` starts the graph service detached and `status` inspects it. This service holds the fact index and answers plan requests; the documented service interface is not a general detached command runner or terminal/log attachment facility. `repo tools exec` runs registered tools with progress and cancellation, and documents no detachable mode. The MCP build-tool contract explicitly says operations stop when cancelled.
+
+No supported mechanism was established for a checkout-scoped long-running build surviving loss of its originating process or for recovering its output across goal continuations. Same-key scheduler joining is documented while the original run exists, but was not tested and is not evidence of durable reattachment or log replay. The existing active process was not disturbed and no jobs or configuration were created.

@@ -6,19 +6,19 @@ spatial line = 'spatial', '=', spatial triple ;
 spatial triple = '[', [ removed list ], ']', ';', '[', [ spatial modified list ], ']', ';', '[', [ spatial added list ], ']' ;
 spatial modified list = spatial modified, { ',', spatial modified } ;
 spatial modified = hex, ':', spatial node diff ;
-spatial added list = spatial node, { ',', spatial node } ;
+spatial added list = index, ':', spatial node, { ',', index, ':', spatial node } ;
 
 elements line = 'elements', '=', elements triple ;
 elements triple = '[', [ removed list ], ']', ';', '[', [ element modified list ], ']', ';', '[', [ element added list ], ']' ;
 element modified list = element modified, { ',', element modified } ;
 element modified = hex, ':', element diff ;
-element added list = element, { ',', element } ;
+element added list = index, ':', element, { ',', index, ':', element } ;
 
 relations line = 'relations', '=', relations triple ;
 relations triple = '[', [ removed list ], ']', ';', '[', [ relation modified list ], ']', ';', '[', [ relation added list ], ']' ;
 relation modified list = relation modified, { ',', relation modified } ;
 relation modified = hex, ':', relation diff ;
-relation added list = relation, { ',', relation } ;
+relation added list = index, ':', relation, { ',', index, ':', relation } ;
 
 removed list = hex, { ',', hex } ;
 
@@ -54,6 +54,7 @@ option psets = '[', '0', ']' | '[', '1', ',', '[', [ pset list ], ']', ']' ;
 relation diff = '[', option relation kind, ',', option hex, ',', option hex, ']' ;
 option relation kind = '[', '0', ']' | '[', '1', ',', relation kind, ']' ;
 
+index = digit, { digit } ;
 number = int | float ;
 int = [ '-' ], digit, { digit } ;
 float = [ '-' ], digit, { digit }, '.', digit, { digit } ;

@@ -4,7 +4,9 @@
   "required": [
     "engine",
     "dependency",
-    "type"
+    "type",
+    "implementationModule",
+    "implementationPath"
   ],
   "properties": {
     "engine": {
@@ -16,6 +18,14 @@
       "minLength": 1
     },
     "type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "implementationModule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "implementationPath": {
       "type": "string",
       "minLength": 1
     }

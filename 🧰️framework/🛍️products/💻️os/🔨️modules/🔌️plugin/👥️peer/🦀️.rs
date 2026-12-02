@@ -386,20 +386,40 @@ pub struct PresenceRosterOutcome {
 
 pub struct PeerRosterFault {
     pub original: ManuallyDrop<Option<Fault>>,
+    retirement: ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<Fault>>>,
 }
 
 impl PeerRosterFault {
-    pub fn new(original: Option<Fault>) -> Self { Self { original: ManuallyDrop::new(original) } }
-    pub fn terminal_is_empty(&self) -> bool { self.original.is_none() }
-    pub fn take(&mut self) -> Option<Fault> { self.original.take() }
-    pub fn take_original(&mut self, grant: RetainedCloneGrant) -> Result<(Option<Fault>, RetainedCloneProgress), ValueError> {
+    pub fn new(original: Option<Fault>) -> Self { Self { original: ManuallyDrop::new(original), retirement: ManuallyDrop::new(None) } }
+    pub fn terminal_is_empty(&self) -> bool { self.original.is_none() && self.retirement.is_none() }
+    pub fn take(&mut self) -> Option<Fault> { assert!(self.retirement.is_none()); self.original.take() }
+    pub fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        type Owner = semio_framework_value::retirement::controlled::ControlledRetirement<Fault>;
+        if let Some(owner) = self.retirement.as_ref() {
+            if owner.terminal_is_empty() { Ok(RetirementDemand { copy_bytes: size_of::<Option<Owner>>(), depth: 1, ..Default::default() }) } else { owner.next_demand(body) }
+        } else if self.original.is_some() { Ok(RetirementDemand { copy_bytes: size_of::<Option<Fault>>() + size_of::<Option<Owner>>(), depth: 1, ..Default::default() }) }
+        else { Ok(Default::default()) }
+    }
+    pub fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError> {
+        type Owner = semio_framework_value::retirement::controlled::ControlledRetirement<Fault>;
         let empty = RetainedCloneProgress::default();
-        if self.terminal_is_empty() { return Ok((None, empty)); }
-        if grant.maximum_items == 0 { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "peer fault outcome needs original work admission")); }
-        if grant.maximum_depth == 0 { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "peer fault outcome needs original depth admission")); }
-        let copy = size_of::<Option<Fault>>();
-        if grant.maximum_copy_bytes < copy { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "peer fault outcome needs original typed copy admission")); }
-        Ok((self.original.take(), RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..empty }))
+        if self.retirement.as_ref().is_some_and(|owner| owner.terminal_is_empty()) {
+            let bytes = size_of::<Option<Owner>>();
+            if effect.grant().maximum_items == 0 || effect.grant().maximum_depth == 0 || effect.grant().maximum_copy_bytes < bytes || !effect.performed(1)? { return Ok(PluginLifecycleStep::Progress(empty)); }
+            drop(self.retirement.take());
+            return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..empty }));
+        }
+        if let Some(owner) = self.retirement.as_mut() {
+            return semio_plugin_ownership::bounded_ownership::plugin_settle_value(owner.step(effect.grant().maximum_copy_bytes, effect)).map(|step| PluginLifecycleStep::Progress(step.progress()));
+        }
+        if self.original.is_some() {
+            let bytes = size_of::<Option<Fault>>() + size_of::<Option<Owner>>();
+            if effect.grant().maximum_items == 0 || effect.grant().maximum_depth == 0 || effect.grant().maximum_copy_bytes < bytes || !effect.performed(1)? { return Ok(PluginLifecycleStep::Progress(empty)); }
+            let fault = self.original.take().expect("original peer fault");
+            match Owner::new(fault) { Ok(owner) => *self.retirement = Some(owner), Err((error, fault)) => { *self.original = Some(fault); return Err(error); } }
+            return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..empty }));
+        }
+        Ok(PluginLifecycleStep::Complete(empty))
     }
 }
 
@@ -411,7 +431,6 @@ impl Drop for PeerRosterFault {
 pub struct PeerRosterCandidate<P> {
     pub seq: u64,
     pub generation: u64,
-    pub cancel: semio_framework_job::CancelToken,
     pub own_color: Option<u8>,
     pub now_ms: i64,
     pub root: std::sync::Arc<PeerPresenceRoot>,
@@ -438,6 +457,7 @@ pub enum PeerRosterPublicationStage {
     ReleaseCreated,
     CommitTyped,
     Ready,
+    Retiring,
 }
 
 /// 🧭️ What one granted roster turn did; the original decode owner's receipt is the turn's physical progress.
@@ -457,7 +477,8 @@ pub struct PeerRosterPublication<A: ArtifactApp> {
     pub generation: u64,
     pub own_color: Option<u8>,
     pub now_ms: i64,
-    pub cancel: semio_framework_job::CancelToken,
+    pub cancel: ManuallyDrop<Option<semio_framework_job::CancelToken>>,
+    cancel_retirement: ManuallyDrop<Option<semio_framework_async::CancelTokenRetirement>>,
     pub raw: protocol::PresenceCommandCursor,
     pub candidate: ManuallyDrop<Option<PeerPresenceRoot>>,
     pub retirement: ManuallyDrop<Option<PeerPresenceRootRetirement>>,
@@ -487,7 +508,8 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
             generation: admission.generation,
             own_color: raw.own_color(),
             now_ms,
-            cancel: admission.cancel,
+            cancel: ManuallyDrop::new(Some(admission.cancel)),
+            cancel_retirement: ManuallyDrop::new(None),
             raw,
             candidate: ManuallyDrop::new(Some(PeerPresenceRoot::empty())),
             retirement: ManuallyDrop::new(None),
@@ -557,7 +579,7 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
         if grant.maximum_items == 0 {
             return Ok(PluginLifecycleStep::Progress(empty));
         }
-        if ::semio_framework_async::poll::resolve_ready(self.cancel.is_cancelled()) {
+        if ::semio_framework_async::poll::resolve_ready(self.cancel.as_ref().expect("active peer cancellation").is_cancelled()) {
             return Ok(self.fail(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.peer-roster-cancelled"), "peer roster publication was cancelled before commit")));
         }
         let demand = self.step_demands().map_err(|error| plugin_sdk_fault(error.to_string()))?;
@@ -744,6 +766,7 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
                 Ok(PeerRosterTurn::Spent)
             }
             PeerRosterPublicationStage::Ready => Ok(PeerRosterTurn::Complete),
+            PeerRosterPublicationStage::Retiring => Ok(PeerRosterTurn::Complete),
         }
     }
 
@@ -758,11 +781,11 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
         let typed = self.pending_commit.take().expect("original retained typed commit");
         let shell = self.typed.take().expect("original terminal typed publication");
         assert!(shell.terminal_is_empty()); drop(shell);
-        Ok(PeerRosterCandidate { seq: self.seq, generation: self.generation, cancel: self.cancel.clone(), own_color: self.own_color, now_ms: self.now_ms, root, typed })
+        Ok(PeerRosterCandidate { seq: self.seq, generation: self.generation, own_color: self.own_color, now_ms: self.now_ms, root, typed })
     }
 
     pub fn retain_rejected_candidate(&mut self, candidate: PeerRosterCandidate<A::Presence>) {
-        assert!(self.terminal_is_empty(), "returned peer candidate must rejoin its exact empty publication owner");
+        assert!(self.payload_is_empty(), "returned peer candidate must rejoin its exact empty publication owner");
         *self.retirement = Some(PeerPresenceRootRetirement::new(candidate.root));
         *self.pending_commit = Some(candidate.typed);
         self.fail(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.peer-roster-publication-rejected"), "peer roster atomic publication was refused after every retained stage completed"));
@@ -790,12 +813,12 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
                 else if self.packs_len == 0 || self.pending_presence.is_none() { RetirementDemand { depth: 2, ..item } }
                 else { RetirementDemand { capacity_bytes: child_content_arc_bytes::<A::Presence>() + child_content_arc_bytes::<(String, std::sync::Arc<A::Presence>, i64)>(), depth: 2, ..item } }
             }
-            PeerRosterPublicationStage::Ready => Default::default(),
+            PeerRosterPublicationStage::Ready | PeerRosterPublicationStage::Retiring => Default::default(),
         })
     }
 
     /// 📏️ Quotes the exact next [`Self::close_step`] turn, one retained owner at a time in the same order.
-    pub fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+    pub fn close_demands(&self, body: usize, scope: &semio_framework_job::CancelToken) -> Result<RetirementDemand, ValueError> {
         let item = RetirementDemand { depth: 1, ..Default::default() };
         let nested = |mut demand: RetirementDemand| -> Result<RetirementDemand, ValueError> { demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "peer roster close depth overflow"))?; Ok(demand) };
         if self.terminal_is_empty() { return Ok(Default::default()); }
@@ -813,15 +836,19 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
         if let Some(owner) = self.pack_close.as_ref() { return nested(store::os_store::snapshot_read::artifact_retirement_box_demands(owner, body)?); }
         if self.packs_len != 0 || self.candidate.is_some() { return Ok(item); }
         if let Some(typed) = self.typed.as_ref() { return typed.retirement_demands(body); }
+        if self.cancel.is_some() { return Ok(RetirementDemand { copy_bytes: size_of::<Option<semio_framework_job::CancelToken>>() + size_of::<Option<semio_framework_async::CancelTokenRetirement>>(), ..item }); }
+        if let Some(cancel) = self.cancel_retirement.as_ref() {
+            return if cancel.terminal_is_empty() { Ok(RetirementDemand { copy_bytes: size_of::<Option<semio_framework_async::CancelTokenRetirement>>(), ..item }) } else if cancel.is_original_alias_witness(scope) { Ok(item) } else { cancel.retirement_demands() };
+        }
         Ok(Default::default())
     }
 
     /// 🎟️ Releases one retained roster owner under the caller's unchanged grant; a refusal keeps every owner in place.
-    pub fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, Fault> {
-        self.close_value_step(effect).map_err(plugin_retirement_fault)
+    pub fn close_step(&mut self, scope: &semio_framework_job::CancelToken, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, Fault> {
+        self.close_value_step(scope, effect).map_err(plugin_retirement_fault)
     }
 
-    fn close_value_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError> {
+    fn close_value_step(&mut self, scope: &semio_framework_job::CancelToken, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError> {
         let grant = effect.grant();
         let empty = RetainedCloneProgress::default();
         if self.terminal_is_empty() { return Ok(PluginLifecycleStep::Complete(empty)); }
@@ -872,12 +899,35 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
             if typed.terminal_is_empty() { drop(self.typed.take()); }
             return Ok(PluginLifecycleStep::Progress(step.progress()));
         }
+        if self.cancel.is_some() {
+            let bytes = size_of::<Option<semio_framework_job::CancelToken>>() + size_of::<Option<semio_framework_async::CancelTokenRetirement>>();
+            if grant.maximum_copy_bytes < bytes || !effect.performed(1)? { return Ok(PluginLifecycleStep::Progress(empty)); }
+            *self.cancel_retirement = Some(semio_framework_async::CancelTokenRetirement::from_token(self.cancel.take().expect("original peer cancellation")));
+            return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..empty }));
+        }
+        if self.cancel_retirement.as_ref().is_some_and(|cancel| cancel.terminal_is_empty()) {
+            let bytes = size_of::<Option<semio_framework_async::CancelTokenRetirement>>();
+            if grant.maximum_copy_bytes < bytes || !effect.performed(1)? { return Ok(PluginLifecycleStep::Progress(empty)); }
+            drop(self.cancel_retirement.take());
+            return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..empty }));
+        }
+        if let Some(cancel) = self.cancel_retirement.as_mut() {
+            let turn = if cancel.is_original_alias_witness(scope) { cancel.return_alias_step(scope, effect) } else { cancel.close_step(effect) };
+            let step = match turn.result {
+                Ok(step) => step,
+                Err(semio_framework_async::CancelTokenRetirementError::Blocked(_)) => return Ok(PluginLifecycleStep::Blocked { reason: "peer roster cancellation remains aliased or has waiters" }),
+                Err(semio_framework_async::CancelTokenRetirementError::Refused(error)) => return Err(error),
+            };
+            return Ok(PluginLifecycleStep::Progress(step.progress()));
+        }
         Ok(PluginLifecycleStep::Complete(empty))
     }
 
-    pub fn take_original_fault(&mut self, grant: RetainedCloneGrant) -> Result<(Option<Fault>, RetainedCloneProgress), ValueError> { self.fault.take_original(grant) }
-
     pub fn terminal_is_empty(&self) -> bool {
+        self.payload_is_empty() && self.cancel.is_none() && self.cancel_retirement.is_none()
+    }
+
+    fn payload_is_empty(&self) -> bool {
         self.pending_commit.is_none() && self.pending_commit_retirement.is_none() && self.pending_actor.is_none() && self.pending_presence.is_none() && self.pending_pack.is_none() && self.raw.terminal_is_empty() && self.packs_shell_released && !self.decode_parked && self.pack_close.is_none() && self.candidate.is_none() && self.retirement.is_none() && self.typed.is_none() && self.rejected.is_none()
     }
 }

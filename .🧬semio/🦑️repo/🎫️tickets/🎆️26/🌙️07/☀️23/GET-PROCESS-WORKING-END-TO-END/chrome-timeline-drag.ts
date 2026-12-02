@@ -1,0 +1,34 @@
+import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
+const root = import.meta.dir;
+const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-dev-shm-usage"] });
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(String(error)));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  const preload = readFileSync(`${root}/actions-preload.js`, "utf8");
+  await page.addInitScript({ content: `(${preload})()` });
+  await page.goto(process.env.PROCESS_URL ?? "http://127.0.0.1:6022/", { waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.waitForFunction(() => (window as any).__h?.ready(), null, { timeout: 180000 });
+  await page.evaluate(async () => { const h = (window as any).__h; await h.actions(); await h.stepsNow((s: any) => s.n === 4, 150000, "demo"); await h.panel("Artifact"); });
+  const before = await page.locator('[data-slot="tree-item-row"][data-drag-mime="application/x-semio-tree-row-reorder"] [data-slot="tree-label"]').allTextContents();
+  const rows = page.locator('[data-slot="tree-item-row"][data-drag-mime="application/x-semio-tree-row-reorder"]');
+  if (before.length !== 4) throw new Error(`expected 4 steps: ${JSON.stringify(before)}`);
+  const source = rows.nth(0).locator('[data-slot="drag-handle"]');
+  const target = rows.nth(2);
+  await source.scrollIntoViewIfNeeded();
+  const a = await source.boundingBox(), b = await target.boundingBox();
+  if (!a || !b) throw new Error("missing drag bounds");
+  await page.evaluate(() => { (window as any).__dragEvents = []; for (const type of ["dragstart", "dragover", "drop", "dragend"]) document.addEventListener(type, event => { const e = event as DragEvent; const row = (e.target as Element).closest('[role="treeitem"]'); const rect = row?.getBoundingClientRect(); queueMicrotask(() => (window as any).__dragEvents.push({ type, trusted: e.isTrusted, y: e.clientY, localY: rect ? e.clientY - rect.top : null, row: row?.id, cancelled: e.defaultPrevented, types: [...(e.dataTransfer?.types ?? [])] })); }, true); });
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height - 2, { steps: 20 });
+  await page.mouse.up();
+  await page.waitForFunction((initial) => { const rows = [...document.querySelectorAll('[data-slot="tree-item-row"][data-drag-mime="application/x-semio-tree-row-reorder"] [data-slot="tree-label"]')].map(e => e.textContent?.trim()); return JSON.stringify(rows) !== JSON.stringify(initial); }, before.map(s => s.trim()), { timeout: 20000 }).catch(() => {});
+  const after = await rows.locator('[data-slot="tree-label"]').allTextContents();
+  const events = await page.evaluate(() => (window as any).__dragEvents);
+  const result = { before, after, events, errors };
+  console.log(JSON.stringify(result));
+  if (JSON.stringify(after.map(s => s.trim())) !== JSON.stringify([before[1], before[2], before[0], before[3]].map(s => s.trim())) || !events.some((e: any) => e.type === "drop" && e.trusted)) throw new Error("native reorder did not complete");
+} finally { await browser.close(); }

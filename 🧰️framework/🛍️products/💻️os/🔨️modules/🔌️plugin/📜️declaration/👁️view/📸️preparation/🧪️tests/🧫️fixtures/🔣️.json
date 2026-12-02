@@ -294,6 +294,11 @@
       "changed": true
     }
   ],
+  "retryCases": [
+    { "name": "transient-copy-denied", "grant": [1, 0, 8, 8, 1], "progress": [0, 0, 0, 0], "demandCopy": 1, "unfundable": false, "result": "retry" },
+    { "name": "later-copy-admitted", "grant": [1, 1, 8, 8, 1], "progress": [1, 1, 0, 0], "demandCopy": 1, "unfundable": false, "result": "retry" },
+    { "name": "policy-cannot-fund", "grant": [1, 0, 8, 8, 1], "progress": [0, 0, 0, 0], "demandCopy": 0, "unfundable": true, "result": "fault" }
+  ],
   "preAdmissionHeap": {
     "requestedBytes": 0,
     "releasedBytes": 0

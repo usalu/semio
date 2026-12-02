@@ -33,7 +33,7 @@ pub struct CommandCtx<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFact
     pub stores: &'ctx mut InstanceStores<A>,
     pub roster: &'ctx mut PeerRoster<A>,
     pub ingress: &'ctx mut ActionIngress,
-    pub original_typing:&'ctx mut semio_plugin_instance_typed_ops::original_typing::OriginalTypingDispatch<A>,
+    pub original_typing:&'ctx mut semio_plugin_instance_original_typing::OriginalTypingDispatch<A>,
     pub original_emission:&'ctx mut semio_plugin_job::original_emission::OriginalEmissionSource<A>,
     pub original_typed_command:&'ctx mut semio_plugin_command::command_admission::original_typed_command::OriginalTypedCommandSource<A>,
     pub original_typed_tag:&'ctx mut std::mem::ManuallyDrop<Option<semio_plugin_tool_machine::ToolTag>>,

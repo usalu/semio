@@ -1,0 +1,1213 @@
+{
+  "schema": "semio.volleyball.rotation/v1",
+  "sources": [
+    {
+      "id": "fivb-rules-2025",
+      "title": {
+        "en": "FIVB Official Volleyball Rules 2025-2028",
+        "de": "FIVB Offizielle Volleyball-Spielregeln 2025-2028"
+      },
+      "publisher": "Fédération Internationale de Volleyball",
+      "year": 2025,
+      "edition": "2025-2028: Rule 7.4 positions (7.4.1 numbering, 7.4.2 relative positions, 7.4.3 feet decide; since 2025 only the receiving team must stand in rotational order), Rule 7.6 rotation, Rule 19 libero",
+      "url": "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf"
+    },
+    {
+      "id": "fivb-beach-2025",
+      "title": {
+        "en": "FIVB Official Beach Volleyball Rules 2025-2028",
+        "de": "FIVB Offizielle Beachvolleyball-Regeln 2025-2028"
+      },
+      "publisher": "Fédération Internationale de Volleyball",
+      "year": 2025,
+      "edition": "2025-2028: Rule 18.2.1 court switches every 7 points (sets 1-2) and 5 points (set 3)",
+      "url": "https://www.fivb.com/wp-content/uploads/2025/02/FIVB-BeachVolleyball_Rules2025_2028-EN-v01.pdf"
+    },
+    {
+      "id": "coaching-convention",
+      "title": {
+        "en": "Common coaching conventions for the 5-1 system and beach hand signals",
+        "de": "Gängige Trainerkonventionen für das 5-1-System und Beach-Handzeichen"
+      },
+      "publisher": "Coaching practice (not normative)",
+      "year": 2024,
+      "edition": "Teams agree on their own variants; the data shows one widely used choice"
+    }
+  ],
+  "system": {
+    "id": "5-1",
+    "discipline": "indoor",
+    "court": "indoor",
+    "title": {
+      "en": "5-1 system",
+      "de": "5-1-System"
+    },
+    "summary": {
+      "en": "One setter, one opposite, two outside hitters, two middle blockers and a libero. The setter always sets, in the front row as a third attacker, in the back row as a pure setter. The libero replaces the back-row middle blocker and passes with both outside hitters (3-passer receive).",
+      "de": "Ein Zuspieler, ein Diagonalangreifer, zwei Außenangreifer, zwei Mittelblocker und ein Libero. Der Zuspieler stellt immer, in der Vorderreihe als dritter Angreifer, in der Hinterreihe als reiner Zuspieler. Der Libero ersetzt den Mittelblocker in der Hinterreihe und nimmt mit beiden Außenangreifern an (Dreier-Annahme)."
+    },
+    "roles": [
+      {
+        "id": "S",
+        "kind": "setter",
+        "name": {
+          "en": "Setter",
+          "de": "Zuspieler"
+        },
+        "job": {
+          "en": "Runs the offence: second contact, sets the hitters.",
+          "de": "Leitet das Angriffsspiel: zweiter Ballkontakt, stellt die Angreifer."
+        }
+      },
+      {
+        "id": "OPP",
+        "kind": "opposite",
+        "name": {
+          "en": "Opposite",
+          "de": "Diagonalangreifer"
+        },
+        "job": {
+          "en": "Stands opposite the setter and hits on the right side.",
+          "de": "Steht dem Zuspieler gegenüber und greift über rechts an."
+        }
+      },
+      {
+        "id": "OH1",
+        "kind": "outside",
+        "name": {
+          "en": "Outside hitter 1",
+          "de": "Außenangreifer 1"
+        },
+        "job": {
+          "en": "Passes, hits on the left and defends.",
+          "de": "Nimmt an, greift links an und verteidigt."
+        }
+      },
+      {
+        "id": "OH2",
+        "kind": "outside",
+        "name": {
+          "en": "Outside hitter 2",
+          "de": "Außenangreifer 2"
+        },
+        "job": {
+          "en": "Passes, hits on the left and defends.",
+          "de": "Nimmt an, greift links an und verteidigt."
+        }
+      },
+      {
+        "id": "MB1",
+        "kind": "middle",
+        "name": {
+          "en": "Middle blocker 1",
+          "de": "Mittelblocker 1"
+        },
+        "job": {
+          "en": "Blocks in the middle and hits quick attacks.",
+          "de": "Blockt in der Mitte und spielt schnelle Angriffe."
+        }
+      },
+      {
+        "id": "MB2",
+        "kind": "middle",
+        "name": {
+          "en": "Middle blocker 2",
+          "de": "Mittelblocker 2"
+        },
+        "job": {
+          "en": "Blocks in the middle and hits quick attacks.",
+          "de": "Blockt in der Mitte und spielt schnelle Angriffe."
+        }
+      },
+      {
+        "id": "L",
+        "kind": "libero",
+        "name": {
+          "en": "Libero",
+          "de": "Libero"
+        },
+        "job": {
+          "en": "Back-row specialist who replaces the middle blocker in the back row.",
+          "de": "Hinterfeld-Spezialist, der den Mittelblocker in der Hinterreihe ersetzt."
+        }
+      }
+    ],
+    "zoneOrder": [
+      "S",
+      "OH1",
+      "MB1",
+      "OPP",
+      "OH2",
+      "MB2"
+    ],
+    "libero": {
+      "role": "L",
+      "replaces": [
+        "MB1",
+        "MB2"
+      ],
+      "rows": [
+        "back"
+      ],
+      "serves": false
+    },
+    "rotations": [
+      {
+        "id": 1,
+        "name": "S1",
+        "lineup": {
+          "1": "S",
+          "2": "OH1",
+          "3": "MB1",
+          "4": "OPP",
+          "5": "OH2",
+          "6": "MB2"
+        },
+        "receive": {
+          "S": {
+            "x": -3.6,
+            "z": 4.2
+          },
+          "OH1": {
+            "x": -3.2,
+            "z": 2.6
+          },
+          "MB1": {
+            "x": -1.4,
+            "z": 0.2
+          },
+          "OPP": {
+            "x": -1.2,
+            "z": -3.8
+          },
+          "OH2": {
+            "x": -5.4,
+            "z": -3.0
+          },
+          "L": {
+            "x": -6.0,
+            "z": -0.4
+          }
+        },
+        "serve": {
+          "S": {
+            "x": -9.6,
+            "z": 3.4
+          },
+          "OH1": {
+            "x": -0.7,
+            "z": -3.0
+          },
+          "MB1": {
+            "x": -0.7,
+            "z": 0.0
+          },
+          "OPP": {
+            "x": -0.7,
+            "z": 3.0
+          },
+          "OH2": {
+            "x": -5.8,
+            "z": -3.8
+          },
+          "L": {
+            "x": -6.8,
+            "z": 0.0
+          }
+        },
+        "why": {
+          "receive": {
+            "S": {
+              "en": "Zone 1, back right, near the attack line on the right. As the setter you stay out of the pass so that you can release to the net the moment the server hits the ball. Legal at the serve of the opponent: further from the net than OH1 (zone 2); right of L (zone 6). Then: Setter target.",
+              "de": "Zone 1, hinten rechts, nahe der Angriffslinie rechts. Als Zuspieler nimmst du nicht an, damit du in dem Moment zum Netz starten kannst, in dem der Aufschläger den Ball trifft. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als OH1 (Zone 2); rechts von L (Zone 6). Danach: Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 2, front right, near the attack line on the right. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: closer to the net than S (zone 1); right of MB1 (zone 3). Then: Outside attack in zone 4.",
+              "de": "Zone 2, vorne rechts, nahe der Angriffslinie rechts. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: näher am Netz als S (Zone 1); rechts von MB1 (Zone 3). Danach: Außenangriff in Zone 4."
+            },
+            "MB1": {
+              "en": "Zone 3, front centre, tight at the net in the centre. As a middle blocker you do not pass; you stay near the net, ready for the quick attack. Legal at the serve of the opponent: closer to the net than L (zone 6); left of OH1 (zone 2); right of OPP (zone 4). Then: Quick attack in zone 3.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz in der Mitte. Als Mittelblocker nimmst du nicht an; du bleibst nahe am Netz, bereit für den Schnellangriff. Regelkonform beim gegnerischen Aufschlag: näher am Netz als L (Zone 6); links von OH1 (Zone 2); rechts von OPP (Zone 4). Danach: Schnellangriff in Zone 3."
+            },
+            "OPP": {
+              "en": "Zone 4, front left, tight at the net on the left. As the opposite you stay out of the pass and keep your energy for the attack. Legal at the serve of the opponent: closer to the net than OH2 (zone 5); left of MB1 (zone 3). Then: Right-side attack in zone 2.",
+              "de": "Zone 4, vorne links, dicht am Netz links. Als Diagonalangreifer nimmst du nicht an und sparst deine Kraft für den Angriff. Regelkonform beim gegnerischen Aufschlag: näher am Netz als OH2 (Zone 5); links von MB1 (Zone 3). Danach: Angriff rechts in Zone 2."
+            },
+            "OH2": {
+              "en": "Zone 5, back left, deep in the court on the left. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than OPP (zone 4); left of L (zone 6). Then: Pipe attack from zone 6.",
+              "de": "Zone 5, hinten links, tief im Feld links. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als OPP (Zone 4); links von L (Zone 6). Danach: Pipe-Angriff aus Zone 6."
+            },
+            "L": {
+              "en": "Zone 6, back centre, deep in the court in the centre. You are one of the three passers (OH1, OH2 and the libero) and replace the back-row middle blocker: you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than MB1 (zone 3); right of OH2 (zone 5); left of S (zone 1). Then: Hitter coverage.",
+              "de": "Zone 6, hinten Mitte, tief im Feld in der Mitte. Du bist einer der drei Annehmer (OH1, OH2 und Libero) und ersetzt den Mittelblocker in der Hinterreihe: Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als MB1 (Zone 3); rechts von OH2 (Zone 5); links von S (Zone 1). Danach: Angriffsabsicherung."
+            }
+          },
+          "serve": {
+            "S": {
+              "en": "Zone 1, behind the end line. You serve. After the serve you run to: Right-back defender.",
+              "de": "Zone 1, hinter der Grundlinie. Du schlägst auf. Nach dem Aufschlag läufst du zu: Abwehr hinten rechts."
+            },
+            "OH1": {
+              "en": "Zone 2, front right, tight at the net on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left blocker.",
+              "de": "Zone 2, vorne rechts, dicht am Netz links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Linker Blocker."
+            },
+            "MB1": {
+              "en": "Zone 3, front centre, tight at the net in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle blocker.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Mittelblocker."
+            },
+            "OPP": {
+              "en": "Zone 4, front left, tight at the net on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Right blocker.",
+              "de": "Zone 4, vorne links, dicht am Netz rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Rechter Blocker."
+            },
+            "OH2": {
+              "en": "Zone 5, back left, deep in the court on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left-back defender.",
+              "de": "Zone 5, hinten links, tief im Feld links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten links."
+            },
+            "L": {
+              "en": "Zone 6, back centre, deep in the court in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle-back defender.",
+              "de": "Zone 6, hinten Mitte, tief im Feld in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten Mitte."
+            }
+          }
+        }
+      },
+      {
+        "id": 2,
+        "name": "S2",
+        "lineup": {
+          "1": "MB2",
+          "2": "S",
+          "3": "OH1",
+          "4": "MB1",
+          "5": "OPP",
+          "6": "OH2"
+        },
+        "receive": {
+          "S": {
+            "x": -1.2,
+            "z": 3.6
+          },
+          "OH1": {
+            "x": -3.4,
+            "z": 0.6
+          },
+          "MB1": {
+            "x": -1.2,
+            "z": -3.8
+          },
+          "OPP": {
+            "x": -4.4,
+            "z": -4.0
+          },
+          "OH2": {
+            "x": -6.0,
+            "z": -1.8
+          },
+          "L": {
+            "x": -5.8,
+            "z": 1.8
+          }
+        },
+        "serve": {
+          "MB2": {
+            "x": -9.6,
+            "z": 3.4
+          },
+          "S": {
+            "x": -0.7,
+            "z": 3.0
+          },
+          "OH1": {
+            "x": -0.7,
+            "z": -3.0
+          },
+          "MB1": {
+            "x": -0.7,
+            "z": 0.0
+          },
+          "OPP": {
+            "x": -5.8,
+            "z": 3.8
+          },
+          "OH2": {
+            "x": -5.8,
+            "z": -3.8
+          }
+        },
+        "why": {
+          "receive": {
+            "S": {
+              "en": "Zone 2, front right, tight at the net on the right. As the setter you stay out of the pass so that you can release to the net the moment the server hits the ball. Legal at the serve of the opponent: closer to the net than L (zone 1); right of OH1 (zone 3). Then: Setter target.",
+              "de": "Zone 2, vorne rechts, dicht am Netz rechts. Als Zuspieler nimmst du nicht an, damit du in dem Moment zum Netz starten kannst, in dem der Aufschläger den Ball trifft. Regelkonform beim gegnerischen Aufschlag: näher am Netz als L (Zone 1); rechts von OH1 (Zone 3). Danach: Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 3, front centre, near the attack line in the centre. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: closer to the net than OH2 (zone 6); left of S (zone 2); right of MB1 (zone 4). Then: Outside attack in zone 4.",
+              "de": "Zone 3, vorne Mitte, nahe der Angriffslinie in der Mitte. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: näher am Netz als OH2 (Zone 6); links von S (Zone 2); rechts von MB1 (Zone 4). Danach: Außenangriff in Zone 4."
+            },
+            "MB1": {
+              "en": "Zone 4, front left, tight at the net on the left. As a middle blocker you do not pass; you stay near the net, ready for the quick attack. Legal at the serve of the opponent: closer to the net than OPP (zone 5); left of OH1 (zone 3). Then: Quick attack in zone 3.",
+              "de": "Zone 4, vorne links, dicht am Netz links. Als Mittelblocker nimmst du nicht an; du bleibst nahe am Netz, bereit für den Schnellangriff. Regelkonform beim gegnerischen Aufschlag: näher am Netz als OPP (Zone 5); links von OH1 (Zone 3). Danach: Schnellangriff in Zone 3."
+            },
+            "OPP": {
+              "en": "Zone 5, back left, deep in the court on the left. As the opposite you stay out of the pass and keep your energy for the attack. Legal at the serve of the opponent: further from the net than MB1 (zone 4); left of OH2 (zone 6). Then: Back-row attack D from zone 1.",
+              "de": "Zone 5, hinten links, tief im Feld links. Als Diagonalangreifer nimmst du nicht an und sparst deine Kraft für den Angriff. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als MB1 (Zone 4); links von OH2 (Zone 6). Danach: Hinterfeldangriff D aus Zone 1."
+            },
+            "OH2": {
+              "en": "Zone 6, back centre, deep in the court on the left. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than OH1 (zone 3); right of OPP (zone 5); left of L (zone 1). Then: Pipe attack from zone 6.",
+              "de": "Zone 6, hinten Mitte, tief im Feld links. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als OH1 (Zone 3); rechts von OPP (Zone 5); links von L (Zone 1). Danach: Pipe-Angriff aus Zone 6."
+            },
+            "L": {
+              "en": "Zone 1, back right, deep in the court on the right. You are one of the three passers (OH1, OH2 and the libero) and replace the back-row middle blocker: you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than S (zone 2); right of OH2 (zone 6). Then: Hitter coverage.",
+              "de": "Zone 1, hinten rechts, tief im Feld rechts. Du bist einer der drei Annehmer (OH1, OH2 und Libero) und ersetzt den Mittelblocker in der Hinterreihe: Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als S (Zone 2); rechts von OH2 (Zone 6). Danach: Angriffsabsicherung."
+            }
+          },
+          "serve": {
+            "MB2": {
+              "en": "Zone 1, behind the end line. You serve. After the serve you run to: Middle-back defender. The libero replaces you after the serve.",
+              "de": "Zone 1, hinter der Grundlinie. Du schlägst auf. Nach dem Aufschlag läufst du zu: Abwehr hinten Mitte. Der Libero ersetzt dich nach dem Aufschlag."
+            },
+            "S": {
+              "en": "Zone 2, front right, tight at the net on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. As the setter you are already releasing toward the setter target. Then: Release to the target.",
+              "de": "Zone 2, vorne rechts, dicht am Netz rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Als Zuspieler startest du schon in Richtung Zuspielziel. Danach: Start zum Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 3, front centre, tight at the net on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left blocker.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Linker Blocker."
+            },
+            "MB1": {
+              "en": "Zone 4, front left, tight at the net in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle blocker.",
+              "de": "Zone 4, vorne links, dicht am Netz in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Mittelblocker."
+            },
+            "OPP": {
+              "en": "Zone 5, back left, deep in the court on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Right-back defender.",
+              "de": "Zone 5, hinten links, tief im Feld rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten rechts."
+            },
+            "OH2": {
+              "en": "Zone 6, back centre, deep in the court on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left-back defender.",
+              "de": "Zone 6, hinten Mitte, tief im Feld links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten links."
+            }
+          }
+        }
+      },
+      {
+        "id": 3,
+        "name": "S3",
+        "lineup": {
+          "1": "OH2",
+          "2": "MB2",
+          "3": "S",
+          "4": "OH1",
+          "5": "MB1",
+          "6": "OPP"
+        },
+        "receive": {
+          "S": {
+            "x": -1.0,
+            "z": 0.8
+          },
+          "OH1": {
+            "x": -3.0,
+            "z": -3.0
+          },
+          "L": {
+            "x": -5.8,
+            "z": -2.6
+          },
+          "OPP": {
+            "x": -6.8,
+            "z": 0.2
+          },
+          "OH2": {
+            "x": -5.6,
+            "z": 3.0
+          },
+          "MB2": {
+            "x": -1.2,
+            "z": 3.8
+          }
+        },
+        "serve": {
+          "OH2": {
+            "x": -9.6,
+            "z": 3.4
+          },
+          "MB2": {
+            "x": -0.7,
+            "z": 0.0
+          },
+          "S": {
+            "x": -0.7,
+            "z": 3.0
+          },
+          "OH1": {
+            "x": -0.7,
+            "z": -3.0
+          },
+          "L": {
+            "x": -6.8,
+            "z": 0.0
+          },
+          "OPP": {
+            "x": -5.8,
+            "z": 3.8
+          }
+        },
+        "why": {
+          "receive": {
+            "S": {
+              "en": "Zone 3, front centre, tight at the net in the centre. As the setter you stay out of the pass so that you can release to the net the moment the server hits the ball. Legal at the serve of the opponent: closer to the net than OPP (zone 6); left of MB2 (zone 2); right of OH1 (zone 4). Then: Setter target.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz in der Mitte. Als Zuspieler nimmst du nicht an, damit du in dem Moment zum Netz starten kannst, in dem der Aufschläger den Ball trifft. Regelkonform beim gegnerischen Aufschlag: näher am Netz als OPP (Zone 6); links von MB2 (Zone 2); rechts von OH1 (Zone 4). Danach: Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 4, front left, near the attack line on the left. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: closer to the net than L (zone 5); left of S (zone 3). Then: Outside attack in zone 4.",
+              "de": "Zone 4, vorne links, nahe der Angriffslinie links. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: näher am Netz als L (Zone 5); links von S (Zone 3). Danach: Außenangriff in Zone 4."
+            },
+            "L": {
+              "en": "Zone 5, back left, deep in the court on the left. You are one of the three passers (OH1, OH2 and the libero) and replace the back-row middle blocker: you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than OH1 (zone 4); left of OPP (zone 6). Then: Hitter coverage.",
+              "de": "Zone 5, hinten links, tief im Feld links. Du bist einer der drei Annehmer (OH1, OH2 und Libero) und ersetzt den Mittelblocker in der Hinterreihe: Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als OH1 (Zone 4); links von OPP (Zone 6). Danach: Angriffsabsicherung."
+            },
+            "OPP": {
+              "en": "Zone 6, back centre, deep in the court in the centre. As the opposite you stay out of the pass and keep your energy for the attack. Legal at the serve of the opponent: further from the net than S (zone 3); right of L (zone 5); left of OH2 (zone 1). Then: Back-row attack D from zone 1.",
+              "de": "Zone 6, hinten Mitte, tief im Feld in der Mitte. Als Diagonalangreifer nimmst du nicht an und sparst deine Kraft für den Angriff. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als S (Zone 3); rechts von L (Zone 5); links von OH2 (Zone 1). Danach: Hinterfeldangriff D aus Zone 1."
+            },
+            "OH2": {
+              "en": "Zone 1, back right, deep in the court on the right. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than MB2 (zone 2); right of OPP (zone 6). Then: Pipe attack from zone 6.",
+              "de": "Zone 1, hinten rechts, tief im Feld rechts. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als MB2 (Zone 2); rechts von OPP (Zone 6). Danach: Pipe-Angriff aus Zone 6."
+            },
+            "MB2": {
+              "en": "Zone 2, front right, tight at the net on the right. As a middle blocker you do not pass; you stay near the net, ready for the quick attack. Legal at the serve of the opponent: closer to the net than OH2 (zone 1); right of S (zone 3). Then: Quick attack in zone 3.",
+              "de": "Zone 2, vorne rechts, dicht am Netz rechts. Als Mittelblocker nimmst du nicht an; du bleibst nahe am Netz, bereit für den Schnellangriff. Regelkonform beim gegnerischen Aufschlag: näher am Netz als OH2 (Zone 1); rechts von S (Zone 3). Danach: Schnellangriff in Zone 3."
+            }
+          },
+          "serve": {
+            "OH2": {
+              "en": "Zone 1, behind the end line. You serve. After the serve you run to: Left-back defender.",
+              "de": "Zone 1, hinter der Grundlinie. Du schlägst auf. Nach dem Aufschlag läufst du zu: Abwehr hinten links."
+            },
+            "MB2": {
+              "en": "Zone 2, front right, tight at the net in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle blocker.",
+              "de": "Zone 2, vorne rechts, dicht am Netz in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Mittelblocker."
+            },
+            "S": {
+              "en": "Zone 3, front centre, tight at the net on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. As the setter you are already releasing toward the setter target. Then: Release to the target.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Als Zuspieler startest du schon in Richtung Zuspielziel. Danach: Start zum Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 4, front left, tight at the net on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left blocker.",
+              "de": "Zone 4, vorne links, dicht am Netz links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Linker Blocker."
+            },
+            "L": {
+              "en": "Zone 5, back left, deep in the court in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle-back defender.",
+              "de": "Zone 5, hinten links, tief im Feld in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten Mitte."
+            },
+            "OPP": {
+              "en": "Zone 6, back centre, deep in the court on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Right-back defender.",
+              "de": "Zone 6, hinten Mitte, tief im Feld rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten rechts."
+            }
+          }
+        }
+      },
+      {
+        "id": 4,
+        "name": "S4",
+        "lineup": {
+          "1": "OPP",
+          "2": "OH2",
+          "3": "MB2",
+          "4": "S",
+          "5": "OH1",
+          "6": "MB1"
+        },
+        "receive": {
+          "S": {
+            "x": -1.0,
+            "z": -1.0
+          },
+          "OH1": {
+            "x": -5.6,
+            "z": -2.6
+          },
+          "L": {
+            "x": -6.2,
+            "z": 0.4
+          },
+          "OPP": {
+            "x": -3.8,
+            "z": 4.2
+          },
+          "OH2": {
+            "x": -2.8,
+            "z": 3.0
+          },
+          "MB2": {
+            "x": -1.2,
+            "z": 1.0
+          }
+        },
+        "serve": {
+          "OPP": {
+            "x": -9.6,
+            "z": 3.4
+          },
+          "OH2": {
+            "x": -0.7,
+            "z": -3.0
+          },
+          "MB2": {
+            "x": -0.7,
+            "z": 0.0
+          },
+          "S": {
+            "x": -0.7,
+            "z": 3.0
+          },
+          "OH1": {
+            "x": -5.8,
+            "z": -3.8
+          },
+          "L": {
+            "x": -6.8,
+            "z": 0.0
+          }
+        },
+        "why": {
+          "receive": {
+            "S": {
+              "en": "Zone 4, front left, tight at the net in the centre. As the setter you stay out of the pass so that you can release to the net the moment the server hits the ball. Legal at the serve of the opponent: closer to the net than OH1 (zone 5); left of MB2 (zone 3). Then: Setter target.",
+              "de": "Zone 4, vorne links, dicht am Netz in der Mitte. Als Zuspieler nimmst du nicht an, damit du in dem Moment zum Netz starten kannst, in dem der Aufschläger den Ball trifft. Regelkonform beim gegnerischen Aufschlag: näher am Netz als OH1 (Zone 5); links von MB2 (Zone 3). Danach: Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 5, back left, deep in the court on the left. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than S (zone 4); left of L (zone 6). Then: Pipe attack from zone 6.",
+              "de": "Zone 5, hinten links, tief im Feld links. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als S (Zone 4); links von L (Zone 6). Danach: Pipe-Angriff aus Zone 6."
+            },
+            "L": {
+              "en": "Zone 6, back centre, deep in the court in the centre. You are one of the three passers (OH1, OH2 and the libero) and replace the back-row middle blocker: you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than MB2 (zone 3); right of OH1 (zone 5); left of OPP (zone 1). Then: Hitter coverage.",
+              "de": "Zone 6, hinten Mitte, tief im Feld in der Mitte. Du bist einer der drei Annehmer (OH1, OH2 und Libero) und ersetzt den Mittelblocker in der Hinterreihe: Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als MB2 (Zone 3); rechts von OH1 (Zone 5); links von OPP (Zone 1). Danach: Angriffsabsicherung."
+            },
+            "OPP": {
+              "en": "Zone 1, back right, near the attack line on the right. As the opposite you stay out of the pass and keep your energy for the attack. Legal at the serve of the opponent: further from the net than OH2 (zone 2); right of L (zone 6). Then: Back-row attack D from zone 1.",
+              "de": "Zone 1, hinten rechts, nahe der Angriffslinie rechts. Als Diagonalangreifer nimmst du nicht an und sparst deine Kraft für den Angriff. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als OH2 (Zone 2); rechts von L (Zone 6). Danach: Hinterfeldangriff D aus Zone 1."
+            },
+            "OH2": {
+              "en": "Zone 2, front right, near the attack line on the right. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: closer to the net than OPP (zone 1); right of MB2 (zone 3). Then: Outside attack in zone 4.",
+              "de": "Zone 2, vorne rechts, nahe der Angriffslinie rechts. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: näher am Netz als OPP (Zone 1); rechts von MB2 (Zone 3). Danach: Außenangriff in Zone 4."
+            },
+            "MB2": {
+              "en": "Zone 3, front centre, tight at the net in the centre. As a middle blocker you do not pass; you stay near the net, ready for the quick attack. Legal at the serve of the opponent: closer to the net than L (zone 6); left of OH2 (zone 2); right of S (zone 4). Then: Quick attack in zone 3.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz in der Mitte. Als Mittelblocker nimmst du nicht an; du bleibst nahe am Netz, bereit für den Schnellangriff. Regelkonform beim gegnerischen Aufschlag: näher am Netz als L (Zone 6); links von OH2 (Zone 2); rechts von S (Zone 4). Danach: Schnellangriff in Zone 3."
+            }
+          },
+          "serve": {
+            "OPP": {
+              "en": "Zone 1, behind the end line. You serve. After the serve you run to: Right-back defender.",
+              "de": "Zone 1, hinter der Grundlinie. Du schlägst auf. Nach dem Aufschlag läufst du zu: Abwehr hinten rechts."
+            },
+            "OH2": {
+              "en": "Zone 2, front right, tight at the net on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left blocker.",
+              "de": "Zone 2, vorne rechts, dicht am Netz links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Linker Blocker."
+            },
+            "MB2": {
+              "en": "Zone 3, front centre, tight at the net in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle blocker.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Mittelblocker."
+            },
+            "S": {
+              "en": "Zone 4, front left, tight at the net on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. As the setter you are already releasing toward the setter target. Then: Release to the target.",
+              "de": "Zone 4, vorne links, dicht am Netz rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Als Zuspieler startest du schon in Richtung Zuspielziel. Danach: Start zum Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 5, back left, deep in the court on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left-back defender.",
+              "de": "Zone 5, hinten links, tief im Feld links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten links."
+            },
+            "L": {
+              "en": "Zone 6, back centre, deep in the court in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle-back defender.",
+              "de": "Zone 6, hinten Mitte, tief im Feld in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten Mitte."
+            }
+          }
+        }
+      },
+      {
+        "id": 5,
+        "name": "S5",
+        "lineup": {
+          "1": "MB1",
+          "2": "OPP",
+          "3": "OH2",
+          "4": "MB2",
+          "5": "S",
+          "6": "OH1"
+        },
+        "receive": {
+          "S": {
+            "x": -2.8,
+            "z": -4.0
+          },
+          "OH1": {
+            "x": -6.2,
+            "z": -1.2
+          },
+          "L": {
+            "x": -5.8,
+            "z": 2.4
+          },
+          "OPP": {
+            "x": -1.2,
+            "z": 3.8
+          },
+          "OH2": {
+            "x": -3.2,
+            "z": 0.8
+          },
+          "MB2": {
+            "x": -1.2,
+            "z": -3.4
+          }
+        },
+        "serve": {
+          "MB1": {
+            "x": -9.6,
+            "z": 3.4
+          },
+          "OPP": {
+            "x": -0.7,
+            "z": 3.0
+          },
+          "OH2": {
+            "x": -0.7,
+            "z": -3.0
+          },
+          "MB2": {
+            "x": -0.7,
+            "z": 0.0
+          },
+          "S": {
+            "x": -3.4,
+            "z": 2.6
+          },
+          "OH1": {
+            "x": -5.8,
+            "z": -3.8
+          }
+        },
+        "why": {
+          "receive": {
+            "S": {
+              "en": "Zone 5, back left, near the attack line on the left. As the setter you stay out of the pass so that you can release to the net the moment the server hits the ball. Legal at the serve of the opponent: further from the net than MB2 (zone 4); left of OH1 (zone 6). Then: Setter target.",
+              "de": "Zone 5, hinten links, nahe der Angriffslinie links. Als Zuspieler nimmst du nicht an, damit du in dem Moment zum Netz starten kannst, in dem der Aufschläger den Ball trifft. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als MB2 (Zone 4); links von OH1 (Zone 6). Danach: Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 6, back centre, deep in the court in the centre. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than OH2 (zone 3); right of S (zone 5); left of L (zone 1). Then: Pipe attack from zone 6.",
+              "de": "Zone 6, hinten Mitte, tief im Feld in der Mitte. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als OH2 (Zone 3); rechts von S (Zone 5); links von L (Zone 1). Danach: Pipe-Angriff aus Zone 6."
+            },
+            "L": {
+              "en": "Zone 1, back right, deep in the court on the right. You are one of the three passers (OH1, OH2 and the libero) and replace the back-row middle blocker: you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than OPP (zone 2); right of OH1 (zone 6). Then: Hitter coverage.",
+              "de": "Zone 1, hinten rechts, tief im Feld rechts. Du bist einer der drei Annehmer (OH1, OH2 und Libero) und ersetzt den Mittelblocker in der Hinterreihe: Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als OPP (Zone 2); rechts von OH1 (Zone 6). Danach: Angriffsabsicherung."
+            },
+            "OPP": {
+              "en": "Zone 2, front right, tight at the net on the right. As the opposite you stay out of the pass and keep your energy for the attack. Legal at the serve of the opponent: closer to the net than L (zone 1); right of OH2 (zone 3). Then: Right-side attack in zone 2.",
+              "de": "Zone 2, vorne rechts, dicht am Netz rechts. Als Diagonalangreifer nimmst du nicht an und sparst deine Kraft für den Angriff. Regelkonform beim gegnerischen Aufschlag: näher am Netz als L (Zone 1); rechts von OH2 (Zone 3). Danach: Angriff rechts in Zone 2."
+            },
+            "OH2": {
+              "en": "Zone 3, front centre, near the attack line in the centre. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: closer to the net than OH1 (zone 6); left of OPP (zone 2); right of MB2 (zone 4). Then: Outside attack in zone 4.",
+              "de": "Zone 3, vorne Mitte, nahe der Angriffslinie in der Mitte. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: näher am Netz als OH1 (Zone 6); links von OPP (Zone 2); rechts von MB2 (Zone 4). Danach: Außenangriff in Zone 4."
+            },
+            "MB2": {
+              "en": "Zone 4, front left, tight at the net on the left. As a middle blocker you do not pass; you stay near the net, ready for the quick attack. Legal at the serve of the opponent: closer to the net than S (zone 5); left of OH2 (zone 3). Then: Quick attack in zone 3.",
+              "de": "Zone 4, vorne links, dicht am Netz links. Als Mittelblocker nimmst du nicht an; du bleibst nahe am Netz, bereit für den Schnellangriff. Regelkonform beim gegnerischen Aufschlag: näher am Netz als S (Zone 5); links von OH2 (Zone 3). Danach: Schnellangriff in Zone 3."
+            }
+          },
+          "serve": {
+            "MB1": {
+              "en": "Zone 1, behind the end line. You serve. After the serve you run to: Middle-back defender. The libero replaces you after the serve.",
+              "de": "Zone 1, hinter der Grundlinie. Du schlägst auf. Nach dem Aufschlag läufst du zu: Abwehr hinten Mitte. Der Libero ersetzt dich nach dem Aufschlag."
+            },
+            "OPP": {
+              "en": "Zone 2, front right, tight at the net on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Right blocker.",
+              "de": "Zone 2, vorne rechts, dicht am Netz rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Rechter Blocker."
+            },
+            "OH2": {
+              "en": "Zone 3, front centre, tight at the net on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left blocker.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Linker Blocker."
+            },
+            "MB2": {
+              "en": "Zone 4, front left, tight at the net in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle blocker.",
+              "de": "Zone 4, vorne links, dicht am Netz in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Mittelblocker."
+            },
+            "S": {
+              "en": "Zone 5, back left, near the attack line on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. As the setter you are already releasing toward the setter target. Then: Release to the target.",
+              "de": "Zone 5, hinten links, nahe der Angriffslinie rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Als Zuspieler startest du schon in Richtung Zuspielziel. Danach: Start zum Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 6, back centre, deep in the court on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left-back defender.",
+              "de": "Zone 6, hinten Mitte, tief im Feld links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten links."
+            }
+          }
+        }
+      },
+      {
+        "id": 6,
+        "name": "S6",
+        "lineup": {
+          "1": "OH1",
+          "2": "MB1",
+          "3": "OPP",
+          "4": "OH2",
+          "5": "MB2",
+          "6": "S"
+        },
+        "receive": {
+          "S": {
+            "x": -3.8,
+            "z": 1.6
+          },
+          "OH1": {
+            "x": -5.8,
+            "z": 3.4
+          },
+          "MB1": {
+            "x": -1.2,
+            "z": 3.8
+          },
+          "OPP": {
+            "x": -1.2,
+            "z": 0.0
+          },
+          "OH2": {
+            "x": -3.0,
+            "z": -3.0
+          },
+          "L": {
+            "x": -5.8,
+            "z": -2.6
+          }
+        },
+        "serve": {
+          "OH1": {
+            "x": -9.6,
+            "z": 3.4
+          },
+          "MB1": {
+            "x": -0.7,
+            "z": 0.0
+          },
+          "OPP": {
+            "x": -0.7,
+            "z": 3.0
+          },
+          "OH2": {
+            "x": -0.7,
+            "z": -3.0
+          },
+          "L": {
+            "x": -6.8,
+            "z": 0.0
+          },
+          "S": {
+            "x": -3.4,
+            "z": 2.6
+          }
+        },
+        "why": {
+          "receive": {
+            "S": {
+              "en": "Zone 6, back centre, near the attack line on the right. As the setter you stay out of the pass so that you can release to the net the moment the server hits the ball. Legal at the serve of the opponent: further from the net than OPP (zone 3); right of L (zone 5); left of OH1 (zone 1). Then: Setter target.",
+              "de": "Zone 6, hinten Mitte, nahe der Angriffslinie rechts. Als Zuspieler nimmst du nicht an, damit du in dem Moment zum Netz starten kannst, in dem der Aufschläger den Ball trifft. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als OPP (Zone 3); rechts von L (Zone 5); links von OH1 (Zone 1). Danach: Zuspielziel."
+            },
+            "OH1": {
+              "en": "Zone 1, back right, deep in the court on the right. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than MB1 (zone 2); right of S (zone 6). Then: Pipe attack from zone 6.",
+              "de": "Zone 1, hinten rechts, tief im Feld rechts. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als MB1 (Zone 2); rechts von S (Zone 6). Danach: Pipe-Angriff aus Zone 6."
+            },
+            "MB1": {
+              "en": "Zone 2, front right, tight at the net on the right. As a middle blocker you do not pass; you stay near the net, ready for the quick attack. Legal at the serve of the opponent: closer to the net than OH1 (zone 1); right of OPP (zone 3). Then: Quick attack in zone 3.",
+              "de": "Zone 2, vorne rechts, dicht am Netz rechts. Als Mittelblocker nimmst du nicht an; du bleibst nahe am Netz, bereit für den Schnellangriff. Regelkonform beim gegnerischen Aufschlag: näher am Netz als OH1 (Zone 1); rechts von OPP (Zone 3). Danach: Schnellangriff in Zone 3."
+            },
+            "OPP": {
+              "en": "Zone 3, front centre, tight at the net in the centre. As the opposite you stay out of the pass and keep your energy for the attack. Legal at the serve of the opponent: closer to the net than S (zone 6); left of MB1 (zone 2); right of OH2 (zone 4). Then: Right-side attack in zone 2.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz in der Mitte. Als Diagonalangreifer nimmst du nicht an und sparst deine Kraft für den Angriff. Regelkonform beim gegnerischen Aufschlag: näher am Netz als S (Zone 6); links von MB1 (Zone 2); rechts von OH2 (Zone 4). Danach: Angriff rechts in Zone 2."
+            },
+            "OH2": {
+              "en": "Zone 4, front left, near the attack line on the left. You are one of the three passers (OH1, OH2 and the libero): you take the serve and pass to the setter target. Legal at the serve of the opponent: closer to the net than L (zone 5); left of OPP (zone 3). Then: Outside attack in zone 4.",
+              "de": "Zone 4, vorne links, nahe der Angriffslinie links. Du bist einer der drei Annehmer (OH1, OH2 und Libero): Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: näher am Netz als L (Zone 5); links von OPP (Zone 3). Danach: Außenangriff in Zone 4."
+            },
+            "L": {
+              "en": "Zone 5, back left, deep in the court on the left. You are one of the three passers (OH1, OH2 and the libero) and replace the back-row middle blocker: you take the serve and pass to the setter target. Legal at the serve of the opponent: further from the net than OH2 (zone 4); left of S (zone 6). Then: Hitter coverage.",
+              "de": "Zone 5, hinten links, tief im Feld links. Du bist einer der drei Annehmer (OH1, OH2 und Libero) und ersetzt den Mittelblocker in der Hinterreihe: Du nimmst den Aufschlag an und spielst zum Zuspielziel. Regelkonform beim gegnerischen Aufschlag: weiter vom Netz entfernt als OH2 (Zone 4); links von S (Zone 6). Danach: Angriffsabsicherung."
+            }
+          },
+          "serve": {
+            "OH1": {
+              "en": "Zone 1, behind the end line. You serve. After the serve you run to: Left-back defender.",
+              "de": "Zone 1, hinter der Grundlinie. Du schlägst auf. Nach dem Aufschlag läufst du zu: Abwehr hinten links."
+            },
+            "MB1": {
+              "en": "Zone 2, front right, tight at the net in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle blocker.",
+              "de": "Zone 2, vorne rechts, dicht am Netz in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Mittelblocker."
+            },
+            "OPP": {
+              "en": "Zone 3, front centre, tight at the net on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Right blocker.",
+              "de": "Zone 3, vorne Mitte, dicht am Netz rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Rechter Blocker."
+            },
+            "OH2": {
+              "en": "Zone 4, front left, tight at the net on the left. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Left blocker.",
+              "de": "Zone 4, vorne links, dicht am Netz links. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Linker Blocker."
+            },
+            "L": {
+              "en": "Zone 5, back left, deep in the court in the centre. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. Your place: Middle-back defender.",
+              "de": "Zone 5, hinten links, tief im Feld in der Mitte. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Dein Platz: Abwehr hinten Mitte."
+            },
+            "S": {
+              "en": "Zone 6, back centre, near the attack line on the right. The serving team is free (FIVB 2025-2028, rule 7.4: only the receiving team must stand in rotational order), so you wait where you will defend. As the setter you are already releasing toward the setter target. Then: Release to the target.",
+              "de": "Zone 6, hinten Mitte, nahe der Angriffslinie rechts. Die aufschlagende Mannschaft ist frei (FIVB 2025-2028, Regel 7.4: nur die annehmende Mannschaft muss in Rotationsordnung stehen), also wartest du dort, wo du verteidigst. Als Zuspieler startest du schon in Richtung Zuspielziel. Danach: Start zum Zuspielziel."
+            }
+          }
+        }
+      }
+    ],
+    "switches": {
+      "base-defense": {
+        "setter-front": {
+          "at": {
+            "x": -0.7,
+            "z": 3.0
+          },
+          "name": {
+            "en": "Right blocker",
+            "de": "Rechter Blocker"
+          },
+          "why": {
+            "en": "Perimeter defence: setter and opposite own the right side. In the front row you block the right-side hitter together with the middle blocker.",
+            "de": "Perimeter-Abwehr: Zuspieler und Diagonalangreifer gehören die rechte Seite. In der Vorderreihe blockst du zusammen mit dem Mittelblocker den Angreifer auf rechts."
+          }
+        },
+        "setter-back": {
+          "at": {
+            "x": -5.8,
+            "z": 3.8
+          },
+          "name": {
+            "en": "Right-back defender",
+            "de": "Abwehr hinten rechts"
+          },
+          "why": {
+            "en": "Perimeter defence: setter and opposite own the right side. In the back row you dig on the right line and release to the net the moment the ball is ours.",
+            "de": "Perimeter-Abwehr: Zuspieler und Diagonalangreifer gehören die rechte Seite. In der Hinterreihe verteidigst du rechts und startest zum Netz, sobald der Ball uns gehört."
+          }
+        },
+        "opposite-front": {
+          "at": {
+            "x": -0.7,
+            "z": 3.0
+          },
+          "name": {
+            "en": "Right blocker",
+            "de": "Rechter Blocker"
+          },
+          "why": {
+            "en": "Perimeter defence: opposite and setter own the right side. In the front row you block the left-side hitter of the other team.",
+            "de": "Perimeter-Abwehr: Diagonalangreifer und Zuspieler gehören die rechte Seite. In der Vorderreihe blockst du den gegnerischen Angreifer auf links."
+          }
+        },
+        "opposite-back": {
+          "at": {
+            "x": -5.8,
+            "z": 3.8
+          },
+          "name": {
+            "en": "Right-back defender",
+            "de": "Abwehr hinten rechts"
+          },
+          "why": {
+            "en": "Perimeter defence: opposite and setter own the right side. In the back row you dig on the right line and prepare the back-row attack.",
+            "de": "Perimeter-Abwehr: Diagonalangreifer und Zuspieler gehören die rechte Seite. In der Hinterreihe verteidigst du rechts und bereitest den Hinterfeldangriff vor."
+          }
+        },
+        "outside-front": {
+          "at": {
+            "x": -0.7,
+            "z": -3.0
+          },
+          "name": {
+            "en": "Left blocker",
+            "de": "Linker Blocker"
+          },
+          "why": {
+            "en": "Outside hitters own the left side: in the front row you close the block next to the middle blocker.",
+            "de": "Außenangreifer gehört die linke Seite: In der Vorderreihe schließt du den Block neben dem Mittelblocker."
+          }
+        },
+        "outside-back": {
+          "at": {
+            "x": -5.8,
+            "z": -3.8
+          },
+          "name": {
+            "en": "Left-back defender",
+            "de": "Abwehr hinten links"
+          },
+          "why": {
+            "en": "Outside hitters own the left side: in the back row you dig on the left line and are the first to cover the pipe.",
+            "de": "Außenangreifer gehört die linke Seite: In der Hinterreihe verteidigst du links und bist der Erste für das Pipe."
+          }
+        },
+        "middle-front": {
+          "at": {
+            "x": -0.7,
+            "z": 0.0
+          },
+          "name": {
+            "en": "Middle blocker",
+            "de": "Mittelblocker"
+          },
+          "why": {
+            "en": "You are the centre of the block: read the setter and close the gap to the outside blocker.",
+            "de": "Du bist die Mitte des Blocks: Lies den Zuspieler und schließe die Lücke zum Außenblocker."
+          }
+        },
+        "libero-back": {
+          "at": {
+            "x": -6.8,
+            "z": 0.0
+          },
+          "name": {
+            "en": "Middle-back defender",
+            "de": "Abwehr hinten Mitte"
+          },
+          "why": {
+            "en": "You cover the deepest and widest zone behind the block and call the balls that drop between the defenders.",
+            "de": "Du deckst die tiefste und breiteste Zone hinter dem Block und rufst die Bälle, die zwischen den Verteidigern fallen."
+          }
+        }
+      },
+      "transition": {
+        "setter-front": {
+          "at": {
+            "x": -0.7,
+            "z": 1.5
+          },
+          "name": {
+            "en": "Release to the target",
+            "de": "Start zum Zuspielziel"
+          },
+          "why": {
+            "en": "As soon as the ball is ours you run to the setter target between zones 2 and 3.",
+            "de": "Sobald der Ball uns gehört, läufst du zum Zuspielziel zwischen den Zonen 2 und 3."
+          }
+        },
+        "setter-back": {
+          "at": {
+            "x": -0.7,
+            "z": 1.5
+          },
+          "name": {
+            "en": "Release to the target",
+            "de": "Start zum Zuspielziel"
+          },
+          "why": {
+            "en": "From the back row you run to the net by the shortest legal path and arrive facing the pass.",
+            "de": "Aus der Hinterreihe läufst du auf dem kürzesten Weg zum Netz und kommst zum Pass gedreht an."
+          }
+        },
+        "opposite-front": {
+          "at": {
+            "x": -3.8,
+            "z": 3.9
+          },
+          "name": {
+            "en": "Approach start right",
+            "de": "Anlaufstart rechts"
+          },
+          "why": {
+            "en": "Open up to the right sideline off the net so that the approach arrives at speed.",
+            "de": "Öffne dich zur rechten Seitenlinie weg vom Netz, damit der Anlauf mit Tempo ankommt."
+          }
+        },
+        "opposite-back": {
+          "at": {
+            "x": -6.0,
+            "z": 3.4
+          },
+          "name": {
+            "en": "Approach start D",
+            "de": "Anlaufstart D"
+          },
+          "why": {
+            "en": "Start the back-row attack from behind the 3 m line so that you take off before the line.",
+            "de": "Starte den Hinterfeldangriff hinter der 3-m-Linie, damit du vor der Linie abspringst."
+          }
+        },
+        "outside-front": {
+          "at": {
+            "x": -3.8,
+            "z": -4.0
+          },
+          "name": {
+            "en": "Approach start left",
+            "de": "Anlaufstart links"
+          },
+          "why": {
+            "en": "Open up to the left sideline off the net and begin the three-step approach when the pass is made.",
+            "de": "Öffne dich zur linken Seitenlinie weg vom Netz und beginne den Dreischrittanlauf, wenn der Pass gespielt ist."
+          }
+        },
+        "outside-back": {
+          "at": {
+            "x": -6.5,
+            "z": -0.8
+          },
+          "name": {
+            "en": "Approach start pipe",
+            "de": "Anlaufstart Pipe"
+          },
+          "why": {
+            "en": "Open up behind the attack line in zone 6 and time the approach for a pipe set.",
+            "de": "Öffne dich hinter der Angriffslinie in Zone 6 und timee den Anlauf für ein Pipe-Zuspiel."
+          }
+        },
+        "middle-front": {
+          "at": {
+            "x": -2.4,
+            "z": 0.5
+          },
+          "name": {
+            "en": "Approach start quick",
+            "de": "Anlaufstart Schnellangriff"
+          },
+          "why": {
+            "en": "Step off the net next to the setter target and be ready to jump before the set is released.",
+            "de": "Gehe neben dem Zuspielziel vom Netz weg und sei bereit, abzuspringen, bevor der Ball gestellt wird."
+          }
+        },
+        "libero-back": {
+          "at": {
+            "x": -6.0,
+            "z": 0.0
+          },
+          "name": {
+            "en": "Cover position",
+            "de": "Deckungsposition"
+          },
+          "why": {
+            "en": "Stay deep and centred behind the hitters to dig the ball that the opposing block returns.",
+            "de": "Bleibe tief und zentral hinter den Angreifern, um den vom gegnerischen Block zurückgeprallten Ball zu verteidigen."
+          }
+        }
+      },
+      "attack": {
+        "setter-front": {
+          "at": {
+            "x": -0.7,
+            "z": 1.5
+          },
+          "name": {
+            "en": "Setter target",
+            "de": "Zuspielziel"
+          },
+          "why": {
+            "en": "Be at the net between zones 2 and 3, 0.5 to 1 m off the net, so that you can set quick, front and back.",
+            "de": "Stehe am Netz zwischen den Zonen 2 und 3, 0,5 bis 1 m vom Netz, damit du schnell, vorne und hinten stellen kannst."
+          }
+        },
+        "setter-back": {
+          "at": {
+            "x": -0.7,
+            "z": 1.5
+          },
+          "name": {
+            "en": "Setter target",
+            "de": "Zuspielziel"
+          },
+          "why": {
+            "en": "Be at the net between zones 2 and 3, 0.5 to 1 m off the net, so that you can set quick, front and back.",
+            "de": "Stehe am Netz zwischen den Zonen 2 und 3, 0,5 bis 1 m vom Netz, damit du schnell, vorne und hinten stellen kannst."
+          }
+        },
+        "opposite-front": {
+          "at": {
+            "x": -1.5,
+            "z": 3.6
+          },
+          "name": {
+            "en": "Right-side attack in zone 2",
+            "de": "Angriff rechts in Zone 2"
+          },
+          "why": {
+            "en": "Attack from zone 2 with a wide approach; you are the main option when the pass is not perfect.",
+            "de": "Greife aus Zone 2 mit breitem Anlauf an; du bist die Hauptoption, wenn der Pass nicht perfekt ist."
+          }
+        },
+        "opposite-back": {
+          "at": {
+            "x": -4.0,
+            "z": 3.4
+          },
+          "name": {
+            "en": "Back-row attack D from zone 1",
+            "de": "Hinterfeldangriff D aus Zone 1"
+          },
+          "why": {
+            "en": "Take off behind the 3 m line and land in front of it: a back-row attack from zone 1 gives the setter a fourth option.",
+            "de": "Springe hinter der 3-m-Linie ab und lande davor: Ein Hinterfeldangriff aus Zone 1 gibt dem Zuspieler eine vierte Option."
+          }
+        },
+        "outside-front": {
+          "at": {
+            "x": -1.5,
+            "z": -3.6
+          },
+          "name": {
+            "en": "Outside attack in zone 4",
+            "de": "Außenangriff in Zone 4"
+          },
+          "why": {
+            "en": "Attack from zone 4 with the three-step approach; hit the ball in front of your hitting shoulder.",
+            "de": "Greife aus Zone 4 mit dem Dreischrittanlauf an; triff den Ball vor der Schlagschulter."
+          }
+        },
+        "outside-back": {
+          "at": {
+            "x": -4.2,
+            "z": -0.6
+          },
+          "name": {
+            "en": "Pipe attack from zone 6",
+            "de": "Pipe-Angriff aus Zone 6"
+          },
+          "why": {
+            "en": "Take off behind the 3 m line in the middle of the court: the pipe pulls the middle blocker of the other team away from the quick attack.",
+            "de": "Springe hinter der 3-m-Linie in der Feldmitte ab: Das Pipe zieht den gegnerischen Mittelblocker vom Schnellangriff weg."
+          }
+        },
+        "middle-front": {
+          "at": {
+            "x": -1.3,
+            "z": 0.8
+          },
+          "name": {
+            "en": "Quick attack in zone 3",
+            "de": "Schnellangriff in Zone 3"
+          },
+          "why": {
+            "en": "Jump with the setter's touch to hit the quick set close to the setter; even a decoy pulls blockers.",
+            "de": "Springe mit dem Kontakt des Zuspielers, um den schnellen Ball nahe beim Zuspieler zu schlagen; auch als Täuschung bindest du Blocker."
+          }
+        },
+        "libero-back": {
+          "at": {
+            "x": -5.0,
+            "z": 0.0
+          },
+          "name": {
+            "en": "Hitter coverage",
+            "de": "Angriffsabsicherung"
+          },
+          "why": {
+            "en": "The libero may not attack a ball above the net: cover the hitter in the second line to dig a blocked ball.",
+            "de": "Der Libero darf einen Ball über Netzkante nicht angreifen: Sichere den Angreifer in der zweiten Linie, um geblockte Bälle zu verteidigen."
+          }
+        }
+      }
+    },
+    "sources": [
+      "fivb-rules-2025",
+      "coaching-convention"
+    ]
+  }
+}

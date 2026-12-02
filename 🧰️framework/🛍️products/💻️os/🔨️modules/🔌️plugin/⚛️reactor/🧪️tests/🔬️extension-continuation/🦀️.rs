@@ -187,7 +187,7 @@ async fn original_extension_response_donates_full_native_fault_into_typed_dispat
     let input=semio_framework_pack_json::from_json_str::<DslValue>(&fixture["fault"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let mut fault=semio_framework::Fault::from_value(input).unwrap();
     let exact=fixture["exactUnsigned"].as_str().unwrap().parse::<u64>().unwrap();
-    let Some(DslValue::Object(domain))=fault.domain.as_mut() else {panic!("original domain source")};
+    let Some(DslValue::Object(domain))=fault.domain.as_deref_mut() else {panic!("original domain source")};
     domain.push(("exact".into(),DslValue::uint(exact)));
     let scope=std::ptr::from_ref(fault.scope.as_ref());
     let message=fault.message.as_ptr();
@@ -201,7 +201,7 @@ async fn original_extension_response_donates_full_native_fault_into_typed_dispat
     let original=original.unwrap();
     assert_eq!(instance,41);assert_eq!(action,"flowTessellateResolve");
     assert_eq!(std::ptr::from_ref(original.scope.as_ref()),scope);assert_eq!(original.message.as_ptr(),message);assert_eq!(original.causes.as_ptr(),causes);assert_eq!(std::ptr::from_ref(original.params.as_ref().unwrap().as_ref()),params);
-    let Some(DslValue::Object(fields))=original.domain.as_ref() else {panic!("original domain retained")};assert_eq!(fields.as_ptr(),domain);assert_eq!(original.domain.as_ref().unwrap().get("exact").and_then(DslValue::as_u64),Some(exact));
+    let Some(DslValue::Object(fields))=original.domain.as_deref() else {panic!("original domain retained")};assert_eq!(fields.as_ptr(),domain);assert_eq!(original.domain.as_ref().unwrap().get("exact").and_then(DslValue::as_u64),Some(exact));
     assert_eq!(original.retained_progress,receipt);assert_eq!(original.source.unwrap().offset,Some(65539));assert_eq!(original.causes[0].retained_progress.unwrap().copied_bytes,64);assert!(original.retryable);
     assert_eq!(args.get("ok"),Some(&DslValue::Bool(false)));assert_eq!(args.get("output"),Some(&DslValue::Null));assert!(args.get("faultCode").is_none());assert!(args.get("faultMessage").is_none());
     assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&args)).unwrap()["windowId"],fixture["request"]["windowId"]);

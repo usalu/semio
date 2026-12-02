@@ -74,6 +74,7 @@ export const LOCAL_DOCUMENT_OWNER_CAPACITY_V1 = 256;
 
 export const LocalDocumentOwnerContext = createContext<LocalDocumentOwnerV1 | null>(null);
 export const LocalDocumentWindowContext = createContext<string | null>(null);
+export const GuestDocumentWindowContext = createContext<string | null>(null);
 
 /** 🧩️ Reads the exact shell-owned document lifetime of the interpreted window. */
 export function useLocalDocumentOwnerV1(): LocalDocumentOwnerV1 | null { return useContext(LocalDocumentOwnerContext); }

@@ -144,9 +144,9 @@ test("members that ask for different features are different units and the report
  build(cache,cas,{lane:"l1",checkout,arguments:["-p","leaf1"]});build(cache,cas,{lane:"l2",checkout,arguments:["-p","leaf2"]});
  const report=await manageV1(["churn","--root",cache]) as ReturnType<typeof churnReportV1>;
  const core=report.perCrate.find(row=>row.crate==="core")!;
- expect(core.keys).toBe(2);expect(core.differs,"Cargo's own unit identity (`-C extra-filename`) follows the features").toEqual(["args.features","cargo"]);
+ expect(core.keys).toBe(2);expect(core.differs,"the features are the only difference: Cargo's own unit identity is no key component").toEqual(["args.features"]);
  expect(core.samples["args.features"]!.sort()).toEqual(['--cfg=feature="fa"','--cfg=feature="fb"']);
- expect(report.causes.some(cause=>cause.components.join()==="args.features,cargo"&&cause.examples.includes("core"))).toBe(true);
+ expect(report.causes.some(cause=>cause.components.join()==="args.features"&&cause.examples.includes("core"))).toBe(true);
  expect(report.perCrate.find(row=>row.crate==="mac"),"the proc-macro is not split").toBeUndefined();
  const only=await manageV1(["churn","--root",cache,"--crate","core"]) as ReturnType<typeof churnReportV1>;
  expect(only.lookups).toBeLessThan(report.lookups);

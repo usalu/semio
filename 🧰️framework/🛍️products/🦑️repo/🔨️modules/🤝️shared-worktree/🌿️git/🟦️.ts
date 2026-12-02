@@ -1253,7 +1253,22 @@ async function probeCase(worktree:string):Promise<boolean>{
  try{await writeFile(file,"");return await stat(join(directory,name.toLowerCase())).then(()=>true,()=>false);}catch{return false;}finally{await rm(file,{force:true});}
 }
 
-/** 🛠️ Normalises `.git/config` through git itself for this machine: `core.autocrlf=false`, `core.safecrlf=false`, `core.eol=lf`, `core.protectNTFS=true`, `core.protectHFS=true`, `core.longpaths=true` on Windows, `core.filemode` (false on Windows), `core.symlinks` and `core.ignorecase` from probes of the worktree volume, `core.precomposeunicode=true` on macOS, `core.fsmonitor=false` (the file event service is the saturated component of a loaded host), `core.untrackedCache=true` and `index.version=4` (a smaller index and a cache of untracked directories for plain `git status`; `feature.manyFiles` is not used because it is a bundle that may grow other switches), `gc.auto=0`, `gc.autoPackLimit=0`, `gc.autoDetach=false`, `gc.writeCommitGraph=false`, `fetch.writeCommitGraph=false`, `receive.autogc=false`, `maintenance.auto=false` (no git client repacks or rewrites commit graphs on its own under the replica), `core.logallrefupdates=true`, removes a `commit.template` that points outside the worktree, and empties `.git/info/exclude` (its rules hide files from the git status of one machine only and so made its view differ from the others'; the previous text is kept under `.cache/f/lost/<ms>-info-exclude`). Remote, branch and user sections are untouched; only keys that differ are written. Returns the keys it changed; never throws. */
+/** 🧹 Clears the per-machine `.git/info/exclude` of this worktree: its rules hide files from the `git status` of this machine only, so the fleet does not use them (`GitGuardsV1.infoExclude` is attested and a machine with rules is `diverged`, together with `trackedIgnored` when a rule matches a tracked path). The rules are kept in `.cache/f/lost/<ms>-info-exclude` first; returns the rules (comments and blank lines left out) and where they were kept, or `null` when there was nothing to clear or the file could not be replaced. Never throws.
+ * @see ../🔁️replica/🧩️converge/🟦️.ts */
+export async function clearInfoExcludeV1(worktree:string):Promise<Readonly<{rules:readonly string[];kept:string}>|null>{
+ const exclude=join(worktree,".git","info","exclude"),text=await readFile(exclude,"utf8").catch(()=>""),rules=text.split("\n").map(line=>line.trim()).filter(line=>line!==""&&!line.startsWith("#"));
+ if(rules.length===0)return null;
+ const kept=join(worktree,".cache","f","lost",`${String(Date.now()).padStart(13,"0")}-info-exclude`),temporary=`${exclude}.${token()}.tmp`;
+ try{
+  await mkdir(dirname(kept),{recursive:true});
+  await writeFile(kept,text);
+  await writeFile(temporary,"# semio fleet: rules of this file hide files from the git status of this machine only, so they are not used; the previous rules are under .cache/f/lost\n");
+  await rename(temporary,exclude);
+  return {rules,kept};
+ }catch{await rm(temporary,{force:true}).catch(()=>{});return null;}
+}
+
+/** 🛠️ Normalises `.git/config` through git itself for this machine: `core.autocrlf=false`, `core.safecrlf=false`, `core.eol=lf`, `core.protectNTFS=true`, `core.protectHFS=true`, `core.longpaths=true` on Windows, `core.filemode` (false on Windows), `core.symlinks` and `core.ignorecase` from probes of the worktree volume, `core.precomposeunicode=true` on macOS, `core.fsmonitor` (`true` on macOS and Windows, where git has a built-in file system monitor, so that the `git status` of the human tools reads the changed paths from a daemon instead of walking 300 000 files, 27 s down to 7 s on a loaded host and a daemon below 1 % of one core; `false` elsewhere; the processes of the replica pin `core.fsmonitor=false` themselves, see `GIT_PINS_V1`), `core.untrackedCache=true` and `index.version=4` (a smaller index and a cache of untracked directories for plain `git status`; `feature.manyFiles` is not used because it is a bundle that may grow other switches), `gc.auto=0`, `gc.autoPackLimit=0`, `gc.autoDetach=false`, `gc.writeCommitGraph=false`, `fetch.writeCommitGraph=false`, `receive.autogc=false`, `maintenance.auto=false` (no git client repacks or rewrites commit graphs on its own under the replica), `core.logallrefupdates=true`, removes a `commit.template` that points outside the worktree, and empties `.git/info/exclude` (its rules hide files from the git status of one machine only and so made its view differ from the others'; the previous text is kept under `.cache/f/lost/<ms>-info-exclude`). Remote, branch and user sections are untouched; only keys that differ are written. Returns the keys it changed; never throws. */
 export async function normaliseGitConfigV1(worktree:string,platform:NodeJS.Platform=process.platform,signal?:AbortSignal):Promise<readonly string[]>{
  try{
   if(!await gitPresentV1(worktree,signal))return [];
@@ -1265,7 +1280,7 @@ export async function normaliseGitConfigV1(worktree:string,platform:NodeJS.Platf
    const cut=item.indexOf("\n");
    if(cut>0)current.set(item.slice(0,cut).toLowerCase(),item.slice(cut+1));
   }
-  const wanted:[string,string][]=[["core.autocrlf","false"],["core.safecrlf","false"],["core.eol","lf"],["core.filemode",platform==="win32"?"false":"true"],["core.symlinks",String(await probeSymlinks(worktree))],["core.ignorecase",String(await probeCase(worktree))],["core.protectNTFS","true"],["core.protectHFS","true"],["core.fsmonitor","false"],["core.untrackedCache","true"],["index.version","4"],["gc.auto","0"],["gc.autoPackLimit","0"],["gc.autoDetach","false"],["gc.writeCommitGraph","false"],["fetch.writeCommitGraph","false"],["receive.autogc","false"],["maintenance.auto","false"],["core.logallrefupdates","true"]];
+  const wanted:[string,string][]=[["core.autocrlf","false"],["core.safecrlf","false"],["core.eol","lf"],["core.filemode",platform==="win32"?"false":"true"],["core.symlinks",String(await probeSymlinks(worktree))],["core.ignorecase",String(await probeCase(worktree))],["core.protectNTFS","true"],["core.protectHFS","true"],["core.fsmonitor",platform==="darwin"||platform==="win32"?"true":"false"],["core.untrackedCache","true"],["index.version","4"],["gc.auto","0"],["gc.autoPackLimit","0"],["gc.autoDetach","false"],["gc.writeCommitGraph","false"],["fetch.writeCommitGraph","false"],["receive.autogc","false"],["maintenance.auto","false"],["core.logallrefupdates","true"]];
   if(platform==="win32")wanted.push(["core.longpaths","true"]);
   if(platform==="darwin")wanted.push(["core.precomposeunicode","true"]);
   const changed:string[]=[];
@@ -1273,17 +1288,7 @@ export async function normaliseGitConfigV1(worktree:string,platform:NodeJS.Platf
    if(current.get(key.toLowerCase())===value)continue;
    if((await git(worktree,["config","--local",key,value],{signal}))?.code===0)changed.push(key);
   }
-  const exclude=join(worktree,".git","info","exclude"),rules=await readFile(exclude,"utf8").catch(()=>"");
-  if(rules.split("\n").some(line=>line.trim()!==""&&!line.trimStart().startsWith("#"))){
-   const kept=join(worktree,".cache","f","lost",`${String(Date.now()).padStart(13,"0")}-info-exclude`),temporary=`${exclude}.${token()}.tmp`;
-   try{
-    await mkdir(dirname(kept),{recursive:true});
-    await writeFile(kept,rules);
-    await writeFile(temporary,"# semio fleet: rules of this file hide files from the git status of this machine only, so they are not used; the previous rules are under .cache/f/lost\n");
-    await rename(temporary,exclude);
-    changed.push("info/exclude");
-   }catch{await rm(temporary,{force:true}).catch(()=>{});}
-  }
+  if(await clearInfoExcludeV1(worktree)!==null)changed.push("info/exclude");
   const template=current.get("commit.template");
   if(template!==undefined){
    const expanded=template.startsWith("~")?join(process.env.HOME??process.env.USERPROFILE??"",template.slice(1)):template,inside=!relative(resolve(worktree),resolve(worktree,expanded)).startsWith("..")&&!isAbsolute(relative(resolve(worktree),resolve(worktree,expanded)));

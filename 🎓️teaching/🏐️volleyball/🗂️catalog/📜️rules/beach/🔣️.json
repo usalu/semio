@@ -1,0 +1,460 @@
+{
+  "schema": "semio.volleyball.rules/v1",
+  "discipline": "beach",
+  "edition": {
+    "en": "FIVB Official Beach Volleyball Rules 2025-2028",
+    "de": "FIVB Offizielle Beachvolleyball-Regeln 2025-2028"
+  },
+  "sections": [
+    {
+      "id": "court-equipment",
+      "title": {
+        "en": "Court and Equipment",
+        "de": "Spielfeld und Ausrüstung"
+      },
+      "rules": [
+        {
+          "id": "court-size",
+          "title": {
+            "en": "Court Size",
+            "de": "Spielfeldgröße"
+          },
+          "explanation": {
+            "en": "The court is 16 m by 8 m on sand, with a free zone of at least 3 m. There is no attack line and no centre line.",
+            "de": "Das Feld misst 16 m mal 8 m auf Sand, mit einer Freizone von mindestens 3 m. Es gibt weder Angriffslinie noch Mittellinie."
+          },
+          "rule": "1.1.1",
+          "scene": {
+            "kind": "court",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "sand",
+          "title": {
+            "en": "Sand",
+            "de": "Sand"
+          },
+          "explanation": {
+            "en": "The sand is levelled and as flat and uniform as possible, free of rocks, shells and anything that can cut or injure; in FIVB competitions it is at least 40 cm deep. The depth of sand shapes how jumps and runs feel and how much power players can build.",
+            "de": "Der Sand ist eben und möglichst flach und gleichmäßig, frei von Steinen, Muscheln und allem, was verletzen kann; in FIVB-Wettbewerben ist er mindestens 40 cm tief. Die Sandtiefe beeinflusst Sprung und Lauf und damit die Kraftentfaltung."
+          },
+          "rule": "1.2.1",
+          "scene": {
+            "kind": "sand",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "net-height",
+          "title": {
+            "en": "Net Height",
+            "de": "Netzhöhe"
+          },
+          "explanation": {
+            "en": "The net is 2.43 m for men and 2.24 m for women, the same as indoors, and 8.5 m long.",
+            "de": "Das Netz ist 2,43 m für Männer und 2,24 m für Frauen hoch, wie in der Halle, und 8,5 m lang."
+          },
+          "rule": "2.1",
+          "scene": {
+            "kind": "net",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "antennae",
+          "title": {
+            "en": "Antennae and the External Space",
+            "de": "Antennen und Außenraum"
+          },
+          "explanation": {
+            "en": "A beach net has antennae like the indoor net and the ball must cross within the crossing space. Only a ball from the first hit that crossed through the external space may be played back, and only through the external space on the same side. A second or third hit crossing outside the antennae is out (new in 2025).",
+            "de": "Auch das Beachnetz hat Antennen, und der Ball muss im Überquerungsraum überqueren. Nur ein Ball aus der ersten Berührung, der durch den Außenraum überquert hat, darf zurückgespielt werden, und nur durch den Außenraum auf derselben Seite. Ein Ball der zweiten oder dritten Berührung, der außerhalb der Antennen überquert, ist aus (neu 2025)."
+          },
+          "rule": "2.4",
+          "scene": {
+            "kind": "net",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "ball-spec",
+          "title": {
+            "en": "The Ball",
+            "de": "Der Ball"
+          },
+          "explanation": {
+            "en": "The ball is larger and softer than the indoor ball: 66 to 68 cm around, 260 to 280 g, inside pressure 0.175 to 0.225 kg/cm². Wind affects it more.",
+            "de": "Der Ball ist größer und weicher als der Hallenball: 66 bis 68 cm Umfang, 260 bis 280 g, Innendruck 0,175 bis 0,225 kg/cm². Der Wind beeinflusst ihn stärker."
+          },
+          "rule": "3.1"
+        }
+      ]
+    },
+    {
+      "id": "teams",
+      "title": {
+        "en": "Teams",
+        "de": "Mannschaften"
+      },
+      "rules": [
+        {
+          "id": "two-players",
+          "title": {
+            "en": "Two Players, No Substitutes",
+            "de": "Zwei Spieler, keine Auswechslung"
+          },
+          "explanation": {
+            "en": "A team has two players, who play every position on both sides. There are no substitutions and no libero.",
+            "de": "Ein Team besteht aus zwei Spielern, die jede Position auf beiden Seiten spielen. Es gibt keine Auswechslungen und keinen Libero."
+          },
+          "rule": "4.1.1",
+          "scene": {
+            "kind": "rotation",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "no-rotation",
+          "title": {
+            "en": "No Positions",
+            "de": "Keine Positionen"
+          },
+          "explanation": {
+            "en": "Beach has no determined positions and no positional faults; players may stand anywhere on their court. Only the service order must be kept for the whole set.",
+            "de": "Im Beach gibt es keine festen Positionen und keine Stellungsfehler; die Spieler dürfen überall in ihrem Feld stehen. Nur die Aufschlagreihenfolge muss den ganzen Satz über eingehalten werden."
+          },
+          "rule": "7.4.1",
+          "scene": {
+            "kind": "rotation",
+            "system": "beach-2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scoring",
+      "title": {
+        "en": "Scoring",
+        "de": "Zählweise"
+      },
+      "rules": [
+        {
+          "id": "set-21",
+          "title": {
+            "en": "Sets to 21",
+            "de": "Sätze bis 21"
+          },
+          "explanation": {
+            "en": "The first two sets are won by the first team to reach 21 points with a two-point lead. There is no cap; play continues until one team leads by two.",
+            "de": "Die ersten beiden Sätze gewinnt das erste Team mit 21 Punkten und zwei Punkten Vorsprung. Es gibt kein Limit; es wird bis zu zwei Punkten Abstand gespielt."
+          },
+          "rule": "6.2",
+          "scene": {
+            "kind": "scoring",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "match-best-of-3",
+          "title": {
+            "en": "Best of Three, Third Set to 15",
+            "de": "Best of 3, dritter Satz bis 15"
+          },
+          "explanation": {
+            "en": "A match is the best of three sets. A deciding third set goes to 15 points, again with a two-point lead.",
+            "de": "Ein Spiel geht über maximal drei Gewinnsätze. Ein entscheidender dritter Satz geht bis 15 Punkte, wieder mit zwei Punkten Vorsprung."
+          },
+          "rule": "6.3",
+          "scene": {
+            "kind": "scoring",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "side-switch",
+          "title": {
+            "en": "Side Switches",
+            "de": "Seitenwechsel"
+          },
+          "explanation": {
+            "en": "Teams switch sides after every 7 points (sum of both scores) in sets 1 and 2, and after every 5 points in the third set. This evens out wind, sun and slope.",
+            "de": "Die Teams wechseln die Seiten nach jeweils 7 Punkten (Summe beider Stände) in den Sätzen 1 und 2 und nach jeweils 5 Punkten im dritten Satz. Das gleicht Wind, Sonne und Gefälle aus."
+          },
+          "rule": "18.2.1",
+          "scene": {
+            "kind": "side-switch",
+            "system": "beach-2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "title": {
+        "en": "Service",
+        "de": "Aufschlag"
+      },
+      "rules": [
+        {
+          "id": "service-order",
+          "title": {
+            "en": "Service Order",
+            "de": "Aufschlagreihenfolge"
+          },
+          "explanation": {
+            "en": "One player serves until the team loses a rally; when the team regains the serve, the partner serves. The order must stay the same for the whole set.",
+            "de": "Ein Spieler schlägt auf, bis das Team einen Ballwechsel verliert; erhält das Team den Aufschlag zurück, schlägt der Partner auf. Die Reihenfolge bleibt den ganzen Satz gleich."
+          },
+          "rule": "12.2",
+          "scene": {
+            "kind": "service",
+            "system": "beach-2",
+            "phase": "serve"
+          }
+        },
+        {
+          "id": "service-five-seconds",
+          "title": {
+            "en": "Five Seconds",
+            "de": "Fünf Sekunden"
+          },
+          "explanation": {
+            "en": "The server has five seconds after the referee's whistle to hit the ball.",
+            "de": "Der Aufschläger hat nach dem Pfiff des Schiedsrichters fünf Sekunden Zeit zum Schlag."
+          },
+          "rule": "12.4",
+          "scene": {
+            "kind": "service",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "service-zone",
+          "title": {
+            "en": "Service Zone",
+            "de": "Aufschlagzone"
+          },
+          "explanation": {
+            "en": "The serve is made from the 8 m wide service zone behind the end line, where the server may move freely. At the hit or take-off he must not touch the court or the ground outside the zone; after the hit he may land inside the court.",
+            "de": "Der Aufschlag erfolgt aus der 8 m breiten Aufschlagzone hinter der Grundlinie, in der sich der Aufschläger frei bewegen darf. Beim Schlag oder Absprung darf er weder das Feld noch den Boden außerhalb der Zone berühren; nach dem Schlag darf er im Feld landen."
+          },
+          "rule": "12.4.3",
+          "scene": {
+            "kind": "service",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "service-net",
+          "title": {
+            "en": "Serve Touching the Net",
+            "de": "Aufschlag berührt das Netz"
+          },
+          "explanation": {
+            "en": "A serve that touches the net but still crosses the net plane completely through the crossing space is in play. It is a fault if it touches a teammate, goes out or fails to cross completely through the crossing space between the antennae.",
+            "de": "Ein Aufschlag, der das Netz berührt, die Netzebene aber trotzdem vollständig im Überquerungsraum überquert, bleibt im Spiel. Ein Fehler liegt vor, wenn er einen Mitspieler berührt, aus geht oder den Überquerungsraum zwischen den Antennen nicht vollständig durchquert."
+          },
+          "rule": "12.6.2",
+          "scene": {
+            "kind": "net",
+            "system": "beach-2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "contacts",
+      "title": {
+        "en": "Contacts and Faults",
+        "de": "Berührungen und Fehler"
+      },
+      "rules": [
+        {
+          "id": "three-hits",
+          "title": {
+            "en": "Three Hits, Block Counts",
+            "de": "Drei Berührungen, der Block zählt"
+          },
+          "explanation": {
+            "en": "A team may touch the ball at most three times, and the block counts as the first of them. The first hit after the block may be played by any player, including the blocker, an exception to the no-two-in-a-row rule.",
+            "de": "Eine Mannschaft darf den Ball höchstens dreimal berühren, wobei der Block als erste Berührung zählt. Die erste Berührung nach dem Block darf jeder Spieler spielen, auch der Blockspieler; das ist eine Ausnahme von der Regel, nicht zweimal hintereinander zu berühren."
+          },
+          "rule": "9.1",
+          "scene": {
+            "kind": "contacts",
+            "system": "beach-2",
+            "role": "P1"
+          }
+        },
+        {
+          "id": "block-contact",
+          "title": {
+            "en": "Block Contact",
+            "de": "Blockberührung"
+          },
+          "explanation": {
+            "en": "Because a beach block counts as a hit, a team has two touches left after a block touch, and the player who blocked can use one of them.",
+            "de": "Weil im Beach der Block als Berührung zählt, bleiben nach einer Blockberührung noch zwei Berührungen; der blockende Spieler darf eine davon spielen."
+          },
+          "rule": "14.4.1",
+          "scene": {
+            "kind": "block",
+            "system": "beach-2",
+            "role": "P1"
+          }
+        },
+        {
+          "id": "finger-play",
+          "title": {
+            "en": "Finger Play",
+            "de": "Spiel mit den Fingern"
+          },
+          "explanation": {
+            "en": "Overhand finger play is judged strictly. An overhand pass used as an attack hit must travel perpendicular to the line of the shoulders; the exception is a set to the partner. At the first hit with the fingers the ball may not touch the fingers consecutively, even within one action, except when defending a hard-driven ball.",
+            "de": "Das Spiel mit den Fingern wird streng beurteilt. Ein Zuspiel mit den Fingern, das als Angriffsschlag dient, muss senkrecht zur Schulterlinie fliegen; die Ausnahme ist ein Zuspiel zum Partner. Bei der ersten Berührung mit den Fingern darf der Ball die Finger nicht nacheinander berühren, auch nicht innerhalb einer Aktion, außer bei der Abwehr eines hart geschlagenen Balls."
+          },
+          "rule": "13.2.5",
+          "scene": {
+            "kind": "contacts",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "no-open-hand-tip",
+          "title": {
+            "en": "No Open-Hand Tip",
+            "de": "Keine Finte mit offener Hand"
+          },
+          "explanation": {
+            "en": "An attack hit with an open-handed finger action, or with fingertips that are not rigid and together, is a fault. Hit with the knuckles (pokey), a fist, the heel of the hand or rigid, joined fingertips instead.",
+            "de": "Ein Angriffsschlag mit offener Fingeraktion oder mit Fingerspitzen, die nicht steif und geschlossen sind, ist ein Fehler. Stattdessen mit den Fingerknöcheln (Pokey), der Faust, dem Handballen oder steifen, geschlossenen Fingerspitzen schlagen."
+          },
+          "rule": "13.2.3",
+          "scene": {
+            "kind": "contacts",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "catch-throw",
+          "title": {
+            "en": "Catch and Throw",
+            "de": "Fangen und Werfen"
+          },
+          "explanation": {
+            "en": "The ball must be hit: it may rebound in any direction but must not be caught and/or thrown. A ball that visibly rests in the hands is a catch.",
+            "de": "Der Ball muss geschlagen werden: Er darf in jede Richtung abprallen, aber nicht gefangen und/oder geworfen werden. Ein Ball, der sichtbar in den Händen ruht, ist ein Fangfehler."
+          },
+          "rule": "9.3.3",
+          "scene": {
+            "kind": "catch",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "double-contact",
+          "title": {
+            "en": "Double Contact",
+            "de": "Doppelberührung"
+          },
+          "explanation": {
+            "en": "Hitting the ball twice in a row with one player is a fault. Exceptions: consecutive contacts of the block in one action, the first hit after a block, and consecutive contacts at the first team hit unless it is played overhand with the fingers.",
+            "de": "Berührt ein Spieler den Ball zweimal hintereinander, ist das ein Fehler. Ausnahmen: aufeinanderfolgende Berührungen beim Block in einer Aktion, die erste Berührung nach einem Block und aufeinanderfolgende Kontakte bei der ersten Mannschaftsberührung, sofern sie nicht mit den Fingern von oben gespielt wird."
+          },
+          "rule": "9.3.4",
+          "scene": {
+            "kind": "double-contact",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "extended-contact",
+          "title": {
+            "en": "Simultaneous Contact at the Net",
+            "de": "Gleichzeitige Berührung am Netz"
+          },
+          "explanation": {
+            "en": "When two opponents touch the ball simultaneously over the net and it stays in play, the receiving team gets three new hits. Since 2025 play also continues when an extended contact is completed above the opponent's court.",
+            "de": "Berühren zwei Gegner den Ball gleichzeitig über dem Netz und bleibt er im Spiel, hat die annehmende Mannschaft wieder drei Berührungen. Seit 2025 geht das Spiel auch weiter, wenn eine verlängerte Berührung über dem gegnerischen Feld beendet wird."
+          },
+          "rule": "9.1.2"
+        },
+        {
+          "id": "net-touch",
+          "title": {
+            "en": "Net Touch",
+            "de": "Netzberührung"
+          },
+          "explanation": {
+            "en": "Contact with the net between the antennae, or with an antenna, during the action of playing the ball is a fault. Touching the net outside the antennae is no fault unless it interferes with play. Reaching over to block is legal if you do not touch the ball or an opponent before or during the attack hit.",
+            "de": "Eine Berührung des Netzes zwischen den Antennen oder einer Antenne während der Aktion des Ballspielens ist ein Fehler. Das Netz außerhalb der Antennen zu berühren ist kein Fehler, solange es das Spiel nicht beeinflusst. Das Hinüberreichen beim Block ist erlaubt, wenn man vor oder während des Angriffsschlags weder den Ball noch einen Gegner berührt."
+          },
+          "rule": "11.3.1",
+          "scene": {
+            "kind": "net-touch",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "under-net",
+          "title": {
+            "en": "Reaching Under the Net",
+            "de": "Unter dem Netz durchgreifen"
+          },
+          "explanation": {
+            "en": "A player may enter the opponent's space, court or free zone, also under the net, if this does not interfere with the opponent's play.",
+            "de": "Ein Spieler darf den gegnerischen Raum, das gegnerische Feld oder die Freizone betreten, auch unter dem Netz, wenn es das Spiel des Gegners nicht stört."
+          },
+          "rule": "11.2.1",
+          "scene": {
+            "kind": "centre-line",
+            "system": "beach-2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "interruptions",
+      "title": {
+        "en": "Timeouts and Pauses",
+        "de": "Auszeiten und Pausen"
+      },
+      "rules": [
+        {
+          "id": "time-out",
+          "title": {
+            "en": "One Time-Out per Set",
+            "de": "Eine Auszeit pro Satz"
+          },
+          "explanation": {
+            "en": "Each team may take one 30-second time-out per set. In FIVB competitions an additional 30-second technical time-out is played in sets 1 and 2 when the sum of the points reaches 21; there is none in the deciding set.",
+            "de": "Jedes Team darf pro Satz eine Auszeit von 30 Sekunden nehmen. In FIVB-Wettbewerben gibt es in den Sätzen 1 und 2 zusätzlich eine technische Auszeit von 30 Sekunden, wenn die Punktesumme 21 erreicht; im Entscheidungssatz gibt es keine."
+          },
+          "rule": "15.4.1",
+          "scene": {
+            "kind": "timeout",
+            "system": "beach-2"
+          }
+        },
+        {
+          "id": "signals",
+          "title": {
+            "en": "Hand Signals",
+            "de": "Handzeichen"
+          },
+          "explanation": {
+            "en": "Partners usually agree on hand signals made behind the back before the serve; the rules do not regulate them, but they must not interfere with play. Outside coaching during the match is not allowed in FIVB competitions.",
+            "de": "Die Partner vereinbaren üblicherweise Handzeichen hinter dem Rücken vor dem Aufschlag; die Regeln regeln sie nicht, sie dürfen aber das Spiel nicht stören. Coaching von außen ist in FIVB-Wettbewerben während des Spiels nicht erlaubt."
+          },
+          "rule": "4.1.4",
+          "scene": {
+            "kind": "block",
+            "system": "beach-2",
+            "role": "P1"
+          }
+        }
+      ]
+    }
+  ]
+}

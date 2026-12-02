@@ -1,0 +1,7 @@
+# Production Verification Target
+
+`repo run @teaching/volleyball-site:test-production` invokes the existing Playwright journeys against `https://volleyball.semio-tech.com/` without a build dependency, artifact, or local-server fallback. It sets the canonical URL even when the caller supplied a different URL, clears an inherited artifact for the run, and restores both environment values afterwards. The existing `test-browser` target and its release-artifact build remain unchanged.
+
+Before the journeys, the browser requires a 200 response at the canonical HTTPS origin and visible English and German language choices. Failures propagate rather than switching to localhost. The production-only target is uncached and is not part of ordinary site tests.
+
+The language-neutral viewport feature specifies the route. Four native regression tests passed, including URL validation against the platform URL parser, route and project metadata, no build dependency, inherited-environment isolation, restoration on failure, and retention of artifact testing. Site TypeScript typecheck passed. A real Chrome run reached the canonical URL and failed with `net::ERR_NAME_NOT_RESOLVED`, as expected while the public DNS is unavailable; no production readiness or browser journey success is claimed. The default Playwright Chromium was not installed, so the existing Chrome channel was used. The repository invocation remained in source snapshot capture and was cancelled; native fallback was authorized for the stalled fleet.

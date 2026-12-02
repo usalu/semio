@@ -7,7 +7,7 @@ use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
 use semio_plugin_decl_emission::Emit;
-use crate::docs_components::{EnvelopeJobs, MediaTransfers};
+use crate::docs_components::MediaTransfers;
 use semio_framework::{Fault, FaultCode, FaultFrom, FaultOrigin};
 use std::future::Future;
 use store::{MemberFactory, Mutation, ReferenceSpaceMember};
@@ -89,16 +89,5 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         }
         let slot = (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find(|slot| self.typed_operation_slot_is_vacant(pending, tools, *slot))?;
         Some(semio_framework_job::allocate_operation_id_in_slot(ARTIFACT_LIVE_OUTPUT_SLOTS as u64, slot as u64))
-    }
-}
-
-impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M> {
-    /// 🔎️ Whether any live envelope decode still has worker close or step work this turn can run.
-    pub(crate) fn has_runnable_artifact_envelope_decode(&self) -> bool {
-        (0..ARTIFACT_LIVE_OUTPUT_SLOTS).any(|index| self.envelope_decode_jobs.entry(index).is_some_and(|(_, active)| active.has_runnable_work()))
-    }
-
-    pub fn has_runnable_artifact_envelope_decode_worker_step(&self) -> bool {
-        self.has_runnable_artifact_envelope_decode()
     }
 }

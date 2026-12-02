@@ -47,7 +47,14 @@ impl CancellationLeaseParts {
   fn token_step(&mut self,index:usize,canonical:&ToolCancellationHandle,original_parent:Option<&semio_framework_job::CancelToken>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,semio_framework_value::RetirementPollExit>{
    let empty=RetainedCloneProgress::default();
    {
-    if let Some(token)=self.tokens[index].take(){self.token_retirements[index]=Some(semio_framework_async::CancelTokenRetirement::from_token(token));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty}))}
+    if let Some(token)=self.tokens[index].as_ref(){
+     if effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(empty))}
+     witness_lookup_observed();
+     let witnessed=self.tokens.iter().enumerate().filter(|(other,_)|*other!=index).filter_map(|(_,token)|token.as_ref()).chain(std::iter::once(&canonical.app_scope)).chain(original_parent).any(|witness|token.is_same_node(witness));
+     let token=self.tokens[index].take().unwrap();
+     if witnessed{drop(token)}else{self.token_retirements[index]=Some(semio_framework_async::CancelTokenRetirement::from_token(token))}
+     return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty}))
+    }
     let owner=self.token_retirements[index].as_mut().expect("original cancellation token remains retained");
     if owner.terminal_is_empty(){self.token_retirements[index]=None;self.token_witness[index]=TokenWitness::Select;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty}))}
     if self.token_witness[index]==TokenWitness::Select{
@@ -62,7 +69,18 @@ impl CancellationLeaseParts {
      TokenWitness::Keyed=>{witness_lookup_observed();let state=match canonical.state.try_lock(){Ok(state)=>state,Err(_)=>return Ok(RetainedCloneStep::Progress(empty))};let witness=state.keyed_documents.get(self.document_id.expect("keyed witness retains its original id")).filter(|scope|owner.is_original_alias_witness(&scope.token));match witness{Some(scope)=>owner.return_alias_step(&scope.token,effect),None=>{self.token_witness[index]=TokenWitness::Select;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty}))}}}
      _=>owner.close_step(effect)
     };
-    match turn.result{Ok(step)=>{let progress=step.progress();if progress!=empty{self.token_blocked[index]=false;}Ok(RetainedCloneStep::Progress(progress))},Err(semio_framework_async::CancelTokenRetirementError::Blocked(_))=>{self.token_blocked[index]=true;self.token_witness[index]=TokenWitness::Select;Ok(RetainedCloneStep::Progress(empty))},Err(semio_framework_async::CancelTokenRetirementError::Refused(error))=>Err(error.into())}
+    match turn.result{
+     Ok(step)=>{
+      let progress=step.progress();
+      if progress!=empty{
+       self.token_blocked[index]=false;
+       if self.token_witness[index]==TokenWitness::Close&&owner.has_unopened_current(){self.token_witness[index]=TokenWitness::Select;}
+      }
+      Ok(RetainedCloneStep::Progress(progress))
+     }
+     Err(semio_framework_async::CancelTokenRetirementError::Blocked(_))=>{self.token_blocked[index]=true;self.token_witness[index]=TokenWitness::Select;Ok(RetainedCloneStep::Progress(empty))}
+     Err(semio_framework_async::CancelTokenRetirementError::Refused(error))=>Err(error.into()),
+    }
    }
   }
 

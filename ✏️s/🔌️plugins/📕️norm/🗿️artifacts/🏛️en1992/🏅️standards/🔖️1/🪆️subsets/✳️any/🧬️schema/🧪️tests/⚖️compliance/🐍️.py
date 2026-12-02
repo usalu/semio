@@ -374,7 +374,7 @@ def elastic_stresses(m_nm: float, n_comp: float, b: float, h: float, bars: list[
     inertia = b * h ** 3 / 12.0 + b * h * (z0 - h / 2.0) ** 2 + ae * sum(a * (u - z0) ** 2 for u, a in bars)
     sigma_c = n_comp / area + m * z0 / inertia
     sigma_s = max(ae * (-n_comp / area + m * (u - z0) / inertia) for u, _ in bars)
-    return sigma_c, sigma_s
+    return max(sigma_c, 0.0), max(sigma_s, 0.0)
 
 
 def util_minimum(computed: float, minimum: float) -> float:
@@ -408,7 +408,7 @@ def second_order_moment_nm(n_ed: float, l_0: float, d: float, f_yd: float, e_s: 
 
 
 # Checks whose formulas follow the EN 1992 clauses directly (strain compatibility, variable strut, punching, bond, cover, fire tables, l/d, second order) are validated by the independent catalogue oracle in 🔮️oracles/⚖️compliance/🐍️.py, not by this member-level mirror.
-MOVED_TO_CATALOGUE_ORACLE = ("en1992.6.1.", "en1992.6.2.", "en1992.6.3.", "en1992.6.4.", "en1992.7.4.", "en1992.5.8.", "en1992.8.", "en1992.4.4.", "en1992.1-2.", "en1992.7.3.")
+MOVED_TO_CATALOGUE_ORACLE = ("en1992.6.1.", "en1992.6.2.", "en1992.6.3.", "en1992.6.4.", "en1992.7.4.", "en1992.5.8.", "en1992.8.", "en1992.4.4.", "en1992.1-2.", "en1992.7.3.", "en1992.9.minas.", "en1992.9.maxas.")
 
 
 def ring_perimeter(position: str, c1: float, c2: float, radius: float) -> float:
@@ -611,6 +611,8 @@ def main(argv: list[str]) -> int:
         snap = json.load(sys.stdin)
         json.dump(evaluate(snap), sys.stdout)
         return 0
+    sigma_c, sigma_s = elastic_stresses(0.0, 100e3, 0.3, 0.5, [(0.45, 0.001)], 200e9, 33e9)
+    assert sigma_c > 0.0 and sigma_s == 0.0
     v = shear_v_rd_c_n(0.30, 0.450, 30.0e6, 0.01, 0.0, "De")
     assert abs(v / 1e3 - 69.9) < 2.0, v
     assert shear_v_rd_c_n(0.30, 0.450, 30.0e6, 0.01, 0.0, "En") > v

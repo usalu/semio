@@ -3,6 +3,7 @@ import {readFile,readdir,stat} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {homedir} from "node:os";
 import {join} from "node:path";
+import {hostCapacityDirectoryV1} from "../../🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.const;
@@ -10,7 +11,9 @@ const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.cons
 /** 📄️ The crash report the operating system wrote for a pid. */
 export type DeathReportV1=Readonly<{path:string;exception:string}>;
 /** 🪦️ What is known about a child that died from a signal. */
-export type DeathFactsV1=Readonly<{label:string;pid:number|undefined;signal:string|null;status:number|null;stderrTail:string;lines?:number;report?:DeathReportV1;sender?:string}>;
+export type DeathFactsV1=Readonly<{label:string;pid:number|undefined;signal:string|null;status:number|null;stderrTail:string;lines?:number;report?:DeathReportV1;sender?:string;warden?:WardenKillV1}>;
+/** 🛡️ The alarm of the host memory warden that ended a process: its alarm id, action, reason, trigger and its words in both languages. */
+export type WardenKillV1=Readonly<{alarm:string;action:string;reason:string;trigger:string;text:Readonly<{en:string;de:string}>}>;
 
 const fill=(text:string,values:Readonly<Record<string,string|number>>):string=>text.replace(/\{(\w+)\}/gu,(_all,name:string)=>String(values[name]??""));
 
@@ -18,8 +21,8 @@ const fill=(text:string,values:Readonly<Record<string,string|number>>):string=>t
 export function ownedDeathNoteV1(facts:DeathFactsV1):string{
  const lines=(facts.stderrTail.split("\n").map(line=>line.trim()).filter(Boolean)).slice(-(facts.lines??policy.tailLines));
  return (["en","de"] as const).map(language=>{
-  const text=texts[language];
-  return fill(facts.sender===undefined?text.died:text.diedSent,{sender:facts.sender??"",label:facts.label,pid:facts.pid??"?",signal:facts.signal??"none",status:facts.status??"none",tail:lines.length?lines.join(" | "):text.silent,report:facts.report===undefined?text.noReport:fill(text.report,facts.report)});
+  const text=texts[language],warden=facts.warden;
+  return fill(warden!==undefined?text.diedWarden:facts.sender===undefined?text.died:text.diedSent,{sender:facts.sender??"",alarm:warden?.alarm??"",action:warden?.action??"",reason:warden?.reason??"",trigger:warden?.trigger??"-",detail:warden?.text[language]??"",label:facts.label,pid:facts.pid??"?",signal:facts.signal??"none",status:facts.status??"none",tail:lines.length?lines.join(" | "):text.silent,report:facts.report===undefined?text.noReport:fill(text.report,facts.report)});
  }).join("\n");
 }
 
@@ -83,4 +86,19 @@ export function stopRequestSenderV1(directory:string=stopRequestDirectoryV1(),no
   }
   return newest===undefined?undefined:newest.reason+" (pid "+newest.pid+", "+Math.round((now-newest.at)/1000)+" s earlier)";
  }catch{return undefined;}
+}
+
+/** 🛡️ The newest alarm of the host memory warden (`warden/alarms.jsonl` of the host capacity directory) that cancelled or suspended exactly `pid` within the window before `now`, so a death by SIGKILL or SIGSTOP names the warden, the alarm id, the reason and the trigger instead of an unattributed signal; undefined when no alarm names the pid or the log is unreadable.
+ * @see ../../🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json */
+export function wardenKillSenderV1(pid:number,file:string=join(hostCapacityDirectoryV1(),"warden","alarms.jsonl"),now:number=Date.now()):WardenKillV1|undefined{
+ try{
+  const lines=readFileSync(file,"utf8").split("\n");
+  for(let at=lines.length-1;at>=0;at--){
+   if(!lines[at])continue;
+   const row=JSON.parse(lines[at]!) as {atMs:number;pid:number;action:string;reason:string;id:string;trigger?:string;text:{en:string;de:string}};
+   if(now-row.atMs>policy.wardenAlarmWindowMilliseconds)return undefined;
+   if(row.pid===pid&&(row.action==="cancel"||row.action==="suspend"))return Object.freeze({alarm:row.id+"@"+row.atMs,action:row.action,reason:row.reason,trigger:row.trigger??"-",text:row.text});
+  }
+ }catch{}
+ return undefined;
 }

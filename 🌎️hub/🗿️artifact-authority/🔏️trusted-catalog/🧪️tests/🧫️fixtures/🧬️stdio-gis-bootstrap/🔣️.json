@@ -1,7 +1,7 @@
 {
   "schema": "semio.hub.trusted-stdio-gis-bootstrap/v1",
   "profile": {
-    "id": "local-stdio-gis-open-v1",
+    "id": "local-stdio-stdio-text-gis-open-v1",
     "selectedClosure": [
       {
         "pluginId": "gis",
@@ -12,9 +12,14 @@
         "pluginId": "stdio",
         "packageId": "semio:stdio",
         "version": "0.1.0"
+      },
+      {
+        "pluginId": "stdio-text",
+        "packageId": "semio:stdio-text",
+        "version": "0.1.0"
       }
     ],
-    "selectedClosureSha256": "848e9d6c38a1b1202398214a9138e5e289ee5564bc0bd1fdf61d622c9d4f5588",
+    "selectedClosureSha256": "2595329f008ab146287bc03e57fda9e9ba1e3268454f087ed3535fbce17d5a69",
     "packages": [
       {
         "pluginId": "gis",
@@ -105,7 +110,50 @@
           "sha256": "3636363636363636363636363636363636363636363636363636363636363636",
           "blake3": "3737373737373737373737373737373737373737373737373737373737373737"
         },
-        "codecCount": 30,
+        "codecCount": 35,
+        "targetCount": 0
+      },
+      {
+        "pluginId": "stdio-text",
+        "packageId": "semio:stdio-text",
+        "version": "0.1.0",
+        "role": "plugin",
+        "dependencies": [
+          {
+            "pluginId": "stdio",
+            "packageId": "semio:stdio",
+            "version": "0.1.0"
+          }
+        ],
+        "componentSha256": "5151515151515151515151515151515151515151515151515151515151515151",
+        "componentBlake3": "5252525252525252525252525252525252525252525252525252525252525252",
+        "descriptorSha256": "5353535353535353535353535353535353535353535353535353535353535353",
+        "receipt": {
+          "schema": "semio.plugin.component-receipt/v1",
+          "pluginId": "stdio-text",
+          "packageId": "semio:stdio-text",
+          "profile": "release",
+          "target": "wasm32-wasip2",
+          "wasmSha256": "5151515151515151515151515151515151515151515151515151515151515151",
+          "wasmBytes": 4096,
+          "semanticDescriptorSha256": "5353535353535353535353535353535353535353535353535353535353535353",
+          "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+          "sourceTreeDigest": "3333333333333333333333333333333333333333333333333333333333333333",
+          "provenanceSha256": "4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        "executionProtocol": {
+          "appChannelVersion": 25
+        },
+        "browserActor": {
+          "kind": "none"
+        },
+        "pluginModule": {
+          "path": "packages/stdio-text/plugin-module.json",
+          "byteLength": 4096,
+          "sha256": "5454545454545454545454545454545454545454545454545454545454545454",
+          "blake3": "5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        "codecCount": 0,
         "targetCount": 0
       }
     ],
@@ -132,7 +180,7 @@
         }
       }
     ],
-    "generationId": "f239c887a31e7cf7dc2b81c2edc37a9cda50670e6abf4eed4aab9cce8ed69262"
+    "generationId": "d79bf5a811a96f98665b368320c3ee08fe6b71d37281f5d387de1d764b300a02"
   },
   "sources": {
     "stdioReceipts": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories.json",
@@ -143,8 +191,8 @@
     "descriptorBytesPlusOne": 4194305,
     "componentBytes": 1073741824,
     "ioChunkBytes": 65536,
-    "packageCount": 2,
-    "codecCount": 32,
+    "packageCount": 3,
+    "codecCount": 37,
     "openTargetCount": 1
   },
   "framing": {
@@ -348,12 +396,12 @@
         "accepted": false
       }
     ],
-    "initialGenerationId": "f239c887a31e7cf7dc2b81c2edc37a9cda50670e6abf4eed4aab9cce8ed69262",
+    "initialGenerationId": "d79bf5a811a96f98665b368320c3ee08fe6b71d37281f5d387de1d764b300a02",
     "failedCandidateGenerationId": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
-    "currentAfterFailedCandidate": "f239c887a31e7cf7dc2b81c2edc37a9cda50670e6abf4eed4aab9cce8ed69262",
+    "currentAfterFailedCandidate": "d79bf5a811a96f98665b368320c3ee08fe6b71d37281f5d387de1d764b300a02",
     "nextGenerationId": "3434343434343434343434343434343434343434343434343434343434343434",
     "stalePlan": {
-      "issuedGenerationId": "f239c887a31e7cf7dc2b81c2edc37a9cda50670e6abf4eed4aab9cce8ed69262",
+      "issuedGenerationId": "d79bf5a811a96f98665b368320c3ee08fe6b71d37281f5d387de1d764b300a02",
       "observedGenerationId": "3434343434343434343434343434343434343434343434343434343434343434",
       "expected": "stale"
     },

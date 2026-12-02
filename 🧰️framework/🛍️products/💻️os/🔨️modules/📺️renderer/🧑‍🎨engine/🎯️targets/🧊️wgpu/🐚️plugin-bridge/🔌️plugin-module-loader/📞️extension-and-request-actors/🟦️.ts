@@ -8,6 +8,7 @@ import { WGPU_TYPED_OPERATION_SETTLE_LIMIT, type WgpuPluginExtensionCompletion, 
 import { admitSpawnedJob, loadedWgpuHandles, pendingTurnEffects, shellFrameAnswersACaller, wgpuHostEffect } from "../../🎛️contributions-and-effects/🟦️.ts";
 import { actorTurnChains, extensionRequestActivationReason, serializeWgpuActorCall, submitTurn } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 import { yieldWgpuUi } from "../../🍽️ui-intake-and-route/🟦️.ts";
+import { wgpuDocumentEffectHandoffs } from "../../📥️operation-document-load/🟦️.ts";
 import { driveInboundRequest } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts";
 import { shellFrameBytes, wireTurnStatusTag, type WireVariant } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
 import { type ShardEventEnvelope } from "@semio-tech/framework-actor/shard-client/wire";
@@ -46,8 +47,12 @@ export function createExtensionCompletion({ requireActorId, requireUiRoute, exec
         ...prologue.map((page) => ({ kind: "http-chunk" as const, payload: { req, params: { bytes: Array.from(page), done: false } } })),
         { kind: "completed" as const, payload: { req, outcome: "ok" in outcome ? { tag: "ok", val: Array.from(terminal) } : { tag: "fault", val: Array.from(terminal) } } },
       ];
-      const carried = (pendingTurnEffects.get(instanceId) ?? []).map((effect) => wgpuHostEffect(effect)).filter((effect): effect is Effect => effect !== null);
+      const pairs = (pendingTurnEffects.get(instanceId) ?? []).map((wire) => ({ wire, friendly: wgpuHostEffect(wire) }));
+      const carried = pairs.flatMap(({ friendly }) => friendly === null ? [] : [friendly]);
+      const handoff = wgpuDocumentEffectHandoffs.hold(instanceId, carried);
       pendingTurnEffects.delete(instanceId);
+      let delivered = false;
+      try {
       const drive = new WgpuTypedOperationDrive(instanceId);
       const frames: Uint8Array[] = [];
       const leftoverWire: WireVariant[] = [];
@@ -79,7 +84,16 @@ export function createExtensionCompletion({ requireActorId, requireUiRoute, exec
       drive.report(`completion req=${req}`);
       if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
       if (drive.owesASettle(settled.at(-1))) void drainTypedOperations(instanceId, drive.takeAcknowledgements());
-      return emptyInvocation([...carried, ...leftoverWire.map((effect) => wgpuHostEffect(effect)).filter((effect): effect is Effect => effect !== null)]);
+      const kept = handoff.take();
+      delivered = true;
+      return emptyInvocation([...kept, ...leftoverWire.map((effect) => wgpuHostEffect(effect)).filter((effect): effect is Effect => effect !== null)]);
+      } finally {
+        if (!delivered) {
+          const kept = new Set(handoff.take());
+          const restored = pairs.filter(({ friendly }) => friendly === null || kept.has(friendly)).map(({ wire }) => wire);
+          if (!handoff.retired() && restored.length) pendingTurnEffects.set(instanceId, [...restored, ...(pendingTurnEffects.get(instanceId) ?? [])]);
+        }
+      }
     };
     return Object.freeze({ instanceId, req, assertActive, complete });
   };

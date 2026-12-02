@@ -277,7 +277,7 @@ pub fn engagement(selection: &ComponentSelection, is_de: bool) -> semio_plugin::
             text: if is_de { format!("{} ausgewählt · Geometrieauswahl bearbeiten: Strg/⌘+Umschalt+M", selection.selected.len()) } else { format!("{} selected · Edit Geometry Selection: Ctrl/⌘+Shift+M", selection.selected.len()) },
         }])
     } else { None };
-    semio_plugin::WindowEngagement { session_active: Some(true), options: Some(options), input: None, control: None, controls: None, status, possible_engagements: Some(actions) }
+    semio_plugin::WindowEngagement { session_active: Some(true), options: Some(options), input: None, control: None, controls: None, status, possible_engagements: Some(actions) , requested_utility: None,}
 }
 
 /// 🏷️ Exact labels are scoped to one painted source and authoring revision.

@@ -188,6 +188,11 @@ pub(super) const SESSION_CLOSE_RELEASE_BYTES: usize = largest(&[
     size_of::<PendingSnapshotFault>(),
 ]);
 
+/// 🏁️ Distinguishes a completed nonconvergent solve from an in-progress preview.
+pub(super) fn final_visual_state(converged: bool) -> FemVisualState {
+    if converged { FemVisualState::ValidatedFinal } else { FemVisualState::FaultedCancelled }
+}
+
 /// 🏷️ A run that ended by cancellation (superseded by a newer revision or a document replacement) is not a fault: only its detail's `-cancelled` suffix tells them apart.
 pub(super) fn terminal_visual_state(detail: &[u8]) -> FemVisualState {
     if detail.ends_with(b"-cancelled") { FemVisualState::Cancelled } else { FemVisualState::FaultedCancelled }
@@ -386,6 +391,13 @@ impl MountedState {
                 }
                 self.visual_job_candidate = None;
                 Some(self.progress(b"fem2d.visual-published"))
+            }
+            Err(detail) if detail.as_slice() == b"fem2d.visual-snapshot-slots-full" => {
+                match job_bridge_and_live_mount::advance_visual_slot_retirement(self.identity.app_instance_id, cx) {
+                    None => Some(self.fail(b"fem2d.visual-snapshot-capacity".to_vec())),
+                    Some(Err(_)) => Some(self.fail(b"fem2d.visual-retirement-blocked".to_vec())),
+                    Some(_) => Some(self.progress(b"fem2d.visual-snapshot-wait")),
+                }
             }
             Err(detail) => Some(self.fail(detail)),
         }

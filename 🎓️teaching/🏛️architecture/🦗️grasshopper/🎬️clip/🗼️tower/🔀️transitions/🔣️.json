@@ -131,6 +131,7 @@
         "uniform": true
       },
       "final": {
+        "partMode": "hull",
         "pathArc": 0.4,
         "dip": 0.0,
         "ghost": 0.0
@@ -177,6 +178,7 @@
         "uniform": true
       },
       "final": {
+        "partMode": "hull",
         "pathArc": 0.4,
         "dip": 0.0,
         "ghost": 0.0
@@ -223,6 +225,7 @@
         "uniform": true
       },
       "final": {
+        "partMode": "hull",
         "pathArc": 0.4,
         "dip": 0.0,
         "ghost": 0.0
@@ -269,6 +272,7 @@
         "uniform": true
       },
       "final": {
+        "partMode": "hull",
         "pathArc": 0.4,
         "dip": 0.0,
         "ghost": 0.0

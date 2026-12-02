@@ -222,4 +222,5 @@ fn a_superseded_registry_generation_re_dispatches_an_unchanged_tree() {
     rearmed.retire_cold();
     source.retire_cold();
 }
+
 //#endregion 🔢️RegistryGenerationBaseline

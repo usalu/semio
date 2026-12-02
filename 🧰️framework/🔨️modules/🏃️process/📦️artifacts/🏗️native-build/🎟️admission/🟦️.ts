@@ -8,9 +8,9 @@ import { compilerAdmissionBudgetV1, type CompilerAdmissionControl } from "../../
 import { checkResourceLeaseControl, watchResourceLeaseControlDeadlineV1, requireMaterializedPathV1 } from "../../../🔒️leases/🟦️.ts";
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { mkdir, open, readFile, readdir, rename, writeFile, rm } from "node:fs/promises";
-import { createServer, type Socket } from "node:net";
+import { createConnection, createServer, type Server, type Socket } from "node:net";
 import { availableParallelism, tmpdir, totalmem } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, parse, posix, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
@@ -93,8 +93,8 @@ export type RecallRequestV1 = Readonly<{ v: 1; op: "recall"; pass: string; crate
  * @see ./🧬️schema/🔣️.json (`QueueRequestV1`, `QueueV1`) */
 export type QueueRequestV1 = Readonly<{ v: 1; op: "queue"; pass: string; pids: readonly number[] }>;
 
-export type {CompileBudgetClassV1,CompileBudgetKindV1,CompileBudgetPolicyV1,CompileCarvingEntryV1,CompileCarvingFamilyV1,GrantGrowthVerdictV1,GrowthHostV1,RuntimeCeilingV1} from "./🏔️ceiling/🟦️.ts";
-export {UNIT_CEILING_POLICY_V1,carvingOfUnitV1,compileUnitOfCommandV1,decideGrantGrowthV1,hostHoldableMegabytesV1,runtimeCeilingOfCommandV1,unitBudgetKindV1,unitBeyondHostV1,unitBudgetMegabytesV1,unitKeyPartsV1} from "./🏔️ceiling/🟦️.ts";
+export type {CompileBudgetClassV1,CompileBudgetKindV1,CompileBudgetPolicyV1,CompileCarvingEntryV1,CompileCarvingFamilyV1,CompileFinalLinkEntryV1,GrantGrowthVerdictV1,GrowthHostV1,RuntimeCeilingV1} from "./🏔️ceiling/🟦️.ts";
+export {UNIT_CEILING_POLICY_V1,carvingOfUnitV1,compileUnitOfCommandV1,decideGrantGrowthV1,finalLinkOfUnitV1,hostHoldableMegabytesV1,runtimeCeilingOfCommandV1,unitGrantMegabytesV1,unitBudgetKindV1,unitBeyondHostV1,unitBudgetMegabytesV1,unitKeyPartsV1} from "./🏔️ceiling/🟦️.ts";
 
 /** 🏔️ The compile-memory budget applied to recorded observations (`UnitCeilingVerdictV1`). */
 export type UnitCeilingVerdictV1 = Readonly<{ version: 1; workerClass: string; libraryMegabytes: number; finalMegabytes: number; exceeded: readonly Readonly<{ key: string; crate: string; target: string; kind: CompileBudgetKindV1; peakMegabytes: number; budgetMegabytes: number; listed: boolean }>[]; resolved: readonly Readonly<{ crate: string; target: string; peakMegabytes: number; budgetMegabytes: number }>[]; ok: boolean }>;
@@ -133,7 +133,7 @@ export function unitKeyV1(request: Pick<AdmitRequestV1, "package" | "crate" | "t
 }
 
 /** 🏷️ The profile segment of a unit key (`unitKeyV1`) for a unit compiled under the Cargo profile `profile` with link-time optimization `lto`. Thin LTO is the reference of every profile row, so its keys stay the plain profile name and earlier ledgers stay valid; any other setting (the lean component row links without LTO) gets its own segment, because the peak of a final depends on it: a lean final must not inherit the peak a thin-LTO link of the same crate recorded, and the reverse. */
-export function unitHistoryProfileV1(profile: string, lto: string): string {
+export function unitHistoryProfileV1(profile: string, lto: string | false): string {
   return lto === "thin" ? profile : `${profile}+lto-${lto}`;
 }
 
@@ -195,6 +195,13 @@ export function freshUnitObservationsV1<T extends Pick<UnitObservationV1, "key" 
     const latest = rows.reduce((left, right) => right.atMs >= left.atMs ? right : left);
     return forecastHistoryV1(rows as unknown as UnitObservationV1[], latest.lines!) as unknown as T[];
   });
+}
+
+/** 📒️ The largest peak the unit ledger recorded for a crate and target in megabytes (fresh rows only, `freshUnitObservationsV1`), `undefined` for a unit the ledger never saw. */
+export function unitLearnedPeakMegabytesV1(history: ReadonlyMap<string, readonly UnitObservationV1[]>, unit: Readonly<{ crate: string; target: string }>): number | undefined {
+  const rows = [...history.values()].flat().filter((row) => { const parts = unitKeyPartsV1(row.key); return parts?.crate === unit.crate && parts.target === unit.target; });
+  const peaks = freshUnitObservationsV1(rows).map((row) => Math.ceil(row.peakRssBytes / 1048576));
+  return peaks.length ? Math.max(...peaks) : undefined;
 }
 
 /** 🕐️ The latest recorded peak of every unit: per crate, target and crate types only the row with the largest `atMs` counts, whatever its profile segment or source hash (`<package>@<crate>|<target>|<profile>|<types>[|<hash>]`), because an older profile or an earlier source measured a unit that no longer exists. The key of a row is returned without its hash so that the ceiling verdict reads it.
@@ -439,13 +446,18 @@ export function formatWaitV1(language: "en" | "de", name: keyof typeof schema.de
   return schema.definitions.Messages.const[language].waits[name].replace(/\{([a-z]+)\}/gu, (match, key: string) => key in values ? String(values[key]) : match);
 }
 
+/** 🔌️ Describes one step of the broker's listener upkeep (`Messages.listener`) in the given language. */
+export function formatListenerV1(language: "en" | "de", name: keyof typeof schema.definitions.Messages.const.en.listener, values: Readonly<Record<string, string | number>>): string {
+  return schema.definitions.Messages.const[language].listener[name].replace(/\{([a-z]+)\}/gu, (match, key: string) => key in values ? String(values[key]) : match);
+}
+
 /** 🌡️ The reason a compiler unit starts or waits under the host memory policy. */
 export type AvailableAdmissionV1 = Readonly<{ admit: boolean; reason: "fits" | "available" | "warden" | "swap" | "waited-out" | "unknown" | "granted" }>;
 
-/** 🌡️ The inputs of `availableAdmissionV1`: `runningUnits` counts the units of this broker that run, `granted` marks a unit that fits the parent grant while nothing of this broker runs (the host capacity gate already reserved that memory machine-wide), `cancelled` marks a unit the host warden cancelled before (its wait bound doubles). */
-export type AvailableAdmissionInputV1 = Readonly<{ predictedBytes: number; availableBytes: number | undefined; totalBytes: number; runningUnrealizedBytes: number; runningUnits: number; waitedMilliseconds: number; requirePhysicalRoom?: boolean; granted?: boolean; wardenLevel: "calm" | "guard" | "danger" | undefined; swapOutBytesPerSecond?: number | null; cancelled?: boolean; policy: Pick<typeof ADMISSION_POLICY_V1.available, "marginBasisPoints" | "waitMilliseconds"> }>;
+/** 🌡️ The inputs of `availableAdmissionV1`: `runningUnits` counts the units of this broker that run, `granted` marks a unit that fits the parent grant while nothing of this broker runs (the host capacity gate already reserved that memory machine-wide), `forced` marks a unit the broker's stall rescue lets run alone because nothing of the broker ran for `bounds.stallMilliseconds`, `cancelled` marks a unit the host warden cancelled before (its wait bound doubles). */
+export type AvailableAdmissionInputV1 = Readonly<{ predictedBytes: number; availableBytes: number | undefined; totalBytes: number; runningUnrealizedBytes: number; runningUnits: number; waitedMilliseconds: number; requirePhysicalRoom?: boolean; forced?: boolean; granted?: boolean; wardenLevel: "calm" | "guard" | "danger" | undefined; swapOutBytesPerSecond?: number | null; cancelled?: boolean; policy: Pick<typeof ADMISSION_POLICY_V1.available, "marginBasisPoints" | "waitMilliseconds"> }>;
 
-/** 🌡️ Holds compilation at warden guard or danger and during swap growth. A managed final with a reserved parent also waits for measured physical room. Other work can start on unknown availability or after the idle wait bound with a calm warden. A unit that fits the parent grant while nothing of the broker runs (`granted`) starts at once whatever the host spare and the warden level are: the grant is its own reservation, which no other grant's holding reduces, and only swap growth holds it.
+/** 🌡️ Holds compilation at warden guard or danger and during swap growth. A managed final with a reserved parent also waits for measured physical room; once the stall rescue forced it (`forced`), it too starts after the idle wait bound with a calm warden, so a machine that never has its room still makes progress and the warden stays its guard. Other work can start on unknown availability or after the idle wait bound with a calm warden. A unit that fits the parent grant while nothing of the broker runs (`granted`) starts at once whatever the host spare and the warden level are: the grant is its own reservation, which no other grant's holding reduces, and only swap growth holds it.
  * @see ../../../🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts (`readHostWardenStateV1`) */
 export function availableAdmissionV1(input: AvailableAdmissionInputV1): AvailableAdmissionV1 {
   const granted = input.granted === true && input.runningUnits === 0;
@@ -454,7 +466,7 @@ export function availableAdmissionV1(input: AvailableAdmissionInputV1): Availabl
   if (granted) return { admit: true, reason: "granted" };
   if (input.availableBytes === undefined) return input.requirePhysicalRoom ? { admit: false, reason: "available" } : { admit: true, reason: "unknown" };
   if (input.predictedBytes <= input.availableBytes - Math.floor(input.totalBytes * input.policy.marginBasisPoints / 10000) - input.runningUnrealizedBytes) return { admit: true, reason: "fits" };
-  return !input.requirePhysicalRoom && input.wardenLevel === "calm" && input.runningUnits === 0 && input.waitedMilliseconds >= input.policy.waitMilliseconds * (input.cancelled ? 2 : 1) ? { admit: true, reason: "waited-out" } : { admit: false, reason: "available" };
+  return (!input.requirePhysicalRoom || input.forced === true) && input.wardenLevel === "calm" && input.runningUnits === 0 && input.waitedMilliseconds >= input.policy.waitMilliseconds * (input.cancelled ? 2 : 1) ? { admit: true, reason: "waited-out" } : { admit: false, reason: "available" };
 }
 
 /** 📣️ Describes why a compiler unit is waiting. */
@@ -566,7 +578,7 @@ async function buildScriptLinesV1(source: string, manifestDirectory: string): Pr
         lengths.set(local.replaceAll("\\", "/"), sourceLinesV1(bytes));
       }
       return bytes;
-    }, { manifestDirectory: root, generated: () => { throw Error("Build script input requires compiler expansion"); } });
+    }, { manifestDirectory: root, generated: () => { throw Error("Build script input requires compiler expansion"); } }, undefined, false);
     if (inputs.some(input => input.kind !== "source")) return undefined;
     return inputs.reduce((total, input) => total + lengths.get(input.path)!, 0);
   } catch { return undefined; }
@@ -581,7 +593,7 @@ async function moduleClosureLinesV1(source: string): Promise<number | undefined>
       const bytes = await readFile(path).catch(() => null);
       if (bytes) lengths.set(relative(root, path).replaceAll("\\", "/"), sourceLinesV1(bytes));
       return bytes;
-    });
+    }, undefined, undefined, false);
     return inputs.filter(input => input.kind === "source").reduce((total, input) => total + lengths.get(input.path)!, 0);
   } catch { return undefined; }
 }
@@ -628,6 +640,25 @@ export function brokerEndpointV1(platform: NodeJS.Platform = process.platform, t
   return Buffer.byteLength(preferred) < SOCKET_PATH_BYTES_V1 ? preferred : posix.join("/tmp", `${name}.sock`);
 }
 
+/** 🧹️ The socket files of `names` that brokers of ended processes left behind (`semio-broker-<pid>-<id>.sock`); a broker that was killed never removes its own. */
+export function staleBrokerEndpointsV1(names: readonly string[], alive: (pid: number) => boolean): readonly string[] {
+  return names.filter((name) => { const pid = /^semio-broker-(\d+)-[0-9a-f]{12}\.sock$/u.exec(name)?.[1]; return pid !== undefined && !alive(Number(pid)); });
+}
+
+/** 🧹️ Removes the stale broker socket files of `directory` and returns their names. */
+export function removeStaleBrokerEndpointsV1(directory: string, alive: (pid: number) => boolean = processAliveV1): readonly string[] {
+  let names: string[];
+  try { names = readdirSync(directory); } catch { return []; }
+  const stale = staleBrokerEndpointsV1(names, alive);
+  for (const name of stale) rmSync(join(directory, name), { force: true });
+  return stale;
+}
+
+/** 🫀️ Whether a process of this machine runs (a process of another user counts as running). */
+function processAliveV1(pid: number): boolean {
+  try { process.kill(pid, 0); return true; } catch (error) { return (error as NodeJS.ErrnoException).code === "EPERM"; }
+}
+
 /** 🛣️ One registered Cargo pass, so units can be keyed by profile. */
 export type BrokerPassV1 = Readonly<{ id: string; profile: string; target: string; placement?: "fleet-only" }>;
 
@@ -646,6 +677,9 @@ export interface AdmissionBrokerV1 {
   units(): readonly UnitRecordV1[];
   close(): Promise<void>;
 }
+
+/** 🔁️ The most rounds a unit asks to grow its grant: a sibling unit that gives its own growth back while this one waits shrinks the shared grant below the amount this one asked for, so a granted growth is re-checked against the grant instead of trusted. */
+const growthRounds = 8;
 
 type Entry = { serial?: boolean; heavy?: boolean; grown?: Readonly<{ extraBytes: number; release: () => void }>; request: AdmitRequestV1; key: string; lines: number; profile: string; predictedBytes: number; expectedWallMs: number | null; remainingMs: number; arrival: number; requestMs: number; admittedMs: number; rssBytes: number; chargedBytes: number; peakChargedBytes: number; cancelled: boolean; heldLoggedMs: number; socket: Socket; forced?: boolean; pingedMs?: number; seenMs?: number };
 type AdmissionCancellationV1 = Readonly<{ command: string; megabytes: number; reason?: string; buildScriptOutput?: string }>;
@@ -666,6 +700,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   let poll: ReturnType<typeof setTimeout> | undefined, closed = false;
   void loadWardenV1().then((module) => { try { module?.ensureHostWardenV1(); } catch { return; } });
   let frozen = false, swapOutBytesPerSecond: number | null = null, arrivals = 0, lastActivityMs = now();
+  const backfilledHeads = new WeakSet<Entry>();
   const heavyUnit = (key: string): boolean => { const parts = unitKeyPartsV1(key); return parts !== null && carvingOfUnitV1(ADMISSION_POLICY_V1.unitCeiling, parts) !== undefined; };
   const nonCompiler = (): number => Math.max(0, ...nonRustc.map((row) => row.bytes));
   let drainByOrder = false;
@@ -684,6 +719,12 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     parentAllowance += live - seenParentAllowance;
     seenParentAllowance = live;
   };
+  const availableFor = (entry: Pick<Entry, "request" | "predictedBytes" | "forced" | "serial" | "cancelled" | "requestMs">, availableBytes: number | undefined, wardenLevel: "calm" | "guard" | "danger" | undefined, atMs: number): AvailableAdmissionV1 => {
+    const unrealized = [...running].reduce((sum, row) => sum + Math.max(0, row.predictedBytes - row.chargedBytes), 0);
+    const requirePhysicalRoom = parentAllowance !== undefined && entry.request.target !== "host" && entry.request.crateTypes.includes("cdylib");
+    const granted = parentAllowance !== undefined && !requirePhysicalRoom && running.size === 0 && (entry.forced === true || entry.serial === true || entry.predictedBytes <= (parentBudget() ?? 0));
+    return availableAdmissionV1({ requirePhysicalRoom, forced: entry.forced === true, granted, predictedBytes: entry.predictedBytes, availableBytes, totalBytes, runningUnrealizedBytes: unrealized, runningUnits: running.size, waitedMilliseconds: atMs - entry.requestMs, wardenLevel, swapOutBytesPerSecond, cancelled: entry.cancelled, policy: availablePolicy });
+  };
   const schedule = (): void => {
     followParentGrant();
     frozen = admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond });
@@ -698,10 +739,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
       const safely = <T>(read: () => T): T | undefined => { try { return read(); } catch { return undefined; } };
       const availableBytes = safely(readAvailable), wardenLevel = safely(readLevel), margin = Math.floor(totalBytes * availablePolicy.marginBasisPoints / 10000);
       for (const index of admitted) {
-        const entry = ordered[index]!, atMs = now(), unrealized = [...running].reduce((sum, row) => sum + Math.max(0, row.predictedBytes - row.chargedBytes), 0);
-        const requirePhysicalRoom=parentAllowance!==undefined&&entry.request.target!=="host"&&entry.request.crateTypes.includes("cdylib");
-        const granted=parentAllowance!==undefined&&!requirePhysicalRoom&&running.size===0&&(entry.forced===true||entry.serial===true||entry.predictedBytes<=(parentBudget()??0));
-        const decision = availableAdmissionV1({ requirePhysicalRoom, granted, predictedBytes: entry.predictedBytes, availableBytes, totalBytes, runningUnrealizedBytes: unrealized, runningUnits: running.size, waitedMilliseconds: atMs - entry.requestMs, wardenLevel, swapOutBytesPerSecond, cancelled: entry.cancelled, policy: availablePolicy });
+        const entry = ordered[index]!, atMs = now(), decision = availableFor(entry, availableBytes, wardenLevel, atMs);
         if (!decision.admit) {
           held = true;
           if (options.log && atMs - entry.heldLoggedMs >= heldLogMs) {
@@ -709,6 +747,22 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
             const megabytes = (bytes: number): number => Math.round(bytes / 1048576), kind = decision.reason === "warden" || decision.reason === "swap" ? decision.reason : entry.cancelled ? "cancelled" : "available";
             const values = { unit: entry.request.crate === buildScriptCrateV1 ? entry.key : entry.request.crate, predicted: megabytes(entry.predictedBytes), available: availableBytes === undefined ? "?" : megabytes(availableBytes), margin: megabytes(margin), level: wardenLevel ?? "unknown", seconds: Math.round((atMs - entry.requestMs) / 1000) };
             try { options.log(`[admission] ${formatAdmissionHeldV1("en", kind, values)} / ${formatAdmissionHeldV1("de", kind, values)}`); } catch { held = true; }
+          }
+          if (index === 0 && admitted.length === 1 && state.running.length === 0 && !state.frozen && decision.reason === "available" && !entry.forced && !entry.serial && !backfilledHeads.has(entry)) {
+            for (const follower of ordered.slice(1)) {
+              const at = now(), deadline = entry.requestMs + bounds.stallMilliseconds;
+              if (follower.forced || follower.serial) break;
+              if (follower.socket.destroyed || follower.expectedWallMs === null || follower.expectedWallMs <= 0 || at + follower.expectedWallMs >= deadline || follower.predictedBytes > budget() || follower.predictedBytes > (parentBudget() ?? Infinity)) continue;
+              const spare = safely(readAvailable), level = safely(readLevel);
+              if (level !== "calm" || availableFor(entry, spare, level, at).admit || !availableFor(follower, spare, level, at).admit) continue;
+              backfilledHeads.add(entry);
+              waiting.splice(waiting.indexOf(follower), 1);
+              follower.admittedMs = now();
+              running.add(follower);
+              lastActivityMs = follower.admittedMs;
+              verdict(follower.socket, true);
+              break;
+            }
           }
           continue;
         }
@@ -872,8 +926,12 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     } finally { clearInterval(ticker); clearTimeout(guard); signal.removeEventListener("abort", relay); growing.delete(growth); }
   };
   const conservative = (request: AdmitRequestV1, pass: BrokerPassV1): EstimateV1 => {
-    const key = unitKeyV1(request, pass.profile), peaks = [...options.history.get(key) ?? [], ...options.localHistory?.get(key) ?? []].map((row) => row.peakRssBytes), ceilingBytes = unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576;
-    return { key, history: [], lines: 0, cold: true, cancelled: false, predictedBytes: Math.max(ceilingBytes, peaks.length ? predictPeakBytesV1(peaks, { kloc: 0, component: null }) : 0) };
+    const key = unitKeyV1(request, pass.profile);
+    const local = request.localInputKey ? options.localHistory?.get(localObservationKey(key, request.localInputKey)) : undefined;
+    const ceilingBytes = unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576;
+    const globalPeak = predictPeakBytesV1((options.history.get(key) ?? []).map((row) => row.peakRssBytes), { kloc: 0, component: null });
+    const localPeak = predictPeakBytesV1((local ?? []).map((row) => row.peakRssBytes), { kloc: 0, component: null });
+    return { key, history: [], lines: 0, cold: true, cancelled: false, predictedBytes: Math.max(ceilingBytes, globalPeak, localPeak) };
   };
   const estimate = async (request: AdmitRequestV1, pass: BrokerPassV1): Promise<EstimateV1> => {
     const progress = { stage: "start" }, seconds = Math.round(bounds.predictMilliseconds / 1000);
@@ -890,7 +948,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
       return conservative(request, pass);
     } finally { clearTimeout(timer); }
   };
-  const server = createServer((socket) => {
+  const accept = (socket: Socket): void => {
     let entry: Entry | undefined, finished = false, chain = Promise.resolve();
     const gone = new AbortController();
     socket.on("error", () => undefined);
@@ -938,6 +996,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           if(pass.placement!=="fleet-only"){
             const { history, predictedBytes } = await estimate(request, pass);
             wait = admissionWouldWaitV1(stateNow(admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond })), waiting, { predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals, heavy: heavyUnit(unitKeyV1(request, pass.profile)) });
+            if (!wait) { const safely = <T>(read: () => T): T | undefined => { try { return read(); } catch { return undefined; } }; wait = !availableFor({ request, predictedBytes, forced: false, serial: false, cancelled: false, requestMs: now() }, safely(readAvailable), safely(readLevel), now()).admit; }
           }
           if (!socket.destroyed) socket.end(`{"v":1,"op":"headroom","wait":${wait}${pass.placement==="fleet-only"?",\"fleetOnly\":true":""}}\n`);
           finished = true;
@@ -954,13 +1013,18 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           let overheadGrowthTried = false, serial = false;
           const fleetOnly=pass.placement==="fleet-only";
           let grown: Entry["grown"], refusal: Readonly<{ reason: "parent-memory" | "fleet-placement" | "beyond-host" | "no-host-fits"; allowanceBytes: number; waited?: true }> | undefined;
-          if (!fleetOnly&&options.growth&&parentAllowance!==undefined&&parentAllowance>0&&predictedBytes>parentAllowance) {
-            const outcome = await growParent(request.crate === buildScriptCrateV1 ? key : request.crate, predictedBytes, gone.signal, () => verdict(socket, false));
-            if (outcome.kind === "cancelled") { finished = true; socket.destroy(); return; }
-            if (outcome.kind === "refused") refusal = outcome;
-            else if (gone.signal.aborted) { outcome.release(); finished = true; return; }
-            else { grown = { extraBytes: outcome.extraBytes, release: outcome.release }; parentAllowance = (parentAllowance ?? 0) + outcome.extraBytes; }
-          }
+          const grow = async (): Promise<boolean> => {
+            for (let round = 0; round < growthRounds && !fleetOnly && options.growth && refusal === undefined && parentAllowance !== undefined && parentAllowance > 0 && predictedBytes > parentAllowance; round++) {
+              const outcome = await growParent(request.crate === buildScriptCrateV1 ? key : request.crate, predictedBytes, gone.signal, () => verdict(socket, false));
+              if (outcome.kind === "cancelled") { finished = true; socket.destroy(); return false; }
+              if (outcome.kind === "refused") refusal = outcome;
+              else if (gone.signal.aborted) { outcome.release(); finished = true; return false; }
+              else { const before = grown; grown = { extraBytes: (before?.extraBytes ?? 0) + outcome.extraBytes, release: () => { before?.release(); outcome.release(); } }; parentAllowance = (parentAllowance ?? 0) + outcome.extraBytes; }
+            }
+            if (refusal === undefined && options.growth && !fleetOnly && parentAllowance !== undefined && parentAllowance > 0 && predictedBytes > parentAllowance) refusal = { reason: "parent-memory", allowanceBytes: parentAllowance, waited: true };
+            return true;
+          };
+          if (!await grow()) return;
           if (!fleetOnly && options.growth && refusal === undefined && grown === undefined && parentAllowance !== undefined && parentAllowance > 0 && predictedBytes <= parentAllowance && predictedBytes + nonCompiler() > parentAllowance) {
             overheadGrowthTried = true;
             const outcome = await growParent(request.crate === buildScriptCrateV1 ? key : request.crate, predictedBytes + nonCompiler(), gone.signal, () => verdict(socket, false), growthPolicy.overheadWaitMilliseconds);
@@ -971,7 +1035,8 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
               parentAllowance = (parentAllowance ?? 0) + outcome.extraBytes;
             }
           }
-          if ((cold || overheadGrowthTried || refusal?.waited === true) && !fleetOnly && parentAllowance !== undefined && predictedBytes + overheadBytes > parentAllowance && (refusal === undefined || refusal.reason === "parent-memory")) {
+          if (!await grow()) return;
+          if (!fleetOnly && parentAllowance !== undefined && predictedBytes + overheadBytes > parentAllowance && (refusal === undefined || refusal.reason === "parent-memory") && (cold && refusal?.waited !== true || overheadGrowthTried && predictedBytes <= parentAllowance)) {
             try { options.log?.(`[admission] ${formatGrowthV1("en", "serial", { unit: request.crate, predicted: Math.ceil(predictedBytes / 1048576), grant: Math.floor(parentAllowance / 1048576) })} / ${formatGrowthV1("de", "serial", { unit: request.crate, predicted: Math.ceil(predictedBytes / 1048576), grant: Math.floor(parentAllowance / 1048576) })}`); } catch { refusal = undefined; }
             predictedBytes = Math.min(predictedBytes, parentAllowance);
             serial = true;
@@ -981,6 +1046,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           if (allowanceBytes!==undefined&&(fleetOnly||refusal!==undefined||predictedBytes>allowanceBytes)) {
             finished = true;
             lastActivityMs = now();
+            if (grown) { parentAllowance = Math.max(0, (parentAllowance ?? 0) - grown.extraBytes); try { grown.release(); } catch { void 0; } grown = undefined; }
             if(fleetOnly)placementFailures.add(pass.id);
             const wire=admitDefinition("RefusalV1",{v:1,op:"refused",reason:fleetOnly?"fleet-placement":refusal?.reason??"parent-memory",predictedBytes,allowanceBytes});
             if (!socket.destroyed) socket.end(JSON.stringify(wire)+"\n");
@@ -1012,9 +1078,50 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
         } else throw Error(`Unexpected broker message ${line.slice(0, 200)}`);
       }).catch((error) => { console.error(`[admission] ${error instanceof Error ? error.message : String(error)}`); socket.destroy(); });
     });
+  };
+  const sayListener = (name: keyof typeof schema.definitions.Messages.const.en.listener, values: Readonly<Record<string, string | number>>): void => { try { options.log?.(`[admission] ${formatListenerV1("en", name, values)} / ${formatListenerV1("de", name, values)}`); } catch { void 0; } };
+  const listen = (target: Server): Promise<void> => new Promise<void>((done, fail) => { target.once("error", fail); target.listen({ path: endpoint, backlog: bounds.backlog }, () => { target.off("error", fail); done(); }); });
+  let server = createServer(accept), repairing = false;
+  const watch = (target: Server): void => {
+    target.on("error", (error) => { if (target === server) void repair(error.message); });
+    target.once("close", () => { if (target === server && !closed) void repair("closed"); });
+  };
+  const repair = async (reason: string): Promise<void> => {
+    if (repairing || closed) return;
+    repairing = true;
+    try {
+      const old = server;
+      server = createServer(accept);
+      try { old.close(); } catch { void 0; }
+      if (process.platform !== "win32") rmSync(endpoint, { force: true });
+      watch(server);
+      await listen(server);
+      sayListener("reopened", { endpoint, reason });
+    } catch (error) { console.error(`[admission] ${error instanceof Error ? error.message : String(error)}`); } finally { repairing = false; }
+  };
+  const probe = (): Promise<string | undefined> => new Promise((done) => {
+    const socket = createConnection(endpoint), finish = (reason?: string): void => { clearTimeout(timer); socket.destroy(); done(reason); }, timer = setTimeout(() => finish("timeout"), bounds.listenerProbeMilliseconds);
+    socket.once("connect", () => finish());
+    socket.once("error", (error: NodeJS.ErrnoException) => finish(error.code ?? error.message));
   });
-  if (process.platform !== "win32") rmSync(endpoint, { force: true });
-  await new Promise<void>((accept, reject) => { server.once("error", reject); server.listen(endpoint, () => { server.off("error", reject); accept(); }); });
+  const check = async (): Promise<void> => {
+    if (repairing || closed) return;
+    if (!server.listening) return repair("not-listening");
+    if (process.platform !== "win32" && !existsSync(endpoint)) return repair("missing");
+    const reason = await probe();
+    if (reason !== undefined && !closed && !repairing) await repair(reason);
+  };
+  if (process.platform !== "win32") {
+    for (const directory of new Set([tmpdir(), "/tmp"])) {
+      const removed = removeStaleBrokerEndpointsV1(directory);
+      if (removed.length) sayListener("stale", { count: removed.length, directory });
+    }
+    rmSync(endpoint, { force: true });
+  }
+  watch(server);
+  await listen(server);
+  const listenerTimer = setInterval(() => { void check(); }, bounds.listenerCheckMilliseconds);
+  listenerTimer.unref?.();
   return {
     endpoint,
     registerPass: (pass) => { passes.set(pass.id, pass); placementFailures.delete(pass.id); },
@@ -1029,15 +1136,18 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     },
     stats: () => ({ running: running.size, waiting: waiting.length, frozen, budgetBytes: budget(), predictedRunningBytes: [...running].reduce((sum, entry) => sum + entry.predictedBytes, 0), actualRunningBytes: [...running].reduce((sum, entry) => sum + entry.rssBytes, 0), chargedRunningBytes: charged(), lastActivityMs }),
     units: () => completed,
-    close: () => new Promise<void>((accept) => { closed = true; if (poll) clearTimeout(poll); clearInterval(waitsTimer); if (waitsPublished) { waitsPublished = false; try { options.onWaits?.([]); } catch { void 0; } } server.close(() => { if (process.platform !== "win32") rmSync(endpoint, { force: true }); accept(); }); for (const entry of [...waiting, ...running]) entry.socket.destroy(); }),
+    close: () => new Promise<void>((accept) => { closed = true; if (poll) clearTimeout(poll); clearInterval(waitsTimer); clearInterval(listenerTimer); if (waitsPublished) { waitsPublished = false; try { options.onWaits?.([]); } catch { void 0; } } server.close(() => { if (process.platform !== "win32") rmSync(endpoint, { force: true }); accept(); }); for (const entry of [...waiting, ...running]) entry.socket.destroy(); }),
   };
 }
+
+/** 🏷️ The unit-cache lane every compiler call of a native build runs under: its restores and compilations are logged to `x/<lane>.jsonl`, which is where the reuse tally of the build progress reads them. */
+export const NATIVE_BUILD_UNIT_CACHE_LANE_V1 = "g";
 
 /** 🗃️ The compiler chain of a build whose environment names a unit cache (`SEMIO_UNIT_CACHE_ROOT` and the executable wrapper `SEMIO_UNIT_CACHE_WRAPPER`): Cargo runs the cache's wrapper as `RUSTC_WRAPPER` (`RUSTC` stays the real compiler, never the wrapper), which serves a unit from the cache or falls through to this driver's scheduler, and reports every served unit to the broker so the unit list, critical path and provenance stay complete. Empty when no cache is named. */
 export function compilerWrapperEnvironmentV1(scheduler: string, laneRoot: string, environment: Readonly<Record<string, string | undefined>>): Record<string, string> {
   const root = environment.SEMIO_UNIT_CACHE_ROOT, wrapper = environment.SEMIO_UNIT_CACHE_WRAPPER;
   if (!root || !wrapper || environment.SEMIO_UNIT_CACHE === "off") return {};
-  return { SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL: "1", ...unitCacheChainEnvironmentV1({ wrapper, cacheRoot: root, lane: "g", laneRoot, inner: [scheduler, environment.RUSTC ?? "rustc"], focus: [], slots: Number(environment.SEMIO_UNIT_CACHE_SLOTS ?? availableParallelism()), ...(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS ? { lightSlots: Number(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS) } : {}), environment, features: { buildScripts: true, brokerReplay: true }, ...(environment.SEMIO_UNIT_CACHE_TOOLCHAIN ? { toolchain: environment.SEMIO_UNIT_CACHE_TOOLCHAIN } : {}) }) };
+  return { SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL: "1", ...unitCacheChainEnvironmentV1({ wrapper, cacheRoot: root, lane: NATIVE_BUILD_UNIT_CACHE_LANE_V1, laneRoot, inner: [scheduler, environment.RUSTC ?? "rustc"], focus: [], slots: Number(environment.SEMIO_UNIT_CACHE_SLOTS ?? availableParallelism()), ...(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS ? { lightSlots: Number(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS) } : {}), environment, features: { buildScripts: true, brokerReplay: true }, ...(environment.SEMIO_UNIT_CACHE_TOOLCHAIN ? { toolchain: environment.SEMIO_UNIT_CACHE_TOOLCHAIN } : {}) }) };
 }
 
 /** 🪓️ Whether a unit ended because the warden cancelled it above its runtime ceiling: its exit is the `SIGTERM` the cancel sends (`128 + 15`) and the peak it reached is above the ceiling of its crate and target, the budget of its kind or its carving budget (`runtimeCeilingOfCommandV1`). The peak of such a unit is a lower bound of what it needs, and the one measurement a refused retry would otherwise never produce.
@@ -1066,10 +1176,10 @@ export function unitObservationsV1(units: readonly UnitRecordV1[], remainingMs: 
   return units.filter((unit) => unit.exit === 0 && !unit.cache).map((unit) => { const bytes = outputBytes.get(unit.artifact); if (bytes === undefined) throw Error(`Unit output footprint was never measured: ${unit.key}`); return unitObservationV1(unit, remainingMs.get(unit.artifact) ?? 0, bytes)!; });
 }
 
-/** 🖨️ The bytes every output of one unit occupies: the files of its output directory named by its artifact stem (`<stem>.*` or `lib<stem>.*`). */
+/** 🖨️ The bytes of a unit's compiler outputs, excluding cache metadata and its atomic temporary files. */
 export function unitOutputBytesV1(artifact: string, entries: readonly string[], size: (name: string) => number): number {
   const stem = basename(artifact);
-  return entries.filter((name) => name.startsWith(stem + ".") || name.startsWith("lib" + stem + ".")).reduce((sum, name) => sum + size(name), 0);
+  return entries.filter((name) => (name.startsWith(stem + ".") || name.startsWith("lib" + stem + ".")) && !/(?:\.semio-(?:key|unit|run)(?:\.[0-9a-f]{6})?|\.d\.semio-canonical)$/u.test(name)).reduce((sum, name) => sum + size(name), 0);
 }
 
 /** 🧰️ Declares the complete locked host selection for scheduler provisioning and offline planning. */

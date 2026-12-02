@@ -1,5 +1,6 @@
 /// 🔔️ Obsolete feedback, acks and reservation cap: the obsolete reconcile feedback owner, the first publication ack refusals, the exact tree owner at the cap plus one and the resident aggregate helpers.
 
+/// 🧪️ Uses a real issued pending owner and a synthetic superseded slot; mounted renders wait for feedback.
 #[test]
 fn issued_obsolete_reconcile_feedback_retires_only_the_old_pending_owner() {
     let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("independently authored original patch fixture caller");
@@ -38,7 +39,12 @@ fn issued_obsolete_reconcile_feedback_retires_only_the_old_pending_owner() {
             }
             assert!(turn < 4095);
         }
-        let second = tracker.begin(surface.into(), leaf("root", "second")).expect("old published owner permits a later real render");
+        let second = first.checked_add(1).expect("fixture generation remains available");
+        {
+            let mut state = tracker.state.borrow_mut();
+            let slot = state.slots.iter_mut().flatten().find(|slot| slot.surface.as_ref() == surface).expect("published surface");
+            slot.generation = second;
+        }
         assert!(second > first);
         let before = tracker.revision(surface);
         if rejection {

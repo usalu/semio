@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"expression": "ROUND(1,-100000000000000000000)", "number": "1", "digits": "-100000000000000000000", "expected": 0},
+    {"expression": "ROUND(-1,-100000000000000000000)", "number": "-1", "digits": "-100000000000000000000", "expected": 0},
+    {"expression": "ROUND(1,100000000000000000000)", "number": "1", "digits": "100000000000000000000", "expected": 1},
+    {"expression": "ROUND(-125,-1)", "number": "-125", "digits": "-1", "expected": -130},
+    {"expression": "ROUND(0.015,2)", "number": "0.015", "digits": "2", "expected": 0.02}
+  ]
+}

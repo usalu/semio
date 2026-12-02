@@ -1,0 +1,99 @@
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+/** 📈️ The authored step rule of tool provisioning: declared steps with bilingual names, stall bounds, heartbeat and the attempts of every provisioner kind. @see ./🧬️schema/🔣️.json */
+export const TOOL_STEP_POLICY_V1=schema.definitions.Policy.const;
+const texts=schema.definitions.Texts.const;
+const fill=(text:string,values:Readonly<Record<string,string|number>>):string=>text.replace(/\{(\w+)\}/gu,(_,name:string)=>String(values[name]??""));
+const megabytes=(bytes:number):number=>Math.floor(bytes/1048576);
+
+/** 🔤️ The name of a declared provisioning step. */
+export type ToolStepNameV1=keyof typeof TOOL_STEP_POLICY_V1.steps;
+/** 📏️ What a step reports as it moves: the bytes it has handled and, where the source states it, the bytes it expects. */
+export type ToolStepProgressV1=Readonly<{received?:number;total?:number}>;
+/** 📣️ The side of a running step the provisioner talks to: `enter` switches to another declared step (the quiet time restarts), `advance` says that something moved. */
+export type ToolStepReporterV1=Readonly<{enter(step:ToolStepNameV1,total?:number):void;advance(progress?:ToolStepProgressV1):void}>;
+
+/** 🔢️ The detail of a step line: the bytes handled of the expected total, the bytes alone, or that no size is known; the same numbers in both languages. */
+export function toolStepDetailV1(language:"en"|"de",progress:ToolStepProgressV1):string{
+ if(progress.received===undefined)return texts.none[language];
+ return progress.total===undefined||progress.total<=0?fill(texts.bytes[language],{megabytes:megabytes(progress.received)}):fill(texts.bytesOf[language],{megabytes:megabytes(progress.received),total:megabytes(progress.total)});
+}
+
+/** 📜️ The heartbeat line of a step in one language, in the form the ready supervisor reads as a step line (`stepLinePatterns`): the tool, `<English> / <German>`, the detail in parentheses and the seconds without progress of the bound. A pure function. */
+export function toolStepLineV1(language:"en"|"de",row:Readonly<{tool:string;step:ToolStepNameV1;quietSeconds:number;boundSeconds:number;progress:ToolStepProgressV1}>):string{
+ const declared=TOOL_STEP_POLICY_V1.steps[row.step];
+ return fill(texts.waiting[language],{prefix:TOOL_STEP_POLICY_V1.prefix,tool:row.tool,step:declared.en+" / "+declared.de,detail:toolStepDetailV1(language,row.progress),quiet:row.quietSeconds,bound:row.boundSeconds});
+}
+
+/** 🚫️ The typed refusal of a step that made no progress for its bound: names the tool, the step, the bound and what was handled in English and German, rendered by the CLI boundary as itself (class `tool-step-stalled`). */
+export class ToolStepStalledV1 extends Error{
+ readonly texts:Readonly<{en:string;de:string}>;
+ constructor(readonly tool:string,readonly step:ToolStepNameV1,readonly boundSeconds:number,readonly progress:ToolStepProgressV1={}){
+  const declared=TOOL_STEP_POLICY_V1.steps[step],build=(language:"en"|"de"):string=>fill(texts.stalled[language],{tool,step:declared[language],bound:boundSeconds,detail:toolStepDetailV1(language,progress)});
+  super(build("en"));this.name="ToolStepStalled";
+  this.texts=Object.freeze({en:build("en"),de:build("de")});
+ }
+}
+
+/** 🔌️ The ports of a watched step: the clock, the periodic timer, the line sink and an optional measurement of what the step has written (replaceable so the law runs without waiting). `measure` answers the bytes the step has produced on disk; a changed number is progress. */
+export type ToolStepPortsV1=Readonly<{now?:()=>number;every?:(milliseconds:number,run:()=>void)=>()=>void;say?:(line:string)=>void;heartbeatMilliseconds?:number;measure?:(signal:AbortSignal)=>Promise<number>}>;
+/** 📋️ One watched step: the tool, its first step and the signal of the caller. */
+export type ToolStepRequestV1=Readonly<{tool:string;step:ToolStepNameV1;signal:AbortSignal}>;
+
+const system=(milliseconds:number,run:()=>void):(()=>void)=>{const timer=setInterval(run,milliseconds);return()=>clearInterval(timer);};
+
+/** 🪜️ Runs one provisioning step as a declared, watched step: a heartbeat in both languages every `heartbeatMilliseconds` with the quiet seconds of the bound, and the typed refusal `ToolStepStalledV1` when the step made no progress for the bound of the step it is in, even when it ignores its signal; the step receives a signal that fires on the caller's cancellation and on the stall, and a cancellation of the caller ends the call at once with its own reason, also when the step ignores its signal. Progress is `advance`, `enter`, a changed `measure` and nothing else. */
+export async function runToolStepV1<T>(request:ToolStepRequestV1,run:(signal:AbortSignal,report:ToolStepReporterV1)=>Promise<T>,ports:ToolStepPortsV1={}):Promise<T>{
+ const now=ports.now??Date.now,every=ports.every??system,say=ports.say??((line:string)=>{process.stderr.write(line+"\n");});
+ const controller=new AbortController();
+ let reject:(error:unknown)=>void=()=>undefined;
+ const expiry=new Promise<never>((_,fail)=>{reject=fail;});
+ const forward=():void=>{controller.abort(request.signal.reason);reject(request.signal.reason);};
+ if(request.signal.aborted)forward();else request.signal.addEventListener("abort",forward,{once:true});
+ let step=request.step,movedAt=now(),progress:ToolStepProgressV1={},measured:number|undefined,measuring=false,failure:ToolStepStalledV1|undefined;
+ const report:ToolStepReporterV1=Object.freeze({
+  enter(next,total){step=next;movedAt=now();progress=total===undefined?{}:{total};},
+  advance(moved){movedAt=now();if(moved!==undefined)progress={...progress,...moved};}
+ });
+ const tick=():void=>{
+  if(failure!==undefined)return;
+  const bound=TOOL_STEP_POLICY_V1.steps[step].stallSeconds,quiet=Math.floor((now()-movedAt)/1000);
+  if(quiet>=bound){failure=new ToolStepStalledV1(request.tool,step,bound,progress);controller.abort(failure);reject(failure);return;}
+  for(const language of ["en","de"] as const)say(toolStepLineV1(language,{tool:request.tool,step,quietSeconds:quiet,boundSeconds:bound,progress}));
+  if(ports.measure!==undefined&&!measuring){
+   measuring=true;
+   ports.measure(controller.signal).then(bytes=>{if(bytes!==measured){if(measured!==undefined)movedAt=now();measured=bytes;progress={...progress,received:progress.received??bytes};}},()=>undefined).finally(()=>{measuring=false;});
+  }
+ };
+ const stop=every(ports.heartbeatMilliseconds??TOOL_STEP_POLICY_V1.heartbeatMilliseconds,tick);
+ const running=run(controller.signal,report);running.catch(()=>undefined);
+ try{return await Promise.race([running,expiry]);}
+ finally{stop();request.signal.removeEventListener("abort",forward);}
+}
+
+/** 🔁️ The number of tries a provisioner kind gets after a stall. */
+export const toolStepAttemptsV1=(kind:string):number=>(TOOL_STEP_POLICY_V1.attempts as Readonly<Record<string,number>>)[kind]??1;
+
+/** 🔄️ Runs a watched step again after a stall while attempts are left, tells each retry in both languages and waits the declared backoff first; any other failure, a cancellation and the last stall end the call unchanged. */
+export async function retryToolStepV1<T>(row:Readonly<{tool:string;attempts:number;signal:AbortSignal}>,attempt:(number:number)=>Promise<T>,ports:Readonly<{say?:(line:string)=>void;wait?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>={}):Promise<T>{
+ const say=ports.say??((line:string)=>{process.stderr.write(line+"\n");}),wait=ports.wait??((milliseconds,signal)=>new Promise<void>((done,fail)=>{const timer=setTimeout(done,milliseconds);signal.addEventListener("abort",()=>{clearTimeout(timer);fail(signal.reason);},{once:true});}));
+ for(let number=1;;number++){
+  try{return await attempt(number);}
+  catch(error){
+   row.signal.throwIfAborted();
+   if(!(error instanceof ToolStepStalledV1)||number>=row.attempts)throw error;
+   const values={tool:row.tool,step:error.step,seconds:TOOL_STEP_POLICY_V1.retryBackoffSeconds,attempt:number+1,attempts:row.attempts};
+   for(const language of ["en","de"] as const)say(fill(texts.retry[language],{...values,step:TOOL_STEP_POLICY_V1.steps[error.step][language]}));
+   await wait(TOOL_STEP_POLICY_V1.retryBackoffSeconds*1000,row.signal);
+  }
+ }
+}
+
+/** 👁️ Watches a phase whose end is announced by the code itself, not by a promise it returns (the opening of a store that calls its body once it is open): `settled` rejects with the typed refusal when the phase makes no progress for its bound and resolves when `finish` is called or the caller cancels; it never resolves to anything else. */
+export function watchToolStepV1(request:ToolStepRequestV1,ports:ToolStepPortsV1={}):Readonly<{settled:Promise<void>;finish():void;report:ToolStepReporterV1}>{
+ let finish:()=>void=()=>undefined,report:ToolStepReporterV1={enter:()=>undefined,advance:()=>undefined};
+ const done=new Promise<void>(resolve=>{finish=resolve;});
+ const settled=runToolStepV1(request,(_signal,reporter)=>{report=reporter;return done;},ports);
+ settled.catch(()=>undefined);
+ return Object.freeze({settled,finish:()=>finish(),report:Object.freeze({enter:(step:ToolStepNameV1,total?:number)=>report.enter(step,total),advance:(progress?:ToolStepProgressV1)=>report.advance(progress)})});
+}

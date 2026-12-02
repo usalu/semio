@@ -163,8 +163,8 @@ export interface SharedBorderRowLabelProps extends Omit<React.ComponentProps<"la
 /** 🪢️ Label cell of a {@link SharedBorderRow}: a real `<label>` in a cell so the label/control pair shares one hairline. */
 export function SharedBorderRowLabel({ width = "fixed", className, children, ...props }: SharedBorderRowLabelProps) {
   return (
-    <div data-slot="shared-border-row-label" data-shared-border-cell="" data-label-width={width} className={cn("flex min-w-0 items-center px-single py-1", width === "fixed" ? "w-[var(--shared-border-label-width,40%)] shrink-0" : "shrink-0")}>
-      <label className={cn("truncate text-xs text-muted-foreground", className)} {...props}>{children}</label>
+    <div data-slot="shared-border-row-label" data-shared-border-cell="" data-label-width={width} className={cn("flex min-w-0 items-center px-single py-1", width === "fixed" ? "w-[var(--shared-border-label-width,40%)] shrink-0" : "max-w-1/2")}>
+      <label className={cn("min-w-0 hyphens-auto [overflow-wrap:anywhere] text-xs text-muted-foreground", className)} {...props}>{children}</label>
     </div>
   );
 }

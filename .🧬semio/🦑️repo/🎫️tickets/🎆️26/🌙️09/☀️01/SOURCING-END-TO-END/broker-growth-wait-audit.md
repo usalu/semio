@@ -1,0 +1,9 @@
+# Broker Growth Wait Audit
+
+The live `build-exact-origin.log` does not show the decoder exceeding a one-minute growth request. Its first request at line 55525 asks for 322 MB and explicitly states a 15-minute maximum. The subsequent 30-second progress reports through 270 seconds belong to that request; line 61051 records that it was granted after 291 seconds. The nearby one-minute requests concern other units, including `semio_plugin_window_kits`, whose request at line 58682 reaches its timeout at line 58697.
+
+After the 322 MB request completed, the same decoder waited in the broker queue and at line 66332 started a distinct 598 MB overhead-rescue request with an advertised one-minute maximum. That request reports 30 seconds at line 66937 and a timeout at line 66938. The capacity gate's `cargo-growth` messages interleave concurrent requests and identify their requested megabytes, not the unit name; their 200-plus-second line for 322 MB is the earlier 15-minute request, not the later 598 MB request.
+
+The admission schema declares a 900,000 ms normal growth wait and a 30,000 ms overhead wait. `growParent` formats the bound as `ceil(waitMilliseconds / 60000)`, so the 30-second overhead request is described as at most one minute. The host growth port starts its own timeout for the supplied duration; the broker also has a 30-second grace watchdog for an unresponsive port. The observed one-minute-labelled requests terminated within their advertised bound. The watchdog is a separate theoretical extension of the normal bound if the port fails to settle after its own timeout; no such failure is shown here.
+
+No timing bug was reproduced from the observed requests, so no product source or tests were changed and no build was started or interrupted. Log observations are a live snapshot, not an assertion about later requests.

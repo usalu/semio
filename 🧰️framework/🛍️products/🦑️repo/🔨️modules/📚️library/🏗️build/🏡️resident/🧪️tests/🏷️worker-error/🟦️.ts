@@ -1,15 +1,28 @@
 /** 🏷️ The error of a slice worker keeps what names the refused place across the process boundary: the old message carried only text and stack, so the service log lost `root` and `entry` of an `EPERM` and could not print its `where:` line. Judged with a real child process over the real IPC channel. */
 import {afterAll,expect,test} from "bun:test";
-import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {spawn} from "node:child_process";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {createProcessWorkerV1,errorMessageV1,errorOfMessageV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs";
 import {deniedPlaceOfV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
+import {EventEmitter} from "node:events";
+import Ajv from "ajv";
+import fixture from "./🔣️.json";
 
 const base=mkdtempSync(join(tmpdir(),"worker-error-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
 const processModule=pathToFileURL(join(import.meta.dir,"..","..","🏗️composition","🌐️host","👷️slice-pool","🧵️process","🟨️.mjs")).href;
+
+test("a result arriving after exit remains readable until IPC drains",async()=>{
+ expect(new Ajv().validate({type:"object",required:["graph","message"],properties:{graph:{type:"object"},message:{const:"done"}},additionalProperties:false},fixture)).toBe(true);
+ const child=Object.assign(new EventEmitter(),{pid:12345,exitCode:null,signalCode:null,connected:true,stderr:new EventEmitter(),send:()=>true});let spool="";
+ const worker=createProcessWorkerV1("unused",{},process.env,{spawn:(_url:unknown,_args:unknown,options:{env:Record<string,string>})=>{spool=options.env.SEMIO_SLICE_SPOOL!;return child;}}),messages:unknown[]=[],order:string[]=[];
+ worker.on("message",(message:unknown)=>{messages.push(message);order.push("message");});worker.on("exit",()=>order.push("exit"));
+ const graphFile=join(spool,"graph.json");writeFileSync(graphFile,JSON.stringify(fixture.graph));child.emit("exit",0,null);await new Promise(resolve=>setTimeout(resolve,30));child.emit("message",{type:fixture.message,graphFile});child.emit("disconnect");child.emit("close",0,null);await new Promise(resolve=>setTimeout(resolve,60));
+ expect(messages).toEqual([{type:fixture.message,graph:fixture.graph}]);expect(order).toEqual(["message","exit"]);
+});
 
 const runChild=(body:string)=>new Promise<any>((resolve,reject)=>{
   const file=join(base,"child-"+Math.random().toString(16).slice(2)+".mjs");
@@ -37,4 +50,24 @@ test("a refusal of the graph keeps its name and values and wins over a plain cod
   expect(plain.message).toBe("boom");expect(plain.stack).toBe("Error: boom\n    at x");expect(plain.root).toBeUndefined();expect(plain.code).toBeUndefined();
   expect(errorMessageV1("text")).toEqual({message:"text",stack:""});
   expect(errorMessageV1(Object.assign(new Error("x"),{root:7,entry:{},code:"E",errno:1.5})).data).toEqual({code:"E"});
+});
+
+test.skipIf(process.platform==="win32")("a slice worker starts in the replacement workspace after the resident cwd is removed",async()=>{
+  const root=join(base,"workspace"),old=join(base,"retired"),worker=join(base,"cwd-worker.mjs"),resident=join(base,"resident.mjs");
+  mkdirSync(root);
+  writeFileSync(worker,'process.send({cwd:process.cwd()});');
+  writeFileSync(resident,[
+    'import {mkdirSync,renameSync,rmSync} from "node:fs";',
+    'import {createProcessWorkerV1} from '+JSON.stringify(processModule)+';',
+    'renameSync('+JSON.stringify(root)+','+JSON.stringify(old)+');mkdirSync('+JSON.stringify(root)+');rmSync('+JSON.stringify(old)+',{recursive:true});',
+    'const worker=createProcessWorkerV1('+JSON.stringify(worker)+',{root:'+JSON.stringify(root)+'},process.env);',
+    'worker.on("message",message=>console.log(JSON.stringify(message)));worker.on("error",error=>{console.error(error);process.exitCode=1;});worker.on("exit",code=>{if(code)process.exitCode=code;});'
+  ].join("\n"));
+  const result=await new Promise<{code:number|null;out:string;err:string}>((resolve,reject)=>{
+    const child=spawn(process.execPath,[resident],{cwd:root,stdio:["ignore","pipe","pipe"]});let out="",err="";
+    child.stdout.on("data",chunk=>out+=chunk);child.stderr.on("data",chunk=>err+=chunk);
+    child.on("error",reject);child.on("close",code=>resolve({code,out,err}));
+  });
+  expect(result.code,result.err).toBe(0);
+  expect(JSON.parse(result.out.trim()).cwd).toBe(realpathSync(root));
 });

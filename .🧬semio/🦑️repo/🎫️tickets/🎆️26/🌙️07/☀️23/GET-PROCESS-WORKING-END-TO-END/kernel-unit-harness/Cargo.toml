@@ -1,0 +1,14 @@
+[package]
+name = "kernel-unit-harness"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+semio-framework-3d-brep-boolean = { path = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust" }
+semio-framework-3d-brep-validation = { path = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/📦️packages/🦀️rust" }
+semio-framework-3d-brep-representation = { path = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust" }
+semio-framework-3d-brep-construction = { path = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust" }
+semio-framework-3d-brep-vector = { path = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/📦️packages/🦀️rust" }

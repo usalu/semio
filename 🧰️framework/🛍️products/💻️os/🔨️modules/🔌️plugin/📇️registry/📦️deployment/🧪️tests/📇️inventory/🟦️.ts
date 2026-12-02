@@ -17,6 +17,15 @@ const shape = ajv.getSchema(`${schema.$id}#/$defs/DeploymentCatalogV1`)!;
 
 
 describe("explicit deployment inventory", () => {
+  it("installs published fetch before the first request through the deployment entry", async () => {
+    const result = await build({ entryPoints: [resolve(import.meta.dirname, "../../🟦️.ts")], bundle: true, platform: "browser", format: "esm", write: false, define: { "import.meta.env": JSON.stringify({ PROD: true, SEMIO_PLAY_PAGE_ORIGINS: JSON.stringify({ "/assets": "https://cdn.example" }) }) } });
+    const url = `data:text/javascript;base64,${Buffer.from(result.outputFiles[0]!.text).toString("base64")}`;
+    const script = `globalThis.location={origin:'https://site.example'};globalThis.document={baseURI:'https://site.example/sub/index.html'};const seen=[];globalThis.fetch=async input=>{seen.push(String(input));};await import(${JSON.stringify(url)});await fetch('/assets/a');await fetch('/other');console.log(JSON.stringify(seen));`;
+    const child = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
+    expect(child.status, child.stderr).toBe(0);
+    expect(JSON.parse(child.stdout)).toEqual(["https://cdn.example/assets/a", "/sub/other"]);
+  });
+
   for (const row of corpus.cases) it(row.id, () => {
     const validShape = shape(row.input);
     const modules = row.input.modules;

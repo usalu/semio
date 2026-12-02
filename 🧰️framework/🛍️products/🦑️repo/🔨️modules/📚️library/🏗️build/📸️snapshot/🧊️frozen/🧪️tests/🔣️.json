@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "decisions": [
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expect": "keep"
+    },
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expect": "keep"
+    },
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": null,
+      "expect": "keep"
+    },
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "live": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expect": "adopt"
+    },
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "live": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expect": "same"
+    },
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "live": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "expect": "conflict"
+    },
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "live": null,
+      "expect": "conflict"
+    },
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": null,
+      "live": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expect": "removed"
+    },
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": null,
+      "live": null,
+      "expect": "removed"
+    },
+    {
+      "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": null,
+      "live": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "expect": "removed"
+    }
+  ],
+  "verdicts": [
+    {
+      "name": "nothing used changed",
+      "frozen": {
+        "a": "1111111111111111111111111111111111111111111111111111111111111111",
+        "b": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "live": {
+        "a": "1111111111111111111111111111111111111111111111111111111111111111",
+        "b": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "adopted": {},
+      "expect": {
+        "kind": "valid",
+        "changed": []
+      }
+    },
+    {
+      "name": "a used file changed",
+      "frozen": {
+        "a": "1111111111111111111111111111111111111111111111111111111111111111",
+        "b": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "live": {
+        "a": "1111111111111111111111111111111111111111111111111111111111111111",
+        "b": "9999999999999999999999999999999999999999999999999999999999999999"
+      },
+      "adopted": {},
+      "expect": {
+        "kind": "void",
+        "changed": [
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "own write adopted is not an edit",
+      "frozen": {
+        "Cargo.lock": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "live": {
+        "Cargo.lock": "5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "adopted": {
+        "Cargo.lock": "5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "expect": {
+        "kind": "valid",
+        "changed": []
+      }
+    },
+    {
+      "name": "live moved on after the write back",
+      "frozen": {
+        "Cargo.lock": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "live": {
+        "Cargo.lock": "6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "adopted": {
+        "Cargo.lock": "5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "expect": {
+        "kind": "void",
+        "changed": [
+          "Cargo.lock"
+        ]
+      }
+    },
+    {
+      "name": "a used file deleted live",
+      "frozen": {
+        "a": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "live": {
+        "a": null
+      },
+      "adopted": {},
+      "expect": {
+        "kind": "void",
+        "changed": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "a used file that was absent and appeared",
+      "frozen": {
+        "a": null
+      },
+      "live": {
+        "a": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "adopted": {},
+      "expect": {
+        "kind": "void",
+        "changed": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "absent before and after",
+      "frozen": {
+        "a": null
+      },
+      "live": {
+        "a": null
+      },
+      "adopted": {},
+      "expect": {
+        "kind": "valid",
+        "changed": []
+      }
+    },
+    {
+      "name": "several changed sorted by bytes",
+      "frozen": {
+        "z": "1111111111111111111111111111111111111111111111111111111111111111",
+        "é": "1111111111111111111111111111111111111111111111111111111111111111",
+        "a": "1111111111111111111111111111111111111111111111111111111111111111",
+        "🧰️x": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "live": {
+        "z": "2222222222222222222222222222222222222222222222222222222222222222",
+        "é": "2222222222222222222222222222222222222222222222222222222222222222",
+        "a": "2222222222222222222222222222222222222222222222222222222222222222",
+        "🧰️x": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "adopted": {},
+      "expect": {
+        "kind": "void",
+        "changed": [
+          "a",
+          "z",
+          "é",
+          "🧰️x"
+        ]
+      }
+    },
+    {
+      "name": "no used files is valid with zero used",
+      "frozen": {},
+      "live": {},
+      "adopted": {},
+      "expect": {
+        "kind": "valid",
+        "changed": []
+      }
+    }
+  ]
+}

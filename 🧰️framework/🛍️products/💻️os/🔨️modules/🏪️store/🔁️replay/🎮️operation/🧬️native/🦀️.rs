@@ -9,8 +9,7 @@ use std::{mem::{size_of,ManuallyDrop},sync::Arc};
 use semio_framework_value_snapshot_projection::snapshot_projection::post::{PagedOneItemPostMode,PagedOneItemPostRead,PagedOneItemPost};
 #[path="🔌️drivers/🦀️.rs"]
 mod drivers;
-#[path="👁️post/🦀️.rs"]
-pub mod post;
+pub use semio_os_store_replay_post as post;
 pub use post::{PostCustody,PostWant};
 pub use semio_os_store_snapshot_clone::ReplyStash;
 use semio_framework_value::factory::ArcRootRetirement;
@@ -80,8 +79,6 @@ pub(crate) type Failure=semio_framework_value::OriginalRetirementFailure;
 pub(crate) type Exit=semio_framework_value::RetirementPollExit;
 /// 🪜️ The smallest work ceiling the probe opens; a loan below it plus the invocation handoff opens no effect.
 pub(crate) const PROBE_CEILING_FLOOR:u64=8;
-/// 🔬️ TEMPORARY lifecycle-stall probe: names the first idle answers of a preparation (ticket 26/11/26 GET-BIM-PLUGIN-WORKING-END-TO-END `lifecycle-stall-fix.md`).
-pub(crate) fn trace_idle(site:&str,stage:&dyn std::fmt::Debug,demand:Option<&RetirementDemand>,grant:&RetainedCloneGrant){static N:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);let n=N.fetch_add(1,std::sync::atomic::Ordering::Relaxed);if n%512==0&&n/512<24{eprintln!("[DEBUG lifecycle-stall] #{n} {site} stage={stage:?} demand={demand:?} grant={grant:?}");}}
 /// 📏️ The largest work ceiling one probe opens, whatever the turn still holds: the browser shard grants a turn 50,000,000 units of fuel, and a probe that opened (and a producer that sized its demands against) the whole turn would work for the wall bound of the lane instead of one bounded step.
 pub(crate) const PROBE_CEILING_CAP:u64=1<<20;
 /// 🎚️ The ceiling a probe opens first: what the turn still holds minus the invocation unit, never above [`PROBE_CEILING_CAP`] and never below [`PROBE_CEILING_FLOOR`]; without a readable hint the cap itself.
@@ -125,7 +122,7 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
    Stage::TakeProjection=>self.projection.take_demand()?,
    Stage::CloseProjection=>if self.projection.terminal_is_empty(){header::<Stage>()}else{self.projection.close_demand(body)?},
    Stage::EditBirth=>self.edit.birth_demand(),
-   Stage::PostCapture=>PostCustody::<P>::capture_quote().0,
+   Stage::PostCapture=>self.custody.capture_due()?,
    Stage::Edit=>{let mode=self.edit.post_mode();if let Some((demand,_))=self.custody.due(mode,body)?{demand}else{self.edit.demands(self.source.original()?,self.input.as_ref().ok_or_else(||invalid("semantic original operation source absent"))?.borrow()?,self.custody.read(mode)?,body)?}},
    Stage::CloseEdit=>if self.edit.terminal_is_empty(){if !self.custody.terminal_is_empty(){self.custody.closing_quote(body)?.0}else{header::<Stage>()}}else{self.edit.close_demand(self.mutations.as_ref().ok_or_else(||invalid("semantic mutation issuer absent"))?,body)?},
    Stage::InverseBirth=>if self.inverse.is_some(){OriginalVectorCursor::<M>::constructor_demand()}else{header::<Stage>()},
@@ -139,11 +136,13 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
  pub fn last_turn_work(&self)->u64{self.last_work}
  pub fn advance(&mut self,body:usize,grant:RetainedCloneGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<ArtifactReplayPreparationStep,Failure>{
   self.last_work=0;let identity=(receiving.ledger_identity(),receiving.retirement_recipient_identity());if self.original_control.is_some_and(|original|original!=identity){return Err((invalid("native semantic preparation changed its original decoder or recipient")).into())}
-  if self.closing||!retained_clone_grant_admits(grant,self.demands(body,u64::MAX)?){trace_idle("advance.blocked",&(self.stage,self.closing),self.demands(body,u64::MAX).ok().as_ref(),&grant);return Ok(ArtifactReplayPreparationStep::Blocked)}
+  if self.closing||!retained_clone_grant_admits(grant,self.demands(body,u64::MAX)?){return Ok(ArtifactReplayPreparationStep::Blocked)}
   self.original_control=Some(identity);
   if self.stage==Stage::Edit&&self.custody.due(self.edit.post_mode(),body)?.is_none(){return self.advance_edit(body,grant,receiving)}
+  let post_want=match self.stage{Stage::PostCapture=>Some(PostWant::Capture),Stage::Edit=>Some(PostWant::Edit(self.edit.post_mode())),Stage::CloseEdit if self.edit.terminal_is_empty()&&!self.custody.terminal_is_empty()=>Some(PostWant::Close),_=>None};
+  if let Some(want)=post_want{let result=self.custody.run_native(want,body,&mut self.post,grant,receiving);self.last_work=u64::try_from(self.custody.last_work()).unwrap_or(u64::MAX);let progress=result?.0.unwrap_or_default();if self.stage==Stage::PostCapture&&self.custody.captured(){self.stage=Stage::Edit;}return Ok(ArtifactReplayPreparationStep::Pending(admit_retained_clone_progress(grant,progress,"original post receiving")?));}
   let turn=probe_effect(receiving,grant,|control,effect|{let result=self.advance_effect(body,control,effect);(result,effect.performed_work())})?;
-  let Some((result,work))=turn else{trace_idle("advance.probe-none",&self.stage,None,&grant);return Ok(ArtifactReplayPreparationStep::Blocked)};
+  let Some((result,work))=turn else{return Ok(ArtifactReplayPreparationStep::Blocked)};
   self.last_work=u64::try_from(work).unwrap_or(u64::MAX);result
  }
  fn advance_edit(&mut self,body:usize,grant:RetainedCloneGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<ArtifactReplayPreparationStep,Failure>{
@@ -156,11 +155,11 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
    SemanticEditStep::Complete(p,inverse,messages,foreign)=>{*self.inverse=Some(inverse);*self.messages=Some(messages);self.foreign=foreign;self.edit.begin_close();self.stage=Stage::CloseEdit;p},
    SemanticEditStep::Refused(p,messages)=>{*self.inverse=Some(Vec::new());*self.messages=Some(messages);self.refused=true;self.edit.begin_close();self.stage=Stage::CloseEdit;p},
   };
-  if p==RetainedCloneProgress::default(){trace_idle("edit.idle",&self.stage,Some(&d),&grant);}let p=admit_retained_clone_progress(grant,p,"metadata-free original semantic producer")?;Ok(ArtifactReplayPreparationStep::Pending(p))
+  let p=admit_retained_clone_progress(grant,p,"metadata-free original semantic producer")?;Ok(ArtifactReplayPreparationStep::Pending(p))
  }
  fn advance_effect(&mut self,body:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,effect:Effect<'_,'_>)->Result<ArtifactReplayPreparationStep,Failure>{
   let grant=effect.grant();let maximum_work_units=effect.maximum_work_units();
-  let d=self.demands(body,maximum_work_units)?;if !retained_clone_grant_admits(grant,d){trace_idle("effect.blocked",&(self.stage,maximum_work_units),Some(&d),&grant);return Ok(ArtifactReplayPreparationStep::Blocked);}
+  let d=self.demands(body,maximum_work_units)?;if !retained_clone_grant_admits(grant,d){return Ok(ArtifactReplayPreparationStep::Blocked);}
   if self.closing{return Ok(ArtifactReplayPreparationStep::Blocked);}control.checkpoint()?;if self.stage!=Stage::Edit||self.custody.due(self.edit.post_mode(),body)?.is_some(){control.admit_turn_capacity(grant.maximum_capacity_bytes)?;if d.capacity_bytes!=0{control.charge(d.capacity_bytes)?;}}
   let unit=||RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,released_bytes:d.release_bytes};
   if matches!(self.stage,Stage::RefusalRows|Stage::RefusalCode|Stage::RefusalTextBirth|Stage::RefusalText|Stage::Share){one(effect)?;}
@@ -176,9 +175,8 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
    Stage::TakeProjection=>{let Some((post,p))=self.projection.take(effect)?else{return Err((invalid("funded semantic projection omitted owner")).into());};*self.post=Some(post);one(effect)?;self.projection.begin_close();self.stage=Stage::CloseProjection;p},
    Stage::CloseProjection=>if self.projection.terminal_is_empty(){one(effect)?;self.stage=Stage::EditBirth;unit()}else{settled(self.projection.close_step(effect))?.progress()},
    Stage::EditBirth=>{let p=self.edit.begin(effect)?;one(effect)?;self.stage=Stage::PostCapture;p},
-   Stage::PostCapture=>{let p=self.custody.run(PostWant::Capture,body,&mut self.post,effect)?.unwrap_or_default();if self.custody.captured(){self.stage=Stage::Edit;}p},
-   Stage::Edit=>{let mode=self.edit.post_mode();let p=self.custody.run(PostWant::Edit(mode),body,&mut self.post,effect)?.unwrap_or_default();return Ok(ArtifactReplayPreparationStep::Pending(p));},
-   Stage::CloseEdit=>if self.edit.terminal_is_empty(){if !self.custody.terminal_is_empty(){self.custody.run(PostWant::Close,body,&mut self.post,effect)?.unwrap_or_default()}else{one(effect)?;self.stage=Stage::InverseBirth;unit()}}else{settled(self.edit.close_step(self.mutations.as_ref().unwrap(),effect))?.progress()},
+   Stage::PostCapture|Stage::Edit=>return Err(invalid("post action requires its resident receiving frame").into()),
+   Stage::CloseEdit=>if self.edit.terminal_is_empty(){one(effect)?;self.stage=Stage::InverseBirth;unit()}else{settled(self.edit.close_step(self.mutations.as_ref().unwrap(),effect))?.progress()},
    Stage::InverseBirth=>{if self.inverse.is_none(){one(effect)?;self.stage=Stage::Inverse;return Ok(ArtifactReplayPreparationStep::Pending(unit()));}let mut rows=None;let step=complete(|reply|OriginalVectorCursor::admit_into(&mut self.inverse,&mut rows,effect,reply))??;if let Some(rows)=rows{*self.rows=Some(rows);self.stage=Stage::Inverse;}step.progress()},
    Stage::Inverse=>{one(effect)?;let pages=self.pages.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("replay inverse pages are absent"))?;if self.pending.is_some()&&!pages.has_reserved_slot(){reserved(pages,effect)?}else if self.pending.is_some(){let original=self.pending.take().ok_or_else(||semio_framework_value::ValueError::invariant("replay pending inverse is absent"))?;if let Err(original)=pages.push_reserved(original){*self.pending=Some(original);return Err((invalid("semantic reserved inverse slot absent")).into());}unit()}else if self.rows.as_ref().is_none_or(|rows|rows.remaining().is_empty()){self.stage=Stage::CloseInverse;unit()}else if !pages.has_reserved_slot(){reserved(pages,effect)?}else{let rows=self.rows.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("replay inverse rows are absent"))?;let step=complete(|reply|rows.take_front_into(&mut self.pending,effect,reply))??;if self.pending.is_none(){return Err((invalid("funded semantic inverse transfer omitted row")).into())}step.progress()}},
    Stage::CloseInverse=>if !self.retirement.is_empty(){settled(self.retirement.step_granted(body,effect))?.progress()}else if self.rows.is_some(){match self.retirement.begin_granted(&mut self.rows,effect).result?{Some(step)=>step.progress(),None=>Default::default()}}else{one(effect)?;self.stage=Stage::Share;unit()},
@@ -193,6 +191,8 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
  pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
   if !self.projection.terminal_is_empty(){return self.projection.close_demand(body);}
   if !self.edit.terminal_is_empty(){return self.edit.close_demand(self.mutations.as_ref().ok_or_else(||invalid("semantic original mutation issuer absent"))?,body);}
+  if self.custody.failure_pending(){return self.custody.failure_demand(body);}
+  if self.custody.idle_authority_pending(){return Ok(self.custody.idle_authority_demand());}
   if !self.custody.terminal_is_empty(){return Ok(self.custody.closing_quote(body)?.0);}
   if let Some(active)=self.active.as_ref(){return semio_framework_value::factory_ticket_demands(active,body);}
   if !self.retirement.is_empty(){return Ok(RetirementDemand{copy_bytes:self.retirement.next_copy_byte_demand()?,capacity_bytes:self.retirement.next_capacity_byte_demand(body)?,release_bytes:self.retirement.next_release_byte_demand()?,depth:self.retirement.next_depth_demand()?});}
@@ -215,6 +215,8 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
   if !self.closing||self.terminal_is_empty(){return Ok(0)}
   if !self.projection.terminal_is_empty(){return self.projection.close_work_demand(body)?.ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"semantic projection has no original close work quote"))}
   if !self.edit.terminal_is_empty(){return self.edit.close_work_demand(self.mutations.as_ref().ok_or_else(||invalid("semantic mutation issuer absent"))?,body)}
+  if self.custody.failure_pending(){return self.custody.failure_work(body)}
+  if self.custody.idle_authority_pending(){return Ok(1)}
   if !self.custody.terminal_is_empty(){return Ok(self.custody.closing_quote(body)?.1)}
   if let Some(active)=self.active.as_ref(){return if active.terminal_is_empty(){Ok(1)}else{active.next_computational_work(body)}}
   if !self.retirement.is_empty(){return self.retirement.next_owner_work::<P>(false,&None,body)}
@@ -233,7 +235,9 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
   self.factory_close.iter().find_map(Option::as_ref).map_or(Ok(0),|factory|if factory.terminal_is_empty(){Ok(1)}else{factory.next_computational_work(body)})
  }
  fn delegates_original_close(&self)->bool{
-  if !self.projection.terminal_is_empty()||!self.edit.terminal_is_empty()||!self.custody.terminal_is_empty(){return false}
+  if !self.projection.terminal_is_empty()||!self.edit.terminal_is_empty(){return false}
+  if self.custody.failure_pending(){return self.custody.failure_delegates()}
+  if !self.custody.terminal_is_empty(){return false}
   if self.active.is_some()||!self.retirement.is_empty()||self.source.delegates(){return true}
   if !self.source.terminal_is_empty()||self.input.is_some()||self.base.is_some()||self.source_authority.is_some()||self.rows.is_some()||self.post.is_some()||self.inverse.is_some()||self.pages.is_some()||self.pending.is_some()||self.messages.is_some()||self.next.is_some()||self.snapshots.is_some()||self.mutations.is_some(){return false}
   self.factory_close.iter().any(Option::is_some)
@@ -256,7 +260,9 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
   let progress=|step:RetainedCloneStep|RetainedCloneStep::Progress(step.progress());
   if !self.projection.terminal_is_empty(){return Exit::resume(self.projection.close_step(effect)).map(progress);}
   if !self.edit.terminal_is_empty(){return Exit::resume(self.edit.close_step(self.mutations.as_ref().ok_or_else(||invalid("semantic mutation issuer absent"))?,effect)).map(progress);}
-  if !self.custody.terminal_is_empty(){return Ok(RetainedCloneStep::Progress(self.custody.run(PostWant::Close,grant.maximum_copy_bytes,&mut self.post,effect)?.unwrap_or_default()));}
+  if self.custody.failure_pending(){return Ok(RetainedCloneStep::Progress(self.custody.close_failure(effect,receiving)?));}
+  if self.custody.idle_authority_pending(){return Ok(RetainedCloneStep::Progress(self.custody.close_idle_authority(effect)?));}
+  if !self.custody.terminal_is_empty(){return Err(invalid("post close requires its resident receiving frame").into());}
   if self.active.is_some(){return Exit::resume(semio_framework_value::close_factory_ticket_controlled(&mut self.active,grant.maximum_copy_bytes,effect,receiving));}
   if !self.retirement.is_empty(){let selected=self.retirement.select(grant.maximum_copy_bytes)?;return Exit::resume(selected.step_controlled(effect,receiving)).map(progress);}
   if self.rows.is_some(){return Ok(RetainedCloneStep::Progress(match self.retirement.begin_granted(&mut self.rows,effect).result?{Some(step)=>step.progress(),None=>Default::default()}));}
@@ -296,6 +302,9 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
  fn next_close_release_byte_demand(&self)->Result<usize,ValueError>{Ok(self.close_demand(4096)?.release_bytes)}
  fn next_close_depth_demand(&self)->Result<usize,ValueError>{Ok(self.close_demand(4096)?.depth)}
  fn close_step(&mut self,effect:Effect<'_,'_>,receiving:&mut dyn semio_framework_value::OriginalRetirementControl)->semio_framework_value::OriginalRetirementPoll{NativeSemanticPreparation::close_step(self,effect,receiving)}
+ fn pending_receiving_recovery(&self)->bool{self.custody.pending_receiving_recovery()||self.custody.failure_requires_original_birth()||(self.closing&&self.projection.terminal_is_empty()&&self.edit.terminal_is_empty()&&!self.custody.terminal_is_empty()&&!self.custody.failure_pending()&&!self.custody.idle_authority_pending())}
+ fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.custody.pending_receiving_demand()}
+ fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,Failure>{if self.custody.failure_requires_original_birth(){let demand=match self.custody.failure_demand(body){Ok(demand)=>demand,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}};let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};return match control.with_original_close(|original|Ok::<_,ValueError>(self.custody.failure_original_birth(original,grant))){Ok(semio_framework_value::RetainedWorkPoll::Pending{work})=>semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work},Ok(semio_framework_value::RetainedWorkPoll::Complete(turn))=>semio_framework_value::RetainedWorkOutcome{result:turn.result.map(|step|step.progress()),work:turn.work},Err(error)=>semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}}}let turn=self.custody.recover_receiving(body,&mut self.post,control);self.last_work=u64::try_from(turn.work).unwrap_or(u64::MAX);if self.stage==Stage::PostCapture&&self.custody.captured(){self.stage=Stage::Edit;}turn}
  fn terminal_is_empty(&self)->bool{NativeSemanticPreparation::terminal_is_empty(self)}
 }
 

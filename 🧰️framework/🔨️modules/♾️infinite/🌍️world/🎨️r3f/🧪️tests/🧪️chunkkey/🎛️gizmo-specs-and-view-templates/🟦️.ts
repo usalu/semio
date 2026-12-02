@@ -148,9 +148,24 @@ export async function registerGizmoSpecAndViewTemplateTests(vitest: NonNullable<
   describe("worldProjectionModeOptions", () => {
     it("lists axonometric/oblique/curvilinear flat variants for callers that still want a ribbon", () => {
       expect(worldProjectionModeOptions({ mode: { kind: "orthographic" }, orientation: { type: "cardinal", view: "top" } })).toEqual([]);
-      expect(worldProjectionModeOptions({ mode: { kind: "axonometric", variant: "isometric", angleA: 30, angleB: 30 }, orientation: { type: "corner", quadrant: "ne", hemisphere: "upper" } }).map((row) => row.label)).toEqual(["Iso", "Di", "Tri"]);
-      expect(worldProjectionModeOptions({ mode: { kind: "oblique", variant: "cavalier", angle: 45, depthScale: 1 }, orientation: { type: "cardinal", view: "front" } }).map((row) => row.label)).toEqual(["Cab", "Cav", "Mil"]);
-      expect(worldProjectionModeOptions({ mode: { kind: "curvilinear", fov: 120, strength: 1, mapping: "fisheye" }, orientation: { type: "free" } }).map((row) => row.label)).toEqual(["Fish", "Pan"]);
+      expect(worldProjectionModeOptions({ mode: { kind: "axonometric", variant: "isometric", angleA: 30, angleB: 30 }, orientation: { type: "corner", quadrant: "ne", hemisphere: "upper" } }).map((row) => row.label)).toEqual(["Isometric", "Dimetric", "Trimetric"]);
+      expect(worldProjectionModeOptions({ mode: { kind: "oblique", variant: "cavalier", angle: 45, depthScale: 1 }, orientation: { type: "cardinal", view: "front" } }).map((row) => row.label)).toEqual(["Cabinet", "Cavalier", "Military"]);
+      expect(worldProjectionModeOptions({ mode: { kind: "curvilinear", fov: 120, strength: 1, mapping: "fisheye" }, orientation: { type: "free" } }).map((row) => row.label)).toEqual(["Fisheye", "Panini"]);
+    });
+
+    it("words every variant in the language the shell chrome reads", async () => {
+      const options = () => [
+        { mode: { kind: "axonometric" as const, variant: "isometric" as const, angleA: 30, angleB: 30 }, orientation: { type: "free" as const } },
+        { mode: { kind: "oblique" as const, variant: "cavalier" as const, angle: 45, depthScale: 1 }, orientation: { type: "free" as const } },
+        { mode: { kind: "curvilinear" as const, fov: 120, strength: 1, mapping: "fisheye" as const }, orientation: { type: "free" as const } },
+      ].flatMap((spec) => worldProjectionModeOptions(spec).map((row) => row.label));
+      await uiI18n.changeLanguage("de");
+      try {
+        expect(options()).toEqual(["Isometrie", "Dimetrie", "Trimetrie", "Kabinett", "Kavalier", "Militär", "Fischauge", "Panini"]);
+      } finally {
+        await uiI18n.changeLanguage("en");
+      }
+      expect(options()).toEqual(["Isometric", "Dimetric", "Trimetric", "Cabinet", "Cavalier", "Military", "Fisheye", "Panini"]);
     });
   });
 

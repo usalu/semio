@@ -2,13 +2,29 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "semio:build:graph:generations:steering:v1",
   "title": "Steering of a running graph read by the graph server",
-  "description": "Two small files in one directory connect the graph server to the graph read it runs. The server writes the priority file: the projects machines asked for. The read orders the dirty projects of every wave so that the priority projects come first, and writes the pending file after every plan: which of the priority projects are still dirty. A priority project that is not pending is fresh in the tree of the server. Both files are replaced atomically; a missing or damaged file means no steering.",
+  "description": "Three small files in one directory connect the graph server to the graph read it runs. The server writes the priority file: the projects machines asked for. The read orders the dirty projects of every wave so that the priority projects come first, and writes the pending file after every plan: which of the priority projects are still dirty. A priority project that is not pending is fresh in the tree of the server. The server also writes the width file (see WidthRule) when the machine has no room for the read. All files are replaced atomically; a missing or damaged file means no steering.",
   "definitions": {
     "Environment": {
       "const": { "directory": "SEMIO_GRAPH_STEER_DIRECTORY" }
     },
     "Files": {
-      "const": { "priority": "priority.json", "pending": "pending.json" }
+      "const": { "priority": "priority.json", "pending": "pending.json", "width": "width.json" }
+    },
+    "WidthRule": {
+      "description": "EN: The graph server narrows or holds the worker pool of the read it runs when the machine has no room for it: it writes the width file (the number of worker processes the machine carries now, whether no further job is dispatched, why, and when). The pool of the read never runs more jobs side by side than `workers` and dispatches nothing beside a running job while `hold` is true, yet the first job always runs, so a held read slows down and never stops by itself. A width file older than `ttlMilliseconds` is ignored: a read does not stay narrow because its server died. DE: Der Graph-Server verengt oder hält den Worker-Pool des Laufs, den er ausführt, wenn die Maschine dafür keinen Platz hat: er schreibt die Breitendatei (die Anzahl Worker-Prozesse, die die Maschine jetzt trägt, ob keine weitere Aufgabe vergeben wird, warum und wann). Der Pool des Laufs führt nie mehr Aufgaben nebeneinander aus als `workers` und vergibt neben einer laufenden Aufgabe nichts, solange `hold` wahr ist; die erste Aufgabe läuft aber immer, ein gehaltener Lauf wird also langsamer und hält nie von selbst an. Eine Breitendatei, die älter als `ttlMilliseconds` ist, wird ignoriert: ein Lauf bleibt nicht schmal, weil sein Server gestorben ist.",
+      "const": { "ttlMilliseconds": 120000, "codes": ["calm", "headroom", "swap-guard", "swap-danger", "foreground", "heap-bound", "host-short"] }
+    },
+    "Width": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "atMs", "workers", "hold", "code"],
+      "properties": {
+        "version": { "const": 1 },
+        "atMs": { "type": "integer", "minimum": 0 },
+        "workers": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "hold": { "type": "boolean" },
+        "code": { "enum": ["calm", "headroom", "swap-guard", "swap-danger", "foreground", "heap-bound", "host-short"] }
+      }
     },
     "Offered": {
       "description": "EN: What the read has offered to the fleet cache is kept in one file next to the steering files, which the start of a read does not clear: a project that a wave of the read looked up itself, or that an earlier read offered, is not offered again, and one call offers at most one wave of names, so the first wave after a start costs what any later wave costs. A name expires after the time to live. DE: Was der Lauf dem Flotten-Cache angeboten hat, steht in einer Datei neben den Steuerdateien, die der Start eines Laufs nicht löscht: ein Projekt, das eine Welle des Laufs selbst nachgeschlagen hat oder das ein früherer Lauf angeboten hat, wird nicht erneut angeboten, und ein Aufruf bietet höchstens eine Welle an Namen an, damit die erste Welle nach einem Start so viel kostet wie jede spätere. Ein Name verfällt nach der Lebensdauer.",

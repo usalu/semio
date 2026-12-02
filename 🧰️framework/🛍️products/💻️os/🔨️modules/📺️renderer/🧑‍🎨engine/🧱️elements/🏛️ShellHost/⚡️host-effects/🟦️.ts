@@ -44,7 +44,7 @@ import {
   scheduleDispatchAction
 } from "../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { parsePanelState } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
-import { clipboardWriteFragmentFromEffect } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { clipboardWriteFragmentFromEffect, writeSystemClipboardText } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 // #endregion 🔌️Adapters
 import {
   captureSpaceArtifactCreationCatalogAuthorityV1,
@@ -56,6 +56,7 @@ import {
   spaceIndexOpeningArgsV1
 } from "../🧾️space-artifact-creation/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../🛫️spawned-session/🟦️.ts";
+import { reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
 import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect } from "./🎛️view-state-effects/🟦️.ts";
 import { applyLoadDocumentEffect, applyRequestFileOpenEffect } from "./📥️document-load-effects/🟦️.ts";
 import { applyDownloadMediaExportEffect, applyIconRenderExportEffect, applyVideoRenderExportEffect } from "./📤️export-effects/🟦️.ts";
@@ -96,7 +97,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
       };
       let nextViewState = baseSession.viewState;
       for (const effect of effects) {
-        if (!isCurrentEffectOwner(effectOwner)) return;
+        if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
         if (effect === "requestSync") continue;
         if ("notify" in effect) {
           if (effect.notify.message) showTransientNoticeRef.current(effect.notify.message, "warning");
@@ -104,6 +105,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         }
         if ("clipboardWrite" in effect) {
           clipboardFragmentRef.current = clipboardWriteFragmentFromEffect(effect);
+          void writeSystemClipboardText(clipboardFragmentRef.current);
           continue;
         }
         if ("setPanel" in effect) {
@@ -119,7 +121,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("openDialog" in effect) {
-          applyOpenDialogEffect({ shellStateRef, makeOwnedDialog, liveDialogRef, dispatch, effect, baseSession, effectOrigin });
+          applyOpenDialogEffect({ shellStateRef, spawnedAppsRef, makeOwnedDialog, liveDialogRef, dispatch, effect, baseSession, effectOrigin });
           continue;
         }
         if ("publishEvent" in effect && applyOnDemandRequestEffect(effect)) continue;
@@ -128,7 +130,9 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("loadDocument" in effect) {
-          const loaded = await applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner });
+          const origin = effect.operationOrigin;
+          const operation = origin === undefined ? undefined : { instanceId: origin.receiver, operation: origin.operation, generation: origin.generation };
+          const loaded = await applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, ...(operation === undefined ? {} : { operation }) });
           if (!loaded) break;
           continue;
         }
@@ -186,7 +190,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         }
       }
       const nextSession = { ...baseSession, viewState: nextViewState };
-      if (!isCurrentEffectOwner(effectOwner)) return;
+      if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
       const contributor = [...core.contributorInstancesRef.current.values()].find(entry => entry.pluginId === baseSession.pluginId && entry.instanceId === baseSession.instanceId);
       if (contributor) {
         contributor.viewState = nextViewState;

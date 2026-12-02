@@ -279,6 +279,40 @@
           }
         },
         {
+          "id": "roof-fan-1",
+          "parent": "frame",
+          "title": {
+            "en": "Roof exhaust fan 1",
+            "de": "Dachabluftlüfter 1"
+          },
+          "x": 1.976,
+          "y": 0,
+          "z": 0.1,
+          "angleDeg": 0,
+          "lengthM": 0.016,
+          "joint": {
+            "type": "revolute",
+            "continuousTwist": true
+          }
+        },
+        {
+          "id": "roof-fan-2",
+          "parent": "frame",
+          "title": {
+            "en": "Roof exhaust fan 2",
+            "de": "Dachabluftlüfter 2"
+          },
+          "x": 1.976,
+          "y": 0,
+          "z": 0.32,
+          "angleDeg": 0,
+          "lengthM": 0.016,
+          "joint": {
+            "type": "revolute",
+            "continuousTwist": true
+          }
+        },
+        {
           "id": "rear-door-a",
           "parent": "frame",
           "title": {
@@ -2488,6 +2522,335 @@
               "material": "rack-steel"
             },
             {
+              "id": "roof-fan-1-blade-1",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.026,
+                  -0.008
+                ],
+                [
+                  0.047,
+                  -0.015
+                ],
+                [
+                  0.071,
+                  -0.018
+                ],
+                [
+                  0.074,
+                  -0.008
+                ],
+                [
+                  0.065,
+                  0.003
+                ],
+                [
+                  0.044,
+                  0.009
+                ],
+                [
+                  0.025,
+                  0.008
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-2",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.022465,
+                  0.01534
+                ],
+                [
+                  0.041031,
+                  0.027394
+                ],
+                [
+                  0.058341,
+                  0.044287
+                ],
+                [
+                  0.052393,
+                  0.052868
+                ],
+                [
+                  0.038181,
+                  0.05269
+                ],
+                [
+                  0.020397,
+                  0.040012
+                ],
+                [
+                  0.009333,
+                  0.024534
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-3",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.002014,
+                  0.027128
+                ],
+                [
+                  0.004165,
+                  0.049159
+                ],
+                [
+                  0.00175,
+                  0.073225
+                ],
+                [
+                  -0.008667,
+                  0.073925
+                ],
+                [
+                  -0.017389,
+                  0.062703
+                ],
+                [
+                  -0.018565,
+                  0.040894
+                ],
+                [
+                  -0.013362,
+                  0.022593
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-4",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.019954,
+                  0.018489
+                ],
+                [
+                  -0.035837,
+                  0.033907
+                ],
+                [
+                  -0.056159,
+                  0.047023
+                ],
+                [
+                  -0.063201,
+                  0.039315
+                ],
+                [
+                  -0.059865,
+                  0.0255
+                ],
+                [
+                  -0.043548,
+                  0.010982
+                ],
+                [
+                  -0.025995,
+                  0.003639
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-5",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.026896,
+                  -0.004073
+                ],
+                [
+                  -0.048854,
+                  -0.006878
+                ],
+                [
+                  -0.071779,
+                  -0.014588
+                ],
+                [
+                  -0.070143,
+                  -0.0249
+                ],
+                [
+                  -0.057261,
+                  -0.030905
+                ],
+                [
+                  -0.035738,
+                  -0.0272
+                ],
+                [
+                  -0.019053,
+                  -0.018055
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-6",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.013585,
+                  -0.023568
+                ],
+                [
+                  -0.025082,
+                  -0.042484
+                ],
+                [
+                  -0.033348,
+                  -0.065215
+                ],
+                [
+                  -0.024266,
+                  -0.070364
+                ],
+                [
+                  -0.011539,
+                  -0.064038
+                ],
+                [
+                  -0.001017,
+                  -0.0449
+                ],
+                [
+                  0.002236,
+                  -0.026153
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-7",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.009956,
+                  -0.025316
+                ],
+                [
+                  0.017577,
+                  -0.046098
+                ],
+                [
+                  0.030195,
+                  -0.066733
+                ],
+                [
+                  0.039884,
+                  -0.062843
+                ],
+                [
+                  0.042872,
+                  -0.048949
+                ],
+                [
+                  0.03447,
+                  -0.028789
+                ],
+                [
+                  0.021842,
+                  -0.014558
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
               "id": "fan-guard-1",
               "bone": "frame",
               "role": "detail",
@@ -2647,6 +3010,335 @@
               ],
               "closed": true,
               "material": "rack-steel"
+            },
+            {
+              "id": "roof-fan-2-blade-1",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.027043,
+                  -0.002946
+                ],
+                [
+                  0.048987,
+                  -0.005854
+                ],
+                [
+                  0.073122,
+                  -0.004267
+                ],
+                [
+                  0.074179,
+                  0.00612
+                ],
+                [
+                  0.063264,
+                  0.015222
+                ],
+                [
+                  0.041508,
+                  0.017148
+                ],
+                [
+                  0.023039,
+                  0.012578
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-2",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.019164,
+                  0.019306
+                ],
+                [
+                  0.03512,
+                  0.03465
+                ],
+                [
+                  0.048927,
+                  0.054508
+                ],
+                [
+                  0.041466,
+                  0.061811
+                ],
+                [
+                  0.027543,
+                  0.058952
+                ],
+                [
+                  0.012473,
+                  0.043144
+                ],
+                [
+                  0.004531,
+                  0.025855
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-3",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.003146,
+                  0.02702
+                ],
+                [
+                  -0.005194,
+                  0.049061
+                ],
+                [
+                  -0.012111,
+                  0.072238
+                ],
+                [
+                  -0.022473,
+                  0.070958
+                ],
+                [
+                  -0.028918,
+                  0.05829
+                ],
+                [
+                  -0.025954,
+                  0.036652
+                ],
+                [
+                  -0.017389,
+                  0.019663
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-4",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.023087,
+                  0.014387
+                ],
+                [
+                  -0.041596,
+                  0.026529
+                ],
+                [
+                  -0.064029,
+                  0.035571
+                ],
+                [
+                  -0.069488,
+                  0.026672
+                ],
+                [
+                  -0.063603,
+                  0.013735
+                ],
+                [
+                  -0.044838,
+                  0.00256
+                ],
+                [
+                  -0.026215,
+                  -0.001336
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-5",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.025643,
+                  -0.00908
+                ],
+                [
+                  -0.046676,
+                  -0.015981
+                ],
+                [
+                  -0.067732,
+                  -0.027882
+                ],
+                [
+                  -0.064178,
+                  -0.037699
+                ],
+                [
+                  -0.050394,
+                  -0.041163
+                ],
+                [
+                  -0.029958,
+                  -0.03346
+                ],
+                [
+                  -0.0153,
+                  -0.021328
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-6",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.008889,
+                  -0.025709
+                ],
+                [
+                  -0.016608,
+                  -0.046456
+                ],
+                [
+                  -0.020431,
+                  -0.070339
+                ],
+                [
+                  -0.01054,
+                  -0.073681
+                ],
+                [
+                  0.000763,
+                  -0.065065
+                ],
+                [
+                  0.007481,
+                  -0.044284
+                ],
+                [
+                  0.007135,
+                  -0.02526
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-7",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.014558,
+                  -0.02298
+                ],
+                [
+                  0.025966,
+                  -0.041949
+                ],
+                [
+                  0.042255,
+                  -0.059829
+                ],
+                [
+                  0.051034,
+                  -0.05418
+                ],
+                [
+                  0.051345,
+                  -0.039971
+                ],
+                [
+                  0.039287,
+                  -0.021761
+                ],
+                [
+                  0.024198,
+                  -0.010171
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
             },
             {
               "id": "fan-guard-2",
@@ -4511,6 +5203,335 @@
               "material": "rack-steel"
             },
             {
+              "id": "roof-fan-1-blade-1",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.026,
+                  -0.008
+                ],
+                [
+                  0.047,
+                  -0.015
+                ],
+                [
+                  0.071,
+                  -0.018
+                ],
+                [
+                  0.074,
+                  -0.008
+                ],
+                [
+                  0.065,
+                  0.003
+                ],
+                [
+                  0.044,
+                  0.009
+                ],
+                [
+                  0.025,
+                  0.008
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-2",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.022465,
+                  0.01534
+                ],
+                [
+                  0.041031,
+                  0.027394
+                ],
+                [
+                  0.058341,
+                  0.044287
+                ],
+                [
+                  0.052393,
+                  0.052868
+                ],
+                [
+                  0.038181,
+                  0.05269
+                ],
+                [
+                  0.020397,
+                  0.040012
+                ],
+                [
+                  0.009333,
+                  0.024534
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-3",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.002014,
+                  0.027128
+                ],
+                [
+                  0.004165,
+                  0.049159
+                ],
+                [
+                  0.00175,
+                  0.073225
+                ],
+                [
+                  -0.008667,
+                  0.073925
+                ],
+                [
+                  -0.017389,
+                  0.062703
+                ],
+                [
+                  -0.018565,
+                  0.040894
+                ],
+                [
+                  -0.013362,
+                  0.022593
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-4",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.019954,
+                  0.018489
+                ],
+                [
+                  -0.035837,
+                  0.033907
+                ],
+                [
+                  -0.056159,
+                  0.047023
+                ],
+                [
+                  -0.063201,
+                  0.039315
+                ],
+                [
+                  -0.059865,
+                  0.0255
+                ],
+                [
+                  -0.043548,
+                  0.010982
+                ],
+                [
+                  -0.025995,
+                  0.003639
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-5",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.026896,
+                  -0.004073
+                ],
+                [
+                  -0.048854,
+                  -0.006878
+                ],
+                [
+                  -0.071779,
+                  -0.014588
+                ],
+                [
+                  -0.070143,
+                  -0.0249
+                ],
+                [
+                  -0.057261,
+                  -0.030905
+                ],
+                [
+                  -0.035738,
+                  -0.0272
+                ],
+                [
+                  -0.019053,
+                  -0.018055
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-6",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.013585,
+                  -0.023568
+                ],
+                [
+                  -0.025082,
+                  -0.042484
+                ],
+                [
+                  -0.033348,
+                  -0.065215
+                ],
+                [
+                  -0.024266,
+                  -0.070364
+                ],
+                [
+                  -0.011539,
+                  -0.064038
+                ],
+                [
+                  -0.001017,
+                  -0.0449
+                ],
+                [
+                  0.002236,
+                  -0.026153
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-1-blade-7",
+              "bone": "roof-fan-1",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.009956,
+                  -0.025316
+                ],
+                [
+                  0.017577,
+                  -0.046098
+                ],
+                [
+                  0.030195,
+                  -0.066733
+                ],
+                [
+                  0.039884,
+                  -0.062843
+                ],
+                [
+                  0.042872,
+                  -0.048949
+                ],
+                [
+                  0.03447,
+                  -0.028789
+                ],
+                [
+                  0.021842,
+                  -0.014558
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
               "id": "fan-opening-2",
               "bone": "frame",
               "role": "detail",
@@ -4650,6 +5671,335 @@
               ],
               "closed": true,
               "material": "rack-steel"
+            },
+            {
+              "id": "roof-fan-2-blade-1",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.027043,
+                  -0.002946
+                ],
+                [
+                  0.048987,
+                  -0.005854
+                ],
+                [
+                  0.073122,
+                  -0.004267
+                ],
+                [
+                  0.074179,
+                  0.00612
+                ],
+                [
+                  0.063264,
+                  0.015222
+                ],
+                [
+                  0.041508,
+                  0.017148
+                ],
+                [
+                  0.023039,
+                  0.012578
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-2",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.019164,
+                  0.019306
+                ],
+                [
+                  0.03512,
+                  0.03465
+                ],
+                [
+                  0.048927,
+                  0.054508
+                ],
+                [
+                  0.041466,
+                  0.061811
+                ],
+                [
+                  0.027543,
+                  0.058952
+                ],
+                [
+                  0.012473,
+                  0.043144
+                ],
+                [
+                  0.004531,
+                  0.025855
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-3",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.003146,
+                  0.02702
+                ],
+                [
+                  -0.005194,
+                  0.049061
+                ],
+                [
+                  -0.012111,
+                  0.072238
+                ],
+                [
+                  -0.022473,
+                  0.070958
+                ],
+                [
+                  -0.028918,
+                  0.05829
+                ],
+                [
+                  -0.025954,
+                  0.036652
+                ],
+                [
+                  -0.017389,
+                  0.019663
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-4",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.023087,
+                  0.014387
+                ],
+                [
+                  -0.041596,
+                  0.026529
+                ],
+                [
+                  -0.064029,
+                  0.035571
+                ],
+                [
+                  -0.069488,
+                  0.026672
+                ],
+                [
+                  -0.063603,
+                  0.013735
+                ],
+                [
+                  -0.044838,
+                  0.00256
+                ],
+                [
+                  -0.026215,
+                  -0.001336
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-5",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.025643,
+                  -0.00908
+                ],
+                [
+                  -0.046676,
+                  -0.015981
+                ],
+                [
+                  -0.067732,
+                  -0.027882
+                ],
+                [
+                  -0.064178,
+                  -0.037699
+                ],
+                [
+                  -0.050394,
+                  -0.041163
+                ],
+                [
+                  -0.029958,
+                  -0.03346
+                ],
+                [
+                  -0.0153,
+                  -0.021328
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-6",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.008889,
+                  -0.025709
+                ],
+                [
+                  -0.016608,
+                  -0.046456
+                ],
+                [
+                  -0.020431,
+                  -0.070339
+                ],
+                [
+                  -0.01054,
+                  -0.073681
+                ],
+                [
+                  0.000763,
+                  -0.065065
+                ],
+                [
+                  0.007481,
+                  -0.044284
+                ],
+                [
+                  0.007135,
+                  -0.02526
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
+            },
+            {
+              "id": "roof-fan-2-blade-7",
+              "bone": "roof-fan-2",
+              "role": "detail",
+              "z": 3.25,
+              "filled": true,
+              "tone": 0.44,
+              "material": "chassis",
+              "kind": "poly",
+              "points": [
+                [
+                  0.014558,
+                  -0.02298
+                ],
+                [
+                  0.025966,
+                  -0.041949
+                ],
+                [
+                  0.042255,
+                  -0.059829
+                ],
+                [
+                  0.051034,
+                  -0.05418
+                ],
+                [
+                  0.051345,
+                  -0.039971
+                ],
+                [
+                  0.039287,
+                  -0.021761
+                ],
+                [
+                  0.024198,
+                  -0.010171
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "u",
+                "z0": -0.009,
+                "z1": 0.009
+              }
             },
             {
               "id": "cable-slot",
@@ -6860,33 +8210,286 @@
           "de": "Lastanstieg"
         },
         "description": {
-          "en": "A job arrives: over 15 s the load climbs from idle to full load, the fans follow, after 30 s at full load the job ends and the rack falls back to idle. The loop closes at the idle state.",
-          "de": "Ein Auftrag trifft ein: In 15 s steigt die Last vom Leerlauf auf Volllast, die Lüfter folgen, nach 30 s Volllast endet der Auftrag und das Rack fällt in den Leerlauf zurück. Die Schleife schließt im Leerlauf."
+          "en": "A job arrives: over 15 s the load climbs from idle to full load, the fans follow, after 30 s at full load the job ends and the rack falls back to idle. The loop closes at the idle state. The roof fans are shown in slow motion.",
+          "de": "Ein Auftrag trifft ein: In 15 s steigt die Last vom Leerlauf auf Volllast, die Lüfter folgen, nach 30 s Volllast endet der Auftrag und das Rack fällt in den Leerlauf zurück. Die Schleife schließt im Leerlauf. Die Dachlüfter sind in Zeitlupe dargestellt."
         },
         "durationS": 60,
-        "fps": 5,
+        "fps": 15,
         "loop": true,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "idle",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 0.0
+              },
+              "roof-fan-2": {
+                "twistDeg": 0.0
+              }
+            }
+          },
+          {
+            "t": 3,
+            "pose": "idle",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 275.603831
+              },
+              "roof-fan-2": {
+                "twistDeg": 275.603831
+              }
+            }
+          },
+          {
+            "t": 6,
+            "pose": "idle",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 591.5114366
+              },
+              "roof-fan-2": {
+                "twistDeg": 591.5114366
+              }
+            }
+          },
+          {
+            "t": 9,
+            "pose": "idle",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 968.7508732
+              },
+              "roof-fan-2": {
+                "twistDeg": 968.7508732
+              }
+            }
+          },
+          {
+            "t": 12,
+            "pose": "idle",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 1407.3221408
+              },
+              "roof-fan-2": {
+                "twistDeg": 1407.3221408
+              }
+            }
           },
           {
             "t": 15,
             "pose": "full-load",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 1886.1971831
+              },
+              "roof-fan-2": {
+                "twistDeg": 1886.1971831
+              }
+            }
+          },
+          {
+            "t": 18,
+            "pose": "full-load",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 2372.9577465
+              },
+              "roof-fan-2": {
+                "twistDeg": 2372.9577465
+              }
+            }
+          },
+          {
+            "t": 21,
+            "pose": "full-load",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 2859.7183099
+              },
+              "roof-fan-2": {
+                "twistDeg": 2859.7183099
+              }
+            }
+          },
+          {
+            "t": 24,
+            "pose": "full-load",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 3346.4788732
+              },
+              "roof-fan-2": {
+                "twistDeg": 3346.4788732
+              }
+            }
+          },
+          {
+            "t": 27,
+            "pose": "full-load",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 3833.2394366
+              },
+              "roof-fan-2": {
+                "twistDeg": 3833.2394366
+              }
+            }
+          },
+          {
+            "t": 30,
+            "pose": "full-load",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 4320.0
+              },
+              "roof-fan-2": {
+                "twistDeg": 4320.0
+              }
+            }
+          },
+          {
+            "t": 33,
+            "pose": "full-load",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 4806.7605634
+              },
+              "roof-fan-2": {
+                "twistDeg": 4806.7605634
+              }
+            }
+          },
+          {
+            "t": 36,
+            "pose": "full-load",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 5293.5211268
+              },
+              "roof-fan-2": {
+                "twistDeg": 5293.5211268
+              }
+            }
+          },
+          {
+            "t": 39,
+            "pose": "full-load",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 5780.2816901
+              },
+              "roof-fan-2": {
+                "twistDeg": 5780.2816901
+              }
+            }
+          },
+          {
+            "t": 42,
+            "pose": "full-load",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 6267.0422535
+              },
+              "roof-fan-2": {
+                "twistDeg": 6267.0422535
+              }
+            }
           },
           {
             "t": 45,
             "pose": "full-load",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 6753.8028169
+              },
+              "roof-fan-2": {
+                "twistDeg": 6753.8028169
+              }
+            }
+          },
+          {
+            "t": 48,
+            "pose": "idle",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 7232.6778592
+              },
+              "roof-fan-2": {
+                "twistDeg": 7232.6778592
+              }
+            }
+          },
+          {
+            "t": 51,
+            "pose": "idle",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 7671.2491268
+              },
+              "roof-fan-2": {
+                "twistDeg": 7671.2491268
+              }
+            }
+          },
+          {
+            "t": 54,
+            "pose": "idle",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 8048.4885634
+              },
+              "roof-fan-2": {
+                "twistDeg": 8048.4885634
+              }
+            }
+          },
+          {
+            "t": 57,
+            "pose": "idle",
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 8364.396169
+              },
+              "roof-fan-2": {
+                "twistDeg": 8364.396169
+              }
+            }
           },
           {
             "t": 60,
             "pose": "idle",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 8640.0
+              },
+              "roof-fan-2": {
+                "twistDeg": 8640.0
+              }
+            }
           }
         ],
         "contacts": [
@@ -7014,28 +8617,65 @@
           "de": "Hochfahren in den Leerlauf"
         },
         "description": {
-          "en": "From cold: after 5 s the equipment is switched on, the fans spin up within 10 s and the cabinet warms up in the following 5 minutes.",
-          "de": "Aus dem kalten Zustand: nach 5 s werden die Geräte eingeschaltet, die Lüfter laufen innerhalb von 10 s hoch und der Schrank erwärmt sich in den folgenden 5 Minuten."
+          "en": "From cold: after 5 s the equipment is switched on, the fans spin up within 10 s and the cabinet warms up in the following 5 minutes. The roof fans are shown in slow motion.",
+          "de": "Aus dem kalten Zustand: nach 5 s werden die Geräte eingeschaltet, die Lüfter laufen innerhalb von 10 s hoch und der Schrank erwärmt sich in den folgenden 5 Minuten. Die Dachlüfter sind in Zeitlupe dargestellt."
         },
         "durationS": 300,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "off",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 0
+              },
+              "roof-fan-2": {
+                "twistDeg": 0
+              }
+            }
           },
           {
             "t": 5,
             "pose": "idle",
-            "ease": "step"
+            "ease": "in",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 0
+              },
+              "roof-fan-2": {
+                "twistDeg": 0
+              }
+            }
+          },
+          {
+            "t": 15,
+            "pose": "idle",
+            "ease": "linear",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 446.1971831
+              },
+              "roof-fan-2": {
+                "twistDeg": 446.1971831
+              }
+            }
           },
           {
             "t": 300,
             "pose": "idle",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "roof-fan-1": {
+                "twistDeg": 25879.4366197
+              },
+              "roof-fan-2": {
+                "twistDeg": 25879.4366197
+              }
+            }
           }
         ],
         "contacts": [
@@ -7108,7 +8748,7 @@
           },
           {
             "target": "operating:airflow",
-            "ease": "step",
+            "ease": "linear",
             "keys": [
               {
                 "t": 0,
@@ -7116,6 +8756,14 @@
               },
               {
                 "t": 5,
+                "v": 0
+              },
+              {
+                "t": 15,
+                "v": 0.55
+              },
+              {
+                "t": 300,
                 "v": 0.55
               }
             ]
@@ -8909,6 +10557,116 @@
                 0,
                 0,
                 0.22
+              ]
+            }
+          },
+          {
+            "id": "roof-fan-1-blade",
+            "kind": "extrude",
+            "bone": "roof-fan-1",
+            "material": "chassis",
+            "role": "detail",
+            "tone": 0.44,
+            "profile": [
+              [
+                0.026,
+                -0.008
+              ],
+              [
+                0.047,
+                -0.015
+              ],
+              [
+                0.071,
+                -0.018
+              ],
+              [
+                0.074,
+                -0.008
+              ],
+              [
+                0.065,
+                0.003
+              ],
+              [
+                0.044,
+                0.009
+              ],
+              [
+                0.025,
+                0.008
+              ]
+            ],
+            "plane": "yz",
+            "from": -0.009,
+            "to": 0.009,
+            "repeat": {
+              "count": 7,
+              "rotationAxis": [
+                1,
+                0,
+                0
+              ],
+              "rotationRad": 0.8975979010256552,
+              "origin": [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "id": "roof-fan-2-blade",
+            "kind": "extrude",
+            "bone": "roof-fan-2",
+            "material": "chassis",
+            "role": "detail",
+            "tone": 0.44,
+            "profile": [
+              [
+                0.027043,
+                -0.002946
+              ],
+              [
+                0.048987,
+                -0.005854
+              ],
+              [
+                0.073122,
+                -0.004267
+              ],
+              [
+                0.074179,
+                0.00612
+              ],
+              [
+                0.063264,
+                0.015222
+              ],
+              [
+                0.041508,
+                0.017148
+              ],
+              [
+                0.023039,
+                0.012578
+              ]
+            ],
+            "plane": "yz",
+            "from": -0.009,
+            "to": 0.009,
+            "repeat": {
+              "count": 7,
+              "rotationAxis": [
+                1,
+                0,
+                0
+              ],
+              "rotationRad": 0.8975979010256552,
+              "origin": [
+                0,
+                0,
+                0
               ]
             }
           },
@@ -25715,6 +27473,116 @@
                 0,
                 0,
                 0.22
+              ]
+            }
+          },
+          {
+            "id": "roof-fan-1-blade",
+            "kind": "extrude",
+            "bone": "roof-fan-1",
+            "material": "chassis",
+            "role": "detail",
+            "tone": 0.44,
+            "profile": [
+              [
+                0.026,
+                -0.008
+              ],
+              [
+                0.047,
+                -0.015
+              ],
+              [
+                0.071,
+                -0.018
+              ],
+              [
+                0.074,
+                -0.008
+              ],
+              [
+                0.065,
+                0.003
+              ],
+              [
+                0.044,
+                0.009
+              ],
+              [
+                0.025,
+                0.008
+              ]
+            ],
+            "plane": "yz",
+            "from": -0.009,
+            "to": 0.009,
+            "repeat": {
+              "count": 7,
+              "rotationAxis": [
+                1,
+                0,
+                0
+              ],
+              "rotationRad": 0.8975979010256552,
+              "origin": [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "id": "roof-fan-2-blade",
+            "kind": "extrude",
+            "bone": "roof-fan-2",
+            "material": "chassis",
+            "role": "detail",
+            "tone": 0.44,
+            "profile": [
+              [
+                0.027043,
+                -0.002946
+              ],
+              [
+                0.048987,
+                -0.005854
+              ],
+              [
+                0.073122,
+                -0.004267
+              ],
+              [
+                0.074179,
+                0.00612
+              ],
+              [
+                0.063264,
+                0.015222
+              ],
+              [
+                0.041508,
+                0.017148
+              ],
+              [
+                0.023039,
+                0.012578
+              ]
+            ],
+            "plane": "yz",
+            "from": -0.009,
+            "to": 0.009,
+            "repeat": {
+              "count": 7,
+              "rotationAxis": [
+                1,
+                0,
+                0
+              ],
+              "rotationRad": 0.8975979010256552,
+              "origin": [
+                0,
+                0,
+                0
               ]
             }
           },

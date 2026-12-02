@@ -1,0 +1,14 @@
+{
+  "nodeHash": 17,
+  "oldValue": 42.0,
+  "cases": [
+    {
+      "generationDelta": 0,
+      "expectedCached": true
+    },
+    {
+      "generationDelta": 1,
+      "expectedCached": false
+    }
+  ]
+}

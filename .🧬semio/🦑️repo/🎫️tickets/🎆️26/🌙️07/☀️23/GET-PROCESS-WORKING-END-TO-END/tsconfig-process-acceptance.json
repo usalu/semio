@@ -1,0 +1,15 @@
+{
+  "extends": "../../../../../../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "incremental": false, "types": ["bun", "node"] },
+  "files": [
+    "../../../../../../../✏️s/🔌️plugins/🏭️process/🏭️bridge/📜️script.ts",
+    "../../../../../../../✏️s/🔌️plugins/🏭️process/📦️packages/🟦️typescript/📜️script.ts",
+    "../../../../../../../✏️s/🔌️plugins/🏭️process/🧪️tests/🔬️typescript-package-commands/🟦️.ts",
+    "../../../../../../../✏️s/🔌️plugins/🏭️process/🧪️tests/🧭️dev-route/🟦️.ts",
+    "../../../../../../../✏️s/🔌️plugins/🏭️process/🧪️tests/🔬️bridge-hub-fixtures/🟦️.ts",
+    "../../../../../../../✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🧪️tests/🧩️example/🟦️.ts",
+    "../../../../../../../✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🟦️.ts"
+  ],
+  "include": [],
+  "exclude": []
+}

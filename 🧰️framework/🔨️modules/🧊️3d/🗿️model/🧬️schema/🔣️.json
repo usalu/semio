@@ -241,7 +241,7 @@
       }
     },
     "Joint": {
-      "description": "The mechanism: limits in rad or m about a node-local axis.",
+      "description": "The mechanism: limits in rad or m about a node-local axis; euler-zyx limits intrinsic ZYX angles with minAngles and maxAngles in x, y, z order.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -255,12 +255,15 @@
             "revolute",
             "prismatic",
             "spherical",
+            "euler-zyx",
             "free"
           ]
         },
         "axis": {
           "$ref": "#/$defs/Vec3"
         },
+        "minAngles": { "$ref": "#/$defs/Vec3" },
+        "maxAngles": { "$ref": "#/$defs/Vec3" },
         "min": {
           "type": "number"
         },
@@ -1296,6 +1299,13 @@
               }
             }
           ]
+        },
+        "cycleTranslation": {
+          "description": "Displacement added to a node translation for each completed loop, including negative loops.",
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
         },
         "interpolation": {
           "enum": [

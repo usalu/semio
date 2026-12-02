@@ -4,10 +4,11 @@ import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
+import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
-import {ensureUnitCacheShimV1,unitCacheWrapperV1,sealedUnitCacheV1,UNIT_CACHE_SCRIPT_V1} from "../../🚪️launch/🟦️.ts";
+import {ensureUnitCacheShimV1,unitCacheWrapperV1,sealedUnitCacheV1,UNIT_CACHE_ENTRY_V1,UNIT_CACHE_SCRIPT_V1} from "../../🚪️launch/🟦️.ts";
 import {leaseSealedV1,sealModulesV1} from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 
@@ -161,3 +162,16 @@ print(json.dumps([replay(True),replay(False)]))`;
  expect(withLeases.length).toBeGreaterThan(withoutLeases.length);
  expect(new Set(snapshots(cache))).toEqual(new Set(withLeases.map(index=>digests[index]!)));
 }));
+
+test("the module set of the compiler wrapper seals within the limits, equals the independent Python closure and holds neither the warden program nor the disk watermark",()=>{
+ const root=scratch(),cache=join(root,"cache");
+ try{
+  const sealed=sealModulesV1(cache,[UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1],{...instant,attempts:1,parse:()=>[]});
+  expect(sealed.files).toBeLessThanOrEqual(policy.maximumFiles);
+  const oracle=spawnSync(python,["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1],{encoding:"utf8"});
+  expect(oracle.status,oracle.stderr).toBe(0);
+  const [count,...paths]=oracle.stdout.trim().split("\n");
+  expect(Number(count)).toBe(sealed.files);
+  expect(paths.filter(path=>/warden\/⌨️main|disk-watermark\/🔌️real/u.test(path.replaceAll("\\","/")))).toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

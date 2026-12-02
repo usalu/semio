@@ -617,7 +617,7 @@
       "source": "authored-estimate",
       "reference": "hand-truck-catalogue"
      }
-    },
+    }, {"id": "wheel-pair", "parent": "truck-base", "title": {"en": "Hand-truck wheel pair on its axle", "de": "Radpaar der Sackkarre auf seiner Achse"}, "x": 0, "y": 0, "angleDeg": 0, "lengthM": 0.13, "joint": {"type": "revolute"}},
     {
      "id": "truck-frame",
      "parent": "truck-base",
@@ -1144,36 +1144,12 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "tyre",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "ellipse",
-       "cx": 0,
-       "cy": 0,
-       "rx": 0.13,
-       "ry": 0.13,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "rim",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2.1,
-       "filled": true,
-       "tone": 0.6,
-       "kind": "ellipse",
-       "cx": 0,
-       "cy": 0,
-       "rx": 0.078,
-       "ry": 0.078,
-       "region": "truck",
-       "material": "rim-steel"
-      },
+      {"role": "body", "z": 2, "filled": true, "id": "tyre-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, -0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.2], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 2.01, "filled": true, "id": "rim-r", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, -0.2725], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, -0.2125], "rx": 0.078, "ry": 0.078}]},
+      {"role": "body", "z": 2, "filled": true, "id": "tyre-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, 0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.285], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 2.01, "filled": true, "id": "rim-l", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, 0.2125], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, 0.2725], "rx": 0.078, "ry": 0.078}]},
+      {"id": "valve-cap-r", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [-0.036, 0.031, -0.2705], "rx": 0.0045, "ry": 0.0045}, {"at": [-0.036, 0.031, -0.2765], "rx": 0.0045, "ry": 0.0045}, {"at": [-0.036, 0.031, -0.2785], "rx": 0.002925, "ry": 0.002925}], "region": "truck", "material": "rim-steel", "filled": true, "z": 2.03},
+      {"id": "valve-cap-l", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [0.044, 0.018, 0.2705], "rx": 0.0045, "ry": 0.0045}, {"at": [0.044, 0.018, 0.2765], "rx": 0.0045, "ry": 0.0045}, {"at": [0.044, 0.018, 0.2785], "rx": 0.002925, "ry": 0.002925}], "region": "truck", "material": "rim-steel", "filled": true, "z": 2.03},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -2045,36 +2021,12 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "wheel-r",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 1,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.285,
-       "y": 0,
-       "w": 0.085,
-       "h": 0.26,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "wheel-l",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 1,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": 0.2,
-       "y": 0,
-       "w": 0.085,
-       "h": 0.26,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 1, "filled": true, "id": "tyre-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, -0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.2], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 1.01, "filled": true, "id": "rim-r", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, -0.2725], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, -0.2125], "rx": 0.078, "ry": 0.078}]},
+      {"role": "body", "z": 1, "filled": true, "id": "tyre-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, 0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.285], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 1.01, "filled": true, "id": "rim-l", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, 0.2125], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, 0.2725], "rx": 0.078, "ry": 0.078}]},
+      {"id": "valve-cap-r", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [-0.036, 0.031, -0.2705], "rx": 0.0045, "ry": 0.0045}, {"at": [-0.036, 0.031, -0.2765], "rx": 0.0045, "ry": 0.0045}, {"at": [-0.036, 0.031, -0.2785], "rx": 0.002925, "ry": 0.002925}], "region": "truck", "material": "rim-steel", "filled": true, "z": 1.03},
+      {"id": "valve-cap-l", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [0.044, 0.018, 0.2705], "rx": 0.0045, "ry": 0.0045}, {"at": [0.044, 0.018, 0.2765], "rx": 0.0045, "ry": 0.0045}, {"at": [0.044, 0.018, 0.2785], "rx": 0.002925, "ry": 0.002925}], "region": "truck", "material": "rim-steel", "filled": true, "z": 1.03},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -4238,36 +4190,12 @@
        "d": "M 0.63500 0.00000 A 0.03500 0.03500 0 1 0 0.56500 0.00000 A 0.03500 0.03500 0 1 0 0.63500 0.00000 M 0.64500 -0.07000 A 0.02000 0.02000 0 1 0 0.60500 -0.07000 A 0.02000 0.02000 0 1 0 0.64500 -0.07000",
        "region": "cardboard"
       },
-      {
-       "id": "wheel-r",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.82,
-       "y": -0.285,
-       "w": 0.26,
-       "h": 0.085,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "wheel-l",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.82,
-       "y": 0.2,
-       "w": 0.26,
-       "h": 0.085,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 2, "filled": true, "id": "tyre-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, -0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.2], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 2.01, "filled": true, "id": "rim-r", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, -0.2725], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, -0.2125], "rx": 0.078, "ry": 0.078}]},
+      {"role": "body", "z": 2, "filled": true, "id": "tyre-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, 0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.285], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 2.01, "filled": true, "id": "rim-l", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, 0.2125], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, 0.2725], "rx": 0.078, "ry": 0.078}]},
+      {"id": "valve-cap-r", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [-0.036, 0.031, -0.2705], "rx": 0.0045, "ry": 0.0045}, {"at": [-0.036, 0.031, -0.2765], "rx": 0.0045, "ry": 0.0045}, {"at": [-0.036, 0.031, -0.2785], "rx": 0.002925, "ry": 0.002925}], "region": "truck", "material": "rim-steel", "filled": true, "z": 2.03},
+      {"id": "valve-cap-l", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [0.044, 0.018, 0.2705], "rx": 0.0045, "ry": 0.0045}, {"at": [0.044, 0.018, 0.2765], "rx": 0.0045, "ry": 0.0045}, {"at": [0.044, 0.018, 0.2785], "rx": 0.002925, "ry": 0.002925}], "region": "truck", "material": "rim-steel", "filled": true, "z": 2.03},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -5834,36 +5762,12 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "tyre",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "ellipse",
-       "cx": 0,
-       "cy": 0,
-       "rx": 0.13,
-       "ry": 0.13,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "rim",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2.1,
-       "filled": true,
-       "tone": 0.6,
-       "kind": "ellipse",
-       "cx": 0,
-       "cy": 0,
-       "rx": 0.078,
-       "ry": 0.078,
-       "region": "truck",
-       "material": "rim-steel"
-      },
+      {"role": "body", "z": 2, "filled": true, "id": "tyre-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, -0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.2], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 2.01, "filled": true, "id": "rim-r", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, -0.2725], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, -0.2125], "rx": 0.078, "ry": 0.078}]},
+      {"role": "body", "z": 2, "filled": true, "id": "tyre-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, 0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.285], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 2.01, "filled": true, "id": "rim-l", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, 0.2125], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, 0.2725], "rx": 0.078, "ry": 0.078}]},
+      {"id": "valve-cap-r", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [-0.036, 0.031, -0.2705], "rx": 0.006, "ry": 0.006}, {"at": [-0.036, 0.031, -0.2765], "rx": 0.006, "ry": 0.006}, {"at": [-0.036, 0.031, -0.2785], "rx": 0.0039000000000000003, "ry": 0.0039000000000000003}], "region": "truck", "material": "rim-steel", "filled": true, "z": 2.03},
+      {"id": "valve-cap-l", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [0.044, 0.018, 0.2705], "rx": 0.006, "ry": 0.006}, {"at": [0.044, 0.018, 0.2765], "rx": 0.006, "ry": 0.006}, {"at": [0.044, 0.018, 0.2785], "rx": 0.0039000000000000003, "ry": 0.0039000000000000003}], "region": "truck", "material": "rim-steel", "filled": true, "z": 2.03},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -6511,36 +6415,12 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "wheel-r",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 1,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.285,
-       "y": 0,
-       "w": 0.085,
-       "h": 0.26,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "wheel-l",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 1,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": 0.2,
-       "y": 0,
-       "w": 0.085,
-       "h": 0.26,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 1, "filled": true, "id": "tyre-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, -0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.2], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 1.01, "filled": true, "id": "rim-r", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, -0.2725], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, -0.2125], "rx": 0.078, "ry": 0.078}]},
+      {"role": "body", "z": 1, "filled": true, "id": "tyre-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, 0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.285], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 1.01, "filled": true, "id": "rim-l", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, 0.2125], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, 0.2725], "rx": 0.078, "ry": 0.078}]},
+      {"id": "valve-cap-r", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [-0.036, 0.031, -0.2705], "rx": 0.006, "ry": 0.006}, {"at": [-0.036, 0.031, -0.2765], "rx": 0.006, "ry": 0.006}, {"at": [-0.036, 0.031, -0.2785], "rx": 0.0039000000000000003, "ry": 0.0039000000000000003}], "region": "truck", "material": "rim-steel", "filled": true, "z": 1.03},
+      {"id": "valve-cap-l", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [0.044, 0.018, 0.2705], "rx": 0.006, "ry": 0.006}, {"at": [0.044, 0.018, 0.2765], "rx": 0.006, "ry": 0.006}, {"at": [0.044, 0.018, 0.2785], "rx": 0.0039000000000000003, "ry": 0.0039000000000000003}], "region": "truck", "material": "rim-steel", "filled": true, "z": 1.03},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -8151,36 +8031,12 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "wheel-r",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.82,
-       "y": -0.285,
-       "w": 0.26,
-       "h": 0.085,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "wheel-l",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.82,
-       "y": 0.2,
-       "w": 0.26,
-       "h": 0.085,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 2, "filled": true, "id": "tyre-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, -0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, -0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, -0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, -0.2], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 2.01, "filled": true, "id": "rim-r", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, -0.2725], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, -0.2125], "rx": 0.078, "ry": 0.078}]},
+      {"role": "body", "z": 2, "filled": true, "id": "tyre-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.11, "ry": 0.11}, {"at": [0, 0, 0.201522], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.205858], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.212346], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.22], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.265], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.272654], "rx": 0.128478, "ry": 0.128478}, {"at": [0, 0, 0.279142], "rx": 0.124142, "ry": 0.124142}, {"at": [0, 0, 0.283478], "rx": 0.117654, "ry": 0.117654}, {"at": [0, 0, 0.285], "rx": 0.11, "ry": 0.11}]},
+      {"role": "body", "z": 2.01, "filled": true, "id": "rim-l", "bone": "wheel-pair", "material": "rim-steel", "tone": 0.6, "region": "truck", "kind": "loft", "sections": [{"at": [0, 0, 0.2125], "rx": 0.078, "ry": 0.078}, {"at": [0, 0, 0.2725], "rx": 0.078, "ry": 0.078}]},
+      {"id": "valve-cap-r", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [-0.036, 0.031, -0.2705], "rx": 0.006, "ry": 0.006}, {"at": [-0.036, 0.031, -0.2765], "rx": 0.006, "ry": 0.006}, {"at": [-0.036, 0.031, -0.2785], "rx": 0.0039000000000000003, "ry": 0.0039000000000000003}], "region": "truck", "material": "rim-steel", "filled": true, "z": 2.03},
+      {"id": "valve-cap-l", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [0.044, 0.018, 0.2705], "rx": 0.006, "ry": 0.006}, {"at": [0.044, 0.018, 0.2765], "rx": 0.006, "ry": 0.006}, {"at": [0.044, 0.018, 0.2785], "rx": 0.0039000000000000003, "ry": 0.0039000000000000003}], "region": "truck", "material": "rim-steel", "filled": true, "z": 2.03},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -9582,21 +9438,8 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "wheel",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "ellipse",
-       "cx": 0,
-       "cy": 0,
-       "rx": 0.13,
-       "ry": 0.13,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 2, "filled": true, "id": "wheel-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.112, "ry": 0.112}, {"at": [0, 0, -0.2675], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.2175], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.2], "rx": 0.112, "ry": 0.112}]},
+      {"role": "body", "z": 2, "filled": true, "id": "wheel-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.112, "ry": 0.112}, {"at": [0, 0, 0.2175], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.2675], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.285], "rx": 0.112, "ry": 0.112}]},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -9807,36 +9650,8 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "wheel-r",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 1,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.285,
-       "y": 0,
-       "w": 0.085,
-       "h": 0.26,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "wheel-l",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 1,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": 0.2,
-       "y": 0,
-       "w": 0.085,
-       "h": 0.26,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 1, "filled": true, "id": "wheel-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.112, "ry": 0.112}, {"at": [0, 0, -0.2675], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.2175], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.2], "rx": 0.112, "ry": 0.112}]},
+      {"role": "body", "z": 1, "filled": true, "id": "wheel-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.112, "ry": 0.112}, {"at": [0, 0, 0.2175], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.2675], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.285], "rx": 0.112, "ry": 0.112}]},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -11009,36 +10824,8 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "wheel-r",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.82,
-       "y": -0.285,
-       "w": 0.26,
-       "h": 0.085,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "wheel-l",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.82,
-       "y": 0.2,
-       "w": 0.26,
-       "h": 0.085,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 2, "filled": true, "id": "wheel-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.112, "ry": 0.112}, {"at": [0, 0, -0.2675], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.2175], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.2], "rx": 0.112, "ry": 0.112}]},
+      {"role": "body", "z": 2, "filled": true, "id": "wheel-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.112, "ry": 0.112}, {"at": [0, 0, 0.2175], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.2675], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.285], "rx": 0.112, "ry": 0.112}]},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -12117,21 +11904,8 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "wheel",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "ellipse",
-       "cx": 0,
-       "cy": 0,
-       "rx": 0.13,
-       "ry": 0.13,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 2, "filled": true, "id": "wheel-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.2], "rx": 0.13, "ry": 0.13}]},
+      {"role": "body", "z": 2, "filled": true, "id": "wheel-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.285], "rx": 0.13, "ry": 0.13}]},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -12277,36 +12051,8 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "wheel-r",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 1,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.285,
-       "y": 0,
-       "w": 0.085,
-       "h": 0.26,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "wheel-l",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 1,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": 0.2,
-       "y": 0,
-       "w": 0.085,
-       "h": 0.26,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 1, "filled": true, "id": "wheel-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.2], "rx": 0.13, "ry": 0.13}]},
+      {"role": "body", "z": 1, "filled": true, "id": "wheel-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.285], "rx": 0.13, "ry": 0.13}]},
       {
        "id": "axle",
        "bone": "truck-base",
@@ -12950,36 +12696,8 @@
        "region": "cardboard",
        "material": "corrugated-board"
       },
-      {
-       "id": "wheel-r",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.82,
-       "y": -0.285,
-       "w": 0.26,
-       "h": 0.085,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
-      {
-       "id": "wheel-l",
-       "bone": "truck-base",
-       "role": "body",
-       "z": 2,
-       "filled": true,
-       "tone": 0.15,
-       "kind": "rect",
-       "x": -0.82,
-       "y": 0.2,
-       "w": 0.26,
-       "h": 0.085,
-       "region": "truck-wheels",
-       "material": "tyre-rubber"
-      },
+      {"role": "body", "z": 2, "filled": true, "id": "wheel-r", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, -0.285], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, -0.2], "rx": 0.13, "ry": 0.13}]},
+      {"role": "body", "z": 2, "filled": true, "id": "wheel-l", "bone": "wheel-pair", "material": "tyre-rubber", "tone": 0.15, "region": "truck-wheels", "kind": "loft", "sections": [{"at": [0, 0, 0.2], "rx": 0.13, "ry": 0.13}, {"at": [0, 0, 0.285], "rx": 0.13, "ry": 0.13}]},
       {
        "id": "bracket",
        "bone": "truck-frame",
@@ -13716,23 +13434,7 @@
      "en": "Strapped upright to the tall hand truck, tilted back 38 degrees onto its wheels and wheeled away by one mover holding the grip; the carton stays behind.",
      "de": "Aufrecht an die hohe Sackkarre gegurtet, um 38 Grad auf die Räder zurückgekippt und von einem Träger am Griff weggefahren; der Karton bleibt liegen."
     },
-    "bones": {
-     "truck-base": {
-      "dx": 1.851
-     },
-     "truck-frame": {
-      "angleDeg": 38
-     },
-     "carry-roll": {
-      "dx": 1.3
-     },
-     "carry-lift": {
-      "dy": -0.004
-     },
-     "carry-tilt": {
-      "angleDeg": 36.4
-     }
-    },
+    "bones": {"truck-base": {"dx": 1.851}, "truck-frame": {"angleDeg": 38}, "carry-roll": {"dx": 1.3}, "carry-lift": {"dy": -0.004}, "carry-tilt": {"angleDeg": 36.4}, "wheel-pair": {"angleDeg": -815.80375291}},
     "ground": "auto",
     "contacts": [
      "truck-wheel-r",
@@ -13823,17 +13525,7 @@
      "en": "Set down on its feet in a kitchen and plugged in: the compressor runs, the condenser at the back is warm, both compartments are filled; the hand truck stands behind it.",
      "de": "In einer Küche auf die Füße gestellt und eingesteckt: der Verdichter läuft, der Verflüssiger hinten ist warm, beide Fächer sind gefüllt; die Sackkarre steht dahinter."
     },
-    "bones": {
-     "truck-base": {
-      "dx": 1.9
-     },
-     "carry-roll": {
-      "dx": 1.9
-     },
-     "carry-lift": {
-      "dy": -0.003
-     }
-    },
+    "bones": {"truck-base": {"dx": 1.9}, "carry-roll": {"dx": 1.9}, "carry-lift": {"dy": -0.003}, "wheel-pair": {"angleDeg": -837.39985442}},
     "ground": "auto",
     "contacts": [
      "fridge-foot-fr",
@@ -13950,20 +13642,7 @@
      "en": "Running, the fridge door swung open 100 degrees with the lamp on and the filled door balconies hanging on the hinges.",
      "de": "In Betrieb, die Kühlteiltür um 100 Grad geöffnet, die Lampe an und die gefüllten Türfächer an den Scharnieren."
     },
-    "bones": {
-     "truck-base": {
-      "dx": 1.9
-     },
-     "carry-roll": {
-      "dx": 1.9
-     },
-     "carry-lift": {
-      "dy": -0.003
-     },
-     "fridge-door": {
-      "twistDeg": -100
-     }
-    },
+    "bones": {"truck-base": {"dx": 1.9}, "carry-roll": {"dx": 1.9}, "carry-lift": {"dy": -0.003}, "fridge-door": {"twistDeg": -100}, "wheel-pair": {"angleDeg": -837.39985442}},
     "ground": "auto",
     "contacts": [
      "fridge-foot-fr",
@@ -14081,14 +13760,7 @@
      "de": "Die Sackkarre hinter das Gerät gerollt, ihr Rahmen 5 mm vor den Wandabstandshaltern, die Schaufel zwischen den Füßen über die Kartonkante geschoben."
     },
     "key": true,
-    "bones": {
-     "truck-base": {
-      "dx": 0.551
-     },
-     "truck-frame": {
-      "angleDeg": 1.6
-     }
-    },
+    "bones": {"truck-base": {"dx": 0.551}, "truck-frame": {"angleDeg": 1.6}, "wheel-pair": {"angleDeg": -242.84595778}},
     "ground": "auto",
     "contacts": [
      "carton-corner-fr",
@@ -14178,20 +13850,7 @@
      "de": "Gegurtet und um 38 Grad um die Achse zurückgekippt, das Gerät auf der Schaufel und am Rahmen anliegend."
     },
     "key": true,
-    "bones": {
-     "truck-base": {
-      "dx": 0.551
-     },
-     "truck-frame": {
-      "angleDeg": 38
-     },
-     "carry-lift": {
-      "dy": -0.004
-     },
-     "carry-tilt": {
-      "angleDeg": 36.4
-     }
-    },
+    "bones": {"truck-base": {"dx": 0.551}, "truck-frame": {"angleDeg": 38}, "carry-lift": {"dy": -0.004}, "carry-tilt": {"angleDeg": 36.4}, "wheel-pair": {"angleDeg": -242.84595778}},
     "ground": "auto",
     "contacts": [
      "truck-wheel-r",
@@ -14283,23 +13942,7 @@
      "de": "An seinen Platz gefahren, noch gekippt."
     },
     "key": true,
-    "bones": {
-     "truck-base": {
-      "dx": 2.451
-     },
-     "truck-frame": {
-      "angleDeg": 38
-     },
-     "carry-roll": {
-      "dx": 1.9
-     },
-     "carry-lift": {
-      "dy": -0.004
-     },
-     "carry-tilt": {
-      "angleDeg": 36.4
-     }
-    },
+    "bones": {"truck-base": {"dx": 2.451}, "truck-frame": {"angleDeg": 38}, "carry-roll": {"dx": 1.9}, "carry-lift": {"dy": -0.004}, "carry-tilt": {"angleDeg": 36.4}, "wheel-pair": {"angleDeg": -1080.2458122}},
     "ground": "auto",
     "contacts": [
      "truck-wheel-r",
@@ -14391,17 +14034,7 @@
      "de": "Nach vorn auf die Füße gekippt, die Schaufel noch darunter."
     },
     "key": true,
-    "bones": {
-     "truck-base": {
-      "dx": 2.451
-     },
-     "carry-roll": {
-      "dx": 1.9
-     },
-     "carry-lift": {
-      "dy": -0.003
-     }
-    },
+    "bones": {"truck-base": {"dx": 2.451}, "carry-roll": {"dx": 1.9}, "carry-lift": {"dy": -0.003}, "wheel-pair": {"angleDeg": -1080.2458122}},
     "ground": "auto",
     "contacts": [
      "fridge-foot-fr",
@@ -14501,33 +14134,7 @@
     "fps": 30,
     "loop": false,
     "rootMotion": "none",
-    "keys": [
-     {
-      "t": 0,
-      "pose": "stored",
-      "ease": "smooth"
-     },
-     {
-      "t": 1.6,
-      "pose": "engaged-key",
-      "ease": "smooth"
-     },
-     {
-      "t": 2.4,
-      "pose": "engaged-key",
-      "ease": "smooth"
-     },
-     {
-      "t": 4,
-      "pose": "tilted-key",
-      "ease": "smooth"
-     },
-     {
-      "t": 7,
-      "pose": "carried",
-      "ease": "smooth"
-     }
-    ],
+    "keys": [{"t": 0, "pose": "stored", "ease": "in"}, {"t": 0.8, "pose": "stored", "ease": "out", "bones": {"truck-base": {"dx": 0.2755}, "truck-frame": {"angleDeg": 0.8}, "wheel-pair": {"angleDeg": -121.42297889}}}, {"t": 1.6, "pose": "engaged-key", "ease": "linear"}, {"t": 2.4, "pose": "engaged-key", "ease": "in"}, {"t": 3.2, "pose": "engaged-key", "ease": "out", "bones": {"carry-lift": {"dy": -0.002}, "carry-tilt": {"angleDeg": 18.2}, "truck-frame": {"angleDeg": 19.8}}}, {"t": 4, "pose": "tilted-key", "ease": "in"}, {"t": 5.5, "pose": "tilted-key", "ease": "out", "bones": {"carry-roll": {"dx": 0.65}, "truck-base": {"dx": 1.201}, "wheel-pair": {"angleDeg": -529.32485534}}}, {"t": 7, "pose": "carried", "ease": "smooth"}],
     "contacts": [
      {
       "anchor": "carton-corner-fr",
@@ -14657,28 +14264,7 @@
     "fps": 30,
     "loop": false,
     "rootMotion": "none",
-    "keys": [
-     {
-      "t": 0,
-      "pose": "carried",
-      "ease": "smooth"
-     },
-     {
-      "t": 2,
-      "pose": "arrived-key",
-      "ease": "smooth"
-     },
-     {
-      "t": 3.8,
-      "pose": "upright-key",
-      "ease": "smooth"
-     },
-     {
-      "t": 6,
-      "pose": "in-use",
-      "ease": "smooth"
-     }
-    ],
+    "keys": [{"t": 0, "pose": "carried", "ease": "in"}, {"t": 1.0, "pose": "carried", "ease": "out", "bones": {"carry-roll": {"dx": 1.6}, "truck-base": {"dx": 2.151}, "wheel-pair": {"angleDeg": -948.02478256}}}, {"t": 2, "pose": "arrived-key", "ease": "in"}, {"t": 2.9, "pose": "arrived-key", "ease": "out", "bones": {"carry-lift": {"dy": -0.0035}, "carry-tilt": {"angleDeg": 18.2}, "truck-frame": {"angleDeg": 19.0}}}, {"t": 3.8, "pose": "upright-key", "ease": "in"}, {"t": 4.9, "pose": "upright-key", "ease": "out", "bones": {"truck-base": {"dx": 2.1755}, "wheel-pair": {"angleDeg": -958.82283331}}}, {"t": 6, "pose": "in-use", "ease": "smooth"}],
     "contacts": [
      {
       "anchor": "carton-corner-fr",
@@ -15668,222 +15254,12 @@
       },
       "sheet": true
      },
-     {
-      "id": "tyre-r",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "tyre-rubber",
-      "role": "body",
-      "tone": 0.15,
-      "profile": [
-       [
-        -0.0425,
-        0.078
-       ],
-       [
-        -0.0425,
-        0.11
-       ],
-       [
-        -0.040978,
-        0.117654
-       ],
-       [
-        -0.036642,
-        0.124142
-       ],
-       [
-        -0.030154,
-        0.128478
-       ],
-       [
-        -0.0225,
-        0.13
-       ],
-       [
-        0.0225,
-        0.13
-       ],
-       [
-        0.030154,
-        0.128478
-       ],
-       [
-        0.036642,
-        0.124142
-       ],
-       [
-        0.040978,
-        0.117654
-       ],
-       [
-        0.0425,
-        0.11
-       ],
-       [
-        0.0425,
-        0.078
-       ],
-       [
-        -0.0425,
-        0.078
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       -0.2425
-      ]
-     },
-     {
-      "id": "rim-r",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "rim-steel",
-      "role": "body",
-      "tone": 0.6,
-      "profile": [
-       [
-        -0.03,
-        0
-       ],
-       [
-        -0.03,
-        0.078
-       ],
-       [
-        0.03,
-        0.078
-       ],
-       [
-        0.03,
-        0
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       -0.2425
-      ]
-     },
-     {
-      "id": "tyre-l",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "tyre-rubber",
-      "role": "body",
-      "tone": 0.15,
-      "profile": [
-       [
-        -0.0425,
-        0.078
-       ],
-       [
-        -0.0425,
-        0.11
-       ],
-       [
-        -0.040978,
-        0.117654
-       ],
-       [
-        -0.036642,
-        0.124142
-       ],
-       [
-        -0.030154,
-        0.128478
-       ],
-       [
-        -0.0225,
-        0.13
-       ],
-       [
-        0.0225,
-        0.13
-       ],
-       [
-        0.030154,
-        0.128478
-       ],
-       [
-        0.036642,
-        0.124142
-       ],
-       [
-        0.040978,
-        0.117654
-       ],
-       [
-        0.0425,
-        0.11
-       ],
-       [
-        0.0425,
-        0.078
-       ],
-       [
-        -0.0425,
-        0.078
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       0.2425
-      ]
-     },
-     {
-      "id": "rim-l",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "rim-steel",
-      "role": "body",
-      "tone": 0.6,
-      "profile": [
-       [
-        -0.03,
-        0
-       ],
-       [
-        -0.03,
-        0.078
-       ],
-       [
-        0.03,
-        0.078
-       ],
-       [
-        0.03,
-        0
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       0.2425
-      ]
-     },
+     {"id": "tyre-r", "kind": "revolve", "bone": "wheel-pair", "material": "tyre-rubber", "role": "body", "tone": 0.15, "profile": [[-0.0425, 0.078], [-0.0425, 0.11], [-0.040978, 0.117654], [-0.036642, 0.124142], [-0.030154, 0.128478], [-0.0225, 0.13], [0.0225, 0.13], [0.030154, 0.128478], [0.036642, 0.124142], [0.040978, 0.117654], [0.0425, 0.11], [0.0425, 0.078], [-0.0425, 0.078]], "axis": [0, 0, 1], "origin": [0, 0, -0.2425]},
+     {"id": "rim-r", "kind": "revolve", "bone": "wheel-pair", "material": "rim-steel", "role": "body", "tone": 0.6, "profile": [[-0.03, 0], [-0.03, 0.078], [0.03, 0.078], [0.03, 0]], "axis": [0, 0, 1], "origin": [0, 0, -0.2425]},
+     {"id": "tyre-l", "kind": "revolve", "bone": "wheel-pair", "material": "tyre-rubber", "role": "body", "tone": 0.15, "profile": [[-0.0425, 0.078], [-0.0425, 0.11], [-0.040978, 0.117654], [-0.036642, 0.124142], [-0.030154, 0.128478], [-0.0225, 0.13], [0.0225, 0.13], [0.030154, 0.128478], [0.036642, 0.124142], [0.040978, 0.117654], [0.0425, 0.11], [0.0425, 0.078], [-0.0425, 0.078]], "axis": [0, 0, 1], "origin": [0, 0, 0.2425]},
+     {"id": "rim-l", "kind": "revolve", "bone": "wheel-pair", "material": "rim-steel", "role": "body", "tone": 0.6, "profile": [[-0.03, 0], [-0.03, 0.078], [0.03, 0.078], [0.03, 0]], "axis": [0, 0, 1], "origin": [0, 0, 0.2425]},
+     {"id": "valve-cap-r", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [-0.036, 0.031, -0.2705], "rx": 0.0045, "ry": 0.0045}, {"at": [-0.036, 0.031, -0.2765], "rx": 0.0045, "ry": 0.0045}, {"at": [-0.036, 0.031, -0.2785], "rx": 0.002925, "ry": 0.002925}], "material": "rim-steel", "texture": true, "capStart": true, "capEnd": true},
+     {"id": "valve-cap-l", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [0.044, 0.018, 0.2705], "rx": 0.0045, "ry": 0.0045}, {"at": [0.044, 0.018, 0.2765], "rx": 0.0045, "ry": 0.0045}, {"at": [0.044, 0.018, 0.2785], "rx": 0.002925, "ry": 0.002925}], "material": "rim-steel", "texture": true, "capStart": true, "capEnd": true},
      {
       "id": "axle",
       "kind": "capsule",
@@ -18272,30 +17648,10 @@
       "member": "cardboard",
       "part": "member"
      },
-     {
-      "id": "m-tyre-r",
-      "of": "tyre-r",
-      "member": "truck-base",
-      "part": "member"
-     },
-     {
-      "id": "m-rim-r",
-      "of": "rim-r",
-      "member": "truck-base",
-      "part": "member"
-     },
-     {
-      "id": "m-tyre-l",
-      "of": "tyre-l",
-      "member": "truck-base",
-      "part": "member"
-     },
-     {
-      "id": "m-rim-l",
-      "of": "rim-l",
-      "member": "truck-base",
-      "part": "member"
-     },
+     {"id": "m-tyre-r", "of": "tyre-r", "member": "wheel-pair", "part": "member"},
+     {"id": "m-rim-r", "of": "rim-r", "member": "wheel-pair", "part": "member"},
+     {"id": "m-tyre-l", "of": "tyre-l", "member": "wheel-pair", "part": "member"},
+     {"id": "m-rim-l", "of": "rim-l", "member": "wheel-pair", "part": "member"},
      {
       "id": "m-axle",
       "of": "axle",
@@ -18863,222 +18219,12 @@
       },
       "sheet": true
      },
-     {
-      "id": "tyre-r",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "tyre-rubber",
-      "role": "body",
-      "tone": 0.15,
-      "profile": [
-       [
-        -0.0425,
-        0.078
-       ],
-       [
-        -0.0425,
-        0.11
-       ],
-       [
-        -0.040978,
-        0.117654
-       ],
-       [
-        -0.036642,
-        0.124142
-       ],
-       [
-        -0.030154,
-        0.128478
-       ],
-       [
-        -0.0225,
-        0.13
-       ],
-       [
-        0.0225,
-        0.13
-       ],
-       [
-        0.030154,
-        0.128478
-       ],
-       [
-        0.036642,
-        0.124142
-       ],
-       [
-        0.040978,
-        0.117654
-       ],
-       [
-        0.0425,
-        0.11
-       ],
-       [
-        0.0425,
-        0.078
-       ],
-       [
-        -0.0425,
-        0.078
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       -0.2425
-      ]
-     },
-     {
-      "id": "rim-r",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "rim-steel",
-      "role": "body",
-      "tone": 0.6,
-      "profile": [
-       [
-        -0.03,
-        0
-       ],
-       [
-        -0.03,
-        0.078
-       ],
-       [
-        0.03,
-        0.078
-       ],
-       [
-        0.03,
-        0
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       -0.2425
-      ]
-     },
-     {
-      "id": "tyre-l",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "tyre-rubber",
-      "role": "body",
-      "tone": 0.15,
-      "profile": [
-       [
-        -0.0425,
-        0.078
-       ],
-       [
-        -0.0425,
-        0.11
-       ],
-       [
-        -0.040978,
-        0.117654
-       ],
-       [
-        -0.036642,
-        0.124142
-       ],
-       [
-        -0.030154,
-        0.128478
-       ],
-       [
-        -0.0225,
-        0.13
-       ],
-       [
-        0.0225,
-        0.13
-       ],
-       [
-        0.030154,
-        0.128478
-       ],
-       [
-        0.036642,
-        0.124142
-       ],
-       [
-        0.040978,
-        0.117654
-       ],
-       [
-        0.0425,
-        0.11
-       ],
-       [
-        0.0425,
-        0.078
-       ],
-       [
-        -0.0425,
-        0.078
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       0.2425
-      ]
-     },
-     {
-      "id": "rim-l",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "rim-steel",
-      "role": "body",
-      "tone": 0.6,
-      "profile": [
-       [
-        -0.03,
-        0
-       ],
-       [
-        -0.03,
-        0.078
-       ],
-       [
-        0.03,
-        0.078
-       ],
-       [
-        0.03,
-        0
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       0.2425
-      ]
-     },
+     {"id": "tyre-r", "kind": "revolve", "bone": "wheel-pair", "material": "tyre-rubber", "role": "body", "tone": 0.15, "profile": [[-0.0425, 0.078], [-0.0425, 0.11], [-0.040978, 0.117654], [-0.036642, 0.124142], [-0.030154, 0.128478], [-0.0225, 0.13], [0.0225, 0.13], [0.030154, 0.128478], [0.036642, 0.124142], [0.040978, 0.117654], [0.0425, 0.11], [0.0425, 0.078], [-0.0425, 0.078]], "axis": [0, 0, 1], "origin": [0, 0, -0.2425]},
+     {"id": "rim-r", "kind": "revolve", "bone": "wheel-pair", "material": "rim-steel", "role": "body", "tone": 0.6, "profile": [[-0.03, 0], [-0.03, 0.078], [0.03, 0.078], [0.03, 0]], "axis": [0, 0, 1], "origin": [0, 0, -0.2425]},
+     {"id": "tyre-l", "kind": "revolve", "bone": "wheel-pair", "material": "tyre-rubber", "role": "body", "tone": 0.15, "profile": [[-0.0425, 0.078], [-0.0425, 0.11], [-0.040978, 0.117654], [-0.036642, 0.124142], [-0.030154, 0.128478], [-0.0225, 0.13], [0.0225, 0.13], [0.030154, 0.128478], [0.036642, 0.124142], [0.040978, 0.117654], [0.0425, 0.11], [0.0425, 0.078], [-0.0425, 0.078]], "axis": [0, 0, 1], "origin": [0, 0, 0.2425]},
+     {"id": "rim-l", "kind": "revolve", "bone": "wheel-pair", "material": "rim-steel", "role": "body", "tone": 0.6, "profile": [[-0.03, 0], [-0.03, 0.078], [0.03, 0.078], [0.03, 0]], "axis": [0, 0, 1], "origin": [0, 0, 0.2425]},
+     {"id": "valve-cap-r", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [-0.036, 0.031, -0.2705], "rx": 0.006, "ry": 0.006}, {"at": [-0.036, 0.031, -0.2765], "rx": 0.006, "ry": 0.006}, {"at": [-0.036, 0.031, -0.2785], "rx": 0.0039000000000000003, "ry": 0.0039000000000000003}], "material": "rim-steel", "texture": true, "capStart": true, "capEnd": true},
+     {"id": "valve-cap-l", "bone": "wheel-pair", "role": "detail", "tone": 0.15, "kind": "loft", "sections": [{"at": [0.044, 0.018, 0.2705], "rx": 0.006, "ry": 0.006}, {"at": [0.044, 0.018, 0.2765], "rx": 0.006, "ry": 0.006}, {"at": [0.044, 0.018, 0.2785], "rx": 0.0039000000000000003, "ry": 0.0039000000000000003}], "material": "rim-steel", "texture": true, "capStart": true, "capEnd": true},
      {
       "id": "axle",
       "kind": "capsule",
@@ -20798,30 +19944,10 @@
       "member": "cardboard",
       "part": "member"
      },
-     {
-      "id": "m-tyre-r",
-      "of": "tyre-r",
-      "member": "truck-base",
-      "part": "member"
-     },
-     {
-      "id": "m-rim-r",
-      "of": "rim-r",
-      "member": "truck-base",
-      "part": "member"
-     },
-     {
-      "id": "m-tyre-l",
-      "of": "tyre-l",
-      "member": "truck-base",
-      "part": "member"
-     },
-     {
-      "id": "m-rim-l",
-      "of": "rim-l",
-      "member": "truck-base",
-      "part": "member"
-     },
+     {"id": "m-tyre-r", "of": "tyre-r", "member": "wheel-pair", "part": "member"},
+     {"id": "m-rim-r", "of": "rim-r", "member": "wheel-pair", "part": "member"},
+     {"id": "m-tyre-l", "of": "tyre-l", "member": "wheel-pair", "part": "member"},
+     {"id": "m-rim-l", "of": "rim-l", "member": "wheel-pair", "part": "member"},
      {
       "id": "m-axle",
       "of": "axle",
@@ -21383,94 +20509,8 @@
       },
       "sheet": true
      },
-     {
-      "id": "wheel-r",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "tyre-rubber",
-      "role": "body",
-      "tone": 0.15,
-      "profile": [
-       [
-        -0.0425,
-        0
-       ],
-       [
-        -0.0425,
-        0.112
-       ],
-       [
-        -0.025,
-        0.13
-       ],
-       [
-        0.025,
-        0.13
-       ],
-       [
-        0.0425,
-        0.112
-       ],
-       [
-        0.0425,
-        0
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       -0.2425
-      ]
-     },
-     {
-      "id": "wheel-l",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "tyre-rubber",
-      "role": "body",
-      "tone": 0.15,
-      "profile": [
-       [
-        -0.0425,
-        0
-       ],
-       [
-        -0.0425,
-        0.112
-       ],
-       [
-        -0.025,
-        0.13
-       ],
-       [
-        0.025,
-        0.13
-       ],
-       [
-        0.0425,
-        0.112
-       ],
-       [
-        0.0425,
-        0
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       0.2425
-      ]
-     },
+     {"id": "wheel-r", "kind": "revolve", "bone": "wheel-pair", "material": "tyre-rubber", "role": "body", "tone": 0.15, "profile": [[-0.0425, 0], [-0.0425, 0.112], [-0.025, 0.13], [0.025, 0.13], [0.0425, 0.112], [0.0425, 0]], "axis": [0, 0, 1], "origin": [0, 0, -0.2425]},
+     {"id": "wheel-l", "kind": "revolve", "bone": "wheel-pair", "material": "tyre-rubber", "role": "body", "tone": 0.15, "profile": [[-0.0425, 0], [-0.0425, 0.112], [-0.025, 0.13], [0.025, 0.13], [0.0425, 0.112], [0.0425, 0]], "axis": [0, 0, 1], "origin": [0, 0, 0.2425]},
      {
       "id": "axle",
       "kind": "capsule",
@@ -22518,18 +21558,8 @@
       "member": "cardboard",
       "part": "member"
      },
-     {
-      "id": "m-wheel-r",
-      "of": "wheel-r",
-      "member": "truck-base",
-      "part": "member"
-     },
-     {
-      "id": "m-wheel-l",
-      "of": "wheel-l",
-      "member": "truck-base",
-      "part": "member"
-     },
+     {"id": "m-wheel-r", "of": "wheel-r", "member": "wheel-pair", "part": "member"},
+     {"id": "m-wheel-l", "of": "wheel-l", "member": "wheel-pair", "part": "member"},
      {
       "id": "m-axle",
       "of": "axle",
@@ -23018,78 +22048,8 @@
        ]
       }
      },
-     {
-      "id": "wheel-r",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "tyre-rubber",
-      "role": "body",
-      "tone": 0.15,
-      "profile": [
-       [
-        -0.0425,
-        0
-       ],
-       [
-        -0.0425,
-        0.13
-       ],
-       [
-        0.0425,
-        0.13
-       ],
-       [
-        0.0425,
-        0
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       -0.2425
-      ]
-     },
-     {
-      "id": "wheel-l",
-      "kind": "revolve",
-      "bone": "truck-base",
-      "material": "tyre-rubber",
-      "role": "body",
-      "tone": 0.15,
-      "profile": [
-       [
-        -0.0425,
-        0
-       ],
-       [
-        -0.0425,
-        0.13
-       ],
-       [
-        0.0425,
-        0.13
-       ],
-       [
-        0.0425,
-        0
-       ]
-      ],
-      "axis": [
-       0,
-       0,
-       1
-      ],
-      "origin": [
-       0,
-       0,
-       0.2425
-      ]
-     },
+     {"id": "wheel-r", "kind": "revolve", "bone": "wheel-pair", "material": "tyre-rubber", "role": "body", "tone": 0.15, "profile": [[-0.0425, 0], [-0.0425, 0.13], [0.0425, 0.13], [0.0425, 0]], "axis": [0, 0, 1], "origin": [0, 0, -0.2425]},
+     {"id": "wheel-l", "kind": "revolve", "bone": "wheel-pair", "material": "tyre-rubber", "role": "body", "tone": 0.15, "profile": [[-0.0425, 0], [-0.0425, 0.13], [0.0425, 0.13], [0.0425, 0]], "axis": [0, 0, 1], "origin": [0, 0, 0.2425]},
      {
       "id": "axle",
       "kind": "capsule",
@@ -23540,18 +22500,8 @@
       "member": "cardboard",
       "part": "member"
      },
-     {
-      "id": "m-wheel-r",
-      "of": "wheel-r",
-      "member": "truck-base",
-      "part": "member"
-     },
-     {
-      "id": "m-wheel-l",
-      "of": "wheel-l",
-      "member": "truck-base",
-      "part": "member"
-     },
+     {"id": "m-wheel-r", "of": "wheel-r", "member": "wheel-pair", "part": "member"},
+     {"id": "m-wheel-l", "of": "wheel-l", "member": "wheel-pair", "part": "member"},
      {
       "id": "m-axle",
       "of": "axle",

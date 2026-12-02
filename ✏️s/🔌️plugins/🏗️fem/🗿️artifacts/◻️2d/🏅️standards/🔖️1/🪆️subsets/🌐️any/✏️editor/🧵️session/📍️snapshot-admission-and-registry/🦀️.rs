@@ -302,6 +302,7 @@ pub(super) struct MountedRegistry {
     pub(super) request_cursor: usize,
     pub(super) fingerprint_memo: Option<([u8; 32], u64)>,
     pub(super) consumer_cursor: usize,
+    pub(super) retry_pending_effects: [bool; SESSION_ACTIVE_CAPACITY],
     pub(super) verified_sources: [Option<(semio_framework_value_registry::fixed_request_owners::RequestCandidateVersion,RequestKey)>;SESSION_CONSUMER_CAPACITY],
     pub(super) source_kinds: [u8;SESSION_ACTIVE_CAPACITY],
     pub(super) shells: [Rc<RefCell<Option<MountedState>>>; SESSION_SHELL_CAPACITY],
@@ -317,8 +318,8 @@ pub(super) struct MountedRegistry {
     pub(super) free_len: usize,
     pub(super) credit_items: [usize; SESSION_SHELL_CAPACITY],
     pub(super) credit_bytes: [usize; SESSION_SHELL_CAPACITY],
-    pub(super) reserved_items: usize,
-    pub(super) reserved_bytes: usize,
+    pub(super) reserved_items: u64,
+    pub(super) reserved_bytes: u64,
     pub(super) next_job: u64,
 }
 
@@ -336,6 +337,7 @@ impl MountedRegistry {
             request_cursor: 0,
             fingerprint_memo: None,
             consumer_cursor: 0,
+            retry_pending_effects: [false; SESSION_ACTIVE_CAPACITY],
             verified_sources:[None;SESSION_CONSUMER_CAPACITY],
             source_kinds:[2;SESSION_ACTIVE_CAPACITY],
             shells: std::array::from_fn(|_| Rc::new(RefCell::new(None))),
@@ -380,8 +382,8 @@ impl MountedRegistry {
         if self.credit_items[shell as usize] != 0 || self.credit_bytes[shell as usize] != 0 || admitted_items == 0 || admitted_bytes == 0 || admitted_items > SESSION_MAXIMUM_ITEMS || admitted_bytes > SESSION_MAXIMUM_BYTES {
             return false;
         }
-        let Some(items) = self.reserved_items.checked_add(admitted_items) else { return false };
-        let Some(bytes) = self.reserved_bytes.checked_add(admitted_bytes) else { return false };
+        let Some(items) = self.reserved_items.checked_add(admitted_items as u64) else { return false };
+        let Some(bytes) = self.reserved_bytes.checked_add(admitted_bytes as u64) else { return false };
         self.credit_items[shell as usize] = admitted_items;
         self.credit_bytes[shell as usize] = admitted_bytes;
         self.reserved_items = items;
@@ -393,8 +395,8 @@ impl MountedRegistry {
         let items = std::mem::take(&mut self.credit_items[shell as usize]);
         let bytes = std::mem::take(&mut self.credit_bytes[shell as usize]);
         assert!(items != 0 && bytes != 0, "mounted FEM shell released a missing process credit");
-        self.reserved_items -= items;
-        self.reserved_bytes -= bytes;
+        self.reserved_items -= items as u64;
+        self.reserved_bytes -= bytes as u64;
     }
 
     pub(super) fn retain_retirement(&mut self, shell: u16, app_instance_id: u32) -> bool {

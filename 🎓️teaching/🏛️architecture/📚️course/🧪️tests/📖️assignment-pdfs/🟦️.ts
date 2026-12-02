@@ -13,7 +13,21 @@ import type { OwnedBuildMiddleware } from "../../../../../🧰️framework/🔨�
 import { courseAssignmentPdfsVitePlugin } from "../../🏗️builder/🌐️vite/📖️assignments/🟦️.ts";
 import { expect, test } from "vitest";
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { printCompilerName, printSourceReferenceMapV1, printSourceReferenceTextV1 } from "../../../../../🧰️framework/🛍️products/📓️print/🔨️modules/📥️source-staging/🟦️.ts";
+import { printLibrarySources } from "../../../../../🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/📇️catalog/🟦️.ts";
 import { assignmentPdfBytes, readCourseAssignmentPdfsV1 } from "../../🏗️builder/🌐️vite/📖️assignments/🟦️.ts";
+
+test("both parametrization sources reference the shared staged logo", () => {
+  const logo = "🖼️assets/🪧️logo/🎓️luh/☀️logo.png", staged = logo.split("/").map(printCompilerName).join("/");
+  expect(printLibrarySources()).toContain("🖼️assets/🪧️logo");
+  expect(readFileSync(new URL("../../../../../🧰️framework/🛍️products/📓️print/" + logo, import.meta.url)).subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  for (const language of ["en", "de"]) {
+    const sources = [language + ".tex", language + ".content.tex", "geometry.tex", "icons.json"];
+    const content = readFileSync(new URL("../../../📐️parametric/📝️assignment/" + language + ".content.tex", import.meta.url), "utf8");
+    expect(printSourceReferenceTextV1(content, printSourceReferenceMapV1(sources))).toContain("\\footerlogos{" + staged + "}");
+  }
+});
 
 for (const target of fixture.consumers) test(target + " declares every localized assignment producer", () => {
   const producers = [...new Set(course.assignments.flatMap(assignment => Object.values(assignment.documents).map(document => document.producer)))];

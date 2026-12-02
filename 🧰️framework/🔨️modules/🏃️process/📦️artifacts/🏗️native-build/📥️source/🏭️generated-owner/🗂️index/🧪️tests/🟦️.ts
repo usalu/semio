@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { WORKSPACE_INDEX_RACY_MILLISECONDS_V1, deriveWorkspaceIndexedV1, forgetWorkspaceIndexV1, listWorkspaceIndexedV1, type WorkspaceChangeFeedV1, type WorkspaceFeedCursorV1, type WorkspaceIndexQueryV1 } from "../🟦️.ts";
@@ -174,6 +174,23 @@ test("a fresh process resumes from the saved snapshot and still equals a full wa
     feed.refuse = true;
     change.add("a/refused.rs");
     expect(sorted(await listWorkspaceIndexedV1(root, QUERY, { changes: feed, store }))).toEqual(await fresh(root));
+  } finally { done(root); rmSync(store, { recursive: true, force: true }); }
+});
+
+test("an exact feed restores a snapshot whose child rows precede their parents", async () => {
+  const root = workspace(), store = mkdtempSync(join(tmpdir(), "workspace-index-store-")), feed = new FakeFeedV1();
+  try {
+    const expected = await globbed(root);
+    await listWorkspaceIndexedV1(root, QUERY, { changes: feed, store });
+    const snapshotPath = join(store, readdirSync(store)[0]!);
+    const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
+    const last = snapshot.directories.length - 1;
+    snapshot.directories.reverse();
+    for (const row of snapshot.directories) if (row[0] >= 0) row[0] = last - row[0];
+    writeFileSync(snapshotPath, JSON.stringify(snapshot));
+    forgetWorkspaceIndexV1(root);
+    expect(sorted(await listWorkspaceIndexedV1(root, QUERY, { changes: feed, store }))).toEqual(expected);
+    expect(feed.calls).toBe(1);
   } finally { done(root); rmSync(store, { recursive: true, force: true }); }
 });
 

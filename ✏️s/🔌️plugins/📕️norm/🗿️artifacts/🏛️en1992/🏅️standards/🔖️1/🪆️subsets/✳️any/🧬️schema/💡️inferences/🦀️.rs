@@ -85,6 +85,15 @@ fn isolate() {
 
 /// 🎯️ The evaluation restricted to `scope` (global integrity, or one member or anchor row); the ordered concatenation of all scopes is [`evaluate`].
 pub fn evaluate_scoped(document: &En1992Snapshot, scope: Scope<'_>) -> CheckReport {
+    evaluate_scoped_with_remedies(document, scope, true)
+}
+
+/// ⚡️ Evaluates the same checks without the optional minimal-remedy search.
+pub fn evaluate_without_remedies(document: &En1992Snapshot) -> CheckReport {
+    evaluate_scoped_with_remedies(document, Scope::All, false)
+}
+
+fn evaluate_scoped_with_remedies(document: &En1992Snapshot, scope: Scope<'_>, remedies: bool) -> CheckReport {
     let mut report = CheckReport::default();
     isolate();
     if scope.globals() {
@@ -101,10 +110,10 @@ pub fn evaluate_scoped(document: &En1992Snapshot, scope: Scope<'_>) -> CheckRepo
         report.extend(evaluate_material_cases(document));
     }
     for (index, member) in document.members.iter().enumerate().filter(|(index, _)| scope.admits("members", *index)).inspect(|_| isolate()) {
-        report.extend(evaluate_member(document, member));
+        report.extend(if remedies { evaluate_member(document, member) } else { semio_s_artifact_norm_en1992_checks::evaluate_member_unsolved(document, member) });
     }
     for (index, anchor) in document.anchors.iter().enumerate().filter(|(index, _)| scope.admits("anchors", *index)).inspect(|_| isolate()) {
-        report.extend(evaluate_anchor(document, anchor));
+        report.extend(if remedies { evaluate_anchor(document, anchor) } else { semio_s_artifact_norm_en1992_checks::evaluate_anchor_unsolved(document, anchor) });
     }
     for (index, case) in document.cases.iter().enumerate().filter(|(index, _)| scope.admits("cases", *index)).inspect(|_| isolate()) {
         report.extend(semio_s_artifact_norm_en1992_checks::evaluate_design_case(&semio_s_plugin_norm_compliance::design_case::DesignCase::from(case), document.annex));

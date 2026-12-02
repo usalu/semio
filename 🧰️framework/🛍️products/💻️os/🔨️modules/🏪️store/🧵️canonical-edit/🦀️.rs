@@ -11,6 +11,11 @@ use semio_framework_value::{RetirementDemand, FactoryAuthority, ValueRefusalKind
 
 
 
+#[path = "💰️funded-work/🦀️.rs"]
+pub mod funded_work;
+#[path = "../🧩️composition/📬️publication/🤝️group/🔏️digest/🦀️.rs"]
+pub mod batch_digest;
+
 #[path="🪪️source-identity/🦀️.rs"]
 mod source_identity;
 pub use source_identity::{ArtifactCanonicalSourceIdentityCursor,ArtifactCanonicalSourceIdentityBirth,ArtifactCanonicalSourceIdentityStep};

@@ -15,6 +15,8 @@ pub struct NativeEncodingReceiverWork<'turn,'source,'observer>{work:semio_framew
 impl<'turn,'source,'observer> NativeEncodingReceiverWork<'turn,'source,'observer>{
  /// 🔗️ Lends the original owner and observer together with the paired ledger observation.
  pub fn new(work:&'turn mut semio_framework_value_control_contract::OriginalWork<'source>,observer:Option<&'turn mut (dyn FnMut(usize,usize)->Result<(),ValueError>+'observer)>,owned:&'turn std::sync::atomic::AtomicUsize,action:&'turn mut Option<semio_framework_value_control_contract::OriginalWorkActionIdentity>,proof:&'turn mut Option<semio_framework_value_control_contract::OriginalWorkActionProof>)->Self{Self{work:semio_framework_value_control_contract::OriginalWorkTurn::new(work),observer,owned,action,proof}}
+ /// 🧵️ Lends the same Work owner when this receiver has no separate action in flight.
+ pub fn with_original_work<R>(&mut self,operation:impl FnOnce(&mut semio_framework_value_control_contract::OriginalWork<'_>)->R)->Result<R,ValueError>{if self.action.is_some()||self.proof.is_some(){return Err(invariant())}Ok(self.work.with_original(operation))}
  /// 📊️ Reads work committed by the same original owner.
  pub fn actual(&self)->u128{self.work.actual()}
  /// 🪪️ Observes the receiver-owned original work action.
@@ -49,6 +51,8 @@ pub struct NativeEncodingReceiverConstruction<'turn,'source>{loan:&'turn mut sem
 impl<'turn,'source> NativeEncodingReceiverConstruction<'turn,'source>{
  /// 🔗️ Binds the actual original loan to the original receiver-owned slot.
  pub fn new(loan:&'turn mut semio_framework_value_control_contract::OriginalConstructionLoan<'source>,action:&'turn mut Option<semio_framework_value_control_contract::OriginalConstructionAction>)->Self{Self{loan,action}}
+ /// 🧵️ Lends the same construction loan when this receiver has no action in flight.
+ pub fn with_original_loan<R>(&mut self,operation:impl FnOnce(&mut semio_framework_value_control_contract::OriginalConstructionLoan<'_>)->R)->Result<R,ValueError>{if self.action.is_some(){return Err(invariant())}let mut loan=self.loan.reborrow();Ok(operation(&mut loan))}
  /// 🎟️ Issues one original construction action before its producer runs.
  pub fn begin(&mut self,demand:crate::RetirementDemand,work:&mut NativeEncodingReceiverWork<'_,'_,'_>)->Result<(),ValueError>{work.work.begin_construction(self.loan,demand,self.action)}
  /// 🎟️ Issues a separate payout under the same original Work and construction loans.

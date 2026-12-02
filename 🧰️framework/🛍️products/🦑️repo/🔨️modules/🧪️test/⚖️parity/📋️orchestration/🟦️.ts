@@ -1,3 +1,4 @@
+import { readScenarioSelector, selectScenarios } from "../../🎬️execution-plan/🟦️.ts";
 import { resolveTestLevel, testLevelBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { caseSelectionProblem, selectCases, selectImplementations } from "../../🔍️discovery/🎛️selection/🟦️.ts";
 import { ownerShipsImplementation } from "../../🖥️host/🏗️materialization/🟦️.ts";
@@ -55,6 +56,17 @@ export function runPhases(repoRoot: string, segments: readonly string[], phases:
  return withIssuedResourceControlV1(invocation,"test:phases",0,async phaseControl=>{
   const { level, rest } = resolveTestLevel([...segments]);
   const cases = selectCases(repoRoot, rest);
+  let scenario: string | undefined;
+  try {
+    scenario = readScenarioSelector(rest);
+    if (scenario !== undefined) {
+      if (cases.length !== 1) throw new Error("--scenario requires exactly one selected case");
+      selectScenarios(buildCasePlan(repoRoot, cases[0]!, level).feature.scenarios, level, scenario);
+    }
+  } catch (error) {
+    console.error("[test] " + (error instanceof Error ? error.message : String(error)));
+    return 1;
+  }
   const allResults: TestResult[] = [];
   const problems: string[] = [];
   const selectionProblem = caseSelectionProblem(rest, cases.length);
@@ -76,7 +88,7 @@ export function runPhases(repoRoot: string, segments: readonly string[], phases:
       if (subjects.length === 0 && selectImplementations(discovered, rest).length > 0)
         console.error(`[test] no-subject-implementation ${discovered.caseDir} (requested adapters ${selectImplementations(discovered, rest).join(", ")} host references only: the owner ships no package in their language, or the adapter is the case's own declared oracle)`);
       for (const implementation of subjects) {
-        const outcome = await executeOne(repoRoot, discovered, level, "subject", implementation,invocation,phaseControl);
+        const outcome = await executeOne(repoRoot, discovered, level, "subject", implementation,invocation,phaseControl,undefined,scenario);
         caseResults.push(...outcome.results);
         problems.push(...outcome.problems);
       }
@@ -87,7 +99,7 @@ export function runPhases(repoRoot: string, segments: readonly string[], phases:
       console.error(`[test] oracle-unavailable ${discovered.caseDir} (${decision.unavailable.oracle} needs ${decision.unavailable.missing.join(", ")} on PATH)`);
     }
     if (phases.includes("oracle") && decision.implementation !== null && decision.unavailable === null) {
-      const outcome = await executeOne(repoRoot, discovered, level, "oracle", decision.implementation,invocation,phaseControl,rawInputOracle ? subjectRawInputsByScenario(caseResults) : undefined);
+      const outcome = await executeOne(repoRoot, discovered, level, "oracle", decision.implementation,invocation,phaseControl,rawInputOracle ? subjectRawInputsByScenario(caseResults) : undefined,scenario);
       caseResults.push(...outcome.results);
       problems.push(...outcome.problems);
     }

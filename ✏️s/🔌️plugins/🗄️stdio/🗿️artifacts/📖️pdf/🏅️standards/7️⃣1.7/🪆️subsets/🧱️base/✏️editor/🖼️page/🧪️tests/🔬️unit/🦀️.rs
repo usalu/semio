@@ -559,6 +559,8 @@ fn conformance_form_identity_and_font_program_publish() {
     apply(&mut snapshot, edit_from_action("set-open-action", Some(&args(vec![("page", semio_framework_value::DslValue::float(1.0)), ("object", semio_framework_value::DslValue::String("uri".into())), ("text", semio_framework_value::DslValue::String("https://semio.example".into()))]))).unwrap());
     let PdfOpenAction::Action { action } = snapshot.open_action.as_ref().expect("open") else { panic!("uri action") };
     assert!(matches!(action.kind, crate::standards::v1_7::subsets::base::schema::snapshot::PdfActionKind::Uri { ref uri, .. } if uri == "https://semio.example"));
+    let fields = inspector::page_fields(&snapshot, 0);
+    assert_eq!(fields.iter().find(|field| field.id == "pdf-doc-open-link").map(|field| field.value.as_str()), Some("https://semio.example"));
     apply(&mut snapshot, edit_from_action("set-document-id", Some(&args(vec![("text", semio_framework_value::DslValue::String("abc".into())), ("extra", semio_framework_value::DslValue::String("def".into()))]))).unwrap());
     assert_eq!(snapshot.document_id.as_ref().expect("id"), &[b"abc".to_vec(), b"def".to_vec()]);
     apply(&mut snapshot, edit_from_action("set-font-reference", Some(&args(vec![("object", semio_framework_value::DslValue::String("F1".into())), ("text", semio_framework_value::DslValue::String("truetype".into())), ("extra", semio_framework_value::DslValue::String("0001".into()))]))).unwrap());
@@ -888,7 +890,7 @@ fn every_binding_a_pdf17_pane_renders_resolves_through_its_own_window() {
                 let refused: Vec<&String> = names.iter().filter(|name| !inspector.contains(*name)).collect();
                 assert!(refused.is_empty(), "{} Object pane ({selected:?}, {locale:?}) binds actions its window does not resolve: {refused:?}", definition.id);
             }
-            let strip_node = render_thumbnail_strip(&snapshot, &definition.controller_id, OBJECT_DOMAIN, locale).expect("thumbnail strip");
+            let strip_node = render_thumbnail_strip(&snapshot, &semio_plugin::TreeWindows::unhosted(), &definition.controller_id, OBJECT_DOMAIN, locale).expect("thumbnail strip");
             let mut names = std::collections::BTreeSet::new();
             semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(strip_node), |node| bound_actions(node, &mut names));
             assert!(names.contains("move-page"), "the strip reorders by dropping a page");
@@ -1884,14 +1886,20 @@ fn zoom_modes_and_steps_match_the_fixture() {
         assert_eq!(zoom_out(pair[0].as_f64().unwrap()), pair[1].as_f64().unwrap());
     }
     let view = ViewState { mode: ZoomMode::Factor(2.0), page: 1, ..ViewState::default() };
-    let scene = scene_for_view(&snapshot, &canvas_layers(&snapshot, None, semio_ui_locale::Locale::En), &view, viewport, Vec::new());
+    let scene = scene_for_view(&snapshot, canvas_paint(&snapshot, None, semio_ui_locale::Locale::En).layers, &view, viewport, Vec::new());
     assert_eq!((scene.zoom, scene.camera_x, scene.camera_y), (2.0, 300.0, page_top(&snapshot, 1) + 200.0));
     assert!(scene.framing.is_none());
-    let fit = scene_for_view(&snapshot, &canvas_layers(&snapshot, None, semio_ui_locale::Locale::En), &ViewState { mode: ZoomMode::FitPage, page: 1, revision: 4, ..ViewState::default() }, viewport, Vec::new()).framing.unwrap();
+    let fit = scene_for_view(&snapshot, canvas_paint(&snapshot, None, semio_ui_locale::Locale::En).layers, &ViewState { mode: ZoomMode::FitPage, page: 1, revision: 4, ..ViewState::default() }, viewport, Vec::new()).framing.unwrap();
     assert_eq!((fit.revision, fit.bounds[2], fit.bounds[3] - fit.bounds[1]), (4, 600.0, 400.0));
-    let width = scene_for_view(&snapshot, &canvas_layers(&snapshot, None, semio_ui_locale::Locale::En), &ViewState { mode: ZoomMode::FitWidth, ..ViewState::default() }, viewport, Vec::new()).framing.unwrap();
+    let width = scene_for_view(&snapshot, canvas_paint(&snapshot, None, semio_ui_locale::Locale::En).layers, &ViewState { mode: ZoomMode::FitWidth, ..ViewState::default() }, viewport, Vec::new()).framing.unwrap();
     assert_eq!(width.bounds[3], width.bounds[1]);
     assert!(page_top(&snapshot, 1) > 300.0);
+    let paint = canvas_paint(&snapshot, None, semio_ui_locale::Locale::En);
+    let mut expected: Vec<Value> = serde_json::from_str(&paint.layers_json()).unwrap();
+    let overlay = vec![json!({"id": "overlay-ä", "x": -0.5, "opacity": 0.125})];
+    expected.extend(overlay.clone());
+    let scene = scene_for_view(&snapshot, paint.layers, &view, viewport, overlay);
+    assert_eq!(scene.layers_json, serde_json::to_string(&expected).unwrap());
 }
 
 #[test]
@@ -1937,6 +1945,63 @@ fn strip_shape(root: &semio_ui_contract::BuiltNode) -> Option<usize> {
 }
 
 #[test]
+fn windowed_thumbnails_match_the_navigation_fixture_and_empty_search_completes() {
+    let (fixture, snapshot) = navigation_fixture();
+    let all = thumbnails(&snapshot, THUMBNAIL_EDGE);
+    for start in 0..=snapshot.pages.len() {
+        for end in start..=snapshot.pages.len() {
+            let window = thumbnail_range(&snapshot, THUMBNAIL_EDGE, start..end);
+            assert_eq!(window, all[start..end]);
+            for thumbnail in window {
+                let expected = &fixture["thumbnails"][thumbnail.page];
+                assert_eq!((thumbnail.width, thumbnail.height), (expected[0].as_f64().unwrap(), expected[1].as_f64().unwrap()));
+            }
+        }
+    }
+    let mut cropped = snapshot.clone();
+    cropped.pages[1].crop_box = Some([10.0, 20.0, 110.0, 220.0]);
+    let expected: Vec<_> = page_viewports(&cropped).map(|viewport| {
+        let [_, _, width, height] = viewport.clip_rect();
+        let scale = THUMBNAIL_EDGE / width.max(height).max(1.0);
+        ((width * scale).round().max(1.0), (height * scale).round().max(1.0))
+    }).collect();
+    for thumbnail in thumbnail_range(&cropped, THUMBNAIL_EDGE, 1..cropped.pages.len()) {
+        assert_eq!((thumbnail.width, thumbnail.height), expected[thumbnail.page]);
+    }
+    assert!(thumbnail_range(&cropped, THUMBNAIL_EDGE, cropped.pages.len()..usize::MAX).is_empty());
+    let mut progress = Vec::new();
+    let result = search(&snapshot, "", false, &mut SearchControl { cancelled: &|| true, progress: &mut |done, total| progress.push((done, total)) });
+    assert!(result.completed && result.hits.is_empty());
+    assert_eq!(progress, vec![(snapshot.pages.len(), snapshot.pages.len())]);
+    assert!(hit_layers(&snapshot, &[], None).is_empty());
+}
+
+#[test]
+fn thumbnails_publish_requested_page_windows_with_lazy_moves() {
+    let (fixture, _) = navigation_fixture();
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    for case in fixture["thumbnailWindows"].as_array().unwrap() {
+        let count = case["count"].as_u64().unwrap() as usize;
+        let offset = case["offset"].as_u64().unwrap() as u32;
+        let rows = case["rows"].as_u64().unwrap() as u32;
+        let mut snapshot = PdfSnapshot::default();
+        snapshot.pages = (0..count).map(|_| PdfPage::new(200.0, 300.0)).collect();
+        let view = semio_plugin::ViewModel { tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: THUMBNAILS_BODY_KEY.into(), node_key: "pdf-thumbnails-pages".into(), open: Some(true), offset, rows }], ..semio_plugin::ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+        let windows = semio_plugin::TreeWindows::for_body(&view, THUMBNAILS_BODY_KEY);
+        let strip = render_thumbnail_strip(&snapshot, &windows, "s.stdio.pdf@1.7/*#editor", OBJECT_DOMAIN, Locale::En).expect("windowed strip");
+        semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(strip), |strip| {
+            let section = strip.children.get(0).expect("pages section");
+            let semio_ui_contract::Component::TreeSection(props) = &section.component else { panic!("pages section") };
+            let window = props.window.as_ref().expect("full page axis");
+            assert_eq!((window.total as usize, window.offset), (count, offset));
+            let expected: Vec<_> = case["pages"].as_array().unwrap().iter().map(|page| format!("pdf-thumbnail-{}", page.as_u64().unwrap())).collect();
+            assert_eq!(section.children.iter().map(|row| row.key.as_str().to_string()).collect::<Vec<_>>(), expected);
+            assert!(section.children.iter().all(|row| row.children.is_empty()), "collapsed moves remain unmaterialised");
+        });
+    }
+}
+
+#[test]
 fn thumbnails_scale_each_page_and_reorder_through_move_page() {
     let (fixture, snapshot) = navigation_fixture();
     for (thumbnail, expected) in thumbnails(&snapshot, THUMBNAIL_EDGE).iter().zip(fixture["thumbnails"].as_array().unwrap()) {
@@ -1949,7 +2014,7 @@ fn thumbnails_scale_each_page_and_reorder_through_move_page() {
     }
     let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for locale in [Locale::En, Locale::De] {
-        let strip = render_thumbnail_strip(&snapshot, "s.stdio.pdf@1.7/*#editor", OBJECT_DOMAIN, locale).expect("thumbnail strip");
+        let strip = render_thumbnail_strip(&snapshot, &semio_plugin::TreeWindows::unhosted(), "s.stdio.pdf@1.7/*#editor", OBJECT_DOMAIN, locale).expect("thumbnail strip");
         assert_eq!(semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(strip), strip_shape), Some(snapshot.pages.len()), "one tree section holds one row per page");
     }
 }
@@ -1962,7 +2027,7 @@ fn the_thumbnail_strip_of_a_document_without_pages_renders() {
     assert_eq!((empty_label(Locale::En), empty_label(Locale::De)), ("No pages", "Keine Seiten"));
     let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for locale in [Locale::En, Locale::De] {
-        let strip = render_thumbnail_strip(&snapshot, "s.stdio.pdf@1.7/*#editor", OBJECT_DOMAIN, locale).expect("an empty thumbnail strip");
+        let strip = render_thumbnail_strip(&snapshot, &semio_plugin::TreeWindows::unhosted(), "s.stdio.pdf@1.7/*#editor", OBJECT_DOMAIN, locale).expect("an empty thumbnail strip");
         assert_eq!(semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(strip), strip_shape), Some(1), "one tree section holds the empty-state row");
     }
 }
@@ -1975,7 +2040,12 @@ fn thumbnail_move_rows_are_collapsed_named_and_keyboard_reachable_children() {
     assert!(count >= 3, "the fixture holds a first, a middle and a last page");
     let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for locale in [Locale::En, Locale::De] {
-        let strip = render_thumbnail_strip(&snapshot, "s.stdio.pdf@1.7/*#editor", OBJECT_DOMAIN, locale).expect("thumbnail strip");
+        let view = semio_plugin::ViewModel {
+            tree_windows: (0..count).map(|page| semio_plugin::TreeWindowRequest { body_key: THUMBNAILS_BODY_KEY.into(), node_key: format!("pdf-thumbnails-pages{}pdf-thumbnail-{page}", semio_ui_contract::TREE_WINDOW_PATH_SEPARATOR), open: Some(true), offset: 0, rows: 2 }).collect(),
+            ..semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native)
+        };
+        let windows = semio_plugin::TreeWindows::for_body(&view, THUMBNAILS_BODY_KEY);
+        let strip = render_thumbnail_strip(&snapshot, &windows, "s.stdio.pdf@1.7/*#editor", OBJECT_DOMAIN, locale).expect("thumbnail strip");
         let rows = semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(strip), |strip| {
             strip.children.get(0).expect("one tree section").children.iter().map(|row| {
                 let semio_ui_contract::Component::TreeItem(props) = &row.component else { panic!("a page row is a tree item") };
@@ -2271,7 +2341,15 @@ fn omitted_arguments_are_refused_instead_of_clearing() {
     assert!(edit_from_action("set-open-action", Some(&args(vec![("object", text("page"))]))).is_err());
     let direction = edit_from_action("set-viewer-preferences", Some(&args(vec![("object", text("direction")), ("text", text("R2L"))]))).expect("text-only key without x");
     assert!(apply_payload(&snapshot, &direction.action, &direction.payload).is_ok());
+    assert!(edit_from_action("set-viewer-preferences", Some(&args(vec![("object", text("direction"))]))).is_err());
+    assert!(edit_from_action("set-viewer-preferences", Some(&args(vec![("object", text("direction")), ("text", text(""))]))).is_ok());
     assert!(edit_from_action("set-viewer-preferences", Some(&args(vec![("object", text("fitWindow"))]))).is_err());
+    let numeric = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"object": "fitWindow", "x": 1}));
+    let fitted = edit_from_action("set-viewer-preferences", Some(&numeric)).expect("numeric key without text");
+    let mutations = apply_payload(&snapshot, &fitted.action, &fitted.payload).unwrap();
+    assert!(matches!(mutations.as_slice(), [PdfMutation::SetViewerPreferences(SetViewerPreferences { preferences: Some(value) })] if value.fit_window));
+    let command = edit_command_definitions().into_iter().find(|command| command.id == "set-viewer-preferences").unwrap();
+    assert_eq!(command.args.iter().filter(|arg| arg.required).map(|arg| arg.id.as_str()).collect::<Vec<_>>(), ["object"]);
 }
 
 /// 🪪 LAW: the two document-id inputs each carry the other id, and the page label prefix input carries the governing label style, so committing one input never drops its sibling.

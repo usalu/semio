@@ -1,0 +1,11 @@
+{
+  "referenceRadius": 2,
+  "referenceVertices": 24,
+  "clipWindows": [
+    {"center": [0.7, 0.1], "size": [2.4, 3.2], "rotationDegrees": 0},
+    {"center": [0.0, 0.0], "size": [7.0, 5.0], "rotationDegrees": 15},
+    {"center": [0.0, 0.0], "size": [0.4, 0.5], "rotationDegrees": 25},
+    {"center": [-1.6, 0.5], "size": [1.4, 1.7], "rotationDegrees": 35},
+    {"center": [4.5, 0.3], "size": [1.4, 2.4], "rotationDegrees": 45}
+  ]
+}

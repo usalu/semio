@@ -56,10 +56,7 @@ impl Field {
 
     pub(super) fn set(&self, m: &mut RcMember, v: f64) {
         match self {
-            Field::Height => {
-                m.effective_depth += v - m.height;
-                m.height = v;
-            }
+            Field::Height => m.height = v,
             Field::Width => m.width = v,
             Field::LayerCount(id) => m.longitudinal.iter_mut().filter(|x| &x.id == id).for_each(|x| x.count = v.round().max(0.0) as u32),
             Field::LayerDiameter(id) => m.longitudinal.iter_mut().filter(|x| &x.id == id).for_each(|x| x.diameter = v),
@@ -166,7 +163,7 @@ pub(super) fn plan(id: &str, member: &RcMember) -> Vec<(Field, Direction)> {
     let (count, diameter) = (Field::LayerCount(layer.clone()), Field::LayerDiameter(layer.clone()));
     let has = |prefix: &str| id.starts_with(prefix);
     if has("en1992.6.1.flexure.") || has("en1992.7.2.") {
-        vec![(count, Raise), (Field::Height, Raise)]
+        vec![(count, Raise), (diameter, Raise)]
     } else if has("en1992.6.3.torsion-longitudinal-compression.") {
         compression_layer(member).map(|top| vec![(Field::LayerCount(top.clone()), Raise), (Field::LayerDiameter(top), Raise)]).unwrap_or_default()
     } else if has("en1992.6.3.torsion-longitudinal.") {
@@ -174,11 +171,11 @@ pub(super) fn plan(id: &str, member: &RcMember) -> Vec<(Field, Direction)> {
     } else if has("en1992.6.5.strut.") || has("en1992.6.5.node-") {
         vec![(Field::BearingWidth, Raise), (Field::Width, Raise), (Field::Height, Raise)]
     } else if has("en1992.6.2.shear.") || has("en1992.6.3.") {
-        vec![(Field::StirrupSpacing, Lower), (Field::StirrupDiameter, Raise), (Field::Height, Raise)]
+        vec![(Field::StirrupSpacing, Lower), (Field::StirrupDiameter, Raise)]
     } else if has("en1992.6.4.punching") {
         match weakest_row(member) {
-            Some(ring) => vec![(Field::StudRowDiameter(ring), Raise), (Field::Height, Raise)],
-            None => vec![(Field::PunchingAsw, Raise), (Field::Height, Raise)],
+            Some(ring) => vec![(Field::StudRowDiameter(ring), Raise)],
+            None => vec![(Field::PunchingAsw, Raise)],
         }
     } else if has("en1992.6.4.uout.") {
         longest_row(member).map(|ring| vec![(Field::StudRowSpacingRadial(ring), Raise)]).unwrap_or_default()
@@ -188,7 +185,7 @@ pub(super) fn plan(id: &str, member: &RcMember) -> Vec<(Field, Direction)> {
         vec![(count, Raise), (diameter, Raise)]
     } else if has("en1992.9.maxas.") {
         vec![(count, Lower), (diameter, Lower)]
-    } else if has("en1992.7.4.") {
+    } else if has("en1992.7.4.deflection.") {
         vec![(Field::Height, Raise)]
     } else if has("en1992.5.8.slender.") {
         vec![(Field::Height, Raise), (Field::Width, Raise), (Field::BucklingLength, Lower)]
@@ -347,14 +344,13 @@ fn remedy_of(doc: &En1992Snapshot, member: &RcMember, id: &str, field: &Field, d
     })
 }
 
-/// 🔔 The typed "no single change suffices" notice: a non-applicable choice remedy whose options are the governing field paths, with the explanation in English and German.
+/// 🔔 The "no single change suffices" advisory: a notice without a write that names the governing fields in English and German.
 fn notice_of(member: &RcMember, result: &CheckResult, planned: &[(Field, Direction)]) -> Remedy {
     let names: Vec<(&str, &str)> = planned.iter().map(|(field, _)| field.name()).collect();
     let (en, de) = (names.iter().map(|n| n.0).collect::<Vec<_>>().join(", "), names.iter().map(|n| n.1).collect::<Vec<_>>().join(", "));
-    let options = if planned.is_empty() { vec![result.subject.path.clone()] } else { planned.iter().map(|(field, _)| field.path(&member.id)).collect() };
     let governing = if planned.is_empty() { l("the inputs of this check", "die Eingaben dieser Prüfung") } else { l(&en, &de) };
     let action = l(&format!("No single change suffices for {}: revise {} of {} together or rethink the design.", result.id, governing.en, member.id), &format!("Keine einzelne Änderung genügt für {}: {} von {} gemeinsam überarbeiten oder den Entwurf überdenken.", result.id, governing.de, member.id));
-    Remedy { applicable: false, ..Remedy::one_of(result.subject.clone(), options, action) }
+    Remedy::advisory(result.subject.clone(), action)
 }
 
 /// 🩹️ Adds the minimal one-click remedy of every planned field to every failing check (a remedy that already targets the same field is replaced); when no single field passes, the planned fields are written together as a joint remedy (every `options` entry names the paths that belong together); when even that fails, a typed notice names the governing fields. Every failing check leaves with an applicable remedy or a notice.

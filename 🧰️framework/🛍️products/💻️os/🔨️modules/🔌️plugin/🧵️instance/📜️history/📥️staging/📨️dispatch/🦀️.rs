@@ -129,7 +129,7 @@ impl<A: ArtifactApp> CommandHistory<A> {
         }
         let open = stores.store.open_transaction().is_some_and(|open| open.transaction.id == transaction.id);
         let transaction_id = transaction.id.clone();
-        if abort || emit.child_emits.is_empty() {
+        if abort || (emit.child_emits.is_empty() && emit.owned_child_emits.is_empty()) {
             emit.transaction = None;
             emit.transaction_phase = TransactionPhase::Commit;
         }

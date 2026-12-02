@@ -54,7 +54,7 @@ export function sddlOwnerOnlyViolations(sddl: string, sid: string): string[] {
 
 /** 🪟️ The DACL of `path` as SDDL, read through `Get-Acl` with the path in the environment so no quoting can alter it. */
 function windowsSddl(path: string, host: OwnerOnlyHost): string {
-  const read = host.run("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "(Get-Acl -LiteralPath $env:SEMIO_OWNER_ONLY_PATH).Sddl"], { ...process.env, SEMIO_OWNER_ONLY_PATH: path });
+  const read = host.run("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "Import-Module (Join-Path $PSHOME 'Modules\\Microsoft.PowerShell.Security\\Microsoft.PowerShell.Security.psd1') -ErrorAction Stop; (Get-Acl -LiteralPath $env:SEMIO_OWNER_ONLY_PATH).Sddl"], { ...process.env, SEMIO_OWNER_ONLY_PATH: path });
   if (read.status !== 0 || !read.stdout.trim()) throw new Error(`Get-Acl could not read ${path}: ${read.stderr.trim()}`);
   return read.stdout.trim();
 }

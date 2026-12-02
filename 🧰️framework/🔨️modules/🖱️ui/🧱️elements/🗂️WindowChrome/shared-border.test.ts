@@ -1076,7 +1076,8 @@ describe("root border compositor", () => {
     const read = (path: string) => readFileSync(resolve(here, path), "utf8");
     const layout = read("../📐️Layout/🟦️.tsx");
     expect(layout).not.toContain("chrome-frame");
-    expect(layout).toMatch(/ref=\{frameRef\}\s+data-shared-border-frame=""/);
+    expect(layout).toMatch(/<WindowChrome\s+level="panel"/);
+    expect(layout).not.toContain("useSharedBorderFrameRef");
     const canvas = read("../🎨️Canvas/🟦️.tsx");
     expect(canvas).toMatch(/data-slot="app-mode-nav" data-shared-border-frame="" data-shared-border-cells="" data-shared-border-edges="bottom"/);
     expect(canvas).not.toMatch(/"[^"]*\bborder-b\b[^"]*"/);

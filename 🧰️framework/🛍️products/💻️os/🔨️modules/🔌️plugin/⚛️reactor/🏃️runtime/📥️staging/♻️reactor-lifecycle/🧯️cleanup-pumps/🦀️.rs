@@ -80,10 +80,12 @@ pub struct RuntimeCloseCleanupPump<PA: PluginApp> {
     pub pending_status: RuntimeCloseStatus,
     pub faulted: bool,
     pub resume_pending: bool,
+    pub callback_entered: bool,
+    pub pause_after_pump: bool,
 }
 impl<PA: PluginApp> RuntimeCloseCleanupPump<PA> {
     pub fn new() -> Self {
-        Self { session: None, rejected: None, outcome_pending: false, terminal: false, complete: false, blocked: false, pending_status: RuntimeCloseStatus::Ready, faulted: false, resume_pending: false }
+        Self { session: None, rejected: None, outcome_pending: false, terminal: false, complete: false, blocked: false, pending_status: RuntimeCloseStatus::Ready, faulted: false, resume_pending: false, callback_entered: false, pause_after_pump: false }
     }
     pub fn retirement_demands(&self,body:usize)->Result<RetirementDemand,semio_framework_value::ValueError>{
         let metadata=|bytes|RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
@@ -171,9 +173,11 @@ impl<PA: PluginApp> RuntimeLiveCleanupJob<PA> {
             let Some(mut turn) = MountedOwnerTurnV1::admit(instance_id, identity, phase, cell.mounted_policy, cx)? else { return Ok(PluginLifecycleStep::AwaitingInput { reason: "mounted maintenance retains its original scheduling authority" }); };
             let step = instance.app.mounted_owner_maintenance_step(&mut turn)?;
             if step.progress().unwrap_or_default() != turn.progress() || matches!(step, PluginLifecycleStep::Complete(_)) && !instance.app.maintenance_terminal_is_empty() { return Err(Fault::from("mounted maintenance receipt or terminal witness disagrees").into()); }
+            if instance.app.take_mounted_pending_effects_retry(instance_id) { cell.pending_effects.retain(); }
             Ok(step)
         })();
         cell.maintenance_pressure.store(instance.app.maintenance_under_pressure(), Ordering::Relaxed);
+        if let Ok(step) = &maintenance { cell.deferred_retirement.set_waiting(matches!(step, PluginLifecycleStep::Blocked { .. } | PluginLifecycleStep::AwaitingInput { .. })); }
         if let (Some(started_us), Some(finished_us)) = (maintenance_started_us, maintenance_started_us.and_then(|_| semio_framework_job::default_now_us())) {
             if finished_us.saturating_sub(started_us) >= 2_000 {
                 eprintln!("[TRACE] maintenance stage={} elapsed_us={} outcome={:?}", LAST_MAINTENANCE_STAGE.load(Ordering::Relaxed), finished_us - started_us, maintenance.as_ref().map(|_| ()).map_err(|failure| &failure.primary));
@@ -311,6 +315,11 @@ pub fn runtime_live_pass_budget_spent(cx: &semio_framework_job::StepContext<'_>)
     let stock = cx.retained_grant();
     cx.should_yield() || stock.maximum_items == 0 || stock.maximum_depth == 0
 }
+/// 🌫️ Whether a close job's empty reading was scheduling latency: the turn's deadline, fuel, item stock or depth stock was already spent by the other ladders of the turn (a booting replacement instance loads its document in the same turns), so the close ladder was never funded and the reading buys no stall debt. A step that held its full stock is still judged.
+#[doc(hidden)]
+pub fn runtime_close_job_starved(progress: Option<PluginLifecycleStep>, cx: &semio_framework_job::StepContext<'_>) -> bool {
+    runtime_cleanup_reading_is_starved(progress, runtime_live_pass_budget_spent(cx))
+}
 #[doc(hidden)]
 pub struct RuntimeCloseCleanupJob<PA: PluginApp> {
     pub state: Option<std::sync::Weak<RuntimeCloseWorkerState<PA>>>,
@@ -331,11 +340,17 @@ impl<PA: PluginApp> semio_plugin_job::reserved_job_outcomes::CleanupJob for Runt
         &mut self.publication
     }
 }
+/// 📈️ Retains the exact close receipt while only completion publishes a terminal outcome.
+#[doc(hidden)]
+pub fn runtime_close_record_step(step:PluginLifecycleStep,reading:&mut Option<PluginLifecycleStep>)->CleanupTurn{
+    *reading=Some(step);
+    match step{PluginLifecycleStep::Progress(_)=>CleanupTurn::Yield,PluginLifecycleStep::Complete(_)=>CleanupTurn::Complete,_=>unreachable!("close receipt requires progress or completion")}
+}
 impl<PA: PluginApp> RuntimeCloseCleanupJob<PA> {
     pub fn advance(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->CleanupTurn{
         let Self{state,progress,contended,..}=self;let Some(original)=state.as_ref()else{return CleanupTurn::Cancelled};
         let turn=match cx.with_original_native_weak_source(original,|state,cx|Ok(Self::advance_source(state,progress,contended,cx))){Ok(turn)=>turn,Err(original)=>CleanupTurn::OriginalFailure(original)};
-        if runtime_cleanup_reading_is_starved(*progress,cx.should_yield()){*contended=true}
+        if runtime_close_job_starved(*progress,cx){*contended=true}
         turn
     }
     pub fn advance_source(state:&RuntimeCloseWorkerState<PA>,outcome_progress:&mut Option<PluginLifecycleStep>,contended:&mut bool,cx:&mut semio_framework_job::StepContext<'_>)->CleanupTurn{
@@ -344,11 +359,11 @@ impl<PA: PluginApp> RuntimeCloseCleanupJob<PA> {
         runtime_close_phase(&state, 9);
         *outcome_progress = None;
         *contended = false;
-        if cx.retirement_should_yield() { return CleanupTurn::Yield; }
+        if cx.retirement_should_yield() {return CleanupTurn::Yield; }
         let cell_owner = match state.cell.try_lock() {
                 Ok(cell) => cell,
                 Err(std::sync::TryLockError::WouldBlock) => {
-                    *contended = true;
+*contended = true;
                     return CleanupTurn::Yield;
                 }
                 Err(std::sync::TryLockError::Poisoned(_)) => {
@@ -367,15 +382,23 @@ impl<PA: PluginApp> RuntimeCloseCleanupJob<PA> {
                 Err(std::sync::TryLockError::Poisoned(_))=>return CleanupTurn::Fault(b"plugin close result-page authority is poisoned"),
             };
             if !pages.terminal_is_empty(){
-                return match cx.with_retained_loan(state.mounted_policy.close,|cx|pages.close_original(cx)){
-                    Ok(step)=>{*outcome_progress=Some(PluginLifecycleStep::Progress(step.progress()));CleanupTurn::Yield},
+                let policy=state.mounted_policy.close;
+                let ceiling=cx.original_turn_ceiling().0;
+                let full=semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:policy.maximum_items.min(ceiling.maximum_items),maximum_copy_bytes:policy.maximum_copy_bytes.min(ceiling.maximum_copy_bytes),maximum_capacity_bytes:policy.maximum_capacity_bytes.min(ceiling.maximum_capacity_bytes),maximum_release_bytes:policy.maximum_release_bytes.min(ceiling.maximum_release_bytes),maximum_depth:policy.maximum_depth.min(ceiling.maximum_depth)};
+                return match cx.with_retained_loan(policy,|cx|{
+                    let grant=cx.retained_grant();
+                    let step=pages.close_original(cx)?;
+                    let starved=step.progress()==RetainedCloneProgress::default()&&pages.close_loan_starved(grant,full)?;
+                    Ok((step,starved))
+                }){
+                    Ok((step,starved))=>{*contended=starved;*outcome_progress=Some(PluginLifecycleStep::Progress(step.progress()));CleanupTurn::Yield},
                     Err(failure)=>CleanupTurn::OriginalFailure(failure),
                 }
             }
         }
         match runtime_drain_maintenance_source(cell,cx) {
             Ok(PluginLifecycleStep::Complete(progress)) if progress==RetainedCloneProgress::default() => {},
-            Ok(step) => { *outcome_progress=Some(step); return CleanupTurn::Yield },
+            Ok(step) => {*outcome_progress=Some(step); return CleanupTurn::Yield },
             Err(failure) => return CleanupTurn::OriginalFailure(failure),
         }
         {
@@ -435,10 +458,7 @@ impl<PA: PluginApp> RuntimeCloseCleanupJob<PA> {
         })();
         runtime_close_phase(&state, 13);
         let outcome = match progress {
-            Ok(progress @ PluginLifecycleStep::Progress(receipt)) => {
-                *outcome_progress = Some(progress);
-                CleanupTurn::Checkpoint(receipt.copied_items as u64)
-            }
+            Ok(progress @ PluginLifecycleStep::Progress(_)) => runtime_close_record_step(progress,outcome_progress),
             Ok(progress @ PluginLifecycleStep::Blocked { reason }) => {
                 runtime_close_pending_authority(reason);
                 *outcome_progress = Some(progress);
@@ -453,8 +473,7 @@ impl<PA: PluginApp> RuntimeCloseCleanupJob<PA> {
                 if !instance.app.close_terminal_is_empty()||!instance.surface_contexts.original_terminal_is_empty() {
                     return CleanupTurn::Fault(b"plugin close reported Complete without a terminal-empty app witness");
                 }
-                *outcome_progress = Some(progress);
-                CleanupTurn::Complete
+                runtime_close_record_step(progress,outcome_progress)
             }
             Err(error) => CleanupTurn::OriginalFailure(error.into()),
         };
@@ -609,6 +628,7 @@ pub fn plugin_begin_instance_close<PA: PluginApp + 'static>(runtime: &PluginRunt
         stall_since_us: AtomicU64::new(0),
         stall_credit_spent_us: AtomicU64::new(0),
         last_callback_elapsed_us: AtomicU64::new(0),
+        last_reading: std::sync::Mutex::new(String::from("none")),
         #[cfg(any(test, feature = "cleanup-probes"))]
         last_fault: std::sync::Mutex::new([0; 256]),
         #[cfg(any(test, feature = "cleanup-probes"))]

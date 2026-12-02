@@ -20,7 +20,7 @@
    }
   },
   {
-   "name": "a large unit above the grant on the 32 GB coordinator with free memory grows the grant (dwg_snapshot_objects, 4894 MB)",
+   "name": "a large unit above the grant on the 32 GB coordinator with free memory grows the grant (a unit needing 5635 MB)",
    "need": 5635,
    "grant": 1536,
    "local": {

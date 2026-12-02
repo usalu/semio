@@ -1,4 +1,5 @@
 import {spawn} from "node:child_process";
+import{normalizeCargoLaunchEnvironmentV1}from"../../../../🏃️process/🦀️cargo/🚪️launcher/🍎️sdk-environment/🟦️.ts";
 import {chmodSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {physicalSourceOriginV1,type PhysicalSourceModuleMetaV1} from "../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
@@ -86,7 +87,7 @@ export async function runBuildScriptV1(real:string,args:readonly string[],enviro
   digest=digestFileV1(real,stampDirectory);if(digest===null)throw Error("real");
   inner=environment.SEMIO_UNIT_CACHE_INNER?JSON.parse(environment.SEMIO_UNIT_CACHE_INNER) as string[]:["rustc"];
   roots=portableRootsV1({cwd,workspace,hints:[environment.CARGO_MANIFEST_DIR,environment.PWD],...toolRootsV1(environment)});
-  keyInput=buildRunKeyInputV1({toolchain:toolchainIdentityV1(root,inner,environment),identity:buildScriptIdentityV1(real,digest!),args,environment,laneRoot});
+  keyInput=buildRunKeyInputV1({toolchain:toolchainIdentityV1(root,inner,environment),identity:buildScriptIdentityV1(real,digest!),args,environment:normalizeCargoLaunchEnvironmentV1(environment),laneRoot});
   key=localKeyV1(keyInput,roots);
  }catch{const outcome=await runReal(real,args,environment,cwd,false);event("script-bypass",null,Date.now()-started,0,"unreadable-input");return outcome.status;}
  const lookup=(outcome:"local-hit"|"fleet-hit"|"miss"):void=>{

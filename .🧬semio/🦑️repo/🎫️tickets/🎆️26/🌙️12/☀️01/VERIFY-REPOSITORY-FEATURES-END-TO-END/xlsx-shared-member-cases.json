@@ -1,0 +1,151 @@
+{
+  "format": "xlsx-shared-member-one-pass-v1",
+  "group": "7",
+  "witnesses": [
+    {
+      "row": 1,
+      "col": 2,
+      "value": "F2|42"
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "value": "F3|"
+    }
+  ],
+  "cases": [
+    {
+      "id": "valid-out-of-order-and-foreign",
+      "events": [
+        {
+          "row": 1,
+          "col": 1,
+          "group": "7",
+          "value": "master",
+          "anchor": true
+        },
+        {
+          "row": 3,
+          "col": 1,
+          "group": "8",
+          "value": "ignored"
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "group": "7",
+          "value": "F3|"
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "group": "7",
+          "value": "F2|42"
+        }
+      ],
+      "result": "ok"
+    },
+    {
+      "id": "missing",
+      "events": [
+        {
+          "row": 1,
+          "col": 2,
+          "group": "7",
+          "value": "F2|42"
+        }
+      ],
+      "result": "missing"
+    },
+    {
+      "id": "unexpected",
+      "events": [
+        {
+          "row": 4,
+          "col": 1,
+          "group": "7",
+          "value": "F4|"
+        }
+      ],
+      "result": "unexpected"
+    },
+    {
+      "id": "duplicate",
+      "events": [
+        {
+          "row": 1,
+          "col": 2,
+          "group": "7",
+          "value": "F2|42"
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "group": "7",
+          "value": "F2|42"
+        }
+      ],
+      "result": "duplicate"
+    },
+    {
+      "id": "mismatched-value",
+      "events": [
+        {
+          "row": 1,
+          "col": 2,
+          "group": "7",
+          "value": "F2|43"
+        }
+      ],
+      "result": "value"
+    },
+    {
+      "id": "empty-formula-is-not-dependent",
+      "events": [
+        {
+          "row": 4,
+          "col": 1,
+          "group": "7",
+          "value": ""
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "group": "7",
+          "value": "F2|42"
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "group": "7",
+          "value": "F3|"
+        }
+      ],
+      "result": "ok"
+    },
+    {
+      "id": "no-index-is-ignored",
+      "events": [
+        {
+          "row": 5,
+          "col": 1,
+          "group": null,
+          "value": "x"
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "group": "7",
+          "value": "F3|"
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "group": "7",
+          "value": "F2|42"
+        }
+      ],
+      "result": "ok"
+    }
+  ]
+}

@@ -8,6 +8,26 @@ use semio_plugin_decl_views::{AppOperationContext,InteractionHoverState,PeerPres
 use semio_plugin_interaction::interaction_topology::empty_draft_references;
 use crate::{ArtifactEditor,ArtifactView,ArtifactViewer,ConfigView,Emit,EditorApp,InteractionView,ViewerApp};
 
+/// 🚫️ Preserves an authored refusal or supplies the framework notice for empty copy selections.
+fn copy_refusal(error: semio_framework::kernel::ClipboardError) -> Fault {
+    use semio_framework::kernel::ClipboardError as E;
+    match error {
+        E::EmptySelection => Fault::new(semio_framework::kernel::FaultOrigin::App, "clipboard.copy.empty-selection".to_string(), "nothing is selected to copy"),
+        E::Refused(fault) => fault,
+        other => Fault::from(other.to_string()),
+    }
+}
+
+/// 🫙️ The refusal of a paste that carries no readable fragment: the framework-declared `clipboard.paste.empty` (EN/DE notice in `FRAMEWORK_FAULT_NOTICE_LABELS`).
+fn paste_empty_refusal()->Fault{Fault::new(semio_framework::kernel::FaultOrigin::App,"clipboard.paste.empty".to_string(),"the clipboard holds nothing this editor can paste")}
+
+/// 🚧️ The refusal of a paste by its typed error: an incompatible media type is the framework-declared `clipboard.paste.incompatible`, an unreadable fragment `clipboard.paste.unreadable` (EN/DE notices in `FRAMEWORK_FAULT_NOTICE_LABELS`), any other error its own message.
+pub fn paste_refusal(error:semio_framework::kernel::ClipboardError)->Fault{use semio_framework::kernel::ClipboardError as E;match error{
+ E::IncompatibleMediaType(media_type)=>Fault::new(semio_framework::kernel::FaultOrigin::App,"clipboard.paste.incompatible".to_string(),format!("clipboard fragment media type {media_type:?} not accepted by this app")),
+ E::ParseFailed(message)=>Fault::new(semio_framework::kernel::FaultOrigin::App,"clipboard.paste.unreadable".to_string(),format!("clipboard fragment failed to parse: {message}")),
+ E::Refused(fault)=>fault,
+ other=>Fault::from(other.to_string())}}
+
 /// 📋️ Authors the clipboard outcome of one reserved `copy`, `cut` or `paste` request from the editor's own clipboard hooks.
 pub(crate) struct EditorClipboardWork<E:ArtifactEditor>{rejected:Option<ArtifactToolCompletionRejection<EditorApp<E>>>,retirement:RetainedCloneClose,completed:bool,closing:bool}
 impl<E:ArtifactEditor> Default for EditorClipboardWork<E>{fn default()->Self{Self{rejected:None,retirement:Default::default(),completed:false,closing:false}}}
@@ -19,17 +39,20 @@ impl<E:ArtifactEditor> EditorClipboardWork<E>{
   let document=ArtifactView::with_operation(request.snapshot.as_ref(),request.history.as_ref(),operation);
   match request.tool_id.as_str(){
    "paste"=>{
-    let Some(fragment)=args.as_ref().and_then(|args|args.get("fragment")).and_then(|value|ClipboardFragment::from_value(value.clone()).ok()) else{return Err(Fault::from("clipboard.paste.empty"))};
-    let Some(args)=args.as_ref() else{return Err(Fault::from("clipboard.paste.empty"))};
+    let Some(fragment)=args.as_ref().and_then(|args|args.get("fragment")).and_then(|value|ClipboardFragment::from_value(value.clone()).ok()) else{return Err(paste_empty_refusal())};
+    let Some(args)=args.as_ref() else{return Err(paste_empty_refusal())};
     let placement=PastePlacement::from_action_args(args).map_err(|error|Fault::from(error.to_string()))?;
     let config=ConfigView{snapshot:request.config.as_ref(),window:None};
-    E::paste_emit(&document,&config,&fragment,&placement).map_err(|error|Fault::from(error.to_string()))
+    let hover=InteractionHoverState::default();
+    let view=InteractionView::new(interaction.get(),&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
+    let placement=E::paste_placement(&document,&view,placement);
+    E::paste_emit(&document,&config,&fragment,&placement).map_err(paste_refusal)
    },
    tool=>{
     let config=ConfigView{snapshot:request.config.as_ref(),window:None};
     let hover=InteractionHoverState::default();
     let view=InteractionView::new(interaction.get(),&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
-    let fragment=E::copy_fragment(&document,&config,&view).map_err(|error|match error{semio_framework::kernel::ClipboardError::EmptySelection=>Fault::from("clipboard.copy.empty-selection"),other=>Fault::from(other.to_string())})?;
+    let fragment=E::copy_fragment(&document,&config,&view).map_err(copy_refusal)?;
     let mut emit=Emit::effect(Effect::ClipboardWrite{fragment});
     if tool=="cut"{let cut=E::cut_emit(&document,&config,&view);emit.artifact_mutations=cut.artifact_mutations;emit.config_mutations=cut.config_mutations}
     Ok(emit)
@@ -64,12 +87,12 @@ impl<E:ArtifactEditor> semio_plugin_decl_app::tool_contract::ArtifactReservedWor
  fn terminal_is_empty(&self)->bool{self.closing&&self.rejected.is_none()&&self.retirement.is_empty()}
 }
 
-/// 📋️ The viewer's copy outcome over its document, config and interaction selection: nothing when it declares no clipboard media type, the `clipboard.copy.empty-selection` fault when nothing is selected, else exactly one clipboard write and never a document mutation.
+/// 📋️ The viewer's copy outcome over its document, config and interaction selection: nothing when it declares no clipboard media type, the framework-declared `clipboard.copy.empty-selection` refusal when nothing is selected, else exactly one clipboard write and never a document mutation.
 pub fn viewer_copy_emit<V:ArtifactViewer>(document:&ArtifactView<'_,V::Snapshot>,config:&ConfigView<'_,V::Config>,interaction:&semio_os_kernel::InteractionState)->Result<Emit<V::Mutation,V::ConfigMutation,semio_plugin_decl_views::NoDraftMutation>,Fault>{
  if V::clipboard_media_type().is_none(){return Ok(Emit::default())}
  let hover=InteractionHoverState::default();
  let view=InteractionView::new(interaction,&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
- let fragment=V::copy_fragment(document,config,&view).map_err(|error|match error{semio_framework::kernel::ClipboardError::EmptySelection=>Fault::from("clipboard.copy.empty-selection"),other=>Fault::from(other.to_string())})?;
+ let fragment=V::copy_fragment(document,config,&view).map_err(copy_refusal)?;
  Ok(Emit::effect(Effect::ClipboardWrite{fragment}))
 }
 

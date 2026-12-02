@@ -122,6 +122,23 @@ pub enum DurableOwnedGroupDecisionError {
     Preparation(semio_framework_value::ValueError),
 }
 
+impl semio_framework_value::retirement::RetireOwned for DurableOwnedGroupDecisionError {
+    type RetirementCursor = <String as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
+
+    fn retirement_seed(self) -> Self::RetirementCursor {
+        use semio_framework_value::retirement::RetireOwned;
+        match self {
+            Self::Codec(message) => message.retirement_seed(),
+            Self::Retirement(error) => error.retirement_seed(),
+            #[cfg(feature = "durable-group-testing")]
+            Self::Preparation(error) => error.retirement_seed(),
+            _ => String::new().retirement_seed(),
+        }
+    }
+
+    fn controlled_retirement_supported() -> bool { true }
+}
+
 impl std::fmt::Display for DurableOwnedGroupDecisionError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

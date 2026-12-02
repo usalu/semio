@@ -225,48 +225,12 @@ where
                     Ok(items) if items > grant.maximum_items => Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "preparation item requirement exceeds the original turn ceiling").into()),
                     Ok(items) => {
                         let preparation_grant = ArtifactStoreOneItemGrant { maximum_items: items, ..grant };
-                        let mut combined = RetainedCloneProgress::default();
-                        let mut last_span = 0usize;
-                        let mut produced = None;
-                        let mut work = 0u64;
                         let call_effects_before = receiving.actual_work();
-                        let mut failure = None;
-                        for _ in 0..4096 {
-                            if produced.is_some() && (combined.copied_bytes.saturating_add(last_span.max(64)) > grant.maximum_copy_bytes || combined.retained_capacity_bytes.saturating_add(last_span) > grant.maximum_capacity_bytes) { break; }
-                            let cursor_before = owner.checkpoint().cursor;
-                            let advanced = match owner.advance_with_turn_ceiling(body, preparation_grant, turn_ceiling, receiving) {
-                                Err(error) => { failure = Some(error); break; }
-                                Ok(step) => step,
-                            };
-                            work = work.saturating_add(owner.last_turn_work());
-                            let ready = match validate_original_preparation_step(advanced, preparation_grant, owner.prepared().is_some()) {
-                                Err(error) => { failure = Some(error.into()); break; }
-                                Ok(step) => step,
-                            };
-                            let prepared = matches!(ready, ArtifactStoreOneItemPreparationStep::Prepared(_, _));
-                            match ready {
-                                ArtifactStoreOneItemPreparationStep::Blocked => break,
-                                ArtifactStoreOneItemPreparationStep::Progress(checkpoint, ownership) | ArtifactStoreOneItemPreparationStep::Prepared(checkpoint, ownership) => {
-                                    if ownership == RetainedCloneProgress::default() && owner.checkpoint().cursor == cursor_before { break; }
-                                    let mut aggregate = RetainedCloneProgress { copied_items: usize::from(combined.copied_items.saturating_add(ownership.copied_items) > 0), copied_bytes: combined.copied_bytes.saturating_add(ownership.copied_bytes), retained_capacity_bytes: combined.retained_capacity_bytes.saturating_add(ownership.retained_capacity_bytes), released_bytes: combined.released_bytes.saturating_add(ownership.released_bytes) };
-                                    if !aggregate.fits(grant.retained_grant()) {
-                                        aggregate.copied_items = 1;
-                                        aggregate.copied_bytes = aggregate.copied_bytes.min(grant.maximum_copy_bytes);
-                                        aggregate.retained_capacity_bytes = aggregate.retained_capacity_bytes.min(grant.maximum_capacity_bytes);
-                                        aggregate.released_bytes = aggregate.released_bytes.min(grant.maximum_release_bytes);
-                                    }
-                                    combined = aggregate;
-                                    last_span = ownership.copied_bytes.max(ownership.retained_capacity_bytes).max(64);
-                                    produced = Some(if prepared { ArtifactStoreOneItemPreparationStep::Prepared(checkpoint, combined) } else { ArtifactStoreOneItemPreparationStep::Progress(checkpoint, combined) });
-                                    if prepared || owner.prepared().is_some() { break; }
-                                }
-                            }
-                        }
-                        publication.turn_work = work.max(u64::try_from(receiving.actual_work().saturating_sub(call_effects_before)).unwrap_or(u64::MAX));
-                        match failure {
-                            Some(error) => Err(error),
-                            None => Ok(produced.unwrap_or(ArtifactStoreOneItemPreparationStep::Blocked)),
-                        }
+                        let result=owner.advance_with_turn_ceiling(body, preparation_grant, turn_ceiling, receiving);
+                        let reported=owner.last_turn_work();
+                        let observed=u64::try_from(receiving.actual_work().saturating_sub(call_effects_before)).unwrap_or(u64::MAX);
+                        publication.turn_work=reported.max(observed);
+                        result.and_then(|step|validate_original_preparation_step(step,preparation_grant,owner.prepared().is_some()).map_err(Into::into))
                     }
                     Err(error) => Err(error.into()),
                 };
@@ -290,7 +254,8 @@ where
             let envelope=&mut **store.log.envelope;
             if let Some(edit_id) = envelope.open_transaction.as_ref().filter(|open|publication.transaction.as_ref().is_some_and(|transaction|open.transaction.id==transaction.id)&&store.log.applied_edit_ids.last()==Some(&open.edit_id)).map(|open|open.edit_id.as_str()) {
                 let existing = envelope.vcs.edits.iter_mut().find(|edit| edit.id == edit_id).ok_or_else(|| VcsError::ValidationFailed("batched cursor preparation lost its open edit".into()))?;
-                let capacity = existing.inverse.len().checked_add(stage.edit.as_ref().expect("live staged edit owner").inverse.len()).ok_or_else(|| VcsError::ValidationFailed("batched inverse capacity overflow".into()))?;
+                let inverse_count = existing.inverse.len().checked_add(stage.edit.as_ref().expect("live staged edit owner").inverse.len()).ok_or_else(|| VcsError::ValidationFailed("batched inverse capacity overflow".into()))?;
+                let capacity = existing.inverse.whole_page_extent(inverse_count);
                 if let Some(bytes) = existing.inverse.next_capacity_allocation_bytes(capacity).map_err(|error| VcsError::ValidationFailed(error.reason.into()))? {
                     let depth=existing.inverse.next_reserve_depth_demand().map_err(|error|VcsError::ValidationFailed(error.reason.into()))?;
                     if bytes>grant.maximum_capacity_bytes||grant.maximum_depth<depth{return Ok(blocked_here());}
@@ -376,7 +341,6 @@ where
                 if store.log.envelope.edit_messages.get_by_id(identity).is_some()&&staged.diagnostics.displaced.is_none(){let receipt=staged.diagnostics.admit_displaced(grant.retained_grant()).map_err(refusal)?;return Ok(if receipt==RetainedCloneProgress::default(){ArtifactStoreOneItemAdvance::Blocked}else{ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),receipt)});}
                 let copy=ArtifactStoreDiagnosticStage::transfer_copy_demand();if grant.maximum_copy_bytes<copy{return Ok(blocked_here());}
             }
-            if staged.diagnostics.prepared(){eprintln!("[TRACE] batch gate messages={} policy={:?}",staged.diagnostics.original_messages().len(),store.log.merge_policy);if let Some(refusal)=semio_os_store_one_item_publication::diagnostics::policy_rejection(store.log.merge_policy,staged.diagnostics.original_messages()){return Err(refusal)}}
             if let Some(edit_id) = batch_amend_target(store, publication.transaction.as_ref()) {
                 let stage = publication.take_stage().ok_or_else(|| VcsError::ValidationFailed("batched publication lost its staged edit at atomic transfer".into()))?;
                 let ArtifactStoreBatchStage { edit, post, next_clock, local_actor: _, unit_flags, mut diagnostics, .. } = *stage;
@@ -511,7 +475,7 @@ where
     use semio_framework_value::retained_clone::{RetainedCloneStep, RetainedCloneProgress};
     let Some(current) = owner.as_mut() else { return Ok(RetainedCloneStep::Complete(Default::default())); };
     if current.pending_receiving_recovery().is_some(){
-        let turn=receiving.with_retirement(grant.retained_grant(),|original|Ok::<_,semio_framework_value::OriginalReceivingPrimary>(current.finish_receiving_recovery(original)))?;
+        let turn=receiving.with_retirement(grant.retained_grant(),|original|Ok::<_,semio_framework_value::OriginalReceivingPrimary>(current.finish_receiving_recovery(grant.maximum_copy_bytes,original)))?;
         return turn.result.map(RetainedCloneStep::Progress);
     }
     if !current.terminal_is_empty() {

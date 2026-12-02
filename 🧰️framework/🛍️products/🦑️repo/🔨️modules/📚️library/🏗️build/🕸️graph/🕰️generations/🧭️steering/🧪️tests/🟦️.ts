@@ -5,7 +5,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import Ajv from"ajv";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
-import{clearSteeringV1,freshPriorityV1,orderOwnersV1,readPendingV1,readPriorityV1,steeringPathsV1,writePendingV1,writePriorityV1}from"../🟨️.mjs";
+import{clearSteeringV1,clearWidthV1,freshPriorityV1,orderOwnersV1,readPendingV1,readPriorityV1,readWidthV1,steeringPathsV1,writePendingV1,writePriorityV1,writeWidthV1}from"../🟨️.mjs";
 
 const made:string[]=[],temp=()=>{const path=mkdtempSync(join(tmpdir(),"steer-"));made.push(path);return path;};
 afterAll(()=>{for(const path of made)rmSync(path,{recursive:true,force:true});});
@@ -62,4 +62,19 @@ test("the priority projects the plan does not list as dirty are the fresh ones t
  offered.add("a");offered.add("c");
  expect(freshPriorityV1(env,offered)).toEqual(["d"]);
  expect(freshPriorityV1({},offered)).toEqual([]);
+});
+
+test("the width file is replaced atomically, read back while fresh, ignored when old, damaged or not valid, and removed alone by a read that ends",()=>{
+ const directory=temp(),env=environment(directory),ttl=schema.definitions.WidthRule.const.ttlMilliseconds;
+ expect(readWidthV1(env)).toBeUndefined();expect(readWidthV1({})).toBeUndefined();
+ writeWidthV1(directory,{workers:3.9,hold:true,code:"swap-danger"},1000);
+ expect(readWidthV1(env,1000+ttl-1)).toEqual({atMs:1000,workers:3,hold:true,code:"swap-danger"});
+ expect(new Ajv({strict:false}).compile(schema.definitions.Width)(JSON.parse(readFileSync(steeringPathsV1(env)!.width,"utf8")))).toBe(true);
+ expect(readWidthV1(env,1000+ttl),"a server that stopped writing does not keep the read narrow").toBeUndefined();expect(readWidthV1(env,999),"a width from the future is not trusted").toBeUndefined();
+ writeWidthV1(directory,{workers:0,hold:false,code:"calm"},2000);expect(readWidthV1(env,2000)?.workers,"never below one worker").toBe(1);
+ writeFileSync(steeringPathsV1(env)!.width,JSON.stringify({version:1,atMs:2000,workers:2,hold:false,code:"nonsense"}));expect(readWidthV1(env,2000)).toBeUndefined();
+ writeFileSync(steeringPathsV1(env)!.width,"{");expect(readWidthV1(env,2000)).toBeUndefined();
+ writePriorityV1(directory,["a"],5);writeWidthV1(directory,{workers:2,hold:false,code:"calm"},3000);clearWidthV1(directory);
+ expect(readWidthV1(env,3000)).toBeUndefined();expect(readPriorityV1(env)?.projects).toEqual(["a"]);
+ writeWidthV1(directory,{workers:2,hold:false,code:"calm"},3000);clearSteeringV1(directory);expect(readWidthV1(env,3000)).toBeUndefined();expect(readPriorityV1(env)).toBeUndefined();
 });

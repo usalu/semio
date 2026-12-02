@@ -72,7 +72,8 @@ impl<S:NativeReceive<RecordValue>> OriginalRecordMemberSnapshotOpen<S>{
   if let Err(error)=result{self.diagnostic.get_or_insert(MemberOpenDiagnostic::Decode);let original=OriginalTurnFailure::from(error.with_retained_progress(p));return Err(OriginalTurnFailure{receipt_refusal,context_refusal:None,..original})}
   if let Some(error)=receipt_refusal{self.diagnostic.get_or_insert(MemberOpenDiagnostic::Capacity);let original=OriginalTurnFailure::from(invalid().with_retained_progress(p));return Err(OriginalTurnFailure{receipt_refusal:Some(error),context_refusal:None,..original})}
   if let Some(d)=self.diagnostic{return Ok(MemberSnapshotOpenStep::Rejected(d))}
-  if p.copied_items>0{self.turns=self.turns.saturating_add(1);}if self.phase==Phase::Ready{return Ok(MemberSnapshotOpenStep::Ready)}
+  if p.copied_items>0{self.turns=self.turns.saturating_add(1);}
+  if self.phase==Phase::Ready{return Ok(MemberSnapshotOpenStep::Ready)}
   Ok(MemberSnapshotOpenStep::Pending(MemberSnapshotOpenProgress{opening:MemberOpenProgress{phase:MemberOpenPhase::Snapshot,completed:self.turns,total:0},retained_progress:p}))
  }
  fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
@@ -136,15 +137,18 @@ impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+
    let funded=available.maximum_items>0&&available.maximum_copy_bytes>0&&available.maximum_depth>0&&work>0;
    if (!resuming&&(grant.restricted_by(available)!=grant||units>work))||(resuming&&!funded)
      ||grant.maximum_items<receiver.minimum_advance_items(grant.maximum_copy_bytes,units)?
-   {return Ok::<_,ValueError>(None)}
+   {
+    return Ok::<_,ValueError>(None)}
    let poll=match native.source_witness(){
     Ok(witness)=>receiver.advance(native,witness,grant.maximum_copy_bytes,units,grant),
     Err(error)=>semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}),
    };
    Ok(Some((poll,(grant,units))))
-  })? else{return Ok(Default::default())};
+  })? else{
+   return Ok(Default::default())};
   let Some((poll,issued))=issued_turn? else{return Ok(Default::default())};
-  let turn=match poll{semio_framework_value::RetainedWorkPoll::Pending{work}=>{self.receive_request=Some(issued);cx.consume_fuel(spent(work));return Ok(Default::default())},semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn};
+  let turn=match poll{semio_framework_value::RetainedWorkPoll::Pending{work}=>{
+   self.receive_request=Some(issued);cx.consume_fuel(spent(work));return Ok(Default::default())},semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn};
   let pending=receiver.advance_pending();
   self.receive_request=pending.then_some(issued);
   cx.consume_fuel(spent(turn.work));let p=turn.result.map_err(flat)?.progress();
@@ -222,15 +226,12 @@ impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+
   Ok(Self{projection:Default::default(),request:ManuallyDrop::new(Some(request)),parser:ManuallyDrop::new(None),record:ManuallyDrop::new(None),source:ManuallyDrop::new(None),admission:ManuallyDrop::new(None),receiving:ManuallyDrop::new(None),snapshot:ManuallyDrop::new(None),snapshot_close:None,record_close:None,phase:Phase::Frame,envelope_offset:0,payload_start:None,last:Default::default(),diagnostic:None,closing:false,terminal:false,turns:0,receive_request:None})
  }
  fn step(&mut self,cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<MemberSnapshotOpenStep,OriginalTurnFailure>{
-  let ph=self.phase;let w0=cx.original_work_units_spent();let r0=cx.retained_progress();
-  let out=(||->Result<MemberSnapshotOpenStep,OriginalTurnFailure>{
+  let label=match self.phase{Phase::Frame|Phase::Envelope=>"member-open.snapshot.frame",Phase::Parse|Phase::TakeRecord=>"member-open.snapshot.parse",Phase::IssueOriginal|Phase::StartReceiving=>"member-open.snapshot.source",Phase::Receive|Phase::TakeSnapshot=>"member-open.snapshot.receive",Phase::CloseReceiving|Phase::CloseParser=>"member-open.snapshot.retire",Phase::Ready=>"member-open.snapshot.ready"};if cx.stage()!=label{cx.set_stage(label);}
   self.last=Default::default();let start=cx.retained_progress();if self.closing||self.terminal{return Ok(MemberSnapshotOpenStep::Rejected(MemberOpenDiagnostic::Stale))}if let Some(d)=self.diagnostic{return Ok(MemberSnapshotOpenStep::Rejected(d))}
   if let Err(d)=self.request.as_ref().expect("original open request").check_step_authority(cx){self.diagnostic=Some(d);return Ok(MemberSnapshotOpenStep::Rejected(d))}
   let mut g=grant.restricted_by(cx.retained_grant());
   if self.phase!=Phase::Receive{g.maximum_items=g.maximum_items.min(1);}
   if cx.should_yield(){return self.publish(cx,start,Ok(Default::default()))}let result=self.advance_original(cx,g);self.publish(cx,start,result)
-  })();
-  out
  }
  fn take_ready(&mut self,cx:&mut StepContext<'_>)->Result<Option<(S,MemberOpenRequest)>,OriginalTurnFailure>{
   if self.phase!=Phase::Ready||self.closing||self.terminal||self.diagnostic.is_some(){return Ok(None)}

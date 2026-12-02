@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["allowance", "priorWork", "turns"],
+  "properties": {
+    "allowance": { "type": "integer", "minimum": 1 },
+    "priorWork": { "type": "integer", "minimum": 1 },
+    "turns": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["quote", "committed", "accepted", "total"],
+        "properties": {
+          "quote": { "type": "integer", "minimum": 1 },
+          "committed": { "type": "integer", "minimum": 0 },
+          "accepted": { "type": "boolean" },
+          "total": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}

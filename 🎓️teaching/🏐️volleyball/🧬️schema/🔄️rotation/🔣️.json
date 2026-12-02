@@ -1,0 +1,172 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.volleyball.rotation/v1",
+  "title": "Volleyball Rotation Systems",
+  "description": "A rotation system: roles, rotation order, and for every rotation the legal start formation of the receiving team and our free serving formation plus the role-based switch targets after contact. Frame (shared with semio.volleyball.court/v1): metres, origin at the court centre on the floor, x toward the OPPONENT side (net at x = 0, our half x in [-length/2, 0]), y up, z to the right of a player on our side facing the net; points are foot positions on the floor, stored as {x, z}. FIVB 2025-2028 rule 7.4: only the RECEIVING team must stand in rotational order at the service hit (feet decide); the serving team is free and only has to stay inside its half, the server behind the end line. Zones 1 to 6 are the FIVB numbering seen facing the net: front 4 (left, z < 0), 3, 2 (right, z > 0); back 5, 6, 1. Rotation Sk is named by the zone k of the setter; a side-out moves every player one zone clockwise (2 to 1, 1 to 6, 6 to 5, 5 to 4, 4 to 3, 3 to 2), so S1 is followed by S6.",
+  "type": "object",
+  "required": ["schema", "sources", "system"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "semio.volleyball.rotation/v1" },
+    "sources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Source" } },
+    "system": { "$ref": "#/$defs/System" }
+  },
+  "$defs": {
+    "Slug": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "Text": {
+      "type": "object",
+      "required": ["en", "de"],
+      "additionalProperties": false,
+      "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+    },
+    "Source": {
+      "type": "object",
+      "required": ["id", "title", "publisher", "year"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "title": { "$ref": "#/$defs/Text" },
+        "publisher": { "type": "string", "minLength": 1 },
+        "year": { "type": "integer", "minimum": 1980, "maximum": 2100 },
+        "edition": { "type": "string" },
+        "url": { "type": "string", "format": "uri" }
+      }
+    },
+    "RoleId": { "enum": ["S", "OPP", "OH1", "OH2", "MB1", "MB2", "L", "P1", "P2"] },
+    "RoleKind": { "enum": ["setter", "opposite", "outside", "middle", "libero", "player"] },
+    "Phase": { "enum": ["receive", "serve", "base-defense", "attack", "transition"] },
+    "Point": {
+      "type": "object",
+      "required": ["x", "z"],
+      "additionalProperties": false,
+      "properties": { "x": { "type": "number", "maximum": 0 }, "z": { "type": "number" } }
+    },
+    "Role": {
+      "type": "object",
+      "required": ["id", "kind", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/RoleId" },
+        "kind": { "$ref": "#/$defs/RoleKind" },
+        "name": { "$ref": "#/$defs/Text" },
+        "job": { "$ref": "#/$defs/Text" }
+      }
+    },
+    "Formation": {
+      "description": "One foot position per role on the court; a missing role is off the court (the libero for a front-row middle blocker).",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/RoleId" },
+      "additionalProperties": { "$ref": "#/$defs/Point" }
+    },
+    "WhyByRole": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/RoleId" },
+      "additionalProperties": { "$ref": "#/$defs/Text" }
+    },
+    "Slot": {
+      "description": "A role-based switch target: where a role of this kind goes in this row for one phase, what the job is called and why.",
+      "type": "object",
+      "required": ["at", "name", "why"],
+      "additionalProperties": false,
+      "properties": {
+        "at": { "$ref": "#/$defs/Point" },
+        "name": { "$ref": "#/$defs/Text" },
+        "why": { "$ref": "#/$defs/Text" }
+      }
+    },
+    "Rotation": {
+      "type": "object",
+      "required": ["id", "name", "receive", "serve", "why"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "name": { "type": "string", "pattern": "^(?:S[1-6]|P[12])$" },
+        "lineup": {
+          "description": "Role per zone before the libero swap, keyed by zone number.",
+          "type": "object",
+          "required": ["1", "2", "3", "4", "5", "6"],
+          "additionalProperties": false,
+          "patternProperties": { "^[1-6]$": { "$ref": "#/$defs/RoleId" } }
+        },
+        "receive": { "$ref": "#/$defs/Formation" },
+        "serve": { "$ref": "#/$defs/Formation" },
+        "why": {
+          "type": "object",
+          "required": ["receive", "serve"],
+          "additionalProperties": false,
+          "properties": { "receive": { "$ref": "#/$defs/WhyByRole" }, "serve": { "$ref": "#/$defs/WhyByRole" } }
+        }
+      }
+    },
+    "Switches": {
+      "description": "Role-based targets after contact: phase, then `<kind>-<row>`, e.g. `setter-front` or `libero-back`.",
+      "type": "object",
+      "required": ["base-defense", "attack", "transition"],
+      "additionalProperties": false,
+      "properties": {
+        "base-defense": { "$ref": "#/$defs/SlotMap" },
+        "attack": { "$ref": "#/$defs/SlotMap" },
+        "transition": { "$ref": "#/$defs/SlotMap" }
+      }
+    },
+    "SlotMap": {
+      "type": "object",
+      "propertyNames": { "pattern": "^(?:setter|opposite|outside|middle|libero|server|blocker|defender|hitter|passer|receiver)(?:-(?:front|back))?$" },
+      "additionalProperties": { "$ref": "#/$defs/Slot" }
+    },
+    "Signal": {
+      "type": "object",
+      "required": ["id", "gesture", "meaning"],
+      "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/Slug" }, "gesture": { "$ref": "#/$defs/Text" }, "meaning": { "$ref": "#/$defs/Text" } }
+    },
+    "System": {
+      "type": "object",
+      "required": ["id", "discipline", "court", "title", "summary", "roles", "rotations", "switches", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "enum": ["5-1", "beach-2"] },
+        "discipline": { "enum": ["indoor", "beach"] },
+        "court": { "enum": ["indoor", "beach"] },
+        "title": { "$ref": "#/$defs/Text" },
+        "summary": { "$ref": "#/$defs/Text" },
+        "roles": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/Role" } },
+        "zoneOrder": {
+          "description": "Role of zone (k + i) in rotation Sk, for i = 0..5, wrapping 6 to 1: setter, outside 1, middle 1, opposite, outside 2, middle 2.",
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/RoleId" }
+        },
+        "libero": {
+          "type": "object",
+          "required": ["role", "replaces", "rows"],
+          "additionalProperties": false,
+          "properties": {
+            "role": { "const": "L" },
+            "replaces": { "type": "array", "items": { "$ref": "#/$defs/RoleId" } },
+            "rows": { "const": ["back"] },
+            "serves": { "type": "boolean" }
+          }
+        },
+        "rotations": { "type": "array", "minItems": 2, "maxItems": 6, "items": { "$ref": "#/$defs/Rotation" } },
+        "switches": { "$ref": "#/$defs/Switches" },
+        "sideSwitch": {
+          "type": "object",
+          "required": ["everyPointsSets1And2", "everyPointsDecidingSet"],
+          "additionalProperties": false,
+          "properties": { "everyPointsSets1And2": { "type": "integer" }, "everyPointsDecidingSet": { "type": "integer" } }
+        },
+        "signals": { "type": "array", "items": { "$ref": "#/$defs/Signal" } },
+        "sources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Slug" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "discipline": { "const": "indoor" } } },
+          "then": { "required": ["zoneOrder", "libero"], "properties": { "roles": { "minItems": 7, "maxItems": 7 }, "rotations": { "minItems": 6, "maxItems": 6 } } },
+          "else": { "required": ["sideSwitch", "signals"], "properties": { "roles": { "minItems": 2, "maxItems": 2 }, "rotations": { "minItems": 2, "maxItems": 2 } } }
+        }
+      ]
+    }
+  }
+}

@@ -2,9 +2,23 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "required": ["code", "cases"],
+  "required": ["code", "cases", "retirement"],
   "properties": {
     "code": { "const": "plugin-ui.intake-rejected" },
+    "retirement": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["active", "failure", "recorded"],
+        "properties": {
+          "active": { "type": "boolean" },
+          "failure": { "type": "string" },
+          "recorded": { "type": "boolean" }
+        }
+      }
+    },
     "cases": {
       "type": "array",
       "minItems": 1,

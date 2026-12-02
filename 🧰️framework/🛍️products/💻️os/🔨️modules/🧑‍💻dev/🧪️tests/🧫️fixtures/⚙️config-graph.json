@@ -2,6 +2,8 @@
   "reason": "Vite loads the semantic configuration owner with --configLoader native, so every module the config statically imports is parsed on every boot AND watched: one edit anywhere in the graph restarts the dev server. These bounds keep the graph config-shaped. The heavy build owners (lazy build-owners module, activation runtime, cargo process runner) load at config-resolve and server-configure time through opaque dynamic imports and stay outside this graph.",
   "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts",
   "deny": [
+    "🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript/🌐️published-page/🟦️.ts",
+    "🧰️framework/🔨️modules/🖼️assets/🌐️published-page/🟦️.ts",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📜️script.ts",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/⚖️fixed-contract-resolution/🟦️.ts",
@@ -106,6 +108,7 @@
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🟦️.ts"
   ],
   "require": [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/📋️data/🟦️.ts",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🟦️.ts",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/📇️bootstrap-folder-mirror/🟦️.ts",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🔀️stream-mux-server/🟦️.ts",

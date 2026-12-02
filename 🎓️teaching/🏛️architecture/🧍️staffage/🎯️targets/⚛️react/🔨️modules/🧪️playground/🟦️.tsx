@@ -13,8 +13,9 @@
  * @see ./🧊️model/🟦️.tsx — the 3D playground
  * @see ../📍️placed/🟦️.tsx — the figure on a ground line
  */
+import { DrawingScaleField } from "../🎛️viewer/📐️scale/🟦️.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { CSS_PX_PER_MM, SCALE_PRESETS, VIEWS, formatNumber, mmPerMetre } from "@teaching/staffage";
+import { CSS_PX_PER_MM, VIEWS, formatNumber, mmPerMetre } from "@teaching/staffage";
 import type { Asset, PlanarViewpoint, Styling, View } from "@teaching/staffage";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
@@ -254,8 +255,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
             <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("playground.settings")}</summary>
             <Note>{t("playground.lede")}</Note>
             <Bar below="never" wrap>
-              <Segmented inline label={t("playground.scale")} value={(SCALE_PRESETS as readonly number[]).includes(pg.scale) ? pg.scale : null} onChange={(scale) => config({ scale })} options={SCALE_PRESETS.map((scale) => ({ value: scale as number, label: `1:${scale}` }))} />
-              <NumberField label={t("playground.scaleCustom")} value={pg.scale} min={1} max={100000} step={1} onChange={(scale) => scale !== null && scale >= 1 && config({ scale })} className="lg:max-w-40" />
+              <DrawingScaleField inline scale={pg.scale} onChange={(scale) => config({ scale })} />
               {tab === "section" ? <ViewpointSelector inline value={pg.viewpoint} language={language} choices={SECTION_VIEWPOINTS} onChange={(choice) => isViewpoint(choice) && (SECTION_VIEWPOINTS as readonly string[]).includes(choice) && config({ viewpoint: choice as SectionViewpoint })} /> : null}
               <SelectField label={t("playground.view")} value={pg.view} onChange={(next: View) => config({ view: next })} options={VIEWS.map((v) => ({ value: v, label: t(`playground.view.${v}`) }))} />
               {tab === "model" ? (

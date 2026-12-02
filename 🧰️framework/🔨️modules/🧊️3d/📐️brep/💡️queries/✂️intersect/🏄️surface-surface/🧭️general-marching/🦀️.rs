@@ -274,6 +274,29 @@ fn march_direction(a: &Surface, dom_a: ((f64, f64), (f64, f64)), b: &Surface, do
             || out_of_domain(nub, dom_b.0 .0, dom_b.0 .1, b.is_u_periodic(), tol)
             || out_of_domain(nvb, dom_b.1 .0, dom_b.1 .1, b.is_v_periodic(), tol)
         {
+            let outside = |g: &[f64; 4]| {
+                out_of_domain(g[0], dom_a.0 .0, dom_a.0 .1, a.is_u_periodic(), 0.0)
+                    || out_of_domain(g[1], dom_a.1 .0, dom_a.1 .1, a.is_v_periodic(), 0.0)
+                    || out_of_domain(g[2], dom_b.0 .0, dom_b.0 .1, b.is_u_periodic(), 0.0)
+                    || out_of_domain(g[3], dom_b.1 .0, dom_b.1 .1, b.is_v_periodic(), 0.0)
+            };
+            let (mut low, mut high, mut border) = (0.0, h, None);
+            for _ in 0..40 {
+                let middle = 0.5 * (low + high);
+                match correct_step(a, b, (ua, va, ub, vb), tangent, middle, tol) {
+                    Some(guess) if !outside(&guess) => {
+                        low = middle;
+                        border = Some(guess);
+                    }
+                    _ => high = middle,
+                }
+            }
+            if let Some([bua, bva, bub, bvb]) = border {
+                let pt = a.eval(bua, bva);
+                if out.last().map_or(start.0, |sample| sample.0).distance(pt) > tol * 20.0 {
+                    out.push((pt, bua, bva, bub, bvb));
+                }
+            }
             break;
         }
         let before = out.last().map_or(start.0, |sample| sample.0);
@@ -292,6 +315,27 @@ fn march_direction(a: &Surface, dom_a: ((f64, f64), (f64, f64)), b: &Surface, do
         h = (h * (TARGET_TURN / turn.max(1e-9)).clamp(0.5, 1.25)).clamp(h_min, h_max);
     }
     out
+}
+
+/// 🏄 One predictor-corrector step of length `h` along `tangent` from the surface parameters `(ua, va, ub, vb)`, Newton-corrected back onto `S_a = S_b`: `None` when the corrector does not converge.
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn correct_step(a: &Surface, b: &Surface, (ua, va, ub, vb): (f64, f64, f64, f64), tangent: Vec3, h: f64, tol: f64) -> Option<[f64; 4]> {
+    let (da, db) = (a.derivatives(ua, va), b.derivatives(ub, vb));
+    let (dua, dva) = tangent_step_predict(da.du, da.dv, tangent * h);
+    let (dub, dvb) = tangent_step_predict(db.du, db.dv, tangent * h);
+    let mut guess = [ua + dua, va + dva, ub + dub, vb + dvb];
+    for _ in 0..8 {
+        let (da2, db2) = (a.derivatives(guess[0], guess[1]), b.derivatives(guess[2], guess[3]));
+        let r = da2.point - db2.point;
+        if r.norm() <= tol * 1e-3 {
+            return Some(guess);
+        }
+        let delta = newton_step([da2.du, da2.dv, -db2.du, -db2.dv], r, 1e-8);
+        for (g, d) in guess.iter_mut().zip(delta) {
+            *g += d;
+        }
+    }
+    None
 }
 
 /// 🏄 Distance from `point` to the segment `a`–`b`.

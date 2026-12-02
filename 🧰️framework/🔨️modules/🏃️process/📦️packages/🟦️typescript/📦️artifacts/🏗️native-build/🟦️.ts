@@ -9,8 +9,8 @@ export type { CargoLockPortV1, CargoLockRequestV1, CargoLockRunV1, CargoLockLang
 export { cargoLockRootsV1, projectCargoLockClosureV1, projectCargoManifestV1 } from "../../../../🦀️cargo-workspace/🔒️lock/📐️closure/🟦️.ts";
 export { cargoResolverLockPathV1 } from "../../../../📦️artifacts/🏗️native-build/🎯️recipe/🔒️resolver-lock/🟦️.ts";
 
-export { withCargoArtifactPlanV1 } from "../../../../📦️artifacts/🏗️native-build/🟦️.ts";
-export type { CargoArtifactPlanV1 } from "../../../../📦️artifacts/🏗️native-build/🟦️.ts";
+export { recheckCargoLiveOriginV1, withCargoArtifactPlanV1 } from "../../../../📦️artifacts/🏗️native-build/🟦️.ts";
+export type { CargoArtifactPlanV1, CargoLiveOriginProofV1 } from "../../../../📦️artifacts/🏗️native-build/🟦️.ts";
 
 export { actualCargoCompilerPlanningPortV1 } from "../../../../📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts";
 export type { CargoCompilerPlanningPortV1 } from "../../../../📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts";

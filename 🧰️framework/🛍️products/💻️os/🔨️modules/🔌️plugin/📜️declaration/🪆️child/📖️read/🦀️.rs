@@ -23,6 +23,8 @@ impl ChildReadReference<'_>{fn text(&self,at:usize)->&str{match at{0=>self.owner
 pub struct ChildReadReferenceAdvance<'a>{pub progress:RetainedCloneProgress,pub done:bool,pub reference:Option<ChildReadReference<'a>>}
 /// 🧭️ A registered parent lender quotes fixed numeric routing before observing the original payload.
 pub trait ChildReadReferenceLenderV1:Send+Sync{fn demand(&self,ordinal:usize)->RetirementDemand;fn read<'a>(&self,parent:ChildAdmissionSource<'a>,ordinal:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<ChildReadReferenceAdvance<'a>>;}
+/// 🪪️ Lender identity is its data address: rustc may emit one trait vtable per codegen unit, so wide pointers to the same static lender compare unequal across call sites.
+fn same_lender(left:&'static dyn ChildReadReferenceLenderV1,right:&'static dyn ChildReadReferenceLenderV1)->bool{std::ptr::eq(left as*const dyn ChildReadReferenceLenderV1 as*const(),right as*const dyn ChildReadReferenceLenderV1 as*const())}
 pub struct ChildReadCapability{pub artifact_kind:&'static str,pub standard:&'static str,pub subset:&'static str}
 #[derive(Clone,Copy,PartialEq,Eq)]pub struct ChildReadStamp{original:(u64,usize,usize,usize),ordinal:usize,reference:usize,parent:usize,child:usize,capability:usize,parent_revision:[u8;32],child_revision:[u8;32]}
 impl ChildReadStamp{pub fn ordinal(&self)->usize{self.ordinal}}
@@ -40,7 +42,7 @@ impl ChildReadCursor{
  fn child(g:RetainedCloneGrant)->RetainedCloneGrant{RetainedCloneGrant{maximum_copy_bytes:g.maximum_copy_bytes.saturating_sub(Self::HEADER),maximum_depth:g.maximum_depth.saturating_sub(1),..g}}
  fn paid(mut p:RetainedCloneProgress)->RetainedCloneProgress{p.copied_items=p.copied_items.max(1);p.copied_bytes=p.copied_bytes.saturating_add(Self::HEADER);p}
  fn failure(error:ValueError)->ValueError{let p=Self::paid(error.retained_progress());error.with_retained_progress(p)}
- fn verify(&self,parent:ChildAdmissionSource<'_>,lender:&'static dyn ChildReadReferenceLenderV1,ordinal:usize,current:ChildMemberReadMetadata<'_>,capability:&'static ChildReadCapability)->Result<(),ValueError>{if self.closing||self.phase==Phase::Closed{return Err(refusal("Original child read qualification is closing"))}if self.binding.is_some(){parent.binding_demand(&self.binding)?;if !std::ptr::eq(self.lender.unwrap(),lender)||self.ordinal!=ordinal||self.parent!=current.parent_identity||self.child!=current.child_identity||self.capability!=capability as*const _ as usize||self.parent_revision!=*current.parent_revision||self.child_revision!=*current.child_revision{return Err(refusal("Original child read qualification source changed"))}}Ok(())}
+ fn verify(&self,parent:ChildAdmissionSource<'_>,lender:&'static dyn ChildReadReferenceLenderV1,ordinal:usize,current:ChildMemberReadMetadata<'_>,capability:&'static ChildReadCapability)->Result<(),ValueError>{if self.closing||self.phase==Phase::Closed{return Err(refusal("Original child read qualification is closing"))}if self.binding.is_some(){parent.binding_demand(&self.binding)?;if !same_lender(self.lender.unwrap(),lender)||self.ordinal!=ordinal||self.parent!=current.parent_identity||self.child!=current.child_identity||self.capability!=capability as*const _ as usize||self.parent_revision!=*current.parent_revision||self.child_revision!=*current.child_revision{return Err(refusal("Original child read qualification source changed"))}}Ok(())}
  pub fn next_demand<S>(&self,parent:ChildAdmissionSource<'_>,lender:&'static dyn ChildReadReferenceLenderV1,ordinal:usize,read:&ChildEditorRead<'_,S>,capability:&'static ChildReadCapability)->Result<RetirementDemand,ValueError>{self.verify(parent,lender,ordinal,read.member_metadata(),capability)?;if self.phase==Phase::Bind{Self::nested(parent.binding_demand(&self.binding)?.unwrap_or_default())}else{let mut d=Self::nested(lender.demand(ordinal))?;d.copy_bytes=d.copy_bytes.checked_add(self.comparison_bytes(read.member_metadata())).ok_or_else(||refusal("original child identity quote overflow"))?;Ok(d)}}
  fn current_text<'a>(current:ChildMemberReadMetadata<'a>,at:usize)->&'a str{match at{0=>current.owner,1=>current.slot,2=>current.child_id,3=>current.artifact_id,4=>current.artifact_kind,5=>current.standard,6=>current.subset,_=>unreachable!()}}
  fn comparison_bytes(&self,current:ChildMemberReadMetadata<'_>)->usize{match self.phase{Phase::Reference=>identity_pair_bytes(Self::current_text(current,self.field).len(),self.offset),Phase::Capability=>identity_pair_bytes(Self::current_text(current,self.field+4).len(),self.offset),_=>0}}
@@ -72,3 +74,14 @@ impl<S:Send+Sync+'static> ChildReadRegistration<S>{
  pub fn read_original_render<'a,P:Send+Sync+'static>(&'static self,parent:semio_framework_value::retained_clone::RetainedCloneRef<'_,P>,view:&'a crate::ArtifactView<'_,P>,key:MemberKeyRef<'_>,member_lookup:&mut OriginalChildMemberLookup,g:RetainedCloneGrant)->Result<OriginalChildMemberReadAdvance<'a,S>,ValueError>{if parent.reference_identity().2!=view.snapshot as*const P as usize{return Err(refusal("original render member read parent differs from its retained source"))}member_lookup.advance_operation(parent,&view.children,key,OriginalChildMemberOperation::from_view(view)?,g)}
 }
 #[path="../🎯️editor/📨️command/🦀️.rs"]pub mod command;
+#[cfg(test)]mod lender_identity_tests{
+ use super::*;
+ trait Wide:ChildReadReferenceLenderV1{}
+ struct Lender;
+ impl ChildReadReferenceLenderV1 for Lender{fn demand(&self,_:usize)->RetirementDemand{Default::default()}fn read<'a>(&self,_:ChildAdmissionSource<'a>,_:usize,_:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<ChildReadReferenceAdvance<'a>>{unreachable!()}}
+ impl Wide for Lender{}
+ static LENDER:Lender=Lender;
+ static OTHER:Lender=Lender;
+ /// 🧪️ One static lender seen through distinct vtables is the same lender, and another static is not.
+ #[test]fn lender_identity_ignores_the_vtable_and_keeps_the_data_address(){let direct:&'static dyn ChildReadReferenceLenderV1=&LENDER;let wide:&'static dyn Wide=&LENDER;let upcast:&'static dyn ChildReadReferenceLenderV1=wide;let other:&'static dyn ChildReadReferenceLenderV1=&OTHER;assert!(same_lender(direct,upcast));assert!(same_lender(direct,direct));assert!(!same_lender(direct,other))}
+}

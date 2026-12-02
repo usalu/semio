@@ -1,0 +1,15 @@
+{
+  "policy": {"dutyCalmBasisPoints": 500, "dutyTightBasisPoints": 2500, "paceMaximumMilliseconds": 5000},
+  "cases": [
+    {"name": "a cheap calm tick keeps its calm interval", "baseMilliseconds": 2000, "costMilliseconds": 40, "tight": false, "expect": 2000},
+    {"name": "a calm tick that costs 300 ms is stretched to the 5 percent share and stops at the cap", "baseMilliseconds": 2000, "costMilliseconds": 300, "tight": false, "expect": 5000},
+    {"name": "a calm tick that costs 100 ms waits 1900 ms so the base interval wins", "baseMilliseconds": 2000, "costMilliseconds": 100, "tight": false, "expect": 2000},
+    {"name": "a calm tick that costs 150 ms waits 2850 ms", "baseMilliseconds": 2000, "costMilliseconds": 150, "tight": false, "expect": 2850},
+    {"name": "a cheap tight tick keeps the tight interval", "baseMilliseconds": 500, "costMilliseconds": 30, "tight": true, "expect": 500},
+    {"name": "a tight tick that costs 400 ms waits 1200 ms for the 25 percent share", "baseMilliseconds": 500, "costMilliseconds": 400, "tight": true, "expect": 1200},
+    {"name": "a tight tick that costs 2 s is capped and never silent", "baseMilliseconds": 500, "costMilliseconds": 2000, "tight": true, "expect": 5000},
+    {"name": "a free tick never shortens the base interval", "baseMilliseconds": 5000, "costMilliseconds": 0, "tight": false, "expect": 5000},
+    {"name": "a base interval above the cap is kept", "baseMilliseconds": 8000, "costMilliseconds": 900, "tight": false, "expect": 8000},
+    {"name": "a negative cost counts as free", "baseMilliseconds": 500, "costMilliseconds": -20, "tight": true, "expect": 500}
+  ]
+}

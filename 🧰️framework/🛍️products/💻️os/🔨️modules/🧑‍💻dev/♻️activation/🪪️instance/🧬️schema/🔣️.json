@@ -3,6 +3,14 @@
   "$id": "semio.os.dev.serve-instance.v1",
   "description": "🪪️ A private development serve instance: one agent's own serve of one playground variant and profile, with its own port, activation receipt, module root, and extension root, leased by exactly one live process. A rebuild stages one component into one instance; no other instance observes it.",
   "definitions": {
+    "DataPolicy": {
+      "const": {
+        "directory": "s",
+        "identityLength": 16,
+        "maximumPathLength": 256,
+        "documentSuffix": "/os/local-documents/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/.semio/.genesis-4294967295-ffffffffffffffff.stage"
+      }
+    },
     "Policy": {
       "const": {
         "version": 1,

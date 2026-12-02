@@ -13,7 +13,7 @@ for(const [index,question] of ownerQuestions.slice(0,3).entries()){
   key:"scope\0"+suffix,hold:rows2=>vouched.hold(rows2 as never),
   observation:{captureObservedSourceInputsV1:async(compute:()=>Promise<unknown>)=>({value:await compute(),observations:rows}),retainObservedRowsV1:()=>{}} as never,
   observe:async()=>({project:{name:question.owner,targets:{}},files:[],dependencies:[]}),
-  recover:()=>checkpoint.read(suffix),persist:entry=>checkpoint.save(suffix,entry as never),outcome:()=>vouched.outcome(),
+  recover:()=>checkpoint.read(suffix),persist:entry=>checkpoint.save(suffix,entry as never),outcome:(_kind,seen)=>vouched.outcome(seen as never),
  });
 }
 checkpoint.flush();

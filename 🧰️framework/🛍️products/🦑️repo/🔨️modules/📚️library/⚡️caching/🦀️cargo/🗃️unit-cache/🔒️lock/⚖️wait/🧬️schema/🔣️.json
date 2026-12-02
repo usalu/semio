@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Unit wait / Wartebeschluss einer Unit",
+  "description": "When a unit that another lane (this machine) or another machine is already compiling is waited for, and when it is compiled again instead. / Wann auf eine Unit gewartet wird, die eine andere Lane (diese Maschine) oder eine andere Maschine schon kompiliert, und wann stattdessen erneut kompiliert wird.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "machine": {
+          "minimumMilliseconds": 120000,
+          "maximumMilliseconds": 1800000,
+          "costFactor": 8,
+          "defaultExpectedMilliseconds": 60000
+        },
+        "fleet": {
+          "overheadMilliseconds": 5000
+        },
+        "progressMilliseconds": 15000
+      }
+    },
+    "Messages": {
+      "const": {
+        "waiting": {
+          "en": "[unit-cache] {crate}: waiting for {holder} to finish compiling it ({seconds} s of at most {bound} s), then the stored result is taken instead of compiling it again.",
+          "de": "[unit-cache] {crate}: wartet auf {holder}, die Unit fertig zu kompilieren ({seconds} s von höchstens {bound} s); danach wird das gespeicherte Ergebnis genommen statt erneut zu kompilieren."
+        },
+        "gaveUp": {
+          "en": "[unit-cache] {crate}: {holder} did not finish within {bound} s, compiling it here.",
+          "de": "[unit-cache] {crate}: {holder} wurde nicht innerhalb von {bound} s fertig, die Unit wird hier kompiliert."
+        }
+      }
+    }
+  }
+}

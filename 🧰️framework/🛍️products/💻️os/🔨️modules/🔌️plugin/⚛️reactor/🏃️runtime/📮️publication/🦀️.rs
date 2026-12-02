@@ -105,10 +105,19 @@ impl PageSlot{
 }
 impl Drop for PageSlot{fn drop(&mut self){assert!(std::thread::panicking()||self.empty(),"original Reactor publication reached Drop before receiving and refused output closed");if self.empty(){unsafe{ManuallyDrop::drop(&mut self.publication);}}}}
 fn fits(d:RetirementDemand,g:RetainedCloneGrant)->bool{g.maximum_items>0&&g.maximum_copy_bytes>=d.copy_bytes&&g.maximum_capacity_bytes>=d.capacity_bytes&&g.maximum_release_bytes>=d.release_bytes&&g.maximum_depth>=d.depth}
+/// 🌫️ A reduced loan is transient only if the page's full-policy quote is affordable.
+pub fn close_loan_is_starved(current:RetirementDemand,grant:RetainedCloneGrant,full:RetirementDemand,policy:RetainedCloneGrant)->bool{!fits(current,grant)&&fits(full,policy)}
 pub struct NativeResultPages{slots:[PageSlot;TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM]}
 impl NativeResultPages{
  pub fn new()->Self{Self{slots:[const{PageSlot{page:None,delivery:None,receiver:None,publication:ManuallyDrop::new(None),refused:None,closing:false}};TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM]}}
  pub fn terminal_is_empty(&self)->bool{self.slots.iter().all(PageSlot::empty)}
+ /// 🪫️ Distinguishes a reduced turn loan from a page that exceeds its full close policy.
+ pub fn close_loan_starved(&self,grant:RetainedCloneGrant,policy:RetainedCloneGrant)->Result<bool,ValueError>{
+  let Some(slot)=self.slots.iter().find(|slot|!slot.empty())else{return Ok(false)};
+  let current=slot.close_demand(grant.maximum_copy_bytes)?;
+  if fits(current,grant){return Ok(false)}
+  Ok(close_loan_is_starved(current,grant,slot.close_demand(policy.maximum_copy_bytes)?,policy))
+ }
  pub fn capture<PA:PluginApp>(&mut self,app:&mut PA,instance:u32,cx:&mut semio_framework_job::StepContext<'_>)->Result<usize,Fault>{
   let mut admitted=0;
   for slot in self.slots.iter_mut().filter(|slot|slot.empty()){

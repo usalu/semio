@@ -1,0 +1,5 @@
+# Studio Watch Contract Recheck
+
+On 2026-12-02, the repository test-file route stalled while capturing a consistent source snapshot and was cancelled. Running the same three files through `repo tools exec bun -- test` with `./`-prefixed paths passed: 4 tests, 26 assertions. The tests validate neutral watch event and ready schemas with Ajv, use picomatch for independent path matching, and cover Pack/SPR pairs and watched scope fixtures. This is contract evidence only: it does not execute the Rust runner or establish a real Studio watch session.
+
+The `repo show project @semio-tech/framework-os-dev --lang=en` query also remained in source admission and was cancelled. The C: drive had approximately 4.96 GiB free, and no `semio-os-run.exe` was found under `C:\semio\target`. A fresh native runner build was not attempted because the earlier runner check stopped as disk approached 3 GiB; the process-level initial run, authored edit, no output feedback, partial input update, and cancellation remain unverified.

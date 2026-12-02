@@ -26,11 +26,20 @@ fn generation3d_view_contributions_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(GENERATION3D_VIEW_CONTRIBUTIONS_RAW_BYTES, 32, 32, 16_384, 7_500)
 }
 
+fn register_contributions_once(registered: &mut bool, payload: &set_contributions::SetContributions) -> Result<(), Fault> {
+    if !*registered {
+        set_contributions::register(payload)?;
+        *registered = true;
+    }
+    Ok(())
+}
+
 /// 🧩️ Installs one contributions page. Publishes nothing at all — not even the config lane every
 /// other viewer tool writes.
 pub(super) struct Generation3dViewContributionsWork {
     pub(super) instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
     pub(super) consumed: bool,
+    pub(super) registered: bool,
 }
 
 impl ArtifactCommandWork<ViewerApp<Generation3dViewer>> for Generation3dViewContributionsWork {
@@ -66,7 +75,7 @@ impl ArtifactCommandWork<ViewerApp<Generation3dViewer>> for Generation3dViewCont
             return Err(Fault::from("generation3d-view-contributions-route-rejected"));
         };
         let windows = generation3d_view_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
-        set_contributions::register(payload)?;
+        register_contributions_once(&mut self.registered, payload)?;
         let mut emit = Emit::default();
         let mut pending = false;
         self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| {
@@ -249,3 +258,24 @@ pub(super) fn generation3d_view_route_first_step_tool_proofs() -> Vec<semio_plug
     proofs
 }
 
+
+#[cfg(test)]
+mod retry_tests {
+    use super::*;
+
+    #[test]
+    fn pending_invalidation_does_not_register_a_page_twice() {
+        let fixture = include_str!("../../../../../../🧪️tests/🔣️contributions-retry.json");
+        let (first, rest) = fixture.split_at(1);
+        let (middle, _) = rest.split_at(1);
+        let mut first_registered = false;
+        let first_page = set_contributions::SetContributions { json: first.into(), page: 0, page_count: 3 };
+        register_contributions_once(&mut first_registered, &first_page).expect("first page");
+        let mut registered = false;
+        let page = set_contributions::SetContributions { json: middle.into(), page: 1, page_count: 3 };
+        register_contributions_once(&mut registered, &page).expect("middle page");
+        register_contributions_once(&mut registered, &page).expect("pending retry must not duplicate middle page");
+        assert_eq!(semio_os_flow::host_flow_extension_contributions_pending_bytes(), 2);
+        semio_os_flow::reset_host_flow_extension_contributions_pages();
+    }
+}

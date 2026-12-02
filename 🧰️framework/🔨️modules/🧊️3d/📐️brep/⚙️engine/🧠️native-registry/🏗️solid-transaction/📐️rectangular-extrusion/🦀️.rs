@@ -1,6 +1,6 @@
 //! 📐️ Recognizes an exact rectangular extrusion as a certified primitive.
 
-use super::{BoreBoundary, circular_opening_offset::{CircularOpeningOffset, opening_member}};
+use super::{BoreBoundary, CircularOpeningOffset, opening_member};
 use semio_framework_3d_brep_construction::primitives::SolidPrimitive;
 use semio_framework_3d_brep_curve::Curve3;
 use semio_framework_3d_brep_representation::{arena::FaceId,topology::{Body,Wire}};

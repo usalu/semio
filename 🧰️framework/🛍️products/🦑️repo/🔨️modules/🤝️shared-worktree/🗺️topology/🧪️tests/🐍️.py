@@ -102,9 +102,13 @@ def problems(topology):
                 if not whole(pattern,node[platform]): out.append(name+"."+platform+" invalid")
             if not whole(drive,node["windows"]): out.append(name+".windows invalid")
     replica=topology["replica"]
-    if exact(replica,["pollMilliseconds","scanSeconds","debounceMilliseconds","retentionDays","bootstrapMinutes","compaction"],"replica",out):
+    if exact(replica,["pollMilliseconds","scanSeconds","debounceMilliseconds","retentionDays","bootstrapMinutes","reload","compaction"],"replica",out):
         for key,low,high in (("pollMilliseconds",50,60000),("scanSeconds",1,3600),("debounceMilliseconds",10,10000),("retentionDays",1,3650),("bootstrapMinutes",1,10080)):
             if not integer(replica[key],low,high): out.append("replica."+key+" invalid")
+        reload=replica["reload"]
+        if exact(reload,["quietSeconds","minimumIntervalSeconds","maximumDeferSeconds","jitterSeconds","fullWalkAfterGapSeconds"],"replica.reload",out):
+            for key,low,high in (("quietSeconds",1,86400),("minimumIntervalSeconds",1,86400),("maximumDeferSeconds",1,604800),("jitterSeconds",0,3600),("fullWalkAfterGapSeconds",1,604800)):
+                if not integer(reload[key],low,high): out.append("replica.reload."+key+" invalid")
         compaction=replica["compaction"]
         if exact(compaction,["automatic","snapshotEvents","safetyHours","staleHours","catchUpEvents"],"replica.compaction",out):
             if type(compaction["automatic"]) is not bool: out.append("replica.compaction.automatic invalid")
@@ -200,7 +204,7 @@ def check():
     if len(committed["worktree"]["windows"])>15: failures.append("committed: windows worktree root is not short")
     if committed["worktree"]!={"linux":"~/semio","macos":"~/Documents/semio","windows":"C:\\semio"}: failures.append("committed: worktree")
     if committed["storeMount"]!={"linux":"/mnt/semio-store","macos":"/Volumes/semio-store","windows":"S:\\"}: failures.append("committed: storeMount")
-    if committed["replica"]!={"pollMilliseconds":250,"scanSeconds":90,"debounceMilliseconds":150,"retentionDays":14,"bootstrapMinutes":60,"compaction":{"automatic":False,"snapshotEvents":100000,"safetyHours":3,"staleHours":12,"catchUpEvents":20000}}: failures.append("committed: replica")
+    if committed["replica"]!={"pollMilliseconds":250,"scanSeconds":90,"debounceMilliseconds":150,"retentionDays":14,"bootstrapMinutes":60,"reload":{"quietSeconds":300,"minimumIntervalSeconds":1800,"maximumDeferSeconds":3600,"jitterSeconds":60,"fullWalkAfterGapSeconds":900},"compaction":{"automatic":False,"snapshotEvents":100000,"safetyHours":3,"staleHours":12,"catchUpEvents":20000}}: failures.append("committed: replica")
     if [(c["name"],c["arguments"],c["roles"],c["requires"]) for c in committed["sidecars"]["children"]]!=[("build-agent",["agent"],["member","server"],"none"),("build-scheduler",["scheduler"],["server"],"none"),("build-cache",["cache"],["server"],"none")]: failures.append("committed: sidecars")
     for message in problems(fixture["topology"]): failures.append("fixture: "+message)
     for change in fixture["invalid"]:

@@ -70,15 +70,16 @@ let canvasRenders = 0;
 vi.mock("@react-three/fiber", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const three = await import("three");
-  const pose = fixture.scene.camera;
-  const camera = new three.PerspectiveCamera(pose.fov, fixture.viewport.width / fixture.viewport.height, 0.1, 1000);
+  const localFixture = (await import("../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🖱️pointer-gestures.json")).default;
+  const pose = localFixture.scene.camera;
+  const camera = new three.PerspectiveCamera(pose.fov, localFixture.viewport.width / localFixture.viewport.height, 0.1, 1000);
   camera.up.set(0, 0, 1);
   camera.position.set(pose.position[0]!, pose.position[1]!, pose.position[2]!);
   camera.lookAt(pose.target[0]!, pose.target[1]!, pose.target[2]!);
   camera.updateMatrixWorld(true);
   camera.updateProjectionMatrix();
   const initialCamera = camera.clone();
-  const state = { camera, gl: { domElement: { clientWidth: fixture.viewport.width, clientHeight: fixture.viewport.height } }, scene: new three.Scene(), size: { width: fixture.viewport.width, height: fixture.viewport.height }, raycaster: new three.Raycaster(), invalidate: () => {}, get: (): { camera: typeof camera; controls: null } => ({ camera, controls: null }) };
+  const state = { camera, gl: { domElement: { clientWidth: localFixture.viewport.width, clientHeight: localFixture.viewport.height } }, scene: new three.Scene(), size: { width: localFixture.viewport.width, height: localFixture.viewport.height }, raycaster: new three.Raycaster(), invalidate: () => {}, get: (): { camera: typeof camera; controls: null } => ({ camera, controls: null }) };
   return { ...actual, useFrame: () => {}, useThree: (selector?: (value: typeof state) => unknown) => { seams.resetCamera = () => camera.copy(initialCamera); return selector ? selector(state) : state; }, useLoader: () => null };
 });
 
@@ -546,6 +547,15 @@ export function testWorld3dInteraction(): void {
       expect(cameras.length).toBe(spec.expect.dispatches);
       expect(cameras[0]!.args.windowId).toBe(fixture.scene.windowInstanceId);
       expect(cameras[0]!.args.camera).toEqual(spec.expect.camera);
+    });
+
+    it("keeps secondary context gestures out of primary marquee selection", () => {
+      const spec = fixture.secondaryContextGesture;
+      const { dispatched, host } = mountHost();
+      fireEvent.pointerDown(host, { button: spec.button, pointerId: 1, clientX: 40, clientY: 40 });
+      fireEvent.pointerUp(host, { button: spec.button, pointerId: 1, clientX: 40, clientY: 40 });
+      act(() => seams.onPointerMissed?.(new MouseEvent("click", { button: spec.button })));
+      expect(only(dispatched, "interactionSelect").length).toBe(spec.selectionDispatches);
     });
 
     it("replaces the selection with the deduplicated topology targets on a marquee release", () => {

@@ -303,31 +303,35 @@
           "count": 0
         }
       ],
-      "retainedBytes": 0
+      "messageBytes": 0
     },
     {
-      "name": "ascii-cap-plus-one",
+      "name": "oversized-ascii-fault",
       "segments": [
         {
           "scalar": "a",
-          "count": 257
+          "count": 600
         }
       ],
-      "retainedBytes": 256
+      "messageBytes": 192
     },
     {
       "name": "unicode-boundary",
       "segments": [
         {
           "scalar": "a",
-          "count": 255
+          "count": 191
         },
         {
           "scalar": "🧭",
           "count": 1
+        },
+        {
+          "scalar": "a",
+          "count": 400
         }
       ],
-      "retainedBytes": 255
+      "messageBytes": 191
     }
   ],
   "closeLaws": [

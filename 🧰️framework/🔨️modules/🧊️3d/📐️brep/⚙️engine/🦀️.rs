@@ -34,7 +34,7 @@ use semio_framework_3d_brep_intersect::intersect_curve_surface;
 use semio_framework_3d_brep_intersect::intersect_surface_surface;
 use {semio_framework_3d_brep_construction::primitives::{make_box, make_cone, make_cylinder, make_planar_face_from_points, make_planar_face_from_wire, make_polyline_wire, make_rectangle_wire, make_regular_polygon_wire, make_sphere, make_torus}, semio_framework_3d_brep_representation::topology::Wire};
 use semio_framework_3d_brep_construction::sew::{convert_to_nurbs, heal_solid, sew_faces};
-use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_solid, transform_wire};
+use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_shell, transform_solid, transform_wire};
 use semio_framework_3d_brep_queries::classification::point_in_solid;
 use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_face, closest_point_on_solid, distance_solid_solid, edge_length, face_area, solid_bounding_box, solid_center_of_mass, solid_surface_area, solid_volume};
 use semio_framework_3d_brep_tessellation::TessellationJob;
@@ -68,7 +68,9 @@ mod brep_session_state;
 pub use brep_session_state::{Brep, BrepBooleanAdmission, BrepBooleanJob, BrepBooleanStep};
 
 use semio_framework_3d_brep_native_registry::{analytic_arc_recipe, BrepRegistry, Entity, SolidProvenance, entity_roots, entity_tag, evec, label_of_entity, pnt, require_direction, require_finite_scalar, require_finite_vector, require_positive_size, require_scale_factor, vec3};
-pub use semio_framework_3d_brep_native_registry::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanPreparation, CertifiedBooleanResult, BorePreviewSource, BoxFinish, HelixWireRecipe, PolygonWirePublication, PolygonWireRecipe, PolygonFacePublication, ConicFacePublication, CuboidSew, PolygonSectionSet, PrismDraft, SECTION_FACE_LIMIT, SectionPlan, SolidExchangeBoundary, SolidPublication, VertexPublication};
+pub use semio_framework_3d_brep_native_registry::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanPreparation, CertifiedBooleanResult, BorePreviewSource, BoxFinish, HelixWireRecipe, PolygonWirePublication, PolygonWireRecipe, CuboidSew, PrismDraft, SolidExchangeBoundary, SolidPublication, VertexPublication};
+pub use semio_framework_3d_brep_native_face_publication::{ConicFacePublication, PolygonFacePublication, PolygonSectionSet, SECTION_FACE_LIMIT, SectionPlan};
+use semio_framework_3d_brep_native_face_publication::{ConicFacePublishing, MappedPolygonFacePublishing, PolygonFacePublishing};
 
 #[path = "📮️native-publication/🦀️.rs"]
 mod native_publication;

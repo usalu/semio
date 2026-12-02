@@ -377,7 +377,7 @@ const FLOW_COPY_CLOSE_STALL_BOUND: usize = 64;
 /// 🛑️ Counts consecutive close steps that freed nothing and moved nothing, and refuses past
 /// [`FLOW_COPY_CLOSE_STALL_BOUND`] with a named fault instead of handing its caller another
 /// `Blocked` to spin on.
-fn account(stalled:&mut usize,grant:RetainedCloneGrant,step:RetainedCloneStep,terminal:bool,owner:&str)->Result<RetainedCloneStep,ValueError> {
+fn account(stalled:&mut usize,grant:RetainedCloneGrant,step:RetainedCloneStep,terminal:bool,owner:&'static str)->Result<RetainedCloneStep,ValueError> {
     let step=admit_retained_clone_close(grant,step,terminal,owner)?;
     if matches!(step,RetainedCloneStep::Progress(progress) if progress==RetainedCloneProgress::default()) {*stalled+=1;if *stalled>FLOW_COPY_CLOSE_STALL_BOUND{return Err(ValueError::new(ValueRefusalKind::InvariantViolated,format!("{owner} made no progress at its published close demand")));}}else{*stalled=0;}
     Ok(step)
@@ -393,7 +393,7 @@ fn local(effect:&mut RetainedAllocationEffect<'_>,progress:RetainedCloneProgress
     }
 }
 /// 🛑️ Accounts one nested close poll and lets a pending turn keep its state.
-fn accounted(stalled:&mut usize,grant:RetainedCloneGrant,poll:OriginalRetirementPoll,terminal:bool,owner:&str,normalize:bool)->OriginalRetirementPoll{
+fn accounted(stalled:&mut usize,grant:RetainedCloneGrant,poll:OriginalRetirementPoll,terminal:bool,owner:&'static str,normalize:bool)->OriginalRetirementPoll{
     match poll{
         RetainedWorkPoll::Pending{work}=>RetainedWorkPoll::Pending{work},
         RetainedWorkPoll::Complete(turn)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{

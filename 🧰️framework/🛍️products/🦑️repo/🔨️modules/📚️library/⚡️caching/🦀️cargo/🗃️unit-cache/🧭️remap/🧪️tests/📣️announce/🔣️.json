@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "label": "an offloaded library: the metadata announcement names the canonical file, Cargo looks for its own",
+      "canonical": "-canon", "cargo": "-a415cd4f1a3a30db",
+      "files": ["libx-canon.rmeta", "libx-canon.rlib", "x-canon.d"],
+      "stdout": "{\"artifact\":\"libx-canon.rmeta\",\"emit\":\"metadata\"}\n{\"artifact\":\"libx-canon.rlib\",\"emit\":\"link\"}\n",
+      "stderr": "",
+      "namesAtAnnouncement": ["libx-a415cd4f1a3a30db.rmeta", "libx-a415cd4f1a3a30db.rlib", "x-a415cd4f1a3a30db.d"]
+    },
+    {
+      "label": "a unit whose compiler names match Cargo's has nothing to link and announces at once",
+      "canonical": "-same", "cargo": "-same",
+      "files": ["liby-same.rmeta"],
+      "stdout": "{\"artifact\":\"liby-same.rmeta\",\"emit\":\"metadata\"}\n",
+      "stderr": "warning\n",
+      "namesAtAnnouncement": []
+    },
+    {
+      "label": "a unit without an extra filename has nothing to link",
+      "canonical": "", "cargo": "",
+      "files": ["libz.rmeta"],
+      "stdout": "{\"artifact\":\"libz.rmeta\",\"emit\":\"metadata\"}\n",
+      "stderr": "",
+      "namesAtAnnouncement": []
+    },
+    {
+      "label": "sidecar files of the cache are linked with the outputs",
+      "canonical": "-c1", "cargo": "-k2",
+      "files": ["libw-c1.rlib", "libw-c1.rlib.semio-unit", "other.txt"],
+      "stdout": "{\"artifact\":\"libw-c1.rlib\",\"emit\":\"link\"}\n",
+      "stderr": "",
+      "namesAtAnnouncement": ["libw-k2.rlib", "libw-k2.rlib.semio-unit"]
+    }
+  ]
+}

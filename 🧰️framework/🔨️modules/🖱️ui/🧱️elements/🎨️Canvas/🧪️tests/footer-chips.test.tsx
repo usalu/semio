@@ -75,9 +75,9 @@ describe("canvas bottom edge chips", () => {
     expect(top.top).toBe("calc(-1 * var(--navbar-band-height))");
   });
 
-  it.each(panelAnchors)("keeps %s panels above the canvas without reserving window space", (anchor) => {
+  it.each(panelAnchors)("keeps %s panels above the canvas publishing only its own occupied box, never window space", (anchor) => {
     const tabs = [singleTreeLeaf({ id: "tab", name: "Tab", icon: () => null, tree: { sections: [] } })];
-    const Probe = () => <output>{useShellChromePanelBoxes().length}</output>;
+    const Probe = () => <output>{useShellChromePanelBoxes().map((entry) => entry.anchor).join(",")}</output>;
     const view = (visible: boolean) => <><Probe /><Panel anchor={anchor as Anchor} visible={visible} tabs={tabs} /></>;
     const { container, rerender } = render(view(false));
     rerender(view(true));
@@ -87,7 +87,7 @@ describe("canvas bottom edge chips", () => {
     expect(panel?.querySelector('[data-slot="panel-tab-frame"]')?.classList.contains("mx-auto")).toBe(centered);
     expect(panel?.classList.contains("absolute")).toBe(true);
     expect(panel?.classList.contains("z-panel")).toBe(true);
-    expect(container.querySelector("output")?.textContent).toBe("0");
+    expect(container.querySelector("output")?.textContent).toBe(anchor);
   });
 
   it.each([true, false])("keeps the mobile canvas in place with scrollCanvas=%s", (scrollCanvas) => {

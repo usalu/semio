@@ -23,6 +23,8 @@ path = "../../🦀️.rs"
 doctest = false
 
 [dependencies]
+semio-plugin-host-wake-root = { path = "../../🎟️root/📦️packages/🦀️rust" }
+semio-plugin-host-wake-driver = { path = "../../📃️policy/📦️packages/🦀️rust" }
 semio-plugin-host-wake-policy = { path = "../../🎟️root/📃️policy/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-paged-list = { path = "../../../../../../../../🔨️modules/🌱️value/📋️list/📦️packages/🦀️rust" }

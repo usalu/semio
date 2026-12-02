@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Plan input pin / Eingabe-Pin eines Plans",
+  "description": "EN: A graph plan pins the build infrastructure it reads (the library of the build itself): a file of it that changes while the plan runs never moves the plan, it is deferred to the next generation. DE: Ein Graph-Plan pinnt die Bau-Infrastruktur, die er liest (die Bibliothek des Baus selbst): eine Datei davon, die sich während des Plans ändert, bewegt den Plan nie, sie wird auf die nächste Generation verschoben.",
+  "$defs": {
+    "Texts": {
+      "const": {
+        "deferred": {
+          "en": "The plan is pinned to the build infrastructure it started with: {paths} file(s) of it changed while it ran (first: {first}), {owners} owner(s) read them; the plan seals now with the pinned state and the next generation reads the newer one.",
+          "de": "Der Plan ist an die Bau-Infrastruktur gepinnt, mit der er begann: {paths} Datei(en) davon änderten sich während des Laufs (zuerst: {first}), {owners} Eigentümer lasen sie; der Plan versiegelt jetzt mit dem gepinnten Stand und die nächste Generation liest den neueren."
+        }
+      }
+    }
+  }
+}

@@ -16,6 +16,7 @@ export function useHandlePointerUpState({ gestureRecognizer, setMarqueePath, mar
   const wholePickEnabled = !selection.targets?.exclusive || selection.targets.mesh === true;
   const handlePointerUp = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.type !== "pointercancel" && event.button !== 0 && event.button !== -1) return;
       const verdict = gestureRecognizer.up(event.pointerId);
       if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId);
@@ -102,6 +103,7 @@ export function useHandlePointerUpState({ gestureRecognizer, setMarqueePath, mar
 
   const handleEmptyClick = useCallback(
     (event: globalThis.MouseEvent) => {
+      if (event.button !== 0) return;
       if (wasMarqueeDragRef.current) {
         wasMarqueeDragRef.current = false;
         return;

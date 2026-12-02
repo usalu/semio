@@ -483,6 +483,28 @@ pub(super) fn check_property_definition_units(catalogue: &Catalogue, dictionary:
                 Vec::new(),
             ));
         }
+        const KINDS: [&str; 4] = ["static", "dynamic", "selection", "external"];
+        let kind = match def.kind {
+            semio_s_artifact_norm_iso16757_model::part_1::PropertyKind::Static => KINDS[0],
+            semio_s_artifact_norm_iso16757_model::part_1::PropertyKind::Dynamic => KINDS[1],
+            semio_s_artifact_norm_iso16757_model::part_1::PropertyKind::Selection => KINDS[2],
+            semio_s_artifact_norm_iso16757_model::part_1::PropertyKind::External => KINDS[3],
+        };
+        report.push(assess(
+            format!("iso16757.1.6.kind.{}", def.id),
+            "1",
+            "5",
+            subject(&def.id, format!("{path}.kind"), &def.names.preferred.text, &def.names.preferred.text),
+            copy("Property kind", "Eigenschaftsart"),
+            copy(
+                format!("Property '{}' is of kind '{kind}'.", def.id),
+                format!("Eigenschaft '{}' hat die Art '{kind}'.", def.id),
+            ),
+            CheckStatus::Pass,
+            q_dim(controlled_ordinal(kind, &KINDS)),
+            q_dim(KINDS.len() as f64),
+            Vec::new(),
+        ));
         let max_v = def.cardinality.max.unwrap_or(u32::MAX) as f64;
         let min_v = def.cardinality.min as f64;
         if min_v > max_v {

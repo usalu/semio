@@ -1,0 +1,19 @@
+{
+ "cases": [
+  {"name": "no record: the machine has no idle collector", "record": null, "alive": false},
+  {"name": "a live holder keeps the lease", "record": {"pid": 4242, "startMs": 1700000000000}, "alive": true},
+  {"name": "a holder that is gone loses it", "record": {"pid": 4242, "startMs": 1700000000000}, "alive": false},
+  {"name": "a corrupt record names nobody", "record": "{not json", "alive": true},
+  {"name": "a record without creation time names nobody (a pid alone never names a process)", "record": {"pid": 4242}, "alive": true},
+  {"name": "a record with a non-positive pid names nobody", "record": {"pid": 0, "startMs": 1700000000000}, "alive": true}
+ ],
+ "invocations": [
+  {"args": ["cache", "gc", "--idle"], "idle": true},
+  {"args": ["cache", "gc", "--idle", "--dry-run"], "idle": true},
+  {"args": ["cache", "gc"], "idle": false},
+  {"args": ["cache", "gc", "--area=rust"], "idle": false},
+  {"args": ["cache", "status", "--idle"], "idle": false},
+  {"args": ["run", "gc", "--idle"], "idle": false},
+  {"args": [], "idle": false}
+ ]
+}

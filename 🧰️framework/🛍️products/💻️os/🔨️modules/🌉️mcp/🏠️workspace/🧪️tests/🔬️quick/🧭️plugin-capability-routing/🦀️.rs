@@ -267,3 +267,26 @@ fn resolve_plugin_for_capability_asks_a_framework_capability_for_its_target_arti
     assert_eq!(error.code, GatewayErrorCode::InputInvalid);
     assert!(error.message.contains("target.artifactRef"));
 }
+
+/// 📖️ A read of a guest that does not hold the document answers from the stored pair of a folder workspace: no channel opens and no document loads.
+#[test]
+fn a_read_of_a_guest_that_does_not_hold_the_document_answers_from_the_stored_pair() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/folder-custody.json")).expect("neutral unloaded read vectors");
+    let stored = ("journey-note-typed".to_string(), Arc::new(SessionDocumentPair { pack: vec![1], spr: vec![2] }));
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    for row in fixture["unloadedReads"].as_array().expect("unloaded reads") {
+        let router = RoutingArtifactChannel::new(Arc::new(WorkspaceCatalog::fixed(note_and_cad_catalog())), None, "agent:test#sess".to_string(), unbound_plugin_artifacts(), None, crate::test_host_driver_policy(), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).with_folder(row["folder"].as_bool().expect("folder").then(|| dir.path().to_path_buf()));
+        let commands: Vec<AppCommand> = row["commands"].as_array().expect("commands").iter().map(|name| match name.as_str().expect("command name") {
+            "ReadArtifact" => AppCommand::ReadArtifact,
+            "ReadHistory" => AppCommand::ReadHistory,
+            other => panic!("unknown command `{other}`"),
+        }).collect();
+        let answered = router.unloaded_read(&commands, Some(&stored), row["holds"].as_bool().expect("holds"));
+        match row["source"].as_str().expect("source") {
+            "stored" => assert!(matches!(answered, Some(AppFrame::Artifact { ref pack, ref spr }) if pack == &[1] && spr == &[2]), "{}", row["id"]),
+            _ => assert!(answered.is_none(), "{}", row["id"]),
+        }
+    }
+    let router = RoutingArtifactChannel::new(Arc::new(WorkspaceCatalog::fixed(note_and_cad_catalog())), None, "agent:test#sess".to_string(), unbound_plugin_artifacts(), None, crate::test_host_driver_policy(), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).with_folder(Some(dir.path().to_path_buf()));
+    assert!(router.unloaded_read(&[AppCommand::ReadArtifact], None, false).is_none(), "an unbound session has no stored pair to answer from");
+}

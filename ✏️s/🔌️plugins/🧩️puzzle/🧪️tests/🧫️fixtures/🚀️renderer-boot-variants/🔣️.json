@@ -1,1 +1,8 @@
-{"rows":[{"variant":"puzzle2d","appId":"s.puzzle.puzzle2d@1/*#editor"},{"variant":"puzzle3d","appId":"s.puzzle.puzzle3d@1/*#editor"},{"variant":"3d","appId":"s.puzzle.puzzle3d@1/*#editor"},{"variant":"puzzle5d","appId":"s.puzzle.puzzle5d@1/*#editor"}]}
+{
+  "rows": [
+    { "variant": "puzzle2d", "appId": "s.puzzle.puzzle2d@1/*#editor", "viewerPath": "/?plugin=puzzle2d&role=viewer" },
+    { "variant": "puzzle3d", "appId": "s.puzzle.puzzle3d@1/*#editor", "viewerPath": "/?plugin=puzzle3d&role=viewer" },
+    { "variant": "3d", "appId": "s.puzzle.puzzle3d@1/*#editor", "viewerPath": "/?plugin=puzzle3d&role=viewer" },
+    { "variant": "puzzle5d", "appId": "s.puzzle.puzzle5d@1/*#editor", "viewerPath": "/?plugin=puzzle5d&role=viewer" }
+  ]
+}

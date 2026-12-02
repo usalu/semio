@@ -1,0 +1,280 @@
+{
+ "cases": [
+  {
+   "name": "machine: fresh wait, own cost unknown",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 120000,
+     "maximumMilliseconds": 1800000,
+     "factor": 8,
+     "defaultExpectedMilliseconds": 60000
+    },
+    "waitedMs": 0
+   }
+  },
+  {
+   "name": "machine: unknown cost waits up to the default bound",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 120000,
+     "maximumMilliseconds": 1800000,
+     "factor": 8,
+     "defaultExpectedMilliseconds": 60000
+    },
+    "waitedMs": 479999
+   }
+  },
+  {
+   "name": "machine: unknown cost gives up at the default bound",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 120000,
+     "maximumMilliseconds": 1800000,
+     "factor": 8,
+     "defaultExpectedMilliseconds": 60000
+    },
+    "waitedMs": 480000
+   }
+  },
+  {
+   "name": "machine: short unit still waits the minimum",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 120000,
+     "maximumMilliseconds": 1800000,
+     "factor": 8,
+     "defaultExpectedMilliseconds": 60000
+    },
+    "waitedMs": 119999,
+    "expectedMs": 2000,
+    "ownCostMs": 2000
+   }
+  },
+  {
+   "name": "machine: short unit gives up after the minimum",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 120000,
+     "maximumMilliseconds": 1800000,
+     "factor": 8,
+     "defaultExpectedMilliseconds": 60000
+    },
+    "waitedMs": 120000,
+    "expectedMs": 2000,
+    "ownCostMs": 2000
+   }
+  },
+  {
+   "name": "machine: eight times the measured cost",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 120000,
+     "maximumMilliseconds": 1800000,
+     "factor": 8,
+     "defaultExpectedMilliseconds": 60000
+    },
+    "waitedMs": 399999,
+    "expectedMs": 50000,
+    "ownCostMs": 50000
+   }
+  },
+  {
+   "name": "machine: eight times the measured cost spent",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 120000,
+     "maximumMilliseconds": 1800000,
+     "factor": 8,
+     "defaultExpectedMilliseconds": 60000
+    },
+    "waitedMs": 400000,
+    "expectedMs": 50000,
+    "ownCostMs": 50000
+   }
+  },
+  {
+   "name": "machine: capped at the maximum",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 120000,
+     "maximumMilliseconds": 1800000,
+     "factor": 8,
+     "defaultExpectedMilliseconds": 60000
+    },
+    "waitedMs": 1799999,
+    "expectedMs": 900000,
+    "ownCostMs": 900000
+   }
+  },
+  {
+   "name": "machine: capped at the maximum spent",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 120000,
+     "maximumMilliseconds": 1800000,
+     "factor": 8,
+     "defaultExpectedMilliseconds": 60000
+    },
+    "waitedMs": 1800000,
+    "expectedMs": 900000,
+    "ownCostMs": 900000
+   }
+  },
+  {
+   "name": "fleet: holder expects less than own cost, fresh",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 0,
+    "expectedMs": 40000,
+    "ownCostMs": 100000,
+    "holderExpectedMs": 40000
+   }
+  },
+  {
+   "name": "fleet: holder expects what own compile costs",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 0,
+    "expectedMs": 100000,
+    "ownCostMs": 100000,
+    "holderExpectedMs": 100000
+   }
+  },
+  {
+   "name": "fleet: holder expects own cost plus the overhead",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 0,
+    "expectedMs": 105000,
+    "ownCostMs": 100000,
+    "holderExpectedMs": 105000
+   }
+  },
+  {
+   "name": "fleet: holder expects more than own cost plus the overhead",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 0,
+    "expectedMs": 105001,
+    "ownCostMs": 100000,
+    "holderExpectedMs": 105001
+   }
+  },
+  {
+   "name": "fleet: holder slower stops a wait already under way",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 30000,
+    "expectedMs": 300000,
+    "ownCostMs": 100000,
+    "holderExpectedMs": 300000
+   }
+  },
+  {
+   "name": "fleet: own cost unknown waits for a slow holder",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 0,
+    "expectedMs": 300000,
+    "holderExpectedMs": 300000
+   }
+  },
+  {
+   "name": "fleet: holder announced nothing, default bound",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 179999
+   }
+  },
+  {
+   "name": "fleet: holder announced nothing, default bound spent",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 180000
+   }
+  },
+  {
+   "name": "fleet: two holder costs, minimum bound",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 29999,
+    "expectedMs": 1000,
+    "ownCostMs": 5000,
+    "holderExpectedMs": 1000
+   }
+  },
+  {
+   "name": "fleet: capped at twenty minutes",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 1199999,
+    "expectedMs": 900000,
+    "holderExpectedMs": 900000
+   }
+  },
+  {
+   "name": "fleet: capped at twenty minutes spent",
+   "input": {
+    "limits": {
+     "minimumMilliseconds": 30000,
+     "maximumMilliseconds": 1200000,
+     "factor": 2,
+     "defaultExpectedMilliseconds": 90000
+    },
+    "waitedMs": 1200000,
+    "expectedMs": 900000,
+    "holderExpectedMs": 900000
+   }
+  }
+ ]
+}

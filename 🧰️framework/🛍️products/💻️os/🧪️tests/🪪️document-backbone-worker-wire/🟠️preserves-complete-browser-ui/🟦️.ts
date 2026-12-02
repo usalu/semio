@@ -20,10 +20,13 @@ export function registerPreservesCompleteBrowserUiTests(): void {
     const intent = { ...fixture.uiIntent, seq: BigInt(fixture.uiIntent.seq) };
     const request = createBrowserActorUiIntentRequestV1(fixture.request, "map", intent);
     expect(request.actionSequence).toBe(9);
+    if (request.payload.kind !== "ui-intent") throw new Error("expected UI intent payload");
     expect(equal(decodePackValue(new Uint8Array(request.payload.bytes)), { ...intent, surface: "0:map", revision: packUInt(3n), node: packUInt(42n), action: { ...intent.action, version: packUInt(1n) }, seq: packUInt(0xffffffffffffffffn) })).toBe(true);
     expect(intent.surface).toBe("map");
     expect(validIntent({ ...fixture.uiIntent, seq: "0" })).toBe(true);
-    expect((decodePackValue(new Uint8Array(createBrowserActorUiIntentRequestV1(fixture.request, "map", { ...intent, seq: 0n }).payload.bytes)) as Readonly<Record<string, unknown>>).seq).toEqual(packUInt(0n));
+    const zeroRequest = createBrowserActorUiIntentRequestV1(fixture.request, "map", { ...intent, seq: 0n });
+    if (zeroRequest.payload.kind !== "ui-intent") throw new Error("expected UI intent payload");
+    expect((decodePackValue(new Uint8Array(zeroRequest.payload.bytes)) as Readonly<Record<string, unknown>>).seq).toEqual(packUInt(0n));
     for (const extra of [{ surface: "other" }, { revision: 4 }, { node: -1 }, { seq: 0x10000000000000000n }]) expect(() => createBrowserActorUiIntentRequestV1(fixture.request, "map", { ...intent, ...extra })).toThrow();
     for (const extra of [{ activationGeneration: "18446744073709551616" }, { actionSequence: 9007199254740992 }, { surfaceRevision: 9007199254740992 }]) {
       expect(validRequest({ ...fixture.request, ...extra })).toBe(false);
@@ -101,7 +104,11 @@ export function registerPreservesCompleteBrowserUiTests(): void {
       expect(parseInboundDocumentBackboneMessage(encoded)).toEqual(encoded);
       expect(() => parseDocumentBackboneMessage(encoded)).toThrow("mutations required");
     }
-    expect(() => decodeBackboneMessage(fromHex("01030001000c00"))).toThrow("member lanes are Rust-only");
+    expect(() => decodeBackboneMessage(fromHex("01030001000c00"))).toThrow("field count");
+    const member = { kind: "member" as const, owner: "", slot: "content", childId: "child", envelopes: Uint8Array.of(0) };
+    const encodedMember = encodeBackboneMessage(member);
+    expect(decodeBackboneMessage(encodedMember)).toEqual(member);
+    expect(() => parseInboundDocumentBackboneMessage(encodedMember)).toThrow("mutations required");
   });
   it("rejects non-mutation, noncanonical and over-cap actor messages", () => {
     const genesis = encodeBackboneMessage({ kind: "genesis", pack: new Uint8Array() });

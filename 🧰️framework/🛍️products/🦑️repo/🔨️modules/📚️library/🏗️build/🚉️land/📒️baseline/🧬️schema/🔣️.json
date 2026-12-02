@@ -1,0 +1,227 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/build/land/baseline/schema.json",
+  "title": "Land Live Baseline",
+  "description": "📒️ The verdict of a test file on the live tree without the stage, keyed by the digest of everything the file can depend on (the verdict-reuse key of the file on the live checkout), and the ledger of the files that are red on the live tree: the tests gate of `repo land` refuses a stage only for the reds the stage causes and for the tests it touches, and reports a red that fails the same way on the live tree as a warning; the same for the type errors of the files a stage does not touch, keyed by file, code and normalized message.",
+  "definitions": {
+    "Language": {"type": "string", "enum": ["en", "de"]},
+    "Digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "Policy": {
+      "const": {
+        "directory": [".cache", "f", "land-baseline"],
+        "verdictsFile": "live-verdicts.json",
+        "redsFile": "live-reds.json",
+        "passedMaximumAgeMs": 86400000,
+        "failedMaximumAgeMs": 1800000,
+        "maximumRows": 4096,
+        "maximumNames": 10000,
+        "maximumNameCharacters": 2000,
+        "fillChunk": 24,
+        "typecheckVerdictsFile": "live-typecheck.json",
+        "typecheckMaximumAgeMs": 21600000,
+        "maximumDiagnostics": 200,
+        "maximumMessageCharacters": 2000
+      }
+    },
+    "Names": {"type": "array", "maxItems": 10000, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 2000}},
+    "Row": {
+      "type": "object",
+      "required": ["file", "key", "status", "names", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "key": {"$ref": "#/definitions/Digest"},
+        "status": {"type": "string", "enum": ["passed", "failed"]},
+        "names": {"$ref": "#/definitions/Names"},
+        "at": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Verdicts": {
+      "type": "object",
+      "required": ["version", "rows"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "rows": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/Row"}}
+      }
+    },
+    "Red": {
+      "type": "object",
+      "required": ["file", "key", "names", "since", "checkedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "key": {"$ref": "#/definitions/Digest"},
+        "names": {"$ref": "#/definitions/Names"},
+        "since": {"type": "integer", "minimum": 0},
+        "checkedAt": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Diagnostic": {
+      "type": "object",
+      "required": ["code", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {"type": "string", "pattern": "^TS[0-9]+$"},
+        "message": {"type": "string", "minLength": 1, "maxLength": 2000}
+      }
+    },
+    "Diagnostics": {"type": "array", "maxItems": 200, "items": {"$ref": "#/definitions/Diagnostic"}},
+    "TypecheckRow": {
+      "type": "object",
+      "required": ["file", "key", "diagnostics", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "key": {"$ref": "#/definitions/Digest"},
+        "diagnostics": {"$ref": "#/definitions/Diagnostics"},
+        "at": {"type": "integer", "minimum": 0}
+      }
+    },
+    "TypecheckVerdicts": {
+      "type": "object",
+      "required": ["version", "rows"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "rows": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/TypecheckRow"}}
+      }
+    },
+    "TypecheckRed": {
+      "type": "object",
+      "required": ["file", "key", "diagnostics", "since", "checkedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "key": {"$ref": "#/definitions/Digest"},
+        "diagnostics": {"$ref": "#/definitions/Diagnostics"},
+        "since": {"type": "integer", "minimum": 0},
+        "checkedAt": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Ledger": {
+      "type": "object",
+      "required": ["version", "at", "reds"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "at": {"type": "integer", "minimum": 0},
+        "reds": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/Red"}},
+        "typecheck": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/TypecheckRed"}}
+      }
+    },
+    "Case": {
+      "type": "object",
+      "required": ["name", "touched", "names", "live", "verdict", "stage", "preexisting"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "touched": {"type": "boolean"},
+        "names": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "live": {
+          "type": "object",
+          "required": ["status", "names"],
+          "additionalProperties": false,
+          "properties": {"status": {"type": "string", "enum": ["passed", "failed", "unknown"]}, "names": {"$ref": "#/definitions/Names"}}
+        },
+        "verdict": {"type": "string", "enum": ["stage-caused", "touched", "unknown", "live-red"]},
+        "stage": {"$ref": "#/definitions/Names"},
+        "preexisting": {"$ref": "#/definitions/Names"}
+      }
+    },
+    "TypecheckCase": {
+      "type": "object",
+      "required": ["name", "touched", "affected", "rows", "live", "verdicts"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "touched": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "affected": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "rows": {"type": "array", "items": {"type": "object", "required": ["file", "code", "message"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "code": {"type": "string", "pattern": "^TS[0-9]+$"}, "message": {"type": "string", "minLength": 1}}}},
+        "live": {"type": "object", "additionalProperties": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Diagnostics"}]}},
+        "verdicts": {"type": "array", "items": {"type": "string", "enum": ["touched", "declarations", "unknown", "new", "live-red"]}}
+      }
+    },
+    "NormalizeCase": {
+      "type": "object",
+      "required": ["name", "message", "roots", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "message": {"type": "string"},
+        "roots": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "expected": {"type": "string"}
+      }
+    },
+    "DeclarationCase": {
+      "type": "object",
+      "required": ["name", "before", "after", "changed"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "before": {"type": ["string", "null"]},
+        "after": {"type": ["string", "null"]},
+        "changed": {"type": "boolean"}
+      }
+    },
+    "Summary": {
+      "type": "object",
+      "required": ["version", "total", "cached", "passed", "red", "unknown", "reds"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "total": {"type": "integer", "minimum": 0},
+        "cached": {"type": "integer", "minimum": 0},
+        "passed": {"type": "integer", "minimum": 0},
+        "red": {"type": "integer", "minimum": 0},
+        "unknown": {"type": "integer", "minimum": 0},
+        "reds": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/Red"}}
+      }
+    },
+    "Plan": {
+      "type": "object",
+      "required": ["version", "total", "cached", "missing"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "total": {"type": "integer", "minimum": 0},
+        "cached": {"type": "integer", "minimum": 0},
+        "missing": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Texts": {
+      "const": {
+        "live-red": {"en": "{file}: red on the live tree too, not caused by this stage ({count} failing test(s): {names}); the landing goes on, the live red is recorded in {ledger}", "de": "{file}: auch auf dem Live-Baum rot, nicht von dieser Stage verursacht ({count} fehlschlagende(r) Test(s): {names}); die Landung geht weiter, das Live-Rot steht in {ledger}"},
+        "live-red.crashed": {"en": "{file}: fails on the live tree too without a named test, not caused by this stage; the landing goes on, the live red is recorded in {ledger}", "de": "{file}: scheitert auch auf dem Live-Baum ohne benannten Test, nicht von dieser Stage verursacht; die Landung geht weiter, das Live-Rot steht in {ledger}"},
+        "flaky": {"en": "{file}: crashed once without a named test, passed on a second run here and passes on the live tree; counted as green (a load or capacity fault, not the stage)", "de": "{file}: ist einmal ohne benannten Test abgestürzt, lief beim zweiten Durchlauf hier durch und läuft auf dem Live-Baum durch; gilt als grün (ein Last- oder Kapazitätsfehler, nicht die Stage)"},
+        "refused.stage": {"en": " [green on the live tree: caused by this stage]", "de": " [auf dem Live-Baum grün: von dieser Stage verursacht]"},
+        "refused.touched": {"en": " [this stage touches the test or its folder, so a red there is never excused]", "de": " [diese Stage berührt den Test oder seinen Ordner, ein Rot dort wird nie entschuldigt]"},
+        "refused.unknown": {"en": " [no verdict on the live tree ({reason}), so the red counts as caused by this stage]", "de": " [kein Urteil auf dem Live-Baum ({reason}), daher gilt das Rot als von dieser Stage verursacht]"},
+        "unknown.not-verified": {"en": "not verified on this machine: {detail}", "de": "auf dieser Maschine nicht verifiziert: {detail}"},
+        "unknown.expired": {"en": "stopped while waiting for a capacity grant", "de": "beim Warten auf eine Kapazitätszusage abgebrochen"},
+        "unknown.no-verdict": {"en": "the run named no result for the file", "de": "der Lauf nannte kein Ergebnis für die Datei"},
+        "unknown.fault": {"en": "the run failed: {detail}", "de": "der Lauf schlug fehl: {detail}"},
+        "list.header": {"en": "{count} test file(s) red on the live tree (ledger {ledger}):", "de": "{count} Testdatei(en) auf dem Live-Baum rot (Ledger {ledger}):"},
+        "list.none": {"en": "no test file is red on the live tree according to the ledger {ledger}", "de": "laut Ledger {ledger} ist keine Testdatei auf dem Live-Baum rot"},
+        "list.row": {"en": "{file}: {count} failing test(s): {names} (red since {since})", "de": "{file}: {count} fehlschlagende(r) Test(s): {names} (rot seit {since})"},
+        "list.row.crashed": {"en": "{file}: fails without a named test (red since {since})", "de": "{file}: scheitert ohne benannten Test (rot seit {since})"},
+        "fill.files": {"en": "baseline: the suites tables name {total} test file(s)", "de": "Basislinie: die Suite-Tabellen nennen {total} Testdatei(en)"},
+        "fill.progress": {"en": "baseline: {done} of {total} test file(s) checked on the live tree, {red} red, {unknown} without verdict", "de": "Basislinie: {done} von {total} Testdatei(en) auf dem Live-Baum geprüft, {red} rot, {unknown} ohne Urteil"},
+        "fill.summary": {"en": "baseline: {total} test file(s): {passed} green, {red} red, {unknown} without verdict, {cached} already known; the ledger {ledger} lists {reds} live red(s)", "de": "Basislinie: {total} Testdatei(en): {passed} grün, {red} rot, {unknown} ohne Urteil, {cached} schon bekannt; das Ledger {ledger} nennt {reds} Live-Rot(e)"},
+        "fill.plan": {"en": "baseline (dry run): {total} test file(s), {cached} with a current verdict, {missing} would run on the live tree", "de": "Basislinie (Probelauf): {total} Testdatei(en), {cached} mit aktuellem Urteil, {missing} würden auf dem Live-Baum laufen"},
+        "typecheck.live-red": {"en": "{file}: {count} type error(s) on the live tree too ({codes}), not caused by this stage; the landing goes on, the live red is recorded in {ledger}", "de": "{file}: {count} Typfehler auch auf dem Live-Baum ({codes}), nicht von dieser Stage verursacht; die Landung geht weiter, das Live-Rot steht in {ledger}"},
+        "typecheck.refused.new": {"en": " [not on the live tree: caused by this stage]", "de": " [nicht auf dem Live-Baum: von dieser Stage verursacht]"},
+        "typecheck.refused.touched": {"en": " [this stage touches the file, so an error there is never excused]", "de": " [diese Stage berührt die Datei, ein Fehler dort wird nie entschuldigt]"},
+        "typecheck.refused.declarations": {"en": " [the file imports a file whose declarations this stage changes, so an error there is never excused]", "de": " [die Datei importiert eine Datei, deren Deklarationen diese Stage ändert, ein Fehler dort wird nie entschuldigt]"},
+        "typecheck.refused.unknown": {"en": " [no verdict on the live tree ({reason}), so the error counts as caused by this stage]", "de": " [kein Urteil auf dem Live-Baum ({reason}), daher gilt der Fehler als von dieser Stage verursacht]"},
+        "typecheck.unreadable": {"en": "typecheck: the result is incomplete or has declaration drift, so no error is excused by the live tree", "de": "typecheck: das Ergebnis ist unvollständig oder hat Deklarationsabweichungen, daher entschuldigt der Live-Baum keinen Fehler"},
+        "typecheck.progress": {"en": "baseline: type-checking {count} file(s) on the live tree without the stage ({cached} verdict(s) known)", "de": "Basislinie: {count} Datei(en) werden ohne die Stage auf dem Live-Baum typgeprüft ({cached} Urteil(e) bekannt)"},
+        "typecheck.unknown.incomplete": {"en": "the live type check named no complete result for the file", "de": "die Typprüfung des Live-Baums nannte kein vollständiges Ergebnis für die Datei"},
+        "typecheck.unknown.key": {"en": "the inputs of the file on the live tree are too large or missing to digest", "de": "die Eingaben der Datei auf dem Live-Baum sind zu groß oder fehlen für eine Prüfsumme"},
+        "list.typecheck.header": {"en": "{count} file(s) with type errors on the live tree (ledger {ledger}):", "de": "{count} Datei(en) mit Typfehlern auf dem Live-Baum (Ledger {ledger}):"},
+        "list.typecheck.row": {"en": "{file}: {count} type error(s): {codes} (red since {since})", "de": "{file}: {count} Typfehler: {codes} (rot seit {since})"},
+        "progress.run": {"en": "baseline: running {count} red test file(s) on the live tree without the stage ({cached} verdict(s) known)", "de": "Basislinie: {count} rote Testdatei(en) laufen ohne die Stage auf dem Live-Baum ({cached} Urteil(e) bekannt)"}
+      }
+    }
+  }
+}

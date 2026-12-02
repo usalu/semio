@@ -1,0 +1,8 @@
+{
+  "sheets": [
+    {"name": "Empty", "occupied": false, "ranges": []},
+    {"name": "Ä", "occupied": true, "ranges": ["B2:C3", "A4"]},
+    {"name": "Other", "occupied": true, "ranges": []}
+  ],
+  "expected": [["Ä", 2, 1, 3, 2], ["Ä", 4, 0, 4, 0]]
+}

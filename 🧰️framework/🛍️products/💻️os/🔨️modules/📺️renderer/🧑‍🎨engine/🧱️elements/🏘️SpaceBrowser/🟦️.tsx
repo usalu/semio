@@ -89,7 +89,7 @@ function CreateSpaceForm({ disabled, onCreateSpace }: { readonly disabled: boole
         </HubFieldRow>
         <HubSelectField id={`${id}-kind`} label={kindLabel} value={kind} disabled={disabled} options={[{ value: "atelier", label: atelierLabel }, { value: "studio", label: studioLabel }]} onValueChange={(next) => setKind(next === "studio" ? "studio" : "atelier")} />
         <HubSelectField id={`${id}-visibility`} label={visibilityLabel} value={visibility} disabled={disabled} options={[{ value: "private", label: privateLabel }, { value: "public", label: publicLabel }]} onValueChange={(next) => setVisibility(next === "public" ? "public" : "private")} />
-        <Button id="os.hub.spaces.createSubmit" icon="plus" type="submit" variant="outline" aria-label={submitLabel} disabled={disabled || !valid}>{submitLabel}</Button>
+        <Button id="os.hub.spaces.createSubmit" icon="plus" type="submit" variant="outline" aria-label={submitLabel} disabled={disabled || !valid} text={submitLabel} />
     </SharedBorderRow>
   );
 }
@@ -170,7 +170,7 @@ function InvitePanel({ row, invite, redemption, disabled, onCreateInvite, onCopy
         >
             <HubSelectField id={`${id}-role`} alias="os.hub.invite.role" label={roleLabel} value={role} disabled={disabled} options={[{ value: "spectator", label: spectatorLabel }, { value: "author", label: authorLabel }]} onValueChange={(next) => setRole(next === "author" ? "author" : "spectator")} />
             <HubSelectField id={`${id}-ttl`} alias="os.hub.invite.expiry" label={expiryLabel} value={String(ttlSecs)} disabled={disabled} options={[{ value: String(INVITE_TTL_CHOICES_SECS_V1[0]), label: hourLabel }, { value: String(INVITE_TTL_CHOICES_SECS_V1[1]), label: dayLabel }, { value: String(INVITE_TTL_CHOICES_SECS_V1[2]), label: weekLabel }]} onValueChange={(next) => setTtlSecs(Number.parseInt(next, 10))} />
-            <Button id="os.hub.invite.create" icon="users" type="submit" variant="outline" aria-label={createLabel} disabled={disabled}>{createLabel}</Button>
+            <Button id="os.hub.invite.create" icon="users" type="submit" variant="outline" aria-label={createLabel} disabled={disabled} text={createLabel} />
         </SharedBorderRow>
       )}
 
@@ -179,7 +179,7 @@ function InvitePanel({ row, invite, redemption, disabled, onCreateInvite, onCopy
           <SharedBorderRowCell><p className="text-xs text-muted-foreground">{readyLabel}</p></SharedBorderRowCell>
           <SharedBorderRowCell><output htmlFor={`${id}-invite`} className="break-all text-xs">{invite.link}</output></SharedBorderRowCell>
           <SharedBorderRow>
-            <Button id="os.hub.invite.copy" icon="copy" type="button" variant="outline" aria-label={copyLabel} className="flex-1 min-w-0" onClick={onCopyInvite}>{copyLabel}</Button>
+            <Button id="os.hub.invite.copy" icon="copy" type="button" variant="outline" aria-label={copyLabel} className="flex-1 min-w-0" onClick={onCopyInvite} text={copyLabel} />
             <Button icon="x" type="button" variant="outline" aria-label={dismissLabel} className="flex-1 min-w-0" onClick={onDismissInvite}>{dismissLabel}</Button>
           </SharedBorderRow>
           {invite.copy === "copied" ? <SharedBorderRowCell><p className="text-xs">{copiedLabel}</p></SharedBorderRowCell> : null}
@@ -245,15 +245,13 @@ function SpaceRow({ row, active, busy, roleText, currentLabel, onOpenSpace, onAr
         aria-current={active ? "true" : undefined}
         aria-label={`${openLabel} — ${roleText}${active ? ` (${currentLabel})` : ""}`}
         onClick={() => onOpenSpace(row.id)}
-        className="min-w-0 flex-1 px-single py-1 text-left text-sm"
+        className="min-w-0 flex-1 px-single py-1 text-start text-sm"
       >
         <span className="block truncate font-medium">{row.name}</span>
         <span className="block text-xs text-muted-foreground">{`${roleText} · ${membersLabel} · ${documentsLabel}${row.activeConnections > 0 ? ` · ${onlineLabel}` : ""}`}</span>
       </button>
       {spaceRowWritableV1(row) ? (
-        <Button icon="file-archive" type="button" variant="outline" disabled={busy} aria-label={archiveLabel} onClick={() => onArchiveSpace(row.id)}>
-          {archiveLabel}
-        </Button>
+        <Button icon="file-archive" type="button" variant="outline" disabled={busy} aria-label={archiveLabel} title={archiveLabel} onClick={() => onArchiveSpace(row.id)} />
       ) : null}
     </HubRowItem>
   );
@@ -306,7 +304,6 @@ export function SpaceBrowser({
   const activeRow = rows.find((row) => row.id === activeSpaceId) ?? null;
   const busy = phase === "submitting";
   const statusText = phase === "loading" ? loadingLabel : phase === "stale" ? staleLabel : phase === "submitting" ? submittingLabel : phase === "failed" ? failedLabel : "";
-  const peers = spaceBrowserPresencePeersV1(members);
 
   return (
     <SharedBorderRow as="section" orientation="vertical" aria-labelledby={`${id}-title`} data-semio-hub-spaces-phase={phase} className="w-full">
@@ -343,12 +340,11 @@ export function SpaceBrowser({
 
       <SharedBorderRow as="aside" orientation="vertical" aria-label={membersLabel}>
         <SharedBorderRowCell><h3 className="text-sm font-medium">{membersLabel}</h3></SharedBorderRowCell>
-        <PresenceBar peers={peers} />
-        {members.length === 0 ? null : <HubRowList>
+        {members.length === 0 ? <PresenceBar peers={[]} /> : <HubRowList aria-label={membersLabel}>
           {members.map((member) => (
-            <SharedBorderRowCell as="li" key={member.userId} data-user-id={member.userId} data-online={member.online ? "true" : "false"} className="justify-between gap-2 text-xs">
+            <SharedBorderRowCell as="li" key={member.userId} data-user-id={member.userId} data-online={member.online ? "true" : "false"} className="flex-wrap justify-between gap-x-double gap-y-single text-xs">
               <span className="min-w-0 truncate">{member.displayName}</span>
-              <span className="shrink-0 text-muted-foreground">{`${member.owner ? `${ownerLabel} · ` : ""}${member.role === "author" ? authorLabel : spectatorLabel} · ${member.online ? onlineLabel : awayLabel}`}</span>
+              <span className="min-w-0 text-muted-foreground">{`${member.owner ? `${ownerLabel} · ` : ""}${member.role === "author" ? authorLabel : spectatorLabel} · ${member.online ? onlineLabel : awayLabel}`}</span>
             </SharedBorderRowCell>
           ))}
         </HubRowList>}

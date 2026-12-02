@@ -1,0 +1,7 @@
+# XLSX Interactive Classification Audit
+
+The base XLSX editor main window definition clones `set-cell` for `set-array-formula`, retaining its classification, but separately constructs `create-array-formula` with `ActionDefinition::bounded_catalog`, which does not grant interactive classification. The builder validates every window action using the window kind ID and emits `app-definition.interactive-job-classification` on failure; this accounts for `framework.window.table:create-array-formula`.
+
+Strict and transitional editor window definitions delegate to the base definition, so base, strict, and transitional are affected. Their command dispatch and bounded first-step tool proof use the unqualified `create-array-formula` key; classification must preserve that key and retain the existing command and proof.
+
+A focused current-source regression should construct each editor app definition through its normal builder and assert successful `try_build_definition`, including the `create-array-formula` window action and its interactive classification, before running a full Office Wasm build. The existing base clipboard test checks `main::definition`, command routing, and proof but does not build the app definition; the framework builder test covers generic unclassified rejection but does not exercise XLSX. The base definition is shared by all three dialects, but all three app construction paths should be checked because each app supplies its own registration and proofs.

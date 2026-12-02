@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { syncShellLabelLocale } from "../../🏷️labels/🟦️.tsx";
 import { guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1 } from "../../🛣️route-and-chrome/🟦️.tsx";
 import fixture from "../🧫️fixtures/🚫️guest-refusal.json";
@@ -15,6 +15,14 @@ describe("a guest refusal the actor reports as a rejected-result reason", () => 
       }
     });
   }
+  it("an undeclared refusal prints its code and cause to the console", () => {
+    const refusal = fixture.cases.find((row) => row.fault.code === "interactive-job.worker-continuation")!;
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      settledFaultNoticeV1(guestRefusalFaultV1(refusal.reason)!, { faultNotices: [] }, "native");
+      expect(error.mock.calls[0]![0]).toBe(`undeclared refusal ${refusal.fault.code}: ${(refusal.fault as { message: string }).message}`);
+    } finally { error.mockRestore(); }
+  });
   it("reads nothing else as a guest refusal", () => {
     for (const reason of fixture.notGuestRefusals) expect(guestRefusalFaultV1(reason)).toBeNull();
   });

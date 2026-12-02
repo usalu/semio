@@ -13,6 +13,7 @@ use axum::extract::ws::{Message, WebSocket};
 use semio_framework_hash::Sha256;
 use semio_hub_ledgers::socket_grants::{SocketAudienceV1, SocketBindingKeyV1, SocketGrantRecordV1, SocketSubjectV1};
 use futures::stream::SplitSink;
+use futures::SinkExt;
 use axum::http::StatusCode;
 use directory::os_directory;
 

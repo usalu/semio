@@ -49,10 +49,10 @@ pub fn original_manifest_close_batches_paid_steps(){
  }).unwrap();
  let owner=receiving.as_mut().unwrap();
  let mut ready=false;
- for _ in 0..turns{
+ for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){
   if cx.with_retained_loan(wide,|cx|owner.advance_step(cx)).unwrap(){ready=true;break}
  }
- assert!(ready);
+ assert!(ready,"manifest fixture did not finish parsing at phase {} with receipt {:?}",owner.phase,cx.retained_progress());
  let receipt=cx.retained_progress();let work=cx.original_work_units_spent();
  assert!(!cx.with_retained_loan(narrow,|cx|retirement_slice(cx,|cx|owner.close_step(cx))).unwrap());
  assert_eq!((cx.retained_progress(),cx.original_work_units_spent()),(receipt,work));

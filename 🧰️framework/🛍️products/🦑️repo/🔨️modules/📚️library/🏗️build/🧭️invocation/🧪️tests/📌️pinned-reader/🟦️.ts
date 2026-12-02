@@ -28,3 +28,14 @@ test("a neutral child is its own root and never inherits the pinned graph of its
   for(const name of["SEMIO_BUILD_GRAPH_PATH","SEMIO_BUILD_GRAPH_DIGEST","SEMIO_BUILD_REUSE_GRAPH"])expect(environment[name]).toBeUndefined();
  });
 }),60000);
+
+test("a neutral child does not inherit its parents plan reply",async()=>{
+ const{PLAN_HANDOFF_V1}=await import("../../🛰️plan/🟦️.ts"),previous=process.env[PLAN_HANDOFF_V1],plan=JSON.stringify({parentSelection:"parent-only"});
+ process.env[PLAN_HANDOFF_V1]=plan;
+ try{await withGraphTestInvocationV1(async original=>{
+  const{projectOwnedBuildChildEnvironmentV1}=await import("../../../📥️caller/📤️child/🟦️.ts"),environment=await projectOwnedBuildChildEnvironmentV1((await privateGraphWorkspaceV1()).root,["show","projects"],original,createIssuedResourceControlV1(original,"graph:parent-plan-child",0));
+  expect(({...process.env})[PLAN_HANDOFF_V1]).toBe(plan);
+  expect(environment[PLAN_HANDOFF_V1]).toBeUndefined();
+  expect(environment.SEMIO_LANGUAGE).toBe(process.env.SEMIO_LANGUAGE);
+ });}finally{if(previous===undefined)delete process.env[PLAN_HANDOFF_V1];else process.env[PLAN_HANDOFF_V1]=previous;}
+},60000);

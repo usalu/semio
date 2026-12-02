@@ -36,6 +36,7 @@
         "semio-plugin-decl-views",
         "semio-plugin-document-media",
         "semio-plugin-instance-jobs",
+        "semio-plugin-instance-reserved",
         "semio-plugin-ownership",
         "semio-plugin-reactor-app",
         "semio-plugin-retained-command",

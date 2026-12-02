@@ -53,6 +53,12 @@ impl OwnedChildEmit {
     pub fn authority(&self)->Option<&OriginalChildEditorCommandAuthority>{self.authority.as_ref()}
     pub fn metadata(&self)->Option<&ChildEmit>{self.metadata.as_ref()}
     pub fn mutations<M:Send+'static>(&self)->Option<&[M]>{self.mutations.as_ref()?.mutations::<M>()}
+    /// 🌱️ Transfers only genesis metadata while its verified empty typed source remains owned for retirement.
+    pub fn take_empty_genesis(&mut self)->Option<ChildEmit>{
+        let metadata=self.metadata.as_ref()?;
+        if metadata.genesis.is_none() || !metadata.ops.is_empty() || self.mutations.as_ref()?.pending_empty()!=Some(true){return None;}
+        self.metadata.take()
+    }
     pub fn take_parts(&mut self)->Option<(ChildEmit,store::MemberStoreOwnedBatch)>{
         if self.metadata.is_none()||self.mutations.is_none(){return None;}
         Some((self.metadata.take().unwrap(),self.mutations.take().unwrap()))
@@ -294,7 +300,7 @@ where M:Send+'static {
         if let Some(retirement)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(retirement,body);}
         if let Some(operation)=self.current.as_ref(){
             return match self.retire_builtin{
-                Some((_,demand))=>demand(&self.current),
+                Some((_,demand))=>demand(&self.current).and_then(|mut birth|{birth.depth=birth.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"original typed child birth depth overflow"))?;Ok(birth)}),
                 None=>Ok(RetirementDemand{capacity_bytes:self.factory.as_ref().expect("nonterminal owned mutation retains its exact retirement factory").retirement_birth_bytes(operation),depth:2,..Default::default()}),
             };
         }

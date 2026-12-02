@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-3d-brep-solid-conics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Exact conic sections, conic face drafts and circular opening offsets with funded single-slot topology insertion for the 3D boundary-representation engine"
+
+[lints]
+workspace = true
+
+[package.metadata.semio]
+role = "framework"
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-3d-brep-construction.workspace = true
+semio-framework-3d-brep-curve.workspace = true
+semio-framework-3d-brep-representation.workspace = true
+semio-framework-3d-brep-spline-construction.workspace = true
+semio-framework-3d-brep-surface.workspace = true
+semio-framework-3d-brep-tolerance.workspace = true
+semio-framework-3d-brep-vector.workspace = true
+semio-framework-value.workspace = true

@@ -220,5 +220,25 @@
       "result": "ordinary",
       "inspects": 1
     }
+  ],
+  "frozen": [
+    {
+      "id": "mirror-current-receipt-is-read-in-the-original",
+      "vouched": true,
+      "publication": "generic-macos-receipt-without-platform",
+      "result": "none"
+    },
+    {
+      "id": "mirror-obsolete-receipt-is-observed-in-the-original",
+      "vouched": true,
+      "publication": "unsupported-missing-boot-session",
+      "result": "unsupported-receipt-shape"
+    },
+    {
+      "id": "mirror-not-vouched-by-the-environment-is-refused",
+      "vouched": false,
+      "publication": "generic-macos-receipt-without-platform",
+      "result": "refused"
+    }
   ]
 }

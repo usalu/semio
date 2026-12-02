@@ -1,0 +1,364 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:disk-watermark-scenarios:v1",
+  "title": "Disk Watermark Scenarios",
+  "description": "Language-agnostic scenarios of the disk reclaim: the free space of a volume over time (one step per second), what a reclaim of each level does, the heavy admissions that arrive, and the exact trace of levels, reclaim starts, escalations, ends and admission outcomes every implementation must produce.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "scenarios"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/scenario"
+      }
+    }
+  },
+  "$defs": {
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 0,
+      "multipleOf": 1000
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "bytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "reclaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "durationMilliseconds",
+        "exitCode"
+      ],
+      "properties": {
+        "durationMilliseconds": {
+          "$ref": "#/$defs/step"
+        },
+        "freesBytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "hostFreesBytes": {
+          "$ref": "#/$defs/bytes"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "atMs",
+        "kind"
+      ],
+      "properties": {
+        "atMs": {
+          "$ref": "#/$defs/step"
+        },
+        "kind": {
+          "enum": [
+            "level",
+            "start",
+            "escalate",
+            "observe",
+            "end",
+            "admission",
+            "image-level"
+          ]
+        },
+        "level": {
+          "enum": [
+            "ok",
+            "soft",
+            "hard"
+          ]
+        },
+        "reclaimBytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcome": {
+          "type": "string"
+        },
+        "freedBytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "id": {
+          "type": "string"
+        },
+        "startedMs": {
+          "$ref": "#/$defs/step"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "host",
+            "image",
+            "compact",
+            "grow"
+          ]
+        },
+        "image": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "platform",
+        "totalBytes",
+        "mode",
+        "startFreeBytes",
+        "endMilliseconds",
+        "reclaim",
+        "changes",
+        "admissions",
+        "expect"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "platform": {
+          "enum": [
+            "darwin",
+            "linux",
+            "win32"
+          ]
+        },
+        "totalBytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "mode": {
+          "enum": [
+            "observe",
+            "enforce"
+          ]
+        },
+        "controller": {
+          "type": "boolean"
+        },
+        "startFreeBytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "endMilliseconds": {
+          "$ref": "#/$defs/step"
+        },
+        "override": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "soft": {
+              "$ref": "#/$defs/rule"
+            },
+            "hard": {
+              "$ref": "#/$defs/rule"
+            },
+            "hysteresis": {
+              "$ref": "#/$defs/rule"
+            },
+            "images": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "soft": {
+                  "$ref": "#/$defs/rule"
+                },
+                "hard": {
+                  "$ref": "#/$defs/rule"
+                },
+                "hysteresis": {
+                  "$ref": "#/$defs/rule"
+                }
+              }
+            }
+          }
+        },
+        "leaseBusy": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "reclaim": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "soft",
+            "hard"
+          ],
+          "properties": {
+            "soft": {
+              "$ref": "#/$defs/reclaim"
+            },
+            "hard": {
+              "$ref": "#/$defs/reclaim"
+            },
+            "image": {
+              "$ref": "#/$defs/reclaim"
+            },
+            "compact": {
+              "$ref": "#/$defs/reclaim"
+            },
+            "grow": {
+              "$ref": "#/$defs/reclaim"
+            }
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "atMs",
+              "deltaBytes"
+            ],
+            "properties": {
+              "atMs": {
+                "$ref": "#/$defs/step"
+              },
+              "deltaBytes": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "admissions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "atMs",
+              "needBytes"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "atMs": {
+                "$ref": "#/$defs/step"
+              },
+              "needBytes": {
+                "$ref": "#/$defs/bytes"
+              }
+            }
+          }
+        },
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "trace"
+          ],
+          "properties": {
+            "trace": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/event"
+              }
+            }
+          }
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "capacityBytes",
+              "startFreeBytes",
+              "startAllocatedBytes"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "capacityBytes": {
+                "$ref": "#/$defs/bytes"
+              },
+              "startFreeBytes": {
+                "$ref": "#/$defs/bytes"
+              },
+              "startAllocatedBytes": {
+                "$ref": "#/$defs/bytes"
+              },
+              "partition": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "imageChanges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "atMs",
+              "id",
+              "deltaBytes"
+            ],
+            "properties": {
+              "atMs": {
+                "$ref": "#/$defs/step"
+              },
+              "id": {
+                "type": "string"
+              },
+              "deltaBytes": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import { examplesForApp, type ManifestExample } from "@semio-tech/framework-manifest/contributions-and-examples";
+import type { ArtifactDialect } from "@semio-tech/schema-ts/artifact-reference";
 import { declaredPlaygroundCatalogDefaultV1 } from "../⭐️default/🟦️.ts";
 import { declaredPlaygroundCompositionPathV1 } from "../🧩️composition/🟦️.ts";
 import type { AssetSpecRow, PlaygroundEntry } from "../📋️contract/🟦️.ts";
@@ -105,15 +107,13 @@ export function exampleIdOfSlug(slug: string): string {
 }
 
 /** 🪪️ The example ids one owner descriptor declares for a playground's app — every `manifest.examples` row when the playground names no app. */
-export function declaredExampleIdsForPlayground(descriptor: Record<string, unknown> | undefined, app?: string): ReadonlySet<string> {
-  const manifest = descriptor?.manifest as { examples?: unknown } | undefined;
-  const rows = Array.isArray(manifest?.examples) ? (manifest.examples as unknown[]) : [];
-  return new Set(
-    rows
-      .filter((row) => app === undefined || (row as { appId?: unknown }).appId === app)
-      .map((row) => (row as { id?: unknown }).id)
-      .filter((id): id is string => typeof id === "string"),
-  );
+export function declaredExampleIdsForPlayground(descriptor: Record<string, unknown> | undefined, app?: string): ReadonlySet<string> | undefined {
+  const manifest = descriptor?.manifest as { apps?: readonly { id: string; dialect?: ArtifactDialect }[]; examples?: readonly ManifestExample[] } | undefined;
+  if (!manifest) return undefined;
+  const examples = manifest.examples ?? [];
+  const surface = app === undefined ? undefined : manifest.apps?.find(row => row.id === app);
+  const rows = app === undefined ? examples : examplesForApp(examples, surface ?? {});
+  return new Set(rows.map(row => row.id));
 }
 
 /**
@@ -125,19 +125,21 @@ export function declaredExampleIdsForPlayground(descriptor: Record<string, unkno
  * carries one. The catalog emits the canonical plain id ({@link exampleIdOfSlug}), never the emoji
  * path slug.
  */
-export function discoverExamplesForPlayground(repoRoot: string, cratePath: string, declared: ReadonlySet<string>, view?: RegistryCatalogInputView): string[] {
+export function discoverExamplesForPlayground(repoRoot: string, cratePath: string, declared: ReadonlySet<string> | undefined, view?: RegistryCatalogInputView): string[] {
   const ids = registryExampleCatalog(repoRoot, cratePath, TAXONOMY, view).map(exampleIdOfSlug);
-  return [...new Set(declared.size === 0 ? ids : ids.filter((id) => declared.has(id)))];
+  return [...new Set(declared === undefined ? ids : ids.filter((id) => declared.has(id)))];
 }
 
-/** 👁️ The viewer-role browser path of a variant whose composition source registers a viewer for the variant's artifact (`.viewer::<semio_s_artifact_<plugin>_<artifact>…>`); an explicit `viewer_path` always wins. */
+/** 👁️ The viewer-role browser path of a variant whose composition registers its artifact viewer; an explicit `viewer_path` always wins. */
 export function derivedViewerPathV1(entry: PlaygroundEntry, repoRoot: string, view?: RegistryCatalogInputView): string | undefined {
   const id = entry.app?.match(/^s\.([^.]+)\.([^@]+)@/);
   if (!id) return undefined;
   const source = posix.join(entry.cratePath, "../../../🦀️.rs");
   const text = view ? (view.kind(source) === null ? undefined : view.readText(source)) : existsSync(join(repoRoot, source)) ? readFileSync(join(repoRoot, source), "utf8") : undefined;
-  const crate = `semio_s_artifact_${id[1]!.replaceAll("-", "_")}_${id[2]!.replaceAll("-", "_")}`;
-  return text !== undefined && new RegExp(`\\.viewer::<${crate}[:_]`).test(text) ? `/?plugin=${entry.variant}&role=viewer` : undefined;
+  const identity = `${id[1]!.replaceAll("-", "_")}_${id[2]!.replaceAll("-", "_")}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const registered = new RegExp(`\\.registered::<semio_hub_${identity}_viewer_registration::[A-Za-z0-9_]+>`);
+  const viewer = new RegExp(`\\.viewer::<semio_s_artifact_${identity}[:_]`);
+  return text !== undefined && (registered.test(text) || viewer.test(text)) ? `/?plugin=${entry.variant}&role=viewer` : undefined;
 }
 
 export function parsePlaygroundsForCrate(manifestPath: string, pluginId: string, cratePath: string, repoRoot: string, view?: RegistryCatalogInputView): PlaygroundEntry[] {
@@ -182,6 +184,6 @@ export function generateWithheldPlaygroundRegistry(repoRoot: string, diagnostics
   return diagnostics.flatMap(({ pluginId, cratePath }) => {
     const manifestPath = join(repoRoot, cratePath, "Cargo.toml");
     const crateAssets = parseAssetsForCrate(manifestPath, repoRoot, view);
-    return parsePlaygroundsForCrate(manifestPath, pluginId, cratePath, repoRoot, view).map((playground) => ({ ...playground, examples: discoverExamplesForPlayground(repoRoot, cratePath, new Set(), view), assets: crateAssets.filter((asset) => asset.app === undefined || asset.app === playground.app) }));
+    return parsePlaygroundsForCrate(manifestPath, pluginId, cratePath, repoRoot, view).map((playground) => ({ ...playground, examples: discoverExamplesForPlayground(repoRoot, cratePath, undefined, view), assets: crateAssets.filter((asset) => asset.app === undefined || asset.app === playground.app) }));
   });
 }

@@ -473,7 +473,8 @@
         "photographer-with-camera",
         "person-taking-selfie",
         "sunbather-on-towel",
-        "picnicker-sitting-on-ground"
+        "picnicker-sitting-on-ground",
+        "volleyball-player"
       ]
     },
     {
@@ -693,6 +694,20 @@
         "fiddle-leaf-fig",
         "snake-plant"
       ]
+    },
+    {
+      "id": "volleyball",
+      "title": {
+        "en": "Volleyball",
+        "de": "Volleyball"
+      },
+      "description": {
+        "en": "Players, balls, nets and courts of indoor and beach volleyball.",
+        "de": "Spielende, Bälle, Netze und Felder für Hallen- und Beachvolleyball."
+      },
+      "assets": [
+        "volleyball-player"
+      ]
     }
   ],
   "entries": [
@@ -700,7 +715,12 @@
       "id": "walking-commuter",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Walking Commuter",
@@ -758,7 +778,12 @@
       "id": "seated-office-worker",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Seated Office Worker",
@@ -814,7 +839,12 @@
       "id": "sleeping-person",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Sleeping Person",
@@ -868,7 +898,12 @@
       "id": "seated-reader",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Seated Reader",
@@ -926,7 +961,12 @@
       "id": "running-child",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Running Child",
@@ -986,7 +1026,12 @@
       "id": "wheelchair-user",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Wheelchair User",
@@ -1044,7 +1089,12 @@
       "id": "elderly-with-cane",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Elderly Person with Cane",
@@ -1100,7 +1150,12 @@
       "id": "cyclist",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Cyclist",
@@ -1156,7 +1211,12 @@
       "id": "worker-carrying-box",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Worker Carrying Box",
@@ -1213,7 +1273,12 @@
       "id": "parent-with-stroller",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Parent with Stroller",
@@ -1269,7 +1334,12 @@
       "id": "jogger",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Jogger",
@@ -1328,7 +1398,12 @@
       "id": "person-with-umbrella",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person with Umbrella",
@@ -1382,7 +1457,12 @@
       "id": "leaning-person",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Leaning Person",
@@ -1438,7 +1518,12 @@
       "id": "tour-guide",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Tour Guide",
@@ -1493,7 +1578,12 @@
       "id": "labrador-dog",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Labrador Dog",
@@ -1611,7 +1701,12 @@
       "id": "horse",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Horse",
@@ -1665,7 +1760,12 @@
       "id": "pigeon",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Rock Pigeon",
@@ -1724,7 +1824,12 @@
       "id": "roe-deer",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Roe Deer",
@@ -1781,7 +1886,12 @@
       "id": "dairy-cow",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Dairy Cow",
@@ -1838,7 +1948,12 @@
       "id": "park-bench",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Park Bench",
@@ -1950,7 +2065,12 @@
       "id": "office-swivel-chair",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Office Swivel Chair",
@@ -2006,7 +2126,12 @@
       "id": "height-adjustable-desk",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Height-adjustable Desk",
@@ -2121,7 +2246,12 @@
       "id": "market-parasol",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Market Parasol",
@@ -2174,7 +2304,12 @@
       "id": "waste-bin",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Waste Bin",
@@ -2227,7 +2362,12 @@
       "id": "playground-swing",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Playground Swing",
@@ -2341,7 +2481,12 @@
       "id": "vintage-car-1929",
       "category": "vehicles",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Vintage Saloon 1929",
@@ -2395,7 +2540,12 @@
       "id": "city-bus",
       "category": "vehicles",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "City Bus",
@@ -2451,7 +2601,12 @@
       "id": "excavator",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Excavator",
@@ -2506,7 +2661,12 @@
       "id": "tower-crane",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Tower Crane",
@@ -2563,7 +2723,12 @@
       "id": "forklift",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Forklift",
@@ -2617,7 +2782,12 @@
       "id": "cargo-bike",
       "category": "vehicles",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Cargo Bike",
@@ -2671,7 +2841,12 @@
       "id": "cantilever-balcony",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Cantilever Balcony",
@@ -2725,14 +2900,19 @@
       "id": "glulam-beam",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Glulam Beam",
         "de": "Brettschichtholzbalken"
       },
       "heightM": 0.62,
-      "widthM": 8.0,
+      "widthM": 8,
       "powerW": 0,
       "poses": [
         "self-weight",
@@ -2778,13 +2958,18 @@
       "id": "steel-column",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Steel Column",
         "de": "Stahlstütze"
       },
-      "heightM": 3.0,
+      "heightM": 3,
       "widthM": 0.3,
       "powerW": 0,
       "poses": [
@@ -2833,7 +3018,12 @@
       "id": "stair-flight",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Stair Flight",
@@ -2888,7 +3078,12 @@
       "id": "sliding-door",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Sliding Door",
@@ -2944,7 +3139,12 @@
       "id": "tilt-window",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Tilt Window",
@@ -3001,7 +3201,12 @@
       "id": "solid-brick-wall-1960",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Solid Brick Wall 1960",
@@ -3054,7 +3259,12 @@
       "id": "etics-brick-wall-12",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Brick Wall with 12 cm ETICS",
@@ -3107,7 +3317,12 @@
       "id": "etics-brick-wall-30",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Brick Wall with 30 cm ETICS",
@@ -3160,7 +3375,12 @@
       "id": "glass-balustrade",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Glass Balustrade",
@@ -3216,14 +3436,19 @@
       "id": "tied-canopy",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Tied Canopy",
         "de": "Abgespanntes Vordach"
       },
       "heightM": 5.35,
-      "widthM": 6.0,
+      "widthM": 6,
       "powerW": 0,
       "poses": [
         "self-weight",
@@ -3269,7 +3494,12 @@
       "id": "child-on-kick-scooter",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Child on Kick Scooter",
@@ -3323,7 +3553,12 @@
       "id": "courier-with-hand-truck",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Courier with Hand Truck",
@@ -3378,7 +3613,12 @@
       "id": "kneeling-gardener",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Kneeling Gardener",
@@ -3434,7 +3674,12 @@
       "id": "parent-carrying-toddler",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Parent Carrying a Toddler",
@@ -3488,7 +3733,12 @@
       "id": "person-on-crutches",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person on Forearm Crutches",
@@ -3542,7 +3792,12 @@
       "id": "person-with-rollator",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person with Rollator",
@@ -3597,7 +3852,12 @@
       "id": "person-with-white-cane",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person with White Cane",
@@ -3652,7 +3912,12 @@
       "id": "pregnant-person",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Pregnant Person",
@@ -3707,7 +3972,12 @@
       "id": "runner-with-blade-prosthesis",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Runner with Blade Prosthesis",
@@ -3764,7 +4034,12 @@
       "id": "seated-guitarist",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Seated Guitarist",
@@ -3819,7 +4094,12 @@
       "id": "skateboarder",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Skateboarder",
@@ -3875,7 +4155,12 @@
       "id": "person-cooking",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Cooking",
@@ -3990,7 +4275,12 @@
       "id": "standing-phone-user",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Standing Phone User",
@@ -4044,7 +4334,12 @@
       "id": "barista",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Barista",
@@ -4099,7 +4394,12 @@
       "id": "basketball-player",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Basketball Player",
@@ -4153,10 +4453,108 @@
       "completion": "authored"
     },
     {
+      "id": "volleyball-player",
+      "category": "humans",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Volleyball Player",
+        "de": "Volleyballspielende Person"
+      },
+      "heightM": 1.908,
+      "widthM": 0.405,
+      "powerW": 223.6,
+      "poses": [
+        "ready-stance",
+        "spike-contact",
+        "block-apex",
+        "float-serve-contact",
+        "set-contact",
+        "pass-contact",
+        "dig-contact",
+        "standing"
+      ],
+      "clips": [
+        "ready-stance",
+        "walk",
+        "jog",
+        "run",
+        "backpedal",
+        "shuffle-left",
+        "shuffle-right",
+        "crossover-left",
+        "crossover-right",
+        "transition-to-approach",
+        "approach-spike",
+        "block-jump",
+        "float-serve",
+        "topspin-serve",
+        "jump-serve",
+        "jump-float-serve",
+        "overhand-set",
+        "back-set",
+        "bump-set",
+        "forearm-pass",
+        "dig",
+        "sprawl",
+        "tip",
+        "celebrate",
+        "underhand-serve",
+        "pokey",
+        "pancake",
+        "swing-block-close",
+        "swing-block-jump"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [
+        "player-position-mark"
+      ],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The only person of the catalog that leaves the floor for a whole technique and comes back to it: twenty-four volleyball clips on a court point, the techniques with their true travel and the gaits in place, ballistic flights of up to 0.82 s, and anchors on palm, finger pads and forearms where a ball touches.",
+        "de": "Die einzige Person des Katalogs, die für eine ganze Technik den Boden verlässt und wieder landet: vierundzwanzig Volleyball-Clips auf einem Spielfeldpunkt, die Techniken mit ihrem wahren Weg und die Gangarten am Ort, Flugphasen von bis zu 0,82 s und Anker an Handfläche, Fingerkuppen und Unterarmen, wo ein Ball berührt."
+      },
+      "completion": "authored"
+    },
+    {
       "id": "construction-worker-with-shovel",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Construction Worker with Shovel",
@@ -4211,7 +4609,12 @@
       "id": "dancer",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Dancer",
@@ -4270,7 +4673,12 @@
       "id": "doctor-with-clipboard",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Doctor with Clipboard",
@@ -4327,7 +4735,12 @@
       "id": "e-scooter-rider",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "E-Scooter Rider",
@@ -4383,7 +4796,12 @@
       "id": "elderly-person-knitting",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Elderly Person Knitting",
@@ -4443,7 +4861,12 @@
       "id": "hiker-with-trekking-poles",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Hiker with Trekking Poles",
@@ -4497,7 +4920,12 @@
       "id": "mobility-scooter-user",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Mobility Scooter User",
@@ -4556,7 +4984,12 @@
       "id": "nurse-walking",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Nurse Walking",
@@ -4612,7 +5045,12 @@
       "id": "office-worker-carrying-laptop",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Office Worker Carrying a Laptop",
@@ -4668,7 +5106,12 @@
       "id": "painter-at-easel",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Painter at an Easel",
@@ -4722,7 +5165,12 @@
       "id": "parent-with-child-on-shoulders",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Parent with a Child on the Shoulders",
@@ -4776,7 +5224,12 @@
       "id": "patient-with-iv-pole",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Patient with IV Pole",
@@ -4832,7 +5285,12 @@
       "id": "person-carrying-ladder",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Carrying Ladder",
@@ -4886,7 +5344,12 @@
       "id": "person-carrying-shopping-bags",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Carrying Shopping Bags",
@@ -4942,7 +5405,12 @@
       "id": "person-checking-watch",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Checking a Watch",
@@ -4998,7 +5466,12 @@
       "id": "person-drinking-coffee",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Drinking Coffee",
@@ -5053,7 +5526,12 @@
       "id": "person-eating-standing",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Eating Standing",
@@ -5107,7 +5585,12 @@
       "id": "person-hanging-laundry",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Hanging Laundry",
@@ -5161,7 +5644,12 @@
       "id": "person-pushing-bicycle",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Pushing a Bicycle",
@@ -5216,7 +5704,12 @@
       "id": "person-queuing",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Queuing",
@@ -5272,7 +5765,12 @@
       "id": "person-signing",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Signing",
@@ -5328,7 +5826,12 @@
       "id": "person-stretching",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Stretching",
@@ -5383,7 +5886,12 @@
       "id": "person-sweeping",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Sweeping",
@@ -5439,7 +5947,12 @@
       "id": "person-taking-selfie",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person Taking a Selfie",
@@ -5495,7 +6008,12 @@
       "id": "person-in-rain-poncho",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person in Rain Poncho",
@@ -5552,7 +6070,12 @@
       "id": "person-in-winter-coat",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person in Winter Coat",
@@ -5611,7 +6134,12 @@
       "id": "person-with-arm-sling",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person with Arm Sling",
@@ -5669,7 +6197,12 @@
       "id": "person-with-guide-dog",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Person with Guide Dog",
@@ -5723,7 +6256,12 @@
       "id": "photographer-with-camera",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Photographer with Camera",
@@ -5779,7 +6317,12 @@
       "id": "picnicker-sitting-on-ground",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Picnicker Sitting on the Ground",
@@ -5833,7 +6376,12 @@
       "id": "postal-carrier",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Postal Carrier",
@@ -5892,7 +6440,12 @@
       "id": "presenter-at-flipchart",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Presenter at Flipchart",
@@ -5947,7 +6500,12 @@
       "id": "schoolchild-with-backpack",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Schoolchild with Backpack",
@@ -6005,7 +6563,12 @@
       "id": "standing-desk-worker",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Standing Desk Worker",
@@ -6059,7 +6622,12 @@
       "id": "standing-violinist",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Standing Violinist",
@@ -6114,7 +6682,12 @@
       "id": "sunbather-on-towel",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Sunbather on Towel",
@@ -6168,7 +6741,12 @@
       "id": "surveyor-with-total-station",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Surveyor with Total Station",
@@ -6222,7 +6800,12 @@
       "id": "teenager-with-headphones",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Teenager with Headphones",
@@ -6277,7 +6860,12 @@
       "id": "tennis-player",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Tennis Player",
@@ -6335,7 +6923,12 @@
       "id": "traveller-with-rolling-suitcase",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Traveller with Rolling Suitcase",
@@ -6391,7 +6984,12 @@
       "id": "waiter-with-tray",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Waiter with Tray",
@@ -6447,7 +7045,12 @@
       "id": "walking-toddler",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Walking Toddler",
@@ -6505,7 +7108,12 @@
       "id": "waving-person",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Waving Person",
@@ -6561,7 +7169,12 @@
       "id": "worker-with-jackhammer",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Worker with Jackhammer",
@@ -6617,7 +7230,12 @@
       "id": "worker-with-pallet-jack",
       "category": "humans",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Worker with Pallet Jack",
@@ -6671,7 +7289,12 @@
       "id": "goat",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Goat (Horned Doe)",
@@ -6725,7 +7348,12 @@
       "id": "hedgehog",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "European Hedgehog",
@@ -6779,7 +7407,12 @@
       "id": "herring-gull",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Herring Gull",
@@ -6833,7 +7466,12 @@
       "id": "mallard-duck",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Mallard Drake",
@@ -6890,7 +7528,12 @@
       "id": "pig",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Domestic Pig (Finishing Pig)",
@@ -6944,7 +7587,12 @@
       "id": "red-fox",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Red Fox",
@@ -6998,7 +7646,12 @@
       "id": "red-squirrel",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Red Squirrel",
@@ -7053,7 +7706,12 @@
       "id": "sheep",
       "category": "animals",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Sheep (Ewe in Full Fleece)",
@@ -7108,7 +7766,12 @@
       "id": "agave",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Agave",
@@ -7230,13 +7893,18 @@
       "id": "atlas-cedar",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Atlas Cedar",
         "de": "Atlaszeder"
       },
-      "heightM": 25.0,
+      "heightM": 25,
       "widthM": 16.395,
       "powerW": 0,
       "poses": [
@@ -7288,7 +7956,12 @@
       "id": "bamboo-clump",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Bamboo Clump",
@@ -7346,7 +8019,12 @@
       "id": "hydrangea",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Bigleaf Hydrangea, Mophead",
@@ -7404,7 +8082,12 @@
       "id": "black-alder",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Black Alder",
@@ -7463,7 +8146,12 @@
       "id": "black-locust",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Black Locust",
@@ -7522,7 +8210,12 @@
       "id": "boxwood-ball",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Boxwood Ball",
@@ -7580,7 +8273,12 @@
       "id": "cherry-laurel",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Cherry Laurel",
@@ -7638,7 +8336,12 @@
       "id": "common-ash",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Common Ash",
@@ -7699,7 +8402,12 @@
       "id": "hawthorn",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Common Hawthorn",
@@ -7759,7 +8467,12 @@
       "id": "common-lilac",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Common Lilac, Multi-Stem",
@@ -7817,13 +8530,18 @@
       "id": "common-reed",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Common Reed",
         "de": "Schilfrohr"
       },
-      "heightM": 3.0,
+      "heightM": 3,
       "widthM": 1.56,
       "powerW": 0,
       "poses": [
@@ -7875,7 +8593,12 @@
       "id": "crab-apple",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Crab Apple, Wild, with Fruit",
@@ -7934,7 +8657,12 @@
       "id": "date-palm",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Date Palm",
@@ -7991,7 +8719,12 @@
       "id": "dawn-redwood",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Dawn Redwood",
@@ -8049,7 +8782,12 @@
       "id": "lavender-bush",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "English Lavender",
@@ -8107,7 +8845,12 @@
       "id": "english-oak",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "English Oak",
@@ -8165,7 +8908,12 @@
       "id": "english-yew",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "English Yew",
@@ -8223,7 +8971,12 @@
       "id": "european-beech",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "European Beech",
@@ -8284,13 +9037,18 @@
       "id": "european-larch",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "European Larch",
         "de": "Europäische Lärche"
       },
-      "heightM": 30.0,
+      "heightM": 30,
       "widthM": 9.223,
       "powerW": 0,
       "poses": [
@@ -8342,7 +9100,12 @@
       "id": "fiddle-leaf-fig",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Fiddle-Leaf Fig in a Pot",
@@ -8400,7 +9163,12 @@
       "id": "field-maple",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Field Maple",
@@ -8460,7 +9228,12 @@
       "id": "fig-tree",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Fig Tree, Multi-Stem",
@@ -8519,7 +9292,12 @@
       "id": "ginkgo",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Ginkgo, Street Tree",
@@ -8578,14 +9356,19 @@
       "id": "grapevine-row",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Grapevine Row",
         "de": "Rebzeile"
       },
       "heightM": 1.8,
-      "widthM": 4.0,
+      "widthM": 4,
       "powerW": 0,
       "poses": [
         "summer-calm",
@@ -8636,7 +9419,12 @@
       "id": "hornbeam-hedge",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Hornbeam Hedge",
@@ -8694,7 +9482,12 @@
       "id": "horse-chestnut",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Horse Chestnut",
@@ -8756,7 +9549,12 @@
       "id": "hosta-clump",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Hosta Clump",
@@ -8813,7 +9611,12 @@
       "id": "italian-cypress",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Italian Cypress",
@@ -8871,7 +9674,12 @@
       "id": "ivy-on-trellis",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Ivy on Trellis",
@@ -8929,7 +9737,12 @@
       "id": "japanese-cherry",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Japanese Cherry 'Kanzan', in Bloom",
@@ -8988,7 +9801,12 @@
       "id": "banana-plant",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Japanese Fibre Banana",
@@ -9046,7 +9864,12 @@
       "id": "japanese-maple",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Japanese Maple, Multi-Stem",
@@ -9106,7 +9929,12 @@
       "id": "lombardy-poplar",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Lombardy Poplar",
@@ -9163,7 +9991,12 @@
       "id": "london-plane-pollarded",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "London Plane, Pollarded",
@@ -9223,7 +10056,12 @@
       "id": "maize-row",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Maize Row",
@@ -9281,7 +10119,12 @@
       "id": "miscanthus-grass",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Miscanthus Grass",
@@ -9339,7 +10182,12 @@
       "id": "multi-stem-birch",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Multi-stem Birch",
@@ -9397,7 +10245,12 @@
       "id": "norway-maple",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Norway Maple",
@@ -9457,13 +10310,18 @@
       "id": "norway-spruce",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Norway Spruce",
         "de": "Gemeine Fichte"
       },
-      "heightM": 30.0,
+      "heightM": 30,
       "widthM": 8.483,
       "powerW": 0,
       "poses": [
@@ -9515,7 +10373,12 @@
       "id": "olive-tree",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Olive Tree, Old and Gnarled",
@@ -9574,7 +10437,12 @@
       "id": "pampas-grass",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Pampas Grass",
@@ -9632,7 +10500,12 @@
       "id": "potted-monstera",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Potted Monstera",
@@ -9690,7 +10563,12 @@
       "id": "prickly-pear",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Prickly Pear",
@@ -9749,7 +10627,12 @@
       "id": "privet-hedge",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Privet Hedge",
@@ -9807,7 +10690,12 @@
       "id": "red-oak",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Red Oak",
@@ -9866,7 +10754,12 @@
       "id": "rhododendron",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Rhododendron, Evergreen Dome",
@@ -9924,7 +10817,12 @@
       "id": "rosemary-bush",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Rosemary",
@@ -9982,7 +10880,12 @@
       "id": "rowan",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Rowan, Mountain Ash",
@@ -10041,7 +10944,12 @@
       "id": "saguaro-cactus",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Saguaro Cactus",
@@ -10100,7 +11008,12 @@
       "id": "saucer-magnolia",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Saucer Magnolia, Multi-Stem, in Bloom",
@@ -10159,7 +11072,12 @@
       "id": "scots-pine",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Scots Pine",
@@ -10217,7 +11135,12 @@
       "id": "shrub-rose",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Shrub Rose",
@@ -10275,7 +11198,12 @@
       "id": "small-leaved-lime",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Small-Leaved Lime",
@@ -10336,7 +11264,12 @@
       "id": "snake-plant",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Snake Plant in a Pot",
@@ -10395,7 +11328,12 @@
       "id": "tree-fern",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Soft Tree Fern",
@@ -10453,7 +11391,12 @@
       "id": "stone-pine",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Stone Pine, Umbrella Crown",
@@ -10511,7 +11454,12 @@
       "id": "sunflower",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Sunflower",
@@ -10571,7 +11519,12 @@
       "id": "sweetgum",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Sweetgum",
@@ -10631,7 +11584,12 @@
       "id": "sycamore-maple",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Sycamore Maple",
@@ -10691,7 +11649,12 @@
       "id": "honey-locust",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Thornless Honey Locust",
@@ -10750,7 +11713,12 @@
       "id": "tulip-tree",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Tulip Tree",
@@ -10809,7 +11777,12 @@
       "id": "weeping-willow",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Weeping Willow",
@@ -10866,7 +11839,12 @@
       "id": "windmill-palm",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Windmill Palm",
@@ -10924,7 +11902,12 @@
       "id": "wisteria-pergola",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Wisteria on Pergola",
@@ -10982,7 +11965,12 @@
       "id": "yucca",
       "category": "vegetation",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Yucca",
@@ -11041,7 +12029,12 @@
       "id": "bar-stool",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Bar stool with footrest ring",
@@ -11098,7 +12091,12 @@
       "id": "bookshelf",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Bookshelf with adjustable shelves",
@@ -11154,7 +12152,12 @@
       "id": "dining-table",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Dining table with extension leaf",
@@ -11211,7 +12214,12 @@
       "id": "folding-deck-chair",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Folding deck chair with canvas sling",
@@ -11268,7 +12276,12 @@
       "id": "picnic-table",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Picnic table with fold-down benches",
@@ -11325,7 +12338,12 @@
       "id": "single-bed",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Single bed with slatted base",
@@ -11382,14 +12400,19 @@
       "id": "three-seat-sofa",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Three-seat sofa",
         "de": "Dreisitzer-Sofa"
       },
       "heightM": 0.85,
-      "widthM": 2.0,
+      "widthM": 2,
       "powerW": 0,
       "poses": [
         "unoccupied",
@@ -11440,7 +12463,12 @@
       "id": "bicycle-stand",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Bicycle Stand (Sheffield Hoop)",
@@ -11497,7 +12525,12 @@
       "id": "charcoal-grill",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Charcoal Kettle Grill",
@@ -11554,13 +12587,18 @@
       "id": "drinking-fountain",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Cast Drinking Fountain",
         "de": "Guss-Trinkbrunnen"
       },
-      "heightM": 1.0,
+      "heightM": 1,
       "widthM": 0.4,
       "powerW": 0,
       "poses": [
@@ -11608,7 +12646,12 @@
       "id": "patio-heater",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Propane Patio Heater",
@@ -11665,7 +12708,12 @@
       "id": "laptop",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Laptop Computer",
@@ -11719,7 +12767,12 @@
       "id": "desktop-monitor",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Desktop Monitor with Stand",
@@ -11773,7 +12826,12 @@
       "id": "tower-server",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Office Tower Server",
@@ -11829,7 +12887,12 @@
       "id": "pendant-lamp",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Pendant Lamp with Incandescent Bulb",
@@ -11885,7 +12948,12 @@
       "id": "retractable-bollard",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Retractable Bollard (Section)",
@@ -11942,13 +13010,18 @@
       "id": "shopping-trolley",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Shopping Trolley",
         "de": "Einkaufswagen"
       },
-      "heightM": 1.0,
+      "heightM": 1,
       "widthM": 1.05,
       "powerW": 0,
       "poses": [
@@ -11995,7 +13068,12 @@
       "id": "stepladder",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Aluminium Stepladder",
@@ -12050,7 +13128,12 @@
       "id": "city-bicycle",
       "category": "vehicles",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Dutch City Bicycle",
@@ -12106,7 +13189,12 @@
       "id": "delivery-van",
       "category": "vehicles",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Delivery Van",
@@ -12164,7 +13252,12 @@
       "id": "electric-kick-scooter",
       "category": "vehicles",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Electric Kick Scooter",
@@ -12220,7 +13313,12 @@
       "id": "motor-scooter",
       "category": "vehicles",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Motor Scooter 125",
@@ -12278,7 +13376,12 @@
       "id": "tram",
       "category": "vehicles",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Low-Floor Tram Section",
@@ -12336,7 +13439,12 @@
       "id": "concrete-mixer-truck",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Concrete mixer truck, 9 m3",
@@ -12391,7 +13499,12 @@
       "id": "diesel-generator",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Silenced container diesel generator, 400 kVA",
@@ -12446,7 +13559,12 @@
       "id": "heat-pump-outdoor-unit",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Air-source heat pump outdoor unit, 12 kW",
@@ -12504,7 +13622,12 @@
       "id": "scissor-lift",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Electric scissor lift, 5.8 m platform height",
@@ -12560,7 +13683,12 @@
       "id": "wheel-loader",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Articulated wheel loader, 20 t",
@@ -12617,7 +13745,12 @@
       "id": "curtain-wall-bay",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Curtain Wall Bay",
@@ -12674,7 +13807,12 @@
       "id": "external-venetian-blind",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "External Venetian Blind",
@@ -12730,14 +13868,19 @@
       "id": "masonry-wall-with-lintel",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Masonry Wall with Precast Lintel",
         "de": "Mauerwerkswand mit Betonfertigsturz"
       },
       "heightM": 2.75,
-      "widthM": 3.0,
+      "widthM": 3,
       "powerW": 0,
       "poses": [
         "dead-load",
@@ -12785,7 +13928,12 @@
       "id": "panel-radiator",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Panel Radiator Type 22",
@@ -12841,7 +13989,12 @@
       "id": "sectional-garage-door",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Sectional Garage Door",
@@ -12896,7 +14049,12 @@
       "id": "spiral-stair",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Steel Spiral Stair",
@@ -12953,7 +14111,12 @@
       "id": "wheelchair-ramp",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Wheelchair Ramp 1:12 with Landings",
@@ -13008,7 +14171,12 @@
       "id": "used-cast-iron-sectional-boiler",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Cast-Iron Sectional Boiler",
@@ -13063,7 +14231,12 @@
       "id": "used-district-heating-substation",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used District Heating Substation",
@@ -13118,7 +14291,12 @@
       "id": "used-air-water-heat-pump-monobloc",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Air-to-Water Monobloc Heat Pump",
@@ -13174,7 +14352,12 @@
       "id": "used-forced-draught-oil-burner",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Forced-Draught Oil Burner",
@@ -13229,7 +14412,12 @@
       "id": "used-steel-oil-storage-tanks",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Steel Oil Storage Tank Battery",
@@ -13284,7 +14472,12 @@
       "id": "used-brine-water-heat-pump",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Brine-to-Water Heat Pump",
@@ -13339,7 +14532,12 @@
       "id": "used-radiant-ceiling-strip",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Radiant Ceiling Heating Strip",
@@ -13394,7 +14592,12 @@
       "id": "reclaimed-oak-beam",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Oak Beam",
@@ -13448,7 +14651,12 @@
       "id": "reclaimed-steel-column",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Steel Column with Base Plate",
@@ -13503,7 +14711,12 @@
       "id": "reclaimed-glulam-girder",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Glulam Girder",
@@ -13558,7 +14771,12 @@
       "id": "reclaimed-precast-stair",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Precast Stair Flight",
@@ -13614,7 +14832,12 @@
       "id": "reclaimed-steel-i-beam",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Steel I-Beam",
@@ -13668,7 +14891,12 @@
       "id": "reclaimed-granite-kerbs",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Granite Kerbs",
@@ -13722,7 +14950,12 @@
       "id": "reclaimed-paving-slab-pallet",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Paving Slab Pallet",
@@ -13776,7 +15009,12 @@
       "id": "reclaimed-concrete-wall-panel",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Concrete Wall Panel",
@@ -13832,7 +15070,12 @@
       "id": "used-pellet-boiler",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Wood Pellet Boiler",
@@ -13887,7 +15130,12 @@
       "id": "used-wall-hung-gas-boiler",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Wall-Hung Gas Condensing Boiler",
@@ -13942,7 +15190,12 @@
       "id": "used-trench-convector",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Trench Convector",
@@ -13997,7 +15250,12 @@
       "id": "reclaimed-parquet-crate",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Parquet Crate",
@@ -14051,7 +15309,12 @@
       "id": "used-dry-rotor-inline-pump",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Dry-Rotor Inline Pump",
@@ -14106,7 +15369,12 @@
       "id": "reclaimed-cast-iron-column",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Cast-Iron Column",
@@ -14161,7 +15429,12 @@
       "id": "reclaimed-sandstone-window-surround",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Sandstone Window Surround",
@@ -14214,7 +15487,12 @@
       "id": "used-underfloor-heating-manifold",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Underfloor Heating Manifold",
@@ -14269,7 +15547,12 @@
       "id": "used-towel-radiator",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Tubular Towel Radiator",
@@ -14325,7 +15608,12 @@
       "id": "used-buffer-storage-tank",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Heating Buffer Tank",
@@ -14380,7 +15668,12 @@
       "id": "used-panel-radiator-pallet",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Panel Radiator Pallet",
@@ -14435,7 +15728,12 @@
       "id": "reclaimed-rafter-bundle",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Rafter Bundle",
@@ -14490,7 +15788,12 @@
       "id": "used-expansion-vessels",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Diaphragm Expansion Vessels",
@@ -14544,7 +15847,12 @@
       "id": "reclaimed-steel-stair",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Steel Stair Flight",
@@ -14599,7 +15907,12 @@
       "id": "reclaimed-timber-roof-truss",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Timber Roof Truss",
@@ -14655,7 +15968,12 @@
       "id": "used-insulated-copper-coils",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Insulated Copper Pipe Coils",
@@ -14709,7 +16027,12 @@
       "id": "used-steel-pipe-rack",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Threaded Steel Pipe Rack",
@@ -14765,7 +16088,12 @@
       "id": "reclaimed-lattice-girder",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Riveted Lattice Girder",
@@ -14819,7 +16147,12 @@
       "id": "reclaimed-cobblestone-bag",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Cobblestones in a Big Bag",
@@ -14872,7 +16205,12 @@
       "id": "reclaimed-trapezoidal-sheet-stack",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Trapezoidal Sheet Stack",
@@ -14927,7 +16265,12 @@
       "id": "reclaimed-stone-steps",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Stone Block Steps",
@@ -14981,7 +16324,12 @@
       "id": "reclaimed-brick-pallet",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Brick Pallet",
@@ -15035,7 +16383,12 @@
       "id": "reclaimed-floorboard-stack",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Floorboard Stack",
@@ -15089,7 +16442,12 @@
       "id": "reclaimed-hollow-core-slab",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Hollow-Core Slab",
@@ -15144,7 +16502,12 @@
       "id": "reclaimed-roof-tile-pallet",
       "category": "components",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Reclaimed Roof Tile Pallet",
@@ -15198,7 +16561,12 @@
       "id": "split-ac-indoor-unit",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Split Air Conditioner Indoor Unit",
@@ -15252,7 +16620,12 @@
       "id": "toaster",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Two-Slice Toaster",
@@ -15306,7 +16679,12 @@
       "id": "vacuum-cleaner",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Canister Vacuum Cleaner",
@@ -15360,7 +16738,12 @@
       "id": "electric-fan-heater",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Electric Fan Heater",
@@ -15415,7 +16798,12 @@
       "id": "operating-table",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Operating Table with Surgical Light",
@@ -15469,7 +16857,12 @@
       "id": "used-coffee-table",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Coffee Table",
@@ -15524,7 +16917,12 @@
       "id": "used-recliner-chair",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Recliner Chair",
@@ -15579,7 +16977,12 @@
       "id": "used-writing-desk",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Writing Desk",
@@ -15633,7 +17036,12 @@
       "id": "used-hinged-wardrobe",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Hinged-Door Wardrobe",
@@ -15687,7 +17095,12 @@
       "id": "used-extendable-dining-table",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Extendable Dining Table",
@@ -15744,7 +17157,12 @@
       "id": "used-high-chair",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Child High Chair",
@@ -15801,7 +17219,12 @@
       "id": "used-chest-of-drawers",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Chest of Drawers",
@@ -15855,7 +17278,12 @@
       "id": "used-wingback-armchair",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Wingback Armchair",
@@ -15910,7 +17338,12 @@
       "id": "used-chess-table",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Park Chess Table",
@@ -15963,7 +17396,12 @@
       "id": "used-bedside-table",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Bedside Table",
@@ -16020,7 +17458,12 @@
       "id": "used-tree-surround-bench",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Tree Surround Bench",
@@ -16074,7 +17517,12 @@
       "id": "used-corner-sofa",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Corner Sofa",
@@ -16128,7 +17576,12 @@
       "id": "used-bunk-bed",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Children's Bunk Bed",
@@ -16182,7 +17635,12 @@
       "id": "used-tv-sideboard",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used TV Sideboard",
@@ -16237,7 +17695,12 @@
       "id": "used-backrest-park-bench",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Backrest Park Bench",
@@ -16291,7 +17754,12 @@
       "id": "used-concrete-bench-block",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Concrete Seating Block",
@@ -16346,7 +17814,12 @@
       "id": "used-park-armchair",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Movable Park Armchair",
@@ -16400,7 +17873,12 @@
       "id": "used-sun-lounger-bench",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Park Sun Lounger",
@@ -16454,7 +17932,12 @@
       "id": "used-beer-garden-set",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Beer Garden Set",
@@ -16509,7 +17992,12 @@
       "id": "used-wall-unit",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Living Room Wall Unit",
@@ -16567,7 +18055,12 @@
       "id": "used-double-bed",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Double Bed with Mattress",
@@ -16621,7 +18114,12 @@
       "id": "used-baby-cot",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Baby Cot",
@@ -16675,7 +18173,12 @@
       "id": "used-bentwood-dining-chairs",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Bentwood Dining Chairs",
@@ -16728,7 +18231,12 @@
       "id": "used-shoe-cabinet",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Hallway Shoe Cabinet",
@@ -16785,7 +18293,12 @@
       "id": "used-coat-stand",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Coat Stand",
@@ -16840,7 +18353,12 @@
       "id": "used-kitchen-base-cabinet",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Kitchen Base Cabinet with Worktop",
@@ -16894,7 +18412,12 @@
       "id": "used-folding-bookcase-ladder",
       "category": "furniture",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Ladder Shelf",
@@ -16949,7 +18472,12 @@
       "id": "chalkboard",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Wall-Mounted Classroom Chalkboard",
@@ -17002,7 +18530,12 @@
       "id": "kitchen-extractor-hood",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Kitchen Chimney Extractor Hood",
@@ -17058,7 +18591,12 @@
       "id": "mvhr-unit",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Wall-Mounted Heat-Recovery Ventilation Unit",
@@ -17113,7 +18651,12 @@
       "id": "duct-fan",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Wall-Mounted Axial Extract Fan",
@@ -17167,7 +18710,12 @@
       "id": "decentralised-hrv-fan",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Decentralised Reversing Fan with Ceramic Heat Store",
@@ -17221,7 +18769,12 @@
       "id": "oil-pumpjack",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Conventional Oil Pumpjack with Nodding Beam",
@@ -17274,7 +18827,12 @@
       "id": "room-thermostat",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Wall-Mounted Room Thermostat with Dial",
@@ -17327,7 +18885,12 @@
       "id": "thermostatic-radiator-valve",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Thermostatic Radiator Valve with Setting Knob",
@@ -17380,7 +18943,12 @@
       "id": "tealight",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Tealight Candle",
@@ -17434,7 +19002,12 @@
       "id": "shower-head",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Wall-Mounted Hand Shower on Riser Rail",
@@ -17488,7 +19061,12 @@
       "id": "gas-hob",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Domino Gas Hob",
@@ -17542,7 +19120,12 @@
       "id": "cooking-pot",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Stock Pot with Boiling Water",
@@ -17596,7 +19179,12 @@
       "id": "electric-kettle",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Electric Jug Kettle",
@@ -17651,7 +19239,12 @@
       "id": "scroll-compressor",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Hermetic Scroll Compressor",
@@ -17705,7 +19298,12 @@
       "id": "expansion-valve",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Thermostatic Expansion Valve",
@@ -17758,7 +19356,12 @@
       "id": "finned-heat-exchanger",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Finned Tube Coil",
@@ -17811,7 +19414,12 @@
       "id": "sorption-wheel",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Desiccant Sorption Wheel",
@@ -17865,7 +19473,12 @@
       "id": "plate-heat-exchanger",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Cross-Flow Plate Heat Exchanger",
@@ -17919,7 +19532,12 @@
       "id": "solar-thermal-collector",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Flat-Plate Solar Thermal Collector",
@@ -17974,7 +19592,12 @@
       "id": "evaporative-humidifier",
       "category": "machinery",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Evaporative Cooling Humidifier",
@@ -18028,7 +19651,12 @@
       "id": "gas-meter",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Bellows Gas Meter with Counter and Test Dial",
@@ -18081,7 +19709,12 @@
       "id": "electricity-meter",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Electromechanical Electricity Meter with Rotor Disc",
@@ -18134,7 +19767,12 @@
       "id": "ceiling-diffuser",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Four-Way Square Ceiling Diffuser",
@@ -18188,7 +19826,12 @@
       "id": "storage-crate-stack",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Stack of Plastic Storage Crates",
@@ -18241,7 +19884,12 @@
       "id": "used-litter-bin-post",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Post-Mounted Litter Bin",
@@ -18294,7 +19942,12 @@
       "id": "used-djembe-and-cajon",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Djembe and Cajón",
@@ -18347,7 +20000,12 @@
       "id": "used-concrete-table-tennis",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Concrete Table Tennis Table",
@@ -18404,7 +20062,12 @@
       "id": "used-playground-roundabout",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Playground Roundabout",
@@ -18457,7 +20120,12 @@
       "id": "used-double-swing",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Double Swing Frame",
@@ -18510,7 +20178,12 @@
       "id": "used-violin",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Violin with Case",
@@ -18565,7 +20238,12 @@
       "id": "used-dog-waste-station",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Dog Waste Bag Station",
@@ -18619,7 +20297,12 @@
       "id": "used-recycling-bin-cluster",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Park Recycling Bin Cluster",
@@ -18672,7 +20355,12 @@
       "id": "used-park-lantern",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Park Post-Top Lantern",
@@ -18728,7 +20416,12 @@
       "id": "used-bollard-light",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Path Bollard Light",
@@ -18785,7 +20478,12 @@
       "id": "used-slide-tower",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Slide Tower",
@@ -18838,7 +20536,12 @@
       "id": "used-seesaw",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Seesaw",
@@ -18892,7 +20595,12 @@
       "id": "used-spring-rocker",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Spring Rocker",
@@ -18946,7 +20654,12 @@
       "id": "used-sandpit-digger",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Sandpit with Play Digger",
@@ -18999,7 +20712,12 @@
       "id": "used-outdoor-fitness-station",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Outdoor Fitness Station",
@@ -19052,7 +20770,12 @@
       "id": "used-wayfinding-signpost",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Wayfinding Signpost",
@@ -19105,7 +20828,12 @@
       "id": "used-basketball-hoop",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Basketball Hoop",
@@ -19159,7 +20887,12 @@
       "id": "used-moving-boxes",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Moving Box Stack",
@@ -19216,7 +20949,12 @@
       "id": "used-viola",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Viola",
@@ -19270,7 +21008,12 @@
       "id": "used-steel-string-acoustic-guitar",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Steel-String Acoustic Guitar",
@@ -19325,7 +21068,12 @@
       "id": "used-football-goal",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Mini Football Goal",
@@ -19381,7 +21129,12 @@
       "id": "used-pump-drinking-fountain",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Hand Pump Fountain",
@@ -19434,7 +21187,12 @@
       "id": "used-wc-pan-cistern",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used WC Pan with Cistern",
@@ -19491,7 +21249,12 @@
       "id": "used-marching-snare-and-bass-drum",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Marching Drums",
@@ -19545,7 +21308,12 @@
       "id": "used-bathtub",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Enamelled Steel Bathtub",
@@ -19602,7 +21370,12 @@
       "id": "used-water-play-table",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Water Play Table",
@@ -19656,7 +21429,12 @@
       "id": "used-concert-harp",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Pedal Harp",
@@ -19711,7 +21489,12 @@
       "id": "used-park-noticeboard",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Park Notice Board",
@@ -19765,7 +21548,12 @@
       "id": "used-washbasin-vanity",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Washbasin with Vanity Unit",
@@ -19825,7 +21613,12 @@
       "id": "used-classical-guitar",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Classical Guitar",
@@ -19878,7 +21671,12 @@
       "id": "used-double-bass",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Double Bass",
@@ -19932,7 +21730,12 @@
       "id": "used-baby-grand-piano",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Baby Grand Piano",
@@ -19988,7 +21791,12 @@
       "id": "used-bubbler-stone-fountain",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Park Bubbler Fountain",
@@ -20043,7 +21851,12 @@
       "id": "used-climbing-net-pyramid",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Rope Climbing Pyramid",
@@ -20096,7 +21909,12 @@
       "id": "used-upright-piano",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Upright Piano",
@@ -20151,7 +21969,12 @@
       "id": "used-trumpet",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Trumpet with Case",
@@ -20206,7 +22029,12 @@
       "id": "used-accordion",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Piano Accordion",
@@ -20260,7 +22088,12 @@
       "id": "used-cello",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Cello with Hard Case",
@@ -20314,7 +22147,12 @@
       "id": "used-harmonium",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Harmonium",
@@ -20370,7 +22208,12 @@
       "id": "used-timpani-pair",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Timpani Pair",
@@ -20424,7 +22267,12 @@
       "id": "used-xylophone",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Xylophone",
@@ -20478,7 +22326,12 @@
       "id": "used-drum-kit",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Five-Piece Drum Kit",
@@ -20531,7 +22384,12 @@
       "id": "used-bicycle-shelter",
       "category": "objects",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Bicycle Shelter",
@@ -20586,7 +22444,12 @@
       "id": "server-rack",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Server Rack, 42U",
@@ -20642,7 +22505,12 @@
       "id": "circulation-pump",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Heating Circulation Pump",
@@ -20697,7 +22565,12 @@
       "id": "gas-boiler",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Wall-Hung Condensing Gas Boiler",
@@ -20752,7 +22625,12 @@
       "id": "hot-water-cylinder",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Hot-Water Storage Cylinder, 200 L",
@@ -20806,7 +22684,12 @@
       "id": "used-crt-television",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used CRT Television",
@@ -20862,7 +22745,12 @@
       "id": "used-washing-machine",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Washing Machine",
@@ -20917,7 +22805,12 @@
       "id": "used-electronic-organ",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Home Organ",
@@ -20973,7 +22866,12 @@
       "id": "used-stage-piano",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Stage Piano with Stand",
@@ -21028,7 +22926,12 @@
       "id": "used-electronic-drum-kit",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Electronic Drum Kit",
@@ -21083,7 +22986,12 @@
       "id": "used-microwave-oven",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Microwave Oven",
@@ -21138,7 +23046,12 @@
       "id": "used-tumble-dryer",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Heat-Pump Tumble Dryer",
@@ -21196,7 +23109,12 @@
       "id": "used-oil-filled-radiator",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Oil-Filled Radiator",
@@ -21251,7 +23169,12 @@
       "id": "used-electric-bass-and-cabinet",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Electric Bass with Amp Stack",
@@ -21305,7 +23228,12 @@
       "id": "used-electric-guitar-and-combo",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Electric Guitar with Combo Amp",
@@ -21361,7 +23289,12 @@
       "id": "used-sewing-machine",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Sewing Machine",
@@ -21416,7 +23349,12 @@
       "id": "used-floor-lamp",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Floor Lamp",
@@ -21473,7 +23411,12 @@
       "id": "used-dishwasher",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Dishwasher",
@@ -21531,7 +23474,12 @@
       "id": "used-fridge-freezer",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Fridge-Freezer",
@@ -21587,7 +23535,12 @@
       "id": "used-electric-cooker",
       "category": "appliances",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Used Electric Cooker with Oven",
@@ -21638,6 +23591,421 @@
       "distinction": {
         "en": "A free-standing 50 cm electric cooker, 0.50 x 0.60 x 0.85 m and 40 kg with four cast-iron hotplates, a 55 l oven behind a double-glazed door, baking tray and drawer, 8 kW connected load, stored on a half pallet; its use left burnt-on stains, a rust ring, a black replacement knob and a scratched door glass.",
         "de": "Ein Stand-Elektroherd mit 50 cm Breite, 0,50 x 0,60 x 0,85 m und 40 kg, mit vier Gusskochplatten, einem 55-l-Backofen hinter doppelt verglaster Tür, Backblech und Schublade, 8 kW Anschlusswert, gelagert auf einer Halbpalette; der Gebrauch hinterließ eingebrannte Flecken, einen Rostring, einen schwarzen Ersatzknebel und verkratztes Türglas."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "volleyball-court",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Volleyball Court",
+        "de": "Volleyballfeld"
+      },
+      "heightM": 0.041,
+      "widthM": 31,
+      "powerW": 0,
+      "poses": [
+        "match-ready",
+        "match-play",
+        "spike-landing",
+        "damp-mopped"
+      ],
+      "clips": [
+        "spike-and-block",
+        "mop-drying"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The FIVB indoor playing area: the 18 x 9 m court in a 31 x 19 m free zone on a 40 mm area-elastic synthetic sports floor in two colours, every 50 mm line with the dashed attack-line extensions, service marks and coach restriction lines, and anchors for corners, centre and attack lines and the post sleeves.",
+        "de": "Die FIVB-Hallenspielfläche: das Feld 18 x 9 m in einer Freizone von 31 x 19 m auf einem 40 mm flächenelastischen Kunststoff-Sportboden in zwei Farben, jede 50-mm-Linie mit den gestrichelten Verlängerungen der Angriffslinien, Aufschlagmarken und Coachlinien, und Anker für Ecken, Mittel- und Angriffslinien und die Pfostenhülsen."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "beach-volleyball-court",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Beach Volleyball Court",
+        "de": "Beachvolleyballfeld"
+      },
+      "heightM": 0.408,
+      "widthM": 26,
+      "powerW": 0,
+      "poses": [
+        "played",
+        "raked",
+        "settled",
+        "match-play",
+        "watered"
+      ],
+      "clips": [
+        "wind-ripple",
+        "sand-settle"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The FIVB beach playing area: the 16 x 8 m court of four 50 mm boundary tapes anchored at the corners in a 26 x 18 m bed of quartz sand 0.40 m deep, with footprints and wind ripples at 1:50, the states raked, played and settled, and anchors for corners, net axis and post positions.",
+        "de": "Die FIVB-Beachspielfläche: das Feld 16 x 8 m aus vier an den Ecken verankerten 50-mm-Begrenzungsbändern in einem 26 x 18 m großen, 0,40 m tiefen Quarzsandbett, mit Fußabdrücken und Windrippeln bei 1:50, den Zuständen geharkt, bespielt und gesetzt und Ankern für Ecken, Netzachse und Pfostenpositionen."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "beach-volleyball",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Beach Volleyball",
+        "de": "Beachvolleyball"
+      },
+      "heightM": 0.2132,
+      "widthM": 0.2132,
+      "powerW": 0,
+      "poses": [
+        "resting",
+        "in-flight",
+        "spike-contact",
+        "floor-bounce"
+      ],
+      "clips": [
+        "spin-topspin",
+        "spin-float",
+        "squash-contact",
+        "bounce",
+        "wind-drift"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The beach ball beside the indoor ball: 213 mm, 270 g, eighteen stitched strips in six groups, lower pressure and deeper squash, a dead landing on sand (12 cm rebound) and a wind-drift loop.",
+        "de": "Der Beachball neben dem Hallenball: 213 mm, 270 g, achtzehn genähte Streifen in sechs Gruppen, geringerer Druck und tiefere Stauchung, ein totes Aufsetzen im Sand (12 cm Rücksprung) und eine Schleife für die Windabdrift."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "volleyball-net-system",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Volleyball Net System",
+        "de": "Volleyball-Netzanlage"
+      },
+      "heightM": 3.23,
+      "widthM": 0.17,
+      "powerW": 0,
+      "poses": [
+        "men-2-43",
+        "women-2-24",
+        "ball-in-net",
+        "wind-bellied"
+      ],
+      "clips": [
+        "ball-into-net",
+        "wind-ripple",
+        "lower-to-women"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The whole net installation as one object: padded posts in floor sockets, the regulation net with bands, cable, rope and antennas, a prismatic net height (2.43 m men, 2.24 m women), a mesh that pockets 18 cm under a ball and recoils, and the cable pull of 2.5 kN that bends the posts.",
+        "de": "Die ganze Netzanlage als ein Objekt: gepolsterte Pfosten in Bodenhülsen, das Regelnetz mit Bändern, Seil, Leine und Antennen, eine verschiebbare Netzhöhe (2,43 m Männer, 2,24 m Frauen), Maschen, die unter einem Ball 18 cm nachgeben und zurückschwingen, und der Seilzug von 2,5 kN, der die Pfosten biegt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "volleyball",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Volleyball",
+        "de": "Volleyball"
+      },
+      "heightM": 0.21,
+      "widthM": 0.21,
+      "powerW": 0,
+      "poses": [
+        "resting",
+        "in-flight",
+        "spike-contact",
+        "floor-bounce"
+      ],
+      "clips": [
+        "spin-topspin",
+        "spin-float",
+        "squash-contact",
+        "bounce"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The indoor match ball as an object of its own: 210 mm, 270 g, eight two-tone swirl panels, a spin bone for topspin and float, a contact pole that flattens on hand and floor, and the 1 m drop test with its 63 cm rebound.",
+        "de": "Der Hallenspielball als eigenes Objekt: 210 mm, 270 g, acht zweifarbige Wirbelfelder, ein Drallknochen für Topspin und Flattern, ein Kontaktpol, der an Hand und Boden abplattet, und die Fallprüfung aus 1 m mit 63 cm Rücksprung."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "beach-volleyball-player",
+      "category": "humans",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Beach Volleyball Player",
+        "de": "Beachvolleyball spielende Person"
+      },
+      "heightM": 1.9,
+      "widthM": 0.347,
+      "powerW": 226.3,
+      "poses": [
+        "ready",
+        "standing",
+        "spike-contact",
+        "tip-contact",
+        "cut-contact",
+        "roll-contact",
+        "pokey-contact",
+        "block-ready",
+        "block-penetrate",
+        "serve-stance",
+        "float-contact",
+        "topspin-contact",
+        "skyball-contact",
+        "set-contact",
+        "pass-contact",
+        "dig-contact",
+        "sprawl-down",
+        "dive-flight",
+        "signal-line",
+        "signal-angle",
+        "signal-no-block",
+        "signal-ball",
+        "celebrate-arms-up"
+      ],
+      "clips": [
+        "ready-stance",
+        "walk",
+        "jog",
+        "run",
+        "backpedal",
+        "shuffle-left",
+        "shuffle-right",
+        "crossover-left",
+        "crossover-right",
+        "approach-spike",
+        "tip",
+        "cut-shot",
+        "roll-shot",
+        "pokey",
+        "block-jump",
+        "float-serve",
+        "topspin-serve",
+        "jump-serve",
+        "jump-float-serve",
+        "sky-ball-serve",
+        "overhand-set",
+        "back-set",
+        "bump-set",
+        "forearm-pass",
+        "dig",
+        "sprawl",
+        "sand-dive",
+        "hand-signal",
+        "celebrate",
+        "side-switch-walk",
+        "underhand-serve",
+        "pancake",
+        "swing-block-close",
+        "swing-block-jump"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [
+        "player-position-mark"
+      ],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The only person of the catalog who plays in sand: barefoot with sunk soles on a sand root, with every beach volleyball skill as a clip, block signals shown by index and middle finger bones behind the back, and the ball contact points as anchors for a simulator.",
+        "de": "Die einzige Person des Katalogs, die im Sand spielt: barfuss mit eingesunkenen Sohlen auf einem Sandpunkt, mit jeder Beachvolleyball-Technik als Clip, Blockzeichen mit Zeige- und Mittelfingerknochen hinter dem Rücken und den Ballkontaktpunkten als Anker für einen Simulator."
       },
       "completion": "authored"
     }

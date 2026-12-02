@@ -4,7 +4,7 @@ name = "semio-framework-3d-brep-representation"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Boundary-representation vocabulary of the 3D kernel - arena ids, curves, surfaces, vectors, topology, tolerances, errors and the neutral kernel contract"
+description = "Boundary-representation topology of the 3D kernel - bodies, history, reachability, compaction and errors, re-exporting the arena and the neutral kernel contract"
 
 [lints]
 workspace = true
@@ -16,6 +16,8 @@ role = "framework"
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-3d-brep-arena.workspace = true
+semio-framework-3d-brep-contract.workspace = true
 semio-framework-3d-brep-vector.workspace = true
 semio-framework-3d-brep-tolerance.workspace = true
 semio-framework-3d-brep-surface.workspace = true

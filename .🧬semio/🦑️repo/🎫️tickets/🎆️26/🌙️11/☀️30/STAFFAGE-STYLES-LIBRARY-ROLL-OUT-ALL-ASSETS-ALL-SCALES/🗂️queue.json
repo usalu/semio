@@ -1,0 +1,1276 @@
+{
+ "chunks": [
+  {
+   "id": "00-approval",
+   "scales": [
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/standing-adult",
+    "🌳️vegetation/apple-tree",
+    "🐕️animals/domestic-cat",
+    "🛋️furniture/cafe-chair",
+    "🚜️vehicles/city-car",
+    "🪑️objects/street-lamp"
+   ]
+  },
+  {
+   "id": "01-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/barista",
+    "👤️humans/basketball-player",
+    "👤️humans/child-on-kick-scooter",
+    "👤️humans/construction-worker-with-shovel",
+    "👤️humans/courier-with-hand-truck"
+   ]
+  },
+  {
+   "id": "02-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/cyclist",
+    "👤️humans/dancer",
+    "👤️humans/doctor-with-clipboard",
+    "👤️humans/e-scooter-rider",
+    "👤️humans/elderly-person-knitting"
+   ]
+  },
+  {
+   "id": "03-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/elderly-with-cane",
+    "👤️humans/hiker-with-trekking-poles",
+    "👤️humans/jogger",
+    "👤️humans/kneeling-gardener",
+    "👤️humans/leaning-person"
+   ]
+  },
+  {
+   "id": "04-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/mobility-scooter-user",
+    "👤️humans/nurse-walking",
+    "👤️humans/office-worker-carrying-laptop",
+    "👤️humans/painter-at-easel",
+    "👤️humans/parent-carrying-toddler"
+   ]
+  },
+  {
+   "id": "05-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/parent-with-child-on-shoulders",
+    "👤️humans/parent-with-stroller",
+    "👤️humans/patient-with-iv-pole",
+    "👤️humans/person-carrying-ladder",
+    "👤️humans/person-carrying-shopping-bags"
+   ]
+  },
+  {
+   "id": "06-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/person-checking-watch",
+    "👤️humans/person-cooking",
+    "👤️humans/person-drinking-coffee",
+    "👤️humans/person-eating-standing",
+    "👤️humans/person-hanging-laundry"
+   ]
+  },
+  {
+   "id": "07-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/person-in-rain-poncho",
+    "👤️humans/person-in-winter-coat",
+    "👤️humans/person-on-crutches",
+    "👤️humans/person-pushing-bicycle",
+    "👤️humans/person-queuing"
+   ]
+  },
+  {
+   "id": "08-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/person-signing",
+    "👤️humans/person-stretching",
+    "👤️humans/person-sweeping",
+    "👤️humans/person-taking-selfie",
+    "👤️humans/person-with-arm-sling"
+   ]
+  },
+  {
+   "id": "09-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/person-with-guide-dog",
+    "👤️humans/person-with-rollator",
+    "👤️humans/person-with-umbrella",
+    "👤️humans/person-with-white-cane",
+    "👤️humans/photographer-with-camera"
+   ]
+  },
+  {
+   "id": "10-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/picnicker-sitting-on-ground",
+    "👤️humans/postal-carrier",
+    "👤️humans/pregnant-person",
+    "👤️humans/presenter-at-flipchart",
+    "👤️humans/runner-with-blade-prosthesis"
+   ]
+  },
+  {
+   "id": "11-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/running-child",
+    "👤️humans/schoolchild-with-backpack",
+    "👤️humans/seated-guitarist",
+    "👤️humans/seated-office-worker",
+    "👤️humans/seated-reader"
+   ]
+  },
+  {
+   "id": "12-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/skateboarder",
+    "👤️humans/sleeping-person",
+    "👤️humans/standing-desk-worker",
+    "👤️humans/standing-phone-user",
+    "👤️humans/standing-violinist"
+   ]
+  },
+  {
+   "id": "13-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/sunbather-on-towel",
+    "👤️humans/surveyor-with-total-station",
+    "👤️humans/teenager-with-headphones",
+    "👤️humans/tennis-player",
+    "👤️humans/tour-guide"
+   ]
+  },
+  {
+   "id": "14-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/traveller-with-rolling-suitcase",
+    "👤️humans/waiter-with-tray",
+    "👤️humans/walking-commuter",
+    "👤️humans/walking-toddler",
+    "👤️humans/waving-person"
+   ]
+  },
+  {
+   "id": "15-humans",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "👤️humans/wheelchair-user",
+    "👤️humans/worker-carrying-box",
+    "👤️humans/worker-with-jackhammer",
+    "👤️humans/worker-with-pallet-jack"
+   ]
+  },
+  {
+   "id": "16-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/agave",
+    "🌳️vegetation/atlas-cedar",
+    "🌳️vegetation/bamboo-clump",
+    "🌳️vegetation/banana-plant",
+    "🌳️vegetation/black-alder"
+   ]
+  },
+  {
+   "id": "17-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/black-locust",
+    "🌳️vegetation/boxwood-ball",
+    "🌳️vegetation/cherry-laurel",
+    "🌳️vegetation/common-ash",
+    "🌳️vegetation/common-lilac"
+   ]
+  },
+  {
+   "id": "18-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/common-reed",
+    "🌳️vegetation/crab-apple",
+    "🌳️vegetation/date-palm",
+    "🌳️vegetation/dawn-redwood",
+    "🌳️vegetation/english-oak"
+   ]
+  },
+  {
+   "id": "19-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/english-yew",
+    "🌳️vegetation/european-beech",
+    "🌳️vegetation/european-larch",
+    "🌳️vegetation/fiddle-leaf-fig",
+    "🌳️vegetation/field-maple"
+   ]
+  },
+  {
+   "id": "20-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/fig-tree",
+    "🌳️vegetation/ginkgo",
+    "🌳️vegetation/grapevine-row",
+    "🌳️vegetation/hawthorn",
+    "🌳️vegetation/honey-locust"
+   ]
+  },
+  {
+   "id": "21-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/hornbeam-hedge",
+    "🌳️vegetation/horse-chestnut",
+    "🌳️vegetation/hosta-clump",
+    "🌳️vegetation/hydrangea",
+    "🌳️vegetation/italian-cypress"
+   ]
+  },
+  {
+   "id": "22-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/ivy-on-trellis",
+    "🌳️vegetation/japanese-cherry",
+    "🌳️vegetation/japanese-maple",
+    "🌳️vegetation/lavender-bush",
+    "🌳️vegetation/lombardy-poplar"
+   ]
+  },
+  {
+   "id": "23-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/london-plane-pollarded",
+    "🌳️vegetation/maize-row",
+    "🌳️vegetation/miscanthus-grass",
+    "🌳️vegetation/multi-stem-birch",
+    "🌳️vegetation/norway-maple"
+   ]
+  },
+  {
+   "id": "24-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/norway-spruce",
+    "🌳️vegetation/olive-tree",
+    "🌳️vegetation/pampas-grass",
+    "🌳️vegetation/potted-monstera",
+    "🌳️vegetation/prickly-pear"
+   ]
+  },
+  {
+   "id": "25-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/privet-hedge",
+    "🌳️vegetation/red-oak",
+    "🌳️vegetation/rhododendron",
+    "🌳️vegetation/rosemary-bush",
+    "🌳️vegetation/rowan"
+   ]
+  },
+  {
+   "id": "26-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/saguaro-cactus",
+    "🌳️vegetation/saucer-magnolia",
+    "🌳️vegetation/scots-pine",
+    "🌳️vegetation/shrub-rose",
+    "🌳️vegetation/small-leaved-lime"
+   ]
+  },
+  {
+   "id": "27-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/snake-plant",
+    "🌳️vegetation/stone-pine",
+    "🌳️vegetation/sunflower",
+    "🌳️vegetation/sweetgum",
+    "🌳️vegetation/sycamore-maple"
+   ]
+  },
+  {
+   "id": "28-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/tree-fern",
+    "🌳️vegetation/tulip-tree",
+    "🌳️vegetation/weeping-willow",
+    "🌳️vegetation/windmill-palm",
+    "🌳️vegetation/wisteria-pergola"
+   ]
+  },
+  {
+   "id": "29-vegetation",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🌳️vegetation/yucca"
+   ]
+  },
+  {
+   "id": "30-animals",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🐕️animals/dairy-cow",
+    "🐕️animals/goat",
+    "🐕️animals/hedgehog",
+    "🐕️animals/herring-gull",
+    "🐕️animals/horse"
+   ]
+  },
+  {
+   "id": "31-animals",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🐕️animals/labrador-dog",
+    "🐕️animals/mallard-duck",
+    "🐕️animals/pig",
+    "🐕️animals/pigeon",
+    "🐕️animals/red-fox"
+   ]
+  },
+  {
+   "id": "32-animals",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🐕️animals/red-squirrel",
+    "🐕️animals/roe-deer",
+    "🐕️animals/sheep"
+   ]
+  },
+  {
+   "id": "33-furniture",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🛋️furniture/bar-stool",
+    "🛋️furniture/bookshelf",
+    "🛋️furniture/dining-table",
+    "🛋️furniture/folding-deck-chair",
+    "🛋️furniture/height-adjustable-desk"
+   ]
+  },
+  {
+   "id": "34-furniture",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🛋️furniture/office-swivel-chair",
+    "🛋️furniture/operating-table",
+    "🛋️furniture/park-bench",
+    "🛋️furniture/picnic-table",
+    "🛋️furniture/single-bed"
+   ]
+  },
+  {
+   "id": "35-furniture",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🛋️furniture/three-seat-sofa",
+    "🛋️furniture/used-baby-cot",
+    "🛋️furniture/used-backrest-park-bench",
+    "🛋️furniture/used-bedside-table",
+    "🛋️furniture/used-beer-garden-set"
+   ]
+  },
+  {
+   "id": "36-furniture",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🛋️furniture/used-bentwood-dining-chairs",
+    "🛋️furniture/used-bunk-bed",
+    "🛋️furniture/used-chess-table",
+    "🛋️furniture/used-chest-of-drawers",
+    "🛋️furniture/used-coat-stand"
+   ]
+  },
+  {
+   "id": "37-furniture",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🛋️furniture/used-coffee-table",
+    "🛋️furniture/used-concrete-bench-block",
+    "🛋️furniture/used-corner-sofa",
+    "🛋️furniture/used-double-bed",
+    "🛋️furniture/used-extendable-dining-table"
+   ]
+  },
+  {
+   "id": "38-furniture",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🛋️furniture/used-folding-bookcase-ladder",
+    "🛋️furniture/used-high-chair",
+    "🛋️furniture/used-hinged-wardrobe",
+    "🛋️furniture/used-kitchen-base-cabinet",
+    "🛋️furniture/used-park-armchair"
+   ]
+  },
+  {
+   "id": "39-furniture",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🛋️furniture/used-recliner-chair",
+    "🛋️furniture/used-shoe-cabinet",
+    "🛋️furniture/used-sun-lounger-bench",
+    "🛋️furniture/used-tree-surround-bench",
+    "🛋️furniture/used-tv-sideboard"
+   ]
+  },
+  {
+   "id": "40-furniture",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🛋️furniture/used-wall-unit",
+    "🛋️furniture/used-wingback-armchair",
+    "🛋️furniture/used-writing-desk"
+   ]
+  },
+  {
+   "id": "41-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/bicycle-stand",
+    "🪑️objects/chalkboard",
+    "🪑️objects/charcoal-grill",
+    "🪑️objects/cooking-pot",
+    "🪑️objects/drinking-fountain"
+   ]
+  },
+  {
+   "id": "42-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/market-parasol",
+    "🪑️objects/patio-heater",
+    "🪑️objects/playground-swing",
+    "🪑️objects/retractable-bollard",
+    "🪑️objects/shopping-trolley"
+   ]
+  },
+  {
+   "id": "43-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/stepladder",
+    "🪑️objects/storage-crate-stack",
+    "🪑️objects/tealight",
+    "🪑️objects/used-accordion",
+    "🪑️objects/used-baby-grand-piano"
+   ]
+  },
+  {
+   "id": "44-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/used-basketball-hoop",
+    "🪑️objects/used-bathtub",
+    "🪑️objects/used-bicycle-shelter",
+    "🪑️objects/used-bollard-light",
+    "🪑️objects/used-bubbler-stone-fountain"
+   ]
+  },
+  {
+   "id": "45-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/used-cello",
+    "🪑️objects/used-classical-guitar",
+    "🪑️objects/used-climbing-net-pyramid",
+    "🪑️objects/used-concert-harp",
+    "🪑️objects/used-concrete-table-tennis"
+   ]
+  },
+  {
+   "id": "46-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/used-djembe-and-cajon",
+    "🪑️objects/used-dog-waste-station",
+    "🪑️objects/used-double-bass",
+    "🪑️objects/used-double-swing",
+    "🪑️objects/used-drum-kit"
+   ]
+  },
+  {
+   "id": "47-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/used-football-goal",
+    "🪑️objects/used-harmonium",
+    "🪑️objects/used-litter-bin-post",
+    "🪑️objects/used-marching-snare-and-bass-drum",
+    "🪑️objects/used-moving-boxes"
+   ]
+  },
+  {
+   "id": "48-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/used-outdoor-fitness-station",
+    "🪑️objects/used-park-lantern",
+    "🪑️objects/used-park-noticeboard",
+    "🪑️objects/used-playground-roundabout",
+    "🪑️objects/used-pump-drinking-fountain"
+   ]
+  },
+  {
+   "id": "49-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/used-recycling-bin-cluster",
+    "🪑️objects/used-sandpit-digger",
+    "🪑️objects/used-seesaw",
+    "🪑️objects/used-slide-tower",
+    "🪑️objects/used-spring-rocker"
+   ]
+  },
+  {
+   "id": "50-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/used-steel-string-acoustic-guitar",
+    "🪑️objects/used-timpani-pair",
+    "🪑️objects/used-trumpet",
+    "🪑️objects/used-upright-piano",
+    "🪑️objects/used-viola"
+   ]
+  },
+  {
+   "id": "51-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/used-violin",
+    "🪑️objects/used-washbasin-vanity",
+    "🪑️objects/used-water-play-table",
+    "🪑️objects/used-wayfinding-signpost",
+    "🪑️objects/used-wc-pan-cistern"
+   ]
+  },
+  {
+   "id": "52-objects",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🪑️objects/used-xylophone",
+    "🪑️objects/waste-bin"
+   ]
+  },
+  {
+   "id": "53-vehicles",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🚜️vehicles/cargo-bike",
+    "🚜️vehicles/city-bicycle",
+    "🚜️vehicles/city-bus",
+    "🚜️vehicles/delivery-van"
+   ]
+  },
+  {
+   "id": "54-vehicles",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🚜️vehicles/electric-kick-scooter",
+    "🚜️vehicles/motor-scooter",
+    "🚜️vehicles/tram",
+    "🚜️vehicles/vintage-car-1929"
+   ]
+  },
+  {
+   "id": "55-appliances",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🔌️appliances/ceiling-diffuser",
+    "🔌️appliances/circulation-pump",
+    "🔌️appliances/decentralised-hrv-fan",
+    "🔌️appliances/desktop-monitor",
+    "🔌️appliances/duct-fan"
+   ]
+  },
+  {
+   "id": "56-appliances",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🔌️appliances/electric-fan-heater",
+    "🔌️appliances/electric-kettle",
+    "🔌️appliances/electricity-meter",
+    "🔌️appliances/gas-boiler",
+    "🔌️appliances/gas-hob"
+   ]
+  },
+  {
+   "id": "57-appliances",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🔌️appliances/gas-meter",
+    "🔌️appliances/hot-water-cylinder",
+    "🔌️appliances/kitchen-extractor-hood",
+    "🔌️appliances/laptop",
+    "🔌️appliances/mvhr-unit"
+   ]
+  },
+  {
+   "id": "58-appliances",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🔌️appliances/pendant-lamp",
+    "🔌️appliances/room-thermostat",
+    "🔌️appliances/server-rack",
+    "🔌️appliances/shower-head",
+    "🔌️appliances/split-ac-indoor-unit"
+   ]
+  },
+  {
+   "id": "59-appliances",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🔌️appliances/thermostatic-radiator-valve",
+    "🔌️appliances/toaster",
+    "🔌️appliances/tower-server",
+    "🔌️appliances/used-crt-television",
+    "🔌️appliances/used-dishwasher"
+   ]
+  },
+  {
+   "id": "60-appliances",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🔌️appliances/used-electric-bass-and-cabinet",
+    "🔌️appliances/used-electric-cooker",
+    "🔌️appliances/used-electric-guitar-and-combo",
+    "🔌️appliances/used-electronic-drum-kit",
+    "🔌️appliances/used-electronic-organ"
+   ]
+  },
+  {
+   "id": "61-appliances",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🔌️appliances/used-floor-lamp",
+    "🔌️appliances/used-fridge-freezer",
+    "🔌️appliances/used-microwave-oven",
+    "🔌️appliances/used-oil-filled-radiator",
+    "🔌️appliances/used-sewing-machine"
+   ]
+  },
+  {
+   "id": "62-appliances",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🔌️appliances/used-stage-piano",
+    "🔌️appliances/used-tumble-dryer",
+    "🔌️appliances/used-washing-machine",
+    "🔌️appliances/vacuum-cleaner"
+   ]
+  },
+  {
+   "id": "63-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/cantilever-balcony",
+    "🧱️components/curtain-wall-bay",
+    "🧱️components/etics-brick-wall-12",
+    "🧱️components/etics-brick-wall-30",
+    "🧱️components/external-venetian-blind"
+   ]
+  },
+  {
+   "id": "64-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/glass-balustrade",
+    "🧱️components/glulam-beam",
+    "🧱️components/masonry-wall-with-lintel",
+    "🧱️components/panel-radiator",
+    "🧱️components/reclaimed-brick-pallet"
+   ]
+  },
+  {
+   "id": "65-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/reclaimed-cast-iron-column",
+    "🧱️components/reclaimed-cobblestone-bag",
+    "🧱️components/reclaimed-concrete-wall-panel",
+    "🧱️components/reclaimed-floorboard-stack",
+    "🧱️components/reclaimed-glulam-girder"
+   ]
+  },
+  {
+   "id": "66-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/reclaimed-granite-kerbs",
+    "🧱️components/reclaimed-hollow-core-slab",
+    "🧱️components/reclaimed-lattice-girder",
+    "🧱️components/reclaimed-oak-beam",
+    "🧱️components/reclaimed-parquet-crate"
+   ]
+  },
+  {
+   "id": "67-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/reclaimed-paving-slab-pallet",
+    "🧱️components/reclaimed-precast-stair",
+    "🧱️components/reclaimed-rafter-bundle",
+    "🧱️components/reclaimed-roof-tile-pallet",
+    "🧱️components/reclaimed-sandstone-window-surround"
+   ]
+  },
+  {
+   "id": "68-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/reclaimed-steel-column",
+    "🧱️components/reclaimed-steel-i-beam",
+    "🧱️components/reclaimed-steel-stair",
+    "🧱️components/reclaimed-stone-steps",
+    "🧱️components/reclaimed-timber-roof-truss"
+   ]
+  },
+  {
+   "id": "69-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/reclaimed-trapezoidal-sheet-stack",
+    "🧱️components/sectional-garage-door",
+    "🧱️components/sliding-door",
+    "🧱️components/solid-brick-wall-1960",
+    "🧱️components/spiral-stair"
+   ]
+  },
+  {
+   "id": "70-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/stair-flight",
+    "🧱️components/steel-column",
+    "🧱️components/tied-canopy",
+    "🧱️components/tilt-window",
+    "🧱️components/used-air-water-heat-pump-monobloc"
+   ]
+  },
+  {
+   "id": "71-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/used-brine-water-heat-pump",
+    "🧱️components/used-buffer-storage-tank",
+    "🧱️components/used-cast-iron-sectional-boiler",
+    "🧱️components/used-district-heating-substation",
+    "🧱️components/used-dry-rotor-inline-pump"
+   ]
+  },
+  {
+   "id": "72-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/used-expansion-vessels",
+    "🧱️components/used-forced-draught-oil-burner",
+    "🧱️components/used-insulated-copper-coils",
+    "🧱️components/used-panel-radiator-pallet",
+    "🧱️components/used-pellet-boiler"
+   ]
+  },
+  {
+   "id": "73-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/used-radiant-ceiling-strip",
+    "🧱️components/used-steel-oil-storage-tanks",
+    "🧱️components/used-steel-pipe-rack",
+    "🧱️components/used-towel-radiator",
+    "🧱️components/used-trench-convector"
+   ]
+  },
+  {
+   "id": "74-components",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🧱️components/used-underfloor-heating-manifold",
+    "🧱️components/used-wall-hung-gas-boiler",
+    "🧱️components/wheelchair-ramp"
+   ]
+  },
+  {
+   "id": "75-machinery",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🏗️machinery/concrete-mixer-truck",
+    "🏗️machinery/diesel-generator",
+    "🏗️machinery/evaporative-humidifier",
+    "🏗️machinery/excavator"
+   ]
+  },
+  {
+   "id": "76-machinery",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🏗️machinery/expansion-valve",
+    "🏗️machinery/finned-heat-exchanger",
+    "🏗️machinery/forklift",
+    "🏗️machinery/heat-pump-outdoor-unit"
+   ]
+  },
+  {
+   "id": "77-machinery",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🏗️machinery/oil-pumpjack",
+    "🏗️machinery/plate-heat-exchanger",
+    "🏗️machinery/scissor-lift",
+    "🏗️machinery/scroll-compressor"
+   ]
+  },
+  {
+   "id": "78-machinery",
+   "scales": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "assets": [
+    "🏗️machinery/solar-thermal-collector",
+    "🏗️machinery/sorption-wheel",
+    "🏗️machinery/tower-crane",
+    "🏗️machinery/wheel-loader"
+   ]
+  },
+ {
+  "id": "79-humans",
+  "scales": [
+   "50",
+   "100",
+   "200",
+   "500"
+  ],
+  "assets": [
+   "👤️humans/beach-volleyball-player",
+   "👤️humans/volleyball-player"
+  ]
+ },
+ {
+  "id": "80-objects",
+  "scales": [
+   "50",
+   "100",
+   "200",
+   "500"
+  ],
+  "assets": [
+   "🪑️objects/beach-volleyball",
+   "🪑️objects/beach-volleyball-court",
+   "🪑️objects/volleyball",
+   "🪑️objects/volleyball-court",
+   "🪑️objects/volleyball-net-system"
+  ]
+ }
+ ]
+}

@@ -17,7 +17,9 @@ pub fn read_native_mcp_root_option(arguments: &[String]) -> Result<Option<String
 /// 🏠️ Binds a native MCP process to a validated explicit or discovered repository directory.
 pub fn resolve_native_mcp_root(arguments: &[String], current: &std::path::Path) -> Result<std::path::PathBuf, String> {
  let selected = read_native_mcp_root_option(arguments)?;
- semio_framework_repo_workspace::select_repo_root(current, selected.as_deref().map(std::path::Path::new))
+ let workspace = std::env::var_os("SEMIO_WORKSPACE_ROOT");
+ let repo = std::env::var_os("REPO_ROOT");
+ semio_framework_repo_workspace::select_mcp_root(current, selected.as_deref().map(std::path::Path::new), workspace.as_deref().map(std::path::Path::new), repo.as_deref().map(std::path::Path::new))
 }
 
 /// 🧲️ Selects the process port before domain flag parsing.

@@ -7,7 +7,7 @@
  * (`site.language`: German) until its learner chooses another. The footer links the
  * legal pages the deployment names (`site.legal`: imprint, privacy policy); a page it does not name is not linked. The
  * pets are the architecture menagerie, a script chunk of its own that only a learner who wants pets downloads. The posters of
- * the learning clips are the built URLs of their images, content-hashed assets that only the clips page shows.
+ * the learning clips are the built URLs of their images, loaded when a learner opens the clips or a clip page.
  * @see ./🔣️.json — the course this site offers
  * @see ./📚️course/🟦️.ts — the course and its quizzes as the lazy material the quiz decides with
  * @see ./📚️course/🖼️posters/🟦️.ts — the clip posters as built assets
@@ -19,7 +19,6 @@ import "./🎨️.css";
 import { mountCourse } from "@semio-tech/course-react/app";
 import { darkRoundEmblemSvgUrl as logo } from "@semio-tech/assets/logos/emblem/dark-round";
 import { loadArchitectureCourseMaterial } from "./📚️course/🟦️.ts";
-import { ARCHITECTURE_CLIP_POSTERS } from "./📚️course/🖼️posters/🟦️.ts";
 import { site } from "./🚀️deploy/🔣️.json";
 
 /** 🏛️ The course id the proctor serves for this site. */
@@ -35,4 +34,4 @@ export function bakedProctorOrigin(): string {
 }
 
 const root = document.getElementById("root");
-if (root) mountCourse(root, { proctor: bakedProctorOrigin(), tenant: ARCHITECTURE_COURSE_TENANT, material: loadArchitectureCourseMaterial, logo, language: site.language, legal: site.legal, posters: ARCHITECTURE_CLIP_POSTERS, pets: () => import("../🐾️pets/🟦️.ts").then((module) => module.ARCHITECTURE_MENAGERIE) });
+if (root) mountCourse(root, { proctor: bakedProctorOrigin(), tenant: ARCHITECTURE_COURSE_TENANT, material: loadArchitectureCourseMaterial, logo, language: site.language, legal: site.legal, posters: () => import("./📚️course/🖼️posters/🟦️.ts").then((module) => module.ARCHITECTURE_CLIP_POSTERS), pets: () => import("../🐾️pets/🟦️.ts").then((module) => module.ARCHITECTURE_MENAGERIE) });

@@ -5,11 +5,11 @@ import { transpileStageRequestV1 } from "../../🚀️commands/🟦️.ts";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { componentEmbed, componentNew } from "@bytecodealliance/jco";
 import cases from "./🧫️cases.json" with { type: "json" };
-import { nativeTranspileArgsV1, nativeTranspileBinaryV1 } from "../../🦀️native-transpile/🟦️.ts";
+import { nativeTranspileArgsV1, nativeTranspileBinaryV1, nativeTranspilePublicationPathV1, nativeTranspileRequiresBuildV1 } from "../../🦀️native-transpile/🟦️.ts";
 
 import { rewritePreview2ShimImports } from "../../🟦️.ts";
 
@@ -78,4 +78,22 @@ test("native transpile cache identifies the binary and implementation that actua
  using db = new Database(":memory:");
  const fields = db.query<{ tool: string }, [string]>("select key as tool from json_each(json_extract(?1, '$.tools')) order by key");
  expect(fields.all(JSON.stringify(actual)).map(row => row.tool)).toEqual(["base", "maps", "materialization", "native-transpile"]);
+});
+
+test("native transpile publication follows the machine Products root", () => {
+ const previous = process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+ const machine = join(tmpdir(), "semio-machine-path-test");
+ const workspace = join(tmpdir(), "semio-frozen-path-test");
+ try {
+  process.env.SEMIO_MACHINE_STATE_DIRECTORY = machine;
+  using db = new Database(":memory:");
+  const oracle = db.query<{ path: string }, [string, string, string, string, string]>("select ?1 || ?2 || ?3 || ?2 || ?4 || ?2 || ?5 as path");
+  for (const row of cases.publicationPaths) {
+   const expected = oracle.get(join(machine, "b", "p", "m", "browser"), sep, row.mode, "tools" + sep + "native-transpile" + sep + row.platform, row.binary)!.path;
+   expect(nativeTranspilePublicationPathV1(workspace, row.mode as "release" | "prototype", row.platform)).toBe(expected);
+   expect(nativeTranspileRequiresBuildV1(workspace, row.mode as "release" | "prototype", {}, row.platform, path => path === expected)).toBe(false);
+  }
+ } finally {
+  if (previous === undefined) delete process.env.SEMIO_MACHINE_STATE_DIRECTORY; else process.env.SEMIO_MACHINE_STATE_DIRECTORY = previous;
+ }
 });

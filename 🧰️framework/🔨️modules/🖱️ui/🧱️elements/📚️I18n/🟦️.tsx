@@ -91,7 +91,7 @@ export type UiRibbonParentEntries = { readonly [K in UiRibbonParentCategory]: Ui
 export type DeepUiTranslationKeys<T, Prefix extends string = ""> = T extends UiLabelValue
   ? Prefix extends ""
     ? never
-    : Prefix
+    : Prefix | (T extends { readonly description: UiLabelValue } ? `${Prefix}.description` : never)
   : T extends string
     ? Prefix extends ""
       ? never
@@ -234,6 +234,8 @@ export type UiTranslationSchema = {
       readonly twoPoint: UiLabelValue;
       readonly threePoint: UiLabelValue;
       readonly curvilinear: UiLabelValue;
+      readonly curvilinearFisheye: UiLabelValue;
+      readonly curvilinearPanini: UiLabelValue;
       readonly viewPlan: UiLabelValue;
       readonly viewTop: UiLabelValue;
       readonly viewBottom: UiLabelValue;
@@ -252,6 +254,7 @@ export type UiTranslationSchema = {
         readonly layout: UiLabelValue;
         readonly language: UiLabelValue;
         readonly terminology: UiLabelValue;
+        readonly operationRevealDelay: UiLabelValue & { readonly description: UiLabelValue };
         readonly theme: UiLabelValue;
         readonly keybindings: UiLabelValue;
       };

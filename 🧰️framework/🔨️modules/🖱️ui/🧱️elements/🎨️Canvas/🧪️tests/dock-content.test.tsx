@@ -11,7 +11,7 @@ import rows from "./dock-content.cases.json";
 it("keeps the mounted app window, tab strips and active content inside their frame", async context => {
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   if (!executablePath && !(await chromiumProvisioned())) context.skip("Chromium is unavailable");
-  const stylesheet = resolve("🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css");
+  const stylesheet = resolve(import.meta.dirname, "../../../🎨️styling/🖌️ui/🎨️.css");
   const compiler = await compile(await readFile(stylesheet, "utf8"), { base: dirname(stylesheet), onDependency() {} });
   const browser = await launchChromium({ executablePath });
   try {

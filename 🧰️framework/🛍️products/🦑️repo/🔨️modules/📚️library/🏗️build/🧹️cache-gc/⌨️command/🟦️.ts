@@ -89,6 +89,11 @@ async function runDedupeV1(context:CacheCommandContextV1,parsed:CacheArgumentsV1
  return failed?1:0;
 }
 
+/** 👯️ Whether a collection must also deduplicate: some store with a declared dedupe place is over its quota, so identical large files there are turned into clones of one canonical file and the freed blocks can go back to the host with the image reclaim. */
+export function cacheDedupePressedV1(machine:MachinePlanV1|null,declared:MachinePolicyV1):boolean{
+ return machine!==null&&machine.stores.some(plan=>plan.excessBytes>0&&declared.dedupe.some(target=>declared.stores.find(store=>store.id===plan.id)?.partition===target.partition));
+}
+
 /** 🚀️ Runs `repo cache status|gc|verify|dedupe`: status reads the ledger without any lease and without walking a tree (statfs of the partitions plus the size ledger; `--deep` walks everything with progress and cancellation and records the sizes); gc collects retired roots, undeclared entries and over-budget areas under the lease-aware runner; `verify --deep` reads every indexed optional graph leaf and every content-addressed closure inventory again and reports what disagrees with its recorded hash or name, with progress and cancellation. Returns the process exit code. */
 export async function runCacheLedgerCommandV1(args:readonly string[],context:CacheCommandContextV1,ports:CacheRunnerPortsV1):Promise<number>{
  if(args[0]==="cas"){const{runCasCommandV1}=await import("../../🗄️cas/⌨️command/🟦️.ts");return runCasCommandV1(args.slice(1),context,ports);}
@@ -116,10 +121,11 @@ export async function runCacheLedgerCommandV1(args:readonly string[],context:Cac
   }
   if(parsed.operation==="dedupe")return runDedupeV1(context,parsed,language,ports);
   const total=await machineTotalV1(context,parsed,ledger),result=await collectCacheV1(context.workspace,ledger,{dryRun:parsed.dryRun,only:parsed.only,...parsed.reclaimBytes===undefined?{}:{reclaimBytes:parsed.reclaimBytes},machine:{totalBytes:total.bytes,source:total.source}},ports,{language,write:parsed.json?()=>{}:context.write},context.partitions);
+  const dedupeCode=parsed.only===undefined&&context.leaseDirectory!==undefined&&cacheDedupePressedV1(result.machine,context.machinePolicy??machinePolicyV1())?await runDedupeV1(parsed.json?{...context,write:()=>{}}:context,parsed,language,ports):0;
   const host=parsed.only===undefined?await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates):undefined,bounds=parsed.only===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
   if(parsed.json)context.write(JSON.stringify({version:1,dryRun:result.dryRun,freedBytes:result.freedBytes,kept:result.kept,removed:result.removed,failed:result.failed,delegated:result.delegated,machine:result.machine,...result.fleetStatePartial?{fleetStatePartial:true}:{},plans:result.plans,hostStore:host,machineBounds:bounds?.freed},null,2));
   else{for(const failure of result.failed)context.write(failure.target+"/"+failure.name+": "+failure.message);if(host)context.write(host.line);for(const line of bounds?.lines??[])context.write(line);}
-  return result.failed.length?1:0;
+  return result.failed.length||dedupeCode?1:0;
  }catch(error){
   if(ports.signal.aborted){context.write(cacheTextV1(language,"error.cancelled"));return 130;}
   throw error;
@@ -282,11 +288,19 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
    if(result.more)writeResultLineV1("More dependency generations follow in the next pass / Weitere Abhängigkeits-Generationen folgen im nächsten Durchgang");
   }catch(error){if(invocation.control.signal.aborted)throw error;writeResultLineV1("Dependency generations not collected: "+String((error as Error).message)+" / Abhängigkeits-Generationen nicht gesammelt: "+String((error as Error).message));}
  };
- const idleOnly=args.includes("--idle"),reclaimImages=async(order:readonly RepositoryCachePartitionIdV1[])=>{
+ const idleOnly=args.includes("--idle"),reclaimImages=async(requested:readonly RepositoryCachePartitionIdV1[],dryRun=args.includes("--dry-run"))=>{
+  const rustBusy=await(async():Promise<boolean>=>{
+   if(!requested.includes("rust"))return false;
+   const{compilersActiveV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🛡️compilers/🟦️.ts"),{repositoryCacheBudgetV1:budgetOf}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts");
+   if(!compilersActiveV1(join(budgetOf(root).partitions.rust.directory,"m")))return false;
+   writeResultLineV1("Image rust is not retired, relaid out, detached or refreshed while a compiler runs below it; only the online return of its freed blocks runs / Image rust wird nicht entfernt, umgelegt, abgehängt oder aufgefrischt, solange unter ihm ein Compiler läuft; nur die Online-Rückgabe seiner freien Blöcke läuft");
+   return true;
+  })();
+  const order=rustBusy?requested.filter(partition=>partition!=="rust"):requested;
   const reclaimDue=(await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts")).repositoryPartitionReclaimDueV1,{createHash}=await import("node:crypto"),{tmpdir}=await import("node:os"),{mkdirSync,readFileSync,writeFileSync}=await import("node:fs"),{compactOnIdleV1,retireOversizeImagesV1}=await import("../🛌️idle/🟦️.ts");
   const stamps=join(tmpdir(),"semio-idle-compaction-"+createHash("sha256").update(root).digest("hex").slice(0,16));
   const budgetModule=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),oversize=(partition:string)=>["graph","rust","products","dependencies"].includes(partition)&&budgetModule.repositoryPartitionOversizeV1(root,partition as RepositoryCachePartitionIdV1),reserve=machineHostReserveV1(machinePolicyV1(),machineHostTotalBytesV1(root)),drainOf=(partition:string)=>idleOnly?0:budgetModule.repositoryPartitionDrainMillisecondsV1(root,partition as RepositoryCachePartitionIdV1,reserve);
-  if(args.includes("--dry-run")){for(const partition of order){if(oversize(partition))writeResultLineV1("Would retire the oversize image "+partition+" whole and birth it again within the 32 GiB unmap limit"+(drainOf(partition)>0?", draining running commands first because the host is below its free-space reserve":"")+" / Image "+partition+" über dem 32-GiB-Rückgabelimit würde ganz entfernt und darunter neu angelegt"+(drainOf(partition)>0?", laufende Befehle würden zuvor abgewartet, weil der Host unter seiner Reserve an freiem Platz liegt":""));if(reclaimDue(root,partition))writeResultLineV1("Would reclaim the host blocks of image "+partition);}return;}
+  if(dryRun){for(const partition of order){if(oversize(partition))writeResultLineV1("Would retire the oversize image "+partition+" whole and birth it again within the 32 GiB unmap limit"+(drainOf(partition)>0?", draining running commands first because the host is below its free-space reserve":"")+" / Image "+partition+" über dem 32-GiB-Rückgabelimit würde ganz entfernt und darunter neu angelegt"+(drainOf(partition)>0?", laufende Befehle würden zuvor abgewartet, weil der Host unter seiner Reserve an freiem Platz liegt":""));if(reclaimDue(root,partition))writeResultLineV1("Would reclaim the host blocks of image "+partition);}return;}
   for(const row of await retireOversizeImagesV1({partitions:order,mode:idleOnly?"idle":"foreground",signal:invocation.control.signal,ports:{oversize,pressureDrain:drainOf,dismantle:async(partition,wait)=>(await partitions.dismantleRepositoryPartitionShardsIfQuiescentV1(invocation,phaseControl,partition as RepositoryCachePartitionIdV1,wait)).status,regrow:(partition,wait)=>partitions.regrowElasticImageOutcomeV1(invocation,phaseControl,partition as "graph"|"rust"|"products"|"dependencies",false,undefined,wait)}})){
    const partition=row.partition;
    if(row.result==="retired")writeResultLineV1("Retired the oversize image "+partition+"; the next opener births it within the 32 GiB unmap limit / Image "+partition+" über dem 32-GiB-Rückgabelimit entfernt; der nächste Öffner legt es darunter neu an");
@@ -300,12 +314,12 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
    const refreshed=await refreshStaleImageIfQuiescentV1({directory:declared.directory,leaseDirectory:directory,control:phaseControl}).catch(error=>{if(invocation.control.signal.aborted)throw error;writeResultLineV1("Image "+partition+" not refreshed: "+String((error as Error).message)+" / Image "+partition+" nicht aufgefrischt: "+String((error as Error).message));return undefined;});
    if(refreshed?.outcome==="refreshed")writeResultLineV1("Refreshed the available space of image "+partition+": "+(refreshed.beforeAvailableBytes===undefined?"?":formatCacheBytesV1(refreshed.beforeAvailableBytes))+" -> "+(refreshed.afterAvailableBytes===undefined?"?":formatCacheBytesV1(refreshed.afterAvailableBytes))+(refreshed.cured?"":" (still stale)")+" / Verfügbarer Platz von Image "+partition+" aufgefrischt"+(refreshed.cured?"":" (weiterhin veraltet)"));
   }
-  const results=await compactOnIdleV1({partitions:order,minimumIntervalMilliseconds:idleOnly?CACHE_GC_LIMITS_V1.idleCompactionIntervalMilliseconds:0,maximumMilliseconds:CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds,signal:invocation.control.signal,ports:{
+  const results=await compactOnIdleV1({partitions:requested,minimumIntervalMilliseconds:idleOnly?CACHE_GC_LIMITS_V1.idleCompactionIntervalMilliseconds:0,maximumMilliseconds:CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds,signal:invocation.control.signal,ports:{
    now:Date.now,due:partition=>reclaimDue(root,partition as RepositoryCachePartitionIdV1),
    lastAt:partition=>{try{return (JSON.parse(readFileSync(join(stamps,partition+".json"),"utf8")) as {at:number}).at;}catch{return undefined;}},
    stamp:(partition,at)=>{try{mkdirSync(stamps,{recursive:true});writeFileSync(join(stamps,partition+".json"),JSON.stringify({at}));}catch{}},
    reclaim:async partition=>{
-    const outcome=await partitions.reclaimImageIfQuiescentV1(invocation,phaseControl,partition as RepositoryCachePartitionIdV1,(done,total)=>routing.advanceScriptInvocation(invocation,"cache:reclaim-"+partition+"-"+done+"-"+total,"running"));
+    const outcome=await partitions.reclaimImageIfQuiescentV1(invocation,phaseControl,partition as RepositoryCachePartitionIdV1,(done,total)=>routing.advanceScriptInvocation(invocation,"cache:reclaim-"+partition+"-"+done+"-"+total,"running"),undefined,rustBusy&&partition==="rust"?{onlineOnly:true}:undefined);
     return outcome.outcome==="skipped"?{outcome:"skipped",reason:outcome.reason}:{outcome:"reclaimed",beforeBytes:outcome.beforeBytes,afterBytes:outcome.afterBytes};
    }}});
   for(const row of results){
@@ -321,7 +335,15 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   const pruned=await registry.pruneLeaseRegistryIfDueV1(registry.leaseRegistryRootV1(),order.leaseOrderPolicyV1(process.env),Date.now(),signal).catch(()=>undefined);
   if(pruned!==undefined)writeResultLineV1("Lease registry: removed "+pruned.removedFolders+" folders and "+pruned.removedEntries+" rows"+(pruned.more?" (more follow)":"")+" / Lease-Register: "+pruned.removedFolders+" Ordner und "+pruned.removedEntries+" Zeilen entfernt"+(pruned.more?" (weitere folgen)":""));
  };
- if(idleOnly){await collectDependencies(false,true);await retireIdle();await reclaimImages(["rust","dependencies","graph","products","tools","diagnostics","nx"]);return;}
+ if(idleOnly){
+  const{runIdleCacheCollectionV1}=await import("../🛌️idle/🟦️.ts");
+  await runIdleCacheCollectionV1(args.includes("--dry-run"),{
+   collectDependencies:dryRun=>collectDependencies(dryRun,true),
+   retire:retireIdle,
+   reclaimImages:dryRun=>reclaimImages(["rust","dependencies","graph","products","tools","diagnostics","nx"],dryRun),
+  });
+  return;
+ }
  if(wholeGc&&!args.includes("--dry-run"))await reclaimImages(["rust"]);
  const code=await runCacheLedgerCommandV1(args,{workspace:root,environment:process.env,write:writeResultLineV1,verify,verifyRemote:async control=>{const command=await import("../../🌐️remote-cache/⌨️command/🟦️.ts"),report=await command.verifyRemoteCacheV1({root,environment:process.env,signal:control.signal,progress:async stage=>{await control.progress(stage);}},{repair:control.repair});return {report,text:language=>command.remoteCacheVerifyTextV1(language,report)};},leaseDirectory:directory},ports).finally(()=>images.settle());
  if(code!==0)process.exitCode=code;

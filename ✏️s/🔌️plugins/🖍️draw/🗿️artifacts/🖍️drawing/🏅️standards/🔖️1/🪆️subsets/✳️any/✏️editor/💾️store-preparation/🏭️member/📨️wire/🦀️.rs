@@ -382,11 +382,11 @@ impl ArtifactStoreOneItemPreparation<P,M> for DrawingMemberWirePreparation{
   if let Some(loan)=self.receiver.as_mut().and_then(OriginalJsonReceiving::pending_receiving_recovery){return Some(loan)}
   self.inner.as_mut().and_then(|inner|inner.pending_receiving_recovery())
  }
- fn finish_receiving_recovery(&mut self,c:&mut NativeRetirementDecodeControl<'_,'_>)->RetainedWorkOutcome<Progress,OriginalReceivingPrimary>{
+ fn finish_receiving_recovery(&mut self,body:usize,c:&mut NativeRetirementDecodeControl<'_,'_>)->RetainedWorkOutcome<Progress,OriginalReceivingPrimary>{
   if let Some(receiver)=self.receiver.as_mut().filter(|receiver|receiver.pending_receiving_demand().is_some()){
    return receiver.finish_receiving_recovery(c)
   }
-  match self.inner.as_mut(){Some(inner)=>inner.finish_receiving_recovery(c),None=>RetainedWorkOutcome{result:Err(invalid("drawing wire has no preparation to recover").into()),work:0}}
+  match self.inner.as_mut(){Some(inner)=>inner.finish_receiving_recovery(body,c),None=>RetainedWorkOutcome{result:Err(invalid("drawing wire has no preparation to recover").into()),work:0}}
  }
  fn outcome_messages(&self)->&[semio_os_spr::MutationMessage]{self.inner.as_ref().map_or(&[],|i|i.outcome_messages())}
  fn last_turn_work(&self)->u64{self.work}

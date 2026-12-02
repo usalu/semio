@@ -110,7 +110,7 @@ pub fn create_fem2d_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required(),
                 ActionArgDef::text("materialId", LocalizedLabel::native("Material", "Material")).required(),
                 ActionArgDef::number("thickness", LocalizedLabel::native("Thickness", "Dicke")).default_value(&0.02),
-                ActionArgDef::number("meshSize", LocalizedLabel::native("Mesh Size", "Netzgröße")).default_value(&0.25),
+                ActionArgDef::number("meshSize", LocalizedLabel::native("Mesh Size", "Netzgröße")),
             ])
             .app_command("addLoadCase", LocalizedLabel::native("Add Load Case", "Lastfall hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
             .command_args("addLoadCase", vec![

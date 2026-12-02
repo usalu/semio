@@ -1,0 +1,9 @@
+{
+  "initial": 0,
+  "pageItems": 2,
+  "ticks": [[1], [2, 3], [4]],
+  "streamedInverseCount": 3,
+  "streamedInverseCapacity": 4,
+  "finalInverseCount": 4,
+  "finalSnapshot": 10
+}

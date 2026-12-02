@@ -1,7 +1,7 @@
 {
   "$schema": "../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧬️schema/🔣️.json",
   "schemaVersion": 2,
-  "_comment": "🧩️ XLSX ECMA-376/🧱️base's own contribution to the repository test platform — its mutation oracle registration and its declared mutation vocabulary (wave 7, ticket 26/08/23/END-TO-END-TESTING-REFACTOR). Discovered by convention alongside ✏️s/🔌️plugins/🗄️stdio's own top-level manifest; merged into one registry, no central edit required. Registers ONE oracle id for the reference PAIRING this subset needs (no single crate both reads and modifies an XLSX): `calamine` 0.36 parses a real workbook into resolved cell data; `rust_xlsxwriter` 0.96 assembles a brand-new package from a grid built out of that read — never opens and patches the original. Worksheet and cell mutations are independently readable as a per-sheet grid; `insert-cell` additionally carries a revision-guarded vacancy address and has a native Calamine save/read law. The three shared-string mutations address the shared-string pool by an INDEX independent of any cell reference — the one axis neither crate exposes (`calamine`'s own `strings: Vec<String>` field and `read_shared_strings` method are both private; `rust_xlsxwriter`'s shared-string table is populated only as a byproduct of `write_string` on a cell, with no API to target an entry directly) — so their `mutate`/`inverse` scenarios are `@mode-round-trip`/`@mode-property` instead of `@mode-differential`; see the Feature file's own description and this subset's `🦀️.rs` module doc comment for the full reasoning.",
+  "_comment": "🧩️ XLSX ECMA-376/🧱️base's own contribution to the repository test platform — its mutation oracle registration and its declared mutation vocabulary (wave 7, ticket 26/08/23/END-TO-END-TESTING-REFACTOR). Discovered by convention alongside ✏️s/🔌️plugins/🗄️stdio's own top-level manifest; merged into one registry, no central edit required. Registers ONE oracle id for the reference PAIRING this subset needs (no single crate both reads and modifies an XLSX): `calamine` 0.36 parses a real workbook into resolved cell data; `rust_xlsxwriter` 0.96 assembles a brand-new package from a grid built out of that read — never opens and patches the original. Worksheet and cell mutations are independently readable as a per-sheet grid; `insert-cell` additionally carries a revision-guarded vacancy address and has a native Calamine save/read law. The three shared-string mutations address the shared-string pool by an INDEX independent of any cell reference — the one axis neither crate exposes (`calamine`'s own `strings: Vec<String>` field and `read_shared_strings` method are both private; `rust_xlsxwriter`'s shared-string table is populated only as a byproduct of `write_string` on a cell, with no API to target an entry directly) — so their `mutate`/`inverse` scenarios are `@mode-round-trip`/`@mode-property` instead of `@mode-differential`; see the Feature file's own description and this subset's `🦀️.rs` module doc comment for the full reasoning. The create-array-formula witness emits array metadata with rust_xlsxwriter and compares independently parsed groups, formulas, fullCalcOnLoad and Calamine grid. It rejects inputs with pre-existing formulas, merges, unsupported cell types or without a full-calc flag; OpenPyXL-produced paired fixtures validate that restricted path.",
   "oracles": [
     {
       "id": "xlsx-ecma-376-mutate",
@@ -17,7 +17,7 @@
       "license": "MIT",
       "testOnly": true,
       "homepage": "https://github.com/tafia/calamine",
-      "rationale": "🩹️ RECLASSIFIED (ticket SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION, shard A10, 2026-09-02). This entry was registered `third-party-library` on the strength of a real crate that does genuine codec work, but the mutation's expected RESULT is computed by this owner's own `🦀️.rs` -- its dispatch function's catch-all arm is `\"mutation kind {...} has no oracle implementation\"`, proof that every OTHER arm is an implementation, not a reading. Both halves of the comparison then descend from the same specification, so a shared misreading produces two agreeing wrong answers -- the one failure a differential oracle exists to catch. This is a `cross-semio-implementation`: a required SUPPLEMENT (metamorphic/inverse/round-trip evidence), never a substitute. A qualifying third-party reference for the mutation semantics is still owed. See $TICKET/📓️a10-oracle-honesty.md.\n\nThe reference ECMA-376 SpreadsheetML reader of the Rust ecosystem, paired with the reference writer `rust_xlsxwriter` 0.96 (MIT OR Apache-2.0, https://github.com/jmcnamara/rust_xlsxwriter), declared as this entry's linked `packages` member so the dependency ratchet and the oracle-purity probe classify it in its own right rather than only reading about it here for the seven mutation kinds this pairing can independently reproduce end to end (read the real workbook into a per-sheet cell grid, apply the change to the grid, rebuild the whole workbook from it — the only channel available, since `rust_xlsxwriter` cannot open and patch an existing package). Registered under `calamine` because every scenario's comparison runs through `calamine` as the independent reader on BOTH sides (oracle output and subject output alike), matching how this catalog's `@oracle-` tag names a single id per feature. `rust_xlsxwriter` is the paired producer for the differential kinds and is exercised by every green `@mode-differential` scenario even though it is not the package name on this entry; it is registered under this entry's `packages` list, which is what puts it inside the same test-only ratchet as `calamine`.",
+      "rationale": "🩹️ RECLASSIFIED (ticket SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION, shard A10, 2026-09-02). This entry was registered `third-party-library` on the strength of a real crate that does genuine codec work, but the mutation's expected RESULT is computed by this owner's own `🦀️.rs` -- its dispatch function's catch-all arm is `\"mutation kind {...} has no oracle implementation\"`, proof that every OTHER arm is an implementation, not a reading. Both halves of the comparison then descend from the same specification, so a shared misreading produces two agreeing wrong answers -- the one failure a differential oracle exists to catch. This is a `cross-semio-implementation`: a required SUPPLEMENT (metamorphic/inverse/round-trip evidence), never a substitute. A qualifying third-party reference for the mutation semantics is still owed. See $TICKET/📓️a10-oracle-honesty.md.\n\nThe reference ECMA-376 SpreadsheetML reader of the Rust ecosystem, paired with the reference writer `rust_xlsxwriter` 0.96 (MIT OR Apache-2.0, https://github.com/jmcnamara/rust_xlsxwriter), declared as this entry's linked `packages` member so the dependency ratchet and the oracle-purity probe classify it in its own right rather than only reading about it here for the seven mutation kinds this pairing can independently reproduce end to end (read the real workbook into a per-sheet cell grid, apply the change to the grid, rebuild the whole workbook from it — the only channel available, since `rust_xlsxwriter` cannot open and patch an existing package). Registered under `calamine` because every scenario's comparison runs through `calamine` as the independent reader on BOTH sides (oracle output and subject output alike), matching how this catalog's `@oracle-` tag names a single id per feature. `rust_xlsxwriter` is the paired producer for the differential kinds and is exercised by every green `@mode-differential` scenario even though it is not the package name on this entry; it is registered under this entry's `packages` list, which is what puts it inside the same test-only ratchet as `calamine`. The create-array-formula path uses the writer to emit array-group metadata, strips its synthetic cached zeros, and compares independent formula/range/flag facts as well as the resolved grid; its oracle computation remains classified cross-semio and is checked against OpenPyXL before/after pairs.",
       "hostPath": "🌎️hub/🧩️compositions/🗄️stdio/🔮️oracles/📦️packages/🦀️rust",
       "packages": [
         {
@@ -109,6 +109,7 @@
         "insert-sheet",
         "remove-sheet",
         "rename-sheet",
+        "move-sheet",
         "set-cell",
         "insert-cell",
         "remove-cell",
@@ -118,7 +119,12 @@
         "set-relationship",
         "remove-relationship",
         "set-content-type",
-        "remove-content-type"
+        "remove-content-type",
+        "set-calculation-properties",
+        "replace-array-cells",
+        "update-array-formula",
+        "create-array-formula",
+        "restore-shared-formula"
       ]
     }
   ],
@@ -126,7 +132,7 @@
   "comparisonProfiles": [
     {
       "id": "semantic-spreadsheet-v1",
-      "description": "XLSX workbooks compared by their real per-sheet cell grid (sheet name, then every non-empty cell's row/col/resolved value, read independently by `calamine` on both sides) PLUS a caller-tracked `sharedStringCount` field — `calamine` exposes no accessor for the raw shared-string pool size (see this subset's `🦀️.rs` module doc comment), so that one field is supplied by the case adapter rather than derived from the projected bytes: the oracle side by structural arithmetic on the applied kind, the subject side by reading its own real `XlsxWorkbook::shared_strings.len()`. `Number` cells carry a small floating-point tolerance since ECMA-376 stores every number as an IEEE-754 double and two independent writers may round the same value's textual form a few ULPs apart.",
+      "description": "XLSX workbooks compared by their real per-sheet cell grid (sheet name, then every non-empty cell's row/col/resolved value, read independently by `calamine` on both sides) PLUS a caller-tracked `sharedStringCount` field — `calamine` exposes no accessor for the raw shared-string pool size (see this subset's `🦀️.rs` module doc comment), so that one field is supplied by the case adapter rather than derived from the projected bytes: the oracle side by structural arithmetic on the applied kind, the subject side by reading its own real `XlsxWorkbook::shared_strings.len()`. `Number` cells carry a small floating-point tolerance since ECMA-376 stores every number as an IEEE-754 double and two independent writers may round the same value's textual form a few ULPs apart. For create-array-formula, both sides additionally project every formula, namespace-checked array group/range and fullCalcOnLoad; its normalized grid uses zero for the unobservable string-pool count.",
       "tolerance": 1e-9,
       "ignoreKeys": []
     }
@@ -140,6 +146,90 @@
       "standardDirectoryName": "🔖️ecma-376",
       "subsetDirectoryName": "🧱️base",
       "mutations": [
+        {
+          "id": "replace-array-cells",
+          "capability": "xlsx-ecma-376-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "replace-array-cells",
+            "bridgeVersion": 1,
+            "variant": "ReplaceArrayCells"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "xlsx-ecma-376-mutate",
+              "qualifyingKind": "third-party-library",
+              "oracle": "openpyxl-xlsx-ecma-376-mutate-reader"
+            }
+          ]
+        },
+        {
+          "id": "create-array-formula",
+          "capability": "xlsx-ecma-376-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-array-formula",
+            "bridgeVersion": 1,
+            "variant": "CreateArrayFormula"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "xlsx-ecma-376-mutate",
+              "qualifyingKind": "third-party-library",
+              "oracle": "openpyxl-xlsx-ecma-376-mutate-reader"
+            }
+          ]
+        },
+        {
+          "id": "restore-shared-formula",
+          "capability": "xlsx-ecma-376-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "restore-shared-formula",
+            "bridgeVersion": 1,
+            "variant": "RestoreSharedFormula"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "xlsx-ecma-376-mutate",
+              "qualifyingKind": "third-party-library",
+              "oracle": "openpyxl-xlsx-ecma-376-mutate-reader"
+            }
+          ]
+        },
+        {
+          "id": "update-array-formula",
+          "capability": "xlsx-ecma-376-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-array-formula",
+            "bridgeVersion": 1,
+            "variant": "UpdateArrayFormula"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "xlsx-ecma-376-mutate",
+              "qualifyingKind": "third-party-library",
+              "oracle": "openpyxl-xlsx-ecma-376-mutate-reader"
+            }
+          ]
+        },
         {
           "id": "insert-cell",
           "capability": "xlsx-ecma-376-mutate",
@@ -287,6 +377,27 @@
           ]
         },
         {
+          "id": "move-sheet",
+          "capability": "xlsx-ecma-376-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "move-sheet",
+            "bridgeVersion": 1,
+            "variant": "MoveSheet"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "xlsx-ecma-376-mutate",
+              "qualifyingKind": "third-party-library",
+              "oracle": "openpyxl-xlsx-ecma-376-mutate-reader"
+            }
+          ]
+        },
+        {
           "id": "set-cell",
           "capability": "xlsx-ecma-376-mutate",
           "payloadSchema": "🧬️schema/🔣️.json",
@@ -410,11 +521,398 @@
               "oracle": "jszip-xlsx-ecma-376-opc-plumbing-reader"
             }
           ]
+        },
+        {
+          "id": "set-calculation-properties",
+          "capability": "xlsx-ecma-376-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-calculation-properties",
+            "bridgeVersion": 1,
+            "variant": "SetCalculationProperties"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "xlsx-ecma-376-mutate",
+              "qualifyingKind": "third-party-library",
+              "oracle": "jszip-xlsx-ecma-376-opc-plumbing-reader"
+            }
+          ]
         }
       ]
     }
   ],
   "testEvidence": [
+    {
+      "id": "restore-shared-formula-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "base"
+      },
+      "mutation": "restore-shared-formula",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "degree"
+      },
+      "files": [
+        {
+          "role": "original-shared-formula-workbook",
+          "path": "../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:0284c79016a544f84a989e46eb7d953395d1a34ea3c296ea189fe927cf62fb76",
+          "bytes": 1994
+        },
+        {
+          "role": "expected-restored-formulas",
+          "path": "../🧪️tests/🧫️fixtures/📋️shared-formulas/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:eed426ae42d625545f3d6a37bea75c32c5f6cb10bc9819b01446c277abb1888d",
+          "bytes": 6326
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "Repository fixture",
+        "attribution": "The shared-formula fixture and neutral controls describe the workbook and intended mutation behavior."
+      },
+      "comparisonProfile": "semantic-spreadsheet-v1",
+      "reproducible": true,
+      "family": "structural",
+      "notes": "The formula law derives the restore operation from a master edit and compares the restored workbook with the original fixture and its independent formula expectations."
+    },
+    {
+      "id": "restore-shared-formula-rejected",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "base"
+      },
+      "mutation": "restore-shared-formula",
+      "outcome": "rejected",
+      "units": {
+        "length": "unitless",
+        "angle": "degree"
+      },
+      "files": [
+        {
+          "role": "original-shared-formula-workbook",
+          "path": "../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:0284c79016a544f84a989e46eb7d953395d1a34ea3c296ea189fe927cf62fb76",
+          "bytes": 1994
+        },
+        {
+          "role": "rejected-restoration-controls",
+          "path": "../🧪️tests/🧫️fixtures/📋️shared-formulas/restore-cases.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:5f7a8151e0652a87602091363e521f73514b42e4dccfa2d6235d3fd61b95e443",
+          "bytes": 559
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "Repository fixture",
+        "attribution": "The shared-formula fixture and neutral controls describe the workbook and intended mutation behavior."
+      },
+      "comparisonProfile": "semantic-spreadsheet-v1",
+      "reproducible": true,
+      "family": "structural",
+      "notes": "The formula law applies the neutral mutation controls against the edited workbook and checks that every rejected restoration leaves that workbook unchanged."
+    },
+    {
+      "id": "create-array-formula-applied",
+      "class": "third-party-generated",
+      "target": {
+        "artifact": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "base"
+      },
+      "mutation": "create-array-formula",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "degree"
+      },
+      "files": [
+        {
+          "role": "expected-before-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-creation/vacant.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:7d8255a7b1c13502b583ff3b44e3bc0fbec130b7b2fcfcc6f8a0af1e9df8b831",
+          "bytes": 4976
+        },
+        {
+          "role": "expected-after-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-creation/created.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:0410ca89fdc80286e7ade7ea74ca6b4accd869eb9d041d017e1e40a418a55a0b",
+          "bytes": 5013
+        }
+      ],
+      "generator": {
+        "oracle": "openpyxl-xlsx-ecma-376-mutate-reader",
+        "packageVersion": "xlsxwriter 3.2.9 + openpyxl 3.1.5",
+        "engineFamily": "xlsxwriter-openpyxl",
+        "engineVersion": "3.2.9 + 3.1.5",
+        "command": "repo tools exec --light python -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/VERIFY-REPOSITORY-FEATURES-END-TO-END/make-xlsx-array-create-witness.py",
+        "platform": "darwin-arm64"
+      },
+      "provenance": {
+        "source": "generated",
+        "license": "BSD-2-Clause (XlsxWriter) and MIT (openpyxl)",
+        "attribution": "XlsxWriter wrote the workbooks; OpenPyXL checked group identity and Calamine checked cached values.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "semantic-spreadsheet-v1",
+      "reproducible": true,
+      "family": "structural",
+      "notes": "The registered array_creation_matches_independent_group_and_undoes law checks the independent group bounds, exact inverse, and refusal for occupied or overlapping inputs. The authored mutation requests calculation on load; it does not claim the witness cached values."
+    },
+    {
+      "id": "create-array-formula-rejected",
+      "class": "third-party-generated",
+      "target": {
+        "artifact": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "base"
+      },
+      "mutation": "create-array-formula",
+      "outcome": "rejected",
+      "units": {
+        "length": "unitless",
+        "angle": "degree"
+      },
+      "files": [
+        {
+          "role": "occupied-before-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-creation/occupied.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:31cab9f714bc53a17af1bb562ce978e3835282036867dfa1fab5b7fea2fd2582",
+          "bytes": 5287
+        },
+        {
+          "role": "overlap-before-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-creation/overlap.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:621dc7e9352058c26971f3bce3a11d3a8f5725599ba38c9fcf7cd17edadad6ef",
+          "bytes": 5018
+        }
+      ],
+      "generator": {
+        "oracle": "openpyxl-xlsx-ecma-376-mutate-reader",
+        "packageVersion": "xlsxwriter 3.2.9 + openpyxl 3.1.5",
+        "engineFamily": "xlsxwriter-openpyxl",
+        "engineVersion": "3.2.9 + 3.1.5",
+        "command": "repo tools exec --light python -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/VERIFY-REPOSITORY-FEATURES-END-TO-END/make-xlsx-array-create-witness.py",
+        "platform": "darwin-arm64"
+      },
+      "provenance": {
+        "source": "generated",
+        "license": "BSD-2-Clause (XlsxWriter) and MIT (openpyxl)",
+        "attribution": "XlsxWriter wrote the workbooks; OpenPyXL checked group identity and Calamine checked cached values.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "semantic-spreadsheet-v1",
+      "reproducible": true,
+      "family": "structural",
+      "notes": "The registered array_creation_matches_independent_group_and_undoes law checks the independent group bounds, exact inverse, and refusal for occupied or overlapping inputs. The authored mutation requests calculation on load; it does not claim the witness cached values."
+    },
+    {
+      "id": "replace-array-cells-applied",
+      "class": "third-party-generated",
+      "target": {
+        "artifact": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "base"
+      },
+      "mutation": "replace-array-cells",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "degree"
+      },
+      "files": [
+        {
+          "role": "expected-before-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-formulas/before.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:768e6a4b8fc6ae5b65a5ade82b011169ad1ea294e1f5aa4e9901c0d6502c72bc",
+          "bytes": 5020
+        },
+        {
+          "role": "expected-after-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-formulas/whole-scalar-replace.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:96ab4c2239684bb3202b7441944b17e7bce02949956718a0f68168508364caeb",
+          "bytes": 5008
+        }
+      ],
+      "generator": {
+        "oracle": "openpyxl-xlsx-ecma-376-mutate-reader",
+        "packageVersion": "xlsxwriter 3.2.9 + openpyxl 3.1.5",
+        "engineFamily": "xlsxwriter-openpyxl",
+        "engineVersion": "3.2.9 + 3.1.5",
+        "command": "repo tools exec --light python -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/VERIFY-REPOSITORY-FEATURES-END-TO-END/audit-xlsx-array-formulas.py --write-fixture",
+        "platform": "darwin-arm64"
+      },
+      "provenance": {
+        "source": "generated",
+        "license": "BSD-2-Clause (XlsxWriter) and MIT (openpyxl)",
+        "attribution": "XlsxWriter wrote both packages; OpenPyXL checked array identities and Calamine checked values.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "semantic-spreadsheet-v1",
+      "reproducible": true,
+      "family": "structural",
+      "notes": "The registered array_operations_match_independent_workbook_witnesses law checks scalar replacement against this target. ZIP names, macros, external links and OPC relationships were scanned; XML was checked against ECMA schemas."
+    },
+    {
+      "id": "replace-array-cells-rejected",
+      "class": "third-party-generated",
+      "target": {
+        "artifact": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "base"
+      },
+      "mutation": "replace-array-cells",
+      "outcome": "rejected",
+      "units": {
+        "length": "unitless",
+        "angle": "degree"
+      },
+      "files": [
+        {
+          "role": "expected-before-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-formulas/before.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:768e6a4b8fc6ae5b65a5ade82b011169ad1ea294e1f5aa4e9901c0d6502c72bc",
+          "bytes": 5020
+        }
+      ],
+      "generator": {
+        "oracle": "openpyxl-xlsx-ecma-376-mutate-reader",
+        "packageVersion": "xlsxwriter 3.2.9 + openpyxl 3.1.5",
+        "engineFamily": "xlsxwriter-openpyxl",
+        "engineVersion": "3.2.9 + 3.1.5",
+        "command": "repo tools exec --light python -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/VERIFY-REPOSITORY-FEATURES-END-TO-END/audit-xlsx-array-formulas.py --write-fixture",
+        "platform": "darwin-arm64"
+      },
+      "provenance": {
+        "source": "generated",
+        "license": "BSD-2-Clause (XlsxWriter) and MIT (openpyxl)",
+        "attribution": "XlsxWriter wrote the input; the registered law rejects an incomplete matrix and checks the snapshot remains exact.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "semantic-spreadsheet-v1",
+      "reproducible": true,
+      "family": "structural",
+      "notes": "Incomplete matrix is refused; the fixture ZIP and XML were scanned and validated."
+    },
+    {
+      "id": "update-array-formula-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "base"
+      },
+      "mutation": "update-array-formula",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "degree"
+      },
+      "files": [
+        {
+          "role": "expected-before-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-formulas/before.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:768e6a4b8fc6ae5b65a5ade82b011169ad1ea294e1f5aa4e9901c0d6502c72bc",
+          "bytes": 5020
+        },
+        {
+          "role": "expected-after-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-formulas/invalidated.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:19b92b0c3db504e62d77873dee7b2cdbb40f0205bdafc7753228b06934cd6c25",
+          "bytes": 5019
+        }
+      ],
+      "generator": {
+        "oracle": "openpyxl-xlsx-ecma-376-mutate-reader",
+        "packageVersion": "xlsxwriter 3.2.9 + openpyxl 3.1.5",
+        "engineFamily": "xlsxwriter-openpyxl",
+        "engineVersion": "3.2.9 + 3.1.5",
+        "command": "repo tools exec --light python -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/VERIFY-REPOSITORY-FEATURES-END-TO-END/audit-xlsx-array-formulas.py --write-fixture",
+        "platform": "darwin-arm64"
+      },
+      "provenance": {
+        "source": "handcrafted",
+        "license": "BSD-2-Clause (XlsxWriter) and MIT (openpyxl)",
+        "attribution": "The input is XlsxWriter output; Python ZIP/XML removes array cache values, checked by OpenPyXL and Calamine.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "semantic-spreadsheet-v1",
+      "reproducible": true,
+      "family": "structural",
+      "notes": "The registered law compares group cache invalidation with the independent target; ZIP and XML were scanned and validated."
+    },
+    {
+      "id": "update-array-formula-rejected",
+      "class": "third-party-generated",
+      "target": {
+        "artifact": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "base"
+      },
+      "mutation": "update-array-formula",
+      "outcome": "rejected",
+      "units": {
+        "length": "unitless",
+        "angle": "degree"
+      },
+      "files": [
+        {
+          "role": "expected-before-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/🧮️array-formulas/before.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:768e6a4b8fc6ae5b65a5ade82b011169ad1ea294e1f5aa4e9901c0d6502c72bc",
+          "bytes": 5020
+        }
+      ],
+      "generator": {
+        "oracle": "openpyxl-xlsx-ecma-376-mutate-reader",
+        "packageVersion": "xlsxwriter 3.2.9 + openpyxl 3.1.5",
+        "engineFamily": "xlsxwriter-openpyxl",
+        "engineVersion": "3.2.9 + 3.1.5",
+        "command": "repo tools exec --light python -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/VERIFY-REPOSITORY-FEATURES-END-TO-END/audit-xlsx-array-formulas.py --write-fixture",
+        "platform": "darwin-arm64"
+      },
+      "provenance": {
+        "source": "generated",
+        "license": "BSD-2-Clause (XlsxWriter) and MIT (openpyxl)",
+        "attribution": "XlsxWriter wrote the input; the registered law refuses a non-anchor address and checks exact unchanged state.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "semantic-spreadsheet-v1",
+      "reproducible": true,
+      "family": "structural",
+      "notes": "A follower cannot name an array anchor; fixture ZIP and XML were scanned and validated."
+    },
     {
       "id": "insert-sheet-applied",
       "class": "third-party-generated",
@@ -556,6 +1054,56 @@
       "reproducible": true,
       "family": "structural",
       "notes": "The active worksheet's title changed, Sheet1 -> Renamed.",
+      "generator": {
+        "oracle": "openpyxl-xlsx-ecma-376-mutate-reader",
+        "packageVersion": "3.1.5",
+        "engineFamily": "openpyxl",
+        "engineVersion": "3.1.5",
+        "command": "repo tools exec uv -- run python3 🔨️f2-gen-xlsx-base-fixtures.py (openpyxl Workbook object model + .save())",
+        "platform": "darwin-arm64"
+      }
+    },
+    {
+      "id": "move-sheet-applied",
+      "class": "third-party-generated",
+      "target": {
+        "artifact": "s.stdio.xlsx",
+        "standard": "ecma-376",
+        "subset": "base"
+      },
+      "mutation": "move-sheet",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "degree"
+      },
+      "files": [
+        {
+          "role": "expected-before-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/↕️move-sheet-applied/⬅️before.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:d4520b35641deb855b979aa16a0c10267ea85b4229ecd9bb7618c11e7ef12f69",
+          "bytes": 5776
+        },
+        {
+          "role": "expected-after-xlsx",
+          "path": "../🧪️tests/🧫️fixtures/↕️move-sheet-applied/➡️after.xlsx",
+          "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "sha256": "sha256:7fb7adfa48b13a0dd47d342b37295533094a225ab30679c1c3fea0a64c8e9faa",
+          "bytes": 5777
+        }
+      ],
+      "provenance": {
+        "source": "generated",
+        "license": "MIT (openpyxl)",
+        "attribution": "Written by openpyxl 3.1.5's own Workbook.save()",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "exact-bytes-v1",
+      "reproducible": true,
+      "family": "structural",
+      "notes": "The first of three worksheets, Sheet1, moved to the last position.",
       "generator": {
         "oracle": "openpyxl-xlsx-ecma-376-mutate-reader",
         "packageVersion": "3.1.5",
@@ -1475,7 +2023,9 @@
       "implementation": "rust",
       "package": "semio-s-artifact-stdio-xlsx-base-mutations",
       "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
-      "features": ["testkit"],
+      "features": [
+        "testkit"
+      ],
       "rationale": "🧬️ The mutation subject applies the artifact's own mutations and inverses."
     },
     {

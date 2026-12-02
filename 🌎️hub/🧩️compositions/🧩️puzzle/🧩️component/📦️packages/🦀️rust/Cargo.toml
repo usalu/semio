@@ -34,6 +34,7 @@ variant = "puzzle2d"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 devContribution = "✏️s/🧑‍💻dev/🎭️variants/🧩️puzzle/🧬️schema/🔣️.json"
 app = "s.puzzle.puzzle2d@1/*#editor"
+viewer_path = "/?plugin=puzzle2d&role=viewer"
 aliases = ["2d", "puzzle 2d"]
 ports = { react = 6012, wgpu = 6112 }
 engines = ["./🌎️hub/🧩️compositions/🧩️puzzle/📦️packages/🦀️rust"]
@@ -43,6 +44,7 @@ variant = "puzzle3d"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 devContribution = "✏️s/🧑‍💻dev/🎭️variants/🧩️puzzle/🧬️schema/🔣️.json"
 app = "s.puzzle.puzzle3d@1/*#editor"
+viewer_path = "/?plugin=puzzle3d&role=viewer"
 aliases = ["3d", "puzzle 3d"]
 ports = { react = 6013, wgpu = 6113 }
 
@@ -60,6 +62,7 @@ variant = "puzzle5d"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 devContribution = "✏️s/🧑‍💻dev/🎭️variants/🧩️puzzle/🧬️schema/🔣️.json"
 app = "s.puzzle.puzzle5d@1/*#editor"
+viewer_path = "/?plugin=puzzle5d&role=viewer"
 aliases = ["5d", "puzzle 5d"]
 ports = { react = 6014, wgpu = 6114 }
 

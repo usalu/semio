@@ -3,13 +3,35 @@ use semio_framework_actor::typed_operation_page::{TypedOperationResultLane,TYPED
 use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller,OriginalRetirementPump,logical_now_us};
 use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
 
+/// 🪫️ A reduced byte loan is temporary only when the page also fits the full close policy.
+#[test]
+fn page_close_distinguishes_temporary_byte_shortage_from_a_permanent_overbudget_quote(){
+    let demand=RetirementDemand{copy_bytes:4,capacity_bytes:4,release_bytes:4,depth:1};
+    let full=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:8,maximum_capacity_bytes:8,maximum_release_bytes:8,maximum_depth:1};
+    assert!(!close_loan_is_starved(demand,full,demand,full));
+    for row in fixture()["closeLoanStarvation"].as_array().unwrap(){
+        let short=match row["resource"].as_str().unwrap(){
+            "copy"=>RetainedCloneGrant{maximum_copy_bytes:3,..full},
+            "capacity"=>RetainedCloneGrant{maximum_capacity_bytes:3,..full},
+            "release"=>RetainedCloneGrant{maximum_release_bytes:3,..full},
+            _=>unreachable!(),
+        };
+        let temporary=row["temporary"].as_bool().unwrap();
+        assert_eq!(close_loan_is_starved(demand,short,demand,if temporary{full}else{short}),temporary,"{row}");
+    }
+}
+
 fn fixture()->serde_json::Value{serde_json::from_str(include_str!("../🧪️.json")).unwrap()}
 fn original()->RetainedCloneGrant{
     let fixture=fixture();
     let g=&fixture["receiverGrant"];
+    let transfer=PageSlot::transfer_bytes();
+    let capture=transfer.checked_add(ResultPageDelivery::capture_demand().copy_bytes.max(ResultPageWireReceiver::capture_demand().copy_bytes)).unwrap();
+    let copy=(g["minimumCopyBytes"].as_u64().unwrap() as usize).max(capture);
+    assert!(copy<=semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close.maximum_copy_bytes,"page capture exceeds the mounted close policy");
     RetainedCloneGrant{
         maximum_items:g["maximumItems"].as_u64().unwrap() as usize,
-        maximum_copy_bytes:g["maximumCopyBytes"].as_u64().unwrap() as usize,
+        maximum_copy_bytes:copy,
         maximum_capacity_bytes:g["maximumCapacityBytes"].as_u64().unwrap() as usize,
         maximum_release_bytes:g["maximumReleaseBytes"].as_u64().unwrap() as usize,
         maximum_depth:g["maximumDepth"].as_u64().unwrap() as usize,
@@ -98,6 +120,18 @@ fn close_pages(pages:&mut NativeResultPages,g:RetainedCloneGrant){
     }
     assert!(pages.terminal_is_empty(),"original Reactor page cancellation stalled");
     caller.retire(g);
+}
+/// 📄️ A real pending page reports a reduced copy loan without discarding its owner.
+#[test]
+fn pending_page_reports_a_temporarily_short_close_loan(){
+    let full=original();
+    let (mut pages,mut producers)=prepared(1);
+    let short=RetainedCloneGrant{maximum_copy_bytes:0,..full};
+    assert!(pages.close_loan_starved(short,full).unwrap());
+    assert!(!pages.close_loan_starved(short,short).unwrap());
+    assert!(!pages.close_loan_starved(full,full).unwrap());
+    close_pages(&mut pages,full);
+    close_producers(&mut producers);
 }
 fn retire_effects(effects:Vec<Effect>,g:RetainedCloneGrant){
     let mut owner=ControlledRetirement::new(effects).unwrap_or_else(|_|panic!("typed effects declare controlled retirement"));

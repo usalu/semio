@@ -22,8 +22,8 @@
         "bytes": 5368709120,
         "pressure": true
       },
-      "allow": true,
-      "reason": "open-pressure"
+      "allow": false,
+      "reason": "open-ticket"
     },
     {
       "name": "unknown ticket (no manifest) idle for a month",
@@ -243,8 +243,8 @@
         "bytes": 1073741824,
         "pressure": true
       },
-      "allow": true,
-      "reason": "open-pressure"
+      "allow": false,
+      "reason": "open-ticket"
     },
     {
       "name": "open ticket one byte below the size limit",
@@ -282,7 +282,7 @@
         "pressure": true
       },
       "allow": false,
-      "reason": "held"
+      "reason": "open-ticket"
     },
     {
       "name": "open ticket qualified but processes unknown",
@@ -294,7 +294,7 @@
         "pressure": true
       },
       "allow": false,
-      "reason": "holders-unknown"
+      "reason": "open-ticket"
     },
     {
       "name": "unknown ticket under pressure, big and long idle",

@@ -41,7 +41,7 @@ fn declared_verb_fingerprint<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> u
 /// `interactive-job.app-owned-output` is the code a retained job's fault page carries when the
 /// handler's own `Fault` crossed the publication boundary, so it is the handler's refusal.
 fn declared_verb_refusal(failure:impl Into<semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>)->DeclaredVerbOutcome{
-    let failure=failure.into();let(code,detail)=match &failure.primary{semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Fault(fault)=>(fault.code.0.clone(),fault.message.clone()),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Value(error)=>("interactive-job.owner-refused".to_string(),format!("{error:?}")),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Domain(domain)=>(domain.code().to_owned(),domain.message().to_owned()),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Receiving(original)=>("interactive-job.receiving-refused".to_owned(),original.message().to_owned()),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Retirement(original)=>("interactive-job.retirement-refused".to_owned(),original.primary().or(original.work_refusal()).or(original.receipt_refusal()).map_or("Original retirement refused",|cause|cause.message.as_ref()).to_owned()),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::RetirementReceiving(original)=>("interactive-job.retirement-receiving-refused".to_owned(),original.receiving_primary.message.to_string())};
+    let failure=failure.into();let(code,detail)=match &failure.primary{semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Fault(fault)=>(fault.code.0.clone(),fault.message.clone()),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Value(error)=>("interactive-job.owner-refused".to_string(),format!("{error:?}")),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Domain(domain)=>(domain.code().to_owned(),domain.message().to_owned()),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Receiving(original)=>("interactive-job.receiving-refused".to_owned(),original.message().to_owned()),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::NativeSource(original)=>("interactive-job.receiving-refused".to_owned(),original.message().to_owned()),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Retirement(original)=>("interactive-job.retirement-refused".to_owned(),original.primary().or(original.work_refusal()).or(original.receipt_refusal()).map_or("Original retirement refused",|cause|cause.message.as_ref()).to_owned()),semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::RetirementReceiving(original)=>("interactive-job.retirement-receiving-refused".to_owned(),original.receiving_primary.message.to_string())};
     if(code.starts_with("interactive-job.")&&code!="interactive-job.app-owned-output")||code=="app.command.unsupported"{DeclaredVerbOutcome::Unreachable{code,detail,failure:Some(failure)}}else{DeclaredVerbOutcome::Refused{code,detail,failure:Some(failure)}}
 }
 
@@ -138,7 +138,7 @@ where
         let result = declared_verb_invoke(&mut app,&boot.owner,&definition.default_mode_id,"setActiveExample",Some(boot.args.clone()),&action_meta,identity,cx,mounted_policy.close).await.unwrap_or_else(|fault| panic!("the app's own boot example must be admitted: {fault:?}"));
         let receipt = settle_registered_typed_operation(&mut app, action_meta.instance_id, mounted_policy, identity,cx).await.unwrap_or_else(|fault| panic!("the app's own boot example must settle: {fault:?}"));
         for effect in result.requested_effects.into_iter().chain(receipt.effects) {
-            if let semio_framework::kernel::Effect::LoadDocument { pack, spr } = effect {
+            if let semio_framework::kernel::Effect::LoadDocument { pack, spr } | semio_framework::kernel::Effect::LoadOperationDocument { pack, spr, .. } = effect {
                 load_document(&mut app, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, identity,cx).await.unwrap_or_else(|fault| panic!("the app's own boot example must load: {fault:?}"));
             }
         }
@@ -207,7 +207,7 @@ where
             Ok(receipt) => {
                 let effects = result.requested_effects.iter().chain(receipt.effects.iter()).map(|effect| format!("{effect:?}")).collect::<Vec<_>>();
                 let events = result.events.iter().chain(receipt.events.iter()).map(|event| format!("{event:?}")).collect::<Vec<_>>();
-                let replaced = result.requested_effects.iter().chain(receipt.effects.iter()).any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. }));
+                let replaced = result.requested_effects.iter().chain(receipt.effects.iter()).any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. } | semio_framework::kernel::Effect::LoadOperationDocument { .. }));
                 let downloaded = result
                     .requested_effects
                     .iter()
@@ -259,9 +259,7 @@ pub async fn render_registered_fixture_app<PA:semio_plugin_reactor_app::PluginAp
 fn release_fixture_render<PA:semio_plugin_reactor_app::PluginApp>(app:&mut PA,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>
 {
     fixture_end_turn(cx)?;
-    for turn in 0..OriginalFixtureCaller::maximum_turns(){
-        if turn<3||turn%1000==0{eprintln!("[PROBE-TURN] release {turn}")}
-        if turn==5000{eprintln!("[PROBE-RELEASE] grant={:?} ceiling={:?} {} claims={}",cx.retained_grant(),cx.original_turn_ceiling(),semio_framework_job::StepContext::silent_gate_text(),cx.silent_gate_claims());return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"probe").into())}
+    for _ in 0..OriginalFixtureCaller::maximum_turns(){
         if app.close_render_work_request(cx)?==Some(true){return Ok(())}
         if cx.should_yield(){break}
     }
@@ -274,9 +272,7 @@ pub async fn render_registered_fixture_app_over<PA:semio_plugin_reactor_app::Plu
 {
     let _arena = super::FixtureUiArena::admit();
     fixture_end_turn(cx)?;
-    for turn in 0..OriginalFixtureCaller::maximum_turns(){
-        if turn<3||turn%100==0{eprintln!("[PROBE-TURN] render {turn}")}
-        if turn==3000{eprintln!("[PROBE-RENDER] turn={turn} grant={:?} ceiling={:?} {} claims={}",cx.retained_grant(),cx.original_turn_ceiling(),semio_framework_job::StepContext::silent_gate_text(),cx.silent_gate_claims());return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"probe").into())}
+    for _ in 0..OriginalFixtureCaller::maximum_turns(){
         if cx.should_yield(){break}
         if Box::pin(app.render(body_key,snapshot_override_json,view,cx)).await?.is_some(){
             let source=app.original_render_tree_source(cx)?;

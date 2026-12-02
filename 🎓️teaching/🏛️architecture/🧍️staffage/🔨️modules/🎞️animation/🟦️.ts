@@ -1,6 +1,6 @@
 /** 🎞️ Deterministic clip sampling: eases, time wrapping, key interpolation, scalar tracks, contacts, phases, thermal bindings, load scales, transitions and planted root motion.
  *
- * Sampling is a pure function of (asset, clip, time) on the absolute timeline: the pose wraps at the clip duration, {@link cycleOf} counts the loops and the planted root advance accumulates over cycles without ever resetting. A key's `ease` shapes the way to the next key: `linear`, `in`, `out`, `step` blend the two key states by the eased weight (angles linearly in degrees, translations linearly); `smooth` is a cubic Hermite (Catmull-Rom) segment through the neighbouring keys, so offsets, root and scalar tracks have continuous velocity across keys (zero end tangents for non-looping clips, wrap-around tangents for looping ones). Thermal bindings and loads blend by the smoothstep weight. Track values are clamped to their domain: a `load:` scale is never negative, so spline overshoot of a rising load cannot reverse it.
+ * Sampling is a pure function of (asset, clip, time) on the absolute timeline: the pose wraps at the clip duration, {@link cycleOf} counts the loops and the planted root advance accumulates over cycles without ever resetting. A key's `ease` shapes the way to the next key: `linear`, `in`, `out`, `step` blend the two key states by the eased weight (angles linearly in degrees, translations linearly); `smooth` is a cubic Hermite (Catmull-Rom) segment through the neighbouring keys, so offsets, root and scalar tracks have continuous velocity across keys (zero end tangents for non-looping clips, wrap-around tangents for looping ones). Constrained joint channels limit each shared tangent to keep the curve inside travel bounds between valid keys. Thermal bindings and loads blend by the smoothstep weight. Track values are clamped to their domain: a `load:` scale is never negative, so spline overshoot of a rising load cannot reverse it.
  * looping clips wrap past the last key towards the first (at `first.t + duration`) unless they end with a closing key at the duration, which is the end of the last segment and may differ from the first key by whole turns of an unlimited revolute joint (each cycle then adds that difference, so wheels keep spinning); others clamp. Root motion `plant` integrates at {@link PLANT_HZ} from t = 0 over the span boundaries:
  * the earliest-planted active contact anchor is held at the world x it had when its span began, and the root x follows; when a later-planted span outlasts it, the root crossfades (smoothstep over the overlap) to the new anchor, so x and its velocity stay continuous at handovers; free spans continue with the last velocity. Looping clips advance
  * by `advanceM` per cycle. `ground: "auto"` puts the lowest active contact anchor on y = 0.
@@ -10,8 +10,8 @@
  * @see https://en.wikipedia.org/wiki/Smoothstep — the `smooth` ease
  */
 import { type Anchor, type AppliedLoad, type Asset, type BoneOffset, type Clip, type ContactSpan, type Ease, type Pose, type RegionBinding, type Slug, type ThermalBinding, operatingKeyOf } from "../../🧬️schema/🟦️.ts";
-import type { Affine, ThermalInputs } from "../🔗️contracts/🟦️.ts";
-import { apply, solveChain } from "../🦴️rig/🟦️.ts";
+import type { Affine, ThermalInputs, Vec3 } from "../🔗️contracts/🟦️.ts";
+import { apply, clamp, sinCosDeg, solveChain } from "../🦴️rig/🟦️.ts";
 import type { SolvedFrame } from "../🦴️rig/🟦️.ts";
 
 /** ⏱️ The fixed integration rate of planted root motion, in hertz. */
@@ -26,7 +26,7 @@ export type Sample = {
   readonly clipTimeS: number;
   readonly frame: number;
   readonly offsets: Readonly<Record<Slug, FullOffset>>;
-  readonly root: { readonly x: number; readonly y: number; readonly angleDeg: number };
+  readonly root: { readonly x: number; readonly y: number; readonly z?: number; readonly angleDeg: number };
   readonly contacts: readonly Slug[];
   readonly thermal: ThermalInputs;
   readonly loadScales: Readonly<Record<Slug, number>>;
@@ -49,13 +49,15 @@ export function ease(kind: Ease, t: number): number {
 /** 🔁️ The clip time for a query time: looping clips wrap into `[0, duration)`, others clamp to `[0, duration]`. */
 export function wrapTime(timeS: number, durationS: number, loop: boolean): number {
   if (!loop) return timeS <= 0 ? 0 : timeS >= durationS ? durationS : timeS;
-  const wrapped = timeS - Math.floor(timeS / durationS) * durationS;
+  const wrapped = timeS - cycleOf(timeS, durationS, true) * durationS;
   return wrapped >= durationS || wrapped < 0 ? 0 : wrapped;
 }
 
 /** 🧮️ The whole cycle a query time of a looping clip lies in (0 for other clips and the first cycle). */
 export function cycleOf(timeS: number, durationS: number, loop: boolean): number {
-  return loop ? Math.floor(timeS / durationS) : 0;
+  if (!loop) return 0;
+  const cycle = Math.floor(timeS / durationS);
+  return timeS >= (cycle + 1) * durationS ? cycle + 1 : timeS < cycle * durationS ? cycle - 1 : cycle;
 }
 
 /** 🖼️ The frame at a time: `floor(t · fps + 1e-9)`. */
@@ -81,6 +83,14 @@ export function poseOf(asset: Asset, id: Slug): Pose {
   const pose = asset.poses.find((candidate) => candidate.id === id);
   if (pose === undefined) throw new Error(`asset "${asset.id}" has no pose "${id}"; poses: ${asset.poses.map((p) => p.id).join(", ")}`);
   return pose;
+}
+
+/** 🚶️ World displacement of an authored in-place clip at absolute time, held outside a one-shot clip. */
+export function inPlaceDisplacement(clip: Clip, timeS: number): Vec3 {
+  const velocity = clip.inPlaceVelocity;
+  if (velocity === undefined) return { x: 0, y: 0, z: 0 };
+  const elapsed = clip.loop ? timeS : wrapTime(timeS, clip.durationS, false);
+  return { x: velocity.forwardMS * elapsed, y: (velocity.upMS ?? 0) * elapsed, z: velocity.leftMS * elapsed };
 }
 
 /** 🎥️ The clip with the id, or an error naming the asset and the clips it has. */
@@ -140,11 +150,20 @@ export function neighbours(times: readonly number[], segment: Segment, loop: boo
   return { prev, next };
 }
 
-/** 🌊️ The cubic Hermite value at fraction `u` between `va` at `ta` and `vb` at `tb`; tangents are the finite differences across the neighbouring keys (Catmull-Rom for uneven spacing) and zero where a neighbour is absent, so the value and its slope are continuous across keys. */
-export function hermite(va: number, vb: number, ta: number, tb: number, u: number, prev: { readonly t: number; readonly v: number } | null, next: { readonly t: number; readonly v: number } | null): number {
+/** 🔐️ The nearest slope whose two Bézier control points stay inside the joint's limits, using the durations of both adjoining segments. */
+function boundedTangent(slope: number, value: number, beforeS: number, afterS: number, min?: number, max?: number): number {
+  if (min === undefined && max === undefined) return slope;
+  const at = clamp(value, min, max);
+  const below = (min ?? -Infinity) - at;
+  const above = (max ?? Infinity) - at;
+  return clamp(slope, 3 * Math.max(below / afterS, -above / beforeS), 3 * Math.min(above / afterS, -below / beforeS));
+}
+
+/** 🌊️ The cubic Hermite value at fraction `u` between `va` at `ta` and `vb` at `tb`; tangents are the finite differences across neighbouring keys (Catmull-Rom for uneven spacing), zero without a neighbour and limited by both adjacent intervals for a bounded channel. */
+export function hermite(va: number, vb: number, ta: number, tb: number, u: number, prev: { readonly t: number; readonly v: number } | null, next: { readonly t: number; readonly v: number } | null, min?: number, max?: number): number {
   const dt = tb - ta;
-  const ma = prev === null ? 0 : (vb - prev.v) / (tb - prev.t);
-  const mb = next === null ? 0 : (next.v - va) / (next.t - ta);
+  const ma = prev === null ? 0 : boundedTangent((vb - prev.v) / (tb - prev.t), va, ta - prev.t, dt, min, max);
+  const mb = next === null ? 0 : boundedTangent((next.v - va) / (next.t - ta), vb, dt, next.t - tb, min, max);
   const u2 = u * u;
   const u3 = u2 * u;
   return (2 * u3 - 3 * u2 + 1) * va + (u3 - 2 * u2 + u) * dt * ma + (-2 * u3 + 3 * u2) * vb + (u3 - u2) * dt * mb;
@@ -385,14 +404,29 @@ function core(asset: Asset, clip: Clip, timeS: number, cycle = 0): Core {
     const db = dataOf(keyB);
     const dp = prev === null ? null : dataOf(keys[prev.i]!);
     const dn = next === null ? null : dataOf(keys[next.i]!);
-    const mix = (pick: (d: Data) => number): number => {
+    const mix = (pick: (d: Data) => number, min?: number, max?: number): number => {
       const shift = turn(pick);
-      return hermite(pick(da), pick(db), segment.ta, segment.tb, segment.w, dp === null ? null : { t: prev!.t, v: pick(dp) + prev!.wrap * shift }, dn === null ? null : { t: next!.t, v: pick(dn) + next!.wrap * shift });
+      return hermite(pick(da), pick(db), segment.ta, segment.tb, segment.w, dp === null ? null : { t: prev!.t, v: pick(dp) + prev!.wrap * shift }, dn === null ? null : { t: next!.t, v: pick(dn) + next!.wrap * shift }, min, max);
     };
     offsets = {};
-    for (const bone of asset.rig.bones) {
-      const id = bone.id;
-      offsets[id] = { angleDeg: mix((d) => d.offsets[id]!.angleDeg), abductionDeg: mix((d) => d.offsets[id]!.abductionDeg), twistDeg: mix((d) => d.offsets[id]!.twistDeg), dx: mix((d) => d.offsets[id]!.dx), dy: mix((d) => d.offsets[id]!.dy) };
+    for (const { id, joint } of asset.rig.bones) {
+      const angular = joint.type === "revolute" && !joint.continuousTwist;
+      let dx = mix((d) => d.offsets[id]!.dx);
+      let dy = mix((d) => d.offsets[id]!.dy);
+      if (joint.type === "prismatic" && (joint.minM !== undefined || joint.maxM !== undefined)) {
+        const { cos, sin } = sinCosDeg(joint.axisDeg ?? 0);
+        const travel = (d: Data): number => d.offsets[id]!.dx * cos + d.offsets[id]!.dy * sin;
+        const delta = mix(travel, joint.minM, joint.maxM) - mix(travel);
+        dx += delta * cos;
+        dy += delta * sin;
+      }
+      offsets[id] = {
+        angleDeg: mix((d) => d.offsets[id]!.angleDeg, angular ? joint.minDeg : undefined, angular ? joint.maxDeg : undefined),
+        abductionDeg: angular ? mix((d) => d.offsets[id]!.abductionDeg, -180, 180) : mix((d) => d.offsets[id]!.abductionDeg),
+        twistDeg: angular ? mix((d) => d.offsets[id]!.twistDeg, joint.twistMinDeg ?? -180, joint.twistMaxDeg ?? 180) : mix((d) => d.offsets[id]!.twistDeg),
+        dx,
+        dy,
+      };
     }
     root = { x: mix((d) => d.root.x), y: mix((d) => d.root.y), angleDeg: mix((d) => d.root.angleDeg) };
   }

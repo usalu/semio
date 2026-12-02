@@ -1,0 +1,5 @@
+# 5D Fill Capacity Refusal
+
+The existing host-admission native law failed only its expected diagnostic: the job returned `preparation-capacity:scene_snapshot-objects:2048` while the neutral fill fixture still named `fixture-objects`. The 3D preparation preflight examines `roots.scene.scene_snapshot.objects.len()` against `DOCUMENT_OBJECT_SLOTS`, and the corresponding `EngineSceneObjects` branch explicitly labels that original owner `scene_snapshot-objects`. The independent 3D fill law expects the same exact diagnostic and checks that the visible danger step carries the capacity. The 5D law continues to require the danger reason and no placement operations.
+
+The fixture now uses the producer's actual branch label and retains the 2048 limit. No production source or ceiling changed. The fixture reader loads the file at runtime, so the existing host-admission executable can validate the change without rebuilding once invoked with the owning manifest context. The existing executable passed the exact capacity law with its owning manifest context and a 128 MiB stack: 1 passed, 0 failed, 65 filtered out (14.56 seconds).

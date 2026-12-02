@@ -222,7 +222,7 @@ for(const step of ["planned","saved","objects","files","applied","published","st
   try{
    await shut(fleet.adopter);
    let crashed=false;
-   await expect(run(fleet.adopter,{fault:reached=>{if(reached===step&&!crashed){crashed=true;throw Error(`[DEBUG] injected crash after ${reached}`);}}})).rejects.toThrow("injected crash");
+   await expect(run(fleet.adopter,{fault:reached=>{if(reached===step&&!crashed){crashed=true;throw Error(`injected crash after ${reached}`);}}})).rejects.toThrow("injected crash");
    expect(await readAdoptStepV1(fleet.adopter.options.worktree)).toBe(step);
    const result=await run(fleet.adopter);
    expect(result.queued).toBe(0);

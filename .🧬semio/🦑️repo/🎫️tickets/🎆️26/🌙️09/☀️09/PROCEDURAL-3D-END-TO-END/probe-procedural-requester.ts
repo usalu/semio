@@ -325,6 +325,25 @@ async function applyEditorArchive() {
 }
 
 async function drive(): Promise<boolean> {
+  if (scenario === "open-only" || scenario === "example-after-open") {
+    let idle = false;
+    for (let count = 0; count < continuationLimit && !idle; count += 1) {
+      const turn = await poll("open-only continuation");
+      idle = turn.status.tag === "idle" && !patchAck;
+    }
+    if (!idle || scenario === "open-only") return idle;
+    const before = archives.length;
+    const previousOperation = lastOperation;
+    if (!await command("setActiveExample", { exampleId: "hexagonal-mushroom-column", windowId: editPreview }, true)) return false;
+    for (let count = 0; count <= setupLimit; count += 1) {
+      if (archives.length > before && lastOperation && lastOperation !== previousOperation && completedOperations.has(lastOperation)) {
+        log("post-idle example published archive", lastOperation, archives.length - before);
+        return true;
+      }
+      if (count < setupLimit) await poll("settle post-idle example");
+    }
+    return false;
+  }
   if ((scenario === "example" || scenario === "integrated") && !await command("setActiveExample", { exampleId: "hexagonal-mushroom-column", windowId: editPreview }, true)) return false;
   if (scenario === "integrated") {
     const genesis = lastOperation;

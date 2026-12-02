@@ -1,0 +1,25 @@
+{
+  "description": "EN: A workspace as a list of files; every file lists whether the build ever sees it (walked) or never (ignored: below a directory the root .gitignore ignores at any depth, the repository ticket path or a .log file). Every implementation of the roster, the walk and the directory facts must agree. DE: Ein Arbeitsbaum als Liste von Dateien; jede Datei nennt, ob der Build sie je sieht (walked) oder nie (ignored: unter einem Verzeichnis, das das Wurzel-.gitignore in jeder Tiefe ignoriert, im Ticketpfad des Repositorys oder eine .log-Datei). Jede Umsetzung von Roster, Lauf und Verzeichnistatsachen muss übereinstimmen.",
+  "files": [
+    {"path": "real/📋️project.json", "walked": true},
+    {"path": "real/src/a.ts", "walked": true},
+    {"path": "real/src/a.log.ts", "walked": true, "listed": false},
+    {"path": "real/local/x.ts", "walked": false},
+    {"path": "real/debug/x.ts", "walked": false},
+    {"path": "real/old/x.ts", "walked": false},
+    {"path": "real/generated/x.ts", "walked": false},
+    {"path": "real/reports/x.md", "walked": false},
+    {"path": "real/🗑generated/x.txt", "walked": false},
+    {"path": "real/🗑️temp/x.txt", "walked": false},
+    {"path": "real/🧾️runs/1/x.json", "walked": false},
+    {"path": "real/🧪️runs/1/x.json", "walked": false},
+    {"path": "real/.🧾️store/x", "walked": false},
+    {"path": "real/📤️distribution/x.js", "walked": false},
+    {"path": "real/target-debug/x.rs", "walked": false},
+    {"path": "real/.tmp-42/x.ts", "walked": false},
+    {"path": "real/🎯️targets/x.ts", "walked": true},
+    {"path": "real/tmp-notes/x.ts", "walked": true},
+    {"path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/T/run.log", "walked": false},
+    {"path": "real/🔌️plugin/🎫️tickets/📋️project.json", "walked": true}
+  ]
+}

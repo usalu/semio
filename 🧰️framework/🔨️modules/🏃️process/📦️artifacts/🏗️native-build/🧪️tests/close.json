@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"code":0,"signal":null,"projectionThrows":false,"status":0},{"code":23,"signal":null,"projectionThrows":false,"status":23},{"code":null,"signal":"SIGTERM","projectionThrows":false,"status":1},{"code":0,"signal":null,"projectionThrows":true,"status":0},{"code":23,"signal":null,"projectionThrows":true,"status":23}]}

@@ -14,7 +14,7 @@
  */
 import type { Anchor, Asset, AppliedLoad, AuthoredVolume, BodyShape, Bone, BoneOffset, LoftSection, Shape, Slug, Solid, PlanarViewpoint, Text, VolumeSolid } from "../../🧬️schema/🟦️.ts";
 import type { Affine, BoneFrame, EvaluatedBone, EvaluatedShape, EvaluatedState, EvaluationQuery, Point, RepresentationSelector, RespirationState, Styling, WorldForce } from "../🔗️contracts/🟦️.ts";
-import { PLANT_HZ, clipOf, cycleOf, poseOf, sampleClip, samplePose, transition, wrapTime } from "../🎞️animation/🟦️.ts";
+import { PLANT_HZ, clipOf, cycleOf, inPlaceDisplacement, poseOf, sampleClip, samplePose, transition, wrapTime } from "../🎞️animation/🟦️.ts";
 import { respirationOffsets, respirationState } from "../💨️transport/🫁️respiration/🟦️.ts";
 import { unionPolygons } from "../🔺️polygon/🟦️.ts";
 import { RepresentationError, pickRepresentation } from "../🖨️representation/🧭️pick/🟦️.ts";
@@ -334,7 +334,7 @@ const turnOf = (segments: number): readonly { readonly cos: number; readonly sin
 const UNION_TURN = turnOf(UNION_CIRCLE_SEGMENTS);
 
 /** 🧊️ The current and the rest 3D frames of the bones of a spread or twisted rig. */
-type Chain3 = { readonly now: Readonly<Record<Slug, SolvedFrame>>; readonly rest: Readonly<Record<Slug, SolvedFrame>> };
+type Chain3 = { readonly now: Readonly<Record<Slug, SolvedFrame>>; readonly rest: Readonly<Record<Slug, SolvedFrame>>; readonly groundGrade?: EvaluatedState["groundGrade"] };
 
 const REST3 = new WeakMap<Asset, Record<Slug, SolvedFrame>>();
 
@@ -999,6 +999,23 @@ function placeShape(asset: Asset, shape: Shape, world: Readonly<Record<Slug, Aff
   if (identity && shape.kind === "loft") throw new LoftInPaperUnitsError(asset.id, shape.id);
   if (shape.kind === "body") return { shape, rings: identity ? ((): never => { throw new BodyShapeError(asset.id, shape.id, null); })() : body3(asset, shape, body?.volume, body?.posed ?? restPosing(asset), viewpoint), closed: true };
   if (identity) return { shape, rings: flat.rings, closed: flat.closed };
+  if (shape.groundProjection && kin !== undefined && shape.kind !== "member" && shape.kind !== "loft" && shape.solid === undefined) {
+    const rest = kin.rest[shape.bone]!.frame;
+    const now = kin.now[shape.bone]!.frame;
+    const dx = now.o[0] - rest.o[0];
+    const dz = now.o[2] - rest.o[2];
+    const grade = kin.groundGrade;
+    const rings = flat.rings.map(ring => ring.map(p => {
+      if (viewpoint === "plan") return { x: p.x + dx, y: p.y + dz };
+      if (viewpoint === "front") {
+        const x = p.x + dz;
+        return { x, y: p.y + (grade ? grade.x * now.o[0] + grade.z * x : 0) };
+      }
+      const x = rest.o[0] + p.x * rest.u[0] + p.y * rest.v[0] + dx;
+      return { x, y: rest.o[1] + p.x * rest.u[1] + p.y * rest.v[1] + (grade ? grade.x * x + grade.z * now.o[2] : 0) };
+    }));
+    return { shape, rings, closed: flat.closed };
+  }
   if (shape.kind === "loft" && kin !== undefined) return { shape, rings: loft3(shape, kin, viewpoint), closed: true };
   if (shape.kind === "member" && kin !== undefined) {
     const [start, end] = memberSections(shape, (id) => kin.now[id]!.frame);
@@ -1143,17 +1160,29 @@ function geometryOf(asset: Asset, selector: RepresentationSelector | undefined, 
     if (symbol === undefined) throw new Error(`asset "${asset.id}" has no symbol "${selector.symbol}"; symbols: ${asset.symbols.map((s) => s.id).join(", ")}`);
     return { representation: { kind: "symbol", symbol: symbol.id }, elevation: symbol.geometry.elevation, front: viewOf(asset, symbol.geometry.front, "front"), plan: viewOf(asset, symbol.geometry.plan, "plan"), paper: true, paperUnits: symbol.units === "paper-mm" };
   }
-  const picked = pickRepresentation(asset, selector.scale.denominator);
-  if (picked.kind === "unavailable") throw new RepresentationError(picked, asset.id);
-  const { representation } = picked;
-  const drawn = styling === undefined ? representation : styledRepresentation(asset, styling, picked.denominator, picked.requested);
+  const asked = pickRepresentation(asset, selector.scale.denominator);
+  if (asked.kind === "unavailable") throw new RepresentationError(asked, asset.id);
+  if (styling === undefined) return { representation: { kind: "scale", denominator: asked.denominator, requested: asked.requested, exact: asked.exact }, elevation: asked.representation.geometry.elevation, front: viewOf(asset, asked.representation.geometry.front, "front"), plan: viewOf(asset, asked.representation.geometry.plan, "plan"), paper: false };
+  const picked = styledPick(asset, styling, selector.scale.denominator);
+  const drawn = styledRepresentation(asset, styling, picked);
   return { representation: { kind: "scale", denominator: picked.denominator, requested: picked.requested, exact: picked.exact }, elevation: drawn.geometry.elevation, front: viewOf(asset, drawn.geometry.front, "front"), plan: viewOf(asset, drawn.geometry.plan, "plan"), paper: false };
 }
 
-function styledRepresentation(asset: Asset, styling: Styling, denominator: number, requested: number): { readonly geometry: { readonly elevation: readonly Shape[]; readonly front?: readonly Shape[]; readonly plan?: readonly Shape[] } } {
+type Authored = Extract<ReturnType<typeof pickRepresentation>, { readonly kind: "authored" }>;
+
+/** 🎭️ The representation a rendition draws a requested denominator with: the same pick as the asset makes ({@link pickRepresentation}) among the scales the rendition has drawn, so it is never a scale the rendition lacks and never outside the `validRange` (which equals the asset's); throws `style-unavailable` when no drawn scale covers the request. */
+export function styledPick(asset: Asset, styling: Styling, requested: number): Authored {
   const { style, rendition } = styling;
-  const drawn = rendition.representations[`${denominator}` as keyof typeof rendition.representations];
-  if (rendition.asset !== asset.id || rendition.style !== style.id || drawn === undefined || requested < drawn.validRange.minDenominator || requested > drawn.validRange.maxDenominator) throw new StyleError("style-unavailable", style.id, `"${asset.id}" at 1:${requested}`);
+  const only = { ...asset, representations: Object.fromEntries(Object.entries(asset.representations).filter(([key]) => key in rendition.representations)) } as Asset;
+  const picked = pickRepresentation(only, requested);
+  if (rendition.asset !== asset.id || rendition.style !== style.id || picked.kind === "unavailable") throw new StyleError("style-unavailable", style.id, `"${asset.id}" at 1:${requested}`);
+  return picked;
+}
+
+function styledRepresentation(asset: Asset, styling: Styling, picked: Authored): { readonly geometry: { readonly elevation: readonly Shape[]; readonly front?: readonly Shape[]; readonly plan?: readonly Shape[] } } {
+  const { style, rendition } = styling;
+  const drawn = rendition.representations[`${picked.denominator}` as keyof typeof rendition.representations];
+  if (drawn === undefined || picked.requested < drawn.validRange.minDenominator || picked.requested > drawn.validRange.maxDenominator) throw new StyleError("style-unavailable", style.id, `"${asset.id}" at 1:${picked.requested}`);
   return drawn;
 }
 
@@ -1191,11 +1220,21 @@ function withRespiration(asset: Asset, query: EvaluationQuery, sample: Sample): 
   return { sample: { ...sample, offsets }, respiration };
 }
 
-function sampleQuery(asset: Asset, query: EvaluationQuery): { readonly sample: Sample; readonly timeline: Timeline | null } {
+function sampleQuery(asset: Asset, query: EvaluationQuery): { readonly sample: Sample; readonly timeline: Timeline | null; readonly groundGrade?: EvaluatedState["groundGrade"] } {
   if (query.kind === "pose") return { sample: samplePose(asset, poseOf(asset, query.pose)), timeline: null };
   if (query.kind === "clip") {
     const clip = clipOf(asset, query.clip);
-    return { sample: sampleClip(asset, clip, query.timeS), timeline: { sampleAt: (t) => sampleClip(asset, clip, t), loop: clip.loop, durationS: clip.durationS } };
+    const velocity = query.space === "world" ? clip.inPlaceVelocity : undefined;
+    const { forwardMS = 0, leftMS = 0, upMS = 0 } = velocity ?? {};
+    const speedSquared = forwardMS ** 2 + leftMS ** 2;
+    const groundGrade = upMS !== 0 && speedSquared > 0 ? { x: upMS * forwardMS / speedSquared, z: upMS * leftMS / speedSquared } : undefined;
+    const sampleAt = (timeS: number): Sample => {
+      const sample = sampleClip(asset, clip, timeS);
+      if (velocity === undefined) return sample;
+      const displacement = inPlaceDisplacement(clip, timeS);
+      return { ...sample, root: { ...sample.root, x: sample.root.x + displacement.x, y: sample.root.y + displacement.y, z: displacement.z } };
+    };
+    return { sample: sampleAt(query.timeS), timeline: { sampleAt, loop: clip.loop, durationS: clip.durationS }, ...(groundGrade === undefined ? {} : { groundGrade }) };
   }
   const clip = transition(asset, query.from, query.to, query.durationS);
   return { sample: sampleClip(asset, clip, query.timeS), timeline: { sampleAt: (t) => sampleClip(asset, clip, t), loop: false, durationS: clip.durationS } };
@@ -1243,10 +1282,10 @@ export function restated(state: EvaluatedState, selector: RepresentationSelector
 
 function evaluatedState(asset: Asset, query: EvaluationQuery, selector: RepresentationSelector | undefined, eager: boolean, styling?: Styling): EvaluatedState {
   const geometry = geometryOf(asset, selector, styling);
-  const { sample: pure, timeline } = sampleQuery(asset, query);
+  const { sample: pure, timeline, groundGrade } = sampleQuery(asset, query);
   const { sample, respiration } = withRespiration(asset, query, pure);
   const world = solveRig(asset.rig, sample.offsets, sample.root);
-  const kin: Chain3 = { now: solveChain(asset.rig, sample.offsets, sample.root), rest: restOf(asset) };
+  const kin: Chain3 = { now: solveChain(asset.rig, sample.offsets, sample.root), rest: restOf(asset), ...(groundGrade === undefined ? {} : { groundGrade }) };
   const bones: Record<Slug, EvaluatedBone> = {};
   for (const bone of asset.rig.bones) {
     const matrix = world[bone.id]!;
@@ -1303,7 +1342,8 @@ function evaluatedState(asset: Asset, query: EvaluationQuery, selector: Represen
     clipTimeS: query.kind === "pose" ? 0 : sample.clipTimeS,
     frame: sample.frame,
     phase: sample.phase,
-    root: { x: sample.root.x, y: sample.root.y, z: 0, angleDeg: sample.root.angleDeg },
+    ...(groundGrade === undefined ? {} : { groundGrade }),
+    root: { x: sample.root.x, y: sample.root.y, z: sample.root.z ?? 0, angleDeg: sample.root.angleDeg },
     bones,
     shapes,
     anchors,

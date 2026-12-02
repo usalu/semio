@@ -44,8 +44,9 @@ export function createLoopLagWatchV1(input:Readonly<{intervalMilliseconds:number
  }});
 }
 
-/** 🔬️ Samples the JavaScript stacks of this process through the runtime's own sampling profiler (`bun:jsc`) so that a late event loop names what it was busy in: the returned function drains the samples since its last call (call it once per tick) and answers a function that formats the four most frequent stacks (`count x frame < caller < ...`). `undefined` where the runtime has no such profiler. */
-export async function createStallProfilerV1():Promise<(()=>()=>string)|undefined>{
+/** 🔬️ Samples the JavaScript stacks of this process through the runtime's own sampling profiler (`bun:jsc`) so that a late event loop names what it was busy in: the returned function drains the samples since its last call (call it once per tick) and answers a function that formats the four most frequent stacks (`count x frame < caller < ...`). `undefined` where the runtime has no such profiler and unless `SEMIO_STALL_PROFILE=1`: the runtime offers no way to stop the profiler and keeps what it samples alive, and a cache server that profiled all the time held 1.5 GB against 0.3 GB for the same traffic without it (stalls are still reported with their length and the files open, only the frames are left out). */
+export async function createStallProfilerV1(environment:Readonly<Record<string,string|undefined>>=process.env):Promise<(()=>()=>string)|undefined>{
+ if(environment.SEMIO_STALL_PROFILE!=="1")return undefined;
  try{
   const specifier="bun:jsc",jsc=await import(specifier) as {startSamplingProfiler():void;samplingProfilerStackTraces():unknown};
   jsc.startSamplingProfiler();

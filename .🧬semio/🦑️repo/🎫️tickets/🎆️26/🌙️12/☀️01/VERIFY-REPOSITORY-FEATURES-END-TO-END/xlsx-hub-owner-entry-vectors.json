@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "purpose": "Proposed issuer and authentic local Hub XLSX entry laws; not an execution receipt",
+  "cases": [
+    {"id":"issued-root", "input":"declared root matrix route with local Hub and XLSX filter", "expect":"actual issued Original, native workspace, compiler control and unchanged matrix arguments"},
+    {"id":"unrecognized-route", "input":"unrelated root command or help", "expect":"no matrix native grant"},
+    {"id":"forged-invocation", "input":"plain invocation or unissued control", "expect":"refuse before host or shell birth"},
+    {"id":"foreign-workspace", "input":"issued control for different workspace or signal", "expect":"refuse before effects"},
+    {"id":"receipt-source-drift", "input":"change source or compiler/publication receipt during retained custody", "expect":"refuse or retry through authorized owner; never use stale result"},
+    {"id":"generated-owner", "input":"missing mounted generated source, absent or ambiguous producer", "expect":"exact declared producer or refusal; no broad unverified trust"},
+    {"id":"mode-child", "input":"release catalog producer and prototype shell", "expect":"only separately authorized mode-specific child; refuse silent mode change"},
+    {"id":"local-auth", "input":"local Hub XLSX matrix", "expect":"actual three-package catalog, cold GIS laws, native publication, private SQLite credential, credential sign-in, newly owned shell and XLSX offered"},
+    {"id":"cancel-cleanup", "input":"cancel during host build, catalog, GIS, credential, shell and browser", "expect":"propagate original signal, settle retained work and terminate owned child"},
+    {"id":"child-failure", "input":"shell exits before readiness", "expect":"fail with evidence and release resources"},
+    {"id":"acceptance-parity", "input":"same completed matrix through old and new entry", "expect":"same selected source and catalog authority, matrix arguments, report schema and acceptance-record semantics"},
+    {"id":"graph-cost", "input":"cold and warm root entry", "expect":"measure outer graph, generated-owner inventory, nested producer graph and shell graph independently"}
+  ]
+}

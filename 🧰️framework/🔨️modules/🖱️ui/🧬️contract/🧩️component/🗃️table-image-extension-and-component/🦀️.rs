@@ -33,6 +33,14 @@ pub struct TableProps {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub column_window: Option<TreeWindow>,
+    /// 🕹️ The app-declared interaction domain this table's cells pick into, bound by the table's own `Activate` `interactionSelect` binding exactly as a [`TreeProps`] binds its rows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub interaction_domain: Option<crate::UiText>,
+    /// 🏹️ The interaction granularity every pickable cell of this table picks at; a cell is a pick target when its row carries a [`TableRowProps::cell_ids`] entry for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub granularity: Option<crate::UiText>,
 }
 
 /// 🏓️ Props for `Component::TableRow` — one row of a [`TableProps`] table: its cells in column order, its
@@ -55,11 +63,15 @@ pub struct TableRowProps {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<RowTarget>,
+    /// 🧭️ The pick id of each cell, positional to `cells` (the materialised column slice); empty when the row's cells are not pick targets. A cell's id is what the table's domain selects and what presence marks selected.
+    #[serde(default, skip_serializing_if = "crate::UiFixedList::is_empty")]
+    #[value(default, skip_serializing_if = "crate::UiFixedList::is_empty")]
+    pub cell_ids: crate::UiFixedList<crate::UiText>,
 }
 
 impl TableRowProps {
     pub(super) fn credited_clone(&self) -> Option<Self> {
-        Some(Self { cells: self.cells.clone(), row_actions: self.row_actions.clone(), target: credited_target(&self.target)? })
+        Some(Self { cells: self.cells.clone(), row_actions: self.row_actions.clone(), target: credited_target(&self.target)?, cell_ids: self.cell_ids.clone() })
     }
 }
 

@@ -102,10 +102,10 @@ def main():
                 continue
             check(fire["dEf"] > fire["dChar"] > 0.0, f"{mid}: effective depth must exceed char depth")
             check(abs(fire["bFi"] - max(m["b"] - 2.0 * fire["dEf"], 0.0)) < 1e-12 and abs(fire["hFi"] - max(m["h"] - 2.0 * fire["dEf"], 0.0)) < 1e-12, f"{mid}: residual section")
-            char = hull_area(data(data(entities[f"{mid}:char"]["geometry"])["section"])["polygon"])
+            char = hull_area(data(data(entities[f"{mid}:char"]["geometry"])["section"])["polygon"]) + hull_area(data(data(entities[f"{mid}:front"]["geometry"])["section"])["polygon"])
             zsl = hull_area(data(data(entities[f"{mid}:zsl"]["geometry"])["section"])["polygon"])
             c = fire["dChar"]
-            check(abs(char - (m["b"] * m["h"] - (m["b"] - 2 * c) * (m["h"] - 2 * c))) < 1e-9, f"{mid}: char hull area")
+            check(abs(char - (m["b"] * m["h"] - (m["b"] - 2 * c) * (m["h"] - 2 * c))) < 1e-9, f"{mid}: char and front hull area")
             check(abs(zsl - ((m["b"] - 2 * c) * (m["h"] - 2 * c) - fire["bFi"] * fire["hFi"])) < 1e-9, f"{mid}: zero-strength hull area")
 
         for cid, c in connections.items():

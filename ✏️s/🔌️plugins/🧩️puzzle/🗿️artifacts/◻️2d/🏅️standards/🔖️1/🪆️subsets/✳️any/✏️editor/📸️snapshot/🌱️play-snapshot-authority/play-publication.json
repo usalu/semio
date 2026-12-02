@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "denied",
+      "sourceRetained": true,
+      "outputPresent": false,
+      "cacheEmpty": true
+    },
+    {
+      "id": "funded",
+      "sourceRetained": false,
+      "outputPresent": true,
+      "cacheEmpty": true
+    }
+  ]
+}

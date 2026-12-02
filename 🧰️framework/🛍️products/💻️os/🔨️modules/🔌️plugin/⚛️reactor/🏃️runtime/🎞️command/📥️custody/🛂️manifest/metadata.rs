@@ -41,7 +41,19 @@ impl OriginalManifestMetadata{
    0=>{let parser=self.parser.as_mut().unwrap();let d=match parser.original_step_demands(){Ok(d)=>d,Err(original)=>{*self.failure=Some(OriginalCommandPackFailure{original});return Ok(false)}};let cancelled=cx.is_cancelled();let mut call=None;funded(cx,d,|effect|{let turn=parser.advance_original_step(effect,cancelled);let work=effect.performed_work();call=Some(turn.result);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok::<_,ValueError>(RetainedCloneStep::Progress(turn.progress)),work})})?;match call{Some(Err(original))=>*self.failure=Some(OriginalCommandPackFailure{original}),Some(Ok(step))if step.complete=>self.phase=1,_=>{}}},
    1=>{if paid(cx,size_of::<DslValue>())?{*self.parsed=self.parser.as_mut().unwrap().take_output();self.phase=2}},
    2=>{if paid(cx,size_of::<Option<RetainedCloneSourceAdmission<DslValue,DslValue,()>>>())?{*self.admission=Some(RetainedCloneSource::admission_owned(self.parsed.take().ok_or_else(||refusal("original metadata lost its parsed value"))?,()));self.phase=3}},
-   3=>{let admission=self.admission.as_ref().ok_or_else(||refusal("original metadata lost its source admission"))?;let taking=self.source.is_some();let projecting=!taking&&admission.phase()=="projectionStart";let d=if taking{admission.take_output_demand()}else if admission.phase()=="ready"{fixed::<Option<NativeReceivingOriginal<DslValue,ViewModel>>>()}else if projecting{admission.owned_projection_demand()?}else{admission.next_demand()?};funded(cx,d,|effect|{let admission=self.admission.as_mut().unwrap();if projecting{return RetainedWorkPoll::Complete(admission.project_owned(effect))}if !taking&&admission.phase()!="ready"{return RetainedWorkPoll::Complete(admission.advance(effect))}let turn=admission.take_output(&mut self.source,effect);if self.source.as_ref().is_some_and(|source|!source.publication_pending())&&admission.terminal_is_empty(){*self.admission=None;self.phase=4}RetainedWorkPoll::Complete(turn)})?;},
+   3=>{
+    let admission=self.admission.as_mut().ok_or_else(||refusal("original metadata lost its source admission"))?;
+    let phase=admission.phase();
+    let demand=match phase{"ready"=>admission.take_output_demand(),"projectionStart"=>admission.owned_projection_demand()?,_=>admission.next_demand()?};
+    funded(cx,demand,|effect|RetainedWorkPoll::Complete(match phase{
+     "ready"=>admission.take_output(&mut self.source,effect),
+     "projectionStart"=>admission.project_owned(effect),
+     _=>admission.advance(effect),
+    }))?;
+    if admission.terminal_is_empty()&&self.source.as_ref().is_some_and(|source|!source.publication_pending()){
+     *self.admission=None;self.phase=4;
+    }
+   },
    4=>{if self.source.as_ref().is_some_and(|source|source.publication_pending()){return Ok(false)}if paid(cx,size_of::<Option<NativeReceivingOriginal<DslValue,ViewModel>>>())?{*self.receiver=Some(NativeReceivingOriginal::new(self.source.take().ok_or_else(||refusal("original metadata lost its source"))?));self.phase=6}},
    6=>{let units=self.units.unwrap_or_else(||cx.fuel_remaining());let receiver=self.receiver.as_mut().ok_or_else(||bad("manifest metadata receiver is absent"))?;let mut scope:Option<OriginalNativeReceivingOutcome>=None;let mut stepped=None;
     if !cx.with_native_receiving(&mut scope,|control,grant|{stepped=Some(match control.source_witness(){Ok(witness)=>receiver.advance(control,witness,body,units,grant),Err(error)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})});Ok(())})?{return Ok(false)}
@@ -58,7 +70,25 @@ impl OriginalManifestMetadata{
  pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   self.validate(cx)?;self.closing=true;if self.failure.is_some()||self.place.is_some(){return match self.admit_failure(cx)?{Some(error)=>Err(error),None=>Ok(false)}}let body=self.body;
   if let Some(parser)=self.parser.as_mut(){if !parser.terminal_is_empty(){let d=match parser.original_close_demands(body){Ok(d)=>d,Err(original)=>{*self.failure=Some(OriginalCommandPackFailure{original});return Ok(false)}};let mut call=None;retired_poll(cx,d,|effect|{let turn=parser.close_original_step(effect);let work=effect.performed_work();call=Some(turn.result);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(turn.progress)),work})})?;if let Some(Err(original))=call{*self.failure=Some(OriginalCommandPackFailure{original})}return Ok(false)}if paid(cx,size_of::<usize>())?{self.parser.take();}return Ok(false)}
-  if self.admission.is_some(){let admission=self.admission.as_ref().ok_or_else(||refusal("original metadata lost its source admission"))?;let d=if admission.phase()=="ready"{fixed::<Option<RetainedCloneSource<DslValue>>>()}else{admission.next_return_demand()?};retired(cx,d,|effect|{let admission=self.admission.as_mut().ok_or_else(||bad("original metadata lost its source admission"))?;if admission.phase()=="ready"{let mut output=None;let step=admission.take_output(&mut output,effect).result?;if output.is_some(){*self.source=output;self.admission.take();}return Ok(RetainedCloneStep::Progress(step.progress()))}let mut back=None;let step=admission.return_inputs(&mut back,effect).result?;if let Some((original,()))=back{*self.parsed=Some(original);self.admission.take();}Ok(RetainedCloneStep::Progress(step.progress()))})?;return Ok(false)}
+  if let Some(admission)=self.admission.as_mut(){
+   if admission.phase()=="ready"{
+    let demand=admission.take_output_demand();
+    retired(cx,demand,|effect|Ok(RetainedCloneStep::Progress(admission.take_output(&mut self.source,effect).result?.progress())))?;
+   }else if admission.projection_result()==Some(true){
+    let demand=admission.discard_projection_demand();
+    retired(cx,demand,|effect|Ok(RetainedCloneStep::Progress(admission.discard_projection(effect).result?.progress())))?;
+   }else{
+    let demand=admission.next_return_demand()?;
+    retired(cx,demand,|effect|{
+     let mut returned=None;
+     let step=admission.return_inputs(&mut returned,effect).result?;
+     if let Some((original,()))=returned{*self.parsed=Some(original)}
+     Ok(RetainedCloneStep::Progress(step.progress()))
+    })?;
+   }
+   if admission.terminal_is_empty(){self.admission.take();}
+   return Ok(false)
+  }
   if let Some(receiver)=self.receiver.as_mut(){if !receiver.terminal_is_empty(){let d=if receiver.is_closing(){receiver.close_demands(body)?}else{receiver.begin_close_demand()?};retired_poll(cx,d,|effect|receiver_close(receiver,body,effect))?;return Ok(false)}if paid(cx,size_of::<usize>())?{self.receiver.take();}return Ok(false)}
   if !self.allocation.terminal_is_empty(){let d=self.allocation.close_demand()?;retired_poll(cx,d,|effect|self.allocation.close_step(effect))?;return Ok(false)}
   if !self.retirement.is_empty(){let d=self.retirement.demands(body)?;retired_poll(cx,d,|effect|self.retirement.step_granted(body,effect))?;return Ok(false)}

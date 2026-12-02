@@ -145,6 +145,16 @@ describe("healthy prepared set", () => {
     expect(healthy.refusal).toBe("Host component space is stale — built from older sources: 3 file(s) changed since the build, first 🧰️framework/🔨️modules/🌱️value/🦀️.rs");
   });
 
+  it("serves a stale host under the serve policy and keeps its notice, while unattested still refuses", () => {
+    const serve = { ...english, SEMIO_DEV_STALE_COMPONENT_POLICY: "serve" };
+    const healthy = healthyPreparedComponents([{ ...complete("space"), sourceVerdict: stale }, complete("draw")].map((facts) => preparedComponentVerdict(facts, serve)), "space");
+    expect(healthy.refusal).toBeUndefined();
+    expect(healthy.prepared).toEqual(["space", "draw"]);
+    expect(preparedComponentVerdict({ ...complete("space"), sourceVerdict: stale }, serve).detail).toBe("built from older sources: 3 file(s) changed since the build, first 🧰️framework/🔨️modules/🌱️value/🦀️.rs");
+    expect(preparedComponentVerdict({ ...complete("space"), sourceVerdict: { kind: "unattested", reason: "receipt-missing" } as const }, serve).kind).toBe("unattested");
+    expect(() => preparedComponentVerdict({ ...complete("space"), sourceVerdict: stale }, { SEMIO_DEV_STALE_COMPONENT_POLICY: "maybe" })).toThrow("SEMIO_DEV_STALE_COMPONENT_POLICY must be refuse or serve, got maybe");
+  });
+
   it("excludes one red component and still boots the host", () => {
     const verdicts = [complete("space"), complete("draw"), { pluginId: "block", directoryPresent: false, bridgePresent: false, artifactMarkerPresent: false }].map((facts) => preparedComponentVerdict(facts, {}));
     const healthy = healthyPreparedComponents(verdicts, "space");

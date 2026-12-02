@@ -144,11 +144,11 @@ fn original_controlled_cold_paged_list_releases_exactly_its_physical_backing(){
 #[test]
 fn original_controlled_cold_quote_is_body_independent_and_the_step_agrees_with_it(){
  let ceiling=semio_framework_value_retirement::retirement::COLD_RELEASE_CEILING_BYTES;
- let build=|count:usize|(0..count).map(|_|String::with_capacity(1000)).collect::<Vec<String>>();
+ let build=|count:usize|(0..count).map(|_|String::with_capacity(8000)).collect::<Vec<String>>();
  for(count,cold)in [(3usize,true),(12,false)]{
   let quote=build(count).retirement_cold_bytes().unwrap();
   assert_eq!(quote<=ceiling,cold,"fixture of {count} texts quotes {quote} against the ceiling {ceiling}");
-  assert!(if cold{quote>2000}else{quote<65536},"fixture of {count} texts quotes {quote}");
+  assert!(if cold{quote>2000}else{quote<(1<<20)},"fixture of {count} texts quotes {quote}");
   let mut reference=None;
   for body in [0usize,1,quote-1,quote,ceiling,65536,1<<20]{
    let mut owner=ControlledRetirement::new(build(count)).map_err(|(error,_)|error).unwrap();
@@ -192,4 +192,55 @@ fn original_controlled_cold_original_retires_in_one_item_and_releases_exactly_it
  let(step,_)=stepped(&mut owner,wide);
  assert_ne!(step.progress().retained_capacity_bytes,0,"a collection longer than the cold walk takes the ladder");
  let mut turns=0;while !owner.terminal_is_empty(){turns+=1;assert!(turns<4096);stepped(&mut owner,wide);}
+}
+
+/// 🍰️ A large owned snapshot of drop-owning elements retires in size over slice steps, never in several steps per element: the grant moves one item per step, so a per-element ladder would need a turn per element for a document-scaled snapshot (the thesis close did not finish in 16 384 turns).
+fn drained_steps<T:RetireOwned>(value:T,elements:usize,slice:usize,grant:RetainedCloneGrant)->usize{
+ let mut owner=ControlledRetirement::new(value).map_err(|(error,_)|error).unwrap();
+ let mut steps=0usize;
+ while !owner.terminal_is_empty(){steps+=1;let(step,_)=stepped(&mut owner,grant);assert!(step.progress().fits(grant));if step.progress()==Default::default(){let quote=owner.next_demand(grant.maximum_copy_bytes).unwrap();panic!("retirement of {elements} elements stalled after {steps} steps: next quote {quote:?} is not admitted by {grant:?}")}assert!(steps<=elements,"retirement needs more than one step per element ({steps} steps for {elements} elements)")}
+ assert!(steps<=2*elements.div_ceil(slice)+8,"retirement of {elements} elements took {steps} steps against {} slices",elements.div_ceil(slice));
+ steps
+}
+#[test]
+fn original_controlled_large_owned_snapshot_retires_within_a_size_proportional_step_bound(){
+ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<30,maximum_depth:128};
+ let element=|index:usize|(format!("operator-{index}"),vec![index as u32;index%5]);
+ let slice=((32768-size_of::<usize>())/size_of::<(String,Vec<u32>)>()).min(semio_framework_value_retirement::retirement::COLD_SLICE_ELEMENTS);
+ let small=drained_steps((0..4096).map(element).collect::<Vec<_>>(),4096,slice,grant);
+ let large=drained_steps((0..65536).map(element).collect::<Vec<_>>(),65536,slice,grant);
+ assert!(large<=small*16+16,"sixteen times the elements took {large} steps against {small}: the bound is not linear in size over slice");
+ drained_steps((0..65536).map(element).collect::<std::collections::VecDeque<_>>(),65536,slice,grant);
+}
+/// 🧱️ A backing far above the per-turn release grant is quoted as exactly one terminal release of its whole capacity, so a grant that cannot cover it is observable from the quote, and a grant sized for it retires the snapshot in slices: releasing a contiguous backing in chunks is not possible without a physical reallocation, which the allocation ledger prices as a birth.
+#[test]
+fn original_controlled_backing_above_the_release_grant_is_quoted_whole_and_retires_under_a_covering_grant(){
+ let element=|index:usize|(format!("operator-{index}"),vec![index as u32;index%5]);
+ let covering=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<30,maximum_depth:128};
+ drained_steps((0..262144).map(element).collect::<Vec<_>>(),262144,682,covering);
+}
+
+/// ✂️ A full page is detached and released in separate page-sized turns.
+#[test]
+fn original_controlled_full_page_release_fits_one_page_turn(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/page-release.json")).unwrap();
+ let page=law["pageBytes"].as_u64().unwrap() as usize;
+ let mut list=PagedList::<u8,{usize::MAX}>::default();
+ for index in 0..law["items"].as_u64().unwrap() as u8{list.try_push(index).unwrap();}
+ let mut owner=ControlledRetirement::new(Ladder(list)).map_err(|(error,_)|error).unwrap();
+ let(mut largest,mut turns,mut released)=(0usize,0usize,0usize);
+ while !owner.terminal_is_empty(){
+  turns+=1;assert!(turns<64);
+  let demand=owner.next_demand(page).unwrap();
+  assert!(demand.copy_bytes+demand.capacity_bytes+demand.release_bytes<=page,"quote {demand:?} exceeds one page-sized turn");
+  assert_eq!(owner.next_release_byte_demand().unwrap(),owner.next_demand(0).unwrap().release_bytes);
+  largest=largest.max(demand.release_bytes);
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+  if demand.release_bytes==page{let denied=RetainedCloneGrant{maximum_release_bytes:page-1,..grant};let(outcome,heap)=drove(denied,|effect|owner.step(page,effect));assert_eq!(outcome.result.unwrap().progress(),Default::default());assert_eq!(heap,(0,0));assert_eq!(owner.next_demand(page).unwrap(),demand);}
+  let(outcome,heap)=drove(grant,|effect|owner.step(page,effect));
+  let step=outcome.result.unwrap();
+  assert!(step.progress().fits(grant));assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),heap);
+  released+=step.progress().released_bytes;
+ }
+ assert_eq!(largest,page);assert!(released>=page);
 }

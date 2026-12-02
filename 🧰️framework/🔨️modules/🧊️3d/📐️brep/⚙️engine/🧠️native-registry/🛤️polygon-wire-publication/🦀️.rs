@@ -30,7 +30,7 @@ impl PolygonWirePublication {
     pub fn topology_ready(&self) -> bool { self.wire.members.len() == self.edge_count }
     pub fn terminal_is_empty(&self) -> bool { !self.open }
 
-    pub(super) fn set_tolerance(&mut self, tolerance: Tol) { self.tolerance = tolerance; }
+    pub fn set_tolerance(&mut self, tolerance: Tol) { self.tolerance = tolerance; }
 
     /// 🔢️ Points from the original polyline input are borrowed one at a time.
     pub fn next_point_index(&self) -> Option<usize> {
@@ -44,7 +44,7 @@ impl PolygonWirePublication {
         else { Err(ValueError::invariant("polygonal wire requires its original unpublished session")) }
     }
 
-    pub(super) fn face_boundary<'a>(&'a self, kernel: &BrepRegistry) -> Result<&'a Wire, ValueError> {
+    pub fn face_boundary<'a>(&'a self, kernel: &BrepRegistry) -> Result<&'a Wire, ValueError> {
         self.check_owner(kernel)?;
         if !self.topology_ready() || !self.wire.closed || self.boundary_transferred {
             return Err(ValueError::invariant("polygon face requires a completed private boundary"));
@@ -155,7 +155,7 @@ impl BrepRegistry {
         })
     }
 
-    pub(super) fn transfer_polygon_wire_boundary(&mut self, wire: &mut PolygonWirePublication) {
+    pub fn transfer_polygon_wire_boundary(&mut self, wire: &mut PolygonWirePublication) {
         debug_assert!(wire.face_boundary(self).is_ok());
         wire.boundary_transferred = true;
         self.unpublished_topology -= 1;

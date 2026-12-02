@@ -2,7 +2,7 @@ import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/�
 import type {BuildGraphPartStubV1,BuildGraphV1} from "../📋️model/🟦️.ts";
 import * as observationV1 from "../../👁️observation/🟨️.mjs";
 import {encodeGenerationPinV1,generationPinOwnerV1} from "../🕰️generations/🧷️pin/🟨️.mjs";
-import {isClosedOwnerRegistryInvalidationV1,withOwnerRegistryCustodyV1} from "../📥️load/🧭️registry-follow/🟦️.ts";
+import {isClosedOwnerRegistryInvalidationV1,settleOwnerRegistryV1,withOwnerRegistryCustodyV1} from "../📥️load/🧭️registry-follow/🟦️.ts";
 import {createGraphPhaseClockV1,writeGraphPhaseRowV1} from "../⏱️phases/🟨️.mjs";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {type BuildOwnerRegistryV1} from "../🚪️admission/🟦️.ts";
@@ -16,6 +16,7 @@ import {buildGraphWriterResourceV1} from "../../📥️inputs/💾️storage/�
 import {withRepositoryCacheStoreV1,type RepositoryCacheStoreV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {GENERATION_POLICY_V1,carriedStagesV1,createFrontierV1,diffFrontiersV1,frontierHoldsV1,stableDirectoriesV1,canonicalJsonV1 as canonicalGenerationJsonV1} from "../🕰️generations/🟨️.mjs";
 import {advanceFrontierV1} from "../🕰️generations/🌿️frontier-walk/🟨️.mjs";
+import {importProbeV1} from "../🕰️generations/🧾️owner-records/🛡️bounded-read/🟨️.mjs";
 import {attachToBuilderV1,renderCustodyMessageV1,type SliceClaimV1} from "../🕰️generations/🔐️custody/🟨️.mjs";
 import {markBuildCapacityPhaseV1,upgradeBuildCapacityBeforeRebuildV1} from "../../🌡️host-capacity/🚏️marks/🟦️.ts";
 import {renderGenerationMessageV1,renderWholeReadProgressV1,survivingStubsV1} from "../🕰️generations/🔌️load/🟨️.mjs";
@@ -36,6 +37,9 @@ import {CATALOG_LANGUAGES_V1} from "../../../../../../../🔨️modules/🏃️p
 import {pendingCrateManifestV1,buildGraphGenerationIdentityV1} from "../🏷️retention/🟦️.ts";
 import {fleetOriginsV1,remoteGenerationExchangeV1,workspaceClosurePortV1} from "../🕰️generations/🌐️remote-exchange/🟦️.ts";
 import {wholeReadGateOfHostV1} from "../🕰️generations/🤝️whole-gate/🟦️.ts";
+import {renderFleetMessageV1,type FleetExchangeV1} from "../🕰️generations/🧾️owner-records/🛰️fleet-exchange/🟨️.mjs";
+import {indexTextRewriterV1} from "../🕰️generations/🌐️remote-exchange/🧳️portable/🟦️.ts";
+import {remoteOwnerExchangeV1} from "../🕰️generations/🧾️owner-records/🛰️fleet-exchange/🔌️remote/🟦️.ts";
 import {buildWalkDescendsV1,graphMemberPredicateV1,workspaceBuildFilesV1,buildGraphMembersV1,portableInputs} from "../📁️workspace/🟦️.ts";
 import {inventoryDirectoriesV1,releaseWaveStateV1} from "../🕊️release/🟦️.ts";
 import {sliceChangesOfFrontierV1} from "../🧭️slice-inventory/🟦️.ts";
@@ -153,6 +157,10 @@ export function generationHostV1(root:string,invocation:ScriptInvocation,phaseCo
     return live;
   };
   const wholeGate=wholeReadGateOfHostV1({root,language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language as "en"|"de",say:line=>{process.stderr.write(line+"\n");},origin:fleetOriginsV1(root).self});
+  const ownerExchanges=new Map<string,FleetExchangeV1|undefined>(),ownerExchange=(options:{root:string;fs:Parameters<typeof remoteOwnerExchangeV1>[0]["fs"]})=>{
+    if(!ownerExchanges.has(options.root))ownerExchanges.set(options.root,remoteOwnerExchangeV1({environment:process.env,workspace:root,root:options.root,fs:options.fs,say:(key,fields)=>{process.stderr.write(renderFleetMessageV1(key,fields,resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language as "en"|"de")+"\n");}}));
+    return ownerExchanges.get(options.root);
+  };
   const closurePort=workspaceClosurePortV1(root);
   const exchange=remoteGenerationExchangeV1({environment:process.env,workspace:root,closures:closurePort,identity:async()=>buildGraphGenerationIdentityV1(registry),...scope===undefined?{}:{scope},cursors:{
     snapshotFor:async generation=>{const entry=cursorStore.get("g"+generation);if(!entry||entry.carry)return undefined;const bytes=await journalPort.manifest.store.bytes(entry.instance);return bytes?{instance:entry.instance,bytes}:undefined;},
@@ -175,10 +183,13 @@ export function generationHostV1(root:string,invocation:ScriptInvocation,phaseCo
   };
   return {
     ...exchange?{exchange}:{},
+    ownerExchange,
+    neutralText:indexTextRewriterV1(root,"neutralize"),
     ...exchange&&wholeGate?{wholeGate}:{},
     workspaceRoot:root,separator:sep,language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,namedInputs:graphDeclarationV1("../🔣️policy.json").namedInputs,registryDigest,signal:invocation.control.signal,verbose:process.env.SEMIO_GRAPH_PHASES==="1"||process.env.SEMIO_BUILD_PROFILE_INPUTS==="1",
     async wholeReadProgress(){const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language as "en"|"de",{collectFleetFactsV1,readFleetLeasesV1}=await import("../../🚢️fleet-status/📥️readers/🟦️.ts"),{summarizeFleetV1}=await import("../../🚢️fleet-status/🟦️.ts"),idle=async()=>({}),facts=await collectFleetFactsV1({root,environment:process.env,language,now:Date.now},{leases:readFleetLeasesV1,capacity:idle,bazel:idle,storage:idle,sealed:idle,generation:idle,scheduler:idle,fleet:idle,workers:idle,cas:idle,offload:idle,memory:idle},5000);return renderWholeReadProgressV1(summarizeFleetV1(facts,language).queues.graph.builder,language);},
     async externalDependencies(){const{nxBuildEngineInputsV1}=await import("../../../🟨️.mjs");return["generic","native"].flatMap(family=>nxBuildEngineInputsV1(family as "generic"|"native").flatMap(row=>(row as {externalDependencies?:readonly string[]}).externalDependencies??[]));},
+    importProbe:importProbeV1(),
     async preflight(){const{canonicalTestAggregatePolicyV1:policy,requireCanonicalTestAggregateV1}=await import("../../../⚡️caching/🗂️suites/🧮️aggregate/🟦️.ts");let text:string;try{text=await readFile(join(root,policy.root,"📋️project.json"),"utf8");}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}requireCanonicalTestAggregateV1(JSON.parse(text),policy.root,path=>readFileSync(join(root,path),"utf8"));},
     async identity(){requireCurrentFormatStampsV1(graphFormatStampsV1,"graph generation","refuse");return buildGraphGenerationIdentityV1(registry);},
     async implementationRows(){const producer=await import("../📥️inference/🟨️.mjs");await producer.libraryBootstrap;const rows:{kind:"digest";path:string;fact:{sha256:string;size:number;mtimeMs:number}}[]=[];for(const row of [...loadedGraphImplementationRowsV1,...producer.loadedImplementationRowsV1]){const inside=relative(root,row.path);if(inside===""||inside.startsWith("..")||isAbsolute(inside))continue;rows.push({...row,path:inside.split(sep).join("/")});}return producer.classifyImplementationRowsV1(rows);},
@@ -198,6 +209,7 @@ export function generationHostV1(root:string,invocation:ScriptInvocation,phaseCo
       finally{try{releaseCapacity?.();}finally{await markBuildCapacityPhaseV1("plan");}}
     },
     attach:<T>(request:GenerationPrefetchRequestV1,recheck:()=>Promise<T|undefined>)=>attachToBuilderV1<T>({look:()=>builderLookV1({root,invocation,phaseControl,request}),recheck,say:(key,fields)=>{process.stderr.write(renderCustodyMessageV1(key,fields,resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language as "en"|"de")+"\n");},signal:invocation.control.signal}),
+    settleRegistry:<T>(attempt:()=>Promise<T>)=>settleOwnerRegistryV1(root,()=>attempt(),{aborted:()=>phaseControl.signal.aborted,say:line=>{process.stderr.write(line);}}),
     withShared:<T>(body:(store:RepositoryCacheStoreV1,control:ResourceLeaseControl)=>Promise<T>)=>withOwnerRegistryCustodyV1<T>(phaseControl.signal,contain=>withRepositoryCacheStoreV1(root,"graph",invocation,phaseControl,async(store,control)=>{await store.recheck();checkResourceLeaseControl(control);return contain(()=>body(store,control));})),
     withBuilder:async<T>(build:(store:RepositoryCacheStoreV1,control:ResourceLeaseControl,claim:SliceClaimV1)=>Promise<T>,request?:{readonly dirty:readonly string[];readonly structural:boolean},peerWait?:(blocked:boolean)=>void,purpose:"build"|"restore"="build",published?:PublishedGenerationV1<T>,funded?:true)=>{
       const rebuilding=purpose==="build";

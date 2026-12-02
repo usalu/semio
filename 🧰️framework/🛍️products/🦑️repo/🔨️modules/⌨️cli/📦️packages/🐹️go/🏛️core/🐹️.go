@@ -292,7 +292,7 @@ func RunMCP() error {
 	if err != nil {
 		return err
 	}
-	root, err := workspace.SelectRepoRoot(cwd, nil)
+	root, err := workspace.SelectMCPRootFromEnvironment(cwd, nil)
 	if err != nil {
 		return err
 	}
@@ -328,7 +328,7 @@ func mcpCommand(factory EngineFactory, config *Config) *Command {
 			if cmd.Flags().Changed("repo") || config.Repo != "" {
 				explicit = &config.Repo
 			}
-			rootDir, err := workspace.SelectRepoRoot(cwd, explicit)
+			rootDir, err := workspace.SelectMCPRootFromEnvironment(cwd, explicit)
 			if err != nil {
 				return err
 			}

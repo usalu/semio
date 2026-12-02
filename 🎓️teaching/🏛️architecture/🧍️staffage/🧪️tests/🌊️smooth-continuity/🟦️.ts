@@ -5,7 +5,7 @@
  * @see ../../🧫️fixtures/🦶️sparse-smooth-walk/🔣️.json — four smooth keys
  */
 import { readFileSync } from "node:fs";
-import { CatmullRomCurve3, Vector3 } from "three";
+import { CatmullRomCurve3, CubicBezierCurve3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import type { Asset, Clip } from "../../🧬️schema/🟦️.ts";
 import { clipOf, sampleClip, sampleTrack, transition } from "../../🔨️modules/🎞️animation/🟦️.ts";
@@ -63,6 +63,62 @@ describe("🌊️ smooth continuity", () => {
       const t = (i / 80) * clip.durationS;
       expect(Math.abs(angle(clip, t) - spline.getPoint(t / clip.durationS).x)).toBeLessThan(fixture.oracleToleranceDeg);
     }
+  });
+
+  it("eases constrained joints through hard stops using one tangent on both sides", () => {
+    const { timesS, fractions, speedsPerS, hingeDegrees, shaftDegrees, strokeM, axisDegrees } = fixture.physicalStops;
+    const [hinge, slider, spinner] = sparse.rig.bones;
+    const radians = (axisDegrees * Math.PI) / 180;
+    const x = Math.cos(radians);
+    const y = Math.sin(radians);
+    const asset: Asset = {
+      ...sparse,
+      rig: { ...sparse.rig, bones: sparse.rig.bones.map((bone) =>
+        bone === hinge ? { ...bone, joint: { type: "revolute", minDeg: 0, maxDeg: hingeDegrees, twistMinDeg: 0, twistMaxDeg: hingeDegrees } }
+        : bone === slider ? { ...bone, joint: { type: "prismatic", axisDeg: axisDegrees, minM: 0, maxM: strokeM } }
+        : bone === spinner ? { ...bone, joint: { type: "revolute", continuousTwist: true } }
+        : bone
+      ) },
+    };
+    const physical: Clip = {
+      ...clip, loop: false, durationS: timesS.at(-1), rootMotion: "none",
+      keys: timesS.map((t: number, i: number) => ({
+        t, pose: "stand", ease: "smooth",
+        bones: {
+          [hinge!.id]: { angleDeg: fractions[i] * hingeDegrees, twistDeg: fractions[i] * hingeDegrees },
+          [slider!.id]: { dx: fractions[i] * strokeM * x, dy: fractions[i] * strokeM * y },
+          [spinner!.id]: { twistDeg: fractions[i] * shaftDegrees },
+        },
+      })),
+      contacts: [],
+    };
+    for (let i = 1; i < timesS.length; i++) {
+      const dt = timesS[i] - timesS[i - 1];
+      const a = fractions[i - 1];
+      const b = fractions[i];
+      const curve = new CubicBezierCurve3(
+        new Vector3(a, 0, 0),
+        new Vector3(a + dt * speedsPerS[i - 1] / 3, 0, 0),
+        new Vector3(b - dt * speedsPerS[i] / 3, 0, 0),
+        new Vector3(b, 0, 0),
+      );
+      for (let j = 0; j <= 64; j++) {
+        const u = j / 64;
+        const expected = curve.getPoint(u).x;
+        const offsets = sampleClip(asset, physical, timesS[i - 1] + dt * u).offsets;
+        expect(offsets[hinge!.id]!.angleDeg).toBeCloseTo(expected * hingeDegrees, 9);
+        expect(offsets[hinge!.id]!.twistDeg).toBeCloseTo(expected * hingeDegrees, 9);
+        expect(offsets[slider!.id]!.dx).toBeCloseTo(expected * strokeM * x, 9);
+        expect(offsets[slider!.id]!.dy).toBeCloseTo(expected * strokeM * y, 9);
+      }
+    }
+    const shaftHold = new CubicBezierCurve3(
+      new Vector3(0, 0, 0),
+      new Vector3(0, 0, 0),
+      new Vector3(-fractions[2] * shaftDegrees / (3 * timesS[2]), 0, 0),
+      new Vector3(0, 0, 0),
+    );
+    expect(sampleClip(asset, physical, 0.5).offsets[spinner!.id]!.twistDeg).toBeCloseTo(shaftHold.getPoint(0.5).x, 9);
   });
 
   it("keeps the planted root continuous in position and velocity across keys, handovers and the seam", () => {

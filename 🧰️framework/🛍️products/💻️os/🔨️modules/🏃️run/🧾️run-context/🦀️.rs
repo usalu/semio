@@ -71,13 +71,17 @@ fn node_parameter_overlay_bytes(node_id: &str, bindings: &[WorkflowParameterBind
     bytes
 }
 
-/// 🔑️ `document`/`config` fingerprints for one node — `config_fingerprint` folds in the node's bound
-/// parameter overlay (see `node_parameter_overlay_bytes`) so a `--param` override changes the
-/// fingerprint even when the underlying config bytes don't.
-pub(super) fn node_fingerprints(node_id: &str, document_spr: &[u8], config_spr: &[u8], bindings: &[WorkflowParameterBinding], parameter_values: &[RunParameterValue]) -> (String, String) {
-    let document_fingerprint = framework_hash::hash_bytes(document_spr);
+/// 🔑️ Fingerprints both source archives and the bound parameter overlay with explicit boundaries.
+pub(super) fn node_fingerprints(node_id: &str, document: (&[u8], &[u8]), config: (&[u8], &[u8]), bindings: &[WorkflowParameterBinding], parameter_values: &[RunParameterValue]) -> (String, String) {
+    let fingerprint = |kind: &[u8], parts: &[&[u8]]| {
+        let mut hash = framework_hash::Hasher::new();
+        hash.update(kind);
+        for part in parts { hash.update(&(part.len() as u64).to_le_bytes()); hash.update(part); }
+        hash.finalize().to_hex()
+    };
+    let document_fingerprint = fingerprint(b"semio.os-run.document.v1", &[document.0, document.1]);
     let overlay = node_parameter_overlay_bytes(node_id, bindings, parameter_values);
-    let config_fingerprint = if overlay.is_empty() { framework_hash::hash_bytes(config_spr) } else { framework_hash::hash_bytes(&[config_spr, &overlay].concat()) };
+    let config_fingerprint = fingerprint(b"semio.os-run.config.v1", &[config.0, config.1, &overlay]);
     (document_fingerprint, config_fingerprint)
 }
 //#endregion 🔖️RunContext

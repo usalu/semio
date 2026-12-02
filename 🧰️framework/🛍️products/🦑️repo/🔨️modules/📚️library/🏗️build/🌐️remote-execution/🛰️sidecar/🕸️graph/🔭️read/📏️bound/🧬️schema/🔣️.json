@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:remote-execution:sidecar:graph:read-bound:v1",
+  "title": "Memory bound of the whole graph read of the graph server",
+  "description": "EN: The whole read of the graph server (`repo show projects`, 5 000 owners) runs for hours beside the landing train and every interactive build of the machine, so it is bounded by what the host really has and never by a fixed number of workers. Every `decisionMilliseconds` the server judges the tree of the read (parent footprint, farm children, free memory, swap, waiting foreground work, finished owners) and answers one verdict: the number of worker processes the host carries now (free memory above the floor plus what the children hold, divided by the largest worker peak measured in this read, never above `maximumWidth` or the cores, and growing by at most `growStep` per decision), narrowed by `shrinkStep` while the swap is at its guard line, held at `minimumWidth` with no further dispatch at its danger line, held at `foregroundWidth` while a foreground request of the capacity gate waits (the priority table of the sidecar puts the read in the background class, so it gives way), and, when the parent footprint passes its bound (a share of the physical memory between a minimum and a maximum, never above what the host can give right now), held at `minimumWidth`. The read is never restarted to drop its heap: its live set is cut at the retainer and a test pins that it does not grow with the owners done. A machine that is short of memory with its swap at the danger line and the read already at the minimum width gets the typed refusal `host-short` (the read ends, the server starts the next one when its headroom rule allows). Surplus children are shed (largest first) only while the swap is at a line or the free memory is below the floor. The swap lines are the guard and danger lines of the host warden; the floor is the available-memory floor of the plan stages (a test pins both). DE: Der gesamte Lauf des Graph-Servers (`repo show projects`, 5 000 Eigentümer) läuft stundenlang neben dem Landungszug und jedem interaktiven Bau der Maschine, deshalb wird er von dem begrenzt, was der Host wirklich hat, und nie von einer festen Anzahl Worker. Alle `decisionMilliseconds` beurteilt der Server den Baum des Laufs (Footprint des Elternprozesses, Farm-Kinder, freier Speicher, Swap, wartende Vordergrundarbeit, fertige Eigentümer) und antwortet mit einem Urteil: die Anzahl Worker-Prozesse, die der Host jetzt trägt (freier Speicher über der Untergrenze plus was die Kinder halten, geteilt durch den größten in diesem Lauf gemessenen Worker-Gipfel, nie über `maximumWidth` oder die Kerne, und höchstens um `growStep` je Entscheidung wachsend), verengt um `shrinkStep`, solange der Swap an seiner Wachlinie steht, bei `minimumWidth` ohne weitere Vergabe an seiner Gefahrenlinie, bei `foregroundWidth`, solange eine Vordergrund-Anfrage des Kapazitätstors wartet (die Prioritätstabelle des Sidecars stellt den Lauf in die Hintergrundklasse, er weicht also), und, wenn der Footprint des Elternprozesses seine Grenze überschreitet (ein Anteil des physischen Speichers zwischen einem Minimum und einem Maximum, nie über dem, was der Host gerade geben kann), bei `minimumWidth`. Der Lauf wird nie neu gestartet, um seinen Heap zu leeren: sein lebender Bestand wird am Halter gekürzt, und ein Test hält fest, dass er nicht mit den fertigen Eigentümern wächst. Eine Maschine mit knappem Speicher, deren Swap an der Gefahrenlinie steht und deren Lauf schon bei der Mindestbreite ist, erhält die typisierte Ablehnung `host-short` (der Lauf endet, der Server startet den nächsten, wenn seine Regel für den Spielraum es erlaubt). Überzählige Kinder werden (größte zuerst) nur beendet, solange der Swap an einer Linie steht oder der freie Speicher unter der Untergrenze liegt. Die Swap-Linien sind die Wach- und Gefahrenlinie des Host-Wächters, die Untergrenze ist die Untergrenze des verfügbaren Speichers der Planstufen (ein Test hält beide fest).",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "workerAssumedMegabytes": 1118,
+        "workerMinimumMegabytes": 512,
+        "floorMegabytes": 4096,
+        "minimumWidth": 1,
+        "maximumWidth": 9,
+        "growStep": 1,
+        "shrinkStep": 2,
+        "foregroundWidth": 1,
+        "swapGuardBasisPoints": 3500,
+        "swapDangerBasisPoints": 5500,
+        "swapActiveMegabytesPerSecond": 64,
+        "parentBoundBasisPoints": 1800,
+        "parentBoundMinimumMegabytes": 3072,
+        "parentBoundMaximumMegabytes": 6144,
+        "hostShortAvailableMegabytes": 1024,
+        "decisionMilliseconds": 30000,
+        "reportMilliseconds": 300000
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "line": "graph read bound: {code}: {workers} worker(s){hold} (the host carries {headroom}, largest worker {peak} MB, {available} MB free above a floor of {floor} MB, swap {swap} of {total} MB), parent {parent} MB of its bound of {bound} MB, {done} of {owners} owners; {why}",
+          "held": ", no further job",
+          "why": {
+            "calm": "the host has room for the read",
+            "headroom": "the free memory of the host carries fewer workers than the pool holds",
+            "swap-guard": "the swap of the host is at its guard line: the pool shrinks",
+            "swap-danger": "the swap of the host is at its danger line: one worker, no further job",
+            "foreground": "work of a higher class waits for memory: the read gives way",
+            "heap-bound": "the parent of the read is above its bound",
+            "host-short": "the host is short of memory"
+          },
+          "refusal": "graph read refused: the host has {available} MB free and its swap holds {swap} of {total} MB while the read stands at its minimum width; the read ends with {done} of {owners} owners stored and the next one starts when the host has room"
+        },
+        "de": {
+          "line": "Grenze des Graph-Laufs: {code}: {workers} Worker{hold} (der Host trägt {headroom}, größter Worker {peak} MB, {available} MB frei über einer Untergrenze von {floor} MB, Swap {swap} von {total} MB), Elternprozess {parent} MB von seiner Grenze von {bound} MB, {done} von {owners} Eigentümern; {why}",
+          "held": ", keine weitere Aufgabe",
+          "why": {
+            "calm": "der Host hat Platz für den Lauf",
+            "headroom": "der freie Speicher des Hosts trägt weniger Worker, als der Pool hält",
+            "swap-guard": "der Swap des Hosts steht an seiner Wachlinie: der Pool schrumpft",
+            "swap-danger": "der Swap des Hosts steht an seiner Gefahrenlinie: ein Worker, keine weitere Aufgabe",
+            "foreground": "Arbeit einer höheren Klasse wartet auf Speicher: der Lauf weicht",
+            "heap-bound": "der Elternprozess des Laufs steht über seiner Grenze",
+            "host-short": "dem Host fehlt Speicher"
+          },
+          "refusal": "Graph-Lauf abgelehnt: der Host hat {available} MB frei und sein Swap hält {swap} von {total} MB, während der Lauf bei seiner Mindestbreite steht; der Lauf endet mit {done} von {owners} gespeicherten Eigentümern und der nächste beginnt, wenn der Host Platz hat"
+        }
+      }
+    },
+    "Verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "code", "width", "hold", "shed", "boundMegabytes", "headroomWorkers", "swapDepth"],
+      "properties": {
+        "action": {
+          "enum": ["none", "narrow", "refuse"]
+        },
+        "code": {
+          "enum": ["calm", "headroom", "swap-guard", "swap-danger", "foreground", "heap-bound", "host-short"]
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hold": {
+          "type": "boolean"
+        },
+        "shed": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "boundMegabytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "headroomWorkers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "swapDepth": {
+          "enum": [0, 1, 2]
+        }
+      }
+    }
+  }
+}

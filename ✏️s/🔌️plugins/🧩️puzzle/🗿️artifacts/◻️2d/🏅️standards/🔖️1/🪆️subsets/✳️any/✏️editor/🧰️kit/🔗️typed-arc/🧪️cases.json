@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "id": "publish",
+      "actions": [
+        "shortAdvance",
+        "advance",
+        "shortAdvance",
+        "advance"
+      ],
+      "states": [
+        "value",
+        "backing",
+        "backing",
+        "published"
+      ],
+      "heap": [
+        "none",
+        "allocate",
+        "none",
+        "none"
+      ]
+    },
+    {
+      "id": "cancel",
+      "actions": [
+        "advance",
+        "shortRelease",
+        "release"
+      ],
+      "states": [
+        "backing",
+        "backing",
+        "value"
+      ],
+      "heap": [
+        "allocate",
+        "none",
+        "release"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const base=path.dirname(fileURLToPath(import.meta.url)); const source=fs.readFileSync(path.join(process.cwd(),'🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🚢️map-assembly-commit-and-publication-steps/🦀️.rs'),'utf8');
+const start=source.indexOf('    pub fn acknowledge(&mut self,'),end=source.indexOf('    pub fn terminal_is_empty(&self)',start); if(start<0||end<0) throw Error('coordinator source changed');
+let harness=fs.readFileSync(path.join(base,'store-receipt-handoff-harness.rs'),'utf8').replace('/* METHODS */',source.slice(start,end).replace('pub(super) fn acknowledge_original_receipt', 'fn acknowledge_original_receipt')); fs.mkdirSync(path.join(base,'🗑️generated'),{recursive:true});fs.writeFileSync(path.join(base,'🗑️generated/receipt-handoff.rs'),harness);

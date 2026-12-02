@@ -64,9 +64,10 @@
     "machineFile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "totalBytes"],
+      "required": ["version"],
       "properties": {
         "version": { "const": 1 },
+        "diskWatermarks": { "type": "object", "description": "The replacements of the free-space watermarks of this machine (see the disk watermark schema of the host capacity); the keys are validated there. / Die Ersetzungen der Freiplatz-Wasserstände dieser Maschine; die Schlüssel werden dort geprüft." },
         "totalBytes": { "oneOf": [{ "$ref": "#/$defs/bytes" }, { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?\\s*(B|KiB|MiB|GiB|TiB|K|M|G|T)?$" }] }
       }
     }

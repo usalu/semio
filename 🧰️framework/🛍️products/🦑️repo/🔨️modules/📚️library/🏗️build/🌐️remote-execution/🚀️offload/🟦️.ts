@@ -15,7 +15,7 @@ import {remoteExecutionOriginV1} from "../🌡️load/🟦️.ts";
 import {bumpOffloadCountersV1} from "./📊️counters/🟦️.ts";
 import {awaitBeyondHostV1} from "./🚛️beyond-host/🟦️.ts";
 import {unitPeakKeyV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
-import {eligibleFleetWorkersV1,fleetQueueV1,fleetWorkersV1,offloadDeclaredThreadsV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
+import {eligibleFleetWorkersV1,workspaceRootFromV1,fleetQueueV1,fleetWorkersV1,offloadDeclaredThreadsV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
 import type {FleetQueueWaitV1,FleetWorkerV1} from "./🚦️admission/🟦️.ts";
 import {releaseImplicitTokenV1} from "./🎟️token/🟦️.ts";
 import {offloadLinkerIdentityV1,offloadSdkIdentityV1,offloadSysrootV1,rustcVersionTextV1} from "./🧰️toolchain/🟦️.ts";
@@ -91,7 +91,7 @@ function offloadRecorderV1(input:Readonly<{root:string;lane?:string;crate:string
 
 /** 🚫️ Records that a unit never reaches the fleet before an attempt starts (its kind is compiled here, or it is cheaper than a round trip): the counter of its reason and, for a refusal the build's owner may want to see, the `offload-declined` event with its English and German line. Never throws. */
 export function declineOffloadV1(root:string,environment:Environment,input:Readonly<{lane?:string;crate:string;key:string|null;reason:OffloadReasonV1;detail?:string;silent?:boolean}>):void{
- const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment);
+ const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment)||workspaceRootFromV1(root);
  if(workspace!==undefined)bumpOffloadCountersV1(workspace,{},input.reason);
  if(input.silent!==true)emitOffloadEventV1(root,{...input.lane?{lane:input.lane}:{},kind:"offload-declined",crate:input.crate,key:input.key,reason:input.reason,detail:(input.detail??"").slice(0,200),milliseconds:0});
 }
@@ -100,11 +100,13 @@ export function declineOffloadV1(root:string,environment:Environment,input:Reado
 export type OffloadSessionV1=Readonly<{endpoint:string;content:RemoteExecutionContentV1;instance:string;token:string|undefined;executionToken:string|undefined;workspace:string|undefined}>;
 
 /** 🔌️ Opens the session of one offload attempt: names the endpoint and the credentials, honours the decline memo of the last seconds and checks that the cache store answers (remembered for 15 seconds). A decline is answered as its reason and detail; nothing throws for a missing fleet. */
-export async function openOffloadSessionV1(input:Readonly<{root:string;environment:Environment;ports?:OffloadPortsV1;queue?:boolean}>):Promise<OffloadSessionV1|Readonly<{decline:OffloadReasonV1;detail:string}>>{
- const {environment,ports}=input,workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment);
+export async function openOffloadSessionV1(input:Readonly<{root:string;environment:Environment;ports?:OffloadPortsV1;queue?:boolean;signal?:AbortSignal}>):Promise<OffloadSessionV1|Readonly<{decline:OffloadReasonV1;detail:string}>>{
+ const {environment,ports,signal}=input,workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment);
+ if(signal?.aborted)return{decline:"cancelled",detail:""};
  const resolveEndpoint=()=>ports?.endpoint===undefined?resolveRemoteExecutionEndpointV1({environment,...workspace===undefined?{}:{root:workspace}}):{endpoint:ports.endpoint,endpointFrom:"environment" as const};
  let resolved=resolveEndpoint();
  if(!resolved?.endpoint&&workspace!==undefined){await refreshFleetCacheFactsV1({root:workspace,ttlMilliseconds:5000});resolved=resolveEndpoint();}
+ if(signal?.aborted)return{decline:"cancelled",detail:""};
  const endpoint=resolved?.endpoint;
  if(!endpoint)return{decline:"no-endpoint",detail:explainRemoteExecutionEndpointAbsenceV1({environment,...workspace===undefined?{}:{root:workspace}})};
  const cache=ports?.content&&ports.token!==undefined?undefined:resolveRemoteCacheV1(environment,workspace===undefined?{}:{root:workspace});
@@ -115,7 +117,9 @@ export async function openOffloadSessionV1(input:Readonly<{root:string;environme
  const declined=input.queue===true?undefined:readOffloadMemoV1<{atMs:number;reason?:OffloadReasonV1;detail?:string}>(input.root,"declined",Date.now(),policy.limits.declineMemoMilliseconds);
  if(declined)return{decline:declined.reason??"no-idle-machine",detail:`memo${declined.detail?` ${declined.detail}`:""}`};
  if(!ports?.content&&readOffloadMemoV1<{atMs:number;endpoint:string}>(input.root,"reachable",Date.now(),policy.limits.reachableMemoMilliseconds)?.endpoint!==cacheEndpoint){
-  const reachable=await fetch(cacheEndpoint!.replace(/\/+$/u,"")+"/healthz",{signal:AbortSignal.timeout(policy.timeouts.probeMilliseconds)}).then(async response=>{await response.body?.cancel();return response.status===200;},()=>false);
+  const timeout=AbortSignal.timeout(policy.timeouts.probeMilliseconds);
+  const reachable=await fetch(cacheEndpoint!.replace(/\/+$/u,"")+"/healthz",{signal:signal===undefined?timeout:AbortSignal.any([signal,timeout])}).then(response=>{void response.body?.cancel().catch(()=>{});return response.status===200;},()=>false);
+  if(signal?.aborted)return{decline:"cancelled",detail:""};
   if(!reachable){writeOffloadMemoV1(input.root,"declined",{atMs:Date.now(),reason:"infrastructure",detail:"cache endpoint unreachable"});return{decline:"infrastructure",detail:"cache endpoint unreachable"};}
   writeOffloadMemoV1(input.root,"reachable",{atMs:Date.now(),endpoint:cacheEndpoint!});
  }
@@ -148,7 +152,7 @@ async function offloadRustcAttemptV1(input:Readonly<{args:readonly string[];envi
  try{
   const text=rustcVersionTextV1(input.root,input.compiler,environment),toolchainParsed=text===undefined?undefined:parseRustcIdentityV1(text);
   if(!toolchainParsed)return settle(local("toolchain-missing"));
-  const session=await openOffloadSessionV1({root:input.root,environment,queue,...ports?{ports}:{}});
+  const session=await openOffloadSessionV1({root:input.root,environment,queue,...input.signal?{signal:input.signal}:{},...ports?{ports}:{}});
   if("decline" in session)return settle(local(session.decline,session.detail));
   const {endpoint,content,instance,executionToken,workspace}=session;
   const plan=planOffloadV1({args:input.args,environment,cwd,...input.recorded?{recorded:input.recorded}:{}});
@@ -244,7 +248,7 @@ export async function offloadCommandV1(input:OffloadCommandInputV1):Promise<Offl
   const limits=COMMAND_POLICY_V1.limits;
   if(input.outputs.size+directories.size>limits.maximumOutputFiles)return settle(local("not-portable","too many outputs"));
   if(input.inputs.size>limits.maximumInputFiles)return settle(local("inputs-too-large",`${input.inputs.size} files`));
-  const session=await openOffloadSessionV1({root:input.root,environment,...ports?{ports}:{}});
+  const session=await openOffloadSessionV1({root:input.root,environment,...input.signal?{signal:input.signal}:{},...ports?{ports}:{}});
   if("decline" in session)return settle(local(session.decline,session.detail));
   const {endpoint,content,instance,executionToken,workspace}=session,files=new Map(input.inputs),executable=new Set<string>();
   if(shipped){const path=`${COMMAND_POLICY_V1.root.tool}/${input.tool.name}`;files.set(path,input.tool.file!);executable.add(path);}

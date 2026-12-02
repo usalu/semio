@@ -3,7 +3,7 @@ boxes = {
   "a": [[0,0,0],[2,2,2]], "b": [[1,1,0],[3,3,2]], "d": [[-1,1,0],[1,3,2]],
   "c": [[0.5,0.5,0.5],[2.5,2.5,1.5]], "h": [[-5,-5,1],[5,5,5]],
   "s": [[0,0,0],[2,2,1]], "t": [[1,0,1],[3,2,2]], "e": [[0.5,-1,0.25],[1.5,3,1.75]],
-  "k": [[0,0,0],[4,4,1]], "l": [[1,1,1],[3,3,2]]
+  "k": [[0,0,0],[4,4,1]], "g": [[1,1,1],[3,3,3]], "su": [[-14,-14,1],[14,14,15]], "sl": [[-14,-14,-13],[14,14,1]], "l": [[1,1,1],[3,3,2]]
 }
 cases = [
  ("fuse-then-intersect", ["a","b","c"], [("u","union","a","b"),("r","intersection","u","c")], "r"),
@@ -14,6 +14,8 @@ cases = [
  ("three-way-chain-then-subtract", ["a","b","d","c"], [("u","union","a","b"),("v","union","u","d"),("r","difference","v","c")], "r"),
  ("split-of-union-upper", ["a","b","h"], [("u","union","a","b"),("r","intersection","u","h")], "r"),
  ("split-of-union-lower", ["a","b","h"], [("u","union","a","b"),("r","difference","u","h")], "r"),
+ ("interaction-split-upper-slab", ["a","g","su"], [("u","union","a","g"),("r","intersection","u","su")], "r"),
+ ("interaction-split-lower-slab", ["a","g","sl"], [("u","union","a","g"),("r","intersection","u","sl")], "r"),
  ("fuse-then-fuse-coplanar-top", ["a","b","k"], [("u","union","a","b"),("r","union","u","k")], "r"),
  ("fuse-then-fuse-overlap-top", ["a","b","l"], [("u","union","a","b"),("r","union","u","l")], "r"),
 ]

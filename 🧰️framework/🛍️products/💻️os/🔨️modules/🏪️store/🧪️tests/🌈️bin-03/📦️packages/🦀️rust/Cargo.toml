@@ -22,6 +22,10 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "batch-receipt"
+path = "../../🧪️tests/🪙️batch-receipt/🦀️.rs"
+
 
 [dependencies]
 semio-framework-artifact-reference = { workspace = true }

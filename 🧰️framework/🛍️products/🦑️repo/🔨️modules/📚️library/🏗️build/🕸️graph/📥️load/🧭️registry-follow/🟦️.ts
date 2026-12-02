@@ -2,7 +2,8 @@ import {clearPinnedAuthorityV1} from "../../../📥️inputs/🔏️revision/�
 import {explainOwnerlessRoot,reconcileBuildOwnerRegistry} from "../../🧾️registry-consistency/🟦️.ts";
 import {buildRepairCommandV1} from "../../../⚙️operations/🔤️options/🟦️.ts";
 import {GRAPH_LIMITS_V1} from "../../🔐️authority/🟦️.ts";
-import {readBuildOwnerRegistryV1} from "../../🚪️admission/🟦️.ts";
+import {followBoundV1} from "../🔁️inventory-rounds/🟦️.ts";
+import {readBuildOwnerRegistryTextV1} from "../../🚪️admission/🟦️.ts";
 import graphSchema from "../../🧬️schema/🔣️.json" with{type:"json"};
 import {createReadTakenMemoV1,emitGraphPassNoticeV1} from "../♻️pass-reuse/🟦️.ts";
 import type {TakenMemoV1} from "../../📥️inference/📦️project-nodes/♻️taken-memo/🟨️.mjs";
@@ -77,9 +78,13 @@ export async function withOwnerRegistryCustodyV1<T>(signal:AbortSignal,hold:(con
   return outcome.value;
 }
 
-/** 🧠️ What the attempts of one registry follow share: the taken memo of the read, so a restart keeps every owner the earlier passes took (each is answered again only while its job and every row it consumed still hold).
+/** 🎟️ The one round budget of a read: every owner pass the read follows and every registry restart spends from it, so the read ends at the bound however its attempts are cut (a spent budget seals the last completed pass with the later changes named, or refuses a read that completed none).
+ * @see ../🔁️inventory-rounds/🟦️.ts */
+export type RoundBudgetV1={used:number};
+
+/** 🧠️ What the attempts of one registry follow share: the taken memo of the read, so a restart keeps every owner the earlier passes took (each is answered again only while its job and every row it consumed still hold), and the round budget of the read.
  * @see ../♻️pass-reuse/🟦️.ts */
-export type RegistryCarryV1=Readonly<{takenMemo:TakenMemoV1}>;
+export type RegistryCarryV1=Readonly<{takenMemo:TakenMemoV1;budget:RoundBudgetV1}>;
 
 /** 🔎️ The reasons the repair of a refused read left each named root without a row, plus the error the repair itself met (it is never swallowed), so the refusal says what stands in the way. */
 function registryRepairCauseV1(root:string,roots:readonly string[],fault:Error,failure:unknown):Error{
@@ -88,10 +93,10 @@ function registryRepairCauseV1(root:string,roots:readonly string[],fault:Error,f
   return Object.assign(new Error("["+reasons.join("; ")+repair+"] "+fault.message),{cause:fault});
 }
 
-/** 🧭️ Retries a refused native-owner lookup when the registry changed or reconciliation repaired the named roots, carrying the taken memo of the read from one attempt to the next. The first refusal of a read also adds every other ownerless crate of the tree (one sweep, additions only), and only a round that added no row counts against the repair budget, so peers adding crates by hand never exhaust it. */
+/** 🧭️ Retries a refused native-owner lookup when the registry changed or reconciliation repaired the named roots, carrying the taken memo of the read from one attempt to the next. The first refusal of a read also adds every other ownerless crate of the tree (one sweep, additions only), and every restart spends the one round budget of the read, so peers adding crates by hand end it at the bound. */
 export async function settleOwnerRegistryV1<T>(root:string,attempt:(carried:RegistryCarryV1)=>Promise<T>,options:{aborted?:()=>boolean;say?:(line:string)=>void}={}):Promise<T>{
-  const {readBuildOwnerRegistrySourceV1}=await import("../../📥️inference/🟨️.mjs"),carried:RegistryCarryV1=Object.freeze({takenMemo:createReadTakenMemoV1()});
-  let stalled=0,swept=false;
+  const {readBuildOwnerRegistrySourceV1}=await import("../../📥️inference/🟨️.mjs"),carried:RegistryCarryV1=Object.freeze({takenMemo:createReadTakenMemoV1(),budget:{used:0}});
+  let swept=false;
   for(let round=0;;round++){
     const before=readBuildOwnerRegistrySourceV1(root);
     try{return await attempt(carried);}
@@ -104,7 +109,7 @@ export async function settleOwnerRegistryV1<T>(root:string,attempt:(carried:Regi
       let moved=current!==before,adopted=false,failure:unknown;
       let unresolved:readonly string[]=roots;
       try{
-        const {owners}=readBuildOwnerRegistryV1(JSON.parse(current));
+        const {owners}=readBuildOwnerRegistryTextV1(current);
         const owned=(path:string)=>owners.some(owner=>owner.root===path||owner.nativeRoots?.includes(path));
         unresolved=[...pending.filter(path=>!owned(path)),...vanished.filter(owned)];
         if(unresolved.length<roots.length)moved=true;
@@ -112,8 +117,8 @@ export async function settleOwnerRegistryV1<T>(root:string,attempt:(carried:Regi
       try{adopted=adoptOwnerRegistryRootsV1(root,moved?unresolved:roots);}catch(problem){failure=problem;}
       if(!swept&&pending.length>0){swept=true;try{adopted=adoptOwnerlessCratesV1(root)||adopted;}catch(problem){failure??=problem;}}
       if(!moved&&!adopted)moved=readBuildOwnerRegistrySourceV1(root,"current")!==before;
-      stalled=adopted?0:stalled+1;
-      if(!moved&&!adopted||stalled>GRAPH_LIMITS_V1.repairRounds)throw ownerRegistryRefusalV1({roots,rounds:round,moved,cause:registryRepairCauseV1(root,roots,fault,failure)});
+      const bound=followBoundV1({round:carried.budget.used++,limit:GRAPH_LIMITS_V1.repairRounds,sealable:false});
+      if(!moved&&!adopted||bound==="fail")throw ownerRegistryRefusalV1({roots,rounds:round,moved,cause:registryRepairCauseV1(root,roots,fault,failure)});
       clearPinnedAuthorityV1();
       emitGraphPassNoticeV1({round:round+1,moved:roots.length,evicted:0,heap:0});
       options.say?.("[graph-repair] "+JSON.stringify({round:round+1,registry:"followed",roots,adopted,moved,...(failure===undefined?{}:{failure:(failure as Error)?.message??String(failure)})})+"\n");

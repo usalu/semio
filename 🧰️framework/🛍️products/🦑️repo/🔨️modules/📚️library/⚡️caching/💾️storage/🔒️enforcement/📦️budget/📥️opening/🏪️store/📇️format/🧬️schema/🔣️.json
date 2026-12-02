@@ -6,7 +6,7 @@
         "version": 1,
         "partition": "graph",
         "file": "format.json",
-        "format": "graph-records-v2",
+        "format": "graph-records-v3",
         "snapshotVersion": 2,
         "recordEncoding": "gzip",
         "maximumBytes": 2048,
@@ -42,7 +42,7 @@
           "const": "graph"
         },
         "format": {
-          "const": "graph-records-v2"
+          "const": "graph-records-v3"
         },
         "snapshotVersion": {
           "const": 2
@@ -84,7 +84,8 @@
           "allocationCount",
           "entries",
           "accepted",
-          "initialize"
+          "initialize",
+          "discard"
         ],
         "properties": {
           "id": {
@@ -118,6 +119,9 @@
             "type": "boolean"
           },
           "initialize": {
+            "type": "boolean"
+          },
+          "discard": {
             "type": "boolean"
           }
         }
@@ -199,7 +203,8 @@
           "id",
           "accepted",
           "opens",
-          "closes"
+          "closes",
+          "resets"
         ],
         "properties": {
           "id": {
@@ -209,7 +214,9 @@
               "second-consumed",
               "first-refusal",
               "second-refusal",
-              "close-refusal"
+              "close-refusal",
+              "discard-rebuild",
+              "discard-twice"
             ]
           },
           "accepted": {
@@ -218,12 +225,17 @@
           "opens": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2
+            "maximum": 3
           },
           "closes": {
             "type": "integer",
             "minimum": 0,
             "maximum": 2
+          },
+          "resets": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
           }
         }
       }

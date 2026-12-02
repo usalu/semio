@@ -221,16 +221,24 @@ fn schema_capabilities_hide_impossible_actions_and_offer_missing_optional_fields
     assert!(!contains_key(&rendered, &format!("{item_id}-remove")));
     assert!(!contains_key(&rendered, &format!("{items_id}-add-template")));
     assert!(!contains_key(&rendered, &format!("{items_id}-add-0")));
-    let optional = find_key(&rendered, &format!("{ROOT_PATH_ID}-add-property-0")).expect("optional property choice");
+    let control_id = format!("{ROOT_PATH_ID}-add-property-0");
+    let row = find_key(&rendered, &format!("{control_id}-row")).expect("optional property row");
+    let semio_ui_contract::Component::TreeItem(row_props) = &row.component else { panic!("optional property choice must be in a tree row") };
+    assert_eq!(row_props.label.0.as_str(), "Add Display name [optionalLabel]");
+    let optional = row.children.iter().find(|child| child.key.as_str() == control_id).expect("optional property choice is a direct row child");
     let semio_ui_contract::Component::Button(props) = &optional.component else { panic!("optional property choice must be a button") };
     assert_eq!(props.label.0.as_str(), "Add Display name [optionalLabel]");
     let binding = optional.bindings.iter().find(|binding| binding.trigger == semio_ui_contract::Trigger::Activate).expect("optional property insert binding");
+    assert_eq!(binding.action.name.as_str(), INSERT_SNAPSHOT_VALUE_ACTION_ID);
     let Some(UiValue::Map(arguments)) = &binding.args else { panic!("optional property typed arguments") };
     assert!(arguments.iter().any(|(key, value)| key.as_str() == "path" && matches!(value, UiValue::Text(path) if path.as_str() == "/optionalLabel")));
     assert!(arguments.iter().any(|(key, value)| key.as_str() == "value" && matches!(value, UiValue::Text(value) if value.as_str() == "\"Untitled\"")));
     assert!(arguments.iter().any(|(key, value)| key.as_str() == "valueEncoding" && matches!(value, UiValue::Text(value) if value.as_str() == "json")));
     let german = render_snapshot_details_provider_revisioned(&provider, semio_ui_contract::UiPublicationRevision(1), Locale::De, "test.capabilities#editor", &TreeWindows::unhosted()).expect("German capability details");
-    let optional = find_key(&german, &format!("{ROOT_PATH_ID}-add-property-0")).expect("German optional property choice");
+    let row = find_key(&german, &format!("{control_id}-row")).expect("German optional property row");
+    let semio_ui_contract::Component::TreeItem(row_props) = &row.component else { panic!("German optional property choice must be in a tree row") };
+    assert_eq!(row_props.label.0.as_str(), "Hinzufügen Anzeigename [optionalLabel]");
+    let optional = row.children.iter().find(|child| child.key.as_str() == control_id).expect("German optional property choice is a direct row child");
     let semio_ui_contract::Component::Button(props) = &optional.component else { panic!("optional property choice must be a button") };
     assert_eq!(props.label.0.as_str(), "Hinzufügen Anzeigename [optionalLabel]");
 }

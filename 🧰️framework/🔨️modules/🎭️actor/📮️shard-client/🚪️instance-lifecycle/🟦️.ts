@@ -22,7 +22,7 @@ export class ShardInstanceLifecycles {
     const operation = this.hub.activations.captureActorActivation(actorId);
     this.hub.transport.nextRequestId();
     const open: ActorInstanceOpenRequest = Object.freeze({ kind: "open", activationGeneration: activation.generation, instanceId, requestSequence: this.state.requestSeq });
-    const owner: ShardInstanceOwner = { activation, operation, open, phase: "opening", lifetime: null, receipt: null, accepted: null, close: null, host: null, inFlight: false, failure: null, interruptedTurn: null, cancellation: null, lastPatchSequence: 0n, lastPatchTurn: null, returnCell: null, returnRecord: null, returnPhase: "empty", returnFault: NO_RETURN_FAULT, returnCapacity: 0 };
+    const owner: ShardInstanceOwner = { activation, operation, open, phase: "opening", lifetime: null, receipt: null, ackAdmitted: null, accepted: null, close: null, closeAdmitted: false, host: null, inFlight: false, failure: null, interruptedTurn: null, cancellation: null, lastPatchSequence: 0n, lastPatchTurn: null, returnCell: null, returnRecord: null, returnPhase: "empty", returnFault: NO_RETURN_FAULT, returnCapacity: 0 };
     activation.instance = owner;
     this.state.instanceLifecycles.set(open.requestSequence, owner);
     return Object.freeze({
@@ -44,12 +44,13 @@ export class ShardInstanceLifecycles {
       close: async (budget: ShardBudget): Promise<unknown> => {
         const request = this.beginInstanceLifecycleClose(owner);
         if (owner.receipt !== null) throw new Error("actor-lifecycle.receipt-ack-required");
-        return this.sendInstanceLifecycle(owner, [{ kind: "instance-close", payload: request }], budget);
+        return this.sendInstanceLifecycle(owner, owner.closeAdmitted ? [] : [{ kind: "instance-close", payload: request }], budget);
       },
       acknowledge: async (receipt: ActorInstanceLifecycleReceipt, budget: ShardBudget, retirement?: OwnedUiInstanceRetirement): Promise<unknown> => {
         if (!owner.receipt || !actorInstanceLifecycleReceiptEquals(owner.receipt, receipt)) throw new Error("actor-lifecycle.ack-mismatch");
         if (receipt.kind === "retired" && (owner.cancellation !== null || !owner.host || !owner.lifetime || !OwnedUiInstanceRetirement.matches(retirement, owner.host, operation, owner.lifetime))) throw new Error("actor-lifecycle.host-retirement-pending");
-        return this.sendInstanceLifecycle(owner, [{ kind: "instance-lifecycle-ack", payload: { kind: "ack", receipt: owner.receipt } }], budget, owner.receipt);
+        const alreadyAdmitted = owner.ackAdmitted !== null && actorInstanceLifecycleReceiptEquals(owner.ackAdmitted, owner.receipt);
+        return this.sendInstanceLifecycle(owner, alreadyAdmitted ? [] : [{ kind: "instance-lifecycle-ack", payload: { kind: "ack", receipt: owner.receipt } }], budget, owner.receipt);
       },
       bindHostRetirement: (participant: OwnedUiInstance): void => {
         if (owner.host !== null || owner.lifetime === null || !OwnedUiInstance.matches(participant, operation, owner.lifetime)) throw new Error("actor-lifecycle.host-owner-mismatch");
@@ -111,10 +112,12 @@ export class ShardInstanceLifecycles {
           if (!activation.available || !slot.available || this.state.shards[slot.index] !== slot) { owner.failure = "worker-lost"; throw new Error("actor-lifecycle.worker-lost"); }
         }
       }
-      this.hub.uiAcknowledgements.recordInstanceTurn(owner, result);
-      if (!activation.available || !slot.available || this.state.shards[slot.index] !== slot) { owner.failure = "worker-lost"; throw new Error("actor-lifecycle.worker-lost"); }
       const status = result !== null && typeof result === "object" ? Reflect.get(result, "status") : undefined;
       const admitted = status !== null && typeof status === "object" && ["idle", "more-work", "checkpoint-ready"].includes(Reflect.get(status, "tag"));
+      if (admitted && events.length === 1 && events[0]?.kind === "instance-close" && events[0].payload === owner.close) owner.closeAdmitted = true;
+      if (admitted && acknowledged && events.length === 1 && events[0]?.kind === "instance-lifecycle-ack") owner.ackAdmitted = acknowledged;
+      this.hub.uiAcknowledgements.recordInstanceTurn(owner, result);
+      if (!activation.available || !slot.available || this.state.shards[slot.index] !== slot) { owner.failure = "worker-lost"; throw new Error("actor-lifecycle.worker-lost"); }
       try { this.acceptInstanceLifecycleResult(owner, result, admitted ? acknowledged : undefined); }
       catch (error) { owner.failure = "invalid-receipt"; throw error; }
       if (!admitted) {

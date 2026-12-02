@@ -23,4 +23,10 @@ message Process3dConfig {
   string contributions_json = 12;
   // @state config
   optional uint64 resolved_up_to = 13;
+  // @state config
+  string utility_request_window_id = 14;
+  // @state config
+  string utility_request = 15;
+  // @state config
+  uint32 utility_request_revision = 16;
 }

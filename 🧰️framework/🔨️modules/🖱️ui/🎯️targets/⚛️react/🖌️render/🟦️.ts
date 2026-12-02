@@ -113,6 +113,9 @@ export const fireEvent = {
   mouseLeave(target: UiTestEventTarget, init?: UiTestEventInit): boolean {
     return testingFireEvent.mouseLeave(target, init);
   },
+  mouseEnter(target: UiTestEventTarget, init?: UiTestEventInit): boolean {
+    return testingFireEvent.mouseEnter(target, init);
+  },
   /** 🔢️ A numeric entry commits on the blur boundary (pointer away, Tab, or `Enter`, which blurs), so a
    * law about "one action per committed value, not one per keystroke" has to play focus and blur too. */
   focus(target: UiTestEventTarget, init?: UiTestEventInit): boolean {

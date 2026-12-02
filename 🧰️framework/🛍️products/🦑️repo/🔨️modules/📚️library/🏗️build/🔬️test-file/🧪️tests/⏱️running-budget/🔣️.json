@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "description": "Rows of a test-file run and the verdict the rules give: a file that failed makes the run failed; else a file that was not run for lack of capacity (notRun capacity) makes it incomplete (retry later, never a failure); else it passed. `runningMs` is only the time the child ran, `waitedMs` the wait for the capacity grant before it; the budget line of a row reports runningMs of budgetMs in seconds rounded to a tenth, the wait line is shown from one second.",
+  "cases": [
+    {"id": "all-passed", "status": "passed", "rows": [
+      {"file": "a.ts", "status": "passed", "seconds": 2.3, "runningMs": 2340, "budgetMs": 60000, "waitedMs": 0},
+      {"file": "b.ts", "status": "passed", "seconds": 0.4, "runningMs": 380, "budgetMs": 10000, "waitedMs": 400}
+    ]},
+    {"id": "a-long-wait-never-counts-against-the-budget", "status": "passed", "rows": [
+      {"file": "a.ts", "status": "passed", "seconds": 1.2, "runningMs": 1240, "budgetMs": 5000, "waitedMs": 118000}
+    ]},
+    {"id": "capacity-not-run-is-incomplete", "status": "incomplete", "rows": [
+      {"file": "a.ts", "status": "passed", "seconds": 2.0, "runningMs": 2010, "budgetMs": 30000, "waitedMs": 0},
+      {"file": "b.ts", "status": "not-run", "seconds": 0, "waitedMs": 120000, "notRun": "capacity"}
+    ]},
+    {"id": "only-not-run-capacity", "status": "incomplete", "rows": [
+      {"file": "a.ts", "status": "not-run", "seconds": 0, "waitedMs": 901000, "notRun": "capacity"}
+    ]},
+    {"id": "a-failure-outranks-a-capacity-not-run", "status": "failed", "rows": [
+      {"file": "a.ts", "status": "failed", "seconds": 61.0, "runningMs": 61020, "budgetMs": 60000, "waitedMs": 3000},
+      {"file": "b.ts", "status": "not-run", "seconds": 0, "waitedMs": 120000, "notRun": "capacity"}
+    ]},
+    {"id": "stopped-after-a-failure-is-not-a-capacity-case", "status": "failed", "rows": [
+      {"file": "a.ts", "status": "failed", "seconds": 1.0, "runningMs": 1020, "budgetMs": 60000, "waitedMs": 0},
+      {"file": "b.ts", "status": "not-run", "seconds": 0}
+    ]},
+    {"id": "skipped-for-this-host-passes", "status": "passed", "rows": [
+      {"file": "a.ts", "status": "skipped", "seconds": 0},
+      {"file": "b.ts", "status": "passed", "seconds": 7.7, "runningMs": 7730, "budgetMs": 900000, "waitedMs": 1500}
+    ]}
+  ]
+}

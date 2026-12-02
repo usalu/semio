@@ -16,9 +16,8 @@ use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::view;
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{demo, run};
 use semio_ui_locale::Locale;
 
-fn addressed() -> BimDispatchCtx {
-    let view = view(Locale::En, &[("bim-plan", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID)], Some("bim-plan"));
-    BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None)
+fn addressed() -> semio_plugin::ViewModel {
+    view(Locale::En, &[("bim-plan", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID)], Some("bim-plan"))
 }
 
 fn type_into(ctx: &mut BimDispatchCtx, value: &str) -> Emit<ModelMutation, NoConfigMutation> {
@@ -27,7 +26,8 @@ fn type_into(ctx: &mut BimDispatchCtx, value: &str) -> Emit<ModelMutation, NoCon
 
 #[semio_framework_async_macros::async_test]
 async fn the_typed_line_goes_to_the_window_transient_and_the_presence_and_never_to_the_document() {
-    let mut ctx = addressed();
+    let view = addressed();
+    let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None);
     let emit = type_into(&mut ctx, "3, 4");
     assert!(emit.artifact_mutations.is_empty() && emit.effects.is_empty());
     assert_eq!(ctx.transient_out.as_ref().map(|transient| transient.engagement_input.as_str()), Some("3, 4"));
@@ -36,7 +36,8 @@ async fn the_typed_line_goes_to_the_window_transient_and_the_presence_and_never_
 
 #[semio_framework_async_macros::async_test]
 async fn a_line_that_is_already_kept_writes_nothing_again() {
-    let mut ctx = addressed();
+    let view = addressed();
+    let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None);
     ctx.window_transient = BimWindowTransient { engagement_input: "3, 4".into(), ..Default::default() };
     ctx.presence.engagement_input = "3, 4".into();
     type_into(&mut ctx, "3, 4");

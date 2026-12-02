@@ -3,6 +3,7 @@ import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,unlinkSyn
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {churnProtocolV1,filesystemBusyErrorV1,renameOverBusyFileSyncV1,settleBusyFilesystemSyncV1} from "../../🟦️.ts";
+import {filesystemBusyErrorV1 as raceBusy,filesystemRaceTableV1} from "../../🌊️races/🟦️.ts";
 
 const error=(code:string)=>Object.assign(new Error(code),{code});
 const plan=churnProtocolV1().profiles.read;
@@ -14,6 +15,15 @@ test("the sharing violations are busy on a Windows host only, vanished and unkno
  expect(filesystemBusyErrorV1(null,"win32")).toBe(false);expect(filesystemBusyErrorV1({},"win32")).toBe(false);
 });
 
+test("the narrow race owner and churn use the declared platform code table", () => {
+ const table=filesystemRaceTableV1().codes;
+ for(const platform of ["win32","linux","darwin"])for(const code of [...new Set([...Object.keys(table.all),...Object.keys(table.win32),"ENOSPC"])]){
+  const expected=(table.all[code]??(platform==="win32"?table.win32[code]:undefined))==="busy";
+  expect(raceBusy(error(code),platform),`${platform}:${code}`).toBe(expected);
+  expect(filesystemBusyErrorV1(error(code),platform),`${platform}:${code}`).toBe(expected);
+ }
+ for(const value of [null,{}, {code:1}])expect(raceBusy(value,"win32")).toBe(false);
+});
 test("a busy file is retried on the declared pauses of the read layer and then settles", () => {
  const pauses:number[]=[];let calls=0;
  const result=settleBusyFilesystemSyncV1("C:\\cache\\unit.lock",()=>{if(++calls<3)throw error("EPERM");return "released";},{platform:"win32",sleepSync:ms=>{pauses.push(ms);}});

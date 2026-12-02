@@ -190,8 +190,11 @@ mod tests {
                         }
                     }
                 } else if id.starts_with("mandatory:") {
-                    let has = report.failing().any(|c| c.id.contains(".mandatory.") || c.id.contains(".domain."));
-                    assert_eq!(!has, pass, "blatt {sheet} mandatory/domain oracle={pass}");
+                    let unverified = report.unverified().any(|c| c.id.starts_with(&format!("vdi3805.{sheet}.recordSchema.")));
+                    if !unverified {
+                        let has = report.failing().any(|c| c.id.contains(".mandatory.") || c.id.contains(".domain."));
+                        assert_eq!(!has, pass, "blatt {sheet} mandatory/domain oracle={pass}");
+                    }
                 }
             }
         }

@@ -27,3 +27,5 @@ ADDENDUM 22:00 (disk): NEVER delete another agent's or the pipeline's `C:\t\*` d
 ADDENDUM 22:20 (CRITICAL, supersedes the "do NOT set CARGO_BUILD_BUILD_DIR" line above): `.cargo/config.toml` sets `build-dir` to the SHARED lane `.cache/b/r/m/u/l/d/b`; with only CARGO_TARGET_DIR every agent compiled into that one lane (221 GB, lock contention between agents). ALWAYS export BOTH, short paths: `CARGO_TARGET_DIR='C:\t\<name>'` and `CARGO_BUILD_BUILD_DIR='C:\t\<name>b'` (short paths do not hit os error 206; the wasm pipeline uses `C:\t\wdb` fine). Lane d is being deleted at 22:20; any build using it will fail once — restart it with both variables.
 
 ADDENDUM 23:25: separate short target and build dirs still hit os error 206 at `semio-os-dsl`. Use the SAME private dir for both: `CARGO_TARGET_DIR='C:\t\<name>'` and `CARGO_BUILD_BUILD_DIR='C:\t\<name>'`.
+
+ADDENDUM 10:10: disk is shared and cold builds are 20-60 GB each. Delete your private `C:\t\<name>` dir yourself as soon as your laws are final. The coordinator deletes any `C:\t` dir with no writes for 6 h.

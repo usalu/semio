@@ -41,8 +41,8 @@ export async function proveTrustedStdioGisBootstrapFixture(invocation: ScriptInv
   const validateGrant = hubSchemaExport(repoRoot, "schema://hub.artifact-authority.trusted-catalog/TrustedBundleGrantV1");
   bootstrapAssert.deepEqual(Object.keys(fixture), ["schema", "profile", "sources", "limits", "framing", "cancellationStages", "hostile", "publication", "rotation"]);
   bootstrapAssert.equal(fixture.schema, "semio.hub.trusted-stdio-gis-bootstrap/v1");
-  bootstrapAssert.equal(fixture.profile.id, "local-stdio-gis-open-v1");
-  bootstrapAssert.deepEqual(fixture.limits, { descriptorBytes: 4_194_304, descriptorBytesPlusOne: 4_194_305, componentBytes: DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES, ioChunkBytes: 65_536, packageCount: 2, codecCount: fixture.profile.packages.reduce((total: number, row: { codecCount: number }) => total + row.codecCount, 0), openTargetCount: 1 });
+  bootstrapAssert.equal(fixture.profile.id, "local-stdio-stdio-text-gis-open-v1");
+  bootstrapAssert.deepEqual(fixture.limits, { descriptorBytes: 4_194_304, descriptorBytesPlusOne: 4_194_305, componentBytes: DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES, ioChunkBytes: 65_536, packageCount: 3, codecCount: fixture.profile.packages.reduce((total: number, row: { codecCount: number }) => total + row.codecCount, 0), openTargetCount: 1 });
   bootstrapAssert.deepEqual(fixture.framing, { closureDomain: "semio/hub/trusted-profile-selected-closure/v1\u0000", generationDomain: "semio/hub/trusted-profile-generation/v2\u0000", integerEndian: "big", lengthBytes: 8 });
   bootstrapAssert.deepEqual(fixture.cancellationStages, ["build", "inspect-wit", "emit-descriptor", "stage-component", "stage-descriptor", "hash", "pre-publication"]);
   bootstrapAssert.deepEqual(fixture.hostile, [
@@ -70,7 +70,7 @@ export async function proveTrustedStdioGisBootstrapFixture(invocation: ScriptInv
   await proveTrustedGisMapCollaborationContractFixture(repoRoot);
   const stdio = JSON.parse(readFileSync(join(repoRoot, fixture.sources.stdioReceipts), "utf8"));
   const gis = JSON.parse(readFileSync(join(repoRoot, fixture.sources.gisReceipts), "utf8"));
-  const codecs = projectTrustedBootstrapCodecsV1(stdio, gis).codecs;
+  const codecs = { ...projectTrustedBootstrapCodecsV1(stdio, gis).codecs, "stdio-text": [] };
   const profile = fixture.profile;
   const unique = (rows: readonly TrustedBootstrapCodec[]): boolean =>
     rows.length === new Set(rows.map((row) => JSON.stringify([row.artifactKind, row.artifactSchema, row.packSchemaHash]))).size && rows.every((row) => /^(?!0{64}$)[0-9a-f]{64}$/u.test(row.packSchemaHash));
@@ -86,15 +86,21 @@ export async function proveTrustedStdioGisBootstrapFixture(invocation: ScriptInv
   )
     throw new Error("GIS bootstrap closure is not exact Map plus Terrain");
   if (
-    profile.packages.length !== 2 ||
+    profile.packages.length !== 3 ||
     profile.packages[0].pluginId !== "gis" ||
     profile.packages[0].codecCount !== 2 ||
     profile.packages[0].targetCount !== 1 ||
     profile.packages[1].pluginId !== "stdio" ||
     profile.packages[1].codecCount !== codecs.stdio.length ||
-    profile.packages[1].targetCount !== 0
+    profile.packages[1].targetCount !== 0 ||
+    profile.packages[2].pluginId !== "stdio-text" || profile.packages[2].codecCount !== 0 || profile.packages[2].targetCount !== 0
   )
     throw new Error("trusted bootstrap package/target cardinality drifted");
+  const linkedClaims = new Map<string, any>(profile.selectedClosure.map((identity: any) => [identity.pluginId, { identity, executionProtocol: { appChannelVersion: DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 }, directDependencies: identity.pluginId === "stdio" ? [] : [{ pluginId: "stdio", version: `=${identity.version}` }] }]));
+  bootstrapAssert.equal(trustedBootstrapResolveClosure(profile.id, linkedClaims, profile.selectedClosure).size, 3);
+  const missingTextEdge = new Map(linkedClaims);
+  missingTextEdge.set("stdio-text", { ...linkedClaims.get("stdio-text"), directDependencies: [] });
+  bootstrapAssert.throws(() => trustedBootstrapResolveClosure(profile.id, missingTextEdge, profile.selectedClosure), /dependency closure/);
   const closure = trustedBootstrapClosureEncoding(profile);
   const closureNode = createHash("sha256").update(closure).digest("hex");
   const closureWeb = await webSha256Hex(closure);
@@ -298,11 +304,13 @@ export async function proveTrustedCompiledDependenciesFixture(repoRoot: string):
     if (row.change === "selected-version") selected[1].version = "0.2.0";
     if (row.change === "missing-protocol") delete descriptor.executionProtocol;
     if (row.change === "unsupported-protocol") descriptor.executionProtocol.appChannelVersion = DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 + 1;
+    const textDescriptor = { packageId: "semio:stdio-text", manifest: { pluginId: "stdio-text", version: "0.1.0", dependencies: [{ pluginId: "stdio", version: "=0.1.0" }] }, executionProtocol: { appChannelVersion: DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 } };
+    selected.push({ pluginId: "stdio-text", packageId: "semio:stdio-text", version: "0.1.0" });
     const counterpart = fixture.selectedClosure.find((identity: any) => identity.pluginId !== row.owner);
     const counterpartDescriptor = { packageId: counterpart.packageId, manifest: { pluginId: counterpart.pluginId, version: counterpart.version, dependencies: counterpart.pluginId === "gis" ? [{ pluginId: "stdio", version: `=${counterpart.version}` }] : [] }, executionProtocol: { appChannelVersion: DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 } };
     const operation = () => {
-      const claims = new Map([[row.owner, trustedBootstrapDescriptorClaims(encodePackValue(descriptor))], [counterpart.pluginId, trustedBootstrapDescriptorClaims(encodePackValue(counterpartDescriptor))]]);
-      return trustedBootstrapResolveClosure("local-stdio-gis-open-v1", claims, selected).get(row.owner)!;
+      const claims = new Map([[row.owner, trustedBootstrapDescriptorClaims(encodePackValue(descriptor))], [counterpart.pluginId, trustedBootstrapDescriptorClaims(encodePackValue(counterpartDescriptor))], ["stdio-text", trustedBootstrapDescriptorClaims(encodePackValue(textDescriptor))]]);
+      return trustedBootstrapResolveClosure("local-stdio-stdio-text-gis-open-v1", claims, selected).get(row.owner)!;
     };
     if (!row.accepted) { assert.throws(operation, row.change === "extra-field" ? /keys/ : /dependenc|descriptor|identity|version|manifest|protocol|object/); continue; }
     const actual = operation();

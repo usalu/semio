@@ -1,0 +1,6 @@
+[
+  {"name":"prototype-lean","mode":"prototype","compositions":["semio-hub-stdio-pdf-component"],"lto":"off","history":"prototype+lto-off"},
+  {"name":"prototype-thin","mode":"prototype","compositions":["semio-hub-cad-component"],"lto":"thin","history":"prototype"},
+  {"name":"release-thin","mode":"release","compositions":["semio-hub-stdio-pdf-component"],"lto":"thin","history":"release"},
+  {"name":"release-lean","mode":"release","compositions":["semio-hub-space-component"],"lto":"off","history":"release+lto-off"}
+]

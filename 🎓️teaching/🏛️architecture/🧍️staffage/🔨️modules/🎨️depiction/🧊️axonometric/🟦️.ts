@@ -14,8 +14,8 @@ import type { Shape } from "../../../🧬️schema/🟦️.ts";
 import type { Fill, Legend, StructuralResult, ThermalField, LayerId, PathCommand } from "../../🔗️contracts/🟦️.ts";
 import { formatNumber } from "../../📐️units/🟦️.ts";
 import { type Analytic, Slots, frameDataOf, glyphPaintOf } from "../../🧊️volume/🧷️frames/🟦️.ts";
-import { lineLook, solidLook, styleLineLook, styleSolidLook } from "../../🧊️volume/🎨️looks/🟦️.ts";
-import { styledAssetOf } from "../../🧊️volume/🧊️solids/🟦️.ts";
+import { lineLook, outlineWidthMm, solidLook, styleLineLook, styleSolidLook } from "../../🧊️volume/🎨️looks/🟦️.ts";
+import { type StyledVolume, styledAssetOf } from "../../🧊️volume/🧊️solids/🟦️.ts";
 import { memberLook } from "../../🧊️volume/🏗️structure/🟦️.ts";
 import { thermalLook } from "../../🧊️volume/🌡️thermal/🟦️.ts";
 import { eligibleBones, forceList, longestArrowMm, memberView, momentList } from "../🏗️structural-view/🟦️.ts";
@@ -59,7 +59,7 @@ export type AxonometricFigure = { readonly camera: AxonometricCamera; readonly l
 export type Analysis3d = { readonly thermal?: ThermalField; readonly structure?: StructuralResult };
 
 /** ⚙️ How the figure is drawn besides the context: whether glyph bodies get outlines (for CAD scenes) and the overhang of the ground outline in metres (`null` draws no ground). */
-export type FigureOptions = { readonly glyphEdges?: boolean; readonly groundOverhangM: number | null };
+export type FigureOptions = { readonly glyphEdges?: boolean; readonly groundOverhangM: number | null; readonly framing?: boolean };
 
 const SHAPE_STUB = { kind: "polygon", points: [] } as const;
 
@@ -165,8 +165,15 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
     const part = soup.part[t]!;
     opaque[t] = drawn[part] === true && !glazing[part] ? 1 : 0;
   }
-  const vis = new Visibility({ vertices, indices: soup.indices, opaque }, toleranceOf(extent));
+  const vis = figure.framing ? null : new Visibility({ vertices, indices: soup.indices, opaque }, toleranceOf(extent));
   const toPaper = (x: number, y: number): [number, number] => [x * k, -y * k];
+
+  const outline = style === undefined ? undefined : outlineWidthMm(style, denominator, (asset.volumes[`${denominator}` as "50"] as StyledVolume).outlineMm);
+  if (figure.framing && count > 0) {
+    const padding = Math.max(outline ?? 0, SEAM_MM, GLYPH_PEN_MM, ...Object.values(pens).map(pen => pen ?? 0)) / 2;
+    canvas.reach({ x: ox * k - padding, y: -py * k - padding });
+    canvas.reach({ x: px * k + padding, y: -oy * k + padding });
+  }
 
   let bottom = Infinity, top = -Infinity;
   for (const p of parts) {
@@ -180,7 +187,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
 
   const banded = view.endsWith("-solid") && options.shading !== "flat" && (style === undefined || style.look.shading === "lit");
   const pieces: Map<number, Map<number, number[][]>> = new Map();
-  for (let start = 0; start < triangleCount; start += STEP) {
+  for (let start = 0; vis !== null && start < triangleCount; start += STEP) {
     yield { done: Math.round(100 + (500 * start) / Math.max(1, triangleCount)), total: PERMILLE, label: LABELS.surfaces };
     for (let t = start; t < Math.min(triangleCount, start + STEP); t++) {
       const part = soup.part[t]!;
@@ -201,7 +208,8 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
 
   const prepared = new Map<number, Prepared>();
   const parents = new Map(asset.rig.bones.map((b) => [b.id, b.parent]));
-  [...pieces.keys()].sort((a, b) => a - b).forEach((part, order) => {
+  const visibleParts = figure.framing ? parts.flatMap((_, index) => drawn[index] ? [index] : []) : [...pieces.keys()].sort((a, b) => a - b);
+  visibleParts.forEach((part, order) => {
     const p = parts[part]!;
     if (p.kind !== "solid") return;
     const regions = p.regions;
@@ -274,10 +282,9 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   }
 
   yield { done: 600, total: PERMILLE, label: LABELS.lines };
-  const outline = style?.look.outline?.widthMm;
   const multiplier = view.endsWith("-line") ? 1 : view.endsWith("-solid") ? (style === undefined ? (denominator <= 100 ? 0.5 : 0) : outline === undefined ? 0 : 1) : 0.5;
   const include = (part: number): boolean => drawn[part] === true && (parts[part]!.kind === "solid" || figure.glyphEdges === true);
-  const candidates: Candidate[] = multiplier === 0 ? [] : [...edgesOf({ vertices, indices: soup.indices, part: soup.part }, include), ...joinsOf({ vertices, indices: soup.indices, part: soup.part }, include, parts.length)];
+  const candidates: Candidate[] = vis === null || multiplier === 0 ? [] : [...edgesOf({ vertices, indices: soup.indices, part: soup.part }, include), ...joinsOf({ vertices, indices: soup.indices, part: soup.part }, include, parts.length)];
   const groups = new Map<string, { id: string; layer: LayerId; widthMm: number; segments: Segment[]; bone: Slug | null }>();
   const penOf = (part: number): number => {
     if (parts[part]!.kind === "glyph") return GLYPH_PEN_MM;
@@ -285,7 +292,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
     return pen > 0 && outline !== undefined && view.endsWith("-solid") ? outline : pen;
   };
   const group = (key: string, id: string, layer: LayerId, widthMm: number, bone: Slug | null): Segment[] => (groups.get(key) ?? groups.set(key, { id, layer, widthMm, segments: [], bone }).get(key)!).segments;
-  for (let i = 0; i < candidates.length; i++) {
+  for (let i = 0; vis !== null && i < candidates.length; i++) {
     if (i % STEP === 0) yield { done: Math.round(600 + (300 * i) / Math.max(1, candidates.length)), total: PERMILLE, label: LABELS.lines };
     const c = candidates[i]!;
     const intervals = vis.visible(c.a, c.b, new Set(c.triangles));
@@ -317,10 +324,18 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
     });
     if (Number.isFinite(x0)) {
       const o = figure.groundOverhangM;
-      const corner = (X: number, Z: number): [number, number, number] => [nrm * (right.x * Z + right.z * X), nrm * (up.x * Z + up.z * X), nrm * (toward.x * Z + toward.z * X)];
+      const { x: ahead = 0, z: left = 0 } = ctx.state.groundGrade ?? {};
+      const corner = (X: number, Z: number): [number, number, number] => {
+        const y = ahead * Z + left * X;
+        return [nrm * (right.x * Z + right.y * y + right.z * X), nrm * (up.x * Z + up.y * y + up.z * X), nrm * (toward.x * Z + toward.y * y + toward.z * X)];
+      };
       const ring = [corner(x0 - o, z0 - o), corner(x1 + o, z0 - o), corner(x1 + o, z1 + o), corner(x0 - o, z1 + o)];
+      if (vis === null) {
+        const commands = commandsOf(ring.map(([x, y]) => ({ x: x * k, y: -y * k })), true);
+        canvas.path("ground", "ground:outline", commands, { stroke: { color: colours.ink, widthMm: pens.ground, cap: "butt" } });
+      }
       const segments: Segment[] = [];
-      for (let e = 0; e < 4; e++) {
+      for (let e = 0; vis !== null && e < 4; e++) {
         const a = ring[e]!, b = ring[(e + 1) % 4]!;
         for (const [t0, t1] of vis.visible(a, b)) segments.push([a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0, a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]);
       }

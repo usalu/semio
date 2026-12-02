@@ -29,7 +29,7 @@ async fn retained_example_load_publishes_authored_stock_and_closes_exact_owners(
         let terminal = receipt.lanes.contains(&TypedOperationResultLane::Terminal);
         let mut document = None;
         for effect in receipt.effects {
-            let semio_framework::kernel::Effect::LoadDocument { pack, spr } = effect else { panic!("example must publish a document load") };
+            let semio_framework::kernel::Effect::LoadOperationDocument { pack, spr, .. } = effect else { panic!("example must publish a typed document load") };
             let history = protocol::os_spr::decode_history(&spr, &protocol::os_spr::DecodeOptions::default()).await.unwrap();
             assert_eq!(history.doc_id, live_id, "the load names the live store, not the app-minted id");
             assert!(history.composition.as_ref().and_then(|composition| composition.dialect.as_ref()).is_some(), "the load carries the dialect archive hydration checks");
@@ -61,7 +61,7 @@ async fn example_load_settles_through_the_host_document_archive_door() {
     app.bind_instance_id(7).await;
     crate::editor_unit_tests::context::dispatch_meta(&mut app, &SourcingCurationCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: DEMO_STOCK_EXAMPLE_ID.into() }), &semio_plugin::ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: 7, view_state: None }).await;
     let receipt = crate::editor_unit_tests::context::settle_instance(&mut app, 7).await;
-    let loaded = receipt.effects.into_iter().find_map(|effect| match effect { semio_framework::kernel::Effect::LoadDocument { pack, spr } => Some((pack, spr)), _ => None });
+    let loaded = receipt.effects.into_iter().find_map(|effect| match effect { semio_framework::kernel::Effect::LoadOperationDocument { pack, spr, .. } => Some((pack, spr)), _ => None });
     let (parent_pack, parent_spr) = loaded.expect("example publishes a document load");
     crate::editor_unit_tests::context::load_archive(&mut app, 91, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }).await;
     assert_eq!(crate::stock_of(&app.snapshot().expect("loaded snapshot")), oracle);
@@ -74,7 +74,7 @@ async fn reference_chip_label_is_the_localized_catalogue_name() {
     app.bind_instance_id(7).await;
     crate::editor_unit_tests::context::dispatch_meta(&mut app, &SourcingCurationCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: DEMO_STOCK_EXAMPLE_ID.into() }), &semio_plugin::ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: 7, view_state: None }).await;
     let receipt = crate::editor_unit_tests::context::settle_instance(&mut app, 7).await;
-    let (parent_pack, parent_spr) = receipt.effects.into_iter().find_map(|effect| match effect { semio_framework::kernel::Effect::LoadDocument { pack, spr } => Some((pack, spr)), _ => None }).expect("example publishes a document load");
+    let (parent_pack, parent_spr) = receipt.effects.into_iter().find_map(|effect| match effect { semio_framework::kernel::Effect::LoadOperationDocument { pack, spr, .. } => Some((pack, spr)), _ => None }).expect("example publishes a document load");
     crate::editor_unit_tests::context::load_archive(&mut app, 91, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }).await;
     let snapshot = app.snapshot().expect("loaded snapshot");
     let label = <SourcingCurationApp as ArtifactEditor>::entity_label(&snapshot, &[], "beam-kvh-c24").expect("a stock kind is named");

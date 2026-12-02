@@ -2,15 +2,13 @@
 import { drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
 import { type WasmCanvasSession, type CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
 import { fitCanvasFrame, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
-import { type CanvasCamera, canvasPinchCamera, screenToWorldLogical, wheelCameraAtScreen } from "../📷️camera-math/🟦️.ts";
+import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLogical, wheelCameraAtScreen } from "../📷️camera-math/🟦️.ts";
 import { canvasLayerDisplayLabel, type CanvasLayerRecord, drawBoundsLayer, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
 import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
 import { registerGestureLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
-const sameCamera = (left: CanvasCamera, right: CanvasCamera): boolean => left.x === right.x && left.y === right.y && left.zoom === right.zoom;
-
 /** 🖱️ Pixels a primary press may move before it becomes a pan rather than a pick. */
 const CANVAS_PAN_DRAG_THRESHOLD_PX = 4;
 
@@ -42,13 +40,13 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   private readLayersJson: () => string;
   private camera: CanvasCamera;
-  private readonly onCameraChange: (camera: CanvasCamera) => void;
+  private readonly onCameraChange: (camera: CanvasCamera, origin: "tick" | "gesture") => void;
   private readonly onPointer?: CanvasPointerDispatch;
 
   constructor(
     readLayersJson: () => string,
     camera: CanvasCamera,
-    onCameraChange: (camera: CanvasCamera) => void,
+    onCameraChange: (camera: CanvasCamera, origin: "tick" | "gesture") => void,
     onPointer?: CanvasPointerDispatch,
     private readonly readFraming?: () => Canvas2dFraming | null | undefined,
     private readonly readSelectionMode?: () => MergeMode | undefined,
@@ -97,14 +95,14 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private syncFraming(): void {
     const live = this.readFraming?.();
     const fresh = live && live.revision !== this.framed?.request.revision ? live : null;
-    const request = fresh ?? (this.framed && sameCamera(this.camera, this.framed.camera) ? this.framed.request : null);
+    const request = fresh ?? (this.framed && sameCanvasCamera(this.camera, this.framed.camera) ? this.framed.request : null);
     const camera = request && fitCanvasFrame(request, this.logicalWidth, this.logicalHeight);
     if (!request || !camera) return;
-    const publish = this.framed === null || !sameCamera(camera, this.camera);
+    const publish = this.framed === null || !sameCanvasCamera(camera, this.camera);
     this.framed = { request, camera };
     if (!publish) return;
     this.camera = camera;
-    this.onCameraChange(camera);
+    this.onCameraChange(camera, "tick");
   }
 
   updateCamera(camera: CanvasCamera): void {
@@ -310,7 +308,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
         y: this.panCameraStart.y - (y - this.panStart.y) / zoom,
       };
       this.camera = next;
-      this.onCameraChange(next);
+      this.onCameraChange(next, "gesture");
       this.renderFrame();
       return;
     }
@@ -368,14 +366,14 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   pinch(step: PinchStep): void {
     const next = canvasPinchCamera(this.camera, step, this.logicalWidth, this.logicalHeight);
     this.camera = next;
-    this.onCameraChange(next);
+    this.onCameraChange(next, "gesture");
     this.renderFrame();
   }
 
   wheel(x: number, y: number, deltaY: number): void {
     const next = wheelCameraAtScreen(this.camera, x, y, deltaY, this.logicalWidth, this.logicalHeight);
     this.camera = next;
-    this.onCameraChange(next);
+    this.onCameraChange(next, "gesture");
     this.renderFrame();
   }
 }

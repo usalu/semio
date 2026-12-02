@@ -465,7 +465,11 @@ pub async fn host_turn(app: &mut Puzzle3dApp, maximum_items: usize, settled: &mu
         let runs = raw.tool_runs.entries.iter().map(|entry| (&entry.tool_id, entry.slot.state, entry.operations.len(), entry.job.as_ref().and_then(|job| job.origin.outcome()).map(|outcome| outcome.kind()))).collect::<Vec<_>>();
         panic!("publication failed on host turn {} at {}, tool runs {runs:?}: {failure:?}", settled.turns, raw.typed_operation_diagnostic());
     }
-    semio_plugin::artifact_app_laws::retain_original_ownership_receipts(raw, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut Vec::new()).expect("post the ownership receipts to the fixture caller like the host's exchange output");
+    let mut receipts = Vec::new();
+    artifact_app_laws::retain_original_ownership_receipts(raw, policy, &mut receipts).expect("post the ownership receipts to the fixture caller like the host's exchange output");
+    settled.retirement_receipts_after_frame_release += receipts.iter().filter(|receipt| {
+        matches!(receipt, artifact_app_laws::TypedOperationFixtureOwnershipReceipt::Retirement { operation, .. } if raw.tools.tool_operations.get(operation.0).is_none())
+    }).count();
     artifact_app_laws::fixture_renew_turn(cx, artifact_app_laws::OriginalFixtureCaller::turn_fuel(), caller_grant).expect("restore the fixture caller grant after publication");
     while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(raw, instance_id, policy.preparation).expect("take one typed operation result page") {
         assert_ne!(page.lane, semio_plugin::app::TypedOperationResultLane::Fault, "retained operation faulted: {}", String::from_utf8_lossy(page.bytes()));

@@ -88,7 +88,7 @@ export class CatalogRootScript extends BundleScript {
       assertControlled(control);
       renameSync(stageRoot, rowRoot);
       rowPublished = true;
-      await runControlled(execution,"bun", ["repo", "run", "@semio-tech/plugin-registry:generate"], this.repoRoot, devToolingEnv(), control);
+      await runControlled(execution,"bun", ["repo", "run", "@semio-tech/s-dev-composition:generate"], this.repoRoot, devToolingEnv(), control);
       const audit = auditPluginCatalogSources(this.repoRoot, { cancelled: control.cancelled });
       const stdioIssues = audit.issues.filter((issue) => issue.pluginId === PLUGIN_ID);
       if (stdioIssues.length > 0) throw new Error(`stdio source audit failed: ${stdioIssues.map((issue) => issue.diagnostic).join("; ")}`);

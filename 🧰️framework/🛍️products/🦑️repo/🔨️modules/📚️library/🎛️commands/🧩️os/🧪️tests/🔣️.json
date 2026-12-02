@@ -1,0 +1,6 @@
+[
+  {"args":["scene.studio"],"append":true},
+  {"args":["scene.studio","--watch","--node","a"],"append":true},
+  {"args":["scene.studio","--host-driver-policy","custom.json"],"append":false},
+  {"args":["scene.studio","--host-driver-policy"],"append":false}
+]

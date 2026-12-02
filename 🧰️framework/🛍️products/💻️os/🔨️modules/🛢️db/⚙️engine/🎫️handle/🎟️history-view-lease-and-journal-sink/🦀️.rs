@@ -132,12 +132,39 @@ impl Future for ArtifactCompactionFuture {
 /// 📓️ A durable group journal sink that keeps its document mounted for as long as it lives, like
 /// the `ArtifactHandle` it came from.
 pub(super) struct ArtifactHandleJournalSinkV1 {
-    pub(super) sink: Box<dyn store::durable_group::DurableOwnedGroupJournalSinkV1>,
-    pub _lease: ArtifactHandleLease,
+    pub(super) sink: Option<Box<dyn store::durable_group::DurableOwnedGroupJournalSinkV1>>,
+    pub _lease: Option<ArtifactHandleLease>,
 }
 
 impl store::durable_group::DurableOwnedGroupJournalSinkV1 for ArtifactHandleJournalSinkV1 {
+    fn close_demand(&self, pin:&dyn std::any::Any)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+        let handle=pin.downcast_ref::<ArtifactHandle>().ok_or_else(||semio_framework_value::ValueError::invariant("journal sink requires its original live ArtifactHandle"))?;
+        let lease=self._lease.as_ref().ok_or_else(||semio_framework_value::ValueError::invariant("journal sink mount lease already returned"))?;
+        if !Arc::ptr_eq(&lease.handles,&handle._lease.handles)||!std::sync::Weak::ptr_eq(&lease.registry,&handle._lease.registry){return Err(semio_framework_value::ValueError::invariant("journal sink pin names another mount"));}
+        if lease.handles.load(std::sync::atomic::Ordering::Acquire)<2{return Err(semio_framework_value::ValueError::invariant("journal sink mount pin is not a live nonfinal alias"));}
+        if self.sink.is_some(){return store::durable_group::journal_sink_close_demand(&self.sink,handle.authority.journal_sink_transport_pin())}
+        Ok(semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of_val(&self._lease),release_bytes:lease.document.capacity(),depth:1,..Default::default()})
+    }
+    fn close_work(&self,pin:&dyn std::any::Any)->Result<u64,semio_framework_value::ValueError>{
+        self.close_demand(pin)?;
+        let handle=pin.downcast_ref::<ArtifactHandle>().expect("validated journal sink pin");
+        if self.sink.is_some(){return store::durable_group::journal_sink_close_work(&self.sink,handle.authority.journal_sink_transport_pin())}Ok(1)
+    }
+    fn close_retained(&mut self,pin:&dyn std::any::Any,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_framework_value::RetainedCloneProgress,semio_framework_value::ValueError>{
+        let demand=self.close_demand(pin)?;
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),demand){return Ok(Default::default())}
+        let handle=pin.downcast_ref::<ArtifactHandle>().expect("validated journal sink pin");
+        if self.sink.is_some(){return store::durable_group::close_journal_sink_owner(&mut self.sink,handle.authority.journal_sink_transport_pin(),effect).map(|step|step.progress())}
+        if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(Default::default())}
+        drop(self._lease.take());
+        Ok(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()})
+    }
+    fn close_is_empty(&self)->bool{self.sink.is_none()&&self._lease.is_none()}
+    fn birth_demand(&self, digest:&str)->Result<store::durable_group::DurableJournalBirthDemandV1,semio_framework_value::ValueError>{self.sink.as_ref().ok_or_else(||semio_framework_value::ValueError::invariant("journal sink already closed"))?.birth_demand(digest)}
+    fn birth_work(&self)->Result<u64,semio_framework_value::ValueError>{self.sink.as_ref().ok_or_else(||semio_framework_value::ValueError::invariant("journal sink already closed"))?.birth_work()}
+    fn begin_commit_retained(&mut self, pack:&mut Option<Vec<u8>>,digest:&str,output:&mut Option<Box<dyn store::durable_group::DurableOwnedGroupJournalCommitV1>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_framework_value::RetainedCloneProgress,semio_framework_value::ValueError>{self.sink.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("journal sink already closed"))?.begin_commit_retained(pack,digest,output,effect)}
+    fn transport_pin(&self)->Option<&dyn std::any::Any>{self.sink.as_ref()?.transport_pin()}
     fn begin_commit(&mut self, decision_pack: Vec<u8>, decision_sha256: String) -> Box<dyn store::durable_group::DurableOwnedGroupJournalCommitV1> {
-        self.sink.begin_commit(decision_pack, decision_sha256)
+        self.sink.as_mut().expect("live journal sink").begin_commit(decision_pack, decision_sha256)
     }
 }

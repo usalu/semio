@@ -3,10 +3,11 @@ import Ajv from "ajv";
 import {execFileSync} from "node:child_process";
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join,resolve} from "node:path";
+import {join,posix,resolve,win32} from "node:path";
 import {createRequire} from "node:module";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {frameworkOsEngineBindingsV1} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import {engineWasmProducerScriptV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🟦️.ts";
 import fixture from "../🧫️fixtures/🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
 const require=createRequire(import.meta.url),workspace=resolve(import.meta.dir,"../../../../../../../../..");
@@ -46,7 +47,18 @@ test("the real cad playground row declares both browser engines and reaches thei
  const preparation=[...(row.engines as string[])].map(engine=>names.get(engine.slice(2))+":wasm");
  expect(preparation).toEqual(["@semio-tech/s-spatial-kernel-semio-session-rs:wasm","@semio-tech/s-cad-composition-rs:wasm"]);
  for(const id of preparation)expect(real.has(id),id).toBe(true);
- expect(row.engines.map((engine:string)=>frameworkOsEngineBindingsV1(engine.slice(2))!.files[0])).toEqual(["semio_session.js","cad_geometry.js"]);
+ const engines = row.engines as string[];
+ const bindings = engines.map(engine => frameworkOsEngineBindingsV1(engine.slice(2))!);
+ expect(bindings.map(binding => binding.files[0])).toEqual(["semio_session.js","cad_geometry.js"]);
+ for (const [paths, root] of [[posix, "/semio"], [win32, "C:\\semio"]] as const) {
+   const nativeOwners = engines.map(engine => paths.relative(root, paths.resolve(root, engine)));
+   expect(nativeOwners.map(owner => frameworkOsEngineBindingsV1(owner))).toEqual(bindings);
+   for (const owner of nativeOwners) {
+     const {sourceOwner} = frameworkOsEngineBindingsV1(owner)!;
+     const project = JSON.parse(readFileSync(join(workspace, sourceOwner, "📋️project.json"), "utf8"));
+     expect(engineWasmProducerScriptV1(project, sourceOwner)).toBe(posix.join(sourceOwner, "../../🏗️build/📜️script.ts"));
+   }
+ }
  const hub=JSON.parse(readFileSync(join(workspace,"🌎️hub/📇️catalog/🔣️.json"),"utf8")),published=JSON.parse(readFileSync(join(workspace,"✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🔣️.json"),"utf8"));
  expect([...published.contributions,hub].some((owner:{packageRoots:string[]})=>owner.packageRoots.some(root=>path.startsWith(root+"/")))).toBe(true);
  expect(real.has("@semio-tech/s-dev-composition:generate")).toBe(true);

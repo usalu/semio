@@ -72,7 +72,7 @@ impl DatabaseCapabilityOpenWork {
     }
 }
 
-pub(super) struct DatabaseCapabilityOpenState {
+pub struct DatabaseCapabilityOpenState {
     pub pool: Arc<WorkerPool>,
     pub _pool_use: Arc<WorkerPoolUse>,
     pub slot: usize,

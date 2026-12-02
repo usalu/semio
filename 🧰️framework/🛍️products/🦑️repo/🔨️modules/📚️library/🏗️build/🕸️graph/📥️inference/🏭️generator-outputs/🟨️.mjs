@@ -1,5 +1,6 @@
 /** 🏭️ Couples generator contracts, their output roots and verifying targets to Build producers. */
 import { resolve } from "node:path";
+import { selectGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
 
 /** 🏷️ Names this component as its roster entry does. */
 export const component = "generator-outputs";
@@ -23,8 +24,7 @@ export function generatorContractInputs(contract) {
 /** 🧬️ Assigns each output to its physical Build producer while retaining the generator's complete entry point. */
 export function generatorOutputOwners(contracts, root, project, targets) {
   const outputs = new Map();
-  for (const contract of Object.values(contracts)) {
-    if (contract.ownership !== "owned") continue;
+  for (const contract of selectGeneratorContractsV1(contracts, "outputs-owned-by", root)) {
     if (contract.ownerPath === root) outputs.set(contract.target, outputs.get(contract.target) ?? []);
     for (const output of contract.outputRoots) {
       const owner = output.producer ?? contract;

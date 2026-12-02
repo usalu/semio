@@ -54,7 +54,8 @@ export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:
    return;
   }
   if(world.facts!==undefined&&await awaitBrokerHeadroomV1(world.environment,world.facts,{maximumWaitMilliseconds:bounds.headroomMaximumWaitMilliseconds,pauseMilliseconds:bounds.headroomPauseMilliseconds})==="timeout"){
-   timedOut="headroom";say("headroomTimeout",{bound:Math.round(bounds.headroomMaximumWaitMilliseconds/1000)});world.event(0,"headroom: the broker did not admit the unit in time, taking the slot");
+   timedOut="headroom";say("headroomTimeout",{bound:Math.round(bounds.headroomMaximumWaitMilliseconds/1000)});world.event(Date.now()-started,"headroom: waiting for broker admission without the compile slot");
+   return;
   }
   slot=tryAcquireSlotV1(world.root,world.slots);
   if(slot===undefined)try{slot=await acquireSlotV1(world.root,world.slots,{since:world.since,maximumWaitMilliseconds:bounds.slotMaximumWaitMilliseconds,...world.signal?{signal:world.signal}:{},onWait:waited=>world.event(waited)});}

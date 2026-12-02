@@ -1,5 +1,5 @@
 import{afterAll,expect,test}from"bun:test";
-import{mkdtempSync,rmSync}from"node:fs";
+import{mkdtempSync,readFileSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{spawnSync}from"node:child_process";
@@ -7,7 +7,7 @@ import{READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyRe
 import{readyForegroundBusyV1}from"../../🌲️process-tree/🟦️.ts";
 import{readyWorkerLivenessV1,readySidecarSilenceV1}from"../../💔️silence/🟦️.ts";
 
-/** 🔄️ Contract: Ready is a state per stage input digest. A landing that touches no stage input changes no digest; one that touches a stage input refreshes only the stages that declare it, in the background, while the worker keeps saying ready (`refreshing`); only a failed re-verification leaves Ready.
+/** 🔄️ Contract: Ready is a state per stage input digest. A landing that touches no stage input changes no digest; one that touches a stage input refreshes only the stages that declare it, in the background, while the worker keeps saying ready (`refreshing`); a failing re-verification keeps it ready on the generation it still serves (refusal visible, back-off applies); only evidence about the machine itself or evidence older than a day leaves Ready.
  * @see ../../🟦️.ts */
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`refresh-${label}-`));scratch.push(path);return path;};
@@ -31,6 +31,8 @@ test("the stages to refresh equal an independent Python implementation on a grid
  rows.forEach((row,index)=>expect(readyRefreshV1({stages:row.stages.map(([name,digest])=>({name,digest})),done:row.done,doneMs:row.doneMs,now:row.now,marker:row.marker,repo:row.repo,readyMs:row.readyMs,failure:row.failure}),JSON.stringify(row)).toEqual(expected[index]));
  expect(expected.some(row=>row===null)&&expected.some(row=>row!==null)).toBe(true);
  expect(rows.some((row,index)=>row.failure?.code==="stage-timeout"&&expected[index]!==null)).toBe(true);
+ expect(rows.some((row,index)=>row.failure?.code==="stage-failed"&&expected[index]!==null)).toBe(true);
+ expect(rows.every((row,index)=>row.failure?.code!=="tooling-compiler"||expected[index]===null)).toBe(true);
 });
 
 test("law: a landing touching unrelated files keeps every stage digest, one touching a stage input changes exactly the stages that declare it, equal to an independent Python digest",()=>{
@@ -95,16 +97,37 @@ test("a landing on no stage input changes nothing: no stage, ready, not refreshi
  expect(w.store.calls).toEqual([]);expect(w.last().ready).toBe(true);expect(w.last().refreshing).toBe(false);
 });
 
-test("a re-verification that fails leaves Ready: backoff, not ready, failure recorded, readyMs kept",async()=>{
+test("a re-verification that fails keeps the worker ready on its current generation: the failure stays visible, the retry back-off applies, readyMs is kept",async()=>{
  const path=landingOn("tools"),before=digestsOf(hashesOf({}));
  const w=world({state:readyState(before),landing:{[path]:"2".repeat(64)},outcomes:[{exit:1}]});
  await runReadyV1(w.ports,w.controller.signal);
  expect(w.store.calls).toEqual(["tools"]);
- expect(w.store.state.failure?.stage).toBe("tools");expect(w.store.state.readyMs).toBe(5);
- const last=w.last();expect(last.state).toBe("backoff");expect(last.ready).toBe(false);expect(last.refreshing).toBe(false);
+ expect(w.store.state.failure?.stage).toBe("tools");expect(w.store.state.failure?.code).toBe("stage-failed");expect(w.store.state.readyMs).toBe(5);
+ expect(w.updates.some(update=>update.ready===false)).toBe(false);
+ const last=w.last();expect([last.state,last.ready,last.refreshing,last.stage,last.refusal?.code]).toEqual(["ready",true,true,"tools","stage-failed"]);
+ expect(last.refusal?.en).not.toBe(last.refusal?.de);expect(last.nextAttemptMs).toBe(w.store.state.failure!.nextAttemptMs);
 });
 
-test("a supervisor that adopts a running refresh keeps the worker ready and refreshing, and only a failed re-verification clears Ready",async()=>{
+test("a refresh that fails again and again never flaps: ready in every status write until the stage passes, then plain ready",async()=>{
+ const path=landingOn("tools"),before=digestsOf(hashesOf({}));
+ const w=world({state:readyState(before),landing:{[path]:"2".repeat(64)},outcomes:[{exit:1},{exit:1},{exit:1},{exit:0}]});
+ const ports={...w.ports,sleep:async(milliseconds:number,signal:AbortSignal)=>{w.store.now+=milliseconds;if(w.store.state.stages.tools?.digest===w.after.stages.find(row=>row.name==="tools")!.digest&&w.store.state.failure===null||signal.aborted)w.controller.abort();await new Promise<void>(done=>setTimeout(done,2));}};
+ await runReadyV1(ports,w.controller.signal);
+ expect(w.store.calls).toEqual(["tools","tools","tools","tools"]);
+ expect(w.updates.filter(update=>update.ready!==undefined).every(update=>update.ready===true)).toBe(true);
+ expect(w.updates.some(update=>update.state==="backoff")).toBe(false);
+ expect(w.last().refreshing).toBe(false);expect(w.last().refusal).toBeNull();expect(w.store.state.failure).toBeNull();
+});
+
+test("a recorded failure that is evidence about the machine itself (wrong tooling compiler) still leaves Ready",async()=>{
+ const path=landingOn("tools"),before=digestsOf(hashesOf({}));
+ const state={...readyState(before),failure:{digest:"x",stage:"dependencies",attempts:1,exit:null,code:"tooling-compiler" as const,nextAttemptMs:1_000_000+60_000,atMs:1_000_000,tail:[]}};
+ const w=world({state,landing:{[path]:"2".repeat(64)}});
+ await runReadyV1(w.ports,w.controller.signal);
+ const during=w.store.seen[0]!;expect(during.state).toBe("running");expect(during.ready).toBe(false);expect(during.refreshing).toBeFalsy();
+});
+
+test("a supervisor that adopts a running refresh keeps the worker ready and refreshing, also when the re-verification fails",async()=>{
  const path=landingOn("workspace"),before=digestsOf(hashesOf({}));
  const w=world({state:readyState(before),landing:{[path]:"2".repeat(64)}});
  await runReadyV1({...w.ports,inflight:()=>"workspace"},w.controller.signal);
@@ -114,7 +137,7 @@ test("a supervisor that adopts a running refresh keeps the worker ready and refr
  expect(w.store.state.readyMs).toBeGreaterThanOrEqual(5);
  const failing=world({state:readyState(before),landing:{[path]:"2".repeat(64)},outcomes:[{exit:1}]});
  let adopted=true;await runReadyV1({...failing.ports,inflight:()=>{const now=adopted?"workspace":null;return failing.store.calls.length>0?(adopted=false,null):now;}},failing.controller.signal);
- expect(failing.last().ready).toBe(false);expect(failing.store.state.failure?.stage).toBe("workspace");
+ expect(failing.last().ready).toBe(true);expect(failing.last().refusal?.code).toBe("stage-failed");expect(failing.store.state.failure?.stage).toBe("workspace");expect(failing.updates.some(update=>update.ready===false)).toBe(false);
 });
 
 test("a worker that never was ready reports the stage as work, not as ready",async()=>{
@@ -146,4 +169,26 @@ test("old evidence is no evidence: a stale stage last verified more than a day a
  const state=readyState(before),{workspace:_gone,...rest}=state.stages,fresh=world({state:{...state,stages:rest},landing:{}});
  await runReadyV1(fresh.ports,fresh.controller.signal);
  expect(fresh.store.seen[0]!.ready).toBe(false);expect(fresh.store.seen[0]!.refreshing).toBeFalsy();
+});
+
+type Captured=Readonly<{origin:string;ready:boolean;stage:string|null;readyMs:number|null;runs:readonly Readonly<{stage:string;outcome:string;endedMs:number;digest:string}>[]}>;
+const captured=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures","🔣️.json"),"utf8")) as Readonly<{capturedMs:number;origins:readonly Captured[]}>;
+const codeOfOutcome:Record<string,string>={"stage-failed":"stage-failed",stalled:"stage-stall-exhausted","stage-timeout":"stage-timeout",interrupted:"interrupted"};
+const replayRow=(row:Captured)=>{
+ const stage=row.stage,last=row.runs.at(-1),ok=row.runs.filter(run=>run.stage===stage&&run.outcome==="ok").at(-1);
+ const stages:[string,string][]=names.map((name,index)=>[name,`d${index}`]);
+ const done=Object.fromEntries(stages.map(([name,digest])=>[name,name===stage?"old":digest])),doneMs=Object.fromEntries(stages.map(([name])=>[name,name===stage&&ok!==undefined?ok.endedMs:captured.capturedMs]));
+ if(ok===undefined&&stage!==null)delete (done as Record<string,string>)[stage];
+ const failure=last!==undefined&&last.outcome!=="ok"&&codeOfOutcome[last.outcome]!==undefined?{code:codeOfOutcome[last.outcome]!}:null;
+ return{stages,done,doneMs,now:captured.capturedMs,maximum:P.refreshMaximumAgeMilliseconds,marker:true,repo:true,readyMs:row.readyMs,failure};
+};
+
+test("captured fleet 2026-11-30 17:53: a landing stream changed the workspace digest once, not per landing, and a failed refresh no longer takes a verified worker out of Ready (equal to the Python oracle)",()=>{
+ for(const row of captured.origins)expect(new Set(row.runs.filter(run=>run.stage==="workspace"&&run.endedMs>captured.capturedMs-14*3600_000).map(run=>run.digest)).size,row.origin).toBeLessThanOrEqual(2);
+ const rows=captured.origins.filter(row=>row.stage!==null).map(replayRow),expected=oracle("refresh",rows) as (string[]|null)[];
+ const got=rows.map(row=>readyRefreshV1({stages:row.stages.map(([name,digest])=>({name,digest})),done:row.done,doneMs:row.doneMs,now:row.now,marker:row.marker,repo:row.repo,readyMs:row.readyMs,failure:row.failure}));
+ expect(got).toEqual(expected);
+ const failing=captured.origins.filter(row=>row.stage!==null&&row.runs.at(-1)?.outcome==="stage-failed"&&row.runs.some(run=>run.stage===row.stage&&run.outcome==="ok"&&captured.capturedMs-run.endedMs<=P.refreshMaximumAgeMilliseconds)&&row.readyMs!==null);
+ expect(failing.length).toBeGreaterThanOrEqual(3);
+ for(const row of failing)expect(got[captured.origins.filter(candidate=>candidate.stage!==null).indexOf(row)],row.origin).toEqual([row.stage!]);
 });

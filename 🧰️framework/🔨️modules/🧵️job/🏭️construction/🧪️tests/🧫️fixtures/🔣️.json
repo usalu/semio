@@ -212,5 +212,6 @@
     "failedItems": 0,
     "successItems": 1,
     "value": 7
-  }
+  },
+  "deadlineResume": { "firstRead": 0, "lastRead": 160, "value": 7, "constructorCalls": 1 }
 }

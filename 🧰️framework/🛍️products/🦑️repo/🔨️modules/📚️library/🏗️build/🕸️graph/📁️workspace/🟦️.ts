@@ -14,6 +14,7 @@ import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {checkScriptInvocation,advanceScriptInvocation,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {graphStringInternerV1} from "../../🧠️memory/🟨️.mjs";
+import type {PackedRowListV1} from "../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import {GRAPH_LIMITS_V1,graphDeclarationV1,exactSourceReadPolicyV1} from "../🔐️authority/🟦️.ts";
 import {readClosureLeafV1} from "../🩹️closure-repair/🟨️.mjs";
 import {inventoryDirectoriesV1,expandedClosuresV1,rememberExpandedClosureV1} from "../🕊️release/🟦️.ts";
@@ -145,4 +146,4 @@ export async function buildGraphMembershipV1(root:string,files:string[],invocati
 
 
 /** 🚪️ Admits content-aware observations through the same owned inference mechanism. */
-export async function buildGraphSourceFactsHoldV1(observations:readonly unknown[],invocation?:ScriptInvocation,onStale?:(row:{kind:string;path:string;fact:unknown})=>void,onVerified?:(rows:number)=>void,withinRound=false,exhaustive=false,clean?:Parameters<typeof observationV1.observationsHold>[8]):Promise<boolean>{return withinRound?observationV1.observationsHoldWithinRoundV1(observations,64,invocation?.control.signal,onStale,onVerified,clean):observationV1.observationsHold(observations,64,new Set(),new Set(),invocation?.control.signal,onStale,onVerified,exhaustive,clean);}
+export async function buildGraphSourceFactsHoldV1(observations:readonly unknown[]|PackedRowListV1,invocation?:ScriptInvocation,onStale?:(row:{kind:string;path:string;fact:unknown})=>void,onVerified?:(rows:number)=>void,withinRound=false,exhaustive=false,clean?:Parameters<typeof observationV1.observationsHold>[8]):Promise<boolean>{return withinRound?observationV1.observationsHoldWithinRoundV1(observations,64,invocation?.control.signal,onStale,onVerified,clean):observationV1.observationsHold(observations,64,new Set(),new Set(),invocation?.control.signal,onStale,onVerified,exhaustive,clean);}

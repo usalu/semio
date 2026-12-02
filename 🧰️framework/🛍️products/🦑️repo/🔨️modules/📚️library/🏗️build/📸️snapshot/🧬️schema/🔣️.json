@@ -26,7 +26,10 @@
         "excludedSegments",
         "capture",
         "storage",
-        "incremental"
+        "incremental",
+        "defaultMode",
+        "ownWrites",
+        "ledger"
       ],
       "properties": {
         "version": {
@@ -46,7 +49,8 @@
             "liveRoot",
             "receipt",
             "mode",
-            "agent"
+            "agent",
+            "used"
           ],
           "properties": {
             "marker": {
@@ -62,6 +66,9 @@
               "type": "string"
             },
             "agent": {
+              "type": "string"
+            },
+            "used": {
               "type": "string"
             }
           }
@@ -153,7 +160,7 @@
           "additionalProperties": false,
           "required": [
             "lane",
-            "fullVerifyMinutes",
+            "fullVerifySeconds",
             "maximumRounds",
             "changelogKeep",
             "fullChangelogThreshold",
@@ -164,7 +171,7 @@
             "lane": {
               "type": "string"
             },
-            "fullVerifyMinutes": {
+            "fullVerifySeconds": {
               "type": "integer",
               "minimum": 1
             },
@@ -187,6 +194,62 @@
             "pendingSeconds": {
               "type": "integer",
               "minimum": 1
+            }
+          }
+        },
+        "defaultMode": {
+          "enum": [
+            "on",
+            "digest"
+          ]
+        },
+        "ownWrites": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "names",
+            "maximumBytes"
+          ],
+          "properties": {
+            "names": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$"
+              }
+            },
+            "maximumBytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "ledger": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "keep",
+            "firstExamples",
+            "exitJudgeMinimumSeconds"
+          ],
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "keep": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "firstExamples": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "exitJudgeMinimumSeconds": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         }
@@ -269,6 +332,123 @@
         },
         "pending": {
           "type": "integer",
+          "minimum": 0
+        },
+        "tool": {
+          "$ref": "#/definitions/Tool"
+        }
+      }
+    },
+    "Tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry",
+        "sha256",
+        "runtime"
+      ],
+      "properties": {
+        "entry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "runtime": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Used": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "paths"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\\\]+$"
+          }
+        }
+      }
+    },
+    "Verdict": {
+      "enum": [
+        "valid",
+        "void"
+      ]
+    },
+    "LedgerRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "command",
+        "digest",
+        "verdict",
+        "used",
+        "changed",
+        "adopted",
+        "conflicts",
+        "seconds"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "command": {
+          "type": "string"
+        },
+        "digest": {
+          "$ref": "#/definitions/Digest"
+        },
+        "tool": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "verdict": {
+          "$ref": "#/definitions/Verdict"
+        },
+        "used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "adopted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "conflicts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seconds": {
+          "type": "number",
           "minimum": 0
         }
       }

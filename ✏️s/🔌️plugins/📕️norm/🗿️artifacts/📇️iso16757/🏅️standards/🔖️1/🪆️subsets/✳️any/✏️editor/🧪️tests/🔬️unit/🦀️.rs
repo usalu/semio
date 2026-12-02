@@ -92,13 +92,13 @@ fn retained_command_dispositions_match_the_language_neutral_oracle() {
     let mut classified = 0usize;
     for window in definition.window_kinds.iter() {
         let dispatchable = semio_framework::window_kind_actions(&definition, window);
-        for id in semio_s_plugin_norm_app_surface::NORM_RETAINED_TOOL_IDS {
+        for id in semio_s_plugin_norm_app_surface::NORM_EDITOR_ACTION_IDS {
             let action = dispatchable.iter().find(|action| action.id == *id).unwrap_or_else(|| panic!("window {} must dispatch {id}", window.id));
             assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
             classified += 1;
         }
     }
-    assert_eq!(classified, definition.window_kinds.len() * semio_s_plugin_norm_app_surface::NORM_RETAINED_TOOL_IDS.len());
+    assert_eq!(classified, definition.window_kinds.len() * semio_s_plugin_norm_app_surface::NORM_EDITOR_ACTION_IDS.len());
     for id in semio_s_plugin_norm_app_surface::NORM_EDITOR_COMMAND_IDS {
         let command = definition.commands.iter().find(|command| command.id == *id).unwrap_or_else(|| panic!("the app must declare the command {id}"));
         assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
@@ -160,7 +160,7 @@ async fn optional_field_rows_keep_their_pre_migration_bytes() {
 async fn the_manifest_stitches_every_taxonomy_node() {
     let definition = create_iso16757_app();
     assert_eq!(definition.modes.len(), 1);
-    assert_eq!(definition.window_kinds.len(), 2);
+    assert_eq!(definition.window_kinds.len(), 5);
     for body_key in [document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION] {
         assert!(definition.panel_tabs.iter().any(|tab| tab.body_key.as_deref() == Some(body_key)), "panel tab {body_key} is stitched into the manifest");
     }

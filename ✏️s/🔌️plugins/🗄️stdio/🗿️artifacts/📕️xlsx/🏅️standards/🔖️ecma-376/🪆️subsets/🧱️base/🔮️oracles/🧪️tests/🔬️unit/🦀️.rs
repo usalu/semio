@@ -38,6 +38,34 @@ fn fixture_bytes() -> Vec<u8> {
 }
 
 #[test]
+fn array_dispatch_matches_independent_grid_witnesses_and_inverse() {
+    let before = include_bytes!("../../../🧪️tests/🧫️fixtures/🧮️array-formulas/before.xlsx");
+    let invalidated = include_bytes!("../../../🧪️tests/🧫️fixtures/🧮️array-formulas/invalidated.xlsx");
+    let replaced = include_bytes!("../../../🧪️tests/🧫️fixtures/🧮️array-formulas/whole-scalar-replace.xlsx");
+    let mut worksheet = address(&[3.0], "0");
+    if let Json::Object(fields) = &mut worksheet {
+        fields.iter_mut().find(|(key, _)| key == "localName").unwrap().1 = Json::String("sheetData".into());
+    }
+    let values = (2..=4).map(|row| Json::Object(vec![
+        ("row".into(), Json::Number(row as f64)), ("column".into(), Json::Number(1.0)),
+        ("value".into(), Json::Object(vec![("kind".into(), Json::String("number".into())), ("value".into(), Json::Number((row - 1) as f64 * 10.0))])),
+    ])).collect();
+    let replacement = spec("replace-array-cells", Json::Object(vec![
+        ("worksheet".into(), worksheet), ("firstRow".into(), Json::Number(2.0)), ("firstCol".into(), Json::Number(1.0)),
+        ("lastRow".into(), Json::Number(4.0)), ("lastCol".into(), Json::Number(1.0)), ("cells".into(), Json::Array(values)),
+    ]));
+    let update = spec("update-array-formula", Json::Object(vec![("address".into(), address(&[3.0, 0.0, 1.0], "0")), ("formula".into(), Json::Null)]));
+    for (forward, expected) in [(replacement, &replaced[..]), (update, &invalidated[..])] {
+        let output = oracle_apply_mutation(before, &forward).unwrap();
+        assert_eq!(read_workbook_grid(&output).unwrap(), read_workbook_grid(expected).unwrap());
+        let restored = oracle_apply_inverse(before, &output, &forward).unwrap();
+        assert_eq!(read_workbook_grid(&restored).unwrap(), read_workbook_grid(before).unwrap());
+    }
+    let wrong_anchor = spec("update-array-formula", Json::Object(vec![("address".into(), address(&[3.0, 1.0, 1.0], "0"))]));
+    assert!(oracle_apply_mutation(before, &wrong_anchor).is_err());
+}
+
+#[test]
 fn insert_and_remove_sheet_are_real_transformations() {
     let input = fixture_bytes();
     let inserted = oracle_apply_mutation(&input, &spec("insert-sheet", sheet("New", vec![cell(1.0, 0.0, inline("fresh"))]))).unwrap();
@@ -56,6 +84,24 @@ fn rename_sheet_changes_only_the_name() {
     let grid = read_workbook_grid(&renamed).unwrap();
     assert_eq!(grid[0].0, "Renamed");
     assert_eq!(grid[0].1.len(), 3);
+}
+
+#[test]
+fn move_sheet_reorders_the_sheets_through_the_grid_and_is_undone() {
+    let name = |text: &str| ("name".to_string(), Json::String(text.to_string()));
+    let at = |index: f64| ("index".to_string(), Json::Number(index));
+    let cells = |text: &str| vec![(0, 0, GridValue::Text(text.to_string()))];
+    let input = write_workbook_grid(&[("One".to_string(), cells("1")), ("Two".to_string(), cells("2")), ("Three".to_string(), cells("3"))]).unwrap();
+    let names = |bytes: &[u8]| read_workbook_grid(bytes).unwrap().into_iter().map(|(sheet, _)| sheet).collect::<Vec<_>>();
+    for (sheet, index, expected) in [("One", 2.0, ["Two", "Three", "One"]), ("Three", 0.0, ["Three", "One", "Two"]), ("Two", 0.0, ["Two", "One", "Three"]), ("Two", 1.0, ["One", "Two", "Three"])] {
+        let forward = spec("move-sheet", Json::Object(vec![name(sheet), at(index)]));
+        let moved = oracle_apply_mutation(&input, &forward).unwrap();
+        assert_eq!(names(&moved), expected, "{sheet} to {index}");
+        assert_eq!(read_workbook_grid(&moved).unwrap().iter().map(|(_, cells)| cells.len()).sum::<usize>(), 3, "every sheet keeps its cells");
+        assert_eq!(names(&oracle_apply_inverse(&input, &moved, &forward).unwrap()), ["One", "Two", "Three"], "the reference undoes {sheet} to {index}");
+    }
+    assert!(oracle_apply_mutation(&input, &spec("move-sheet", Json::Object(vec![name("One"), at(3.0)]))).is_err(), "a position past the last sheet is refused");
+    assert!(oracle_apply_mutation(&input, &spec("move-sheet", Json::Object(vec![name("Missing"), at(0.0)]))).is_err(), "an unknown sheet is refused");
 }
 
 #[test]

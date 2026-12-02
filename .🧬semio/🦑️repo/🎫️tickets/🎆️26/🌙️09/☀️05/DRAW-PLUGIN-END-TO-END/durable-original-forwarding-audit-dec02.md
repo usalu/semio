@@ -1,0 +1,5 @@
+# Durable Encoding Original Forwarding Audit
+
+The serial retry log predates the current shared sources. The durable-group allocation failure now uses `semio_framework_value::retirement::__control::NativeAllocationFailure`. The receiving crate now exposes `NativeEncodingReceiverWork::with_original_work` and `NativeEncodingReceiverConstruction::with_original_loan`, each refusing the borrow while its corresponding receiver-owned action or proof is live. The encoder now exposes `NativeEncodeControl::with_original_work`, which binds the same original work recipient and state and restores the state on return or unwind.
+
+The durable-group nests these loans around `with_construction_recipient` and records whether the original work or construction loan still has live actions. This retains the original authority; a live action is not evidence of settlement and must remain owned for recovery. The source and signature inspection does not prove compilation or subsequent behavior. A fresh managed compile and relevant tests remain necessary.

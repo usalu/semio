@@ -1,0 +1,16 @@
+{
+  "schema": "semio.hub.io-matrix-route/v1",
+  "cases": [
+    { "args": ["--local-hub"], "result": "local-hub" },
+    { "args": ["--serve", "http://127.0.0.1:6073"], "result": "serve" },
+    { "args": ["--serve", "http://127.0.0.1:6073", "--hub", "http://127.0.0.1:8787"], "result": "serve" },
+    { "args": [], "result": "invalid" },
+    { "args": ["--serve", "--local-hub"], "result": "invalid" },
+    { "args": ["--local-hub", "--hub", "http://127.0.0.1:8787"], "result": "invalid" }
+  ],
+  "hostedXlsx": {
+    "choice": { "kindId": "s.stdio.xlsx", "dialect": { "artifactKind": "s.stdio.xlsx", "standard": "ecma-376", "subset": "*" } },
+    "programs": [{ "pluginId": "stdio-office", "appId": "s.stdio.xlsx@ecma-376/*#editor" }],
+    "key": "stdio-office/xlsx"
+  }
+}

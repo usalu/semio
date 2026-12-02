@@ -6,7 +6,7 @@
   "selections": ["full"],
   "apps": [
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 8,
       "variant": "TxtEditor",
       "role": "editor",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 9,
       "variant": "TxtViewer",
       "role": "viewer",
@@ -34,7 +34,7 @@
   "symbolPackages": [],
   "playgrounds": [
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "variant": "stdio-txt",
       "app": "s.stdio.txt@utf-8/*#editor",
       "aliases": [

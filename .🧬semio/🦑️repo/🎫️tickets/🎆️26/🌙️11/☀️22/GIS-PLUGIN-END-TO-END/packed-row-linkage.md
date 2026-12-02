@@ -1,0 +1,5 @@
+# Packed Row Linkage
+
+The failing worker's import of `createPackedRowListBuilderV1` in `🕸️graph/📥️load/🧠️admission-memo/🟦️.ts` was initially absent from both `🧠️memory/🗜️packed-rows/🟨️.mjs` and its declaration. During this check a peer restored the live builder and indexed row view, including `.at`; no production file was edited in this investigation. The live builder collects store IDs in a growing typed array and returns the shared packed list view.
+
+The new neutral JSON fixture and SQLite-backed test at `🧠️memory/🗜️packed-rows/🧪️tests/🌊️builder` import the named symbol directly and check streaming order, duplicate identities, indexed lookup and equivalence to the array path. `repo tools exec --light bun -- test` for that file passed one test and six assertions. The existing actual `🕸️graph/📥️load/🧠️admission-memo/🧪️tests/🟦️.ts` passed 14 tests and 50,860 assertions, including streamed reading and indexed owner observations. No full build or Playground process was started; this proves current module linkage and focused consumer behavior, not an end-to-end launcher run.

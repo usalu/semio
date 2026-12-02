@@ -1,0 +1,16 @@
+{
+ "description": "Store reads of the open that never return: the open must still return within the deadline, say which step stalled and leave that step to the catch-up. `match` is a suffix of a path below the store root.",
+ "deadlineMilliseconds": 150,
+ "limitMilliseconds": 3000,
+ "stalls": [
+  {"step": "staging", "match": "/v1/tmp", "reason": "open-stalled:staging"},
+  {"step": "home", "match": "/home.json", "reason": "open-stalled:home"},
+  {"step": "head", "match": "/head.json", "reason": "open-stalled:head"}
+ ],
+ "deadline": [
+  {"name": "returns the value", "work": "value", "milliseconds": 1000, "expect": "value"},
+  {"name": "never returns", "work": "never", "milliseconds": 50, "expect": "StoreStalledV1"},
+  {"name": "aborted first", "work": "never", "milliseconds": 100000, "abort": true, "expect": "abort"},
+  {"name": "no deadline, aborted later", "work": "never", "milliseconds": null, "abort": true, "expect": "abort"}
+ ]
+}

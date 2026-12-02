@@ -185,3 +185,39 @@ fn the_house_free_system_displacements_match_scipy_spsolve() {
         assert!((displacement[index] - expected).abs() <= tolerance, "displacement {index}: {} against SciPy {expected}", displacement[index]);
     }
 }
+
+/// 🧪️ A demo with no restrained degrees of freedom must report numerical nonconvergence within the interactive solve budget.
+#[test]
+fn unrestrained_demo_reports_pcg_nonconvergence() {
+    let demo = Doc::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::fem3d_demo_snapshot().expect("demo"));
+    let mut value = demo.to_reference();
+    for support in &mut value.supports { support.fixed.clear(); }
+    let doc = Doc::new(Fem3dSnapshot::from_reference(value).expect("unsupported demo"));
+    let (terminal, turns, stages, failure) = settle(doc, Fem3dResultRequest::default(), 2_000);
+    let expected = format!("{:?}", b"fem3d.numerical-pcg-unconverged".to_vec());
+    assert!(!terminal && failure.as_ref().is_some_and(|fault| fault.contains(&expected)), "unsupported demo must report numerical nonconvergence in {turns} turns: {stages:?}, {failure:?}");
+}
+
+/// 🧪️ An unsupported static demo reports its missing restraints before meshing or solving.
+#[test]
+fn unsupported_static_demo_reports_missing_restraints() {
+    let demo = Doc::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::fem3d_demo_snapshot().expect("demo"));
+    let mut value = demo.to_reference();
+    value.supports.clear();
+    let doc = Doc::new(Fem3dSnapshot::from_reference(value).expect("unsupported demo"));
+    let (terminal, turns, stages, failure) = settle(doc, Fem3dResultRequest::default(), 2_000);
+    let expected = format!("{:?}", b"fem3d.numerical-unrestrained".to_vec());
+    assert!(!terminal && failure.as_ref().is_some_and(|fault| fault.contains(&expected)) && !stages.contains_key("Pcg"), "unsupported static demo must fail before solving in {turns} turns: {stages:?}, {failure:?}");
+}
+/// 🎵️ A missing-support static guard does not refuse modal or buckling requests at admission.
+#[test]
+fn unsupported_eigen_requests_pass_static_restraint_guard() {
+    for request in [Fem3dResultRequest { mode: Some(0), ..Default::default() }, Fem3dResultRequest { buckling: Some(0), ..Default::default() }] {
+        let demo = Doc::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::fem3d_demo_snapshot().expect("demo"));
+        let mut value = demo.to_reference();
+        value.supports.clear();
+        let doc = Doc::new(Fem3dSnapshot::from_reference(value).expect("unsupported demo"));
+        let (_, _, stages, failure) = settle(doc, request, 1);
+        assert!(failure.is_none(), "eigen request was refused at admission: {stages:?}, {failure:?}");
+    }
+}

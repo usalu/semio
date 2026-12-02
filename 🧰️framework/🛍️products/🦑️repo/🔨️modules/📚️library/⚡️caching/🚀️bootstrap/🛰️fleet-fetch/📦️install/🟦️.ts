@@ -10,7 +10,7 @@ import {Writable} from "node:stream";
 import {pipeline} from "node:stream/promises";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {FLEET_FETCH_POLICY_V1 as policy,type FleetFetchContextV1} from "../🟦️.ts";
+import {FLEET_FETCH_POLICY_V1 as policy,fleetFetchSettleV1,type FleetFetchContextV1} from "../🟦️.ts";
 import {createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1} from "../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {captureFleetInstallHardlinksV1,fleetInstallPathFitsV1,planFleetInstallHardlinkRestoreV1,type FleetInstallHardlinkV1} from "./🔗️hardlinks/🟦️.ts";
 
@@ -84,6 +84,7 @@ const directoryOf=(context:FleetFetchContextV1,space?:string):string|undefined=>
 
 /** 📖️ Reads and validates the manifest of a key from the group store; `undefined` when absent or invalid. */
 export async function fleetInstallManifestV1(context:FleetFetchContextV1,key:string,space?:string):Promise<FleetInstallManifestV1|undefined>{
+ context=await fleetFetchSettleV1(context);
  const directory=directoryOf(context,space);if(directory===undefined||!KEY.test(key))return undefined;
  try{
   const facts=await stat(join(directory,key+policy.installManifestSuffix));if(!facts.isFile()||facts.size>65536)return undefined;
@@ -287,6 +288,7 @@ export const poolV1=async<T>(items:readonly T[],width:number,work:(item:T)=>Prom
 
 /** 📤️ Packs the roots of a complete installed generation into content-addressed unit blobs in the group store (one gzip tar per package, named by its own SHA-256, so a package that several generations share is stored once), then an index blob, then the signed manifest. Blobs are renamed into place before the index and the index before the manifest, so a reader that sees the manifest sees every blob. Units whose stat signature a previous publish of this machine packed are reused without reading them. Refuses a tree with a link that cannot move to another worktree or past the size bound; `false` leaves nothing referenced behind. */
 export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replace:boolean=false):Promise<boolean>{
+ request={...request,context:await fleetFetchSettleV1(request.context)};
  const {context}=request,directory=directoryOf(context,request.space),key=fleetInstallKeyV1(request.projectionSha256,request.runtime),installed=request.installed();
  if(directory===undefined||installed===undefined||context.root===undefined)return false;
  const lock=request.lock??await lockOf(request.directory,request.lockFile);
@@ -415,6 +417,7 @@ export async function extractFleetPackUnitsV1(directory:string,units:readonly Re
 
 /** 📥️ Restores the roots of an install state from the group store: verifies the manifest's signature, lockfile binding and index, extracts every unit blob (its SHA-256 is checked while it streams into `tar`, so a corrupt blob is never trusted), recreates links and empty directories, then proves the tree equals the publisher's per-file fingerprint and the installer's own shape. Any disagreement removes what was placed and answers `false`, which costs one real installation and never a wrong tree. */
 export async function fleetInstallRestoreV1(request:FleetInstallRequestV1,manifest?:FleetInstallManifestV1):Promise<boolean>{
+ request={...request,context:await fleetFetchSettleV1(request.context)};
  const {context}=request,directory=directoryOf(context,request.space),key=fleetInstallKeyV1(request.projectionSha256,request.runtime),found=manifest??await fleetInstallManifestV1(context,key,request.space);
  if(directory===undefined||!found||found.key!==key||found.projectionSha256!==request.projectionSha256||JSON.stringify(found.runtime)!==JSON.stringify(request.runtime))return false;
  if(new Set(found.roots).size!==found.roots.length||found.roots.some(root=>!fleetInstallPathFitsV1(request.directory,root)||!request.roots.includes(root)))return false;
@@ -502,6 +505,7 @@ const awaitStored=async(context:FleetFetchContextV1,key:string):Promise<string|u
 
 /** 🛎️ Restores the install state from the fleet when it is published, otherwise takes the fleet claim so that exactly one machine installs it while the others wait for the published archive; every failure of the claim route, the store or the wait degrades to a plain local installation. The caller installs when `restored` is false and then calls `publish`, always `release` at the end. */
 export async function fleetInstallAcquireV1(request:FleetInstallRequestV1):Promise<FleetInstallAcquisitionV1>{
+ request={...request,context:await fleetFetchSettleV1(request.context)};
  const {context}=request,none:FleetInstallAcquisitionV1={restored:false,publish:async()=>false,release:async()=>{}};
  if(directoryOf(context,request.space)===undefined)return none;
  const key=fleetInstallKeyV1(request.projectionSha256,request.runtime),owner=request.owner??`${hostname().replace(/[^A-Za-z0-9._-]/gu,"-")}:${process.pid}:${randomBytes(3).toString("hex")}`;

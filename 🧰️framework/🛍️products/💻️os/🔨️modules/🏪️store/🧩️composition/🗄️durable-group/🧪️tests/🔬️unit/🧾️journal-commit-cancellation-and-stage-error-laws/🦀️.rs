@@ -1,17 +1,59 @@
 /// 🧾️ Journal commit, cancellation and stage error laws: the owned three member bind, the private committed record, the group journal commit, the cancellation wait, the stage error and the uncertain journal error.
 
 #[semio_framework_async_macros::async_test]
+async fn pre_journal_cancellation_requires_original_physical_and_work_admission() {
+    let (mut parent, mut drawing, mut value) = owned_three_stores().await;
+    let mut coordinator = bound_three(&parent, &drawing, &value).begin_retained_commit().expect("original fixed-three coordinator");
+    let state = Arc::new(std::sync::Mutex::new(FakeJournalState::default()));
+    let mut sink = FakeJournalSink { resolution: FakeJournalResolution::Commit, state };
+    let grant = copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
+    let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant.retained_grant());
+    assert!(coordinator.cancel());
+    let short = semio_os_store_one_item::ArtifactStoreOneItemGrant { maximum_copy_bytes: 0, ..grant };
+    let denied = receiving.receive_with_work(|native| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, short, native)).unwrap();
+    assert_eq!(denied, DurableOwnedThreeStoreCommitAdvanceV1::Blocked);
+    assert_eq!(coordinator.phase(), DurableOwnedThreeStoreCommitPhaseV1::StagingParent);
+    let paid = receiving.receive_with_work(|native| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, native)).unwrap();
+    let DurableOwnedThreeStoreCommitAdvanceV1::DiagnosticProgress(phase, receipt) = paid else { panic!("funded cancellation must report its actual transition") };
+    assert_eq!(phase, DurableOwnedThreeStoreCommitPhaseV1::AbortingValue);
+    assert_eq!(receipt.retained_capacity_bytes, 0);
+    assert_eq!(receipt.released_bytes, 0);
+    assert!(receipt.copied_bytes > 0);
+    for _ in 0..4096 {
+        receiving.receive_with_work(|native| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, native)).unwrap();
+        if coordinator.terminal_is_empty() { break; }
+    }
+    assert!(coordinator.terminal_is_empty());
+    close_demo_artifact_store(&mut value);
+    close_demo_artifact_store(&mut drawing);
+    close_demo_artifact_store(&mut parent);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn durable_store_owned_three_member_bind_and_base_recovery_retain_exact_private_owners() {
     let (mut parent_store, mut drawing_store, mut value_store) = owned_three_stores().await;
     let bound = bound_three(&parent_store, &drawing_store, &value_store);
-    let decision = bound.decision.clone();
+    let decision = bound.decision().clone();
     assert!(decision.validate().is_ok());
+    let planner_pack = bound.decision_pack().expect("planner retains its exact final Pack");
+    assert_eq!(planner_pack, decision.encode_pack(), "the incremental planner emits the independently encoded decision");
+    let record = DurableOwnedGroupJournalRecordV1::admit(planner_pack.to_vec(), &decision.decision_sha256).expect("independent canonical admission accepts the planner's bytes");
+    assert_eq!(record.canonical_pack(), planner_pack);
+    assert_eq!(record.decision_sha256(), decision.decision_sha256);
+    assert_eq!(record.anchor_sha256(), decision.anchor_sha256);
+    assert_eq!(record.document(), &decision.anchor.parent);
+    assert_eq!(record.parent_edit_id(), bound.parent().prepared.edit().id);
+    assert_eq!(record.parent_post_revision(), decision.parent.post_revision);
+    assert!(DurableOwnedGroupJournalRecordV1::admit(planner_pack.to_vec(), &"0".repeat(64)).is_err());
+    let mut altered = planner_pack.to_vec();
+    altered[0] ^= 1;
+    assert!(DurableOwnedGroupJournalRecordV1::admit(altered, &decision.decision_sha256).is_err());
     assert_eq!(decision.parent.expected_revision, parent_store.content_revision_now());
     assert_eq!(decision.drawing.expected_revision, drawing_store.content_revision_now());
     assert_eq!(decision.value.expected_revision, value_store.content_revision_now());
-    assert_eq!(bound.parent.prepared.edit().mutation_meta[0].group_id.as_deref(), Some(decision.decision_sha256.as_str()));
-    assert_eq!(bound.drawing.prepared.edit().mutation_meta[0].group_id.as_deref(), Some(decision.decision_sha256.as_str()));
-    assert_eq!(bound.value.prepared.edit().mutation_meta[0].group_id.as_deref(), Some(decision.decision_sha256.as_str()));
+    assert_eq!(bound.parent().prepared.edit().mutation_meta[0].group_id.as_deref(), Some(decision.decision_sha256.as_str()));
+    assert_eq!(bound.drawing().prepared.edit().mutation_meta[0].group_id.as_deref(), Some(decision.decision_sha256.as_str()));
+    assert_eq!(bound.value().prepared.edit().mutation_meta[0].group_id.as_deref(), Some(decision.decision_sha256.as_str()));
     for member in [&decision.parent, &decision.drawing, &decision.value] {
         assert!(member.recovery_pack.starts_with(b"\x89SEM\r\n\x1a\n"));
         assert_eq!(member.recovery_pack_sha256, semio_framework_hash::sha256_hex(&member.recovery_pack));
@@ -20,10 +62,15 @@ async fn durable_store_owned_three_member_bind_and_base_recovery_retain_exact_pr
         DurableOwnedThreeStoreRecoveryV1::Apply(recovered) => recovered,
         DurableOwnedThreeStoreRecoveryV1::AlreadyApplied => panic!("base stores cannot report already applied"),
     };
-    for prepared in [&recovered.parent.prepared, &recovered.drawing.prepared, &recovered.value.prepared] {
+    for prepared in [&recovered.parent().prepared, &recovered.drawing().prepared, &recovered.value().prepared] {
         prepared.authority().validate_prepared(prepared).expect("recovery reconstructs a valid private Store seal");
         assert_eq!(prepared.edit().mutation_meta[0].group_id.as_deref(), Some(decision.decision_sha256.as_str()));
     }
+    let before = [&recovered.parent().prepared, &recovered.drawing().prepared, &recovered.value().prepared].map(|owner| owner.edit() as *const Edit<DemoMutation> as usize);
+    let (error, recovered) = recovered.begin_retained_commit().err().expect("a recovery owner without a planned Pack cannot begin a new commit");
+    assert_eq!(error, DurableOwnedGroupDecisionError::InvalidOutcome);
+    let after = [&recovered.parent().prepared, &recovered.drawing().prepared, &recovered.value().prepared].map(|owner| owner.edit() as *const Edit<DemoMutation> as usize);
+    assert_eq!(after, before, "commit refusal returns all exact recovery owners");
     let mut tampered = decision;
     tampered.value.recovery_pack[0] ^= 1;
     assert!(recover_decision_store_owned(&tampered, &parent_store, &drawing_store, &value_store).is_err());
@@ -38,7 +85,7 @@ async fn durable_store_owned_three_member_bind_and_base_recovery_retain_exact_pr
 async fn durable_store_private_committed_record_recovers_all_three_stores_without_reappending_journal() {
     let (parent, drawing, value) = owned_three_stores().await;
     let bound = bound_three(&parent, &drawing, &value);
-    let decision = bound.decision.clone();
+    let decision = bound.decision().clone();
     let record = DurableOwnedGroupJournalRecordV1::admit_canonical(decision.encode_pack()).expect("committed recovery record remains canonical");
     let receipt = DurableOwnedGroupJournalReceiptV1 { anchor_sha256: decision.anchor_sha256.clone(), decision_sha256: decision.decision_sha256.clone(), transaction_id: 71, segment_index: 5 };
     drop(bound);
@@ -190,8 +237,13 @@ async fn durable_store_group_journal_commit_flips_one_shared_root_then_adopts_ex
             assert_erased_snapshot_authority(&mut value, 13).await;
             observed_committed = true;
         }
-        if let DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck(receipt) = step {
-            assert!(coordinator.acknowledge(&receipt));
+        if let DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck = step {
+            let mut receipt = None;
+            let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant.retained_grant());
+            receiving.receive_with_work(|native| native.with_effect(grant.retained_grant(), 2, |_, effect| coordinator.take_acknowledgement_receipt_into(&mut receipt, effect))).unwrap().unwrap().unwrap().expect("funded original receipt");
+            let mut accepted = None;
+            receiving.receive_with_work(|native| native.with_effect(grant.retained_grant(), 1, |_, effect| coordinator.acknowledge_handoff_into(&mut receipt, &mut accepted, effect))).unwrap().unwrap().unwrap().expect("funded original acknowledgement");
+            assert!(receipt.is_none() && accepted.is_some());
         }
         if coordinator.terminal_is_empty() {
             break;
@@ -297,8 +349,13 @@ async fn durable_store_group_uncertain_journal_error_retries_same_owner_without_
     }
     for _ in 0..4096 {
         let step = receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, receiving)).expect("same journal owner retries");
-        if let DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck(receipt) = step {
-            assert!(coordinator.acknowledge(&receipt));
+        if let DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck = step {
+            let mut receipt = None;
+            let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant.retained_grant());
+            receiving.receive_with_work(|native| native.with_effect(grant.retained_grant(), 2, |_, effect| coordinator.take_acknowledgement_receipt_into(&mut receipt, effect))).unwrap().unwrap().unwrap().expect("funded original receipt");
+            let mut accepted = None;
+            receiving.receive_with_work(|native| native.with_effect(grant.retained_grant(), 1, |_, effect| coordinator.acknowledge_handoff_into(&mut receipt, &mut accepted, effect))).unwrap().unwrap().unwrap().expect("funded original acknowledgement");
+            assert!(receipt.is_none() && accepted.is_some());
         }
         if coordinator.terminal_is_empty() {
             break;

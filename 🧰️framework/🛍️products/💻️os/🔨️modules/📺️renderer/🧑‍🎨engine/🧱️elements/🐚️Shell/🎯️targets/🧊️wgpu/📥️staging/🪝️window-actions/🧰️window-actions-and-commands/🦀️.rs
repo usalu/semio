@@ -37,6 +37,11 @@ pub const FRAMEWORK_RESERVED_ACTION_IDS: [&str; 18] = [
     semio_framework::HOST_EVENT_ACTION_ID,
 ];
 
+/// 🚦️ Applies the same utility gate to action rows and staged execution.
+pub fn utility_gates_window_action(gated: bool, action_id: &str) -> bool {
+    gated && !FRAMEWORK_RESERVED_ACTION_IDS.contains(&action_id)
+}
+
 /// 🗂️ React's `actionCategoryId` (`🛠️ShellHelpers/🟦️.tsx`): the declared category, else `history` for
 /// a history verb, else `actions`.
 fn action_category_id(action: &semio_framework::ActionDefinition) -> String {
@@ -344,7 +349,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 .map(|action| {
                     let label = action.label.resolve(terminology, locale).to_string();
                     let staged = action_requires_staged_form(action);
-                    let disabled = gated && !FRAMEWORK_RESERVED_ACTION_IDS.contains(&action.id.as_str());
+                    let disabled = utility_gates_window_action(gated, &action.id);
                     let open = expanded.as_deref() == Some(action.id.as_str());
                     let dispatch = if staged {
                         ActionDescriptor { controller_id: "framework".into(), action: "setActionExpanded".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string(), "action": action.id.clone() }) }
@@ -376,6 +381,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             children.push(UiNode::Tree(UiTreeNode { presentation: Default::default(), sections, presence: UiPresence::default(), drop_action: None, menu: None, interaction_domain: None }));
         }
         if let Some(action) = expanded.as_deref().and_then(|id| actions.iter().find(|action| action.id == id)) {
+            let disabled = utility_gates_window_action(gated, &action.id);
             let staged = self.commands.staged_map_for(window_id, &action.id);
             let mut items: Vec<UiTreeItemNode> = Vec::new();
             for arg in &action.args {
@@ -410,7 +416,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 label: Label::data(shell_chrome_string("common.execute", is_de)),
                 action: ActionDescriptor { controller_id: "framework".into(), action: "executeStagedAction".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string(), "action": action.id.clone() }) },
                 style: None,
-                presence: UiPresence { state: if gated || missing { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
+                presence: UiPresence { state: if disabled || missing { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
                 menu: None,
             }));
             rows.push(UiNode::Button(UiButtonNode {
@@ -419,7 +425,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 label: Label::data(shell_chrome_string("common.reset", is_de)),
                 action: ActionDescriptor { controller_id: "framework".into(), action: "resetActionArgs".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string(), "action": action.id.clone() }) },
                 style: None,
-                presence: UiPresence { state: if gated { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
+                presence: UiPresence { state: if disabled { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
                 menu: None,
             }));
             children.extend(rows);

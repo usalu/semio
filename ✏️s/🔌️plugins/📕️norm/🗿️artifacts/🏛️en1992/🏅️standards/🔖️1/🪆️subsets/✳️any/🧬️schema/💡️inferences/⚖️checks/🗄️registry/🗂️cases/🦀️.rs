@@ -10,9 +10,9 @@ fn case_entry(e: &'static Entry) -> CaseEntry {
     CaseEntry { id: e.id, part: e.part, clause: e.clause, en: e.en, de: e.de, inputs: e.inputs, geometry: geometry::geometry_of(e.id) }
 }
 
-/// 🎯️ Whether a catalogue entry is evaluated as a design case: its route in [`entity_cases::reach`] is [`entity_cases::reach::Route::Case`], as opposed to an entity check, a member or anchor check prefix, or a view.
+/// 🎯️ Whether a catalogue entry is evaluated as a design case: its route in [`entity_cases::reach`] is a [`entity_cases::reach::Route::Case`] or a [`entity_cases::reach::Route::View`] of the case inputs, as opposed to an entity check or a member or anchor check prefix.
 pub fn is_case_entry(entry_id: &str) -> bool {
-    matches!(entity_cases::reach::route_of(entry_id), Some(entity_cases::reach::Route::Case))
+    matches!(entity_cases::reach::route_of(entry_id), Some(entity_cases::reach::Route::Case | entity_cases::reach::Route::View(_)))
 }
 
 /// 🧾 The evaluator input of a design case.
@@ -47,10 +47,11 @@ pub fn evaluate_design_case(case: &DesignCase, annex: AnnexChoice) -> Vec<CheckR
     design_case::evaluate_case::<En1992Cases>(case, annex)
 }
 
-/// 📚️ The demo document of the catalogue: one seeded case per catalogue entry, so that every entry is reachable from a document.
+/// 📚️ The demo document of the catalogue: one seeded case per case entry of the catalogue, so that every entry without an entity check is reachable from a document.
 pub fn catalogue_demo_cases() -> Vec<design_case::CaseRow> {
     En1992Cases::entries()
         .iter()
+        .filter(|entry| is_case_entry(entry.id))
         .map(|entry| {
             let mut case = design_case::seed::<En1992Cases>(entry, &demo_case_id(entry.id));
             case.values = demo::demo_values(entry.id, case.values);

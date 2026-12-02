@@ -30,18 +30,18 @@ The standalone entries live in `🏗️bim/<topic>/🎬️clip/🐍️.py`. Cano
 Run one video from the repository root:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_information --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_objects --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_representations --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_models --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_exchange --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_consistency --language en --audience speaker
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_information --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_objects --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_representations --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_models --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_exchange --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_consistency --language en --audience speaker --profile preview
 ```
 
 Render the entire six-video playlist in German:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_information --video bim_objects --video bim_representations --video bim_models --video bim_exchange --video bim_consistency --language de --audience spectator
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_information --video bim_objects --video bim_representations --video bim_models --video bim_exchange --video bim_consistency --language de --audience spectator --profile final
 ```
 
 Choose `--language en` or `--language de` (required) and `--audience speaker` or `--audience spectator` for any video or playlist; omitting `--audience` renders both. Use `--output-root` for a chosen output location, and `--profile final` for Full HD. The shared renderer provides bounded work, progress, cancellation, cache provenance and the speaker/spectator presentation.
@@ -88,7 +88,7 @@ Die eigenständigen Einstiege liegen in `🏗️bim/<Thema>/🎬️clip/🐍️.
 Die sechs oben gezeigten Einzelaufrufe funktionieren auch mit `--language de`. Beispiel für ein deutsches Einzelvideo:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_information --language de --audience speaker
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video bim_information --language de --audience speaker --profile preview
 ```
 
 Der Playlist-Aufruf mit `--language de` rendert alle sechs Videos getrennt. `--language` (Pflicht) und `--audience` (`speaker` oder `spectator`; ohne Angabe entstehen beide) gelten für jedes Video und jede Playlist; `--output-root` wählt den Ausgabeordner, `--profile final` liefert Full HD. Fortschritt, Abbruch, Zwischenergebnisse und die Darstellung für Sprechende und Zuschauende stellt der gemeinsame Renderer bereit.

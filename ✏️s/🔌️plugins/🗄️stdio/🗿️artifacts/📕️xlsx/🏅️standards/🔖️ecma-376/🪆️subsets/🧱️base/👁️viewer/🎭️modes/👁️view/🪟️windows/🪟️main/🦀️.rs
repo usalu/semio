@@ -71,7 +71,7 @@ fn render_sheet_grid(sheet: &XlsxSheet, shared_strings: &[String], sheet_ordinal
 pub fn render(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let workbook = document.project_workbook().map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
     let ordinals: Vec<usize> = (0..workbook.sheets.len()).collect();
-    tree_window_section(windows, "xlsx-viewer-sheets", ui::Label::default(), true, &ordinals, |ordinal| {
+    tree_window_section(windows, "xlsx-viewer-sheets", ui::Label(UiText::clipped(xlsx_viewer_labels(locale).sheets.as_str())), true, &ordinals, |ordinal| {
         let sheet = &workbook.sheets[*ordinal];
         let item_id = format!("xlsx-viewer-sheet-{ordinal}");
         let item = ui::tree_item_builder(ui::Label(UiText::clipped(&sheet.name))).try_id(&item_id).map_err(|_| PluginAssemblyError::new("xlsx.sheet-item", "worksheet item id exceeds the UI bound"))?;

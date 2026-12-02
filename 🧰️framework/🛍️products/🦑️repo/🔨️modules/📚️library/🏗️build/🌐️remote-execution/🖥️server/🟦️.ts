@@ -46,7 +46,7 @@ export function remoteExecutionOperationV1(snapshot:RemoteExecutionSnapshotV1):P
  const operation:ProtobufMessageV1={name:snapshot.name,metadata:{type_url:`type.googleapis.com/${REAPI_V1.executeMetadata}`,value:metadata},done};
  if(done&&snapshot.outcome){
   const outcome=snapshot.outcome,details=outcome.status.missing?.length?[{type_url:`type.googleapis.com/${REAPI_V1.preconditionFailure}`,value:encodeProtobufV1(REAPI_V1.preconditionFailure,{violations:outcome.status.missing.map(digest=>({type:"MISSING",subject:`blobs/${digest.hash}/${digest.size}`}))})}]:[];
-  const response=encodeProtobufV1(REAPI_V1.executeResponse,{...(outcome.actionResult?{result:decodeProtobufV1(REAPI_V1.actionResult,outcome.actionResult)}:{}),cached_result:outcome.cached,status:{code:outcome.status.code,message:outcome.status.message,details},message:outcome.worker===""?"":`executed by ${outcome.worker}`});
+  const response=encodeProtobufV1(REAPI_V1.executeResponse,{...(outcome.actionResult?{result:decodeProtobufV1(REAPI_V1.actionResult,outcome.actionResult)}:{}),cached_result:outcome.cached,status:{code:outcome.status.code,message:outcome.status.message,details},message:outcome.worker===""?outcome.retryAfterMs===undefined?"":`retry-after ${outcome.retryAfterMs}`:`executed by ${outcome.worker}`});
   operation.response={type_url:`type.googleapis.com/${REAPI_V1.executeResponse}`,value:response};
  }
  return operation;

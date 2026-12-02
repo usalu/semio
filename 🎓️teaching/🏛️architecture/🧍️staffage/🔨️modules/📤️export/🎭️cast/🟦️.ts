@@ -53,14 +53,12 @@ const yieldToLoop = (): Promise<void> => new Promise((done) => setImmediate(done
 
 type Frames = { readonly schedule: FrameSchedule; readonly queries: readonly ({ readonly kind: "pose"; readonly pose: string; readonly timeS: number } | { readonly kind: "clip"; readonly clip: string; readonly timeS: number })[] };
 
-/** 🪶 Thins a schedule longer than {@link MAX_FRAMES} to that many evenly spaced samples (a possibly fractional `fps`), so slow transients such as a 25 minute vacuum run stay cheap in time, disk and memory; the playback still maps scene time to frames through `fps`. A loop whose `durationS · fps` is not whole gets `fps = count / durationS`, so `count` frames span the period exactly and the `playbackFrame` wrap lands on frame 0 without a seam; whole periods stay unchanged. */
+/** 🪶 Thins schedules longer than {@link MAX_FRAMES} to evenly spaced samples across the same duration. */
 export function thinned(schedule: FrameSchedule): FrameSchedule {
-  if (schedule.count <= MAX_FRAMES) {
-    const fps = schedule.loop ? schedule.count / schedule.durationS : schedule.fps;
-    return fps === schedule.fps ? schedule : { ...schedule, fps, times: Array.from({ length: schedule.count }, (_, frame) => frame / fps) };
-  }
-  const fps = (schedule.loop ? MAX_FRAMES : MAX_FRAMES - 1) / schedule.durationS;
-  return { ...schedule, fps, count: MAX_FRAMES, times: Array.from({ length: MAX_FRAMES }, (_, frame) => frame / fps) };
+  if (schedule.count <= MAX_FRAMES) return schedule;
+  const intervals = schedule.loop ? MAX_FRAMES : MAX_FRAMES - 1;
+  const fps = intervals / schedule.durationS;
+  return { ...schedule, fps, count: MAX_FRAMES, times: Array.from({ length: MAX_FRAMES }, (_, frame) => frame * schedule.durationS / intervals) };
 }
 
 function queriesOf(cast: Cast, asset: Asset, schedule: FrameSchedule): Frames["queries"] {

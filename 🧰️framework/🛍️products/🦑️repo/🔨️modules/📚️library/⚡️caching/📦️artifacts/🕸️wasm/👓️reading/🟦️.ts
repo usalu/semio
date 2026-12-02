@@ -5,7 +5,9 @@ import {type CompilerAdmissionControl} from "@semio-tech/process/compiler-capaci
 import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
 import {withRepositoryCacheStoreV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../📋️native-orchestration/📥️invocation/🟦️.ts";
-import {withRepositoryArtifactV1,withRepositoryArtifactTaskV1} from "../../👓️reading/🟦️.ts";
+import {withRepositoryArtifactGroupV1,withRepositoryArtifactGroupTaskV1,type RepositoryArtifactGroupReaderV1} from "../../👓️reading/📚️group/🟦️.ts";
+import {withCheckedFileV1} from "./📦️chunks/🟦️.ts";
+import {checkResourceLeaseControl} from "@semio-tech/process/leases";
 import {repositoryWasmPackageRequestV1} from "../📋️contract/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import publication from "../../💾️storage/🧬️schema/🔣️.json" with {type:"json"};
@@ -13,14 +15,20 @@ import {join} from "node:path";
 import {open,lstat} from "node:fs/promises";
 
 /** 📦️ Exposes only a task-retained package inventory under its actual selected products owner. */
-export interface RepositoryWasmPackageV1{readonly path:string;readonly packageName:string;readonly files:readonly string[];readonly control:CompilerAdmissionControl;recheck():Promise<void>}
+export interface RepositoryWasmPackageV1{readonly path:string;readonly packageName:string;readonly files:readonly string[];readonly fileDigests:Readonly<Record<string,string>>;readonly control:CompilerAdmissionControl;recheck():Promise<void>}
+const packages=new WeakMap<RepositoryWasmPackageV1,{reader:RepositoryArtifactGroupReaderV1;invocation:ScriptInvocation;live:boolean}>();
 
 /** 👓️ Holds the exact product reader and canonical accepted task until the actual consumer settles. */
 export function withRepositoryWasmPackageV1<T>(invocation:ScriptInvocation,control:CompilerAdmissionControl,value:unknown,body:(package_:RepositoryWasmPackageV1)=>Promise<T>):Promise<T>{
  requireIssuedResourceControlInvocationV1(control,invocation);if(validateJsonSchemaSubset(schema.definitions.Source,value).length||typeof body!=="function")throw Error("Closed actual WASM package consumer required");const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=authority.repositoryRoot,source=value as{version:1;sourceOwner:string},intent={...source,mode:authority.original.buildMode};
- return withRepositoryCacheStoreV1(workspace,"products",invocation,control,(store,storePhase)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:repositoryWasmPackageRequestV1(store.root,intent)},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{
-  const value=await readPackageManifestV1(join(artifact.path,"package.json"),artifact.control);if(validateJsonSchemaSubset(schema.definitions.Package,value).length)throw Error("Closed selected WASM package manifest required");const manifest=value as{name:string;files:string[];semioWasmOwner:{sourceOwner:string;mode:string}};if(manifest.semioWasmOwner.sourceOwner!==intent.sourceOwner||manifest.semioWasmOwner.mode!==intent.mode||manifest.files.some(name=>!artifact.files.includes(name)))throw Error("Exact complete selected WASM package required");await artifact.recheck();return body(Object.freeze({path:artifact.path,packageName:manifest.name,files:artifact.files,control:artifact.control,recheck:artifact.recheck}));
+ return withRepositoryCacheStoreV1(workspace,"products",invocation,control,(store,storePhase)=>withRepositoryArtifactGroupV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,requests:[repositoryWasmPackageRequestV1(store.root,intent)],retainFileDigests:true},reader=>withRepositoryArtifactGroupTaskV1(reader,invocation,async group=>{
+  const artifact=group.artifacts[0];if(!artifact?.fileDigests||group.artifacts.length!==1)throw Error("Exact WASM artifact digest inventory required");const value=await readPackageManifestV1(join(artifact.path,"package.json"),artifact.control);if(validateJsonSchemaSubset(schema.definitions.Package,value).length)throw Error("Closed selected WASM package manifest required");const manifest=value as{name:string;files:string[];semioWasmOwner:{sourceOwner:string;mode:string}};if(manifest.semioWasmOwner.sourceOwner!==intent.sourceOwner||manifest.semioWasmOwner.mode!==intent.mode||manifest.files.some(name=>!artifact.files.includes(name)))throw Error("Exact complete selected WASM package required");await artifact.recheck();const package_=Object.freeze({path:artifact.path,packageName:manifest.name,files:artifact.files,fileDigests:artifact.fileDigests,control:artifact.control,recheck:artifact.recheck}),scope={reader,invocation,live:true};packages.set(package_,scope);try{return await body(package_);}finally{scope.live=false;}
  })));
+}
+
+/** 📤️ Streams only a declared, retained package file through its admitted member digest. */
+export async function withCheckedWasmPackageFileV1<T>(package_:RepositoryWasmPackageV1,name:string,signal:AbortSignal,body:(file:Readonly<{bytes:number;read(signal:AbortSignal,send:(chunk:Uint8Array)=>Promise<void>):Promise<void>}>)=>Promise<T>):Promise<T>{
+ const scope=packages.get(package_);if(!scope?.live)throw Error("Live original WASM package required");if(typeof name!=="string"||!package_.files.includes(name)||!Object.hasOwn(package_.fileDigests,name)||!(signal instanceof AbortSignal)||typeof body!=="function")throw Error("Declared WASM package file required");const outcome=await withRepositoryArtifactGroupTaskV1(scope.reader,scope.invocation,async group=>{try{const artifact=group.artifacts[0],digest=artifact?.fileDigests?.[name];if(group.artifacts.length!==1||!artifact||artifact.path!==package_.path||typeof digest!=="string"||digest!==package_.fileDigests[name])throw Error("Original WASM package member required");await artifact.recheck();return{ok:true as const,value:await withCheckedFileV1(join(artifact.path,name),digest,AbortSignal.any([artifact.control.signal,signal]),()=>checkResourceLeaseControl(artifact.control),body)};}catch(error){return{ok:false as const,error};}});if(!outcome.ok)throw outcome.error;return outcome.value;
 }
 
 async function readPackageManifestV1(path:string,control:CompilerAdmissionControl):Promise<unknown>{return withArtifactDescriptorSlotV1(async()=>{

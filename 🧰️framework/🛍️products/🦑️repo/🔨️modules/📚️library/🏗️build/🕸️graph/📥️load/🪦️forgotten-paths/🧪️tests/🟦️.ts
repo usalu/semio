@@ -8,6 +8,7 @@ import schema from "../🧬️schema/🔣️.json";
 import {forgetPersistedPathsV1,readForgottenPathsV1,rowsForgottenV1} from "../🟦️.ts";
 import {openOwnerCheckpointV1} from "../../💾️owner-checkpoint/🟦️.ts";
 import {observeOwnerFactsMemoizedV1} from "../../🟦️.ts";
+import {createPackedRowListBuilderV1,createPackedRowStoreV1} from "../../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 
 const fixture=async(body:(directory:string)=>Promise<void>)=>{
  const directory=await mkdtemp(join(tmpdir(),"forgotten-paths-"));
@@ -28,17 +29,16 @@ test("the refusal agrees with an independent Python implementation",()=>fixture(
  const forgotten=readForgottenPathsV1(await written(directory),cases.now);
  const script=[
   "import json,sys",
-  "d=json.load(sys.stdin);f={e['path']:e['at'] for e in d['forgotten']};l={}",
-  "for p,a in f.items():",
-  " q=p[:max(p.rfind('/'),p.rfind(chr(92)))];l[q]=max(a,l.get(q,0))",
+  "d=json.load(sys.stdin);f={e['path']:e['at'] for e in d['forgotten'] if not e.get('listing')};l={e['path']:e['at'] for e in d['forgotten'] if e.get('listing')}",
   "out=[]",
   "for c in d['rows']:",
   " s=int(c['storedAt']);r=False",
   " for w in c['rows']:",
   "  p=w.get('path')",
   "  if not isinstance(p,str):continue",
-  "  if p in f and s<=f[p]:r=True",
-  "  if w.get('kind') in ('readdir','readdirNames') and p in l and s<=l[p]:r=True",
+  "  if w.get('kind') in ('readdir','readdirNames'):",
+  "   if p in l and s<=l[p]:r=True",
+  "  elif p in f and s<=f[p]:r=True",
   " out.append(r)",
   "print(json.dumps(out))",
  ].join("\n");
@@ -112,3 +112,13 @@ test("after the seal forgot the stale path no later worker adopts the old row, a
  expect(second.discovered).toEqual([]);
  expect(third.discovered).toEqual([]);
 }));
+
+test("a packed list of rows is refused exactly as the array of the same rows, by path and by listing, without a row object being made",()=>{
+ const forgotten={paths:new Map([["/w/a.ts",100]]),listings:new Map([["/w/dir",100]])},rows=[{kind:"file",path:"/w/b.ts",fact:1},{kind:"readdir",path:"/w/other",fact:["x"]}],extra=[{kind:"lstat",path:"/w/a.ts",fact:"file"},{kind:"readdir",path:"/w/dir",fact:["y"]},{kind:"lstat",path:"/w/dir",fact:"directory"}];
+ const pack=(list:readonly {kind:string;path:string;fact:unknown}[])=>{const builder=createPackedRowListBuilderV1(createPackedRowStoreV1());for(const row of list)builder.push(row.kind,row.path,row.fact);return builder.finish();};
+ for(const added of [[],extra.slice(0,1),extra.slice(1,2),extra.slice(2)])for(const storedAt of [50,100,150]){
+  const list=[...rows,...added];
+  expect(rowsForgottenV1(forgotten,pack(list),storedAt)).toBe(rowsForgottenV1(forgotten,list,storedAt));
+ }
+ expect(rowsForgottenV1(forgotten,pack([...rows,extra[0]!]),100)).toBe(true);expect(rowsForgottenV1(forgotten,pack(rows),0)).toBe(false);
+});

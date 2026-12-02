@@ -1,0 +1,4 @@
+[
+ {"name":"wait","js":"(async()=>'w')()","until":"(async()=>String(window.__h&&window.__h.ready()))()","timeoutMs":420000,"settleMs":2000},
+ {"name":"find Increase","js":"(async()=>{const h=window.__h;let err='';try{await h.reveal('Increase')}catch(e){err=String(e.message).slice(0,600)}const b=h.find('Increase');return JSON.stringify({err,found:!!b,html:b?b.outerHTML.slice(0,500):null,anc:b?[...(function*(e){while(e&&e!==document.body){yield e.tagName+'['+(e.getAttribute('data-slot')||'')+'|'+(e.id||'')+']';e=e.parentElement}})(b)]:null})})()","settleMs":500,"timeoutMs":120000}
+]

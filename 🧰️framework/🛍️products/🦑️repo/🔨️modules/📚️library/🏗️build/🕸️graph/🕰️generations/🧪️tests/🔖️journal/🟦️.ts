@@ -19,7 +19,7 @@ const journalFiles=(dir:string)=>{try{return readdirSync(join(dir,".gen","j"));}
 const killAt=(step:string,seen:string[])=>(done:string)=>{seen.push(done);if(done===step)throw new Error("killed after "+step);};
 
 test("the journal header is closed under its schema and its rows files round-trip, long lists in several lines",()=>{
- const ajv=new Ajv({strict:false}),header={version:1,key:hex("k"),state:"waves",parent:null,generation:0,identity:hex("i"),implementation:hex("m"),steps:[{step:"storing",inputs:hex("a"),output:hex("b")}],names:["a","b"],done:1,owners:{a:{root:"a"}},dropped:[],returned:["a"],derived:[],rows:[{file:hex("k")+".0.rows.br",sha256:hex("r"),bytes:12}],env:{digest:hex("e")}};
+ const ajv=new Ajv({strict:false}),header={version:1,key:hex("k"),state:"waves",parent:null,generation:0,identity:hex("i"),implementation:hex("m"),steps:[{step:"storing",inputs:hex("a"),output:hex("b")}],names:["a","b"],done:1,owners:{a:{root:"a"}},dropped:[],returned:["a"],derived:[],rows:[{file:hex("k")+".0.rows.br",sha256:hex("r"),bytes:12}],env:{digest:hex("e"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:hex("e")}}};
  expect(ajv.validate(journalSchema,header),JSON.stringify(ajv.errors?.slice(0,2))).toBe(true);
  expect(readBuildJournalV1(Buffer.from(JSON.stringify(header))).done).toBe(1);
  expect(ajv.validate(journalSchema,{...header,state:"half"})).toBe(false);

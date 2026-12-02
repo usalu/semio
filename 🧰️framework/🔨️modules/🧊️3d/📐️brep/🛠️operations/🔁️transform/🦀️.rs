@@ -207,6 +207,13 @@ pub fn transform_solid(body: &mut Body, solid: SolidId, map: &Affine3, rec: &mut
     Ok(add_solid(body, outer, inners, rec))
 }
 
+/// 🐚️ Copies and transforms an open or closed shell while preserving its shared topology.
+pub fn transform_shell(body: &mut Body, shell: ShellId, map: &Affine3, rec: &mut OpRecorder) -> Result<ShellId, KernelError> {
+    if body.shells.get(shell).is_none() { return Err(KernelError::MissingEntity(format!("shell {shell}"))); }
+    let mut ctx = CopyCtx::default();
+    Ok(copy_shell(body, &mut ctx, shell, map, map.max_singular_value(), rec))
+}
+
 /// 🔁 A duplicate of `solid` with independent identity — [`transform_solid`] under
 /// [`Affine3::IDENTITY`].
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

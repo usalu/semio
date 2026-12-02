@@ -1,0 +1,1 @@
+{"schema":"window-menu-focus/v1","cases":[{"target":"same-pane","blur":false},{"target":"owned-menu","blur":false},{"target":"other-pane-menu","blur":true},{"target":"outside","blur":true},{"target":"none","blur":true}]}

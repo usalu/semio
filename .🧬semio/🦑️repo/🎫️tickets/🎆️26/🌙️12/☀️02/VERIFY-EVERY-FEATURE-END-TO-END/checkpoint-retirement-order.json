@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"name":"semantic completion is too early","events":["semantic-ok","completion","metadata-retired","lease-retired","outcome-ok"],"valid":false},
+    {"name":"successful retirement and publication","events":["semantic-ok","metadata-retired","lease-retired","completion","outcome-ok"],"valid":true},
+    {"name":"full outbox holds the original outcome","events":["semantic-ok","metadata-retired","lease-retired","outbox-full"],"valid":true},
+    {"name":"full outbox followed by delivery","events":["semantic-ok","metadata-retired","lease-retired","outbox-full","completion","outcome-ok"],"valid":true},
+    {"name":"refusal retains its failure","events":["semantic-error","metadata-retired","lease-retired","outcome-error"],"valid":true},
+    {"name":"failure cannot become success","events":["semantic-error","metadata-retired","lease-retired","completion","outcome-ok"],"valid":false}
+  ]
+}

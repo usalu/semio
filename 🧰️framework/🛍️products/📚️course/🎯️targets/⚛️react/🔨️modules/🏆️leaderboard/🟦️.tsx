@@ -21,7 +21,7 @@ import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/�
 import { formatClock, formatInstant, formatPoints } from "../📏️quantity/🟦️.ts";
 import { CHALLENGE_LABELS } from "../⛰️challenge/🏷️labels/🟦️.ts";
 import { learnerName } from "../🪪️identity/🟦️.tsx";
-import { CARD_CHIP_WRAP, CardAction, CardIcon, CardSection, Missing, PageFrame, CourseCard, Records, Segments, TABLE, cn, textPresentation, type PaneView, type Segment } from "../🪟️chrome/🟦️.tsx";
+import { CARD_CHIP_WRAP, CardIcon, CardSection, Missing, PageFrame, CourseCard, Records, Segments, TABLE, cn, textPresentation, type PaneView, type Segment } from "../🪟️chrome/🟦️.tsx";
 import { HOME_PAGES, shownLeaderboard, type HeldLeaderboard, type CourseState } from "../🧭️session/🧮️state/🟦️.ts";
 import { type CourseSession } from "../🧭️session/🟦️.ts";
 import { type RefreshOutcome } from "../🧭️session/📋️session-model/🟦️.ts";
@@ -273,7 +273,7 @@ function BoardRow(props: { readonly row: LeaderboardRow; readonly mine: boolean;
 
 /** 💳️ The leaderboard card at the centre of the overview: the choice of the period, then the top rows of the chosen
  * leaderboard — in the order of the column heading chosen last — a gap, and the own row; the category chosen on the
- * page is named. Its heading and "Full leaderboard" open the leaderboard page (`#board`). */
+ * page is named. Its heading opens the leaderboard page (`#board`). */
 export function LeaderboardCard(props: { readonly session: CourseSession; readonly state: CourseState; readonly text: CourseText; readonly locale: CourseLocale; readonly revealed: boolean; readonly onOpen: () => void }): ReactElement {
   const { session, state, text, locale, revealed, onOpen } = props;
   const id = useId();
@@ -305,11 +305,6 @@ export function LeaderboardCard(props: { readonly session: CourseSession; readon
       icon={<CardIcon icon="list-ordered" />}
       title={text("course.leaderboard.title")}
       footerLeft={board === undefined ? undefined : <Updated board={board} text={text} locale={locale} />}
-      footerRight={
-        <CardAction icon="list-ordered" primary onClick={onOpen}>
-          {text("course.leaderboard.full")}
-        </CardAction>
-      }
     >
       <BoardChoices flush session={session} state={state} text={text} locale={locale} />
       {category === undefined ? null : (

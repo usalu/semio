@@ -7,6 +7,9 @@ use semio_plugin::original_media::{issue::issue_args, OriginalMediaLoan, RawMedi
 use semio_s_artifact_cad_cad_io::import_admission::{cad_import_accept, cad_import_target_words, CAD_IMPORT_MAXIMUM_BYTES};
 use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
 
+/// ⛽️ The work one picker step needs: the intent's birth ([`RawMediaIntent::ISSUE_WORK`]) plus the route payment, the arguments, the completion and one unit of headroom. The retained cad contract funds exactly this per step (fixture `contract.workUnitsPerStep`).
+pub const CAD_PICKER_STEP_WORK: u64 = RawMediaIntent::ISSUE_WORK + 5;
+
 /// 🔖️ The request id of the Import CAD File chooser.
 const CAD_IMPORT_PICKER_REQUEST: u64 = 116;
 
@@ -39,7 +42,7 @@ impl ArtifactCommandWork<EditorApp<CadPlayApp>> for CadImportPickerWork {
         let pane = input.context.and_then(|context| context.view_state.as_deref()).and_then(|view| semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view(view).ok()).unwrap_or(CadPaneId::Shape);
         let loan = OriginalMediaLoan { operation_id: operation.operation_id, generation: operation.generation, instance_id: operation.app_instance_id, document_id: &operation.parent_document_id, base_revision: &operation.canonical_base_revision };
         let charge = RetainedCloneProgress { copied_items: 4, copied_bytes: 8_192, retained_capacity_bytes: 4_096, ..Default::default() };
-        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < 1030 || cx.retained_grant().maximum_depth < 2 || !charge.fits(cx.retained_grant()) {
+        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < CAD_PICKER_STEP_WORK || cx.retained_grant().maximum_depth < 2 || !charge.fits(cx.retained_grant()) {
             return Ok(ArtifactCommandWorkStep::Pending { stage: "picker-admission", preview: b"" });
         }
         let mut original = None;

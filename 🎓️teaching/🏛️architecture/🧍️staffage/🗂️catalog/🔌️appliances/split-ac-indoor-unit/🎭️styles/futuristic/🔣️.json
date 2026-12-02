@@ -1,0 +1,182 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "split-ac-indoor-unit",
+    "style": "futuristic",
+    "provenance": {"author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-30", "notes": {"en": "Wall-mounted split cooling cassette", "de": "Wandkassette für Splitkühlung"}},
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {"minDenominator": 20, "maxDenominator": 75},
+        "geometry": {
+          "elevation": [
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 34.25, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 34.04, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "register", "bone": "unit", "role": "body", "z": 31.12, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.13, "kind": "poly", "points": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.112, "z1": 0.179}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 33.92, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 27.63, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.237, "z1": 0.299}}
+          ],
+          "front": [
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 32.11, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 32.08, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "register", "bone": "unit", "role": "body", "z": 32.11, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.13, "kind": "poly", "points": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.112, "z1": 0.179}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 31.8299, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 32.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.237, "z1": 0.299}}
+          ],
+          "plan": [
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 32.9, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 32.76, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "register", "bone": "unit", "role": "body", "z": 31.57, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.13, "kind": "poly", "points": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.112, "z1": 0.179}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 30.4803, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 31.98, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.237, "z1": 0.299}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Wall-mounted split cooling cassette", "de": "Wandkassette für Splitkühlung"},
+          "proportions": {"en": "Long rounded enclosure with a hinged outlet guide", "de": "Langes gerundetes Gehäuse mit schwenkbarer Auslassführung"},
+          "simplified": {"en": "Separate display light", "de": "Eigene Anzeigenleuchte"},
+          "omitted": {"en": "Vent ribs", "de": "Lüftungsrippen"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 34.25, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 34.04, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "register", "bone": "unit", "role": "body", "z": 31.12, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.11, "kind": "poly", "points": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.112, "z1": 0.179}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 33.92, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 27.63, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.237, "z1": 0.299}}
+          ],
+          "front": [
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 32.11, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 32.08, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "register", "bone": "unit", "role": "body", "z": 32.11, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.11, "kind": "poly", "points": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.112, "z1": 0.179}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 31.8299, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 32.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.237, "z1": 0.299}}
+          ],
+          "plan": [
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 32.9, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 32.76, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "register", "bone": "unit", "role": "body", "z": 31.57, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.11, "kind": "poly", "points": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.112, "z1": 0.179}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 30.4803, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 31.98, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.237, "z1": 0.299}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Wall-mounted split cooling cassette", "de": "Wandkassette für Splitkühlung"},
+          "proportions": {"en": "Long rounded enclosure with a hinged outlet guide", "de": "Langes gerundetes Gehäuse mit schwenkbarer Auslassführung"},
+          "simplified": {"en": "Long register panel", "de": "Langes Anzeigefeld"},
+          "omitted": {"en": "Sensor slots", "de": "Sensorschlitze"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 34.25, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 34.04, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "register", "bone": "unit", "role": "body", "z": 31.12, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.09, "kind": "poly", "points": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.112, "z1": 0.179}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 33.92, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 27.63, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.237, "z1": 0.299}}
+          ],
+          "front": [
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 32.11, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 32.08, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "register", "bone": "unit", "role": "body", "z": 32.11, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.09, "kind": "poly", "points": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.112, "z1": 0.179}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 31.8299, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 32.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.237, "z1": 0.299}}
+          ],
+          "plan": [
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 32.9, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 32.76, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "register", "bone": "unit", "role": "body", "z": 31.57, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.09, "kind": "poly", "points": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.112, "z1": 0.179}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 30.4803, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 31.98, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.237, "z1": 0.299}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Wall-mounted split cooling cassette", "de": "Wandkassette für Splitkühlung"},
+          "proportions": {"en": "Long rounded enclosure with a hinged outlet guide", "de": "Langes gerundetes Gehäuse mit schwenkbarer Auslassführung"},
+          "simplified": {"en": "Strong outlet blade", "de": "Kräftige Auslassklappe"},
+          "omitted": {"en": "Fastener heads", "de": "Schraubenköpfe"}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id": "wall-hull", "bone": "unit", "material": "abs-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "from": -0.425, "to": 0.425},
+          {"id": "cover", "bone": "unit", "material": "abs-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "from": -0.404, "to": 0.404},
+          {"id": "register", "bone": "unit", "material": "display", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "xy", "profile": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "from": -0.112, "to": 0.179},
+          {"id": "guide", "bone": "vane", "material": "abs-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "xy", "profile": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "from": -0.392, "to": 0.392},
+          {"id": "tell-tale", "bone": "unit", "material": "display", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "xy", "profile": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "from": 0.237, "to": 0.299}
+        ],
+        "decisions": {
+          "essence": {"en": "Wall-mounted split cooling cassette", "de": "Wandkassette für Splitkühlung"},
+          "proportions": {"en": "Long rounded enclosure with a hinged outlet guide", "de": "Langes gerundetes Gehäuse mit schwenkbarer Auslassführung"},
+          "simplified": {"en": "Separate display light", "de": "Eigene Anzeigenleuchte"},
+          "omitted": {"en": "Vent ribs", "de": "Lüftungsrippen"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "wall-hull", "bone": "unit", "material": "abs-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "from": -0.425, "to": 0.425},
+          {"id": "cover", "bone": "unit", "material": "abs-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "from": -0.404, "to": 0.404},
+          {"id": "register", "bone": "unit", "material": "display", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "xy", "profile": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "from": -0.112, "to": 0.179},
+          {"id": "guide", "bone": "vane", "material": "abs-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "xy", "profile": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "from": -0.392, "to": 0.392},
+          {"id": "tell-tale", "bone": "unit", "material": "display", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "xy", "profile": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "from": 0.237, "to": 0.299}
+        ],
+        "decisions": {
+          "essence": {"en": "Wall-mounted split cooling cassette", "de": "Wandkassette für Splitkühlung"},
+          "proportions": {"en": "Long rounded enclosure with a hinged outlet guide", "de": "Langes gerundetes Gehäuse mit schwenkbarer Auslassführung"},
+          "simplified": {"en": "Long register panel", "de": "Langes Anzeigefeld"},
+          "omitted": {"en": "Sensor slots", "de": "Sensorschlitze"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "wall-hull", "bone": "unit", "material": "abs-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "from": -0.425, "to": 0.425},
+          {"id": "cover", "bone": "unit", "material": "abs-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "from": -0.404, "to": 0.404},
+          {"id": "register", "bone": "unit", "material": "display", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "xy", "profile": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "from": -0.112, "to": 0.179},
+          {"id": "guide", "bone": "vane", "material": "abs-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "xy", "profile": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "from": -0.392, "to": 0.392},
+          {"id": "tell-tale", "bone": "unit", "material": "display", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "xy", "profile": [[0.201, 0.187], [0.209, 0.187], [0.21, 0.197], [0.202, 0.198]], "from": 0.237, "to": 0.299}
+        ],
+        "decisions": {
+          "essence": {"en": "Wall-mounted split cooling cassette", "de": "Wandkassette für Splitkühlung"},
+          "proportions": {"en": "Long rounded enclosure with a hinged outlet guide", "de": "Langes gerundetes Gehäuse mit schwenkbarer Auslassführung"},
+          "simplified": {"en": "Strong outlet blade", "de": "Kräftige Auslassklappe"},
+          "omitted": {"en": "Fastener heads", "de": "Schraubenköpfe"}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "wall-hull", "bone": "unit", "material": "abs-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "from": -0.425, "to": 0.425},
+          {"id": "cover", "bone": "unit", "material": "abs-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "from": -0.404, "to": 0.404},
+          {"id": "register", "bone": "unit", "material": "display", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "xy", "profile": [[0.205, 0.12], [0.211, 0.122], [0.211, 0.151], [0.205, 0.157]], "from": -0.112, "to": 0.179},
+          {"id": "guide", "bone": "vane", "material": "abs-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "xy", "profile": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "from": -0.392, "to": 0.392}
+        ],
+        "decisions": {
+          "essence": {"en": "Wall-mounted split cooling cassette", "de": "Wandkassette für Splitkühlung"},
+          "proportions": {"en": "Long rounded enclosure with a hinged outlet guide", "de": "Langes gerundetes Gehäuse mit schwenkbarer Auslassführung"},
+          "simplified": {"en": "Plain continuous shroud", "de": "Durchgehende glatte Haube"},
+          "omitted": {"en": "Tell-tale lamp", "de": "Kontrollleuchte"}
+        }
+      }
+    }
+  }
+}

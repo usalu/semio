@@ -112,7 +112,7 @@ function requestFor(asset: Asset, respiration: Respiration, subject: Subject, qu
 
 /** 🔑️ A stable key of a query without its time. */
 export function queryKey(query: EvaluationQuery): string {
-  return query.kind === "pose" ? `pose:${query.pose}` : query.kind === "clip" ? `clip:${query.clip}` : `transition:${query.from}>${query.to}:${query.durationS}`;
+  return query.kind === "pose" ? `pose:${query.pose}` : query.kind === "clip" ? `clip:${query.clip}${query.space === "world" ? ":world" : ""}` : `transition:${query.from}>${query.to}:${query.durationS}`;
 }
 
 function ledgerOf(asset: Asset, query: EvaluationQuery, subject: Subject): Ledger | null {

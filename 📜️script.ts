@@ -23,7 +23,7 @@ const router = registerRootCommandsV1(new ScriptRouter(WORKSPACE_ROOT, WORKSPACE
   examples: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/📚️examples/🟦️.ts")).ExamplesScript,
   setup: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🔧️setup/🟦️.ts")).SetupScript,
   agents: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🤖️agent-clients/🎮️command/🟦️.ts")).AgentsScript,
-  dev: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🛠️dev/🟦️.ts")).DevScript,
+  dev: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🛠️dev/🟦️.ts")).createRootDevScriptV1(async () => (await import("./🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts")).DevLocalHubScript),
   generate: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🏭️generate/🟦️.ts")).GenerateScript,
   "scale-fixture": async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🧱️scale-fixture/🟦️.ts")).ScaleFixtureScript,
   new: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️authoring/🎮️command/🟦️.ts")).CleanMechanismNewScript,
@@ -59,10 +59,12 @@ if (import.meta.main) {
     await runBuildCliV1(WORKSPACE_ROOT, args);
   }
   else {
-    const { dispatchPolicyArgv, runWorkspaceScriptMain } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts");
+    const { dispatchPolicyArgv, runRootCommandWithRestartV1, runWorkspaceScriptMain } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts");
     if (!(await dispatchPolicyArgv(args, import.meta.url))) {
       const {rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
-      await runWorkspaceScriptMain(router,{argv:args,freshCapabilities:()=>rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,process.env),retryFreshBuild:rootCommandRetriesFreshBuildV1(args)});
+      const { withRootCommandCapacityV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
+      const outcome = await runRootCommandWithRestartV1(() => withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), () => runWorkspaceScriptMain(router,{argv:args,freshCapabilities:()=>rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,process.env),retryFreshBuild:rootCommandRetriesFreshBuildV1(args)})));
+      if (outcome.status !== "completed") process.exitCode = outcome.code;
     }
   }
 }

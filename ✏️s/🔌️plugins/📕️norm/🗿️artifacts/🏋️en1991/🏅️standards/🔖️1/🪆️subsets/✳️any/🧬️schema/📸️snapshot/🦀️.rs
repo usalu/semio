@@ -442,7 +442,7 @@ impl En1991Snapshot {
             fire_load_basis: crate::FireLoadBasis::OccupancyTable,
 floors: vec![FloorArea {
     id: "office-l1".into(),
-    category: "B1".into(),
+    category: if annex == semio_s_plugin_norm_compliance::AnnexChoice::De { "B1" } else { "B" }.into(),
     area: 240.0,
     assumed_qk: 2_500.0,
     assumed_qk_concentrated: 20_000.0,

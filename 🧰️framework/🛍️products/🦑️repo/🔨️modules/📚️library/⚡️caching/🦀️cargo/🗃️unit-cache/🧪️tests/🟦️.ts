@@ -4,7 +4,8 @@ import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️proces
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import {spawn,spawnSync} from "node:child_process";
-import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -16,7 +17,7 @@ import {enterLaneV1,lanePathsV1,readLaneV1} from "../🧵️lane/🟦️.ts";
 import {acquirePooledLaneV1} from "../🧵️lane/🏊️pool/🟦️.ts";
 import {foreignLanePathV1,lookupBuildRunV1,missingLinkSearchPathV1,pruneEntriesV1,publishBuildRunV1} from "../💾️store/🟦️.ts";
 import {admissionMemoKeyV1,recallAdmissionV1,rememberAdmissionV1,unitAdmissionMemoV1} from "../📖️admission/🟦️.ts";
-import {ensureUnitCacheShimV1,focusFromCargoArgumentsV1,laneMessageV1,sealedUnitCacheV1,unitCacheEnvironmentV1,unitCacheRootV1,unitCacheShimPathV1,unitCacheShimSourceV1} from "../🚪️launch/🟦️.ts";
+import {checkoutRootFromV1,ensureUnitCacheShimV1,focusFromCargoArgumentsV1,unitCacheChainEnvironmentV1,laneMessageV1,sealedUnitCacheV1,unitCacheEnvironmentV1,unitCacheRootV1,unitCacheShimPathV1,unitCacheShimSourceV1} from "../🚪️launch/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {cargoScratchBaseV1} from "./🏖️scratch/🟦️.ts";
 import {CATALOG_LANGUAGES_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -513,4 +514,15 @@ test("a build script replay naming an absent or foreign lane directory is detect
   expect(foreignLanePathV1("native=/c/l/pold/out","/c/l/pnew")).toBe(true);
   expect(foreignLanePathV1("native=<lane>/out","/c/l/pnew")).toBe(false);
  }finally{rmSync(present,{recursive:true,force:true});}
+});
+
+test("a launcher that was not started by repo still names its checkout: the chain environment carries the workspace root found above the cache root, so the fleet tier, the offload and their counters stay on",()=>{
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"unit-cache-checkout-"))),cacheRoot=join(root,".cache","b","r","m","u");
+ try{
+  mkdirSync(cacheRoot,{recursive:true});mkdirSync(join(root,".cache","f"),{recursive:true});writeFileSync(join(root,".cache","f","machine.json"),"{}");
+  expect(checkoutRootFromV1(cacheRoot)).toBe(root);expect(checkoutRootFromV1(join(root,"nothing","below"))).toBe(root);
+  const chain=unitCacheChainEnvironmentV1({wrapper:"/w",cacheRoot,lane:"g",laneRoot:join(cacheRoot,"l"),inner:["rustc"],focus:[],slots:2,environment:{}});
+  expect(chain.SEMIO_UNIT_CACHE_WORKSPACE_ROOT).toBe(root);
+  expect(unitCacheChainEnvironmentV1({wrapper:"/w",cacheRoot,lane:"g",laneRoot:join(cacheRoot,"l"),inner:["rustc"],focus:[],slots:2,workspaceRoot:"/named",environment:{}}).SEMIO_UNIT_CACHE_WORKSPACE_ROOT).toBe("/named");
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

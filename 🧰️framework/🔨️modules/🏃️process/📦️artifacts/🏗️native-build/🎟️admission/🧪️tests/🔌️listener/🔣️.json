@@ -1,0 +1,22 @@
+{
+  "stale": {
+    "names": [
+      "semio-broker-100-aaaaaaaaaaaa.sock",
+      "semio-broker-200-bbbbbbbbbbbb.sock",
+      "semio-broker-300-cccccccccccc.sock",
+      "semio-broker-300-cccc.sock",
+      "semio-broker-x-dddddddddddd.sock",
+      "other-100-aaaaaaaaaaaa.sock",
+      "semio-repo"
+    ],
+    "live": [200],
+    "expected": [
+      "semio-broker-100-aaaaaaaaaaaa.sock",
+      "semio-broker-300-cccccccccccc.sock"
+    ]
+  },
+  "damage": [
+    { "name": "file vanished", "replacement": "none" },
+    { "name": "file was replaced by a file nobody listens on", "replacement": "file" }
+  ]
+}

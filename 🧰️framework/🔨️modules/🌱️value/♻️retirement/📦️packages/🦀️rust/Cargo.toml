@@ -53,5 +53,9 @@ name = "original-inline-retirement"
 path = "../../🧪️tests/🪑️inline/🦀️.rs"
 
 [[test]]
+name = "retirement-lib-laws"
+path = "../../🧪️tests/🔬️lib-laws/native.rs"
+
+[[test]]
 name = "controlled-retirement"
 path = "../../🎮️controlled/🧪️tests/native.rs"

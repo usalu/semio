@@ -1,5 +1,5 @@
 //! 🧩️ Bond: the explicit running bond of units and mortar joints of every wall (courses of height `hu + tbed`, perpends offset by half a unit); a unit meeting an opening is cut to the remaining wall rectangles.
-//! The overlap is checked against `max(0.4 hu, 45 mm)`; an invalid bond is drawn in error style. Both entities live on the hidden `bond` layer and fall back to the joint lines when the unit budget is spent.
+//! The overlap is checked against `max(0.4 hu, 45 mm)`; an invalid bond is drawn in error style. Both entities live on the hidden `bond` layer; once the unit budget is spent a wall falls back to its bed-joint lines, and once the joint budget is spent too it carries no bond entity.
 
 use super::scene::projection_kit::{loc};
 use super::kit::*;
@@ -30,25 +30,34 @@ fn units_per_course(wall: &MasonryWall) -> usize {
     if lu <= EPS { 0 } else { ((wall.length_m / (lu + j)).ceil() as usize).saturating_add(1) }
 }
 
-pub(crate) fn detailed_walls(document: &En1996Snapshot) -> BTreeSet<&str> {
-    let mut remaining = super::UNIT_BUDGET;
-    document.walls.iter().filter_map(|wall| {
-        if wall.thickness_m <= EPS {
-            return None;
+/// 🧩️ The walls that carry a bond entity: `detailed` draw every unit and joint within [`super::UNIT_BUDGET`], `jointed` (a superset) additionally draw their bed-joint lines within [`super::JOINT_BUDGET`].
+pub(crate) struct Tiers<'a> {
+    pub(crate) detailed: BTreeSet<&'a str>,
+    pub(crate) jointed: BTreeSet<&'a str>,
+}
+
+pub(crate) fn tiers(document: &En1996Snapshot) -> Tiers<'_> {
+    let (mut units_left, mut joints_left) = (super::UNIT_BUDGET, super::JOINT_BUDGET);
+    let mut tiers = Tiers { detailed: BTreeSet::new(), jointed: BTreeSet::new() };
+    for wall in document.walls.iter().filter(|wall| wall.thickness_m > EPS) {
+        let courses = course_count(wall);
+        let units = courses.saturating_mul(units_per_course(wall));
+        if units > 0 && units <= units_left {
+            units_left -= units;
+            tiers.detailed.insert(wall.id.as_str());
+            tiers.jointed.insert(wall.id.as_str());
+        } else if courses > 0 && courses - 1 <= joints_left {
+            joints_left -= courses - 1;
+            tiers.jointed.insert(wall.id.as_str());
         }
-        let units = course_count(wall).saturating_mul(units_per_course(wall));
-        if units == 0 || units > remaining {
-            return None;
-        }
-        remaining -= units;
-        Some(wall.id.as_str())
-    }).collect()
+    }
+    tiers
 }
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
-    let detailed = detailed_walls(input.document);
+    let tiers = tiers(input.document);
     for wall in &input.document.walls {
-        if !out.wants(&wall.id) {
+        if !tiers.jointed.contains(wall.id.as_str()) || !out.wants(&wall.id) {
             continue;
         }
         let Some(pose) = layout.pose(&wall.id) else { continue };
@@ -63,7 +72,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         }
         let inset = (0.25 * t).min(0.01);
         let y = (inset, t - inset);
-        let with_units = detailed.contains(wall.id.as_str());
+        let with_units = tiers.detailed.contains(wall.id.as_str());
         let mut units = MeshBuilder::default();
         let mut mortar = MeshBuilder::default();
         for k in 0..courses {

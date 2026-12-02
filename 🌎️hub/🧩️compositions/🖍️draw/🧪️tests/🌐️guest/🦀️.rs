@@ -314,7 +314,7 @@ mod quick {
             open_to_settle(&runtime, &mut instance, scenario, &mut caller).await;
             runtime.drop_instance(instance).await;
             caller.retire();
-            eprintln!("[DEBUG] Native Draw {} opened, closed and retired its original actor context", scenario.actor);
+            eprintln!("Native Draw {} opened, closed and retired its original actor context", scenario.actor);
         }
     }
 }

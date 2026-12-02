@@ -4,6 +4,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {rustOwnerOfPathV1,rustOwnersV1,rustReadCratesV1,type RustCrateRowV1} from "./🧭️ownership/🟦️.ts";
 import {interfaceDigestV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🔭️interface/🟦️.ts";
+import {rustFamilyArgumentsV1,rustFamilyGroupsV1,rustFamilyPassesV1,type RustFamilyPassV1} from "./🌗️families/🟦️.ts";
 import {rustChangedNamesV1,rustExposedNamesV1,rustMentionsV1,rustSurfaceV1,rustTaintedNamesV1,type RustItemV1} from "./🔭️surface/🟦️.ts";
 
 /** 📐️ The closed policy of the Rust change gate: which folders hold crates, how the check runs and is split over workers, the crate cap, what makes a crate shared, where held changes are published.
@@ -18,11 +19,11 @@ export type RustReachV1=Readonly<{crate:string;depth:number;via:string}>;
 /** 🧾️ What a changeset does to one crate: its files, whether only unobservable bodies changed, whether the changed names are known (`resolved`; a manifest, a build script or an unreadable file is not), the names a dependant can see changed, and why it is not body-only. */
 export type RustChangeV1=Readonly<{crate:string;files:readonly string[];bodyOnly:boolean;resolved:boolean;names:readonly string[];reasons:readonly string[]}>;
 /** 🎯️ The crates to check: the touched ones, the dependents that can be affected and how they were found (`touched` only body edits, `callers` the dependents that mention a changed name, `closure` every dependent), or why the set cannot be verified. */
-export type RustScopeV1=Readonly<{touched:readonly string[];dependents:readonly RustReachV1[];mode:"touched"|"callers"|"closure";unverified?:string}>;
-/** 🧱️ A share of the check handed to one worker. */
-export type RustGroupV1=Readonly<{id:number;crates:readonly string[];jobs:number;workspace:string}>;
-/** 🧮️ The first compile error of a crate. */
-export type RustErrorV1=Readonly<{code?:string;message:string;file?:string;line?:number;target?:string}>;
+export type RustScopeV1=Readonly<{touched:readonly string[];dependents:readonly RustReachV1[];mode:"touched"|"callers"|"closure";unverified?:string;families?:readonly RustFamilyPassV1[]}>;
+/** 🧱️ A share of the check handed to one worker; `family` names an extra pass (see the families of the policy), none means the default check of the workspace kind. */
+export type RustGroupV1=Readonly<{id:number;crates:readonly string[];jobs:number;workspace:string;family?:string}>;
+/** 🧮️ The first compile error of a crate; `family` names the extra pass that found it. */
+export type RustErrorV1=Readonly<{code?:string;message:string;file?:string;line?:number;target?:string;family?:string}>;
 /** 🚨️ A crate that no longer compiles: which role it has in the change, which touched crates it depends on, whether it was already broken before the change, and its first error. */
 export type RustFailureV1=Readonly<{crate:string;role:"touched"|"dependent";via?:readonly string[];preexisting?:boolean;error:RustErrorV1}>;
 /** 🏁️ The verdict of the gate. */
@@ -72,6 +73,23 @@ export function rustGraphUnionV1(one:RustGraphV1,two:RustGraphV1):RustGraphV1{
 /** 🎯️ The crate a path belongs to: the nearest ancestor directory that holds a package manifest or is the source root a crate mounts from outside its own directory (`[lib] path = "../../x.rs"`). */
 export const rustCrateOfPathV1=(path:string,graph:RustGraphV1):Readonly<{crate:string;dir:string}>|undefined=>rustOwnerOfPathV1(path,graph.owners);
 
+/** 🦀️ The crates a path puts under check and whether they own it directly: a Rust source, build script or manifest belongs to the crate whose directory or mounted source root is nearest above it; a `Cargo.lock`, a workspace manifest or a source no crate owns belongs to every member of the nearest Cargo workspace above it (indirectly, so the change is never judged by names alone). A path that is no Rust input has no crates. */
+export function rustOwnersOfPathV1(path:string,graph:RustGraphV1,limits:RustPolicyV1=rules):Readonly<{crates:readonly string[];direct:boolean}>{
+ const name=posix.basename(path),lock=name==="Cargo.lock";
+ if(!lock&&name!==limits.manifestName&&!path.endsWith(limits.rustExtension))return {crates:[],direct:false};
+ const members=(directory:string):readonly string[]=>{const manifest=directory==="."?limits.manifestName:posix.join(directory,limits.manifestName);return [...graph.workspaces].filter(([,workspace])=>workspace===manifest).map(([crate])=>crate).sort();};
+ const owner=lock?undefined:rustCrateOfPathV1(path,graph),space=members(posix.dirname(path));
+ if(owner!==undefined&&(name!==limits.manifestName||posix.dirname(path)===owner.dir))return {crates:[...new Set([owner.crate,...name===limits.manifestName?space:[]])].sort(),direct:space.length===0};
+ if(space.length>0&&(lock||name===limits.manifestName))return {crates:space,direct:false};
+ for(let directory=posix.dirname(path);directory!=="."&&directory!==""&&directory!=="/";directory=posix.dirname(directory)){const found=members(directory);if(found.length>0)return {crates:found,direct:false};}
+ return {crates:[],direct:false};
+}
+
+/** 🦀️ The names of the crates a set of paths puts under check (see `rustOwnersOfPathV1`), sorted, each once. */
+export function rustTouchedCratesV1(graph:RustGraphV1,paths:readonly string[],limits:RustPolicyV1=rules):readonly string[]{
+ return Object.freeze([...new Set(paths.flatMap(path=>rustOwnersOfPathV1(path,graph,limits).crates))].sort());
+}
+
 /** 🔁️ Every crate that depends on a seed, directly or not, with its distance and the seed it was reached through, nearest first then by name; the seeds are not listed. */
 export function rustClosureV1(graph:RustGraphV1,seeds:Iterable<string>):readonly RustReachV1[]{
  const seen=new Map<string,RustReachV1>(),starts=[...new Set(seeds)].sort();
@@ -94,7 +112,8 @@ const same=(a:Uint8Array|null,b:Uint8Array|null):boolean=>{if(a===null||b===null
 /** 🧾️ Classifies the entries of a changeset per crate. `before` and `after` give the bytes of a path before and after (`null` absent). A manifest, a build script or a file the reader cannot parse leaves the changed names unknown; a `.rs` file under `tests`, `benches` or `examples` is not seen by dependants; a source whose interface digest is equal is a body-only edit; otherwise the changed names are those whose declarations differ, grown by the items that mention them (`items` gives every item of the crate after the change) and cut to the names a dependant can write. */
 export function rustClassifyV1(input:Readonly<{graph:RustGraphV1;paths:readonly string[];before:(path:string)=>Uint8Array|null;after:(path:string)=>Uint8Array|null;items:(crate:string)=>readonly RustItemV1[]}>,limits:RustPolicyV1=rules):readonly RustChangeV1[]{
  const files=new Map<string,string[]>();
- for(const path of input.paths){const owner=rustCrateOfPathV1(path,input.graph);if(owner!==undefined)files.set(owner.crate,[...files.get(owner.crate)??[],path]);}
+ const indirect=new Set<string>();
+ for(const path of input.paths){const found=rustOwnersOfPathV1(path,input.graph,limits);for(const crate of found.crates){files.set(crate,[...files.get(crate)??[],path]);if(!found.direct)indirect.add(crate+"\0"+path);}}
  const changes:RustChangeV1[]=[];
  for(const [crate,paths] of [...files].sort((a,b)=>a[0]<b[0]?-1:1)){
   const dir=input.graph.directories.get(crate)!,reasons:string[]=[],before:RustItemV1[]=[],after:RustItemV1[]=[];
@@ -102,7 +121,7 @@ export function rustClassifyV1(input:Readonly<{graph:RustGraphV1;paths:readonly 
   for(const path of [...paths].sort()){
    const relative=posix.relative(dir,path),name=posix.basename(path),was=input.before(path),now=input.after(path);
    if(same(was,now))continue;
-   if(name===limits.manifestName||name===limits.buildScriptName||name==="Cargo.lock"){resolved=false;observable=true;reasons.push(name+":"+relative);continue;}
+   if(name===limits.manifestName||name===limits.buildScriptName||name==="Cargo.lock"||indirect.has(crate+"\0"+path)){resolved=false;observable=true;reasons.push(name+":"+relative);continue;}
    if(!path.endsWith(limits.rustExtension)||(limits.observableExclusions as readonly string[]).includes(relative.split("/")[0]!))continue;
    const text=(bytes:Uint8Array|null)=>bytes===null?"":decoder.decode(bytes),one=rustSurfaceV1(text(was)),two=rustSurfaceV1(text(now));
    if(one.unreadable||two.unreadable){resolved=false;observable=true;reasons.push("unreadable:"+relative);continue;}
@@ -140,7 +159,7 @@ export function rustPropagateV1(graph:RustGraphV1,start:ReadonlyMap<string,Reado
  return [...reached.values()].sort((a,b)=>a.depth-b.depth||(a.crate<b.crate?-1:1));
 }
 
-/** 🎯️ The crates a changeset puts under check. Body-only edits (no interface change) check the touched crates alone: a dependant cannot observe them. Changes whose names are known check the dependents that mention them (with the names that travel on); an unknown change (manifest, build script, unreadable file) checks every dependent. More crates than the cap cannot be verified in one landing: the scope is `unverified` with the reason. */
+/** 🎯️ The crates a changeset puts under check, and for a changed interface the extra family passes of its touched crates and direct dependents (see `rustFamilyPassesV1`). Body-only edits (no interface change) check the touched crates alone: a dependant cannot observe them. Changes whose names are known check the dependents that mention them (with the names that travel on); an unknown change (manifest, build script, unreadable file) checks every dependent. More crates than the cap cannot be verified in one landing: the scope is `unverified` with the reason. */
 export function rustScopeV1(graph:RustGraphV1,changes:readonly RustChangeV1[],port:RustSourcePortV1,limits:RustPolicyV1=rules):RustScopeV1{
  const touched=changes.map(change=>change.crate).sort(),open=changes.filter(change=>!change.resolved).map(change=>change.crate),known=new Map(changes.filter(change=>change.resolved&&!change.bodyOnly&&change.names.length).map(change=>[change.crate,new Set(change.names)]));
  const found=new Map<string,RustReachV1>();
@@ -148,7 +167,8 @@ export function rustScopeV1(graph:RustGraphV1,changes:readonly RustChangeV1[],po
  for(const row of rustClosureV1(graph,open)){const old=found.get(row.crate);if(old===undefined||row.depth<old.depth)found.set(row.crate,row);}
  for(const crate of touched)found.delete(crate);
  const dependents=[...found.values()].sort((a,b)=>a.depth-b.depth||(a.crate<b.crate?-1:1)),mode=open.length?"closure":known.size?"callers":"touched",total=touched.length+dependents.length;
- return total>limits.gate.maximumCrates?{touched,dependents,mode,unverified:`${total} crates > ${limits.gate.maximumCrates}`}:{touched,dependents,mode};
+ const families=mode==="touched"?[]:rustFamilyPassesV1(graph,{touched,dependents},port,limits),extra=families.length?{families}:{};
+ return total>limits.gate.maximumCrates?{touched,dependents,mode,...extra,unverified:`${total} crates > ${limits.gate.maximumCrates}`}:{touched,dependents,mode,...extra};
 }
 
 /** 💾️ The compile jobs a check may run next to each other: the memory cap (or the free memory when known) over the per-unit ceiling, at least one and at most the maximum. */
@@ -167,6 +187,7 @@ export function rustPlanV1(graph:RustGraphV1,scope:RustScopeV1,freeMegabytes?:nu
  };
  chunk([...scope.touched].sort());
  chunk(scope.dependents.map(row=>row.crate).sort((a,b)=>(graph.directories.get(a)??a)<(graph.directories.get(b)??b)?-1:1));
+ groups.push(...rustFamilyGroupsV1(graph,scope.families??[],groups.length,jobs,limits));
  return groups;
 }
 
@@ -178,7 +199,7 @@ export function rustKindOfWorkspaceV1(workspace:string,limits:RustPolicyV1=rules
 
 /** 🧮️ The command line of one group, after the `repo` binary: `cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json [--manifest-path <workspace manifest>] --jobs N -p crate ...`; a workspace other than the root one is named by its manifest, an artifact workspace is checked as its library, the suites phase swaps in the test arguments. */
 export function rustArgumentsV1(group:RustGroupV1,phase:"check"|"suites",limits:RustPolicyV1=rules):readonly string[]{
- return [...limits.gate.prefix,...(phase==="check"?rustKindOfWorkspaceV1(group.workspace,limits).checkArguments:limits.gate.suiteArguments),...group.workspace===limits.rootManifest?[]:[limits.manifestArgument,group.workspace],"--jobs",String(group.jobs),...group.crates.flatMap(crate=>["-p",crate])];
+ return [...limits.gate.prefix,...(phase==="check"?group.family===undefined?rustKindOfWorkspaceV1(group.workspace,limits).checkArguments:rustFamilyArgumentsV1(group.family,limits):limits.gate.suiteArguments),...group.workspace===limits.rootManifest?[]:[limits.manifestArgument,group.workspace],"--jobs",String(group.jobs),...group.crates.flatMap(crate=>["-p",crate])];
 }
 
 /** 🧾️ Merges what the groups said into one verdict. `errors` are the first compile errors by crate, `built` the crates that produced an artifact, `faults` the groups that failed without naming a crate (cargo itself failed: manifest, lock file, resolution). A failing crate is `preexisting` when `known` (the broken board) lists it with the same error code and file; only other failures fail the verdict. A scope that cannot be verified is `unverified`. A planned crate that neither failed nor built is `blocked`. */

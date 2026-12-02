@@ -8,6 +8,7 @@ import{OWNER_POOL_POLICY_V1 as P,ownerPoolIdleCoresV1,ownerPoolSizingV1,type Own
 import{hostAskClaimV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🙋️asks/🟦️.ts";
 import{retainsHostReservationV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import{readRemoteExecutionHostViewV1,remoteExecutionOriginV1,type RemoteExecutionHostViewV1}from"../../🌡️load/🟦️.ts";
+import{releaseBuildRunningV1}from"../⏸️release-yield/🟦️.ts";
 import type{RemoteExecutionSidecarContextV1}from"../🧰️shared/🟦️.ts";
 
 /** 🏠️ Maps the host ledger into core and memory claims for pool sizing. Active retained grants contribute their full unspent commitment. Forecasts use the authored farm share, and work funded inside a retained parent contributes no separate memory claim. */
@@ -24,6 +25,11 @@ export function ownerPoolHostOfV1(view:RemoteExecutionHostViewV1,nowMs:number=Da
  return{cores:Math.max(1,host.cores),totalMegabytes:host.totalMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure as OwnerPoolHostV1["pressure"],load:host.load,swapOutMegabytesPerSecond:host.swapOutMegabytesPerSecond,foreground:{cpu:active.reduce((sum,grant)=>sum+grant.cpu,0),unrealizedMegabytes:Math.floor(forecastMegabytes),...retainedMegabytes>0?{retainedUnrealizedMegabytes:retainedMegabytes}:{},waiters:view.waiters.length,waitingMegabytes:Math.ceil(view.waiters.reduce((sum,waiter)=>sum+(waiter.request.minimumMegabytes??waiter.request.fixedMegabytes+waiter.request.minimumJobs*waiter.request.perJobMegabytes),0)),oldestWaitMilliseconds:own.length===0?0:Math.max(0,nowMs-Math.min(...own.map(waiter=>waiter.arrivedAtMs))),...(claim===undefined?{}:{ask:claim})}};
 }
 
+/** ⏸️ The target of the owner pool: no child while a release build runs on the machine (the warm-up yields, `reason: "yielding"`), else the sized target. */
+export function ownerPoolTargetV1(sized:()=>OwnerPoolTargetV1,yielding:boolean):OwnerPoolTargetV1{
+ return yielding?Object.freeze<OwnerPoolTargetV1>({children:0,reason:"yielding"}):sized();
+}
+
 /** 🏊️ Runs the owner puller of this machine until the signal aborts: one pool process per machine (a pid file; an old process that is still alive is waited for and, when it stays, this one does not pull), at a low priority, with the cache the fleet announces (the explicit overrides of the cache are dropped, as for the graph server), as the supervisor of child processes: it runs as many children (one process, one owner at a time) as the cores and the free memory of the machine allow after its own work (`ownerPoolTargetV1` on the host view of the capacity gate: its grants book cores and untouched reservations, a waiting request keeps a share of the cores free, one child always runs unless the pressure is critical), and a child returns its memory to the system by ending itself when it passed its limit. Joins every wave of the owner pool that another machine publishes. */
 export async function runPool(context:RemoteExecutionSidecarContextV1):Promise<void>{
  const environment={...context.environment} as Record<string,string|undefined>;
@@ -36,7 +42,7 @@ let sampled=cpus();
   const now=cpus(),idleCores=ownerPoolIdleCoresV1(sampled,now);
   sampled=now;
   const host=ownerPoolHostOfV1(await readRemoteExecutionHostViewV1(context.environment));
-  return ownerPoolSizingV1({host:{...host,idleCores},...input});
+  return ownerPoolTargetV1(()=>ownerPoolSizingV1({host:{...host,idleCores},...input}),releaseBuildRunningV1());
  };
  const server=origin.endsWith("-server");
  let revision:string|undefined;

@@ -1,0 +1,9 @@
+# IFC 4.3 Owned Demo
+
+The IFC 4.3 editor now registers a demo sourced from an owned IFC4X3_ADD2 Part 21 document. It contains a 4 × 0.2 × 3 m extruded wall. The example document is produced by the editor's own natural-file decoder and encoded into the manifest's inline document form.
+
+IfcOpenShell independently accepted the schema with no validation findings and tessellated the wall to 8 vertices and 12 triangles with the expected dimensions. Reproduce with `repo capacity run --memory=256 --lang=en -- .venv/bin/python <ticket>/ifc4x3-demo-oracle.py <example>/🏗️.ifc`.
+
+The one-slot locked native test was refused before compilation: the existing IFC4x3 test compile unit contained 275,105 bytes against its 262,144-byte boundary. `repo limits` reported 5,807 of 4,000 active lines. A parallel agent has since split the largest editor tests into integration targets, reducing the library unit to 3,925 lines; that split and the demo test still need compile verification. A production library check was cancelled without a verdict when the host warden reached danger, to free capacity for descriptor publication. The first unlocked native test attempt also caused repository tooling to rewrite the IFC Cargo.lock; a concurrent conflicting lock write was preserved by the tool.
+
+`repo ./📜️script.ts components describe stdio-bim --profile prototype --facet model` rebuilt its stale emitter and compiled 860 units, but failed after 1,704 seconds without linking the component. The final `semio-hub-stdio-bim` WASM library compiler was terminated by SIGTERM at 6.52 GiB resident (reported peak 6,680 MB against the 1,536 MB library budget); Cargo exited 101. The driver reported `.cache/b/r/m/components/runs/wmXDt3Q/r/report.md`. It did not emit the committed `stdio-bim` descriptor. The Play pane check must be rerun after publication; the prior known baseline was 81/82 with the IFC 4.3 example missing. Native jobs were stopped to release capacity for XLSX work.

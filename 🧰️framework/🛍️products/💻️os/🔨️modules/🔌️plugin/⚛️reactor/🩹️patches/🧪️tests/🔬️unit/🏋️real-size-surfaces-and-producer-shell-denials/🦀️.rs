@@ -139,9 +139,16 @@ fn mounted_original_producer_shell_denials_unchanged_child_census_and_paid_termi
     let mut tree=ui_contract::OriginalBuiltTreeRetirement::new(tree.root);let mut freed=0;let mut close_birth=0;
     for _ in 0..4096{if tree.terminal_is_empty(){break}let(_,born,released)=observe(||caller.turn(stock,|cx|{let demand=tree.next_demand(cx.retained_grant().maximum_copy_bytes)?;semio_framework_job::close_original_retained_step(cx,demand,|loan|semio_framework_value::RetainedWorkOutcome{result:tree.step(loan),work:1})?;Ok(())}).unwrap());assert_eq!((born,released),(caller.receipt().retained_capacity_bytes,caller.receipt().released_bytes));freed+=released;close_birth+=born;}
     assert!(tree.terminal_is_empty());assert_eq!(source_birth+close_birth,freed);assert_eq!(observe(||drop(tree)).1,0);
-    let mut terminal=MountedTreeTerminal{key,instance:Some(941),surface_index:None,surface:ui_contract::SurfaceId::try_from("941:original-producer").unwrap(),reconciler:None,reservation:None,authority:Some(producer.authority),close:true};
-    let(done,born,released)=observe(||caller.turn(RetainedCloneGrant{maximum_release_bytes:capacity-1,..stock},|cx|terminal.close_step(cx)).unwrap());assert!(!done);assert_eq!((born,released),(0,0));assert!(terminal.authority.is_some());assert_eq!(caller.receipt(),Default::default());
-    let(done,born,released)=observe(||caller.turn(RetainedCloneGrant{maximum_release_bytes:capacity,..stock},|cx|terminal.close_step(cx)).unwrap());assert!(!done);assert_eq!((born,released),(0,capacity));assert_eq!(caller.receipt().released_bytes,capacity);assert!(terminal.terminal_is_empty());assert_eq!(observe(||drop(terminal)).1,0);
-    {let mut state=tracker.state.borrow_mut();let slot=state.slots.iter_mut().flatten().find(|slot|slot.key==key).unwrap();slot.reconciler=producer.reconciler.take();}drop(producer.reservation.take());
+    let mut terminal=MountedTreeTerminal{key,instance:Some(941),surface_index:None,generation,surface:ui_contract::SurfaceId::try_from("941:original-producer").unwrap(),reconciler:None,reservation:None,authority:Some(producer.authority),close:true};
+    let(done,born,released)=observe(||caller.turn(RetainedCloneGrant{maximum_release_bytes:capacity-1,..stock},|cx|terminal.close_step(cx,false)).unwrap());assert!(!done);assert_eq!((born,released),(0,0));assert!(terminal.authority.is_some());assert_eq!(caller.receipt(),Default::default());
+    let(done,born,released)=observe(||caller.turn(RetainedCloneGrant{maximum_release_bytes:capacity,..stock},|cx|terminal.close_step(cx,false)).unwrap());assert!(!done);assert_eq!((born,released),(0,capacity));assert_eq!(caller.receipt().released_bytes,capacity);assert!(terminal.terminal_is_empty());assert_eq!(observe(||drop(terminal)).1,0);
+    {
+        let mut state = tracker.state.borrow_mut();
+        let rejection_reservation = &mut state.rejected_reserved[producer.rejected_index];
+        assert_eq!(rejection_reservation.take(), Some(generation));
+        let slot = state.slots.iter_mut().flatten().find(|slot| slot.key == key).unwrap();
+        slot.reconciler = producer.reconciler.take();
+    }
+    drop(producer.reservation.take());
     caller.turn(stock,|cx|{close_instance_to_empty(&tracker,941,cx);Ok(())}).unwrap();caller.retire(stock);
 }

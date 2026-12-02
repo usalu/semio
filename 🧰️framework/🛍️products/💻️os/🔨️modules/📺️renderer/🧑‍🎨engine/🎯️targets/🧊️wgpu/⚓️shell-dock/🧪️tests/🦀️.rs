@@ -1,1 +1,30 @@
 //! ⚓️ Unit tests of shell-dock; the work package moves the tests of its sources here.
+
+#[test]
+fn native_scene_support_respects_window_and_active_pages() {
+    use semio_framework::{TreeWindowRequest, ViewModel, VIEW_CONTEXT_TREE_WINDOWS};
+    use ui_contract::window_resource::{WindowResource, WINDOW_RESOURCE_SCENE_SUPPORT_KEY};
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🔣️scene-support.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let window = case["window"].as_str().unwrap();
+        let selected = case["selected"].as_str().unwrap();
+        let body = "bim.world";
+        let fill = case["fill"].as_str().unwrap();
+        let mut view = ViewModel::default();
+        view.window_id = Some(window.into());
+        let resource = WindowResource::new(window, "surface/meshes/0", "scene").unwrap().request_key();
+        if fill != "none" {
+            for i in 0..VIEW_CONTEXT_TREE_WINDOWS {
+                view.tree_windows.push(TreeWindowRequest { body_key: body.into(), node_key: if fill == "resources" { resource.clone() } else { format!("row-{i}") }, open: None, offset: 1, rows: 0 });
+            }
+        }
+        let before = view.tree_windows.clone();
+        let enabled = super::advertise_native_scene_resources(&mut view, selected, body);
+        assert_eq!(enabled, case["enabled"].as_bool().unwrap(), "{}", case["name"]);
+        assert!(view.tree_windows.len() <= VIEW_CONTEXT_TREE_WINDOWS);
+        let markers: Vec<_> = view.tree_windows.iter().filter(|row| row.node_key == WINDOW_RESOURCE_SCENE_SUPPORT_KEY).collect();
+        assert_eq!(markers.len(), usize::from(enabled));
+        if enabled { assert_eq!((&*markers[0].body_key, markers[0].open, markers[0].offset, markers[0].rows), (body, None, 0, 0)); }
+        if fill == "resources" || window != selected { assert_eq!(view.tree_windows, before); }
+    }
+}

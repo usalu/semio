@@ -50,6 +50,7 @@ fn the_hosted_kinds_and_activations_match_the_committed_descriptor() {
     let hosted: Vec<(String, String, String)> = plugin.manifest.hosted_artifact_kinds.iter().map(|row| (row.id.clone(), row.schema.clone(), row.owner.clone())).collect();
     let expected: Vec<(String, String, String)> = committed["manifest"]["hostedArtifactKinds"].as_array().expect("descriptor hosted kinds").iter().map(|row| (text(row, "id"), text(row, "schema"), text(row, "owner"))).collect();
     assert!(!hosted.is_empty() && hosted.iter().all(|(_, _, owner)| owner == "stdio"), "every hosted kind belongs to stdio");
+    assert_eq!(hosted.len(), hosted.iter().collect::<BTreeSet<_>>().len(), "hosted kind identities are unique across dialects");
     assert_eq!(hosted, expected);
     let activations: BTreeSet<String> = committed["activationEvents"].as_array().expect("descriptor activations").iter().map(|event| text(&event["onArtifactKind"], "kind")).collect();
     let app_kinds: BTreeSet<String> = plugin.manifest.apps.iter().map(|app| app.dialect.artifact_kind.clone()).collect();

@@ -9,7 +9,6 @@
       "const": {
         "version": 1,
         "pointer": "current.json",
-        "componentEdgeValidity": true,
         "manifests": "m",
         "fragments": "o",
         "indexes": "x",
@@ -274,7 +273,7 @@
         "kind",
         "fragment",
         "bytes",
-        "edgesEnv",
+        "edgesReads",
         "targets"
       ],
       "properties": {
@@ -298,14 +297,10 @@
           "minimum": 0,
           "maximum": 67108864
         },
-        "edgesEnv": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$"
-        },
         "edgesReads": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$",
-          "description": "The digest of exactly the environment components the edges of this owner read (see 🧩️environment-components); written only when the policy flag componentEdgeValidity is on. An owner whose digest still holds under a newer environment keeps its edges and is stamped with that environment without deriving them again."
+          "description": "The digest of exactly the environment components the edges of this owner read (see 🧩️environment-components). An owner whose digest still holds under a newer environment keeps its edges without deriving them again."
         },
         "targets": {
           "type": "array",
@@ -586,7 +581,6 @@
         "kind",
         "node",
         "edges",
-        "edgesEnv",
         "targets"
       ],
       "properties": {
@@ -612,10 +606,6 @@
         "node": {},
         "edges": {
           "type": "array"
-        },
-        "edgesEnv": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$"
         },
         "targets": {
           "type": "array",

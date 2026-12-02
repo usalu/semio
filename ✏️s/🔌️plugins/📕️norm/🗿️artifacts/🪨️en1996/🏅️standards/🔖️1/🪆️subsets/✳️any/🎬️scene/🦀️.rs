@@ -81,7 +81,10 @@ pub struct SceneInput<'a> {
 }
 
 /// 🧱️ Number of bond units in the projected document before further walls use joint lines only.
-pub const UNIT_BUDGET: usize = 20_000;
+pub const UNIT_BUDGET: usize = 3_000;
+
+/// 🧱️ Number of bed-joint lines, besides those of the walls with bond units, before further walls carry no bond entity.
+pub const JOINT_BUDGET: usize = 3_000;
 
 /// 🎬️ The complete scene of one document revision: deterministic, locale-free, validated by the golden and law tests; the same fragments the live scene assembles per wall.
 pub fn project(input: &SceneInput) -> StructuralScene {
@@ -143,9 +146,9 @@ impl SceneKit for En1996Kit {
     }
 
     fn site_stamps(doc: &KitDoc<'_, En1996Snapshot>) -> BTreeMap<String, String> {
-        let (detailed, overlaid) = (bond::detailed_walls(doc.snapshot), kit::overlaid(doc.snapshot));
+        let (tiers, overlaid) = (bond::tiers(doc.snapshot), kit::overlaid(doc.snapshot));
         doc.snapshot.walls.iter().filter_map(|wall| {
-            let stamp = [(detailed.contains(wall.id.as_str()), "bond"), (overlaid.contains(wall.id.as_str()), "overlay")].into_iter().filter(|(on, _)| *on).map(|(_, name)| name).collect::<Vec<_>>().join("+");
+            let stamp = [(tiers.detailed.contains(wall.id.as_str()), "bond"), (tiers.jointed.contains(wall.id.as_str()) && !tiers.detailed.contains(wall.id.as_str()), "joints"), (overlaid.contains(wall.id.as_str()), "overlay")].into_iter().filter(|(on, _)| *on).map(|(_, name)| name).collect::<Vec<_>>().join("+");
             (!stamp.is_empty()).then(|| (wall.id.clone(), stamp))
         }).collect()
     }

@@ -1,0 +1,7 @@
+[
+  {"width": 320, "height": 568, "locale": "de", "rail": true},
+  {"width": 568, "height": 256, "locale": "en", "rail": false},
+  {"width": 768, "height": 1024, "locale": "de", "rail": false},
+  {"width": 1440, "height": 900, "locale": "en", "rail": false},
+  {"width": 320, "height": 568, "locale": "ar", "rail": true}
+]

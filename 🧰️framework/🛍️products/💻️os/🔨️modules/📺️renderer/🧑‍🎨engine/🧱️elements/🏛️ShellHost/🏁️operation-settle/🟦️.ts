@@ -56,6 +56,70 @@ export function startedTypedOperationV1(output: unknown): StartedTypedOperationV
 
 const CANCEL_TYPED_OPERATION_ACTION_ID_V1 = "cancelTypedOperation";
 const exactU64HexV1 = (value: bigint): string => value.toString(16).padStart(16, "0");
+export const OPERATION_ALREADY_FINISHED_CODE_V1 = "interactive-job.cancellation-already-finished";
+
+export type DocumentLoadOperationV1 = Readonly<{ instanceId: number; operation: bigint; generation: bigint }>;
+type DocumentLoadCancellationV1 = "cancelled" | "committed";
+type ActiveOperationDocumentLoadV1 = Readonly<{ current: () => boolean; abort: AbortController; settled: Promise<boolean> }>;
+type OperationDocumentLoadDecisionV1 = Readonly<{ current: () => boolean; kind: "cancel-requested" | "committed" }>;
+
+/** 🎟️ Reads the exact operation and generation carried by a cancellation binding. */
+export function operationDocumentCancellationTargetV1(action: ShellInputActionV1, instanceId: number): DocumentLoadOperationV1 | undefined {
+  if (action.action !== CANCEL_TYPED_OPERATION_ACTION_ID_V1 || action.commandAddress !== undefined || action.args === null || typeof action.args !== "object" || Array.isArray(action.args)) return undefined;
+  const { operationId, generation, windowId: _windowId, ...other } = action.args as Record<string, unknown>;
+  if (Object.keys(other).length !== 0) return undefined;
+  const exactHex = /^[0-9a-f]{16}$/u;
+  if (typeof operationId !== "string" || typeof generation !== "string" || !exactHex.test(operationId) || !exactHex.test(generation)) return undefined;
+  return { instanceId, operation: BigInt(`0x${operationId}`), generation: BigInt(`0x${generation}`) };
+}
+
+/** 🧾️ Tracks cancellable archive loads and bounded exact commit receipts while each effect owner remains live. */
+export function createOperationDocumentLoadsV1(activeCapacity = OPERATION_SETTLE_WAITER_SLOTS, receiptCapacity = OPERATION_SETTLE_RING_SLOTS) {
+  const active = new Map<string, ActiveOperationDocumentLoadV1>();
+  const decisions = new Map<string, OperationDocumentLoadDecisionV1>();
+  const keyOf = (pluginId: string, operation: DocumentLoadOperationV1) => JSON.stringify([pluginId, operation.instanceId, String(operation.operation), String(operation.generation)]);
+  const remember = (key: string, decision: OperationDocumentLoadDecisionV1) => {
+    decisions.set(key, decision);
+    if (decisions.size > receiptCapacity) decisions.delete(decisions.keys().next().value!);
+  };
+  return {
+    begin(pluginId: string, operation: DocumentLoadOperationV1, current: () => boolean) {
+      const key = keyOf(pluginId, operation);
+      const previous = decisions.get(key);
+      if (!current() || active.size >= activeCapacity || active.has(key) || (previous?.kind === "committed" && previous.current())) return undefined;
+      decisions.delete(key);
+      const abort = new AbortController();
+      if (previous?.kind === "cancel-requested" && previous.current()) abort.abort();
+      const outcome = Promise.withResolvers<boolean>();
+      const load = { current, abort, settled: outcome.promise };
+      active.set(key, load);
+      return {
+        signal: abort.signal,
+        finish(applied: boolean) {
+          if (active.get(key) !== load) return;
+          active.delete(key);
+          const succeeded = applied && current();
+          if (succeeded) remember(key, { current, kind: "committed" });
+          outcome.resolve(succeeded);
+        },
+      };
+    },
+    async cancel(pluginId: string, operation: DocumentLoadOperationV1, current?: () => boolean): Promise<DocumentLoadCancellationV1 | undefined> {
+      if (current?.() === false) return undefined;
+      const key = keyOf(pluginId, operation);
+      const load = active.get(key);
+      if (load?.current()) {
+        load.abort.abort();
+        const applied = await load.settled;
+        return load.current() ? (applied ? "committed" : "cancelled") : undefined;
+      }
+      const previous = decisions.get(key);
+      if (previous?.kind === "committed" && previous.current()) return "committed";
+      if (current !== undefined) remember(key, { current, kind: "cancel-requested" });
+      return undefined;
+    },
+  };
+}
 
 /** ⏹️ Builds the framework cancellation gesture with the original controller, provenance and exact operation authority. */
 export function typedOperationCancellationActionV1(origin: ShellInputActionV1, operation: StartedTypedOperationV1): ShellInputActionV1 {

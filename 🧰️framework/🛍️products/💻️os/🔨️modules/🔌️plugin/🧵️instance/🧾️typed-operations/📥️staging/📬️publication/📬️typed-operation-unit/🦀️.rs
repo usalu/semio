@@ -108,7 +108,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if !self.stores.handoff_mounted_durable_publication(mounted)? {if let Some(pending)=mounted.pending_artifact_publication.as_mut(){pending.begin_close(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"pending publication was cancelled before its commit"));}}
             return Ok(());
         }
-        let _permit = mounted.cancellation_lease.as_ref().and_then(ToolCancellationLease::try_claim_publication).ok_or_else(|| plugin_sdk_fault("typed-operation publication claim is cancelled or occupied"))?;
+        let lease = mounted.cancellation_lease.as_ref().ok_or_else(|| plugin_sdk_fault("typed-operation publication lacks its exact cancellation lease"))?;
+        let Some(_permit) = lease.try_claim_publication() else {
+            if lease.publication_is_closed() && !lease.publication_is_cancelled() { return Err(plugin_sdk_fault("typed-operation publication claim is finished").into()); }
+            return Ok(());
+        };
         if mounted.publication.is_none(){
             let bytes=2*std::mem::size_of::<ArtifactToolCompletionValue<A>>()+std::mem::size_of::<bool>();let grant=cx.retained_grant();
             if cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{note_publication_wait(op,"the completion take is not funded or yielded (items, copy bytes, depth)",[grant.maximum_items as u64,grant.maximum_copy_bytes as u64,grant.maximum_depth as u64]);return Ok(())}
@@ -182,7 +186,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if mounted.pending_window_config_receipt.is_some() { return self.advance_mounted_window_config_refresh(mounted, retained,cx); }
             let pending = mounted.pending_artifact_publication.as_mut().expect("pending publication checked above");
             if let PendingArtifactStorePublication::Artifact(publication) = pending {
-                if self.stores.store.returned_snapshot_read_count() > PUBLICATION_RETURNED_ROOT_ALLOWANCE {
+                if self.stores.store.snapshot_reads_need_pump(PUBLICATION_RETURNED_ROOT_ALLOWANCE) {
                     let checkpoint = publication.progress();
                     let step = semio_plugin_ownership::bounded_ownership::plugin_effect_turn(cx, |effect| {
                         self.ingest.advance_document_snapshot_read_return(&mut *self.stores, effect)
@@ -236,7 +240,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             cx.consume_fuel(work);
             let ownership=prior.checked_add(match &result{Ok(store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationProgress(_,receipt)|store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_,receipt))=>*receipt,Ok(store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationRefused)=>pending.preparation_refusal_progress().ok_or_else(||plugin_sdk_fault("typed preparation refused without its original retained failure"))?,Err(OriginalPublicationAdvanceFailure::Primary(error))=>error.retained_progress(),Err(OriginalPublicationAdvanceFailure::Domain(error))=>{let mut progress=match error{store::VcsError::InverseRefused(error)|store::VcsError::NativeEncoding(error)=>error.retained_progress(),_=>Default::default()};progress.copied_items=progress.copied_items.max(1);progress.copied_bytes=progress.copied_bytes.checked_add(capture).ok_or_else(||semio_framework_value::ValueError::invariant("publication failure capture exceeds original receipt"))?;progress},_=>Default::default()})?;
             let receipt = cx.consume_receiving_retained(funded, ownership);
-            if scope.source_refusal.is_some()||scope.call.is_err(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original publication receiving scope refused").with_retained_progress(scope.retained_progress()).into())}
+            if scope.source_refusal.is_some()||scope.call.is_err(){let mut failure=semio_framework_job::OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::NativeSource(scope));failure.receipt_refusal=receipt.err();return Err(failure.into())}
             let advance=match result{Err(OriginalPublicationAdvanceFailure::Primary(primary))=>return Err(primary.with_receiving_receipt(receipt)),Err(OriginalPublicationAdvanceFailure::Domain(source))=>{assert!(mounted.publication_failure.original.is_none());mounted.publication_failure.original=Some(semio_plugin_retained_command_operation::typed_operation::OriginalPublicationFailure::new(source,ownership,receipt.err()));return Ok(())},Ok(advance)=>{receipt?;advance}};
             return match advance {
                 store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(receipt, _) => {
@@ -510,6 +514,34 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Draft(publication));
                     }
                     return Ok(());
+                } else if !emit.child_emits.is_empty() {
+                    if mounted.pending_child_publication.is_some() {
+                        return Err(plugin_sdk_fault("typed-operation retained more than one child-group publication owner").into());
+                    }
+                    mounted.pending_child_publication = Some(PendingChildGroupPublication::new(std::mem::take(&mut emit.artifact_mutations), std::mem::take(&mut emit.child_emits), emit.transaction.take())?);
+                    return Ok(());
+                } else {
+                    MediaTransfers::<A>::mint_extension_invocations(mounted.meta.instance_id, emit)?;
+                    if !emit.effects.is_empty(){
+                        let typed_load=matches!(emit.effects.last(),Some(Effect::LoadDocument{..}));
+                        let origin_bytes=if typed_load{token.operation.checked_ilog10().unwrap_or(0) as usize+token.generation.checked_ilog10().unwrap_or(0) as usize+2}else{0};
+                        let d=semio_framework_value::RetirementDemand{copy_bytes:2*std::mem::size_of_val(emit.effects.last().unwrap())+std::mem::size_of::<Option<PublicationPagePlan>>()+2*std::mem::size_of::<bool>()+origin_bytes,capacity_bytes:if typed_load{40}else{0},depth:1,..Default::default()};
+                        if !cx.retained_work_can_enter(d){note_publication_wait(op,"the effect outbox page is not funded (retained items, copy bytes, depth)",[cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64,d.copy_bytes as u64]);return Ok(())}
+                        let effect=emit.effects.pop().unwrap();let effect=self.stores.stamp_load_document_identity(effect)?;
+                        let effect=match effect{Effect::LoadDocument{pack,spr}=>Effect::LoadOperationDocument{pack,spr,origin:semio_framework::kernel::HostEffectOrigin{receiver:token.receiver,operation:token.operation.to_string(),generation:token.generation.to_string(),sequence:token.sequence,attempt:token.attempt}},other=>other};
+                        let retained=match &effect{Effect::LoadOperationDocument{origin,..}=>origin.operation.capacity()+origin.generation.capacity(),_=>0};
+                        if let Err(effect)=self.tools.typed_effect_outbox.push(effect){emit.effects.push(match effect{Effect::LoadOperationDocument{pack,spr,..}=>Effect::LoadDocument{pack,spr},other=>other});return Err(plugin_sdk_fault("typed-operation effect receiver is saturated").into())}
+                        mounted.page_publication.effect_handed_off=true;mounted.progress_pending=true;
+                        mounted.page_publication.plan=Some(PublicationPagePlan{token,intent:PublicationPageIntent::Accepted{lane:TypedOperationResultLane::Effect,count:self.tools.typed_effect_outbox.len()as u64}});
+                        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:retained,..Default::default()})?;cx.consume_fuel(1);return Ok(())
+                    }else if !emit.events.is_empty(){
+                        let d=semio_framework_value::RetirementDemand{copy_bytes:2*std::mem::size_of_val(emit.events.last().unwrap())+std::mem::size_of::<Option<PublicationPagePlan>>(),depth:1,..Default::default()};
+                        if !cx.retained_work_can_enter(d){note_publication_wait(op,"the event outbox page is not funded (retained items, copy bytes, depth)",[cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64,d.copy_bytes as u64]);return Ok(())}
+                        let event=emit.events.pop().unwrap();if let Err(event)=self.tools.typed_event_outbox.push(event){emit.events.push(event);return Err(plugin_sdk_fault("typed-operation event receiver is saturated").into())}
+                        mounted.page_publication.plan=Some(PublicationPagePlan{token,intent:PublicationPageIntent::Accepted{lane:TypedOperationResultLane::Event,count:self.tools.typed_event_outbox.len()as u64}});
+                        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())
+                    }else if !emit.tasks.is_empty(){
+                        let task=emit.tasks.remove(0);semio_plugin_reactor_tasks::tasks_task_lane::spawn_task(mounted.meta.instance_id,&mounted.meta,task)?;return Ok(())
                 } else if let Some(mutation) = ephemeral.presence.pop() {
                     match self.stores.presence_store.begin_publish_one(mounted.operation.operation, mounted.presence_generation, mutation, self.stores.presence_one_item_factory.as_deref(), self.stores.presence_local_root_retirement_factory.clone()) {
                         Ok(publication) => {
@@ -555,29 +587,6 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                             return Err(fault.into());
                         }
                     }
-                } else if !emit.child_emits.is_empty() {
-                    if mounted.pending_child_publication.is_some() {
-                        return Err(plugin_sdk_fault("typed-operation retained more than one child-group publication owner").into());
-                    }
-                    mounted.pending_child_publication = Some(PendingChildGroupPublication::new(std::mem::take(&mut emit.artifact_mutations), std::mem::take(&mut emit.child_emits), emit.transaction.take())?);
-                    return Ok(());
-                } else {
-                    MediaTransfers::<A>::mint_extension_invocations(mounted.meta.instance_id, emit)?;
-                    if !emit.effects.is_empty(){
-                        let d=semio_framework_value::RetirementDemand{copy_bytes:2*std::mem::size_of_val(emit.effects.last().unwrap())+std::mem::size_of::<Option<PublicationPagePlan>>(),depth:1,..Default::default()};
-                        if !cx.retained_work_can_enter(d){note_publication_wait(op,"the effect outbox page is not funded (retained items, copy bytes, depth)",[cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64,d.copy_bytes as u64]);return Ok(())}
-                        let effect=emit.effects.pop().unwrap();let effect=self.stores.stamp_load_document_identity(effect)?;
-                        if let Err(effect)=self.tools.typed_effect_outbox.push(effect){emit.effects.push(effect);return Err(plugin_sdk_fault("typed-operation effect receiver is saturated").into())}
-                        mounted.page_publication.plan=Some(PublicationPagePlan{token,intent:PublicationPageIntent::Accepted{lane:TypedOperationResultLane::Effect,count:self.tools.typed_effect_outbox.len()as u64}});
-                        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())
-                    }else if !emit.events.is_empty(){
-                        let d=semio_framework_value::RetirementDemand{copy_bytes:2*std::mem::size_of_val(emit.events.last().unwrap())+std::mem::size_of::<Option<PublicationPagePlan>>(),depth:1,..Default::default()};
-                        if !cx.retained_work_can_enter(d){note_publication_wait(op,"the event outbox page is not funded (retained items, copy bytes, depth)",[cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64,d.copy_bytes as u64]);return Ok(())}
-                        let event=emit.events.pop().unwrap();if let Err(event)=self.tools.typed_event_outbox.push(event){emit.events.push(event);return Err(plugin_sdk_fault("typed-operation event receiver is saturated").into())}
-                        mounted.page_publication.plan=Some(PublicationPagePlan{token,intent:PublicationPageIntent::Accepted{lane:TypedOperationResultLane::Event,count:self.tools.typed_event_outbox.len()as u64}});
-                        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())
-                    }else if !emit.tasks.is_empty(){
-                        let task=emit.tasks.remove(0);semio_plugin_reactor_tasks::tasks_task_lane::spawn_task(mounted.meta.instance_id,&mounted.meta,task)?;return Ok(())
                     }else{
                         let copy=&mut mounted.page_publication.ui_copy;
                         if !copy.ready(){let d=copy.demands(&emit.ui_scope,retained.maximum_copy_bytes)?;semio_framework_job::close_original_retained_step(cx,d,|g|copy.advance(&emit.ui_scope,g))?;return Ok(())}

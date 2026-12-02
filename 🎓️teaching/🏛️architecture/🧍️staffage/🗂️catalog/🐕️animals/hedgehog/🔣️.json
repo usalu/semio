@@ -716,6 +716,25 @@
             "source": "authored-estimate",
             "reference": "reeve-1994"
           }
+        },
+        {
+          "id": "abdominal-wall",
+          "parent": "trunk",
+          "title": {
+            "en": "Moving abdominal wall",
+            "de": "Bewegliche Bauchwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.0696,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -2485,47 +2504,1781 @@
         "fps": 30,
         "loop": true,
         "rootMotion": "plant",
-        "advanceM": 0.1127,
+        "advanceM": 0.11268,
         "keys": [
           {
             "t": 0,
             "pose": "walk-0",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "shank-n": {
+                "angleDeg": 10.7037
+              },
+              "hind-n": {
+                "angleDeg": 34.3371
+              },
+              "hindpaw-f": {
+                "angleDeg": 13.6095
+              },
+              "shank-f": {
+                "angleDeg": 12.4605
+              },
+              "hind-f": {
+                "angleDeg": -25.9097
+              },
+              "forepaw-f": {
+                "angleDeg": -11.1476
+              },
+              "forearm-f": {
+                "angleDeg": 2.8082
+              },
+              "fore-f": {
+                "angleDeg": 8.3579
+              },
+              "scapula-f": {
+                "angleDeg": 0.0641
+              },
+              "forepaw-n": {
+                "angleDeg": 10.31666
+              },
+              "forearm-n": {
+                "angleDeg": -9.3961
+              },
+              "fore-n": {
+                "angleDeg": -22.99797
+              },
+              "scapula-n": {
+                "angleDeg": 0.49903
+              }
+            }
+          },
+          {
+            "t": 0.025,
+            "pose": "walk-0",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 0.44531
+              },
+              "fore-n": {
+                "angleDeg": -19.94548
+              },
+              "forearm-n": {
+                "angleDeg": -0.42334
+              },
+              "forepaw-n": {
+                "angleDeg": -0.91357
+              },
+              "hind-n": {
+                "angleDeg": 32.5828
+              },
+              "shank-n": {
+                "angleDeg": 7.7325
+              },
+              "hindpaw-n": {
+                "angleDeg": -41.6848
+              },
+              "fore-f": {
+                "angleDeg": 5.5527
+              },
+              "forearm-f": {
+                "angleDeg": 0.0021
+              },
+              "forepaw-f": {
+                "angleDeg": -6.0313
+              },
+              "hind-f": {
+                "angleDeg": -31.7229
+              },
+              "shank-f": {
+                "angleDeg": 17.2181
+              },
+              "hindpaw-f": {
+                "angleDeg": 15.4208
+              },
+              "scapula-f": {
+                "angleDeg": 0.0332
+              },
+              "scapula-n": {
+                "angleDeg": 0.28392
+              }
+            }
+          },
+          {
+            "t": 0.05,
+            "pose": "walk-0",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 0.9375
+              },
+              "fore-n": {
+                "angleDeg": -11.87775
+              },
+              "forearm-n": {
+                "angleDeg": 7.67604
+              },
+              "forepaw-n": {
+                "angleDeg": -14.59953
+              },
+              "hind-n": {
+                "angleDeg": 29.9015
+              },
+              "shank-n": {
+                "angleDeg": 5.2742
+              },
+              "hindpaw-n": {
+                "angleDeg": -36.8975
+              },
+              "fore-f": {
+                "angleDeg": 3.2877
+              },
+              "forearm-f": {
+                "angleDeg": -3.6401
+              },
+              "forepaw-f": {
+                "angleDeg": -0.6899
+              },
+              "hind-f": {
+                "angleDeg": -37.8107
+              },
+              "shank-f": {
+                "angleDeg": 23.0398
+              },
+              "hindpaw-f": {
+                "angleDeg": 17.3178
+              },
+              "scapula-f": {
+                "angleDeg": 0.0245
+              },
+              "scapula-n": {
+                "angleDeg": -0.22451
+              }
+            }
+          },
+          {
+            "t": 0.075,
+            "pose": "walk-0",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 1.33594
+              },
+              "fore-n": {
+                "angleDeg": -0.86934
+              },
+              "forearm-n": {
+                "angleDeg": 11.0679
+              },
+              "forepaw-n": {
+                "angleDeg": -28.01236
+              },
+              "hind-n": {
+                "angleDeg": 26.8013
+              },
+              "shank-n": {
+                "angleDeg": 3.3441
+              },
+              "hindpaw-n": {
+                "angleDeg": -31.6833
+              },
+              "fore-f": {
+                "angleDeg": 1.2397
+              },
+              "forearm-f": {
+                "angleDeg": -7.3088
+              },
+              "forepaw-f": {
+                "angleDeg": 4.6584
+              },
+              "hind-f": {
+                "angleDeg": -43.3546
+              },
+              "shank-f": {
+                "angleDeg": 27.8884
+              },
+              "hindpaw-f": {
+                "angleDeg": 18.075
+              },
+              "scapula-f": {
+                "angleDeg": 0.0359
+              },
+              "scapula-n": {
+                "angleDeg": -0.21551
+              }
+            }
           },
           {
             "t": 0.1,
             "pose": "walk-1",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "shank-n": {
+                "angleDeg": 1.1798
+              },
+              "hind-n": {
+                "angleDeg": 23.9261
+              },
+              "hindpaw-f": {
+                "angleDeg": 16.6382
+              },
+              "shank-f": {
+                "angleDeg": 29.5504
+              },
+              "hind-f": {
+                "angleDeg": -47.5339
+              },
+              "forepaw-f": {
+                "angleDeg": 9.7437
+              },
+              "fore-f": {
+                "angleDeg": -0.8861
+              },
+              "scapula-f": {
+                "angleDeg": 0.0625
+              }
+            }
+          },
+          {
+            "t": 0.125,
+            "pose": "walk-1",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 1.33594
+              },
+              "fore-n": {
+                "angleDeg": 18.00398
+              },
+              "forearm-n": {
+                "angleDeg": 8.64289
+              },
+              "forepaw-n": {
+                "angleDeg": -39.13625
+              },
+              "hind-n": {
+                "angleDeg": 20.9744
+              },
+              "shank-n": {
+                "angleDeg": -0.0597
+              },
+              "hindpaw-n": {
+                "angleDeg": -22.1273
+              },
+              "fore-f": {
+                "angleDeg": -3.0095,
+                "abductionDeg": -0.0254
+              },
+              "forearm-f": {
+                "angleDeg": -12.5237
+              },
+              "forepaw-f": {
+                "angleDeg": 14.0913
+              },
+              "hind-f": {
+                "angleDeg": -49.4563
+              },
+              "shank-f": {
+                "angleDeg": 27.3655
+              },
+              "hindpaw-f": {
+                "angleDeg": 12.0657
+              },
+              "scapula-f": {
+                "angleDeg": 0.1027
+              }
+            }
+          },
+          {
+            "t": 0.128,
+            "pose": "walk-1",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 1.29773
+              },
+              "fore-n": {
+                "angleDeg": 19.29904
+              },
+              "forearm-n": {
+                "angleDeg": 7.89205
+              },
+              "forepaw-n": {
+                "angleDeg": -39.14034
+              },
+              "hind-n": {
+                "angleDeg": 20.6535
+              },
+              "shank-n": {
+                "angleDeg": -0.2811
+              },
+              "hindpaw-n": {
+                "angleDeg": -21.52376
+              },
+              "fore-f": {
+                "angleDeg": -3.4643,
+                "abductionDeg": -0.0219
+              },
+              "forearm-f": {
+                "angleDeg": -12.51524
+              },
+              "forepaw-f": {
+                "angleDeg": 14.7505
+              },
+              "hind-f": {
+                "angleDeg": -49.5785
+              },
+              "shank-f": {
+                "angleDeg": 26.747
+              },
+              "hindpaw-f": {
+                "angleDeg": 11.5781
+              },
+              "scapula-f": {
+                "angleDeg": 0.0877
+              }
+            }
+          },
+          {
+            "t": 0.15,
+            "pose": "walk-1",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 0.9375
+              },
+              "fore-n": {
+                "angleDeg": 28.78885
+              },
+              "forearm-n": {
+                "angleDeg": 1.97539
+              },
+              "forepaw-n": {
+                "angleDeg": -37.63723
+              },
+              "hind-n": {
+                "angleDeg": 17.9923
+              },
+              "shank-n": {
+                "angleDeg": -1.0432
+              },
+              "hindpaw-n": {
+                "angleDeg": -17.72188
+              },
+              "fore-f": {
+                "angleDeg": -5.4896,
+                "abductionDeg": -0.0275
+              },
+              "forearm-f": {
+                "angleDeg": -13.7714
+              },
+              "forepaw-f": {
+                "angleDeg": 18.3793
+              },
+              "hind-f": {
+                "angleDeg": -44.69688
+              },
+              "shank-f": {
+                "angleDeg": 20.08624
+              },
+              "hindpaw-f": {
+                "angleDeg": 11.72924
+              },
+              "scapula-f": {
+                "angleDeg": 0.1062
+              },
+              "scapula-n": {
+                "angleDeg": -0.11974
+              }
+            }
+          },
+          {
+            "t": 0.175,
+            "pose": "walk-1",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 0.44531
+              },
+              "fore-n": {
+                "angleDeg": 38.29364
+              },
+              "forearm-n": {
+                "angleDeg": -5.55399
+              },
+              "forepaw-n": {
+                "angleDeg": -34.82344
+              },
+              "hind-n": {
+                "angleDeg": 14.7964
+              },
+              "shank-n": {
+                "angleDeg": -1.5248
+              },
+              "hindpaw-n": {
+                "angleDeg": -13.53711
+              },
+              "fore-f": {
+                "angleDeg": -7.6704,
+                "abductionDeg": -0.02
+              },
+              "forearm-f": {
+                "angleDeg": -15.30125
+              },
+              "forepaw-f": {
+                "angleDeg": 22.5866
+              },
+              "hind-f": {
+                "angleDeg": -39.61071
+              },
+              "shank-f": {
+                "angleDeg": 11.17396
+              },
+              "hindpaw-f": {
+                "angleDeg": 8.98694
+              },
+              "scapula-f": {
+                "angleDeg": 0.0743
+              },
+              "scapula-n": {
+                "angleDeg": -0.15874
+              }
+            }
           },
           {
             "t": 0.2,
             "pose": "walk-2",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "shank-n": {
+                "angleDeg": -1.6225
+              },
+              "hind-n": {
+                "angleDeg": 11.3359
+              },
+              "forepaw-n": {
+                "angleDeg": -33.176
+              },
+              "forearm-n": {
+                "angleDeg": -10.4897
+              },
+              "fore-n": {
+                "angleDeg": 43.5826
+              },
+              "scapula-n": {
+                "angleDeg": 0.0809
+              },
+              "fore-f": {
+                "abductionDeg": -0.0176,
+                "angleDeg": -9.2889
+              },
+              "forearm-f": {
+                "angleDeg": -17.7545
+              },
+              "scapula-f": {
+                "angleDeg": 0.0642
+              },
+              "hindpaw-f": {
+                "angleDeg": 6.06279
+              },
+              "shank-f": {
+                "angleDeg": 1.86985
+              },
+              "hind-f": {
+                "angleDeg": -31.50053
+              }
+            }
+          },
+          {
+            "t": 0.225,
+            "pose": "walk-2",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -0.44531
+              },
+              "fore-n": {
+                "angleDeg": 41.4591
+              },
+              "forearm-n": {
+                "angleDeg": -6.2447
+              },
+              "forepaw-n": {
+                "angleDeg": -31.8179
+              },
+              "hind-n": {
+                "angleDeg": 7.6564
+              },
+              "shank-n": {
+                "angleDeg": -1.2355
+              },
+              "hindpaw-n": {
+                "angleDeg": -5.8283
+              },
+              "fore-f": {
+                "angleDeg": -9.8781,
+                "abductionDeg": -0.0738
+              },
+              "forearm-f": {
+                "angleDeg": -22.3419
+              },
+              "forepaw-f": {
+                "angleDeg": 33.5635
+              },
+              "hind-f": {
+                "angleDeg": -17.72375
+              },
+              "shank-f": {
+                "angleDeg": -6.88208
+              },
+              "hindpaw-f": {
+                "angleDeg": 1.53946
+              },
+              "scapula-n": {
+                "angleDeg": -1.5106
+              },
+              "scapula-f": {
+                "angleDeg": 0.2704
+              }
+            }
+          },
+          {
+            "t": 0.25,
+            "pose": "walk-2",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -0.9375
+              },
+              "fore-n": {
+                "angleDeg": 36.1967
+              },
+              "forearm-n": {
+                "angleDeg": -1.3136
+              },
+              "forepaw-n": {
+                "angleDeg": -31.6756
+              },
+              "hind-n": {
+                "angleDeg": 3.7741
+              },
+              "shank-n": {
+                "angleDeg": -0.3248
+              },
+              "hindpaw-n": {
+                "angleDeg": -2.3754
+              },
+              "fore-f": {
+                "angleDeg": -9.7431,
+                "abductionDeg": -0.1601
+              },
+              "forearm-f": {
+                "angleDeg": -28.3392
+              },
+              "forepaw-f": {
+                "angleDeg": 41.2592
+              },
+              "hind-f": {
+                "angleDeg": 0.42338
+              },
+              "shank-f": {
+                "angleDeg": -13.47635
+              },
+              "hindpaw-f": {
+                "angleDeg": -6.46
+              },
+              "scapula-n": {
+                "angleDeg": -1.1866
+              },
+              "scapula-f": {
+                "angleDeg": 0.5992
+              }
+            }
+          },
+          {
+            "t": 0.275,
+            "pose": "walk-2",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -1.33594
+              },
+              "fore-n": {
+                "angleDeg": 29.8279
+              },
+              "forearm-n": {
+                "angleDeg": 3.3319
+              },
+              "forepaw-n": {
+                "angleDeg": -31.3806
+              },
+              "hind-n": {
+                "angleDeg": -0.2855
+              },
+              "shank-n": {
+                "angleDeg": 0.6416
+              },
+              "hindpaw-n": {
+                "angleDeg": 1.1935
+              },
+              "fore-f": {
+                "angleDeg": -9.7852,
+                "abductionDeg": -0.1776
+              },
+              "forearm-f": {
+                "angleDeg": -33.5072
+              },
+              "forepaw-f": {
+                "angleDeg": 47.142
+              },
+              "hind-f": {
+                "angleDeg": 17.05572
+              },
+              "shank-f": {
+                "angleDeg": -15.7304
+              },
+              "hindpaw-f": {
+                "angleDeg": -17.12794
+              },
+              "scapula-n": {
+                "angleDeg": -0.225
+              },
+              "scapula-f": {
+                "angleDeg": 0.6727
+              }
+            }
           },
           {
             "t": 0.3,
             "pose": "walk-3",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "shank-n": {
+                "angleDeg": 2.0685
+              },
+              "hind-n": {
+                "angleDeg": -4.7723
+              },
+              "forepaw-n": {
+                "angleDeg": -29.5171
+              },
+              "forearm-n": {
+                "angleDeg": 6.8579
+              },
+              "fore-n": {
+                "angleDeg": 24.1559
+              },
+              "scapula-n": {
+                "angleDeg": 0.0622
+              },
+              "fore-f": {
+                "abductionDeg": -0.0182,
+                "angleDeg": -10.7954
+              },
+              "forearm-f": {
+                "angleDeg": -35.6814
+              },
+              "scapula-f": {
+                "angleDeg": 0.0679
+              },
+              "hindpaw-f": {
+                "angleDeg": -25.98887
+              },
+              "shank-f": {
+                "angleDeg": -14.54346
+              },
+              "hind-f": {
+                "angleDeg": 27.69301
+              }
+            }
+          },
+          {
+            "t": 0.325,
+            "pose": "walk-3",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -1.33594
+              },
+              "fore-n": {
+                "angleDeg": 19.74992
+              },
+              "forearm-n": {
+                "angleDeg": 7.59695
+              },
+              "forepaw-n": {
+                "angleDeg": -26.00227
+              },
+              "hind-n": {
+                "angleDeg": -9.7097
+              },
+              "shank-n": {
+                "angleDeg": 4.031
+              },
+              "hindpaw-n": {
+                "angleDeg": 7.14281
+              },
+              "fore-f": {
+                "angleDeg": -12.9608,
+                "abductionDeg": 0.3667
+              },
+              "forearm-f": {
+                "angleDeg": -34.042
+              },
+              "forepaw-f": {
+                "angleDeg": 41.4573
+              },
+              "hind-f": {
+                "angleDeg": 33.44647
+              },
+              "shank-f": {
+                "angleDeg": -10.69113
+              },
+              "hindpaw-f": {
+                "angleDeg": -32.1284
+              },
+              "scapula-f": {
+                "angleDeg": -1.3186
+              }
+            }
+          },
+          {
+            "t": 0.328,
+            "pose": "walk-3",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -1.29773
+              },
+              "fore-n": {
+                "angleDeg": 19.23605
+              },
+              "forearm-n": {
+                "angleDeg": 7.56662
+              },
+              "forepaw-n": {
+                "angleDeg": -25.49657
+              },
+              "hind-n": {
+                "angleDeg": -10.3308
+              },
+              "shank-n": {
+                "angleDeg": 4.2953
+              },
+              "hindpaw-n": {
+                "angleDeg": 7.46005
+              },
+              "fore-f": {
+                "angleDeg": -13.3044,
+                "abductionDeg": 0.4224
+              },
+              "forearm-f": {
+                "angleDeg": -33.6317
+              },
+              "forepaw-f": {
+                "angleDeg": 40.2654
+              },
+              "hind-f": {
+                "angleDeg": 33.96149
+              },
+              "shank-f": {
+                "angleDeg": -10.04043
+              },
+              "hindpaw-f": {
+                "angleDeg": -32.76031
+              },
+              "scapula-f": {
+                "angleDeg": -1.5091
+              }
+            }
+          },
+          {
+            "t": 0.35,
+            "pose": "walk-3",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -0.9375
+              },
+              "fore-n": {
+                "angleDeg": 15.56938
+              },
+              "forearm-n": {
+                "angleDeg": 6.76688
+              },
+              "forepaw-n": {
+                "angleDeg": -21.39313
+              },
+              "hind-n": {
+                "angleDeg": -15.0136
+              },
+              "shank-n": {
+                "angleDeg": 6.4208
+              },
+              "hindpaw-n": {
+                "angleDeg": 9.65625
+              },
+              "fore-f": {
+                "angleDeg": -17.09513
+              },
+              "forearm-f": {
+                "angleDeg": -26.57639
+              },
+              "forepaw-f": {
+                "angleDeg": 32.2172
+              },
+              "hind-f": {
+                "angleDeg": 36.02062
+              },
+              "shank-f": {
+                "angleDeg": -3.57423
+              },
+              "hindpaw-f": {
+                "angleDeg": -37.51607
+              },
+              "scapula-f": {
+                "angleDeg": 0.06163
+              }
+            }
+          },
+          {
+            "t": 0.375,
+            "pose": "walk-3",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -0.44531
+              },
+              "fore-n": {
+                "angleDeg": 11.7511
+              },
+              "forearm-n": {
+                "angleDeg": 4.962
+              },
+              "forepaw-n": {
+                "angleDeg": -16.24492
+              },
+              "hind-n": {
+                "angleDeg": -20.4803
+              },
+              "shank-n": {
+                "angleDeg": 9.2321
+              },
+              "hindpaw-n": {
+                "angleDeg": 11.8458
+              },
+              "fore-f": {
+                "angleDeg": -21.15866
+              },
+              "forearm-f": {
+                "angleDeg": -18.11635
+              },
+              "forepaw-f": {
+                "angleDeg": 20.78713
+              },
+              "hind-f": {
+                "angleDeg": 35.80332
+              },
+              "shank-f": {
+                "angleDeg": 4.74947
+              },
+              "hindpaw-f": {
+                "angleDeg": -42.15703
+              },
+              "scapula-n": {
+                "angleDeg": 0.051
+              },
+              "scapula-f": {
+                "angleDeg": 0.30255
+              }
+            }
           },
           {
             "t": 0.4,
             "pose": "walk-4",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "hindpaw-n": {
+                "angleDeg": 13.6095
+              },
+              "shank-n": {
+                "angleDeg": 12.4605
+              },
+              "hind-n": {
+                "angleDeg": -25.9097
+              },
+              "forepaw-n": {
+                "angleDeg": -11.1476
+              },
+              "forearm-n": {
+                "angleDeg": 2.8082
+              },
+              "fore-n": {
+                "angleDeg": 8.3579
+              },
+              "scapula-n": {
+                "angleDeg": 0.0641
+              },
+              "shank-f": {
+                "angleDeg": 10.7037
+              },
+              "hind-f": {
+                "angleDeg": 34.3371
+              },
+              "forepaw-f": {
+                "angleDeg": 10.31666
+              },
+              "forearm-f": {
+                "angleDeg": -9.3961
+              },
+              "fore-f": {
+                "angleDeg": -22.99797
+              },
+              "scapula-f": {
+                "angleDeg": 0.49903
+              }
+            }
+          },
+          {
+            "t": 0.425,
+            "pose": "walk-4",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 0.44531
+              },
+              "fore-n": {
+                "angleDeg": 5.5527
+              },
+              "forearm-n": {
+                "angleDeg": 0.0021
+              },
+              "forepaw-n": {
+                "angleDeg": -6.0313
+              },
+              "hind-n": {
+                "angleDeg": -31.7229
+              },
+              "shank-n": {
+                "angleDeg": 17.2181
+              },
+              "hindpaw-n": {
+                "angleDeg": 15.4208
+              },
+              "fore-f": {
+                "angleDeg": -19.94548
+              },
+              "forearm-f": {
+                "angleDeg": -0.42334
+              },
+              "forepaw-f": {
+                "angleDeg": -0.91357
+              },
+              "hind-f": {
+                "angleDeg": 32.5828
+              },
+              "shank-f": {
+                "angleDeg": 7.7325
+              },
+              "hindpaw-f": {
+                "angleDeg": -41.6848
+              },
+              "scapula-n": {
+                "angleDeg": 0.0332
+              },
+              "scapula-f": {
+                "angleDeg": 0.28392
+              }
+            }
+          },
+          {
+            "t": 0.45,
+            "pose": "walk-4",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 0.9375
+              },
+              "fore-n": {
+                "angleDeg": 3.2877
+              },
+              "forearm-n": {
+                "angleDeg": -3.6401
+              },
+              "forepaw-n": {
+                "angleDeg": -0.6899
+              },
+              "hind-n": {
+                "angleDeg": -37.8107
+              },
+              "shank-n": {
+                "angleDeg": 23.0398
+              },
+              "hindpaw-n": {
+                "angleDeg": 17.3178
+              },
+              "fore-f": {
+                "angleDeg": -11.87775
+              },
+              "forearm-f": {
+                "angleDeg": 7.67604
+              },
+              "forepaw-f": {
+                "angleDeg": -14.59953
+              },
+              "hind-f": {
+                "angleDeg": 29.9015
+              },
+              "shank-f": {
+                "angleDeg": 5.2742
+              },
+              "hindpaw-f": {
+                "angleDeg": -36.8975
+              },
+              "scapula-n": {
+                "angleDeg": 0.0245
+              },
+              "scapula-f": {
+                "angleDeg": -0.22451
+              }
+            }
+          },
+          {
+            "t": 0.475,
+            "pose": "walk-4",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 1.33594
+              },
+              "fore-n": {
+                "angleDeg": 1.2397
+              },
+              "forearm-n": {
+                "angleDeg": -7.3088
+              },
+              "forepaw-n": {
+                "angleDeg": 4.6584
+              },
+              "hind-n": {
+                "angleDeg": -43.3546
+              },
+              "shank-n": {
+                "angleDeg": 27.8884
+              },
+              "hindpaw-n": {
+                "angleDeg": 18.075
+              },
+              "fore-f": {
+                "angleDeg": -0.86934
+              },
+              "forearm-f": {
+                "angleDeg": 11.0679
+              },
+              "forepaw-f": {
+                "angleDeg": -28.01236
+              },
+              "hind-f": {
+                "angleDeg": 26.8013
+              },
+              "shank-f": {
+                "angleDeg": 3.3441
+              },
+              "hindpaw-f": {
+                "angleDeg": -31.6833
+              },
+              "scapula-n": {
+                "angleDeg": 0.0359
+              },
+              "scapula-f": {
+                "angleDeg": -0.21551
+              }
+            }
           },
           {
             "t": 0.5,
             "pose": "walk-5",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "hindpaw-n": {
+                "angleDeg": 16.6382
+              },
+              "shank-n": {
+                "angleDeg": 29.5504
+              },
+              "hind-n": {
+                "angleDeg": -47.5339
+              },
+              "forepaw-n": {
+                "angleDeg": 9.7437
+              },
+              "fore-n": {
+                "angleDeg": -0.8861
+              },
+              "scapula-n": {
+                "angleDeg": 0.0625
+              },
+              "shank-f": {
+                "angleDeg": 1.1798
+              },
+              "hind-f": {
+                "angleDeg": 23.9261
+              }
+            }
+          },
+          {
+            "t": 0.525,
+            "pose": "walk-5",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 1.33594
+              },
+              "fore-n": {
+                "angleDeg": -3.0095,
+                "abductionDeg": 0.0254
+              },
+              "forearm-n": {
+                "angleDeg": -12.5237
+              },
+              "forepaw-n": {
+                "angleDeg": 14.0913
+              },
+              "hind-n": {
+                "angleDeg": -49.4563
+              },
+              "shank-n": {
+                "angleDeg": 27.3655
+              },
+              "hindpaw-n": {
+                "angleDeg": 12.0657
+              },
+              "fore-f": {
+                "angleDeg": 18.00398
+              },
+              "forearm-f": {
+                "angleDeg": 8.64289
+              },
+              "forepaw-f": {
+                "angleDeg": -39.13625
+              },
+              "hind-f": {
+                "angleDeg": 20.9744
+              },
+              "shank-f": {
+                "angleDeg": -0.0597
+              },
+              "hindpaw-f": {
+                "angleDeg": -22.1273
+              },
+              "scapula-n": {
+                "angleDeg": 0.1027
+              }
+            }
+          },
+          {
+            "t": 0.528,
+            "pose": "walk-5",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 1.29773
+              },
+              "fore-n": {
+                "angleDeg": -3.4643,
+                "abductionDeg": 0.0219
+              },
+              "forearm-n": {
+                "angleDeg": -12.51524
+              },
+              "forepaw-n": {
+                "angleDeg": 14.7505
+              },
+              "hind-n": {
+                "angleDeg": -49.5785
+              },
+              "shank-n": {
+                "angleDeg": 26.747
+              },
+              "hindpaw-n": {
+                "angleDeg": 11.5781
+              },
+              "fore-f": {
+                "angleDeg": 19.29904
+              },
+              "forearm-f": {
+                "angleDeg": 7.89205
+              },
+              "forepaw-f": {
+                "angleDeg": -39.14034
+              },
+              "hind-f": {
+                "angleDeg": 20.6535
+              },
+              "shank-f": {
+                "angleDeg": -0.2811
+              },
+              "hindpaw-f": {
+                "angleDeg": -21.52376
+              },
+              "scapula-n": {
+                "angleDeg": 0.0877
+              }
+            }
+          },
+          {
+            "t": 0.55,
+            "pose": "walk-5",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 0.9375
+              },
+              "fore-n": {
+                "angleDeg": -5.4896,
+                "abductionDeg": 0.0275
+              },
+              "forearm-n": {
+                "angleDeg": -13.7714
+              },
+              "forepaw-n": {
+                "angleDeg": 18.3793
+              },
+              "hind-n": {
+                "angleDeg": -44.69687
+              },
+              "shank-n": {
+                "angleDeg": 20.08623
+              },
+              "hindpaw-n": {
+                "angleDeg": 11.72925
+              },
+              "fore-f": {
+                "angleDeg": 28.78885
+              },
+              "forearm-f": {
+                "angleDeg": 1.97539
+              },
+              "forepaw-f": {
+                "angleDeg": -37.63722
+              },
+              "hind-f": {
+                "angleDeg": 17.9923
+              },
+              "shank-f": {
+                "angleDeg": -1.0432
+              },
+              "hindpaw-f": {
+                "angleDeg": -17.72187
+              },
+              "scapula-n": {
+                "angleDeg": 0.1062
+              },
+              "scapula-f": {
+                "angleDeg": -0.11974
+              }
+            }
+          },
+          {
+            "t": 0.575,
+            "pose": "walk-5",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 0.44531
+              },
+              "fore-n": {
+                "angleDeg": -7.6704,
+                "abductionDeg": 0.02
+              },
+              "forearm-n": {
+                "angleDeg": -15.30125
+              },
+              "forepaw-n": {
+                "angleDeg": 22.5866
+              },
+              "hind-n": {
+                "angleDeg": -39.61071
+              },
+              "shank-n": {
+                "angleDeg": 11.17396
+              },
+              "hindpaw-n": {
+                "angleDeg": 8.98694
+              },
+              "fore-f": {
+                "angleDeg": 38.29364
+              },
+              "forearm-f": {
+                "angleDeg": -5.55399
+              },
+              "forepaw-f": {
+                "angleDeg": -34.82344
+              },
+              "hind-f": {
+                "angleDeg": 14.7964
+              },
+              "shank-f": {
+                "angleDeg": -1.5248
+              },
+              "hindpaw-f": {
+                "angleDeg": -13.53711
+              },
+              "scapula-n": {
+                "angleDeg": 0.0743
+              },
+              "scapula-f": {
+                "angleDeg": -0.15874
+              }
+            }
           },
           {
             "t": 0.6,
             "pose": "walk-6",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "fore-n": {
+                "abductionDeg": 0.0176,
+                "angleDeg": -9.2889
+              },
+              "forearm-n": {
+                "angleDeg": -17.7545
+              },
+              "scapula-n": {
+                "angleDeg": 0.0642
+              },
+              "shank-f": {
+                "angleDeg": -1.6225
+              },
+              "hind-f": {
+                "angleDeg": 11.3359
+              },
+              "forepaw-f": {
+                "angleDeg": -33.176
+              },
+              "forearm-f": {
+                "angleDeg": -10.4897
+              },
+              "fore-f": {
+                "angleDeg": 43.5826
+              },
+              "scapula-f": {
+                "angleDeg": 0.0809
+              },
+              "hindpaw-n": {
+                "angleDeg": 6.06279
+              },
+              "shank-n": {
+                "angleDeg": 1.86985
+              },
+              "hind-n": {
+                "angleDeg": -31.50053
+              }
+            }
+          },
+          {
+            "t": 0.625,
+            "pose": "walk-6",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -0.44531
+              },
+              "fore-n": {
+                "angleDeg": -9.8781,
+                "abductionDeg": 0.0738
+              },
+              "forearm-n": {
+                "angleDeg": -22.3419
+              },
+              "forepaw-n": {
+                "angleDeg": 33.5635
+              },
+              "hind-n": {
+                "angleDeg": -17.72375
+              },
+              "shank-n": {
+                "angleDeg": -6.88208
+              },
+              "hindpaw-n": {
+                "angleDeg": 1.53946
+              },
+              "fore-f": {
+                "angleDeg": 41.4591
+              },
+              "forearm-f": {
+                "angleDeg": -6.2447
+              },
+              "forepaw-f": {
+                "angleDeg": -31.8179
+              },
+              "hind-f": {
+                "angleDeg": 7.6564
+              },
+              "shank-f": {
+                "angleDeg": -1.2355
+              },
+              "hindpaw-f": {
+                "angleDeg": -5.8283
+              },
+              "scapula-n": {
+                "angleDeg": 0.2704
+              },
+              "scapula-f": {
+                "angleDeg": -1.5106
+              }
+            }
+          },
+          {
+            "t": 0.65,
+            "pose": "walk-6",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -0.9375
+              },
+              "fore-n": {
+                "angleDeg": -9.7431,
+                "abductionDeg": 0.1601
+              },
+              "forearm-n": {
+                "angleDeg": -28.3392
+              },
+              "forepaw-n": {
+                "angleDeg": 41.2592
+              },
+              "hind-n": {
+                "angleDeg": 0.42337
+              },
+              "shank-n": {
+                "angleDeg": -13.47636
+              },
+              "hindpaw-n": {
+                "angleDeg": -6.46001
+              },
+              "fore-f": {
+                "angleDeg": 36.1967
+              },
+              "forearm-f": {
+                "angleDeg": -1.3136
+              },
+              "forepaw-f": {
+                "angleDeg": -31.6756
+              },
+              "hind-f": {
+                "angleDeg": 3.7741
+              },
+              "shank-f": {
+                "angleDeg": -0.3248
+              },
+              "hindpaw-f": {
+                "angleDeg": -2.3754
+              },
+              "scapula-n": {
+                "angleDeg": 0.5992
+              },
+              "scapula-f": {
+                "angleDeg": -1.1866
+              }
+            }
+          },
+          {
+            "t": 0.675,
+            "pose": "walk-6",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -1.33594
+              },
+              "fore-n": {
+                "angleDeg": -9.7852,
+                "abductionDeg": 0.1776
+              },
+              "forearm-n": {
+                "angleDeg": -33.5072
+              },
+              "forepaw-n": {
+                "angleDeg": 47.142
+              },
+              "hind-n": {
+                "angleDeg": 17.05572
+              },
+              "shank-n": {
+                "angleDeg": -15.7304
+              },
+              "hindpaw-n": {
+                "angleDeg": -17.12794
+              },
+              "fore-f": {
+                "angleDeg": 29.8279
+              },
+              "forearm-f": {
+                "angleDeg": 3.3319
+              },
+              "forepaw-f": {
+                "angleDeg": -31.3806
+              },
+              "hind-f": {
+                "angleDeg": -0.2855
+              },
+              "shank-f": {
+                "angleDeg": 0.6416
+              },
+              "hindpaw-f": {
+                "angleDeg": 1.1935
+              },
+              "scapula-n": {
+                "angleDeg": 0.6727
+              },
+              "scapula-f": {
+                "angleDeg": -0.225
+              }
+            }
           },
           {
             "t": 0.7,
             "pose": "walk-7",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "fore-n": {
+                "abductionDeg": 0.0182,
+                "angleDeg": -10.7954
+              },
+              "forearm-n": {
+                "angleDeg": -35.6814
+              },
+              "scapula-n": {
+                "angleDeg": 0.0679
+              },
+              "shank-f": {
+                "angleDeg": 2.0685
+              },
+              "hind-f": {
+                "angleDeg": -4.7723
+              },
+              "forepaw-f": {
+                "angleDeg": -29.5171
+              },
+              "forearm-f": {
+                "angleDeg": 6.8579
+              },
+              "fore-f": {
+                "angleDeg": 24.1559
+              },
+              "scapula-f": {
+                "angleDeg": 0.0622
+              },
+              "hindpaw-n": {
+                "angleDeg": -25.98887
+              },
+              "shank-n": {
+                "angleDeg": -14.54346
+              },
+              "hind-n": {
+                "angleDeg": 27.69301
+              }
+            }
+          },
+          {
+            "t": 0.725,
+            "pose": "walk-7",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -1.33594
+              },
+              "fore-n": {
+                "angleDeg": -12.9608,
+                "abductionDeg": -0.3667
+              },
+              "forearm-n": {
+                "angleDeg": -34.042
+              },
+              "forepaw-n": {
+                "angleDeg": 41.4573
+              },
+              "hind-n": {
+                "angleDeg": 33.44647
+              },
+              "shank-n": {
+                "angleDeg": -10.69113
+              },
+              "hindpaw-n": {
+                "angleDeg": -32.1284
+              },
+              "fore-f": {
+                "angleDeg": 19.74992
+              },
+              "forearm-f": {
+                "angleDeg": 7.59695
+              },
+              "forepaw-f": {
+                "angleDeg": -26.00227
+              },
+              "hind-f": {
+                "angleDeg": -9.7097
+              },
+              "shank-f": {
+                "angleDeg": 4.031
+              },
+              "hindpaw-f": {
+                "angleDeg": 7.14281
+              },
+              "scapula-n": {
+                "angleDeg": -1.3186
+              }
+            }
+          },
+          {
+            "t": 0.728,
+            "pose": "walk-7",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -1.29773
+              },
+              "fore-n": {
+                "angleDeg": -13.3044,
+                "abductionDeg": -0.4224
+              },
+              "forearm-n": {
+                "angleDeg": -33.6317
+              },
+              "forepaw-n": {
+                "angleDeg": 40.2654
+              },
+              "hind-n": {
+                "angleDeg": 33.96149
+              },
+              "shank-n": {
+                "angleDeg": -10.04043
+              },
+              "hindpaw-n": {
+                "angleDeg": -32.76031
+              },
+              "fore-f": {
+                "angleDeg": 19.23605
+              },
+              "forearm-f": {
+                "angleDeg": 7.56662
+              },
+              "forepaw-f": {
+                "angleDeg": -25.49657
+              },
+              "hind-f": {
+                "angleDeg": -10.3308
+              },
+              "shank-f": {
+                "angleDeg": 4.2953
+              },
+              "hindpaw-f": {
+                "angleDeg": 7.46005
+              },
+              "scapula-n": {
+                "angleDeg": -1.5091
+              }
+            }
+          },
+          {
+            "t": 0.75,
+            "pose": "walk-7",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -0.9375
+              },
+              "fore-n": {
+                "angleDeg": -17.09513
+              },
+              "forearm-n": {
+                "angleDeg": -26.5764
+              },
+              "forepaw-n": {
+                "angleDeg": 32.2172
+              },
+              "hind-n": {
+                "angleDeg": 36.02062
+              },
+              "shank-n": {
+                "angleDeg": -3.57423
+              },
+              "hindpaw-n": {
+                "angleDeg": -37.51607
+              },
+              "fore-f": {
+                "angleDeg": 15.56937
+              },
+              "forearm-f": {
+                "angleDeg": 6.76688
+              },
+              "forepaw-f": {
+                "angleDeg": -21.39312
+              },
+              "hind-f": {
+                "angleDeg": -15.0136
+              },
+              "shank-f": {
+                "angleDeg": 6.4208
+              },
+              "hindpaw-f": {
+                "angleDeg": 9.65625
+              },
+              "scapula-n": {
+                "angleDeg": 0.06163
+              }
+            }
+          },
+          {
+            "t": 0.775,
+            "pose": "walk-7",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": -0.44531
+              },
+              "fore-n": {
+                "angleDeg": -21.15866
+              },
+              "forearm-n": {
+                "angleDeg": -18.11635
+              },
+              "forepaw-n": {
+                "angleDeg": 20.78713
+              },
+              "hind-n": {
+                "angleDeg": 35.80332
+              },
+              "shank-n": {
+                "angleDeg": 4.74947
+              },
+              "hindpaw-n": {
+                "angleDeg": -42.15703
+              },
+              "fore-f": {
+                "angleDeg": 11.7511
+              },
+              "forearm-f": {
+                "angleDeg": 4.962
+              },
+              "forepaw-f": {
+                "angleDeg": -16.24492
+              },
+              "hind-f": {
+                "angleDeg": -20.4803
+              },
+              "shank-f": {
+                "angleDeg": 9.2321
+              },
+              "hindpaw-f": {
+                "angleDeg": 11.8458
+              },
+              "scapula-f": {
+                "angleDeg": 0.051
+              },
+              "scapula-n": {
+                "angleDeg": 0.30255
+              }
+            }
           }
         ],
         "contacts": [
@@ -2651,14 +4404,306 @@
             "ease": "smooth"
           },
           {
+            "t": 0.25,
+            "pose": "foraging",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 1.00568
+              },
+              "coat-rn": {
+                "angleDeg": -0.23864
+              },
+              "coat-rf": {
+                "angleDeg": -0.23864
+              },
+              "chest": {
+                "angleDeg": 1.98864
+              },
+              "coat-fn": {
+                "angleDeg": 0.83523
+              },
+              "coat-ff": {
+                "angleDeg": 0.83523
+              },
+              "neck": {
+                "angleDeg": 8.63068
+              },
+              "head": {
+                "angleDeg": -4.17045
+              },
+              "fore-n": {
+                "angleDeg": 1.5516,
+                "abductionDeg": 0.0418
+              },
+              "forearm-n": {
+                "angleDeg": -10.2522
+              },
+              "forepaw-n": {
+                "angleDeg": 5.7525
+              },
+              "hind-n": {
+                "angleDeg": -1.37068
+              },
+              "shank-n": {
+                "angleDeg": 0.40693
+              },
+              "hindpaw-n": {
+                "angleDeg": -0.04193
+              },
+              "fore-f": {
+                "angleDeg": -3.7613,
+                "abductionDeg": -0.0518
+              },
+              "forearm-f": {
+                "angleDeg": -18.3664
+              },
+              "forepaw-f": {
+                "angleDeg": 19.2694
+              },
+              "hind-f": {
+                "angleDeg": 13.26898
+              },
+              "shank-f": {
+                "angleDeg": -1.29807
+              },
+              "hindpaw-f": {
+                "angleDeg": -12.97659
+              },
+              "scapula-n": {
+                "angleDeg": 0.1885
+              },
+              "scapula-f": {
+                "angleDeg": 0.208
+              }
+            }
+          },
+          {
             "t": 0.5,
             "pose": "alert",
             "ease": "smooth"
           },
           {
+            "t": 0.8,
+            "pose": "alert",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 10.15472
+              },
+              "coat-rn": {
+                "angleDeg": 29.15559
+              },
+              "coat-rf": {
+                "angleDeg": 29.15559
+              },
+              "chest": {
+                "angleDeg": -15.8479
+              },
+              "coat-fn": {
+                "angleDeg": -33.90997
+              },
+              "coat-ff": {
+                "angleDeg": -33.90997
+              },
+              "neck": {
+                "angleDeg": -8.28759
+              },
+              "head": {
+                "angleDeg": -28.06469
+              },
+              "fore-n": {
+                "angleDeg": 25.3684,
+                "abductionDeg": -0.1441
+              },
+              "forearm-n": {
+                "angleDeg": -14.1585
+              },
+              "forepaw-n": {
+                "angleDeg": -16.4333
+              },
+              "hind-n": {
+                "angleDeg": -15.4707
+              },
+              "shank-n": {
+                "angleDeg": 7.5084
+              },
+              "hindpaw-n": {
+                "angleDeg": -2.5083
+              },
+              "fore-f": {
+                "angleDeg": 16.981,
+                "abductionDeg": 0.1627
+              },
+              "forearm-f": {
+                "angleDeg": -17.5626
+              },
+              "forepaw-f": {
+                "angleDeg": -4.6174
+              },
+              "hind-f": {
+                "angleDeg": -0.7999
+              },
+              "shank-f": {
+                "angleDeg": 4.2352
+              },
+              "hindpaw-f": {
+                "angleDeg": -15.414
+              },
+              "scapula-n": {
+                "angleDeg": -1.3949
+              },
+              "scapula-f": {
+                "angleDeg": -1.0776
+              }
+            }
+          },
+          {
             "t": 1.1,
             "pose": "rolling-half",
             "ease": "smooth"
+          },
+          {
+            "t": 1.3,
+            "pose": "rolling-half",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 22.85322
+              },
+              "coat-rn": {
+                "angleDeg": 74.98789
+              },
+              "coat-rf": {
+                "angleDeg": 74.98789
+              },
+              "chest": {
+                "angleDeg": -46.33438
+              },
+              "coat-fn": {
+                "angleDeg": -88.8882
+              },
+              "coat-ff": {
+                "angleDeg": -88.8882
+              },
+              "neck": {
+                "angleDeg": -66.79244
+              },
+              "head": {
+                "angleDeg": -41.68962
+              },
+              "fore-n": {
+                "angleDeg": 33.9437,
+                "abductionDeg": -1.6021
+              },
+              "forearm-n": {
+                "angleDeg": 4.6006
+              },
+              "forepaw-n": {
+                "angleDeg": 7.1766
+              },
+              "hind-n": {
+                "angleDeg": -17.7696
+              },
+              "shank-n": {
+                "angleDeg": -20.386
+              },
+              "hindpaw-n": {
+                "angleDeg": 1.9063
+              },
+              "fore-f": {
+                "angleDeg": 26.3689,
+                "abductionDeg": 0.7688
+              },
+              "forearm-f": {
+                "angleDeg": 6.6665
+              },
+              "forepaw-f": {
+                "angleDeg": 14.3408
+              },
+              "hind-f": {
+                "angleDeg": -1.3666
+              },
+              "shank-f": {
+                "angleDeg": -19.8619
+              },
+              "hindpaw-f": {
+                "angleDeg": -8.5908
+              },
+              "scapula-n": {
+                "angleDeg": 10.861
+              },
+              "scapula-f": {
+                "angleDeg": 8.6969
+              }
+            }
+          },
+          {
+            "t": 1.45,
+            "pose": "rolling-half",
+            "ease": "smooth",
+            "bones": {
+              "trunk": {
+                "angleDeg": 27.15865
+              },
+              "coat-rn": {
+                "angleDeg": 88.93269
+              },
+              "coat-rf": {
+                "angleDeg": 88.93269
+              },
+              "chest": {
+                "angleDeg": -54.85577
+              },
+              "coat-fn": {
+                "angleDeg": -105.38942
+              },
+              "coat-ff": {
+                "angleDeg": -105.38942
+              },
+              "neck": {
+                "angleDeg": -74.16827
+              },
+              "head": {
+                "angleDeg": -43.48077
+              },
+              "fore-n": {
+                "angleDeg": 23.22413
+              },
+              "forearm-n": {
+                "angleDeg": 31.93769
+              },
+              "forepaw-n": {
+                "angleDeg": 65.53529
+              },
+              "hind-n": {
+                "angleDeg": 1.72548
+              },
+              "shank-n": {
+                "angleDeg": -31.98481
+              },
+              "hindpaw-n": {
+                "angleDeg": 2.60067
+              },
+              "fore-f": {
+                "angleDeg": 15.00615
+              },
+              "forearm-f": {
+                "angleDeg": 33.45769
+              },
+              "forepaw-f": {
+                "angleDeg": 70.23394
+              },
+              "hind-f": {
+                "angleDeg": 12.45442
+              },
+              "shank-f": {
+                "angleDeg": -34.03481
+              },
+              "hindpaw-f": {
+                "angleDeg": -3.57827
+              }
+            }
           },
           {
             "t": 1.8,
@@ -2884,9 +4929,9 @@
         ],
         "motion": [
           {
-            "bone": "trunk",
-            "angleDeg": 1,
-            "dy": 0.001
+            "bone": "abdominal-wall",
+            "angleDeg": 0,
+            "dy": -0.001
           }
         ],
         "source": "authored-estimate",
@@ -3999,7 +6044,7 @@
             },
             {
               "id": "belly",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -4685,7 +6730,7 @@
             },
             {
               "id": "dome",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.5,
               "filled": true,
@@ -6135,7 +8180,7 @@
             },
             {
               "id": "belly",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -6243,7 +8288,7 @@
             },
             {
               "id": "dome",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -10266,7 +12311,7 @@
             },
             {
               "id": "belly",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 1.6,
               "filled": true,
@@ -11586,7 +13631,7 @@
             },
             {
               "id": "dome",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.5,
               "filled": true,
@@ -12337,7 +14382,7 @@
             },
             {
               "id": "belly",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -12581,7 +14626,7 @@
               ],
               "closed": true,
               "id": "trunk-sil",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -13000,7 +15045,7 @@
             },
             {
               "id": "dome",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.5,
               "filled": true,
@@ -14215,7 +16260,7 @@
             },
             {
               "id": "belly",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -14307,7 +16352,7 @@
             },
             {
               "id": "dome",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -17258,7 +19303,7 @@
             },
             {
               "id": "belly",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 1.6,
               "filled": true,
@@ -18854,7 +20899,7 @@
             },
             {
               "id": "dome",
-              "bone": "trunk",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.5,
               "filled": true,
@@ -19203,7 +21248,7 @@
           {
             "id": "belly",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "belly-fur",
             "role": "body",
             "tone": 0.74,
@@ -19403,7 +21448,7 @@
           {
             "id": "dome",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.36,
@@ -19651,7 +21696,7 @@
           {
             "id": "saddle",
             "kind": "revolve",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.36,
@@ -22501,7 +24546,7 @@
           {
             "id": "fascicle-s-5-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -23063,7 +25108,7 @@
           {
             "id": "fascicle-s-5-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -23625,7 +25670,7 @@
           {
             "id": "fascicle-s-5-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -24187,7 +26232,7 @@
           {
             "id": "fascicle-s-5-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -24749,7 +26794,7 @@
           {
             "id": "fascicle-s-5-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -25311,7 +27356,7 @@
           {
             "id": "fascicle-s-5-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -25873,7 +27918,7 @@
           {
             "id": "fascicle-s-5-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -26435,7 +28480,7 @@
           {
             "id": "fascicle-s-5-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -26997,7 +29042,7 @@
           {
             "id": "fascicle-s-5-8",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -27559,7 +29604,7 @@
           {
             "id": "fascicle-s-27-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -28121,7 +30166,7 @@
           {
             "id": "fascicle-s-27-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -28683,7 +30728,7 @@
           {
             "id": "fascicle-s-27-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -29245,7 +31290,7 @@
           {
             "id": "fascicle-s-27-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -29807,7 +31852,7 @@
           {
             "id": "fascicle-s-27-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -30369,7 +32414,7 @@
           {
             "id": "fascicle-s-27-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -30931,7 +32976,7 @@
           {
             "id": "fascicle-s-27-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -31493,7 +33538,7 @@
           {
             "id": "fascicle-s-27-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -32055,7 +34100,7 @@
           {
             "id": "fascicle-s-55-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -32617,7 +34662,7 @@
           {
             "id": "fascicle-s-55-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -33179,7 +35224,7 @@
           {
             "id": "fascicle-s-55-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -33741,7 +35786,7 @@
           {
             "id": "fascicle-s-55-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -34303,7 +36348,7 @@
           {
             "id": "fascicle-s-55-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -34865,7 +36910,7 @@
           {
             "id": "fascicle-s-55-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -35427,7 +37472,7 @@
           {
             "id": "fascicle-s-55-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -35989,7 +38034,7 @@
           {
             "id": "fascicle-s-55-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -36551,7 +38596,7 @@
           {
             "id": "fascicle-s-55-8",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -37113,7 +39158,7 @@
           {
             "id": "fascicle-s-72-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -37675,7 +39720,7 @@
           {
             "id": "fascicle-s-72-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -38237,7 +40282,7 @@
           {
             "id": "fascicle-s-72-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -38799,7 +40844,7 @@
           {
             "id": "fascicle-s-72-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -39361,7 +41406,7 @@
           {
             "id": "fascicle-s-72-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -39923,7 +41968,7 @@
           {
             "id": "fascicle-s-72-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -40485,7 +42530,7 @@
           {
             "id": "fascicle-s-72-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -41047,7 +43092,7 @@
           {
             "id": "fascicle-s-72-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -41609,7 +43654,7 @@
           {
             "id": "fascicle-s-89-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -42171,7 +44216,7 @@
           {
             "id": "fascicle-s-89-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -42733,7 +44778,7 @@
           {
             "id": "fascicle-s-89-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -43295,7 +45340,7 @@
           {
             "id": "fascicle-s-89-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -43857,7 +45902,7 @@
           {
             "id": "fascicle-s-89-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -44419,7 +46464,7 @@
           {
             "id": "fascicle-s-89-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -44981,7 +47026,7 @@
           {
             "id": "fascicle-s-89-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -45543,7 +47588,7 @@
           {
             "id": "fascicle-s-89-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -46105,7 +48150,7 @@
           {
             "id": "fascicle-s-89-8",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -46667,7 +48712,7 @@
           {
             "id": "fascicle-d-14-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -47229,7 +49274,7 @@
           {
             "id": "fascicle-d-14-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -47791,7 +49836,7 @@
           {
             "id": "fascicle-d-14-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -48353,7 +50398,7 @@
           {
             "id": "fascicle-d-14-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -48915,7 +50960,7 @@
           {
             "id": "fascicle-d-14-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -49477,7 +51522,7 @@
           {
             "id": "fascicle-d-27-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -50039,7 +52084,7 @@
           {
             "id": "fascicle-d-27-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -50601,7 +52646,7 @@
           {
             "id": "fascicle-d-27-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -51163,7 +53208,7 @@
           {
             "id": "fascicle-d-27-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -51725,7 +53770,7 @@
           {
             "id": "fascicle-d-27-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -52287,7 +54332,7 @@
           {
             "id": "fascicle-d-27-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -52849,7 +54894,7 @@
           {
             "id": "fascicle-d-27-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -53411,7 +55456,7 @@
           {
             "id": "fascicle-d-27-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -53973,7 +56018,7 @@
           {
             "id": "fascicle-d-40-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -54535,7 +56580,7 @@
           {
             "id": "fascicle-d-40-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -55097,7 +57142,7 @@
           {
             "id": "fascicle-d-40-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -55659,7 +57704,7 @@
           {
             "id": "fascicle-d-40-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -56221,7 +58266,7 @@
           {
             "id": "fascicle-d-40-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -56783,7 +58828,7 @@
           {
             "id": "fascicle-d-40-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -57345,7 +59390,7 @@
           {
             "id": "fascicle-d-40-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -57907,7 +59952,7 @@
           {
             "id": "fascicle-d-40-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -58469,7 +60514,7 @@
           {
             "id": "fascicle-d-40-8",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -59031,7 +61076,7 @@
           {
             "id": "fascicle-d-40-9",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -59593,7 +61638,7 @@
           {
             "id": "fascicle-d-40-10",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -60155,7 +62200,7 @@
           {
             "id": "fascicle-d-53-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -60717,7 +62762,7 @@
           {
             "id": "fascicle-d-53-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -61279,7 +63324,7 @@
           {
             "id": "fascicle-d-53-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -61841,7 +63886,7 @@
           {
             "id": "fascicle-d-53-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -62403,7 +64448,7 @@
           {
             "id": "fascicle-d-53-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -62965,7 +65010,7 @@
           {
             "id": "fascicle-d-53-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -63527,7 +65572,7 @@
           {
             "id": "fascicle-d-53-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -64089,7 +66134,7 @@
           {
             "id": "fascicle-d-53-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -64651,7 +66696,7 @@
           {
             "id": "fascicle-d-53-8",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -65213,7 +67258,7 @@
           {
             "id": "fascicle-d-53-9",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -65775,7 +67820,7 @@
           {
             "id": "fascicle-d-53-10",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -66337,7 +68382,7 @@
           {
             "id": "fascicle-d-53-11",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -66899,7 +68944,7 @@
           {
             "id": "fascicle-d-66-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -67461,7 +69506,7 @@
           {
             "id": "fascicle-d-66-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -68023,7 +70068,7 @@
           {
             "id": "fascicle-d-66-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -68585,7 +70630,7 @@
           {
             "id": "fascicle-d-66-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -69147,7 +71192,7 @@
           {
             "id": "fascicle-d-66-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -69709,7 +71754,7 @@
           {
             "id": "fascicle-d-66-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -70271,7 +72316,7 @@
           {
             "id": "fascicle-d-66-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -70833,7 +72878,7 @@
           {
             "id": "fascicle-d-66-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -71395,7 +73440,7 @@
           {
             "id": "fascicle-d-66-8",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -71957,7 +74002,7 @@
           {
             "id": "fascicle-d-66-9",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -72519,7 +74564,7 @@
           {
             "id": "fascicle-d-66-10",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -73081,7 +75126,7 @@
           {
             "id": "fascicle-d-66-11",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -73643,7 +75688,7 @@
           {
             "id": "fascicle-d-66-12",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -74205,7 +76250,7 @@
           {
             "id": "fascicle-d-79-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -74767,7 +76812,7 @@
           {
             "id": "fascicle-d-79-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -75329,7 +77374,7 @@
           {
             "id": "fascicle-d-79-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -75891,7 +77936,7 @@
           {
             "id": "fascicle-d-79-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -76453,7 +78498,7 @@
           {
             "id": "fascicle-d-79-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -77015,7 +79060,7 @@
           {
             "id": "fascicle-d-79-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -77577,7 +79622,7 @@
           {
             "id": "fascicle-d-79-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -78139,7 +80184,7 @@
           {
             "id": "fascicle-d-79-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -78701,7 +80746,7 @@
           {
             "id": "fascicle-d-79-8",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -79263,7 +81308,7 @@
           {
             "id": "fascicle-d-79-9",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -79825,7 +81870,7 @@
           {
             "id": "fascicle-d-79-10",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -80387,7 +82432,7 @@
           {
             "id": "fascicle-d-79-11",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -80949,7 +82994,7 @@
           {
             "id": "fascicle-d-92-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -81511,7 +83556,7 @@
           {
             "id": "fascicle-d-92-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -82073,7 +84118,7 @@
           {
             "id": "fascicle-d-92-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -82635,7 +84680,7 @@
           {
             "id": "fascicle-d-92-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -83197,7 +85242,7 @@
           {
             "id": "fascicle-d-92-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -83759,7 +85804,7 @@
           {
             "id": "fascicle-d-92-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -84321,7 +86366,7 @@
           {
             "id": "fascicle-d-92-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -84883,7 +86928,7 @@
           {
             "id": "fascicle-d-92-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -85445,7 +87490,7 @@
           {
             "id": "fascicle-d-92-8",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -86007,7 +88052,7 @@
           {
             "id": "fascicle-d-92-9",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -86569,7 +88614,7 @@
           {
             "id": "fascicle-d-92-10",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -87131,7 +89176,7 @@
           {
             "id": "fascicle-d-92-11",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -87693,7 +89738,7 @@
           {
             "id": "fascicle-d-92-12",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -88255,7 +90300,7 @@
           {
             "id": "fascicle-d-105-0",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -88817,7 +90862,7 @@
           {
             "id": "fascicle-d-105-1",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -89379,7 +91424,7 @@
           {
             "id": "fascicle-d-105-2",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -89941,7 +91986,7 @@
           {
             "id": "fascicle-d-105-3",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -90503,7 +92548,7 @@
           {
             "id": "fascicle-d-105-4",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -91065,7 +93110,7 @@
           {
             "id": "fascicle-d-105-5",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -91627,7 +93672,7 @@
           {
             "id": "fascicle-d-105-6",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -92189,7 +94234,7 @@
           {
             "id": "fascicle-d-105-7",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -92751,7 +94796,7 @@
           {
             "id": "fascicle-d-105-8",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -93313,7 +95358,7 @@
           {
             "id": "fascicle-d-105-9",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -93875,7 +95920,7 @@
           {
             "id": "fascicle-d-105-10",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -94437,7 +96482,7 @@
           {
             "id": "fascicle-d-105-11",
             "kind": "polyhedron",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -231573,7 +233618,7 @@
           {
             "id": "th-belly-belly-underfur",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "belly-fur",
             "role": "body",
             "tone": 0.8,
@@ -231801,7 +233846,7 @@
           {
             "id": "th-saddle-dome-air",
             "kind": "revolve",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.8,
@@ -245573,7 +247618,7 @@
           {
             "id": "belly",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "belly-fur",
             "role": "body",
             "tone": 0.74,
@@ -245741,7 +247786,7 @@
           {
             "id": "dome",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.36,
@@ -245989,7 +248034,7 @@
           {
             "id": "saddle",
             "kind": "revolve",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.36,
@@ -248299,7 +250344,7 @@
           {
             "id": "fascicle-s-5-1",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -248343,7 +250388,7 @@
           {
             "id": "fascicle-s-5-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -248387,7 +250432,7 @@
           {
             "id": "fascicle-s-5-5",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -248431,7 +250476,7 @@
           {
             "id": "fascicle-s-5-7",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -248475,7 +250520,7 @@
           {
             "id": "fascicle-s-5-8",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -248519,7 +250564,7 @@
           {
             "id": "fascicle-s-27-0",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -248563,7 +250608,7 @@
           {
             "id": "fascicle-s-27-3",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -248607,7 +250652,7 @@
           {
             "id": "fascicle-s-27-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -248651,7 +250696,7 @@
           {
             "id": "fascicle-s-27-6",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -248695,7 +250740,7 @@
           {
             "id": "fascicle-s-27-7",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -248739,7 +250784,7 @@
           {
             "id": "fascicle-s-55-0",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -248783,7 +250828,7 @@
           {
             "id": "fascicle-s-55-3",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -248827,7 +250872,7 @@
           {
             "id": "fascicle-s-55-5",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -248871,7 +250916,7 @@
           {
             "id": "fascicle-s-55-8",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -248915,7 +250960,7 @@
           {
             "id": "fascicle-s-72-2",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -248959,7 +251004,7 @@
           {
             "id": "fascicle-s-72-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249003,7 +251048,7 @@
           {
             "id": "fascicle-s-72-7",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249047,7 +251092,7 @@
           {
             "id": "fascicle-s-89-0",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -249091,7 +251136,7 @@
           {
             "id": "fascicle-s-89-1",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249135,7 +251180,7 @@
           {
             "id": "fascicle-s-89-3",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -249179,7 +251224,7 @@
           {
             "id": "fascicle-s-89-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249223,7 +251268,7 @@
           {
             "id": "fascicle-s-89-7",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249267,7 +251312,7 @@
           {
             "id": "fascicle-d-14-1",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249311,7 +251356,7 @@
           {
             "id": "fascicle-d-14-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249355,7 +251400,7 @@
           {
             "id": "fascicle-d-27-0",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -249399,7 +251444,7 @@
           {
             "id": "fascicle-d-27-3",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -249443,7 +251488,7 @@
           {
             "id": "fascicle-d-27-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249487,7 +251532,7 @@
           {
             "id": "fascicle-d-27-6",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -249531,7 +251576,7 @@
           {
             "id": "fascicle-d-27-7",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249575,7 +251620,7 @@
           {
             "id": "fascicle-d-40-0",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -249619,7 +251664,7 @@
           {
             "id": "fascicle-d-40-3",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -249663,7 +251708,7 @@
           {
             "id": "fascicle-d-40-5",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -249707,7 +251752,7 @@
           {
             "id": "fascicle-d-40-6",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -249751,7 +251796,7 @@
           {
             "id": "fascicle-d-40-9",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -249795,7 +251840,7 @@
           {
             "id": "fascicle-d-53-2",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -249839,7 +251884,7 @@
           {
             "id": "fascicle-d-53-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249883,7 +251928,7 @@
           {
             "id": "fascicle-d-53-7",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -249927,7 +251972,7 @@
           {
             "id": "fascicle-d-53-8",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -249971,7 +252016,7 @@
           {
             "id": "fascicle-d-53-10",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -250015,7 +252060,7 @@
           {
             "id": "fascicle-d-53-11",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -250059,7 +252104,7 @@
           {
             "id": "fascicle-d-66-0",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -250103,7 +252148,7 @@
           {
             "id": "fascicle-d-66-1",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -250147,7 +252192,7 @@
           {
             "id": "fascicle-d-66-3",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -250191,7 +252236,7 @@
           {
             "id": "fascicle-d-66-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -250235,7 +252280,7 @@
           {
             "id": "fascicle-d-66-7",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -250279,7 +252324,7 @@
           {
             "id": "fascicle-d-66-9",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -250323,7 +252368,7 @@
           {
             "id": "fascicle-d-66-12",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -250367,7 +252412,7 @@
           {
             "id": "fascicle-d-79-0",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -250411,7 +252456,7 @@
           {
             "id": "fascicle-d-79-2",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -250455,7 +252500,7 @@
           {
             "id": "fascicle-d-79-3",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -250499,7 +252544,7 @@
           {
             "id": "fascicle-d-79-6",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -250543,7 +252588,7 @@
           {
             "id": "fascicle-d-79-8",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -250587,7 +252632,7 @@
           {
             "id": "fascicle-d-79-11",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -250631,7 +252676,7 @@
           {
             "id": "fascicle-d-92-1",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -250675,7 +252720,7 @@
           {
             "id": "fascicle-d-92-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -250719,7 +252764,7 @@
           {
             "id": "fascicle-d-92-5",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -250763,7 +252808,7 @@
           {
             "id": "fascicle-d-92-7",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -250807,7 +252852,7 @@
           {
             "id": "fascicle-d-92-8",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -250851,7 +252896,7 @@
           {
             "id": "fascicle-d-92-11",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.5700000000000001,
@@ -250895,7 +252940,7 @@
           {
             "id": "fascicle-d-105-0",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -250939,7 +252984,7 @@
           {
             "id": "fascicle-d-105-3",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -250983,7 +253028,7 @@
           {
             "id": "fascicle-d-105-4",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -251027,7 +253072,7 @@
           {
             "id": "fascicle-d-105-6",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.46,
@@ -251071,7 +253116,7 @@
           {
             "id": "fascicle-d-105-7",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -251115,7 +253160,7 @@
           {
             "id": "fascicle-d-105-10",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.515,
@@ -261530,7 +263575,7 @@
           {
             "id": "belly",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "belly-fur",
             "role": "body",
             "tone": 0.74,
@@ -261666,7 +263711,7 @@
           {
             "id": "dome",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.36,
@@ -261914,7 +263959,7 @@
           {
             "id": "saddle",
             "kind": "revolve",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.36,
@@ -267915,7 +269960,7 @@
           {
             "id": "belly",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "belly-fur",
             "role": "body",
             "tone": 0.74,
@@ -268051,7 +270096,7 @@
           {
             "id": "dome",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.36,
@@ -268299,7 +270344,7 @@
           {
             "id": "saddle",
             "kind": "revolve",
-            "bone": "trunk",
+            "bone": "abdominal-wall",
             "material": "spines",
             "role": "body",
             "tone": 0.36,

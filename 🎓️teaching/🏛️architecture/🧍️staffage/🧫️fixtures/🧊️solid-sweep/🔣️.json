@@ -6,6 +6,7 @@
   "toleranceM": 1e-5,
   "bone": "thigh-l",
   "profile": { "kind": "rect", "x": 0, "y": 0, "w": 0.45, "h": 0.05 },
+  "surfaceCarrier": { "id": "test-surface", "lengthM": 0.45, "tipSpan": [-0.35, 0.5] },
   "span": { "z0": -0.2, "z1": 0.3 },
   "basis": { "u": [0, -1, 0], "v": [1, 0, 0], "w": [0, 0, 1] },
   "cases": [

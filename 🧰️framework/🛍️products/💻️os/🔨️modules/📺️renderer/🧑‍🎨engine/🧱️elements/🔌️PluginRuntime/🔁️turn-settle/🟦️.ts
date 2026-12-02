@@ -22,7 +22,7 @@ import {
 } from "../🪝️wire-codec/🟦️.ts";
 import { consumeTypedOperationEffects, typedOperationAcknowledgements, TypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import { DEFAULT_SHARD_BUDGET } from "../🛰️runtime-singletons/🟦️.ts";
-import { commandIngressQueuedV1, submitPluginTurn } from "../🧵️turn-dispatch/🟦️.ts";
+import { commandIngressQueuedV1, drainIngressBoundaryRunsV1, submitPluginTurn } from "../🧵️turn-dispatch/🟦️.ts";
 import { retainTurnPresence } from "../🖼️surface-refresh/🟦️.ts";
 
 //#region 🔖️plugin-runtime
@@ -403,6 +403,7 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
   const startedMs = performance.now();
   let continuations = 0;
   for (let continuation = 0; !quiesced && !sliced && (cancellationPending() || acknowledgements.length > 0 || hasWork() || deferredPending()) && continuation < PLUGIN_UI_CONTINUATION_LIMIT; continuation += 1) {
+    await drainIngressBoundaryRunsV1(actorId);
     continuations = continuation + 1;
     const collected = results.length;
     const deferredBefore = deferredEvents;
@@ -420,6 +421,7 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
     sliced = !cancelled() && drainOperations && !quiesced && (settleYieldsToQueuedCommandV1(ingressOwed, commandIngressQueuedV1(actorId)) || settleYieldsToRefreshV1(results, startedMs, performance.now(), ingressOwed, outstanding(), owed()));
     const yielding = !quiesced && !sliced && (continuation + 1) % PLUGIN_UI_CONTINUATION_BATCH_SIZE === 0 && (hasWork() || ingressOwed);
     closeDecide();
+    await drainIngressBoundaryRunsV1(actorId);
     if (yielding) await hopTrace.timeAsync("turn.yield", { actorId }, () => yieldPluginUiContinuation());
   }
   if (!quiesced && !sliced && (cancellationPending() || acknowledgements.length > 0 || hasWork() || deferredPending())) {

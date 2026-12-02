@@ -17,7 +17,7 @@ const run=(owners:number,per:number)=>{
   Bun.gc(true);await new Promise(resolve=>setTimeout(resolve,50));
   const before=process.memoryUsage().rss;peak=before;const timer=setInterval(sample,5);
   const carry={files:[],waves:0,names:[],done:0,dropped:new Set(),returned:new Set(),derived:new Set()};
-  await journal.wave({key:hex("a"),current:undefined,identity:hex("b"),implementation:hex("c"),carry,steps:[],upserts,append,owners:{},env:{digest:hex("d")}});
+  await journal.wave({key:hex("a"),current:undefined,identity:hex("b"),implementation:hex("c"),carry,steps:[],upserts,append,owners:{},env:{digest:hex("d"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:hex("d")}}});
   clearInterval(timer);sample();
   const seen=new Map();let bytes=0;for(const file of carry.files){const raw=unpackJournalRowsV1(readFileSync(join(directory,"store",BUILD_JOURNAL_V1.directory,file.file)));bytes+=raw.length;for(const entry of decodeJournalRowsV1(raw)){const key=entry.mode+entry.name;seen.set(key,(seen.get(key)??0)+entry.rows.length);}}
   const exact=[...upserts.keys()].every(name=>seen.get("u"+name)===${per})&&[...append.keys()].every(name=>seen.get("a"+name)===${per});

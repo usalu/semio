@@ -1,13 +1,145 @@
 {
   "description": "Properties of the evaluated state of the reference walker: determinism, shape rings, distributed loads, load scales, bounds and kinematics.",
-  "ringMinimums": { "capsule": 24, "ellipse": 32 },
+  "ringMinimums": {
+    "capsule": 24,
+    "ellipse": 32
+  },
   "distributedLoad": {
     "pose": "stand",
-    "load": { "id": "rain", "kind": "snow", "title": { "en": "Distributed test load", "de": "Verteilte Testlast" }, "bone": "torso", "fxN": 0, "fyN": 0, "distributed": { "bone": "torso", "fromM": 0.05, "toM": 0.45, "wxNPerM": 10, "wyNPerM": -100 }, "source": "illustrative" },
-    "expected": { "count": 8, "totalFxN": 4, "totalFyN": -40, "centroidAlongBoneM": 0.25 }
+    "load": {
+      "id": "rain",
+      "kind": "snow",
+      "title": {
+        "en": "Distributed test load",
+        "de": "Verteilte Testlast"
+      },
+      "bone": "torso",
+      "fxN": 0,
+      "fyN": 0,
+      "distributed": {
+        "bone": "torso",
+        "fromM": 0.05,
+        "toM": 0.45,
+        "wxNPerM": 10,
+        "wyNPerM": -100
+      },
+      "source": "illustrative"
+    },
+    "expected": {
+      "count": 8,
+      "totalFxN": 4,
+      "totalFyN": -40,
+      "centroidAlongBoneM": 0.25
+    }
   },
-  "loadScale": { "clip": "bag-swing", "timeS": 1, "load": "shoulder-bag", "fyN": -63.739 },
-  "periodicMeanVelocity": { "clip": "walk", "tolerance": 0.01 },
+  "loadScale": {
+    "clip": "bag-swing",
+    "timeS": 1,
+    "load": "shoulder-bag",
+    "fyN": -63.739
+  },
+  "periodicMeanVelocity": {
+    "clip": "walk",
+    "tolerance": 0.01
+  },
   "boundsPose": "stand",
-  "unknown": { "pose": "ghost", "clip": "ghost" }
+  "unknown": {
+    "pose": "ghost",
+    "clip": "ghost"
+  },
+  "groundProjection": {
+    "timesS": [
+      0,
+      0.337,
+      1.337
+    ],
+    "points": [
+      [
+        0,
+        0
+      ],
+      [
+        0.2,
+        0
+      ],
+      [
+        0.2,
+        0.1
+      ]
+    ]
+  },
+  "catalogGroundDatum": {
+    "topToleranceM": 0.025,
+    "scales": [
+      50,
+      100,
+      200,
+      500
+    ],
+    "cases": [
+      {
+        "asset": "sheep",
+        "clip": "walk-cycle",
+        "shape": "ground-pool",
+        "timesS": [
+          0,
+          0.3,
+          0.9,
+          1.15
+        ],
+        "travelAtLeastM": 0.1
+      },
+      {
+        "asset": "horse",
+        "clip": "walk-cycle",
+        "shape": "ground-pool",
+        "timesS": [
+          0,
+          0.2,
+          0.6,
+          0.95
+        ],
+        "travelAtLeastM": 0.1
+      },
+      {
+        "asset": "running-child",
+        "clip": "standing-jump",
+        "shape": "ground-pool",
+        "timesS": [
+          0,
+          0.6,
+          0.95,
+          1.15,
+          2.0979
+        ]
+      },
+      {
+        "asset": "city-bus",
+        "clip": "depart",
+        "shape": "ground-pool",
+        "timesS": [
+          0,
+          2,
+          6,
+          11
+        ],
+        "travelAtLeastM": 1
+      }
+    ]
+  },
+  "worldPlacement": {
+    "clip": "walk",
+    "velocity": {
+      "forwardMS": 1.4,
+      "leftMS": -2.4,
+      "upMS": 0.25
+    },
+    "timesS": [
+      -0.5,
+      0,
+      0.37,
+      1,
+      2.4
+    ]
+  }
 }

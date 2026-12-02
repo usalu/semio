@@ -140,7 +140,7 @@
    }
   },
   {
-   "name": "direct selections merge with direct selections",
+   "name": "distinct direct selections never merge",
    "current": {
     "kind": "tasks",
     "tasks": [
@@ -162,20 +162,7 @@
     "excludeDependencies": true
    },
    "maximumTasks": 16,
-   "union": {
-    "kind": "tasks",
-    "tasks": [
-     {
-      "project": "a",
-      "target": "test"
-     },
-     {
-      "project": "b",
-      "target": "test"
-     }
-    ],
-    "excludeDependencies": true
-   }
+   "union": null
   },
   {
    "name": "a direct selection never merges with one that follows dependencies",
@@ -259,6 +246,40 @@
    },
    "maximumTasks": 16,
    "union": null
+  },
+  {
+   "name": "identical direct selections share",
+   "current": {
+    "kind": "tasks",
+    "tasks": [
+     {
+      "project": "a",
+      "target": "test"
+     }
+    ],
+    "excludeDependencies": true
+   },
+   "added": {
+    "kind": "tasks",
+    "tasks": [
+     {
+      "project": "a",
+      "target": "test"
+     }
+    ],
+    "excludeDependencies": true
+   },
+   "maximumTasks": 16,
+   "union": {
+    "kind": "tasks",
+    "tasks": [
+     {
+      "project": "a",
+      "target": "test"
+     }
+    ],
+    "excludeDependencies": true
+   }
   }
  ],
  "covers": [
@@ -321,7 +342,7 @@
    "covers": false
   },
   {
-   "name": "a read that follows dependencies contains the direct read of its tasks",
+   "name": "a direct read never joins a read that follows dependencies",
    "group": {
     "kind": "tasks",
     "tasks": [
@@ -341,7 +362,7 @@
     ],
     "excludeDependencies": true
    },
-   "covers": true
+   "covers": false
   },
   {
    "name": "a direct read does not contain the read that follows dependencies",
@@ -417,6 +438,58 @@
       "target": "test"
      }
     ]
+   },
+   "covers": false
+  },
+  {
+   "name": "an identical direct read is shared",
+   "group": {
+    "kind": "tasks",
+    "tasks": [
+     {
+      "project": "a",
+      "target": "test"
+     }
+    ],
+    "excludeDependencies": true
+   },
+   "one": {
+    "kind": "tasks",
+    "tasks": [
+     {
+      "project": "a",
+      "target": "test"
+     }
+    ],
+    "excludeDependencies": true
+   },
+   "covers": true
+  },
+  {
+   "name": "a direct read cannot join a wider direct read",
+   "group": {
+    "kind": "tasks",
+    "tasks": [
+     {
+      "project": "a",
+      "target": "test"
+     },
+     {
+      "project": "b",
+      "target": "test"
+     }
+    ],
+    "excludeDependencies": true
+   },
+   "one": {
+    "kind": "tasks",
+    "tasks": [
+     {
+      "project": "a",
+      "target": "test"
+     }
+    ],
+    "excludeDependencies": true
    },
    "covers": false
   }

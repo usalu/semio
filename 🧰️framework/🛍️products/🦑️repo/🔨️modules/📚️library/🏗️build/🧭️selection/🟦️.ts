@@ -9,7 +9,7 @@ import { scriptCompilerAdmissionControlV1, compilerAdmissionBudgetV1 } from "../
 import cachePolicy from "../../⚡️caching/🔣️policy.json" with { type: "json" };
 import {readWorkerSwitchV1} from "../👷️workers/🟦️.ts";
 import ownership from "../../🗂️workspaces/🔣️policy.json" with { type: "json" };
-import { watch } from "node:fs";
+import { openWatchSetV1, watchLayoutV1 } from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🌳️roots/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { GlobV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 
@@ -149,7 +149,7 @@ export async function watchBuildInvocationV1(root:string,graph:BuildGraphV1,args
    if(child){await options.child.runOwnedBuildChildInvocationV1(root,child,invocation,control,changes);check();}
    else{await progress();const milliseconds=compilerAdmissionBudgetV1(control);await runOwnedCommand(command[0]!,command.slice(1),root,"build:watch",scriptInvocationBudget(invocation,milliseconds),{signal:control.signal,env:scriptInvocationEnvironment(invocation,{...process.env,...buildWatchChangesEnvironmentV1(changes)}),onProgress:progress});check();}
   }).catch(error=>{failure??={error};controller.abort(failure.error);stop();}).finally(()=>{busy=false;if(!stopped&&changed.size)pending=setTimeout(flush,200);});};
-  check();const watcher=watch(root,{recursive:true},(_event,filename)=>{
+  check();const watcher=openWatchSetV1({root,layout:watchLayoutV1("nx"),onError:error,listener:(_event,filename)=>{
     if(stopped||!filename)return;try{check();}catch(fault){error(fault);return;}const path=filename.toString().replaceAll("\\","/");
     if(isOpaqueSourcePathV1(path)||path.split("/").some(part=>[...cachePolicy.generatedDirectories,".git",".🧬semio","temp"].includes(part)))return;
     if(path.split("/").some((part,index,parts)=>ownership.collections.names.includes(part)&&parts[index-1]!==ownership.collections.moduleMember))return;
@@ -157,10 +157,10 @@ export async function watchBuildInvocationV1(root:string,graph:BuildGraphV1,args
     if(!selected&&!global)return;
     if(path.length>watchBuildChangeLimitsV1.path||!changed.has(path)&&changed.size>=watchBuildChangeLimitsV1.files){error(Error("Bounded watch source event set required"));return;}
     changed.add(path);if(pending)clearTimeout(pending);pending=setTimeout(flush,200);
-  });
+  }});
   try{
-   await new Promise<void>(done=>{finish=done;control.signal.addEventListener("abort",stop,{once:true});watcher.once("error",error);if(control.signal.aborted)stop();else{armDeadline();if(options.initial){changed.add(".");flush();}}});
-  }finally{stopped=true;control.signal.removeEventListener("abort",stop);watcher.removeListener("error",error);try{watcher.close();}catch(fault){failure??={error:fault};controller.abort(fault);}if(pending)clearTimeout(pending);if(deadline)clearTimeout(deadline);await running;}
+   await new Promise<void>(done=>{finish=done;control.signal.addEventListener("abort",stop,{once:true});if(control.signal.aborted)stop();else{armDeadline();if(options.initial){changed.add(".");flush();}}});
+  }finally{stopped=true;control.signal.removeEventListener("abort",stop);try{watcher.close();}catch(fault){failure??={error:fault};controller.abort(fault);}if(pending)clearTimeout(pending);if(deadline)clearTimeout(deadline);await running;}
   if(failure)throw failure.error;if(!control.signal.aborted)check();
 }
 

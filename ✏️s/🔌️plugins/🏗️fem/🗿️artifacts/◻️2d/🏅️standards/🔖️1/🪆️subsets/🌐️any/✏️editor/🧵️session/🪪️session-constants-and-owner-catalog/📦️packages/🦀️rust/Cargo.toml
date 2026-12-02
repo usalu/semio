@@ -20,5 +20,6 @@ semio-ui-scene = { path = "../../../../../../../../../../../../../../🧰️fram
 semio-plugin = { workspace = true }
 semio-framework-value-registry = { workspace = true }
 semio-s-fem-analyses-model = { workspace = true }
+semio-s-fem-mesh = { workspace = true }
 semio-s-fem-model = { workspace = true }
 semio-s-fem-static = { workspace = true }

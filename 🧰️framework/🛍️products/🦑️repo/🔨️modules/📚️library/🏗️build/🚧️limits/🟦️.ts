@@ -3,36 +3,45 @@ import {dirname,join,relative,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {brokenCrateOfV1,brokenIndexCratesV1,type BrokenIndexV1} from "../💥️broken/🟦️.ts";
+import {brokenCrateOfV1,type BrokenIndexV1} from "../💥️broken/🟦️.ts";
+import {storeGateV1} from "../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {limitsTextFitV1,limitsTextV1,type LimitsTextKeyV1} from "./📖️texts/🟦️.ts";
 import {lockCheckV1,type LockFindingV1} from "./🔒️lock/🟦️.ts";
 import {deriveAggregatesV1,deriveContractV1,deriveFindingsV1,type DeriveContractV1} from "./🔁️retire-cold/🟦️.ts";
 import {estimateCapacityV1,estimateUnitsV1} from "./📐️estimate/🟦️.ts";
+import {limitsCratesOfV1,limitsExcessV1,limitsMeasureCrateV1,limitsReadCrateV1,type LimitsCratePortsV1,type LimitsCrateV1,type LimitsClosureV1} from "./🦀️crates/🟦️.ts";
+import {limitsPredictV1,limitsRecordsV1,limitsSplitV1,type LimitsClassV1,type LimitsPredictionV1} from "./🔮️predict/🟦️.ts";
 import type {RustAggregateV1} from "./🧾️rust-source/🟦️.ts";
+import {debugProbeAlternativeV1,debugProbesOfV1} from "./🐞️probes/🟦️.ts";
 
 /** 📐️ The closed policy of the limits check: the per-file line limit, the per-unit memory ceiling, the model that predicts a unit before it is built, the lock and derive contracts and the one declared share at which each limit kind warns.
  * @see ./🧬️schema/🔣️.json */
 export type LimitsPolicyV1=Readonly<typeof policy>;
 /** 🚦️ `ok` below the warning share, `near` from the warning share up to the limit, `over` above it. */
 export type LimitsStatusV1="ok"|"near"|"over";
-/** 📋️ A measured finding: a source file against the line limit, a compile unit against the memory ceiling (recorded peak) or against its predicted peak, with the share in basis points (10000 = the limit). */
-export type LimitsMeasureRowV1=Readonly<{kind:"lines"|"memory"|"estimate";subject:string;value:number;limit:number;basisPoints:number;status:LimitsStatusV1;origin?:string;atMs?:number;detail?:Readonly<Record<string,string|number>>}>;
-/** 🧯️ A typed finding that is always over: a `Cargo.lock` that does not resolve its manifest, or a `#[derive(Mutations)]` type the derive refuses or that drops a hot value; it names the file, the item and the facts of its message. */
-export type LimitsFindingRowV1=Readonly<{kind:"lock"|"derive";code:string;subject:string;file:string;item:string;status:"over";detail:Readonly<Record<string,string|number>>;line?:number}>;
+/** 📋️ A measured finding: a source file against the line limit, a crate's source closure against its active line boundary, a compile unit against the memory ceiling (recorded peak) or against its predicted peak, with the share in basis points (10000 = the limit). */
+export type LimitsMeasureRowV1=Readonly<{kind:"lines"|"memory"|"estimate"|"crate"|"predict";subject:string;value:number;limit:number;basisPoints:number;status:LimitsStatusV1;origin?:string;atMs?:number;detail?:Readonly<Record<string,string|number>>}>;
+/** 🧯️ A typed finding that is always over: a `Cargo.lock` that does not resolve its manifest, a `#[derive(Mutations)]` type the derive refuses or that drops a hot value, or a temporary debug probe (a marker, a print macro in library code, a `debugger` statement); it names the file, the item and the facts of its message. */
+export type LimitsFindingRowV1=Readonly<{kind:"lock"|"derive"|"debug";code:string;subject:string;file:string;item:string;status:"over";detail:Readonly<Record<string,string|number>>;line?:number}>;
 /** 📋️ One row of a report. */
 export type LimitsRowV1=LimitsMeasureRowV1|LimitsFindingRowV1;
-/** 🧾️ What a check found. */
-export type LimitsReportV1=Readonly<{version:1;rows:readonly LimitsRowV1[];counts:Readonly<{near:number;over:number}>;files:number;manifests:number;aggregates:number;crates:number;peaks:number;truncated?:boolean}>;
+/** 🧾️ What a check found. A check of many crates is paged (`page` of `pages`, the declared number of crates per page, ordered by manifest). */
+export type LimitsReportV1=Readonly<{version:1;rows:readonly LimitsRowV1[];counts:Readonly<{near:number;over:number}>;files:number;manifests:number;aggregates:number;crates:number;peaks:number;truncated?:boolean;page?:number;pages?:number}>;
 /** 📈️ The highest recorded memory peak of a compile unit (name with underscores), where it was seen and, from build telemetry, how long the unit took. */
 export type LimitsPeakV1=Readonly<{megabytes:number;origin:string;atMs:number;wallMs?:number}>;
 /** 🔌️ The seams of a check; tests replace them. `telemetry` is the folder of the unit history (default: the declared folder of the checkout), `toml` reads manifests and locks, `contract` the derive contract. */
-export type LimitsPortsV1=Readonly<{store?:string;nowMs?:number;peaks?:ReadonlyMap<string,LimitsPeakV1>;index?:BrokenIndexV1;telemetry?:string;toml?:(text:string)=>unknown;contract?:DeriveContractV1|null}>;
+export type LimitsPortsV1=Readonly<{store?:string;nowMs?:number;peaks?:ReadonlyMap<string,LimitsPeakV1>;index?:BrokenIndexV1;telemetry?:string;toml?:(text:string)=>unknown;contract?:DeriveContractV1|null;debug?:boolean}>;
 
 const rules=policy as LimitsPolicyV1;
 
 /** ✅️ Checks a report against its closed schema; the empty list means valid. */
 export function validateLimitsReportV1(value:unknown):readonly string[]{
  return validateJsonSchemaSubset({$ref:"#/definitions/Report"},value,schema as never).map(error=>String(typeof error==="string"?error:(error as {message?:string}).message??JSON.stringify(error)));
+}
+
+/** ✅️ Checks a published record of the watcher against its closed schema; the empty list means valid. */
+export function validateLimitsPublishedV1(value:unknown):readonly string[]{
+ return validateJsonSchemaSubset({$ref:"#/definitions/Published"},value,schema as never).map(error=>String(typeof error==="string"?error:(error as {message?:string}).message??JSON.stringify(error)));
 }
 
 /** 🔢️ The lines of a text: every line feed, plus the last line when it has no line feed (`wc -l` plus one for an unterminated last line). */
@@ -87,6 +96,7 @@ const mergePeaks=(...maps:readonly ReadonlyMap<string,LimitsPeakV1>[]):ReadonlyM
 /** 📈️ The memory peaks recorded by the host wardens of every machine in the fleet store (`v1/origins/<origin>/memory.json`, `lastAlarms` with a ceiling or a unit name), the highest per compile unit, none older than the declared age; unreadable files are skipped. */
 export function limitsPeaksV1(store:string,nowMs:number,limits:LimitsPolicyV1=rules):ReadonlyMap<string,LimitsPeakV1>{
  const peaks=new Map<string,LimitsPeakV1>(),directory=join(store,...limits.store.directory);let origins:string[]=[];
+ if(!storeGateV1.open(store))return peaks;
  try{origins=readdirSync(directory).sort();}catch{return peaks;}
  for(const origin of origins){
   let alarms:{atMs?:number;megabytes?:number;owner?:string;ceiling?:{unit?:string}}[]=[];
@@ -121,14 +131,17 @@ export function limitsTelemetryPeaksV1(directory:string,nowMs:number,limits:Limi
  return peaks;
 }
 
-const isFinding=(row:LimitsRowV1):row is LimitsFindingRowV1=>row.kind==="lock"||row.kind==="derive";
+const order=(a:LimitsRowV1,b:LimitsRowV1):number=>(a.status===b.status?0:a.status==="over"?-1:1)||rank(b)-rank(a)||(a.subject<b.subject?-1:a.subject>b.subject?1:0);
+const isFinding=(row:LimitsRowV1):row is LimitsFindingRowV1=>row.kind==="lock"||row.kind==="derive"||row.kind==="debug";
 const rank=(row:LimitsRowV1):number=>isFinding(row)?Number.MAX_SAFE_INTEGER:row.basisPoints;
-const finding=(kind:"lock"|"derive",row:Readonly<{code:string;file:string;item:string;detail:Readonly<Record<string,string|number>>;line?:number}>):LimitsFindingRowV1=>({kind,code:row.code,subject:row.file+" "+row.item,file:row.file,item:row.item,status:"over",detail:row.detail,...row.line===undefined?{}:{line:row.line}});
+const finding=(kind:"lock"|"derive"|"debug",row:Readonly<{code:string;file:string;item:string;detail:Readonly<Record<string,string|number>>;line?:number}>):LimitsFindingRowV1=>({kind,code:row.code,subject:row.file+" "+row.item,file:row.file,item:row.item,status:"over",detail:row.detail,...row.line===undefined?{}:{line:row.line}});
 
-/** 🔍️ Checks changed files against every limit in one pass, with typed findings: every source file at the warning share of the line limit; every compile unit that owns a changed Rust file at its warning share of the memory ceiling by recorded peak (wardens and build telemetry, never guessed); every unit holding a changed `#[derive(Mutations)]` aggregate whose predicted peak (variants times the declared cost) reaches its warning share while no peak is recorded; every changed `Cargo.toml` the `Cargo.lock` does not resolve; every `#[derive(Mutations)]` type the derive refuses or that would silently drop a hot value. Rows are sorted over before near, findings first, then by share. */
-export function limitsCheckV1(root:string,paths:readonly string[],ports:LimitsPortsV1={},limits:LimitsPolicyV1=rules):LimitsReportV1{
+/** 🔍️ Checks changed files against every limit in one pass, with typed findings: every source file at the warning share of the line limit; every compile unit that owns a changed Rust file at its warning share of the memory ceiling by recorded peak (wardens and build telemetry, never guessed); every unit holding a changed `#[derive(Mutations)]` aggregate whose predicted peak (variants times the declared cost) reaches its warning share while no peak is recorded; every temporary debug probe (the markers `[DEBUG]`, `CLOSEDIAG`, `TEMPDIAG`, `VPHASE` and `TRACE-`, `dbg!` and the print macros of library code, a `debugger` statement); every changed `Cargo.toml` the `Cargo.lock` does not resolve; every `#[derive(Mutations)]` type the derive refuses or that would silently drop a hot value. Rows are sorted over before near, findings first, then by share. */
+export const limitsCheckV1=(root:string,paths:readonly string[],ports:LimitsPortsV1={},limits:LimitsPolicyV1=rules):LimitsReportV1=>limitsFilesCheckV1(root,paths,ports,limits).report;
+
+function limitsFilesCheckV1(root:string,paths:readonly string[],ports:LimitsPortsV1,limits:LimitsPolicyV1):Readonly<{report:LimitsReportV1;crates:ReadonlySet<string>}>{
  const {files,manifests,truncated}=limitsFilesV1(root,paths,limits),rows:LimitsRowV1[]=[],found:{file:string;aggregate:RustAggregateV1}[]=[],visited=new Set<string>();
- const contract=ports.contract===undefined?deriveContractV1(root):ports.contract??undefined;
+ const contract=ports.contract===undefined?deriveContractV1(root):ports.contract??undefined,probeCache=new Map<string,boolean>();
  const add=(file:string,text:string):void=>{
   if(visited.has(file))return;
   visited.add(file);
@@ -143,6 +156,7 @@ export function limitsCheckV1(root:string,paths:readonly string[],ports:LimitsPo
   const value=limitsLinesV1(text),status=limitsStatusV1(value,limits.lines.maximum,limits.warnBasisPoints.lines);
   if(status!=="ok")rows.push({kind:"lines",subject:file,value,limit:limits.lines.maximum,basisPoints:share(value,limits.lines.maximum),status});
   if(file.endsWith(".rs"))add(file,text);
+  if(ports.debug!==false)for(const hit of debugProbesOfV1(file,text,{root,cache:probeCache}))rows.push(finding("debug",{code:hit.rule,file,item:hit.item,line:hit.line,detail:{alternative:debugProbeAlternativeV1(file)}}));
  }
  if(contract!==undefined)for(const file of files){
   if(!file.endsWith(".rs"))continue;
@@ -158,12 +172,19 @@ export function limitsCheckV1(root:string,paths:readonly string[],ports:LimitsPo
  const peaks=mergePeaks(recorded,limitsTelemetryPeaksV1(telemetry,now,limits)),crates=new Set<string>();
  const rust=paths.map(posix).filter(path=>limits.memory.rustExtensions.some(extension=>path.endsWith(extension))||!/\.[A-Za-z0-9]+$/u.test(path));
  if(rust.length&&peaks.size>0){
-  const index=ports.index??brokenIndexCratesV1(root);
-  const owners=new Set<string>();
+  const owners=new Set<string>(),index=ports.index;
   for(const path of rust){
-   const folder=!/\.[A-Za-z0-9]+$/u.test(path),direct=brokenCrateOfV1(folder?path+"/_":path,index);
-   if(direct!==undefined)owners.add(direct.crate);
-   if(folder)for(const [directory,name] of index.byDirectory)if(directory.startsWith(path+"/"))owners.add(name);
+   const folder=!/\.[A-Za-z0-9]+$/u.test(path);
+   if(index!==undefined){
+    const direct=brokenCrateOfV1(folder?path+"/_":path,index);
+    if(direct!==undefined)owners.add(direct.crate);
+    if(folder)for(const [directory,name] of index.byDirectory)if(directory.startsWith(path+"/"))owners.add(name);
+   }
+   else{
+    const direct=limitsCratesOfV1(root,path,ports,limits,1)[0];
+    if(direct!==undefined)owners.add(direct.name);
+    if(folder)for(const manifest of manifests.filter(one=>one.startsWith(path+"/"))){const below=limitsReadCrateV1(root,manifest,ports);if(below!==undefined)owners.add(below.name);}
+   }
   }
   for(const crate of owners){
    crates.add(crate);
@@ -181,26 +202,80 @@ export function limitsCheckV1(root:string,paths:readonly string[],ports:LimitsPo
  }
  const locks:readonly LockFindingV1[]=manifests.length?lockCheckV1(root,manifests,ports.toml===undefined?{}:{toml:ports.toml}):[];
  for(const one of locks)rows.push(finding("lock",one));
- rows.sort((a,b)=>(a.status===b.status?0:a.status==="over"?-1:1)||rank(b)-rank(a)||(a.subject<b.subject?-1:a.subject>b.subject?1:0));
+ rows.sort(order);
  const counts={near:rows.filter(row=>row.status==="near").length,over:rows.filter(row=>row.status==="over").length};
- return {version:1,rows:rows.slice(0,limits.limits.maximumRows),counts,files:files.length,manifests:manifests.length,aggregates:found.length,crates:crates.size,peaks:peaks.size,...truncated||rows.length>limits.limits.maximumRows?{truncated:true}:{}};
+ return {report:{version:1,rows:rows.slice(0,limits.limits.maximumRows),counts,files:files.length,manifests:manifests.length,aggregates:found.length,crates:crates.size,peaks:peaks.size,...truncated||rows.length>limits.limits.maximumRows?{truncated:true}:{}},crates};
+}
+
+/** 🔌️ The seams of a full check: those of the file check plus those of the crate measurement. */
+export type LimitsRunPortsV1=LimitsPortsV1&LimitsCratePortsV1&Readonly<{page?:number;signal?:AbortSignal;progress?:(measured:number,total:number)=>void}>;
+
+const largest=(closure:LimitsClosureV1):string=>closure.files.slice(0,rules.crate.largestFiles).map(file=>`${file.path} (${file.lines})`).join(", ");
+
+/** 🦀️ The crates a check looks at: for a changed Rust file every crate above it whose source closure holds it, for a folder every crate below it and every crate above it whose closure holds one of its Rust files, for a manifest that crate; each measured once, at most the declared number. */
+async function limitsCratesV1(root:string,paths:readonly string[],ports:LimitsRunPortsV1,limits:LimitsPolicyV1):Promise<Readonly<{measured:readonly Readonly<{crate:LimitsCrateV1;closure:LimitsClosureV1}>[];page:number;pages:number}>>{
+ const wanted=new Map<string,{crate:LimitsCrateV1;files:Set<string>;whole:boolean}>();
+ const want=(crate:LimitsCrateV1|undefined,whole:boolean,files:readonly string[]):void=>{
+  if(crate===undefined)return;
+  const row=wanted.get(crate.manifest)??{crate,files:new Set<string>(),whole:false};
+  row.whole=row.whole||whole;for(const file of files)row.files.add(file);wanted.set(crate.manifest,row);
+ };
+ for(const given of paths){
+  const path=posix(given).replace(/^\.\//u,"").replace(/\/+$/u,"");
+  let directory=false;try{directory=statSync(join(root,path)).isDirectory();}catch{continue;}
+  if(directory){
+   const found=limitsFilesV1(root,[path],limits);
+   for(const manifest of found.manifests)want(limitsReadCrateV1(root,manifest,ports),true,[]);
+   for(const crate of limitsCratesOfV1(root,path,ports,limits))want(crate,false,found.files.filter(file=>file.endsWith(".rs")));
+  }
+  else if(path===limits.lock.manifest||path.endsWith("/"+limits.lock.manifest))want(limitsReadCrateV1(root,path,ports),true,[]);
+  else if(path.endsWith(".rs"))for(const crate of limitsCratesOfV1(root,path,ports,limits))want(crate,false,[path]);
+ }
+ const measured:{crate:LimitsCrateV1;closure:LimitsClosureV1}[]=[],ordered=[...wanted.values()].sort((a,b)=>a.crate.manifest<b.crate.manifest?-1:a.crate.manifest>b.crate.manifest?1:0),pages=Math.max(1,Math.ceil(ordered.length/limits.crate.maximumCrates)),page=Math.min(Math.max(1,ports.page??1),pages),slice=ordered.slice((page-1)*limits.crate.maximumCrates,page*limits.crate.maximumCrates);
+ for(const [at,row] of slice.entries()){
+  ports.progress?.(at,slice.length);
+  if(ports.signal?.aborted)break;
+  const closure=await limitsMeasureCrateV1(root,row.crate,ports);
+  if(closure!==undefined&&(row.whole||[...row.files].some(file=>closure.members.has(file))))measured.push({crate:row.crate,closure});
+ }
+ return {measured,page,pages};
+}
+
+/** 🔍️ The whole check: everything `limitsCheckV1` finds plus, for every crate that owns a changed Rust file, folder or manifest, its source closure against the active line boundary the compiler admission refuses at (the gate's own counter and comparison, warned from the declared share) and its predicted compile peak against the declared ceiling, with the split that brings it below the memory ceiling. A crate without a recorded compile is predicted from the calibrated model, one with records from its own peaks grown with its lines. */
+export async function limitsRunV1(root:string,paths:readonly string[],ports:LimitsRunPortsV1={},limits:LimitsPolicyV1=rules):Promise<LimitsReportV1>{
+ const {report,crates:known}=limitsFilesCheckV1(root,paths,ports,limits),{measured:crates,page,pages}=await limitsCratesV1(root,paths,ports,limits),now=ports.nowMs??Date.now(),records=crates.length?limitsRecordsV1(ports.telemetry??join(root,...limits.telemetry.directory),now,limits):new Map(),extra:LimitsMeasureRowV1[]=[];
+ for(const {crate,closure} of crates){
+  const limit=crate.boundary.maxActiveLines,over=limitsExcessV1(crate,closure.lines).includes("lines"),status=over?"over":limitsStatusV1(closure.lines,limit,limits.warnBasisPoints.crate);
+  if(status!=="ok")extra.push({kind:"crate",subject:crate.name,value:closure.lines,limit,basisPoints:share(closure.lines,limit),status,detail:{unit:closure.entry,set:closure.set,files:closure.files.length,largest:largest(closure)}});
+  const name=crate.name.replace(/-/gu,"_"),predictions=(["host","wasm32"] as readonly LimitsClassV1[]).map((targetClass):LimitsPredictionV1=>limitsPredictV1({targetClass,lines:closure.lines,dependencies:crate.dependencies,history:records.get(name+"|"+targetClass)??[]}));
+  const worst=predictions.reduce((a,b)=>b.megabytes>a.megabytes?b:a),predicted=limitsStatusV1(worst.megabytes,limits.predict.ceilingMegabytes,limits.warnBasisPoints.predict);
+  if(predicted==="ok")continue;
+  const split=limitsSplitV1(worst.megabytes,closure.lines,limits.predict.classes[worst.targetClass].baseMegabytes,limits.memory.ceilingMegabytes);
+  extra.push({kind:"predict",subject:crate.name,value:worst.megabytes,limit:limits.predict.ceilingMegabytes,basisPoints:share(worst.megabytes,limits.predict.ceilingMegabytes),status:predicted,detail:{source:worst.source,class:worst.targetClass,lines:closure.lines,dependencies:crate.dependencies,parts:split.parts,partLines:split.partLines,target:limits.memory.ceilingMegabytes,largest:largest(closure)}});
+ }
+ const rows=[...report.rows,...extra].sort(order),counts={near:rows.filter(row=>row.status==="near").length,over:rows.filter(row=>row.status==="over").length};
+ return {...report,rows:rows.slice(0,limits.limits.maximumRows),counts,crates:new Set([...known,...crates.map(one=>one.crate.name)]).size,...report.truncated===true||rows.length>limits.limits.maximumRows?{truncated:true}:{},...pages>1?{page,pages}:{}};
 }
 
 /** 🖨️ Renders a report in one language: a head with the counts, one line per finding and, when nothing is near, the clean line. */
 export function limitsFormatV1(report:LimitsReportV1,language:"en"|"de",limits:LimitsPolicyV1=rules):readonly string[]{
  const warn={warnLines:limits.warnBasisPoints.lines/100,warnMemory:limits.warnBasisPoints.memory/100,warnEstimate:limits.warnBasisPoints.estimate/100},lines:string[]=[];
  const common={...warn,lines:limits.lines.maximum,memory:limits.memory.ceilingMegabytes,files:report.files,manifests:report.manifests,crates:report.crates};
- if(!report.rows.length)return [limitsTextV1(language,"clean",common)];
+ const paged=report.pages===undefined?[]:[limitsTextV1(language,"pages",{page:report.page??1,pages:report.pages,maximum:limits.crate.maximumCrates})];
+ if(!report.rows.length)return [limitsTextV1(language,"clean",common),...paged];
  lines.push(limitsTextV1(language,"head",{...common,over:report.counts.over,near:report.counts.near,peaks:report.peaks,aggregates:report.aggregates}));
  for(const row of report.rows){
   const status=limitsTextV1(language,row.status==="over"?"status.over":"status.near");
   if(isFinding(row)){lines.push("  "+limitsTextFitV1(language,`${row.kind}.${row.code}` as LimitsTextKeyV1,{...row.detail,status,file:row.file,item:row.item,line:row.line??0}));continue;}
   const values={status,subject:row.subject,value:row.value,limit:row.limit,percent:Math.round(row.basisPoints/100),origin:row.origin??"?",...row.detail};
-  lines.push("  "+limitsTextFitV1(language,row.kind==="lines"?"row.lines":row.kind==="memory"?"row.memory":"row.estimate",values));
+  lines.push("  "+limitsTextFitV1(language,`row.${row.kind}` as LimitsTextKeyV1,values));
  }
  if(report.truncated===true)lines.push(limitsTextV1(language,"truncated",{maximum:limits.limits.maximumRows}));
- return lines;
+ return [...lines,...paged];
 }
+
+/** 📈️ The folder of the build telemetry of a checkout. */
+export const limitsTelemetryDirectoryV1=(root:string,limits:LimitsPolicyV1=rules):string=>join(root,...limits.telemetry.directory);
 
 /** 🗺️ The default source roots for `--all`. */
 export const limitsAllRootsV1=(root:string,limits:LimitsPolicyV1=rules):readonly string[]=>limits.roots.filter(name=>existsSync(join(root,name)));

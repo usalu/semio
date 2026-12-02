@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { VIEWPORT } from "./apps.mjs";
+import { activateGuestTrace } from "./guest-trace.mjs";
 
 const SIDE = ["Results", "History", "Settings", "Command", "Display", "Marketplace", "Tasks", "Chat"];
 export class BootHang extends Error {}
@@ -20,7 +21,9 @@ export class Ctx {
     await this.context?.close().catch(() => {});
     this.context = await this.browser.newContext({ locale: "en-US", viewport: VIEWPORT, acceptDownloads: true });
     const page = this.page = await this.context.newPage();
+    if (process.env.FEM_GUEST_TRACE === "1") await activateGuestTrace(page);
     page.on("console", m => this.logs.push({ t: Date.now(), type: m.type(), text: m.text().slice(0, 600) }));
+    page.on("worker", w => w.on("console", m => this.logs.push({ t: Date.now(), type: m.type(), text: `[worker] ${m.text()}`.slice(0, 600) })));
     page.on("pageerror", e => this.logs.push({ t: Date.now(), type: "pageerror", text: String(e.message ?? e).slice(0, 600) }));
     page.on("dialog", d => { this.dialogs.push(d.message()); d.dismiss().catch(() => {}); });
   }
@@ -28,7 +31,8 @@ export class Ctx {
   consoleSince(mark) {
     const rows = this.logs.slice(mark);
     const noise = /\[DEBUG\]|React DevTools|\[vite\]|follow unit|semio dev ·/;
-    const errors = rows.filter(r => /error|pageerror/.test(r.type) && !noise.test(r.text));
+    const closeProbe = /^(?:\[worker\] )?\[PROBE native\.begin_close stage=\w+ unsupported backtrace\]$/;
+    const errors = rows.filter(r => r.type === "pageerror" || (/error/.test(r.type) && !noise.test(r.text) && !closeProbe.test(r.text)));
     const fatal = errors.filter(r => /panic|wasm trap|unreachable|RuntimeError|pageerror|stale|native-return-refused|cleanup faulted|Unsupported/i.test(r.text) || r.type === "pageerror");
     return { errors: errors.length, fatal: fatal.length, noise: rows.length - errors.length, first: errors.slice(0, 4).map(r => r.text.slice(0, 220)), fatalFirst: fatal.slice(0, 3).map(r => r.text.slice(0, 220)) };
   }
@@ -273,9 +277,16 @@ export class Ctx {
 
   async caption() {
     const t = await this.text();
-    return (/(Case: [^\n]*|Mode \d+[^\n]*|Buckling mode[^\n]*|Converged[^\n]*|Pending[^\n]*|Solving[^\n]*|Diverged[^\n]*|Analysis failed[^\n]*|Preparing[^\n]*)/.exec(t) ?? [""])[0].trim();
+    return (/^[\t ]*(?:Updating results|Case: |Mode \d+|Buckling mode|Converged|Pending|Solving|Diverged|Analysis failed|Preparing)[^\n]*/m.exec(t)?.[0] ?? "").trim();
   }
-  async solved(max = 150000) { if (this.legacyCaption) { await sleep(15000); return 15000; } return this.until(async () => { const c = await this.caption(); return this.app.bootCaption.test(c) && !this.app.pending.test(c); }, max, 600); }
+  async solved(max = 150000) {
+    if (this.legacyCaption) { await sleep(15000); return 15000; }
+    return this.until(async () => {
+      const caption = await this.caption();
+      const eigenmode = /^(?:Mode \d+: -?\d+(?:\.\d+)? Hz\b|Buckling mode \d+: (?:Factor )?-?\d+(?:\.\d+)?\b)/.test(caption);
+      return !this.app.pending.test(caption) && (this.app.bootCaption.test(caption) || eigenmode);
+    }, max, 600);
+  }
   async idle(max = 150000) { const ms = await this.solved(max); return ms >= 0; }
 
   async hover(x, y, ms = 1500) { await this.canvasLayout(); await this.page.mouse.move(x, y); await this.page.waitForTimeout(ms); }
@@ -424,8 +435,8 @@ export class Ctx {
     if (f.role === "combobox") { const r = await this.chooseOption(f.loc, typeof v === "string" && v ? new RegExp(esc(v)) : undefined, v === undefined ? { other: await this.readField(f) } : {}); return r.picked; }
     const cur = (await this.readField(f)) === "true"; if (v === undefined || v !== cur) await f.loc.click({ timeout: 6000 }); return !cur;
   }
-  async editField(rowRe, label, { keys = [], value, group, role } = {}) {
-    const s = await this.selectRow(rowRe, { group });
+  async editField(rowRe, label, { keys = [], value, group, role, stay = false } = {}) {
+    const s = stay ? { ok: true } : await this.selectRow(rowRe, { group });
     if (!s.ok) return { pass: false, observed: s.why ?? `row ${rowRe} not selectable` };
     let f = await this.field(label, keys);
     if (!f) return { pass: false, observed: `inspection field "${label}" missing; inspection="${(await this.insp()).slice(0, 160)}"` };

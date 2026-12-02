@@ -12,6 +12,19 @@ import fixture from "./🔣️.json";
 const grant = { maxItems: 1, maxBytes: 4096 };
 const empty = { maxItems: 0, maxBytes: 0 };
 
+test("patch admission reports its exact revision and custody refusal", () => {
+  const surface = new OwnedUiSurface({ actor: "fixture", instance: 1, surface: "window" }, DEFAULT_UI_DOCUMENT_LIMITS, { usizeBits: 64 });
+  expect(() => surface.beginPatch(1, 2)).toThrow("(baseRevisionMismatch) base=1 current=0 next=2 closing=false active=false");
+  expect(() => surface.beginPatch(0, 0)).toThrow("(nonIncreasingRevision) base=0 current=0 next=0 closing=false active=false");
+  const patch = surface.beginPatch(0, 1);
+  expect(() => surface.beginPatch(0, 1)).toThrow("(patchActive) base=0 current=0 next=1 closing=false active=true");
+  patch.beginClose();
+  settle(() => patch.closeStep(grant), ["complete"]);
+  surface.beginClose();
+  expect(() => surface.beginPatch(0, 1)).toThrow("(surfaceClosing) base=0 current=0 next=1 closing=true active=false");
+  settle(() => surface.closeStep(grant), ["complete"]);
+});
+
 function settle(next: () => { kind: string; items: number; bytes: number }, terminal: readonly string[]): string {
   for (let turn = 0; turn < 10_000; turn++) {
     const step = next();

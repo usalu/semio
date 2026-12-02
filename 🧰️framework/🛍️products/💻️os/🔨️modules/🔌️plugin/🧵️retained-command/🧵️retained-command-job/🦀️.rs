@@ -168,6 +168,8 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
             return Self::controlled_close_step(artifact_retirement_admit_owned(&mut self.ephemeral, &mut self.input_retirement, effect).result);
         }
         if let Some(work)=self.work.as_mut(){if !work.terminal_is_empty(){return Ok(match work.close_step(cx)?{InteractiveJobCloseStep::Complete{progress}=>InteractiveJobCloseStep::Pending{progress},step=>step})}let bytes=work.terminal_frame_release_bytes().ok_or_else(Self::unadmitted_input)?;self.work.take();return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}})}
+        if let Some(completion)=self.completion.take(){match ControlledRetirement::new(completion){Ok(owner)=>self.completion_retirement=Some(owner),Err((error,original))=>{self.completion=Some(original);return Err(error.into())}}return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}
+        if let Some(owner)=self.completion_retirement.as_mut(){if owner.terminal_is_empty(){self.completion_retirement.take();return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}return Self::controlled_close_step(Self::poll_step(owner.step(grant.maximum_copy_bytes,effect)))}
         let admitted=if self.command.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.command,&mut self.input_retirement,effect))}
             else if self.snapshot_read.get_mut().is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(self.snapshot_read.get_mut(),&mut self.input_retirement,effect))}
             else if self.snapshot.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_shared_lease(&mut self.snapshot,&mut self.input_retirement,effect))}
@@ -178,8 +180,6 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
             else if self.operation.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.operation,&mut self.input_retirement,effect))}
             else if self.context.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.context,&mut self.input_retirement,effect))}else if self.producer_controller_id.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.producer_controller_id,&mut self.input_retirement,effect))}else if self.producer_tool_id.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.producer_tool_id,&mut self.input_retirement,effect))}else if self.producer_payload_schema_id.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.producer_payload_schema_id,&mut self.input_retirement,effect))}else if self.producer_window_config.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.producer_window_config,&mut self.input_retirement,effect))}else if self.producer_instance_operation_owner.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.producer_instance_operation_owner,&mut self.input_retirement,effect))}else if self.producer_output_chunks.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.producer_output_chunks,&mut self.input_retirement,effect))}else{None};
         if let Some(step)=admitted{return Self::controlled_close_step(step.result)}
-        if let Some(completion)=self.completion.take(){match ControlledRetirement::new(completion){Ok(owner)=>self.completion_retirement=Some(owner),Err((error,original))=>{self.completion=Some(original);return Err(error.into())}}return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}
-        if let Some(owner)=self.completion_retirement.as_mut(){if owner.terminal_is_empty(){self.completion_retirement.take();return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}return Self::controlled_close_step(Self::poll_step(owner.step(grant.maximum_copy_bytes,effect)))}
         Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})
     }
     pub fn close_demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{
@@ -211,6 +211,8 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
             return artifact_retirement_owned_birth_demands(&self.ephemeral);
         }
         if let Some(work)=self.work.as_ref(){return if work.terminal_is_empty(){Ok(RetirementDemand{release_bytes:work.terminal_frame_release_bytes().ok_or_else(Self::unadmitted_input)?,depth:1,..Default::default()})}else{Ok(RetirementDemand{copy_bytes:work.next_close_copy_byte_demand()?,capacity_bytes:work.next_close_capacity_byte_demand(copy)?,release_bytes:work.next_close_release_byte_demand()?,depth:work.next_close_depth_demand()?})};}
+        if self.completion.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()});}
+        if let Some(owner)=self.completion_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{Ok(owner.selected_demand(copy)?)};}
         if self.command.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.command);}
         if let Ok(original)=self.snapshot_read.try_borrow(){if original.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&*original);}}else{return Ok(RetirementDemand{depth:1,..Default::default()});}
         if self.snapshot.is_some(){return store::os_store::snapshot_read::artifact_retirement_shared_lease_birth_demands(&self.snapshot);}
@@ -226,8 +228,6 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
         if self.producer_controller_id.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.producer_controller_id);}
         if self.producer_tool_id.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.producer_tool_id);}
         if self.producer_payload_schema_id.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.producer_payload_schema_id);}
-        if self.completion.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()});}
-        if let Some(owner)=self.completion_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{Ok(owner.selected_demand(copy)?)};}
         Ok(Default::default())
     }
     fn unadmitted_input()->ValueError{ValueError::literal(ValueRefusalKind::UnsupportedOwner,"retained command input requires its original app-owned retirement authority")}

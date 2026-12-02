@@ -80,8 +80,9 @@
  },
  {
   "name": "apply action Increase",
-  "js": "(async()=>{[...document.querySelectorAll('button,[role=tab]')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim().startsWith(\"Increase\")).click();return \"i\"})()",
-  "settleMs": 6000
+  "js": "(async()=>{await window.__h.click('Increase');return 'i'})()",
+  "settleMs": 6000,
+  "timeoutMs": 60000
  },
  {
   "name": "undo",

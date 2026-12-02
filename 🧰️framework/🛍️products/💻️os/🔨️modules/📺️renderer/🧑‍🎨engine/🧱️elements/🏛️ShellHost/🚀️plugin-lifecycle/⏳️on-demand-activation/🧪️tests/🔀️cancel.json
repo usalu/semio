@@ -1,0 +1,5 @@
+{
+  "pluginId": "gis",
+  "abortPhase": "loading",
+  "expected": "cancelled"
+}

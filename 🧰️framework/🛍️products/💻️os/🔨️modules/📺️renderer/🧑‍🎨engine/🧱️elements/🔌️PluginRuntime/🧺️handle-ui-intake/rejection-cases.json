@@ -1,5 +1,10 @@
 {
   "code": "plugin-ui.intake-rejected",
+  "retirement": [
+    { "active": false, "failure": "actor-activation.revoked", "recorded": false },
+    { "active": true, "failure": "actor-activation.revoked", "recorded": true },
+    { "active": false, "failure": "Owned UI graph invariants violated (invalidRowTarget) node=1", "recorded": true }
+  ],
   "cases": [
     {
       "name": "tree row activated by a record binding (PDF thumbnail strip, round 3)",

@@ -123,6 +123,10 @@
           "en": "The Cargo.lock of {workspace} cannot be refreshed: crate {crate} cannot be resolved. {detail}",
           "de": "Die Cargo.lock von {workspace} kann nicht aktualisiert werden: Die Crate {crate} lässt sich nicht auflösen. {detail}"
         },
+        "interrupted": {
+          "en": "The Cargo.lock check for {workspace} was interrupted. {detail}",
+          "de": "Die Prüfung der Cargo.lock von {workspace} wurde unterbrochen. {detail}"
+        },
         "failed": {
           "en": "The Cargo.lock of {workspace} cannot be refreshed. {detail}",
           "de": "Die Cargo.lock von {workspace} kann nicht aktualisiert werden. {detail}"

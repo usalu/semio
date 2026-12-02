@@ -71,18 +71,18 @@ export function nativeImageFullTextV1(facts:NativeImageFullFactsV1,language:"en"
  return nativeImageReliefTextV1("full",language,{image:facts.image,available:gib(facts.availableBytes),capacity:gib(facts.capacityBytes),inner:gib(facts.innerFreeBytes),host:gib(facts.hostFreeBytes),reclaimed:gib(facts.reclaimedBytes),attempts:facts.attempts,command:protocol.command});
 }
 /** 🔌️ What a writer needs from outside to relieve a full image: its facts, the release of its reserve file (`true` when bytes were freed), a reclaim for a demand (the bytes freed), a wait and a progress line. */
-export type NativeImageReliefPortsV1=Readonly<{image:string;facts():Omit<NativeImageFullFactsV1,"reclaimedBytes"|"attempts">|undefined;release?():boolean;reclaim(demandBytes:number):Promise<number>;sleep(milliseconds:number):Promise<void>;say?(kind:"retrying",values:Readonly<Record<string,string|number>>):void;check?():void}>;
+export type NativeImageReliefPortsV1=Readonly<{image:string;facts():Omit<NativeImageFullFactsV1,"reclaimedBytes"|"attempts">|undefined;release?():boolean;reclaim(demandBytes:number):Promise<number>;sleep(milliseconds:number):Promise<void>;say?(kind:"retrying",values:Readonly<Record<string,string|number>>):void;check?():void;retryable?(error:unknown):boolean}>;
 /** 🆘️ Runs a write and, when it meets a full image (`ENOSPC`, `EDQUOT`, a runtime that lost the code), relieves the image and writes again instead of failing the task: first the reserve file of the image is released, then the image is reclaimed for the demand and the writer waits for the host (`backoffMilliseconds`), at most `attempts` times; other errors pass through untouched; a write that stays refused ends in `NativeImageFullErrorV1` with the facts of the image. Cancellation (`check`) is honoured between attempts. */
 export async function retryOnImageFullV1<T>(write:()=>T|Promise<T>,ports:NativeImageReliefPortsV1):Promise<T>{
  let failure:unknown,reclaimed=0;
- try{return await write();}catch(error){if(!isDiskFullV1(error))throw error;failure=error;}
+ try{return await write();}catch(error){if(!isDiskFullV1(error)||ports.retryable?.(error)===false)throw error;failure=error;}
  for(let attempt=1;attempt<=protocol.attempts;attempt++){
   ports.check?.();
   const facts=ports.facts(),released=ports.release?.()===true,demand=Math.max(0,protocol.softHostFreeBytes-(facts?.hostFreeBytes??0));
   reclaimed+=await ports.reclaim(released?0:Math.max(demand,protocol.floorFreeBytes)).catch(()=>0);
   ports.say?.("retrying",{image:ports.image,available:gib(facts?.availableBytes??0),reclaimed:gib(reclaimed),attempt,attempts:protocol.attempts});
   await ports.sleep(nativeImageBackoffMillisecondsV1(attempt));ports.check?.();
-  try{return await write();}catch(error){if(!isDiskFullV1(error))throw error;failure=error;}
+  try{return await write();}catch(error){if(!isDiskFullV1(error)||ports.retryable?.(error)===false)throw error;failure=error;}
  }
  const facts=ports.facts();
  throw new NativeImageFullErrorV1({image:ports.image,partition:facts?.partition??"",capacityBytes:facts?.capacityBytes??0,availableBytes:facts?.availableBytes??0,innerFreeBytes:facts?.innerFreeBytes??0,hostFreeBytes:facts?.hostFreeBytes??0,reclaimedBytes:reclaimed,attempts:protocol.attempts},failure);

@@ -239,7 +239,14 @@
               "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/🎟️job-admission-and-finalize-turn/🦀️.rs",
               "{projectRoot}/🧪️tests/🎭️acceptance/🟦️.ts",
               "{projectRoot}/🔨️modules/🧪️e2e/🟦️.ts",
-              "{workspaceRoot}/🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🟦️.ts"
+              "{workspaceRoot}/🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🟦️.ts",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🌀️procedural/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/📐️cad/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🧩️puzzle/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🌍️gis/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🔋️energy/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🏗️fem/🧩️component/🔣️.json"
             ]
           }
         }
@@ -262,7 +269,11 @@
         "{workspaceRoot}/🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
         "{workspaceRoot}/🌎️hub/🧩️compositions/🔋️energy/🧩️component/🔣️.json",
         "{workspaceRoot}/🌎️hub/🧩️compositions/🏗️fem/🧩️component/🔣️.json",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json"
+        "{workspaceRoot}/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🌀️procedural/🧩️component/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/📐️cad/🧩️component/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🧩️puzzle/🧩️component/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🌍️gis/🧩️component/🔣️.json"
       ]
     },
     "activate-prototype": {
@@ -482,7 +493,14 @@
         "{workspaceRoot}/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🗺️tiles/🟦️.ts",
         "{workspaceRoot}/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🗺️tiles/🧬️schema/🔣️.json",
         "{projectRoot}/🔨️modules/🧪️e2e/🟦️.ts",
-        "{workspaceRoot}/🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🟦️.ts"
+        "{workspaceRoot}/🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🟦️.ts",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🌀️procedural/🧩️component/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/📐️cad/🧩️component/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🧩️puzzle/🧩️component/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🌍️gis/🧩️component/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🔋️energy/🧩️component/🔣️.json",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🏗️fem/🧩️component/🔣️.json"
       ],
       "metadata": {
         "semio": {
@@ -517,7 +535,14 @@
               "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/🎟️job-admission-and-finalize-turn/🦀️.rs",
               "{projectRoot}/🧪️tests/🎭️acceptance/🟦️.ts",
               "{projectRoot}/🔨️modules/🧪️e2e/🟦️.ts",
-              "{workspaceRoot}/🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🟦️.ts"
+              "{workspaceRoot}/🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🟦️.ts",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🌀️procedural/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/📐️cad/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🧩️puzzle/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🌍️gis/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🔋️energy/🧩️component/🔣️.json",
+              "{workspaceRoot}/🌎️hub/🧩️compositions/🏗️fem/🧩️component/🔣️.json"
             ]
           }
         }

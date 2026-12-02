@@ -39,8 +39,8 @@ export async function materializeTrustedStdioGisRotation(invocation:ScriptInvoca
     const bundle = trustedBootstrapReadCurrentBundle(current, checkGeneration);
     const profile = bundle.profiles[0]!;
     mkdirSync(stageRoot, { mode: 0o700 });
-    const codecs = {} as Record<"gis" | "stdio", TrustedBootstrapCodec[]>;
-    for (const plugin of ["gis", "stdio"] as const) {
+    const codecs = {} as Record<"gis" | "stdio" | "stdio-text", TrustedBootstrapCodec[]>;
+    for (const plugin of ["gis", "stdio", "stdio-text"] as const) {
       const record = bundle.packages.find((candidate: any) => candidate.pluginId === plugin);
       if (!record || record.packageId !== `semio:${plugin}` || record.role !== "plugin" || !Array.isArray(record.nativeCodecs)) throw new Error(`trusted rotation lost ${plugin} package authority`);
       codecs[plugin] = record.nativeCodecs;

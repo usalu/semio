@@ -6,7 +6,7 @@
   "selections": ["full"],
   "apps": [
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 10,
       "variant": "JsonAnyEditor",
       "role": "editor",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 11,
       "variant": "JsonAnyViewer",
       "role": "viewer",
@@ -29,7 +29,7 @@
       "laws": null
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 12,
       "variant": "JsonIJsonEditor",
       "role": "editor",
@@ -42,7 +42,7 @@
       }
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 13,
       "variant": "JsonIJsonViewer",
       "role": "viewer",
@@ -63,7 +63,7 @@
   "symbolPackages": [],
   "playgrounds": [
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "variant": "stdio-json",
       "app": "s.stdio.json@rfc8259/*#editor",
       "aliases": [
@@ -75,7 +75,7 @@
       }
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "variant": "stdio-json-i",
       "app": "s.stdio.json@rfc8259/i-json#editor",
       "aliases": [

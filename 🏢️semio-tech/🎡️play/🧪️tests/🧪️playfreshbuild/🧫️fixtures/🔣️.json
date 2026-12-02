@@ -106,7 +106,7 @@
       "prepare-release"
     ],
     "prerequisites": [
-      "workspace:deps-wasm-opt",
+      "workspace:deps-wasm",
       "@semio-tech/plugin-registry:generate",
       "@semio-tech/assets:build"
     ],

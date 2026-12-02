@@ -119,6 +119,8 @@ impl PatchTracker {
                 Some("slot-job-live")
             } else if slot.reconciler.is_none() {
                 Some("slot-reconciler-checked-out")
+            } else if slot.reconciler.as_ref().is_some_and(|reconciler| slot.acknowledged_revision.0 < reconciler.revision().0) {
+                Some("slot-unacknowledged")
             } else {
                 None
             }
@@ -134,9 +136,8 @@ impl PatchTracker {
             Err(refusal) => return Err(refuse(&mut state, surface, refusal.reason())),
         };
         let Some(output_index) = state.ready.iter().position(Option::is_none) else { return Err(refuse(&mut state, surface, "ready-full")) };
-        let mut outputs = SurfaceReconcileOutputs::default();
-        let output_reservation = match outputs.try_reserve(generation, semio_ui_runtime::SURFACE_RECONCILE_PAGE_BYTES) {
-            Ok(Some(owner)) => owner,
+        let output = match ReadySlot::try_reserve(key, generation) {
+            Ok(Some(output)) => output,
             Ok(None) => return Err(refuse(&mut state, surface, "output-reservation-unavailable")),
             Err(fault) => {
                 state.output_fault = Some((key, fault, false));
@@ -144,7 +145,7 @@ impl PatchTracker {
             }
         };
         state.reserve_refusal = None;
-        state.ready[output_index] = Some(ReadySlot { generation, key, outputs, reservation: Some(output_reservation), published: false, closing: false });
+        state.ready[output_index] = Some(output);
         let reconciler = if let Some(slot) = state.slots[surface_index].as_mut() {
             slot.output_index = Some(output_index);
             slot.reconciler.take().expect("preflight retained current root")

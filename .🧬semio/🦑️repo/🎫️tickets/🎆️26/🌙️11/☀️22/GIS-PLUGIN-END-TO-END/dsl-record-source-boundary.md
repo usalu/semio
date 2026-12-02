@@ -1,0 +1,9 @@
+# DSL Record Model Source Boundary
+
+The terminal descriptor emitter failure reported `semio-framework-dsl-record-model` at 26 files and 262,267 bytes against 262,144 bytes; the authored borrowed source was 4,887 bytes. The ticket-local `dsl-record-footprint.ts` calls the repository's real `readRustSourceClosureV1` for the live model crate with the macOS ARM host cfg. Before the edit it reproduced exactly 26 files, 262,267 bytes and 2,361 active lines and exited nonzero.
+
+Consolidated repeated fully qualified paths into explicit imports in `🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫳️borrowed/🏭️authored/🦀️.rs`, preserving the same public items and referenced types. The file dropped to 4,637 bytes. The final source closure passed: 26/32 files, 262,017/262,144 bytes and 2,363/4,000 active lines. The 127-byte margin is sensitive to concurrent edits. No source ceiling or expression cursor was changed.
+
+Validation: `repo tools exec --light bun -- './.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/dsl-record-footprint.ts'` passed after failing before. Pinned rustc compiled the actual edited source via `#[path]` against minimal type stubs, checking the imported names and declarations without a Cargo build. The adjacent DSL ownership suite had 11 passes and two unrelated failures: its expected dependency list omits the current native-receiving-original dependency and it expects an inline `RecordSpec` where the live model re-exports it. No full crate or end-to-end launcher build was run. Generated checking files were removed.
+
+The next normal s launch passed the descriptor emitter source admission that previously rejected the DSL record model footprint and entered Cargo compilation. The first 29 newly emitted Cargo artifacts had no reported errors. Full emitter publication and GIS browser acceptance were still pending.

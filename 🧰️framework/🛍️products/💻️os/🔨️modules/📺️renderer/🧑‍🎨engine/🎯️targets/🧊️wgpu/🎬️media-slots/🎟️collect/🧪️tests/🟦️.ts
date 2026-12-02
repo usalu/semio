@@ -66,3 +66,19 @@ test("presented roster pins its initiating caller by operation, generation and c
  expect(source).toContain("identity:Option<(semio_framework_job::OperationId,semio_framework_job::Generation,usize)>");
  expect(source).not.toMatch(/identity[^;]{0,80}cx\.deadline_us\(\)/);
 });
+
+test("presented roster donates the measured output after the original source closes", () => {
+ expect(new Ajv({strict:true}).compile(schema)(law)).toBe(true);
+ const db = new Database(":memory:");
+ try {
+  const result = db.query(`
+   WITH handback(stage, received, active) AS (VALUES (1, 0, 1), (2, 1, 1), (3, 1, 0))
+   SELECT stage, json(?) AS output FROM handback WHERE received AND NOT active
+  `).all(JSON.stringify(law.presenterSlice.output));
+  expect(result).toEqual([{stage: 3, output: JSON.stringify(law.presenterSlice.output)}]);
+ } finally { db.close(); }
+ const source = readFileSync(new URL("../🦀️.rs", import.meta.url), "utf8");
+ const handback = source.slice(source.indexOf("if self.phase==12"), source.indexOf("if self.phase==13"));
+ expect(handback).toContain("if source.terminal_is_empty()");
+ expect(handback).not.toContain("if owners.back.is_some()");
+});

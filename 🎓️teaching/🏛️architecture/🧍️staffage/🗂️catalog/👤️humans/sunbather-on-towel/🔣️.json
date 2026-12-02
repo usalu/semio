@@ -1614,6 +1614,25 @@
             "distribution": "point",
             "source": "authored-estimate"
           }
+        },
+        {
+          "id": "chest-wall",
+          "parent": "torso",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.29709,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -5771,7 +5790,7 @@
             },
             {
               "id": "torso-core",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.75262,
               "filled": true,
@@ -5811,7 +5830,7 @@
             },
             {
               "id": "torso",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.75262,
               "filled": true,
@@ -8700,7 +8719,7 @@
             {
               "kind": "loft",
               "id": "hoodie",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.13002,
               "filled": true,
@@ -9303,7 +9322,7 @@
               ],
               "weights": [
                 {
-                  "bone": "torso",
+                  "bone": "chest-wall",
                   "weight": 0.6
                 },
                 {
@@ -13413,7 +13432,7 @@
             {
               "kind": "loft",
               "id": "hoodie",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.26318,
               "filled": true,
@@ -14016,7 +14035,7 @@
               ],
               "weights": [
                 {
-                  "bone": "torso",
+                  "bone": "chest-wall",
                   "weight": 0.6
                 },
                 {
@@ -18266,7 +18285,7 @@
             },
             {
               "id": "torso-core",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.75252,
               "filled": true,
@@ -18306,7 +18325,7 @@
             },
             {
               "id": "torso",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.75252,
               "filled": true,
@@ -20150,7 +20169,7 @@
             {
               "kind": "loft",
               "id": "hoodie",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.13002,
               "filled": true,
@@ -20497,7 +20516,7 @@
               ],
               "weights": [
                 {
-                  "bone": "torso",
+                  "bone": "chest-wall",
                   "weight": 0.6
                 },
                 {
@@ -24019,7 +24038,7 @@
             {
               "kind": "loft",
               "id": "hoodie",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2632,
               "filled": true,
@@ -24366,7 +24385,7 @@
               ],
               "weights": [
                 {
-                  "bone": "torso",
+                  "bone": "chest-wall",
                   "weight": 0.6
                 },
                 {
@@ -26238,7 +26257,7 @@
             },
             {
               "id": "torso-core",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.78382,
               "filled": true,
@@ -26278,7 +26297,7 @@
             },
             {
               "id": "torso",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.78382,
               "filled": true,
@@ -27618,7 +27637,7 @@
             },
             {
               "id": "torso-1",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.63879,
               "filled": true,
@@ -27750,7 +27769,7 @@
             },
             {
               "id": "torso-2",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.63879,
               "filled": true,
@@ -27882,7 +27901,7 @@
             },
             {
               "id": "torso-3",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.63879,
               "filled": true,
@@ -28014,7 +28033,7 @@
             },
             {
               "id": "torso-4",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.63879,
               "filled": true,
@@ -28146,7 +28165,7 @@
             },
             {
               "id": "torso-5",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.63879,
               "filled": true,
@@ -28278,7 +28297,7 @@
             },
             {
               "id": "torso-6",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.63879,
               "filled": true,
@@ -32074,7 +32093,7 @@
             },
             {
               "id": "torso-1",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.26001,
               "filled": true,
@@ -32206,7 +32225,7 @@
             },
             {
               "id": "torso-2",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.26001,
               "filled": true,
@@ -32338,7 +32357,7 @@
             },
             {
               "id": "torso-3",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.26001,
               "filled": true,
@@ -32470,7 +32489,7 @@
             },
             {
               "id": "torso-4",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.26001,
               "filled": true,
@@ -32602,7 +32621,7 @@
             },
             {
               "id": "torso-5",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.26001,
               "filled": true,
@@ -32734,7 +32753,7 @@
             },
             {
               "id": "torso-6",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.26001,
               "filled": true,
@@ -34121,7 +34140,7 @@
             },
             {
               "id": "torso-core",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.76002,
               "filled": true,
@@ -34173,7 +34192,7 @@
             },
             {
               "id": "torso",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.76002,
               "filled": true,
@@ -35466,7 +35485,7 @@
             },
             {
               "id": "torso-1",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.58007,
               "filled": true,
@@ -35598,7 +35617,7 @@
             },
             {
               "id": "torso-2",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.58007,
               "filled": true,
@@ -35730,7 +35749,7 @@
             },
             {
               "id": "torso-3",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.58007,
               "filled": true,
@@ -35862,7 +35881,7 @@
             },
             {
               "id": "torso-4",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 0.58007,
               "filled": true,
@@ -38643,7 +38662,7 @@
             },
             {
               "id": "torso-1",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.25999,
               "filled": true,
@@ -38775,7 +38794,7 @@
             },
             {
               "id": "torso-2",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.25999,
               "filled": true,
@@ -38907,7 +38926,7 @@
             },
             {
               "id": "torso-3",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.25999,
               "filled": true,
@@ -39039,7 +39058,7 @@
             },
             {
               "id": "torso-4",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.25999,
               "filled": true,
@@ -40469,9 +40488,9 @@
         ],
         "motion": [
           {
-            "bone": "torso",
-            "angleDeg": 0.4,
-            "dy": 0
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.0035
           }
         ],
         "source": "authored-estimate",
@@ -41923,7 +41942,7 @@
           {
             "id": "hoodie",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "lycra-swimsuit",
             "role": "body",
             "tone": 0.45,
@@ -42525,7 +42544,7 @@
             "capEnd": true,
             "weights": [
               {
-                "bone": "torso",
+                "bone": "chest-wall",
                 "weight": 0.6
               },
               {
@@ -67793,7 +67812,7 @@
           {
             "id": "hoodie",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "lycra-swimsuit",
             "role": "body",
             "tone": 0.45,
@@ -68139,7 +68158,7 @@
             "capEnd": true,
             "weights": [
               {
-                "bone": "torso",
+                "bone": "chest-wall",
                 "weight": 0.6
               },
               {
@@ -84961,7 +84980,7 @@
           {
             "id": "hoodie",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "lycra-swimsuit",
             "role": "body",
             "tone": 0.45,
@@ -85259,7 +85278,7 @@
             "capEnd": true,
             "weights": [
               {
-                "bone": "torso",
+                "bone": "chest-wall",
                 "weight": 0.6
               },
               {
@@ -93864,7 +93883,7 @@
           {
             "id": "hoodie",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "lycra-swimsuit",
             "role": "body",
             "tone": 0.45,
@@ -93954,7 +93973,7 @@
             "capEnd": true,
             "weights": [
               {
-                "bone": "torso",
+                "bone": "chest-wall",
                 "weight": 0.6
               },
               {

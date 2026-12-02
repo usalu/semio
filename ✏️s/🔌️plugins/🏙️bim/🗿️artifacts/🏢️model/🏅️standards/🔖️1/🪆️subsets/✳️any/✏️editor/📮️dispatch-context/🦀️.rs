@@ -10,10 +10,10 @@ use semio_plugin::ViewModel;
 /// local presence. The generated `dispatch` has no way to thread an `InteractionView`, so the editor builds this once per command and hands it down. Handlers push the presence
 /// they want shared into `presence_out`.
 #[derive(Default)]
-pub struct BimDispatchCtx {
+pub struct BimDispatchCtx<'a> {
     pub selected: Vec<String>,
     pub library_selected: Vec<String>,
-    pub view: Option<ViewModel>,
+    pub view: Option<&'a ViewModel>,
     pub window_kind: String,
     pub utility: String,
     pub plan: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig,
@@ -28,15 +28,15 @@ pub struct BimDispatchCtx {
     pub transient_out: Option<crate::editor::bim::transient::BimWindowTransient>,
 }
 
-impl BimDispatchCtx {
+impl<'a> BimDispatchCtx<'a> {
     /// 🕹️ The context of a command addressed at `view` with the config snapshot of its window.
-    pub fn new(selected: Vec<String>, library_selected: Vec<String>, view: Option<&ViewModel>, window_config: Option<&semio_plugin::WindowConfigSnapshot>, presence: Option<&BimPresence>) -> Self {
+    pub fn new(selected: Vec<String>, library_selected: Vec<String>, view: Option<&'a ViewModel>, window_config: Option<&semio_plugin::WindowConfigSnapshot>, presence: Option<&BimPresence>) -> Self {
         Self {
             selected,
             library_selected,
             window_kind: view.and_then(crate::editor::bim::chrome::addressed_kind).unwrap_or_default().to_string(),
             utility: view.map_or(semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY, semio_s_artifact_bim_model_kit::editor::bim::utilities::active).to_string(),
-            view: view.cloned(),
+            view,
             plan: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::from_snapshot(window_config),
             world: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::from_snapshot(window_config),
             section: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::from_snapshot(window_config),
@@ -52,7 +52,7 @@ impl BimDispatchCtx {
 
     /// 🗣️ The labels of the addressed view; `None` when the command carries no view.
     pub fn labels(&self) -> Option<&'static BimLabels> {
-        self.view.as_ref().map(bim_labels)
+        self.view.map(bim_labels)
     }
 }
 //#endregion 🔖️Dispatch

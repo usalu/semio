@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "part": "xl/worksheets/Sheet1.xml",
+      "slashes": 0,
+      "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+      "index": 3,
+      "hash": "1a2b00000000001f"
+    },
+    {
+      "part": "xl/工作表/😀.xml",
+      "slashes": 0,
+      "namespace": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+      "index": 12345,
+      "hash": "fedcba9876543210"
+    },
+    {
+      "part": "xl/worksheets/.hidden.xml",
+      "slashes": 2,
+      "namespace": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+      "index": 0,
+      "hash": "0000000000000000"
+    }
+  ]
+}

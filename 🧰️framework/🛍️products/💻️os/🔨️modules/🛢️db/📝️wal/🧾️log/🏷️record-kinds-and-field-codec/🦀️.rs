@@ -182,8 +182,19 @@ pub(super) async fn decode_frontier(reader: &mut pack::ByteReader<'_>) -> Result
     Ok(Frontier { document, head_seq, commit_seq, chain_hash, epoch })
 }
 
+/// 🛑️ A journal cancellation allocation whose strong aliases cannot create weak handles.
+#[derive(Clone, Default)]
+pub struct WalJournalCancellation(std::sync::Arc<std::sync::atomic::AtomicBool>);
+
+impl WalJournalCancellation {
+    pub fn cancel(&self) { self.0.store(true, std::sync::atomic::Ordering::Release); }
+    pub fn is_cancelled(&self) -> bool { self.0.load(std::sync::atomic::Ordering::Acquire) }
+    /// 📬️ Returns whether this alias released the original allocation.
+    pub fn return_alias(self) -> bool { std::sync::Arc::into_inner(self.0).is_some() }
+}
+
 pub struct WalCursorControl {
-    pub cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub deadline: std::time::Instant,
     pub fuel: usize,
     pub step: Option<(std::time::Duration, usize)>,
@@ -196,6 +207,12 @@ impl WalCursorControl {
         }
         Ok(Self { cancelled, deadline, fuel, step: None })
     }
+
+    pub fn for_journal(cancelled: &WalJournalCancellation, deadline: std::time::Instant, fuel: usize) -> Result<Self, DbError> {
+        Self::new(cancelled.0.clone(), deadline, fuel)
+    }
+
+    pub fn is_cancelled(&self) -> bool { self.cancelled.load(std::sync::atomic::Ordering::Acquire) }
 
     /// ⏱️ A control whose bound holds for each step of a whole-document scan rather than for the
     /// scan: every `renew_step` grants `stall` and `fuel` afresh, so the scan's total length follows
@@ -225,7 +242,7 @@ impl WalCursorControl {
     }
 
     pub fn check(&self) -> Result<(), DbError> {
-        if self.cancelled.load(std::sync::atomic::Ordering::Acquire) {
+        if self.is_cancelled() {
             return Err(DbError::Unavailable("wal cursor cancelled".to_string()));
         }
         if std::time::Instant::now() >= self.deadline {

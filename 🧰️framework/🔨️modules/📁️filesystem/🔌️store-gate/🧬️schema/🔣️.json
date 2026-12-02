@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fleet store gate",
+  "definitions": {
+    "Policy": {
+      "description": "How long one probe of the shared store may take, how long its verdict counts and after how much of that time a new probe starts in the background.",
+      "const": { "probeDeadlineMilliseconds": 5000, "verdictMilliseconds": 30000, "renewShare": 0.5 }
+    },
+    "Access": {
+      "description": "How a probe of the store root ended; `unknown` before the first probe has ended.",
+      "enum": ["ok", "missing", "denied", "waiting-for-consent", "stalled", "unknown"]
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "ok": "the shared fleet store answers",
+          "missing": "the shared fleet store is not mounted",
+          "denied": "the system refuses this process the shared fleet store",
+          "waiting-for-consent": "the system holds every open of the shared fleet store until a consent prompt for network volumes is answered; the fleet is skipped and nothing here waits for it",
+          "stalled": "the shared fleet store does not answer; the fleet is skipped and nothing here waits for it",
+          "unknown": "the shared fleet store has not been probed yet"
+        },
+        "de": {
+          "ok": "der gemeinsame Flottenspeicher antwortet",
+          "missing": "der gemeinsame Flottenspeicher ist nicht eingehängt",
+          "denied": "das System verweigert diesem Prozess den gemeinsamen Flottenspeicher",
+          "waiting-for-consent": "das System hält jedes Öffnen des gemeinsamen Flottenspeichers an, bis eine Zustimmungsabfrage für Netzwerklaufwerke beantwortet ist; die Flotte wird übersprungen und nichts wartet hier darauf",
+          "stalled": "der gemeinsame Flottenspeicher antwortet nicht; die Flotte wird übersprungen und nichts wartet hier darauf",
+          "unknown": "der gemeinsame Flottenspeicher wurde noch nicht geprüft"
+        }
+      }
+    }
+  }
+}

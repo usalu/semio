@@ -16,3 +16,17 @@ Queue update (coordinator 23:5x): after store batch + H317 insert H309/stage-1 (
 | H309/stage-2 | 02:43 | LANDED stage-2-20261130T014337-e0ca04 |
 | H304/stage-1 | 02:46 | LANDED stage-1-20261130T014642-95bf3d |
 | H287/stage-1 | 02:59 | LANDED H287-schema-leaf-root-at-runtime-20261130T015915-528408 |
+
+## Status 03:45 (H327)
+Landed: H253, H267, H279, H279-wire, H324, h328/r3 sidecar, (volume --reset: host free 89->164 GiB), H317, H309 s1+s2, H304 s1, H287 s1.
+In flight: H287/stage-2 (H287d; 'Gate rust' running since 03:32, load 80; SP/H327/land1.sh, log W/🗑️generated/H327/land-H287d.txt).
+Withheld: H287/stage-3 (needs Rust gate demonstrably run, plus H281/A + H284/2 first).
+Gate defect: H287/stage-1 (46 .rs) was 'rust: skipped (no Rust source or manifest touched)'.
+Remaining queue (coordinator order): warden (H323 deterministic + H310 types, H285 pause, H307 s1, H298 decline, H296 x15 + H310 limitsuite), H339 after warden (rev 2 READY, --rebase, sheltering substitutions per result-H339.md), inp, rcf, H305 capacity/ownership/reclaim, H293 H91/H94, H301+H303, H289, H294, H281/A, H284/1, H284/2, H287/3.
+Tips: stage.json title max 200 chars; stages without base/ dir: base is in git HEAD (git show a3fa1c8d2c7:<path>) for 3-way git merge-file; run land via nohup land1.sh, poll with <=28 s sleeps x4; cargo --`-p` needs a package name (empty -p checks the whole workspace).
+
+## Handover 04:50 (H327 retiring on context)
+Landed (11/29-30): H253, H267, H279, H279-wire, H324, h328/r3 sidecar, H317, H309 s1+s2, H304 s1, H287 s1; volume --reset (host free 89->164 GiB).
+RED / parked: H310/stage-warden-types (typecheck warden/🟦️.ts(285,51) TS2367; blocks H323, H285, H307, H298, H296 chain), inp (land inputs test .github + overlay-policy test; stage.json re-based by me), H287 s2/s3 parked for H351 (Rust gate skip defect), H324-old sidecar path superseded.
+Not attempted: rcf, H339 (after warden), H305 chain, H293 H91/H94, H301+H303, H289, H294, H281/A, H284/1+2, H218/H290.
+Tools: SP/H327/land1.sh <logdir=$(cat SP/H327/logdir)> <id> <stage...> (nohup; logs in W/🗑️generated/H327/; poll `for i in 1..4; sleep 28; grep " END <id>" train.log`). Base files for old stages are NOT in git HEAD (06-04): reconstruct by hand against live; stage.json title <=200 chars. Capacity-grant timeouts are infra: retry.

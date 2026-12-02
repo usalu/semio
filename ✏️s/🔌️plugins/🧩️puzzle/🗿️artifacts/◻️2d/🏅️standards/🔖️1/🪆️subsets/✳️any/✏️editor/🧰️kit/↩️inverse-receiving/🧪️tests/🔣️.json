@@ -1,0 +1,108 @@
+{
+  "cases": [
+    {
+      "id": "ordinary",
+      "events": [
+        "advance",
+        "complete",
+        "take",
+        "complete"
+      ],
+      "outputs": 1
+    },
+    {
+      "id": "recover-advance",
+      "events": [
+        "advance",
+        "pending",
+        "recover",
+        "complete",
+        "take",
+        "complete"
+      ],
+      "outputs": 1
+    },
+    {
+      "id": "recover-take",
+      "events": [
+        "advance",
+        "complete",
+        "take",
+        "pending",
+        "recover",
+        "complete"
+      ],
+      "outputs": 1
+    }
+  ],
+  "cancellation": [
+    {
+      "id": "settled",
+      "events": [
+        "advance",
+        "complete",
+        "cancel",
+        "close",
+        "complete"
+      ]
+    },
+    {
+      "id": "pending-advance",
+      "events": [
+        "advance",
+        "pending",
+        "cancel",
+        "recover",
+        "complete",
+        "close",
+        "complete"
+      ]
+    },
+    {
+      "id": "pending-birth",
+      "events": [
+        "birth",
+        "pending",
+        "cancel",
+        "recover",
+        "complete",
+        "close",
+        "complete"
+      ]
+    },
+    {
+      "id": "produced-output",
+      "events": [
+        "advance",
+        "complete",
+        "take",
+        "complete",
+        "cancel",
+        "retire-output",
+        "complete",
+        "close",
+        "complete"
+      ]
+    }
+  ],
+  "failureCauses": [
+    "caller",
+    "nested-child",
+    "nested-work",
+    "producer",
+    "child",
+    "work"
+  ],
+  "sourceCases": [
+    {
+      "original": "create-a",
+      "offered": "create-a",
+      "accepted": true
+    },
+    {
+      "original": "create-a",
+      "offered": "create-b",
+      "accepted": false
+    }
+  ]
+}

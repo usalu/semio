@@ -93,7 +93,7 @@ const identitySpanV1=(args:readonly string[],index:number):number=>{
  return 0;
 };
 
-/** 🆔️ The crate identity Cargo derives from the workspace (`-C metadata`, which seeds the stable crate id and every symbol hash) and the file-name suffix derived from it (`-C extra-filename`): both are left out of the key, because they differ between Cargo workspaces that compile the very same unit; the compiler is given {@link canonicalMetadataV1} instead. */
+/** 🆔️ The crate identity Cargo derives from the workspace (`-C metadata`, which seeds the stable crate id and every symbol hash) and the file-name suffix derived from it (`-C extra-filename`, recorded in the metadata of the output): both are left out of the key, because they differ between Cargo workspaces that compile the very same unit; the compiler is given {@link canonicalMetadataV1} and {@link canonicalExtraFilenameV1} instead, and the files are linked under Cargo's names afterwards. */
 export function cargoIdentityArgumentsV1(args:readonly string[]):readonly string[]{
  const rows:string[]=[];
  for(let index=0;index<args.length;index++){const span=identitySpanV1(args,index);if(span>0){rows.push(args.slice(index,index+span).join(" ").replace(/^(?:-C|--codegen)[ =]?/u,""));index+=span-1;}}
@@ -104,13 +104,28 @@ export function cargoIdentityArgumentsV1(args:readonly string[]):readonly string
  * @see ../🛰️fleet/🪪️identity/🟦️.ts */
 export function canonicalMetadataV1(identity:string):string{return sha256V1(JSON.stringify([policy.namespace,"metadata",identity])).slice(0,policy.key.metadataCharacters);}
 
-/** 🔁️ The command line with the value of every `-C metadata=` replaced by `metadata` (in the spelling it had); `extra-filename` stays as Cargo gave it, because the file names Cargo looks for derive from it. */
+/** 🔖️ The file-name suffix every compilation of one unit gets, whoever compiles it: a dash and the canonical metadata of the unit, so the output names and the names recorded in the metadata of the output are equal in every workspace.
+ * @see {@link withCanonicalExtraFilenameV1} */
+export const canonicalExtraFilenameV1=(metadata:string):string=>"-"+metadata;
+
+/** 🔁️ The command line with the value of every `-C metadata=` replaced by `metadata` (in the spelling it had). */
 export function withCanonicalMetadataV1(args:readonly string[],metadata:string):readonly string[]{
  return args.map((argument,index)=>{
   const previous=args[index-1];
   if((previous==="-C"||previous==="--codegen")&&argument.startsWith("metadata="))return"metadata="+metadata;
   if(argument.startsWith("-Cmetadata="))return"-Cmetadata="+metadata;
   if(argument.startsWith("--codegen=metadata="))return"--codegen=metadata="+metadata;
+  return argument;
+ });
+}
+
+/** 🔁️ The command line with the value of every `-C extra-filename=` replaced by `extra` (in the spelling it had); a command line without one stays as it is. */
+export function withCanonicalExtraFilenameV1(args:readonly string[],extra:string):readonly string[]{
+ return args.map((argument,index)=>{
+  const previous=args[index-1];
+  if((previous==="-C"||previous==="--codegen")&&argument.startsWith("extra-filename="))return"extra-filename="+extra;
+  if(argument.startsWith("-Cextra-filename="))return"-Cextra-filename="+extra;
+  if(argument.startsWith("--codegen=extra-filename="))return"--codegen=extra-filename="+extra;
   return argument;
  });
 }
@@ -223,28 +238,31 @@ export function sourceValueV1(name:string,text:string,laneRoot:string|undefined)
  return name==="OUT_DIR"?outDirectoryIdentityV1(text,laneRoot):keyEnvironmentV1({[name]:text},laneRoot)[0]?.[1]??laneNeutralV1(text,laneRoot);
 }
 
-/** 📥️ The selected environment the compilation can observe without declaring it in its dependency file; values that name a place of this machine (the SDK, the remapped roots of the compiler flags) are reduced to what they are. */
-export function keyEnvironmentV1(environment:Readonly<Record<string,string|undefined>>,laneRoot:string|undefined):Array<[string,string]>{
- const names=new Set(policy.key.environmentNames),rows:Array<[string,string]>=[];
+/** 🔗️ Whether the platform linker writes the output of a unit (a binary, a dynamic library or a procedural macro, linked, never a library or a check): only then does the SDK it links against decide the bytes. */
+export const linkedUnitV1=(unit:Readonly<{crateTypes:readonly string[];emit:readonly string[]}>):boolean=>unit.emit.includes("link")&&(unit.crateTypes.length===0||unit.crateTypes.some(type=>(policy.key.linkerCrateTypes as readonly string[]).includes(type)));
+
+/** 📥️ The selected environment the compilation can observe without declaring it in its dependency file; values that name a place of this machine (the SDK, the remapped roots of the compiler flags) are reduced to what they are. The names of `linkerEnvironmentNames` (the SDK) are selected for a `linked` unit only: a library or a check is no function of the SDK, so two machines with other SDKs share it. */
+export function keyEnvironmentV1(environment:Readonly<Record<string,string|undefined>>,laneRoot:string|undefined,linked:boolean=true):Array<[string,string]>{
+ const names=new Set([...policy.key.environmentNames,...linked?policy.key.linkerEnvironmentNames:[]]),rows:Array<[string,string]>=[];
  for(const name of Object.keys(environment).sort()){const value=environment[name];if(value===undefined)continue;if(names.has(name)||policy.key.environmentPrefixes.some(prefix=>name.startsWith(prefix)))rows.push([name,machineValueV1(name,laneNeutralV1(value,laneRoot))]);}
  return rows;
 }
 
-/** ⚖️ The output-determinism contract the compiler outputs of this code obey (`key.outputDeterminism` of the policy): one front-end thread, canonical dep-info and streams, a module remap that holds or an unshared unit, Cargo's unit identity keyed. Part of every compilation key, so an entry written by code under another contract is never read and never competes with the outputs of this one: raising the version retires all earlier entries at once (they age out), and the first write of a key is a write under the current contract.
+/** ⚖️ The output-determinism contract the compiler outputs of this code obey (`key.outputDeterminism` of the policy): one front-end thread, canonical dep-info and streams, a module remap that holds or an unshared unit, Cargo's unit identity replaced by the canonical one, one compiler frame (the workspace root) for every unit of the workspace. Part of every compilation key, so an entry written by code under another contract is never read and never competes with the outputs of this one: raising the version retires all earlier entries at once (they age out), and the first write of a key is a write under the current contract.
  * @see ../🧬️schema/🔣️.json */
 export const OUTPUT_DETERMINISM_V1:Readonly<{version:string;rules:readonly string[]}>=policy.key.outputDeterminism;
 
-/** 🔑️ The first-level key: toolchain, normalized command line, root source bytes, dependency artifact bytes, selected environment and, for a compilation (never for a build script run, whose outputs do not depend on a compiler front end), the output-determinism contract version and Cargo's own unit identity (`cargoIdentity`, the `-C extra-filename` of the command line: it is embedded in the metadata of the output, so two Cargo identities are two outputs). */
-export function unitKeyV1(input:Readonly<{toolchain:string;normalized:readonly string[];sourceSha256:string;externs:readonly Readonly<{name:string;sha256:string}>[];environment:readonly (readonly [string,string])[];cargoIdentity?:string}>):string{
+/** 🔑️ The first-level key: toolchain, normalized command line, root source bytes, dependency artifact bytes, selected environment and, for a compilation (never for a build script run, whose outputs do not depend on a compiler front end), the output-determinism contract version. Cargo's own unit identity is no input: the compiler gets the canonical one. */
+export function unitKeyV1(input:Readonly<{toolchain:string;normalized:readonly string[];sourceSha256:string;externs:readonly Readonly<{name:string;sha256:string}>[];environment:readonly (readonly [string,string])[]}>):string{
  const compiled=!input.sourceSha256.startsWith("run:");
- return sha256V1(JSON.stringify([policy.namespace,input.toolchain,input.normalized,input.sourceSha256,input.externs.map(row=>[row.name,row.sha256]),input.environment,...compiled?[["determinism",OUTPUT_DETERMINISM_V1.version],...input.cargoIdentity?[["cargo",input.cargoIdentity]]:[]]:[]]));
+ return sha256V1(JSON.stringify([policy.namespace,input.toolchain,input.normalized,input.sourceSha256,input.externs.map(row=>[row.name,row.sha256]),input.environment,...compiled?[["determinism",OUTPUT_DETERMINISM_V1.version]]:[]]));
 }
 
 /** 🧩️ Names the parts of a first-level key by short digests (toolchain, arguments, source, externs, environment), so two compilations of one crate that disagree on the key are explained by the part that differs.
  * @see ./🧪️tests/🧩️parts/🟦️.ts */
 export function unitKeyPartsV1(input:Parameters<typeof unitKeyV1>[0]):string{
  const part=(value:unknown)=>sha256V1(JSON.stringify(value)).slice(0,8);
- return["toolchain:"+part(input.toolchain),"args:"+part(input.normalized),"source:"+part(input.sourceSha256),"externs:"+part(input.externs.map(row=>[row.name,row.sha256])),"environment:"+part(input.environment),"determinism:"+OUTPUT_DETERMINISM_V1.version,"cargo:"+part(input.cargoIdentity??"")].join(" ");
+ return["toolchain:"+part(input.toolchain),"args:"+part(input.normalized),"source:"+part(input.sourceSha256),"externs:"+part(input.externs.map(row=>[row.name,row.sha256])),"environment:"+part(input.environment),"determinism:"+OUTPUT_DETERMINISM_V1.version].join(" ");
 }
 
 function unescapeDepPath(text:string):string{return text.replace(/\\ /gu," ");}
@@ -352,13 +370,13 @@ export function argumentClassesV1(normalized:readonly string[]):ReadonlyMap<stri
  return rows;
 }
 
-const VALUE_ENVIRONMENT=new Set(["CARGO_ENCODED_RUSTFLAGS","RUSTFLAGS"]);
-/** 🧾️ The key of a lookup as named components, each an individual digest, so two keys of one crate can be diffed: `toolchain`, `source`, `determinism`, `cargo`, `platform`, `roots`, one `extern:<name>` per dependency artifact, one `env:<NAME>` per observed variable and one `args.<class>` per argument class (see {@link argumentClassesV1}). `values` carries the text of the small, path-free classes (diagnostics, codegen, features, cfg, lints, unstable, kind, edition, target, remap) cut to a bounded length.
+const VALUE_ENVIRONMENT=new Set(["CARGO_ENCODED_RUSTFLAGS","RUSTFLAGS","SDKROOT"]);
+/** 🧾️ The key of a lookup as named components, each an individual digest, so two keys of one crate can be diffed: `toolchain`, `source`, `determinism`, `platform`, `roots`, one `extern:<name>` per dependency artifact, one `env:<NAME>` per observed variable and one `args.<class>` per argument class (see {@link argumentClassesV1}). `values` carries the text of the small, path-free classes (diagnostics, codegen, features, cfg, lints, unstable, kind, edition, target, remap) cut to a bounded length.
  * @see ./🧪️tests/🧬️components/🟦️.ts */
 export function unitKeyComponentsV1(input:Parameters<typeof unitKeyV1>[0],extra:Readonly<{platform?:string;roots?:string}>={}):Readonly<{components:Record<string,string>;values:Record<string,string>}>{
  const width=policy.lookups.digestCharacters,part=(value:unknown)=>sha256V1(JSON.stringify(value)).slice(0,width),components:Record<string,string>={},values:Record<string,string>={};
  components.toolchain=part(input.toolchain);components.source=input.sourceSha256.slice(0,width);
- if(!input.sourceSha256.startsWith("run:")){components.determinism=part(OUTPUT_DETERMINISM_V1.version);if(input.cargoIdentity)components.cargo=part(input.cargoIdentity);}
+ if(!input.sourceSha256.startsWith("run:")){components.determinism=part(OUTPUT_DETERMINISM_V1.version);}
  if(extra.platform!==undefined)components.platform=part(extra.platform);
  if(extra.roots!==undefined)components.roots=part(extra.roots);
  for(const row of input.externs)components["extern:"+row.name]=/^[0-9a-f]{16,}$/u.test(row.sha256)?row.sha256.slice(0,width):part(row.sha256);

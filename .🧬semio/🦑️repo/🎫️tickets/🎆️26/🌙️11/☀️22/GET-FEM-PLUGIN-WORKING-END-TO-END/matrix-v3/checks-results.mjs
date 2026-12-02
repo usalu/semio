@@ -17,7 +17,8 @@ export function resultsChecks(a) {
     return null;
   };
   const tbtn = async (x, name, key) => { await x.panel("Results", true); const b = x.page.getByRole("button", { name, exact: true }).first(); if (await b.count()) return b; const l = x.page.locator(`[id$="-play-results.transport.${key}"]`).first(); return (await l.count()) ? l : null; };
-  const playing = async x => /▶/.test(await x.caption());
+  const settleEdit = async (x, max = 200000) => { await x.until(async () => a.pending.test(await x.caption()), 12000, 300); return x.solved(max); };
+  const playing = async x => { if (/▶/.test(await x.caption())) return true; if (d === 3) return false; const h = new Set([await x.hash(RC)]); for (let i = 0; i < 3; i++) { await x.page.waitForTimeout(700); h.add(await x.hash(RC)); } return h.size > 1; };
   const settlePlayback = async (x, want, max = 20000) => (await x.until(async () => (await playing(x)) === want, max, 400)) >= 0;
   const ensurePaused = async x => { const p = await tbtn(x, /^Play$/, "play"); if (!p) return false; if (await playing(x)) { await p.click(); await settlePlayback(x, false); } return !(await playing(x)); };
   const analysisValue = async (x, label) => { const m = new RegExp(String.raw`${label}\s+(-?[\d.]+(?:e[-+]?\d+)?)`, "i").exec(await x.text()); return m ? Number(m[1]) : null; };
@@ -28,40 +29,62 @@ export function resultsChecks(a) {
     await sleep(1200); if (want instanceof RegExp) await x.until(async () => want.test(await x.readField(await ctl(x, label, key))), 20000, 500); const shown = await x.readField((await ctl(x, label, key)));
     return { ok: true, picked: r.picked, shown, options: r.options };
   };
-  const display = (id, label, key, optRe, inv, extra) => add(`res.${id}`, "results", `Results panel ${label} > ${optRe}`, `${label} combobox shows ${optRe}; Results image or caption changes`, inv, async x => {
+  const display = (id, label, key, optRe, inv, resultCaption) => add(`res.${id}`, "results", `Results panel ${label} > ${optRe}`, `${label} updates and Results settles`, inv, async x => {
     await x.toSummary(); const h0 = await x.hash(RC); const c0 = await x.caption();
     const r = await pickOpt(x, label, key, optRe); if (!r.ok) return { pass: false, observed: r.why };
-    const ms = await x.changed(h0, null, 45000, RC); const cap = await x.caption();
-    return { pass: new RegExp(optRe, "i").test(r.shown) && (ms >= 0 || cap !== c0), observed: `shows "${r.shown}" imageChanged after ${ms} ms caption "${c0}" -> "${cap}"` };
-  }, { timeout: 240000, ...extra });
+    const ms = await x.changed(h0, null, 45000, RC);
+    const settled = resultCaption
+      ? await x.until(async () => resultCaption.test(await x.caption()), 120000, 600)
+      : await settleEdit(x, 120000);
+    const cap = await x.caption();
+    return { pass: new RegExp(optRe, "i").test(r.shown) && settled >= 0 && (ms >= 0 || cap !== c0), observed: `shows "${r.shown}" imageChanged after ${ms} ms; settled after ${settled} ms caption "${c0}" -> "${cap}"` };
+  }, { timeout: 240000 });
 
   display("source-live", "Source", "source", /Live/, { 2: [121], 3: [132] });
   display("source-dead", "Source", "source", /Dead/, { 2: [122], 3: [131] });
   display("source-uls", "Source", "source", /ULS/, { 2: [122], 3: [131] });
-  display("mode-modal", "Mode", "mode", /Modal/, { 2: [123], 3: [134] });
-  display("mode-buckling", "Mode", "mode", /Buckling/, { 2: [124], 3: [135, 150] });
-  display("mode-static", "Mode", "mode", /Static/, { 2: [], 3: [133] });
+  display("mode-modal", "Mode", "mode", /Modal/, { 2: [123], 3: [134] }, /^Mode \d+: .* Hz\b/);
+  display("mode-buckling", "Mode", "mode", /Buckling/, { 2: [124], 3: [135, 150] }, /^Buckling mode \d+: (?:Factor )?-?\d/);
+  display("mode-static", "Mode", "mode", /Static/, { 2: [], 3: [133] }, a.bootCaption);
+  add("res.mode-return", "results", "Select Modal, Buckling, then Modal again", "Returning to Modal restores its first mode", { 2: [123, 124], 3: [134, 135] }, async x => {
+    const observed = [];
+    for (const [option, expected] of [[/Modal/, /^Mode 1: .* Hz\b/], [/Buckling/, /^Buckling mode 1: (?:Factor )?-?\d/], [/Modal/, /^Mode 1: .* Hz\b/]]) {
+      const selected = await pickOpt(x, "Mode", "mode", option);
+      if (!selected.ok) return { pass: false, observed: selected.why };
+      const settled = await x.until(async () => expected.test(await x.caption()), 150000, 500);
+      observed.push(`${selected.shown}: ${JSON.stringify(await x.caption())} after ${settled} ms`);
+      if (settled < 0) return { pass: false, observed: observed.join(" | ") };
+    }
+    return { pass: true, observed: observed.join(" | ") };
+  }, { fresh: true, timeout: 500000 });
   add("res.mode-index", "results", "Mode Modal, Mode Index 2", "Caption changes to mode 2", { 2: [125], 3: [136] }, async x => {
-    const m = await pickOpt(x, "Mode", "mode", /Modal/); if (!m.ok) return { pass: false, observed: m.why }; await x.solved(150000);
+    const m = await pickOpt(x, "Mode", "mode", /Modal/);
+    if (!m.ok) return { pass: false, observed: m.why };
+    const ready = await x.until(async () => /^Mode 1: .* Hz\b/.test(await x.caption()), 150000, 500);
+    if (ready < 0) return { pass: false, observed: `initial modal results did not settle: ${JSON.stringify(await x.caption())}` };
     const c = await ctl(x, "Mode Index", "mode-index"); if (!c) return { pass: false, observed: "Mode Index control missing" };
-    const h0 = await x.hash(RC); const cap0 = await x.caption(); await x.setField(c, 2); const ms = await x.changed(h0, null, 45000, RC); if (d === 3) await x.until(async () => /Mode 2\b/.test(await x.caption()), 200000, 500); const cap = await x.caption();
+    const h0 = await x.hash(RC); const cap0 = await x.caption();
+    await x.setField(c, 2);
+    const ms = await x.changed(h0, null, 45000, RC);
+    const settled = await x.until(async () => /^Mode 2: .* Hz\b/.test(await x.caption()), 200000, 500);
+    const cap = await x.caption();
     await pickOpt(x, "Mode", "mode", /Static/).catch(() => {});
-    return { pass: (ms >= 0 || cap !== cap0) && (d === 2 || /Mode 2\b/.test(cap)), observed: `caption "${cap0}" -> "${cap}" imageChanged after ${ms} ms` };
-  }, { timeout: 420000 });
+    return { pass: settled >= 0 && (ms >= 0 || cap !== cap0), observed: `caption "${cap0}" -> "${cap}" after ${settled} ms; imageChanged after ${ms} ms` };
+  }, { fresh: true, timeout: 420000 });
   add("res.deformation-scale", "results", "Deformation Scale 500", "Deformation magnified: Results image changes", { 2: [126], 3: [148] }, async x => {
     const c = await ctl(x, "Deformation Scale", "deformation-scale"); if (!c) return { pass: false, observed: "control missing" };
     const h0 = await x.hash(RC); await x.setField(c, 500); const ms = await x.changed(h0, null, 45000, RC); const doc = await analysisValue(x, "Deformation Scale");
-    const settled = d === 3 ? await x.solved(30000) : 0; const cap = d === 3 ? await x.caption() : "";
+    const settled = await settleEdit(x, 120000); const cap = d === 3 ? await x.caption() : "";
     return { pass: ms >= 0 && settled >= 0 && same(await x.readField((await ctl(x, "Deformation Scale", "deformation-scale"))), 500) && (doc === null || doc === 500), observed: `imageChanged after ${ms} ms, document value ${doc}, caption settled after ${settled} ms "${cap}"` };
-  }, { timeout: 120000 });
+  }, { timeout: 300000 });
   add("res.modal-count", "results", "Modal Count 4", "Value kept, re-solve completes", { 2: [135], 3: [146] }, async x => {
     const c = await ctl(x, "Modal Count", "modal-count"); if (!c) return { pass: false, observed: "control missing" };
-    await x.setField(c, 4); const landed = await x.until(async () => (await analysisValue(x, "Modal Count")) === 4, 30000, 500); await sleep(1500); const v = await x.readField((await ctl(x, "Modal Count", "modal-count"))); const s = await x.solved(200000);
+    await x.setField(c, 4); const landed = await x.until(async () => (await analysisValue(x, "Modal Count")) === 4, 30000, 500); await sleep(1500); const v = await x.readField((await ctl(x, "Modal Count", "modal-count"))); const s = await settleEdit(x);
     return { pass: same(v, 4) && landed >= 0 && s >= 0, observed: `value=${v} document value landed after ${landed} ms solved after ${s} ms` };
   }, { timeout: 260000 });
   add("res.buckling-count", "results", "Buckling Count 2", "Value kept, re-solve completes", { 2: [135], 3: [147] }, async x => {
     const c = await ctl(x, "Buckling Count", "buckling-count"); if (!c) return { pass: false, observed: "control missing" };
-    await x.setField(c, 2); const landed = await x.until(async () => (await analysisValue(x, "Buckling Count")) === 2, 30000, 500); await sleep(1500); const v = await x.readField((await ctl(x, "Buckling Count", "buckling-count"))); const s = await x.solved(200000);
+    await x.setField(c, 2); const landed = await x.until(async () => (await analysisValue(x, "Buckling Count")) === 2, 30000, 500); await sleep(1500); const v = await x.readField((await ctl(x, "Buckling Count", "buckling-count"))); const s = await settleEdit(x);
     return { pass: same(v, 2) && landed >= 0 && s >= 0, observed: `value=${v} document value landed after ${landed} ms solved after ${s} ms` };
   }, { timeout: 260000 });
 
@@ -124,9 +147,9 @@ export function resultsChecks(a) {
     const e = await x.editField(a.rows.material, "Young's Modulus", { keys: ["material.e"], value: 0, group: "Materials" });
     const kept = /210000000000/.test(e.observed.split("->")[1] ?? "");
     const back = await x.solved(120000); const cap = await x.caption();
-    const r = await x.editField(a.rows.material, "Young's Modulus", { keys: ["material.e"], value: 200000000000, group: "Materials" });
+    const r = await x.editField(a.rows.material, "Young's Modulus", { keys: ["material.e"], value: 210000000000, group: "Materials", stay: true });
     const s = await x.solved(250000); const con = x.consoleSince(mark);
-    return { pass: kept && back >= 0 && r.pass && s >= 0 && con.fatal === 0, observed: `refusedKept=${kept}; ${e.observed}; solved again after ${back} ms "${cap}"; valid edit ${r.pass}; re-solved ${s} ms; fatal=${con.fatal} ${con.fatalFirst.join("|")}` };
+    return { pass: kept && back >= 0 && r.pass && s >= 0 && con.fatal === 0, observed: `refusedKept=${kept}; ${e.observed}; solved again after ${back} ms "${cap}"; valid edit ${r.pass} ${r.observed}; re-solved ${s} ms; fatal=${con.fatal} ${con.fatalFirst.join("|")}` };
   }, { skipIf: d !== 3, timeout: 600000 });
   add("res.stability", "results", "Six node edits with undo cycles", "Results re-solve each time (<= 250 s), no panic", { 2: [], 3: [153] }, async x => {
     const mark = x.mark(); const seen = [];

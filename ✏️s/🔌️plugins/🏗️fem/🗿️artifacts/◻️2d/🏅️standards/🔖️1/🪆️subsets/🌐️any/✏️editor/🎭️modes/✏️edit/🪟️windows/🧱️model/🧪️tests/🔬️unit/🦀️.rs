@@ -264,6 +264,47 @@ fn mounted_visual_complete_field_pages_match_independent_json_and_close_one_page
     assert!(canvas2d_snapshot_with_page(snapshot, 0, |_| ()).is_err());
 }
 
+/// 🧱️ Full snapshot slots block one bounded visual step until an owner returns capacity.
+#[test]
+fn full_snapshot_slots_preserve_existing_lease_and_retry_after_return() {
+    if std::env::var_os("SEMIO_FEM2D_SLOT_LAW").is_none() {
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["full_snapshot_slots_preserve_existing_lease_and_retry_after_return", "--nocapture"])
+            .env("SEMIO_FEM2D_SLOT_LAW", "1").status().unwrap();
+        assert!(status.success(), "isolated snapshot capacity law failed");
+        return;
+    }
+    use semio_ui_scene::{canvas2d_snapshot_abort_write, canvas2d_snapshot_abort_write_step, canvas2d_snapshot_begin, Canvas2dSnapshotDescriptor, Canvas2dSnapshotFault, CANVAS2D_SNAPSHOT_CAPACITY};
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧵️session/🧪️tests/🧫️fixtures/🚦️final-state/🔣️capacity.json")).unwrap();
+    assert_eq!(CANVAS2D_SNAPSHOT_CAPACITY, law["slots"].as_u64().unwrap() as usize);
+    let doc = empty_snapshot();
+    let visual = Fem2dLiveVisual::default();
+    let retained = sealed_visual(&doc, &visual);
+    let snapshot = published_snapshot(&doc, &retained);
+    let descriptor = Canvas2dSnapshotDescriptor { revision: 1, generation: 1, page_count: 1, byte_count: 0 };
+    let mut held = Vec::new();
+    for _ in 1..CANVAS2D_SNAPSHOT_CAPACITY { held.push(canvas2d_snapshot_begin(descriptor).unwrap()); }
+    assert_eq!(canvas2d_snapshot_begin(descriptor), Err(Canvas2dSnapshotFault::SlotsFull));
+    let mut waiting = Fem2dVisualJob::new(visual_freshness(31));
+    for _ in 0..law["blockedAttempts"].as_u64().unwrap() {
+        assert_eq!(waiting.step_one(&doc, &visual, visual_freshness(31)), Err(b"fem2d.visual-snapshot-slots-full".to_vec()));
+        assert_eq!(waiting.stage(), Fem2dVisualJobStage::ReserveSnapshot);
+        assert!(canvas2d_snapshot_with_page(snapshot, 0, |_| ()).is_ok());
+    }
+    let mut cancelled = Fem2dVisualJob::new(visual_freshness(32));
+    assert!(cancelled.step_one(&doc, &visual, visual_freshness(32)).is_err());
+    assert!(cancelled.close_step(law["pageBytes"].as_u64().unwrap() as usize).0);
+    assert!(cancelled.terminal_is_empty());
+    let returned = held.pop().unwrap();
+    canvas2d_snapshot_abort_write(returned).unwrap();
+    assert!(canvas2d_snapshot_abort_write_step(returned).unwrap());
+    assert_eq!(waiting.step_one(&doc, &visual, visual_freshness(31)), Ok(false));
+    assert!(canvas2d_snapshot_with_page(snapshot, 0, |_| ()).is_ok());
+    assert!((0..2048).any(|_| waiting.close_step(CANVAS2D_SNAPSHOT_PAGE_BYTE_CAPACITY).0));
+    for token in held { canvas2d_snapshot_abort_write(token).unwrap(); assert!(canvas2d_snapshot_abort_write_step(token).unwrap()); }
+    close_visual(retained, usize::from(snapshot.page_count));
+}
+
 #[test]
 fn fem2d_visual_job_stale_cancel_fault_and_device_close_preserve_last_valid() {
     let doc = empty_snapshot();

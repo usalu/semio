@@ -1,0 +1,3 @@
+# Retained Expression Work Demand
+
+The E0599 in the earlier native archive build is stale: both the live tree and frozen `process-acceptance-d1201` cut now define `RetainedExpressionCursor::next_work_demand` and the pack caller invokes it. The quote delegates to the paged frame reservation when phase zero has no reserved slot; all other transitions require one work unit. This matches the branch in `advance_inner`, which delegates that reservation to `reserve_one_funded` and otherwise calls `pure` for one unit. The existing JSON cases and SQLite oracle under the expression tests cover the quote selection. No source edit or build was needed for this specific mismatch; compilation of the frozen cut has not been verified here.

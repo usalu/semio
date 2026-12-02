@@ -1,4 +1,5 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import{storeGateV1,type StoreGateV1}from"../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
 import {createReadStream,createWriteStream,constants} from "node:fs";
 import {appendFile,copyFile,mkdir,open,readFile,rename,rm,stat,writeFile} from "node:fs/promises";
@@ -35,6 +36,21 @@ export function fleetFetchContextV1(environment:Readonly<Record<string,string|un
  if(!off&&!("remote" in overrides)){try{const resolved=resolveRemoteCacheV1(environment,root===undefined?{}:{root});if(resolved)remote={endpoint:resolved.contract.endpoint.replace(/\/+$/u,""),instance:resolved.contract.instance,token:resolved.token,authenticated:resolved.tokenFrom!=="none"};}catch{}}
  const named=environment[policy.storeEnvironment],storeRoot=off?undefined:"storeRoot" in overrides?overrides.storeRoot:named!==undefined&&named!==""?named:root===undefined?undefined:fleetStoreRootV1(root);
  return Object.freeze({environment,root,storeRoot,remote:off?undefined:remote,fetch:overrides.fetch??(remote?.authenticated===true&&!off?remoteCacheFetchV1(environment,root===undefined?{}:{root}):fetch),now:overrides.now??Date.now});
+}
+
+const announced=new Set<string>();
+/** 🚪️ The gate in front of every asynchronous touch of the group store: a store that is not open (not mounted, refused, or held by the system until a network volume consent is answered) leaves an `open` or `readFile` pending in a pool thread for ever and the awaiting task with it, so a context whose store did not pass the gate is answered without a store, which every fleet tier already treats as a plain miss. The reason is said once per store in both languages.
+ * @see ../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts `storeGateV1` */
+export async function fleetFetchSettleV1(context:FleetFetchContextV1,gate:StoreGateV1=storeGateV1):Promise<FleetFetchContextV1>{
+ const store=context.storeRoot;
+ if(store===undefined||await gate.settle(store)==="ok")return context;
+ const skipped=gate.skip(store),key=`${store}|${skipped?.access}`;
+ if(skipped!==undefined&&!announced.has(key)){
+  announced.add(key);
+  const say=context.say??((line:string)=>{try{process.stderr.write(line+"\n");}catch{}});
+  for(const line of [skipped.en,skipped.de])try{say(line);}catch{}
+ }
+ return Object.freeze({...context,storeRoot:undefined});
 }
 
 const shared=new Map<string,Readonly<{at:number;context:FleetFetchContextV1}>>();
@@ -93,6 +109,7 @@ export type FleetBlobV1=Readonly<{source:"store"|"http";bytes:number;path:string
 /** 🔎️ Finds a blob by its sha256 in the group store, then in the cache's content-addressed store; the result is verified. The store file is read in place (no second copy); an HTTP hit is staged in a machine-local temporary file that `dispose` removes. `undefined` on every miss, timeout or failure. */
 export async function fleetBlobOpenV1(context:FleetFetchContextV1,sha256:string,expectedBytes?:number):Promise<FleetBlobV1|undefined>{
  if(!DIGEST.test(sha256))return undefined;
+ context=await fleetFetchSettleV1(context);
  const started=context.now();
  if(context.storeRoot!==undefined){
   const path=fleetBlobStorePathV1(context.storeRoot,sha256),bytes=await verifiedStoreFileV1(context,path,sha256,expectedBytes);
@@ -126,6 +143,7 @@ export async function fleetBlobBytesV1(context:FleetFetchContextV1,sha256:string
 /** 📤️ Publishes a verified file under its sha256: to the group store by temporary file and rename (a blob is never visible half written) and, when small enough, to the cache's content-addressed store. A failing tier is skipped; the return says which tiers took the blob. */
 export async function fleetBlobPublishFileV1(context:FleetFetchContextV1,sha256:string,path:string,bytes:number,adopt:boolean=false):Promise<readonly ("store"|"http")[]>{
  const placed:("store"|"http")[]=[];if(!DIGEST.test(sha256))return placed;
+ context=await fleetFetchSettleV1(context);
  const started=context.now();
  if(context.storeRoot!==undefined){
   const target=fleetBlobStorePathV1(context.storeRoot,sha256),done=await guarded(policy.storeTimeoutMilliseconds+Math.ceil(bytes/(20*1048576))*1000,async()=>{
@@ -151,6 +169,7 @@ export async function fleetBlobPublishFileV1(context:FleetFetchContextV1,sha256:
 
 /** 📮️ Publishes bytes held in memory under their sha256. */
 export async function fleetBlobPublishBytesV1(context:FleetFetchContextV1,bytes:Uint8Array):Promise<string>{
+ context=await fleetFetchSettleV1(context);
  const sha256=sha256Hex(bytes);if(context.storeRoot===undefined&&context.remote===undefined)return sha256;
  const staging=join(context.storeRoot??context.root??tmpdir(),`.fleet-fetch-${randomBytes(6).toString("hex")}.tmp`);
  try{await writeFile(staging,bytes,{flag:"wx",mode:0o600});await fleetBlobPublishFileV1(context,sha256,staging,bytes.byteLength);}catch{}finally{await rm(staging,{force:true}).catch(()=>{});}
@@ -182,6 +201,7 @@ export function claimWaitNoticeV1(context:FleetFetchContextV1,pin:PinnedDownload
 export async function pinnedFetchV1(context:FleetFetchContextV1,pin:PinnedDownloadV1,init:RequestInit={}):Promise<Response>{
  const method=(init.method??"GET").toUpperCase(),headers=new Headers(init.headers);
  if(method!=="GET"||headers.has("range")||!DIGEST.test(pin.sha256))return context.fetch(pin.url,init);
+ context=await fleetFetchSettleV1(context);
  const found:{blob?:FleetBlobV1}={blob:await fleetBlobOpenV1(context,pin.sha256,pin.bytes)};
  const claim=found.blob?undefined:await claimFleetWorkV1(context,{kind:"blob",identity:pin.sha256,ready:async()=>(found.blob??=await fleetBlobOpenV1(context,pin.sha256,pin.bytes))!==undefined,event:claimWaitNoticeV1(context,pin)});
  const hit=found.blob;

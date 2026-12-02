@@ -8,7 +8,7 @@
  */
 import { useId, useLayoutEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { CATEGORIES, COMPLETION, STYLE_IDS, formatNumber } from "@teaching/staffage";
-import type { CategoryId, Completion, StyleId } from "@teaching/staffage";
+import type { CategoryId, Completion } from "@teaching/staffage";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { ArchiveCard, Bar, CardGrid, CardGridCell, Button, CheckField, Column, Group, Icon, Notice, NumberField, PageFrame, ProgressNotice, SelectField, SharedBorderRow, SharedBorderRowCell, StarIcon, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
 import { Level, rowMajorCells, tracks, useBreakpoint, type LevelPage, type PaneView } from "../🥞️levels/🟦️.tsx";
@@ -26,8 +26,7 @@ export const assetRoute = (row: Row): Route => ({ page: "asset", category: row.e
 
 /** ⭐️ The favorite toggle of an asset: a real button whose pressed state and label say what it does. */
 export function FavoriteButton(props: { readonly asset: string; readonly title: string; readonly className?: string; readonly grouped?: boolean }): ReactElement {
-  const { t } = useArchive();
-  const { store } = useArchive();
+  const { t, store } = useArchive();
   const { favorites } = useLocal();
   const on = favorites.includes(props.asset);
   return (
@@ -46,36 +45,18 @@ export function RowFacts(props: { readonly row: Row }): ReactElement {
       <Tag title={t("fact.height")}>{formatNumber(rowHeightM(props.row), 2, language)} m</Tag>
       {mass === null ? null : <Tag title={t("fact.mass")}>{formatNumber(mass, mass < 10 ? 1 : 0, language)} kg</Tag>}
       <Tag title={t("fact.power")}>{formatPowerW(rowPowerW(props.row), language)}</Tag>
-      <StyleChips styles={props.row.entry.styles} />
     </>
-  );
-}
-
-/** 🎭️ The styles an asset is drawn in besides realistic, as a list of small chips; nothing when it has none. */
-export function StyleChips(props: { readonly styles: readonly StyleId[] }): ReactElement | null {
-  const { t } = useArchive();
-  const own = props.styles.filter((style) => style !== "realistic");
-  if (own.length === 0) return null;
-  return (
-    <ul aria-label={t("style.chips")} data-staffage-style-chips="" className="m-0 flex list-none flex-wrap gap-single p-0">
-      {own.map((style) => (
-        <li key={style}>
-          <Tag title={t("style.chipTitle", { name: t(`style.${style}`) })}>{t(`style.${style}`)}</Tag>
-        </li>
-      ))}
-    </ul>
   );
 }
 
 /** 🃏️ The card of one asset: live preview, title, facts and the favorite toggle; it opens the asset page. */
 export function AssetCard(props: { readonly row: Row; readonly card?: { readonly revealed: boolean; readonly open: () => void }; readonly className?: string; readonly previewClassName?: string; readonly footer?: ReactNode }): ReactElement {
   const { row, card, className, previewClassName, footer } = props;
-  const { language, t } = useArchive();
+  const { language } = useArchive();
   const id = useId();
   const title = row.entry.title[language];
   const open = card?.open ?? (() => navigate(assetRoute(row)));
   const [viewpoint] = usePreviewViewpoint();
-  const unavailable = row.status === "invalid" || row.status === "missing" || row.status === "failed";
   return (
     <ArchiveCard
       id={id}
@@ -88,7 +69,6 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
       footerLeft={<RowFacts row={row} />}
       footerRight={
         <>
-          {unavailable ? <Tag>{t(row.status === "invalid" ? "state.invalid.short" : row.status === "failed" ? "state.failed.short" : "state.missing.short")}</Tag> : null}
           <FavoriteButton asset={row.entry.id} title={title} />
           {footer}
         </>
@@ -239,7 +219,7 @@ export function BrowsePage(props: { readonly view: PaneView }): ReactElement {
     return () => observer.disconnect();
   }, [view.opened, grid, shown]);
   return (
-    <PageFrame page="all" wide eyebrow={t("all.eyebrow")} title={t("all.title")} lede={t("all.lede")} resultsLabel={t("all.title")} tools={view.opened ? <FilterToolbar filters={filters} onChange={set} shown={shown.length} total={rows.length} /> : null}>
+    <PageFrame page="all" wide title={t("all.title")} resultsLabel={t("all.title")} tools={view.opened ? <FilterToolbar filters={filters} onChange={set} shown={shown.length} total={rows.length} /> : null}>
       <LoadingNotice loading={loading} />
       {manifestIssues !== null && manifestIssues.length > 0 ? (
         <Notice kind="info" compact title={t("state.manifestIssues.title", { count: manifestIssues.length })}>

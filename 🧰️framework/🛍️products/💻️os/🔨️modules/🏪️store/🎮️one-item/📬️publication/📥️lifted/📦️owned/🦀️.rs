@@ -28,6 +28,7 @@ pub type BatchAdmission = semio_framework_value::RetainedWorkOutcome<Option<(Box
 
 pub struct SourceRetirementIssuer<M> {
     pub birth_bytes: usize,
+    pub work: fn(&std::collections::VecDeque<M>) -> Result<u64, ValueError>,
     pub begin: fn(&mut Option<std::collections::VecDeque<M>>, &mut RetainedAllocationEffect<'_>) -> BatchAdmission,
 }
 
@@ -48,6 +49,6 @@ impl<M: RetireOwned> BatchRetirementIssuer<M> {
             let outcome = semio_framework_value::retirement::controlled::admit_typed_controlled_retirement(value, effect);
             semio_framework_value::RetainedWorkOutcome { work: outcome.work, result: outcome.result.map(|admitted| admitted.map(|(owner, progress)| (owner as Box<dyn BatchRetirement>, progress))) }
         }
-        Self { birth_bytes: std::mem::size_of::<ControlledRetirement<Vec<M>>>(), begin: admit::<Vec<M>>, source: SourceRetirementIssuer { birth_bytes: std::mem::size_of::<ControlledRetirement<std::collections::VecDeque<M>>>(), begin: admit::<std::collections::VecDeque<M>> } }
+        Self { birth_bytes: std::mem::size_of::<ControlledRetirement<Vec<M>>>(), begin: admit::<Vec<M>>, source: SourceRetirementIssuer { birth_bytes: std::mem::size_of::<ControlledRetirement<std::collections::VecDeque<M>>>(), work: |_| Ok(1), begin: admit::<std::collections::VecDeque<M>> } }
     }
 }

@@ -29,9 +29,16 @@ use semio_repo_test_host::Json;
 mod grid_and_cell_addressing;
 use grid_and_cell_addressing::*;
 
+#[path = "➕array-creation/🦀️.rs"]
+mod array_creation;
+pub use array_creation::projection as project_array_creation;
+
 #[path = "🧮️mutation-dispatch/🦀️.rs"]
 mod mutation_dispatch;
 pub use mutation_dispatch::*;
+
+#[path = "🔁️calculation/🦀️.rs"]
+mod calculation;
 
 #[path = "🧵️shared-string-pool/🦀️.rs"]
 mod shared_string_pool;

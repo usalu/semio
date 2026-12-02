@@ -1,7 +1,7 @@
 /** 🃏️ Overview card for one demonstrator pane — the shared {@link OverviewCard} as a whole-card button: icon title chip,
- * bold tagline, description paragraphs and open chip. */
+ * bold tagline, description paragraphs. */
 
-import { Icon, OverviewCard, OverviewCardOpenChip, uiDataLabel, useLabel, useLabelFormatter } from "@semio-tech/ui-react";
+import { Icon, OverviewCard, useLabelFormatter } from "@semio-tech/ui-react";
 import { demonstratorUiLabel } from "./🔨️modules/🌐️locale/⚛️.ts";
 import { demonstratorPaneDescriptionParagraphs, type DemonstratorPaneView } from "./🪧️brand.ts";
 
@@ -15,19 +15,18 @@ export function DemonstratorCard({
   readonly className?: string;
 }) {
   const bodyParagraphs = demonstratorPaneDescriptionParagraphs(pane.description);
-  const openLabel = useLabel(demonstratorUiLabel("demonstrator.card.open"));
   const cardLabel = useLabelFormatter(demonstratorUiLabel("demonstrator.card.openNamed"))({ label: pane.label });
 
   return (
     <OverviewCard
       as="button"
+      data={{ "data-layered-zoom": "" }}
       slot="demonstrator-pane-card"
       onClick={onClick}
       label={cardLabel}
       className={className}
-      icon={<Icon icon={pane.icon} size="small" className="shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" title={uiDataLabel(pane.label)} />}
+      icon={<Icon icon={pane.icon} size="small" className="shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />}
       title={pane.label}
-      footerRight={<OverviewCardOpenChip slot="demonstrator-pane-card">{openLabel}</OverviewCardOpenChip>}
     >
       <span data-slot="demonstrator-pane-card-tagline" className="mb-double block text-sm font-medium leading-normal text-foreground">
         {pane.tagline}

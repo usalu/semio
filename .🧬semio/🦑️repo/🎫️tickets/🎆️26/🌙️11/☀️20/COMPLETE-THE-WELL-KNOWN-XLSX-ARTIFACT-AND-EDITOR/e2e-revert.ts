@@ -4,7 +4,7 @@ import {matrix, session} from "./e2e-harness.ts";
 import {near, oracle, workbook} from "./e2e-workbook.ts";
 import {formulaWorkbook} from "./e2e-fixture.ts";
 
-/** ⏪️ `revertToCommand` through the real History panel on the XLSX editor: three cell edits, Backwards on the first edit's row, state, ledger, undo of the revert and the saved files checked with openpyxl (`e2e-oracle.py`).
+/** ⏪️ `revertToCommand` through the real History panel on the XLSX editor: three cell edits (their panel-toggle shell notes precede the first mutation row), Backwards on the first mutation row, state, ledger (reverted rows stay listed, dimmed), redo of the reverted rows and the saved files checked with openpyxl (`e2e-oracle.py`).
  * Usage: `bun e2e-revert.ts <en|de> <serve-url>`. Production path: `step_framework_reserved_commit` with stage Revert. */
 const [locale = "en", serve = "http://127.0.0.1:6073/"] = process.argv.slice(2) as ["en" | "de", string];
 const out = join(import.meta.dir, "🗑️generated/revert", locale);
@@ -48,7 +48,7 @@ try {
     known = new Set((await ledger()).map(r => r.id));
   }
   await must("history-rows:distinct-commands", new Set(edits.flatMap(e => e.rows.map(r => r.id))).size === edits.flatMap(e => e.rows).length, `rows per edit ${JSON.stringify(edits.map(e => e.rows.map(r => r.seq)))}`);
-  const first = edits[0]!.rows.reduce((a, b) => (a.seq < b.seq ? a : b));
+  const first = edits[0]!.rows.reduce((a, b) => (a.seq > b.seq ? a : b));
   const afterEdits = await ledger(), maxSeq = Math.max(...afterEdits.map(r => r.seq));
   await shot("02-three-edits");
   const edited = await state();
@@ -74,11 +74,11 @@ try {
 
   const settled = await waitFor(15_000, async () => (await ledger()).length >= afterEdits.length + 1);
   await page.waitForTimeout(1_500);
-  const afterRevert = await ledger(), ids = new Set(afterRevert.map(r => r.id)), lost = afterEdits.filter(r => !ids.has(r.id)).map(r => r.seq), added = afterRevert.filter(r => !afterEdits.some(b => b.id === r.id));
+  const afterRevert = await ledger(), seqs = new Set(afterRevert.map(r => r.seq)), lost = afterEdits.filter(r => !seqs.has(r.seq)).map(r => r.seq), added = afterRevert.filter(r => !afterEdits.some(b => b.seq === r.seq));
   record("revert:history-gains-exactly-one-entry", !!settled && afterRevert.length === afterEdits.length + 1 && added.length === 1, `rows ${afterEdits.length} -> ${afterRevert.length}; added ${JSON.stringify(added.map(r => `${r.seq}:${r.label}`))}`);
   record("revert:history-drops-nothing", lost.length === 0, `dropped seqs: ${lost.join(",") || "none"}; before ${JSON.stringify(afterEdits.map(r => r.seq))} after ${JSON.stringify(afterRevert.map(r => r.seq))}`);
   record("revert:new-entry-is-newest", added.length === 1 && added[0]!.seq > maxSeq, `new seq ${added[0]?.seq} vs previous max ${maxSeq}; label ${JSON.stringify(added[0]?.label)}`);
-  record("revert:later-edit-rows-still-listed", afterRevert.filter(r => edits.slice(1).some(e => e.rows.some(x => x.id === r.id))).length === edits.slice(1).flatMap(e => e.rows).length, `states ${JSON.stringify(afterRevert.map(r => `${r.seq}${r.dimmed ? "(dim)" : ""}`))}`);
+  record("revert:later-edit-rows-still-listed", afterRevert.filter(r => edits.slice(1).some(e => e.rows.some(x => x.seq === r.seq))).length === edits.slice(1).flatMap(e => e.rows).length, `states ${JSON.stringify(afterRevert.map(r => `${r.seq}${r.dimmed ? "(dim)" : ""}`))}`);
 
   const savedReverted = await save("reverted.xlsx", out);
   if (savedReverted.ok) {
@@ -88,18 +88,24 @@ try {
     record("saved-reverted:third-party-agrees", near(o.recalculated["CALC!B1"], 20) && near(o.recalculated["CALC!B2"], 6), `formulas library recalculation B1=${JSON.stringify(o.recalculated["CALC!B1"])} B2=${JSON.stringify(o.recalculated["CALC!B2"])}`);
   }
 
-  await press(`${mod}+z`);
-  const restored = await waitFor(30_000, async () => { const x = await state(); return x.A1 === "10" && x.A2 === "20" && x.D2 === "third" ? x : null; });
-  const afterUndo = await state();
-  await shot("05-undo-of-revert");
-  record("undo-of-revert:restores-later-edits", !!restored, `${mod}+z: A1=${afterUndo.A1} (want 10) A2=${afterUndo.A2} (want 20) D2=${afterUndo.D2} (want third)`);
-  if (!restored) await diagnose("undo of the revert did not restore the later edits within 30 s");
+  const dimmed = afterRevert.filter(r => r.dimmed).length;
+  let redos = 0;
+  for (; redos < dimmed + 2; redos += 1) {
+    const x = await state();
+    if (x.A1 === "10" && x.A2 === "20" && x.D2 === "third") break;
+    await press(`${mod}+Shift+z`);
+    await waitFor(8_000, async () => { const y = await state(); return y.A1 !== x.A1 || y.A2 !== x.A2 || y.D2 !== x.D2 ? y : null; });
+  }
+  const restored = await state();
+  await shot("05-redo-after-revert");
+  record("redo-after-revert:restores-later-edits", restored.A1 === "10" && restored.A2 === "20" && restored.D2 === "third" && redos === dimmed, `${redos} redo(s) for ${dimmed} dimmed row(s): A1=${restored.A1} (want 10) A2=${restored.A2} (want 20) D2=${restored.D2} (want third)`);
+  if (redos !== dimmed) await diagnose("redo after the revert did not restore the later edits one dimmed row per redo");
 
-  const savedUndone = await save("revert-undone.xlsx", out);
-  if (savedUndone.ok) {
-    const o = oracle(savedUndone.path), c = o.sheets.Calc?.cells ?? {};
-    record("saved-undone:cells", near(c.A1?.value, 10) && near(c.A2?.value, 20) && c.D2?.value === "third", `openpyxl A1=${c.A1?.value} A2=${c.A2?.value} D2=${JSON.stringify(c.D2?.value)} (want 10, 20, third)`);
-    record("saved-undone:dependent-caches", near(c.B1?.cached, 20) && near(c.B2?.cached, 40) && near(o.recalculated["CALC!B2"], 40), `B1 cached=${c.B1?.cached} (want 20) B2 cached=${c.B2?.cached} (want 40); formulas lib B2=${JSON.stringify(o.recalculated["CALC!B2"])}`);
+  const savedRestored = await save("revert-redone.xlsx", out);
+  if (savedRestored.ok) {
+    const o = oracle(savedRestored.path), c = o.sheets.Calc?.cells ?? {};
+    record("saved-redone:cells", near(c.A1?.value, 10) && near(c.A2?.value, 20) && c.D2?.value === "third", `openpyxl A1=${c.A1?.value} A2=${c.A2?.value} D2=${JSON.stringify(c.D2?.value)} (want 10, 20, third)`);
+    record("saved-redone:dependent-caches", near(c.B1?.cached, 20) && near(c.B2?.cached, 40) && near(o.recalculated["CALC!B2"], 40), `B1 cached=${c.B1?.cached} (want 20) B2 cached=${c.B2?.cached} (want 40); formulas lib B2=${JSON.stringify(o.recalculated["CALC!B2"])}`);
   }
   record("faults", s.faults.length === 0, JSON.stringify([...new Set(s.faults)].slice(0, 5)));
 } catch (error) {

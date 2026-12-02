@@ -9,7 +9,7 @@ use crate::approval_contract::InferenceRouteErrorV1;
 use tokio::task::JoinHandle;
 use semio_hub_inference_binding::MapInferenceProposalBindingV1;
 use crate::OPERATION_CAPACITY;
-use tokio::sync::Semaphore;
+use tokio::sync::{oneshot, Semaphore};
 
 /// 🗺️ The server-materialized Map base one job is frozen against.
 pub struct InferenceMapBaseV1 {

@@ -9,7 +9,7 @@ import { decodePackWire } from "@semio-tech/framework/packs";
 import { type BuiltNode, type Component, type UiPatchOp, type UiSnapshot } from "@semio-tech/framework";
 import { applyUiPatch, emptyUiDocumentState, type UiDocumentState } from "../../📃️UiDocumentStore/🟦️.tsx";
 import type { RetainedUiNodeRecord } from "@semio-tech/ui-contract/retained/wire/typed";
-import { wireDownloadMediaExport, wireEffectToFriendly as actorWireEffectToFriendly, wireIconRenderExport, wireExtensionInvocation, wireOptionValue, wireRespondAnswer, wireVideoRenderExport } from "@semio-tech/framework/actor/wire-turn";
+import { wireDownloadMediaExport, wireEffectToFriendly as actorWireEffectToFriendly, wireHostEffect, wireIconRenderExport, wireExtensionInvocation, wireOptionValue, wireRespondAnswer, wireVideoRenderExport } from "@semio-tech/framework/actor/wire-turn";
 import { isRoutedWireSendMessage, WIRE_SEND_MESSAGE_ROUTED_TARGETS, wireSendMessageTargetTag } from "@semio-tech/framework/actor/wire-turn";
 import {
   coerceWireBytes,
@@ -101,6 +101,14 @@ export function ownedUiComponentToBuilt(component: RetainedUiNodeRecord["compone
  * actor-owned decoder, so a kind the guest returns (`publish-event`, the guest's `os.on-demand.request`
  * ask) is never dropped here as a `null` only because this switch forgot it. */
 export function wireEffectToFriendly(effect: WireVariant): Effect | null {
+  effect = wireHostEffect(effect);
+  const friendly = wireEffectPayloadToFriendly(effect);
+  if (friendly === null || effect.operationOrigin === undefined) return friendly;
+  if (typeof friendly !== "object") throw new Error("host-effect.attributed-unit-unsupported");
+  return { ...friendly, operationOrigin: effect.operationOrigin } as Effect;
+}
+
+function wireEffectPayloadToFriendly(effect: WireVariant): Effect | null {
   const val = (effect.val ?? {}) as Record<string, unknown>;
   const params = (val.params && typeof val.params === "object" ? val.params : {}) as Record<string, unknown>;
   const str = (key: string): string => String(val[key] ?? "");

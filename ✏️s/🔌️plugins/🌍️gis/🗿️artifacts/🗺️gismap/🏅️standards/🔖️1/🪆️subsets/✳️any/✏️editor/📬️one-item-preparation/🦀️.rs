@@ -160,6 +160,7 @@ fn gis2d_one_item_edit<M>(forward: M, inverse: Vec<M>, authority: &store::os_sto
 
 /// 📏 The depth-nested demand of the next stamp retirement turn.
 fn gis2d_stamp_close_demand(owner: &semio_framework_value::retirement::controlled::ControlledRetirement<GisMapOneItemStampV1>, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+    if owner.terminal_is_empty() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: size_of::<Option<semio_framework_value::retirement::controlled::ControlledRetirement<GisMapOneItemStampV1>>>(), depth: 1, ..Default::default() }); }
     let mut demand = owner.next_demand(body)?;
     demand.depth = demand.depth.checked_add(1).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "preparation close depth overflow"))?;
     Ok(demand)
@@ -274,7 +275,14 @@ where
         use semio_framework_value::retained_clone::{retained_clone_grant_admits, RetainedCloneProgress, RetainedCloneStep};
         let grant = effect.grant();
         let Some(owner) = self.stamp.as_mut() else { return gis2d_close_poll(Ok(RetainedCloneStep::Complete(Default::default()))) };
-        if owner.terminal_is_empty() { *self.stamp = None; return gis2d_close_poll(Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, ..Default::default() }))); }
+        if owner.terminal_is_empty() {
+            let demand = match gis2d_stamp_close_demand(owner, grant.maximum_copy_bytes) { Ok(demand) => demand, Err(error) => return gis2d_close_poll(Err(error)) };
+            if !retained_clone_grant_admits(grant, demand) { return gis2d_close_poll(Ok(RetainedCloneStep::Progress(Default::default()))); }
+            let before = effect.performed_work();
+            match effect.performed(1) { Ok(true) => {}, Ok(false) => return gis2d_close_poll(Ok(RetainedCloneStep::Progress(Default::default()))), Err(error) => return gis2d_close_poll(Err(error)) }
+            *self.stamp = None;
+            return semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })), work: effect.performed_work() - before });
+        }
         let demand = match gis2d_stamp_close_demand(owner, grant.maximum_copy_bytes) { Ok(demand) => demand, Err(error) => return gis2d_close_poll(Err(error)) };
         if !retained_clone_grant_admits(grant, demand) { return gis2d_close_poll(Ok(RetainedCloneStep::Progress(Default::default()))); }
         owner.step(grant.maximum_copy_bytes, effect)
@@ -304,7 +312,7 @@ where
     fn has_pending_receiving_recovery(&self) -> bool { false }
     fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
-    fn finish_receiving_recovery(&mut self, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
+    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
     fn last_turn_work(&self) -> u64 { self.last_work }
     fn checkpoint(&self) -> store::os_store::one_item::ArtifactStoreOneItemCheckpoint { self.checkpoint }
     fn prepared(&self) -> Option<&store::os_store::one_item_publication::ArtifactStoreOneItemPrepared<P, M>> { self.owners.prepared.as_ref() }
@@ -315,6 +323,11 @@ where
         if self.stamp.is_none() { return self.owners.close_step(effect); }
         if !self.owners.is_closing() || effect.grant().maximum_items == 0 { return gis2d_close_poll(Ok(semio_framework_value::retained_clone::RetainedCloneStep::Progress(Default::default()))); }
         self.close_stamp_step(effect)
+    }
+    fn next_close_work(&self, body: usize) -> Result<u64, semio_framework_value::ValueError> {
+        if !self.owners.is_closing() { return Ok(0); }
+        if let Some(owner) = self.stamp.as_ref() { return if owner.terminal_is_empty() { Ok(1) } else { owner.next_computational_work(body) }; }
+        self.owners.next_close_work(body)
     }
     fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.close_demands(0)?.copy_bytes) }
     fn next_close_capacity_byte_demand(&self, body: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(self.close_demands(body)?.capacity_bytes) }

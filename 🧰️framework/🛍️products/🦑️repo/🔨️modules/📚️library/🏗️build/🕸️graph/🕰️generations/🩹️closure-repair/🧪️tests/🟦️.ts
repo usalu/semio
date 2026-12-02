@@ -24,7 +24,7 @@ function world({shared=true,global=false,corrupt=false,superseded=false,count=3,
  const names=Array.from({length:count},(_,index)=>nameOf(index));
  const owners=Object.fromEntries(names.map((name,index)=>{
   const root="pkg/"+name,node={name,inputs:[...(shared&&index<2?[token("SOURCE_CLOSURE")]:[]),...index===1?[token("CARGO_LOCK")]:[],...inputsOf(index)]};
-  return[name,{root,kind:"project" as const,edgesEnv:env,targets:[],...pack({version:1,name,root,kind:"project",node,edges:[],edgesEnv:env,targets:[]})}];
+  return[name,{root,kind:"project" as const,edgesReads:env,targets:[],...pack({version:1,name,root,kind:"project",node,edges:[],targets:[]})}];
  }));
  const value={version:1 as const,generation:7,parent:null,identity,implementation,env,membership:hash("members"),frontier:hash("frontier"),factIndex:hash("facts"),global:pack({version:1,name:"@global",value:global?{token:token("SOURCE_CLOSURE")}:null}).fragment,owners,built:{kind:"delta" as const,base:6,dirty:[]}};
  const manifest=hash(canonicalJsonV1(value));set(join(root,p.manifests,manifest+".json"),value);

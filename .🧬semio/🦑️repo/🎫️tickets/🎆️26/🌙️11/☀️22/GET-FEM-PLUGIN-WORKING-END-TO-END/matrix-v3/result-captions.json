@@ -1,0 +1,14 @@
+[
+  { "app": "2d", "caption": "Converged · 23 / 512 · Residual 5.639e-9", "settled": true },
+  { "app": "2d", "caption": "Mode 1: 0.460 Hz", "settled": true },
+  { "app": "2d", "caption": "Buckling mode 1: 4.007", "settled": true },
+  { "app": "2d", "caption": "Diverged · 512 / 512 · Residual 1", "settled": false },
+  { "app": "2d", "caption": "Pending · 0 / 0 · Residual 0.000e0", "settled": false },
+  { "app": "2d", "caption": "Updating results… · Converged", "settled": false },
+  { "app": "3d", "caption": "Case: dead", "settled": true },
+  { "app": "3d", "caption": "Mode 2: 12.300 Hz", "settled": true },
+  { "app": "3d", "caption": "Buckling mode 1: Factor 4.007", "settled": true },
+  { "app": "3d", "caption": "Updating results… · Case: dead", "settled": false },
+  { "app": "3d", "caption": "Preparing analysis", "settled": false },
+  { "app": "3d", "caption": "Modal analysis: Mode 2 did not converge", "settled": false }
+]

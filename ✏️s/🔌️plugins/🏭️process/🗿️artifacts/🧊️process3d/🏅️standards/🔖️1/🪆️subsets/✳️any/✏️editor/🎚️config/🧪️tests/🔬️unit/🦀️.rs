@@ -42,6 +42,7 @@ async fn process3d_config_op_text_round_trips_every_variant() {
     semio_os_store_test_support::assert_op_line_round_trip(&Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: "[]".into() }));
     semio_os_store_test_support::assert_op_line_round_trip(&Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: Some(3) }));
     semio_os_store_test_support::assert_op_line_round_trip(&Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: None }));
+    semio_os_store_test_support::assert_op_line_round_trip(&Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: "w".into(), utility: "select".into(), revision: 2 }));
 }
 
 /// ⏱️ The replay cursor is config (view state): it defaults to "show every step", round-trips the config codecs and
@@ -86,3 +87,17 @@ fn process3d_config_mutation_wire_is_byte_identical_to_the_named_variant_shape()
     }
 }
 
+
+/// 🎯️ The committed utility request is view state: it defaults to none, applies as one diff, round-trips the config codecs and inverts to the base request.
+#[semio_framework_async_macros::async_test]
+async fn the_utility_request_is_committed_view_state_in_the_config() {
+    use pack::snapshot::ArtifactPack;
+    let base = Process3dConfig::default();
+    assert_eq!((base.utility_request_window_id.as_str(), base.utility_request.as_str(), base.utility_request_revision), ("", "", 0));
+    let request = Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: "w".into(), utility: "select".into(), revision: 1 });
+    let next = protocol::apply_diff_cold(&request.diff(&base).into_parts().0, &base).expect("the config diff applies");
+    assert_eq!((next.utility_request_window_id.as_str(), next.utility_request.as_str(), next.utility_request_revision), ("w", "select", 1));
+    assert_eq!(request.inverse(&base).expect("valid retained mutation inverse fixture"), vec![Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: String::new(), utility: String::new(), revision: 0 })]);
+    semio_os_store_test_support::assert_dsl_round_trip(&next);
+    assert_eq!(Process3dConfig::decode_pack(&next.encode_pack()).expect("decode"), next);
+}

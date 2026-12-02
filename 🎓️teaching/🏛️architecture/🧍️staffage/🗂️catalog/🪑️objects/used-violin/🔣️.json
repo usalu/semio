@@ -23174,6 +23174,150 @@
       "reference": "askenfelt-1989"
      }
     ]
+   },
+   {
+    "id": "mid-lift",
+    "title": {
+     "en": "Partway through the lift",
+     "de": "Während des Anhebens"
+    },
+    "description": {
+     "en": "The closed case rises from the shop floor as the player brings the strap to the shoulder.",
+     "de": "Der geschlossene Koffer hebt sich vom Ladenboden, während die spielende Person den Gurt zur Schulter führt."
+    },
+    "bones": {
+     "lid": {
+      "twistDeg": 98.0
+     },
+     "case": {
+      "twistDeg": -40.545
+     },
+     "strap": {
+      "twistDeg": -7.7
+     }
+    },
+    "root": {
+     "y": 0.35745
+    },
+    "ground": "authored",
+    "contacts": [
+     "shoulder"
+    ],
+    "thermal": {
+     "regions": {
+      "violin-top": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "violin-back": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "violin-neck": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "worn-varnish": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "fingerboard-fittings": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "chinrest": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "bridge": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "strings": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "bow": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "case-cover": {
+       "exposedFraction": 0.85,
+       "sunlitFraction": 0,
+       "contact": {
+        "fraction": 0.15,
+        "tempC": 31
+       }
+      },
+      "case-lining": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "case-hardware": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "strap": {
+       "exposedFraction": 0.85,
+       "sunlitFraction": 0,
+       "contact": {
+        "fraction": 0.15,
+        "tempC": 32
+       }
+      }
+     },
+     "emitters": {}
+    },
+    "loads": [
+     {
+      "id": "strings-at-nut",
+      "kind": "imposed",
+      "title": {
+       "en": "Pull of the four strings on the nut, 235 N",
+       "de": "Zug der vier Saiten am Sattel, 235 N"
+      },
+      "bone": "violin",
+      "x": 0.486,
+      "y": 0.000124,
+      "fxN": -232.55,
+      "fyN": 25.7009,
+      "fzN": 21.98328,
+      "source": "literature",
+      "reference": "string-set-tension"
+     },
+     {
+      "id": "strings-at-tailpiece",
+      "kind": "imposed",
+      "title": {
+       "en": "Pull of the four strings through the tailpiece and its gut on the saddle, 235 N",
+       "de": "Zug der vier Saiten über Saitenhalter und Schlinge am Untersattel, 235 N"
+      },
+      "bone": "violin",
+      "x": 0.118,
+      "y": 0.036,
+      "fxN": 227.44,
+      "fyN": 44.94038,
+      "fzN": 38.44607,
+      "source": "literature",
+      "reference": "string-set-tension"
+     },
+     {
+      "id": "strings-on-bridge",
+      "kind": "imposed",
+      "title": {
+       "en": "Down-bearing of the strings on the bridge, 93 N",
+       "de": "Saitendruck auf den Steg, 93 N"
+      },
+      "bone": "violin",
+      "x": 0.1615,
+      "y": 0.047311,
+      "fxN": 5.12,
+      "fyN": -70.64128,
+      "fzN": -60.42935,
+      "source": "literature",
+      "reference": "string-set-tension"
+     }
+    ]
    }
   ],
   "clips": [
@@ -23436,22 +23580,37 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 0.75,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "lid": {
+        "twistDeg": 49.0
+       }
+      }
      },
      {
       "t": 1.5,
       "pose": "case-closed",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 2.5,
       "pose": "case-closed",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 3.75,
+      "pose": "mid-lift",
+      "ease": "out"
      },
      {
       "t": 5.0,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 6.0,

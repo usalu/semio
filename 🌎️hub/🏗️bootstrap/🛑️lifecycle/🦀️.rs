@@ -205,14 +205,14 @@ impl HubSocketDrainV1 {
 }
 
 /// 🎫️ One live socket's hold on [`HubSocketDrainV1`]; dropping it is that socket's exit.
-pub(crate) struct HubSocketDrainAdmissionV1 {
+pub struct HubSocketDrainAdmissionV1 {
     pub(crate) drain: Arc<HubSocketDrainV1>,
     pub(crate) closing: tokio::sync::watch::Receiver<bool>,
 }
 
 impl HubSocketDrainAdmissionV1 {
     /// 📣️ Resolves once the hub began shutting down.
-    pub(crate) async fn closing(&mut self) {
+    pub async fn closing(&mut self) {
         let _ = self.closing.wait_for(|closing| *closing).await;
     }
 }

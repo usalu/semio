@@ -8,19 +8,21 @@
  * @see ../⏯️transport/🟦️.tsx — the transport
  * @see ../🧍️figure/🟦️.tsx — the figure
  */
+import { DrawingScaleField } from "../🎛️viewer/📐️scale/🟦️.tsx";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
-import { SCALE_PRESETS, PLANAR_VIEWPOINTS, VIEWS, formatNumber, totalPowerW } from "@teaching/staffage";
+import { PLANAR_VIEWPOINTS, VIEWS, formatNumber, totalPowerW } from "@teaching/staffage";
 import type { Asset, ItemValue, StyleId, View, PlanarViewpoint } from "@teaching/staffage";
 import { APP_CONFIG } from "../⚙️config/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useArchive, useRows } from "../🧭️context/🟦️.tsx";
-import { Bar, Button, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, SelectField, Segmented, Tag, asCells } from "../🪟️chrome/🟦️.tsx";
+import { Bar, Button, Cell, Column, Note, Notice, PageFrame, ProgressNotice, SelectField, Tag, asCells } from "../🪟️chrome/🟦️.tsx";
 import { FigureBoundary, RowPreview, UnavailableNotice, useDarkSurface } from "../🖼️previews/🟦️.tsx";
 import { StaffageFigure } from "../🧍️figure/🟦️.tsx";
-import { flowFrameOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
+import { flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
 import { DEFAULT_AIR, figureAir, isDefaultAir, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
 import { FlowControls } from "../🎛️viewer/🌬️air/🟦️.tsx";
-import { depictionOptions, evaluateState, sceneExtent, sceneOf, type SceneFrame } from "../🧮️pipeline/🟦️.ts";
+import { drawingWindow } from "../🧮️pipeline/🎥️framing/🟦️.ts";
+import { depictionOptions, type SceneFrame } from "../🧮️pipeline/🟦️.ts";
 import { useTextEpoch } from "../🧮️pipeline/🔤️text/⚛️hook/🟦️.tsx";
 import { VIEW_NAMES, valueText } from "../🗣️labels/🟦️.ts";
 import { Transport } from "../⏯️transport/🟦️.tsx";
@@ -72,15 +74,22 @@ function ComparePaneCard(props: PaneProps): ReactElement {
   return (
     <Column as="section" aria-labelledby={`compare-pane-${index}`} data-compare-pane={index} className="min-w-0 flex-1">
       <Bar>
-        <Cell className="flex-1">
-          <h2 id={`compare-pane-${index}`} className="m-0 font-serif text-lg leading-tight">
-            {title}
-            <span className="block font-sans text-xs font-normal text-muted-foreground">{`${VIEW_NAMES[pane.view][language]} · ${VIEWPOINT_PHRASES[pane.viewpoint][language]}`}</span>
-          </h2>
-        </Cell>
+        {editable ? (
+          <>
+            <h2 id={`compare-pane-${index}`} className="sr-only">{title}</h2>
+            <SelectField className="flex-1" label={t("compare.asset")} value={pane.asset} onChange={(next) => onChange({ ...pane, asset: next, selection: null })} options={options.map((candidate) => ({ value: candidate.entry.id, label: candidate.entry.title[language] }))} />
+          </>
+        ) : (
+          <Cell className="flex-1">
+            <h2 id={`compare-pane-${index}`} className="m-0 font-serif text-lg leading-tight">
+              {title}
+              <span className="block font-sans text-xs font-normal text-muted-foreground">{`${VIEW_NAMES[pane.view][language]} · ${VIEWPOINT_PHRASES[pane.viewpoint][language]}`}</span>
+            </h2>
+          </Cell>
+        )}
         {editable && canRemove ? <Button grouped variant="quiet" icon="x" aria-label={t("compare.removePane", { index: index + 1 })} title={t("compare.removePane", { index: index + 1 })} onClick={onRemove} /> : null}
       </Bar>
-      <div data-shared-border-cell="" data-border-probe-art="" className="relative flex h-72 min-h-0 items-center justify-center overflow-hidden sm:h-80" data-compare-figure={index} style={{ backgroundColor: pane.view === "dark-line" || pane.view === "dark-solid" || (theme === "dark" && (pane.view === "thermal" || pane.view === "forces" || pane.view === "moments")) ? "#001117" : "#f7f3e3" }}>
+      <div data-shared-border-cell="" data-border-probe-art="" className="relative flex h-[clamp(10rem,36dvh,26rem)] min-h-0 items-center justify-center overflow-hidden" data-compare-figure={index} style={{ backgroundColor: pane.view === "dark-line" || pane.view === "dark-solid" || (theme === "dark" && (pane.view === "thermal" || pane.view === "forces" || pane.view === "moments")) ? "#001117" : "#f7f3e3" }}>
         {asset === undefined ? (
           row === undefined ? <Notice kind="unavailable" compact plain title={t("compare.unknownAsset")} /> : <UnavailableNotice row={row} compact />
         ) : resolution !== undefined && !resolution.available ? (
@@ -96,7 +105,7 @@ function ComparePaneCard(props: PaneProps): ReactElement {
           </FigureBoundary>
         )}
       </div>
-      {editable ? <Cell role="status" aria-live="polite" className="min-h-4 font-mono text-[0.65rem] text-muted-foreground">
+      {editable && (pane.view === "thermal" || pane.view === "forces" || pane.view === "moments") ? <Cell role="status" aria-live="polite" className="min-h-4 font-mono text-[0.65rem] text-muted-foreground">
         {inspected === null ? t("compare.inspectHint") : `${inspected.value.label[language]}: ${valueText(inspected.value, language)}`}
       </Cell> : null}
       {asset === undefined ? null : (
@@ -109,7 +118,6 @@ function ComparePaneCard(props: PaneProps): ReactElement {
       )}
       {editable ? (
         <>
-          <Bar><SelectField label={t("compare.asset")} value={pane.asset} onChange={(next) => onChange({ ...pane, asset: next, selection: null })} options={options.map((candidate) => ({ value: candidate.entry.id, label: candidate.entry.title[language] }))} /></Bar>
           <Bar><SelectField label={t("compare.view")} value={pane.view} onChange={(next: View) => onChange({ ...pane, view: next })} options={VIEWS.map((candidate) => ({ value: candidate, label: VIEW_NAMES[candidate][language] }))} /></Bar>
           <Bar><SelectField label={t("style.label")} value={pane.style} onChange={(next: StyleId) => onChange({ ...pane, style: next })} options={STYLES.map((candidate) => { const why = styles.unavailable(candidate); const name = styleName(t, candidate); return { value: candidate, label: why === null ? name : `${name} — ${styleReason(t, name, scale, why)}`, ...(why === null ? {} : { disabled: true }) }; })} /></Bar>
           <Bar><SelectField label={viewpointWord("viewpoints.label", language)} value={pane.viewpoint} onChange={(next: PlanarViewpoint) => onChange({ ...pane, viewpoint: next })} options={PLANAR_VIEWPOINTS.map((candidate) => ({ value: candidate, label: VIEWPOINT_NAMES[candidate][language] }))} /></Bar>
@@ -186,9 +194,11 @@ export function ComparePage(props: { readonly view: PaneView }): ReactElement {
         const asset = find(pane.asset);
         if (asset === undefined || !resolveViewpoint(asset, pane.viewpoint, scale, language).available) return [];
         const query = paneQuery(asset, pane.selection) ?? { kind: "clip" as const, clip: asset.presentation.defaultClip, timeS: 0 };
-        const state = evaluateState(asset, query, undefined, stylingOfPane(pane));
-        const scene = sceneOf(state, depictionOptions({ view: pane.view, style: paneStyle(pane), viewpoint: pane.viewpoint, scale: { denominator: scale }, language, theme, transparent: true }));
-        return [flowsIn(asset, pane.view) ? unionFrame(sceneExtent(scene), flowFrameOf(state, pane.viewpoint, scene.metadata.mmPerMetre)) : sceneExtent(scene)];
+        const styling = stylingOfPane(pane);
+        const air = figureAir(asset, pane.air ?? DEFAULT_AIR);
+        const options = depictionOptions({ ...air, flow: [], view: pane.view, style: paneStyle(pane), viewpoint: pane.viewpoint, scale: { denominator: scale }, language, theme });
+        const flowing = (air.flow?.length ?? 0) > 0 && flowsIn(asset, pane.view);
+        return [drawingWindow(asset, query, options, styling, flowing)];
       });
       return frames.length === 0 ? undefined : frames.reduce(unionFrame);
     } catch {
@@ -207,8 +217,7 @@ export function ComparePage(props: { readonly view: PaneView }): ReactElement {
         {view.opened ? (
           <>
             <Bar below="tablet">
-              <Segmented inline label={t("compare.scale")} value={(SCALE_PRESETS as readonly number[]).includes(scale) ? scale : null} onChange={(next) => write({ scale: next })} options={SCALE_PRESETS.map((preset) => ({ value: preset, label: `1:${preset}` }))} />
-              <NumberField label={t("compare.scaleCustom")} min={1} max={100000} step={1} value={scale} onChange={(next) => next !== null && next >= 1 && write({ scale: next })} className="lg:max-w-40" unit="1:" />
+              <DrawingScaleField inline scale={scale} onChange={(scale) => write({ scale })} />
             </Bar>
             <Bar below="tablet" role="group" aria-label={t("compare.quick")}>
               {asCells(
@@ -234,7 +243,7 @@ export function ComparePage(props: { readonly view: PaneView }): ReactElement {
       </>
     );
   return (
-    <PageFrame page="compare" wide eyebrow={t("compare.eyebrow")} title={t("compare.title")} lede={t("compare.lede")}>
+    <PageFrame page="compare" wide title={t("compare.title")} lede={t("compare.lede")}>
       {view.opened ? addressProblems(address.params, "compare").map((problem) => <Notice key={problem.en} kind="info" compact title={problem[language]} />) : null}
       {loading.busy ? <ProgressNotice label={t("state.loadingAssets")} done={loading.done} total={loading.total} cancelLabel={t("action.cancel")} onCancel={loading.cancel} /> : null}
       {loading.cancelled ? <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={loading.retry} icon="rotate-cw">{t("action.retry")}</Button>}>{t("state.cancelled.body")}</Notice> : null}

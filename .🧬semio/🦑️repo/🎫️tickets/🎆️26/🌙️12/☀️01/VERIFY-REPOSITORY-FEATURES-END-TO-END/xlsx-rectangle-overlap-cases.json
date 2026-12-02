@@ -1,0 +1,109 @@
+[
+  {
+    "target": [
+      2,
+      1,
+      4,
+      3
+    ],
+    "candidates": [],
+    "overlap": false
+  },
+  {
+    "target": [
+      2,
+      1,
+      4,
+      3
+    ],
+    "candidates": [
+      [
+        1,
+        0,
+        1,
+        9
+      ]
+    ],
+    "overlap": false
+  },
+  {
+    "target": [
+      2,
+      1,
+      4,
+      3
+    ],
+    "candidates": [
+      [
+        1,
+        0,
+        2,
+        1
+      ]
+    ],
+    "overlap": true
+  },
+  {
+    "target": [
+      2,
+      1,
+      4,
+      3
+    ],
+    "candidates": [
+      [
+        5,
+        1,
+        9,
+        3
+      ],
+      [
+        2,
+        4,
+        4,
+        8
+      ]
+    ],
+    "overlap": false
+  },
+  {
+    "target": [
+      2,
+      1,
+      4,
+      3
+    ],
+    "candidates": [
+      [
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        4,
+        3,
+        7,
+        5
+      ]
+    ],
+    "overlap": true
+  },
+  {
+    "target": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "candidates": [
+      [
+        5,
+        5,
+        5,
+        5
+      ]
+    ],
+    "overlap": true
+  }
+]

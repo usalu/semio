@@ -2,6 +2,27 @@
 
 use super::*;
 
+/// 🔐️ Exact original journal receipt paired with its unforgeable coordinator handoff identity.
+#[must_use = "the original receipt handoff must remain resident until acknowledgement or funded retirement"]
+pub struct DurableOwnedGroupJournalReceiptHandoffV1 {
+    pub(super) receipt: DurableOwnedGroupJournalReceiptV1,
+    pub(super) identity: u64,
+}
+
+impl DurableOwnedGroupJournalReceiptHandoffV1 {
+    /// 👁️ Borrows the original receipt without splitting its ownership capability.
+    pub fn receipt(&self) -> &DurableOwnedGroupJournalReceiptV1 { &self.receipt }
+}
+
+/// ♻️ Retains the exact rejected receipt while its original text owners are returned.
+pub(super) struct InvalidJournalReceiptRetirementV1 {
+    pub(super) receipt: Option<DurableOwnedGroupJournalReceiptV1>,
+}
+
+impl Drop for InvalidJournalReceiptRetirementV1 {
+    fn drop(&mut self) { assert!(std::thread::panicking() || self.receipt.is_none(), "invalid journal receipt requires funded retirement"); }
+}
+
 /// 🧷️ Store-owned fixed-three coordinator retaining all candidates through journal resolution.
 pub struct DurableOwnedThreeStoreCommitV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation> {
     pub(super) parent: Option<DurableStoreBoundOutcomeV1<ParentP, ParentMutation>>,
@@ -15,7 +36,23 @@ pub struct DurableOwnedThreeStoreCommitV1<ParentP: Send + Sync + 'static, Parent
     pub(super) visibility_owner: Option<semio_os_vcs::ArtifactGroupVisibilityOwner>,
     pub(super) visibility: Option<Arc<semio_os_vcs::ArtifactGroupVisibility>>,
     pub(super) journal: Option<Box<dyn DurableOwnedGroupJournalCommitV1>>,
-    pub receipt: Option<DurableOwnedGroupJournalReceiptV1>,
+    pub(super) journal_birth_effect: semio_framework_value::native_decoding::NativeReceivingEffect<semio_framework_value::ValueError>,
+    pub(super) journal_birth_demand: Option<semio_framework_value::RetirementDemand>,
+    pub(super) journal_birth_work: Option<u64>,
+    pub(super) lease_publication_settling: bool,
+    pub(super) abort_transition_settling: bool,
+    pub(super) abort_transition_started: bool,
+    pub(super) journal_receipt_started: bool,
+    pub(super) journal_absence_started: bool,
+    pub(super) journal_commit_started: bool,
+    pub(super) journal_commit_settling: bool,
+    pub(super) invalid_receipt_retirement: Option<InvalidJournalReceiptRetirementV1>,
+    pub(super) journal_receipt_invalid: bool,
+    pub(super) invalid_receipt_turn_started: bool,
+    pub(super) journal_birth_failure: Option<semio_framework_value::native_decoding::NativeReceivingEffectFailure<semio_framework_value::ValueError>>,
+    pub(super) journal_birth_refused: bool,
+    pub(super) receipt: Option<DurableOwnedGroupJournalReceiptV1>,
+    pub(super) receipt_handoff: Option<u64>,
     pub phase: DurableOwnedThreeStoreCommitPhaseV1,
     pub(super) recovery_committed: bool,
     pub cancel_requested: bool,
@@ -27,12 +64,12 @@ pub struct DurableOwnedThreeStoreCommitV1<ParentP: Send + Sync + 'static, Parent
 /// cross the request boundary together and can leave it only through one terminal handoff.
 pub(super) struct DurableOwnedMapCommitOperationV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub parent: std::mem::ManuallyDrop<Option<ArtifactStore<ParentP, ParentMutation>>>,
     pub drawing: std::mem::ManuallyDrop<Option<ArtifactStore<DrawingP, DrawingMutation>>>,
@@ -45,12 +82,12 @@ where
 /// to a request owner and cannot be replaced before its exact terminal handoff.
 pub struct DurableOwnedMapCommitHostV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub operation: std::mem::ManuallyDrop<Option<DurableOwnedMapCommitOperationV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>>>,
 }
@@ -58,12 +95,12 @@ where
 /// 🧳 Exact live owners returned after one retained Map publication reaches terminal emptiness.
 pub struct DurableOwnedMapCommitOwnersV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub parent: ArtifactStore<ParentP, ParentMutation>,
     pub drawing: ArtifactStore<DrawingP, DrawingMutation>,
@@ -75,12 +112,12 @@ where
 #[must_use = "the exact three Store owners must transfer into recovery or remain retained"]
 pub struct DurableOwnedMapRecoveryAdmissionV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub parent: std::mem::ManuallyDrop<Option<ArtifactStore<ParentP, ParentMutation>>>,
     pub drawing: std::mem::ManuallyDrop<Option<ArtifactStore<DrawingP, DrawingMutation>>>,
@@ -90,12 +127,12 @@ where
 /// ♻️ Exact three Store owners returned by committed recovery after terminal publication or an idempotent post-frontier match.
 pub struct DurableOwnedMapRecoveryOwnersV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub parent: ArtifactStore<ParentP, ParentMutation>,
     pub drawing: ArtifactStore<DrawingP, DrawingMutation>,
@@ -105,12 +142,12 @@ where
 /// 🚧 Committed recovery rejection preserves every Store owner for corrected retry or close.
 pub struct DurableOwnedMapRecoveryRejectedV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub error: DurableOwnedGroupDecisionError,
     pub parent: ArtifactStore<ParentP, ParentMutation>,
@@ -120,12 +157,12 @@ where
 
 pub struct DurableOwnedMapRecoveryOperationV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub parent: std::mem::ManuallyDrop<Option<ArtifactStore<ParentP, ParentMutation>>>,
     pub drawing: std::mem::ManuallyDrop<Option<ArtifactStore<DrawingP, DrawingMutation>>>,
@@ -136,12 +173,12 @@ where
 /// 🧭 Retained committed-recovery host; no journal sink exists because its opaque DB witness already proves the transaction committed.
 pub struct DurableOwnedMapRecoveryHostV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub operation: std::mem::ManuallyDrop<Option<DurableOwnedMapRecoveryOperationV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>>>,
 }
@@ -150,12 +187,12 @@ where
 #[expect(clippy::large_enum_variant, reason = "Recovery transfers the exact admitted operation or original store owners without allocating during handoff.")]
 pub enum DurableOwnedMapRecoveryStartV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     Apply(DurableOwnedMapRecoveryHostV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>),
     AlreadyApplied(DurableOwnedMapRecoveryOwnersV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>),
@@ -163,12 +200,12 @@ where
 
 impl<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation> DurableOwnedMapRecoveryAdmissionV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + Send + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + Send + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + Send + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub fn new(parent: ArtifactStore<ParentP, ParentMutation>, drawing: ArtifactStore<DrawingP, DrawingMutation>, value: ArtifactStore<ValueP, ValueMutation>) -> Self {
         Self { parent: std::mem::ManuallyDrop::new(Some(parent)), drawing: std::mem::ManuallyDrop::new(Some(drawing)), value: std::mem::ManuallyDrop::new(Some(value)) }
@@ -198,12 +235,12 @@ where
 
 impl<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation> Drop for DurableOwnedMapRecoveryAdmissionV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     fn drop(&mut self) {
         assert!(std::thread::panicking() || (self.parent.is_none() && self.drawing.is_none() && self.value.is_none()), "committed recovery admission reached Drop before exact DB witness transfer");
@@ -213,17 +250,20 @@ where
 /// 🧳 Exact owners returned after a pre-journal rejection or cancellation reaches terminal emptiness.
 pub struct DurableOwnedThreeStoreMapAssemblyOwnersV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub parent: ArtifactStore<ParentP, ParentMutation>,
     pub drawing: ArtifactStore<DrawingP, DrawingMutation>,
     pub value: ArtifactStore<ValueP, ValueMutation>,
     pub sink: Box<dyn DurableOwnedGroupJournalSinkV1>,
+    pub parent_actor: Option<semio_framework_value::SharedUtf8>,
+    pub drawing_actor: Option<semio_framework_value::SharedUtf8>,
+    pub value_actor: Option<semio_framework_value::SharedUtf8>,
     pub parent_mutation: Option<ParentMutation>,
     pub drawing_mutation: Option<DrawingMutation>,
     pub value_mutation: Option<ValueMutation>,
@@ -233,12 +273,12 @@ where
 /// 🏗️ Store-owned fixed-three admission and preparation owner. It never publishes an individual member.
 pub struct DurableOwnedThreeStoreMapAssemblyV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub parent: std::mem::ManuallyDrop<Option<ArtifactStore<ParentP, ParentMutation>>>,
     pub drawing: std::mem::ManuallyDrop<Option<ArtifactStore<DrawingP, DrawingMutation>>>,
@@ -256,6 +296,16 @@ where
     pub host: std::mem::ManuallyDrop<Option<DurableOwnedMapCommitHostV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>>>,
     pub sink: std::mem::ManuallyDrop<Option<Box<dyn DurableOwnedGroupJournalSinkV1>>>,
     pub phase: DurableOwnedThreeStoreMapAssemblyPhaseV1,
+    pub(super) transition_effect: semio_framework_value::native_decoding::NativeReceivingEffect<semio_framework_value::ValueError>,
+    pub(super) transition_failure: Option<semio_framework_value::native_decoding::NativeReceivingEffectFailure<semio_framework_value::ValueError>>,
+    pub(super) transition_refused: bool,
+    pub(super) prepared_birth_started: bool,
+    pub(super) issuer_capture_started: bool,
+    pub(super) mount_birth_demand: Option<semio_framework_value::RetirementDemand>,
+    pub(super) mount_birth_cancelled: bool,
+    pub(super) binding_turn: super::AssemblyEncodingTurn,
+    pub(super) binding_authority_turn: semio_os_store_engine_stage::lifted_durable_group::BindingAuthorityTurn,
+    pub(super) binding_retirement_member:u8,
     pub failure: Option<DurableOwnedThreeStoreMapAssemblyFailureV1>,
     pub parent_prepared: Option<DurableStorePreparedOwnerV1<ParentP, ParentMutation>>,
     pub drawing_prepared: Option<DurableStorePreparedOwnerV1<DrawingP, DrawingMutation>>,

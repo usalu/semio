@@ -224,6 +224,7 @@ pub fn puzzle2d_engagement(envelope: &Puzzle2dScene, host: &BoardHost, pane: &st
         status: Some(vec![WindowEngagementStatus { id: "puzzle2d-board-status".into(), text: format!("{node_count} {} · {edge_count} {} · {} {lod}", labels.nodes.as_str(), labels.edges.as_str(), labels.lod.as_str()) }]),
         options: None,
         possible_engagements: None,
+        requested_utility: None,
     }
 }
 //#endregion 🔖️Engagement

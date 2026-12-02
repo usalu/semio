@@ -285,11 +285,29 @@
     ],
     "rig": {
       "kind": "anatomical",
-      "root": "pelvis",
+      "root": "scooter-travel",
       "bones": [
         {
-          "id": "pelvis",
+          "id": "scooter-travel",
           "parent": null,
+          "title": {
+            "en": "Scooter travel along the path",
+            "de": "Rollerfahrt entlang des Weges"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "lengthM": 0,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 0,
+            "minM": 0,
+            "maxM": 4
+          }
+        },
+        {
+          "id": "pelvis",
+          "parent": "scooter-travel",
           "title": {
             "en": "Pelvis",
             "de": "Becken"
@@ -41250,8 +41268,8 @@
           "de": "Gleiten bis zum Stillstand"
         },
         "description": {
-          "en": "The child glides, shifts the weight back and presses the right foot on the rear fender to brake; the treadmill frame keeps the scooter in place while the wheels keep turning.",
-          "de": "Das Kind gleitet, verlagert das Gewicht nach hinten und drückt zum Bremsen den rechten Fuß auf das Schutzblech; der Laufbandrahmen hält den Roller an Ort und Stelle, während die Räder weiterlaufen."
+          "en": "The scooter rolls forward at the speed of the preceding kick cycle. The child moves the right foot onto the rear fender at 1 s and applies the brake at 2.2 s. Both tyres slow together and come to rest at 4 s.",
+          "de": "Der Roller fährt mit der Geschwindigkeit des vorangehenden Abstoßzyklus weiter. Nach 1 s setzt das Kind den rechten Fuß auf das hintere Schutzblech und bremst ab 2,2 s. Beide Räder werden langsamer und stehen nach 4 s still."
         },
         "durationS": 4,
         "fps": 30,
@@ -41261,25 +41279,80 @@
           {
             "t": 0,
             "pose": "gliding",
-            "ease": "smooth"
+            "ease": "linear",
+            "bones": {
+              "scooter-travel": {
+                "dx": 0
+              },
+              "wheel-rear": {
+                "angleDeg": 0
+              },
+              "wheel-front": {
+                "angleDeg": 0
+              }
+            }
           },
           {
             "t": 1,
             "pose": "gliding",
-            "ease": "smooth"
+            "ease": "linear",
+            "bones": {
+              "scooter-travel": {
+                "dx": 1.035297579023909
+              },
+              "wheel-rear": {
+                "angleDeg": -818.1818181818181
+              },
+              "wheel-front": {
+                "angleDeg": -818.1818181818181
+              }
+            }
           },
           {
             "t": 2.2,
             "pose": "braking",
-            "ease": "smooth"
+            "ease": "out",
+            "bones": {
+              "scooter-travel": {
+                "dx": 2.2776546738526
+              },
+              "wheel-rear": {
+                "angleDeg": -1800.0000000000002
+              },
+              "wheel-front": {
+                "angleDeg": -1800.0000000000002
+              }
+            }
           },
           {
             "t": 4,
             "pose": "braking",
-            "ease": "smooth"
+            "ease": "out",
+            "bones": {
+              "scooter-travel": {
+                "dx": 3.2094224949741177
+              },
+              "wheel-rear": {
+                "angleDeg": -2536.363636363636
+              },
+              "wheel-front": {
+                "angleDeg": -2536.363636363636
+              }
+            }
           }
         ],
-        "contacts": [],
+        "contacts": [
+          {
+            "anchor": "wheel-rear-contact",
+            "fromS": 0,
+            "toS": 4
+          },
+          {
+            "anchor": "wheel-front-contact",
+            "fromS": 0,
+            "toS": 4
+          }
+        ],
         "phases": [
           {
             "id": "glide",

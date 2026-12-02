@@ -120,14 +120,21 @@ fn original_owner(law:&Value)->(Box<dyn ArtifactStoreOneItemPreparation<Document
     (owner,root,mutations,snapshots)
 }
 
-fn close_exact<S:'static,M:'static>(owner:&mut Box<dyn ArtifactStoreOneItemPreparation<S,M>>,maximum:usize){
+fn close_exact<S:'static,M:'static>(owner:&mut Box<dyn ArtifactStoreOneItemPreparation<S,M>>,receiver:&mut Receiver,maximum:usize){
     owner.begin_close();
     let mut last=None;
     for _ in 0..maximum{
         if owner.terminal_is_empty(){return;}
         let copy=owner.next_close_copy_byte_demand().unwrap();
-        let grant=ArtifactStoreOneItemGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_close_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_close_release_byte_demand().unwrap(),maximum_depth:owner.next_close_depth_demand().unwrap()};
-        match effect::settled(effect::with_effect(grant.retained_grant(),effect::CPU,|effect|owner.close_step(effect)).0).result{Ok(step)=>{last=Some((grant,step.progress()));assert!(step.progress().fits(grant.retained_grant()));},Err(error)=>{assert_eq!(error.primary().or(error.work_refusal()).map(|cause|cause.kind),Some(ValueRefusalKind::OwnershipLimit));assert!(error.retained_progress().fits(grant.retained_grant()));}}
+        let ordinary=RetirementDemand{copy_bytes:copy,capacity_bytes:owner.next_close_capacity_byte_demand(copy).unwrap(),release_bytes:owner.next_close_release_byte_demand().unwrap(),depth:owner.next_close_depth_demand().unwrap()};
+        let demand=if owner.has_pending_receiving_recovery(){owner.pending_receiving_demand().unwrap_or(ordinary)}else{ordinary};
+        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};
+        let result=if owner.has_pending_receiving_recovery(){
+            receiver.recover(grant,demand,|original|owner.finish_receiving_recovery(grant.maximum_copy_bytes,original))
+        }else{
+            receiver.retire(grant,|effect,control|match control.with_original_close(|original|Ok::<_,ValueError>(owner.close_original_step(original,effect))){Ok(poll)=>poll,Err(error)=>semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0})})
+        };
+        match result{Ok(step)=>{last=Some((grant,step.progress()));assert!(step.progress().fits(grant));},Err(error)=>{assert_eq!(error.kind,ValueRefusalKind::OwnershipLimit,"unexpected original close failure at grant {grant:?}: {error:?}");assert!(error.retained_progress().fits(grant));}}
     }
     panic!("original mutation source retained owners past exact close budget: {last:?}, checkpoint {:?}",owner.checkpoint());
 }
@@ -158,7 +165,7 @@ fn paged_original_cold_refusal_reports_actual_work_and_resets_on_denial_and_canc
     let denied=ArtifactStoreOneItemGrant{maximum_items:0,..grant};
     assert!(matches!(receiver.run(grant.retained_grant(),|control|owner.advance(grant.maximum_copy_bytes,denied,control)).unwrap(),ArtifactStoreOneItemPreparationStep::Blocked));assert_eq!(owner.last_turn_work(),law["expected"]["deniedWork"].as_u64().unwrap());
     owner.cancel();assert!(matches!(receiver.run(grant.retained_grant(),|control|owner.advance(grant.maximum_copy_bytes,grant,control)).unwrap(),ArtifactStoreOneItemPreparationStep::Blocked));assert_eq!(owner.last_turn_work(),law["expected"]["cancelledWork"].as_u64().unwrap());
-    close_exact(&mut owner,law["maximumTurns"].as_u64().unwrap() as usize);drop(owner);receiver.finish();
+    close_exact(&mut owner,&mut receiver,law["maximumTurns"].as_u64().unwrap() as usize);drop(owner);receiver.finish();
     drain_root(root);drain_fixture(semio_framework_value::FactoryAuthority::new(mutations));drain_fixture(semio_framework_value::FactoryAuthority::new(snapshots));
 }
 
@@ -187,7 +194,7 @@ fn cold_publication_semantics_preserve_diagnostics_and_refuse_before_inverse_and
             let(mut retirement,_)=prepared.admit_retirement(Arc::clone(&mutations),Arc::clone(&snapshots),grant.retained_grant()).unwrap_or_else(|_|panic!("cold diagnostic candidate retirement"));
             for _ in 0..maximum{if retirement.terminal_is_empty(){break;}effect::settle(grant.retained_grant(),|e|retirement.close_step(grant.maximum_copy_bytes,e)).result.unwrap();}assert!(retirement.terminal_is_empty());
         }
-        close_exact(&mut owner,maximum);drop(owner);receiver.finish();
+        close_exact(&mut owner,&mut receiver,maximum);drop(owner);receiver.finish();
         assert_eq!(serde_json::to_value(root.as_ref()).unwrap(),scope["base"]);drain_root(root);drain_fixture(semio_framework_value::FactoryAuthority::new(mutations));drain_fixture(semio_framework_value::FactoryAuthority::new(snapshots));
         assert_eq!(applied,case["applied"].as_bool().unwrap());assert_eq!(refused,!applied);
         assert_eq!(calls,(1,case["inverseCalls"].as_u64().unwrap() as usize,case["applyCalls"].as_u64().unwrap() as usize,1));
@@ -211,7 +218,7 @@ fn paged_original_mutation_sources_keep_genuine_refs_and_exact_issuer_through_al
             let(result,heap)=receiver.run(policy(&law).retained_grant(),|control|Ok::<_,ValueError>(observe(||owner.advance(policy(&law).maximum_copy_bytes,ArtifactStoreOneItemGrant{maximum_items:0,..policy(&law)},control)))).unwrap();
             assert!(matches!(result.unwrap(),ArtifactStoreOneItemPreparationStep::Blocked));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(EDIT_CALLS.get(),calls);
             assert_eq!(owner.last_turn_work(),law["expected"]["deniedWork"].as_u64().unwrap());
-            match receiver.run(policy(&law).retained_grant(),|control|{let before=control.actual_work();let result=owner.advance(policy(&law).maximum_copy_bytes,policy(&law),control);assert_eq!(u128::from(owner.last_turn_work())>=control.actual_work()-before,law["expected"]["reportedWorkCoversNative"].as_bool().unwrap());assert!(owner.last_turn_work()>0,"funded original preparation at {:?}: {result:?}",owner.checkpoint());result}){
+            match receiver.run(policy(&law).retained_grant(),|control|{let before=control.actual_work();let result=owner.advance(policy(&law).maximum_copy_bytes,policy(&law),control);assert_eq!(u128::from(owner.last_turn_work())>=control.actual_work()-before,law["expected"]["reportedWorkCoversNative"].as_bool().unwrap(),"checkpoint {:?}, reported {}, native {}",owner.checkpoint(),owner.last_turn_work(),control.actual_work()-before);assert!(owner.last_turn_work()>0,"funded original preparation at {:?}: {result:?}",owner.checkpoint());result}){
                 Ok(ArtifactStoreOneItemPreparationStep::Prepared(..))=>{prepared=owner.take_prepared();break;}
                 Ok(ArtifactStoreOneItemPreparationStep::Progress(_,receipt))=>assert!(receipt.fits(policy(&law).retained_grant())),
                 Ok(ArtifactStoreOneItemPreparationStep::Blocked)=>panic!("funded original source action stalled"),
@@ -220,21 +227,41 @@ fn paged_original_mutation_sources_keep_genuine_refs_and_exact_issuer_through_al
         }
         assert_eq!(refused,row["refuseEdit"].as_bool().unwrap());assert_eq!(serde_json::to_value(root.as_ref()).unwrap(),law["base"]);
         if let Some(prepared)=prepared{
-            POST.set(Arc::as_ptr(prepared.post_snapshot()) as usize);assert_eq!(serde_json::to_value(prepared.post_snapshot().as_ref()).unwrap(),law["base"]);
+            POST.set(0);assert_eq!(serde_json::to_value(prepared.post_snapshot().as_ref()).unwrap(),law["base"]);
             let(mut ticket,receipt)=prepared.admit_retirement(Arc::clone(&mutations),Arc::clone(&snapshots),policy(&law).retained_grant()).unwrap_or_else(|_|panic!("exact source candidate retirement"));assert!(receipt.fits(policy(&law).retained_grant()));
-            for _ in 0..maximum{if ticket.terminal_is_empty(){break;}let copy=ticket.next_copy_byte_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:ticket.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:ticket.next_release_byte_demand().unwrap(),maximum_depth:ticket.next_depth_demand().unwrap()};assert!(effect::settle(grant,|e|ticket.close_step(grant.maximum_copy_bytes,e)).result.unwrap().progress().fits(grant));}assert!(ticket.terminal_is_empty());
+            let mut slot=Some(ticket);
+            for _ in 0..maximum{if slot.is_none(){break;}let demand=semio_framework_value::factory_ticket_demands(slot.as_ref().unwrap(),policy(&law).maximum_copy_bytes).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};let step=receiver.retire(grant,|effect,control|semio_framework_value::close_factory_ticket_controlled(&mut slot,grant.maximum_copy_bytes,effect,control)).unwrap();assert!(step.progress().fits(grant));}assert!(slot.is_none());
         }
-        close_exact(&mut owner,maximum);assert_eq!(CALLS.get(),row["expectedMutationCalls"].as_u64().unwrap() as usize);assert_eq!(SNAPSHOT_CALLS.get(),row["expectedSnapshotCalls"].as_u64().unwrap() as usize);assert_eq!(observe(||drop(owner)).1.requested_bytes,0);receiver.finish();
+        close_exact(&mut owner,&mut receiver,maximum);assert_eq!(CALLS.get(),row["expectedMutationCalls"].as_u64().unwrap() as usize);assert_eq!(SNAPSHOT_CALLS.get(),row["expectedSnapshotCalls"].as_u64().unwrap() as usize);assert_eq!(observe(||drop(owner)).1.requested_bytes,0);receiver.finish();
         drain_root(root);drain_fixture(semio_framework_value::FactoryAuthority::new(mutations));drain_fixture(semio_framework_value::FactoryAuthority::new(snapshots));
     }
     for stop in law["cancelAt"].as_array().unwrap(){
         CALLS.set(0);SNAPSHOT_CALLS.set(0);EDIT_CALLS.set(0);REFUSE_EDIT.set(false);REFUSE_ISSUER.set(false);
         let(mut owner,root,mutations,snapshots)=original_owner(&law);let mut receiver=Receiver::new(policy(&law).retained_grant());
         for _ in 0..stop.as_u64().unwrap(){assert!(!matches!(receiver.run(policy(&law).retained_grant(),|control|owner.advance(policy(&law).maximum_copy_bytes,policy(&law),control)).unwrap(),ArtifactStoreOneItemPreparationStep::Prepared(..)));}
-        owner.cancel();assert!(matches!(receiver.run(policy(&law).retained_grant(),|control|owner.advance(policy(&law).maximum_copy_bytes,policy(&law),control)).unwrap(),ArtifactStoreOneItemPreparationStep::Blocked));assert_eq!(owner.last_turn_work(),law["expected"]["cancelledWork"].as_u64().unwrap());close_exact(&mut owner,maximum);assert_eq!(CALLS.get(),1);assert_eq!(serde_json::to_value(root.as_ref()).unwrap(),law["base"]);assert_eq!(observe(||drop(owner)).1.requested_bytes,0);receiver.finish();
+        owner.cancel();assert!(matches!(receiver.run(policy(&law).retained_grant(),|control|owner.advance(policy(&law).maximum_copy_bytes,policy(&law),control)).unwrap(),ArtifactStoreOneItemPreparationStep::Blocked));assert_eq!(owner.last_turn_work(),law["expected"]["cancelledWork"].as_u64().unwrap());close_exact(&mut owner,&mut receiver,maximum);assert_eq!(CALLS.get(),1);assert_eq!(serde_json::to_value(root.as_ref()).unwrap(),law["base"]);assert_eq!(observe(||drop(owner)).1.requested_bytes,0);receiver.finish();
         drain_root(root);drain_fixture(semio_framework_value::FactoryAuthority::new(mutations));drain_fixture(semio_framework_value::FactoryAuthority::new(snapshots));
     }
 }      
+#[test]
+fn paged_post_native_receiving_is_recovered_by_the_original_caller_on_cancel() {
+    let law = law(); let maximum = law["maximumTurns"].as_u64().unwrap() as usize;
+    CALLS.set(0); SNAPSHOT_CALLS.set(0); EDIT_CALLS.set(0); REFUSE_EDIT.set(false); REFUSE_ISSUER.set(false);
+    let (mut owner, root, mutations, snapshots) = original_owner(&law);
+    let mut receiver = Receiver::new(policy(&law).retained_grant());
+    let mut reached = false;
+    for _ in 0..maximum {
+        let step = receiver.run(policy(&law).retained_grant(), |control| owner.advance(policy(&law).maximum_copy_bytes, policy(&law), control)).unwrap();
+        if owner.has_pending_receiving_recovery() { reached = true; break; }
+        assert!(!matches!(step, ArtifactStoreOneItemPreparationStep::Prepared(..)), "native receiving frontier was never observed");
+    }
+    assert!(reached, "native receiving retains its original frame across turns");
+    owner.cancel(); close_exact(&mut owner, &mut receiver, maximum);
+    assert_eq!(serde_json::to_value(root.as_ref()).unwrap(), law["base"]);
+    assert_eq!(CALLS.get(), 1); assert_eq!(observe(|| drop(owner)).1.requested_bytes, 0); receiver.finish();
+    drain_root(root); drain_fixture(semio_framework_value::FactoryAuthority::new(mutations)); drain_fixture(semio_framework_value::FactoryAuthority::new(snapshots));
+}
+
 #[test]
 fn paged_failed_seal_keeps_actual_returned_edit_post_and_exact_issuer_pair_until_funded_close(){
     use semio_os_store_one_item_batch::paged_one_item::test_support::{retain_seal_returns,returned_edit_demands,close_returned_edit,returned_post_demands,close_returned_post};

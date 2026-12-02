@@ -11,10 +11,14 @@ async fn published_load(app: &mut super::unit_tests::context::DrawingAppFixture,
     let meta = semio_plugin::ActionMeta { instance_id: instance, ..artifact_laws::meta("fixture") };
     let policy = MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
     let mut identity = artifact_laws::fixture_identity();
-    let result = artifact_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, policy, &mut identity, app.1.cx()).await.expect("example dispatch");
+    artifact_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, policy, &mut identity, app.1.cx()).await.expect("example dispatch");
     let settled = artifact_laws::settle_registered_typed_operation(&mut app.0, instance, policy, &mut identity, app.1.cx()).await.expect("example settlement");
-    let mut loads = result.requested_effects.into_iter().chain(settled.effects).filter_map(|effect| match effect {
-        semio_plugin::kernel::Effect::LoadDocument { pack, spr } => Some((pack, spr)),
+    let mut loads = settled.effects.into_iter().filter_map(|effect| match effect {
+        semio_plugin::kernel::Effect::LoadOperationDocument { pack, spr, origin } => {
+            let operation = origin.operation.parse::<u64>().expect("load operation identity");
+            assert!(settled.completion_operations.contains(&operation), "load belongs to a completed operation");
+            Some((pack, spr))
+        }
         _ => None,
     });
     let loaded = loads.next().expect("load");
@@ -33,7 +37,7 @@ async fn settle_archive(app: &mut super::unit_tests::context::DrawingAppFixture,
         rounds += 1;
         artifact_laws::fixture_renew_turn(app.1.cx(), artifact_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("archive fixture turn");
         let polled = PluginApp::poll_document_archive_load(&mut app.0, operation, &mut identity, app.1.cx()).await.expect("archive status");
-        if polled.completed != last { eprintln!("[DEBUG] {rounds} {}", polled.completed); last = polled.completed; }
+        if polled.completed != last { eprintln!("{rounds} {}", polled.completed); last = polled.completed; }
         if matches!(polled.state, protocol::DocumentArchiveLoadState::Ready | protocol::DocumentArchiveLoadState::Cancelled | protocol::DocumentArchiveLoadState::Fault) {
             status = Some(polled);
             break;
@@ -43,7 +47,7 @@ async fn settle_archive(app: &mut super::unit_tests::context::DrawingAppFixture,
     }
     let status = status.expect("archive load reaches a terminal state");
     PluginApp::acknowledge_document_archive_load(&mut app.0, operation).expect("archive acknowledgement");
-    eprintln!("[DEBUG] rounds {rounds}");
+    eprintln!("rounds {rounds}");
     (status, rounds)
 }
 

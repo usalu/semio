@@ -2,6 +2,13 @@ import { fileURLToPath } from "node:url";
 import { runPolicyExit } from "../🏃️runner/🟦️.ts";
 import { createScriptProcessEnvelope, readScriptPolicy, receiveScriptProcessInvocation, runScriptMain, SCRIPT_PROCESS_INVOCATION_ENV, type ScriptInvocation, ScriptRouter, withScriptProcessEnvelope } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { retryOnConcurrentEditV1 } from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {runWithStaleReexecV1} from "../../🏗️build/🧷️format-stamps/🔄️reexec/🟨️.mjs";
+
+/** ♻️ Restarts a direct root command only after its invocation and capacity scope have retired. */
+export function runRootCommandWithRestartV1(run:()=>Promise<void>,options:Omit<NonNullable<Parameters<typeof runWithStaleReexecV1>[1]>,"outermost">={}){
+  const environment=options.environment??process.env;
+  return runWithStaleReexecV1(run,{...options,environment,outermost:environment[SCRIPT_PROCESS_INVOCATION_ENV]===undefined});
+}
 
 /** 🚪️When argv contains `policy`, runs this bundle's policy lint and exits. */
 export async function dispatchPolicyArgv(segments: string[], scriptUrl: string): Promise<boolean> {

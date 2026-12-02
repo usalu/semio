@@ -20,14 +20,27 @@ export const { chromium } = require("playwright") as typeof import("playwright")
 await mkdir(out, { recursive: true });
 
 export type Verdict = { step: string; pass: boolean; evidence: Record<string, unknown> };
-export const verdicts: Verdict[] = [];
-export const BAD = /^http (4|5)\d\d: |^requestfailed: |program load failed cad|plugin\.descriptor-invalid|ui\.fixed-capacity|program module unavailable cad|Plugin Recovery/u;
+const verdicts: Verdict[] = [];
+
+/** 📣️ Publishes the verdict as soon as its step finishes, before later scenarios run. */
+function recordVerdict(verdict: Verdict) {
+  verdicts.push(verdict);
+  console.log(`${verdict.pass ? "PASS" : "FAIL"} ${verdict.step}`);
+  if (!verdict.pass) console.error(JSON.stringify(verdict.evidence).slice(0, 1800));
+}
+export const BAD = /^http (4|5)\d\d: |^requestfailed: |program load failed cad|plugin\.descriptor-invalid|ui\.fixed-capacity|program module unavailable cad|Plugin Recovery|shell\.documentTransfer\.import-failed/u;
 export const DEBUG = /\[DEBUG\]/u;
 
 /** 🪟️ One browser session in one locale with console-fault recording and per-step verdicts. */
 export async function session(browser: Browser, language: "en" | "de") {
   const context = await browser.newContext({ locale: language === "en" ? "en-US" : "de-DE", viewport: { width: 1800, height: 1100 } });
+  const diagnoseArchive = process.env.CAD_ARCHIVE_DIAGNOSTICS === "1";
+  if (diagnoseArchive) await context.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
   const page = await context.newPage();
+  if (diagnoseArchive) page.on("console", message => {
+    const value = message.text();
+    if (/document load stalled|worker quarantine at plugin_runtime_live_cleanup|maintenance stage=14 elapsed|live cleanup continuation/u.test(value)) console.log("[cad-archive-diagnostic]", value);
+  });
   const faults: string[] = [];
   page.on("pageerror", error => faults.push(`pageerror: ${error.message}`.slice(0, 400)));
   page.on("response", response => { if (response.status() >= 400) faults.push(`http ${response.status()}: ${decodeURIComponent(response.url())}`.slice(0, 400)); });
@@ -48,9 +61,11 @@ export async function session(browser: Browser, language: "en" | "de") {
     catch (error) { verdict = { step: `${language}: ${name}`, pass: false, evidence: { error: String(error).slice(0, 1200) } }; }
     const fresh = faults.slice(before);
     if (fresh.some(line => BAD.test(line))) verdict.pass = false;
-    verdict.evidence.faults = fresh.slice(0, 6);
+    verdict.evidence.faults = [...fresh.filter(line => BAD.test(line)), ...fresh.filter(line => !BAD.test(line))].slice(0, 6);
+    const seen = await page.evaluate(() => (window as unknown as { __notices?: Record<string, string> }).__notices ?? {}).catch(() => ({}));
+    if (Object.keys(seen).length > 0) verdict.evidence.notices = seen;
     await shot(`${verdicts.length}`).catch(() => undefined);
-    verdicts.push(verdict);
+    recordVerdict(verdict);
   };
   return { context, page, faults, shot, body, settle, eventually, step };
 }
@@ -69,16 +84,57 @@ export async function recordNotices(page: Page) {
 /** 📣️ The notices recorded by {@link recordNotices}, as `{ code: text }`. */
 export const noticesSeen = (page: Page) => page.evaluate(() => ({ ...(window as unknown as { __notices?: Record<string, string> }).__notices }));
 
+type ArchiveLoadRecord = {
+  members: number;
+  parentBytes: number;
+  phase?: { operation: number; state: string; completed: number; total: number };
+  terminal?: { operation: number; state: string; completed: number; total: number; elapsedMs: number };
+};
+
+/** 🧾️ Captures the archive reply before the channel acknowledges it and the shell clears the progress UI. */
+export async function observeArchiveLoads(page: Page) {
+  const moduleSuffix = "/🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts";
+  await page.route(url => decodeURIComponent(url.pathname).endsWith(moduleSuffix), async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    if (!response.ok() || !source.includes("export class AppChannelClient")) {
+      await route.fulfill({ response });
+      return;
+    }
+    await route.fulfill({ response, body: source + `
+const observeLoad = AppChannelClient.prototype.loadDocumentArchive;
+AppChannelClient.prototype.loadDocumentArchive = function(archive, signal, progress) {
+  const load = { members: archive.members.length, parentBytes: archive.parent_pack.length };
+  const started = performance.now();
+  (globalThis.__cadDocumentArchiveLoads ??= []).push(load);
+  return observeLoad.call(this, archive, signal, status => {
+    const sample = { operation: status.operation, state: status.state, completed: status.completed, total: status.total };
+    if (status.state === "pending" || status.state === "running") load.phase = sample;
+    else load.terminal = { ...sample, elapsedMs: performance.now() - started };
+    progress?.(status);
+  }).catch(error => {
+    const fault = error?.fault;
+    load.failure = { error: String(error), code: fault?.code, message: fault?.message, params: fault?.params };
+    console.error("[cad-archive-probe]", JSON.stringify(load.failure));
+    throw error;
+  });
+};
+` });
+  });
+}
+
+/** 🔎️ Reads the actual archive load replies captured by the browser host. */
+export const readArchiveLoads = (page: Page) => page.evaluate(() => (globalThis as typeof globalThis & { __cadDocumentArchiveLoads?: ArchiveLoadRecord[] }).__cadDocumentArchiveLoads ?? []);
+
 /** 🏁️ Runs one journey per requested language in a fresh browser, writes `<name>.json` of all verdicts and sets the exit code. */
 export async function runJourneys(name: string, journey: (browser: Browser, language: "en" | "de") => Promise<void>) {
   const browser = await chromium.launch();
   try {
-    for (const language of languages) await journey(browser, language as "en" | "de").catch(error => verdicts.push({ step: `${language}: journey`, pass: false, evidence: { error: String(error).slice(0, 1500) } }));
+    for (const language of languages) await journey(browser, language as "en" | "de").catch(error => recordVerdict({ step: `${language}: journey`, pass: false, evidence: { error: String(error).slice(0, 1500) } }));
   } finally {
     await browser.close();
     await writeFile(join(out, `${name}.json`), `${JSON.stringify(verdicts, null, 2)}\n`);
   }
-  for (const verdict of verdicts) console.log(`${verdict.pass ? "PASS" : "FAIL"} ${verdict.step}`);
   process.exitCode = verdicts.every(verdict => verdict.pass) ? 0 : 1;
 }
 
@@ -86,8 +142,8 @@ export async function runJourneys(name: string, journey: (browser: Browser, lang
 export const panelNames = { en: { artifact: "Artifact", catalogue: "Catalogue", inspection: "Inspection" }, de: { artifact: "Dokument", catalogue: "Katalog", inspection: "Inspektion" } } as const;
 
 export const names = {
-  en: { windows: ["Shape", "Building", "Energy", "Structure Classic"], addObject: "Add Object", duplicate: "Duplicate Object", delete: "Delete Object", importFile: "Import CAD File", utilities: "Utilities", dislocate: "Dislocate", move: "Move", actions: "Actions", action: "Action", loadRaw: "Import CAD File", exportDocument: "Export Document", saveCurrent: "Save Current", setExample: "Set Active Example", undo: "Undo", redo: "Redo", idle: "Idle", position: "Position", exampleForest: "Hexagonal Cut Concrete Forest Left" },
-  de: { windows: ["Form", "Gebäude", "Energie", "Tragwerk Klassisch"], addObject: "Objekt hinzufügen", duplicate: "Objekt duplizieren", delete: "Objekt löschen", importFile: "CAD-Datei importieren", utilities: "Werkzeuge", dislocate: "Versetzen", move: "Verschieben", actions: "Aktionen", action: "Aktion", loadRaw: "CAD-Datei importieren", exportDocument: "Dokument exportieren", saveCurrent: "Aktuelles speichern", setExample: "Aktives Beispiel festlegen", undo: "Rückgängig", redo: "Wiederholen", idle: "Bereit", position: "Position", exampleForest: "Sechseckig geschnittener Betonwald links" },
+  en: { windows: ["Shape", "Building", "Energy", "Structure Classic"], addObject: "Add Object", duplicate: "Duplicate Object", delete: "Delete Object", importFile: "Import CAD File", utilities: "Utilities", dislocate: "Dislocate", move: "Move", actions: "Actions", action: "Action", loadRaw: "Import CAD File", exportDocument: "Export Document", saveCurrent: "Save Current", setExample: "Set Active Example", undo: "Undo", redo: "Redo", idle: "Idle", position: "Position", buildingObjects: ["1 Slab", "10 Column"], placeWall: "Place Wall", exampleForest: "Hexagonal Cut Concrete Forest Left" },
+  de: { windows: ["Form", "Gebäude", "Energie", "Tragwerk Klassisch"], addObject: "Objekt hinzufügen", duplicate: "Objekt duplizieren", delete: "Objekt löschen", importFile: "CAD-Datei importieren", utilities: "Hilfsmittel", dislocate: "Versetzen", move: "Verschieben", actions: "Aktionen", action: "Aktion", loadRaw: "CAD-Datei importieren", exportDocument: "Dokument exportieren", saveCurrent: "Aktuelles speichern", setExample: "Aktives Beispiel festlegen", undo: "Rückgängig", redo: "Wiederholen", idle: "Bereit", position: "Position", buildingObjects: ["1 Platte", "10 Stütze"], placeWall: "Wand platzieren", exampleForest: "Sechseckig geschnittener Betonwald links" },
 } as const;
 
 /** ⏱️ First-load timings in ms measured from navigation: `readyMs` (ready beacon) and `loadedMs` (document replay finished). */
@@ -96,11 +152,12 @@ export const timings: Record<string, number> = {};
 /** 🚀️ Opens the host, waits for the ready beacon, dismisses the introduction and settles; returns the beacon. */
 export async function boot(s: Awaited<ReturnType<typeof session>>): Promise<string | null> {
   const started = Date.now();
-  await s.page.goto(url);
+  await s.page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
   const beacon = await awaitBeacon(s.page, Date.now() + 300_000);
   timings.readyMs = Date.now() - started;
   timings.started = started;
   await dismissIntroduction(s.page);
+  await recordNotices(s.page);
   await s.settle(3000);
   return beacon;
 }
@@ -157,26 +214,55 @@ export const cad = (page: Page) => ({
     if (await move.count() && (await move.getAttribute("aria-pressed")) === "false") await move.click();
     await page.waitForTimeout(600);
   },
-  /** 🎯️ Finds the cad.gumball handle by pixel difference: `before` and `after` are canvas screenshots with the utility off and on; the changed saturated pixels are the gumball, their centroid is the selection centre and the red (x axis) pixel farthest from it is the axis handle tip. Returns page coordinates. */
-  async findGumball(canvas: Locator, before: Buffer, after: Buffer) {
+  /** 🧱️ A named fixture object in the Artifact tree. */
+  buildingObject(label: string) {
+    return page.getByRole("treeitem").and(page.locator('[aria-level="1"]')).filter({ has: page.getByText(label, { exact: true }) }).first();
+  },
+  /** 🎯️ Drags a confirmed translation handle by 70 CSS pixels in the owning canvas. */
+  async dragGumball(windowName: string) {
+    const pane = page.getByRole("tabpanel", { name: windowName, exact: true });
+    const world = pane.locator("[data-gumball-hits]").first();
+    const canvas = world.locator("canvas").first();
+    await world.and(page.locator(':not([data-gumball-hits="[]"])')).waitFor({ state: "visible", timeout: 15_000 });
+    await world.hover();
     const box = await canvas.boundingBox();
-    if (!box) return null;
-    const found = await page.evaluate(async ([a, b]) => {
-      const load = (data: string) => new Promise<HTMLImageElement>(resolve => { const image = new Image(); image.onload = () => resolve(image); image.src = `data:image/png;base64,${data}`; });
-      const [one, two] = await Promise.all([load(a!), load(b!)]);
-      const w = one.width, h = one.height, draw = (image: HTMLImageElement) => { const surface = document.createElement("canvas"); surface.width = w; surface.height = h; const context = surface.getContext("2d")!; context.drawImage(image, 0, 0); return context.getImageData(0, 0, w, h).data; };
-      const p = draw(one), q = draw(two);
-      let sx = 0, sy = 0, count = 0, tip: [number, number, number] = [0, 0, 0];
-      const changed: [number, number, number, number, number][] = [];
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; const d = Math.abs(p[i]! - q[i]!) + Math.abs(p[i + 1]! - q[i + 1]!) + Math.abs(p[i + 2]! - q[i + 2]!); if (d > 90) { sx += x; sy += y; count++; changed.push([x, y, q[i]!, q[i + 1]!, q[i + 2]!]); } }
-      if (count < 20) return { count };
-      const cx = sx / count, cy = sy / count;
-      for (const [x, y, r, g, bl] of changed) if (r > 150 && g < 100 && bl < 100) { const dist = Math.hypot(x - cx, y - cy); if (dist > tip[2]) tip = [x, y, dist]; }
-      return { count, cx, cy, tip, w, h };
-    }, [before.toString("base64"), after.toString("base64")] as const);
-    if (!("cx" in found)) return { count: found.count };
-    const scale = box.width / found.w!;
-    return { count: found.count, centre: [box.x + found.cx! * scale, box.y + found.cy! * scale] as const, tip: found.tip![2] > 0 ? [box.x + found.tip![0] * scale, box.y + found.tip![1] * scale] as const : null };
+    assert.ok(box, "building canvas has no bounds");
+    const hits: { kind: string; sx: number; sy: number; ndcZ: number }[] = JSON.parse((await world.getAttribute("data-gumball-hits")) ?? "[]");
+    const origin = hits.find(hit => hit.kind === "origin");
+    assert.ok(origin && Math.abs(origin.ndcZ) <= 1, "gumball origin is outside the camera clip range");
+    const axes = hits.filter(hit => hit.kind.startsWith("move")).map(hit => {
+      const x = hit.sx - origin.sx, y = hit.sy - origin.sy;
+      return { kind: hit.kind, x, y, length: Math.hypot(x, y) };
+    });
+    const candidates = axes.filter(axis => axis.length > 10).sort((first, second) => second.length - first.length).flatMap(axis =>
+      [0.4, 0.55, 0.3, 0.62].map(fraction => ({ axis, x: box.x + origin.sx + axis.x * fraction, y: box.y + origin.sy + axis.y * fraction })),
+    );
+    let hit: (typeof candidates)[number] | undefined;
+    for (const candidate of candidates) {
+      await page.mouse.move(candidate.x, candidate.y);
+      if (await world.getAttribute("data-gumball-handle-hit") === candidate.axis.kind) {
+        hit = candidate;
+        break;
+      }
+    }
+    assert.ok(hit, `no translation handle accepted a pointer hit from ${origin.sx}, ${origin.sy} in ${JSON.stringify(box)}`);
+    const { axis, x, y } = hit;
+    await page.mouse.down();
+    try {
+      assert.equal(await world.getAttribute("data-gumball-drag-handle", { timeout: 2_000 }), axis.kind, `press at ${x}, ${y} did not reach ${axis.kind}`);
+      await page.mouse.move(x + 70 * axis.x / axis.length, y + 70 * axis.y / axis.length, { steps: 14 });
+    } finally {
+      await page.mouse.up();
+    }
+    assert.equal(await world.getAttribute("data-gumball-drag-handle", { timeout: 2_000 }), null, "gumball kept the handle after release");
+    return { axis: axis.kind, origin: [origin.sx, origin.sy] };
+  },
+  /** 📍 Reads the position of a selected object from the Inspection row. */
+  async selectedPosition(label: string) {
+    const row = page.getByRole("treeitem").filter({ has: page.getByText(label, { exact: true }) }).first();
+    const value = (await row.innerText({ timeout: 15_000 })).replace(/\s+/gu, " ");
+    assert.match(value, /-?\d[^,]*, -?\d[^,]*, -?\d/u);
+    return value;
   },
   /** ⌨️ Focuses the window's action line (the REPL command input, labelled Action) and returns it. */
   async focusActionInput(windowName: string, label: string) {
@@ -193,7 +279,7 @@ export const cad = (page: Page) => ({
   },
   async openPanel(name: string) {
     const tab = page.getByRole("button", { name, exact: true }).or(page.getByRole("tab", { name, exact: true })).first();
-    await tab.click({ timeout: 20_000 });
+    if (await tab.getAttribute("aria-pressed") !== "true" && await tab.getAttribute("aria-selected") !== "true") await tab.click({ timeout: 60_000 });
     await page.waitForTimeout(800);
   },
   async awaitDocumentLoaded(timeout = 240_000) {

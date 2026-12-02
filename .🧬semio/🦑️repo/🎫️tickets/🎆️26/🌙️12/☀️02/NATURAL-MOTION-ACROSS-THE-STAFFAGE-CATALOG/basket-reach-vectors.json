@@ -1,0 +1,43 @@
+{
+  "asset": "mobility-scooter-user",
+  "clip": "reach-into-basket",
+  "hold": [
+    2,
+    3.4
+  ],
+  "inside": {
+    "x": [
+      0.745,
+      0.935
+    ],
+    "y": [
+      0.465,
+      0.611
+    ],
+    "z": [
+      -0.15,
+      0.15
+    ]
+  },
+  "rimY": 0.625,
+  "wallToleranceM": 0.001,
+  "hand": "hand-r",
+  "grip": "grip-r",
+  "chassis": "chassis",
+  "rootShiftM": 0.0002,
+  "leftBrace": {
+    "anchor": "grip-l",
+    "x": [
+      0.251,
+      0.285
+    ],
+    "y": [
+      0.48,
+      0.526
+    ],
+    "z": [
+      0.095,
+      0.13
+    ]
+  }
+}

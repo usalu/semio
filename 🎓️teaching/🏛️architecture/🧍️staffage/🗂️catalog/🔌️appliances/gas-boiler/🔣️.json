@@ -2638,7 +2638,7 @@
           "de": "Der Kessel wird nach fünf Sekunden auf Heizen geschaltet: der Brenner zündet mit 14 kW, das Gehäuse erwärmt sich und das Abgas tritt aus; nach zehn Minuten schaltet der Brenner ab und der Kessel kühlt aus."
         },
         "durationS": 900,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -2648,9 +2648,39 @@
             "ease": "step"
           },
           {
+            "t": 4.35,
+            "pose": "off",
+            "ease": "smooth"
+          },
+          {
+            "t": 4.96,
+            "pose": "off",
+            "ease": "step",
+            "bones": {
+              "mode-knob": {
+                "angleDeg": 0
+              }
+            }
+          },
+          {
             "t": 5,
             "pose": "heating",
             "ease": "step"
+          },
+          {
+            "t": 604.35,
+            "pose": "heating",
+            "ease": "smooth"
+          },
+          {
+            "t": 604.96,
+            "pose": "heating",
+            "ease": "step",
+            "bones": {
+              "mode-knob": {
+                "angleDeg": 100
+              }
+            }
           },
           {
             "t": 605,
@@ -2792,7 +2822,7 @@
           "de": "Während der Kessel mit 14 kW heizt, schaltet ihn ein Warmwasserbedarf nach einer halben Minute auf seine vollen 20 kW; nach fünf weiteren Minuten kehrt er zum Heizen zurück und schaltet nach sieben Minuten aus."
         },
         "durationS": 480,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -2802,14 +2832,59 @@
             "ease": "step"
           },
           {
+            "t": 29.35,
+            "pose": "heating",
+            "ease": "smooth"
+          },
+          {
+            "t": 29.96,
+            "pose": "heating",
+            "ease": "step",
+            "bones": {
+              "mode-knob": {
+                "angleDeg": -90
+              }
+            }
+          },
+          {
             "t": 30,
             "pose": "hot-water",
             "ease": "step"
           },
           {
+            "t": 329.35,
+            "pose": "hot-water",
+            "ease": "smooth"
+          },
+          {
+            "t": 329.96,
+            "pose": "hot-water",
+            "ease": "step",
+            "bones": {
+              "mode-knob": {
+                "angleDeg": 0
+              }
+            }
+          },
+          {
             "t": 330,
             "pose": "heating",
             "ease": "step"
+          },
+          {
+            "t": 419.35,
+            "pose": "heating",
+            "ease": "smooth"
+          },
+          {
+            "t": 419.96,
+            "pose": "heating",
+            "ease": "step",
+            "bones": {
+              "mode-knob": {
+                "angleDeg": 100
+              }
+            }
           },
           {
             "t": 420,

@@ -123,7 +123,7 @@ fn replayed_report(owners: &mut time_travel::TimeTravelStoreState<TestSnapshot, 
         artifact_app_laws::fixture_renew_turn(cx,semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(),ceiling).expect("a renewed source retirement turn");
         match owners.run(document, time_travel::TimeTravelStoreCommand::CloseOriginalSources { grant: policy.close }, Some(cx)).expect("the replaced replay retires") {
             time_travel::TimeTravelStoreOutput::OriginalProgress(progress) if progress == Default::default() => break,
-            time_travel::TimeTravelStoreOutput::OriginalProgress(_) => {}
+            time_travel::TimeTravelStoreOutput::OriginalProgress(_) | time_travel::TimeTravelStoreOutput::OriginalReceivingProgress(_) => {}
             _ => panic!("the source retirement answered another output"),
         }
     }

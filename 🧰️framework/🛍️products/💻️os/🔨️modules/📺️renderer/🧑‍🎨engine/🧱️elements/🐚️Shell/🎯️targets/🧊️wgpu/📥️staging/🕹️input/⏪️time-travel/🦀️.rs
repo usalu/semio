@@ -14,6 +14,9 @@ pub const TIME_TRAVEL_BAND_STATUS_ID: &str = "shell.time-travel.status";
 /// no input takes focus.
 pub const TIME_TRAVEL_EDITOR_INPUTS_KEY: &str = "framework.history.editor.inputs";
 
+/// 📜️ The wheel distance that returns the History panel to its top, where the draft editor lives, when a long history left it windowed away; the retained scroll clamps it.
+pub const TIME_TRAVEL_EDITOR_REVEAL_SCROLL: f32 = 1.0e7;
+
 pub const TIME_TRAVEL_EDITOR_ACCEPT_KEY: &str = "framework.history.editor.accept";
 
 /// 🗝️ Whether a projected node key names `key`: the key itself, or a surface-qualified `<surface>/<key>`.
@@ -56,7 +59,14 @@ impl ShellInputState {
                 self.accessibility_focused_control_id = Some(TIME_TRAVEL_BAND_STATUS_ID.to_string());
                 true
             },
-            TimeTravelFocus::Editor => semio_renderer_wgpu_ui_engine_dump::chrome_ledger::visible_retained_accessibility_target(time_travel_editor_focus_node).is_some_and(|target| self.focus_retained_accessibility_target(&target, input, chrome)),
+            TimeTravelFocus::Editor => {
+                let focused = semio_renderer_wgpu_ui_engine_dump::chrome_ledger::visible_retained_accessibility_target(time_travel_editor_focus_node).is_some_and(|target| self.focus_retained_accessibility_target(&target, input, chrome));
+                if !focused {
+                    let modifiers = retained_event_modifiers(input);
+                    let _ = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(semio_ui_declaration::layout::FRAMEWORK_PANEL_TAB_HISTORY_ID, semio_ui_wgpu_events::UiEvent::Scroll { x: 1.0, y: 1.0, delta_x: 0.0, delta_y: -TIME_TRAVEL_EDITOR_REVEAL_SCROLL, modifiers }, input);
+                }
+                focused
+            }
         };
         if moved {
             history.time_travel_focus = None;

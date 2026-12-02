@@ -15,13 +15,15 @@ pub struct TableBuilder {
     actions_label: Option<crate::Label>,
     pub(super) window: Option<crate::TreeWindow>,
     column_window: Option<crate::TreeWindow>,
+    interaction_domain: Option<crate::UiText>,
+    granularity: Option<crate::UiText>,
 }
 
 /// 🏓️ A table named `label` whose header reads `columns`. Its accessible name defaults to `label`.
 pub fn table(label: crate::Label, columns: crate::UiFixedList<crate::Label>) -> TableBuilder {
     let mut base = NodeBase::stack(crate::Axis::Vertical);
     base.accessibility.label = Some(label.clone());
-    TableBuilder { base, label, columns, row_label: None, column_label: None, actions_label: None, window: None, column_window: None }
+    TableBuilder { base, label, columns, row_label: None, column_label: None, actions_label: None, window: None, column_window: None, interaction_domain: None, granularity: None }
 }
 
 impl TableBuilder {
@@ -42,6 +44,13 @@ impl TableBuilder {
     /// [`crate::TreeWindow`].
     pub fn window(mut self, window: crate::TreeWindow) -> Self {
         self.window = Some(window);
+        self
+    }
+
+    /// 🕹️ Makes every cell carrying a [`TableRowBuilder::cell_ids`] entry a pick target of the app-declared `domain` at `granularity`; the table's own `Activate` binding carries the `interactionSelect` verb.
+    pub fn interaction_domain(mut self, domain: crate::UiText, granularity: crate::UiText) -> Self {
+        self.interaction_domain = Some(domain);
+        self.granularity = Some(granularity);
         self
     }
 
@@ -74,6 +83,8 @@ impl From<TableBuilder> for BuiltNode {
                 actions_label: builder.actions_label,
                 window: builder.window,
                 column_window: builder.column_window,
+                interaction_domain: builder.interaction_domain,
+                granularity: builder.granularity,
             }),
         )
     }
@@ -86,11 +97,12 @@ pub struct TableRowBuilder {
     cells: crate::UiFixedList<crate::UiText>,
     pub(super) row_actions: crate::UiFixedList<crate::RowAction>,
     pub(super) target: Option<crate::RowTarget>,
+    cell_ids: crate::UiFixedList<crate::UiText>,
 }
 
 /// 📋️ A table row reading `cells`, positional to its table's columns.
 pub fn table_row(cells: crate::UiFixedList<crate::UiText>) -> TableRowBuilder {
-    TableRowBuilder { base: NodeBase::stack(crate::Axis::Horizontal), cells, row_actions: crate::UiFixedList::default(), target: None }
+    TableRowBuilder { base: NodeBase::stack(crate::Axis::Horizontal), cells, row_actions: crate::UiFixedList::default(), target: None, cell_ids: crate::UiFixedList::default() }
 }
 
 impl TableRowBuilder {
@@ -101,6 +113,12 @@ impl TableRowBuilder {
             Ok(()) => Ok(self),
             Err(row_action) => Err((self, row_action)),
         }
+    }
+
+    /// 🧭️ Names the pick id of each cell, positional to the row's cells.
+    pub fn cell_ids(mut self, cell_ids: crate::UiFixedList<crate::UiText>) -> Self {
+        self.cell_ids = cell_ids;
+        self
     }
 
     /// 🎯️ Sets the ONE target every row action and the activation of this row fire on.
@@ -120,7 +138,7 @@ impl HasChildren for TableRowBuilder {}
 
 impl From<TableRowBuilder> for BuiltNode {
     fn from(builder: TableRowBuilder) -> Self {
-        assemble(builder.base, crate::Component::TableRow(crate::TableRowProps { cells: builder.cells, row_actions: builder.row_actions, target: builder.target }))
+        assemble(builder.base, crate::Component::TableRow(crate::TableRowProps { cells: builder.cells, row_actions: builder.row_actions, target: builder.target, cell_ids: builder.cell_ids }))
     }
 }
 //#endregion 📊️Table

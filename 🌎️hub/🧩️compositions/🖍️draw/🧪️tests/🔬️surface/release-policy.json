@@ -1,5 +1,16 @@
 {
   "version": 1,
+  "exportWorkUnitsPerStep": 512,
+  "itemVectors": [
+    { "phase": "preparation", "callerItems": 0, "grantedItems": 0 },
+    { "phase": "preparation", "callerItems": 63, "grantedItems": 63 },
+    { "phase": "preparation", "callerItems": 512, "grantedItems": 512 },
+    { "phase": "preparation", "callerItems": 575, "grantedItems": 575 },
+    { "phase": "preparation", "callerItems": 576, "grantedItems": 576 },
+    { "phase": "preparation", "callerItems": 577, "grantedItems": 576 },
+    { "phase": "maintenance", "callerItems": 576, "grantedItems": 64 },
+    { "phase": "close", "callerItems": 576, "grantedItems": 64 }
+  ],
   "vectors": [
     {
       "phase": "close",

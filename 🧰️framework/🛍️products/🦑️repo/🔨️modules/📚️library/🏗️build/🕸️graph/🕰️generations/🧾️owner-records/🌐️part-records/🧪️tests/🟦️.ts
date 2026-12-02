@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {canonicalJsonV1} from "../../../🧮️fact-codec/🟨️.mjs";
 import {ownerFactDigestsV1} from "../../📌️env-pins/🟨️.mjs";
-import {PART_RECORD_POLICY_V1 as P,assemblePartV1,createPartRecordStoreV1,makePartRecordV1,mergePartV1,partsOfEnvironmentV1,partsOfManifestV1,planPartV1,readPartRecordV1,renderPartRecordMessageV1,sliceDigestV1} from "../🟨️.mjs";
+import {PART_RECORD_POLICY_V1 as P,assemblePartV1,createPartRecordStoreV1,makePartRecordV1,mergePartV1,partsOfEnvironmentV1,partsOfManifestV1,planPartV1,publishPartsOfManifestV1,retainedPartsV1,readPartRecordV1,renderPartRecordMessageV1,sliceDigestV1} from "../🟨️.mjs";
 
 const ORACLE=fileURLToPath(new URL("./🐍️oracle/🐍️.py",import.meta.url)),scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -79,4 +79,16 @@ test("the plan separates moved, kept and dropped contributors in code point orde
  expect(await partsOfEnvironmentV1({store,env:moved,manifest})).toMatchObject({complete:true,sealed:false,global:"g1",facts:"f1",frontier:"r1",membership:"m1"});
  expect(sliceDigestV1({b:1,a:2})).toBe(sha('{"a":2,"b":1}'));
  expect(renderPartRecordMessageV1("assembled",{part:"facts",environment:"abc",derived:1,total:3,kept:2},"en")).toContain("1 of 3");expect(renderPartRecordMessageV1("assembled",{part:"facts",environment:"abc",derived:1,total:3,kept:2},"de")).toContain("1 von 3");expect(()=>renderPartRecordMessageV1("assembled",{},"fr" as any)).toThrow();
+});
+
+test("the parts of an engine manifest are published once per environment, a changed part writes only itself and the retirement keeps what the newest records name",async()=>{
+ const port=memory(),store=createPartRecordStoreV1({fs:port.fs,root:"/parts"}),manifest={env:hex("e"),global:hex("1"),factIndex:hex("2"),frontier:hex("3"),membership:"m1"},facts={a:hex("1"),b:hex("2")};
+ expect(await publishPartsOfManifestV1({store,manifest,facts,by:"t"})).toEqual(["global","facts","frontier"]);
+ expect(await publishPartsOfManifestV1({store,manifest,facts,by:"t"})).toEqual([]);
+ expect(await publishPartsOfManifestV1({store,manifest:{...manifest,factIndex:hex("4")},facts:{...facts,b:hex("3")},by:"t"})).toEqual(["facts"]);
+ expect(await partsOfEnvironmentV1({store,env:hex("e"),manifest:{env:hex("d")}})).toMatchObject({complete:true,global:hex("1"),facts:hex("4"),frontier:hex("3"),membership:"m1"});
+ expect((await store.newest("facts",hex("e")))!.inputs).toEqual({a:hex("1"),b:hex("3")});
+ expect(await retainedPartsV1(store)).toEqual({fragments:[hex("1")],indexes:[hex("4")],frontiers:[hex("3")]});
+ expect(await publishPartsOfManifestV1({store,manifest:{...manifest,env:hex("f"),frontier:null},by:"t"})).toEqual(["global","facts"]);
+ expect(await retainedPartsV1(createPartRecordStoreV1({fs:memory().fs,root:"/none"}))).toEqual({fragments:[],indexes:[],frontiers:[]});
 });

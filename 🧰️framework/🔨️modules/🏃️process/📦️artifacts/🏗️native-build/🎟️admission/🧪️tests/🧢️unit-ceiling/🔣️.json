@@ -335,6 +335,15 @@
   },
   {
    "id": "listed-dwg-library-fits-again",
+   "carving": [
+    {
+     "crate": "semio_s_artifact_stdio_dwg_snapshot_objects",
+     "target": "wasm32-unknown-unknown",
+     "measuredMegabytes": 4894,
+     "budgetMegabytes": 5200,
+     "action": "split-families"
+    }
+   ],
    "observations": [
     {
      "key": "semio-s-artifact-stdio-dwg-snapshot-objects@semio_s_artifact_stdio_dwg_snapshot_objects|wasm32-unknown-unknown|prototype|lib",
@@ -580,7 +589,7 @@
    "command": "rustc --crate-type lib --crate-name"
   },
   {
-   "id": "listed-dwg-objects-other-target",
+   "id": "dwg-objects-other-target-is-unlisted",
    "command": "rustc --crate-name semio_s_artifact_stdio_dwg_snapshot_objects --crate-type lib --target wasm32-unknown-unknown /w/h.rs"
   },
   {

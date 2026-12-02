@@ -115,7 +115,35 @@ export function serializePerActor<T>(actorId: string, run: () => Promise<T>, lan
  * settle — passes none, so those may legitimately wait behind an input's follow-up but keep their
  * relative order. Absent everywhere ⇒ plain FIFO, byte-for-byte the pre-`order` behaviour. */
 export function serializeCommandIngressForActor<T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "UserVisible" | "Background" | "Maintenance" = "Interactive", order?: number): Promise<T> {
-  return serializePerActor(`command-ingress:${actorId}`, run, lane, order);
+  return serializePerActor(`command-ingress:${actorId}`, async () => {
+    ingressHolds.set(actorId, (ingressHolds.get(actorId) ?? 0) + 1);
+    try {
+      return await run();
+    } finally {
+      await drainIngressBoundaryRunsV1(actorId);
+      ingressHolds.set(actorId, (ingressHolds.get(actorId) ?? 1) - 1);
+    }
+  }, lane, order);
+}
+
+/** 🛑️ Calls that hold an actor's command-ingress lane right now. */
+const ingressHolds = new Map<string, number>();
+const ingressBoundaryRuns = new Map<string, (() => Promise<void>)[]>();
+
+/** 🚦️ Runs the calls admitted beside a lane holder, in arrival order, inside the lane that holder owns. A long holder (a draining settle, a command continuation, a job drive) calls this at its own step boundaries; the lane's own release calls it last, so no admitted call outlives its holder. */
+export async function drainIngressBoundaryRunsV1(actorId: string): Promise<void> {
+  const queue = ingressBoundaryRuns.get(actorId);
+  while (queue !== undefined && queue.length > 0) await queue.shift()!();
+}
+
+/** 🛑️ Admits a call beside the lane holder instead of behind it: the one way an operation's own cancellation reaches the guest while that operation keeps the lane draining. `null` when nothing holds the lane, so the caller queues normally. */
+export function runBesideCommandIngressV1<T>(actorId: string, run: () => Promise<T>): Promise<T> | null {
+  if ((ingressHolds.get(actorId) ?? 0) === 0) return null;
+  return new Promise<T>((resolve, reject) => {
+    const queue = ingressBoundaryRuns.get(actorId) ?? [];
+    ingressBoundaryRuns.set(actorId, queue);
+    queue.push(() => run().then(resolve, reject).then(() => undefined));
+  });
 }
 
 /** 🚏️ How many calls wait behind the one running on an actor's command-ingress lane. A long draining settle reads it to hand the lane back. */

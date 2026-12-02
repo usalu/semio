@@ -24,6 +24,7 @@ pub(super) fn layout_window_engagement(config: &LayoutWindowConfig, transient: &
             WindowEngagementPossible { id: "layout.eng.undo".into(), label: labels.undo.into(), detail: None, action: Some(ActionDescriptor { controller_id: LAYOUT_PLAY_APP_ID.into(), action: "undo".into(), args: None }) },
             WindowEngagementPossible { id: "layout.eng.redo".into(), label: labels.redo.into(), detail: None, action: Some(ActionDescriptor { controller_id: LAYOUT_PLAY_APP_ID.into(), action: "redo".into(), args: None }) },
         ]),
+        requested_utility: None,
     }
 }
 //#endregion 🔖️WindowEngagement

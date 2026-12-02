@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {journalCleanRowsV1,journalMembershipRecordsV1,linkIndexV1,readJournalAttestationV1,writeJournalAttestationV1,type JournalAttestationV1,type JournalFeedV1,type JournalRowV1} from "../🟦️.ts";
 import {buildGraphMembershipV1} from "../../../📁️workspace/🟦️.ts";
+import {createPackedRowListBuilderV1,createPackedRowStoreV1} from "../../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 
 type ChangeV1=readonly [string,0|1,string];
 const feedOf=(rows:readonly ChangeV1[]|"refuse",excluded:readonly string[]=[]):JournalFeedV1=>({
@@ -199,4 +200,16 @@ test("a vouched module resolution row still equals a fresh resolution after rand
     expect(bare.map(row=>quiet.clean(row))).toEqual(bare.map(row=>JSON.parse(row.path)[1]==="node:fs"));
     expect(rows.filter(row=>!bare.includes(row)).every(row=>quiet.clean(row))).toBe(true);
   }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a packed list of rows is judged exactly as the array of the same rows, and a row whose fact differs is never clean",async()=>{
+  const root=realRoot(["a","b"]),rows=rowsOf(root,{"a/x.ts":"lstat","a/y.ts":"exists","b/z.ts":"file","top.json":"stat","b/l.ts":"readdir"}),builder=createPackedRowListBuilderV1(createPackedRowStoreV1());
+  for(const row of rows)builder.push(row.kind,row.path,row.fact);
+  const list=builder.finish(),run=async(source:never)=>{
+    const store=memory({version:1,memo:"m",epoch:"e1",seq:3}),journal=await journalCleanRowsV1({feed:feedOf([["m",0,"b/z.ts"]]),root,read:store.read,write:store.write,insensitive:false},"m",source);
+    return {clean:rows.map(row=>journal.clean(row)),listed:[...list].map(row=>journal.clean(row as JournalRowV1)),differs:journal.clean({...rows[0]!,fact:"other"}),changed:journal.counts().changed};
+  };
+  const fromArray=await run(rows as never),fromList=await run(list as never);
+  expect(fromList.clean).toEqual(fromArray.clean);expect(fromList.listed).toEqual(fromArray.clean);
+  expect(fromArray.clean).toEqual([true,true,false,true,true]);expect(fromList.differs).toBe(false);expect(fromArray.differs).toBe(false);expect(fromList.changed).toBe(fromArray.changed);
 });

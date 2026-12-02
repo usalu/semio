@@ -1,0 +1,11 @@
+{
+  "evidence": [
+    {"name": "m07 above the host cap", "lines": ["The plan cannot continue: the slice load measured 8328 MB but the host capacity broker can give it at most 6262 MB (above the host cap), and a load that is already minimal cannot be cut smaller; free memory on this machine or run it where more memory is available, then try again."]},
+    {"name": "m08 broker short", "lines": ["The plan cannot continue: the slice load measured 2473 MB but the host capacity broker can give it at most 2132 MB (granted 2129 MB), and a load that is already minimal cannot be cut smaller; free memory"]},
+    {"name": "m10 nested inside unfundable", "lines": ["The plan cannot continue: the slice load measured 5157 MB but the host capacity broker can give it at most 4446 MB (graph-plan needs at least 4485 MB, but the enclosing grant build holds 4446 MB and only 4446 MB are free inside it. A nested command is charged to the grant), and a load that is already minimal cannot be cut smaller"]},
+    {"name": "m03 nested grant", "lines": ["Error: graph-plan needs at least 2048 MB, but the enclosing grant build holds 1638 MB and only 1638 MB are free inside it. A nested command is charged to the grant it runs in and never queues at the machine behind it."]},
+    {"name": "m07 nested command grant", "lines": ["\u001b[31mError: graph-plan needs at least 2048 MB, but the enclosing grant command holds 768 MB and only 768 MB are free inside it.\u001b[0m"]},
+    {"name": "m04 grew", "lines": ["Error [plan-grant]: Slice load grew past the memory it was granted"]},
+    {"name": "no memory fault", "lines": ["Error: Closure proof descriptor changed", "stage failed with exit code 1"]}
+  ]
+}

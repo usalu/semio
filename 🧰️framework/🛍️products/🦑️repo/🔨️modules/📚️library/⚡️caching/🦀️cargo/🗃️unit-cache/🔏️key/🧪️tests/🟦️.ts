@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {admitFactsV1,buildKeyEnvironmentV1,expandRustcArgumentsV1,keyEnvironmentV1,laneNeutralV1,laneRestoreV1,normalizeRustcArgumentsV1,parseBuildDirectivesV1,parseDepInfoV1,parseRustcUnitV1,rustcBypassV1,sha256V1,unitKeyV1,UNIT_CACHE_POLICY_V1} from "../🟦️.ts";
+import {admitFactsV1,buildKeyEnvironmentV1,expandRustcArgumentsV1,keyEnvironmentV1,linkedUnitV1,laneNeutralV1,laneRestoreV1,normalizeRustcArgumentsV1,parseBuildDirectivesV1,parseDepInfoV1,parseRustcUnitV1,rustcBypassV1,sha256V1,unitKeyV1,UNIT_CACHE_POLICY_V1} from "../🟦️.ts";
 import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
 
@@ -51,6 +51,8 @@ test("the observed environment is selected, sorted and neutralised for compilati
  const answers=ask("environments",{rows:corpus.environments});
  for(const[index,environment]of corpus.environments.entries()){
   expect(keyEnvironmentV1(environment,corpus.laneRoot),JSON.stringify(environment)).toEqual(answers[index].key);
+  expect(keyEnvironmentV1(environment,corpus.laneRoot,false),"a unit the linker does not write has no SDK in its key: "+JSON.stringify(environment)).toEqual(answers[index].library);
+  expect(keyEnvironmentV1(environment,corpus.laneRoot,false).some(row=>row[0]==="SDKROOT")).toBe(false);
   expect(buildKeyEnvironmentV1(environment,corpus.laneRoot),JSON.stringify(environment)).toEqual(answers[index].build);
  }
  expect(buildKeyEnvironmentV1({NUM_JOBS:"8",CARGO_MAKEFLAGS:"j8",MAKEFLAGS:"j8"},undefined)).toEqual([]);
@@ -71,13 +73,12 @@ test("the unit key and the content hash equal hashlib over the compact JSON of t
  expect(new Set([unitKeyV1(first as never),...variants.map(row=>unitKeyV1(row as never))]).size).toBe(6);
 });
 
-test("the output-determinism contract and Cargo's unit identity are key inputs of a compilation, and of nothing else",()=>{
+test("the output-determinism contract is a key input of a compilation, and of nothing else; Cargo's unit identity is none",()=>{
  const unit={toolchain:"t",normalized:["--crate-name","a"],sourceSha256:"a".repeat(64),externs:[],environment:[]},run={...unit,sourceSha256:"run:"+"b".repeat(64)};
  const keyOf=(row:object)=>ask("keys",{rows:[row]})[0] as string;
  expect(unitKeyV1(unit)).toBe(keyOf(unit));
- expect(unitKeyV1({...unit,cargoIdentity:"-3c9971acb8b0a698"})).toBe(keyOf({...unit,cargoIdentity:"-3c9971acb8b0a698"}));
- expect(new Set([unitKeyV1(unit),unitKeyV1({...unit,cargoIdentity:"-3c9971acb8b0a698"}),unitKeyV1({...unit,cargoIdentity:"-4fe346c9fadf2a8a"})]).size).toBe(3);
- expect(unitKeyV1({...run,cargoIdentity:"-3c9971acb8b0a698"})).toBe(unitKeyV1(run));
+ expect(unitKeyV1({...unit,cargoIdentity:"-3c9971acb8b0a698"} as typeof unit),"Cargo's identity of the unit is no input").toBe(unitKeyV1(unit));
+ expect(unitKeyV1({...run,cargoIdentity:"-3c9971acb8b0a698"} as typeof run)).toBe(unitKeyV1(run));
  expect(unitKeyV1(run)).toBe(sha256V1(JSON.stringify([UNIT_CACHE_POLICY_V1.namespace,run.toolchain,run.normalized,run.sourceSha256,[],[]])));
  expect(unitKeyV1(unit)).not.toBe(sha256V1(JSON.stringify([UNIT_CACHE_POLICY_V1.namespace,unit.toolchain,unit.normalized,unit.sourceSha256,[],[]])));
 });
@@ -87,7 +88,7 @@ test("the key changes exactly when the version of the output-determinism contrac
  const under=(version:string)=>sha256V1(JSON.stringify([UNIT_CACHE_POLICY_V1.namespace,unit.toolchain,unit.normalized,unit.sourceSha256,[],[],["determinism",version]]));
  expect(unitKeyV1(unit)).toBe(under(contract.version));
  expect(under(String(Number(contract.version)+1))).not.toBe(unitKeyV1(unit));
- const pinned:Record<string,string>={"2":"dd945055956faeb7"};
+ const pinned:Record<string,string>={"2":"dd945055956faeb7","3":"f591b57be1f52cf5"};
  expect(sha256V1(JSON.stringify(contract.rules)).slice(0,16),"the rules of a contract changed without a new version: raise key.outputDeterminism.version in the schema and pin its rules here").toBe(pinned[contract.version]);
 });
 
@@ -100,4 +101,9 @@ test.skipIf(!posix)("broker facts follow the authored rules for primary, extra f
  const answers=ask("admit",{rows:corpus.admit});
  for(const[index,row]of corpus.admit.entries())expect(plain(admitFactsV1(row.args,row.environment,corpus.cwd)??null),JSON.stringify(row)).toEqual(answers[index]);
  expect(admitFactsV1(["-vV"],{},corpus.cwd)).toBeUndefined();
+});
+
+test("only a unit the platform linker writes has the SDK in its key",()=>{
+ const unit=(crateTypes:string[],emit:string[])=>({crateTypes,emit});
+ for(const [types,emit,expected] of [[["lib"],["dep-info","metadata","link"],false],[["rlib"],["link"],false],[["bin"],["link"],true],[[],["link"],true],[["proc-macro"],["link"],true],[["cdylib"],["link"],true],[["dylib"],["link"],true],[["staticlib"],["link"],false],[["bin"],["dep-info","metadata"],false],[["lib","bin"],["link"],true]] as const)expect(linkedUnitV1(unit([...types],[...emit])),JSON.stringify([types,emit])).toBe(expected);
 });

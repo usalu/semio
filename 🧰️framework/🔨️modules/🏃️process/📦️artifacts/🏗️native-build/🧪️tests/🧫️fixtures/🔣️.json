@@ -51,7 +51,7 @@
       "accepted": false,
       "compilerRuns": 1,
       "graphCaptures": 4,
-      "expectedFailure": "Cargo artifact build failed"
+      "expectedFailure": "Cargo process exited with status 19"
     },
     {
       "id": "nonzero after source edit",
@@ -329,7 +329,8 @@
   "captureProvenanceDeadline": {
     "initialMilliseconds": 30000,
     "remainingAfterValidation": 0,
-    "expectedError": "deadline",
+    "expectedReason": "maximum",
+    "expectedError": "law:storage (?:stopped: the maximum duration|gestoppt: die aus den deklarierten Kosten)",
     "expectedPublished": false,
     "expectedSignalAborted": false
   }

@@ -33,6 +33,10 @@ test("neutral derived producer roles preserve authored package constraints and s
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),validate=compile("PolicyRequest"),database=new Database(":memory:"),group=constraints.groups.repository;try{database.exec("create table constraints(package text primary key,level text,origin text)");for(const row of corpus.policyCases){expect(validate(row.request)).toBe(true);const plan=planCargoProfilePolicyV1(row.request,{kind:"repository",owner:"Cargo.toml"});expect(String(plan.role)).toBe(row.role);expect(String(plan.profile)).toBe(row.request.mode);expect(String(plan.target.optLevel)).toBe(row.optLevel);expect<unknown>(plan.target.debug).toBe(row.debug);if("lto" in row)expect<unknown>(plan.target.lto).toBe(row.lto);expect(plan.preserved).toEqual(schema.definitions.PolicyProtocol.const.preserved);expect(plan.requiresConsumedView).toBe(true);expect(compile("PolicyPlan")(plan)).toBe(true);expect(validateJsonSchemaSubset(schema.definitions.PolicyPlan,plan,schema)).toEqual([]);expect(Object.isFrozen(plan.packageOverrides)).toBe(true);database.exec("delete from constraints");if(row.request.mode==="prototype"){for(const item of group.native)database.query("insert or replace into constraints values(?,?,?)").run(item.package,item.optLevel,"native");if(row.role==="component"||row.role==="browser")for(const item of group.wasm)database.query("insert or replace into constraints values(?,?,?)").run(item.package,item.optLevel,"wasm");if(row.role==="browser")for(const name of browserPackages())database.query("insert or replace into constraints values(?,?,?)").run(name,"3","browser-canvas");}expect(JSON.stringify(plan.packageOverrides.map(value=>({package:value.package,level:value.optLevel,origin:value.origin})))).toBe(JSON.stringify(database.query("select package,level,origin from constraints order by package").all()));expect(plan.digest).toMatch(/^[0-9a-f]{64}$/u);const{digest,...content}=plan;expect(new Bun.CryptoHasher("sha256").update(JSON.stringify({protocol:schema.definitions.PolicyProtocol.const,content})).digest("hex")).toBe(digest);expect(planCargoProfilePolicyV1(row.request,{kind:"repository",owner:"Cargo.toml"}).digest).toBe(plan.digest);expect(planCargoProfilePolicyV1(row.request,{kind:"repository",owner:"🧰️framework/Cargo.toml"}).digest).not.toBe(plan.digest);}for(const row of corpus.policyRejected){expect(validate(row)).toBe(false);expect(()=>planCargoProfilePolicyV1(row,{kind:"repository",owner:"Cargo.toml"})).toThrow();}expect(()=>planCargoProfilePolicyV1(corpus.policyCases[0]!.request,{kind:"repository",owner:"Cargo.toml",text:corpus.policyManifest})).toThrow();}finally{database.close();}
 });
 
+test("PDF component vectors agree with SQLite's independent composition selection",async()=>{
+ const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),db=new Database(":memory:");try{for(const row of corpus.policyCases.filter(row=>row.name.includes("pdf"))){const request=row.request,allowed=schema.definitions.PolicyProtocol.const.leanCompositions[request.mode as "prototype"|"release"],oracle=db.query("select case when exists(select 1 from json_each(?1) c where not exists(select 1 from json_each(?2) a where a.value=c.value)) then 'thin' else 'off' end lto").get(JSON.stringify(request.compositions),JSON.stringify(allowed))as{lto:string};expect(oracle.lto,row.name).toBe(row.lto);expect(planCargoProfilePolicyV1(request,{kind:"repository",owner:"🌎️hub/Cargo.toml"}).target.lto,row.name).toBe(oracle.lto);}}finally{db.close();}
+});
+
 test("neutral current authored package rows remain complete across growing workspace owners",async()=>{
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts");for(const owner of["Cargo.toml","🧰️framework/Cargo.toml","🌎️hub/Cargo.toml"]){const group=constraints.groups[constraints.owners[owner as keyof typeof constraints.owners]as keyof typeof constraints.groups];for(const producer of["artifact","wasm-component"]){const request={version:1,mode:"prototype",target:producer==="artifact"?"aarch64-apple-darwin":"wasm32-wasip2",producer,operation:"build"},actual=planCargoProfilePolicyV1(request,{owner,kind:"repository"}),expected=new Map<string,string>();for(const row of group.native)expected.set(row.package,row.optLevel);if(producer==="wasm-component")for(const row of group.wasm)expected.set(row.package,row.optLevel);expect(actual.packageOverrides.map(value=>[value.package,value.optLevel])).toEqual([...expected].sort(([left],[right])=>left<right?-1:left>right?1:0));expect(actual.authoredConstraints.filter(value=>value.origin==="wasm")).toHaveLength(group.wasm.length);expect(actual.workspaceOwner).toBe(owner);}}
 });
@@ -83,6 +87,20 @@ test("every norm component final links under the lean prototype row: no thin LTO
  expect(planCargoProfilePolicyV1(request(norms),owner).target).toEqual(settings["component-lean"]);
  expect(planCargoProfilePolicyV1(request(["semio-hub-cad-component"]),owner).target).toEqual(settings["prototype-component"]);
  expect(planCargoProfilePolicyV1(request(["semio-hub-norm-component","semio-hub-cad-component"]),owner).target).toEqual(settings["prototype-component"]);
+});
+
+test("the GIS shell components use the lean profile alone or together", async () => {
+ const { renderCargoProfileConfigurationV1 } = await import("../🟦️.ts");
+ const { settings } = schema.definitions.PolicyProtocol.const;
+ const packages = ["semio-hub-gis-component", "semio-hub-space-component", "semio-hub-stdio-component", "semio-hub-stdio-text-component"];
+ for (const mode of ["prototype", "release"]) {
+  for (const compositions of [packages, ...packages.map(name => [name])]) {
+   const request = { version: 1, mode, target: "wasm32-wasip2", producer: "wasm-component", operation: "build", compositions };
+   const { plan, selectors } = renderCargoProfileConfigurationV1(request, "🌎️hub/Cargo.toml", "repository");
+   expect(plan.target).toEqual(settings["component-lean"]);
+   expect(TOML.parse(selectors.join("\n"))).toMatchObject({ profile: { [mode]: { lto: "off", debug: 0 } } });
+  }
+ }
 });
 
 test("neutral authored profiles carry no debuginfo, so rustc keeps no codegen objects of a linked unit and the linker holds no DWARF",()=>{

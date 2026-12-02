@@ -81,10 +81,10 @@ function symmetricIfEmpty(min: number, max: number): Scale {
 
 const MIN_BONE_HEIGHT_FRACTION = 0.05;
 
-/** 🦴️ Which bones are members worth colouring: those with a section, or at least 5 % of the height `heightM` long; foliage masses and other short bones stay neutral. */
+/** 🦴️ Which bones are members worth colouring: load-bearing bones with a section or a length of at least 5 % of `heightM`. Surface carriers stay outside the load-bearing set. */
 export function eligibleBones(asset: Asset, heightM: number): (bone: Slug) => boolean {
   const height = Math.max(1e-6, heightM);
-  const eligible = new Set(asset.rig.bones.filter((b) => b.section !== undefined || b.lengthM >= MIN_BONE_HEIGHT_FRACTION * height).map((b) => b.id));
+  const eligible = new Set(asset.rig.bones.filter(bone => !bone.surfaceOnly && (bone.section !== undefined || bone.lengthM >= MIN_BONE_HEIGHT_FRACTION * height)).map((b) => b.id));
   return (bone) => eligible.has(bone);
 }
 
@@ -106,7 +106,8 @@ export function memberPaint(result: StructuralResult, quantity: StructuralQuanti
 /** 🌈️ How the member views paint shapes by bone: the style (fill, value, hatch pattern) of a shape and the legend of the quantity; independent of the viewpoint, so the 2D views and the axonometric view share it. */
 export function memberView(ctx: Ctx, shapes: readonly Prepared[], result: StructuralResult, quantity: StructuralQuantity, patterns: boolean): { readonly styleOf: (p: Prepared) => Style; readonly legend: Legend } {
   const { eligible, base, scale, valueOf, colourOf } = memberPaint(result, quantity, ctx.options.range, ctx.theme, memberFilter(ctx.state));
-  const boneTitle = (id: Slug): Text => ctx.state.asset.rig.bones.find((b) => b.id === id)?.title ?? tx(id, id);
+  const bones = new Map(ctx.state.asset.rig.bones.map(bone => [bone.id, bone]));
+  const boneTitle = (id: Slug): Text => bones.get(id)?.title ?? tx(id, id);
   const regionKind = (id: Slug): string | undefined => ctx.state.asset.thermal.regions.find((r) => r.id === id)?.kind;
   const fmt = (v: number, l: "en" | "de"): string => formatNumber(v, Math.max(0, 2 - Math.floor(portable.log10(Math.max(Math.abs(v), 1e-9)))), l);
   const interpretation = tx(
@@ -117,12 +118,14 @@ export function memberView(ctx: Ctx, shapes: readonly Prepared[], result: Struct
   const styleOf = (p: Prepared): Style => {
     const glaze = p.shape.role === "glazing";
     const outlineMm = p.weightMm * 0.5;
-    const v = valueOf(p.shape.bone);
+    const bone = bones.get(p.shape.bone);
+    const member = bone?.surfaceOnly ? bone.parent ?? p.shape.bone : p.shape.bone;
+    const v = valueOf(member);
     const ghost = glaze || p.shape.role === "texture" || (p.shape.region !== undefined && regionKind(p.shape.region) === "foliage");
     const neutral = { color: toneColour(ctx.theme, p.shape.tone), ...(ghost ? { opacity: 0.4 } : {}) };
     if (v === null) return { fill: neutral, outlineMm };
-    const value = { quantity, value: v, unit: base.unit, label: boneTitle(p.shape.bone) };
-    if (ghost || !eligible(p.shape.bone)) return { fill: neutral, value, outlineMm };
+    const value = { quantity, value: v, unit: base.unit, label: boneTitle(member) };
+    if (ghost || !eligible(member)) return { fill: neutral, value, outlineMm };
     const span = v < 0 ? -scale.min : scale.max;
     const strong = span > 0 && Math.abs(v) / span > PATTERN_FRACTION;
     const pattern: Fill["pattern"] | undefined = patterns && strong && quantity !== "contact-pressure" ? signPattern(v) : undefined;

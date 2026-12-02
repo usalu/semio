@@ -1021,6 +1021,7 @@
     "trusted-catalog-bootstrap": {
       "metadata": {
         "semio": {
+          "buildMode": { "fixed": "release" },
           "dashboard": {
             "parameters": [
               {
@@ -1429,6 +1430,7 @@
     "local-hub-owner": {
       "metadata": {
         "semio": {
+          "buildMode": { "fixed": "release" },
           "dashboard": {
             "ready": {
               "port": 8787,
@@ -1449,6 +1451,11 @@
       }
     },
     "dev-collaboration": {
+      "metadata": {
+        "semio": {
+          "buildMode": { "fixed": "release" }
+        }
+      },
       "executor": "repo:script",
       "cache": false,
       "options": {
@@ -1580,6 +1587,9 @@
     "io-matrix": {
       "metadata": {
         "semio": {
+          "buildMode": {
+            "fixed": "release"
+          },
           "dashboard": {
             "parameters": [
               {

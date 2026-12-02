@@ -156,13 +156,22 @@ use semio_plugin_retained_command_operation::typed_operation::MountedTypedComman
         }
     }
 
-    fn advance_registry(registry: &mut ToolLatestWinsRegistry, context: &str) {
-        let quoted = RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:4096, maximum_capacity_bytes:4096, maximum_release_bytes:4096, maximum_depth:semio_framework_value_ordered::ordered::MAX_AVL_HEIGHT * 5 + 16 };
+    fn advance_registry(registry: &mut ToolLatestWinsRegistry, context: &str, scope: &mut artifact_app_laws::OriginalFixtureScope) -> bool {
+        let base = RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:4096, maximum_capacity_bytes:4096, maximum_release_bytes:4096, maximum_depth:semio_framework_value_ordered::ordered::MAX_AVL_HEIGHT * 5 + 16 };
+        let demand = registry.advance_demands().unwrap();
+        let oversized = demand.release_bytes > base.maximum_release_bytes;
+        if oversized {
+            assert!(demand.release_bytes <= artifact_app_laws::fixture_mounted_policy().close.maximum_release_bytes, "production close policy cannot fund {demand:?}");
+            let before = (registry.terminal_is_empty(), registry.can_begin(), registry.active_operation, registry.outcome, registry.retirement.as_ref().map(|owner| owner.allocated_bytes()));
+            let refused = semio_plugin_ownership::bounded_ownership::plugin_effect_close(scope.cx(), base, |effect| registry.advance(effect).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).unwrap();
+            assert_eq!(refused.progress(), RetainedCloneProgress::default(), "an underfunded backing release must yield");
+            assert_eq!(registry.advance_demands().unwrap(), demand);
+            assert_eq!((registry.terminal_is_empty(), registry.can_begin(), registry.active_operation, registry.outcome, registry.retirement.as_ref().map(|owner| owner.allocated_bytes())), before);
+        }
+        let quoted = RetainedCloneGrant { maximum_release_bytes: base.maximum_release_bytes.max(demand.release_bytes), ..base };
         assert!(quoted.maximum_items>0 && quoted.maximum_depth>0, "{context}");
-        let mut bank = semio_framework_value_testing_admission::EffectBank::new(semio_framework_value_testing_admission::BankWallet::new(quoted, 1 << 20));
-        let (poll, _) = semio_framework_value_testing_admission::bank_run(&mut bank, quoted, 1 << 20, |effect| { let result = registry.advance(effect); semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() }) });
-        assert!(bank.into_wallet().is_ok(), "{context}");
-        let semio_framework_value::RetainedWorkPoll::Complete(turn) = poll else { panic!("{context} left its funded turn pending") };
-        let (semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) | semio_framework_value::retained_clone::RetainedCloneStep::Complete(progress)) = turn.result.unwrap();
-        assert!(progress.fits(quoted) && progress.copied_bytes<=TYPED_OPERATION_RESULT_PAGE_BYTES && progress.released_bytes<=TYPED_OPERATION_RESULT_PAGE_BYTES, "{context}");
+        let step = semio_plugin_ownership::bounded_ownership::plugin_effect_close(scope.cx(), quoted, |effect| registry.advance(effect).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).unwrap();
+        let (semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) | semio_framework_value::retained_clone::RetainedCloneStep::Complete(progress)) = step;
+        assert!(progress.fits(quoted) && progress.copied_bytes<=TYPED_OPERATION_RESULT_PAGE_BYTES, "{context}: progress {progress:?}, grant {quoted:?}, page bytes {TYPED_OPERATION_RESULT_PAGE_BYTES}");
+        oversized
     }

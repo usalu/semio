@@ -6,6 +6,7 @@ import{spawnSync}from"node:child_process";
 import{existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import{storeGateV1}from"../../🔌️store-gate/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
 import{FILE_CLAIMS_POLICY_V1 as policy,agentOutputDirV1,appendClaimEventV1,checkClaimV1,claimDirectoriesV1,claimFilesV1,claimInputRefusalTextV1,claimVerdictTextV1,ensureAgentOutputDirV1,foldClaimEventsV1,listClaimsV1,normalizeClaimPathV1,pruneClaimEventsV1,readClaimEventsV1,releaseClaimsV1,validClaimAgentV1,type ClaimEventV1}from"../🟦️.ts";
@@ -73,7 +74,7 @@ test("two agents that claim the same path in the same instant end with exactly o
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("damaged, oversize and foreign files are skipped and counted, old events are pruned, the fleet store gives each origin its own folder and everybody reads all",()=>{
+test("damaged, oversize and foreign files are skipped and counted, old events are pruned, the fleet store gives each origin its own folder and everybody reads all",async()=>{
  const root=scratch(),store=join(root,"store"),dirs=claimDirectoriesV1({root,environment:{}});
  try{
   appendClaimEventV1(dirs.write,{version:1,id:"0000000a",kind:"claimed",agent:"a",path:"f.ts",atMs:NOW});
@@ -86,6 +87,8 @@ test("damaged, oversize and foreign files are skipped and counted, old events ar
   expect(pruneClaimEventsV1(dirs.write,NOW+policy.retentionMilliseconds)).toBe(4);
   expect(readdirSync(dirs.write)).toEqual(["readme.txt"]);
   mkdirSync(join(store,"v1","origins","m1"),{recursive:true});mkdirSync(join(store,"v1","origins","m2"),{recursive:true});
+  expect(claimDirectoriesV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"m1"}).skipped?.access).toBe("unknown");
+  await storeGateV1.settle(store);
   const one=claimDirectoriesV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"m1"}),two=claimDirectoriesV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"m2"});
   expect(one.write).toBe(join(store,"v1","origins","m1","claims"));expect(one.read).toEqual([join(store,"v1","origins","m1","claims"),join(store,"v1","origins","m2","claims")]);
   claimFilesV1(one,{agent:"on-m1",paths:["shared.ts"]},{now:()=>NOW});

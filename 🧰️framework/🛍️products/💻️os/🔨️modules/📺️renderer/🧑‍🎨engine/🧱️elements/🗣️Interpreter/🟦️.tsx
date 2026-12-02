@@ -16,7 +16,7 @@
 // #region 🔌️Adapters
 import { WindowActiveUtilityContext } from "./🌉️scene-host-contract/🟦️.ts";
 import { memo, Profiler, useCallback, type ReactNode } from "../⚛️react-port/🟦️.ts";
-import { LocalDocumentOwnerContext, LocalDocumentWindowContext, type LocalDocumentOwnerV1 } from "./🧭️local-document-owner/🟦️.ts";
+import { GuestDocumentWindowContext, LocalDocumentOwnerContext, LocalDocumentWindowContext, type LocalDocumentOwnerV1 } from "./🧭️local-document-owner/🟦️.ts";
 import { inputActionWithWindowV1, type ShellInputActionV1 } from "../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import {
   type ActionDispatchLifecycleV1,
@@ -59,7 +59,9 @@ import {
   tableWindowNextRowV1,
   tableWindowScrollLeftForColumnV1,
   tableWindowScrollTopForRowV1,
-  tableWindowViewportCapRowsV1
+  tableWindowStepCellV1,
+  tableWindowViewportCapRowsV1,
+  tablePickRectangleV1
 } from "./📊️table-window/🟦️.ts";
 import { treeItemToTreeData, UiNodeView } from "./🧱️node-tree/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -78,7 +80,7 @@ export function interpretUiNode(store: UiDocumentStore, context: UiInterpreterCo
  * handled entirely by `UiNodeView`'s own per-id subscription several levels down, never by
  * re-rendering from here.
  */
-export const InterpretedUiNode = memo(function InterpretedUiNode({ store, windowId, windowUtilityId, localDocumentOwner = null, onAction, onIntent, requestContextMenu }: { readonly store: UiDocumentStore; readonly windowId?: string; readonly windowUtilityId?: string | null; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null } & Pick<UiInterpreterContext, "onAction" | "onIntent" | "requestContextMenu">): ReactNode {
+export const InterpretedUiNode = memo(function InterpretedUiNode({ store, windowId, guestWindowId = windowId, windowUtilityId, localDocumentOwner = null, onAction, onIntent, requestContextMenu }: { readonly store: UiDocumentStore; readonly windowId?: string; readonly guestWindowId?: string; readonly windowUtilityId?: string | null; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null } & Pick<UiInterpreterContext, "onAction" | "onIntent" | "requestContextMenu">): ReactNode {
   const surfaceActions = usePluginSurfaceActions();
   const root = useUiDocumentRoot(store);
   const ownedAction = useCallback((action: ShellInputActionV1, lifecycle?: ActionDispatchLifecycleV1) => onAction(windowId === undefined ? action : inputActionWithWindowV1(action, windowId), lifecycle), [onAction, windowId]);
@@ -95,7 +97,7 @@ export const InterpretedUiNode = memo(function InterpretedUiNode({ store, window
   }, [onIntent, treeWindows, windowId]);
   if (root === null) return null;
   const windowUtility = windowId === undefined ? null : { surfaceId: String(store.getState().surface), utilityId: windowUtilityId };
-  return <LocalDocumentOwnerContext.Provider value={localDocumentOwner}><LocalDocumentWindowContext.Provider value={windowId ?? null}><WindowActiveUtilityContext.Provider value={windowUtility}><UiNodeView store={store} id={root} context={{ store, localDocumentOwner, onAction: ownedAction, onIntent: ownedIntent, requestContextMenu: requestContextMenu ?? surfaceActions }} /></WindowActiveUtilityContext.Provider></LocalDocumentWindowContext.Provider></LocalDocumentOwnerContext.Provider>;
+  return <LocalDocumentOwnerContext.Provider value={localDocumentOwner}><LocalDocumentWindowContext.Provider value={windowId ?? null}><GuestDocumentWindowContext.Provider value={guestWindowId ?? null}><WindowActiveUtilityContext.Provider value={windowUtility}><UiNodeView store={store} id={root} context={{ store, localDocumentOwner, onAction: ownedAction, onIntent: ownedIntent, requestContextMenu: requestContextMenu ?? surfaceActions }} /></WindowActiveUtilityContext.Provider></GuestDocumentWindowContext.Provider></LocalDocumentWindowContext.Provider></LocalDocumentOwnerContext.Provider>;
 });
 //#endregion 🔖️UiInterpreter
 
@@ -119,6 +121,8 @@ if (import.meta.vitest) {
     { TreeWindowContext, UiDocumentStore, UiNodeView, treeItemToTreeData, tableColumnWindowRequestV1, tableWindowNextColumnV1, tableWindowNextRowV1, tableWindowScrollLeftForColumnV1, tableWindowScrollTopForRowV1, tableWindowViewportCapRowsV1, treeWindowRowHeightPx },
     { url: import.meta.url },
   );
+  const { registerTests1: registerTablePickTests } = await import("./🧪️tests/📊️table-picks/🟦️.tsx");
+  await registerTablePickTests(import.meta.vitest, { UiDocumentStore, UiNodeView, tableWindowStepCellV1, tablePickRectangleV1 }, { url: import.meta.url });
   const { registerTests1: registerProgressTests } = await import("./🧪️tests/📶️progress/🟦️.tsx");
   await registerProgressTests(import.meta.vitest, { UiDocumentStore, UiNodeView }, { url: import.meta.url });
   const { registerTests1: registerOverlayFlowTests } = await import("./🧪️tests/📐️overlay-flow/🟦️.tsx");

@@ -533,7 +533,7 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Home
     fn has_pending_receiving_recovery(&self) -> bool { false }
     fn pending_receiving_demand(&self) -> Option<RetirementDemand> { None }
     fn pending_receiving_recovery(&mut self) -> Option<NativeRecoveryLoan<'_>> { None }
-    fn finish_receiving_recovery(&mut self, _: &mut NativeRetirementDecodeControl<'_, '_>) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalReceivingPrimary> {
+    fn finish_receiving_recovery(&mut self, _body: usize, _: &mut NativeRetirementDecodeControl<'_, '_>) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalReceivingPrimary> {
         RetainedWorkOutcome { result: Err(home_config_refusal(ValueRefusalKind::InvariantViolated, "Space Home config preparation has no pending receiving frame").into()), work: 0 }
     }
     fn begin_close(&mut self) { self.owners.begin_close(); }

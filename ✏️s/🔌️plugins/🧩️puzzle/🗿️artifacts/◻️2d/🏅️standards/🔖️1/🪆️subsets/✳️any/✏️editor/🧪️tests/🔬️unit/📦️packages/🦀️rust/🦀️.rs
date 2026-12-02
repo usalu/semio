@@ -5,6 +5,8 @@
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_os_kernel as vcs;
+#[cfg(test)]
+use semio_framework_value_testing_allocator as _;
 
 #[cfg(test)]
 pub use crate::standards::v1::subsets::any::schema::snapshot::Puzzle2dSnapshot;

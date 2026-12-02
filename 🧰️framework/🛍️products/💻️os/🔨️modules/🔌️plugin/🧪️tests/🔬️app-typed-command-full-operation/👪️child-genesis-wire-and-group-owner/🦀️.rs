@@ -4,8 +4,6 @@
 #[test]
     fn document_revision_change_between_ephemeral_preparation_turns_closes_without_publishing_the_lane_root() {
         let mut original_scope = artifact_app_laws::OriginalFixtureScope::admit();
-        let cx = original_scope.cx();
-        let mut bank = semio_framework_value_testing_admission::EffectBank::new(semio_framework_value_testing_admission::BankWallet::new(RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 1 << 10 }, 1 << 30));
         let canonical_revision = [3; 32];
         let operation = semio_framework_job::Operation::new(semio_framework_job::OperationId(93), semio_framework_job::RevisionId(u64::from_be_bytes([3; 8])), semio_framework_job::Generation(0), 17);
         let mut presence = store::PresenceStore::<PublicationPresence, PublicationPresenceMutation>::new(PublicationPresence::default());
@@ -15,31 +13,59 @@
         let factory = TwoTurnPublicationPresencePreparationFactory;
         let mut publication = presence.begin_publish_one(operation.operation, 0, ChangePublicationPresence { revision: 1 }.into(), Some(&factory), Some(root_factory.clone())).expect("two-turn presence publication admits");
         let grant = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 64, maximum_capacity_bytes: 64, maximum_release_bytes: 64, maximum_depth: 128 };
-        assert!(matches!(advance_cancellation_presence(&mut presence, &mut publication, grant, cx), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Progress(_)));
+        assert!(matches!(advance_cancellation_presence(&mut presence, &mut publication, grant, original_scope.cx()), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Progress(_) | store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationProgress(_, _)));
         assert!(std::ptr::eq(initial_root.get(), presence.local()));
         assert_eq!(presence.generation_now(), 0);
 
         let changed_document_revision = [4; 32];
         assert!(!typed_operation_document_is_fresh(&operation, canonical_revision, changed_document_revision, 0));
         publication.begin_close();
-        for _ in 0..4 {
-            let close_grant = RetainedCloneGrant { maximum_items: grant.maximum_items, maximum_copy_bytes: grant.maximum_copy_bytes, maximum_capacity_bytes: grant.maximum_capacity_bytes, maximum_release_bytes: grant.maximum_release_bytes, maximum_depth: grant.maximum_depth };
-            let (poll, _) = semio_framework_value_testing_admission::bank_run(&mut bank, close_grant, 1 << 20, |effect| publication.close_step(close_grant.maximum_copy_bytes, effect));
-            let semio_framework_value::RetainedWorkPoll::Complete(turn) = poll else { panic!("stale pending publication close stayed pending") };
-            if matches!(turn.result.unwrap_or_else(|_| panic!("stale pending publication closes")),RetainedCloneStep::Complete(_)) {
-                break;
+        let mut saw_indivisible_release = false;
+        let mut saw_indivisible_capacity = false;
+        for _ in 0..2048 {
+            if publication.terminal_is_empty() { break; }
+            let demand = publication.retirement_demands(grant.maximum_copy_bytes).unwrap();
+            if demand.release_bytes > grant.maximum_release_bytes || demand.capacity_bytes > grant.maximum_capacity_bytes {
+                let ceiling = artifact_app_laws::fixture_mounted_policy().close;
+                assert!(demand.release_bytes <= ceiling.maximum_release_bytes && demand.capacity_bytes <= ceiling.maximum_capacity_bytes, "production close policy cannot fund {demand:?}");
+                close_cancellation_presence_publication(&mut publication, grant, original_scope.cx());
+                assert_eq!(publication.retirement_demands(grant.maximum_copy_bytes).unwrap(), demand, "an underfunded owner turn must retain its frontier");
+                assert!(!publication.terminal_is_empty());
+                assert!(std::ptr::eq(initial_root.get(), presence.local()));
+                assert_eq!(presence.generation_now(), 0);
+                saw_indivisible_release |= demand.release_bytes > grant.maximum_release_bytes;
+                saw_indivisible_capacity |= demand.capacity_bytes > grant.maximum_capacity_bytes;
             }
+            let funded = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_capacity_bytes: grant.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.max(demand.release_bytes), ..grant };
+            assert!(semio_framework_value::retained_clone::retained_clone_grant_admits(funded.retained_grant(), demand), "publication close demand {demand:?} exceeds {funded:?}");
+            let cx = original_scope.cx();
+            let before = cx.retained_progress();
+            let work = cx.original_work_units_spent();
+            let fuel = cx.fuel_remaining();
+            let receiving = cx.original_receiving_scope_held();
+            close_cancellation_presence_publication(&mut publication, funded, cx);
+            assert!(cx.retained_progress() != before || cx.original_work_units_spent() > work || cx.fuel_remaining() < fuel, "funded publication close made no progress, demand {demand:?}, receiving {receiving} -> {}, work {work} -> {}, fuel {fuel} -> {}", cx.original_receiving_scope_held(), cx.original_work_units_spent(), cx.fuel_remaining());
         }
         assert!(publication.terminal_is_empty());
+        assert!(saw_indivisible_release, "the fixture must exercise the separately quoted owner release");
+        assert!(saw_indivisible_capacity, "the fixture must exercise the separately quoted owner capacity");
         assert!(std::ptr::eq(initial_root.get(), presence.local()));
         assert_eq!(presence.generation_now(), 0);
         drop(initial_root);
         let mut close = presence.begin_retirement(std::sync::Arc::new(PublicationPresence::default()), |_| true).ok().unwrap();
         for _ in 0..2048 {
             let quoted = RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:64};
-            let (poll, _) = semio_framework_value_testing_admission::bank_run(&mut bank, quoted, 1 << 20, |effect| { let result = close.close_step(effect); semio_framework_value::RetirementPollExit::settle(effect, result) });
-            let semio_framework_value::RetainedWorkPoll::Complete(turn) = poll else { panic!("presence close stayed pending") };
-            if matches!(turn.result.unwrap_or_else(|_| panic!("presence close")),RetainedCloneStep::Complete(_)) {
+            let complete = original_scope.cx().with_retained_loan(quoted, |same| {
+                let issued = same.retained_grant();
+                let outcome = same.with_original_effect(issued, |_, effect| { let result = close.close_step(effect); semio_framework_value::RetirementPollExit::settle(effect, result) }).map_err(semio_framework_job::OriginalTurnFailure::from)?;
+                let Some((poll, performed)) = outcome else { return Ok(false) };
+                same.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));
+                let semio_framework_value::RetainedWorkPoll::Complete(turn) = poll else { return Ok(false) };
+                let step = turn.result.map_err(semio_framework_job::OriginalTurnFailure::from)?;
+                assert!(step.progress().fits(quoted), "presence close progress {:?} exceeds {quoted:?}", step.progress());
+                Ok(matches!(step, RetainedCloneStep::Complete(_)))
+            }).unwrap_or_else(|error| panic!("presence close: {error:?}"));
+            if complete {
                 break;
             }
         }
@@ -66,19 +92,21 @@
         assert_eq!(decoded[0],child);
         let pointer=child.genesis.as_ref().unwrap().initial_pack.as_ptr();
         let bytes=child.retirement_demands().unwrap().release_bytes;
+        let depth=child.retirement_demands().unwrap().depth;
         assert!(bytes>0);
         use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
         let yielded=RetainedCloneStep::Progress(RetainedCloneProgress::default());
         for _ in 0..4 {
-            assert_eq!(child.close_one(RetainedCloneGrant::one_release_turn(bytes-1,1)).unwrap(),yielded);
+            assert_eq!(child.close_one(RetainedCloneGrant::one_release_turn(bytes-1,depth)).unwrap(),yielded);
             assert_eq!(child.genesis.as_ref().unwrap().initial_pack.as_ptr(),pointer);
             assert_eq!(child.genesis.as_ref().unwrap().reference.artifact_id,reference["artifactId"].as_str().unwrap());
         }
-        assert_eq!(child.close_one(RetainedCloneGrant{maximum_items:0,..RetainedCloneGrant::one_release_turn(bytes,1)}).unwrap(),yielded);
-        assert_eq!(child.close_one(RetainedCloneGrant::one_release_turn(bytes,1)).unwrap(),RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}));
+        assert_eq!(child.close_one(RetainedCloneGrant{maximum_items:0,..RetainedCloneGrant::one_release_turn(bytes,depth)}).unwrap(),yielded);
+        assert_eq!(child.close_one(RetainedCloneGrant::one_release_turn(bytes,depth)).unwrap(),RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}));
         for child in std::iter::once(&mut child).chain(decoded.iter_mut()) {
             for _ in 0..32 {
-                let grant=RetainedCloneGrant::one_release_turn(child.retirement_demands().unwrap().release_bytes,1);
+                let demand=child.retirement_demands().unwrap();
+                let grant=RetainedCloneGrant::one_release_turn(demand.release_bytes,demand.depth);
                 match child.close_one(grant).unwrap() {
                     RetainedCloneStep::Progress(progress)=>assert!(progress.fits(grant)),
                     RetainedCloneStep::Complete(_)=>break,
@@ -90,7 +118,7 @@
     }
 
     #[test]
-    fn retained_child_wire_rejection_retires_nested_owners_under_the_production_grant() {
+    fn retained_child_wire_rejection_waits_for_its_indivisible_backing_grant() {
         let fixture: Value = serde_json::from_str(include_str!("../../../../🏪️store/🧪️tests/🧫️fixtures/📢️member-publication.json")).expect("retained child fixture");
         let row = &fixture["orderedMembers"][0];
         let mut wire = row["wire"].as_str().unwrap().as_bytes().to_vec();
@@ -109,12 +137,17 @@
         let page = RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:4096, maximum_capacity_bytes:4096, maximum_release_bytes:4096, maximum_depth:semio_framework_value_ordered::ordered::MAX_AVL_HEIGHT * 5 + 16 };
         assert_eq!(child.close_one(semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, ..page }).unwrap(), RetainedCloneStep::Progress(RetainedCloneProgress::default()));
         assert_eq!(child.ops[0].len(), wire_bytes);
+        assert!(child.retirement_demands().unwrap().release_bytes > page.maximum_release_bytes);
+        assert_eq!(child.close_one(page).unwrap(), RetainedCloneStep::Progress(RetainedCloneProgress::default()));
+        assert_eq!(child.ops[0].len(), wire_bytes);
         let mut bytes = 0;
         let mut complete = false;
         for _ in 0..wire_bytes + 128 {
-            match child.close_one(page).unwrap() {
+            let demand = child.retirement_demands().unwrap();
+            let grant = RetainedCloneGrant { maximum_release_bytes: demand.release_bytes.max(page.maximum_release_bytes), maximum_depth: demand.depth.max(page.maximum_depth), ..page };
+            match child.close_one(grant).unwrap() {
                 RetainedCloneStep::Progress(progress) => {
-                    assert!(progress.fits(page));
+                    assert!(progress.fits(grant));
                     bytes += progress.released_bytes;
                 }
                 RetainedCloneStep::Complete(_) => {
@@ -135,7 +168,7 @@
         let child_end = source[child_start..].find("fn publish_mounted_typed_operation_unit(").map(|offset| child_start + offset).expect("retained child publisher end");
         let child_publisher = &source[child_start..child_end];
         for retained_seam in
-            ["PendingChildGroupPublicationPhase::Ready", "captured_child_content_generation", "captured.identity_digest()", "try_claim_publication", "begin_dispatch", "&pending.child_emits", "dispatch_emit_group(", "TypedOperationResultLane::Child"]
+            ["PendingChildGroupPublicationPhase::Ready", "pending.native_receiver", "pending.native_batch", "pending.native_children.push", "emit.owned_child_emits=std::mem::take(&mut pending.native_children)"]
         {
             assert!(child_publisher.contains(retained_seam), "retained Child publication lost its exact owner seam: {retained_seam}");
         }
@@ -143,12 +176,18 @@
             assert!(!child_publisher.contains(forbidden), "retained Child publication restored clone-then-publish: {forbidden}");
         }
         let publisher_start = child_end;
-        let publisher_end = source[publisher_start..].find("fn require_tool_operation_authority(").map(|offset| publisher_start + offset).expect("typed publisher end");
+        let publisher_end = source[publisher_start..].find("pub async fn advance_typed_operation_publication_one").map(|offset| publisher_start + offset).expect("typed publisher end");
         let publisher = &source[publisher_start..publisher_end];
-        let parent_guard = publisher.find("if emit.child_emits.is_empty()").expect("parent publication group guard");
+        let parent_guard = publisher.find("if emit.child_emits.is_empty() && emit.owned_child_emits.is_empty()").expect("parent publication group guard");
         let retained_install = publisher.find("PendingChildGroupPublication::new(").expect("retained child owner install");
         assert!(parent_guard < retained_install, "parent mutations must remain group-owned whenever Child output is present");
         assert!(source.contains("ArtifactToolPublicationLane::Child => None"));
+        let group = module_source("🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs");
+        let claim = group.find("lease.try_claim_publication()").expect("private group publication claim");
+        let freshness = group[claim..].find("mounted.captured_child_content_generation==self.child_composition.child_content_generation").map(|offset| claim + offset).expect("captured child generation");
+        let digest = group[freshness..].find("captured.identity_digest()==self.child_composition.child_content_root.identity_digest()").map(|offset| freshness + offset).expect("captured child identity");
+        let advance = group[digest..].find("self.advance_private_child_group(").map(|offset| digest + offset).expect("private group advance");
+        assert!(claim < freshness && freshness < digest && digest < advance);
     }
 
     /// 🛟️ LAW: a typed mount keeps every original owner (command, admitted wire, cancellation lease, captured child frontier) in its pending cursor until its last fallible step passed, so no early-return exit can drop a shared original alias unretired.

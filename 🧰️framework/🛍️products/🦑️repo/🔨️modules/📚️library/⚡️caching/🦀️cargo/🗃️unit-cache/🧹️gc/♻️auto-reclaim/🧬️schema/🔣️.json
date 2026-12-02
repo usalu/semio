@@ -57,6 +57,10 @@
         "reasonTimeout": {
           "en": "the wait limit is reached",
           "de": "die Wartegrenze ist erreicht"
+        },
+        "runsKept": {
+          "en": "[repo cache] component runs kept: a compiler is running below this store",
+          "de": "[repo cache] Komponentenläufe behalten: unter diesem Speicher läuft ein Compiler"
         }
       }
     },

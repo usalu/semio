@@ -1,0 +1,20 @@
+import { isAbsolute, resolve } from "node:path";
+import { readViteRuntimeChannelsV1, type ViteRuntimeChannelV1 } from "@semio-tech/repo-lib/dev";
+import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
+import type { SourceCutProductIdentityV1 } from "../🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+/** 📸️ Reads bounded cut DATA from the parent-owned channel for this exact source root. */
+export async function readSourceCutViteChannelV1(channel: ViteRuntimeChannelV1, sourceRoot: string, request: typeof fetch = fetch): Promise<SourceCutProductIdentityV1> {
+  const [selected] = readViteRuntimeChannelsV1([channel]);
+  if (!selected || selected.name !== "playground-cut-v1" || !isAbsolute(sourceRoot) || resolve(sourceRoot) !== sourceRoot) throw Error("Exact source-cut channel and root required");
+  const response = await request(selected.endpoint, {method:"POST",headers:{"x-semio-cut-secret":selected.secret},signal:AbortSignal.timeout(10000),redirect:"error"});
+  const length = response.headers.get("content-length"), size = length && /^(0|[1-9][0-9]*)$/u.test(length) ? Number(length) : NaN;
+  if (!response.ok || !response.body || !Number.isSafeInteger(size) || size < 1 || size > 4096) throw Error("Held source-cut response required");
+  const reader = response.body.getReader(), chunks: Uint8Array[] = []; let total = 0;
+  try { for (;;) { const row = await reader.read(); if (row.done) break; total += row.value.byteLength; if (total > size) throw Error("Source-cut response exceeded bound"); chunks.push(row.value); } } finally { reader.releaseLock(); }
+  if (total !== size) throw Error("Source-cut response shortened");
+  const data: unknown = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(Buffer.concat(chunks)));
+  if (validateJsonSchemaSubset(schema,data).length || (data as {sourceRoot:string}).sourceRoot !== sourceRoot) throw Error("Exact held source root required");
+  return Object.freeze({version:1,sourceDigest:(data as {sourceDigest:string}).sourceDigest});
+}

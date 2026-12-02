@@ -2,6 +2,81 @@
 use super::*;
 use semio_framework_value::retained_clone::{RetainedCloneSource,RetainedOwnedProjection};
 use semio_framework_trace::observe_heap_allocations_on_this_thread;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PrettyCancellation { Turn(usize), AfterFirstOutput }
+
+fn pretty_fixture_counted<T:ArtifactCanonicalJsonTree+semio_framework_value::retirement::RetireOwned>(root:T,words:bool,pause:Option<PrettyCancellation>,width:usize)->(Vec<u8>,usize){
+ let birth=RetainedCloneSource::<T>::owned_constructor_demand::<()>();
+ let grant=admitted(RetirementDemand{copy_bytes:RetainedCloneSource::<T>::constructor_copy_bytes(),capacity_bytes:birth.capacity_bytes,depth:birth.depth,..Default::default()});
+ let(mut source,_)=admit_source(root,grant);
+ let projection=project_tree(&source).0;
+ let grant=admitted(ArtifactCanonicalJsonTreeCursor::constructor_demand());
+ let(mut cursor,_)=(if words{ArtifactCanonicalJsonTreeCursor::admit_pretty_f64_words(projection,grant)}else{ArtifactCanonicalJsonTreeCursor::admit_pretty(projection,grant)}).unwrap_or_else(|(error,_)|panic!("pretty tree admission: {error}"));
+ let denied=crate::fx(RetainedCloneGrant::default(),|effect|cursor.advance(&mut[0],effect)).unwrap();
+ assert_eq!(denied.ownership.progress(),RetainedCloneProgress::default());assert_eq!(denied.written_bytes,0);
+ let mut output=Vec::new();let mut items=0;let mut cancelling=false;
+ for turn in 0..100_000{
+  if cursor.terminal_is_empty(){break}
+  if !cancelling&&(pause==Some(PrettyCancellation::Turn(turn))||pause==Some(PrettyCancellation::AfterFirstOutput)&&!output.is_empty()){
+   cursor.begin_close();cancelling=true;
+  }
+  let mut bytes=vec![0;width];let grant=admitted(cursor.next_demand().unwrap());
+  let(step,heap)=observe_heap_allocations_on_this_thread(||crate::fx(grant,|effect|cursor.advance(&mut bytes,effect)).unwrap());
+  let progress=step.ownership.progress();items+=progress.copied_items;assert!(progress.fits(grant));
+  assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));
+  assert!(step.written_bytes<=width);assert!(progress.copied_bytes>=step.written_bytes);
+  output.extend_from_slice(&bytes[..step.written_bytes]);assert!(turn<99_999,"pretty tree did not terminate");
+ }
+ assert!(cursor.terminal_is_empty());assert_eq!(cursor.is_complete(),pause.is_none());drop(cursor);
+ for turn in 0..100_000{if source.terminal_is_empty(){break}let copy=source.next_close_copy_byte_demand().unwrap();let grant=admitted(RetirementDemand{copy_bytes:copy,capacity_bytes:source.next_close_capacity_byte_demand(copy).unwrap(),release_bytes:source.next_close_release_byte_demand().unwrap(),depth:source.next_close_depth_demand().unwrap()});assert!(crate::fp(grant,|effect|source.close_step(effect.grant().maximum_copy_bytes,effect)).result.unwrap().progress().fits(grant));assert!(turn<99_999,"pretty tree source did not close")}
+ assert!(source.terminal_is_empty());(output,items)
+}
+
+fn pretty_fixture_bytes<T:ArtifactCanonicalJsonTree+semio_framework_value::retirement::RetireOwned>(root:T,words:bool,pause:Option<PrettyCancellation>,width:usize)->Vec<u8>{pretty_fixture_counted(root,words,pause,width).0}
+
+#[test]
+fn pretty_nested_scalar_batch_has_bounded_paid_items(){crate::warm();
+ fn object(width:usize,words:bool)->serde_json::Value{
+  let mut map=serde_json::Map::new();
+  for index in 0..width{let value=index as f64+0.25;map.insert(format!("field{index:02}"),if words{serde_json::json!({"bits":format!("{:016x}",value.to_bits())})}else{serde_json::json!(value)});}
+  serde_json::Value::Object(map)
+ }
+ fn rows(words:bool)->serde_json::Value{serde_json::Value::Array((0..16).map(|_|{let mut node=object(17,words).as_object().unwrap().clone();node.insert("handles".into(),serde_json::json!([object(9,words),object(2,words)]));serde_json::Value::Object(node)}).collect())}
+ let input=rows(false);let expected=serde_json::to_string_pretty(&rows(true)).unwrap();
+ let(output,items)=pretty_fixture_counted(semio_framework_value::DslValue::from(&input),true,None,1024);
+ assert_eq!(output,expected.as_bytes());eprintln!("{items} paid cursor items for 16 nested nodes");assert!(items<16*38,"{items} paid items for 16 nested nodes");
+}
+
+#[test]
+fn pretty_original_tree_matches_neutral_fixture_and_serde_with_paid_cancellation(){crate::warm();
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🎀️pretty.json")).unwrap();
+ let input=&law["input"];let expected=law["pretty"].as_str().unwrap();assert_eq!(serde_json::to_string_pretty(input).unwrap(),expected);
+ let early=[None,Some(PrettyCancellation::Turn(0)),Some(PrettyCancellation::Turn(1)),Some(PrettyCancellation::Turn(3))];
+ let narrow=early.into_iter().chain([Some(PrettyCancellation::Turn(17))]);
+ for width in [1,7,64,1024]{
+  for pause in narrow.clone().take(if width==1024{early.len()}else{early.len()+1}){
+   let output=pretty_fixture_bytes(semio_framework_value::DslValue::from(input),false,pause,width);
+   if pause.is_none(){assert_eq!(output,expected.as_bytes())}else{assert_eq!(output,&expected.as_bytes()[..output.len()]);}
+  }
+ }
+ let words:Vec<&str>=law["f64Words"].as_array().unwrap().iter().map(|value|value.as_str().unwrap()).collect();
+ for width in [1,7,64,1024]{
+  let words=if width==1024{words.repeat(8)}else{words.clone()};
+  let values:Vec<f64>=words.iter().map(|value|f64::from_bits(u64::from_str_radix(value,16).unwrap())).collect();
+  let oracle:Vec<serde_json::Value>=words.iter().map(|word|serde_json::json!({"bits":word})).collect();
+  let expected=serde_json::to_string_pretty(&oracle).unwrap();
+  let late=if width==1024{PrettyCancellation::AfterFirstOutput}else{PrettyCancellation::Turn(17)};
+  for pause in early.into_iter().chain([Some(late)]){
+   let output=pretty_fixture_bytes(values.clone(),true,pause,width);
+   if pause.is_none(){assert_eq!(output,expected.as_bytes())}else{
+    assert_eq!(output,&expected.as_bytes()[..output.len()]);
+    if pause==Some(PrettyCancellation::AfterFirstOutput){assert!(!output.is_empty()&&output.len()<expected.len());}
+   }
+  }
+ }
+}
+
 fn admit_source<T:semio_framework_value::retirement::RetireOwned+Sync+'static>(root:T,grant:RetainedCloneGrant)->(RetainedCloneSource<T>,RetainedCloneProgress){
 let mut admission=RetainedCloneSource::<T>::admission_owned(root,());let mut source=None;let mut total=RetainedCloneProgress::default();
 for _ in 0..64{
@@ -80,6 +155,11 @@ let grant=RetainedCloneGrant{maximum_items:policy["maximumItems"].as_u64().unwra
 assert!(demand.copy_bytes<=grant.maximum_copy_bytes&&demand.capacity_bytes<=grant.maximum_capacity_bytes&&demand.release_bytes<=grant.maximum_release_bytes&&demand.depth<=grant.maximum_depth, "tree demand {demand:?} exceeds the fixture grant {grant:?}");
 grant
 }
+fn admitted_cold_source(demand:RetirementDemand)->RetainedCloneGrant {
+let mut grant=admitted(RetirementDemand{release_bytes:0,..demand});
+if demand.release_bytes>grant.maximum_release_bytes{let rows:serde_json::Value=serde_json::from_str(crate::text("🛫️encode/🧭️tree/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let ceiling=rows["retainedPolicy"]["maximumColdSourceReleaseBytes"].as_u64().unwrap()as usize;assert_eq!(ceiling,semio_framework_value::retirement::COLD_RELEASE_CEILING_BYTES);assert!(demand.release_bytes<=ceiling,"cold source release quote exceeds the framework ceiling");grant.maximum_release_bytes=demand.release_bytes;}
+grant
+}
 fn observe_step(cursor:&mut ArtifactCanonicalJsonTreeCursor,output:&mut[u8])->ArtifactCanonicalJsonTreeStep {
 let(demand,pure)=observe_heap_allocations_on_this_thread(||cursor.next_demand().unwrap());
 assert_eq!((pure.requested_bytes,pure.released_bytes),(0,0));
@@ -138,8 +218,8 @@ let(_,heap)=observe_heap_allocations_on_this_thread(||drop(cursor));
 assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
 for turn in 0..100_000 {
 if source.terminal_is_empty(){break;}
-let copy=source.next_close_copy_byte_demand().unwrap();
-let grant=admitted(RetirementDemand{copy_bytes:copy,capacity_bytes:source.next_close_capacity_byte_demand(copy).unwrap(),release_bytes:source.next_close_release_byte_demand().unwrap(),depth:source.next_close_depth_demand().unwrap()});
+let body=admitted(Default::default()).maximum_copy_bytes;
+let grant=admitted_cold_source(source.next_close_demand(body).unwrap());
 let(step,heap)=observe_heap_allocations_on_this_thread(||crate::fp(grant,|e|source.close_step(e.grant().maximum_copy_bytes,e)).result.unwrap());
 assert!(step.progress().fits(grant));
 assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));
@@ -173,6 +253,7 @@ enum DerivedMutation {MoveNode(DerivedMove),Empty}
 #[test]
 fn canonical_native_derived_mutation_fields_match_serde_and_original_projection_ownership(){crate::warm();
 let fixture:serde_json::Value=serde_json::from_str(crate::text("../../🌱️value/✨️derive/🧵️canonical/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+let mut checked_large_cold_release=false;
 for visible in [None,Some(false),Some(true)]{
 for repeat in [1,1024]{
 let mut pauses:Vec<Option<usize>>=[0,1,3,17,129].into_iter().map(Some).collect();pauses.push(None);
@@ -195,13 +276,15 @@ if pause.is_none(){assert_eq!(output,oracle);}else{assert_eq!(output,oracle[..ou
 let(_,heap)=observe_heap_allocations_on_this_thread(||drop(cursor));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
 for turn in 0..100000{
 if source.terminal_is_empty(){break;}
-let copy=source.next_close_copy_byte_demand().unwrap();let grant=admitted(RetirementDemand{copy_bytes:copy,capacity_bytes:source.next_close_capacity_byte_demand(copy).unwrap(),release_bytes:source.next_close_release_byte_demand().unwrap(),depth:source.next_close_depth_demand().unwrap()});
-let(step,heap)=observe_heap_allocations_on_this_thread(||crate::fp(grant,|e|source.close_step(e.grant().maximum_copy_bytes,e)).result.unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert!(turn<99999||source.terminal_is_empty());
+let body=admitted(Default::default()).maximum_copy_bytes;let demand=source.next_close_demand(body).unwrap();let grant=admitted_cold_source(demand);
+if demand.release_bytes>admitted(Default::default()).maximum_release_bytes{checked_large_cold_release=true;let denied=RetainedCloneGrant{maximum_release_bytes:demand.release_bytes-1,..grant};let(turn,heap)=observe_heap_allocations_on_this_thread(||crate::fp(denied,|e|source.close_step(body,e)));assert_eq!(turn.work,0);assert_eq!(turn.result.unwrap().progress(),RetainedCloneProgress::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(source.next_close_demand(body).unwrap(),demand);}
+let(step,heap)=observe_heap_allocations_on_this_thread(||crate::fp(grant,|e|source.close_step(e.grant().maximum_copy_bytes,e)).result.unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));if demand.release_bytes>admitted(Default::default()).maximum_release_bytes{assert_eq!(step.progress().released_bytes,demand.release_bytes,"cold source releases its exact quoted allocation");}assert!(turn<99999||source.terminal_is_empty());
 }
 assert!(source.terminal_is_empty());let(_,heap)=observe_heap_allocations_on_this_thread(||drop(source));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
 }
 }
 }
+assert!(checked_large_cold_release,"the repeated fixture exercises its quoted cold source release");
 let empty=DerivedMutation::Empty;assert_eq!(serde_json::to_vec(&empty).unwrap(),b"{\"mutation\":\"empty\"}");assert!(matches!(empty.canonical_tree_node().unwrap(),Node::Object(1)));assert!(matches!(empty.canonical_tree_child(0).unwrap().canonical_tree_node().unwrap(),Node::String("empty")));
 }
 
@@ -893,7 +976,7 @@ output.extend_from_slice(&byte[..step.written_bytes]);assert_eq!(source.borrow()
 }
 assert_eq!(output,oracle[..output.len()]);if stop.is_none(){assert_eq!(output,oracle);}
 let(_,heap)=observe_heap_allocations_on_this_thread(||drop(cursor));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
-for _ in 0..100000{if source.terminal_is_empty(){break;}let copy=source.next_close_copy_byte_demand().unwrap();let grant=admitted(RetirementDemand{copy_bytes:copy,capacity_bytes:source.next_close_capacity_byte_demand(copy).unwrap(),release_bytes:source.next_close_release_byte_demand().unwrap(),depth:source.next_close_depth_demand().unwrap()});let(step,heap)=observe_heap_allocations_on_this_thread(||crate::fp(grant,|e|source.close_step(e.grant().maximum_copy_bytes,e)).result.unwrap());let receipt=step.progress();assert!(receipt.retained_capacity_bytes<=grant.maximum_capacity_bytes);assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;assert!(receipt.copied_items!=0);}
+for _ in 0..100000{if source.terminal_is_empty(){break;}let body=admitted(Default::default()).maximum_copy_bytes;let grant=admitted_cold_source(source.next_close_demand(body).unwrap());let(step,heap)=observe_heap_allocations_on_this_thread(||crate::fp(grant,|e|source.close_step(e.grant().maximum_copy_bytes,e)).result.unwrap());let receipt=step.progress();assert!(receipt.retained_capacity_bytes<=grant.maximum_capacity_bytes);assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;assert!(receipt.copied_items!=0);}
 assert!(source.terminal_is_empty());let(_,heap)=observe_heap_allocations_on_this_thread(||drop(source));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(born,released);
 }}
 }

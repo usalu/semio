@@ -74,7 +74,7 @@ pub fn preview_member_report(document: &En1992Snapshot, report: &semio_s_plugin_
 }
 
 /// 📋️ The member checks without the solved remedies; the remedy search re-evaluates through this.
-pub(super) fn evaluate_member_unsolved(doc: &En1992Snapshot, member: &RcMember) -> Vec<CheckResult> {
+pub fn evaluate_member_unsolved(doc: &En1992Snapshot, member: &RcMember) -> Vec<CheckResult> {
     let mut out = Vec::new();
     let annex = doc.annex;
     let Some(concrete) = doc.concrete(&member.concrete_grade_id) else {

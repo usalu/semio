@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.db.security.document-lane.v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "parent"
+      ],
+      "properties": {
+        "kind": {
+          "const": "root"
+        },
+        "parent": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "parent",
+        "owner",
+        "slot",
+        "childId"
+      ],
+      "properties": {
+        "kind": {
+          "const": "member"
+        },
+        "parent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "owner": {
+          "type": "string",
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "slot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        },
+        "childId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "x-maxUtf8Bytes": 256
+        }
+      }
+    }
+  ],
+  "description": "Member strings are additionally limited to 256 UTF-8 bytes; maxLength limits Unicode characters."
+}

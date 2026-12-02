@@ -333,6 +333,8 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
   const [activePossibleIndex, setActivePossibleIndex] = reactHostPort.useState(0);
   const searchRef = reactHostPort.useRef<HTMLDivElement>(null);
   const filteredPossibles = reactHostPort.useMemo(() => filterSearchPossibles(draft, possibles ?? []), [draft, possibles]);
+  const hasInput = !!input;
+  const hasPossibles = !!possibles?.length;
 
   reactHostPort.useEffect(() => {
     setActivePossibleIndex((index) => (filteredPossibles.length ? Math.min(index, filteredPossibles.length - 1) : 0));
@@ -340,10 +342,8 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
 
   reactHostPort.useEffect(() => {
     setPossiblesExpanded(false);
-  }, [possibles]);
+  }, [active, hasPossibles, input?.id, sessionActive]);
 
-  const hasInput = !!input;
-  const hasPossibles = !!possibles?.length;
   const showPossiblesList = hasPossibles && possiblesExpanded && filteredPossibles.length > 0;
   const inlineCompletion = reactHostPort.useMemo(() => (showPossiblesList ? null : searchActiveInlineCompletion(draft, filteredPossibles, activePossibleIndex)), [activePossibleIndex, draft, filteredPossibles, showPossiblesList]);
 

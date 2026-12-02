@@ -112,6 +112,25 @@ pub fn flow_neuron_kind_info_map() -> semio_framework_value_ordered::ordered::Sh
 
 type FlowNeuronKindInfos = semio_framework_value_ordered::ordered::SharedOwner<protocol::causal::transition::HistoryFoldIndex<String, OperatorInfo>>;
 
+/// 🪪️ A borrowed counted alias of the shared operator catalogue: it dereferences to the alias and, on drop, returns it to the cache's custody in one step, or queues the last alias of a superseded generation for owner-less retirement.
+pub struct FlowNeuronKindInfosRef(Option<FlowNeuronKindInfos>);
+
+impl std::ops::Deref for FlowNeuronKindInfosRef {
+    type Target = FlowNeuronKindInfos;
+    fn deref(&self) -> &FlowNeuronKindInfos { self.0.as_ref().expect("live catalogue alias") }
+}
+
+impl Drop for FlowNeuronKindInfosRef {
+    fn drop(&mut self) {
+        if let Some(Err(last)) = self.0.take().map(FlowNeuronKindInfos::retire_shared_alias) { retire_superseded_catalogue(last); }
+    }
+}
+
+/// 🪞️ The current operator catalogue as a scoped alias that retires itself, for readers that hold it across several lookups.
+pub fn flow_neuron_kind_infos_ref() -> FlowNeuronKindInfosRef {
+    FlowNeuronKindInfosRef(Some(flow_neuron_kind_info_map()))
+}
+
 /// 🪞️ Reads the current operator catalogue while the shared original remains in cache custody.
 pub fn with_flow_neuron_kind_info_map<R>(read: impl FnOnce(&protocol::causal::transition::HistoryFoldIndex<String, OperatorInfo>) -> R) -> R {
     with_flow_neuron_kind_info_owner(|infos| read(infos.get()))

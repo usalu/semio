@@ -88,3 +88,35 @@ test("closing a store whose collection never ends is bounded by its close budget
  expect(Date.now()-started,"close ended at its budget, not when the collection ended").toBeLessThan(3000);
  expect(released).toBe(true);
 },30000);
+
+test("the pins of 120 000 entries stored within one hour (a store that has just read its index) are ordered in slices: the comparison of the order never runs longer than the budget between two turns",async()=>{
+ const slicers:CasSlicerV1[]=[],{host,store}=await open(slicers),internals=store as unknown as {index:Map<string,{size:number;accessed:number}>;slots:Map<string,unknown>;blobSizes:Map<string,number>;scanned:boolean;setSlot(relative:string,meta:unknown):void};
+ let reads=0;const base=Date.now()-3_000_000,refs=Array.from({length:20},(_,at)=>hex(`one-hour-${at}`));
+ for(const hash of refs)internals.blobSizes.set(hash,4096);
+ for(let at=0;at<120_000;at++){
+  const key=hex(`hour-${at}`),relative=`main/ac/${key.slice(0,2)}/${key}`,storedAt=base+((at*7919)%100_003);
+  internals.index.set(relative,{size:1600,accessed:storedAt});
+  internals.setSlot(relative,{version:1,slot:`slot-${at%900}`,get storedAt(){reads++;return storedAt;},refs:[refs[at%20]!]});
+ }
+ internals.scanned=true;
+ const slicer=createCasSlicerV1(100_000,{every:1,now:()=>reads});
+ await store.pinLive(slicer);
+ expect(reads,"the order compared the rows many times").toBeGreaterThan(120_000*10);
+ expect(slicer.longestMilliseconds(),"counted in reads of the stored time between two turns").toBeLessThanOrEqual(100_000+20_000);
+ const pinned=await readCasPinsV1(host.root,Date.now());
+ for(const hash of refs)expect(pinned.has(hash)).toBe(true);
+ await store.close();
+},120000);
+
+test("keysOfSlot of a slot of 20 000 entries with many equal times is the plain stable sort cut at the limit, for every limit",async()=>{
+ const slicers:CasSlicerV1[]=[],{store}=await open(slicers),internals=store as unknown as {setSlot(relative:string,meta:unknown):void};
+ const rows:{key:string;storedAtMs:number}[]=[];
+ for(let at=0;at<20_000;at++){
+  const key=hex(`big-${at}`),storedAtMs=1000+(at*31)%97;
+  internals.setSlot(`main/ac/${key.slice(0,2)}/${key}`,{version:1,slot:"big",storedAt:storedAtMs,refs:[]});
+  rows.push({key,storedAtMs});
+ }
+ const oracle=[...rows].sort((left,right)=>right.storedAtMs-left.storedAtMs);
+ for(const limit of [0,1,5,16,40])expect(store.keysOfSlot("main","big",limit),`limit ${limit}`).toEqual(oracle.slice(0,Math.min(16,limit)));
+ await store.close();
+});

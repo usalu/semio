@@ -61,7 +61,7 @@ async fn new_workbook_provides_an_editable_sheet_and_roundtrips_through_its_nati
 }
 
 fn command_revision(command: &XlsxTransitionalEditorCommand) -> String {
-    let XlsxTransitionalEditorCommand::SetCell { revision, .. } = command;
+    let XlsxTransitionalEditorCommand::SetCell { revision, .. } = command else { panic!("expected a cell command") };
     revision.clone()
 }
 
@@ -153,4 +153,14 @@ fn paged_natural_route_opens_workbooks_larger_than_one_step_as_the_whole_buffer_
     ] {
         assert_eq!(paged_natural_open(input).unwrap(), XlsxTransitionalEditor::decode_natural_file(input).unwrap());
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn array_creation_action_uses_its_native_tool_id() {
+    use semio_s_artifact_stdio_contract::editing::BoundedNativeEditingEditor;
+    let args = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(r#"{"sheetName":"Sheet 1","range":"B2:B4","value":"=A2:A4*3"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let command = XlsxTransitionalEditor::command_from_action("create-array-formula", &mut Some(args), &mut None).unwrap();
+    assert_eq!(XlsxTransitionalEditor::command_id(&command), "create-array-formula");
+    assert!(XlsxTransitionalEditor::bounded_first_step_tool_proofs().iter().any(|proof| proof.tool_id() == "create-array-formula"));
+    assert!(<XlsxTransitionalEditor as BoundedNativeEditingEditor>::native_edit_extent(&command, &fixture(), &protocol::InteractionState::default()).is_some());
 }

@@ -1,7 +1,7 @@
 import {randomUUID} from "node:crypto";
 import {decodeProtobufV1,REAPI_V1} from "../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../🗄️content/🟦️.ts";
-import {placementAnyCandidateV1,placementWidthV1,placementChargeMegabytesV1,placementHasHeadroomV1,placementIdleCountV1,placementCompatibleV1,placementIdleElsewhereV1,placementKeyV1,placementNeedWhyV1,placementRequiredV1,planDispatchV1,RemoteExecutionLoadTableV1,type PlacementOperationV1,type PlacementWorkerV1} from "./⚖️placement/🟦️.ts";
+import {placementAnyCandidateV1,placementFreeInMillisecondsV1,placementWidthV1,placementChargeMegabytesV1,placementHasHeadroomV1,placementIdleCountV1,placementCompatibleV1,placementIdleElsewhereV1,placementKeyV1,placementNeedWhyV1,placementRequiredV1,planDispatchV1,RemoteExecutionLoadTableV1,type PlacementOperationV1,type PlacementRunV1,type PlacementWorkerV1} from "./⚖️placement/🟦️.ts";
 import type {RemoteExecutionLoadReportV1,RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
 import {remoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
 import {remoteExecutionNeedGateOfV1,remoteExecutionNeedMegabytesV1,remoteExecutionNeedMomentaryV1,REMOTE_EXECUTION_NEED_POLICY_V1} from "../🌡️load/🧮️need/🟦️.ts";
@@ -21,7 +21,7 @@ import {readRemoteExecutionPolicyV1,remoteExecutionControlV1,remoteExecutionPeak
 export type RemoteExecutionStageV1="CACHE_CHECK"|"QUEUED"|"EXECUTING"|"COMPLETED";
 
 /** 🧾️ What a finished operation carries: the status, the serialized ActionResult when there is one, and whether it came from the action cache. */
-export type RemoteExecutionOutcomeV1=Readonly<{status:RemoteExecutionTaskStatusV1;actionResult:Uint8Array|null;cached:boolean;worker:string}>;
+export type RemoteExecutionOutcomeV1=Readonly<{status:RemoteExecutionTaskStatusV1;actionResult:Uint8Array|null;cached:boolean;worker:string;retryAfterMs?:number}>;
 
 /** 📸️ An immutable view of one operation. */
 export type RemoteExecutionSnapshotV1=Readonly<{name:string;instance:string;action:RemoteExecutionDigestV1;stage:RemoteExecutionStageV1;outcome?:RemoteExecutionOutcomeV1}>;
@@ -45,6 +45,9 @@ type Worker={
 
 /** ⏳️ How long the answer "another machine is idle" holds for the machine that was told: its next units are queued instead of declined while the headroom that was promised may have been taken by someone else in between (the queue limit of the requester still bounds the wait). */
 const RESERVATION_SECONDS=20;
+
+/** 📏️ How many finished runs of a class the scheduler keeps to predict when a running one ends, and how few it needs before it predicts at all. */
+const DURATION_SAMPLES=32,DURATION_MINIMUM=3;
 const OK:RemoteExecutionTaskStatusV1={code:0,message:""},DECLINED:RemoteExecutionTaskStatusV1={code:8,message:"No other machine has headroom: run the action locally"},FAILED_BACK=(why:string):RemoteExecutionTaskStatusV1=>({code:14,message:`${why}; run the action locally`}),MISSING=(...digests:RemoteExecutionDigestV1[]):RemoteExecutionTaskStatusV1=>({code:9,message:`Missing blob ${digests[0]!.hash}/${digests[0]!.size}${digests.length>1?` and ${digests.length-1} more`:""}`,missing:digests});
 
 /** 🗓️ The scheduler: deduplicates identical actions, answers from the action cache, queues actions, hands each to the least loaded compatible long-polling worker that has headroom (see `⚖️placement`), tracks leases and heartbeats, reschedules lost work once on another worker and then fails it back to the requester (a worker that no longer holds an action, left, was lost or misses its heartbeats), repeats every waiting operation to its clients as a keep-alive, cancels abandoned work (a cancellation the worker does not acknowledge in time frees the operation, a client that joins an operation under cancellation revokes it), ends operations on an operator's word, keeps the live load table of the fleet and counters. Pure logic over a content store; transports are separate. */
@@ -61,6 +64,7 @@ export class RemoteExecutionSchedulerV1{
  private closed=false;
  private holdUntil=0;
  private readonly waits:number[]=[];
+ private readonly durations=new Map<string,number[]>();
  private lastTick=0;
  readonly load:RemoteExecutionLoadTableV1;
  private readonly clock:()=>number;
@@ -97,6 +101,7 @@ export class RemoteExecutionSchedulerV1{
   else if(outcome.status.code===0)this.counters.completed++;
   else if(outcome.status.code===1)this.counters.cancelled++;
   else this.counters.failed++;
+  if(operation.startedAt!==undefined&&!outcome.cached&&outcome.status.code===0){const key=gateOf(operation)??"action",rows=this.durations.get(key)??[];rows.push(Math.max(0,this.clock()-operation.startedAt));if(rows.length>DURATION_SAMPLES)rows.shift();this.durations.set(key,rows);}
   this.emit("completed",`${this.label(operation)} code ${outcome.status.code}${outcome.cached?" cached":""}`);
   this.touch(operation);
   setTimeout(()=>{this.operations.delete(operation.id);},60000).unref();
@@ -129,7 +134,7 @@ export class RemoteExecutionSchedulerV1{
     }
    }
    if(operation.stage!=="CACHE_CHECK")return;
-   if(operation.offload&&!placementIdleElsewhereV1(this.view(operation),this.views(),this.load,this.clock())&&!((this.reserved.get(operation.requester??"")??0)>this.clock())){this.counters.offloadRejected++;const standing=placementIdleCountV1(this.view(operation),this.views(),this.load,this.clock()),counts=`${standing.workers} workers, ${standing.compatible} compatible, ${standing.headroom} with headroom`;this.emit("declined",`${this.label(operation)}: ${counts}, requester ${operation.requester??"unknown"}${this.declinedWhy(operation)}`);return this.finish(operation,{status:{...DECLINED,message:`${DECLINED.message} (${counts})${this.declinedWhy(operation)}`},actionResult:null,cached:false,worker:""});}
+   if(operation.offload&&!placementIdleElsewhereV1(this.view(operation),this.views(),this.load,this.clock())&&!((this.reserved.get(operation.requester??"")??0)>this.clock())){this.counters.offloadRejected++;const standing=placementIdleCountV1(this.view(operation),this.views(),this.load,this.clock()),pinned=operation.platform.find(row=>row.name===OFFLOAD_POLICY_V1.property.pin)?.value,counts=`${standing.workers} workers, ${standing.compatible} compatible${pinned===undefined?"":` (pinned to ${pinned})`}, ${standing.headroom} with headroom`,retryAfterMs=placementFreeInMillisecondsV1(this.view(operation),this.views(),this.load,this.clock(),worker=>this.runsOf(worker.id));this.emit("declined",`${this.label(operation)}: ${counts}, requester ${operation.requester??"unknown"}${this.declinedWhy(operation)}`);return this.finish(operation,{status:{...DECLINED,message:`${DECLINED.message} (${counts})${this.declinedWhy(operation)}`},actionResult:null,cached:false,worker:"",...retryAfterMs===undefined?{}:{retryAfterMs:Math.round(retryAfterMs)}});}
    if(operation.requester!==undefined&&!placementAnyCandidateV1(this.view(operation,false),this.views(),this.load))return this.finish(operation,{status:FAILED_BACK("No other machine can take the action"),actionResult:null,cached:false,worker:""});
    if(operation.requester!==undefined)this.load.count(operation.requester,"offloadedOut");
    const absent=await this.inputs.hold(operation.id,operation.instance,operation.action,bytes);
@@ -288,6 +293,20 @@ export class RemoteExecutionSchedulerV1{
  private cooled(worker:Worker):Pick<PlacementWorkerV1,"refusedUntilMs"|"cooldowns">{
   const rows=this.cooldowns.active(placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}));
   return {refusedUntilMs:Math.max(0,...rows.filter(row=>row.scope==="worker").map(row=>row.untilMs)),cooldowns:rows.filter(row=>row.scope==="class").map(row=>({untilMs:row.untilMs,peakMegabytes:row.peakMegabytes}))};
+ }
+ /** ⏱️ The typical run time of a class of actions in milliseconds (the median of its last finished runs), `undefined` before enough runs finished. */
+ private expectedMilliseconds(key:string):number|undefined{
+  const rows=[...this.durations.get(key)??[]].sort((left,right)=>left-right);
+  return rows.length<DURATION_MINIMUM?undefined:rows[Math.floor(rows.length/2)];
+ }
+ /** 🏃️ The actions a worker runs now for the prediction of when it frees room. */
+ private runsOf(id:string):readonly PlacementRunV1[]{
+  const worker=this.workers.get(id),now=this.clock();
+  if(worker===undefined)return [];
+  return [...worker.running].flatMap(task=>{
+   const operation=this.operations.get(task.slice(0,task.lastIndexOf(".")));
+   return operation===undefined?[]:[{megabytes:worker.usage.get(task)??operation.peakMegabytes??0,elapsedMs:Math.max(0,now-(operation.startedAt??now)),expectedMs:this.expectedMilliseconds(gateOf(operation)??"action")}];
+  });
  }
  private views():readonly PlacementWorkerV1[]{return [...this.workers.values()].map(worker=>this.workerView(worker));}
  private view(operation:Operation,held:boolean=true):PlacementOperationV1{

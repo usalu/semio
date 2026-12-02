@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio-tech.com/schema/volleyball/timeline/v1",
+  "title": "semio.volleyball.timeline/v1",
+  "description": "🎬️ The contract between the rally choreographer and every renderer: a Timeline of keyed tracks is sampled at one instant into a Snapshot that the 3D scene, the 2D tactics board and the cameras draw. Frame: metres, origin at the court centre on the floor, x towards the opponent (net at x = 0, our side x < 0), y up, z to the right of a player on our side who faces the net. A yaw angle of 0 faces +x and turns towards +z: direction = (cos yaw, 0, sin yaw). Text is never stored: every label is a key the site resolves per language.",
+  "type": "object",
+  "required": ["schema", "discipline", "durationS", "players", "ball"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "semio.volleyball.timeline/v1" },
+    "discipline": { "$ref": "#/$defs/Discipline" },
+    "durationS": { "type": "number", "minimum": 0 },
+    "players": { "type": "array", "items": { "$ref": "#/$defs/PlayerTrack" } },
+    "ball": { "$ref": "#/$defs/BallTrack" },
+    "markers": { "type": "array", "items": { "$ref": "#/$defs/Marker" }, "default": [] },
+    "arrows": { "type": "array", "items": { "$ref": "#/$defs/Arrow" }, "default": [] },
+    "guides": { "type": "array", "items": { "$ref": "#/$defs/Guide" }, "default": [] },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/Caption" }, "default": [] }
+  },
+  "$defs": {
+    "Discipline": { "enum": ["indoor", "beach"] },
+    "Slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "Key": { "type": "string", "minLength": 1, "description": "A translation key; the site resolves it in the reader's language." },
+    "Vec3": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "additionalProperties": false,
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" } }
+    },
+    "Team": { "enum": ["home", "away"], "description": "home plays on our side (x < 0) at the start." },
+    "Highlight": { "enum": ["none", "selected", "related"], "description": "selected: the player the viewer follows; related: a player that matters to the selected one (the setter, the passer)." },
+    "PlayerKey": {
+      "type": "object",
+      "required": ["timeS", "position", "facingRad", "clip", "clipTimeS"],
+      "additionalProperties": false,
+      "properties": {
+        "timeS": { "type": "number" },
+        "position": { "$ref": "#/$defs/Vec3", "description": "Floor point below the figure's root; y is the extra lift in metres (0 on the floor), the clip supplies the rest of the jump." },
+        "facingRad": { "type": "number", "description": "Yaw about +y: 0 faces +x, positive turns towards +z." },
+        "clip": { "$ref": "#/$defs/Slug", "description": "Staffage clip id." },
+        "clipTimeS": { "type": "number", "minimum": 0, "description": "Clip time at this key; between keys it advances with clipRate." },
+        "clipRate": { "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "mirror": { "type": "boolean", "default": false, "description": "Plays the clip as its mirror image (left and right swapped, lateral travel negated): a clip authored for one side serves the other. Stepped at its key like the clip." },
+        "blendS": { "type": "number", "minimum": 0, "default": 0.15, "description": "Crossfade seconds from the previous key's clip when the clip id changes here." },
+        "highlight": { "$ref": "#/$defs/Highlight", "default": "none" }
+      }
+    },
+    "PlayerTrack": {
+      "type": "object",
+      "required": ["id", "team", "role", "keys"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "team": { "$ref": "#/$defs/Team" },
+        "role": { "$ref": "#/$defs/Slug", "description": "Role id, e.g. s, opp, oh1, oh2, mb1, mb2, l, or p1, p2 on the beach." },
+        "number": { "type": "integer", "minimum": 0, "maximum": 99 },
+        "nameKey": { "$ref": "#/$defs/Key" },
+        "keys": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/PlayerKey" }, "description": "Sorted by timeS; position and facing interpolate linearly (facing along the shortest arc), clip is stepped with a crossfade. Keys at 30 Hz or finer are recommended." }
+      }
+    },
+    "BallKey": {
+      "type": "object",
+      "required": ["timeS", "position", "angularVelocity"],
+      "additionalProperties": false,
+      "properties": {
+        "timeS": { "type": "number" },
+        "position": { "$ref": "#/$defs/Vec3" },
+        "velocity": { "$ref": "#/$defs/Vec3", "description": "When present with the next key's velocity the segment is a cubic Hermite, otherwise linear." },
+        "angularVelocity": { "$ref": "#/$defs/Vec3", "description": "rad/s in the world frame; the ball turns by it between keys." },
+        "visible": { "type": "boolean", "default": true }
+      }
+    },
+    "BallTrack": {
+      "type": "object",
+      "required": ["keys"],
+      "additionalProperties": false,
+      "properties": {
+        "keys": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/BallKey" }, "description": "Sorted by timeS; two keys at the same time are a discontinuity (a contact), the later one holds from that time on." },
+        "radiusM": { "type": "number", "exclusiveMinimum": 0, "default": 0.105 }
+      }
+    },
+    "Marker": {
+      "type": "object",
+      "required": ["id", "kind", "position"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "kind": { "enum": ["target", "serve-spot", "landing", "note"] },
+        "position": { "$ref": "#/$defs/Vec3" },
+        "playerId": { "$ref": "#/$defs/Slug" },
+        "labelKey": { "$ref": "#/$defs/Key" },
+        "fromS": { "type": "number" },
+        "toS": { "type": "number" }
+      }
+    },
+    "Arrow": {
+      "type": "object",
+      "required": ["id", "kind", "points"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "kind": { "enum": ["movement", "ball", "overlap"] },
+        "points": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/Vec3" }, "description": "Polyline on the floor (movement), or the preview flight of the ball (ball)." },
+        "playerId": { "$ref": "#/$defs/Slug" },
+        "labelKey": { "$ref": "#/$defs/Key" },
+        "fromS": { "type": "number" },
+        "toS": { "type": "number" }
+      }
+    },
+    "Guide": {
+      "type": "object",
+      "required": ["id", "kind", "from", "to", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "kind": { "enum": ["overlap-row", "overlap-column", "line"] },
+        "from": { "$ref": "#/$defs/Vec3" },
+        "to": { "$ref": "#/$defs/Vec3" },
+        "status": { "enum": ["ok", "fault", "info"] },
+        "playerIds": { "type": "array", "items": { "$ref": "#/$defs/Slug" } },
+        "labelKey": { "$ref": "#/$defs/Key" },
+        "fromS": { "type": "number" },
+        "toS": { "type": "number" }
+      }
+    },
+    "Caption": {
+      "type": "object",
+      "required": ["timeS", "key"],
+      "additionalProperties": false,
+      "properties": {
+        "timeS": { "type": "number" },
+        "key": { "$ref": "#/$defs/Key" },
+        "args": { "type": "object", "additionalProperties": { "type": ["string", "number"] } }
+      }
+    },
+    "PlayerState": {
+      "type": "object",
+      "required": ["id", "team", "role", "position", "facingRad", "clip", "clipTimeS", "highlight"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "team": { "$ref": "#/$defs/Team" },
+        "role": { "$ref": "#/$defs/Slug" },
+        "number": { "type": "integer" },
+        "nameKey": { "$ref": "#/$defs/Key" },
+        "position": { "$ref": "#/$defs/Vec3" },
+        "facingRad": { "type": "number" },
+        "clip": { "$ref": "#/$defs/Slug" },
+        "clipTimeS": { "type": "number" },
+        "blend": {
+          "type": "object",
+          "required": ["clip", "clipTimeS", "weight"],
+          "additionalProperties": false,
+          "properties": { "clip": { "$ref": "#/$defs/Slug" }, "clipTimeS": { "type": "number" }, "weight": { "type": "number", "minimum": 0, "maximum": 1, "description": "Weight of the outgoing clip; 0 shows only `clip`." } }
+        },
+        "highlight": { "$ref": "#/$defs/Highlight" }
+      }
+    },
+    "BallState": {
+      "type": "object",
+      "required": ["position", "angularVelocity", "visible", "trail"],
+      "additionalProperties": false,
+      "properties": {
+        "position": { "$ref": "#/$defs/Vec3" },
+        "angularVelocity": { "$ref": "#/$defs/Vec3" },
+        "visible": { "type": "boolean" },
+        "radiusM": { "type": "number" },
+        "trail": { "type": "array", "items": { "$ref": "#/$defs/Vec3" }, "description": "Past positions, newest first, evenly spaced in time." }
+      }
+    },
+    "Snapshot": {
+      "title": "semio.volleyball.snapshot/v1",
+      "description": "One instant of a Timeline, the only input of the renderers and the cameras.",
+      "type": "object",
+      "required": ["timeS", "discipline", "selectedId", "players", "ball", "markers", "arrows", "guides"],
+      "additionalProperties": false,
+      "properties": {
+        "timeS": { "type": "number" },
+        "discipline": { "$ref": "#/$defs/Discipline" },
+        "selectedId": { "oneOf": [{ "$ref": "#/$defs/Slug" }, { "type": "null" }] },
+        "players": { "type": "array", "items": { "$ref": "#/$defs/PlayerState" } },
+        "ball": { "$ref": "#/$defs/BallState" },
+        "markers": { "type": "array", "items": { "$ref": "#/$defs/Marker" } },
+        "arrows": { "type": "array", "items": { "$ref": "#/$defs/Arrow" } },
+        "guides": { "type": "array", "items": { "$ref": "#/$defs/Guide" } }
+      }
+    }
+  }
+}

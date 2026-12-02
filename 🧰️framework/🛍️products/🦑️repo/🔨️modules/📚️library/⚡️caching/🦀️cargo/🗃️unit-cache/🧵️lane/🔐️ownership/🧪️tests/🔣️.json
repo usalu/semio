@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"label": "the process that took the claim writes", "stamp": "pd30b4d:100:5000", "holder": {"pid": 100, "startMs": 5000}, "expected": "owned"},
+    {"label": "a claim that a peer took after the owner lost it is foreign", "stamp": "pd30b4d:100:5000", "holder": {"pid": 200, "startMs": 6000}, "expected": "foreign"},
+    {"label": "the same pid with another creation time is another process", "stamp": "pd30b4d:100:5000", "holder": {"pid": 100, "startMs": 9000}, "expected": "foreign"},
+    {"label": "a lane nobody holds any more (the owner exited, its children write on) is unclaimed", "stamp": "pd30b4d:100:5000", "holder": null, "expected": "unclaimed"},
+    {"label": "text that names no lane, pid and creation time is no stamp", "stamp": "pd30b4d:abc", "holder": {"pid": 100, "startMs": 5000}, "expected": "unstamped"},
+    {"label": "an absent stamp means the lane is not pooled and nothing is fenced", "stamp": null, "holder": null, "expected": "unstamped"}
+  ]
+}

@@ -1,14 +1,15 @@
-import {offloadCheckoutTestV1,type CheckoutTestOutcomeV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
+import {checkoutTestMemoRootV1,offloadCheckoutTestV1,type CheckoutTestOutcomeV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
 import type {CheckoutTestOverlayEntryV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
-import {landPauseV1,landTestRowsV1,type LandNotVerifiedV1,type LandTestFailureV1} from "../🔬️gates/🟦️.ts";
+import {landPauseV1} from "../🪟️overlay/🟦️.ts";
+import {landTestRowsV1,type LandExpiredV1,type LandNotVerifiedV1,type LandTestFailureV1} from "../🔬️gates/🟦️.ts";
 import {landTextV1,type LandLanguageV1} from "../📖️texts/🟦️.ts";
 
 /** 🧪️ One gate shipped to the fleet: the type check of scripts or the run of test files. */
 export type LandRemoteGateV1=Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>;
 
 /** 🏁️ How the fleet answered: a verdict (the worker that ran it, the seconds, the last lines, for a type check the whole returned tail, and, for tests, the failing files), or that no worker verified it, with a reason and detail; the caller then runs the gate here. */
-export type LandRemoteOutcomeV1=Readonly<{kind:"verdict";worker:string;seconds:number;passed:boolean;lines:readonly string[];tail?:string;failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[]}>|Readonly<{kind:"unavailable";reason:string;detail:string}>;
+export type LandRemoteOutcomeV1=Readonly<{kind:"verdict";worker:string;seconds:number;passed:boolean;lines:readonly string[];tail?:string;failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[]}>|Readonly<{kind:"unavailable";reason:string;detail:string}>;
 
 /** 🔌️ Runs one gate of a changeset on idle fleet workers; never throws. `notice` receives the progress lines of a wait for a worker. */
 export type LandRemotePortV1=(request:Readonly<{gate:LandRemoteGateV1;changeset:LandChangesetV1;language:LandLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal}>)=>Promise<LandRemoteOutcomeV1>;
@@ -23,7 +24,7 @@ const testNeedV1=async(paths:readonly string[]):Promise<number|undefined>=>{
 };
 const BUSY:ReadonlySet<string>=new Set(["no-idle-machine","queue-timeout"]);
 
-/** 🛰️ The default fleet port: ships the changeset as a digest-addressed delta on the replica of an idle Ready worker (`overlay` of the checkout test offload: the worker refuses when its replica differs from a base), runs a type check on one worker and each test file on its own worker, asked for the megabytes of its row in the file budget table (the class of a file nobody declared) (at most `remote.parallel` at once, one worker per file), and returns structured verdicts. A machine without a workspace variable is the member of the fleet in the checkout the command runs in (`SEMIO_WORKSPACE_ROOT` defaults to `root`). While every worker is busy (`no-idle-machine`, `queue-timeout`) a gate waits for one for at most `remote.waitSeconds`, looking again every `remote.pollSeconds`, naming what it waits for (`remote.waiting`, at most one line per poll and gate) and ending at once when cancelled; only then the caller runs the gate here. The mode `never` of `SEMIO_LAND_REMOTE` and every other fleet fault answer `unavailable` without waiting.
+/** 🛰️ The default fleet port: ships the changeset as a digest-addressed delta on the replica of an idle Ready worker (`overlay` of the checkout test offload: the worker refuses when its replica differs from a base), runs a type check on one worker and each test file on its own worker, asked for the megabytes of its row in the file budget table (the class of a file nobody declared) (at most `remote.parallel` at once, one worker per file), and returns structured verdicts. A machine without a workspace variable is the member of the fleet in the checkout the command runs in (`SEMIO_WORKSPACE_ROOT` defaults to `root`). While every worker is busy (`no-idle-machine`, `queue-timeout`) a gate waits only when the scheduler predicts a compatible worker frees the room within `remote.waitSeconds` (`retryAfterMilliseconds` of the answer, from the end estimates of the running actions): then it looks again every `remote.pollSeconds` or at the predicted end, whichever is first, naming what it waits for (`remote.waiting`, at most one line per poll and gate) and ending at once when cancelled; with no such prediction, or one beyond the bound, the caller runs the gate here at once. The mode `never` of `SEMIO_LAND_REMOTE` and every other fleet fault answer `unavailable` without waiting.
  * @see ../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🧬️schema/🔣️.json */
 export function landRemoteFleetV1(root:string,environment:NodeJS.ProcessEnv,ports:LandRemoteSeamsV1={},limits:LandPolicyV1=readLandPolicyV1()):LandRemotePortV1{
  const claim=new Set<string>(),rule=limits.gates.remote,now=ports.now??Date.now,sleep=ports.sleep??landPauseV1,fleet={...environment,SEMIO_WORKSPACE_ROOT:environment.SEMIO_WORKSPACE_ROOT||root};
@@ -31,7 +32,7 @@ export function landRemoteFleetV1(root:string,environment:NodeJS.ProcessEnv,port
   const entries:CheckoutTestOverlayEntryV1[]=request.changeset.entries.map(row=>({path:row.path,op:row.op,...row.base?{base:row.base}:{},...row.after?{after:row.after}:{}})),bytes=new Map<string,Uint8Array>();
   for(const row of request.changeset.entries)if(row.after&&request.changeset.bytes.has(row.path))bytes.set(row.after,request.changeset.bytes.get(row.path)!);
   const need=request.gate.kind==="tests"?await testNeedV1(paths):undefined;
-  return (ports.offload??offloadCheckoutTestV1)({root,memoRoot:root,environment:fleet,file:paths[0]!,...need===undefined?{}:{needMegabytes:need},overlay:{value:{entries,gate:{kind:request.gate.kind,paths}},bytes},budgetSeconds:request.gate.kind==="typecheck"?rule.typecheckSeconds:rule.testSeconds,language:request.language,claim,...request.signal?{signal:request.signal}:{}});
+  return (ports.offload??offloadCheckoutTestV1)({root,memoRoot:checkoutTestMemoRootV1(root),environment:fleet,file:paths[0]!,...need===undefined?{}:{needMegabytes:need},...entries.length?{overlay:{value:{entries,gate:{kind:request.gate.kind,paths}},bytes}}:{},budgetSeconds:request.gate.kind==="typecheck"?rule.typecheckSeconds:rule.testSeconds,language:request.language,claim,...request.signal?{signal:request.signal}:{}});
  };
  return async request=>{
   if(environment[rule.variable]==="never")return unavailable("disabled",rule.variable+"=never");
@@ -40,8 +41,8 @@ export function landRemoteFleetV1(root:string,environment:NodeJS.ProcessEnv,port
    for(;;){
     const done=await attempt(request,paths);
     if(done.kind!=="local"||!BUSY.has(done.reason)||request.signal?.aborted)return done;
-    const at=now(),step=rule.pollSeconds*1000;
-    if(at+step>until)return done;
+    const at=now(),predicted=done.retryAfterMilliseconds,step=Math.max(1000,Math.min(rule.pollSeconds*1000,predicted??0));
+    if(predicted===undefined||at+predicted>until)return done;
     if(at-said>=step){said=at;request.notice?.(landTextV1(request.language,"remote.waiting",{gate:request.gate.kind,waited:Math.round((at-begin)/1000),maximum:rule.waitSeconds,reason:done.reason+": "+done.detail}));}
     try{await sleep(step,request.signal);}catch{return {kind:"local",reason:"cancelled",detail:""};}
    }
@@ -61,11 +62,11 @@ export function landRemoteFleetV1(root:string,environment:NodeJS.ProcessEnv,port
      if(done.kind==="local"){refused=unavailable(done.reason,done.detail);return;}
      if(done.kind==="unmet"){refused=unavailable("no-capable-worker",done.detail);return;}
      const rows=landTestRowsV1(done.result,limits);
-     verdicts.push({kind:"verdict",worker:done.origin,seconds:done.seconds,passed:done.exitCode===0&&rows.failures.length===0,lines:rows.lines,failures:rows.failures,notVerified:rows.notVerified});
+     verdicts.push({kind:"verdict",worker:done.origin,seconds:done.seconds,passed:done.exitCode===0&&rows.failures.length===0,lines:rows.lines,failures:rows.failures,notVerified:rows.notVerified,expired:rows.expired});
     }
    }));
    if(refused!==undefined)return refused;
-   return {kind:"verdict",worker:[...new Set(verdicts.map(row=>row.worker))].join(", "),seconds:Math.max(0,...verdicts.map(row=>row.seconds)),passed:verdicts.every(row=>row.passed),lines:verdicts.flatMap(row=>row.lines),failures:verdicts.flatMap(row=>row.failures??[]),notVerified:verdicts.flatMap(row=>row.notVerified??[])};
+   return {kind:"verdict",worker:[...new Set(verdicts.map(row=>row.worker))].join(", "),seconds:Math.max(0,...verdicts.map(row=>row.seconds)),passed:verdicts.every(row=>row.passed),lines:verdicts.flatMap(row=>row.lines),failures:verdicts.flatMap(row=>row.failures??[]),notVerified:verdicts.flatMap(row=>row.notVerified??[]),expired:verdicts.flatMap(row=>row.expired??[])};
   }catch(error){return unavailable("fault",String((error as Error)?.message??error));}
  };
 }

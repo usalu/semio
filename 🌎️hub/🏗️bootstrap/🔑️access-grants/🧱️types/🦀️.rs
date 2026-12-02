@@ -4,12 +4,12 @@ use semio_hub_directory_contract::AUTH_TEXT_MAX_BYTES;
 use semio_hub_runtime::support::DirectoryJson;
 use directory::os_directory::{DocumentOpenCheckpointV1, DocumentOpenPlanErrorCodeV1, DocumentOpenPlanErrorV1, DocumentScope, PublishedArtifactCheckpoint};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use semio_framework_hash::Sha256;
 use semio_hub_auth::rate_limit::StreamPermitV1;
 use semio_hub_trusted_catalog_descriptor::TrustedCatalogAsset;
-use semio_hub_runtime::presence::{db_artifact_id, document_scope_key_v1};
+use semio_hub_runtime::presence::{db_artifact_id, db_journal_artifact_id, document_scope_key_v1};
 use directory::os_directory;
 
 //#region 🔖️State
@@ -155,4 +155,21 @@ fn document_scope_key_v1_is_length_prefixed_and_never_colon_ambiguous() {
     }
     assert_ne!(db_artifact_id(&DocumentScope::new("space-a", "shared")), db_artifact_id(&DocumentScope::new("space-b", "shared")));
 }
+#[test]
+fn member_journal_keys_are_scope_and_lane_specific() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🚧️hub-boundaries/member-journal.json")).unwrap();
+    let mut keys = std::collections::HashSet::new();
+    for row in fixture["cases"].as_array().unwrap() {
+        let parent = row["parent"].as_str().unwrap();
+        let scope = DocumentScope::new(row["space"].as_str().unwrap(), parent);
+        let lane = db::security::DocumentLane::Member { parent: protocol::ArtifactId(parent.into()), owner: row["owner"].as_str().unwrap().into(), slot: row["slot"].as_str().unwrap().into(), child_id: row["childId"].as_str().unwrap().into() };
+        let artifact = protocol::ArtifactId(row["artifactId"].as_str().unwrap().into());
+        let key = db_journal_artifact_id(&scope, &lane, Some(&artifact)).unwrap();
+        assert_eq!(key.0, row["key"].as_str().unwrap());
+        assert!(keys.insert(key.0));
+        assert!(db_journal_artifact_id(&DocumentScope::new(&scope.space_id, "wrong"), &lane, Some(&artifact)).is_none());
+        assert_ne!(db_artifact_id(&scope), db_journal_artifact_id(&scope, &lane, Some(&artifact)).unwrap());
+    }
+}
+
 //#endregion 🔖️Rest

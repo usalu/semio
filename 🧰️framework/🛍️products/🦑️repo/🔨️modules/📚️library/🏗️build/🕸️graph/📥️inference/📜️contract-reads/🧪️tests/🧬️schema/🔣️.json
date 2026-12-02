@@ -1,22 +1,71 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["root", "owner", "contracts", "edits"],
+  "required": [
+    "root",
+    "owner",
+    "contracts",
+    "edits",
+    "selections"
+  ],
   "properties": {
-    "root": { "type": "string" },
-    "owner": { "type": "string" },
-    "contracts": { "type": "object", "additionalProperties": { "type": "object" } },
+    "root": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
     "edits": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "id", "field", "value"],
+        "required": [
+          "name",
+          "id",
+          "field",
+          "value"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "id": { "type": "string" },
-          "field": { "type": "string" },
+          "name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
           "value": {}
+        }
+      }
+    },
+    "selections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "selection",
+          "argument"
+        ],
+        "properties": {
+          "selection": {
+            "enum": [
+              "owned-by",
+              "native-consumed-by",
+              "outputs-owned-by",
+              "targets-of-project",
+              "ignored-output-at"
+            ]
+          },
+          "argument": {}
         }
       }
     }

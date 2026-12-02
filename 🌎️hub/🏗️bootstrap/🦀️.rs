@@ -30,7 +30,7 @@ use semio_hub_directory_contract::{IdentityAssertionVerifier, IdentityVerificati
 use semio_hub_inference_runtime::InferenceCheckpointTestGateV1;
 use semio_hub_inference_runtime_contract::GisMapApprovalCheckpointPublisherV1;
 use semio_hub_inference_runtime::HubInferenceRuntimeV1;
-use semio_hub_inference_committer::RetainedGisMapApprovalCommitterV1;
+use semio_hub_inference_committer::{GIS_MAP_DURABLE_BUDGET_ENV, GisMapDurableSourcePolicyV1, RetainedGisMapApprovalCommitterV1};
 use semio_hub_inference_ledger::InferenceJobLedgerV1;
 use semio_hub_inference_catalog::verified_gis_map_binding;
 use semio_hub_inference_binding::MapInferenceProposalBindingV1;
@@ -40,7 +40,6 @@ use semio_hub_local_bootstrap::{serve_local_bootstrap, InheritedLocalBootstrapTr
 use std::net::SocketAddr;
 use std::sync::Arc;
 use db::storage::PayloadStorage as _;
-use server::storage::SessionStore as _;
 use semio_hub_route_models::admin::{ADMIN_OPERATION_SHUTDOWN_DEADLINE, AdminOperationTaskOwner};
 use semio_hub_runtime::readiness::{AGENT_DELEGATION_READINESS_PROBE_SCOPE, BootReadinessServerV1, CHECKPOINT_POLICY_BYTES_ENV, CHECKPOINT_POLICY_EDITS_ENV, HubCheckpointPolicyV1, HubMode, declare_public_session_issuance, hub_readiness, hub_starting_readiness, readiness_trace_detail, startup_readiness_line, with_checkpoint_policy};
 use semio_hub_runtime::startup::{ArtifactCasMaintenanceSupervisor, DocumentOpenCatalogAuthorityV1, HubBootstrapControl, HubError, SAGA_DRAIN_INTERVAL, SagaDrainSupervisor, StartupArtifactAuthority, StartupCancellationV1, StartupCatalogControl, StartupProgressCellV1, TRUSTED_CATALOG_STARTUP_STALL_BOUND_MS, artifact_authority_closed_reason, artifact_cas_sweep_execute_from_env, compose_hub_server, configured_artifact_authority, merge_policy_from_env, verify_pending_catalog_guests};
@@ -134,9 +133,12 @@ async fn serve() -> Result<(), HubError> {
     let native_codec_provider: Option<&dyn NativeCodecProviderSourceV1> = Some(&native_codec_providers);
     let tracer = Tracer::from_environment();
     let startup_cancellation = StartupCancellationV1::default();
-    let addr = SocketAddr::new(bind, port);
-    let bound = std::net::TcpListener::bind(addr)?;
+    let bound = std::net::TcpListener::bind(SocketAddr::new(bind, port))?;
+    let addr = bound.local_addr()?;
     bound.set_nonblocking(true)?;
+    if port == 0 {
+        eprintln!("[INFO] os-hub booting at http://{addr}");
+    }
     let bind_scope = if bind.is_loopback() { "loopback" } else { "network" };
     let run_id = local_bootstrap.as_ref().map_or_else(|| "production".to_string(), |bootstrap| bootstrap.run_id().to_string());
     let bootstrap_ready = match mode {
@@ -215,6 +217,12 @@ async fn serve() -> Result<(), HubError> {
         let fanout_capacity = 256;
         let inference_runtime = match gis_map_binding.as_ref() {
             Some(binding) => {
+                let budget = match std::env::var(GIS_MAP_DURABLE_BUDGET_ENV) {
+                    Ok(value) => Some(value),
+                    Err(std::env::VarError::NotPresent) => None,
+                    Err(std::env::VarError::NotUnicode(_)) => return Err(AuthorityError::Catalog(format!("{GIS_MAP_DURABLE_BUDGET_ENV} must be Unicode")).into()),
+                };
+                let durable_source_policy = GisMapDurableSourcePolicyV1::configured(budget.as_deref()).map_err(AuthorityError::Catalog)?;
                 let root = data_dir.join("inference");
                 std::fs::create_dir_all(&root)?;
                 let ledger = Arc::new(InferenceJobLedgerV1::open(&root.join("gis-map-jobs.sqlite3")).map_err(|error| AuthorityError::Catalog(format!("inference job ledger unavailable: {error:?}")))?);
@@ -227,7 +235,8 @@ async fn serve() -> Result<(), HubError> {
                     fanout: fanout.clone(),
                     fanout_capacity,
                 });
-                let committer: Arc<RetainedGisMapApprovalCommitterV1<GisMapInferenceBindingV1>> = Arc::new(RetainedGisMapApprovalCommitterV1::new(db.clone(), db.storage().await, ledger.clone(), publisher));
+                let wall_clock_us = || u64::try_from(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_micros()).ok();
+                let committer: Arc<RetainedGisMapApprovalCommitterV1<GisMapInferenceBindingV1>> = Arc::new(RetainedGisMapApprovalCommitterV1::new(db.clone(), db.storage().await, ledger.clone(), publisher).with_durable_source_policy(durable_source_policy, wall_clock_us));
                 let runtime = Arc::new(HubInferenceRuntimeV1::new(binding.clone(), ledger, committer, gis_map_inference_binding.clone()));
                 #[cfg(feature = "integration-fixtures")]
                 if let Some(descriptor) = std::env::var_os("OS_HUB_TEST_INFERENCE_CHECKPOINT_FD") {

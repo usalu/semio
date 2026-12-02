@@ -1,0 +1,9 @@
+{
+  "schema": "semio.xlsx.sheet-insertion-undo/v1",
+  "existing": "Original",
+  "inserted": "New",
+  "reference": "New!A1+1",
+  "beforeCached": 12,
+  "afterCached": 1,
+  "insertIndex": 0
+}

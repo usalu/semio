@@ -69,7 +69,8 @@ export function resolveMachineTotalV1(input:Readonly<{argument?:string;environme
  else if(input.fileText!==undefined){
   let parsed:unknown;try{parsed=JSON.parse(input.fileText);}catch{return refuse("machine.error.file",{file:declared.file});}
   if(validateJsonSchemaSubset(schema.$defs.machineFile,parsed,schema).length)return refuse("machine.error.file",{file:declared.file});
-  bytes=parseMachineBytesV1((parsed as {totalBytes:string|number}).totalBytes);source="file";
+  const declaredTotal=(parsed as {totalBytes?:string|number}).totalBytes;
+  bytes=declaredTotal===undefined?declared.defaultTotalBytes:parseMachineBytesV1(declaredTotal);source=declaredTotal===undefined?"default":"file";
  }else{bytes=declared.defaultTotalBytes;source="default";}
  const floors=declared.stores.reduce((sum,store)=>sum+store.floorBytes,0);
  if(bytes<floors)return refuse("machine.error.floors",{total:formatCacheBytesV1(bytes),floors:formatCacheBytesV1(floors)});

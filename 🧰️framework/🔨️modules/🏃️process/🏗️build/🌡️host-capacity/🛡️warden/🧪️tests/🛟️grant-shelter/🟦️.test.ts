@@ -25,3 +25,25 @@ test("an acute swap alarm with room above the guard line never cancels a worker 
   expect(decision.actions.some(action=>action.action==="cancel"),item.name).toBe(item.cancel);
  }
 });
+
+const crisis={...fixture.acute.host,availableMegabytes:600,pressure:"critical"} as HostWardenHostV1,victims=(subjects:readonly HostWardenSubjectV1[])=>decideHostWardenV1(policy,crisis,subjects,{level:"danger",calmTicks:0}).actions.filter(action=>action.reason==="danger").map(action=>`${action.action}:${action.id}`);
+
+test("at danger a big process within its grant is spared while an over-grant, an ungranted or an unadmitted one frees the memory",()=>{
+ const inside=subjectOf(2494,4446,{id:"inside",pid:30}),over=subjectOf(3000,800,{id:"over",pid:31}),ungranted=subjectOf(3000,null,{id:"ungranted",pid:32});
+ expect(victims([inside,over])).toEqual(["cancel:over"]);
+ expect(victims([inside,ungranted])).toEqual(["cancel:ungranted"]);
+ expect(victims([over,inside])).toEqual(["cancel:over"]);
+ expect(victims([subjectOf(900,800,{id:"small",pid:33}),inside])).toEqual(["cancel:small","suspend:inside"]);
+});
+
+test("at danger the over-grant victims go by the largest overshoot first, not by size",()=>{
+ const wide=subjectOf(1300,300,{id:"wide",pid:40}),tall=subjectOf(2000,1900,{id:"tall",pid:41});
+ expect(victims([tall,wide])[0]).toBe("cancel:wide");
+});
+
+test("at danger a process within its grant is suspended (resumable) before any cancel, and cancelled only when it stayed suspended for the pause deadline and nothing else frees enough",()=>{
+ const inside=subjectOf(2494,4446,{id:"inside",pid:30});
+ expect(victims([inside])).toEqual(["suspend:inside"]);
+ expect(victims([{...inside,suspended:true,suspendedSeconds:5}])).toEqual([]);
+ expect(victims([{...inside,suspended:true,suspendedSeconds:policy.pauseDeadlineSeconds}])).toEqual(["cancel:inside"]);
+});

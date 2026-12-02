@@ -1,7 +1,7 @@
-import { assert, awaitBeacon, commandKit, gridArea, dismissIntroduction, isCommand, out, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
+import { assert, awaitBeacon, commandKit, gridArea, dismissIntroduction, isCommand, noticesSeen, out, recordNotices, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
 
 /** 🛂️ Sourcing operations journey (6081): the Grid Lasso utility (freehand polygon, the selection method follows the armed utility, kinds outside the polygon stay unselected, Escape clears) and a running long operation (Restock) with its visible Cancel control (progress text, accessible names in English and German, keyboard activation, cancelling stops the operation with no document change while the UI stays responsive).
- * Usage: `JOURNEY=operations bun journey-operations.ts [en|de ...]` with the native sourcing host on 6081 (`SOURCING_URL` overrides the address).
+ * Usage: `JOURNEY=operations bun journey-operations.ts [en|de ...]` with the native sourcing host on 6081 (`SOURCING_URL` overrides the address and `STEPS` selects a pattern).
  * @see ./journey-kit.ts
  * @see ./lasso-cancel-2026-11-28.md */
 
@@ -19,6 +19,7 @@ async function journey(browser: Browser, language: "en" | "de") {
   const s = await session(browser, language);
   const { page, t, pool, curated, preview, settle, eventually } = s;
   const l = labels[language];
+  const only = process.env.STEPS ? new RegExp(process.env.STEPS, "u") : undefined;
   const rowIn = (scope: Locator, id: string) => scope.locator(`tbody tr[data-row-id="${id}"]`);
   const countIn = (scope: Locator, id: string) => rowIn(scope, id).getByRole("spinbutton").first();
   const names = (scope: Locator) => scope.locator("tbody tr[data-row-id]").evaluateAll(rows => rows.map(row => row.getAttribute("data-row-id") ?? ""));
@@ -89,7 +90,53 @@ async function journey(browser: Browser, language: "en" | "de") {
   };
   const frame: readonly (readonly [number, number])[] = [[0.03, 0.02], [0.97, 0.02], [0.97, 0.95], [0.03, 0.95], [0.03, 0.06]];
   const operationControls = () => page.locator('[id="framework.operations"]');
-  const cancelButton = () => page.locator('[id^="framework.operation."][id$=".cancel"]');
+  const cancelButton = () => page.locator('[id*="framework.operation."][id$=".cancel"]');
+  const revealDelayInput = () => page.locator('input[id="framework.settings.operationRevealDelay"]');
+  const setRevealDelay = async (milliseconds: number) => {
+    const settings = page.locator('[id="framework.settings"]');
+    await settings.focus();
+    await page.keyboard.press("Enter");
+    const general = page.locator('[id="framework.settings.general"], [id="framework.settings.tab.general"]').first();
+    if (!(await revealDelayInput().isVisible().catch(() => false)) && await general.isVisible().catch(() => false)) await general.click();
+    await eventually(async () => assert.ok(await revealDelayInput().isVisible(), "Settings offer no operation reveal delay row"));
+    assert.ok(await page.locator('[id="framework.settings.operationRevealDelay.label"]').innerText().then(text => text.trim().length > 0), "the reveal delay row is unlabelled");
+    await revealDelayInput().fill(String(milliseconds));
+    await page.keyboard.press("Enter");
+    await revealDelayInput().blur();
+    await eventually(async () => assert.equal(await revealDelayInput().inputValue(), String(milliseconds), "the reveal delay was not stored"));
+    await settings.focus();
+    await page.keyboard.press("Enter");
+    await settle(800);
+  };
+  const armProgressObserver = () => page.evaluate(() => {
+    const w = window as unknown as { __restock?: { group: string; groupLabel: string | null; cancelLabel: string | null; cancelText: string; focused: boolean; at: number }; __groups?: Array<[number, string, string]>; __progressProbe?: { observer: MutationObserver; trigger: AbortController } };
+    w.__progressProbe?.observer.disconnect();
+    w.__progressProbe?.trigger.abort();
+    delete w.__restock;
+    w.__groups = [];
+    let started: number | undefined;
+    const look = () => {
+      if (started === undefined) return;
+      const group = document.querySelector<HTMLElement>('[id*="framework.operation."][id$=".status"], [id*="framework.operation."]');
+      if (group) { const last = w.__groups![w.__groups!.length - 1]; if (!last || last[1] !== "up") w.__groups!.push([Math.round(performance.now() - started), "up", group.id]); }
+      else { const last = w.__groups![w.__groups!.length - 1]; if (last && last[1] === "up") w.__groups!.push([Math.round(performance.now() - started), "down", ""]); }
+      if (w.__restock) return;
+      const button = document.querySelector<HTMLElement>('[id*="framework.operation."][id$=".cancel"]');
+      if (!button) return;
+      const groupBox = document.getElementById("framework.operations") ?? document.querySelector<HTMLElement>('[id$="framework.operations"]');
+      button.focus();
+      w.__restock = { group: (groupBox?.innerText ?? "").replace(/\s+/gu, " ").trim(), groupLabel: groupBox?.getAttribute("aria-label") ?? null, cancelLabel: button.getAttribute("aria-label"), cancelText: button.innerText, focused: document.activeElement === button, at: Math.round(performance.now() - started) };
+    };
+    const observer = new MutationObserver(look);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+    const trigger = new AbortController();
+    document.addEventListener("click", event => {
+      if (!(event.target instanceof Element) || !event.target.closest('[id="window:sourcing-pool/sourcing-pool-restock"]')) return;
+      started = performance.now();
+      trigger.abort();
+    }, { capture: true, signal: trigger.signal });
+    w.__progressProbe = { observer, trigger };
+  });
 
   try {
     await boot();
@@ -152,51 +199,67 @@ async function journey(browser: Browser, language: "en" | "de") {
       return {};
     });
 
-    await step("cancel: a running Restock shows a labelled progress control with a Cancel button, the UI stays responsive, Cancel stops it with the document unchanged", async () => {
+    await step("cancel: a running Restock shows a labelled progress control with a Cancel button, keyboard Cancel stops it with the document unchanged", async () => {
       await boot();
       await form(WINDOWS.pool, "setActiveExample", { exampleId: 0 });
       await eventually(async () => assert.equal(await total(), 0, "No example left rows"), 150_000);
       const before = { pool: await names(pool()), curated: await names(curated()) };
-      await page.evaluate(() => {
-        const w = window as unknown as { __restock?: { group: string; groupLabel: string | null; cancelLabel: string | null; cancelText: string; focused: boolean; at: number } };
-        delete w.__restock;
-        const t0 = performance.now();
-        const look = () => {
-          if (w.__restock) return;
-          const button = document.querySelector<HTMLElement>('[id^="framework.operation."][id$=".cancel"]');
-          if (!button) return;
-          const group = document.getElementById("framework.operations") ?? document.querySelector<HTMLElement>('[id$="framework.operations"]');
-          button.focus();
-          w.__restock = { group: (group?.innerText ?? "").replace(/\s+/gu, " ").trim(), groupLabel: group?.getAttribute("aria-label") ?? null, cancelLabel: button.getAttribute("aria-label"), cancelText: button.innerText, focused: document.activeElement === button, at: Math.round(performance.now() - t0) };
-        };
-        new MutationObserver(look).observe(document.body, { childList: true, subtree: true, attributes: true });
-        look();
-      });
+      await setRevealDelay(0);
+      await recordNotices(page);
+      await armProgressObserver();
       await page.locator('[id="window:sourcing-pool/sourcing-pool-restock"]').click();
       await page.waitForFunction(() => Boolean((window as unknown as { __restock?: unknown }).__restock), undefined, { timeout: 60_000 }).catch(() => assert.fail("no Cancel control while Restock runs"));
-      await page.keyboard.press("Enter");
       const seen = await page.evaluate(() => (window as unknown as { __restock: { group: string; groupLabel: string | null; cancelLabel: string | null; cancelText: string; focused: boolean; at: number } }).__restock);
       assert.match(seen.group, l.working, `no progress text: ${JSON.stringify(seen)}`);
       assert.ok((seen.cancelLabel ?? seen.cancelText).includes(l.cancel), `Cancel control is not named ${l.cancel}: ${JSON.stringify(seen)}`);
       assert.ok(seen.focused, "the Cancel control was not keyboard focusable");
+      await page.keyboard.press("Enter");
       await eventually(async () => assert.equal(await cancelButton().count(), 0, "Cancel control still shown"), 60_000);
-      const started = Date.now();
-      const search = pool().getByRole("textbox", { name: l.search }).first();
-      await search.fill("probe");
-      assert.equal(await search.inputValue(), "probe", "the UI froze during the operation");
-      assert.ok(Date.now() - started < 5000, `typing took ${Date.now() - started} ms`);
-      await search.fill("");
       await settle(3000);
-      assert.deepEqual({ pool: await names(pool()), curated: await names(curated()) }, before, "a cancelled Restock changed the document");
+      const notices = await noticesSeen(page);
+      assert.deepEqual({ pool: await names(pool()), curated: await names(curated()) }, before, `a cancelled Restock changed the document; notices ${JSON.stringify(notices)}`);
       assert.equal(await total(), 0);
-      return { before: before.pool.length, seen };
+      return { before: before.pool.length, seen, notices };
     });
 
-    await step("cancel: the same Restock runs to completion when it is not cancelled, so the control did not mask a broken operation", async () => {
+    await step("cancel: Restock completes and the default reveal delay keeps progress hidden for at least 400 ms", async () => {
+      await setRevealDelay(400);
+      await form(WINDOWS.pool, "setActiveExample", { exampleId: 0 });
+      await eventually(async () => assert.equal(await total(), 0, "No example left rows"), 150_000);
+      await armProgressObserver();
       await page.locator('[id="window:sourcing-pool/sourcing-pool-restock"]').click();
       await eventually(async () => assert.ok((await total()) >= 10, `restock added ${await total()} kinds`), 150_000);
+      await settle(1500);
+      const groups = await page.evaluate(() => (window as unknown as { __groups: Array<[number, string, string]> }).__groups);
+      const shown = groups.filter(entry => entry[1] === "up");
+      assert.ok(shown.every(([at]) => at >= 399), `operation progress appeared before the reveal delay: ${JSON.stringify(groups)}`);
+      assert.equal(await cancelButton().count(), 0, "Cancel control outlived the operation");
+      return { groups, shown: shown.length };
+    });
+
+    await step("cancel: an uncancelled Restock keeps the UI responsive while its progress group is mounted and runs to completion with the whole merge", async () => {
+      await setRevealDelay(0);
+      await form(WINDOWS.pool, "setActiveExample", { exampleId: 0 });
+      await eventually(async () => assert.equal(await total(), 0, "No example left rows"), 150_000);
+      await armProgressObserver();
+      await page.locator('[id="window:sourcing-pool/sourcing-pool-restock"]').click();
+      await page.waitForFunction(() => Boolean(document.querySelector('[id*="framework.operation."][id$=".cancel"]')), undefined, { timeout: 60_000 }).catch(() => assert.fail("no progress group while Restock runs"));
+      const search = pool().getByRole("textbox", { name: l.search }).first();
+      const started = Date.now();
+      let listedAtKeystrokes = false;
+      try {
+        listedAtKeystrokes = await page.evaluate(() => document.querySelector('[id*="framework.operation."][id$=".cancel"]') !== null);
+        await search.fill("probe");
+        await eventually(async () => assert.equal(await search.inputValue(), "probe", "the UI froze during the operation"), 5000);
+        assert.ok(Date.now() - started < 5000, `typing took ${Date.now() - started} ms`);
+      } finally {
+        await search.fill("");
+        await eventually(async () => assert.equal(await search.inputValue(), "", "the search text did not clear"), 5000);
+      }
+      assert.ok(listedAtKeystrokes, "the operation had already left the progress list when the keystrokes were dispatched");
+      await eventually(async () => assert.ok((await total()) >= 10, `restock added ${await total()} kinds`), 150_000);
       await eventually(async () => assert.equal(await cancelButton().count(), 0, "Cancel control outlived the operation"), 30_000);
-      return { rows: await total() };
+      return { rows: await total(), listedAtKeystrokes };
     });
   } finally {
     await s.shot("final").catch(() => undefined);
@@ -205,6 +268,7 @@ async function journey(browser: Browser, language: "en" | "de") {
   }
 
   async function step(name: string, body: () => Promise<Record<string, unknown>>) {
+    if (only && !only.test(name)) return;
     await s.step(name, async () => { await closeActions(WINDOWS.pool).catch(() => undefined); return body(); });
   }
   void preview;

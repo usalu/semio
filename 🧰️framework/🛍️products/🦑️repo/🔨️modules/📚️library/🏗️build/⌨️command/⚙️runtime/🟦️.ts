@@ -63,18 +63,23 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
       return;
     }
     if(command==="tools"&&resolved.args[1]==="verify"){const{runToolsVerifyV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts");process.exitCode=await runToolsVerifyV1(root,phaseControl,resolved.args.slice(2));return;}
-    if(command==="tools"&&resolved.args.length===3&&resolved.args[1]==="setup"&&resolved.args[2]==="all")await(await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/🟦️.ts")).setupRepositoryDependencyPublicationV1(invocation,phaseControl);
+    let role:string|undefined,prepare:Readonly<{settled:Promise<void>;finish():void}>|undefined;
+    if(command==="tools"&&resolved.args[1]==="setup"&&resolved.args[2]==="all"){
+      role=(await import("../../🧰️tool-setup/🎯️role-scope/🟦️.ts")).parseToolsSetupAllV1(resolved.args).role;
+      prepare=(await import("../../🧰️tool-setup/📈️step-progress/🟦️.ts")).watchToolStepV1({tool:"dependencies",step:"prepare",signal:phaseControl.signal});
+      await Promise.race([(await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/🟦️.ts")).setupRepositoryDependencyPublicationV1(invocation,phaseControl),prepare.settled.then(()=>new Promise<never>(()=>undefined))]);
+    }
     const {withRepositoryCacheStoreV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts");
-    profileMarkV1("dependencies.opening");await withRepositoryCacheStoreV1(root,"dependencies",parent,phaseControl,async(_dependencies,phaseControl)=>{profileMarkV1("dependencies.opened");
+    profileMarkV1("dependencies.opening");try{await Promise.race([...prepare===undefined?[]:[prepare.settled.then(()=>new Promise<never>(()=>undefined))],withRepositoryCacheStoreV1(root,"dependencies",parent,phaseControl,async(_dependencies,phaseControl)=>{profileMarkV1("dependencies.opened");prepare?.finish();
     if(command==="tools"){
       const {buildBackendIdsV1,buildBackendAlternationV1,requireBuildBackendIdV1}=await import("../../🔌️backends/🟦️.ts"),{loadBuildBackendV1}=await import("../../🔌️backends/🚚️loading/🟦️.ts");
-      if(resolved.args[1]!=="setup"||(resolved.args.length>3&&resolved.args[2]!=="toolchains"))throw new Error(`Expected repo tools setup [${buildBackendAlternationV1()}|toolchains [tool...]|all] or repo tools verify [tool...]`);
+      if(resolved.args[1]!=="setup"||(resolved.args.length>3&&resolved.args[2]!=="toolchains"&&resolved.args[2]!=="all"))throw new Error(`Expected repo tools setup [${buildBackendAlternationV1()}|toolchains [tool...]|all [role]] or repo tools verify [tool...]`);
       const tools=resolved.args[2]??selected.tool;
       if(!["toolchains","all"].includes(tools))requireBuildBackendIdV1(tools);
       let refusals:readonly string[]=[];
-      if(tools==="toolchains"||tools==="all"){const{runToolchainsSetupV1,parseToolSetupSelectionV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),names=tools==="toolchains"?parseToolSetupSelectionV1(resolved.args):[],{issueBuildTaskEnvironmentV1:issueToolsEnvironmentV1}=await import("../../📥️caller/🟦️.ts"),reports=await runToolchainsSetupV1(root,invocation,phaseControl,names,["bazel"],issueToolsEnvironmentV1(root,invocation,{kind:"noop"},[],process.env).CARGO_NET_OFFLINE==="true");const{toolSetupRefusalLinesV1}=await import("../../🧰️tool-setup/🛑️refusal/🟦️.ts");refusals=toolSetupRefusalLinesV1(reports);if(refusals.length>0)process.exitCode=1;}
+      if(tools==="toolchains"||tools==="all"){const{runToolchainsSetupV1,parseToolSetupSelectionV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),names=tools==="toolchains"?parseToolSetupSelectionV1(resolved.args):[],{issueBuildTaskEnvironmentV1:issueToolsEnvironmentV1}=await import("../../📥️caller/🟦️.ts"),reports=await runToolchainsSetupV1(root,invocation,phaseControl,names,["bazel"],issueToolsEnvironmentV1(root,invocation,{kind:"noop"},[],process.env).CARGO_NET_OFFLINE==="true",role);const{toolSetupRefusalLinesV1}=await import("../../🧰️tool-setup/🛑️refusal/🟦️.ts");refusals=toolSetupRefusalLinesV1(reports);if(refusals.length>0)process.exitCode=1;}
       try{
-       for(const id of tools==="toolchains"?[]:tools==="all"?buildBackendIdsV1():[tools])await(await loadBuildBackendV1(id)).setup({root,invocation,phase:phaseControl,args:resolved.args,tool:id});
+       for(const id of tools==="toolchains"?[]:tools==="all"?(await import("../../🧰️tool-setup/🎯️role-scope/🟦️.ts")).toolBackendsForRoleV1(buildBackendIdsV1(),role,process.platform,(await import("../../🧰️tool-setup/🟦️.ts")).TOOL_SETUP_V1):[tools])await(await loadBuildBackendV1(id)).setup({root,invocation,phase:phaseControl,args:resolved.args,tool:id});
       }finally{for(const line of refusals)console.error(line);}
       return;
     }
@@ -87,7 +92,7 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
     if(command==="graph"||command==="show"){await runBuildGraphQueryV1(root,resolved.args,invocation,phaseControl,selected.graphPolicy);return;}
     await runTaskGraphV1(root,args,parent,phaseControl,{capabilities,selected,resolved,original,ancestor,invocation,previous});
 
-    });});}
+    })]);}finally{prepare?.finish();}});}
 /** 🔎️ Answers graph queries with the selected policy and projects the requested machine output. */
 async function runBuildGraphQueryV1(root:string,args:readonly string[],invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,phaseControl:ResourceLeaseControl,policy?:"fresh"|"current",sealedProject?:string):Promise<void>{
   const command=args[0];

@@ -7,6 +7,10 @@
   "minimumWorkWithPhysicalClose": 1,
   "registryEmptyBeforeCustodyClose": true,
   "cancelAt": [0, 1, 2, 7, 31, 127, 255],
+  "birthCloseActorCases": [
+    { "referencesBefore": 1, "releasesAllocation": true },
+    { "referencesBefore": 2, "releasesAllocation": false }
+  ],
   "grant": { "items": 64, "copyBytes": 1048576, "capacityBytes": 1048576, "releaseBytes": 2097152, "depth": 128 },
   "requirements": ["canonical-pack", "third-party-blake3", "original-source", "exact-physical-receipts", "paid-cancellation", "denied-birth"]
 }

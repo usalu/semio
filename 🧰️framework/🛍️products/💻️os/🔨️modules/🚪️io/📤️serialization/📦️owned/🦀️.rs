@@ -30,7 +30,7 @@ pub enum OwnedSerializerStep {
 }
 
 /// 🌊️ A native serializer uses the same bounded job protocol as interactive commands.
-pub trait OwnedSerializerJob: semio_framework_job::InteractiveJob {
+pub trait OwnedSerializerJob: semio_framework_job::InteractiveJob + Send {
     /// ▶️ Advances the registered producer under its parent command without issuing a second job reply.
     fn advance_serialization(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> OwnedSerializerStep;
 

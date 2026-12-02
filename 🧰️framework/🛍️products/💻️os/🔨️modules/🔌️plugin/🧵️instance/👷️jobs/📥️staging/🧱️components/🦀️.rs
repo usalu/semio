@@ -65,7 +65,7 @@ pub struct PendingReserved<A: ArtifactApp> {
     pub reserved_commits: std::collections::VecDeque<FrameworkReservedCommit<A::Snapshot,A::Mutation>>,
     pub reserved_commit_outcome: Option<Result<InvocationResult, Fault>>,
     pub pending_document_window_admission:std::mem::ManuallyDrop<Option<DocumentWindowResetAdmission>>,
-    pub reserved_preparation:ManuallyDrop<Option<Box<crate::reserved_preparation::ReservedPreparation<A>>>>,
+    pub reserved_preparation:ManuallyDrop<Option<Box<semio_plugin_instance_reserved::ReservedPreparation<A>>>>,
     pub reserved_birth:ManuallyDrop<Option<semio_framework_job::OriginalConstructionAdmission>>,
 }
 
@@ -173,6 +173,7 @@ pub struct ToolOperations<A: ArtifactApp> {
     pub typed_event_outbox: ArtifactFixedQueue<AppEvent>,
     pub typed_ui_outbox: ArtifactFixedQueue<UiDirtyScope>,
     pub operation_progress_retired: bool,
+    pub detached_retirement_receipt:Option<(semio_framework_job::OperationId,semio_framework_value::retained_clone::RetainedCloneGrant,semio_framework_value::retained_clone::RetainedCloneProgress)>,
     /// 🔀️ Ticket 26/09/16/INPUT-CAUSALITY-LEDGER §2 C — per mounted typed operation (keyed by
     /// its operation id), the guest-emitted interaction verbs (`Effect::ReplayShellCommand`/
     /// `DispatchAction` with an `INTERACTION_ACTION_IDS` action, see [`is_inline_interaction_verb`])
@@ -253,7 +254,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
     /// 📋️ Every enabled runtime field has one retained cursor entry.
     const LATEST_WINS_KEY_FIELD:usize=36;
     const AFTER_LATEST_WINS_KEYS:usize=Self::LATEST_WINS_KEY_FIELD+ToolLatestWinsRegistry::INITIAL_FIELDS;
-    pub const INITIAL_FIELDS:usize=39+ToolLatestWinsRegistry::INITIAL_FIELDS+(if cfg!(test){1}else{0});
+    pub const INITIAL_FIELDS:usize=40+ToolLatestWinsRegistry::INITIAL_FIELDS+(if cfg!(test){1}else{0});
     /// 📏️ Quotes one bounded absent chunk or one atomic live field and its actual backing.
     pub fn initial_field_demands(field:usize,byte:usize,body:usize,backing:bool)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{if (Self::LATEST_WINS_KEY_FIELD..Self::AFTER_LATEST_WINS_KEYS).contains(&field){return ToolLatestWinsRegistry::initial_field_demands(field-Self::LATEST_WINS_KEY_FIELD,byte,body)}
      let field=if field>=Self::AFTER_LATEST_WINS_KEYS{field-(ToolLatestWinsRegistry::INITIAL_FIELDS-1)}else{field};
@@ -297,8 +298,9 @@ impl<A: ArtifactApp> ToolOperations<A> {
   37=>semio_framework_value::RetirementDemand{copy_bytes:2*initial_field_bytes::<Self,_>(|owner|&owner.latest_wins_turn),capacity_bytes:if backing{0}else{0},depth:1,..Default::default()},
   38=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.original_emission_construction);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
   39=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.original_emission_result);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+  40=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.detached_retirement_receipt);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
   #[cfg(test)]
-  40=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+  41=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
   _=>return Err(semio_framework_value::ValueError::invariant("initial field cursor exceeds its inventory")),
  })}
     /// 🖋️ Copies one funded static absent chunk or initializes one selected live field in place.
@@ -348,8 +350,9 @@ impl<A: ArtifactApp> ToolOperations<A> {
   37=>{if byte!=0||count!=2*initial_field_bytes::<Self,_>(|owner|&owner.latest_wins_turn){return Err(semio_framework_value::ValueError::invariant("live initial field requires its full atomic copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).latest_wins_turn).write(true);}Ok(true)},
   38=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).original_emission_construction),byte,count)},
   39=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).original_emission_result),byte,count)},
+  40=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).detached_retirement_receipt),byte,count)},
   #[cfg(test)]
-  40=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock),byte,count)},
+  41=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock),byte,count)},
   _=>Err(semio_framework_value::ValueError::invariant("initial field cursor exceeds its inventory")),
  }}
 
@@ -382,6 +385,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
             typed_event_outbox: ArtifactFixedQueue::new(TYPED_OPERATION_HOST_OUTBOX_SLOTS),
             typed_ui_outbox: ArtifactFixedQueue::new(TYPED_OPERATION_HOST_OUTBOX_SLOTS),
             operation_progress_retired: false,
+            detached_retirement_receipt:None,
             typed_inline_interaction_verbs: Vec::new(),
             typed_inline_interaction_leftover: None,
             typed_completion_outbox: ArtifactFixedQueue::new(TYPED_OPERATION_HOST_OUTBOX_SLOTS),
@@ -413,14 +417,14 @@ impl<A: ArtifactApp> ToolOperations<A> {
         }
     }
 
-    pub fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, semio_framework_value::retained_clone::RetainedCloneGrant, semio_framework_value::retained_clone::RetainedCloneProgress)> {
+    pub fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, semio_framework_value::retained_clone::RetainedCloneGrant, semio_framework_value::retained_clone::RetainedCloneProgress, bool)> {
         for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS{
             let Some((_,owner))=self.tool_operations.entry_mut(index)else{continue;};
-            if let Some((grant,progress))=owner.publication_ownership_progress.take(){return Some((owner.operation.operation,grant,progress));}
+            if let Some((grant,progress))=owner.publication_ownership_progress.take(){return Some((owner.operation.operation,grant,progress,false));}
         }
         for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS{
             let Some((_,pending))=self.latest_wins_commands.entry_mut(index)else{continue;};
-            if let Some((grant,progress))=pending.receipt.take(){return Some((pending.operation.operation,grant,progress));}
+            if let Some((grant,progress))=pending.receipt.take(){return Some((pending.operation.operation,grant,progress,true));}
         }
         None
     }

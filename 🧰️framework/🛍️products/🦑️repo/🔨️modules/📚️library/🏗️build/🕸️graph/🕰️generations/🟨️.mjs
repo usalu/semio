@@ -33,7 +33,8 @@ import{emptyFactIndexViewV1,patchFactIndexBytesV1}from"./🌊️stream-patch/�
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import{BUILD_JOURNAL_V1,buildJournalKeyV1,createBuildJournalV1}from"./🔖️journal/🟨️.mjs";
 import{retireClosureRepairReceiptsV1}from"./🩹️closure-repair/🟨️.mjs";
-import{carryEdgeStampsV1,componentEdgesV1,edgeHealPlanV1,edgeStaleSpecV1,requireEdgeEnvironmentV1}from"./🪡️edge-heal/🟨️.mjs";
+import{carryEdgeStampsV1,edgeHealPlanV1,edgeStaleSpecV1,requireEdgesHoldV1}from"./🪡️edge-heal/🟨️.mjs";
+import{createComponentValidityV1}from"./🧩️environment-components/🟨️.mjs";
 import{readGenerationPointerV1,readGenerationManifestV1,readGenerationFragmentV1}from"./📖️documents/🟨️.mjs";
 import{createNodeFilePortV1,createFileLeasePortV1,defaultSleep}from"./🗃️file-ports/🟨️.mjs";
 export{readGenerationPointerV1,readGenerationManifestV1,readGenerationFragmentV1,createNodeFilePortV1,createFileLeasePortV1};
@@ -111,7 +112,7 @@ export function createAnswersV1({root,fs=createNodeFilePortV1(),durable=true,wor
  * 🛠️ Creates the generation store over `root`: readers never take a lease; a builder publishes the next immutable generation with one compare-and-swap of the pointer under an exclusive hold that covers one small read and one rename.
  * `holds(rows, signal)` answers whether every observation row still holds; `membership(previous, signal)` answers `{digest, frontier, changes}` against the previous frontier (`changes` is meaningful only with a previous frontier); `compute(spec, signal)` refreshes exactly the dirty owners.
  */
-export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,holds,doubt,derive,answers=createAnswersV1({root,fs}),resources,now=()=>Date.now(),sleep=defaultSleep,stamp=P.stampVerification,workspaceRoot,say,stepped,onWave}){
+export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,holds,doubt,derive,answers=createAnswersV1({root,fs}),resources,now=()=>Date.now(),sleep=defaultSleep,stamp=P.stampVerification,workspaceRoot,say,stepped,onWave,liveParts}){
  if(typeof root!=="string"||!root||typeof holds!=="function"||!resources?.facts)throw fail("Generation store root, fact check and facts resource required");
  const{nodes,settler}=answers;
  const stats={holdCalls:0,rowsChecked:0,computed:0,published:0,casConflicts:0,merged:0,mergeConflicts:0,publishHeldMs:[],indexLoads:0,fragmentReads:0,indexViews:0,plansReused:0};
@@ -239,10 +240,19 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   }catch(error){if(carry.journalKey!==undefined&&diskFullFailureV1(error))await journal.clear(carry.journalKey).catch(()=>{});throw error;}
   finally{forgetCarry();await disposeSources(carry.disposers);}
  }
-  async function buildOnce({identity,implementation,membership,compute,prime,signal,progress,hint,only,observedAtMs=now(),coverage,claim,repair,qualify,ephemeral=false},carry){
+ /** 🌱️ The newest overlay manifest of a whole read (`digest`, named by the newest environment pin) as the base of the next overlay read: it replaces the sealed generation only when it was built on exactly that generation (its parent is the sealed manifest, its base the sealed number) and its fact index, frontier and global fragment are still stored; otherwise, and on any failure, the sealed one stays the base, so the owners an earlier read already derived are never derived again and nothing is lost when a document was retired. Its generation reads as the sealed one. */
+ async function seeded(current,digest,identity,signal){
+  if(!digest||current?.manifest?.identity!==identity)return current;
+  try{
+   const head=await readManifestAt(digest,signal);
+   if(!head||head.identity!==identity||head.parent!==current.pointer.manifest||head.built?.base!==current.manifest.generation||!await readFrontier(head.frontier)||!(await fs.names(join(root,P.indexes))).includes(head.factIndex+".facts.br")||!(await fs.names(join(root,P.fragments))).includes(head.global+".json.br"))return current;
+   return{pointer:current.pointer,manifest:{...head,generation:current.manifest.generation}};
+  }catch{aborted(signal);return current;}
+ }
+  async function buildOnce({identity,implementation,membership,compute,prime,signal,progress,hint,only,observedAtMs=now(),coverage,claim,repair,qualify,ephemeral=false,seed},carry){
   const marks={};if(!processStartedV1){processStartedV1=true;marks.start=Math.round(process.uptime()*1000);}Object.assign(marks,carriedStagesV1);for(const key of Object.keys(carriedStagesV1))delete carriedStagesV1[key];let markedAt=now();const mark=name=>{const at=now();marks[name]=(marks[name]??0)+at-markedAt;markedAt=at;};
   await profilePhaseV1("graph.build.prime",async()=>prime?.(signal));mark("prime");
-  const current=await read(signal);
+  const current=await seeded(await read(signal),seed,identity,signal);
   if(repair&&(current?.pointer.manifest!==null||current.pointer.generation!==repair.generation||current.pointer.parent!==repair.parent||current.pointer.reason!=="closure-missing"))return supersededRepair(current,identity,0);
   const resumeBinding=repair?{parent:repair.parent,receipt:repair.receipt}:undefined;
   if(repair){
@@ -286,7 +296,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   if(want&&!want.held)return{current,built:false,published:false,computed:0,plan:found,needsBuild:true,pending:{generation:current?.pointer.generation??-1,roots:{},...want.request}};
   aborted(signal);
   const repairOwnerSet=repair?new Set(repair.owners):undefined,forcedOwners=repair?wave.filter(name=>repairOwnerSet.has(name)):undefined;
-  const spec={cold,owners:wave,...repair||P.ownerAhead<1||rest.length===0?{}:{ahead:rest.slice(0,P.ownerAhead)},...repair?{forcedOwners}:{},more:rest.length>0,total:offset+names.length,done:offset,discover:found.added,removed:found.removed,changed:cold?[]:absorbedWaveChangesV1((live.changes??[]).filter(change=>!change.directory).map(change=>change.path),carry.waves),previousEnv:cold?null:carry.env??usable.env,previousParts:cold?undefined:carry.envParts??usable.envParts,...edgeStaleSpecV1(owners0,cold?null:carry.env??usable.env,names),envStale:found.envStale,generation:(current?.pointer.generation??-1)+1,coldReason:cold?found.reason:undefined,reasons:found.reasons??[],staleRows:found.stale??0,staleKinds:found.staleKinds,
+  const spec={cold,owners:wave,...repair||P.ownerAhead<1||rest.length===0?{}:{ahead:rest.slice(0,P.ownerAhead)},...repair?{forcedOwners}:{},more:rest.length>0,total:offset+names.length,done:offset,discover:found.added,removed:found.removed,changed:cold?[]:absorbedWaveChangesV1((live.changes??[]).filter(change=>!change.directory).map(change=>change.path),carry.waves),previousEnv:cold?null:carry.env??usable.env,previousParts:cold?undefined:carry.envParts??usable.envParts,...cold?{}:edgeStaleSpecV1(owners0,names,carry.edgeStale),envStale:found.envStale,generation:(current?.pointer.generation??-1)+1,coldReason:cold?found.reason:undefined,reasons:found.reasons??[],staleRows:found.stale??0,staleKinds:found.staleKinds,
    stubs:(carry.stubs=stubRowsV1(carry.stubs,owners0)).rows};
   previous=undefined;indexCache.clear();
   let result=await profilePhaseV1("graph.build.compute",()=>compute(spec,signal));
@@ -302,22 +312,23 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   }
   const {env:{digest:envDigest,parts:computedParts},replaceTags,carried,inferred,phases:computePhases,global:globalPayload}=result;
   let {env:{rows:envRows},derived}=result;
-  const component=componentEdgesV1(P,process.env,computedParts);
+  if(!computedParts)throw fail("The compute answers the environment parts","GENERATION_INCOMPLETE");
+  const component=createComponentValidityV1(computedParts);
   const owners={...owners0},dropped=new Set(found.removed),upserts=new Map(),append=new Map(),returned=new Set(),stored=[];
   for(const name of dropped)delete owners[name];
   for(const owner of result.owners){
    aborted(signal);
    if(owner.partial==="edges"){
     const old=owners[owner.name];if(!old)throw fail("Edge refresh requires a published owner","GENERATION_INCOMPLETE");
-    stored.push(async()=>{const fragment=await readFragment(old);if(!fragment)throw fail("Edge refresh requires the published fragment","GENERATION_INCOMPLETE");const saved=await store(P.fragments,{...fragment,edges:owner.edges??await result.reEdge(owner.name,fragment),edgesEnv:envDigest},".json.br",P.maximumFragmentBytes),{reads:_,...base}=old,reads=owner.reads??result.readsOf?.(owner.name);owners[owner.name]={...base,fragment:saved.digest,bytes:saved.bytes,edgesEnv:envDigest,...(reads?{reads}:{}),...component?.stamp(owner.name,{...base,reads})};});
+    stored.push(async()=>{const fragment=await readFragment(old);if(!fragment)throw fail("Edge refresh requires the published fragment","GENERATION_INCOMPLETE");const saved=await store(P.fragments,{...fragment,edges:owner.edges??await result.reEdge(owner.name,fragment)},".json.br",P.maximumFragmentBytes),{reads:_,...base}=old,reads=owner.reads??result.readsOf?.(owner.name);owners[owner.name]={...base,fragment:saved.digest,bytes:saved.bytes,...(reads?{reads}:{}),...component.stamp(owner.name,{...base,reads})};});
     if(owner.rows?.length)append.set(owner.name,owner.rows);
     continue;
    }
    returned.add(owner.name);
    stored.push(async()=>{
-    const body={version:1,name:owner.name,root:owner.root,kind:owner.kind,node:owner.node,edges:owner.edges,edgesEnv:envDigest,targets:owner.targets,...(owner.config?{config:owner.config}:{}),...(owner.nativeRoot?{nativeRoot:owner.nativeRoot}:{})};
+    const body={version:1,name:owner.name,root:owner.root,kind:owner.kind,node:owner.node,edges:owner.edges,targets:owner.targets,...(owner.config?{config:owner.config}:{}),...(owner.nativeRoot?{nativeRoot:owner.nativeRoot}:{})};
     const saved=await store(P.fragments,body,".json.br",P.maximumFragmentBytes);
-    owners[owner.name]={root:owner.root,kind:owner.kind,fragment:saved.digest,bytes:saved.bytes,edgesEnv:envDigest,targets:owner.targets,...(owner.config?{config:owner.config}:{}),...(owner.nativeRoot?{nativeRoot:owner.nativeRoot}:{}),...(owner.tag?{tag:owner.tag}:{}),...(owner.reads?{reads:owner.reads}:{}),...component?.stamp(owner.name,owner)};
+    owners[owner.name]={root:owner.root,kind:owner.kind,fragment:saved.digest,bytes:saved.bytes,targets:owner.targets,...(owner.config?{config:owner.config}:{}),...(owner.nativeRoot?{nativeRoot:owner.nativeRoot}:{}),...(owner.tag?{tag:owner.tag}:{}),...(owner.reads?{reads:owner.reads}:{}),...component.stamp(owner.name,owner)};
    });
    upserts.set(owner.name,owner.rows??[]);
   }
@@ -340,10 +351,11 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   const renamed=new Map();
   for(const name of returned){const row=owners[name];if(row&&!row.tag&&row.kind==="project")renamed.set(row.root,name);}
   for(const[name,row]of Object.entries(owners))if(!returned.has(name)&&!row.tag&&row.kind==="project"&&renamed.has(row.root)){delete owners[name];dropped.add(name);}
-  carryEdgeStampsV1({owners,carried,returned,environment:envDigest,component,cold,pending:rest,say});
-  const{edges:healEdges,infer:healInfer}=edgeHealPlanV1({owners,environment:envDigest,cold,healed:carry.healed,tried:carry.edgeTried,inferred:carry.healInferred,pending:rest}),healing=healEdges.length+healInfer.length;
+  carryEdgeStampsV1({owners,carried,returned,component});
+  const{edges:healEdges,infer:healInfer}=edgeHealPlanV1({owners,component,environment:envDigest,cold,healed:carry.healed,tried:carry.edgeTried,inferred:carry.healInferred,pending:rest}),healing=healEdges.length+healInfer.length;
+  carry.edgeStale=healEdges;
   if(healing){carry.healed++;for(const name of healEdges)(carry.edgeTried??=new Map).set(name,envDigest);for(const name of healInfer)(carry.healInferred??=new Map).set(name,envDigest);say?.("healing",{count:healing});}
-  if(!healing)requireEdgeEnvironmentV1({owners,environment:envDigest,fail,wave,returned,dropped,carried,cold,repair:!!repair,healed:carry.healed,resumed:!!resumed,before:owners0,previous:spec.previousEnv,spec,pending:rest});
+  if(!healing)requireEdgesHoldV1({owners,component,environment:envDigest,fail,wave,returned,dropped,carried,cold,repair:!!repair,healed:carry.healed,resumed:!!resumed,before:owners0,previous:spec.previousEnv,spec,pending:rest});
   const later=healInfer.length?[...rest,...healInfer.filter(name=>!rest.includes(name))]:rest;
   if(later.length||healEdges.length){
    const{owners:_table,...envParts}=computedParts??{};
@@ -363,7 +375,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   for(const name of carry.dropped)dropped.add(name);
   for(const name of carry.returned)returned.add(name);
   for(const name of returned)dropped.delete(name);
-  if(ephemeral)return overlayResultV1({current,usable,identity,implementation,found,computed,carried,marks,computePhases,envDigest,computedParts,live,owners,returned,globalPayload,store,P,cold,repair});
+  if(ephemeral&&(cold||repair||!usable))throw Object.assign(Error("An overlay refreshes the owners of a sealed generation"),{code:"GENERATION_OVERLAY_COLD"});
     if(noisy)say?.("indexing",{count:Object.keys(owners).length});
     await progress?.({phase:"patching",done:1,total:1});
     let index=await profilePhaseV1("graph.build.patch",async()=>{
@@ -379,7 +391,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   const unsupported=unsupportedDerivedV1(index);if(unsupported.length)throw fail("Derived facts need a supporting computation: "+unsupported.slice(0,3).map(row=>row.path.slice(0,96)).join(", "),"GENERATION_INCOMPLETE");
 
   mark("patch");
-  if(noisy)say?.("sealing",{generation:(current?.pointer.generation??-1)+1});
+  if(noisy&&!ephemeral)say?.("sealing",{generation:(current?.pointer.generation??-1)+1});
   await progress?.({phase:"packing",done:1,total:1});
   const packedIndex=await profilePhaseV1("graph.build.pack",()=>packFactIndexBytesV1(index.document.buffer,P.maximumIndexBytes)),indexStored=await profilePhaseV1("graph.build.keep",()=>keep(P.indexes,packedIndex.bytes,".facts.br"));
 
@@ -388,7 +400,8 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   const frontierStored=await store(P.frontiers,live.frontier,".json.br",P.maximumIndexBytes);
   const expectedGeneration=current?.pointer.generation??-1;
   const{owners:_table,...envParts}=computedParts??{},next={version:1,generation:expectedGeneration+1,parent:current?.pointer.manifest??null,identity,implementation,env:envDigest,membership:live.digest,frontier:frontierStored.digest,factIndex:indexStored.digest,global:globalDigest,...(computedParts?{envParts}:{}),owners,built:{kind:cold?"cold":"delta",base:cold?null:usable.generation,dirty:[...returned].sort(compareCodePointsV1)}};
-  if(!ephemeral)await onWave?.({owners,names:returned,env:{digest:envDigest,parts:computedParts?envParts:undefined},signal});const manifestDigest=await writeManifest(next);aborted(signal);
+  if(ephemeral){const result=overlayResultV1({next:{...next,generation:usable.generation+1,parent:current.pointer.manifest},current,usable,found,computed,carried,marks,computePhases});return{...result,overlay:await writeManifest(result.current.manifest)};}
+  await onWave?.({owners,names:returned,env:{digest:envDigest,parts:computedParts?envParts:undefined},signal});const manifestDigest=await writeManifest(next);aborted(signal);
   await qualify?.(next,signal);aborted(signal);
   await markStep("indexing",steps.at(-1).output,indexStored.digest,()=>journal.sealed({key:journalKey,current,repair:resumeBinding,identity,implementation,steps,manifest:manifestDigest,derived:[...carry.derived]}));
   const verified=stamp&&!rest.length?mergeVerifiedStampV1({owners:Object.keys(owners).sort(compareCodePointsV1),scope:cold?undefined:only,observedAtMs,carried:cold?undefined:coverage}):undefined;
@@ -428,9 +441,9 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
  }
 
  /** 🔁️ Brings the caller to a generation that holds. `current` serves the newest generation of this identity without verification or waiting; `fresh` verifies (only the closure `only` when given), serves a verified generation without any lease and builds otherwise, inside `builder` (which hands the build its slice claim; see `./🔐️custody`) or the builder lease, where a holder that finds the work done by a peer returns that generation untouched and a build whose swap a peer won merges onto the peer's generation (see `./🔀️merge`). */
- async function refresh({identity,implementation,policy="fresh",only,membership,compute,prime,signal,progress,builder,requestedAt,published,wave,planned,unchanged,repair,qualify,ephemeral}){
+ async function refresh({identity,implementation,policy="fresh",only,membership,compute,prime,signal,progress,builder,requestedAt,published,wave,planned,unchanged,repair,qualify,ephemeral,seed}){
   if(!P.policies.includes(policy))throw fail("Closed graph policy required");
-  const started=now(),first=await read(signal),usable=first?.manifest&&first.manifest.identity===identity;
+  const started=now(),first=await seeded(await read(signal),ephemeral?seed:undefined,identity,signal),usable=first?.manifest&&first.manifest.identity===identity;
   if(policy==="current"&&usable)return{current:first,served:"current",built:false,published:false,computed:0};
   if(repair){
    const body=claim=>build({identity,implementation,membership,compute,prime,signal,progress,published,wave,observedAtMs:started,claim,repair,qualify});
@@ -457,7 +470,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
    if(verdict.kind==="delta")pending={structural:verdict.envStale||verdict.added.length>0||verdict.removed.length>0,generation:first.pointer.generation,dirty:[...verdict.dirty].sort(compareCodePointsV1),roots:Object.fromEntries([...verdict.dirty].filter(name=>first.manifest.owners[name]).map(name=>[name,first.manifest.owners[name].root]))};
    if(verdict.kind==="delta"&&previous.frontier&&!live.partial){hint={generation:first.pointer.generation,plan:verdict,live,atMs:now(),...unchanged?{holds:()=>unchanged(live)}:{}};carried={key,plan:verdict,live};}
   }
-  const body=claim=>build({identity,implementation,membership,compute,prime,signal,progress,published,wave,hint,only:scope,observedAtMs:started,coverage,claim,qualify,ephemeral});
+  const body=claim=>build({identity,implementation,membership,compute,prime,signal,progress,published,wave,hint,only:scope,observedAtMs:started,coverage,claim,qualify,ephemeral,seed});
   let resumedComputed;
   for(let attempt=0;attempt<8;attempt++){
    const result=await(builder?builder(body,pending):lease?lease.exclusive(resources.builder,body,{signal}):body());
@@ -537,7 +550,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
  async function refreshClosure({roots,neighbors,closure,...request}){
   const {identity,policy="fresh",signal}=request;
   const closeOf=current=>closure?closure(current,{signal}):closureOf(current,roots,{neighbors,signal});
-  const first=await read(signal);let names,unborn=false;
+  const first=await seeded(await read(signal),request.ephemeral?request.seed:undefined,identity,signal);let names,unborn=false;
   if(first?.manifest&&first.manifest.identity===identity){try{names=await closeOf(first);}catch(error){if(error?.code==="GENERATION_UNKNOWN_OWNER"){names=new Set();unborn=true;}else if(error?.code!=="GENERATION_INCOMPLETE")throw error;}}
   let verified=names,result=await refresh({...request,only:names});
   if(result.needsBuild)return result;
@@ -574,6 +587,8 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   }
   if(pointer.manifest!==null&&!live.has(pointer.manifest))throw fail("Current generation manifest missing before retirement","GENERATION_INCOMPLETE");
   for(const row of recent)if(!live.has(row.digest))keep(row);
+  const parts=await liveParts?.();for(const digest of parts?.fragments??[])fragments.add(digest);for(const digest of parts?.indexes??[])indexes.add(digest);for(const digest of parts?.frontiers??[])frontiers.add(digest);
+  for(const digest of parts?.manifests??[]){const bytes=await fs.read(manifestPath(digest));if(!bytes||sha256(bytes)!==digest)continue;const head=readGenerationManifestV1(bytes);keep({digest,factIndex:head.factIndex,frontier:head.frontier,global:head.global,ownerFragments:Object.values(head.owners).map(owner=>owner.fragment)});}
   const cutoff=now()-P.graceMilliseconds;
   const sweep=async(directory,keep,extension)=>{for(const file of await fs.list(join(root,directory))){aborted(signal);if(file.name.endsWith(extension)&&!keep.has(file.name.slice(0,64))&&file.modifiedMs<cutoff)await fs.remove(join(root,directory,file.name));}};
   await sweep(P.manifests,live,".json");await sweep(P.fragments,fragments,".json.br");await sweep(P.indexes,indexes,"");await sweep(P.frontiers,frontiers,".json.br");await sweep(BUILD_JOURNAL_V1.directory,new Set(),"");await nodes?.prune({now:now()});

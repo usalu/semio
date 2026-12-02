@@ -87,6 +87,7 @@ def evaluate(doc: dict[str, Any]) -> dict[str, Any]:
         t1 = ct * (h**0.75)
         for sys in b.get("systems", []):
             q = max(1.0, float(sys["q0"]) * float(sys["alphaUOverAlpha1"]) * float(sys["kW"]))
+            q *= 1.0 if b.get("elevationRegular", True) else 0.8
             se = elastic_se(a_g, s, tb, tc, td, t1)
             sd = max(se / q, 0.2 * a_g)
             lam = 0.85 if t1 <= 2 * tc and len(storeys) > 2 else 1.0
@@ -215,7 +216,7 @@ def liquefaction_reference() -> dict[str, float]:
 
     a_max, z, zw, gamma, mag, n, fc = 0.75, 6.0, 2.0, 18.0, 6.5, 12.0, 20.0
     sv, se = gamma * z, gamma * z - 9.81 * (z - zw)
-    annex_b = cyclicstressratio_youd(a_max, sv, se, z, mag, rd_factor2=0.0)["CSR [-]"]
+    annex_b = cyclicstressratio_youd(a_max, sv, se, z, mag, rd_factor2=0.0, rd_factor3=1.0, rd_factor4=0.0)["CSR [-]"]
     youd = cyclicstressratio_youd(a_max, sv, se, z, mag)["CSR [-]"]
     resistance = liq_crr(liq_n1_60cs(n, fc)) * 10**2.24 / mag**2.56
     return {"liq_csr_annex_b": annex_b, "liq_csr_youd": youd, "liq_factor_annex_b": resistance / annex_b, "liq_factor_youd_check": resistance / youd}
@@ -347,7 +348,7 @@ def soil_profile_reference() -> dict[str, float]:
 
     def factor(z: float) -> float:
         total, effective = stresses(z)
-        csr = cyclicstressratio_youd(a_gs, total / 1000.0, effective / 1000.0, z, mag, rd_factor2=0.0)["CSR [-]"]
+        csr = cyclicstressratio_youd(a_gs, total / 1000.0, effective / 1000.0, z, mag, rd_factor2=0.0, rd_factor3=1.0, rd_factor4=0.0)["CSR [-]"]
         layer = SOIL_LAYERS[index(z)]
         if layer[3] <= 0:
             return math.inf

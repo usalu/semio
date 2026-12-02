@@ -19,7 +19,7 @@ use store::Mutation;
 use semio_plugin_decl_views::history_view::MutationView;
 use semio_plugin_command::lifted_command::TimeTravelPanel;
 use semio_plugin_command::lifted_command::history_mutation_entry;
-use semio_plugin_command::lifted_command::history_mutation_view_of;
+use semio_plugin_command::lifted_command::{history_mutation_view_of, history_undone_mutation_views};
 use semio_plugin_command::lifted_command::history_row_mutation_extent;
 use semio_plugin_command::lifted_command::history_row_window_path;
 use semio_plugin_command::lifted_command::history_row_window_rows;
@@ -128,8 +128,13 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
             let shown: HashSet<&str> = entry.mutations.iter().map(|mutation| mutation.mutation_id.as_str()).collect();
             let rows: Vec<MutationView> = match entry.edit_id.as_deref() {
                 Some(edit_id) => {
+                    let undone = stores.store.applied_edit_position(edit_id).is_none().then(|| stores.store.envelope().vcs.edits.iter().rev().find(|edit| edit.id == edit_id)).flatten();
                     let hint = entry.mutations.iter().find(|mutation| mutation.store.is_none()).map(|mutation| mutation.position as usize);
                     let position = hint.filter(|position| stores.store.applied_edit_ids().get(*position).is_some_and(|held| held == edit_id)).or_else(|| stores.store.applied_edit_position(edit_id));
+                    if let Some(edit) = undone {
+                        pages.insert(entry.seq, HistoryMutationPage { from, rows: history_undone_mutation_views::<A>(edit, &HashMap::new(), &shown, from, to - from) });
+                        continue;
+                    }
                     let ops = position.and_then(|position| stores.store.applied_edit_mutations(position).ok()).unwrap_or_default();
                     let durable = position.and_then(|position| stores.store.applied_edit_outcomes(position).ok()).unwrap_or_default();
                     let outcomes: HashMap<&str, &protocol::MutationReplayOutcome> = durable.iter().map(|outcome| (outcome.mutation_id.0.as_str(), outcome)).collect();

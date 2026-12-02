@@ -1,0 +1,21 @@
+{
+  "policy": {"reserveMegabytes": 2048, "ceilingBasisPoints": 9000, "headroomBasisPoints": 11500},
+  "verdicts": [
+    {"id": "measured 4127 MB load on the 16 GB host that lends 3480 MB runs alone", "input": {"peakMegabytes": 4127, "hostMegabytes": 16384, "runningLoads": 0}, "alone": true, "reason": "alone", "ceilingMegabytes": 14336, "wantedMegabytes": 4747},
+    {"id": "another load of the plan is running", "input": {"peakMegabytes": 4127, "hostMegabytes": 16384, "runningLoads": 1}, "alone": false, "reason": "busy", "ceilingMegabytes": 14336, "wantedMegabytes": 4747},
+    {"id": "a load bigger than the machine stays unfundable", "input": {"peakMegabytes": 15000, "hostMegabytes": 16384, "runningLoads": 0}, "alone": false, "reason": "above-ceiling", "ceilingMegabytes": 14336, "wantedMegabytes": 17250},
+    {"id": "a load at the ceiling is admitted", "input": {"peakMegabytes": 12466, "hostMegabytes": 16384, "runningLoads": 0}, "alone": true, "reason": "alone", "ceilingMegabytes": 14336, "wantedMegabytes": 14336},
+    {"id": "one megabyte above the ceiling is refused", "input": {"peakMegabytes": 12467, "hostMegabytes": 16384, "runningLoads": 0}, "alone": false, "reason": "above-ceiling", "ceilingMegabytes": 14336, "wantedMegabytes": 14338},
+    {"id": "an unmeasured load is not admitted", "input": {"peakMegabytes": 0, "hostMegabytes": 16384, "runningLoads": 0}, "alone": false, "reason": "unmeasured", "ceilingMegabytes": 14336, "wantedMegabytes": 0},
+    {"id": "a machine of unknown memory has no bound", "input": {"peakMegabytes": 4127, "hostMegabytes": 0, "runningLoads": 0}, "alone": false, "reason": "above-ceiling", "ceilingMegabytes": 0, "wantedMegabytes": 4747},
+    {"id": "an 8 GB host", "input": {"peakMegabytes": 4127, "hostMegabytes": 8192, "runningLoads": 0}, "alone": true, "reason": "alone", "ceilingMegabytes": 6144, "wantedMegabytes": 4747},
+    {"id": "a 4 GB host", "input": {"peakMegabytes": 4127, "hostMegabytes": 4096, "runningLoads": 0}, "alone": false, "reason": "above-ceiling", "ceilingMegabytes": 2048, "wantedMegabytes": 4747}
+  ],
+  "messages": {
+    "peak": 4127,
+    "cap": 3480,
+    "ceiling": 14336,
+    "en": "The slice load measured 4127 MB but the host capacity broker can give it at most 3480 MB, and it is already minimal: it runs alone now, with nothing else of the plan beside it, and may grow up to 14336 MB with the machine's memory compression and swap so that the plan cannot stand still; the memory warden still suspends or cancels it before the host runs short of memory.",
+    "de": "Die Slice-Last maß 4127 MB, aber der Kapazitätsvermittler des Rechners kann ihr höchstens 3480 MB geben, und sie ist bereits minimal: sie läuft jetzt allein, ohne dass etwas anderes des Plans daneben läuft, und darf mit Speicherkompression und Auslagerung des Rechners bis auf 14336 MB wachsen, damit der Plan nicht stehen bleibt; der Speicherwächter hält sie weiterhin an oder bricht sie ab, bevor dem Rechner der Speicher ausgeht."
+  }
+}

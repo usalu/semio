@@ -45,6 +45,34 @@ export async function registerViewModelSurfacesTests(vitest: PluginRuntimeVitest
   });
 
   describe("surface render ViewModel", () => {
+    it("advertises scene paging only on the addressed window and preserves its page request", () => {
+      const support = "framework.resource.scene.v1";
+      const page = { bodyKey: "canvas-body", nodeKey: "framework.resource.v1.e159a0861f8021dd.d6c4b1a68d121582.131074", offset: 2, rows: 1 };
+      const request = {
+        viewState: {
+          locale: "de",
+          terminology: "reuse",
+          windowInstances: [{ id: "first", windowKindId: "canvas" }],
+          treeWindows: [page, { bodyKey: "foreign-body", nodeKey: support, offset: 0, rows: 0 }],
+        },
+        windows: [{ key: "first", bodyKey: "canvas-body" }],
+        panels: [{ key: "details", bodyKey: "details-body" }],
+        tools: {},
+      };
+      const [window, panel, section] = uiRefreshSurfaceEvents(7, request).map((event: { payload: { viewState: Uint8Array } }) => decodePackValue(event.payload.viewState));
+      const uint = (value: bigint) => ({ kind: "uint", value });
+      const requestedPage = { ...page, offset: uint(2n), rows: uint(1n) };
+      expect(window).toMatchObject({ windowId: "first", treeWindows: [requestedPage, { bodyKey: "canvas-body", nodeKey: support, offset: uint(0n), rows: uint(0n) }] });
+      expect(panel).toMatchObject({ treeWindows: [requestedPage] });
+      expect(section).toMatchObject({ treeWindows: [requestedPage] });
+      const saturated = [...Array.from({ length: 127 }, (_, index) => ({ bodyKey: "other-body", nodeKey: `row-${index}`, offset: 0, rows: 1 })), page];
+      const [event] = uiRefreshSurfaceEvents(7, { ...request, viewState: { ...request.viewState, treeWindows: saturated } });
+      const { treeWindows } = decodePackValue(event.payload.viewState) as { treeWindows: unknown[] };
+      expect(treeWindows).toHaveLength(128);
+      expect(treeWindows.at(-2)).toMatchObject(requestedPage);
+      expect(treeWindows.at(-1)).toMatchObject({ bodyKey: "canvas-body", nodeKey: support, offset: uint(0n), rows: uint(0n) });
+    });
+
     it("binds two instances of one body to distinct surfaces and mints no synthetic window alias", () => {
       const events = uiRefreshSurfaceEvents(7, {
         viewState: {

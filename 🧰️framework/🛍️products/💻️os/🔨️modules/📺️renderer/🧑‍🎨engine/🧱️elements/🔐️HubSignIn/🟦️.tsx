@@ -125,7 +125,6 @@ export function HubSignInPane({ book, session, locale, onSelectConnection, onAdd
   const [password, setPassword] = useState("");
   const errorRef = useRef<HTMLParagraphElement | null>(null);
   const title = useLabel(hubUiLabel("os.hub.signIn.title"));
-  const description = useLabel(hubUiLabel("os.hub.signIn.description"));
   const hubLabel = useLabel(hubUiLabel("os.hub.signIn.hub"));
   const thisDeviceLabel = useLabel(hubUiLabel("os.hub.signIn.thisDevice"));
   const forgetLabel = useLabel(hubUiLabel("os.hub.signIn.forgetHub"));
@@ -135,7 +134,6 @@ export function HubSignInPane({ book, session, locale, onSelectConnection, onAdd
   const cancelLabel = useLabel(hubUiLabel("os.hub.signIn.cancel"));
   const signOutLabel = useLabel(hubUiLabel("os.hub.signIn.signOut"));
   const busyLabel = useLabel(hubUiLabel("os.hub.signIn.busy"));
-  const signedOutLabel = useLabel(hubUiLabel("os.hub.signIn.signedOut"));
   const offlineLabel = useLabel(hubUiLabel("os.hub.signIn.offline"));
   const localOnlyLabel = useLabel(hubUiLabel("os.hub.signIn.localOnly"));
   const errorRegionLabel = useLabel(hubUiLabel("os.hub.signIn.errorRegion"));
@@ -164,10 +162,7 @@ export function HubSignInPane({ book, session, locale, onSelectConnection, onAdd
 
   return (
     <SharedBorderRow as="section" orientation="vertical" aria-labelledby={`${id}-title`} data-semio-hub-phase={session.phase} data-semio-hub-connection={session.connectionId} className="w-full">
-      <SharedBorderRow as="header" orientation="vertical">
-        <SharedBorderRowCell><h2 id={`${id}-title`} className="text-base font-medium">{title}</h2></SharedBorderRowCell>
-        <SharedBorderRowCell><p className="text-sm text-muted-foreground">{description}</p></SharedBorderRowCell>
-      </SharedBorderRow>
+      <SharedBorderRowCell><h2 id={`${id}-title`} className="text-base font-medium">{title}</h2></SharedBorderRowCell>
 
       <HubSelectField
         id={`${id}-hub`}
@@ -200,9 +195,7 @@ export function HubSignInPane({ book, session, locale, onSelectConnection, onAdd
             <Button icon="lock" type="button" variant="outline" aria-label={signOutLabel} disabled={session.phase !== "signed-in"} onClick={onSignOut}>{signOutLabel}</Button>
           </HubRowItem>
         </HubRowList>
-      ) : (
-        <SharedBorderRowCell><p className="text-sm text-muted-foreground">{signedOutLabel}</p></SharedBorderRowCell>
-      )}
+      ) : null}
 
       {!offered ? null : (
         <SharedBorderRow as="form" orientation="vertical" aria-label={title} onSubmit={submit}>
@@ -243,7 +236,7 @@ export function HubSignInPane({ book, session, locale, onSelectConnection, onAdd
             </HubFieldRow>
             {passwordValid ? null : <SharedBorderRowCell tone="destructive"><p id={`${id}-password-error`} className="text-xs text-destructive">{text.shortPassword}</p></SharedBorderRowCell>}
           <SharedBorderRow>
-            <Button id="os.hub.signIn.submit" icon="unlock" type="submit" variant="outline" aria-busy={busy} aria-label={busy ? busyLabel : submitLabel} disabled={!submittable}>{busy ? busyLabel : submitLabel}</Button>
+            <Button id="os.hub.signIn.submit" icon="unlock" type="submit" variant="outline" aria-busy={busy} aria-label={busy ? busyLabel : submitLabel} disabled={!submittable} text={busy ? busyLabel : submitLabel} />
             {busy ? <Button icon="x" type="button" variant="outline" aria-label={cancelLabel} onClick={onCancel}>{cancelLabel}</Button> : null}
           </SharedBorderRow>
         </SharedBorderRow>

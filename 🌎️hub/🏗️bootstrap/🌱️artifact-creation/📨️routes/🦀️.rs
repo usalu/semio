@@ -10,7 +10,7 @@ use semio_hub_runtime::support::{DirectoryJson, bearer, now_ms};
 use axum::http::{HeaderMap, StatusCode};
 use semio_hub_state::HubState;
 use axum::extract::{OriginalUri, Path, State};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use directory::os_directory::schema::space_artifact_creation::{SPACE_ARTIFACT_CREATION_MAX_BYTES, SpaceArtifactCreateV1, SpaceArtifactCreationPhaseV1};
 use semio_hub_ledgers::socket_grants::{SocketBindingGuardV1, SocketBindingKeyV1};
 use semio_hub_directory_contract::model::SocketSessionBindingStatus;

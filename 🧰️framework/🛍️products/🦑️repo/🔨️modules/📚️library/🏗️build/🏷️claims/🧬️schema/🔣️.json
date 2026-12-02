@@ -35,6 +35,7 @@
           "list.empty": { "en": "no live claims", "de": "keine aktiven Ansprüche" },
           "list.row": { "en": "{path}  {agent}  {minutes} min{ticket}{note}", "de": "{path}  {agent}  {minutes} Min.{ticket}{note}" },
           "land.held": { "en": "warning: {text}", "de": "Warnung: {text}" },
+          "store.skipped": { "en": "warning: the claims of other machines were not read and yours stay on this machine: {reason}", "de": "Warnung: die Ansprüche anderer Maschinen wurden nicht gelesen und deine bleiben auf dieser Maschine: {reason}" },
           "land.unreadable": { "en": "warning: the file claims could not be read, so no claim was checked", "de": "Warnung: die Dateiansprüche ließen sich nicht lesen, daher wurde kein Anspruch geprüft" }
         }
       }

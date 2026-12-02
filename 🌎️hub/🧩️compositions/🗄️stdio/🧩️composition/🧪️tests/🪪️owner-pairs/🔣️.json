@@ -2,6 +2,43 @@
   "version": 1,
   "rows": [
     {
+      "artifact": "txt",
+      "owner": "stdio-text",
+      "family": "🔤️text",
+      "runtimeEnum": "StdioTextApps",
+      "library": "semio-hub-stdio-text",
+      "standard": "utf-8",
+      "subset": "*",
+      "kind": "s.stdio.txt",
+      "documentSchema": "stdio.txt",
+      "contribution": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🧩️composition/🔣️.json",
+      "playground": {
+        "owner": "stdio-text",
+        "variant": "stdio-txt",
+        "app": "s.stdio.txt@utf-8/*#editor",
+        "aliases": ["stdio text"],
+        "ports": { "react": 6211, "wgpu": 6311 }
+      },
+      "roles": [
+        {
+          "role": "editor",
+          "variant": "TxtEditor",
+          "type": "semio_s_artifact_stdio_txt::editor::txt::TxtEditor",
+          "factory": "semio_s_artifact_stdio_txt::editor::txt::create_txt_editor",
+          "source": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+          "app": "s.stdio.txt@utf-8/*#editor"
+        },
+        {
+          "role": "viewer",
+          "variant": "TxtViewer",
+          "type": "semio_s_artifact_stdio_txt::viewer::txt::TxtViewer",
+          "factory": "semio_s_artifact_stdio_txt::viewer::txt::create_txt_viewer",
+          "source": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
+          "app": "s.stdio.txt@utf-8/*#viewer"
+        }
+      ]
+    },
+    {
       "artifact": "idml",
       "owner": "stdio-office",
       "family": "💼️office",

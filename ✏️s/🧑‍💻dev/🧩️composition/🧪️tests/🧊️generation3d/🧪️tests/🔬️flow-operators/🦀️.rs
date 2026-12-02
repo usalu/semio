@@ -182,6 +182,7 @@ pub(crate) fn resolve_preview_geometry(eval_json: &str, graph: &semio_framework_
     let eval = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("preview evaluation parses");
     let tolerance = preview_tolerance(lod_mode);
     for handle in pending_preview_tessellate_handles(&eval, graph, session, tolerance) {
+        if session.preview_mesh_for_tolerance(&handle, tolerance).is_some() { continue; }
         crate::brep_extension::with_geometry_context(|owner| crate::preview_reply::deliver(
             owner, session, ("composition-preview", "preview"), &handle, tolerance, |_| {},
         )).expect("painted handle must reach its original owning Session");

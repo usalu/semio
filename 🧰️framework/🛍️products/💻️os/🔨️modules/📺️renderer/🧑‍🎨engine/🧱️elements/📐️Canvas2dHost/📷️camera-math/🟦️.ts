@@ -14,6 +14,11 @@ export type CanvasCamera = {
   zoom: number;
 };
 
+/** 🎚️ Compares camera coordinates and zoom for scene acknowledgement and framing. */
+export function sameCanvasCamera(left: CanvasCamera, right: CanvasCamera): boolean {
+  return left.x === right.x && left.y === right.y && left.zoom === right.zoom;
+}
+
 /** 🔍️ The canvas camera's zoom limits as `👆️gesture` bounds — the pinch and the wheel clamp to ONE range. */
 export const CANVAS_CAMERA_ZOOM_BOUNDS = { min: CANVAS_CAMERA_ZOOM_MIN, max: CANVAS_CAMERA_ZOOM_MAX } as const;
 

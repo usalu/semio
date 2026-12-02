@@ -19,7 +19,10 @@
     "export",
     "documentLoads",
     "steps",
-    "guestFaults"
+    "guestFaults",
+    "catalogueLayerKinds",
+    "artifactPanelAddRow",
+    "exportCommand"
   ],
   "properties": {
     "schema": {
@@ -98,7 +101,11 @@
       "const": "shapeRect"
     },
     "utilityPressStates": {
-      "const": [true, false, true]
+      "const": [
+        true,
+        false,
+        true
+      ]
     },
     "gesture": {
       "type": "object",
@@ -178,6 +185,28 @@
         "worker-fault",
         "trap"
       ]
+    },
+    "catalogueLayerKinds": {
+      "const": 10
+    },
+    "artifactPanelAddRow": {
+      "const": {
+        "labels": {
+          "en": "Add Path",
+          "de": "Pfad hinzufügen"
+        }
+      }
+    },
+    "exportCommand": {
+      "const": {
+        "prefix": "app.draw.s.draw.drawing@1/*#editor.",
+        "category": "transfer",
+        "command": "exportDocument",
+        "panelLabel": {
+          "en": "Command",
+          "de": "Befehl"
+        }
+      }
     }
   },
   "$defs": {

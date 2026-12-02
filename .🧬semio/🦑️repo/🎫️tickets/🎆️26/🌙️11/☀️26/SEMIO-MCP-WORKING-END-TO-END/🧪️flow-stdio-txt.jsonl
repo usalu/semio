@@ -1,1 +1,1 @@
-{"name":"artifact_create","attempts":480,"interval":30,"arguments":{"artifactId":"e2e-txt-x","kind":"s.stdio.txt"}}
+{"name":"artifact_create","attempts":120,"interval":30,"arguments":{"artifactId":"e2e-txt-x","kind":"s.stdio.txt"}}

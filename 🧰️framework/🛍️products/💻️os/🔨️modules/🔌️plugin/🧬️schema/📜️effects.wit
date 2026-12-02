@@ -298,6 +298,19 @@ interface effects {
     doc-pack: pack,
     spr: pack,
   }
+  /// 🪪️ Original typed-operation result identity for a host document replacement.
+  record typed-operation-result-token {
+    receiver: u32,
+    operation: u64,
+    generation: u64,
+    sequence: u32,
+    attempt: u8,
+  }
+  record load-operation-document-effect {
+    doc-pack: pack,
+    spr: pack,
+    origin: typed-operation-result-token,
+  }
 
   record set-timer-effect {
     id: u64,
@@ -433,5 +446,6 @@ interface effects {
     unsubscribe(subscribe-effect),
     request-service-operation(request-service-operation-effect),
     video-render-export(video-render-export-effect),
+    load-operation-document(load-operation-document-effect),
   }
 }

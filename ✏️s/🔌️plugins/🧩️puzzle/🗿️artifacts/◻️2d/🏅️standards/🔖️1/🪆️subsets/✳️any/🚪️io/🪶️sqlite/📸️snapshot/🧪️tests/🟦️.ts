@@ -160,7 +160,7 @@ test("Puzzle2d borrowed create preparation retains native invariant priority and
   const patch=row.status==="changed"?[{op:"add" as const,path:`/${row.position}`,value:id}]:[];expect(applyPatch(structuredClone(before),patch).newDocument).toEqual(row.after.map(text));if(row.status==="changed")expect(applyPatch(row.after.map(text),[{op:"remove",path:`/${row.position}`}]).newDocument).toEqual(before);
   expect(row.inverse).toEqual({mutation:"delete-node",payload:{id:row.mutation.node.id}});
  }
- const source=await Bun.file(new URL("🦀️.rs",root)).text();expect(source).toContain("pub struct Puzzle2dCreateNodePreparationCursor");expect(source).toContain("BorrowedNodeLookup");expect(source).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|\.iter\(\)\.find/);
+ const source=await Bun.file(new URL("🦀️.rs",root)).text();expect(source).toContain("pub struct Puzzle2dCreateNodePreparationCursor");expect(source).toContain("pub fn advance_demand");expect(source).toContain("self.lookup.advance_demand");expect(source).toContain("BorrowedNodeLookup");expect(source).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|\.iter\(\)\.find/);
 });
 
 
@@ -171,7 +171,7 @@ test("Puzzle2d create inverse retains unconditional literal intent under native 
  for(const row of corpus.cases){expect(row.inverse).toEqual({mutation:"delete-node",payload:{id:row.mutation.node.id}});const id=text(row.inverse.payload.id),db=new Database(":memory:");try{db.run("CREATE TABLE inverse_intent(id TEXT NOT NULL)");db.run("INSERT INTO inverse_intent VALUES(?)",[id]);expect(db.query("SELECT id,length(CAST(id AS BLOB)) AS bytes FROM inverse_intent").get()).toEqual({id,bytes:new TextEncoder().encode(id).length});}finally{db.close()}
   if(row.status==="changed")expect(applyPatch(row.after.map(text),[{op:"remove",path:`/${row.position}`}]).newDocument).toEqual(row.nodes.map(text));
  }
- const source=await Bun.file(new URL("↩️inverse/🦀️.rs",root)).text();expect(source).toContain("pub type Puzzle2dCreateNodeInverseCursor");const owner=await Bun.file(new URL("../../../../🧬️schema/🧬️mutations/🏷️literal-id-inverse/🦀️.rs",import.meta.url)).text();expect(owner).toContain("impl Puzzle2dLiteralIdInverse for crate::standards::v1::subsets::any::schema::mutations::CreateNode");expect(owner).toContain("fn inverse_id(&self)");expect(owner).toContain("&self.node.id");expect(owner).toContain("mutation.project(1, M::inverse_id)");expect(owner).toContain("PagedList<Puzzle2dMutation");expect(owner).toContain("ControlledRetirement");expect(owner).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|owned_retirement|Vec</);expect(source).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|owned_retirement|Vec</);
+ const source=await Bun.file(new URL("↩️inverse/🦀️.rs",root)).text();expect(source).toContain("pub type Puzzle2dCreateNodeInverseCursor");const owner=await Bun.file(new URL("../../../../🧬️schema/🧬️mutations/🏷️literal-id-inverse/🦀️.rs",import.meta.url)).text();expect(owner).toContain("impl Puzzle2dLiteralIdInverse for crate::standards::v1::subsets::any::schema::mutations::CreateNode");expect(owner).toContain("fn inverse_id(&self)");expect(owner).toContain("pub fn advance_demand");expect(owner).toContain("&self.node.id");expect(owner).toContain("mutation.project(1, M::inverse_id)");expect(owner).toContain("PagedList<Puzzle2dMutation");expect(owner).toContain("ControlledRetirement");expect(owner).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|owned_retirement|Vec</);expect(source).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|owned_retirement|Vec</);
 });
 
 
@@ -180,7 +180,7 @@ test("Puzzle2d create candidate preserves independent ordered insertion and ever
  expect(corpus.forwardOwnership).toEqual({maximumItems:1,maximumTurnBytes:4096,cancelAfterBodyBytes:128,changedOwner:"nativePagedSnapshot",unchangedOwner:"retainedOriginal",journeys:["append","indexedInsertion","clampedInsertion","refusalRetainsOriginal","borrowedNodeOnly","nestedHandles","allUntouchedOwners","zeroGrant","cancelDuringSnapshotCopy","cancelDuringNodeCopy","cancelDuringInsertion","takeOnce","controlledRetirement"]});
  const text=(value:string)=>value.startsWith("$large:")?corpus.control.largePrefix.repeat(corpus.control.largeRepeats)+value.slice(7):value;
  for(const row of corpus.cases){const before={nodes:row.nodes.map((id:string)=>({id:text(id),text:"retained",handles:[]})),untouched:{camera:{x:-0,y:3,zoom:1},edges:[{id:"edge",label:"😀\u0000"}],tags:["original"]}};const patch=row.status==="changed"?[{op:"add" as const,path:`/nodes/${row.position}`,value:row.mutation.node}]:[];const after=applyPatch(structuredClone(before),patch).newDocument;expect(after.nodes.map((node:any)=>text(node.id))).toEqual(row.after.map(text));expect(after.untouched).toEqual(before.untouched);expect(before.nodes.map((node:{id:string})=>node.id)).toEqual(row.nodes.map(text));if(row.status==="changed"){expect(after.nodes[row.position]).toEqual(row.mutation.node);expect(applyPatch(after,[{op:"remove",path:`/nodes/${row.position}`}]).newDocument).toEqual(before)}}
- const source=await Bun.file(new URL("📸️candidate/🦀️.rs",root)).text();expect(source).toContain("pub struct Puzzle2dCreateNodeCandidateCursor");expect(source).toContain("RetainedFieldCursor<Puzzle2dSnapshot>");expect(source).toContain("RetainedFieldCursor<Puzzle2dNode>");expect(source).toContain("PagedListEditCursor::insert");expect(source).toContain("mutation.project(1, |payload| &payload.node)");expect(source).toContain("RetirementPollExit");expect(source).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|owned_retirement|Vec</);
+ const source=await Bun.file(new URL("📸️candidate/🦀️.rs",root)).text();expect(source).toContain("pub struct Puzzle2dCreateNodeCandidateCursor");expect(source).toContain("pub fn advance_demand");expect(source).toContain("pub fn take_into");expect(source).toContain("pub fn insertion_step");expect(source).toContain("pub fn preparation_close_step");expect(source).toContain("RetainedFieldCursor<Puzzle2dSnapshot>");expect(source).toContain("RetainedFieldCursor<Puzzle2dNode>");expect(source).toContain("PagedListEditCursor::insert");expect(source).toContain("mutation.project(1, |payload| &payload.node)");expect(source).toContain("RetirementPollExit");expect(source).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|owned_retirement|Vec</);
 });
 
 test("Puzzle2d borrowed delete cascade streams exact first-node and ordered edge descriptors",async()=>{
@@ -292,7 +292,7 @@ test("Puzzle2d connect candidate preserves every unrelated owner and native orde
  const after=applyPatch(structuredClone(before),changed?[{op:"add",path:`/edges/${position}`,value:edge}]:[]).newDocument;expect(after.edges.map((edge:any)=>edge.id)).toEqual(row.after);expect(after.untouched).toEqual(before.untouched);if(changed)expect(after.edges[position]).toEqual(edge);else expect(after).toEqual(before);
  const db=new Database(":memory:");try{db.run("CREATE TABLE native_order(position INTEGER PRIMARY KEY,record TEXT NOT NULL)");before.edges.forEach((edge:any,index:number)=>db.run("INSERT INTO native_order VALUES(?,?)",[index*2,JSON.stringify(edge)]));if(changed){db.run("UPDATE native_order SET position=position+1000 WHERE position>=?",[position*2]);db.run("UPDATE native_order SET position=position-998 WHERE position>=1000");db.run("INSERT INTO native_order VALUES(?,?)",[position*2,JSON.stringify(edge)])}expect(db.query("SELECT record FROM native_order ORDER BY position").all().map((item:any)=>JSON.parse(item.record))).toEqual(after.edges)}finally{db.close()}
  }
- const source=await Bun.file(new URL("📸️candidate/🦀️.rs",root)).text();expect(source).toContain("pub struct Puzzle2dConnectHandlesCandidateCursor");expect(source).toContain("Puzzle2dConnectHandlesPreparationCursor");expect(source).toContain("RetainedFieldCursor::<Puzzle2dSnapshot>::default()");expect(source).toContain("Puzzle2dConnectEdgeCursor");expect(source).toContain("PagedListEditCursor::insert");expect(source).toContain("ControlledRetirement");expect(source).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|owned_retirement|Vec</);
+ const source=await Bun.file(new URL("📸️candidate/🦀️.rs",root)).text();expect(source).toContain("pub struct Puzzle2dConnectHandlesCandidateCursor");expect(source).toContain("Puzzle2dConnectHandlesPreparationCursor");expect(source).toContain("Clone(RetainedFieldCursor<Puzzle2dSnapshot>)");expect(source).toContain("Puzzle2dCandidateStage::Clone(Default::default())");expect(source).toContain("cursor_advance(self.clone_cursor(),source,body,effect)");expect(source).toContain("cursor_taken(self.clone_cursor(),effect)");expect(source).toContain("cursor_retire(self.clone_cursor(),effect)");expect(source).toContain("Puzzle2dConnectEdgeCursor");expect(source).toContain("PagedListEditCursor::insert");expect(source).toContain("ControlledRetirement");expect(source).not.toMatch(/to_string_owner|\.clone\(|format!|serde_json|owned_retirement|Vec</);
 });
 
 
@@ -396,4 +396,88 @@ test("Puzzle 2D declared JSON has forty-three authored exact binary64 word field
   const input=applyPatch(wire,[mutation],true,false).newDocument;
   expect(validateWire(input),row.name+" "+JSON.stringify(validateWire.errors)).toBe(row.accepted);
  }
+});
+
+test("Puzzle2d play publication moves the typed authority with an empty projection",async()=>{
+ const base=new URL("../../../../✏️editor/📸️snapshot/🌱️play-snapshot-authority/",import.meta.url),fixture=await Bun.file(new URL("play-publication.json",base)).json();
+ const schema={type:"object",required:["cases"],properties:{cases:{type:"array",minItems:2,items:{type:"object",required:["id","sourceRetained","outputPresent","cacheEmpty"],properties:{id:{enum:["denied","funded"]},sourceRetained:{type:"boolean"},outputPresent:{type:"boolean"},cacheEmpty:{const:true}},additionalProperties:false}}},additionalProperties:false};
+ expect(new Ajv({strict:false}).validate(schema,fixture)).toBe(true);
+ for(const row of fixture.cases){const state={sourceRetained:true,outputPresent:false,cacheEmpty:true};const patch=row.id==="funded"?[{op:"replace" as const,path:"/sourceRetained",value:false},{op:"replace" as const,path:"/outputPresent",value:true}]:[];expect(applyPatch(state,patch).newDocument).toEqual({sourceRetained:row.sourceRetained,outputPresent:row.outputPresent,cacheEmpty:row.cacheEmpty})}
+ const source=await Bun.file(new URL("🦀️.rs",base)).text();expect(source).toContain("pub fn publish_typed_demand");expect(source).toContain("pub fn publish_typed_from");
+});
+
+test("Puzzle2d CreateNode source staging retains original ownership",async()=>{
+ const base=new URL("../../../../✏️editor/🧰️kit/🔗️create-node-source/",import.meta.url),fixture=await Bun.file(new URL("source-cases.json",base)).json();
+ const schema={type:"object",required:["cases"],properties:{cases:{type:"array",minItems:3,items:{type:"object",required:["id","input","held"],properties:{id:{enum:["denied","installed","returned"]},input:{type:"boolean"},held:{type:"boolean"}},additionalProperties:false}}},additionalProperties:false};expect(new Ajv({strict:false}).validate(schema,fixture)).toBe(true);
+ let state={input:true,held:false};for(const row of fixture.cases){const value=row.id==="installed"?[{op:"replace" as const,path:"/input",value:false},{op:"replace" as const,path:"/held",value:true}]:row.id==="returned"?[{op:"replace" as const,path:"/input",value:true},{op:"replace" as const,path:"/held",value:false}]:[];state=applyPatch(state,value).newDocument;expect(state).toEqual({input:row.input,held:row.held})}
+ const source=await Bun.file(new URL("🦀️.rs",base)).text();expect(source).toContain("OriginalSourceOwner");expect(source).toContain("RetainedOriginalSlot");expect(source).toContain("pub fn install_mutation");expect(source).toContain("pub fn return_mutation");
+});
+
+test("Puzzle2d CreateNode dual original projection admits only its matched variant",async()=>{
+ const base=new URL("../../../../✏️editor/🧰️kit/🔗️create-node-source/",import.meta.url),fixture=await Bun.file(new URL("projection-cases.json",base)).json();
+ const schema={type:"object",required:["cases"],properties:{cases:{type:"array",minItems:3,items:{type:"object",required:["id","snapshot","mutation"],properties:{id:{enum:["denied","admitted","wrong-variant"]},snapshot:{type:"boolean"},mutation:{type:"boolean"}},additionalProperties:false}}},additionalProperties:false};expect(new Ajv({strict:false}).validate(schema,fixture)).toBe(true);
+ for(const row of fixture.cases){const state={snapshot:false,mutation:false};const patch=row.id==="admitted"?[{op:"replace" as const,path:"/snapshot",value:true},{op:"replace" as const,path:"/mutation",value:true}]:[];expect(applyPatch(state,patch).newDocument).toEqual({snapshot:row.snapshot,mutation:row.mutation})}
+ const source=await Bun.file(new URL("🦀️.rs",base)).text();expect(source).toContain("pub fn project_snapshot_into");expect(source).toContain("pub fn project_mutation_into");expect(source).toContain("pub fn loans");expect(source).not.toContain("unsafe");
+});
+
+test("Puzzle2d insertion allocation refusal preserves physical receipt",async()=>{
+ const base=new URL("../../../../🧬️schema/🧬️mutations/🟢️node/🌱create-node/🎮️prepare/📸️candidate/",import.meta.url),fixture=await Bun.file(new URL("insertion-failure.json",base)).json();
+ expect(new Ajv({strict:false}).validate({type:"object",required:["copiedBytes","allocatedBytes","copiedItems"],properties:{copiedBytes:{type:"integer",minimum:0},allocatedBytes:{type:"integer",minimum:0},copiedItems:{const:1}},additionalProperties:false},fixture)).toBe(true);
+ const db=new Database(":memory:");try{const receipt=db.query("SELECT ? AS copiedBytes, ? AS allocatedBytes, ? AS copiedItems").get(fixture.copiedBytes,fixture.allocatedBytes,fixture.copiedItems);expect(receipt).toEqual(fixture)}finally{db.close()}
+ const source=await Bun.file(new URL("🦀️.rs",base)).text();expect(source).toContain("retained_capacity_bytes:error.allocated_bytes");expect(source).toContain("copied_bytes,retained_capacity_bytes");
+});
+
+test("Puzzle2d resident clone recovery requires the same original authority",async()=>{
+ const base=new URL("../../../../🧬️schema/🧬️mutations/🟢️node/🌱create-node/🎮️prepare/📸️candidate/",import.meta.url),rows=await Bun.file(new URL("route-cases.json",base)).json();
+ const keys=["invocation","phase","source","mutation","work","ledger","recipient"] as const,db=new Database(":memory:");
+ try{const equals=db.query(`SELECT ${keys.map(()=>"? = ?").join(" AND ")} AS matches`);for(const row of rows){const values=keys.flatMap(key=>[row.before[key],row.after[key]]);expect(Boolean((equals.get(...values) as {matches:number}).matches)).toBe(row.recover)}}finally{db.close()}
+ const source=await Bun.file(new URL("📥️resident.rs",base)).text();expect(source).toContain("route.work_binding!=OriginalWorkBindingIdentity::from_effect(effect)");expect(source).toContain("route.loan!=loan");expect(source).toContain("recover_close_original_into");
+});
+
+test("Puzzle2d cancellation retains its active owner until recovery",async()=>{
+ const base=new URL("../../../../🧬️schema/🧬️mutations/🟢️node/🌱create-node/🎮️prepare/📸️candidate/",import.meta.url),rows=await Bun.file(new URL("cancellation-cases.json",base)).json();
+ const db=new Database(":memory:");try{const select=db.query("SELECT CASE WHEN ? THEN 'recover' WHEN ? THEN 'preparation' WHEN ? THEN 'clone' WHEN ? THEN 'retirement' ELSE 'remaining' END AS selected, ? AS phase");for(const row of rows){expect(select.get(row.pending?1:0,row.preparation?1:0,row.clone?1:0,row.retirement?1:0,row.phase)).toEqual({selected:row.selected,phase:row.phase})}}finally{db.close()}
+ const source=await Bun.file(new URL("♻️cancel.rs",base)).text();expect(source).toContain("route.phase!=self.phase");expect(source).toContain("recover_step_original_into");expect(source).toContain("recover_begin_close_into");
+});
+
+test("Puzzle2d candidate receiving selects the actual phase and paid take",async()=>{
+ const base=new URL("../../../../✏️editor/🧰️kit/📸️candidate-receiving/",import.meta.url),rows=await Bun.file(new URL("receiving-cases.json",base)).json();
+ const db=new Database(":memory:");try{const select=db.query("SELECT CASE WHEN ? THEN 'take' WHEN ? BETWEEN 2 AND 7 THEN 'clone' ELSE 'direct' END AS action");for(const row of rows)expect(select.get(row.ready?1:0,row.phase)).toEqual({action:row.action})}finally{db.close()}
+ const source=await Bun.file(new URL("🦀️.rs",base)).text();expect(source).toContain("receive_original_effect");expect(source).toContain("advance_clone_original_into");expect(source).toContain("transfer_output");
+});
+
+test("Puzzle2d candidate receiving retains every refusal and rechecks birth grants",async()=>{
+ const base=new URL("../../../../✏️editor/🧰️kit/📸️candidate-receiving/",import.meta.url),law=await Bun.file(new URL("failure-cases.json",base)).json();
+ const db=new Database(":memory:");try{const count=db.query("SELECT COUNT(DISTINCT value) AS count FROM json_each(?)");expect(count.get(JSON.stringify(law.causes))).toEqual({count:6});const admits=db.query("SELECT ? >= ? AS admitted");for(const row of law.retryGrants)expect(Boolean((admits.get(row.copy,law.birthDemand) as {admitted:number}).admitted)).toBe(row.admitted)}finally{db.close()}
+ const source=await Bun.file(new URL("🦀️.rs",base)).text();expect(source).toContain("map_err(NativeReceivingFailure::from)");expect(source).toContain("retained_clone_grant_admits(grant,birth.demand)");expect(source).not.toContain("receiving.retirement_failure=failure.child");
+});
+
+test("Puzzle2d mutation read returns its factory before forward handoff",async()=>{
+ const base=new URL("../../../../✏️editor/🧰️kit/🔗️create-node-source/",import.meta.url),law=await Bun.file(new URL("mutation-read-cases.json",base)).json();
+ const db=new Database(":memory:");try{const select=db.query("SELECT key FROM json_each(?) WHERE json_extract(value,'$.read') AND NOT json_extract(value,'$.original')");expect(select.all(JSON.stringify(law.stages))).toEqual([]);const last=db.query("SELECT json_extract(value,'$.original') AS original,json_extract(value,'$.factoryReturned') AS factory FROM json_each(?) WHERE key=3");expect(last.get(JSON.stringify(law.stages))).toEqual({original:0,factory:0})}finally{db.close()}
+ const source=await Bun.file(new URL("🦀️.rs",base)).text();expect(source).toContain("recover_return_read_original_into");expect(source).toContain("returned_mutation_factory");expect(source).toContain("return_mutation_factory");
+});
+
+test("Puzzle2d snapshot read keeps projection and original source until return",async()=>{
+ const base=new URL("../../../../✏️editor/🧰️kit/🔗️create-node-source/",import.meta.url),rows=await Bun.file(new URL("snapshot-read-cases.json",base)).json();
+ const db=new Database(":memory:");try{const select=db.query("SELECT ? AND NOT ? AND (? <> 'unique' OR NOT ?) AS admitted");for(const row of rows)expect(Boolean((select.get(row.captured?1:0,row.pending?1:0,row.mode,row.projection?1:0) as {admitted:number}).admitted)).toBe(row.admitted)}finally{db.close()}
+ const source=await Bun.file(new URL("📸️snapshot.rs",base)).text();expect(source).toContain("projection_drive_required_for");expect(source).toContain("recover_prepare_original_into");expect(source).toContain("snapshot.return_into");
+});
+
+test("Puzzle2d source failures stay owned until paid handoff",async()=>{
+ const base=new URL("../../../../✏️editor/🧰️kit/🔗️create-node-source/",import.meta.url),rows=await Bun.file(new URL("failure-cases.json",base)).json();
+ const db=new Database(":memory:");try{const select=db.query("SELECT NOT ? AND ? AS allowed");for(const row of rows)expect(Boolean((select.get(row.failure?1:0,row.taken?1:0) as {allowed:number}).allowed)).toBe(row.returnAllowed)}finally{db.close()}
+ const mutation=await Bun.file(new URL("🦀️.rs",base)).text(),snapshot=await Bun.file(new URL("📸️snapshot.rs",base)).text();expect(mutation).toContain("take_read_failure_into");expect(mutation).toContain("body!=effect.grant().maximum_copy_bytes");expect(snapshot).toContain("snapshot.take_failure_into");
+});
+
+test("Puzzle2d candidate cancellation retains a settled output for retirement",async()=>{
+ const base=new URL("../../../../✏️editor/🧰️kit/📸️candidate-receiving/",import.meta.url),rows=await Bun.file(new URL("output-cancel-cases.json",base)).json();
+ const db=new Database(":memory:");try{const select=db.query("SELECT NOT ? AND ? AS handoff");for(const row of rows)expect(Boolean((select.get(row.pending?1:0,row.output?1:0) as {handoff:number}).handoff)).toBe(row.handoff)}finally{db.close()}
+ const receiver=await Bun.file(new URL("🦀️.rs",base)).text(),owner=await Bun.file(new URL("♻️output.rs",base)).text();expect(receiver).toContain("cancel_output_into");expect(owner).toContain("recover_step_original_into");expect(owner).toContain("begin_granted(&mut value.snapshot");
+});
+
+test("Puzzle2d original output prepares one inverse row in order",async()=>{
+ const base=new URL("../../../../✏️editor/🧰️kit/📦️create-output/",import.meta.url),law=await Bun.file(new URL("cases.json",base)).json();
+ const db=new Database(":memory:");try{const step=db.query("SELECT CAST(key AS INTEGER) AS position,value FROM json_each(?) ORDER BY CAST(key AS INTEGER)");const rows=step.all(JSON.stringify(law.steps)) as {position:number,value:string}[];expect(rows.map(row=>row.value)).toEqual(law.steps);expect(rows.length).toBeGreaterThanOrEqual(law.minimumTurns);expect(db.query("SELECT json_extract(?, '$[0].id') AS id").get(JSON.stringify(law.inverse))).toEqual({id:"original-row"});const same=db.query("SELECT ? = ? AS admitted");for(const row of law.slotCases)expect(Boolean((same.get(row.original,row.current) as {admitted:number}).admitted)).toBe(row.admitted)}finally{db.close()}
+ const source=await Bun.file(new URL("🦀️.rs",base)).text();expect(source).toContain("inverse_row_step");expect(source).toContain("publish_typed_from");expect(source).toContain("typed_arc.advance");expect(source).toContain("typed_arc.release");expect(source).toContain("OriginalPublicationInputs");
 });

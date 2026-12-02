@@ -44,3 +44,23 @@ quick-xml = "0.42"
 zip = { version = "6", default-features = false, features = ["deflate"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-async-macros = { workspace = true }
+
+[[test]]
+name = "canonical_save_laws"
+path = "../../🧪️tests/🔬️canonical-save-laws/🦀️.rs"
+
+[[test]]
+name = "mutation_laws"
+path = "../../🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
+name = "array_mutation_laws"
+path = "../../🧬️schema/🧬️mutations/🧪️tests/🔬️array-laws/🦀️.rs"
+
+[[test]]
+name = "formula_mutation_laws"
+path = "../../🧬️schema/🧬️mutations/🧪️tests/🔬️formula-laws/🦀️.rs"
+
+[[test]]
+name = "mounted_store"
+path = "../../✏️editor/🧪️tests/🔌️mounted-store/🦀️.rs"

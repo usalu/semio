@@ -25,7 +25,8 @@
           "-1073741818": "STATUS_IN_PAGE_ERROR"
         },
         "windowsDumpDirectory": "CrashDumps",
-        "stopRequestWindowMilliseconds": 180000
+        "stopRequestWindowMilliseconds": 180000,
+        "wardenAlarmWindowMilliseconds": 120000
       }
     },
     "Texts": {
@@ -35,14 +36,16 @@
           "silent": "it wrote no output (the runtime ended without a panic message)",
           "report": "Crash report: {path} ({exception}).",
           "noReport": "No crash report found for this pid.",
-          "diedSent": "{label}: process {pid} was ended with {signal} (status {status}) by {sender}. Its last stderr: {tail}. {report}"
+          "diedSent": "{label}: process {pid} was ended with {signal} (status {status}) by {sender}. Its last stderr: {tail}. {report}",
+          "diedWarden": "{label}: process {pid} was ended with {signal} (status {status}) by the host memory warden ({action}, alarm {alarm}, reason {reason}, trigger {trigger}): {detail}. Its last stderr: {tail}. {report}"
         },
         "de": {
           "died": "{label}: Prozess {pid} starb an {signal} (Status {status}) und niemand hier hat ihn beendet. Seine letzte Fehlerausgabe: {tail}. {report}",
           "silent": "er schrieb keine Ausgabe (die Laufzeit endete ohne Panikmeldung)",
           "report": "Absturzbericht: {path} ({exception}).",
           "noReport": "Kein Absturzbericht für diese pid gefunden.",
-          "diedSent": "{label}: Prozess {pid} wurde mit {signal} (Status {status}) beendet von {sender}. Seine letzte Fehlerausgabe: {tail}. {report}"
+          "diedSent": "{label}: Prozess {pid} wurde mit {signal} (Status {status}) beendet von {sender}. Seine letzte Fehlerausgabe: {tail}. {report}",
+          "diedWarden": "{label}: Prozess {pid} wurde mit {signal} (Status {status}) vom Host-Speicherwächter beendet ({action}, Alarm {alarm}, Grund {reason}, Auslöser {trigger}): {detail}. Seine letzte Fehlerausgabe: {tail}. {report}"
         }
       }
     }

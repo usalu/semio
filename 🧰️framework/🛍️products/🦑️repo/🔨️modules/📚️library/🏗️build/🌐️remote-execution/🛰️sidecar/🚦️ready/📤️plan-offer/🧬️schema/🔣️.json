@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Lean offer of a sealed graph plan",
+  "description": "A graph plan is offered to the fleet only while the resident size of the process is below `publishCeilingBasisPoints` of its plan ceiling (the memory bound of a publication). A read that peaks above that bound seals the plan on disk and ends without offering it, and nothing runs it again, so the other machines never find a head to fetch. After a plan stage of the readiness loop ended with success, the loop therefore runs the same repo command once more as a dry run (it plans the graph and executes nothing): that run is served from the sealed plan by a lean process, which offers it. The offer is made only for a plan stage (`run-many`) whose measured peak reached the bound; it never changes the verdict of the stage, a failed or cancelled offer is told and forgotten. Deutsch: Ein Graphplan wird der Flotte nur angeboten, solange die Größe des Prozesses unter `publishCeilingBasisPoints` seiner Plan-Obergrenze liegt (Speichergrenze einer Veröffentlichung). Ein Lesen, das darüber liegt, versiegelt den Plan auf der Platte und endet ohne Angebot, und nichts führt es erneut aus, darum finden die anderen Maschinen nie einen Kopf zum Abholen. Nachdem eine Plan-Stufe der Bereitschaftsschleife erfolgreich endete, führt die Schleife denselben repo-Befehl darum ein weiteres Mal als Trockenlauf aus (er plant den Graphen und führt nichts aus): dieser Lauf wird von einem schlanken Prozess aus dem versiegelten Plan bedient und bietet ihn an. Das Angebot wird nur für eine Plan-Stufe (`run-many`) gemacht, deren gemessene Spitze die Grenze erreichte; es ändert nie das Urteil der Stufe, ein fehlgeschlagenes oder abgebrochenes Angebot wird gemeldet und vergessen.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "publishCeilingBasisPoints": 8500,
+        "planCommand": "run-many",
+        "planKind": "repo",
+        "skips": ["not-plan", "no-peak", "within-bound"]
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "offering": "stage {stage}: the graph plan of [{arguments}] was read with a peak of {peak} MB, at or above the {limit} MB a publication may reach; offering the sealed plan to the fleet from a lean process",
+          "offered": "stage {stage}: the graph plan of [{arguments}] was offered to the fleet",
+          "failed": "stage {stage}: offering the graph plan of [{arguments}] to the fleet failed ({reason}); the stage stays done",
+          "cancelled": "stage {stage}: offering the graph plan of [{arguments}] to the fleet was cancelled; the stage stays done"
+        },
+        "de": {
+          "offering": "Stufe {stage}: der Graphplan von [{arguments}] wurde mit einer Spitze von {peak} MB gelesen, auf oder über den {limit} MB, die eine Veröffentlichung erreichen darf; der versiegelte Plan wird der Flotte aus einem schlanken Prozess angeboten",
+          "offered": "Stufe {stage}: der Graphplan von [{arguments}] wurde der Flotte angeboten",
+          "failed": "Stufe {stage}: das Anbieten des Graphplans von [{arguments}] an die Flotte schlug fehl ({reason}); die Stufe bleibt erledigt",
+          "cancelled": "Stufe {stage}: das Anbieten des Graphplans von [{arguments}] an die Flotte wurde abgebrochen; die Stufe bleibt erledigt"
+        }
+      }
+    }
+  }
+}

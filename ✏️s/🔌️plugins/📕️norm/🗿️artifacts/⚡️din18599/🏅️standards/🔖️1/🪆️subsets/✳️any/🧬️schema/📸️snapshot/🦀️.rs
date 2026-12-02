@@ -370,6 +370,13 @@ impl MonthlyClimate {
     }
 }
 
+/// 🪆️ The composed-children roster of DIN V 18599: the climate table is its only child kind, so the apps link one member store instead of the eighteen of `s.stdio.semio`.
+semio_os_kernel::space_member_groups! {
+    pub enum Din18599Members, Din18599MembersOpen {
+        Table(semio_s_artifact_stdio_semio_table_member::SemioTableMember),
+    }
+}
+
 pub type Din18599ClimateChild = store::os_store::artifact_child::ArtifactChild<semio_s_artifact_stdio_semio_table_model::schema::snapshot::SemioTableSnapshot>;
 
 /// 🪆️ Child slot of the derived climate table (the camelCase name of `Din18599Snapshot::climate_table`).
@@ -512,7 +519,11 @@ pub mod subjects {
 
     /// ✅ GEG-compliant detached house near Potsdam (realistic passing subject).
     pub fn compliant_detached_house() -> Din18599Snapshot {
-        base_house(true)
+        let mut doc = base_house(true);
+        doc.heating.energy_carrier = "biomass".into();
+        doc.dhw.energy_carrier = "biomass".into();
+        doc.renewables = Renewables { pv_area_m2: 0.0, pv_efficiency: 0.0, solar_thermal_kwh_a: 0.0 };
+        doc
     }
 
     /// ❌ Same geometry with thin envelope, oil boiler, no HRV/PV (multiple GEG failures).
@@ -522,7 +533,7 @@ pub mod subjects {
 
     /// 🏢 Two-zone compliant house (living + office) for zone-assignment tests.
     pub fn compliant_two_zone_house() -> Din18599Snapshot {
-        let mut doc = base_house(true);
+        let mut doc = compliant_detached_house();
         doc.zones = vec![
             ThermalZone {
                 id: "zone-living".into(),

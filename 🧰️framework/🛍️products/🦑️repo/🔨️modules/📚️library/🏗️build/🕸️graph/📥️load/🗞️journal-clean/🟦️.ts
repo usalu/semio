@@ -5,6 +5,9 @@ import {provenUnchangedV1} from "../../../../../../../../🔨️modules/📁️f
 
 /** 🗞️ One recorded fact of an admission memo: the part the journal predicate reads. */
 export type JournalRowV1=Readonly<{kind:string;path:string;fact?:unknown}>;
+
+/** 🗞️ The rows of a memo, an array or a packed list (rows are read one at a time, a candidate keeps its number and never its row). */
+export type JournalRowsV1=Iterable<JournalRowV1>&{readonly length:number;at(index:number):JournalRowV1|undefined};
 export type JournalCursorV1=Readonly<{epoch:string;seq:number}>;
 export type JournalRefusedV1=Readonly<{exact:false}>;
 type ChangeRowsV1=readonly (readonly [string,0|1,string])[];
@@ -25,7 +28,7 @@ export type JournalCleanPortsV1=Readonly<{
 }>;
 export type JournalCleanV1=Readonly<{
   clean:(row:JournalRowV1)=>boolean;
-  seal:(memo:string,rows?:readonly JournalRowV1[])=>Promise<void>;
+  seal:(memo:string,rows?:JournalRowsV1)=>Promise<void>;
   counts:()=>Readonly<{skipped:number;checked:number;changed:number}|{skipped:number;checked:number;changed:undefined}>;
 }>;
 
@@ -91,48 +94,51 @@ const within=<T>(work:Promise<T>,milliseconds:number):Promise<T|undefined>=>new 
 
 /** 🗞️ Which rows of a memo may skip their probe: a `resolve` row of a relative, absolute or `node:` request whose consulted paths (the directory of its target and the target, see `../🧭️resolve-consulted`) no change touched, or a row that is a path fact under the workspace, outside the journal exclusions and outside symbolic-link directories, with no change reported at, above or below its path since the cursor of the memo's attestation, and equal to the memo's own row. The cursor is taken before any row is probed, so a change during the probe is reported by the next question. Without an exact feed, an attestation of another memo or a refusal, no row is clean (every row is probed as before). A directory row of kind `m` changes only its own entries; any other row stands for its subtree. `seal` stores the cursor with the link state, for the rows given (default: the rows of this call).
  * @see ./🧪️tests/🟦️.ts */
-export async function journalCleanRowsV1(ports:JournalCleanPortsV1,memo:string|undefined,rows:readonly JournalRowV1[]):Promise<JournalCleanV1>{
+export async function journalCleanRowsV1(ports:JournalCleanPortsV1,memo:string|undefined,rows:JournalRowsV1):Promise<JournalCleanV1>{
   const {feed,root,timeoutMilliseconds=5000,signal}=ports,insensitive=ports.insensitive??(process.platform==="darwin"||process.platform==="win32");
   const fold=(path:string)=>insensitive?path.toLowerCase():path,prefix=fold(root.replaceAll("\\","/").replace(/\/+$/,""))+"/";
   const at=await within(feed.cursor(signal),timeoutMilliseconds);
   if(at===undefined||(at as JournalRefusedV1).exact===false)return NONE_V1;
   const cursor=at as JournalCursorV1,state={skipped:0,checked:0,changed:undefined as number|undefined};
   const attested=memo===undefined?undefined:ports.read();
-  const candidatesOf=(source:readonly JournalRowV1[])=>{
-    const found:{row:JournalRowV1;relative:string;relatives:readonly string[];folded:string}[]=[];
+  const candidatesOf=(source:JournalRowsV1)=>{
+    const found:{at:number;kind:string;relative:string;relatives:readonly string[];folded:string}[]=[];
+    let number=-1;
     for(const row of source){
+      number++;
       if(row.kind==="resolve"){
         const consulted=resolveConsultedPathsV1(row.path,row.fact);
         if(consulted===undefined||!consulted.every(path=>fold(path).startsWith(prefix)&&path.length>prefix.length))continue;
         const relatives=consulted.map(path=>path.slice(prefix.length));
-        found.push({row,relative:relatives[0]??"",relatives,folded:fold(row.path.replaceAll("\\","/"))});
+        found.push({at:number,kind:row.kind,relative:relatives[0]??"",relatives,folded:fold(row.path.replaceAll("\\","/"))});
         continue;
       }
       if(!PATH_KINDS_V1.has(row.kind))continue;
       const original=row.path.replaceAll("\\","/"),folded=fold(original);
       if(!folded.startsWith(prefix))continue;
       const relative=original.slice(prefix.length);
-      if(relative!=="")found.push({row,relative,relatives:[relative],folded});
+      if(relative!=="")found.push({at:number,kind:row.kind,relative,relatives:[relative],folded});
     }
     return found;
   };
   let answer=memo===undefined||attested===undefined||attested.memo!==memo?undefined:await within(feed.since({epoch:attested.epoch,seq:attested.seq},[""],signal),timeoutMilliseconds);
   if(answer!==undefined&&answer.exact!==true)answer=undefined;
   const excluded=feed.excluder(),links=linkIndexV1(root,attested?.links,answer===undefined?undefined:{rows:answer.rows,excluded,insensitive});
-  const seal=async(sealed:string,sealRows:readonly JournalRowV1[]=rows)=>{
+  const seal=async(sealed:string,sealRows:JournalRowsV1=rows)=>{
     try{await links.among(candidatesOf(sealRows).flatMap(candidate=>candidate.relatives));}catch{return;}
     ports.write({version:1,memo:sealed,epoch:cursor.epoch,seq:cursor.seq,links:links.state()});
   };
   if(answer===undefined)return Object.freeze({clean:()=>false,seal,counts:()=>state});
   state.changed=answer.rows.length;
   const candidates=candidatesOf(rows),everyPath=candidates.flatMap(candidate=>candidate.relatives),linked=await links.among(everyPath),kept=provenUnchangedV1(everyPath,answer.rows as never,excluded,insensitive,linked);
-  const eligible=new Map<string,JournalRowV1>();
-  for(const {row,relatives,folded} of candidates)if(relatives.every(relative=>kept.has(relative)))eligible.set(row.kind+"\0"+folded,row);
+  const eligible=new Map<string,number>();
+  for(const {at,kind,relatives,folded} of candidates)if(relatives.every(relative=>kept.has(relative)))eligible.set(kind+"\0"+folded,at);
   const clean=(row:JournalRowV1):boolean=>{
     state.checked++;
     const known=eligible.get(row.kind+"\0"+fold(row.path.replaceAll("\\","/")));
     if(known===undefined)return false;
-    if(known!==row&&JSON.stringify(known.fact)!==JSON.stringify(row.fact))return false;
+    const own=rows.at(known);
+    if(own!==row&&JSON.stringify(own?.fact)!==JSON.stringify(row.fact))return false;
     state.skipped++;return true;
   };
   return Object.freeze({clean,seal,counts:()=>state});

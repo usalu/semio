@@ -37,6 +37,7 @@ use semio_s_artifact_stdio_semio_base::io::binary::codec::read_bool;
 
 semio_s_artifact_stdio_semio_base::semio_snapshot_record_pack!(SemioDrawingSnapshot);
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for SemioDrawingSnapshot {
+    fn native_pack_source(&self)->Option<store::os_store::serialization::OriginalSnapshotPackView<'_>>{Some(store::os_store::serialization::OriginalSnapshotPackView{source:self,spec:<Self as semio_framework_dsl_record::BorrowedDslRecord>::RECORD,envelope:<Self as pack::snapshot::ArtifactDsl>::envelope_id()})}
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}
 
 fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSqliteSnapshotCodec> { Some(<Self as store::os_store::ArtifactSqliteSnapshotOperations>::sqlite_codec()) }

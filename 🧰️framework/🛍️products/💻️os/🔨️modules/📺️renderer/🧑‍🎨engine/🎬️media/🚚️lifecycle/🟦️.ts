@@ -91,16 +91,28 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   const now = operation.now ?? (() => globalThis.performance.now());
   const started = now();
   let latest = started;
+  let phase = "submit", state = "pending", polls = 0, pollAwaitMs = 0, pollAwaitTotalMs = 0, pollAwaitMaxMs = 0;
+  let observedProgress = "0", lastSample = started, lastSignature = "";
+  const detail = (current: number, reason: string) => ({ instanceId: operation.instanceId, outputPort: operation.outputPort, phase, state, progress: observedProgress, polls, elapsedMs: Math.max(0, current - started), pollAwaitMs, pollAwaitTotalMs, pollAwaitMaxMs, reason });
+  const sample = (current: number, reason: string): void => {
+    try { globalThis.performance?.measure("semio.media.export.poll", { start: started, end: current, detail: detail(current, reason) }); } catch {}
+    lastSample = current;
+  };
   const checkpoint = (): void => {
     const current = now();
     if (!Number.isFinite(started) || started < 0 || !Number.isFinite(current) || current < latest) throw new Error("media-export.clock");
     latest = current;
-    if (current - started >= MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs) throw new Error("media-export.deadline");
+    if (current - started >= MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs) {
+      sample(current, "deadline");
+      throw new Error("media-export.deadline", { cause: detail(current, "deadline") });
+    }
   };
   checkpoint();
   if (operation.cancelled()) return null;
   const handle = await operation.port.submitMediaExport(operation.instanceId, operation.outputPort, operation.parentDocumentId, operation.revision);
   if (!exactHandle(handle, operation, generation)) throw new Error("media-export.owner");
+  phase = "poll";
+  sample(now(), "submit");
   let status: MediaExportStatus;
   let progress = 0n;
   try {
@@ -111,7 +123,21 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
     }
     for (;;) {
       checkpoint();
+      const pollStarted = now();
+      if (polls === 0 || pollStarted - lastSample >= 10_000) sample(pollStarted, "poll-start");
       status = await operation.port.pollMediaExport(operation.instanceId, handle);
+      const pollFinished = now();
+      polls += 1;
+      pollAwaitMs = Math.max(0, pollFinished - pollStarted);
+      pollAwaitTotalMs += pollAwaitMs;
+      pollAwaitMaxMs = Math.max(pollAwaitMaxMs, pollAwaitMs);
+      state = status.state;
+      observedProgress = status.applied_progress.toString();
+      const signature = `${state}:${observedProgress}`;
+      if (signature !== lastSignature || pollFinished - lastSample >= 10_000) {
+        sample(pollFinished, signature !== lastSignature ? "progress" : "interval");
+        lastSignature = signature;
+      }
       checkpoint();
       if (!sameHandle(status.handle, handle)) throw new Error("media-export.status-owner");
       if (status.state !== "running") break;
@@ -142,6 +168,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   let deliveryRefusal: { reason: unknown } | undefined;
   let bytes = 0n;
   let drained = false;
+  phase = "delivery";
   try {
     if (!operation.cancelled() && refusal === null) {
       try { await receiver.begin(status.descriptor); }

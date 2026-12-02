@@ -5,7 +5,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, Camera, CanvasTexture, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, LinearFilter, LinearSRGBColorSpace, MOUSE, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OrthographicCamera as ThreeOrthographicCamera, PerspectiveCamera as ThreePerspectiveCamera, Plane, PlaneGeometry, Quaternion, RGBAFormat, Ray, Raycaster, Scene, ShaderMaterial, Texture, Vector2, Vector3, WebGLRenderTarget } from "three";
+import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, Camera, CanvasTexture, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, LinearFilter, LinearSRGBColorSpace, MOUSE, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OrthographicCamera as ThreeOrthographicCamera, PerspectiveCamera as ThreePerspectiveCamera, Plane, PlaneGeometry, Points, Quaternion, RGBAFormat, Ray, Raycaster, Scene, ShaderMaterial, Texture, Vector2, Vector3, WebGLRenderTarget } from "three";
 import { Clone } from "@react-three/drei/core/Clone.js";
 import { GizmoHelper } from "@react-three/drei/core/GizmoHelper.js";
 import { GizmoViewport } from "@react-three/drei/core/GizmoViewport.js";
@@ -29,7 +29,7 @@ export { interactiveJobPort, setInteractiveJobPort, type InteractiveJobDescripto
 
 /** 🧊️ The three.js constructors and constants the scene port hands its consumers, each one named — an external library
  * only behind this interface, re-exported explicitly, never its whole namespace (AGENTS.md). */
-export const SCENE_THREE_BINDINGS = Object.freeze({ Box3, BoxGeometry, BufferAttribute, BufferGeometry, Camera, CanvasTexture, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, LinearFilter, LinearSRGBColorSpace, MOUSE, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OrthographicCamera: ThreeOrthographicCamera, PerspectiveCamera: ThreePerspectiveCamera, Plane, PlaneGeometry, Quaternion, RGBAFormat, Ray, Raycaster, Scene, ShaderMaterial, Texture, Vector2, Vector3, WebGLRenderTarget });
+export const SCENE_THREE_BINDINGS = Object.freeze({ Box3, BoxGeometry, BufferAttribute, BufferGeometry, Camera, CanvasTexture, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, LinearFilter, LinearSRGBColorSpace, MOUSE, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OrthographicCamera: ThreeOrthographicCamera, PerspectiveCamera: ThreePerspectiveCamera, Plane, PlaneGeometry, Points, Quaternion, RGBAFormat, Ray, Raycaster, Scene, ShaderMaterial, Texture, Vector2, Vector3, WebGLRenderTarget });
 
 /** 🔱️ The shape of {@link SCENE_THREE_BINDINGS}: what a test double of the scene port's `three` member provides. */
 export type SceneThreeBindings = typeof SCENE_THREE_BINDINGS;

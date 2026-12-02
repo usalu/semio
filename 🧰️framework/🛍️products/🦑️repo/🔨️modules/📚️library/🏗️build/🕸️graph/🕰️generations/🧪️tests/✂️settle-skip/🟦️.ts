@@ -6,7 +6,7 @@ import{createGenerationPlanV1}from"../../🧭️plan/🟨️.mjs";
 
 const file=(path:string)=>({kind:"file",path:"/ws/"+path,fact:{sha256:"0".repeat(64),size:1,mtimeMs:1,ctimeMs:1,ino:1}});
 const answer=(name:string)=>({kind:"derived",path:"closure:"+name,fact:{answer:name}});
-const owner=(name:string)=>({root:name,kind:"project",fragment:"f-"+name,bytes:1,edgesEnv:"e",targets:[]});
+const owner=(name:string)=>({root:name,kind:"project",fragment:"f-"+name,bytes:1,edgesReads:"e",targets:[]});
 
 const setup=(holders:Record<string,string[]>,questions:string[])=>{
  const asked:string[][]=[];

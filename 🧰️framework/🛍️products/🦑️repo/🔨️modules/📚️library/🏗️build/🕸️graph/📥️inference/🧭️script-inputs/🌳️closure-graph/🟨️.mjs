@@ -153,32 +153,35 @@ export async function saveClosureGraphV1(graph,directory,{signal,progress,policy
  return{chunks:chunks.filter(Boolean).length,pool:poolDigest,written,bytes,nodes,edges,head:sha(headText)};
 }
 
-/** 🧩️ The records of one stored chunk after its digest and schema are checked; a chunk that does not match refuses the graph. Every long string of the parsed records is replaced by the process-wide shared instance: the witnesses of ten thousand stored nodes name the same few tens of thousands of paths, and a loaded graph held each of them once per node (894 k path strings, 161 MB, behind `witness.typed` in the heap summary of a whole-closure read). */
-function chunkRecordsV1(bytes,digest,bases=[]){
+/** 🧩️ The records of one stored chunk after its digest and schema are checked; a chunk that does not match refuses the graph. Every long string of the parsed records is replaced by the process-wide shared instance and every typed row of a witness by the shared tuple of the load: the witnesses of ten thousand stored nodes name the same few tens of thousands of paths, and a loaded graph held each of them once per node (894 k path strings, 161 MB, behind `witness.typed` in the heap summary of a whole-closure read). */
+function chunkRecordsV1(bytes,digest,bases,sharing){
  let text;try{text=brotliDecompressSync(bytes,{maxOutputLength:MAXIMUM_CHUNK_BYTES}).toString("utf8");}catch{throw refuseBuildV1("invalid","closure.graph-invalid",{part:"chunk"});}
  if(sha(text)!==digest)throw refuseBuildV1("invalid","closure.graph-invalid",{part:"chunk"});
  const chunk=JSON.parse(text);
  if(validateJsonSchemaSubset(CHUNK_SCHEMA_V1,chunk).length)throw refuseBuildV1("invalid","closure.graph-invalid",{part:"chunk"});
   internJsonStringsV1(chunk.records,graphStringInternerV1);
- return chunk.records.map(([key,name,kind,digest,edges,extra])=>({key,name,kind,digest,edges,extra:sharedExtraV1(unpooledExtraV1(extra,bases))}));
+ return chunk.records.map(([key,name,kind,digest,edges,extra])=>({key,name,kind,digest,edges,extra:sharedExtraV1(unpooledExtraV1(extra,bases),sharing)}));
 }
-/** 🧵️ One shared tuple (never written after it is shared; the table is keyed by the path string, which the loaded graph already holds once, so it holds no second copy of a path) `[kind, path, fact]` per distinct typed row of the witnesses of the stored graphs this process loads: the type and existence rows that decide a node recur in the witness of every node, and a loaded graph held one three-element array for each of them (2.0 million arrays and 348 thousand path strings behind the `witness.typed` lists of one owner of 12,018 observations, in the heap summary of the inventory stage); the table starts again when it is full.
+/** 🧵️ The sharing of the typed rows `[kind, path, fact]` of the witnesses of ONE stored graph load: one shared tuple per distinct row (the table is keyed by the path string, which the loaded graph already holds once, so it holds no second copy of a path), however many nodes carry it. The type and existence rows that decide a node recur in the witness of every node, and a loaded graph held one three-element array for each of them (2.0 million arrays and 348 thousand path strings behind the `witness.typed` lists of one owner of 12,018 observations, in the heap summary of the inventory stage). The table belongs to the load and dies with it: a process-wide table kept up to 4 M tuples and 51 thousand maps alive after the graph that needed them was gone (about 100 MB of the cost of the first owner of a slice worker).
  * @see ./🧪️tests/🧵️shared-witness */
-const WITNESS_TUPLE_LIMIT_V1=4194304;let witnessTuplesV1=new Map(),witnessTupleCountV1=0;
-export const sharedTypedTupleV1=tuple=>{
- const fact=typeof tuple[2]==="string"?tuple[2]:JSON.stringify(tuple[2]),name=tuple[0]+"\0"+fact;
- let byName=witnessTuplesV1.get(tuple[1]);if(byName===undefined){if(witnessTupleCountV1>=WITNESS_TUPLE_LIMIT_V1){witnessTuplesV1=new Map();witnessTupleCountV1=0;}byName=new Map();witnessTuplesV1.set(tuple[1],byName);}
- let known=byName.get(name);if(known===undefined){known=tuple;byName.set(name,known);witnessTupleCountV1++;}return known;
-};
-export const sharedWitnessV1=witness=>{if(witness===null||typeof witness!=="object"||!Array.isArray(witness.typed))return witness;witness.typed=witness.typed.map(sharedTypedTupleV1);return witness;};
-const sharedExtraV1=extra=>{const witness=extra?.witness;return witness!==null&&typeof witness==="object"&&Array.isArray(witness.typed)?{...extra,witness:sharedWitnessV1({...witness})}:extra;};
+export function createWitnessSharingV1(){
+ const table=new Map();
+ const tuple=row=>{
+  const fact=typeof row[2]==="string"?row[2]:JSON.stringify(row[2]),name=row[0]+"\0"+fact;
+  let byName=table.get(row[1]);if(byName===undefined){byName=new Map();table.set(row[1],byName);}
+  let known=byName.get(name);if(known===undefined){known=row;byName.set(name,known);}return known;
+ };
+ const witness=value=>{if(value===null||typeof value!=="object"||!Array.isArray(value.typed))return value;value.typed=value.typed.map(tuple);return value;};
+ return Object.freeze({tuple,witness});
+}
+const sharedExtraV1=(extra,sharing)=>{const witness=extra?.witness;return witness!==null&&typeof witness==="object"&&Array.isArray(witness.typed)?{...extra,witness:sharing.witness({...witness})}:extra;};
 /** 🧺️ The shared layers of the witnesses of one stored graph: a witness names its `base` (what the nodes of one pass share, thousands of rows) by index and the graph stores each distinct base once, in the pool the head names, so a node costs what it read itself and a loaded graph holds one copy of each base.
  * @see ./🧬️schema/🔣️.json */
 function createBasePoolV1(){const bases=[],byObject=new Map(),byText=new Map();return{bases,at(base){let found=byObject.get(base);if(found!==undefined)return found;const text=JSON.stringify(base);found=byText.get(text);if(found===undefined){found=bases.push(base)-1;byText.set(text,found);}byObject.set(base,found);return found;}};}
 const pooledExtraV1=(extra,pool)=>{const witness=extra?.witness;return witness!==null&&typeof witness==="object"&&witness.base!==undefined&&witness.base!==null?{...extra,witness:{...witness,base:pool.at(witness.base)}}:extra;};
 const unpooledExtraV1=(extra,bases)=>{const witness=extra?.witness;if(witness===null||typeof witness!=="object"||witness.base===undefined||witness.base===null)return extra;const base=bases[witness.base];if(base===undefined)throw refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"});return{...extra,witness:{...witness,base}};};
 /** 📥️ The bases of the pool a head names (none when it names none), checked against its digest. */
-const poolBasesV1=(head,read)=>{if(head.pool===null)return[];let text;try{text=brotliDecompressSync(read(head.pool+EXTENSION),{maxOutputLength:MAXIMUM_CHUNK_BYTES}).toString("utf8");}catch{throw refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"});}if(sha(text)!==head.pool)throw refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"});const pool=JSON.parse(text);if(pool?.version!==1||!Array.isArray(pool.bases))throw refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"});return internJsonStringsV1(pool.bases,graphStringInternerV1).map(sharedWitnessV1);};
+const poolBasesV1=(head,read,sharing)=>{if(head.pool===null)return[];let text;try{text=brotliDecompressSync(read(head.pool+EXTENSION),{maxOutputLength:MAXIMUM_CHUNK_BYTES}).toString("utf8");}catch{throw refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"});}if(sha(text)!==head.pool)throw refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"});const pool=JSON.parse(text);if(pool?.version!==1||!Array.isArray(pool.bases))throw refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"});return internJsonStringsV1(pool.bases,graphStringInternerV1).map(base=>sharing.witness(base));};
 
 /** 🧾️ The head a directory holds, checked against the head schema, with the SHA-256 of its text; undefined when there is none. */
 function headOfV1(text){
@@ -191,12 +194,12 @@ function headOfV1(text){
 /** 📂️ Loads the graph `directory` holds, chunk by chunk (each checked against its digest and the chunk schema), into a new graph whose `head` is the SHA-256 of the head it was loaded from; undefined when there is no head; a chunk that is missing or does not match its digest refuses the whole graph (`closure.graph-invalid`), so a caller builds it anew. `progress({done,total})` is awaited after each chunk; `signal` cancels between chunks. */
 export async function loadClosureGraphV1(directory,{signal,progress}={}){
  const read=headOfV1(await readFile(join(directory,"head.json"),"utf8").catch(()=>undefined));if(read===undefined)return undefined;
- const graph=createClosureGraphV1(),total=read.head.chunks.length;
- let bases;try{bases=poolBasesV1(read.head,name=>readFileSync(join(directory,"c",name)));}catch(error){throw error?.code==="ENOENT"?refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"}):error;}
+ const graph=createClosureGraphV1(),sharing=createWitnessSharingV1(),total=read.head.chunks.length;
+ let bases;try{bases=poolBasesV1(read.head,name=>readFileSync(join(directory,"c",name)),sharing);}catch(error){throw error?.code==="ENOENT"?refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"}):error;}
  for(let at=0;at<total;at++){
   signal?.throwIfAborted();
   const digest=read.head.chunks[at];
-  if(digest!==null){let bytes;try{bytes=await readFile(join(directory,"c",digest+EXTENSION));}catch{throw refuseBuildV1("invalid","closure.graph-invalid",{part:"chunk"});}graph.update(chunkRecordsV1(bytes,digest,bases));}
+  if(digest!==null){let bytes;try{bytes=await readFile(join(directory,"c",digest+EXTENSION));}catch{throw refuseBuildV1("invalid","closure.graph-invalid",{part:"chunk"});}graph.update(chunkRecordsV1(bytes,digest,bases,sharing));}
   await progress?.({done:at+1,total});
  }
  return Object.assign(Object.create(graph),{head:read.digest});
@@ -206,8 +209,8 @@ export async function loadClosureGraphV1(directory,{signal,progress}={}){
 export function loadClosureGraphSyncV1(directory){
  let text;try{text=readFileSync(join(directory,"head.json"),"utf8");}catch{return undefined;}
  const read=headOfV1(text);if(read===undefined)return undefined;
- const graph=createClosureGraphV1();
- let bases;try{bases=poolBasesV1(read.head,name=>readFileSync(join(directory,"c",name)));}catch(error){throw error?.code==="ENOENT"?refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"}):error;}
- for(const digest of read.head.chunks)if(digest!==null){let bytes;try{bytes=readFileSync(join(directory,"c",digest+EXTENSION));}catch{throw refuseBuildV1("invalid","closure.graph-invalid",{part:"chunk"});}graph.update(chunkRecordsV1(bytes,digest,bases));}
+ const graph=createClosureGraphV1(),sharing=createWitnessSharingV1();
+ let bases;try{bases=poolBasesV1(read.head,name=>readFileSync(join(directory,"c",name)),sharing);}catch(error){throw error?.code==="ENOENT"?refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"}):error;}
+ for(const digest of read.head.chunks)if(digest!==null){let bytes;try{bytes=readFileSync(join(directory,"c",digest+EXTENSION));}catch{throw refuseBuildV1("invalid","closure.graph-invalid",{part:"chunk"});}graph.update(chunkRecordsV1(bytes,digest,bases,sharing));}
  return Object.assign(Object.create(graph),{head:read.digest});
 }

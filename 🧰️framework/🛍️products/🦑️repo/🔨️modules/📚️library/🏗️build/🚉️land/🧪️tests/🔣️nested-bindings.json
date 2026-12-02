@@ -1,0 +1,8 @@
+{
+  "scope": "🌎️hub",
+  "package": "@scope/pkg",
+  "cases": [
+    { "startLinked": true, "expectedOwner": "overlay" },
+    { "startLinked": false, "expectedOwner": "overlay" }
+  ]
+}

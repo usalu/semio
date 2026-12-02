@@ -25,7 +25,7 @@ async fn gis_map_terminal_close_waits_for_unpolled_cleanup_and_fences_new_admiss
         pause: None,
     });
     let backend_witness = backend.clone();
-    let committer = Arc::new(GisRetainedCommitterV1::new(database.clone(), backend, ledger.clone(), publisher));
+    let committer = Arc::new(GisRetainedCommitterV1::new(database.clone(), backend, ledger.clone(), publisher).with_durable_source_policy(fixture_durable_source_policy(), || Some(1_000)));
     let gate = Arc::new(tokio::sync::Mutex::new(()));
     let children = base.composed_children(&GisMapInferenceBindingV1).expect("exact composed children");
     let actor = approval_actor(&identity);

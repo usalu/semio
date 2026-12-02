@@ -1,0 +1,289 @@
+{
+  "$schema": "../../🧬️schema/🏐️ball/🔣️.json",
+  "balls": [
+    {
+      "id": "fivb-indoor",
+      "discipline": "indoor",
+      "name": {
+        "en": "FIVB indoor ball",
+        "de": "FIVB-Hallenball"
+      },
+      "mass": {
+        "min": 0.26,
+        "nominal": 0.27,
+        "max": 0.28,
+        "unit": "kg",
+        "kind": "rule",
+        "source": "FIVB Official Volleyball Rules 2025-2028, Rule 3.1 Standards"
+      },
+      "circumference": {
+        "min": 0.65,
+        "nominal": 0.66,
+        "max": 0.67,
+        "unit": "m",
+        "kind": "rule",
+        "source": "FIVB Official Volleyball Rules 2025-2028, Rule 3.1 Standards"
+      },
+      "pressure": {
+        "min": 0.3,
+        "nominal": 0.3125,
+        "max": 0.325,
+        "unit": "kgf/cm2",
+        "kind": "rule",
+        "source": "FIVB Official Volleyball Rules 2025-2028, Rule 3.1 Standards"
+      },
+      "aerodynamics": {
+        "dragSubcritical": {
+          "value": 0.47,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Achenbach 1972, J. Fluid Mech. 54:565, flow past spheres at very high Reynolds numbers; Mehta & Pallis 2001, Sports ball aerodynamics: effects of velocity, spin and surface roughness, Materials and Science in Sports, TMS (smooth sphere and volleyball Cd≈0.45-0.5)"
+        },
+        "dragSupercritical": {
+          "value": 0.2,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Mehta & Pallis 2001, Sports ball aerodynamics: effects of velocity, spin and surface roughness, Materials and Science in Sports, TMS (drag falls toward 0.2 after the crisis)"
+        },
+        "reynoldsCriticalLow": {
+          "value": 250000.0,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Mehta & Pallis 2001, Sports ball aerodynamics: effects of velocity, spin and surface roughness, Materials and Science in Sports, TMS; project brief range Re 2.5e5-3.5e5"
+        },
+        "reynoldsCriticalHigh": {
+          "value": 350000.0,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Mehta & Pallis 2001, Sports ball aerodynamics: effects of velocity, spin and surface roughness, Materials and Science in Sports, TMS; project brief range Re 2.5e5-3.5e5"
+        },
+        "liftSpinSlope": {
+          "value": 2.022,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Bray & Kerwin 2003, J. Sports Sci. 21(2):75-85, modelling the flight of a soccer ball in a direct free kick (CL = S/(2.022 S + 0.981), fitted to a smooth panelled ball)"
+        },
+        "liftSaturation": {
+          "value": 0.981,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Bray & Kerwin 2003, J. Sports Sci. 21(2):75-85, modelling the flight of a soccer ball in a direct free kick (CL = S/(2.022 S + 0.981), fitted to a smooth panelled ball)"
+        },
+        "floatAmplitude": {
+          "value": 0.3,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "Asai & Kamemoto 2011, J. Fluids Struct. 27:608, flow structure of knuckling effect in footballs; Hong & Asai 2014, Sci. Rep. 4:5068; amplitude chosen so a float serve drifts 0.1-0.4 m laterally over 9 m (lateral force coefficient fluctuations of knuckling balls reach 0.1-0.3)"
+        },
+        "floatStrouhal": {
+          "value": 0.02,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "Asai & Kamemoto 2011, J. Fluids Struct. 27:608; observed knuckle drift has periods of 0.3-1 s, so St = f D / v is about 0.02 at serve speed; calibrated"
+        },
+        "floatFrequencyRatio": {
+          "value": 1.618033988749895,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "golden ratio, so the two wake oscillations never lock; project choice"
+        },
+        "floatSpinCutoff": {
+          "value": 0.03,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "S below 0.03 (under about 1 rev/s at 20 m/s) still floats; project choice"
+        },
+        "spinTorque": {
+          "value": 0.02,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "Watts & Ferrer 1987, Am. J. Phys. 55:40, aerodynamic torque on spinning balls (order of magnitude); gives about 2 % loss of spin per second at 100 rad/s"
+        }
+      },
+      "surfaces": {
+        "floor": {
+          "restitution": {
+            "value": 0.72,
+            "unit": "1",
+            "kind": "calibrated",
+            "source": "project calibration to an indoor sport floor; impact restitution of a 0.30 kgf/cm² ball"
+          },
+          "friction": {
+            "value": 0.5,
+            "unit": "1",
+            "kind": "calibrated",
+            "source": "project calibration to an indoor sport floor; impact restitution of a 0.30 kgf/cm² ball"
+          },
+          "sink": {
+            "value": 0.0,
+            "unit": "m",
+            "kind": "calibrated",
+            "source": "project calibration to an indoor sport floor; impact restitution of a 0.30 kgf/cm² ball"
+          }
+        },
+        "sand": {
+          "restitution": {
+            "value": 0.12,
+            "unit": "1",
+            "kind": "calibrated",
+            "source": "project calibration to compacted beach sand: low restitution, high friction, 12 mm sink"
+          },
+          "friction": {
+            "value": 0.9,
+            "unit": "1",
+            "kind": "calibrated",
+            "source": "project calibration to compacted beach sand: low restitution, high friction, 12 mm sink"
+          },
+          "sink": {
+            "value": 0.012,
+            "unit": "m",
+            "kind": "calibrated",
+            "source": "project calibration to compacted beach sand: low restitution, high friction, 12 mm sink"
+          }
+        }
+      }
+    },
+    {
+      "id": "fivb-beach",
+      "discipline": "beach",
+      "name": {
+        "en": "FIVB beach ball",
+        "de": "FIVB-Beachball"
+      },
+      "mass": {
+        "min": 0.26,
+        "nominal": 0.27,
+        "max": 0.28,
+        "unit": "kg",
+        "kind": "rule",
+        "source": "FIVB Official Beach Volleyball Rules 2025-2028, Rule 3.1 Standards"
+      },
+      "circumference": {
+        "min": 0.66,
+        "nominal": 0.67,
+        "max": 0.68,
+        "unit": "m",
+        "kind": "rule",
+        "source": "FIVB Official Beach Volleyball Rules 2025-2028, Rule 3.1 Standards"
+      },
+      "pressure": {
+        "min": 0.175,
+        "nominal": 0.2,
+        "max": 0.225,
+        "unit": "kgf/cm2",
+        "kind": "rule",
+        "source": "FIVB Official Beach Volleyball Rules 2025-2028, Rule 3.1 Standards"
+      },
+      "aerodynamics": {
+        "dragSubcritical": {
+          "value": 0.47,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Achenbach 1972, J. Fluid Mech. 54:565, flow past spheres at very high Reynolds numbers; Mehta & Pallis 2001, Sports ball aerodynamics: effects of velocity, spin and surface roughness, Materials and Science in Sports, TMS (smooth sphere and volleyball Cd≈0.45-0.5)"
+        },
+        "dragSupercritical": {
+          "value": 0.2,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Mehta & Pallis 2001, Sports ball aerodynamics: effects of velocity, spin and surface roughness, Materials and Science in Sports, TMS (drag falls toward 0.2 after the crisis)"
+        },
+        "reynoldsCriticalLow": {
+          "value": 250000.0,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Mehta & Pallis 2001, Sports ball aerodynamics: effects of velocity, spin and surface roughness, Materials and Science in Sports, TMS; project brief range Re 2.5e5-3.5e5"
+        },
+        "reynoldsCriticalHigh": {
+          "value": 350000.0,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Mehta & Pallis 2001, Sports ball aerodynamics: effects of velocity, spin and surface roughness, Materials and Science in Sports, TMS; project brief range Re 2.5e5-3.5e5"
+        },
+        "liftSpinSlope": {
+          "value": 2.022,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Bray & Kerwin 2003, J. Sports Sci. 21(2):75-85, modelling the flight of a soccer ball in a direct free kick (CL = S/(2.022 S + 0.981), fitted to a smooth panelled ball)"
+        },
+        "liftSaturation": {
+          "value": 0.981,
+          "unit": "1",
+          "kind": "literature",
+          "source": "Bray & Kerwin 2003, J. Sports Sci. 21(2):75-85, modelling the flight of a soccer ball in a direct free kick (CL = S/(2.022 S + 0.981), fitted to a smooth panelled ball)"
+        },
+        "floatAmplitude": {
+          "value": 0.35,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "Asai & Kamemoto 2011, J. Fluids Struct. 27:608, flow structure of knuckling effect in footballs; Hong & Asai 2014, Sci. Rep. 4:5068; amplitude chosen so a float serve drifts 0.1-0.4 m laterally over 9 m (lateral force coefficient fluctuations of knuckling balls reach 0.1-0.3)"
+        },
+        "floatStrouhal": {
+          "value": 0.02,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "Asai & Kamemoto 2011, J. Fluids Struct. 27:608; observed knuckle drift has periods of 0.3-1 s, so St = f D / v is about 0.02 at serve speed; calibrated"
+        },
+        "floatFrequencyRatio": {
+          "value": 1.618033988749895,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "golden ratio, so the two wake oscillations never lock; project choice"
+        },
+        "floatSpinCutoff": {
+          "value": 0.03,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "S below 0.03 (under about 1 rev/s at 20 m/s) still floats; project choice"
+        },
+        "spinTorque": {
+          "value": 0.02,
+          "unit": "1",
+          "kind": "calibrated",
+          "source": "Watts & Ferrer 1987, Am. J. Phys. 55:40, aerodynamic torque on spinning balls (order of magnitude); gives about 2 % loss of spin per second at 100 rad/s"
+        }
+      },
+      "surfaces": {
+        "floor": {
+          "restitution": {
+            "value": 0.62,
+            "unit": "1",
+            "kind": "calibrated",
+            "source": "project calibration to an indoor sport floor; impact restitution of a 0.30 kgf/cm² ball"
+          },
+          "friction": {
+            "value": 0.5,
+            "unit": "1",
+            "kind": "calibrated",
+            "source": "project calibration to an indoor sport floor; impact restitution of a 0.30 kgf/cm² ball"
+          },
+          "sink": {
+            "value": 0.0,
+            "unit": "m",
+            "kind": "calibrated",
+            "source": "project calibration to an indoor sport floor; impact restitution of a 0.30 kgf/cm² ball"
+          }
+        },
+        "sand": {
+          "restitution": {
+            "value": 0.12,
+            "unit": "1",
+            "kind": "calibrated",
+            "source": "project calibration to compacted beach sand: low restitution, high friction, 12 mm sink"
+          },
+          "friction": {
+            "value": 0.9,
+            "unit": "1",
+            "kind": "calibrated",
+            "source": "project calibration to compacted beach sand: low restitution, high friction, 12 mm sink"
+          },
+          "sink": {
+            "value": 0.012,
+            "unit": "m",
+            "kind": "calibrated",
+            "source": "project calibration to compacted beach sand: low restitution, high friction, 12 mm sink"
+          }
+        }
+      }
+    }
+  ]
+}

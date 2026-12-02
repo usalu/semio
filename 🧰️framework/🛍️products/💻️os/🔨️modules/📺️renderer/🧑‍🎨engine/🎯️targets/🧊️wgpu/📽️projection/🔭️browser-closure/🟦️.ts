@@ -99,11 +99,11 @@ export async function deriveWgpuBrowserClosure(repoRoot: string, profile: Pick<W
 /** 🧮️ Projects the closure onto the contract and the Nx inputs; anything not previously derived stays as authored. */
 export function projectWgpuBrowserClosure(authority: WgpuBrowserAuthority, closure: WgpuBrowserClosure): WgpuBrowserAuthority {
   const { taxonomy, project } = structuredClone(authority), contract = taxonomy.generatorContracts[contractId]!, profile = contract.packageGeneration.browserProfile;
-  const previous = new Set(profile.sourceModulePaths), source = closure.modules.filter((path) => !path.includes(generatedSegment));
+  const derivedPaths = new Set([...profile.sourceModulePaths, ...closure.modules]), source = closure.modules.filter((path) => !path.includes(generatedSegment));
   profile.sourceModulePaths = [...closure.modules];
   profile.workspaceImports = { ...closure.workspaceImports };
-  contract.inputPatterns = [...new Set([...contract.inputPatterns.filter((path) => !previous.has(path)), ...closure.modules])].sort();
-  const inputs = project.namedInputs.frameWorkerSources, derived = (input: unknown): boolean => typeof input === "string" && input.startsWith(workspaceRootInput) && previous.has(input.slice(workspaceRootInput.length));
+  contract.inputPatterns = [...new Set([...contract.inputPatterns.filter((path) => !derivedPaths.has(path)), ...closure.modules])].sort();
+  const inputs = project.namedInputs.frameWorkerSources, derived = (input: unknown): boolean => typeof input === "string" && input.startsWith(workspaceRootInput) && derivedPaths.has(input.slice(workspaceRootInput.length));
   project.namedInputs.frameWorkerSources = [...inputs.filter((input) => !derived(input)), ...source.map((path) => workspaceRootInput + path)];
   const bootSources = new Set([...closure.entryInputs["browser-boot"]!, ...closure.entryInputs["renderer-boot"]!]);
   const bootToolInputs = project.namedInputs.browserBootSources.filter((input) => typeof input !== "string");

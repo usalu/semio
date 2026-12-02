@@ -196,7 +196,7 @@ where
     Empty,
 }
 
-struct ArtifactDurableGroupRecoveryTargetSharedV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
+pub struct ArtifactDurableGroupRecoveryTargetSharedV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
 where
     ParentP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
     ParentMutation: store::StoreMutationFor<ParentP> + store::os_store::serialization::ArtifactCanonicalJsonTree,

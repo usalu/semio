@@ -10,6 +10,7 @@ pub struct CompletionEffect(pub Effect);
 pub enum CompletionEffectFields {
     Text(String),
     LoadDocument(Vec<u8>, Vec<u8>),
+    LoadOperationDocument(Vec<u8>, Vec<u8>, semio_framework::kernel::HostEffectOrigin),
     DownloadMediaExport(String, String, String, Option<String>),
     RequestFileOpen(u64, String, Option<String>, String, Option<DslValue>, bool, Option<u32>),
     SetActiveUtility(String, String),
@@ -22,7 +23,7 @@ pub enum CompletionEffectFields {
 impl CompletionEffect {
     /// 🧩️ Identifies effects with a defined original retirement seed.
     pub fn supported(effect: &Effect) -> bool {
-        matches!(effect, Effect::Notify { .. } | Effect::Navigate { .. } | Effect::LoadDocument { .. }
+        matches!(effect, Effect::Notify { .. } | Effect::Navigate { .. } | Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. }
             | Effect::OpenExternalUrl { .. } | Effect::SetPanel { .. } | Effect::DownloadMediaExport { .. }
             | Effect::RequestFileOpen { .. } | Effect::SetActiveUtility { .. } | Effect::SetActiveTool { .. }
             | Effect::OpenDialog { .. } | Effect::DispatchAction { .. } | Effect::ReplayShellCommand { .. }
@@ -46,6 +47,7 @@ impl RetireOwned for CompletionEffect {
             Effect::Notify { message } => Fields::Text(message),
             Effect::Navigate { uri } => Fields::Text(uri),
             Effect::LoadDocument { pack, spr } => Fields::LoadDocument(pack, spr),
+            Effect::LoadOperationDocument { pack, spr, origin } => Fields::LoadOperationDocument(pack, spr, origin),
             Effect::OpenExternalUrl { url } => Fields::Text(url),
             Effect::SetPanel { panel_json } => Fields::Text(panel_json),
             Effect::DownloadMediaExport { filename, mime_type, data, encoding } => Fields::DownloadMediaExport(filename, mime_type, data, encoding),

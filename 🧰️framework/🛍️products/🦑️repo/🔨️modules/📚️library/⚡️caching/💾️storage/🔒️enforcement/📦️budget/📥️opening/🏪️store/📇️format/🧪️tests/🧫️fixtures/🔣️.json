@@ -7,7 +7,8 @@
       "allocationCount": 0,
       "entries": [],
       "accepted": true,
-      "initialize": true
+      "initialize": true,
+      "discard": false
     },
     {
       "id": "fresh-services",
@@ -20,7 +21,8 @@
         ".metadata_never_index"
       ],
       "accepted": true,
-      "initialize": true
+      "initialize": true,
+      "discard": false
     },
     {
       "id": "current-populated",
@@ -32,7 +34,8 @@
         "format.json"
       ],
       "accepted": true,
-      "initialize": false
+      "initialize": false,
+      "discard": false
     },
     {
       "id": "unmarked-allocation",
@@ -42,7 +45,8 @@
         "storage-events.jsonl"
       ],
       "accepted": false,
-      "initialize": false
+      "initialize": false,
+      "discard": true
     },
     {
       "id": "unmarked-snapshots",
@@ -52,7 +56,8 @@
         "snapshots"
       ],
       "accepted": false,
-      "initialize": false
+      "initialize": false,
+      "discard": true
     },
     {
       "id": "unmarked-receipt",
@@ -62,7 +67,8 @@
         "graph.json"
       ],
       "accepted": false,
-      "initialize": false
+      "initialize": false,
+      "discard": true
     },
     {
       "id": "unknown-file",
@@ -72,7 +78,8 @@
         "unknown"
       ],
       "accepted": false,
-      "initialize": false
+      "initialize": false,
+      "discard": true
     },
     {
       "id": "old-format",
@@ -80,7 +87,8 @@
       "allocationCount": 0,
       "entries": [],
       "accepted": false,
-      "initialize": false
+      "initialize": false,
+      "discard": true
     },
     {
       "id": "foreign-format",
@@ -88,7 +96,8 @@
       "allocationCount": 1,
       "entries": [],
       "accepted": false,
-      "initialize": false
+      "initialize": false,
+      "discard": true
     },
     {
       "id": "foreign-backing",
@@ -96,7 +105,8 @@
       "allocationCount": 1,
       "entries": [],
       "accepted": false,
-      "initialize": false
+      "initialize": false,
+      "discard": true
     },
     {
       "id": "marker-extra",
@@ -104,7 +114,8 @@
       "allocationCount": 1,
       "entries": [],
       "accepted": false,
-      "initialize": false
+      "initialize": false,
+      "discard": true
     },
     {
       "id": "reboot-device-rebound",
@@ -116,7 +127,8 @@
         "snapshots"
       ],
       "accepted": true,
-      "initialize": false
+      "initialize": false,
+      "discard": false
     }
   ],
   "physicalCases": [
@@ -193,37 +205,57 @@
       "id": "current",
       "accepted": true,
       "opens": 1,
-      "closes": 0
+      "closes": 0,
+      "resets": 0
     },
     {
       "id": "initialize",
       "accepted": true,
       "opens": 2,
-      "closes": 1
+      "closes": 1,
+      "resets": 0
     },
     {
       "id": "second-consumed",
       "accepted": false,
       "opens": 2,
-      "closes": 2
+      "closes": 2,
+      "resets": 0
     },
     {
       "id": "first-refusal",
       "accepted": false,
       "opens": 1,
-      "closes": 1
+      "closes": 1,
+      "resets": 0
     },
     {
       "id": "second-refusal",
       "accepted": false,
       "opens": 2,
-      "closes": 2
+      "closes": 2,
+      "resets": 0
     },
     {
       "id": "close-refusal",
       "accepted": false,
       "opens": 1,
-      "closes": 2
+      "closes": 2,
+      "resets": 0
+    },
+    {
+      "id": "discard-rebuild",
+      "accepted": true,
+      "opens": 3,
+      "closes": 2,
+      "resets": 1
+    },
+    {
+      "id": "discard-twice",
+      "accepted": false,
+      "opens": 2,
+      "closes": 2,
+      "resets": 1
     }
   ]
 }

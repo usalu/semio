@@ -1,0 +1,6 @@
+[
+  {"namespace":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","preceding":0,"index":0},
+  {"namespace":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","preceding":1000,"index":1000},
+  {"namespace":"http://purl.oclc.org/ooxml/spreadsheetml/main","preceding":1000,"index":1000},
+  {"namespace":"urn:foreign","preceding":1,"error":"worksheet root is not a SpreadsheetML worksheet element"}
+]

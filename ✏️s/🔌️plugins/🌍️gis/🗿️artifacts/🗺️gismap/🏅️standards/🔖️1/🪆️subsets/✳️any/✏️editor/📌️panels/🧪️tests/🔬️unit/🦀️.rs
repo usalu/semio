@@ -2,7 +2,7 @@
 
 mod artifact {
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::modes::edit::windows::map::config::MapWindowConfig;
-use semio_s_artifact_gis_gismap_gis2d::{editor::gis2d::GIS2D_INTERACTION_DOMAIN, editor::gis2d::GIS2D_LAYER_GRANULARITY, editor::gis2d::GIS2D_PLAY_APP_ID, editor::gis2d::GIS_MAP_LAYER_IDS};
+use semio_s_artifact_gis_gismap_gis2d::{editor::gis2d::GIS2D_INTERACTION_DOMAIN, editor::gis2d::GIS2D_FEATURE_GRANULARITY, editor::gis2d::GIS2D_LAYER_GRANULARITY, editor::gis2d::GIS2D_PLAY_APP_ID, editor::gis2d::GIS_MAP_LAYER_IDS};
 use semio_plugin::PanelTabKind;
 use semio_plugin::TreeWindows;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;

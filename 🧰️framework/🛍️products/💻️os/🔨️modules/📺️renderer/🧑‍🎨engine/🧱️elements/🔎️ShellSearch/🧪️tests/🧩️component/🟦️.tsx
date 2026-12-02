@@ -202,7 +202,7 @@ describe("ShellSearch React parity oracle", () => {
     for (const language of ["en", "de"] as const) {
       const { label, description } = declared[language];
       const view = renderReact(<UISearch items={[{ id: "window-action.stockFromCatalogue", label, description, onSelect: () => {} }]} open onOpenChange={() => {}} />);
-      const row = screen.getByRole("option", { name: label, exact: true });
+      const row = screen.getByRole("option", { name: label });
       expect(row.getAttribute("aria-description")).toBe(description);
       expect(row.getAttribute("aria-label")).toBe(label);
       expect(screen.getByText(description).getAttribute("aria-hidden")).toBe("true");

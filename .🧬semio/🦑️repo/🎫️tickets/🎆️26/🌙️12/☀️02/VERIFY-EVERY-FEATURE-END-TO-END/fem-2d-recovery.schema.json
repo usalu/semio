@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FEM 2D Sequential Recovery",
+  "type": "object",
+  "required": [
+    "beforeRoster",
+    "afterRoster",
+    "actions"
+  ],
+  "properties": {
+    "beforeRoster": {
+      "const": [
+        {
+          "id": "s1",
+          "fields": {
+            "Node": "n1",
+            "Tx": "true",
+            "Ty": "true",
+            "Rz": "false"
+          }
+        },
+        {
+          "id": "s2",
+          "fields": {
+            "Node": "p8",
+            "Tx": "false",
+            "Ty": "true",
+            "Rz": "false"
+          }
+        },
+        {
+          "id": "s3",
+          "fields": {
+            "Node": "rc0",
+            "Tx": "true",
+            "Ty": "true",
+            "Rz": "false"
+          }
+        },
+        {
+          "id": "s4",
+          "fields": {
+            "Node": "rc1",
+            "Tx": "true",
+            "Ty": "true",
+            "Rz": "false"
+          }
+        }
+      ]
+    },
+    "afterRoster": {
+      "const": [
+        {
+          "id": "s1",
+          "fields": {
+            "Node": "n1",
+            "Tx": "true",
+            "Ty": "true",
+            "Rz": "false"
+          }
+        },
+        {
+          "id": "s2",
+          "fields": {
+            "Node": "p8",
+            "Tx": "false",
+            "Ty": "true",
+            "Rz": "false"
+          }
+        },
+        {
+          "id": "s3",
+          "fields": {
+            "Node": "rc0",
+            "Tx": "true",
+            "Ty": "true",
+            "Rz": "false"
+          }
+        },
+        {
+          "id": "s4",
+          "fields": {
+            "Node": "rc1",
+            "Tx": "true",
+            "Ty": "true",
+            "Rz": "false"
+          }
+        }
+      ]
+    },
+    "actions": {
+      "const": [
+        {
+          "action": "deleteSupport",
+          "id": "s1"
+        },
+        {
+          "action": "deleteSupport",
+          "id": "s2"
+        },
+        {
+          "action": "deleteSupport",
+          "id": "s3"
+        },
+        {
+          "action": "deleteSupport",
+          "id": "s4"
+        },
+        {
+          "action": "undo",
+          "remaining": 1
+        },
+        {
+          "action": "undo",
+          "remaining": 2
+        },
+        {
+          "action": "undo",
+          "remaining": 3
+        },
+        {
+          "action": "undo",
+          "remaining": 4
+        }
+      ]
+    }
+  }
+}

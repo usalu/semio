@@ -1,19 +1,24 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import Ajv from "ajv";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import { testPythonV1 } from "../../../🧰️toolchain/🟦️.ts";
+import { sandboxParentsV1 } from "../../📐️layout/🟦️.ts";
 import { attachedDiskImagesV1 } from "../../🖼️images/🟦️.ts";
-import { classifyAttachedImagesV1, describeImageSplitV1, processStartV1, readSandboxOwnerV1, recordSandboxImagesV1, sandboxOwnerAliveV1, sweepLeakedSandboxImagesV1, writeSandboxOwnerV1 } from "../🟦️.ts";
+import { classifyAttachedImagesV1, describeImageSplitV1, describeLeakedSandboxesV1, processStartV1, readSandboxOwnerV1, recordSandboxImagesV1, releaseSandboxRootV1, sandboxOwnerAliveV1, sandboxRootAliveV1, sandboxVerdictV1, sweepLeakedSandboxImagesV1, sweepSandboxParentsV1, writeSandboxOwnerV1 } from "../🟦️.ts";
 
 const hdiutil = (...args: string[]) => spawnSync("/usr/bin/hdiutil", args, { encoding: "utf8" });
 const base = realpathSync(mkdtempSync(join(tmpdir(), "sw-")));
 afterAll(() => { for (const row of attachedDiskImagesV1()) if (row.image.startsWith(base + "/")) hdiutil("detach", "-force", row.device || row.target); rmSync(base, { recursive: true, force: true }); });
 
-function attachPair(name: string): { sandbox: string; outer: string; inner: string } {
+function attachPair(name: string, ownerPid: number): { sandbox: string; outer: string; inner: string } {
   const sandbox = join(base, ".cache", "test-sandbox", name), outerDirectory = join(sandbox, ".cache", "b", "o"), outer = join(outerDirectory, "fixed.dmg"), mount = join(outerDirectory, "m");
   mkdirSync(mount, { recursive: true });
+  writeSandboxOwnerV1(sandbox, ownerPid);
   expect(hdiutil("create", "-size", "8m", "-fs", "HFS+", "-volname", "swo", outer).status).toBe(0);
   expect(hdiutil("attach", "-nobrowse", "-mountpoint", mount, outer).status).toBe(0);
   const nestedDirectory = join(mount, "tmp", "gf-abc"), inner = join(nestedDirectory, "fixed.dmg");
@@ -58,13 +63,122 @@ describe("classification and messages", () => {
   });
 });
 
+const realOf = (path: string): string => { try { return realpathSync(path); } catch { return path; } };
+const python = spawnSync(testPythonV1() ?? "python3", ["--version"], { encoding: "utf8" }).status === 0;
+type FakeImage = { image: string; target: string; device: string };
+
+describe("the classification table", () => {
+  test("the fixture is closed data", () => {
+    const ajv = new Ajv({ strict: true });
+    expect(ajv.compile(schema.definitions.ClassificationCases)(fixture.classification)).toBe(true);
+    expect(ajv.compile(schema.definitions.LivenessCases)(fixture.liveness)).toBe(true);
+    expect(ajv.compile(schema.definitions.ParentCases)(fixture.parents)).toBe(true);
+  });
+  test("every image row gets its kind and sandbox, including the short host base of the incident", () => {
+    for (const row of fixture.classification) {
+      const [got] = classifyAttachedImagesV1([{ image: row.image, target: "/t", device: "/dev/disk9" }], () => row.alive);
+      expect([row.id, got!.kind, got!.sandbox ?? null], row.id).toEqual([row.id, row.kind, row.sandbox]);
+    }
+  });
+  test("a sandbox lives while its owner runs, and a sandbox without an owner row only within the grace", () => {
+    for (const row of fixture.liveness) expect(sandboxVerdictV1(row.owner as "alive" | "dead" | "none", row.ageMilliseconds), row.id).toBe(row.alive);
+  });
+  test("the real owner files and directory ages decide the same way", () => {
+    const root = mkdtempSync(join(base, "v-")), now = Date.now();
+    expect(sandboxRootAliveV1(root, now)).toBe(true);
+    expect(sandboxRootAliveV1(root, now + schema.definitions.Protocol.const.ownerlessGraceMilliseconds + 1)).toBe(false);
+    expect(sandboxRootAliveV1(join(root, "missing"), now)).toBe(false);
+    writeSandboxOwnerV1(root);
+    expect(sandboxRootAliveV1(root, now + 10 ** 9)).toBe(true);
+    writeSandboxOwnerV1(root, 2 ** 22 + 4321, null);
+    expect(sandboxRootAliveV1(root, now)).toBe(false);
+  });
+  test("the parents the layout can choose, on every platform, are the ones of the fixture", () => {
+    for (const row of fixture.parents) {
+      const got = sandboxParentsV1({ extra: row.extra, environment: row.environment, temporary: row.temporary, short: row.short, uid: row.uid, platform: row.platform as NodeJS.Platform });
+      expect({ id: row.id, roots: got.roots, sessions: got.sessions }, row.id).toEqual({ id: row.id, roots: row.roots.map(realOf), sessions: row.sessions.map(realOf) });
+    }
+  });
+  test.skipIf(!python)("the independent Python oracle replays the same fixture with the same outcome", () => {
+    const run = spawnSync(testPythonV1() ?? "python3", ["-I", join(import.meta.dir, "🐍️.py"), join(import.meta.dir, "../🧬️schema/🔣️.json"), join(import.meta.dir, "🧫️fixtures/🔣️.json")], { encoding: "utf8" });
+    expect(run.stdout + run.stderr).toBe("");
+    expect(run.status).toBe(0);
+  });
+  test("the dead sandboxes still holding images are named in both languages, a few by name", () => {
+    expect(describeLeakedSandboxesV1("en", [])).toBe("");
+    expect(describeLeakedSandboxesV1("en", ["/a/rAAAAAA", "/a/rBBBBBB"])).toBe("dead test sandboxes still holding images: /a/rAAAAAA, /a/rBBBBBB");
+    expect(describeLeakedSandboxesV1("de", ["/a/r1", "/a/r2", "/a/r3", "/a/r4", "/a/r5"])).toBe("tote Test-Sandboxes halten noch Images: /a/r1, /a/r2, /a/r3 und 2 weitere");
+  });
+});
+
+describe("the sweep of every sandbox parent with injected images", () => {
+  function sandbox(parent: string, name: string, kind: "dead" | "live" | "ownerless-old" | "ownerless-young"): { root: string; outer: FakeImage; inner: FakeImage } {
+    const root = join(parent, name), mount = join(root, ".cache", "b", "o", "m"), nested = join(mount, "tmp", "gf-abc");
+    mkdirSync(mount, { recursive: true });
+    if (kind === "dead") writeSandboxOwnerV1(root, 2 ** 22 + 99, null);
+    if (kind === "live") writeSandboxOwnerV1(root);
+    if (kind === "ownerless-old") utimesSync(root, 1, 1);
+    return {
+      root,
+      outer: { image: join(root, ".cache", "b", "o", "fixed.dmg"), target: mount, device: "/dev/disk" + (Math.floor(Math.random() * 9000) + 100) },
+      inner: { image: join(nested, "fixed.dmg"), target: join(nested, "m"), device: "/dev/disk" + (Math.floor(Math.random() * 9000) + 9100) },
+    };
+  }
+  function fakes(rows: FakeImage[], refuse: readonly string[] = []) {
+    const order: string[] = [];
+    return {
+      order,
+      images: () => rows.map(row => ({ ...row })),
+      detach: (device: string): boolean => {
+        const row = rows.find(item => item.device === device);
+        if (row === undefined || refuse.includes(row.image) || rows.some(other => other !== row && other.image.startsWith(row.target + "/"))) return false;
+        order.push(row.image);
+        rows.splice(rows.indexOf(row), 1);
+        return true;
+      },
+    };
+  }
+  test("dead owners of the temporary directory and of the short host base are detached innermost first and their roots removed, live and young ones stay", () => {
+    const temporary = realOf(mkdtempSync(join(base, "t-"))), short = realOf(mkdtempSync(join(base, "h-"))), parents = { roots: [join(temporary, "sg"), join(short, "sg")], sessions: [] };
+    const deadTemporary = sandbox(parents.roots[0]!, "r73BCSI", "dead"), ownerless = sandbox(parents.roots[1]!, "rCzcJOy", "ownerless-old"), live = sandbox(parents.roots[1]!, "rLive01", "live"), young = sandbox(parents.roots[0]!, "rYoung1", "ownerless-young");
+    const rows = [deadTemporary, ownerless, live, young].flatMap(item => [item.outer, item.inner]).sort((left, right) => right.image.length - left.image.length), fake = fakes(rows);
+    const report = sweepSandboxParentsV1({ parents, leaked: { images: fake.images, detach: fake.detach } });
+    expect(report).toMatchObject({ total: 8, leaked: 4, ours: 4, detached: 4, failed: 0, sandboxesRemoved: 2, sandboxesKept: 2, leakedSandboxes: [] });
+    for (const item of [deadTemporary, ownerless]) expect(fake.order.indexOf(item.inner.image)).toBeLessThan(fake.order.indexOf(item.outer.image));
+    expect(fake.order.sort()).toEqual([deadTemporary, ownerless].flatMap(item => [item.outer.image, item.inner.image]).sort());
+    expect([deadTemporary, ownerless].map(item => existsSync(item.root))).toEqual([false, false]);
+    expect([live, young].map(item => existsSync(item.root))).toEqual([true, true]);
+    expect(sweepSandboxParentsV1({ parents, leaked: { images: fake.images, detach: fake.detach } })).toMatchObject({ leaked: 0, detached: 0, sandboxesRemoved: 0, sandboxesKept: 2 });
+  });
+  test("a dead sandbox whose image refuses to detach is kept and named, and the images of live sandboxes are never touched", () => {
+    const parent = join(realOf(mkdtempSync(join(base, "b-"))), "sg"), stuck = sandbox(parent, "rStuck1", "dead"), fine = sandbox(parent, "rFine01", "dead"), live = sandbox(parent, "rLive02", "live");
+    const rows = [stuck, fine, live].flatMap(item => [item.outer, item.inner]), fake = fakes(rows, [stuck.inner.image]);
+    const report = sweepSandboxParentsV1({ parents: { roots: [parent], sessions: [] }, leaked: { images: fake.images, detach: fake.detach } });
+    expect(report).toMatchObject({ leaked: 4, detached: 2, failed: 2, sandboxesRemoved: 1, sandboxesKept: 2, leakedSandboxes: [stuck.root] });
+    expect(existsSync(stuck.root) && existsSync(live.root) && !existsSync(fine.root)).toBe(true);
+    expect(fake.order.some(image => image.startsWith(live.root))).toBe(false);
+  });
+  test("session parents are detached through the session sweep and a throwing session sweep never stops the rest", () => {
+    const seen: string[] = [];
+    const report = sweepSandboxParentsV1({ parents: { roots: [], sessions: ["/a/st", "/b/st501"] }, leaked: { images: () => [], detach: () => true }, sessions: parent => { seen.push(parent); if (parent === "/a/st") throw Error("boom"); return 3; } });
+    expect(seen).toEqual(["/a/st", "/b/st501"]);
+    expect(report.detached).toBe(3);
+  });
+  test("a root is released only once no image stays attached, so a busy image keeps its owner row", () => {
+    const parent = realOf(mkdtempSync(join(base, "q-"))), busy = sandbox(parent, "rBusy01", "dead"), free = sandbox(parent, "rFree01", "dead");
+    writeSandboxOwnerV1(busy.root);
+    expect(releaseSandboxRootV1(busy.root, { detach: () => [], images: () => [busy.outer] })).toBe(false);
+    expect(readSandboxOwnerV1(busy.root)?.pid).toBe(process.pid);
+    expect(releaseSandboxRootV1(free.root, { detach: () => [], images: () => [] })).toBe(true);
+    expect(existsSync(free.root)).toBe(false);
+  });
+});
+
 describe.skipIf(process.platform !== "darwin")("real attached images", () => {
   test("a sandbox whose owner process was killed leaves nested images that the sweep detaches nested first and removes the sandbox of, while a live sandbox stays", async () => {
-    const dead = attachPair("rDead01"), live = attachPair("rLive01");
     const child = spawn("/bin/sleep", ["300"], { stdio: "ignore" });
     await new Promise<void>(done => child.once("spawn", () => done()));
-    writeSandboxOwnerV1(dead.sandbox, child.pid!);
-    writeSandboxOwnerV1(live.sandbox);
+    const dead = attachPair("rDead01", child.pid!), live = attachPair("rLive01", process.pid);
     expect(recordSandboxImagesV1(dead.sandbox)).toBe(2);
     expect(recordSandboxImagesV1(dead.sandbox)).toBe(0);
     const rows = readFileSync(join(dead.sandbox, ".images.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line) as { device: string; image: string; pid: number; start: string | null });

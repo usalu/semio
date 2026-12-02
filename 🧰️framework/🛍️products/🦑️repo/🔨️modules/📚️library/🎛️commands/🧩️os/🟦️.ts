@@ -2,56 +2,59 @@
  * @see 📜️script.ts
  */
 import { buildBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
-import { daemonBudgetOpts, runCmd } from "../../🏃️process/🟦️.ts";
+import { runCmd } from "../../🏃️process/🟦️.ts";
 import { getWorkspaceRoot } from "../../🗂️workspaces/🟦️.ts";
-import { Script } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { COMPONENT_PROFILE_POLICIES, SHIPPED_COMPONENT_PROFILE } from "../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🟦️.ts";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { Script,withScriptInvocationSignalV1,scriptInvocationEnvironment } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { join,resolve } from "node:path";
+import {scriptCompilerAdmissionControlV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
+import {withRepositoryResidentWatcherV1} from "../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts";
+import {buildOsRunnerV1} from "./👁️watch/🏗️build/🟦️.ts";
+import {superviseStudioWatchV1} from "./👁️watch/🧵️supervision/🟦️.ts";
 
 //#region 🔖️OsScript
-/** 🧩️One `framework/os/dev` plugin registry row ([[🔌️plugins.json]]) — only the fields `os run`'s preflight needs. */
-type OsPluginArtifact = { pluginId: string; cratePath: string; wasmOut: string };
-
-/** 🔍️ Whether one registry row's shipped component exists under its crate's `dist/components` — the same path as
- * `resolve_plugin_paths` in `semio-os-run`. */
-function pluginWasmArtifactExists(repoRoot: string, entry: OsPluginArtifact): boolean {
-  return existsSync(join(repoRoot, entry.cratePath, COMPONENT_PROFILE_POLICIES[SHIPPED_COMPONENT_PROFILE].directory, entry.wasmOut));
+/** ⚙️ Supplies the runner's authored host policy unless the caller chose one. */
+export function osRunArgumentsV1(args: readonly string[], policy: string): string[] {
+  return args.includes("--host-driver-policy") ? [...args] : [...args, "--host-driver-policy", policy];
 }
 
-function missingPluginWasmArtifacts(repoRoot: string): string[] {
-  const registryPath = join(repoRoot, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🔌️plugins.json");
-  if (!existsSync(registryPath)) return [];
-  const entries = JSON.parse(readFileSync(registryPath, "utf8")) as OsPluginArtifact[];
-  return entries.filter((entry) => !pluginWasmArtifactExists(repoRoot, entry)).map((entry) => entry.pluginId);
+/** 🗂️ Resolves the same positional bundle accepted by the runner, skipping option values. */
+export function osWatchBundleV1(args:readonly string[],cwd:string):string{
+ let bundle:string|undefined;
+ for(let i=0;i<args.length;i++){
+  const arg=args[i]!;
+  if(["--host-driver-policy","--node","--param","--policy"].includes(arg)){if(++i>=args.length)throw Error(arg+" requires a value");continue;}
+  if(arg==="--watch"||arg==="--dry")continue;
+  if(arg.startsWith("--"))throw Error("Unknown OS run option: "+arg);
+  bundle=arg;
+ }
+ if(!bundle)throw Error("OS watch requires a studio bundle");
+ return resolve(cwd,bundle);
 }
 
 /** 🕸️Headless OS studio commands — computes a workflow without a UI (`os run <bundle>.studio`). */
 export class OsScript extends Script {
-  run(segments: string[]): void {
+  async run(segments: string[]): Promise<void> {
     const sub = segments[0];
     if (sub === "run") {
       const rest = segments.slice(1);
-      const bundle = rest.find((segment) => !segment.startsWith("--"));
-      if (!bundle) {
-        console.error("[os.run] usage: repo ./📜️script.ts os run <bundle>.studio [--node <id>] [--watch] [--dry]");
-        process.exit(1);
-      }
       const repoRoot = getWorkspaceRoot();
-      if (!rest.includes("--dry")) {
-        const missing = missingPluginWasmArtifacts(repoRoot);
-        if (missing.length > 0) {
-          console.error(`[os.run] missing built plugin artifact(s): ${missing.join(", ")}`);
-          for (const pluginId of missing) console.error(`[os.run]   build it: repo run workspace:components describe ${pluginId}`);
-          process.exit(1);
-        }
-      }
       const watch = rest.includes("--watch");
-      runCmd("cargo", ["run", "-p", "semio-os-run", "--", ...rest], {
-        cwd: this.root,
-        env: { ...process.env, SEMIO_REPO_ROOT: repoRoot },
-        ...(watch ? daemonBudgetOpts() : { budgetMs: buildBudgetMs() }),
-      });
+      const policy = join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🎚️config/🏛️host-driver-policy.json");
+      const args=osRunArgumentsV1(rest,policy),env={...process.env,SEMIO_REPO_ROOT:repoRoot};
+      if(!watch){runCmd("cargo",["run","-p","semio-os-run","--",...args],{cwd:this.root,env,budgetMs:buildBudgetMs()});return;}
+      const bundle=osWatchBundleV1(rest,this.root),abort=new AbortController(),cancel=()=>abort.abort();
+      this.invocation.control.signal.addEventListener("abort",cancel,{once:true});process.once("SIGINT",cancel);process.once("SIGTERM",cancel);
+      if(this.invocation.control.signal.aborted)cancel();
+      try{
+        await withScriptInvocationSignalV1(this.invocation,abort.signal,async invocation=>{
+          const environment=scriptInvocationEnvironment(invocation,env);
+          const executable=await buildOsRunnerV1(this.root,environment,invocation.control.signal,buildBudgetMs());
+          const control=scriptCompilerAdmissionControlV1(invocation,"os:watch",0);
+          await withRepositoryResidentWatcherV1(repoRoot,invocation,control,async watcher=>{
+            await superviseStudioWatchV1({watcher,executable,bundle,cwd:this.root,args,env:environment,signal:invocation.control.signal});
+          });
+        });
+      }finally{this.invocation.control.signal.removeEventListener("abort",cancel);process.removeListener("SIGINT",cancel);process.removeListener("SIGTERM",cancel);}
       return;
     }
     console.error(`[os] unknown subcommand ${JSON.stringify(sub)}`);

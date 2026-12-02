@@ -459,7 +459,8 @@
         "linux"
       ],
       "platformCauses": [
-        "python3-command"
+        "python3-command",
+        "symlink"
       ],
       "tools": [
         "bazel"
@@ -859,7 +860,8 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "trees": [
-        "🚢️fleet-status"
+        "🚢️fleet-status",
+        "🏥️compile-health"
       ],
       "platforms": [
         "darwin",

@@ -27,9 +27,9 @@ export function readGenerationManifestV1(bytes){
  if(value.frontier!==null)requireHex(value.frontier,"frontier");
  if(!isObject(value.owners)||Object.keys(value.owners).length>P.maximumOwners)throw fail("Bounded owner table required");
  for(const[name,row]of Object.entries(value.owners)){
-  requireText(name,"owner name");requireKeys(row,["root","kind","fragment","bytes","edgesEnv","targets"],["config","nativeRoot","tag","reads","edgesReads"],"generation owner");if(row.edgesReads!==undefined)requireHex(row.edgesReads,"edgesReads");if(row.reads!==undefined)readEdgeReadsV1(row.reads);
+  requireText(name,"owner name");requireKeys(row,["root","kind","fragment","bytes","edgesReads","targets"],["config","nativeRoot","tag","reads"],"generation owner");requireHex(row.edgesReads,"edgesReads");if(row.reads!==undefined)readEdgeReadsV1(row.reads);
   requireText(row.root,"owner root");if(!["project","unavailable"].includes(row.kind))throw fail("Closed owner kind required");
-  requireHex(row.fragment,"fragment");requireHex(row.edgesEnv,"edgesEnv");requireCount(row.bytes,"fragment bytes",P.maximumFragmentBytes);
+  requireHex(row.fragment,"fragment");requireCount(row.bytes,"fragment bytes",P.maximumFragmentBytes);
   if(!Array.isArray(row.targets)||row.targets.some(target=>typeof target!=="string"))throw fail("Target name list required");
   if(row.config!==undefined)requireText(row.config,"owner config");if(row.nativeRoot!==undefined)requireText(row.nativeRoot,"owner native root");if(row.tag!==undefined)requireText(row.tag,"owner tag",64);
  }
@@ -42,9 +42,9 @@ export function readGenerationManifestV1(bytes){
 
 /** 🧩️ Admits one closed owner fragment: the neutral node, its outgoing edges and the environment those edges were computed under. */
 export function readGenerationFragmentV1(value){
- requireKeys(value,["version","name","root","kind","node","edges","edgesEnv","targets"],["config","nativeRoot"],"generation fragment");
+ requireKeys(value,["version","name","root","kind","node","edges","targets"],["config","nativeRoot"],"generation fragment");
  if(value.version!==1)throw fail("Generation fragment version 1 required");
- requireText(value.name,"fragment name");requireText(value.root,"fragment root");requireHex(value.edgesEnv,"edgesEnv");
+ requireText(value.name,"fragment name");requireText(value.root,"fragment root");
  if(!["project","unavailable"].includes(value.kind)||!Array.isArray(value.edges))throw fail("Closed fragment required");
  return value;
 }

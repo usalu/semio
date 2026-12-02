@@ -654,11 +654,11 @@ impl ArtifactEditor for Grid3dEditor {
             Grid3dEditorCommand::SetActiveExample { .. } => grid::ACTION_SET_ACTIVE_EXAMPLE,
             Grid3dEditorCommand::Solve => "solve",
         }
+    }
 
     /// 🕹️ The `artifact` domain's addressable ids — the very row ids the artifact panel renders.
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
         Ok(artifact_panel::interaction_topology(doc.snapshot))
-    }
     }
 
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {

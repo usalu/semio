@@ -55,7 +55,16 @@ const IMAGE_FAULTS_V1:ReadonlySet<string>=new Set(["EFAULT","EIO","ENXIO","ENODE
 export function imageFaultV1(error:unknown):boolean{return IMAGE_FAULTS_V1.has((error as NodeJS.ErrnoException)?.code??"");}
 /** 🧯️ Runs a removal inside a lane image and answers whether the image still answered: an error of `imageFaultV1` ends it quietly with `false` (the image is retired whole instead), any other error is the caller's. */
 export function removeInImageV1(body:()=>void):boolean{try{body();return true;}catch(error){if(imageFaultV1(error))return false;throw error;}}
-const writeAtomicV1=(path:string,text:string):void=>{const temporary=path+"."+randomBytes(3).toString("hex");writeFileSync(temporary,text);renameSync(temporary,path);};
+const writeAtomicV1=(path:string,text:string):void=>{
+ const temporary=path+"."+randomBytes(3).toString("hex"),file=openSync(temporary,"wx");
+ try{
+  try{writeFileSync(file,text);}finally{closeSync(file);}
+  renameSync(temporary,path);
+ }catch(error){
+  try{rmSync(temporary,{force:true});}catch{}
+  throw error;
+ }
+};
 
 /** 🧮️ Records the measured size of a lane and the part its incremental sessions hold next to its metadata (a file of its own, so a measurement never overwrites a concurrent acquisition's record). */
 export function recordLaneSizeV1(root:string,id:string,bytes:number,incrementalBytes:number,nowMs:number,temporariesBytes?:number):void{try{writeAtomicV1(lanePathsV1(root,id).size,JSON.stringify({bytes,incrementalBytes,measuredMs:nowMs,...temporariesBytes===undefined?{}:{temporariesBytes}}));}catch{}const record=readLaneV1(root,id),key=laneAffinityV1(record?.workspace,record?.crateKey);if(key!==undefined)recordLanePeakV1(root,key,bytes);}

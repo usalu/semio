@@ -72,12 +72,13 @@ for (const row of fixture.loadedPolicy.cases) test(row.id, async () => {
    const control=createIssuedResourceControlV1(invocation,"cargo:captured-profile",0);
    const producer=row.producer==="descriptor-emitter"?"descriptor-emitter":"artifact";
    const run=async()=>{
-    writeFileSync(path,row.edit==="before"?replacement:initial);
+    const text=row.edit==="vanished"?null:row.edit==="before"?replacement:initial;
+    if(text===null)rmSync(path,{force:true});else writeFileSync(path,text);
     const held=await captureCargoProfilePolicySourcesV1(root,{
      request:{version:1,mode:"release",target:"aarch64-apple-darwin",producer,operation:"build"},
      sources:[{owner:"profile-schema",path:relative,digest}],
     },control);
-    if(row.result==="accepted")expect(held.sourceInputs).toEqual([{path:relative,digest,bytes:Buffer.byteLength(loaded)}]);
+    if(row.result==="accepted")expect(held.sourceInputs).toEqual([{path:relative,digest,bytes:text===null?0:Buffer.byteLength(text)}]);
     if(row.edit==="after")writeFileSync(path,replacement);
     await held.recheck(control);
    };
@@ -86,7 +87,7 @@ for (const row of fixture.loadedPolicy.cases) test(row.id, async () => {
     (error:unknown)=>{
      if((error as {code?:unknown})?.code===STALE_IMPLEMENTATION_CODE_V1)return "stale";
      const drift=concurrentEditOfV1(error,churnProtocolV1().profiles.build.rank);
-     if(drift?.path===path&&row.edit==="after")return "drift";
+     if(drift?.path===path&&row.edit!=="before")return "drift";
      throw error;
     },
    );

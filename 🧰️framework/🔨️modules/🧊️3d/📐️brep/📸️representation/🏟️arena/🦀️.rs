@@ -8,6 +8,8 @@
 //! Moved from `🧰️framework/🔨️modules/🧊️3d/📐️brep/🏟️arena` in ticket
 //! 26/08/12/DISSOLVE-KERNELS-AND-MODULES-INTO-EVENT-SOURCED-ARTIFACTS wave PEEL3.
 
+extern crate semio_framework_value_derive as value_derive;
+
 // #region 🔖️Ids
 
 /// 🗄️ The (index, generation) pair every typed id newtype wraps. Implemented by [`define_id!`].
@@ -29,7 +31,7 @@ macro_rules! define_id {
             index: u32,
             generation: u32,
         }
-        impl $crate::arena::ArenaId for $name {
+        impl $crate::ArenaId for $name {
             fn from_raw(index: u32, generation: u32) -> Self {
                 $name { index, generation }
             }
@@ -185,14 +187,12 @@ pub fn reserve_insert_step(&mut self,grant:semio_framework_value::retained_clone
         let value=self.remove(id);
         Ok((value,RetainedCloneProgress {copied_items:1,..Default::default()}))
     }
-    pub fn len(&self) -> usize {
-        self.slots.iter().filter(|s| s.value.is_some()).count()
-    }
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
+    /// 🔢️ The number of slots, live or free, in constant time: the bound no walk over live entries can exceed, for loops that must not pay the linear count of [`Self::len`] per step.
+    pub fn slot_count(&self) -> usize { self.slots.len() }
+    pub fn len(&self) -> usize { self.slots.iter().filter(|s| s.value.is_some()).count() }
+    pub fn is_empty(&self) -> bool { self.len() == 0 }
     /// 🗄️ Frees `id`'s slot without needing its value back — the arena-GC primitive [`Body::compact`]
-    /// (`crate::topology::Body`) calls per unreachable id: bumps the slot's generation
+    /// (`Body` of `semio-framework-3d-brep-representation`) calls per unreachable id: bumps the slot's generation
     /// (see [`Self::remove`]) so a still-held stale id self-detects instead of aliasing whatever
     /// reuses the slot next. Returns `false` (no-op) for an already-stale or out-of-range id.
     pub fn free(&mut self, id: Id) -> bool {
@@ -203,10 +203,8 @@ pub fn reserve_insert_step(&mut self,grant:semio_framework_value::retained_clone
     pub fn is_live(&self, id: Id) -> bool {
         self.contains(id)
     }
-    /// 🎟️ The original arena slot count, including holes, without a live-entry scan.
-    pub fn slot_count(&self) -> usize { self.slots.len() }
     /// 📏️ Borrows the exact original arena page path for one source slot.
-    pub(crate) fn next_slot_depth_demand(&self,index:usize)->Result<usize,semio_framework_value::ValueError>{self.slots.next_get_depth_demand(index).map_err(Into::into)}
+    pub fn next_slot_depth_demand(&self,index:usize)->Result<usize,semio_framework_value::ValueError>{self.slots.next_get_depth_demand(index).map_err(Into::into)}
     /// 🎟️ Borrows one original slot; a hole consumes its caller's scan turn.
     pub fn slot_at(&self, index: usize) -> Option<(Id, &T)> {
         let slot = self.slots.get(index)?;

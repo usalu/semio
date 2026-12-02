@@ -14,7 +14,7 @@ import { resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelp
 import { panelAnchorForGroup } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import type { BrowserActorPanelHostV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
 import { uiIntentToActionDescriptor } from "../../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
-import { workspacePasteKeybinding } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { captureSystemPaste, workspacePasteKeybinding } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { FRAMEWORK_CHAT_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { focusAgentApprovalV1 } from "../../../🤖️AgentApprovals/🟦️.tsx";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
@@ -111,7 +111,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
             return;
           }
           const target = route.target;
-          event.preventDefault();
+          if (binding.action.action !== "paste") event.preventDefault();
           if (target.windowId === null) {
             const anyDefinition = keyApp.windowKinds.flatMap((kind) => resolveWindowActions(keyApp, kind)).find((action) => action.id === binding.action.action);
             const label = anyDefinition ? resolveAppLabel(appLabelsOverlay, "action", anyDefinition.id, resolveManifestLabel(anyDefinition.label as LocalizedLabel | string, uiTerminology, uiLocale)) : binding.action.action;
@@ -124,9 +124,13 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
           if (!definition) return;
           if (target.kind === "owner") dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: targetWindowId });
           if (actionRequiresStagedForm(definition)) {
-            const paste = workspacePasteKeybinding(definition.id, targetWindowId, clipboardQueue.pending, clipboardFragmentRef.current);
+            const paste = workspacePasteKeybinding(definition.id, targetWindowId);
             if (paste) {
-              onAction({ controllerId: keyApp.controllerId, ...paste });
+              const readPaste = captureSystemPaste(document);
+              void chainKeyDispatch(() => runAfterGestureLanesV1(async () => {
+                const systemText = await readPaste();
+                return onAction({ controllerId: keyApp.controllerId, ...paste, args: { ...paste.args, ...(systemText === undefined ? {} : { systemText }) } });
+              }));
               return;
             }
             const expanded = actionPaneExpandedByWindowIdRef.current[targetWindowId] ?? null;

@@ -172,7 +172,7 @@ impl semio_plugin::ArtifactViewer for Generation3dViewer {
             }, GENERATION3D_VIEW_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<ViewerApp<Generation3dViewer>>> { if GENERATION3D_VIEW_DOCUMENT_IO_TOOL_IDS.contains(&tool_id) {
             Box::new(Generation3dViewDocumentIoWork { instance_owner: request.instance_operation_owner.clone(), consumed: false })
         } else if contributions {
-            Box::new(Generation3dViewContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false })
+            Box::new(Generation3dViewContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, registered: false })
         } else if GENERATION3D_VIEW_FLOW_EVAL_WINDOW_TOOL_IDS.contains(&tool_id) {
             Box::new(Generation3dViewFlowEvalWindowWork::new(tool_id, request.instance_operation_owner.clone()))
         } else if flow_eval {

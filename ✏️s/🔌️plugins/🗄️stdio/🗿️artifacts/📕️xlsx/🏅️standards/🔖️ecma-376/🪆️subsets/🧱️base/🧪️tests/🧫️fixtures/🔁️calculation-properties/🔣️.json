@@ -1,0 +1,28 @@
+{
+  "schema": "semio.xlsx.calculation-properties-fixtures/v1",
+  "cases": [
+    {
+      "id": "replace-transitional",
+      "before": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheets/><calcPr calcId=\"7\"/><extLst/></workbook>",
+      "mutation": { "kind": "set-calculation-properties", "params": { "partPath": "xl/workbook.xml", "node": { "kind": "element", "name": "calcPr", "attrs": [{ "name": "calcId", "value": "7" }, { "name": "fullCalcOnLoad", "value": "1" }], "children": [] } } },
+      "after": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheets/><calcPr calcId=\"7\" fullCalcOnLoad=\"1\"></calcPr><extLst/></workbook>"
+    },
+    {
+      "id": "insert-strict-before-extension",
+      "before": "<s:workbook xmlns:s=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><s:sheets/><s:extLst/></s:workbook>",
+      "mutation": { "kind": "set-calculation-properties", "params": { "partPath": "xl/workbook.xml", "node": { "kind": "element", "name": "s:calcPr", "attrs": [{ "name": "fullCalcOnLoad", "value": "1" }], "children": [] } } },
+      "after": "<s:workbook xmlns:s=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><s:sheets/><s:calcPr fullCalcOnLoad=\"1\"></s:calcPr><s:extLst/></s:workbook>"
+    },
+    {
+      "id": "remove-properties",
+      "before": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheets/><calcPr calcMode=\"manual\"/><extLst/></workbook>",
+      "mutation": { "kind": "set-calculation-properties", "params": { "partPath": "xl/workbook.xml" } },
+      "after": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheets/><extLst/></workbook>"
+    },
+    {
+      "id": "reject-foreign-node",
+      "before": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheets/></workbook>",
+      "mutation": { "kind": "set-calculation-properties", "params": { "partPath": "xl/workbook.xml", "node": { "kind": "element", "name": "other", "attrs": [], "children": [] } } }
+    }
+  ]
+}

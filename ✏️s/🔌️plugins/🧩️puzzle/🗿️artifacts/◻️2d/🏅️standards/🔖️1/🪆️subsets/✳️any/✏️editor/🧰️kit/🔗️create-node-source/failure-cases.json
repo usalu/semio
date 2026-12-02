@@ -1,0 +1,6 @@
+[
+  {"owner":"snapshot","failure":true,"taken":false,"returnAllowed":false},
+  {"owner":"snapshot","failure":false,"taken":true,"returnAllowed":true},
+  {"owner":"mutation","failure":true,"taken":false,"returnAllowed":false},
+  {"owner":"mutation","failure":false,"taken":true,"returnAllowed":true}
+]

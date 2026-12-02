@@ -552,6 +552,99 @@
     "admit": false,
     "reason": "available"
    }
+  },
+  {
+   "id": "physical-final-unknown-available-waits",
+   "input": {
+    "predictedBytes": 6102712320,
+    "availableBytes": null,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1959000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "available"
+   }
+  },
+  {
+   "id": "physical-final-without-room-never-waits-out-unforced",
+   "input": {
+    "predictedBytes": 6102712320,
+    "availableBytes": 6311378944,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1959000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "available"
+   }
+  },
+  {
+   "id": "physical-final-forced-by-stall-rescue-waits-out (2026-11-29 puzzle component, 5820 MB of 6019 MB available)",
+   "input": {
+    "predictedBytes": 6102712320,
+    "availableBytes": 6311378944,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1959000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "forced": true
+   },
+   "expected": {
+    "admit": true,
+    "reason": "waited-out"
+   }
+  },
+  {
+   "id": "physical-final-forced-still-held-at-warden-guard",
+   "input": {
+    "predictedBytes": 6102712320,
+    "availableBytes": 6311378944,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1959000,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "forced": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "physical-final-forced-before-the-wait-bound-waits",
+   "input": {
+    "predictedBytes": 6102712320,
+    "availableBytes": 6311378944,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 60000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "forced": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "available"
+   }
   }
  ]
 }

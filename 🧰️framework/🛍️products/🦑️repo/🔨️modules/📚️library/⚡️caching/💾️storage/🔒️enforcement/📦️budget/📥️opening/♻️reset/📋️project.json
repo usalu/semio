@@ -272,6 +272,44 @@
         }
       }
     },
+    "cache-grow-rust": {
+      "executor": "repo:script",
+      "cache": false,
+      "dependsOn": [],
+      "inputs": [
+        "{projectRoot}/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "command": "repo ./📜️script.ts grow rust",
+        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          },
+          "sourceInputObservation": "freshness",
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
+          },
+          "dashboard": {
+            "title": {
+              "en": "Grow the Rust Image In Place",
+              "de": "Rust-Image an Ort und Stelle vergrößern"
+            },
+            "description": {
+          "en": "Stretch the rust image in place when it is full and the host has room: detach, resize the sparse backing, attach, under one exclusive non-waiting lease; a command that holds the image is never waited for.",
+          "de": "Das rust-Image an Ort und Stelle vergrößern, wenn es voll ist und der Host Platz hat: abhängen, sparsen Träger vergrößern, einhängen, unter einer exklusiven nicht wartenden Lease; auf einen Befehl, der das Image hält, wird nie gewartet."
+        }
+          }
+        }
+      }
+    },
     "cache-reclaim-rust": {
       "executor": "repo:script",
       "cache": false,

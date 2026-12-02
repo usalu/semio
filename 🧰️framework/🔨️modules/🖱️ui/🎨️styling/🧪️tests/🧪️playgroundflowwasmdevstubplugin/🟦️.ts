@@ -400,6 +400,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
         expect(config.resolve?.dedupe).toContain("react");
         expect(config.resolve?.dedupe).toContain("three");
         expect(config.server?.fs?.allow).toContain(repoRoot);
+        const ignored = (config.server?.watch as { ignored?: string[] } | null)?.ignored ?? [];
+        for (const tree of [".cache", "target", "🗑️generated"]) expect(ignored).toContain(`**/${tree}/**`);
         expect(config.optimizeDeps?.exclude).toContain("@semio-tech/flow-module-core");
       },
       90000,

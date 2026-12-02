@@ -385,9 +385,9 @@ linux_package_manager() {
 linux_toolchain_packages() {
   case "$1" in
   apt-get) printf '%s\n' build-essential pkg-config libpango1.0-dev libcairo2-dev fonts-liberation fonts-dejavu-extra fonts-noto fonts-noto-mono fonts-noto-color-emoji uuid-dev curl ca-certificates git unzip xz-utils libicu-dev procps lldb python3-lldb lsof xdg-utils libvulkan1 mesa-vulkan-drivers ;;
-  dnf) printf '%s\n' gcc gcc-c++ make pkgconf-pkg-config pango-devel cairo-devel liberation-serif-fonts dejavu-serif-fonts google-noto-sans-fonts google-noto-serif-fonts google-noto-sans-mono-fonts google-noto-color-emoji-fonts libuuid-devel curl ca-certificates git unzip xz tar libicu-devel procps-ng findutils lldb python3-lldb lsof xdg-utils vulkan-loader mesa-vulkan-drivers ;;
+  dnf) printf '%s\n' gcc gcc-c++ pkgconf-pkg-config pango-devel cairo-devel liberation-serif-fonts dejavu-serif-fonts google-noto-sans-fonts google-noto-serif-fonts google-noto-sans-mono-fonts google-noto-color-emoji-fonts libuuid-devel curl ca-certificates git unzip xz tar libicu-devel procps-ng findutils lldb python3-lldb lsof xdg-utils vulkan-loader mesa-vulkan-drivers ;;
   pacman) printf '%s\n' base-devel pkgconf pango cairo ttf-liberation ttf-dejavu noto-fonts noto-fonts-emoji util-linux-libs curl ca-certificates git unzip xz icu procps-ng lldb lsof xdg-utils vulkan-icd-loader vulkan-swrast ;;
-  zypper) printf '%s\n' gcc gcc-c++ make pkg-config pango-devel cairo-devel liberation-fonts dejavu-fonts libuuid-devel curl ca-certificates git unzip xz tar libicu-devel procps lldb python3-lldb lsof xdg-utils libvulkan1 libvulkan_lvp ;;
+  zypper) printf '%s\n' gcc gcc-c++ pkg-config pango-devel cairo-devel liberation-fonts dejavu-fonts libuuid-devel curl ca-certificates git unzip xz tar libicu-devel procps lldb python3-lldb lsof xdg-utils libvulkan1 libvulkan_lvp ;;
   esac
 }
 
@@ -746,7 +746,7 @@ ensure_native_toolchain() {
       log "Installing the native toolchain with $manager: ${packages[*]}"
       install_linux_packages "$manager" "${packages[@]}" || log "The native toolchain install through $manager failed (package index, lock or privileges); setup continues and reports what is missing."
     else
-      log "No supported package manager (apt-get, dnf, pacman, zypper) found; install a C/C++ compiler, make, pkg-config, libuuid, ICU, curl, git and unzip (CMake and Ninja are provisioned by the repository)."
+      log "No supported package manager (apt-get, dnf, pacman, zypper) found; install a C/C++ compiler, pkg-config, libuuid, ICU, curl, git and unzip (CMake and Ninja are provisioned by the repository)."
     fi
     export PATH="$LOCAL_BIN:$PATH"
     ensure_user_cc || log "User-local C compiler provisioning failed; install a C compiler and rerun setup."
@@ -754,7 +754,7 @@ ensure_native_toolchain() {
     export CMAKE_PRESET="${CMAKE_PRESET:-linux-prototype}"
     ;;
   esac
-  report_missing_tools cc c++ make pkg-config curl git unzip
+  report_missing_tools cc c++ pkg-config curl git unzip
 }
 
 ensure_rust_profile() {

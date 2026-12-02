@@ -84,9 +84,25 @@ fn finished_generation_answers_an_advanced_revision(app: u32, terminal: Option<s
     advanced.canonical_base_revision = [0xEE; 32];
     let bound = |render: AppRenderOperationContext| MOUNTED.with(|registry| registry.borrow().current[slot].is_some_and(|current| current.matches(render)));
     assert!(bound(exact) && !bound(advanced), "the generation answers only its own revision before the advance");
-    for _ in 0..4 { let step = prepare_snapshot_admission(advanced, &doc, TEST_GRANT); assert!(step.progress.fits(TEST_GRANT)); }
+    let eligible = terminal.is_none_or(|kind| kind == semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated);
+    assert_eq!(mounted_rebind_preparation_demand(advanced, &doc).is_some(), eligible, "only an eligible unchanged generation quotes a rebind");
+    let refused = prepare_snapshot_admission(advanced, &doc, RetainedCloneGrant { maximum_items: 0, ..TEST_GRANT });
+    assert_eq!(refused.progress, RetainedCloneProgress::default());
+    assert!(!bound(advanced) && !mounted_ui_refresh_pending(app), "an unfunded turn neither rebinds nor creates a refresh debt");
+    for _ in 0..4 {
+        let before = bound(advanced);
+        let step = prepare_snapshot_admission(advanced, &doc, TEST_GRANT);
+        assert!(step.progress.fits(TEST_GRANT));
+        if !before && bound(advanced) { assert!(step.progress.copied_items > 0, "the rebind is charged to its original grant"); }
+    }
     let rebound = bound(advanced);
-    if rebound { MOUNTED.with(|registry| assert!(registry.borrow().pending[slot].is_none(), "no pending solve was prepared")); }
+    if rebound {
+        assert!(mounted_rebind_preparation_demand(advanced, &doc).is_none(), "the paid rebind removes its retry demand");
+        MOUNTED.with(|registry| assert!(registry.borrow().pending[slot].is_none(), "no pending solve was prepared"));
+        assert!(mounted_ui_refresh_pending(app), "the late rebind retains one UI refresh debt");
+        assert!(take_mounted_ui_refresh(app), "the admitted refresh acknowledges the debt");
+        assert!(!take_mounted_ui_refresh(app), "a repeated poll does not emit another refresh");
+    } else { assert!(!mounted_ui_refresh_pending(app), "a refused rebind never asks for a refresh"); }
     MOUNTED.with(|registry| {
         let mut registry = registry.borrow_mut();
         let state = registry.shells[shell as usize].borrow_mut().take().unwrap();

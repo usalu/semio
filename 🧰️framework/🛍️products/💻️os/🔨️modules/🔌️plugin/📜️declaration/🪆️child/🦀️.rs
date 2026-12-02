@@ -148,6 +148,17 @@ impl PreparedChildContentEntry {
         Ok(Some((Self { entry: ManuallyDrop::new(Some(ChildContentEntry { owner: key.owner, slot: key.slot, child_id: key.child_id, artifact_id: reference.artifact_id, dialect: reference.dialect, revision, snapshot })), metadata: ManuallyDrop::new(None), metadata_cursor: 0, visibility: ManuallyDrop::new(Some(visibility.clone())), generation }, progress)))
     }
 
+    /// 🌱️ Prepares a private view of the exact newly opened untouched genesis member.
+    pub fn prepare_genesis<M: SpaceMember>(identity: &mut Option<PreparedChildContentIdentity>, member: &M, owner_key: (&str, &str, &str), visibility: &std::sync::Arc<semio_os_kernel::os_vcs::ArtifactGroupVisibility>, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<Option<(Self, RetainedCloneProgress)>, ValueError> {
+        if !Self::admits(grant, Self::preparation_demands()) { return Ok(None); }
+        let retained = identity.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "prepared child identity has already transferred"))?;
+        ChildContentView::identity_hash(retained.key.borrowed())?;
+        let child = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_depth: grant.maximum_depth - 1, ..grant };
+        let Some((generation, revision, snapshot, progress)) = member.snapshot_read_erased_for_genesis(&retained.reference, owner_key, visibility, child)? else { return Ok(None); };
+        let PreparedChildContentIdentity { key, reference } = identity.take().expect("admitted genesis identity remains caller-owned until the exact read exists");
+        Ok(Some((Self { entry: ManuallyDrop::new(Some(ChildContentEntry { owner: key.owner, slot: key.slot, child_id: key.child_id, artifact_id: reference.artifact_id, dialect: reference.dialect, revision, snapshot })), metadata: ManuallyDrop::new(None), metadata_cursor: 0, visibility: ManuallyDrop::new(Some(visibility.clone())), generation }, progress)))
+    }
+
     pub fn next_close_byte_demand(&self) -> usize {
         self.retirement_demands().release_bytes
     }
@@ -187,6 +198,28 @@ impl PreparedChildContentEntry {
                     let original = RetainedCloneGrant { maximum_items: grant.maximum_items, maximum_copy_bytes: grant.maximum_copy_bytes, maximum_capacity_bytes: grant.maximum_capacity_bytes, maximum_release_bytes: grant.maximum_release_bytes, maximum_depth: grant.maximum_depth };
                     let progress = semio_framework_value::retained_clone::admit_retained_clone_progress(original, progress, "original prepared child read return").map_err(|error| plugin_sdk_fault(error.into_message()))?;
                     return Ok(RetainedCloneStep::Progress(progress));
+                }
+                Err((error, original)) => {
+                    *self.entry = Some(ChildContentEntry { owner, slot, child_id, artifact_id, dialect, revision, snapshot: original });
+                    return Err(plugin_sdk_fault(error.to_string()));
+                }
+            }
+        }
+        self.close_metadata_step(visibility_retainer, grant)
+    }
+
+    /// 🪃️ Returns the untouched genesis lease before its private member is retired.
+    pub fn close_genesis_step<M: SpaceMember>(&mut self, member: &M, visibility_retainer: &std::sync::Arc<semio_os_kernel::os_vcs::ArtifactGroupVisibility>, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<RetainedCloneStep, Fault> {
+        if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
+        if visibility_retainer.committed() || self.visibility.as_ref().is_none_or(|visibility| !std::sync::Arc::ptr_eq(visibility, visibility_retainer)) { return Ok(RetainedCloneStep::Progress(Default::default())); }
+        if !Self::admits(grant, self.retirement_demands()) { return Ok(RetainedCloneStep::Progress(Default::default())); }
+        if let Some(entry) = self.entry.take() {
+            let ChildContentEntry { owner, slot, child_id, artifact_id, dialect, revision, snapshot } = entry;
+            let child = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_depth: grant.maximum_depth - 1, ..grant };
+            match member.return_genesis_snapshot_read_erased(snapshot, child) {
+                Ok(step) => {
+                    *self.metadata = Some([owner, slot, child_id, artifact_id, dialect.artifact_kind, dialect.standard, dialect.subset]);
+                    return Ok(RetainedCloneStep::Progress(step.progress()));
                 }
                 Err((error, original)) => {
                     *self.entry = Some(ChildContentEntry { owner, slot, child_id, artifact_id, dialect, revision, snapshot: original });
@@ -562,6 +595,45 @@ impl ChildContentView {
         let revision = member.content_revision().await;
         let snapshot = member.snapshot_read_erased().await.map_err(|error| plugin_sdk_fault(error.to_string()))?;
         Ok(self.insert_entry_admitted(index, ChildContentEntry { owner: key.owner.to_string(), slot: key.slot.to_string(), child_id: key.child_id.to_string(), artifact_id: reference.artifact_id.clone(), dialect: reference.dialect.clone(), revision, snapshot }))
+    }
+
+    /// 🪆️ Captures the exact committed member under one paid immutable-root replacement.
+    pub fn replace_committed_member<M: SpaceMember>(&self, key: MemberKeyRef<'_>, member: &M, generation: u64, revision: [u8; 32], effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<(Self, RetainedCloneProgress)>, Fault> {
+        let root = self.root.as_deref().ok_or_else(|| plugin_sdk_fault("committed member lost its live child-content root"))?;
+        let index = Self::locate(root, key)?.map_err(|_| plugin_sdk_fault("committed member is missing from the live child-content root"))?;
+        let entry = Self::entry_at(root, index).expect("located child-content entry is present");
+        let identity = member.member_identity().ok_or_else(|| plugin_sdk_fault("committed member lost its exact store identity"))?;
+        if identity.artifact_id != &entry.artifact_id || identity.dialect != &entry.dialect
+            || member.native_pack_generation() != generation || member.content_revision_now() != revision
+        {
+            return Err(plugin_sdk_fault("committed member no longer matches its publication receipt"));
+        }
+        let metadata_bytes = entry.owner.len() + entry.slot.len() + entry.child_id.len() + entry.artifact_id.len()
+            + entry.dialect.artifact_kind.len() + entry.dialect.standard.len() + entry.dialect.subset.len();
+        let lease = store::os_store::snapshot_read::ErasedSnapshotRead::prepared_read_demands();
+        let demand = RetirementDemand {
+            copy_bytes: lease.copy_bytes + metadata_bytes + size_of::<ChildContentRoot>() + size_of::<ChildContentPage>() + size_of::<ChildContentEntry>(),
+            capacity_bytes: lease.capacity_bytes + metadata_bytes + Self::prepared_entry_birth_bytes(),
+            depth: lease.depth.max(3),
+            ..Default::default()
+        };
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand)
+            || !effect.performed(1).map_err(|error| plugin_sdk_fault(error.into_message()))?
+        {
+            return Ok(None);
+        }
+        let snapshot = match member.snapshot_read_erased_now() {
+            Ok(snapshot) => snapshot,
+            Err(error) if error.kind == semio_framework_value::ValueRefusalKind::OwnershipLimit => return Ok(None),
+            Err(error) => return Err(plugin_sdk_fault(error.into_message())),
+        };
+        let next = self.insert_entry_admitted(index, ChildContentEntry {
+            owner: entry.owner.clone(), slot: entry.slot.clone(), child_id: entry.child_id.clone(),
+            artifact_id: entry.artifact_id.clone(), dialect: entry.dialect.clone(), revision, snapshot,
+        });
+        Ok(Some((next, RetainedCloneProgress {
+            copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default()
+        })))
     }
 
     /// 🧬️ Fixed-size, restart-stable identity paired with the captured child snapshot.

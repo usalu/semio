@@ -126,6 +126,28 @@ async fn a_streamed_gesture_is_one_transaction_with_a_preview() {
     close(&mut app);
 }
 
+/// 🗄️ LAW (3D twin): the model window paints every tick of a streamed gumball gesture from the instance's resident preview on the route that carries the browser's real issued grant: a render of one tick is reproducible (the sibling window reuses the cached snapshot, nothing retires in the turn), the next tick paints its own preview, and the commit and the close hand the last snapshot to the funded close.
+#[semio_framework_async_macros::async_test]
+async fn the_model_window_paints_a_streamed_gumball_preview_from_the_resident_cache_under_the_browsers_issued_grant() {
+    let mut app = fem3d_demo_app().await;
+    let _fuel = semio_plugin::artifact_app_laws::arm_host_turn_fuel(50_000_000);
+    let _grant = semio_plugin::artifact_app_laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
+    let _lifetime = semio_plugin::artifact_app_laws::arm_host_lifetime(app.1.cx());
+    let idle = render(&mut app, model::FEM3D_BODY_MODEL);
+    let mut previous = idle.clone();
+    for dx in [0.25, 0.75] {
+        assert!(dispatch_rows(&mut app, translate(dx, Some("stream"))).await.is_empty(), "a stream tick is no history");
+        let previewed = render(&mut app, model::FEM3D_BODY_MODEL);
+        assert_ne!(previewed, previous, "tick {dx} paints its own preview");
+        assert_eq!(render(&mut app, model::FEM3D_BODY_MODEL), previewed, "a second render of the same tick reuses the cached preview");
+        previous = previewed;
+    }
+    let rows = dispatch_rows(&mut app, translate(0.75, Some("commit"))).await;
+    assert_eq!(rows.len(), 1, "the commit is one row: {rows:?}");
+    assert_ne!(render(&mut app, model::FEM3D_BODY_MODEL), idle, "the committed document paints the moved node");
+    close(&mut app);
+}
+
 /// 🧯️ LAW: a host abort drops the open gesture with zero trace, and two drags are two transactions.
 #[semio_framework_async_macros::async_test]
 async fn an_abort_leaves_zero_trace_and_two_drags_are_two_transactions() {

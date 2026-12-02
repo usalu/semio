@@ -1,0 +1,387 @@
+{
+ "version": 1,
+ "scenarios": [
+  {
+   "name": "a native cargo compiling in the default lane (no lease, no lane marker)",
+   "holderProfile": "u/l/d/b/debug",
+   "units": [
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "a1a1",
+     "ageHours": 200
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "b2b2",
+     "ageHours": 100
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "c3c3",
+     "ageHours": 40
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "cpufeatures",
+     "hash": "d4d4",
+     "ageHours": 3
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "cpufeatures",
+     "hash": "e5e5",
+     "ageHours": 0.1
+    }
+   ],
+   "phases": [
+    {
+     "name": "a build runs: nothing it could use goes, however old, superseded or over budget",
+     "holder": "native-compiler",
+     "removed": []
+    },
+    {
+     "name": "the build is released: the old units go, the one younger than the minimum age stays",
+     "holder": "none",
+     "removed": [
+      "indexmap/a1a1",
+      "indexmap/b2b2",
+      "indexmap/c3c3",
+      "cpufeatures/d4d4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a repository launcher holding the build lease of its profile",
+   "holderProfile": "u/l/d/b/debug",
+   "units": [
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "a1a1",
+     "ageHours": 200
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "b2b2",
+     "ageHours": 100
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "c3c3",
+     "ageHours": 40
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "cpufeatures",
+     "hash": "d4d4",
+     "ageHours": 3
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "cpufeatures",
+     "hash": "e5e5",
+     "ageHours": 0.1
+    }
+   ],
+   "phases": [
+    {
+     "name": "a build runs: nothing it could use goes, however old, superseded or over budget",
+     "holder": "build-lease",
+     "removed": []
+    },
+    {
+     "name": "the build is released: the old units go, the one younger than the minimum age stays",
+     "holder": "none",
+     "removed": [
+      "indexmap/a1a1",
+      "indexmap/b2b2",
+      "indexmap/c3c3",
+      "cpufeatures/d4d4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a build that entered its pool lane",
+   "holderProfile": "u/l/p123456/prototype",
+   "units": [
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "a1a1",
+     "ageHours": 200
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "b2b2",
+     "ageHours": 100
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "c3c3",
+     "ageHours": 40
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "cpufeatures",
+     "hash": "d4d4",
+     "ageHours": 3
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "cpufeatures",
+     "hash": "e5e5",
+     "ageHours": 0.1
+    }
+   ],
+   "phases": [
+    {
+     "name": "a build runs: nothing it could use goes, however old, superseded or over budget",
+     "holder": "lane-marker",
+     "removed": []
+    },
+    {
+     "name": "the build is released: the old units go, the one younger than the minimum age stays",
+     "holder": "none",
+     "removed": [
+      "indexmap/a1a1",
+      "indexmap/b2b2",
+      "indexmap/c3c3",
+      "cpufeatures/d4d4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a native cargo that starts between the plan and the removal",
+   "holderProfile": "u/l/d/b/debug",
+   "units": [
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "a1a1",
+     "ageHours": 200
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "b2b2",
+     "ageHours": 100
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "c3c3",
+     "ageHours": 40
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "cpufeatures",
+     "hash": "d4d4",
+     "ageHours": 3
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "cpufeatures",
+     "hash": "e5e5",
+     "ageHours": 0.1
+    }
+   ],
+   "phases": [
+    {
+     "name": "a build starts after the collector planned and before it removes: nothing goes",
+     "holder": "native-compiler",
+     "appearsAfterPlan": true,
+     "removed": []
+    },
+    {
+     "name": "the build is released: the old units go, the one younger than the minimum age stays",
+     "holder": "none",
+     "removed": [
+      "indexmap/a1a1",
+      "indexmap/b2b2",
+      "indexmap/c3c3",
+      "cpufeatures/d4d4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a build lease taken between the plan and the removal",
+   "holderProfile": "u/l/d/b/debug",
+   "units": [
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "a1a1",
+     "ageHours": 200
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "b2b2",
+     "ageHours": 100
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "c3c3",
+     "ageHours": 40
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "cpufeatures",
+     "hash": "d4d4",
+     "ageHours": 3
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "cpufeatures",
+     "hash": "e5e5",
+     "ageHours": 0.1
+    }
+   ],
+   "phases": [
+    {
+     "name": "a build starts after the collector planned and before it removes: nothing goes",
+     "holder": "build-lease",
+     "appearsAfterPlan": true,
+     "removed": []
+    },
+    {
+     "name": "the build is released: the old units go, the one younger than the minimum age stays",
+     "holder": "none",
+     "removed": [
+      "indexmap/a1a1",
+      "indexmap/b2b2",
+      "indexmap/c3c3",
+      "cpufeatures/d4d4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a lane entered between the plan and the removal",
+   "holderProfile": "u/l/p123456/prototype",
+   "units": [
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "a1a1",
+     "ageHours": 200
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "b2b2",
+     "ageHours": 100
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "c3c3",
+     "ageHours": 40
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "cpufeatures",
+     "hash": "d4d4",
+     "ageHours": 3
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "cpufeatures",
+     "hash": "e5e5",
+     "ageHours": 0.1
+    }
+   ],
+   "phases": [
+    {
+     "name": "a build starts after the collector planned and before it removes: nothing goes",
+     "holder": "lane-marker",
+     "appearsAfterPlan": true,
+     "removed": []
+    },
+    {
+     "name": "the build is released: the old units go, the one younger than the minimum age stays",
+     "holder": "none",
+     "removed": [
+      "indexmap/a1a1",
+      "indexmap/b2b2",
+      "indexmap/c3c3",
+      "cpufeatures/d4d4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "no build at all: only the units younger than the minimum age stay",
+   "holderProfile": "u/l/d/b/debug",
+   "units": [
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "a1a1",
+     "ageHours": 50
+    },
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "indexmap",
+     "hash": "e5e5",
+     "ageHours": 0.2
+    }
+   ],
+   "phases": [
+    {
+     "name": "collected at once",
+     "holder": "none",
+     "removed": [
+      "indexmap/a1a1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a build in one profile does not hold the other profile of the image",
+   "holderProfile": "u/l/d/b/debug",
+   "units": [
+    {
+     "profile": "u/l/d/b/debug",
+     "crate": "serde",
+     "hash": "a1a1",
+     "ageHours": 90
+    },
+    {
+     "profile": "u/l/d/b/release",
+     "crate": "serde",
+     "hash": "b2b2",
+     "ageHours": 90
+    }
+   ],
+   "phases": [
+    {
+     "name": "the debug build runs: the release profile of the same lane is reclaimed, the debug one stays",
+     "holder": "native-compiler",
+     "removed": [
+      "serde/b2b2"
+     ]
+    },
+    {
+     "name": "released: the debug profile is reclaimed too",
+     "holder": "none",
+     "removed": [
+      "serde/a1a1"
+     ]
+    }
+   ]
+  }
+ ]
+}

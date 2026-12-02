@@ -21,7 +21,7 @@ impl<S:RetireOwned+Sync+'static> OriginalPostRead<S>{
  fn mode(mode:PagedOneItemPostMode)->crate::retained_clone::OriginalSourceMode{match mode{PagedOneItemPostMode::Original=>crate::retained_clone::OriginalSourceMode::Original,PagedOneItemPostMode::Mutable=>crate::retained_clone::OriginalSourceMode::Unique}}
  pub fn capture_demand()->RetirementDemand{crate::retained_clone::OriginalSourceOwner::<S,S>::capture_demand()}
  pub fn capture_into<'r>(&mut self,input:&mut Option<S>,effect:&mut crate::RetainedAllocationEffect<'_>,reply:crate::retained_clone::OriginalEffectReply<'r,crate::retained_clone::RetainedCloneStep,ValueError>)->Result<crate::retained_clone::OriginalEffectReplyComplete<'r,crate::retained_clone::RetainedCloneStep,ValueError>,ValueError>{self.owner.capture_into(input,effect,reply)}
- pub fn projection_drive_required(&self)->Result<bool,ValueError>{self.owner.projection_drive_required()}
+ pub fn projection_drive_required(&self,mode:PagedOneItemPostMode)->Result<bool,ValueError>{self.owner.projection_drive_required_for(Self::mode(mode))}
  pub fn projection_frame(&mut self,effect:&crate::RetainedAllocationEffect<'_>)->Result<&mut crate::retained_clone::OriginalProjectionFrame<S,S>,ValueError>{self.owner.projection_frame(effect)}
  pub fn demand(&self,mode:PagedOneItemPostMode,body:usize)->Result<Option<RetirementDemand>,ValueError>{self.owner.demand(Self::mode(mode),body)}
  pub fn work_demand(&self,mode:PagedOneItemPostMode,body:usize)->Result<u64,ValueError>{self.owner.work_demand(Self::mode(mode),body)}

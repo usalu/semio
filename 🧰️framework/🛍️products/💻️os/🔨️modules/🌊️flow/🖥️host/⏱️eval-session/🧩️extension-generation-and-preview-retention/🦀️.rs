@@ -9,21 +9,7 @@ impl FlowEvalSession {
         self.flow_extension_generation
     }
 
-    /// 🔄️ Re-arms this session against the flow extension registry as it is NOW.
-    ///
-    /// A node whose operator no plugin had contributed yet does not merely stall: its miss is
-    /// retained everywhere a result is retained — the neural cache entry, the incremental
-    /// baseline (`previous_snapshot`/`previous_channels`), the published `eval_json`/`status_json`,
-    /// and the tessellation ledger whose `phase` a surface projects as
-    /// `PreviewTessellatePhase::Faulted`. Installing the contribution AFTERWARDS therefore changes
-    /// nothing a surface can see until somebody says those results predate the registry, and
-    /// `tick_scheduled` is still `true` from the chain that gave up, so `sync` refuses to arm a new
-    /// one. This is that statement, and the REGISTRY GENERATION is its key: any later contribution
-    /// change bumps it too, so a re-push of an unchanged closure (whose generation is unmoved)
-    /// invalidates nothing (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
-    ///
-    /// Answers whether anything was actually invalidated, so the caller only re-arms a chain it
-    /// owes.
+    /// 🔄️ Invalidates results computed by an earlier registry generation.
     pub fn invalidate_for_flow_extension_registry(&mut self,generation:u64,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<(bool,RetainedCloneProgress)>,ValueError>{
         if self.operator_registry.is_some()||self.state.flow_extension_generation==generation{return Ok(Some((false,Default::default())))}
         self.state.retirement.preflight(effect.grant())?;

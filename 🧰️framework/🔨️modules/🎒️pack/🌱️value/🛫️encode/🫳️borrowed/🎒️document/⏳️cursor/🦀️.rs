@@ -28,10 +28,10 @@ impl<T:Send+'static> semio_framework_value::retirement::RetirementCursor for Hel
 const CHUNK_RUN:usize=64;
 /// 🏃️ Raw segment bytes one original-source pull stages for the compressor: one segment event pulls at most one such run and drives every hash, compressor and compressed-output step it feeds, so a segment costs events per run instead of several per raw byte.
 const SEGMENT_RUN:usize=64;
+/// 🛑️ Maximum compressor frontiers per funded segment action.
+const SEGMENT_STEPS:usize=128;
 /// 📦️ Compressed bytes one kept block holds: the measure pass appends every segment's compressed bytes into such blocks, and one emit event of the second pass lends at most one block's remaining bytes.
 const STORE_BLOCK:usize=256;
-/// 🛑️ Maximum compressor frontiers before control returns to the caller for another work and deadline check.
-const SEGMENT_STEPS:usize=128;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 enum Phase{ContentBirth,Schema,Segment,FrameCatalog,ChunkBirth,ChunkRead,ChunkCatalog,Header,Prefix,Checksum,ChunkPrefix,ChunkEmit,ChunkChecksum,TablePrefix,TableBody,TableChecksum,End,EndChecksum,Footer,Complete,Closing,Closed}
 
@@ -102,6 +102,23 @@ impl BorrowedPackDocumentCursor{
   Phase::Checksum|Phase::EndChecksum=>(0,usize::from(self.offset<4),1),
   Phase::Footer=>(0,if self.offset<80{2}else{1},1),_ =>(0,0,1),
  })}
+ /// 🎟️ Quotes the next indivisible document action, including its selected child.
+ pub fn next_work_demand(&self)->Result<u64,ValueError>{Ok(match self.phase{
+  Phase::ContentBirth if !self.content.has_reserved_slot()=>self.content.reserve_one_work_demand().map_err(page_error)?,
+  Phase::Schema=>self.schema.next_work_demand()?,
+  Phase::FrameCatalog if !self.frames.has_reserved_slot()=>self.frames.reserve_one_work_demand().map_err(page_error)?,
+  Phase::ChunkCatalog if !self.chunk_entries.has_reserved_slot()=>self.chunk_entries.reserve_one_work_demand().map_err(page_error)?,
+  Phase::Segment if self.staged_hashed<self.staged_end=>1,
+  Phase::Segment if !self.measure=>1,
+  Phase::Segment if self.compressed.is_some()&&self.store_full()&&!self.store.has_reserved_slot()=>self.store.reserve_one_work_demand().map_err(page_error)?,
+  Phase::Segment if self.compressed.is_some()||self.deflate.is_complete()=>1,
+  Phase::Segment if self.need_raw&&!self.source_boundary()&&self.segment<2=>self.source.next_advance_work_demand()?,
+  Phase::Segment if self.need_raw=>1,
+  Phase::Segment=>self.deflate.next_work_demand()?,
+  _=>1,
+ })}
+ /// 🍂️ Quotes the selected child retirement action.
+ pub fn next_close_work_demand(&self)->u64{if !self.source.terminal_is_empty(){self.source.next_close_work_demand()}else{1}}
  pub fn next_capacity_byte_demand(&self)->Result<usize,ValueError>{self.demands().map(|v|v.0)}
  pub fn next_copy_byte_demand(&self)->Result<usize,ValueError>{self.demands().map(|v|v.1)}
  pub fn next_depth_demand(&self)->Result<usize,ValueError>{self.demands().map(|v|v.2)}
@@ -146,7 +163,7 @@ impl BorrowedPackDocumentCursor{
   }
   total.progress.copied_items=usize::from(events!=0);total.complete=self.is_complete();self.last_work=events as u64;Ok(total)
  }
- /// 🏃️ One segment event: the step the caller's grant was quoted for, then every further hash, compressor, compressed-output and segment-closing step the grant still funds, with an original-source pull only as its first step; it stops after the compressor asks for input, before a step that allocates and before a compressed byte with no output left, and sums every byte currency exactly.
+ /// 🏃️ One segment event performs the exact quoted hash, compressor, output or source step.
  fn segment_run(&mut self,source:&dyn FieldProjectionSource,spec:BorrowedRecordSpec,output:&mut[u8],effect:&mut RetainedAllocationEffect<'_>,grant:RetainedCloneGrant)->Result<BorrowedPackDocumentProgress,BorrowedPackDocumentFailure>{
   let mut total=RetainedCloneProgress{copied_items:1,..Default::default()};let(mut written,mut steps)=(0usize,0usize);
   while self.phase==Phase::Segment&&steps<SEGMENT_STEPS{
@@ -156,8 +173,10 @@ impl BorrowedPackDocumentCursor{
    if steps!=0{let(capacity,copy,depth)=self.demands()?;if capacity!=0||left.maximum_copy_bytes<copy||left.maximum_depth<depth||pull{break}}
    if self.compressed.is_some()&&!self.measure&&written==output.len(){if steps==0{self.last_work=0;return Ok(Default::default());}break}
    let closing=self.deflate.is_complete()&&self.staged_hashed==self.staged_end&&self.compressed.is_none();
+   let before=effect.performed_work();
    let step=match self.segment_step(source,spec,&mut output[written..],effect,left){Ok(step)=>step,Err(mut failure)=>{
     let held=failure.reason.retained_progress();failure.reason=failure.reason.with_retained_progress(RetainedCloneProgress{copied_items:held.copied_items.max(1),copied_bytes:held.copied_bytes+total.copied_bytes,retained_capacity_bytes:held.retained_capacity_bytes+total.retained_capacity_bytes,released_bytes:held.released_bytes+total.released_bytes});failure.written_bytes+=written;return Err(failure)}};
+   if effect.performed_work()==before&&!effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"retained Pack segment exceeded its original work").into());}
    let need=self.need_raw;steps+=1;written+=step.1;total.copied_bytes+=step.0.copied_bytes;total.retained_capacity_bytes+=step.0.retained_capacity_bytes;total.released_bytes+=step.0.released_bytes;
    if closing||step.0.retained_capacity_bytes!=0||need{break}
   }

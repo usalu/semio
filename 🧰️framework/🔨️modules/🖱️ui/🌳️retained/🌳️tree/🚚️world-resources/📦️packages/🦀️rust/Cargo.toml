@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-ui-world-resources"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Bounded retained World3d scene resource inspection"
+
+[package.metadata.semio]
+role = "framework"
+id = "ui-world-resources"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-ui-retained-tree-tree = { path = "../../../🍃️nodes/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../🌱️value/📦️packages/🦀️rust" }
+ui_contract = { path = "../../../../../🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
+ui_scene = { path = "../../../../../🎬️scene/📦️packages/🦀️rust", package = "semio-ui-scene" }
+
+[dev-dependencies]
+semio-ui-declaration = { path = "../../../../../📜️declaration/📦️packages/🦀️rust" }
+serde_json = "1.0.140"

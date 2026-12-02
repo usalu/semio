@@ -1,0 +1,17 @@
+[
+  {
+    "usedGiB": 9,
+    "freeGiB": 17,
+    "admitted": true
+  },
+  {
+    "usedGiB": 9,
+    "freeGiB": 15,
+    "admitted": false
+  },
+  {
+    "usedGiB": null,
+    "freeGiB": 17,
+    "admitted": false
+  }
+]

@@ -1,6 +1,7 @@
 /** 🔧️ The plugin module url, rebuilt-at, in-flight and install progress state of the backbone worker hook.
  *
  * 🧱️ Child hook module of {@link ../🟦️.ts | useBackboneWorker}: runs the original hook statements in order. */
+import { PluginOperationSetV1 } from "./🔀️operations/🟦️.ts";
 import { useCallback, useEffect, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { type PluginModuleAcquisitionProgress } from "@semio-tech/framework";
 
@@ -29,7 +30,7 @@ export function usePluginInstallState() {
    * mount (e.g. the host plugin already appears in the connect-time `snapshot`), and without this guard
    * both calls would independently acquire a module lease, race their `UPSERT_LOADED_PLUGIN` dispatches,
    * and leak whichever lease lost the race (nothing left holding a reference to release it). */
-  const pluginOpInFlightRef = useRef<Set<string>>(new Set());
+  const pluginOpInFlightRef = useRef<PluginOperationSetV1>(new PluginOperationSetV1());
   /** 🛑️ The abort of every install currently in flight, by pluginId — what the install band's cancel
    * control fires. A ref, not reducer state: nothing renders from it (the band renders from
    * `pluginStatusById`'s own `"installing"`), and an abort must reach the exact load that is running

@@ -151,5 +151,55 @@
       "path": "relative/repo",
       "expected": "relative/repo"
     }
+  ],
+  "mcpCases": [
+    {
+      "name": "nearest-pair",
+      "cwd": "first/child",
+      "explicit": null,
+      "workspace": null,
+      "repo": null,
+      "expected": "first"
+    },
+    {
+      "name": "unrelated-refused",
+      "cwd": "unrelated",
+      "explicit": null,
+      "workspace": null,
+      "repo": null,
+      "expected": null
+    },
+    {
+      "name": "explicit-wins",
+      "cwd": "second",
+      "explicit": "../first",
+      "workspace": "second",
+      "repo": "second",
+      "expected": "first"
+    },
+    {
+      "name": "workspace-wins",
+      "cwd": "second",
+      "explicit": null,
+      "workspace": "../first",
+      "repo": "second",
+      "expected": "first"
+    },
+    {
+      "name": "repo-environment",
+      "cwd": "second",
+      "explicit": null,
+      "workspace": null,
+      "repo": "../first",
+      "expected": "first"
+    },
+    {
+      "name": "invalid-environment-refused",
+      "cwd": "second",
+      "explicit": null,
+      "workspace": "missing",
+      "repo": "../first",
+      "expected": null
+    }
   ]
 }

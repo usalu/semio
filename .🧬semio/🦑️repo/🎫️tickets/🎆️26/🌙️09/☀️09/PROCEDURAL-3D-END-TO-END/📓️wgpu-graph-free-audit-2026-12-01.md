@@ -1,0 +1,21 @@
+# WGPU graph-free build and admission audit — 2026-12-01
+
+Read-only audit; no build or staging was run. Existing ticket scripts are historical workflows and require inspection before reuse in the shared checkout.
+
+## Flow
+
+`repo tools exec bun -- <ticket>/build-live-requester.mjs --flow` builds `semio-hub-flow-component` for `wasm32-wasip2` in the prototype profile with one Cargo job. It bypasses the project graph, chooses the pinned toolchain, and requests a 4800 MB capacity grant itself unless a grant already exists. `SEMIO_NATIVE_TARGET_DIR` selects its target lane; set it to an owned persistent cache lane. Set `SEMIO_NATIVE_SOURCE_ROOT` to a valid sealed read-only compiler source to bind the compilation to immutable inputs. Without a seal, the script refreshes the hub Cargo.lock offline before building and may race concurrent source edits. Its stdout is Cargo JSON plus a header containing compiler, lane and seal; capture it under the ticket generated folder for staging.
+
+`repo tools exec bun -- <ticket>/stage-live-requester.ts <build-log> <owned-output-dir> flow` checks successful build and compiler identity, verifies source checksums and manifest witnesses, transpiles the component, requires the emitted Flow label to be localized, and writes the descriptor, descriptor pack, bridge, cores and receipt. Incomplete source witnesses fail by default; `--allow-incomplete-source-sha` produces evidence-only output without a receipt and does not satisfy boot admission. The stage script uses source-digest indexes under the ticket generated directory. Do not direct it at canonical staging while diagnosing.
+
+The general graph-free managed component route is `SEMIO_WORKSPACE_ROOT=<workspace> SEMIO_BUILD_MODE=prototype repo tools exec bun -- <ticket>/native-launch.ts . <pinned-bun> <workspace>/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts component --manifest <flow-component-Cargo.toml>`; `native-launch.ts` issues the repository script provider designation and command envelope. The ticket `wgpu-native-components.sh` invokes this pattern but defaults to the procedural manifest and writes its configured build outputs. Exact Flow manifest is `🌎️hub/🧩️compositions/🌊️flow/🧩️component/📦️packages/🦀️rust/Cargo.toml`; verify this path before use.
+
+## Renderer
+
+The ticket renderer build route is `repo cargo --store=shared --configuration=prototype --parallelism=2 -- build -p semio-renderer-wgpu-component --target wasm32-unknown-unknown`, then `repo tools exec wasm-bindgen -- <fresh-renderer.wasm> --target web --no-typescript --out-name semio-renderer-wgpu-component --out-dir <owned-bindings-dir>`. The Cargo route does not use the project graph but uses the managed owner/snapshot and capacity path. The historical `wgpu-native-wasm-build.sh` searches for a wasm after build and writes the shared wasm-dev directory; select the build output explicitly and do not overwrite that directory during an audit.
+
+## Wire and boot gates
+
+`repo tools exec bun -- <ticket>/wgpu-component-wire-proof.mjs --require-current http://127.0.0.1:6118` checks all four Flow, procedural, BRep and Math component endpoints: plugin identities, localized labels, receipt and descriptor pack presence, receipt profile/plugin/package, semantic descriptor digest, and fetched bridge/JS/wasm MIME and SHA-256. With each `SEMIO_PROBE_*_MODULE_DIR` set it additionally compares served bytes against the chosen local output. This is a package wire preflight, not full source freshness or interactive acceptance by itself.
+
+On 2026-12-01 the served Flow descriptor was the 2026-11-25 build, label string `Flow`, wasm `e38448a0668ec7b37c0785ee63e38723153962213cf8ac7ff7fb89c8df1cf28f`, source receipt digest `43f83b0a7e15ec0e2ea86e60b47cd875f047ddba137ca8a53a5beaaac9a66c8b`; strict preflight failed on localized-label validation. Receipt existence alone therefore does not prove a current valid package. Historical boot evidence confirms the native manifest reader rejects that string. A browser boot and full journey must follow a current renderer and accepted package closure; the attempted boot was interrupted by browser closure, so no current boot verdict was obtained.

@@ -14,6 +14,10 @@
       "en": "Source snapshot {digest}: {files} files ({copied} copied, {removed} removed, {rounds} rounds, {seconds} s). This run reads only the snapshot; edits by others from now on do not touch it.",
       "de": "Quelltext-Momentaufnahme {digest}: {files} Dateien ({copied} kopiert, {removed} entfernt, {rounds} Runden, {seconds} s). Dieser Lauf liest nur die Momentaufnahme; Änderungen anderer ab jetzt berühren ihn nicht."
     },
+    "capture.done.digest": {
+      "en": "Recorded source digest {digest} for {files} files ({copied} copied, {removed} removed, {rounds} rounds, {seconds} s). This command reads the working tree. Later edits can affect it.",
+      "de": "Quelltext-Prüfsumme {digest} für {files} Dateien erfasst ({copied} kopiert, {removed} entfernt, {rounds} Runden, {seconds} s). Dieser Befehl liest den aktuellen Arbeitsbaum. Spätere Änderungen können ihn beeinflussen."
+    },
     "capture.inconsistent": {
       "en": "Source snapshot {digest} was taken while others kept editing ({moved} files moved in the last round, for example {first}). Every file is a complete version, but the set may mix two moments.",
       "de": "Quelltext-Momentaufnahme {digest} entstand, während andere weiter bearbeiteten ({moved} Dateien bewegten sich in der letzten Runde, zum Beispiel {first}). Jede Datei ist eine vollständige Fassung, die Menge kann aber zwei Zeitpunkte mischen."
@@ -30,6 +34,10 @@
       "en": "Another command of this agent holds the snapshot {lane}; using {other}.",
       "de": "Ein anderer Befehl dieses Agenten hält die Momentaufnahme {lane}; verwende {other}."
     },
+    "store.skipped": {
+      "en": "The shared fleet store is skipped, the snapshot is captured without the changes of other machines: {reason}",
+      "de": "Der gemeinsame Flottenspeicher wird übersprungen, die Momentaufnahme entsteht ohne die Änderungen anderer Maschinen: {reason}"
+    },
     "base.building": {
       "en": "Building the persistent source snapshot of this machine (once; later commands only apply what changed) ...",
       "de": "Baue die dauerhafte Quelltext-Momentaufnahme dieses Rechners (einmalig; spätere Befehle übernehmen nur Änderungen) ..."
@@ -37,6 +45,38 @@
     "base.absent": {
       "en": "No persistent source snapshot on this machine yet; the command runs on the live tree (build it once with SEMIO_SOURCE_SNAPSHOT_MODE=on).",
       "de": "Noch keine dauerhafte Quelltext-Momentaufnahme auf diesem Rechner; der Befehl läuft auf dem lebenden Baum (einmalig bauen mit SEMIO_SOURCE_SNAPSHOT_MODE=on)."
+    },
+    "heavy.live": {
+      "en": "The working directory {cwd} lies in {member}, which the snapshot links to the live tree instead of copying; the command runs on the live tree and only reports the digest.",
+      "de": "Das Arbeitsverzeichnis {cwd} liegt in {member}, das die Momentaufnahme auf den lebenden Baum verlinkt statt es zu kopieren; der Befehl läuft auf dem lebenden Baum und meldet nur den Digest."
+    },
+    "fault.lane-gone": {
+      "en": "The source snapshot of this command ({root}) no longer exists, so {path} cannot be read. This is not an edit by another process: the snapshot folder was removed from under the command. Run the command again; it takes a new snapshot.",
+      "de": "Die Quelltext-Momentaufnahme dieses Befehls ({root}) existiert nicht mehr, daher ist {path} nicht lesbar. Das ist keine Änderung eines anderen Prozesses: der Momentaufnahme-Ordner wurde unter dem Befehl entfernt. Den Befehl erneut ausführen; er nimmt eine neue Momentaufnahme auf."
+    },
+    "fault.outside-closure": {
+      "en": "{path} exists in the live tree but not in the source snapshot of this command ({root}): its top folder is not a root of the snapshot closure (`roots` of the snapshot policy). This is not an edit by another process and running again cannot help: add the root to the snapshot policy.",
+      "de": "{path} existiert im lebenden Baum, aber nicht in der Quelltext-Momentaufnahme dieses Befehls ({root}): der oberste Ordner ist keine Wurzel des Momentaufnahme-Abschlusses (`roots` der Momentaufnahme-Richtlinie). Das ist keine Änderung eines anderen Prozesses, und ein erneuter Lauf hilft nicht: die Wurzel in die Momentaufnahme-Richtlinie aufnehmen."
+    },
+    "tool.pinned": {
+      "en": "Tool code pinned for this run: {entry} {sha} ({runtime}). Edits to the tool by others do not reach it.",
+      "de": "Werkzeugcode für diesen Lauf festgehalten: {entry} {sha} ({runtime}). Änderungen anderer am Werkzeug erreichen ihn nicht."
+    },
+    "own.adopted": {
+      "en": "The command rewrote {files}; it is written back to the live tree (which still held the snapshot's version) and never counts as an outside edit.",
+      "de": "Der Befehl hat {files} neu geschrieben; es wurde in den lebenden Baum zurückgeschrieben (dort stand noch die Fassung der Momentaufnahme) und zählt nie als fremde Änderung."
+    },
+    "own.conflict": {
+      "en": "The command rewrote {files} but someone else changed the live file meanwhile; the live file stays as it is and the command's version is dropped.",
+      "de": "Der Befehl hat {files} neu geschrieben, aber jemand anderes hat die lebende Datei inzwischen geändert; die lebende Datei bleibt wie sie ist, die Fassung des Befehls wird verworfen."
+    },
+    "verdict.valid": {
+      "en": "The {used} files this command used are unchanged on the live tree: the result holds for it.",
+      "de": "Die {used} Dateien, die dieser Befehl benutzt hat, sind im lebenden Baum unverändert: das Ergebnis gilt auch dort."
+    },
+    "verdict.void": {
+      "en": "{changed} of the {used} files this command used changed on the live tree while it ran (first: {first}): the result describes the snapshot; run again to check the live tree.",
+      "de": "{changed} der {used} Dateien, die dieser Befehl benutzt hat, haben sich im lebenden Baum während des Laufs geändert (zuerst: {first}): das Ergebnis beschreibt die Momentaufnahme; zur Prüfung des lebenden Baums erneut ausführen."
     }
   }
 }

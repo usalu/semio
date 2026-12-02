@@ -78,12 +78,34 @@ fn history_edit_puzzle2d_owned_create_inverse_preserves_unconditional_literal_in
         assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
         assert_eq!(observed(RetainedCloneGrant::default(), || test_source_custody::run(RetainedCloneGrant::default(), |effect| cursor.advance(mutation.borrow(&payload), 4096, effect))).progress(), RetainedCloneProgress::default());
         let mut complete = false;
-        for turn in 0..1_000_000 {
-            let permit = advance_grant();
+        for _turn in 0..1_000_000 {
+            let (demand,_work)=cursor.advance_demand(mutation.borrow(&payload),4096,u64::MAX).unwrap();
+            let permit=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
             if matches!(observed(permit, || test_source_custody::run(permit, |effect| cursor.advance(mutation.borrow(&payload), 4096, effect))), RetainedCloneStep::Complete(_)) { complete = true; break; }
         }
         assert!(complete);
-        let inverse = cursor.take().unwrap();
+        let (demand, work) = cursor.take_demand().unwrap();
+        assert_eq!(work, 1);
+        let permit = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+        let mut output = None;
+        let denied = RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..permit };
+        let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| test_source_custody::run(denied, |effect| {
+            let mut answer = None;
+            drop(cursor.take_into(&mut output, effect, semio_framework_value::retained_clone::OriginalEffectReply::borrow(&mut answer).unwrap()).unwrap());
+            answer.unwrap().unwrap()
+        }));
+        assert_eq!(step.progress(), RetainedCloneProgress::default());
+        assert!(output.is_none());
+        assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+        let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| test_source_custody::run(permit, |effect| {
+            let mut answer = None;
+            drop(cursor.take_into(&mut output, effect, semio_framework_value::retained_clone::OriginalEffectReply::borrow(&mut answer).unwrap()).unwrap());
+            answer.unwrap().unwrap()
+        }));
+        assert!(matches!(step, RetainedCloneStep::Complete(_)));
+        assert_eq!(step.progress().copied_bytes, demand.copy_bytes);
+        assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+        let inverse = output.take().unwrap();
         assert_eq!(inverse.len(), 1);
         let Some(Puzzle2dMutation::DeleteNode(inverse_payload)) = inverse.first() else { panic!("create inverse lost its native DeleteNode intent") };
         assert_eq!(inverse_payload.id, text(&case["inverse"]["payload"]["id"]));
@@ -94,6 +116,7 @@ fn history_edit_puzzle2d_owned_create_inverse_preserves_unconditional_literal_in
         let mut swapped = Puzzle2dCreateNodeInverseCursor::default();
         observed(advance_grant(), || test_source_custody::run(advance_grant(), |effect| swapped.advance(mutation.borrow(&payload), 4096, effect)));
         let other = payload.clone();
+        assert!(swapped.advance_demand(mutation.borrow(&other),4096,u64::MAX).is_err());
         assert!(test_source_custody::run(advance_grant(), |effect| swapped.advance(mutation.borrow(&other), 4096, effect)).is_err());
         close(&mut swapped);
         if case["id"] == "large-prefix" {
@@ -135,4 +158,76 @@ async fn the_prepared_family_inverse_sums_to_the_negative_diff() {
         let mutation: crate::standards::v1::subsets::any::schema::mutations::Puzzle2dMutation = semio_framework_pack_json::from_json_str(mutation, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes");
         protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &before).await;
     }
+}
+
+
+#[test]
+fn literal_inverse_original_reply_rejects_recovery_and_source_swaps_before_effects() {
+    use semio_framework_value::{OriginalRetirementFailure, RetainedWorkOutcome, RetainedWorkPoll};
+    use semio_framework_value::retained_clone::{OriginalEffectCallbackMode, OriginalEffectReply};
+    let payload = CreateNode { node: crate::standards::v1::subsets::any::schema::records::Puzzle2dNode { id: PagedUtf8::from("original"), ..Default::default() }, index: None };
+    let other = CreateNode { node: crate::standards::v1::subsets::any::schema::records::Puzzle2dNode { id: PagedUtf8::from("other"), ..Default::default() }, index: None };
+    let source = test_source_custody::admit();
+    let mut cursor = Puzzle2dCreateNodeInverseCursor::default();
+    let grant = advance_grant();
+    let mut run = |cursor: &mut Puzzle2dCreateNodeInverseCursor, input: &CreateNode, force_recover: bool| {
+        test_source_custody::driven(grant, |effect| {
+            let before = effect.performed_boundary();
+            let mut answer = None;
+            let reply = OriginalEffectReply::borrow(&mut answer).unwrap();
+            let recover = force_recover || effect.invocation().is_some_and(|invocation| invocation.mode() == OriginalEffectCallbackMode::Recover);
+            let call = if recover { cursor.recover_advance_into(source.borrow(input), 4096, 1 << 20, effect, reply) } else { cursor.advance_into(source.borrow(input), 4096, 1 << 20, effect, reply) };
+            let result = match call { Ok(done) => { drop(done); answer }, Err(error) => Some(Err(OriginalRetirementFailure::from(error))) };
+            let work = effect.performed_since(before).unwrap();
+            match result { Some(result) => RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work }), None => RetainedWorkPoll::Pending { work } }
+        })
+    };
+    let wrong = run(&mut cursor, &payload, true);
+    assert!(wrong.result.is_err());
+    assert_eq!(wrong.work, 0);
+    let admitted = run(&mut cursor, &payload, false);
+    assert!(admitted.result.unwrap().progress().copied_items > 0);
+    let swapped = run(&mut cursor, &other, false);
+    assert!(swapped.result.is_err());
+    assert_eq!(swapped.work, 0);
+    assert!(!cursor.advance_pending());
+    close(&mut cursor);
+    drop(run);
+    let mut source = source;
+    test_source_custody::close(&mut source);
+}
+
+
+#[test]
+fn literal_inverse_empty_cancellation_drives_paid_original_replies() {
+    use semio_framework_value::{OriginalRetirementFailure,RetainedWorkOutcome,RetainedWorkPoll};
+    use semio_framework_value::retained_clone::{OriginalEffectCallbackMode,OriginalEffectReply};
+    let mut cursor=Puzzle2dCreateNodeInverseCursor::default();
+    let (demand,_) = cursor.begin_cancellation_demand().unwrap();
+    let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+    let started=test_source_custody::driven(grant,|effect|{
+        let before=effect.performed_boundary();let mut answer=None;
+        let result=cursor.begin_cancellation_into(effect,OriginalEffectReply::borrow(&mut answer).unwrap());
+        let answer=match result{Ok(done)=>{drop(done);answer},Err(error)=>Some(Err(OriginalRetirementFailure::from(error)))};
+        let work=effect.performed_since(before).unwrap();
+        match answer{Some(result)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work}),None=>RetainedWorkPoll::Pending{work}}
+    });
+    assert!(matches!(started.result.unwrap(),RetainedCloneStep::Complete(_)));
+    for _ in 0..100_000 {
+        if cursor.terminal_is_empty(){break;}
+        assert!(!cursor.cancellation_requires_original_birth());
+        assert!(!cursor.cancellation_requires_original_control());
+        let (demand,_) = cursor.cancellation_demand(4096).unwrap();
+        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+        let turn=test_source_custody::driven(grant,|effect|{
+            let before=effect.performed_boundary();let mut answer=None;let token=OriginalEffectReply::borrow(&mut answer).unwrap();
+            let recover=effect.invocation().is_some_and(|invocation|invocation.mode()==OriginalEffectCallbackMode::Recover);
+            let result=if recover{cursor.recover_cancellation_into(4096,effect,token)}else{cursor.cancellation_into(4096,effect,token)};
+            let answer=match result{Ok(done)=>{drop(done);answer},Err(error)=>Some(Err(OriginalRetirementFailure::from(error)))};
+            let work=effect.performed_since(before).unwrap();
+            match answer{Some(result)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work}),None=>RetainedWorkPoll::Pending{work}}
+        });
+        turn.result.unwrap();
+    }
+    assert!(cursor.terminal_is_empty());
 }

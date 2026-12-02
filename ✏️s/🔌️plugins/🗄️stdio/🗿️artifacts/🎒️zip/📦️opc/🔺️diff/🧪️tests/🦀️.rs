@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_s_artifact_stdio_contract::kernel::command::{ColdDiffAlgebra, DiffAlgebra};
-use semio_s_artifact_stdio_contract::kernel::{apply_diff_cold, MutationApplyResult, MutationDiff};
+use semio_s_artifact_stdio_contract::kernel::{apply_diff_cold, ColdMutationDiff, MutationApplyResult, MutationDiff};
 
 #[derive(Clone, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[value(transparent)]

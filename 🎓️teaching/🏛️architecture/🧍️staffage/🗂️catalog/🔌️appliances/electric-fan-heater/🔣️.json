@@ -2491,24 +2491,72 @@
           "de": "Kaltstart auf beiden Stufen: Gitter und Haube heizen sich binnen einer Minute auf und die Raumluft beginnt sich zu erwärmen."
         },
         "durationS": 900,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "off",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "fan": {
+                "angleDeg": 0
+              }
+            }
+          },
+          {
+            "t": 3.9,
+            "pose": "off",
+            "ease": "smooth",
+            "bones": {
+              "fan": {
+                "angleDeg": 0
+              }
+            }
+          },
+          {
+            "t": 4.9,
+            "pose": "off",
+            "ease": "step",
+            "bones": {
+              "knob": {
+                "angleDeg": 240
+              },
+              "fan": {
+                "angleDeg": 0
+              }
+            }
           },
           {
             "t": 5,
             "pose": "heating",
-            "ease": "step"
+            "ease": "in",
+            "bones": {
+              "fan": {
+                "angleDeg": 0
+              }
+            }
+          },
+          {
+            "t": 6,
+            "pose": "heating",
+            "ease": "linear",
+            "bones": {
+              "fan": {
+                "angleDeg": 90
+              }
+            }
           },
           {
             "t": 900,
             "pose": "heating",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "fan": {
+                "angleDeg": 161010
+              }
+            }
           }
         ],
         "contacts": [
@@ -2634,29 +2682,79 @@
           "de": "Nach einer halben Stunde mit 2000 W schaltet die zweite Stufe ab, später die erste; Gitter und Haube kühlen ab."
         },
         "durationS": 1800,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "heating",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "fan": {
+                "angleDeg": 0
+              }
+            }
+          },
+          {
+            "t": 59.4,
+            "pose": "heating",
+            "ease": "linear",
+            "bones": {
+              "fan": {
+                "angleDeg": 10692
+              }
+            }
           },
           {
             "t": 60,
             "pose": "heating-low",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "fan": {
+                "angleDeg": 10800
+              }
+            }
+          },
+          {
+            "t": 599.4,
+            "pose": "heating-low",
+            "ease": "linear",
+            "bones": {
+              "fan": {
+                "angleDeg": 107892
+              }
+            }
           },
           {
             "t": 600,
             "pose": "off",
-            "ease": "step"
+            "ease": "out",
+            "bones": {
+              "fan": {
+                "angleDeg": 108000
+              }
+            }
+          },
+          {
+            "t": 601,
+            "pose": "off",
+            "ease": "step",
+            "bones": {
+              "fan": {
+                "angleDeg": 108090
+              }
+            }
           },
           {
             "t": 1800,
             "pose": "off",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "fan": {
+                "angleDeg": 108090
+              }
+            }
           }
         ],
         "contacts": [

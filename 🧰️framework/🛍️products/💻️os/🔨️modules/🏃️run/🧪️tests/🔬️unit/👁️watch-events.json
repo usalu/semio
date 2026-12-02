@@ -1,0 +1,8 @@
+[
+  {"event":{"version":1,"overflow":false,"paths":[{"path":"space.space.pack","directory":false}]},"affected":true},
+  {"event":{"version":1,"overflow":false,"paths":[{"path":"artifacts/artifacts/node-a.spr","directory":false}]},"affected":true},
+  {"event":{"version":1,"overflow":false,"paths":[{"path":"artifacts/config","directory":true}]},"affected":true},
+  {"event":{"version":1,"overflow":false,"paths":[{"path":"artifacts/unselected.pack","directory":false}]},"affected":false},
+  {"event":{"version":1,"overflow":false,"paths":[{"path":"runs/default.run.pack","directory":false},{"path":"cache/media/a.json","directory":false}]},"affected":false},
+  {"event":{"version":1,"overflow":true,"paths":[]},"affected":true}
+]

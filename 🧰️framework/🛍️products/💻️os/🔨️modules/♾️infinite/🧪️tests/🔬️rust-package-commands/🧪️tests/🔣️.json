@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "id": "checkout-local",
+      "machine": false
+    },
+    {
+      "id": "frozen-lane",
+      "machine": true
+    }
+  ]
+}

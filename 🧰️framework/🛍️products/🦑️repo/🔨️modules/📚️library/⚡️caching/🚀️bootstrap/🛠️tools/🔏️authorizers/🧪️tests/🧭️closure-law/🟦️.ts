@@ -8,11 +8,31 @@ import{closureRefusalCatalogPathV1,closureRefusalV1,closureSpecifierKindV1,closu
 import{astSitesV1}from"../../🧭️sites/🧪️tests/🔭️oracle/🟦️.ts";
 import schema from"../../🧬️schema/🔣️.json";
 import selection from"../../../../../../📦️packages/🟦️typescript/🏗️build/⌨️command/🧭️selection/🧬️schema/🔣️json/🟦️.ts";
+import{buildBackendDriverUrlV1,buildBackendIdsV1}from"../../../../../../🏗️build/🔌️backends/🟦️.ts";
 
 const posixRelative=(from:string,to:string)=>posix.relative(from,to),here=dirname(fileURLToPath(import.meta.url)),root=resolve(here,"../../../../../../../../../../.."),library="\u{1F9F0}️framework/\u{1F6CD}️products/\u{1F991}️repo/\u{1F528}️modules/\u{1F4DA}️library/",command=library+"\u{1F3D7}️build/⌨️command/";
 type Row={owner:string;count:number;roots:readonly string[]};
 const table=schema.$defs.ComputedImportSites.const as readonly Row[],kernels=Object.values(selection.properties.kernels.const as Record<string,string>).map(path=>command+path);
 const compare=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right));
+
+test("the remote overlay worker and cargo have closed source closures without test runners",async()=>{
+ for(const owner of [library+"🏗️build/🚉️land/👷️remote-worker/🟦️.ts",command+"🦀️cargo/🟦️.ts"]){
+  const source=await captureNxAuthorizerSourcesV1(root,owner,AbortSignal.timeout(120000));
+  const paths=[...nxAuthorizerCapturedBytesV1(source).keys()];
+  expect(paths).toContain(owner);
+  expect(paths.some(path=>path.includes("/🔬️test-file/⌨️command/"))).toBe(false);
+  expect(paths.some(path=>path.includes("/🔬️test-file/🧪️vitest/"))).toBe(false);
+ }
+},150000);
+
+test("the sealed conformance command captures every registered driver",async()=>{
+ const owner=library+"🏗️build/📐️conformance/⌨️command/🟦️.ts";
+ const source=await captureNxAuthorizerSourcesV1(root,owner,new AbortController().signal,{installed:true});
+ const imports=nxAuthorizerCapturedImportsV1(root,source).get(owner);
+ const drivers=buildBackendIdsV1().map(id=>posixRelative(root.replaceAll("\\","/"),fileURLToPath(buildBackendDriverUrlV1(id)).replaceAll("\\","/"))).sort(compare);
+ expect(drivers.length).toBeGreaterThan(0);
+ for(const path of drivers)expect(imports?.[closureTargetSchemesV1.root+path],path).toBe(path);
+},120000);
 
 /** 📦️ Locates the installed manifest of one package through the module system of the checkout, so isolated and hoisted installs both answer. */
 function installedManifestV1(name:string):string{

@@ -466,7 +466,7 @@ message En1998FoundationPatch {
   optional double pile_moment_rd_nm = 29;
   optional double base_friction_angle_deg = 30;
   optional double base_pore_pressure_pa = 31;
-  optional string pile_axial_load_n = 32;
+  optional double pile_axial_load_n = 32;
 }
 message En1998RetainingWallDelta {
   repeated En1998RetainingWallRemoval removed = 1;
@@ -693,11 +693,11 @@ message En1998PierPatch {
   optional double modulus_mpa = 6;
   optional double moment_rd_nm = 7;
   optional double shear_rd_n = 8;
-  optional string reinforcement_ratio = 9;
-  optional string cover_m = 10;
-  optional string concrete_fck_mpa = 11;
-  optional string steel_fyk_mpa = 12;
-  optional string axial_load_n = 13;
+  optional double reinforcement_ratio = 9;
+  optional double cover_m = 10;
+  optional double concrete_fck_mpa = 11;
+  optional double steel_fyk_mpa = 12;
+  optional double axial_load_n = 13;
   optional string stiffness_basis = 14;
 }
 message En1998BearingDelta {

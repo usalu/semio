@@ -7,11 +7,28 @@ use super::UiDirtyScope;
 use std::collections::{BTreeMap, BTreeSet};
 use semio_ui_wgpu_light::tree_window::{served_requests, TreeWindowRequest, TreeWindowServedMemory};
 
+/// 🚚️ Advertises the native scene page receiver only for its projected mounted window body.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn advertise_native_scene_resources(view: &mut semio_framework::ViewModel, window: &str, body: &str) -> bool {
+    use ui_contract::window_resource::{WindowResource, WINDOW_RESOURCE_SCENE_SUPPORT_KEY};
+    if view.window_id.as_deref() != Some(window) || window.is_empty() || body.is_empty() || view.tree_windows.len() > semio_framework::VIEW_CONTEXT_TREE_WINDOWS { return false; }
+    view.tree_windows.retain(|row| row.node_key != WINDOW_RESOURCE_SCENE_SUPPORT_KEY);
+    if view.tree_windows.len() == semio_framework::VIEW_CONTEXT_TREE_WINDOWS {
+        let removable = view.tree_windows.iter().rposition(|row| row.body_key != body && WindowResource::parse_request_key(&row.node_key).is_none())
+            .or_else(|| view.tree_windows.iter().rposition(|row| WindowResource::parse_request_key(&row.node_key).is_none()));
+        let Some(index) = removable else { return false };
+        view.tree_windows.remove(index);
+    }
+    view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: body.to_owned(), node_key: WINDOW_RESOURCE_SCENE_SUPPORT_KEY.to_owned(), open: None, offset: 0, rows: 0 });
+    true
+}
+
 /// 🪟️ One body's host-owned tree state, keyed by window path (`TreeWindowBodyState`).
 #[derive(Clone, Debug, Default)]
 pub struct TreeWindowBodyState {
     pub open: BTreeMap<String, bool>,
     pub form_pages: BTreeMap<String, u32>,
+    resource_pages: BTreeMap<String, BTreeMap<String, u32>>,
     pub windows: BTreeMap<String, (u32, u32)>,
     pub measured: BTreeSet<String>,
 }
@@ -44,6 +61,41 @@ pub fn tree_window_sendable_identifier(identifier: &str) -> bool {
 }
 
 impl TreeWindowScheduler {
+    /// 📮️ Schedules one exact resource address within its mounted window's body.
+    pub fn set_window_resource_page(&mut self, body: &str, window: &str, key: &str, page: u32) {
+        if ![body, window, key].into_iter().all(tree_window_sendable_identifier) {
+            return;
+        }
+        let state = self.bodies.entry(body.to_owned()).or_default();
+        let changed = if page == 0 {
+            let Some(pages) = state.resource_pages.get_mut(window) else { return };
+            let removed = pages.remove(key).is_some();
+            if pages.is_empty() {
+                state.resource_pages.remove(window);
+            }
+            removed
+        } else {
+            let pages = state.resource_pages.entry(window.to_owned()).or_default();
+            pages.insert(key.to_owned(), page) != Some(page)
+        };
+        if changed {
+            self.pending.insert(body.to_owned());
+            self.open_now = true;
+        }
+    }
+
+    /// 🧹️ Retires resource requests for windows that left the live dock roster.
+    pub fn retain_resource_windows(&mut self, live: impl Fn(&str) -> bool) {
+        for (body, state) in &mut self.bodies {
+            let before = state.resource_pages.len();
+            state.resource_pages.retain(|window, _| live(window));
+            if state.resource_pages.len() != before {
+                self.pending.insert(body.clone());
+                self.open_now = true;
+            }
+        }
+    }
+
     /// 📄️ Stores one explicit page for its live window independently of scroll measurements.
     pub fn set_form_page(&mut self, body: &str, window_id: &str, page: u32) {
         if !tree_window_sendable_identifier(body) || !tree_window_sendable_identifier(window_id) {
@@ -156,6 +208,7 @@ impl TreeWindowScheduler {
         let mut flattened = Vec::new();
         let mut pages = Vec::new();
         for (body, state) in &self.bodies {
+            pages.extend(state.resource_pages.values().flat_map(|resources| resources.iter().map(|(key, page)| semio_framework::TreeWindowRequest { body_key: body.clone(), node_key: key.clone(), open: None, offset: *page, rows: 1 })));
             pages.extend(state.form_pages.iter().map(|(window_id, page)| semio_framework::TreeWindowRequest { body_key: body.clone(), node_key: window_id.clone(), open: None, offset: *page, rows: 1 }));
             let keys: BTreeSet<&String> = state.open.keys().chain(state.windows.keys()).collect();
             for key in keys {

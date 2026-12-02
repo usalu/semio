@@ -1,0 +1,9 @@
+{
+  "initialUtility": "select",
+  "allowsActionsWhileActive": {
+    "select": true,
+    "cut": false,
+    "drill": false,
+    "attach": false
+  }
+}

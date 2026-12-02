@@ -61,7 +61,9 @@ export function UIDialog<Arg extends ActionArgDef>({ dialog, seedArgs, notice, c
   const { terminology } = useUiTerminology();
   const locale = requireShellLocale(shellScope?.i18n.resolvedLanguage ?? uiI18n.resolvedLanguage);
   const text = (value: unknown) => resolveUiLocalizedText(value, terminology, locale);
-  const body = text(dialog.body);
+  const title = text(dialog.title);
+  const description = text(dialog.body).trim();
+  const body = description === title.trim() ? "" : description;
   const labelPrefix = React.useId();
   const contentRef = React.useRef<HTMLDivElement | null>(null);
   const bindings = useUiKeybindingsByControlId();
@@ -119,7 +121,7 @@ export function UIDialog<Arg extends ActionArgDef>({ dialog, seedArgs, notice, c
         if (keyboard?.target instanceof Node && contentRef.current?.contains(keyboard.target) && chords.submit?.some(chord => keyboardEventMatchesOwnedHotkey(keyboard, chord))) submit();
       }} className={cn(GLASS_OVERLAY_BOX_CLASS, "block z-dialog gap-0 p-0 sm:max-w-sm")}>
         <div data-slot="ui-dialog-text" className="flex flex-col gap-single p-double">
-          <DialogTitle className="text-sm font-medium">{text(dialog.title)}</DialogTitle>
+          <DialogTitle className="text-sm font-medium">{title}</DialogTitle>
           {body && <DialogDescription className="text-xs text-muted-foreground">{body}</DialogDescription>}
           {notice}
         </div>
@@ -133,16 +135,16 @@ export function UIDialog<Arg extends ActionArgDef>({ dialog, seedArgs, notice, c
             ))}
           </SharedBorderRow>
         )}
-        <SharedBorderRow data-slot="ui-dialog-footer" edges={["top"]}>
-          <Button id="ui.dialog.cancel" variant="ghost" className="min-w-0 flex-1" icon="x" text={dialog.cancelLabel ? text(dialog.cancelLabel) : cancelLabel} onClick={onCancel} />
+        <SharedBorderRow data-slot="ui-dialog-footer" wrap edges={["top"]}>
+          <Button id="ui.dialog.cancel" variant="ghost" className="min-w-0 flex-auto" icon="x" text={dialog.cancelLabel ? text(dialog.cancelLabel) : cancelLabel} onClick={onCancel} />
           {choices.map((choice) => {
             const chrome = dialogChoiceChrome(choice);
-            return <SharedBorderRow key={choice.id} data-dialog-choice-group={choice.id} orientation="vertical" className="min-w-0 flex-1">
+            return <SharedBorderRow key={choice.id} data-dialog-choice-group={choice.id} orientation="vertical" className="min-w-0 flex-auto">
               <Button id={`ui.dialog.choice.${choice.id}`} variant={chrome.variant} className={cn("min-w-0 flex-1", chrome.className)} icon={choice.destructive ? "triangle-alert" : "arrow-right"} text={text(choice.label)} data-dialog-choice={choice.id} data-tone={choice.tone ?? "neutral"} data-destructive={choice.destructive ? "true" : undefined} aria-describedby={choice.description == null ? undefined : choiceDescriptionId(choice)} disabled={!choiceEnabled(choice)} onClick={() => { if (choiceEnabled(choice)) onChoose(choice, dialogChoiceArgs(choice, dialog.args, effective)); }} />
               {choice.description != null && <SharedBorderRowCell id={choiceDescriptionId(choice)} data-dialog-choice-description={choice.id} className="max-w-full text-xs text-muted-foreground">{text(choice.description)}</SharedBorderRowCell>}
             </SharedBorderRow>;
           })}
-          <Button id="ui.dialog.submit" className="min-w-0 flex-1" icon="check" text={text(dialog.submitLabel)} disabled={!canSubmit} onClick={submit} />
+          <Button id="ui.dialog.submit" className="min-w-0 flex-auto" icon="check" text={text(dialog.submitLabel)} disabled={!canSubmit} onClick={submit} />
         </SharedBorderRow>
       </DialogContent>
       </DialogPortal>

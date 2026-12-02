@@ -100,10 +100,22 @@ fn terminal_close_state(complete: bool, faulted: bool, blocked: bool,cx:&mut sem
         cell: std::sync::Mutex::new(std::mem::ManuallyDrop::new(None)), pump: std::sync::Mutex::new(pump),
         status: AtomicU8::new(RuntimeCloseStatus::Queued.repr()), deadline_resume: AtomicU8::new(u8::MAX), deadline_elapsed_us: AtomicU64::new(0), stalled_steps: AtomicU8::new(0),
         stall_since_us: AtomicU64::new(0), stall_credit_spent_us: AtomicU64::new(0),
-        last_callback_elapsed_us: AtomicU64::new(0),
+        last_callback_elapsed_us: AtomicU64::new(0), last_reading: std::sync::Mutex::new(String::new()),
         last_fault: std::sync::Mutex::new([0; 256]), last_fault_origin: AtomicU8::new(0), physical_close_calls: AtomicU64::new(0),
         callback_phase_started_us: AtomicU64::new(0), callback_phase_us: std::array::from_fn(|_| AtomicU64::new(0)),
     })
+}
+
+#[test]
+fn close_stall_diagnostic_identifies_an_absent_original_owner() {
+    let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().unwrap();
+    let mut context=caller.context();
+    let state=terminal_close_state(true,false,false,&mut context);
+    assert_eq!(state.close_owner_diagnostic(), "original owner absent");
+    drop(state);
+    let fuel=context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).unwrap();
 }
 
 #[test]

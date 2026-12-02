@@ -1,0 +1,234 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/restore-shared-formula/schema.json",
+  "title": "RestoreSharedFormula",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "followers",
+    "members"
+  ],
+  "oneOf": [
+    {
+      "required": [
+        "setAnchor"
+      ]
+    },
+    {
+      "required": [
+        "insertAnchor"
+      ]
+    }
+  ],
+  "properties": {
+    "mutation": {
+      "const": "restoreSharedFormula"
+    },
+    "setAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "value",
+        "node"
+      ],
+      "properties": {
+        "address": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-address.json",
+          "x-semio-ui": {
+            "label": {
+              "en": "Cell",
+              "de": "Zelle"
+            },
+            "description": {
+              "en": "Worksheet and reference (for example B7) of the cell.",
+              "de": "Arbeitsblatt und Bezug (zum Beispiel B7) der Zelle."
+            },
+            "group": "target",
+            "order": 10,
+            "widget": "hidden"
+          }
+        },
+        "value": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Cell value",
+              "de": "Zellwert"
+            },
+            "description": {
+              "en": "Typed content of the cell: number, shared string, inline string, boolean, error, formula or empty.",
+              "de": "Typisierter Inhalt der Zelle: Zahl, gemeinsame Zeichenfolge, Inline-Zeichenfolge, Wahrheitswert, Fehler, Formel oder leer."
+            },
+            "group": "value",
+            "order": 20
+          }
+        },
+        "node": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Verbatim element",
+              "de": "Unveränderter Knoten"
+            },
+            "description": {
+              "en": "The cell element written verbatim instead of one rebuilt from the value; carried when the value cannot express every attribute or child.",
+              "de": "Das Zellelement, das unverändert geschrieben wird statt eines aus dem Wert aufgebauten; wird mitgeführt, wenn der Wert nicht jedes Attribut oder Kind ausdrücken kann."
+            },
+            "group": "value",
+            "order": 40
+          }
+        }
+      }
+    },
+    "insertAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "value",
+        "node"
+      ],
+      "properties": {
+        "address": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json",
+          "x-semio-ui": {
+            "label": {
+              "en": "Cell",
+              "de": "Zelle"
+            },
+            "description": {
+              "en": "Worksheet and reference of the vacant cell that is filled.",
+              "de": "Arbeitsblatt und Bezug der leeren Zelle, die gefüllt wird."
+            },
+            "group": "target",
+            "order": 10
+          }
+        },
+        "value": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Cell value",
+              "de": "Zellwert"
+            },
+            "description": {
+              "en": "Typed content of the cell: number, shared string, inline string, boolean, error, formula or empty.",
+              "de": "Typisierter Inhalt der Zelle: Zahl, gemeinsame Zeichenfolge, Inline-Zeichenfolge, Wahrheitswert, Fehler, Formel oder leer."
+            },
+            "group": "value",
+            "order": 20
+          }
+        },
+        "node": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Verbatim element",
+              "de": "Unveränderter Knoten"
+            },
+            "description": {
+              "en": "The cell element inserted verbatim instead of one built from the value.",
+              "de": "Das Zellelement, das unverändert eingefügt wird statt eines aus dem Wert aufgebauten."
+            },
+            "group": "value",
+            "order": 40
+          }
+        }
+      }
+    },
+    "followers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address",
+          "value",
+          "node"
+        ],
+        "properties": {
+          "address": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-address.json",
+            "x-semio-ui": {
+              "label": {
+                "en": "Cell",
+                "de": "Zelle"
+              },
+              "description": {
+                "en": "Worksheet and reference (for example B7) of the cell.",
+                "de": "Arbeitsblatt und Bezug (zum Beispiel B7) der Zelle."
+              },
+              "group": "target",
+              "order": 10,
+              "widget": "hidden"
+            }
+          },
+          "value": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue",
+            "x-semio-ui": {
+              "role": "value",
+              "label": {
+                "en": "Cell value",
+                "de": "Zellwert"
+              },
+              "description": {
+                "en": "Typed content of the cell: number, shared string, inline string, boolean, error, formula or empty.",
+                "de": "Typisierter Inhalt der Zelle: Zahl, gemeinsame Zeichenfolge, Inline-Zeichenfolge, Wahrheitswert, Fehler, Formel oder leer."
+              },
+              "group": "value",
+              "order": 20
+            }
+          },
+          "node": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode",
+            "x-semio-ui": {
+              "role": "value",
+              "label": {
+                "en": "Verbatim element",
+                "de": "Unveränderter Knoten"
+              },
+              "description": {
+                "en": "The cell element written verbatim instead of one rebuilt from the value; carried when the value cannot express every attribute or child.",
+                "de": "Das Zellelement, das unverändert geschrieben wird statt eines aus dem Wert aufgebauten; wird mitgeführt, wenn der Wert nicht jedes Attribut oder Kind ausdrücken kann."
+              },
+              "group": "value",
+              "order": 40
+            }
+          }
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "column"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16383
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+[
+  { "name": "render job wakes once", "jobs": 1, "wakes": 1 },
+  { "name": "render without a job stays idle", "jobs": 0, "wakes": 0 }
+]

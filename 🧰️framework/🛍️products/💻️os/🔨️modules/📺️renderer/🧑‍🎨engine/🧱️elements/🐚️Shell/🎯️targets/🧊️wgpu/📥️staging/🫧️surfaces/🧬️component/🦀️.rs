@@ -56,15 +56,74 @@ pub struct DeferredHostEffects {
     pub effects: Vec<semio_framework::kernel::Effect>,
 }
 
+/// 🪪️ A host document load's original operation and owning app instance.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DocumentLoadOperation {
+    pub plugin: String,
+    pub instance: u32,
+    pub operation: u64,
+    pub generation: u64,
+}
+
+/// 🛑️ Bounded pending cancels and confirmed document-load outcomes.
+#[derive(Default)]
+pub struct DocumentLoadOperations {
+    pub owner: Option<(String, u32)>,
+    pub active: Vec<(DocumentLoadOperation, std::sync::Arc<std::sync::atomic::AtomicBool>)>,
+    pub committed: VecDeque<DocumentLoadOperation>,
+}
+
+impl DocumentLoadOperations {
+    /// 🛑️ Discards the exact cancelled load carried by its cancellation response.
+    pub fn discard_cancelled_handoff(&self, operation: &DocumentLoadOperation, effects: &mut Vec<semio_framework::kernel::Effect>) {
+        if self.owner.as_ref().is_none_or(|(plugin, instance)| plugin != &operation.plugin || *instance != operation.instance) { return; }
+        let id = operation.operation.to_string();
+        let generation = operation.generation.to_string();
+        effects.retain(|effect| !matches!(effect, semio_framework::kernel::Effect::LoadOperationDocument { origin, .. } if origin.receiver == operation.instance && origin.operation == id && origin.generation == generation));
+    }
+
+    /// 🧹️ Retires receipts and requests when the active instance changes.
+    pub fn bind(&mut self, owner: Option<(String, u32)>) {
+        if self.owner == owner { return; }
+        for (_, cancel) in &self.active { cancel.store(true, std::sync::atomic::Ordering::Release); }
+        self.active.clear();
+        self.committed.clear();
+        self.owner = owner;
+    }
+
+    /// 📥️ Reserves an exact operation cancellation or its running load.
+    pub fn reserve(&mut self, operation: DocumentLoadOperation) -> Result<std::sync::Arc<std::sync::atomic::AtomicBool>, &'static str> {
+        if self.owner.as_ref().is_none_or(|(plugin, instance)| plugin != &operation.plugin || *instance != operation.instance) { return Err("wgpu-document-load.owner"); }
+        if let Some((_, cancel)) = self.active.iter().find(|(key, _)| *key == operation) { return Ok(cancel.clone()); }
+        if self.active.len() >= 64 { return Err("wgpu-document-load.capacity"); }
+        let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        self.active.push((operation, cancel.clone()));
+        Ok(cancel)
+    }
+
+    /// 🏁️ Retires one load and records only a confirmed successful result.
+    pub fn finish(&mut self, operation: &DocumentLoadOperation, committed: bool) -> bool {
+        let Some(index) = self.active.iter().position(|(key, _)| key == operation) else { return false; };
+        let cancelled = self.active.remove(index).1.load(std::sync::atomic::Ordering::Acquire);
+        if committed {
+            if self.committed.len() == 64 { self.committed.pop_front(); }
+            self.committed.push_back(operation.clone());
+        }
+        cancelled
+    }
+}
+
 /// 📥️ Holds the unprocessed effects until this exact document load completes.
 pub enum DeferredDocumentLoad {
     Queued {
         pack: Vec<u8>,
         spr: Vec<u8>,
+        origin: Option<semio_framework::kernel::HostEffectOrigin>,
         following: DeferredHostEffects,
     },
     Loading {
         completion: std::sync::mpsc::Receiver<Result<(), semio_renderer_wgpu_program_bridge::ProgramFault>>,
+        operation: Option<DocumentLoadOperation>,
         following: DeferredHostEffects,
     },
 }
@@ -76,6 +135,7 @@ pub struct SettleState {
     pub deferred_actions: Vec<ActionDescriptor>,
     pub deferred_document_load: Option<DeferredDocumentLoad>,
     pub held_host_effects: VecDeque<DeferredHostEffects>,
+    pub document_load_operations: DocumentLoadOperations,
     /// 🖐️ Touch gestures the frame recognised on its own clock (a held finger reached its long-press deadline): offered to the plugin and answered on the settle lane, because the frame build cannot await.
     pub touch_gestures: Vec<(semio_framework::ShellTouchGesture, f32, f32)>,
     /// 🌪️ Held fingers of a world surface that reached the vortex-suggestions hold (React's `createLongPressV1`): answered on the settle lane.

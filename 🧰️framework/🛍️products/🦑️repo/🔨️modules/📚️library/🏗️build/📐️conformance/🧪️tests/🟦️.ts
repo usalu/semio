@@ -133,6 +133,12 @@ test("the evidence a scenario cites exists in the incremental, parity, concurren
 
 const edges={"app:build":["core:build","util:build"],"app:test":["app:build"]};
 const observation=(overrides:Record<string,unknown>={})=>({run:{exitCode:0,milliseconds:1},markers:[marker("start","core:build",1),marker("end","core:build",2),marker("start","app:build",3),marker("end","app:build",4)],before:{"core/out/core.txt":"aa"},after:{"core/out/core.txt":"bb","app/out/app.txt":"cc"},expected:{"core/out/core.txt":"bb","app/out/app.txt":"cc"},...overrides});
+test("the judge preserves a bounded backend diagnostic for an unexpected exit",()=>{
+ const output="old output\n"+" ".repeat(schema.definitions.Policy.const.maximumFailureOutputCharacters)+"\u001b[31mERROR: workspace stopped\u001b[0m\r\n";
+ const run={exitCode:36,milliseconds:1,output};
+ expect(conformanceEvaluateRunV1({exit:"zero"},observation({run}),edges).failures).toEqual(["exit code 36, expected 0 (ERROR: workspace stopped)"]);
+ expect(conformanceEvaluateRunV1({exit:"nonzero"},observation({run}),edges).failures).toEqual([]);
+});
 test("the judge accepts what meets an expectation and names each way it is missed, identically in TypeScript and in the oracle",()=>{
  const cases:{name:string;expect:any;observation:any;failures:string[]}[]=[
   {name:"all met",expect:{exit:"zero",executed:["core:build","app:build"],ordered:true,outputs:[{task:"core:build",path:"core/out/core.txt",state:"changed"},{task:"app:build",path:"app/out/app.txt",state:"expected"}],maxConcurrent:1},observation:observation(),failures:[]},
@@ -211,6 +217,11 @@ test("the in-house engine satisfies every scenario and its report validates",asy
  expect(define("Report")(report)).toBe(true);
  expect(validateJsonSchemaSubset(schema.definitions.Report,report,schema)).toEqual([]);
 },300000);
+
+test("isolated semio conformance workspaces observe source edits under an ignored parent",async()=>{
+ const report=await runConformanceV1(set,["semio"],["invalidation","early-cutoff"],host(join(scratchRoot,"ignored-parent")));
+ expect(report.rows.map(row=>[row.scenario,row.verdict,row.failures])).toEqual([["invalidation","pass",[]],["early-cutoff","pass",[]]]);
+},120000);
 
 const broken=(name:string,wrap:(session:ConformanceSessionV1,input:Parameters<ConformanceDriverV1["prepare"]>[0])=>ConformanceSessionV1):ConformanceDriverV1=>({id:"semio",async prepare(input){return wrap(await semioDriver.prepare(input),input);}});
 const judged=async(name:string,driver:ConformanceDriverV1,only:string[])=>{

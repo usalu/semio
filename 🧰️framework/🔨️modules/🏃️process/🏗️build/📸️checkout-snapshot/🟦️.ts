@@ -68,10 +68,11 @@ export const checkoutSnapshotIdV1=(digest:string):string=>digest.slice(0,protoco
 /** 🗂️ The directory below which snapshots of `workspace` live: `<machine state>/s`, so a short root that the replica never copies. */
 export function checkoutSnapshotBaseV1(workspace:string,state?:string):string{return join(state??machinePathV1(resolve(workspace),".cache"),protocol.directory);}
 
-async function hashFileV1(path:string,bytes:number):Promise<string>{
- if(bytes<=protocol.hashInMemoryBytes)return sha256Of(await readFile(path));
+async function hashFileV1(path:string,bytes:number,signal?:AbortSignal):Promise<string>{
+ signal?.throwIfAborted();
+ if(bytes<=protocol.hashInMemoryBytes)return sha256Of(await readFile(path,signal?{signal}:undefined));
  const hash=createHash("sha256");
- for await(const chunk of createReadStream(path))hash.update(chunk);
+ for await(const chunk of createReadStream(path,signal?{signal}:undefined)){signal?.throwIfAborted();hash.update(chunk);}
  return hash.digest("hex");
 }
 
@@ -240,19 +241,24 @@ export async function checkoutSnapshotProvesV1(root:string,sources:Iterable<read
 }
 
 /** 🔬️ Hashes the files on disk again and compares them with the digest the snapshot was captured with: `changed` names every recorded file whose bytes differ or that is gone, `extra` every file that was added since (a build output is not a source change). */
-export async function verifyCheckoutSnapshotV1(root:string):Promise<Readonly<{ok:boolean;digest:string;changed:readonly string[];extra:readonly string[]}>>{
- const receipt=JSON.parse(await readFile(join(root,protocol.receiptName),"utf8")) as {digest:string},rows=await readCheckoutSnapshotRowsV1(root),changed:string[]=[],extra:string[]=[],seen=new Set<string>();
+export async function verifyCheckoutSnapshotV1(root:string,options:Readonly<{signal?:AbortSignal;strictLinks?:boolean;onProgress?:(files:number)=>void|Promise<void>}>={}):Promise<Readonly<{ok:boolean;digest:string;changed:readonly string[];extra:readonly string[]}>>{
+ options.signal?.throwIfAborted();
+ const receipt=JSON.parse(await readFile(join(root,protocol.receiptName),"utf8")) as {digest:string},rows=await readCheckoutSnapshotRowsV1(root),changed:string[]=[],extra:string[]=[],seen=new Set<string>(),links=new Map<string,string>(),seenLinks=new Set<string>();
+ if(options.strictLinks)for(const line of (await readFile(join(root,protocol.rowsName),"utf8")).split("\n")){const parts=line.split("\t");if(parts[0]!=="l")continue;if(parts.length!==3||!parts[1]||links.has(parts[1]))throw Error("Unambiguous checkout link rows required");links.set(parts[1],parts[2]!);}
  const walk=async(directory:string):Promise<void>=>{
+  options.signal?.throwIfAborted();
   for(const entry of await readdir(directory,{withFileTypes:true})){
+   options.signal?.throwIfAborted();
    const path=join(directory,entry.name),name=posix(relative(root,path));
    if(name===protocol.receiptName||name===protocol.rowsName)continue;
    if(entry.isDirectory())await walk(path);
-   else if(entry.isSymbolicLink())continue;
-   else{seen.add(name);const held=rows.get(name);if(held===undefined)extra.push(name);else if(held!==await hashFileV1(path,(await lstat(path)).size))changed.push(name);}
+   else if(entry.isSymbolicLink()){if(options.strictLinks){seenLinks.add(name);const target=links.get(name);if(target===undefined)extra.push(name);else if(await readlink(path)!==target)changed.push(name);}continue;}
+   else{seen.add(name);const held=rows.get(name);if(held===undefined)extra.push(name);else if(held!==await hashFileV1(path,(await lstat(path)).size,options.signal))changed.push(name);if(options.onProgress)await options.onProgress(seen.size);options.signal?.throwIfAborted();}
   }
  };
  await walk(root);
- for(const name of rows.keys())if(!seen.has(name))changed.push(name);
+ for(const name of rows.keys()){options.signal?.throwIfAborted();if(!seen.has(name))changed.push(name);}
+ if(options.strictLinks)for(const name of links.keys()){options.signal?.throwIfAborted();if(!seenLinks.has(name))changed.push(name);}
  const recorded=sha256Of(await readFile(join(root,protocol.rowsName)));
  return Object.freeze({ok:recorded===receipt.digest&&changed.length===0,digest:recorded,changed:Object.freeze(changed.sort()),extra:Object.freeze(extra.sort())});
 }

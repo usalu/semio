@@ -1,3 +1,4 @@
+import { activationReceiptDeltaV1 } from "../🔖️receipt/🟦️.ts";
 /** 🚀️ The runtime of the plugin activation Vite plugin: receipt observation, freshness reporting and lazy plugin materialization. The plugin shell loads it at server-configure time so the shell stays config-shaped. */
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { receiveScriptProcessInvocation, withHandledScriptInvocationSignalV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -8,8 +9,12 @@ import { dirname, join, relative } from "node:path";
 import { DEV_STREAM_ROUTES } from "@semio-tech/framework-os";
 import type { PluginSourceEvent } from "@semio-tech/framework";
 import { MODULE_BRIDGE_FILE } from "@semio-tech/plugin-registry/deployment";
-import { resolveBootSourceContentHashes, SOURCE_FRESHNESS_COMPONENT_CONCURRENCY, mapBoundedV1, stagedModuleMtime, writeStagedSourceFreshness } from "@semio-tech/framework-plugin/build/freshness";
+import { readStagedSourceContentHash, resolveBootSourceContentHashes, SOURCE_FRESHNESS_COMPONENT_CONCURRENCY, mapBoundedV1, stagedModuleMtime, writeStagedSourceFreshness } from "@semio-tech/framework-plugin/build/freshness";
 import { ACTIVATION_RECEIPT_FILE, activationSourceFreshnessDirectory, activationSourceFreshnessKey, nextActivationReceipt, observeActivationReceipts, publishActivationReceipt, readActivationReceipt, stagedModuleReportLines, stagedModuleVerdict, type ActivationReceipt, type StagedModuleFacts } from "../../../♻️activation/🟦️.ts";
+import { stagedComponentFacts } from "../../../♻️activation/🔍️freshness/🟦️.ts";
+import { readRequiredCatalogProjectionV1 } from "../../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
+import { runtimeComponentClosure } from "@semio-tech/repo-lib/inventory/tooling";
+import { preparedComponentVerdict } from "../../../♻️activation/🟦️.ts";
 import { activationComponentDigestV1 } from "../../../♻️activation/🔖️identity/🟦️.ts";
 import { STREAM_MUX_BOUNDS_V1, type StreamMuxJobV1, type StreamMuxJsonV1 } from "@semio-tech/framework/io/stream-mux";
 import { REPO_ROOT } from "../../🧭️repo-root/🟦️.ts";
@@ -72,6 +77,9 @@ export function activateServer(server: ActivationServer, options: ActivationVite
   let dispose = (): void => {};
   const mux = devStreamMuxServer(server.httpServer);
   let previous: ActivationReceipt | undefined;
+  const owned = new Map<string, string>();
+  const identity = (row: ActivationReceipt["plugins"][number]): string => JSON.stringify([row.artifactSha256, row.sourceContentSha256, row.rebuiltAt]);
+  const markOwned = (receipt: ActivationReceipt, id: string): void => { if (options.prefetchMissingComponents !== false) return; const row = receipt.plugins.find(item => item.pluginId === id); if (row) owned.set(id, identity(row)); };
   const send = (event: PluginSourceEvent): void => mux.publish(DEV_STREAM_ROUTES.pluginModules, "", event as unknown as StreamMuxJsonV1);
   let freshness: AbortController | null = null;
   const observer = observeActivationReceipts(options.receiptDirectory, (receipt) => {
@@ -86,9 +94,12 @@ export function activateServer(server: ActivationServer, options: ActivationVite
         if (!pass.signal.aborted) console.warn(`[stale] freshness check unavailable: ${String(error)}`);
       });
       if (previous) {
-        if (previous.plugins.map((row) => row.pluginId).join() !== receipt.plugins.map((row) => row.pluginId).join()) server.ws?.send({ type: "full-reload" });
-        const prior = new Map(previous.plugins.map((row) => [row.pluginId, row.artifactSha256]));
-        for (const row of receipt.plugins) if (prior.get(row.pluginId) !== row.artifactSha256) send({ kind: "built", pluginId: row.pluginId, rebuiltAt: row.rebuiltAt });
+        const delta = activationReceiptDeltaV1(previous.plugins.map(row => [row.pluginId, identity(row)]), receipt.plugins.map(row => [row.pluginId, identity(row)]), owned);
+        if (delta.reload) server.ws?.send({ type: "full-reload" });
+        for (const row of receipt.plugins) {
+          if (delta.built.includes(row.pluginId)) send({ kind: "built", pluginId: row.pluginId, rebuiltAt: row.rebuiltAt });
+          if (owned.get(row.pluginId) === identity(row)) owned.delete(row.pluginId);
+        }
       }
       previous = receipt;
     };
@@ -131,7 +142,7 @@ export function activateServer(server: ActivationServer, options: ActivationVite
     if (options.instance) {
       const { stageServeInstanceComponentV1 } = await import("../../../♻️activation/🪪️instance/🟦️.ts");
       const sourceContentSha256 = await writeStagedSourceFreshness(activationSourceFreshnessDirectory(dirname(options.receiptDirectory), pluginId), component.sourceRoot, signal);
-      await stageServeInstanceComponentV1(options.instance, { sourceModuleRoot: options.instance.sourceModuleRoot, pluginId, directoryName: component.directoryName, sourceContentSha256, signal });
+      await stageServeInstanceComponentV1(options.instance, { sourceModuleRoot: options.instance.sourceModuleRoot, pluginId, directoryName: component.directoryName, sourceContentSha256, signal, beforePublish: receipt => markOwned(receipt, pluginId) });
       return;
     }
     const moduleDirectory = join(options.moduleRoot, component.directoryName);
@@ -146,8 +157,30 @@ export function activateServer(server: ActivationServer, options: ActivationVite
     const variant = previous?.variant ?? process.env.SEMIO_PLUGIN ?? "s";
     const receiptProfile = previous?.profile ?? profile;
     const receipt = nextActivationReceipt(variant, receiptProfile, completed, previous);
+    markOwned(receipt, pluginId);
     publishActivationReceipt(options.receiptDirectory, receipt);
   };
+
+  const closureFor = (pluginId: string): readonly string[] => {
+    const projection = readRequiredCatalogProjectionV1();
+    const closure = runtimeComponentClosure(projection.entries, [{ id: pluginId, appScoped: true }]);
+    if (!closure.length || closure.some((id) => !options.components.some((row) => row.pluginId === id && row.directoryName === projection.entries.find((entry) => entry.pluginId === id)?.directoryName))) throw new Error(`Incomplete activation closure for ${pluginId}`);
+    return closure;
+  };
+  const prepared = (root: string, id: string): boolean => preparedComponentVerdict(stagedComponentFacts(root, id, options.replaySourceRoot), {}).kind === "prepared";
+  const served = async (id: string): Promise<boolean> => {
+    const component = options.components.find((row) => row.pluginId === id)!;
+    if (!prepared(options.moduleRoot, id) || !existsSync(join(options.receiptDirectory, ACTIVATION_RECEIPT_FILE))) return false;
+    const receipt = readActivationReceipt(options.receiptDirectory);
+    if (options.instance && (receipt.variant !== options.instance.variant || receipt.profile !== options.instance.profile)) return false;
+    const row = receipt.plugins.find((item) => item.pluginId === id);
+    if (!row?.sourceContentSha256) return false;
+    const freshnessDirectory = activationSourceFreshnessDirectory(dirname(options.receiptDirectory), id);
+    if (readStagedSourceContentHash(freshnessDirectory) !== row.sourceContentSha256) return false;
+    const hashes = await resolveBootSourceContentHashes({ sourceRoot: component.sourceRoot, moduleDirectory: freshnessDirectory, receiptSourceContentSha256: row.sourceContentSha256 });
+    return hashes.sourceContentSha256 === row.sourceContentSha256 && await activationComponentDigestV1(join(options.moduleRoot, component.directoryName)) === row.artifactSha256;
+  };
+  const ready = async (pluginId: string): Promise<boolean> => (await Promise.all(closureFor(pluginId).map(served))).every(Boolean);
 
   const leaseMaterialization = (pluginId: string, line?: (text: string) => void): { readonly done: Promise<void>; release(): void } => {
     let job = jobs.get(pluginId);
@@ -165,12 +198,22 @@ export function activateServer(server: ActivationServer, options: ActivationVite
         const result=await withHandledScriptInvocationSignalV1(original,controller.signal,async child=>{
           try{
             const control=scriptCompilerAdmissionControlV1(child,"vite:lazy-activate:"+pluginId,0);
-            await buildComponentClosureV1(REPO_ROOT,new Set([component.pluginId]),{facet:"browser",invocation:child,control,network:repositoryCargoNetworkV1(child,REPO_ROOT),log:text=>{const trimmed=text.trim();if(trimmed)for(const listener of listeners)listener(trimmed.slice(0,STREAM_MUX_BOUNDS_V1.maxDetailLength));}});
+            const closure = closureFor(pluginId);
+            const sourceRoot = options.instance?.sourceModuleRoot ?? options.moduleRoot;
+            const missing = new Set(closure.filter((id) => !prepared(sourceRoot, id)));
+            const servedRows = await Promise.all(closure.map(served));
+            const publish = new Set(closure.filter((id, index) => missing.has(id) || !servedRows[index]));
+            if (missing.size) await buildComponentClosureV1(REPO_ROOT,missing,{facet:"browser",invocation:child,control,network:repositoryCargoNetworkV1(child,REPO_ROOT),log:text=>{const trimmed=text.trim();if(trimmed)for(const listener of listeners)listener(trimmed.slice(0,STREAM_MUX_BOUNDS_V1.maxDetailLength));}});
             checkResourceLeaseControl(control);
-            await publishOne(pluginId, control.signal);
+            for (const id of closure) if (publish.has(id)) {
+              if (!prepared(sourceRoot, id)) throw new Error(`Component still unprepared after materialize: ${id}`);
+              await publishOne(id, control.signal);
+            }
             checkResourceLeaseControl(control);
-            const rebuiltAt=readActivationReceipt(options.receiptDirectory).plugins.find((row)=>row.pluginId===pluginId)?.rebuiltAt??Date.now();
-            send({kind:"built",pluginId,rebuiltAt});
+            if (options.prefetchMissingComponents !== false) {
+              const rebuiltAt=readActivationReceipt(options.receiptDirectory).plugins.find((row)=>row.pluginId===pluginId)?.rebuiltAt??Date.now();
+              send({kind:"built",pluginId,rebuiltAt});
+            }
           }catch(error){
             if(controller.signal.aborted)throw error;
             failure={error};
@@ -200,10 +243,12 @@ export function activateServer(server: ActivationServer, options: ActivationVite
 
   const unrouteActivation = mux.route(DEV_STREAM_ROUTES.pluginActivation, {
     admit: (pluginId) => options.components.some((row) => row.pluginId === pluginId),
-    run: (pluginId: string, job: StreamMuxJobV1) =>
-      new Promise<void>((resolvePromise, reject) => {
-        const component = options.components.find((row) => row.pluginId === pluginId)!;
-        if (existsSync(join(options.moduleRoot, component.directoryName, MODULE_BRIDGE_FILE))) return resolvePromise();
+    run: async (pluginId: string, job: StreamMuxJobV1) => {
+      const isReady = await ready(pluginId);
+      job.signal.throwIfAborted();
+      if (isReady) return;
+      if (options.replaySourceRoot !== undefined) throw Error(`Replay component ${pluginId} is not ready`);
+      await new Promise<void>((resolvePromise, reject) => {
         let lines = 0;
         const lease = leaseMaterialization(pluginId, (text) => job.progress((lines += 1), null, text));
         job.signal.addEventListener("abort", () => {
@@ -220,22 +265,22 @@ export function activateServer(server: ActivationServer, options: ActivationVite
             reject(error);
           },
         );
-      }),
+      });
+    },
   });
 
   const prefetch = (): void => {
-    const pending = options.components.filter((row) => !existsSync(join(options.moduleRoot, row.directoryName, MODULE_BRIDGE_FILE)));
     void (async () => {
-      for (const row of [...pending].sort((a, b) => (a.pluginId < b.pluginId ? -1 : 1))) {
-        if (existsSync(join(options.moduleRoot, row.directoryName, MODULE_BRIDGE_FILE))) continue;
-        const lease = leaseMaterialization(row.pluginId);
-        try { await lease.done; }
-        catch (error) { console.warn(`[lazy-activate] prefetch ${row.pluginId}: ${String(error)}`); }
-        finally { lease.release(); }
+      for (const row of [...options.components].sort((a, b) => (a.pluginId < b.pluginId ? -1 : 1))) {
+        try {
+          if (await ready(row.pluginId)) continue;
+          const lease = leaseMaterialization(row.pluginId);
+          try { await lease.done; } finally { lease.release(); }
+        } catch (error) { console.warn(`[lazy-activate] prefetch ${row.pluginId}: ${String(error)}`); }
       }
     })();
   };
-  if (options.prefetchMissingComponents !== false) server.httpServer?.once("listening", prefetch);
+  if (options.replaySourceRoot === undefined && options.prefetchMissingComponents !== false) server.httpServer?.once("listening", prefetch);
   const priorDispose = dispose;
   dispose = (): void => {
     unrouteActivation();

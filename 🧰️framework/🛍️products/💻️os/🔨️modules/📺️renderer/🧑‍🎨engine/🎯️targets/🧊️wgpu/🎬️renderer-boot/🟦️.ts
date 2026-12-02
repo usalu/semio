@@ -43,6 +43,7 @@ export type FrameworkOsWgpuBootOptions = {
 export type FrameworkOsWgpuBootExecution = {
   readonly rendererWasmUrl?: string;
   readonly frameWorkerUrl?: string;
+  readonly pageBindings?: boolean;
   readonly suppressAutoIntroduction?: boolean;
   readonly signal?: AbortSignal;
   readonly onProgress?: (event: WgpuBootProgress) => void;
@@ -62,7 +63,7 @@ export async function bootFrameworkOsWgpu(options: FrameworkOsWgpuBootOptions, e
   const moduleUrl = new URL(publishedPageUrl(options.rendererModuleUrl ?? DEFAULT_RENDERER_MODULE_URL), window.location.href).href;
   const wasmUrl = execution.rendererWasmUrl ?? moduleUrl.replace(/\.js(?=[?#]|$)/u, "_bg.wasm");
   const locale = Locale.fromLanguageTag(descriptor.locks.locale || navigator.language).id as "en" | "de";
-  return mountWgpuBrowserHost(root, { catalog: options.catalog, formatCatalog: options.formatCatalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), descriptor, locale, mountId: rootId, rendererModuleUrl: moduleUrl, rendererWasmUrl: wasmUrl, plugins, pluginRegistrySelection, frameWorkerUrl: execution.frameWorkerUrl, suppressAutoIntroduction: execution.suppressAutoIntroduction, signal: execution.signal, onProgress: execution.onProgress });
+  return mountWgpuBrowserHost(root, { catalog: options.catalog, formatCatalog: options.formatCatalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), descriptor, locale, mountId: rootId, rendererModuleUrl: moduleUrl, rendererWasmUrl: wasmUrl, plugins, pluginRegistrySelection, frameWorkerUrl: execution.frameWorkerUrl, pageBindings: execution.pageBindings, suppressAutoIntroduction: execution.suppressAutoIntroduction, signal: execution.signal, onProgress: execution.onProgress });
 }
 
 export type { WgpuBootProgress } from "../🌐️browser-host/🟦️.ts";

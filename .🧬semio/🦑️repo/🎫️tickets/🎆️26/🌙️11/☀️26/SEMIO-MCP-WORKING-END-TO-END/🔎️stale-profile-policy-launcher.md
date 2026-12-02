@@ -1,0 +1,35 @@
+# Stale profile policy in the long-lived MCP launcher
+
+## Defect
+`servePublishedMcpStdioV1` (`🌉️mcp/🟦️.ts`) built plugin component models in the launcher process (`withMcpBuildCapacityV1` -> `withContainedScriptInvocationV1` -> `buildMcpComponentModelV1`). The process loaded the Cargo profile policy (`🦀️profile/🧬️schema/🔣️.json`) once. After a peer edited that Source, `captureCargoProfilePolicySourcesV1` called `requireLoadedCargoProfilePolicyV1`, which throws `staleImplementationV1(... changed since load ... restart required)`. `loadedCargoProfilePolicyDriftedV1` only tolerates drift while `implementationPinnedV1()` holds, and the in-process build is not pinned (pinning is a CLI-run / host concept). A long-lived launcher in a constantly edited shared worktree could therefore never build again.
+
+## Options
+- (b) Pin for the build duration: keeps the stale loaded policy and implementation for the whole run. It stops the refusal but builds with outdated sources, and only covers this one check; every other `staleImplementationV1` guard in the loaded modules (revision reader, descriptor, receipts) stays latent.
+- (a) Fresh child per build: the child loads the current implementation and policies, so no stale check can ever fire. This is the existing restart-free pattern: every `repo` command is its own process and `runWithStaleReexecV1` (`🏗️build/🧷️format-stamps/🔄️reexec`) restarts a stale outermost command as a new process; the host service reloads itself; the launcher already stages its binary and catalog through `repo run <target>` children (`stageMcpBinaryAsync`).
+
+Chosen: (a). Each on-demand model build is `repo run <cargo package>:component --output=stream` (the `component` target of every plugin crate builds and publishes module and model into the products store, replays from the task cache, see `componentBuildTargets`). A bare driver script cannot be the child: it needs the original native caller authority that only a `repo run` target issues (verified: `Original parent Script process invocation required`).
+
+## Change
+- `🌉️mcp/📦️binary/🟦️.ts`: new `runMcpRepoChildV1` (child `repo`, output lines are progress, `signal` kills it, resolves with exit status); `stageMcpBinaryAsync` now uses it (one spawn implementation).
+- `🌉️mcp/📡️stdio/📦️component-models/🚀️child/🟦️.ts` (new): `buildMcpComponentModelV1(repoRoot, {pluginId,cratePath}, progress, signal, environment, run)` resolves the project from the crate's Cargo package name (`mcpComponentProjectV1`), runs `repo run <package>:component`, forwards progress, rejects with the last eight output lines on non-zero status, never spawns when already aborted. The old in-process `buildMcpComponentModelV1` in `📦️component-models/🟦️.ts` is removed.
+- `🌉️mcp/🟦️.ts`: the default `buildModel` runs the child inside `withMcpBuildCapacityV1`; the grant lives in `process.env` for the duration, so the child inherits it (warden sees it admitted, no double booking) and the capacity gate still serializes builds and cancels the wait. `buildModel` now receives the `MissingMcpModelV1` row (plugin id and crate path). `withContainedScriptInvocationV1` is no longer needed there: a child failure cannot close the launcher process.
+- Not touched: the launcher's other in-process reads (`withAdmittedPublishedCargoExecutableV1`, `withMcpComponentEnvironmentV1`) do no Cargo policy capture; the binary and catalog stages were already children.
+
+## Tests
+- New `🚀️child/🧪️tests/🟦️.ts` + language-agnostic `🔣️.json` (success, failure with status and last lines, cannot start (-1), eight-line tail, args/cwd/signal/environment forwarded, progress forwarded, abort never spawns, project from Cargo package, launcher source has no in-process build). All pass via `repo test-file`.
+- Adjusted `🏗️staging/🧪️tests/🧾️publication/🟦️.ts` to the new port shape: 24 pass. Also green: `🎟️capacity` (2), `🚪️gateway` (68), `🔭️publication-revalidate` (8).
+
+## Live check
+`repo run @semio-tech/os-plugin-describe-rs:build` was started fresh in the background (`🗑️generated/describe-build-fresh.txt`). After about 10 minutes the host was still reading the project graph slice under heavy memory pressure (capacity waits), so the descriptor emitter prerequisite had not run yet; no `changed since load` / `Descriptor emitter prerequisite build failed` line appeared. The decisive proof is structural: the fresh process loads the policy digest from the current file, so `requireLoadedCargoProfilePolicyV1` compares the file with itself. Re-run the `🐍️probe-flow.py` flow to see the model build end to end.
+
+## Build mode of the on-demand model build
+- Launcher mode: `servePublishedMcpStdioV1` reads `mode = readBuildMode(invocation.capabilities.buildMode ?? MCP_STDIO_BUILD_MODE_V1 ("prototype"))`; the issued invocation decides, and a differing `SEMIO_BUILD_MODE` in `env` throws `MCP launch mode differs from the issued invocation`. The published executable is admitted in that same `mode`.
+- Syntax: `<project>:<target>:<config>` is used by repo itself (`workspace:test:release`, task ids `leaf:build:release`); `targetBuildModes` (`🕸️graph/📥️inference/🎚️mode/🟨️.mjs`) adds a `prototype` and a `release` configuration to every target and sets `SEMIO_BUILD_MODE` from it, so `<package>:component:<mode>` is valid.
+- Change: `buildMcpComponentModelV1(repoRoot, missing, mode, progress, signal, environment, run)` now runs `repo run <package>:component:<mode> --output=stream`, validating `mode` with `readBuildMode` (unknown mode rejects before any spawn). The launcher's default `buildModel` passes its own `mode`. No default exists in the child module.
+- Tests: `🚀️child/🧪️tests/🔣️.json` gained `modes` and `unknownMode`; the `🟦️.ts` runs every build case for both modes, asserts the `:<mode>` suffix in args and progress, rejects an unknown mode without spawning, and checks the launcher passes `mode`.
+- Open finding (fixed below): the binary and catalog staging (`stageMcpBinaryAsync(repoRoot, progress, signal, target)` with `MCP_BINARY_TARGET = ...-mcp-rs:build`) carries no `:mode` suffix; it takes its mode from the inherited `process.env.SEMIO_BUILD_MODE`/target default. With a `release` invocation and no `SEMIO_BUILD_MODE` in the environment it would stage a prototype binary. Fixing it means appending `:${mode}` in the default `stage` and updating the publication tests that assert the exact target.
+
+## Staging mode fixed
+- `servePublishedMcpStdioV1` stages every target as `${target}:${mode}` (binary `MCP_BINARY_TARGET` and the catalog target) with the launcher's issued `mode`, so a release invocation stages a release binary and catalog regardless of `SEMIO_BUILD_MODE` in the environment.
+- Tests: `🏗️staging/🧪️tests/🧾️publication/🟦️.ts` expects `${row.target}:${row.mode}` for all six platform/mode vectors; `🧫️fixtures/component-custody.json` and its SQLite oracle expect `mcp:build:prototype` / `catalog:generate:prototype`.
+- Results with `repo test-file`: publication 24 pass, gateway 68 pass, publication-revalidate 8 pass, child 11 pass; 0 fail.

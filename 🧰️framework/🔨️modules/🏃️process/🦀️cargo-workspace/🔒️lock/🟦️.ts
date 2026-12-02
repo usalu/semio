@@ -112,18 +112,20 @@ export async function ensureCargoLockV1(request:CargoLockRequestV1,port:CargoLoc
   }catch{}
  };
  const refuse=(crate:string|null,run:CargoLockRunV1):CargoLockRefusedV1=>{
-  const absent=cargoLockMissingPathManifestV1(run.stderr+"\n"+run.stdout),key=absent!==null?"missingPathManifest":crate===null?"failed":request.offline?"unresolvableOffline":"unresolvable",values={workspace,crate:absent??crate??"",detail:detail(run)};
+  const absent=cargoLockMissingPathManifestV1(run.stderr+"\n"+run.stdout),key=run.status===null?"interrupted":absent!==null?"missingPathManifest":crate===null?"failed":request.offline?"unresolvableOffline":"unresolvable",values={workspace,crate:absent??crate??"",detail:detail(run)};
   const stderr=boundedDiagnosticV1(run.stderr),stdout=boundedDiagnosticV1(run.stdout),diagnostic:CargoLockDiagnosticV1=Object.freeze({version:1,status:run.status,stderr,stdout,truncated:stderr!==run.stderr||stdout!==run.stdout});
   return new CargoLockRefusedV1(request.language,crate,{en:text(key,"en",values),de:text(key,"de",values)},diagnostic);
  };
+ if(located.status===null)throw refuse(null,located);
  const refresh=async():Promise<CargoLockOutcomeV1>=>{
   if(!request.force&&current())return"current";
   const dropped=repairCargoLockV1(join(workspace,"Cargo.lock"));if(dropped.length)port.report(text("deduplicated",request.language,{workspace,count:dropped.length}));
   const first=await port.run(probe(manifest));if(first.status===0){await record();return"current";}
+  if(first.status===null)throw refuse(null,first);
   port.report(text("refreshing",request.language,{workspace}));
   let update=await port.run(["update","--workspace","--offline","--manifest-path",manifest]);
   if(update.status!==0){
-   const crate=cargoLockMissingCrateV1(update.stderr+"\n"+update.stdout);if(crate===null||request.offline||cargoLockMissingPathManifestV1(update.stderr+"\n"+update.stdout)!==null)throw refuse(crate,update);
+   const crate=cargoLockMissingCrateV1(update.stderr+"\n"+update.stdout);if(update.status===null||crate===null||request.offline||cargoLockMissingPathManifestV1(update.stderr+"\n"+update.stdout)!==null)throw refuse(crate,update);
    port.report(text("online",request.language,{workspace,crate}));
    update=await port.run(["update","--workspace","--manifest-path",manifest]);if(update.status!==0)throw refuse(cargoLockMissingCrateV1(update.stderr+"\n"+update.stdout)??crate,update);
   }

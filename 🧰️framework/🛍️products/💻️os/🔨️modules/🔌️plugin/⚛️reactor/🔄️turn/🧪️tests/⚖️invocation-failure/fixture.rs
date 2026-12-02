@@ -1,12 +1,12 @@
 //! 🧪️ Test driver for the original ingress custody slots.
-use super::{retire_command_ingress, CommandIngressLoan, CommandIngressOwner, RetainedExtensionInvocation, COMMAND_INGRESS, RETAINED_EXTENSION_INVOCATIONS};
+use super::{retire_command_ingress, CommandIngressLoan, CommandIngressOwner, ReactorTurnState, RetainedExtensionInvocation, RETAINED_EXTENSION_INVOCATIONS};
 use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::RetainedCloneProgress;
 use semio_plugin_reactor_lifecycle::instance_lifetime::NativeCloseKey;
 
-pub struct CommandIngressFixture<'a>(&'a mut CommandIngressLoan);
+pub struct CommandIngressFixture<'a,'b>(&'a mut CommandIngressLoan<'b>);
 
-impl CommandIngressFixture<'_> {
+impl CommandIngressFixture<'_,'_> {
     /// 🔍️ Observes whether the borrowed original lane still holds its owner.
     pub fn has_owner(&self) -> bool {
         self.0.state().is_some()
@@ -41,14 +41,15 @@ impl CommandIngressFixture<'_> {
 
 /// 🔒️ Admits the actual ingress slot and settles its return after the supplied retirement law runs.
 pub fn with_command_ingress(
+    lane_state: std::pin::Pin<&ReactorTurnState>,
     slot: usize,
     key: NativeCloseKey,
     state: CommandIngressOwner,
     maximum_turns: u64,
     cx: &mut StepContext<'_>,
-    run: impl FnOnce(&mut CommandIngressFixture<'_>, &mut StepContext<'_>) -> Result<(), OriginalTurnFailure>,
+    run: impl FnOnce(&mut CommandIngressFixture<'_,'_>, &mut StepContext<'_>) -> Result<(), OriginalTurnFailure>,
 ) -> Result<(), OriginalTurnFailure> {
-    let mut loan = CommandIngressLoan::empty(slot);
+    let mut loan = lane_state.checkout(slot)?;
     assert!(loan.lend(cx)?);
     assert!(loan.admit_entry(key, cx)?);
     let copied_bytes = std::mem::size_of::<Option<CommandIngressOwner>>();
@@ -59,8 +60,9 @@ pub fn with_command_ingress(
     assert!(loan.state().is_none());
     loan.clear_empty_entry(cx)?;
     loan.restore()?;
+    drop(loan);
     for _ in 0..maximum_turns {
-        if COMMAND_INGRESS.with(|owners| owners.borrow_mut()[slot].settle_step(cx))? {
+        if lane_state.settle(slot,cx)? {
             return Ok(());
         }
     }

@@ -16,7 +16,7 @@ impl ArtifactHandle {
     /// 📓️ Creates the typed Store journal port backed by this document authority's
     /// already-retained WAL writer; no generic command submission or second permit is exposed.
     pub fn durable_group_journal_sink(&self, now_ms: u64) -> Box<dyn store::durable_group::DurableOwnedGroupJournalSinkV1> {
-        Box::new(ArtifactHandleJournalSinkV1 { sink: self.authority.durable_group_journal_sink(now_ms), _lease: self._lease.clone() })
+        Box::new(ArtifactHandleJournalSinkV1 { sink: Some(self.authority.durable_group_journal_sink(now_ms)), _lease: Some(self._lease.clone()) })
     }
 
     /// 🧭 Replays committed fixed-three decisions through this document's existing actor and WAL
@@ -26,12 +26,12 @@ impl ArtifactHandle {
         admission: store::durable_group::DurableOwnedMapRecoveryAdmissionV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>,
     ) -> db_artifact_contract::ArtifactDurableGroupRecoveryOwnerV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
     where
-        ParentP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        ParentMutation: store::Mutation<ParentP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
-        DrawingP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        DrawingMutation: store::Mutation<DrawingP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
-        ValueP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        ValueMutation: store::Mutation<ValueP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
+        ParentP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        ParentMutation: store::StoreMutationFor<ParentP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
+        DrawingP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        DrawingMutation: store::StoreMutationFor<DrawingP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
+        ValueP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        ValueMutation: store::StoreMutationFor<ValueP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
     {
         self.authority.durable_group_recovery_retained(db_ids::ArtifactId(self.document.0.clone()), admission)
     }
@@ -41,12 +41,12 @@ impl ArtifactHandle {
         owner: &mut db_artifact_contract::ArtifactDurableGroupRecoveryOwnerV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>,
     ) -> Result<(), DbError>
     where
-        ParentP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        ParentMutation: store::Mutation<ParentP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
-        DrawingP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        DrawingMutation: store::Mutation<DrawingP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
-        ValueP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        ValueMutation: store::Mutation<ValueP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
+        ParentP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        ParentMutation: store::StoreMutationFor<ParentP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
+        DrawingP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        DrawingMutation: store::StoreMutationFor<DrawingP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
+        ValueP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        ValueMutation: store::StoreMutationFor<ValueP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
     {
         self.authority.resume_durable_group_recovery(owner)
     }

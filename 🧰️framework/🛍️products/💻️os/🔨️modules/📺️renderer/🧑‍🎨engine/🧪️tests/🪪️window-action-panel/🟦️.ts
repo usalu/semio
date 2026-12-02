@@ -24,7 +24,14 @@ import {
   ClipboardActionQueue,
   pasteActionWithRetainedFragment,
   pasteArgsFragment,
-  workspacePasteKeybinding
+  workspacePasteKeybinding,
+  routePasteFragment,
+  externalTextFragment,
+  fragmentTextLane,
+  armSystemPaste,
+  captureSystemPaste,
+  readSystemClipboardText,
+  writeSystemClipboardText
 } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import "../🧰️engine-contract-helpers/🟦️.ts";
 
@@ -204,6 +211,16 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
     testResolvedHostContext();
   });
 
+  it("admits each focused window's declared utility once and preserves clears and active tools", async () => {
+    const { initialWindowUtilityWrites } = await import("@semio-tech/framework-manifest/utilities/initial");
+    const windows = [{ id: "process-workpiece", windowKindId: "workpiece" }, { id: "second", windowKindId: "workpiece" }];
+    const kinds = [{ id: "workpiece", utilities: ["select", "cut"], initialUtilityId: "select" }];
+    const writes = initialWindowUtilityWrites(windows, kinds, {}, null);
+    expect(writes).toEqual([{ windowId: "process-workpiece", utilityId: "select" }, { windowId: "second", utilityId: "select" }]);
+    expect(initialWindowUtilityWrites(windows, kinds, { "process-workpiece": null, second: "cut" }, null)).toEqual([]);
+    expect(initialWindowUtilityWrites(windows, kinds, {}, "tool")).toEqual([{ windowId: "process-workpiece", utilityId: null }, { windowId: "second", utilityId: null }]);
+  });
+
   it.each(["en", "de"] as const)("initial utility registers preserve an explicit clear in the store and guest projection (%s)", (locale) => {
     const row = initialWindowUtilityCases.cases.find((row) => row.id === "fresh-window-without-initial")!;
     const state = initialShellState({ locale: "en", plugins: [], locks: { locale, terminology: "native" }, storage: createMemoryStoragePort() });
@@ -380,6 +397,107 @@ describe("palette redirect and keybinding rule (P3/P4)", () => {
     expect(pasteArgsFragment({ args: {} })).toBeUndefined();
   });
 
+  it("routes a paste to the retained native fragment or to the external plain text", () => {
+    const retained = { schema: "stdio.xlsx.clipboard.range", dslText: "1\t2\n3\t4", packBytes: [1] };
+    expect(fragmentTextLane(retained)).toBe("1\t2\n3\t4");
+    expect(fragmentTextLane(undefined)).toBeUndefined();
+    expect(routePasteFragment(retained, undefined)).toBe(retained);
+    expect(routePasteFragment(retained, "")).toBe(retained);
+    expect(routePasteFragment(retained, "1\t2\n3\t4")).toBe(retained);
+    expect(routePasteFragment(retained, "1\t2\r\n3\t4\r\n")).toBe(retained);
+    expect(routePasteFragment(retained, "a\tb")).toEqual(externalTextFragment("a\tb"));
+    expect(routePasteFragment(undefined, "a\tb")).toEqual(externalTextFragment("a\tb"));
+    expect(routePasteFragment(undefined, undefined)).toBeUndefined();
+    expect(externalTextFragment("x")).toEqual({ schema: "text.plain", mediaType: { class: "text", form: "document" }, dslText: "x", sourceApp: "system-clipboard", label: "" });
+  });
+
+  it("reads the system clipboard only after the pending publication settled, so a paste right after a copy routes the retained fragment", async () => {
+    let stored = "previous copy";
+    const release: Array<() => void> = [];
+    vi.stubGlobal("navigator", {
+      clipboard: { writeText: (text: string) => new Promise<void>(resolve => release.push(() => { stored = text; resolve(); })), readText: async () => stored },
+      permissions: { query: async () => ({ state: "granted" }) }
+    });
+    try {
+      const retained = { schema: "sourcing.clipboard.v1", dslText: "{\"items\":[1]}", mediaType: { class: "kit", form: "kit" } };
+      const published = writeSystemClipboardText(retained);
+      const read = readSystemClipboardText();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      release.splice(0).forEach(run => run());
+      await published;
+      const systemText = await read;
+      expect(systemText).toBe(retained.dslText);
+      expect(routePasteFragment(retained, systemText)).toBe(retained);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("treats a refused system publication as non-authoritative, so the retained fragment pastes instead of stale text", async () => {
+    vi.stubGlobal("navigator", {
+      clipboard: { writeText: async () => { throw new Error("denied"); }, readText: async () => "stale outside text" },
+      permissions: { query: async () => ({ state: "granted" }) }
+    });
+    const retained = { schema: "sourcing.clipboard.v1", dslText: "{\"items\":[2]}" };
+    try {
+      expect(await writeSystemClipboardText(retained)).toBe(false);
+      expect(routePasteFragment(retained, await readSystemClipboardText())).toBe(retained);
+    } finally {
+      vi.stubGlobal("navigator", { clipboard: { writeText: async () => undefined } });
+      await writeSystemClipboardText(retained);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("injects the routed fragment on paste and never forwards the carried system text", () => {
+    const retained = { dslText: "1\t2" };
+    expect(pasteActionWithRetainedFragment({ action: "paste", args: { windowId: "w", systemText: "1\t2" } }, retained)).toEqual({ action: "paste", args: { windowId: "w", fragment: retained } });
+    expect(pasteActionWithRetainedFragment({ action: "paste", args: { windowId: "w", systemText: "outside" } }, retained)).toEqual({ action: "paste", args: { windowId: "w", fragment: externalTextFragment("outside") } });
+    expect(pasteActionWithRetainedFragment({ action: "paste", args: { windowId: "w" } }, retained, "outside")).toEqual({ action: "paste", args: { windowId: "w", fragment: externalTextFragment("outside") } });
+    expect(pasteActionWithRetainedFragment({ action: "paste", args: { systemText: "x" } }, undefined, undefined)).toEqual({ action: "paste", args: { fragment: externalTextFragment("x") } });
+    expect(pasteActionWithRetainedFragment({ action: "paste", args: { fragment: { kept: true }, systemText: "x" } }, retained)).toEqual({ action: "paste", args: { fragment: { kept: true } } });
+    expect(pasteActionWithRetainedFragment({ action: "copy", args: { systemText: "x" } }, retained)).toEqual({ action: "copy", args: { systemText: "x" } });
+  });
+
+  it("arms a paste shortcut for the DOM paste event text and falls back to the retained copy on timeout", async () => {
+    const target = new EventTarget();
+    const seen: (string | undefined)[] = [];
+    armSystemPaste(target, (text) => seen.push(text), 20);
+    const event = Object.assign(new Event("paste", { cancelable: true }), { clipboardData: { getData: (type: string) => (type === "text/plain" ? "a\tb" : "") } });
+    target.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(seen).toEqual(["a\tb"]);
+    armSystemPaste(target, (text) => seen.push(text), 10);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(seen).toEqual(["a\tb", undefined]);
+    target.dispatchEvent(new Event("paste"));
+    expect(seen).toHaveLength(2);
+  });
+
+  it("uses DOM paste text only when no workspace publication crosses its capture", async () => {
+    const target = new EventTarget();
+    const emitPaste = (text: string) => target.dispatchEvent(Object.assign(new Event("paste", { cancelable: true }), { clipboardData: { getData: () => text } }));
+    vi.stubGlobal("navigator", { clipboard: { writeText: async () => undefined } });
+    try {
+      const readExternal = captureSystemPaste(target);
+      emitPaste("external text");
+      await expect(readExternal()).resolves.toBe("external text");
+
+      const readAfterCopy = captureSystemPaste(target);
+      emitPaste("previous clipboard text");
+      await writeSystemClipboardText({ dslText: "new workspace copy" });
+      await expect(readAfterCopy()).resolves.toBeUndefined();
+
+      const publication = writeSystemClipboardText({ dslText: "latest workspace copy" });
+      const readDuringCopy = captureSystemPaste(target);
+      emitPaste("previous workspace copy");
+      await publication;
+      await expect(readDuringCopy()).resolves.toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("retains exact clipboard bytes through the paste invocation Pack boundary", () => {
     const fragment = { schema: "stdio.pdf.clipboard.objects", dslText: "PDF text", packBytes: [0, 65, 255] };
     const args = { fragment, position: [72, 720, 0] };
@@ -397,12 +515,11 @@ describe("palette redirect and keybinding rule (P3/P4)", () => {
     let writes = 0;
     const pasted: unknown[] = [];
     const { windowId } = clipboardOrder.placement;
-    expect(workspacePasteKeybinding("paste", windowId, false, undefined)).toBeUndefined();
-    expect(workspacePasteKeybinding("paste", windowId, true, undefined)).toEqual({ action: "paste", args: { windowId } });
-    expect(workspacePasteKeybinding("paste", windowId, false, fragment)).toEqual({ action: "paste", args: { windowId } });
+    expect(workspacePasteKeybinding("copy", windowId)).toBeUndefined();
+    expect(workspacePasteKeybinding("paste", windowId)).toEqual({ action: "paste", args: { windowId } });
     const actions = clipboardOrder.submitted.map((action) => {
       if (action === "paste") {
-        const requested = workspacePasteKeybinding(action, windowId, queue.pending, fragment);
+        const requested = workspacePasteKeybinding(action, windowId);
         if (!requested) throw new Error("Paste shortcut requires dispatch");
         return queue.run(requested, async () => {
           const dispatched = pasteActionWithRetainedFragment(requested, fragment);

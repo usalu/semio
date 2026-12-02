@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "one-cpu",
+      "cpu": 1,
+      "jobs": 1,
+      "requested": "12",
+      "expected": "1"
+    },
+    {
+      "id": "smaller-request",
+      "cpu": 4,
+      "jobs": 4,
+      "requested": "2",
+      "expected": "2"
+    },
+    {
+      "id": "missing-grant",
+      "cpu": null,
+      "jobs": null,
+      "requested": "8",
+      "expected": "1"
+    },
+    {
+      "id": "cpu-ceiling",
+      "cpu": 2,
+      "jobs": 4,
+      "requested": null,
+      "expected": "2"
+    },
+    {
+      "id": "invalid-request",
+      "cpu": 3,
+      "jobs": 3,
+      "requested": "0",
+      "expected": "3"
+    }
+  ]
+}

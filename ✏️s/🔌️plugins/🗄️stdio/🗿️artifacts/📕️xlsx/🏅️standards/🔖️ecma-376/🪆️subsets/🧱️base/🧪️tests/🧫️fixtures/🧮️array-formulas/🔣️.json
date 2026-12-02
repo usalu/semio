@@ -1,0 +1,47 @@
+{
+  "schema": "semio.xlsx.array-formula-contract/v1",
+  "profiles": ["transitional", "strict"],
+  "sheet": "Sheet1",
+  "input": { "A2": 1, "A3": 2, "A4": 3 },
+  "groups": [
+    { "id": "multi", "anchor": "B2", "range": "B2:B4", "formula": "A2:A4*2", "cached": { "B2": 2, "B3": 4, "B4": 6 } },
+    { "id": "single", "anchor": "D2", "range": "D2", "formula": "A2*3", "cached": { "D2": 3 } }
+  ],
+  "identity": {
+    "before": [
+      { "sheet": "Sales", "range": "B2:B4" },
+      { "sheet": "Sales", "range": "E2:E3" },
+      { "sheet": "Case", "range": "B2:B4" },
+      { "sheet": "Former", "range": "B2:B4" }
+    ],
+    "after": [
+      { "sheet": "Sales", "range": "B2:B4", "unchanged": true },
+      { "sheet": "Sales", "range": "E2:E4", "unchanged": false },
+      { "sheet": "case", "range": "B2:B4", "unchanged": false },
+      { "sheet": "Renamed", "range": "B2:B4", "unchanged": false },
+      { "sheet": "Sales", "range": "E6:E7", "unchanged": false }
+    ]
+  },
+  "geometry": [
+    { "ranges": ["H10:H12", "A1:C2", "B3:C4"], "overlap": false },
+    { "ranges": ["I5", "B2:I5"], "overlap": true },
+    { "ranges": ["B2:C5", "D2:E5", "B6:C6"], "overlap": false },
+    { "ranges": ["B2:C5", "C5:G5"], "overlap": true },
+    { "ranges": ["D4", "D4"], "overlap": true }
+  ],
+  "cases": [
+    { "id": "untouched-save", "operation": "roundTrip", "outcome": "preserveGroupsAndValues" },
+    { "id": "cache-refresh", "operation": "recalculate", "outcome": "preserveGroupsAndValues" },
+    { "id": "unrelated-edit", "operation": "setCell", "target": "F1", "value": 8, "outcome": "preserveGroupsAndValues" },
+    { "id": "input-edit", "operation": "setCell", "target": "A3", "value": 5, "expectedCached": { "B2": 2, "B3": 10, "B4": 6 }, "outcome": "recalculateOrInvalidateArray" },
+    { "id": "member-edit", "operation": "setCell", "target": "B3", "value": 9, "outcome": "refuseUnchanged" },
+    { "id": "member-clear", "operation": "clearCell", "target": "B3", "outcome": "refuseUnchanged" },
+    { "id": "anchor-edit", "operation": "setCell", "target": "B2", "formula": "A2*7", "outcome": "refuseUnchanged" },
+    { "id": "anchor-clear", "operation": "clearCell", "target": "B2", "outcome": "refuseUnchanged" },
+    { "id": "whole-clear", "operation": "clearArray", "target": "B2:B4", "outcome": "removeGroupAndCells", "undo": "exact" },
+    { "id": "whole-scalar-replace", "operation": "paste", "target": "B2:B4", "text": "10\n20\n30", "expectedValues": { "B2": 10, "B3": 20, "B4": 30 }, "outcome": "replaceGroupWithScalars", "undo": "exact" },
+    { "id": "whole-replace", "operation": "replaceArray", "target": "B2:B4", "formula": "A2:A4*3", "expectedCached": { "B2": 3, "B3": 6, "B4": 9 }, "outcome": "replaceGroupAndValues", "undo": "exact" },
+    { "id": "single-edit", "operation": "setCell", "target": "D2", "formula": "A2*5", "expectedCached": 5, "outcome": "replaceSingleFormula", "undo": "exact" },
+    { "id": "single-clear", "operation": "clearCell", "target": "D2", "outcome": "removeSingleFormula", "undo": "exact" }
+  ]
+}

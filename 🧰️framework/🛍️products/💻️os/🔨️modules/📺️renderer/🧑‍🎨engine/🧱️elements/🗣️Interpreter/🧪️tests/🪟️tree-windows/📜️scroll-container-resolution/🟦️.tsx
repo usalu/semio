@@ -4,7 +4,7 @@ import type { TreeWindowsTestKit } from "../🧰️tree-windows-test-kit/🟦️
 
 /** 📏 Registers the scroll container resolution, overflow candidate and client box measuring tests. */
 export function registerScrollContainerResolutionTests(kit: TreeWindowsTestKit): void {
-  const { cleanup, createElement, expect, it, mountScrollable, node, renderWindowedTree, rowHeightPx, stubRect, treeItem, treeWindowContainersUnder, treeWindowScrollViewport, treeWindowViewportMetrics, windowedByKey } = kit;
+  const { cleanup, createElement, expect, it, mountScrollable, node, renderWindowedTree, rowHeightPx, stubRect, treeItem, treeWindowBodyRequestsV1, treeWindowContainersUnder, treeWindowScrollViewport, treeWindowViewportMetrics, windowedByKey } = kit;
   /** 🧯️ The defect 📓️w3-browser-verification.md §5 measured in three browser lanes: the observer bound
    * to `📜️Scrollable`'s INNER content div, whose height is its content's, so `scrollTop` was
    * permanently 0 and no scroll ever produced a new window request. The numbers below are the ones
@@ -74,6 +74,13 @@ export function registerScrollContainerResolutionTests(kit: TreeWindowsTestKit):
     windowed.parentElement!.insertBefore(nested, windowed);
     nested.appendChild(windowed);
     expect(treeWindowContainersUnder(rendered.container, area)).toEqual([]);
-    expect(treeWindowContainersUnder(rendered.container, nested).map((container) => container.key)).toEqual(["objects"]);
+    expect(treeWindowContainersUnder(rendered.container, nested).map((container: Readonly<{ key: string }>) => container.key)).toEqual(["objects"]);
+    const table = document.createElement("div");
+    nested.replaceWith(table);
+    table.appendChild(nested);
+    expect(treeWindowContainersUnder(table, area).map((container: Readonly<{ key: string }>) => container.key)).toEqual(["objects"]);
+    stubRect(windowed, -50, 200);
+    const requests = treeWindowBodyRequestsV1(treeWindowContainersUnder(table, area), 10 * rowHeightPx);
+    expect(requests[0].offset).toBeGreaterThan(0);
   });
 }

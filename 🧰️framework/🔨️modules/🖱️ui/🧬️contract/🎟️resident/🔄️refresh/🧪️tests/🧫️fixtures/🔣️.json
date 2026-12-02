@@ -1,7 +1,7 @@
 {
   "version": 2,
   "aggregateBytes": 58785792,
-  "fixedBackingBytes": 90056,
+  "fixedBackingBytes": 90040,
   "surfaceBytes": 8388608,
   "documentBytes": 918528,
   "residentSlots": 64,

@@ -45,6 +45,14 @@ fn line(id: &str, en: &str, de: &str, points: Vec<Xy>, tone: Tone, width: f64, d
     Series::Polyline { id: id.to_string(), label: loc(en, de), points: points.into_iter().map(p).collect(), style: stroke(tone, width, dash) }
 }
 
+/// 📈️ A polyline through `points`, or one scatter point when a single row leaves no line to draw.
+fn line_or_point(id: &str, en: &str, de: &str, points: Vec<Xy>, tone: Tone, width: f64, dash: Dash) -> Series {
+    if points.len() >= 2 {
+        return line(id, en, de, points, tone, width, dash);
+    }
+    Series::Scatter { id: id.to_string(), label: loc(en, de), points: points.into_iter().map(|point| ScatterPoint { at: p(point), tone, label: None }).collect() }
+}
+
 fn utilisation_tone(ratio: f64) -> Tone {
     scene::utilisation_tone(ratio)
 }
@@ -680,7 +688,7 @@ fn compare(report: &CheckReport, id: &str, title: LocalizedCopy, description: Lo
         title,
         description,
         axes: axes.into(),
-        series: vec![line("required", "Required", "Erforderlich", required, Tone::Info, 2.0, Dash::Solid), line("assumed", "Assumed", "Angenommen", assumed, Tone::Warning, 1.5, Dash::Dashed)],
+        series: vec![line_or_point("required", "Required", "Erforderlich", required, Tone::Info, 2.0, Dash::Solid), line_or_point("assumed", "Assumed", "Angenommen", assumed, Tone::Warning, 1.5, Dash::Dashed)],
         markers,
         annotations: pairs.iter().enumerate().map(|(i, r)| DiagramNote { id: format!("row-{}", r.id), at: Vec2::new(at(i), 0.0), text: loc(&r.name, &r.name), tone: Tone::Neutral }).collect(),
         focus: Some(focus),

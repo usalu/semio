@@ -11,6 +11,7 @@ import { discoverPluginBuildTargets, generatePluginRegistry, generatePluginRegis
 import { REGISTRY_HOST_APP_CHANNEL_VERSION } from "../../🧬️schema/🟦️.ts";
 import contract from "../🧬️schema/🔣️.json";
 import corpus from "./🧫️fixtures/🔣️.json";
+import missingDescriptor from "./🧫️fixtures/missing-descriptor.json";
 import { identityInstallationSchema as identity } from "@semio-tech/framework/identity/installation/schema";
 import { parseComponentSourceRowV1, parseCompiledComponentRowV1, parseDeployedRegistryEntryV1, parsePluginBuildTargetV1 } from "../🧬️schema/🟦️.ts";
 import { loadProductFunctionsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
@@ -107,6 +108,29 @@ test("dev generation withholds a plugin whose committed descriptor is invalid an
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("dev generation withholds an absent descriptor leaf but rejects unsafe ancestry", async () => {
+  const output = process.env.SEMIO_TEST_ARTIFACT_DIR;
+  if (!output) throw Error("Missing-descriptor registry law requires ticket artifacts");
+  mkdirSync(output, { recursive: true });
+  const root = mkdtempSync(join(output, "missing-descriptor-"));
+  try {
+    const packages = staleFixtureOwners(root);
+    rmSync(join(root, "stale/🔣️.json"));
+    const report = generatePluginRegistryReport(root, { packages, staleChannel: "exclude" });
+    const result = { entries: report.entries.map((entry) => entry.pluginId), diagnostics: report.diagnostics };
+    const expected = { entries: missingDescriptor.entries, diagnostics: missingDescriptor.diagnostics };
+    expect(result).toEqual(expected);
+    expect(new Ajv({ strict: false }).compile({ const: expected })(result)).toBe(true);
+    expect(() => generatePluginRegistryReport(root, { packages, staleChannel: "refuse" })).toThrow(/descriptors refused .*stale/);
+    const { registryCatalogInputView } = await import("@semio-tech/repo-lib/inventory");
+    const view = registryCatalogInputView(root, (await import("../🟦️.ts")).TAXONOMY);
+    for (const { path, kind } of missingDescriptor.unsafe) {
+      const unsafe = { ...view, kind: (input: string) => input === path ? kind as "file" | "directory" | "symlink" | null : view.kind(input) };
+      expect(() => generatePluginRegistryReport(root, { packages, view: unsafe, staleChannel: "exclude" })).toThrow(/no-follow ancestry/);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("dev generation withholds stale-channel plugins and their dependents while the refusing gate names them", () => {
   const output = process.env.SEMIO_TEST_ARTIFACT_DIR;
   if (!output) throw Error("Stale-channel registry law requires ticket artifacts");
@@ -168,6 +192,30 @@ test("JSON-schema equality preserves array order and ignores object member order
   }
 });
 
+
+test("playground example discovery respects the editor and viewer dialects", async () => {
+  const { declaredExampleIdsForPlayground, discoverExamplesForPlayground } = await import("../../🎮️playground/🔎️discovery/🟦️.ts");
+  const root = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!, "dialect-playground-"));
+  const cratePath = "owner/📦️packages/🦀️rust";
+  mkdirSync(join(root, cratePath), { recursive: true });
+  writeFileSync(join(root, cratePath, "Cargo.toml"), '[package]\nname="owner"\n[package.metadata.semio.sources]\nartifacts=["../../🗿️artifacts"]\n');
+  for (const id of ["demo", "house", "office", "checks", "other"]) {
+    const folder = join(root, "owner/🗿️artifacts/🏢️model/📚️examples", `🏢️${id}`);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "🦀️.rs"), "");
+  }
+  const dialect = { artifactKind: "s.bim.model", standard: "1", subset: "*" };
+  const editor = { id: "s.bim.model@1/*#editor", dialect };
+  const viewer = { id: "s.bim.model@1/*#viewer", dialect };
+  const empty = { id: "s.bim.model@2/*#editor", dialect: { ...dialect, standard: "2" } };
+  const examples = ["demo", "house", "office"].map(id => ({ id, dialect }));
+  examples.push({ id: "other", dialect: { ...dialect, subset: "other" } });
+  const descriptor = { manifest: { apps: [editor, viewer, empty], examples } };
+  for (const app of [editor, viewer, empty]) {
+    const ids = discoverExamplesForPlayground(root, cratePath, declaredExampleIdsForPlayground(descriptor, app.id));
+    expect(ids).toEqual(examplesForApp(examples, app).map(example => example.id));
+  }
+});
 
 test("source playground catalogs retain example membership while compiled channels are withheld", async () => {
   const { generateWithheldPlaygroundRegistry } = await import("../../🎮️playground/🔎️discovery/🟦️.ts");

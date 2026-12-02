@@ -33,7 +33,7 @@
               "producer": { "enum": ["artifact", "descriptor-emitter"] },
               "pinned": { "type": "boolean" },
               "loaded": { "enum": ["initial", "replacement"] },
-              "edit": { "enum": ["before", "after"] },
+              "edit": { "enum": ["before", "after", "vanished"] },
               "result": { "enum": ["accepted", "drift", "stale"] }
             }
           }

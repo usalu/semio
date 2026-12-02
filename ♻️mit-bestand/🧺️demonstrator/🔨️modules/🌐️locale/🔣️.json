@@ -23,8 +23,6 @@
     "demonstrator.landing.language.label.normal": { "en": "Language", "de": "Sprache" },
     "demonstrator.landing.language.label.beginner": { "en": "Choose the language of this page", "de": "Sprache dieser Seite wählen" },
     "demonstrator.locale.choose": { "en": "Choose your language", "de": "Sprache wählen" },
-    "demonstrator.card.open.label.normal": { "en": "Open demonstrator", "de": "Demonstrator öffnen" },
-    "demonstrator.card.open.label.beginner": { "en": "Open this demonstrator", "de": "Diesen Demonstrator öffnen" },
     "demonstrator.card.openNamed.label.normal": { "en": "Open demonstrator {{label}}", "de": "Demonstrator {{label}} öffnen" },
     "demonstrator.card.openNamed.label.beginner": { "en": "Open the demonstrator {{label}}", "de": "Den Demonstrator {{label}} öffnen" },
     "demonstrator.footer.aProjectOf": { "en": "A project of", "de": "Ein Projekt von" },

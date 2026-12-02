@@ -1,5 +1,85 @@
 //! 🗣️ SpreadsheetML namespaces, relationships and logical XML traversal.
 
+#[path = "🏷️qualified-names/🦀️.rs"]
+mod qualified_names;
+pub use qualified_names::{WorksheetNamespaceCursor, WorksheetQualifiedNameCursor};
+
+#[path = "📦️part-path/🦀️.rs"]
+mod part_path;
+pub use part_path::CanonicalPartPathCursor;
+
+#[path = "🧭️revision/🦀️.rs"]
+pub mod revision;
+
+#[path = "📏️overlap/🦀️.rs"]
+pub mod rectangle_overlap;
+
+#[path = "📑️sheet-metadata/🦀️.rs"]
+pub mod sheet_metadata;
+
+#[path = "🧮️formula/🦀️.rs"]
+pub mod formula;
+
+#[path = "🔤️shared-string-reference/🦀️.rs"]
+mod shared_string_reference;
+pub use shared_string_reference::shift_shared_string_references;
+
+#[path = "🔤️escaped-text/🦀️.rs"]
+mod escaped_text;
+pub use escaped_text::{decode_cell_text, encode_cell_text};
+
+/// 📎️ Appends decoded text from one SpreadsheetML text element, including fragmented XML text.
+pub fn append_escaped_cell_text(children: &[semio_s_artifact_stdio_xml::schema::snapshot::XmlNode], output: &mut String) {
+    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+    let mut fragments = children.iter().filter_map(|node| match node {
+        XmlNode::Text { text } | XmlNode::CData { text } => Some(text.as_str()),
+        _ => None,
+    });
+    let Some(first) = fragments.next() else { return };
+    if let Some(second) = fragments.next() {
+        let mut joined = String::from(first);
+        joined.push_str(second);
+        joined.extend(fragments);
+        output.push_str(&decode_cell_text(&joined));
+    } else {
+        output.push_str(&decode_cell_text(first));
+    }
+}
+
+/// 📖️ Reads visible SpreadsheetML string text from direct text and rich-text runs, excluding phonetic annotations.
+pub fn rich_string_text(node: &semio_s_artifact_stdio_xml::schema::snapshot::XmlNode, parent_scope: &[(String, String)], namespace: &str) -> Result<String, String> {
+    let mut output = String::new();
+    visit_rich_string(node, parent_scope, namespace, Some(&mut output))?;
+    Ok(output)
+}
+
+/// 🔎️ Checks rich-string XML using the same namespace traversal as text projection.
+pub fn validate_rich_string(node: &semio_s_artifact_stdio_xml::schema::snapshot::XmlNode, parent_scope: &[(String, String)], namespace: &str) -> Result<(), String> {
+    visit_rich_string(node, parent_scope, namespace, None)
+}
+
+fn visit_rich_string(node: &semio_s_artifact_stdio_xml::schema::snapshot::XmlNode, parent_scope: &[(String, String)], namespace: &str, mut output: Option<&mut String>) -> Result<(), String> {
+    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+    let scope = namespace_scope(parent_scope, node);
+    let XmlNode::Element { children, .. } = node else { return Ok(()) };
+    for child in children {
+        let XmlNode::Element { name, children, .. } = child else { continue };
+        let child_scope = namespace_scope(&scope, child);
+        let (uri, local) = expanded_element_name(name, &child_scope)?;
+        if uri == namespace && local == "t" {
+            if let Some(output) = output.as_deref_mut() { append_escaped_cell_text(children, output); }
+        }
+        else if uri == namespace && local == "r" {
+            for text in children {
+                if element_matches(text, &namespace_scope(&child_scope, text), &[namespace], "t")? {
+                    if let (Some(output), XmlNode::Element { children, .. }) = (output.as_deref_mut(), text) { append_escaped_cell_text(children, output); }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 //#region 🔖️Constants
 pub const SML_NS: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 pub const SML_NS_STRICT: &str = "http://purl.oclc.org/ooxml/spreadsheetml/main";
@@ -181,27 +261,80 @@ pub enum WorksheetAxis {
 impl WorksheetAxis {
     /// 📍️ Interprets an explicit reference or the next position on this axis.
     pub fn coordinate(self, reference: Option<&str>, previous: Option<u32>) -> Result<u32, String> {
-        let first = u32::from(matches!(self, Self::Rows));
-        let position = match (self, reference) {
-            (Self::Rows, Some(row)) => row.parse::<u32>().map_err(|_| format!("invalid SpreadsheetML row reference {row:?}"))?,
-            (Self::Columns(row), Some(cell)) => {
-                let letters = column_letters_of(cell);
-                let column = column_index(letters).ok_or_else(|| format!("invalid SpreadsheetML cell reference {cell:?}"))?;
-                if cell[letters.len()..].parse::<u32>().ok() != Some(row) {
-                    return Err(format!("SpreadsheetML cell {cell:?} does not belong to row {row}"));
-                }
-                column
-            }
-            (_, None) => match previous {
-                Some(position) => position.checked_add(1).ok_or_else(|| "SpreadsheetML coordinate overflow".to_string())?,
+        let Some(reference) = reference else {
+            let first = u32::from(matches!(self, Self::Rows));
+            let position = match previous {
+                Some(position) => position.checked_add(1).ok_or("SpreadsheetML coordinate overflow")?,
                 None => first,
-            },
+            };
+            return self.validate(position);
         };
-        let maximum = match self { Self::Rows => XLSX_MAX_ROW, Self::Columns(_) => XLSX_MAX_COLUMN };
+        let mut cursor = WorksheetCoordinateCursor::default();
+        while !cursor.advance(self, reference, usize::MAX).1 {}
+        cursor.position(self, reference)
+    }
+
+    fn validate(self, position: u32) -> Result<u32, String> {
+        let (first, maximum) = match self { Self::Rows => (1, XLSX_MAX_ROW), Self::Columns(_) => (0, XLSX_MAX_COLUMN) };
         if !(first..=maximum).contains(&position) {
             return Err(format!("SpreadsheetML coordinate {position} is outside {first}..={maximum}"));
         }
         Ok(position)
+    }
+}
+
+/// 🔢️ Retains byte positions while parsing a worksheet's explicit row or cell reference.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WorksheetCoordinateCursor {
+    offset: usize,
+    column: u32,
+    row: u32,
+    digits: bool,
+    row_overflow: bool,
+    invalid_reference: bool,
+}
+
+impl WorksheetCoordinateCursor {
+    /// ⏭️ Inspects at most the granted bytes of the same axis and reference.
+    pub fn advance(&mut self, axis: WorksheetAxis, reference: &str, grant: usize) -> (usize, bool) {
+        let start = self.offset;
+        let end = start + grant.min(reference.len() - start);
+        for &byte in &reference.as_bytes()[start..end] {
+            if self.invalid_reference { break; }
+            self.offset += 1;
+            match axis {
+                WorksheetAxis::Rows if self.offset == 1 && byte == b'+' => {},
+                WorksheetAxis::Columns(_) if !self.digits && byte.is_ascii_alphabetic() => {
+                    let digit = u32::from(byte.to_ascii_uppercase() - b'A' + 1);
+                    match self.column.checked_mul(26).and_then(|value| value.checked_add(digit)) {
+                        Some(value) => self.column = value,
+                        None => self.invalid_reference = true,
+                    }
+                }
+                _ if byte.is_ascii_digit() && (matches!(axis, WorksheetAxis::Rows) || self.column != 0) => {
+                    self.digits = true;
+                    if let Some(value) = self.row.checked_mul(10).and_then(|value| value.checked_add(u32::from(byte - b'0'))) {
+                        self.row = value;
+                    } else { self.row_overflow = true; }
+                }
+                _ => self.invalid_reference = true,
+            }
+        }
+        (self.offset - start, self.offset == reference.len() || self.invalid_reference)
+    }
+
+    /// 📍️ Returns the checked position or the worksheet diagnostic after parsing completes.
+    pub fn position(&self, axis: WorksheetAxis, reference: &str) -> Result<u32, String> {
+        if self.offset != reference.len() && !self.invalid_reference { return Err("worksheet coordinate parse incomplete".into()); }
+        let invalid_row = !self.digits || self.row_overflow;
+        let position = match axis {
+            WorksheetAxis::Rows if invalid_row || self.invalid_reference => return Err(format!("invalid SpreadsheetML row reference {reference:?}")),
+            WorksheetAxis::Rows => self.row,
+            WorksheetAxis::Columns(_) if self.column == 0 || self.invalid_reference => return Err(format!("invalid SpreadsheetML cell reference {reference:?}")),
+            WorksheetAxis::Columns(row) if invalid_row || self.row != row => return Err(format!("SpreadsheetML cell {reference:?} does not belong to row {row}")),
+            WorksheetAxis::Columns(_) => self.column - 1,
+        };
+        axis.validate(position)
     }
 }
 
@@ -216,18 +349,17 @@ pub struct PositionedWorksheetChild<'a> {
 
 /// 🧮️ Resolves row or cell coordinates in document order. Only matching SpreadsheetML elements advance the axis.
 /// See [Microsoft's optional cell reference semantics](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/2fd4e47f-0965-4c60-95bd-cff980b6c325).
-pub fn positioned_worksheet_children<'a>(
+pub fn positioned_worksheet_children<'a: 'scope, 'scope>(
     children: &'a [semio_s_artifact_stdio_xml::schema::snapshot::XmlNode],
-    parent_scope: &[(String, String)],
-    namespace: &str,
+    parent_scope: &'scope [(String, String)],
+    namespace: &'scope str,
     axis: WorksheetAxis,
-) -> impl Iterator<Item = Result<PositionedWorksheetChild<'a>, String>> + 'a {
-    let (parent_scope, namespace) = (parent_scope.to_vec(), namespace.to_owned());
+) -> impl Iterator<Item = Result<PositionedWorksheetChild<'a>, String>> + 'scope {
     let local = match axis { WorksheetAxis::Rows => "row", WorksheetAxis::Columns(_) => "c" };
     let mut previous = None;
     children.iter().enumerate().filter_map(move |(index, node)| {
-        let scope = namespace_scope(&parent_scope, node);
-        match element_matches(node, &scope, &[namespace.as_str()], local) {
+        let scope = namespace_scope(parent_scope, node);
+        match element_matches(node, &scope, &[namespace], local) {
             Ok(false) => return None,
             Err(error) => return Some(Err(error)),
             Ok(true) => {}
@@ -240,6 +372,34 @@ pub fn positioned_worksheet_children<'a>(
             Ok(child)
         })())
     })
+}
+
+
+/// 🧭️ Visits the first qualified sheetData's cells without retaining their positions or namespace scopes.
+pub fn visit_worksheet_cells<'a, E>(
+    root: &'a semio_s_artifact_stdio_xml::schema::snapshot::XmlNode,
+    error: impl Fn(String) -> E,
+    mut visit: impl FnMut([usize; 3], u32, PositionedWorksheetChild<'a>, &str) -> Result<(), E>,
+) -> Result<bool, E> {
+    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+    let root_scope = namespace_scope(&[], root);
+    let XmlNode::Element { name, children, .. } = root else { return Err(error("worksheet root is not an element".into())) };
+    let (namespace, _) = expanded_element_name(name, &root_scope).map_err(&error)?;
+    for (sheet_data_index, child) in children.iter().enumerate() {
+        let scope = namespace_scope(&root_scope, child);
+        if !element_matches(child, &scope, &[namespace.as_str()], "sheetData").map_err(&error)? { continue; }
+        let XmlNode::Element { children: rows, .. } = child else { unreachable!() };
+        for row in positioned_worksheet_children(rows, &scope, &namespace, WorksheetAxis::Rows) {
+            let row = row.map_err(&error)?;
+            let XmlNode::Element { children: row_children, .. } = row.node else { unreachable!() };
+            for cell in positioned_worksheet_children(row_children, &row.scope, &namespace, WorksheetAxis::Columns(row.position)) {
+                let cell = cell.map_err(&error)?;
+                visit([sheet_data_index, row.index, cell.index], row.position, cell, &namespace)?;
+            }
+        }
+        return Ok(true);
+    }
+    Ok(false)
 }
 
 

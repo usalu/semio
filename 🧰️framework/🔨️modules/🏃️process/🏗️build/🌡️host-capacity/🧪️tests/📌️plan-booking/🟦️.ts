@@ -29,6 +29,17 @@ test("the booking ends when the plan holds what it wanted, and applies to graph 
  expect(evaluate([grant("plan","graph-plan",3400,4200,{wantedMegabytes:3000})],available,cargo).decisions[0]!.verdict).toBe("admit");
 });
 
+test("the booking is bounded: a plan that has not reached its wanted size for settledAfterMilliseconds (or since its resume) no longer keeps the gap booked, so a small request fits again",()=>{
+ const available=5400,cargo=1536,settled=policy.memory.settledAfterMilliseconds!;
+ expect(settled).toBeGreaterThan(0);
+ const young=evaluate([grant("plan","graph-plan",3400,4200,{wantedMegabytes:7500,admittedAtMs:now-settled+60_000})],available,cargo).decisions[0]!;
+ const old=evaluate([grant("plan","graph-plan",3400,4200,{wantedMegabytes:7500,admittedAtMs:now-settled-60_000})],available,cargo).decisions[0]!;
+ const resumed=evaluate([grant("plan","graph-plan",3400,4200,{wantedMegabytes:7500,admittedAtMs:now-settled-60_000,resumedAtMs:now-60_000})],available,cargo).decisions[0]!;
+ expect(young.verdict).toBe("wait");
+ expect(old.verdict).toBe("admit");
+ expect(resumed.verdict).toBe("wait");
+});
+
 test("a plan past its peak stops booking the gap: the live shape of a plan blocked on a hung network file that held 3042 of a 4136 MB peak and wanted 6552 MB", () => {
  const past=grant("plan","graph-plan",4901,3042,{wantedMegabytes:6552,peakMegabytes:4136}),growing=grant("plan","graph-plan",4901,3042,{wantedMegabytes:6552,peakMegabytes:3042}),plain=grant("plan","graph-plan",4901,3042,{peakMegabytes:4136});
  expect(evaluate([growing],5900,2048).decisions[0]!.verdict).toBe("wait");

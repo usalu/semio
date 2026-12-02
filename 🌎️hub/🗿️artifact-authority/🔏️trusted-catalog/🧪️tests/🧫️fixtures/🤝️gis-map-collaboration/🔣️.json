@@ -6,7 +6,7 @@
     "approvalFixture": "🌎️hub/🧪️tests/🧫️fixtures/🗳️gis-map-proposal-approval-v1/🔣️.json"
   },
   "selection": {
-    "profileId": "local-stdio-gis-open-v1",
+    "profileId": "local-stdio-stdio-text-gis-open-v1",
     "packageId": "semio:gis",
     "artifactKind": "s.gis.gismap",
     "artifactSchema": "gis.map",

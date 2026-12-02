@@ -96,6 +96,11 @@ impl PluginArtifactChannel {
         self.session_artifact_id = artifact_id;
     }
 
+    /// 🔎️ Whether `instance`'s guest currently holds `artifact_id`'s document: only then can it answer for it.
+    pub fn holds_session_document(&self, instance: u32, artifact_id: &str) -> bool {
+        self.session_documents.get(&instance).is_some_and(|loaded| loaded == artifact_id)
+    }
+
     /// 📥️ Makes `artifact_id`'s canonical pair this guest's session document — one stepped archive [Design notes](README.md#source-notes-132).
     pub fn load_session_document(&mut self, instance: u32, artifact_id: &str, pack: &[u8], spr: &[u8], archive: Option<&[u8]>, scope: &ActivationScope) -> Result<(), Fault> {
         match self.session_documents.get(&instance) {
@@ -123,18 +128,20 @@ impl PluginArtifactChannel {
 
     pub(crate) fn load_archive_carrier(&mut self, instance: u32, carrier: store::DocumentArchivePack, scope: &ActivationScope) -> Result<(), Fault> {
         let mut load = store::DocumentArchiveLoadHost::new(carrier);
-        let deadline = std::time::Instant::now() + DOCUMENT_LOAD_WALL_BUDGET;
+        let started = std::time::Instant::now();
+        let deadline = started + DOCUMENT_LOAD_WALL_BUDGET;
         let mut stopped: Option<Fault> = None;
+        let (mut polls, mut last) = (0_u64, None);
         loop {
             let now = std::time::Instant::now();
             if stopped.is_none() {
-                stopped = scope.checkpoint().err().or_else(|| (now >= deadline).then(|| Self::budget_fault("the document load")));
+                stopped = scope.checkpoint().err().or_else(|| (now >= deadline).then(|| Fault { code: "budget.exceeded".to_string(), message: format!("the document load reached its wall budget before it settled{}", load_progress_note(polls, now - started, last)) }));
                 if stopped.is_some() {
                     load.request_cancel();
                 }
             } else if now >= deadline + COMMAND_RESUME_WALL_BUDGET {
                 self.discard_instance(instance);
-                return Err(Fault { code: "budget.exceeded".to_string(), message: "the document load did not settle its cancel within its wall budget; the instance was discarded and the next command starts on a fresh one".to_string() });
+                return Err(Fault { code: "budget.exceeded".to_string(), message: format!("the document load did not settle its cancel within its wall budget{}; the instance was discarded and the next command starts on a fresh one", load_progress_note(polls, now - started, last)) });
             }
             let (seq, command) = match load.step(|| self.take_seq()) {
                 store::DocumentArchiveLoadStep::Send { seq, command } => (seq, command),
@@ -147,6 +154,8 @@ impl PluginArtifactChannel {
             let frame = self.exchange_sequenced(instance, &command, seq)?;
             match load.answer(seq, &frame) {
                 Ok(Some(status)) => {
+                    polls += 1;
+                    last = Some((status.state, status.completed, status.total));
                     let fraction = if status.total == 0 { 0.0 } else { status.completed as f64 / status.total as f64 };
                     if let (Err(cancelled), true) = (scope.advance(ActivationPhase::LoadingDocument, fraction), stopped.is_none()) {
                         stopped = Some(cancelled);
@@ -209,3 +218,12 @@ impl PluginArtifactChannel {
     }
 }
 //#endregion 🔖️ArtifactChannel
+
+/// 📊️ What a stopped document load had reached, so a budget fault names how far the guest got instead of only that it stopped.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn load_progress_note(polls: u64, elapsed: std::time::Duration, last: Option<(store::DocumentArchiveLoadState, u64, u64)>) -> String {
+    match last {
+        Some((state, completed, total)) => format!(" ({polls} polls in {} s, last status {state:?} {completed}/{total})", elapsed.as_secs()),
+        None => format!(" ({polls} polls in {} s, no status polled)", elapsed.as_secs()),
+    }
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/create-array-formula/schema.json",
+  "title": "CreateArrayFormula",
+  "x-semio-inverse-rows": { "bounded": 2 },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "worksheet",
+    "firstRow",
+    "firstCol",
+    "lastRow",
+    "lastCol",
+    "formula"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "createArrayFormula"
+    },
+    "worksheet": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress"
+    },
+    "firstRow": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1048576
+    },
+    "firstCol": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16383
+    },
+    "lastRow": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1048576
+    },
+    "lastCol": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16383
+    },
+    "formula": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

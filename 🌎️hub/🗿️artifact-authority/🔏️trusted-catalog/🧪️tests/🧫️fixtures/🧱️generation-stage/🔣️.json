@@ -3,6 +3,7 @@
   "componentHex": "0061736d0d000100",
   "descriptors": {
     "gis": { "packageId": "semio:gis", "manifest": { "pluginId": "gis", "version": "0.1.0", "dependencies": [{ "pluginId": "stdio", "version": "=0.1.0" }] }, "executionProtocol": { "appChannelVersion": 25 } },
+    "stdio-text": { "packageId": "semio:stdio-text", "manifest": { "pluginId": "stdio-text", "version": "0.1.0", "dependencies": [{ "pluginId": "stdio", "version": "=0.1.0" }] }, "executionProtocol": { "appChannelVersion": 25 } },
     "stdio": { "packageId": "semio:stdio", "manifest": { "pluginId": "stdio", "version": "0.1.0", "dependencies": [] }, "executionProtocol": { "appChannelVersion": 25 } }
   },
   "executionProtocol": { "appChannelVersion": 25 },

@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["args", "expected"],
+    "properties": {
+      "args": {"type": "array", "items": {"type": "string"}},
+      "expected": {
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "required": ["manifest", "freshLane"],
+        "properties": {
+          "manifest": {"type": "string"},
+          "publishedEmitter": {"type": "string"},
+          "freshLane": {"type": "boolean"}
+        }
+      }
+    }
+  }
+}

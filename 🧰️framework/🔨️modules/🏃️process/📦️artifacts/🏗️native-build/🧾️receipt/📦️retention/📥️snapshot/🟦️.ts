@@ -1,6 +1,7 @@
 import {mkdir,lstat,writeFile} from "node:fs/promises";
 import {concurrentEditV1} from "../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import {join} from "node:path";
+import {basename,join} from "node:path";
+import type {BigIntStats} from "node:fs";
 import {copyCompilationFileV1,type RetainedCompilationFileV1} from "../📁️copy/🟦️.ts";
 import {completedCargoClosureRosterV1,type CompletedCargoOriginV1,type CompletedCargoClosureRowV1} from "../📋️inventory/🟦️.ts";
 import {decodeCargoProvenanceV1,type CargoProvenanceV1} from "../../🟦️.ts";
@@ -15,6 +16,17 @@ import {withNativeRecheckWindowV1} from "../../../💾️storage/🍎️image/�
 import type {CargoSourceWitnessV1} from "../../📎️source-witness/🟦️.ts";
 import sourceSchema from "../../../../📤️publication/📥️sources/🧬️schema/🔣️.json" with { type: "json" };
 const limits=Object.freeze({...sourceSchema.properties}),maximumBytes=limits.maximumRetainedCompilationBytes.const,maximumFiles=limits.maximumFiles.const,maximumIndexBytes=limits.maximumRetainedIndexBytes.const,maximumPending=limits.maximumPendingOperations.const;
+const identityFields=["device","inode","size","mode","modification time","change time"] as const;
+function retainedIdentity(file:BigIntStats):readonly bigint[]{
+ return [file.dev,file.ino,file.size,file.mode,file.mtimeNs,file.ctimeNs];
+}
+function retainedIdentityChanges(file:BigIntStats,previous?:readonly bigint[]):string[]{
+ const changes:string[]=[];
+ if(!file.isFile()||file.isSymbolicLink())changes.push("file type");
+ if(file.nlink!==1n)changes.push("link count");
+ if(previous)retainedIdentity(file).forEach((value,i)=>{if(value!==previous[i])changes.push(identityFields[i]!);});
+ return changes;
+}
 function actualPhysicalV1(physical:FileObservationControlV1,control:ResourceLeaseControl):FileObservationControlV1{const {maxBytes,maxWork,chunkBytes,cancelled,remainingMs,onProgress}=physical;return Object.freeze({maxBytes,maxWork,chunkBytes,cancelled:()=>control.signal.aborted||cancelled.call(physical),remainingMs:()=>Math.min(checkResourceLeaseControl(control)??Infinity,remainingMs.call(physical)),onProgress:(progress:Parameters<FileObservationControlV1["onProgress"]>[0])=>{checkResourceLeaseControl(control);onProgress.call(physical,progress);checkResourceLeaseControl(control);}});}
 export interface CargoCompilationRetentionContextV1{readonly workspace:string;readonly mode:"prototype"|"release";readonly buildDirectory:string;readonly targetDirectory:string;readonly cargoHome:string;readonly directory:string;readonly maximumBytes:number;readonly storage:NativeStorageReservationV1;readonly control:ResourceLeaseControl}
 export interface CompletedCargoCompilationViewV1{readonly origin:CompletedCargoOriginV1;readonly observation:string;readonly observationSha256:string;readonly files:ReadonlyMap<string,RetainedCompilationFileV1>;readonly control:ResourceLeaseControl;recheck():Promise<void>}
@@ -30,5 +42,18 @@ export class CargoCompilationSnapshotPoolV1{
   checkResourceLeaseControl(control);await context.storage.recheck();return Object.freeze({origin,rows,copies,control});});}
  async finalize(snapshot:PendingCargoCompilationSnapshotV1,receipt:string,expected:Readonly<{sha256:string;byteLength:number}>,physical:FileObservationControlV1,recheck:()=>Promise<void>):Promise<CompletedCargoCompilationViewV1>{const context=this.context,control=snapshot.control;physical=actualPhysicalV1(physical,control);return this.run(control,async()=>{checkResourceLeaseControl(control);await context.storage.recheck();checkResourceLeaseControl(control);requireNativeStoragePathV1(context.storage.backing.root,receipt);const read=await withArtifactDescriptorSlotV1(()=>readPhysicalFileV1(receipt,{...physical,maxBytes:Math.min(physical.maxBytes,context.maximumBytes-this.bytes)}));let observation:string;try{if(read.claim.sha256!==expected.sha256||read.claim.byteLength!==expected.byteLength)throw Error("Committed compiler receipt changed from exact staged bytes");observation=new TextDecoder("utf-8",{fatal:true}).decode(read.bytes);const parsed=decodeCargoProvenanceV1(observation),rows=completedCargoClosureRosterV1(parsed,snapshot.origin);if(JSON.stringify(rows)!==JSON.stringify(snapshot.rows))throw Error("Committed compiler receipt differs from pending completed closure");}finally{read.bytes.fill(0);}const prefix=join(context.directory,"r"+read.claim.sha256);requireNativeStoragePathV1(context.storage.backing.root,prefix);await mkdir(prefix,{recursive:true});checkResourceLeaseControl(control);const receiptCopy=await copyCompilationFileV1(receipt,join(prefix,"receipt.json"),read.claim.sha256,context.maximumBytes-this.bytes,control);this.bytes+=receiptCopy.byteLength;const files=new Map<string,RetainedCompilationFileV1>([["receipt.json",receiptCopy]]),mapped=[];for(const[source,file]of snapshot.copies){const name="blobs/"+file.sha256;files.set(name,file);mapped.push({source,path:name,sha256:file.sha256,bytes:file.byteLength});}const index=JSON.stringify({version:1,origin:snapshot.origin,receipt:{path:"receipt.json",sha256:read.claim.sha256,bytes:read.claim.byteLength},rows:snapshot.rows,files:mapped});if(Buffer.byteLength(index)>maximumIndexBytes||Buffer.byteLength(index)>context.maximumBytes-this.bytes||files.size+1>maximumFiles)throw Error("Complete retained compilation packet exceeds cumulative bounds");const indexPath=requireNativeStoragePathV1(context.storage.backing.root,join(prefix,"index.json"));await writeFile(indexPath,index,{flag:"wx",mode:0o600,signal:control.signal});this.bytes+=Buffer.byteLength(index);const indexFile=Object.freeze({path:indexPath,sha256:createHash("sha256").update(index).digest("hex"),byteLength:Buffer.byteLength(index),mode:0o600});files.set("index.json",indexFile);await this.verify(indexFile,physical,control);await this.verify(receiptCopy,physical,control);await recheck();const verify=()=>withNativeRecheckWindowV1(async()=>{checkResourceLeaseControl(control);await recheck();for(const file of files.values())await this.verify(file,physical,control);checkResourceLeaseControl(control);});return Object.freeze({origin:snapshot.origin,observation,observationSha256:read.claim.sha256,files:new Map(files),control,recheck:verify});});}
  verify(file:RetainedCompilationFileV1,physical:FileObservationControlV1,control:ResourceLeaseControl):Promise<void>{return withNativeRecheckWindowV1(()=>this.verifyOne(file,physical,control));}
- private async verifyOne(file:RetainedCompilationFileV1,physical:FileObservationControlV1,control:ResourceLeaseControl):Promise<void>{const {context}=this;physical=actualPhysicalV1(physical,control);checkResourceLeaseControl(control);await context.storage.recheck();checkResourceLeaseControl(control);requireNativeStoragePathV1(context.storage.backing.root,file.path);const before=await lstat(file.path,{bigint:true});checkResourceLeaseControl(control);const stamp=[before.dev,before.ino,before.size,before.mode,before.mtimeNs,before.ctimeNs],known=this.identities.get(file.path);if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1n||known&&known.some((value,index)=>value!==stamp[index]))throw Error("Retained compiler destination identity changed");const current=await withArtifactDescriptorSlotV1(()=>observePhysicalFileV1(file.path,physical)),after=await lstat(file.path,{bigint:true});checkResourceLeaseControl(control);if(current.sha256!==file.sha256||current.byteLength!==file.byteLength||[after.dev,after.ino,after.size,after.mode,after.mtimeNs,after.ctimeNs].some((value,index)=>value!==stamp[index]))throw Error("Retained compiler destination changed");if(!known)this.identities.set(file.path,Object.freeze(stamp));}
+ private async verifyOne(file:RetainedCompilationFileV1,physical:FileObservationControlV1,control:ResourceLeaseControl):Promise<void>{
+  const {context}=this;physical=actualPhysicalV1(physical,control);
+  checkResourceLeaseControl(control);await context.storage.recheck();checkResourceLeaseControl(control);
+  requireNativeStoragePathV1(context.storage.backing.root,file.path);
+  const before=await lstat(file.path,{bigint:true});checkResourceLeaseControl(control);
+  const stamp=retainedIdentity(before),known=this.identities.get(file.path),beforeChanges=retainedIdentityChanges(before,known);
+  if(beforeChanges.length)throw Error(`Retained compiler destination identity changed for ${basename(file.path)} before observation (${beforeChanges.join(", ")})`);
+  const current=await withArtifactDescriptorSlotV1(()=>observePhysicalFileV1(file.path,physical)),after=await lstat(file.path,{bigint:true});
+  checkResourceLeaseControl(control);
+  const afterChanges=retainedIdentityChanges(after,stamp);
+  if(afterChanges.length)throw Error(`Retained compiler destination identity changed for ${basename(file.path)} during observation (${afterChanges.join(", ")})`);
+  if(current.sha256!==file.sha256||current.byteLength!==file.byteLength)throw Error(`Retained compiler destination bytes changed for ${basename(file.path)}`);
+  if(!known)this.identities.set(file.path,Object.freeze(stamp));
+ }
 }

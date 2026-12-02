@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/update-array-formula/schema.json",
+  "title": "UpdateArrayFormula",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mutation", "address"],
+  "properties": {
+    "mutation": { "const": "updateArrayFormula" },
+    "address": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-address.json" },
+    "formula": { "type": "string", "minLength": 1 },
+    "cache": { "type": "array", "minItems": 1, "items": { "allOf": [{ "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue" }, { "properties": { "kind": { "enum": ["number", "boolean", "inlineString", "error"] } } }] } },
+    "restore": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "node"], "properties": { "path": { "type": "array", "items": { "type": "integer", "minimum": 0 } }, "node": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode" } } } }
+  },
+  "allOf": [{ "not": { "required": ["formula", "restore"] } }, { "not": { "required": ["cache", "restore"] } }, { "not": { "required": ["formula", "cache"] } }]
+}

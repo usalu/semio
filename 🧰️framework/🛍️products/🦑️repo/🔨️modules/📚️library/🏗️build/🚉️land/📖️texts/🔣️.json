@@ -7,8 +7,8 @@
   ],
   "messages": {
     "usage": {
-      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | verify <path>... | batch <dir>... | rollback <id> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
-      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | verify <Pfad>... | batch <Ordner>... | rollback <Kennung> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
+      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | verify <path>... | batch <dir>... | rollback <id> | status | baseline  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | verify <Pfad>... | batch <Ordner>... | rollback <Kennung> | status | baseline  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
     },
     "option.unknown": {
       "en": "Unknown option for land: {option}",
@@ -235,8 +235,12 @@
       "de": "{file}: nicht verifiziert, die deklarierten Voraussetzungen sind auf dieser Maschine nicht erfüllt: {missing}"
     },
     "tests.expired": {
-      "en": "{file}: stopped after waiting {seconds} s for a capacity grant (the declared bound of a test file in the gate); waiting: {holder}",
-      "de": "{file}: nach {seconds} s Warten auf eine Kapazitätszusage abgebrochen (die deklarierte Grenze einer Testdatei im Gate); wartet: {holder}"
+      "en": "{file}: NOT RUN (capacity): no capacity grant within {seconds} s (the declared bound of a test file in the gate), no test ran and nothing failed; waiting: {holder}",
+      "de": "{file}: NICHT AUSGEFÜHRT (Kapazität): keine Kapazitätszusage innerhalb von {seconds} s (die deklarierte Grenze einer Testdatei im Gate), kein Test lief und nichts ist fehlgeschlagen; wartet: {holder}"
+    },
+    "gate.not-run-capacity": {
+      "en": "{gate}: NOT RUN (capacity) after {seconds} s, retry later: {running}",
+      "de": "{gate}: NICHT AUSGEFÜHRT (Kapazität) nach {seconds} s, später erneut versuchen: {running}"
     },
     "landings.not-verified": {
       "en": "not verified: {files}",
@@ -246,9 +250,17 @@
       "en": "{file}: bound to the live workspace (storage, cache partitions, Cargo), cannot run in an overlay; it runs on the live tree right after the apply and rolls the landing back when red",
       "de": "{file}: an den Live-Arbeitsbereich gebunden (Speicher, Cache-Partitionen, Cargo), läuft nicht in einem Overlay; er läuft direkt nach dem Anwenden auf dem Live-Baum und macht die Landung bei Rot rückgängig"
     },
+    "tests.deferred-live": {
+      "en": "{file}: a law over the tracked files of the checkout, which a land overlay does not carry (no git index); it runs on the live tree right after the apply and rolls the landing back when red",
+      "de": "{file}: ein Gesetz über die versionierten Dateien des Checkouts, die ein Land-Overlay nicht trägt (kein Git-Index); es läuft direkt nach dem Anwenden auf dem Live-Baum und macht die Landung bei Rot rückgängig"
+    },
     "tests.live-red": {
       "en": "{file}: red on the live tree after the apply, rolling the landing back",
       "de": "{file}: nach dem Anwenden auf dem Live-Baum rot, die Landung wird rückgängig gemacht"
+    },
+    "tests.missing-input": {
+      "en": "the test could not open {paths}: present in the live tree, absent from the overlay; declare it in overlay.inputs of the land policy",
+      "de": "der Test konnte {paths} nicht öffnen: im Live-Baum vorhanden, im Overlay nicht; in overlay.inputs der Land-Richtlinie deklarieren"
     },
     "lock.busy": {
       "en": "Landing lock {area} is held by {owner}",
@@ -322,6 +334,10 @@
       "en": "Refused to land: {count} gate(s) failed; nothing was applied",
       "de": "Landen abgelehnt: {count} Prüfschritt(e) fehlgeschlagen; nichts wurde angewendet"
     },
+    "totals.retry-later": {
+      "en": "{count} gate(s) not verified, nothing was applied: retry later",
+      "de": "{count} Prüfung(en) nicht geprüft, nichts wurde angewendet: später erneut versuchen"
+    },
     "totals.refused": {
       "en": "Refused to land: {count} problem(s); nothing was applied",
       "de": "Landen abgelehnt: {count} Problem(e); nichts wurde angewendet"
@@ -365,10 +381,6 @@
     "path.kind": {
       "en": "Not a regular file: {path}",
       "de": "Keine reguläre Datei: {path}"
-    },
-    "debug.row": {
-      "en": "{file}:{line} carries a temporary debug line; remove it before landing",
-      "de": "{file}:{line} trägt eine temporäre Debug-Zeile; vor dem Landen entfernen"
     },
     "skip.roots": {
       "en": "no written file under a checked root",

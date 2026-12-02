@@ -16,7 +16,7 @@ use norm::CheckReport;
 use schema::checks::timber as t;
 use scene::diagram_kit::{curves, Xy};
 use scene::*;
-use scene::projection_kit::diagram_parts::{column, stroke};
+use scene::projection_kit::diagram_parts::{checked_marker_id, column, stroke};
 
 const SAMPLES: usize = 60;
 const LAMBDA_MAX: f64 = 3.0;
@@ -89,7 +89,7 @@ fn buckling(report: &CheckReport, m: &TimberMember, props: &TimberProperties) ->
     let (solid, laminated) = (sample(0.2), sample(0.1));
     let own = if s.beta_c > 0.15 { 0.2 } else { 0.1 };
     let marker = |tag: &str, rel: f64, i: f64, leaf: &str, shape: MarkerShape| Marker {
-        id: format!("marker-{tag}"),
+        id: checked_marker_id(&format!("marker-{tag}"), &check.map(|c| c.id.clone())),
         at: Vec2::new(rel.min(LAMBDA_MAX), t::kc_factor(rel, own)),
         shape,
         tone: check.map_or(Tone::Neutral, |c| utilisation_tone(c.utilization)),

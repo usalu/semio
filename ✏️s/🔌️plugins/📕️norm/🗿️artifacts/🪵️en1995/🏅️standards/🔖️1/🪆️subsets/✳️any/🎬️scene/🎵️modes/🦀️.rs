@@ -5,6 +5,8 @@ extern crate semio_s_plugin_norm_mechanics as mechanics;
 
 use mechanics::{Analysis, Control, MassType, Material, Member, Model, Node, Section, Support};
 use model::SupportType;
+use std::collections::BTreeMap;
+use std::sync::Mutex;
 
 const ELEMENTS: usize = 16;
 
@@ -24,6 +26,33 @@ pub fn first_vertical(support: SupportType, span: f64, ei: f64, mass: f64) -> Op
     if span <= 0.0 || ei <= 0.0 || mass <= 0.0 {
         return None;
     }
+    let kind = match support {
+        SupportType::SimplySupported => 0u8,
+        SupportType::Cantilever => 1,
+        SupportType::ContinuousTwoSpan => 2,
+    };
+    let key = (kind, span.to_bits(), ei.to_bits(), mass.to_bits());
+    if let Some(known) = MEMO.lock().ok().and_then(|memo| memo.get(&key).cloned()) {
+        return known;
+    }
+    let solved = solve(support, span, ei, mass);
+    if let Ok(mut memo) = MEMO.lock() {
+        if memo.len() >= MEMO_CAPACITY {
+            memo.clear();
+        }
+        memo.insert(key, solved.clone());
+    }
+    solved
+}
+
+const MEMO_CAPACITY: usize = 4096;
+
+type MemoKey = (u8, u64, u64, u64);
+
+/// 🧠️ The solved modes by bit-exact inputs: the kernel solve is pure, and the members of a large document repeat the same few supports, spans and stiffnesses.
+static MEMO: Mutex<BTreeMap<MemoKey, Option<Vibration>>> = Mutex::new(BTreeMap::new());
+
+fn solve(support: SupportType, span: f64, ei: f64, mass: f64) -> Option<Vibration> {
     let length = if support == SupportType::ContinuousTwoSpan { 2.0 * span } else { span };
     let (area, e) = (1.0, 1.0e10);
     let planar = [false, true, false, true, false, true];

@@ -1,0 +1,13 @@
+{
+ "nowMs": 5000000,
+ "total": 16384,
+ "memory": {"floorBasisPoints":1250,"floorMinimumMegabytes":1536,"floorMaximumMegabytes":4096,"rampMilliseconds":60000},
+ "bound": {"afterRampMilliseconds":600000,"basisPoints":1000},
+ "request": {"fixedMegabytes":578},
+ "cases": [
+  {"name":"two graph plans that hold a share of their reservation for an hour no longer block a small request","available":3892,"plans":[{"reserved":6357,"observed":3595,"ageSeconds":3664},{"reserved":2850,"observed":2180,"ageSeconds":1424}]},
+  {"name":"the same plans while they are young are charged in full","available":3892,"plans":[{"reserved":6357,"observed":3595,"ageSeconds":100},{"reserved":2850,"observed":2180,"ageSeconds":100}]},
+  {"name":"a swapped out plan that holds nothing charges nothing after the bound","available":3892,"plans":[{"reserved":6357,"observed":4,"ageSeconds":3664}]},
+  {"name":"a plan just past its ramp but not past the bound is still charged in full","available":3000,"plans":[{"reserved":3000,"observed":500,"ageSeconds":300}]}
+ ]
+}

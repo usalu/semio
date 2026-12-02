@@ -1,0 +1,201 @@
+{
+  "specimens": [
+    {
+      "descriptor": {
+        "manifest": {
+          "apps": [
+            {
+              "commands": [
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "kindChoice"
+                    }
+                  ]
+                }
+              ],
+              "dialogs": [
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "kindChoice"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "descriptor": {
+        "manifest": {
+          "apps": [
+            {
+              "commands": [
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "kindId"
+                    }
+                  ]
+                }
+              ],
+              "dialogs": [
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "kindChoice"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "descriptor": {
+        "manifest": {
+          "apps": [
+            {
+              "commands": [],
+              "dialogs": [
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "kindChoice"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "descriptor": {
+        "manifest": {
+          "apps": [
+            {
+              "commands": [
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "kindChoice"
+                    }
+                  ]
+                },
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "kindChoice"
+                    }
+                  ]
+                }
+              ],
+              "dialogs": []
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "descriptor": {
+        "manifest": {
+          "apps": [
+            {
+              "commands": [
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "kindChoice"
+                    },
+                    {
+                      "id": "name"
+                    }
+                  ]
+                }
+              ],
+              "dialogs": []
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "descriptor": {
+        "manifest": {
+          "apps": [
+            {
+              "commands": [
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "kindChoice"
+                    }
+                  ]
+                }
+              ],
+              "dialogs": [
+                {
+                  "id": "createArtifact",
+                  "args": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "kindId"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "valid": true
+    }
+  ]
+}

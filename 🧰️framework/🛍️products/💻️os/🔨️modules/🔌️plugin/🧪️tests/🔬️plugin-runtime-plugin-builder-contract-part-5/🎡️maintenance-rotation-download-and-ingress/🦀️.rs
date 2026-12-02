@@ -90,11 +90,11 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
     /// 🚚️ Drives one command to its terminal ingress status through the real `poll_kernel`: page 0 on the
     /// first turn, then plain turns while the guest steps the owner it retained, until it answers
     /// `CommandComplete` or `Fault`. Returns whether it completed and the turns it took.
-    async fn drive_one_command(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, page: (semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage),host:&mut semio_plugin_testing_caller::OriginalFixtureCaller) -> (bool, usize) {
+    async fn drive_one_command(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, page: (semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage),host:&mut semio_plugin_testing_caller::OriginalFixtureCaller) -> (bool, usize) {
         let mut carried = Some(page);
         let mut turns = 0;
         loop {
-            let result = reactor_native_command_poll(runtime, &mut None, &mut carried, host).await;
+            let result = reactor_native_command_poll(runtime, turn_state.as_ref(), &mut None, &mut carried, host).await;
             turns += 1;
             match result.command_ingress {
                 semio_framework::kernel::CommandIngressStatus::CommandComplete(_) => return (true, turns),
@@ -119,15 +119,16 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
         let mut host=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original ingress fixture native host admission");let result=async{
 
         let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new(semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::reactor_native_lifecycle_policy()).expect("explicit test mounted owner policy");
+        let turn_state = std::pin::pin!(semio_plugin_reactor_turn::ReactorTurnState::new());
         semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
         let instance = 4_021;
-        let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(instance, 8, "command-page-authority".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");
+        let captured = reactor_native_lifecycle_open_poll(&runtime, turn_state.as_ref(), vec![reactor_native_lifecycle_open(instance, 8, "command-page-authority".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");
         let semio_framework::kernel::ActorInstanceLifecycleReceipt::Captured { lifetime, .. } = captured else { panic!("open must emit Captured") };
-        reactor_native_lifecycle_ack(&runtime, captured, &mut host).await;
+        reactor_native_lifecycle_ack(&runtime, turn_state.as_ref(), captured, &mut host).await;
         for _ in 0..32 {
-            reactor_native_lifecycle_poll(&runtime, Vec::new(), &mut host).await;
+            reactor_native_lifecycle_poll(&runtime, turn_state.as_ref(), Vec::new(), &mut host).await;
         }
-        assert_eq!(semio_plugin_reactor_turn::retained_command_ingress_occupancy(), 0, "a settled reactor holds no ingress owner");
+        assert_eq!(semio_plugin_reactor_turn::retained_command_ingress_occupancy(turn_state.as_ref()), 0, "a settled reactor holds no ingress owner");
         let mut warmed = 0;
         let mut settled = 0;
         let mut faulted = 0;
@@ -136,12 +137,12 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
         for index in 0..INGRESS_COMMANDS {
             let seq = 64 + index;
             let page = command_page_authority_page(instance, seq, &protocol::AppCommand::CommandText { seq, line: format!("noop {seq}") }).await;
-            let (completed, spent) = drive_one_command(&runtime, page,&mut host).await;
+            let (completed, spent) = drive_one_command(&runtime, turn_state.as_ref(), page,&mut host).await;
             turns += spent;
             if !completed {
                 faulted += 1;
             }
-            let occupancy = semio_plugin_reactor_turn::retained_command_ingress_occupancy();
+            let occupancy = semio_plugin_reactor_turn::retained_command_ingress_occupancy(turn_state.as_ref());
             peak_occupancy = peak_occupancy.max(occupancy);
             assert_eq!(occupancy, 0, "command {index} left an owner in the retained ingress authority — every later command queues behind it");
             if warmed == 0 && index + 1 == INGRESS_COMMANDS / 4 {
@@ -157,7 +158,8 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
             per_command <= INGRESS_COMMAND_RETENTION_CEILING_BYTES,
             "the command ingress retains {per_command} B per command (ceiling {INGRESS_COMMAND_RETENTION_CEILING_BYTES}) — the guest's linear memory is fixed and never shrinks: {census}"
         );
-        reactor_native_lifecycle_finish(&runtime, lifetime, 9, &mut host).await;
+        reactor_native_lifecycle_finish(&runtime, turn_state.as_ref(), lifetime, 9, &mut host).await;
+        assert!(semio_plugin_reactor_turn::command_ingress_terminal_is_empty(turn_state.as_ref()), "the paid instance close settles its command ingress");
 
         }.await;host.retire_host().expect("original ingress fixture paid native host retirement");result
     }

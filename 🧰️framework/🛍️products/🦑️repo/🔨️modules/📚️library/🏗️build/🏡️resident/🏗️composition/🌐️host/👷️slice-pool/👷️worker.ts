@@ -30,6 +30,7 @@ const{finishOnLoadedImplementationV1}=await import("../../../../👁️observati
 finishOnLoadedImplementationV1();
 const routing=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
 const{loadBuildInvocationGraphV1}=await import("../../../../🧭️invocation/🕸️graph/🟦️.ts");
+const{hostImplementationV1}=await import("../../../../🧭️invocation/🛰️plan/🟦️.ts"),{withRepositoryCacheStoreV1}=await import("../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts"),{generationFilesV1}=await import("../../../../🕸️graph/🛑️custody/🟦️.ts"),{fleetTreesOfStoreV1}=await import("../../../../🕸️graph/🕰️generations/🧾️owner-records/🛰️fleet-exchange/🗺️plan-slices/🟨️.mjs"),{workerFleetSliceV1}=await import("./🛰️fleet/🟦️.ts"),{join}=await import("node:path");
 const{withRepositoryCompilerRuntimeEntriesV1}=await import("../../../../📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts");
 const{withResidentSliceNativeRecheckV1}=await import("./🪟️recheck/🟦️.ts");
 const{publishBuildBootstrapSourcesV1}=await import("../../../../🚀️bootstrap/🟦️.ts");
@@ -61,26 +62,29 @@ onPlanStopV1(event=>{report.noteSliceReportStopV1(event);reporter.now("plan-stop
 const{settleGraphMemoryV1}=await import("../../../../🧠️memory/🧽️settle/🟨️.mjs");
 const{useSliceCeilingGateV1}=await import("../../../../🧠️memory/🦶️footprint/🟨️.mjs");
 useSliceCeilingGateV1();
+const{storeGateV1}=await import("../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts");
+void storeGateV1.settle(process.env.SEMIO_FLEET_STORE_ROOT);
 process.on("message",(message:{type?:string})=>{
  if(message?.type==="settle")void settleGraphMemoryV1({force:true,report:()=>undefined}).finally(()=>parentPort!.postMessage({type:"settled"}));
  if(message?.type==="slice-report"){const text=reporter.read();if(text!==undefined&&Buffer.byteLength(text)<=READY_SLICE_REPORT_POLICY_V1.fileBytes)parentPort!.postMessage({type:"slice-report",report:text});}
 });
 process.channel?.unref?.();
-const{preloadSliceWorkerModulesV1}=await import("./🧱️preload/🟨️.mjs");
-await preloadSliceWorkerModulesV1();
 leaveBoot();
 try{
   await withImplementationPinV1(()=>routing.receiveScriptProcessInvocation(process.env,async(original:any)=>{
     const control=routing.createIssuedResourceControlV1(original,"graph:slice-worker",0),tool=workerData.tool??buildBackendDefaultIdV1();
-    const graph:any=await report.sliceReadWaitStepV1("slice-prepare",async(leave:()=>void)=>{
+    const plan=async():Promise<{graph:any;stats?:any}>=>({graph:await report.sliceReadWaitStepV1("slice-prepare",async(leave:()=>void)=>{
      const backend=await loadBuildBackendV1(tool);
      publishBuildBootstrapSourcesV1(workerData.root);
      return withRepositoryCompilerRuntimeEntriesV1(workerData.root,original,control,async()=>{
       const externalInputs=await backend.graphExternalInputs?.()??[];
       return withResidentSliceNativeRecheckV1(original,control,()=>{leave();return loadBuildInvocationGraphV1(workerData.root,workerData.arguments,original,original,control,false,undefined,workerData.graphPolicy,buildBackendCompactGraphV1(tool),externalInputs,workerData.selection);});
      });
-    });
-    reporter.stop();parentPort!.postMessage({type:"done",graph,generationPin:sealedGenerationPinV1(tool),...graph?.stats===undefined?{}:{stats:graph.stats}});
+    })});
+    const code=hostImplementationV1(workerData.root,process.env),fleet=workerFleetSliceV1({root:workerData.root,environment:process.env,code,plan,trees:({signal}={})=>withRepositoryCacheStoreV1(workerData.root,"graph",original,control,async store=>fleetTreesOfStoreV1({fs:generationFilesV1(store),root:join(store.root,"generations"),identity:async()=>code,platform:`${process.platform}-${process.arch}`.toLowerCase(),code,signal}))}),request={arguments:workerData.arguments,tool,graphPolicy:workerData.graphPolicy},slice:{graph:any;stats?:any}=fleet===undefined?await plan():await fleet(undefined,request);
+    await fleet?.idle();
+    const graph=slice.graph,served=slice.stats?.served==="fleet",stats=slice.stats??graph?.stats;
+    reporter.stop();parentPort!.postMessage({type:"done",graph,...served?{}:{generationPin:sealedGenerationPinV1(tool)},...stats===undefined?{}:{stats}});
   }));
 }catch(error:any){reporter.stop();const recycle=sliceRecycleOfV1(error);if(recycle!==undefined)parentPort!.postMessage({type:"recycle",state:recycle});else{if(isHalfEditedModuleLoadV1(error)||error?.replicaUnsettled===true)exitIfStaleImplementationV1(error);parentPort!.postMessage({type:"error",...errorMessageV1(error)});}}
 }catch(error){

@@ -1,0 +1,6 @@
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import assert from 'node:assert/strict';
+const base=new URL('./',import.meta.url), input=JSON.parse(readFileSync(fileURLToPath(new URL('xlsx-shared-member-cases.json',base)),'utf8'));
+const key=e=>e.row+':'+e.col;
+function verify(events){const wanted=new Map(input.witnesses.map(w=>[key(w),w.value])),seen=new Set(); for(const event of events){if(event.anchor||event.group!==input.group||event.value==='')continue; const id=key(event); if(!wanted.has(id))return 'unexpected'; if(seen.has(id))return 'duplicate'; if(wanted.get(id)!==event.value)return 'value'; seen.add(id)} return seen.size===wanted.size?'ok':'missing'}
+const rows=[]; for(const test of input.cases){const actual=verify(test.events);assert.equal(actual,test.result,test.id); const events=test.events.map(e=>[e.row,e.col,e.group??'=',e.value||'=',e.anchor?'1':'0'].join(',')).join(';')||'-';const wanted=input.witnesses.map(w=>[w.row,w.col,w.value].join(',')).join(';')||'-'; rows.push([test.id,input.group,wanted,events,actual].join('\t')); console.log('PASS '+test.id)}
+mkdirSync(fileURLToPath(new URL('🗑️generated/',base)),{recursive:true});writeFileSync(fileURLToPath(new URL('🗑️generated/shared-members.tsv',base)),rows.join('\n')+'\n');

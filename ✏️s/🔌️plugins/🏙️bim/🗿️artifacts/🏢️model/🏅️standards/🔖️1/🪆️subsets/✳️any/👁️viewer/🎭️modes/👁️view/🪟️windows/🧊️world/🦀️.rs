@@ -55,6 +55,11 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &con
     let view = WorldView { orbit: config.framed.then_some(&config.orbit), projection: &config.projection, hidden_storeys: &config.hidden_storeys, selected: &marks.selected, hovered: &marks.hovered };
     scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::World3d, &scene(snapshot, &inference.element_solids, &view), semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)
 }
+/// 🚚️ Renders the addressed viewer world through bounded window resource pages.
+pub fn render_with_resources(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimViewerWorldWindowConfig, marks: &Marks, locale: semio_plugin::Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    let view = WorldView { orbit: config.framed.then_some(&config.orbit), projection: &config.projection, hidden_storeys: &config.hidden_storeys, selected: &marks.selected, hovered: &marks.hovered };
+    semio_plugin::scene_surface_with_resources(SURFACE_ID, semio_ui_contract::SurfaceKind::World3d, &scene(snapshot, &inference.element_solids, &view), semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None, requests)
+}
 //#endregion 🔖️Render
 
 //#region 🔖️Measures

@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-hub-stdio-xlsx-apps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Mounted Stdio XLSX app dispatch"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-tool-run = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+# 🧩️ Composition Dependencies
+semio-s-artifact-stdio-xlsx = { workspace = true }
+semio-s-artifact-stdio-xlsx-base = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }
+semio-s-artifact-stdio-xlsx-strict = { workspace = true }
+semio-s-artifact-stdio-xlsx-strict-mutations = { workspace = true }
+semio-s-artifact-stdio-xlsx-transitional = { workspace = true }
+# /🧩️ Composition Dependencies

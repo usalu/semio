@@ -57,10 +57,14 @@ impl semio_framework_value_native_owned::native_decoding::OriginalEffectProducer
  fn recover<'reply,'turn,'source>(&mut self,_:&mut Self::Context<'turn,'source>,_:&mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>,reply:semio_framework_value_native_owned::native_decoding::OriginalEffectReply<'reply,RetainedCloneStep,ValueError>)->Result<semio_framework_value_native_owned::native_decoding::OriginalEffectReplyComplete<'reply,RetainedCloneStep,ValueError>,ValueError>where 'source:'turn{Ok(reply.pending())}
 }
 fn child_primary(failure:semio_framework_value_native_owned::native_decoding::NativeReceivingEffectFailure<ValueError>)->super::OriginalReceivingPrimary{let mut receiving=failure.receiving;receiving.allocation_refusal=failure.child.or(receiving.allocation_refusal.take());receiving.primary=receiving.primary.take().or(failure.producer_refusal);receiving.work_refusal=receiving.work_refusal.take().or(failure.work_refusal);receiving}
+#[derive(Clone, Copy, PartialEq, Eq, semio_framework_value::RetireOwned)]
+#[value(crate="::semio_framework_value")]
+enum InterruptedConstruction { Retry, SettleCandidate }
+
 /// 🏠️ One caller-owned frame survives callback interruption and every failed publication.
 #[derive(Default,semio_framework_value::RetireOwned)]
 #[value(crate="::semio_framework_value")]
-pub struct OriginalConstructionAdmission{binding:Option<super::OriginalSourceBinding>,authority:Option<semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority<ConstructionProducer>>,frame:semio_framework_value_native_owned::native_decoding::NativeReceivingEffect,source:Option<super::OriginalNativeReceivingOutcome>,child:Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>,failed_taken:bool,complete:bool}
+pub struct OriginalConstructionAdmission{binding:Option<super::OriginalSourceBinding>,authority:Option<semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority<ConstructionProducer>>,frame:semio_framework_value_native_owned::native_decoding::NativeReceivingEffect,source:Option<super::OriginalNativeReceivingOutcome>,child:Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>,deadline:Option<InterruptedConstruction>,failed_taken:bool,complete:bool}
 impl OriginalConstructionAdmission{
  /// 🫆️ Refuses any caller or source other than the one that bound this construction, whatever state the owner is in.
  pub fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{cx.original_source_parent()?.validate_borrowed_context(cx)?;if self.binding.is_some_and(|binding|!binding.matches(cx)){return Err(ValueError::invariant("constructor changed its actual Source").into())}Ok(())}
@@ -69,7 +73,12 @@ impl OriginalConstructionAdmission{
  /// 🧾️ Reports a failure whose causes still await their paid move into the caller's destination.
  pub fn failure_untaken(&self)->bool{self.is_failed()&&!self.failed_taken}
  /// ❌️ Reports a failed construction, whether or not its causes were already moved out.
- pub fn is_failed(&self)->bool{self.failed_taken||self.source.as_ref().is_some_and(|source|source.call.is_err()||source.source_refusal.is_some())||self.child.as_ref().is_some_and(Result::is_err)}
+ pub fn is_failed(&self)->bool{
+  self.failed_taken || self.deadline != Some(InterruptedConstruction::Retry) && (
+   self.source.as_ref().is_some_and(|source| source.call.is_err() || source.source_refusal.is_some())
+    || self.child.as_ref().is_some_and(Result::is_err)
+  )
+ }
  /// 🔁️ Explicitly retires a completed attempt before its caller advances to another construction.
  pub fn reset_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if self.is_failed()||self.source.is_some()||self.child.is_some()||self.frame.phase()!=semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty{return Err(ValueError::invariant("constructor still owns an unfinished attempt").into())}if !self.complete{return Ok(true)}if construction_metadata(cx,std::mem::size_of::<bool>(),1)?{self.complete=false;return Ok(true)}Ok(false)}
  fn release_authority(&mut self){if let Some(authority)=self.authority.take(){if let Err(authority)=authority.into_producer().map(drop){self.authority=Some(authority)}}}
@@ -86,15 +95,17 @@ impl OriginalConstructionAdmission{
  }
  /// 🧾️ Retires one slot of a born candidate whose unsettled Source outcome is no longer wanted, returning true once the admission is terminal.
  pub fn retire_born_candidate_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.close_step(cx)}
- pub fn terminal_is_empty(&self)->bool{self.binding.is_none()&&self.authority.is_none()&&self.source.is_none()&&self.child.is_none()&&!self.complete&&!self.failed_taken&&self.frame.phase()==semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty}
+ pub fn terminal_is_empty(&self)->bool{self.binding.is_none()&&self.authority.is_none()&&self.source.is_none()&&self.child.is_none()&&self.deadline.is_none()&&!self.complete&&!self.failed_taken&&self.frame.phase()==semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty}
  /// 📏️ Quotes the next single metadata slot, leaving a producer refusal in its original receiver.
  pub fn close_demand(&self) -> RetirementDemand {
   let copy_bytes = if self.frame.phase() != semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty {
    0
   } else if self.failure_untaken() {
    self.take_failure_bytes()
+  } else if self.deadline == Some(InterruptedConstruction::Retry) && self.child.is_some() {
+   std::mem::size_of_val(&self.child)
   } else if self.source.is_some() {
-   std::mem::size_of_val(&self.source)
+   std::mem::size_of_val(&self.source)+usize::from(self.deadline.is_some())*std::mem::size_of_val(&self.deadline)
   } else if self.child.is_some() {
    std::mem::size_of_val(&self.child)
   } else if self.authority.is_some() {
@@ -129,8 +140,11 @@ impl OriginalConstructionAdmission{
   if !construction_metadata(cx, self.close_demand().copy_bytes, self.close_items())? {
    return Ok(false);
   }
-  if self.source.is_some() {
+  if self.deadline == Some(InterruptedConstruction::Retry) && self.child.is_some() {
+   self.child = None;
+  } else if self.source.is_some() {
    self.source = None;
+   self.deadline = None;
   } else if self.child.is_some() {
    self.child = None;
   } else if self.authority.is_some() {
@@ -156,7 +170,7 @@ impl OriginalConstructionAdmission{
 fn construction_metadata(cx:&mut StepContext<'_>,bytes:usize,items:usize)->Result<bool,OriginalTurnFailure>{let progress=RetainedCloneProgress{copied_items:items,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()<items as u64||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(false)}cx.consume_retained(progress)?;cx.consume_fuel(items as u64);Ok(true)}
 /// 🧾️ Quotes the control charged outside the constructor's own claim in one settled turn: the Source binding, then release of the Source outcome and child and the reset (items, copy bytes and fuel).
 pub fn original_construction_settle_overhead()->(usize,usize,u64){
- let release=std::mem::size_of::<Option<super::OriginalNativeReceivingOutcome>>()+std::mem::size_of::<Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>>()+std::mem::size_of::<Option<semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority<ConstructionProducer>>>()+std::mem::size_of::<bool>();
+ let release=std::mem::size_of::<Option<super::OriginalNativeReceivingOutcome>>()+std::mem::size_of::<Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>>()+std::mem::size_of::<Option<semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority<ConstructionProducer>>>()+std::mem::size_of::<bool>()+std::mem::size_of::<Option<InterruptedConstruction>>();
  let copy=std::mem::size_of::<Option<super::OriginalSourceBinding>>()+release+std::mem::size_of::<bool>();
  (5,copy,5)
 }
@@ -188,8 +202,8 @@ pub fn original_decoder_teardown_quote(decoder:&super::OriginalJobDecodeOwner)->
 /// 📏️ Quotes the complete same-turn constructor, candidate, capture and Source result plan. Every construction runs inside its own native frame, so the quote is never shallower than depth 1: a caller demand of depth 0 (a default or empty `RetirementDemand`) is quoted as the frame it needs, never as a quote no ceiling can fit.
 pub fn original_construction_reserve<O>(demand:OriginalConstructionDemand,work:u64)->Result<(OriginalConstructionDemand,u64),ValueError>{
  let source=super::OriginalNativeReceivingOutcome::<()>::placement();let capture=std::mem::size_of::<Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>>();
- let items=demand.items.checked_add(2).and_then(|n|n.checked_add(source.copied_items)).ok_or_else(||ValueError::invariant("construction item quote overflow"))?;
- let copy=demand.copy_bytes.checked_add(std::mem::size_of::<Option<O>>()).and_then(|n|n.checked_add(capture)).and_then(|n|n.checked_add(source.copied_bytes)).ok_or_else(||ValueError::invariant("construction copy quote overflow"))?;
+ let items=demand.items.checked_add(2).and_then(|n|n.checked_add(source.copied_items)).and_then(|n|n.checked_add(ORIGINAL_CONSTRUCTION_CAPTURE_ITEMS)).ok_or_else(||ValueError::invariant("construction item quote overflow"))?;
+ let copy=demand.copy_bytes.checked_add(std::mem::size_of::<Option<O>>()).and_then(|n|n.checked_add(capture)).and_then(|n|n.checked_add(source.copied_bytes)).and_then(|n|n.checked_add(original_construction_capture_bytes())).ok_or_else(||ValueError::invariant("construction copy quote overflow"))?;
  let work=work.checked_add(4).ok_or_else(||ValueError::invariant("construction work quote overflow"))?;
  Ok((OriginalConstructionDemand{items,copy_bytes:copy,depth:demand.depth.max(1),..demand},work))
 }
@@ -198,42 +212,60 @@ pub fn original_construction_step_floor<O>(demand:OriginalConstructionDemand)->R
  let(reserve,_)=original_construction_reserve::<O>(demand,1)?;let items=super::OriginalNativeReceivingOutcome::<()>::placement().copied_items.checked_add(2).and_then(|n|reserve.items.checked_add(n)).ok_or_else(||ValueError::invariant("construction step floor overflow"))?;
  Ok(RetainedCloneGrant{maximum_items:items,..construction_grant(reserve)})
 }
+const ORIGINAL_CONSTRUCTION_CAPTURE_ITEMS:usize=1;
+fn original_construction_capture_bytes()->usize{std::mem::size_of::<Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>>()+std::mem::size_of::<Option<InterruptedConstruction>>()}
 /// 🎟️ The actual caller retains candidate, allocation frame, complete native child and Source outcome.
 pub fn admit_original_construction<O>(context:&mut StepContext<'_>,output:&mut Option<O>,admission:&mut OriginalConstructionAdmission,demand:OriginalConstructionDemand,work:u64,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_, '_>,&mut Option<usize>)->semio_framework_value_retained_clone::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<OriginalConstructionStatus,OriginalTurnFailure>{
+ original_construction_step(context,output,admission,demand,work,false,construct)
+}
+
+fn original_construction_step<O>(context:&mut StepContext<'_>,output:&mut Option<O>,admission:&mut OriginalConstructionAdmission,demand:OriginalConstructionDemand,work:u64,resume_candidate:bool,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_, '_>,&mut Option<usize>)->semio_framework_value_retained_clone::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<OriginalConstructionStatus,OriginalTurnFailure>{
  admission.validate(context)?;
  if admission.is_failed(){return Ok(OriginalConstructionStatus::Failed)}
  if admission.complete{return Ok(OriginalConstructionStatus::Ready)}
  let recovering=admission.frame.phase()!=semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty;
  if admission.source.is_some(){
+    if admission.deadline == Some(InterruptedConstruction::Retry) {
+        admission.close_step(context)?;
+        return Ok(OriginalConstructionStatus::Pending);
+    }
     if recovering {
         if construction_metadata(context,std::mem::size_of_val(&admission.source),1)?{admission.source=None;}
         return Ok(OriginalConstructionStatus::Pending);
     }
+    if admission.deadline == Some(InterruptedConstruction::SettleCandidate) && context.is_cancelled() {
+        return Ok(OriginalConstructionStatus::Pending);
+    }
     let ready=output.is_some()&&admission.child.is_some();
-    let bytes=std::mem::size_of_val(&admission.source)+std::mem::size_of_val(&admission.child)+std::mem::size_of_val(&admission.authority)+std::mem::size_of::<bool>();
+    let bytes=std::mem::size_of_val(&admission.source)+std::mem::size_of_val(&admission.child)+std::mem::size_of_val(&admission.authority)+std::mem::size_of::<bool>()+usize::from(admission.deadline.is_some())*std::mem::size_of_val(&admission.deadline);
     if !construction_metadata(context,bytes,3)?{return Ok(OriginalConstructionStatus::Pending)}
-    admission.source=None;admission.child=None;admission.release_authority();admission.complete=ready;
+    admission.source=None;admission.child=None;admission.deadline=None;admission.release_authority();admission.complete=ready;
     return Ok(if ready{OriginalConstructionStatus::Ready}else{OriginalConstructionStatus::Pending})
  }
  if output.is_some()&&!recovering{return Err(ValueError::invariant("construction requires its original empty candidate").into())}
  if context.is_cancelled()||context.should_yield(){return Ok(OriginalConstructionStatus::Pending)}
  if admission.binding.is_none(){if construction_metadata(context,std::mem::size_of_val(&admission.binding),1)?{admission.binding=Some(super::OriginalSourceBinding::borrow(context))}return Ok(OriginalConstructionStatus::Pending)}
- let candidate=std::mem::size_of::<Option<O>>();let capture=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&admission.child),..Default::default()};let(complete,total_work)=original_construction_reserve::<O>(demand,work)?;
- let owed=if admission.authority.is_none(){OriginalConstructionDemand{items:complete.items.saturating_add(capture.copied_items),copy_bytes:complete.copy_bytes.saturating_add(capture.copied_bytes),..complete}}else{complete};
+ let candidate=std::mem::size_of::<Option<O>>();let capture=RetainedCloneProgress{copied_items:1,copied_bytes:original_construction_capture_bytes(),..Default::default()};let(quoted,total_work)=original_construction_reserve::<O>(demand,work)?;
+ let complete=OriginalConstructionDemand{items:quoted.items.saturating_sub(capture.copied_items),copy_bytes:quoted.copy_bytes.saturating_sub(capture.copied_bytes),..quoted};
+ let owed=if admission.authority.is_none(){quoted}else{complete};
  let(ceiling,_)=context.original_turn_ceiling();let ceiling=if ceiling.maximum_depth==0{context.retained_grant()}else{ceiling};
- if work>0&&(owed.items==0||owed.depth==0){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original construction quote names no depth, so no grant can ever fund it: a step with nothing to construct must not admit a construction").into())}
+ if work>0&&!recovering&&(demand.items==0||demand.depth==0){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original construction quote names no depth, so no grant can ever fund it: a step with nothing to construct must not admit a construction").into())}
  if work>0&&!owed.fits(ceiling){return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,format!("original construction of {} needs {} items, {} copy bytes, {} capacity bytes, {} release bytes at depth {} beyond what the turn ceiling can ever issue ({} items, {} copy bytes, {} capacity bytes, {} release bytes at depth {})",std::any::type_name::<O>(),owed.items,owed.copy_bytes,owed.capacity_bytes,owed.release_bytes,owed.depth,ceiling.maximum_items,ceiling.maximum_copy_bytes,ceiling.maximum_capacity_bytes,ceiling.maximum_release_bytes,ceiling.maximum_depth)).with_retained_progress(RetainedCloneProgress::default()).into())}
  if work==0||!owed.fits(context.retained_grant())||context.fuel_remaining()<total_work{return Ok(OriginalConstructionStatus::Pending)}
  // The resident authority keeps the capture reservation across retries until
  // this attempt is settled or closed. A new attempt pays for its own capture.
  if admission.authority.is_none(){context.consume_retained(capture)?;context.consume_fuel(1);}
  let mut physical=demand.physical();physical.copy_bytes+=candidate;let body_grant=RetainedCloneGrant{maximum_items:demand.items,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
- let OriginalConstructionAdmission{frame,source,child,authority,..}=admission;let authority=authority.get_or_insert_with(||semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority::new(ConstructionProducer::default()));
+ let OriginalConstructionAdmission{frame,source,child,authority,deadline,..}=admission;
+ let authority=authority.get_or_insert_with(||semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority::new(ConstructionProducer::default()));
+ let mut producer_entered=false;
+ let mut checkpoint_deferred=false;
  let quote=RetainedCloneGrant{maximum_items:complete.items,maximum_copy_bytes:complete.copy_bytes,maximum_capacity_bytes:complete.capacity_bytes,maximum_release_bytes:complete.release_bytes,maximum_depth:complete.depth};
- context.with_native_receiving_exact(source,(quote,total_work),|native,_body_grant|{
-  let witness=native.source_witness()?;let mut construct=Some(construct);
+ let interruption = context.with_native_receiving_exact_interruption(source,(quote,total_work),|native,_body_grant,readiness|{
+  let source_witness=native.source_witness()?;let mut construct=Some(construct);
   let poll=native.receive_prepared_construction(physical,frame,work+1,authority,|scope,effect,authority,action|{
    let mut run=|effect:&mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>|->Result<RetainedCloneStep,ValueError>{
+    producer_entered=true;
     if output.is_some(){return Err(ValueError::invariant("construction cannot overwrite its retained candidate"))}
     let construct=construct.take().ok_or_else(||ValueError::invariant("construction call already consumed"))?;
     let turn=scope.with_limits(body_grant,work,|scope|construct(scope,effect.actual()))?;
@@ -243,10 +275,15 @@ pub fn admit_original_construction<O>(context:&mut StepContext<'_>,output:&mut O
     let owed=u64::try_from(total.saturating_sub(effect.performed_work())).map_err(|_|ValueError::invariant("construction work overflow"))?;
     if owed!=0&&!effect.performed(owed)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"construction exceeded its original work"))}
     let step=step?;
-    scope.checkpoint().map_err(|error|error.with_retained_progress(step.progress()))?;
+    if let Err(error)=scope.checkpoint() {
+      if !resume_candidate || readiness.interruption()!=Some(super::NativeReadinessInterruption::Deadline) || !borrowed_empty_cancellation(&error) {
+       return Err(error.with_retained_progress(step.progress()));
+      }
+      checkpoint_deferred=true;
+    }
     Ok(step)
    };
-   authority.drive(&mut ConstructionRun{witness,run:&mut run},effect,action)
+   authority.drive(&mut ConstructionRun{witness:source_witness,run:&mut run},effect,action)
   })?;
   if let semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPoll::Complete(turn)=poll{*child=Some(turn.result.map(|step|step.progress()).map_err(child_primary));}
   Ok(())
@@ -254,14 +291,68 @@ pub fn admit_original_construction<O>(context:&mut StepContext<'_>,output:&mut O
  // The physical receipt belongs to this caller, even when the candidate's metadata
  // must wait for another turn. Other admissions may use this context in between.
  if source.is_some() { context.settle_receiving_scope()?; }
+ if checkpoint_deferred
+  &&frame.has_no_retained_custody()
+  &&source.as_ref().is_some_and(|source| source.call.is_ok() && source.source_refusal.is_none())
+  &&child.as_ref().is_some_and(Result::is_ok)
+ {
+  *deadline=Some(InterruptedConstruction::SettleCandidate);
+ }else if interruption==Some(super::NativeReadinessInterruption::Deadline)
+  &&!context.is_cancelled()
+  &&!producer_entered
+  &&output.is_none()
+  &&frame.has_no_retained_custody()
+  &&source.as_ref().is_some_and(|source| empty_deadline_refusal(source, child.as_ref()))
+ {
+  *deadline=Some(InterruptedConstruction::Retry);
+ }
  Ok(if admission.is_failed(){OriginalConstructionStatus::Failed}else{OriginalConstructionStatus::Pending})
+}
+
+fn empty_deadline_refusal(
+ source: &super::OriginalNativeReceivingOutcome,
+ child: Option<&Result<RetainedCloneProgress, super::OriginalReceivingPrimary>>,
+) -> bool {
+ if source.source_refusal.is_some() { return false; }
+ match (&source.call, child) {
+  (Err(failure), None) => failure.output.is_none()
+   && failure.context.is_none()
+   && failure.receipt_refusal.is_none()
+   && failure.operation.as_ref().is_some_and(borrowed_empty_cancellation),
+  (Ok(()), Some(Err(failure))) => failure.is_empty_apart_from_native_allocation()
+   && failure.native_allocation.as_ref().is_some_and(|allocation| {
+    allocation.request.is_none()
+     && !allocation.admitted
+     && allocation.actual.is_none()
+     && allocation.quote_refusal.is_none()
+     && allocation.extent_refusal.is_none()
+     && allocation.settlement_refusal.is_none()
+     && allocation.primary.as_ref().is_some_and(borrowed_empty_cancellation)
+   }),
+  _ => false,
+ }
+}
+
+fn borrowed_empty_cancellation(error: &ValueError) -> bool {
+ error.kind == ValueRefusalKind::Canceled
+  && error.retained_progress() == RetainedCloneProgress::default()
+  && matches!(&error.message, std::borrow::Cow::Borrowed(_))
 }
 
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;
-/// 🧭️ Drives bind, construct and settle as far as this turn allows over the caller's resident admission and output: `Ok(true)` when settled, `Ok(false)` when the next turn must continue with the same admission and output; a quote above the operation ceiling is a typed refusal. A turn commits only when it funds the full settled quote before charging anything, so bind, constructor and settle then finish in the same turn.
+/// 🧭️ Drives bind, construct and settle as far as this turn allows over the caller's resident admission and output: `Ok(true)` when settled, `Ok(false)` when the next turn must continue with the same admission and output; a quote above the operation ceiling is a typed refusal. The turn reserves the full settled quote before charging anything. A deadline after the constructor retains a failed receipt for retirement.
 pub fn admit_original_construction_settled<O>(context:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<O>,demand:OriginalConstructionDemand,work:u64,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_,'_>,&mut Option<usize>)->semio_framework_value::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<bool,OriginalTurnFailure>{
+    settle_original_construction(context,admission,output,demand,work,false,construct)
+}
+
+/// 🔂️ Retains a born candidate across a deadline. The caller must keep both slots and resume admission before publishing the candidate.
+pub fn admit_original_construction_resumable<O>(context:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<O>,demand:OriginalConstructionDemand,work:u64,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_,'_>,&mut Option<usize>)->semio_framework_value::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<bool,OriginalTurnFailure>{
+    settle_original_construction(context,admission,output,demand,work,true,construct)
+}
+
+fn settle_original_construction<O>(context:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<O>,demand:OriginalConstructionDemand,work:u64,resume_candidate:bool,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_,'_>,&mut Option<usize>)->semio_framework_value::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<bool,OriginalTurnFailure>{
     let mut construct=Some(construct);
     let(settle,fuel_floor)=original_construction_settled_quote::<O>(demand,work)?;
     let(ceiling,ceiling_fuel)=context.original_turn_ceiling();
@@ -274,10 +365,11 @@ pub fn admit_original_construction_settled<O>(context:&mut StepContext<'_>,admis
             committed=true;
         }
         let fuel=context.fuel_remaining();
-        let status=admit_original_construction(context,output,admission,demand,work,|scope,actual|match construct.take(){
+        let status=original_construction_step(context,output,admission,demand,work,resume_candidate,|scope,actual|match construct.take(){
             Some(construct)=>construct(scope,actual),
             None=>semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original constructor ran twice")),work:0},
         })?;
+        if admission.deadline==Some(InterruptedConstruction::SettleCandidate){return Ok(false)}
         match status{
             OriginalConstructionStatus::Ready=>{if !admission.reset_step(context)?{return Ok(false)}if output.is_some(){return Ok(true)}committed=false}
             OriginalConstructionStatus::Failed=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original construction failed; its complete causes remain in the admission").into()),

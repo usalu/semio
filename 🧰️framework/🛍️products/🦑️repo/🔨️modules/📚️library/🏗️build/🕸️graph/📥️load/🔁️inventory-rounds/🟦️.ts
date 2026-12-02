@@ -9,6 +9,7 @@ export type InventoryRoundsPortsV1<T>=Readonly<{
   limits:Readonly<{repairRounds:number;volatileRounds:number;inventoryRounds:number}>;
   orNothing:boolean;
   lenient?:boolean;
+  pinned?:(path:string)=>boolean;
   pause?:(round:number,membership:boolean)=>Promise<void>;
   check?:()=>void;
   dirty?:(event:{round:number;paths:readonly string[];owners:readonly string[];streak:number})=>void;
@@ -17,6 +18,7 @@ export type InventoryRoundsPortsV1<T>=Readonly<{
 const meets=(left:ReadonlySet<string>,right:ReadonlySet<string>)=>[...left].some(name=>right.has(name));
 
 /** 🔁️ Follows a live tree until the inventory settles: after a failed attempt only the owners that read a moved path are forgotten (the dirty set), so the next attempt pays for them alone. When the same dirty owners (owners that nobody read are named by their paths) stay dirty for `volatileRounds` rounds in a row, or `inventoryRounds` rounds passed, every path that moved becomes volatile: the following attempts tolerate it and the inventory seals with the volatile owners and paths named instead of repeating forever. A failure that names only paths that are already tolerated cannot be followed any further (tolerating them did not change it, e.g. an owner that reads a file that stays gone), so it ends the read at once. Failures that name no path, and rounds beyond twice `inventoryRounds`, end the read as before.
+ * With `ports.pinned` a moved path of the pinned input (the build infrastructure the plan runs with) is tolerated in the round that names it: the plan is committed to the state it started with, so the edit is the business of the next read and never the reason for another round.
  * With `ports.lenient` a tree whose members never stop moving still seals: when twice `inventoryRounds` rounds passed and the failure is a membership change, the next attempt runs lenient (it names every member that vanished meanwhile to the tolerated set and leaves it out of the walk and the hash instead of failing), so a read ends with the volatile paths named and the next read follows them, never with a refusal that restarts the same read.
  * @see ./🧪️tests/🟦️.ts */
 export async function settleInventoryRoundsV1<T>(ports:InventoryRoundsPortsV1<T>):Promise<{value:T|undefined;volatile:InventoryVolatileV1}>{
@@ -31,7 +33,9 @@ export async function settleInventoryRoundsV1<T>(ports:InventoryRoundsPortsV1<T>
       if(lenient&&membership)throw error;
       if(paths.length===0&&round>=limits.repairRounds||round>=2*limits.inventoryRounds&&!(ports.lenient===true&&membership&&paths.length>0)){if(ports.orNothing&&membership)return {value:undefined,volatile:{paths:[...tolerated],owners:[...owners]}};throw error;}
       if(paths.length>0&&paths.every(path=>tolerated.has(path))){if(ports.orNothing&&membership)return {value:undefined,volatile:{paths:[...tolerated],owners:[...owners]}};throw error;}
-      const dirty=ports.forget(paths),key=new Set(dirty.length>0?dirty:paths);
+      const early=ports.pinned===undefined?[]:paths.filter(ports.pinned),deferred=early.length>0?ports.forget(early):[],dirty=[...deferred,...ports.forget(paths.filter(path=>!early.includes(path)))],key=new Set(dirty.length>0?dirty:paths);
+      for(const path of early)tolerated.add(path);
+      for(const name of deferred)owners.add(name);
       streak=meets(key,previous)?streak+1:1;previous=key;
       if(sealing||streak>=limits.volatileRounds||round>=limits.inventoryRounds){
         sealing=true;
@@ -43,4 +47,11 @@ export async function settleInventoryRoundsV1<T>(ports:InventoryRoundsPortsV1<T>
       await ports.pause?.(round,membership);
     }
   }
+}
+
+
+/** ⛓️ What a read does after a round of the owners that met a change of the tree: `follow` (the round budget is left: only the owners that read a moved path are observed again), `seal` (the budget is spent and an earlier round produced the graph: the plan is sealed on that snapshot, the rows that moved later are named, and the next read picks them up), `fail` (the budget is spent and no round produced a graph, so there is nothing to seal). The tree never stops moving, so a spent budget never ends in another round and never in a refusal while a snapshot exists.
+ * @see ./🧪️tests/🟦️.ts */
+export function followBoundV1(input:Readonly<{round:number;limit:number;sealable:boolean}>):"follow"|"seal"|"fail"{
+  return input.round<input.limit?"follow":input.sealable?"seal":"fail";
 }

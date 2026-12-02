@@ -63,9 +63,13 @@ export function requireLoadedCargoProfilePolicyV1(path:string,bytes:Uint8Array,e
  if(actual!==expected)throw staleImplementationV1(`Cargo profile policy Source ${path} changed since load (loaded ${expected}, current ${actual}); restart required`);
 }
 
+/** 🚫️ Refuses an ambient `CARGO_PROFILE_*` variable, naming it: the profile belongs to the issued consumption, so the caller must unset the variable instead of exporting it (a script that needs it for its own plain `cargo` steps scopes it to those steps).
+ * @see ./🧪️tests/🚫️profile-environment/🟦️.ts */
+export function requireNoCargoProfileEnvironmentV1(environment:Readonly<Record<string,string|undefined>>):void{const names=Object.entries(environment).filter(([name,value])=>name.startsWith("CARGO_PROFILE_")&&value!==undefined).map(([name])=>name).sort();if(names.length)throw Error(`Cargo profile environment belongs to issued consumption: unset ${names.join(", ")}`);}
+
 /** 🎚️ Authenticates exact Original intent and actual workspace Source before emitting any consumed Cargo selector. */
 export async function withRepositoryCargoConfigurationV1<T>(request:RepositoryCargoConfigurationRequestV1,body:(view:RepositoryCargoConfigurationViewV1)=>Promise<T>):Promise<T>{
- requireIssuedResourceControlInvocationV1(request.control,request.invocation);requireNativeStorageReservationV1(request.storage,request.control);if(request.storage.allocation.kind!=="compiler-workspace")throw Error("Original compiler configuration storage required");const authority=readNativeCallerAuthorityV1(request.invocation.capabilities),consumption=readCargoProfileConsumptionV1(request.consumption),environment=Object.freeze({...request.environment});if(resolve(request.workspace)!==authority.repositoryRoot||environment.SEMIO_BUILD_MODE!==authority.original.buildMode)throw Error("Exact Original Cargo configuration workspace and mode required");if(Object.entries(environment).some(([name,value])=>name.startsWith("CARGO_PROFILE_")&&value!==undefined))throw Error("Cargo profile environment belongs to issued consumption");const buildDirectory=environment.CARGO_BUILD_BUILD_DIR,targetDirectory=environment.CARGO_TARGET_DIR;if(!buildDirectory||!targetDirectory)throw Error("Actual compiler writer paths required before profile capture");const args=repositoryCargoStorageArgumentsV1(request.args,{version:1,compilerConfiguration:join(sourceRootOfV1(request),".cargo/config.toml"),buildDirectory,targetDirectory});request=Object.freeze({...request,args,environment,consumption});await request.storage.recheck();
+ requireIssuedResourceControlInvocationV1(request.control,request.invocation);requireNativeStorageReservationV1(request.storage,request.control);if(request.storage.allocation.kind!=="compiler-workspace")throw Error("Original compiler configuration storage required");const authority=readNativeCallerAuthorityV1(request.invocation.capabilities),consumption=readCargoProfileConsumptionV1(request.consumption),environment=Object.freeze({...request.environment});if(resolve(request.workspace)!==authority.repositoryRoot||environment.SEMIO_BUILD_MODE!==authority.original.buildMode)throw Error("Exact Original Cargo configuration workspace and mode required");requireNoCargoProfileEnvironmentV1(environment);const buildDirectory=environment.CARGO_BUILD_BUILD_DIR,targetDirectory=environment.CARGO_TARGET_DIR;if(!buildDirectory||!targetDirectory)throw Error("Actual compiler writer paths required before profile capture");const args=repositoryCargoStorageArgumentsV1(request.args,{version:1,compilerConfiguration:join(sourceRootOfV1(request),".cargo/config.toml"),buildDirectory,targetDirectory});request=Object.freeze({...request,args,environment,consumption});await request.storage.recheck();
  if(consumption.kind==="resolution")return withRepositoryCargoConfigurationOwnedV1(request,body,{profile:null,declaredArguments:request.args,sourceInputs:Object.freeze([]),recheck:async phase=>{checkResourceLeaseControl(phase);}});
  return withCargoWorkspaceSelectionV1(sourceRootOfV1(request),request.manifest,request.control,async selected=>{
   const control=selected.control,owner=selected.scope.manifest,capturedOwner=selected.inputs.find(row=>row.path===owner);if(!capturedOwner)throw Error("Captured selected Cargo workspace Source extent required");if(capturedOwner.bytes>protocol.maximumPolicyBytes)throw Error("Captured selected Cargo workspace Source exceeds policy capacity");const manifest=runtimeParseTomlV1(selected.workspaceManifestText())as{workspace?:{metadata?:{semio?:{repository?:unknown}}};profile?:Record<string,Record<string,unknown>>},workspaceKind=manifest.workspace?.metadata?.semio?.repository===undefined?"isolated":"repository";for(const[name,row]of Object.entries(manifest.profile??{}))if(!["prototype","release"].includes(name)||row.package!==undefined)throw Error("Cargo authored profiles belong to canonical two-intent consumption");
@@ -77,27 +81,31 @@ export async function withRepositoryCargoConfigurationV1<T>(request:RepositoryCa
  });
 }
 
-/** 📚️ Admits the physical Source of the loaded profile policy. A received descriptor-emitter Original retains its admitted policy evidence alongside the immutable effective Cargo configuration. */
+/** 📚️ Admits the physical Source of the loaded profile policy. A pinned run keeps the policy it loaded: it records the loaded digest, never aborts on a live edit (before the capture, while it is read, or after) and has nothing to recheck, so the edit reaches the next run only. An unpinned process refuses a policy changed since load and rechecks the exact bytes it admitted. */
 export async function captureCargoProfilePolicySourcesV1(
  root:string,
  plan:Pick<CargoProfileRenderedConfigurationV1["plan"],"sources"|"request">,
  control:ResourceLeaseControl,
 ):Promise<Readonly<{sourceInputs:readonly CargoConfigurationSourceV1[];recheck(phase:ResourceLeaseControl):Promise<void>}>>{
  requireIssuedResourceControlV1(control);
- const retainAdmittedPolicy=plan.request.producer==="descriptor-emitter"&&implementationPinnedV1();
+ const pinned=implementationPinnedV1();
  const inputs:CargoConfigurationSourceV1[]=[],expected:CargoConfigurationSourceV1[]=[];
  for(const record of plan.sources){
   const path=join(root,record.path);
-  const bytes=await readPhysicalCargoSourceV1(path,{version:1,root,expectedBytes:null,maximumBytes:protocol.maximumPolicyBytes,remainingFiles:1},control);
-  if(!bytes)throw concurrentEditV1("vanished",path,"Cargo profile policy Source disappeared","build");
-  if(!retainAdmittedPolicy&&loadedCargoProfilePolicyDriftedV1(bytes,record.digest)){
-   inputs.push(Object.freeze({path:record.path,digest:record.digest,bytes:bytes.length}));
+  const bytes=await readPhysicalCargoSourceV1(path,{version:1,root,expectedBytes:null,maximumBytes:protocol.maximumPolicyBytes,remainingFiles:1},control).catch(error=>{
+   if(!pinned)throw error;
+   checkResourceLeaseControl(control);
+   return null;
+  });
+  if(pinned&&(!bytes||loadedCargoProfilePolicyDriftedV1(bytes,record.digest))){
+   inputs.push(Object.freeze({path:record.path,digest:record.digest,bytes:bytes?.length??0}));
    continue;
   }
+  if(!bytes)throw concurrentEditV1("vanished",path,"Cargo profile policy Source disappeared","build");
   requireLoadedCargoProfilePolicyV1(path,bytes,record.digest);
   const source=Object.freeze({path:record.path,digest:createHash("sha256").update(bytes).digest("hex"),bytes:bytes.length});
   inputs.push(source);
-  if(!retainAdmittedPolicy)expected.push(source);
+  if(!pinned)expected.push(source);
  }
  return Object.freeze({sourceInputs:Object.freeze(inputs),async recheck(phase:ResourceLeaseControl){
   requireIssuedResourceControlRefinementV1(control,phase);

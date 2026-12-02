@@ -108,6 +108,7 @@ pub fn engagement(snapshot: &ShootingSnapshot, labels: &ShootingLabels) -> Windo
                 })
                 .collect(),
         ),
+        requested_utility: None,
     }
 }
 //#endregion 🔖️Definition

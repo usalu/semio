@@ -1,0 +1,21 @@
+{
+  "title": "Verify S Browser Host Runtime",
+  "emoji": "🔍",
+  "status": "open",
+  "description": "Verify canonical S browser host runtime flows and fix confirmed faults.",
+  "goal": "running-s",
+  "sessions": [
+    "4fa1e6b9-3317-4d13-a3c4-aca8b0d9f927"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-01 02:18:19",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a849835cc0c7cc2d9bd40783d9a7870efcf8120f",
+      "prompt": "Verify canonical S browser host runtime flows and fix confirmed faults."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GIS Map durable source budget v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["maximumItems", "maximumCopyBytes", "maximumCapacityBytes", "maximumReleaseBytes", "maximumDepth", "lifetimeWork", "turnWork", "turnMicroseconds", "lifetimeMicroseconds", "nativeMaximumBytes"],
+  "properties": {
+    "maximumItems": { "type": "integer", "minimum": 4 },
+    "maximumCopyBytes": { "type": "integer", "minimum": 1 },
+    "maximumCapacityBytes": { "type": "integer", "minimum": 1 },
+    "maximumReleaseBytes": { "type": "integer", "minimum": 1 },
+    "maximumDepth": { "type": "integer", "minimum": 1 },
+    "lifetimeWork": { "type": "integer", "minimum": 4 },
+    "turnWork": { "type": "integer", "minimum": 1 },
+    "turnMicroseconds": { "type": "integer", "minimum": 1 },
+    "lifetimeMicroseconds": { "type": "integer", "minimum": 1 },
+    "nativeMaximumBytes": { "type": "integer", "minimum": 1 }
+  }
+}

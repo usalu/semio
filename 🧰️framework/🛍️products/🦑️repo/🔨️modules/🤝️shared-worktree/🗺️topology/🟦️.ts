@@ -27,7 +27,7 @@ export type FleetRolesV1=Readonly<{store:string;cache:string;scheduler:string;re
 export type FleetGroupV1=Readonly<{id:string;ports?:FleetPortsV1;access?:Readonly<{enforceNetwork:boolean;transport?:Readonly<{crossGroup?:"sealed";inGroup?:"sealed"|"trusted-lan"}>}>;links?:Readonly<Record<string,FleetLinkV1>>;roles:FleetRolesV1;nfs:Readonly<{host?:string;export:string}>;server:FleetServerV1;cache:Readonly<{instance:string;endpoint?:string}>;peers:Readonly<Record<string,string>>}>;
 
 /** 🗺️ The committed fleet topology, shaped by `🧬️schema/🔣️.json`. */
-export type FleetTopologyV1=Readonly<{version:1;worktree:ByPlatform;storeMount:ByPlatform;groups:readonly FleetGroupV1[];replica:Readonly<{pollMilliseconds:number;scanSeconds:number;debounceMilliseconds:number;retentionDays:number;bootstrapMinutes:number;compaction:Readonly<{automatic:boolean;snapshotEvents:number;safetyHours:number;staleHours:number;catchUpEvents:number}>}>;sidecars?:SidecarSettingsV1}>;
+export type FleetTopologyV1=Readonly<{version:1;worktree:ByPlatform;storeMount:ByPlatform;groups:readonly FleetGroupV1[];replica:Readonly<{pollMilliseconds:number;scanSeconds:number;debounceMilliseconds:number;retentionDays:number;bootstrapMinutes:number;reload:Readonly<{quietSeconds:number;minimumIntervalSeconds:number;maximumDeferSeconds:number;jitterSeconds:number;fullWalkAfterGapSeconds:number}>;compaction:Readonly<{automatic:boolean;snapshotEvents:number;safetyHours:number;staleHours:number;catchUpEvents:number}>}>;sidecars?:SidecarSettingsV1}>;
 
 const MODULE="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree",
  REPLICA=`${MODULE}/🔁️replica`,

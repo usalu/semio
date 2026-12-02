@@ -14,7 +14,7 @@ where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
   BatchCommitMetadataStep::Progress(p)=>return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),p)),
   BatchCommitMetadataStep::Ready=>{},
  }
- eprintln!("[TRACE] commit gate worst={:?} rows={} messages={} policy={:?}",stage.diagnostics.worst_level(),stage.diagnostics.row_count(),stage.diagnostics.original_messages().len(),store.log.merge_policy); if stage.diagnostics.worst_level().is_some(){if let Some(refusal)=semio_os_store_one_item_publication::diagnostics::policy_rejection(store.log.merge_policy,stage.diagnostics.original_messages()){return Err(refusal)}}
+ if stage.diagnostics.worst_level().is_some(){if let Some(refusal)=semio_os_store_one_item_publication::diagnostics::policy_rejection(store.log.merge_policy,stage.diagnostics.original_messages()){return Err(refusal)}}
  let queue=store.wire.original_outbox.append_demands().map_err(VcsError::InverseRefused)?;
  let seed=protocol::MutationDag::original_seed_commit_demands();
  let diagnostic=if stage.diagnostics.row_count()==0{0}else{ArtifactStoreDiagnosticStage::transfer_copy_demand()};

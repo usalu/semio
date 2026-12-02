@@ -163,6 +163,34 @@ export function placementIdleCountV1(operation:PlacementOperationV1,workers:read
  return Object.freeze({workers:workers.length,compatible,headroom,candidates,slots});
 }
 
+/** ⏱️ One action a worker runs now, as the prediction of its end sees it: the megabytes it gives back when it ends (what it measurably holds, else its declared peak), the milliseconds it has run and the milliseconds actions of its class usually take (`undefined` while none finished: its end cannot be predicted). */
+export type PlacementRunV1=Readonly<{megabytes:number;elapsedMs:number;expectedMs:number|undefined}>;
+
+/** 🔮️ In how many milliseconds the first worker is predicted to be able to take a gate action it cannot take now, `undefined` when none is: only a compatible worker that is not draining or cooling down, that reports (so the memory it lacks is known) and that refuses for room alone (its memory, or every action slot taken) counts; it frees room as its running actions end (each at `expectedMs - elapsedMs`, never before now, in that order), and the answer is the end after which the room above its floor covers the need (and a slot is free). A worker that refuses for load, pressure, swapping, the warden or readiness, or whose ending actions cannot be predicted, is never counted, so `undefined` means: nobody frees soon, run it here at once. Pure; `runs` lists the running actions of a worker.
+ * @see ../../🌡️load/🧮️need/🟦️.ts */
+export function placementFreeInMillisecondsV1(operation:PlacementOperationV1,workers:readonly PlacementWorkerV1[],table:Pick<RemoteExecutionLoadTableV1,"get">,nowMs:number,runs:(worker:PlacementWorkerV1)=>readonly PlacementRunV1[]):number|undefined{
+ const klass=operation.needClass;
+ if(klass===undefined)return undefined;
+ const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester)),declared=operation.peakMegabytes??0;
+ let soonest:number|undefined;
+ for(const worker of workers){
+  if(!placementCompatibleV1(operation,worker,required)||worker.draining||nowMs<worker.refusedUntilMs)continue;
+  const entry=table.get(worker.origin),report=entry?.report;
+  if(report===undefined||report.need===undefined||!report.need.admits)continue;
+  const verdict=placementNeedVerdictV1(worker,entry,klass,declared>0?declared:undefined);
+  if(verdict===undefined)continue;
+  const slotsFull=worker.running>=worker.concurrency,short=verdict.verdict==="admit"?0:verdict.verdict==="yield"||(verdict.verdict==="refuse"&&verdict.reason==="memory")?verdict.facts.need-verdict.facts.room:undefined;
+  if(short===undefined||(short<=0&&!slotsFull))continue;
+  const ends=runs(worker).filter(row=>row.expectedMs!==undefined).map(row=>({at:Math.max(0,row.expectedMs!-row.elapsedMs),megabytes:row.megabytes})).sort((left,right)=>left.at-right.at);
+  let freed=0,ended=0;
+  for(const row of ends){
+   freed+=row.megabytes;ended++;
+   if(freed>=short&&ended>=(slotsFull?1:0)){if(soonest===undefined||row.at<soonest)soonest=row.at;break;}
+  }
+ }
+ return soonest;
+}
+
 /** 🔭️ Whether any registered worker other than the requester could take the action right now (waiting or not): the question `semio-offload=if-idle` asks at submission. */
 export function placementIdleElsewhereV1(operation:PlacementOperationV1,workers:readonly PlacementWorkerV1[],table:Pick<RemoteExecutionLoadTableV1,"get">,nowMs:number):boolean{
  return placementIdleCountV1(operation,workers,table,nowMs).candidates>0;

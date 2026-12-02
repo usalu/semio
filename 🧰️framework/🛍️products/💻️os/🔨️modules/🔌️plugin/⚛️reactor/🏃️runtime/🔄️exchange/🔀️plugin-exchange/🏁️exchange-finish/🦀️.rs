@@ -2,14 +2,13 @@
 
 use super::*;
 
-/// 🧾️ Records one pull of the pending effects exactly once: `None` is the retained "not admitted yet" answer and changes nothing, and a re-entry after the effects were recorded never pushes them again.
-pub(super) fn record_pending_effects(state: &mut semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState, pulled: Option<Vec<semio_framework::kernel::Effect>>) -> bool {
-    if state.effects_done { return true }
-    let Some(effects) = pulled else { return false };
+/// 🧾️ Records one immediate effect batch exactly once; a deferred pull remains owned by the independently armed pending-effects pump.
+pub(super) fn record_pending_effects(state: &mut semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState, pulled: Option<Vec<semio_framework::kernel::Effect>>) {
+    if state.effects_done { return }
+    let effects = pulled.unwrap_or_default();
     for effect in &effects { state.effects.push(encode_wire_serialized(effect)); }
     state.pending_effects = Some(effects);
     state.effects_done = true;
-    true
 }
 
 /// 🏁️ Pulls the pending effects of a mutating exchange, drives the typed operation drain, folds the ephemeral snapshot and the presence outcome into the reply frames and seals the exchange output.
@@ -40,10 +39,7 @@ pub(super) async fn finish_exchange<PA: PluginApp>(
             Ok(pulled)
         })
         .await?;
-        let Some(effects) = pulled else { return Ok(PluginExchangeOutput::default()) };
-        for effect in &effects { state.effects.push(encode_wire_serialized(effect)); }
-        state.pending_effects = Some(effects);
-        state.effects_done = true;
+        record_pending_effects(state, pulled);
     }
     let (typed_output,typed_leftover)= with_instances_original_mut(runtime, |list| {
         let mut instance = find_instance(list, instance_id)?;
@@ -157,22 +153,21 @@ mod reentry_laws {
 
     fn notify(message: &str) -> semio_framework::kernel::Effect { semio_framework::kernel::Effect::Notify { message: message.to_string() } }
 
-    /// 🔁️ Re-entering the finish after a `None` pull neither records nor duplicates anything, and re-entering after the recorded pull never pushes its effects twice.
+    /// 📮️ A deferred pull leaves its background owner armed while the already-dispatched command retains its reply and seals once.
     #[test]
-    fn re_entry_after_a_none_pull_records_the_effects_exactly_once() {
+    fn deferred_effects_do_not_discard_the_command_reply() {
         let mut state = OriginalCommandExchangeState::empty();
-        assert!(!record_pending_effects(&mut state, None));
-        assert!(state.effects.is_empty() && state.pending_effects.is_none() && !state.effects_done);
-        assert!(!record_pending_effects(&mut state, None));
-        assert!(state.effects.is_empty());
-        assert!(record_pending_effects(&mut state, Some(vec![notify("a"), notify("b")])));
-        assert_eq!(state.effects.len(), 2);
-        assert!(state.effects_done && state.pending_effects.as_ref().is_some_and(|effects| effects.len() == 2));
-        assert!(record_pending_effects(&mut state, Some(vec![notify("c")])));
-        assert!(record_pending_effects(&mut state, None));
-        assert_eq!(state.effects.len(), 2);
-        assert_eq!(state.pending_effects.as_ref().map(Vec::len), Some(2));
-        state.effects.clear();
+        state.frames.push(protocol::AppFrame::Done { in_reply_to: 158 });
+        let owner = semio_plugin_reactor_lifecycle::life_app_cell::PendingEffectsOwner::default();
+        owner.retain();
+        record_pending_effects(&mut state, None);
+        assert!(owner.is_armed() && state.effects_done && state.effects.is_empty());
+        assert!(matches!(state.frames.as_slice(), [protocol::AppFrame::Done { in_reply_to: 158 }]));
+        record_pending_effects(&mut state, Some(vec![notify("duplicate")]));
+        assert!(state.effects.is_empty() && owner.is_armed());
+        owner.publish();
+        assert!(!owner.is_armed());
+        state.frames.clear();
         state.pending_effects = None;
     }
 }

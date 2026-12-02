@@ -80,7 +80,11 @@ pub fn finish(scene: &mut StructuralScene) {
     let present: Vec<&str> = MODES.iter().map(|m| m.0).filter(|layer| scene.entities.iter().any(|e| e.layer == *layer)).collect();
     for entity in scene.entities.iter_mut() {
         if let (Some(position), Some(overlay)) = (present.iter().position(|layer| *layer == entity.layer), entity.appearance.deformation.as_mut()) {
-            overlay.index = position as u32 + 1;
+            let index = position as u32 + 1;
+            if overlay.index != index {
+                overlay.index = index;
+                entity.content_hash = entity.compute_hash();
+            }
         }
     }
     scene.tracks.extend(projection_kit::tracks::mode_track(&scene.entities, &MODES));

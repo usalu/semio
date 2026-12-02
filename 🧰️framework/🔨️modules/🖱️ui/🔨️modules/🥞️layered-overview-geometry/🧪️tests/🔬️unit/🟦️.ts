@@ -116,6 +116,13 @@ const lifecycleOf = (given: Partial<Record<keyof LayeredLifecycle, number>>): La
 describe("🥞️ layered overview geometry", () => {
   
 
+  for (const { count, columns, rows, last } of fixture.columnLimits) it(`centres ${count} cards in rows of ${columns}`, () => {
+    const cells = centeredLastRowCells(count, columns);
+    expect(stripGrid(cells)).toEqual({ columns, rows });
+    expect(cells.at(-1)).toEqual(last);
+    expect(new Set(cells.map(cell => cell.row * columns + cell.column)).size).toBe(count);
+  });
+
   for (const scenario of fixture.grids) it(`grid: ${scenario.name}`, () => expect(nearSquareGrid(scenario.count)).toEqual(scenario.grid));
 
   it("refuses a grid without a whole positive pane count", () => {

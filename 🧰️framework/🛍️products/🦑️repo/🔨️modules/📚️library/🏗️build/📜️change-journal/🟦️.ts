@@ -1,5 +1,6 @@
-import {closeSync,existsSync,openSync,readFileSync,readSync,readdirSync,statSync} from "node:fs";
+import {closeSync,openSync,readFileSync,readSync,readdirSync,statSync} from "node:fs";
 import {join} from "node:path";
+import {storeGateV1,type StoreSkipV1} from "../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import policy from "./🔣️.json" with {type:"json"};
 
 /** 📐️ Where the replica journal lives in the fleet store and how it is read: the origins folder, the segment folder and extension, the byte budget per read and the look-back of an editor query. */
@@ -12,6 +13,7 @@ export type JournalCursorV1=Readonly<Record<string,Readonly<{segment:number;offs
 export type JournalEventV1=Readonly<{origin:string;atMs:number;path:string;operation:string;sha256?:string}>;
 
 const rules=policy as JournalPolicyV1;
+const closed=(store:string):boolean=>!storeGateV1.open(store);
 
 /** 🕰️ Splits a journal clock `<ms>-<counter>-<origin>`: the millisecond and the origin the entry was written on. */
 export function journalClockV1(hlc:string):Readonly<{atMs:number;origin:string}>|undefined{
@@ -24,6 +26,7 @@ const segmentNumber=(name:string,limits:JournalPolicyV1):number=>name.endsWith(l
 /** 📖️ Reads what the replica journal gained since a cursor: per origin the segments from the cursor on, from the saved byte offset, only complete lines, bounded per call. An empty cursor starts every origin at the end of its newest segment (nothing to replay, the sweep then starts with the whole workspace); an origin that appears later is read from the start of its newest segment. Returns the events and the advanced cursor. */
 export function journalReadV1(store:string,cursor:JournalCursorV1,limits:JournalPolicyV1=rules):Readonly<{events:readonly JournalEventV1[];cursor:JournalCursorV1;fresh:readonly string[]}>{
  const origins=join(store,...limits.store.directory),events:JournalEventV1[]=[],next:Record<string,{segment:number;offset:number}>={},fresh:string[]=[];
+ if(closed(store))return {events,cursor,fresh};
  let names:string[];try{names=readdirSync(origins);}catch{return {events,cursor,fresh};}
  for(const origin of names.sort()){
   const directory=join(origins,origin,limits.journal.segmentsDirectory);let files:number[];
@@ -63,6 +66,7 @@ export function journalReadV1(store:string,cursor:JournalCursorV1,limits:Journal
 /** 🔎️ The newest journal change of one path, looking back over the last segments of every origin (the last editor of a failing file). */
 export function journalFindEditorV1(store:string,path:string,limits:JournalPolicyV1=rules):JournalEditorV1|undefined{
  const origins=join(store,...limits.store.directory);let best:JournalEditorV1|undefined,names:string[];
+ if(closed(store))return undefined;
  try{names=readdirSync(origins);}catch{return undefined;}
  for(const origin of names){
   const directory=join(origins,origin,limits.journal.segmentsDirectory);let files:number[];
@@ -82,13 +86,25 @@ export function journalFindEditorV1(store:string,path:string,limits:JournalPolic
  return best;
 }
 
-/** 🏠️ The origin id of this machine (`originId` of the machine record of the checkout) and the fleet store root it names, for the sweep to publish under. */
-export function journalMachineV1(root:string,environment:NodeJS.ProcessEnv,limits:JournalPolicyV1=rules):Readonly<{origin:string;store:string}>|undefined{
+const record=(root:string,environment:NodeJS.ProcessEnv,limits:JournalPolicyV1):Readonly<{origin:string;store:string}>|undefined=>{
  try{
-  const record=JSON.parse(readFileSync(join(root,limits.store.machineFile),"utf8")) as {originId?:string;storeRoot?:string};
-  const store=environment[limits.store.environment]??record.storeRoot;
-  if(typeof record.originId==="string"&&record.originId!==""&&typeof store==="string"&&store!==""&&existsSync(store))return {origin:record.originId,store};
- }catch{}
- return undefined;
+  const value=JSON.parse(readFileSync(join(root,limits.store.machineFile),"utf8")) as {originId?:string;storeRoot?:string},store=environment[limits.store.environment]??value.storeRoot;
+  return typeof value.originId==="string"&&value.originId!==""&&typeof store==="string"&&store!==""?{origin:value.originId,store}:undefined;
+ }catch{return undefined;}
+};
+
+/** 🏠️ The origin id of this machine (`originId` of the machine record of the checkout) and the fleet store root it names, for the sweep to publish under; `undefined` unless the store passed `storeGateV1` (settle it first with `journalSettleV1`), so a store that holds its opens is never touched.
+ * @see ../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts */
+export function journalMachineV1(root:string,environment:NodeJS.ProcessEnv,limits:JournalPolicyV1=rules):Readonly<{origin:string;store:string}>|undefined{
+ const machine=record(root,environment,limits);
+ return machine!==undefined&&storeGateV1.open(machine.store)?machine:undefined;
 }
 
+/** 🚪️ Asks the store of this machine once, within the deadline of the gate, before a command takes a lease or touches the store, and returns why it is skipped (in both languages) or `undefined` when there is no store or it answers. Every command that calls `journalMachineV1` awaits this first.
+ * @see ../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts */
+export async function journalSettleV1(root:string,environment:NodeJS.ProcessEnv,limits:JournalPolicyV1=rules):Promise<StoreSkipV1|undefined>{
+ const machine=record(root,environment,limits);
+ if(machine===undefined)return undefined;
+ await storeGateV1.settle(machine.store);
+ return storeGateV1.skip(machine.store);
+}

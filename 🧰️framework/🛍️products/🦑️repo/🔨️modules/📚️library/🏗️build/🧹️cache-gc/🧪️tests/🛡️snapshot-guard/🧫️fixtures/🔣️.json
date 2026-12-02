@@ -1,0 +1,99 @@
+{
+  "cases": [
+    {
+      "name": "live lane lease holds",
+      "guard": "snapshot",
+      "locks": [
+        {
+          "lane": "repo",
+          "owner": "alive"
+        }
+      ],
+      "mounts": [],
+      "held": "pid",
+      "base": "s"
+    },
+    {
+      "name": "dead lane lease does not hold",
+      "guard": "snapshot",
+      "locks": [
+        {
+          "lane": "repo",
+          "owner": "dead"
+        }
+      ],
+      "mounts": [],
+      "held": null,
+      "base": "s"
+    },
+    {
+      "name": "mount inside holds",
+      "guard": "snapshot",
+      "locks": [],
+      "mounts": [
+        "s/repo/.cache/b/l/m"
+      ],
+      "held": "mount",
+      "base": "s"
+    },
+    {
+      "name": "mount inside holds for mounts guard",
+      "guard": "mounts",
+      "locks": [],
+      "mounts": [
+        "x/m"
+      ],
+      "held": "mount",
+      "base": "s"
+    },
+    {
+      "name": "live lease ignored by mounts guard",
+      "guard": "mounts",
+      "locks": [
+        {
+          "lane": "repo",
+          "owner": "alive"
+        }
+      ],
+      "mounts": [],
+      "held": null,
+      "base": "s"
+    },
+    {
+      "name": "mount elsewhere does not hold",
+      "guard": "snapshot",
+      "locks": [],
+      "mounts": [
+        "../other/m"
+      ],
+      "held": null,
+      "base": "s"
+    },
+    {
+      "name": "live alternate lane lease holds",
+      "guard": "snapshot",
+      "base": "sp",
+      "locks": [
+        {
+          "lane": "p",
+          "owner": "alive"
+        }
+      ],
+      "mounts": [],
+      "held": "pid"
+    },
+    {
+      "name": "dead alternate lane does not hold",
+      "guard": "snapshot",
+      "base": "sp",
+      "locks": [
+        {
+          "lane": "p",
+          "owner": "dead"
+        }
+      ],
+      "mounts": [],
+      "held": null
+    }
+  ]
+}

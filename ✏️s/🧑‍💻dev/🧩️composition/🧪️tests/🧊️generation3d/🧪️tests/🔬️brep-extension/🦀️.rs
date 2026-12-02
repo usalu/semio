@@ -18,8 +18,11 @@ fn bad_request(capability: &str, detail: impl Into<String>) -> Fault {
 }
 
 static GEOMETRY_CONTEXT: std::sync::Mutex<Option<semio_s_plugin_flow_brep::geometry_inference::GeometryInferenceContext>> = std::sync::Mutex::new(None);
-static BREP_EVALUATION: std::sync::Mutex<Option<semio_os_flow::ExtensionEvaluationResources>> = std::sync::Mutex::new(None);
-static MATH_CONTEXT: std::sync::Mutex<Option<semio_os_flow::ExtensionEvaluationResources>> = std::sync::Mutex::new(None);
+/// 🎟️ One evaluation resource owner with the original caller whose source admitted its registry: the registry root lives in that caller's source, so the owner is driven and closed under that same caller for its whole life.
+struct EvaluationOwner { resources: semio_os_flow::ExtensionEvaluationResources, caller: semio_framework_job::OriginalJobFixtureCaller }
+
+static BREP_EVALUATION: std::sync::Mutex<Option<EvaluationOwner>> = std::sync::Mutex::new(None);
+static MATH_CONTEXT: std::sync::Mutex<Option<EvaluationOwner>> = std::sync::Mutex::new(None);
 
 /// 🎟️ Borrows the original packaged geometry execution owner across every fixture hop.
 pub(crate) fn with_geometry_context<T>(operation: impl FnOnce(&semio_s_plugin_flow_brep::geometry_inference::GeometryInferenceContext) -> T) -> T {
@@ -42,13 +45,17 @@ pub(crate) fn retire_execution_owners() {
     }
     for slot in [&BREP_EVALUATION, &MATH_CONTEXT] {
         let mut resources = slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(owner) = resources.as_mut() {
+        if let Some(EvaluationOwner { resources: owner, caller }) = resources.as_mut() {
             owner.begin_close();
             for _ in 0..1_000_000 {
-                if matches!(owner.close_step(scope.cx()).expect("evaluation fixture owner closure"), PluginLifecycleStep::Complete(_)) && owner.terminal_is_empty() { break; }
+                if matches!(caller.turn(crate::preview_reply::TURN, |cx| owner.close_step(cx)).expect("evaluation fixture owner closure"), PluginLifecycleStep::Complete(_)) && owner.terminal_is_empty() { break; }
             }
             assert!(owner.terminal_is_empty(), "evaluation fixture owner must retire before release");
-            resources.take();
+            if let Some(EvaluationOwner { resources, caller }) = resources.take() {
+                drop(resources);
+                let stock = caller.stock();
+                caller.retire(stock);
+            }
         }
     }
 }
@@ -56,7 +63,7 @@ pub(crate) fn retire_execution_owners() {
 /// 🧹️ Cancels only work in the original geometry evaluator’s own registry.
 pub(crate) fn cancel_brep_evaluations(target: Option<(&str, u64)>) -> (usize, bool) {
     let resources = BREP_EVALUATION.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let Some(registry) = resources.as_ref().and_then(semio_os_flow::ExtensionEvaluationResources::registry) else {
+    let Some(registry) = resources.as_ref().and_then(|owner| owner.resources.registry()) else {
         return (0, false);
     };
     let retired = match target {
@@ -88,15 +95,16 @@ pub fn serve(pending: &PendingExtensionInvocation) -> Result<Vec<u8>, Fault> {
                     semio_s_plugin_flow_math::register(&mut registry);
                     registry
                 };
-                semio_os_flow::ExtensionEvaluationResources::new(registry)
+                EvaluationOwner { resources: semio_os_flow::ExtensionEvaluationResources::new(registry), caller: crate::preview_reply::caller() }
             });
-            crate::preview_reply::invoke_original(
-                |cx| semio_os_flow::evaluate_invoke_json(owner, pending.request_json.as_bytes(), cx), |_| {},
-            ).map_err(|failure| failure.primary_fault().cloned().unwrap_or_else(|| bad_request("evaluate", format!("{failure:?}"))))
+            let EvaluationOwner { resources, caller } = owner;
+            crate::preview_reply::invoke_original_on(
+                caller, |cx| semio_os_flow::evaluate_invoke_json(resources, pending.request_json.as_bytes(), cx), |_| {},
+            ).map_err(|failure| { let fault = failure.primary_fault().cloned().unwrap_or_else(|| bad_request("evaluate", failure.diagnostic())); std::mem::forget(failure); fault })
         }
         (BREP_EXTENSION_PLUGIN_ID, "tessellate") => with_geometry_context(|owner|
             crate::preview_reply::invoke(owner, pending.request_json.as_bytes(), |_| {})
-        ).map_err(|failure| failure.primary_fault().cloned().unwrap_or_else(|| bad_request("tessellate", format!("{failure:?}")))),
+        ).map_err(|failure| { let fault = failure.primary_fault().cloned().unwrap_or_else(|| bad_request("tessellate", failure.diagnostic())); std::mem::forget(failure); fault }),
         (BREP_EXTENSION_PLUGIN_ID, "evaluateCancel") => {
             let request = semio_framework_pack_json::parse(&pending.request_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| bad_request("evaluateCancel", error.to_string()))?;
             let target = request.get("operatorId").and_then(semio_framework_pack_json::Value::as_str)
@@ -176,6 +184,7 @@ pub async fn drive_preview_run<P: PluginApp>(app: &mut P, shell_view: &semio_plu
     let mut receipt = PreviewRunReceipt::default();
     let mut effects: Vec<Effect> = initial.to_vec();
     for _ in 0..100_000 {
+        semio_plugin::artifact_app_laws::fixture_succeed_event_stock(cx, semio_plugin::artifact_app_laws::OriginalFixtureCaller::event_stock()).expect("every host event of the run is issued its own stock");
         effects.extend(semio_plugin::artifact_app_laws::fixture_pending_effects(app, Some(shell_view)).await.expect("the host pending-effects poll").unwrap_or_default());
         if app.has_pending_typed_operations() {
             effects.extend(settle_registered_typed_operation(app, action_meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.expect("the run's driver turns settle").effects);
@@ -207,6 +216,7 @@ pub async fn drive_preview_run<P: PluginApp>(app: &mut P, shell_view: &semio_plu
             }
             receipt.releases += usize::from(action == "flowEvalRelease");
             dispatch_effect_command(app, &action, args.as_ref(), &action_meta, cx).await.unwrap_or_else(|fault| panic!("the shell redispatches the run's {action} hop: {fault:?}"));
+            eprintln!("[HOP] {action} hops={} answered={} retained={:?}", receipt.hops, receipt.answered, cx.retained_progress());
             let hop = settle_registered_typed_operation(app, action_meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.expect("retained publication");
             assert!(!hop.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Fault), "the run's {action} hop faulted in the retained job ladder: args={args:?}");
             effects.extend(hop.effects);

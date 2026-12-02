@@ -221,5 +221,8 @@ semio_plugin::derive_artifact_facets!(
     composer: Puzzle2dComposer,
 );
 
+#[path="📤️export/📦️owned/🦀️.rs"]
+pub mod owned;
+
 #[path="📇️routes/🦀️.rs"]
 pub mod routes;

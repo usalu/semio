@@ -1,8 +1,8 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import ts from "typescript";
-import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
-import {spawn} from "node:child_process";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {spawn,spawnSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {dirname,join,relative,resolve} from "node:path";
 import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -10,11 +10,13 @@ import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import compilerExit from "./🧫️fixtures/compiler-exit.json" with {type:"json"};
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {declarationDriftV1,declarationExportsV1,declarationStubsV1,scriptExportsV1} from "../🧾️declarations/🟦️.ts";
 import {importKeysV1,planTypecheckV1,readTypecheckPolicyV1,renderTypecheckResultV1,resolveTypecheckPathsV1,runTypecheckV1,typecheckAllPairsV1,typecheckArgumentsV1,typecheckCacheDirectoryV1,typecheckHeapMegabytesV1,typecheckConfigurationV1,typecheckDiagnosticsV1,typecheckDriftV1,typecheckImportersV1,typecheckOptionNamesV1,typecheckProjectOfV1,validateTypecheckDocumentV1,type TypecheckCompileV1} from "../🟦️.ts";
 import {TYPECHECK_TEXTS_V1,typecheckTextV1} from "../📖️texts/🟦️.ts";
 import {runTypecheckCliV1} from "../⌨️command/🟦️.ts";
+import {cargoGeneratorSourcesV1,typecheckProgramOutputsV1,readAskedOwnersV1,typecheckPatternFilesV1,typecheckStaleTargetsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckOutputStampV1,readWasmProducersV1,typecheckDeclarationPathsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1} from "../🏭️generated-inputs/🟦️.ts";
 
 const root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
@@ -91,6 +93,12 @@ test("path resolution: a file, a folder, a script standing for its declaration, 
  expect(refusal(()=>resolveTypecheckPathsV1(directory,directory,["nope.ts"],limits))).toBe("path.missing");
  expect(refusal(()=>resolveTypecheckPathsV1(directory,directory,["notes.md"],limits))).toBe("path.nothing");
  expect(refusal(()=>resolveTypecheckPathsV1(directory,directory,[tmpdir()],limits))).toBe("path.outside");
+ const live=mkdtempSync(join(tmpdir(),"live-"));try{write(live,"lib/a/🟦️.ts","");
+ expect(resolveTypecheckPathsV1(directory,directory,[join(live,"lib/a")],limits,live).check).toEqual(["lib/a/🟦️.ts","lib/a/🟨️.d.mts"]);
+ expect(resolveTypecheckPathsV1(directory,directory,[join(live,"lib/a/🟦️.ts")],limits,live).check).toEqual(["lib/a/🟦️.ts"]);
+ expect(refusal(()=>resolveTypecheckPathsV1(directory,directory,[join(live,"lib/a")],limits))).toBe("path.outside");
+ expect(refusal(()=>resolveTypecheckPathsV1(directory,directory,[tmpdir()],limits,live))).toBe("path.outside");
+ }finally{rmSync(live,{recursive:true,force:true});}
 }));
 
 test("import keys: relative specifiers of every import form resolve to extensionless keys where .mjs, .d.mts and .ts meet; bare packages are ignored",()=>{
@@ -220,6 +228,22 @@ test("DECLARATION DRIFT LAW: every hand-written .d.mts of the library declares e
 });
 
 const compileWith=(output:string,status=1):TypecheckCompileV1=>async()=>({status,output});
+
+test("an externally interrupted compiler keeps its diagnostics and reports a failure",scratch(async directory=>{
+ expect(validator("CompilerExitFixture")(compilerExit)).toBe(true);
+ const script="compiler.js",source=`console.error(${JSON.stringify(compilerExit.diagnostic)});process.kill(process.pid,${JSON.stringify(compilerExit.signal)});`;
+ write(directory,script,source);
+ write(directory,"lib/a/a.ts","export const a=1;");
+ write(directory,"tsconfig.json","{}");
+ const independent=spawnSync(process.execPath,[join(directory,script)],{encoding:"utf8",timeout:3000});
+ expect(independent.signal??independent.status).not.toBe(0);
+ expect(independent.stderr).toContain(compilerExit.diagnostic);
+ const limits=miniPolicy({compiler:{...policy.compiler,script}}),touched={check:["lib/a/a.ts"],pairs:[]};
+ const reported=await runTypecheckV1(directory,touched,typecheckArgumentsV1(touched.check,limits),"en",{cacheDirectory:join(directory,"cache"),notice:()=>{}},limits).catch(error=>error);
+ expect(reported.key).toBe(compilerExit.expectedKey);
+ expect(reported.values?.reason).toContain(compilerExit.diagnostic);
+ if(independent.signal!==null)expect(reported.values?.reason).toContain(independent.signal);
+}));
 
 test("a run fails on an error in a named file or importer, not on an error elsewhere, unless every error counts; drift fails it too",scratch(async directory=>{
  write(directory,"lib/a/🟦️.ts","export const a=1;");
@@ -370,3 +394,113 @@ test("a missing compiler is restored through the ensure port with progress in th
  const failed=await run({ensureCompiler:async()=>{throw Error("offline");}}).catch(error=>error) as {key:string;code:string};
  expect(failed.key).toBe("typecheck.compiler.ensure-failed");expect(failed.code).toBe("failed");
 }));
+
+test("GENERATED INPUTS: an unresolved import of a generated file names the owner that produces it, from the generator contracts and the wasm package declarations",scratch(directory=>{
+ write(directory,"lib/wasm/📋️project.json",JSON.stringify({name:"@x/wasm-rs",targets:{wasm:{metadata:{semio:{wasmPackageSourceV1:{compileOutputs:[{specifier:"@x/wasm-rs",declarations:"lib/wasm/bindings/x.d.ts"},{specifier:"@x/wasm-rs/bindings.js"}]}}}},test:{}}}));
+ write(directory,"lib/plain/📋️project.json",JSON.stringify({name:"@x/plain",targets:{build:{}}}));
+ const index={contracts:[{target:"@x/gen:typegen",roots:["lib/shell/🤖️generated"]}],wasm:readWasmProducersV1(directory,miniPolicy({producerRoots:["lib"]}))};
+ expect([...index.wasm]).toEqual([["@x/wasm-rs",{target:"@x/wasm-rs:wasm",record:"lib/wasm/.🧾️store/wasm.json",declarations:"lib/wasm/bindings/x.d.ts"}],["@x/wasm-rs/bindings.js",{target:"@x/wasm-rs:wasm",record:"lib/wasm/.🧾️store/wasm.json"}]]);
+ const rows=typecheckDiagnosticsV1("lib/shell/🟦️.ts(3,9): error TS2307: Cannot find module './🤖️generated/🟦️.js' or its corresponding type declarations.\nlib/shell/🟦️.ts(4,9): error TS2307: Cannot find module './🤖️generated/🟦️.js' or its corresponding type declarations.\nlib/host/🟦️.ts(9,9): error TS2307: Cannot find module '@x/wasm-rs/bindings.js' or its corresponding type declarations.\nlib/host/🟦️.ts(10,9): error TS2307: Cannot find module 'left-pad' or its corresponding type declarations.\nlib/host/🟦️.ts(11,9): error TS2305: Module has no exported member 'A'.\n",directory,new Set(["lib/shell/🟦️.ts","lib/host/🟦️.ts"]));
+ const missing=typecheckMissingModulesV1(rows);
+ expect(missing.map(row=>row.specifier)).toEqual(["./🤖️generated/🟦️.js","@x/wasm-rs/bindings.js","left-pad"]);
+ expect(typecheckProducersV1(directory,missing,index).map(row=>row.target)).toEqual(["@x/gen:typegen","@x/wasm-rs:wasm"]);
+ expect(typecheckProducersV1(directory,[{file:"lib/shell/🟦️.ts",specifier:"./🤖️unowned/🟦️.js"}],index)).toEqual([]);
+ const owned=typecheckProducersV1(directory,[{file:"lib/host/🟦️.ts",specifier:"@x/wasm-rs"}],index);
+ expect(typecheckPendingTargetsV1(directory,owned)).toEqual(["@x/wasm-rs:wasm"]);
+ expect(typecheckDeclarationPathsV1(directory,owned)).toEqual({});
+ write(directory,"lib/wasm/bindings/x.d.ts","export {};");
+ expect(typecheckDeclarationPathsV1(directory,owned)).toEqual({"@x/wasm-rs":[join(directory,"lib/wasm/bindings/x.d.ts")]});
+ expect(typecheckPendingTargetsV1(directory,owned)).toEqual([]);
+ rmSync(join(directory,"lib/wasm/bindings"),{recursive:true,force:true});
+ expect(typecheckPendingTargetsV1(directory,owned)).toEqual(["@x/wasm-rs:wasm"]);
+ write(directory,"lib/wasm/.🧾️store/wasm.json",JSON.stringify({entries:[{path:"store/p1",kind:"directory"}]}));write(directory,"store/p1/x.d.ts","export {};");
+ expect(typecheckPendingTargetsV1(directory,owned)).toEqual([]);
+ expect(typecheckDeclarationPathsV1(directory,owned)).toEqual({"@x/wasm-rs":[join(directory,"store/p1/x.d.ts")]});
+ write(directory,"lib/wasm/bindings/x.d.ts","export {};");
+ expect(JSON.parse(typecheckConfigurationV1(directory,{id:"mini",tsconfig:"tsconfig.json"},["lib/a/🟦️.ts"],join(directory,"cache"),miniPolicy(),typecheckDeclarationPathsV1(directory,owned))).compilerOptions.paths).toEqual({"@x/wasm-rs":[join(directory,"lib/wasm/bindings/x.d.ts")]});
+ expect(JSON.parse(typecheckConfigurationV1(directory,{id:"mini",tsconfig:"tsconfig.json"},["lib/a/🟦️.ts"],join(directory,"cache"),miniPolicy())).compilerOptions.paths).toBeUndefined();
+}));
+test("GENERATED INPUTS: the real generator contracts and wasm declarations own the imports the dev layer, the shell and the wasm bindings miss",()=>{
+ const index={contracts:readGeneratorContractsV1(),wasm:readWasmProducersV1(root,readTypecheckPolicyV1())};
+ const owned=(file:string,specifier:string)=>typecheckProducersV1(root,[{file,specifier}],index).map(row=>row.target);
+ expect(owned("🧰️framework/🔨️modules/🐚️shell/🟦️.ts","./🤖️generated/🟦️.js")).toEqual(["@semio-tech/framework-os-shell-rs:typegen"]);
+ expect(owned("✏️s/🧑‍💻dev/🚀️entry/🧭️format-catalog/🟦️.ts","./🤖️generated/stdio-format-claims.json")).toEqual(["@semio-tech/s-dev-composition:generate-stdio-format-claims"]);
+ expect(owned("x.ts","@semio-tech/framework-surface-rs")).toEqual(["@semio-tech/framework-surface-rs:wasm"]);
+ expect(owned("x.ts","@semio-tech/framework-editor-rs")).toEqual(["@semio-tech/framework-editor-rs:wasm"]);
+ expect(owned("x.ts","@semio-tech/flow-core/🌐️flow-browser.js")).toEqual(["semio-framework-os-flow-browser-package:wasm"]);
+},60000);
+test("GENERATED INPUTS: a compile that misses a generated input has it produced through the port and is compiled once more; a failing producer is a typed refusal",scratch(async directory=>{
+ write(directory,"lib/a/🟦️.ts","import \"./🤖️generated/🟦️.js\";export const a=1;");write(directory,"node_modules/typescript/lib/tsc.js","");write(directory,"tsconfig.json","{}");
+ const limits=miniPolicy({compiler:{...policy.compiler,script:"node_modules/typescript/lib/tsc.js",typeRoots:"node_modules/@types"}}),touched={check:["lib/a/🟦️.ts"],pairs:[]},options=typecheckArgumentsV1(["lib/a/🟦️.ts"],limits),cache=join(directory,"cache"),lines:string[]=[],produced:string[]=[];
+ const index={contracts:[{target:"@x/gen:typegen",roots:["lib/a/🤖️generated"]}],wasm:new Map<string,{target:string}>()};
+ let compiles=0;
+ const compile:TypecheckCompileV1=async request=>{if(request.listOnly===true)return{status:0,output:""};compiles++;return produced.length?{status:0,output:""}:{status:2,output:"lib/a/🟦️.ts(1,8): error TS2307: Cannot find module './🤖️generated/🟦️.js' or its corresponding type declarations.\n"};};
+ const ports=(more:object={})=>({cacheDirectory:cache,compile,notice:(line:string)=>lines.push(line),producerIndex:index,...more});
+ const bare=await runTypecheckV1(directory,touched,options,"en",ports(),limits);
+ expect([bare.status,bare.errors,compiles]).toEqual(["failed",1,1]);
+ const healed=await runTypecheckV1(directory,touched,options,"de",ports({produceInputs:async(targets:readonly string[])=>{produced.push(...targets);}}),limits);
+ expect([healed.status,healed.errors,compiles,produced]).toEqual(["passed",0,3,["@x/gen:typegen"]]);
+ expect(lines.some(line=>line.includes("erzeuge 1 generierte Eingaben")&&line.includes("@x/gen:typegen"))).toBe(true);
+ produced.length=0;
+ const failed=await runTypecheckV1(directory,touched,options,"en",ports({produceInputs:async()=>{throw Error("typegen exploded");}}),limits).catch(error=>error) as {key:string;code:string};
+ expect([failed.key,failed.code]).toEqual(["typecheck.generate.failed","failed"]);
+}));
+
+test("GENERATED INPUTS: a failing source that imports a generated output has its owner asked; a run that regenerated the output is compiled once more, one that left it alone is not",scratch(async directory=>{
+ write(directory,"lib/a/🟦️.ts","import {x} from \"../gen/🟦️.ts\";export const a=x;");write(directory,"lib/b/🟦️.ts","import {y} from \"../other/🟦️.ts\";export const b=y;");
+ write(directory,"lib/gen/🟦️.ts","export const x=0;");write(directory,"node_modules/typescript/lib/tsc.js","");write(directory,"tsconfig.json","{}");
+ const contracts=[{target:"@x/gen:generate",roots:["lib/gen"]}],stamp=()=>typecheckOutputStampV1(directory,contracts,["@x/gen:generate"]);
+ expect(typecheckImportedOwnersV1(directory,["lib/a/🟦️.ts","lib/b/🟦️.ts"],contracts)).toEqual(["@x/gen:generate"]);
+ expect(typecheckImportedOwnersV1(directory,["lib/a/🟦️.ts"],contracts,["@x/gen:generate"])).toEqual([]);
+ expect(typecheckImportedOwnersV1(directory,["lib/b/🟦️.ts","lib/missing/🟦️.ts"],contracts)).toEqual([]);
+ const before=stamp();write(directory,"lib/gen/🟦️.ts","export const x=0;export const z=1;");expect(stamp()).not.toBe(before);
+ const limits=miniPolicy({compiler:{...policy.compiler,script:"node_modules/typescript/lib/tsc.js",typeRoots:"node_modules/@types"}}),touched={check:["lib/a/🟦️.ts"],pairs:[]},options=typecheckArgumentsV1(["lib/a/🟦️.ts"],limits),cache=join(directory,"cache"),lines:string[]=[],asked:string[][]=[];
+ let regenerated=false,compiles=0;
+ const compile:TypecheckCompileV1=async request=>{if(request.listOnly===true)return{status:0,output:""};compiles++;return regenerated?{status:0,output:""}:{status:2,output:"lib/a/🟦️.ts(1,9): error TS2305: Module has no exported member 'x'.\n"};};
+ const run=(produce:(targets:readonly string[])=>Promise<void>,language:"en"|"de"="en")=>runTypecheckV1(directory,touched,options,language,{cacheDirectory:cache,compile,notice:line=>lines.push(line),producerIndex:{contracts,wasm:new Map()},produceInputs:async targets=>{asked.push([...targets]);await produce(targets);}},limits);
+ const unchanged=await run(async()=>{});
+ expect([unchanged.status,unchanged.errors,compiles,asked]).toEqual(["failed",1,1,[["@x/gen:generate"]]]);
+ const healed=await run(async()=>{regenerated=true;write(directory,"lib/gen/🟦️.ts","export const x=0;export const w=2;");},"de");
+ expect([healed.status,healed.errors,compiles]).toEqual(["passed",0,3]);
+ expect(lines.some(line=>line.includes("veraltet")&&line.includes("@x/gen:generate"))).toBe(true);
+}));
+
+test("STALENESS: an output older than the declared inputs or the sources a cargo generator reads is stale, once per input change; the real manifest generator reads the window-engagement source",scratch(async directory=>{
+ const old=new Date(Date.now()-60_000),fresh=new Date();
+ write(directory,"gen/out/🟦️.ts","export {};");write(directory,"src/a/🦀️.rs","");write(directory,"src/b/🦀️.rs","");
+ utimesSync(join(directory,"gen/out/🟦️.ts"),old,old);utimesSync(join(directory,"src/a/🦀️.rs"),new Date(old.getTime()-1000),new Date(old.getTime()-1000));utimesSync(join(directory,"src/b/🦀️.rs"),new Date(old.getTime()-1000),new Date(old.getTime()-1000));
+ const contracts=[{target:"@x/gen:generate",roots:["gen/out"],inputs:["src/a/🦀️.rs"]}],read=(files:readonly string[])=>({contracts,sourcesOf:async()=>files.map(file=>join(directory,file))});
+ expect(await typecheckStaleTargetsV1(directory,read(["src/a/🦀️.rs","src/b/🦀️.rs"]))).toEqual([]);
+ utimesSync(join(directory,"src/b/🦀️.rs"),fresh,fresh);
+ expect(await typecheckStaleTargetsV1(directory,read(["src/a/🦀️.rs"]))).toEqual([]);
+ const stale=await typecheckStaleTargetsV1(directory,read(["src/a/🦀️.rs","src/b/🦀️.rs"]));
+ expect(stale.map(row=>row.target)).toEqual(["@x/gen:generate"]);
+ expect(await typecheckStaleTargetsV1(directory,read(["src/a/🦀️.rs","src/b/🦀️.rs"]),{"@x/gen:generate":stale[0]!.newestInput})).toEqual([]);
+ utimesSync(join(directory,"gen/out/🟦️.ts"),new Date(Date.now()+5000),new Date(Date.now()+5000));
+ expect(await typecheckStaleTargetsV1(directory,read(["src/a/🦀️.rs","src/b/🦀️.rs"]))).toEqual([]);
+ const declared=await typecheckStaleTargetsV1(directory,{contracts:[{target:"@x/gen:generate",roots:["gen/out"],inputs:["src/**/🦀️.rs"]}]});
+ expect(declared).toEqual([]);
+ expect(typecheckPatternFilesV1(directory,["src/**/🦀️.rs","src/*/🦀️.rs","src/zz/*.rs"]).map(path=>path.slice(directory.length+1)).sort()).toEqual(["src/a/🦀️.rs","src/a/🦀️.rs","src/b/🦀️.rs","src/b/🦀️.rs"]);
+ const cache=join(directory,"cache");writeAskedOwnersV1(cache,[{target:"t",newestInput:5}]);writeAskedOwnersV1(cache,[{target:"u",newestInput:7}]);
+ expect(readAskedOwnersV1(cache)).toEqual({t:5,u:7});expect(readAskedOwnersV1(join(directory,"nothing"))).toEqual({});
+}));
+test("STALENESS: a stale output is asked before the compile, once, and the compile follows the regeneration",scratch(async directory=>{
+ write(directory,"lib/a/🟦️.ts","export const a=1;");write(directory,"node_modules/typescript/lib/tsc.js","");write(directory,"tsconfig.json","{}");write(directory,"gen/🟦️.ts","export {};");write(directory,"src/🦀️.rs","");
+ const old=new Date(Date.now()-60_000);utimesSync(join(directory,"gen/🟦️.ts"),old,old);
+ const limits=miniPolicy({compiler:{...policy.compiler,script:"node_modules/typescript/lib/tsc.js",typeRoots:"node_modules/@types"}}),touched={check:["lib/a/🟦️.ts"],pairs:[]},options=typecheckArgumentsV1(["lib/a/🟦️.ts"],limits),cache=join(directory,"cache"),lines:string[]=[],asked:string[][]=[],order:string[]=[];
+ const index={contracts:[{target:"@x/gen:generate",roots:["gen"]},{target:"@x/unread:generate",roots:["unread"]}],wasm:new Map<string,never>(),sourcesOf:async()=>[join(directory,"src/🦀️.rs")]};
+ write(directory,"unread/🟦️.ts","export {};");utimesSync(join(directory,"unread/🟦️.ts"),old,old);
+ expect(typecheckProgramOutputsV1(directory,join(directory,"gen/🟦️.ts")+"\n/elsewhere/x.ts\n",index.contracts).map(row=>row.target)).toEqual(["@x/gen:generate"]);
+ const run=()=>runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile:async request=>{if(request.listOnly===true)return{status:0,output:join(directory,"gen/🟦️.ts")+"\n"+join(directory,"lib/a/🟦️.ts")+"\n"};order.push("compile");return{status:0,output:""};},notice:line=>lines.push(line),producerIndex:index,produceInputs:async targets=>{order.push("ask");asked.push([...targets]);}},limits);
+ expect((await run()).status).toBe("passed");
+ expect(order).toEqual(["ask","compile"]);expect(asked).toEqual([["@x/gen:generate"]]);expect(lines.some(line=>line.includes("older than their inputs"))).toBe(true);
+ await run();expect(asked).toHaveLength(1);
+ rmSync(cache,{recursive:true,force:true});utimesSync(join(directory,"gen/🟦️.ts"),old,old);
+ const broken=await runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile:async request=>request.listOnly===true?{status:0,output:join(directory,"gen/🟦️.ts")}:{status:0,output:""},notice:line=>lines.push(line),producerIndex:index,produceInputs:async()=>{throw Error("graph service timeout");}},limits);
+ expect(broken.status).toBe("passed");expect(lines.some(line=>line.includes("could not be refreshed")&&line.includes("graph service timeout"))).toBe(true);
+}));
+test("STALENESS: the real manifest generator reads the window-engagement source",async()=>{
+ const sources=await cargoGeneratorSourcesV1(root,"🧰️framework/📦️packages/🦀️rust");
+ expect(sources.length).toBeGreaterThan(50);
+ expect(sources.some(file=>file.endsWith("🖱️ui/📜️declaration/📐️layout/🧭️layout-contract/🤝️window-engagement/🦀️.rs"))).toBe(true);
+},120000);

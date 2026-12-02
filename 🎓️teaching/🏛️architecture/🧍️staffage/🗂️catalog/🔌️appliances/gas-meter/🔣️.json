@@ -1870,34 +1870,59 @@
           "de": "Ein Kochfeld läuft eine Minute mit kleinem Durchfluss, der Kessel läuft zwei weitere mit Nenndurchfluss, dann schalten alle Geräte ab."
         },
         "durationS": 360,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "off",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "pointer": {
+                "angleDeg": 0
+              }
+            }
           },
           {
             "t": 5,
             "pose": "low-flow",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "pointer": {
+                "angleDeg": 0
+              }
+            }
           },
           {
             "t": 65,
             "pose": "rated-flow",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "pointer": {
+                "angleDeg": -54.0
+              }
+            }
           },
           {
             "t": 185,
             "pose": "off",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "pointer": {
+                "angleDeg": -414.0
+              }
+            }
           },
           {
             "t": 360,
             "pose": "off",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "pointer": {
+                "angleDeg": -414.0
+              }
+            }
           }
         ],
         "contacts": [

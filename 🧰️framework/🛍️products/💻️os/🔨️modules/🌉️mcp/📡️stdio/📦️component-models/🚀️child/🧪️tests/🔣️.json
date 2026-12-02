@@ -1,0 +1,71 @@
+{
+  "schema": "semio.os.mcp.component-model-child/1",
+  "rule": "Every on-demand component model build of the long-lived launcher runs as a fresh `repo run <cargo package>:component:<mode> --output=stream` child of the launcher, never in the launcher process, so it reads the current Sources and policies: a Source edited after the launcher started (a Cargo profile policy, a loaded implementation) can never make a build refuse with 'changed since load; restart required'. The project is the Cargo package name of the plugin crate and the mode is exactly the build mode of the launcher (`prototype` or `release`), never a default, so a launcher serving a release publication never builds a prototype model; an unknown mode rejects before any child starts. The child's output lines are the progress, an aborted signal stops it, the child acquires and grows its own capacity grant like a `repo run` typed in a shell: the launcher holds no grant for it and the grant, plan, phase-mark and handover variables of its own environment are removed before the child starts, so a large compiler unit is admitted against the live grant of the child and never refused by a fixed one; a zero exit status is success and any other status rejects with the plugin and the child's last lines.",
+  "builds": [
+    {
+      "name": "success",
+      "pluginId": "note",
+      "lines": [
+        "compiling",
+        "published"
+      ],
+      "status": 0,
+      "rejects": null,
+      "cratePath": "plugins/note/packages/rust",
+      "package": "semio-plugin-note"
+    },
+    {
+      "name": "failure names the plugin, status and last lines",
+      "pluginId": "stdio",
+      "lines": [
+        "a",
+        "b"
+      ],
+      "status": 1,
+      "rejects": "component model build of plugin stdio exited with status 1: a | b",
+      "cratePath": "plugins/stdio/packages/rust",
+      "package": "semio-plugin-stdio"
+    },
+    {
+      "name": "cannot start",
+      "pluginId": "stdio",
+      "lines": [],
+      "status": -1,
+      "rejects": "component model build of plugin stdio exited with status -1",
+      "cratePath": "plugins/stdio/packages/rust",
+      "package": "semio-plugin-stdio"
+    },
+    {
+      "name": "only the last eight lines",
+      "pluginId": "w",
+      "lines": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "status": 2,
+      "rejects": "component model build of plugin w exited with status 2: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10",
+      "cratePath": "plugins/w/packages/rust",
+      "package": "semio-plugin-w"
+    }
+  ],
+  "target": "component",
+  "modes": [
+    "prototype",
+    "release"
+  ],
+  "grant": {
+    "SEMIO_HOST_CAPACITY_GRANT": "grant1",
+    "SEMIO_HOST_CAPACITY_PLAN": "{}",
+    "SEMIO_HOST_CAPACITY_PHASE_MARKS": "on",
+    "SEMIO_HOST_CAPACITY_HANDOVER": "h"
+  },
+  "unknownMode": "debug"
+}

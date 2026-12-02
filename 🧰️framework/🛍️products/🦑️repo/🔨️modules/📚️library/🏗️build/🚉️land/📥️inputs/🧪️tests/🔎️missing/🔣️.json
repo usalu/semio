@@ -1,0 +1,114 @@
+{
+ "version": 1,
+ "overlay": "/ov",
+ "root": "/live",
+ "cases": [
+  {
+   "name": "a file the live tree holds and the overlay lacks",
+   "output": "error: ENOENT: no such file or directory, open '/ov/.github/flow.yml'",
+   "overlay": [
+    "/ov"
+   ],
+   "live": [
+    ".github/flow.yml"
+   ],
+   "missing": [
+    ".github/flow.yml"
+   ]
+  },
+  {
+   "name": "a double quoted path and a nested file",
+   "output": "ENOENT: no such file or directory, scandir \"/ov/🎓️teaching/a/b.json\"",
+   "overlay": [
+    "/ov"
+   ],
+   "live": [
+    "🎓️teaching/a/b.json"
+   ],
+   "missing": [
+    "🎓️teaching/a/b.json"
+   ]
+  },
+  {
+   "name": "a file the overlay holds is no gap",
+   "output": "ENOENT: no such file or directory, open '/ov/lib/a.ts'",
+   "overlay": [
+    "/ov",
+    "/ov/lib/a.ts"
+   ],
+   "live": [
+    "lib/a.ts"
+   ],
+   "missing": []
+  },
+  {
+   "name": "a file the live tree lacks too is no input to declare",
+   "output": "ENOENT: no such file or directory, open '/ov/nothing.json'",
+   "overlay": [
+    "/ov"
+   ],
+   "live": [],
+   "missing": []
+  },
+  {
+   "name": "a path outside the overlay",
+   "output": "ENOENT: no such file or directory, open '/elsewhere/.github/flow.yml'",
+   "overlay": [
+    "/ov"
+   ],
+   "live": [
+    ".github/flow.yml"
+   ],
+   "missing": []
+  },
+  {
+   "name": "the cache and the dependency folders never count",
+   "output": "ENOENT: x, open '/ov/.cache/a'\nENOENT: x, open '/ov/lib/node_modules/p/i.js'",
+   "overlay": [
+    "/ov"
+   ],
+   "live": [
+    ".cache/a",
+    "lib/node_modules/p/i.js"
+   ],
+   "missing": []
+  },
+  {
+   "name": "several gaps are sorted and listed once",
+   "output": "ENOENT: x, open '/ov/b.json'\nENOENT: x, open '/ov/a.json'\nENOENT: x, open '/ov/b.json'",
+   "overlay": [
+    "/ov"
+   ],
+   "live": [
+    "a.json",
+    "b.json"
+   ],
+   "missing": [
+    "a.json",
+    "b.json"
+   ]
+  },
+  {
+   "name": "an output without a missing file",
+   "output": "expected 1 received 2",
+   "overlay": [
+    "/ov"
+   ],
+   "live": [
+    "a.json"
+   ],
+   "missing": []
+  },
+  {
+   "name": "a sibling folder whose name starts like the overlay is outside it",
+   "output": "ENOENT: x, open '/ov2/a.json'",
+   "overlay": [
+    "/ov"
+   ],
+   "live": [
+    "a.json"
+   ],
+   "missing": []
+  }
+ ]
+}

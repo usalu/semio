@@ -1,6 +1,6 @@
 /** 🔍️ Runs the repository's browser descriptor probe on the isolated Puzzle component. */
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { PLUGIN_DESCRIPTOR_PROBE_SOURCE, finalizePluginDescriptor } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🛂️descriptor/🟦️.ts";
 import { rewritePreview2ShimImports } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🟦️.ts";
@@ -10,7 +10,12 @@ import { monolithicComponentTable, pluginComponentBridgeSource } from "../../../
 import { PREVIEW2_VENDOR_RELATIVE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
 
 const base = "semio_hub_puzzle_component";
-const output = join(import.meta.dir, "🗑️generated", process.argv[3] === "current" ? "guest-browser-current" : "guest-browser");
+const generated = join(import.meta.dir, "🗑️generated");
+const output = process.argv[4] ? resolve(process.argv[4]) : join(generated, process.argv[3] === "current" ? "guest-browser-current" : "guest-browser");
+const inside = relative(generated, output);
+if (inside === "" || inside === ".." || inside.startsWith(".." + sep) || isAbsolute(inside)) {
+  throw new Error("Descriptor output must be a child of the ticket-generated directory");
+}
 const componentSource = join(process.cwd(), "🌎️hub/🧩️compositions/🧩️puzzle/🧩️component");
 switch (process.argv[2]) {
   case "prepare": {
@@ -47,5 +52,5 @@ switch (process.argv[2]) {
     break;
   }
   default:
-    throw new Error("Usage: guest-browser-probe.ts prepare|finalize [current]");
+    throw new Error("Usage: guest-browser-probe.ts prepare|finalize [current] [output-directory]");
 }

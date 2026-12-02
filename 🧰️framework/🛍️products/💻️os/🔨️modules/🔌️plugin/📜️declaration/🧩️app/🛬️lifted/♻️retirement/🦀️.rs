@@ -52,7 +52,12 @@ impl<A:ArtifactApp> CompletionRetirement<A>{
             let work=match semio_framework_value::retirement::record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};let original=self.source.take().and_then(|cell|cell.return_alias());let released=if let Some(original)=original{*self.original=original.value.into_inner();drop(original.authoring.into_inner());bytes}else{0};return RetirementStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:released,..Default::default()},work);
         }
         if self.child.is_some(){return self.child_step(body,effect);}
-        if self.original.is_some(){let turn=A::admit_completion_retirement(&mut self.original,effect);return match turn.result{Ok(Some((child,progress)))=>{*self.child=Some(child);RetirementStep::Progress(progress,turn.work)},Ok(None)=>RetirementStep::Progress(Default::default(),turn.work),Err(error)=>RetirementStep::Failure(error.into(),turn.work)};}
+        if let Some(held)=self.original.as_ref(){
+            let quote=match A::completion_retirement_demand(held){Ok(quote)=>quote,Err(error)=>return RetirementStep::Failure(error.into(),0)};
+            if effect.maximum_work_units()==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,quote){return RetirementStep::BudgetExhausted;}
+            let turn=A::admit_completion_retirement(&mut self.original,effect);
+            return match turn.result{Ok(Some((child,progress)))=>{*self.child=Some(child);RetirementStep::Progress(progress,turn.work)},Ok(None)=>RetirementStep::Failure(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"a funded completion retirement quote was refused its own admission").into(),turn.work),Err(error)=>RetirementStep::Failure(error.into(),turn.work)};
+        }
         RetirementStep::Complete(0)
     }
 }
@@ -60,7 +65,12 @@ impl<A:ArtifactApp> RetirementCursor for CompletionRetirement<A>{
  fn next_demand(&self,maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{if self.source.is_some(){return Ok(semio_framework_value::RetirementDemand{release_bytes:semio_framework_value::shared_retirement_allocation_bytes::<Cell<A>>(),depth:1,..Default::default()})}if let Some(child)=self.child.as_ref(){return if child.terminal_is_empty(){Ok(semio_framework_value::RetirementDemand{release_bytes:size_of_val(&**child),depth:1,..Default::default()})}else{child.next_demand(maximum_body_bytes)}}if let Some(original)=self.original.as_ref(){return A::completion_retirement_demand(original)}Ok(Default::default())}
 
     semio_framework_value::native_retirement_reply!();
-    fn next_computational_work(&self,_:usize)->Result<u64,ValueError>{Ok(1)}
+    fn next_computational_work(&self, body: usize) -> Result<u64, ValueError> {
+        if let Some(child) = self.child.as_ref().filter(|child| !child.terminal_is_empty()) {
+            return child.next_computational_work(body);
+        }
+        Ok(u64::from(!self.terminal_is_empty()))
+    }
     fn terminal_is_empty(&self)->bool{self.source.is_none()&&self.original.is_none()&&self.child.is_none()}
     fn next_work_byte_demand(&self)->Result<usize,ValueError>{if let Some(child)=self.child.as_ref(){return child.next_copy_byte_demand()}Ok(self.next_demand(0)?.copy_bytes)}
     fn next_selected_work_byte_demand(&self,body:usize)->Result<usize,ValueError>{Ok(self.next_demand(body)?.copy_bytes)}

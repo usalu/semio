@@ -136,7 +136,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
       if (failed) throw new Error(`importAppMedia failed: ${faultDisplayMessage(failed.Error.fault, decodePackValue)}`);
       if (!frames.some((frame) => "Done" in frame)) throw new Error("importAppMedia failed: missing completion receipt");
     },
-    loadAppDocumentArchive: (instanceId, archive) => requireChannel(instanceId).loadDocumentArchive(decodeDocumentArchiveBytes(archive)),
+    loadAppDocumentArchive: (instanceId, archive, signal) => requireChannel(instanceId).loadDocumentArchive(decodeDocumentArchiveBytes(archive), signal),
     readAppDocumentArchive: async (instanceId) => encodeDocumentArchiveBytes(await requireChannel(instanceId).readDocumentArchive()),
     readHistory: async (instanceId) => {
       const frames = await requireChannel(instanceId).readHistory();

@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+import { join } from "node:path";
+import fixture from "./xlsx-hub-mode-vectors.json";
+
+const root = process.cwd();
+const { resolveBuildInvocationV1 } = await import(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🟦️.ts"));
+const { devServeCommandV1 } = await import(join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚀️local-hub/🏃️execution/🟦️.ts"));
+const schema = await Bun.file(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json")).json();
+const manifest = await Bun.file(join(root, "🌎️hub/📦️packages/🦀️rust/📋️project.json")).json();
+const declaration = manifest.targets["io-matrix"].metadata.semio.buildMode;
+const verifyDeclaration = new Ajv({ strict: false }).compile({ $defs: schema.$defs, $ref: "#/$defs/BuildModeDeclaration" });
+assert.ok(verifyDeclaration(declaration), JSON.stringify(verifyDeclaration.errors));
+assert.equal(declaration.fixed, fixture.admittedProfile);
+const args = ["run", fixture.target, "--exclude-dependencies", "--", ...fixture.arguments];
+const matrix = resolveBuildInvocationV1(root, args, {});
+const profile = matrix.env.SEMIO_BUILD_MODE;
+assert.equal(profile, fixture.admittedProfile, "The trusted catalog requires a release Original");
+assert.throws(() => resolveBuildInvocationV1(root, args, { SEMIO_BUILD_MODE: fixture.conflictingProfile }), /Conflicting build modes/u);
+const hubUrl = "http://127.0.0.1:8124";
+const shell = devServeCommandV1({ port: 8125, variant: "s", renderer: "react", profile, hubUrl, logPath: "unused" });
+assert.deepEqual(shell.args, ["run", fixture.shellTarget]);
+assert.equal(shell.env.S_HUB_URL, hubUrl);
+assert.equal(resolveBuildInvocationV1(root, shell.args, { SEMIO_BUILD_MODE: profile }).env.SEMIO_BUILD_MODE, profile);
+console.log("Authenticated XLSX Hub and shell select the same release profile");

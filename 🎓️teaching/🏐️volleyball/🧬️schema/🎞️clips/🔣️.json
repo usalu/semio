@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio-tech.com/schema/volleyball/clips/v1",
+  "title": "semio.volleyball.clips/v1",
+  "description": "🎞️ The contract between the choreographer and the staffage player clips, derived from the assets: per clip the duration, loop, ball events (release, take-off, landing, contact), the position of the ball anchor at the contact relative to the court point of the clip, the path of the pelvis (travel) and the path of the release anchor. Frame: metres, forward along the facing, height above the floor, left of the facing; the origin is the court point of the clip. Never written by hand: regenerate with VOLLEYBALL_WRITE_FIXTURES=1.",
+  "type": "object",
+  "required": [
+    "schema",
+    "hz",
+    "players"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "semio.volleyball.clips/v1"
+    },
+    "hz": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "players": {
+      "type": "object",
+      "required": [
+        "indoor",
+        "beach"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "indoor": {
+          "$ref": "#/$defs/player"
+        },
+        "beach": {
+          "$ref": "#/$defs/player"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "player": {
+      "type": "object",
+      "required": [
+        "asset",
+        "clips"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "asset": {
+          "type": "string"
+        },
+        "clips": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/clip"
+          }
+        }
+      }
+    },
+    "time": {
+      "type": "number",
+      "minimum": 0
+    },
+    "point": {
+      "type": "object",
+      "required": [
+        "forwardM",
+        "heightM",
+        "leftM"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "forwardM": {
+          "type": "number"
+        },
+        "heightM": {
+          "type": "number"
+        },
+        "leftM": {
+          "type": "number"
+        }
+      }
+    },
+    "numbers": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2
+    },
+    "path": {
+      "type": "object",
+      "required": [
+        "forwardM",
+        "leftM"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "forwardM": {
+          "$ref": "#/$defs/numbers"
+        },
+        "leftM": {
+          "$ref": "#/$defs/numbers"
+        }
+      }
+    },
+    "anchorTrack": {
+      "type": "object",
+      "required": [
+        "forwardM",
+        "heightM",
+        "leftM"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "forwardM": {
+          "$ref": "#/$defs/numbers"
+        },
+        "heightM": {
+          "$ref": "#/$defs/numbers"
+        },
+        "leftM": {
+          "$ref": "#/$defs/numbers"
+        }
+      }
+    },
+    "clip": {
+      "type": "object",
+      "required": [
+        "durationS",
+        "loop"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "durationS": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "loop": {
+          "type": "boolean"
+        },
+        "releaseS": {
+          "$ref": "#/$defs/time"
+        },
+        "releaseAnchor": {
+          "type": "string"
+        },
+        "takeoffS": {
+          "$ref": "#/$defs/time"
+        },
+        "landingS": {
+          "$ref": "#/$defs/time"
+        },
+        "contactS": {
+          "$ref": "#/$defs/time"
+        },
+        "contactEndS": {
+          "$ref": "#/$defs/time"
+        },
+        "contactAnchor": {
+          "type": "string"
+        },
+        "contact": {
+          "$ref": "#/$defs/point"
+        },
+        "travel": {
+          "$ref": "#/$defs/path"
+        },
+        "release": {
+          "$ref": "#/$defs/point"
+        },
+        "hold": {
+          "$ref": "#/$defs/anchorTrack"
+        },
+        "gait": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "forwardMS",
+            "leftMS",
+            "speedMS",
+            "strideM"
+          ],
+          "properties": {
+            "forwardMS": {
+              "type": "number"
+            },
+            "leftMS": {
+              "type": "number"
+            },
+            "speedMS": {
+              "type": "number"
+            },
+            "strideM": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  }
+}

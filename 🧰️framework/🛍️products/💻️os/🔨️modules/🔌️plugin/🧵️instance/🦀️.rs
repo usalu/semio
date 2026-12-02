@@ -6,7 +6,7 @@ extern crate semio_os_kernel as pack;
 use semio_plugin_decl_app::ArtifactApp;
 use store::{MemberFactory, NoMembers, ReferenceSpaceMember};
 
-pub use semio_plugin_instance_typed_ops::original_typing::OriginalTypingDispatch;
+pub use semio_plugin_instance_original_typing::OriginalTypingDispatch;
 pub use semio_plugin_job::original_emission::OriginalEmissionSource;
 
 /// 🪝️ Instance extensions in route, refusal and maintenance order.
@@ -137,6 +137,7 @@ pub use semio_plugin_instance_typed_ops::typed_bundle::TypedCtx;
 pub use semio_plugin_time_travel_turns::time_travel_bundle::{TimeTravelCtx, TimeTravelRef};
 pub use semio_plugin_tool_run_turns::tool_run_bundle::{ToolRunCtx, ToolRunRef};
 pub use semio_plugin_instance_commands::command_bundle::CommandCtx;
+pub use semio_plugin_instance_commands::command_reserved_routes::checkout_wait_refusal;
 pub use semio_plugin_instance_ladders::ladder_bundle::{LadderCtx, LadderRef};
 pub use semio_plugin_instance_render::render_history_view::history_command;
 //#endregion 📥️StagedInstanceMounts

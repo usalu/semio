@@ -350,6 +350,9 @@ impl MountedKernelMutationReceipt {
         self.active_bytes().map_or(Ok(0), |bytes| bytes.next_capacity_byte_demand(self.additional(source)))
     }
     pub fn next_release_byte_demand(&self) -> usize { if self.phase==MountedKernelReceiptPhase::ForwardRelease{self.forward.next_close_byte_demand()}else{self.active_bytes().map_or(0, MountedReceiptBytes::next_growth_release_byte_demand)} }
+    pub fn next_minimum_copy_bytes(&self) -> usize {
+        if self.phase == MountedKernelReceiptPhase::Author { SharedUtf8::admission_demand().copy_bytes } else { 1 }
+    }
     pub fn is_complete(&self) -> bool { !self.closing && !self.transferred && self.phase == MountedKernelReceiptPhase::Complete }
     /// 🧬️ Copies every original host-visible causal field and all independent dependency owners before staging.
     pub fn advance(&mut self, source: &MountedKernelMutationReceiptSource<'_>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError> {

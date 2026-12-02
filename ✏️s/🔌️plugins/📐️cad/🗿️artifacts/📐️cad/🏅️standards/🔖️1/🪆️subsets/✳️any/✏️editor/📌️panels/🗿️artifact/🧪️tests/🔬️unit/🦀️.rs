@@ -113,7 +113,7 @@ async fn a_node_row_names_its_selection_verb_over_one_target() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = forest_play_scene();
     let node = scene.nodes.first().expect("a forest node").clone();
-    let row = node_tree_item(&node).expect("the node row is admitted");
+    let row = node_tree_item(&node, cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))).expect("the node row is admitted");
     let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("a node row is a tree item") };
     let target = props.target.as_ref().expect("the node row carries one target");
     assert_eq!(target.activation.as_ref().map(|activation| activation.as_str()), Some("setNodeSelection"));
@@ -390,4 +390,35 @@ async fn cad_labels_translate_document_tree_panes_in_german() {
     assert!(json.contains("\"Knoten\""));
     assert!(!json.contains("\"Shape\""));
     assert!(!json.contains("Struktur Klassisch"));
+}
+
+const NODE_NAMES_FIXTURE: &str = include_str!("../../../../../🧪️tests/🧫️fixtures/🕸️node-names/🔣️.json");
+
+/// 🕸️ LAW: every fixture node reads in the viewer's language through `node_name` and through its tree row, and no node stores a language: a node added by the command carries an empty label.
+#[semio_framework_async_macros::async_test]
+async fn node_names_read_in_the_viewer_language_from_the_shared_fixture() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture = semio_framework_pack_json::parse(NODE_NAMES_FIXTURE, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("node names fixture");
+    let cases = fixture.get("cases").and_then(semio_framework_pack_json::Value::as_array).expect("cases");
+    assert!(cases.len() >= 5);
+    for case in cases {
+        let text = |key: &str| case.get(key).and_then(semio_framework_pack_json::Value::as_str).expect(key).to_string();
+        let node = semio_s_artifact_cad_cad_model::snapshot::CadNode { id: text("id"), label: text("label"), kind: "group".into() };
+        for (locale, key) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+            let labels = cad_labels(&ViewModel { locale, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+            assert_eq!(node_name(&node, labels), text(key), "{}", text("name"));
+            let row = node_tree_item(&node, labels).expect("the node row is admitted");
+            let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("a node row is a tree item") };
+            assert_eq!(props.label.0.as_str(), text(key), "{}", text("name"));
+            semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(row)).expect("the node row retires");
+        }
+    }
+}
+
+/// 🏷️ LAW: the Artifact panel tab reads "Artifact" and "Dokument", the framework's own wording for that well-known tab (framework resolver, shell chrome bundle and the translation-totality fixture), so the shell and the cad source never disagree.
+#[test]
+fn the_artifact_panel_tab_uses_the_framework_wording_in_english_and_german() {
+    let label = definition().label;
+    assert_eq!(label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL);
+    assert_eq!(label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De), "Dokument");
 }

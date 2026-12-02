@@ -7,6 +7,10 @@
 macro_rules! __semio_actor_exports {
     ($guest:ident, $runtime:ident, $ensure:ident, $describe:ident) => {
         #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
+        $crate::component_persistent_local! {
+            static __SEMIO_REACTOR_TURN_STATE: $crate::ReactorTurnState = const { $crate::ReactorTurnState::new() };
+        }
+        #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
         struct $guest;
         #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
         impl $crate::component::wasip2::exports::semio::framework::reactor::Guest for $guest {
@@ -31,7 +35,7 @@ macro_rules! __semio_actor_exports {
             }
             async fn close_actor_context() -> $crate::component::wasip2::exports::semio::framework::reactor::ActorContextCloseCall {let _call=$crate::guest_fault::enter("reactor.close-actor-context");
                 let budget = $crate::reactor::original_actor_context::exports::staged_actor_context_budget();
-                $crate::reactor::original_actor_context::exports::close_wit(budget)
+                __SEMIO_REACTOR_TURN_STATE.with(|state|$crate::reactor::original_actor_context::exports::close_wit(std::pin::Pin::static_ref(state),budget))
             }
             async fn close_actor_output() -> $crate::component::wasip2::exports::semio::framework::reactor::ActorContextCloseCall {let _call=$crate::guest_fault::enter("reactor.close-actor-output");
                 let budget = $crate::reactor::original_actor_context::exports::staged_actor_context_budget();
@@ -40,7 +44,7 @@ macro_rules! __semio_actor_exports {
             async fn poll() -> Result<$crate::component::wasip2::exports::semio::framework::reactor::TurnResult, $crate::component::wasip2::exports::semio::framework::reactor::ActorCallRefusal> {let _call=$crate::guest_fault::enter("reactor.poll");
                 let budget = $crate::reactor::original_actor_context::exports::staged_actor_context_budget();
                 $ensure();
-                $runtime.with(|runtime| $crate::reactor::original_actor_context::exports::poll_wit(runtime, budget))
+                __SEMIO_REACTOR_TURN_STATE.with(|state|$runtime.with(|runtime| $crate::reactor::original_actor_context::exports::poll_wit(runtime, std::pin::Pin::static_ref(state), budget)))
             }
             async fn channel_version() -> u32 {let _call=$crate::guest_fault::enter("reactor.channel-version");
                 $crate::component::wasip2::channel_version()
@@ -311,12 +315,12 @@ macro_rules! __semio_owned_core_exports {
         #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
         #[unsafe(no_mangle)]
         pub extern "C" fn semio_owned_close_actor_context_v1(operation:u64,generation:u64,epoch:u64,clock_binding:u64,absolute_deadline_us:u64,total_fuel:u64,items:u64,copy:u64,capacity:u64,release:u64,depth:u64,policy_items:u64,policy_copy:u64,policy_capacity:u64,policy_release:u64,policy_depth:u64,fuel:u64,deadline_us:u64,cancelled:u64) -> u64 {let _call=$crate::guest_fault::enter("owned.close-actor-context");
-            match $crate::owned_abi::original_job_budget([operation,generation,epoch,clock_binding,absolute_deadline_us,total_fuel,items,copy,capacity,release,depth,policy_items,policy_copy,policy_capacity,policy_release,policy_depth,fuel,deadline_us,cancelled]){Ok(budget)=>$crate::reactor::original_actor_context::exports::close_owned(budget),Err(kind)=>$crate::operation_authority::owned_result::encode_refusal(kind)}
+            match $crate::owned_abi::original_job_budget([operation,generation,epoch,clock_binding,absolute_deadline_us,total_fuel,items,copy,capacity,release,depth,policy_items,policy_copy,policy_capacity,policy_release,policy_depth,fuel,deadline_us,cancelled]){Ok(budget)=>__SEMIO_REACTOR_TURN_STATE.with(|state|$crate::reactor::original_actor_context::exports::close_owned(std::pin::Pin::static_ref(state),budget)),Err(kind)=>$crate::operation_authority::owned_result::encode_refusal(kind)}
         }
         #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
         #[unsafe(no_mangle)]
         pub extern "C" fn semio_owned_poll_v1(operation:u64,generation:u64,epoch:u64,clock_binding:u64,absolute_deadline_us:u64,total_fuel:u64,items:u64,copy:u64,capacity:u64,release:u64,depth:u64,policy_items:u64,policy_copy:u64,policy_capacity:u64,policy_release:u64,policy_depth:u64,fuel:u64,deadline_us:u64,cancelled:u64) -> u64 {let _call=$crate::guest_fault::enter("owned.poll");
-            match $crate::owned_abi::original_job_budget([operation,generation,epoch,clock_binding,absolute_deadline_us,total_fuel,items,copy,capacity,release,depth,policy_items,policy_copy,policy_capacity,policy_release,policy_depth,fuel,deadline_us,cancelled]){Ok(budget)=>$runtime.with(|runtime|$crate::reactor::original_actor_context::exports::poll_owned(runtime,budget)),Err(kind)=>$crate::operation_authority::owned_result::encode_refusal(kind)}
+            match $crate::owned_abi::original_job_budget([operation,generation,epoch,clock_binding,absolute_deadline_us,total_fuel,items,copy,capacity,release,depth,policy_items,policy_copy,policy_capacity,policy_release,policy_depth,fuel,deadline_us,cancelled]){Ok(budget)=>__SEMIO_REACTOR_TURN_STATE.with(|state|$runtime.with(|runtime|$crate::reactor::original_actor_context::exports::poll_owned(runtime,std::pin::Pin::static_ref(state),budget))),Err(kind)=>$crate::operation_authority::owned_result::encode_refusal(kind)}
         }
         #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
         #[unsafe(no_mangle)]

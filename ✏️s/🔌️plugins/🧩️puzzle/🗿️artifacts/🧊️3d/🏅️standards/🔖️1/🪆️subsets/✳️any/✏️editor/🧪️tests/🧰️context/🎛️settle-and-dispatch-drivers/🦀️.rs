@@ -25,6 +25,7 @@ pub struct Puzzle3dSettled {
     pub turn_census: Vec<semio_plugin::app::TypedOperationUnitCensus>,
     /// 🔭️ The pending terms left at the end of every host turn, in the order of `has_pending_typed_operations`.
     pub turn_pending: Vec<String>,
+    pub retirement_receipts_after_frame_release: usize,
     pub effects: Vec<Effect>,
     pub events: Vec<semio_plugin::AppEvent>,
     pub scope: Option<UiDirtyScope>,

@@ -6,11 +6,12 @@ import{constants}from"node:fs";
 import {createHash} from "node:crypto";
 import {lstat,open,opendir,readFile,realpath} from "node:fs/promises";
 import{nxAuthorizerMemoDirectoriesV1,nxAuthorizerMemoImplementationV1,readNxAuthorizerMemoV1,replayNxAuthorizerMemoPartialV1,replayNxAuthorizerMemoV1,writeNxAuthorizerMemoV1,type NxAuthorizerObservationV1}from"./🧊️memo/🟦️.ts";
-import {dirname,extname,isAbsolute,join,relative,resolve} from "node:path";
+import {dirname,extname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import { runtimeResolveV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
 import {refuseBootstrapV1} from "../../📖️texts/🟦️.ts";
 import {concurrentEditV1,retryOnConcurrentEditV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {buildSourceCapacityV1} from "../../../../🏗️build/📥️source/🔏️closure/📏️capacity/🟦️.ts";
+import {SnapshotFaultErrorV1,snapshotFaultOfV1} from "../../../../🏗️build/📸️snapshot/🧯️fault/🟦️.ts";
 import closureSchema from "../../../../🏗️build/📥️source/🔏️closure/🧬️schema/🔣️.json" with { type: "json" };
 
 /** 🧬️ Exact runtime source names and bytes compiled into one release toolkit. */
@@ -25,7 +26,7 @@ export interface NxAuthorizerCaptureOptionsV1{readonly installed?:boolean;readon
 /** 🧷️ Returns only the byte census issued by an actual no-follow Source capture. */
 export function nxAuthorizerCapturedBytesV1(source:NxAuthorizerSourcesV1):ReadonlyMap<string,Uint8Array>{const bytes=capturedBytes.get(source);if(!bytes)throw Error("Original captured authorizer bytes required");return new Map([...bytes].map(([path,value])=>[path,new Uint8Array(value)]));}
 /** 📦️ Installed third-party tool packages that stay outside the captured closure and load natively from the pinned installation. */
-export const nxAuthorizerInstalledPackagesV1=Object.freeze(["typescript"]);
+export const nxAuthorizerInstalledPackagesV1=Object.freeze(["typescript","vite"]);
 const runtimeDataCompanionPathsV1=new Set(authorizerSchema.$defs.RuntimeDataCompanions.const.flatMap(row=>row.paths));
 const external=new Set([...nxAuthorizerExternalModulesV1,...nxAuthorizerInstalledPackagesV1]),maximumSourceFiles=authorizerSchema.properties.sources.maxItems,computedRoots=new Map<string,readonly string[]>(authorizerSchema.$defs.ComputedImportSites.const.filter(row=>row.roots.length).map(row=>[row.owner,Object.freeze([...row.roots])] as const)),runtimeDataCompanions=new Map<string,readonly string[]>([...new Set([...authorizerSchema.$defs.RuntimeDataCompanions.const.map(row=>row.owner),...computedRoots.keys()])].map(owner=>[owner,Object.freeze([...authorizerSchema.$defs.RuntimeDataCompanions.const.filter(row=>row.owner===owner).flatMap(row=>row.paths),...(computedRoots.get(owner)??[])])] as const));
 const hash=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex");
@@ -80,12 +81,26 @@ async function runtimeDataDiscoveryV1(root:string,path:string,source:string,sign
  for(const match of source.matchAll(/(["'\x60])(\.{1,2}\/[^"'\x60\\\r\n$]+\.json)\1/gu)){signal.throwIfAborted();const child=relative(root,resolve(root,directory,match[2]!)).replaceAll("\\","/");if(child.split("/").some(part=>part===".."||part==="node_modules"||part===".cache"))continue;sourcePath(root,child);let ancestry;try{const parent=dirname(child);ancestry=parent==="."?[]:await discoveryAncestorsV1(root,parent,signal,state.ancestry);}catch(error){signal.throwIfAborted();if((error as NodeJS.ErrnoException).code==="ENOENT"){state.observed?.push({kind:"absent",path:child});continue;}throw error;}if(dirname(child)==="."){signal.throwIfAborted();const facts=await lstat(root,{bigint:true});signal.throwIfAborted();if(!facts.isDirectory()||facts.isSymbolicLink())throw Error("No-follow authorizer DATA root required");ancestry=[{path:root,stamp:discoveryStampV1(facts),device:facts.dev,inode:facts.ino}];}let facts;try{signal.throwIfAborted();facts=await lstat(sourcePath(root,child),{bigint:true});signal.throwIfAborted();}catch(error){signal.throwIfAborted();if((error as NodeJS.ErrnoException).code==="ENOENT"){state.observed?.push({kind:"absent",path:child});continue;}throw error;}await discoveryDirectoryHoldsV1(ancestry,signal);add(child,facts);}
  return[...rows].sort(compare);
 }
-/** 📥️ Uses the system compiler's import scanner while refusing unresolved runtime dependencies. */
-function installedPathV1(inside:string):boolean{return !inside.startsWith("../")&&inside.split("/").includes("node_modules");}
+/** 🪢️ Recognizes an installed package within the checkout or through a package mount attached to the importing scope. */
+async function installedDirectoryV1(root:string,from:string,candidate:string,actual:string,name:string,signal:AbortSignal):Promise<string|undefined>{
+ const parts=actual.split(sep),at=parts.lastIndexOf("node_modules"),names=name.split("/"),end=at+1+names.length;
+ if(at<0||parts.length<=end||parts.slice(at+1,end).join("/")!==name)return undefined;
+ const directory=parts.slice(0,end).join(sep);
+ if(!isAbsolute(candidate)&&!candidate.startsWith("../")&&candidate!=="..")return directory;
+ const origin=resolve(root,from),inside=relative(root,origin);
+ if(isAbsolute(inside)||inside.split(sep)[0]==="..")return undefined;
+ for(let scope=origin;;scope=dirname(scope)){
+  signal.throwIfAborted();
+  try{if(await realpath(join(scope,"node_modules",...names))===directory)return directory;}
+  catch(error){if(!["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??""))throw error;}
+  if(scope===root)return undefined;
+ }
+}
 /** 🎉️ Pins one installed third-party package by name and installed version, the declared dependency image a command closure resolves natively. */
-async function installedMarkV1(root:string,inside:string,specifier:string,versions:Map<string,string>,signal:AbortSignal):Promise<string>{
- const parts=inside.split("/"),at=parts.lastIndexOf("node_modules"),name=closurePackageNameV1(specifier),count=name.split("/").length,directory=parts.slice(0,at+1+count).join("/");
- let version=versions.get(directory);if(version===undefined){const manifest=join(root,directory,"package.json"),facts=await lstat(manifest);signal.throwIfAborted();if(!facts.isFile()||facts.size>1_048_576)throw Error("Bounded installed package manifest required: "+directory);const value:unknown=JSON.parse(Buffer.from(await readFile(manifest)).toString("utf8"));signal.throwIfAborted();version=value!==null&&typeof value==="object"&&typeof (value as {version?:unknown}).version==="string"?(value as {version:string}).version:"unversioned";versions.set(directory,version);}
+async function installedMarkV1(root:string,from:string,candidate:string,actual:string,specifier:string,versions:Map<string,string>,signal:AbortSignal):Promise<string|undefined>{
+ const name=closurePackageNameV1(specifier),directory=await installedDirectoryV1(root,from,candidate,actual,name,signal);
+ if(directory===undefined)return undefined;
+ let version=versions.get(directory);if(version===undefined){const manifest=join(directory,"package.json"),facts=await lstat(manifest);signal.throwIfAborted();if(!facts.isFile()||facts.size>1_048_576)throw Error("Bounded installed package manifest required: "+directory);const value:unknown=JSON.parse(Buffer.from(await readFile(manifest)).toString("utf8"));signal.throwIfAborted();version=value!==null&&typeof value==="object"&&typeof (value as {version?:unknown}).version==="string"?(value as {version:string}).version:"unversioned";versions.set(directory,version);}
  return closureTargetSchemesV1.installed+name+"@"+version;
 }
 /** 💾️ Remembers a finished capture together with the filesystem facts it depended on, so that the next process proves it instead of repeating it; a memo that cannot be written costs only that next capture. */
@@ -112,7 +127,7 @@ async function installedMarkV1(root:string,inside:string,specifier:string,versio
        const located=await runtimeResolveV1(row.specifier,join(root,row.from));signal.throwIfAborted();
        const actual=await realpath(located),physicalRoot=await realpath(root);signal.throwIfAborted();
        candidate=relative(physicalRoot,actual).replaceAll("\\","/");
-       if(installed&&installedPathV1(candidate))mark=await installedMarkV1(root,candidate,row.specifier,versions,signal);
+       if(installed)mark=await installedMarkV1(root,row.from,candidate,actual,row.specifier,versions,signal)??null;
       }catch(error){signal.throwIfAborted();if(row.candidate===null)continue;return false;}
       if(row.candidate===null||candidate!==row.candidate||mark!==row.mark)return false;
      }
@@ -168,7 +183,7 @@ const membershipRetryV1=authorizerSchema.$defs.SourceMembershipRetry.const;
 export function membershipChangeV1(error:unknown):boolean{if(typeof error!=="object"||error===null)return false;const row=error as{code?:unknown;key?:unknown;message?:unknown};return row.code==="ENOENT"||row.code==="ENOTDIR"||row.key==="tools.authorizer-ancestry-changed"||row.message==="Authorizer source changed during capture"||row.message==="Authorizer DATA directory changed"||row.message==="Original authorizer descriptor required";}
 async function traverseNxAuthorizerSourcesV1(workspace:string,entry:string,signal:AbortSignal,options:NxAuthorizerCaptureOptionsV1,progress?:((files:number,phase:"capture"|"projection")=>void)):Promise<NxAuthorizerSourcesV1|NxAuthorizerCensusV1>{
  let attempted=0;
- try{return await retryOnConcurrentEditV1("read",async attempt=>{attempted=attempt;try{return await walkNxAuthorizerSourcesV1(workspace,entry,signal,options,progress,attempt);}catch(error){signal.throwIfAborted();if(!membershipChangeV1(error))throw error;throw Object.assign(concurrentEditV1("vanished",(error as {path?:string}).path??entry,String((error as Error)?.message??error)),{membership:error});}},{signal,retryable:()=>attempted<membershipRetryV1.attempts,onRetry:event=>options.report?.("sources moved while they were read, walking the tool closure again ("+event.attempt+" of "+membershipRetryV1.attempts+") / Quellen änderten sich beim Lesen, der Werkzeugabschluss wird erneut durchlaufen ("+event.attempt+" von "+membershipRetryV1.attempts+")")});}
+ try{return await retryOnConcurrentEditV1("read",async attempt=>{attempted=attempt;try{return await walkNxAuthorizerSourcesV1(workspace,entry,signal,options,progress,attempt);}catch(error){signal.throwIfAborted();if(!membershipChangeV1(error))throw error;const fault=snapshotFaultOfV1(process.env,(error as {path?:string}).path??entry);if(fault!==undefined)throw new SnapshotFaultErrorV1(fault);throw Object.assign(concurrentEditV1("vanished",(error as {path?:string}).path??entry,String((error as Error)?.message??error)),{membership:error});}},{signal,retryable:()=>attempted<membershipRetryV1.attempts,onRetry:event=>options.report?.("sources moved while they were read, walking the tool closure again ("+event.attempt+" of "+membershipRetryV1.attempts+") / Quellen änderten sich beim Lesen, der Werkzeugabschluss wird erneut durchlaufen ("+event.attempt+" von "+membershipRetryV1.attempts+")")});}
  catch(error){const held=error as {membership?:unknown;cause?:{membership?:unknown}};throw held.membership??held.cause?.membership??error;}
 }
 async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:AbortSignal,options:NxAuthorizerCaptureOptionsV1,progress:((files:number,phase:"capture"|"projection")=>void)|undefined,attempt:number):Promise<NxAuthorizerSourcesV1|NxAuthorizerCensusV1>{
@@ -194,7 +209,8 @@ async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:Ab
    if(kind==="relative"){child=relative(root,resolve(dirname(join(root,path)),specifier)).replaceAll("\\","/");if(row.lenient){try{await lstat(sourcePath(root,child));}catch(error){signal.throwIfAborted();observed.push({kind:"absent",path:child});continue;}signal.throwIfAborted();}}
    else{const earlier=resolutions.get(specifier);if(earlier!==undefined)child=earlier;else if(marks.has(specifier))continue;else{
     try{rememberOrigin("package.json",{kind:"workspace-manifest",importer:path,specifier});const rootBytes=await capture("package.json"),located=await runtimeResolveV1(specifier,dirname(join(root,path)));signal.throwIfAborted();const actual=await realpath(located),physicalRoot=await realpath(root);signal.throwIfAborted();const candidate=relative(physicalRoot,actual).replaceAll("\\","/");
-     if(installed&&installedPathV1(candidate)){const mark=await installedMarkV1(root,candidate,specifier,versions,signal);marks.set(specifier,mark);observed.push({kind:"package",specifier,from:dirname(path),candidate,mark});continue;}
+     const mark=installed?await installedMarkV1(root,dirname(path),candidate,actual,specifier,versions,signal):undefined;
+     if(mark!==undefined){marks.set(specifier,mark);observed.push({kind:"package",specifier,from:dirname(path),candidate,mark});continue;}
      sourcePath(root,candidate);const manifest=nxAuthorizerWorkspaceCandidateV1(rootBytes,candidate);rememberOrigin(manifest,{kind:"workspace-manifest",importer:path,specifier});await capture(manifest);signal.throwIfAborted();child=resolveNxAuthorizerWorkspaceV1(nxAuthorizerWorkspaceIndexV1(contents),specifier);if(child!==candidate)throw Error("Located package differs from its captured exact export");resolutions.set(specifier,child);observed.push({kind:"package",specifier,from:dirname(path),candidate:child,mark:null});
     }catch(error){signal.throwIfAborted();if(row.lenient){observed.push({kind:"package",specifier,from:dirname(path),candidate:null,mark:null});continue;}throw error instanceof Error?new Error(error.message+" (importer chain "+viaChainV1(viaV1,path)+", specifier "+specifier+")",{cause:error}):error;}
    }}

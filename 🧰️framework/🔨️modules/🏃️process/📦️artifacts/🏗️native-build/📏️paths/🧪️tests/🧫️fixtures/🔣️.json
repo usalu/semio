@@ -1897,6 +1897,18 @@
       "profile": "prototype"
     },
     {
+      "packageName": "semio-plugin-instance-original-typing",
+      "crateName": "semio_plugin_instance_original_typing",
+      "platform": "wasm32-wasip2",
+      "profile": "prototype"
+    },
+    {
+      "packageName": "semio-plugin-instance-reserved",
+      "crateName": "semio_plugin_instance_reserved",
+      "platform": "wasm32-wasip2",
+      "profile": "prototype"
+    },
+    {
       "packageName": "semio-plugin-instance-stores",
       "crateName": "semio_plugin_instance_stores",
       "platform": "wasm32-wasip2",

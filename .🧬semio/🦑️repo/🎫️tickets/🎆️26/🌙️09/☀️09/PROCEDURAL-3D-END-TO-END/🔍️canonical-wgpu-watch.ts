@@ -1,6 +1,6 @@
 /** 🌐️ Starts the retained WGPU Chromium journey when the canonical route serves its page. */
 import { join } from "node:path";
-import { deadlineMs, runId } from "./🔍️watch-evidence.mjs";
+import { deadlineMs, runId, runWatchedProbe } from "./🔍️watch-evidence.mjs";
 
 const id = runId(process.env.SEMIO_PROBE_RUN_ID);
 const deadline = Date.now() + deadlineMs(process.env.SEMIO_PROBE_DEADLINE);
@@ -21,16 +21,11 @@ while (!await serves()) {
   await Bun.sleep(Math.min(5000, Math.max(1, deadline - Date.now())));
 }
 console.log("[DEBUG] Canonical WGPU HTTP route is accepting requests");
-const child = Bun.spawn([
-  "repo", "tools", "exec", "--light", "bun", "--", join(import.meta.dir, "🐍️wgpu-journey-probe.mjs"),
-], {
-  stdout: "inherit",
-  stderr: "inherit",
-  env: { ...process.env, SEMIO_PROBE_URL: url, SEMIO_PROBE_OUT: "wgpu-journey/canonical-" + id, SEMIO_PROBE_BOOT: "300" },
+const wire = await runWatchedProbe(deadline, [join(import.meta.dir, "wgpu-component-wire-proof.mjs"), "--activated=wgpu", new URL(url).origin]);
+if (wire !== 0) throw Error("Canonical WGPU component wire verification failed");
+process.exitCode = await runWatchedProbe(deadline, [join(import.meta.dir, "🐍️wgpu-journey-probe.mjs")], {
+  SEMIO_PROBE_URL: url,
+  SEMIO_PROBE_OUT: "wgpu-journey/canonical-" + id,
+  SEMIO_PROBE_BOOT: "300",
+  SEMIO_PROBE_ONLY: "",
 });
-process.on("SIGINT", () => child.kill("SIGINT"));
-let expired = false;
-const timer = setTimeout(() => { expired = true; child.kill("SIGTERM"); setTimeout(() => child.kill("SIGKILL"), 5000).unref(); }, Math.max(1, deadline - Date.now()));
-const code = await child.exited;
-clearTimeout(timer);
-process.exitCode = expired ? 1 : code;

@@ -1,6 +1,7 @@
 import{readdirSync,readFileSync}from"node:fs";
 import{join}from"node:path";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+import{storeGateV1,type StoreGateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 /** 📐️ The authored numbers of the fleet view: how fresh a status must be to count as alive and how long each rank waits for the larger machine before it claims a heavy owner.
  * @see ./🧬️schema/🔣️.json */
@@ -18,9 +19,9 @@ export function ownerPoolMachineOfV1(doc:unknown):OwnerPoolMachineV1|undefined{
  return{origin:row.origin,totalMegabytes:Math.round(row.totalMegabytes as number),grantMegabytes:Math.round(row.grantMegabytes as number),state:row.state,rssMegabytes:Math.round(Number(row.rssMegabytes??0)),updatedMs:Math.round(row.updatedMs as number)};
 }
 
-/** 🌐️ Every machine of the fleet that reports a pool in the shared store (`<store>/v1/origins/<origin>/pool.json`); a missing or broken file is a machine that says nothing, never a fault. */
-export function ownerPoolReadFleetV1(store:string|undefined):readonly OwnerPoolMachineV1[]{
- if(store===undefined||store==="")return[];
+/** 🌐️ Every machine of the fleet that reports a pool in the shared store (`<store>/v1/origins/<origin>/pool.json`); a missing or broken file is a machine that says nothing, never a fault, and a store the gate does not report as answering is not read at all (a synchronous read of a store whose opens are held never returns). */
+export function ownerPoolReadFleetV1(store:string|undefined,gate:Pick<StoreGateV1,"open">=storeGateV1):readonly OwnerPoolMachineV1[]{
+ if(store===undefined||store===""||!gate.open(store))return[];
  try{
   const base=join(store,"v1","origins"),found:OwnerPoolMachineV1[]=[];
   for(const origin of readdirSync(base)){try{const machine=ownerPoolMachineOfV1(JSON.parse(readFileSync(join(base,origin,"pool.json"),"utf8")));if(machine!==undefined)found.push(machine);}catch{}}

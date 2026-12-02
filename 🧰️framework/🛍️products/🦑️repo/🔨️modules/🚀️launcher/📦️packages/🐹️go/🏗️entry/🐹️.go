@@ -19,6 +19,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 )
 
 // #region 🏗️Entry
@@ -259,7 +260,9 @@ func WithRuntimeOnPath(environ []string, directories []string, fixed map[string]
 // 🔁️RunChild starts the runtime as a child that shares the console, forwards interrupts and settles with its exit code; a non-zero exit code is returned as ExitError. Windows hands over this way (the runtime ends with the launcher through a job object), and a caller that continues after the runtime finished (the help of the full command) selects it as its HandOff.
 func RunChild(executable string, argv []string, env []string) error {
 	command := exec.Command(executable, argv[1:]...)
-	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
+	stdout, stderr, closeLog := RunOutputWriters(env, os.Getpid(), os.Stdout, os.Stderr)
+	defer closeLog()
+	command.Stdin, command.Stdout, command.Stderr = os.Stdin, stdout, stderr
 	command.Env = env
 	hideChild(command, true)
 	interrupts := make(chan os.Signal, 2)
@@ -386,7 +389,7 @@ func (s *speaker) fail(err error) int {
 }
 
 // 🚀️Execute starts the entry named by the plan kind (build, workspace) or a script through the registry runtime; it returns only on failure, on Windows after the child exited, or in tests.
-func (h Host) Execute(ctx context.Context, root, kind string, args []string) int {
+func (h Host) Execute(ctx context.Context, root, kind string, args []string) (code int) {
 	registry, err := LoadRegistry(root)
 	if err != nil {
 		return h.ReportRegistry(err)
@@ -405,6 +408,14 @@ func (h Host) Execute(ctx context.Context, root, kind string, args []string) int
 		entry, script, prefix = found, filepath.Join(root, filepath.FromSlash(found.Script)), found.Prefix
 		if !isPlainFile(script) {
 			return talk.failWith("entryMissing", map[string]string{"path": script})
+		}
+	}
+	var run *RunStart
+	if kind == "build" && RecordableBuildArguments(h.Env, args) {
+		if started, err := StartRun(h.Env, root, "repo "+strings.Join(args, " "), os.Getpid(), time.Now, RunRandom, h.Env(runTicketEnvironment)); err == nil {
+			run = &started
+			h.Stderr(started.Line)
+			defer func() { _ = FinishRun(started.Directory, code, time.Now) }()
 		}
 	}
 	if h.Forward != nil && kind == "build" {
@@ -456,7 +467,7 @@ func (h Host) Execute(ctx context.Context, root, kind string, args []string) int
 	if self := h.Self(); self != "" && filepath.Dir(self) != install.Directory {
 		directories = append(directories, filepath.Dir(self))
 	}
-	if err := h.HandOff(install.Executable, argv, WithRuntimeOnPath(h.Environ(), directories, rt.Launch.Environment)); err != nil {
+	if err := h.HandOff(install.Executable, argv, withRun(WithRuntimeOnPath(h.Environ(), directories, rt.Launch.Environment), run)); err != nil {
 		var exited ExitError
 		if asExit(err, &exited) {
 			return exited.Code
@@ -489,3 +500,11 @@ func (s *speaker) failWith(id string, values map[string]string) int {
 }
 
 // #endregion 🏗️Entry
+
+// 📜️withRun hands the opened run to the child: it closes the run itself when it replaces this process, so the record then ends with the real exit code.
+func withRun(environ []string, run *RunStart) []string {
+	if run == nil {
+		return environ
+	}
+	return append(environ, runEnvironmentID+"="+run.ID, runEnvironmentDirectory+"="+run.Directory)
+}

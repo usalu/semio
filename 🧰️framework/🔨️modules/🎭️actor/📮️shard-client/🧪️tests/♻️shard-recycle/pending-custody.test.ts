@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { test } from "bun:test";
+import fixture from "./pending-custody.json";
+import Ajv from "ajv";
+import { ShardRequestTransport } from "../../📬️request-transport/🟦️.ts";
+import { ShardRouting } from "../../🧭️routing/🟦️.ts";
+import { ShardExactActivations } from "../../🪪️exact-activation/🟦️.ts";
+test("holds pending Original closure until exact paid return", async () => {
+assert(new Ajv().validate({ type: "object", required: ["pending", "completed", "host"], properties: { pending: { const: { retained: true, released: 0 } }, completed: { const: { retained: false, released: 1 } }, host: { const: { pendingReturned: 0, completedReturned: 1, retryPosted: 1 } } }, additionalProperties: false }, fixture));
+let terminated = false; let returns = 0; const posted: unknown[] = []; const worker = { onmessage: null as any, onerror: null as any, onmessageerror: null as any, postMessage(message: unknown) { posted.push(message); }, terminate() { terminated = true; } };
+const state: any = { createWorker: () => worker, now: () => 0, shards: [], actorActivations: new Map(), originalClosures: new Map(), originalReturns: new Map(), originalWorkStock: { returnClosed: async () => { returns++; } } };
+const hub: any = { state, watchdog: { noteLiveness() {} } }; const transport = new ShardRequestTransport(hub); const slot = transport.spawnShard(0); state.shards.push(slot); hub.routing = new ShardRouting(hub); hub.transport = { failShard: (value: any) => { value.available = false; }, spawnShard: () => ({}) };
+const admission = { operation: 7n, generation: 1n }; const owner = { slot, actorId: "a", generation: 1n, originalAdmission: admission, teardownPosted: true, instance: null, close: null, returned: null }; state.originalClosures.set(7n, owner);
+const report = { kind: "original-source-close", actorId: "a", activationGeneration: 1n, operation: 7n, generation: 1n, sourceClosed: false };
+worker.onmessage({ data: { ...report, activationGeneration: 2n } }); assert.equal(terminated, false, "foreign generation must be ignored");
+worker.onmessage({ data: report }); assert.equal(terminated, false); assert.equal(state.originalClosures.get(7n), owner); assert.equal(returns, fixture.host.pendingReturned);
+const activations = new ShardExactActivations(hub);
+activations.disposeActivation({ ...owner } as never);
+assert.equal(posted.length, 0, "a lookalike does not own the pending closure");
+activations.disposeActivation(owner as never);
+assert.equal(posted.length, fixture.host.retryPosted);
+assert.deepEqual(posted[0], { kind: "dispose", actorId: "a", activationGeneration: 1n });
+worker.onmessage({ data: { ...report, sourceClosed: true, generation: 2n } }); assert.equal(returns, 0);
+worker.onmessage({ data: { ...report, sourceClosed: true } }); worker.onmessage({ data: { ...report, sourceClosed: true } }); for (let i=0; i<8; i++) await Promise.resolve();
+assert.equal(returns, fixture.host.completedReturned); assert.equal(state.originalClosures.has(7n), false); assert.equal(terminated, true);
+activations.disposeActivation(owner as never); assert.equal(posted.length, fixture.host.retryPosted);
+worker.onmessage({ data: { ...report, sourceClosed: true } }); assert.equal(returns, 1);
+});

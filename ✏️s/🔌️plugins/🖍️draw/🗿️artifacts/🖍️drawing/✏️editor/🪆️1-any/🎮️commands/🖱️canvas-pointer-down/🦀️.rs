@@ -143,11 +143,11 @@ pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, DrawingSnapsho
             return Err(abandoned("drawing.trace.foreign-continuation", "it belongs to another app instance or document"));
         }
         if base_revision != document_revision {
-            return Err(abandoned("drawing.trace.stale-document", "the document changed since the press"));
+            return restart_trace_press(session, payload).ok_or_else(|| abandoned("drawing.trace.stale-document", "the document changed since the press and the press point is unknown"));
         }
         let Some(operation_id) = payload.operation_id else { return Err(abandoned("drawing.trace.continuation-incomplete", "it carries no operation id")) };
         let job = session.take_trace_pointer(operation.app_instance_id, &operation.parent_document_id, operation_id, generation, base_revision);
-        let Some(job) = job else { return Err(abandoned("drawing.trace.job-lost", "its retained trace job is gone")) };
+        let Some(job) = job else { return restart_trace_press(session, payload).ok_or_else(|| abandoned("drawing.trace.job-lost", "its retained trace job is gone and the press point is unknown")) };
         if payload.checkpoint_completed_work != Some(job.completed_work as u64) || payload.checkpoint_pending_work != Some(job.work.len() as u64) {
             let _ = session.retain_trace_pointer(job);
             return Err(abandoned("drawing.trace.checkpoint-mismatch", "its work checkpoint does not match the retained job"));

@@ -4,6 +4,7 @@ import {homedir} from "node:os";
 import {volumeFactsTextV1} from "../../../🌡️host-capacity/🧹️disk-recovery/📊️volume-facts/🟦️.ts";
 import {lstatSync,mkdirSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import {SERVICE_ROUTES_V1,consentIdentityV1,protectedFolderOfV1} from "../../🔐️consent/🟨️.mjs";
 import {diskFullOfV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
@@ -217,10 +218,17 @@ function cutBlockV1(block,room){
  return Buffer.from(front).subarray(0,keep).toString("utf8").replace(/\uFFFD$/u,"")+(frame<0?"":"..."+frames);
 }
 
+/** 🚪️ Asks the shared fleet store at the gate once (the verdict then lives for the next failure), so the mirror of a failure block never waits on a store that holds its opens and is not skipped only because nobody asked yet.
+ * @see ../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts */
+export async function settleFailureMirrorV1(environment=process.env){
+ const store=environment.SEMIO_FLEET_STORE_ROOT;
+ if(store!==undefined&&store!=="")await storeGateV1.settle(store);
+}
+
 /** 📮️ Writes a failure block into the origin folder of the shared store (`<store>/v1/origins/<origin>/service-failure.txt` and `service-failure-<reference>.txt`, the newest 16 references kept) the moment it happens, from the service process itself, so that the cause of a failure on a machine without a shell is readable on the server within seconds. Returns the path written, or `undefined` when the environment names no store or origin or the write fails. */
 export function mirrorFailureV1(block,reference,{environment=process.env,root}={}){
  const store=environment.SEMIO_FLEET_STORE_ROOT,origin=environment.SEMIO_FLEET_ORIGIN;
- if(!store||!origin||/[\\/]|^\.+$/u.test(origin))return undefined;
+ if(!store||!origin||/[\\/]|^\.+$/u.test(origin)||!storeGateV1.open(store))return undefined;
  try{
   const directory=join(store,"v1","origins",origin);mkdirSync(directory,{recursive:true});
   const facts=root===undefined?"":volumeFactsTextV1(root),tail=facts===""?"":"\n"+facts+"\n",room=Math.max(0,FAILURE_BLOCK_BYTES_V1-Buffer.byteLength(tail)),text=facts===""?block:Buffer.byteLength(block)<=room?block.replace(/\n*$/u,"")+tail:cutBlockV1(block,room)+tail;

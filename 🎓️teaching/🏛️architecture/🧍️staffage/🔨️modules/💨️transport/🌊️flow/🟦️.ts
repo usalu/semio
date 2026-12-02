@@ -42,12 +42,15 @@ export type Sink = { readonly at: Vec3; readonly diameterM: number; readonly flo
 /** 📦️ The box the flow is shown in (world metres): streams end at its faces and puffs outside it are left out. */
 export type FlowDomain = { readonly min: Vec3; readonly max: Vec3 };
 
-/** 📦️ The domain around a body whose side elevation spans `bounds` and whose lateral half-width is `halfWidthM`: with `e` the largest extent of the body, a margin of `0.75 e` (0.9 to 5 m) on every side and of `e` (1.2 to 6 m) above; the ground closes it below. */
-export function flowDomainOf(bounds: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }, halfWidthM: number): FlowDomain {
+/** 📦️ The domain around a body whose side elevation spans `bounds` and whose lateral half-width is `halfWidthM` around `centreZ`: with `e` the largest extent of the body, a margin of `0.75 e` (0.9 to 5 m) on every side and of `e` (1.2 to 6 m) above; the ground closes it below at the lowest corner when graded. */
+export function flowDomainOf(bounds: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }, halfWidthM: number, centreZ = 0, groundGrade?: { readonly x: number; readonly z: number }): FlowDomain {
   const extent = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, 2 * halfWidthM);
   const beside = Math.min(5, Math.max(0.9, 0.75 * extent));
   const above = Math.min(6, Math.max(1.2, extent));
-  return { min: { x: bounds.minX - beside, y: 0, z: -halfWidthM - beside }, max: { x: bounds.maxX + beside, y: bounds.maxY + above, z: halfWidthM + beside } };
+  const min = { x: bounds.minX - beside, y: 0, z: centreZ - halfWidthM - beside };
+  const max = { x: bounds.maxX + beside, y: bounds.maxY + above, z: centreZ + halfWidthM + beside };
+  if (groundGrade !== undefined) min.y = Math.min(bounds.minY, groundGrade.x * (groundGrade.x < 0 ? max.x : min.x) + groundGrade.z * (groundGrade.z < 0 ? max.z : min.z));
+  return { min, max };
 }
 
 /** 🧪️ What the field is at a point: velocity (m/s), the speed of the part of it that the sources induce (everything but the ambient wind, m/s), temperature excess (K), vapour excess and condensate (kg/kg moist air). */

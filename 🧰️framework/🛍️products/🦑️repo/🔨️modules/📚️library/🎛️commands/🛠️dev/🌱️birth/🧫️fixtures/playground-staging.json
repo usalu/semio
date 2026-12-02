@@ -8,8 +8,20 @@
   {
     "id": "warm GIS",
     "boot": ["gis"],
-    "staging": [{ "pluginId": "gis", "directoryPresent": true, "descriptorPluginId": "gis", "bridgePresent": true, "artifactMarkerPresent": true }],
+    "staging": [{ "pluginId": "gis", "directoryPresent": true, "descriptorPluginId": "gis", "bridgePresent": true, "artifactMarkerPresent": true, "sourceVerdict": { "kind": "current" } }],
     "build": []
+  },
+  {
+    "id": "GIS without source receipt",
+    "boot": ["gis"],
+    "staging": [{ "pluginId": "gis", "directoryPresent": true, "descriptorPluginId": "gis", "bridgePresent": true, "artifactMarkerPresent": true }],
+    "build": ["gis"]
+  },
+  {
+    "id": "stale GIS",
+    "boot": ["gis"],
+    "staging": [{ "pluginId": "gis", "directoryPresent": true, "descriptorPluginId": "gis", "bridgePresent": true, "artifactMarkerPresent": true, "sourceVerdict": { "kind": "stale", "changedCount": 1, "changed": [{ "path": "source.rs", "recorded": "old", "live": "new" }] } }],
+    "build": ["gis"]
   },
   {
     "id": "incomplete dependencies and unrelated component",
@@ -20,6 +32,6 @@
       { "pluginId": "catalogue", "directoryPresent": true, "descriptorPluginId": "catalogue", "bridgePresent": true, "artifactMarkerPresent": false },
       { "pluginId": "unrelated", "directoryPresent": false, "bridgePresent": false, "artifactMarkerPresent": false }
     ],
-    "build": ["bridge", "catalogue"]
+    "build": ["host", "bridge", "catalogue"]
   }
 ]

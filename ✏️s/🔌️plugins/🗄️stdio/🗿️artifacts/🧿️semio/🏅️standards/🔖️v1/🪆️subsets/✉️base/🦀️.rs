@@ -220,7 +220,9 @@ macro_rules! semio_member_owner {
 /// 🧩️ Like [`semio_member_owner!`] for a member that is EDITED as a composed child (cad model, brep, document): its store owns the cold mutation-apply preparation, so one-item publication of a child leaf finds its exact retained typed preparation next to the retirement factories, the way the graph and drawing members do.
 #[macro_export]
 macro_rules! semio_prepared_member_owner {
-    ($snapshot:ty, $mutation:ty) => {
+    (@wire $wire:expr, $mutation:ty) => { $wire };
+    (@wire $wire:expr, $mutation:ty, persisted) => { <$mutation as ::semio_os_kernel::os_store::ArtifactPersistedOperation>::install_persisted_receiving($wire) };
+    ($snapshot:ty, $mutation:ty $(, $persisted:ident)?) => {
         impl ::semio_os_kernel::os_store::document_store_owners::MemberStoreProducer<$snapshot,$mutation> for $crate::SemioMemberStoreProducer<$snapshot,$mutation> {
             type SnapshotOpen = ::semio_os_kernel::os_store::OriginalRecordMemberSnapshotOpen<$snapshot>;
 
@@ -234,7 +236,17 @@ macro_rules! semio_prepared_member_owner {
             }
 
             fn member_store_owners(&self, grant: ::semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<(::semio_os_kernel::os_store::document_store_owners::DocumentStoreOwners<$snapshot, $mutation>, ::semio_framework_value::retained_clone::RetainedCloneProgress), ::semio_os_kernel::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<$snapshot, $mutation>> {
-                ::semio_os_kernel::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation::<$snapshot, $mutation, ::semio_os_kernel::os_store::ColdMutationApplyFactory<$snapshot, $mutation>>(grant, ::semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, ::std::default::Default::default)
+                ::semio_os_kernel::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation::<$snapshot, $mutation, ::semio_os_kernel::os_store::ColdMutationApplyFactory<$snapshot, $mutation>>(grant, ::semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, ::std::default::Default::default).map(|(mut owners, progress)| {
+                    let canonical = owners.operation_wire;
+                    let mut wire = ::semio_os_kernel::os_store::ArtifactOperationWire::semantic::<$snapshot>();
+                    wire.digest = canonical.digest;
+                    wire.original_receiving = canonical.original_receiving;
+                    wire.original_message_birth = canonical.original_message_birth;
+                    wire.original_message_admission = canonical.original_message_admission;
+                    wire.original_target = canonical.original_target;
+                    owners.operation_wire = $crate::semio_prepared_member_owner!(@wire wire, $mutation $(, $persisted)?);
+                    (owners, progress)
+                })
             }
         }
     };

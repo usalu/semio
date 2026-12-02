@@ -100,7 +100,8 @@
       "properties": {
         "pathArc": {"type": "number", "default": 0, "x-code": "final-path-arc", "x-fix": "use a finite arc in radians"},
         "dip": {"type": "number", "minimum": 0, "maximum": 1, "default": 0, "x-code": "final-dip", "x-fix": "use a number in [0, 1]"},
-        "ghost": {"type": "number", "minimum": 0, "maximum": 1, "default": 0, "x-code": "final-ghost", "x-fix": "use a number in [0, 1]"}
+        "ghost": {"type": "number", "minimum": 0, "maximum": 1, "default": 0, "x-code": "final-ghost", "x-fix": "use a number in [0, 1]"},
+        "partMode": {"enum": ["parts", "hull"], "default": "parts", "x-code": "final-part-mode", "x-fix": "use parts for internal correspondence or hull for one geometric outline per authored part"}
       }
     },
     "transition": {

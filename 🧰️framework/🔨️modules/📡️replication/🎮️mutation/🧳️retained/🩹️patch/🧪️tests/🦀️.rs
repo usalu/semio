@@ -11,7 +11,7 @@ struct Patch{#[serde(skip_serializing_if="Option::is_none")]name:Option<String>,
 crate::retained_empty_option_patch!(Patch{name,value});
 crate::retained_row_patch!(pub inverse_fields for Patch => Row{name:String,value:f64});
 type Fields=inverse_fields::Fields;
-fn patch_test_work()->u64{inverse_fields::Fields::new_work_demand().unwrap()+1}
+fn patch_test_work()->u64{1<<20}
 fn grant(d:RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth}}
 fn adv(h:&mut Harness,f:&mut Fields,a:&RetainedCloneSource<Patch>,o:&RetainedCloneSource<Row>,g:RetainedCloneGrant)->Recorded{h.turn(g,patch_test_work(),&mut|e,r,rec|f.advance_reply(a.borrow(),o.borrow(),4,patch_test_work(),e,r,rec))}
 fn stage(h:&mut Harness,x:&mut RetainedRowPatchApply<Row,Patch>,a:&RetainedCloneSource<Patch>,o:&RetainedCloneSource<Row>,g:RetainedCloneGrant)->Recorded{h.turn(g,patch_test_work(),&mut|e,r,rec|if rec{x.recover_stage_into(a.borrow(),o.borrow(),4,patch_test_work(),e,r)}else{x.stage_into(a.borrow(),o.borrow(),4,patch_test_work(),e,r)})}
@@ -58,6 +58,7 @@ fn retained_row_patch_inverse_cancellation_closes_every_original_field(){
 /// 🚚️ Generic authored-field application keeps original sources and displaced fields through funded closure.
 #[test]
 fn retained_row_patch_apply_preserves_portable_rows_and_every_cancelled_frontier(){
+ for work in [std::mem::size_of::<RetainedFieldPreparation<String>>() as u64+RetainedFieldPreparation::<String>::embedded_birth_work().unwrap()+1,std::mem::size_of::<RetainedFieldPreparation<u32>>() as u64+RetainedFieldPreparation::<u32>::embedded_birth_work().unwrap()+1,std::mem::size_of::<RetainedFieldPreparation<bool>>() as u64+RetainedFieldPreparation::<bool>::embedded_birth_work().unwrap()+1,std::mem::size_of::<RetainedFieldPreparation<Option<u32>>>() as u64+RetainedFieldPreparation::<Option<u32>>::embedded_birth_work().unwrap()+1]{assert!(work<=4096,"PDF transient field birth exceeds the active edit Work ceiling: {work}");}
  let corpus:serde_json::Value=serde_json::from_str(fixture_text!("../../🩹️patch/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
  for case in corpus.as_array().unwrap(){
   for cut in (0..40).map(Some).chain([None]){
@@ -67,7 +68,7 @@ fn retained_row_patch_apply_preserves_portable_rows_and_every_cancelled_frontier
     let quote=grant(apply.stage_demand(authored.borrow(),original.borrow(),4,patch_test_work()).unwrap());
     for denied in[RetainedCloneGrant{maximum_items:0,..quote},RetainedCloneGrant{maximum_copy_bytes:quote.maximum_copy_bytes.saturating_sub(1),..quote},RetainedCloneGrant{maximum_depth:0,..quote}]{let recorded=stage(&mut h,&mut apply,&authored,&original,denied);assert_eq!(recorded.heap,(0,0));assert_eq!(recorded.result.unwrap().progress(),Default::default());}
     if quote.maximum_capacity_bytes>0{let recorded=stage(&mut h,&mut apply,&authored,&original,RetainedCloneGrant{maximum_capacity_bytes:0,..quote});assert_eq!(recorded.heap,(0,0));assert_eq!(recorded.result.unwrap().progress(),Default::default());}
-    let recorded=stage(&mut h,&mut apply,&authored,&original,quote);let step=recorded.result.unwrap();assert!(step.progress().fits(quote));assert_eq!(recorded.heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));turns+=1;assert!(turns<1000);assert_eq!(post.name,case["before"]["name"].as_str().unwrap());assert_eq!(post.value,case["before"]["value"].as_f64().unwrap());
+    let units=apply.stage_work_demand(authored.borrow(),original.borrow(),4,patch_test_work()).unwrap();let recorded=h.turn(quote,units,&mut|e,r,rec|if rec{apply.recover_stage_into(authored.borrow(),original.borrow(),4,patch_test_work(),e,r)}else{apply.stage_into(authored.borrow(),original.borrow(),4,patch_test_work(),e,r)});let step=recorded.result.unwrap();assert!(step.progress().fits(quote));assert_eq!(recorded.heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));if step.progress().retained_capacity_bytes!=0{assert_eq!(recorded.marker,Some(step.progress().retained_capacity_bytes));}turns+=1;assert!(turns<1000);assert_eq!(post.name,case["before"]["name"].as_str().unwrap());assert_eq!(post.value,case["before"]["value"].as_f64().unwrap());
    }
    while apply.staged()&&!apply.complete()&&cut.is_none_or(|limit|turns<limit){
     let quote=grant(apply.exchange_demand().unwrap());let before=(post.name.clone(),post.value);for denied in[RetainedCloneGrant{maximum_items:0,..quote},RetainedCloneGrant{maximum_copy_bytes:quote.maximum_copy_bytes.saturating_sub(1),..quote},RetainedCloneGrant{maximum_depth:0,..quote}]{let(step,heap)=observe(||apply.exchange(&mut post,semio_framework_mutation_diff::testing_apply_capability(),denied).result.unwrap());assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));assert_eq!((&post.name,post.value),(&before.0,before.1));}

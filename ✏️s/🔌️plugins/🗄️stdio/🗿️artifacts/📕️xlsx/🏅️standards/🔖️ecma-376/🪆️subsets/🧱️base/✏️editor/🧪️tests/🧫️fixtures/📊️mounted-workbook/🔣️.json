@@ -1,0 +1,8 @@
+{
+  "sheetCount": 64,
+  "targetSheet": "Sheet 63",
+  "range": "B2:B4",
+  "formula": "=1",
+  "requiredLookupTurns": 2,
+  "maxTurns": 10000
+}

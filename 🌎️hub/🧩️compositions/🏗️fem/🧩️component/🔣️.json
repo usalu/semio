@@ -4289,11 +4289,11 @@
             "label": {
               "native": {
                 "en": "Artifact",
-                "de": "Artefakt"
+                "de": "Dokument"
               },
               "reuse": {
                 "en": "Artifact",
-                "de": "Artefakt"
+                "de": "Dokument"
               }
             },
             "group": "workbench",
@@ -5709,8 +5709,7 @@
                   "kind": "number",
                   "integer": false
                 },
-                "required": false,
-                "default": 0.25
+                "required": false
               }
             ],
             "keybindings": [],
@@ -8654,6 +8653,19 @@
             }
           },
           {
+            "code": "fem2d.region.mesh-size-capacity",
+            "label": {
+              "native": {
+                "en": "A mesh size of {size} is too fine for this region: a session meshes at most 80 points and 40 triangles per region. Use {smallest} or larger.",
+                "de": "Eine Netzweite von {size} ist für diesen Bereich zu fein: Eine Sitzung vernetzt höchstens 80 Punkte und 40 Dreiecke je Bereich. Nutze {smallest} oder größer."
+              },
+              "reuse": {
+                "en": "A mesh size of {size} is too fine for this region: a session meshes at most 80 points and 40 triangles per region. Use {smallest} or larger.",
+                "de": "Eine Netzweite von {size} ist für diesen Bereich zu fein: Eine Sitzung vernetzt höchstens 80 Punkte und 40 Dreiecke je Bereich. Nutze {smallest} oder größer."
+              }
+            }
+          },
+          {
             "code": "fem2d.interaction.identity",
             "label": {
               "native": {
@@ -8676,32 +8688,6 @@
               "reuse": {
                 "en": "Nothing was removed: a combination would refer to itself.",
                 "de": "Nichts wurde entfernt: Eine Kombination würde auf sich selbst verweisen."
-              }
-            }
-          },
-          {
-            "code": "clipboard.copy.empty-selection",
-            "label": {
-              "native": {
-                "en": "Nothing is selected to copy or cut. Select something in the model first.",
-                "de": "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas im Modell aus."
-              },
-              "reuse": {
-                "en": "Nothing is selected to copy or cut. Select something in the model first.",
-                "de": "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas im Modell aus."
-              }
-            }
-          },
-          {
-            "code": "clipboard.paste.empty",
-            "label": {
-              "native": {
-                "en": "The clipboard holds nothing this editor can paste. Copy something here first.",
-                "de": "Die Zwischenablage enthält nichts, das dieser Editor einfügen kann. Kopiere zuerst etwas."
-              },
-              "reuse": {
-                "en": "The clipboard holds nothing this editor can paste. Copy something here first.",
-                "de": "Die Zwischenablage enthält nichts, das dieser Editor einfügen kann. Kopiere zuerst etwas."
               }
             }
           },
@@ -13795,11 +13781,11 @@
             "label": {
               "native": {
                 "en": "Artifact",
-                "de": "Artefakt"
+                "de": "Dokument"
               },
               "reuse": {
                 "en": "Artifact",
-                "de": "Artefakt"
+                "de": "Dokument"
               }
             },
             "group": "workbench",
@@ -18416,32 +18402,6 @@
             }
           },
           {
-            "code": "clipboard.copy.empty-selection",
-            "label": {
-              "native": {
-                "en": "Nothing is selected to copy or cut. Select something in the model first.",
-                "de": "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas im Modell aus."
-              },
-              "reuse": {
-                "en": "Nothing is selected to copy or cut. Select something in the model first.",
-                "de": "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas im Modell aus."
-              }
-            }
-          },
-          {
-            "code": "clipboard.paste.empty",
-            "label": {
-              "native": {
-                "en": "The clipboard holds nothing this editor can paste. Copy something here first.",
-                "de": "Die Zwischenablage enthält nichts, das dieser Editor einfügen kann. Kopiere zuerst etwas."
-              },
-              "reuse": {
-                "en": "The clipboard holds nothing this editor can paste. Copy something here first.",
-                "de": "Die Zwischenablage enthält nichts, das dieser Editor einfügen kann. Kopiere zuerst etwas."
-              }
-            }
-          },
-          {
             "code": "fem3d.self-weight.case-unknown",
             "label": {
               "native": {
@@ -19482,11 +19442,11 @@
         "label": {
           "native": {
             "en": "Artifact",
-            "de": "Artefakt"
+            "de": "Dokument"
           },
           "reuse": {
             "en": "Artifact",
-            "de": "Artefakt"
+            "de": "Dokument"
           }
         },
         "group": "workbench",
@@ -19577,11 +19537,11 @@
         "label": {
           "native": {
             "en": "Artifact",
-            "de": "Artefakt"
+            "de": "Dokument"
           },
           "reuse": {
             "en": "Artifact",
-            "de": "Artefakt"
+            "de": "Dokument"
           }
         },
         "group": "workbench",

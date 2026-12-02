@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";
-import { CODE_ASSET_PATH, FRAMEWORK_FAULT_SELECTOR, MEDIA_ASSET_PATH, distinctInteriorColors, spaFallbackAnswer } from "../🎭️acceptance/🖼️visible-content/🟦️.ts";
+import { CODE_ASSET_PATH, FRAMEWORK_FAULT_SELECTOR, MEDIA_ASSET_PATH, distinctInteriorColors, ifcDemoMeshDrawn, spaFallbackAnswer } from "../🎭️acceptance/🖼️visible-content/🟦️.ts";
+import ifcDemo from "../🎭️acceptance/🧫️fixtures/🏗️ifc4x3/🔣️.json" with { type: "json" };
 
 const fixture = JSON.parse(readFileSync(join(import.meta.dir, "🔣️.json"), "utf8")) as {
   fallback: { url: string; type: string; status: number; release: boolean; answer: string | null }[];
@@ -10,6 +11,13 @@ const fixture = JSON.parse(readFileSync(join(import.meta.dir, "🔣️.json"), "
 };
 
 describe("play visible-content helpers", () => {
+  for (const row of ifcDemo.cases) test(`IFC draw witness: ${row.name}`, () => {
+    const [lower, upper] = row.mesh === "placeholder" ? [[0, 0, 0], [1, 1, 1]] : ifcDemo.bounds;
+    const positions = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(index => [0, 1, 2].map(axis => (index & (1 << axis) ? upper! : lower!)[axis]));
+    const indices = [0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5];
+    const meshes = row.mesh === "none" ? null : JSON.stringify([{ id: "wall", data: { positions, indices } }]);
+    expect(ifcDemoMeshDrawn(meshes, row.sceneRevision, [{ revision: row.drawRevision, meshId: row.mesh === "other" ? "other" : "wall", vertices: row.vertices }])).toBe(row.pass);
+  });
   for (const row of fixture.fallback) test(`classifies ${row.url} as ${row.type} (release ${row.release})`, () => {
     expect(spaFallbackAnswer(row.url, row.type, row.status, row.release ? [MEDIA_ASSET_PATH, CODE_ASSET_PATH] : [MEDIA_ASSET_PATH])).toBe(row.answer ?? undefined);
   });

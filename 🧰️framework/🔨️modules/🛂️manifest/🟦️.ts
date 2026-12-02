@@ -20,7 +20,7 @@ export type { ShellLocale, ShellTerminology, LocalizedLabel };
 // `🖱️ui/🎬️scene/🟦️.ts`'s own `ActionDescriptor` import from this file erases cleanly.
 
 // #region 🧬️GeneratedMirror
-/** 🧬️ Types generated from `framework/core/rs/lib.rs` via the owned schema exporter (`repo run @semio-tech/framework:generate`); re-exported below alongside their hand-written neighbors so this stays the one import surface. */
+/** 🧬️ Types generated from `framework/core/rs/lib.rs` via the owned schema exporter (`repo run @semio-tech/framework-rs:generate`); re-exported below alongside their hand-written neighbors so this stays the one import surface. */
 
 // #endregion 🧬️GeneratedMirror
 //#region 🔌️PluginAndAppContract

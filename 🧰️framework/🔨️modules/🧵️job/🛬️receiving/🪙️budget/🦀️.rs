@@ -24,7 +24,11 @@ impl semio_framework_value_native_owned::native_decoding::OriginalConstructionRe
  fn submitted<'turn,'source>(&self,c:&OriginalJobConstructionRecipient<'turn>)->RetainedCloneProgress where 'source:'turn{c.submitted}
 }
 impl OriginalJobConstructionRecipient<'_>{
- fn grant_for(&mut self,demand:semio_framework_value_retained_clone::RetirementDemand)->Result<RetainedCloneGrant,ValueError>{if !self.construction_open{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original pending construction must return before another admission"))}let remaining=retained_remaining(self.original,retained_delta(*self.spent,self.start));if !semio_framework_value_retained_clone::retained_clone::retained_clone_grant_admits(remaining,demand){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"native construction exceeds original remaining Job grant"));}Ok(remaining)}
+ fn grant_for(&mut self,demand:semio_framework_value_retained_clone::RetirementDemand)->Result<RetainedCloneGrant,ValueError>{
+  if !self.construction_open{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original pending construction must return before another admission"))}
+  if !semio_framework_value_retained_clone::retained_clone::retained_clone_grant_admits(self.original,demand){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"native construction exceeds original Job grant"))}
+  Ok(retained_remaining(self.original,retained_delta(*self.spent,self.start)))
+ }
  fn accept_receipt(&mut self,grant:RetainedCloneGrant,progress:RetainedCloneProgress)->Result<(),ValueError>{self.submitted=self.submitted.checked_add(progress)?;let admitted=progress.fits(grant)&&match self.recovery{Some(held)=>progress.fits(retained_remaining(held,retained_delta(*self.spent,self.start))),None=>retained_is_subset(grant,retained_remaining(self.original,retained_delta(*self.spent,self.start)))};*self.spent=self.spent.checked_add(progress)?;*self.receiving_spent=self.receiving_spent.checked_add(progress)?;if !admitted{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native construction changed its accepted original Job receipt").with_retained_progress(progress));}Ok(())}
 }
 impl<'a> OriginalJobConstructionRecipient<'a>{
@@ -35,4 +39,20 @@ impl<'a> OriginalJobConstructionRecipient<'a>{
  pub fn new(original:RetainedCloneGrant,start:RetainedCloneProgress,spent:&'a mut RetainedCloneProgress,receiving_spent:&'a mut RetainedCloneProgress)->Self{Self{original,start,spent,receiving_spent,submitted:Default::default(),recovery:None,construction_open:true,source:None}}
  /// 🧭️ Binds the physical ledger to the same original Source turn as its Work.
  pub fn with_source(mut self,source:Option<semio_framework_value_native_owned::native_decoding::OriginalSourceTurnIdentity>)->Self{self.source=source;self}
+}
+#[cfg(test)]
+mod tests{
+ use super::*;
+ #[test]
+ fn exhausted_turn_returns_the_actual_remaining_grant_but_oversized_demand_is_refused(){
+  let law:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+  for row in law["cases"].as_array().unwrap(){
+   let n=|key:&str,index:usize|row[key][index].as_u64().unwrap() as usize;
+   let grant=RetainedCloneGrant{maximum_items:n("original",0),maximum_copy_bytes:n("original",1),maximum_capacity_bytes:n("original",2),maximum_release_bytes:n("original",3),maximum_depth:n("original",4)};
+   let mut spent=RetainedCloneProgress{copied_items:n("spent",0),copied_bytes:n("spent",1),retained_capacity_bytes:n("spent",2),released_bytes:n("spent",3)};let mut child=Default::default();
+   let mut recipient=OriginalJobConstructionRecipient::new(grant,Default::default(),&mut spent,&mut child);
+   let demand=RetirementDemand{copy_bytes:n("demand",0),capacity_bytes:n("demand",1),release_bytes:n("demand",2),depth:n("demand",3)};
+   match recipient.grant_for(demand){Ok(actual)=>{assert_eq!(row["outcome"],"grant");assert_eq!([actual.maximum_items,actual.maximum_copy_bytes,actual.maximum_capacity_bytes,actual.maximum_release_bytes,actual.maximum_depth],[n("remaining",0),n("remaining",1),n("remaining",2),n("remaining",3),n("remaining",4)]);},Err(error)=>{assert_eq!(row["outcome"],"ownership-limit");assert_eq!(error.kind,ValueRefusalKind::OwnershipLimit);}}
+  }
+ }
 }

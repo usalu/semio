@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "XLSX Clipboard Range",
+  "type": "object",
+  "required": ["sheet", "row", "column", "cells", "arrays"],
+  "properties": {
+    "sheet": { "type": "string" },
+    "row": { "type": "integer", "minimum": 1 },
+    "column": { "type": "integer", "minimum": 0 },
+    "cells": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+    "arrays": { "type": "array", "items": { "type": "object", "required": ["top", "left", "bottom", "right", "formula"], "properties": { "top": { "type": "integer", "minimum": 0 }, "left": { "type": "integer", "minimum": 0 }, "bottom": { "type": "integer", "minimum": 0 }, "right": { "type": "integer", "minimum": 0 }, "formula": { "type": "string", "minLength": 1 } }, "additionalProperties": false } }
+  },
+  "additionalProperties": false
+}

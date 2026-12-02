@@ -187,7 +187,7 @@ pub fn m02(c: &Case) -> R {
 
 pub fn m03(c: &Case) -> R {
     let fck = c.pos("fck")?;
-    Ok(vec![Outcome::mpa("fck_cube", "Cube strength f_ck,cube", "Würfeldruckfestigkeit f_ck,cube", f_ck_cube(fck), "Table 3.1 mapping, linear between grades".into())])
+    Ok(vec![Outcome::mpa("fck_cube", "Cube strength f_ck,cube", "Würfeldruckfestigkeit f_ck,cube", f_ck_cube(fck), "Table 3.1 mapping, linear between grades".into()).steps_de("Zuordnung nach Tabelle 3.1, linear zwischen den Festigkeitsklassen")])
 }
 
 /// ⏳ β_cc(t) = exp(s (1 − √(28/t))) of Eq. 3.2 for the age `t` in days and the cement coefficient `s`.

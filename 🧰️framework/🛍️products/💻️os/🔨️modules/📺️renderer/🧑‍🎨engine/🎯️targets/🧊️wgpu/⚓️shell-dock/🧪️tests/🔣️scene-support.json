@@ -1,0 +1,1 @@
+[{"name":"matching","window":"w1","selected":"w1","fill":"none","enabled":true},{"name":"wrong-window","window":"w1","selected":"w2","fill":"none","enabled":false},{"name":"ordinary-at-capacity","window":"w1","selected":"w1","fill":"ordinary","enabled":true},{"name":"resources-at-capacity","window":"w1","selected":"w1","fill":"resources","enabled":false}]

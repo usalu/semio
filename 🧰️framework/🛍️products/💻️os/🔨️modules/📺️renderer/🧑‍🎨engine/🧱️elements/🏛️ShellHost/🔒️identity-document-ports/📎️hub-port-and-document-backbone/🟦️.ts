@@ -186,7 +186,8 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
     } catch (error) { failDocumentBackbone(runtimeKey, entry, error); }
   }, [failDocumentBackbone, beginDocumentSourceWork]);
   const bindDocumentBackbone = useCallback(async (runtimeKey: string, entry: OpenDocumentSession, admitted: () => boolean = () => true): Promise<void> => {
-    const current = () => admitted() && openDocumentSessionsRef.current.get(runtimeKey) === entry;
+    let established = false;
+    const current = () => (established || admitted()) && openDocumentSessionsRef.current.get(runtimeKey) === entry;
     if (!current()) return;
     if (!entry.plugin.bindDocumentPort) throw new Error("document-backbone.binding-unavailable");
     const worker = backboneWorkerRef.current;
@@ -227,7 +228,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
       }
       throw error;
     }
-    if (current()) entry.resolveReady();
+    if (current()) { established = true; entry.resolveReady(); }
   }, [receiveDocumentBackbone]);
   /** 🗃️ Loads one archive into a program through the stepped, ACK-owned archive load: `task` hears every polled status and
    * cancels it; a cancelled or faulted load leaves the previous document exactly as it was and its backbone bound again. */
@@ -326,10 +327,11 @@ export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArti
     dispatch({ type: "CLOSE_DIALOG", openingId });
     return true;
   }, []);
-  const makeOwnedDialog = useCallback((dialogId: string, origin: ShellDialogOriginV1 | null, seedArgs?: Readonly<Record<string, unknown>>): ShellDialogV1 | null => {
+  const makeOwnedDialog = useCallback((dialogId: string, origin: ShellDialogOriginV1 | null, seedArgs?: Readonly<Record<string, unknown>>, program?: Readonly<{ controllerId: string; dialogs?: readonly { readonly id: string }[] }>): ShellDialogV1 | null => {
     const active = core.shellStateRef.current.pluginRuntime.session;
-    if (origin === null || !isCurrentDialogOrigin(origin) || !active?.app.dialogs?.some((entry) => entry.id === dialogId)) return null;
-    return { openingId: ++dialogOpeningRef.current, dialogId, origin, ...(seedArgs === undefined ? {} : { seedArgs }) };
+    const declared = program === undefined ? active?.app.dialogs : program.dialogs;
+    if (origin === null || !isCurrentDialogOrigin(origin) || !declared?.some((entry) => entry.id === dialogId)) return null;
+    return { openingId: ++dialogOpeningRef.current, dialogId, origin, ...(seedArgs === undefined ? {} : { seedArgs }), ...(program === undefined ? {} : { target: { controllerId: program.controllerId } }) };
   }, [isCurrentDialogOrigin]);
   
   const browserActorUiByRuntimeKeyRef = useRef(new Map<string, RetainedBrowserActorUiV1>());

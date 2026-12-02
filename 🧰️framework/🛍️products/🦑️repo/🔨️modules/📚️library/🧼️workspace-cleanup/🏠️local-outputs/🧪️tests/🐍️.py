@@ -28,14 +28,12 @@ def status_of(text):
 def decide(row):
     if row["status"] == "unknown":
         return False, "unknown-ticket"
-    if row["status"] == "open" and not (row["pressure"] and row["bytes"] >= POLICY["openPressureMinimumBytes"] and row["idleMs"] >= POLICY["openPressureIdleMilliseconds"]):
+    if row["status"] == "open":
         return False, "open-ticket"
     if row["holders"] is None:
         return False, "holders-unknown"
     if len(row["holders"]) > 0:
         return False, "held"
-    if row["status"] == "open":
-        return True, "open-pressure"
     if row["pressure"]:
         limit, reason = POLICY["pressureIdleMilliseconds"], "pressure"
     elif row["bytes"] >= POLICY["bigBytes"]:

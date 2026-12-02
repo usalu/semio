@@ -1,0 +1,11 @@
+import { JSDOM } from 'jsdom';
+import assert from 'node:assert/strict';
+const window = new JSDOM('').window;
+const document = new window.DOMParser().parseFromString('<row><c>A</c><c>B</c></row>', 'application/xml');
+const row = document.documentElement;
+row.childNodes[1].textContent = 'B1';
+const inserted = document.createElement('c'); inserted.textContent = 'N'; row.insertBefore(inserted, row.childNodes[0]);
+row.childNodes[2].textContent = 'B2'; row.removeChild(row.childNodes[1]);
+const end = document.createElement('c'); end.textContent = 'C'; row.appendChild(end);
+assert.equal(new window.XMLSerializer().serializeToString(row), '<row><c>N</c><c>B2</c><c>C</c></row>');
+console.log('PASS nested XML materialization');

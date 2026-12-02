@@ -1,0 +1,13 @@
+# XLSX Sheet Removal Metadata
+
+The neutral fixture covers removal of the first, active middle, and active last worksheet. It specifies survival/reindexing of worksheet-scoped defined names and the workbook view’s activeTab and firstSheet. XlsxWriter 3.2.9 generated the target sheets, names and active tab; OpenPyXL 3.1.5 wrote the explicit firstSheet values and independently reopened each workbook. All three target checks passed. XlsxWriter emitted firstSheet as worksheet index plus one, so its original firstSheet bytes are not asserted as the fixture oracle. The Open XML SDK reference describes firstSheet as an index with default zero: https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.workbookview?view=openxml-3.0.1.
+
+The removal planner now drops scoped names of the removed sheet, decrements later scoped IDs, and rebases workbook view indexes. The inverse sheet slot carries revision-checked original/changed metadata and exact physical placement, including the absence of a content-type override. An isolated pinned-Rust harness compiled the actual metadata helpers against small XML stubs and passed two scope/view tests. A full typed removal and exact-snapshot undo fixture test was added, but it has not been compiled or run; the in-flight native build captured earlier sources. The separate ordinary insert-sheet undo case involving preexisting unresolved references remains open.
+
+The independent witness is Transitional. The model helper uses namespace-aware matching and the same native law should be run against Strict workbook XML; that profile has not yet been independently verified for this removal fixture.
+
+## Strict workbook witnesses
+
+The independent generator now carries the XlsxWriter and OpenPyXL target metadata into a Strict workbook package. It omitted optional default styles and theme because the sheets have no styled cells, and removed the corresponding declared relationships and content-type overrides. Exactly changing the namespaces of the original default parts failed the Strict schema on border element names and DrawingML percentage units.
+
+All three generated Strict packages passed the eight-part pinned ECMA check, and Calamine reopened each with the expected worksheet order. Independent XML inspection matched the scoped name indexes and formula bodies, surviving global name, active tab and first sheet in both profiles. The native removal law now stamps the whole initial package including the relationships, places the workbook view in schema order and checks remaining worksheet order along with exact undo. Rust syntax parsing passed. Run this law from the base-mutations crate's library tests after the latest snapshot reaches native execution.

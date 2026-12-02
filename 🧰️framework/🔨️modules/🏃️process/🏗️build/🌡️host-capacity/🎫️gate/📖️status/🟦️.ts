@@ -7,7 +7,7 @@ import {homedir,uptime} from "node:os";
 import {isAbsolute,join} from "node:path";
 import {leaseFileBusyV1} from "../../../../🔒️leases/🪟️windows/🟦️.ts";
 import {requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../🔒️leases/🎛️control/🟦️.ts";
-import {agedHostSampleV1,evaluateHostCapacityV1,foreignHostGrantV1,hostBootAnchorV1,hostGrantFormatV1,hostCapacityErrorV1,isCurrentFormatHostGrantV1,isCurrentHostGrantV1,isHostCapacityV1,requireHostCapacityV1,withUnmanagedHostV1,type HostBootAnchorV1,type HostCapacityPolicyV1,type HostGrantStatsV1,type HostEvaluationV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
+import {agedHostSampleV1,applyHostTopMarksV1,evaluateHostCapacityV1,foreignHostGrantV1,hostBootAnchorV1,hostGrantFormatV1,hostCapacityErrorV1,isCurrentFormatHostGrantV1,isCurrentHostGrantV1,isHostCapacityV1,requireHostCapacityV1,withUnmanagedHostV1,type HostBootAnchorV1,type HostCapacityPolicyV1,type HostGrantStatsV1,type HostEvaluationV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {currentHostProbeV1,readHostSampleV1,type HostSampleRecordV1} from "../../📡️sampling/🟦️.ts";
 import {hostDeclarationKeyV1} from "../../🪞️profile/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
@@ -120,6 +120,22 @@ export function readGrants(directory:string,now:number,policy:HostCapacityPolicy
  return rows;
 }
 
+export type HostTopMarkV1=Readonly<{target:string;atMs:number}>;
+
+/** 📌️ The live top marks of the gate (`top-marks.json` in the gate directory): the targets (request id, session address or label) a coordinator marked with `repo scheduler prioritize`, without the ones older than `topMarkTtlMilliseconds`. */
+export function readHostTopMarksV1(directory:string,now:number):readonly HostTopMarkV1[]{
+ try{
+  const value=JSON.parse(readFileSync(join(directory,protocol.topMarksFile),"utf8")) as {marks?:unknown};
+  return Array.isArray(value.marks)?value.marks.filter((row):row is HostTopMarkV1=>typeof row?.target==="string"&&Number.isFinite(row?.atMs)&&now-row.atMs<protocol.topMarkTtlMilliseconds).slice(-protocol.maximumTopMarks):[];
+ }catch{return[];}
+}
+
+/** 📌️ Marks one target top (`marked` true) or takes its mark away; the file is replaced atomically and the newest `maximumTopMarks` marks stay. */
+export function writeHostTopMarkV1(directory:string,target:string,marked:boolean,now:number):void{
+ const rest=readHostTopMarksV1(directory,now).filter(row=>row.target!==target),next=marked?[...rest,{target,atMs:now}]:rest,path=join(directory,protocol.topMarksFile),temporary=path+"."+process.pid+".tmp";
+ mkdirSync(directory,{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,marks:next.slice(-protocol.maximumTopMarks)}));renameSync(temporary,path);
+}
+
 export function readWaiters(directory:string,now:number,policy:HostCapacityPolicyV1,signal?:AbortSignal,reclaim=true):HostWaiterV1[]{
  const rows:HostWaiterV1[]=[],stale=policy.wait.pollMilliseconds*30;
  for(const name of names(directory,"queue",{retry:{signal}})){
@@ -129,7 +145,7 @@ export function readWaiters(directory:string,now:number,policy:HostCapacityPolic
   if(alive(waiter.pid,waiter.startMs)&&now-modifiedAtMs<=stale)rows.push(waiter);
   else if(reclaim)reclaimStale(path,modifiedAtMs);
  }
- return rows;
+ return applyHostTopMarksV1(rows,readHostTopMarksV1(directory,now).map(row=>row.target));
 }
 
 export async function currentSample(directory:string,policy:HostCapacityPolicyV1,control:ResourceLeaseControl,ports:HostCapacityPortsV1,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<HostSampleV1>{

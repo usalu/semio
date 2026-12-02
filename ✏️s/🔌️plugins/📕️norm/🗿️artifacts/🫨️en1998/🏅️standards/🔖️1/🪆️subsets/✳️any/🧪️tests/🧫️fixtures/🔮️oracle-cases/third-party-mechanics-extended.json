@@ -2,7 +2,7 @@
   "$schema": "../../../../../../../../../🔮️oracles/🏃️harness/🧬️schema/🔣️.json",
   "schemaVersion": 1,
   "artifact": "en1998",
-  "annex": "De",
+  "annex": "de",
   "cases": [
     {
       "id": "en1998.mechanics.lateral-force-frame-three-storey",

@@ -1,0 +1,5 @@
+# German Full XLSX Journey
+
+The earlier final verification covered the full English journey, German feature and history suites, and both clipboard locales; the full German journey was not recorded. The existing `e2e-journey.ts` harness ran against the S host at `http://127.0.0.1:6073/` through `repo capacity run`: **57/57 passed, exit 0, faults `[]`**. Its saved and resaved workbooks retained edited values, formulas, styles and sheets; openpyxl and the independent `formulas` library confirmed saved caches and recalculation. The same document reopened after close and browser reload; archive export and the no-document export behavior after close passed. Log: `🗑️generated/codex-german-full.log` until ticket cleanup.
+
+The separate standalone pane host on port 6272 refused connections, and no new host was started. The browser used the Office component already published to the host; it does not verify concurrent Rust source edits until that component is rebuilt and published. The full Hub I/O matrix remains a separate running task.

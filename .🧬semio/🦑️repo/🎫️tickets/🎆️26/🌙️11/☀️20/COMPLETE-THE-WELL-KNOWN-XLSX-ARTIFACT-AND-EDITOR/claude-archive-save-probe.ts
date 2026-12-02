@@ -1,0 +1,30 @@
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import {session} from "./e2e-harness.ts";
+import {workbook} from "./e2e-workbook.ts";
+import {formulaWorkbook} from "./e2e-fixture.ts";
+const out = join(import.meta.dir, "🗑️generated/claude-archive-save");
+const s = await session("en", process.argv[2] ?? "http://127.0.0.1:6073/", out);
+const lines: string[] = [];
+s.page.on("console", m => { const t = m.text(); if (/os-shell|natural-file|PROBE/.test(t)) lines.push(`${m.type()}: ${t.slice(0, 700)}`); });
+const {value, setCell, save} = workbook(s);
+try {
+  await s.boot();
+  await s.openViaPicker(formulaWorkbook(), "Formulas.xlsx");
+  await s.waitFor(90_000, async () => (await value("Calc", "A1")) !== null);
+  await setCell("Calc", "A1", "11");
+  const ex = await s.download(() => s.clickAction("exportArtifactDocument"), join(out, "doc.semio-archive"));
+  console.log("export", ex.ok);
+  const bytes = new Uint8Array(readFileSync(ex.ok ? ex.path : ""));
+  s.page.removeAllListeners("filechooser");
+  s.page.on("filechooser", c => { void c.setFiles([{name: "doc.semio-archive", mimeType: "application/octet-stream", buffer: Buffer.from(bytes)}]); });
+  await setCell("Calc", "A1", "-1");
+  await s.clickAction("importArtifactDocument");
+  await s.waitFor(150_000, async () => (await s.page.locator('[role="grid"]').count()) > 0);
+  await s.waitFor(60_000, async () => (await value("Calc", "A1")) !== null);
+  console.log("A1 after import", await value("Calc", "A1"));
+  const file = await save("imported.xlsx", out);
+  console.log("save", JSON.stringify(file));
+} catch (e) { console.log("ERR", String(e).slice(0, 300)); }
+console.log(lines.slice(-12).join("\n"));
+await s.browser.close().catch(() => undefined);

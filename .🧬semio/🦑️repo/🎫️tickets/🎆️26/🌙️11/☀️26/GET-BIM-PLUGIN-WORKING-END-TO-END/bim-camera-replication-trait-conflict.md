@@ -1,0 +1,5 @@
+# Rust Retirement Trait Conflict During Camera Validation
+
+The first native camera run exited 101 after compiling 170 units. The compiler reported E0119 for five replication IDs because each provided both its existing retirement implementation and a newer derive of the same trait. The current live source contained all five duplicates. The frozen browser source already had the retained clone derives and one retirement implementation per type.
+
+The live repair removes the five duplicate retirement derives. It preserves the existing cursor and birth-byte forwarding for string-backed IDs, the scalar clock retirement, and the separate ArtifactVersion derive. The repaired file hashes to `12f1f618f83f42657f83c8fb0e65b5c3a03ee78b50aada04d8421d78977a3737`, identical to the already active frozen browser source. The failed camera build did not execute a test. The next camera attempt can reuse the previously compiled units. A stdio attempt still using the captured conflicting revision may need its own warm retry.

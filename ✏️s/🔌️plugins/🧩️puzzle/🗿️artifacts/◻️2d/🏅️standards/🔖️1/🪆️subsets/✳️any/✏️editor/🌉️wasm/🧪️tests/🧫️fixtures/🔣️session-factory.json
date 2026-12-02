@@ -1,6 +1,6 @@
 {
   "pluginId": "puzzle",
-  "appIds": ["s.puzzle2d@1/*#editor", "s.puzzle2d@1/*#viewer"],
+  "appIds": ["s.puzzle.puzzle2d@1/*#editor", "s.puzzle.puzzle2d@1/*#viewer", "s.puzzle.puzzle5d@1/*#editor", "s.puzzle.puzzle5d@1/*#viewer"],
   "sessionExport": "BoardSession",
   "buildTarget": "@semio-tech/puzzle-plugin:wasm",
   "cratePath": "./🌎️hub/🧩️compositions/🧩️puzzle/📦️packages/🦀️rust",
@@ -14,11 +14,13 @@
     { "phase": "ready", "attachCalls": 1, "freeBeforeSettle": 1, "freeAfterSettle": 1 }
   ],
   "scopes": [
-    { "pluginId": "puzzle", "appId": "s.puzzle2d@1/*#editor", "instanceId": 1, "matches": true },
-    { "pluginId": "puzzle", "appId": "s.puzzle2d@1/*#viewer", "instanceId": 2, "matches": true },
-    { "pluginId": "other", "appId": "s.puzzle2d@1/*#editor", "instanceId": 1, "matches": false },
-    { "pluginId": "puzzle", "appId": "s.puzzle3d@1/*#editor", "instanceId": 1, "matches": false },
-    { "pluginId": "puzzle@fbe769993f80590cf71f4caa0d6005a54d8bc845efbe0b63741e25d6bfd8e223", "appId": "s.puzzle2d@1/*#editor", "instanceId": 3, "matches": true },
-    { "pluginId": "other@fbe769993f80590cf71f4caa0d6005a54d8bc845efbe0b63741e25d6bfd8e223", "appId": "s.puzzle2d@1/*#editor", "instanceId": 3, "matches": false }
+    { "pluginId": "puzzle", "appId": "s.puzzle.puzzle2d@1/*#editor", "instanceId": 1, "matches": true },
+    { "pluginId": "puzzle", "appId": "s.puzzle.puzzle2d@1/*#viewer", "instanceId": 2, "matches": true },
+    { "pluginId": "puzzle", "appId": "s.puzzle.puzzle5d@1/*#editor", "instanceId": 5, "matches": true },
+    { "pluginId": "puzzle", "appId": "s.puzzle.puzzle5d@1/*#viewer", "instanceId": 6, "matches": true },
+    { "pluginId": "other", "appId": "s.puzzle.puzzle2d@1/*#editor", "instanceId": 1, "matches": false },
+    { "pluginId": "puzzle", "appId": "s.puzzle.puzzle3d@1/*#editor", "instanceId": 1, "matches": false },
+    { "pluginId": "puzzle@fbe769993f80590cf71f4caa0d6005a54d8bc845efbe0b63741e25d6bfd8e223", "appId": "s.puzzle.puzzle2d@1/*#editor", "instanceId": 3, "matches": true },
+    { "pluginId": "other@fbe769993f80590cf71f4caa0d6005a54d8bc845efbe0b63741e25d6bfd8e223", "appId": "s.puzzle.puzzle2d@1/*#editor", "instanceId": 3, "matches": false }
   ]
 }

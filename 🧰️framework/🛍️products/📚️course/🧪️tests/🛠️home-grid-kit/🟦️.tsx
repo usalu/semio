@@ -7,6 +7,7 @@ import { HomeScreen, boardKey, courseText, type CoursePreferences, type CourseSe
 import grid from "../../🧫️fixtures/🏠️home-grid/🔣️.json";
 
 interface Fixture {
+  readonly navigation: { readonly pages: readonly string[]; readonly linksToPage: number; readonly duplicateOpenButtons: number };
   readonly hierarchy: { readonly topics: CourseView["topics"]; readonly scopes: readonly { readonly page: string | null; readonly pages: readonly string[] }[]; readonly parents: readonly { readonly page: string; readonly parent: string | null }[] };
   readonly breakpoints: { readonly mobileMaxPx: number; readonly tabletMaxPx: number };
   readonly layouts: readonly { readonly width: number; readonly grid: HomeGrid; readonly mode: LayeredMode; readonly columns: readonly number[]; readonly rows: readonly number[] }[];

@@ -89,6 +89,8 @@ pub trait ArtifactViewer: Default + Send + 'static {
     fn genesis_child_pack(_snapshot: &Self::Snapshot, _slot: &str, _child_id: &str) -> Result<Option<Vec<u8>>, ValueError> {
         Ok((|| None)())
     }
+    /// 🌿️ Supplies an original typed producer for locally generated members in a document replacement.
+    fn local_member_genesis() -> Option<store::os_store::member_open::LocalMemberGenesisLauncher<Self::Snapshot, <Self::Members as MemberFactory>::Open>> { None }
     const DOCUMENT_SCHEMA: &'static str;
     type Snapshot: ::semio_os_kernel::StoreState + PartialEq + semio_framework_value::ToValue + semio_framework_value::retirement::RetireOwned + Send + Sync + pack::snapshot::ArtifactPack + pack::snapshot::ArtifactPackMetadata + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + semio_framework_schema_composition::ArtifactCompositionFields + 'static;
     /// 📜️ Decode-only — never constructed by `handle`, but the store's op log must still decode

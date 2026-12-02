@@ -11,6 +11,63 @@ export async function registerTypedOperationPagesTests(vitest: PluginRuntimeVite
   const { withFakeShardClient } = createPluginRuntimeSupport(dependencies);
     //#region 🧪️terra-web-plugin-runtime
     describe("submitPluginTurn (TurnScheduler-backed turn dispatch replacing the old unbounded actorTurnQueue)", () => {
+      it("cancels only the exact Wgpu document load and preserves the actual terminal result", async () => {
+        const { WgpuOperationDocumentLoads } = await import("../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️operation-document-load/🟦️.ts");
+        const loads = new WgpuOperationDocumentLoads(2);
+        const finishes: Array<() => void> = [];
+        const signals: AbortSignal[] = [];
+        const start = (signal: AbortSignal) => new Promise<void>((resolve) => { signals.push(signal); finishes.push(resolve); });
+        const a = loads.start(7, "9007199254740993", "4", start);
+        const b = loads.start(7, "9007199254740994", "4", start);
+        await expect(loads.start(7, "1", "4", start)).rejects.toThrow("wgpu-document-load.capacity");
+        await expect(loads.start(7, "9007199254740993", "4", start)).rejects.toThrow("wgpu-document-load.duplicate");
+        expect(loads.cancel(8, "9007199254740993", "4")).toBe(false);
+        expect(loads.cancel(7, "9007199254740993", "5")).toBe(false);
+        expect(loads.cancel(7, "9007199254740993", "4")).toBe(true);
+        expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+        finishes[1]!(); finishes[0]!();
+        await expect(a).resolves.toBeUndefined();
+        await expect(b).resolves.toBeUndefined();
+        expect(loads.cancel(7, "9007199254740993", "4")).toBe(false);
+        const stopped = loads.start(7, "1", "4", (signal) => new Promise<void>((_resolve, reject) => signal.addEventListener("abort", () => reject(new Error("cancelled")), { once: true })));
+        loads.retire(7);
+        await expect(stopped).rejects.toThrow("cancelled");
+      });
+      it("forwards an exact Wgpu bridge cancellation to the archive signal", async () => {
+        const { pluginHandleForBridge } = await import("../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts");
+        let observed: AbortSignal | undefined;
+        const bridge = pluginHandleForBridge({
+          loadAppDocumentArchive: (_instance: number, _archive: Uint8Array, signal?: AbortSignal) => new Promise<void>((_resolve, reject) => {
+            observed = signal;
+            signal?.addEventListener("abort", () => reject(new Error("cancelled")), { once: true });
+          }),
+          destroyApp: async () => {},
+        } as Parameters<typeof pluginHandleForBridge>[0]);
+        const load = bridge.loadAppDocumentArchive(7, new Uint8Array([1]), "9007199254740993", "4");
+        expect(bridge.cancelOperationDocumentLoad(7, "9007199254740994", "4")).toBe(false);
+        expect(observed?.aborted).toBe(false);
+        expect(bridge.cancelOperationDocumentLoad(7, "9007199254740993", "4")).toBe(true);
+        await expect(load).rejects.toThrow("cancelled");
+      });
+      it("keeps each operation's exact origin on its own delivered document load", async () => {
+        const { coerceTurnResult } = await import("../../🧱️elements/🔌️PluginRuntime/🪝️wire-codec/🟦️.ts");
+        const wire = (operation: bigint, byte: number) => ({ tag: "load-operation-document", val: { docPack: [byte], spr: [byte + 1], origin: { receiver: 7, operation, generation: 3n, sequence: byte, attempt: 1 } } });
+        const turn = coerceTurnResult({ effects: [wire(9007199254740993n, 1), wire(9007199254740994n, 3)] });
+        const effects = [...turn.effects].reverse().map(wireEffectToFriendly);
+        expect(effects).toEqual([
+          { loadDocument: { pack: [3], spr: [4] }, operationOrigin: { receiver: 7, operation: 9007199254740994n, generation: 3n, sequence: 3, attempt: 1 } },
+          { loadDocument: { pack: [1], spr: [2] }, operationOrigin: { receiver: 7, operation: 9007199254740993n, generation: 3n, sequence: 1, attempt: 1 } },
+        ]);
+        const { jsonEffects } = await import("../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts");
+        const projected = jsonEffects(effects.filter((effect): effect is NonNullable<typeof effect> => effect !== null));
+        expect(projected).toEqual([
+          { loadOperationDocument: { pack: [3], spr: [4], origin: { receiver: 7, operation: "9007199254740994", generation: "3", sequence: 3, attempt: 1 } } },
+          { loadOperationDocument: { pack: [1], spr: [2], origin: { receiver: 7, operation: "9007199254740993", generation: "3", sequence: 1, attempt: 1 } } },
+        ]);
+        const { invocationResponseJson } = await import("../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts");
+        const response = JSON.parse(invocationResponseJson({ output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, requestedEffects: effects.filter((effect): effect is NonNullable<typeof effect> => effect !== null) }));
+        expect(response.requestedEffects).toEqual(projected);
+      });
       it("validates fixed result page authority and preserves document and download effects", async () => {
         const { Buffer } = await import("node:buffer");
         const { default: fixture } = await import("@semio-tech/framework-plugin/reactor/testing/fixtures.json");

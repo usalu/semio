@@ -13,9 +13,9 @@ pub struct OriginalWorkIssuerIdentity(u64);
 impl OriginalWorkIssuerIdentity{pub fn get(self)->u64{self.0}}
 /// 🧭️ One non-cloneable original operation owns its work counter and all unfinished actions.
 #[derive(Debug)]
-pub struct OriginalWorkScope{identity:OriginalWorkScopeIdentity,open:usize,actual:u128}
+pub struct OriginalWorkScope{identity:OriginalWorkScopeIdentity,open:usize,actual:u128,resident_receiving_proof:Option<(OriginalWorkActionIdentity,crate::OriginalSourceTurnIdentity)>}
 impl OriginalWorkScope{
- pub fn new()->Self{static NEXT:AtomicU64=AtomicU64::new(1);Self{identity:OriginalWorkScopeIdentity(next_identity(&NEXT)),open:0,actual:0}}
+ pub fn new()->Self{static NEXT:AtomicU64=AtomicU64::new(1);Self{identity:OriginalWorkScopeIdentity(next_identity(&NEXT)),open:0,actual:0,resident_receiving_proof:None}}
  pub fn identity(&self)->OriginalWorkScopeIdentity{self.identity}
  pub fn actual_work(&self)->u128{self.actual}
  pub fn has_live_actions(&self)->bool{self.open!=0}
@@ -27,7 +27,7 @@ impl Drop for OriginalWorkScope{fn drop(&mut self){assert!(std::thread::panickin
 pub struct OriginalWorkActionIdentity{issuer:OriginalWorkIssuerIdentity,scope:OriginalWorkScopeIdentity,serial:u64}
 /// 🎟️ The actual issuer creates this non-cloneable reservation against the original scope.
 #[derive(Debug)]
-pub struct OriginalWorkActionReservation{identity:OriginalWorkActionIdentity,source_turn:Option<crate::OriginalSourceTurnIdentity>,reserved:u64,observed:Option<u128>,paid:u128,partial:Option<OriginalWorkPartialReceipt>,partial_seen:bool,performed_issued:Option<u64>,next_performed:u64,live:bool,quote_started:bool,quote_entered:bool,quote_observed:Option<u64>,quote_consumed:bool,quote_reply:Option<Result<bool,ValueError>>}
+pub struct OriginalWorkActionReservation{identity:OriginalWorkActionIdentity,source_turn:Option<crate::OriginalSourceTurnIdentity>,reserved:u64,observed:Option<u128>,paid:u128,partial:Option<OriginalWorkPartialReceipt>,partial_seen:bool,performed_issued:Option<u64>,next_performed:u64,resident_receiving:bool,live:bool,quote_started:bool,quote_entered:bool,quote_observed:Option<u64>,quote_consumed:bool,quote_reply:Option<Result<bool,ValueError>>}
 impl OriginalWorkActionReservation{
  pub fn action_identity(&self)->OriginalWorkActionIdentity{self.identity}
  pub fn issuer_identity(&self)->OriginalWorkIssuerIdentity{self.identity.issuer}
@@ -74,7 +74,7 @@ impl OriginalWorkActionIssuer{
  pub fn outstanding(&self)->usize{self.reserved+self.committed}
  pub fn issue(&mut self,scope:&mut OriginalWorkScope,work:u64)->Result<OriginalWorkActionReservation,ValueError>{
   self.reserved.checked_add(self.committed).and_then(|count|count.checked_add(1)).ok_or_else(refused)?;let next=self.next_action.checked_add(1).ok_or_else(refused)?;let reserved=self.reserved.checked_add(1).ok_or_else(refused)?;let open=scope.open.checked_add(1).ok_or_else(refused)?;let serial=self.next_action;self.next_action=next;self.reserved=reserved;scope.open=open;
-  Ok(OriginalWorkActionReservation{identity:OriginalWorkActionIdentity{issuer:self.identity,scope:scope.identity,serial},source_turn:None,reserved:work,observed:None,paid:0,partial:None,partial_seen:false,performed_issued:None,next_performed:1,live:true,quote_started:false,quote_entered:false,quote_observed:None,quote_consumed:false,quote_reply:None})
+  Ok(OriginalWorkActionReservation{identity:OriginalWorkActionIdentity{issuer:self.identity,scope:scope.identity,serial},source_turn:None,reserved:work,observed:None,paid:0,partial:None,partial_seen:false,performed_issued:None,next_performed:1,resident_receiving:false,live:true,quote_started:false,quote_entered:false,quote_observed:None,quote_consumed:false,quote_reply:None})
  }
  pub fn owns_reservation(&self,scope:&OriginalWorkScope,action:&OriginalWorkActionReservation)->bool{action.live&&action.identity.issuer==self.identity&&action.identity.scope==scope.identity&&action.identity.serial<self.next_action&&self.reserved!=0&&scope.open!=0}
  pub fn cancel(&mut self,scope:&mut OriginalWorkScope,mut action:OriginalWorkActionReservation)->Result<(),(ValueError,OriginalWorkActionReservation)>{
@@ -84,15 +84,20 @@ impl OriginalWorkActionIssuer{
   if !self.owns_reservation(scope,&action)||action.quote_reply.is_some()||action.partial.is_some()||action.performed_issued.is_some()||actual<action.paid||action.observed.is_some_and(|observed|observed!=actual){return Err((refused(),action))}
   if action.observed.is_none(){let Some(total)=scope.actual.checked_add(actual-action.paid)else{return Err((ValueError::literal(ValueRefusalKind::WorkLimit,"original actual work counter overflow"),action))};scope.actual=total;action.observed=Some(actual)}
   if output.is_some(){return Err((ValueError::literal(ValueRefusalKind::OwnershipLimit,"original committed proof output is occupied"),action))}
-  let Some(committed)=self.committed.checked_add(1)else{return Err((refused(),action))};let admitted=actual<=u128::from(action.reserved);self.reserved-=1;self.committed=committed;*output=Some(OriginalWorkActionProof{action});Ok(admitted)
+  let Some(committed)=self.committed.checked_add(1)else{return Err((refused(),action))};let admitted=actual<=u128::from(action.reserved);self.reserved-=1;self.committed=committed;if let Some(source)=action.source_turn.filter(|_|action.resident_receiving){scope.resident_receiving_proof=Some((action.identity,source))}*output=Some(OriginalWorkActionProof{action});Ok(admitted)
  }
  pub fn validates(&self,scope:&OriginalWorkScope,proof:&OriginalWorkActionProof,actual:u128)->bool{proof.action.live&&proof.action.identity.issuer==self.identity&&proof.action.identity.scope==scope.identity&&proof.action.identity.serial<self.next_action&&proof.action.observed==Some(actual)&&self.committed!=0&&scope.open!=0}
  /// 🧷️ Validates an already returned proof against its original scope and issuer.
  pub fn validates_finished(&self,scope:&OriginalWorkScope,proof:&OriginalWorkActionProof,actual:u128)->bool{!proof.action.live&&proof.action.identity.scope==scope.identity&&proof.action.identity.issuer==self.identity&&proof.action.observed==Some(actual)}
  /// 🏁️ Returns the original authority in place while retaining its nonclone proof.
- pub fn finish_retained(&mut self,scope:&mut OriginalWorkScope,proof:&mut Option<OriginalWorkActionProof>)->Result<(),ValueError>{let original=proof.as_mut().ok_or_else(refused)?;if !self.validates(scope,original,original.actual_work()){return Err(refused())}self.committed-=1;scope.open-=1;original.action.live=false;Ok(())}
+ pub fn finish_retained(&mut self,scope:&mut OriginalWorkScope,proof:&mut Option<OriginalWorkActionProof>)->Result<(),ValueError>{let original=proof.as_mut().ok_or_else(refused)?;if !self.validates(scope,original,original.actual_work()){return Err(refused())}self.finish_validated(scope,original);Ok(())}
  pub fn finish(&mut self,scope:&mut OriginalWorkScope,proof:&mut Option<OriginalWorkActionProof>)->Result<(),ValueError>{
-  let Some(original)=proof.as_ref()else{return Ok(())};if !self.validates(scope,original,original.actual_work()){return Err(refused())}let mut original=proof.take().expect("validated original proof");self.committed-=1;scope.open-=1;original.action.live=false;Ok(())
+  let Some(original)=proof.as_ref()else{return Ok(())};if !self.validates(scope,original,original.actual_work()){return Err(refused())}let mut original=proof.take().expect("validated original proof");self.finish_validated(scope,&mut original);Ok(())
+ }
+ fn finish_validated(&mut self,scope:&mut OriginalWorkScope,proof:&mut OriginalWorkActionProof){
+  self.committed-=1;scope.open-=1;
+  if scope.resident_receiving_proof.is_some_and(|(action,_)|action==proof.action_identity()){scope.resident_receiving_proof=None}
+  proof.action.live=false;
  }
 }
 impl Default for OriginalWorkActionIssuer{fn default()->Self{Self::new()}}

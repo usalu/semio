@@ -1,0 +1,250 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "boxwood-ball",
+    "style": "futuristic",
+    "provenance": {"author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-30", "notes": {"en": "A clipped boxwood becomes a low faceted orb split by a cyan equatorial ring.", "de": "Ein geschnittener Buchsbaum wird zu einer niedrigen Facettenkugel mit cyanfarbenem Äquatorring."}},
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {"minDenominator": 20, "maxDenominator": 75},
+        "geometry": {
+          "elevation": [
+            {"id": "pedestal", "bone": "stem", "role": "body", "z": 30.83, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.065], [0.025, 0.083], [0.055, 0.063], [0.2, 0.035], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "stem", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.92, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.13, "kind": "poly", "points": [[-0.049, 0.0], [-0.049, 0.19], [0.005, 0.26], [0.11, 0.345], [0.227, 0.392], [0.227, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 34.0, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.13, "kind": "poly", "points": [[0.229, 0.0], [0.229, 0.393], [0.324, 0.4], [0.432, 0.38], [0.54, 0.32], [0.622, 0.225], [0.675, 0.091], [0.675, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 33.99, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.212, 0.0], [0.212, 0.389], [0.22, 0.399], [0.24, 0.399], [0.246, 0.394], [0.246, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glint", "bone": "crown", "role": "body", "z": 33.11, "filled": true, "tone": 0.62, "swatch": "magenta", "penMm": 0.13, "kind": "poly", "points": [[0.43, 0.15], [0.47, 0.12], [0.48, 0.065], [0.438, 0.095]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.311, "z1": -0.303}},
+            {"id": "bed", "bone": "root-plate", "role": "body", "z": 33.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, -0.19], [0.11, -0.3], [0.49, -0.3], [0.6, -0.19], [0.6, 0.19], [0.49, 0.3], [0.11, 0.3], [0.0, 0.19]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.022}}
+          ],
+          "front": [
+            {"id": "pedestal", "bone": "stem", "role": "body", "z": 30.83, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.065], [0.025, 0.083], [0.055, 0.063], [0.2, 0.035], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "stem", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.92, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.13, "kind": "poly", "points": [[-0.049, 0.0], [-0.049, 0.19], [0.005, 0.26], [0.11, 0.345], [0.227, 0.392], [0.227, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 34.0, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.13, "kind": "poly", "points": [[0.229, 0.0], [0.229, 0.393], [0.324, 0.4], [0.432, 0.38], [0.54, 0.32], [0.622, 0.225], [0.675, 0.091], [0.675, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 33.99, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.212, 0.0], [0.212, 0.389], [0.22, 0.399], [0.24, 0.399], [0.246, 0.394], [0.246, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glint", "bone": "crown", "role": "body", "z": 29.35, "filled": true, "tone": 0.62, "swatch": "magenta", "penMm": 0.13, "kind": "poly", "points": [[0.43, 0.15], [0.47, 0.12], [0.48, 0.065], [0.438, 0.095]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.311, "z1": -0.303}},
+            {"id": "bed", "bone": "root-plate", "role": "body", "z": 33.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, -0.19], [0.11, -0.3], [0.49, -0.3], [0.6, -0.19], [0.6, 0.19], [0.49, 0.3], [0.11, 0.3], [0.0, 0.19]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.022}}
+          ],
+          "plan": [
+            {"id": "pedestal", "bone": "stem", "role": "body", "z": 32.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.065], [0.025, 0.083], [0.055, 0.063], [0.2, 0.035], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "stem", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.47, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.13, "kind": "poly", "points": [[-0.049, 0.0], [-0.049, 0.19], [0.005, 0.26], [0.11, 0.345], [0.227, 0.392], [0.227, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 37.95, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.13, "kind": "poly", "points": [[0.229, 0.0], [0.229, 0.393], [0.324, 0.4], [0.432, 0.38], [0.54, 0.32], [0.622, 0.225], [0.675, 0.091], [0.675, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 33.66, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.212, 0.0], [0.212, 0.389], [0.22, 0.399], [0.24, 0.399], [0.246, 0.394], [0.246, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glint", "bone": "crown", "role": "body", "z": 36.0, "filled": true, "tone": 0.62, "swatch": "magenta", "penMm": 0.13, "kind": "poly", "points": [[0.43, 0.15], [0.47, 0.12], [0.48, 0.065], [0.438, 0.095]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.311, "z1": -0.303}},
+            {"id": "bed", "bone": "root-plate", "role": "body", "z": 30.22, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, -0.19], [0.11, -0.3], [0.49, -0.3], [0.6, -0.19], [0.6, 0.19], [0.49, 0.3], [0.11, 0.3], [0.0, 0.19]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.022}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A clipped boxwood becomes a low faceted orb split by a cyan equatorial ring.", "de": "Ein geschnittener Buchsbaum wird zu einer niedrigen Facettenkugel mit cyanfarbenem Äquatorring."},
+          "proportions": {"en": "The dome bulges at mid-height and closes over a short pedestal.", "de": "Die Kuppel wölbt sich auf halber Höhe und schließt über einem kurzen Sockel."},
+          "simplified": {"en": "Separate pedestal and small magenta facet.", "de": "Getrennter Sockel und kleine magentafarbene Facette."},
+          "omitted": {"en": "Individual leaves.", "de": "Einzelblätter."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"id": "pedestal", "bone": "stem", "role": "body", "z": 30.84, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.069], [0.034, 0.084], [0.2, 0.038], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "stem", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.91, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.11, "kind": "poly", "points": [[-0.048, 0.0], [-0.048, 0.195], [0.015, 0.273], [0.118, 0.348], [0.23, 0.391], [0.23, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 33.95, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.11, "kind": "poly", "points": [[0.231, 0.0], [0.231, 0.392], [0.33, 0.395], [0.474, 0.36], [0.586, 0.27], [0.674, 0.095], [0.674, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 33.96, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.207, 0.0], [0.207, 0.385], [0.218, 0.396], [0.244, 0.396], [0.254, 0.39], [0.254, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glint", "bone": "crown", "role": "body", "z": 33.16, "filled": true, "tone": 0.62, "swatch": "magenta", "penMm": 0.11, "kind": "poly", "points": [[0.425, 0.156], [0.478, 0.119], [0.484, 0.055], [0.433, 0.093]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.316, "z1": -0.305}},
+            {"id": "bed", "bone": "root-plate", "role": "body", "z": 33.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, -0.17], [0.13, -0.3], [0.47, -0.3], [0.6, -0.17], [0.6, 0.17], [0.47, 0.3], [0.13, 0.3], [0.0, 0.17]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.026}}
+          ],
+          "front": [
+            {"id": "pedestal", "bone": "stem", "role": "body", "z": 30.84, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.069], [0.034, 0.084], [0.2, 0.038], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "stem", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.91, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.11, "kind": "poly", "points": [[-0.048, 0.0], [-0.048, 0.195], [0.015, 0.273], [0.118, 0.348], [0.23, 0.391], [0.23, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 33.95, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.11, "kind": "poly", "points": [[0.231, 0.0], [0.231, 0.392], [0.33, 0.395], [0.474, 0.36], [0.586, 0.27], [0.674, 0.095], [0.674, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 33.96, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.207, 0.0], [0.207, 0.385], [0.218, 0.396], [0.244, 0.396], [0.254, 0.39], [0.254, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glint", "bone": "crown", "role": "body", "z": 29.45, "filled": true, "tone": 0.62, "swatch": "magenta", "penMm": 0.11, "kind": "poly", "points": [[0.425, 0.156], [0.478, 0.119], [0.484, 0.055], [0.433, 0.093]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.316, "z1": -0.305}},
+            {"id": "bed", "bone": "root-plate", "role": "body", "z": 33.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, -0.17], [0.13, -0.3], [0.47, -0.3], [0.6, -0.17], [0.6, 0.17], [0.47, 0.3], [0.13, 0.3], [0.0, 0.17]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.026}}
+          ],
+          "plan": [
+            {"id": "pedestal", "bone": "stem", "role": "body", "z": 32.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.069], [0.034, 0.084], [0.2, 0.038], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "stem", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.5, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.11, "kind": "poly", "points": [[-0.048, 0.0], [-0.048, 0.195], [0.015, 0.273], [0.118, 0.348], [0.23, 0.391], [0.23, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 37.94, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.11, "kind": "poly", "points": [[0.231, 0.0], [0.231, 0.392], [0.33, 0.395], [0.474, 0.36], [0.586, 0.27], [0.674, 0.095], [0.674, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 33.74, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.207, 0.0], [0.207, 0.385], [0.218, 0.396], [0.244, 0.396], [0.254, 0.39], [0.254, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glint", "bone": "crown", "role": "body", "z": 36.04, "filled": true, "tone": 0.62, "swatch": "magenta", "penMm": 0.11, "kind": "poly", "points": [[0.425, 0.156], [0.478, 0.119], [0.484, 0.055], [0.433, 0.093]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.316, "z1": -0.305}},
+            {"id": "bed", "bone": "root-plate", "role": "body", "z": 30.26, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, -0.17], [0.13, -0.3], [0.47, -0.3], [0.6, -0.17], [0.6, 0.17], [0.47, 0.3], [0.13, 0.3], [0.0, 0.17]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.026}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A clipped boxwood becomes a low faceted orb split by a cyan equatorial ring.", "de": "Ein geschnittener Buchsbaum wird zu einer niedrigen Facettenkugel mit cyanfarbenem Äquatorring."},
+          "proportions": {"en": "The dome bulges at mid-height and closes over a short pedestal.", "de": "Die Kuppel wölbt sich auf halber Höhe und schließt über einem kurzen Sockel."},
+          "simplified": {"en": "The equatorial ring follows the clipped profile.", "de": "Der Äquatorring folgt dem Schnittprofil."},
+          "omitted": {"en": "Leaf stems.", "de": "Blattstiele."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "pedestal", "bone": "stem", "role": "body", "z": 30.85, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.074], [0.043, 0.085], [0.2, 0.042], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "stem", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.97, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.09, "kind": "poly", "points": [[-0.052, 0.0], [-0.052, 0.205], [0.022, 0.281], [0.143, 0.36], [0.235, 0.397], [0.235, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 34.0, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.09, "kind": "poly", "points": [[0.236, 0.0], [0.236, 0.398], [0.341, 0.4], [0.503, 0.35], [0.603, 0.255], [0.68, 0.101], [0.68, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 34.01, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.202, 0.0], [0.202, 0.385], [0.217, 0.401], [0.25, 0.401], [0.262, 0.391], [0.262, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bed", "bone": "root-plate", "role": "body", "z": 33.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, -0.15], [0.15, -0.3], [0.45, -0.3], [0.6, -0.15], [0.6, 0.15], [0.45, 0.3], [0.15, 0.3], [0.0, 0.15]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.03}}
+          ],
+          "front": [
+            {"id": "pedestal", "bone": "stem", "role": "body", "z": 30.85, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.074], [0.043, 0.085], [0.2, 0.042], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "stem", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.97, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.09, "kind": "poly", "points": [[-0.052, 0.0], [-0.052, 0.205], [0.022, 0.281], [0.143, 0.36], [0.235, 0.397], [0.235, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 34.0, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.09, "kind": "poly", "points": [[0.236, 0.0], [0.236, 0.398], [0.341, 0.4], [0.503, 0.35], [0.603, 0.255], [0.68, 0.101], [0.68, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 34.01, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.202, 0.0], [0.202, 0.385], [0.217, 0.401], [0.25, 0.401], [0.262, 0.391], [0.262, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bed", "bone": "root-plate", "role": "body", "z": 33.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, -0.15], [0.15, -0.3], [0.45, -0.3], [0.6, -0.15], [0.6, 0.15], [0.45, 0.3], [0.15, 0.3], [0.0, 0.15]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.03}}
+          ],
+          "plan": [
+            {"id": "pedestal", "bone": "stem", "role": "body", "z": 32.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.074], [0.043, 0.085], [0.2, 0.042], [0.2, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "stem", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.55, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.09, "kind": "poly", "points": [[-0.052, 0.0], [-0.052, 0.205], [0.022, 0.281], [0.143, 0.36], [0.235, 0.397], [0.235, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 38.0, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.09, "kind": "poly", "points": [[0.236, 0.0], [0.236, 0.398], [0.341, 0.4], [0.503, 0.35], [0.603, 0.255], [0.68, 0.101], [0.68, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 33.82, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.202, 0.0], [0.202, 0.385], [0.217, 0.401], [0.25, 0.401], [0.262, 0.391], [0.262, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bed", "bone": "root-plate", "role": "body", "z": 30.3, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, -0.15], [0.15, -0.3], [0.45, -0.3], [0.6, -0.15], [0.6, 0.15], [0.45, 0.3], [0.15, 0.3], [0.0, 0.15]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.03}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A clipped boxwood becomes a low faceted orb split by a cyan equatorial ring.", "de": "Ein geschnittener Buchsbaum wird zu einer niedrigen Facettenkugel mit cyanfarbenem Äquatorring."},
+          "proportions": {"en": "The dome bulges at mid-height and closes over a short pedestal.", "de": "Die Kuppel wölbt sich auf halber Höhe und schließt über einem kurzen Sockel."},
+          "simplified": {"en": "Broad facets enclose the clipped ball.", "de": "Breite Facetten umschließen die Schnittkugel."},
+          "omitted": {"en": "Small facet glint.", "de": "Kleiner Facettenglanz."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 34.0, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.08, "kind": "poly", "points": [[-0.119, 0.0], [-0.119, 0.05], [-0.057, 0.198], [0.11, 0.348], [0.239, 0.4], [0.239, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 34.0, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.08, "kind": "poly", "points": [[0.24, 0.0], [0.24, 0.4], [0.36, 0.4], [0.53, 0.341], [0.622, 0.221], [0.68, 0.106], [0.68, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 34.02, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.08, "kind": "poly", "points": [[0.192, 0.0], [0.192, 0.384], [0.214, 0.402], [0.262, 0.402], [0.282, 0.391], [0.282, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 34.0, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.08, "kind": "poly", "points": [[-0.119, 0.0], [-0.119, 0.05], [-0.057, 0.198], [0.11, 0.348], [0.239, 0.4], [0.239, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 34.0, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.08, "kind": "poly", "points": [[0.24, 0.0], [0.24, 0.4], [0.36, 0.4], [0.53, 0.341], [0.622, 0.221], [0.68, 0.106], [0.68, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 34.02, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.08, "kind": "poly", "points": [[0.192, 0.0], [0.192, 0.384], [0.214, 0.402], [0.262, 0.402], [0.282, 0.391], [0.282, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "verdigris-base", "bone": "crown", "role": "body", "z": 33.59, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.08, "kind": "poly", "points": [[-0.119, 0.0], [-0.119, 0.05], [-0.057, 0.198], [0.11, 0.348], [0.239, 0.4], [0.239, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "clipped-dome", "bone": "crown", "role": "body", "z": 38.0, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.08, "kind": "poly", "points": [[0.24, 0.0], [0.24, 0.4], [0.36, 0.4], [0.53, 0.341], [0.622, 0.221], [0.68, 0.106], [0.68, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "equatorial-ring", "bone": "crown", "role": "body", "z": 34.02, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.08, "kind": "poly", "points": [[0.192, 0.0], [0.192, 0.384], [0.214, 0.402], [0.262, 0.402], [0.282, 0.391], [0.282, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "crown", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A clipped boxwood becomes a low faceted orb split by a cyan equatorial ring.", "de": "Ein geschnittener Buchsbaum wird zu einer niedrigen Facettenkugel mit cyanfarbenem Äquatorring."},
+          "proportions": {"en": "The dome bulges at mid-height and closes over a short pedestal.", "de": "Die Kuppel wölbt sich auf halber Höhe und schließt über einem kurzen Sockel."},
+          "simplified": {"en": "The base docks into the ball below the light ring.", "de": "Die Basis geht unter dem Leuchtring in die Kugel über."},
+          "omitted": {"en": "Separate pedestal and soil bed.", "de": "Separater Sockel und Bodenbett."}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id": "pedestal", "bone": "stem", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.083, -0.0344], [0.083, 0.0344], [0.0344, 0.083], [-0.0344, 0.083], [-0.083, 0.0344], [-0.083, -0.0344], [-0.0344, -0.083], [0.0344, -0.083]], "from": 0.0, "to": 0.025, "taperTo": [0.7831, 1.0]},
+          {"id": "pedestal-1", "bone": "stem", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.083, -0.0344], [0.083, 0.0344], [0.0344, 0.083], [-0.0344, 0.083], [-0.083, 0.0344], [-0.083, -0.0344], [-0.0344, -0.083], [0.0344, -0.083]], "from": 0.025, "to": 0.055, "taperTo": [1.0, 0.759]},
+          {"id": "pedestal-2", "bone": "stem", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.063, -0.0261], [0.063, 0.0261], [0.0261, 0.063], [-0.0261, 0.063], [-0.063, 0.0261], [-0.063, -0.0261], [-0.0261, -0.063], [0.0261, -0.063]], "from": 0.055, "to": 0.2, "taperTo": [1.0, 0.5556]},
+          {"id": "verdigris-base", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.26, -0.1077], [0.26, 0.1077], [0.1077, 0.26], [-0.1077, 0.26], [-0.26, 0.1077], [-0.26, -0.1077], [-0.1077, -0.26], [0.1077, -0.26]], "from": -0.049, "to": 0.005, "taperTo": [0.7308, 1.0]},
+          {"id": "verdigris-base-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.345, -0.1429], [0.345, 0.1429], [0.1429, 0.345], [-0.1429, 0.345], [-0.345, 0.1429], [-0.345, -0.1429], [-0.1429, -0.345], [0.1429, -0.345]], "from": 0.005, "to": 0.11, "taperTo": [0.7536, 1.0]},
+          {"id": "verdigris-base-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.392, -0.1624], [0.392, 0.1624], [0.1624, 0.392], [-0.1624, 0.392], [-0.392, 0.1624], [-0.392, -0.1624], [-0.1624, -0.392], [0.1624, -0.392]], "from": 0.11, "to": 0.227, "taperTo": [0.8801, 1.0]},
+          {"id": "clipped-dome", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.4, -0.1657], [0.4, 0.1657], [0.1657, 0.4], [-0.1657, 0.4], [-0.4, 0.1657], [-0.4, -0.1657], [-0.1657, -0.4], [0.1657, -0.4]], "from": 0.229, "to": 0.324, "taperTo": [0.9825, 1.0]},
+          {"id": "clipped-dome-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.4, -0.1657], [0.4, 0.1657], [0.1657, 0.4], [-0.1657, 0.4], [-0.4, 0.1657], [-0.4, -0.1657], [-0.1657, -0.4], [0.1657, -0.4]], "from": 0.324, "to": 0.432, "taperTo": [1.0, 0.95]},
+          {"id": "clipped-dome-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.38, -0.1574], [0.38, 0.1574], [0.1574, 0.38], [-0.1574, 0.38], [-0.38, 0.1574], [-0.38, -0.1574], [-0.1574, -0.38], [0.1574, -0.38]], "from": 0.432, "to": 0.54, "taperTo": [1.0, 0.8421]},
+          {"id": "clipped-dome-3", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.32, -0.1325], [0.32, 0.1325], [0.1325, 0.32], [-0.1325, 0.32], [-0.32, 0.1325], [-0.32, -0.1325], [-0.1325, -0.32], [0.1325, -0.32]], "from": 0.54, "to": 0.622, "taperTo": [1.0, 0.7031]},
+          {"id": "clipped-dome-4", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.225, -0.0932], [0.225, 0.0932], [0.0932, 0.225], [-0.0932, 0.225], [-0.225, 0.0932], [-0.225, -0.0932], [-0.0932, -0.225], [0.0932, -0.225]], "from": 0.622, "to": 0.675, "taperTo": [1.0, 0.4044]},
+          {"id": "equatorial-ring", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.399, -0.1653], [0.399, 0.1653], [0.1653, 0.399], [-0.1653, 0.399], [-0.399, 0.1653], [-0.399, -0.1653], [-0.1653, -0.399], [0.1653, -0.399]], "from": 0.212, "to": 0.22, "taperTo": [0.9749, 1.0]},
+          {"id": "equatorial-ring-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.399, -0.1653], [0.399, 0.1653], [0.1653, 0.399], [-0.1653, 0.399], [-0.399, 0.1653], [-0.399, -0.1653], [-0.1653, -0.399], [0.1653, -0.399]], "from": 0.22, "to": 0.24},
+          {"id": "equatorial-ring-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.399, -0.1653], [0.399, 0.1653], [0.1653, 0.399], [-0.1653, 0.399], [-0.399, 0.1653], [-0.399, -0.1653], [-0.1653, -0.399], [0.1653, -0.399]], "from": 0.24, "to": 0.246, "taperTo": [1.0, 0.9875]},
+          {"id": "glint", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.62, "swatch": "magenta", "kind": "extrude", "plane": "xy", "profile": [[0.43, 0.15], [0.47, 0.12], [0.48, 0.065], [0.438, 0.095]], "from": -0.311, "to": -0.303},
+          {"id": "bed", "bone": "root-plate", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "zx", "profile": [[-0.19, 0.0], [-0.3, 0.11], [-0.3, 0.49], [-0.19, 0.6], [0.19, 0.6], [0.3, 0.49], [0.3, 0.11], [0.19, 0.0]], "from": 0.0, "to": 0.022}
+        ],
+        "decisions": {
+          "essence": {"en": "A clipped boxwood becomes a low faceted orb split by a cyan equatorial ring.", "de": "Ein geschnittener Buchsbaum wird zu einer niedrigen Facettenkugel mit cyanfarbenem Äquatorring."},
+          "proportions": {"en": "The dome bulges at mid-height and closes over a short pedestal.", "de": "Die Kuppel wölbt sich auf halber Höhe und schließt über einem kurzen Sockel."},
+          "simplified": {"en": "Separate pedestal and small magenta facet.", "de": "Getrennter Sockel und kleine magentafarbene Facette."},
+          "omitted": {"en": "Individual leaves.", "de": "Einzelblätter."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "pedestal", "bone": "stem", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.084, -0.0348], [0.084, 0.0348], [0.0348, 0.084], [-0.0348, 0.084], [-0.084, 0.0348], [-0.084, -0.0348], [-0.0348, -0.084], [0.0348, -0.084]], "from": -0.005, "to": 0.034, "taperTo": [0.8214, 1.0]},
+          {"id": "pedestal-1", "bone": "stem", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.084, -0.0348], [0.084, 0.0348], [0.0348, 0.084], [-0.0348, 0.084], [-0.084, 0.0348], [-0.084, -0.0348], [-0.0348, -0.084], [0.0348, -0.084]], "from": 0.034, "to": 0.2, "taperTo": [1.0, 0.4524]},
+          {"id": "verdigris-base", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.273, -0.1131], [0.273, 0.1131], [0.1131, 0.273], [-0.1131, 0.273], [-0.273, 0.1131], [-0.273, -0.1131], [-0.1131, -0.273], [0.1131, -0.273]], "from": -0.048, "to": 0.015, "taperTo": [0.7143, 1.0]},
+          {"id": "verdigris-base-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.348, -0.1441], [0.348, 0.1441], [0.1441, 0.348], [-0.1441, 0.348], [-0.348, 0.1441], [-0.348, -0.1441], [-0.1441, -0.348], [0.1441, -0.348]], "from": 0.015, "to": 0.118, "taperTo": [0.7845, 1.0]},
+          {"id": "verdigris-base-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.391, -0.162], [0.391, 0.162], [0.162, 0.391], [-0.162, 0.391], [-0.391, 0.162], [-0.391, -0.162], [-0.162, -0.391], [0.162, -0.391]], "from": 0.118, "to": 0.23, "taperTo": [0.89, 1.0]},
+          {"id": "clipped-dome", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.395, -0.1636], [0.395, 0.1636], [0.1636, 0.395], [-0.1636, 0.395], [-0.395, 0.1636], [-0.395, -0.1636], [-0.1636, -0.395], [0.1636, -0.395]], "from": 0.231, "to": 0.33, "taperTo": [0.9924, 1.0]},
+          {"id": "clipped-dome-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.395, -0.1636], [0.395, 0.1636], [0.1636, 0.395], [-0.1636, 0.395], [-0.395, 0.1636], [-0.395, -0.1636], [-0.1636, -0.395], [0.1636, -0.395]], "from": 0.33, "to": 0.474, "taperTo": [1.0, 0.9114]},
+          {"id": "clipped-dome-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.36, -0.1491], [0.36, 0.1491], [0.1491, 0.36], [-0.1491, 0.36], [-0.36, 0.1491], [-0.36, -0.1491], [-0.1491, -0.36], [0.1491, -0.36]], "from": 0.474, "to": 0.586, "taperTo": [1.0, 0.75]},
+          {"id": "clipped-dome-3", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.27, -0.1118], [0.27, 0.1118], [0.1118, 0.27], [-0.1118, 0.27], [-0.27, 0.1118], [-0.27, -0.1118], [-0.1118, -0.27], [0.1118, -0.27]], "from": 0.586, "to": 0.674, "taperTo": [1.0, 0.3519]},
+          {"id": "equatorial-ring", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.396, -0.164], [0.396, 0.164], [0.164, 0.396], [-0.164, 0.396], [-0.396, 0.164], [-0.396, -0.164], [-0.164, -0.396], [0.164, -0.396]], "from": 0.207, "to": 0.218, "taperTo": [0.9722, 1.0]},
+          {"id": "equatorial-ring-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.396, -0.164], [0.396, 0.164], [0.164, 0.396], [-0.164, 0.396], [-0.396, 0.164], [-0.396, -0.164], [-0.164, -0.396], [0.164, -0.396]], "from": 0.218, "to": 0.244},
+          {"id": "equatorial-ring-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.396, -0.164], [0.396, 0.164], [0.164, 0.396], [-0.164, 0.396], [-0.396, 0.164], [-0.396, -0.164], [-0.164, -0.396], [0.164, -0.396]], "from": 0.244, "to": 0.254, "taperTo": [1.0, 0.9848]},
+          {"id": "glint", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.62, "swatch": "magenta", "kind": "extrude", "plane": "xy", "profile": [[0.425, 0.156], [0.478, 0.119], [0.484, 0.055], [0.433, 0.093]], "from": -0.316, "to": -0.305},
+          {"id": "bed", "bone": "root-plate", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "zx", "profile": [[-0.17, 0.0], [-0.3, 0.13], [-0.3, 0.47], [-0.17, 0.6], [0.17, 0.6], [0.3, 0.47], [0.3, 0.13], [0.17, 0.0]], "from": 0.0, "to": 0.026}
+        ],
+        "decisions": {
+          "essence": {"en": "A clipped boxwood becomes a low faceted orb split by a cyan equatorial ring.", "de": "Ein geschnittener Buchsbaum wird zu einer niedrigen Facettenkugel mit cyanfarbenem Äquatorring."},
+          "proportions": {"en": "The dome bulges at mid-height and closes over a short pedestal.", "de": "Die Kuppel wölbt sich auf halber Höhe und schließt über einem kurzen Sockel."},
+          "simplified": {"en": "The equatorial ring follows the clipped profile.", "de": "Der Äquatorring folgt dem Schnittprofil."},
+          "omitted": {"en": "Leaf stems.", "de": "Blattstiele."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "pedestal", "bone": "stem", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.085, -0.0352], [0.085, 0.0352], [0.0352, 0.085], [-0.0352, 0.085], [-0.085, 0.0352], [-0.085, -0.0352], [-0.0352, -0.085], [0.0352, -0.085]], "from": 0.0, "to": 0.043, "taperTo": [0.8706, 1.0]},
+          {"id": "pedestal-1", "bone": "stem", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.085, -0.0352], [0.085, 0.0352], [0.0352, 0.085], [-0.0352, 0.085], [-0.085, 0.0352], [-0.085, -0.0352], [-0.0352, -0.085], [0.0352, -0.085]], "from": 0.043, "to": 0.2, "taperTo": [1.0, 0.4941]},
+          {"id": "verdigris-base", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.281, -0.1164], [0.281, 0.1164], [0.1164, 0.281], [-0.1164, 0.281], [-0.281, 0.1164], [-0.281, -0.1164], [-0.1164, -0.281], [0.1164, -0.281]], "from": -0.052, "to": 0.022, "taperTo": [0.7295, 1.0]},
+          {"id": "verdigris-base-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.36, -0.1491], [0.36, 0.1491], [0.1491, 0.36], [-0.1491, 0.36], [-0.36, 0.1491], [-0.36, -0.1491], [-0.1491, -0.36], [0.1491, -0.36]], "from": 0.022, "to": 0.143, "taperTo": [0.7806, 1.0]},
+          {"id": "verdigris-base-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.397, -0.1644], [0.397, 0.1644], [0.1644, 0.397], [-0.1644, 0.397], [-0.397, 0.1644], [-0.397, -0.1644], [-0.1644, -0.397], [0.1644, -0.397]], "from": 0.143, "to": 0.235, "taperTo": [0.9068, 1.0]},
+          {"id": "clipped-dome", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.4, -0.1657], [0.4, 0.1657], [0.1657, 0.4], [-0.1657, 0.4], [-0.4, 0.1657], [-0.4, -0.1657], [-0.1657, -0.4], [0.1657, -0.4]], "from": 0.236, "to": 0.341, "taperTo": [0.995, 1.0]},
+          {"id": "clipped-dome-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.4, -0.1657], [0.4, 0.1657], [0.1657, 0.4], [-0.1657, 0.4], [-0.4, 0.1657], [-0.4, -0.1657], [-0.1657, -0.4], [0.1657, -0.4]], "from": 0.341, "to": 0.503, "taperTo": [1.0, 0.875]},
+          {"id": "clipped-dome-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.35, -0.145], [0.35, 0.145], [0.145, 0.35], [-0.145, 0.35], [-0.35, 0.145], [-0.35, -0.145], [-0.145, -0.35], [0.145, -0.35]], "from": 0.503, "to": 0.603, "taperTo": [1.0, 0.7286]},
+          {"id": "clipped-dome-3", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.255, -0.1056], [0.255, 0.1056], [0.1056, 0.255], [-0.1056, 0.255], [-0.255, 0.1056], [-0.255, -0.1056], [-0.1056, -0.255], [0.1056, -0.255]], "from": 0.603, "to": 0.68, "taperTo": [1.0, 0.3961]},
+          {"id": "equatorial-ring", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.401, -0.1661], [0.401, 0.1661], [0.1661, 0.401], [-0.1661, 0.401], [-0.401, 0.1661], [-0.401, -0.1661], [-0.1661, -0.401], [0.1661, -0.401]], "from": 0.202, "to": 0.217, "taperTo": [0.9601, 1.0]},
+          {"id": "equatorial-ring-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.401, -0.1661], [0.401, 0.1661], [0.1661, 0.401], [-0.1661, 0.401], [-0.401, 0.1661], [-0.401, -0.1661], [-0.1661, -0.401], [0.1661, -0.401]], "from": 0.217, "to": 0.25},
+          {"id": "equatorial-ring-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.401, -0.1661], [0.401, 0.1661], [0.1661, 0.401], [-0.1661, 0.401], [-0.401, 0.1661], [-0.401, -0.1661], [-0.1661, -0.401], [0.1661, -0.401]], "from": 0.25, "to": 0.262, "taperTo": [1.0, 0.9751]},
+          {"id": "bed", "bone": "root-plate", "material": "box-bark", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "zx", "profile": [[-0.15, 0.0], [-0.3, 0.15], [-0.3, 0.45], [-0.15, 0.6], [0.15, 0.6], [0.3, 0.45], [0.3, 0.15], [0.15, 0.0]], "from": 0.0, "to": 0.03}
+        ],
+        "decisions": {
+          "essence": {"en": "A clipped boxwood becomes a low faceted orb split by a cyan equatorial ring.", "de": "Ein geschnittener Buchsbaum wird zu einer niedrigen Facettenkugel mit cyanfarbenem Äquatorring."},
+          "proportions": {"en": "The dome bulges at mid-height and closes over a short pedestal.", "de": "Die Kuppel wölbt sich auf halber Höhe und schließt über einem kurzen Sockel."},
+          "simplified": {"en": "Broad facets enclose the clipped ball.", "de": "Breite Facetten umschließen die Schnittkugel."},
+          "omitted": {"en": "Small facet glint.", "de": "Kleiner Facettenglanz."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "verdigris-base", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.198, -0.082], [0.198, 0.082], [0.082, 0.198], [-0.082, 0.198], [-0.198, 0.082], [-0.198, -0.082], [-0.082, -0.198], [0.082, -0.198]], "from": -0.119, "to": -0.057, "taperTo": [0.2525, 1.0]},
+          {"id": "verdigris-base-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.348, -0.1441], [0.348, 0.1441], [0.1441, 0.348], [-0.1441, 0.348], [-0.348, 0.1441], [-0.348, -0.1441], [-0.1441, -0.348], [0.1441, -0.348]], "from": -0.057, "to": 0.11, "taperTo": [0.569, 1.0]},
+          {"id": "verdigris-base-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.5, "swatch": "visor", "kind": "extrude", "plane": "yz", "profile": [[0.4, -0.1657], [0.4, 0.1657], [0.1657, 0.4], [-0.1657, 0.4], [-0.4, 0.1657], [-0.4, -0.1657], [-0.1657, -0.4], [0.1657, -0.4]], "from": 0.11, "to": 0.239, "taperTo": [0.87, 1.0]},
+          {"id": "clipped-dome", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.4, -0.1657], [0.4, 0.1657], [0.1657, 0.4], [-0.1657, 0.4], [-0.4, 0.1657], [-0.4, -0.1657], [-0.1657, -0.4], [0.1657, -0.4]], "from": 0.24, "to": 0.36},
+          {"id": "clipped-dome-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.4, -0.1657], [0.4, 0.1657], [0.1657, 0.4], [-0.1657, 0.4], [-0.4, 0.1657], [-0.4, -0.1657], [-0.1657, -0.4], [0.1657, -0.4]], "from": 0.36, "to": 0.53, "taperTo": [1.0, 0.8525]},
+          {"id": "clipped-dome-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.341, -0.1412], [0.341, 0.1412], [0.1412, 0.341], [-0.1412, 0.341], [-0.341, 0.1412], [-0.341, -0.1412], [-0.1412, -0.341], [0.1412, -0.341]], "from": 0.53, "to": 0.622, "taperTo": [1.0, 0.6481]},
+          {"id": "clipped-dome-3", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.221, -0.0915], [0.221, 0.0915], [0.0915, 0.221], [-0.0915, 0.221], [-0.221, 0.0915], [-0.221, -0.0915], [-0.0915, -0.221], [0.0915, -0.221]], "from": 0.622, "to": 0.68, "taperTo": [1.0, 0.4796]},
+          {"id": "equatorial-ring", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.402, -0.1665], [0.402, 0.1665], [0.1665, 0.402], [-0.1665, 0.402], [-0.402, 0.1665], [-0.402, -0.1665], [-0.1665, -0.402], [0.1665, -0.402]], "from": 0.192, "to": 0.214, "taperTo": [0.9552, 1.0]},
+          {"id": "equatorial-ring-1", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.402, -0.1665], [0.402, 0.1665], [0.1665, 0.402], [-0.1665, 0.402], [-0.402, 0.1665], [-0.402, -0.1665], [-0.1665, -0.402], [0.1665, -0.402]], "from": 0.214, "to": 0.262},
+          {"id": "equatorial-ring-2", "bone": "crown", "material": "box-leaf", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.402, -0.1665], [0.402, 0.1665], [0.1665, 0.402], [-0.1665, 0.402], [-0.402, 0.1665], [-0.402, -0.1665], [-0.1665, -0.402], [0.1665, -0.402]], "from": 0.262, "to": 0.282, "taperTo": [1.0, 0.9726]}
+        ],
+        "decisions": {
+          "essence": {"en": "A clipped boxwood becomes a low faceted orb split by a cyan equatorial ring.", "de": "Ein geschnittener Buchsbaum wird zu einer niedrigen Facettenkugel mit cyanfarbenem Äquatorring."},
+          "proportions": {"en": "The dome bulges at mid-height and closes over a short pedestal.", "de": "Die Kuppel wölbt sich auf halber Höhe und schließt über einem kurzen Sockel."},
+          "simplified": {"en": "The base docks into the ball below the light ring.", "de": "Die Basis geht unter dem Leuchtring in die Kugel über."},
+          "omitted": {"en": "Separate pedestal and soil bed.", "de": "Separater Sockel und Bodenbett."}
+        }
+      }
+    }
+  }
+}

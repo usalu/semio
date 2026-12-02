@@ -311,7 +311,7 @@ async fn dispatching_set_contributions_installs_the_module_into_the_live_catalog
         .await
         .into_iter()
         .find_map(|effect| match effect {
-            semio_framework::kernel::Effect::LoadDocument { pack, .. } => Some(<CurationSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&pack).expect("restocked document")),
+            semio_framework::kernel::Effect::LoadOperationDocument { pack, .. } => Some(<CurationSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&pack).expect("restocked document")),
             _ => None,
         })
         .expect("restocking publishes a document load");
@@ -332,7 +332,7 @@ async fn the_restock_button_publishes_a_merged_catalogue_document() {
         .await
         .into_iter()
         .find_map(|effect| match effect {
-            semio_framework::kernel::Effect::LoadDocument { pack, .. } => Some(<CurationSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&pack).expect("restocked document")),
+            semio_framework::kernel::Effect::LoadOperationDocument { pack, .. } => Some(<CurationSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&pack).expect("restocked document")),
             _ => None,
         })
         .expect("restocking publishes a document load");

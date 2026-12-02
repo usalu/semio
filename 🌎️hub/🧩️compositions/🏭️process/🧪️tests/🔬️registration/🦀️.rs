@@ -44,7 +44,9 @@ fn the_registered_manifest_matches_the_shared_fixture() {
     for key in ["pluginId", "version", "capabilities"] {
         assert_eq!(manifest[key], fixture[key], "{key}");
     }
-    assert_eq!(manifest["examples"].as_array().unwrap().len() as u64, fixture["exampleCount"].as_u64().unwrap());
+    let examples: Vec<&str> = manifest["examples"].as_array().unwrap().iter().map(|example| example["id"].as_str().unwrap()).collect();
+    let expected_examples: Vec<&str> = fixture["examples"].as_array().unwrap().iter().map(|example| example.as_str().unwrap()).collect();
+    assert_eq!(examples, expected_examples);
     let registered: Vec<(&str, &str)> = manifest["apps"].as_array().unwrap().iter().map(|app| (app["id"].as_str().unwrap(), app["role"].as_str().unwrap())).collect();
     let expected: Vec<(&str, &str)> = fixture["apps"].as_array().unwrap().iter().map(|app| (app["id"].as_str().unwrap(), app["role"].as_str().unwrap())).collect();
     assert_eq!(registered, expected);

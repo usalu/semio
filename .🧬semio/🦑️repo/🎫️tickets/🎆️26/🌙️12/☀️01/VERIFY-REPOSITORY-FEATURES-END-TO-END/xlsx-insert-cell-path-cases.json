@@ -1,0 +1,53 @@
+{
+  "format": "xlsx-insert-cell-sparse-preview-v1",
+  "cases": [
+    {
+      "id": "new-row-interleaved-nodes",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\"><sheetData><row r=\"1\"><c r=\"A1\"/></row>gap<!--note--><x:gap/><row r=\"3\"><c r=\"A3\"/></row></sheetData></worksheet>",
+      "parentPath": [
+        0
+      ],
+      "insertIndex": 4,
+      "insertXml": "<row xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\" r=\"2\"><c r=\"B2\" x:id=\"created\"><v>9</v></c></row>",
+      "createdPath": [
+        0,
+        4,
+        0
+      ]
+    },
+    {
+      "id": "existing-row-interleaved-nodes",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\"><sheetData><row r=\"1\"><c r=\"A1\"/>gap<!--note--><x:gap/><c r=\"D1\"/></row></sheetData></worksheet>",
+      "parentPath": [
+        0,
+        0
+      ],
+      "insertIndex": 4,
+      "insertXml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\" r=\"C1\" x:id=\"created\"><v>9</v></c>",
+      "createdPath": [
+        0,
+        0,
+        4
+      ]
+    },
+    {
+      "id": "restore-implicit-successor",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\"><sheetData><row r=\"1\"><c r=\"A1\"/><c s=\"7\" x:id=\"successor\" x:flag=\"preserve\" r=\"C1\"><v>3</v></c></row></sheetData></worksheet>",
+      "parentPath": [
+        0,
+        0
+      ],
+      "insertIndex": 1,
+      "insertXml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\" r=\"B1\" x:id=\"created\"><v>9</v></c>",
+      "createdPath": [
+        0,
+        0,
+        1
+      ],
+      "unanchorSuccessor": {
+        "id": "successor",
+        "priorReference": "C1"
+      }
+    }
+  ]
+}

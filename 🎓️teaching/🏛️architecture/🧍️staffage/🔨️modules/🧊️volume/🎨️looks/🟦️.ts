@@ -135,3 +135,6 @@ export function styleBaseMaterial(style: FileStyle, surface: Surface, title: Tex
 
 /** 📐️ Whether the feature edges of a view of a style are visible: always in the line views, in the solid views when the style `look` has an outline. */
 export const styleEdgeVisible = (style: FileStyle, view: View): boolean => view.endsWith("-line") || style.look.outline !== undefined;
+
+/** 📏️ The paper width in millimetres of the ink edges of a figure in a style at a preset denominator: the `figureMm` of its styled body (`StyleVolume.outlineMm`), else the entry of the style in `look.outline.scales`, else `look.outline.widthMm`; `undefined` without an outline. */
+export const outlineWidthMm = (style: FileStyle, denominator: number, figureMm?: number): number | undefined => style.look.outline === undefined ? undefined : figureMm ?? (style.look.outline.scales as Readonly<Record<string, number | undefined>> | undefined)?.[`${denominator}`] ?? style.look.outline.widthMm;

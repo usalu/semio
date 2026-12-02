@@ -291,7 +291,7 @@ export const PresentationDeck: FC<{
       <PresentationSlideAspectContext.Provider value={slideAspect}>
         <PresentationInteractionProvider>
           <PresentationSlideInteractionBridge deckRef={deckRef} />
-          <div className="reveal" data-level="base" ref={deckDivRef} style={{ width: "100vw", height: "100vh" }}>
+          <div className="reveal" data-level="base" ref={deckDivRef} style={{ width: "100%", height: "100dvh" }}>
             <div className="slides ui-surface" data-level="window">
               {presentation.chapters.flatMap((chapter) =>
                 chapter.sequences.map((sequence) => (

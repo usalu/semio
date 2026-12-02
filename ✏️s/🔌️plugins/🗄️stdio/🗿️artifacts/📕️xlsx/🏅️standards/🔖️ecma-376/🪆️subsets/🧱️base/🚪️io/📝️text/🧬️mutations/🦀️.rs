@@ -44,6 +44,14 @@ pub(crate) fn dec_optional_json<T: semio_framework_value::FromValue>(args: &std:
     args.get(name).map(|value| semio_framework_pack_json::from_json_str(&dec_str(value)?, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())).transpose()
 }
 
+pub(crate) fn enc_json<T: semio_framework_value::ToValue>(value: &T) -> String {
+    enc_str(&semio_framework_pack_json::to_json_string(value))
+}
+
+pub(crate) fn dec_json<T: semio_framework_value::FromValue>(value: &str) -> Result<T, String> {
+    semio_framework_pack_json::from_json_str(&dec_str(value)?, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
+}
+
 pub(crate) fn enc_cell_address(address: &cell_address::XlsxCellAddress) -> String {
     enc_str(&semio_framework_pack_json::to_json_string(address))
 }
@@ -66,6 +74,7 @@ pub(crate) fn print_xlsx_mutation(m: &XlsxMutation) -> String {
         XlsxMutation::InsertSheet(insert_sheet::InsertSheet { sheet, index, slot }) => format!("insert-sheet sheet={}{}{}", enc_sheet(sheet), index.map_or_else(String::new, |index| format!(" index={index}")), enc_optional_json("slot", slot)),
         XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name }) => format!("remove-sheet name={}", enc_str(name)),
         XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name, new_name }) => format!("rename-sheet name={} new-name={}", enc_str(name), enc_str(new_name)),
+        XlsxMutation::MoveSheet(move_sheet::MoveSheet { name, index }) => format!("move-sheet name={} index={index}", enc_str(name)),
         XlsxMutation::SetCell(set_cell::SetCell { address, value, node }) => format!("set-cell address={} value={}{}", enc_cell_address(address), enc_cell_value(value), enc_optional_json("node", node)),
         XlsxMutation::InsertCell(insert_cell::InsertCell { address, value, node }) => format!("insert-cell address={} value={}{}", enc_cell_vacancy_address(address), enc_cell_value(value), enc_optional_json("node", node)),
         XlsxMutation::RemoveCell(remove_cell::RemoveCell { address, keep_row }) => format!("remove-cell address={}{}", enc_cell_address(address), if *keep_row { " keep-row=1" } else { "" }),
@@ -76,6 +85,11 @@ pub(crate) fn print_xlsx_mutation(m: &XlsxMutation) -> String {
         XlsxMutation::RemoveRelationship(remove_relationship::RemoveRelationship { owner, id }) => format!("remove-relationship owner={} id={}", enc_str(owner), enc_str(id)),
         XlsxMutation::SetContentType(set_content_type::SetContentType { is_override, name, content_type, index }) => format!("set-content-type override={} name={} content-type={}{}", u8::from(*is_override), enc_str(name), enc_str(content_type), index.map_or_else(String::new, |index| format!(" index={index}"))),
         XlsxMutation::RemoveContentType(remove_content_type::RemoveContentType { is_override, name }) => format!("remove-content-type override={} name={}", u8::from(*is_override), enc_str(name)),
+        XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties { part_path, node, index }) => format!("set-calculation-properties part-path={}{}{}", enc_str(part_path), enc_optional_json("node", node), index.map_or_else(String::new, |index| format!(" index={index}"))),
+        XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet, first_row, first_col, last_row, last_col, cells, restore }) => format!("replace-array-cells worksheet={} first-row={first_row} first-col={first_col} last-row={last_row} last-col={last_col} cells={}{}", enc_json(worksheet), enc_json(cells), enc_optional_json("restore", restore)),
+        XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address, formula, cache, restore }) => format!("update-array-formula address={}{}{}{}", enc_cell_address(address), formula.as_ref().map_or_else(String::new, |value| format!(" formula={}", enc_str(value))), enc_optional_json("cache", cache), enc_optional_json("restore", restore)),
+        XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet, first_row, first_col, last_row, last_col, formula }) => format!("create-array-formula worksheet={} first-row={first_row} first-col={first_col} last-row={last_row} last-col={last_col} formula={}", enc_json(worksheet), enc_str(formula)),
+        XlsxMutation::RestoreSharedFormula(restore_shared_formula::RestoreSharedFormula { set_anchor, insert_anchor, followers, members }) => format!("restore-shared-formula followers={} members={}{}{}", enc_json(followers), enc_json(members), enc_optional_json("set-anchor", set_anchor), enc_optional_json("insert-anchor", insert_anchor)),
     }
 }
 
@@ -85,11 +99,13 @@ pub(crate) fn parse_xlsx_mutation(line: &str) -> Result<XlsxMutation, String> {
     let args: std::collections::BTreeMap<&str, &str> = rest.split(' ').map(|tok| tok.split_once('=').ok_or_else(|| format!("xlsx mutation: bad arg token {tok:?}"))).collect::<Result<Vec<_>, String>>()?.into_iter().collect();
     let arg = |k: &str| args.get(k).copied().ok_or_else(|| format!("xlsx mutation: missing arg '{k}' for '{keyword}'"));
     let usize_arg = |k: &str| -> Result<usize, String> { arg(k)?.parse().map_err(|e: std::num::ParseIntError| e.to_string()) };
+    let u32_arg = |k: &str| -> Result<u32, String> { arg(k)?.parse().map_err(|e: std::num::ParseIntError| e.to_string()) };
     let optional_index = || -> Result<Option<usize>, String> { args.get("index").map(|value| value.parse().map_err(|e: std::num::ParseIntError| e.to_string())).transpose() };
     match keyword {
         "insert-sheet" => Ok(XlsxMutation::InsertSheet(insert_sheet::InsertSheet { sheet: dec_sheet(arg("sheet")?)?, index: optional_index()?, slot: dec_optional_json(&args, "slot")? })),
         "remove-sheet" => Ok(XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: dec_str(arg("name")?)? })),
         "rename-sheet" => Ok(XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: dec_str(arg("name")?)?, new_name: dec_str(arg("new-name")?)? })),
+        "move-sheet" => Ok(XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: dec_str(arg("name")?)?, index: usize_arg("index")? })),
         "set-cell" => Ok(XlsxMutation::SetCell(set_cell::SetCell { address: dec_cell_address(arg("address")?)?, value: dec_cell_value(arg("value")?)?, node: dec_optional_json(&args, "node")? })),
         "insert-cell" => Ok(XlsxMutation::InsertCell(insert_cell::InsertCell { address: dec_cell_vacancy_address(arg("address")?)?, value: dec_cell_value(arg("value")?)?, node: dec_optional_json(&args, "node")? })),
         "remove-cell" => {
@@ -116,7 +132,26 @@ pub(crate) fn parse_xlsx_mutation(line: &str) -> Result<XlsxMutation, String> {
             let is_override = match arg("override")? { "1" => true, "0" => false, other => return Err(format!("xlsx mutation: bad flag {other:?}")) };
             Ok(XlsxMutation::RemoveContentType(remove_content_type::RemoveContentType { is_override, name: dec_str(arg("name")?)? }))
         }
+        "set-calculation-properties" => Ok(XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties { part_path: dec_str(arg("part-path")?)?, node: dec_optional_json(&args, "node")?, index: optional_index()? })),
+        "replace-array-cells" => Ok(XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet: dec_json(arg("worksheet")?)?, first_row: u32_arg("first-row")?, first_col: u32_arg("first-col")?, last_row: u32_arg("last-row")?, last_col: u32_arg("last-col")?, cells: dec_json(arg("cells")?)?, restore: dec_optional_json(&args, "restore")? })),
+        "update-array-formula" => Ok(XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address: dec_cell_address(arg("address")?)?, formula: args.get("formula").map(|value| dec_str(value)).transpose()?, cache: dec_optional_json(&args, "cache")?, restore: dec_optional_json(&args, "restore")? })),
+        "create-array-formula" => Ok(XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet: dec_json(arg("worksheet")?)?, first_row: u32_arg("first-row")?, first_col: u32_arg("first-col")?, last_row: u32_arg("last-row")?, last_col: u32_arg("last-col")?, formula: dec_str(arg("formula")?)? })),
+        "restore-shared-formula" => {
+            let followers: Vec<set_cell::SetCell> = dec_json(arg("followers")?)?;
+            let set_anchor: Option<set_cell::SetCell> = dec_optional_json(&args, "set-anchor")?;
+            let insert_anchor: Option<insert_cell::InsertCell> = dec_optional_json(&args, "insert-anchor")?;
+            let members: Vec<restore_shared_formula::SharedFormulaMember> = dec_json(arg("members")?)?;
+            if args.len() != 3 || set_anchor.is_some() == insert_anchor.is_some() || followers.is_empty() || members.is_empty() {
+                return Err("xlsx mutation: shared-formula restore requires one anchor and at least one follower".into());
+            }
+            if set_anchor.as_ref().is_some_and(|anchor| anchor.node.is_none()) || insert_anchor.as_ref().is_some_and(|anchor| anchor.node.is_none()) || followers.iter().any(|follower| follower.node.is_none()) {
+                return Err("xlsx mutation: shared-formula restore requires exact cell nodes".into());
+            }
+            Ok(XlsxMutation::RestoreSharedFormula(restore_shared_formula::RestoreSharedFormula { set_anchor, insert_anchor, followers, members }))
+
+        }
         other => Err(format!("xlsx mutation: unknown keyword {other:?}")),
+
     }
 }
 

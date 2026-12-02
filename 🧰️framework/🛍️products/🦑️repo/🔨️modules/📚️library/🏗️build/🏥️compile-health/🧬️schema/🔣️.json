@@ -1,0 +1,406 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:compile-health:v1",
+  "title": "The compile health record and section",
+  "definitions": {
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
+    "Revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "atMs",
+        "landings"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "landings": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "lane",
+        "title",
+        "atMs",
+        "exact"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lane": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exact": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Blame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fromMs",
+        "toMs",
+        "windowExact",
+        "candidates"
+      ],
+      "properties": {
+        "fromMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "toMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "windowExact": {
+          "type": "boolean"
+        },
+        "candidates": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/definitions/Candidate"
+          }
+        }
+      }
+    },
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "crate",
+        "family",
+        "workspace",
+        "status",
+        "sinceMs",
+        "sinceRevision"
+      ],
+      "properties": {
+        "crate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "broken",
+            "blocked"
+          ]
+        },
+        "firstError": {
+          "$ref": "#/definitions/Error"
+        },
+        "sinceMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sinceRevision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "blame": {
+          "$ref": "#/definitions/Blame"
+        }
+      }
+    },
+    "Job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "family",
+        "state",
+        "crates",
+        "seconds",
+        "code",
+        "atMs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "done",
+            "yielded",
+            "failed"
+          ]
+        },
+        "crates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "code": {
+          "type": "integer"
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Record": {
+      "description": "What one machine published about the compile health of a tree revision: the revision (the newest landing), the jobs it ran with their state, when each job was last covered, the counts and the broken or blocked crate checks with the landings that probably broke them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "origin",
+        "atMs",
+        "revision",
+        "startedAtMs",
+        "planned",
+        "jobs",
+        "covered",
+        "counts",
+        "rows"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revision": {
+          "$ref": "#/definitions/Revision"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "startedAtMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "planned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Job"
+          }
+        },
+        "covered": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "broken",
+            "blocked"
+          ],
+          "properties": {
+            "ok": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "broken": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "blocked": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Row"
+          }
+        }
+      }
+    },
+    "Section": {
+      "description": "The compile health of the fleet: the newest revision any machine checked, the jobs of that round over all machines, the counts and the broken or blocked crate checks with their probable cause.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "atMs",
+        "revision",
+        "origins",
+        "jobs",
+        "counts",
+        "complete",
+        "rows"
+      ],
+      "properties": {
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revision": {
+          "$ref": "#/definitions/Revision"
+        },
+        "origins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "origin",
+              "ageSeconds",
+              "revision",
+              "jobs"
+            ],
+            "properties": {
+              "origin": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ageSeconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "revision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "jobs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "jobs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "planned",
+            "done",
+            "yielded",
+            "failed"
+          ],
+          "properties": {
+            "planned": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "done": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "yielded": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "broken",
+            "blocked"
+          ],
+          "properties": {
+            "ok": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "broken": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "blocked": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Row"
+          }
+        }
+      }
+    }
+  }
+}

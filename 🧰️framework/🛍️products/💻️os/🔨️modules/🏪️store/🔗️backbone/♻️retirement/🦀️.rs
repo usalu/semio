@@ -61,7 +61,21 @@ impl ArtifactStoreBackboneRetirement {
     pub fn demands(&self) -> Result<RetirementDemand, ValueError> {
         if let Some(outbox)=self.outbox.as_ref(){return if outbox.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<crate::original_outbox::OriginalBackboneOutbox>>(),depth:1,..Default::default()})}else{outbox.close_demands(4096)}}
         if let Some(paged)=self.paged.as_ref(){return if paged.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<PagedRetirement>>(),depth:1,..Default::default()})}else{paged.next_demand(4096)}}
-        if let Some(BackboneMessage::Mutations{envelopes})=self.message.as_ref(){return Ok(RetirementDemand{copy_bytes:if envelopes.retained_bytes().terminal_is_empty(){size_of::<Option<BackboneMessage>>()}else{size_of::<crate::original_outbox::OriginalBackboneMessageBytes>()+size_of::<Option<PagedRetirement>>()},depth:1,..Default::default()})}
+        let paged_transfer = |envelopes: &crate::original_outbox::OriginalBackboneMessageBytes| -> RetirementDemand {
+            let copy_bytes = if envelopes.retained_bytes().terminal_is_empty() {
+                size_of::<Option<BackboneMessage>>()
+            } else {
+                size_of::<crate::original_outbox::OriginalBackboneMessageBytes>() + size_of::<Option<PagedRetirement>>()
+            };
+            RetirementDemand { copy_bytes, depth: 1, ..Default::default() }
+        };
+        match self.message.as_ref() {
+            Some(BackboneMessage::Mutations { envelopes }) => return Ok(paged_transfer(envelopes)),
+            Some(BackboneMessage::Member { envelopes, .. }) if !envelopes.retained_bytes().terminal_is_empty() => {
+                return Ok(paged_transfer(envelopes));
+            }
+            _ => {}
+        }
         let release_bytes = if let Some(bytes) = self.bytes.as_ref() { bytes.capacity() }
         else if let Some(message) = self.message.as_ref() { Self::message_release(message) }
         else if let Some(queue) = self.queue.as_ref() { if queue.is_empty() { queue.capacity() * size_of::<BackboneMessage>() } else { 0 } }
@@ -111,8 +125,9 @@ impl ErasedSnapshotRetirement for ArtifactStoreBackboneRetirement {
                     else { drop(self.message.take()); }
                 }
                 BackboneMessage::Member { owner, slot, child_id, envelopes } => {
-                    if envelopes.capacity() != 0 { *self.bytes = Some(std::mem::take(envelopes)); }
-                    else if let Some(bytes) = Self::transfer_string(owner).or_else(|| Self::transfer_string(slot)).or_else(|| Self::transfer_string(child_id)) { *self.bytes = Some(bytes); }
+                    if !envelopes.retained_bytes().terminal_is_empty() {
+                        *self.paged = Some(PagedRetirement::new(std::mem::take(envelopes)).map_err(|(error, _)| error)?);
+                    } else if let Some(bytes) = Self::transfer_string(owner).or_else(|| Self::transfer_string(slot)).or_else(|| Self::transfer_string(child_id)) { *self.bytes = Some(bytes); }
                     else { drop(self.message.take()); }
                 }
                 _ => { drop(self.message.take()); }

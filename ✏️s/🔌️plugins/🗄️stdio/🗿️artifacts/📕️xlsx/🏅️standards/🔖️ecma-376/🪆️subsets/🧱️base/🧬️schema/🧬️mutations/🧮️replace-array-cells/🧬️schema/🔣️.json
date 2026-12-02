@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/replace-array-cells/schema.json",
+  "title": "ReplaceArrayCells",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mutation", "worksheet", "firstRow", "firstCol", "lastRow", "lastCol", "cells"],
+  "properties": {
+    "mutation": { "const": "replaceArrayCells" },
+    "worksheet": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress" },
+    "firstRow": { "type": "integer", "minimum": 1, "maximum": 1048576 },
+    "lastRow": { "type": "integer", "minimum": 1, "maximum": 1048576 },
+    "firstCol": { "type": "integer", "minimum": 0, "maximum": 16383 },
+    "lastCol": { "type": "integer", "minimum": 0, "maximum": 16383 },
+    "cells": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["row", "column", "value"], "properties": { "row": { "type": "integer", "minimum": 1, "maximum": 1048576 }, "column": { "type": "integer", "minimum": 0, "maximum": 16383 }, "value": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue" } } } },
+    "restore": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode" }
+  }
+}

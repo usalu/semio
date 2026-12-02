@@ -19,8 +19,8 @@ pub fn render(document: &PdfSnapshot, locale: semio_ui_locale::Locale) -> semio_
 }
 
 /// 🖼️ Paints the document through the ephemeral local view (zoom and anchored page) with search highlights on top.
-pub fn render_windowed(document: &PdfSnapshot, selected: &[String], view: &page::ViewState, viewport: (f64, f64), highlights: Vec<page::OverlayLayer>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    page::render_view(document, selected, view, viewport, highlights, locale)
+pub fn render_windowed(document: &PdfSnapshot, selected: &[String], view: &page::ViewState, viewport: (f64, f64), highlights: Vec<page::OverlayLayer>, view_model: &semio_plugin::ViewModel, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    page::render_view_hosted(document, selected, view, viewport, highlights, view_model, locale)
 }
 
 

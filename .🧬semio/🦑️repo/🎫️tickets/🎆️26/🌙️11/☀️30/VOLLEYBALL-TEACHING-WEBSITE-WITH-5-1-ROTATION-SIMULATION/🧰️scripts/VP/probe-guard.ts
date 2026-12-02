@@ -1,0 +1,23 @@
+/** 🧪️ Probe: silhouette gate (IoU and Hausdorff of drawing against volume, per view) of the saved asset for variants of the default pose, to locate a disagreement. bun probe-guard.ts [scale] */
+import { featureOf } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🧊️volumes/🧱️rules/🟦️.ts";
+import { VIEWPOINTS, measureAsset } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
+import { loadHuman, clone } from "../../../../☀️22/STAFFAGE-HUMAN-COLLECTION-WAVE/🧰️scripts/HW-07/lib.ts";
+const scale = Number(process.argv[2] ?? 50), f = featureOf(scale);
+const base = (await loadHuman("volleyball-player")).asset;
+const show = (label: string, a: any, pose?: string) => { const m = measureAsset(a, scale, pose, undefined, f); console.log(label.padEnd(26), VIEWPOINTS.map((v) => `${v} ${m.views[v].iou.toFixed(3)} ${(m.views[v].hausdorffM * 1000).toFixed(2)}mm`).join(" | ")); };
+show("standing", base);
+import { drawFromBody } from "./figure.ts";
+import { validateAsset } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/📦️packages/🟦️typescript/🟦️.ts";
+const b2 = clone(base);
+console.log("drawn from body:", drawFromBody(b2));
+const issues = validateAsset(b2); console.log("issues", issues.length, issues.slice(0, 6).map((i: any) => `${i.code} ${i.path}: ${i.message.en}`.slice(0, 260)));
+const show2 = (label: string, pose?: string) => { const m = measureAsset(b2, scale, pose, undefined, f); console.log(label.padEnd(26), VIEWPOINTS.map((v) => `${v} ${m.views[v].iou.toFixed(3)} ${(m.views[v].hausdorffM * 1000).toFixed(2)}mm`).join(" | ")); };
+for (const id of ["standing", "ready-stance", "spike-contact", "pass-contact"]) show2(`body: ${id}`, id);
+const strip = (label: string, hit: (s: any) => boolean) => { const a = clone(b2); for (const rep of Object.values(a.representations) as any[]) for (const v of ["elevation", "front", "plan"]) rep.geometry[v] = rep.geometry[v].filter((s: any) => !hit(s)); const m = measureAsset(a, scale, "standing", undefined, f); console.log(label.padEnd(26), VIEWPOINTS.map((v) => `${v} ${m.views[v].iou.toFixed(3)} ${(m.views[v].hausdorffM * 1000).toFixed(2)}mm`).join(" | ")); };
+strip("- detail", (s) => s.role === "detail" && s.kind !== "body");
+strip("- texture", (s) => s.role === "texture");
+strip("- sole body", (s) => s.id.startsWith("sole-") && s.kind !== "body");
+strip("- non-body on head", (s) => s.kind !== "body" && /head|neck/.test(s.bone));
+strip("- non-body on arms", (s) => s.kind !== "body" && /arm|hand|fingers/.test(s.bone));
+strip("- non-body on legs", (s) => s.kind !== "body" && /thigh|shank|foot|toe/.test(s.bone));
+strip("- non-body on trunk", (s) => s.kind !== "body" && /pelvis|torso|chest/.test(s.bone));

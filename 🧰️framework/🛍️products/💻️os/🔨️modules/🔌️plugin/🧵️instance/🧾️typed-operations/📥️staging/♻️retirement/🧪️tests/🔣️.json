@@ -1,0 +1,1 @@
+{"cases":[{"lease":true,"items":0,"before":7,"after":8,"advance":true},{"lease":true,"items":0,"before":7,"after":7,"advance":false},{"lease":false,"items":0,"before":7,"after":8,"advance":false},{"lease":false,"items":1,"before":7,"after":7,"advance":true}]}

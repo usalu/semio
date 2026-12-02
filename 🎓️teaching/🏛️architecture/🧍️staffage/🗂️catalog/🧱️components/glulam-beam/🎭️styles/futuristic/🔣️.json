@@ -1,0 +1,265 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "glulam-beam",
+    "style": "futuristic",
+    "provenance": {"author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-30", "notes": {"en": "Long laminated beam with a luminous bond line", "de": "Langer Leimbinder mit leuchtender Klebefuge"}},
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {"minDenominator": 20, "maxDenominator": 75},
+        "geometry": {
+          "elevation": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0118, -0.1426], [0.0269, -0.1577], [7.9731, -0.1577], [7.9882, -0.1426], [7.9882, 0.1266], [7.9731, 0.1417], [0.0269, 0.1417], [0.0118, 0.1266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 30.576, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, -0.184], [0.021, -0.205], [7.979, -0.205], [8.0, -0.184], [8.0, 0.168], [7.979, 0.189], [0.021, 0.189], [0.0, 0.168]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 29.424, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0118, -0.1426], [0.0269, -0.1577], [7.9731, -0.1577], [7.9882, -0.1426], [7.9882, 0.1266], [7.9731, 0.1417], [0.0269, 0.1417], [0.0118, 0.1266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.009, 0.2103], [0.0205, 0.1988], [7.9795, 0.1988], [7.991, 0.2103], [7.991, 0.2747], [7.9795, 0.2862], [0.0205, 0.2862], [0.009, 0.2747]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 30.528, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.201], [0.016, 0.185], [7.984, 0.185], [8.0, 0.201], [8.0, 0.284], [7.984, 0.3], [0.016, 0.3], [0.0, 0.284]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 29.472, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.009, 0.2103], [0.0205, 0.1988], [7.9795, 0.1988], [7.991, 0.2103], [7.991, 0.2747], [7.9795, 0.2862], [0.0205, 0.2862], [0.009, 0.2747]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 30.81, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ],
+          "front": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 109.882, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0118, -0.1426], [0.0269, -0.1577], [7.9731, -0.1577], [7.9882, -0.1426], [7.9882, 0.1266], [7.9731, 0.1417], [0.0269, 0.1417], [0.0118, 0.1266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, -0.184], [0.021, -0.205], [7.979, -0.205], [8.0, -0.184], [8.0, 0.168], [7.979, 0.189], [0.021, 0.189], [0.0, 0.168]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 109.882, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0118, -0.1426], [0.0269, -0.1577], [7.9731, -0.1577], [7.9882, -0.1426], [7.9882, 0.1266], [7.9731, 0.1417], [0.0269, 0.1417], [0.0118, 0.1266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 109.91, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.009, 0.2103], [0.0205, 0.1988], [7.9795, 0.1988], [7.991, 0.2103], [7.991, 0.2747], [7.9795, 0.2862], [0.0205, 0.2862], [0.009, 0.2747]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.201], [0.016, 0.185], [7.984, 0.185], [8.0, 0.201], [8.0, 0.284], [7.984, 0.3], [0.016, 0.3], [0.0, 0.284]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 109.91, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.009, 0.2103], [0.0205, 0.1988], [7.9795, 0.1988], [7.991, 0.2103], [7.991, 0.2747], [7.9795, 0.2862], [0.0205, 0.2862], [0.009, 0.2747]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 108.0, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ],
+          "plan": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 31.26, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 34.617, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0118, -0.1426], [0.0269, -0.1577], [7.9731, -0.1577], [7.9882, -0.1426], [7.9882, 0.1266], [7.9731, 0.1417], [0.0269, 0.1417], [0.0118, 0.1266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 35.09, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, -0.184], [0.021, -0.205], [7.979, -0.205], [8.0, -0.184], [8.0, 0.168], [7.979, 0.189], [0.021, 0.189], [0.0, 0.168]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 34.617, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0118, -0.1426], [0.0269, -0.1577], [7.9731, -0.1577], [7.9882, -0.1426], [7.9882, 0.1266], [7.9731, 0.1417], [0.0269, 0.1417], [0.0118, 0.1266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 36.062, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.009, 0.2103], [0.0205, 0.1988], [7.9795, 0.1988], [7.991, 0.2103], [7.991, 0.2747], [7.9795, 0.2862], [0.0205, 0.2862], [0.009, 0.2747]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 36.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.201], [0.016, 0.185], [7.984, 0.185], [8.0, 0.201], [8.0, 0.284], [7.984, 0.3], [0.016, 0.3], [0.0, 0.284]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 36.062, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.009, 0.2103], [0.0205, 0.1988], [7.9795, 0.1988], [7.991, 0.2103], [7.991, 0.2747], [7.9795, 0.2862], [0.0205, 0.2862], [0.009, 0.2747]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 32.94, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Long laminated beam with a luminous bond line", "de": "Langer Leimbinder mit leuchtender Klebefuge"},
+          "proportions": {"en": "A shallow timber section spans eight metres", "de": "Flacher Holzquerschnitt über acht Meter"},
+          "simplified": {"en": "Three lamination bands", "de": "Drei Lamellenbänder"},
+          "omitted": {"en": "Bolt heads", "de": "Schraubenköpfe"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0157, -0.1376], [0.0358, -0.1577], [7.9642, -0.1577], [7.9843, -0.1376], [7.9843, 0.1216], [7.9642, 0.1417], [0.0358, 0.1417], [0.0157, 0.1216]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 30.576, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, -0.177], [0.028, -0.205], [7.972, -0.205], [8.0, -0.177], [8.0, 0.161], [7.972, 0.189], [0.028, 0.189], [0.0, 0.161]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 29.424, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0157, -0.1376], [0.0358, -0.1577], [7.9642, -0.1577], [7.9843, -0.1376], [7.9843, 0.1216], [7.9642, 0.1417], [0.0358, 0.1417], [0.0157, 0.1216]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0123, 0.2146], [0.0282, 0.1988], [7.9718, 0.1988], [7.9877, 0.2146], [7.9877, 0.2704], [7.9718, 0.2862], [0.0282, 0.2862], [0.0123, 0.2704]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 30.528, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.207], [0.022, 0.185], [7.978, 0.185], [8.0, 0.207], [8.0, 0.278], [7.978, 0.3], [0.022, 0.3], [0.0, 0.278]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 29.472, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0123, 0.2146], [0.0282, 0.1988], [7.9718, 0.1988], [7.9877, 0.2146], [7.9877, 0.2704], [7.9718, 0.2862], [0.0282, 0.2862], [0.0123, 0.2704]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 30.81, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ],
+          "front": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 109.843, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0157, -0.1376], [0.0358, -0.1577], [7.9642, -0.1577], [7.9843, -0.1376], [7.9843, 0.1216], [7.9642, 0.1417], [0.0358, 0.1417], [0.0157, 0.1216]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, -0.177], [0.028, -0.205], [7.972, -0.205], [8.0, -0.177], [8.0, 0.161], [7.972, 0.189], [0.028, 0.189], [0.0, 0.161]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 109.843, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0157, -0.1376], [0.0358, -0.1577], [7.9642, -0.1577], [7.9843, -0.1376], [7.9843, 0.1216], [7.9642, 0.1417], [0.0358, 0.1417], [0.0157, 0.1216]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 109.877, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0123, 0.2146], [0.0282, 0.1988], [7.9718, 0.1988], [7.9877, 0.2146], [7.9877, 0.2704], [7.9718, 0.2862], [0.0282, 0.2862], [0.0123, 0.2704]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.207], [0.022, 0.185], [7.978, 0.185], [8.0, 0.207], [8.0, 0.278], [7.978, 0.3], [0.022, 0.3], [0.0, 0.278]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 109.877, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0123, 0.2146], [0.0282, 0.1988], [7.9718, 0.1988], [7.9877, 0.2146], [7.9877, 0.2704], [7.9718, 0.2862], [0.0282, 0.2862], [0.0123, 0.2704]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 108.0, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ],
+          "plan": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 31.26, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 34.617, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0157, -0.1376], [0.0358, -0.1577], [7.9642, -0.1577], [7.9843, -0.1376], [7.9843, 0.1216], [7.9642, 0.1417], [0.0358, 0.1417], [0.0157, 0.1216]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 35.09, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, -0.177], [0.028, -0.205], [7.972, -0.205], [8.0, -0.177], [8.0, 0.161], [7.972, 0.189], [0.028, 0.189], [0.0, 0.161]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 34.617, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0157, -0.1376], [0.0358, -0.1577], [7.9642, -0.1577], [7.9843, -0.1376], [7.9843, 0.1216], [7.9642, 0.1417], [0.0358, 0.1417], [0.0157, 0.1216]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 36.062, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0123, 0.2146], [0.0282, 0.1988], [7.9718, 0.1988], [7.9877, 0.2146], [7.9877, 0.2704], [7.9718, 0.2862], [0.0282, 0.2862], [0.0123, 0.2704]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 36.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.207], [0.022, 0.185], [7.978, 0.185], [8.0, 0.207], [8.0, 0.278], [7.978, 0.3], [0.022, 0.3], [0.0, 0.278]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 36.062, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0123, 0.2146], [0.0282, 0.1988], [7.9718, 0.1988], [7.9877, 0.2146], [7.9877, 0.2704], [7.9718, 0.2862], [0.0282, 0.2862], [0.0123, 0.2704]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 32.94, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Long laminated beam with a luminous bond line", "de": "Langer Leimbinder mit leuchtender Klebefuge"},
+          "proportions": {"en": "A shallow timber section spans eight metres", "de": "Flacher Holzquerschnitt über acht Meter"},
+          "simplified": {"en": "Inset soffit plane", "de": "Eingesetzter Untergurt"},
+          "omitted": {"en": "Wood pores", "de": "Holzporen"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0196, -0.1325], [0.0448, -0.1577], [7.9552, -0.1577], [7.9804, -0.1325], [7.9804, 0.1165], [7.9552, 0.1417], [0.0448, 0.1417], [0.0196, 0.1165]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 30.576, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, -0.17], [0.035, -0.205], [7.965, -0.205], [8.0, -0.17], [8.0, 0.154], [7.965, 0.189], [0.035, 0.189], [0.0, 0.154]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 29.424, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0196, -0.1325], [0.0448, -0.1577], [7.9552, -0.1577], [7.9804, -0.1325], [7.9804, 0.1165], [7.9552, 0.1417], [0.0448, 0.1417], [0.0196, 0.1165]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0157, 0.219], [0.0358, 0.1988], [7.9642, 0.1988], [7.9843, 0.219], [7.9843, 0.266], [7.9642, 0.2862], [0.0358, 0.2862], [0.0157, 0.266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 30.528, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.213], [0.028, 0.185], [7.972, 0.185], [8.0, 0.213], [8.0, 0.272], [7.972, 0.3], [0.028, 0.3], [0.0, 0.272]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 29.472, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0157, 0.219], [0.0358, 0.1988], [7.9642, 0.1988], [7.9843, 0.219], [7.9843, 0.266], [7.9642, 0.2862], [0.0358, 0.2862], [0.0157, 0.266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 30.81, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ],
+          "front": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 109.804, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0196, -0.1325], [0.0448, -0.1577], [7.9552, -0.1577], [7.9804, -0.1325], [7.9804, 0.1165], [7.9552, 0.1417], [0.0448, 0.1417], [0.0196, 0.1165]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, -0.17], [0.035, -0.205], [7.965, -0.205], [8.0, -0.17], [8.0, 0.154], [7.965, 0.189], [0.035, 0.189], [0.0, 0.154]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 109.804, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0196, -0.1325], [0.0448, -0.1577], [7.9552, -0.1577], [7.9804, -0.1325], [7.9804, 0.1165], [7.9552, 0.1417], [0.0448, 0.1417], [0.0196, 0.1165]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 109.843, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0157, 0.219], [0.0358, 0.1988], [7.9642, 0.1988], [7.9843, 0.219], [7.9843, 0.266], [7.9642, 0.2862], [0.0358, 0.2862], [0.0157, 0.266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.213], [0.028, 0.185], [7.972, 0.185], [8.0, 0.213], [8.0, 0.272], [7.972, 0.3], [0.028, 0.3], [0.0, 0.272]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 109.843, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0157, 0.219], [0.0358, 0.1988], [7.9642, 0.1988], [7.9843, 0.219], [7.9843, 0.266], [7.9642, 0.2862], [0.0358, 0.2862], [0.0157, 0.266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 108.0, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ],
+          "plan": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 31.26, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 34.617, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0196, -0.1325], [0.0448, -0.1577], [7.9552, -0.1577], [7.9804, -0.1325], [7.9804, 0.1165], [7.9552, 0.1417], [0.0448, 0.1417], [0.0196, 0.1165]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 35.09, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, -0.17], [0.035, -0.205], [7.965, -0.205], [8.0, -0.17], [8.0, 0.154], [7.965, 0.189], [0.035, 0.189], [0.0, 0.154]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 34.617, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0196, -0.1325], [0.0448, -0.1577], [7.9552, -0.1577], [7.9804, -0.1325], [7.9804, 0.1165], [7.9552, 0.1417], [0.0448, 0.1417], [0.0196, 0.1165]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 36.062, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0157, 0.219], [0.0358, 0.1988], [7.9642, 0.1988], [7.9843, 0.219], [7.9843, 0.266], [7.9642, 0.2862], [0.0358, 0.2862], [0.0157, 0.266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 36.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.213], [0.028, 0.185], [7.972, 0.185], [8.0, 0.213], [8.0, 0.272], [7.972, 0.3], [0.028, 0.3], [0.0, 0.272]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 36.062, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0157, 0.219], [0.0358, 0.1988], [7.9642, 0.1988], [7.9843, 0.219], [7.9843, 0.266], [7.9642, 0.2862], [0.0358, 0.2862], [0.0157, 0.266]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 32.94, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Long laminated beam with a luminous bond line", "de": "Langer Leimbinder mit leuchtender Klebefuge"},
+          "proportions": {"en": "A shallow timber section spans eight metres", "de": "Flacher Holzquerschnitt über acht Meter"},
+          "simplified": {"en": "Wider edge facets", "de": "Breitere Kantenfasen"},
+          "omitted": {"en": "Glue residue", "de": "Leimreste"}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0235, -0.1275], [0.0538, -0.1577], [7.9462, -0.1577], [7.9765, -0.1275], [7.9765, 0.1115], [7.9462, 0.1417], [0.0538, 0.1417], [0.0235, 0.1115]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 30.576, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0, -0.163], [0.042, -0.205], [7.958, -0.205], [8.0, -0.163], [8.0, 0.147], [7.958, 0.189], [0.042, 0.189], [0.0, 0.147]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 29.424, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0235, -0.1275], [0.0538, -0.1577], [7.9462, -0.1577], [7.9765, -0.1275], [7.9765, 0.1115], [7.9462, 0.1417], [0.0538, 0.1417], [0.0235, 0.1115]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 30.8, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0196, 0.224], [0.0448, 0.1988], [7.9552, 0.1988], [7.9804, 0.224], [7.9804, 0.261], [7.9552, 0.2862], [0.0448, 0.2862], [0.0196, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 30.528, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.22], [0.035, 0.185], [7.965, 0.185], [8.0, 0.22], [8.0, 0.265], [7.965, 0.3], [0.035, 0.3], [0.0, 0.265]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 29.472, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0196, 0.224], [0.0448, 0.1988], [7.9552, 0.1988], [7.9804, 0.224], [7.9804, 0.261], [7.9552, 0.2862], [0.0448, 0.2862], [0.0196, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 30.81, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.08, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ],
+          "front": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 109.765, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0235, -0.1275], [0.0538, -0.1577], [7.9462, -0.1577], [7.9765, -0.1275], [7.9765, 0.1115], [7.9462, 0.1417], [0.0538, 0.1417], [0.0235, 0.1115]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0, -0.163], [0.042, -0.205], [7.958, -0.205], [8.0, -0.163], [8.0, 0.147], [7.958, 0.189], [0.042, 0.189], [0.0, 0.147]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 109.765, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0235, -0.1275], [0.0538, -0.1577], [7.9462, -0.1577], [7.9765, -0.1275], [7.9765, 0.1115], [7.9462, 0.1417], [0.0538, 0.1417], [0.0235, 0.1115]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 109.804, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0196, 0.224], [0.0448, 0.1988], [7.9552, 0.1988], [7.9804, 0.224], [7.9804, 0.261], [7.9552, 0.2862], [0.0448, 0.2862], [0.0196, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 110.0, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.22], [0.035, 0.185], [7.965, 0.185], [8.0, 0.22], [8.0, 0.265], [7.965, 0.3], [0.035, 0.3], [0.0, 0.265]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 109.804, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0196, 0.224], [0.0448, 0.1988], [7.9552, 0.1988], [7.9804, 0.224], [7.9804, 0.261], [7.9552, 0.2862], [0.0448, 0.2862], [0.0196, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 108.0, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.08, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ],
+          "plan": [
+            {"id": "soffit", "bone": "beam", "role": "body", "z": 31.26, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "centre-rear", "bone": "beam", "role": "body", "z": 34.617, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0235, -0.1275], [0.0538, -0.1577], [7.9462, -0.1577], [7.9765, -0.1275], [7.9765, 0.1115], [7.9462, 0.1417], [0.0538, 0.1417], [0.0235, 0.1115]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0576}},
+            {"id": "centre", "bone": "beam", "role": "body", "z": 35.09, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0, -0.163], [0.042, -0.205], [7.958, -0.205], [8.0, -0.163], [8.0, 0.147], [7.958, 0.189], [0.042, 0.189], [0.0, 0.147]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0576, "z1": 0.0576}},
+            {"id": "centre-face", "bone": "beam", "role": "body", "z": 34.617, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0235, -0.1275], [0.0538, -0.1577], [7.9462, -0.1577], [7.9765, -0.1275], [7.9765, 0.1115], [7.9462, 0.1417], [0.0538, 0.1417], [0.0235, 0.1115]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0576, "z1": 0.08}},
+            {"id": "cap-rear", "bone": "beam", "role": "body", "z": 36.062, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0196, 0.224], [0.0448, 0.1988], [7.9552, 0.1988], [7.9804, 0.224], [7.9804, 0.261], [7.9552, 0.2862], [0.0448, 0.2862], [0.0196, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": -0.0528}},
+            {"id": "cap", "bone": "beam", "role": "body", "z": 36.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.22], [0.035, 0.185], [7.965, 0.185], [8.0, 0.22], [8.0, 0.265], [7.965, 0.3], [0.035, 0.3], [0.0, 0.265]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0528, "z1": 0.0528}},
+            {"id": "cap-face", "bone": "beam", "role": "body", "z": 36.062, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0196, 0.224], [0.0448, 0.1988], [7.9552, 0.1988], [7.9804, 0.224], [7.9804, 0.261], [7.9552, 0.2862], [0.0448, 0.2862], [0.0196, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0528, "z1": 0.08}},
+            {"id": "bond-line", "bone": "beam", "role": "body", "z": 32.94, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.08, "kind": "poly", "points": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.081, "z1": -0.076}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Long laminated beam with a luminous bond line", "de": "Langer Leimbinder mit leuchtender Klebefuge"},
+          "proportions": {"en": "A shallow timber section spans eight metres", "de": "Flacher Holzquerschnitt über acht Meter"},
+          "simplified": {"en": "Heavy cap plane", "de": "Kräftige Deckfläche"},
+          "omitted": {"en": "End checks", "de": "Stirnrisse"}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id": "soffit", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "xy", "profile": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "from": -0.08, "to": 0.08},
+          {"id": "centre-rear", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0118, -0.1426], [0.0269, -0.1577], [7.9731, -0.1577], [7.9882, -0.1426], [7.9882, 0.1266], [7.9731, 0.1417], [0.0269, 0.1417], [0.0118, 0.1266]], "from": -0.08, "to": -0.0576},
+          {"id": "centre", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0, -0.184], [0.021, -0.205], [7.979, -0.205], [8.0, -0.184], [8.0, 0.168], [7.979, 0.189], [0.021, 0.189], [0.0, 0.168]], "from": -0.0576, "to": 0.0576},
+          {"id": "centre-face", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0118, -0.1426], [0.0269, -0.1577], [7.9731, -0.1577], [7.9882, -0.1426], [7.9882, 0.1266], [7.9731, 0.1417], [0.0269, 0.1417], [0.0118, 0.1266]], "from": 0.0576, "to": 0.08},
+          {"id": "cap-rear", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.009, 0.2103], [0.0205, 0.1988], [7.9795, 0.1988], [7.991, 0.2103], [7.991, 0.2747], [7.9795, 0.2862], [0.0205, 0.2862], [0.009, 0.2747]], "from": -0.08, "to": -0.0528},
+          {"id": "cap", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0, 0.201], [0.016, 0.185], [7.984, 0.185], [8.0, 0.201], [8.0, 0.284], [7.984, 0.3], [0.016, 0.3], [0.0, 0.284]], "from": -0.0528, "to": 0.0528},
+          {"id": "cap-face", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.009, 0.2103], [0.0205, 0.1988], [7.9795, 0.1988], [7.991, 0.2103], [7.991, 0.2747], [7.9795, 0.2862], [0.0205, 0.2862], [0.009, 0.2747]], "from": 0.0528, "to": 0.08},
+          {"id": "bond-line", "bone": "beam", "material": "steel", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "xy", "profile": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "from": -0.081, "to": -0.076}
+        ],
+        "decisions": {
+          "essence": {"en": "Long laminated beam with a luminous bond line", "de": "Langer Leimbinder mit leuchtender Klebefuge"},
+          "proportions": {"en": "A shallow timber section spans eight metres", "de": "Flacher Holzquerschnitt über acht Meter"},
+          "simplified": {"en": "Three lamination bands", "de": "Drei Lamellenbänder"},
+          "omitted": {"en": "Bolt heads", "de": "Schraubenköpfe"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "soffit", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "xy", "profile": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "from": -0.08, "to": 0.08},
+          {"id": "centre-rear", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0157, -0.1376], [0.0358, -0.1577], [7.9642, -0.1577], [7.9843, -0.1376], [7.9843, 0.1216], [7.9642, 0.1417], [0.0358, 0.1417], [0.0157, 0.1216]], "from": -0.08, "to": -0.0576},
+          {"id": "centre", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0, -0.177], [0.028, -0.205], [7.972, -0.205], [8.0, -0.177], [8.0, 0.161], [7.972, 0.189], [0.028, 0.189], [0.0, 0.161]], "from": -0.0576, "to": 0.0576},
+          {"id": "centre-face", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0157, -0.1376], [0.0358, -0.1577], [7.9642, -0.1577], [7.9843, -0.1376], [7.9843, 0.1216], [7.9642, 0.1417], [0.0358, 0.1417], [0.0157, 0.1216]], "from": 0.0576, "to": 0.08},
+          {"id": "cap-rear", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0123, 0.2146], [0.0282, 0.1988], [7.9718, 0.1988], [7.9877, 0.2146], [7.9877, 0.2704], [7.9718, 0.2862], [0.0282, 0.2862], [0.0123, 0.2704]], "from": -0.08, "to": -0.0528},
+          {"id": "cap", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0, 0.207], [0.022, 0.185], [7.978, 0.185], [8.0, 0.207], [8.0, 0.278], [7.978, 0.3], [0.022, 0.3], [0.0, 0.278]], "from": -0.0528, "to": 0.0528},
+          {"id": "cap-face", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0123, 0.2146], [0.0282, 0.1988], [7.9718, 0.1988], [7.9877, 0.2146], [7.9877, 0.2704], [7.9718, 0.2862], [0.0282, 0.2862], [0.0123, 0.2704]], "from": 0.0528, "to": 0.08},
+          {"id": "bond-line", "bone": "beam", "material": "steel", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "xy", "profile": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "from": -0.081, "to": -0.076}
+        ],
+        "decisions": {
+          "essence": {"en": "Long laminated beam with a luminous bond line", "de": "Langer Leimbinder mit leuchtender Klebefuge"},
+          "proportions": {"en": "A shallow timber section spans eight metres", "de": "Flacher Holzquerschnitt über acht Meter"},
+          "simplified": {"en": "Inset soffit plane", "de": "Eingesetzter Untergurt"},
+          "omitted": {"en": "Wood pores", "de": "Holzporen"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "soffit", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "xy", "profile": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "from": -0.08, "to": 0.08},
+          {"id": "centre-rear", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0196, -0.1325], [0.0448, -0.1577], [7.9552, -0.1577], [7.9804, -0.1325], [7.9804, 0.1165], [7.9552, 0.1417], [0.0448, 0.1417], [0.0196, 0.1165]], "from": -0.08, "to": -0.0576},
+          {"id": "centre", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0, -0.17], [0.035, -0.205], [7.965, -0.205], [8.0, -0.17], [8.0, 0.154], [7.965, 0.189], [0.035, 0.189], [0.0, 0.154]], "from": -0.0576, "to": 0.0576},
+          {"id": "centre-face", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0196, -0.1325], [0.0448, -0.1577], [7.9552, -0.1577], [7.9804, -0.1325], [7.9804, 0.1165], [7.9552, 0.1417], [0.0448, 0.1417], [0.0196, 0.1165]], "from": 0.0576, "to": 0.08},
+          {"id": "cap-rear", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0157, 0.219], [0.0358, 0.1988], [7.9642, 0.1988], [7.9843, 0.219], [7.9843, 0.266], [7.9642, 0.2862], [0.0358, 0.2862], [0.0157, 0.266]], "from": -0.08, "to": -0.0528},
+          {"id": "cap", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0, 0.213], [0.028, 0.185], [7.972, 0.185], [8.0, 0.213], [8.0, 0.272], [7.972, 0.3], [0.028, 0.3], [0.0, 0.272]], "from": -0.0528, "to": 0.0528},
+          {"id": "cap-face", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0157, 0.219], [0.0358, 0.1988], [7.9642, 0.1988], [7.9843, 0.219], [7.9843, 0.266], [7.9642, 0.2862], [0.0358, 0.2862], [0.0157, 0.266]], "from": 0.0528, "to": 0.08},
+          {"id": "bond-line", "bone": "beam", "material": "steel", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "xy", "profile": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "from": -0.081, "to": -0.076}
+        ],
+        "decisions": {
+          "essence": {"en": "Long laminated beam with a luminous bond line", "de": "Langer Leimbinder mit leuchtender Klebefuge"},
+          "proportions": {"en": "A shallow timber section spans eight metres", "de": "Flacher Holzquerschnitt über acht Meter"},
+          "simplified": {"en": "Wider edge facets", "de": "Breitere Kantenfasen"},
+          "omitted": {"en": "Glue residue", "de": "Leimreste"}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "soffit", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "xy", "profile": [[0.0, -0.299], [0.07, -0.32], [7.93, -0.32], [8.0, -0.294], [8.0, -0.194], [0.0, -0.194]], "from": -0.08, "to": 0.08},
+          {"id": "centre-rear", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0235, -0.1275], [0.0538, -0.1577], [7.9462, -0.1577], [7.9765, -0.1275], [7.9765, 0.1115], [7.9462, 0.1417], [0.0538, 0.1417], [0.0235, 0.1115]], "from": -0.08, "to": -0.0576},
+          {"id": "centre", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0, -0.163], [0.042, -0.205], [7.958, -0.205], [8.0, -0.163], [8.0, 0.147], [7.958, 0.189], [0.042, 0.189], [0.0, 0.147]], "from": -0.0576, "to": 0.0576},
+          {"id": "centre-face", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "xy", "profile": [[0.0235, -0.1275], [0.0538, -0.1577], [7.9462, -0.1577], [7.9765, -0.1275], [7.9765, 0.1115], [7.9462, 0.1417], [0.0538, 0.1417], [0.0235, 0.1115]], "from": 0.0576, "to": 0.08},
+          {"id": "cap-rear", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0196, 0.224], [0.0448, 0.1988], [7.9552, 0.1988], [7.9804, 0.224], [7.9804, 0.261], [7.9552, 0.2862], [0.0448, 0.2862], [0.0196, 0.261]], "from": -0.08, "to": -0.0528},
+          {"id": "cap", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0, 0.22], [0.035, 0.185], [7.965, 0.185], [8.0, 0.22], [8.0, 0.265], [7.965, 0.3], [0.035, 0.3], [0.0, 0.265]], "from": -0.0528, "to": 0.0528},
+          {"id": "cap-face", "bone": "beam", "material": "glulam", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "xy", "profile": [[0.0196, 0.224], [0.0448, 0.1988], [7.9552, 0.1988], [7.9804, 0.224], [7.9804, 0.261], [7.9552, 0.2862], [0.0448, 0.2862], [0.0196, 0.261]], "from": 0.0528, "to": 0.08},
+          {"id": "bond-line", "bone": "beam", "material": "steel", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "xy", "profile": [[0.21, -0.039], [7.74, -0.039], [7.8, -0.026], [0.27, -0.026]], "from": -0.081, "to": -0.076}
+        ],
+        "decisions": {
+          "essence": {"en": "Long laminated beam with a luminous bond line", "de": "Langer Leimbinder mit leuchtender Klebefuge"},
+          "proportions": {"en": "A shallow timber section spans eight metres", "de": "Flacher Holzquerschnitt über acht Meter"},
+          "simplified": {"en": "Heavy cap plane", "de": "Kräftige Deckfläche"},
+          "omitted": {"en": "End checks", "de": "Stirnrisse"}
+        }
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@ use semio_hub_auth::{AuthErrorCodeV1, AuthErrorV1};
 use serde::Deserialize;
 use axum::Json;
 use semio_hub_auth::rate_limit::RateLimitDecisionV1;
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::http::StatusCode;
 
 //#region 🔖️Directory

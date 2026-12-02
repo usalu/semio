@@ -1,6 +1,7 @@
 import {mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
 import {mkdir,rename,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 
 /** 📇️ What one sidecar process says about its code: the digest of the closure it started with (`running`), the digest of the same closure on disk now (`disk`) and since when they differ. */
@@ -76,7 +77,7 @@ export function createSidecarCodeMirrorV1(input:Readonly<{root:string;store:stri
   for(const role of input.roles)rows[role]=readSidecarCodeRecordV1(input.root,role);
   const at=now(),table=sidecarCodeMirrorOfV1({origin:input.origin,rows,now:at}),key=JSON.stringify(Object.entries(table.roles).map(([role,row])=>[role,row.pid,row.running,row.disk,row.current]));
   last=table;
-  if(key===lastKey&&at-lastWrite<STORE_REWRITE_MILLISECONDS)return table;
+  if(key===lastKey&&at-lastWrite<STORE_REWRITE_MILLISECONDS||!storeGateV1.open(input.store))return table;
   if(input.asynchronous===true){
    if(writing)return table;
    writing=true;lastKey=key;lastWrite=at;

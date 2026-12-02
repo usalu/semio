@@ -389,7 +389,7 @@ pub mod support {
         ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native)
     }
 
-    pub fn ctx(selected: &[&str]) -> BimDispatchCtx {
+    pub fn ctx<'a>(selected: &[&str]) -> BimDispatchCtx<'a> {
         BimDispatchCtx { selected: selected.iter().map(|id| id.to_string()).collect(), utility: semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY.into(), ..BimDispatchCtx::default() }
     }
 

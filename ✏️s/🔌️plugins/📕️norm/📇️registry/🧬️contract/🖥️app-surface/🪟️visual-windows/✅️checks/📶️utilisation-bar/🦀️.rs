@@ -19,10 +19,16 @@ pub enum UtilisationBand {
 impl UtilisationBand {
     /// 🎚️ Band of a check: the kernel status decides, a utilisation above 1 always reads as over.
     pub fn of(status: CheckStatus, utilization: f64) -> Self {
+        if status != CheckStatus::NotApplicable && utilization > 1.0 {
+            return Self::Over;
+        }
+        Self::from_status(status)
+    }
+
+    pub(super) fn from_status(status: CheckStatus) -> Self {
         match status {
             CheckStatus::NotApplicable => Self::NotApplicable,
             CheckStatus::Fail => Self::Over,
-            _ if utilization > 1.0 => Self::Over,
             CheckStatus::UnverifiedBasis => Self::Unverified,
             CheckStatus::Warning => Self::Warning,
             CheckStatus::Pass | CheckStatus::Info => Self::Within,

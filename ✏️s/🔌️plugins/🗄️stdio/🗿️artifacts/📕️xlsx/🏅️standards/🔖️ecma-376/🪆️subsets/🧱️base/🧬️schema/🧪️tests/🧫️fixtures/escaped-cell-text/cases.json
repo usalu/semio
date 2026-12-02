@@ -1,0 +1,28 @@
+{
+  "profiles": ["strict", "transitional"],
+  "cases": [
+    {
+      "id": "literal-escape-in-inline-string",
+      "address": "A1",
+      "storage": "inline",
+      "xml": "_x005F_x0041_",
+      "fragmentedXml": "<![CDATA[_x005F_]]>x0041_",
+      "value": "_x0041_"
+    },
+    {
+      "id": "carriage-return-in-shared-string",
+      "address": "E1",
+      "storage": "shared",
+      "xml": "First_x000D_Second",
+      "fragmentedXml": "First<![CDATA[_x000D_]]>Second",
+      "value": "First\rSecond",
+      "editWithCdataEnd": "keep]]>end"
+    }
+  ],
+  "escapeBoundary": {
+    "id": "literal-prefix-before-carriage-return",
+    "address": "F1",
+    "xml": "_x005F_x0041_x000D_",
+    "value": "_x0041\r"
+  }
+}

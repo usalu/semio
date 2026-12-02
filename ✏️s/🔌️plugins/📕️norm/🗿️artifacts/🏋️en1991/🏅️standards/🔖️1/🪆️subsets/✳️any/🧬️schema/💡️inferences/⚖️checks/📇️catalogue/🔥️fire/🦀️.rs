@@ -156,7 +156,7 @@ fn e12_04(c: &Case) -> R {
 }
 
 fn e12_05(c: &Case) -> R {
-    let d = match c.opt("fire_area") { Some(a) if a > 0.0 => (4.0 * a / std::f64::consts::PI).sqrt(), _ => c.pos("d")? };
+    let d = match (c.opt("d").filter(|d| *d > 0.0), c.opt("fire_area")) { (Some(d), _) => d, (None, Some(a)) if a > 0.0 => (4.0 * a / std::f64::consts::PI).sqrt(), _ => c.pos("d")? };
     let (q, z) = (c.pos("q_w")?, c.pos("z")?);
     let (lf, z0, th) = part_1_2::local_fire(d, q, z);
     if z <= z0 { return Err("height z must lie above the virtual origin".into()); }

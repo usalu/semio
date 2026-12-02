@@ -48,7 +48,7 @@ async function tornV1(store:GenerationStoreV1,dir:string):Promise<string[]>{
   const index=await store.readIndex(manifest.factIndex);if(!index){problems.push("index of "+manifest.generation);continue;}
   const indexed=index.owners.filter(name=>!isPseudoOwnerV1(name)).sort(),named=Object.keys(manifest.owners).sort();
   if(canonicalJsonV1(indexed)!==canonicalJsonV1(named))problems.push("owners of generation "+manifest.generation);
-  for(const[name,row]of Object.entries(manifest.owners)){if(row.edgesEnv!==manifest.env)problems.push("environment of "+name);const fragment=await store.readFragment(row);if(!fragment)problems.push("fragment of "+name+" in "+manifest.generation);}
+  for(const[name,row]of Object.entries(manifest.owners)){if(typeof row.edgesReads!=="string")problems.push("stamp of "+name);const fragment=await store.readFragment(row);if(!fragment)problems.push("fragment of "+name+" in "+manifest.generation);}
   await store.readGlobal(manifest).catch(()=>problems.push("global of "+manifest.generation));
  }
  return problems;

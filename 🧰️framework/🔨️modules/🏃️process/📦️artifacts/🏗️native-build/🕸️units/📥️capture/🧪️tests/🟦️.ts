@@ -3,10 +3,12 @@ import Ajv from "ajv";
 import {Command} from "commander";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
-import {cargoPlanningOutputBytesV1,captureCargoCompilationGraphV1,projectCargoCompilerPlanningArgumentsV1,type CargoCompilerPlanningPortV1} from "../🟦️.ts";
+import {cargoPlanningOutputBytesV1,captureCargoCompilationGraphV1,projectCargoCompilerPlanningArgumentsV1,cargoOwnedLockStaleEditV1,type CargoCompilerPlanningPortV1} from "../🟦️.ts";
 import {registerCargoLockEnsurerV1} from "../../../../../🦀️cargo-workspace/🟦️.ts";
 import schema from "../🧬️schema/📋️projection.json" with {type:"json"};
 import policy from "../🔣️policy.json" with {type:"json"};
+import {concurrentEditOfV1,retryOnConcurrentEditV1} from "../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {cargoLockStaleFailureV1} from "../../../../../🦀️cargo-workspace/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 test("Cargo run compiler projection preserves exact selectors and excludes runtime arguments",()=>{
  expect(new Ajv({strict:true}).validate(schema,policy)).toBe(true);
@@ -45,4 +47,13 @@ test("Cargo test and release build planning capture the whole resolved workspace
   expect(source,path).toContain("maximumOutputBytes:cargoPlanningOutputBytesV1");
   expect(source,path).not.toContain("maximumOutputBytes:16777216");
  }
+});
+
+test("A stale private resolver lock is a concurrent edit that the build retry settles again from a fresh snapshot",async()=>{
+ const law=fixture.ownedLockStale,failure=new Error("cargo:planning-capture failed (101)\nerror: "+law.stale);
+ expect(cargoLockStaleFailureV1(failure)).toBe(true);expect(cargoLockStaleFailureV1(new Error(law.unrelated))).toBe(false);
+ const edit=cargoOwnedLockStaleEditV1(failure,law.source),facts=concurrentEditOfV1(edit,Number.POSITIVE_INFINITY);
+ expect(facts?.reason).toBe(law.expected.reason);expect(facts?.path).toBe(law.expected.path);
+ let attempts=0;const value=await retryOnConcurrentEditV1("build",async()=>{if(++attempts===1)throw cargoOwnedLockStaleEditV1(failure,law.source);return attempts;},{});
+ expect(value).toBe(2);
 });

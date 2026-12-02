@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "cases": [
+  {"platform": "darwin", "kind": "system", "marker": "present", "action": "silent"},
+  {"platform": "darwin", "kind": "system", "marker": "absent", "action": "provision"},
+  {"platform": "darwin", "kind": "system", "marker": "unsafe", "action": "provision"},
+  {"platform": "darwin", "kind": "volume", "marker": "present", "action": "silent"},
+  {"platform": "darwin", "kind": "volume", "marker": "absent", "action": "silence"},
+  {"platform": "darwin", "kind": "volume", "marker": "unsafe", "action": "silence"},
+  {"platform": "darwin", "kind": "unknown", "marker": "present", "action": "unknown"},
+  {"platform": "darwin", "kind": "unknown", "marker": "absent", "action": "unknown"},
+  {"platform": "darwin", "kind": "unknown", "marker": "unsafe", "action": "unknown"},
+  {"platform": "linux", "kind": "system", "marker": "present", "action": "not-applicable"},
+  {"platform": "linux", "kind": "system", "marker": "absent", "action": "not-applicable"},
+  {"platform": "linux", "kind": "system", "marker": "unsafe", "action": "not-applicable"},
+  {"platform": "linux", "kind": "volume", "marker": "present", "action": "not-applicable"},
+  {"platform": "linux", "kind": "volume", "marker": "absent", "action": "not-applicable"},
+  {"platform": "linux", "kind": "volume", "marker": "unsafe", "action": "not-applicable"},
+  {"platform": "linux", "kind": "unknown", "marker": "present", "action": "not-applicable"},
+  {"platform": "linux", "kind": "unknown", "marker": "absent", "action": "not-applicable"},
+  {"platform": "linux", "kind": "unknown", "marker": "unsafe", "action": "not-applicable"},
+  {"platform": "win32", "kind": "system", "marker": "present", "action": "not-applicable"},
+  {"platform": "win32", "kind": "system", "marker": "absent", "action": "not-applicable"},
+  {"platform": "win32", "kind": "system", "marker": "unsafe", "action": "not-applicable"},
+  {"platform": "win32", "kind": "volume", "marker": "present", "action": "not-applicable"},
+  {"platform": "win32", "kind": "volume", "marker": "absent", "action": "not-applicable"},
+  {"platform": "win32", "kind": "volume", "marker": "unsafe", "action": "not-applicable"},
+  {"platform": "win32", "kind": "unknown", "marker": "present", "action": "not-applicable"},
+  {"platform": "win32", "kind": "unknown", "marker": "absent", "action": "not-applicable"},
+  {"platform": "win32", "kind": "unknown", "marker": "unsafe", "action": "not-applicable"}
+ ]
+}

@@ -1,4 +1,9 @@
-export type SteeringPathsV1=Readonly<{directory:string;priority:string;pending:string}>;
+export type SteeringPathsV1=Readonly<{directory:string;priority:string;pending:string;width:string}>;
+export type WidthCodeV1="calm"|"headroom"|"swap-guard"|"swap-danger"|"foreground"|"heap-bound"|"host-short";
+export type WidthV1=Readonly<{atMs:number;workers:number;hold:boolean;code:WidthCodeV1}>;
+export function writeWidthV1(directory:string,width:Readonly<{workers:number;hold:boolean;code:WidthCodeV1}>,atMs?:number):void;
+export function clearWidthV1(directory:string):void;
+export function readWidthV1(environment?:Readonly<Record<string,string|undefined>>,now?:number):WidthV1|undefined;
 export type PriorityV1=Readonly<{atMs:number;projects:readonly string[]}>;
 export type PendingV1=Readonly<{version:1;generation:number;atMs:number;priorityAtMs:number;projects:readonly string[]}>;
 export function steeringPathsV1(environment?:Readonly<Record<string,string|undefined>>):SteeringPathsV1|undefined;

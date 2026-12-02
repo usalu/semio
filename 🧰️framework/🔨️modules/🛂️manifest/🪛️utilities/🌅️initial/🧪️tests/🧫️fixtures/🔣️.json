@@ -1,6 +1,15 @@
 {
   "cases": [
     {
+      "id": "process-workpiece-first-admission",
+      "windowId": "process-workpiece",
+      "utilityIds": ["select", "cut", "drill", "attach"],
+      "initialUtilityId": "select",
+      "activeUtilityByWindowId": {},
+      "activeToolId": null,
+      "expected": { "write": true, "utilityId": "select" }
+    },
+    {
       "id": "fresh-draw-does-not-infer-first-reference",
       "windowId": "drawing-canvas",
       "utilityIds": [

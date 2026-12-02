@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use directory::os_directory::DocumentScope;
 use semio_hub_inference_runtime_contract::{GisMapApprovalIngressAuthorityV1, InferenceRouteErrorV1};
 use axum::Json;
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use semio_hub_ledgers::socket_grants::SocketBindingGuardV1;
 use axum::http::StatusCode;
 

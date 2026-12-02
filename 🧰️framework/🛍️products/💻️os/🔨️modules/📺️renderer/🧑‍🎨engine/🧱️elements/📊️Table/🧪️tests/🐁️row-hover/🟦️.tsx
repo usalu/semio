@@ -31,7 +31,7 @@ describe("table row hover on a domain-bound table", () => {
   });
 
   it("publishes the hovered row on the pointer channel, follows the pointer and clears when it leaves", async () => {
-    const onAction = vi.fn(async () => undefined);
+    const onAction = vi.fn(async (_action: unknown) => undefined);
     const view = mount(onAction);
     enter(row(view, "beam-kvh-c24"));
     await waitFor(() => expect(hovers(onAction)).toEqual([fixture.expected.enterFirst]));
@@ -40,7 +40,10 @@ describe("table row hover on a domain-bound table", () => {
     await waitFor(() => expect(hovers(onAction).at(-1)).toEqual(fixture.expected.enterSecond));
     leave(row(view, "beam-steel-ipe200"));
     await waitFor(() => expect(hovers(onAction).at(-1)).toEqual(fixture.expected.leave));
-    expect(onAction.mock.calls.every(([action]) => action.args.windowId === "sourcing.pool.table" || action.args.windowId === fixture.windowId)).toBe(true);
+    expect(onAction.mock.calls.every(([action]) => {
+      const windowId = (action as { args: { windowId: unknown } }).args.windowId;
+      return windowId === "sourcing.pool.table" || windowId === fixture.windowId;
+    })).toBe(true);
   });
 
   it("publishes nothing for a table without a domain", async () => {

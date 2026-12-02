@@ -1,0 +1,22 @@
+{
+  "title": "Verify Every Feature End to End",
+  "emoji": "🧭️",
+  "status": "open",
+  "description": "Get absolutely every feature working end to end across repository products, platforms, modules, and plugins. Inventory supported workflows and evidence, fix failures, and use native verification when shared fleet infrastructure is unavailable.",
+  "goal": "RUNNING-FRAMEWORK",
+  "sessions": [
+    "c4253b07-4099-4d3a-a84f-0d1226facda1"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-02 00:20:22",
+      "author": "",
+      "system": "windows",
+      "client": "codex",
+      "checkpoint": "",
+      "prompt": "Get absolutely every feature working end to end across repository products, platforms, modules, and plugins. Inventory supported workflows and evidence, fix failures, and use native verification when shared fleet infrastructure is unavailable.",
+      "effort": "medium"
+    }
+  ]
+}

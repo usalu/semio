@@ -22,20 +22,44 @@ use semio_framework_value::ValueError;
 use semio_ui_contract::*;
 use semio_plugin_instance_docs::docs_maintenance_ladder::item;
 
+#[cfg(test)]
+mod tests{
+ use super::*;
+ #[test]
+ fn retirement_batch_continues_after_paid_lease_work_and_stops_on_idle(){
+  let law:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+  for row in law["cases"].as_array().unwrap(){let progress=RetainedCloneProgress{copied_items:row["items"].as_u64().unwrap()as usize,..Default::default()};assert_eq!(retirement_unit_advanced(progress,row["lease"].as_bool().unwrap(),u128::from(row["before"].as_u64().unwrap()),u128::from(row["after"].as_u64().unwrap())),row["advance"].as_bool().unwrap());}
+ }
+}
+
+fn retirement_unit_advanced(progress:RetainedCloneProgress,lease:bool,work_before:u128,work_after:u128)->bool{progress!=RetainedCloneProgress::default()||(lease&&work_after>work_before)}
+
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
     #[inline(never)]
     pub fn retire_typed_operation_unit(&mut self,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
-        if self.tools.tool_operations.get(operation_id).is_some_and(|owner|owner.lease_retirement_ready()){let body=cx.retained_grant().maximum_copy_bytes;let canonical=&self.tools.tool_cancellations;let owner=self.tools.tool_operations.get_mut(operation_id).unwrap();let demand=owner.lease_retirement_demands(canonical,body)?;let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|semio_framework_value::RetainedWorkPoll::Complete(owner.lease_retirement_step(canonical,effect)))?;return Ok(PluginLifecycleStep::Progress(step.progress()))}
-        let grant=cx.retained_grant();let demand=self.tools.typed_operation_retirement_demands(&*self.child_composition, operation_id, &*self.stores, grant.maximum_copy_bytes)?;
-        semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|same,actual|self.retire_typed_operation_granted(operation_id,same,actual).map(|step|(step,false)))
+        self.retire_typed_operation_unit_in_window(operation_id,cx,None)
     }
 
-    fn retire_typed_operation_granted(&mut self,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+    fn retire_typed_operation_unit_in_window(&mut self,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>,publication:Option<(RetainedCloneGrant,RetainedCloneProgress)>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+        if self.tools.detached_retirement_receipt.is_some(){return Ok(PluginLifecycleStep::Progress(Default::default()))}
+        if self.tools.tool_operations.get(operation_id).is_some_and(|owner|owner.lease_retirement_ready()){let body=cx.retained_grant().maximum_copy_bytes;let canonical=&self.tools.tool_cancellations;let owner=self.tools.tool_operations.get_mut(operation_id).unwrap();let demand=owner.lease_retirement_demands(canonical,body)?;let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|semio_framework_value::RetainedWorkPoll::Complete(owner.lease_retirement_step(canonical,effect)))?;return Ok(PluginLifecycleStep::Progress(step.progress()))}
+        let grant=cx.retained_grant();
+        let demand=self.tools.typed_operation_retirement_demands(&*self.child_composition,operation_id,&*self.stores,grant.maximum_copy_bytes,publication.is_some())?;
+        let result=semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|same,actual|self.retire_typed_operation_granted(operation_id,same,actual,publication).map(|step|(step,false)));
+        let step=result.map_err(|mut failure|{
+            if let Some((_,_,spent))=self.tools.detached_retirement_receipt.take(){
+                failure.effects=spent.saturating_add(failure.effects);
+            }
+            failure
+        })?;
+        self.tools.settle_detached_retirement_receipt(step.progress().unwrap_or_default())?;
+        Ok(step)
+    }
+
+    fn retire_typed_operation_granted(&mut self,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,publication:Option<(RetainedCloneGrant,RetainedCloneProgress)>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         if self.tools.tool_operations.get(operation_id).is_some_and(|owner|owner.stream_abort_open()){let before=cx.retained_progress();cx.with_original_retirement(|cx|self.tools.tool_operations.get_mut(operation_id).unwrap().close_stream_abort(&mut self.stores.store,cx))?;return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?))}
         if self.tools.tool_operations.get(operation_id).is_some_and(|owner|owner.terminal_is_empty()){
-            let d=self.tools.tool_operations.get(operation_id).unwrap().original_frame_release_demands();if !plugin_grant_funds(d,grant){return Ok(PluginLifecycleStep::Progress(Default::default()))}
-            let original=self.tools.tool_operations.remove(operation_id).unwrap();self.tools.operation_progress_retired|=(original.progress.is_some()||original.contract.is_some_and(|contract|matches!(contract.shape,semio_framework::ToolExecutionShape::Resumable)));drop(original);
-            return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()}))
+            return Ok(PluginLifecycleStep::Progress(self.tools.release_terminal_typed_operation(operation_id,grant,publication)?))
         }
         self.as_render().request_gesture_cancellation(operation_id);
         let item = RetainedCloneProgress { copied_items: 1, ..Default::default() };
@@ -58,17 +82,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             .get_mut(operation_id)
             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.typed-operation-retirement-authority"), "typed operation owner changed during one bounded retirement unit"))?;
         let step = operation.retirement_step(cx)?;
-        if let PluginLifecycleStep::Progress(mut progress) = step {
-            if progress.copied_items != 0 && self.tools.tool_operations.get(operation_id).is_some_and(|owner| owner.terminal_is_empty()) {
-                let frame = self.tools.tool_operations.get(operation_id).unwrap().original_frame_release_demands();
-                if plugin_grant_funds(frame, grant) {
-                    let original = self.tools.tool_operations.remove(operation_id).unwrap();
-                    self.tools.operation_progress_retired |= (original.progress.is_some()||original.contract.is_some_and(|contract|matches!(contract.shape,semio_framework::ToolExecutionShape::Resumable)));
-                    drop(original);
-                    progress.copied_bytes = progress.copied_bytes.saturating_add(frame.copy_bytes);
-                    progress.released_bytes = progress.released_bytes.saturating_add(frame.release_bytes);
-                }
-            }
+        if let PluginLifecycleStep::Progress(progress) = step {
             return Ok(PluginLifecycleStep::Progress(progress));
         }
         let PluginLifecycleStep::Complete(progress) = step else { return Ok(step) };
@@ -107,12 +121,18 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 None => remaining_plugin_turn_grant(authority, direct),
             };
             let grant = semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(window, cx.retained_grant());
-            let demand = self.tools.typed_operation_retirement_demands(&*self.child_composition, operation_id, &*self.stores, grant.maximum_copy_bytes)?;
+            let demand = self.tools.typed_operation_retirement_demands(&*self.child_composition,operation_id,&*self.stores,grant.maximum_copy_bytes,true)?;
+            let lease=self.tools.tool_operations.get(operation_id).is_some_and(|owner|owner.lease_retirement_ready());
             if !plugin_grant_funds(demand,grant) {
+                if let Some(owner)=self.tools.tool_operations.get(operation_id){owner.clear_retire_exit();owner.note_retire_exit("outer retirement grant denied",Some(demand),Some(grant),[("lease",u64::from(lease)),("fuel",cx.fuel_remaining())]);}
                 return Ok(());
             }
-            match cx.with_retained_loan(grant,|same|self.retire_typed_operation_unit(operation_id,same).map_err(Into::into))? {
-                PluginLifecycleStep::Blocked { .. } | PluginLifecycleStep::AwaitingInput { .. } => return Ok(()),
+            let work_before=cx.original_work_units_spent();
+            match cx.with_retained_loan(grant,|same|self.retire_typed_operation_unit_in_window(operation_id,same,Some((authority,direct))).map_err(Into::into))? {
+                PluginLifecycleStep::Blocked { .. } | PluginLifecycleStep::AwaitingInput { .. } => {
+                    if let Some(owner)=self.tools.tool_operations.get(operation_id){owner.clear_retire_exit();owner.note_retire_exit("outer retirement blocked or awaiting input",Some(demand),Some(grant),[("lease",u64::from(lease)),("fuel",cx.fuel_remaining())]);}
+                    return Ok(());
+                }
                 PluginLifecycleStep::Progress(progress) | PluginLifecycleStep::Complete(progress) => {
                     if !progress.fits(grant) {
                         return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"typed operation retirement exceeded its issuer grant").with_retained_progress(progress).into());
@@ -121,15 +141,23 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         Some((_, receipt)) => *receipt = receipt.checked_add(progress)?,
                         None => direct = direct.checked_add(progress)?,
                     }
-                    if progress == RetainedCloneProgress::default() {
+                    let work_after = cx.original_work_units_spent();
+                    if !retirement_unit_advanced(progress,lease,work_before,work_after) {
+                        if let Some(owner)=self.tools.tool_operations.get(operation_id){owner.clear_retire_exit();owner.note_retire_exit("outer retirement no progress or work",Some(demand),Some(grant),[("lease",u64::from(lease)),("fuel",cx.fuel_remaining())]);}
                         return Ok(());
                     }
                 }
             }
-            if cx.should_yield()||started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|now_us.saturating_sub(started_us)>=INTERACTIVE_TURN_WORKER_WALL_US)) {
+            if cx.should_yield() {
+                if let Some(owner)=self.tools.tool_operations.get(operation_id){owner.clear_retire_exit();owner.note_retire_exit("outer retirement yielded",Some(demand),Some(grant),[("lease",u64::from(lease)),("fuel",cx.fuel_remaining())]);}
+                return Ok(());
+            }
+            if started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|now_us.saturating_sub(started_us)>=INTERACTIVE_TURN_WORKER_WALL_US)) {
+                if let Some(owner)=self.tools.tool_operations.get(operation_id){owner.clear_retire_exit();owner.note_retire_exit("outer retirement wall limit",Some(demand),Some(grant),[("lease",u64::from(lease)),("fuel",cx.fuel_remaining())]);}
                 return Ok(());
             }
         }
+        if let Some(owner)=self.tools.tool_operations.get(operation_id){owner.clear_retire_exit();owner.note_retire_exit("outer retirement pump limit",None,Some(cx.retained_grant()),[("direct items",direct.copied_items as u64),("fuel",cx.fuel_remaining())]);}
         Ok(())
     }
 
@@ -147,16 +175,22 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let before = spent;
         let outcome = (|| -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
             for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {
+                owner.clear_retire_exit();
                 let remaining = remaining_plugin_turn_grant(grant, spent);
                 if remaining.maximum_items == 0 || !owner.granted_retirement_ready() || !owner.granted_retirement_pending() {
+                    owner.note_retire_exit("run window exhausted or not ready",None,Some(remaining),[("issued items",grant.maximum_items as u64),("spent items",spent.copied_items as u64)]);
                     break;
                 }
-                let demand = owner.granted_retirement_demands(remaining.maximum_copy_bytes)?;
+                let actual = semio_plugin_ownership::bounded_ownership::original_lifecycle_grant(cx, remaining);
+                let demand = owner.granted_retirement_demands(actual.maximum_copy_bytes)?;
                 let step = original_lifecycle_step(cx, remaining, demand, |same, actual| {
                     let step = owner.granted_retirement_step(same, actual)?;
                     Ok((PluginLifecycleStep::Progress(step.progress()), false))
                 })?;
                 let progress = step.progress().unwrap_or_default();
+                if progress == RetainedCloneProgress::default() {
+                    owner.note_retire_exit("lifecycle step made no progress",Some(demand),Some(remaining),[("yield",u64::from(cx.retirement_should_yield())),("progress route",u64::from(step.progress().is_some()))]);
+                }
                 if !progress.fits(remaining) {
                     return Err(ValueError::invariant("original typed operation retirement exceeded its issuer grant").with_retained_progress(progress).into());
                 }

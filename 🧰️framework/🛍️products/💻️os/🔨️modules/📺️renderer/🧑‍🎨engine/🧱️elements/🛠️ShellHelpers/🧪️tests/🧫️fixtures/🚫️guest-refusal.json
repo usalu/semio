@@ -5,6 +5,7 @@
       "reason": "action-guest-refused: interaction.granularity-undeclared: setInteractionGranularity: undeclared interaction granularity no-such-granularity",
       "fault": {
         "code": "interaction.granularity-undeclared",
+        "message": "setInteractionGranularity: undeclared interaction granularity no-such-granularity",
         "params": {
           "granularity": "no-such-granularity"
         }
@@ -17,6 +18,7 @@
       "reason": "action-guest-refused: interaction.mode-undeclared: setSelectionMode: undeclared interaction mode lasso",
       "fault": {
         "code": "interaction.mode-undeclared",
+        "message": "setSelectionMode: undeclared interaction mode lasso",
         "params": {
           "mode": "lasso"
         }
@@ -28,10 +30,21 @@
       "name": "a code no table declares keeps its code in the generic refusal",
       "reason": "action-guest-refused: sourcing.unknown: something odd",
       "fault": {
-        "code": "sourcing.unknown"
+        "code": "sourcing.unknown",
+        "message": "something odd"
       },
-      "en": "The operation was refused (sourcing.unknown).",
-      "de": "Der Vorgang wurde abgelehnt (sourcing.unknown)."
+      "en": "The operation was refused (sourcing.unknown): something odd",
+      "de": "Der Vorgang wurde abgelehnt (sourcing.unknown): something odd"
+    },
+    {
+      "name": "a worker continuation names its cause in the generic refusal",
+      "reason": "action-guest-refused: interactive-job.worker-continuation: InvariantViolated: operand has no solid",
+      "fault": {
+        "code": "interactive-job.worker-continuation",
+        "message": "InvariantViolated: operand has no solid"
+      },
+      "en": "The operation was refused (interactive-job.worker-continuation): InvariantViolated: operand has no solid",
+      "de": "Der Vorgang wurde abgelehnt (interactive-job.worker-continuation): InvariantViolated: operand has no solid"
     }
   ],
   "notGuestRefusals": [

@@ -84,6 +84,7 @@ pub fn engagements(snapshot: &ModelSnapshot, view_state: &ViewModel, plan_storey
             controls: None,
             status: Some(vec![WindowEngagementStatus { id: format!("{window}.status"), text }, WindowEngagementStatus { id: format!("{window}.problems"), text: found }]),
             possible_engagements: None,
+            requested_utility: None,
         },
     )])
 }

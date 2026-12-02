@@ -23,6 +23,13 @@ pub fn decode_op(bytes: &[u8]) -> Result<CadMutation, protocol::ProtocolError> {
     CadMutation::decode_op(bytes)
 }
 
+impl store::os_store::ArtifactPersistedOperation for CadMutation {
+    fn install_persisted_receiving(mut wire: store::os_store::ArtifactOperationWire<Self>) -> store::os_store::ArtifactOperationWire<Self> {
+        wire.source = prepared_operation_wire_source;
+        wire.with_original_binary_receiving()
+    }
+}
+
 //#region 🔖️Store
 
 

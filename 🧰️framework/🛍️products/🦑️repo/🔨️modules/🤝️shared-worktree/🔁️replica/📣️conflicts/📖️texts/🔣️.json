@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "languages": ["en", "de"],
+  "messages": {
+    "conflicts.notice": {
+      "en": "{count} of your edits lost against other machines and were replaced; the lost bytes are kept. List them with `repo replica conflicts`, acknowledge with `repo replica conflicts --ack`.",
+      "de": "{count} deiner Änderungen unterlagen denen anderer Maschinen und wurden ersetzt; die verlorenen Bytes sind aufbewahrt. Liste mit `repo replica conflicts`, quittieren mit `repo replica conflicts --ack`."
+    },
+    "conflicts.none": {
+      "en": "No conflicts recorded.",
+      "de": "Keine Konflikte aufgezeichnet."
+    },
+    "conflicts.header": {
+      "en": "{count} conflicts (last-writer-wins; the loser's bytes are kept by hash)",
+      "de": "{count} Konflikte (letzter Schreiber gewinnt; die Bytes des Verlierers sind per Hash aufbewahrt)"
+    },
+    "conflicts.item": {
+      "en": "{time} {path}: {loser} lost against {winner} ({operation}); lost content {sha} ({state})",
+      "de": "{time} {path}: {loser} unterlag {winner} ({operation}); verlorener Inhalt {sha} ({state})"
+    },
+    "conflicts.state.retrievable": { "en": "retrievable", "de": "abrufbar" },
+    "conflicts.state.gone": { "en": "not retrievable", "de": "nicht abrufbar" },
+    "conflicts.acked": {
+      "en": "{count} conflicts acknowledged.",
+      "de": "{count} Konflikte quittiert."
+    },
+    "conflicts.shown": {
+      "en": "Lost content {sha} written to {file} ({bytes} bytes).",
+      "de": "Verlorener Inhalt {sha} nach {file} geschrieben ({bytes} Bytes)."
+    },
+    "conflicts.missing": {
+      "en": "No stored content for {sha}.",
+      "de": "Kein gespeicherter Inhalt für {sha}."
+    },
+    "conflicts.corrupt": {
+      "en": "The stored content for {sha} is damaged and was not written.",
+      "de": "Der gespeicherte Inhalt für {sha} ist beschädigt und wurde nicht geschrieben."
+    },
+    "conflicts.out": {
+      "en": "--show needs --out <file>.",
+      "de": "--show braucht --out <Datei>."
+    },
+    "event.conflict": {
+      "en": "Your edit of {path} lost against {winner} and was replaced; the lost content {sha} is kept (`repo replica conflicts`).",
+      "de": "Deine Änderung an {path} unterlag {winner} und wurde ersetzt; der verlorene Inhalt {sha} ist aufbewahrt (`repo replica conflicts`)."
+    }
+  }
+}

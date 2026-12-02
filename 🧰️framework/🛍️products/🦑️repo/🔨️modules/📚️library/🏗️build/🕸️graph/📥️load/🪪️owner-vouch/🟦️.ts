@@ -1,11 +1,13 @@
-import {readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {basename,dirname,join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {provenUnchangedV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🪪️vouch/🟦️.ts";
 import {linkIndexV1,type JournalCursorV1,type JournalFeedV1,type JournalRefusedV1,type JournalRowV1,type LinkStateV1} from "../🗞️journal-clean/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const limits=schema.$defs.Limits.const,PATH_KINDS:ReadonlySet<string>=new Set(["file","exists","stat","lstat","fileExists","directoryExists","readdir","readdirNames"]);
-type LedgerV1=Readonly<{version:1;key:string;epoch:string;seq:number;owners:readonly string[];links?:LinkStateV1}>;
+type LedgerV1=Readonly<{version:2;key:string;epoch:string;seq:number;owners:readonly string[];links?:LinkStateV1}>;
 export type OwnerVouchPortsV1=Readonly<{feed:JournalFeedV1;root:string;file:string;key:string;insensitive?:boolean;timeoutMilliseconds?:number;signal?:AbortSignal;now?:()=>number}>;
 export type OwnerVouchV1=Readonly<{
  cleanFor:(owner:string,rows:readonly JournalRowV1[])=>Promise<((row:JournalRowV1)=>boolean)|undefined>;
@@ -23,8 +25,9 @@ const readLedger=(file:string,key:string):LedgerV1|undefined=>{try{const value=J
  * @see ./🧪️tests/🟦️.ts
  * @see ../🗞️journal-clean/🟦️.ts the same trust model for the rows of an admission memo */
 export async function openOwnerVouchV1(ports:OwnerVouchPortsV1):Promise<OwnerVouchV1>{
- const {feed,root,file,key,timeoutMilliseconds=limits.timeoutMilliseconds,signal,now=Date.now}=ports,insensitive=ports.insensitive??(process.platform==="darwin"||process.platform==="win32");
+ const {feed,root,file,key,timeoutMilliseconds=limits.timeoutMilliseconds,signal,now=Date.now}=ports,legacy=/\.vouched\.json$/u,insensitive=ports.insensitive??(process.platform==="darwin"||process.platform==="win32");
  const fold=(path:string)=>insensitive?path.toLowerCase():path,prefix=fold(root.replaceAll("\\","/").replace(/\/+$/,""))+"/";
+ try{for(const name of readdirSync(dirname(file)))if(legacy.test(name)&&name!==basename(file))rmSync(join(dirname(file),name),{force:true});}catch{}
  const at=await within(feed.cursor(signal),timeoutMilliseconds);
  if(at===undefined||(at as JournalRefusedV1).exact===false)return NONE;
  const stored=readLedger(file,key);
@@ -33,7 +36,7 @@ export async function openOwnerVouchV1(ports:OwnerVouchPortsV1):Promise<OwnerVou
  const lineage:JournalCursorV1=stored!==undefined&&answer!==undefined?{epoch:stored.epoch,seq:stored.seq}:at as JournalCursorV1,usable=stored!==undefined&&answer!==undefined;
  const vouched=new Set<string>(usable?stored!.owners:[]),recorded=new Set<string>(vouched),excluded=feed.excluder(),links=linkIndexV1(root,usable?stored!.links:undefined,usable?{rows:answer!.rows,excluded,insensitive}:undefined);
  const state={skipped:0};let lastFlush=now(),written=recorded.size;
- const flush=()=>{try{const temporary=file+"."+process.pid+".tmp";writeFileSync(temporary,JSON.stringify({version:1,key,epoch:lineage.epoch,seq:lineage.seq,owners:[...recorded],links:links.state()}));renameSync(temporary,file);lastFlush=now();written=recorded.size;}catch{}};
+ const flush=()=>{try{const temporary=file+"."+process.pid+".tmp";writeFileSync(temporary,JSON.stringify({version:2,key,epoch:lineage.epoch,seq:lineage.seq,owners:[...recorded],links:links.state()}));renameSync(temporary,file);lastFlush=now();written=recorded.size;}catch{}};
  signal?.addEventListener("abort",flush,{once:true});
  return Object.freeze({
   async cleanFor(owner,rows){
@@ -63,15 +66,27 @@ export async function openOwnerVouchV1(ports:OwnerVouchPortsV1):Promise<OwnerVou
  });
 }
 
-/** 🪪️ The two hooks that tie one owner of a read to the ledger, shared by the live read and its tests: `hold` probes the rows (`probe` receives the vouch predicate, `undefined` when the owner is not vouched) and records the owner once they hold, `outcome` records it when its answer was served or discovered, because an owner that was discovered fresh was observed after the cursor of the ledger and is vouched like a verified one (a read cut or killed after its first completed owners then repeats none of them).
+/** 🧾️ The id under which a ledger vouches for one owner: the owner id and a digest of the path rows (kind, path and fact) it was verified with. The same owner carries different rows in different selected reads, so an id with another row digest is not vouched, and an edit to one owner's rows changes its id alone.
  * @see ./🧪️tests/🟦️.ts */
+export function ownerRowsDigestV1(owner:string,rows:readonly JournalRowV1[]):string{
+  const lines:string[]=[];
+  for(const row of rows)if(PATH_KINDS.has(row.kind))lines.push(row.kind+"\0"+row.path+"\0"+JSON.stringify(row.fact??null));
+  lines.sort();
+  return createHash("sha256").update(owner+"\0"+lines.join("\n")).digest("hex");
+}
+
+/** 🪪️ The two hooks that tie one owner of a read to the shared ledger, shared by the live read and its tests: `hold` probes the rows (`probe` receives the vouch predicate, `undefined` when this owner with these rows is not vouched) and records the owner with those rows once they hold, `outcome(rows)` records it when its answer was served or discovered, because an owner that was discovered fresh was observed after the cursor of the ledger and is vouched like one that was verified.
+ * @see ../../🧪️tests/🕸️graph/🩹️repair-rounds */
 export function vouchedOwnerV1(vouch:OwnerVouchV1|undefined,owner:string,probe:(rows:readonly JournalRowV1[],clean:((row:JournalRowV1)=>boolean)|undefined)=>Promise<boolean>){
  return Object.freeze({
   async hold(rows:readonly JournalRowV1[]):Promise<boolean>{
-   const held=await probe(rows,await vouch?.cleanFor(owner,rows));
-   if(held)vouch?.record(owner);
+   if(vouch===undefined)return probe(rows,undefined);
+   const id=ownerRowsDigestV1(owner,rows),held=await probe(rows,await vouch.cleanFor(id,rows));
+   if(held)vouch.record(id);
    return held;
   },
-  outcome():void{vouch?.record(owner);},
+  outcome(rows?:readonly JournalRowV1[]):void{
+   if(vouch!==undefined&&rows!==undefined)vouch.record(ownerRowsDigestV1(owner,rows));
+  },
  });
 }

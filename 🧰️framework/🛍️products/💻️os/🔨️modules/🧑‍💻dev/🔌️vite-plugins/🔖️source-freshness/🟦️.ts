@@ -2,7 +2,8 @@
 import { readdirSync, realpathSync, statSync, watch } from "node:fs";
 import { dirname, isAbsolute, join, normalize } from "node:path";
 import { unwatchedSegmentsV1 } from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
-import { filesystemBusyErrorV1 } from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import { createSourceClosureV1 } from "./🎯️closure/🟦️.ts";
+import { filesystemBusyErrorV1 } from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🌊️races/🟦️.ts";
 
 //#region 🔖️SourceFreshnessVitePlugins
 /** 🚫️ Repository directory names no dev server may ever watch: version control metadata, the Nx
@@ -32,7 +33,11 @@ export function unwatchedRepositoryPathMatcher(): RegExp {
   return new RegExp(`(?:^|[\\\\/])(?:${alternatives})(?:[\\\\/]|$)`, "u");
 }
 
-/** 🛰️ Drives Vite's file-change pipeline from `node:fs` recursive watches over the repository's
+/** 🎯️ Only paths inside the served app's source closure are replayed (see `./🎯️closure/🟦️.ts`): without the gate every edit anywhere in the
+ * shared worktree — an unrelated package's `tsconfig.json` above all — reached Vite, whose esbuild plugin answers ANY `tsconfig.json` event by
+ * clearing the transform cache and sending a full-reload to every open page.
+ *
+ * 🛰️ Drives Vite's file-change pipeline from `node:fs` recursive watches over the repository's
  * source roots, so `⚙️vite.config.ts` can hand Vite `server.watch: null` and run no chokidar watcher of
  * its own.
  *
@@ -146,6 +151,8 @@ export function createSourceFreshnessRegistry() {
       stamps.set(file, stamp);
     },
     trackedCount: (): number => stamps.size,
+    tracksDirectory: (directory: string): boolean => siblings.has(normalize(directory)),
+    trackedDirectories: (): readonly string[] => [...siblings.keys()],
     tracks: (file: string): boolean => stamps.has(normalize(file)),
     movedFile: (file: string): boolean => moved(normalize(file)),
     movedInDirectory: (directory: string): readonly string[] => [...(siblings.get(normalize(directory)) ?? [])].filter(moved),
@@ -160,7 +167,7 @@ type FreshnessServer = {
   readonly httpServer: { once(event: "close", listener: () => void): void } | null;
   readonly environments?: Record<string, { readonly moduleGraph: { onFileChange(file: string): void } }>;
   readonly middlewares?: { use(handler: (request: { url?: string; headers: Record<string, string | string[] | undefined> }, response: unknown, next: () => void) => void): void };
-  readonly config?: { readonly root: string; readonly server: { readonly hmr?: unknown } };
+  readonly config?: { readonly root: string; readonly configFileDependencies?: readonly string[]; readonly server: { readonly hmr?: unknown } };
 };
 
 /** ♻️ Retires every cached transform of one file, synchronously for the request in flight and then
@@ -172,16 +179,19 @@ function retireStaleModule(server: FreshnessServer, file: string): void {
   server.watcher.emit("change", file);
 }
 
-export function semioSourceWatchVitePlugin(options: { readonly repoRoot: string; readonly freshness?: Pick<SourceFreshnessRegistry, "movedFile" | "movedInDirectory" | "tracks"> }) {
+export function semioSourceWatchVitePlugin(options: { readonly repoRoot: string; readonly freshness?: Pick<SourceFreshnessRegistry, "movedFile" | "movedInDirectory" | "tracks" | "tracksDirectory" | "trackedDirectories"> }) {
   return {
     name: "semio-source-watch",
     apply: "serve" as const,
     configureServer(server: FreshnessServer) {
       const unwatched = unwatchedRepositoryPathMatcher();
       const freshness = options.freshness;
+      const configured = server.config?.root ?? "";
+      const closure = freshness === undefined ? undefined : createSourceClosureV1({ root: configured === "" ? "" : realpathSync(configured), view: freshness, configurationDependencies: () => server.config?.configFileDependencies ?? [] });
       const handles = repositorySourceWatchRoots(realpathSync(options.repoRoot)).map((root) => watch(root, { recursive: true, persistent: false }, (eventType, name) => {
         if (name === null || unwatched.test(name)) return;
         const path = join(root, name);
+        if (closure !== undefined && !closure.admits(path, eventType === "rename")) return;
         const directory = dirname(path);
         const changed = (): boolean => freshness?.tracks(path) !== true || freshness.movedFile(path);
         if (eventType !== "rename") {

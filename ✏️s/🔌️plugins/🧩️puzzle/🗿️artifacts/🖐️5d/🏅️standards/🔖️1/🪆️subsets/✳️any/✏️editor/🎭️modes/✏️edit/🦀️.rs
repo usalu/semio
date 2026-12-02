@@ -75,6 +75,7 @@ pub fn puzzle5d_engagement(envelope: &Puzzle5dScene, window: &str, labels: &Puzz
         status: Some(vec![WindowEngagementStatus { id: format!("puzzle5d-status-{window}"), text: format!("{part_count} {} · {fastener_count} {} · {} {active_utility}", labels.parts.as_str(), labels.fasteners.as_str(), labels.utility.as_str()) }]),
         options: None,
         possible_engagements: None,
+        requested_utility: None,
     }
 }
 //#endregion 🔖️Engagement

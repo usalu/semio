@@ -13,10 +13,11 @@ export type BinaryBackboneMessage =
   | { readonly kind: "genesis"; readonly pack: Uint8Array }
   | { readonly kind: "mutations"; readonly envelopes: Uint8Array }
   | { readonly kind: "ack"; readonly opIds: readonly string[] }
+  | { readonly kind: "member"; readonly owner: string; readonly slot: string; readonly childId: string; readonly envelopes: Uint8Array }
   | { readonly kind: "retract"; readonly mutationIds: readonly string[] };
 
-/** 🏷️ The Rust `BackboneMessage` variant ordinal of each kind this twin speaks; `Member` (3) is a Rust-only lane. */
-const BACKBONE_MESSAGE_ORDINALS = { genesis: 0, mutations: 1, ack: 2, retract: 4 } as const;
+/** 🏷️ The Rust `BackboneMessage` variant ordinal of each kind. */
+const BACKBONE_MESSAGE_ORDINALS = { genesis: 0, mutations: 1, ack: 2, member: 3, retract: 4 } as const;
 
 /** 📤️ Canonical Store OpBinary: version, variant, symbol table and exact record fields. */
 export function encodeBackboneMessage(message: BinaryBackboneMessage): Uint8Array {
@@ -27,15 +28,17 @@ export function encodeBackboneMessage(message: BinaryBackboneMessage): Uint8Arra
     return value;
   };
   const ids = message.kind === "ack" ? message.opIds : message.kind === "retract" ? message.mutationIds : null;
-  if (ids !== null) {
-    if (ids.length > maximum / 2) throw new Error("backbone message: item limit");
-    for (const value of ids) {
+  const strings = ids ?? (message.kind === "member" ? [message.owner, message.slot, message.childId] : null);
+  if (strings !== null) {
+    if (strings.length > maximum / 2) throw new Error("backbone message: item limit");
+    for (const value of strings) {
       if (typeof value !== "string" || value.length > maximum || encoder.encode(value).length > maximum || new TextDecoder("utf-8", { fatal: true }).decode(encoder.encode(value)) !== value) throw new Error("backbone message: invalid string");
     }
+    if (message.kind === "member") checkedBytes(message.envelopes);
   } else if (message.kind === "genesis") checkedBytes(message.pack);
   else if (message.kind === "mutations") checkedBytes(message.envelopes);
   else throw new Error("backbone message: unknown kind");
-  const symbols = ids !== null ? packBuildSymbols(ids) : [];
+  const symbols = strings !== null ? packBuildSymbols(strings) : [];
   const symbolIndex = new Map(symbols.map((value, index) => [value, index] as const));
   const out: number[] = [1, BACKBONE_MESSAGE_ORDINALS[message.kind]];
   const bounded = () => { if (out.length > maximum) throw new Error("backbone message: byte limit"); };
@@ -46,7 +49,7 @@ export function encodeBackboneMessage(message: BinaryBackboneMessage): Uint8Arra
     packPushBytes(out, bytes);
     bounded();
   }
-  writeVarintU64(out, 1);
+  writeVarintU64(out, message.kind === "member" ? 4 : 1);
   const byteField = (id: number, bytes: Uint8Array) => {
     writeVarintU64(out, id);
     out.push(0x08);
@@ -58,6 +61,13 @@ export function encodeBackboneMessage(message: BinaryBackboneMessage): Uint8Arra
     byteField(0, message.pack);
   } else if (message.kind === "mutations") {
     byteField(0, message.envelopes);
+  } else if (message.kind === "member") {
+    for (const [id, value] of [message.owner, message.slot, message.childId].entries()) {
+      writeVarintU64(out, id);
+      packEncodeString(value, symbolIndex, out);
+      bounded();
+    }
+    byteField(3, message.envelopes);
   } else {
     out.push(0, PACK_TAG_LIST);
     writeVarintU64(out, ids!.length);
@@ -79,7 +89,6 @@ export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage 
     return Number(value);
   };
   const tag = natural(BACKBONE_MESSAGE_ORDINALS.retract);
-  if (tag === 3) throw new Error("backbone message: member lanes are Rust-only");
   if (tag !== 0 && bytes.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("backbone message: hot byte limit");
   const take = (length: number) => {
     if (length > bytes.length - pos[0]) throw new Error("backbone message: truncated bytes");
@@ -94,9 +103,9 @@ export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage 
   const symbols: string[] = [];
   const symbolCount = natural(bytes.length - pos[0]);
   for (let index = 0; index < symbolCount; index++) symbols.push(text());
-  if (natural(1) !== 1) throw new Error("backbone message: field count");
+  if (natural(4) !== (tag === BACKBONE_MESSAGE_ORDINALS.member ? 4 : 1)) throw new Error("backbone message: field count");
   const byteField = (id: number) => {
-    if (natural(1) !== id) throw new Error("backbone message: field id");
+    if (natural(3) !== id) throw new Error("backbone message: field id");
     expectTag(0x08);
     return take(natural(bytes.length - pos[0])).slice();
   };
@@ -105,6 +114,18 @@ export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage 
     message = { kind: "genesis", pack: byteField(0) };
   } else if (tag === 1) {
     message = { kind: "mutations", envelopes: byteField(0) };
+  } else if (tag === BACKBONE_MESSAGE_ORDINALS.member) {
+    const stringField = (id: number) => {
+      if (natural(3) !== id) throw new Error("backbone message: field id");
+      const stringTag = take(1)[0];
+      if (stringTag === PACK_TAG_STR_INLINE) return text();
+      if (stringTag === PACK_TAG_STR) {
+        const symbol = symbols[natural(symbols.length)];
+        if (symbol !== undefined) return symbol;
+      }
+      throw new Error("backbone message: string tag");
+    };
+    message = { kind: "member", owner: stringField(0), slot: stringField(1), childId: stringField(2), envelopes: byteField(3) };
   } else {
     if (natural(0) !== 0) throw new Error("backbone message: field id");
     expectTag(PACK_TAG_LIST);

@@ -1,0 +1,75 @@
+{
+  "description": "Language-agnostic script of attempt outcomes for saveNewestRevisionV1. `script` is consumed one entry per attempt: `ok` resolves, `changed` rejects with the revision-changed error, `other` rejects with another error. `abortAfter` aborts the signal during that 1-based attempt.",
+  "maxAttempts": 6,
+  "rows": [
+    {
+      "name": "first attempt saves",
+      "script": [
+        "ok"
+      ],
+      "outcome": "value",
+      "attempts": 1,
+      "retries": 0
+    },
+    {
+      "name": "one change then newest saved",
+      "script": [
+        "changed",
+        "ok"
+      ],
+      "outcome": "value",
+      "attempts": 2,
+      "retries": 1
+    },
+    {
+      "name": "changes up to the last attempt still save",
+      "script": [
+        "changed",
+        "changed",
+        "changed",
+        "changed",
+        "changed",
+        "ok"
+      ],
+      "outcome": "value",
+      "attempts": 6,
+      "retries": 5
+    },
+    {
+      "name": "exhaustion preserves the revision error",
+      "script": [
+        "changed",
+        "changed",
+        "changed",
+        "changed",
+        "changed",
+        "changed",
+        "ok"
+      ],
+      "outcome": "natural-file.saved-revision-changed",
+      "attempts": 6,
+      "retries": 5
+    },
+    {
+      "name": "other errors propagate at once",
+      "script": [
+        "other",
+        "ok"
+      ],
+      "outcome": "boom",
+      "attempts": 1,
+      "retries": 0
+    },
+    {
+      "name": "abort during a changed attempt preserves the attempt error",
+      "script": [
+        "changed",
+        "ok"
+      ],
+      "abortAfter": 1,
+      "outcome": "natural-file.saved-revision-changed",
+      "attempts": 1,
+      "retries": 0
+    }
+  ]
+}

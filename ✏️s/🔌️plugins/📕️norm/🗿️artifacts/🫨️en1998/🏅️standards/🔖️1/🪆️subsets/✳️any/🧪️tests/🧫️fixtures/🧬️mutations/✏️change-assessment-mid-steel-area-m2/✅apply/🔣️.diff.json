@@ -48,7 +48,9 @@
           "restrainedBarSpacingM": null,
           "diagonalReinforcementRatio": null,
           "shearCrackingBeforeYield": null,
-          "shearForceDemandN": null
+          "shearForceDemandN": null,
+          "intermediateSteelAreaM2": 1.5,
+          "analysisMethod": null
         }
       }
     ]

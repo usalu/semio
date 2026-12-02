@@ -1,0 +1,16 @@
+{
+  "manifest": "✏️s/norm/Cargo.toml",
+  "scope": "✏️s/norm",
+  "manifestOptions": ["split", "attached"],
+  "before": {
+    "✏️s/norm/Cargo.toml": "[package]\nname = \"norm\"\nversion = \"0.1.0\"\n",
+    "✏️s/norm/src/lib.rs": "pub const VALUE: u8 = 1;\n",
+    "✏️s/norm/tests/old.tsv": "old\n"
+  },
+  "after": {
+    "✏️s/norm/src/lib.rs": "pub const VALUE: u8 = 2;\n",
+    "✏️s/norm/tests/new.tsv": "new\n"
+  },
+  "removed": "✏️s/norm/tests/old.tsv",
+  "ignored": "✏️s/norm/target/old.rs"
+}

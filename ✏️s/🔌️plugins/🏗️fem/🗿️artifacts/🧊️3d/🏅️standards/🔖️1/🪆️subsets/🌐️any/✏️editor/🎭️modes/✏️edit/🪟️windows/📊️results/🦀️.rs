@@ -305,6 +305,7 @@ pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: 
         let mut request = result_request(doc, display.source_id.as_deref(), mode).map_err(|message| semio_plugin::PluginAssemblyError::new("fem3d.results-source", message))?;
         request.buckling = match display.mode { DisplayMode::Buckling(index) => Some(index), _ => None };
         let live_stage = live.result_stage(operation, authority);
+        let deformation_scale = doc.analysis.deformation_scale;
         return live.with_result_fields(operation, doc, authority, request, &mut |fields| {
             let Some(fields) = fields else {
                 return render_pending(doc, cfg, interaction, operation, authority, live, labels, locale);
@@ -333,7 +334,7 @@ pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: 
             if display.mode.uses_mode_shape() && !mode_resolved {
                 return render_pending(doc, cfg, interaction, operation, authority, live, labels, locale);
             }
-            let scale = if display.mode.uses_mode_shape() { normalize_mode_shape(&mut values); mode_shape_scale(doc, cfg.animation.amplitude()) } else { doc.analysis.deformation_scale * cfg.animation.amplitude() };
+            let scale = if display.mode.uses_mode_shape() { normalize_mode_shape(&mut values); mode_shape_scale(doc, cfg.animation.amplitude()) } else { deformation_scale * cfg.animation.amplitude() };
             let outcome = if display.mode.uses_mode_shape() && eigenvalue <= 0.0 { EigenOutcome::from_carrier(lowest) } else { EigenOutcome::Solved };
             let unavailable = outcome != EigenOutcome::Solved;
             let mut caption = match display.mode {
@@ -343,7 +344,9 @@ pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: 
                 DisplayMode::Buckling(index) => format!("{} {}: {} {:.3}{}", labels.buckling_mode.as_str(), index + 1, labels.factor.as_str(), display.mode.display_eigenvalue(eigenvalue).ok_or_else(||semio_plugin::PluginAssemblyError::new("fem3d.results-display","result display mode has no eigenvalue"))?, playback_caption(&cfg.animation, labels)),
                 DisplayMode::Static => format!("{}: {}{}", labels.case_caption.as_str(), display.source_id.as_deref().and_then(|identity| semio_s_fem_analyses_model::borrow_result_source_identity(identity).ok()).map(|source| source.id).or_else(|| doc.load_cases.first().map(|case| case.id.as_str())).unwrap_or("∅"), playback_caption(&cfg.animation, labels)),
             };
-            if !fields.current_revision() { caption = format!("{} · {caption} · {}", labels.updating_results.as_str(), progress_caption(live_stage, labels)); }
+            if !fields.current_revision() {
+                caption = if matches!(live_stage, Some("fem3d.failed" | "fem3d.cancelled")) { format!("{caption} · {}", progress_caption(live_stage, labels)) } else { format!("{} · {caption} · {}", labels.updating_results.as_str(), progress_caption(live_stage, labels)) };
+            }
             with_caption(results_scene(doc, cfg, interaction, Some(&values), scale, (!display.mode.uses_mode_shape()).then_some(&stresses), locale)?, caption)
         });
     }

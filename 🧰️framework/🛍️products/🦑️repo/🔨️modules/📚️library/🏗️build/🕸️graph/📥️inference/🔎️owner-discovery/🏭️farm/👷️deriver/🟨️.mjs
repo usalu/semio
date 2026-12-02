@@ -1,13 +1,13 @@
 /** 👷️ The deriver of an owner discovery child: answers `owner-facts` requests with the admission facts of one owner and the rows its discovery observed (the discovery runs inside one observation round, as in the parent), exactly what the parent would have observed itself; any refusal (another registry, another admission format, an owner failure) is the child's failure and the parent discovers the owner itself.
  * @see ../🟨️.mjs */
 export async function openDeriverV1(workspaceRoot){
- const producer=await import("../../../🟨️.mjs"),{captureObservedSourceInputsV1,withObservationRoundV1}=await import("../../../../../👁️observation/🟨️.mjs"),{readBuildOwnerRegistryV1}=await import("../../../../🚪️admission/🟦️.ts"),{ownerRegistryDigestV1}=await import("../../../../🧾️registry-reads/🟨️.mjs"),{loadedGraphAdmissionFormatV1}=await import("../../../../🔐️authority/🟦️.ts");
+ const producer=await import("../../../🟨️.mjs"),{captureObservedSourceInputsV1,withObservationRoundV1}=await import("../../../../../👁️observation/🟨️.mjs"),{readBuildOwnerRegistryTextV1}=await import("../../../../🚪️admission/🟦️.ts"),{ownerRegistryDigestV1}=await import("../../../../🧾️registry-reads/🟨️.mjs"),{loadedGraphAdmissionFormatV1}=await import("../../../../🔐️authority/🟦️.ts");
  await producer.libraryBootstrap;producer.prepareSourceAnalysesV1();
  const refuse=(code,message)=>Object.assign(new Error(message),{code});
  let held,epoch,caches;
  const registryOf=digest=>{
   const source=producer.readBuildOwnerRegistrySourceV1(workspaceRoot,"current");
-  if(held?.source!==source){const registry=readBuildOwnerRegistryV1(JSON.parse(source));held={source,registry,digest:ownerRegistryDigestV1(registry),owners:new Map(registry.owners.map(owner=>[owner.name,owner]))};}
+  if(held?.source!==source){const registry=readBuildOwnerRegistryTextV1(source);held={source,registry,digest:ownerRegistryDigestV1(registry),owners:new Map(registry.owners.map(owner=>[owner.name,owner]))};}
   if(held.digest!==digest)throw refuse("OWNER_FARM_REGISTRY","The owner registry of the child differs from the registry of the parent");
   return held;
  };

@@ -558,6 +558,33 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
         });
       });
 
+      it("runs a cancellation queued during a browser yield before the next guest continuation", async () => {
+        const { runBesideCommandIngressV1, serializeCommandIngressForActor } = await import("../../🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts");
+        const { PLUGIN_UI_CONTINUATION_BATCH_SIZE } = await import("../../🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts");
+        const continuationYield = await import("../../🧱️elements/🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts");
+        const actorId = "cancel-during-browser-yield#7";
+        const running: WireTurnResult = { uiPatches: [], effects: [], nextWake: null, status: { tag: "more-work" } };
+        const order: string[] = [];
+        let turns = 0;
+        const yieldToBrowser = vi.spyOn(continuationYield, "yieldPluginUiContinuation").mockImplementation(async () => {
+          const cancellation = runBesideCommandIngressV1(actorId, async () => { order.push("cancel"); });
+          expect(cancellation).not.toBeNull();
+        });
+        try {
+          await withFakeShardClient(async () => {
+            if (++turns <= PLUGIN_UI_CONTINUATION_BATCH_SIZE) return running;
+            order.push("guest continuation");
+            return { ...running, status: { tag: "idle" } };
+          }, () => serializeCommandIngressForActor(actorId, async () => {
+            await settlePluginTurn(actorId, running, "Interactive", new Set(), undefined, true);
+          }));
+          expect(yieldToBrowser).toHaveBeenCalledOnce();
+          expect(order).toEqual(["cancel", "guest continuation"]);
+        } finally {
+          yieldToBrowser.mockRestore();
+        }
+      });
+
       it("retires every result page one turn carried in a single acknowledgement crossing", async () => {
         const { Buffer } = await import("node:buffer");
         const { default: fixture } = await import("@semio-tech/framework-plugin/reactor/testing/fixtures.json");

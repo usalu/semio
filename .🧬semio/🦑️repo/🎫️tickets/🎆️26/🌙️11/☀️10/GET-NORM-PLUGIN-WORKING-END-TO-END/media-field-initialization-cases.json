@@ -1,0 +1,6 @@
+{
+  "owner": "MediaTransfers",
+  "absentOnOpen": ["original_picker", "natural_source"],
+  "expectedDeclarations": 20,
+  "expectedStagedFields": 20
+}

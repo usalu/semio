@@ -31,6 +31,14 @@ semio-framework-schema = { workspace = true }
 semio-s-artifact-gis-gismap = { workspace = true }
 semio-s-artifact-gis-gismap-pdf-export = { workspace = true }
 semio-s-artifact-gis-gisterrain = { workspace = true }
+semio-hub-gis-gismap-editor = { workspace = true }
+semio-hub-gis-gismap-editor-registration = { workspace = true }
+semio-hub-gis-gismap-viewer = { workspace = true }
+semio-hub-gis-gismap-viewer-registration = { workspace = true }
+semio-hub-gis-gisterrain-editor = { workspace = true }
+semio-hub-gis-gisterrain-editor-registration = { workspace = true }
+semio-hub-gis-gisterrain-viewer = { workspace = true }
+semio-hub-gis-gisterrain-viewer-registration = { workspace = true }
 semio-framework-hash = { path = "../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 semio-hub-stdio-catalog-definition = { workspace = true }
 semio-os-kernel = { path = "../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }

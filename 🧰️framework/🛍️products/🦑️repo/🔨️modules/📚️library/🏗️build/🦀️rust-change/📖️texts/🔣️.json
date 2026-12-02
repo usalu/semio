@@ -42,6 +42,10 @@
       "en": "  no public items found",
       "de": "  keine öffentlichen Elemente gefunden"
     },
+    "families.line": {
+      "en": "Family passes for the changed interface: {passes} over {crates} touched and directly dependent crates (tests of workspaces that check libraries only, wasm target for wasm-shipped and wasm-gated crates)",
+      "de": "Familien-Prüfläufe für die geänderte Schnittstelle: {passes} über {crates} geänderte und direkt abhängige Crates (Tests von Workspaces, die nur Bibliotheken prüfen, Wasm-Ziel für als Wasm ausgelieferte und Wasm-spezifische Crates)"
+    },
     "scope.line": {
       "en": "Rust gate: {touched} touched crates, {dependents} dependents under check ({mode})",
       "de": "Rust-Prüfung: {touched} geänderte Crates, {dependents} Abhängige in der Prüfung ({mode})"

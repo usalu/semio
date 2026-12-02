@@ -1,36 +1,11 @@
-"""🐍️ `s.animate.presentation`'s second, independent implementation of its own nine-kind mutation
-vocabulary.
-
-`s.animate.presentation` is a semio-NATIVE artifact — the `animate.presentation.dsl` envelope is
-defined by this repository alone and no package in any ecosystem reads it. The reference is
-therefore a second IMPLEMENTATION, written from this subset's own committed
-`../../🧬️schema/📸️snapshot/🔣️.json` and from
-`.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️12/SEMANTIC-MUTATIONS-DIRECT-LEAF-OVERHAUL/📓️taxonomy.md`'s
-`resize`/`replace`/`create`/`delete`/`rename`/`reorder` verb entries and `📓️derivation-rules.md`'s
-per-ordered-collection recipe. It imports nothing from the Rust it judges and transliterates none of
-it.
-
-🗂️ SHAPE. `tiles` are read from `../../../🧪️tests/🧭️mutate-presentation-1/🧫️fixtures/🔣️.json` — this
-case's own committed, derived-once base (the SAME `shared://🧭️mutate-presentation-1/🔣️.json` this feature's `Given` step
-declares). `source`, by contrast, is NOT committed anywhere this file can read: it is whatever the
-real `.dsl.semio` example decodes to through production's own parser, which this reference does not
-reimplement.
-
-⚠️ Honest boundary. `resize-source-frame` and `replace-source` are therefore modelled with `source`
-as an OPAQUE marker rather than a real value: applying either kind changes the marker (so `differs
-from base` holds, honestly, on the fact that the field was TOUCHED) and the inverse restores the
-PRIOR marker — this verifies the identity-of-touch, not the real frame/source content, and that
-limitation is stated here rather than concealed. The seven `tiles`-scoped kinds are verified for
-real: each scenario's own committed `params` cell — the leaf wire payload the leaf schema describes,
-read through `ctx.doc_json()` — applied to the real committed `tiles` base, and checked both forward (`differs
-from base`) and backward (`inverse restores base exactly`).
-"""
+"""🐍️ Independent presentation mutation oracle over the committed deck DSL."""
 
 from __future__ import annotations
 
 # region 🔖️Imports
 import copy
 import json
+import re
 
 from semio_repo_test import Adapter, Context, Outcome
 
@@ -38,17 +13,66 @@ from semio_repo_test import Adapter, Context, Outcome
 
 
 # region 🔖️Fixtures
-BASE_URI = "shared://🧭️mutate-presentation-1/🔣️.json"
-
-#: 🏷️ The nine kinds of `PresentationMutation`, in declaration order; each row's `params` is read from its own scenario.
+DECK_URI = "asset://🎬️demo/🗣️.dsl.semio"
 KINDS = ("resize-source-frame", "replace-source", "create-tile", "delete-tile", "delete-tiles", "rename-tile", "resize-tile-crop", "reorder-tiles")
-
-SOURCE_SCOPED = {"resize-source-frame", "replace-source"}
 
 
 def _read_base(ctx: Context):
-    tiles = json.loads(ctx.input_bytes(BASE_URI))["tiles"]
-    return {"source": "BASE", "tiles": tiles}
+    text = ctx.input_bytes(DECK_URI).decode("utf-8")
+    tokens = re.findall(r'"(?:\\.|[^"\\])*"|[{}\[\]=]|[^\s{}\[\]=]+', text)
+    position = 0
+
+    def take(expected=None):
+        nonlocal position
+        if position >= len(tokens):
+            raise ValueError("unexpected end of presentation deck")
+        token = tokens[position]
+        position += 1
+        if expected is not None and token != expected:
+            raise ValueError(f"expected {expected!r}, found {token!r}")
+        return json.loads(token) if token.startswith('"') else token
+
+    def field(name):
+        take(name)
+        take("=")
+        return take()
+
+    def frame(name):
+        take(name)
+        take("{")
+        result = {key: float(field(key)) for key in ("x", "y", "width", "height")}
+        take("}")
+        return result
+
+    take("semio")
+    take("animate.presentation.dsl")
+    take("v1")
+    schema = field("schema")
+    take("source")
+    take("=")
+    source = {"src": field("src"), "kind": field("kind")}
+    while tokens[position] != "frame":
+        key = take()
+        take("=")
+        value = take()
+        if key == "source-aspect":
+            source["sourceAspect"] = float(value)
+        elif key == "pdf-page":
+            source["pdfPage"] = int(value)
+        else:
+            raise ValueError(f"unexpected source field {key!r}")
+    source["frame"] = frame("frame")
+    take("tiles")
+    take("=")
+    take("[")
+    tiles = []
+    while tokens[position] != "]":
+        take("{")
+        tile = {"id": field("id"), "name": field("name"), "crop": frame("crop")}
+        take("}")
+        tiles.append(tile)
+    take("]")
+    return {"schema": schema, "source": source, "tiles": tiles}
 # endregion 🔖️Fixtures
 
 
@@ -61,13 +85,13 @@ def tile_index(graph, tid):
 # region 🔖️Vocabulary
 def apply_resize_source_frame(graph, payload):
     after = copy.deepcopy(graph)
-    after["source"] = ("TOUCHED", json.dumps(payload["newFrame"], sort_keys=True))
+    after["source"]["frame"] = copy.deepcopy(payload["newFrame"])
     return after
 
 
 def apply_replace_source(graph, payload):
     after = copy.deepcopy(graph)
-    after["source"] = ("TOUCHED", json.dumps(payload["newSource"], sort_keys=True))
+    after["source"] = copy.deepcopy(payload["newSource"])
     return after
 
 
@@ -138,7 +162,7 @@ def inverse_apply(kind, base_graph, payload, mutated_graph):
         after["tiles"].insert(original_index, copy.deepcopy(next(t for t in base_graph["tiles"] if t["id"] == tid)))
         return after
     if kind == "delete-tiles":
-        for tid in payload["ids"]:
+        for tid in sorted(payload["ids"], key=lambda item: tile_index(base_graph, item) if tile_index(base_graph, item) is not None else len(base_graph["tiles"])):
             original_index = tile_index(base_graph, tid)
             if original_index is not None:
                 after["tiles"].insert(original_index, copy.deepcopy(next(t for t in base_graph["tiles"] if t["id"] == tid)))

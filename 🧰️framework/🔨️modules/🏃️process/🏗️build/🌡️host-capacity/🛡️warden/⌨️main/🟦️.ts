@@ -1,6 +1,7 @@
 /** ⌨️ The entry of the host warden: `bun 🟦️.ts [--observe] [--directory <host capacity directory>] [--within <pid>] [--handover <pid>]` runs the loop with the real machine until it has no subject for a while, its sources changed or it is terminated (SIGTERM and SIGINT resume everything it suspended, then end it). The mode is `observe` with the argument, else the content of `warden/mode` (`observe` or `enforce`), else the authored `defaultMode` of the policy.
  * @see ../🔁️loop/🟦️.ts */
 import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+import {fileURLToPath} from "node:url";
 import {readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
 import {defaultHostWardenPortsV1,runHostWardenLoopV1,spawnHostWardenSuccessorV1} from "../🔁️loop/🟦️.ts";
 
@@ -11,5 +12,11 @@ const hostPolicy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapaci
 const ports=defaultHostWardenPortsV1({hostPolicy,observe:argv.includes("--observe"),...directoryAt>=0?{directory:argv[directoryAt+1]!}:{}});
 const home=process.env.HOME??process.env.USERPROFILE??"";
 const within=withinAt>=0?Number(argv[withinAt+1]):undefined,observe=argv.includes("--observe"),directory=directoryAt>=0?argv[directoryAt+1]!:undefined;
-const result=await runHostWardenLoopV1({ports,hostPolicy,signal:controller.signal,prefixes:[process.cwd()+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},successor:()=>spawnHostWardenSuccessorV1({observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
+const watermark=await(async()=>{
+ try{
+  const{createRealDiskWatermarkV1}=await import("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts");
+  return createRealDiskWatermarkV1({workspace:fileURLToPath(import.meta.url).split("/🧰️framework/")[0]!,wardenDirectory:ports.directory});
+ }catch(error){process.stderr.write(`[warden] disk watermark unavailable / Platten-Wasserstand nicht verfügbar: ${String((error as Error)?.message??error).split("\n")[0]}\n`);return undefined;}
+})();
+const result=await runHostWardenLoopV1({ports,hostPolicy,signal:controller.signal,...watermark===undefined?{}:{watermark},prefixes:[process.cwd()+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},successor:()=>spawnHostWardenSuccessorV1({observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
 void result;process.exit(0);

@@ -383,7 +383,56 @@ fn check_dictionary_subjects_and_relationships(report: &mut CheckReport, dict: &
             ));
         }
     }
+    for s in &dict.subjects {
+        use semio_s_artifact_norm_iso16757_model::part_4::SubjectKind;
+        const KINDS: [&str; 10] = ["productGroup", "productClass", "productSpecialization", "catalogueMetadata", "manufacturerMetadata", "propertyBlock", "port", "inlet", "outlet", "inOutlet"];
+        let kind = match s.kind {
+            SubjectKind::ProductGroup => KINDS[0],
+            SubjectKind::ProductClass => KINDS[1],
+            SubjectKind::ProductSpecialization => KINDS[2],
+            SubjectKind::CatalogueMetadata => KINDS[3],
+            SubjectKind::ManufacturerMetadata => KINDS[4],
+            SubjectKind::PropertyBlock => KINDS[5],
+            SubjectKind::Port => KINDS[6],
+            SubjectKind::Inlet => KINDS[7],
+            SubjectKind::Outlet => KINDS[8],
+            SubjectKind::InOutlet => KINDS[9],
+        };
+        report.push(assess(
+            format!("iso16757.4.4.3.subjectKind.{}", s.id),
+            "4",
+            "4.3",
+            subject(&s.id, format!("dictionary.subjects[id={}].kind", s.id), &s.id, &s.id),
+            copy("Subject kind", "Subjektart"),
+            copy(format!("Dictionary subject '{}' is of kind '{kind}'.", s.id), format!("Wörterbuch-Subjekt '{}' hat die Art '{kind}'.", s.id)),
+            CheckStatus::Pass,
+            q_dim(controlled_ordinal(kind, &KINDS)),
+            q_dim(KINDS.len() as f64),
+            Vec::new(),
+        ));
+    }
     for rel in &dict.relationships {
+        use semio_s_artifact_norm_iso16757_model::part_4::RelationshipKind;
+        const KINDS: [&str; 5] = ["isSubtypeOf", "hasPart", "hasBlock", "isDependentOn", "isSubkindOf"];
+        let kind = match rel.kind {
+            RelationshipKind::IsSubtypeOf => KINDS[0],
+            RelationshipKind::HasPart => KINDS[1],
+            RelationshipKind::HasBlock => KINDS[2],
+            RelationshipKind::IsDependentOn => KINDS[3],
+            RelationshipKind::IsSubkindOf => KINDS[4],
+        };
+        report.push(assess(
+            format!("iso16757.4.4.4.relationshipKind.{}", rel.id),
+            "4",
+            "4.4",
+            subject(&rel.id, format!("dictionary.relationships[id={}].kind", rel.id), &rel.id, &rel.id),
+            copy("Relationship kind", "Beziehungsart"),
+            copy(format!("Relationship '{}' is of kind '{kind}'.", rel.id), format!("Beziehung '{}' hat die Art '{kind}'.", rel.id)),
+            CheckStatus::Pass,
+            q_dim(controlled_ordinal(kind, &KINDS)),
+            q_dim(KINDS.len() as f64),
+            Vec::new(),
+        ));
         let src_ok = subject_ids.contains(&rel.source_id);
         let tgt_ok = subject_ids.contains(&rel.target_id);
         let resolved = u32::from(src_ok) + u32::from(tgt_ok);

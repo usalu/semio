@@ -23,10 +23,7 @@ fn prestressed_wall(g_mk: f64, q_mk: f64) -> En1992Snapshot {
 fn apply(member: &mut RcMember, path: &str, value: f64) {
     let field = path.split_once("].").map_or(path, |(_, rest)| rest);
     match field {
-        "height" => {
-            member.effective_depth += value - member.height;
-            member.height = value;
-        }
+        "height" => member.height = value,
         "width" => member.width = value,
         "stirrups.spacing" => member.stirrups.iter_mut().for_each(|s| s.spacing = value),
         "stirrups.diameter" => member.stirrups.iter_mut().for_each(|s| s.diameter = value),
@@ -167,22 +164,27 @@ fn the_prestress_stress_limit_remedy_lowers_the_force_to_the_largest_value_that_
 
 #[test]
 fn every_anchor_remedy_writes_a_typed_field_and_passes() {
+    fn write(anchor: &mut semio_s_artifact_norm_en1992_model::Anchor, remedy: &semio_s_plugin_norm_compliance::Remedy, id: &str) {
+        match remedy.target.path.rsplit('.').next().expect("a leaf") {
+            "hEf" => anchor.h_ef = remedy.required.value,
+            "aS" => anchor.a_s = remedy.required.value,
+            "c1" => anchor.c1 = remedy.required.value,
+            other => panic!("{id} targets the untyped {other}"),
+        }
+    }
     let doc = En1992Snapshot::failing_under_reinforced();
     let anchor = &doc.anchors[0];
     let failing: Vec<CheckResult> = evaluate_anchor(&doc, anchor).into_iter().filter(|r| r.status == CheckStatus::Fail).collect();
     assert!(!failing.is_empty(), "the failing fixture has a failing anchor check");
     let mut solved = 0;
     for result in &failing {
-        for remedy in result.remedies.iter().filter(|x| x.bound != RemedyBound::OneOf) {
+        let (together, single): (Vec<_>, Vec<_>) = result.remedies.iter().filter(|x| x.bound != RemedyBound::OneOf).partition(|x| !x.options.is_empty());
+        let groups = single.into_iter().map(|remedy| vec![remedy]).chain((!together.is_empty()).then_some(together));
+        for group in groups {
             let mut fixed = anchor.clone();
-            match remedy.target.path.rsplit('.').next().expect("a leaf") {
-                "hEf" => fixed.h_ef = remedy.required.value,
-                "aS" => fixed.a_s = remedy.required.value,
-                "c1" => fixed.c1 = remedy.required.value,
-                other => panic!("{} targets the untyped {other}", result.id),
-            }
+            group.iter().for_each(|remedy| write(&mut fixed, remedy, &result.id));
             let again = evaluate_anchor(&doc, &fixed).into_iter().find(|r| r.id == result.id).expect("the same check");
-            assert_ne!(again.status, CheckStatus::Fail, "{} with {}", result.id, remedy.target.path);
+            assert_ne!(again.status, CheckStatus::Fail, "{} with {:?}", result.id, group.iter().map(|remedy| remedy.target.path.as_str()).collect::<Vec<_>>());
             solved += 1;
         }
     }
@@ -222,10 +224,10 @@ fn a_failing_check_without_any_passing_change_carries_a_bilingual_notice_naming_
     doc.members[0].actions.iter_mut().for_each(|a| a.m_k *= 1.0e6);
     let result = evaluate_member(&doc, &doc.members[0]).into_iter().find(|r| r.id == id).expect("the flexure row");
     assert_eq!(result.status, CheckStatus::Fail);
-    let notice = result.remedies.iter().find(|x| !x.applicable && x.bound == RemedyBound::OneOf).expect("a notice");
-    assert!(notice.options.iter().all(|path| path.starts_with(&format!("members[id={}]", doc.members[0].id))), "{:?}", notice.options);
-    assert!(notice.options.len() >= 2, "{:?}", notice.options);
+    let notice = result.remedies.iter().find(|x| !x.applicable && x.bound == RemedyBound::OneOf).expect("an advisory");
+    assert!(notice.options.is_empty(), "{:?}", notice.options);
     assert!(notice.action.en.contains("No single change suffices") && notice.action.de.contains("Keine einzelne"));
+    assert!(notice.action.en.contains("bar count") && notice.action.en.contains("bar diameter") && notice.action.de.contains("Stabanzahl") && notice.action.de.contains("Stabdurchmesser"), "{:?}", notice.action);
 }
 
 #[test]
@@ -233,7 +235,7 @@ fn every_failing_check_of_every_fixture_is_guided() {
     for doc in fixtures() {
         for member in &doc.members {
             for result in evaluate_member(&doc, member).into_iter().filter(|r| r.status == CheckStatus::Fail) {
-                assert!(result.remedies.iter().any(|x| x.applicable) || result.remedies.iter().any(|x| !x.applicable && x.bound == RemedyBound::OneOf && !x.options.is_empty()), "{} is not guided", result.id);
+                assert!(result.remedies.iter().any(|x| x.applicable) || result.remedies.iter().any(|x| !x.applicable && x.bound == RemedyBound::OneOf && x.options.is_empty()), "{} is not guided", result.id);
             }
         }
     }

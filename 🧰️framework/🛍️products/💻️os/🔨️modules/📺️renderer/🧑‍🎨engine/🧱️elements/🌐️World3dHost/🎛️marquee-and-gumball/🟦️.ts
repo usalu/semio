@@ -98,26 +98,32 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
 
   const handleGumballDragStart = useCallback(
     (kind: GumballHandleKind, before: GumballPose) => {
-      (globalThis as { __gumballDragEntered?: boolean }).__gumballDragEntered = true;
+      hostRef.current?.setAttribute("data-gumball-drag-handle", kind);
       stepGumballGestureRef.current({ kind: "start", handle: kind, pose: before, targets: selectionArgs(), live: gumballLiveDispatch, cumulative: Boolean(selection.gumballCumulative), transformMode: selection.transformMode });
     },
-    [gumballLiveDispatch, selection.gumballCumulative, selection.transformMode, selectionArgs],
+    [gumballLiveDispatch, hostRef, selection.gumballCumulative, selection.transformMode, selectionArgs],
   );
 
   useEffect(() => {
-    const onBlur = () => stepGumballGestureRef.current({ kind: "cancel", reason: "blur" });
+    const onBlur = () => {
+      hostRef.current?.removeAttribute("data-gumball-drag-handle");
+      stepGumballGestureRef.current({ kind: "cancel", reason: "blur" });
+    };
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("blur", onBlur);
       stepGumballGestureRef.current({ kind: "cancel", reason: "captureLost" });
     };
-  }, []);
+  }, [hostRef]);
 
   const handleGumballDrag = useCallback((kind: GumballHandleKind, pose: GumballPose) => stepGumballGestureRef.current({ kind: "drag", handle: kind, pose }), []);
 
   const handleGumballDragEnd = useCallback(
-    (kind: GumballHandleKind, before: GumballPose, after: GumballPose) => stepGumballGestureRef.current({ kind: "release", handle: kind, before, after, targets: selectionArgs() }),
-    [selectionArgs],
+    (kind: GumballHandleKind, before: GumballPose, after: GumballPose) => {
+      hostRef.current?.removeAttribute("data-gumball-drag-handle");
+      stepGumballGestureRef.current({ kind: "release", handle: kind, before, after, targets: selectionArgs() });
+    },
+    [hostRef, selectionArgs],
   );
 
   const handleFaceDragStart = useCallback((args: { objectId: string; faceId: number; normal: readonly [number, number, number]; point: readonly [number, number, number]; faceExtent?: readonly [number, number] }) => {

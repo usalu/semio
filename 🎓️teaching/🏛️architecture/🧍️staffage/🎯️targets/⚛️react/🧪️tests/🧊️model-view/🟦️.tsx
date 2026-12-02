@@ -3,10 +3,11 @@
  * @see ./🥒️.feature — the scenarios */
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { VIEWS } from "@teaching/staffage";
+import { Box3, Matrix4, Vector3 } from "three";
+import { VIEWS, evaluateDrawing, modelNodePoseOf } from "@teaching/staffage";
 import type { AuthoredVolume } from "@teaching/staffage";
 import { StaffageClock, StaffageFigure, defineStaffageElement } from "@teaching/staffage-react";
-import { SoftwareBackend } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
+import { createFrame, frameOf, posedPositions, projectionMatrix, SoftwareBackend, viewMatrix, type Scene } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
 import { ENGLISH } from "../../🔨️modules/🌐️i18n/🔠️english/🟦️.ts";
 import { GERMAN } from "../../🔨️modules/🌐️i18n/🔡️german/🟦️.ts";
@@ -107,6 +108,14 @@ describe("🎭️ representations are variants of one model", () => {
     expect(modelKey(sampleFigure, { ...base, thermalQuantity: "skin-temperature" })).not.toBe(modelKey(sampleFigure, base));
   });
 
+  it("preserves authored world travel in the prepared clip", () => {
+    const source = sampleFigure.clips.find((candidate) => candidate.id === clip.clip)!;
+    const asset = { ...sampleFigure, clips: [{ ...source, loop: true, rootMotion: "none", inPlaceVelocity: { forwardMS: 2, leftMS: 1 } } as const] };
+    const query = { ...clip, space: "world" } as const;
+    expect(modelOptionsOf(asset, { ...base, query }).at).toMatchObject({ space: "world" });
+    expect(modelKey(asset, { ...base, query })).not.toBe(modelKey(asset, { ...base, query: clip }));
+  });
+
   it("shows the air flow once: the model of the stage carries no flow geometry whatever layers the reader turns on, and the layers never rebuild it", async () => {
     const thermal = { ...base, view: "thermal", scales: [200] } as const;
     for (const flow of [undefined, [], ["streams", "tracers", "moisture", "fog"]] as const) {
@@ -163,17 +172,71 @@ describe("⏱️ the shared transport drives the clip time", () => {
   it("shows the clock time in the viewer, follows scrub and step, and a pose has no clip time", async () => {
     const duration = sampleFigure.clips.find((candidate) => candidate.id === "walk")!.durationS;
     const clock = new StaffageClock({ fps: 30, durationS: duration, playing: false, reducedMotion: true });
+    let resize: () => void = () => undefined;
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { resize = callback; }
+      observe() {}
+      disconnect() {}
+    });
     const { host, stage } = mount({ query: clip, clock });
+    let prepared: Scene | undefined;
+    stage.viewer!.on("ready", ({ scene }) => { prepared = scene; });
     await ready(host);
     expect(stage.viewer!.clock.animation).toBe("walk");
     expect(stage.viewer!.clock.timeS).toBeCloseTo(0, 9);
-    const first = sum(stage.viewer!.readPixels());
+    const viewer = stage.viewer!;
+    const camera = structuredClone(viewer.getCamera());
+    const scene = prepared!;
+    const animation = scene.document.animations.find(({ id }) => id === clip.clip)!;
+    const keyedTimes = new Set(animation.channels.flatMap(channel => "node" in channel.target ? [...channel.times] : []));
+    keyedTimes.add(0).add(animation.durationS);
+    const authored = sampleFigure.clips.find(({ id }) => id === clip.clip)!;
+    for (const { t } of [...authored.keys, ...authored.events]) keyedTimes.add(t);
+    const envelope = new Box3();
+    const point = new Vector3();
+    const storage = createFrame(scene);
+    for (const timeS of keyedTimes) {
+      const nodes = animation.loop && sampleFigure.thermal.respiration?.motion?.length
+        ? modelNodePoseOf(evaluateDrawing(sampleFigure, { ...clip, timeS })) : undefined;
+      const frame = frameOf(scene, { pose: { animation: clip.clip, timeS, ...(nodes ? { nodes } : {}) }, scene: viewer.activeScene!, camera, aspect: 4 / 3 }, storage);
+      for (const draw of frame.draws.slice(0, frame.drawCount)) {
+        const positions = posedPositions(scene, frame, draw.primitive, draw);
+        for (let i = 0; i < scene.primitives[draw.primitive]!.vertexCount; i++) {
+          envelope.expandByPoint(point.fromArray(positions, i * 3));
+        }
+      }
+    }
+    const center = envelope.getCenter(point).toArray();
+    camera.target.forEach((value, axis) => expect(value).toBeCloseTo(center[axis]!, 8));
+    const first = sum(viewer.readPixels());
     clock.seek(0.5);
     expect(stage.viewer!.clock.timeS).toBeCloseTo(clock.state.frame / 30, 9);
     expect(stage.viewer!.clock.timeS).toBeCloseTo(0.5, 9);
     clock.step(3);
     expect(stage.viewer!.clock.timeS).toBeCloseTo(18 / 30, 9);
-    expect(sum(stage.viewer!.readPixels())).not.toBe(first);
+    expect(sum(viewer.readPixels())).not.toBe(first);
+    expect(viewer.getCamera()).toEqual(camera);
+    expect(viewer.follow).toBe("off");
+    viewer.fit();
+    expect(viewer.getCamera()).toEqual(camera);
+    for (const [width, height] of [[48, 120], [240, 120]] as const) {
+      vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: height, width, height, toJSON: () => ({}) });
+      resize();
+      const fitted = structuredClone(viewer.getCamera());
+      expect(fitted.target).toEqual(camera.target);
+      const project = new Matrix4().fromArray(projectionMatrix(fitted, width / height)).multiply(new Matrix4().fromArray(viewMatrix(fitted)));
+      for (const x of [envelope.min.x, envelope.max.x]) {
+        for (const y of [envelope.min.y, envelope.max.y]) {
+          for (const z of [envelope.min.z, envelope.max.z]) {
+            expect(point.set(x, y, z).applyMatrix4(project).toArray().every(value => Math.abs(value) <= 1)).toBe(true);
+          }
+        }
+      }
+      clock.seek(0.25);
+      viewer.render();
+      expect(viewer.getCamera()).toEqual(fitted);
+    }
+    vi.unstubAllGlobals();
     clock.dispose();
     const still = mount({ query: pose });
     await ready(still.host);

@@ -1,0 +1,7 @@
+# Cut8 Frozen Source Audit
+
+The cut8 source receipt identifies snapshot `sha256:62dbfc39002306e5431265494e9e6a6c1a88ba10293a5ac6729a8a7d482d2c29`. Its durable-group field check reported 33 fields matching both commit constructors, including the restored receipt-retirement fields. The active Process compiler subsequently compiled `semio-os-store-durable-group` and emitted its warning summary; at this observation the log contained no compiler errors and the overall build had not finished. This passes the cut7 E0560 failure point, not the full Process build.
+
+All 34 files identified in the cut7 readiness audit matched the cut8 snapshot at this observation. A separate modification-time and content-hash scan after capture, restricted to the Store, Plugin and Process trees and source-like files, found only three live files differing from cut8: the reactor reservation-release test, the durable-group fake-journal fixture and the durable-group companion source-refusal test. These are later test changes, not edits to the frozen build inputs. This bounded scan is not a complete repository-wide dependency audit.
+
+The active log includes ordinary warning diagnostics, including ignored `Result` values in neural cache seeding. Those are present in frozen compiled source and were warnings rather than the observed build failure; no conclusion about their runtime effect was established by this check. No product file was edited and no additional build was started.

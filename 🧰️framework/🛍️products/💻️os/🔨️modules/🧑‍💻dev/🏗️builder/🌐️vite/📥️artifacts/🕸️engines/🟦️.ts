@@ -20,6 +20,12 @@ export function frameworkOsEnginePackageNameV1(sourceOwner:string):string{const 
 export function frameworkOsEngineFacetV1(value:unknown):"renderer"|"play"{if(!Array.isArray(value)||value.length>schema.definitions.Factories.maxItems||validateJsonSchemaSubset(schema.definitions.Factories,value).length)throw Error("Finite declared browser factory DATA required");const factories=value as readonly{module:string;engine:string}[],puzzle=catalog.packages.find(row=>row.id==="puzzle");if(!puzzle)throw Error("Canonical Puzzle engine declaration required");return factories.some(row=>row.engine==="./"+puzzle.sourceOwner)?"play":"renderer";}
 
 /** 🕸️ The generated bindings a source engine publishes beside its sources: the directory under the workspace and the files the wasm build writes, for engines whose catalog row names a `wasmBaseName`; `undefined` for engines delivered through the products store. */
-export function frameworkOsEngineBindingsV1(sourceOwner:string):Readonly<{packageName:string;directory:string;files:readonly string[]}>|undefined{const row=catalog.sourcePackages.find(row=>row.sourceOwner===sourceOwner);if(!row||!("wasmBaseName" in row)||typeof row.wasmBaseName!=="string")return undefined;return Object.freeze({packageName:row.packageName,directory:sourceOwner+"/🕸️bindings",files:Object.freeze([row.wasmBaseName+".js",row.wasmBaseName+"_bg.wasm",row.wasmBaseName+".d.ts"])});}
+export function frameworkOsEngineBindingsV1(ownerPath: string): Readonly<{sourceOwner: string; packageName: string; directory: string; files: readonly string[]}> | undefined {
+  const sourceOwner = ownerPath.replaceAll("\\", "/");
+  const row = catalog.sourcePackages.find(row => row.sourceOwner === sourceOwner);
+  if (!row || !("wasmBaseName" in row) || typeof row.wasmBaseName !== "string") return undefined;
+  const files = [row.wasmBaseName + ".js", row.wasmBaseName + "_bg.wasm", row.wasmBaseName + ".d.ts"];
+  return Object.freeze({sourceOwner, packageName: row.packageName, directory: sourceOwner + "/🕸️bindings", files: Object.freeze(files)});
+}
 
 function readEntrypointV1(value:unknown):"source"|"generated"{if(value!=="source"&&value!=="generated")throw Error("Closed managed browser entrypoint required");return value;}

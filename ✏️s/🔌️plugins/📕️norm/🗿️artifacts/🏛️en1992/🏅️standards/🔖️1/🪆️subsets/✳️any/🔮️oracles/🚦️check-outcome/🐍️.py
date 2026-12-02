@@ -501,7 +501,8 @@ def reinforcement_limits(member, sec, c, fyk):
     a_s = sec.tension_area()
     if a_s <= 0:
         return []
-    d, b_t = sec.effective_depth(member["effectiveDepth"] * 1e3), sec.width_at(sec.zmin + 1e-6 * sec.depth)
+    d = sec.effective_depth(member["effectiveDepth"] * 1e3)
+    b_t = sec.polygon.intersection(box(sec.xmin - 1, sec.zmin, sec.xmax + 1, sec.zc)).area / (sec.zc - sec.zmin)
     a_min = max(0.26 * c["fctm"] / fyk * b_t * d, 0.0013 * b_t * d)
     return [(f"en1992.9.minas.{member['id']}", a_min / a_s), (f"en1992.9.maxas.{member['id']}", a_s / (0.04 * sec.polygon.area))]
 
@@ -896,6 +897,11 @@ def concreteproperties_uncracked(fck, ecm, width, height, normal, moment):
 def self_check():
     """🧪 V_Rd,c, the creep coefficient and M_Rd of a tank wall section against structuralcodes."""
     from structuralcodes.codes import ec2_2004 as ec2
+
+    triangle = Section(Polygon([(0, 0), (300, 0), (150, 600)]), [(150, 50, 1000)], concrete(35.0), 20.0, 435.0, 200000.0, 1.08, 50.0)
+    limits = dict(reinforcement_limits({"id": "triangle", "effectiveDepth": 0.5}, triangle, {"fctm": 3.2}, 500.0))
+    assert abs(limits["en1992.9.minas.triangle"] - 0.26 * 3.2 / 500.0 * 250.0 * 550.0 / 1000.0) < 1e-12
+    assert abs(limits["en1992.9.maxas.triangle"] - 1000.0 / (0.04 * 90000.0)) < 1e-12
 
     p = NDP["en"]
     ours = shear_resistance_without_links(p, 30.0, 300.0, 500.0, 1500.0, 100e3 / (300.0 * 550.0)) / 1e3

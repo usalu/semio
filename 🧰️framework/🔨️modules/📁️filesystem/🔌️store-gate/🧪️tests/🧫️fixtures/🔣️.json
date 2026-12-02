@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "description": "Contract of the store gate: a synchronous touch of the shared fleet store happens only while a fresh probe ended `ok`; a store whose opens are held (`waiting-for-consent`), that does not answer (`stalled`) or is gone (`missing`) is skipped at once and reported with a typed access in English and German, never waited for. `consumers` names what each consumer of the gate does for each state of the store: `claims` (file claims read the store or stay local), `journal` (the machine record names the store or not), `write` (a synchronous write is refused with the reason or goes through).",
+  "probeDeadlineMilliseconds": 60,
+  "limitMilliseconds": 2000,
+  "policy": {
+    "probeDeadlineMilliseconds": 60,
+    "verdictMilliseconds": 1000,
+    "renewShare": 0.5
+  },
+  "cases": [
+    {
+      "name": "a volume that lists",
+      "worker": "normal",
+      "root": "directory",
+      "access": "ok",
+      "text": false,
+      "consumers": {
+        "claims": "store",
+        "journal": true,
+        "write": "through"
+      }
+    },
+    {
+      "name": "a volume that holds every open after the stat",
+      "worker": "blocks-after-stat",
+      "root": "directory",
+      "access": "waiting-for-consent",
+      "text": true,
+      "consumers": {
+        "claims": "local",
+        "journal": false,
+        "write": "refused"
+      }
+    },
+    {
+      "name": "a volume that does not answer the stat",
+      "worker": "blocks-at-stat",
+      "root": "directory",
+      "access": "stalled",
+      "text": true,
+      "consumers": {
+        "claims": "local",
+        "journal": false,
+        "write": "refused"
+      }
+    },
+    {
+      "name": "no mount",
+      "worker": "normal",
+      "root": "none",
+      "access": "missing",
+      "text": true,
+      "consumers": {
+        "claims": "local",
+        "journal": false,
+        "write": "refused"
+      }
+    }
+  ],
+  "timeline": {
+    "description": "A fake clock and a scripted probe: the verdict counts for `verdictMilliseconds`, is renewed in the background after `renewShare` of it and an unknown store is closed until a probe has ended.",
+    "steps": [
+      {
+        "at": 0,
+        "do": "open",
+        "expect": false
+      },
+      {
+        "at": 0,
+        "do": "settle",
+        "probe": "ok",
+        "expect": "ok"
+      },
+      {
+        "at": 100,
+        "do": "open",
+        "expect": true
+      },
+      {
+        "at": 600,
+        "do": "open",
+        "expect": true,
+        "probesStarted": 2
+      },
+      {
+        "at": 700,
+        "do": "access",
+        "expect": "ok"
+      },
+      {
+        "at": 1700,
+        "do": "open",
+        "probe": "waiting-for-consent",
+        "expect": false
+      },
+      {
+        "at": 1700,
+        "do": "settle",
+        "expect": "waiting-for-consent"
+      },
+      {
+        "at": 1800,
+        "do": "open",
+        "expect": false
+      }
+    ]
+  }
+}

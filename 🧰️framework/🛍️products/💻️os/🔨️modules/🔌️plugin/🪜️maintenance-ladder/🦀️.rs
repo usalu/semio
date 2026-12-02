@@ -111,6 +111,10 @@ impl MaintenanceUnit {
     }
 }
 
+fn peer_roster_outcome_handoff_demand<A: ArtifactApp>() -> RetirementDemand {
+    RetirementDemand { copy_bytes: size_of::<(u64, PeerRosterPublication<A>)>() + size_of::<(u64, PresenceRosterOutcome)>() + size_of::<Option<Fault>>() + 3 * size_of::<u64>() + size_of::<Option<(u64, u64)>>() + size_of::<usize>(), depth: 1, ..Default::default() }
+}
+
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> LadderCtx<'ctx, A, M, X> {
     pub fn maintenance_unit_step(&mut self,unit:MaintenanceUnit,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         match unit{
@@ -301,11 +305,39 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         let authority = || maintenance_fault("interactive-job.maintenance-peer-roster-authority", "peer roster publication changed during one fixed step");
         let publication = self.roster.peer_roster_publications.get_mut(generation).ok_or_else(authority)?;
         let faulted = publication.is_faulted();
+        let retiring = publication.stage == PeerRosterPublicationStage::Retiring;
+        if (faulted || retiring) && publication.terminal_is_empty() {
+            let seq = publication.seq;
+            let reservation_slot = InstanceStores::<A>::peer_roster_slot(generation);
+            if !self.roster.peer_roster_outcomes.can_insert(generation) {
+                return Err(maintenance_fault("interactive-job.maintenance-peer-roster-outcome", "pre-admitted peer roster outcome slot changed before exact handoff"));
+            }
+            if self.roster.peer_roster_reservations[reservation_slot] != Some((generation, seq)) {
+                return Err(maintenance_fault("interactive-job.maintenance-peer-roster-reservation", "terminal peer roster lost its exact ingress reservation"));
+            }
+            let demand = peer_roster_outcome_handoff_demand::<A>();
+            if grant.maximum_items == 0 || grant.maximum_depth < demand.depth || grant.maximum_copy_bytes < demand.copy_bytes { return Ok(idle()); }
+            let run = |_: &mut semio_framework_job::StepContext<'_>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>| -> Result<RetainedCloneProgress, ValueError> {
+                if !effect.performed(1)? { return Ok(RetainedCloneProgress::default()); }
+                let fault = self.roster.peer_roster_publications.get_mut(generation).expect("preflight retains the original peer publication").fault.take();
+                self.roster.peer_roster_outcomes.insert_admitted(generation, PresenceRosterOutcome { seq, fault });
+                drop(self.roster.peer_roster_publications.remove(generation).expect("preflight retains the original peer publication"));
+                self.roster.peer_roster_reservations[reservation_slot] = None;
+                self.roster.peer_roster_processed_generation = self.roster.peer_roster_processed_generation.max(generation);
+                self.maintenance.maintenance_peer_roster_cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
+                Ok(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })
+            };
+            let turn = if cx.original_source_turn_identity().is_some() { cx.with_original_source_effect(grant, run) } else { cx.with_original_effect(grant, run) }.map_err(plugin_retirement_fault)?;
+            let Some((result, performed)) = turn else { return Ok(idle()) };
+            cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));
+            return Ok(PluginLifecycleStep::Progress(result.map_err(plugin_retirement_fault)?));
+        }
+        let scope = self.roster.peer_roster_scope.as_ref().ok_or_else(authority)?;
         let ready = !faulted && publication.stage == PeerRosterPublicationStage::Ready;
         let step = if faulted && publication.decode_parked() {
             publication.abandon_decode(cx, grant)?
-        } else if faulted {
-            match Self::effected(cx, grant, |effect| publication.close_step(effect))? { Some(result) => result?, None => PluginLifecycleStep::Progress(RetainedCloneProgress::default()) }
+        } else if faulted || retiring {
+            match Self::effected(cx, grant, |effect| publication.close_step(scope, effect))? { Some(result) => result?, None => PluginLifecycleStep::Progress(RetainedCloneProgress::default()) }
         } else if ready {
             PluginLifecycleStep::Complete(RetainedCloneProgress::default())
         } else {
@@ -321,16 +353,13 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
             self.maintenance.maintenance_peer_roster_cursor = index;
             return Ok(step);
         };
-        if faulted {
+        if faulted || retiring {
             if !self.roster.peer_roster_publications.get(generation).is_some_and(PeerRosterPublication::terminal_is_empty) {
                 return Err(maintenance_fault("interactive-job.maintenance-peer-roster-terminal-not-empty", "faulted peer roster publication reported Complete without its exact terminal-empty witness"));
             }
         } else {
-            let (seq, cancel) = {
-                let publication = self.roster.peer_roster_publications.get(generation).ok_or_else(authority)?;
-                (publication.seq, publication.cancel.clone())
-            };
-            let admission = match self.roster.validate_peer_roster_publication(&*self.stores, seq, generation, &cancel) {
+            let publication = self.roster.peer_roster_publications.get(generation).ok_or_else(authority)?;
+            let admission = match self.roster.validate_peer_roster_publication(&*self.stores, publication.seq, generation, publication.cancel.as_ref().expect("active peer cancellation")) {
                 Ok(admission) => admission,
                 Err(fault) => {
                     self.roster.peer_roster_publications.get_mut(generation).ok_or_else(authority)?.fail(fault);
@@ -350,27 +379,15 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
                 return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { retained_capacity_bytes: capacity, ..item() }));
             }
             progress.retained_capacity_bytes = progress.retained_capacity_bytes.saturating_add(capacity);
+            progress.copied_items = progress.copied_items.max(1);
+            progress.copied_bytes = progress.copied_bytes.saturating_add(size_of::<PeerRosterPublicationStage>());
+            self.roster.peer_roster_publications.get_mut(generation).ok_or_else(authority)?.stage = PeerRosterPublicationStage::Retiring;
+            return Ok(PluginLifecycleStep::Progress(progress));
         }
         if !self.roster.peer_roster_publications.get(generation).is_some_and(PeerRosterPublication::terminal_is_empty) {
             return Err(maintenance_fault("interactive-job.maintenance-peer-roster-terminal-not-empty", "peer roster publication reached outcome handoff without an exact empty terminal witness"));
         }
-        let (seq, fault) = {
-            let publication = self.roster.peer_roster_publications.get_mut(generation).ok_or_else(authority)?;
-            (publication.seq, publication.fault.take())
-        };
-        if !self.roster.peer_roster_outcomes.can_insert(generation) {
-            return Err(maintenance_fault("interactive-job.maintenance-peer-roster-outcome", "pre-admitted peer roster outcome slot changed before exact handoff"));
-        }
-        self.roster.peer_roster_outcomes.insert_admitted(generation, PresenceRosterOutcome { seq, fault });
-        drop(self.roster.peer_roster_publications.remove(generation).ok_or_else(authority)?);
-        let reservation_slot = InstanceStores::<A>::peer_roster_slot(generation);
-        if self.roster.peer_roster_reservations[reservation_slot] != Some((generation, seq)) {
-            return Err(maintenance_fault("interactive-job.maintenance-peer-roster-reservation", "terminal peer roster lost its exact ingress reservation"));
-        }
-        self.roster.peer_roster_reservations[reservation_slot] = None;
-        self.roster.peer_roster_processed_generation = self.roster.peer_roster_processed_generation.max(generation);
-        self.maintenance.maintenance_peer_roster_cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
-        Ok(removed(progress))
+        Ok(PluginLifecycleStep::Progress(progress))
     }
 
     /// 🎟️ One granted release turn of the next closing envelope ingress; a closing app closes every ingress.
@@ -434,6 +451,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         let cursor = if closing { &mut self.close.close_store_replacement_cursor } else { &mut self.maintenance.maintenance_store_replacement_cursor };
         *cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
         let owner = || maintenance_fault("artifact-store.replacement-owner", "store replacement changed during one fixed maintenance step");
+        let local_member_genesis = self.ingest.local_member_genesis;
         let active = self.ingest.store_replacement_jobs.get_mut(operation_id).ok_or_else(owner)?;
         let mounted_cancelled=active.mounted_genesis.is_some_and(|(operation,_)|{
             let lease=self.tools.mounted_genesis_lease(operation,active.operation,active.generation);
@@ -445,8 +463,10 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         let state = active.state;
         let demand = store_replacement_unit_demands::<A, M>(active, closing, grant.maximum_copy_bytes).map_err(plugin_retirement_fault)?;
         if !plugin_turn_admitted(demand, grant)? {
+            active.wait_on("the turn grant does not fund the replacement step");
             return Ok(PluginLifecycleStep::Progress(empty));
         }
+        active.wait_gate = None;
         if state == State::Initializing {
             let step = active.drive_initializer(cx, grant);
             return step;
@@ -482,7 +502,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
                 self.ingest.complete_store_replacement_genesis(&mut *self.stores, operation_id)?;
                 Ok(PluginLifecycleStep::Progress(item))
             }
-            State::OpeningMembers => cx.with_replacement_current(active.replacement_identity(), |owner| active.drive_member_open(owner, grant)),
+            State::OpeningMembers => cx.with_replacement_current(active.replacement_identity(), |owner| active.drive_member_open(owner, grant, local_member_genesis)),
             State::ClosingRejectedMember => {
                 active.state = State::RetiringRejectedMembers;
                 Ok(PluginLifecycleStep::Progress(item))
@@ -535,7 +555,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
                 active.refuse(ArtifactStoreReplacementRefusal::Cancelled);
                 return Ok(PluginLifecycleStep::Progress(item));
             };
-            let Some(permit)=lease.try_claim_publication() else {return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress::default()))};
+            let Some(permit)=lease.try_claim_publication() else {active.wait_on(lease.publication_claim_holder());return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress::default()))};
             Some(permit)
         }else{None};
         let disposer = A::build_document_store_disposer().ok_or_else(|| maintenance_fault("artifact-store.replacement-disposer-missing", "app did not supply the required displaced-store disposer"))?;
@@ -566,6 +586,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         }
         let before=cx.retained_progress();
         if mounted_permit.is_none() && !self.tools.admit_document_window_reset(&mut *self.pending, cx)?{
+            self.ingest.store_replacement_jobs.get_mut(operation_id).expect("validated replacement remains owned across window admission").wait_on("the document window renewal is not admitted");
             return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?))
         }
         let mut window_reset = Some(self.shared().prepare_document_window_reset()?);
@@ -632,12 +653,12 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
     }
 
     /// ⏳️ Ends every live whole-document load as a named `plugin.document-load.failed` fault once the ladder has read only host, worker or replacement waits for `waited_us`: a hung owner no longer waits silently. The fault names the phase, stage and member passes of each load; the load's own terminal turn then retires it.
-    pub fn expire_stalled_document_archive_loads(&mut self, waited_us: u64) {
+    pub fn expire_stalled_document_archive_loads(&mut self, waited_us: u64, ceiling_us: u64, cause: &str) {
         for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS {
             let Some(operation) = self.ingest.document_archive_loads.entry(index).map(|(operation, _)| *operation) else { continue };
             let Some(mut load) = self.ingest.document_archive_loads.remove(operation) else { continue };
             if !load.terminal() && load.terminal_target.is_none() {
-                let fault = document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!("document archive load made no progress for {waited_us}us (ceiling {DOCUMENT_ARCHIVE_WAIT_CEILING_US}us): its host, worker or replacement owner never answered; phase={:?} stage={} members_done={} state={:?}", load.phase, load.stage, load.members_done, load.state));
+                let fault = document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!("document archive load made no progress for {waited_us}us (ceiling {ceiling_us}us): {cause}; phase={:?} stage={} members_done={} state={:?}", load.phase, load.stage, load.members_done, load.state));
                 load.request_fault(&fault);
             }
             self.ingest.document_archive_loads.insert_admitted(operation, load);
@@ -688,13 +709,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
     }
 }
 
-/// 🧮️ One archive-load step may post many owned items in one receipt (the history decoder admission alone posts 6), so it never starts in a turn whose remaining item loan is smaller.
-#[doc(hidden)]
-pub const DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS:usize=16;
-
-/// ⏳️ How long a whole-document load may wait on its host, worker or replacement owner while nothing it reports moves (phase, count, fold, stage, member passes, decoded records). A hung host then ends the load as a named `plugin.document-load.failed` fault carrying the phase instead of waiting silently. The load keeps one wait witness, so real progress of any kind restarts the wait.
-#[doc(hidden)]
-pub const DOCUMENT_ARCHIVE_WAIT_CEILING_US:u64=120_000_000;
+pub use ladders_archive_stall_policy::{ArchiveGate, DOCUMENT_ARCHIVE_STARVED_CEILING_US, DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS, DOCUMENT_ARCHIVE_WAIT_CEILING_US, archive_gate, archive_wait_ceiling_us, archive_wait_expired};
 
 impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> LadderRef<'v, A, M, X> {
     /// 🌡️ Pressure beats fairness: a displaced-owner or child retirement queue a quarter full is drained out of turn.
@@ -875,10 +890,12 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
             7 => {
                 let Some(generation) = self.roster.maintenance_peer_roster_generation() else { return Ok(None) };
                 let Some(publication) = self.roster.peer_roster_publications.get(generation) else { return Ok(None) };
-                Some(if publication.is_faulted() {
-                    publication.close_demands(body)?
+                Some(if (publication.is_faulted() || publication.stage == PeerRosterPublicationStage::Retiring) && publication.terminal_is_empty() {
+                    peer_roster_outcome_handoff_demand::<A>()
+                } else if publication.is_faulted() || publication.stage == PeerRosterPublicationStage::Retiring {
+                    publication.close_demands(body, self.roster.peer_roster_scope.as_ref().ok_or_else(|| semio_framework_value::ValueError::invariant("peer roster scope is absent"))?)?
                 } else if publication.stage == PeerRosterPublicationStage::Ready {
-                    RetirementDemand { capacity_bytes: child_content_arc_bytes::<PeerPresenceRoot>(), depth: 1, ..Default::default() }
+                    RetirementDemand { copy_bytes: size_of::<PeerRosterPublicationStage>(), capacity_bytes: child_content_arc_bytes::<PeerPresenceRoot>(), depth: 1, ..Default::default() }
                 } else {
                     publication.step_demands()?
                 })
@@ -996,7 +1013,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
                 let demand = store_replacement_unit_demands::<A, M>(replacement, false, grant.maximum_copy_bytes);
                 let funded = demand.as_ref().ok().map(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_funds(*demand, grant));
                 let worker = replacement.session.as_ref().map(|session| session.poll());
-                lines.push(format!("replacement op={operation} state={:?} refusal={:?} cancelled={} committed={} mounted_genesis={} member_ingress={} worker={worker:?} outcome_pending={} resume_pending={} terminal_target={:?} terminal_empty={} store_close={} roots=[{}] demand={demand:?} funded={funded:?}", replacement.state, replacement.refusal, replacement.cancelled(), replacement.committed, replacement.mounted_genesis.is_some(), replacement.member_ingress.is_some(), replacement.outcome_pending, replacement.resume_pending, replacement.terminal_target, replacement.terminal_is_empty(), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| format!("{} leases_empty={}", store.close_owned_phase_witness(), store.snapshot_read_leases_terminal_is_empty())), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| store.close_owned_roots_witness())));
+                lines.push(format!("replacement op={operation} state={:?} wait={:?} window_reset_wait=[{}] refusal={:?} cancelled={} committed={} mounted_genesis={} member_ingress={} member_open={} worker={worker:?} outcome_pending={} resume_pending={} terminal_target={:?} terminal_empty={} store_close={} roots=[{}] demand={demand:?} funded={funded:?}", replacement.state, replacement.wait_gate, replacement.wait_gate.map_or_else(String::new, |_| self.tools.document_window_reset_wait(&*self.pending)), replacement.refusal, replacement.cancelled(), replacement.committed, replacement.mounted_genesis.is_some(), replacement.member_ingress.is_some(), replacement.member_open_witness(), replacement.outcome_pending, replacement.resume_pending, replacement.terminal_target, replacement.terminal_is_empty(), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| format!("{} leases_empty={}", store.close_owned_phase_witness(), store.snapshot_read_leases_terminal_is_empty())), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| store.close_owned_roots_witness())));
             }
         }
         format!("grant={grant:?} archive_target={:?} replacement_target={:?} waits_for_host={} [{}]", self.document_archive_target(false), self.store_replacement_target(false), self.document_archive_waits_for_host(), lines.join("; "))
@@ -1045,6 +1062,8 @@ pub(crate) fn store_replacement_unit_demands<A: ArtifactApp, M: ReferenceSpaceMe
     })
 }
 
+#[path = "📥️staging/🚦️archive-stall-policy/🦀️.rs"]
+pub mod ladders_archive_stall_policy;
 #[path = "📥️staging/🏪️lifecycle-stores/🦀️.rs"]
 pub mod ladders_lifecycle_stores;
 #[path = "📥️staging/🔁️document-replacement/🦀️.rs"]

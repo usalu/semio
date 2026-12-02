@@ -10,6 +10,7 @@ import generationSchema from "../../🕸️graph/🕰️generations/🧬️schem
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {fleetTextV1} from "../🟦️.ts";
+import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {fleetWorkerDiskV1,type FleetWorkerDiskV1} from "../💽️worker-disk/🟦️.ts";
 import {fleetCollectLastV1,fleetCollectFilesV1,type FleetCollectLastV1} from "../../🧺️fleet-collect/🟦️.ts";
 import type {HostWardenMirrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -23,6 +24,17 @@ export const REPOSITORY_LEASE_DIRECTORY_FLEET_V1=".cache/b/l/m/data";
 export type FleetReaderContextV1=Readonly<{root:string;environment:NodeJS.ProcessEnv;language:FleetLanguageV1;now:()=>number;signal?:AbortSignal;publish?:(facts:Partial<FleetFactsV1>)=>void}>;
 export type FleetReaderV1=(context:FleetReaderContextV1)=>Promise<Partial<FleetFactsV1>>;
 export type FleetReadersV1=Readonly<Partial<Record<FleetSourceV1["id"],FleetReaderV1>>>;
+
+/** 🚪️ The fleet store of a reader, asked at the gate first: `undefined` without a store, the root while it answers, and a refusal that names why in the chosen language (the source then shows as failed with that reason) when it holds its opens, does not answer or is gone, so no reader blocks on it.
+ * @see ../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts */
+export async function fleetStoreOfReaderV1(context:FleetReaderContextV1):Promise<string|undefined>{
+ const {fleetStoreRootV1}=await import("../../🌐️remote-cache/🛰️fleet/🟦️.ts"),store=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root);
+ if(store===undefined||store==="")return undefined;
+ await storeGateV1.settle(store);
+ const skipped=storeGateV1.skip(store);
+ if(skipped!==undefined)throw Error(skipped[context.language]);
+ return store;
+}
 
 const standingOf=(row:NonNullable<LeaseHolderV1["standing"]>):FleetStandingFactV1=>({state:row.state,...row.priority===undefined?{}:{priority:row.priority},...row.phase===undefined?{}:{phase:row.phase},...row.done===undefined?{}:{done:row.done},...row.total===undefined?{}:{total:row.total},...row.etaMinutes===undefined?{}:{etaMinutes:row.etaMinutes},...row.etaOverdue?{etaOverdue:true}:{},...row.implementationDigest===undefined?{}:{implementationDigest:row.implementationDigest},...row.implementationAgeSeconds===undefined?{}:{implementationAgeSeconds:row.implementationAgeSeconds},...row.parentPid===undefined?{}:{parentPid:row.parentPid},...row.chain===undefined?{}:{chain:[...row.chain]},...row.silentSeconds===undefined?{}:{silentSeconds:row.silentSeconds},...row.staleIds===undefined?{}:{staleIds:[...row.staleIds]}});
 
@@ -183,9 +195,8 @@ export async function readWorkerAccessV1(store:string):Promise<ReadonlyMap<strin
 
 /** 🩺️ Workers: every origin of the fleet store judged by the age of its readiness record and of the heartbeats of its machine, so a receipt that claims `running` with no live writer shows as offline; nothing without a fleet store. */
 export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<Partial<FleetFactsV1>>{
- const [{readReadyWorkersV1,READY_OFFLINE_SECONDS_V1},{fleetStoreRootV1}]=await Promise.all([import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts"),import("../../🌐️remote-cache/🛰️fleet/🟦️.ts")]);
- const store=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root);
- if(store===undefined||store==="")return {};
+ const {readReadyWorkersV1,READY_OFFLINE_SECONDS_V1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
+ if(store===undefined)return {};
  const rows=readReadyWorkersV1({store,nowMs:context.now()});
  if(rows.length===0)return {};
  const at=context.now(),hosts=await readFleetHostNamesV1(store,rows.map(row=>row.origin)),disks=readFleetWorkerDisksV1(store,rows.map(row=>row.origin),at),collects=readFleetWorkerCollectsV1(store,rows.map(row=>row.origin),at),access=await readWorkerAccessV1(store).catch(()=>new Map<string,"waiting-for-consent"|"denied">());
@@ -242,8 +253,8 @@ export function workerMemoryOfV1(origin:string,mirror:HostWardenMirrorV1|null,no
 
 /** 🛡️ Memory: the `memory.json` every worker mirrors to the group store (`<store>/v1/origins/<origin>/memory.json`) next to its readiness record, plus the state of the warden of this machine; no scheduler is asked. A missing, oversized, half-written or invalid file is null for that origin and never throws. */
 export const readFleetMemoryV1:FleetReaderV1=async context=>{
- const [{fleetStoreRootV1},{hostCapacityDirectoryV1},{readHostWardenMirrorV1,readHostWardenStateV1}]=await Promise.all([import("../../🌐️remote-cache/🛰️fleet/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")]);
- const store=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root),base=store===undefined||store===""?undefined:join(store,"v1","origins"),origins:Record<string,FleetWorkerMemoryV1|null>={},limit=policy.readers.maximumMemoryRecordBytes,at=context.now();
+ const [{hostCapacityDirectoryV1},{readHostWardenMirrorV1,readHostWardenStateV1}]=await Promise.all([import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")]);
+ const store=await fleetStoreOfReaderV1(context),base=store===undefined?undefined:join(store,"v1","origins"),origins:Record<string,FleetWorkerMemoryV1|null>={},limit=policy.readers.maximumMemoryRecordBytes,at=context.now();
  let names:string[]=[];
  if(base!==undefined)try{names=readdirSync(base,{withFileTypes:true}).filter(row=>row.isDirectory()&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(row.name)).map(row=>row.name).sort();}catch{}
  for(const origin of names){
@@ -284,9 +295,8 @@ export const readFleetOffloadV1:FleetReaderV1=async context=>{
 /** 🏭️ The readers of the real workspace. */
 /** 🪟️ Rates: what the counters of every machine (the metrics of `policy.rates`) added up to in the trailing windows, from the metric rings each machine published to `<store>/v1/origins/<origin>/metrics/`; one machine at a time with a look at the loop in between, the machines read so far are kept when the deadline comes, a machine without rings has no entry. @see ../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🪟️windows/🟦️.ts */
 export const readFleetRatesV1:FleetReaderV1=async context=>{
- const [{metricWindowTotalsV1},{fleetStoreRootV1}]=await Promise.all([import("../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🪟️windows/🟦️.ts"),import("../../🌐️remote-cache/🛰️fleet/🟦️.ts")]);
- const store=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root);
- if(store===undefined||store==="")return {};
+ const {metricWindowTotalsV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🪟️windows/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
+ if(store===undefined)return {};
  const base=join(store,"v1","origins"),names=(()=>{try{return readdirSync(base).filter(name=>/^[a-z][a-z0-9-]{0,63}$/u.test(name)).sort().slice(0,512);}catch{return [] as string[];}})(),origins:Record<string,Record<string,readonly number[]>>={},at=context.now();
  for(const origin of names){
   if(context.signal?.aborted)break;
@@ -300,27 +310,33 @@ export const readFleetRatesV1:FleetReaderV1=async context=>{
 
 /** 💥️ The broken crates of the fleet: the boards every sweeping machine publishes in the fleet store, merged to the freshest check per crate; nothing when no machine publishes one. @see ../../💥️broken/🟦️.ts */
 export const readFleetBrokenV1:FleetReaderV1=async context=>{
- const [{brokenReadBoardsV1,brokenSectionV1},{fleetStoreRootV1}]=await Promise.all([import("../../💥️broken/🟦️.ts"),import("../../🌐️remote-cache/🛰️fleet/🟦️.ts")]);
- const store=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root);
- if(store===undefined||store==="")return {};
+ const {brokenReadBoardsV1,brokenSectionV1}=await import("../../💥️broken/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
+ if(store===undefined)return {};
  const boards=brokenReadBoardsV1(store);
  return boards.length===0?{}:{broken:brokenSectionV1(boards,context.now())};
 };
 
+/** 🏥️ The compile health of the fleet: the records every scheduled machine publishes in the fleet store, merged to the newest revision any machine checked; nothing when no machine publishes one. @see ../../🏥️compile-health/🟦️.ts */
+export const readFleetHealthV1:FleetReaderV1=async context=>{
+ const {healthReadRecordsV1,healthSectionV1}=await import("../../🏥️compile-health/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
+ if(store===undefined)return {};
+ const section=healthSectionV1(healthReadRecordsV1(store),context.now());
+ return section===undefined?{}:{health:section};
+};
+
 /** 🌊️ The replication backlog of the fleet: the replicas whose events behind exceed the declared bound with the busiest source of the events they still have to read, and the ticket files that look like tool output (large or rewritten often), both from the group store and its journal; nothing when the store is unreachable. Progress and cancellation follow the journal read. @see ../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts */
 export const readFleetBacklogV1:FleetReaderV1=async context=>{
- const [{readBacklogFactsV1},{fleetStoreRootV1}]=await Promise.all([import("../../../../🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts"),import("../../🌐️remote-cache/🛰️fleet/🟦️.ts")]);
- const store=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root);
- if(store===undefined||store==="")return {};
+ const {readBacklogFactsV1}=await import("../../../../🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
+ if(store===undefined)return {};
  const backlog=await readBacklogFactsV1(store,context.now(),context.signal);
  return backlog.over.length===0&&backlog.toolOutput.length===0?{}:{backlog};
 };
 
-export const FLEET_READERS_V1:Required<FleetReadersV1>=Object.freeze({backlog:readFleetBacklogV1,broken:readFleetBrokenV1,leases:readFleetLeasesV1,capacity:readFleetCapacityV1,bazel:readFleetBazelV1,storage:readFleetStorageV1,sealed:readFleetSealedV1,generation:readFleetGenerationV1,scheduler:readFleetSchedulerV1,fleet:readFleetLoadV1,workers:readFleetWorkersV1,memory:readFleetMemoryV1,cas:readFleetCasV1,offload:readFleetOffloadV1,rates:readFleetRatesV1});
+export const FLEET_READERS_V1:Required<FleetReadersV1>=Object.freeze({backlog:readFleetBacklogV1,broken:readFleetBrokenV1,health:readFleetHealthV1,leases:readFleetLeasesV1,capacity:readFleetCapacityV1,bazel:readFleetBazelV1,storage:readFleetStorageV1,sealed:readFleetSealedV1,generation:readFleetGenerationV1,scheduler:readFleetSchedulerV1,fleet:readFleetLoadV1,workers:readFleetWorkersV1,memory:readFleetMemoryV1,cas:readFleetCasV1,offload:readFleetOffloadV1,rates:readFleetRatesV1});
 
-/** 🧺️ Runs every reader at once, times it and merges what it returned; a reader that throws is a failed source, never a failed command. */
-export async function collectFleetFactsV1(context:Omit<FleetReaderContextV1,"signal"|"publish">,readers:FleetReadersV1=FLEET_READERS_V1,timeoutMilliseconds:number=policy.readers.timeoutMilliseconds):Promise<FleetFactsV1>{
- const ids=Object.keys(readers) as FleetSourceV1["id"][],sources:FleetSourceV1[]=[],parts:Partial<FleetFactsV1>[]=[];
+/** 🧺️ Runs every reader at once (only the ones in `only` when a caller asks for a single section: the others would only compete for the event loop of a loaded machine), times it and merges what it returned; a reader that throws is a failed source, never a failed command. */
+export async function collectFleetFactsV1(context:Omit<FleetReaderContextV1,"signal"|"publish">,readers:FleetReadersV1=FLEET_READERS_V1,timeoutMilliseconds:number=policy.readers.timeoutMilliseconds,only?:readonly FleetSourceV1["id"][]):Promise<FleetFactsV1>{
+ const ids=(Object.keys(readers) as FleetSourceV1["id"][]).filter(id=>only===undefined||only.includes(id)),sources:FleetSourceV1[]=[],parts:Partial<FleetFactsV1>[]=[];
  await Promise.all(ids.map(async id=>{
   const started=performance.now(),controller=new AbortController();
   let partial:Partial<FleetFactsV1>|undefined;

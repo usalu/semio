@@ -39,8 +39,28 @@ use serde::{Deserialize, Serialize};
 
 include!("🗃️snapshot-diff-and-commands/🦀️.rs");
 include!("🏭️registered-factory-and-natural-decode/🦀️.rs");
+thread_local! { static SURFACE_MOUNTED_REFRESH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 include!("🪟️editor-and-viewer-fixtures/🦀️.rs");
 include!("👁️viewer-and-editor-lifecycle-laws/🦀️.rs");
 include!("📄️natural-file-reserved-job-laws/🦀️.rs");
 include!("🎫️controller-and-envelope-laws/🦀️.rs");
 include!("🧵️retained-work-and-child-emission-laws/🦀️.rs");
+
+#[test]
+fn mounted_editor_refresh_and_retry_demand_forward_original_values() {
+    use crate::app_contract::ArtifactApp;
+    type App = EditorApp<SurfaceEditorFixture>;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️mounted-refresh.json")).unwrap();
+    let instance = fixture["instance"].as_u64().unwrap() as u32;
+    let other = fixture["otherInstance"].as_u64().unwrap() as u32;
+    let copy = fixture["copyBytes"].as_i64().unwrap() as i32;
+    SURFACE_MOUNTED_REFRESH.with(|pending| pending.set(true));
+    assert!(App::mounted_ui_refresh_pending(instance));
+    assert!(!App::take_mounted_ui_refresh(other));
+    assert!(App::take_mounted_ui_refresh(instance));
+    assert!(!App::mounted_ui_refresh_pending(instance));
+    let operation = crate::app_views::AppRenderOperationContext { app_instance_id: instance, base_revision: semio_framework_job::RevisionId(0), generation: semio_framework_job::Generation(0), canonical_base_revision: [0; 32], mounted_policy: crate::app_testing::artifact_app_laws::fixture_mounted_policy() };
+    let demand = App::mounted_job_preparation_retry_demand(operation, &SurfaceSnapshot { count: copy }).unwrap();
+    assert_eq!(demand.copy_bytes, copy as usize);
+    assert_eq!(demand.depth, 1);
+}

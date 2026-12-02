@@ -1,0 +1,134 @@
+{
+  "schema": "semio.xlsx.array-evaluation/v1",
+  "sheet": "Input",
+  "values": {
+    "A2": 1,
+    "A3": 5,
+    "A4": 3
+  },
+  "cases": [
+    {
+      "id": "multiply",
+      "formula": "A2:A4*2",
+      "rows": 3,
+      "cols": 1,
+      "expected": [
+        2,
+        10,
+        6
+      ]
+    },
+    {
+      "id": "add",
+      "formula": "A2:A4+3",
+      "rows": 3,
+      "cols": 1,
+      "expected": [
+        4,
+        8,
+        6
+      ]
+    },
+    {
+      "id": "reverse-subtract",
+      "formula": "10-A2:A4",
+      "rows": 3,
+      "cols": 1,
+      "expected": [
+        9,
+        5,
+        7
+      ]
+    },
+    {
+      "id": "divide",
+      "formula": "A2:A4/2",
+      "rows": 3,
+      "cols": 1,
+      "expected": [
+        0.5,
+        2.5,
+        1.5
+      ]
+    },
+    {
+      "id": "power",
+      "formula": "A2:A4^2",
+      "rows": 3,
+      "cols": 1,
+      "expected": [
+        1,
+        25,
+        9
+      ]
+    },
+    {
+      "id": "comparison",
+      "formula": "A2:A4>2",
+      "rows": 3,
+      "cols": 1,
+      "expected": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "element-error",
+      "formula": "A2:A4/(A2:A4-1)",
+      "rows": 3,
+      "cols": 1,
+      "expected": [
+        "#DIV/0!",
+        1.25,
+        1.5
+      ]
+    }
+  ],
+  "matrixCases": [
+    {
+      "id": "rectangle",
+      "formula": "A2:B3*2",
+      "input": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "rows": 2,
+      "cols": 2,
+      "expected": [
+        2,
+        4,
+        6,
+        8
+      ]
+    },
+    {
+      "id": "range-pair",
+      "formula": "A2:B3+A2:B3",
+      "input": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "rows": 2,
+      "cols": 2,
+      "expected": [
+        2,
+        4,
+        6,
+        8
+      ]
+    }
+  ]
+}

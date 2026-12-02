@@ -65,4 +65,17 @@ impl<A: ArtifactApp> ToolOperations<A> {
         }
         if !self.tool_cancellations.renew_scope_generation(cx)?{return Ok(false)}pending.pending_document_window_admission.as_mut().unwrap().generation=Some(self.tool_cancellations.scope_generation());Ok(false)
     }
+
+    /// 🧭️ Names the gate that keeps [`Self::admit_document_window_reset`] from admitting the window renewal, with every live typed operation and the retirement owner it still waits on, so a replacement commit never stalls without a typed reason.
+    pub fn document_window_reset_wait(&self,pending:&PendingReserved<A>)->String{
+        let gate=match pending.pending_document_window_admission.as_ref(){
+            None=>"window renewal loan admission is pending",
+            Some(admission)if admission.committed=>"window renewal already committed",
+            Some(admission)if admission.generation.is_some()=>"window renewal is admitted",
+            Some(_)if !self.tool_cancellations.ready()=>"the cancellation issuer is not ready",
+            Some(_)=>self.tool_cancellations.renewal_blocker().unwrap_or("the cancellation scope renewal is paying its swap"),
+        };
+        let holders=(0..semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS).filter_map(|index|self.tool_operations.entry(index)).map(|(id,operation)|format!("op {id} '{}' {:?} waits on {}",operation.verb,operation.stage,operation.retirement_blocker())).collect::<Vec<_>>().join(", ");
+        format!("{gate} [{holders}]")
+    }
 }

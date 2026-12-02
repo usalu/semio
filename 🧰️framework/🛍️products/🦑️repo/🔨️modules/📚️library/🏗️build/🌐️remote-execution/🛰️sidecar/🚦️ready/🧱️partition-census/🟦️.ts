@@ -1,4 +1,5 @@
 import{lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync}from"node:fs";
+import{storeGateV1}from"../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{dirname,join,relative,sep}from"node:path";
 import{validateJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -57,7 +58,7 @@ export async function partitionCensusV1(root:string,options:Readonly<{origin:str
 /** 📮️ Publishes the census of the machine into its store record, at most one at a time, the first one `firstDelayMilliseconds` after the start and then every `intervalMilliseconds`; a record that does not validate or cannot be written is dropped and the next interval tries again. A machine without a store says nothing.
  * @see ./🧪️tests/🟦️.ts */
 export function createPartitionCensusMirrorV1(input:Readonly<{root:string;store:string|undefined;origin:string;now?:()=>number;census?:(root:string,options:{origin:string})=>Promise<PartitionCensusRecordV1>;volume?:()=>PartitionCensusVolumeV1|null;write?:(file:string,text:string)=>void}>):Readonly<{tick():Promise<boolean>}>{
- const now=input.now??Date.now,census=input.census??((root,options)=>partitionCensusV1(root,{...options,...input.volume===undefined?{}:{volume:input.volume}})),startedAt=now(),write=input.write??((file:string,text:string)=>{mkdirSync(dirname(file),{recursive:true});const temporary=`${file}.${process.pid}.tmp`;try{writeFileSync(temporary,text);renameSync(temporary,file);}finally{rmSync(temporary,{force:true});}});
+ const now=input.now??Date.now,census=input.census??((root,options)=>partitionCensusV1(root,{...options,...input.volume===undefined?{}:{volume:input.volume}})),startedAt=now(),write=input.write??((file:string,text:string)=>{if(!storeGateV1.open(input.store))return;mkdirSync(dirname(file),{recursive:true});const temporary=`${file}.${process.pid}.tmp`;try{writeFileSync(temporary,text);renameSync(temporary,file);}finally{rmSync(temporary,{force:true});}});
  let running=false,lastAt:number|undefined;
  return Object.freeze({async tick():Promise<boolean>{
   if(input.store===undefined||input.store===""||running)return false;

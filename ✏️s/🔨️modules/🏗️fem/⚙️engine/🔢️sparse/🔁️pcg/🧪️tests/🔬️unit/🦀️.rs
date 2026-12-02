@@ -1107,7 +1107,7 @@ fn symmetric_gauss_seidel_pcg_needs_far_fewer_iterations_and_matches_the_scipy_s
     let b = VecD::from_vec((0..n).map(|i| ((i as i64 * multiplier) % modulus - offset) as f64 / divisor).collect());
     let (jacobi_iterations, jacobi, _) = solve_with_chunks(&a, &b, PcgPreconditioner::Jacobi, 37);
     let (gauss_seidel_iterations, gauss_seidel, most) = solve_with_chunks(&a, &b, PcgPreconditioner::SymmetricGaussSeidel, 37);
-    eprintln!("[DEBUG] poisson {n}: Jacobi {jacobi_iterations} iterations, symmetric Gauss-Seidel {gauss_seidel_iterations}, most units in one chunk {most}");
+    eprintln!("poisson {n}: Jacobi {jacobi_iterations} iterations, symmetric Gauss-Seidel {gauss_seidel_iterations}, most units in one chunk {most}");
     assert!(gauss_seidel_iterations * 3 <= jacobi_iterations * 2, "{gauss_seidel_iterations} against {jacobi_iterations} iterations");
     assert!(most <= 37, "one chunk spent {most} units of 37");
     let maximum = fixture["maximum"].as_f64().unwrap();

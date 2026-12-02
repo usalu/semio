@@ -88,8 +88,8 @@ fn orbit_of(camera: &ViewCamera) -> store::Viewport3dOrbit {
     store::Viewport3dOrbit { position, target, zoom: 1.0, up: None }
 }
 
-fn world_window(ctx: &BimDispatchCtx) -> Result<semio_plugin::ViewModel, Fault> {
-    let view = ctx.view.clone().ok_or_else(|| fault("bim.clash.window-required", "this belongs to one open 3D window"))?;
+fn world_window<'a>(ctx: &BimDispatchCtx<'a>) -> Result<&'a semio_plugin::ViewModel, Fault> {
+    let view = ctx.view.ok_or_else(|| fault("bim.clash.window-required", "this belongs to one open 3D window"))?;
     if ctx.window_kind != semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID {
         return Err(fault("bim.clash.world-required", "this belongs to a 3D window"));
     }
@@ -143,7 +143,7 @@ impl Coordinate for ViewClash {
             other => return Err(fault("bim.clash.mode-unknown", format!("'{other}' is not a clash view (zoom, isolate, both or clear)"))),
         }
         let mut emit = Emit::default();
-        emit.window_config_mutations.push(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::addressed(&view, config)?);
+        emit.window_config_mutations.push(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::addressed(view, config)?);
         Ok(emit)
     }
 }
@@ -203,7 +203,7 @@ impl Coordinate for RestoreViewpoint {
         config.isolated_elements = viewpoint.isolate.clone();
         config.section_box = viewpoint.section.as_ref().map(box_values).unwrap_or_default();
         let mut emit = Emit::default();
-        emit.window_config_mutations.push(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::addressed(&view, config)?);
+        emit.window_config_mutations.push(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::addressed(view, config)?);
         Ok(emit)
     }
 }

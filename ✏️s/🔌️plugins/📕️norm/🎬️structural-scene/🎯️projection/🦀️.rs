@@ -30,7 +30,7 @@ pub use scene_memo::{memo_diagrams, SceneMemo};
 pub use fragment_cache::{fnv64, FragmentCache};
 pub use report_index::ReportIndex;
 pub use scene_kit::{canonical_order, project_parts, project_whole, Kit, SITE_ENTITY, KitDoc, Part, SceneKit, ViewKey, ViewOptions, ViewValue};
-pub use scene_builder::{apply_visibility, assemble, assemble_sealed_with, assemble_with, merge, EntityDraft, Fragment, SceneBuilder};
+pub use scene_builder::{apply_visibility, assemble, assemble_with, merge, EntityDraft, Fragment, SceneBuilder};
 
 use crate::diff::diff;
 use crate::tessellation::Lod;
@@ -243,7 +243,7 @@ impl<P: StructuralProjection> SceneProjector<P> {
         let mut keys: Vec<u64> = Vec::with_capacity(refs.len());
         let mut fragments = Vec::with_capacity(refs.len() + 1);
         let mut parts: Vec<std::sync::Arc<Fragment>> = Vec::new();
-        let sealed = std::cell::RefCell::new(Vec::<Violation>::new());
+        let mut sealed = Vec::<Violation>::new();
         for r in &refs {
             let mut subjects: Vec<String> = vec![r.id.clone(), String::new()];
             let mut dependencies: Vec<String> = Vec::new();
@@ -255,32 +255,33 @@ impl<P: StructuralProjection> SceneProjector<P> {
             let key = fnv64([self.fingerprints[&r.id].as_str(), self.sites.get(&r.id).map_or("", String::as_str), eval_key(&r.id), ctx_key.as_str()].into_iter().chain(dependencies.iter().map(String::as_str)).chain([reports.as_str()]));
             keys.push(key);
             let projection = &self.projection;
-            fragments.push(self.cache.get_or_build(&r.id, key, || {
+            match self.cache.get_or_build_sealed(&r.id, key, || {
                 let mut b = SceneBuilder::new();
                 b.owned_by(Some(r.clone()));
                 projection.project_entity(doc, r, &eval.of(&r.id), &eval.reports.slice(&subjects), ctx, &mut b);
-                let fragment = b.into_fragment();
-                sealed.borrow_mut().extend(fragment.seal_violations());
-                fragment
-            }));
+                b.into_fragment()
+            }) {
+                Ok(fragment) => fragments.push(fragment),
+                Err(violations) => sealed.extend(violations),
+            }
         }
         let global_text: Vec<String> = keys.iter().map(|k| hex(*k)).chain(eval_keys.iter().map(|(id, key)| format!("{id}={key}"))).chain([canonical_json(&eval.global), hex(eval.reports.version()), ctx_key]).collect();
         let global_key = fnv64(global_text.iter().map(String::as_str));
         let projection = &self.projection;
-        parts.push(self.cache.get_or_build(GLOBAL, global_key, || {
+        match self.cache.get_or_build_sealed(GLOBAL, global_key, || {
             let mut b = SceneBuilder::new();
             projection.project_global(doc, eval, ctx, &mut b);
-            let fragment = b.into_fragment();
-            sealed.borrow_mut().extend(fragment.seal_violations());
-            fragment
-        }));
-        let sealed = sealed.into_inner();
+            b.into_fragment()
+        }) {
+            Ok(fragment) => parts.push(fragment),
+            Err(violations) => sealed.extend(violations),
+        }
         if !sealed.is_empty() {
             return Err(sealed);
         }
         parts.extend(fragments);
         let projection = &self.projection;
-        assemble_sealed_with(&parts, SceneRevision { document_seq: ctx.document_seq, report_seq: eval.report_seq }, ctx, |scene| {
+        scene_builder::assemble_reusing_validated_with(&parts, SceneRevision { document_seq: ctx.document_seq, report_seq: eval.report_seq }, ctx, self.previous.as_ref(), |scene| {
             projection.finish(doc, eval, ctx, scene);
             if let Some(basis) = projection.basis(doc) {
                 basis.apply(scene);

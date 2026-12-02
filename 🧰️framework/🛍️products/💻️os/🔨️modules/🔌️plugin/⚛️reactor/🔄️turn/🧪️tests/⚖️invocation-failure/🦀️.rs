@@ -36,6 +36,7 @@ fn closure_messages(projection: &dyn OriginalDomainProjection) -> [&str; 4] {
 
 #[test]
 fn original_failed_open_keeps_the_paid_domain_through_ingress_retirement() {
+    let lane_state=std::pin::pin!(semio_plugin_reactor_turn::ReactorTurnState::new());
     let input: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
     let policy: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap();
     let stock: RetainedCloneGrant = serde_json::from_value(policy["grant"].clone()).unwrap();
@@ -71,7 +72,7 @@ fn original_failed_open_keeps_the_paid_domain_through_ingress_retirement() {
         caller.admit_return_table();
         caller.refreshed_turn(stock, |cx| {
             cx.acknowledge_return_rows_locally();
-            assert_eq!(retained_command_ingress_occupancy(), 0);
+            assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()), 0);
             let mut reservation = OriginalDomainReservation::<OriginalClosureFailure>::new();
             assert!(reservation.prepare(cx)?);
             let ((initial, closure, command), birth) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| {
@@ -116,7 +117,7 @@ fn original_failed_open_keeps_the_paid_domain_through_ingress_retirement() {
                 exchange: None, exchange_close: None, output: None, output_close: None,
             };
             let mut returned = None;
-            with_command_ingress(slot, instance_lifetime::NativeCloseKey::fixture(13, 1), state, maximum, cx, |retained, cx| {
+            with_command_ingress(lane_state.as_ref(),slot, instance_lifetime::NativeCloseKey::fixture(13, 1), state, maximum, cx, |retained, cx| {
                 let before = (cx.retained_progress(), cx.fuel_remaining());
                 let deadline = cx.deadline_us();
                 let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| {
@@ -170,7 +171,7 @@ fn original_failed_open_keeps_the_paid_domain_through_ingress_retirement() {
             assert!(closing.terminal_is_empty());
             let (_, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| drop(closing));
             assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
-            assert_eq!(retained_command_ingress_occupancy(), 0);
+            assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()), 0);
             Ok(())
         }).unwrap();
         caller.retire(stock);
@@ -180,6 +181,7 @@ fn original_failed_open_keeps_the_paid_domain_through_ingress_retirement() {
 /// 🛑️ Interrupting output retirement with a bounded grant hands the whole generic owner to the retirement ladder: the exchange guard refuses to run or replace it until every controlled retirement is terminal empty, which is the state whose replacement trapped the mounted Open in `Drop`.
 #[test]
 fn original_guest_failure_debit_interrupted_output_retirement_holds_the_exchange_until_terminal_empty(){
+    let lane_state=std::pin::pin!(semio_plugin_reactor_turn::ReactorTurnState::new());
     let policy:serde_json::Value=serde_json::from_str(include_str!("../../../../🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap();
     let stock:RetainedCloneGrant=serde_json::from_value(policy["grant"].clone()).unwrap();let maximum=policy["maximumTurns"].as_u64().unwrap();
     let loan=RetainedCloneGrant{maximum_items:1,..semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close};
@@ -188,13 +190,13 @@ fn original_guest_failure_debit_interrupted_output_retirement_holds_the_exchange
         caller.retain_dispatch().unwrap();caller.admit_return_table();
         caller.refreshed_turn(stock,|cx|{
             cx.acknowledge_return_rows_locally();
-            assert_eq!(retained_command_ingress_occupancy(),0);
+            assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()),0);
             let(state,birth)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{
                 let cursor=semio_framework::kernel::CommandPageCursor{owner:7,generation:11,command_index:0,command_count:1,instance:13,seq:17,kind:19,page_index:0,page_count:1,item_count:0,metadata:0};
                 CommandIngressOwner::Generic{cursor,command:None,exchange:Some(semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty()),exchange_close:None,output:Some(semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput{frames:vec![vec![5;300];4],..Default::default()}),output_close:None}
             });
             cx.consume_retained(RetainedCloneProgress{copied_items:1,retained_capacity_bytes:birth.requested_bytes,..Default::default()})?;cx.consume_fuel(1);
-            with_command_ingress(slot,instance_lifetime::NativeCloseKey::fixture(13,1),state,maximum,cx,|retained,cx|{
+            with_command_ingress(lane_state.as_ref(),slot,instance_lifetime::NativeCloseKey::fixture(13,1),state,maximum,cx,|retained,cx|{
                 assert!(retained.exchange_may_run(&[]));assert!(retained.exchange_may_run(&[14]));assert!(!retained.exchange_may_run(&[13]));
                 let mut interrupted=0;
                 for _ in 0..maximum{
@@ -205,7 +207,7 @@ fn original_guest_failure_debit_interrupted_output_retirement_holds_the_exchange
                 assert!(!retained.has_owner(),"the paid close completes the interrupted owner");assert!(interrupted>0,"a bounded grant interrupts output retirement");
                 Ok(())
             })?;
-            assert_eq!(retained_command_ingress_occupancy(),0);Ok(())
+            assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()),0);Ok(())
         }).unwrap();
         caller.retire(stock);
     }
@@ -213,6 +215,7 @@ fn original_guest_failure_debit_interrupted_output_retirement_holds_the_exchange
 
 #[test]
 fn original_guest_failure_debit_failed_ingress_retiring_lane_returns_same_three_causes_after_paid_close(){
+    let lane_state=std::pin::pin!(semio_plugin_reactor_turn::ReactorTurnState::new());
     let policy:serde_json::Value=serde_json::from_str(include_str!("../../../../🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap();
     let input:serde_json::Value=serde_json::from_str(include_str!("../../../🏃️runtime/🎞️command/📥️custody/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let stock:RetainedCloneGrant=serde_json::from_value(policy["grant"].clone()).unwrap();let maximum=policy["maximumTurns"].as_u64().unwrap();
@@ -230,7 +233,7 @@ fn original_guest_failure_debit_failed_ingress_retiring_lane_returns_same_three_
         });
         caller.refreshed_turn(stock,|cx|{
             cx.acknowledge_return_rows_locally();
-            assert_eq!(retained_command_ingress_occupancy(),0);let key=instance_lifetime::NativeCloseKey::fixture(13,1);
+            assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()),0);let key=instance_lifetime::NativeCloseKey::fixture(13,1);
             let((state,pointers),birth)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{
                 let failure={let original=OriginalTurnFailure::from(ValueError::new(ValueRefusalKind::InvalidValue,input["failure"]["primary"].as_str().unwrap()));OriginalTurnFailure{receipt_refusal:Some(ValueError::new(ValueRefusalKind::OwnershipLimit,input["failure"]["receipt"].as_str().unwrap())),context_refusal:Some(ValueError::new(ValueRefusalKind::DepthLimit,input["failure"]["context"].as_str().unwrap())),..original}};
                 let pointers=(failure.primary.message().as_ptr(),failure.receipt_refusal.as_ref().unwrap().message.as_ptr(),failure.context_refusal.as_ref().unwrap().message.as_ptr());
@@ -242,7 +245,7 @@ fn original_guest_failure_debit_failed_ingress_retiring_lane_returns_same_three_
             let mut returned=None;
             let loan = RetainedCloneGrant { maximum_items: 1, ..semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close };
             let narrow_copy = RetainedCloneGrant { maximum_copy_bytes: copy, ..loan };
-            with_command_ingress(slot,key,state,maximum,cx,|retained,cx|{
+            with_command_ingress(lane_state.as_ref(),slot,key,state,maximum,cx,|retained,cx|{
                 let identity=(cx.operation(),cx.generation(),cx.deadline_us(),cx.clock_source()as usize,cx.original_recipient_identity());
                 let before = cx.retained_progress();
                 let fuel = cx.fuel_remaining();
@@ -264,10 +267,10 @@ fn original_guest_failure_debit_failed_ingress_retiring_lane_returns_same_three_
                 }
                 Ok(())
             })?;
-            assert_eq!(retained_command_ingress_occupancy(),0);let failure=returned.unwrap();assert_eq!((failure.primary.message().as_ptr(),failure.receipt_refusal.as_ref().unwrap().message.as_ptr(),failure.context_refusal.as_ref().unwrap().message.as_ptr()),pointers);
+            assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()),0);let failure=returned.unwrap();assert_eq!((failure.primary.message().as_ptr(),failure.receipt_refusal.as_ref().unwrap().message.as_ptr(),failure.context_refusal.as_ref().unwrap().message.as_ptr()),pointers);
             let mut closing=ControlledRetirement::new(failure).unwrap_or_else(|_|panic!("complete original ingress failure supports native retirement"));
             for turn in 0..maximum{if closing.terminal_is_empty(){break}let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_original_retirement(|cx| { let demand = closing.selected_demand(copy)?; cx.with_retained_loan(retirement_grant(demand), |same| close_original_effect_step(same, demand, |effect| closing.step(copy, effect)).map(|step| step.progress())) }));let progress=result?;assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));born+=heap.requested_bytes;freed+=heap.released_bytes;assert!(turn+1<maximum)}
-            assert!(closing.terminal_is_empty());assert_eq!(born,freed);let(_,drop_heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(closing));assert_eq!((drop_heap.requested_bytes,drop_heap.released_bytes),(0,0));assert_eq!(retained_command_ingress_occupancy(),0);
+            assert!(closing.terminal_is_empty());assert_eq!(born,freed);let(_,drop_heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(closing));assert_eq!((drop_heap.requested_bytes,drop_heap.released_bytes),(0,0));assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()),0);
             Ok(())
         }).unwrap();let(_,close)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.retire(stock));assert_eq!(parent_birth.requested_bytes+close.requested_bytes,parent_birth.released_bytes+close.released_bytes);
     }}

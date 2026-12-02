@@ -58,7 +58,10 @@ async fn introduce_then_retire_cancels_and_retire_then_introduce_replaces() {
 
 #[semio_framework_async_macros::async_test]
 async fn constraint_rows_follow_positions() {
-    let base = Iso16757Snapshot::default();
+    let mut base = Iso16757Snapshot::default();
+    let mut second = base.selection.constraints[0].clone();
+    second.id = "constraint-second".into();
+    base.selection.constraints.push(second);
     let mut constraint = base.selection.constraints[0].clone();
     constraint.id = "constraint-created".into();
     let sum = law(&base, &Iso16757Mutation::AddSelectionConstraint(AddSelectionConstraint { constraint: constraint.clone(), index: None }), |_| Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index: base.selection.constraints.len() })).await;
@@ -72,8 +75,11 @@ async fn part_number_inputs_are_added_then_changed_in_place() {
     let base = Iso16757Snapshot::default();
     let value = base.part_number_inputs.values().next().expect("input").clone();
     let set = |value: semio_s_artifact_norm_iso16757_model::CatalogueValue| Iso16757Mutation::ChangePartNumberInput(ChangePartNumberInput { key: "input-created".into(), new_value: value });
-    let sum = law(&base, &set(value.clone()), |_| set(value.clone())).await;
-    assert_eq!(sum.part_number_inputs.expect("inputs").added.len(), 1);
+    let changed = semio_s_artifact_norm_iso16757_model::CatalogueValue::Decimal { value: 80.0 };
+    let sum = law(&base, &set(value.clone()), |_| set(changed.clone())).await;
+    let rows = sum.part_number_inputs.expect("inputs");
+    assert_eq!(rows.added.len(), 1);
+    assert_eq!(rows.added[0].value, changed);
 }
 
 #[semio_framework_async_macros::async_test]

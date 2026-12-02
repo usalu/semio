@@ -1,0 +1,28 @@
+{
+  "document": {
+    "configuration": {
+      "a": 1.0,
+      "b": 2.0,
+      "count": 1
+    }
+  },
+  "writes": [
+    {
+      "path": "configuration.a",
+      "pointer": "/configuration/a",
+      "value": 3.0
+    },
+    {
+      "path": "configuration.b",
+      "pointer": "/configuration/b",
+      "value": 4.0
+    }
+  ],
+  "expected": {
+    "configuration": {
+      "a": 3.0,
+      "b": 4.0,
+      "count": 1
+    }
+  }
+}

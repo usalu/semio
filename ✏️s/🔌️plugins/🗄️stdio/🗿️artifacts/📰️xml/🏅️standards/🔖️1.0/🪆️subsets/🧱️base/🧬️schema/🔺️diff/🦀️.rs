@@ -19,13 +19,21 @@
 //! svg, not importable from here across the artifact boundary, so this file declares its own copies
 //! for `📰️xml`'s own crate-visibility scope).
 
-use crate::schema::snapshot::{validate_xml_document_boundaries, XmlAttr, XmlDeclaration, XmlDoctype, XmlNode};
+use crate::schema::snapshot::{validate_xml_boundary_parts, XmlAttr, XmlDeclaration, XmlDocument, XmlDoctype, XmlNode};
 #[cfg(any(test, feature = "testkit"))] use crate::schema::snapshot::{XmlQuote};
 use crate::XmlSnapshot;
 use framework_schema::ArtifactSchema;
 use protocol::command::DiffAlgebra;
 use protocol::{MutationApplyError, MutationApplyResult, MutationDiff};
 use semio_s_artifact_stdio_contract::deserialize_double_option;
+use std::borrow::Cow;
+
+#[path = "🌿️patch-view/🦀️.rs"]
+mod patch_view;
+pub use patch_view::{XmlPatchNode, XmlPatchView};
+
+#[path = "🪞️identity/🦀️.rs"]
+mod identity;
 
 //#region 🔖️Diff
 /// 🔺️ Diff for `stdio.xml`.
@@ -197,6 +205,42 @@ pub fn diff_at_path(path: &[usize], leaf: XmlNodeDiff) -> XmlDiff {
 //#endregion 🔖️DiffAtPath
 
 //#region 🔖️Apply
+impl XmlDiff {
+    /// 🏗️ Validates the diff and constructs a document directly from its borrowed predecessor.
+    pub fn stage_document(&self, doc: &XmlDocument, _capability: protocol::ApplyCapability) -> MutationApplyResult<XmlDocument> {
+        self.validate_document(doc)?;
+        Ok(XmlDocument {
+            root: match &self.root { Some(diff) => apply_root_diff(doc.root.as_ref(), diff), None => doc.root.clone() },
+            prolog: self.prolog.as_ref().unwrap_or(&doc.prolog).clone(),
+            epilog: self.epilog.as_ref().unwrap_or(&doc.epilog).clone(),
+            declaration: self.declaration.as_ref().unwrap_or(&doc.declaration).clone(),
+            doctype: self.doctype.as_ref().unwrap_or(&doc.doctype).clone(),
+        })
+    }
+
+    /// ↩️ Builds the inverse directly from the affected fields of the borrowed document.
+    pub fn inverse_document(&self, base: &XmlDocument) -> Self {
+        XmlDiff {
+            prolog: self.prolog.as_ref().map(|_| base.prolog.clone()),
+            epilog: self.epilog.as_ref().map(|_| base.epilog.clone()),
+            declaration: self.declaration.as_ref().map(|_| base.declaration.clone()),
+            doctype: self.doctype.as_ref().map(|_| base.doctype.clone()),
+            root: self.root.as_ref().map(|d| inverse_node_diff(base.root.as_ref(), d)),
+        }
+    }
+
+    /// 🛡️ Checks a sparse document edit against its actual predecessor without applying it.
+    pub fn validate_document(&self, doc: &XmlDocument) -> MutationApplyResult<()> {
+        if let Some(root) = &self.root { validate_xml_node(doc.root.as_ref(), root)?; }
+        validate_xml_boundary_parts(
+            self.declaration.as_ref().unwrap_or(&doc.declaration).as_ref(),
+            self.prolog.as_deref().unwrap_or(&doc.prolog),
+            self.doctype.as_ref().unwrap_or(&doc.doctype).as_ref(),
+            self.epilog.as_deref().unwrap_or(&doc.epilog),
+        ).map_err(|detail| MutationApplyError::new("mutation.apply.invalid-document-boundary", detail))
+    }
+}
+
 impl MutationDiff<XmlSnapshot> for XmlDiff {}
 
 impl protocol::ColdMutationDiff<XmlSnapshot> for XmlDiff {
@@ -221,28 +265,23 @@ impl protocol::ColdMutationDiff<XmlSnapshot> for XmlDiff {
     }
 
     fn apply(&self, unpublished: &mut XmlSnapshot, _capability: protocol::ApplyCapability) -> MutationApplyResult<()> {
-        let base = &*unpublished;
-        if let Some(root) = &self.root {
-            validate_xml_node(base.doc.root.as_ref(), root)?;
-        }
-        let mut next = base.clone();
+        let doc = &mut unpublished.doc;
+        self.validate_document(doc)?;
         if let Some(prolog) = &self.prolog {
-            next.doc.prolog = prolog.clone();
+            doc.prolog.clone_from(prolog);
         }
         if let Some(epilog) = &self.epilog {
-            next.doc.epilog = epilog.clone();
+            doc.epilog.clone_from(epilog);
         }
         if let Some(declaration) = &self.declaration {
-            next.doc.declaration = declaration.clone();
+            doc.declaration.clone_from(declaration);
         }
         if let Some(doctype) = &self.doctype {
-            next.doc.doctype = doctype.clone();
+            doc.doctype.clone_from(doctype);
         }
         if let Some(node_diff) = &self.root {
-            next.doc.root = apply_root_diff(next.doc.root.as_ref(), node_diff);
+            doc.root = apply_root_diff(doc.root.as_ref(), node_diff);
         }
-        validate_xml_document_boundaries(&next.doc).map_err(|detail| MutationApplyError::new("mutation.apply.invalid-document-boundary", detail))?;
-        *unpublished = next;
         Ok(())
     }
 }
@@ -308,40 +347,99 @@ fn validate_xml_attrs(base: &[XmlAttr], diff: &XmlAttributesDiff) -> MutationApp
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+//#region 🔖️ChildCoordinateAdmission
+/// 🧭 One coordinate action or an authored modification awaiting recursive validation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum XmlChildCoordinateStep {
+    Pending,
+    Progress,
+    Preflight(usize),
+    Complete,
+}
+
+#[derive(Clone, Copy)]
+enum XmlChildCoordinatePhase { Removed, Modified, Added, Complete }
+
+/// 🧮 Resumes authored-order child coordinate checks; its sets do not yet have retained allocation admission.
+pub struct XmlChildCoordinateCursor<'a> {
+    base_len: usize,
+    diff: &'a XmlChildrenDiff,
+    phase: XmlChildCoordinatePhase,
+    position: usize,
+    pending: bool,
+    removed: std::collections::HashSet<usize>,
+    modified: std::collections::HashSet<usize>,
+    added: std::collections::HashSet<usize>,
+}
+
+impl<'a> XmlChildCoordinateCursor<'a> {
+    /// 🪢 Binds coordinate checks to one immutable diff and base length.
+    pub fn new(base_len: usize, diff: &'a XmlChildrenDiff) -> Self {
+        Self { base_len, diff, phase: XmlChildCoordinatePhase::Removed, position: 0, pending: false, removed: Default::default(), modified: Default::default(), added: Default::default() }
+    }
+
+    /// ⛽ Checks at most one authored coordinate, or repeats a modification preflight until accepted.
+    pub fn step(&mut self, work: u64) -> MutationApplyResult<XmlChildCoordinateStep> {
+        if work == 0 { return Ok(XmlChildCoordinateStep::Pending); }
+        if self.pending { return Ok(XmlChildCoordinateStep::Preflight(self.position)); }
+        let base_len = self.base_len;
+        let diff = self.diff;
+        loop {
+            match self.phase {
+                XmlChildCoordinatePhase::Removed if self.position == diff.removed.len() => { self.phase = XmlChildCoordinatePhase::Modified; self.position = 0; }
+                XmlChildCoordinatePhase::Removed => {
+                    let index = diff.removed[self.position];
+                    if index >= base_len { return Err(MutationApplyError::new("mutation.apply.missing-target", "child removal target does not exist")); }
+                    if !self.removed.insert(index) { return Err(MutationApplyError::new("mutation.apply.duplicate-target", "child removal target is repeated")); }
+                    self.position += 1;
+                    return Ok(XmlChildCoordinateStep::Progress);
+                }
+                XmlChildCoordinatePhase::Modified if self.position == diff.modified.len() => { self.phase = XmlChildCoordinatePhase::Added; self.position = 0; }
+                XmlChildCoordinatePhase::Modified => {
+                    let entry = &diff.modified[self.position];
+                    if entry.index >= base_len { return Err(MutationApplyError::new("mutation.apply.missing-target", "child modification target does not exist")); }
+                    if self.removed.contains(&entry.index) { return Err(MutationApplyError::new("mutation.apply.conflicting-target", "child modification targets a removed node")); }
+                    if self.modified.contains(&entry.index) { return Err(MutationApplyError::new("mutation.apply.duplicate-target", "child modification target is repeated")); }
+                    if matches!(&entry.diff, XmlNodeDiff::Replace { node: None }) { return Err(MutationApplyError::new("mutation.apply.invalid-replacement", "child replacement requires a node; removal uses the removed collection")); }
+                    self.modified.insert(entry.index);
+                    self.pending = true;
+                    return Ok(XmlChildCoordinateStep::Preflight(self.position));
+                }
+                XmlChildCoordinatePhase::Added if self.position == diff.added.len() => { self.phase = XmlChildCoordinatePhase::Complete; }
+                XmlChildCoordinatePhase::Added => {
+                    let index = diff.added[self.position].index;
+                    let final_len = base_len - self.removed.len() + diff.added.len();
+                    if index >= final_len || !self.added.insert(index) { return Err(MutationApplyError::new("mutation.apply.invalid-index", "child addition position is invalid or repeated")); }
+                    self.position += 1;
+                    return Ok(XmlChildCoordinateStep::Progress);
+                }
+                XmlChildCoordinatePhase::Complete => return Ok(XmlChildCoordinateStep::Complete),
+            }
+        }
+    }
+
+    /// ✅ Advances only after the caller has successfully validated the pending nested modification.
+    pub fn accept_preflight(&mut self) {
+        assert!(self.pending, "child coordinate preflight is not pending");
+        self.pending = false;
+        self.position += 1;
+    }
+}
+//#endregion 🔖️ChildCoordinateAdmission
+
 fn validate_xml_children(base: &[XmlNode], diff: &XmlChildrenDiff) -> MutationApplyResult<()> {
-    let mut removed = std::collections::HashSet::new();
-    for &index in &diff.removed {
-        if index >= base.len() {
-            return Err(MutationApplyError::new("mutation.apply.missing-target", "child removal target does not exist"));
-        }
-        if !removed.insert(index) {
-            return Err(MutationApplyError::new("mutation.apply.duplicate-target", "child removal target is repeated"));
-        }
-    }
-    let mut modified = std::collections::HashSet::new();
-    for entry in &diff.modified {
-        if entry.index >= base.len() {
-            return Err(MutationApplyError::new("mutation.apply.missing-target", "child modification target does not exist"));
-        }
-        if removed.contains(&entry.index) {
-            return Err(MutationApplyError::new("mutation.apply.conflicting-target", "child modification targets a removed node"));
-        }
-        if !modified.insert(entry.index) {
-            return Err(MutationApplyError::new("mutation.apply.duplicate-target", "child modification target is repeated"));
-        }
-        if matches!(&entry.diff, XmlNodeDiff::Replace { node: None }) {
-            return Err(MutationApplyError::new("mutation.apply.invalid-replacement", "child replacement requires a node; removal uses the removed collection"));
-        }
-        validate_xml_node(Some(&base[entry.index]), &entry.diff).map_err(|error| error.under(vec!["modified".to_string(), entry.index.to_string()]))?;
-    }
-    let final_len = base.len() - removed.len() + diff.added.len();
-    let mut added = std::collections::HashSet::new();
-    for entry in &diff.added {
-        if entry.index >= final_len || !added.insert(entry.index) {
-            return Err(MutationApplyError::new("mutation.apply.invalid-index", "child addition position is invalid or repeated"));
+    let mut cursor = XmlChildCoordinateCursor::new(base.len(), diff);
+    loop {
+        match cursor.step(1)? {
+            XmlChildCoordinateStep::Preflight(ordinal) => {
+                let entry = &diff.modified[ordinal];
+                validate_xml_node(Some(&base[entry.index]), &entry.diff).map_err(|error| error.under(vec!["modified".to_string(), entry.index.to_string()]))?;
+                cursor.accept_preflight();
+            }
+            XmlChildCoordinateStep::Complete => return Ok(()),
+            XmlChildCoordinateStep::Progress | XmlChildCoordinateStep::Pending => {}
         }
     }
-    Ok(())
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -394,27 +492,23 @@ fn apply_attrs_diff(attrs: &[XmlAttr], diff: &XmlAttributesDiff) -> Vec<XmlAttr>
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn apply_children_diff(children: &[XmlNode], diff: &XmlChildrenDiff) -> Vec<XmlNode> {
-    let mut slots: Vec<Option<XmlNode>> = children.iter().cloned().map(Some).collect();
-    for m in &diff.modified {
-        if let Some(Some(node)) = slots.get(m.index) {
-            let patched = apply_node_diff(node, &m.diff);
-            slots[m.index] = Some(patched);
+    let mut out: Vec<_> = children.iter().map(Cow::Borrowed).collect();
+    for edit in &diff.modified {
+        if let Some(node) = out.get_mut(edit.index) {
+            *node = Cow::Owned(apply_node_diff(node.as_ref(), &edit.diff));
         }
     }
-    let removed_sorted = semio_s_artifact_stdio_contract::ordered_unique_descending(&diff.removed);
-    for idx in removed_sorted {
-        if idx < slots.len() {
-            slots.remove(idx);
+    for index in semio_s_artifact_stdio_contract::ordered_unique_descending(&diff.removed) {
+        if index < out.len() {
+            out.remove(index);
         }
     }
-    let mut out: Vec<XmlNode> = slots.into_iter().flatten().collect();
-    let mut additions: Vec<&XmlChildAdded> = diff.added.iter().collect();
-    additions.sort_by_key(|a| a.index);
-    for add in additions {
-        let at = add.index.min(out.len());
-        out.insert(at, add.item.clone());
+    let mut additions: Vec<_> = diff.added.iter().collect();
+    additions.sort_by_key(|added| added.index);
+    for added in additions {
+        out.insert(added.index.min(out.len()), Cow::Borrowed(&added.item));
     }
-    out
+    out.into_iter().map(Cow::into_owned).collect()
 }
 //#endregion 🔖️Apply
 
@@ -427,13 +521,7 @@ impl DiffAlgebra<XmlSnapshot> for XmlDiff {
 
 impl protocol::ColdDiffAlgebra<XmlSnapshot> for XmlDiff {
     fn inverse(&self, base: &XmlSnapshot) -> Self {
-        XmlDiff {
-            prolog: self.prolog.as_ref().map(|_| base.doc.prolog.clone()),
-            epilog: self.epilog.as_ref().map(|_| base.doc.epilog.clone()),
-            declaration: self.declaration.as_ref().map(|_| base.doc.declaration.clone()),
-            doctype: self.doctype.as_ref().map(|_| base.doc.doctype.clone()),
-            root: self.root.as_ref().map(|d| inverse_node_diff(base.doc.root.as_ref(), d)),
-        }
+        self.inverse_document(&base.doc)
     }
 }
 
@@ -522,28 +610,32 @@ fn transform_index(idx: usize, removed: &[usize], added: &[XmlChildAdded]) -> us
     pos + shift
 }
 
-/// 🏷️ Which base position (survivor) or which `d1.added` slot a mid-array position originated
-/// from -- built by `simulate_mid_origins` so `absorb_children_rows` can classify `d2`'s indices.
+/// 🏷️ The origin of an intermediate child used by the second diff.
 enum ChildOrigin {
     Base(usize),
     Added(usize),
 }
 
-/// 🧱️ Materializes a synthetic mid-array (base -> after `d1`) large enough to answer every index
-/// `d1`/`d2` actually reference. Absorb is base-free (no real snapshot access), so `base_len` is
-/// the SMALLEST synthetic length that avoids clamping any referenced position -- untouched
-/// synthetic base slots beyond what either diff references are pure placeholders whose exact
-/// identity never gets read.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn simulate_mid_origins(base_len: usize, removed: &[usize], added: &[XmlChildAdded]) -> Vec<ChildOrigin> {
-    let mut mid: Vec<ChildOrigin> = (0..base_len).filter(|i| !removed.contains(i)).map(ChildOrigin::Base).collect();
-    let mut order: Vec<(usize, usize)> = added.iter().enumerate().map(|(k, a)| (a.index, k)).collect();
-    order.sort_by_key(|(idx, _)| *idx);
-    for (idx, k) in order {
-        let at = idx.min(mid.len());
-        mid.insert(at, ChildOrigin::Added(k));
+struct SparseChildOrigins<'a> { base_len: usize, removed: &'a [usize], added: &'a [(usize, usize)] }
+
+impl SparseChildOrigins<'_> {
+    fn origin(&self, index: usize) -> Option<ChildOrigin> {
+        let len = self.base_len.checked_sub(self.removed.len())?.checked_add(self.added.len())?;
+        if index >= len { return None; }
+        match self.added.binary_search_by_key(&index, |entry| entry.0) {
+            Ok(position) => Some(ChildOrigin::Added(self.added[position].1)),
+            Err(before) => {
+                let rank = index - before;
+                let mut low = 0;
+                let mut high = self.removed.len();
+                while low < high {
+                    let middle = low + (high - low) / 2;
+                    if self.removed[middle] - middle <= rank { low = middle + 1; } else { high = middle; }
+                }
+                Some(ChildOrigin::Base(rank + low))
+            },
+        }
     }
-    mid
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -621,19 +713,32 @@ fn absorb_attrs_rows(mut a: XmlAttributesDiff, b: &XmlAttributesDiff) -> XmlAttr
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn absorb_children_rows(d1: XmlChildrenDiff, d2: &XmlChildrenDiff) -> XmlChildrenDiff {
+    let mut sorted_removed = d1.removed.clone();
+    sorted_removed.sort_unstable();
+    sorted_removed.dedup();
+    let mut sorted_added: Vec<_> = d1.added.iter().enumerate().map(|(ordinal, added)| (added.index, ordinal)).collect();
+    sorted_added.sort_unstable();
     let d1_ref_max = d1.removed.iter().copied().chain(d1.modified.iter().map(|m| m.index)).max();
-    let mut base_len = d1_ref_max.map_or(0, |m| m + 1);
-    let mid_len_needed_by_d1 = d1.added.iter().map(|a| a.index + 1).max().unwrap_or(0);
-    while base_len.saturating_sub(d1.removed.len()) + d1.added.len() < mid_len_needed_by_d1 {
-        base_len += 1;
+    let required = d1.added.iter().map(|a| a.index).chain(d2.removed.iter().copied()).chain(d2.modified.iter().map(|m| m.index)).max();
+    let referenced = d1_ref_max.map_or(0, |index| index.checked_add(1).expect("index exceeds representable child length"));
+    let needed = required.map_or(0, |index| index.checked_add(1).expect("index exceeds representable child length"));
+    let synthetic_base = if needed > sorted_added.len() {
+        (needed - sorted_added.len()).checked_add(d1.removed.len()).expect("child length overflow").max(referenced)
+    } else {
+        referenced
+    };
+    if sorted_added.windows(2).any(|entries| entries[0].0 == entries[1].0) {
+        let surviving = synthetic_base - sorted_removed.len();
+        let mut final_added = Vec::with_capacity(sorted_added.len());
+        for (index, ordinal) in sorted_added {
+            let at = index.min(surviving + final_added.len());
+            let before = final_added.partition_point(|entry: &(usize, usize)| entry.0 < at);
+            for (position, _) in &mut final_added[before..] { *position += 1; }
+            final_added.insert(before, (at, ordinal));
+        }
+        sorted_added = final_added;
     }
-    let d2_ref_max = d2.removed.iter().copied().chain(d2.modified.iter().map(|m| m.index)).max();
-    let required_mid_len = d2_ref_max.map_or(0, |m| m + 1);
-    while base_len.saturating_sub(d1.removed.len()) + d1.added.len() < required_mid_len {
-        base_len += 1;
-    }
-
-    let mid = simulate_mid_origins(base_len, &d1.removed, &d1.added);
+    let mid = SparseChildOrigins { base_len: synthetic_base, removed: &sorted_removed, added: &sorted_added };
 
     let mut removed = d1.removed.clone();
     let mut modified = d1.modified.clone();
@@ -641,7 +746,7 @@ fn absorb_children_rows(d1: XmlChildrenDiff, d2: &XmlChildrenDiff) -> XmlChildre
     let mut annihilated: std::collections::HashSet<usize> = std::collections::HashSet::new();
 
     for &r2 in &d2.removed {
-        match mid.get(r2) {
+        match mid.origin(r2).as_ref() {
             Some(ChildOrigin::Base(bi)) => {
                 if !removed.contains(bi) {
                     removed.push(*bi);
@@ -655,7 +760,7 @@ fn absorb_children_rows(d1: XmlChildrenDiff, d2: &XmlChildrenDiff) -> XmlChildre
         }
     }
     for m2 in &d2.modified {
-        match mid.get(m2.index) {
+        match mid.origin(m2.index).as_ref() {
             Some(ChildOrigin::Base(bi)) => {
                 if removed.contains(bi) {
                     continue;

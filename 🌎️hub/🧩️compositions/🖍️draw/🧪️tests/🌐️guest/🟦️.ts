@@ -43,9 +43,10 @@ export async function validateDrawGuestScenarios(repoRoot: string, descriptorPat
 }
 
 type ReleaseVector = { phase: "close" | "maintenance" | "preparation"; callerBytes: number; requestedBytes: number; admitted: boolean };
-type ReleaseFixture = { version: number; maximumExportBytes: number; vectors: ReleaseVector[] };
+type ItemVector = { phase: ReleaseVector["phase"]; callerItems: number; grantedItems: number };
+type ReleaseFixture = { version: number; maximumExportBytes: number; exportWorkUnitsPerStep: number; vectors: ReleaseVector[]; itemVectors: ItemVector[] };
 
-/** ⚖️ Evaluates the portable Draw close vectors using SQLite's independent scalar predicates. */
+/** ⚖️ Evaluates the portable Draw mounted grants using SQLite's independent scalar predicates. */
 export async function validateDrawReleasePolicy(root: string): Promise<void> {
   const read = async (filename: string) => JSON.parse(await readFile(join(root, filename), "utf8"));
   const [fixture, schema] = await Promise.all([read("release-policy.json"), read("release-policy.schema.json")]);
@@ -57,6 +58,10 @@ export async function validateDrawReleasePolicy(root: string): Promise<void> {
     for (const vector of fixture.vectors) {
       const phaseCeiling = vector.phase === "maintenance" ? 1024 ** 2 : fixture.maximumExportBytes;
       assert.equal(evaluate.get(vector.requestedBytes, vector.callerBytes, phaseCeiling)?.admitted, Number(vector.admitted), JSON.stringify(vector));
+    }
+    const items = db.query<{ granted: number }, [number, string, number]>("SELECT min(?1, 64 + CASE WHEN ?2 = 'preparation' THEN ?3 ELSE 0 END) AS granted");
+    for (const vector of fixture.itemVectors) {
+      assert.equal(items.get(vector.callerItems, vector.phase, fixture.exportWorkUnitsPerStep)?.granted, vector.grantedItems, JSON.stringify(vector));
     }
   } finally {
     db.close();

@@ -18,8 +18,8 @@ export type QueueRequestV1=Readonly<{key:string;class:string;agent:string;reserv
 export const QUEUE_VIEW_POLICY_V1:QueueViewPolicyV1=Object.freeze({...schema.definitions.Policy.const});
 const texts=schema.definitions.Texts.const as Readonly<Record<string,Readonly<Record<QueueViewLanguageV1,string>>>>;
 
-/** 🔑️ The identity of a request: SHA-256 of the canonical JSON of the command and its arguments with the presentation flags (`--json`, `--lang`, `--agent`, `--progress`, …, with their values) removed, so a text and a JSON invocation of the same build, or two agents with different languages, are one request. Argument order is kept: two orders are never merged. After `--` nothing is removed. */
-export function queueRequestKeyV1(command:string,args:readonly string[],policy:QueueViewPolicyV1=QUEUE_VIEW_POLICY_V1):string{
+/** ✂️ The arguments of a request without its presentation flags (`--json`, `--lang`, `--agent`, `--progress`, …, with their values), so a text and a JSON invocation of the same build, or two agents with different languages, ask the same. Argument order is kept: two orders are never merged. After `--` nothing is removed. */
+export function queueRequestArgumentsV1(args:readonly string[],policy:QueueViewPolicyV1=QUEUE_VIEW_POLICY_V1):string[]{
  const kept:string[]=[];let rest=false;
  for(let at=0;at<args.length;at++){
   const token=args[at]!;
@@ -28,7 +28,12 @@ export function queueRequestKeyV1(command:string,args:readonly string[],policy:Q
   if(!policy.presentationFlags.includes(name)){kept.push(token);continue;}
   if(!token.includes("=")&&policy.valueFlags.includes(name)&&at+1<args.length&&!args[at+1]!.startsWith("--"))at++;
  }
- return createHash("sha256").update(JSON.stringify({command,args:kept})).digest("hex");
+ return kept;
+}
+
+/** 🔑️ The identity of a request: SHA-256 of the canonical JSON of the command and its arguments without the presentation flags. */
+export function queueRequestKeyV1(command:string,args:readonly string[],policy:QueueViewPolicyV1=QUEUE_VIEW_POLICY_V1):string{
+ return createHash("sha256").update(JSON.stringify({command,args:queueRequestArgumentsV1(args,policy)})).digest("hex");
 }
 
 const durationOf=(row:QueueViewRowV1,running:boolean,history:QueueViewHistoryV1,policy:QueueViewPolicyV1):Readonly<{ms:number;source:QueueViewSourceV1}>=>{

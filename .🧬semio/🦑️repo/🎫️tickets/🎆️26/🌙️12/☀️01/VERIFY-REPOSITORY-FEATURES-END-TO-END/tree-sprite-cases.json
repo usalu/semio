@@ -1,0 +1,57 @@
+[
+  {
+    "label": "transparent",
+    "region": [
+      10,
+      20,
+      19,
+      27
+    ],
+    "alpha_box": null
+  },
+  {
+    "label": "inset",
+    "region": [
+      10,
+      20,
+      19,
+      27
+    ],
+    "alpha_box": [
+      3,
+      2,
+      8,
+      6
+    ]
+  },
+  {
+    "label": "top-left",
+    "region": [
+      10,
+      20,
+      19,
+      27
+    ],
+    "alpha_box": [
+      0,
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "label": "bottom-right",
+    "region": [
+      10,
+      20,
+      19,
+      27
+    ],
+    "alpha_box": [
+      8,
+      6,
+      9,
+      7
+    ]
+  }
+]

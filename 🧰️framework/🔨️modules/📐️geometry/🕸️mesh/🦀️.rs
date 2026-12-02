@@ -439,7 +439,7 @@ pub fn extrude_between_faces(left: &ElevationFace, right: &ElevationFace, left_c
     let sweep = left_curve.sweep().abs().max(right_curve.sweep().abs());
     let delta = if widest > 0.0 && sweep > 0.0 {
         let step = (2.0 * (1.0 - (tolerance / widest).clamp(1e-12, 1.0)).acos()).max(1e-6);
-        let cells = ((axis_length * sweep / step).ceil()).clamp(1.0, (1 << 14) as f64);
+        let cells = (sweep / step).ceil().clamp(1.0, (1 << 14) as f64);
         axis_length / cells
     } else {
         f64::INFINITY

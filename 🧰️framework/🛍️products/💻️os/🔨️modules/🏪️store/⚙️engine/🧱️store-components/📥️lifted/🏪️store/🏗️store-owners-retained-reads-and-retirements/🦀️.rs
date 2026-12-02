@@ -333,6 +333,16 @@ where
         self.snapshot_read_leases.returned_under_pressure()
     }
 
+    /// 🚰️ True while the issuer keeps its per-turn reserve of vacant slots; a turn that needs a read waits (pending, never faulting) while it is false.
+    /// 🚰️ True while more than `allowance` reads wait for their pump or the issuer lacks its turn reserve.
+    pub fn snapshot_reads_need_pump(&self, allowance: usize) -> bool {
+        self.snapshot_read_leases.returned_count() > allowance || !self.snapshot_read_leases.has_headroom()
+    }
+
+    pub fn snapshot_read_headroom(&self) -> bool {
+        self.snapshot_read_leases.has_headroom()
+    }
+
     /// 🧾️ Leases returned to the registry whose roots it still holds until a returned-read pump reclaims them —
     /// every one of them keeps a whole document root alive.
     pub fn returned_snapshot_read_count(&self) -> usize {

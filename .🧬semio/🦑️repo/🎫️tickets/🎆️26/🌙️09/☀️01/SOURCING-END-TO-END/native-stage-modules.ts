@@ -25,6 +25,9 @@ const modules = join(root, ".cache/b/p/m/browser", mode, "modules"), vendor = jo
 const exported = join(ticket, "🗑️generated/native-wasm"), built = (base: string) => [join(exported, `${base}.wasm`)].find(existsSync);
 const wanted = new Set(process.argv.length > 2 ? process.argv.slice(2) : ["sourcing", "sourcing-module-beams", "sourcing-module-slabs", "sourcing-module-windows"]);
 const owners = discoverPluginBuildTargets(root).filter((row) => wanted.has(row.pluginId));
+const found = new Set(owners.map((owner) => owner.pluginId));
+for (const pluginId of wanted) if (!found.has(pluginId)) throw Error(`unregistered plugin ${pluginId}`);
+if (owners.length !== found.size) throw Error("plugin IDs must resolve to one build target each");
 const sha = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
 const completed: { pluginId: string; artifactSha256: string }[] = [];
 const environment = { ...process.env, SEMIO_BUILD_MODE: mode };

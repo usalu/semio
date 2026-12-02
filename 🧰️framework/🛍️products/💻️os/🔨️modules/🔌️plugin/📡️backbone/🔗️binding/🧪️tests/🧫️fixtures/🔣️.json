@@ -77,7 +77,8 @@
     "hostile": [
       { "id": "empty", "hex": "" },
       { "id": "wrong-format", "hex": "00020001000c00" },
-      { "id": "unknown-variant", "hex": "01030001000c00" },
+      { "id": "malformed-member-fields", "hex": "01030001000c00" },
+      { "id": "unknown-variant", "hex": "01050001000c00" },
       { "id": "nonminimal-variant", "hex": "0182000001000c00" },
       { "id": "invalid-symbol-utf8", "hex": "010201ff01000c010600" },
       { "id": "missing-field", "hex": "01020000" },

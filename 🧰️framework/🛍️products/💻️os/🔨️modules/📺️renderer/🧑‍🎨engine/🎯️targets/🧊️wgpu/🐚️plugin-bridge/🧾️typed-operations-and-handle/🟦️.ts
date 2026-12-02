@@ -246,8 +246,9 @@ export function wgpuInvocationFromFrames(frames: readonly AppFrameValue[], lefto
 export async function performInvocation(client: AppChannelClient, instanceId: number, invocation: unknown, viewState: unknown, dispatch?: PluginDispatchHintV1): Promise<InvocationResponse> {
   const frames = await client.command(encodePackValue(invocation), viewState, dispatch);
   const leftover = pendingTurnEffects.get(instanceId) ?? [];
+  const result = wgpuInvocationFromFrames(frames, leftover);
   pendingTurnEffects.delete(instanceId);
-  return wgpuInvocationFromFrames(frames, leftover);
+  return result;
 }
 
 /** 🎛️ Optional steering for one {@link WgpuPluginHandle.invoke} call — the wgpu twin of
@@ -297,7 +298,7 @@ export interface WgpuPluginHandle extends MediaTransportPort {
   readonly applyMutations: (instanceId: number, operations: Uint8Array) => Promise<void>;
   /** 🗃️ Restores one encoded document archive — the one whole-document load (a plain document is an archive without members):
    * stepped admit, poll and acknowledge through `AppChannelClient.loadDocumentArchive`, so a long history folds across turns. */
-  readonly loadAppDocumentArchive: (instanceId: number, archive: Uint8Array) => Promise<void>;
+  readonly loadAppDocumentArchive: (instanceId: number, archive: Uint8Array, signal?: AbortSignal) => Promise<void>;
   /** 📂️ Delivers declared media (`AppCommand::MediaIn`) and waits for its mutation commit: how a picked natural file enters a fresh instance. */
   readonly importAppMedia: (instanceId: number, port: string, descriptor: unknown, data: Uint8Array) => Promise<void>;
   /** 📚️ Captures the complete drawing, history and owned members before a surface transfer. */

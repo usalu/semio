@@ -336,18 +336,18 @@ export function SpacesPage(): React.ReactElement {
 
   const renderMobileRow = (row: SpaceView, _index: number, selected: boolean, onClick: (event: React.MouseEvent) => void): React.ReactNode => (
     <SharedBorderRow orientation="vertical" edges={["bottom"]} data-row-id={`space:${row.id}`} data-state={selected ? "selected" : undefined} data-slot="admin-space-row">
-      <SharedBorderRowCell as="div" role="button" tabIndex={0} aria-expanded={selected} className="font-semibold" onClick={onClick} onKeyDown={(event) => (event.key === "Enter" || event.key === " ") && onClick(event as unknown as React.MouseEvent)}>
-        {row.name}
-      </SharedBorderRowCell>
+      <Button id={`admin-space-expand-${row.id}`} aria-expanded={selected} icon={selected ? "chevron-down" : "chevron-right"} text={row.name} variant="ghost" className="w-full justify-start" onClick={onClick} />
       <SharedBorderRow framed={false}>
         <SharedBorderRowCell className="flex-1 text-xs text-muted-foreground">{row.kind}</SharedBorderRowCell>
         <SharedBorderRowCell className="flex-1 text-xs text-muted-foreground">{row.visibility === "public" ? t("admin.spaces.visibilityPublic") : t("admin.spaces.visibilityPrivate")}</SharedBorderRowCell>
         <SharedBorderRowCell className="text-xs text-muted-foreground">{t("admin.spaces.members")} {row.memberCount}</SharedBorderRowCell>
         <SharedBorderRowCell className="text-xs text-muted-foreground">{t("admin.spaces.documents")} {row.documentCount}</SharedBorderRowCell>
       </SharedBorderRow>
-      <SharedBorderRow orientation="vertical" framed={false} className="[&_button]:w-full [&_button]:justify-start">
-        {actionButtons(row)}
-      </SharedBorderRow>
+      {selected && (
+        <SharedBorderRow orientation="vertical" framed={false} className="[&_button]:w-full [&_button]:justify-start">
+          {actionButtons(row)}
+        </SharedBorderRow>
+      )}
     </SharedBorderRow>
   );
 

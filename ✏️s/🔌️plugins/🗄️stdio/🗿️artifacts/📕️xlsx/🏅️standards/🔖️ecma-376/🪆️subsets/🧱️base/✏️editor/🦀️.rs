@@ -10,15 +10,19 @@ use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_cell_address;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_cell_target_revision;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_cell_vacancy_address;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::create_array_formula::CreateArrayFormula;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::insert_cell;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::edit_rules;
-use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::xlsx_with_recalculated_caches;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::{xlsx_append_recalculated_caches, xlsx_apply_array_creation, xlsx_with_recalculated_caches};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::set_cell;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::update_array_formula::UpdateArrayFormula;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::XlsxMutation;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxSheet, XlsxWorkbook};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::STDIO_XLSX_DOCUMENT_SCHEMA;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::array_formula::{array_formula_bounds, ArrayFormulaGroup};
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::array_groups::array_formula_groups;
 use semio_framework_2d_compute::EngineHandles;
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactView;
@@ -51,8 +55,12 @@ use semio_ui_locale::Terminology;
 /// DIALECT` to import (only an associated const on its `XlsxAnalyzer` impl) — this ticket's own
 /// contract hands the value directly, so it is restated here rather than reached for across the
 /// scope boundary.
+pub const XLSX_CONTROLLER_ID: &str = "s.stdio.xlsx@ecma-376/*#editor";
 pub const XLSX_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.xlsx", standard: StandardId("ecma-376"), subset: SubsetId("*") };
 //#endregion 🔖️Dialect
+
+#[path = "📋️clipboard/🦀️.rs"]
+pub mod clipboard;
 
 //#region 🔖️Labels
 semio_ui_locale::app_labels! {
@@ -60,6 +68,7 @@ semio_ui_locale::app_labels! {
     pub struct XlsxEditorLabels {
         row: native_en "Row", native_de "Zeile", reuse_en "Row", reuse_de "Zeile";
         column: native_en "Column", native_de "Spalte", reuse_en "Column", reuse_de "Spalte";
+        sheets: native_en "Sheets", native_de "Tabellenblätter", reuse_en "Sheets", reuse_de "Tabellenblätter";
         unknown_body: native_en "Unknown body: {body}", native_de "Unbekannter Bereich: {body}", reuse_en "Unknown body: {body}", reuse_de "Unbekannter Bereich: {body}";
     }
 }
@@ -197,30 +206,65 @@ pub fn new_xlsx_editor_workbook() -> XlsxWorkbook {
 }
 
 //#region 🔖️Command
-/// ✏️ The editor's typed command channel — exactly the one edit `🪟️main`'s `editable_window_kind()`
-/// action (`set-cell`, contract §2.6) can trigger. The worksheet/row/column tuple is the durable
-/// identity and `revision` guards the user's draft against a concurrent cell change.
+/// ✏️ Revision-bound ordinary cell and array formula commands from the editor grid.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
 pub enum XlsxEditorCommand {
     SetCell { sheet_name: String, row: u32, column: u32, revision: String, value: String },
+    SetArrayFormula { sheet_name: String, row: u32, column: u32, revision: String, value: String, range: String },
+    CreateArrayFormula { sheet_name: String, range: String, value: String },
+}
+
+impl XlsxEditorCommand {
+    pub fn action_id(&self) -> &'static str {
+        match self {
+            Self::SetCell { .. } => "set-cell",
+            Self::SetArrayFormula { .. } => "set-array-formula",
+            Self::CreateArrayFormula { .. } => "create-array-formula",
+        }
+    }
+}
+
+pub fn xlsx_cell_command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<XlsxEditorCommand, Fault> {
+    use semio_s_artifact_stdio_contract::window_kit_required_text_argument as text;
+    if action == "create-array-formula" {
+        return Ok(XlsxEditorCommand::CreateArrayFormula { sheet_name: text(args, "sheetName")?, range: text(args, "range")?, value: text(args, "value")? });
+    }
+    let edit = semio_s_artifact_stdio_contract::window_kit_stable_cell_edit(args)?;
+    let value = xlsx_canonical_cell_text(&edit.value, &edit.locale);
+    let (sheet_name, row, column, revision) = (edit.sheet_name, edit.row, edit.column, edit.revision);
+    if action == "set-array-formula" {
+        let range = text(args, "range")?;
+        Ok(XlsxEditorCommand::SetArrayFormula { sheet_name, row, column, revision, value, range })
+    } else {
+        Ok(XlsxEditorCommand::SetCell { sheet_name, row, column, revision, value })
+    }
 }
 
 //#region 🔖️OpBinaryCodec
-/// 🎯️ Hand-rolled — only `protocol::OpBinary` is a trait bound on `ArtifactEditor::Command` (see
-/// the framework trait's own `type Command: ::protocol::OpBinary + Send`); `OpText` is not required
-/// and, with a single variant of two plain fields, would be pure ceremony here.
+/// 🎯️ Encodes the shared bounded edit payload with distinct cell and array command kinds.
 impl protocol::OpBinary for XlsxEditorCommand {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
-        let XlsxEditorCommand::SetCell { sheet_name, row, column, revision, value } = self;
+        fn write_text(out: &mut Vec<u8>, value: &str) {
+            store::pack_rt::write_varint_u64(out, value.len() as u64);
+            out.extend_from_slice(value.as_bytes());
+        }
         let mut out = vec![store::pack_rt::OP_BINARY_FORMAT];
-        store::pack_rt::write_varint_u64(&mut out, sheet_name.len() as u64);
-        out.extend_from_slice(sheet_name.as_bytes());
-        store::pack_rt::write_varint_u64(&mut out, *row as u64);
-        store::pack_rt::write_varint_u64(&mut out, *column as u64);
-        store::pack_rt::write_varint_u64(&mut out, revision.len() as u64);
-        out.extend_from_slice(revision.as_bytes());
-        store::pack_rt::write_varint_u64(&mut out, value.len() as u64);
-        out.extend_from_slice(value.as_bytes());
+        match self {
+            Self::SetCell { sheet_name, row, column, revision, value } | Self::SetArrayFormula { sheet_name, row, column, revision, value, .. } => {
+                let range = match self { Self::SetArrayFormula { range, .. } => Some(range), _ => None };
+                out.push(u8::from(range.is_some()));
+                write_text(&mut out, sheet_name);
+                store::pack_rt::write_varint_u64(&mut out, *row as u64);
+                store::pack_rt::write_varint_u64(&mut out, *column as u64);
+                write_text(&mut out, revision);
+                write_text(&mut out, value);
+                if let Some(range) = range { write_text(&mut out, range); }
+            }
+            Self::CreateArrayFormula { sheet_name, range, value } => {
+                out.push(2);
+                for text in [sheet_name, range, value] { write_text(&mut out, text); }
+            }
+        }
         Ok(out)
     }
     fn decode_op(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
@@ -230,19 +274,34 @@ impl protocol::OpBinary for XlsxEditorCommand {
         if format != store::pack_rt::OP_BINARY_FORMAT {
             return Err(malformed("op format", 0, format!("unsupported format {format}")));
         }
-        let sheet_len = reader.read_varint_u64().map_err(|e| malformed("op worksheet len", reader.position(), e.to_string()))? as usize;
-        let sheet_name = String::from_utf8(reader.read_bytes(sheet_len).map_err(|e| malformed("op worksheet", reader.position(), e.to_string()))?.to_vec()).map_err(|e| malformed("op worksheet", reader.position(), e.to_string()))?;
-        let row = reader.read_varint_u64().map_err(|e| malformed("op row", reader.position(), e.to_string()))? as u32;
-        let column = reader.read_varint_u64().map_err(|e| malformed("op column", reader.position(), e.to_string()))? as u32;
-        let revision_len = reader.read_varint_u64().map_err(|e| malformed("op revision len", reader.position(), e.to_string()))? as usize;
-        let revision = String::from_utf8(reader.read_bytes(revision_len).map_err(|e| malformed("op revision", reader.position(), e.to_string()))?.to_vec()).map_err(|e| malformed("op revision", reader.position(), e.to_string()))?;
-        let value_len = reader.read_varint_u64().map_err(|e| malformed("op value len", reader.position(), e.to_string()))? as usize;
-        let value_bytes = reader.read_bytes(value_len).map_err(|e| malformed("op value", reader.position(), e.to_string()))?;
-        let value = String::from_utf8(value_bytes.to_vec()).map_err(|e| malformed("op value", reader.position(), e.to_string()))?;
-        Ok(XlsxEditorCommand::SetCell { sheet_name, row, column, revision, value })
+        let read_number = |reader: &mut store::ByteReader<'_>, what| {
+            let value = reader.read_varint_u64().map_err(|error| malformed(what, reader.position(), error.to_string()))?;
+            u32::try_from(value).map_err(|error| malformed(what, reader.position(), error.to_string()))
+        };
+        let read_text = |reader: &mut store::ByteReader<'_>, what| {
+            let size = reader.read_varint_u64().map_err(|error| malformed(what, reader.position(), error.to_string()))?;
+            let size = usize::try_from(size).map_err(|error| malformed(what, reader.position(), error.to_string()))?;
+            let bytes = reader.read_bytes(size).map_err(|error| malformed(what, reader.position(), error.to_string()))?;
+            String::from_utf8(bytes.to_vec()).map_err(|error| malformed(what, reader.position(), error.to_string()))
+        };
+        let kind = reader.read_u8().map_err(|error| malformed("command kind", reader.position(), error.to_string()))?;
+        if kind > 2 { return Err(malformed("command kind", 1, format!("unsupported kind {kind}"))); }
+        let sheet_name = read_text(&mut reader, "op worksheet")?;
+        let command = if kind == 2 {
+            Self::CreateArrayFormula { sheet_name, range: read_text(&mut reader, "op array range")?, value: read_text(&mut reader, "op value")? }
+        } else {
+            let row = read_number(&mut reader, "op row")?;
+            let column = read_number(&mut reader, "op column")?;
+            let revision = read_text(&mut reader, "op revision")?;
+            let value = read_text(&mut reader, "op value")?;
+            if kind == 0 { Self::SetCell { sheet_name, row, column, revision, value } }
+            else { Self::SetArrayFormula { sheet_name, row, column, revision, value, range: read_text(&mut reader, "op array range")? } }
+        };
+        if reader.position() != bytes.len() { return Err(malformed("op payload", reader.position(), "trailing data".into())); }
+        Ok(command)
     }
 }
-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell"]);
+semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell", "set-array-formula", "create-array-formula"]);
 //#endregion 🔖️OpBinaryCodec
 //#endregion 🔖️Command
 
@@ -265,6 +324,10 @@ impl ArtifactEditor for XlsxEditor {
 
     const DIALECT: Dialect = XLSX_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = STDIO_XLSX_DOCUMENT_SCHEMA;
+
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        edit_rules::xlsx_edit_fault_notices()
+    }
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
         semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
@@ -337,7 +400,7 @@ impl ArtifactEditor for XlsxEditor {
     }
 
     fn command_id(command: &Self::Command) -> &'static str {
-        semio_s_artifact_stdio_contract::editing::snapshot_editing_command_id(command, |_| "set-cell")
+        semio_s_artifact_stdio_contract::editing::snapshot_editing_command_id(command, XlsxEditorCommand::action_id)
     }
 
     fn agent_target_revision(_action: &str, args: &semio_framework_value::DslValue, doc: &ArtifactView<'_, Self::Snapshot>) -> Result<Option<String>, Fault> {
@@ -347,12 +410,33 @@ impl ArtifactEditor for XlsxEditor {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         let args = args.as_ref();
         semio_s_artifact_stdio_contract::editing::snapshot_editing_command_from_action(action, args, |action, args| match action {
-            "set-cell" => {
-                let edit = semio_s_artifact_stdio_contract::window_kit_stable_cell_edit(args)?;
-                Ok(XlsxEditorCommand::SetCell { sheet_name: edit.sheet_name, row: edit.row, column: edit.column, revision: edit.revision, value: xlsx_canonical_cell_text(&edit.value, &edit.locale) })
-            }
+            "set-cell" | "set-array-formula" | "create-array-formula" => xlsx_cell_command_from_action(action, args),
             other => Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("stdio.xlsx.unhandled-action"), format!("unknown xlsx editor action '{other}'"))),
         })
+    }
+
+    fn clipboard_media_type() -> Option<semio_plugin::MediaType> {
+        Some(clipboard::media_type())
+    }
+
+    fn clipboard_accepts() -> Vec<semio_plugin::MediaType> {
+        clipboard::accepts()
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        clipboard::copy(doc.snapshot, &interaction.selection(clipboard::CELLS_DOMAIN).ids, XLSX_CONTROLLER_ID)
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Vec<Self::Mutation> {
+        clipboard::cut(doc.snapshot, &interaction.selection(clipboard::CELLS_DOMAIN).ids, "stdio.xlsx")
+    }
+
+    fn paste_placement(doc: &ArtifactView<'_, Self::Snapshot>, interaction: &semio_plugin::app::InteractionView<'_>, placement: semio_plugin::kernel::PastePlacement) -> semio_plugin::kernel::PastePlacement {
+        clipboard::placement(doc.snapshot, &interaction.selection(clipboard::CELLS_DOMAIN).ids, placement)
+    }
+
+    fn paste_operations(doc: &ArtifactView<'_, Self::Snapshot>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Vec<Self::Mutation>, semio_plugin::kernel::ClipboardError> {
+        clipboard::paste(doc.snapshot, fragment, placement, "stdio.xlsx")
     }
 
     fn reference_birth() -> Option<fn() -> Result<XlsxSnapshot, Fault>> {
@@ -377,11 +461,13 @@ impl ArtifactEditor for XlsxEditor {
         xlsx_set_cell_emit(doc.snapshot, command, None)
     }
 
+    fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope { main::operation_progress_scope() }
+
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             main::BODY_KEY => {
                 let publication_revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
-                main::render(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY), publication_revision).map(semio_plugin::built_to_component_tree)
+                main::render(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY), publication_revision).and_then(|node| main::with_operation_progress(node, doc.operations(), XLSX_CONTROLLER_ID, view_state.locale)).map(semio_plugin::built_to_component_tree)
             }
             semio_s_artifact_stdio_contract::editing::ARTIFACT_TREE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.xlsx@ecma-376/*#editor").map(semio_plugin::built_to_component_tree),
             semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_details(
@@ -406,8 +492,7 @@ pub fn xlsx_agent_target_revision(snapshot: &XlsxSnapshot, args: &semio_framewor
 }
 
 fn xlsx_set_cell_emit(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale: Option<Locale>) -> Result<Emit<XlsxMutation>, Fault> {
-    let XlsxEditorCommand::SetCell { sheet_name, row, column, revision, value } = command;
-    xlsx_set_cell_emit_fields(snapshot, sheet_name, *row, *column, revision, value, locale, "stdio.xlsx")
+    xlsx_set_cell_command_emit(snapshot, command, locale, "stdio.xlsx")
 }
 
 /// 🎨️ Whether the addressed cell element carries a style, so that clearing its content keeps its formatting instead of removing the cell.
@@ -416,7 +501,88 @@ fn xlsx_cell_is_styled(snapshot: &XlsxSnapshot, address: &cell_address::XlsxCell
     cell_address::resolve_xlsx_cell_address(snapshot, address).is_ok_and(|resolved| matches!(resolved.node, semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } if attrs.iter().any(|attr| attr.name == "s")))
 }
 
+pub(crate) fn xlsx_array_groups_in_part(snapshot: &XlsxSnapshot, part_path: &str) -> Result<Vec<ArrayFormulaGroup>, String> {
+    let root = snapshot.xml_part(part_path).and_then(|part| part.document.root.as_ref()).ok_or_else(|| format!("worksheet part '{part_path}' has no root"))?;
+    array_formula_groups(root)
+}
+
+fn xlsx_partial_array_fault(locale: Option<Locale>) -> Fault {
+    let message = if locale == Some(Locale::De) { edit_rules::ARRAY_RANGE_REQUIRED_DE } else { edit_rules::ARRAY_RANGE_REQUIRED_EN };
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(edit_rules::ARRAY_RANGE_REQUIRED), message)
+}
+
+pub(crate) fn xlsx_array_range(group: &ArrayFormulaGroup) -> String {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
+    let first = format!("{}{}", column_letter(group.first_col), group.first_row);
+    if group.is_single() { first } else { format!("{first}:{}{}", column_letter(group.last_col), group.last_row) }
+}
+
+fn xlsx_array_create_fault(locale: Option<Locale>, code: &'static str, en: &'static str, de: &'static str) -> Fault {
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), if locale == Some(Locale::De) { de } else { en })
+}
+
+/// 🧮️ Validates array authoring fields before worksheet resolution.
+pub fn xlsx_array_create_fields<'a>(range: &str, value: &'a str, locale: Option<Locale>) -> Result<((u32, u32, u32, u32), &'a str), Fault> {
+    let bounds = array_formula_bounds(range.trim())
+        .ok_or_else(|| xlsx_array_create_fault(locale, "stdio.xlsx.array-create-range", "Enter a valid array range such as B2:B4.", "Geben Sie einen gültigen Matrixbereich wie B2:B4 ein."))?;
+    let formula = value.strip_prefix('=').filter(|expression| !expression.trim().is_empty())
+        .ok_or_else(|| xlsx_array_create_fault(locale, "stdio.xlsx.array-create-formula", "Enter a formula beginning with =.", "Geben Sie eine Formel ein, die mit = beginnt."))?;
+    Ok((bounds, formula))
+}
+
+/// 🧮️ Finishes array creation using an already resolved worksheet address.
+pub fn xlsx_array_create_finish(snapshot: &XlsxSnapshot, worksheet: cell_address::XlsxWorksheetAddress, bounds: (u32, u32, u32, u32), formula: &str, locale: Option<Locale>) -> Result<Emit<XlsxMutation>, Fault> {
+    let (first_row, first_col, last_row, last_col) = bounds;
+    let creation = CreateArrayFormula { worksheet, first_row, first_col, last_row, last_col, formula: formula.into() };
+    let next = xlsx_apply_array_creation(snapshot, &creation)
+        .map_err(|_| xlsx_array_create_fault(locale, "stdio.xlsx.array-create-unavailable", "Choose a range of vacant, unmerged cells outside any existing array.", "Wählen Sie freie, nicht verbundene Zellen außerhalb vorhandener Matrixbereiche."))?;
+    Ok(Emit { artifact_mutations: xlsx_append_recalculated_caches(snapshot, next, vec![XlsxMutation::CreateArrayFormula(creation)]), ..Default::default() })
+}
+
+/// 🧮️ Applies a normal cell draft or a self-contained complete-array command.
+pub fn xlsx_set_cell_command_emit(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale: Option<Locale>, fault_prefix: &'static str) -> Result<Emit<XlsxMutation>, Fault> {
+    match command {
+        XlsxEditorCommand::SetCell { sheet_name, row, column, revision, value } => xlsx_set_cell_emit_fields(snapshot, sheet_name, *row, *column, revision, value, locale, fault_prefix),
+        XlsxEditorCommand::CreateArrayFormula { sheet_name, range, value } => {
+            let (bounds, formula) = xlsx_array_create_fields(range, value, locale)?;
+            let worksheet = cell_address::xlsx_worksheet_address(snapshot, sheet_name)
+                .map_err(|_| xlsx_array_create_fault(locale, "stdio.xlsx.array-create-sheet", "Enter the name of an existing worksheet.", "Geben Sie den Namen eines vorhandenen Arbeitsblatts ein."))?;
+            xlsx_array_create_finish(snapshot, worksheet, bounds, formula, locale)
+        }
+        XlsxEditorCommand::SetArrayFormula { sheet_name, row, column, revision, value, range } => {
+            let plan = xlsx_set_cell_plan(snapshot, sheet_name, *row, *column, revision, value, locale, fault_prefix)?;
+            let address = xlsx_cell_address(snapshot, sheet_name, *row, *column).map_err(Fault::from)?;
+            let groups = xlsx_array_groups_in_part(snapshot, &address.part_path).map_err(Fault::from)?;
+            let group = groups.iter().find(|group| group.anchor_path == address.node_path && xlsx_array_range(group) == *range).ok_or_else(|| xlsx_partial_array_fault(locale))?;
+            if !group.contains(*row, *column) { return Err(xlsx_partial_array_fault(locale)); }
+            let XlsxCellValue::Formula { expr, .. } = parse_xlsx_cell_value(value, locale) else { return Err(xlsx_partial_array_fault(locale)); };
+            if plan.is_empty() { return Ok(Emit::default()); }
+            let mutation = XlsxMutation::UpdateArrayFormula(UpdateArrayFormula { address, formula: Some(expr), cache: None, restore: None });
+            Ok(Emit { artifact_mutations: xlsx_with_recalculated_caches(snapshot, vec![mutation]), ..Default::default() })
+        }
+    }
+}
+
 pub fn xlsx_set_cell_emit_fields(snapshot: &XlsxSnapshot, sheet_name: &str, row: u32, column: u32, revision: &str, value: &str, locale: Option<Locale>, fault_prefix: &'static str) -> Result<Emit<XlsxMutation>, Fault> {
+    let plan = xlsx_set_cell_plan(snapshot, sheet_name, row, column, revision, value, locale, fault_prefix)?;
+    if plan.is_empty() { return Ok(Emit::default()); }
+    let part_path = match &plan[0] {
+        XlsxMutation::SetCell(edit) => Some(&edit.address.part_path),
+        XlsxMutation::RemoveCell(edit) => Some(&edit.address.part_path),
+        XlsxMutation::InsertCell(edit) => Some(&edit.address.worksheet.part_path),
+        _ => None,
+    };
+    if let Some(part_path) = part_path {
+        if xlsx_array_groups_in_part(snapshot, part_path).map_err(Fault::from)?.iter().any(|group| !group.is_single() && group.contains(row, column)) {
+            return Err(xlsx_partial_array_fault(locale));
+        }
+    }
+    Ok(Emit { artifact_mutations: xlsx_with_recalculated_caches(snapshot, plan), ..Default::default() })
+}
+
+/// ✏️ The mutations one typed cell entry needs before any formula cache is recalculated: none when the entry changes nothing, a vacancy insert, a cell set, or the removal of a cleared unstyled cell.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn xlsx_set_cell_plan(snapshot: &XlsxSnapshot, sheet_name: &str, row: u32, column: u32, revision: &str, value: &str, locale: Option<Locale>, fault_prefix: &'static str) -> Result<Vec<XlsxMutation>, Fault> {
     let fault = |suffix: &'static str, message: String| {
         Fault::new(
             semio_plugin::FaultOrigin::App,
@@ -450,22 +616,22 @@ pub fn xlsx_set_cell_emit_fields(snapshot: &XlsxSnapshot, sheet_name: &str, row:
             (current, parsed) => current == parsed || render_xlsx_cell_value(current, &workbook.shared_strings, locale) == value,
         };
         if unchanged {
-            return Ok(Emit::default());
+            return Ok(Vec::new());
         }
         let mutation = match parsed {
             XlsxCellValue::Empty if !xlsx_cell_is_styled(snapshot, &address) => XlsxMutation::RemoveCell(remove_cell::RemoveCell { address, keep_row: false }),
             parsed => XlsxMutation::SetCell(set_cell::SetCell { address, value: parsed, node: None }),
         };
-        return Ok(Emit { artifact_mutations: xlsx_with_recalculated_caches(snapshot, vec![mutation]), ..Default::default() });
+        return Ok(vec![mutation]);
     }
     let address = xlsx_cell_vacancy_address(snapshot, sheet_name, row, column).map_err(|message| fault("cell-stale", message))?;
     if address.worksheet.revision != revision {
         return Err(fault("cell-conflict", format!("cell vacancy {sheet_name}!{row},{column} changed before this draft was applied")));
     }
     if value.is_empty() {
-        return Ok(Emit::default());
+        return Ok(Vec::new());
     }
-    Ok(Emit { artifact_mutations: xlsx_with_recalculated_caches(snapshot, vec![XlsxMutation::InsertCell(insert_cell::InsertCell { address, value: parse_xlsx_cell_value(value, locale), node: None })]), ..Default::default() })
+    Ok(vec![XlsxMutation::InsertCell(insert_cell::InsertCell { address, value: parse_xlsx_cell_value(value, locale), node: None })])
 }
 
 impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for XlsxEditor {
@@ -481,14 +647,14 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for XlsxEdi
     }
 
     fn snapshot_edit_special(event: &semio_s_artifact_stdio_contract::editing::SnapshotEditEvent, snapshot: &Self::Snapshot) -> Result<Option<Vec<Self::Mutation>>, Fault> {
-        edit_rules::special(event, snapshot).map_err(|error| Fault::from(error.to_string()))
+        edit_rules::special(event, snapshot).map_err(semio_s_artifact_stdio_contract::editing::snapshot_edit_fault)
     }
 }
 
 semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
     editor: XlsxEditor,
-    tools: ["set-cell"],
-    payload_schema: "semio.stdio.xlsx-cell-edit-command.v1",
+    tools: ["set-cell", "set-array-formula", "create-array-formula"],
+    payload_schema: "semio.stdio.xlsx-cell-edit-command.v2",
     reduce: |command, snapshot| {
         let semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Native(command) = command else {
             return Err(Fault::from("stdio-xlsx-native-edit-command-mismatch"));
@@ -509,7 +675,9 @@ pub fn create_xlsx_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(main::definition())
         .window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition())
         .default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID));
-    semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(builder).build_definition()
+    let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(builder).build_definition();
+    clipboard::install_interaction(&mut definition, main::WINDOW_KIND_ID);
+    definition
 }
 //#endregion 🔖️Manifest
 

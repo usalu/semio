@@ -10,9 +10,10 @@ import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {createNativeImageSharedReaderV1,type NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
 import ticket from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🧬️schema/📜️ticket/🔣️json/🟦️.ts";
 import budgetPolicy from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
-import {CACHE_ROOT_IDS_V1,CACHE_RUNTIME_V1,CACHE_SIZE_FILE_V1,cacheAreaBudgetBytesV1,cacheAreaDirectoryV1,cacheRootDirectoryV1,cacheStrayNamesV1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,cacheRecencyMsV1,formatCacheReasonV1,planCacheCollectionV1,readCacheSizeLedgerV1,type CacheAreaRowV1,type CacheEntryRowV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CachePartitionRowV1,type CacheRemovalV1,type CacheReportV1,type CacheRootIdV1,type CacheSizeLedgerV1,type CacheSizeRecordV1,type CacheSourceV1,type CacheTargetPlanV1,type CacheTargetV1,type CacheUnitV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {CACHE_ROOT_IDS_V1,cacheRootIdsV1,CACHE_RUNTIME_V1,CACHE_SIZE_FILE_V1,cacheAreaBudgetBytesV1,cacheAreaDirectoryV1,cacheRootDirectoryV1,cacheStrayNamesV1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,cacheRecencyMsV1,formatCacheReasonV1,planCacheCollectionV1,readCacheSizeLedgerV1,type CacheAreaRowV1,type CacheEntryRowV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CachePartitionRowV1,type CacheRemovalV1,type CacheReportV1,type CacheRootIdV1,type CacheSizeLedgerV1,type CacheSizeRecordV1,type CacheSourceV1,type CacheTargetPlanV1,type CacheTargetV1,type CacheUnitV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {formatMachinePlanV1,planMachineBudgetV1,splitMachineBudgetV1,type MachinePlanV1,type MachinePolicyV1,type MachineSourceV1,type MachineUseV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import { SqliteDatabaseV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
+import {measureNativeImageShardRootV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 
 const runtime=CACHE_RUNTIME_V1,protocol=ticket.definitions.Protocol.const,mount="m",tickets=new RegExp(protocol.ticketPattern,"u");
@@ -258,7 +259,7 @@ export async function reportCacheLedgerV1(workspace:string,ledger:CacheLedgerV1,
   const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions)!,budgetBytes=cacheAreaBudgetBytesV1(ledger,area,partitions);
   if(area.kind==="partition"){
    const state=await(ahead.get(area.id)??partitionStateV1(directory,ports,deep));states.set(area.partition!,state);
-   rows.push({id:area.id,kind:"partition",directory,state:state.state,usedBytes:state.usedBytes,budgetBytes,capacityBytes:state.capacityBytes,partial:state.partial,owner:area.managed!.owner,source:state.usedBytes===null?"unknown":state.walked?"walked":"statfs",recordedAtMs:null,envelopeBytes:await readImageEnvelopeV1(directory,ports.images),declaredBytes:partitions[area.partition!]!.capacityBytes,recreate:area.recreate==="derived"});
+   rows.push({id:area.id,kind:"partition",directory,state:state.state,usedBytes:state.usedBytes,budgetBytes,capacityBytes:state.capacityBytes,partial:state.partial,owner:area.managed!.owner,source:state.usedBytes===null?"unknown":state.walked?"walked":"statfs",recordedAtMs:null,envelopeBytes:await readImageEnvelopeV1(directory,ports.images),declaredBytes:partitions[area.partition!]!.capacityBytes,recreate:area.recreate==="derived",...hostBlocksV1(directory,state)});
   }else{
    const size=area.managed!.owner==="fleet"&&options.measureFleetForCollection?await measureCollectionFleetV1(directory,area.id,sizes.records[area.id],ports):await sized(area.id,[directory],area.id);
    if(area.managed!.owner==="fleet"&&size.present)count(area.root,size);
@@ -298,7 +299,7 @@ export async function reportCacheLedgerV1(workspace:string,ledger:CacheLedgerV1,
   if(!size.present)continue;
   retired.push({root:retirement.root,path:retirement.root+":"+retirement.directory,kind:"retired",usedBytes:size.usedBytes,entries:size.entries,partial:size.partial,source:size.source,recordedAtMs:size.recordedAtMs});count(retirement.root,size);
  }
- if(!only||only.has("undeclared"))for(const root of CACHE_ROOT_IDS_V1){
+ if(!only||only.has("undeclared"))for(const root of cacheRootIdsV1(ledger)){
   for(const entry of await undeclaredEntriesV1(workspace,ledger,root,ports.images)){
    await ports.progress("status:"+entry);ports.signal.throwIfAborted();
    const size=await sized("undeclared:"+root+":"+entry,[join(cacheRootDirectoryV1(workspace,ledger,root),...entry.split("/"))],entry);
@@ -306,7 +307,7 @@ export async function reportCacheLedgerV1(workspace:string,ledger:CacheLedgerV1,
   }
  }
  if(deep)await recordCacheSizesV1(workspace,ledger,fresh);
- const roots=(CACHE_ROOT_IDS_V1).map(id=>({id,directory:ledger.roots[id].directory,usedBytes:totals.get(id)!,budgetBytes:ledger.roots[id].maximumBytes,partial:partial.get(id)??false}));
+ const roots=cacheRootIdsV1(ledger).map(id=>({id,directory:ledger.roots[id].directory,usedBytes:totals.get(id)!,budgetBytes:ledger.roots[id].maximumBytes,partial:partial.get(id)??false}));
  return{version:1,workspace,generatedAtMs:now,partitions:rows,areas:areaRows,roots,retired,undeclared};
 }
 
@@ -352,6 +353,23 @@ export function machineHostFreeBytesV1(workspace:string):number|null{return nati
 /** 💽️ The size of the host volume of a workspace; unknown or unreadable is null. */
 export function machineHostTotalBytesV1(workspace:string):number|null{return nativeFreeSpaceSyncV1(workspace)?.totalBytes??null;}
 
+/** 🛡️ Whether a compiler (a native `cargo`, a test runner, `repo cargo`) is active below the Rust image of a workspace: an area of that image is never collected by budget, age or `--reclaim` while one runs, because the files of its build are in it whoever launched it. */
+async function rustCompilersActiveV1(workspace:string,ledger:CacheLedgerV1,partitions:CachePartitionBudgetsV1):Promise<boolean>{
+ const area=ledger.areas.find(row=>row.id==="rust"),directory=area===undefined?null:cacheAreaDirectoryV1(workspace,ledger,area,partitions);
+ if(directory===null)return false;
+ const{compilersActiveV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🛡️compilers/🟦️.ts");
+ return compilersActiveV1(join(directory,"m"));
+}
+
+/** 🕳️ What the host holds for a mounted image beyond what is in use inside it, for `repo cache status`: the backing blocks of the home image and of every live shard image against the bytes in use inside each, so a sparse image that kept blocks after files were freed shows how much only a compaction (`repo cache gc --idle`) gives back; nothing for an image that is not mounted or has no backing file. */
+export function hostBlocksV1(directory:string,state:Readonly<{state:string;usedBytes:number|null}>,shard:(path:string)=>Readonly<{allocatedBytes:number;slackBytes:number}>|undefined=measureNativeImageShardRootV1):Readonly<{hostAllocatedBytes:number;reclaimableBytes:number}>|Readonly<Record<string,never>>{
+ if(state.state!=="mounted")return{};
+ const sharded=shard(join(directory,"m"));
+ if(sharded!==undefined)return{hostAllocatedBytes:sharded.allocatedBytes,reclaimableBytes:sharded.slackBytes};
+ const allocated=hostAllocationV1(directory);
+ return allocated===null||state.usedBytes===null?{}:{hostAllocatedBytes:allocated,reclaimableBytes:Math.max(0,allocated-state.usedBytes)};
+}
+
 /** 💽️ The bytes the host really holds for the fixed image of a partition directory (blocks, not size), null without an image file: raw images keep blocks freed inside them, so this is what the machine budget must count. */
 export function hostAllocationV1(directory:string):number|null{try{return statSync(join(directory,"fixed.dmg")).blocks*512;}catch{return null;}}
 
@@ -371,7 +389,7 @@ export type CacheOutputV1=Readonly<{write(line:string):void;language:CacheLangua
 /** 🧮️ What a collection did or would do. */
 export type CacheCollectionV1=Readonly<{dryRun:boolean;plans:readonly CacheTargetPlanV1[];removed:readonly CacheRemovalV1[];kept:number;failed:readonly Readonly<{target:string;name:string;message:string}>[];freedBytes:number;delegated:readonly Readonly<{owner:string;text:string}>[];machine:MachinePlanV1|null;fleetStatePartial:boolean;sizeUpdates:Readonly<Record<string,CacheSizeRecordV1|null>>}>;
 
-type Resolved=Readonly<{target:CacheTargetV1;base:string;prefix:string[];unusedAgeMs:number|null;loose?:boolean;custody?:"quiet"|"sqlite"|"lease"|"pid";units?:RegExp;release?:()=>void}>;
+type Resolved=Readonly<{target:CacheTargetV1;base:string;prefix:string[];unusedAgeMs:number|null;loose?:boolean;custody?:"quiet"|"sqlite"|"lease"|"pid";guard?:"snapshot"|"mounts";units?:RegExp;release?:()=>void}>;
 
 function insideBase(base:string,path:string):boolean{const distance=relative(base,path);return distance!==""&&!distance.startsWith(".."+sep)&&distance!==".."&&!isAbsolute(distance);}
 
@@ -389,13 +407,27 @@ export function cachePidHolderV1(name:string,units:RegExp|undefined,ports:Pick<C
  return Number.isSafeInteger(pid)&&pid>0&&ports.alive(pid)?"pid:"+pid:undefined;
 }
 
-async function observe(base:string,names:readonly string[],id:string,custody:"quiet"|"sqlite"|"lease"|"pid",ports:CacheRunnerPortsV1,pattern?:RegExp):Promise<CacheUnitV1[]>{
+/** 🔐️ Names what holds a unit: with `leases`, a snapshot lane lease (`<unit>/<lane-base>/*.lock/owner`) whose process is alive, or a volume mounted anywhere inside it, which a recursive removal would descend into.
+ * @see ../../📸️snapshot/🔒️lease/🟦️.ts */
+export async function cacheSnapshotHolderV1(unit:string,ports:Pick<CacheRunnerPortsV1,"alive"|"mountPoints"|"platform">,leases:boolean=true):Promise<string|undefined>{
+ if(leases){
+  let bases;try{bases=await readdir(unit,{withFileTypes:true});}catch{return "snapshot:unreadable";}
+  for(const entry of bases){
+   if(!entry.isDirectory())continue;const base=join(unit,entry.name);let names:string[];try{names=await readdir(base);}catch{return "snapshot:unreadable";}
+   for(const name of names)if(name.endsWith(".lock")){const pid=Number((await readFile(join(base,name,"owner"),"utf8").catch(()=>"")).trim());if(Number.isSafeInteger(pid)&&pid>0&&ports.alive(pid))return "pid:"+pid;}
+  }
+ }
+ const point=(await(ports.mountPoints?.()??cacheMountPointsV1(ports.platform))).find(path=>path===unit||path.startsWith(unit+sep));
+ return point===undefined?undefined:"mount:"+point;
+}
+
+async function observe(base:string,names:readonly string[],id:string,custody:"quiet"|"sqlite"|"lease"|"pid",ports:CacheRunnerPortsV1,pattern?:RegExp,guard?:"snapshot"|"mounts"):Promise<CacheUnitV1[]>{
  const units:CacheUnitV1[]=[];let current="";const tick=ticker(ports,()=>"scan:"+id+"/"+current);
  for(const name of names){
   current=name;await tick();
   const measure=await measureCacheTreeV1(join(base,...name.split("/")),ports,runtime.collectEntriesPerUnit,id);
   if(!measure.present)continue;
-  const held=custody==="lease"?undefined:custody==="pid"?cachePidHolderV1(name,pattern,ports)??await probeCacheHeldV1(measure,ports):await probeCacheHeldV1(measure,ports);
+  const held=(guard===undefined?undefined:await cacheSnapshotHolderV1(join(base,...name.split("/")),ports,guard==="snapshot"))??(custody==="lease"?undefined:custody==="pid"?cachePidHolderV1(name,pattern,ports)??await probeCacheHeldV1(measure,ports):await probeCacheHeldV1(measure,ports));
   units.push({name,bytes:measure.bytes,recencyMs:measure.recencyMs,...held?{held}:{}});
  }
  return units;
@@ -417,14 +449,14 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
    try{
     if(directory!==null){base=directory;names=(await unitNamesV1(directory,area.collect.depth??1,ports)).filter(name=>matcher===undefined||matcher.test(name));}
     else{base=cacheRootDirectoryV1(workspace,ledger,area.root);const matcher=new RegExp(area.pattern!,"u"),reader=cacheImageReaderOfV1(ports.images,base);try{names=(await reader.run(()=>readdir(base))).filter(name=>matcher.test(name));}catch(error){if(cacheLeaseRefusedV1(error))throw error;names=[];}}
-    lease=area.collect.custody==="lease"?await ports.exclusive(area.collect.lease!):undefined;heldBy=area.collect.custody==="lease"&&!lease?area.collect.lease!:undefined;
-    units=heldBy?[]:await observe(base,names,area.id,area.collect.custody,ports,matcher);
+    lease=area.collect.custody==="lease"?await ports.exclusive(area.collect.lease!):undefined;heldBy=area.collect.custody==="lease"&&!lease?area.collect.lease!:area.partition==="rust"&&await rustCompilersActiveV1(workspace,ledger,partitions)?"cargo build":undefined;
+    units=heldBy?[]:await observe(base,names,area.id,area.collect.custody,ports,matcher,area.collect.guard);
    }catch(error){
     lease?.release();
     if(ports.signal.aborted||!cacheLeaseRefusedV1(error))throw error;
     notes.push(text("gc.held",{path:area.id,holder:"image:"+(area.partition??area.id)}));continue;
    }
-   resolved.push({target:{id:area.id,kind:"area",budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions),unusedAgeMs:area.collect.unusedAgeMs,quietMs:area.collect.quietMs,...heldBy?{heldBy}:{},...area.collect.pressure==="pinned"?{pinned:true as const}:{},units},base,prefix:[],unusedAgeMs:area.collect.unusedAgeMs,loose:area.kind==="tree"||area.kind==="control",custody:area.collect.custody,...matcher?{units:matcher}:{},...lease?{release:()=>lease.release()}:{}});
+   resolved.push({target:{id:area.id,kind:"area",budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions),unusedAgeMs:area.collect.unusedAgeMs,quietMs:area.collect.quietMs,...heldBy?{heldBy}:{},...area.collect.pressure==="pinned"?{pinned:true as const}:{},units},base,prefix:[],unusedAgeMs:area.collect.unusedAgeMs,loose:area.kind==="tree"||area.kind==="control",custody:area.collect.custody,...area.collect.guard?{guard:area.collect.guard}:{},...matcher?{units:matcher}:{},...lease?{release:()=>lease.release()}:{}});
    if(heldBy)notes.push(text("gc.held",{path:area.id,holder:heldBy}));
   }
   if(request.only===undefined||request.only.has("retired"))for(const retirement of ledger.retirements){
@@ -443,7 +475,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
     resolved.push({target:{id:"stray:"+stray,kind:"retired",budgetBytes:null,unusedAgeMs:0,quietMs:ledger.strays.quietMs,units:await observe(base,await reader.run(()=>readdir(base).catch(()=>[] as string[])),"stray:"+stray,"quiet",ports)},base,prefix:[],unusedAgeMs:0});
    }
   }
-  if(request.only===undefined||request.only.has("undeclared"))for(const root of CACHE_ROOT_IDS_V1){
+  if(request.only===undefined||request.only.has("undeclared"))for(const root of cacheRootIdsV1(ledger)){
    const base=cacheRootDirectoryV1(workspace,ledger,root),names=await undeclaredEntriesV1(workspace,ledger,root,ports.images);
    if(names.length)resolved.push({target:{id:root+":undeclared",kind:"undeclared",budgetBytes:null,unusedAgeMs:ledger.roots[root].undeclaredUnusedAgeMs,quietMs:ledger.roots[root].undeclaredQuietMs,units:await observe(base,names,root+":undeclared","quiet",ports)},base,prefix:[],unusedAgeMs:ledger.roots[root].undeclaredUnusedAgeMs,loose:true});
   }
@@ -497,7 +529,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
     try{
      again=await measureCacheTreeV1(path,ports,runtime.collectEntriesPerUnit,plan.id);
      if(!again.present)continue;
-     held=await probeCacheHeldV1(again,ports)??(row.custody==="pid"?cachePidHolderV1(removal.name,row.units,ports):undefined);
+     held=(row.guard===undefined?undefined:await cacheSnapshotHolderV1(path,ports,row.guard==="snapshot"))??await probeCacheHeldV1(again,ports)??(row.custody==="pid"?cachePidHolderV1(removal.name,row.units,ports):undefined);
     }catch(error){if(ports.signal.aborted||!cacheLeaseRefusedV1(error))throw error;failed.push({target:plan.id,name:removal.name,message:String((error as Error).message??error)});continue;}
     if(held||ports.now()-again.recencyMs<quietMs||again.recencyMs>unit.recencyMs){kept++;output.write(held?text("gc.held",{path:label,holder:held}):text("gc.changed",{path:label}));continue;}
     announce(text("gc.remove",{path:label,bytes:formatCacheBytesV1(removal.bytes),reason}),removal.bytes);

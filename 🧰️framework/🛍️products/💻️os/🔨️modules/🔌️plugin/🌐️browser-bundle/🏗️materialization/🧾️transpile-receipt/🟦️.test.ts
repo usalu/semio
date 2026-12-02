@@ -1,0 +1,38 @@
+import { expect, test } from "bun:test";
+import Ajv from "ajv";
+import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import { admitTranspileReceiptV1, selectedTranspileCoresV1, verifyPublishedCoresV1 } from "./🟦️.ts";
+
+test("durable receipt binds stage observations and selected cores", () => {
+  const receipt = admitTranspileReceiptV1(fixture);
+  expect(selectedTranspileCoresV1(receipt)).toEqual([{ path: "example.core.wasm", sha256: fixture.optimized[0]!.observation.files[0]!.sha256, bytes: 9 }]);
+  const local = structuredClone(fixture); local.profile = "prototype"; local.optimized = [];
+  expect(selectedTranspileCoresV1(admitTranspileReceiptV1(local))[0]!.sha256).toBe(fixture.transpile.files[0]!.sha256);
+  for (const change of [
+    (x: any) => x.transpile.digest = "0".repeat(64),
+    (x: any) => x.strippedComponentSha256 = x.rawComponentSha256,
+    (x: any) => x.transpile.files.push(x.transpile.files[0]),
+    (x: any) => x.optimized[0].observation.key.inputs.core = "0".repeat(64),
+    (x: any) => x.optimized = [],
+    (x: any) => x.optimized.push(x.optimized[0]),
+    (x: any) => x.optimized[0].observation.files[0].path = "other.wasm",
+  ]) { const invalid = structuredClone(fixture); change(invalid); expect(() => admitTranspileReceiptV1(invalid)).toThrow(); }
+});
+
+test("receipt schema agrees with independent validator", () => {
+  const validate = new Ajv().compile({ ...schema, $ref: "#/definitions/Receipt" });
+  expect(validate(fixture)).toBe(true);
+  const invalid = structuredClone(fixture); (invalid as any).rawComponentSha256 = "invalid";
+  expect(validate(invalid)).toBe(false);
+  expect(() => admitTranspileReceiptV1(invalid)).toThrow();
+});
+
+test("published cores match the selected rows exactly", () => {
+  const selected = selectedTranspileCoresV1(admitTranspileReceiptV1(fixture));
+  expect(() => verifyPublishedCoresV1(fixture, selected)).not.toThrow();
+  expect(() => verifyPublishedCoresV1(fixture, [])).toThrow();
+  expect(() => verifyPublishedCoresV1(fixture, [...selected, ...selected])).toThrow();
+  expect(() => verifyPublishedCoresV1(fixture, [{ ...selected[0]!, bytes: 10 }])).toThrow();
+  expect(() => verifyPublishedCoresV1(fixture, [{ ...selected[0]!, sha256: "0".repeat(64) }])).toThrow();
+});

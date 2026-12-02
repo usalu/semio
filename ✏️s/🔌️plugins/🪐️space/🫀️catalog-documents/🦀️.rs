@@ -685,7 +685,7 @@ where
         None
     }
 
-    fn finish_receiving_recovery(&mut self, _: &mut NativeRetirementDecodeControl<'_, '_>) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalReceivingPrimary> {
+    fn finish_receiving_recovery(&mut self, _body: usize, _: &mut NativeRetirementDecodeControl<'_, '_>) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalReceivingPrimary> {
         RetainedWorkOutcome { result: Err(space_refusal("s.space.retained.no-pending-receiving-frame").into()), work: 0 }
     }
 
@@ -695,6 +695,10 @@ where
 
     fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
         self.owners.close_step(effect)
+    }
+
+    fn next_close_work(&self, body: usize) -> Result<u64, ValueError> {
+        self.owners.next_close_work(body)
     }
 
     fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> {

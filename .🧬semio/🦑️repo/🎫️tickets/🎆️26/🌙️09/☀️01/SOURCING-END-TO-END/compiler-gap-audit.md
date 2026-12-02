@@ -1,0 +1,3 @@
+# Compiler Unit Gap Audit
+
+The observed libc wrapper gap ended and the owner log subsequently advanced through further compiler-artifact events, including UI contract and replication crates. A capacity snapshot showed the owner actively holding its 5373 MB grant, with 3959 MB observed; an unrelated 2200 MB command was waiting. That snapshot does not establish a per-unit wait category. Cargo artifact `fresh:false` does not identify whether the unit was compiled or restored by the sealed cache wrapper, and the inspected owner log supplies no per-unit hit/miss attribution for the gap. No deadlock, fleet delay, cache I/O fault or broker starvation is established. Continue the active owner; no restart is justified by this evidence.

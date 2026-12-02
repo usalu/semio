@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "source": "🦀️.rs",
+      "module": "finite_controlled_work_law",
+      "target": "🧪️tests/⏱️finite-work/🦀️.rs",
+      "sha256": "e9664a2590dc824be9452607da02a51a862a7dd384989be73d10c3b7cae8922d",
+      "tests": 4
+    },
+    {
+      "source": "🚢️map-assembly-commit-and-publication-steps/🦀️.rs",
+      "module": "lease_publication_law",
+      "target": "🚢️map-assembly-commit-and-publication-steps/🧪️tests/🔐️lease-publication/🦀️.rs",
+      "sha256": "144b542850f33a3e826f54cd52c8284a63f086a9e1894ed08da9a81db7bb0565",
+      "tests": 1
+    },
+    {
+      "source": "🧱️map-assembly-open-and-recovery-steps/🦀️.rs",
+      "module": "assembly_receipt_law",
+      "target": "🧱️map-assembly-open-and-recovery-steps/🧪️tests/🧾️assembly-receipt/🦀️.rs",
+      "sha256": "653cfa0dfafbcea63a30e5311d8530e281b5b894505c7a78df997283d5b918af",
+      "tests": 2
+    }
+  ]
+}

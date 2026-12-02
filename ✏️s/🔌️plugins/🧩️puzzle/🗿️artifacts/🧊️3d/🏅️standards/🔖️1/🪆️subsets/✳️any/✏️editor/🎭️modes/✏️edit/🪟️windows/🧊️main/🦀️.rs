@@ -564,6 +564,7 @@ pub fn engagement(envelope: &Puzzle3dScene, labels: &Puzzle3dLabels, tool_run: O
         controls: None,
         status: Some(vec![semio_plugin::WindowEngagementStatus { id: "puzzle3d-world-status".into(), text: format!("{object_count} {objects_label} · {attraction_count} {attractions_label}") }]),
         possible_engagements: None,
+        requested_utility: None,
     }
 }
 

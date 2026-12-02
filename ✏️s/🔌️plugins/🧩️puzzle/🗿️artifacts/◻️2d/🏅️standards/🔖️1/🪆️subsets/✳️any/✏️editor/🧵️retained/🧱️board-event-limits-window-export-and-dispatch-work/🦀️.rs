@@ -94,54 +94,6 @@ impl<A: Puzzle2dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
     }
 }
 
-/// 📤 `exportSnapshot` reads the document and publishes a download; it owns no mutation, so it resolves
-/// from the snapshot and picks its lane by payload size: one inline effect under the guest's contiguous
-/// request ceiling, the framework's segmented-download lane above it, a notice above what one segmented
-/// download may carry.
-#[derive(Default)]
-pub struct Puzzle2dExportWork {
-    consumed: bool,
-}
-
-impl<A: Puzzle2dEditor> semio_plugin::retained_command::ArtifactCommandWork<EditorApp<A>> for Puzzle2dExportWork {
-    fn tool_id(&self) -> &'static str {
-        "exportSnapshot"
-    }
-
-    fn terminal_frame_release_bytes(&self) -> Option<usize> {
-        Some(size_of::<Self>())
-    }
-
-    fn extent(&self, _command: &Puzzle2dCommand, _snapshot: &Puzzle2dPlaySnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
-        Some(1)
-    }
-
-    fn work_demands(&self, _input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<A>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-        crate::retained_command::step_demands::<EditorApp<A>>(size_of::<Self>())
-    }
-
-    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<A>>, _cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
-        let original = (|| -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
-
-        let original: Result<_, Fault> = (|| {
-        let semio_plugin::retained_command::ArtifactCommandInputs { command: _command, snapshot, config: _config, interaction: _interaction, hover: _hover, context: _context, .. } = *input;
-        if self.consumed {
-            return Err(Fault::from("puzzle2d-export-work-repeated"));
-        }
-        self.consumed = true;
-        Ok(match export_snapshot::puzzle2d_export_publication(snapshot.value())? {
-            export_snapshot::Puzzle2dExportPublication::Inline(effect) => semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { effects: vec![effect], ui_scope: UiDirtyScope::None, ..Default::default() }),
-            export_snapshot::Puzzle2dExportPublication::Segmented(download) => semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteDownload { download: download, ephemeral: Default::default() },
-            export_snapshot::Puzzle2dExportPublication::Refused(message) => semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { effects: vec![Effect::Notify { message }], ui_scope: UiDirtyScope::None, ..Default::default() }),
-        })
-        })();
-        original.map_err(semio_framework_job::OriginalTurnFailure::from)
-    
-        })();
-        original.map_err(semio_framework_job::OriginalTurnFailure::from)
-    }
-}
-
 /// 🎬️ THE dispatch pipeline — the one implementation both [`ArtifactEditor::handle`]'s batch path and
 /// every retained generic reduce run: rebuild the scene and a fresh board host from
 /// `(command, document, config, selection)`, run the `🎮️commands/*` arm, replay the host's owned

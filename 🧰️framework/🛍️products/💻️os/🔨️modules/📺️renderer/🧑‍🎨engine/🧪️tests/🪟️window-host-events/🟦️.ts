@@ -5,6 +5,7 @@
  * `a_pane_losing_the_activation_is_blurred_once`). The DOM (happy-dom) supplies the events and the containment test. */
 
 import { describe, expect, it } from "vitest";
+import cases from "./focus.cases.json" with { type: "json" };
 import { HOST_EVENT_ACTION_ID } from "@semio-tech/framework";
 import { windowHostEventHandlersV1 } from "../../🧱️elements/🏛️ShellHost/🟦️.tsx";
 
@@ -20,7 +21,7 @@ function pane(windowId: string) {
   document.body.append(root, outside);
   const focus = (relatedTarget: EventTarget | null) => handlers.onBlur?.({ currentTarget: root, relatedTarget } as never);
   const pointer = (name: "onPointerUpCapture" | "onPointerCancelCapture" | "onLostPointerCapture", pointerId: number) => handlers[name]?.({ pointerId } as never);
-  return { forwarded, focus, pointer, inner, outside };
+  return { forwarded, focus, pointer, root, inner, outside };
 }
 
 describe("📨️ window host events", () => {
@@ -34,6 +35,24 @@ describe("📨️ window host events", () => {
       { controllerId: "s.test@1/*#editor", action: HOST_EVENT_ACTION_ID, args: { windowId: "overview", kind: "blur" } },
       { controllerId: "s.test@1/*#editor", action: HOST_EVENT_ACTION_ID, args: { windowId: "overview", kind: "blur" } },
     ]);
+  });
+
+  it("keeps focus within the originating portaled menu, but not another pane or an external target", () => {
+    const { forwarded, focus, root, outside } = pane("overview");
+    root.dataset.windowFocusOwner = "owner-a";
+    const menu = document.createElement("div");
+    menu.dataset.windowFocusOwner = "owner-a";
+    const row = document.createElement("button");
+    menu.append(row);
+    document.body.append(menu);
+    for (const test of cases.cases) {
+      menu.dataset.windowFocusOwner = test.target === "other-pane-menu" ? "owner-b" : "owner-a";
+      const target = test.target === "same-pane" ? root.firstChild : test.target === "outside" ? outside : test.target === "none" ? null : row;
+      const count = forwarded.length;
+      focus(target);
+      expect(forwarded.length - count, test.target).toBe(Number(test.blur));
+    }
+    menu.remove();
   });
 
   it("forwards a lost capture unless the pane's own pointerup released it", () => {

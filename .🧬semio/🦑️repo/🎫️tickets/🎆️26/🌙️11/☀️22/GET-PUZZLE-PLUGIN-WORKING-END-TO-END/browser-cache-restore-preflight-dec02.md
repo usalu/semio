@@ -1,0 +1,11 @@
+# Browser compiler cache restore preflight
+
+The ticket helper `restore-native-check-cache.py` now accepts `--browser` while retaining its default native mode. Browser inventory treats each `build/<package>/<unit>` subtree as an indivisible Cargo unit and discards a whole unit if any archive member would exceed the 256-character destination path limit. Restore mode acquires all six existing host and target build/artifact/Cargo locks nonblocking before processing either verified archive, skips already existing units, stages and renames complete units, preserves archive timestamps and stops at the existing inode floor. A lock conflict prevents restoration. The archive proofs are recorded in `inode-candidates-dec02.md`; this helper does not independently reverify archive bytes during inventory.
+
+Read-only `--browser` inventory found 319 of 434 host units path-safe and absent, and 2,258 of 5,188 target units path-safe and absent. The other 115 host and 2,930 target units exceed the path bound in at least one member and are not restorable at these destinations by this helper. Counts are an observation, not a guarantee of later availability or of Cargo reuse against current sources. The default native dry inventory still runs and reported 1,207 of 1,370 units path-safe, none absent.
+
+No archive extraction, restoration or build was performed. Defer the explicit `--browser --restore` operation until host pressure and inode headroom are safe and the original six locks are available. The restored cache is partial because long paths are deliberately refused.
+
+## Completed restore
+
+The host and target restores both exited successfully after acquiring all six original browser Cargo locks. The verified host archive supplied 319 complete units and the verified target archive supplied 2,258. The 3,045 whole units with overlong members remained archived. I sampled 12 nonempty restored files in each archive and matched their SHA-256 contents and exact nanosecond mtimes. Both verified archives remain intact. Workspace availability was 204,675 inodes after the restore. The next browser Cargo link will validate the restored cache and compile omitted or changed units. The pending WASIp2 check did not start during this restore.

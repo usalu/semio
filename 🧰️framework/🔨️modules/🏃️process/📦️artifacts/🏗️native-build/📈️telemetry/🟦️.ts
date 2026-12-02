@@ -4,7 +4,7 @@ import {hostAvailableBytesV1} from "../../../🏗️build/🌡️host-capacity/�
 import {withArtifactDescriptorV1} from "../../../../📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../🔒️leases/🟦️.ts";
 import {requireIssuedResourceControlV1,withRequestedIssuedResourceControlV1} from "../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
-import {captureOwnedCommandResultV1} from "../../../🎛️owned-execution/📥️capture/🟦️.ts";
+import {captureOwnedObservationV1} from "../../../🎛️owned-execution/📥️capture/🟦️.ts";
 import {startTelemetrySamplerV1} from "./⏱️sampling/🟦️.ts";
 export {startTelemetrySamplerV1} from "./⏱️sampling/🟦️.ts";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -64,7 +64,7 @@ export function memoryCountersV1(control:ResourceLeaseControl,platform:NodeJS.Pl
  requireIssuedResourceControlV1(control);
  return withRequestedIssuedResourceControlV1(control,TELEMETRY_POLICY_V1.maximumSampleMilliseconds,async actual=>{
   const output={maximumBytes:TELEMETRY_POLICY_V1.maximumOutputBytes,maximumLines:TELEMETRY_POLICY_V1.maximumOutputLines};
-  const command=async(program:string,args:readonly string[])=>{const result=await captureOwnedCommandResultV1(program,args,process.cwd(),{control:actual,output});if(result.signal!==null)throw Error("Telemetry counter process terminated by signal");return result.status===0?result.stdout:null;};
+  const command=async(program:string,args:readonly string[])=>{const result=await captureOwnedObservationV1(program,args,process.cwd(),{control:actual,output});if(!result)return null;if(result.signal!==null)throw Error("Telemetry counter process terminated by signal");return result.status===0?result.stdout:null;};
   if(platform==="darwin"){const stat=await command("vm_stat",[]),swap=await command("sysctl",["-n","vm.swapusage"]);return stat===null||swap===null?Object.freeze({availableBytes:null,swapUsedBytes:null,swappedOutBytes:null}):parseMemoryCountersV1(platform,stat,swap);}
   if(platform==="linux"){
    const read=(path:string)=>withArtifactDescriptorV1(()=>open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)),async handle=>{const bytes=Buffer.alloc(TELEMETRY_POLICY_V1.maximumOutputBytes+1);let used=0;while(used<bytes.length){checkResourceLeaseControl(actual);const row=await handle.read(bytes,used,bytes.length-used,used);if(row.bytesRead===0)break;used+=row.bytesRead;}checkResourceLeaseControl(actual);if(used>TELEMETRY_POLICY_V1.maximumOutputBytes)throw Error("Bounded telemetry counter file required");return bytes.subarray(0,used).toString("utf8");});

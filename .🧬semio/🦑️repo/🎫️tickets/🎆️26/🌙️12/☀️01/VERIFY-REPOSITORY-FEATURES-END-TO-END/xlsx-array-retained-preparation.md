@@ -1,0 +1,9 @@
+# XLSX Array Retained Preparation
+
+The XLSX editor installs the cold mutation factory. CreateArrayFormula still synchronously validates worksheet authority, merged ranges, existing arrays and occupied cells, constructs the modified XML and typed diff, computes its inverse and calculation request. The Store retained mutation adapter cannot make that cold planner bounded; replacing the factory requires incremental decision, typed diff/inverse construction, preflight, commit, and retirement.
+
+A reusable formula-content cursor now performs at most one Unicode character inspection per work unit without allocating or owning formula storage. CreateArrayFormula drains that cursor in its existing cold validation, preserving the previous Rust trim semantics and invalid-input refusal. Retained preparation can keep its offset and resume against the same immutable formula. This does not make the current Store operation retained or cancellable.
+
+Pinned nightly rustc standalone tests passed: empty and Unicode whitespace, budgets 1–4, terminal replay, zero budget, and a 10,001-character input advanced one character per turn. The Rust standard library trim operation is the independent semantic reference. A full cargo/native build was not run under the active memory guard. Worksheet addressing cursors are separately under development.
+
+Focused repo limits: 0 over; base-mutations 3994/4000 active lines (near limit). The cursor lives in the vocabulary source; the existing mutation check replaces one line. The language-neutral `xlsx-formula-content-cases.json` fixture also passed against independently supplied Lodash trim and a compiled Rust cursor run at one work unit per turn; an additional 10,001-character input passed both. This deliberately covers their shared whitespace corpus, not all Unicode code points.

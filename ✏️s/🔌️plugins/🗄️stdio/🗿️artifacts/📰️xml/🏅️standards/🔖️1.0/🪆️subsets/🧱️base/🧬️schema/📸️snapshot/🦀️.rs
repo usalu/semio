@@ -255,15 +255,20 @@ pub fn validate_xml_declaration_boundary(declaration:Option<&XmlDeclaration>)->R
 
 /// 🛡️ Rejects declaration or boundary state that cannot be published by the UTF-8 XML codec.
 pub fn validate_xml_document_boundaries(doc: &XmlDocument) -> Result<(), String> {
-    validate_xml_declaration_boundary(doc.declaration.as_ref())?;
-    for (boundary, nodes) in [("prolog", &doc.prolog), ("epilog", &doc.epilog)] {
+    validate_xml_boundary_parts(doc.declaration.as_ref(), &doc.prolog, doc.doctype.as_ref(), &doc.epilog)
+}
+
+/// 🧷️ Checks borrowed document boundaries before an XML diff can publish them.
+pub fn validate_xml_boundary_parts(declaration: Option<&XmlDeclaration>, prolog: &[XmlNode], doctype: Option<&XmlDoctype>, epilog: &[XmlNode]) -> Result<(), String> {
+    validate_xml_declaration_boundary(declaration)?;
+    for (boundary, nodes) in [("prolog", prolog), ("epilog", epilog)] {
         if nodes.iter().any(|node| !matches!(node, XmlNode::Comment { .. } | XmlNode::ProcessingInstruction { .. })) {
             return Err(format!("XML {boundary} may contain only comments and processing instructions"));
         }
     }
-    if let Some(doctype) = &doc.doctype {
-        if doctype.prolog_position > doc.prolog.len() as u64 {
-            return Err(format!("DOCTYPE prolog position {} exceeds prolog length {}", doctype.prolog_position, doc.prolog.len()));
+    if let Some(doctype) = doctype {
+        if doctype.prolog_position > prolog.len() as u64 {
+            return Err(format!("DOCTYPE prolog position {} exceeds prolog length {}", doctype.prolog_position, prolog.len()));
         }
     }
     Ok(())

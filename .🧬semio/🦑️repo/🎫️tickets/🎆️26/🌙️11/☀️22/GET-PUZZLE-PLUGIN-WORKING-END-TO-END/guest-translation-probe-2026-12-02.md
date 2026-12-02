@@ -1,0 +1,5 @@
+# Guest Translation Probe
+
+The ticket actor probe now has an opt-in `--translate-3d` path after its real 3D genesis and creation. It sends `translateSelection` as an addressed app command with the created ID and `(dx,dy,dz)=(4,0,0)`, matching the 3D editor's existing native test payload. It waits for the typed operation completion and checks for a `move-object` row naming that ID in history, the document operation log and the guest codec's SPR mirror. Existing retirement and Original closure remain in the probe. The probe bundled successfully with the repository's Bun tool.
+
+No actor run or translation verdict is claimed. At the time of the check, Repo's host warden reported `danger`, held admission for swap pressure and reported 154 MB swap free while native builds were active. The retained Wasm actor's normal 2,350 MB reservation was not started. The command can be run with `--genesis --geometry --translate-3d` against a fresh component and its matching production bridge after capacity is available. The retained component, if used, predates the final 3D alias optimization and later source edits.

@@ -4084,6 +4084,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-brep-arena"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-axial-face-preview"
 version = "0.1.0"
 dependencies = [
@@ -4159,6 +4168,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-brep-contract"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-curve"
 version = "0.1.0"
 dependencies = [
@@ -4179,6 +4199,7 @@ dependencies = [
  "semio-framework-3d-brep-intersect",
  "semio-framework-3d-brep-kernel-contract",
  "semio-framework-3d-brep-mesh-io",
+ "semio-framework-3d-brep-native-face-publication",
  "semio-framework-3d-brep-native-registry",
  "semio-framework-3d-brep-offset",
  "semio-framework-3d-brep-queries",
@@ -4233,6 +4254,24 @@ dependencies = [
  "semio-framework-3d-brep-vector",
  "semio-framework-mesh-component-references",
  "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-native-face-publication"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-native-registry",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-topology",
+ "semio-framework-3d-brep-solid-transaction",
+ "semio-framework-3d-brep-spline-trim",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
  "semio-framework-value",
 ]
 
@@ -4297,6 +4336,8 @@ dependencies = [
 name = "semio-framework-3d-brep-representation"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-brep-arena",
+ "semio-framework-3d-brep-contract",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-tolerance",
@@ -4339,6 +4380,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-brep-solid-conics"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-spline-construction",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-solid-topology"
 version = "0.1.0"
 dependencies = [
@@ -4362,6 +4417,7 @@ dependencies = [
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-solid-boundaries",
+ "semio-framework-3d-brep-solid-conics",
  "semio-framework-3d-brep-solid-topology",
  "semio-framework-3d-brep-spline-construction",
  "semio-framework-3d-brep-surface",
@@ -10423,8 +10479,17 @@ dependencies = [
  "semio-os-store-message-ledger",
  "semio-os-store-one-item",
  "semio-os-store-projection",
+ "semio-os-store-replay-post",
  "semio-os-store-snapshot-clone",
  "semio-os-vcs",
+]
+
+[[package]]
+name = "semio-os-store-replay-post"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-snapshot-projection",
 ]
 
 [[package]]
@@ -11644,7 +11709,30 @@ dependencies = [
  "semio-framework-value-paged-list",
  "semio-plugin-guest-contract",
  "semio-plugin-host-guest-runtime",
+ "semio-plugin-host-wake-driver",
  "semio-plugin-host-wake-policy",
+ "semio-plugin-host-wake-root",
+ "serde",
+]
+
+[[package]]
+name = "semio-plugin-host-wake-driver"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-actor",
+ "semio-framework-async",
+ "semio-framework-job",
+ "semio-framework-job-payload",
+ "semio-framework-job-return-escrow-publication",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-paged-list",
+ "semio-plugin-guest-contract",
+ "semio-plugin-host-guest-runtime",
+ "semio-plugin-host-wake-policy",
+ "semio-plugin-host-wake-root",
  "serde",
 ]
 
@@ -11655,6 +11743,18 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "serde",
+]
+
+[[package]]
+name = "semio-plugin-host-wake-root"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-actor",
+ "semio-framework-job",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-plugin-host-wake-policy",
 ]
 
 [[package]]
@@ -11719,7 +11819,9 @@ dependencies = [
  "semio-plugin-instance-ladders",
  "semio-plugin-instance-members",
  "semio-plugin-instance-natural-publication",
+ "semio-plugin-instance-original-typing",
  "semio-plugin-instance-render",
+ "semio-plugin-instance-reserved",
  "semio-plugin-instance-stores",
  "semio-plugin-instance-typed-ops",
  "semio-plugin-interaction",
@@ -11800,6 +11902,7 @@ dependencies = [
  "semio-plugin-instance-extension",
  "semio-plugin-instance-history",
  "semio-plugin-instance-jobs",
+ "semio-plugin-instance-original-typing",
  "semio-plugin-instance-render",
  "semio-plugin-instance-stores",
  "semio-plugin-instance-typed-ops",
@@ -11875,6 +11978,7 @@ dependencies = [
  "semio-plugin-instance-history",
  "semio-plugin-instance-jobs",
  "semio-plugin-instance-render",
+ "semio-plugin-instance-reserved",
  "semio-plugin-instance-stores",
  "semio-plugin-interaction",
  "semio-plugin-job",
@@ -11898,6 +12002,49 @@ dependencies = [
 
 [[package]]
 name = "semio-plugin-instance-docs"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-composition-admission",
+ "semio-framework-diagnostic",
+ "semio-framework-job",
+ "semio-framework-job-native-decode",
+ "semio-framework-job-payload",
+ "semio-framework-job-worker",
+ "semio-framework-job-worker-authority",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-plugin-child",
+ "semio-plugin-command",
+ "semio-plugin-composition-publication",
+ "semio-plugin-decl-app",
+ "semio-plugin-decl-emission",
+ "semio-plugin-decl-media",
+ "semio-plugin-decl-views",
+ "semio-plugin-document-media",
+ "semio-plugin-instance-children",
+ "semio-plugin-instance-docs-envelope",
+ "semio-plugin-instance-jobs",
+ "semio-plugin-instance-natural-publication",
+ "semio-plugin-instance-stores",
+ "semio-plugin-interaction",
+ "semio-plugin-job",
+ "semio-plugin-operation",
+ "semio-plugin-ownership",
+ "semio-plugin-reactor-app",
+ "semio-plugin-reactor-tasks",
+ "semio-plugin-retained-command",
+ "semio-plugin-retained-command-operation",
+ "semio-plugin-store-lifecycle",
+ "semio-plugin-time-travel",
+ "semio-ui-contract",
+]
+
+[[package]]
+name = "semio-plugin-instance-docs-envelope"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
@@ -12064,6 +12211,7 @@ dependencies = [
  "semio-plugin-document-media",
  "semio-plugin-instance-children",
  "semio-plugin-instance-history",
+ "semio-plugin-instance-reserved",
  "semio-plugin-instance-stores",
  "semio-plugin-interaction",
  "semio-plugin-job",
@@ -12170,6 +12318,7 @@ dependencies = [
  "semio-plugin-instance-jobs",
  "semio-plugin-instance-ladders",
  "semio-plugin-instance-natural-publication",
+ "semio-plugin-instance-original-typing",
  "semio-plugin-instance-render",
  "semio-plugin-instance-stores",
  "semio-plugin-instance-typed-ops",
@@ -12213,6 +12362,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-instance-original-typing"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-tool-machine",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-plugin-decl-app",
+ "semio-plugin-decl-emission",
+ "semio-plugin-job",
+ "semio-plugin-ownership",
+ "semio-plugin-store-lifecycle",
+]
+
+[[package]]
 name = "semio-plugin-instance-render"
 version = "0.1.0"
 dependencies = [
@@ -12235,6 +12401,7 @@ dependencies = [
  "semio-plugin-instance-extension",
  "semio-plugin-instance-history",
  "semio-plugin-instance-jobs",
+ "semio-plugin-instance-reserved",
  "semio-plugin-instance-stores",
  "semio-plugin-interaction",
  "semio-plugin-job",
@@ -12253,6 +12420,23 @@ dependencies = [
  "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-layout",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-plugin-instance-reserved"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin-decl-app",
+ "semio-plugin-decl-views",
+ "semio-plugin-instance-stores",
+ "semio-plugin-job",
+ "semio-plugin-retained-command-operation",
  "semio-ui-locale",
 ]
 
@@ -12339,6 +12523,7 @@ dependencies = [
  "semio-plugin-instance-extension",
  "semio-plugin-instance-history",
  "semio-plugin-instance-jobs",
+ "semio-plugin-instance-original-typing",
  "semio-plugin-instance-render",
  "semio-plugin-instance-stores",
  "semio-plugin-interaction",
@@ -17241,6 +17426,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-gis-gismap-demo-asset",
+ "semio-s-artifact-gis-gismap-snapshot-records",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-drawing",
  "semio-s-artifact-stdio-semio-drawing-export",
@@ -17253,6 +17439,16 @@ dependencies = [
  "semio-ui-scene",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-gis-gismap-snapshot-records"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
 ]
 
 [[package]]
@@ -19503,7 +19699,6 @@ dependencies = [
  "semio-s-artifact-norm-din18599-model",
  "semio-s-artifact-norm-din18599-mutations",
  "semio-s-artifact-norm-din18599-scene",
- "semio-s-artifact-stdio-semio",
  "semio-s-plugin-norm-app-surface",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-results-config",
@@ -19603,6 +19798,7 @@ dependencies = [
  "semio-framework-composition-admission",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -19615,6 +19811,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
+ "semio-s-artifact-stdio-semio-table-member",
  "semio-s-artifact-stdio-semio-table-model",
  "semio-s-artifact-stdio-semio-value-model",
  "semio-s-plugin-norm-app-surface",
@@ -38257,6 +38454,7 @@ dependencies = [
  "semio-framework-graph-manifest",
  "semio-framework-hash",
  "semio-framework-job",
+ "semio-framework-job-publication",
  "semio-framework-machine",
  "semio-framework-pack",
  "semio-framework-pack-json",
@@ -43686,7 +43884,6 @@ dependencies = [
  "semio-s-artifact-stdio-csv",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-txt",
- "semio-s-artifact-stdio-xlsx",
  "semio-s-artifact-stdio-zip",
  "semio-s-space-core",
  "semio-ui-contract",
@@ -43728,7 +43925,6 @@ dependencies = [
  "semio-s-artifact-stdio-csv",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-txt",
- "semio-s-artifact-stdio-xlsx",
  "semio-s-artifact-stdio-zip",
  "semio-s-space-core",
  "semio-ui-contract",
@@ -43768,7 +43964,6 @@ dependencies = [
  "semio-s-artifact-stdio-csv",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-txt",
- "semio-s-artifact-stdio-xlsx",
  "semio-s-artifact-stdio-zip",
  "semio-s-space-core",
  "semio-ui-contract",
@@ -43808,7 +44003,6 @@ dependencies = [
  "semio-s-artifact-stdio-csv",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-txt",
- "semio-s-artifact-stdio-xlsx",
  "semio-s-artifact-stdio-zip",
  "semio-s-space-core",
  "semio-ui-contract",
@@ -43852,7 +44046,6 @@ dependencies = [
  "semio-s-artifact-stdio-csv",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-txt",
- "semio-s-artifact-stdio-xlsx",
  "semio-s-artifact-stdio-zip",
  "semio-s-space-core",
  "semio-ui-contract",
@@ -43895,7 +44088,6 @@ dependencies = [
  "semio-s-artifact-stdio-csv",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-txt",
- "semio-s-artifact-stdio-xlsx",
  "semio-s-artifact-stdio-zip",
  "semio-s-space-core",
  "semio-ui-contract",
@@ -43937,7 +44129,6 @@ dependencies = [
  "semio-s-artifact-stdio-csv",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-txt",
- "semio-s-artifact-stdio-xlsx",
  "semio-s-artifact-stdio-zip",
  "semio-s-space-core",
  "semio-ui-contract",
@@ -43981,7 +44172,6 @@ dependencies = [
  "semio-s-artifact-stdio-csv",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-txt",
- "semio-s-artifact-stdio-xlsx",
  "semio-s-artifact-stdio-zip",
  "semio-s-space-core",
  "semio-ui-contract",
@@ -57576,77 +57766,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-xlsx"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-dsl",
- "semio-framework-hash",
- "semio-framework-schema",
- "semio-framework-schema-registry",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base",
- "semio-s-artifact-stdio-xlsx-base-descriptor",
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-strict",
- "semio-s-artifact-stdio-xlsx-transitional",
- "semio-s-artifact-stdio-xml",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-descriptor"
-version = "0.1.0"
-dependencies = [
- "semio-framework-schema-registry",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-inferences"
-version = "0.1.0"
-dependencies = [
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-xlsx-base-model",
-]
-
-[[package]]
 name = "semio-s-artifact-stdio-xlsx-base-model"
 version = "0.1.0"
 dependencies = [
@@ -57662,96 +57781,16 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-xlsx-base-vocabulary",
  "semio-s-artifact-stdio-xml",
  "semio-s-artifact-stdio-zip",
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-xlsx-base-mutations"
+name = "semio-s-artifact-stdio-xlsx-base-vocabulary"
 version = "0.1.0"
 dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack-json",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base-model",
  "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-strict"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-strict-mutations",
- "semio-s-artifact-stdio-xml",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-strict-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack-json",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-transitional"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-ui-locale",
- "serde_json",
 ]
 
 [[package]]

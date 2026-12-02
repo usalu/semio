@@ -14,6 +14,75 @@ use semio_ui_layout::layout::{ContextMenuItemSpec, ContextMenuRequest, WindowEng
 use store::{MemberFactory, ReferenceSpaceMember};
 use crate::render_bundle::RenderCtx;
 
+fn admit_mounted_refresh(pending: bool, outbox: &mut semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue<semio_framework::kernel::UiDirtyScope>, acknowledge: impl FnOnce()) -> bool {
+    if !pending { return true; }
+    if outbox.items.iter().any(|scope| matches!(scope, semio_framework::kernel::UiDirtyScope::Full)) { acknowledge(); return true; }
+    if outbox.push(semio_framework::kernel::UiDirtyScope::Full).is_err() { return false; }
+    acknowledge();
+    true
+}
+
+fn mounted_preparation_retry(demand: Option<semio_framework_value::RetirementDemand>, grant: semio_framework_value::RetainedCloneGrant, ceiling: semio_framework_value::RetainedCloneGrant) -> Result<bool, Fault> {
+    let Some(demand) = demand else { return Ok(false) };
+    if semio_plugin_ownership::bounded_ownership::plugin_grant_funds(demand, grant) { return Ok(false); }
+    if !semio_plugin_ownership::bounded_ownership::plugin_grant_funds(demand, ceiling) { return Err(plugin_sdk_fault("mounted preparation demand exceeds its authored policy")); }
+    Ok(true)
+}
+
+#[cfg(test)]
+mod mounted_refresh_tests {
+    use super::*;
+
+    #[test]
+    fn a_full_outbox_keeps_the_refresh_until_it_can_be_admitted() {
+        use semio_framework::kernel::UiDirtyScope;
+        let pending = std::cell::Cell::new(true);
+        let mut outbox = semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue::new(1);
+        outbox.push(UiDirtyScope::None).unwrap();
+        assert!(!admit_mounted_refresh(pending.get(), &mut outbox, || pending.set(false)));
+        assert!(pending.get());
+        assert_eq!(outbox.pop(), Some(UiDirtyScope::None));
+        assert!(admit_mounted_refresh(pending.get(), &mut outbox, || pending.set(false)));
+        assert!(!pending.get());
+        assert_eq!(outbox.pop(), Some(UiDirtyScope::Full));
+        assert!(admit_mounted_refresh(pending.get(), &mut outbox, || panic!("a cleared debt is not acknowledged twice")));
+        assert!(outbox.pop().is_none());
+        outbox.push(UiDirtyScope::Full).unwrap();
+        pending.set(true);
+        assert!(admit_mounted_refresh(pending.get(), &mut outbox, || pending.set(false)));
+        assert!(!pending.get());
+        assert_eq!(outbox.len(), 1, "an already-admitted full refresh coalesces the debt");
+    }
+
+    #[test]
+    fn mounted_refresh_admission_matches_the_shared_cases() {
+        use semio_framework::kernel::UiDirtyScope;
+        for line in include_str!("🧪️tests/🔣️.csv").lines().skip(1) {
+            let row: Vec<_> = line.split(',').collect();
+            let pending = std::cell::Cell::new(row[0] == "true");
+            let mut outbox = semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue::new(row[1].parse().unwrap());
+            match row[2] { "none" => outbox.push(UiDirtyScope::None).unwrap(), "full" => outbox.push(UiDirtyScope::Full).unwrap(), "empty" => {}, _ => panic!("invalid fixture") }
+            let admitted = admit_mounted_refresh(pending.get(), &mut outbox, || pending.set(false));
+            assert_eq!(admitted, row[3] == "true");
+            assert_eq!(pending.get(), row[4] == "true");
+            let output = match outbox.pop() { None => "empty", Some(UiDirtyScope::None) => "none", Some(UiDirtyScope::Full) => "full", _ => panic!("unexpected scope") };
+            assert_eq!(output, row[5]);
+        }
+    }
+
+    #[test]
+    fn preparation_retry_distinguishes_transient_grants_from_an_unfundable_policy() {
+        use semio_framework_value::{RetainedCloneGrant, RetirementDemand};
+        for line in include_str!("🧪️tests/📏️retry.csv").lines().skip(1) {
+            let row: Vec<_> = line.split(',').collect();
+            let grant = |offset: usize| RetainedCloneGrant { maximum_items: row[offset].parse().unwrap(), maximum_copy_bytes: row[offset + 1].parse().unwrap(), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: row[offset + 2].parse().unwrap() };
+            let demand = (row[0] == "some").then_some(RetirementDemand { copy_bytes: 100, depth: 1, ..Default::default() });
+            let result = match mounted_preparation_retry(demand, grant(1), grant(4)) { Ok(true) => "retry", Ok(false) => "idle", Err(_) => "fault" };
+            assert_eq!(result, row[7], "{line}");
+        }
+    }
+}
+
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> RenderCtx<'ctx, A, M, X> {
     /// 🕹️ Snapshots read-only interaction state before borrowing the mutable render components.
     pub async fn window_engagements(&mut self, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
@@ -138,6 +207,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
 
     /// 🔒️ Polls the retained operation owner and live run against the committed document snapshot, after every mounted Window owns its config partition.
     pub async fn pending_effects(&mut self,view:Option<&ViewModel>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Vec<Effect>>,semio_framework_job::OriginalTurnFailure>{
+        let frontier = (self.stores.store.generation_now(), self.stores.store.content_revision_now());
+        if self.ingest.document_blocks_pending_effects() || self.ingest.poll_snapshot_read.as_ref().is_some_and(|held| !held.holds(frontier.0, frontier.1)) { drop(self.ingest.poll_snapshot_read.take()); }
         if self.ingest.document_blocks_pending_effects() || cx.should_yield() { return Ok(None); }
         if !self.stores.window_config_store.ensure_for_roster(view, cx)? { return Ok(None); }
         self.refresh_cache().await?;
@@ -146,14 +217,24 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let (_, snapshot, _, _) = self.history.cache.as_ref().ok_or_else(|| plugin_sdk_fault("pending poll cache unavailable"))?;
         let preparation = A::mounted_job_prepare_snapshot_read(render_operation, snapshot.as_ref(), &self.stores.window_config_store, view, grant);
         let ready = preparation.record(grant, cx)?;
+        let refresh_pending = A::mounted_ui_refresh_pending(render_operation.app_instance_id);
+        if !admit_mounted_refresh(refresh_pending, &mut self.tools.typed_ui_outbox, || { A::take_mounted_ui_refresh(render_operation.app_instance_id); }) || refresh_pending { return Ok(None); }
         if !ready && preparation.progress != Default::default() { return Ok(None); }
-        let snapshot_read = if ready { Some(self.stores.store.snapshot_read().map_err(|error| error.into_fault())?) } else { None };
+        if !ready && mounted_preparation_retry(A::mounted_job_preparation_retry_demand(render_operation, snapshot.as_ref()), grant, self.mounted_policy.preparation)? { return Ok(None); }
+        if !ready { drop(self.ingest.poll_snapshot_read.take()); }
+        let snapshot_read = if !ready { None } else if let Some(held) = self.ingest.poll_snapshot_read.take() { Some(held.into_read()) } else {
+            if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,0,cx)? { return Ok(None); }
+            Some(self.stores.store.snapshot_read().map_err(|error| error.into_fault())?)
+        };
         let effects={
             let(_,snapshot,config,_)=self.history.cache.as_ref().ok_or_else(||plugin_sdk_fault("pending poll cache unavailable"))?;
             let doc=semio_plugin_decl_views::ArtifactPendingView::new(snapshot.as_ref(),&self.child_composition.child_content_root,render_operation,&self.stores.store.envelope().id,snapshot_read,self.tool_runs.poll_view_for(view.and_then(|view|view.window_id.as_deref())),self.tool_machines.provisional_generation(),&self.tools.instance_operation_owner);
             let cfg=ConfigView{snapshot:config.as_ref(),window:None};
-            A::pending_effects(&self.tools.instance_operation_owner,&doc,&cfg,view).await
+            let effects=A::pending_effects(&self.tools.instance_operation_owner,&doc,&cfg,view).await;
+            (effects,doc.take_snapshot_read().ok())
         };
+        let (effects,recovered)=effects;
+        self.ingest.poll_snapshot_read=recovered.map(|read|store::os_store::snapshot_read::FrontierRead::new(frontier.0,frontier.1,read));
         Ok(Some(self.stores.stamp_polled_load_document_effects(effects)))
     }
 

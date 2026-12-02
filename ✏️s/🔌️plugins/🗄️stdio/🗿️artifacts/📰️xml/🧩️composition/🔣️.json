@@ -6,7 +6,7 @@
   "selections": ["full"],
   "apps": [
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 14,
       "variant": "XmlAnyEditor",
       "role": "editor",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 15,
       "variant": "XmlAnyViewer",
       "role": "viewer",
@@ -29,7 +29,7 @@
       "laws": null
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 16,
       "variant": "XmlValidEditor",
       "role": "editor",
@@ -42,7 +42,7 @@
       }
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 17,
       "variant": "XmlValidViewer",
       "role": "viewer",
@@ -57,7 +57,7 @@
   "symbolPackages": [],
   "playgrounds": [
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "variant": "stdio-xml",
       "app": "s.stdio.xml@1.0/*#editor",
       "aliases": [
@@ -69,7 +69,7 @@
       }
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "variant": "stdio-xml-valid",
       "app": "s.stdio.xml@1.0/valid#editor",
       "aliases": [

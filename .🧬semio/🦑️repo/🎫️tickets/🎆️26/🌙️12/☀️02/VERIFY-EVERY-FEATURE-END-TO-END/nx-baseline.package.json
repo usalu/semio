@@ -1,0 +1,7 @@
+{
+  "name": "semio-nx-conformance-oracle",
+  "private": true,
+  "dependencies": {
+    "nx": "23.2.0"
+  }
+}

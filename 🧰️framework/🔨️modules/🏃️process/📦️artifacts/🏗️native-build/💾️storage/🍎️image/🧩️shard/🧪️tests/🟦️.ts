@@ -90,6 +90,19 @@ test("the host-wide commitment room bounds every birth and growth over all roots
   expect(await growNativeImageShardV1({...base,id:"lanexx",hostRoomBytes:()=>64*GiB,measure:()=>({usedBytes:30*GiB,hostFreeBytes:400*GiB})})).toBe(32*GiB);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+test("retiring a shard whose files are gone and whose mount point now holds home-volume content finishes and keeps that content (2026-11-29: the stale cargo shard at the Cargo home blocked every dismantle)",async()=>{
+ const {mkdtempSync,mkdirSync,writeFileSync,existsSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
+ const directory=mkdtempSync(join(tmpdir(),"shard-retire-")),layout=nativeImageShardLayoutV1(directory,{id:"cargo",key:"cargo",path:"cargo"});
+ mkdirSync(join(layout.mountPoint,"home"),{recursive:true});writeFileSync(join(layout.mountPoint,"home","config.toml"),"x");
+ const lifecycle=createNativeImageShardDarwinLifecycleV1({run:async()=>{throw Error("no command may run for an unmounted shard");}});
+ await lifecycle.retire(layout);
+ expect(existsSync(layout.directory)).toBe(false);
+ expect(existsSync(join(layout.mountPoint,"home","config.toml"))).toBe(true);
+ const empty=nativeImageShardLayoutV1(directory,{id:"pz",key:"pz",path:"u/l/pz"});mkdirSync(empty.mountPoint,{recursive:true});
+ await lifecycle.retire(empty);
+ expect(existsSync(empty.mountPoint),"an empty mount point of the shard goes with it").toBe(false);
+});
+
 test("dismantling retires every idle shard whole, stops at a busy one without forcing it, and leaves a capsule without shard entries once all are gone",async()=>{
  const directory=mkdtempSync(join(testScratchRootV1("shard"),"dismantle-")),log:string[]=[],lock=serial();
  let busy="pb";

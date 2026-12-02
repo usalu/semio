@@ -2,12 +2,18 @@ enum XlsxMutationTag {
   INSERT_SHEET
   REMOVE_SHEET
   RENAME_SHEET
+  MOVE_SHEET
   SET_CELL
   INSERT_CELL
   REMOVE_CELL
   INSERT_SHARED_STRING
   REMOVE_SHARED_STRING
   SET_SHARED_STRING
+  SET_RELATIONSHIP
+  REMOVE_RELATIONSHIP
+  SET_CONTENT_TYPE
+  REMOVE_CONTENT_TYPE
+  SET_CALCULATION_PROPERTIES
 }
 enum XlsxCellValueKind { NUMBER SHARED_STRING INLINE_STRING BOOLEAN ERROR FORMULA EMPTY }
 input XlsxCellValueInput {
@@ -50,4 +56,12 @@ input XlsxMutationInput {
   keepRow: Boolean
   node: XlsxMutationValue
   slot: XlsxMutationValue
+  partPath: String
+  owner: String
+  id: String
+  relType: String
+  target: String
+  external: Boolean
+  isOverride: Boolean
+  contentType: String
 }

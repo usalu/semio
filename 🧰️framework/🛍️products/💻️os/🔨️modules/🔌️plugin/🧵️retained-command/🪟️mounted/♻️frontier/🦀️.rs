@@ -1,6 +1,40 @@
 use semio_framework_value::ValueRefusalKind as PublicationRefusalKind;
 use semio_framework_job as job;
 
+#[derive(Clone, Copy)]
+struct RetirementExit {
+    reason: &'static str,
+    demand: Option<RetirementDemand>,
+    grant: Option<RetainedCloneGrant>,
+    counts: [(&'static str, u64); 2],
+}
+
+std::thread_local! {
+    static RETIRE_EXIT: std::cell::Cell<Option<(u64, RetirementExit)>> = const { std::cell::Cell::new(None) };
+}
+
+impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
+ /// 🧭️ Remembers why this operation's granted retirement last made no progress, so a stalled retirement names its exact exit in the typed-operation diagnostic.
+ pub fn note_retire_exit(&self, reason:&'static str, demand:Option<RetirementDemand>, grant:Option<RetainedCloneGrant>, counts:[(&'static str,u64);2]) {
+    let id = self.operation.operation.0;
+    RETIRE_EXIT.with(|slot| {
+        if slot.get().is_none_or(|(operation, _)| operation != id) {
+            slot.set(Some((id, RetirementExit { reason, demand, grant, counts })));
+        }
+    });
+ }
+ /// 🧹️ Forgets the previous attempt's exit so the next attempt names only its own innermost cause.
+ pub fn clear_retire_exit(&self){RETIRE_EXIT.with(|slot| if slot.get().is_some_and(|(id,_)| id==self.operation.operation.0) {slot.set(None)});}
+ /// 🧭️ The last recorded granted-retirement exit of this operation.
+ pub fn last_retire_exit(&self)->String {
+    RETIRE_EXIT.with(|slot| match slot.get() {
+        Some((id, RetirementExit { reason, demand, grant, counts })) if id == self.operation.operation.0 =>
+            format!("{reason} demand={demand:?} grant={grant:?} counts={counts:?}"),
+        _ => "none".into(),
+    })
+ }
+}
+
 /// 🔎️ Names the retained original fault inside the value refusal that reports it, so a failing close prints its real cause.
 fn retained_fault_reason(context:&str,original:&Fault)->String{format!("{context}: [{}] {}{}",original.code.0,original.message,original.causes.iter().map(|cause|format!(" <- {cause:?}")).collect::<String>())}
 
@@ -59,7 +93,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
 
  pub fn granted_retirement_ready(&self)->bool{self.pending_stream_abort.is_none()&&self.stream_abort_resident.terminal_is_empty()&&self.result_page.is_none()&&self.page_publication.terminal_is_empty()&&(self.stage==MountedTypedCommandFullOperationStage::Retiring||self.pending_artifact_publication.as_ref().is_some_and(PendingArtifactStorePublication::is_closing)||self.pending_child_publication.as_ref().is_some_and(|owner|matches!(owner.phase,PendingChildGroupPublicationPhase::Acknowledged|PendingChildGroupPublicationPhase::Closing)))}
  pub fn granted_retirement_pending(&self)->bool{self.pending_artifact_publication.as_ref().is_some_and(PendingArtifactStorePublication::is_closing)||self.pending_child_publication.as_ref().is_some_and(|owner|matches!(owner.phase,PendingChildGroupPublicationPhase::Acknowledged|PendingChildGroupPublicationPhase::Closing))||(self.stage==MountedTypedCommandFullOperationStage::Retiring&&(!self.publication_failure.terminal_is_empty()||!self.actor_capture_pending.terminal_is_empty()||self.actor_capture.is_some()||self.reserved_producer.is_some()||self.raw_input.is_some()||self.pending_artifact_publication.is_some()||self.pending_child_publication.is_some()||self.publication.is_some()||self.publication_retirement.is_some()||self.completion.is_some()||self.completion_retirement.is_some()||self.output_chunks.is_some()||self.output_retirement.is_some()))}
- pub fn granted_retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{let body=self.original_emission_body.unwrap_or(body);
+ pub fn granted_retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
   if !self.publication_failure.terminal_is_empty(){return self.publication_failure.close_demands(body)}
   if !self.actor_capture_pending.terminal_is_empty(){return Ok(self.actor_capture_pending.close_demand())}
   if let Some(owner)=self.actor_capture.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{Ok(owner.next_demand(body)?)};}
@@ -74,7 +108,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
   if self.store_refusal_for_capture().is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<PendingPublicationOutcome>(),depth:1,..Default::default()});}
   if let Some(owner)=self.pending_artifact_publication.as_ref(){if owner.terminal_is_empty(){return Ok(RetirementDemand{copy_bytes:self.pending_publication_outcome.copy_demand(),release_bytes:owner.frame_release_bytes(),depth:1,..Default::default()});}return owner.retirement_demands(body);}
   if let Some(owner)=self.pending_child_publication.as_ref(){if owner.phase!=PendingChildGroupPublicationPhase::Closing||owner.terminal_is_empty(){return Ok(RetirementDemand{depth:1,..Default::default()});}let mut demand=owner.retirement_demands(body)?;demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(PublicationRefusalKind::DepthLimit,"original mounted child publication depth overflow"))?;return Ok(demand);}
-  if let Some(owner)=self.publication_retirement.as_ref(){if owner.terminal_is_empty(){return Ok(RetirementDemand{release_bytes:size_of_val(&**owner),depth:1,..Default::default()});}return Ok(owner.next_demand(body)?);}
+  if let Some(owner)=self.publication_retirement.as_ref(){if owner.terminal_is_empty(){return Ok(RetirementDemand{release_bytes:size_of_val(&**owner),depth:1,..Default::default()});}return Ok(owner.next_demand(self.original_emission_body.unwrap_or(body))?);}
   if let Some(original)=self.publication.as_ref(){
    if drained_emission(original) { return Ok(RetirementDemand { copy_bytes: size_of_val(&self.publication), depth: 1, ..Default::default() }); }
    return A::completion_retirement_demand(original);
@@ -86,9 +120,11 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
  }
  pub fn granted_retirement_step(&mut self,cx:&mut job::StepContext<'_>,grant:RetainedCloneGrant)->Result<RetainedCloneStep,job::OriginalTurnFailure>{
   use semio_framework_value::retained_clone::RetainedCloneStep;
-  if !self.granted_retirement_ready()||self.publication_ownership_progress.is_some()||self.original_retirement_receipt.is_some(){return Ok(RetainedCloneStep::Progress(Default::default()));}
+  if !self.granted_retirement_ready(){self.note_retire_exit("granted retirement not ready",None,None,Default::default());return Ok(RetainedCloneStep::Progress(Default::default()));}
+  if self.publication_ownership_progress.is_some(){self.note_retire_exit("unreturned preparation receipt",None,None,Default::default());return Ok(RetainedCloneStep::Progress(Default::default()));}
+  if self.original_retirement_receipt.is_some(){self.note_retire_exit("unreturned retirement receipt",None,None,Default::default());return Ok(RetainedCloneStep::Progress(Default::default()));}
   let demand=self.granted_retirement_demands(grant.maximum_copy_bytes)?;
-  if grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(RetainedCloneStep::Progress(Default::default()));}
+  if grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{self.note_retire_exit("quote not funded by the grant",Some(demand),Some(grant),Default::default());return Ok(RetainedCloneStep::Progress(Default::default()));}
   if !self.publication_failure.terminal_is_empty(){let Some((turn,_))=cx.with_original_effect(grant,|_,effect|self.publication_failure.close_step(effect))?else{return Ok(RetainedCloneStep::Progress(Default::default()))};cx.consume_work(turn.work);return turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into)}
   if !self.actor_capture_pending.terminal_is_empty(){if cx.retirement_should_yield(){return Ok(RetainedCloneStep::Progress(Default::default()))}let turn=self.actor_capture_pending.close_step(grant);cx.consume_work(turn.work);return turn.result.map_err(Into::into)}
   if let Some(owner)=self.actor_capture.as_mut(){if cx.retirement_should_yield(){return Ok(RetainedCloneStep::Progress(Default::default()))}if owner.terminal_is_empty(){self.actor_capture.take();cx.consume_fuel(1);return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}return semio_plugin_ownership::bounded_ownership::plugin_effect_close::<semio_framework_value::ValueError>(cx,grant,|effect|semio_plugin_ownership::bounded_ownership::plugin_settle_value(owner.step(grant.maximum_copy_bytes,effect))).map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into)}
@@ -147,7 +183,26 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
    let step=semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,grant,demand,|_,effect|{let turn=A::admit_completion_retirement(&mut self.publication,effect);let progress=match turn.result?{Some((owner,progress))=>{self.publication_retirement=Some(owner);progress},None=>Default::default()};Ok((PluginLifecycleStep::Progress(progress),false))}).map_err(job::OriginalTurnFailure::from)?;
    return Ok(RetainedCloneStep::Progress(match step{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)=>progress,_=>Default::default()}));
   }
-  if let Some(owner)=self.completion_retirement.as_mut(){let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|semio_plugin_ownership::bounded_ownership::plugin_settle_value(owner.step(grant.maximum_copy_bytes,effect)))?;if owner.terminal_is_empty(){self.completion_retirement.take();}return Ok(RetainedCloneStep::Progress(step.progress()));}
+  if let Some(owner) = self.completion_retirement.as_mut() {
+   let body = grant.maximum_copy_bytes;
+   let mut work_ceiling = None;
+   let step = semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx, grant, |effect| {
+    work_ceiling = Some(effect.maximum_work_units());
+    semio_plugin_ownership::bounded_ownership::plugin_settle_value(owner.step(body, effect))
+   })?;
+   if owner.terminal_is_empty() {
+    self.completion_retirement.take();
+   } else if let Some(work_ceiling) = work_ceiling {
+    if step.progress() == RetainedCloneProgress::default() {
+     let demand = owner.next_demand(body);
+     let work = owner.next_computational_work(body);
+     self.note_retire_exit("completion retirement step made no progress",demand.ok(),Some(grant),[("work",work.unwrap_or(u64::MAX)),("work ceiling",work_ceiling)]);
+    }
+   } else {
+    self.note_retire_exit("completion retirement effect not admitted",None,Some(grant),[("fuel",cx.fuel_remaining()),("source turn",u64::from(cx.original_source_turn_identity().is_some()))]);
+   }
+   return Ok(RetainedCloneStep::Progress(step.progress()));
+  }
   if let Some(original)=self.completion.take(){match ControlledRetirement::new(original){Ok(owner)=>self.completion_retirement=Some(owner),Err((error,original))=>{self.completion=Some(original);return Err(error.into());}}return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));}
   if let Some(owner)=self.output_retirement.as_mut(){let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|semio_plugin_ownership::bounded_ownership::plugin_settle_value(owner.step(grant.maximum_copy_bytes,effect)))?;if owner.terminal_is_empty(){self.output_retirement.take();}return Ok(RetainedCloneStep::Progress(step.progress()));}
   if self.output_chunks.as_ref().and_then(ArtifactOutputChunks::drained_close_demands).is_some_and(|(demand, work)| plugin_grant_funds(demand, grant) && cx.fuel_remaining() >= work) {
@@ -177,7 +232,7 @@ pub fn test_blank_mounted_operation<A:ArtifactApp>()->MountedTypedCommandFullOpe
 }
 #[cfg(any(test, feature = "artifact-app-testing"))]
 fn blank_mounted_operation<A:ArtifactApp>(binding:job::OriginalSourceBinding,child:Option<PendingChildGroupPublication<A>>)->MountedTypedCommandFullOperation<A>{
- MountedTypedCommandFullOperation::<A>{verb:String::new(),meta:ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:19,view_state:None},operation:job::Operation::new(job::OperationId(23),job::RevisionId(0),job::Generation(1),0),source_identity:binding,canonical_revision:[0;32],artifact_generation:0,config_generation:0,draft_generation:0,presence_generation:0,transient_generation:0,window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_semantic_pending:false,worker_outcome_pending:false,worker_fault_capture:None,terminal_seen:child.is_some(),worker_resume_pending:false,publication:None,tool_stage:crate::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,publication_failure:Default::default(),pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:child,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false,captured_child_content:None,captured_child_content_generation:0,page_publication:crate::typed_operation::MountedPagePublication::new(),result_page:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:false,interaction_revalidated:false,retained_close_fault:None,retained_close_fault_retirement:None,retained_close_fault_refusal:None,terminal_fault:None,diagnostics:None,stage:MountedTypedCommandFullOperationStage::Publishing,original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false}
+ MountedTypedCommandFullOperation::<A>{verb:String::new(),meta:ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:19,view_state:None},operation:job::Operation::new(job::OperationId(23),job::RevisionId(0),job::Generation(1),0),source_identity:binding,canonical_revision:[0;32],artifact_generation:0,config_generation:0,draft_generation:0,presence_generation:0,transient_generation:0,window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_semantic_pending:false,worker_outcome_pending:false,worker_fault_capture:None,terminal_seen:child.is_some(),worker_resume_pending:false,publication:None,tool_stage:crate::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,publication_failure:Default::default(),pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:child,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false,captured_child_content:None,captured_child_content_generation:0,page_publication:crate::typed_operation::MountedPagePublication::new(),result_page:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:false,interaction_revalidated:false, ordinary_serial: false,retained_close_fault:None,retained_close_fault_retirement:None,retained_close_fault_refusal:None,terminal_fault:None,diagnostics:None,stage:MountedTypedCommandFullOperationStage::Publishing,original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false}
 }
 /// 🚨️ An operation retains a structural refusal exactly when its close fault or its refused owner can never retire: the language-agnostic corpus decides which retained causes are structural.
 #[doc(hidden)]
@@ -235,4 +290,26 @@ assert!(mounted.granted_retirement_ready());assert_eq!(mounted.pending_child_pub
   let terminal=mounted.pending_child_publication.as_ref().unwrap().terminal_is_empty();let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|mounted.granted_retirement_step(cx,grant)).unwrap());assert!(matches!(step,semio_framework_value::retained_clone::RetainedCloneStep::Progress(_)));let receipt=step.progress();assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));if terminal{assert!(mounted.pending_child_publication.is_none());assert_eq!(receipt,RetainedCloneProgress{copied_items:1,..Default::default()});separate_removal=true;}else{assert!(mounted.pending_child_publication.is_some());}births+=heap.requested_bytes;released+=heap.released_bytes;turns+=1;assert!(turns<100000);
  }
  assert!(separate_removal);assert_eq!(released,held+births);caller.retire(FIXTURE_STOCK);let((),heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(mounted));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+}
+/// 🧪️ Quotes the real segmented-output retirement using the body that its mounted turn executes.
+#[doc(hidden)]
+#[cfg(any(test, feature = "artifact-app-testing"))]
+pub fn test_mounted_output_retirement_body<A:ArtifactApp>(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+ let number=|key:&str|fixture[key].as_u64().unwrap() as usize;
+ let chunks=number("chunks");let width=number("chunkBytes");let body=number("turnBody");let emission=number("emissionBody");
+ let output=ArtifactOutputChunks::new(chunks*width);for _ in 0..chunks{output.push(vec![7;width]).unwrap();}
+ let(mut caller,binding)=fixture_source_caller();let mut mounted=blank_mounted_operation::<A>(binding,None);
+ mounted.stage=MountedTypedCommandFullOperationStage::Retiring;mounted.original_emission_body=Some(emission);mounted.output_retirement=Some(ControlledRetirement::new(output).unwrap_or_else(|_|panic!("output retirement admission")));
+ let grant=RetainedCloneGrant{maximum_copy_bytes:body,..FIXTURE_STOCK};let mut distinguished=false;
+ for turn in 0..10000{
+  let Some(owner)=mounted.output_retirement.as_ref()else{break};
+  let expected=owner.next_demand(body).unwrap();let other=owner.next_demand(emission).unwrap();
+  let narrow=expected!=other&&plugin_grant_funds(expected,grant);
+  if narrow{distinguished=true;assert_eq!(mounted.granted_retirement_demands(body).unwrap(),expected,"mounted quote must use the executed output body");}
+  let selected=if narrow{grant}else{FIXTURE_STOCK};let demand=mounted.granted_retirement_demands(selected.maximum_copy_bytes).unwrap();
+  assert!(plugin_grant_funds(demand,selected),"turn {turn}: demand {demand:?} exceeds {selected:?}");
+  let step=caller.turn(selected,|cx|mounted.granted_retirement_step(cx,selected)).unwrap();assert_ne!(step.progress(),RetainedCloneProgress::default(),"turn {turn}: funded output retirement made no progress, demand={demand:?} narrow={narrow} grant={selected:?} exit={}",mounted.last_retire_exit());
+ }
+ assert!(distinguished,"fixture must expose a body-sensitive real output demand");assert!(mounted.output_retirement.is_none(),"output retirement must terminate");caller.retire(FIXTURE_STOCK);
 }

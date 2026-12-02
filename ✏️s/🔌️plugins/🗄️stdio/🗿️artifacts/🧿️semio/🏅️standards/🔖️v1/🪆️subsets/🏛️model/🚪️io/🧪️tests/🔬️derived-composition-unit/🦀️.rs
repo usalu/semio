@@ -64,6 +64,21 @@ mod tests {
         use crate::schema::{diff, mutations, snapshot};
         use protocol::{DiffBinary,DiffText, OpBinary, OpText};
 
+        #[test]
+        fn authored_model_element_forward_and_inverse_are_received_from_their_wire() {
+            use protocol::ColdMutation;
+            let fixture = semio_framework_pack_json::parse(include_str!("🧫️operation-wire.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            let forward = mutations::demo_mutation_cases().into_iter().find(|mutation| matches!(mutation, mutations::SemioModelMutation::InsertElement(_))).expect("demo InsertElement operation");
+            let inverse = <mutations::SemioModelMutation as ColdMutation<snapshot::SemioModelSnapshot>>::inverse(&forward, &mutations::fixture()).unwrap();
+            assert_eq!(inverse.len(), 1);
+            for (operation, tag) in [(&forward, fixture["insertElementTag"].as_u64().unwrap()), (&inverse[0], fixture["removeElementTag"].as_u64().unwrap())] {
+                let bytes = operation.encode_op().unwrap();
+                assert_eq!(&bytes[..2], &[fixture["format"].as_u64().unwrap() as u8, tag as u8]);
+                assert_eq!(mutations::SemioModelMutation::decode_op(&bytes).unwrap(), *operation);
+            }
+            protocol::os_dsl::original_receiving::check_receiving_round_trip(&[forward, inverse.into_iter().next().unwrap()]).unwrap();
+        }
+
         /// ✅️ "committed files parse": all 6 handcrafted `.grammar.semio`/`.protocol.semio` files
         /// parse under the real dialect — independent of, and cheaper than, the two `recognize`/
         /// `walk_protocol` laws below.

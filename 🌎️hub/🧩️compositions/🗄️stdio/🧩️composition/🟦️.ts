@@ -39,12 +39,12 @@ function read(root: string, path: string): string {
 function owners(value: unknown): OwnerV1[] {
   const document = value as { schema: string; owners: OwnerV1[] };
   if (!document || Object.keys(document).sort().join(",") !== "owners,schema" || document.schema !== "semio.stdio.composition-owners/v1" || !Array.isArray(document.owners)) throw new Error("Invalid Stdio composition owner authority");
-  for (const owner of document.owners) if (!owner || Object.keys(owner).sort().join(",") !== (owner.main ? "appLibraries,enum,id,label,main,root,shards" : "enum,id,label,main,root,shards") || !/^[a-z][a-z0-9-]*$/.test(owner.id) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(owner.enum) || !owner.label || typeof owner.label !== "object" || Object.keys(owner.label).sort().join(",") !== "de,en" || typeof owner.label.en !== "string" || !owner.label.en.length || typeof owner.label.de !== "string" || !owner.label.de.length || typeof owner.main !== "boolean" || typeof owner.root !== "string" || owner.root.split("/").some((part) => !part || part === "." || part === "..") || !owner.root.endsWith("/🦀️.rs")) throw new Error("Invalid Stdio composition owner");
+  for (const owner of document.owners) if (!owner || Object.keys(owner).sort().join(",") !== (owner.appLibraries !== undefined ? "appLibraries,enum,id,label,main,root,shards" : "enum,id,label,main,root,shards") || !/^[a-z][a-z0-9-]*$/.test(owner.id) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(owner.enum) || !owner.label || typeof owner.label !== "object" || Object.keys(owner.label).sort().join(",") !== "de,en" || typeof owner.label.en !== "string" || !owner.label.en.length || typeof owner.label.de !== "string" || !owner.label.de.length || typeof owner.main !== "boolean" || typeof owner.root !== "string" || owner.root.split("/").some((part) => !part || part === "." || part === "..") || !owner.root.endsWith("/🦀️.rs")) throw new Error("Invalid Stdio composition owner");
   for (const key of ["id", "root", "enum"] as const) if (new Set(document.owners.map((owner) => owner[key])).size !== document.owners.length) throw new Error(`Duplicate composition owner ${key}`);
   for (const owner of document.owners) {
-    if (!Array.isArray(owner.shards) || (owner.main && (owner.shards.length !== 0 || !Array.isArray(owner.appLibraries) || !owner.appLibraries.length))) throw new Error("Invalid Stdio composition app partition authority");
+    if (!Array.isArray(owner.shards) || (owner.main && !owner.appLibraries) || (owner.appLibraries !== undefined && (owner.shards.length !== 0 || !Array.isArray(owner.appLibraries) || !owner.appLibraries.length))) throw new Error("Invalid Stdio composition app partition authority");
     for (const shard of appPartitions(owner)) {
-      validatePartition(shard, !owner.main);
+      validatePartition(shard, owner.appLibraries === undefined);
       if (shard.appLibraries !== undefined) {
         if (!Array.isArray(shard.appLibraries) || !shard.appLibraries.length) throw new Error("Invalid Stdio shard app libraries");
         for (const library of shard.appLibraries) {
@@ -94,6 +94,25 @@ function registrationSource(apps: CompositionAppV1[]): string {
   return apps.map((app) => `    builder = builder.${app.role}::<${app.type}>(${app.factory}());${app.mutationRoster ? `\n    builder = builder.${app.role}_mutation_roster::<${app.type}>();` : ""}`).join("\n");
 }
 
+/** 🐍️ The snake case Rust name of an app variant. */
+function snake(name: string): string {
+  return name.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase();
+}
+
+/** 🪪️ The registrations of `apps` that a catalog owner adds through its apps' registration crates, each with its owner mutation roster when it declares one: the plugin crate then never instantiates the instance runtime of an app. */
+function registeredSource(apps: CompositionAppV1[], partitions: AppPartitionV1[], registrationCrates: ReadonlyMap<string, string>): string {
+  return apps.map((app) => {
+    const crate = registrationCrates.get(partitions.find((partition) => partition.variants.includes(app.variant))!.root)!;
+    return `    builder = builder.registered::<${crate}::${app.variant}Create>(${crate}::${snake(app.variant)}_registration());${app.mutationRoster ? `\n    builder = builder.${app.role}_mutation_roster::<${app.type}>();` : ""}`;
+  }).join("\n");
+}
+
+/** 🪪️ The registration crate of one linked app library: per app its plugin-independent builder registration and the marker that builds its instances, compiled apart from the library's dispatch enum. */
+function registrationLibrarySource(library: AppPartitionV1, apps: CompositionAppV1[], libraryCrate: string): string {
+  const items = apps.map((app) => `/// 🧳️ The ${app.role} registration of \`${app.variant}\`, added to the plugin through [\`semio_plugin::PluginBuilder::registered\`].\npub fn ${snake(app.variant)}_registration() -> semio_plugin::plugin_app_close_prelude::AppRegistration {\n    semio_plugin::plugin_app_close_prelude::${app.role}_registration::<${app.type}>(${app.factory}())\n}\n\n/// 🏭️ Builds the instances of \`${app.variant}\`.\npub struct ${app.variant}Create;\n\nimpl semio_plugin::plugin_app_close_prelude::AppCreate for ${app.variant}Create {\n    type App = ${libraryCrate}::${library.enum};\n    fn create(def: &semio_framework::AppDefinition, actor: semio_framework::kernel::ActorId, mounted_policy: semio_plugin::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<Self::App, semio_framework::Fault> {\n        semio_plugin::plugin_app_close_prelude::${app.role}_instance::<${app.type}, Self::App>(def, actor, mounted_policy, identity)\n    }\n}\n`).join("\n");
+  return `//! 🪪️ The registration of the apps of \`${library.enum}\`: the plugin-independent half of their builder registration, compiled with the instance runtime of each app in its own unit, apart from the app's dispatch enum.\n\n${items}`;
+}
+
 /** 🏠️ The runtime catalog topic a host publishes for the artifacts whose definition the catalog owner assembles alone. */
 function hostedCatalogSource(owner: OwnerV1, hosted: CompositionContributionV1[]): string {
   const runtime = hosted.filter((row) => row.runtimeHost === owner.id);
@@ -133,15 +152,16 @@ function shardSource(owner: OwnerV1, shard: RuntimeShardV1, rows: CompositionCon
 }
 
 /** 🏛️ Closes the lifted app implementations in one linked library. */
-function appLibrarySource(library: AppPartitionV1, apps: CompositionAppV1[], shard = false): string {
+function appLibrarySource(library: AppPartitionV1, apps: CompositionAppV1[]): string {
   const variants = apps.map((app) => `        ${app.variant}(${appType(app)}),`).join("\n");
-  return `//! 🏛️ Mounted app dispatch published from artifact-owned Stdio contributions.\n${shard ? '\n#![recursion_limit = "256"]\n' : ""}\nuse semio_plugin::__semio_dispatch_PluginApp;\nuse semio_plugin::plugin_app_close_prelude::*;\n\nsemio_framework_dispatch_macros::dyn_enum_close! {\n    /// 🎛️ Mounted app dispatch for this artifact dialect.\n    pub enum ${library.enum}: PluginApp {\n${variants}\n    }\n}\n`;
+  return `//! 🏛️ Mounted app dispatch published from artifact-owned Stdio contributions.\n\n#![recursion_limit = "256"]\n\nuse semio_plugin::__semio_dispatch_PluginApp;\nuse semio_plugin::plugin_app_close_prelude::*;\n\nsemio_framework_dispatch_macros::dyn_enum_close! {\n    /// 🎛️ Mounted app dispatch for this artifact dialect.\n    pub enum ${library.enum}: PluginApp {\n${variants}\n    }\n}\n`;
 }
 
-function rustSource(owner: OwnerV1, rows: CompositionContributionV1[], shardCrates: Map<string, string>, shardPackages: Map<string, string>): string {
+function rustSource(owner: OwnerV1, rows: CompositionContributionV1[], shardCrates: Map<string, string>, shardPackages: Map<string, string>, registrationCrates: Map<string, string>): string {
   const apps = ownerApps(owner, rows), partitions = appPartitions(owner);
-  const { variants, conversions } = appDispatchSource(apps, partitions, shardCrates, owner.enum);
-  const registrations = owner.shards.length ? owner.shards.map((shard) => shardRegistrationSource(owner, shard, rows, shardPackages.get(shard.root)!)).join("\n") : registrationSource(apps);
+  const { variants, conversions: appConversions } = appDispatchSource(apps, partitions, shardCrates, owner.enum);
+  const conversions = owner.appLibraries ? "" : appConversions;
+  const registrations = owner.shards.length ? owner.shards.map((shard) => shardRegistrationSource(owner, shard, rows, shardPackages.get(shard.root)!)).join("\n") : owner.appLibraries ? registeredSource(apps, partitions, registrationCrates) : registrationSource(apps);
   return `//! 🧩️ Typed runtime assembly published from artifact-owned composition contributions.\n${owner.main ? "" : "\n#![recursion_limit = \"512\"]\n"}\nuse semio_plugin::__semio_dispatch_PluginApp;\nuse semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};\nuse semio_plugin::plugin_app_close_prelude::*;\nuse semio_plugin::{ExecutionMode, Plugin, PluginApp, PluginAssemblyError};\n\nsemio_framework_dispatch_macros::dyn_enum_close! {\n    /// 🗃️ The present owner-authored runtime app contributions.\n    pub enum ${owner.enum}: PluginApp {\n${variants}\n    }\n}\n\n${conversions}${pluginSource(owner, rows, owner.enum, registrations, "🔌️ Builds the exact present artifact and app contributions.")}`;
 }
 
@@ -183,6 +203,11 @@ function unique(names: readonly string[]): string[] {
  * its complete runtime, and every symbol package its apps name. */
 function hostedPackages(row: CompositionContributionV1): string[] {
   return [row.package, ...(row.catalogPackage === null ? [] : [row.catalogPackage]), ...row.symbolPackages];
+}
+
+/** 🪪️ The Cargo dependencies the registration of one hosted contribution names: its package and the symbol packages of its apps. */
+function registrationPackages(row: CompositionContributionV1): string[] {
+  return [row.package, ...row.symbolPackages];
 }
 
 /** 👑️ Reads all physically present declared contribution owners and validates their source bindings. */
@@ -298,23 +323,28 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string): { co
   const allPartitions = config.flatMap(appPartitions).flatMap((shard) => [shard, ...(shard.appLibraries ?? [])]);
   const shardPackages = new Map(allPartitions.map((shard) => [shard.root, (Bun.TOML.parse(read(hubRoot, shardManifest(shard))) as { package: { name: string } }).package.name]));
   const shardCrates = new Map([...shardPackages].map(([root, name]) => [root, name.replaceAll("-", "_")]));
+  const registrationManifest = (library: AppPartitionV1) => relative(hubRoot, resolve(hubRoot, dirname(library.root), "🪪️registration/📦️packages/🦀️rust/Cargo.toml"));
+  const registrationPackageNames = new Map(config.filter((owner) => owner.appLibraries).flatMap(appPartitions).map((library) => [library.root, (Bun.TOML.parse(read(hubRoot, registrationManifest(library))) as { package: { name: string } }).package.name]));
+  const registrationCrates = new Map([...registrationPackageNames].map(([root, name]) => [root, name.replaceAll("-", "_")]));
   for (const owner of config) {
     const partitions = appPartitions(owner);
     if (partitions.length) verifyPartitionCoverage(ownerApps(owner, rows).map((app) => app.variant), partitions, owner.id);
-    publish(owner.root, rustSource(owner, rows, shardCrates, shardPackages));
+    publish(owner.root, rustSource(owner, rows, shardCrates, shardPackages, registrationCrates));
     const directory = ownerDirectory(owner), path = relative(hubRoot, resolve(hubRoot, directory, "📦️packages/🦀️rust/Cargo.toml")) || "📦️packages/🦀️rust/Cargo.toml";
     const componentPath = relative(hubRoot, resolve(hubRoot, directory, COMPONENT_MANIFEST));
     const hosted = rows.filter((row) => row.apps.some((app) => app.owner === owner.id));
     for (const shard of partitions) {
-      if (owner.main) {
+      if (owner.appLibraries) {
         publish(shard.root, appLibrarySource(shard, ownerApps(owner, rows, shard)));
+        publish(relative(hubRoot, resolve(hubRoot, dirname(shard.root), "🪪️registration/🦀️.rs")), registrationLibrarySource(shard, ownerApps(owner, rows, shard), shardCrates.get(shard.root)!));
+        publish(registrationManifest(shard), region(read(hubRoot, registrationManifest(shard)), "Composition Dependencies", unique(hosted.filter((row) => row.apps.some((app) => app.owner === owner.id && shard.variants.includes(app.variant))).flatMap(registrationPackages)).map((name) => `${name} = { workspace = true }`).join("\n")));
       } else {
         publish(shard.root, shardSource(owner, shard, rows, shardPackages.get(shard.root)!, shardCrates));
         publish(relative(hubRoot, resolve(hubRoot, dirname(shard.root), "🧩️component/🦀️.rs")), shardComponentSource(owner, shard, shardPackages.get(shard.root)!, basename(resolve(hubRoot, dirname(shard.root))).match(/^[^a-z0-9]+/u)?.[0] ?? "📗️"));
       }
       const dependenciesFor = (partition: AppPartitionV1) => unique(hosted.filter((row) => row.apps.some((app) => app.owner === owner.id && partition.variants.includes(app.variant))).flatMap(hostedPackages)).map((name) => `${name} = { workspace = true }`);
       const additions = (shard.appLibraries ?? []).map((library) => {
-        publish(library.root, appLibrarySource(library, ownerApps(owner, rows, library), true));
+        publish(library.root, appLibrarySource(library, ownerApps(owner, rows, library)));
         publish(shardManifest(library), region(read(hubRoot, shardManifest(library)), "Composition Dependencies", dependenciesFor(library).join("\n")));
         const directory = relative(dirname(shardManifest(shard)), dirname(shardManifest(library))).split(sep).join("/");
         return `${shardPackages.get(library.root)} = { path = ${JSON.stringify(directory)} }`;
@@ -323,7 +353,8 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string): { co
     }
     const direct = unique([...(owner.main ? ["semio-hub-stdio-catalog"] : []), ...(hosted.some((row) => row.runtimeHost === owner.id) ? ["semio-hub-stdio-catalog-projection"] : []), ...hosted.flatMap(hostedPackages)]);
     const shardDependencies = partitions.map((shard) => `${shardPackages.get(shard.root)} = { path = ${JSON.stringify(relative(dirname(resolve(hubRoot, path)), dirname(resolve(hubRoot, shardManifest(shard)))).split(sep).join("/"))} }`);
-    const dependencies = [...direct.map((name) => `${name} = { workspace = true }`), ...shardDependencies].join("\n");
+    const registrationDependencies = owner.appLibraries ? partitions.map((library) => `${registrationPackageNames.get(library.root)} = { path = ${JSON.stringify(relative(dirname(resolve(hubRoot, path)), dirname(resolve(hubRoot, registrationManifest(library)))).split(sep).join("/"))} }`) : [];
+    const dependencies = [...direct.map((name) => `${name} = { workspace = true }`), ...shardDependencies, ...registrationDependencies].join("\n");
     let manifest = region(read(hubRoot, path), "Composition Dependencies", dependencies);
     if (owner.main) manifest = region(manifest, "Composition Test Dependencies", unique(rows.flatMap(hostedPackages)).filter((name) => !direct.includes(name)).map((name) => `${name} = { workspace = true }`).join("\n"));
     publish(path, manifest);
@@ -335,10 +366,11 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string): { co
     publish(relative(hubRoot, resolve(hubRoot, directory, "🧩️component/🦀️.rs")), componentSource(owner, library, lib?.name ?? library.replaceAll("-", "_"), emoji));
   }
   const catalogCrate = (row: CompositionContributionV1) => row.runtimeHost === undefined ? row.catalogPackage ?? row.package : row.package;
-  publish(CATALOG_MANIFEST, region(read(hubRoot, CATALOG_MANIFEST), "Composition Dependencies", unique(rows.flatMap((row) => row.runtimeHost === undefined ? [catalogCrate(row)] : [row.package, row.catalogPackage!])).map((name) => `${name} = { workspace = true }`).join("\n")));
-  const hostedContribution = (row: CompositionContributionV1) => { const crate = row.package.replaceAll("-", "_"); return `ArtifactContribution { definition_constraint: None, identity: ${JSON.stringify(row.artifact)}, schema: ${crate}::ARTIFACT_DEFINITION_SCHEMA, definition: ${crate}::definition, assembly: || semio_s_artifact_stdio_contract::definition_only_assembly(${JSON.stringify(row.artifact)}, ${crate}::definition()?), formats: ${crate}::formats, native_codecs: || Vec::new() }`; };
   const runtimeHosts = rows.filter((row) => row.runtimeHost !== undefined);
-  publish("🤖️generated/🧩️composition/🦀️.rs", `fn selected_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => row.runtimeHost === undefined ? `${catalogCrate(row).replaceAll("-", "_")}::contribution()` : hostedContribution(row)).join(", ")}] }\n\nfn selected_runtime_hosts() -> &'static [(&'static str, &'static str)] { &[${runtimeHosts.map((row) => `(${JSON.stringify(row.artifact)}, ${JSON.stringify(row.runtimeHost)})`).join(", ")}] }\n\nfn selected_runtime_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => `${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::contribution()`).join(", ")}] }\n`);
+  const catalogManifest = region(read(hubRoot, CATALOG_MANIFEST), "Composition Dependencies", unique(rows.map(catalogCrate)).map((name) => `${name} = { workspace = true }`).join("\n"));
+  publish(CATALOG_MANIFEST, region(catalogManifest, "Native Runtime Dependencies", unique(runtimeHosts.map((row) => row.catalogPackage!)).map((name) => `${name} = { workspace = true }`).join("\n")));
+  const hostedContribution = (row: CompositionContributionV1) => { const crate = row.package.replaceAll("-", "_"); return `ArtifactContribution { definition_constraint: None, identity: ${JSON.stringify(row.artifact)}, schema: ${crate}::ARTIFACT_DEFINITION_SCHEMA, definition: ${crate}::definition, assembly: || semio_s_artifact_stdio_contract::definition_only_assembly(${JSON.stringify(row.artifact)}, ${crate}::definition()?), formats: ${crate}::formats, native_codecs: || Vec::new() }`; };
+  publish("🤖️generated/🧩️composition/🦀️.rs", `fn selected_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => row.runtimeHost === undefined ? `${catalogCrate(row).replaceAll("-", "_")}::contribution()` : hostedContribution(row)).join(", ")}] }\n\nfn selected_runtime_hosts() -> &'static [(&'static str, &'static str)] { &[${runtimeHosts.map((row) => `(${JSON.stringify(row.artifact)}, ${JSON.stringify(row.runtimeHost)})`).join(", ")}] }\n\n#[cfg(not(target_arch = "wasm32"))]\nfn selected_runtime_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => `${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::contribution()`).join(", ")}] }\n`);
   const mutationDescriptors = rows.flatMap(row => row.mutationDescriptors);
   for (const row of rows) {
     const prefixes = symbolPrefixes(row);

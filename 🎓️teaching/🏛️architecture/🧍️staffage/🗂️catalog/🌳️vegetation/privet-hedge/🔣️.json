@@ -2188,222 +2188,662 @@
             }
           },
           {
-            "t": 1.2,
+            "t": 0.9,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "stem-1": {
-                "angleDeg": -0.301
+                "angleDeg": -0.23035
               },
               "block-1": {
-                "angleDeg": -1.0234
+                "angleDeg": -0.7266
               },
               "stem-2": {
-                "angleDeg": -0.301
+                "angleDeg": -0.21204
               },
               "block-2": {
-                "angleDeg": -1.0234
+                "angleDeg": -0.67189
               },
               "stem-3": {
-                "angleDeg": -0.301
+                "angleDeg": -0.1972
               },
               "block-3": {
-                "angleDeg": -1.0234
+                "angleDeg": -0.62758
               },
               "stem-4": {
-                "angleDeg": -0.301
+                "angleDeg": -0.19034
               },
               "block-4": {
-                "angleDeg": -1.0234
+                "angleDeg": -0.60758
               },
               "stem-5": {
-                "angleDeg": -0.301
+                "angleDeg": -0.1852
               },
               "block-5": {
-                "angleDeg": -1.0234
+                "angleDeg": -0.59278
               },
               "stem-6": {
-                "angleDeg": -0.301
+                "angleDeg": -0.17275
               },
               "block-6": {
-                "angleDeg": -1.0234
+                "angleDeg": -0.5553
               },
               "stem-7": {
-                "angleDeg": -0.301
+                "angleDeg": -0.1637
               },
               "block-7": {
-                "angleDeg": -1.0234
+                "angleDeg": -0.52812
               },
               "stem-8": {
-                "angleDeg": -0.301
+                "angleDeg": -0.16033
               },
               "block-8": {
-                "angleDeg": -1.0234
+                "angleDeg": -0.5184
               }
             }
           },
           {
-            "t": 2.5,
+            "t": 1.7,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "stem-1": {
-                "angleDeg": -0.7
+                "angleDeg": -0.49089
               },
               "block-1": {
-                "angleDeg": -2.38
+                "angleDeg": -1.52463
               },
               "stem-2": {
-                "angleDeg": -0.7
+                "angleDeg": -0.44393
               },
               "block-2": {
-                "angleDeg": -2.38
+                "angleDeg": -1.37972
               },
               "stem-3": {
-                "angleDeg": -0.7
+                "angleDeg": -0.40487
               },
               "block-3": {
-                "angleDeg": -2.38
+                "angleDeg": -1.26108
               },
               "stem-4": {
-                "angleDeg": -0.7
+                "angleDeg": -0.38628
               },
               "block-4": {
-                "angleDeg": -2.38
+                "angleDeg": -1.20669
               },
               "stem-5": {
-                "angleDeg": -0.7
+                "angleDeg": -0.37214
               },
               "block-5": {
-                "angleDeg": -2.38
+                "angleDeg": -1.16749
               },
               "stem-6": {
-                "angleDeg": -0.7
+                "angleDeg": -0.33917
               },
               "block-6": {
-                "angleDeg": -2.38
+                "angleDeg": -1.07143
               },
               "stem-7": {
-                "angleDeg": -0.7
+                "angleDeg": -0.31578
               },
               "block-7": {
-                "angleDeg": -2.38
+                "angleDeg": -1.00547
               },
               "stem-8": {
-                "angleDeg": -0.7
+                "angleDeg": -0.30818
               },
               "block-8": {
-                "angleDeg": -2.38
+                "angleDeg": -0.98952
               }
             }
           },
           {
-            "t": 3.6,
+            "t": 2.2,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "stem-1": {
-                "angleDeg": -0.448
+                "angleDeg": -0.66777
               },
               "block-1": {
-                "angleDeg": -1.5232
+                "angleDeg": -2.16154
               },
               "stem-2": {
-                "angleDeg": -0.448
+                "angleDeg": -0.62201
               },
               "block-2": {
-                "angleDeg": -1.5232
+                "angleDeg": -1.99719
               },
               "stem-3": {
-                "angleDeg": -0.448
+                "angleDeg": -0.58063
               },
               "block-3": {
-                "angleDeg": -1.5232
+                "angleDeg": -1.85263
               },
               "stem-4": {
-                "angleDeg": -0.448
+                "angleDeg": -0.56513
               },
               "block-4": {
-                "angleDeg": -1.5232
+                "angleDeg": -1.79379
               },
               "stem-5": {
-                "angleDeg": -0.448
+                "angleDeg": -0.55252
               },
               "block-5": {
-                "angleDeg": -1.5232
+                "angleDeg": -1.74665
               },
               "stem-6": {
-                "angleDeg": -0.448
+                "angleDeg": -0.50557
               },
               "block-6": {
-                "angleDeg": -1.5232
+                "angleDeg": -1.59477
               },
               "stem-7": {
-                "angleDeg": -0.448
+                "angleDeg": -0.47004
               },
               "block-7": {
-                "angleDeg": -1.5232
+                "angleDeg": -1.48087
               },
               "stem-8": {
-                "angleDeg": -0.448
+                "angleDeg": -0.45685
               },
               "block-8": {
-                "angleDeg": -1.5232
+                "angleDeg": -1.43811
               }
             }
           },
           {
-            "t": 5,
+            "t": 2.45,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "stem-1": {
-                "angleDeg": -0.203
+                "angleDeg": -0.69995
               },
               "block-1": {
-                "angleDeg": -0.6902
+                "angleDeg": -2.34836
               },
               "stem-2": {
-                "angleDeg": -0.203
+                "angleDeg": -0.66961
               },
               "block-2": {
-                "angleDeg": -0.6902
+                "angleDeg": -2.21571
               },
               "stem-3": {
-                "angleDeg": -0.203
+                "angleDeg": -0.63916
               },
               "block-3": {
-                "angleDeg": -0.6902
+                "angleDeg": -2.09202
               },
               "stem-4": {
-                "angleDeg": -0.203
+                "angleDeg": -0.63432
               },
               "block-4": {
-                "angleDeg": -0.6902
+                "angleDeg": -2.05774
               },
               "stem-5": {
-                "angleDeg": -0.203
+                "angleDeg": -0.63072
               },
               "block-5": {
-                "angleDeg": -0.6902
+                "angleDeg": -2.03124
               },
               "stem-6": {
-                "angleDeg": -0.203
+                "angleDeg": -0.58481
               },
               "block-6": {
-                "angleDeg": -0.6902
+                "angleDeg": -1.87331
               },
               "stem-7": {
-                "angleDeg": -0.203
+                "angleDeg": -0.54982
               },
               "block-7": {
-                "angleDeg": -0.6902
+                "angleDeg": -1.75379
               },
               "stem-8": {
-                "angleDeg": -0.203
+                "angleDeg": -0.53986
               },
               "block-8": {
-                "angleDeg": -0.6902
+                "angleDeg": -1.71582
+              }
+            }
+          },
+          {
+            "t": 2.65,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "stem-1": {
+                "angleDeg": -0.68524
+              },
+              "block-1": {
+                "angleDeg": -2.37487
+              },
+              "stem-2": {
+                "angleDeg": -0.67119
+              },
+              "block-2": {
+                "angleDeg": -2.29242
+              },
+              "stem-3": {
+                "angleDeg": -0.6559
+              },
+              "block-3": {
+                "angleDeg": -2.20667
+              },
+              "stem-4": {
+                "angleDeg": -0.66463
+              },
+              "block-4": {
+                "angleDeg": -2.20694
+              },
+              "stem-5": {
+                "angleDeg": -0.67269
+              },
+              "block-5": {
+                "angleDeg": -2.21022
+              },
+              "stem-6": {
+                "angleDeg": -0.63294
+              },
+              "block-6": {
+                "angleDeg": -2.06245
+              },
+              "stem-7": {
+                "angleDeg": -0.60261
+              },
+              "block-7": {
+                "angleDeg": -1.95052
+              },
+              "stem-8": {
+                "angleDeg": -0.59849
+              },
+              "block-8": {
+                "angleDeg": -1.92614
+              }
+            }
+          },
+          {
+            "t": 2.85,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "stem-1": {
+                "angleDeg": -0.64449
+              },
+              "block-1": {
+                "angleDeg": -2.29311
+              },
+              "stem-2": {
+                "angleDeg": -0.64349
+              },
+              "block-2": {
+                "angleDeg": -2.26003
+              },
+              "stem-3": {
+                "angleDeg": -0.64165
+              },
+              "block-3": {
+                "angleDeg": -2.22398
+              },
+              "stem-4": {
+                "angleDeg": -0.66441
+              },
+              "block-4": {
+                "angleDeg": -2.27202
+              },
+              "stem-5": {
+                "angleDeg": -0.68736
+              },
+              "block-5": {
+                "angleDeg": -2.31775
+              },
+              "stem-6": {
+                "angleDeg": -0.65937
+              },
+              "block-6": {
+                "angleDeg": -2.19623
+              },
+              "stem-7": {
+                "angleDeg": -0.63813
+              },
+              "block-7": {
+                "angleDeg": -2.10461
+              },
+              "stem-8": {
+                "angleDeg": -0.64292
+              },
+              "block-8": {
+                "angleDeg": -2.10312
+              }
+            }
+          },
+          {
+            "t": 3.05,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "stem-1": {
+                "angleDeg": -0.58822
+              },
+              "block-1": {
+                "angleDeg": -2.13754
+              },
+              "stem-2": {
+                "angleDeg": -0.59646
+              },
+              "block-2": {
+                "angleDeg": -2.14352
+              },
+              "stem-3": {
+                "angleDeg": -0.60481
+              },
+              "block-3": {
+                "angleDeg": -2.14818
+              },
+              "stem-4": {
+                "angleDeg": -0.63737
+              },
+              "block-4": {
+                "angleDeg": -2.23705
+              },
+              "stem-5": {
+                "angleDeg": -0.67185
+              },
+              "block-5": {
+                "angleDeg": -2.3293
+              },
+              "stem-6": {
+                "angleDeg": -0.65765
+              },
+              "block-6": {
+                "angleDeg": -2.25119
+              },
+              "stem-7": {
+                "angleDeg": -0.64946
+              },
+              "block-7": {
+                "angleDeg": -2.19445
+              },
+              "stem-8": {
+                "angleDeg": -0.66644
+              },
+              "block-8": {
+                "angleDeg": -2.22572
+              }
+            }
+          },
+          {
+            "t": 3.25,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "stem-1": {
+                "angleDeg": -0.52694
+              },
+              "block-1": {
+                "angleDeg": -1.94163
+              },
+              "stem-2": {
+                "angleDeg": -0.53974
+              },
+              "block-2": {
+                "angleDeg": -1.97374
+              },
+              "stem-3": {
+                "angleDeg": -0.55427
+              },
+              "block-3": {
+                "angleDeg": -2.00803
+              },
+              "stem-4": {
+                "angleDeg": -0.59236
+              },
+              "block-4": {
+                "angleDeg": -2.1245
+              },
+              "stem-5": {
+                "angleDeg": -0.63409
+              },
+              "block-5": {
+                "angleDeg": -2.24981
+              },
+              "stem-6": {
+                "angleDeg": -0.63126
+              },
+              "block-6": {
+                "angleDeg": -2.21419
+              },
+              "stem-7": {
+                "angleDeg": -0.63452
+              },
+              "block-7": {
+                "angleDeg": -2.19986
+              },
+              "stem-8": {
+                "angleDeg": -0.66339
+              },
+              "block-8": {
+                "angleDeg": -2.27287
+              }
+            }
+          },
+          {
+            "t": 3.7,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "stem-1": {
+                "angleDeg": -0.418
+              },
+              "block-1": {
+                "angleDeg": -1.52677
+              },
+              "stem-2": {
+                "angleDeg": -0.42608
+              },
+              "block-2": {
+                "angleDeg": -1.55578
+              },
+              "stem-3": {
+                "angleDeg": -0.43652
+              },
+              "block-3": {
+                "angleDeg": -1.60422
+              },
+              "stem-4": {
+                "angleDeg": -0.47026
+              },
+              "block-4": {
+                "angleDeg": -1.73104
+              },
+              "stem-5": {
+                "angleDeg": -0.512
+              },
+              "block-5": {
+                "angleDeg": -1.87962
+              },
+              "stem-6": {
+                "angleDeg": -0.52263
+              },
+              "block-6": {
+                "angleDeg": -1.90665
+              },
+              "stem-7": {
+                "angleDeg": -0.54054
+              },
+              "block-7": {
+                "angleDeg": -1.95663
+              },
+              "stem-8": {
+                "angleDeg": -0.58269
+              },
+              "block-8": {
+                "angleDeg": -2.09129
+              }
+            }
+          },
+          {
+            "t": 4.6,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "stem-1": {
+                "angleDeg": -0.24212
+              },
+              "block-1": {
+                "angleDeg": -0.9128
+              },
+              "stem-2": {
+                "angleDeg": -0.25337
+              },
+              "block-2": {
+                "angleDeg": -0.95533
+              },
+              "stem-3": {
+                "angleDeg": -0.26694
+              },
+              "block-3": {
+                "angleDeg": -1.00382
+              },
+              "stem-4": {
+                "angleDeg": -0.29214
+              },
+              "block-4": {
+                "angleDeg": -1.09478
+              },
+              "stem-5": {
+                "angleDeg": -0.32158
+              },
+              "block-5": {
+                "angleDeg": -1.19936
+              },
+              "stem-6": {
+                "angleDeg": -0.33316
+              },
+              "block-6": {
+                "angleDeg": -1.23391
+              },
+              "stem-7": {
+                "angleDeg": -0.3489
+              },
+              "block-7": {
+                "angleDeg": -1.28339
+              },
+              "stem-8": {
+                "angleDeg": -0.37966
+              },
+              "block-8": {
+                "angleDeg": -1.38805
+              }
+            }
+          },
+          {
+            "t": 5.6,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "stem-1": {
+                "angleDeg": -0.15936
+              },
+              "block-1": {
+                "angleDeg": -0.57228
+              },
+              "stem-2": {
+                "angleDeg": -0.16197
+              },
+              "block-2": {
+                "angleDeg": -0.58264
+              },
+              "stem-3": {
+                "angleDeg": -0.16564
+              },
+              "block-3": {
+                "angleDeg": -0.59698
+              },
+              "stem-4": {
+                "angleDeg": -0.175
+              },
+              "block-4": {
+                "angleDeg": -0.63265
+              },
+              "stem-5": {
+                "angleDeg": -0.18653
+              },
+              "block-5": {
+                "angleDeg": -0.67639
+              },
+              "stem-6": {
+                "angleDeg": -0.19034
+              },
+              "block-6": {
+                "angleDeg": -0.69409
+              },
+              "stem-7": {
+                "angleDeg": -0.19716
+              },
+              "block-7": {
+                "angleDeg": -0.72898
+              },
+              "stem-8": {
+                "angleDeg": -0.21381
+              },
+              "block-8": {
+                "angleDeg": -0.79917
+              }
+            }
+          },
+          {
+            "t": 6.8,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "stem-1": {
+                "angleDeg": -0.09557
+              },
+              "block-1": {
+                "angleDeg": -0.33513
+              },
+              "stem-2": {
+                "angleDeg": -0.0966
+              },
+              "block-2": {
+                "angleDeg": -0.33945
+              },
+              "stem-3": {
+                "angleDeg": -0.09801
+              },
+              "block-3": {
+                "angleDeg": -0.34527
+              },
+              "stem-4": {
+                "angleDeg": -0.10119
+              },
+              "block-4": {
+                "angleDeg": -0.35798
+              },
+              "stem-5": {
+                "angleDeg": -0.10519
+              },
+              "block-5": {
+                "angleDeg": -0.374
+              },
+              "stem-6": {
+                "angleDeg": -0.10704
+              },
+              "block-6": {
+                "angleDeg": -0.38185
+              },
+              "stem-7": {
+                "angleDeg": -0.10993
+              },
+              "block-7": {
+                "angleDeg": -0.39385
+              },
+              "stem-8": {
+                "angleDeg": -0.11557
+              },
+              "block-8": {
+                "angleDeg": -0.41685
               }
             }
           },

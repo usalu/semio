@@ -20,6 +20,7 @@ import math
 import sys
 from dataclasses import replace
 from functools import lru_cache, wraps
+from operator import le, lt
 from pathlib import Path
 from typing import NamedTuple
 
@@ -191,26 +192,29 @@ def _material_facing(item,towards):
 
 def _original_boundary_segments(original, fragment, normal):
     """✏️ Clip only genuine source edges; partition and triangulation edges never become strokes."""
-    axes=[i for i in range(3) if i!=int(np.argmax(np.abs(normal)))]
-    boundary=np.asarray(fragment)[:,axes]
-    sign=1 if _cross2(boundary,np.roll(boundary,-1,axis=0)).sum()>=0 else -1
-    result=[]
-    for start,end in zip(original,np.roll(original,-1,axis=0)):
-        first,last=0.,1.
-        for a,b in zip(boundary,np.roll(boundary,-1,axis=0)):
-            low=float(sign*_cross2(b-a,start[axes]-a))+1e-10
-            high=float(sign*_cross2(b-a,end[axes]-a))+1e-10
-            slope=high-low
-            if abs(slope)<1e-20:
-                if low<0:
-                    last=-1
-                    break
-            elif slope>0:
-                first=max(first,-low/slope)
-            else:
-                last=min(last,-low/slope)
-        if last>first+1e-12:
-            result.append((start+(end-start)*first,start+(end-start)*last))
+    axes = [i for i in range(3) if i != int(np.argmax(np.abs(normal)))]
+    boundary = np.asarray(fragment)[:, axes]
+    following = np.roll(boundary, -1, axis=0)
+    sign = 1 if _cross2(boundary, following).sum() >= 0 else -1
+    inward = sign * (following - boundary)
+    projected = original[:, axes]
+    next_points = np.roll(projected, -1, axis=0)
+    block_size = max(1, 32768 // max(1, len(boundary)))
+    result = []
+    for offset in range(0, len(original), block_size):
+        block = slice(offset, offset + block_size)
+        low = _cross2(inward, projected[block, None, :] - boundary) + 1e-10
+        high = _cross2(inward, next_points[block, None, :] - boundary) + 1e-10
+        slope = high - low
+        parallel = np.abs(slope) < 1e-20
+        crossing = -low / np.where(parallel, 1, slope)
+        first = np.max(np.where(slope >= 1e-20, crossing, 0), axis=1, initial=0)
+        last = np.min(np.where(slope <= -1e-20, crossing, 1), axis=1, initial=1)
+        retained = np.flatnonzero(~(parallel & (low < 0)).any(axis=1) & (last > first + 1e-12))
+        for index in retained:
+            start = original[offset + index]
+            delta = original[(offset + index + 1) % len(original)] - start
+            result.append((start + delta * first[index], start + delta * last[index]))
     return tuple(result)
 
 
@@ -920,13 +924,17 @@ def _overlap_candidates(first, second, *, strict=False, margin=0.0):
     """🎯 Yield only overlapping polygon bounds in original order without Python pair scans."""
     if not first or not second:
         return
-    if len(second)==1:
-        lower,upper=second[0].lower,second[0].upper
-        for i,polygon in enumerate(first):
-            minimum,maximum=polygon.lower,polygon.upper
-            rejected=((maximum<=lower+margin).any() or (upper<=minimum+margin).any()) if strict else ((maximum<lower).any() or (upper<minimum).any())
-            if not rejected:
-                yield i,0
+    if len(second) == 1:
+        lower, upper = second[0].lower, second[0].upper
+        padding = margin if strict else 0
+        lower_x, lower_y = lower[0] + padding, lower[1] + padding
+        upper_x, upper_y = upper[0], upper[1]
+        separated = le if strict else lt
+        for i, polygon in enumerate(first):
+            minimum, maximum = polygon.lower, polygon.upper
+            if not (separated(maximum[0], lower_x) or separated(maximum[1], lower_y)
+                    or separated(upper_x, minimum[0] + padding) or separated(upper_y, minimum[1] + padding)):
+                yield i, 0
         return
     lower=np.asarray([polygon.lower for polygon in second],float).reshape(-1,2)
     upper=np.asarray([polygon.upper for polygon in second],float).reshape(-1,2)
@@ -1012,11 +1020,18 @@ def _convex_difference(subject, cover):
         if len(inside) < 3:
             break
         distance = _cross2(b - a, inside - a) / max(float(np.linalg.norm(b - a)), 1e-15) + 1e-10
+        contained = distance >= 0
+        if contained.all():
+            continue
+        if not contained.any():
+            if abs(float(_cross2(inside, np.roll(inside, -1, axis=0)).sum())) > 1e-14:
+                remaining.append(inside.copy())
+            break
         kept, rejected = [], []
         for i, point in enumerate(inside):
             following = (i + 1) % len(inside)
-            (kept if distance[i] >= 0 else rejected).append(point)
-            if (distance[i] >= 0) != (distance[following] >= 0):
+            (kept if contained[i] else rejected).append(point)
+            if contained[i] != contained[following]:
                 intersection = point + (inside[following] - point) * distance[i] / (distance[i] - distance[following])
                 kept.append(intersection)
                 rejected.append(intersection)
@@ -1056,10 +1071,14 @@ def _single_cover(footprints, cover, bounds=None):
     return bool((distance >= 0).all())
 
 
-def _coverage_samples_possible(footprint, covers):
+def _coverage_samples_possible(footprint, covers, bounds):
     """🔍 Retain exposed footprint probes; covered probes still require exact union subtraction."""
     probes = np.vstack((footprint, footprint.mean(axis=0)))
+    lower, upper = probes.min(axis=0), probes.max(axis=0)
     for cover in covers:
+        cover_lower, cover_upper = bounds[id(cover)]
+        if cover_upper[0] < lower[0] or cover_upper[1] < lower[1] or cover_lower[0] > upper[0] or cover_lower[1] > upper[1]:
+            continue
         orientation = 1 if _cross2(cover.points, np.roll(cover.points, -1, axis=0)).sum() >= 0 else -1
         distance = orientation * _cross2(cover.edges, probes[:, None, :] - cover.points) / np.maximum(np.linalg.norm(cover.edges, axis=1), 1e-15) + 1e-10
         probes = probes[~(distance >= 0).all(axis=1)]
@@ -1099,8 +1118,13 @@ def _opaque_visible(items, view, padding=0.0):
     planes={i:_item_plane(item) for i,item in enumerate(items) if item.tier>=0 and item.normal is not None}
     eligible=[i for i,item in enumerate(items) if item.tier<0 or item.normal is None or (planes[i][0]@towards>1e-6 if planes[i] is not None else _material_facing(item,towards))]
     polygons = {i: [_prepare_polygon(np.asarray(p) @ basis.T) for p in (items[i].polygons or (items[i].verts,))] for i in eligible}
-    bounds = {i: (np.vstack([p.points for p in polygons[i]]).min(axis=0), np.vstack([p.points for p in polygons[i]]).max(axis=0)) for i in eligible}
+    bounds = {
+        i: (np.min([p.lower for p in rows], axis=0), np.max([p.upper for p in rows], axis=0))
+        if len(rows) > 1 else (rows[0].lower, rows[0].upper)
+        for i, rows in polygons.items()
+    }
     cells, large = {}, set()
+    blocker_depths = {}
     def grid(lower, upper):
         lo, hi = np.floor(lower / .25).astype(int), np.floor(upper / .25).astype(int)
         return ((x, y) for x in range(lo[0], hi[0] + 1) for y in range(lo[1], hi[1] + 1))
@@ -1108,6 +1132,8 @@ def _opaque_visible(items, view, padding=0.0):
         item = items[i]
         if item.opacity is None or item.opacity < 1 or item.normal is None or item.tier < 0 or planes[i] is None:
             continue
+        axis = planes[i][0]
+        blocker_depths[i] = axis, tuple(axis), float((item.verts @ axis).min())
         lo, hi = bounds[i]
         if np.prod(np.floor(hi / .25) - np.floor(lo / .25) + 1) > 2048:
             large.add(i)
@@ -1118,6 +1144,10 @@ def _opaque_visible(items, view, padding=0.0):
     blockers={i:tuple(sorted((p for p in polygons[i] if p.convex),key=lambda p:-areas[id(p)])) for i in eligible}
     priorities={i:max((areas[id(p)] for p in blockers[i]),default=0.) for i in eligible}
     single_bounds={id(p):_single_cover_bounds(p) for rows in blockers.values() for p in rows}
+    box_areas={id(p):float(np.prod(p.upper - p.lower)) for rows in blockers.values() for p in rows}
+    blocker_boxes = np.asarray([single_bounds[id(p)] for index in blocker_depths for p in blockers[index]]).reshape(-1, 2, 2)
+    cover_lower = blocker_boxes[:, 0].min(axis=0, initial=np.inf)
+    cover_upper = blocker_boxes[:, 1].max(axis=0, initial=-np.inf)
     retained = []
     for i in eligible:
         item = items[i]
@@ -1125,20 +1155,26 @@ def _opaque_visible(items, view, padding=0.0):
             retained.append(i)
             continue
         lo, hi = bounds[i]
+        lower, upper = lo - padding, hi + padding
+        if (lower < cover_lower).any() or (upper > cover_upper).any():
+            retained.append(i)
+            continue
         candidates = set(large)
         for cell in grid(lo, hi):
             candidates.update(cells.get(cell, ()))
-        lower, upper = lo - padding, hi + padding
         footprint = np.array([lower, [upper[0], lower[1]], upper, [lower[0], upper[1]]])
         single = False
         covers = []
+        target_depths = {}
         for j in sorted(candidates-{i},key=lambda index:(-priorities[index],index)):
-            other = items[j]
             lower, upper = bounds[j]
-            if (upper < lo).any() or (lower > hi).any():
+            if upper[0] < lo[0] or upper[1] < lo[1] or lower[0] > hi[0] or lower[1] > hi[1]:
                 continue
-            axis=planes[j][0]
-            if float((item.verts@axis).max())>=float((other.verts@axis).min())-1e-7:
+            axis, direction, blocker_minimum = blocker_depths[j]
+            target_maximum = target_depths.get(direction)
+            if target_maximum is None:
+                target_maximum = target_depths[direction] = float((item.verts @ axis).max())
+            if target_maximum >= blocker_minimum - 1e-7:
                 continue
             if any(_single_cover([footprint],p,single_bounds[id(p)]) for p in blockers[j]):
                 single = True
@@ -1146,7 +1182,7 @@ def _opaque_visible(items, view, padding=0.0):
             covers.extend(blockers[j])
         if single:
             continue
-        covers.sort(key=lambda p: float(np.prod(p.upper - p.lower)), reverse=True)
+        covers.sort(key=lambda p: box_areas[id(p)], reverse=True)
         hidden = bool(covers)
         for polygon in polygons[i]:
             if not hidden or (not polygon.convex and padding <= 0):
@@ -1154,7 +1190,7 @@ def _opaque_visible(items, view, padding=0.0):
                 break
             lower, upper = polygon.lower - padding, polygon.upper + padding
             footprint = np.array([lower, [upper[0], lower[1]], upper, [lower[0], upper[1]]]) if padding > 0 else polygon.points
-            if not _coverage_samples_possible(footprint, covers):
+            if not _coverage_samples_possible(footprint, covers, single_bounds):
                 hidden = False
                 break
             fragments = [footprint]
@@ -1369,6 +1405,30 @@ def _order_checkpoint(progress,cancelled,phase,completed,total):
             raise _fragments.FragmentCancelled()
 
 
+def _refine_occlusion_cycles(edges, polygons, progress=None, cancelled=None):
+    """🔎 Refine the broad-phase edges inside each cycle against the projected faces."""
+    checking = progress is not None or cancelled is not None
+    cyclic = list(_cyclic_components(edges))
+    total = sum(len(edges[source] & component) for component in cyclic for source in component) if checking else 0
+    completed, next_checkpoint = 0, 0
+    for component in cyclic:
+        for source in component:
+            for target in edges[source] & component:
+                reciprocal = source != target and source in edges[target]
+                if reciprocal and target < source:
+                    continue
+                if checking and completed >= next_checkpoint:
+                    _order_checkpoint(progress, cancelled, 'occlusion-refine', completed, total)
+                    next_checkpoint = completed + 128
+                if not _projected_overlap(polygons[source], polygons[target]):
+                    edges[source].remove(target)
+                    if reciprocal:
+                        edges[target].remove(source)
+                completed += 2 if reciprocal else 1
+    if checking:
+        _order_checkpoint(progress, cancelled, 'occlusion-refine', completed, total)
+
+
 def _section_order(items, view, progress=None, cancelled=None):
     """👁️ Draw overlapping surfaces behind their physical separating planes, with a projected sweep and bounded geometry cache."""
     if cancelled is not None and cancelled():
@@ -1473,19 +1533,7 @@ def _section_order(items, view, progress=None, cancelled=None):
         size+=1
     if checking:
         _order_checkpoint(progress,cancelled,'occlusion-overlap',len(visible),len(visible))
-    cyclic=list(_cyclic_components(edges))
-    refinement_total=sum(len(edges[source]&component) for component in cyclic for source in component) if checking else 0
-    refinement_completed=0
-    for component in cyclic:
-        for source in component:
-            for target in edges[source] & component:
-                if checking and refinement_completed%128==0:
-                    _order_checkpoint(progress,cancelled,'occlusion-refine',refinement_completed,refinement_total)
-                if not _projected_overlap(polygons[source], polygons[target]):
-                    edges[source].remove(target)
-                refinement_completed+=1
-    if checking:
-        _order_checkpoint(progress,cancelled,'occlusion-refine',refinement_completed,refinement_total)
+    _refine_occlusion_cycles(edges, polygons, progress, cancelled)
     depths = [_order(view, item.centre) for item in visible]
     components=[tuple(sorted(row)) for row in _cyclic_components(edges)]
     assigned={index for row in components for index in row}

@@ -3,13 +3,15 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
-import { useCallback, useSyncExternalStore, type ReactNode } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { type SceneLaneRef, sceneFromLanes } from "@semio-tech/framework";
+import { decodeScenePackValue } from "@semio-tech/framework/packs";
 import { UiDocumentStore, useUiDocumentRevision } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type Component, type ComponentSceneHostProps, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
 import { type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
 import { renderComponentSceneHost, surfaceKindSceneLanes } from "../🔌️surface-bridge/🟦️.tsx";
 import { surfaceLaneTexts } from "../🚚️surface-scene-lanes/🟦️.ts";
+import { useSceneResourceTexts } from "../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
 import { accessibilityAriaProps } from "../📐️layout-accessibility/🟦️.tsx";
 import { dispatchTrigger } from "../⚡️action-dispatch/🟦️.tsx";
 
@@ -71,16 +73,28 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
   const revision = useUiDocumentRevision(store);
   const carrierEpoch = useSurfaceCarrierEpoch(store, record);
   const lanes = surfaceKindSceneLanes(component.kind) ?? [];
+  const declared = useMemo((): readonly SceneLaneRef[] => {
+    try {
+      const spine = decodeScenePackValue(new Uint8Array(component.doc.bytes)) as { lanes?: unknown };
+      return Array.isArray(spine.lanes) ? spine.lanes as readonly SceneLaneRef[] : [];
+    } catch { return []; }
+  }, [component.doc.bytes]);
+  const { texts, progress, failed, incompleteMarkers } = useSceneResourceTexts(record, store, declared, lanes);
   const assemble = useCallback(
     (spine: Record<string, unknown>): Record<string, unknown> => {
       void revision;
       void carrierEpoch;
       const declared = Array.isArray(spine.lanes) ? (spine.lanes as readonly SceneLaneRef[]) : [];
-      return sceneFromLanes(spine, surfaceLaneTexts(record, store.getState(), declared, lanes), lanes);
+      const resolved = new Map(surfaceLaneTexts(record, store.getState(), declared, lanes));
+      for (const [key, text] of texts) resolved.set(key, text);
+      return sceneFromLanes(spine, resolved, lanes);
     },
-    [record, store, revision, carrierEpoch, lanes],
+    [record, store, revision, carrierEpoch, lanes, texts],
   );
-  return <>{renderComponentSceneHost(record, component, context.onAction, store.getState().surface, context.requestContextMenu, assemble, surfaceTriggerFor(record, context))}</>;
+  const label = typeof record.accessibility?.label === "string" ? record.accessibility.label : undefined;
+  if (progress) return <progress className="absolute inset-x-0 bottom-0 w-full" aria-label={label} value={progress.received} max={progress.total} />;
+  if (incompleteMarkers) return <progress className="absolute inset-x-0 bottom-0 w-full" aria-label={label} />;
+  return failed ? null : <>{renderComponentSceneHost(record, component, context.onAction, store.getState().surface, context.requestContextMenu, assemble, surfaceTriggerFor(record, context))}</>;
 }
 
 /**

@@ -1,0 +1,29 @@
+{
+  "schema": "test.window.genesis.close-receipt.v1",
+  "cases": [
+    {
+      "name": "grip-observed-missing-receipt",
+      "before": [34894, 6901685, 3269917, 6088211],
+      "after": [34895, 6901765, 3269917, 6088211],
+      "reported": [0, 0, 0, 0],
+      "expectedDelta": [1, 80, 0, 0],
+      "conformant": false
+    },
+    {
+      "name": "all-currencies-returned",
+      "before": [9, 300, 400, 500],
+      "after": [11, 380, 464, 532],
+      "reported": [2, 80, 64, 32],
+      "expectedDelta": [2, 80, 64, 32],
+      "conformant": true
+    },
+    {
+      "name": "idle-close",
+      "before": [9, 300, 400, 500],
+      "after": [9, 300, 400, 500],
+      "reported": [0, 0, 0, 0],
+      "expectedDelta": [0, 0, 0, 0],
+      "conformant": true
+    }
+  ]
+}

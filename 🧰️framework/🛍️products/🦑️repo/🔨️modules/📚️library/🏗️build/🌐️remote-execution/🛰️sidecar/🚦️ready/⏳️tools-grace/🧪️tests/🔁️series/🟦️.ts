@@ -48,7 +48,7 @@ test("issued selected payload progress requalifies in a new series on the same d
     const report=async(resource:string,done:number):Promise<ToolsSample>=>{
      await phase.publish({resource:resource+":"+done,mode:"shared",elapsedMs:0});
      for(let i=0;i<80;i++){
-      const row=observe();
+      const row=await observe();
       if(row?.phase===resource&&row.done===done)return row;
       await Bun.sleep(20);
      }

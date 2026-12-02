@@ -1,0 +1,10 @@
+{
+  "expected": { "core.wasm": "a", "core2.wasm": "b" },
+  "cases": [
+    { "name": "both delivered", "served": { "core.wasm": [{ "url": "/a", "status": 200, "browserStatus": 200, "fulfilled": true, "hash": "a" }], "core2.wasm": [{ "url": "/b", "status": 200, "browserStatus": 200, "fulfilled": true, "hash": "b" }] }, "accepted": true },
+    { "name": "missing core", "served": { "core.wasm": [{ "url": "/a", "status": 200, "browserStatus": 200, "fulfilled": true, "hash": "a" }] }, "accepted": false },
+    { "name": "no browser receipt", "served": { "core.wasm": [{ "url": "/a", "status": 200, "fulfilled": true, "hash": "a" }], "core2.wasm": [{ "url": "/b", "status": 200, "browserStatus": 200, "fulfilled": true, "hash": "b" }] }, "accepted": false },
+    { "name": "bad successful retry", "served": { "core.wasm": [{ "url": "/a", "status": 200, "browserStatus": 200, "fulfilled": true, "hash": "a" }, { "url": "/a", "status": 200, "browserStatus": 200, "fulfilled": true, "hash": "x" }], "core2.wasm": [{ "url": "/b", "status": 200, "browserStatus": 200, "fulfilled": true, "hash": "b" }] }, "accepted": false },
+    { "name": "failed retry and valid delivery", "served": { "core.wasm": [{ "url": "/a", "status": 503, "browserStatus": 503, "fulfilled": true, "hash": "x" }, { "url": "/a", "status": 200, "browserStatus": 200, "fulfilled": true, "hash": "a" }], "core2.wasm": [{ "url": "/b", "status": 200, "browserStatus": 200, "fulfilled": true, "hash": "b" }] }, "accepted": true }
+  ]
+}

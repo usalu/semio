@@ -4,7 +4,7 @@
     "binaryOverride": null,
     "catalog": "catalog",
     "modelsAvailable": true,
-    "staged": ["mcp:build", "catalog:generate"],
+    "staged": ["mcp:build:prototype", "catalog:generate:prototype"],
     "active": ["native", "models"]
   },
   {
@@ -12,7 +12,7 @@
     "binaryOverride": "independent/semio-os-mcp",
     "catalog": "catalog",
     "modelsAvailable": true,
-    "staged": ["catalog:generate"],
+    "staged": ["catalog:generate:prototype"],
     "active": ["models"]
   },
   {
@@ -20,7 +20,7 @@
     "binaryOverride": null,
     "catalog": "catalog",
     "modelsAvailable": false,
-    "staged": ["mcp:build", "catalog:generate"],
+    "staged": ["mcp:build:prototype", "catalog:generate:prototype"],
     "active": ["native"]
   },
   {

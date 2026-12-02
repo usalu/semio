@@ -11,8 +11,6 @@ export const PLAYGROUND_DE: Record<keyof typeof PLAYGROUND_EN, string> = {
   "playground.undo": "Rückgängig",
   "playground.redo": "Wiederholen",
   "playground.clear": "Alle entfernen",
-  "playground.scale": "Zeichenmaßstab",
-  "playground.scaleCustom": "Eigener 1 :",
   "playground.view": "Darstellung",
   "playground.background": "Untergrund",
   "playground.background.paper": "Papier (folgt der Darstellung)",

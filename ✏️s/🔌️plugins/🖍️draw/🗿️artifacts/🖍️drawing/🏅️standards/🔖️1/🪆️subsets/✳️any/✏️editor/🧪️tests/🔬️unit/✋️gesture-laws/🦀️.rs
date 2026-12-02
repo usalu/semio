@@ -349,3 +349,40 @@ async fn repeated_shape_rect_gestures_from_fresh_published_views_commit_distinct
     assert_eq!(second_rect, third_rect, "the third creation intentionally repeats the second geometry");
     assert_ne!(second.base.id, third.base.id, "separate identical-geometry creations own distinct identities; second=[{second_observation}] third=[{third_observation}]");
 }
+
+/// 🖱️ One press, move and release of `utility` over a fresh drawing, settled the way the host settles it: the receipt, the layer count before and the document after.
+async fn drag_shape(utility: &str) -> (artifact_laws::TypedOperationFixtureReceipt, usize, DrawingSnapshot) {
+    let mut app = drawing_app().await;
+    let utility_meta = meta_with_utility(utility);
+    let before = app.snapshot().unwrap().layers.len();
+    settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: 500.0, y: 400.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() }), &utility_meta).await;
+    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { shift: false, alt: false, x: 600.0, y: 500.0, width: 1000.0, height: 800.0, samples: Vec::new() }), &utility_meta).await;
+    let (_, receipt) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 600.0, y: 500.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
+    (receipt, before, app.snapshot().unwrap())
+}
+
+/// ⭕️ A shapeEllipse drag commits one ellipse layer and returns the canvas to select-direct.
+#[semio_framework_async_macros::async_test]
+async fn shape_ellipse_drag_commits_one_ellipse_layer_and_requests_utility_reset() {
+    let (receipt, before, document) = drag_shape("shapeEllipse").await;
+    assert_one_artifact_publication(&receipt);
+    assert_eq!(document.layers.len(), before + 1);
+    let Some(DrawingLayerNode::Shape(shape)) = document.layers.last() else { panic!("the drag commits a shape layer") };
+    assert!(shape.shape_kind == "ellipse" && shape.rect.is_none() && shape.line.is_none());
+    let ellipse = shape.ellipse.as_ref().expect("ellipse geometry");
+    assert!(ellipse.rx > 0.0 && ellipse.ry > 0.0);
+    assert!(matches!(receipt.effects.as_slice(), [Effect::SetActiveUtility { window_id, utility_id }] if window_id == DRAWING_PLAY_WINDOW_CANVAS && utility_id == "selectDirect"));
+}
+
+/// ➖️ A shapeLine drag commits one line layer and returns the canvas to select-direct.
+#[semio_framework_async_macros::async_test]
+async fn shape_line_drag_commits_one_line_layer_and_requests_utility_reset() {
+    let (receipt, before, document) = drag_shape("shapeLine").await;
+    assert_one_artifact_publication(&receipt);
+    assert_eq!(document.layers.len(), before + 1);
+    let Some(DrawingLayerNode::Shape(shape)) = document.layers.last() else { panic!("the drag commits a shape layer") };
+    assert!(shape.shape_kind == "line" && shape.rect.is_none() && shape.ellipse.is_none());
+    let line = shape.line.as_ref().expect("line geometry");
+    assert!(line.x1 != line.x2 || line.y1 != line.y2);
+    assert!(matches!(receipt.effects.as_slice(), [Effect::SetActiveUtility { window_id, utility_id }] if window_id == DRAWING_PLAY_WINDOW_CANVAS && utility_id == "selectDirect"));
+}

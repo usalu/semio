@@ -2,7 +2,7 @@
 
 use super::*;
 use polygon_face_publication::FaceOpening;
-use semio_framework_3d_brep_solid_topology::{PolygonOpening,complete_conic_boundary,spherical_axial_span};
+use semio_framework_3d_brep_solid_topology::{PolygonOpening,spherical_axial_span};
 use semio_framework_3d_brep_solid_transaction::{Conic,ConicBoundary};
 pub use semio_framework_3d_brep_solid_transaction::ConicFacePublication;
 pub use polygon_face_publication::{PolygonSectionSet, SECTION_FACE_LIMIT};
@@ -17,10 +17,36 @@ pub enum SectionPlan {
     Regions(PolygonSectionSet),
 }
 
-impl BrepRegistry {
-
+/// 🔮️ Registry operations that section solids and publish original conic faces.
+pub trait ConicFacePublishing {
     /// 🌐️ Resolves an exact supported solid section without copying body topology.
-    pub fn plan_section(&mut self, handle:&str, origin:EVec3, normal:EVec3)->Result<SectionPlan,ValueError>{
+    fn plan_section(&mut self, handle:&str, origin:EVec3, normal:EVec3)->Result<SectionPlan,ValueError>;
+    /// 🧭️ Plans the exact fill of one closed conic with optional XY-plane restriction.
+    fn plan_conic_face(&mut self, handle: &str, xy_only: bool) -> Result<ConicFacePublication, ValueError>;
+    /// ↔️ Translates a complete conic and its plane along the signed original face normal.
+    fn plan_conic_face_offset(&mut self, handle: &str, distance: f64) -> Result<ConicFacePublication, ValueError>;
+    /// 📏️ Quotes the next original arena slot or the final live index element.
+    fn conic_face_demand(&self, plan: &ConicFacePublication, copy: usize) -> Result<RetirementDemand, ValueError>;
+    /// 🧱️ Advances one funded conic face topology action.
+    fn step_conic_face_topology(&mut self, plan: &mut ConicFacePublication, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError>;
+    /// 🗄️ Reserves the original live index for the closed face.
+    fn reserve_conic_face(&mut self, plan: &ConicFacePublication, grant: Grant) -> Result<Progress, ValueError>;
+    /// 🌱️ Publishes only the completed conic face, preserving the exact original profile.
+    fn publish_conic_face(&mut self, plan: &mut ConicFacePublication, key: String, grant: Grant) -> Result<Progress, (ValueError, String)>;
+    /// 🧹️ Quotes one unpublished conic face arena removal.
+    fn conic_face_close_demand(&self, plan: &ConicFacePublication) -> Result<RetirementDemand, ValueError>;
+    /// ♻️ Releases one original unpublished face arena slot in reverse dependency order.
+    fn close_conic_face(&mut self, plan: &mut ConicFacePublication, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError>;
+}
+
+/// 🪛️ Registry-private section region and conic boundary planning.
+pub(super) trait ConicFaceSteps {
+    fn plan_section_region(&mut self, region: PlanarSectionRegion) -> Result<(PolygonFacePublication, semio_framework_3d_brep_construction::primitives::SectionPolygon), ValueError>;
+    fn plan_conic_boundary(&mut self,frame:Frame3,conic:Conic,boundary:ConicBoundary,flipped:bool)->Result<ConicFacePublication,ValueError>;
+}
+
+impl ConicFacePublishing for BrepRegistry {
+    fn plan_section(&mut self, handle:&str, origin:EVec3, normal:EVec3)->Result<SectionPlan,ValueError>{
         use semio_framework_3d_brep_construction::primitives::SectionPolygon;
         use semio_framework_3d_brep_solid_transaction::{apex_section,axial_cylinder_section,conic_section,frustum_section};
         let unsupported=||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original Section requires a certified solid");
@@ -77,23 +103,7 @@ impl BrepRegistry {
         let (frame,conic,boundary)=conic_section(&source.primitive,pnt(origin),vec3(normal))?;
         self.plan_conic_boundary(frame,conic,boundary,false).map(SectionPlan::Conic)
     }
-
-    fn plan_section_region(&mut self, region: PlanarSectionRegion) -> Result<(PolygonFacePublication, semio_framework_3d_brep_construction::primitives::SectionPolygon), ValueError> {
-        let (polygon, holes) = region.into_rings();
-        let mut plan = self.plan_polygon_face_points(polygon.count())?;
-        if holes.iter().any(Option::is_some) {
-            plan.opening = Some(FaceOpening::Polygon(PolygonOpening::new(holes)));
-        }
-        Ok((plan, polygon))
-    }
-
-    /// 🌀️ Borrows a certified exact conic boundary from a live planar face.
-    pub fn conic_face_boundary(&self, id:FaceId) -> Option<(&Curve3,EVec3,bool)> {
-        complete_conic_boundary(&self.body,id)
-    }
-
-    /// 🧭️ Plans the exact fill of one closed conic with optional XY-plane restriction.
-    pub fn plan_conic_face(&mut self, handle: &str, xy_only: bool) -> Result<ConicFacePublication, ValueError> {
+    fn plan_conic_face(&mut self, handle: &str, xy_only: bool) -> Result<ConicFacePublication, ValueError> {
         let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "conic face requires a complete circular or elliptical boundary");
         let (curve, forward) = match self.original_query_entity(handle)? {
             Entity::Curve(curve, _) => (curve, true),
@@ -118,9 +128,7 @@ impl BrepRegistry {
         if !forward { frame.y = -frame.y; frame.z = -frame.z; }
         self.plan_conic_boundary(frame,conic,ConicBoundary::FULL,false)
     }
-
-    /// ↔️ Translates a complete conic and its plane along the signed original face normal.
-    pub fn plan_conic_face_offset(&mut self, handle: &str, distance: f64) -> Result<ConicFacePublication, ValueError> {
+    fn plan_conic_face_offset(&mut self, handle: &str, distance: f64) -> Result<ConicFacePublication, ValueError> {
         let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, "original Offset Face requires one circular or elliptical planar trim");
         let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "face offset requires a finite distance and translation");
         if !distance.is_finite() { return Err(invalid()); }
@@ -138,39 +146,21 @@ impl BrepRegistry {
         }
         self.plan_conic_boundary(frame,conic,ConicBoundary::FULL,flipped)
     }
-
-    fn plan_conic_boundary(&mut self,frame:Frame3,conic:Conic,boundary:ConicBoundary,flipped:bool)->Result<ConicFacePublication,ValueError>{
-        use semio_framework_3d_brep_representation::topology::history::LabelSource;
-        let first_label = self.body.labels.next();
-        let next = first_label.checked_add(2*boundary.members() as u64+1).ok_or_else(|| ValueError::invariant("conic face label range exhausted"))?;
-        self.body.labels = LabelSource::from_next(next);
-        self.unpublished_topology += 1;
-        Ok(ConicFacePublication::new(std::ptr::from_ref(&*self) as usize,frame,conic,boundary,flipped,first_label,
-            analytic_publication::primitive_handle(b"Face:",next-1)))
-    }
-
-    /// 📏️ Quotes the next original arena slot or the final live index element.
-    pub fn conic_face_demand(&self, plan: &ConicFacePublication, copy: usize) -> Result<RetirementDemand, ValueError> {
+    fn conic_face_demand(&self, plan: &ConicFacePublication, copy: usize) -> Result<RetirementDemand, ValueError> {
         plan.check_owner(std::ptr::from_ref(&*self) as usize)?;
         if !plan.topology_ready() { return plan.topology_demand(&self.body); }
         let key = plan.handle();
         Ok(RetirementDemand { capacity_bytes: self.live.next_insert_capacity_byte_demand(key, copy)?, depth: self.live.next_insert_depth_demand(key)?, ..Default::default() })
     }
-
-    /// 🧱️ Advances one funded conic face topology action.
-    pub fn step_conic_face_topology(&mut self, plan: &mut ConicFacePublication, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
+    fn step_conic_face_topology(&mut self, plan: &mut ConicFacePublication, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
         plan.check_owner(std::ptr::from_ref(&*self) as usize)?;
         plan.step(&mut self.body,effect)
     }
-
-    /// 🗄️ Reserves the original live index for the closed face.
-    pub fn reserve_conic_face(&mut self, plan: &ConicFacePublication, grant: Grant) -> Result<Progress, ValueError> {
+    fn reserve_conic_face(&mut self, plan: &ConicFacePublication, grant: Grant) -> Result<Progress, ValueError> {
         self.conic_face_demand(plan, grant.maximum_copy_bytes)?;
         self.live.reserve_insert_step(plan.handle(), grant).map_err(|(error, receipt)| error.with_retained_progress(receipt))
     }
-
-    /// 🌱️ Publishes only the completed conic face, preserving the exact original profile.
-    pub fn publish_conic_face(&mut self, plan: &mut ConicFacePublication, key: String, grant: Grant) -> Result<Progress, (ValueError, String)> {
+    fn publish_conic_face(&mut self, plan: &mut ConicFacePublication, key: String, grant: Grant) -> Result<Progress, (ValueError, String)> {
         if !plan.topology_ready() || key != plan.handle() || self.live.contains_key(&key) {
             return Err((ValueError::invariant("invalid conic face publication"), key));
         }
@@ -182,18 +172,34 @@ impl BrepRegistry {
         self.advance_live_revision();
         Ok(receipt)
     }
-
-    /// 🧹️ Quotes one unpublished conic face arena removal.
-    pub fn conic_face_close_demand(&self, plan: &ConicFacePublication) -> Result<RetirementDemand, ValueError> {
+    fn conic_face_close_demand(&self, plan: &ConicFacePublication) -> Result<RetirementDemand, ValueError> {
         plan.check_owner(std::ptr::from_ref(&*self) as usize)?;
         plan.close_demand(&self.body)
     }
-
-    /// ♻️ Releases one original unpublished face arena slot in reverse dependency order.
-    pub fn close_conic_face(&mut self, plan: &mut ConicFacePublication, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError> {
+    fn close_conic_face(&mut self, plan: &mut ConicFacePublication, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError> {
         plan.check_owner(std::ptr::from_ref(&*self) as usize)?;
         let step=plan.close(&mut self.body,effect)?;
         if plan.terminal_is_empty(){self.unpublished_topology-=1;}
         Ok(step)
+    }
+}
+
+impl ConicFaceSteps for BrepRegistry {
+    fn plan_section_region(&mut self, region: PlanarSectionRegion) -> Result<(PolygonFacePublication, semio_framework_3d_brep_construction::primitives::SectionPolygon), ValueError> {
+        let (polygon, holes) = region.into_rings();
+        let mut plan = self.plan_polygon_face_points(polygon.count())?;
+        if holes.iter().any(Option::is_some) {
+            plan.opening = Some(FaceOpening::Polygon(PolygonOpening::new(holes)));
+        }
+        Ok((plan, polygon))
+    }
+    fn plan_conic_boundary(&mut self,frame:Frame3,conic:Conic,boundary:ConicBoundary,flipped:bool)->Result<ConicFacePublication,ValueError>{
+        use semio_framework_3d_brep_representation::topology::history::LabelSource;
+        let first_label = self.body.labels.next();
+        let next = first_label.checked_add(2*boundary.members() as u64+1).ok_or_else(|| ValueError::invariant("conic face label range exhausted"))?;
+        self.body.labels = LabelSource::from_next(next);
+        self.unpublished_topology += 1;
+        Ok(ConicFacePublication::new(std::ptr::from_ref(&*self) as usize,frame,conic,boundary,flipped,first_label,
+            primitive_handle(b"Face:",next-1)))
     }
 }

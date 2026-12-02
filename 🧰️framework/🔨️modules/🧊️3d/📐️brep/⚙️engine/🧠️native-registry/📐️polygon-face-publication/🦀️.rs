@@ -9,12 +9,13 @@ use semio_framework_3d_brep_spline_trim::QuadraticPcurve;
 use semio_framework_3d_brep_solid_topology::{PolygonOpening, line_pcurve, point2, segments_intersect};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant as Grant, RetainedCloneProgress as Progress, RetainedCloneStep as Step, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
-use solid_publication::{remove_topology_slot, store_demand, store_insert, topology_slot_depth};
+use semio_framework_3d_brep_solid_transaction::{remove_topology_slot, store_demand, store_insert, topology_slot_depth};
 use std::mem::{size_of, take};
 
 #[path = "🔁️mapped-boundary/🦀️.rs"]
 mod mapped_boundary;
-use mapped_boundary::check_mapped_source;
+use mapped_boundary::{check_mapped_source, MappedPolygonFaceSteps};
+pub use mapped_boundary::MappedPolygonFacePublishing;
 use semio_framework_3d_brep_solid_topology::mapped_boundary::MappedBoundary;
 
 #[derive(Clone, Copy)]
@@ -287,9 +288,39 @@ fn invalid() -> ValueError {
     ValueError::literal(ValueRefusalKind::InvalidValue, "face requires a simple closed coplanar boundary of supported curves")
 }
 
-impl BrepRegistry {
+/// 🔲️ Registry operations that publish original planar polygon faces and rectangular extrusions.
+pub trait PolygonFacePublishing {
     /// 🎟️ Admits one closed wire with a stable source address and label.
-    pub fn plan_polygon_face(&mut self, source: &str, xy_only: bool) -> Result<Option<PolygonFacePublication>, ValueError> {
+    fn plan_polygon_face(&mut self, source: &str, xy_only: bool) -> Result<Option<PolygonFacePublication>, ValueError>;
+    /// 🔒️ Admits a planar point-list face with a private closed polygon boundary.
+    fn plan_polygon_face_points(&mut self, vertices: usize) -> Result<PolygonFacePublication, ValueError>;
+    /// 📏️ Quotes the original source and one topology operation.
+    fn polygon_face_topology_demand(&self, face: &PolygonFacePublication, source: Option<&str>) -> Result<RetirementDemand, ValueError>;
+    /// 🧱️ Advances one source check or one exact planar topology record.
+    fn step_polygon_face_topology(&mut self, plan: &mut PolygonFacePublication, source: Option<&str>, point: Option<EVec3>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError>;
+    /// 📦️ Recognizes a rectangular source with optional certified openings.
+    fn plan_rectangular_extrusion(&mut self, source: &str, vector: EVec3) -> Result<Option<SolidPublication>, ValueError>;
+    /// 🗄️ Quotes the live index reservation for a completed polygon face.
+    fn polygon_face_demand(&self, face: &PolygonFacePublication, copy: usize) -> Result<RetirementDemand, ValueError>;
+    /// 💾️ Reserves the live index for an admitted planar face.
+    fn reserve_polygon_face(&mut self, face: &PolygonFacePublication, grant: Grant) -> Result<Progress, ValueError>;
+    /// 📤️ Transfers the completed face and keeps its referenced boundary live.
+    fn publish_polygon_face(&mut self, face: &mut PolygonFacePublication, key: String, grant: Grant) -> Result<Progress, (ValueError, String)>;
+    /// 📤️ Publishes all certified planar section faces in one live index transaction.
+    fn publish_polygon_section(&mut self, section: &mut PolygonSectionSet, keys: &mut [String; SECTION_FACE_LIMIT], grant: Grant) -> Result<Progress, ValueError>;
+    /// 🧹️ Quotes one unpublished native slot or the published cursor's journal release.
+    fn polygon_face_close_demand(&self, face: &PolygonFacePublication) -> Result<RetirementDemand, ValueError>;
+    /// ♻️ Removes unpublished topology or only releases the published rollback journal.
+    fn close_polygon_face(&mut self, face: &mut PolygonFacePublication, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError>;
+}
+
+/// 🔩️ Registry-private start of one polygon face publication.
+pub(super) trait PolygonFaceSteps {
+    fn start_polygon_face(&mut self, edges: usize, xy_only: bool, wire_label: Option<PersistentLabel>, boundary: Option<PolygonWirePublication>) -> PolygonFacePublication;
+}
+
+impl PolygonFacePublishing for BrepRegistry {
+    fn plan_polygon_face(&mut self, source: &str, xy_only: bool) -> Result<Option<PolygonFacePublication>, ValueError> {
         let Entity::Wire(wire, label) = self.original_query_entity(source)? else { return Ok(None); };
         if wire.members.len() <= 1 { return Ok(None); }
         if !wire.closed || wire.members.len() < 3 || wire.members.len() > 65_536 {
@@ -299,34 +330,15 @@ impl BrepRegistry {
         let label = *label;
         Ok(Some(self.start_polygon_face(edges, xy_only, Some(label), None)))
     }
-
-    /// 🔒️ Admits a planar point-list face with a private closed polygon boundary.
-    pub fn plan_polygon_face_points(&mut self, vertices: usize) -> Result<PolygonFacePublication, ValueError> {
+    fn plan_polygon_face_points(&mut self, vertices: usize) -> Result<PolygonFacePublication, ValueError> {
         let wire = self.plan_polygon_wire(PolygonWireRecipe::Polyline { vertices, closed: true })?;
         Ok(self.start_polygon_face(vertices, false, None, Some(wire)))
     }
-
-    fn start_polygon_face(&mut self, edges: usize, xy_only: bool, wire_label: Option<PersistentLabel>, boundary: Option<PolygonWirePublication>) -> PolygonFacePublication {
-        let shape = self.body.new_label();
-        self.unpublished_topology += 1;
-        PolygonFacePublication {
-            owner: std::ptr::from_ref(&*self) as usize, revision: self.shape_mutation_revision, wire_label, boundary, mapped: None, opening: None, edges, xy_only,
-            spline_index: None, spline: None, pcurve: None,
-            origin: None, normal: NativeVec3::ZERO, frame: None, shape,
-            handle: analytic_publication::primitive_handle(b"Face:", shape.0),
-            journal: Vec::new(), face: None, ring: None, first_use: None, last_use: None,
-            build: Build::Normal(0), open: true,
-        }
-    }
-
-    /// 📏️ Quotes the original source and one topology operation.
-    pub fn polygon_face_topology_demand(&self, face: &PolygonFacePublication, source: Option<&str>) -> Result<RetirementDemand, ValueError> {
+    fn polygon_face_topology_demand(&self, face: &PolygonFacePublication, source: Option<&str>) -> Result<RetirementDemand, ValueError> {
         face.check_owner(self)?;
         face.demand(self, source)
     }
-
-    /// 🧱️ Advances one source check or one exact planar topology record.
-    pub fn step_polygon_face_topology(&mut self, plan: &mut PolygonFacePublication, source: Option<&str>, point: Option<EVec3>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
+    fn step_polygon_face_topology(&mut self, plan: &mut PolygonFacePublication, source: Option<&str>, point: Option<EVec3>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
         let grant = effect.grant();
         let demand = self.polygon_face_topology_demand(plan, source)?;
         if matches!(plan.build, Build::MappedBoundary) { return self.step_mapped_polygon_boundary(plan, demand, effect); }
@@ -550,9 +562,7 @@ impl BrepRegistry {
         }
         Ok(item)
     }
-
-    /// 📦️ Recognizes a rectangular source with optional certified openings.
-    pub fn plan_rectangular_extrusion(&mut self, source: &str, vector: EVec3) -> Result<Option<SolidPublication>, ValueError> {
+    fn plan_rectangular_extrusion(&mut self, source: &str, vector: EVec3) -> Result<Option<SolidPublication>, ValueError> {
         use semio_framework_3d_brep_solid_transaction::{RectangleProfile,rectangular_extrusion};
         let profile = match self.original_query_entity(source)? {
             Entity::Wire(wire,_) => RectangleProfile::Wire(wire),
@@ -565,22 +575,16 @@ impl BrepRegistry {
         };
         rectangular_extrusion(&self.body,profile,vector)?.map(|primitive|self.plan_solid_primitive(primitive)).transpose()
     }
-
-    /// 🗄️ Quotes the live index reservation for a completed polygon face.
-    pub fn polygon_face_demand(&self, face: &PolygonFacePublication, copy: usize) -> Result<RetirementDemand, ValueError> {
+    fn polygon_face_demand(&self, face: &PolygonFacePublication, copy: usize) -> Result<RetirementDemand, ValueError> {
         face.check_owner(self)?;
         let key = face.handle();
         Ok(RetirementDemand { capacity_bytes: self.live.next_insert_capacity_byte_demand(key, copy)?, depth: self.live.next_insert_depth_demand(key)?, ..Default::default() })
     }
-
-    /// 💾️ Reserves the live index for an admitted planar face.
-    pub fn reserve_polygon_face(&mut self, face: &PolygonFacePublication, grant: Grant) -> Result<Progress, ValueError> {
+    fn reserve_polygon_face(&mut self, face: &PolygonFacePublication, grant: Grant) -> Result<Progress, ValueError> {
         self.polygon_face_demand(face, grant.maximum_copy_bytes)?;
         self.live.reserve_insert_step(face.handle(), grant).map_err(|(error, progress)| error.with_retained_progress(progress))
     }
-
-    /// 📤️ Transfers the completed face and keeps its referenced boundary live.
-    pub fn publish_polygon_face(&mut self, face: &mut PolygonFacePublication, key: String, grant: Grant) -> Result<Progress, (ValueError, String)> {
+    fn publish_polygon_face(&mut self, face: &mut PolygonFacePublication, key: String, grant: Grant) -> Result<Progress, (ValueError, String)> {
         if !face.topology_ready() || key != face.handle() || self.live.contains_key(&key) { return Err((ValueError::invariant("invalid polygon face publication"), key)); }
         if let Err(error) = face.check_owner(self) { return Err((error, key)); }
         if face.revision != self.shape_mutation_revision { return Err((ValueError::invariant("polygon face source changed before publication"), key)); }
@@ -592,9 +596,7 @@ impl BrepRegistry {
         face.build = Build::ReleaseJournal;
         Ok(receipt)
     }
-
-    /// 📤️ Publishes all certified planar section faces in one live index transaction.
-    pub fn publish_polygon_section(&mut self, section: &mut PolygonSectionSet, keys: &mut [String; SECTION_FACE_LIMIT], grant: Grant) -> Result<Progress, ValueError> {
+    fn publish_polygon_section(&mut self, section: &mut PolygonSectionSet, keys: &mut [String; SECTION_FACE_LIMIT], grant: Grant) -> Result<Progress, ValueError> {
         let count = section.count();
         for (index, key) in keys.iter().enumerate().take(count) {
             let (face, _) = section.face(index);
@@ -622,9 +624,7 @@ impl BrepRegistry {
         self.advance_live_revision();
         Ok(receipt)
     }
-
-    /// 🧹️ Quotes one unpublished native slot or the published cursor's journal release.
-    pub fn polygon_face_close_demand(&self, face: &PolygonFacePublication) -> Result<RetirementDemand, ValueError> {
+    fn polygon_face_close_demand(&self, face: &PolygonFacePublication) -> Result<RetirementDemand, ValueError> {
         if !face.open {
             let boundary = face.boundary.as_ref().ok_or_else(|| ValueError::invariant("polygon face is already retired"))?;
             return self.polygon_wire_close_demand(boundary);
@@ -645,9 +645,7 @@ impl BrepRegistry {
         }
         Ok(RetirementDemand { depth: 1, release_bytes: face.journal.capacity() * size_of::<EntityRef>(), ..Default::default() })
     }
-
-    /// ♻️ Removes unpublished topology or only releases the published rollback journal.
-    pub fn close_polygon_face(&mut self, face: &mut PolygonFacePublication, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError> {
+    fn close_polygon_face(&mut self, face: &mut PolygonFacePublication, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError> {
         if !face.open {
             let boundary = face.boundary.as_mut().ok_or_else(|| ValueError::invariant("polygon face is already retired"))?;
             let step = self.close_polygon_wire(boundary, effect)?;
@@ -677,5 +675,20 @@ impl BrepRegistry {
         drop(take(&mut face.journal));
         face.open = false;
         Ok(if face.boundary.is_some() { Step::Progress(progress) } else { Step::Complete(progress) })
+    }
+}
+
+impl PolygonFaceSteps for BrepRegistry {
+    fn start_polygon_face(&mut self, edges: usize, xy_only: bool, wire_label: Option<PersistentLabel>, boundary: Option<PolygonWirePublication>) -> PolygonFacePublication {
+        let shape = self.body.new_label();
+        self.unpublished_topology += 1;
+        PolygonFacePublication {
+            owner: std::ptr::from_ref(&*self) as usize, revision: self.shape_mutation_revision, wire_label, boundary, mapped: None, opening: None, edges, xy_only,
+            spline_index: None, spline: None, pcurve: None,
+            origin: None, normal: NativeVec3::ZERO, frame: None, shape,
+            handle: primitive_handle(b"Face:", shape.0),
+            journal: Vec::new(), face: None, ring: None, first_use: None, last_use: None,
+            build: Build::Normal(0), open: true,
+        }
     }
 }

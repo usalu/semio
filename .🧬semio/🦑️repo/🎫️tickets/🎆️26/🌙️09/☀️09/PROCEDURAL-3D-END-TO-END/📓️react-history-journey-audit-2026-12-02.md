@@ -1,0 +1,7 @@
+# React Journey History Evidence
+
+`react-journey-probe.mjs` row `4-edit-undo-redo` previously accepted the captured edited document value as its own expected redo value without requiring the requested edit to commit. A different value with internally consistent undo and redo therefore passed the document predicate. The predicate now requires the edit wait to succeed, baseline document and slider to agree, the document edit and redo to equal the requested value, and undo to equal the original value. Existing geometry, digest and pixel checks remain in place.
+
+The language-neutral `🧫️react-history-values.json` includes a self-consistent wrong edit and wrong undo/redo cases. `🧫️react-history-values.test.mjs` executes the actual predicate extracted from the probe. Before the fix Bun reported expected false, received true on the wrong edit; after the fix all four cases passed. A separate Python tuple-based oracle agreed on all four fixture expectations; Node syntax checking passed. This is a focused predicate test, not a browser run.
+
+The other React journey checks each recognized example against its committed mesh oracle, checks the mounted preview, and checks the graph in edit mode; generate controls additionally require a new row and exercise rename/removal. These checks do not independently prove dispatch identity for output-equivalent examples, and snapshots and pixel/mesh captures occur in separate reads. Unknown picker labels have no committed mesh oracle. No live journey was run in this audit.

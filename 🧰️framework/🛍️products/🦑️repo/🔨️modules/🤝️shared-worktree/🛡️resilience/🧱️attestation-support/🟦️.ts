@@ -58,3 +58,23 @@ export function restartJitterMillisecondsV1(originId:string,digest:string,span:n
 
 /** 🚧️ Raised instead of issuing a store call while an earlier store call is still stuck or has not returned within its deadline. */
 export class StoreStalledV1 extends Error{constructor(){super("Store call refused: an earlier store call did not return within its deadline");this.name="StoreStalledV1";}}
+
+/** ⏱️ Runs `work` with a deadline and an abort: a call that has not returned after `milliseconds` (`Infinity`: never) ends the wait with `StoreStalledV1`, an aborted `signal` ends it with the reason of the abort. A blocking call of a hard network mount or of a folder that waits for consent cannot be cancelled, so the call is left behind in its worker thread and its late result or error is dropped; the caller never waits for it.
+ * @see ../../🔁️replica/🟦️.ts `openReplicaV1` bounds every store read of the open with it */
+export async function withinDeadlineV1<T>(work:()=>Promise<T>,milliseconds:number,signal?:AbortSignal):Promise<T>{
+ let timer:ReturnType<typeof setTimeout>|undefined,relay:(()=>void)|undefined;
+ try{
+  signal?.throwIfAborted();
+  return await Promise.race([
+   Promise.resolve().then(work),
+   new Promise<never>((_,fail)=>{
+    if(Number.isFinite(milliseconds))timer=setTimeout(()=>{fail(new StoreStalledV1());},milliseconds);
+    relay=():void=>{fail(signal?.reason);};
+    signal?.addEventListener("abort",relay,{once:true});
+   })
+  ]);
+ }finally{
+  clearTimeout(timer);
+  if(relay!==undefined)signal?.removeEventListener("abort",relay);
+ }
+}

@@ -8,6 +8,9 @@ import{createGraphPhaseClockV1}from"../../⏱️phases/🟨️.mjs";
 import{decodeVerifiedScopeV1}from"../🔭️coverage/🟨️.mjs";
 import{readPinnedGenerationV1}from"../🧷️pin/🟨️.mjs";
 import{createOwnerRecordsWiringV1}from"../🧾️owner-records/🔌️wiring/🟨️.mjs";
+import{renderOwnerRecordMessageV1}from"../🧾️owner-records/🟨️.mjs";
+import{runWholeReadV1}from"../🧾️owner-records/🔁️verifier-loop/🫧️overlay-read/🟨️.mjs";
+import{READ_BUDGET_POLICY_V1,createReadCheckpointV1,preflightImportsV1,renderReadBudgetMessageV1,runBoundedReadV1,serveSmallPlanV1}from"../🧾️owner-records/🛡️bounded-read/🟨️.mjs";
 import{ownerFactDigestsV1}from"../🧾️owner-records/📌️env-pins/🟨️.mjs";
 import{CUSTODY_POLICY_V1}from"../🔐️custody/🟨️.mjs";
 import{closureMissingErrorV1}from"../../🩹️closure-repair/🟨️.mjs";
@@ -597,10 +600,65 @@ async function discoverWithCustodyV1(claim,signal,discover){
  }
 }
 
+/** 🧿️ The fleet exchange of owner records and the registry identity of a host for one generation store: the host makes the exchange of this store root once (none without a remote cache). */
+const fleetOfHostV1=(host,options)=>host.ownerExchange===undefined?{}:{fleet:host.ownerExchange({root:options.root,fs:options.fs??createNodeFilePortV1()}),identity:()=>host.identity()};
+
+/** 🏁️ Answers a whole `fresh` read from the owner records when a sealed generation exists and is behind: one overlay read observes the files of every owner (their facts), the verifier loop derives only the owners whose record does not hold under that pin and publishes each at once, and the answer is then served from the records and the part records of the pinned environment. The read never restarts on an edit that moved other owners, a registry fault re-runs only the owners it names, cancellation keeps every finished owner. Answers `undefined` when the sealed generation cannot be the base (no generation, a structural change, an owner that failed): the custody build then runs as before. The read runs inside the declared budget (`runBoundedReadV1`: memory, time, segments, a progress checkpoint beside the records, caches released between segments); an exhausted budget refuses with `GRAPH_READ_BUDGET` instead of starting the custody build, because every finished owner stays published and the next run continues with the rest; with `host.importProbe` the modules of a farm child are loaded once before the read, so a broken import refuses in seconds. */
+async function wholeReadFromRecordsV1(host,{implementation,load}){
+ const{wiring,read,options}=await recordsSessionV1(host,{implementation,load}),tell=budgetSayV1(host),budget=host.readBudget??{},policy=budget.policy??READ_BUDGET_POLICY_V1;
+ const names=async()=>Object.entries((await load(undefined,{rowsOnly:true,closure:[],policy:"fresh"})).result.current.manifest.owners).filter(([,row])=>row.kind==="project"&&!row.tag).map(([name])=>name).sort(compareCodePointsV1);
+ const checkpoint=createReadCheckpointV1({fs:options.fs??createNodeFilePortV1(),root:join(options.root,"owner-records")});
+ try{
+  const previous=await checkpoint.load();
+  if(previous)tell("resuming",{done:previous.done,total:previous.total,reason:previous.reason});
+  if(host.importProbe)await preflightImportsV1({probe:host.importProbe,signal:host.signal,language:host.language});
+  const out=await runBoundedReadV1({run:({signal})=>runWholeReadV1({read,records:wiring.records,pins:wiring.pins,parts:wiring.parts,names,implementation,by:"graph-"+process.pid,signal,say:ownerSayV1(host),observeSlice:policy.observeSlice}),release:async()=>{await host.releaseCutoff?.();},checkpoint,...budget,signal:host.signal,say:(key,fields)=>key==="overBudget"?undefined:tell(key,fields),implementation});
+  if(out.reason==="budget")throw Object.assign(Error(renderReadBudgetMessageV1("overBudget",{reason:out.stopped,done:out.done,total:out.total,megabytes:out.megabytes,seconds:out.seconds},host.language)),{code:"GRAPH_READ_BUDGET",stopped:out.stopped});
+  if(out.reason!=="complete"||!out.confirmed)return undefined;
+  await wiring.publishTree({signal:host.signal});
+  const answered=await load(undefined,{policy:"current"});
+  return answered.stats?.served==="records"?answered:undefined;
+ }catch(error){
+  host.signal?.throwIfAborted();
+  if(String(error?.code).startsWith("GRAPH_READ_"))throw error;
+  host.say("overlayFailed",{reason:String(error?.message??error).replace(/\s+/gu," ").slice(0,200)});
+  return undefined;
+ }
+}
+
+/** 🧰️ The owner records of one generation store around a private overlay read: the wiring (records, pins, parts, fleet) and `read(names, signal)`, one overlay read of the closure of `names` that follows a registry fault when the host can settle one, seeded from the newest pin. */
+async function recordsSessionV1(host,{implementation,load}){
+ const options=await host.withShared((store,control)=>host.storeOptions(store,control)),wiring=createOwnerRecordsWiringV1({fs:options.fs??createNodeFilePortV1(),root:options.root,implementation,language:host.language,...fleetOfHostV1(host,options)});
+ const readOnce=async(list,signal)=>{const newest=await wiring.pins.newest({signal});return(await load(signal,{rowsOnly:true,closure:list,policy:"fresh",...newest?.head?{seed:newest.head}:{}})).result;},read=host.settleRegistry?(list,signal)=>host.settleRegistry(()=>readOnce(list,signal)):readOnce;
+ return{wiring,read,options};
+}
+
+/** 🗣️ Tells the words of the bounded read on the error stream in the language of the host. */
+const budgetSayV1=host=>(key,fields)=>{process.stderr.write(renderReadBudgetMessageV1(key,fields,host.language)+"\n");};
+
+/** 🔔️ Tells an owner that failed or a read that was cancelled; verified owners stay silent. */
+const ownerSayV1=host=>(key,fields)=>{if(key==="failed"||key==="cancelled")process.stderr.write(renderOwnerRecordMessageV1(key,fields,host.language)+"\n");};
+
+/** ⚡️ Answers a small `fresh` plan beside a whole read from the owner records (`serveSmallPlanV1`): the owners of its closure that hold are kept, the rest derived privately and published, and the answer is served from the records under the policy `current`. Answers `undefined` when the plan is too large, an owner failed or the records cannot answer, `null` when the private read itself failed (told once; the caller does not try the same private read again), and the caller goes on as before. */
+async function smallPlanFromRecordsV1(host,{implementation,load,roots}){
+ try{
+  const{wiring,read}=await recordsSessionV1(host,{implementation,load}),out=await serveSmallPlanV1({read,records:wiring.records,pins:wiring.pins,parts:wiring.parts,roots,implementation,by:"graph-"+process.pid,signal:host.signal,say:ownerSayV1(host)});
+  if(!out.confirmed)return undefined;
+  const answered=await load(undefined,{policy:"current",closure:roots});
+  if(answered.stats?.served!=="records")return undefined;
+  budgetSayV1(host)("fastLane",{owners:out.closure.length,derived:out.published});
+  return answered;
+ }catch(error){
+  host.signal?.throwIfAborted();
+  host.say("overlayFailed",{reason:String(error?.message??error).replace(/\s+/gu," ").slice(0,200)});
+  return null;
+ }
+}
+
 /** 🕰️ Loads the all-workspace graph (a command whose front door offered a yield ticket and that only waits for a peer's build ends instead of waiting: see `../🛌️yield`), the closure of some projects, or the slice of a selected scope (tasks or literal owners) from the newest sealed generation; `lean` answers only project and target names. A shared reader verifies and serves it without ever taking a writer; only a stale or missing generation enters the builder custody, where a holder that finds the work done by a peer serves that generation. Complete derived answers stay within this load and store root; each fresh attempt rechecks their support and compares them to its current rows.
  * `host` binds the repository: `release()` (optional: drops the in-process caches a construction filled, called once the graph is assembled so a process that goes on to run for hours keeps only the graph), `identity()`, `implementationRows()`, `withShared(body)`, `withBuilder(body)`, `storeOptions(store, control)`, `membership(previous, signal)`, `discoverPart(spec, signal)`, `expand(projects, control)`, `expansionLimits`, `readGraph(value)`, `readLean(value)`, `clock(control)`, `say(key, fields)` and the constants `workspaceRoot`, `namedInputs`, `registryDigest`, `signal`.
  */
-export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedOnly=false,selection,slice,lean,pin,externalInputs=[],rowsOnly=false}={}){
+export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedOnly=false,selection,slice,lean,pin,externalInputs=[],rowsOnly=false,seed}={}){
  externalInputs=readGenerationExternalInputsV1(externalInputs);
  await host.preflight?.();
  const requestedAt=graphQueueRequestedAtV1()??Date.now(),identity=await host.identity(),roots=slice?[...new Set(slice.roots)]:closure?[...new Set(closure)]:undefined,rows=pin===undefined?await host.implementationRows():[],implementation=implementationDigestV1(rows),scoped=scopeImplementationRowsV1(rows),limits=host.expansionLimits??{maximumProjects:GENERATION_POLICY_V1.expansionMaximumProjects,maximumBytes:GENERATION_POLICY_V1.expansionMaximumBytes};
@@ -617,7 +675,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   }
   if(!localHead&&!sealedOnly&&!builder&&host.exchange?.ahead&&pin===undefined&&!wholeCurrent&&await host.exchange.ahead({root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,implementation}).catch(()=>false))return{needsBuild:true,pending:{generation:-1,dirty:[],roots:{},structural:true},generation:-1};
   let answers=answersByRoot.get(options.root);if(!answers)answersByRoot.set(options.root,answers=createAnswersV1({root:options.root,fs:options.fs,durable:options.durableAnswers!==false,workspaceRoot:host.workspaceRoot}));
-  const records=createOwnerRecordsWiringV1({fs:options.fs??createNodeFilePortV1(),root:options.root,implementation,language:host.language}),engine=records.wrap(createGenerationStoreV1({...options,answers,workspaceRoot:host.workspaceRoot,onWave:records.onWave,say:(key,fields)=>host.say(key,fields)})),progress=custodyProgressV1(builder,createGenerationProgressV1(host.clock(control)));
+  const records=createOwnerRecordsWiringV1({fs:options.fs??createNodeFilePortV1(),root:options.root,implementation,language:host.language,...fleetOfHostV1(host,options)}),engine=records.wrap(createGenerationStoreV1({...options,answers,workspaceRoot:host.workspaceRoot,onWave:records.onWave,liveParts:records.liveParts,say:(key,fields)=>host.say(key,fields)})),progress=custodyProgressV1(builder,createGenerationProgressV1(host.clock(control)));
    const closeStore={root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,progress:(done,total)=>done%64===0||done===total?progress({phase:"closures",done,total}):undefined},verifyClosure=host.verifyClosure?.bind(host);
    let stagedDelta;
    const prepare=async(expected,missing)=>{
@@ -665,7 +723,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
    const qualify=!quarantined?undefined:async(manifest,signal)=>{
     if(!await verifyClosureRepairCandidateV1({...closeStore,manifest,signal,verifyClosure}))throw Object.assign(Error("The repaired generation still has unavailable closures"),{code:"GENERATION_CLOSURE_REPAIR_UNQUALIFIED"});
    };
-   const base={identity,implementation,ephemeral:overlay,policy:writer?"fresh":policy,published:writer&&host.published?(generation,info)=>host.published(generation,info):undefined,wave:writer&&!overlay&&host.waveDone?info=>host.waveDone(info):undefined,membership:host.membership,compute,prime:writer?host.prime:undefined,signal:host.signal,progress,requestedAt,builder:writer?body=>body(builder===true?undefined:builder):needsBuild,unchanged:writer&&host.planUnchanged?live=>host.planUnchanged(live):undefined,planned:writer&&carried&&host.planUnchanged?{...carried,holds:()=>host.planUnchanged(carried.live)}:undefined,repair:delta&&{generation:delta.generation,parent:delta.parent,owners:delta.owners,receipt:delta.receipt},qualify};
+   const base={identity,implementation,ephemeral:overlay,seed:overlay?seed:undefined,policy:writer?"fresh":policy,published:writer&&host.published?(generation,info)=>host.published(generation,info):undefined,wave:writer&&!overlay&&host.waveDone?info=>host.waveDone(info):undefined,membership:host.membership,compute,prime:writer?host.prime:undefined,signal:host.signal,progress,requestedAt,builder:writer?body=>body(builder===true?undefined:builder):needsBuild,unchanged:writer&&host.planUnchanged?live=>host.planUnchanged(live):undefined,planned:writer&&carried&&host.planUnchanged?{...carried,holds:()=>host.planUnchanged(carried.live)}:undefined,repair:delta&&{generation:delta.generation,parent:delta.parent,owners:delta.owners,receipt:delta.receipt},qualify};
   const closeFn=slice?async(current)=>{const global=await engine.readGlobal(current.manifest);return sliceClosureV1({owners:Object.fromEntries(Object.entries(current.manifest.owners).map(([name,row])=>[name,row.root])),external:Object.keys(global.externalNodes??{}),fragment:name=>engine.readFragment(current.manifest.owners[name]).then(value=>{if(!value)throw Object.assign(Error("Fragment of "+name+" is missing"),{code:"GENERATION_INCOMPLETE"});return sliceViewV1(value);}),selection:slice.selection,roots:slice.roots,providers:slice.providers??[]});}:undefined;
    const started=Date.now();
    let result;
@@ -685,7 +743,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
    if(current.pointer.manifest!==localHead.manifest&&(!result.published||current.manifest.parent!==localHead.manifest))return;
   }
   if(result.needsBuild)return{needsBuild:true,pending:result.pending,planned:result.planned,generation:(await engine.read(host.signal))?.pointer.generation??-1};
-  if(rowsOnly){const sealed=await engine.read(host.signal),manifest=result.current.manifest,index=await engine.readIndex(manifest.factIndex);return{result:{...result,base:sealed?.pointer.generation??-1,facts:index?ownerFactDigestsV1(index,result.names??Object.keys(manifest.owners)):{}}};}
+  if(rowsOnly){const sealed=await engine.read(host.signal),manifest=result.current.manifest,index=await engine.readIndex(manifest.factIndex);return{result:{...result,base:sealed?.pointer.generation??-1,facts:index?ownerFactDigestsV1(index,result.names??Object.keys(manifest.owners),host.neutralText):{}}};}
   const generation=result.current.manifest.generation;
   if(result.ephemeral)host.say("overlay",{generation:result.current.manifest.generation-1,computed:result.computed,seconds:Math.round((Date.now()-started)/1000)});
   else if(result.served==="current"||result.served==="records"){host.say(result.current.manifest.implementation===implementation?"current":"stale",{generation});if(roots===undefined&&sealedAgeSeconds!==undefined)host.say("sealedAge",{generation,owners:Object.keys(result.current.manifest.owners).length,age:generationAgeTextV1(sealedAgeSeconds)});}
@@ -741,7 +799,13 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   }
   if(sealedOnly)throw Object.assign(Error(renderGenerationMessageV1("projectNeverSealed",{project:(closure??[]).join(", ")},host.language)),{code:"GENERATION_NONE_SEALED"});
   const progress=await Promise.resolve(host.wholeReadProgress?.()).catch(()=>undefined);throw Object.assign(Error(renderGenerationMessageV1("neverSealed",{fleet:first.fleetHolds?renderGenerationMessageV1("fleetHolds",{},host.language):"",progress:progress??""},host.language)),{code:"GENERATION_NONE_SEALED"});}
- if(roots!==undefined&&pin===undefined&&!sealedOnly&&policy==="fresh"&&host.withOverlay&&host.wholeBusy&&first.pending?.dirty.length&&first.pending.structural!==true&&await Promise.resolve(host.wholeBusy()).catch(()=>false)){
+ let laneRefused=false;
+ if(roots!==undefined&&pin===undefined&&!sealedOnly&&policy==="fresh"&&host.withOverlay&&host.wholeBusy&&first.generation>=0&&first.pending?.structural!==true&&roots.length<=READ_BUDGET_POLICY_V1.fastLane.maximumRoots&&await Promise.resolve(host.wholeBusy()).catch(()=>false)){
+  const answered=await smallPlanFromRecordsV1(host,{implementation,roots,load:(signal,options)=>loadGenerationGraphV1(signal?{...host,signal}:host,options)});
+  if(answered){await host.release?.();return answered;}
+  laneRefused=answered===null;
+ }
+ if(!laneRefused&&roots!==undefined&&pin===undefined&&!sealedOnly&&policy==="fresh"&&host.withOverlay&&host.wholeBusy&&first.pending?.dirty.length&&first.pending.structural!==true&&await Promise.resolve(host.wholeBusy()).catch(()=>false)){
   try{
    const overlaid=await host.withOverlay((store,control)=>attempt(true,store,control,undefined,undefined,undefined,true));
    if(!overlaid.needsBuild){await host.release?.();return{graph:overlaid.graph,stats:overlaid.stats};}
@@ -749,6 +813,10 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
    host.signal?.throwIfAborted();
    host.say("overlayFailed",{reason:String(error?.message??error).replace(/\s+/gu," ").slice(0,200)});
   }
+ }
+ if(roots===undefined&&pin===undefined&&!sealedOnly&&policy==="fresh"&&host.withOverlay&&first.generation>=0&&first.pending?.structural!==true){
+  const answered=await wholeReadFromRecordsV1(host,{implementation,load:(signal,options)=>loadGenerationGraphV1(signal?{...host,signal}:host,options)});
+  if(answered){await host.release?.();return answered;}
  }
  carried=first.planned;
  const request=first.pending?.dirty.length?{generation:first.pending.generation,dirty:first.pending.dirty,roots:first.pending.roots,structural:first.pending.structural,implementation}:undefined;
@@ -863,5 +931,5 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
 
 /** 📊️ What one load verified and reinferred: the stale facts, the closures asked, the owners recomputed and the owners an unchanged answer cut off, and the milliseconds the verification and refresh took. */
 export function generationLoadStatsV1(result,verifiedMilliseconds){
- return Object.freeze({staleFacts:result.plan?.stale??0,closuresVerified:result.plan?.cutoff?.questions??0,ownersReinferred:result.computed??0,ownersCutOff:result.plan?.cutoff?.held??0,doubtfulFacts:result.plan?.doubtful??0,verifiedMilliseconds});
+ return Object.freeze({staleFacts:result.plan?.stale??0,closuresVerified:result.plan?.cutoff?.questions??0,served:result.served,ownersReinferred:result.computed??0,ownersCutOff:result.plan?.cutoff?.held??0,doubtfulFacts:result.plan?.doubtful??0,verifiedMilliseconds});
 }

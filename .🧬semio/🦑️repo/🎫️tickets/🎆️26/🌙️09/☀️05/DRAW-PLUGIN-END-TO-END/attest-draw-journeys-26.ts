@@ -1,13 +1,14 @@
 /** 🧾️ Pins the published component and actual served cores around both registered Draw journeys. */
 import { createHash } from "node:crypto";
+import { verifyDrawHead } from "./draw-browser-head-verify.ts";
 import { createReadStream } from "node:fs";
 import { rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 const [run, pinned, origin = "http://127.0.0.1:6064/", mode = "run", expectedEmitter] = Bun.argv.slice(2);
-if (!run || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(run) || !/^[0-9a-f]{64}$/.test(pinned ?? "") || !["run", "viewer", "check-only"].includes(mode)) throw Error("Expected run-id, exact lowercase component SHA-256, optional origin and run|viewer|check-only");
+if (!run || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(run) || !/^[0-9a-f]{64}$/.test(pinned ?? "") || !["run", "editor", "viewer", "check-only"].includes(mode)) throw Error("Expected run-id, exact lowercase component SHA-256, optional origin and run|editor|viewer|check-only");
 const base = new URL(origin); if (!/^https?:$/.test(base.protocol) || base.pathname !== "/" || base.search || base.hash) throw Error("Expected a root HTTP(S) origin");
-const root = process.cwd(), ticket = resolve(import.meta.dir), generated = join(ticket, "🗑️generated"), modules = join(root, ".cache/b/p/m/browser/prototype/modules/🖍️draw"), models = join(root, ".cache/b/p/m/browser/prototype/components");
+const root = process.cwd(), ticket = resolve(import.meta.dir), generated = join(ticket, "🗑️generated"), modules = join(root, ".cache/b/p/m/browser/prototype/modules/🖍️draw"), models = join(root, ".cache/b/p/m/browser/prototype/component-models");
 if (mode === "viewer" && join(generated, `viewer-${run}-en/report.json`).length > 256) throw Error("Viewer output path exceeds 256 characters");
 const output = join(generated, `attestation-${run}.json`), proof: { version: number; pinned: string; origin: string; status: string; checkpoints: unknown[]; journeys: unknown[]; error?: string } = { version: 1, pinned, origin, status: "running", checkpoints: [], journeys: [] };
 const save = async () => { const temporary = `${output}.${process.pid}.tmp`; await writeFile(temporary, JSON.stringify(proof, null, 2) + "\n"); await rename(temporary, output); };
@@ -27,7 +28,7 @@ async function findModel() {
   const receipt = await Bun.file(join(modules, "🧾️receipt.json")).json();
   if (receipt.wasmSha256 !== pinned) throw Error(`Published browser receipt does not match pinned component ${pinned}`);
   const matches: string[] = [];
-  for await (const entry of new Bun.Glob("*/🧾️receipt.json").scan({ cwd: models, type: "file" })) {
+  for await (const entry of new Bun.Glob("*/*/🧾️receipt.json").scan({ cwd: models, type: "file" })) {
     const path = join(models, entry), candidate = await Bun.file(path).json();
     if (candidate.wasmSha256 === pinned && candidate.semanticDescriptorSha256 === receipt.semanticDescriptorSha256) matches.push(resolve(path, ".."));
   }
@@ -40,7 +41,9 @@ async function verifyModel(model: string) {
   if (row.sha !== pinned || await fileHash(join(model, "📦️component.wasm")) !== pinned) throw Error("Component bytes changed from pinned SHA-256");
   return row;
 }
+let initialHead: Awaited<ReturnType<typeof verifyDrawHead>>;
 async function checkpoint(name: string, model: string, baseline?: string) {
+  const head = await verifyDrawHead(pinned); if (head.model !== model || head.generation !== initialHead.generation) throw Error("active Draw model head changed");
   const verified = await verifyModel(model);
   const url = new URL(["🔌️plugin-modules", "🖍️draw", "🧾️receipt.json"].map(encodeURIComponent).join("/"), base);
   const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
@@ -51,17 +54,21 @@ async function checkpoint(name: string, model: string, baseline?: string) {
   const cores = lines.trim().split("\n").filter(Boolean).map(line => { const match = /^(\S+\.wasm) (\d+) ([0-9a-f]{64})$/.exec(line); if (!match) throw Error(`Unexpected core verifier output: ${line}`); return { name: match[1], bytes: Number(match[2]), sha256: match[3], url: new URL(["🔌️plugin-modules", "🖍️draw", match[1]!].map(encodeURIComponent).join("/"), base).toString() }; });
   if (cores.length !== 3 || new Set(cores.map(row => row.name)).size !== 3) throw Error(`Expected exactly three independently verified served cores, got ${cores.length}`);
   const identity = JSON.stringify(cores); if (baseline !== undefined && identity !== baseline) throw Error("Served core identities changed between checkpoints");
-  proof.checkpoints.push({ name, at: new Date().toISOString(), componentSha256: pinned, semanticSha256: verified.semantic, receiptUrl: url.toString(), cores }); await save(); return identity;
+  proof.checkpoints.push({ name, at: new Date().toISOString(), head, componentSha256: pinned, semanticSha256: verified.semantic, receiptUrl: url.toString(), cores }); await save(); return identity;
 }
 try {
   await save();
-  const model = await findModel();
+  initialHead = await verifyDrawHead(pinned);
+  const model = await findModel(); if (model !== initialHead.model) throw Error("pinned model is not active Draw head");
   const initial = await verifyModel(model);
-  proof.checkpoints.push({ name: "before-activation", at: new Date().toISOString(), model, componentSha256: pinned, semanticSha256: initial.semantic, ...(initial.emitter ? { emitter: initial.emitter } : {}) }); await save();
+  proof.checkpoints.push({ name: "before-activation", at: new Date().toISOString(), head: initialHead, model, componentSha256: pinned, semanticSha256: initial.semantic, ...(initial.emitter ? { emitter: initial.emitter } : {}) }); await save();
   if (mode === "check-only") { proof.status = "verified-publication"; await save(); process.exit(0); }
   if (mode === "run") for (const [stage, target, args] of [["support", plugin, ["support"]], ["prepare", dev, ["prepare", "draw", "react", "prototype"]], ["activate", dev, ["activate", "draw", "react", "prototype"]]] as const) await runRepo([...tool, launcher, generated, `${stage}-${run}`, target, ...args]);
   let baseline: string | undefined;
-  for (const locale of ["en", "de"]) {
+  const failedLocales: string[] = [];
+  const locales = (process.env.DRAW_ATTEST_LOCALES ?? "en,de").split(",");
+  if (locales.some(locale => locale !== "en" && locale !== "de")) throw Error("Expected English or German Draw attestation locales");
+  for (const locale of locales) {
     baseline = await checkpoint(`${locale}-before`, model, baseline);
     const started = new Date().toISOString();
     const journey = join(generated, `${mode === "viewer" ? "viewer" : "journey"}-${run}-${locale}`);
@@ -72,10 +79,19 @@ try {
       const observed = await Bun.file(join(journey, "report.json")).json();
       if (observed.result !== "passed" || observed.componentSha256 !== pinned || observed.locale !== locale) throw Error("Viewer runtime proof disagrees with the attestation");
     } else {
-      await runRepo([...tool, launcher, generated, `browser-${locale}-${run}`, draw, "browser-acceptance", "--serve", origin, "--locale", locale, "--output", journey]);
+      try {
+        await runRepo([...tool, launcher, generated, `browser-${locale}-${run}`, draw, "browser-acceptance", "--serve", origin, "--locale", locale, "--output", journey]);
+      } catch (error) {
+        if (mode !== "editor") throw error;
+        failedLocales.push(locale);
+        proof.journeys.push({ locale, started, completed: new Date().toISOString(), result: "failed", output: journey, error: String(error) }); await save();
+        await checkpoint(`${locale}-after`, model, baseline);
+        continue;
+      }
     }
     proof.journeys.push({ locale, started, completed: new Date().toISOString(), result: "passed", output: journey }); await save();
     await checkpoint(`${locale}-after`, model, baseline);
   }
+  if (failedLocales.length) throw Error(`Draw Editor failed for ${failedLocales.join(", ")}`);
   proof.status = "passed"; await save();
 } catch (error) { proof.status = "failed"; proof.error = String(error); await save(); throw error; }

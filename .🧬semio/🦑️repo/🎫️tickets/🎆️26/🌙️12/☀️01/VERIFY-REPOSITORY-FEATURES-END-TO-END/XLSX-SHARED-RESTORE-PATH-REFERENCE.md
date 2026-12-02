@@ -1,0 +1,5 @@
+# XLSX Shared Restore Follower Paths
+
+The neutral cases cover inserting an anchor into an existing row or a new row, physical paths across intervening XML text, comments and foreign elements, unaffected earlier and outside paths, and an implicit successor whose `r` is removed by the anchor and restored exactly with its follower. The jsdom/fflate reference passed both cases, checking the original and final paths and whole serialized XML equality between sequential restoration and an original-path batch.
+
+A lightweight harness extracts the live `follower_after_anchor` function and compares it with the eight independently observed XML paths, plus tests for SetCell, malformed inverse paths, unsupported mutations and overflow. The extracted Rust function passed both tests against all eight XML-derived path vectors and the supplemental SetCell, invalid-path, unsupported-mutation, ancestor-path and overflow checks. The XML reference uses synthetic worksheets and checks normalized DOM serialization; it does not exercise the full shared restore planner or Excel interoperability.

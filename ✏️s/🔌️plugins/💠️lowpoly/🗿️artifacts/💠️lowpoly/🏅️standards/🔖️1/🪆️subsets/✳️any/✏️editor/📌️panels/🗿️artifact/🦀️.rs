@@ -41,7 +41,7 @@ pub const LOWPOLY_PLAY_BODY_ARTIFACT: &str = "lowpoly.play.artifact";
 pub fn definition() -> PanelTabDefinition {
     PanelTabDefinition {
         kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()),
-        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"),
+        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Dokument"),
         group: PanelGroup::Workbench,
         body_key: Some(LOWPOLY_PLAY_BODY_ARTIFACT.into()),
         children: Vec::new(),

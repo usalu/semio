@@ -10,7 +10,8 @@ use semio_hub_inference_runtime_contract::{GisMapApprovalCheckpointPublisherV1, 
 use semio_hub_runtime::startup::HubArtifactAuthority;
 use semio_hub_directory_dispatch::HubDirectories;
 use semio_hub_lag_rebootstrap::{RebootstrapProgress, RebootstrapTransferControl};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
+use semio_hub_artifact_authority::CanonicalArtifactAuthority;
 use protocol::ServerFrame;
 use semio_framework_hash::Sha256;
 use semio_framework_async_slots::ShardedMap;

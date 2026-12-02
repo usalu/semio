@@ -190,17 +190,34 @@
     ],
     "rig": {
       "kind": "mechanical",
-      "root": "bowl",
+      "root": "axle-pivot",
       "bones": [
         {
-          "id": "bowl",
+          "id": "axle-pivot",
           "parent": null,
+          "title": {
+            "en": "Tilt about the rear wheel axle",
+            "de": "Kippen um die hintere Radachse"
+          },
+          "x": -0.14278,
+          "y": 0.076,
+          "angleDeg": 0,
+          "lengthM": 0,
+          "joint": {
+            "type": "revolute",
+            "minDeg": 0,
+            "maxDeg": 20
+          }
+        },
+        {
+          "id": "bowl",
+          "parent": "axle-pivot",
           "title": {
             "en": "Bowl with tripod legs and ash catcher",
             "de": "Kessel mit Dreibein und Aschefänger"
           },
-          "x": 0,
-          "y": 0,
+          "x": 0.14278,
+          "y": -0.076,
           "angleDeg": 0,
           "lengthM": 0.74,
           "joint": {
@@ -12072,12 +12089,10 @@
         "bones": {
           "wheels": {
             "angleDeg": -20
+          },
+          "axle-pivot": {
+            "angleDeg": 20
           }
-        },
-        "root": {
-          "x": 0.01738,
-          "y": 0.05342,
-          "angleDeg": 20
         },
         "ground": "authored",
         "contacts": [
@@ -12396,17 +12411,43 @@
           {
             "t": 0,
             "pose": "cold-closed",
-            "ease": "smooth"
+            "ease": "in"
+          },
+          {
+            "t": 1.0,
+            "pose": "cold-closed",
+            "ease": "out",
+            "bones": {
+              "axle-pivot": {
+                "angleDeg": 10.0
+              },
+              "wheels": {
+                "angleDeg": -10.0
+              }
+            }
           },
           {
             "t": 2,
             "pose": "wheeled-tilted",
-            "ease": "smooth"
+            "ease": "step"
           },
           {
             "t": 4,
             "pose": "wheeled-tilted",
-            "ease": "smooth"
+            "ease": "in"
+          },
+          {
+            "t": 5.0,
+            "pose": "wheeled-tilted",
+            "ease": "out",
+            "bones": {
+              "axle-pivot": {
+                "angleDeg": 10.0
+              },
+              "wheels": {
+                "angleDeg": -10.0
+              }
+            }
           },
           {
             "t": 6,

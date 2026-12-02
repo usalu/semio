@@ -507,9 +507,9 @@ impl Generation2dPlayApp {
         let labels = semio_plugin::resolve_labels::<Generation2dLabels>(view_state);
         let (selected_nodes, selected_edges) = marks.graph_selection_domains(&doc.snapshot.host_snapshot);
         let (nodes, edges) = selection_domains_from_surface(request.surface.as_ref(), &selected_nodes, &selected_edges);
-        let mut menu = Menu::of(registry, view_state).action("addWidget").action("reorganize").action("generate");
+        let mut menu = Menu::of(registry, view_state).action("addWidget").command("reorganize").action("generate");
         menu = menu.group("mode", |m| m.action("setShowMode"));
-        menu = menu.group("create", |m| m.action("addGeneration"));
+        menu = menu.group("create", |m| m.command("addGeneration"));
         menu = menu.group("methods", |m| m.action("selectGeneration"));
         menu.item(node_graph_delete_selection_spec(labels.delete_selection.as_str(), view_state, &nodes, &edges, NodeGraphDeleteDispatch::ViaNodeGraphEdit)).build()
     }

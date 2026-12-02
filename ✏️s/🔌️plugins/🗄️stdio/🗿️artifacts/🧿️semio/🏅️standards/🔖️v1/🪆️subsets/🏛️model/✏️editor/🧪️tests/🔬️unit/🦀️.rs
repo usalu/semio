@@ -19,4 +19,4 @@ async fn editor_and_viewer_share_one_dialect() {
     semio_plugin::artifact_app_laws::assert_editor_and_viewer_share_dialect::<SemioModelEditor, crate::viewer::SemioModelViewer>().await;
 }
 
-semio_plugin::history_edit_acceptance_law!("stdio/SemioModelEditor", SemioModelEditor, || semio_plugin::App { definition: create_semio_model_editor(), examples: Vec::new() }, "../..");
+semio_plugin::history_edit_acceptance_law!("stdio/SemioModelEditor", SemioModelEditor, || semio_plugin::App { definition: create_semio_model_editor(), examples: Vec::new() }, fixtures_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|root| root.join("🧪️tests/🧫️fixtures/🏛️mutate-semio-model").is_dir()).expect("Model fixture root").to_path_buf());

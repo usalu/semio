@@ -19,3 +19,6 @@ path = "../../🦀️.rs"
 semio-s-plugin-norm-compliance = { workspace = true, features = ["compliance-testing"] }
 semio-s-artifact-norm-en1991-checks = { workspace = true }
 semio-s-artifact-norm-en1991-inferences-rail-silo = { workspace = true }
+
+[dev-dependencies]
+semio-framework-async-macros = { workspace = true }

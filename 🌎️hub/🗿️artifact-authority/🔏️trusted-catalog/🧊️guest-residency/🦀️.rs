@@ -6,8 +6,7 @@ use super::*;
 /// (encode a snapshot, print a history log, reduce an op batch), so a call that needs more than this
 /// is refused rather than allowed to hold a request thread. The fuel figure is the same order the
 /// build-time `describe()` cap sits at, measured on a real debug-built component.
-pub const GUEST_CODEC_BUDGET: semio_framework::kernel::Budget =
-    semio_framework::kernel::Budget { fuel: 4_000_000_000, deadline_ms: 30_000, max_effects: 0, max_patch_bytes: 0, max_frames: 0 };
+pub const GUEST_CODEC_BUDGET: semio_framework::kernel::Budget = semio_plugin_host::GUEST_CODEC_BUDGET;
 
 /// 🧊️ Compiled values held within an operator-configured memory budget (`TrustedCatalogGuestResidencyV1`):
 /// every value is charged its source's byte length, and every operation ([`OperationContext`]) that uses a

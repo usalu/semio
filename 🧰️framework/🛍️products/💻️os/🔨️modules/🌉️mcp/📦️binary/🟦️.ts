@@ -49,10 +49,8 @@ export function resolveMcpBinaryPath(repoRoot: string, env: NodeJS.ProcessEnv = 
 }
 
 /** 🎯 The neutral target that stages the debug `semio-os-mcp` every `.mcp.json` / `dev mcp` route reads. */
-/** 🌱️ The authored interactive MCP compiler intent, independent of shell configuration. */
-export const MCP_STDIO_BUILD_MODE_V1 = "prototype" as const;
-
-export const MCP_BINARY_TARGET = "@semio-tech/framework-os-mcp-rs:build";
+export { MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1 } from "./🎯️staging/🟦️.ts";
+import { MCP_BINARY_TARGET } from "./🎯️staging/🟦️.ts";
 
 /** 🧾️ The sources record the build stages beside the binary (`buildCargoArtifacts`' `sourcesRecord`):
  * every file Cargo compiled it from and when that build started. */
@@ -68,11 +66,10 @@ export type McpBinaryStaging = Readonly<{ stage: (progress: (line: string) => vo
 
 const mcpStagingEnvironment = (environment: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => ({ ...environment, CARGO_INCREMENTAL: environment.CARGO_INCREMENTAL ?? "0", [CARGO_BUILD_OWNER_PID_ENV]: String(process.pid) });
 
-/** 🏗️ Non-blocking staging: the neutral build target runs as a child while the caller keeps serving; resolves with its exit status, `-1` when it cannot start. */
-export function stageMcpBinaryAsync(repoRoot: string, progress: (line: string) => void, signal?: AbortSignal, target: string = MCP_BINARY_TARGET, environment: NodeJS.ProcessEnv = process.env): Promise<number> {
+/** 🚀️ Runs one `repo` command as a fresh child of the launcher, so it loads the current implementation instead of the one this long-lived process loaded: its output lines are the progress, `signal` stops it, and it resolves with its exit status, `-1` when it cannot start. */
+export function runMcpRepoChildV1(repoRoot: string, args: readonly string[], progress: (line: string) => void, signal?: AbortSignal, environment: NodeJS.ProcessEnv = process.env): Promise<number> {
   return new Promise((resolveStatus) => {
-    progress(`[semio-os-mcp] staging via repo run ${target}`);
-    const child = startToolV1("repo", ["run", target, "--output=stream"], { cwd: repoRoot, shell: false, env: mcpStagingEnvironment(environment), stdio: ["ignore", "pipe", "pipe"], signal });
+    const child = startToolV1("repo", args, { cwd: repoRoot, shell: false, env: mcpStagingEnvironment(environment), stdio: ["ignore", "pipe", "pipe"], signal });
     for (const stream of [child.stdout, child.stderr]) createInterface({ input: stream }).on("line", (line) => void (line.trim() && progress(line)));
     child.on("error", (error) => {
       progress(`[semio-os-mcp] ${error.message}`);
@@ -80,6 +77,12 @@ export function stageMcpBinaryAsync(repoRoot: string, progress: (line: string) =
     });
     child.on("close", (code) => resolveStatus(code ?? -1));
   });
+}
+
+/** 🏗️ Non-blocking staging: the neutral build target runs as a child while the caller keeps serving; resolves with its exit status, `-1` when it cannot start. */
+export function stageMcpBinaryAsync(repoRoot: string, progress: (line: string) => void, signal?: AbortSignal, target: string = MCP_BINARY_TARGET, environment: NodeJS.ProcessEnv = process.env): Promise<number> {
+  progress(`[semio-os-mcp] staging via repo run ${target}`);
+  return runMcpRepoChildV1(repoRoot, ["run", target, "--output=stream"], progress, signal, environment);
 }
 
 const nativeMcpBinaryStagingFor = (repoRoot: string): McpBinaryStaging => ({

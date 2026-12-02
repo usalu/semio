@@ -1,0 +1,324 @@
+{
+ "version": 1,
+ "files": {
+  "bin-crate/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"a\"\n\n[[bin]]\nname = \"a\"\npath = \"../../🦀️.rs\"\n",
+  "tool-crate/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"b\"\n\n[package.metadata.semio]\nrole = \"tool\"\n",
+  "lib-crate/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"c\"\n\n[package.metadata.semio]\nrole = \"framework\"\n"
+ },
+ "cases": [
+  {
+   "name": "a library print macro is a probe",
+   "path": "lib/🦀️.rs",
+   "text": "pub fn f(){\n    eprintln!(\"x\");\n}\n",
+   "expected": [
+    [
+     2,
+     "macro",
+     "eprintln"
+    ]
+   ]
+  },
+  {
+   "name": "every print macro and dbg are probes, a path prefix does not hide them",
+   "path": "lib/🦀️.rs",
+   "text": "fn f(){std::println!(\"a\");print!(\"b\");eprint!(\"c\");let _=dbg!(1);}\n",
+   "expected": [
+    [
+     1,
+     "macro",
+     "println"
+    ],
+    [
+     1,
+     "macro",
+     "print"
+    ],
+    [
+     1,
+     "macro",
+     "eprint"
+    ],
+    [
+     1,
+     "macro",
+     "dbg"
+    ]
+   ]
+  },
+  {
+   "name": "macro names in comments and strings are no probes",
+   "path": "lib/🦀️.rs",
+   "text": "// eprintln!(\"a\")\n/* println!(\"b\") /* dbg!(c) */ print!(\"d\") */\nconst A:&str=\"eprintln!(x)\";\nconst B:&str=r#\"println!(\"y\")\"#;\n",
+   "expected": []
+  },
+  {
+   "name": "a character literal quote and a lifetime do not hide the next macro",
+   "path": "lib/🦀️.rs",
+   "text": "fn f<'a>(x:&'a str){let c='\"';eprintln!(\"{}\",x);}\n",
+   "expected": [
+    [
+     1,
+     "macro",
+     "eprintln"
+    ]
+   ]
+  },
+  {
+   "name": "an identifier or method named print is no macro",
+   "path": "lib/🦀️.rs",
+   "text": "fn print(x:u8){x.print();let a=1;if a!=2{}}\n",
+   "expected": []
+  },
+  {
+   "name": "a marker is found in code, strings and comments, with its line",
+   "path": "lib/🦀️.rs",
+   "text": "// [DEBUG] why\nfn f(){\n    let s=\"CLOSEDIAG a\";\n}\n",
+   "expected": [
+    [
+     1,
+     "marker",
+     "[DEBUG]"
+    ],
+    [
+     3,
+     "marker",
+     "CLOSEDIAG"
+    ]
+   ]
+  },
+  {
+   "name": "a wasm-only trace print is both a macro and a marker",
+   "path": "lib/🦀️.rs",
+   "text": "#[cfg(target_arch = \"wasm32\")] eprintln!(\"[TRACE-SEL] ok={}\", 1);\n",
+   "expected": [
+    [
+     1,
+     "macro",
+     "eprintln"
+    ],
+    [
+     1,
+     "marker",
+     "TRACE-"
+    ]
+   ]
+  },
+  {
+   "name": "a marker needs a boundary before a letter marker, a trailing marker does not",
+   "path": "lib/🦀️.rs",
+   "text": "let a=\"CONTRACE-X XTEMPDIAG TEMPDIAG VPHASE1 TRACE-\";\n",
+   "expected": [
+    [
+     1,
+     "marker",
+     "TEMPDIAG"
+    ],
+    [
+     1,
+     "marker",
+     "VPHASE"
+    ],
+    [
+     1,
+     "marker",
+     "TRACE-"
+    ]
+   ]
+  },
+  {
+   "name": "a binary folder may print but never dbg",
+   "path": "app/bin/🦀️.rs",
+   "text": "fn x(){println!(\"a\");dbg!(1);}\n",
+   "expected": [
+    [
+     1,
+     "macro",
+     "dbg"
+    ]
+   ]
+  },
+  {
+   "name": "a file with main, a build script, examples and benches may print",
+   "path": "app/🦀️.rs",
+   "text": "fn main(){println!(\"a\");}\n",
+   "expected": []
+  },
+  {
+   "name": "a build script may print",
+   "path": "app/build.rs",
+   "text": "fn x(){println!(\"cargo:rerun\");}\n",
+   "expected": []
+  },
+  {
+   "name": "a leaf test file may print, its support folder may not",
+   "path": "app/🧪️tests/🦀️.rs",
+   "text": "fn x(){eprintln!(\"a\");}\n",
+   "expected": []
+  },
+  {
+   "name": "test support may not print",
+   "path": "app/🧪️tests/🧰️support/🦀️.rs",
+   "text": "fn x(){eprintln!(\"a\");}\n",
+   "expected": [
+    [
+     1,
+     "macro",
+     "eprintln"
+    ]
+   ]
+  },
+  {
+   "name": "a marker is a probe in a test file too",
+   "path": "app/🧪️tests/🦀️.rs",
+   "text": "fn x(){eprintln!(\"[DEBUG] a\");}\n",
+   "expected": [
+    [
+     1,
+     "marker",
+     "[DEBUG]"
+    ]
+   ]
+  },
+  {
+   "name": "a script has markers and a debugger statement, console output alone is fine",
+   "path": "lib/🟦️.ts",
+   "text": "console.log(\"hello\");\nconsole.log(\"CLOSEDIAG x\");\n  debugger;\n// debugger\nconst debugging=1;\ndebugger\n",
+   "expected": [
+    [
+     2,
+     "marker",
+     "CLOSEDIAG"
+    ],
+    [
+     3,
+     "statement",
+     "debugger"
+    ],
+    [
+     6,
+     "statement",
+     "debugger"
+    ]
+   ]
+  },
+  {
+   "name": "a ticket folder, a generated folder and a node_modules folder are skipped",
+   "path": ".🧬semio/t/🟦️.ts",
+   "text": "console.log(\"VPHASE\");\n",
+   "expected": []
+  },
+  {
+   "name": "a generated folder is skipped",
+   "path": "lib/🗑️generated/🟦️.ts",
+   "text": "console.log(\"VPHASE\");\n",
+   "expected": []
+  },
+  {
+   "name": "other file kinds are not scanned",
+   "path": "lib/🔣️.json",
+   "text": "{\"a\":\"TEMPDIAG\"}\n",
+   "expected": []
+  },
+  {
+   "name": "the guard's own folder is exempt",
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/🟦️.ts",
+   "text": "const m=\"[DEBUG]\";\n",
+   "expected": []
+  },
+  {
+   "name": "line numbers survive block comments and multi-line strings",
+   "path": "lib/🦀️.rs",
+   "text": "/* a\nb */\nconst S:&str=\"x\ny\";\nfn f(){\n eprintln!(\n \"z\");}\n",
+   "expected": [
+    [
+     6,
+     "macro",
+     "eprintln"
+    ]
+   ]
+  },
+  {
+   "name": "a file of a crate with a bin target may print",
+   "path": "bin-crate/sub/🦀️.rs",
+   "text": "fn x(){println!(\"a\");}\n",
+   "expected": []
+  },
+  {
+   "name": "a file of a tool crate may print",
+   "path": "tool-crate/🦀️.rs",
+   "text": "fn x(){println!(\"a\");}\n",
+   "expected": []
+  },
+  {
+   "name": "a file of a library crate may not",
+   "path": "lib-crate/sub/deep/🦀️.rs",
+   "text": "fn x(){println!(\"a\");}\n",
+   "expected": [
+    [
+     1,
+     "macro",
+     "println"
+    ]
+   ]
+  },
+  {
+   "name": "a print inside a cfg(test) module or a test function is test code, outside it is not",
+   "path": "lib/🦀️.rs",
+   "text": "fn a(){eprintln!(\"a\");}\n#[cfg(test)]\nmod tests{\n use super::*;\n #[test]\n fn t(){println!(\"b\");}\n}\n#[test]\nfn u(){print!(\"c\");}\nfn z(){println!(\"d\");}\n",
+   "expected": [
+    [
+     1,
+     "macro",
+     "eprintln"
+    ],
+    [
+     10,
+     "macro",
+     "println"
+    ]
+   ]
+  },
+  {
+   "name": "a statement after cfg(test) is test code, the next one is not",
+   "path": "lib/🦀️.rs",
+   "text": "fn a(){\n#[cfg(test)]\neprintln!(\"a\");\neprintln!(\"b\");\n}\n",
+   "expected": [
+    [
+     4,
+     "macro",
+     "eprintln"
+    ]
+   ]
+  },
+  {
+   "name": "dbg stays a probe in test code",
+   "path": "lib/🦀️.rs",
+   "text": "#[cfg(test)]\nmod t{fn a(){dbg!(1);}}\n",
+   "expected": [
+    [
+     2,
+     "macro",
+     "dbg"
+    ]
+   ]
+  },
+  {
+   "name": "a print behind the typed diagnostics gate is the channel itself",
+   "path": "lib/🦀️.rs",
+   "text": "fn a(){\n if semio_framework_trace::runtime_diagnostics_enabled(){\n  eprintln!(\"a\");\n }\n}\nfn b(){\n let x=1;\n let y=2;\n let z=3;\n let w=4;\n eprintln!(\"b\");\n}\n",
+   "expected": [
+    [
+     11,
+     "macro",
+     "eprintln"
+    ]
+   ]
+  },
+  {
+   "name": "a documentation example folder may print",
+   "path": "lib/📚️examples/🦀️.rs",
+   "text": "fn a(){println!(\"a\");}\n",
+   "expected": []
+  }
+ ]
+}

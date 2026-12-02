@@ -4825,37 +4825,77 @@
      {
       "t": 0,
       "pose": "in-use",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 0.75,
+      "pose": "in-use",
+      "ease": "out",
+      "bones": {
+       "flap-l": {
+        "angleDeg": -45
+       }
+      }
      },
      {
       "t": 1.5,
       "pose": "flap-open",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 3,
       "pose": "flap-open",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 3.75,
+      "pose": "flap-open",
+      "ease": "out",
+      "bones": {
+       "flap-l": {
+        "angleDeg": -45
+       }
+      }
      },
      {
       "t": 4.5,
       "pose": "in-use",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 5,
+      "pose": "in-use",
+      "ease": "out",
+      "bones": {
+       "drawer": {
+        "dx": 0.15
+       }
+      }
      },
      {
       "t": 5.5,
       "pose": "drawer-out",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 7,
       "pose": "drawer-out",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 7.5,
+      "pose": "drawer-out",
+      "ease": "out",
+      "bones": {
+       "drawer": {
+        "dx": 0.15
+       }
+      }
      },
      {
       "t": 8,
       "pose": "in-use",
-      "ease": "smooth"
+      "ease": "step"
      }
     ],
     "contacts": [

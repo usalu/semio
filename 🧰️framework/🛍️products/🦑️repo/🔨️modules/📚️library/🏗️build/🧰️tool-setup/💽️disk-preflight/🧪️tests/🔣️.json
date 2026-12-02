@@ -1,0 +1,24 @@
+{
+  "needs": [
+    {"tool": "bun", "peak": 256, "needed": 2304},
+    {"tool": "rust", "peak": 4096, "needed": 6144},
+    {"tool": "chromium", "peak": 2048, "needed": 4096},
+    {"tool": "tectonic", "peak": 2048, "needed": 4096},
+    {"tool": "unlisted-tool", "peak": 1024, "needed": 3072}
+  ],
+  "checks": [
+    {"tool": "bun", "availableMegabytes": 2303, "short": true},
+    {"tool": "bun", "availableMegabytes": 2304, "short": false},
+    {"tool": "rust", "availableMegabytes": 6143, "short": true},
+    {"tool": "rust", "availableMegabytes": 6144, "short": false},
+    {"tool": "chromium", "availableMegabytes": 0, "short": true},
+    {"tool": "unlisted-tool", "availableMegabytes": 3072, "short": false}
+  ],
+  "areas": [
+    {"name": ".prepare-abc", "ageSeconds": 3599, "removed": false},
+    {"name": ".prepare-abc", "ageSeconds": 3600, "removed": true},
+    {"name": ".prepare-zzz", "ageSeconds": 86400, "removed": true},
+    {"name": "native", "ageSeconds": 86400, "removed": false},
+    {"name": ".prepared", "ageSeconds": 86400, "removed": false}
+  ]
+}

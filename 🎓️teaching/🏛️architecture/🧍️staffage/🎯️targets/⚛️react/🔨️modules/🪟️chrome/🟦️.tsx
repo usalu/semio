@@ -396,14 +396,16 @@ export function PageFrame(props: { readonly title: ReactNode; readonly lede?: Re
   const heading = useId();
   const header = (
     <>
-      <header data-shared-border-cell="" className="flex flex-col gap-single p-double sm:p-4">
-        {props.eyebrow === undefined ? null : <p className="m-0 font-mono text-[0.65rem] uppercase tracking-widest text-muted-foreground">{props.eyebrow}</p>}
-        <h1 id={heading} tabIndex={-1} className="m-0 font-serif text-3xl leading-tight text-foreground outline-none sm:text-4xl">
-          {props.title}
-        </h1>
-        {props.lede === undefined ? null : <p className="m-0 max-w-[70ch] text-sm leading-normal text-muted-foreground">{props.lede}</p>}
+      <header data-shared-border-cell="" className="flex flex-wrap items-end justify-between gap-double p-double sm:p-4">
+        <div className="flex min-w-0 flex-col gap-single">
+          {props.eyebrow === undefined ? null : <p className="m-0 font-mono text-[0.65rem] uppercase tracking-widest text-muted-foreground">{props.eyebrow}</p>}
+          <h1 id={heading} tabIndex={-1} className="m-0 font-serif text-3xl leading-tight text-foreground outline-none sm:text-4xl">
+            {props.title}
+          </h1>
+          {props.lede === undefined ? null : <p className="m-0 max-w-[70ch] text-sm leading-normal text-muted-foreground">{props.lede}</p>}
+        </div>
+        {props.actions === undefined ? null : <Bar below="never" wrap className="max-w-full">{asCells(props.actions)}</Bar>}
       </header>
-      {props.actions === undefined ? null : <Bar className="w-full">{asCells(props.actions)}</Bar>}
       {props.tools}
     </>
   );

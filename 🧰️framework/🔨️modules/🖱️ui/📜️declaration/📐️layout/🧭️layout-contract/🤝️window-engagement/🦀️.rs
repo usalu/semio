@@ -120,6 +120,15 @@ pub enum WindowEngagementControl {
     Select { id: Option<String>, label: Option<String>, value: Option<String>, placeholder: Option<String>, items: Vec<WindowEngagementSelectItem>, disabled: Option<bool>, on_change: Option<ActionDescriptor> },
 }
 
+/// 🎯️ The utility a committed editor state asks the window to switch to: the shell applies each `revision` once and never on first sight, so a commit can return its window to a utility without a one-shot host effect.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub struct WindowEngagementUtilityRequest {
+    pub utility: String,
+    pub revision: u32,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
@@ -145,6 +154,9 @@ pub struct WindowEngagement {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub possible_engagements: Option<Vec<WindowEngagementPossible>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub requested_utility: Option<WindowEngagementUtilityRequest>,
 }
 
 /// 🔌️ Closed replacement for `Option<WindowEngagement>` — makes "this window kind never engages" a [Design notes](README.md#source-notes-150).
@@ -176,6 +188,7 @@ pub fn default_viewport_engagement() -> WindowEngagement {
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "framework.viewport.status".into(), text: "Viewport".into() }]),
         possible_engagements: None,
+        requested_utility: None,
     }
 }
 

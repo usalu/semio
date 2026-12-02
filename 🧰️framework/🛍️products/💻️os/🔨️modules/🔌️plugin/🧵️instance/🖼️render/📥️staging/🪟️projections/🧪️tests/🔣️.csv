@@ -1,0 +1,6 @@
+pending,capacity,queued,admitted,remaining,output
+false,1,empty,true,false,empty
+true,1,empty,true,false,full
+true,1,none,false,true,none
+true,1,full,true,false,full
+true,0,empty,false,true,empty

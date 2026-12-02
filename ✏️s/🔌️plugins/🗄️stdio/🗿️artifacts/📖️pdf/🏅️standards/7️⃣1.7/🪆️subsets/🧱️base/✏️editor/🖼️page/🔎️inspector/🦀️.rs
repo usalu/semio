@@ -1,6 +1,7 @@
 //! 🔎️ PDF page editor inspector: the field descriptions, inputs and draft targets of the object window.
 
 use super::*;
+use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfActionKind, PdfOpenAction};
 
 //#region 🔎️Inspector
 pub struct InspectorField {
@@ -155,6 +156,13 @@ fn document_fields(snapshot: &PdfSnapshot, page: usize) -> Vec<InspectorField> {
     let label_style = label.and_then(|range| range.style.clone()).map(|style| lower_first(format!("{style:?}"))).unwrap_or_default();
     let label_prefix = label.and_then(|range| range.prefix.clone()).unwrap_or_default();
     let label_start = label.filter(|range| range.start_index as usize == page).map_or(1.0, |range| f64::from(range.start));
+    let open_link = snapshot.open_action.as_ref().and_then(|open_action| {
+        let PdfOpenAction::Action { action } = open_action else { return None };
+        match &action.kind {
+            PdfActionKind::Uri { uri, .. } => Some(uri.clone()),
+            _ => None,
+        }
+    }).unwrap_or_default();
     let companion = |mut field: InspectorField, text: String| { field.text = Some(text); field };
     vec![
         text_field("pdf-doc-layout", "Page layout (singlePage, oneColumn, twoColumnLeft, twoColumnRight, twoPageLeft, twoPageRight)", "Seitenlayout (singlePage, oneColumn, twoColumnLeft, twoColumnRight, twoPageLeft, twoPageRight)", "set-page-layout", "text", snapshot.page_layout.as_ref().map(|layout| lower_first(format!("{layout:?}"))).unwrap_or_default(), Vec::new(), Some("")),
@@ -165,7 +173,7 @@ fn document_fields(snapshot: &PdfSnapshot, page: usize) -> Vec<InspectorField> {
         placed("pdf-doc-suspects", "Suspects (1 yes, 0 no)", "Verdachtsfälle (1 ja, 0 nein)", "set-mark-info", "width", mark.2, &[("x", mark.0), ("y", mark.1)]),
         companion(text_field("pdf-doc-id-permanent", "Permanent document id", "Dauerhafte Dokumentkennung", "set-document-id", "text", identities.0.clone(), Vec::new(), Some("")), identities.1.clone()),
         companion(text_field("pdf-doc-id-changing", "Changing document id", "Wechselnde Dokumentkennung", "set-document-id", "extra", identities.1, Vec::new(), Some("")), identities.0),
-        text_field("pdf-doc-open-link", "Open action link address", "Adresse der Öffnen-Aktion", "set-open-action", "text", String::new(), Vec::new(), Some("uri")),
+        text_field("pdf-doc-open-link", "Open action link address", "Adresse der Öffnen-Aktion", "set-open-action", "text", open_link, Vec::new(), Some("uri")),
         text_field("pdf-page-bookmark", "Add bookmark for this page", "Lesezeichen für diese Seite hinzufügen", "set-outline", "text", String::new(), vec![("x", -1.0)], Some("")),
         text_field("pdf-page-destination", "Named destination for this page", "Benanntes Ziel für diese Seite", "set-named-destination", "object", String::new(), Vec::new(), Some("")),
         companion(text_field("pdf-page-label-prefix", "Page label prefix", "Präfix der Seitenbeschriftung", "set-page-label", "extra", label_prefix, vec![("x", label_start)], Some("")), label_style),

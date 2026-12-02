@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.volleyball.figure/v1",
+  "title": "Compiled Volleyball Figure",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "key",
+    "assetId",
+    "scale",
+    "heightM",
+    "quality",
+    "document",
+    "surfaces",
+    "mirrored"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.volleyball.figure/v1"
+    },
+    "key": {
+      "type": "string"
+    },
+    "assetId": {
+      "$ref": "urn:semio:model:v1#/$defs/Slug"
+    },
+    "scale": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "heightM": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "quality": {
+      "$ref": "urn:semio:model:v1#/$defs/Quality"
+    },
+    "document": {
+      "$ref": "urn:semio:model:v1"
+    },
+    "surfaces": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "material",
+          "tone",
+          "bone"
+        ],
+        "properties": {
+          "material": {
+            "type": "object",
+            "required": [
+              "id",
+              "title"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "urn:semio:model:v1#/$defs/Slug"
+              },
+              "title": {
+                "$ref": "urn:semio:model:v1#/$defs/Text"
+              }
+            }
+          },
+          "tone": {
+            "type": "number"
+          },
+          "bone": {
+            "$ref": "urn:semio:model:v1#/$defs/Slug"
+          }
+        }
+      }
+    },
+    "mirrored": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:semio:model:v1#/$defs/Slug"
+      }
+    }
+  }
+}

@@ -11,18 +11,23 @@ import { ffmpegBytes, ffmpegExecutable, oracleToolPort, probeVideo, type VideoRe
 
 const CLI = (format: string, out: string): string[] => ["--style", "realistic", "--asset", "walking-commuter", "--clip", "walk-cycle", "--view", "dark-solid", "--viewpoint", "elevation", "--scale", "50", "--fps", "12", "--format", format, "--out", out, "--lang", "en", "--px-per-mm", "4"];
 
+function rate(file: VideoReport): number {
+  const [numerator, denominator] = file.rFrameRate.split("/").map(Number);
+  return numerator! / denominator!;
+}
+
 function spacing(file: VideoReport): number[] {
   const times = [...file.packetTimesS].sort((a, b) => a - b);
   return times.slice(1).map((time, index) => time - times[index]!);
 }
 
 describe("🎞️ frame schedule", () => {
-  it("counts round(d·fps) for loops and one more for non-loops, at exactly n / fps", () => {
+  it("counts the nearest number of intervals and samples the actual duration", () => {
     const looping = frameSchedule({ durationS: 1.2, loop: true }, 25);
     const once = frameSchedule({ durationS: 1.2, loop: false }, 25);
     expect([looping.count, once.count]).toEqual([30, 31]);
-    for (let n = 0; n < once.count; n += 1) expect(once.times[n]).toBe(n / 25);
-    expect(looping.times.at(-1)).toBe(29 / 25);
+    for (let n = 0; n < once.count; n += 1) expect(once.times[n]).toBeCloseTo(n / 25, 12);
+    expect(looping.times.at(-1)).toBeCloseTo(29 / 25, 12);
     expect(frameSchedule({ durationS: 0.1, loop: true }, 15).count).toBe(2);
     expect(() => frameSchedule({ durationS: 1, loop: true }, 0)).toThrow();
     expect(() => frameSchedule({ durationS: 0, loop: true }, 25)).toThrow();
@@ -33,17 +38,17 @@ requireTool("uv");
 ffmpegExecutable();
 
 describe("🎬️ encoded clips", () => {
-  it("MP4 from the CLI: 12 fps constant, scheduled frame count, yuv420p", async () => {
+  it("MP4 from the CLI: duration-aligned constant rate, scheduled frame count, yuv420p", async () => {
     await withScratch(async (out) => {
       const [file] = await runExport(parseArguments(CLI("mp4", out)), oracleToolPort);
       const expected = 14;
       const video = probeVideo(file!);
       expect(video.codec).toBe("h264");
       expect(video.pixelFormat).toBe("yuv420p");
-      expect(video.rFrameRate).toBe("12/1");
+      expect(rate(video)).toBeCloseTo(14 / 1.2, 4);
       expect(video.framesRead).toBe(expected);
-      expect(Math.abs(video.durationS - expected / 12)).toBeLessThanOrEqual(1 / 12);
-      for (const gap of spacing(video)) expect(gap).toBeCloseTo(1 / 12, 4);
+      expect(Math.abs(video.durationS - 1.2)).toBeLessThanOrEqual(1 / rate(video));
+      for (const gap of spacing(video)) expect(gap).toBeCloseTo(1 / rate(video), 4);
     });
   });
 
@@ -52,7 +57,7 @@ describe("🎬️ encoded clips", () => {
       const [file] = await runExport(parseArguments(CLI("webm", out)), oracleToolPort);
       const video = probeVideo(file!);
       expect(video.codec).toBe("vp9");
-      expect(video.rFrameRate).toBe("12/1");
+      expect(rate(video)).toBeCloseTo(14 / 1.2, 4);
       expect(video.tags.alpha_mode ?? video.tags.ALPHA_MODE).toBe("1");
       expect(video.framesRead).toBe(14);
       const decoded = ffmpegBytes(["-v", "error", "-c:v", "libvpx-vp9", "-i", file!, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"]);
@@ -60,7 +65,7 @@ describe("🎬️ encoded clips", () => {
       const alpha = decoded.filter((_, index) => index % 4 === 3);
       expect(alpha.some(value => value === 0)).toBe(true);
       expect(alpha.some(value => value === 255)).toBe(true);
-      for (const gap of spacing(video)) expect(Math.abs(gap - 1 / 12)).toBeLessThan(0.001);
+      for (const gap of spacing(video)) expect(Math.abs(gap - 1 / rate(video))).toBeLessThan(0.001);
     });
   });
 

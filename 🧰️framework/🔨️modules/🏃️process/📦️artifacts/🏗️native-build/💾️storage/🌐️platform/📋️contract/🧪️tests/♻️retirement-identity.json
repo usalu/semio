@@ -1,0 +1,8 @@
+[
+  {"dev":"4130025757","ino":"77405618595605940","accepted":true},
+  {"dev":"0","ino":"18446744073709551615","accepted":true},
+  {"dev":"01","ino":"2","accepted":false},
+  {"dev":"1","ino":"-2","accepted":false},
+  {"dev":"1","ino":"123456789012345678901","accepted":false},
+  {"dev":1,"ino":2,"accepted":false}
+]

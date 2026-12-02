@@ -288,6 +288,20 @@ export function timeTravelFocusIsHeldV1(active: Element | null): boolean {
   return active.closest('[role="dialog"]') === null && !active.id.includes(HISTORY_PANEL_ID_PART) && active.closest(`[id*="${HISTORY_PANEL_ID_PART}"]`) === null;
 }
 
+/** 🧭️ Scrolls the History panel's own scroller to its top, where the draft editor lives, when a long history left the window at the mutation row the person pressed Edit on and the windowed list unmounted the editor's input rows. Returns whether a scroller was moved. */
+export function revealTimeTravelEditorV1(root: ParentNode): boolean {
+  let element: HTMLElement | null = root.querySelector<HTMLElement>('[id*="/framework.history."]');
+  while (element !== null) {
+    const overflow = element.ownerDocument.defaultView?.getComputedStyle(element).overflowY;
+    if ((overflow === "auto" || overflow === "scroll") && element.scrollTop > 0) {
+      element.scrollTop = 0;
+      return true;
+    }
+    element = element.parentElement;
+  }
+  return false;
+}
+
 /** ⏳️ Moves focus to `target` under the shell's `root` (the prompt anywhere in its document, being portalled) once it is
  * mounted, retried across animation frames while the panel or the prompt mounts. A person typing elsewhere keeps their
  * focus for the editor and the band; the modal prompt always takes it (focus returns when it closes), and a focus already
@@ -303,6 +317,7 @@ export function scheduleTimeTravelFocusV1(root: Element, target: TimeTravelFocus
       if (!(target === "dialog" && element.closest('[role="dialog"]')?.contains(document.activeElement))) element.focus();
       return;
     }
+    if (target === "editor") revealTimeTravelEditorV1(root);
     if (remaining-- > 0) handle = requestAnimationFrame(attempt);
   };
   handle = requestAnimationFrame(attempt);

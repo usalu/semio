@@ -22,7 +22,7 @@ pub enum AnalyticTransform {
 }
 
 impl AnalyticTransform {
-    pub(super) fn map(self) -> Result<Affine3, ValueError> {
+    pub fn map(self) -> Result<Affine3, ValueError> {
         let finite = |v: EVec3| v.iter().all(|x| x.is_finite());
         let axis_ok = |v: EVec3| finite(v) && v[0].hypot(v[1]).hypot(v[2]).is_finite() && v[0].hypot(v[1]).hypot(v[2]) > 1e-9;
         let map = match self {

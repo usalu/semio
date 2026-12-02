@@ -112,6 +112,23 @@ pub(super) struct TurnWorkInputs {
     pub(super) document_load_work: bool,
 }
 
+/// ⚖️ Consecutive turns the process pool may be skipped because the reactor executor still held ready work at its deadline.
+pub(super) const POOL_PUMP_MAX_SKIPPED_TURNS: u32 = 1;
+
+thread_local! {
+    static POOL_PUMP_SKIPPED_TURNS: std::cell::RefCell<u32> = const { std::cell::RefCell::new(0) };
+}
+
+/// 🍽️ Whether this turn pumps the process pool: always when the executor settled, and at least every second turn while the executor saturates its hold, so a run job that never goes idle cannot starve a pooled worker step (store initializer admission) into its idle ceiling.
+pub(super) fn pool_pump_due(executor_deadline_work: bool, skipped: &mut u32) -> bool {
+    if !executor_deadline_work || *skipped >= POOL_PUMP_MAX_SKIPPED_TURNS {
+        *skipped = 0;
+        return true;
+    }
+    *skipped += 1;
+    false
+}
+
 /// 🏃️ Runs the reactor and task executors to their deadline, pumps the process worker pool and admits the registry's effects.
 ///
 /// 🚫️async: E5 executor bridge (× 2) — `LocalExecutor::{run_until_idle,has_ready}` stay
@@ -132,7 +149,8 @@ pub(super) struct TurnWorkInputs {
 pub(super) fn drive_turn_executors(effects: &mut Vec<Effect>) -> TurnExecutorWork {
     let executor_deadline_work = REACTOR_EXECUTOR.with(|executor| executor.run_until_deadline(64, 256 * 1_024, std::time::Instant::now() + std::time::Duration::from_millis(REACTOR_TURN_EXECUTOR_HOLD_MS)));
     let task_executor_work = TASK_EXECUTOR.with(|executor| executor.run_until_deadline(64, std::time::Instant::now() + std::time::Duration::from_millis(REACTOR_TURN_EXECUTOR_HOLD_MS)));
-    let process_pool_work = !executor_deadline_work && pump_process_worker_pool();
+    let pool_due = POOL_PUMP_SKIPPED_TURNS.with(|skipped| pool_pump_due(executor_deadline_work, &mut skipped.borrow_mut()));
+    let process_pool_work = pool_due && pump_process_worker_pool();
     for effect in REGISTRY.with(|registry| registry.drain()) {
         push_admitted_effect(&mut *effects, 0, effect);
     }
@@ -149,12 +167,12 @@ pub(super) fn drive_turn_executors(effects: &mut Vec<Effect>) -> TurnExecutorWor
 /// hold that lock is itself either a reactor executor task (`executor_pending`), a task resume
 /// (`resumes`), an ingress command (`command_ingress`) or a lifecycle step (`lifecycle`), each of
 /// which already arms this turn on its own account. See `📓️idle-turns-2026-09-10.md`.
-pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, inputs: TurnWorkInputs, effects: &[Effect]) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, state:std::pin::Pin<&ReactorTurnState>, inputs: TurnWorkInputs, effects: &[Effect]) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
     let TurnWorkInputs { events_pending, executors, close_cleanup_work, typed_operation_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work } = inputs;
     let (executor_deadline_work, task_executor_work, process_pool_work) = (executors.deadline, executors.task, executors.pool);
     let more_work = executor_deadline_work || task_executor_work || process_pool_work;
     let executor_pending = REACTOR_EXECUTOR.with(|executor| executor.has_pending()) || TASK_EXECUTOR.with(|executor| executor.has_pending());
-    let command_ingress_pending = COMMAND_INGRESS.with(|ingress| ingress.borrow().iter().any(|slot|!slot.terminal_is_empty()));
+    let command_ingress_pending = !state.terminal_is_empty();
     let lifecycle_work = runtime.guest_lifetimes.borrow().has_work();
     let ui_retirement_work = close_late_ui_retirement()?;
     let extension_invocation_pending=RETAINED_EXTENSION_INVOCATIONS.with(|owners|owners.borrow().iter().any(Option::is_some))||original_receiving::response_pending()||original_receiving::intent_pending()||original_receiving::forms::pending();

@@ -265,6 +265,52 @@
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 
+    /// 🧮️ A table that names an interaction domain publishes presence per CELL id: picking `Sheet!B1` marks exactly the `cell_ids` entry `Sheet!B1` of its row selected (the key the renderer reads `aria-selected` from), a replacing pick of `Sheet!A1` marks that one and retires the first.
+    #[semio_framework_async_macros::async_test]
+    async fn a_table_cell_pick_publishes_presence_keyed_by_the_cell_id() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+
+        let mut app = interaction_app_under_test(mounted_policy, &mut identity).await;
+        let text = |value: &str| UiText::try_from_str(value).expect("bounded fixture");
+        let tree = || {
+            let mut cells = UiFixedList::default();
+            let mut cell_ids = UiFixedList::default();
+            for (cell, id) in [("1", "Sheet!A1"), ("2", "Sheet!B1")] {
+                cells.try_push(text(cell)).unwrap_or_else(|_| panic!("bounded fixture"));
+                cell_ids.try_push(text(id)).unwrap_or_else(|_| panic!("bounded fixture"));
+            }
+            let row = TreeNode::try_new("row-1", Component::TableRow(TableRowProps { cells, row_actions: UiFixedList::default(), target: None, cell_ids })).expect("bounded fixture");
+            let table = TreeNode::try_new("grid", Component::Table(TableProps { label: Label(text("Sheet")), columns: UiFixedList::default(), row_label: None, column_label: None, actions_label: None, window: None, column_window: None, interaction_domain: Some(text("items")), granularity: Some(text("item")) }))
+                .expect("bounded fixture")
+                .try_with_children([row])
+                .unwrap_or_else(|_| panic!("bounded fixture"));
+            ComponentTree::new(table)
+        };
+
+        reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "Sheet!B1")), &mut identity, cx).await;
+        let state = app.interaction_state().await;
+        app.tools.stamp_and_cache_interaction_ui(&mut app.roster, &mut app.interaction, &tree(), &state, "window").await.expect("bounded fixture");
+        let first: Vec<(String, bool)> = app.roster.pending_presence.drain(..).map(|update| (update.node_key, update.own.selected)).collect();
+        assert_eq!(first, vec![("Sheet!B1".to_string(), true)]);
+
+        reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "Sheet!A1")), &mut identity, cx).await;
+        let state = app.interaction_state().await;
+        app.tools.stamp_and_cache_interaction_ui(&mut app.roster, &mut app.interaction, &tree(), &state, "window").await.expect("bounded fixture");
+        let second: Vec<(String, bool)> = app.roster.pending_presence.drain(..).map(|update| (update.node_key, update.own.selected)).collect();
+        assert!(second.contains(&("Sheet!A1".to_string(), true)), "the picked cell must be marked: {second:?}");
+        assert!(second.contains(&("Sheet!B1".to_string(), false)), "the cell that lost the pick must be retired: {second:?}");
+        close_reserved_app(&mut app, mounted_policy,cx);
+
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
     /// 🧹️ A selection a later render DROPS must be retired on the render plane. `derive_node_presence`
     /// reports only marked nodes and `PresenceHub::record_own` holds own presence until it is
     /// overwritten, so without `retire_dropped_presence` the first selected row stays painted selected

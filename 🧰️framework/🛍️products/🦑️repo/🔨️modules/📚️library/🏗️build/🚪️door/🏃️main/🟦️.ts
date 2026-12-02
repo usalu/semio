@@ -7,6 +7,7 @@ import {guardStandardStreamsV1} from "../../../../../../../🔨️modules/⚙️
  * @see ../../🏛️sealed/🚦️trampoline/🟦️.ts */
 export async function runBuildDoorMainV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv=process.env):Promise<void>{
  guardStandardStreamsV1();
+ if(environment.SEMIO_RUN_DIRECTORY!==undefined){const {finishRunFromEnvironmentV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts");process.once("exit",code=>{try{finishRunFromEnvironmentV1(environment,code);}catch{}});}
  profileMarkV1("boot.main");
  if(environment.SEMIO_SOURCE_SNAPSHOT===undefined&&environment.SEMIO_SOURCE_SNAPSHOT_MODE!=="off"){const {snapshotDoorV1}=await import("../../📸️snapshot/🚪️door/🟦️.ts"),code=await snapshotDoorV1(root,argv,buildDoorOperationV1(argv,environment),environment);if(code!==undefined){process.exitCode=code;return;}}
  if(await runBuildDoorV1(root,argv,environment)==="full"){const stopLiveness=buildDoorStaysQuietV1(argv,environment)?()=>undefined:startBuildDoorLivenessV1(environment);try{const{runBuildWithRestartV1}=await import("../🔄️restart/🟦️.ts");await profilePhaseV1("cli.run",()=>runBuildWithRestartV1(async()=>{const{runBuildCliV1}=await import("../../📜️script.ts");await runBuildCliV1(root,argv);},argv).catch(async error=>{const{reportBoundaryErrorV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📣️progress/🟦️.ts");reportBoundaryErrorV1(error);}));}finally{stopLiveness();}}

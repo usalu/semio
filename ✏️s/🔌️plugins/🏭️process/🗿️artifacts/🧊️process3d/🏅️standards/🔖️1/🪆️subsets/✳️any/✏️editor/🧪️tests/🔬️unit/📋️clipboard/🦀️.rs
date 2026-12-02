@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_framework::kernel::{ClipboardError, PastePlacement};
-use semio_s_artifact_process_process3d_model::snapshot::{empty_process3d_snapshot, Pose};
+use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_to_snapshot, Pose, ProcessWorkingScene};
 use step::clipboard;
 
 fn step_row(id: &str, label: &str, depth: f64) -> ProcessStep {
@@ -10,9 +10,11 @@ fn step_row(id: &str, label: &str, depth: f64) -> ProcessStep {
 }
 
 fn base() -> Process3dSnapshot {
-    let mut snapshot = empty_process3d_snapshot();
-    snapshot.step_payloads = vec![step_row("a", "A", 0.1), step_row("b", "B", 0.2), step_row("c", "C", 0.3)];
-    snapshot
+    let scene = ProcessWorkingScene {
+        steps: vec![step_row("a", "A", 0.1), step_row("b", "B", 0.2), step_row("c", "C", 0.3)],
+        ..Default::default()
+    };
+    process_working_scene_to_snapshot(&scene, Default::default())
 }
 
 fn ids(selected: &[&str]) -> Vec<String> {

@@ -28,7 +28,7 @@ impl BrepRegistry {
         self.plan_planar_profile_extrusion(handle, extrusion)
     }
 
-    pub(super) fn plan_perforated_profile_extrusion(&mut self,id:FaceId,vector:EVec3)->Result<Option<SolidPublication>,ValueError>{
+    pub fn plan_perforated_profile_extrusion(&mut self,id:FaceId,vector:EVec3)->Result<Option<SolidPublication>,ValueError>{
         if self.body.faces.get(id).is_none_or(|face|face.inners.is_empty()){return Ok(None);}
         let boundary=perforated_extrusion(&self.body,id,vector)?;
         self.plan_solid_boundary(boundary).map(Some)

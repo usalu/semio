@@ -259,7 +259,7 @@ export function nativeImageShardVolumeFactsV1(aggregate:Pick<NativeImageShardAgg
 export function nativeImageShardImagePresentV1(layout:Pick<NativeImageShardLayoutV1,"image">):boolean{try{lstatSync(layout.image);return true;}catch{return false;}}
 export function nativeImageShardMountedV1(mountPoint:string):boolean{try{return lstatSync(mountPoint).dev!==lstatSync(dirname(mountPoint)).dev;}catch{return false;}}
 const fill=(template:readonly string[],values:Readonly<Record<string,string>>):string[]=>template.map(part=>part.replace(/<([A-Za-z]+)>/gu,(_,name)=>values[name]??_));
-/** 🍎️ The effects of one shard's life on macOS: `hdiutil create` makes the case-sensitive APFS image like the home image, `diskutil image attach` mounts it through the UNMAP-capable stack at its logical mount point inside the home mount, `hdiutil detach` ends it, retiring removes its files. Every method is idempotent, so a crashed birth or retirement is finished by repeating it. See https://ss64.com/mac/hdiutil.html */
+/** 🍎️ The effects of one shard's life on macOS: `hdiutil create` makes the case-sensitive APFS image like the home image, `diskutil image attach` mounts it through the UNMAP-capable stack at its logical mount point inside the home mount, `hdiutil detach` ends it, retiring removes its files and its empty mount point (a mount point that holds files once the shard is detached belongs to the home volume, as when a later layout reuses that path, and stays). Every method is idempotent, so a crashed birth or retirement is finished by repeating it. See https://ss64.com/mac/hdiutil.html */
 export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:CommandRunnerV1;check?:()=>void;say?:(line:string)=>void;sleep?:(milliseconds:number)=>Promise<void>}>){
  const mechanism=protocol.lifecycle.darwin;
  const detach=async(layout:NativeImageShardLayoutV1):Promise<void>=>{
@@ -295,7 +295,7 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
   },
   async retire(layout:NativeImageShardLayoutV1):Promise<void>{
    await detach(layout);rmSync(layout.directory,{recursive:true,force:true});
-   try{rmdirSync(layout.mountPoint);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
+   try{rmdirSync(layout.mountPoint);}catch(error){const code=(error as NodeJS.ErrnoException).code;if(code!=="ENOENT"&&code!=="ENOTEMPTY"&&code!=="EEXIST")throw error;}
   }
  });
 }

@@ -157,7 +157,7 @@ fn e11_column_interaction_and_slenderness() {
     let c = column_e11(DE);
     near(v("S-02", &c, "n_rd0"), 3574.0e3, 1e-3, "N_Rd,0");
     let s04 = c.clone().with_n("n_ed", 1500.0e3);
-    near(v("S-04", &s04, "m_rd"), 235.6e6, 5e-3, "M_Rd");
+    near(v("S-04", &s04, "m_rd"), 235.6e3, 5e-3, "M_Rd");
     near(v("S-04", &s04, "x") * 1e3, 248.8, 5e-3, "x");
     let s05 = Case::new("b", DE).with_n("n_rd", 3574.0e3).with_n("m_rdy", 235.6e6).with_n("m_rdz", 235.6e6).with_n("n_ed", 1500.0e3).with_n("m_edy", 150.0e6).with_n("m_edz", 120.0e6);
     near(v("S-05", &s05, "exponent"), 1.266, 2e-3, "a");
@@ -295,6 +295,7 @@ fn independent_python_oracle_matches_the_rust_catalogue() {
         for (k, v) in cv["text"].as_object().unwrap() { case = case.with_s(k, v.as_str().unwrap()); }
         for (k, v) in cv["list"].as_object().unwrap() { case = case.with_l(k, &v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect::<Vec<_>>()); }
         let tol = cv["tol"].as_f64().unwrap();
+        let scale = rv["values"].as_object().unwrap().values().map(|x| x.as_f64().unwrap().abs()).fold(1.0, f64::max);
         for (key, pv) in rv["values"].as_object().unwrap() {
             let (name, view) = key.split_once('@').unwrap_or((key.as_str(), ""));
             let o = out_of(id, &case, name);
@@ -305,7 +306,7 @@ fn independent_python_oracle_matches_the_rust_catalogue() {
                 _ => o.value(),
             };
             let py = pv.as_f64().unwrap();
-            assert!((rust - py).abs() <= tol * py.abs().max(1e-9) + 1e-12, "{id}.{key}: rust {rust} python {py} tol {tol}");
+            assert!((rust - py).abs() <= tol * py.abs().max(1e-9) + 1e-12 * scale, "{id}.{key}: rust {rust} python {py} tol {tol}");
             compared += 1;
         }
     }

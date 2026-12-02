@@ -45,7 +45,7 @@ impl CircularOpeningOffset {
     }
     pub fn ready(&self)->bool { self.stage==13 }
 
-    pub(super) fn orientation(frame:&Frame3)->bool {
+    pub fn orientation(frame:&Frame3)->bool {
         let [x,y,z]=[frame.x,frame.y,frame.z];
         let e=128.*f64::EPSILON;
         [x,y,z].into_iter().all(|axis|(axis.norm()-1.).abs()<=e)
@@ -189,7 +189,7 @@ impl CircularOpeningOffset {
 
 fn invariant_circle()->ValueError { ValueError::invariant("circular opening lacks its exact source recipe") }
 
-pub(super) fn opening_member(body:&Body,source:FaceId,ring_id:LoopId)->Option<(CoedgeId,&Coedge,&Edge)> {
+pub fn opening_member(body:&Body,source:FaceId,ring_id:LoopId)->Option<(CoedgeId,&Coedge,&Edge)> {
     let ring=body.loops.get(ring_id).filter(|row|row.face==source)?;
     let use_=body.coedges.get(ring.first).filter(|row|row.loop_id==ring_id && row.next==ring.first && row.prev==ring.first)?;
     let edge=body.edges.get(use_.edge).filter(|row|row.v0==row.v1 && row.range==RANGE && use_.prange==RANGE)?;

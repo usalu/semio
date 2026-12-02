@@ -127,6 +127,7 @@ pub struct Canvas2dSnapshotDescriptor {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Canvas2dSnapshotFault {
     Unavailable,
+    SlotsFull,
     Capacity,
     ByteCredits,
     PageState,
@@ -178,7 +179,7 @@ pub fn canvas2d_snapshot_begin(descriptor: Canvas2dSnapshotDescriptor) -> Result
         return Err(Canvas2dSnapshotFault::Capacity);
     }
     let mut store = CANVAS2D_SNAPSHOTS.lock().map_err(|_| Canvas2dSnapshotFault::Unavailable)?;
-    let slot = store.slots.iter().position(Option::is_none).ok_or(Canvas2dSnapshotFault::Unavailable)?;
+    let slot = store.slots.iter().position(Option::is_none).ok_or(Canvas2dSnapshotFault::SlotsFull)?;
     let epoch = store.epochs[slot].wrapping_add(1).max(1);
     store.epochs[slot] = epoch;
     store.slots[slot] = Some(Canvas2dSnapshotSlot { epoch, descriptor, pages: std::array::from_fn(|_| None), admitted_pages: 0, admitted_bytes: 0, sealed: false, closing: false });

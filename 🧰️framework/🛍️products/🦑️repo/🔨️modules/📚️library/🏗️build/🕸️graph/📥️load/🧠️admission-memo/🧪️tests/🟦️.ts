@@ -10,6 +10,8 @@ import{Database}from"bun:sqlite";
 import cases from"./🧫️cases.json";
 import{ownersOfAdmissionMemoV1,packAdmissionMemoV1,readAdmissionMemoV1,writeAdmissionMemoV1,type AdmissionMemoV1}from"../🟦️.ts";
 import{observeOwnerWithRetryV1}from"../../🛟️owner-isolation/🟦️.ts";
+import{createPackedRowListBuilderV1,createPackedRowStoreV1}from"../../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
+import{observationsHold}from"../../../../👁️observation/🟨️.mjs";
 import{graphAdmissionFormatHashV1,graphAdmissionFormatUrlsV1,graphAdmissionStampsV1,graphSelfUrlsV1}from"../../../🔐️authority/🟦️.ts";
 
 const format="a".repeat(64);
@@ -26,7 +28,7 @@ test("a written memo is served for its format and scope and its observations are
  const root=directory();try{
   const path=join(root,"s.admission.json");await writeAdmissionMemoV1(path,record(),1<<20);
   const hit=await readAdmissionMemoV1(path,"s".repeat(8),accept);
-  expect(hit?.admission).toEqual(record().admission);expect(hit?.observations).toEqual(record().observations);
+  expect(hit?.admission).toEqual(record().admission);expect([...hit!.observations]).toEqual(record().observations);expect(hit!.observations.length).toBe(record().observations.length);expect(hit!.observations.ids.length).toBe(hit!.observations.length);
   expect(await collect(ownersOfAdmissionMemoV1(hit!))).toEqual([{suffix:"o\0[[],[]]",facts:{closure:1},rows:[row("/w/o/📋️project.json"),row("/w/o/src.ts")]}]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
@@ -130,13 +132,13 @@ test("only a cold owner with integer row positions borrows the corresponding obs
  }finally{db.close();}
 });
 
-test("packing serializes a row at most once and not at all while the owners hold the instances of the capture",()=>{
+test("packing never serializes a row: the owners that hold the instances of the capture, equal copies and new rows are all numbered by their columns",()=>{
  let encodings=0;
- const make=(path:string)=>({toJSON(){encodings++;return {kind:"exists",path,fact:true};}}),rows=[make("a"),make("b")];
+ const make=(path:string)=>({kind:"exists",path,fact:true,toJSON(){encodings++;return {kind:"exists",path,fact:true};}}),rows=[make("a"),make("b")];
  const shared=packAdmissionMemoV1({...record(),observations:rows,owners:[{suffix:"x",facts:1,rows:[rows[1]!,rows[0]!]},{suffix:"y",facts:2,rows:[rows[0]!]}]});
  expect(shared.owners.map(owner=>owner.rows)).toEqual([[1,0],[0]]);expect(encodings).toBe(0);
  const other=packAdmissionMemoV1({...record(),observations:rows,owners:[{suffix:"x",facts:1,rows:[make("b"),make("c"),make("b")]}]});
- expect(other.owners[0]!.rows).toEqual([1,2,1]);expect(other.observations.length).toBe(3);expect(encodings).toBe(2+3);
+ expect(other.owners[0]!.rows).toEqual([1,2,1]);expect(other.observations.length).toBe(3);expect(encodings).toBe(0);
 });
 
 test("the row index of a pack equals an independent index by text, for shared instances, equal copies and new rows",()=>{
@@ -191,4 +193,35 @@ test("a memo is read as a stream: a foreign format is refused before its observa
   expect(seen).toEqual(owners.slice(0,3).map(owner=>owner.suffix));await hit!.close();await hit!.close();
   const again=await readAdmissionMemoV1(path,"s".repeat(8),accept);expect((await collect(ownersOfAdmissionMemoV1(again!))).map(owner=>owner.suffix)).toEqual(owners.map(owner=>owner.suffix));
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the observations of a read memo are verified in chunks and judged exactly as the array of the same rows, stale rows included",async()=>{
+ const root=directory(),files=Array.from({length:23},(_,at)=>join(root,"f"+at+".txt"));
+ try{
+  files.forEach((file,at)=>writeFileSync(file,"x"+at));
+  const rows=files.map(file=>({kind:"exists",path:file,fact:true})),pack=(list:readonly {kind:string;path:string;fact:unknown}[])=>{const builder=createPackedRowListBuilderV1(createPackedRowStoreV1());for(const each of list)builder.push(each.kind,each.path,each.fact);return builder.finish();};
+  const run=async(source:unknown,chunk:number,exhaustive:boolean)=>{const stale:string[]=[],verified:number[]=[];const holds=await observationsHold(source as never,64,new Set(),new Set(),undefined,each=>stale.push(each.path),count=>verified.push(count),exhaustive,undefined,chunk);return{holds,stale:stale.sort(),verified};};
+  for(const chunk of [1,5,23,100]){
+   const whole=await run(rows,chunk,false),chunked=await run(pack(rows),chunk,false);
+   expect(whole.holds).toBe(true);expect(chunked.holds).toBe(true);expect(chunked.verified.at(-1)).toBe(rows.length);expect(chunked.verified).toEqual([...chunked.verified].sort((a,b)=>a-b));
+  }
+  rmSync(files[3]!);rmSync(files[17]!);
+  for(const chunk of [1,5,23,100]){
+   const array=await run(rows,chunk,true),packed=await run(pack(rows),chunk,true);
+   expect(packed.holds).toBe(false);expect(array.holds).toBe(false);expect(packed.stale).toEqual([files[3]!,files[17]!].sort());expect(packed.stale).toEqual(array.stale);
+   const first=await run(pack(rows),chunk,false);expect(first.holds).toBe(false);expect(first.stale.length).toBeGreaterThan(0);expect(first.stale.length).toBeLessThanOrEqual(2);
+  }
+  expect(await observationsHold(pack([]) as never)).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the owners of a read memo resolve their rows from the packed observations, a row that is out of range or missing refuses the owner",async()=>{
+ const path=join(directory(),"s.admission.json"),observations=[row("/w/a.json"),row("/w/b.json",2),row("/w/c.json",3)],memo=packAdmissionMemoV1({format,scope:"s".repeat(8),admission:{owners:["o"],files:["o/📋️project.json"],targets:{},inputs:{},catalogProviders:[]},observations,owners:[{suffix:"o\0[[],[]]",facts:{n:1},rows:[observations[2]!,observations[0]!]},{suffix:"p\0[[],[]]",facts:{n:2},rows:[observations[1]!]}],store:createPackedRowStoreV1()});
+ expect(await writeAdmissionMemoV1(path,memo,2**30)).toBe(true);
+ const read=(await readAdmissionMemoV1(path,"s".repeat(8),accept))!,owners=await collect(ownersOfAdmissionMemoV1(read));
+ expect(owners.map(owner=>owner.suffix)).toEqual(["o\0[[],[]]","p\0[[],[]]"]);expect(owners[0]!.rows).toEqual([observations[2],observations[0]]);expect(owners[1]!.rows).toEqual([observations[1]]);
+ const bad=await collect(ownersOfAdmissionMemoV1({observations:read.observations,owners:[{suffix:"x",facts:1,rows:[0,3]},{suffix:"y",facts:1,rows:[-1]},{suffix:"z",facts:1,rows:[1]}]}));
+ expect(bad.map(owner=>owner.suffix)).toEqual(["z"]);
+ expect((await collect(ownersOfAdmissionMemoV1({observations,owners:[{suffix:"w",facts:1,rows:[2]}]}))).map(owner=>owner.rows)).toEqual([[observations[2]]]);
+ await read.close();
 });

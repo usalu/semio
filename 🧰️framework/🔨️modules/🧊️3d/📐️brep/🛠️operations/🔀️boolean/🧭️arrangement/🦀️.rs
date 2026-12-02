@@ -597,7 +597,8 @@ pub fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol: f64, r
         let owner = (0..outers.len()).filter(|&i| !outers[i].halves.iter().any(|&h| graph.halves[h].twin.is_some_and(|t| hole.halves.contains(&t))) && graph.contains(&outers[i], probe)).min_by(|&a, &b| outers[a].area.partial_cmp(&outers[b].area).unwrap_or(std::cmp::Ordering::Equal));
         match owner {
             Some(i) => owned[i].push(hole),
-            None => return Err(KernelError::Boolean(BooleanError::ImprintFailed("an inner boundary lies in no region of its face".into()))),
+            None if hole.area.abs() <= 1e-12 * outers.iter().map(|outer| outer.area).sum::<f64>() => {}
+            None => return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("an inner boundary lies in no region of face {face} (ring area {:.3e} over {} halves, {} regions, {} pieces, surface {})", hole.area, hole.halves.len(), outers.len(), pieces.len(), if matches!(surface, Surface::Plane { .. }) { "plane" } else { "curved" })))),
         }
     }
     let old: Vec<LoopId> = face_data.outer.into_iter().chain(face_data.inners.iter().copied()).collect();

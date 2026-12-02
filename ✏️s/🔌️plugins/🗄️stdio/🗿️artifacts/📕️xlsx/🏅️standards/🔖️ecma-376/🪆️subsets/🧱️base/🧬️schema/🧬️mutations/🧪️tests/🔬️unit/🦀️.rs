@@ -1,35 +1,21 @@
+extern crate semio_os_kernel as protocol;
+
 use protocol::{OpText, OpBinary};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::*;
 use protocol::command::ColdDiffAlgebra;
 use protocol::{ColdMutation, ColdMutationDiff};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCell, XlsxWorkbook};
-#[cfg(test)] use semio_framework_replication_mutation::Mutation;
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
-#[cfg(test)] use semio_s_artifact_stdio_xml_snapshot::standards::v1_0::subsets::base::schema::snapshot::{XmlAttr, XmlNode};
+#[cfg(test)] use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlNode};
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxDiff;
 
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn workbook(snapshot: &XlsxSnapshot) -> XlsxWorkbook {
-    snapshot.project_workbook().expect("the canonical XML parts project a workbook")
-}
-
-// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn address(snapshot: &XlsxSnapshot, sheet: &str, row: u32, col: u32) -> cell_address::XlsxCellAddress {
-    cell_address::xlsx_cell_address(snapshot, sheet, row, col).unwrap_or_else(|error| panic!("{sheet}!({row},{col}) has an address: {error}"))
-}
-
-// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn set_cell_at(snapshot: &XlsxSnapshot, sheet: &str, row: u32, col: u32, value: XlsxCellValue) -> XlsxMutation {
-    XlsxMutation::SetCell(set_cell::SetCell { address: address(snapshot, sheet, row, col), value, node: None })
-}
-
-// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn remove_cell_at(snapshot: &XlsxSnapshot, sheet: &str, row: u32, col: u32) -> XlsxMutation {
-    XlsxMutation::RemoveCell(remove_cell::RemoveCell { address: address(snapshot, sheet, row, col), keep_row: false })
-}
+#[path = "../🧰️helpers/🦀️.rs"]
+mod helpers;
+use helpers::{address, set_cell_at, remove_cell_at, workbook, formula_cells};
 
 #[semio_framework_async_macros::async_test]
 async fn insert_then_remove_sheet_apply_and_inverse() {
@@ -74,6 +60,33 @@ async fn rename_sheet_apply_and_inverse() {
         apply_xlsx_mutation(&mut after, &inv);
     }
     assert_eq!(after, base);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn move_sheet_apply_inverse_and_refusals() {
+    let base = ordered_base();
+    let names = |snapshot: &XlsxSnapshot| workbook(snapshot).sheets.into_iter().map(|sheet| sheet.name).collect::<Vec<_>>();
+    for (name, index, expected) in [("First", 2, ["Middle", "Last", "First"]), ("Last", 0, ["Last", "First", "Middle"]), ("Middle", 0, ["Middle", "First", "Last"]), ("Middle", 2, ["First", "Last", "Middle"]), ("First", 1, ["Middle", "First", "Last"])] {
+        let moved = XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: name.into(), index });
+        let mut after = base.clone();
+        assert!(apply_xlsx_mutation(&mut after, &moved).messages().is_empty(), "{name} to {index}");
+        assert_eq!(names(&after), expected, "{name} to {index}");
+        assert_eq!(workbook(&after).sheets.iter().map(|sheet| sheet.cells.len()).sum::<usize>(), workbook(&base).sheets.iter().map(|sheet| sheet.cells.len()).sum::<usize>(), "no cell is lost");
+        let inverse = ::semio_os_kernel::ColdMutation::inverse(&moved, &base).expect("a move has an inverse");
+        assert_eq!(inverse, vec![XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: name.into(), index: names(&base).iter().position(|sheet| sheet == name).unwrap() })]);
+        for step in inverse {
+            apply_xlsx_mutation(&mut after, &step);
+        }
+        assert_eq!(after, base, "{name} to {index} is undone verbatim");
+    }
+    let mut unchanged = base.clone();
+    let outcome = apply_xlsx_mutation(&mut unchanged, &XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: "Middle".into(), index: 1 }));
+    assert!(outcome.messages().is_empty() && unchanged == base, "moving a sheet to the position it holds changes nothing");
+    for refused in [move_sheet::MoveSheet { name: "Missing".into(), index: 0 }, move_sheet::MoveSheet { name: "First".into(), index: 3 }] {
+        let mut after = base.clone();
+        assert!(!apply_xlsx_mutation(&mut after, &XlsxMutation::MoveSheet(refused.clone())).messages().is_empty(), "{refused:?} is refused");
+        assert_eq!(after, base);
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -317,6 +330,7 @@ async fn op_text_binary_roundtrip_law() {
         XlsxMutation::InsertSheet(insert_sheet::InsertSheet { sheet: XlsxSheet { name: "Placed".into(), cells: vec![] }, index: Some(1), slot: None }),
         XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: "Sheet2".into() }),
         XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: "Sheet2".into(), new_name: "Renamed".into() }),
+        XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: "Sheet, 2: [odd]".into(), index: 7 }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::Number(-2.5), node: None }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::SharedString(3), node: None }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::Boolean(false), node: None }),
@@ -328,6 +342,8 @@ async fn op_text_binary_roundtrip_law() {
         XlsxMutation::InsertSharedString(insert_shared_string::InsertSharedString { value: "z".into(), index: Some(0), node: None }),
         XlsxMutation::RemoveSharedString(remove_shared_string::RemoveSharedString { index: 0 }),
         XlsxMutation::SetSharedString(set_shared_string::SetSharedString { index: 0, value: "y".into(), node: None }),
+        XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties { part_path: "xl/workbook.xml".into(), node: None, index: None }),
+        XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties { part_path: "xl/work book.xml".into(), node: Some(XmlNode::Element { name: "calcPr".into(), attrs: vec![XmlAttr { name: "fullCalcOnLoad".into(), value: "1".into() }], children: vec![] }), index: Some(3) }),
     ];
     for mutation in mutations {
         let printed = mutation.print_op();
@@ -339,6 +355,37 @@ async fn op_text_binary_roundtrip_law() {
         let decoded = XlsxMutation::decode_op(&encoded).unwrap_or_else(|e| panic!("decode_op failed: {e}"));
         assert_eq!(decoded, mutation, "encode_op/decode_op round-trip mismatch for {mutation:?}");
     }
+}
+
+/// 🧪️ Array mutation text follows the language-neutral cases and preserves all optional payloads.
+#[test]
+fn array_mutation_text_cases() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🚪️io/📝️text/🧬️mutations/🧪️tests/🔣️.json")).unwrap();
+    for case in cases["cases"].as_array().unwrap() {
+        let line = case["line"].as_str().unwrap();
+        let mutation = XlsxMutation::parse_op(line).unwrap();
+        match &mutation {
+            XlsxMutation::ReplaceArrayCells(value) => { assert_eq!(case["kind"], "replace-array-cells"); assert_eq!((value.first_row, value.first_col, value.last_row, value.last_col), (2, 1, 4, 1)); assert!(value.cells.is_empty()); }
+            XlsxMutation::UpdateArrayFormula(value) => { assert_eq!(case["kind"], "update-array-formula"); assert_eq!(value.formula.as_deref(), Some("SUM(A1:A4)")); }
+            XlsxMutation::CreateArrayFormula(value) => { assert_eq!(case["kind"], "create-array-formula"); assert_eq!((value.first_row, value.first_col, value.last_row, value.last_col), (2, 1, 4, 1)); assert_eq!(value.formula, "A2:A4*3"); }
+            other => panic!("unexpected array mutation: {other:?}"),
+        }
+        assert_eq!(XlsxMutation::parse_op(&mutation.print_op()).unwrap(), mutation);
+        assert_eq!(XlsxMutation::decode_op(&mutation.encode_op().unwrap()).unwrap(), mutation);
+    }
+    let base = fixture();
+    let address = address(&base, "Sheet1", 1, 0);
+    let worksheet = cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap();
+    for mutation in [
+        XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet, first_row: 1, first_col: 0, last_row: 1, last_col: 0, cells: vec![replace_array_cells::ArrayCellValue { row: 1, column: 0, value: XlsxCellValue::Number(3.5) }], restore: Some(XmlNode::Text { text: "original".into() }) }),
+        XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address: address.clone(), formula: None, cache: Some(vec![XlsxCellValue::Boolean(true)]), restore: None }),
+        XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address, formula: None, cache: None, restore: Some(vec![update_array_formula::ArrayFormulaNode { path: vec![0, 1], node: XmlNode::Text { text: "old".into() } }]) }),
+    ] {
+        assert_eq!(XlsxMutation::parse_op(&mutation.print_op()).unwrap(), mutation);
+        assert_eq!(XlsxMutation::decode_op(&mutation.encode_op().unwrap()).unwrap(), mutation);
+    }
+    assert!(XlsxMutation::parse_op("create-array-formula worksheet=00").is_err());
+    assert!(XlsxMutation::parse_op("update-array-formula address=00").is_err());
 }
 //#endregion 🔖️OpTextBinaryRoundtripLaw
 
@@ -352,9 +399,13 @@ async fn op_text_binary_roundtrip_law() {
 async fn kinds_match_enum_and_catalog() {
     fn kind_of(mutation: &XlsxMutation) -> &'static str {
         match mutation {
+            XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { .. }) => "replace-array-cells",
+            XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { .. }) => "update-array-formula",
+            XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { .. }) => "create-array-formula",
             XlsxMutation::InsertSheet(insert_sheet::InsertSheet { .. }) => "insert-sheet",
             XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { .. }) => "remove-sheet",
             XlsxMutation::RenameSheet(rename_sheet::RenameSheet { .. }) => "rename-sheet",
+            XlsxMutation::MoveSheet(move_sheet::MoveSheet { .. }) => "move-sheet",
             XlsxMutation::SetCell(set_cell::SetCell { .. }) => "set-cell",
             XlsxMutation::InsertCell(insert_cell::InsertCell { .. }) => "insert-cell",
             XlsxMutation::RemoveCell(remove_cell::RemoveCell { .. }) => "remove-cell",
@@ -365,12 +416,14 @@ async fn kinds_match_enum_and_catalog() {
             XlsxMutation::RemoveRelationship(remove_relationship::RemoveRelationship { .. }) => "remove-relationship",
             XlsxMutation::SetContentType(set_content_type::SetContentType { .. }) => "set-content-type",
             XlsxMutation::RemoveContentType(remove_content_type::RemoveContentType { .. }) => "remove-content-type",
+            XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties { .. }) => "set-calculation-properties",
         }
     }
     let samples = [
         XlsxMutation::InsertSheet(insert_sheet::InsertSheet { sheet: XlsxSheet::default(), index: None, slot: None }),
         XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: String::new() }),
         XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: String::new(), new_name: String::new() }),
+        XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: String::new(), index: 0 }),
         XlsxMutation::SetCell(set_cell::SetCell { address: address(&fixture(), "Sheet1", 1, 0), value: XlsxCellValue::Empty, node: None }),
         XlsxMutation::InsertCell(insert_cell::InsertCell { address: cell_address::xlsx_cell_vacancy_address(&fixture(), "Sheet1", 2, 1).unwrap(), value: XlsxCellValue::Empty, node: None }),
         XlsxMutation::RemoveCell(remove_cell::RemoveCell { address: address(&fixture(), "Sheet1", 1, 0), keep_row: false }),
@@ -381,6 +434,10 @@ async fn kinds_match_enum_and_catalog() {
         XlsxMutation::RemoveRelationship(remove_relationship::RemoveRelationship { owner: String::new(), id: String::new() }),
         XlsxMutation::SetContentType(set_content_type::SetContentType { is_override: false, name: String::new(), content_type: String::new(), index: None }),
         XlsxMutation::RemoveContentType(remove_content_type::RemoveContentType { is_override: false, name: String::new() }),
+        XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties { part_path: String::new(), node: None, index: None }),
+        XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, cells: Vec::new(), restore: None }),
+        XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address: address(&fixture(), "Sheet1", 1, 0), formula: None, cache: None, restore: None }),
+        XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, formula: "1".into() }),
     ];
     let from_enum: Vec<&'static str> = samples.iter().map(kind_of).collect();
     assert_eq!(from_enum, KINDS, "KINDS must list every XlsxMutation variant, in declaration order");
@@ -425,6 +482,9 @@ async fn removing_a_middle_member_is_restored_at_its_original_position() {
     let laws = protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law;
     laws(&XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: "Middle".into() }), &base).await;
     laws(&XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: "Middle".into(), new_name: "Renamed".into() }), &base).await;
+    for (name, index) in [("First", 2), ("First", 1), ("Middle", 0), ("Middle", 2), ("Last", 0), ("Last", 1), ("Middle", 1)] {
+        laws(&XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: name.into(), index }), &base).await;
+    }
     laws(&remove_cell_at(&base, "First", 1, 1), &base).await;
     laws(&remove_cell_at(&base, "First", 2, 0), &base).await;
     laws(&set_cell_at(&base, "First", 1, 1, XlsxCellValue::Boolean(true)), &base).await;
@@ -504,167 +564,181 @@ async fn inverses_restore_what_the_typed_value_cannot_express() {
 }
 
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn formulas_and_values(snapshot: &XlsxSnapshot) -> (std::collections::BTreeMap<String, String>, std::collections::BTreeMap<String, XlsxCellValue>) {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::calculation::recalculate_workbook;
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
-    let projected = workbook(snapshot);
-    let (mut formulas, mut values) = (std::collections::BTreeMap::new(), std::collections::BTreeMap::new());
-    for sheet in &projected.sheets {
-        for cell in &sheet.cells {
-            if let XlsxCellValue::Formula { expr, .. } = &cell.value {
-                formulas.insert(format!("{}!{}{}", sheet.name, column_letter(cell.col), cell.row), expr.clone());
-            }
-        }
+fn local_name(node: &XmlNode) -> &str {
+    match node {
+        XmlNode::Element { name, .. } => name.rsplit(':').next().unwrap_or(name),
+        _ => "",
     }
-    for cell in recalculate_workbook(&projected) {
-        values.insert(format!("{}!{}{}", cell.sheet, column_letter(cell.col), cell.row), cell.cached);
-    }
-    (formulas, values)
 }
 
-#[semio_framework_async_macros::async_test]
-async fn shared_formula_fixture_matches_openpyxl_and_formulas_through_every_edit_and_undo() {
-    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_index;
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/🔣️.json")).unwrap();
-    let base = decode_xlsx(include_bytes!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx")).unwrap();
-    let check = |snapshot: &XlsxSnapshot, case: &serde_json::Value| {
-        let (formulas, values) = formulas_and_values(snapshot);
-        let expected: std::collections::BTreeMap<String, String> = case["formulas"].as_object().unwrap().iter().map(|(key, expr)| (key.clone(), expr.as_str().unwrap().to_string())).collect();
-        assert_eq!(formulas, expected, "{} formulas", case["id"]);
-        for (key, expected) in case["values"].as_object().unwrap() {
-            let actual = values.get(key);
-            let expected = expected.as_f64().unwrap();
-            match actual {
-                Some(XlsxCellValue::Number(actual)) => assert!((actual - expected).abs() < 1e-9, "{} {key}: {actual} != {expected}", case["id"]),
-                other => panic!("{} {key}: {other:?} != {expected}", case["id"]),
-            }
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn attribute<'a>(node: &'a XmlNode, name: &str) -> Option<&'a str> {
+    let XmlNode::Element { attrs, .. } = node else { return None };
+    attrs.iter().find(|attr| attr.name == name || attr.name.ends_with(&format!(":{name}"))).map(|attr| attr.value.as_str())
+}
+
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn children_of<'a>(node: &'a XmlNode, local: &str) -> Vec<&'a XmlNode> {
+    let XmlNode::Element { children, .. } = node else { return Vec::new() };
+    children.iter().filter(|child| local_name(child) == local).collect()
+}
+
+/// 🔎️ What a reader sees of the workbook part: the sheets in order, the sheet the view opens on, each scoped defined name under the sheet it is scoped to, the global names, and each sheet's `(sheetId, r:id)`.
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn workbook_facts(snapshot: &XlsxSnapshot) -> (serde_json::Value, std::collections::BTreeMap<String, (String, String)>) {
+    let root = snapshot.xml_part("xl/workbook.xml").and_then(|part| part.document.root.as_ref()).expect("the workbook part has a root");
+    let entries: Vec<&XmlNode> = children_of(root, "sheets").into_iter().flat_map(|sheets| children_of(sheets, "sheet")).collect();
+    let titles: Vec<String> = entries.iter().map(|entry| attribute(entry, "name").unwrap().to_string()).collect();
+    let tab = |attribute_name: &str| children_of(root, "bookViews").into_iter().flat_map(|views| children_of(views, "workbookView")).find_map(|view| attribute(view, attribute_name).map(|value| value.parse::<usize>().unwrap())).unwrap_or(0);
+    let (mut scoped, mut global) = (std::collections::BTreeMap::<String, Vec<String>>::new(), Vec::<String>::new());
+    for name in children_of(root, "definedNames").into_iter().flat_map(|names| children_of(names, "definedName")) {
+        let defined = attribute(name, "name").unwrap().to_string();
+        match attribute(name, "localSheetId") {
+            Some(id) => scoped.entry(titles[id.parse::<usize>().unwrap()].clone()).or_default().push(defined),
+            None => global.push(defined),
+        }
+    }
+    scoped.values_mut().for_each(|names| names.sort());
+    global.sort();
+    let identity = entries.iter().map(|entry| (attribute(entry, "name").unwrap().to_string(), (attribute(entry, "sheetId").unwrap().to_string(), attribute(entry, "id").unwrap().to_string()))).collect();
+    (serde_json::json!({"sheets": titles, "active": titles[tab("activeTab")], "scoped": scoped, "global": global}), identity)
+}
+
+/// ↕️ openpyxl wrote each workbook, moved a sheet with its own `move_sheet` and read the saved result back (fixture `↕️sheet-reorder`): the reducer must leave the same sheet order, the same scope for every
+/// defined name, the same active sheet and the same sheet identities, survive the save, and undo to the original.
+#[test]
+fn moving_a_sheet_matches_the_openpyxl_oracle_through_save_and_undo() {
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::{export::serializers::encode_xlsx, import::deserializers::decode_xlsx};
+    let package = |case: &str| -> &'static [u8] {
+        match case {
+            "first-to-last" => include_bytes!("../../../../🧪️tests/🧫️fixtures/↕️sheet-reorder/first-to-last/⬅️before.xlsx").as_slice(),
+            "last-to-first" => include_bytes!("../../../../🧪️tests/🧫️fixtures/↕️sheet-reorder/last-to-first/⬅️before.xlsx").as_slice(),
+            "middle-to-first-active-follows-its-sheet" => include_bytes!("../../../../🧪️tests/🧫️fixtures/↕️sheet-reorder/middle-to-first-active-follows-its-sheet/⬅️before.xlsx").as_slice(),
+            "adjacent-swap-active-stays-on-its-sheet" => include_bytes!("../../../../🧪️tests/🧫️fixtures/↕️sheet-reorder/adjacent-swap-active-stays-on-its-sheet/⬅️before.xlsx").as_slice(),
+            "same-position-is-a-no-op" => include_bytes!("../../../../🧪️tests/🧫️fixtures/↕️sheet-reorder/same-position-is-a-no-op/⬅️before.xlsx").as_slice(),
+            other => panic!("no committed package for {other}"),
         }
     };
-    let cases = fixture["cases"].as_array().unwrap();
-    check(&base, &cases[0]);
-    for case in &cases[1..] {
-        let edit = &case["edit"];
-        let (sheet, reference) = edit["cell"].as_str().unwrap().split_once('!').unwrap();
-        let letters = reference.trim_end_matches(|c: char| c.is_ascii_digit());
-        let (row, col) = (reference[letters.len()..].parse::<u32>().unwrap(), column_index(letters).unwrap());
-        let value = match edit["formula"].as_str() {
-            Some(formula) => XlsxCellValue::Formula { expr: formula.trim_start_matches('=').into(), cached: None },
-            None => XlsxCellValue::Number(edit["number"].as_f64().unwrap()),
-        };
-        let mutation = set_cell_at(&base, sheet, row, col, value);
-        let mut after = base.clone();
-        let outcome = apply_xlsx_mutation(&mut after, &mutation);
-        assert!(outcome.diff().xml_parts.is_some(), "{} applies", case["id"]);
-        check(&after, case);
-        let mut undone = after.clone();
-        for inverse in ::semio_os_kernel::ColdMutation::inverse(&mutation, &base).expect("the edit has an inverse") {
-            apply_xlsx_mutation(&mut undone, &inverse);
-        }
-        assert_eq!(undone, base, "{} undo restores the shared group verbatim", case["id"]);
-        check(&undone, &cases[0]);
-    }
-}
-
-#[semio_framework_async_macros::async_test]
-async fn a_cache_only_recalculation_keeps_the_shared_group_intact() {
-    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
-    let base = decode_xlsx(include_bytes!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx")).unwrap();
-    let (formulas, _) = formulas_and_values(&base);
-    let mut after = base.clone();
-    let mutations = recalculation::xlsx_with_recalculated_caches(&base, Vec::new());
-    assert!(!mutations.is_empty(), "uncalculated formulas get caches");
-    for mutation in &mutations {
-        assert!(apply_xlsx_mutation(&mut after, mutation).diff().xml_parts.is_some());
-    }
-    assert_eq!(formulas_and_values(&after).0, formulas);
-    let sheet_path = cell_address::xlsx_cell_address(&after, "Sheet1", 3, 1).unwrap().part_path;
-    let xml = format!("{:?}", after.xml_part(&sheet_path).unwrap().document);
-    assert_eq!(xml.matches("\"shared\"").count(), 6, "both shared groups (C1:D1 and B2:B5) keep their master and dependents");
-}
-
-// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn rewrite_case_base(case: &serde_json::Value) -> XlsxSnapshot {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_index;
-    let sheets = case["sheets"].as_array().unwrap().iter().map(|sheet| {
-        let cells = sheet["cells"].as_object().unwrap().iter().map(|(reference, raw)| {
-            let letters = reference.trim_end_matches(|c: char| c.is_ascii_digit());
-            let value = match (raw.as_f64(), raw.as_str()) {
-                (Some(number), _) => XlsxCellValue::Number(number),
-                (_, Some(text)) => XlsxCellValue::Formula { expr: text.trim_start_matches('=').into(), cached: None },
-                _ => panic!("unsupported fixture cell {raw}"),
-            };
-            XlsxCell { row: reference[letters.len()..].parse().unwrap(), col: column_index(letters).unwrap(), value }
-        });
-        XlsxSheet { name: sheet["name"].as_str().unwrap().into(), cells: cells.collect() }
-    });
-    let sheets = sheets.collect::<Vec<_>>();
-    let base = construction::build_minimal_xlsx(XlsxWorkbook { sheets, shared_strings: vec![] });
-    let mut calculated = base.clone();
-    for mutation in recalculation::xlsx_with_recalculated_caches(&base, Vec::new()) {
-        assert!(apply_xlsx_mutation(&mut calculated, &mutation).messages().is_empty());
-    }
-    calculated
-}
-
-// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn formula_cells(snapshot: &XlsxSnapshot) -> std::collections::BTreeMap<String, (String, Option<XlsxCellValue>)> {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
-    let mut cells = std::collections::BTreeMap::new();
-    for sheet in workbook(snapshot).sheets {
-        for cell in sheet.cells {
-            if let XlsxCellValue::Formula { expr, cached } = cell.value {
-                cells.insert(format!("{}!{}{}", sheet.name, column_letter(cell.col), cell.row), (expr, cached.map(|cached| *cached)));
-            }
-        }
-    }
-    cells
-}
-
-#[test]
-fn sheet_rename_and_removal_rewrite_every_formula_like_excel_and_undo_restores_them() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🏷️sheet-reference-rewrite/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/↕️sheet-reorder/🔣️.json")).unwrap();
+    assert_eq!(fixture["cases"].as_array().unwrap().len(), 5);
     for case in fixture["cases"].as_array().unwrap() {
         let id = case["id"].as_str().unwrap();
-        let base = rewrite_case_base(case);
-        let before = formula_cells(&base);
-        let primary = match (case["op"]["rename"].as_array(), case["op"]["remove"].as_str()) {
-            (Some(pair), _) => recalculation::xlsx_rename_sheet_mutations(&base, pair[0].as_str().unwrap(), pair[1].as_str().unwrap()),
-            (_, Some(name)) => recalculation::xlsx_remove_sheet_mutations(&base, name),
-            _ => panic!("{id}: unknown op"),
-        };
-        let mutations = recalculation::xlsx_with_recalculated_caches(&base, primary.unwrap_or_else(|error| panic!("{id}: {error}")));
-        let (mut after, mut inverses) = (base.clone(), Vec::new());
-        for mutation in &mutations {
-            inverses.push(::semio_os_kernel::ColdMutation::inverse(mutation, &after).expect("every step has an inverse"));
-            assert!(apply_xlsx_mutation(&mut after, mutation).messages().is_empty(), "{id}: {mutation:?} was refused");
+        let base = decode_xlsx(package(id)).unwrap();
+        let (before, identity) = workbook_facts(&base);
+        let expected_before = &case["before"];
+        assert_eq!((&before["sheets"], &before["scoped"], &before["global"], &before["active"]), (&expected_before["sheets"], &expected_before["scoped"], &expected_before["global"], &expected_before["active"]), "{id}: the reader sees the oracle's before");
+        let moved = XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: case["move"]["name"].as_str().unwrap().into(), index: case["move"]["index"].as_u64().unwrap() as usize });
+        let mut after = base.clone();
+        assert!(apply_xlsx_mutation(&mut after, &moved).messages().is_empty(), "{id}: the move applies");
+        let (facts, moved_identity) = workbook_facts(&after);
+        assert_eq!(identity, moved_identity, "{id}: every sheet keeps its sheetId and relationship");
+        let expected = &case["expected"];
+        for key in ["sheets", "scoped", "global", "active"] {
+            assert_eq!(facts[key], expected[key], "{id}: {key} after the move");
         }
-        let formulas = formula_cells(&after);
-        for (key, (expr, cached)) in &formulas {
-            let expected_expr = case["expected_formulas"][key].as_str().map(|text| text[1..].to_string()).or_else(|| before.get(key).map(|(expr, _)| expr.clone()));
-            assert_eq!(Some(expr.clone()), expected_expr, "{id}: {key} formula");
-            let expected = &case["expected"][key];
-            let actual = cached.clone().unwrap_or_else(|| panic!("{id}: {key} has no cache"));
-            match (&actual, expected) {
-                (XlsxCellValue::Number(left), serde_json::Value::Number(right)) => assert!((left - right.as_f64().unwrap()).abs() < 1e-9, "{id}: {key} {left}"),
-                (XlsxCellValue::InlineString(left), serde_json::Value::String(right)) => assert_eq!(left, right, "{id}: {key}"),
-                (XlsxCellValue::Error(left), serde_json::Value::Object(right)) => assert_eq!(left, right["error"].as_str().unwrap(), "{id}: {key}"),
-                other => panic!("{id}: {key} cache {other:?}"),
-            }
+        let saved = encode_xlsx(&after).unwrap();
+        if let Ok(directory) = std::env::var("SEMIO_XLSX_MOVE_SAVE_DIR") {
+            std::fs::create_dir_all(&directory).unwrap();
+            std::fs::write(std::path::Path::new(&directory).join(format!("{id}.xlsx")), &saved).unwrap();
         }
-        for inverse in inverses.iter().rev().flatten() {
-            assert!(apply_xlsx_mutation(&mut after, inverse).messages().is_empty(), "{id}: undo refused");
+        let reopened = decode_xlsx(&saved).unwrap();
+        assert_eq!(workbook_facts(&reopened).0, facts, "{id}: the saved workbook reads back the same");
+        assert_eq!(reopened.project_workbook().unwrap().sheets.iter().map(|sheet| (sheet.name.clone(), sheet.cells.len())).collect::<Vec<_>>(), expected["sheets"].as_array().unwrap().iter().map(|name| (name.as_str().unwrap().to_string(), 1)).collect::<Vec<_>>(), "{id}: each sheet keeps its cell");
+        for inverse in ::semio_os_kernel::ColdMutation::inverse(&moved, &base).expect("a move has an inverse") {
+            assert!(apply_xlsx_mutation(&mut after, &inverse).messages().is_empty());
         }
-        assert_eq!(formula_cells(&after).into_iter().map(|(key, (expr, _))| (key, expr)).collect::<Vec<_>>(), before.iter().map(|(key, (expr, _))| (key.clone(), expr.clone())).collect::<Vec<_>>(), "{id}: undo restores the formula text");
+        assert_eq!(after, base, "{id}: undo restores the workbook verbatim");
     }
 }
 
 #[test]
-fn sheet_reference_text_rewrites_follow_excel_quoting_rules() {
-    use recalculation::rewrite_sheet_references as rewrite;
-    assert_eq!(rewrite("'Old Name'!A1:B2+Sheet1!A1", "Old Name", Some("Plain")), "Plain!A1:B2+Sheet1!A1");
-    assert_eq!(rewrite("Sheet2!A1", "Sheet2", Some("R1C1")), "'R1C1'!A1");
-    assert_eq!(rewrite("Sheet2!A1", "Sheet2", Some("TRUE")), "'TRUE'!A1");
-    assert_eq!(rewrite("Sheet2!$A$1:$C$3", "Sheet2", None), "#REF!");
-    assert_eq!(rewrite("Sheet2!A:C+1", "Sheet2", None), "#REF!+1");
+fn inline_text_preserves_whitespace_in_each_conformance_class() {
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::{export::serializers::encode_xlsx, import::deserializers::decode_xlsx};
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/inline-text/cases.json")).unwrap();
+    for case in cases["cases"].as_array().unwrap() {
+        let strict = case["strict"].as_bool().unwrap();
+        let namespace = if strict { "http://purl.oclc.org/ooxml/spreadsheetml/main" } else { "http://schemas.openxmlformats.org/spreadsheetml/2006/main" };
+        let value = case["text"].as_str().unwrap();
+        let sheet = XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString(value.into()) }] };
+        let document = construction::worksheet_to_xml_with_namespace(&sheet, namespace);
+        let root = document.root.as_ref().unwrap();
+        let text = children_of(children_of(children_of(children_of(root, "sheetData")[0], "row")[0], "c")[0], "is")[0];
+        assert_eq!(attribute(children_of(text, "t")[0], "space"), case["space"].as_str(), "{} constructed cell", case["id"]);
+        let constructed = construction::stamp_workbook_namespaces(construction::build_minimal_xlsx(XlsxWorkbook { sheets: vec![sheet], shared_strings: vec![value.into()] }), strict);
+        let root = constructed.xml_part("xl/sharedStrings.xml").unwrap().document.root.as_ref().unwrap();
+        assert_eq!(attribute(children_of(children_of(root, "si")[0], "t")[0], "space"), case["space"].as_str(), "{} constructed shared string", case["id"]);
+        let constructed = decode_xlsx(&encode_xlsx(&constructed).unwrap()).unwrap();
+        assert_eq!(workbook(&constructed).sheets[0].cells[0].value, XlsxCellValue::InlineString(value.into()));
+        assert_eq!(workbook(&constructed).shared_strings[0], value);
+        let base = construction::stamp_workbook_namespaces(fixture(), strict);
+        let value = case["text"].as_str().unwrap();
+        let mut after = base.clone();
+        assert!(apply_xlsx_mutation(&mut after, &set_cell_at(&base, "Sheet1", 1, 0, XlsxCellValue::InlineString(value.into()))).messages().is_empty());
+        let path = address(&after, "Sheet1", 1, 0).part_path;
+        let root = after.xml_part(&path).unwrap().document.root.as_ref().unwrap();
+        let text = children_of(children_of(children_of(children_of(root, "sheetData")[0], "row")[0], "c")[0], "is")[0];
+        let text = children_of(text, "t")[0];
+        assert_eq!(attribute(text, "space"), case["space"].as_str(), "{}", case["id"]);
+        let saved = decode_xlsx(&encode_xlsx(&after).unwrap()).unwrap();
+        assert_eq!(workbook(&saved).sheets[0].cells.iter().find(|cell| cell.row == 1 && cell.col == 0).unwrap().value, XlsxCellValue::InlineString(value.into()), "{}", case["id"]);
+        let insert = XlsxMutation::InsertSharedString(insert_shared_string::InsertSharedString { value: value.into(), index: None, node: None });
+        assert!(apply_xlsx_mutation(&mut after, &insert).messages().is_empty());
+        let root = after.xml_part("xl/sharedStrings.xml").unwrap().document.root.as_ref().unwrap();
+        let entries = children_of(root, "si");
+        let text = children_of(entries.last().unwrap(), "t")[0];
+        assert_eq!(attribute(text, "space"), case["space"].as_str(), "{} shared string", case["id"]);
+        let saved = decode_xlsx(&encode_xlsx(&after).unwrap()).unwrap();
+        assert_eq!(workbook(&saved).shared_strings.last().unwrap(), value, "{} shared string", case["id"]);
+    }
+}
+
+#[test]
+fn cell_mutations_encode_escaped_text_in_each_conformance_class() {
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::{export::serializers::encode_xlsx, import::deserializers::decode_xlsx};
+    let fixture_cases: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/escaped-cell-text/cases.json")).unwrap();
+    let cases = fixture_cases["cases"].as_array().unwrap();
+    let inline = cases.iter().find(|case| case["storage"] == "inline").unwrap();
+    let shared = cases.iter().find(|case| case["storage"] == "shared").unwrap();
+    let inline_value = XlsxCellValue::InlineString(inline["value"].as_str().unwrap().into());
+    let shared_value = shared["value"].as_str().unwrap();
+    let pool_path = "xl/sharedStrings.xml";
+    for profile in fixture_cases["profiles"].as_array().unwrap() {
+        let base = construction::stamp_workbook_namespaces(fixture(), profile == "strict");
+        let mut after = base.clone();
+        let sheet = address(&base, "Sheet1", 1, 0).part_path;
+        let set_cell = set_cell_at(&base, "Sheet1", 1, 0, inline_value.clone());
+        assert!(apply_xlsx_mutation(&mut after, &set_cell).messages().is_empty());
+        assert!(after.part_text(&sheet).unwrap().contains(inline["xml"].as_str().unwrap()));
+        let cdata = XmlNode::Element {
+            name: "si".into(),
+            attrs: Vec::new(),
+            children: vec![XmlNode::Element { name: "t".into(), attrs: Vec::new(), children: vec![XmlNode::CData { text: "hello".into() }] }],
+        };
+        let raw = XlsxMutation::SetSharedString(set_shared_string::SetSharedString { value: "hello".into(), index: 0, node: Some(cdata) });
+        assert!(apply_xlsx_mutation(&mut after, &raw).messages().is_empty());
+        let set = XlsxMutation::SetSharedString(set_shared_string::SetSharedString { value: shared_value.into(), index: 0, node: None });
+        let insert = XlsxMutation::InsertSharedString(insert_shared_string::InsertSharedString { value: shared_value.into(), index: None, node: None });
+        assert!(apply_xlsx_mutation(&mut after, &set).messages().is_empty());
+        assert!(apply_xlsx_mutation(&mut after, &insert).messages().is_empty());
+        let pool = after.xml_part(pool_path).unwrap().document.root.as_ref().unwrap();
+        for entry in children_of(pool, "si") {
+            assert_eq!(attribute(children_of(entry, "t")[0], "space"), None);
+        }
+        assert_eq!(after.part_text(pool_path).unwrap().matches(shared["xml"].as_str().unwrap()).count(), 2);
+        assert!(after.part_text(pool_path).unwrap().contains(&format!("<![CDATA[{}]]>", shared["xml"].as_str().unwrap())));
+        let saved = decode_xlsx(&encode_xlsx(&after).unwrap()).unwrap();
+        let projected = workbook(&saved);
+        assert_eq!(projected.sheets[0].cells.iter().find(|cell| cell.row == 1 && cell.col == 0).unwrap().value, inline_value);
+        assert_eq!(projected.shared_strings, [shared_value, shared_value]);
+        let before_delimiter = after.clone();
+        let delimiter = shared["editWithCdataEnd"].as_str().unwrap();
+        let edit = XlsxMutation::SetSharedString(set_shared_string::SetSharedString { value: delimiter.into(), index: 0, node: None });
+        assert!(apply_xlsx_mutation(&mut after, &edit).messages().is_empty());
+        let edited = decode_xlsx(&encode_xlsx(&after).unwrap()).unwrap();
+        assert_eq!(workbook(&edited).shared_strings, [delimiter, shared_value]);
+        for inverse in ColdMutation::inverse(&edit, &before_delimiter).unwrap() {
+            assert!(apply_xlsx_mutation(&mut after, &inverse).messages().is_empty());
+        }
+        assert_eq!(after, before_delimiter);
+    }
 }

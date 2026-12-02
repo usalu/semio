@@ -4,7 +4,7 @@ import {cp,lstat,mkdir,readdir,readFile,readlink,rename,rm} from "node:fs/promis
 import {existsSync} from "node:fs";
 import {dirname,join,posix} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
-import type {FleetFetchContextV1} from "../🟦️.ts";
+import {fleetFetchSettleV1,type FleetFetchContextV1} from "../🟦️.ts";
 import {fleetInstallAcquireV1,fleetInstallHostV1,fleetInstallKeyV1,fleetInstallPublishV1,type FleetInstallEventV1,type FleetInstallRequestV1,type FleetInstallRuntimeV1,type FleetInstallShapeV1} from "../📦️install/🟦️.ts";
 import {platformClassV1} from "../../../../🏗️build/🪪️graph-state/🌍️platform-class/🟦️.ts";
 
@@ -99,6 +99,7 @@ export type SetupOutcomeV1=Readonly<{source:"present"|"restored"|"built"|"local"
 /** 🌱️ Runs one setup output through the fleet: when the roots are not there, the record for these inputs and this class is restored (signature, block digests and per-file fingerprint verified, placed by rename); otherwise exactly one machine builds it (`build`) while the others wait for its upload, and the finished roots are published. A failing fleet, a missing store, an unshareable platform or a rejected restore each end in the plain local `build`; the outcome and the log line say which. */
 export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupOutputV1,build:()=>Promise<void>,options:SetupOptionsV1=Object.freeze({})):Promise<SetupOutcomeV1>{
  const environment=options.environment??process.env,say=options.say??((line:string)=>{try{process.stderr.write(line+"\n");}catch{}}),check=options.check??(()=>{});
+ context=await fleetFetchSettleV1(options.say===undefined?context:{...context,say});
  const nothing={files:0,bytes:0};
  if(options.ready!==undefined&&await options.ready()){say(setupTextV1("present",{task:spec.task},environment));return {source:"present",published:false,...nothing};}
  const local=async(reason:string):Promise<SetupOutcomeV1>=>{await build();say(setupTextV1("local",{task:spec.task,reason},environment));return {source:"local",published:false,reason,...nothing};};

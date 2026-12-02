@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "name": "viewer registration",
+      "source": ".registered::<semio_hub_gis_gismap_viewer_registration::GisMapViewerCreate>(registration())",
+      "viewer": true
+    },
+    {
+      "name": "editor registration",
+      "source": ".registered::<semio_hub_gis_gismap_editor_registration::GisMapEditorCreate>(registration())",
+      "viewer": false
+    },
+    {
+      "name": "roster only",
+      "source": ".viewer_mutation_roster::<semio_s_artifact_gis_gismap::viewer::GisMapViewer>()",
+      "viewer": false
+    },
+    {
+      "name": "different artifact",
+      "source": ".registered::<semio_hub_gis_gismapextra_viewer_registration::GisMapExtraViewerCreate>(registration())",
+      "viewer": false
+    },
+    {
+      "name": "direct viewer",
+      "source": ".viewer::<semio_s_artifact_gis_gismap::viewer::GisMapViewer>()",
+      "viewer": true
+    }
+  ]
+}

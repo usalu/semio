@@ -199,7 +199,7 @@ export function treeWindowContainersUnder(root: HTMLElement, viewport: HTMLEleme
     if (!(element instanceof HTMLElement)) continue;
     if (element.getAttribute("data-tree-window-axis") === "column") continue;
     const nested = element.parentElement?.closest<HTMLElement>("[data-slot='table-window-scroll']") ?? null;
-    if (nested !== null && nested !== viewport && root.contains(nested)) continue;
+    if (nested !== null && nested !== viewport && nested !== root.firstElementChild && root.contains(nested)) continue;
     const key = element.getAttribute("data-tree-window-path") || element.getAttribute("data-tree-window-key");
     if (!key) continue;
     const total = treeWindowAttributeNumber(element, "data-tree-window-total");
@@ -437,12 +437,13 @@ function reportDuplicateTreeWindowKeys(containers: readonly TreeWindowContainerM
 
 /** 🪟️ Measures the windowed containers under `rootRef` against their scroll viewport and reports the
  * rows the guest should materialise, coalesced to one measurement per animation frame and re-run on
- * every `scroll`, on a viewport resize, and on every store revision AND store identity (a body refresh
+ * scroll within the root or on an ancestor, on a viewport resize, and on every store revision AND store identity (a body refresh
  * both bumps the revision and — when the panel config cache misses — hands `TreeView` a whole new
  * `UiDocumentStore` whose revision restarts at its own snapshot's, which a revision-only dependency can
  * read as "unchanged" and never re-measure the tree that just replaced the old one). The diff against
  * the last report is what keeps a scroll gesture from firing one partial refresh per frame, and what
- * makes a SETTLED window silent: the answer is a function of the container geometry alone, and the
+ * makes a SETTLED window silent. The scroll viewport is re-resolved for each measure as layout bounds change:
+ * the answer is a function of the container geometry alone, and the
  * geometry a window's own answer produces is the geometry that asked for it. */
 export function useTreeWindowObserver(rootRef: RefObject<HTMLDivElement | null>, windows: TreeWindowContextValue | null, revision: unknown, store: unknown, onServed?: (memory: ReadonlyMap<string, TreeWindowServedMemoryV1>) => void): void {
   const windowsRef = useRef<TreeWindowContextValue | null>(windows);
@@ -472,6 +473,8 @@ export function useTreeWindowObserver(rootRef: RefObject<HTMLDivElement | null>,
       const channel = windowsRef.current;
       const live = rootRef.current;
       if (!channel || !live || !live.isConnected) return;
+      const viewport = treeWindowScrollViewport(live);
+      if (!viewport) return;
       const rowHeight = treeWindowRowHeightPx();
       const viewportHeight = treeWindowViewportMetrics(viewport).height;
       const containers = treeWindowContainersUnder(live, viewport);
@@ -491,15 +494,20 @@ export function useTreeWindowObserver(rootRef: RefObject<HTMLDivElement | null>,
       frameRef.current = typeof view.requestAnimationFrame === "function" ? view.requestAnimationFrame(measure) : (view.setTimeout(measure, 0) as unknown as number);
     };
     schedule();
-    viewport.addEventListener("scroll", schedule, { passive: true });
-    const pageScroller = viewport === treeWindowDocumentScroller(root) ? view : null;
-    pageScroller?.addEventListener("scroll", schedule, { passive: true });
+    root.addEventListener("scroll", schedule, { passive: true, capture: true });
+    const ancestors: HTMLElement[] = [];
+    for (let ancestor = root.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      ancestors.push(ancestor);
+      ancestor.addEventListener("scroll", schedule, { passive: true });
+    }
+    view.addEventListener("scroll", schedule, { passive: true });
     const observer = typeof view.ResizeObserver === "function" ? new view.ResizeObserver(schedule) : null;
     observer?.observe(viewport);
     if (observer && root !== viewport) observer.observe(root.firstElementChild instanceof HTMLElement ? root.firstElementChild : root);
     return () => {
-      viewport.removeEventListener("scroll", schedule);
-      pageScroller?.removeEventListener("scroll", schedule);
+      root.removeEventListener("scroll", schedule, true);
+      for (const ancestor of ancestors) ancestor.removeEventListener("scroll", schedule);
+      view.removeEventListener("scroll", schedule);
       observer?.disconnect();
       if (frameRef.current === null) return;
       if (typeof view.cancelAnimationFrame === "function") view.cancelAnimationFrame(frameRef.current);

@@ -2,6 +2,25 @@
 //!
 //! 🧭️ Native and wasm32: the staging modules of the Shell element tree (`🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session`) are mounted here exactly as the `shell` parent mounted them; the `shell` module re-exports this crate.
 
+
+/// 🪪️ Owns a host view until both ordered-map roots have been retired on every exit.
+#[derive(Clone)]
+pub struct LiveViewState(pub semio_framework::ViewModel);
+impl core::ops::Deref for LiveViewState {
+    type Target = semio_framework::ViewModel;
+    fn deref(&self) -> &Self::Target { &self.0 }
+}
+impl core::ops::DerefMut for LiveViewState {
+    fn deref_mut(&mut self) -> &mut Self::Target { &mut self.0 }
+}
+fn retire_view_roots(view: &mut semio_framework::ViewModel) {
+    core::mem::take(&mut view.active_utility_by_window_id).retire_cold();
+    core::mem::take(&mut view.tool_run_trace_cursor_by_window_id).retire_cold();
+}
+impl Drop for LiveViewState {
+    fn drop(&mut self) { retire_view_roots(&mut self.0); }
+}
+
 extern crate infinite_canvas as infinite_world;
 extern crate semio_os_kernel as store_sync;
 use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};

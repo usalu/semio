@@ -15,8 +15,14 @@ pub(super) struct MaterialConformance {
 }
 
 impl MaterialConformance {
+    fn ratios(&self) -> [f64; 5] {
+        [self.mortar, self.dimension, self.aspect, self.joint, self.strength]
+    }
+
+    /// 🧱 The worst ratio while every rule is met; one plus the sum of the excesses of all violated rules otherwise, so repairing any single violated rule lowers it.
     pub(super) fn utilization(&self) -> f64 {
-        self.mortar.max(self.dimension).max(self.aspect).max(self.joint).max(self.strength)
+        let worst = self.ratios().into_iter().fold(0.0, f64::max);
+        if worst <= 1.0 { worst } else { 1.0 + self.ratios().into_iter().map(|ratio| (ratio - 1.0).max(0.0)).sum::<f64>() }
     }
 }
 

@@ -43,6 +43,66 @@ fn original_job_decoder_posts_actual_allocated_backing(){
 }
 
 #[test]
+fn original_job_decoder_keeps_cumulative_admission_separate_from_physical_posts() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("case.json")).unwrap();
+    let row = &fixture["allocationCoordinates"];
+    let amount = |value: &serde_json::Value| value.as_u64().unwrap() as usize;
+    let stock = super::transport_tests::bank();
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(7690), Generation(3), stock, || Some(0), 1000000, 10000);
+    let mut source = OriginalNativeDecodeSource::empty(OriginalNativeDecodePolicy { maximum_owned_bytes: amount(&row["cumulativeAdmissions"][1]) });
+    assert!((0..64).any(|_| caller.turn(stock, |cx| source.admit_step(cx)).unwrap()));
+    let mut backings = [None, None];
+    let mut total_posted = 0;
+    for (index, backing) in backings.iter_mut().enumerate() {
+        let quote = amount(&row["quotes"][index]);
+        let physical = amount(&row["physicalPosts"][index]);
+        let (received, heap) = observe(|| caller.turn(stock, |cx| source.receive_step(cx, |control, grant| {
+            if index == 0 { control.charge(amount(&row["historicalAdmission"])).unwrap(); }
+            assert!(control.prepare_work(1).unwrap());
+            let mut actual = None;
+            let mut unwind = None;
+            let outcome = control.allocate_effect(quote, &mut actual, &mut unwind, &mut |actual| {
+                let mut value = Vec::<u8>::new();
+                value.try_reserve_exact(physical).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "fixture allocation refused"))?;
+                *actual = Some(value.capacity());
+                *backing = Some(value);
+                Ok(())
+            });
+            control.commit_work(1).unwrap();
+            assert!(outcome.admitted, "physical quote at cumulative coordinate {index}: {:?}", outcome.quote_refusal);
+            assert!(outcome.primary.is_none() && outcome.extent_refusal.is_none() && outcome.settlement_refusal.is_none());
+            assert!(unwind.is_none());
+            OriginalNativeDecodeIssued::<(), ValueError> {
+                value: Ok(()),
+                grant,
+                progress: RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: actual.unwrap(), ..Default::default() },
+                work: 1,
+            }
+        })).unwrap().unwrap());
+        assert!(received.receiving_refusal.is_none());
+        assert_eq!(heap.requested_bytes, physical);
+        assert_eq!(caller.receipt().retained_capacity_bytes, physical);
+        total_posted += caller.receipt().retained_capacity_bytes;
+        assert_eq!(source.owned_bytes(), Some(amount(&row["cumulativeAdmissions"][index])));
+    }
+    assert_eq!(total_posted, amount(&row["physicalTotal"]));
+    for backing in backings.into_iter().flatten() {
+        let mut owner = ControlledRetirement::retain(backing);
+        for _ in 0..65536 {
+            if owner.terminal_is_empty() { break; }
+            caller.turn(stock, |cx| cx.with_original_retirement(|cx| retire_step(&mut owner, cx))).unwrap();
+        }
+        assert!(owner.terminal_is_empty());
+    }
+    for _ in 0..65536 {
+        if source.terminal_is_empty() { break; }
+        caller.turn(stock, |cx| cx.with_original_retirement(|cx| source.close_step(cx).map(|_| ()))).unwrap();
+    }
+    assert!(source.terminal_is_empty());
+    caller.retire(stock);
+}
+
+#[test]
 fn original_job_decoder_retains_allocation_post_refusal(){
  let stock=super::transport_tests::bank();let mut caller=OriginalJobFixtureCaller::admit(OperationId(7682),Generation(3),stock,||Some(0),1000000,10000);let mut source=OriginalNativeDecodeSource::empty(OriginalNativeDecodePolicy{maximum_owned_bytes:16});let mut ready=false;for _ in 0..64{if caller.turn(stock,|cx|source.admit_step(cx)).unwrap(){ready=true;break}}assert!(ready);let cancel=caller.admit_alias(stock);let mut bytes=None;let mut actual=None;let mut unwind=None;let mut allocation=None;
  let(received,heap)=observe(||caller.turn(stock,|cx|source.receive_step(cx,|control,grant|{assert!(control.prepare_work(1).unwrap());allocation=Some(control.allocate_effect(16,&mut actual,&mut unwind,&mut |actual|{let mut value=Vec::<u8>::new();value.try_reserve_exact(16).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"fixture allocation refused"))?;let capacity=value.capacity();bytes=Some(value);*actual=Some(capacity);cancel.cancel_now();Ok(())}));control.commit_work(1).unwrap();OriginalNativeDecodeIssued::<(),ValueError>{value:Ok(()),grant,progress:RetainedCloneProgress{copied_items:1,retained_capacity_bytes:actual.unwrap_or(0),..Default::default()},work:1}})).unwrap().unwrap());

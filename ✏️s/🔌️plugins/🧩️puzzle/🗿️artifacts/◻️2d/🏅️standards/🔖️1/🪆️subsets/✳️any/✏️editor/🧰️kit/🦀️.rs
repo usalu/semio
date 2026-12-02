@@ -4,6 +4,19 @@ use crate::{editor::puzzle2d::config::Puzzle2dConfig, editor::puzzle2d::config::
 use crate::editor::puzzle2d::snapshot::Puzzle2dPlaySnapshot;
 use crate::standards::v1::subsets::any::schema::mutations::Puzzle2dMutation;
 
+#[path = "🔗️create-node-source/🦀️.rs"]
+mod create_node_source;
+#[path = "🔗️typed-arc/🦀️.rs"]
+mod typed_arc;
+#[path = "↩️inverse-receiving/🦀️.rs"]
+mod inverse_receiving;
+#[path = "⚠️failure-custody/🦀️.rs"]
+mod failure_custody;
+#[path = "📸️candidate-receiving/🦀️.rs"]
+mod candidate_receiving;
+#[path = "📦️create-output/🦀️.rs"]
+mod create_output;
+
 //#region 🔖️PlayApp
 //#region 🧵️RetainedCommands
 //#region 📬️StorePreparation
@@ -104,7 +117,7 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Puzz
     fn has_pending_receiving_recovery(&self) -> bool { false }
     fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
-    fn finish_receiving_recovery(&mut self, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
+    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
 
 
     fn last_turn_work(&self) -> u64 {
@@ -320,7 +333,7 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Puzz
     fn has_pending_receiving_recovery(&self) -> bool { false }
     fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
-    fn finish_receiving_recovery(&mut self, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
+    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
 
 
     fn last_turn_work(&self) -> u64 {

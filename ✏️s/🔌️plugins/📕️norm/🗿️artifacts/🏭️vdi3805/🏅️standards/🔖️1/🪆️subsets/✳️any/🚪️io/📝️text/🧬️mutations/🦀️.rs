@@ -204,7 +204,9 @@ impl protocol::OpText for Vdi3805Mutation {
 /// 🎲️ The one document every demo case applies to.
 #[cfg(test)]
 pub(crate) fn demo_mutation_base() -> semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot {
-    semio_s_artifact_norm_vdi3805_model::reference_fixture()
+    let mut document = semio_s_artifact_norm_vdi3805_model::reference_fixture();
+    document.edition_profile.cold_insert("8".into(), semio_s_artifact_norm_vdi3805_model::EditionProfileChoice::Current);
+    document
 }
 
 /// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
@@ -229,8 +231,11 @@ pub(crate) fn demo_mutation_cases() -> Vec<Vdi3805Mutation> {
     let geometry = ParametricGeometry { id: "geom.new".into(), bbox: BoundingBox::from_size(1.0, 1.0, 1.0), connections: Vec::new(), parameters: semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap::new() };
     let curve = CharacteristicCurve { id: "curve.new".into(), x_unit: VdiUnit::delta("%", VdiQuantityKind::Dimensionless, 0.01), y_unit: VdiUnit::absolute("m3/h", VdiQuantityKind::Volume, 1.0), points: vec![CurvePoint { x: 0.0, y: 0.0 }] };
 
+    let mut manufacturer_file = semio_s_artifact_norm_vdi3805_model::reference_fixture().catalog.file;
+    manufacturer_file.manufacturer = "OTHER".into();
+
     vec![
-        Vdi3805Mutation::ChangeManufacturerFile(ChangeManufacturerFile { new_manufacturer_file: semio_s_artifact_norm_vdi3805_model::reference_fixture().catalog.file }),
+        Vdi3805Mutation::ChangeManufacturerFile(ChangeManufacturerFile { new_manufacturer_file: manufacturer_file }),
         Vdi3805Mutation::ChangeCorrectionAsOf(ChangeCorrectionAsOf { new_correction_as_of: EditionId::new(2025, 3) }),
         Vdi3805Mutation::ChangeStrictMode(ChangeStrictMode { new_strict_mode: true }),
         Vdi3805Mutation::ChangeEditionProfile(ChangeEditionProfile { sheet: "8".into(), new_choice: EditionProfileChoice::Legacy }),

@@ -444,6 +444,12 @@ const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(fun
       )}
       style={
         {
+          ...(avoidCollisions && {
+            maxWidth: `calc(100dvw - ${2 * Math.max(0, collisionPadding)}px)`,
+            maxHeight: `calc(100dvh - ${2 * Math.max(0, collisionPadding)}px)`,
+            overflow: "auto",
+            overscrollBehavior: "contain",
+          }),
           position: "fixed",
           left: placement?.left ?? 0,
           top: placement?.top ?? 0,

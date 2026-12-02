@@ -175,9 +175,10 @@ pub(crate) struct ArtifactCreationHttpTaskV1 {
     pub(crate) task: tokio::task::JoinHandle<()>,
 }
 
-pub(crate) struct ArtifactCreationHttpPendingV1 {
+/// ⏳️ A duplicate request’s handle to the original creation admission.
+pub struct ArtifactCreationHttpPendingV1 {
     pub(crate) control: Arc<ArtifactCreationHttpControlV1>,
-    pub disposition: std::sync::atomic::AtomicU8,
+    pub(crate) disposition: std::sync::atomic::AtomicU8,
     pub(crate) changed: tokio::sync::Notify,
 }
 
@@ -189,12 +190,12 @@ pub(crate) struct ArtifactCreationHttpTaskOwnerStateV1 {
 }
 
 pub struct ArtifactCreationHttpTaskOwnerV1 {
-    pub state: Mutex<ArtifactCreationHttpTaskOwnerStateV1>,
+    state: Mutex<ArtifactCreationHttpTaskOwnerStateV1>,
     pub(crate) changed: Arc<tokio::sync::Notify>,
     recovery_cancelled: Arc<std::sync::atomic::AtomicBool>,
 }
 
-pub(crate) struct ArtifactCreationHttpReservationV1 {
+pub struct ArtifactCreationHttpReservationV1 {
     pub(crate) owner: Arc<ArtifactCreationHttpTaskOwnerV1>,
     pub(crate) key: String,
     pub pending: Arc<ArtifactCreationHttpPendingV1>,
@@ -208,6 +209,10 @@ pub enum ArtifactCreationHttpAdmissionV1 {
 }
 
 impl ArtifactCreationHttpTaskOwnerV1 {
+    /// 🔒️ Whether shutdown has closed admission to new creation tasks.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn is_closing(&self) -> bool { self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).closing }
+
     pub fn new() -> Self {
         Self {
             state: Mutex::new(ArtifactCreationHttpTaskOwnerStateV1 { closing: false, reservations: BTreeMap::new(), tasks: BTreeMap::new(), recovery: None }),
@@ -245,7 +250,7 @@ impl ArtifactCreationHttpTaskOwnerV1 {
     }
 
     /// 📈️ The progress of the live execution this process runs for `key`, if it runs one.
-    fn live_progress(&self, key: &str) -> Option<directory::os_directory::schema::space_artifact_creation::SpaceArtifactCreationProgressV1> {
+    pub fn live_progress(&self, key: &str) -> Option<directory::os_directory::schema::space_artifact_creation::SpaceArtifactCreationProgressV1> {
         let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         state.tasks.retain(|_, task| !task.task.is_finished());
         state.tasks.get(key).map(|task| task.control.progress()).or_else(|| state.reservations.get(key).map(|pending| pending.control.progress()))

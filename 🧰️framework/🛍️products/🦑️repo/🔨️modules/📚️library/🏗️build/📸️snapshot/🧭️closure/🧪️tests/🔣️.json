@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "policy": {
+    "roots": ["🧰️framework", ".storybook", "🏢️semio-tech"],
+    "rustRoots": ["✏️s"],
+    "excludedSegments": ["node_modules", "target", ".cache", ".git", "🗑️generated", "🤖️generated"],
+    "heavyMembers": ["🔌️plugins"]
+  },
+  "cases": [
+    {"path": ".storybook/main.ts", "member": true},
+    {"path": ".storybook/📖️stories/🧭️coordination/🟦️.ts", "member": true},
+    {"path": ".storybook/node_modules/p/index.js", "member": false},
+    {"path": "🧰️framework/a/x.ts", "member": true},
+    {"path": "🧰️framework/a/target/junk.rs", "member": false},
+    {"path": "🧰️framework/a/🗑️generated/out.json", "member": false},
+    {"path": "🏢️semio-tech/🎡️play/🧪️tests/🧪️playscopes/🟦️.ts", "member": true},
+    {"path": "🏢️semio-tech/🎡️play/🧪️tests/🎚️config/🟦️.ts", "member": true},
+    {"path": "🏢️semio-tech/🎡️play/node_modules/p/index.js", "member": false},
+    {"path": "✏️s/Cargo.toml", "member": true},
+    {"path": "✏️s/a/lib.rs", "member": true},
+    {"path": "✏️s/🔌️plugins/big.rs", "member": false},
+    {"path": "package.json", "member": true},
+    {"path": "🌎️hub/a.ts", "member": false},
+    {"path": ".git/HEAD", "member": false}
+  ]
+}

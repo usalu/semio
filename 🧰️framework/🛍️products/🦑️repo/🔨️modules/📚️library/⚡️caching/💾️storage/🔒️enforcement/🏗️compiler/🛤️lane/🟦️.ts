@@ -14,6 +14,8 @@ import {acquireProductLaneV1} from "../../../../🦀️cargo/🗃️unit-cache/�
 import {measureVolumeV1} from "../../../../🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts";
 import {laneMessageV1,unitCacheCapacityBytesV1,unitCacheEnvironmentV1,unitCacheRootV1} from "../../../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 import {withLaneRetentionV1} from "../../../../🦀️cargo/🗃️unit-cache/🧵️lane/📤️retention/🟦️.ts";
+import {LANE_OWNER_VARIABLE_V1,laneOwnerTextV1} from "../../../../🦀️cargo/🗃️unit-cache/🧵️lane/🔐️ownership/🟦️.ts";
+import {ownProcessIdentityV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {cacheLedgerV1,cacheRootDirectoryV1} from "../../../🧾️ledger/🟦️.ts";
 import {machineHostCapV1,machinePolicyV1,resolveMachineTotalV1,splitMachineBudgetV1} from "../../../🧾️ledger/🎚️machine/🟦️.ts";
 import type {RepositoryCompilerStoreV1} from "../🟦️.ts";
@@ -61,7 +63,7 @@ async function withCompilerWorkspaceViewV1<T>(input:Readonly<{host:string;store:
  const lane=await(product===undefined?acquirePooledLaneV1(cacheRoot,{...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour}},options):profilePhaseV1("cargo.product.claim",()=>acquireProductLaneV1(cacheRoot,{key:product,...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour}},{...options,onHeld:input.yieldLane===true?"refuse":"wait"})));
  return withLaneRetentionV1({lane,shared:store.buildDirectory,language,report:line=>{process.stderr.write(line+"\n");}},async()=>{
   for(const path of[lane.paths.target,lane.paths.build])requireNativeStoragePathV1(store.storage.backing.root,path);
-  const view=Object.freeze({...store,buildDirectory:lane.paths.build,environment:compilerLaneEnvironmentV1({environment:store.environment,cacheRoot,lane:{id:lane.paths.id,base:lane.paths.base,target:lane.paths.target,build:lane.paths.build},toolchain:store.toolchain.digest,crates:request.crates,unitCache:request.unitCache??true})});
+  const view:RepositoryCompilerStoreV1=Object.freeze({...store,buildDirectory:lane.paths.build,environment:Object.freeze({...compilerLaneEnvironmentV1({environment:store.environment,cacheRoot,lane:{id:lane.paths.id,base:lane.paths.base,target:lane.paths.target,build:lane.paths.build},toolchain:store.toolchain.digest,crates:request.crates,unitCache:request.unitCache??true}),[LANE_OWNER_VARIABLE_V1]:laneOwnerTextV1({lane:lane.paths.id,...ownProcessIdentityV1()})})});
   const refusal=view.environment.SEMIO_UNIT_CACHE_REFUSAL;if(refusal&&refusal!==store.environment.SEMIO_UNIT_CACHE_REFUSAL)process.stderr.write(refusal+"\n");
   input.register(view);
   return body(view,control);

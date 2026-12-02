@@ -18,6 +18,10 @@ fn open_ready_routes_keyboard_overview_and_context_menu_using_shared_vectors() {
         dashboard.refresh_panes(&mut tui);
         let ready_row = dashboard.windows[0].pane.rows.iter().position(|(_, action)| matches!(action, dashboard_terminal::testing::RowAction::OpenReady(_)));
         assert_eq!(ready_row.is_some(), row["accepted"].as_bool().unwrap());
+        if let Some(url) = row["url"].as_str().filter(|url| !url.is_empty()) {
+            let count = dashboard.windows[0].pane.rows.iter().filter(|(label, _)| label.contains(url)).count();
+            assert_eq!(count, usize::from(ready_row.is_some()), "one visible ready address: {row}");
+        }
         if let Some(selected) = ready_row { dashboard.windows[0].pane.selected = selected; dashboard.activate_row(&mut tui, 0); assert_eq!(dashboard.effects, expected, "overview: {row}"); }
         dashboard.effects.clear();
         dashboard.focus_window(&mut tui, 1);

@@ -319,19 +319,45 @@ pub async fn verify_signature(verifier: &impl protocol::SignatureVerifier, signa
 //#endregion 🔖️Signing
 
 //#region 🔖️Replay
-/// 🩹️ A bounded, per-actor sliding-time-window replay guard: rejects an `MutationId` a
-/// given actor has already submitted within `window_ms`. Deliberately NOT a permanent ledger —
-/// bounded by both `window_ms` (time) and `capacity_per_actor` (space, oldest-evicted-first) so
-/// memory never grows unboundedly under a hostile or buggy high-volume actor; durable dedupe
-/// beyond the window is `db_wal`/`db_artifact`'s job (WAL sequencing already rejects a
-/// truly-duplicate commit once applied), this guard's job is only to catch replay CHEAPLY, in
-/// memory, before that heavier machinery runs.
+/// 🛣️ The exact journal within an authorized parent document.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum DocumentLane {
+    Root { parent: protocol::ArtifactId },
+    Member { parent: protocol::ArtifactId, owner: String, slot: String, child_id: String },
+}
+
+impl DocumentLane {
+    /// ✅️ Validates the address and compares the envelope with the resolved member artifact.
+    pub fn matches_document(&self, document: &protocol::ArtifactId, member_artifact: Option<&protocol::ArtifactId>) -> bool {
+        if !self.is_well_formed() { return false; }
+        match self {
+            Self::Root { parent } => member_artifact.is_none() && parent == document,
+            Self::Member { .. } => member_artifact.is_some_and(|expected| !expected.0.is_empty() && expected.0.len() <= 256 && expected == document),
+        }
+    }
+
+    /// ✅️ Checks the lane shape without asserting composition ownership.
+    pub fn is_well_formed(&self) -> bool {
+        let valid = |value: &str, empty: bool| (empty || !value.is_empty()) && value.len() <= 256;
+        match self {
+            Self::Root { .. } => true,
+            Self::Member { parent, owner, slot, child_id } => valid(&parent.0, false) && valid(owner, true) && valid(slot, false) && valid(child_id, false),
+        }
+    }
+
+    /// 🏠️ Returns the parent document whose authority covers this lane.
+    pub fn parent(&self) -> &protocol::ArtifactId {
+        match self { Self::Root { parent } | Self::Member { parent, .. } => parent }
+    }
+}
+
+/// 🩹️ A bounded per-actor replay guard over exact document lanes and mutation IDs.
 #[derive(Clone, Debug)]
 pub struct ReplayGuard {
     window_ms: u64,
     capacity_per_actor: usize,
-    order: std::collections::HashMap<protocol::ActorId, std::collections::VecDeque<(protocol::MutationId, u64)>>,
-    pub seen: std::collections::HashMap<protocol::ActorId, std::collections::HashSet<protocol::MutationId>>,
+    order: std::collections::HashMap<protocol::ActorId, std::collections::VecDeque<((DocumentLane, Option<protocol::ArtifactId>, protocol::MutationId), u64)>>,
+    pub seen: std::collections::HashMap<protocol::ActorId, std::collections::HashSet<(DocumentLane, Option<protocol::ArtifactId>, protocol::MutationId)>>,
 }
 
 impl ReplayGuard {
@@ -339,40 +365,30 @@ impl ReplayGuard {
         Self { window_ms, capacity_per_actor, order: std::collections::HashMap::new(), seen: std::collections::HashMap::new() }
     }
 
-    /// 🔍️ Evicts `actor`'s entries older than `window_ms` relative to `physical_ms`, then
-    /// rejects with `DbError::Conflict` if `mutation_id` is still tracked. Records nothing: an
-    /// operation is tracked only once its command committed ([`Self::record`]), so a batch refused
-    /// after admission (a transient refusal, a policy rejection) is resent without tripping the guard.
-    pub fn check(&mut self, actor: &protocol::ActorId, mutation_id: &protocol::MutationId, physical_ms: u64) -> Result<(), DbError> {
+    /// 🔍️ Checks committed operations in the lane without recording an admission.
+    pub fn check(&mut self, lane: &DocumentLane, member_artifact: Option<&protocol::ArtifactId>, actor: &protocol::ActorId, mutation_id: &protocol::MutationId, physical_ms: u64) -> Result<(), DbError> {
         let deque = self.order.entry(actor.clone()).or_default();
         let set = self.seen.entry(actor.clone()).or_default();
         while deque.front().is_some_and(|(_, timestamp)| physical_ms.saturating_sub(*timestamp) > self.window_ms) {
-            if let Some((expired_id, _)) = deque.pop_front() {
-                set.remove(&expired_id);
-            }
+            if let Some((expired_id, _)) = deque.pop_front() { set.remove(&expired_id); }
         }
-        if set.contains(mutation_id) {
+        if set.contains(&(lane.clone(), member_artifact.cloned(), mutation_id.clone())) {
             return Err(DbError::Conflict(format!("replayed operation '{}' by actor '{}' within {}ms window", mutation_id.0, actor.0, self.window_ms)));
         }
         Ok(())
     }
 
-    /// 📌️ Tracks one committed operation of `actor` at `physical_ms`, evicting the oldest
-    /// entry first if `capacity_per_actor` would be exceeded; an operation already tracked stays
-    /// as it is.
-    pub fn record(&mut self, actor: &protocol::ActorId, mutation_id: &protocol::MutationId, physical_ms: u64) {
+    /// 📌️ Tracks a committed operation, evicting the oldest across all lanes of its actor.
+    pub fn record(&mut self, lane: &DocumentLane, member_artifact: Option<&protocol::ArtifactId>, actor: &protocol::ActorId, mutation_id: &protocol::MutationId, physical_ms: u64) {
         let deque = self.order.entry(actor.clone()).or_default();
         let set = self.seen.entry(actor.clone()).or_default();
-        if set.contains(mutation_id) {
-            return;
-        }
+        let key = (lane.clone(), member_artifact.cloned(), mutation_id.clone());
+        if set.contains(&key) || self.capacity_per_actor == 0 { return; }
         if deque.len() >= self.capacity_per_actor {
-            if let Some((evicted_id, _)) = deque.pop_front() {
-                set.remove(&evicted_id);
-            }
+            if let Some((evicted_id, _)) = deque.pop_front() { set.remove(&evicted_id); }
         }
-        deque.push_back((mutation_id.clone(), physical_ms));
-        set.insert(mutation_id.clone());
+        deque.push_back((key.clone(), physical_ms));
+        set.insert(key);
     }
 }
 //#endregion 🔖️Replay
@@ -565,14 +581,16 @@ impl<E: Emit + 'static> SecurityGate<E> {
     /// isolation, then `Action::Write` authz on `AuthzScope::CommandKind`, then the DoS budget (keyed
     /// by `principal.actor`, charged one token per command for the whole batch at once — never
     /// partially — so a budget whose capacity is at least a declared-legal batch never refuses one
-    /// on a full bucket), then replay-guard dedupe of every `(envelope actor, operation id)` against
+    /// on a full bucket), then replay-guard dedupe of every `(lane, resolved member artifact, envelope actor, operation id)` against
     /// committed operations and against the batch itself (an envelope's actor may differ from
     /// `principal.actor` under delegated/service submission). Admission records nothing:
     /// [`Self::record_committed`] tracks the operations once their batch committed. An exhausted
-    /// budget is `DbError::Unavailable` (retry later), a replay `DbError::Conflict`.
+    /// budget is `DbError::Unavailable` (retry later), a replay `DbError::Conflict`. Member callers
+    /// must separately prove the tuple belongs to the authorized parent composition.
     #[allow(clippy::too_many_arguments)]
-    pub async fn admit_commands(&self, principal: &Principal, resource_tenant: &TenantId, document: &protocol::ArtifactId, kind: &str, commands: &[(&protocol::ActorId, &protocol::MutationId)], physical_ms: u64) -> Result<(), DbError> {
+    pub async fn admit_commands(&self, principal: &Principal, resource_tenant: &TenantId, document: &protocol::ArtifactId, lane: &DocumentLane, member_artifact: Option<&protocol::ArtifactId>, kind: &str, commands: &[(&protocol::ActorId, &protocol::MutationId)], physical_ms: u64) -> Result<(), DbError> {
         check_tenant(principal, resource_tenant)?;
+        if lane.parent() != document || !lane.matches_document(member_artifact.unwrap_or(document), member_artifact) { return Err(DbError::Unauthorized("invalid lane for authorized document".to_string())); }
         self.authorize(principal, &AuthzScope::CommandKind { document: document.clone(), kind: kind.to_string() }, Action::Write).await?;
         let cost = u32::try_from(commands.len()).map_err(|_| DbError::LimitExceeded("dos budget batch cost"))?;
         if lock(&self.budgets).try_consume(&principal.actor.0, cost, physical_ms).is_err() {
@@ -581,7 +599,7 @@ impl<E: Emit + 'static> SecurityGate<E> {
         }
         let mut batch = std::collections::HashSet::with_capacity(commands.len());
         for &(envelope_actor, mutation_id) in commands {
-            let replayed = !batch.insert((envelope_actor, mutation_id)) || lock(&self.replay).check(envelope_actor, mutation_id, physical_ms).is_err();
+            let replayed = !batch.insert((envelope_actor, mutation_id)) || lock(&self.replay).check(lane, member_artifact, envelope_actor, mutation_id, physical_ms).is_err();
             if replayed {
                 audit_replay_rejected(self.emit.as_ref(), envelope_actor, mutation_id, document).await;
                 return Err(DbError::Conflict(format!("replayed operation '{}' by actor '{}'", mutation_id.0, envelope_actor.0)));
@@ -592,10 +610,10 @@ impl<E: Emit + 'static> SecurityGate<E> {
 
     /// 📌️ Tracks `commands` in the replay guard as committed at `physical_ms` — called once
     /// their batch committed, never at admission.
-    pub fn record_committed(&self, commands: &[(&protocol::ActorId, &protocol::MutationId)], physical_ms: u64) {
+    pub fn record_committed(&self, lane: &DocumentLane, member_artifact: Option<&protocol::ArtifactId>, commands: &[(&protocol::ActorId, &protocol::MutationId)], physical_ms: u64) {
         let mut replay = lock(&self.replay);
         for &(envelope_actor, mutation_id) in commands {
-            replay.record(envelope_actor, mutation_id, physical_ms);
+            replay.record(lane, member_artifact, envelope_actor, mutation_id, physical_ms);
         }
     }
 

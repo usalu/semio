@@ -1,0 +1,7 @@
+# Additional Indoor Posed Clearance
+
+Twelve previously uncovered full indoor rallies were sampled at 60 Hz with production athlete meshes and the same independent three-mesh-bvh triangle test as posed-clearance.ts. The sample covers all six home rotations, alternating men and women net height, opening server and dug/kill/error outcomes, with varying opponent rotations. It contains 10551 snapshots. Eleven traces had no inter-player surface intersections.
+
+The remaining case is women, home R6 vs away R3, opponent serving, attack error, initial seed 110 and choreography seed 87. The rally uses jump-topspin serve, good reception and outside set. Home OPP and MB1 intersect while shuffling right from 5.200 to 5.683 seconds. Their heads intersect at four samples between 5.450 and 5.500 seconds, at minimum root separation 0.900119 m; hands, forearms, upper arms and fingers also cross. These are triangle-surface intersections, not just bounding-box proximity.
+
+Reproduce from repository root with POSED_OPPONENT=3 POSED_SERVING=them repo tools exec --light node -- node_modules/jiti/lib/jiti-cli.mjs <ticket>/posed-stratified.ts --full. The filter also runs another matching trace; inspect the women R6 record. The original harness limitations in posed-clearance.md apply: discrete samples, no full containment detection, and no ball or net-fabric clearance. The generated JSON log is temporary.

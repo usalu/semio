@@ -1,0 +1,18 @@
+[
+  {
+    "end": "done",
+    "ok": true
+  },
+  {
+    "end": "failed",
+    "ok": false
+  },
+  {
+    "end": "refused",
+    "ok": false
+  },
+  {
+    "end": "cancelled",
+    "ok": false
+  }
+]

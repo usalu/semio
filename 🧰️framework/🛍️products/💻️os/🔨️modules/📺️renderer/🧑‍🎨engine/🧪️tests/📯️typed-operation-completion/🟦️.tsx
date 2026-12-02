@@ -174,6 +174,8 @@ export async function registerTypedOperationCompletionTests(vitest: PluginRuntim
       unsubscribeSecond();
       pendingTurnEffects.delete(instanceId);
     });
+
+
   });
 
   it("bounds one command's drain by a ceiling derived from its own page count, never by a chosen number", async () => {

@@ -1,0 +1,7 @@
+# Puzzle Compiler Cancellation
+
+The w9HIIQK Puzzle log ended with wasm-pack reporting cargo build failed, with no rustc diagnostic in its final output. The host warden cancellation record for PID 56216 identifies the exact Puzzle cargo build command and records a danger cancellation at 2026-12-02 05:17:59 UTC. The corresponding alarm records 922 MB observed against a 7088 MB grant, kernel memory pressure critical, compressed-memory danger, 2697 MB host available and 14.16 MB/s swap-out. The warden stated that the process was within its grant and was selected because the host was in danger. Other processes were also cancelled in that event.
+
+This establishes host-danger cancellation of the Puzzle Cargo process, not a Rust diagnostic or grant overrun. A larger declared grant alone cannot prevent an emergency physical-memory cancellation; a warm retry needs sufficient actual headroom and the existing guards. No processes, cache or active files were changed.
+
+Second observed cancellation in generation `wJUunwI` at 2026-12-02 14:24:46.999 UTC. I matched the active wasm-pack child to Cargo PID 11724 before it exited and found its `11724.f52586ce` danger alarm in the host warden ledger. Cargo held 920 MB within a 7,159 MB grant. The alarm reported compressed-memory growth, critical kernel pressure, 3,157 MB available, and 264.97 MB/s swap-out. The compiler had entered the final Puzzle unit. No Rust diagnostic was emitted. The same run had previously passed four other browser packages and their reservations.

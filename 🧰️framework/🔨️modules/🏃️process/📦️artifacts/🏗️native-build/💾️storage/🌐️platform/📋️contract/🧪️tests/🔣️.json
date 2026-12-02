@@ -126,8 +126,8 @@
         "wait": true,
         "expectedImage": {
           "receiptSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "dev": 1,
-          "ino": 2,
+          "dev": "1",
+          "ino": "2",
           "size": 4096,
           "allocatedBytes": 4096
         }
@@ -147,8 +147,8 @@
         "wait": true,
         "expectedImage": {
           "receiptSha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-          "dev": 1,
-          "ino": 2,
+          "dev": "1",
+          "ino": "2",
           "size": 4096,
           "allocatedBytes": 4096
         }
@@ -161,7 +161,7 @@
         "wait": true,
         "expectedImage": {
           "receiptSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "dev": 1,
+          "dev": "1",
           "ino": 1.5,
           "size": 4096,
           "allocatedBytes": 4096
@@ -175,8 +175,8 @@
         "wait": true,
         "expectedImage": {
           "receiptSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "dev": 1,
-          "ino": 2,
+          "dev": "1",
+          "ino": "2",
           "size": 0,
           "allocatedBytes": 4096
         }
@@ -189,8 +189,8 @@
         "wait": true,
         "expectedImage": {
           "receiptSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "dev": 1,
-          "ino": 2,
+          "dev": "1",
+          "ino": "2",
           "size": 4096,
           "allocatedBytes": -1
         }
@@ -203,7 +203,7 @@
         "wait": true,
         "expectedImage": {
           "receiptSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "ino": 2,
+          "ino": "2",
           "size": 4096,
           "allocatedBytes": 4096
         }
@@ -216,8 +216,8 @@
         "wait": true,
         "expectedImage": {
           "receiptSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "dev": 1,
-          "ino": 2,
+          "dev": "1",
+          "ino": "2",
           "size": 4096,
           "allocatedBytes": 4096,
           "foreign": 1

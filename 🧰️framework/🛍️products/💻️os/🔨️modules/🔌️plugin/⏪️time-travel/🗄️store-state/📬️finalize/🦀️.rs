@@ -31,7 +31,18 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
   Ok(())
  }
  /// ♻️ A cancelled authored replay enters the same actual typed retirement queue under its original decoder.
- pub fn retire_authoring_replay(&mut self,store:&mut ArtifactStore<P,Mu>,replay:&mut Option<store::os_store::snapshot_read::ArtifactDerivedReplay<P,Mu>>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if replay.is_none(){return Ok(true)}if self.retirements.len()==self.retirements.capacity(){let bytes=(self.retirements.len()+1)*std::mem::size_of::<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>();let release=self.retirements.capacity()*std::mem::size_of::<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>();let d=RetirementDemand{capacity_bytes:bytes,release_bytes:release,depth:1,..Default::default()};close_original_retained_step(cx,d,|_|work(self.retirements.try_reserve_exact(1).map_err(|_|ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed,"original undo retirement queue refused")).map(|_|RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,retained_capacity_bytes:bytes,released_bytes:release,..Default::default()}))))?;return Ok(false)}let grant=cx.retained_grant();let outcome=cx.with_original_effect(grant,|cx,effect|cx.with_native_retirement(|control|store.retire_derived_report_replay_controlled(replay,effect,control)))?;let work=replay.as_mut().and_then(|owner|owner.take_preparation_work());let Some((result,performed))=outcome else{return Ok(false)};if performed!=0{cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX))}else if let Some(work)=work{cx.consume_fuel(work)}let p=match result?{Some((owner,p))=>{self.retirements.push_back(owner);p},None=>replay.as_mut().map_or(Default::default(),|replay|replay.take_preparation_receipt())};if performed==0&&work.is_none(){cx.consume_fuel(p.copied_items as u64)}cx.consume_retained(p)?;Ok(replay.is_none())}
+ pub fn retire_authoring_replay(&mut self,store:&mut ArtifactStore<P,Mu>,replay:&mut Option<store::os_store::snapshot_read::ArtifactDerivedReplay<P,Mu>>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if replay.is_none(){return Ok(true)}if self.retirements.len()==self.retirements.capacity(){let bytes=(self.retirements.len()+1)*std::mem::size_of::<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>();let release=self.retirements.capacity()*std::mem::size_of::<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>();let d=RetirementDemand{capacity_bytes:bytes,release_bytes:release,depth:1,..Default::default()};close_original_retained_step(cx,d,|_|work(self.retirements.try_reserve_exact(1).map_err(|_|ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed,"original undo retirement queue refused")).map(|_|RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,retained_capacity_bytes:bytes,released_bytes:release,..Default::default()}))))?;return Ok(false)}let grant=cx.retained_grant();
+  if let Some(owner)=replay.as_mut().filter(|owner|owner.pending_receiving_recovery()){
+   let body=grant.maximum_copy_bytes;let demand=match owner.pending_receiving_demand(){Some(demand)=>demand,None=>store.derived_report_replay_retirement_demands(owner,body)?};
+   if cx.retirement_should_yield()||grant.maximum_items==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(false)}
+   cx.recover_native_receiving(demand,|native|{
+    let turn=owner.recover_receiving(body,native);
+    owner.take_preparation_receipt();owner.take_preparation_work();
+    turn
+   })?;
+   return Ok(false)
+  }
+  let outcome=cx.with_original_effect(grant,|cx,effect|cx.with_native_retirement(|control|store.retire_derived_report_replay_controlled(replay,effect,control)))?;let work=replay.as_mut().and_then(|owner|owner.take_preparation_work());let Some((result,performed))=outcome else{return Ok(false)};if performed!=0{cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX))}else if let Some(work)=work{cx.consume_fuel(work)}let p=match result?{Some((owner,p))=>{self.retirements.push_back(owner);p},None=>replay.as_mut().map_or(Default::default(),|replay|replay.take_preparation_receipt())};if performed==0&&work.is_none(){cx.consume_fuel(p.copied_items as u64)}cx.consume_retained(p)?;Ok(replay.is_none())}
  /// 🧳️ Undo and redo retain their own original completed Report until the same genuine publisher captures it.
  pub fn commit_report(&mut self,store:&ArtifactStore<P,Mu>,result:&mut Option<store::os_store::replay::EditReplayResult<P,Mu>>,request:&mut Option<store::HistoryFinalization>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
   if self.finalizing() && !self.capturing_authored_report(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original time-travel publisher is already occupied").into())}
@@ -44,7 +55,11 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
   self.commit_request.is_none() && self.commit_publisher.is_none() && !self.commit_closing && !self.commit_resident.terminal_is_empty()
  }
  /// 🪡️ Every preparation, visible decision, acknowledgement and physical return uses the actual current original Job context.
- pub fn step_commit(&mut self,store:&mut ArtifactStore<P,Mu>,cx:&mut StepContext<'_>)->Result<TimeTravelCommit,semio_framework_job::OriginalTurnFailure>{
+ pub fn step_commit(&mut self, store: &mut ArtifactStore<P, Mu>, cx: &mut StepContext<'_>) -> Result<TimeTravelCommit, semio_framework_job::OriginalTurnFailure> {
+   self.step_commit_routed(store, cx, None)
+ }
+
+ pub(crate) fn step_commit_routed(&mut self, store: &mut ArtifactStore<P, Mu>, cx: &mut StepContext<'_>, outbound: Option<TimeTravelMemberOutbound<'_>>) -> Result<TimeTravelCommit, semio_framework_job::OriginalTurnFailure> {
   if self.commit_publisher.as_ref().is_some_and(|owner|!owner.matches_caller(cx)){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"native finalization requires its same original caller and decoder recipient").into())}
   let result=(||->Result<TimeTravelCommit,semio_framework_job::OriginalTurnFailure>{
    if !self.finalizing(){return Ok(TimeTravelCommit::Pending)}
@@ -74,13 +89,67 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
       }
     },
     2=>{if self.commit_publisher.as_mut().unwrap().publish(store,cx)?{self.commit_stage=3;}},
-    3=>{let grant=cx.retained_grant();let Some((outbound,performed))=cx.with_original_effect(grant,|_,effect|store.advance_original_outbound(effect))?else{return Ok(TimeTravelCommit::Pending)};cx.consume_work(performed);let progress=match &outbound{Ok(Some((_,p)))=>*p,Err(error)=>error.retained_progress(),_=>Default::default()};cx.consume_retained(progress)?;if let Err(error)=outbound{return Err(error.into())}if progress==Default::default(){self.commit_stage=4;}},
+    3=>{
+       if let Some(target) = outbound {
+           if !Self::advance_member_outbound(store, target, cx)? { return Ok(TimeTravelCommit::Pending); }
+       }
+       let grant=cx.retained_grant();let Some((outbound,performed))=cx.with_original_effect(grant,|_,effect|store.advance_original_outbound(effect))?else{return Ok(TimeTravelCommit::Pending)};cx.consume_work(performed);let progress=match &outbound{Ok(Some((_,p)))=>*p,Err(error)=>error.retained_progress(),_=>Default::default()};cx.consume_retained(progress)?;if let Err(error)=outbound{return Err(error.into())}if progress==Default::default(){self.commit_stage=4;}},
     4=>{if self.commit_publisher.as_mut().unwrap().take_receipt(cx,&mut self.commit_receipt)?{self.commit_stage=5;}},
     5=>{if self.commit_publisher.as_mut().unwrap().acknowledge(cx)?{self.commit_stage=6;self.commit_closing=true;}},
     _=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"completed replay original driver phase changed").into()),
    }Ok(TimeTravelCommit::Pending)
   })();match result{Ok(outcome)=>Ok(outcome),Err(failure)=>{self.retain_commit_failure(failure)?;Ok(TimeTravelCommit::Pending)}}
  }
+ /// 🪆️ Transfers the original replay bytes on the parent's exact member lane before acknowledging the commit.
+ fn advance_member_outbound(store: &mut ArtifactStore<P, Mu>, target: TimeTravelMemberOutbound<'_>, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+   use store::os_store::backbone::original_outbox::OriginalBackboneMemberLane;
+   let mut parts = store.parts();
+   let outbox = &mut parts.wire.original_outbox;
+   if outbox.front().is_none() {
+       return Ok(true);
+   }
+   let grant = cx.retained_grant();
+   if target.lane.is_none() {
+       let step = target.path.steps().last().ok_or_else(|| ValueError::invariant("original replay member path is empty"))?;
+       let owner_bytes = target.path.owner_text_bytes();
+       let text_bytes = owner_bytes + step.slot.len() + step.child_id.len();
+       let demand = RetirementDemand {
+           copy_bytes: std::mem::size_of::<OriginalBackboneMemberLane>() + text_bytes,
+           capacity_bytes: text_bytes,
+           depth: 2,
+           ..Default::default()
+       };
+       if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) {
+           return Ok(false);
+       }
+       let Some((prepared, work)) = cx.with_original_effect(grant, |_, effect| -> Result<bool, ValueError> {
+           if !effect.performed(1)? { return Ok(false); }
+           let mut owner = String::with_capacity(owner_bytes);
+           target.path.write_owner_text(&mut owner).expect("writing to a String is infallible");
+           *target.lane = Some(OriginalBackboneMemberLane { owner, slot: step.slot.clone(), child_id: step.child_id.clone() });
+           Ok(true)
+       })? else { return Ok(false); };
+       cx.consume_work(work);
+       if prepared? {
+           cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() })?;
+       }
+       return Ok(false);
+   }
+   let Some((result, work)) = cx.with_original_effect(grant, |_, effect| target.parent.send_original_member(outbox, target.lane, effect))? else {
+       return Ok(false);
+   };
+   cx.consume_work(work);
+   match result {
+       Ok(Some((_, progress))) => cx.consume_retained(progress)?,
+       Ok(None) => {}
+       Err(error) => {
+           cx.consume_retained(error.retained_progress())?;
+           return Err(error.into());
+       }
+   }
+   Ok(false)
+ }
+
  fn close_commit(&mut self,store:&mut ArtifactStore<P,Mu>,cx:&mut StepContext<'_>)->Result<TimeTravelCommit,semio_framework_job::OriginalTurnFailure>{
   if let Some(owner)=self.commit_publisher.as_mut(){if !owner.terminal_is_empty(){owner.close_step(store,cx)?;}else{let d=OriginalReplayPublication::<P,Mu>::boxed_release_demands();close_original_retained_step(cx,d,|_|{self.commit_publisher=None;work(Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()})))})?;}return Ok(TimeTravelCommit::Pending)}
   if !self.commit_resident.terminal_is_empty(){self.commit_resident.close_step(cx)?;return Ok(TimeTravelCommit::Pending)}

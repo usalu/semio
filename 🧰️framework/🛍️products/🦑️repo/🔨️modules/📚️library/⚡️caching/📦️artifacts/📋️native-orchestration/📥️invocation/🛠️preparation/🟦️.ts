@@ -1,3 +1,4 @@
+import {currentCargoToolInstallEnvironmentV1} from "../../../../🚀️bootstrap/📦️dependencies/🏗️native/🎟️capacity/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../🟦️.ts";
 import {withRepositoryCompilerRuntimeEntriesV1} from "../../../../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
 import progressSchema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -37,7 +38,7 @@ export async function withRepositoryCargoPreparationV1<T>(workspace:string,root:
   requireNativeStoragePathV1(store.root,targetDirectory);
   const declaration=repositoryCargoPreparationStorageV1(workspace,original.authority.codeRoot),storage=environment.SEMIO_CARGO_PREPARATION_STORAGE?parseCargoPreparationStorageV1(JSON.parse(environment.SEMIO_CARGO_PREPARATION_STORAGE)):declaration;if(storage.leaseDirectory!==declaration.leaseDirectory||storage.program!==declaration.program)throw Error("Preparation queue and executable belong to repository admission");requireNativeStoragePathV1(store.root,storage.directory);await store.storage.recheck();mkdirSync(storage.directory,{recursive:true});
   const admitted=nativeCallerPhaseV1(invocation,workspace,actual);
-  let live=true;
+  let live=true,installing=false;
   const check=()=>{if(!live)throw Error("Original Cargo preparation scope retired");};
   const bounded=scriptResourceProcessEnvironmentV1(admitted.leaseControl,{...store.environment,SEMIO_CARGO_PREPARATION_STORAGE:JSON.stringify(storage),CARGO_NET_OFFLINE:String(admitted.authority.network.offline)});
   const phase:NativeCallerPhaseV1=Object.freeze({
@@ -45,14 +46,14 @@ export async function withRepositoryCargoPreparationV1<T>(workspace:string,root:
    budget:()=>{check();return admitted.budget();},
    advance:async(command:string)=>{check();await admitted.advance(command);check();},
    options:(requested:Readonly<Record<string,string|undefined>>)=>{
-    check();const options=admitted.options({...requested,...bounded});
+    check();const merged={...requested,...bounded},selected=installing?currentCargoToolInstallEnvironmentV1({...merged,CARGO_BUILD_JOBS:requested.CARGO_BUILD_JOBS??merged.CARGO_BUILD_JOBS}):merged;const options=admitted.options(selected);
     return{...options,env:{...options.env,CARGO_TARGET_DIR:targetDirectory}};
    },
   });
   const install:CargoInstallationV1=async run=>{
    check();phase.budget();await store.storage.recheck();
    const lease=await acquireCargoBuildLeaseV1({directory:declaration.leaseDirectory,buildDirectory:store.buildDirectory,targetDirectory,args:["--profile=release"],signal:phase.leaseControl.signal,control:phase.leaseControl});
-   try{return await withCompilerWorkspaceSharedWriteV1(store.storage,declaration.leaseDirectory,phase.leaseControl,async()=>{check();await phase.advance("native-dependencies:cargo-install:retained-release");const result=await run();phase.budget();return result;});}
+   try{return await withCompilerWorkspaceSharedWriteV1(store.storage,declaration.leaseDirectory,phase.leaseControl,async()=>{check();if(installing)throw Error("Nested Cargo tool installation refused");installing=true;try{await phase.advance("native-dependencies:cargo-install:retained-release");const result=await run();phase.budget();return result;}finally{installing=false;}});}
    finally{lease.release();}
   };
   try{return await body(bounded,phase,store,control,install);}finally{live=false;await store.storage.recheck();}

@@ -1,0 +1,8 @@
+[
+  {"rows":[{"r":"1"},{}],"target":2,"index":1},
+  {"rows":[{"r":"5"},{"r":"2"},{"r":"2"}],"target":2,"index":1},
+  {"rows":[{"r":"1"},{"r":"3"}],"target":2,"index":null},
+  {"rows":[{"foreign":true},{"r":"2"}],"target":2,"index":1},
+  {"rows":[{"prefixed":true,"r":"2"}],"target":2,"index":0},
+  {"rows":[{"r":"2"},{"r":"1"}],"target":2,"index":0}
+]

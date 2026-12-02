@@ -7,6 +7,7 @@ import type {NativeImageSharedReaderV1} from "../../../../../../../../🔨️mod
 import {join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {GENERATION_POLICY_V1 as P,readGenerationManifestV1,readGenerationPointerV1,type GenerationFilePortV1} from "../🟨️.mjs";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {remoteCacheEffectiveUploadV1} from "../../../🌐️remote-cache/🟦️.ts";
 import {remoteCacheFetchV1,resolveRemoteCacheV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
 import {httpRemoteExecutionContentV1,RemoteExecutionContentErrorV1,type RemoteExecutionContentV1} from "../../../🌐️remote-execution/🗄️content/🟦️.ts";
@@ -93,14 +94,14 @@ export function rankGenerationHeadsV1<T extends Readonly<{note:GenerationNoteV1}
  return[...heads].sort((a,b)=>score.get(a)!-score.get(b)!||b.note.stateMs-a.note.stateMs||(a.note.origin<b.note.origin?-1:a.note.origin>b.note.origin?1:0));
 }
 
-/** 🪪️ The origin of this machine in the replica group and every origin of the group (the folders below `<store>/v1/origins`), read from the replica state of the worktree; a worktree without a replica is its own group of one. */
-export function fleetOriginsV1(workspace:string):Readonly<{self:string;all:readonly string[]}>{
+/** 🪪️ The origin of this machine in the replica group and every origin of the group (the folders below `<store>/v1/origins`, listed only while the store gate reports the store as answering), read from the replica state of the worktree; a worktree without a replica is its own group of one. */
+export function fleetOriginsV1(workspace:string):Readonly<{self:string;all:readonly string[];listed:boolean}>{
  try{
   const machine=JSON.parse(readFileSync(machinePathV1(workspace,".cache","f","machine.json"),"utf8")) as {originId:string;storeRoot:string},valid=/^[a-z0-9][a-z0-9-]{0,39}$/u;
   if(!valid.test(machine.originId))throw Error("origin");
-  let listed:string[]=[];try{listed=readdirSync(join(machine.storeRoot,"v1","origins")).filter(name=>valid.test(name));}catch{}
-  return{self:machine.originId,all:[...new Set([machine.originId,...listed])].sort()};
- }catch{return{self:"local",all:["local"]};}
+  let found:string[]=[],listed=false;try{if(storeGateV1.open(machine.storeRoot)){found=readdirSync(join(machine.storeRoot,"v1","origins")).filter(name=>valid.test(name));listed=true;}}catch{}
+  return{self:machine.originId,all:[...new Set([machine.originId,...found])].sort(),listed};
+ }catch{return{self:"local",all:["local"],listed:true};}
 }
 
 async function each<T>(items:readonly T[],visit:(item:T)=>Promise<void>):Promise<void>{
@@ -597,7 +598,7 @@ export function remoteGenerationExchangeV1(input:Readonly<{environment:Readonly<
  if(!resolved)return undefined;
  const contract=resolved.contract,signedFetch=remoteCacheFetchV1(resolved.environment,{root:input.workspace});
  const platform=input.platform??`${process.platform}-${process.arch}`.toLowerCase(),token=resolved.token,make=(probe:boolean)=>httpRemoteExecutionContentV1({endpoint:contract.endpoint,token,fetch:signedFetch,timeoutSeconds:probe?policy.probeTimeoutSeconds:contract.timeoutSeconds,retries:probe?policy.probeRetries:contract.retries});
- const origins=input.origins??fleetOriginsV1(input.workspace),serving=input.serving??totalmem()/1048576>=policy.servingTotalMegabytes,scope=input.scope??policy.allScope,heads=(identity:string)=>({key:generationExchangeKeyV1(identity,platform,origins.self,scope),keys:origins.all.map(origin=>generationExchangeKeyV1(identity,platform,origin,scope)),origin:origins.self,scope});
+ let originsMemo:ReturnType<typeof fleetOriginsV1>|undefined;const originsOf=():Readonly<{self:string;all:readonly string[]}>=>{if(input.origins!==undefined)return input.origins;if(originsMemo===undefined||!originsMemo.listed)originsMemo=fleetOriginsV1(input.workspace);return originsMemo;},serving=input.serving??totalmem()/1048576>=policy.servingTotalMegabytes,scope=input.scope??policy.allScope,heads=(identity:string)=>{const origins=originsOf();return{key:generationExchangeKeyV1(identity,platform,origins.self,scope),keys:origins.all.map(origin=>generationExchangeKeyV1(identity,platform,origin,scope)),origin:origins.self,scope};};
  const closures=input.closures??workspaceClosurePortV1(input.workspace),now=input.now??Date.now;
  let retryAt=-Infinity;
  const waiting=()=>now()<retryAt;

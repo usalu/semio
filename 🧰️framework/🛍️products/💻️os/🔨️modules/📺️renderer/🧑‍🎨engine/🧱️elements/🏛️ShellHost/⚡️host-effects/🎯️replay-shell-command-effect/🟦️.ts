@@ -1,3 +1,4 @@
+import { prepareWorkflowPluginV1 } from "./🔁️workflow/🟦️.ts";
 /** 🎯️ The `replayShellCommand` host effect: directory administration, space artifact creation and shell command replay.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: the effect arm of the `applyHostEffects` pass, moved verbatim. */
@@ -95,20 +96,28 @@ export async function applyReplayShellCommandEffect({ showTransientNoticeRef, ui
     const spaceEpoch = core.openSpaceEpochRef.current;
     const identity = identityRef.current?.userId;
     const drop = workflowArtifactDropV1(argsRecord);
-    const app = drop === null ? undefined : loadedPluginsRef.current.find((plugin) => plugin.handle.pluginId === drop.pluginId)
-      ?.manifest.apps.find((app) => app.id === drop.appId);
     if (!spaceId || spaceId === "demo" || baseSession.pluginId !== core.hostConfig?.pluginId || baseSession.app.id !== core.hostAppId
       || !shellDialogSessionIsCurrentV1(baseSession, shellStateRef.current.pluginRuntime.session)) {
       refuseReplay("space-required", "workflow artifact creation requires an open Studio");
     } else if (identity === undefined) {
       refuseReplay("sign-in-required", "workflow artifact creation requires a signed-in identity");
-    } else if (drop === null || !app?.dialect || !app.io?.artifactSchema) {
+    } else if (drop === null) {
       refuseReplay("invalid-request", "workflow artifact creation requires a registered document app");
     } else {
       const worker = ensureBackboneWorker();
       const requestId = mintDirectoryCommandRequestId();
       const current = (): boolean => core.openSpaceEpochRef.current === spaceEpoch && core.openSpaceIdRef.current === spaceId
         && identityRef.current?.userId === identity && core.backboneWorkerRef.current === worker && isCurrentEffectOwner(effectOwner);
+      void (async () => {
+      const ready = await prepareWorkflowPluginV1(drop.pluginId, current,
+        () => loadedPluginsRef.current.some(plugin => plugin.handle.pluginId === drop.pluginId),
+        pluginId => core.activateOnDemand({ kind: "plugin", pluginId }));
+      if (!current()) return;
+      const app = ready ? loadedPluginsRef.current.find(plugin => plugin.handle.pluginId === drop.pluginId)?.manifest.apps.find(app => app.id === drop.appId) : undefined;
+      if (!app?.dialect || !app.io?.artifactSchema) {
+        refuseReplay("invalid-request", "workflow artifact creation requires a registered document app");
+        return;
+      }
       const name = resolveManifestLabel(app.label as LocalizedLabel | string, core.uiTerminologyRef.current, uiLocaleRef.current);
       const expectedSchema = app.io.artifactSchema;
       const expectedDialect = dialectCoordinate(app.dialect);
@@ -146,6 +155,7 @@ export async function applyReplayShellCommandEffect({ showTransientNoticeRef, ui
       }).catch((error) => {
         if (current()) refuseReplay("invalid-request", "the trusted Space catalog could not be read", error);
       });
+      })().catch((error) => { if (current()) refuseReplay("invalid-request", "workflow app activation failed", error); });
     }
   } else if (actionId.startsWith("os.directory.")) {
     const indexScope = [...openDocumentSessionsRef.current.values()].find((entry) => entry.session.pluginId === baseSession.pluginId && entry.session.instanceId === baseSession.instanceId)?.scope;

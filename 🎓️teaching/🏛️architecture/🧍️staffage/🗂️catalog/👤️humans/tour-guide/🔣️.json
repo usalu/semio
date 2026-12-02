@@ -852,6 +852,44 @@
             "distribution": "point",
             "source": "authored-estimate"
           }
+        },
+        {
+          "id": "chest-wall",
+          "parent": "torso",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.4574,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
+        },
+        {
+          "id": "abdominal-wall",
+          "parent": "pelvis",
+          "title": {
+            "en": "Moving abdominal wall",
+            "de": "Bewegliche Bauchwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.0994,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -2253,47 +2291,227 @@
           {
             "t": 0,
             "pose": "holding-flag",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 3
+              },
+              "shank-l": {
+                "angleDeg": -5.89
+              },
+              "foot-l": {
+                "angleDeg": 2.89
+              },
+              "thigh-r": {
+                "angleDeg": 1
+              },
+              "shank-r": {
+                "angleDeg": -5
+              },
+              "foot-r": {
+                "angleDeg": 4
+              }
+            }
           },
           {
             "t": 1.2,
             "pose": "turning-to-group",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 6
+              },
+              "shank-l": {
+                "angleDeg": -11.89
+              },
+              "foot-l": {
+                "angleDeg": 5.89
+              },
+              "thigh-r": {
+                "angleDeg": 4
+              },
+              "shank-r": {
+                "angleDeg": -11
+              },
+              "foot-r": {
+                "angleDeg": 7
+              }
+            }
           },
           {
             "t": 2.2,
             "pose": "waving",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 3
+              },
+              "shank-l": {
+                "angleDeg": -5.89
+              },
+              "foot-l": {
+                "angleDeg": 2.89
+              },
+              "thigh-r": {
+                "angleDeg": 1
+              },
+              "shank-r": {
+                "angleDeg": -5
+              },
+              "foot-r": {
+                "angleDeg": 4
+              }
+            }
           },
           {
             "t": 2.8,
             "pose": "wave-swing-a",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 3
+              },
+              "shank-l": {
+                "angleDeg": -5.89
+              },
+              "foot-l": {
+                "angleDeg": 2.89
+              },
+              "thigh-r": {
+                "angleDeg": 1
+              },
+              "shank-r": {
+                "angleDeg": -5
+              },
+              "foot-r": {
+                "angleDeg": 4
+              }
+            }
           },
           {
             "t": 3.4,
             "pose": "wave-swing-b",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 3
+              },
+              "shank-l": {
+                "angleDeg": -5.89
+              },
+              "foot-l": {
+                "angleDeg": 2.89
+              },
+              "thigh-r": {
+                "angleDeg": 1
+              },
+              "shank-r": {
+                "angleDeg": -5
+              },
+              "foot-r": {
+                "angleDeg": 4
+              }
+            }
           },
           {
             "t": 4,
             "pose": "wave-swing-a",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 3
+              },
+              "shank-l": {
+                "angleDeg": -5.89
+              },
+              "foot-l": {
+                "angleDeg": 2.89
+              },
+              "thigh-r": {
+                "angleDeg": 1
+              },
+              "shank-r": {
+                "angleDeg": -5
+              },
+              "foot-r": {
+                "angleDeg": 4
+              }
+            }
           },
           {
             "t": 4.6,
             "pose": "wave-swing-b",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 3
+              },
+              "shank-l": {
+                "angleDeg": -5.89
+              },
+              "foot-l": {
+                "angleDeg": 2.89
+              },
+              "thigh-r": {
+                "angleDeg": 1
+              },
+              "shank-r": {
+                "angleDeg": -5
+              },
+              "foot-r": {
+                "angleDeg": 4
+              }
+            }
           },
           {
             "t": 5.2,
             "pose": "waving",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 3
+              },
+              "shank-l": {
+                "angleDeg": -5.89
+              },
+              "foot-l": {
+                "angleDeg": 2.89
+              },
+              "thigh-r": {
+                "angleDeg": 1
+              },
+              "shank-r": {
+                "angleDeg": -5
+              },
+              "foot-r": {
+                "angleDeg": 4
+              }
+            }
           },
           {
             "t": 6,
             "pose": "holding-flag",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-l": {
+                "angleDeg": 3
+              },
+              "shank-l": {
+                "angleDeg": -5.89
+              },
+              "foot-l": {
+                "angleDeg": 2.89
+              },
+              "thigh-r": {
+                "angleDeg": 1
+              },
+              "shank-r": {
+                "angleDeg": -5
+              },
+              "foot-r": {
+                "angleDeg": 4
+              }
+            }
           }
         ],
         "contacts": [
@@ -2525,14 +2743,14 @@
         ],
         "motion": [
           {
-            "bone": "torso",
-            "angleDeg": 1.2,
-            "dy": 0.004
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.004
           },
           {
-            "bone": "pelvis",
-            "angleDeg": 0.5,
-            "dy": 0.003
+            "bone": "abdominal-wall",
+            "angleDeg": 0,
+            "dy": -0.003
           }
         ],
         "source": "authored-estimate",
@@ -4672,7 +4890,7 @@
           {
             "id": "jacket",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "softshell",
             "role": "body",
             "tone": 0.34,
@@ -5212,7 +5430,7 @@
           {
             "id": "jacket-skirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "softshell",
             "role": "body",
             "tone": 0.34,
@@ -5432,7 +5650,7 @@
           {
             "id": "jacket-hem",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "softshell",
             "role": "body",
             "tone": 0.3,
@@ -5584,7 +5802,7 @@
           {
             "id": "jacket-zip",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "softshell",
             "role": "detail",
             "tone": 0.2,
@@ -5676,7 +5894,7 @@
           {
             "id": "jacket-zip-skirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "softshell",
             "role": "detail",
             "tone": 0.2,
@@ -5833,7 +6051,7 @@
           {
             "id": "jacket-pocket-l",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "softshell",
             "role": "detail",
             "tone": 0.2,
@@ -5893,7 +6111,7 @@
           {
             "id": "jacket-pocket-r",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "softshell",
             "role": "detail",
             "tone": 0.2,
@@ -5953,7 +6171,7 @@
           {
             "id": "jacket-chest-pocket",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "softshell",
             "role": "detail",
             "tone": 0.2,
@@ -6013,7 +6231,7 @@
           {
             "id": "lanyard-l",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "detail",
             "tone": 0.1,
@@ -6098,7 +6316,7 @@
           {
             "id": "lanyard-r",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "detail",
             "tone": 0.1,
@@ -6183,7 +6401,7 @@
           {
             "id": "badge",
             "kind": "box",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "detail",
             "tone": 0.9,
@@ -6204,7 +6422,7 @@
           {
             "id": "badge-clip",
             "kind": "box",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "pointer-aluminium",
             "role": "detail",
             "tone": 0.5,
@@ -11906,7 +12124,7 @@
           {
             "id": "th-jacket-air",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "still-air",
             "role": "body",
             "tone": 0.6,
@@ -12448,7 +12666,7 @@
           {
             "id": "th-jacket-shirt",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "body",
             "tone": 0.85,
@@ -12990,7 +13208,7 @@
           {
             "id": "th-jacket-skirt-air",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "still-air",
             "role": "body",
             "tone": 0.6,
@@ -13212,7 +13430,7 @@
           {
             "id": "th-jacket-skirt-shirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "cotton-clothing",
             "role": "body",
             "tone": 0.85,
@@ -25283,7 +25501,7 @@
           {
             "id": "jacket",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "softshell",
             "role": "body",
             "tone": 0.34,
@@ -25423,7 +25641,7 @@
           {
             "id": "jacket-skirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "softshell",
             "role": "body",
             "tone": 0.34,
@@ -25499,7 +25717,7 @@
           {
             "id": "jacket-hem",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "softshell",
             "role": "body",
             "tone": 0.3,
@@ -25587,7 +25805,7 @@
           {
             "id": "badge",
             "kind": "box",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "detail",
             "tone": 0.9,
@@ -25607,7 +25825,7 @@
           {
             "id": "lanyard-l",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "detail",
             "tone": 0.1,
@@ -25692,7 +25910,7 @@
           {
             "id": "lanyard-r",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "detail",
             "tone": 0.1,
@@ -32629,7 +32847,7 @@
           {
             "id": "jacket",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "softshell",
             "role": "body",
             "tone": 0.34,
@@ -32737,7 +32955,7 @@
           {
             "id": "jacket-skirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "softshell",
             "role": "body",
             "tone": 0.34,
@@ -32841,7 +33059,7 @@
           {
             "id": "badge",
             "kind": "box",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "detail",
             "tone": 0.9,
@@ -37673,7 +37891,7 @@
           {
             "id": "jacket",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "softshell",
             "role": "body",
             "tone": 0.34,
@@ -39265,7 +39483,7 @@
           {
             "id": "th-badge",
             "kind": "box",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "detail",
             "tone": 0.9,
@@ -42643,7 +42861,7 @@
             },
             {
               "id": "jacket-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -42751,7 +42969,7 @@
             },
             {
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.4,
               "filled": true,
@@ -42983,7 +43201,7 @@
             },
             {
               "id": "badge-edge",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.5,
               "filled": true,
@@ -47402,7 +47620,7 @@
             },
             {
               "id": "jacket-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.2,
               "filled": true,
@@ -47518,7 +47736,7 @@
             },
             {
               "id": "jacket-zip-skirt-line",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "detail",
               "z": 2.3,
               "filled": false,
@@ -47544,7 +47762,7 @@
             },
             {
               "id": "jacket-pocket-l-line",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "detail",
               "z": 2.3,
               "filled": false,
@@ -47566,7 +47784,7 @@
             },
             {
               "id": "jacket-pocket-r-line",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "detail",
               "z": 2.3,
               "filled": false,
@@ -47588,7 +47806,7 @@
             },
             {
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.4,
               "filled": true,
@@ -47880,7 +48098,7 @@
             },
             {
               "id": "lanyard-l",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.5,
               "filled": false,
@@ -47948,7 +48166,7 @@
             },
             {
               "id": "lanyard-r",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.5,
               "filled": false,
@@ -48016,7 +48234,7 @@
             },
             {
               "id": "jacket-zip-line",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.5,
               "filled": false,
@@ -48068,7 +48286,7 @@
             },
             {
               "id": "jacket-chest-pocket-line",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.5,
               "filled": false,
@@ -48104,7 +48322,7 @@
             },
             {
               "id": "badge",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -52862,7 +53080,7 @@
             },
             {
               "id": "jacket-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -53850,7 +54068,7 @@
             },
             {
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -57756,7 +57974,7 @@
             },
             {
               "id": "jacket-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -57811,7 +58029,7 @@
             {
               "kind": "loft",
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.4,
               "filled": true,
@@ -57951,7 +58169,7 @@
             },
             {
               "id": "badge-edge",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.5,
               "filled": true,
@@ -60193,7 +60411,7 @@
             },
             {
               "id": "jacket-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.2,
               "filled": true,
@@ -60248,7 +60466,7 @@
             {
               "kind": "loft",
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.4,
               "filled": true,
@@ -60388,7 +60606,7 @@
             },
             {
               "id": "lanyard-l",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.5,
               "filled": false,
@@ -60456,7 +60674,7 @@
             },
             {
               "id": "lanyard-r",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.5,
               "filled": false,
@@ -60524,7 +60742,7 @@
             },
             {
               "id": "badge",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -62984,7 +63202,7 @@
             },
             {
               "id": "jacket-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -63367,7 +63585,7 @@
             {
               "kind": "loft",
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -65726,7 +65944,7 @@
             },
             {
               "id": "jacket-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -65760,7 +65978,7 @@
             },
             {
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.4,
               "filled": true,
@@ -65832,7 +66050,7 @@
             },
             {
               "id": "badge-edge",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.5,
               "filled": true,
@@ -67140,7 +67358,7 @@
             },
             {
               "id": "jacket-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.2,
               "filled": true,
@@ -67178,7 +67396,7 @@
             },
             {
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.4,
               "filled": true,
@@ -67238,7 +67456,7 @@
             },
             {
               "id": "badge",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -68622,7 +68840,7 @@
             },
             {
               "id": "jacket-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -68846,7 +69064,7 @@
             },
             {
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -70361,7 +70579,7 @@
             },
             {
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.4,
               "filled": true,
@@ -71211,7 +71429,7 @@
             },
             {
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.4,
               "filled": true,
@@ -72274,7 +72492,7 @@
             },
             {
               "id": "jacket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,

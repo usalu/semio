@@ -24,3 +24,15 @@ fn the_history_panel_offers_checkout_checkpoint_once_a_checkpoint_exists() {
     assert_eq!(row(&panel(Some("c1"), Locale::De, false)), (3, "Checkpoint auschecken".to_string(), false));
     assert!(row(&panel(Some("c1"), Locale::En, true)).2, "a viewer never checks out through the panel");
 }
+
+/// 🧮️ Fixed session controls consume the same surface budget as windowed history rows.
+#[test]
+fn history_fixed_chrome_is_charged_before_requested_windows() {
+    use crate::command_history_panel_lift::debit_fixed;
+    use semio_plugin_window_kits_rich::tree_kit::TreeWindows;
+    use semio_ui_contract::{TREE_WINDOW_BODY_NODE_BUDGET, TREE_WINDOW_FIXED_NODE_HEADROOM};
+
+    let windows = TreeWindows::unhosted();
+    debit_fixed(&windows, TREE_WINDOW_FIXED_NODE_HEADROOM + 7).expect("fixed controls fit");
+    assert_eq!(windows.nodes_remaining(), TREE_WINDOW_BODY_NODE_BUDGET - 7);
+}

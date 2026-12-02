@@ -32,39 +32,20 @@ fn spreadsheet_root<'a>(doc: &'a XmlDocument, part: &str, local: &str) -> Result
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn collect_text(node: &XmlNode, parent_scope: &[(String, String)], namespace: &str, out: &mut String) -> Result<(), String> {
-    let scope = namespace_scope(parent_scope, node);
-    if let XmlNode::Element { name, children, .. } = node {
-        if expanded_element_name(name, &scope)? == (namespace.into(), "t".into()) {
-            for c in children {
-                if let XmlNode::Text { text } = c {
-                    out.push_str(text);
-                }
-            }
-        } else {
-            for c in children {
-                collect_text(c, &scope, namespace, out)?;
-            }
-        }
-    }
-    Ok(())
-}
-
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn shared_strings_from_xml(doc: &XmlDocument, part: &str) -> Result<Vec<String>, XlsxError> {
+fn shared_strings_from_xml(doc: &XmlDocument, part: &str, collect: bool) -> Result<(Vec<String>, usize), XlsxError> {
     let bad = |detail: String| XlsxError::Xml { part: part.into(), detail };
     let (root, root_scope, namespace) = spreadsheet_root(doc, part, "sst")?;
     let XmlNode::Element { children, .. } = root else { unreachable!() };
-    let mut out = Vec::new();
+    let (mut out, mut count) = (Vec::new(), 0);
     for si in children {
         let scope = namespace_scope(&root_scope, si);
         if element_matches(si, &scope, &[namespace.as_str()], "si").map_err(&bad)? {
-            let mut text = String::new();
-            collect_text(si, &root_scope, &namespace, &mut text).map_err(&bad)?;
-            out.push(text);
+            if collect { out.push(rich_string_text(si, &root_scope, &namespace).map_err(&bad)?); }
+            else { validate_rich_string(si, &root_scope, &namespace).map_err(&bad)?; }
+            count += 1;
         }
     }
-    Ok(out)
+    Ok((out, count))
 }
 //#endregion 🔖️SharedStringsXml
 
@@ -72,6 +53,39 @@ fn shared_strings_from_xml(doc: &XmlDocument, part: &str) -> Result<Vec<String>,
 struct SheetRef {
     name: String,
     r_id: String,
+}
+
+/// 🏷️ One workbook or worksheet scoped defined name and its formula text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct XlsxDefinedName {
+    pub name: String,
+    pub local_sheet: Option<usize>,
+    pub expression: String,
+}
+
+/// 🏷️ Projects defined names from the canonical workbook part without changing its XML.
+pub fn project_defined_names(snapshot: &XlsxSnapshot) -> Result<Vec<XlsxDefinedName>, XlsxError> {
+    let path = snapshot.opc.resolve_relationship("", REL_TYPE_OFFICE_DOCUMENT).or_else(|| snapshot.opc.resolve_relationship("", REL_TYPE_OFFICE_DOCUMENT_STRICT)).ok_or(XlsxError::MissingWorkbookRelationship)?;
+    let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
+    let bad = |detail: String| XlsxError::Xml { part: path.clone(), detail };
+    let (root, root_scope, namespace) = spreadsheet_root(document, &path, "workbook")?;
+    let XmlNode::Element { children, .. } = root else { unreachable!() };
+    let mut names = Vec::new();
+    for group in children {
+        let scope = namespace_scope(&root_scope, group);
+        if !element_matches(group, &scope, &[namespace.as_str()], "definedNames").map_err(&bad)? { continue }
+        let XmlNode::Element { children, .. } = group else { unreachable!() };
+        for node in children {
+            let scope = namespace_scope(&scope, node);
+            if !element_matches(node, &scope, &[namespace.as_str()], "definedName").map_err(&bad)? { continue }
+            let name = attribute_value(node, &scope, &[""], "name").map_err(&bad)?.ok_or_else(|| bad("defined name is missing its name".into()))?.to_string();
+            let local_sheet = attribute_value(node, &scope, &[""], "localSheetId").map_err(&bad)?.map(|value| value.parse::<usize>().map_err(|_| bad("invalid localSheetId".into()))).transpose()?;
+            let XmlNode::Element { children, .. } = node else { unreachable!() };
+            let expression = children.iter().filter_map(|child| match child { XmlNode::Text { text } => Some(text.as_str()), _ => None }).collect();
+            names.push(XlsxDefinedName { name, local_sheet, expression });
+        }
+    }
+    Ok(names)
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -112,7 +126,7 @@ fn child_text(children: &[XmlNode], parent_scope: &[(String, String)], namespace
             let XmlNode::Element { children, .. } = child else { unreachable!() };
             let mut text = String::new();
             for node in children {
-                if let XmlNode::Text { text: value } = node {
+                if let XmlNode::Text { text: value } | XmlNode::CData { text: value } = node {
                     text.push_str(value);
                 }
             }
@@ -140,13 +154,13 @@ fn extract_typed_value(children: &[XmlNode], cell_scope: &[(String, String)], na
             }
             Ok(XlsxCellValue::SharedString(idx))
         }
-        Some("str") => Ok(XlsxCellValue::InlineString(child_text("v")?.unwrap_or_default())),
+        Some("str") => Ok(XlsxCellValue::InlineString(decode_cell_text(&child_text("v")?.unwrap_or_default()).into_owned())),
         Some("inlineStr") => {
             let mut text = String::new();
             for child in children {
                 let scope = namespace_scope(cell_scope, child);
                 if element_matches(child, &scope, &[namespace], "is").map_err(|detail| XlsxError::Xml { part: part.into(), detail })? {
-                    collect_text(child, cell_scope, namespace, &mut text).map_err(|detail| XlsxError::Xml { part: part.into(), detail })?;
+                    text = rich_string_text(child, cell_scope, namespace).map_err(|detail| XlsxError::Xml { part: part.into(), detail })?;
                     break;
                 }
             }
@@ -178,26 +192,11 @@ pub struct WorksheetCellRef<'a> {
 /// 🧭️ Every cell of the worksheet whose root element is `root`, in document order.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn worksheet_cell_refs(root: &XmlNode) -> Result<Vec<WorksheetCellRef<'_>>, String> {
-    let root_scope = namespace_scope(&[], root);
-    let XmlNode::Element { name, children, .. } = root else { return Err("worksheet root is not an element".into()) };
-    let (namespace, _) = expanded_element_name(name, &root_scope)?;
     let mut cells = Vec::new();
-    for (sheet_data_index, child) in children.iter().enumerate() {
-        let scope = namespace_scope(&root_scope, child);
-        if !element_matches(child, &scope, &[namespace.as_str()], "sheetData")? {
-            continue;
-        }
-        let XmlNode::Element { children: rows, .. } = child else { unreachable!() };
-        for row in positioned_worksheet_children(rows, &scope, &namespace, WorksheetAxis::Rows) {
-            let row = row?;
-            let XmlNode::Element { children: row_children, .. } = row.node else { unreachable!() };
-            for cell in positioned_worksheet_children(row_children, &row.scope, &namespace, WorksheetAxis::Columns(row.position)) {
-                let cell = cell?;
-                cells.push(WorksheetCellRef { path: vec![sheet_data_index, row.index, cell.index], row: row.position, col: cell.position, node: cell.node, scope: cell.scope, namespace: namespace.clone() });
-            }
-        }
-        break;
-    }
+    visit_worksheet_cells(root, std::convert::identity, |path, row, cell, namespace| {
+        cells.push(WorksheetCellRef { path: path.into(), row, col: cell.position, node: cell.node, scope: cell.scope, namespace: namespace.into() });
+        Ok(())
+    })?;
     Ok(cells)
 }
 
@@ -227,15 +226,17 @@ pub fn shared_formula_index(children: &[XmlNode], cell_scope: &[(String, String)
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn shared_formula_masters(cells: &[WorksheetCellRef<'_>]) -> Result<SharedFormulas, String> {
     let mut masters = SharedFormulas::new();
-    for cell in cells {
-        let XmlNode::Element { children, .. } = cell.node else { continue };
-        let Some(index) = shared_formula_index(children, &cell.scope, &cell.namespace)? else { continue };
-        let expr = child_text(children, &cell.scope, &cell.namespace, "f")?.unwrap_or_default();
-        if !expr.is_empty() {
-            masters.entry(index).or_insert(SharedMaster { expr, row: cell.row, col: cell.col });
-        }
-    }
+    for cell in cells { record_shared_master(&mut masters, cell.node, &cell.scope, &cell.namespace, (cell.row, cell.col))?; }
     Ok(masters)
+}
+
+fn record_shared_master(masters: &mut SharedFormulas, node: &XmlNode, scope: &[(String, String)], namespace: &str, (row, col): (u32, u32)) -> Result<(), String> {
+    let XmlNode::Element { children, .. } = node else { return Ok(()) };
+    if let Some(index) = shared_formula_index(children, scope, namespace)? {
+        let expr = child_text(children, scope, namespace, "f")?.unwrap_or_default();
+        if !expr.is_empty() { masters.entry(index).or_insert(SharedMaster { expr, row, col }); }
+    }
+    Ok(())
 }
 
 /// 🔎️ Resolves one `<c>` element's full value — a `<f>` child present makes this a `Formula`
@@ -261,64 +262,76 @@ pub fn extract_cell_value(children: &[XmlNode], cell_scope: &[(String, String)],
 
 /// 🌳 Projects sparse cells from explicit and ordinal SpreadsheetML references.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn worksheet_cells_from_xml(doc: &XmlDocument, sst_len: usize, part: &str) -> Result<Vec<XlsxCell>, XlsxError> {
+fn worksheet_cells_from_xml(doc: &XmlDocument, sst_len: usize, part: &str, collect: bool) -> Result<Vec<XlsxCell>, XlsxError> {
     let bad = |detail: String| XlsxError::Xml { part: part.into(), detail };
     let (root, _, _) = spreadsheet_root(doc, part, "worksheet")?;
-    let refs = worksheet_cell_refs(root).map_err(&bad)?;
-    if refs.is_empty() && !has_sheet_data(root).map_err(&bad)? {
-        return Err(bad("missing SpreadsheetML <sheetData>".into()));
-    }
-    let masters = shared_formula_masters(&refs).map_err(&bad)?;
-    let mut cells = Vec::with_capacity(refs.len());
-    for cell in &refs {
-        let XmlNode::Element { children, .. } = cell.node else { unreachable!() };
-        let t = attribute_value(cell.node, &cell.scope, &[""], "t").map_err(&bad)?;
-        let value = extract_cell_value(children, &cell.scope, &cell.namespace, t, sst_len, part, &masters, Some((cell.row, cell.col)))?;
-        cells.push(XlsxCell { row: cell.row, col: cell.col, value });
-    }
+    let mut masters = SharedFormulas::new();
+    let mut master_result = Ok(());
+    let mut value_result = Ok(());
+    let mut count = 0;
+    let found = visit_worksheet_cells(root, &bad, |_, row, cell, namespace| {
+        count += 1;
+        if master_result.is_ok() && collect {
+            master_result = record_shared_master(&mut masters, cell.node, &cell.scope, namespace, (row, cell.position));
+        } else if master_result.is_ok() {
+            let XmlNode::Element { children, .. } = cell.node else { unreachable!() };
+            master_result = shared_formula_index(children, &cell.scope, namespace).map(|_| ());
+            if master_result.is_ok() && value_result.is_ok() {
+                value_result = worksheet_cell_value(&cell, namespace, sst_len, part, &masters, None).map(|_| ());
+            }
+        }
+        Ok(())
+    })?;
+    if !found { return Err(bad("missing SpreadsheetML <sheetData>".into())); }
+    master_result.map_err(&bad)?;
+    value_result?;
+    if !collect { return Ok(Vec::new()); }
+    let mut cells = Vec::with_capacity(count);
+    visit_worksheet_cells(root, &bad, |_, row, cell, namespace| {
+        let value = worksheet_cell_value(&cell, namespace, sst_len, part, &masters, Some((row, cell.position)))?;
+        cells.push(XlsxCell { row, col: cell.position, value });
+        Ok(())
+    })?;
     Ok(cells)
 }
 
-/// 🔎️ Whether the worksheet `root` has a SpreadsheetML `sheetData` child.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn has_sheet_data(root: &XmlNode) -> Result<bool, String> {
-    let root_scope = namespace_scope(&[], root);
-    let XmlNode::Element { name, children, .. } = root else { return Ok(false) };
-    let (namespace, _) = expanded_element_name(name, &root_scope)?;
-    for child in children {
-        if element_matches(child, &namespace_scope(&root_scope, child), &[namespace.as_str()], "sheetData")? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
+fn worksheet_cell_value(cell: &PositionedWorksheetChild<'_>, namespace: &str, sst_len: usize, part: &str, masters: &SharedFormulas, position: Option<(u32, u32)>) -> Result<XlsxCellValue, XlsxError> {
+    let XmlNode::Element { children, .. } = cell.node else { unreachable!() };
+    let t = attribute_value(cell.node, &cell.scope, &[""], "t").map_err(|detail| XlsxError::Xml { part: part.into(), detail })?;
+    extract_cell_value(children, &cell.scope, namespace, t, sst_len, part, masters, position)
 }
+
 //#endregion 🔖️WorksheetXml
 
 //#region 🔖️Codec
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn project_snapshot_workbook(snapshot: &XlsxSnapshot) -> Result<XlsxWorkbook, XlsxError> {
+    workbook_from_snapshot(snapshot, true)
+}
+
+/// 🔬️ Runs workbook interpretation and validation without retaining worksheet cells.
+pub(crate) fn workbook_from_snapshot(snapshot: &XlsxSnapshot, collect: bool) -> Result<XlsxWorkbook, XlsxError> {
     let workbook_path = snapshot.opc.resolve_relationship("", REL_TYPE_OFFICE_DOCUMENT).or_else(|| snapshot.opc.resolve_relationship("", REL_TYPE_OFFICE_DOCUMENT_STRICT)).ok_or(XlsxError::MissingWorkbookRelationship)?;
     let workbook_xml = &snapshot.xml_part(&workbook_path).ok_or_else(|| XlsxError::MissingPart(workbook_path.clone()))?.document;
     let sheet_refs = workbook_sheets_from_xml(workbook_xml, &workbook_path)?;
 
     let workbook_rels = snapshot.opc.relationships_for(&workbook_path);
-    let shared_strings = match workbook_rels.iter().find(|r| r.rel_type == REL_TYPE_SHARED_STRINGS || r.rel_type == REL_TYPE_SHARED_STRINGS_STRICT) {
+    let (shared_strings, sst_len) = match workbook_rels.iter().find(|r| r.rel_type == REL_TYPE_SHARED_STRINGS || r.rel_type == REL_TYPE_SHARED_STRINGS_STRICT) {
         Some(rel) => {
             let path = opc::resolve_relationship_target(&workbook_path, &rel.target);
             let doc = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
-            shared_strings_from_xml(doc, &path)?
+            shared_strings_from_xml(doc, &path, collect)?
         }
-        None => Vec::new(),
+        None => (Vec::new(), 0),
     };
 
-    let sst_len = shared_strings.len();
-    let mut sheets = Vec::with_capacity(sheet_refs.len());
+    let mut sheets = Vec::with_capacity(if collect { sheet_refs.len() } else { 0 });
     for sheet_ref in &sheet_refs {
         let rel = workbook_rels.iter().find(|r| r.id == sheet_ref.r_id).ok_or_else(|| XlsxError::Malformed(format!("sheet {:?} references unknown relationship id {}", sheet_ref.name, sheet_ref.r_id)))?;
         let path = opc::resolve_relationship_target(&workbook_path, &rel.target);
         let doc = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
-        let cells = worksheet_cells_from_xml(doc, sst_len, &path)?;
-        sheets.push(XlsxSheet { name: sheet_ref.name.clone(), cells });
+        let cells = worksheet_cells_from_xml(doc, sst_len, &path, collect)?;
+        if collect { sheets.push(XlsxSheet { name: sheet_ref.name.clone(), cells }); }
     }
 
     Ok(XlsxWorkbook { sheets, shared_strings })

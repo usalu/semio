@@ -31,9 +31,17 @@
             {"id": "cushion", "bone": "seat", "role": "body", "z": 9, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "capsule", "x0": -0.166, "y0": 0.476, "x1": 0.166, "y1": 0.476, "r0": 0.056, "r1": 0.056}
           ],
           "plan": [
-            {"id": "pad", "bone": "back", "role": "body", "z": 1, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "capsule", "x0": 0.017, "y0": -0.176, "x1": 0.017, "y1": 0.176, "r0": 0.036, "r1": 0.036},
-            {"id": "cushion", "bone": "seat", "role": "body", "z": 2, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M0.018 0.0 C0.018 0.055 0.0213 0.1292 0.035 0.165 C0.0487 0.2008 0.0642 0.2054 0.1 0.215 C0.1358 0.2246 0.1967 0.223 0.25 0.2225 C0.3033 0.222 0.3823 0.2241 0.42 0.212 C0.4577 0.1999 0.465 0.1853 0.476 0.15 C0.487 0.1147 0.486 0.05 0.486 0.0 C0.486 -0.05 0.487 -0.1147 0.476 -0.15 C0.465 -0.1853 0.4577 -0.1999 0.42 -0.212 C0.3823 -0.2241 0.3033 -0.222 0.25 -0.2225 C0.1967 -0.223 0.1358 -0.2246 0.1 -0.215 C0.0642 -0.2054 0.0487 -0.2008 0.035 -0.165 C0.0213 -0.1292 0.018 -0.055 0.018 0.0 Z"},
-            {"id": "tuft", "bone": "seat", "role": "body", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.262, "cy": 0.0, "rx": 0.036, "ry": 0.036}
+            {"id": "leg-rear-l", "bone": "leg-rear", "role": "body", "z": 1, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "loft", "sections": [{"at": [0.001, -0.002, 0.159], "rx": 0.007, "ry": 0.007, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.029, -0.002, 0.16], "rx": 0.028, "ry": 0.028, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.22, -0.001, 0.166], "rx": 0.031, "ry": 0.031, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.444, -0.001, 0.172], "rx": 0.04, "ry": 0.04, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.481, -0.001, 0.173], "rx": 0.009, "ry": 0.009, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "leg-front-l", "bone": "leg-front", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "loft", "sections": [{"at": [0.001, 0.004, 0.168], "rx": 0.007, "ry": 0.007, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.029, 0.004, 0.168], "rx": 0.028, "ry": 0.028, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.217, 0.003, 0.172], "rx": 0.031, "ry": 0.031, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.441, 0.003, 0.178], "rx": 0.04, "ry": 0.04, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.479, 0.003, 0.179], "rx": 0.008, "ry": 0.008, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "brace-l", "bone": "stretcher", "role": "body", "z": 3, "filled": true, "tone": 0.4, "swatch": "shade", "kind": "loft", "sections": [{"at": [-0.015, 0.01, 0.164], "rx": 0.008, "ry": 0.008, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.01, 0.01, 0.164], "rx": 0.024, "ry": 0.024, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.424, 0.01, 0.171], "rx": 0.024, "ry": 0.024, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.445, 0.01, 0.171], "rx": 0.008, "ry": 0.008, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "post-l", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "loft", "sections": [{"at": [-0.015, -0.002, 0.172], "rx": 0.009, "ry": 0.009, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.015, -0.002, 0.172], "rx": 0.034, "ry": 0.034, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.318, -0.006, 0.158], "rx": 0.028, "ry": 0.028, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.343, -0.006, 0.157], "rx": 0.007, "ry": 0.007, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 5, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "loft", "sections": [{"at": [0.001, -0.002, -0.159], "rx": 0.007, "ry": 0.007, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.029, -0.002, -0.16], "rx": 0.028, "ry": 0.028, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.22, -0.001, -0.166], "rx": 0.031, "ry": 0.031, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.444, -0.001, -0.172], "rx": 0.04, "ry": 0.04, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.481, -0.001, -0.173], "rx": 0.009, "ry": 0.009, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 6, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "loft", "sections": [{"at": [0.001, 0.004, -0.168], "rx": 0.007, "ry": 0.007, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.029, 0.004, -0.168], "rx": 0.028, "ry": 0.028, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.217, 0.003, -0.172], "rx": 0.031, "ry": 0.031, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.441, 0.003, -0.178], "rx": 0.04, "ry": 0.04, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.479, 0.003, -0.179], "rx": 0.008, "ry": 0.008, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "brace-r", "bone": "stretcher", "role": "body", "z": 7, "filled": true, "tone": 0.4, "swatch": "shade", "kind": "loft", "sections": [{"at": [-0.015, 0.01, -0.164], "rx": 0.008, "ry": 0.008, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.01, 0.01, -0.164], "rx": 0.024, "ry": 0.024, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.424, 0.01, -0.171], "rx": 0.024, "ry": 0.024, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.445, 0.01, -0.171], "rx": 0.008, "ry": 0.008, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "post-r", "bone": "back", "role": "body", "z": 8, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "loft", "sections": [{"at": [-0.015, -0.002, -0.172], "rx": 0.009, "ry": 0.009, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.015, -0.002, -0.172], "rx": 0.034, "ry": 0.034, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.318, -0.006, -0.158], "rx": 0.028, "ry": 0.028, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.343, -0.006, -0.157], "rx": 0.007, "ry": 0.007, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 9, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M0.018 0.0 C0.018 0.055 0.0213 0.1292 0.035 0.165 C0.0487 0.2008 0.0642 0.2054 0.1 0.215 C0.1358 0.2246 0.1967 0.223 0.25 0.2225 C0.3033 0.222 0.3823 0.2241 0.42 0.212 C0.4577 0.1999 0.465 0.1853 0.476 0.15 C0.487 0.1147 0.486 0.05 0.486 0.0 C0.486 -0.05 0.487 -0.1147 0.476 -0.15 C0.465 -0.1853 0.4577 -0.1999 0.42 -0.212 C0.3823 -0.2241 0.3033 -0.222 0.25 -0.2225 C0.1967 -0.223 0.1358 -0.2246 0.1 -0.215 C0.0642 -0.2054 0.0487 -0.2008 0.035 -0.165 C0.0213 -0.1292 0.018 -0.055 0.018 0.0 Z"},
+            {"id": "tuft", "bone": "seat", "role": "body", "z": 10, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.262, "cy": 0.0, "rx": 0.036, "ry": 0.036},
+            {"id": "pad", "bone": "back", "role": "body", "z": 11, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "loft", "sections": [{"at": [0.119, 0.002, 0.0], "rx": 0.006, "ry": 0.029, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.133, 0.002, 0.0], "rx": 0.019, "ry": 0.087, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.168, 0.002, 0.0], "rx": 0.034, "ry": 0.153, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.219, 0.002, 0.0], "rx": 0.043, "ry": 0.195, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.28, 0.002, 0.0], "rx": 0.046, "ry": 0.212, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.341, 0.002, 0.0], "rx": 0.043, "ry": 0.195, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.392, 0.002, 0.0], "rx": 0.034, "ry": 0.153, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.427, 0.002, 0.0], "rx": 0.019, "ry": 0.087, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.441, 0.002, 0.0], "rx": 0.006, "ry": 0.029, "rotation": [0.5, 0.5, 0.5, 0.5]}]}
           ]
         },
         "decisions": {
@@ -41,6 +49,123 @@
           "proportions": {"en": "Seat height 0.47 m, depth 0.47 m, width 0.445 m and overall height 0.88 m are the realistic ones; the cushion is 0.11 m thick and the legs 0.06 to 0.08 m instead of 0.03 m.", "de": "Sitzhöhe 0,47 m, Tiefe 0,47 m, Breite 0,445 m und Gesamthöhe 0,88 m sind die realistischen; das Kissen ist 0,11 m dick und die Beine 0,06 bis 0,08 m statt 0,03 m."},
           "simplified": {"en": "The bentwood frame became four tapered capsules and two back posts, the slatted back one oval pad, the two side stretchers one cocoa bar.", "de": "Das Bugholzgestell wurde zu vier konischen Kapseln und zwei Lehnenpfosten, die Sprossenlehne zu einem ovalen Polster, die beiden Seitenstege zu einem kakaobraunen Stab."},
           "omitted": {"en": "Seat frame, back slats, glides, joints and the wood grain.", "de": "Sitzrahmen, Lehnensprossen, Gleiter, Verbindungen und die Holzmaserung."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"id": "stretcher-r", "bone": "stretcher", "role": "body", "z": 1, "filled": true, "tone": 0.4, "swatch": "shade", "penMm": 0.08, "kind": "capsule", "x0": 0.0098, "y0": 0.015, "x1": 0.4198, "y1": 0.015, "r0": 0.026, "r1": 0.026},
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.0308, "y0": -0.0039, "x1": 0.4441, "y1": -0.0007, "r0": 0.03, "r1": 0.042},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.0303, "y0": 0.0057, "x1": 0.4405, "y1": 0.0028, "r0": 0.03, "r1": 0.042},
+            {"id": "post-r", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.0149, "y0": -0.0021, "x1": 0.3172, "y1": -0.0062, "r0": 0.036, "r1": 0.03},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 5, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.08, "kind": "path", "d": "M-0.0261 0.0249 C-0.0255 0.0429 -0.0213 0.0681 0.0177 0.0774 C0.0567 0.0867 0.1447 0.083 0.2079 0.0808 C0.2712 0.0786 0.3585 0.0762 0.3975 0.0642 C0.4364 0.0521 0.4422 0.0266 0.4416 0.0086 C0.4409 -0.0094 0.4334 -0.0346 0.3937 -0.0438 C0.354 -0.0529 0.2668 -0.0483 0.2035 -0.0461 C0.1402 -0.0439 0.0522 -0.0423 0.0139 -0.0305 C-0.0243 -0.0187 -0.0268 0.0069 -0.0261 0.0249 Z"},
+            {"id": "pad", "bone": "back", "role": "body", "z": 6, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.08, "kind": "capsule", "x0": 0.1659, "y0": 0.0019, "x1": 0.3981, "y1": 0.0016, "r0": 0.046, "r1": 0.046}
+          ],
+          "front": [
+            {"id": "leg-rear-l", "bone": "leg-rear", "role": "body", "z": 1, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.16, "y0": 0.03, "x1": 0.172, "y1": 0.44, "r0": 0.03, "r1": 0.042},
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": -0.16, "y0": 0.03, "x1": -0.172, "y1": 0.44, "r0": 0.03, "r1": 0.042},
+            {"id": "stretcher-l", "bone": "stretcher", "role": "body", "z": 3, "filled": true, "tone": 0.4, "swatch": "shade", "penMm": 0.08, "kind": "capsule", "x0": 0.164, "y0": 0.165, "x1": 0.171, "y1": 0.165, "r0": 0.026, "r1": 0.026},
+            {"id": "stretcher-r", "bone": "stretcher", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "shade", "penMm": 0.08, "kind": "capsule", "x0": -0.164, "y0": 0.165, "x1": -0.171, "y1": 0.165, "r0": 0.026, "r1": 0.026},
+            {"id": "post-l", "bone": "back", "role": "body", "z": 5, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.172, "y0": 0.46, "x1": 0.158, "y1": 0.76, "r0": 0.036, "r1": 0.03},
+            {"id": "post-r", "bone": "back", "role": "body", "z": 6, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": -0.172, "y0": 0.46, "x1": -0.158, "y1": 0.76, "r0": 0.036, "r1": 0.03},
+            {"id": "pad", "bone": "back", "role": "body", "z": 7, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.08, "kind": "ellipse", "cx": 0.0, "cy": 0.724, "rx": 0.212, "ry": 0.161},
+            {"id": "pad-tuft", "bone": "back", "role": "detail", "z": 8, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "ellipse", "cx": 0.0, "cy": 0.73, "rx": 0.036, "ry": 0.036},
+            {"id": "leg-front-l", "bone": "leg-front", "role": "body", "z": 9, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.168, "y0": 0.03, "x1": 0.178, "y1": 0.44, "r0": 0.03, "r1": 0.042},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 10, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": -0.168, "y0": 0.03, "x1": -0.178, "y1": 0.44, "r0": 0.03, "r1": 0.042},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 11, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.08, "kind": "capsule", "x0": -0.16, "y0": 0.476, "x1": 0.16, "y1": 0.476, "r0": 0.0625, "r1": 0.0625}
+          ],
+          "plan": [
+            {"id": "leg-rear-l", "bone": "leg-rear", "role": "body", "z": 1, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.008, "y0": 0.16, "x1": 0.06, "y1": 0.172, "r0": 0.03, "r1": 0.042},
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.008, "y0": -0.16, "x1": 0.06, "y1": -0.172, "r0": 0.03, "r1": 0.042},
+            {"id": "leg-front-l", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.448, "y0": 0.168, "x1": 0.433, "y1": 0.178, "r0": 0.03, "r1": 0.042},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.448, "y0": -0.168, "x1": 0.433, "y1": -0.178, "r0": 0.03, "r1": 0.042},
+            {"id": "stretcher-l", "bone": "stretcher", "role": "body", "z": 5, "filled": true, "tone": 0.4, "swatch": "shade", "penMm": 0.08, "kind": "capsule", "x0": 0.03, "y0": 0.164, "x1": 0.44, "y1": 0.171, "r0": 0.026, "r1": 0.026},
+            {"id": "stretcher-r", "bone": "stretcher", "role": "body", "z": 6, "filled": true, "tone": 0.4, "swatch": "shade", "penMm": 0.08, "kind": "capsule", "x0": 0.03, "y0": -0.164, "x1": 0.44, "y1": -0.171, "r0": 0.026, "r1": 0.026},
+            {"id": "post-l", "bone": "back", "role": "body", "z": 7, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.06, "y0": 0.172, "x1": 0.022, "y1": 0.158, "r0": 0.036, "r1": 0.03},
+            {"id": "post-r", "bone": "back", "role": "body", "z": 8, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "capsule", "x0": 0.06, "y0": -0.172, "x1": 0.022, "y1": -0.158, "r0": 0.036, "r1": 0.03},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 9, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.08, "kind": "path", "d": "M0.018 0.0 C0.018 0.072 0.0036 0.1355 0.05 0.18 C0.0964 0.2245 0.17 0.2225 0.25 0.2225 C0.33 0.2225 0.4028 0.2245 0.45 0.18 C0.4972 0.1355 0.486 0.072 0.486 0.0 C0.486 -0.072 0.4972 -0.1355 0.45 -0.18 C0.4028 -0.2245 0.33 -0.2225 0.25 -0.2225 C0.17 -0.2225 0.0964 -0.2245 0.05 -0.18 C0.0036 -0.1355 0.018 -0.072 0.018 0.0 Z"},
+            {"id": "cushion-tuft", "bone": "seat", "role": "detail", "z": 10, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.08, "kind": "ellipse", "cx": 0.262, "cy": 0.0, "rx": 0.038, "ry": 0.038},
+            {"id": "pad", "bone": "back", "role": "body", "z": 11, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.08, "kind": "capsule", "x0": 0.019, "y0": -0.166, "x1": 0.019, "y1": 0.166, "r0": 0.046, "r1": 0.046}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "The toy chair: a red pillow on four yellow sausages with a red balloon to lean on.", "de": "Der Spielzeugstuhl: ein rotes Kissen auf vier gelben Würsten mit einem roten Ballon zum Anlehnen."},
+          "proportions": {"en": "Seat height 0.47 m, depth 0.47 m, width 0.445 m, height 0.88 m as at 1:50; the chair is a small figure here and is drawn with the 0.2 mm contour (pen 0.08); legs 0.06 to 0.084 m, stretchers 0.052 m, tuft buttons 0.075 m.", "de": "Sitzhöhe 0,47 m, Tiefe 0,47 m, Breite 0,445 m, Höhe 0,88 m wie bei 1:50; der Stuhl ist hier eine kleine Figur und wird mit der 0,2-mm-Kontur gezeichnet (Stift 0,08); Beine 0,06 bis 0,084 m, Stege 0,052 m, Polsterknöpfe 0,075 m."},
+          "simplified": {"en": "The cushion outline has eight points instead of twelve; legs, posts and stretchers are capsules; the back is one tilted pad.", "de": "Der Kissenumriss hat acht statt zwölf Punkte; Beine, Pfosten und Stege sind Kapseln; die Lehne ist ein geneigtes Polster."},
+          "omitted": {"en": "Seat frame, back slats, glides, joints and the wood grain.", "de": "Sitzrahmen, Lehnensprossen, Gleiter, Verbindungen und die Holzmaserung."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 1, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": 0.0473, "y0": -0.0138, "x1": 0.4249, "y1": -0.0083, "r0": 0.045, "r1": 0.045},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": 0.0458, "y0": 0.018, "x1": 0.4209, "y1": 0.0117, "r0": 0.045, "r1": 0.045},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 3, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.06, "kind": "ellipse", "cx": 0.2007, "cy": 0.017, "rx": 0.238, "ry": 0.075, "rotationDeg": -2.0},
+            {"id": "pad", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.06, "kind": "ellipse", "cx": 0.2461, "cy": -0.0093, "rx": 0.055, "ry": 0.192, "rotationDeg": -98.0}
+          ],
+          "front": [
+            {"id": "leg-rear-l", "bone": "leg-rear", "role": "body", "z": 1, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": 0.16, "y0": 0.045, "x1": 0.17, "y1": 0.42, "r0": 0.045, "r1": 0.045},
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": -0.16, "y0": 0.045, "x1": -0.17, "y1": 0.42, "r0": 0.045, "r1": 0.045},
+            {"id": "pad", "bone": "back", "role": "body", "z": 3, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.06, "kind": "ellipse", "cx": 0.0, "cy": 0.69, "rx": 0.212, "ry": 0.192},
+            {"id": "leg-front-l", "bone": "leg-front", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": 0.165, "y0": 0.045, "x1": 0.172, "y1": 0.42, "r0": 0.045, "r1": 0.045},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 5, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": -0.165, "y0": 0.045, "x1": -0.172, "y1": 0.42, "r0": 0.045, "r1": 0.045},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 6, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.06, "kind": "ellipse", "cx": 0.0, "cy": 0.476, "rx": 0.2225, "ry": 0.075}
+          ],
+          "plan": [
+            {"id": "leg-rear-l", "bone": "leg-rear", "role": "body", "z": 1, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": 0.02, "y0": 0.16, "x1": 0.065, "y1": 0.17, "r0": 0.045, "r1": 0.045},
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": 0.02, "y0": -0.16, "x1": 0.065, "y1": -0.17, "r0": 0.045, "r1": 0.045},
+            {"id": "leg-front-l", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": 0.435, "y0": 0.165, "x1": 0.425, "y1": 0.172, "r0": 0.045, "r1": 0.045},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.06, "kind": "capsule", "x0": 0.435, "y0": -0.165, "x1": 0.425, "y1": -0.172, "r0": 0.045, "r1": 0.045},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 5, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.06, "kind": "ellipse", "cx": 0.245, "cy": 0.0, "rx": 0.238, "ry": 0.2225},
+            {"id": "pad", "bone": "back", "role": "body", "z": 6, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.06, "kind": "ellipse", "cx": 0.035, "cy": 0.0, "rx": 0.055, "ry": 0.212}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "The chair pictogram: a red lens on four yellow stubs with a red balloon behind.", "de": "Das Stuhl-Piktogramm: eine rote Linse auf vier gelben Stummeln mit einem roten Ballon dahinter."},
+          "proportions": {"en": "Seat height 0.47 m, depth, width and the 0.88 m height stay; the chair is a small figure and is drawn with the 0.15 mm contour (pen 0.06); the legs are 0.09 m thick instead of 0.06 to 0.08 m; the balloon reaches down to the pillow.", "de": "Sitzhöhe 0,47 m, Tiefe, Breite und die Höhe von 0,88 m bleiben; der Stuhl ist eine kleine Figur und wird mit der 0,15-mm-Kontur gezeichnet (Stift 0,06); die Beine sind 0,09 m dick statt 0,06 bis 0,08 m; der Ballon reicht bis zum Kissen hinab."},
+          "simplified": {"en": "The back posts are merged into the balloon; pillow and balloon are ellipses in every view; each leg is one capsule.", "de": "Die Lehnenpfosten sind im Ballon aufgegangen; Kissen und Ballon sind in jeder Ansicht Ellipsen; jedes Bein ist eine Kapsel."},
+          "omitted": {"en": "Stretchers, tuft buttons, posts and everything below 0.06 m.", "de": "Stege, Polsterknöpfe, Pfosten und alles unter 0,06 m."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 1, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": 0.0592, "y0": -0.0273, "x1": 0.4051, "y1": -0.011, "r0": 0.055, "r1": 0.055},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": 0.0565, "y0": 0.0326, "x1": 0.4014, "y1": 0.0225, "r0": 0.055, "r1": 0.055},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 3, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.04, "kind": "ellipse", "cx": 0.1958, "cy": 0.0192, "rx": 0.238, "ry": 0.085, "rotationDeg": -2.0},
+            {"id": "pad", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.04, "kind": "ellipse", "cx": 0.2702, "cy": -0.0178, "rx": 0.065, "ry": 0.168, "rotationDeg": -98.0}
+          ],
+          "front": [
+            {"id": "leg-rear-l", "bone": "leg-rear", "role": "body", "z": 1, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": 0.16, "y0": 0.055, "x1": 0.165, "y1": 0.4, "r0": 0.055, "r1": 0.055},
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": -0.16, "y0": 0.055, "x1": -0.165, "y1": 0.4, "r0": 0.055, "r1": 0.055},
+            {"id": "pad", "bone": "back", "role": "body", "z": 3, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.04, "kind": "ellipse", "cx": 0.0, "cy": 0.715, "rx": 0.212, "ry": 0.168},
+            {"id": "leg-front-l", "bone": "leg-front", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": 0.16, "y0": 0.055, "x1": 0.165, "y1": 0.4, "r0": 0.055, "r1": 0.055},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 5, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": -0.16, "y0": 0.055, "x1": -0.165, "y1": 0.4, "r0": 0.055, "r1": 0.055},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 6, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.04, "kind": "ellipse", "cx": 0.0, "cy": 0.478, "rx": 0.222, "ry": 0.085}
+          ],
+          "plan": [
+            {"id": "leg-rear-l", "bone": "leg-rear", "role": "body", "z": 1, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": 0.035, "y0": 0.16, "x1": 0.065, "y1": 0.165, "r0": 0.055, "r1": 0.055},
+            {"id": "leg-rear-r", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": 0.035, "y0": -0.16, "x1": 0.065, "y1": -0.165, "r0": 0.055, "r1": 0.055},
+            {"id": "leg-front-l", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": 0.42, "y0": 0.16, "x1": 0.415, "y1": 0.165, "r0": 0.055, "r1": 0.055},
+            {"id": "leg-front-r", "bone": "leg-front", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "penMm": 0.04, "kind": "capsule", "x0": 0.42, "y0": -0.16, "x1": 0.415, "y1": -0.165, "r0": 0.055, "r1": 0.055},
+            {"id": "cushion", "bone": "seat", "role": "body", "z": 5, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.04, "kind": "ellipse", "cx": 0.24, "cy": 0.0, "rx": 0.238, "ry": 0.222},
+            {"id": "pad", "bone": "back", "role": "body", "z": 6, "filled": true, "tone": 0.45, "swatch": "cherry", "penMm": 0.04, "kind": "ellipse", "cx": 0.04, "cy": 0.0, "rx": 0.065, "ry": 0.212}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Two red dots on yellow stubs: a chair at the size of a full stop.", "de": "Zwei rote Tupfer auf gelben Stummeln: ein Stuhl in der Größe eines Satzpunkts."},
+          "proportions": {"en": "Height 0.88 m, seat height 0.48 m, depth and width stay; the chair is a small figure and is drawn with the 0.1 mm contour (pen 0.04); the legs are 0.11 m thick (twice their 1:50 foot, 0.22 mm on paper) and the pillow 0.17 m.", "de": "Höhe 0,88 m, Sitzhöhe 0,48 m, Tiefe und Breite bleiben; der Stuhl ist eine kleine Figur und wird mit der 0,1-mm-Kontur gezeichnet (Stift 0,04); die Beine sind 0,11 m dick (das Doppelte ihres 1:50-Fußes, 0,22 mm auf dem Papier) und das Kissen 0,17 m."},
+          "simplified": {"en": "Pillow and balloon are ellipses, each leg one capsule; in the side view the legs of one pair lie behind each other.", "de": "Kissen und Ballon sind Ellipsen, jedes Bein eine Kapsel; in der Seitenansicht liegen die Beine eines Paars hintereinander."},
+          "omitted": {"en": "Stretchers, posts, tuft buttons, the lean of the back.", "de": "Stege, Pfosten, Polsterknöpfe, die Neigung der Lehne."}
         }
       }
     },
@@ -67,6 +192,69 @@
           "proportions": {"en": "Seat height 0.47 m, depth 0.47 m, width 0.445 m and overall height 0.88 m; the cushion is 0.13 m thick, the balloon 0.42 m by 0.32 m and 0.09 m thick, the legs swell from 0.056 m at the floor to 0.08 m under the seat.", "de": "Sitzhöhe 0,47 m, Tiefe 0,47 m, Breite 0,445 m und Gesamthöhe 0,88 m; das Kissen ist 0,13 m dick, der Ballon 0,42 m mal 0,32 m und 0,09 m dick, die Beine schwellen von 0,056 m am Boden auf 0,08 m unter dem Sitz."},
           "simplified": {"en": "Four tapered capsules for legs, two for the back posts, a stack of rounded squares for the cushion, one ellipsoid for the back and a cocoa capsule from rear to front leg on each side, where the side drawing shows one bar.", "de": "Vier konische Kapseln als Beine, zwei als Lehnenpfosten, ein Stapel gerundeter Quadrate als Kissen, ein Ellipsoid als Lehne und je Seite eine kakaobraune Kapsel vom hinteren zum vorderen Bein, wo die Seitenzeichnung einen Stab zeigt."},
           "omitted": {"en": "Seat frame, back slats, glides and joints.", "de": "Sitzrahmen, Lehnensprossen, Gleiter und Verbindungen."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "leg-rear-l", "kind": "capsule", "bone": "leg-rear", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0308, -0.0039, 0.16], "p1": [0.4441, -0.0007, 0.172], "r0": 0.03, "r1": 0.042},
+          {"id": "leg-front-l", "kind": "capsule", "bone": "leg-front", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0303, 0.0057, 0.168], "p1": [0.4405, 0.0028, 0.178], "r0": 0.03, "r1": 0.042},
+          {"id": "post-l", "kind": "capsule", "bone": "back", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0149, -0.0021, 0.172], "p1": [0.3172, -0.0062, 0.158], "r0": 0.036, "r1": 0.03},
+          {"id": "stretcher-l", "kind": "capsule", "bone": "stretcher", "material": "steel-tube", "role": "body", "tone": 0.4, "swatch": "shade", "p0": [0.0098, 0.015, 0.164], "p1": [0.4198, 0.015, 0.171], "r0": 0.026, "r1": 0.026},
+          {"id": "leg-rear-r", "kind": "capsule", "bone": "leg-rear", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0308, -0.0039, -0.16], "p1": [0.4441, -0.0007, -0.172], "r0": 0.03, "r1": 0.042},
+          {"id": "leg-front-r", "kind": "capsule", "bone": "leg-front", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0303, 0.0057, -0.168], "p1": [0.4405, 0.0028, -0.178], "r0": 0.03, "r1": 0.042},
+          {"id": "post-r", "kind": "capsule", "bone": "back", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0149, -0.0021, -0.172], "p1": [0.3172, -0.0062, -0.158], "r0": 0.036, "r1": 0.03},
+          {"id": "stretcher-r", "kind": "capsule", "bone": "stretcher", "material": "steel-tube", "role": "body", "tone": 0.4, "swatch": "shade", "p0": [0.0098, 0.015, -0.164], "p1": [0.4198, 0.015, -0.171], "r0": 0.026, "r1": 0.026},
+          {"id": "cushion", "kind": "loft", "bone": "seat", "material": "beech-timber", "role": "body", "tone": 0.45, "swatch": "cherry", "sections": [{"at": [0.2056, -0.0442, 0.0], "rx": 0.15, "ry": 0.14, "exponent": 3, "rotation": [-0.706999, 0.012341, 0.012341, -0.706999]}, {"at": [0.2063, -0.0242, 0.0], "rx": 0.215, "ry": 0.205, "exponent": 3, "rotation": [-0.706999, 0.012341, 0.012341, -0.706999]}, {"at": [0.2077, 0.0168, 0.0], "rx": 0.234, "ry": 0.2225, "exponent": 3, "rotation": [-0.706999, 0.012341, 0.012341, -0.706999]}, {"at": [0.2092, 0.0607, 0.0], "rx": 0.215, "ry": 0.205, "exponent": 3, "rotation": [-0.706999, 0.012341, 0.012341, -0.706999]}, {"at": [0.2099, 0.0787, 0.0], "rx": 0.15, "ry": 0.14, "exponent": 3, "rotation": [-0.706999, 0.012341, 0.012341, -0.706999]}], "capStart": true, "capEnd": true},
+          {"id": "cushion-tuft", "kind": "ellipsoid", "bone": "seat", "material": "beech-timber", "role": "detail", "tone": 0.85, "swatch": "sunflower", "radii": [0.038, 0.016, 0.038], "transform": {"translation": [0.2198, 0.0764, 0.0], "rotation": [0.0, 0.0, 0.017452, -0.999848]}},
+          {"id": "pad", "kind": "ellipsoid", "bone": "back", "material": "beech-timber", "role": "body", "tone": 0.45, "swatch": "cherry", "radii": [0.162, 0.046, 0.212], "transform": {"translation": [0.282, 0.0018, 0.0], "rotation": [0.999999, -0.001622, 0.0, 0.0]}},
+          {"id": "pad-tuft", "kind": "ellipsoid", "bone": "back", "material": "beech-timber", "role": "detail", "tone": 0.85, "swatch": "sunflower", "radii": [0.036, 0.018, 0.036], "transform": {"translation": [0.2822, -0.0397, 0.0], "rotation": [0.999999, -0.001622, 0.0, 0.0]}}
+        ],
+        "outlineMm": 0.2,
+        "decisions": {
+          "essence": {"en": "A pillow on four sausages with a balloon to lean on, round from every side.", "de": "Ein Kissen auf vier Würsten mit einem Ballon zum Anlehnen, von jeder Seite rund."},
+          "proportions": {"en": "Cushion 0.47 m by 0.445 m and 0.125 m thick, balloon 0.42 m by 0.32 m and 0.09 m thick, legs 0.06 to 0.084 m, stretchers 0.052 m.", "de": "Kissen 0,47 m mal 0,445 m und 0,125 m dick, Ballon 0,42 m mal 0,32 m und 0,09 m dick, Beine 0,06 bis 0,084 m, Stege 0,052 m."},
+          "simplified": {"en": "The cushion is a stack of five rounded squares instead of seven; legs, posts and stretchers are eight capsules; the back is one ellipsoid; two tuft buttons.", "de": "Das Kissen ist ein Stapel aus fünf statt sieben gerundeten Quadraten; Beine, Pfosten und Stege sind acht Kapseln; die Lehne ist ein Ellipsoid; zwei Polsterknöpfe."},
+          "omitted": {"en": "Seat frame, back slats, glides and joints.", "de": "Sitzrahmen, Lehnensprossen, Gleiter und Verbindungen."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "leg-rear-l", "kind": "capsule", "bone": "leg-rear", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0473, -0.0138, 0.16], "p1": [0.4249, -0.0083, 0.17], "r0": 0.045, "r1": 0.045},
+          {"id": "leg-front-l", "kind": "capsule", "bone": "leg-front", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0458, 0.018, 0.165], "p1": [0.4209, 0.0117, 0.172], "r0": 0.045, "r1": 0.045},
+          {"id": "leg-rear-r", "kind": "capsule", "bone": "leg-rear", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0473, -0.0138, -0.16], "p1": [0.4249, -0.0083, -0.17], "r0": 0.045, "r1": 0.045},
+          {"id": "leg-front-r", "kind": "capsule", "bone": "leg-front", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0458, 0.018, -0.165], "p1": [0.4209, 0.0117, -0.172], "r0": 0.045, "r1": 0.045},
+          {"id": "cushion", "kind": "ellipsoid", "bone": "seat", "material": "beech-timber", "role": "body", "tone": 0.45, "swatch": "cherry", "radii": [0.238, 0.075, 0.2225], "transform": {"translation": [0.2007, 0.017, 0.0], "rotation": [0.0, 0.0, 0.017452, -0.999848]}},
+          {"id": "pad", "kind": "ellipsoid", "bone": "back", "material": "beech-timber", "role": "body", "tone": 0.45, "swatch": "cherry", "radii": [0.055, 0.192, 0.212], "transform": {"translation": [0.2461, -0.0093, 0.0], "rotation": [0.0, 0.0, 0.75471, -0.656059]}}
+        ],
+        "outlineMm": 0.15,
+        "decisions": {
+          "essence": {"en": "Two ellipsoids on four capsules.", "de": "Zwei Ellipsoide auf vier Kapseln."},
+          "proportions": {"en": "Pillow 0.48 m by 0.445 m and 0.15 m thick, balloon 0.42 m by 0.38 m and 0.11 m thick, upright; legs 0.09 m thick.", "de": "Kissen 0,48 m mal 0,445 m und 0,15 m dick, Ballon 0,42 m mal 0,38 m und 0,11 m dick, aufrecht; Beine 0,09 m dick."},
+          "simplified": {"en": "The pillow is one ellipsoid instead of a stack, the balloon stands upright and takes the place of the posts.", "de": "Das Kissen ist ein Ellipsoid statt eines Stapels, der Ballon steht aufrecht und ersetzt die Pfosten."},
+          "omitted": {"en": "Stretchers, tuft buttons and posts.", "de": "Stege, Polsterknöpfe und Pfosten."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "leg-rear-l", "kind": "capsule", "bone": "leg-rear", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0592, -0.0273, 0.16], "p1": [0.4051, -0.011, 0.165], "r0": 0.055, "r1": 0.055},
+          {"id": "leg-front-l", "kind": "capsule", "bone": "leg-front", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0565, 0.0326, 0.16], "p1": [0.4014, 0.0225, 0.165], "r0": 0.055, "r1": 0.055},
+          {"id": "leg-rear-r", "kind": "capsule", "bone": "leg-rear", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0592, -0.0273, -0.16], "p1": [0.4051, -0.011, -0.165], "r0": 0.055, "r1": 0.055},
+          {"id": "leg-front-r", "kind": "capsule", "bone": "leg-front", "material": "beech-timber", "role": "body", "tone": 0.85, "swatch": "sunflower", "p0": [0.0565, 0.0326, -0.16], "p1": [0.4014, 0.0225, -0.165], "r0": 0.055, "r1": 0.055},
+          {"id": "cushion", "kind": "ellipsoid", "bone": "seat", "material": "beech-timber", "role": "body", "tone": 0.45, "swatch": "cherry", "radii": [0.238, 0.085, 0.222], "transform": {"translation": [0.1958, 0.0192, 0.0], "rotation": [0.0, 0.0, 0.017452, -0.999848]}},
+          {"id": "pad", "kind": "ellipsoid", "bone": "back", "material": "beech-timber", "role": "body", "tone": 0.45, "swatch": "cherry", "radii": [0.065, 0.168, 0.212], "transform": {"translation": [0.2702, -0.0178, 0.0], "rotation": [0.0, 0.0, 0.75471, -0.656059]}}
+        ],
+        "outlineMm": 0.1,
+        "decisions": {
+          "essence": {"en": "Two fat ellipsoids on four stubby capsules.", "de": "Zwei dicke Ellipsoide auf vier stummeligen Kapseln."},
+          "proportions": {"en": "Pillow 0.48 m by 0.44 m and 0.17 m thick, balloon 0.42 m by 0.34 m and 0.13 m thick, legs 0.11 m thick.", "de": "Kissen 0,48 m mal 0,44 m und 0,17 m dick, Ballon 0,42 m mal 0,34 m und 0,13 m dick, Beine 0,11 m dick."},
+          "simplified": {"en": "Six solids: four leg capsules, pillow, balloon.", "de": "Sechs Körper: vier Beinkapseln, Kissen, Ballon."},
+          "omitted": {"en": "Stretchers, posts and tuft buttons.", "de": "Stege, Pfosten und Polsterknöpfe."}
         }
       }
     }

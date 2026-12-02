@@ -179,6 +179,31 @@ fn the_modal_paints_the_capability_diff_and_risk_of_every_parked_request() {
 }
 
 #[test]
+fn short_approval_lists_scroll_the_final_localized_decisions_into_reach() {
+    let mut shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native);
+    for id in ["first", "middle", "last"] {
+        shell.chrome.apply_agent_bridge_frame(&GatewayToShell::ApprovalRequested { approval_id: id.into(), summary: "Translate".into() }.encode()).unwrap();
+    }
+    let theme = Theme::dark();
+    let mut reached = Vec::new();
+    for step in (0..640).step_by(12) {
+        shell.input.scroll_offsets.insert(semio_renderer_wgpu_agent_elements::agent_approvals::APPROVALS_CONTROL_PREFIX.into(), step as f32);
+        let ops = OverlaysViewCtx::of(&mut shell).agent_approvals_paint_ops(240.0, 180.0, &theme);
+        let list = ops.iter().find_map(|op| match op { AgentApprovalPaintOp::List { rect, .. } => Some(rect), _ => None }).unwrap();
+        for op in &ops {
+            if let AgentApprovalPaintOp::Hit { rect, control_id } = op {
+                if control_id == APPROVALS_CLOSE_CONTROL_ID { continue; }
+                assert!(rect.x >= list.x && rect.y >= list.y && rect.x + rect.w <= list.x + list.w + 0.01 && rect.y + rect.h <= list.y + list.h + 0.01);
+                if rect.h >= theme.control_height - 0.01 { reached.push(control_id.clone()); }
+            }
+        }
+    }
+    for id in ["first", "middle", "last"] {
+        for decision in ApprovalDecision::ALL { assert!(reached.contains(&approval_decision_control_id(id, decision))); }
+    }
+}
+
+#[test]
 fn each_decision_button_emits_the_matching_approval_resolved_frame() {
     for decision in ApprovalDecision::ALL {
         let mut shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);

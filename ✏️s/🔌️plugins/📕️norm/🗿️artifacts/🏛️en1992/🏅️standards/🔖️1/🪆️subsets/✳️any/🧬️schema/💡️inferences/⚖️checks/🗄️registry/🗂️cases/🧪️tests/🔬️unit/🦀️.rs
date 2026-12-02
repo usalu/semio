@@ -25,7 +25,7 @@ fn demo_case_ids_are_unique_and_addressable() {
 fn every_demo_case_evaluates_its_entry_instead_of_reporting_missing_inputs() {
     let silent: Vec<String> = catalogue_demo_cases()
         .iter()
-        .filter(|row| evaluate_design_case(&design_case::DesignCase::from(*row), AnnexChoice::De).iter().all(|result| result.status == semio_s_plugin_norm_compliance::CheckStatus::NotApplicable))
+        .filter(|row| [AnnexChoice::En, AnnexChoice::De].into_iter().all(|annex| evaluate_design_case(&design_case::DesignCase::from(*row), annex).iter().all(|result| result.status == semio_s_plugin_norm_compliance::CheckStatus::NotApplicable)))
         .map(|row| row.entry_id.clone())
         .collect();
     assert!(silent.is_empty(), "entries whose demo case only reports not-applicable: {silent:?}");
@@ -37,7 +37,7 @@ fn the_vector_demo_values_reach_the_evaluator_input() {
     let row = rows.iter().find(|row| row.entry_id == "ST-04").expect("ST-04 demo case");
     let input = case_input(AnnexChoice::De, &design_case::DesignCase::from(row));
     assert_eq!(input.list.get("node_x").map(Vec::len), Some(3));
-    assert_eq!(input.list.get("support_node").map(Vec::len), Some(2));
+    assert_eq!(input.list.get("support_node").map(Vec::len), Some(3));
 }
 
 #[test]

@@ -17949,7 +17949,7 @@
      "de": "Der Pfosten steht verschraubt auf seinem Klappfuß über dem Punktfundament am Rand des Asphaltplatzes, der Ring 3,05 m hoch, niemand spielt, Nachmittagssonne auf dem dunkelgrünen Pfosten und dem grauen Lochblechbrett."
     },
     "bones": {},
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "foundation"
     ],
@@ -18003,7 +18003,7 @@
       "angleDeg": -50
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "hinge-pin",
      "crane-sling"
@@ -18061,7 +18061,7 @@
       "angleDeg": -3
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "foundation"
     ],
@@ -18132,7 +18132,7 @@
       "angleDeg": 3
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "foundation"
     ],
@@ -18205,17 +18205,27 @@
      {
       "t": 0,
       "pose": "in-service",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 3,
       "pose": "in-service",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 8.0,
+      "pose": "in-service",
+      "ease": "out",
+      "bones": {
+       "hinge": {
+        "angleDeg": -25.0
+       }
+      }
      },
      {
       "t": 13,
       "pose": "maintenance",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 16,

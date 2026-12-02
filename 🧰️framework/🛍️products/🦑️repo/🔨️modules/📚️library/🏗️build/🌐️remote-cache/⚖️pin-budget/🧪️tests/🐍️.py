@@ -1,4 +1,4 @@
-"""📌️ Independent model of the pin pass and of the bound: sources in policy order, a blob once, size 0 only for the keep-absent sources, a blob that does not fit the ceiling dropped (the pass goes on), released = previous minus pinned; the bound = min(share, max(floor, cap - fixed - headroom)) with fixed = pinned - own + held + leased + linked. Reads {"policy", "pins", "bounds"} from stdin and writes {"pins", "bounds"}.
+"""📌️ Independent model of the pin pass and of the bound: sources in policy order, a blob once, size 0 only for the keep-absent sources, a blob that does not fit the ceiling dropped (the pass goes on), released = previous minus pinned; the bound = min(share, max(floor, cap - fixed - max(headroom, transient))) with fixed = pinned - own + held + leased + linked. Reads {"policy", "pins", "bounds"} from stdin and writes {"pins", "bounds"}.
 Der unabhängige Rechner des Pin-Durchlaufs und der Grenze."""
 import json
 import sys
@@ -31,7 +31,7 @@ def bound(case):
     if room is None or census is None:
         return share
     fixed = census["pinnedBytes"] - min(census["ownPinnedBytes"], census["pinnedBytes"]) + census["heldBytes"] + census["leasedBytes"] + census["linkedBytes"]
-    return min(share, max(cap * room["floorPercent"] // 100, cap - fixed - cap * room["headroomPercent"] // 100))
+    return min(share, max(cap * room["floorPercent"] // 100, cap - fixed - max(cap * room["headroomPercent"] // 100, census.get("transientBytes", 0))))
 
 
 request = json.load(sys.stdin)

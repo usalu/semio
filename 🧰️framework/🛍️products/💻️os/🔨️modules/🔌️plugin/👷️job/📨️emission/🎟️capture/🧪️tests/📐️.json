@@ -3,9 +3,23 @@
   "type": "object",
   "required": [
     "ownedProducer",
+    "receipt",
     "mountedHeader"
   ],
   "properties": {
+    "receipt": {
+      "type": "object",
+      "required": ["operationId", "generation", "invocationId", "mutations", "inverseMutations", "maximumClockReads", "maximumResumeTurns"],
+      "properties": {
+        "operationId": { "type": "string", "pattern": "^[0-9]+$" },
+        "generation": { "type": "string", "pattern": "^[0-9]+$" },
+        "invocationId": { "type": "string", "pattern": "^operation:[0-9]+:[0-9]+$" },
+        "mutations": { "const": 0 },
+        "inverseMutations": { "const": 0 },
+        "maximumClockReads": { "type": "integer", "minimum": 1 },
+        "maximumResumeTurns": { "type": "integer", "minimum": 1 }
+      }
+    },
     "ownedProducer": {
       "type": "object",
       "additionalProperties": false,
@@ -71,9 +85,14 @@
     "mountedHeader": {
       "type": "object",
       "required": [
-        "captureRetirement"
+        "captureRetirement",
+        "unrelatedEagerBytes"
       ],
       "properties": {
+        "unrelatedEagerBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
         "captureRetirement": {
           "type": "object",
           "required": [

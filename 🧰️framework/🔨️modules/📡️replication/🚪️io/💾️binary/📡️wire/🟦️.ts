@@ -170,7 +170,7 @@ const WIRE_BYTE_LANES: readonly WireLane[] = ["command", "preview"];
 /** 📤️ Encodes one `ClientFrame` on the given lane: `lane u8 | tag u8 | fields` — the TS twin of
  * `protocol_wire::encode_client_frame` (see that module's doc comment: W5 flipped the whole wire
  * codec from a JSON body to this hand-rolled binary layout, byte-for-byte with the Rust side). */
-export function encodeClientFrame(frame: ClientFrame, lane: WireLane): Uint8Array {
+export function encodeClientFrame(frame: ClientFrame, lane: WireLane): Uint8Array<ArrayBuffer> {
   const out: number[] = [WIRE_LANE_BYTES[lane]];
   if (frame === "Bye") {
     out.push(6);

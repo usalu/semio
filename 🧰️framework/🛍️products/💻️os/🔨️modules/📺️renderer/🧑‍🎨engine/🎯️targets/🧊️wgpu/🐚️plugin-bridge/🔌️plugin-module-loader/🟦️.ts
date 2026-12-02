@@ -11,11 +11,11 @@ import { buildPluginHandle } from "./🔌️plugin-handle/🟦️.ts";
  * `loadPluginModule` shape). `dispose()` disposes every instance's worker-side actor entry via
  * `ShardClient.dispose` — no shared module lease to refcount any more, one actor belongs to exactly
  * one instance. */
-export async function loadPluginModule(pluginId: string, moduleUrl: string, signal: AbortSignal | undefined, admittedDescriptor: import("@semio-tech/framework").PluginPackageDescriptor | undefined, consumedTopicsFor: (appId: string) => readonly string[], host?: string): Promise<WgpuPluginHandle> {
+export async function loadPluginModule(pluginId: string, moduleUrl: string, signal: AbortSignal | undefined, admittedDescriptor: import("@semio-tech/framework").PluginPackageDescriptor | undefined, consumedTopicsFor: (appId: string) => readonly string[], host?: string, requestRuntimeWake?: () => void): Promise<WgpuPluginHandle> {
   const { registry, manifest, packageId, componentSha256, shardClient } = await acquirePluginDescriptor({ signal, admittedDescriptor, pluginId, moduleUrl, host });
   const { requireActorId, requireUiRoute, executeFor, uiRouteByInstance, state, closingInstances, actorIdByInstance, channelRequests, requireChannel, lifecycleByInstance, channelByInstance, openingInstances, retiringInstances, releaseInstance, codecActorId } = createInstanceBookkeeping({ pluginId });
-  const { renderSurface } = createRenderSurface({ requireActorId, requireUiRoute, executeFor, uiRouteByInstance });
-  const { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId });
+  const { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId, requestRuntimeWake });
+  const { renderSurface } = createRenderSurface({ requireActorId, requireUiRoute, executeFor, uiRouteByInstance, drainTypedOperations });
   const { captureExtensionCompletion, emptyInvocation } = createExtensionCompletion({ requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes, drainTypedOperations });
   const { invoke, dispatchInvokeExtension, retireRequestActor } = createRequestActor({ state, pluginId, registry, captureExtensionCompletion });
   const { pushScopedContributions, documentBackbone, receiveDocumentBackbone } = createContributionsAndBackbone({ pluginId, consumedTopicsFor, emptyInvocation, channelRequests, requireChannel, manifest, requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes });

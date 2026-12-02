@@ -28,10 +28,13 @@ export function awaitVerifiedReadbackV1<T>(port: Readonly<{
   return new Promise((resolve) => {
     let unsubscribe = (): void => undefined;
     let settled = false, submitted = false;
+    let reading = false, retryDelayMs = 25;
+    let readTimer: ReturnType<typeof setTimeout> | undefined;
     const finish = (catalog: T | null): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(readTimer);
       port.signal.removeEventListener("abort", abort);
       unsubscribe();
       resolve(catalog);
@@ -42,18 +45,31 @@ export function awaitVerifiedReadbackV1<T>(port: Readonly<{
       if (!port.current()) return finish(null);
       try { port.probe(); } catch { finish(null); }
     };
+    const checkReadback = (): void => {
+      if (settled || reading || readTimer !== undefined) return;
+      if (!port.current()) return finish(null);
+      const read = port.read;
+      if (read === undefined) return probe();
+      reading = true;
+      const observed = (value: T | null): void => {
+        reading = false;
+        if (settled) return;
+        if (!port.current()) return finish(null);
+        if (value !== null && port.accepts(value)) return finish(value);
+        readTimer = setTimeout(() => {
+          readTimer = undefined;
+          checkReadback();
+        }, retryDelayMs);
+        retryDelayMs = Math.min(250, retryDelayMs * 2);
+      };
+      void Promise.resolve().then(read).then(observed, () => observed(null));
+    };
     port.signal.addEventListener("abort", abort, { once: true });
     try {
       unsubscribe = port.subscribe({
         status: (persisted) => {
           if (!(submitted && persisted && !settled)) return;
-          const read = port.read;
-          if (read === undefined) return probe();
-          void read().then((value) => {
-            if (settled || !port.current()) return;
-            if (value !== null && port.accepts(value)) return finish(value);
-            probe();
-          }).catch(() => { if (!settled) probe(); });
+          checkReadback();
         },
         archive: (catalog) => {
           if (!port.current()) return finish(null);

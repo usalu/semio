@@ -115,7 +115,7 @@ pub(super) fn check_building_base_shear(
             &format!("planRegular={}, elevationRegular={}", building.plan_regular, building.elevation_regular),
             &format!("Grundrissregelmässigkeit={}, Aufrissregelmässigkeit={}", building.plan_regular, building.elevation_regular),
         ));
-        if !building.plan_regular && building.elevation_regular {
+        if !building.plan_regular {
             b = b.remedy(Remedy::exactly(
                 SubjectRef::new(bid, format!("{bpath}.planRegular"), lc("Plan regularity", "Regelmässigkeit im Grundriss")),
                 q_dim(0.0),
@@ -123,7 +123,7 @@ pub(super) fn check_building_base_shear(
                 lc("Restore plan regularity (or use modal analysis).", "Regelmässigkeit im Grundriss herstellen (oder Modale Analyse verwenden)."),
             ));
         }
-        if !building.elevation_regular && building.plan_regular {
+        if !building.elevation_regular {
             b = b.remedy(Remedy::exactly(
                 SubjectRef::new(bid, format!("{bpath}.elevationRegular"), lc("Elevation regularity", "Regelmässigkeit im Aufriss")),
                 q_dim(0.0),

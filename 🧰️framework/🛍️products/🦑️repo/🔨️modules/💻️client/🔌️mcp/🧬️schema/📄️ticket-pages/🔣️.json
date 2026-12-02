@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","title":"Ticket Page Fixture","type":"object","required":["text","size","expected"],"additionalProperties":false,"properties":{"text":{"type":"string"},"size":{"type":"integer","minimum":1},"expected":{"type":"string"}}}

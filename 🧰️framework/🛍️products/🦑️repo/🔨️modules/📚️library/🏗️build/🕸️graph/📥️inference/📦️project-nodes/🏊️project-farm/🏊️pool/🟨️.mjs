@@ -189,7 +189,7 @@ const reclaimedDirectoriesV1 = createBoundedCacheV1({ name: "inference:reclaimed
  * Every worker that runs a job is watched: its physical footprint (`footprintOf`, macOS `footprint`, Linux `smaps_rollup`) is read every `footprintMilliseconds`, and a worker above `capMegabytes` (default: `farmChildFootprintMegabytes` of the plan stage policy, the one source of the width and the caps of the farm) is stopped (SIGTERM, SIGKILL after `terminateGraceMilliseconds`; only this pool's own child) and its job goes back to the head of the queue to run ALONE: no job beside it and no further worker is started while it waits or runs. A job that passes `aloneCapMegabytes` even alone settles as `{ overrun }`, which the caller turns into a typed refusal; a capped worker is no lost worker (no attempt, no restart count).
  * With `auxiliaryFile` every worker opens that private regular file itself, named by `SEMIO_GRAPH_WORKER_SNAPSHOT`, so no two workers share a file offset and none needs this process scheduled to read it. A worker starts from its environment (`initEnvironment`, schema `Start`): it needs no message of this process, so a busy event loop of the parent never delays it. A process that ends takes every worker with it: they end when their channel closes, and this process kills the workers it still holds when it exits.
  */
-export function createFarmV1({ entry, service, session, workers, megabytes, environment = process.env, signal, policy = P, accept = () => true, report = () => {}, retired = () => {}, priority = {}, spawnProcess = spawn, runtime = graphFarmRuntimeV1(), command = process.execPath, commandArguments = [], auxiliaryFile = undefined, hold = () => false, footprintOf = readProcessFootprintBytesV1, capMegabytes = PLAN_STAGE_POLICY_V1.farmChildFootprintMegabytes["project-farm"].capMegabytes, aloneCapMegabytes = farmAloneCapV1(hostMemoryMegabytesV1()), limitMegabytes = Infinity, speed = localMachineSpeedFactorV1(environment), cpuOf = readProcessCpuMillisecondsV1, liveness = MACHINE_SPEED_POLICY_V1 }) {
+export function createFarmV1({ entry, service, session, workers, megabytes, environment = process.env, signal, policy = P, accept = () => true, report = () => {}, retired = () => {}, priority = {}, spawnProcess = spawn, runtime = graphFarmRuntimeV1(), command = process.execPath, commandArguments = [], auxiliaryFile = undefined, hold = () => false, width = () => Infinity, footprintOf = readProcessFootprintBytesV1, capMegabytes = PLAN_STAGE_POLICY_V1.farmChildFootprintMegabytes["project-farm"].capMegabytes, aloneCapMegabytes = farmAloneCapV1(hostMemoryMegabytesV1()), limitMegabytes = Infinity, speed = localMachineSpeedFactorV1(environment), cpuOf = readProcessCpuMillisecondsV1, liveness = MACHINE_SPEED_POLICY_V1 }) {
   if (!Number.isSafeInteger(workers) || workers < 1) throw Error("Graph farm of at least one worker required");
   let priorityReported = false;
   const retiring = new Set(), judging = new Set();
@@ -263,7 +263,7 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
   };
   const classes = farmCapClassesV1(capMegabytes, aloneCapMegabytes, policy);
   const learned = new Map();
-  const recorded = job => { const value = job?.payload?.knownMegabytes; return Number.isFinite(value) && value > 0 ? value : 0; };
+  const recorded = job => Math.max(0, ...[job?.payload?.knownMegabytes, job?.payload?.costMegabytes].filter(value => Number.isFinite(value)));
   const capOf = job => job.alone === true ? aloneCapMegabytes : job.capMegabytes ??= recorded(job) > 0 ? farmCapClassOfV1(recorded(job), classes, policy) ?? classes.at(-1) : classes[0];
   const knownOf = job => Math.max(recorded(job), learned.get(job?.payload?.name) ?? 0, job?.capMegabytes > classes[0] ? job.capMegabytes : 0);
   const runningKnown = () => slots.reduce((sum, slot) => sum + (slot.state === "busy" ? knownOf(slot.job) : 0), 0);
@@ -392,19 +392,23 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
   };
   let recheck, lastHeld = false;
   const requiresFreshSlot = slot => queue[0]?.alone === true && slot.served > 0;
-  const dispatchBlocked = (busy, soloRunning, held) => soloRunning || busy > 0 && (held || queue[0]?.alone === true || crowded(busy));
+  const widthNow = () => { try { const wanted = Number(width()); return Number.isFinite(wanted) ? Math.max(0, Math.floor(wanted)) : Infinity; } catch { return Infinity; } };
+  const dispatchBlocked = (busy, soloRunning, held, cap) => soloRunning || busy >= cap || busy > 0 && (held || queue[0]?.alone === true || crowded(busy));
   const pump = () => {
     if (closed || disabled !== undefined) return;
     if (queue.length > 1) queue.splice(0, queue.length, ...farmQueueOrderV1(queue, performance.now(), policy));
     let held = false;
     try { held = hold() === true; } catch {}
     lastHeld = held;
+    const cap = widthNow();
+    let occupied = slots.filter(slot => slot.state !== "empty").length;
+    for (const slot of slots) if (occupied > cap && slot.state === "idle") { retire(slot, true); occupied--; }
     let busy = slots.filter(slot => slot.state === "busy").length, soloRunning = slots.some(slot => slot.state === "busy" && slot.job?.alone === true);
     for (const slot of slots) {
       if (!queue.length) break;
       if (slot.state !== "idle") continue;
       if (requiresFreshSlot(slot)) { retire(slot, true); continue; }
-      if (dispatchBlocked(busy, soloRunning, held)) break;
+      if (dispatchBlocked(busy, soloRunning, held, cap)) break;
       const job = queue.shift();
       if (job.settled) continue;
       busy++;
@@ -417,8 +421,8 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
     }
     const solo = soloRunning || queue[0]?.alone === true || crowded(busy);
     let waiting = queue.length - slots.filter(slot => slot.state === "starting").length;
-    for (const slot of slots) if (waiting > 0 && slot.state === "empty" && slot.refused !== true && !((held || solo) && slots.some(other => other !== slot && other.state !== "empty"))) { launch(slot); waiting--; }
-    if (held && queue.length && recheck === undefined) { recheck = setTimeout(() => { recheck = undefined; pump(); }, policy.holdRecheckMilliseconds); recheck.unref?.(); }
+    for (const slot of slots) if (waiting > 0 && slot.state === "empty" && slot.refused !== true && occupied < cap && !((held || solo) && slots.some(other => other !== slot && other.state !== "empty"))) { launch(slot); waiting--; occupied++; }
+    if ((held || cap < Infinity) && queue.length && recheck === undefined) { recheck = setTimeout(() => { recheck = undefined; pump(); }, policy.holdRecheckMilliseconds); recheck.unref?.(); }
   };
   const close = () => {
     if (closeWork !== undefined) return closeWork;

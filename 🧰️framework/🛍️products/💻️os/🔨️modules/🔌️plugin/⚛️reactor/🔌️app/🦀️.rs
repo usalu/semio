@@ -98,6 +98,10 @@ pub trait PluginApp: Send + 'static {
     /// 🏇️ Advances the real live mounted owner under its original scheduling and physical turn.
     fn mounted_owner_maintenance_phase(&self) -> Result<MountedOwnerPhaseV1, Fault>;
     fn mounted_owner_maintenance_step(&mut self, turn: &mut MountedOwnerTurnV1<'_, '_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>;
+    /// 🔔️ Takes a mounted owner's one-shot pending-effects retry.
+    fn take_mounted_pending_effects_retry(&mut self, _instance_id: u32) -> bool { false }
+    /// ⏳️ Whether a pending effect awaits its mounted owner's retirement.
+    fn mounted_deferred_retirement_pending(&self, _instance_id: u32) -> bool { false }
     /// 🏁️ Closes the real mounted owner under the caller's independently declared close turn.
     fn mounted_owner_close_step(&mut self, turn: &mut MountedOwnerTurnV1<'_, '_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>;
     /// 📏️ Exact physical allocation needed by the currently retained close authority.
@@ -159,8 +163,8 @@ pub trait PluginApp: Send + 'static {
     /// 📬️ Advances at most one typed-operation store or host publication unit. The first poll
     /// returns immediately. The instance retains any work that needs another publication unit.
     async fn advance_typed_operation_publication(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>;
-    /// 🧾️ Returns one exact preparation receipt without deriving work from its checkpoint.
-    fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress)>;
+    /// 🧾️ Returns one exact preparation receipt and whether its producer is the pending admission queue, which has yet to post its effects.
+    fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress, bool)>;
     /// ♻️ Transfers one original mounted Close receipt before another ownership producer.
     fn take_typed_operation_retirement_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress)>;
     /// 🧾️ Transfers the exact original history command grant and receipt without assigning a job identity.

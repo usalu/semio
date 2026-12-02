@@ -54,3 +54,47 @@ fn an_unsendable_window_path_is_dropped_and_the_rest_cross() {
     let (fields, _) = scheduler.view_state_fields();
     assert_eq!(fields.iter().map(|field| field.node_key.as_str()).collect::<Vec<_>>(), vec!["fine"]);
 }
+
+#[test]
+fn window_resource_page_switch_replaces_the_old_key_after_settlement() {
+    use ui_contract::window_resource::{WindowResource, WINDOW_RESOURCE_PAGE_BYTES};
+    let body = "world";
+    let long = "x".repeat(WINDOW_RESOURCE_PAGE_BYTES + 1);
+    let first = WindowResource::new("world", "world/mesh/0", &long).unwrap().request_key();
+    let next = WindowResource::new("world", "world/mesh/1", "tail").unwrap().request_key();
+    let mut scheduler = TreeWindowScheduler::default();
+    scheduler.set_window_resource_page(body, "world", &first, 2);
+    assert_eq!(scheduler.due(0), [body]);
+    let (fields, _) = scheduler.view_state_fields();
+    assert_eq!(fields.iter().map(|field| (field.body_key.as_str(), field.node_key.as_str(), field.offset, field.rows)).collect::<Vec<_>>(), [(body, first.as_str(), 2, 1)]);
+    scheduler.set_window_resource_page(body, "world", &first, 0);
+    scheduler.set_window_resource_page(body, "world", &next, 1);
+    assert!(scheduler.due(1).is_empty());
+    scheduler.settled(body);
+    assert_eq!(scheduler.due(2), [body]);
+    let (fields, _) = scheduler.view_state_fields();
+    assert_eq!(fields.iter().map(|field| (field.body_key.as_str(), field.node_key.as_str(), field.offset, field.rows)).collect::<Vec<_>>(), [(body, next.as_str(), 1, 1)]);
+    scheduler.set_window_resource_page(body, "world", &next, 0);
+    scheduler.settled(body);
+    assert_eq!(scheduler.due(3), [body]);
+    assert!(scheduler.view_state_fields().0.is_empty());
+}
+
+#[test]
+fn closing_a_window_removes_its_resource_pages_and_keeps_shared_body_requests() {
+    use ui_contract::window_resource::WindowResource;
+    let body = "shared-world";
+    let closed = WindowResource::new("one", "mesh", "repeat").unwrap().request_key();
+    let live = WindowResource::new("two", "mesh", "repeat").unwrap().request_key();
+    let mut scheduler = TreeWindowScheduler::default();
+    scheduler.set_form_page(body, "ordinary-form", 3);
+    scheduler.set_window_resource_page(body, "one", &closed, 1);
+    scheduler.set_window_resource_page(body, "two", &live, 1);
+    assert_eq!(scheduler.due(0), [body]);
+    scheduler.retain_resource_windows(|window| window == "two");
+    assert!(scheduler.due(1).is_empty());
+    scheduler.settled(body);
+    assert_eq!(scheduler.due(2), [body]);
+    let (fields, _) = scheduler.view_state_fields();
+    assert_eq!(fields.iter().map(|field| (field.node_key.as_str(), field.offset)).collect::<Vec<_>>(), [(live.as_str(), 1), ("ordinary-form", 3)]);
+}

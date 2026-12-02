@@ -21,6 +21,14 @@ Feature: A Run That Executes Nothing Answers Before It Takes A Capacity Grant
     When the wait is cancelled
     Then the request leaves the queue, the small grant stays and the run says so in English or German
 
+  Scenario: A Funded Rebuild Keeps Its Reservation While A Top Request Waits
+    Given a command has 4096 MB and one core fully charged to its held reservation
+    And a top-priority command waits for 3072 MB
+    When the first command asks to rebuild with the same memory and core
+    Then its rebuild can proceed and the top-priority command stays queued
+    And increasing the rebuild request to 4097 MB still waits
+    And critical memory pressure pauses the rebuild
+
   Scenario: A Peer Publication Ends A Quiet Upgrade
     Given a quiet grant queued to grow beside a full reservation
     When an exact published graph becomes available to reuse

@@ -43,12 +43,37 @@ export function levelsUpTo(level: TestLevel): readonly TestLevel[] {
   return TEST_LEVELS.slice(0, TEST_LEVELS.indexOf(level) + 1);
 }
 
+/** 🎯️ Reads one exact expanded scenario ID. */
+export function readScenarioSelector(segments: readonly string[]): string | undefined {
+  const indexes = segments.flatMap((segment, index) => segment === "--scenario" ? [index] : []);
+  if (indexes.length === 0) return undefined;
+  const value = segments[indexes[0]! + 1];
+  if (indexes.length !== 1 || !value || value.startsWith("--")) throw new Error("--scenario requires exactly one expanded scenario ID");
+  return value;
+}
+
+/** 🎚️ Selects one expanded scenario or all scenarios admitted by the cumulative level. */
+export function selectScenarios<T extends { id: string; level: string }>(scenarios: readonly T[], level: string, selected?: string): T[] {
+  const admitted = new Set<string>(levelsUpTo(level as TestLevel));
+  if (selected !== undefined) {
+    const scenario = scenarios.find(item => item.id === selected);
+    if (!scenario) throw new Error("unknown scenario " + JSON.stringify(selected));
+    if (!admitted.has(scenario.level)) throw new Error("scenario " + JSON.stringify(selected) + " is not available at level " + level);
+    return [scenario];
+  }
+  return scenarios.filter(item => admitted.has(item.level));
+}
+
+/** 🗝️ Separates focused receipts while retaining unfiltered cache identities. */
+export function scenarioCacheIdentity(base: string, scenario?: string): string {
+  return scenario === undefined ? base : base + "|scenario=" + JSON.stringify(scenario);
+}
+
 /** 📋️ Builds the plan skeleton shared by every role/implementation execution of one case. */
-export function buildCasePlan(repoRoot: string, discovered: DiscoveredCase, level: TestLevel, registry: OracleRegistry = loadOracleRegistry(repoRoot)): { plan: Omit<TestCasePlan, "role" | "implementation" | "workDir" | "resultsPath" | "outputDir" | "artifactDir">; feature: ParsedFeature; missingFixtures: string[] } {
+export function buildCasePlan(repoRoot: string, discovered: DiscoveredCase, level: TestLevel, registry: OracleRegistry = loadOracleRegistry(repoRoot), scenario?: string): { plan: Omit<TestCasePlan, "role" | "implementation" | "workDir" | "resultsPath" | "outputDir" | "artifactDir">; feature: ParsedFeature; missingFixtures: string[] } {
   const source = readFileSync(join(repoRoot, discovered.featurePath), "utf8");
   const feature = parseFeature(source);
   const { inputs, missing } = resolveTestInputs(repoRoot, discovered, testInputUrisIn(feature));
-  const selectable = new Set(levelsUpTo(level));
   const owning = registry.contributions
     .filter((entry) => discovered.owner === entry.owner || discovered.owner.startsWith(`${entry.owner}/`) || entry.owner.startsWith(`${discovered.owner}/`))
     .flatMap((entry) => entry.mutationManifests)
@@ -81,7 +106,7 @@ export function buildCasePlan(repoRoot: string, discovered: DiscoveredCase, leve
       comparisonPipeline: pipeline,
       toleranceProfile,
       background: feature.background,
-      scenarios: feature.scenarios.filter((scenario) => selectable.has(scenario.level)),
+      scenarios: selectScenarios(feature.scenarios, level, scenario),
       adapters: discovered.adapters,
       inputs,
       testEvidence,
@@ -99,9 +124,9 @@ export function testId(owner: string, caseSlug: string, scenario: string, implem
 
 //#region 🏃️Coordinator
 /** 🏃️ Everything one execution of a case at a level needs, resolved to absolute cache paths. */
-export function planExecution(repoRoot: string, discovered: DiscoveredCase, level: TestLevel, role: TestRole, implementation: Implementation): { plan: TestCasePlan; feature: ParsedFeature; missingFixtures: string[]; planPath: string } {
-  const { plan: base, feature, missingFixtures } = buildCasePlan(repoRoot, discovered, level);
-  const cacheKey = digest(`${discovered.projectName}|${base.featureHash}|${setDigest(base.inputs.map((f) => [f.name, f.digest] as const))}|${level}|${role}|${implementation}`);
+export function planExecution(repoRoot: string, discovered: DiscoveredCase, level: TestLevel, role: TestRole, implementation: Implementation, scenario?: string): { plan: TestCasePlan; feature: ParsedFeature; missingFixtures: string[]; planPath: string } {
+  const { plan: base, feature, missingFixtures } = buildCasePlan(repoRoot, discovered, level, undefined, scenario);
+  const cacheKey = digest(scenarioCacheIdentity(`${discovered.projectName}|${base.featureHash}|${setDigest(base.inputs.map((f) => [f.name, f.digest] as const))}|${level}|${role}|${implementation}`, scenario));
   const workDir = join(testCacheDir(repoRoot, "work"), `${discovered.projectName}-${role}-${implementation}`);
   const outputDir = join(testCacheDir(repoRoot, "results"), `${discovered.projectName}-${role}-${implementation}`);
   const artifactDir = join(outputDir, "📦️artifacts");

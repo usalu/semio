@@ -1,11 +1,16 @@
-//! 🧮️ Spreadsheet formula calculation over the projected workbook: a pure parser, evaluator and recalculation that follow Excel's coercion, comparison and error rules.
-//! A formula that sits on a reference cycle (or has no expression text) has no computed value, so its stored cache is left alone.
+//! 🧮️ Spreadsheet formula calculation over the projected workbook. The evaluator implements a subset of Excel's formula language.
 
 use crate::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxWorkbook};
-use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::{column_index, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
+use crate::standards::v_ecma_376::subsets::base::schema::inferences::workbook::XlsxDefinedName;
+use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::{XLSX_MAX_COLUMN, XLSX_MAX_ROW};
+use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::formula::{Cell, Expr, ERROR_LITERALS, parse_formula, stable_defined_expression};
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
+
+#[path = "📋️array-calculation/🦀️.rs"]
+mod array_calculation;
+pub use array_calculation::{affected_array_formula_evaluations, evaluate_array_formula_after_edit, MAX_ARRAY_FORMULA_CELLS};
 
 //#region 🔖️Result
 /// 🧮️ One formula cell whose freshly computed cache differs from the stored one.
@@ -18,7 +23,72 @@ pub struct XlsxRecalculatedCell {
     pub cached: XlsxCellValue,
 }
 
-/// 🧮️ Computes every formula cell of `workbook` and returns those whose computed cache differs from the stored cache, in sheet then storage order.
+/// 🧮️ A recalculated formula cache, or a cache that must be cleared until Excel can calculate it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct XlsxCacheUpdate {
+    pub sheet: String,
+    pub row: u32,
+    pub col: u32,
+    pub expr: String,
+    pub cached: Option<XlsxCellValue>,
+}
+
+/// 🧮️ Recalculates supported formulas and invalidates unsupported results whose dependencies may have changed.
+pub fn recalculate_after_edit(before: &XlsxWorkbook, workbook: &XlsxWorkbook, old_names: &[XlsxDefinedName], names: &[XlsxDefinedName]) -> (Vec<XlsxCacheUpdate>, bool) {
+    let (updates, _, incomplete) = recalculate_after_edit_with_arrays(before, workbook, old_names, names, &[]);
+    (updates, incomplete)
+}
+
+/// 📐️ A projected array rectangle and whether its original owner still matches.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct XlsxArrayFormulaRange {
+    pub sheet: String,
+    pub first_row: u32,
+    pub first_col: u32,
+    pub last_row: u32,
+    pub last_col: u32,
+    pub unchanged: bool,
+}
+
+/// 🧮️ Calculates scalar formulas and identifies array groups requiring atomic invalidation.
+pub fn recalculate_after_edit_with_arrays(before: &XlsxWorkbook, workbook: &XlsxWorkbook, old_names: &[XlsxDefinedName], names: &[XlsxDefinedName], arrays: &[XlsxArrayFormulaRange]) -> (Vec<XlsxCacheUpdate>, Vec<usize>, bool) {
+    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(before, workbook, old_names, names, arrays, &[]);
+    let incomplete = incomplete || !affected.is_empty();
+    (updates, affected, incomplete)
+}
+
+/// 🎯️ Finds the array groups that require new caches without evaluating unrelated scalar formulas.
+pub fn affected_array_formulas(before: &XlsxWorkbook, workbook: &XlsxWorkbook, old_names: &[XlsxDefinedName], names: &[XlsxDefinedName], arrays: &[XlsxArrayFormulaRange]) -> Vec<usize> {
+    if arrays.is_empty() { return Vec::new(); }
+    Calc::after_edit(before, workbook, old_names, names, arrays, &[]).affected_arrays()
+}
+
+/// 🔄️ Recalculates scalar dependents against fully refreshed groups and reports remaining stale groups separately.
+pub fn recalculate_after_edit_with_refreshed_arrays(before: &XlsxWorkbook, workbook: &XlsxWorkbook, old_names: &[XlsxDefinedName], names: &[XlsxDefinedName], arrays: &[XlsxArrayFormulaRange], refreshed: &[usize]) -> (Vec<XlsxCacheUpdate>, Vec<usize>, bool) {
+    let calc = Calc::after_edit(before, workbook, old_names, names, arrays, refreshed);
+    let mut changed = Vec::new();
+    let affected = calc.affected_arrays();
+    let mut incomplete = false;
+    for (sheet_index, sheet) in workbook.sheets.iter().enumerate() {
+        for cell in &sheet.cells {
+            let XlsxCellValue::Formula { expr, cached } = &cell.value else { continue };
+            if calc.array_at(sheet_index, cell.row, cell.col).is_some() { continue; }
+            let computed = match calc.formula_value(sheet_index, cell.row, cell.col) {
+                Ok(value) => Some(value.into_cached()),
+                Err(Fail::Excel(error)) => Some(XlsxCellValue::Error(error.into())),
+                Err(Fail::Unsupported) => { incomplete = true; None },
+                Err(Fail::Unresolved) if cached.is_some() && calc.cache_is_unchanged(sheet_index, cell.row, cell.col) => continue,
+                Err(Fail::Unresolved) => { incomplete = true; None },
+            };
+            if computed.as_ref().map_or(cached.is_some(), |value| !calc.same_cache(cached.as_deref(), value)) {
+                changed.push(XlsxCacheUpdate { sheet: sheet.name.clone(), row: cell.row, col: cell.col, expr: expr.clone(), cached: computed });
+            }
+        }
+    }
+    (changed, affected, incomplete)
+}
+
+/// 🧮️ Computes supported formulas without name metadata and returns changed caches in sheet then storage order; unsupported or unresolved formulas are omitted.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn recalculate_workbook(workbook: &XlsxWorkbook) -> Vec<XlsxRecalculatedCell> {
     let calc = Calc::new(workbook);
@@ -29,7 +99,7 @@ pub fn recalculate_workbook(workbook: &XlsxWorkbook) -> Vec<XlsxRecalculatedCell
             let computed = match calc.formula_value(sheet_index, cell.row, cell.col) {
                 Ok(value) => value.into_cached(),
                 Err(Fail::Excel(error)) => XlsxCellValue::Error(error.into()),
-                Err(Fail::Unresolved) => continue,
+                Err(Fail::Unresolved | Fail::Unsupported) => continue,
             };
             if !calc.same_cache(cached.as_deref(), &computed) {
                 changed.push(XlsxRecalculatedCell { sheet: sheet.name.clone(), row: cell.row, col: cell.col, expr: expr.clone(), cached: computed });
@@ -53,6 +123,7 @@ enum Val {
 enum Fail {
     Excel(&'static str),
     Unresolved,
+    Unsupported,
 }
 
 type Eval<T> = Result<T, Fail>;
@@ -121,274 +192,7 @@ fn finite(number: f64) -> Eval<Val> {
 }
 //#endregion 🔖️Values
 
-//#region 🔖️Syntax
-#[derive(Clone, Debug, PartialEq)]
-struct Cell {
-    sheet: Option<String>,
-    row: u32,
-    col: u32,
-}
 
-#[derive(Clone, Debug, PartialEq)]
-enum Expr {
-    Num(f64),
-    Str(String),
-    Bool(bool),
-    Error(&'static str),
-    Cell(Cell),
-    Range(Cell, Cell),
-    Name,
-    Neg(Box<Expr>),
-    Percent(Box<Expr>),
-    Binary(char, Box<Expr>, Box<Expr>),
-    Compare(&'static str, Box<Expr>, Box<Expr>),
-    Call(String, Vec<Option<Expr>>),
-}
-
-const ERROR_LITERALS: [&str; 7] = ["#DIV/0!", "#N/A", "#NAME?", "#NULL!", "#NUM!", "#REF!", "#VALUE!"];
-
-struct Parser {
-    chars: Vec<char>,
-    at: usize,
-}
-
-impl Parser {
-    fn peek(&self) -> Option<char> {
-        self.chars.get(self.at).copied()
-    }
-
-    fn skip(&mut self) {
-        while self.peek().is_some_and(char::is_whitespace) {
-            self.at += 1;
-        }
-    }
-
-    fn eat(&mut self, text: &str) -> bool {
-        self.skip();
-        let wanted: Vec<char> = text.chars().collect();
-        if self.chars[self.at..].starts_with(&wanted) {
-            self.at += wanted.len();
-            return true;
-        }
-        false
-    }
-
-    fn expression(&mut self) -> Option<Expr> {
-        let mut left = self.concatenation()?;
-        loop {
-            let Some(operator) = ["<>", "<=", ">=", "=", "<", ">"].into_iter().find(|operator| self.eat(operator)) else { return Some(left) };
-            let right = self.concatenation()?;
-            left = Expr::Compare(operator, Box::new(left), Box::new(right));
-        }
-    }
-
-    fn concatenation(&mut self) -> Option<Expr> {
-        let mut left = self.additive()?;
-        while self.eat("&") {
-            left = Expr::Binary('&', Box::new(left), Box::new(self.additive()?));
-        }
-        Some(left)
-    }
-
-    fn additive(&mut self) -> Option<Expr> {
-        let mut left = self.multiplicative()?;
-        loop {
-            let operator = if self.eat("+") { '+' } else if self.eat("-") { '-' } else { return Some(left) };
-            left = Expr::Binary(operator, Box::new(left), Box::new(self.multiplicative()?));
-        }
-    }
-
-    fn multiplicative(&mut self) -> Option<Expr> {
-        let mut left = self.power()?;
-        loop {
-            let operator = if self.eat("*") { '*' } else if self.eat("/") { '/' } else { return Some(left) };
-            left = Expr::Binary(operator, Box::new(left), Box::new(self.power()?));
-        }
-    }
-
-    fn power(&mut self) -> Option<Expr> {
-        let mut left = self.prefix()?;
-        while self.eat("^") {
-            left = Expr::Binary('^', Box::new(left), Box::new(self.prefix()?));
-        }
-        Some(left)
-    }
-
-    fn prefix(&mut self) -> Option<Expr> {
-        if self.eat("-") {
-            return Some(Expr::Neg(Box::new(self.prefix()?)));
-        }
-        if self.eat("+") {
-            return self.prefix();
-        }
-        let mut operand = self.primary()?;
-        while self.eat("%") {
-            operand = Expr::Percent(Box::new(operand));
-        }
-        Some(operand)
-    }
-
-    fn primary(&mut self) -> Option<Expr> {
-        self.skip();
-        match self.peek()? {
-            '(' => {
-                self.at += 1;
-                let inner = self.expression()?;
-                self.eat(")").then_some(inner)
-            }
-            '"' => self.string().map(Expr::Str),
-            '#' => {
-                let rest: String = self.chars[self.at..].iter().collect();
-                let literal = ERROR_LITERALS.into_iter().find(|literal| rest.to_ascii_uppercase().starts_with(literal))?;
-                self.at += literal.len();
-                Some(Expr::Error(literal))
-            }
-            '\'' => {
-                let sheet = self.quoted_sheet()?;
-                self.reference(Some(sheet))
-            }
-            '0'..='9' | '.' => self.number(),
-            _ => self.word(),
-        }
-    }
-
-    fn string(&mut self) -> Option<String> {
-        self.at += 1;
-        let mut text = String::new();
-        loop {
-            let character = self.peek()?;
-            self.at += 1;
-            if character != '"' {
-                text.push(character);
-            } else if self.peek() == Some('"') {
-                self.at += 1;
-                text.push('"');
-            } else {
-                return Some(text);
-            }
-        }
-    }
-
-    fn quoted_sheet(&mut self) -> Option<String> {
-        self.at += 1;
-        let mut name = String::new();
-        loop {
-            let character = self.peek()?;
-            self.at += 1;
-            if character != '\'' {
-                name.push(character);
-            } else if self.peek() == Some('\'') {
-                self.at += 1;
-                name.push('\'');
-            } else {
-                break;
-            }
-        }
-        (self.peek() == Some('!')).then(|| self.at += 1).map(|()| name)
-    }
-
-    fn number(&mut self) -> Option<Expr> {
-        let start = self.at;
-        while self.peek().is_some_and(|c| c.is_ascii_digit() || c == '.') {
-            self.at += 1;
-        }
-        if matches!(self.peek(), Some('e' | 'E')) {
-            let mark = self.at;
-            self.at += 1;
-            if matches!(self.peek(), Some('+' | '-')) {
-                self.at += 1;
-            }
-            if self.peek().is_some_and(|c| c.is_ascii_digit()) {
-                while self.peek().is_some_and(|c| c.is_ascii_digit()) {
-                    self.at += 1;
-                }
-            } else {
-                self.at = mark;
-            }
-        }
-        self.chars[start..self.at].iter().collect::<String>().parse().ok().map(Expr::Num)
-    }
-
-    fn run(&mut self) -> String {
-        let start = self.at;
-        while self.peek().is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '.' | '$')) {
-            self.at += 1;
-        }
-        self.chars[start..self.at].iter().collect()
-    }
-
-    fn word(&mut self) -> Option<Expr> {
-        let word = self.run();
-        if word.is_empty() {
-            return None;
-        }
-        match self.peek() {
-            Some('!') => {
-                self.at += 1;
-                self.reference(Some(word))
-            }
-            Some('(') => {
-                self.at += 1;
-                self.arguments().map(|arguments| Expr::Call(word.to_ascii_uppercase(), arguments))
-            }
-            _ => match cell_of(&word, None) {
-                Some(cell) => self.range_from(cell),
-                None if word.eq_ignore_ascii_case("TRUE") => Some(Expr::Bool(true)),
-                None if word.eq_ignore_ascii_case("FALSE") => Some(Expr::Bool(false)),
-                None => Some(Expr::Name),
-            },
-        }
-    }
-
-    fn reference(&mut self, sheet: Option<String>) -> Option<Expr> {
-        let word = self.run();
-        let cell = cell_of(&word, sheet)?;
-        self.range_from(cell)
-    }
-
-    fn range_from(&mut self, first: Cell) -> Option<Expr> {
-        if self.peek() != Some(':') {
-            return Some(Expr::Cell(first));
-        }
-        self.at += 1;
-        let word = self.run();
-        Some(Expr::Range(first, cell_of(&word, None)?))
-    }
-
-    fn arguments(&mut self) -> Option<Vec<Option<Expr>>> {
-        let mut arguments = Vec::new();
-        if self.eat(")") {
-            return Some(arguments);
-        }
-        loop {
-            self.skip();
-            arguments.push(if matches!(self.peek(), Some(',' | ')')) { None } else { Some(self.expression()?) });
-            if self.eat(")") {
-                return Some(arguments);
-            }
-            if !self.eat(",") {
-                return None;
-            }
-        }
-    }
-}
-
-fn cell_of(word: &str, sheet: Option<String>) -> Option<Cell> {
-    let bare = word.replacen('$', "", 2);
-    let letters = bare.trim_end_matches(|c: char| c.is_ascii_digit());
-    let digits = &bare[letters.len()..];
-    let col = column_index(letters).filter(|col| letters.len() <= 3 && *col <= XLSX_MAX_COLUMN)?;
-    let row = digits.parse::<u32>().ok().filter(|row| (1..=XLSX_MAX_ROW).contains(row))?;
-    Some(Cell { sheet, row, col })
-}
-
-fn parse_formula(text: &str) -> Option<Expr> {
-    let mut parser = Parser { chars: text.chars().collect(), at: 0 };
-    let expression = parser.expression()?;
-    parser.skip();
-    (parser.at == parser.chars.len()).then_some(expression)
-}
-//#endregion 🔖️Syntax
 
 //#region 🔖️Evaluation
 enum Operand {
@@ -398,15 +202,39 @@ enum Operand {
 
 struct Calc<'a> {
     workbook: &'a XlsxWorkbook,
+    before: Option<&'a XlsxWorkbook>,
+    names: &'a [XlsxDefinedName],
+    unchanged_bindings: bool,
+    arrays: &'a [XlsxArrayFormulaRange],
+    refreshed: &'a [usize],
     cells: Vec<BTreeMap<(u32, u32), &'a XlsxCellValue>>,
+    before_cells: Vec<BTreeMap<(u32, u32), &'a XlsxCellValue>>,
     memo: RefCell<HashMap<(usize, u32, u32), Eval<Val>>>,
     visiting: RefCell<HashSet<(usize, u32, u32)>>,
+    visiting_names: RefCell<HashSet<(usize, String)>>,
 }
 
 impl<'a> Calc<'a> {
     fn new(workbook: &'a XlsxWorkbook) -> Self {
+        Self::with_context(workbook, None, &[], false, &[], &[])
+    }
+
+    fn after_edit(before: &'a XlsxWorkbook, workbook: &'a XlsxWorkbook, old_names: &[XlsxDefinedName], names: &'a [XlsxDefinedName], arrays: &'a [XlsxArrayFormulaRange], refreshed: &'a [usize]) -> Self {
+        let unchanged_bindings = old_names == names && before.sheets.iter().map(|sheet| &sheet.name).eq(workbook.sheets.iter().map(|sheet| &sheet.name));
+        Self::with_context(workbook, Some(before), names, unchanged_bindings, arrays, refreshed)
+    }
+
+    fn affected_arrays(&self) -> Vec<usize> {
+        self.arrays.iter().enumerate().filter_map(|(index, group)| {
+            let stable = self.workbook.sheets.iter().position(|sheet| sheet.name == group.sheet).is_some_and(|sheet| self.array_stable(sheet, group));
+            (!stable).then_some(index)
+        }).collect()
+    }
+
+    fn with_context(workbook: &'a XlsxWorkbook, before: Option<&'a XlsxWorkbook>, names: &'a [XlsxDefinedName], unchanged_bindings: bool, arrays: &'a [XlsxArrayFormulaRange], refreshed: &'a [usize]) -> Self {
         let cells = workbook.sheets.iter().map(|sheet| sheet.cells.iter().map(|cell| ((cell.row, cell.col), &cell.value)).collect()).collect();
-        Self { workbook, cells, memo: RefCell::default(), visiting: RefCell::default() }
+        let before_cells = before.map(|book| book.sheets.iter().map(|sheet| sheet.cells.iter().map(|cell| ((cell.row, cell.col), &cell.value)).collect()).collect()).unwrap_or_default();
+        Self { workbook, before, names, unchanged_bindings, arrays, refreshed, cells, before_cells, memo: RefCell::default(), visiting: RefCell::default(), visiting_names: RefCell::default() }
     }
 
     fn shared(&self, index: usize) -> String {
@@ -426,7 +254,109 @@ impl<'a> Calc<'a> {
         self.workbook.sheets.iter().position(|sheet| sheet.name.eq_ignore_ascii_case(name)).ok_or(REF)
     }
 
+    fn definition(&self, home: usize, name: &str) -> Option<&XlsxDefinedName> {
+        self.names.iter().find(|item| item.local_sheet == Some(home) && item.name.eq_ignore_ascii_case(name)).or_else(|| self.names.iter().find(|item| item.local_sheet.is_none() && item.name.eq_ignore_ascii_case(name)))
+    }
+
+    fn named_value(&self, home: usize, name: &str) -> Eval<Val> {
+        let definition = self.definition(home, name).ok_or(if self.before.is_some() { NAME } else { Fail::Unsupported })?;
+        let key = (home, name.to_ascii_lowercase());
+        if !self.visiting_names.borrow_mut().insert(key.clone()) { return Err(Fail::Unresolved) }
+        let result = parse_formula(definition.expression.trim_start_matches('=')).filter(stable_defined_expression).ok_or(Fail::Unsupported).and_then(|expr| self.scalar(home, &expr));
+        self.visiting_names.borrow_mut().remove(&key);
+        result
+    }
+
+    fn cached_value(&self, value: &XlsxCellValue) -> Eval<Val> {
+        match value {
+            XlsxCellValue::Empty => Ok(Val::Empty),
+            XlsxCellValue::Number(number) => Ok(Val::Num(*number)),
+            XlsxCellValue::SharedString(index) => Ok(Val::Text(self.shared(*index))),
+            XlsxCellValue::InlineString(text) => Ok(Val::Text(text.clone())),
+            XlsxCellValue::Boolean(flag) => Ok(Val::Bool(*flag)),
+            XlsxCellValue::Error(error) => Err(ERROR_LITERALS.into_iter().find(|literal| literal.eq_ignore_ascii_case(error)).map(Fail::Excel).unwrap_or(Fail::Unsupported)),
+            XlsxCellValue::Formula { .. } => Err(Fail::Unsupported),
+        }
+    }
+
+    fn array_at(&self, sheet: usize, row: u32, col: u32) -> Option<&XlsxArrayFormulaRange> {
+        self.arrays.iter().find(|group| group.sheet == self.workbook.sheets[sheet].name && (group.first_row..=group.last_row).contains(&row) && (group.first_col..=group.last_col).contains(&col))
+    }
+
+    fn array_stable(&self, sheet: usize, group: &XlsxArrayFormulaRange) -> bool {
+        self.refreshed.iter().any(|index| self.arrays.get(*index).is_some_and(|candidate| std::ptr::eq(candidate, group))) || (group.unchanged && self.cache_is_unchanged(sheet, group.first_row, group.first_col))
+    }
+
+    fn cache_is_unchanged(&self, sheet: usize, row: u32, col: u32) -> bool {
+        self.unchanged_bindings && self.before.is_some_and(|before| self.unchanged_cell(before, sheet, row, col, &mut HashSet::new()))
+    }
+
+    fn unchanged_cell(&self, before: &XlsxWorkbook, sheet: usize, row: u32, col: u32, visiting: &mut HashSet<(usize, u32, u32)>) -> bool {
+        let key = (sheet, row, col);
+        if let Some(group) = self.array_at(sheet, row, col) {
+            if !group.unchanged { return false }
+            let old = self.before_cells[sheet].get(&(row, col)).copied();
+            let new = self.cells[sheet].get(&(row, col)).copied();
+            let has_cache = |value: Option<&XlsxCellValue>| match value {
+                Some(XlsxCellValue::Formula { cached, .. }) => cached.is_some(),
+                Some(XlsxCellValue::Empty) | None => false,
+                Some(_) => true,
+            };
+            if old != new { return false }
+            let anchor = (sheet, group.first_row, group.first_col);
+            if key == anchor && !has_cache(old) { return false }
+            if key != anchor {
+                if visiting.contains(&anchor) { return false }
+                return self.unchanged_cell(before, sheet, group.first_row, group.first_col, visiting);
+            }
+        }
+        if visiting.contains(&key) { return true }
+        if visiting.len() >= 128 { return false }
+        visiting.insert(key);
+        let old = self.before_cells[sheet].get(&(row, col)).copied();
+        let new = self.cells[sheet].get(&(row, col)).copied();
+        let equal = match (old, new) {
+            (Some(XlsxCellValue::Formula { expr: a, .. }), Some(XlsxCellValue::Formula { expr: b, .. })) if a == b => parse_formula(b).is_some_and(|expr| self.unchanged_expr(before, sheet, &expr, visiting, 0)),
+            (Some(XlsxCellValue::SharedString(a)), Some(XlsxCellValue::SharedString(b))) => before.shared_strings.get(*a) == self.workbook.shared_strings.get(*b),
+            _ => old == new,
+        };
+        visiting.remove(&key);
+        equal
+    }
+
+    fn unchanged_expr(&self, before: &XlsxWorkbook, home: usize, expr: &Expr, visiting: &mut HashSet<(usize, u32, u32)>, depth: usize) -> bool {
+        if depth >= 128 { return false }
+        match expr {
+            Expr::Cell(cell) => cell.sheet.as_deref().map_or(Ok(home), |name| self.sheet_index(name)).is_ok_and(|sheet| self.unchanged_cell(before, sheet, cell.row, cell.col, visiting)),
+            Expr::Range(cell, last) => {
+                let Ok(sheet) = cell.sheet.as_deref().map_or(Ok(home), |name| self.sheet_index(name)) else { return false };
+                let rows = (cell.row.min(last.row), cell.row.max(last.row));
+                let cols = (cell.col.min(last.col), cell.col.max(last.col));
+                let groups_stable = self.arrays.iter().filter(|group| group.sheet == self.workbook.sheets[sheet].name && group.first_row <= rows.1 && rows.0 <= group.last_row && group.first_col <= cols.1 && cols.0 <= group.last_col).all(|group| {
+                    let anchor = (sheet, group.first_row, group.first_col);
+                    !visiting.contains(&anchor) && self.unchanged_cell(before, sheet, group.first_row, group.first_col, visiting)
+                });
+                let keys: HashSet<_> = self.before_cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX)).chain(self.cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX))).map(|(key, _)| *key).filter(|(_, col)| (cols.0..=cols.1).contains(col)).collect();
+                groups_stable && keys.into_iter().all(|(row, col)| self.unchanged_cell(before, sheet, row, col, visiting))
+            }
+            Expr::Name(name) => self.definition(home, name).and_then(|definition| parse_formula(definition.expression.trim_start_matches('='))).filter(stable_defined_expression).is_some_and(|expr| self.unchanged_expr(before, home, &expr, visiting, depth + 1)),
+            Expr::Neg(expr) | Expr::Percent(expr) => self.unchanged_expr(before, home, expr, visiting, depth + 1),
+            Expr::Binary(_, left, right) | Expr::Compare(_, left, right) => self.unchanged_expr(before, home, left, visiting, depth + 1) && self.unchanged_expr(before, home, right, visiting, depth + 1),
+            Expr::Call(name, arguments) => matches!(name.as_str(), "MEDIAN" | "SUM" | "PRODUCT" | "AVERAGE" | "MIN" | "MAX" | "COUNT" | "COUNTA" | "IF" | "IFERROR" | "AND" | "OR" | "NOT" | "ABS" | "ROUND" | "LEN" | "UPPER" | "LOWER" | "CONCAT" | "CONCATENATE") && arguments.iter().flatten().all(|expr| self.unchanged_expr(before, home, expr, visiting, depth + 1)),
+            _ => true,
+        }
+    }
+
     fn formula_value(&self, sheet: usize, row: u32, col: u32) -> Eval<Val> {
+        if let Some(group) = self.array_at(sheet, row, col) {
+            if !self.array_stable(sheet, group) { return Err(Fail::Unresolved) }
+            return match self.cells[sheet].get(&(row, col)) {
+                Some(XlsxCellValue::Formula { cached: Some(value), .. }) => self.cached_value(value),
+                Some(XlsxCellValue::Empty) => Err(Fail::Unresolved),
+                Some(value) => self.cached_value(value),
+                None => Err(Fail::Unresolved),
+            };
+        }
         let key = (sheet, row, col);
         if let Some(done) = self.memo.borrow().get(&key) {
             return done.clone();
@@ -435,10 +365,10 @@ impl<'a> Calc<'a> {
             return Err(Fail::Unresolved);
         }
         let result = match self.cells[sheet].get(&(row, col)) {
-            Some(XlsxCellValue::Formula { expr, .. }) if !expr.trim().is_empty() => match parse_formula(expr) {
+            Some(XlsxCellValue::Formula { expr, cached }) if !expr.trim().is_empty() => match parse_formula(expr) {
                 Some(parsed) => self.scalar(sheet, &parsed),
-                None => Err(VALUE),
-            },
+                None => Err(Fail::Unsupported),
+            }.or_else(|failure| if failure == Fail::Unsupported && self.cache_is_unchanged(sheet, row, col) { cached.as_deref().map_or(Err(failure), |value| self.cached_value(value)) } else { Err(failure) }),
             _ => Err(Fail::Unresolved),
         };
         self.visiting.borrow_mut().remove(&key);
@@ -447,20 +377,32 @@ impl<'a> Calc<'a> {
     }
 
     fn cell_value(&self, sheet: usize, row: u32, col: u32) -> Eval<Val> {
+        if self.array_at(sheet, row, col).is_some() { return self.formula_value(sheet, row, col) }
         Ok(match self.cells[sheet].get(&(row, col)) {
             None | Some(XlsxCellValue::Empty) => Val::Empty,
             Some(XlsxCellValue::Number(number)) => Val::Num(*number),
             Some(XlsxCellValue::SharedString(index)) => Val::Text(self.shared(*index)),
             Some(XlsxCellValue::InlineString(text)) => Val::Text(text.clone()),
             Some(XlsxCellValue::Boolean(flag)) => Val::Bool(*flag),
-            Some(XlsxCellValue::Error(error)) => return Err(Fail::Excel(ERROR_LITERALS.into_iter().find(|literal| literal.eq_ignore_ascii_case(error)).unwrap_or("#VALUE!"))),
+            Some(XlsxCellValue::Error(error)) => return Err(ERROR_LITERALS.into_iter().find(|literal| literal.eq_ignore_ascii_case(error)).map(Fail::Excel).unwrap_or(Fail::Unsupported)),
             Some(XlsxCellValue::Formula { .. }) => return self.formula_value(sheet, row, col),
         })
     }
 
     fn area_cells(&self, sheet: usize, rows: (u32, u32), cols: (u32, u32)) -> Vec<Eval<Val>> {
         let keys: Vec<(u32, u32)> = self.cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX)).map(|(key, _)| *key).filter(|(_, col)| (cols.0..=cols.1).contains(col)).collect();
-        keys.into_iter().map(|(row, col)| self.cell_value(sheet, row, col)).collect()
+        let missing_array_cache = self.arrays.iter().filter(|group| group.sheet == self.workbook.sheets[sheet].name && group.first_row <= rows.1 && rows.0 <= group.last_row && group.first_col <= cols.1 && cols.0 <= group.last_col).any(|group| {
+            let first_row = rows.0.max(group.first_row);
+            let last_row = rows.1.min(group.last_row);
+            let first_col = cols.0.max(group.first_col);
+            let last_col = cols.1.min(group.last_col);
+            let area = u64::from(last_row - first_row + 1) * u64::from(last_col - first_col + 1);
+            let present = keys.iter().filter(|(row, col)| (first_row..=last_row).contains(row) && (first_col..=last_col).contains(col)).count() as u64;
+            !self.array_stable(sheet, group) || present < area
+        });
+        let mut values: Vec<_> = keys.into_iter().map(|(row, col)| self.cell_value(sheet, row, col)).collect();
+        if missing_array_cache { values.push(Err(Fail::Unresolved)); }
+        values
     }
 
     fn operand(&self, home: usize, expr: &Expr) -> Eval<Operand> {
@@ -490,34 +432,17 @@ impl<'a> Calc<'a> {
             Expr::Str(text) => Ok(Val::Text(text.clone())),
             Expr::Bool(flag) => Ok(Val::Bool(*flag)),
             Expr::Error(error) => Err(Fail::Excel(error)),
-            Expr::Name => Err(NAME),
+            Expr::Name(name) => self.named_value(home, name),
             Expr::Cell(_) | Expr::Range(..) => self.operand(home, expr).and_then(|operand| self.value_of(operand)),
             Expr::Neg(inner) => finite(-number(inner)?),
             Expr::Percent(inner) => finite(number(inner)? / 100.0),
-            Expr::Binary('&', left, right) => Ok(Val::Text(self.scalar(home, left)?.text() + &self.scalar(home, right)?.text())),
+            Expr::Binary('&', left, right) => binary_value('&', self.scalar(home, left)?, self.scalar(home, right)?),
             Expr::Binary(operator, left, right) => {
-                let (left, right) = (number(left)?, number(right)?);
-                match operator {
-                    '+' => finite(left + right),
-                    '-' => finite(left - right),
-                    '*' => finite(left * right),
-                    '/' if right == 0.0 => Err(DIV0),
-                    '/' => finite(left / right),
-                    _ if left == 0.0 && right == 0.0 => Err(NUM),
-                    _ => finite(left.powf(right)),
-                }
+                let left = self.scalar(home, left)?;
+                left.number()?;
+                binary_value(*operator, left, self.scalar(home, right)?)
             }
-            Expr::Compare(operator, left, right) => {
-                let ordering = compare(&self.scalar(home, left)?, &self.scalar(home, right)?);
-                Ok(Val::Bool(match *operator {
-                    "=" => ordering == Ordering::Equal,
-                    "<>" => ordering != Ordering::Equal,
-                    "<" => ordering == Ordering::Less,
-                    ">" => ordering == Ordering::Greater,
-                    "<=" => ordering != Ordering::Greater,
-                    _ => ordering != Ordering::Less,
-                }))
-            }
+            Expr::Compare(operator, left, right) => compare_value(operator, self.scalar(home, left)?, self.scalar(home, right)?),
             Expr::Call(name, arguments) => self.call(home, name, arguments),
         }
     }
@@ -595,6 +520,7 @@ impl<'a> Calc<'a> {
                     if values.contains(&Err(Fail::Unresolved)) {
                         return Err(Fail::Unresolved);
                     }
+                    if values.contains(&Err(Fail::Unsupported)) { return Err(Fail::Unsupported) }
                     count += values.into_iter().filter(|value| match value {
                         Ok(Val::Num(_)) => true,
                         Ok(Val::Empty) => false,
@@ -603,6 +529,7 @@ impl<'a> Calc<'a> {
                 }
                 Err(Fail::Excel(_)) => count += usize::from(all),
                 Err(Fail::Unresolved) => return Err(Fail::Unresolved),
+                Err(Fail::Unsupported) => return Err(Fail::Unsupported),
             }
         }
         Ok(Val::Num(count as f64))
@@ -667,9 +594,35 @@ impl<'a> Calc<'a> {
                 Ok(Val::Text(text(0)?.to_lowercase()))
             }
             "CONCAT" | "CONCATENATE" => self.texts(home, arguments).map(Val::Text),
-            _ => Err(NAME),
+            _ => Err(Fail::Unsupported),
         }
     }
+}
+
+fn binary_value(operator: char, left: Val, right: Val) -> Eval<Val> {
+    if operator == '&' { return Ok(Val::Text(left.text() + &right.text())) }
+    let (left, right) = (left.number()?, right.number()?);
+    match operator {
+        '+' => finite(left + right),
+        '-' => finite(left - right),
+        '*' => finite(left * right),
+        '/' if right == 0.0 => Err(DIV0),
+        '/' => finite(left / right),
+        _ if left == 0.0 && right == 0.0 => Err(NUM),
+        _ => finite(left.powf(right)),
+    }
+}
+
+fn compare_value(operator: &str, left: Val, right: Val) -> Eval<Val> {
+    let ordering = compare(&left, &right);
+    Ok(Val::Bool(match operator {
+        "=" => ordering == Ordering::Equal,
+        "<>" => ordering != Ordering::Equal,
+        "<" => ordering == Ordering::Less,
+        ">" => ordering == Ordering::Greater,
+        "<=" => ordering != Ordering::Greater,
+        _ => ordering != Ordering::Less,
+    }))
 }
 
 fn compare(left: &Val, right: &Val) -> Ordering {
@@ -699,20 +652,18 @@ fn round_half_away(number: f64, digits: f64) -> f64 {
     let scientific = format!("{:e}", number.abs());
     let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
     let digits_text: String = mantissa.chars().filter(char::is_ascii_digit).collect();
-    let point = exponent.parse::<i64>().unwrap_or(0) + 1;
-    let keep = point + digits as i64;
-    if keep >= digits_text.len() as i64 {
+    let point = i128::from(exponent.parse::<i64>().unwrap_or(0)) + 1;
+    let keep = point + i128::from(digits as i64);
+    if keep >= digits_text.len() as i128 {
         return number;
     }
     let kept: u128 = if keep <= 0 { 0 } else { digits_text[..keep as usize].parse().unwrap_or(0) };
     let up = keep >= 0 && digits_text.as_bytes()[keep as usize] >= b'5';
-    let magnitude = format!("{}e{}", kept + u128::from(up), -(digits as i64)).parse::<f64>().unwrap_or(0.0);
+    let magnitude = format!("{}e{}", kept + u128::from(up), -i128::from(digits as i64)).parse::<f64>().unwrap_or(0.0);
     magnitude.copysign(number)
 }
 //#endregion 🔖️Evaluation
 
-//#region 🧪️Tests
 #[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+#[path = "🧪️tests/🦀️.rs"]
 mod tests;
-//#endregion 🧪️Tests

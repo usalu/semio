@@ -1,4 +1,4 @@
-/** 📊️ The windowed table rules: next row and column, scroll offsets, viewport row cap and the column template.
+/** 📊️ The windowed table rules: next row and column, cell picks, scroll offsets, viewport row cap and the column template.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
@@ -80,6 +80,43 @@ export function tableWindowScrollLeftForColumnV1(index: number, columnPx: number
   if (left < scrollLeft) return left;
   if (left + columnPx > scrollLeft + width) return Math.max(0, left + columnPx - width);
   return scrollLeft;
+}
+/** 🧭️ One cell of a pickable table: its logical position over the whole extent and the pick id its row's `cellIds` name. */
+export type TablePickCellV1 = { readonly row: number; readonly column: number; readonly id: string };
+
+/** 🧭️ The cell an arrow key steps to from `cell` inside `rows` x `columns` logical cells — clamped to the extent, `null` for any other key. */
+export function tableWindowStepCellV1(key: string, cell: { readonly row: number; readonly column: number }, rows: number, columns: number): { readonly row: number; readonly column: number } | null {
+  if (rows <= 0 || columns <= 0) return null;
+  const clamp = (value: number, count: number) => Math.min(count - 1, Math.max(0, value));
+  switch (key) {
+    case "ArrowDown":
+      return { row: clamp(cell.row + 1, rows), column: cell.column };
+    case "ArrowUp":
+      return { row: clamp(cell.row - 1, rows), column: cell.column };
+    case "ArrowRight":
+      return { row: cell.row, column: clamp(cell.column + 1, columns) };
+    case "ArrowLeft":
+      return { row: cell.row, column: clamp(cell.column - 1, columns) };
+    default:
+      return null;
+  }
+}
+
+/** 🧭️ The picks of the rectangle spanned by `anchor` and `focus`: every MATERIALISED cell inside it, in row-major order, plus both ends — a rectangle reaching rows the host has not streamed selects what the viewer sees and the ends it holds. Deduplicated by id. */
+export function tablePickRectangleV1(anchor: TablePickCellV1, focus: TablePickCellV1, materialised: readonly TablePickCellV1[], granularity: string): readonly { readonly granularity: string; readonly id: string }[] {
+  const top = Math.min(anchor.row, focus.row);
+  const bottom = Math.max(anchor.row, focus.row);
+  const left = Math.min(anchor.column, focus.column);
+  const right = Math.max(anchor.column, focus.column);
+  const inside = materialised.filter((cell) => cell.row >= top && cell.row <= bottom && cell.column >= left && cell.column <= right).sort((a, b) => a.row - b.row || a.column - b.column);
+  const seen = new Set<string>();
+  const targets: { readonly granularity: string; readonly id: string }[] = [];
+  for (const cell of [...inside, anchor, focus]) {
+    if (seen.has(cell.id)) continue;
+    seen.add(cell.id);
+    targets.push({ granularity, id: cell.id });
+  }
+  return targets;
 }
 //#endregion 📊️TableWindow
 //#endregion 🔖️UiInterpreter

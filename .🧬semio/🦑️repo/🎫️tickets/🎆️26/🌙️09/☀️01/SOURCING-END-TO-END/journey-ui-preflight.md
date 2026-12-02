@@ -1,0 +1,5 @@
+# Authenticated Journey UI Preflight
+
+The current sign-in selectors match the existing first-party two-human helper, including workspace submit and close. Home publishes `s-home-create-space`, `space:<id>` rows and localized share buttons; its create and share forms declare kind, visibility, email and role, including Studio, public and author in both languages. Space publishes `s-space-create-artifact`, a `kindChoice` select and `artifact:<id>` rows with an open action. The shared SelectItem renders role option and `data-value` as the journey expects.
+
+The shell explicitly supports hard-loading `/spaces/<id>` and the first-party two-human helper uses that path. The artifact-ready workflow attempts to open a newly created artifact, matching the first seat waiting for the Pool. The second and fresh seats explicitly open the named row. No definite selector mismatch was found from source. Dynamic catalog publication, actual mount timing, restored identity and the real session remain to be verified in the live journey; first-party helper retries hard-load misses, whereas this ticket journey currently performs a single load.

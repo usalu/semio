@@ -50,5 +50,36 @@
       "runs": true
     }
   ],
-  "blockedReselect": true
+  "blockedReselect": true,
+  "sharedParent": {
+    "childTurns": 4,
+    "witnessWork": 1,
+    "witnessItems": 1
+  },
+  "directAlias": [
+    {
+      "witness": "canonical",
+      "direct": true,
+      "items": 1,
+      "work": 1,
+      "allocated": 0,
+      "released": 0
+    },
+    {
+      "witness": "otherSlot",
+      "direct": true,
+      "items": 1,
+      "work": 1,
+      "allocated": 0,
+      "released": 0
+    },
+    {
+      "witness": "none",
+      "direct": false,
+      "items": 1,
+      "work": 1,
+      "allocated": 0,
+      "released": 0
+    }
+  ]
 }

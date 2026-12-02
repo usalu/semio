@@ -48,6 +48,16 @@
       ],
       "groupId": "group-α 🧪️",
       "actor": "actor-β"
+    },
+    {
+      "name": "parent-genesis-and-two-edited-children",
+      "parent": true,
+      "children": 3,
+      "skipChild": 1,
+      "operations": [2, 1, 2],
+      "editIds": ["parent-exact", "child-α", "child-β"],
+      "groupId": "group-genesis",
+      "actor": "actor-β"
     }
   ],
   "cancelAt": [

@@ -8,7 +8,7 @@ const variant = (value: string): string => value.split("-").map((part) => `${par
 
 type Lane = "artifact" | "config" | "draft" | "presence" | "transient" | "window-config" | "window-transient" | "child" | "interaction" | "host-only";
 type Route = { id: string; lanes: Lane[]; frameworkInjected?: true };
-type AppAuthority = { owner: string; toolIdsConstants: string[]; source: string; manifestSource: string; routes: Route[]; reservedToolIdsConstant:string; reservedRoutes:Route[]; reservedProducerSource:string; laws: Record<string, boolean>; ui: { locales: ["en", "de"]; accessibleLabels: boolean; customizableUi: boolean } };
+type AppAuthority = { owner: string; toolIdsConstants: string[]; sources: string[]; routes: Route[]; reservedToolIdsConstant:string; reservedRoutes:Route[]; reservedProducerSource:string; laws: Record<string, boolean>; ui: { locales: ["en", "de"]; accessibleLabels: boolean; customizableUi: boolean } };
 type Fixture = { schema: string; apps: AppAuthority[] };
 
 type BootstrapYield = { expectedStages: string[]; expectedAllocationDelta: number };
@@ -70,23 +70,36 @@ const contractPattern = (id: string): RegExp => new RegExp(`ArtifactToolPublicat
  * framework injects already classified is excluded from the classification side only: it still needs
  * its constant row and its publication contract (draw has none today — the shell's utility swap is a
  * window-transient edit, not a routed tool). */
-function appOracle(app: AppAuthority, source: string): boolean {
+function appAuthorityRefusal(app: AppAuthority, source: string): string | undefined {
   const ids = app.toolIdsConstants.flatMap((constant) => [...(source.match(new RegExp(`${constant}: &\\[&str\\] = &\\[([^\\]]*)\\]`, "s"))?.[1]?.matchAll(/"([^"]+)"/g) ?? [])].map((match) => match[1]!));
   const contracts = [...source.matchAll(/ArtifactToolPublicationContract \{ tool_id: "([^"]+)", lanes: &\[([^\]]*)\] \}/g)].map((match) => `${match[1]}:${[...match[2]!.matchAll(/ArtifactToolPublicationLane::(\w+)/g)].map((lane) => lane[1]).sort().join("+")}`);
   const classifications = [...source.matchAll(/\.action_interactive_job\("([^"]+)", (?:semio_plugin::)?InteractiveJobClassification::Migrated\)/g)].map((match) => match[1]!);
   const expected = app.routes.map(({ id }) => id);
   const authored = app.routes.filter((route) => route.frameworkInjected !== true).map(({ id }) => id);
   const reserved=[...(source.match(new RegExp(`${app.reservedToolIdsConstant}: &\\[&str\\] = &\\[([^\\]]*)\\]`,"s"))?.[1]?.matchAll(/"([^"]+)"/g)??[])].map(match=>match[1]!);
-  return Object.values(app.laws).every(Boolean)
-    && exact(reserved,app.reservedRoutes.map(route=>route.id))&&app.reservedRoutes.every(route=>!expected.includes(route.id))&&source.includes("fn build_reserved_tool_job(")&&source.includes(`${app.reservedToolIdsConstant}.contains(&request.tool_id.as_str())`)
-    && app.ui.locales.join(",") === "en,de" && app.ui.accessibleLabels && app.ui.customizableUi
-    && app.routes.every((route) => route.lanes.length > 0 && (!route.lanes.includes("host-only") || route.lanes.length === 1))
-    && exact(ids, expected) && exact(contracts, app.routes.map(({ id, lanes }) => `${id}:${[...lanes].map(variant).sort().join("+")}`)) && exact(classifications, authored)
-    && ANCHORS.every((anchor) => source.includes(anchor));
+  if (!Object.values(app.laws).every(Boolean)) return "a declared law is disabled";
+  if (app.ui.locales.join(",") !== "en,de" || !app.ui.accessibleLabels || !app.ui.customizableUi) return "the UI fixture lacks its bilingual accessibility or customization declarations";
+  if (!app.routes.every((route) => route.lanes.length > 0 && (!route.lanes.includes("host-only") || route.lanes.length === 1))) return "a route has an invalid publication lane list";
+  if (app.reservedRoutes.some(route => expected.includes(route.id))) return "a reserved tool is also classified as a regular route";
+  const rosters: [string, string[], string[]][] = [
+    ["reserved tools", reserved, app.reservedRoutes.map(route => route.id)],
+    ["tool IDs", ids, expected],
+    ["publication contracts", contracts, app.routes.map(({ id, lanes }) => `${id}:${lanes.map(variant).sort().join("+")}`)],
+    ["migrated classifications", classifications, authored],
+  ];
+  for (const [label, actual, declared] of rosters) {
+    if (exact(actual, declared)) continue;
+    const missing = declared.filter(value => !actual.includes(value));
+    const extra = actual.filter(value => !declared.includes(value));
+    const duplicates = actual.filter((value, index) => actual.indexOf(value) !== index);
+    return `${label} differ (missing ${JSON.stringify(missing)}, extra ${JSON.stringify(extra)}, duplicates ${JSON.stringify(duplicates)})`;
+  }
+  const anchor = [...ANCHORS, "fn build_reserved_tool_job(", `${app.reservedToolIdsConstant}.contains(&request.tool_id.as_str())`].find(value => !source.includes(value));
+  return anchor === undefined ? undefined : `source is missing ${anchor}`;
 }
 
 function oracle(fixture: Fixture, sources: Map<string, string>): boolean {
-  return fixture.schema === "semio.app.publication-authority.v1" && fixture.apps.length > 0 && fixture.apps.every((app) => appOracle(app, sources.get(app.owner) ?? ""));
+  return fixture.schema === "semio.app.publication-authority.v1" && fixture.apps.length > 0 && fixture.apps.every((app) => appAuthorityRefusal(app, sources.get(app.owner) ?? "") === undefined);
 }
 
 /** 🗡️ Four source mutations per app, derived from that app's own routes, that MUST break its oracle. */
@@ -126,7 +139,7 @@ export async function proveDrawPublicationAuthority(packageRoot: string, subset:
     requireSource(preparation, "Draw store preparation", ["store::ColdMutationApplyFactory<DrawingSnapshot, DrawingMutation>", "DrawingCold::default().begin(request, grant)", "ArtifactReplayPreparationFactory::begin(&DrawingCold::default(), request, grant)"]);
     requireSource(cold, "Cold store preparation", ["request.operation != request.authority.operation()", "request.generation != request.authority.generation()", "request.base_revision != request.authority.base_revision()", "authority.prepare_one_item", "self.owners.begin_close()", "self.owners.close_step", "self.owners.terminal_is_empty()"]);
     for (const app of fixture.apps) {
-      const appSources = [app.source, app.manifestSource].map(file => readModuleTreeSource(resolve(plugin, file)));
+      const appSources = app.sources.map(file => readModuleTreeSource(resolve(plugin, file)));
       sources.set(app.owner, appSources.join("\n"));
       const producer = await Bun.file(resolve(plugin, app.reservedProducerSource)).text();
       requireSource(producer, "Draw clipboard producer", [
@@ -144,13 +157,17 @@ export async function proveDrawPublicationAuthority(packageRoot: string, subset:
         "fn terminal_is_empty",
       ]);
     }
-    if (!oracle(fixture, sources)) throw new Error("Draw publication-authority oracle rejected production");
+    if (fixture.schema !== "semio.app.publication-authority.v1" || fixture.apps.length === 0) throw new Error("Draw publication-authority fixture is invalid");
+    for (const app of fixture.apps) {
+      const refusal = appAuthorityRefusal(app, sources.get(app.owner) ?? "");
+      if (refusal !== undefined) throw new Error(`Draw publication authority for ${app.owner}: ${refusal}`);
+    }
     let hostile = 0;
     for (const app of fixture.apps) {
       for (const candidate of hostileSources(app, sources.get(app.owner)!)) {
         hostile += 1;
         if (candidate === sources.get(app.owner)) throw new Error(`Draw hostile mutation for ${app.owner} did not change its source`);
-        if (appOracle(app, candidate)) throw new Error(`Draw oracle accepted a hostile source mutation for ${app.owner}`);
+        if (appAuthorityRefusal(app, candidate) === undefined) throw new Error(`Draw oracle accepted a hostile source mutation for ${app.owner}`);
       }
       const hostileFixture: Fixture = { ...fixture, apps: fixture.apps.map((entry) => (entry.owner === app.owner ? { ...entry, routes: entry.routes.slice(1) } : entry)) };
       hostile += 1;

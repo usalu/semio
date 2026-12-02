@@ -9,10 +9,19 @@ import {formatSchedulerSnapshotV1,schedulerTextV1,type SchedulerLanguageV1} from
 import type {SchedulerStoreV1} from "../💾️store/🟦️.ts";
 import {openHostSchedulerStoreV1} from "../📈️learn/🟦️.ts";
 
-/** 🗓️ `repo scheduler status [--json]`, `repo scheduler cancel <ticket>` and `repo scheduler run [--key=k] [--priority=p] [--depth=n] [--class=c] [--lane=l] [--peak-mb=n] -- <command...>`: read the host-wide queue, cancel one ticket (its runner then stops through the abort signal) or run any command through the queue (the generic replacement of per-ticket slot scripts).
+/** 🗓️ `repo scheduler status [--json]`, `repo scheduler cancel <ticket>`, `repo scheduler prioritize <ticket|key> [--priority=top|background|agent|interactive]` (a coordinator marks one waiting or running job as `top`: it starts before every other band and nothing smaller overtakes it while it waits for memory; any other class resets it) and `repo scheduler run [--key=k] [--priority=p] [--depth=n] [--class=c] [--lane=l] [--peak-mb=n] -- <command...>`: read the host-wide queue, cancel one ticket (its runner then stops through the abort signal) or run any command through the queue (the generic replacement of per-ticket slot scripts).
  * @see ../🧬️schema/🔣️.json the texts */
 export type SchedulerCommandPortsV1=Readonly<{store?:SchedulerStoreV1;limited?:typeof runLimitedJobV1}>;
 const both=(key:string,values:Record<string,string|number>={}):string=>schedulerTextV1("en",key,values)+"\n"+schedulerTextV1("de",key,values);
+
+/** 📌️ Marks (or unmarks) the waiting memory request of the host-capacity gate that `target` names by request id, session address or label, so the scheduler job and the memory queue are steered with one verb and one priority model; true when such a request waits. A job also leaves its mark under its job id: the memory requests of every process of a top job (the `SEMIO_SCHEDULED_JOB` token of its environment) are top too. */
+async function prioritizeCapacityWaiterV1(target:string,top:boolean,environment:NodeJS.ProcessEnv,jobId?:string):Promise<boolean>{
+ const[{hostCapacityDirectoryV1,readWaiters,writeHostTopMarkV1,readHostTopMarksV1},{BUILD_HOST_CAPACITY_POLICY_V1}]=await Promise.all([import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts"),import("../../🌡️host-capacity/🎛️control/🟦️.ts")]);
+ const directory=hostCapacityDirectoryV1(environment),now=Date.now(),waiting=(()=>{try{return readWaiters(directory,now,BUILD_HOST_CAPACITY_POLICY_V1,undefined,false);}catch{return[];}})(),named=waiting.some(waiter=>waiter.request.id===target||waiter.session===target||waiter.request.label===target)||readHostTopMarksV1(directory,now).some(row=>row.target===target);
+ if(jobId!==undefined)writeHostTopMarkV1(directory,jobId,top,now);
+ if(named)writeHostTopMarkV1(directory,target,top,now);
+ return named;
+}
 
 const flag=(args:readonly string[],name:string):string|undefined=>args.find(argument=>argument.startsWith(`--${name}=`))?.slice(name.length+3);
 
@@ -28,6 +37,16 @@ export async function runSchedulerCliV1(_root:string,args:readonly string[],envi
   const ticket=args[1],found=await store.transact((state,at)=>state.ticketJob[ticket]===undefined?{events:[],result:false}:{events:[{type:"cancelled",at,ticket}],result:true});
   write(schedulerTextV1(language,found?"cancelled":"cancelUnknown",{ticket}));
   return found?0:1;
+ }
+ if(args[0]==="prioritize"&&args[1]){
+  const target=args[1],priority=flag(args.slice(2),"priority")??"top";
+  if(priority!=="top"&&!store.policy.priorityBands.includes(priority as never))throw Error(both("error.syntax"));
+  const job=await store.transact((state,at)=>{const id=state.ticketJob[target]??state.keyJob[target];return id===undefined?{events:[],result:undefined}:{events:[{type:"prioritized",at,jobId:id,priority:priority as "top"}],result:id};});
+  const waiter=await prioritizeCapacityWaiterV1(target,priority==="top",environment,job);
+  if(job!==undefined)write(schedulerTextV1(language,"prioritized",{target,priority}));
+  if(waiter)write(schedulerTextV1(language,"prioritizedWaiter",{target,priority}));
+  if(job===undefined&&!waiter)write(schedulerTextV1(language,"prioritizeUnknown",{target}));
+  return job!==undefined||waiter?0:1;
  }
  if(args[0]==="run"&&args.includes("--")){
   const split=args.indexOf("--"),command=args.slice(split+1),options=args.slice(1,split);

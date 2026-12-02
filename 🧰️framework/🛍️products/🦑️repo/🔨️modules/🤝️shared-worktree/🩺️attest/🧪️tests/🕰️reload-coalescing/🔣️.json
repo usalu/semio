@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "stepSeconds": 5,
+ "horizonSeconds": 900,
+ "cases": [
+  {"name": "one edit restarts after the quiet time", "policy": {"quietSeconds": 60, "minimumIntervalSeconds": 0, "maximumDeferSeconds": 600}, "editsAtSeconds": [10], "reloadAtSeconds": 75},
+  {"name": "edits inside the quiet time postpone the reload", "policy": {"quietSeconds": 60, "minimumIntervalSeconds": 0, "maximumDeferSeconds": 600}, "editsAtSeconds": [10, 50, 90], "reloadAtSeconds": 155},
+  {"name": "a tree that is never quiet is adopted at the defer limit", "policy": {"quietSeconds": 60, "minimumIntervalSeconds": 0, "maximumDeferSeconds": 200}, "editsAtSeconds": [10, 40, 70, 100, 130, 160, 190, 220, 250, 280, 310, 340, 370, 400, 430, 460, 490, 520, 550, 580], "reloadAtSeconds": 215},
+  {"name": "the minimum interval holds a quiet tree back", "policy": {"quietSeconds": 10, "minimumIntervalSeconds": 300, "maximumDeferSeconds": 600}, "editsAtSeconds": [5], "reloadAtSeconds": 300},
+  {"name": "the minimum interval does not shorten the quiet time", "policy": {"quietSeconds": 400, "minimumIntervalSeconds": 100, "maximumDeferSeconds": 3600}, "editsAtSeconds": [20], "reloadAtSeconds": 425},
+  {"name": "no edit never reloads", "policy": {"quietSeconds": 60, "minimumIntervalSeconds": 0, "maximumDeferSeconds": 600}, "editsAtSeconds": [], "reloadAtSeconds": null}
+ ]
+}

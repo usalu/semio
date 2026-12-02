@@ -137,7 +137,7 @@ fn a_simulated_frame_through_the_bridge_produces_a_modal_whose_buttons_resolve_i
     assert_eq!(approval_row_line_count(&parsed), 5, "subject + diff + requestedBy + risk + countdown");
 
     let theme = Theme::dark();
-    let heights = vec![approval_row_height(&parsed, &theme)];
+    let heights = vec![approval_row_height(&parsed, approvals_modal_width(1280.0, &theme) - 2.0 * theme.padding_standard, &theme)];
     let modal = approvals_modal_rect(1280.0, 800.0, &heights, &theme);
     let list = approvals_list_rect(modal, &theme);
     assert!(modal.w <= APPROVALS_MODAL_WIDTH);
@@ -164,6 +164,33 @@ fn the_modal_never_exceeds_a_small_viewport() {
     let modal = approvals_modal_rect(360.0, 240.0, &heights, &theme);
     assert!(modal.w <= 360.0 && modal.h <= 240.0);
     assert!(modal.x >= 0.0 && modal.y >= 0.0);
+}
+
+#[test]
+fn narrow_decision_rows_fit_every_label_and_keep_disjoint_targets() {
+    let fixture: serde_json::Value = serde_json::from_str(SUMMARY_FIXTURE).unwrap();
+    let parsed = parse_approval_summary("Translate selection");
+    let theme = Theme::dark();
+    for case in fixture["decisionLayouts"].as_array().unwrap() {
+        let width = case["rowWidth"].as_f64().unwrap() as f32;
+        let columns = case["columns"].as_u64().unwrap() as usize;
+        let row = Rect::new(8.0, 12.0, width, approval_row_height(&parsed, width, &theme));
+        let buttons = approval_decision_rects(row, &theme);
+        assert_eq!(buttons.iter().take_while(|(_, rect)| rect.y == buttons[0].1.y).count(), columns);
+        for (index, (decision, rect)) in buttons.iter().enumerate() {
+            assert!(rect.x >= row.x && rect.x + rect.w <= row.x + row.w + 0.01);
+            assert!(rect.y >= row.y + approval_row_line_count(&parsed) as f32 * theme.font_size_small * 1.6);
+            assert!(rect.y + rect.h <= row.y + row.h);
+            for locale in [Locale::En, Locale::De] {
+                assert!(!approvals_decision_label(*decision, locale).is_empty());
+            }
+            for (_, other) in &buttons[..index] {
+                assert!(rect.x >= other.x + other.w || rect.y >= other.y + other.h);
+            }
+        }
+        let last = buttons.last().unwrap().1;
+        assert!((last.x + last.w - row.x - row.w).abs() < 0.01);
+    }
 }
 
 #[test]

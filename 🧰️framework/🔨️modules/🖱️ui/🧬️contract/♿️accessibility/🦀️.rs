@@ -327,7 +327,11 @@ pub fn accessibility_projection_node(record: &crate::UiNodeRecord, depth: usize)
             crate::Component::Text(props) => props.heading().map(usize::from),
             _ => None,
         },
-        multiselectable: matches!(&record.component, crate::Component::Tree(props) if props.interaction_domain.is_some()),
+        multiselectable: match &record.component {
+            crate::Component::Tree(props) => props.interaction_domain.is_some(),
+            crate::Component::Table(props) => props.interaction_domain.is_some(),
+            _ => false,
+        },
         rect: None,
         value_min: value.min,
         value_max: value.max,

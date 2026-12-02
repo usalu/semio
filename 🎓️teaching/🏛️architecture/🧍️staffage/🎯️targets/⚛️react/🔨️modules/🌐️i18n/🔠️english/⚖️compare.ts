@@ -1,10 +1,7 @@
 /** ⚖️ English texts of the compare part. @see ../../🔡️german/⚖️compare.ts — German, key for key */
 export const COMPARE_EN = {
   "compare.title": "Compare",
-  "compare.lede": "Two to four panes on one clock: other assets, or one asset in other viewpoints, representations and analytic states.",
-  "compare.eyebrow": "Side by side",
-  "compare.scale": "Drawing scale",
-  "compare.scaleCustom": "Custom scale",
+  "compare.lede": "Compare up to four views on one timeline.",
   "compare.quick": "Quick comparisons",
   "compare.sameAsset": "Same asset, other viewpoints or representations",
   "compare.threeViews": "Same asset, three views",

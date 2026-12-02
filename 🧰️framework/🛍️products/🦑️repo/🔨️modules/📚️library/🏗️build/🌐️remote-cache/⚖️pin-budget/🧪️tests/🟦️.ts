@@ -24,7 +24,7 @@ const boundCases=(seed:number):RemoteCacheBoundFactsV1[]=>{
  const random=seeded(seed),pick=(limit:number)=>Math.floor(random()*limit);
  return Array.from({length:80},()=>{
   const capBytes=pick(200)*GIB+pick(GIB),pinnedBytes=pick(120)*GIB;
-  return {capBytes,sharePercent:50+pick(51),needBytes:random()<0.3?pick(100)*GIB:0,...random()<0.8?{room:{headroomPercent:pick(20),floorPercent:pick(40)},census:{pinnedBytes,ownPinnedBytes:random()<0.5?pinnedBytes:pick(130)*GIB,heldBytes:pick(10)*GIB,leasedBytes:pick(3)*GIB,linkedBytes:pick(3)*GIB}}:{}};
+  return {capBytes,sharePercent:50+pick(51),needBytes:random()<0.3?pick(100)*GIB:0,...random()<0.8?{room:{headroomPercent:pick(20),floorPercent:pick(40)},census:{pinnedBytes,ownPinnedBytes:random()<0.5?pinnedBytes:pick(130)*GIB,heldBytes:pick(10)*GIB,leasedBytes:pick(3)*GIB,linkedBytes:pick(3)*GIB,...random()<0.7?{transientBytes:pick(30)*GIB}:{}}}:{}};
  });
 };
 
@@ -35,6 +35,20 @@ test("the incident: the pins of the server itself do not lower the bound they ar
  expect(remoteCacheBoundV1({...base,census:{...census,ownPinnedBytes:0}})).toBe(Math.floor(base.capBytes*25/100));
  expect(remoteCacheBoundV1({...base,census:{...census,ownPinnedBytes:99*GIB}})).toBeLessThanOrEqual(Math.floor(base.capBytes*80/100));
  expect(remoteCacheBoundV1({capBytes:base.capBytes,sharePercent:80,needBytes:0})).toBe(Math.floor(base.capBytes*80/100));
+});
+
+test("the incident of 12/01: young and unreferenced uploads that no pin holds yet lower the bound beyond the percentage, so the pins shrink instead of the store filling to a 507",()=>{
+ const gib=(value:number)=>Math.floor(value*GIB),capBytes=gib(57),base={capBytes,sharePercent:50,needBytes:capBytes,room:{headroomPercent:8,floorPercent:5}};
+ const census={pinnedBytes:gib(43.3),ownPinnedBytes:gib(43.3),heldBytes:gib(0.32),leasedBytes:gib(0.27),linkedBytes:0},others=gib(0.32)+gib(0.27),transient=gib(3.65)+gib(1.06)+gib(0.35);
+ const percentOnly=remoteCacheBoundV1({...base,census});
+ const withTransient=remoteCacheBoundV1({...base,census:{...census,transientBytes:transient}});
+ expect(percentOnly).toBe(capBytes-others-Math.floor(capBytes*8/100));
+ expect(withTransient).toBe(capBytes-others-transient);
+ expect(withTransient).toBeLessThan(percentOnly);
+ expect(remoteCacheBoundV1({...base,census:{...census,transientBytes:gib(0.5)}})).toBe(percentOnly);
+ expect(remoteCacheBoundV1({...base,census:{...census,transientBytes:gib(99)}})).toBe(Math.floor(capBytes*5/100));
+ expect(percentOnly+others+transient,"the store the old bound allowed").toBeGreaterThan(capBytes);
+ expect(withTransient+others+transient,"the store the new bound allows").toBeLessThanOrEqual(capBytes);
 });
 
 test("the pin pass admits the sources in policy order within the ceiling and hands back what it no longer pins",()=>{

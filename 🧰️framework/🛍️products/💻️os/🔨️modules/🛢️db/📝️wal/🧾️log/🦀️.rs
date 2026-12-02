@@ -29,7 +29,7 @@ use pack::ContentHash;
 mod record_kinds_and_field_codec;
 pub use record_kinds_and_field_codec::{
     is_wal_record_kind, wal_field_len, wal_read_canonical_varint, wal_record_write, wal_varint_len,
-    WalCursorControl, MAX_FIELD_BYTES, WAL_COMMAND, WAL_DIFF, WAL_EVENT, WAL_FRONTIER,
+    WalCursorControl, WalJournalCancellation, MAX_FIELD_BYTES, WAL_COMMAND, WAL_DIFF, WAL_EVENT, WAL_FRONTIER,
     WAL_INDEX_CKPT, WAL_INVERSE, WAL_LEASE, WAL_MIGRATION, WAL_OUTBOX, WAL_PAYLOAD,
     WAL_SEGMENT_HEADER, WAL_SNAPSHOT_PUB, WAL_TX_ABORT, WAL_TX_BEGIN, WAL_TX_COMMIT,
 };

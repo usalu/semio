@@ -1,9 +1,14 @@
 /** 🧍️ `StaffageFigure` renders true paper size, fits its parent without changing the scene, and is accessible.
  * @see ./🥒️.feature — the scenarios */
+import { Box2, Vector2 } from "three";
+import type { Asset } from "@teaching/staffage";
+import tennis from "../../../../🗂️catalog/👤️humans/tennis-player/🔣️.json";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { StaffageFigure, frameOf, figureFrame } from "@teaching/staffage-react";
-import { defaultDepictionOptions, depict, evaluate, mmPerMetre } from "@teaching/staffage";
+import { defaultDepictionOptions, depict, evaluate, loadAxonometric, mmPerMetre } from "@teaching/staffage";
+import { clipWindow } from "../../🔨️modules/🧮️pipeline/🎥️framing/🟦️.ts";
+import { depictionOptions, sceneExtent } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
 import { walker } from "../🧰️support/🧰️.ts";
 
 afterEach(cleanup);
@@ -57,6 +62,52 @@ describe("🧍️ figure", () => {
     const table = container.querySelector("table");
     expect(table).not.toBeNull();
     expect(table!.querySelectorAll("tbody tr").length).toBeGreaterThan(0);
+  });
+
+  it.each([[walker.id, walker, "walk"], ["tennis-player", tennis.asset as unknown as Asset, "forehand-swing"]] as const)("keeps %s in one world-aligned window", (_id, asset, clip) => {
+    const { fps, durationS } = asset.clips.find(({ id }) => id === clip)!;
+    const view = "dark-line";
+    const props = { ...base, asset, view, fit: "contain" } as const;
+    const queryAt = (timeS: number) => ({ kind: "clip", clip, timeS }) as const;
+    const { container, rerender } = render(<StaffageFigure {...props} query={queryAt(0)} />);
+    const reference = new Box2();
+    const windows = [];
+    for (let frame = 0; frame <= Math.ceil(durationS * fps); frame++) {
+      const query = queryAt(Math.min(frame / fps, durationS));
+      rerender(<StaffageFigure {...props} query={query} />);
+      const scene = figureFrame(asset, query, props).scene;
+      const origin = scene.metadata.origin;
+      reference.expandByPoint(new Vector2(-origin.xMm, -origin.yMm));
+      reference.expandByPoint(new Vector2(scene.widthMm - origin.xMm, scene.heightMm - origin.yMm));
+      const [x, y, width, height] = container.querySelector("svg")!.getAttribute("viewBox")!.split(" ").map(Number) as [number, number, number, number];
+      expect(x).toBeLessThanOrEqual(1e-8);
+      expect(y).toBeLessThanOrEqual(1e-8);
+      expect(x + width).toBeGreaterThanOrEqual(scene.widthMm - 1e-8);
+      expect(y + height).toBeGreaterThanOrEqual(scene.heightMm - 1e-8);
+      windows.push([x - scene.metadata.origin.xMm, y - scene.metadata.origin.yMm, width, height].map(value => value.toFixed(7)));
+    }
+    expect(new Set(windows.map(window => window.join(" "))).size).toBe(1);
+    const [left, top, width, height] = windows[0]!.map(Number) as [number, number, number, number];
+    expect(left).toBeLessThanOrEqual(reference.min.x + 1e-6);
+    expect(top).toBeLessThanOrEqual(reference.min.y + 1e-6);
+    expect(left + width).toBeGreaterThanOrEqual(reference.max.x - 1e-6);
+    expect(top + height).toBeGreaterThanOrEqual(reference.max.y - 1e-6);
+  });
+
+  it("contains the projected tennis swing in the axonometric window", async () => {
+    await loadAxonometric();
+    const asset = tennis.asset as unknown as Asset;
+    const request = { ...base, viewpoint: "axonometric", view: "dark-line" } as const;
+    const clip = asset.clips.find(({ id }) => id === asset.presentation.defaultClip)!;
+    const query = { kind: "clip", clip: clip.id, timeS: 0 } as const;
+    const window = clipWindow(asset, query, depictionOptions(request))!;
+    for (const { t } of clip.keys) {
+      const extent = sceneExtent(figureFrame(asset, { ...query, timeS: t }, request).scene);
+      expect(extent.minX).toBeGreaterThanOrEqual(window.minX - 1e-6);
+      expect(extent.minY).toBeGreaterThanOrEqual(window.minY - 1e-6);
+      expect(extent.maxX).toBeLessThanOrEqual(window.maxX + 1e-6);
+      expect(extent.maxY).toBeLessThanOrEqual(window.maxY + 1e-6);
+    }
   });
 
   it("shares one frame around the origin across views and passes the theme", () => {

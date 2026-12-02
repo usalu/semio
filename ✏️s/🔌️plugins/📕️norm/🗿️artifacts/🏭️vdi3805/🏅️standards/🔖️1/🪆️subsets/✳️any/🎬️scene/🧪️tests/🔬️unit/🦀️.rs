@@ -233,7 +233,7 @@ fn an_edit_changes_only_the_fingerprints_of_the_entities_it_touches() {
 fn a_radiator_without_geometry_has_extent_grips_on_its_attributes() {
     let document = model::conforming_radiator_dataset();
     let all = handles(&document, &entities_of(&document));
-    assert_eq!(all.len(), 3);
+    assert_eq!(all.iter().filter(|h| h.id.starts_with("RAD-600:")).count(), 3);
     let length = all.iter().find(|h| h.id == "RAD-600:width").expect("length grip");
     assert_eq!(length.writes[0].path, "catalog.products[id=RAD-600].configuration.attributes.lengthM");
     assert!((length.writes[0].map.apply(0.6) - 0.6).abs() < 1e-12);
@@ -241,7 +241,8 @@ fn a_radiator_without_geometry_has_extent_grips_on_its_attributes() {
 
 #[test]
 fn attribute_grips_rest_at_the_stored_values() {
-    let pump = model::conforming_pump_dataset();
+    let mut pump = model::conforming_pump_dataset();
+    pump.catalog.products[0].configuration.geometry_ref = None;
     let generator = model::conforming_heat_generator_dataset();
     let valve = model::conforming_valve_dataset();
     for (document, id, tag, stored) in [

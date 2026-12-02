@@ -2,6 +2,49 @@ use semio_plugin::{ArtifactEditor, DslValue, ViewModel};
 use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimCommand, BimModelApp, bim_fault_notices, create_bim_app};
 
 #[test]
+fn engagement_reuses_the_mounted_preview_inference() {
+    use semio_plugin::{ArtifactView, ConfigView, HistoryView, NoConfig};
+    use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{demo, empty_instance};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelInferenceSession;
+
+    let snapshot = demo();
+    let history = HistoryView::empty();
+    let owner = empty_instance();
+    let doc = ArtifactView::new(&snapshot, &history).with_instance((*owner).clone());
+    let config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let state = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
+    assert!(owner.inference_is_empty());
+    let first = BimModelApp::window_engagements(&doc, &cfg, &state);
+    assert!(first.contains_key("window"));
+    assert!(!owner.inference_is_empty());
+    let second = BimModelApp::window_engagements(&doc, &cfg, &state);
+    assert_eq!(serde_json::to_value(first).unwrap(), serde_json::to_value(second).unwrap());
+    owner.with_inference_session_cold("bim.model-graph.preview", || panic!("engagement must retain its preview session"), |_: &mut ModelInferenceSession| Ok(()))
+        .expect("mounted preview remains available");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn engagement_reuses_the_mounted_committed_inference() {
+    use semio_framework_job::{Generation, RevisionId};
+    use semio_plugin::{AppRenderOperationContext, ArtifactView, ChildContentView, ConfigView, HistoryView, MountedOwnerPolicyV1, NoConfig};
+    use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{demo, empty_instance};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance::DOCUMENT, ModelInferenceSession};
+
+    let snapshot = demo();
+    let history = HistoryView::empty();
+    let owner = empty_instance();
+    let render = AppRenderOperationContext { app_instance_id: 1, base_revision: RevisionId(1), canonical_base_revision: [7; 32], generation: Generation(1), mounted_policy: MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
+    let doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render, "bim-test", None).await.with_committed_render_snapshot(true).with_instance((*owner).clone());
+    let config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let state = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
+    assert!(BimModelApp::window_engagements(&doc, &cfg, &state).contains_key("window"));
+    owner.with_inference_session_cold(DOCUMENT, || panic!("engagement must retain its committed session"), |_: &mut ModelInferenceSession| Ok(()))
+        .expect("mounted committed session remains available");
+}
+
+#[test]
 fn model_export_declares_the_segmented_output_allowance() {
     use semio_plugin::{ArtifactEditor, app::ArtifactOutputChunks};
     let proofs = BimModelApp::bounded_first_step_tool_proofs();

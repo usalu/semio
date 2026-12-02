@@ -261,17 +261,59 @@ where
         }
     }
 
-    fn snapshot_read_erased_now(&self) -> Result<ErasedSnapshotRead, String> {
-        if !self.owners.snapshot_read_leases.publish_authority(self.generation(), self.content_revision()) {
-            return Err("snapshot read commit authority is busy or exhausted".into());
+    fn snapshot_read_erased_for_genesis(&self, expected: &semio_framework_artifact_reference::ArtifactRef, owner_key: (&str, &str, &str), visibility: &Arc<semio_os_vcs::ArtifactGroupVisibility>, grant: ArtifactStoreOneItemGrant) -> Result<Option<(u64, [u8; 32], ErasedSnapshotRead, RetainedCloneProgress)>, ValueError> {
+        let demand = ErasedSnapshotRead::prepared_read_demands();
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant.retained_grant(), demand) { return Ok(None); }
+        let reject = |reason| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, reason);
+        let envelope = self.envelope();
+        if !visibility.pending() || self.wire.durable_group_root.is_some() || self.cursor.generation != 0 || !envelope.vcs.edits.is_empty() {
+            return Err(reject("private genesis read requires its untouched Store and pending visibility"));
+        }
+        if envelope.id != expected.artifact_id || envelope.dialect.as_ref() != Some(&expected.dialect)
+            || !envelope.owner.as_ref().is_some_and(|owner| (owner.parent.artifact_id.as_str(), owner.slot.as_str(), owner.child_id.as_str()) == owner_key) {
+            return Err(reject("private genesis read requires its original child identity and owner"));
+        }
+        let registry = &self.owners.snapshot_read_leases;
+        let revision = self.cursor.content_revision;
+        if !registry.publish_authority(0, revision) { return Ok(None); }
+        let owner = self.snapshot_owner();
+        let Ok(lease) = registry.try_issue(Arc::clone(&owner)) else { return Ok(None); };
+        Ok(Some((0, revision, ErasedSnapshotRead::new(owner, lease), RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })))
+    }
+
+    fn return_genesis_snapshot_read_erased(&self, snapshot: ErasedSnapshotRead, grant: ArtifactStoreOneItemGrant) -> Result<RetainedCloneStep, (ValueError, ErasedSnapshotRead)> {
+        let reject = |snapshot, reason| Err((ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, reason), snapshot));
+        if self.wire.durable_group_root.is_some() || self.cursor.generation != 0
+            || !snapshot.commit_authority_matches(0, self.cursor.content_revision)
+            || !snapshot.get::<P>().is_some_and(|value| std::ptr::eq(self.snapshot_ref(), value)) {
+            return reject(snapshot, "private genesis read return requires its exact retained root");
+        }
+        let demand = ErasedSnapshotRead::prepared_return_demands();
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant.retained_grant(), demand) {
+            return Err((ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "private genesis read return requires its original physical authority"), snapshot));
+        }
+        match snapshot.into_typed::<P>(&self.owners.snapshot_read_leases) {
+            Ok(owner) => {
+                drop(owner);
+                Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+            }
+            Err(snapshot) => reject(snapshot, "private genesis read return requires its original lease registry"),
+        }
+    }
+
+    fn snapshot_read_erased_now(&self) -> Result<ErasedSnapshotRead, ValueError> {
+        let registry = &self.owners.snapshot_read_leases;
+        let (generation, revision) = (self.generation(), self.content_revision());
+        if !registry.authority_matches(generation, revision) && !registry.publish_authority(generation, revision) {
+            return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "snapshot read commit authority is busy or exhausted"));
         }
         let owner = self.snapshot_owner();
-        let lease = self.owners.snapshot_read_leases.try_issue(owner.clone()).map_err(|_| "snapshot read lease registry is busy, saturated, or exhausted".to_string())?;
+        let lease = registry.try_issue_original(owner.clone()).map_err(|(refusal, _)| refusal.into_value_error())?;
         Ok(ErasedSnapshotRead::new(owner, lease))
     }
 
     async fn snapshot_read_erased(&self) -> Result<ErasedSnapshotRead, String> {
-        self.snapshot_read_erased_now()
+        self.snapshot_read_erased_now().map_err(ValueError::into_message)
     }
 
     fn retire_snapshot_read_erased(&mut self, snapshot: &mut Option<ErasedSnapshotRead>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(Option<Box<dyn ErasedSnapshotRetirement>>, RetainedCloneProgress), ValueError> {

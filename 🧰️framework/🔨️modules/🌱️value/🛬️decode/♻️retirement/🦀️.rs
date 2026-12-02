@@ -141,6 +141,16 @@ impl NativeRetirementDecodeControl<'_,'_>{
   let capacity=owner.capacity;let spent=&mut owner.spent;
   owner.original.receive_original_effect_dyn(demand,maximum_work,frame,&mut semio_framework_value_native_receiving_frame::BoundProducerDrive::<NativeDecodeControl<'_>,P,_>::new(authority,|control,effect,authority,action,_|{let previous_maximum=control.maximum_bytes;let mut funding=RetirementFundingScope{loan:NativeRetirementDecodeControl{original:control,funding:None,capacity,spent:*spent,previous_maximum},spent};invoke(&mut funding.loan,effect,authority,action)}))
  }
+ /// 🧳️ Retains the complete typed cleanup outcome in its original receiving frame for a separately paid transfer.
+ pub fn receive_original_effect_retained_with<P>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut super::NativeReceivingEffect<P::Failure>,authority:&mut super::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeRetirementDecodeControl<'_, '_>,&mut crate::RetainedAllocationEffect<'_>,&mut super::OriginalEffectAuthority<P>,&mut Option<super::OriginalEffectAction<RetainedCloneStep,P::Failure>>)->Result<bool,ValueError>)->Result<super::NativeReceivingEffectState,ValueError>where P:super::OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:super::NativeReceivingEffectError{
+  if self.requires_original_birth(){return Err(invalid(ValueRefusalKind::InvariantViolated,"original failure birth must precede the cleanup effect"))}
+  if frame.phase()==super::NativeReceivingEffectPhase::Empty&&demand.capacity_bytes>self.capacity.saturating_sub(self.spent){return Ok(super::NativeReceivingEffectState::Pending{work:0})}
+  if self.funding.is_some(){return Err(invalid(ValueRefusalKind::InvariantViolated,"cleanup effect cannot replace its active original funding"))}
+  let before=self.original.owned_bytes();let initial_spent=self.spent;let accounting=RetirementEffectSpend{loan:self,before,initial_spent};let owner=&mut *accounting.loan;
+  if frame.phase()==super::NativeReceivingEffectPhase::Empty{frame.bind_original(owner.original)?;frame.quote_retirement(owner.original,demand,maximum_work)?}
+  let capacity=owner.capacity;let spent=&mut owner.spent;
+  owner.original.receive_original_effect_retained_with(demand,maximum_work,frame,authority,|control,effect,authority,action|{let previous_maximum=control.maximum_bytes;let mut funding=RetirementFundingScope{loan:NativeRetirementDecodeControl{original:control,funding:None,capacity,spent:*spent,previous_maximum},spent};invoke(&mut funding.loan,effect,authority,action)})
+ }
  /// 🪢️ Runs one cleanup action inside an original invocation of this decoder's persistent Work scope, so owners bound to that scope keep their binding across turns; `None` means the work quote was not admitted.
  pub fn with_original_effect<R>(&mut self,demand:RetirementDemand,maximum_work:u64,run:impl FnOnce(&mut crate::RetainedAllocationEffect<'_>)->R)->Result<Option<R>,ValueError>{
   self.original.with_allocated_effect(demand,maximum_work,|_,effect|run(effect))

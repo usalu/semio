@@ -50,3 +50,11 @@ NOT READY: no root-cause fix; typed wait/refusal classification written but not 
 
 ### Update (same night)
 The first native build died at `semio-os-dsl` with os error 206 (command line too long) using a separate build dir `C:\t\replaceb` (deleted). Relaunched with build dir = target dir `C:\t\replace` (as the `lc` agent did), log `🗑️generated/replace/log2.txt`. Still no law has run; status unchanged: NOT READY.
+
+### 2026-11-30 native result (agent `replace`)
+- Build works now (`C:\t\replace` for target and build dir; peers' transient breakage retried by `🗑️generated/replace/loop.sh`).
+- `fem3d_replacement_revokes_the_read_leases_of_the_displaced_store` ok, `fem3d_replacement_after_an_edit_reaches_ready_without_help` ok.
+- NEW `fem3d_replacement_while_the_edit_operation_is_unsettled_reaches_ready` FAILS natively: edit dispatched but not settled, then an archive replacement load never reaches Ready (status `Running`, completed 1106 of 1109, after 8000 pumped turns). This reproduces a replacement stall without any browser host.
+- SpawnJob caveat (coordinator note): the law now prints the edit's `requested_effects`: it is `[]` (AddNode requests no SpawnJob), so no undriven job holds a cancellation alias here. The stall is real, not a helper artifact.
+- `MaintenanceCursors.replacement_wait` stayed `None`: the commit step's two silent returns were never hit, so the native stall is BEFORE the commit (load member phase, 1106/1109), not at CandidateReady. The browser's stage 5 may be a second symptom or the same wait seen later; not yet reconciled.
+- Next: the law now also prints `PluginApp::document_load_diagnostic` (phase, replacement state, `window_reset_wait`, holders); rerun in progress (`log-try*.txt`).

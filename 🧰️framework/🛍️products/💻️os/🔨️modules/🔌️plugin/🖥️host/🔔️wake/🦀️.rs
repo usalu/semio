@@ -1,13 +1,7 @@
 
 use semio_framework_value::{ValueError,ValueRefusalKind,retained_clone::{RetainedCloneGrant,RetainedCloneProgress},retirement::controlled::RetainedOwnerGate};
-#[path="🎟️root/🦀️.rs"]
-mod original_root;
-pub use original_root::{GuestRelayRootPolicy,GuestRelayOriginalRoot};
-#[path="📃️policy/🦀️.rs"]
-mod driver_policy;
-pub use driver_policy::{GuestRelayDriverPolicy,GuestRelayDriverTreasury,GuestRelayDriverTurnGrant,GuestRelayWakeDriver,GuestRelayOperationCaps,GuestRelayOperationRequest,GuestRelayGuestSubloan,GuestRelayGuestPurpose,GuestRelayGuestSettlement,GuestEscrowReconcile,GuestIssuedHistoryHome,GuestJournaledReceipt,FrozenCaptureProgress,SreValidationProgress,HeaderValidationProgress,GuestRelayOperationReserve,GuestRelayOperationTransit,GuestRelayOperationInfrastructure,GuestRelayAdmissionCall,GuestRelayAdmissionFailure};
-#[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub struct GuestRelayWakeTurnGrant{pub epoch:u64,pub grant:RetainedCloneGrant}
+pub use semio_plugin_host_wake_root::{GuestRelayRootPolicy,GuestRelayOriginalRoot,GuestRelayWakeTurnGrant,GuestRelayWakeReceipt,GuestRelayWakeReceiptReceiver};
+pub use semio_plugin_host_wake_driver::{GuestRelayDriverPolicy,GuestRelayDriverTreasury,GuestRelayDriverTurnGrant,GuestRelayWakeDriver,GuestRelayOperationCaps,GuestRelayOperationRequest,GuestRelayGuestSubloan,GuestRelayGuestPurpose,GuestRelayGuestSettlement,GuestEscrowReconcile,GuestIssuedHistoryHome,GuestJournaledReceipt,FrozenCaptureProgress,SreValidationProgress,HeaderValidationProgress,GuestRelayOperationReserve,GuestRelayOperationTransit,GuestRelayOperationInfrastructure,GuestRelayAdmissionCall,GuestRelayAdmissionFailure};
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct GuestRelayWakeTurnReceipt{pub epoch:u64,pub original:RetainedCloneGrant,pub spent:RetainedCloneProgress,pub remaining:RetainedCloneGrant}
 struct OriginalTurn{pub epoch:u64,pub original:RetainedCloneGrant,pub remaining:RetainedCloneGrant,spent:RetainedCloneProgress,pub checkout:Option<(usize,u64,RetainedCloneGrant)>}
@@ -67,11 +61,3 @@ fn overflow()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolate
 #[path="🧪️tests/🦀️.rs"]
 mod tests;
 
-//#region 🔀️PostTurnRelay
-/// 🧾️ Preserves the exact original embedding policy and native wake effect before another child runs.
-#[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub struct GuestRelayWakeReceipt{pub epoch:u64,pub slot:usize,pub generation:u64,pub grant:semio_framework_value::retained_clone::RetainedCloneGrant,pub progress:semio_framework_value::retained_clone::RetainedCloneProgress}
-
-/// 📥️ The original embedding debits or retains a borrowed full receipt before admitting its successor.
-pub trait GuestRelayWakeReceiptReceiver:Send+Sync{fn checkout(&self,slot:usize,generation:u64)->Result<Option<GuestRelayWakeTurnGrant>,semio_framework_value::ValueError>;fn collect(&self,receipt:&GuestRelayWakeReceipt)->Result<bool,semio_framework_value::ValueError>;}
-//#endregion 🔀️PostTurnRelay

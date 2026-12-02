@@ -128,5 +128,5 @@ export function neutralizeGenerationFromMemoryV1(input:Readonly<{paths:readonly 
 
 /** 🏷️ The root independent signature of the state a manifest describes: identity, implementation, environment, membership and the edge environment of every owner. Two machines at the same state have the same signature although every stamp in their documents differs. */
 export function generationSignatureV1(manifest:ReturnType<typeof readGenerationManifestV1>):string{
- return sha(Buffer.from(JSON.stringify(["semio.graph-generation.signature.v1",manifest.identity,manifest.implementation,manifest.env,manifest.membership,Object.entries(manifest.owners).map(([name,row])=>[name,row.edgesEnv,row.kind]).sort((a,b)=>a[0]!<b[0]!?-1:1)])));
+ return sha(Buffer.from(JSON.stringify(["semio.graph-generation.signature.v1",manifest.identity,manifest.implementation,manifest.env,manifest.membership,Object.entries(manifest.owners).map(([name,row])=>[name,row.edgesReads,row.kind]).sort((a,b)=>a[0]!<b[0]!?-1:1)])));
 }

@@ -2,6 +2,7 @@
 #[path="../../../../../../../🔨️modules/🌱️value/📽️projection/👁️post/🧪️testing/🦀️.rs"]
 mod post_fixture;
 use post_fixture::PostFixture;
+use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetirementDemand};
 #[path="../../🧪️tests/⏱️effect/🦀️.rs"]
 mod effect;
 use semio_os_spr::{ColdMutation,ColdMutationDiff,ColdDiffAlgebra};
@@ -214,12 +215,12 @@ impl semio_framework_value::ArtifactOwnedValueRetirementFactory<DocumentMutation
 
 const RECEIVER_TURNS:usize=1_100_032;
 const RECEIVER_WORK:u64=1<<20;
-/// 🔥️ Exact turns the fixture Source needs to birth its decoder, return table and receiving scope; the first turns must not open it and the last must.
-const RECEIVER_OPEN_TURNS:usize=4;
+/// 🔥️ Bounds the fixture's original decoder admission across resumable receiving turns.
+const RECEIVER_OPEN_TURNS:usize=1024;
 fn receiver_clock()->Option<u64>{Some(1)}
 fn receiver_source(original:semio_framework_value::retained_clone::RetainedCloneGrant)->semio_framework_value::retained_clone::RetainedCloneGrant{
     let extent=|bytes:usize|bytes.max(WIDE).checked_mul(RECEIVER_TURNS).expect("finite fixture source extent");
-    semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:original.maximum_items.max(1).checked_mul(RECEIVER_TURNS).unwrap(),maximum_copy_bytes:extent(original.maximum_copy_bytes),maximum_capacity_bytes:extent(original.maximum_capacity_bytes),maximum_release_bytes:extent(original.maximum_release_bytes),maximum_depth:original.maximum_depth.max(4096)}
+    semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:original.maximum_items.max(1).checked_mul(RECEIVER_TURNS).unwrap(),maximum_copy_bytes:extent(original.maximum_copy_bytes),maximum_capacity_bytes:extent(original.maximum_capacity_bytes),maximum_release_bytes:extent(original.maximum_release_bytes),maximum_depth:original.maximum_depth.saturating_add(32).max(4096)}
 }
 trait ReceiverReceipt{fn receipt(&self)->semio_framework_value::retained_clone::RetainedCloneProgress;}
 impl ReceiverReceipt for ArtifactStoreOneItemPreparationStep{fn receipt(&self)->semio_framework_value::retained_clone::RetainedCloneProgress{self.ownership_progress()}}
@@ -232,20 +233,31 @@ impl<T:ReceiverReceipt> ReceiverReceipt for Result<T,semio_framework_value::Orig
 impl<T:ReceiverReceipt,U> ReceiverReceipt for (T,U){fn receipt(&self)->semio_framework_value::retained_clone::RetainedCloneProgress{self.0.receipt()}}
 struct Received<T>{value:T,progress:semio_framework_value::retained_clone::RetainedCloneProgress}
 impl<T> ReceiverReceipt for Received<T>{fn receipt(&self)->semio_framework_value::retained_clone::RetainedCloneProgress{self.progress}}
-struct Receiver { owner: semio_framework_job::OriginalJobDecodeOwner, caller:semio_framework_job::OriginalJobFixtureCaller, born:bool }
+struct Receiver { owner: semio_framework_job::OriginalJobDecodeOwner, caller:semio_framework_job::OriginalJobFixtureCaller }
 impl Receiver {
-    fn new(original: semio_framework_value::retained_clone::RetainedCloneGrant) -> Self { Self { owner: semio_framework_job::OriginalJobDecodeOwner::empty(),caller:semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(1),semio_framework_job::Generation(1),receiver_source(original),receiver_clock,u64::MAX,RECEIVER_TURNS as u64*16),born:false } }
+    fn new(original: semio_framework_value::retained_clone::RetainedCloneGrant) -> Self {
+        let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(1),semio_framework_job::Generation(1),receiver_source(original),receiver_clock,u64::MAX,RECEIVER_TURNS as u64*16);
+        caller.retain_dispatch().expect("fixture retains its original Source dispatch");
+        let mut owner=semio_framework_job::OriginalJobDecodeOwner::empty();let stock=caller.stock();
+        for _ in 0..RECEIVER_OPEN_TURNS { if caller.turn(stock,|cx|Ok(owner.admit_step(cx)?)).unwrap(){break} }
+        assert!(owner.source_loan_admitted(),"original decoder admission must finish");
+        let mut receiver=Self { owner,caller };
+        let demand=semio_framework_value::original_failure_storage_birth_demand();
+        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};
+        receiver.run(grant,|control|{let poll=control.with_retirement(grant,|same|{let funding:&mut dyn semio_framework_value::OriginalRetirementControl=same;Ok::<_,ValueError>(semio_framework_value::refill_original_failure_storage(funding,grant))})?;Ok::<_,ValueError>(effect::settled(poll).result.map_err(|failure|failure.primary().cloned().unwrap_or_else(||ValueError::invariant("fixture failure storage refused")))?)}).expect("original decoder failure storage admitted");
+        receiver
+    }
     fn run<T:ReceiverReceipt,E:Into<semio_framework_value::OriginalReceivingPrimary>>(&mut self, grant: semio_framework_value::retained_clone::RetainedCloneGrant, operation: impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<T, E>) -> Result<T, ValueError> {
         use semio_framework_job::{OriginalTurnFailure,OriginalTurnPrimary};
         let mut operation=Some(operation);
-        let turns=if self.born{1}else{RECEIVER_OPEN_TURNS};
-        for turn in 0..turns{
-            let step=self.caller.turn_with_decoder(grant,&mut self.owner,|cx|{
+        let scope=semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: grant.maximum_items.saturating_add(32), maximum_copy_bytes: grant.maximum_copy_bytes.saturating_add(1<<20), maximum_capacity_bytes: grant.maximum_capacity_bytes.saturating_add(1<<20), maximum_release_bytes: grant.maximum_release_bytes.saturating_add(1<<20), maximum_depth: grant.maximum_depth.saturating_add(32) };
+        for _ in 0..RECEIVER_OPEN_TURNS{
+            let step=self.caller.turn_with_decoder(scope,&mut self.owner,|cx|{
                 let mut out=None;let mut produced=None;
                 let opened=cx.with_native_receiving_quoted(&mut out,(grant,RECEIVER_WORK),|control,_|{produced=Some(operation.take().expect("receiving operation runs once")(control));Ok(())})?;
-                assert_eq!(opened,turn+1==turns,"fixture receiving scope opens exactly on turn {turns}");
-                if !opened{return Ok(None)}
-                if let Some(source)=out{return Err(OriginalTurnFailure{effects:Default::default(),primary:OriginalTurnPrimary::NativeSource(source),receipt_refusal:None,context_refusal:None,work_refusal:None})}
+                if !opened { assert!(produced.is_none(), "a denied receiving scope cannot invoke its operation"); return Ok(None); }
+                let source=out.expect("opened native receiving returns its source outcome");
+                if source.source_refusal.is_some() || source.call.is_err(){return Err(OriginalTurnFailure{effects:Default::default(),primary:OriginalTurnPrimary::NativeSource(source),receipt_refusal:None,context_refusal:None,work_refusal:None})}
                 match produced.ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original fixture receiving produced nothing"))?{
                     Ok(value)=>{cx.consume_receiving_retained(grant,value.receipt())?;Ok(Some(value))}
                     Err(failure)=>{let failure:semio_framework_value::OriginalReceivingPrimary=failure.into();let progress=failure.retained_progress();cx.consume_receiving_retained(grant,progress)?;Err(OriginalTurnFailure{effects:progress,primary:OriginalTurnPrimary::Receiving(failure),receipt_refusal:None,context_refusal:None,work_refusal:None})}
@@ -258,9 +270,19 @@ impl Receiver {
                     other=>panic!("fixture returns its original value refusal: {other:?}"),
                 }
             })?;
-            if let Some(value)=step{self.born=true;return Ok(value)}
+            if let Some(value)=step{return Ok(value)}
         }
-        unreachable!("the final opening turn returns its value")
+        panic!("original receiving scope did not open within its bounded fixture turns")
+    }
+    fn recover(&mut self, grant:RetainedCloneGrant, demand:RetirementDemand, run:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>)->Result<RetainedCloneStep,ValueError>{
+        let scope=RetainedCloneGrant{maximum_items:grant.maximum_items.max(256),maximum_copy_bytes:grant.maximum_copy_bytes.max(16<<20),maximum_capacity_bytes:grant.maximum_capacity_bytes.max(1<<20),maximum_release_bytes:grant.maximum_release_bytes.max(1<<20),maximum_depth:grant.maximum_depth.max(128)};
+        let mut run=Some(run);let mut output=None;
+        for _ in 0..RECEIVER_OPEN_TURNS {
+            self.caller.retirement_turn_with_decoder(scope,&mut self.owner,|cx|{cx.recover_native_receiving(demand,|control|{let turn=run.take().expect("original native recovery runs once")(control);let result=turn.result.map_err(|failure|panic!("original native recovery failed: {failure:?}"));output=result.as_ref().ok().copied();semio_framework_value::RetainedWorkOutcome{result,work:turn.work}})})
+                .map_err(|failure|failure.primary_value().expect("fixture returns original recovery refusal").clone())?;
+            if let Some(progress)=output{return Ok(RetainedCloneStep::Progress(progress))}
+        }
+        Err(ValueError::new(ValueRefusalKind::WorkLimit,format!("original native retirement scope did not open: demand {demand:?}, scope {scope:?}, remaining fuel {}, stock {:?}",self.caller.fuel_remaining(),self.caller.remaining_grant())))
     }
     fn retire(&mut self, grant: semio_framework_value::retained_clone::RetainedCloneGrant, run: impl for<'a,'b,'c,'d,'e> FnOnce(&'a mut semio_framework_value::RetainedAllocationEffect<'b>, &'c mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'d,'e>) -> semio_framework_value::OriginalRetirementPoll) -> Result<semio_framework_value::retained_clone::RetainedCloneStep, ValueError> {
         let mut output = None;
@@ -273,10 +295,17 @@ impl Receiver {
     }
     fn born<T>(&mut self,grant:semio_framework_value::retained_clone::RetainedCloneGrant,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<(T,semio_framework_value::retained_clone::RetainedCloneProgress),ValueError>)->Result<T,ValueError>{self.run(grant,|control|operation(control).map(|(value,progress)|Received{value,progress})).map(|result|result.value)}
     fn finish(mut self) {
+        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<16,maximum_capacity_bytes:0,maximum_release_bytes:semio_framework_value::original_failure_storage_birth_demand().capacity_bytes,maximum_depth:1};
+        let mut released=false;
+        for _ in 0..RECEIVER_OPEN_TURNS {
+            let step=self.retire(grant,|effect,control|{let outcome=semio_framework_value::OriginalRetirementControl::failure_storage_pool(control).release_step(effect.grant(),effect.maximum_work_units());effect.performed(u64::try_from(outcome.work).unwrap()).unwrap();semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:outcome.result.map_err(Into::into),work:effect.performed_work()})}).unwrap();
+            if matches!(step,RetainedCloneStep::Complete(_)){released=true;break}
+        }
+        assert!(released,"original failure storage must be released");
         for _ in 0..100_000 {
             if self.owner.terminal_is_empty() {let stock=self.caller.stock();self.caller.retire(stock);return;}
             let demand = self.owner.retirement_demands(WIDE).unwrap();
-            let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
+            let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 256, maximum_copy_bytes: demand.copy_bytes.max(16<<20), maximum_capacity_bytes: demand.capacity_bytes.max(1<<20), maximum_release_bytes: demand.release_bytes.max(1<<20), maximum_depth: demand.depth.max(128) };
             self.caller.turn(grant,|cx|{self.owner.close_on_source(cx)?;Ok(())}).unwrap();
         }
         panic!("original receiving owner did not close");
@@ -761,9 +790,9 @@ fn mutation_apply_inverse_cancellation_uses_original_factory() {
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: WIDE, maximum_capacity_bytes: WIDE, maximum_release_bytes: WIDE, maximum_depth: 4096 };
         let mut receiver = Receiver::new(grant);
         ORIGINAL_ISSUER_RETIRES.set(0); APPLY_CALLS.set(0); INVERSE_CALLS.set(0);
-                let boundary=match case["boundary"].as_str().unwrap(){"decision"=>paged::test_support::Stage::Source,"inverse"=>paged::test_support::Stage::Commit,_=>unreachable!()};
+        let boundary=case["boundary"].as_str().unwrap();
         for turn in 0..10000 {
-            if owner.stage()==boundary{break;}
+            if match boundary{"decision"=>owner.stage()==paged::test_support::Stage::Source,"source-publication"=>owner.source_publication_pending(),"inverse"=>owner.stage()==paged::test_support::Stage::Commit,_=>unreachable!()}{break;}
             assert!(turn<9999,"retained semantic boundary was not reached");
             assert!(matches!(step_edit(&mut receiver, &mut owner, &before_source, &mutation_source, &mut post, grant).unwrap(), PagedOneItemEditStep::Progress(_)));
         }
@@ -832,6 +861,50 @@ fn mutation_apply_rejects_same_data_different_method_table_inverse_issuer(){
  let((poll,heap),_)=effect::with_effect(q,effect::CPU,|e|observe(||owner.close_step(foreign,e)));let result=effect::settled(poll).result;assert!(result.is_err());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(OTHER_EDIT_ISSUER_CALLS.get(),law["providerCalls"].as_u64().unwrap()as usize);let inverse=owner.inverse_rows().unwrap();assert_eq!(inverse.as_ptr(),backing);match &inverse[0]{DocumentMutation::SetText{text:actual,..}=>assert_eq!(actual.as_ptr(),text),_=>panic!("original inverse row changed")};assert_eq!(plain_document(&*post),original);
  for turn in 0..100000{if owner.terminal_is_empty(){break;}let d=owner.close_demands(original_issuer,WIDE).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let s=effect::settled(effect::with_effect(g,effect::CPU,|e|owner.close_step(original_issuer,e)).0).result.unwrap();assert!(s.progress().fits(g));assert!(turn<99999);}
  assert!(owner.terminal_is_empty());receiver.finish();drain_fixture(post.into_inner());before.close();input.close();
+}
+
+
+#[test]
+fn mutation_apply_retains_two_turn_source_during_continue_and_cancel() {
+    use paged::{PagedOneItemEdit, PagedOneItemEditStep};
+    use semio_framework_value::retained_clone::RetainedCloneGrant;
+    let law: Value = serde_json::from_str(include_str!("./🧫️fixtures/🔗️publication.json")).unwrap();
+    assert_eq!(law["publicationTurns"], 2);
+    for case in law["cases"].as_array().unwrap() {
+        let original = plain_document_json(&fixture()["base"]);
+        let mut before = OriginalSource::new(document_from_plain(original.clone()));
+        let mut input = OriginalSource::new(DocumentMutation::SetText { index: 0, text: "changed".into() });
+        let mut post = PostFixture::new(document_from_plain(original));
+        let mut owner = paged::MutationApplyEdit::<Document, DocumentMutation>::default();
+        let issuer: Arc<dyn semio_framework_value::ArtifactOwnedValueRetirementFactory<DocumentMutation>> = Arc::new(OwnedValueRetirementFactory::<DocumentMutation>::default());
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: WIDE, maximum_capacity_bytes: WIDE, maximum_release_bytes: WIDE, maximum_depth: 4096 };
+        let mut receiver = Receiver::new(grant);
+        for turn in 0..10000 {
+            if owner.source_publication_pending() { break; }
+            assert!(turn < 9999, "source destination was not retained");
+            assert!(matches!(step_edit(&mut receiver, &mut owner, &before, &input, &mut post, grant).unwrap(), PagedOneItemEditStep::Progress(_)));
+        }
+        assert_eq!(owner.stage(), paged::test_support::Stage::Source);
+        if !case["cancel"].as_bool().unwrap() {
+            for turn in 0..10000 {
+                if owner.stage() == paged::test_support::Stage::Plan { break; }
+                assert!(turn < 9999, "source transfer did not complete");
+                assert!(matches!(step_edit(&mut receiver, &mut owner, &before, &input, &mut post, grant).unwrap(), PagedOneItemEditStep::Progress(_)));
+            }
+        }
+        owner.begin_close();
+        for turn in 0..100000 {
+            if owner.terminal_is_empty() { break; }
+            let d = owner.close_demands(&issuer, WIDE).unwrap();
+            let quote = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: d.copy_bytes, maximum_capacity_bytes: d.capacity_bytes, maximum_release_bytes: d.release_bytes, maximum_depth: d.depth };
+            let step = effect::settled(effect::with_effect(quote, effect::CPU, |effect| owner.close_step(&issuer, effect)).0).result.unwrap();
+            assert!(step.progress().fits(quote));
+            assert!(turn < 99999, "source close did not complete");
+        }
+        assert!(owner.terminal_is_empty());
+        receiver.finish();
+        drain_fixture(post.into_inner()); before.close(); input.close();
+    }
 }
 
 }

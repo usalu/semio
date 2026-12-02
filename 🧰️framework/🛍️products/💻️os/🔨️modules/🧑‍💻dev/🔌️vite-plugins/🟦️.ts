@@ -14,6 +14,9 @@ export type DescriptorRouteGuardSpec = {
   readonly directoryNames: ReadonlySet<string>;
 };
 
+/** 🎟️ Reads one named channel from the validated runtime-channel envelope. */
+export function semioRuntimeChannelV1(name:string,environment:Readonly<Record<string,string|undefined>>=process.env){const wire=environment[VITE_RUNTIME_CHANNELS_ENV_V1];return readViteRuntimeChannelsV1(wire?JSON.parse(wire):[]).find(row=>row.name===name);}
+
 export type DescriptorRouteDecision = { readonly kind: "pass" } | { readonly kind: "missing"; readonly moduleDirectory: string };
 
 /** 🛂️ Resolves only canonical declared module descriptor requests, without decoding arbitrary filesystem paths. */

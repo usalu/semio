@@ -79,14 +79,19 @@ where
             return Ok(());
         }
         let Some(mut backbone) = self.backbone.take() else { return Ok(()) };
-        let result = backbone.send(BackboneMessage::Member { owner: owner.to_string(), slot: slot.to_string(), child_id: child_id.to_string(), envelopes }).await;
+        let result = match semio_framework_value::paged::PagedBytes::try_from_slice(&envelopes) {
+            Ok(envelopes) => backbone.send(BackboneMessage::Member {
+                owner: owner.to_string(), slot: slot.to_string(), child_id: child_id.to_string(), envelopes,
+            }).await,
+            Err(error) => Err(VcsError::InverseRefused(error)),
+        };
         self.replace_backbone_retained(store_owners, Some(backbone))?;
         result
     }
 
     /// 📬️ Drains every member-addressed message this store pumped off its transport, as
     /// `(owner, slot, child_id, envelopes)` — the composing app resolves the lane and folds it.
-    pub fn take_member_inbound(&mut self) -> Vec<(String, String, String, Vec<u8>)> {
+    pub fn take_member_inbound(&mut self) -> Vec<(String, String, String, semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>)> {
         self.member_inbox
             .drain(..)
             .filter_map(|message| match message {

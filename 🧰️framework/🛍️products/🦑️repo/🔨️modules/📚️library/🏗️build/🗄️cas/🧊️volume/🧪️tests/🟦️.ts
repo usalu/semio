@@ -5,6 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {casMeasuredPathV1,measureCasPartitionV1} from "../../🌡️partition/🟦️.ts";
+import {nativeImageShardCapBytesV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {CAS_VOLUME_PROTOCOL_V1,casVolumeImageV1,casVolumePlanV1,casVolumeTextV1,ensureCasVolumeV1,observeCasVolumeV1,type CasVolumeFactsV1} from "../🟦️.ts";
 
 const path=join(import.meta.dir,"🧫️fixtures","🔣️.json"),fixture=JSON.parse(readFileSync(path,"utf8")) as {facts:CasVolumeFactsV1[]};
@@ -68,4 +69,22 @@ test("the limit of a store root that has a volume image is the partition of the 
  writeFileSync(casVolumeImageV1(root),"image");
  expect(casMeasuredPathV1(root)).toBe(casVolumeImageV1(root));
  expect(measureCasPartitionV1(root)?.totalBytes).toBe(measureCasPartitionV1(base)?.totalBytes);
+});
+
+test("a volume that is already mounted gets its event log switched off again, and a log that cannot be switched off is reported in both languages instead of hidden",async()=>{
+ const said:string[]=[],ports={run:async()=>{throw Error("nothing may run");},say:(line:string)=>{said.push(line);},signal:quiet.signal},facts:CasVolumeFactsV1={platform:"darwin",image:"file",root:"mounted",reset:false};
+ const calls:string[]=[];
+ expect((await ensureCasVolumeV1("/r/cas",ports,{facts,silence:async root=>{calls.push(root);}})).outcome).toBe("ready");
+ expect(calls).toEqual(["/r/cas"]);expect(said.at(-1)).toContain("without an event log");
+ said.length=0;
+ await ensureCasVolumeV1("/r/cas",ports,{facts,silence:async()=>{throw Error("owned by root");}});
+ expect(said.some(line=>line.includes("owned by root")&&line.includes("could not be switched off")&&line.includes("abschalten"))).toBe(true);
+ expect(said.at(-1)).toContain("without an event log");
+});
+
+test("the store image is the one declared exception to the image cap of disposable cache images, with a bilingual reason",()=>{
+ const cap=nativeImageShardCapBytesV1(CAS_VOLUME_PROTOCOL_V1.platform);
+ expect(cap).toBe(2**35);
+ expect(CAS_VOLUME_PROTOCOL_V1.capacityBytes>cap).toBe(CAS_VOLUME_PROTOCOL_V1.exceedsImageCap);
+ expect(CAS_VOLUME_PROTOCOL_V1.exceedsImageCapReason.en.length).toBeGreaterThan(40);expect(CAS_VOLUME_PROTOCOL_V1.exceedsImageCapReason.de.length).toBeGreaterThan(40);
 });

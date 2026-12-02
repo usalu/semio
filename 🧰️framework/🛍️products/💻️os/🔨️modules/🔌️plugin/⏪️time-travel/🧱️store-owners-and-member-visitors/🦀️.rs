@@ -92,12 +92,22 @@ where
     }
 }
 
+/// 🪆️ The admitted parent queue and exact owner edge for original replay transitions.
+#[doc(hidden)]
+pub struct TimeTravelMemberOutbound<'a> {
+    pub parent: &'a store::os_store::backbone::Backbones,
+    pub path: &'a MemberPath,
+    pub lane: &'a mut Option<store::os_store::backbone::original_outbox::OriginalBackboneMemberLane>,
+}
+
 /// ✍️ One typed history-edit command against a composed member's store (design §12): creates the member's owners on the
 /// first visit, then runs the command on them.
 #[doc(hidden)]
 pub  struct TimeTravelMemberRun<'a,'c> {
     pub owners: &'a mut Option<Box<dyn TimeTravelOwners>>,
-    pub command: TimeTravelStoreCommand,pub receiving:Option<&'a mut semio_framework_job::StepContext<'c>>,
+    pub command: TimeTravelStoreCommand,
+    pub receiving: Option<&'a mut semio_framework_job::StepContext<'c>>,
+    pub outbound: Option<TimeTravelMemberOutbound<'a>>,
 }
 
 impl store::MemberStoreVisitorMut for TimeTravelMemberRun<'_,'_> {
@@ -113,7 +123,13 @@ impl store::MemberStoreVisitorMut for TimeTravelMemberRun<'_,'_> {
         }
         let owners = self.owners.get_or_insert_with(|| Box::new(TimeTravelStoreState::<P, Mu>::new(|op| protocol::SemanticMutation::<P>::label(op))) as Box<dyn TimeTravelOwners>);
         let state = owners.as_any_mut().downcast_mut::<TimeTravelStoreState<P, Mu>>().ok_or_else(|| Fault::new(FaultOrigin::Plugin, FaultCode::new("timeTravel.member-store-kind"), "a composed member's history-edit owners belong to another store kind"))?;
-        state.run(store, self.command,self.receiving)
+        match (self.command, self.outbound, self.receiving) {
+            (TimeTravelStoreCommand::StepCommit, Some(outbound), Some(cx)) => Ok(match state.step_commit_routed(store, cx, Some(outbound)) {
+                Ok(outcome) => TimeTravelStoreOutput::Committed(outcome),
+                Err(failure) => TimeTravelStoreOutput::CommitRefused(failure),
+            }),
+            (command, _, receiving) => state.run(store, command, receiving),
+        }
     }
 }
 

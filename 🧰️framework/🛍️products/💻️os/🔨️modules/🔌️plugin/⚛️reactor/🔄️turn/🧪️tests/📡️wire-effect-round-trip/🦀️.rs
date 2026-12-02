@@ -27,6 +27,7 @@ fn effect_wire_kind(effect: &Effect) -> &'static str {
         Effect::RequestSync => "requestSync",
         Effect::Navigate { .. } => "navigate",
         Effect::LoadDocument { .. } => "loadDocument",
+        Effect::LoadOperationDocument { .. } => "loadOperationDocument",
         Effect::OpenExternalUrl { .. } => "openExternalUrl",
         Effect::SetPanel { .. } => "setPanel",
         Effect::DownloadMediaExport { .. } => "downloadMediaExport",
@@ -84,6 +85,7 @@ fn all_effect_wire_fixtures() -> Vec<Effect> {
         Effect::RequestSync,
         Effect::Navigate { uri: "semio://x".into() },
         Effect::LoadDocument { pack: vec![1], spr: vec![2] },
+        Effect::LoadOperationDocument { pack: vec![3], spr: vec![4], origin: semio_framework::kernel::HostEffectOrigin { receiver: 7, operation: u64::MAX.to_string(), generation: "9007199254740993".into(), sequence: 2, attempt: 1 } },
         Effect::OpenExternalUrl { url: "https://example.test".into() },
         Effect::SetPanel { panel_json: "{}".into() },
         Effect::DownloadMediaExport { filename: "a.bin".into(), mime_type: "application/octet-stream".into(), data: "AA==".into(), encoding: None },
@@ -163,10 +165,18 @@ fn every_effect_kind_survives_wire_effect_round_trip() {
         let bytes = store::pack_rt::encode_wire_value(&effect.to_value());
         let decoded = decode_wire_effect(&bytes).unwrap_or_else(|_| panic!("wire table dropped {kind}"));
         assert_eq!(effect_wire_kind(&decoded), kind, "{kind} decoded as a different arm");
-        if kind == "openPluginInstance" {
+        if kind == "openPluginInstance" || kind == "loadOperationDocument" {
             assert_eq!(&decoded, effect);
         }
     }
     assert_eq!(seen.len(), fixtures.len(), "wire-table completeness fixtures must be unique");
-    assert_eq!(fixtures.len(), 46, "every Effect kind must have a leftover wire-table fixture");
+    assert_eq!(fixtures.len(), 47, "every Effect kind must have a leftover wire-table fixture");
+}
+
+#[test]
+fn typed_load_origin_matches_language_neutral_json() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let effect = all_effect_wire_fixtures().into_iter().find(|effect| matches!(effect, Effect::LoadOperationDocument { .. })).unwrap();
+    assert_eq!(serde_json::to_value(&effect).unwrap(), expected);
+    assert_eq!(serde_json::from_value::<Effect>(expected).unwrap(), effect);
 }

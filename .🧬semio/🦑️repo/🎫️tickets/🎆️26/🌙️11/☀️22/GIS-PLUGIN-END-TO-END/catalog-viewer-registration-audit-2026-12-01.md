@@ -1,0 +1,7 @@
+# GIS Viewer Catalog Registration Audit (2026-12-01)
+
+The 2026-11-29 catalog viewer fix is stale. The live GIS composition registers both viewer apps with `.registered::<semio_hub_gis_gismap_viewer_registration::GisMapViewerCreate>(...)` and `.registered::<semio_hub_gis_gisterrain_viewer_registration::GisTerrainViewerCreate>(...)`, followed by their `.viewer_mutation_roster::<semio_s_artifact_gis_...>` calls in `🌎️hub/🧩️compositions/🌍️gis/🦀️.rs`.
+
+The generator `derivedViewerPathV1` in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🔎️discovery/🟦️.ts` only recognizes the former `.viewer::<semio_s_artifact_<plugin>_<artifact>...>` spelling. Neither GIS registration now matches that expression, so regeneration alone cannot add the viewer paths. The current generated `✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🦀️catalog.json` playground entries for gis2d and gis3d have no `viewerPath`. This prevents catalog publication of the viewer routes even though both viewer apps are included in the closed runtime fleet.
+
+Update discovery to follow current viewer registration declarations with a test that exercises the actual composition, then regenerate the catalog and verify both emitted viewer paths. Inspect the other compositions for the same registration change; do not rely solely on mutation-roster presence to infer a registered app. This was a static audit; no runtime validation was performed.

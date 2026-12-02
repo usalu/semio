@@ -37,13 +37,13 @@ describe("🏷️ tag titles", () => {
     expect(screen.queryByText("hi-vis")).toBeNull();
   });
 
-  it("shows the same titles beside the title of the page", () => {
+  it("shows each localized tag once on the asset page", () => {
     const url = window.location.href;
     const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     window.history.replaceState(null, "", `#/humans/${walker.id}?t=0`);
     try {
       render(wrap(<AssetPage row={row as never} view={{ opened: true, revealed: false }} />, "de"));
-      for (const title of ["Warnkleidung", "öffentlicher Raum", "Pendler"]) expect(screen.getAllByText(title).length, title).toBeGreaterThan(0);
+      for (const title of ["Warnkleidung", "öffentlicher Raum", "Pendler"]) expect(screen.getAllByText(title), title).toHaveLength(1);
       expect(screen.queryAllByText("public space")).toHaveLength(0);
       expect(screen.queryAllByText("hi-vis")).toHaveLength(0);
     } finally {

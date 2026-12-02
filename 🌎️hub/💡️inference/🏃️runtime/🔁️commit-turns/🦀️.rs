@@ -2,12 +2,28 @@
 
 use std::sync::Arc;
 use semio_hub_inference_binding::ComposedMapCommitBindingV1;
-use crate::{GisMapAbandonedTurnV1, GisMapCommitTurnV1, RetainedGisMapApprovalCommitterV1, RetainedGisMapDocumentStateV1};
+use crate::{GisMapAbandonedTurnV1, GisMapCommitTurnV1, GisMapDurableRequestV1, GisMapJournalOwnerV1, RetainedGisMapApprovalCommitterV1, RetainedGisMapDocumentStateV1};
 use semio_hub_inference_runtime_contract::{GisMapApprovalCommitErrorV1, GisMapApprovalRequestTokenV1, GisMapCommitConflictArmV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentWriteLeaseV1, GisMapParentSnapshotV1, gis_map_commit_conflict, gis_map_storage_refusal, record_abandoned_assembly_turn, record_prepare_conflict, recorded_abandoned_assembly_turn};
 use semio_hub_inference_ledger::InferenceReaderV1;
 
+fn source_close_turn(step: Result<bool, GisMapApprovalCommitErrorV1>) -> Option<GisMapCommitTurnV1> {
+    match step {
+        Ok(true) => None,
+        Ok(false) => Some(GisMapCommitTurnV1::Continue),
+        Err(error) => Some(GisMapCommitTurnV1::Rejected(error)),
+    }
+}
+
+fn abandoned_source_close_turn(step: Result<bool, GisMapApprovalCommitErrorV1>) -> Option<GisMapAbandonedTurnV1> {
+    match step {
+        Ok(true) => None,
+        Ok(false) => Some(GisMapAbandonedTurnV1::Continue),
+        Err(_) => Some(GisMapAbandonedTurnV1::Retry),
+    }
+}
+
 impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
-    pub(super) async fn drive_turn(&self, key: &str, candidate: &GisMapCommitIdentityV1, snapshot: &GisMapParentSnapshotV1<B>) -> GisMapCommitTurnV1 {
+    pub(super) async fn drive_turn(&self, key: &str, candidate: &GisMapCommitIdentityV1, request: &Arc<GisMapApprovalRequestTokenV1>, snapshot: &GisMapParentSnapshotV1<B>) -> GisMapCommitTurnV1 {
         use directory::os_store::durable_group::{DurableOwnedThreeStoreCommitAdvanceV1, DurableOwnedThreeStoreMapAssemblyAdvanceV1};
         let mut documents = self.documents.lock().await;
         let Some(state) = documents.remove(key) else { return GisMapCommitTurnV1::Rejected(GisMapApprovalCommitErrorV1::Unavailable) };
@@ -25,32 +41,56 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 GisMapCommitTurnV1::Verify { generation, receipt }
             }
             RetainedGisMapDocumentStateV1::Ready { owners, pending, document_write } => {
-                if !Self::stores_match(&owners, snapshot) || pending.as_ref().is_some_and(|identity| !Self::identity_matches(identity, candidate)) {
+                let source_preflight = pending.as_ref().is_some_and(GisMapDurableRequestV1::retains_source);
+                let stores_match = Self::stores_match(&owners, snapshot) || (source_preflight && Self::stores_consistent(&owners));
+                if !stores_match || pending.as_ref().is_some_and(|identity| !Self::identity_matches(identity, candidate)) {
                     documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending, document_write });
                     return GisMapCommitTurnV1::Rejected(GisMapApprovalCommitErrorV1::Conflict);
                 }
+                if source_preflight {
+                    if !document_write.as_ref().is_some_and(|lease| Self::request_matches(lease, request)) {
+                        documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending, document_write });
+                        return GisMapCommitTurnV1::Rejected(GisMapApprovalCommitErrorV1::Conflict);
+                    }
+                    let (state, result) = self.advance_preflight(owners, pending.expect("verified preflight retains its Source"), document_write.expect("verified preflight retains its writer"), snapshot);
+                    documents.insert(key.to_owned(), state);
+                    return result.map_or_else(GisMapCommitTurnV1::Rejected, |()| GisMapCommitTurnV1::Continue);
+                }
                 let handle = owners.handle.clone();
                 let generation = owners.generation;
-                documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: Some(candidate.clone()), document_write });
+                documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: pending.or_else(|| Some(GisMapDurableRequestV1::new(candidate.clone()))), document_write });
                 GisMapCommitTurnV1::Preflight { handle, generation }
             }
-            RetainedGisMapDocumentStateV1::Assembly { mut owner, handle, scope, generation, identity, document_write, fence } => {
+            RetainedGisMapDocumentStateV1::Assembly { mut owner, handle, scope, generation, mut identity, document_write, fence } => {
                 if !Self::identity_matches(&identity, candidate) {
                     documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Assembly { owner, handle, scope, generation, identity, document_write, fence });
                     return GisMapCommitTurnV1::Rejected(GisMapApprovalCommitErrorV1::Conflict);
                 }
-                let result = owner.advance(directory::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_bytes: directory::os_store::durable_group::DURABLE_OWNED_GROUP_EVENT_MAX_BYTES });
+                let result = if owner.terminal.is_some() { Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Terminal) } else if owner.mounting { Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Mounted) } else {
+                    owner.advance_source(&mut identity, false)
+                };
                 match result {
                     Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Mounted) => {
-                        let host = owner.take_mounted_host().expect("mounted assembly returns its exact host");
+                        let host = match owner.take_mounted_step(&mut identity, false) {
+                            Ok(Some(host)) => host,
+                            step => {
+                                documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Assembly { owner, handle, scope, generation, identity, document_write, fence });
+                                return step.map_or_else(GisMapCommitTurnV1::Rejected, |_| GisMapCommitTurnV1::Continue);
+                            }
+                        };
                         drop(owner);
-                        documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner: host, handle, scope, generation, identity, receipt: None, document_write, fence });
+                        documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner: GisMapJournalOwnerV1::new(host), handle, scope, generation, identity, receipt: None, document_write, fence });
                         GisMapCommitTurnV1::Continue
                     }
                     Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Terminal) => {
-                        let terminal = owner.take_terminal_owners().expect("terminal assembly returns every owner");
+                        let terminal = match owner.take_terminal_step(&mut identity, &handle, Some(key)) {
+                            Ok(Some(terminal)) => terminal,
+                            step => {
+                                documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Assembly { owner, handle, scope, generation, identity, document_write, fence });
+                                return step.map_or_else(GisMapCommitTurnV1::Rejected, |_| GisMapCommitTurnV1::Continue);
+                            }
+                        };
                         drop(owner);
-                        eprintln!("[WARN] inference runtime: fixed-three assembly refused before the journal for {key} — {:?}", terminal.failure);
                         let owners = Self::restored_stores(terminal.parent, terminal.drawing, terminal.value, handle, scope, generation, identity.document_write.clone(), fence);
                         documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: None, document_write: None });
                         GisMapCommitTurnV1::Rejected(GisMapApprovalCommitErrorV1::Rejected)
@@ -70,31 +110,35 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                     documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
                     return GisMapCommitTurnV1::Rejected(GisMapApprovalCommitErrorV1::Conflict);
                 }
-                match owner.advance(directory::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_bytes: directory::os_store::durable_group::DURABLE_OWNED_GROUP_EVENT_MAX_BYTES }) {
-                    Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck(exact_receipt)) => {
-                        if receipt.as_ref().is_some_and(|stored| stored != &exact_receipt) {
+                let result = if owner.terminal.is_some() { Ok(DurableOwnedThreeStoreCommitAdvanceV1::Complete) } else if identity.ack_phase.is_some() { Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck) } else {
+                    owner.advance_source(&mut identity, receipt.is_some())
+                };
+                match result {
+                    Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck) => {
+                        let step = identity.acknowledge_journal::<B>(&mut owner.host, &mut receipt);
+                        if let Some(turn) = source_close_turn(step) {
                             documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
-                            return GisMapCommitTurnV1::Rejected(gis_map_storage_refusal(&"turn refused"));
-                        }
-                        receipt = Some(exact_receipt);
-                        identity.ingress = None;
-                        if !owner.acknowledge() {
-                            documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
-                            return GisMapCommitTurnV1::Rejected(gis_map_storage_refusal(&"turn refused"));
+                            return turn;
                         }
                         documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
                         GisMapCommitTurnV1::Committed
                     }
                     Ok(DurableOwnedThreeStoreCommitAdvanceV1::Complete) => {
-                        let Some(receipt) = receipt else {
+                        if receipt.is_none() {
                             documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt: None, document_write, fence });
                             return GisMapCommitTurnV1::Rejected(gis_map_storage_refusal(&"turn refused"));
+                        }
+                        let terminal = match owner.take_terminal_step(&mut identity, &handle) {
+                            Ok(Some(terminal)) => terminal,
+                            step => {
+                                documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
+                                return step.map_or_else(GisMapCommitTurnV1::Rejected, |_| GisMapCommitTurnV1::Continue);
+                            }
                         };
-                        let terminal = owner.take_terminal_owners().expect("acknowledged journal host returns exact Stores and sink");
+                        let receipt = receipt.expect("acknowledged journal retains its receipt");
                         drop(owner);
-                        drop(terminal.sink);
                         let owners = Self::restored_stores(terminal.parent, terminal.drawing, terminal.value, handle, scope, generation, identity.document_write.clone(), fence);
-                        documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Verification { owners, identity, receipt: receipt.clone(), document_write });
+                        documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Verification { owners, identity: identity.identity, receipt: receipt.clone(), document_write });
                         GisMapCommitTurnV1::Verify { generation, receipt }
                     }
                     Ok(_) => {
@@ -135,7 +179,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 } else if (Self::stores_match(&owners, snapshot) || (Self::publication_result_base(&identity, &candidate.base_frontier, &candidate.base_digest, &candidate.descriptor_digest) && Self::stores_consistent(&owners))) && document_write.is_some() {
                     let handle = owners.handle.clone();
                     let generation = owners.generation;
-                    documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: Some(candidate.clone()), document_write });
+                    documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: Some(GisMapDurableRequestV1::new(candidate.clone())), document_write });
                     GisMapCommitTurnV1::Preflight { handle, generation }
                 } else {
                     record_prepare_conflict(&format!(
@@ -203,11 +247,17 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                     GisMapAbandonedTurnV1::Complete
                 }
             }
-            RetainedGisMapDocumentStateV1::Ready { owners, pending, document_write } => {
+            RetainedGisMapDocumentStateV1::Ready { owners, mut pending, document_write } => {
                 let lease_matches = document_write.as_ref().is_some_and(|lease| Self::request_matches(lease, request));
                 let pending_matches = pending.as_ref().is_none_or(|identity| Self::identity_matches(identity, candidate));
                 let matches = lease_matches && pending_matches;
                 if matches {
+                    if let Some(request) = pending.as_mut() {
+                        if let Some(turn) = abandoned_source_close_turn(request.close_source(true)) {
+                            documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending, document_write });
+                            return turn;
+                        }
+                    }
                     documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: None, document_write: None });
                     drop(document_write);
                     GisMapAbandonedTurnV1::Aborted
@@ -217,24 +267,38 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                     GisMapAbandonedTurnV1::Complete
                 }
             }
-            RetainedGisMapDocumentStateV1::Assembly { mut owner, handle, scope, generation, identity, document_write, fence } => {
+            RetainedGisMapDocumentStateV1::Assembly { mut owner, handle, scope, generation, mut identity, document_write, fence } => {
                 if !Self::request_matches(&document_write, request) || !Self::identity_matches(&identity, candidate) {
                     record_abandoned_assembly_turn(&format!("Complete on Assembly/request={} identity={}", Self::request_matches(&document_write, request), Self::identity_matches(&identity, candidate)));
                     documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Assembly { owner, handle, scope, generation, identity, document_write, fence });
                     return GisMapAbandonedTurnV1::Complete;
                 }
-                owner.cancel();
-                match owner.advance(directory::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_bytes: directory::os_store::durable_group::DURABLE_OWNED_GROUP_EVENT_MAX_BYTES }) {
+                let result = if owner.terminal.is_some() { Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Terminal) } else if owner.mounting { Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Mounted) } else {
+                    owner.cancel();
+                    owner.advance_source(&mut identity, true)
+                };
+                match result {
                     Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Mounted) => {
-                        let host = owner.take_mounted_host().expect("mounted abandoned assembly returns its exact host");
+                        let host = match owner.take_mounted_step(&mut identity, true) {
+                            Ok(Some(host)) => host,
+                            step => {
+                                documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Assembly { owner, handle, scope, generation, identity, document_write, fence });
+                                return step.map_or(GisMapAbandonedTurnV1::Retry, |_| GisMapAbandonedTurnV1::Continue);
+                            }
+                        };
                         drop(owner);
-                        documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner: host, handle, scope, generation, identity, receipt: None, document_write, fence });
+                        documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner: GisMapJournalOwnerV1::new(host), handle, scope, generation, identity, receipt: None, document_write, fence });
                         GisMapAbandonedTurnV1::Continue
                     }
                     Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Terminal) => {
-                        let terminal = owner.take_terminal_owners().expect("abandoned assembly returns every owner");
+                        let terminal = match owner.take_terminal_step(&mut identity, &handle, None) {
+                            Ok(Some(terminal)) => terminal,
+                            step => {
+                                documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Assembly { owner, handle, scope, generation, identity, document_write, fence });
+                                return step.map_or(GisMapAbandonedTurnV1::Retry, |_| GisMapAbandonedTurnV1::Continue);
+                            }
+                        };
                         drop(owner);
-                        drop(terminal.sink);
                         let owners = Self::restored_stores(terminal.parent, terminal.drawing, terminal.value, handle, scope, generation, identity.document_write.clone(), fence);
                         documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: None, document_write: None });
                         drop(document_write);
@@ -263,32 +327,35 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                     documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
                     return GisMapAbandonedTurnV1::Complete;
                 }
-                if receipt.is_none() {
+                if receipt.is_none() && identity.ack_phase.is_none() && owner.terminal.is_none() {
                     owner.cancel();
                 }
-                match owner.advance(directory::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_bytes: directory::os_store::durable_group::DURABLE_OWNED_GROUP_EVENT_MAX_BYTES }) {
-                    Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck(exact_receipt)) => {
-                        if receipt.as_ref().is_some_and(|stored| stored != &exact_receipt) {
+                let result = if owner.terminal.is_some() { Ok(DurableOwnedThreeStoreCommitAdvanceV1::Complete) } else if identity.ack_phase.is_some() { Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck) } else {
+                    owner.advance_source(&mut identity, true)
+                };
+                match result {
+                    Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck) => {
+                        let step = identity.acknowledge_journal::<B>(&mut owner.host, &mut receipt);
+                        if let Some(turn) = abandoned_source_close_turn(step) {
                             documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
-                            return GisMapAbandonedTurnV1::Retry;
-                        }
-                        receipt = Some(exact_receipt);
-                        identity.ingress = None;
-                        if !owner.acknowledge() {
-                            documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
-                            return GisMapAbandonedTurnV1::Retry;
+                            return turn;
                         }
                         documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
                         GisMapAbandonedTurnV1::Committed
                     }
                     Ok(DurableOwnedThreeStoreCommitAdvanceV1::Complete) => {
-                        let terminal = owner.take_terminal_owners().expect("abandoned journal returns every owner");
+                        let terminal = match owner.take_terminal_step(&mut identity, &handle) {
+                            Ok(Some(terminal)) => terminal,
+                            step => {
+                                documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Journal { owner, handle, scope, generation, identity, receipt, document_write, fence });
+                                return step.map_or(GisMapAbandonedTurnV1::Retry, |_| GisMapAbandonedTurnV1::Continue);
+                            }
+                        };
                         drop(owner);
-                        drop(terminal.sink);
                         let owners = Self::restored_stores(terminal.parent, terminal.drawing, terminal.value, handle, scope, generation, identity.document_write.clone(), fence);
                         if let Some(receipt) = receipt {
-                            let verify_identity = identity.clone();
-                            documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Verification { owners, identity, receipt: receipt.clone(), document_write });
+                            let verify_identity = identity.identity.clone();
+                            documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Verification { owners, identity: identity.identity, receipt: receipt.clone(), document_write });
                             GisMapAbandonedTurnV1::Verify { identity: verify_identity, generation, receipt }
                         } else {
                             documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: None, document_write: None });

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "description": "Law of the store gate: every source file below `🧰️framework` that builds a path below `\"v1\"` (the layout of the shared fleet store) and calls a synchronous file system function imports `storeGateV1`, unless it is listed here with the reason why its synchronous calls never reach the store.",
+  "needle": "\"v1\"",
+  "synchronous": "\\b(readFileSync|writeFileSync|readdirSync|statSync|lstatSync|existsSync|mkdirSync|renameSync|rmSync|openSync|appendFileSync|copyFileSync|unlinkSync|opendirSync)\\b",
+  "gate": "store-gate",
+  "exempt": [
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts",
+      "reason": "reads `.cache/f/machine.json` and the local copy of the cache facts of the worktree, never the store"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts",
+      "reason": "reads the keys and the machine record below the machine state of the worktree, never the store"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🟦️.ts",
+      "reason": "touches files of the worktree only; the store is asked through `readyForegroundBusyOfStoreV1`, which is gated"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🛰️service/🔑️session/🟨️.mjs",
+      "reason": "parses an address that starts with `v1`, it opens nothing"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧒️child/🟨️.mjs",
+      "reason": "appends to the staging files of the local machine"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🟨️.mjs",
+      "reason": "scans the store with the promise api of the file system, which never blocks the main thread"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🌡️partition/🟦️.ts",
+      "reason": "the host content store below the cache home of the user, not the fleet store"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📒️ledger/🟦️.ts",
+      "reason": "the host content store below the cache home of the user, not the fleet store"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts",
+      "reason": "the host content store below the cache home of the user, not the fleet store"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts",
+      "reason": "the host content store below the cache home of the user, not the fleet store"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts",
+      "reason": "the rehearsal builds throw-away stores of its own below its work folder"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts",
+      "reason": "sealed code and state of the worktree; the store is the business of the replica daemon, which probes it with its own probe thread"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs",
+      "reason": "sealed code and state of the worktree before the daemon starts"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts",
+      "reason": "records of the sidecars below the worktree"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts",
+      "reason": "reads the files named on the command line"
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts",
+      "reason": "reads the machine record of the worktree; the store is listed with the promise api"
+    }
+  ]
+}

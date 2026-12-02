@@ -152,8 +152,9 @@ export function registerFramedCameraPutsCornerTests(): void {
     expect(worldVortexHitProxy().visible).toBe(true);
   });
   it("clears instance mesh raycasts when pick is blocked so sibling vortex markers stay hittable", () => {
-    expect(worldInstanceMeshRaycast(true)).toBeUndefined();
-    expect(worldInstanceMeshRaycast(false)).toEqual(expect.any(Function));
+    const nativeRaycast = () => {};
+    expect(worldInstanceMeshRaycast(true, nativeRaycast)).toBe(nativeRaycast);
+    expect(worldInstanceMeshRaycast(false, nativeRaycast)()).toBeNull();
     const mesh = { isMesh: true, raycast: "keep" as unknown };
     const root = { traverse: (fn: (object: typeof mesh) => void) => fn(mesh) };
     applyWorldInstanceMeshRaycast(root, false, "keep");

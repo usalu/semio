@@ -1,0 +1,5 @@
+# CAD Model Test-File Fleet Stall
+
+Read-only observation at 15:20 CET. Local admitted chain PID 71357 → 71371 → 73629 → 73799 remained alive after about 31 minutes. The log last changed at 15:10:37, with remote g1-m14 source unit 130/736 complete and 131 configuration starting. Remote test-file had been admitted for 1536 MiB; no compiler result or test verdict is present. `repo fleet status` reported timeouts for fleet and worker readers, and a targeted g1-m14 worker query refused the origin because only m01/m02 were known in that incomplete read. A prior fleet finding reported m14 swap high but cannot prove current liveness. The wrapper's presence does not distinguish slow bounded source admission, a remote stall, or a broken stream.
+
+The local source snapshot digest is `71f4867fa220` while the remote reports `0df5805ade48`; source identity across dispatch requires verification before crediting a result to the local snapshot. If cancellation is selected, cancel only the owning admitted process group and confirm its exit before scheduling a focused native fallback under a fresh capacity grant; no cancellation or test was initiated by this audit.

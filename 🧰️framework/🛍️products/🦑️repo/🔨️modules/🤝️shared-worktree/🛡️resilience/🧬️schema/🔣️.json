@@ -130,6 +130,15 @@
        "maxLength": 2048
       }
      ]
+    },
+    "skipped": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
     }
    }
   },

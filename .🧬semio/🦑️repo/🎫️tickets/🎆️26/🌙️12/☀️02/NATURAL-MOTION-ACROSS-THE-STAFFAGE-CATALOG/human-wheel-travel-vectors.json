@@ -1,0 +1,22 @@
+{
+  "wheelchair-user": {
+    "clip": "push-cycle",
+    "radiusM": 0.305,
+    "driveTurns": 2,
+    "durationS": 3
+  },
+  "cyclist": {
+    "clip": "pedal-cycle",
+    "radiusM": 0.34,
+    "driveTurns": 8,
+    "durationS": 4
+  },
+  "child-on-kick-scooter": {
+    "clip": "glide-and-brake",
+    "radiusM": 0.0725,
+    "approachTurns": 5,
+    "approachDurationS": 2.2,
+    "brakeS": 2.2,
+    "stopS": 4
+  }
+}

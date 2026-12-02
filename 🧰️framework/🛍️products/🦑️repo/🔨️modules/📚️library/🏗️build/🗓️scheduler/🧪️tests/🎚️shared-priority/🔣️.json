@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "classes": ["top", "interactive", "agent", "batch", "background", "lent"],
+ "orders": [
+  {"id": "classes-only", "waiters": [
+    {"id": "w-batch", "priority": "batch", "arrival": 1},
+    {"id": "w-interactive", "priority": "interactive", "arrival": 2},
+    {"id": "w-top", "priority": "top", "arrival": 3},
+    {"id": "w-lent", "priority": "lent", "arrival": 0}]},
+  {"id": "grow-after-new", "waiters": [
+    {"id": "g-top", "priority": "top", "arrival": 5, "grow": true},
+    {"id": "n-batch", "priority": "batch", "arrival": 9},
+    {"id": "g-interactive", "priority": "interactive", "arrival": 1, "grow": true}]},
+  {"id": "arrival-within-class", "waiters": [
+    {"id": "b2", "priority": "batch", "arrival": 20},
+    {"id": "b1", "priority": "batch", "arrival": 10},
+    {"id": "t2", "priority": "top", "arrival": 30},
+    {"id": "t1", "priority": "top", "arrival": 25}]}
+ ],
+ "world": {"totalMegabytes": 65536, "nowMs": 1000000, "holderMegabytes": 40000, "topMegabytes": 20000, "smallMegabytes": 1024}
+}

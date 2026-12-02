@@ -126,23 +126,28 @@ pub fn viewer_registration<V: semio_plugin_decl_surface::ArtifactViewer>(mut def
     AppRegistration { definition: def, examples: Vec::new(), document_schema: V::DOCUMENT_SCHEMA, codec: semio_plugin_decl_surface::artifact_codec_table::<semio_plugin_decl_surface::ViewerApp<V>>(), app_schema: app_schema::<V>, writable: false }
 }
 
-/// 🏭️ A closed app type that builds its own instances: the app crate implements it with [`editor_instance`] or [`viewer_instance`], so the instance runtime of that app is compiled in the app crate.
-pub trait AppCreate: Sized {
-    fn create(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<Self, semio_framework::Fault>;
+/// 🏭️ A marker that builds the instances of one closed app type `App`: its crate implements it with [`editor_instance`] or [`viewer_instance`], so the instance runtime of that app is compiled there, apart from the plugin crate and the app's dispatch crate.
+pub trait AppCreate {
+    type App;
+    fn create(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<Self::App, semio_framework::Fault>;
 }
 
 /// ✏️ Builds the instance of the typed editor `E` as the closed app `A`.
 ///
 /// 🚫️async: E4 fn-pointer slot — see `document_app`'s `factory` doc.
 pub fn editor_instance<E: semio_plugin_decl_surface::ArtifactEditor, A: PluginApp + From<semio_plugin_instance_app::VcsArtifactApp<semio_plugin_decl_surface::EditorApp<E>, E::Members>>>(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<A, semio_framework::Fault> {
-    ::semio_framework_async::poll::resolve_ready(semio_plugin_instance_app::VcsArtifactApp::<semio_plugin_decl_surface::EditorApp<E>, E::Members>::with_registry(semio_plugin_decl_surface::EditorApp::<E>::default(), semio_plugin_window_kits::AppActionRegistry::from_definition(def), actor, mounted_policy, identity)).map(A::from)
+    let mut instance = ::semio_framework_async::poll::resolve_ready(semio_plugin_instance_app::VcsArtifactApp::<semio_plugin_decl_surface::EditorApp<E>, E::Members>::with_registry(semio_plugin_decl_surface::EditorApp::<E>::default(), semio_plugin_window_kits::AppActionRegistry::from_definition(def), actor, mounted_policy, identity))?;
+    instance.ingest.local_member_genesis = E::local_member_genesis();
+    Ok(A::from(instance))
 }
 
 /// 👁️ Builds the instance of the typed viewer `V` as the closed app `A`.
 ///
 /// 🚫️async: E4 fn-pointer slot — see `document_app`'s `factory` doc.
 pub fn viewer_instance<V: semio_plugin_decl_surface::ArtifactViewer, A: PluginApp + From<semio_plugin_instance_app::VcsArtifactApp<semio_plugin_decl_surface::ViewerApp<V>, V::Members>>>(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<A, semio_framework::Fault> {
-    ::semio_framework_async::poll::resolve_ready(semio_plugin_instance_app::VcsArtifactApp::<semio_plugin_decl_surface::ViewerApp<V>, V::Members>::with_registry(semio_plugin_decl_surface::ViewerApp::<V>::default(), semio_plugin_window_kits::AppActionRegistry::from_definition(def), actor, mounted_policy, identity)).map(A::from)
+    let mut instance = ::semio_framework_async::poll::resolve_ready(semio_plugin_instance_app::VcsArtifactApp::<semio_plugin_decl_surface::ViewerApp<V>, V::Members>::with_registry(semio_plugin_decl_surface::ViewerApp::<V>::default(), semio_plugin_window_kits::AppActionRegistry::from_definition(def), actor, mounted_policy, identity))?;
+    instance.ingest.local_member_genesis = V::local_member_genesis();
+    Ok(A::from(instance))
 }
 
 impl<PA: PluginApp> PluginBuilder<NeedsLabel, PA> {
@@ -537,12 +542,18 @@ impl<PA: PluginApp> PluginBuilder<Ready, PA> {
         self.push_app(editor_registration::<E>(def), editor_instance::<E, PA>)
     }
 
-    /// 🧳️ Registers one typed app from its plugin-independent [`AppRegistration`] and the closed app type `A` that builds its instances ([`AppCreate`]). Only this call names the plugin's app enum, so the crate that owns the app compiles the registration and the instance runtime once and the plugin crate stays free of both.
-    pub fn registered<A: AppCreate + Into<PA>>(self, registration: AppRegistration) -> Self {
-        fn create<A: AppCreate + Into<PA>, PA>(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<PA, semio_framework::Fault> {
-            A::create(def, actor, mounted_policy, identity).map(Into::into)
+    /// 🧳️ Registers one typed app from its plugin-independent [`AppRegistration`] and the marker `M` that builds its instances ([`AppCreate`]). Only this call names the plugin's app enum, so the crate that owns the app compiles the registration and the instance runtime once and the plugin crate stays free of both.
+    pub fn registered<M: AppCreate>(self, registration: AppRegistration) -> Self
+    where
+        M::App: Into<PA>,
+    {
+        fn create<M: AppCreate, PA>(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<PA, semio_framework::Fault>
+        where
+            M::App: Into<PA>,
+        {
+            M::create(def, actor, mounted_policy, identity).map(Into::into)
         }
-        self.push_app(registration, create::<A, PA>)
+        self.push_app(registration, create::<M, PA>)
     }
 
     /// 🚫️async: E4 fn-pointer slot — `create` is a bare, non-capturing fn pointer (see `document_app`'s `factory` doc).

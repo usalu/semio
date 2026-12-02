@@ -1,0 +1,19 @@
+{
+  "path": "curves[id=curve-kvs].points[0].y",
+  "unsupportedPath": "curves[id=curve-kvs].pointsLegacy",
+  "index": 0,
+  "value": 1.25,
+  "before": [
+    { "x": 0, "y": 0 },
+    { "x": 100, "y": 4.5 }
+  ],
+  "mutation": {
+    "ChangeCurvePoints": {
+      "id": "curve-kvs",
+      "newPoints": [
+        { "x": 0, "y": 1.25 },
+        { "x": 100, "y": 4.5 }
+      ]
+    }
+  }
+}

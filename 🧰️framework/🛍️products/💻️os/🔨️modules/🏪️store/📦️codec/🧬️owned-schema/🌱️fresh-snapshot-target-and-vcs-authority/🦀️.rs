@@ -146,6 +146,7 @@ impl<P: Send + Sync + 'static, Mutation: Send + Sync + 'static> ArtifactEnvelope
                         self.genesis_pack = Some(ArtifactGenesisPackCapture::new(token, cx)?);
                     }
                     if !self.genesis_pack.as_mut().expect("genesis capture remains retained").step(source, cx)? {
+                        cx.note_silent_gate("envelope:genesis-capture-pending", None);
                         return Ok(Pending);
                     }
                 }
@@ -155,6 +156,7 @@ impl<P: Send + Sync + 'static, Mutation: Send + Sync + 'static> ArtifactEnvelope
                 } else {
                     snapshot.accept_token(token, terminal, source, cx)?
                 };
+                if matches!(step, Pending) { cx.note_silent_gate(if *publishing { "envelope:snapshot-publish-pending" } else { "envelope:snapshot-token-pending" }, None); }
                 match step {
                     FieldComplete | TokenComplete if *publishing => (TokenComplete, true),
                     FieldComplete => {
@@ -173,6 +175,7 @@ impl<P: Send + Sync + 'static, Mutation: Send + Sync + 'static> ArtifactEnvelope
                     ArtifactEnvelopeFreshVcsActive::Alternatives(authority) => authority.accept_into(&mut self.alternatives, token, terminal, source, cx),
                     ArtifactEnvelopeFreshVcsActive::Snapshot { .. } => unreachable!("snapshot handled before history"),
                 }?;
+                if matches!(step, Pending) { cx.note_silent_gate("envelope:history-field-pending", None); }
                 (step, history.terminal_is_empty())
             }
         };

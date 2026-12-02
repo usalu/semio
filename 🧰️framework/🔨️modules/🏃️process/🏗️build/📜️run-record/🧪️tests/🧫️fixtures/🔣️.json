@@ -1,0 +1,337 @@
+{
+ "version": 1,
+ "ids": [
+  {
+   "atMs": 0,
+   "pid": 1,
+   "random": "aaaaaa",
+   "id": "19700101T000000000Z-1-aaaaaa"
+  },
+  {
+   "atMs": 1796000000123,
+   "pid": 4242,
+   "random": "k3j9x1",
+   "id": "20261130T005320123Z-4242-k3j9x1"
+  },
+  {
+   "atMs": 1000,
+   "pid": 4294967295,
+   "random": "zz09ab",
+   "id": "19700101T000001000Z-4294967295-zz09ab"
+  }
+ ],
+ "selections": [
+  {
+   "name": "the newest run stays whatever its age, the older clean one beyond the limit goes",
+   "nowMs": 10000,
+   "bound": {
+    "maximumAgeMilliseconds": 1000,
+    "failedMaximumAgeMilliseconds": 5000,
+    "keepNewest": 1,
+    "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"
+   },
+   "alive": [],
+   "entries": [
+    {
+     "name": "20261130T000000001Z-101-abcde1",
+     "newestMs": 1000,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    },
+    {
+     "name": "20261130T000000002Z-102-abcde2",
+     "newestMs": 2000,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    }
+   ],
+   "removed": [
+    "20261130T000000001Z-101-abcde1"
+   ]
+  },
+  {
+   "name": "a clean run inside its limit stays",
+   "nowMs": 10000,
+   "bound": {
+    "maximumAgeMilliseconds": 1000,
+    "failedMaximumAgeMilliseconds": 5000,
+    "keepNewest": 0,
+    "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"
+   },
+   "alive": [],
+   "entries": [
+    {
+     "name": "20261130T000000001Z-101-abcde1",
+     "newestMs": 9500,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    }
+   ],
+   "removed": []
+  },
+  {
+   "name": "a failed run keeps the longer limit, a clean one of the same age goes",
+   "nowMs": 10000,
+   "bound": {
+    "maximumAgeMilliseconds": 1000,
+    "failedMaximumAgeMilliseconds": 5000,
+    "keepNewest": 0,
+    "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"
+   },
+   "alive": [],
+   "entries": [
+    {
+     "name": "20261130T000000001Z-101-abcde1",
+     "newestMs": 6000,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 1
+     }
+    },
+    {
+     "name": "20261130T000000002Z-102-abcde2",
+     "newestMs": 6000,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    }
+   ],
+   "removed": [
+    "20261130T000000002Z-102-abcde2"
+   ]
+  },
+  {
+   "name": "a failed run beyond the longer limit goes",
+   "nowMs": 10000,
+   "bound": {
+    "maximumAgeMilliseconds": 1000,
+    "failedMaximumAgeMilliseconds": 5000,
+    "keepNewest": 0,
+    "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"
+   },
+   "alive": [],
+   "entries": [
+    {
+     "name": "20261130T000000001Z-101-abcde1",
+     "newestMs": 4000,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 2
+     }
+    }
+   ],
+   "removed": [
+    "20261130T000000001Z-101-abcde1"
+   ]
+  },
+  {
+   "name": "a running record whose process lives is never removed",
+   "nowMs": 10000,
+   "bound": {
+    "maximumAgeMilliseconds": 1000,
+    "failedMaximumAgeMilliseconds": 5000,
+    "keepNewest": 0,
+    "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"
+   },
+   "alive": [
+    7
+   ],
+   "entries": [
+    {
+     "name": "20261130T000000001Z-101-abcde1",
+     "newestMs": 0,
+     "directory": true,
+     "record": {
+      "state": "running",
+      "pid": 7
+     }
+    }
+   ],
+   "removed": []
+  },
+  {
+   "name": "a running record whose process is gone is a crash and goes after the longer limit",
+   "nowMs": 10000,
+   "bound": {
+    "maximumAgeMilliseconds": 1000,
+    "failedMaximumAgeMilliseconds": 5000,
+    "keepNewest": 0,
+    "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"
+   },
+   "alive": [],
+   "entries": [
+    {
+     "name": "20261130T000000001Z-101-abcde1",
+     "newestMs": 0,
+     "directory": true,
+     "record": {
+      "state": "running",
+      "pid": 8
+     }
+    },
+    {
+     "name": "20261130T000000002Z-102-abcde2",
+     "newestMs": 7000,
+     "directory": true,
+     "record": {
+      "state": "running",
+      "pid": 9
+     }
+    }
+   ],
+   "removed": [
+    "20261130T000000001Z-101-abcde1"
+   ]
+  },
+  {
+   "name": "a folder without a record counts as a crash",
+   "nowMs": 10000,
+   "bound": {
+    "maximumAgeMilliseconds": 1000,
+    "failedMaximumAgeMilliseconds": 5000,
+    "keepNewest": 0,
+    "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"
+   },
+   "alive": [],
+   "entries": [
+    {
+     "name": "20261130T000000001Z-101-abcde1",
+     "newestMs": 0,
+     "directory": true,
+     "record": null
+    },
+    {
+     "name": "20261130T000000002Z-102-abcde2",
+     "newestMs": 8000,
+     "directory": true,
+     "record": null
+    }
+   ],
+   "removed": [
+    "20261130T000000001Z-101-abcde1"
+   ]
+  },
+  {
+   "name": "files and names that are no run id are never removed",
+   "nowMs": 10000,
+   "bound": {
+    "maximumAgeMilliseconds": 1000,
+    "failedMaximumAgeMilliseconds": 5000,
+    "keepNewest": 0,
+    "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"
+   },
+   "alive": [],
+   "entries": [
+    {
+     "name": "20261130T000000001Z-101-abcde1",
+     "newestMs": 0,
+     "directory": false,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    },
+    {
+     "name": "notes",
+     "newestMs": 0,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    },
+    {
+     "name": "20261130T000000000Z-0-abcdef",
+     "newestMs": 0,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    },
+    {
+     "name": "20261130T000000004Z-104-abcde4",
+     "newestMs": 0,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    }
+   ],
+   "removed": [
+    "20261130T000000004Z-104-abcde4"
+   ]
+  },
+  {
+   "name": "the newest folders are counted among the idle ones only",
+   "nowMs": 10000,
+   "bound": {
+    "maximumAgeMilliseconds": 1000,
+    "failedMaximumAgeMilliseconds": 5000,
+    "keepNewest": 1,
+    "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"
+   },
+   "alive": [
+    7
+   ],
+   "entries": [
+    {
+     "name": "20261130T000000001Z-101-abcde1",
+     "newestMs": 0,
+     "directory": true,
+     "record": {
+      "state": "running",
+      "pid": 7
+     }
+    },
+    {
+     "name": "20261130T000000002Z-102-abcde2",
+     "newestMs": 100,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    },
+    {
+     "name": "20261130T000000003Z-103-abcde3",
+     "newestMs": 200,
+     "directory": true,
+     "record": {
+      "state": "finished",
+      "pid": 1,
+      "exitCode": 0
+     }
+    }
+   ],
+   "removed": [
+    "20261130T000000002Z-102-abcde2"
+   ]
+  }
+ ]
+}

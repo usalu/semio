@@ -84,11 +84,12 @@ class Placement:
 
 @dataclass(frozen=True)
 class Final:
-    """🎞 Full-morph tuning only used by the final profile: path arc, dip and ghost."""
+    """🎞 Full-morph tuning for motion, ghosting and geometry within grouped recipes."""
 
     path_arc: float = 0.0
     dip: float = 0.0
     ghost: float = 0.0
+    part_mode: str = "parts"
 
 
 @dataclass(frozen=True)
@@ -299,7 +300,7 @@ def _build(doc):
     def transition(raw):
         t, p, f = raw["timing"], raw["placement"], raw["final"]
         timing = Timing(float(t["duration"]), t["easing"], float(t["lag"]), None if t["limit"] is None else float(t["limit"]))
-        return Transition(raw["id"], raw["intent"], endpoint(raw["source"]), endpoint(raw["target"]), raw["relation"], raw["recipe"], timing, correspondence(raw.get("correspondence")), raw["copy"], Placement(p["space"], p["anchor"], p["fit"], p["uniform"]), Final(float(f["pathArc"]), float(f["dip"]), float(f["ghost"])))
+        return Transition(raw["id"], raw["intent"], endpoint(raw["source"]), endpoint(raw["target"]), raw["relation"], raw["recipe"], timing, correspondence(raw.get("correspondence")), raw["copy"], Placement(p["space"], p["anchor"], p["fit"], p["uniform"]), Final(float(f["pathArc"]), float(f["dip"]), float(f["ghost"]), f["partMode"]))
 
     groups = tuple(Group(g["id"], tuple(g["transitions"]), g["mode"]) for g in doc.get("groups", ()))
     return Document(tuple(transition(t) for t in doc["transitions"]), groups, doc["version"])
@@ -330,7 +331,7 @@ def dump(document):
             "copy": t.copy,
             "timing": {"duration": t.timing.duration, "easing": t.timing.easing, "lag": t.timing.lag, "limit": t.timing.limit},
             "placement": {"space": t.placement.space, "anchor": t.placement.anchor, "fit": t.placement.fit, "uniform": t.placement.uniform},
-            "final": {"pathArc": t.final.path_arc, "dip": t.final.dip, "ghost": t.final.ghost},
+            "final": {"pathArc": t.final.path_arc, "dip": t.final.dip, "ghost": t.final.ghost, "partMode": t.final.part_mode},
         }
         if t.correspondence is not None:
             out["correspondence"] = correspondence(t.correspondence)

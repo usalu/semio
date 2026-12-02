@@ -19,7 +19,7 @@ import { LANGUAGE_NAMES, OFFERED, inEveryLanguage, resolveLanguage, translator }
 import { Bar, Button, ButtonLink, Segmented, SharedBorderRow, SharedBorderRowCell, asCells, cn } from "../../../🔨️modules/🪟️chrome/🟦️.tsx";
 import { useBreakpoint, type Breakpoint } from "../../../🔨️modules/🥞️levels/🟦️.tsx";
 import { RootLevel } from "../../../🔨️modules/🏠️overview/🟦️.tsx";
-import { ArchiveStore, STORAGE_VERSION, browserStorage, useArchiveState, type StorageArea, type Theme } from "../../../🔨️modules/💾️persistence/🟦️.ts";
+import { ArchiveStore, browserStorage, useArchiveState, type StorageArea, type Theme } from "../../../🔨️modules/💾️persistence/🟦️.ts";
 import { CatalogStore, bundledCatalog, type AssetCheck, type CatalogSource } from "../../../🔨️modules/📚️catalog/🟦️.ts";
 import { formatAddress, parentRoute, recallParams, routePath, useAddress } from "../../../🔨️modules/🗺️routing/🟦️.ts";
 
@@ -59,6 +59,7 @@ const THEMES: readonly Theme[] = ["system", "light", "dark"];
 function SettingsMenu({ phone }: { readonly phone: boolean }): ReactElement {
   const { t, store } = useArchive();
   const { preferences } = useLocal();
+  const menuName = t(phone ? "nav.menu" : "settings.title");
   const { route } = useAddress();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -92,24 +93,22 @@ function SettingsMenu({ phone }: { readonly phone: boolean }): ReactElement {
   const patch = (next: Partial<typeof preferences>): void => store.dispatch({ type: "preferences-changed", patch: next });
   return (
     <div ref={root} className="relative">
-      <Button variant="quiet" icon="settings" aria-expanded={open} aria-controls={open ? "staffage-settings" : undefined} aria-label={t("settings.title")} title={t("settings.title")} onClick={() => setOpen(!open)}>
-        <span className="hidden lg:inline">{t("settings.title")}</span>
+      <Button variant="quiet" icon={phone ? "list" : "settings"} aria-expanded={open} aria-controls={open ? "staffage-settings" : undefined} aria-label={menuName} title={menuName} onClick={() => setOpen(!open)}>
+        <span className={phone ? undefined : "hidden lg:inline"}>{menuName}</span>
       </Button>
       {open ? createPortal(
         <SurfaceScope level="menu" fill="glass">
-          <SharedBorderRow orientation="vertical" id="staffage-settings" data-level="menu" data-staffage-phone={phone ? "" : undefined} ref={panel} role="group" aria-label={t("settings.title")} className="staffage-app ui-glass fixed right-double top-[calc(max(44px,var(--size-workbench))+0.5rem)] z-50 max-h-[85vh] w-72 max-w-[90vw] overflow-auto text-foreground">
+          <SharedBorderRow orientation="vertical" id="staffage-settings" data-level="menu" data-staffage-phone={phone ? "" : undefined} ref={panel} role="group" aria-label={menuName} className="staffage-app ui-glass fixed right-double top-[calc(max(44px,var(--size-workbench))+0.5rem)] z-50 max-h-[85vh] w-72 max-w-[90vw] overflow-auto text-foreground">
             {phone ? (
-              <>
-                <SharedBorderRow as="nav" orientation="vertical" aria-label={t("nav.label")}>
-                  {([{ page: "all", label: t("all.title") }, { page: "collections", label: t("collections.title") }, { page: "compare", label: t("compare.title") }, { page: "playground", label: t("playground.title") }] as const).map((link) => (
-                    <ButtonLink key={link.page} grouped href={formatAddress(link.page === "collections" ? { page: "collections", collection: null } : { page: link.page })} variant="quiet" aria-current={route.page === link.page ? "page" : undefined} className={cn("justify-start", route.page === link.page && "text-primary")}>{link.label}</ButtonLink>
-                  ))}
-                </SharedBorderRow>
-                <Segmented label={t("settings.theme")} value={preferences.theme} onChange={(theme) => patch({ theme })} options={THEMES.map((theme) => ({ value: theme, label: t(`settings.theme.${theme}`) }))} />
-              </>
+              <SharedBorderRow as="nav" orientation="vertical" aria-label={t("nav.label")}>
+                {([{ page: "all", label: t("all.title") }, { page: "collections", label: t("collections.title") }, { page: "compare", label: t("compare.title") }, { page: "playground", label: t("playground.title") }] as const).map((link) => (
+                  <ButtonLink key={link.page} grouped href={formatAddress(link.page === "collections" ? { page: "collections", collection: null } : { page: link.page })} variant="quiet" aria-current={route.page === link.page ? "page" : undefined} className={cn("justify-start", route.page === link.page && "text-primary")}>{link.label}</ButtonLink>
+                ))}
+              </SharedBorderRow>
             ) : null}
             <Segmented label={t("settings.textSize")} value={preferences.textSize} onChange={(textSize) => patch({ textSize })} options={[{ value: "normal", label: t("settings.textSize.normal") }, { value: "large", label: t("settings.textSize.large") }]} />
             <Segmented label={t("settings.motion")} value={preferences.motion} onChange={(motion) => patch({ motion })} options={[{ value: "system", label: t("settings.motion.system") }, { value: "reduced", label: t("settings.motion.reduced") }, { value: "full", label: t("settings.motion.full") }]} />
+            <Segmented label={t("settings.theme")} value={preferences.theme} onChange={(theme) => patch({ theme })} options={THEMES.map((theme) => ({ value: theme, label: t(`settings.theme.${theme}`) }))} />
             <Segmented label={t("settings.playful")} value={preferences.playful ? "on" : "off"} onChange={(value) => patch({ playful: value === "on" })} options={[{ value: "on", label: t("settings.on") }, { value: "off", label: t("settings.off") }]} />
             <SharedBorderRowCell className="px-double py-double"><p className="m-0 text-xs text-muted-foreground">{t("settings.clearBody")}</p></SharedBorderRowCell>
             <Bar>
@@ -132,7 +131,6 @@ function SettingsMenu({ phone }: { readonly phone: boolean }): ReactElement {
 
 function Navigation({ phone }: { readonly phone: boolean }): ReactElement {
   const { t, store, language } = useArchive();
-  const { preferences } = useLocal();
   const { route, navigate } = useAddress();
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
@@ -141,8 +139,10 @@ function Navigation({ phone }: { readonly phone: boolean }): ReactElement {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]") !== null) return;
+      const input = search.current ?? document.querySelector<HTMLInputElement>('[data-page="all"] form:not([inert]) input[type="search"]');
+      if (input === null || input.getClientRects().length === 0) return;
       event.preventDefault();
-      search.current?.focus();
+      input.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -176,7 +176,7 @@ function Navigation({ phone }: { readonly phone: boolean }): ReactElement {
       ),
     },
     navbarFillItem("fill"),
-    ...(phone ? [] : [{
+    ...(phone || route.page === "all" ? [] : [{
       key: "search",
       className: "hidden min-w-0 shrink lg:flex",
       content: (
@@ -187,7 +187,6 @@ function Navigation({ phone }: { readonly phone: boolean }): ReactElement {
       ),
     }]),
     { key: "language", content: <Segmented hideLabel label={t("settings.language")} value={language} onChange={(chosen) => store.dispatch({ type: "preferences-changed", patch: { language: chosen } })} options={OFFERED.map((option) => ({ value: option, label: option.toUpperCase(), title: LANGUAGE_NAMES[option], name: LANGUAGE_NAMES[option], lang: option }))} /> },
-    { key: "theme", className: phone ? "hidden" : "hidden sm:flex", content: <Segmented hideLabel label={t("settings.theme")} value={preferences.theme} onChange={(theme) => store.dispatch({ type: "preferences-changed", patch: { theme } })} options={THEMES.map((theme) => ({ value: theme, label: <span className="sr-only">{t(`settings.theme.${theme}`)}</span>, title: t(`settings.theme.${theme}`), icon: theme === "system" ? "monitor" : theme === "light" ? "sun" : "moon" }))} /> },
     { key: "settings", content: <SettingsMenu phone={phone} /> },
   ];
   return <Navbar label={t("nav.label")} items={items} showFullscreenToggle={false} />;
@@ -222,13 +221,12 @@ function Shell({ breakpoint }: { readonly breakpoint: Breakpoint }): ReactElemen
           <RootLevel breakpoint={breakpoint} route={route} />
         </div>
       </main>
-      <SharedBorderRow as="footer" wrap edges={["top"]} className="shrink-0 text-[0.65rem] text-muted-foreground">
-        <SharedBorderRowCell className="flex-auto px-double py-single">{t("footer.text")}</SharedBorderRowCell>
-        {store.problems.length === 0 ? null : <SharedBorderRowCell role="status" className="px-double py-single">{store.problems.map((problem) => problem[language]).join(" ")}</SharedBorderRowCell>}
-        <SharedBorderRowCell role={store.mode === "volatile" ? "status" : undefined} className="px-double py-single">
-          {store.mode === "volatile" ? t("footer.volatile") : t("footer.local", { version: STORAGE_VERSION })}
-        </SharedBorderRowCell>
-      </SharedBorderRow>
+      {store.problems.length > 0 || store.mode === "volatile" ? (
+        <SharedBorderRow as="footer" wrap edges={["top"]} role="status" className="shrink-0 text-xs text-muted-foreground">
+          {store.problems.map((problem) => <SharedBorderRowCell key={problem.en} className="px-double py-single">{problem[language]}</SharedBorderRowCell>)}
+          {store.mode === "volatile" ? <SharedBorderRowCell className="px-double py-single">{t("footer.volatile")}</SharedBorderRowCell> : null}
+        </SharedBorderRow>
+      ) : null}
     </Surface>
   );
 }

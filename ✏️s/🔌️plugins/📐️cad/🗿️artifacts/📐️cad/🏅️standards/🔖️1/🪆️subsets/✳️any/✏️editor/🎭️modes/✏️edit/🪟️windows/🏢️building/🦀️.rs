@@ -62,7 +62,7 @@ pub fn render(view: &CadPlayView, active_utility: Option<&str>, options: CadDisl
     edit::build_world_scene_for_pane(view, PANE, SURFACE_ID, active_utility, options, terminology, locale)
 }
 
-pub fn engagement(view: &CadPlayView, labels: &CadLabels, terminology: Terminology, locale: Locale) -> WindowEngagement {
-    edit::cad_window_engagement(view, PANE, labels, terminology, locale)
+pub fn engagement(runtime: &CadPlayRuntime, selected_count: usize, labels: &CadLabels, terminology: Terminology, locale: Locale) -> WindowEngagement {
+    edit::cad_window_engagement(runtime, selected_count, PANE, labels, terminology, locale)
 }
 //#endregion 🔖️Render

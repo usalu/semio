@@ -9,6 +9,13 @@ function hashFrom(hash: bigint, bytes: Uint8Array): bigint {
   return hash;
 }
 
+/** 🔢️ Hashes the UTF-8 bytes of contiguous resource fragments. */
+export function windowResourceTextDigest(fragments: readonly string[]): string {
+  let hash = OFFSET;
+  for (const fragment of fragments) hash = hashFrom(hash, encoder.encode(fragment));
+  return hash.toString(16).padStart(16, "0");
+}
+
 export type WindowResource = Readonly<{ key: string; owner: bigint; digest: bigint; bytes: number; pages: number }>;
 export type WindowResourcePage = Readonly<{ resource: WindowResource; index: number }>;
 

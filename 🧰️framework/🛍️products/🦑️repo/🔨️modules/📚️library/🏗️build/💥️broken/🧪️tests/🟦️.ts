@@ -6,10 +6,12 @@ import {dirname,join} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import {brokenCrateOfV1,brokenDependentsV1,brokenDirtyCratesV1,brokenFormatV1,brokenIndexCratesV1,brokenMergeV1,brokenPackageNameV1,brokenParseCargoV1,brokenReadBoardsV1,brokenSectionV1,brokenWriteBoardV1,validateBrokenBoardV1,validateBrokenSectionV1,type BrokenBoardV1 } from "../🟦️.ts";
-import {journalClockV1,journalFindEditorV1,journalMachineV1,journalReadV1,type JournalEventV1} from "../../📜️change-journal/🟦️.ts";
+import {journalClockV1,journalFindEditorV1,journalMachineV1,journalReadV1,journalSettleV1,type JournalEventV1} from "../../📜️change-journal/🟦️.ts";
 import {brokenSweepOnceV1,brokenWatchV1,type BrokenSweepPortsV1} from "../🏃️sweep/🟦️.ts";
+import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();
+const settled=async(store:string):Promise<string>=>{mkdirSync(store,{recursive:true});await storeGateV1.settle(store);return store;};
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{mkdirSync(artifacts,{recursive:true});const directory=mkdtempSync(join(artifacts,"semio-broken-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
 const segment=(store:string,origin:string,number:number)=>join(store,"v1","origins",origin,"segments",String(number).padStart(12,"0")+".jsonl");
@@ -40,8 +42,8 @@ test("a journal clock names the millisecond and the origin the change was writte
  expect(journalClockV1("garbage")).toBeUndefined();
 });
 
-test("the journal is read from a cursor: a first read starts every origin at its end, an origin that appears later is read from its newest segment, later lines come once, a half line waits, segments roll over",scratch(directory=>{
- const store=join(directory,"store");
+test("the journal is read from a cursor: a first read starts every origin at its end, an origin that appears later is read from its newest segment, later lines come once, a half line waits, segments roll over",scratch(async directory=>{
+ const store=await settled(join(directory,"store"));
  append(store,"g1-m01",5,line("g1-m01",100,"old/a.rs"));
  const first=journalReadV1(store,{});
  expect(first.events).toEqual([]);expect(first.fresh).toEqual(["g1-m01"]);
@@ -59,8 +61,8 @@ test("the journal is read from a cursor: a first read starts every origin at its
  expect(again.events).toEqual([]);
 }));
 
-test("a half line completed later is delivered once, and a rolled segment is read from its start",scratch(directory=>{
- const store=join(directory,"store");
+test("a half line completed later is delivered once, and a rolled segment is read from its start",scratch(async directory=>{
+ const store=await settled(join(directory,"store"));
  append(store,"g1-m01",1,line("g1-m01",1,"seed.rs"));
  const start=journalReadV1(store,{});
  append(store,"g1-m01",1,line("g1-m01",10,"a.rs")+'{"hlc":"20-000000-g1-m01","operation":"put","path":"b');
@@ -72,8 +74,8 @@ test("a half line completed later is delivered once, and a rolled segment is rea
  expect(rest.events.map(event=>event.path)).toEqual(["b.rs","c.rs"]);
 }));
 
-test("the last editor of a file is the newest journal entry of that path over all origins",scratch(directory=>{
- const store=join(directory,"store");
+test("the last editor of a file is the newest journal entry of that path over all origins",scratch(async directory=>{
+ const store=await settled(join(directory,"store"));
  append(store,"g1-m01",1,line("g1-m01",100,"✏️s/broken/src/lib.rs"));
  append(store,"g1-m07",3,line("g1-m07",500,"✏️s/broken/src/lib.rs")+line("g1-m07",600,"other.rs"));
  append(store,"g1-m02",9,line("g1-m02",400,"✏️s/broken/src/lib.rs"));
@@ -81,7 +83,7 @@ test("the last editor of a file is the newest journal entry of that path over al
  expect(journalFindEditorV1(store,"nothing.rs")).toBeUndefined();
 }));
 
-test("the crate index maps directories to crates, reads every dependency table and skips target",scratch(directory=>{
+test("the crate index maps directories to crates, reads every dependency table and skips target",scratch(async directory=>{
  const root=mini(directory),index=brokenIndexCratesV1(root);
  expect([...index.byDirectory.values()].sort()).toEqual(["base","broken","lone","user"]);
  expect(index.dependencies.get("user")?.slice().sort()).toEqual(["base","broken"]);
@@ -89,7 +91,7 @@ test("the crate index maps directories to crates, reads every dependency table a
  expect(brokenCrateOfV1("README.md",index)).toBeUndefined();
 }));
 
-test("dirty crates are the owners of changed Rust files and their dependents; a lock file or an unknown manifest asks for the whole workspace",scratch(directory=>{
+test("dirty crates are the owners of changed Rust files and their dependents; a lock file or an unknown manifest asks for the whole workspace",scratch(async directory=>{
  const index=brokenIndexCratesV1(mini(directory)),event=(path:string,operation="put"):JournalEventV1=>({origin:"o",atMs:1,path,operation});
  const one=brokenDirtyCratesV1([event("✏️s/base/src/lib.rs"),event("docs/readme.md")],index);
  expect([...one.direct]).toEqual(["base"]);expect([...one.crates].sort()).toEqual(["base","broken","user"]);expect(one.workspace).toBe(false);
@@ -107,9 +109,9 @@ test("cargo package ids in both spellings name the crate",()=>{
 
 const checkout=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const toolchain=(():string|undefined=>{const run=spawnSync("rustup",["show","active-toolchain"],{cwd:checkout,encoding:"utf8"});return run.status===0?run.stdout.trim().split(/\s+/u)[0]:undefined;})();
-const cargoEnvironment:NodeJS.ProcessEnv={...process.env,...toolchain===undefined?{}:{RUSTUP_TOOLCHAIN:toolchain}};
-test("the first error, the built and the blocked crates equal what real cargo reports for a workspace with a broken crate (oracle: cargo itself)",scratch(directory=>{
- const root=mini(directory),target=join(directory,"target"),run=spawnSync("cargo",["check","--workspace","--keep-going","--offline","--message-format=json"],{cwd:join(root,"✏️s"),env:{...cargoEnvironment,CARGO_TARGET_DIR:target},encoding:"utf8",maxBuffer:1<<26});
+const cargoEnvironment:NodeJS.ProcessEnv={...process.env,RUSTC_WRAPPER:"",CARGO_BUILD_RUSTC_WRAPPER:"",CARGO_BUILD_RUSTC:"rustc",...toolchain===undefined?{}:{RUSTUP_TOOLCHAIN:toolchain}};
+test("the first error, the built and the blocked crates equal what real cargo reports for a workspace with a broken crate (oracle: cargo itself)",scratch(async directory=>{
+ const root=mini(directory),target=join(directory,"target"),run=spawnSync("cargo",["check","--workspace","--keep-going","--offline","--message-format=json"],{cwd:join(root,"✏️s"),env:{...cargoEnvironment,CARGO_TARGET_DIR:target,CARGO_BUILD_BUILD_DIR:target},encoding:"utf8",maxBuffer:1<<26});
  expect(run.status).not.toBe(0);
  const parsed=brokenParseCargoV1(run.stdout,[join(root,"✏️s")]),index=brokenIndexCratesV1(root);
  expect([...parsed.errors.keys()]).toEqual(["broken"]);
@@ -129,8 +131,8 @@ test("a crate that stays broken keeps its first moment, one that is fixed become
  expect([fixed[0]!.status,fixed[0]!.firstError,fixed[0]!.brokenSinceMs]).toEqual(["ok",undefined,undefined]);
 });
 
-test("boards are published atomically, validated against the schema and merged: the freshest check of a crate wins; the text names error, place, age and editor in both languages",scratch(directory=>{
- const store=join(directory,"store"),row=(crate:string,status:"ok"|"broken"|"blocked"|"unchecked",checkedAtMs:number,extra={})=>({crate,status,checkedAtMs,...extra});
+test("boards are published atomically, validated against the schema and merged: the freshest check of a crate wins; the text names error, place, age and editor in both languages",scratch(async directory=>{
+ const store=await settled(join(directory,"store")),row=(crate:string,status:"ok"|"broken"|"blocked"|"unchecked",checkedAtMs:number,extra={})=>({crate,status,checkedAtMs,...extra});
  const a:BrokenBoardV1={version:1,origin:"g1-m01",atMs:10_000,cursor:{},dirty:{},rows:[row("x","broken",1000,{brokenSinceMs:500,firstError:{code:"E0308",message:"mismatched types",file:"✏️s/x/src/lib.rs",line:3},lastEditor:{origin:"g1-m07",atMs:400,path:"✏️s/x/src/lib.rs"}}),row("y","ok",1000),row("z","unchecked",0)]};
  const b:BrokenBoardV1={version:1,origin:"g1-m02",atMs:20_000,cursor:{},dirty:{},rows:[row("x","ok",2000),row("z","blocked",1500),row("w","unchecked",0)]};
  const file=brokenWriteBoardV1(store,a);brokenWriteBoardV1(store,b);
@@ -150,15 +152,31 @@ test("boards are published atomically, validated against the schema and merged: 
  expect(validateBrokenBoardV1({...a,rows:[{crate:"x"}]}).length>0).toBe(true);
 }));
 
-test("the machine record names the origin and the store",scratch(directory=>{
- const root=join(directory,"live"),store=join(directory,"store");mkdirSync(store);
+test("the machine record names the origin and the store",scratch(async directory=>{
+ const root=join(directory,"live"),store=join(directory,"store");mkdirSync(store);await storeGateV1.settle(store);
  write(root,".cache/f/machine.json",JSON.stringify({version:1,originId:"g1-m03",storeRoot:store}));
  expect(journalMachineV1(root,{})).toEqual({origin:"g1-m03",store});
  expect(journalMachineV1(join(directory,"none"),{})).toBeUndefined();
 }));
 
-const harness=(directory:string)=>{
- const root=mini(directory),store=join(directory,"store"),calls:string[][]=[],notes:string[]=[];
+test("a store that is not mounted is skipped: it is asked once with a typed reason in both languages, names no machine store, reads no journal and publishes no board",scratch(async directory=>{
+ const root=join(directory,"live"),store=join(directory,"not-mounted");
+ write(root,".cache/f/machine.json",JSON.stringify({version:1,originId:"g1-m03",storeRoot:store}));
+ expect(journalMachineV1(root,{})).toBeUndefined();
+ const skipped=await journalSettleV1(root,{});
+ expect(skipped?.access).toBe("missing");
+ expect(skipped?.en).toBe(storeGateV1.text(store)!.en);expect(skipped?.de).toBe(storeGateV1.text(store)!.de);expect(skipped?.en).not.toBe(skipped?.de);
+ expect(journalMachineV1(root,{})).toBeUndefined();
+ expect(journalReadV1(store,{})).toEqual({events:[],cursor:{},fresh:[]});
+ expect(journalFindEditorV1(store,"a.rs")).toBeUndefined();
+ expect(brokenReadBoardsV1(store)).toEqual([]);
+ expect(()=>brokenWriteBoardV1(store,{version:1,origin:"g1-m03",atMs:1,cursor:{},dirty:{},rows:[]})).toThrow(skipped!.en);
+ expect(existsSync(store)).toBe(false);
+ expect(await journalSettleV1(join(directory,"none"),{})).toBeUndefined();
+}));
+
+const harness=async(directory:string)=>{
+ const root=mini(directory),store=await settled(join(directory,"store")),calls:string[][]=[],notes:string[]=[];
  let clock=1_000_000,answer:{code:number;stdout:string;stderr:string}|undefined={code:0,stdout:"",stderr:""};
  const message=(reason:string,crate:string,extra:Record<string,unknown>)=>JSON.stringify({reason,package_id:`path+file:///w/✏️s/${crate}#0.1.0`,...extra})+"\n";
  const ports:BrokenSweepPortsV1={now:()=>clock,notice:line=>notes.push(line),languages:["en"],snapshot:async path=>({root:path,digest:"sha256:"+"cd".repeat(32)}),check:async request=>{calls.push([...request.argv]);return answer;},sleep:async()=>{}};
@@ -166,7 +184,7 @@ const harness=(directory:string)=>{
 };
 
 test("sweep: the first sweep checks the whole workspace and publishes status, first error and last editor; a quiet journal costs no check",scratch(async directory=>{
- const h=harness(directory);
+ const h=await harness(directory);
  append(h.store,"g1-m01",1,line("g1-m01",1,"seed.rs"));
  append(h.store,"g1-m07",4,line("g1-m07",900_000,"✏️s/broken/src/lib.rs"));
  h.answer({code:101,stderr:"",stdout:h.message("compiler-artifact","base",{})+h.message("compiler-artifact","lone",{})+h.message("compiler-message","broken",{message:{level:"error",message:"mismatched types",code:{code:"E0308"},spans:[{is_primary:true,file_name:"✏️s/broken/src/lib.rs",line_start:1}]}})+JSON.stringify({reason:"build-finished",success:false})+"\n"});
@@ -186,7 +204,7 @@ test("sweep: the first sweep checks the whole workspace and publishes status, fi
 }));
 
 test("sweep: only the changed crate and its dependents are checked, and only after the quiet period",scratch(async directory=>{
- const h=harness(directory);
+ const h=await harness(directory);
  append(h.store,"g1-m01",1,line("g1-m01",1,"seed.rs"));
  await brokenSweepOnceV1({root:h.root,origin:"g1-m01",store:h.store},h.ports);
  h.calls.length=0;
@@ -203,7 +221,7 @@ test("sweep: only the changed crate and its dependents are checked, and only aft
 }));
 
 test("sweep: a check that fails without any compiler message becomes a (check) row, and one that could not run keeps the cursor so the changes are replayed",scratch(async directory=>{
- const h=harness(directory);
+ const h=await harness(directory);
  append(h.store,"g1-m01",1,line("g1-m01",1,"seed.rs"));
  h.answer({code:101,stdout:"",stderr:"warning: x\nerror: failed to select a version for `nope`\n"});
  const faulty=await brokenSweepOnceV1({root:h.root,origin:"g1-m01",store:h.store},h.ports);
@@ -226,20 +244,31 @@ test("sweep: a check that fails without any compiler message becomes a (check) r
 }));
 
 test("the watch loop sweeps until cancelled and survives a failing sweep",scratch(async directory=>{
- const h=harness(directory),control=new AbortController();let rounds=0;
+ const h=await harness(directory),control=new AbortController();let rounds=0;
  const ports:BrokenSweepPortsV1={...h.ports,signal:control.signal,journal:()=>{rounds++;if(rounds===1)throw Error("journal exploded");if(rounds>=3)control.abort();return {events:[],cursor:{},fresh:[]};}};
  await brokenWatchV1({root:h.root,origin:"g1-m01",store:h.store},ports);
  expect(rounds).toBe(3);
  expect(h.notes.some(note=>note.includes("journal exploded"))).toBe(true);
 }));
 
+test("the watch loop also watches this machine's saves for crate limits: a saved Rust path is checked beside the sweeps, warn-only, and never holds the sweep",scratch(async directory=>{
+ const h=await harness(directory),control=new AbortController(),checked:string[][]=[];let rounds=0;
+ const ports:BrokenSweepPortsV1={...h.ports,signal:control.signal,journal:()=>{rounds++;if(rounds>=2)control.abort();return {events:[],cursor:{},fresh:[]};},limits:{now:()=>100_000,sleep:async()=>{},journal:()=>({events:[{origin:"g1-m01",atMs:1,path:"c/src/lib.rs",operation:"put"}],cursor:{}}),run:async(_root:string,paths:readonly string[])=>{checked.push([...paths]);control.abort();throw Error("limits check failed");}}};
+ await brokenWatchV1({root:h.root,origin:"g1-m01",store:h.store},ports);
+ expect(checked).toEqual([["c/src/lib.rs"]]);
+ expect(h.notes.some(note=>note.includes("limits check failed"))).toBe(true);
+}));
+
 test("the fleet status carries the section: facts to report, schema, `--section broken` selection, detail and summary text in both languages, and the reader over the store",scratch(async directory=>{
  const {summarizeFleetV1,selectFleetSectionsV1,validateFleetReportV1,validateFleetSelectionV1,formatFleetReportV1,summarizeFleetReportV1,validateFleetSummaryV1}=await import("../../🚢️fleet-status/🟦️.ts"),{readFleetBrokenV1}=await import("../../🚢️fleet-status/📥️readers/🟦️.ts"),{fleetArgumentsV1}=await import("../../🚢️fleet-status/⌨️command/🟦️.ts");
- const store=join(directory,"store"),rows=Array.from({length:14},(_,index)=>({crate:`c${index}`,status:"broken" as const,checkedAtMs:1000,brokenSinceMs:900,firstError:{code:"E0425",message:"cannot find value",file:`✏️s/c${index}/src/lib.rs`,line:7},lastEditor:{origin:"g1-m07",atMs:800,path:`✏️s/c${index}/src/lib.rs`}}));
+ const store=await settled(join(directory,"store")),rows=Array.from({length:14},(_,index)=>({crate:`c${index}`,status:"broken" as const,checkedAtMs:1000,brokenSinceMs:900,firstError:{code:"E0425",message:"cannot find value",file:`✏️s/c${index}/src/lib.rs`,line:7},lastEditor:{origin:"g1-m07",atMs:800,path:`✏️s/c${index}/src/lib.rs`}}));
  brokenWriteBoardV1(store,{version:1,origin:"g1-m01",atMs:2000,cursor:{},dirty:{},rows:[...rows,{crate:"fine",status:"ok",checkedAtMs:1000}]});
  const facts=await readFleetBrokenV1({root:directory,environment:{SEMIO_FLEET_STORE_ROOT:store},language:"en",now:()=>3000});
  expect(facts.broken?.counts).toEqual({ok:1,broken:14,blocked:0,unchecked:0});
+ mkdirSync(join(directory,"empty"));await storeGateV1.settle(join(directory,"empty"));
  expect(await readFleetBrokenV1({root:directory,environment:{SEMIO_FLEET_STORE_ROOT:join(directory,"empty")},language:"en",now:()=>3000})).toEqual({});
+ await storeGateV1.settle(join(directory,"gone"));
+ await expect(readFleetBrokenV1({root:directory,environment:{SEMIO_FLEET_STORE_ROOT:join(directory,"gone")},language:"en",now:()=>3000})).rejects.toThrow(storeGateV1.text(join(directory,"gone"))!.en);
  for(const language of ["en","de"] as const){
   const report=summarizeFleetV1({version:1,atMs:3000,workspace:directory,sources:[],broken:facts.broken} as never,language);
   expect(validateFleetReportV1(report)).toEqual([]);

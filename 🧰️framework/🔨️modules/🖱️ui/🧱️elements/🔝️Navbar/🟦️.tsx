@@ -120,61 +120,56 @@ export interface NavbarProps {
  * `z-index: var(--z-base) !important` here; this class said `z-navbar` and was simply never the truth —
  * a contradiction that cost ticket 26/09/02 three waves of "the navbar covers the catalogue".
  **/
-/** 📍️ The measured placement of every centered item of one chrome band, in band-relative pixels.
- * `null` until the first layout pass — a band that has not been measured centers by transform, so the
- * first painted frame is already centered and nothing flashes in from the left edge. */
-type NavbarCenteredPlacementV1 = { readonly left: number; readonly maxWidth: number };
+/** 📏 Determines when a navigation band needs one horizontally scrollable row. */
+export function navbarNeedsScrollRail(width: number, occupiedWidths: readonly number[], centeredWidth: number): boolean {
+  return occupiedWidths.reduce((total, item) => total + item, centeredWidth) > width;
+}
 
-/** 🪜️ The shared body of {@link Navbar} and {@link Footer}: one flow row of ordinary items plus one
- * absolutely positioned layer per centered item, each placed by {@link navbarCenteredLeftV1} against the
- * free band the flow row leaves. Measured live, because which chrome the row carries — panel tab bars
- * above all — is a runtime user choice, and a band computed once boots stale the first time a panel
- * opens. */
+/** 🧭 Keeps centered controls together and moves them past edge controls when their shared band fills. */
 function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems: NavbarItem[]; centeredItems: NavbarItem[]; trailing?: React.ReactNode }) {
   const rowRef = React.useRef<HTMLDivElement | null>(null);
-  const centeredRefs = React.useRef<(HTMLDivElement | null)[]>([]);
-  const [placements, setPlacements] = React.useState<readonly (NavbarCenteredPlacementV1 | null)[]>([]);
+  const centerRef = React.useRef<HTMLDivElement | null>(null);
+  const [layout, setLayout] = React.useState<{ left: number; scroll: boolean } | null>(null);
   React.useLayoutEffect(() => {
     const row = rowRef.current;
-    if (row === null || typeof ResizeObserver !== "function") return;
+    if (!row || typeof ResizeObserver !== "function") return;
     const measure = () => {
-      const bandRect = row.getBoundingClientRect();
-      const width = Math.round(bandRect.width);
-      if (width === 0) return;
-      const occupied = [...row.children]
+      const bounds = row.getBoundingClientRect();
+      if (!bounds.width) return;
+      const occupied = Array.from(row.children)
         .filter((child): child is HTMLElement => child instanceof HTMLElement && navbarFlowChildOccupiesV1(child))
-        .map((child) => {
+        .map(child => {
           const rect = child.getBoundingClientRect();
-          return { left: Math.round(rect.left - bandRect.left), right: Math.round(rect.right - bandRect.left) };
+          return { left: rect.left - bounds.left, right: rect.right - bounds.left };
         });
-      const free = navbarFreeBandV1(width, occupied);
-      const next = centeredItems.map((_, index) => {
-        const element = centeredRefs.current[index];
-        if (!element) return null;
-        return { left: navbarCenteredLeftV1(width, free, Math.round(element.getBoundingClientRect().width)), maxWidth: free.right - free.left };
-      });
-      setPlacements((current) => (current.length === next.length && current.every((entry, index) => entry?.left === next[index]?.left && entry?.maxWidth === next[index]?.maxWidth) ? current : next));
+      const centerWidth = centerRef.current?.getBoundingClientRect().width ?? 0;
+      const free = navbarFreeBandV1(bounds.width, occupied);
+      const append = navbarNeedsScrollRail(bounds.width, occupied.map(span => span.right - span.left), centerWidth) || centerWidth > free.right - free.left;
+      const rightEdge = Math.max(0, ...occupied.map(span => span.right));
+      const leftEdge = Math.min(bounds.width, ...occupied.map(span => span.left));
+      const afterControls = getComputedStyle(row).direction === "rtl" ? leftEdge - centerWidth : rightEdge;
+      const left = append ? afterControls : navbarCenteredLeftV1(bounds.width, free, centerWidth);
+      const scroll = left < 0 || leftEdge < 0 || Math.max(rightEdge, left + centerWidth) > bounds.width || row.scrollWidth > row.clientWidth;
+      setLayout(previous => previous?.left === left && previous.scroll === scroll ? previous : { left, scroll });
     };
     const observer = new ResizeObserver(measure);
-    observer.observe(row);
-    const observeRowChildren = () => {
-      for (const child of row.children) if (child instanceof HTMLElement) observer.observe(child);
-    };
-    observeRowChildren();
-    for (const element of centeredRefs.current) if (element) observer.observe(element);
-    const mutations = new MutationObserver(() => {
-      observeRowChildren();
+    const observe = () => {
+      observer.disconnect();
+      observer.observe(row);
+      for (const child of row.children) observer.observe(child);
+      if (centerRef.current) observer.observe(centerRef.current);
       measure();
-    });
+    };
+    const mutations = new MutationObserver(observe);
     mutations.observe(row, { childList: true, subtree: true, characterData: true });
-    measure();
+    observe();
     return () => {
       observer.disconnect();
       mutations.disconnect();
     };
   }, [centeredItems.length, normalItems.length]);
   return (
-    <>
+    <div data-slot="navbar-band" className={cn("relative h-full min-w-0", layout?.scroll && "overflow-x-auto overscroll-x-contain [scrollbar-width:none]")}>
       <div ref={rowRef} data-shared-border-group="" className="flex items-center min-w-0 h-full">
         {normalItems.map((item, index) => (
           <div key={item.key ?? index} data-slot="navbar-item" className={cn("h-full flex shrink-0 items-center min-w-0", item.className)}>
@@ -183,25 +178,16 @@ function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems:
         ))}
         {trailing}
       </div>
-      {centeredItems.map((item, index) => {
-        const placement = placements[index] ?? null;
-        return (
-          <div key={item.key ?? index} className="pointer-events-none absolute inset-0 flex items-stretch">
-            <div
-              ref={(element) => {
-                centeredRefs.current[index] = element;
-              }}
-              data-slot="navbar-centered"
-              data-shared-border-group=""
-              className={cn("pointer-events-auto absolute h-full flex items-center", item.className)}
-              style={placement === null ? { left: "50%", transform: "translateX(-50%)" } : { left: `${placement.left}px`, maxWidth: `${placement.maxWidth}px` }}
-            >
+      {centeredItems.length > 0 && (
+        <div ref={centerRef} className="absolute top-0 flex h-full w-max items-center" style={layout ? { left: layout.left } : { left: "50%", transform: "translateX(-50%)" }}>
+          {centeredItems.map((item, index) => (
+            <div key={item.key ?? index} data-slot="navbar-centered" data-shared-border-group="" className={cn("h-full flex items-center", item.className)}>
               {item.content}
             </div>
-          </div>
-        );
-      })}
-    </>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

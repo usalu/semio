@@ -11,8 +11,9 @@ import type { Browser, Locator, Page } from "playwright";
 export const root = process.cwd();
 const osDev = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev";
 export const url = process.env.SOURCING_URL ?? "http://127.0.0.1:6081/";
-export const out = join(import.meta.dir, "🗑️generated", "journey");
+export const out = process.env.JOURNEY_ARTIFACTS ?? join(import.meta.dir, "🗑️generated", "journey");
 export const languages = process.argv.slice(2).length > 0 ? process.argv.slice(2) : ["en", "de"];
+assert.ok(languages.every(language => language === "en" || language === "de"), "Journeys support only en and de");
 const { ensureRepositoryBrowserPathV1 } = await import(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts"));
 export const { awaitBeacon, dismissIntroduction } = await import(join(root, osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
 const require = createRequire(join(root, osDev, "📦️packages/🟦️typescript/package.json"));
@@ -207,6 +208,7 @@ export async function runJourneys(name: string, journey: (browser: Browser, lang
     closing = true;
     await browser.close().catch(() => undefined);
     if (incidents.length > 0) verdicts.push({ step: "browser: lost during the journey", pass: false, evidence: { incidents } });
+    if (verdicts.length === 0) verdicts.push({ step: "journey: no steps ran", pass: false, evidence: {} });
     await writeFile(join(out, `${name}.json`), `${JSON.stringify(verdicts, null, 2)}\n`);
   }
   for (const verdict of verdicts) console.log(`${verdict.pass ? "PASS" : "FAIL"} ${verdict.step}`);

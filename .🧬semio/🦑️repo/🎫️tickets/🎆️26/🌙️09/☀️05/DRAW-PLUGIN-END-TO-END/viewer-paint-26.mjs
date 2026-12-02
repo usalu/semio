@@ -21,7 +21,11 @@ export async function paintExtent(png, { color, tolerance }) {
   return { bitmap: [image.width, image.height], pixels, left, top, width: Math.max(0, right - left + 1), height: Math.max(0, bottom - top + 1) };
 }
 
+const axes = [["left", "width"], ["top", "height"]];
+
+/** 🔍️ Whether the artwork grew: area by 8%, each axis by 5% or, when the viewport clips it, enclosing the earlier extent and larger. */
 export function hasZoomed(before, after) {
   return before.bitmap.every((size, axis) => size === after.bitmap[axis]) &&
-    25 * after.pixels >= 27 * before.pixels && 20 * after.width >= 21 * before.width && 20 * after.height >= 21 * before.height;
+    25 * after.pixels >= 27 * before.pixels &&
+    axes.every(([start, size]) => 20 * after[size] >= 21 * before[size] || (after[size] > before[size] && after[start] <= before[start] && after[start] + after[size] >= before[start] + before[size]));
 }

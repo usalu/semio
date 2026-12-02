@@ -1,0 +1,5 @@
+[
+  { "enabled": true, "hit": true },
+  { "enabled": false, "hit": false },
+  { "enabled": true, "hit": true }
+]

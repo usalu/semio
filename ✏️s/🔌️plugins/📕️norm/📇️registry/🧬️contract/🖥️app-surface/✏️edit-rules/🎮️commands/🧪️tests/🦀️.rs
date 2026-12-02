@@ -87,3 +87,40 @@ fn ui_numeric_adaptation_precedes_exact_typed_admission() {
     assert_eq!(model::replay(&source, &operations).configuration, model::Configuration { a: 3.0, b: 2.0, count: 6 });
     assert_eq!(source, model::document());
 }
+
+#[test]
+fn joint_remedies_share_atomic_apply_preview_and_fixture_output() {
+    use semio_s_plugin_norm_compliance::{CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🪆️nested-edit/🧫️cases/🩹️joint.json")).unwrap();
+    let writes = fixture["writes"].as_array().unwrap();
+    let paths: Vec<String> = writes.iter().map(|w| w["path"].as_str().unwrap().to_owned()).collect();
+    let subject = SubjectRef::new("fixture", &paths[0], LocalizedCopy::new("Fixture", "Beispiel"));
+    let mut builder = CheckResult::assess("joint", "fixture", ClauseId::new("fixture", "1", "1"), subject, LocalizedCopy::new("Joint", "Gemeinsam"));
+    for write in writes {
+        let subject = SubjectRef::new("fixture", write["path"].as_str().unwrap(), LocalizedCopy::new("Field", "Feld"));
+        let mut remedy = Remedy::at_least(subject, Quantity::new(QuantityKind::Force, 1.0), Quantity::new(QuantityKind::Force, write["value"].as_f64().unwrap()), LocalizedCopy::new("Apply", "Anwenden"));
+        remedy.options = paths.clone();
+        builder = builder.remedy(remedy);
+    }
+    let mut report = CheckReport::default();
+    report.push(builder.build());
+    let tree = DslValue::from(&fixture["document"]);
+    for index in 0..writes.len() {
+        let edits = remedy_resolutions(&report, "joint", index, 0, &tree).unwrap();
+        let edits: Vec<_> = edits.into_iter().map(|edit| match edit { RemedyEdit::Set { path, value } => NormEdit::SetField { path, value }, _ => panic!("numeric write") }).collect();
+        let operations = resolve_norm_edits(&model::document(), &edits, model::resolve).unwrap();
+        let actual = semio_framework_value::ToValue::to_value(&model::replay(&model::document(), &operations));
+        let mut oracle = fixture["document"].clone();
+        for write in writes { *oracle.pointer_mut(write["pointer"].as_str().unwrap()).unwrap() = write["value"].clone(); }
+        assert_eq!(actual, DslValue::from(&oracle));
+        assert_eq!(actual, DslValue::from(&fixture["expected"]));
+        assert_eq!(preview_remedy(&report, &tree, "joint", index, 0).unwrap().writes.len(), writes.len());
+        let mut changed = tree.clone();
+        apply_remedy_edit(&report, "joint", index, 0, &mut changed).unwrap();
+        assert_eq!(changed, actual);
+    }
+    report.checks[0].remedies.pop();
+    let mut unchanged = tree.clone();
+    assert!(apply_remedy_edit(&report, "joint", 0, 0, &mut unchanged).is_err());
+    assert_eq!(unchanged, tree);
+}

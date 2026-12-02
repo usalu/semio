@@ -12,7 +12,7 @@ pub(super) use add_object_work::CadAddObjectWork;
 #[path = "🪆️child-edit/🦀️.rs"]
 mod child_edit_work;
 pub use child_edit_work::{CAD_CHILD_EDIT_AUTHORITY_REFUSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_PANE_UNCOMPOSED, cad_child_edit_fault};
-pub(super) use child_edit_work::CadChildEditWork;
+pub(super) use child_edit_work::{CadChildEditWork, ChildEditSource};
 
 #[path = "📥️import-file/🦀️.rs"]
 mod import_file_work;
@@ -21,6 +21,7 @@ pub(super) use import_file_work::CadImportFileWork;
 #[path = "📂️import-picker/🦀️.rs"]
 mod import_picker_work;
 pub(super) use import_picker_work::CadImportPickerWork;
+pub use import_picker_work::CAD_PICKER_STEP_WORK;
 
 //#region 🔖️PlayApp
 //#region 🧵️RetainedCommands
@@ -143,7 +144,7 @@ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
     ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "loadRawRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "applyTransformation", lanes: &[ArtifactToolPublicationLane::Child] },
-    ArtifactToolPublicationContract { tool_id: "importCadFile", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "importCadFile", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "saveSelected", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "saveInPlay", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "saveCurrent", lanes: &[ArtifactToolPublicationLane::HostOnly] },
@@ -157,7 +158,7 @@ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
 /// send: [`cad_retained_raw_bytes`] is what the payload reserves and what the wire factory refuses
 /// past, per tool id.
 pub(super) fn cad_retained_contract() -> ToolExecutionContract {
-    ToolExecutionContract::resumable(semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES, 64, 16, 16_384, 7_500, 64, 1)
+    ToolExecutionContract::resumable(semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES, 64, 1030, 16_384, 7_500, 64, 1)
 }
 
 /// 📏️ The raw-wire ceiling one retained tool id is admitted against — the twin of its registered

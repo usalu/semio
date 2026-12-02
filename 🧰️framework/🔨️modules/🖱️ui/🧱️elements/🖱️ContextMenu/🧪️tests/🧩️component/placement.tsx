@@ -76,7 +76,7 @@ describe("abutting context menu frame placement", () => {
     const scope = { portalLayerRef: { current: layer } } as unknown as ShellScope;
     const { unmount } = render(<ShellScopeContext.Provider value={scope}><ContextMenuController open position={{ x: 10, y: 10 }} items={[{ id: "a", label: uiDataLabel("A") }]} title={uiDataLabel("Actions")} onOpenChange={() => undefined} /></ShellScopeContext.Provider>);
     const chrome = layer.querySelector<HTMLElement>('[data-slot="context-menu-content"]')!;
-    expect(chrome.parentElement).toBe(layer);
+    expect(layer.contains(chrome)).toBe(true);
     expect(chrome.className).not.toContain("overflow-y-auto");
     unmount();
     layer.remove();

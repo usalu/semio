@@ -6,6 +6,7 @@
     "severity": "error",
     "message": "no such extension",
     "scope": { "pluginId": "flow-extension-brep" },
+    "retainedProgress": { "copiedItems": 0, "copiedBytes": 0, "retainedCapacityBytes": 0, "releasedBytes": 0 },
     "retryable": false
   }
 }

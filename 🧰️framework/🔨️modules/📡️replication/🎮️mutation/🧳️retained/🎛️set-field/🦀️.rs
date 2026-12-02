@@ -42,7 +42,9 @@ pub struct RetainedSetFieldLeaf<L,R,P,M> where L:RetainedSetField<R,P,M>,P:Retai
  retirement:RetainedCloneClose,flight:Flight,projected:RetainedCloneProgress,rest:u64,phase:u8,inverse_phase:u8,closing:bool,marker:std::marker::PhantomData<fn()->(L,R)>,
 }
 
+#[track_caller]
 fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"retained set-field leaf lost its source or phase")}
+fn unfunded()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"retained set-field check exceeded its quoted work or grant")}
 fn scalar(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1,..Default::default()}}
 fn with_projection(mut demand:RetirementDemand,projection:RetirementDemand)->Result<RetirementDemand,ValueError>{demand.copy_bytes=demand.copy_bytes.checked_add(projection.copy_bytes).ok_or_else(invalid)?;demand.capacity_bytes=demand.capacity_bytes.checked_add(projection.capacity_bytes).ok_or_else(invalid)?;demand.release_bytes=demand.release_bytes.checked_add(projection.release_bytes).ok_or_else(invalid)?;demand.depth=demand.depth.max(projection.depth);Ok(demand)}
 fn receipt(d:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,released_bytes:d.release_bytes}}
@@ -66,14 +68,14 @@ impl<L,R,P,M> RetainedSetFieldLeaf<L,R,P,M> where L:RetainedSetField<R,P,M>,P:Re
   work=work.checked_add(RetainedCloneRef::<L::Authored>::check_binding_work(&self.payload)).and_then(|n|n.checked_add(RetainedCloneRef::<R>::check_binding_work(&self.original))).ok_or_else(invalid)?;
   if include_diff{work=work.checked_add(RetainedCloneRef::<P>::check_binding_work(&self.diff_source)).ok_or_else(invalid)?}Ok(work)
  }
- fn check_paid<'a>(&self,payload:RetainedCloneRef<'a,L>,original:RetainedCloneRef<'_,R>,diff:Option<RetainedCloneRef<'_,P>>,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(RetainedCloneRef<'a,L::Authored>,RetainedCloneProgress)>>{
+ fn check_paid<'a>(&self,payload:RetainedCloneRef<'a,L>,original:RetainedCloneRef<'_,R>,diff:Option<RetainedCloneRef<'_,P>>,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<(RetainedCloneRef<'a,L::Authored>,RetainedCloneProgress)>{
   let grant=effect.grant();let mut work:u128=0;let mut receipt=RetainedCloneProgress::default();let result=(||{
-   let quote=self.check_work(diff.is_some())?;if quote>maximum_work_units||!retained_mutation_demand_fits(RetirementDemand{depth:1,..Default::default()},grant){return Ok(None)}
-   let turn=L::source_paid(payload,maximum_work_units,grant);work=turn.work;let Some((source,progress))=turn.result? else{return Ok(None)};receipt=progress;
-   let turn=source.check_binding_paid(&self.payload,effect);work=work.checked_add(turn.work).ok_or_else(invalid)?;if turn.result?!=Some(true){return Err(invalid())}
-   let turn=original.check_binding_paid(&self.original,effect);work=work.checked_add(turn.work).ok_or_else(invalid)?;if turn.result?!=Some(true){return Err(invalid())}
-   if let Some(diff)=diff{let turn=diff.check_binding_paid(&self.diff_source,effect);work=work.checked_add(turn.work).ok_or_else(invalid)?;if turn.result?!=Some(true){return Err(invalid())}}
-   Ok(Some((source,receipt)))
+   let quote=self.check_work(diff.is_some())?;if quote>maximum_work_units||!retained_mutation_demand_fits(RetirementDemand{depth:1,..Default::default()},grant){return Err(unfunded())}
+   let turn=L::source_paid(payload,maximum_work_units,grant);work=turn.work;let Some((source,progress))=turn.result? else{return Err(unfunded())};receipt=progress;
+   let turn=source.check_binding_paid(&self.payload,effect);work=work.checked_add(turn.work).ok_or_else(invalid)?;if turn.result?!=Some(self.payload.is_some()){return Err(invalid())}
+   let turn=original.check_binding_paid(&self.original,effect);work=work.checked_add(turn.work).ok_or_else(invalid)?;if turn.result?!=Some(self.original.is_some()){return Err(invalid())}
+   if let Some(diff)=diff{let turn=diff.check_binding_paid(&self.diff_source,effect);work=work.checked_add(turn.work).ok_or_else(invalid)?;if turn.result?!=Some(self.diff_source.is_some()){return Err(invalid())}}
+   Ok((source,receipt))
   })();semio_framework_value::RetainedWorkOutcome{result:result.map_err(|error:ValueError|error.with_retained_progress(receipt)),work}
  }
  fn authored_source<'a>(payload:RetainedCloneRef<'a,L>)->Result<RetainedCloneRef<'a,L::Authored>,ValueError>{payload.try_project(L::source_discriminator(),|leaf|L::source_accessor(leaf).result)}
@@ -100,9 +102,9 @@ impl<L,R,P,M> RetainedMutationLeafPreparation<R,M,L> for RetainedSetFieldLeaf<L,
  fn decide_reply<'r>(&mut self,payload:RetainedCloneRef<'_,L>,original:RetainedCloneRef<'_,R>,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{let g=effect.grant();let base=effect.performed_work();let mut work:u128=0;let mut projected=RetainedCloneProgress::default();let result:Result<RetainedCloneStep,RetirementPollExit>=(||{
   let source;let g=if recover{projected=self.projected;source=Self::authored_source(payload)?;child(g,projected.copied_bytes)}else{
    if !self.flight.idle(){return Err(invalid().into())}
-   let selected=self.decision_work_demand(payload,original,body,maximum_work_units)?;if selected==0||selected>maximum_work_units{return Ok(RetainedCloneStep::Progress(Default::default()))}let d=self.decision_demand(payload,original,body,maximum_work_units)?;
-   if !retained_mutation_demand_fits(d,g){return Ok(RetainedCloneStep::Progress(Default::default()));}
-   let checked=self.check_paid(payload,original,None,maximum_work_units,effect);work=checked.work;let Some((src,progress))=checked.result? else{return Ok(RetainedCloneStep::Progress(Default::default()))};source=src;projected=progress;self.projected=progress;self.rest=left(maximum_work_units,work);child(g,projected.copied_bytes)};
+   let selected=self.decision_work_demand(payload,original,body,maximum_work_units)?;if selected==0||selected>maximum_work_units{return Err(unfunded().into())}if selected>effect.remaining_work_units()?{return Ok(RetainedCloneStep::Progress(Default::default()))}let d=self.decision_demand(payload,original,body,maximum_work_units)?;
+   if !retained_mutation_demand_fits(d,g){return Err(unfunded().into())}
+   let checked=self.check_paid(payload,original,None,maximum_work_units,effect);work=checked.work;let(src,progress)=checked.result?;source=src;projected=progress;self.projected=progress;self.rest=left(maximum_work_units,work);child(g,projected.copied_bytes)};
   let mut p=RetainedCloneProgress::default();
   match self.phase{
    0=>{let turn=source.bind(&mut self.payload,&mut effect.nested(g));work=work.checked_add(turn.work).ok_or_else(invalid)?;p=turn.result?.ok_or_else(invalid)?;self.phase=1;},
@@ -142,9 +144,9 @@ impl<L,R,P,M> RetainedMutationLeafPreparation<R,M,L> for RetainedSetFieldLeaf<L,
   let mut g=g;let mut resumed=None;
   if recover{projected=self.projected;g=child(g,projected.copied_bytes);resumed=Some(Self::displaced_source(original)?);}else{
    if !self.flight.idle(){return Err(invalid().into())}
-   let selected=self.inverse_work_demand(payload,original,diff,body,maximum_work_units)?;if selected==0||selected>maximum_work_units{return Ok(RetainedCloneStep::Progress(Default::default()))}let d=self.inverse_demand(payload,original,diff,body,maximum_work_units)?;
-   if !retained_mutation_demand_fits(d,g){return Ok(RetainedCloneStep::Progress(Default::default()));}
-   let checked=self.check_paid(payload,original,Some(diff),maximum_work_units,effect);work=checked.work;let Some((_,progress))=checked.result? else{return Ok(RetainedCloneStep::Progress(Default::default()))};projected=progress;g=child(g,projected.copied_bytes);
+   let selected=self.inverse_work_demand(payload,original,diff,body,maximum_work_units)?;if selected==0||selected>maximum_work_units{return Err(unfunded().into())}let d=self.inverse_demand(payload,original,diff,body,maximum_work_units)?;
+   if !retained_mutation_demand_fits(d,g){return Err(unfunded().into())}
+   let checked=self.check_paid(payload,original,Some(diff),maximum_work_units,effect);work=checked.work;let(_,progress)=checked.result?;projected=progress;g=child(g,projected.copied_bytes);
    if self.diff_source.is_none(){let turn=diff.bind(&mut self.diff_source,&mut effect.nested(g));work=work.checked_add(turn.work).ok_or_else(invalid)?;if let Some(p)=turn.result?{return Ok(RetainedCloneStep::Progress(p.checked_add(projected)?));}}
   }
   let mut p=RetainedCloneProgress::default();
@@ -192,7 +194,7 @@ impl<L,R,P,M> RetainedMutationLeafPreparation<R,M,L> for RetainedSetFieldLeaf<L,
  }
  fn close_reply<'r>(&mut self,context:RetainedMutationCloseContext<'_,M>,mut original:Option<&mut OriginalRetirementCloseLoan<'_>>,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{let g=effect.grant();let base=effect.performed_work();let mut work:u128=0;let result:Result<RetainedCloneStep,RetirementPollExit>=(||{
   let mut route:u8=0;
-  if recover{route=self.flight.route().ok_or_else(invalid)?;}else{
+  if recover{route=self.flight.route().ok_or_else(||{invalid()})?;}else{
    if !self.flight.idle(){return Err(invalid().into())}
    let d=self.close_demand(context,body)?;
    if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()));}

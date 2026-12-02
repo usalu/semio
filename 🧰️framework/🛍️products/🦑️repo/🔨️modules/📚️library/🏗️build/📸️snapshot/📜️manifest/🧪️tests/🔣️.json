@@ -1,0 +1,12 @@
+{
+  "applies": [
+    {"name": "all same", "files": {"a": "h1", "b": "h2"}, "lock": {}, "live": {"a": "h1", "b": "h2"}, "adopted": {}, "publish": "current", "changed": []},
+    {"name": "one moved", "files": {"a": "h1", "b": "h2"}, "lock": {}, "live": {"a": "h1", "b": "h9"}, "adopted": {}, "publish": "keep", "changed": ["b"]},
+    {"name": "file vanished", "files": {"a": "h1"}, "lock": {}, "live": {}, "adopted": {}, "publish": "keep", "changed": ["a"]},
+    {"name": "file appeared", "files": {"a": null}, "lock": {}, "live": {"a": "h1"}, "adopted": {}, "publish": "keep", "changed": ["a"]},
+    {"name": "absent stays absent", "files": {"a": null}, "lock": {}, "live": {}, "adopted": {}, "publish": "current", "changed": []},
+    {"name": "lock moved", "files": {"a": "h1"}, "lock": {"Cargo.lock": "l1"}, "live": {"a": "h1", "Cargo.lock": "l2"}, "adopted": {}, "publish": "keep", "changed": ["Cargo.lock"]},
+    {"name": "lock adopted", "files": {"a": "h1"}, "lock": {"Cargo.lock": "l1"}, "live": {"a": "h1", "Cargo.lock": "l2"}, "adopted": {"Cargo.lock": "l2"}, "publish": "current", "changed": []},
+    {"name": "byte order", "files": {"b": "1", "B": "1", "a": "1"}, "lock": {}, "live": {}, "adopted": {}, "publish": "keep", "changed": ["B", "a", "b"]}
+  ]
+}

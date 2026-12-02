@@ -39,7 +39,7 @@ pub fn create_trinity_jack_app() -> semio_plugin::AppDefinition {
             .default_layout(edit::layout())
             .panel_tab(
                 FRAMEWORK_PANEL_TAB_ARTIFACT_ID,
-                LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"),
+                LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Dokument"),
                 PanelGroup::Workbench,
                 TRINITY_JACK_PLAY_BODY_ARTIFACT,
             )

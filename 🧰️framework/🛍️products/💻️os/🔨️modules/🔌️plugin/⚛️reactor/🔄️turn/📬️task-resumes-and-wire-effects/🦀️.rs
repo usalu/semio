@@ -129,7 +129,8 @@ pub(super) fn push_admitted_effect(effects: &mut Vec<Effect>, instance: u32, eff
         }
     }
     if let Effect::SpawnJob { job, .. } = &effect {
-        if JOB_RENDER_BINDINGS.with(|bindings| bindings.borrow_mut().bind(instance, *job)).is_err() {
+        let bound = JOB_RENDER_BINDINGS.with(|bindings| bindings.borrow_mut().bind(instance, *job));
+        if bound.is_err() {
             let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("plugin.job-render-binding-capacity"), "fixed job-to-surface render authority is saturated or collided");
             effects.push(shell_fault_effect(instance, &fault));
             return;

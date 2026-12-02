@@ -631,6 +631,7 @@ fn p6h_constraint_flip_interrupts_after_every_edge_phase_and_updates_only_affect
         drop(deadline);
         let mut stale = StepContext::new(operation.operation, Generation(operation.generation.0 + 1), StepBudget::new(1, u64::MAX, TEST_GRANT), root_cancel_token(), || Some(0), &mut sequence, &mut sequence_receipt);
         assert!(matches!(seen_of(job.step_plain(&mut stale)), Seen::Fault(_)));
+        assert_eq!(job.fault_code(), b"stale-mesh-operation".as_slice());
         assert_eq!((job.constraint_cursor, job.constraint_stage, job.constraint_search_cursor, job.constraint_apply_cursor, job.constraint_retire_cursor, job.constraint_retire_adjacency_cursor), before_cursor);
 
         let token = root_cancel_token();
@@ -853,4 +854,30 @@ fn observe_mesh_close(job: &mut MeshJob, grant: RetainedCloneGrant) -> (bool, us
     assert!(step.progress().fits(grant));
     assert!(!matches!(step, InteractiveJobCloseStep::Blocked));
     (matches!(step, InteractiveJobCloseStep::Complete { .. }), step.progress().copied_items, step.progress().released_bytes)
+}
+
+#[test]
+fn rectangle_mesh_extent_matches_the_scipy_delaunay_vector_and_the_real_mesher() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📐️rectangle-mesh-estimate.json")).unwrap();
+    for case in law["cases"].as_array().unwrap() {
+        let (width, height, edge) = (case["width"].as_f64().unwrap(), case["height"].as_f64().unwrap(), case["maxEdge"].as_f64().unwrap());
+        let expected = (case["points"].as_u64().unwrap() as usize, case["triangles"].as_u64().unwrap() as usize);
+        assert_eq!(rectangle_mesh_extent(width, height, edge), expected, "{case}");
+        if expected.0 <= 400 {
+            let mesh = owned_triangulate(&PlanarDomain { outer: vec![[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]], holes: Vec::new() }, &MeshOpts { max_edge: edge, min_angle_deg: 20.0 }).expect("the rectangle meshes");
+            assert_eq!((mesh.points.len(), mesh.tris.len()), expected, "mesher {case}");
+        }
+    }
+}
+
+#[test]
+fn the_mounted_rectangle_mesh_size_is_the_smallest_that_fits_the_slots() {
+    for (width, height, preferred) in [(3.0, 3.0, 0.25), (4.0, 2.0, 0.25), (1.0, 1.0, 0.25), (0.5, 0.5, 0.25), (30.0, 0.1, 0.25)] {
+        let edge = mounted_rectangle_mesh_size(width, height, preferred).expect("a fitting size exists");
+        assert!(edge >= preferred && rectangle_fits_mounted_mesh(width, height, edge), "{width}x{height}: {edge}");
+        if edge > preferred { assert!(!rectangle_fits_mounted_mesh(width, height, edge / 1.011), "{width}x{height}: {edge} is not minimal"); }
+    }
+    assert_eq!(mounted_rectangle_mesh_size(3.0, 3.0, 0.25), mounted_rectangle_mesh_size(3.0, 3.0, 0.25));
+    assert_eq!(mounted_rectangle_mesh_size(0.0, 3.0, 0.25), None);
+    assert!(!rectangle_fits_mounted_mesh(3.0, 3.0, 0.25));
 }

@@ -11,6 +11,7 @@ import { mat4, vec3 } from "gl-matrix";
 import { describe, expect, it } from "vitest";
 import type { Asset, AuthoredRepresentation, Shape } from "../../🧬️schema/🟦️.ts";
 import { validateAsset } from "../../🔨️modules/🗂️catalog/🟦️.ts";
+import { eligibleBones } from "../../🔨️modules/🎨️depiction/🏗️structural-view/🟦️.ts";
 import { SolidSweepError, evaluate, shapeDepth } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { resolveViews, type DrawOptions } from "../../🔨️modules/🔭️multiview/🟦️.ts";
 import { fixture } from "../🧰️support/🧰️.ts";
@@ -18,6 +19,7 @@ import { drawOptions } from "../🔭️multiview-coverage/🧰️.ts";
 
 type Extent = { minX: number; maxX: number; minY: number; maxY: number };
 type Vectors = {
+  surfaceCarrier: { id: string; lengthM: number; tipSpan: [number, number] };
   scale: number;
   pose: string;
   toleranceM: number;
@@ -68,6 +70,38 @@ const expectExtent = (label: string, actual: Extent, expected: Extent): void => 
 };
 
 describe("🧊️ the sweep axis of an extruded solid", () => {
+  it("preserves tapered geometry on a full-length surface-only bone", () => {
+    const { id, lengthM, tipSpan } = vectors.surfaceCarrier;
+    const asset = withSlat({ kind: "extruded", sweep: "w", ...vectors.span, zTip: tipSpan });
+    const bone = { id, parent: vectors.bone, title: { en: "Surface", de: "Oberfläche" }, x: 0, y: 0, angleDeg: 0, lengthM, joint: { type: "fixed" }, surfaceOnly: true } as const;
+    const geometry = (asset.representations[key] as AuthoredRepresentation).geometry;
+    const shape = { ...geometry.front[0]!, bone: id };
+    const carried: Asset = {
+      ...asset,
+      rig: { ...asset.rig, bones: [...asset.rig.bones, bone] },
+      representations: { ...asset.representations, [key]: { ...authored, geometry: { ...geometry, front: [shape], plan: [shape] } } },
+    };
+    const schema = JSON.parse(readFileSync(new URL("../../🧬️schema/🔣️.json", import.meta.url), "utf8"));
+    const validBone = new Ajv({ strict: true }).addSchema(schema).compile({ $ref: `${schema.$id}#/$defs/Bone` });
+    expect(validBone(bone)).toBe(true);
+    const members = eligibleBones(carried, sample.dimensions.heightM);
+    expect(members(vectors.bone)).toBe(true);
+    expect(members(id)).toBe(false);
+    const found = measured(carried);
+    const { x, y, w, h } = vectors.profile;
+    const points = [x, x + w].flatMap(a => [y, y + h].flatMap(b =>
+      [vectors.span.z0, vectors.span.z1].map((z, i) => vec3.fromValues(b, -a, z + a / lengthM * (tipSpan[i]! - z))),
+    ));
+    const extents = (a: number, b: number): Extent => ({
+      minX: Math.min(...points.map(p => p[a]!)), maxX: Math.max(...points.map(p => p[a]!)),
+      minY: Math.min(...points.map(p => p[b]!)), maxY: Math.max(...points.map(p => p[b]!)),
+    });
+    expectExtent("surface-carrier front", found.front, extents(2, 1));
+    expectExtent("surface-carrier plan", found.plan, extents(0, 2));
+    const withChild: Asset = { ...carried, rig: { ...carried.rig, bones: [...carried.rig.bones, { ...bone, id: "invalid-child", parent: id }] } };
+    expect(validateAsset(withChild).some(finding => finding.code === "rig-surface-bone")).toBe(true);
+  });
+
   for (const c of vectors.cases)
     it(`places the profile as the vectors say: ${c.name}`, () => {
       const found = measured(sweptAsset(c.sweep));

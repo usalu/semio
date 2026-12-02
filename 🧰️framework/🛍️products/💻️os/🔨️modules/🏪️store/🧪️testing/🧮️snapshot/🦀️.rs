@@ -153,6 +153,10 @@ impl ArtifactPack for DemoSnapshot {
 }
 
 impl semio_os_store_text_io::ArtifactStoreSnapshot for DemoSnapshot {
+    fn native_pack_source(&self) -> Option<semio_os_store_text_io::OriginalSnapshotPackView<'_>> {
+        Some(semio_os_store_text_io::OriginalSnapshotPackView { source: self, spec: <Self as semio_framework_dsl_record::BorrowedDslRecord>::RECORD, envelope: <Self as ArtifactDsl>::envelope_id() })
+    }
+
     fn reference_snapshot_codec()->Option<semio_os_store_text_io::ArtifactReferenceSnapshotCodec<Self>>{Some(semio_os_store_text_io::reference_snapshot_codec::<Self>())}
 
 fn sqlite_snapshot_codec() -> Option<semio_os_store_text_io::ArtifactSqliteSnapshotCodec> {

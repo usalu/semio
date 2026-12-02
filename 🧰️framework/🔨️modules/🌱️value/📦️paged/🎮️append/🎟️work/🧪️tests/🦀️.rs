@@ -15,8 +15,19 @@ fn append_close_preserves_real_header_and_counts_new_failure_not_cached_failure(
  let grant=RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()};
  let denied=bank.run(Default::default(),|e|owner.close_step(4096,e)).0;assert_eq!(owner.source,Some((17,3)));assert_eq!(owner.destination,Some((29,7)));
  let invalid=bank.run(grant,|e|owner.close_step(4096,e)).0;assert!(invalid.result.is_err());let cached_invalid=bank.run(grant,|e|owner.close_step(4096,e)).0;assert!(cached_invalid.result.is_err());
- owner.begin_close();let under_depth=bank.run(RetainedCloneGrant{maximum_depth:0,..grant},|e|owner.close_step(4096,e)).0;assert_eq!(owner.source,Some((17,3)));assert_eq!(owner.destination,Some((29,7)));assert_eq!(owner.next_close_copy_byte_demand().unwrap(),0);
- let clear=bank.run(grant,|e|owner.close_step(4096,e)).0;let copied=clear.result.as_ref().unwrap().progress().copied_bytes;assert!(owner.terminal_is_empty());assert_eq!(clear.result.as_ref().unwrap().progress().copied_items,1);
+ owner.begin_close();
+ let copy_bytes=owner.next_close_copy_byte_demand().unwrap();
+ let word_bytes=std::mem::size_of::<usize>();
+ assert_eq!(copy_bytes,expected["copyWords"].as_u64().unwrap() as usize * word_bytes);
+ let grant=RetainedCloneGrant{maximum_copy_bytes:copy_bytes,..grant};
+ let under_depth=bank.run(RetainedCloneGrant{maximum_depth:0,..grant},|e|owner.close_step(4096,e)).0;
+ let under_copy=bank.run(RetainedCloneGrant{maximum_copy_bytes:copy_bytes-1,..grant},|e|owner.close_step(4096,e)).0;
+ for turn in [&under_depth,&under_copy]{
+     assert_eq!(turn.result.as_ref().unwrap().progress(),Default::default());
+ }
+ assert_eq!(owner.source,Some((17,3)));
+ assert_eq!(owner.destination,Some((29,7)));
+ let clear=bank.run(grant,|e|owner.close_step(4096,e)).0;let copied=clear.result.as_ref().unwrap().progress().copied_bytes;assert_eq!(copied,copy_bytes);assert!(owner.terminal_is_empty());assert_eq!(clear.result.as_ref().unwrap().progress().copied_items,1);
  let cached=bank.run(Default::default(),|e|owner.close_step(4096,e)).0;assert!(matches!(cached.result,Ok(RetainedCloneStep::Complete(_))));
- let actual=serde_json::json!({"turns":[{"case":"denied","work":denied.work},{"case":"invalid","work":invalid.work},{"case":"cachedInvalid","work":cached_invalid.work},{"case":"underDepth","work":under_depth.work},{"case":"clear","work":clear.work},{"case":"cachedComplete","work":cached.work}],"copyBytes":copied,"headerIdentity":[[17,3],[29,7]]});assert_eq!(actual,expected);
+ let actual=serde_json::json!({"turns":[{"case":"denied","work":denied.work},{"case":"invalid","work":invalid.work},{"case":"cachedInvalid","work":cached_invalid.work},{"case":"underDepth","work":under_depth.work},{"case":"underCopy","work":under_copy.work},{"case":"clear","work":clear.work},{"case":"cachedComplete","work":cached.work}],"copyWords":copied / word_bytes,"headerIdentity":[[17,3],[29,7]]});assert_eq!(actual,expected);
 }

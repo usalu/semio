@@ -1527,7 +1527,7 @@
           "de": "Zehn Minuten Wärme: die offene Maschine läuft im Leerlauf, arbeitet ab der zehnten Sekunde unter Volllast und geht nach fünf Minuten mit geschlossenem Deckel in den Ruhezustand, sodass die Schale abkühlt."
         },
         "durationS": 600,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -1540,6 +1540,11 @@
             "t": 10,
             "pose": "open",
             "ease": "step"
+          },
+          {
+            "t": 298.4,
+            "pose": "open",
+            "ease": "smooth"
           },
           {
             "t": 300,

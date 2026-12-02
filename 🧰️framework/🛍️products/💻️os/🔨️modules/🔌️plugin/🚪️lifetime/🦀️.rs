@@ -67,8 +67,6 @@ impl<PA: PluginApp + 'static> PluginInstanceCloseLease<PA> {
         match RuntimeCloseStatus::from_repr(state.status.load(Ordering::SeqCst)) {
             RuntimeCloseStatus::Fault(cause) => {
                 let fault = state.close_fault(cause);
-                #[cfg(test)]
-                eprintln!("[TRACE] exact native close fault={fault:?} origin={} phases={:?} detail={:?}", state.last_fault_origin.load(Ordering::SeqCst), state.callback_phase_us.iter().map(|phase| phase.load(Ordering::SeqCst)).collect::<Vec<_>>(), *state.last_fault.lock().unwrap());
                 return Err(fault);
             },
             RuntimeCloseStatus::Complete => {},

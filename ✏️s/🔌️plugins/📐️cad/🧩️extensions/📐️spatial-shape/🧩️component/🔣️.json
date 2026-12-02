@@ -7,11 +7,11 @@
     "label": {
       "native": {
         "en": "CAD Spatial Shape",
-        "de": "CAD Räumliche Form"
+        "de": "CAD Raumform"
       },
       "reuse": {
         "en": "CAD Spatial Shape",
-        "de": "CAD Räumliche Form"
+        "de": "CAD Raumform"
       }
     },
     "version": "0.1.0",
@@ -25,7 +25,16 @@
           "appId": "cad-play",
           "computersJson": "{\"modelDefinitionIds\":[\"spatial.shape\"],\"statComputers\":[\"spatial.shape.geometry\"],\"propertyComputers\":[\"spatial.shape.volume\"],\"importProfiles\":[],\"transformationAppliers\":[]}",
           "iconId": "box",
-          "label": "Spatial Shape",
+          "label": {
+            "native": {
+              "de": "Raumform",
+              "en": "Spatial Shape"
+            },
+            "reuse": {
+              "de": "Raumform",
+              "en": "Spatial Shape"
+            }
+          },
           "moduleId": "spatial-shape"
         }
       }
@@ -52,7 +61,16 @@
           "appId": "cad-play",
           "computersJson": "{\"modelDefinitionIds\":[\"spatial.shape\"],\"statComputers\":[\"spatial.shape.geometry\"],\"propertyComputers\":[\"spatial.shape.volume\"],\"importProfiles\":[],\"transformationAppliers\":[]}",
           "iconId": "box",
-          "label": "Spatial Shape",
+          "label": {
+            "native": {
+              "de": "Raumform",
+              "en": "Spatial Shape"
+            },
+            "reuse": {
+              "de": "Raumform",
+              "en": "Spatial Shape"
+            }
+          },
           "moduleId": "spatial-shape"
         }
       }

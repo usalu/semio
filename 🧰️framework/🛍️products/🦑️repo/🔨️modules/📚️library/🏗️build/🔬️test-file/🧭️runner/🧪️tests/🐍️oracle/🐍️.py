@@ -131,7 +131,9 @@ def source_kind(sources, text):
         return "browser"
     if re.search("|".join(sources["dom"]), read):
         return "dom"
-    return "dom" if re.search(sources["globals"], re.sub(sources["guard"], "", code(text))) else "plain"
+    if re.search(sources["globals"], re.sub(sources["guard"], "", code(text))):
+        return "dom"
+    return "api" if re.search(sources["api"], code(text)) else "plain"
 
 
 def facts_of(rules, text, owner, config):
@@ -142,8 +144,9 @@ def facts_of(rules, text, owner, config):
     return facts
 
 
-def cargo(rules, files, file):
+def cargo(rules, files, module_owners, file):
     nearest = None
+    included = []
     directory = posixpath.dirname(file) or "."
     while True:
         for location in rules["native"]["cargo"]["manifestLocations"]:
@@ -158,11 +161,17 @@ def cargo(rules, files, file):
             if nearest is None:
                 nearest = (manifest, crate)
             for test in data.get("test", []):
-                if posixpath.normpath(posixpath.join(candidate, test["path"])) == file:
-                    return {"crate": crate, "kind": "test", "target": test["name"], "manifest": manifest, "arguments": rules["native"]["cargo"]["arguments"] + ["test", "-p", crate, "--test", test["name"]]}
+                root = posixpath.normpath(posixpath.join(candidate, test["path"]))
+                selection = {"crate": crate, "kind": "test", "target": test["name"], "manifest": manifest, "arguments": rules["native"]["cargo"]["arguments"] + ["test", "-p", crate, "--test", test["name"]]}
+                if root == file or file in module_owners.get(root, []):
+                    included.append(selection)
         if directory in (".", "/"):
             break
         directory = posixpath.dirname(directory) or "."
+    if len(included) > 1:
+        return {"refusal": "runner.cargo-ambiguous"}
+    if included:
+        return included[0]
     if nearest is None:
         return {"refusal": "runner.cargo-manifest"}
     return {"crate": nearest[1], "kind": "lib", "target": None, "manifest": nearest[0], "arguments": rules["native"]["cargo"]["arguments"] + ["test", "-p", nearest[1], "--lib"]}
@@ -216,7 +225,27 @@ def main():
     elif command == "tree":
         out = tree(rules, data["root"], data["files"], set(data["tableOwned"]), data["configs"])
     elif command == "cargo":
-        out = [cargo(rules, data["files"], case["file"]) for case in data["cases"]]
+        out = [cargo(rules, data["files"], data["moduleOwners"], case["file"]) for case in data["cases"]]
+    elif command == "cargo-sibling":
+        out = []
+        for case in data["cases"]:
+            matches = []
+            for manifest in case["manifests"]:
+                document = tomllib.loads(data["files"][manifest])
+                lib = document.get("lib", {}).get("path")
+                if lib is not None and document.get("lib", {}).get("test", True):
+                    source = posixpath.normpath(posixpath.join(posixpath.dirname(manifest), lib))
+                    text = data["files"].get(source, "")
+                    modules = [posixpath.normpath(posixpath.join(posixpath.dirname(source), path)) for path in re.findall(r'#\[cfg\(test\)\]\s*#\[path\s*=\s*r?"([^"]+)"\]\s*mod\s+\w+\s*;', text)]
+                    if case["file"] in modules:
+                        matches.append((document["package"]["name"], None))
+                for target in document.get("test", []):
+                    source = posixpath.normpath(posixpath.join(posixpath.dirname(manifest), target["path"]))
+                    text = data["files"].get(source, "")
+                    modules = [posixpath.normpath(posixpath.join(posixpath.dirname(source), path)) for path in re.findall(r'#\[path\s*=\s*"([^"]+)"\]\s*mod\s+\w+\s*;', text)]
+                    if case["file"] == source or case["file"] in modules:
+                        matches.append((document["package"]["name"], target["name"]))
+            out.append({"refusal": "runner.cargo-ambiguous"} if len(matches) > 1 else {"crate": matches[0][0], "target": matches[0][1]} if matches else {"crate": "main", "target": None})
     elif command == "go":
         out = [golang(rules, data["files"], case["file"]) for case in data["cases"]]
     elif command == "counts":

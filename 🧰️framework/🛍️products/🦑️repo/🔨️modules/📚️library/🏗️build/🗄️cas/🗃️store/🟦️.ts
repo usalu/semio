@@ -3,12 +3,13 @@ import {constants} from "node:fs";
 import {chmod,copyFile,link,lstat,mkdir,open,readFile,rename,rm,unlink} from "node:fs/promises";
 import {homedir} from "node:os";
 import {dirname,join} from "node:path";
-import {countEventV1} from "../../📈️counter-ledger/🟦️.ts";
+import {countEventBatchedV1} from "../../📈️counter-ledger/🟦️.ts";
 import {appendCasAccessV1} from "../📒️ledger/🟦️.ts";
 import {createCasGuardV1,type CasGuardV1} from "../🚦️guard/🟦️.ts";
 import type {CasSlicerV1} from "../⏳️slices/🟦️.ts";
 import {leaseCasTransientV1,pinCasV1,releaseCasPinsV1,releaseCasTransientV1} from "../📌️pins/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
+import {casRootV1} from "../📍️root/🟦️.ts";
 
 /** 🧾️ A content address: lowercase sha256 hex and the byte length. */
 export type CasDigestV1=Readonly<{hash:string;size:number}>;
@@ -43,12 +44,7 @@ export type CasStoreOptionsV1=Readonly<{root?:string;policy?:CasPolicyV1;now?():
 const HASH=/^[0-9a-f]{64}$/u;
 const sha=(hash:string):void=>{if(!HASH.test(hash))throw Error("Valid sha256 digest required / Gültiger sha256-Digest erforderlich");};
 
-/** 🏠️ The host store root: `SEMIO_CAS_ROOT`, else `%LOCALAPPDATA%\semio\cas` on Windows and `~/.cache/semio/cas` elsewhere; one root serves every workspace of the user. */
-export function casRootV1(environment:Readonly<Record<string,string|undefined>>=process.env,platform:NodeJS.Platform=process.platform,home:string=homedir()):string{
- const explicit=environment.SEMIO_CAS_ROOT;if(explicit)return explicit;
- if(platform==="win32")return join(environment.LOCALAPPDATA??join(home,"AppData","Local"),"semio","cas");
- return join(home,".cache","semio","cas");
-}
+export {casRootV1};
 
 /** 📍️ The path of an object below a root: `o/<prefix>/<rest>`. */
 export const casObjectPathV1=(root:string,hash:string,fanOut:number=CAS_POLICY_V1.fanOutHexLength):string=>join(root,"v1","o",hash.slice(0,fanOut),hash.slice(fanOut));
@@ -66,7 +62,7 @@ const allocated=(info:{size:number;blocks?:number}):number=>info.size;
 export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
  const root=options.root??casRootV1(),policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,writer=options.writer??`${pid}-${randomUUID().slice(0,8)}`;
  const guard=options.guard??createCasGuardV1({root,policy,now,...options.refuseOverCap?{refuseOverCap:true}:{},...options.evicting?{evicting:options.evicting}:{}});
- const fan=policy.fanOutHexLength,objectPath=(hash:string):string=>casObjectPathV1(root,hash,fan),shard=(hash:string):string=>hash.slice(0,fan),touched=new Map<string,number>(),counted=casCounterDirectoryV1(root),hit=():void=>countEventV1(counted,"localHit"),miss=():void=>countEventV1(counted,"localMiss");
+ const fan=policy.fanOutHexLength,objectPath=(hash:string):string=>casObjectPathV1(root,hash,fan),shard=(hash:string):string=>hash.slice(0,fan),touched=new Map<string,number>(),counted=casCounterDirectoryV1(root),hit=():void=>countEventBatchedV1(counted,"localHit"),miss=():void=>countEventBatchedV1(counted,"localMiss");
  const touch=async(hash:string):Promise<void>=>{
   const at=now(),last=touched.get(hash);
   if(last!==undefined&&at-last<policy.touchGranularityMs)return;

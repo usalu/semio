@@ -12,6 +12,7 @@ import {collectIncrementalV1,type IncrementalLockPortV1} from "../🌱️increme
 import {collectTemporariesV1} from "../🗑️temporaries/🟦️.ts";
 import {collectComponentRunsV1} from "../🧩️runs/🟦️.ts";
 import {collectStaleTargetsV1} from "../🎯️targets/🟦️.ts";
+import {compilerActiveAboveV1,compilerActiveInLaneV1,compilersActiveV1,type CompilerGuardPortsV1} from "../🛡️compilers/🟦️.ts";
 import {collectUnitsV1,type ProfileLeasePortV1,type ProfileLivePortV1} from "../🧱️units/🟦️.ts";
 import {fillRatesV1,fillReportV1,readFillSamplesV1} from "../📈️fill/🟦️.ts";
 import type {CargoGcControlV1} from "../📏️tree/🟦️.ts";
@@ -44,14 +45,16 @@ export function autoReclaimDemandBytesV1(availableBytes:number,rule:RustImageRec
 export function autoReclaimTextV1(kind:keyof typeof messages,parameters:Readonly<Record<string,string|number>>,language:"en"|"de"):string{return messages[kind][language].replace(/\{(\w+)\}/gu,(_,name:string)=>String(parameters[name]??""));}
 
 /** 🌱️ Collects (or, in a dry run, only reports) what the Rust image can give back, least recently used first: the compiler temporaries of the lanes (garbage nothing reads; the files untouched for the stale age always go, the younger ones only under need, a dry run always reports them all), then the Cargo incremental sessions, then the component runs a newer run supersedes, then the stale build units, then the target directories tickets left that no build has written to for a day. Lock-aware: a unit a running build holds is never removed. It frees the most of the pressure rule of the image, the machine quota and the demand, measured by `measure`. Shared by `repo cache gc` and the automatic reclaim. */
-export async function collectRustImageV1(store:string,options:Readonly<{dryRun:boolean;language:"en"|"de";demandBytes:number;quotaBytes:number;unitBudgetBytes:number;measure:()=>VolumeFactsV1;control:(collector:string)=>CargoGcControlV1;write:(line:string)=>void}&RustImageHeldPortsV1>):Promise<void>{
- const{dryRun,measure,quotaBytes,demandBytes}=options,volume=measure(),need=Math.max(gcNeedBytesV1(volume.volumeBytes,volume.freeBytes),quotaBytes,demandBytes),report={language:options.language,write:options.write},held={lock:options.lock,leases:options.leases,live:options.live};
+export async function collectRustImageV1(store:string,options:Readonly<{dryRun:boolean;language:"en"|"de";demandBytes:number;quotaBytes:number;unitBudgetBytes:number;measure:()=>VolumeFactsV1;control:(collector:string)=>CargoGcControlV1;write:(line:string)=>void;compilers?:CompilerGuardPortsV1}&RustImageHeldPortsV1>):Promise<void>{
+ const{dryRun,measure,quotaBytes,demandBytes}=options,guard=options.compilers??{},laneActive=(lane:string)=>compilerActiveInLaneV1(store,lane,guard),pathActive=(path:string)=>compilerActiveAboveV1(store,path,guard),volume=measure(),need=Math.max(gcNeedBytesV1(volume.volumeBytes,volume.freeBytes),quotaBytes,demandBytes),report={language:options.language,write:options.write},held={lock:options.lock,leases:options.leases,live:options.live};
  const remaining=(planned:number):number=>{if(dryRun)return Math.max(0,need-planned);const now=measure(),gained=now.freeBytes-volume.freeBytes;return Math.max(gcNeedBytesV1(now.volumeBytes,now.freeBytes),quotaBytes-gained,demandBytes-gained,0);};
- const temporaries=await collectTemporariesV1(join(store,"u"),{dryRun,pressure:dryRun||need>0,needBytes:()=>need,satisfied:()=>measure().freeBytes-volume.freeBytes>=need,report,...options.control("temporaries")});
+ const temporaries=await collectTemporariesV1(join(store,"u"),{dryRun,pressure:dryRun||need>0,needBytes:()=>need,satisfied:()=>measure().freeBytes-volume.freeBytes>=need,report,compilerActive:laneActive,...options.control("temporaries")});
  const afterTemporaries=dryRun?volume:measure(),needSessions=remaining(temporaries.freedBytes);
- const sessions=await collectIncrementalV1(store,{dryRun,volumeBytes:volume.volumeBytes,needBytes:()=>needSessions,satisfied:()=>needSessions>0&&measure().freeBytes-afterTemporaries.freeBytes>=needSessions,report,lock:held.lock,...options.control("incremental")});
+ const sessions=await collectIncrementalV1(store,{dryRun,volumeBytes:volume.volumeBytes,needBytes:()=>needSessions,satisfied:()=>needSessions>0&&measure().freeBytes-afterTemporaries.freeBytes>=needSessions,report,lock:held.lock,compilerActive:pathActive,...options.control("incremental")});
  const afterSessions=dryRun?volume:measure(),needRuns=remaining(temporaries.freedBytes+sessions.freedBytes);
- const runs=await collectComponentRunsV1(store,{dryRun,needBytes:()=>needRuns,satisfied:()=>{
+ const runsKept=!dryRun&&compilersActiveV1(store,guard);
+ if(runsKept)options.write(autoReclaimTextV1("runsKept",{},options.language));
+ const runs=runsKept?{dryRun,total:0,removed:[],freedBytes:0,held:0,kept:0}:await collectComponentRunsV1(store,{dryRun,needBytes:()=>needRuns,satisfied:()=>{
   const current=measure();
   return afterSessions.unmeasured||current.unmeasured?undefined:current.freeBytes-afterSessions.freeBytes>=needRuns;
  },report,...options.control("runs")});

@@ -16,13 +16,10 @@
       "tolerance": 0.1
     },
     "pens": {
-      "50": {
-        "body": 0.28,
-        "detail": 0.2,
-        "texture": 0.13,
-        "glazing": 0.13,
-        "ground": 0.4
-      }
+      "50": {"body": 0.28, "detail": 0.2, "texture": 0.13, "glazing": 0.13, "ground": 0.4},
+      "100": {"body": 0.26, "detail": 0.18, "texture": 0.12, "glazing": 0.12, "ground": 0.35},
+      "200": {"body": 0.23, "detail": 0.16, "texture": 0.11, "glazing": 0.11, "ground": 0.3},
+      "500": {"body": 0.2, "detail": 0.1, "texture": 0.1, "glazing": 0.1, "ground": 0.25}
     },
     "hatches": [
       {
@@ -85,6 +82,15 @@
         "dark": "#2e9f9a",
         "treated": true
       },
+      "teal-flat": {
+        "title": {
+          "en": "Teal, solid",
+          "de": "Petrol, Vollton"
+        },
+        "light": "#1c8582",
+        "dark": "#2e9f9a",
+        "treated": false
+      },
       "burnt-orange": {
         "title": {
           "en": "Burnt orange",
@@ -93,6 +99,15 @@
         "light": "#cb5422",
         "dark": "#dd6a36",
         "treated": true
+      },
+      "burnt-orange-flat": {
+        "title": {
+          "en": "Burnt orange, solid",
+          "de": "Gebranntorange, Vollton"
+        },
+        "light": "#cb5422",
+        "dark": "#dd6a36",
+        "treated": false
       },
       "brown-black": {
         "title": {

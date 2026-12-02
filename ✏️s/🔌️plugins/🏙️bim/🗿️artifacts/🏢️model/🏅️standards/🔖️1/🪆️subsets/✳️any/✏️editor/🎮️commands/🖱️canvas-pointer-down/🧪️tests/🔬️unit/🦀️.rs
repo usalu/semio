@@ -26,17 +26,12 @@ fn press_at(model: (f64, f64), shift: bool) -> CanvasPointerDown {
     CanvasPointerDown { x: 400.0 + 40.0 * model.0, y: 300.0 - 40.0 * model.1, width: 800.0, height: 600.0, shift, ctrl: false, meta: false }
 }
 
-fn window(kind: &str, utility: &str) -> BimDispatchCtx {
+fn press(kind: &str, utility: &str, payload: &CanvasPointerDown) -> Emit<ModelMutation, NoConfigMutation> {
+    let snapshot = demo();
     let view = view(Locale::En, &[("window", kind)], Some("window"));
     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None);
     ctx.plan.view = "v-plan-st-ground".into();
     ctx.utility = utility.into();
-    ctx
-}
-
-fn press(kind: &str, utility: &str, payload: &CanvasPointerDown) -> Emit<ModelMutation, NoConfigMutation> {
-    let snapshot = demo();
-    let mut ctx = window(kind, utility);
     run(&snapshot, |doc, cfg| handle(payload, doc, cfg, &mut ctx)).expect("a press never faults")
 }
 

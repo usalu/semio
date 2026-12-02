@@ -66,6 +66,7 @@ impl Body {
     /// if the ring is malformed; callers here get a plain `Vec` (empty if the loop id is stale).
     pub fn loop_coedges(&self, loop_id: LoopId) -> Vec<CoedgeId> {
         let Some(lp) = self.loops.get(loop_id) else { return Vec::new() };
+        let bound = self.coedges.slot_count();
         let mut result = Vec::new();
         let mut current = lp.first;
         loop {
@@ -75,7 +76,7 @@ impl Body {
             if current == lp.first {
                 break;
             }
-            if result.len() > self.coedges.len() {
+            if result.len() > bound {
                 break;
             }
         }

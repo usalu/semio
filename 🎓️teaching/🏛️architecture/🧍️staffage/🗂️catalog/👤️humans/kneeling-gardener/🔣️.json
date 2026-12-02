@@ -930,6 +930,25 @@
             "source": "authored-estimate",
             "reference": "garden-spec"
           }
+        },
+        {
+          "id": "chest-wall",
+          "parent": "torso",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.296,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -10163,7 +10182,7 @@
             },
             {
               "id": "shirt",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -10253,7 +10272,7 @@
             },
             {
               "id": "shirt-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 4.85,
               "filled": true,
@@ -10331,7 +10350,7 @@
             },
             {
               "id": "shirt-placket",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "texture",
               "z": 3.32,
               "filled": false,
@@ -16304,7 +16323,7 @@
             },
             {
               "id": "shirt",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -16384,7 +16403,7 @@
             },
             {
               "id": "shirt-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 4.1,
               "filled": true,
@@ -29339,7 +29358,7 @@
             },
             {
               "id": "shirt",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -29419,7 +29438,7 @@
             },
             {
               "id": "shirt-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 4.1,
               "filled": true,
@@ -32623,7 +32642,7 @@
             },
             {
               "id": "shirt",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -34473,7 +34492,7 @@
             },
             {
               "id": "shirt",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -37634,7 +37653,7 @@
             },
             {
               "id": "shirt",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -40137,14 +40156,9 @@
         ],
         "motion": [
           {
-            "bone": "torso",
-            "angleDeg": 1,
-            "dy": 0.004
-          },
-          {
-            "bone": "pelvis",
-            "angleDeg": 0.4,
-            "dy": 0.003
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.004
           }
         ],
         "source": "authored-estimate",
@@ -42836,7 +42850,7 @@
           {
             "id": "shirt",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "linen",
             "role": "body",
             "tone": 0.88,
@@ -43024,7 +43038,7 @@
           {
             "id": "shirt-collar",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "linen",
             "role": "detail",
             "tone": 0.8,
@@ -48274,7 +48288,7 @@
           {
             "id": "th-shirt-torso-air",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "still-air",
             "role": "body",
             "tone": 0.88,
@@ -60931,7 +60945,7 @@
           {
             "id": "shirt",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "linen",
             "role": "body",
             "tone": 0.88,
@@ -68742,7 +68756,7 @@
           {
             "id": "shirt",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "linen",
             "role": "body",
             "tone": 0.88,
@@ -73512,7 +73526,7 @@
           {
             "id": "shirt",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "linen",
             "role": "body",
             "tone": 0.88,

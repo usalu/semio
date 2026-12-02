@@ -1,0 +1,19 @@
+ready to land: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-VO2sOR/f3e01f96-aa68-4672-9770-6d78f95afaef/scratchpad/H361/stage-A, then /private/tmp/claude-501/-Users-ueli--claude-spares-spare-VO2sOR/f3e01f96-aa68-4672-9770-6d78f95afaef/scratchpad/H361/stage (two stages, one batch or in order; gate check pending (train))
+
+# H361: repo land ignored --dry-run on batch (and silently ignored other options)
+
+Cause: the parser (landArgumentsV1) accepted every option for every verb. Single-stage flow honours dryRun (flow: check or dryRun judges and returns "checked"), but landBatchV1 never read options.dryRun: it judged the cumulative overlay in check mode, then admitted, locked and applied. The same silent-ignore held for e.g. checkout --dry-run, status --wave, apply --title (the title never reached the landings entry).
+
+Fix (schema-first):
+- policy `verbs` (land/🔣️.json, required by the schema in stage B): the options each verb honours. landArgumentsV1 now refuses any other option for the selected verb (bilingual `option.unsupported`, names option, verb and what it honours). landVerbV1 selects the verb; the command no longer keeps its own verb set.
+- check/verify accept the landing-only flags (--outage, --no-wait, --wave, --rebase, --title): nothing lands there, so they hold vacuously and existing lane usage (check --outage) keeps working. checkout/delete/status take only json, lang (+lane, title for checkout).
+- batch --dry-run: after judging, returns status "checked" (new BatchResult status) before admission, lock, rollback point or landings entry; CLI prints "Dry run: n of m would land together (ids); nothing applied; left out: ..." (en/de), --json prints the result, exit 0. Live batch unchanged (test lands the same two stages afterwards).
+- rollback --dry-run was already honoured by the flow; now declared and tested.
+
+Stages:
+- stage-A (H361-schema-verbs): schema only, optional `verbs` + batch status "checked". Needed first because the LIVE land tool validates a staged policy with the LIVE schema (same chicken-and-egg as inp-a/inp-b). repo land check: all gates passed except tests gate 2 failing in test-file/🧪️tests/🧫️fixtures/📨️envelope (the known live-red pair also seen by H327/H352), ran on fleet workers.
+- stage (H361-verb-options, after H361-schema-verbs; 8 files: policy, schema (verbs required), 🟦️.ts, command, batch, texts, tests, new 🧪️tests/🐍️verb-options.py): land only after stage-A is live; its schema base is stage-A's output.
+
+Proof (what ran where): on the coordinator, nice 10, one process: bun test of the land test file on a closure overlay copy (no links into live except read-only node_modules): live 66 pass / 1 fail, stage 68 pass / 1 fail, the one failure is identical on live (typecheck test: compiler script missing in the temp overlay). New tests: (1) every verb x every declared option is accepted exactly where the policy lists it and refused in both languages elsewhere, plus the Python oracle 🐍️verb-options.py (independent rule groups) equals the policy table, plus every option is honoured by some verb; (2) batch --dry-run (API and CLI en/de/json), apply --dry-run, rollback --dry-run leave files, landings.md, locks and rollback dir untouched, checkout --dry-run and status --wave are refused (exit 2), and the same batch without --dry-run lands. Red on live (verbs undefined). tsc of stage files: no errors in the land files. Stage B was NOT run through repo land check (cannot until A is live); the train gate does it.
+
+Open: H349 adds a `proof` verb to land and edits policy/command: when it lands, add `"proof"` to policy.verbs (its options). The generic --dry-run text in the operations catalogue still describes the task graph only; add a land clause there. Bases of stage B are live as of this report (rebased).

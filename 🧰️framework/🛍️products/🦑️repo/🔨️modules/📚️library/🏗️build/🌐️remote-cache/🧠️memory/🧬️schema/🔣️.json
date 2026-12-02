@@ -1,0 +1,148 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/repo/remote-cache/memory.json",
+  "title": "The memory of the cache server: bounds derived from the memory of the host, a governor that sheds and applies backpressure (never restarts) and one bound for the buffers of requests",
+  "description": "The cache server keeps its index (one row per stored value) and handles sealed exchanges in memory, so the heap of its process is the one resource a busy fleet can take from the host (incident 12/01: 8.3 GB of a 32 GB host after 4.5 h, the process ignored SIGTERM under swap and starved the landing train). Restarting is never the remedy: memory is bounded by construction at any uptime. Every number is a share of the memory of the host and is clamped. softBytes = max(softFloorBytes, softPercentOfHost of the host); hardBytes = min(hardCeilingBytes, max(hardPercentOfHost of the host, softBytes)); softBytes is then at most hardBytes. bufferBytes = max(bufferFloorBytes, bufferPercentOfHost of the host): the bytes the copies of sealed requests in flight may take together (a request reserves bufferCopies times its size, a streamed reply streamBytes; the only exchange in flight is always admitted). The governor measures the heap of the runtime (its own heap and the memory it reports for buffers) every sampleMilliseconds. Above softBytes (level 1) it asks the runtime to collect every reclaimEverySamples samples without waiting and admits only softBufferPercent of the buffer bytes; above hardBytes (level 2) it collects at once and waits for it, every reclaimEverySamples samples, drops the caches that are rebuilt on demand every shedEverySamples samples and admits one exchange at a time, so new work is refused with 503 and retry-after until the heap is back; a level ends when the heap is at most relaxPercent of its bound. Nothing in this module ends, hands over or restarts a process.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "softPercentOfHost": 6,
+        "hardPercentOfHost": 12,
+        "softFloorBytes": 2147483648,
+        "hardCeilingBytes": 8589934592,
+        "relaxPercent": 85,
+        "sampleMilliseconds": 250,
+        "reclaimEverySamples": 4,
+        "shedEverySamples": 20,
+        "bufferPercentOfHost": 2,
+        "bufferFloorBytes": 67108864,
+        "bufferCopies": 3,
+        "softBufferPercent": 25,
+        "peerBufferBytes": 134217728,
+        "streamBytes": 1048576
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "soft": "cache memory {heap} is above its soft bound of {soft} ({percent} % of the {host} of this machine): collecting garbage and admitting fewer sealed exchanges at once, no restart",
+          "hard": "cache memory {heap} is above its hard bound of {hard} ({host} on this machine): collecting now, dropping the caches and admitting one sealed exchange at a time until it is back below its bound, no restart",
+          "calm": "cache memory {heap} is back below its bounds (soft {soft}): admitting sealed exchanges as usual",
+          "busy": "Busy: the sealed exchanges in flight hold {used} of {budget} of memory, try again"
+        },
+        "de": {
+          "soft": "Cache-Speicher {heap} liegt über der weichen Grenze von {soft} ({percent} % der {host} dieses Rechners): sammelt Müll und lässt weniger versiegelte Austausche gleichzeitig zu, kein Neustart",
+          "hard": "Cache-Speicher {heap} liegt über der harten Grenze von {hard} ({host} auf diesem Rechner): sammelt jetzt, verwirft die Zwischenspeicher und lässt nur einen versiegelten Austausch auf einmal zu, bis er wieder unter der Grenze liegt, kein Neustart",
+          "calm": "Cache-Speicher {heap} liegt wieder unter seinen Grenzen (weich {soft}): versiegelte Austausche werden wie gewohnt zugelassen",
+          "busy": "Ausgelastet: die laufenden versiegelten Austausche halten {used} von {budget} Speicher, bitte erneut versuchen"
+        }
+      }
+    },
+    "BoundsCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hostBytes"
+      ],
+      "properties": {
+        "hostBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "stage",
+        "heapBytes",
+        "softBytes",
+        "hardBytes",
+        "hostBytes",
+        "reclaims",
+        "sheds",
+        "atMs",
+        "text"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "stage": {
+          "enum": [
+            "soft",
+            "hard",
+            "calm"
+          ]
+        },
+        "heapBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "softBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hardBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hostBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reclaims": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sheds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "en",
+            "de"
+          ],
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "GovernorCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hostBytes",
+        "samples"
+      ],
+      "properties": {
+        "hostBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

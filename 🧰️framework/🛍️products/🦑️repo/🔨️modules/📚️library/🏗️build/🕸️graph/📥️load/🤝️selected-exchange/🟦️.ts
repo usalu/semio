@@ -106,12 +106,12 @@ export async function redeclareSelectedHeadV1(input:Readonly<{client:GraphFleetC
 }
 
 /** ⬆️ Offers a sealed generation to the fleet: the blobs first, streamed one document at a time (`./🌊️streamed`, those the cache lacks), the head last by compare-and-swap, naming the module graph the machine offered (`closureGraph`), so a reader never finds a head without its blobs and the newest writer wins. A head whose owner digests equal the held head is not written again. A machine without upload rights, an unreachable cache or an oversized generation never throws. */
-export async function publishSelectedGenerationV1(input:Readonly<{client:GraphFleetClientV1;scope:string;platform:string;host:HostV1;sealed:SelectedSealedV1;ownerOf:(relative:string)=>string|undefined;now?:()=>number;held?:SelectedHeadV1;closureGraph?:string}>):Promise<Readonly<{stored:boolean;head?:SelectedHeadV1;reason?:string}>>{
+export async function publishSelectedGenerationV1(input:Readonly<{client:GraphFleetClientV1;scope:string;platform:string;host:HostV1;sealed:SelectedSealedV1;ownerOf:(relative:string)=>string|undefined;now?:()=>number;held?:SelectedHeadV1;closureGraph?:string;signal?:AbortSignal}>):Promise<Readonly<{stored:boolean;head?:SelectedHeadV1;reason?:string}>>{
  const {client}=input;
  try{
   if(!client.settings.upload)return{stored:false,reason:"no-upload"};
   if(!client.usable())return{stored:false,reason:"breaker"};
-  const streamed=await streamSelectedDocumentsV1({host:input.host,sealed:input.sealed,ownerOf:input.ownerOf,current:async owners=>input.held!==undefined&&JSON.stringify(input.held.owners)===JSON.stringify(owners)&&input.held.membership===input.sealed.membership&&input.held.closureGraph===input.closureGraph&&await declaredAsKeptV1(client,selectedHeadKeyV1(input)),put:async blob=>{const hash=sha(blob.bytes);return await client.hasBlob(hash)===true||(await client.putBlob(hash,blob.bytes)).stored;}});
+  const streamed=await streamSelectedDocumentsV1({signal:input.signal,host:input.host,sealed:input.sealed,ownerOf:input.ownerOf,current:async owners=>input.held!==undefined&&JSON.stringify(input.held.owners)===JSON.stringify(owners)&&input.held.membership===input.sealed.membership&&input.held.closureGraph===input.closureGraph&&await declaredAsKeptV1(client,selectedHeadKeyV1(input)),put:async blob=>{const hash=sha(blob.bytes);return await client.hasBlob(hash)===true||(await client.putBlob(hash,blob.bytes)).stored;}});
   if("refusal" in streamed)return{stored:false,reason:streamed.refusal==="blob"?"blob: "+streamed.text.slice(0,100):streamed.refusal};
   if(streamed.current)return{stored:false,head:input.held,reason:"current"};
   if(Object.keys(streamed.owners).length>policy.maximumOwners)return{stored:false,reason:"limit-owners"};
@@ -121,7 +121,7 @@ export async function publishSelectedGenerationV1(input:Readonly<{client:GraphFl
   const result=encodeProtobufV1(REAPI_V1.actionResult,{output_files:[...built.head.documents.map(row=>({path:row.name,digest:{hash:row.hash,size_bytes:row.size}})),{path:policy.retentionManifest,digest:{hash:kept.hash,size_bytes:kept.bytes.length}}],stdout_raw:Buffer.from(JSON.stringify(built.head))});
   const stored=await swapped(client,selectedHeadKeyV1(input),result,selectedHeadSlotV1(input));
   return stored.stored?{stored:true,head:built.head}:{stored:false,reason:"head: "+stored.refusal.text.slice(0,100)};
- }catch(error){return{stored:false,reason:"network:"+String((error as Error)?.message??error).slice(0,120)};}
+ }catch(error){if(input.signal?.aborted)return{stored:false,reason:"bound: "+String((input.signal.reason as Error|undefined)?.message??"aborted").slice(0,160)};return{stored:false,reason:"network:"+String((error as Error)?.message??error).slice(0,120)};}
 }
 
 const headOf=(bytes:Uint8Array,scope:string,platform:string):{head:SelectedHeadV1;entries:readonly {path:string;hash:string;size:number}[]}|undefined=>{
@@ -199,7 +199,7 @@ export async function selectedGenerationV1(input:Readonly<{
  install:(plan:Readonly<{fetched:SelectedFetchedV1;matching:readonly string[];differing:readonly string[];complete:boolean}>)=>Promise<void>;
  read:(differing:readonly string[]|undefined)=>Promise<SelectedSealedV1|undefined>;
  say?:Say;now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;signal?:AbortSignal;
- alive?:()=>boolean;step?:SelectedStepV1;graph?:SelectedClosureGraphV1;
+ alive?:()=>boolean;step?:SelectedStepV1;graph?:SelectedClosureGraphV1;publishSignal?:AbortSignal;
  claimTtlMilliseconds?:number;claimHeartbeatMilliseconds?:number;waitMaximumMilliseconds?:number;waitSliceMilliseconds?:number;lookMaximumMilliseconds?:number;readBesideMegabytes?:number}>):Promise<SelectedOutcomeV1>{
  const {client}=input,now=input.now??Date.now,started=now(),key=selectedHeadKeyV1(input),ttl=input.claimTtlMilliseconds??policy.claimTtlMilliseconds,beat=input.claimHeartbeatMilliseconds??policy.claimHeartbeatMilliseconds,limit=input.waitMaximumMilliseconds??policy.waitMaximumMilliseconds,slice=input.waitSliceMilliseconds??policy.waitSliceMilliseconds;
  const say=input.say??(()=>undefined),step:SelectedStepV1=input.step??((_id,run)=>run()),alive=input.alive??(()=>true),seconds=()=>Math.round((now()-started)/1000);
@@ -207,7 +207,7 @@ export async function selectedGenerationV1(input:Readonly<{
  const publish=async(sealed:SelectedSealedV1|undefined,held:SelectedHeadV1|undefined)=>{
   if(sealed===undefined)return false;
   const closureGraph=await input.graph?.offer().catch(()=>undefined);
-  const stored=await step("exchange-publish",()=>publishSelectedGenerationV1({client,scope:input.scope,platform:input.platform,host:input.host,sealed,ownerOf:input.ownerOf,now,held,...closureGraph===undefined?{}:{closureGraph}}));
+  const stored=await step("exchange-publish",()=>publishSelectedGenerationV1({client,scope:input.scope,platform:input.platform,host:input.host,sealed,ownerOf:input.ownerOf,now,held,...input.publishSignal===undefined?{}:{signal:input.publishSignal},...closureGraph===undefined?{}:{closureGraph}}));
   if(stored.stored)say("published",{owners:Object.keys(stored.head!.owners).length});
   else if(stored.reason!==undefined&&stored.reason!=="current")say("not-published",{reason:stored.reason});
   return stored.stored;

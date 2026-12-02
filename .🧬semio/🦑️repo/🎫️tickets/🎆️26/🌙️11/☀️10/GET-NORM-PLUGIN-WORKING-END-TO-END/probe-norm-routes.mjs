@@ -204,6 +204,7 @@ const exercisePicker = process.env.PLAY_TEST_PICKER_ROUNDTRIP === "1";
 const witnessInitialArchive = process.env.PLAY_TEST_INITIAL_ARCHIVE_WITNESS === "1";
 const observeArchives = process.env.PLAY_TEST_OBSERVE_ARCHIVES === "1";
 const requireDraw = process.env.PLAY_TEST_REQUIRE_DRAW === "1";
+const geometryAlternatives = new Map([["din18599", "compliant-two-zone"]]);
 const observeArchiveGrant = process.env.PLAY_TEST_OBSERVE_ARCHIVE_GRANT === "1";
 const shellWaitMs = Number(process.env.PLAY_TEST_SHELL_WAIT_MS ?? 120_000);
 const pickerWaitMs = Number(process.env.PLAY_TEST_PICKER_WAIT_MS ?? 30_000);
@@ -493,7 +494,9 @@ async function probe(id) {
         })));
         const named = offered.filter(option => option.value && option.value !== "__none__");
         const curated = named.find(option => option.selected && option.label === initial);
-        const alternative = named.find(option => option.enabled && option.value !== curated?.value);
+        const geometryAlternative = requireDraw ? geometryAlternatives.get(id) : undefined;
+        const alternative = named.find(option => option.enabled && option.value !== curated?.value &&
+          (geometryAlternative === undefined || option.value === geometryAlternative));
         if (!curated || !alternative) throw Error("The example picker has no selected curated example and distinct enabled named alternative");
         pickerRoundTrip.offered = named.map(({value,label}) => ({value,label}));
         const locateOption = option => options.and(page.locator(`[data-value=${JSON.stringify(option.value)}]`));
@@ -505,7 +508,9 @@ async function probe(id) {
           pickerRoundTrip[stage] = option.label;
           pickerRoundTrip[`${stage}Value`] = option.value;
           if (paint) {
-            paint = await waitForDraw(paint.keys, pickerWaitMs);
+            paint = await waitForDraw(paint.keys, pickerWaitMs).catch(cause => {
+              throw Error(`${option.value} was selected but did not paint a new geometry revision`, {cause});
+            });
             pickerRoundTrip[`${stage}Draw`] = paint.draw;
           }
           await picker.click({timeout:10000});

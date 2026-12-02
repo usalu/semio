@@ -1,0 +1,15 @@
+# Receipt invariant ("full receipt of Preparation is smaller than its already received effects") 2026-12-01
+
+## Hypothesis check (retirement charged to the next publication's window): NOT supported by the code
+- The window is `advance_typed_operation_output_inner` (ops/typed-operations): `before = cx.retained_progress()` is read immediately before `app.advance_typed_operation_publication`, and `bind_window_posting(before, after, reserved, ...)` records `posted = after - before - reserved`.
+- `retire_refused_publication(cx)` runs in `admit_turn_entry`, i.e. at poll entry, strictly before any window opens. Its effects are already inside `before`; they cannot be in a later `posted`. No other call site exists (grep).
+- Therefore the invariant error is the genuine refusal of a window whose recipient delta exceeds the bound family receipt (receipt always (1,3504,2000,0) in both logs). It is not caused by the new retirement; g34 merely lets the instance survive long enough to show it repeatedly (before, the first refusal poisoned the slot with a different message).
+- Remaining candidate (unproven): a window posting more than the one family receipt it binds (units of other families, e.g. retiring operations, in one window while `collect_original_receipts` binds only the highest-priority family). The received tuple is truncated at ~300 chars in the logs, so the offending component is unknown.
+
+## Changes
+- `reconcile-drive-and-publication-receipts/🦀️.rs`: both refusals in `collect_original_publication_receipts` now use `ValueError::literal` (no heap) with `with_retained_progress`. The `format!` diagnostics allocated ~1.6 KB on the refusal path: this was the real cause of the pre-existing failure of `original_reactor_publication_receipts_preserve_all_five_tuples_and_same_recipient_once` (heap (1582,678) vs (0,0), introduced by commit ...761). The full tuple (family, receipt, received, window before, grant) is now printed by `eprintln!("[TRACE-RECEIPT] ...")` on wasm32 only, so the next browser probe shows the exact received amounts untruncated.
+- Law `original_refused_publication_is_retired_by_the_next_funded_turn_and_the_slot_empties` extended: after the slot empties, a following Preparation publication window (before taken after the retirement, posted (1,3504,2000,0) bound as the receiving) must collect without InvariantViolated and without moving the recipient.
+
+## Test run 1 (receipt-1.txt, 1 of 3 runs used)
+- The heap assertion at line 101 now passes; the extended law body passed (both tests got through their own assertions).
+- Both tests then fail in `OriginalJobFixtureCaller::retire_step` (assert `(receipt.capacity, receipt.released) == heap`, left (0,128) right (95,128)): 95 bytes allocated during the observed Source close. A concurrent, unstaged edit in `🌱️value/♻️retirement/🎮️controlled/🦀️.rs` (lines ~195 and ~247, `eprintln!("[CLOSEDIAG] ...")` at n==0) allocates inside that observed retirement. It is another agent's diagnostic, not part of this change; I did not touch it. Rerun once it is removed.

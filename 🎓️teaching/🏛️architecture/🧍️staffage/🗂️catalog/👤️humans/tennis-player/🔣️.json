@@ -864,6 +864,44 @@
       "source": "authored-estimate",
       "reference": "itf-rules-2024"
      }
+    },
+    {
+     "id": "chest-wall",
+     "parent": "chest",
+     "title": {
+      "en": "Moving chest wall",
+      "de": "Bewegliche Brustwand"
+     },
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0,
+     "surfaceOnly": true,
+     "lengthM": 0.303544,
+     "joint": {
+      "type": "prismatic",
+      "axisDeg": 90,
+      "minM": -0.02,
+      "maxM": 0
+     }
+    },
+    {
+     "id": "abdominal-wall",
+     "parent": "torso",
+     "title": {
+      "en": "Moving abdominal wall",
+      "de": "Bewegliche Bauchwand"
+     },
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0,
+     "surfaceOnly": true,
+     "lengthM": 0.184038,
+     "joint": {
+      "type": "prismatic",
+      "axisDeg": 90,
+      "minM": -0.02,
+      "maxM": 0
+     }
     }
    ]
   },
@@ -2149,14 +2187,14 @@
     ],
     "motion": [
      {
-      "bone": "chest",
-      "angleDeg": 1.2,
-      "dy": 0.00382
+      "bone": "chest-wall",
+      "angleDeg": 0,
+      "dy": -0.00382
      },
      {
-      "bone": "pelvis",
-      "angleDeg": 0.5,
-      "dy": 0.00287
+      "bone": "abdominal-wall",
+      "angleDeg": 0,
+      "dy": -0.00287
      }
     ],
     "source": "authored-estimate",
@@ -2704,7 +2742,7 @@
      {
       "id": "shirt",
       "kind": "loft",
-      "bone": "chest",
+      "bone": "chest-wall",
       "material": "nylon-clothing",
       "role": "body",
       "tone": 0.94,
@@ -3148,7 +3186,7 @@
      {
       "id": "shirt-waist",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "abdominal-wall",
       "material": "nylon-clothing",
       "role": "body",
       "tone": 0.94,
@@ -3604,7 +3642,7 @@
      {
       "id": "shirt-collar",
       "kind": "loft",
-      "bone": "chest",
+      "bone": "chest-wall",
       "material": "nylon-clothing",
       "role": "detail",
       "tone": 0.94,
@@ -14898,7 +14936,7 @@
      {
       "id": "th-shirt-torso-air",
       "kind": "loft",
-      "bone": "chest",
+      "bone": "chest-wall",
       "material": "still-air",
       "role": "body",
       "tone": 0.88,
@@ -15344,7 +15382,7 @@
      {
       "id": "th-shirt-waist-torso-air",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "abdominal-wall",
       "material": "still-air",
       "role": "body",
       "tone": 0.88,
@@ -15810,7 +15848,7 @@
      {
       "id": "th-shirt-collar-torso-air",
       "kind": "loft",
-      "bone": "chest",
+      "bone": "chest-wall",
       "material": "still-air",
       "role": "detail",
       "tone": 0.6,
@@ -34402,7 +34440,7 @@
      {
       "id": "shirt",
       "kind": "loft",
-      "bone": "chest",
+      "bone": "chest-wall",
       "material": "nylon-clothing",
       "role": "body",
       "tone": 0.94,
@@ -34750,7 +34788,7 @@
      {
       "id": "shirt-waist",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "abdominal-wall",
       "material": "nylon-clothing",
       "role": "body",
       "tone": 0.94,
@@ -53230,7 +53268,7 @@
      {
       "id": "shirt",
       "kind": "loft",
-      "bone": "chest",
+      "bone": "chest-wall",
       "material": "nylon-clothing",
       "role": "body",
       "tone": 0.94,
@@ -63117,7 +63155,7 @@
      {
       "id": "shirt",
       "kind": "loft",
-      "bone": "chest",
+      "bone": "chest-wall",
       "material": "nylon-clothing",
       "role": "body",
       "tone": 0.88,
@@ -73632,7 +73670,7 @@
       {
        "kind": "loft",
        "id": "shirt-waist",
-       "bone": "torso",
+       "bone": "abdominal-wall",
        "role": "body",
        "z": 3.195,
        "filled": true,
@@ -73854,7 +73892,7 @@
       {
        "id": "shirt",
        "kind": "loft",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.2,
        "filled": true,
@@ -74299,7 +74337,7 @@
       },
       {
        "id": "shirt-collar",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 3.3,
        "filled": true,
@@ -80258,7 +80296,7 @@
       {
        "kind": "loft",
        "id": "shirt-waist",
-       "bone": "torso",
+       "bone": "abdominal-wall",
        "role": "body",
        "z": 3.995,
        "filled": true,
@@ -80479,7 +80517,7 @@
       {
        "id": "shirt",
        "kind": "loft",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -81195,7 +81233,7 @@
        ],
        "closed": true,
        "id": "shirt-collar",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.1,
        "filled": true,
@@ -86474,7 +86512,7 @@
       },
       {
        "id": "shirt-waist-core",
-       "bone": "torso",
+       "bone": "abdominal-wall",
        "role": "body",
        "z": 4.085,
        "filled": true,
@@ -86515,7 +86553,7 @@
       {
        "id": "shirt",
        "kind": "loft",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4.1000000000000005,
        "filled": true,
@@ -86959,7 +86997,7 @@
       },
       {
        "id": "shirt-collar",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.2,
        "filled": true,
@@ -92074,7 +92112,7 @@
       },
       {
        "id": "shirt-waist",
-       "bone": "torso",
+       "bone": "abdominal-wall",
        "role": "body",
        "z": 3.195,
        "filled": true,
@@ -92605,7 +92643,7 @@
       {
        "kind": "loft",
        "id": "shirt",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.2,
        "filled": true,
@@ -92953,7 +92991,7 @@
       },
       {
        "id": "shirt-hem",
-       "bone": "torso",
+       "bone": "abdominal-wall",
        "role": "detail",
        "z": 3.31,
        "filled": false,
@@ -95067,7 +95105,7 @@
       },
       {
        "id": "shirt-waist",
-       "bone": "torso",
+       "bone": "abdominal-wall",
        "role": "body",
        "z": 3.995,
        "filled": true,
@@ -95598,7 +95636,7 @@
       {
        "kind": "loft",
        "id": "shirt",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -95946,7 +95984,7 @@
       },
       {
        "id": "shirt-hem",
-       "bone": "torso",
+       "bone": "abdominal-wall",
        "role": "detail",
        "z": 4.11,
        "filled": false,
@@ -97956,7 +97994,7 @@
       },
       {
        "id": "shirt-waist-core",
-       "bone": "torso",
+       "bone": "abdominal-wall",
        "role": "body",
        "z": 4.085,
        "filled": true,
@@ -97996,7 +98034,7 @@
       },
       {
        "id": "shirt-core",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4.090000000000001,
        "filled": true,
@@ -98515,7 +98553,7 @@
       {
        "kind": "loft",
        "id": "shirt",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4.1000000000000005,
        "filled": true,
@@ -100958,7 +100996,7 @@
       },
       {
        "id": "shirt",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.2,
        "filled": true,
@@ -102313,7 +102351,7 @@
       },
       {
        "id": "shirt",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -103687,7 +103725,7 @@
       },
       {
        "id": "shirt-core",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4.090000000000001,
        "filled": true,
@@ -103735,7 +103773,7 @@
       },
       {
        "id": "shirt",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4.1000000000000005,
        "filled": true,
@@ -105150,7 +105188,7 @@
       {
        "id": "shirt",
        "kind": "loft",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.2,
        "filled": true,
@@ -106435,7 +106473,7 @@
       {
        "id": "shirt",
        "kind": "loft",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -108001,7 +108039,7 @@
       {
        "id": "shirt",
        "kind": "loft",
-       "bone": "chest",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4.1000000000000005,
        "filled": true,

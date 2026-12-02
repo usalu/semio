@@ -36,6 +36,7 @@ export const DETAIL_EN = {
   "detail.clips.once": "plays once",
   "detail.clips.plant": "root motion: planted feet",
   "detail.clips.noRoot": "no root motion",
+  "detail.clips.worldTravel": "World travel",
   "detail.clips.advance": "{distance} m per cycle",
   "detail.timeline.title": "Timeline of {clip}",
   "detail.timeline.label": "Clip timeline",

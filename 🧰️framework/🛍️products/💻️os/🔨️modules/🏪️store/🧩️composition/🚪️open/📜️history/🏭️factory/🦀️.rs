@@ -331,6 +331,11 @@ impl<M: MemberFactory> SelectedVerifiedMemberHistory<M> {
         self.input.as_mut().ok_or(MemberOpenDiagnostic::Stale)?.copy_verified_history_chunk(offset, output, cx)
     }
 
+    /// 📏️ Quotes the exact original identity and schema backing before its local hydration handoff.
+    pub fn initial_identity_allocation_bytes(&mut self, cx: &StepContext<'_>) -> Result<usize, MemberOpenDiagnostic> {
+        self.input.as_mut().ok_or(MemberOpenDiagnostic::Stale)?.initial_identity_allocation_bytes(cx)
+    }
+
     pub fn clone_initial_identity(&mut self, cx: &StepContext<'_>) -> Result<(semio_framework_artifact_reference::ArtifactRef, Option<semio_os_store_envelope::owner::OwnerRef>, &'static str, semio_os_spr::ActorId), MemberOpenDiagnostic> {
         let (expected, owner, schema, actor) = self.input.as_mut().ok_or(MemberOpenDiagnostic::Stale)?.clone_initial_identity(cx)?;
         if schema != self.declaration.schema {

@@ -1,0 +1,5 @@
+# Manifest Type Drift
+
+`WindowEngagementUtilityRequest` and `requested_utility` are present in the Rust window-engagement contract. The framework schema metadata also projects both into TypeScript. The generated manifest lacks both, so the consuming alias fails type checking and the generated `WindowEngagement` type also misses a wire field. This is stale generated output, not a source rename.
+
+The framework generation attempt waited for host capacity; its underlying Cargo export test began a multi-gigabyte build and was cancelled under memory pressure. A small standalone Rust wrapper invokes the existing standard-library-only `validate()` and `render_typescript()` directly. Its generated output differed only in the missing type and field. The output was installed, and the barrel and generator header now point to the actual `repo run @semio-tech/framework-rs:generate` target. Full volleyball site TypeScript checking passed using the local compiler after the repository registry waited for capacity.

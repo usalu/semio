@@ -92,13 +92,13 @@ fn retained_command_dispositions_match_the_language_neutral_oracle() {
     let mut classified = 0usize;
     for window in definition.window_kinds.iter() {
         let dispatchable = semio_framework::window_kind_actions(&definition, window);
-        for id in semio_s_plugin_norm_app_surface::NORM_RETAINED_TOOL_IDS {
+        for id in semio_s_plugin_norm_app_surface::NORM_EDITOR_ACTION_IDS {
             let action = dispatchable.iter().find(|action| action.id == *id).unwrap_or_else(|| panic!("window {} must dispatch {id}", window.id));
             assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
             classified += 1;
         }
     }
-    assert_eq!(classified, definition.window_kinds.len() * semio_s_plugin_norm_app_surface::NORM_RETAINED_TOOL_IDS.len());
+    assert_eq!(classified, definition.window_kinds.len() * semio_s_plugin_norm_app_surface::NORM_EDITOR_ACTION_IDS.len());
     for id in semio_s_plugin_norm_app_surface::NORM_EDITOR_COMMAND_IDS {
         let command = definition.commands.iter().find(|command| command.id == *id).unwrap_or_else(|| panic!("the app must declare the command {id}"));
         assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);

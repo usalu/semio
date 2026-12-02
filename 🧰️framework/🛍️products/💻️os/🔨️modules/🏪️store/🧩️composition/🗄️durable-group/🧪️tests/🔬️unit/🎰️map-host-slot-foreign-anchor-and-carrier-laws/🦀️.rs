@@ -6,6 +6,7 @@ async fn durable_map_fixed_host_slot_retains_every_live_owner_across_request_err
     let coordinator = bound_three(&parent, &drawing, &value).begin_retained_commit().expect("Store creates one retained Map coordinator before mounting any request-facing turn");
     let state = Arc::new(std::sync::Mutex::new(FakeJournalState::default()));
     let sink = Box::new(FakeJournalSink { resolution: FakeJournalResolution::ErrorThenCommit, state: Arc::clone(&state) });
+    let sink_identity = (&*sink as *const FakeJournalSink).cast::<()>() as usize;
     let mut host = coordinator.mount_map(parent, drawing, value, sink);
     let grant = copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
     let mut observed_uncertain_error = false;
@@ -19,12 +20,34 @@ async fn durable_map_fixed_host_slot_retains_every_live_owner_across_request_err
                 let snapshot = host.capture_snapshot().expect("dropped request observation leaves the fixed host's coherent Map read retained");
                 assert_eq!([snapshot.parent.n, snapshot.drawing.n, snapshot.value.n], [Some(0), Some(0), Some(0)]);
             }
-            Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck(receipt)) => {
+            Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck) => {
                 observed_committed = true;
                 let snapshot = host.capture_snapshot().expect("mounted committed observation retains one coherent Map read");
                 assert_eq!([snapshot.parent.n, snapshot.drawing.n, snapshot.value.n], [Some(7), Some(11), Some(13)]);
-                drop(receipt);
-                assert!(host.acknowledge(), "only the receipt retained by the fixed host can unlock terminal handoff");
+                let original = host.acknowledgement_receipt().expect("host retains its original receipt");
+                let pointers = (original.anchor_sha256.as_ptr(), original.decision_sha256.as_ptr());
+                let demand = semio_os_store_durable_group::DurableOwnedMapCommitHostV1::<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation>::acknowledgement_receipt_handoff_demand();
+                let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_depth: demand.depth, ..Default::default() };
+                let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant);
+                let mut receipt = None;
+                let short = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..grant };
+                let denied = receiving.receive_with_work(|native| native.with_effect(short, 2, |_, effect| host.take_acknowledgement_receipt_into(&mut receipt, effect))).unwrap().unwrap().unwrap();
+                assert!(denied.is_none() && receipt.is_none() && host.acknowledgement_receipt().is_some());
+                let progress = receiving.receive_with_work(|native| native.with_effect(grant, 2, |_, effect| host.take_acknowledgement_receipt_into(&mut receipt, effect))).unwrap().unwrap().unwrap().unwrap();
+                assert_eq!(progress.copied_bytes, demand.copy_bytes);
+                assert_eq!((receipt.as_ref().unwrap().receipt().anchor_sha256.as_ptr(), receipt.as_ref().unwrap().receipt().decision_sha256.as_ptr()), pointers);
+                assert!(host.acknowledgement_receipt().is_none());
+                assert!(!host.acknowledge());
+                let demand = semio_os_store_durable_group::DurableOwnedMapCommitHostV1::<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation>::acknowledgement_handoff_demand();
+                let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_depth: demand.depth, ..Default::default() };
+                let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant);
+                let mut accepted = None;
+                let short = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..grant };
+                let denied = receiving.receive_with_work(|native| native.with_effect(short, 1, |_, effect| host.acknowledge_handoff_into(&mut receipt, &mut accepted, effect))).unwrap().unwrap().unwrap();
+                assert!(denied.is_none() && receipt.is_some() && accepted.is_none());
+                receiving.receive_with_work(|native| native.with_effect(grant, 1, |_, effect| host.acknowledge_handoff_into(&mut receipt, &mut accepted, effect))).unwrap().unwrap().unwrap().expect("paid original acknowledgement");
+                let original = accepted.expect("acknowledgement writes the original receipt");
+                assert_eq!((original.anchor_sha256.as_ptr(), original.decision_sha256.as_ptr()), pointers);
             }
             Ok(DurableOwnedThreeStoreCommitAdvanceV1::Complete) => break,
             Ok(DurableOwnedThreeStoreCommitAdvanceV1::Progress(_) | DurableOwnedThreeStoreCommitAdvanceV1::DiagnosticProgress(_, _) | DurableOwnedThreeStoreCommitAdvanceV1::Blocked) => {}
@@ -32,7 +55,21 @@ async fn durable_map_fixed_host_slot_retains_every_live_owner_across_request_err
         }
     }
     assert!(observed_uncertain_error && observed_committed);
-    let owners = host.take_terminal_owners().expect("terminal Map host returns every live Store and sink owner exactly once");
+    let demand = semio_os_store_durable_group::DurableOwnedMapCommitHostV1::<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation>::terminal_owners_handoff_demand();
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+    let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant);
+    let mut output = None;
+    let zero_work = receiving.receive_with_work(|native| native.with_effect(grant, 0, |_, effect| host.take_terminal_owners_into(&mut output, effect))).expect("original zero-Work quote").expect("physical effect").expect("zero-Work handoff");
+    assert!(zero_work.is_none() && output.is_none() && !host.terminal_is_empty());
+    let short = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..grant };
+    let denied = receiving.receive_with_work(|native| native.with_effect(short, 1, |_, effect| host.take_terminal_owners_into(&mut output, effect))).expect("original Work quote").expect("physical effect").expect("short handoff");
+    assert!(denied.is_none() && output.is_none() && !host.terminal_is_empty());
+    let receipt = receiving.receive_with_work(|native| native.with_effect(grant, 1, |_, effect| host.take_terminal_owners_into(&mut output, effect))).expect("original Work quote").expect("physical effect").expect("funded handoff").expect("terminal handoff admitted");
+    assert_eq!(receipt.copied_bytes, demand.copy_bytes);
+    assert_eq!(receipt.retained_capacity_bytes, 0);
+    assert_eq!(receipt.released_bytes, 0);
+    let owners = output.expect("terminal Map host writes all original owners into the caller slot");
+    assert_eq!((&*owners.sink as *const dyn DurableOwnedGroupJournalSinkV1).cast::<()>() as usize, sink_identity);
     assert!(host.terminal_is_empty());
     assert!(host.take_terminal_owners().is_none());
     let DurableOwnedMapCommitOwnersV1 { mut parent, mut drawing, mut value, sink } = owners;
@@ -66,7 +103,7 @@ async fn durable_map_fixed_host_slot_cancellation_after_uncertain_io_waits_for_t
             }
             Ok(DurableOwnedThreeStoreCommitAdvanceV1::Complete) => break,
             Ok(DurableOwnedThreeStoreCommitAdvanceV1::Progress(_) | DurableOwnedThreeStoreCommitAdvanceV1::DiagnosticProgress(_, _) | DurableOwnedThreeStoreCommitAdvanceV1::Blocked) => {}
-            Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck(_)) => panic!("trusted absence cannot produce a commit acknowledgement"),
+            Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck) => panic!("trusted absence cannot produce a commit acknowledgement"),
             Err(error) => panic!("fixed Map host returned an unexpected cancellation error: {error}"),
         }
     }
@@ -98,18 +135,24 @@ async fn durable_store_group_rejects_foreign_anchor_receipt_before_visibility_an
         receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, receiving)).expect("pre-journal stage");
     }
     receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, receiving)).expect("journal first pending turn");
-    assert_eq!(receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, receiving)), Err(DurableOwnedGroupDecisionError::InvalidHash));
+    receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, receiving)).expect("foreign receipt remains resident before paid validation");
+    let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant.retained_grant());
+    assert!(matches!(receiving.receive_with_work(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, receiving)), Ok(DurableOwnedThreeStoreCommitAdvanceV1::DiagnosticProgress(DurableOwnedThreeStoreCommitPhaseV1::Journal, _))));
+    assert_eq!(receiving.receive_with_work(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, receiving)), Err(DurableOwnedGroupDecisionError::InvalidHash));
     assert_eq!(coordinator.phase(), DurableOwnedThreeStoreCommitPhaseV1::Journal);
     let pending = capture_store_owned_three_snapshot(&parent, &drawing, &value).expect("foreign receipt cannot flip visibility");
     assert_eq!([pending.parent.n, pending.drawing.n, pending.value.n], [Some(0), Some(0), Some(0)]);
     assert!(coordinator.cancel());
+    let mut invalid_receipt_released = 0;
     for _ in 0..4096 {
-        receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, receiving)).expect("trusted absence cleanup turn");
+        let step = receiving.receive_with_work(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, grant, receiving)).expect("trusted absence cleanup turn");
+        if let DurableOwnedThreeStoreCommitAdvanceV1::DiagnosticProgress(DurableOwnedThreeStoreCommitPhaseV1::Journal, progress) = step { invalid_receipt_released += progress.released_bytes; }
         if coordinator.terminal_is_empty() {
             break;
         }
     }
     assert!(coordinator.terminal_is_empty());
+    assert_eq!(invalid_receipt_released, 128, "both original invalid receipt digest allocations retire exactly once");
     let journal = state.lock().unwrap();
     assert_eq!((journal.begins, journal.advances, journal.close_count), (1, 3, 1));
     drop(journal);

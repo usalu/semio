@@ -7,6 +7,7 @@ import { packedTextLeaf } from "../../🔌️PluginRuntime/🧳️packed-text/�
 import { type SceneLane, type SceneLaneRef } from "@semio-tech/framework";
 import { type UiDocumentState } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type UiNodeId, type UiNodeRecord } from "@semio-tech/framework";
+import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
 
 //#region 🔖️UiInterpreter
 //#region SurfaceBridge
@@ -108,6 +109,7 @@ export function surfaceLaneTexts<S extends object>(record: UiNodeRecord, state: 
     const lane = lanes.find((entry) => entry.bodyKey === String(child.key));
     const ref = lane && refByLane.get(lane.lane);
     if (!lane || !ref) continue;
+    if (child.children?.some(id => state.nodes.get(id)?.key.startsWith(WINDOW_RESOURCE.prefix))) continue;
     const cacheKey = `${record.id}:${lane.lane}`;
     const cached = surfaceSceneLaneCache.get(cacheKey);
     if (cached?.hash === ref.hash) {

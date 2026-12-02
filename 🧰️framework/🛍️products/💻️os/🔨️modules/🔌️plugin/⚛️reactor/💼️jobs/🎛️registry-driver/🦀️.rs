@@ -104,6 +104,7 @@ pub struct RegistryJobDriver {
     job: u64,
     grant: RetainedCloneGrant,
     caller: Option<OriginalJobFixtureCaller>,
+    decoder: Option<semio_framework_job::OriginalJobDecodeOwner>,
     admitted: bool,
 }
 
@@ -118,7 +119,8 @@ impl RegistryJobDriver {
         });
         let mut caller = OriginalJobFixtureCaller::admit(OperationId(job), Generation(1), stock, semio_framework_job::default_now_us, u64::MAX, 1 << 36);
         caller.birth_returns(stock);
-        Self { job, grant: policy, caller: Some(caller), admitted: false }
+        let decoder = caller.receipted_decoder(GENEROUS_GRANT);
+        Self { job, grant: policy, caller: Some(caller), decoder: Some(decoder), admitted: false }
     }
 
     pub fn generous(job: u64) -> Self {
@@ -132,7 +134,8 @@ impl RegistryJobDriver {
 
     fn owned_turn<R>(&mut self, grant: RetainedCloneGrant, fuel: u64, run: impl FnOnce(&mut StepContext<'_>) -> Result<R, OriginalTurnFailure>) -> Result<R, OriginalTurnFailure> {
         let caller = self.caller.as_mut().expect("registry fixture owns its original caller");
-        caller.refreshed_turn(grant, |cx| {
+        let decoder = self.decoder.as_mut().expect("registry fixture owns its original decoder");
+        caller.refreshed_turn_with_decoder(grant, decoder, |cx| {
             let mut value = None;
             cx.with_original_work_loan(fuel, u64::MAX, |cx| {
                 value = Some(run(cx)?);
@@ -214,7 +217,9 @@ impl Drop for RegistryJobDriver {
         let job = self.job;
         for _ in 0..TURNS {
             if !self.admitted {
-                let caller = self.caller.take().expect("original registry caller");
+                let mut caller = self.caller.take().expect("original registry caller");
+                let mut decoder = self.decoder.take().expect("original registry decoder");
+                caller.close_decoder(&mut decoder, GENEROUS_GRANT);
                 let retirement = caller.remaining_grant();
                 caller.retire(retirement);
                 return;

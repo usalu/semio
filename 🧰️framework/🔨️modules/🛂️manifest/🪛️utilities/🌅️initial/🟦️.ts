@@ -16,3 +16,13 @@ export function resolveInitialWindowUtility(input: InitialWindowUtilityInput): I
   if (Object.hasOwn(input.activeUtilityByWindowId, input.windowId)) return { write: false, utilityId: input.activeUtilityByWindowId[input.windowId]! };
   return { write: true, utilityId: input.activeToolId === null ? input.initialUtilityId : null };
 }
+
+/** 🪟️ Plans first admission for each declared window instance. */
+export function initialWindowUtilityWrites(windows: readonly Readonly<{ id: string; windowKindId: string }>[], kinds: readonly Readonly<{ id: string; utilities: readonly string[]; initialUtilityId?: string }>[], activeUtilityByWindowId: Readonly<Record<string, string | null>>, activeToolId: string | null): ReadonlyArray<Readonly<{ windowId: string; utilityId: string | null }>> {
+  return windows.flatMap(window => {
+    const kind = kinds.find(kind => kind.id === window.windowKindId);
+    if (!kind) return [];
+    const result = resolveInitialWindowUtility({ windowId: window.id, utilityIds: kind.utilities, initialUtilityId: kind.initialUtilityId ?? null, activeUtilityByWindowId, activeToolId });
+    return result.write ? [{ windowId: window.id, utilityId: result.utilityId }] : [];
+  });
+}

@@ -22,7 +22,7 @@ test("the catalog owner routes every mounted surface through a library and prese
   const authority = JSON.parse(readFileSync(join(owner, "🧩️composition/🔣️.json"), "utf8"));
   expect(new Ajv({ strict: false }).compile(ownerSchema)(authority)).toBe(true);
   const catalog = (authority.owners as CompositionOwner[]).find((entry) => entry.id === mounted.owner)!;
-  expect(catalog.appLibraries).toHaveLength(mounted.variants.length / 2);
+  expect(catalog.appLibraries).toHaveLength(mounted.variants.length);
   const oracle = new Database(":memory:");
   const variants = oracle.query<{ variant: string }, [string]>(
     "SELECT variant.value AS variant FROM json_each(?1) AS lib, json_each(lib.value, '$.variants') AS variant",
@@ -44,10 +44,36 @@ test("the catalog owner routes every mounted surface through a library and prese
     expect(source).toContain(`pub enum ${application.enum}: PluginApp`);
     for (const variant of application.variants) expect(source).toContain(`${variant}(VcsArtifactApp<`);
     expect(router).toContain(`${packageInfo.package.name.replaceAll("-", "_")}::${application.enum}`);
+    const registrationDirectory = join(directory, "🪪️registration");
+    const registrationInfo = Bun.TOML.parse(readFileSync(join(registrationDirectory, "📦️packages/🦀️rust/Cargo.toml"), "utf8")) as any;
+    const registrationSource = readFileSync(join(registrationDirectory, "🦀️.rs"), "utf8");
+    expect(registrationInfo.lib["crate-type"]).toBeUndefined();
+    expect(registrationInfo.dependencies[packageInfo.package.name]).toEqual({ path: "../../../📦️packages/🦀️rust" });
+    for (const variant of application.variants) {
+      expect(registrationSource).toContain(`pub struct ${variant}Create;`);
+      expect(registrationSource).toContain(`type App = ${packageInfo.package.name.replaceAll("-", "_")}::${application.enum};`);
+    }
   }
-  expect([...router.matchAll(/builder = builder\.(?:editor|viewer)::<([^>]+)>/gu)].map((match) => match[1]))
-    .toEqual(apps.map((app) => app.type));
+  expect([...router.matchAll(/builder = builder\.registered::<[a-z0-9_]+::([A-Za-z0-9]+)Create>/gu)].map((match) => match[1]))
+    .toEqual(apps.map((app) => app.variant));
+  expect(router).not.toMatch(/builder = builder\.(?:editor|viewer)::</u);
+  expect(router).not.toContain("impl From<VcsArtifactApp<");
   expect(router).not.toContain("builder.component(");
+});
+
+test("Office app partitions preserve every registered surface in contribution order", () => {
+  const office = compositionOwners().find((entry) => entry.id === "stdio-office")!;
+  const apps = readStdioCompositionInputs(root, owner).flatMap((input) => input.contribution.apps)
+    .filter((app) => app.owner === office.id).sort((a, b) => a.order - b.order);
+  expect(apps).toHaveLength(20);
+  expect(office.appLibraries).toHaveLength(4);
+  const oracle = new Database(":memory:");
+  const variants = oracle.query<{ variant: string }, [string]>("SELECT variant.value AS variant FROM json_each(?1) AS lib, json_each(lib.value, '$.variants') AS variant").all(JSON.stringify(office.appLibraries)).map((row) => row.variant);
+  oracle.close();
+  expect(variants).toEqual(apps.map((app) => app.variant));
+  const router = readFileSync(join(owner, office.root), "utf8");
+  expect([...router.matchAll(/builder = builder\.registered::<[a-z0-9_]+::([A-Za-z0-9]+)Create>/gu)].map((match) => match[1])).toEqual(variants);
+  expect(router).not.toMatch(/builder = builder\.(?:editor|viewer)::</u);
 });
 
 for (const row of cases.cases) test(`production preparation isolates examples: ${row.id}`, () => {
@@ -64,6 +90,7 @@ for (const row of cases.cases) test(`production preparation isolates examples: $
       paths.push(join(base, packageManifest), join(base, COMPONENT_MANIFEST));
       const partitions = (entry.appLibraries ?? entry.shards).flatMap((partition) => [partition, ...(partition.appLibraries ?? [])]);
       paths.push(...partitions.map((partition) => join(dirname(partition.root), packageManifest)));
+      if (entry.appLibraries) paths.push(...partitions.map((partition) => join(dirname(partition.root), "🪪️registration", packageManifest)));
     }
     for (const path of paths) {
       const target = join(scratch, path);

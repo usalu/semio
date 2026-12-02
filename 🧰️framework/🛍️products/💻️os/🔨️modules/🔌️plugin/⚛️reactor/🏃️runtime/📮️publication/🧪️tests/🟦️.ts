@@ -8,7 +8,7 @@ const schema=JSON.parse(readFileSync(new URL('../🧬️.json',import.meta.url),
 test('original native publication batch fixture preserves all five independent currencies',()=>{
  expect(semioSchemaAjvV1().compile(schema)(fixture)).toBe(true);
  expect(fixture.maximumPages).toBe(8);
- expect(fixture.receiverGrant.maximumCopyBytes).toBe(4096);
+ expect(fixture.receiverGrant.minimumCopyBytes).toBe(4096);
  expect(fixture.receiverGrant.maximumCapacityBytes).toBe(65536);
  expect(fixture.requiredOrder.indexOf('source-close')).toBeLessThan(fixture.requiredOrder.indexOf('publish'));
  expect(fixture.requiredOrder.indexOf('publish')).toBeLessThan(fixture.requiredOrder.indexOf('ack'));
@@ -24,12 +24,12 @@ test('SQLite independently keeps eight original stream identities through close 
  for(const row of rows){expect(row.stages.split(',')).toEqual(fixture.requiredOrder);expect(row.generation).toBe('18446744073709551615');}
  }finally{db.close()}
 });
-test('Buffer ABI keeps full original u64 identities and a 4096 body beyond the small sender allocation ceiling',()=>{
+test('Buffer ABI preserves full u64 identities when a 4096-byte body exceeds the minimum copy budget',()=>{
  const magic=Buffer.from('semio.typed-operation-page.v1\0');
  for(const length of fixture.pageLengths){
  const header=Buffer.alloc(magic.length+30);magic.copy(header);header.writeUInt32LE(7,magic.length);header.writeBigUInt64LE(18446744073709551615n,magic.length+4);header.writeBigUInt64LE(18446744073709551615n,magic.length+12);header.writeUInt32LE(0,magic.length+20);header[magic.length+24]=1;header[magic.length+25]=15;header.writeUInt32LE(length,magic.length+26);
  const wire=Buffer.concat([header,Buffer.alloc(length,81)]);
  expect(wire.readBigUInt64LE(magic.length+4)).toBe(18446744073709551615n);expect(wire.readUInt32LE(magic.length+26)).toBe(length);expect(wire.length).toBe(header.length+length);expect(wire.length).toBeLessThanOrEqual(fixture.receiverGrant.maximumCapacityBytes);
- if(length===4096)expect(wire.length).toBeGreaterThan(fixture.receiverGrant.maximumCopyBytes);
+ if(length===4096)expect(wire.length).toBeGreaterThan(fixture.receiverGrant.minimumCopyBytes);
  }
 });

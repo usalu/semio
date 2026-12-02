@@ -104,10 +104,15 @@ fn tagged_union_details_follow_the_current_native_discriminator() {
             assert!(!contains_key(&rendered, &format!("{kind_id}-text")), "the discriminator is switched only through a complete valid variant");
             assert!(!contains_key(&rendered, &format!("{kind_id}-enum")), "the discriminator has no lossy scalar select");
             let variant_id = path_id(&variant_path);
-            let switch = find_key(&rendered, &format!("{variant_id}-variant-0")).expect("variant switch");
+            let control_id = format!("{variant_id}-variant-0");
+            let row = find_key(&rendered, &format!("{control_id}-row")).expect("variant switch row");
+            let semio_ui_contract::Component::TreeItem(row_props) = &row.component else { panic!("variant switch must be in a tree row") };
+            assert_eq!(row_props.label.0.as_str(), "Wechseln zu Automatisiert");
+            let switch = row.children.iter().find(|child| child.key.as_str() == control_id).expect("variant switch is a direct row child");
             let semio_ui_contract::Component::Button(props) = &switch.component else { panic!("variant switch must be a button") };
             assert_eq!(props.label.0.as_str(), "Wechseln zu Automatisiert");
             let binding = switch.bindings.iter().find(|binding| binding.trigger == semio_ui_contract::Trigger::Activate).expect("variant switch binding");
+            assert_eq!(binding.action.name.as_str(), SET_SNAPSHOT_VALUE_ACTION_ID);
             let Some(UiValue::Map(arguments)) = &binding.args else { panic!("variant switch arguments") };
             assert!(arguments.iter().any(|(key, value)| key.as_str() == "path" && matches!(value, UiValue::Text(path) if path.as_str() == "/variant")));
             let source = arguments

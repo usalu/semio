@@ -103722,27 +103722,55 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "step"
+     },
+     {
+      "t": 0.3,
+      "pose": "stored",
+      "ease": "in"
+     },
+     {
+      "t": 1.15,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "cover-flap": {
+        "twistDeg": -45.0
+       }
+      }
      },
      {
       "t": 2,
       "pose": "zipped",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
-      "t": 2.5,
+      "t": 2.7,
       "pose": "zipped",
-      "ease": "smooth"
+      "ease": "in"
      },
      {
-      "t": 5.5,
+      "t": 4.0,
+      "pose": "zipped",
+      "ease": "out",
+      "bones": {
+       "bass-tilt": {
+        "angleDeg": 39.94
+       },
+       "cover-tilt": {
+        "angleDeg": 39.94
+       }
+      }
+     },
+     {
+      "t": 5.3,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 7,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "step"
      }
     ],
     "contacts": [

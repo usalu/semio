@@ -103,7 +103,7 @@ impl MountedMemberReceipt {
         if self.index < self.operation_count { source.kernel(self.index, &self.inverse)?; }
         Ok(())
     }
-    pub fn next_minimum_copy_bytes(&self)->usize{match self.phase{2=>self.inverse_encoder.as_ref().unwrap().next_minimum_copy_bytes(),3=>self.forward.as_ref().unwrap().next_minimum_copy_bytes(),_=>1}}
+    pub fn next_minimum_copy_bytes(&self)->usize{match self.phase{2=>self.inverse_encoder.as_ref().unwrap().next_minimum_copy_bytes(),3=>self.forward.as_ref().unwrap().next_minimum_copy_bytes(),4=>self.kernel.as_ref().unwrap().next_minimum_copy_bytes(),_=>1}}
     /// 🔢️ Exposes the current original forward ordinal so its exact schema can be borrowed per turn.
     pub fn operation_index(&self) -> Option<usize> { (!self.closing && !self.transferred && self.index < self.operation_count).then_some(self.index) }
     pub fn next_capacity_byte_demand(&self, source: &MountedMemberReceiptSource<'_>) -> Result<usize, ValueError> {

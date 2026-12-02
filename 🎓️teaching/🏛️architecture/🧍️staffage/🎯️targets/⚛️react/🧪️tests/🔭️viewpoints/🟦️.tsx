@@ -328,6 +328,23 @@ describe("🧩️ custom element", () => {
     }
   });
 
+  it("replays an embedded clip within a fixed window", async () => {
+    const { id, durationS } = walker.clips.find(({ id }) => id === "walk")!;
+    const element = make({ viewpoint: "elevation", clip: id, time: "0" });
+    element.removeAttribute("pose");
+    const times: number[] = [];
+    element.addEventListener("staffage-evaluated", (event) => times.push((event as CustomEvent<{ query: { timeS: number } }>).detail.query.timeS));
+    document.body.append(element);
+    await flush();
+    const first = element.shadowRoot!.querySelector("svg")!.getAttribute("viewBox");
+    element.setAttribute("time", String(durationS + 0.2));
+    await flush();
+    expect(times.at(-1)).toBeCloseTo(0.2, 10);
+    element.setAttribute("time", "0");
+    await flush();
+    expect(element.shadowRoot!.querySelector("svg")!.getAttribute("viewBox")).toBe(first);
+  });
+
   it("draws the aligned three-view sheet for viewpoint all", async () => {
     const element = make({ viewpoint: "all" });
     document.body.append(element);

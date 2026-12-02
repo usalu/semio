@@ -1,0 +1,87 @@
+{
+  "limit": 4,
+  "cases": [
+    {
+      "used": 0,
+      "sealable": false,
+      "bound": "follow"
+    },
+    {
+      "used": 0,
+      "sealable": true,
+      "bound": "follow"
+    },
+    {
+      "used": 1,
+      "sealable": false,
+      "bound": "follow"
+    },
+    {
+      "used": 1,
+      "sealable": true,
+      "bound": "follow"
+    },
+    {
+      "used": 2,
+      "sealable": false,
+      "bound": "follow"
+    },
+    {
+      "used": 2,
+      "sealable": true,
+      "bound": "follow"
+    },
+    {
+      "used": 3,
+      "sealable": false,
+      "bound": "follow"
+    },
+    {
+      "used": 3,
+      "sealable": true,
+      "bound": "follow"
+    },
+    {
+      "used": 4,
+      "sealable": false,
+      "bound": "fail"
+    },
+    {
+      "used": 4,
+      "sealable": true,
+      "bound": "seal"
+    },
+    {
+      "used": 5,
+      "sealable": false,
+      "bound": "fail"
+    },
+    {
+      "used": 5,
+      "sealable": true,
+      "bound": "seal"
+    },
+    {
+      "used": 6,
+      "sealable": false,
+      "bound": "fail"
+    },
+    {
+      "used": 6,
+      "sealable": true,
+      "bound": "seal"
+    }
+  ],
+  "churn": {
+    "registryRowsAddedPerAttempt": 1,
+    "attemptsToRefusal": 5,
+    "attemptsToSeal": 5,
+    "lateRoots": [
+      "c1/rust",
+      "c2/rust",
+      "c3/rust",
+      "c4/rust",
+      "c5/rust"
+    ]
+  }
+}

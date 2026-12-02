@@ -63,6 +63,8 @@ pub use semio_os_store_composition::owned_document_closure::{OWNED_DOCUMENT_MAXI
 pub mod member_open {
     pub use semio_os_store_member_open::*;
     pub use semio_os_store_member_open_store::lifted_member_open::*;
+    pub use semio_os_store_member_open_store::local_genesis::MemberGenesisSourceAdmission;
+    pub use semio_os_store_member_open_store::{LocalMemberGenesisProducer, LocalMemberGenesisStage, NoLocalMemberPreparation, RetainedLocalMemberGenesis, StartLocalMember, StartLocalMemberDemand};
     pub use semio_os_store_member_open_store::admit_member_input_buffer;
     pub use semio_os_store_engine_owners::lifted_operation::MemberSnapshotOpenProgress;
     pub use semio_os_store_member_open_store::InitialMemberStoreOpen;
@@ -71,6 +73,28 @@ pub mod member_open {
     pub use semio_os_store_member_open_store::{OriginalRecordMemberSnapshotOpen};
     pub use semio_os_store_space_member::lifted_operation::UnsupportedMemberFactoryOpen;
     pub use semio_os_store_space_member::lifted_operation::UnsupportedMemberSnapshotOpen;
+
+    /// 🌿️ Selects whether the exact generated request has a typed local producer.
+    pub enum LocalMemberGenesisLaunch { Unavailable, Pending, Admitted }
+
+    /// 📥️ Borrows the candidate parent and can transfer the original member request under its live Source.
+    pub struct LocalMemberGenesisLauncher<P, O> {
+        pub birth_demands: semio_framework_value::RetirementDemand,
+        pub launch: LocalMemberGenesisLaunchFn<P, O>,
+    }
+    impl<P, O> Copy for LocalMemberGenesisLauncher<P, O> {}
+    impl<P, O> Clone for LocalMemberGenesisLauncher<P, O> {
+        fn clone(&self) -> Self { *self }
+    }
+
+    /// ↪️ Launches the retained local member under the supplied original turn.
+    pub type LocalMemberGenesisLaunchFn<P, O> = fn(
+        &P,
+        &str,
+        &mut Option<MemberOpenRequest>,
+        &mut semio_framework_job::StepContext<'_>,
+        &mut Option<Box<dyn LocalMemberGenesisStage<O>>>,
+    ) -> Result<LocalMemberGenesisLaunch, semio_framework_job::OriginalTurnFailure>;
 }
 pub use semio_os_store_member_open::genesis::{MemberGenesisEnvelopeEncoder, MemberGenesisEnvelopeProgress, MemberGenesisEnvelopeSource};
 pub use semio_os_store_member_open_store::{InitialMemberStoreOpen, admit_member_input_buffer, OriginalRecordMemberSnapshotOpen};

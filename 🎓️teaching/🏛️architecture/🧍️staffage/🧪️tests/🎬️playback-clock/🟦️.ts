@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { MathUtils } from "three";
 import { playbackFrame, type Playback } from "../../🔨️modules/🎞️animation/🟦️.ts";
 import { frameSchedule } from "../../🔨️modules/📤️export/🎞️frames/🟦️.ts";
 import { thinned } from "../../🔨️modules/📤️export/🎭️cast/🟦️.ts";
@@ -29,6 +30,20 @@ describe("🎬️ playback clock", () => {
       schedule.times.forEach((time, n) => expect(playbackFrame(time, playback), `${row.durationS} s frame ${n}`).toBe(n));
       if (row.loop) expect(playbackFrame(row.durationS, playback)).toBe(0);
       else expect(playbackFrame(row.durationS * 3, playback)).toBe(row.count - 1);
+    }
+  });
+
+  it("uses the same interval for raw and cast schedules, including the final one-shot pose", () => {
+    for (const row of fixture.schedules.filter((row) => row.durationS < 10)) {
+      const raw = frameSchedule(row, row.fps);
+      const cast = thinned(raw);
+      expect(raw.count).toBe(row.count);
+      expect(raw.fps).toBeCloseTo(row.exportFps, 12);
+      expect(cast.times).toEqual(raw.times);
+      const intervals = raw.loop ? raw.count : raw.count - 1;
+      raw.times.forEach((time, index) => expect(time).toBeCloseTo(MathUtils.lerp(0, row.durationS, index / intervals), 12));
+      if (!row.loop) expect(raw.times.at(-1)).toBeCloseTo(row.durationS, 12);
+      else expect(playbackFrame(row.durationS, raw)).toBe(0);
     }
   });
 

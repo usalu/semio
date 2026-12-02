@@ -83,6 +83,16 @@ export function exampleSelectionAfterInputV1(
   return focused ? { memory, visibleExampleId: requested ?? bootExampleId } : { memory };
 }
 
+/** 🧭️ The picker value an applied example shows, whichever route loaded it (navbar, action form, history): the example itself when the picker offers it, else the empty example, because a value the picker does not offer renders blank or falls back to the boot example. */
+export function offeredVisibleExampleIdV1(exampleId: string, offered: readonly { readonly id: string }[]): string {
+  return offered.some((option) => option.id === exampleId) ? exampleId : EMPTY_EXAMPLE_ID;
+}
+
+/** 🚦️ Whether a program command must go through the shell input funnel, which records the active example for the picker, instead of straight to the plugin: every route that loads an example (navbar, action form, command bar) takes the one funnel path. */
+export function commandRoutesThroughInputFunnelV1(commandId: string): boolean {
+  return commandId === SET_ACTIVE_EXAMPLE_ACTION_ID;
+}
+
 /** 🎨️ Restores the picker from the applied state of example edits. Whole-document load commands
  * record a history row without an edit, so their settled input supplies the example label. */
 export function navbarExampleIdFromHistoryUpserts(

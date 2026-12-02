@@ -7,6 +7,7 @@ import {join} from "node:path";
 import {readHostCapacityPolicyV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
 import {createGrantGrowthPortV1,growthHostV1,readFleetGrowthHostsV1} from "../../🟦️.ts";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpdir()),"unit-growth-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -64,13 +65,16 @@ test("an aborted signal cancels the wait",async()=>{
  expect(await eventually(()=>queue(directory).length===0)).toBe(true);
 },60000);
 
-test("the fleet is read from the group store: fresh mirrors only, an unknown store is unknown and never small",()=>{
+test("the fleet is read from the group store: fresh mirrors only, an unknown store is unknown and never small",async()=>{
  const store=fresh(),now=Date.now(),write=(origin:string,total:number,atMs:number)=>{const dir=join(store,"v1","origins",origin);mkdirSync(dir,{recursive:true});writeFileSync(join(dir,"memory.json"),JSON.stringify({version:1,atMs,host:{totalMegabytes:total}}));};
  write("g1-server",32768,now-1000);write("g1-m01",16384,now-2000);write("g1-m06",16384,now-10*86400000);mkdirSync(join(store,"v1","origins","g1-m09"),{recursive:true});
+ expect(readFleetGrowthHostsV1(fast,{SEMIO_FLEET_STORE_ROOT:store},now)).toBeUndefined();
+ await storeGateV1.settle(store);
  const hosts=readFleetGrowthHostsV1(fast,{SEMIO_FLEET_STORE_ROOT:store},now)!;
  expect(hosts.map(row=>row.origin).sort()).toEqual(["g1-m01","g1-server"]);
  expect(hosts.find(row=>row.origin==="g1-server")).toEqual(growthHostV1(fast,{origin:"g1-server",totalMegabytes:32768}));
  expect(readFleetGrowthHostsV1(fast,{},now)).toBeUndefined();
+ await storeGateV1.settle(join(store,"missing"));
  expect(readFleetGrowthHostsV1(fast,{SEMIO_FLEET_STORE_ROOT:join(store,"missing")},now)).toBeUndefined();
 });
 

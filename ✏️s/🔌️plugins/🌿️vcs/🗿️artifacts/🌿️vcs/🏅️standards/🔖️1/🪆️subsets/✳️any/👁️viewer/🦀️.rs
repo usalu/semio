@@ -112,5 +112,11 @@ pub trait VcsApplication:
     semio_plugin::PluginApp + From<semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<crate::editor::vcs::VcsPlayApp>>> + From<semio_plugin::VcsArtifactApp<semio_plugin::ViewerApp<crate::viewer::vcs::VcsViewer>>>
 {
 }
+impl<A> VcsApplication for A where
+    A: semio_plugin::PluginApp
+        + From<semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<crate::editor::vcs::VcsPlayApp>>>
+        + From<semio_plugin::VcsArtifactApp<semio_plugin::ViewerApp<crate::viewer::vcs::VcsViewer>>>
+{
+}
 }
 //#endregion 🧩️ArtifactItems5

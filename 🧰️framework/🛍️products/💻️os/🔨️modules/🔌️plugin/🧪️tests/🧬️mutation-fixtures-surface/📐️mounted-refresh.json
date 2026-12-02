@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "instance",
+    "otherInstance",
+    "copyBytes"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "instance": {
+      "const": 314159
+    },
+    "otherInstance": {
+      "const": 9
+    },
+    "copyBytes": {
+      "const": 17
+    }
+  }
+}

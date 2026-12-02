@@ -397,6 +397,133 @@ fn a_plain_document_load_is_the_stepped_archive_load_without_members() {
     semio_framework_async::block_on(entry.load_app_document_pack(1, &[1, 2], &[3])).expect("the load");
     assert_eq!(LOADED.with(|loaded| loaded.borrow().clone()), vec![protocol::DocumentArchivePack { parent_pack: vec![1, 2], parent_spr: vec![3], members: Vec::new() }]);
 }
+
+#[test]
+fn an_operation_document_load_retains_its_origin_until_the_archive_load() {
+    let mut shell = booted_shell(Some("doc-3"));
+    let origin = semio_framework::kernel::HostEffectOrigin { receiver: 1, operation: "9007199254740993".into(), generation: "3".into(), sequence: 2, attempt: 1 };
+    let effect = semio_framework::kernel::Effect::LoadOperationDocument { pack: vec![1, 2], spr: vec![3], origin: origin.clone() };
+    assert_eq!(shell.docs.host_effect_earned_scope(std::slice::from_ref(&effect)), semio_framework::kernel::UiDirtyScope::Full);
+    WindowActionsCtx::of(&mut shell).queue_host_effects("fixture", vec![effect]);
+    match shell.settle.deferred_document_load.as_ref() {
+        Some(semio_renderer_wgpu_shell_surfaces::DeferredDocumentLoad::Queued { pack, spr, origin: Some(actual), .. }) => {
+            assert_eq!(pack, &[1, 2]);
+            assert_eq!(spr, &[3]);
+            assert_eq!(actual, &origin);
+        }
+        _ => panic!("the operation load and its exact origin must be queued together"),
+    }
+    retire_shell_documents(&mut shell);
+}
+
+#[test]
+fn space_route_keeps_attributed_load_owner_and_rejects_foreign_receivers() {
+    let mut shell = booted_shell(Some("doc-3"));
+    LOADED.with(|loaded| loaded.borrow_mut().clear());
+    let session = shell.docs.session.as_ref().unwrap().clone();
+    let origin = semio_framework::kernel::HostEffectOrigin { receiver: session.instance_id, operation: "9".into(), generation: "3".into(), sequence: 2, attempt: 1 };
+    let effect = semio_framework::kernel::Effect::LoadOperationDocument { pack: vec![1, 2], spr: vec![3], origin: origin.clone() };
+    ActionsCtx::of(&mut shell).queue_space_route_loads(&session, vec![effect]).expect("owner admits load");
+    match shell.settle.deferred_document_load.as_ref() {
+        Some(semio_renderer_wgpu_shell_surfaces::DeferredDocumentLoad::Queued { origin: Some(actual), following, .. }) => {
+            assert_eq!(actual, &origin);
+            assert_eq!(following.session.as_ref(), Some(&(session.plugin_id.clone(), session.instance_id)));
+        }
+        _ => panic!("the route must preserve the load origin"),
+    }
+    let key = semio_renderer_wgpu_shell_surfaces::DocumentLoadOperation { plugin: session.plugin_id.clone(), instance: session.instance_id, operation: 9, generation: 3 };
+    shell.settle.document_load_operations.bind(Some((session.plugin_id.clone(), session.instance_id)));
+    shell.settle.document_load_operations.reserve(key).unwrap().store(true, Ordering::Release);
+    assert!(WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
+    assert!(shell.settle.deferred_document_load.is_none());
+    assert!(LOADED.with(|loaded| loaded.borrow().is_empty()));
+    let foreign = semio_framework::kernel::HostEffectOrigin { receiver: session.instance_id.wrapping_add(1), ..origin };
+    let effect = semio_framework::kernel::Effect::LoadOperationDocument { pack: vec![1], spr: vec![2], origin: foreign };
+    assert!(ActionsCtx::of(&mut shell).queue_space_route_loads(&session, vec![effect]).is_err());
+    assert!(shell.settle.deferred_document_load.is_none());
+    let mut stale = session.clone();
+    stale.instance_id = session.instance_id.wrapping_add(1);
+    let effect = semio_framework::kernel::Effect::LoadDocument { pack: vec![1], spr: vec![2] };
+    assert!(ActionsCtx::of(&mut shell).queue_space_route_loads(&stale, vec![effect]).is_err());
+    assert!(shell.settle.deferred_document_load.is_none());
+    retire_shell_documents(&mut shell);
+}
+
+#[test]
+fn an_operation_document_load_with_a_foreign_receiver_never_starts() {
+    let mut shell = booted_shell(Some("doc-3"));
+    LOADED.with(|loaded| loaded.borrow_mut().clear());
+    let instance_id = shell.docs.session.as_ref().expect("session").instance_id;
+    let origin = semio_framework::kernel::HostEffectOrigin { receiver: instance_id.wrapping_add(1), operation: "1".into(), generation: "3".into(), sequence: 2, attempt: 1 };
+    let effect = semio_framework::kernel::Effect::LoadOperationDocument { pack: vec![1, 2], spr: vec![3], origin };
+    WindowActionsCtx::of(&mut shell).queue_host_effects("fixture", vec![effect]);
+    assert!(shell.settle.deferred_document_load.is_some());
+    assert!(WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
+    assert!(shell.settle.deferred_document_load.is_none());
+    assert!(LOADED.with(|loaded| loaded.borrow().is_empty()));
+    retire_shell_documents(&mut shell);
+}
+
+#[test]
+fn an_exact_cancelled_queued_operation_does_not_load() {
+    let mut shell = booted_shell(Some("doc-3"));
+    LOADED.with(|loaded| loaded.borrow_mut().clear());
+    let session = shell.docs.session.as_ref().expect("session").clone();
+    let key = semio_renderer_wgpu_shell_surfaces::DocumentLoadOperation { plugin: session.plugin_id.clone(), instance: session.instance_id, operation: 9, generation: 3 };
+    shell.settle.document_load_operations.bind(Some((session.plugin_id, session.instance_id)));
+    shell.settle.document_load_operations.reserve(key).expect("cancel slot").store(true, Ordering::Release);
+    let origin = semio_framework::kernel::HostEffectOrigin { receiver: session.instance_id, operation: "9".into(), generation: "3".into(), sequence: 2, attempt: 1 };
+    WindowActionsCtx::of(&mut shell).queue_host_effects("fixture", vec![semio_framework::kernel::Effect::LoadOperationDocument { pack: vec![1], spr: vec![2], origin }]);
+    assert!(WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
+    assert!(shell.settle.deferred_document_load.is_none());
+    assert!(LOADED.with(|loaded| loaded.borrow().is_empty()));
+    assert!(shell.settle.document_load_operations.active.is_empty());
+    retire_shell_documents(&mut shell);
+}
+
+#[test]
+fn cancel_discards_only_its_response_carried_load() {
+    use semio_renderer_wgpu_shell_surfaces::{DocumentLoadOperation, DocumentLoadOperations};
+    let fixture: Value = serde_json::from_str(include_str!("🧫️handoff.json")).unwrap();
+    let owner = &fixture["owner"];
+    let key = DocumentLoadOperation { plugin: owner["plugin"].as_str().unwrap().into(), instance: owner["instance"].as_u64().unwrap() as u32, operation: owner["operation"].as_u64().unwrap(), generation: owner["generation"].as_u64().unwrap() };
+    let mut operations = DocumentLoadOperations::default();
+    operations.bind(Some((key.plugin.clone(), key.instance)));
+    for row in fixture["effects"].as_array().unwrap() {
+        let origin = semio_framework::kernel::HostEffectOrigin { receiver: row["receiver"].as_u64().unwrap() as u32, operation: row["operation"].as_str().unwrap().into(), generation: row["generation"].as_str().unwrap().into(), sequence: 1, attempt: 1 };
+        let mut effects = vec![semio_framework::kernel::Effect::LoadOperationDocument { pack: vec![1], spr: vec![2], origin }];
+        operations.discard_cancelled_handoff(&key, &mut effects);
+        assert_eq!(effects.is_empty(), row["cancelled"].as_bool().unwrap(), "{row}");
+    }
+    assert!(operations.active.is_empty());
+    operations.bind(Some(("other".into(), key.instance)));
+    let origin = semio_framework::kernel::HostEffectOrigin { receiver: key.instance, operation: "9".into(), generation: "3".into(), sequence: 1, attempt: 1 };
+    let mut effects = vec![semio_framework::kernel::Effect::LoadOperationDocument { pack: vec![1], spr: vec![2], origin }];
+    operations.discard_cancelled_handoff(&key, &mut effects);
+    assert_eq!(effects.len(), 1);
+}
+
+#[test]
+fn operation_load_receipts_are_exact_and_retire_with_the_owner() {
+    use semio_renderer_wgpu_shell_surfaces::{DocumentLoadOperation, DocumentLoadOperations};
+    let mut operations = DocumentLoadOperations::default();
+    operations.bind(Some(("fixture".into(), 7)));
+    let a = DocumentLoadOperation { plugin: "fixture".into(), instance: 7, operation: 9, generation: 3 };
+    let b = DocumentLoadOperation { operation: 10, ..a.clone() };
+    let cancel_a = operations.reserve(a.clone()).expect("first slot");
+    let cancel_b = operations.reserve(b.clone()).expect("second slot");
+    cancel_a.store(true, Ordering::Release);
+    assert!(operations.finish(&a, true));
+    assert!(!cancel_b.load(Ordering::Acquire));
+    assert!(operations.committed.contains(&a));
+    assert!(!operations.committed.contains(&b));
+    operations.bind(Some(("fixture".into(), 8)));
+    assert!(cancel_b.load(Ordering::Acquire));
+    assert!(operations.active.is_empty() && operations.committed.is_empty());
+    assert!(!operations.finish(&b, true));
+    assert!(operations.committed.is_empty());
+    assert!(operations.reserve(b).is_err());
+}
 //#endregion 🗃️HostRouteFolder
 
 //#region 🗂️LocalFilesBand

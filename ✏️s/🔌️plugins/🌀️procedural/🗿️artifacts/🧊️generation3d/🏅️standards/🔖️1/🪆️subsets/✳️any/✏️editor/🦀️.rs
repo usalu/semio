@@ -201,16 +201,16 @@ impl Generation3dPlayApp {
         let (selected_nodes, selected_edges) = marks.graph_selection_domains();
         let (nodes, edges) = selection_domains_from_surface(request.surface.as_ref(), &selected_nodes, &selected_edges);
         let has_selection = !nodes.is_empty() || !edges.is_empty();
-        let mut menu = Menu::of(registry, view_state).action("reorganize");
+        let mut menu = Menu::of(registry, view_state).command("reorganize");
         if has_selection {
             menu = menu.action("translateSelection").action("rotateSelection").action("scaleSelection");
         }
-        menu = menu.group("create", |m| m.action("addWidget").action("addGeneration"));
+        menu = menu.group("create", |m| m.action("addWidget").command("addGeneration"));
         if has_selection {
-            menu = menu.group("targets", |m| m.action("removeWidget").action("removeGeneration"));
+            menu = menu.group("targets", |m| m.command("removeWidget").command("removeGeneration"));
         }
-        menu = menu.group("methods", |m| m.action("renameGeneration").action("updateGenerationValues").action("patchFlowWidgets"));
-        menu = menu.group(CONTEXT_MENU_TRANSFER_CATEGORY, |m| m.action("importDocumentRequest").action("exportDocument"));
+        menu = menu.group("methods", |m| m.command("renameGeneration").command("updateGenerationValues").command("patchFlowWidgets"));
+        menu = menu.group(CONTEXT_MENU_TRANSFER_CATEGORY, |m| m.action("importDocumentRequest").command("exportDocument"));
         menu.item(node_graph_delete_selection_spec(labels.delete_selection.as_str(), view_state, &nodes, &edges, NodeGraphDeleteDispatch::ViaNodeGraphEdit)).build()
     }
 }

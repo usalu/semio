@@ -5,7 +5,7 @@ import {resolve} from "node:path";
 import {isDiskFullV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
 import {refuseLowSpaceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
 import {casHostAreasV1} from "../📂️areas/🟦️.ts";
-import {CAS_ADMISSION_V1,casAdmitVerdictV1,casEvictableBytesV1} from "../⚖️budget/🟦️.ts";
+import {CAS_ADMISSION_V1,casAdmitVerdictV1,casEvictableBytesV1,casUsageStaleV1} from "../⚖️budget/🟦️.ts";
 import {collectCasV1,readCasCensusV1,readCasUsageHintV1,recordCasMeasurementV1,type CasAreaSourceV1,type CasCollectionV1,type CasUsageHintV1} from "../🧹️collector/🟦️.ts";
 import {casPartitionNeedBytesV1,casPartitionPolicyForV1,casReserveBytesV1,casPartitionUsedFractionV1,decideCasEnforcementV1,measureCasPartitionV1,type CasEnforcementDecisionV1,type CasPartitionV1} from "../🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
@@ -13,6 +13,7 @@ import {stampCasTransientsV1} from "../📌️pins/🟦️.ts";
 import {casUsageV1} from "../🗃️store/📏️usage/🟦️.ts";
 import {casTextV1} from "../🧬️schema/🟦️.ts";
 import {casNextSweepStepV1} from "../🪜️sweep-step/🟦️.ts";
+import {createCasWatermarkV1,type CasWatermarkFactsV1,type CasWatermarkV1} from "../🔔️watermark/🟦️.ts";
 
 /** 🔌️ What a guard touches, replaceable by tests: the clock, the partition measurement (`undefined` is "not measurable"), the collection and the scan of the store. */
 export type CasGuardPortsV1=Readonly<{
@@ -43,6 +44,7 @@ export type CasGuardV1=Readonly<{
  relieve(error:unknown):void;
  enforce(signal?:AbortSignal):Promise<CasCollectionV1|undefined>;
  sweep(signal?:AbortSignal,stepBytes?:number):Promise<CasCollectionV1|undefined>;
+ watermark:CasWatermarkV1;
 }>;
 
 type FlightV1={owner:object;scope:string;automatic:boolean;task:Promise<CasCollectionV1|undefined>};
@@ -183,6 +185,22 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
  const afterCollection=(quote:ReturnType<typeof decide>,incomingBytes:number)=>decideCasEnforcementV1({
   policy:quote.effective,storeBytes:bytes(),incomingBytes,partition:quote.partition,collected:true
  });
+ const factsOf=(storeBytesNow:number|undefined):CasWatermarkFactsV1=>{
+  const partition=measure(root),effective=casPartitionPolicyForV1(policy,partition,storeBytesNow);
+  return{...storeBytesNow===undefined?{}:{storeBytes:storeBytesNow},capBytes:effective.capBytes,highWatermark:effective.highWatermark,...partition===undefined?{}:{freeBytes:partition.freeBytes,reserveBytes:casReserveBytesV1(policy,partition)}};
+ };
+ const knownBytes=():number|undefined=>casUsageStaleV1(state.hintAt,now())?undefined:bytes();
+ const watermark=createCasWatermarkV1({policy,ports:{
+  now,peek:()=>factsOf(knownBytes()),
+  facts:async()=>{await storeBytes();return factsOf(knownBytes());},
+  sweep:async(signal,_need)=>{
+   const result=await guard.sweep(signal,Number.POSITIVE_INFINITY),freed=result?.status==="collected"?result.freedBytes:0;
+   state.checkedAt=undefined;if(state.base!==undefined&&freed>0)state.base=Math.max(0,state.base-freed);
+   return freed;
+  },
+  collect:async signal=>{await direct(signal);},
+  measure:()=>guard.remeasure()
+ }});
  const guard:CasGuardV1={
   async admit(incomingBytes,signal,transient=false){
    let triedCap=false,triedCritical=false,waitedForOtherScope=false,fullTried=false,attempts=0;const admitted=now(),left=():number=>Math.max(0,admitted+policy.admissionBudgetMs-now());
@@ -261,10 +279,11 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
    return decision;
   },
   async settle(){await state.criticalBackground;await state.background;await state.direct?.task;await state.running?.task;await state.measuring;},
-  account(bytes){state.admitted+=bytes;},
+  account(bytes){state.admitted+=bytes;watermark.note(bytes);},
   async remeasure(signal){const measured=await usage(root);signal?.throwIfAborted();state.base=measured;state.admitted=0;state.hintAt=now();state.checkedAt=now();await recordCasMeasurementV1(root,measured,now());},
   relieve(error){if(isDiskFullV1(error))void direct();},
   enforce:direct,
+  watermark,
   async sweep(signal,stepBytes=policy.sweepStepBytes){
    if(options.collect!==undefined)return undefined;
    const partition=measure(root),effective=casPartitionPolicyForV1(policy,partition,bytes());
@@ -274,12 +293,13 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
  return Object.freeze(guard);
 }
 
-/** ⏱️ One tick of the service that keeps the host store inside its cap and its partition inside its watermarks: while the partition's free space is below the hard reserve it sweeps first, without a step bound and without the collection lock (the unreferenced pass never touches a held, pinned, leased or linked object), so a release build's writes never outrun it; it then measures the store itself only when no sweep left a usage hint within two sweep periods (a walk of the store is the most expensive read there is), then judges like a write of no bytes, so it collects (down to the low watermarks) only when the partition or the store is above its high watermark, measures a store without a usage hint, waits for what it started and honours the cancellation of the service. A partition that stays at its critical share after the collection raises the typed low-space refusal, which the service logs. Independent of every watermark it then sweeps (`guard.sweep`, every `sweepEveryMs`, at once again while a step freed its full `sweepStepBytes`): objects nobody references and expired transient inputs, older than the in-flight grace, go in bounded steps, never a held, pinned, leased or linked entry. */
+/** ⏱️ One tick of the service that keeps the host store inside its cap and its partition inside its watermarks: it first runs one watermark cycle (`guard.watermark`: sweeps what nobody references and what expired, then collects, from the free space of the partition and the last usage figure, never waiting for a walk of the store), then measures the store again when its usage figure is old, within `watermarkStallMs`, so a slow walk never holds back the sweep; while the partition's free space is below the hard reserve it sweeps first, without a step bound and without the collection lock (the unreferenced pass never touches a held, pinned, leased or linked object), so a release build's writes never outrun it; it then measures the store itself only when no sweep left a usage hint within two sweep periods (a walk of the store is the most expensive read there is), then judges like a write of no bytes, so it collects (down to the low watermarks) only when the partition or the store is above its high watermark, measures a store without a usage hint, waits for what it started and honours the cancellation of the service. A partition that stays at its critical share after the collection raises the typed low-space refusal, which the service logs. Independent of every watermark it then sweeps (`guard.sweep`, every `sweepEveryMs`, at once again while a step freed its full `sweepStepBytes`): objects nobody references and expired transient inputs, older than the in-flight grace, go in bounded steps, never a held, pinned, leased or linked entry. */
 export async function casEnforceTickV1(options:Readonly<{root:string;policy?:CasPolicyV1;signal?:AbortSignal;sweep?:boolean}&CasGuardPortsV1>):Promise<void>{
  const guard=createCasGuardV1(options),measure=():CasPartitionV1|undefined=>(options.partition??measureCasPartitionV1)(options.root);
+ if(options.collect===undefined)await guard.watermark.tick();
  {
   const early=options.usage===undefined?await readCasUsageHintV1(options.root):undefined,at=(options.now??Date.now)(),policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1);
-  if(early===undefined||at<early.atMs||at-early.atMs>policy.sweepEveryMs*2)await guard.remeasure(options.signal);
+  if(early===undefined||at<early.atMs||at-early.atMs>policy.sweepEveryMs*2){const wait=delay(policy.watermarkStallMs);try{await Promise.race([guard.remeasure(options.signal),wait.done]);}finally{wait.stop();}}
  }
  let partition=measure();
  if(options.relieve!==undefined&&partition!==undefined){

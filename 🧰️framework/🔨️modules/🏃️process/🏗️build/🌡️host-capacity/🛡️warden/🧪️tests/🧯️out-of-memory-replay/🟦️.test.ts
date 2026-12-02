@@ -58,7 +58,7 @@ test("the replay of the recorded incident equals the independent oracle and the 
  fixture.variants.forEach((variant,index)=>{
   const result=JSON.parse(JSON.stringify(replay(variant)));
   expect(result,variant.name).toEqual(oracle[index]);
-  expect(oracle[index],`stored expectation of ${variant.name}`).toEqual(variant.expect);
+  expect(oracle[index],`stored expectation of ${variant.name}`).toEqual(variant.expect as never);
  });
 });
 

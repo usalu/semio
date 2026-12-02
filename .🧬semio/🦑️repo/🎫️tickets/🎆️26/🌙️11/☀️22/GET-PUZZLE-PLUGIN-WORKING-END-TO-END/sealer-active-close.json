@@ -1,0 +1,1 @@
+{"work":3,"body":7,"zeroChild":{"work":0,"wrapperCeiling":1},"cases":[{"available":2,"required":3,"admitted":false,"calls":0,"progress":0},{"available":3,"required":3,"admitted":true,"calls":1,"progress":1},{"available":0,"required":1,"admitted":false,"calls":1,"progress":0},{"available":1,"required":1,"admitted":true,"calls":1,"progress":0}]}

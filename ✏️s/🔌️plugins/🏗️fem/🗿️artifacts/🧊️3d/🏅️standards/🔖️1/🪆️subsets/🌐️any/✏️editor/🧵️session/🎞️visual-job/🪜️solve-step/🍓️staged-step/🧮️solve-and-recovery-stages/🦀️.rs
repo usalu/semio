@@ -64,6 +64,9 @@ impl Fem3dNumericalChild {
     pub(super) fn step_pcg(&mut self, context: &mut StepContext<'_>) -> Result<bool, Fem3dNumericalFailure> {
         let end = child_end(self.pcg.as_mut().ok_or_else(|| b"fem3d.numerical-pcg".to_vec())?.step_plain(context))?;
         if self.observe_child_end(end)? {
+            if !self.pcg.as_ref().ok_or_else(|| b"fem3d.numerical-pcg".to_vec())?.visual_progress().4 {
+                return Err((b"fem3d.numerical-pcg-unconverged".to_vec()).into());
+            }
             self.stage = Fem3dNumericalStage::ReserveReactionRows;
         }
         Ok(false)

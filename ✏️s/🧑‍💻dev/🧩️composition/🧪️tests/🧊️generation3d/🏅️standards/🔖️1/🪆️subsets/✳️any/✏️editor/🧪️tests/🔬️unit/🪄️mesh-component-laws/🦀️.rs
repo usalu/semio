@@ -46,7 +46,7 @@ fn mesh_component_edits_insert_typed_widgets_and_update_downstream_analysis() {
     let _serial = test_serial();
     let fixture: Value = serde_json::from_str(repo_text!("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥽️edit-mesh-selection/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in fixture["valid"].as_array().unwrap() {
-        let operation = case["name"].as_str().unwrap();
+        let operation = case["payload"]["operation"].as_str().unwrap();
         let snapshot = mesh_selection_fixture_snapshot(operation);
         let ids: Vec<String> = serde_json::from_value(case["ids"].clone()).unwrap();
         let payload: edit_mesh_selection::EditMeshSelection = semio_framework_pack_json::from_json_str(&case["payload"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -110,7 +110,9 @@ fn mesh_component_gumball_pins_the_complete_component_set() {
 /// the gesture's appended `change-widget-input` leaves do (design §19.4).
 fn land_component_inputs(host: &mut semio_os_flow::FlowHost, id: &str, mode: &str, components: &[u32], operation: &str) {
     for (channel, value) in transform_commands::component_gesture_inputs(mode, components, operation) {
-        let patch = semio_framework_value::DslValue::object([(channel.to_string(), semio_framework_value::ToValue::to_value(&value.neural_value()))]);
+        let neural = value.neural_value();
+        let patch = semio_framework_value::DslValue::object([(channel.to_string(), semio_framework_value::ToValue::to_value(&neural))]);
+        semio_framework_artifact_flow_flow::neural::ColdRetire::retire_cold(neural);
         host.set_neuron_params(id, &semio_framework_pack_json::to_json_string(&patch)).expect("the inserted record declares the channel");
     }
 }
@@ -164,6 +166,7 @@ fn a_first_component_grab_inserts_defaults_then_one_input_per_chosen_channel() {
     assert_eq!(literal(&inserted, "mode"), Some(WidgetInputValue::Text("vertex".into())), "inserted with the kind's default, never the gesture's channel");
     let channels: Vec<(String, WidgetInputValue)> = rows.iter().filter_map(|row| match row { Generation3dMutation::ChangeWidgetInput(input) if input.id == operator => Some((input.channel.clone(), input.input.clone())), _ => None }).collect();
     assert_eq!(channels, vec![("mode".to_string(), WidgetInputValue::Text("face".into())), ("selection".to_string(), WidgetInputValue::Text("[1]".into())), ("offset".to_string(), WidgetInputValue::Vector([0.0; 3]))], "one input per chosen channel, after the insert");
+    inserted.retire_cold();
     let mut landed = committed.clone();
     for row in rows {
         apply_generation3d_mutation(&mut landed, &row).expect("the splice folds");
@@ -212,7 +215,7 @@ async fn mesh_component_edit_undo_redo_restores_geometry_and_analysis_connection
     let _unlinked = crate::flow_operators::UnlinkedFlowExtensions::contributed();
     let fixtures: Value = serde_json::from_str(repo_text!("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥽️edit-mesh-selection/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in fixtures["valid"].as_array().unwrap() {
-        let operation = case["name"].as_str().unwrap();
+        let operation = case["payload"]["operation"].as_str().unwrap();
         let granularity = case["granularity"].as_str().unwrap();
         let mut app = app().await;
         let snapshot = mesh_selection_fixture_snapshot(operation);
@@ -285,7 +288,7 @@ async fn mesh_quick_actions_execute_through_the_registered_preview_app() {
     let _unlinked = crate::flow_operators::UnlinkedFlowExtensions::contributed();
     let fixtures: Value = serde_json::from_str(repo_text!("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥽️edit-mesh-selection/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in fixtures["valid"].as_array().unwrap() {
-        let operation = case["name"].as_str().unwrap();
+        let operation = case["payload"]["operation"].as_str().unwrap();
         let granularity = case["granularity"].as_str().unwrap();
         let mut app = app().await;
         let snapshot = mesh_selection_fixture_snapshot(operation);

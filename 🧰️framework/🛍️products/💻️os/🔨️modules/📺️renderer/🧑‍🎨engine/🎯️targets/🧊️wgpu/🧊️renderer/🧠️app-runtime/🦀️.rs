@@ -726,17 +726,25 @@ pub fn step_world3d_camera_fit_after_snapshot(state: &mut infinite_world::world:
 /// the preview sat at `apply=true state-meshes=2 draws=0` with no further evidence for 95 s
 /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END). Every terminal step is reported, and a `Pending` one
 /// every `WORLD3D_INGEST_TRACE_STRIDE` frames.
-pub fn world3d_ingest_trace(surface_id: &str, state: &infinite_world::world::World3dState, stage: &str) {
+pub fn world3d_ingest_trace(surface_id: &str, state: &infinite_world::world::World3dState, stage: &str, fuel: u64, items: usize) {
     const WORLD3D_INGEST_TRACE_STRIDE: u32 = 512;
     static STEPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    if !infinite_world::world::world3d_cursor_work_pending(state) {
+    static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    static TRANSITIONS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    if !semio_framework_job::runtime_diagnostics_enabled() || !infinite_world::world::world3d_cursor_work_pending(state) {
         return;
     }
     let seen = STEPS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    if seen % WORLD3D_INGEST_TRACE_STRIDE != 0 {
+    let bridge = state.bridge.scene_bridge.as_ref();
+    let placeholder = state.scene.placeholder_build.as_ref();
+    let surface = surface_id.bytes().fold(0u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
+    let signature = surface ^ ((bridge.map_or(0, |cursor| cursor.phase as u64 + 1)) << 8) ^ ((bridge.map_or(0, |cursor| cursor.mesh_cursor) as u64) << 16) ^ ((placeholder.map_or(0, |cursor| cursor.phase as u64 + 1)) << 32);
+    let changed = LAST.swap(signature, std::sync::atomic::Ordering::Relaxed) != signature;
+    let transition = changed && TRANSITIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128;
+    if seen >= 32 && seen % WORLD3D_INGEST_TRACE_STRIDE != 0 && !transition {
         return;
     }
-    log_debug_diagnostic(&format!("[TRACE] world3d ingest surface={surface_id} stage={stage} steps={seen} {}", state.ingest_census()));
+    log_debug_diagnostic(&format!("[TRACE] world3d ingest surface={surface_id} stage={stage} steps={seen} fuel={fuel} items={items} {}", state.ingest_census()));
 }
 
 /// 🕹️ One `[TRACE] ` line per INTENT, not per authority step, and only while the runtime diagnostics

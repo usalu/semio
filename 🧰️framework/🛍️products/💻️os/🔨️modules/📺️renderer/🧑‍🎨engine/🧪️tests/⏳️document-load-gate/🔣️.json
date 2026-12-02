@@ -1,10 +1,26 @@
 {
   "ephemeralNoteActionId": "noteShellCommand",
   "scheduled": [
-    {"case":"loaded","live":true,"attempts":1},
-    {"case":"retired","live":false,"attempts":0},
-    {"case":"refusal","live":true,"attempts":2},
-    {"case":"fatal","live":true,"attempts":1}
+    {
+      "case": "loaded",
+      "live": true,
+      "attempts": 1
+    },
+    {
+      "case": "retired",
+      "live": false,
+      "attempts": 0
+    },
+    {
+      "case": "refusal",
+      "live": true,
+      "attempts": 2
+    },
+    {
+      "case": "fatal",
+      "live": true,
+      "attempts": 1
+    }
   ],
   "policy": [
     {
@@ -54,6 +70,18 @@
     }
   ],
   "capacity": 2,
+  "operationLoads": [
+    {
+      "commits": false,
+      "cancelResult": "cancelled",
+      "laterResult": null
+    },
+    {
+      "commits": true,
+      "cancelResult": "committed",
+      "laterResult": "committed"
+    }
+  ],
   "loadEnds": [
     {
       "cancelled": true,
@@ -69,6 +97,116 @@
       "cancelled": null,
       "documentLoad": null,
       "refusal": null
+    }
+  ],
+  "passiveFrameCancellation": [
+    {
+      "name": "same active load",
+      "origin": "tick",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "transition": "none",
+      "debug": true
+    },
+    {
+      "name": "gesture",
+      "origin": "gesture",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "transition": "none",
+      "debug": false
+    },
+    {
+      "name": "user",
+      "origin": "user",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "transition": "none",
+      "debug": false
+    },
+    {
+      "name": "mutation",
+      "origin": "tick",
+      "verb": "setCamera",
+      "kind": "mutation",
+      "fault": "interactive-job.cancelled",
+      "transition": "none",
+      "debug": false
+    },
+    {
+      "name": "other view",
+      "origin": "tick",
+      "verb": "otherView",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "transition": "none",
+      "debug": false
+    },
+    {
+      "name": "other fault",
+      "origin": "tick",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.failed",
+      "transition": "none",
+      "debug": false
+    },
+    {
+      "name": "load settled",
+      "origin": "tick",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "transition": "settled",
+      "debug": false
+    },
+    {
+      "name": "load cancelled",
+      "origin": "tick",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "transition": "cancelled",
+      "debug": false
+    },
+    {
+      "name": "new overlapping load",
+      "origin": "tick",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "transition": "overlap",
+      "debug": false
+    },
+    {
+      "name": "different instance",
+      "origin": "tick",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "transition": "different",
+      "debug": false
+    },
+    {
+      "name": "replacement load",
+      "origin": "tick",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "debug": false,
+      "transition": "replaced"
+    },
+    {
+      "name": "overlap settled",
+      "origin": "tick",
+      "verb": "setCamera",
+      "kind": "view",
+      "fault": "interactive-job.cancelled",
+      "debug": false,
+      "transition": "overlap-ended"
     }
   ]
 }

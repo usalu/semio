@@ -1,0 +1,194 @@
+{
+ "classification": [
+  {
+   "id": "checkout-image-is-ours",
+   "image": "/r/.cache/b/o/fixed.dmg",
+   "alive": true,
+   "kind": "ours",
+   "sandbox": null
+  },
+  {
+   "id": "live-checkout-sandbox-is-ours",
+   "image": "/r/.cache/test-sandbox/rAAAAAA/.cache/b/o/fixed.dmg",
+   "alive": true,
+   "kind": "ours",
+   "sandbox": "/r/.cache/test-sandbox/rAAAAAA"
+  },
+  {
+   "id": "dead-checkout-sandbox-is-leaked",
+   "image": "/r/.cache/test-sandbox/rAAAAAA/.cache/b/o/fixed.dmg",
+   "alive": false,
+   "kind": "leaked",
+   "sandbox": "/r/.cache/test-sandbox/rAAAAAA"
+  },
+  {
+   "id": "dead-short-base-sandbox-is-leaked",
+   "image": "/private/tmp/sg/r73BCSI/.cache/b/m/fixed.dmg",
+   "alive": false,
+   "kind": "leaked",
+   "sandbox": "/private/tmp/sg/r73BCSI"
+  },
+  {
+   "id": "live-short-base-sandbox-is-ours",
+   "image": "/private/tmp/sg/r73BCSI/.cache/b/m/fixed.dmg",
+   "alive": true,
+   "kind": "ours",
+   "sandbox": "/private/tmp/sg/r73BCSI"
+  },
+  {
+   "id": "ownerless-short-base-sandbox-is-leaked",
+   "image": "/private/tmp/sg/rCzcJOy/.cache/b/g/fixed.dmg",
+   "alive": false,
+   "kind": "leaked",
+   "sandbox": "/private/tmp/sg/rCzcJOy"
+  },
+  {
+   "id": "short-name-below-the-parent-is-no-sandbox",
+   "image": "/private/tmp/sg/rShort/x.dmg",
+   "alive": false,
+   "kind": "foreign",
+   "sandbox": null
+  },
+  {
+   "id": "long-name-below-the-parent-is-no-sandbox",
+   "image": "/private/tmp/sg/rTooLong1/x.dmg",
+   "alive": false,
+   "kind": "foreign",
+   "sandbox": null
+  },
+  {
+   "id": "the-sandbox-directory-itself-is-no-image-below-it",
+   "image": "/private/tmp/sg/r73BCSI",
+   "alive": false,
+   "kind": "foreign",
+   "sandbox": null
+  },
+  {
+   "id": "foreign-image",
+   "image": "/x/scratch/fixed.dmg",
+   "alive": false,
+   "kind": "foreign",
+   "sandbox": null
+  },
+  {
+   "id": "earliest-parent-segment-names-the-sandbox",
+   "image": "/r/.cache/test-sandbox/rAAAAAA/.cache/b/sg/rBBBBBB/x.dmg",
+   "alive": false,
+   "kind": "leaked",
+   "sandbox": "/r/.cache/test-sandbox/rAAAAAA"
+  },
+  {
+   "id": "short-parent-before-checkout-parent",
+   "image": "/sg/rAAAAAA/x/.cache/test-sandbox/rBBBBBB/y.dmg",
+   "alive": false,
+   "kind": "leaked",
+   "sandbox": "/sg/rAAAAAA"
+  }
+ ],
+ "liveness": [
+  {
+   "id": "running-owner-is-alive",
+   "owner": "alive",
+   "ageMilliseconds": 0,
+   "alive": true
+  },
+  {
+   "id": "running-owner-old-directory-is-alive",
+   "owner": "alive",
+   "ageMilliseconds": 999999999,
+   "alive": true
+  },
+  {
+   "id": "dead-owner-fresh-directory-is-dead",
+   "owner": "dead",
+   "ageMilliseconds": 0,
+   "alive": false
+  },
+  {
+   "id": "dead-owner-old-directory-is-dead",
+   "owner": "dead",
+   "ageMilliseconds": 999999999,
+   "alive": false
+  },
+  {
+   "id": "no-owner-fresh-directory-is-alive",
+   "owner": "none",
+   "ageMilliseconds": 0,
+   "alive": true
+  },
+  {
+   "id": "no-owner-at-the-grace-is-alive",
+   "owner": "none",
+   "ageMilliseconds": 60000,
+   "alive": true
+  },
+  {
+   "id": "no-owner-past-the-grace-is-dead",
+   "owner": "none",
+   "ageMilliseconds": 60001,
+   "alive": false
+  }
+ ],
+ "parents": [
+  {
+   "id": "darwin-with-deep-temporary",
+   "platform": "darwin",
+   "temporary": "/nx-var/folders/aa/T",
+   "short": "/nx-tmp",
+   "uid": "501",
+   "environment": {},
+   "extra": [
+    "/nx-co/.cache/test-sandbox"
+   ],
+   "roots": [
+    "/nx-co/.cache/test-sandbox",
+    "/tmp/sg",
+    "/nx-tmp/sg"
+   ],
+   "sessions": [
+    "/nx-var/folders/aa/T/st",
+    "/nx-tmp/st501"
+   ]
+  },
+  {
+   "id": "windows-keeps-the-private-parent-below-the-temporary-directory",
+   "platform": "win32",
+   "temporary": "/nx-win/temp",
+   "short": "/nx-win/tmp",
+   "uid": "",
+   "environment": {},
+   "extra": [],
+   "roots": [
+    "/nx-win/temp/sg",
+    "/nx-win/tmp/sg"
+   ],
+   "sessions": [
+    "/nx-win/temp/st",
+    "/nx-win/tmp/st"
+   ]
+  },
+  {
+   "id": "explicit-environment-parents-and-duplicates",
+   "platform": "win32",
+   "temporary": "/nx-win/tmp",
+   "short": "/nx-win/tmp",
+   "uid": "7",
+   "environment": {
+    "SEMIO_PRIVATE_REPOSITORY_PARENT": "/nx-p/priv",
+    "SEMIO_TEST_ARTIFACT_DIR": "/nx-p/art"
+   },
+   "extra": [
+    "/nx-p/priv"
+   ],
+   "roots": [
+    "/nx-p/priv",
+    "/nx-p/art",
+    "/nx-win/tmp/sg"
+   ],
+   "sessions": [
+    "/nx-win/tmp/st",
+    "/nx-win/tmp/st7"
+   ]
+  }
+ ]
+}

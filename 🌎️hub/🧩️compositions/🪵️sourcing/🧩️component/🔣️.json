@@ -108,6 +108,25 @@
     ],
     "panels": [
       {
+        "bodyKey": "sourcing.artifact",
+        "children": [],
+        "group": "workbench",
+        "kind": {
+          "id": "framework.panel.artifact",
+          "kind": "app"
+        },
+        "label": {
+          "native": {
+            "de": "Dokument",
+            "en": "Artifact"
+          },
+          "reuse": {
+            "de": "Dokument",
+            "en": "Artifact"
+          }
+        }
+      },
+      {
         "bodyKey": "framework.body.history",
         "children": [],
         "group": "settings",
@@ -156,746 +175,6 @@
     "apps": [
       {
         "actions": [
-          {
-            "args": [
-              {
-                "default": "demo",
-                "id": "exampleId",
-                "label": {
-                  "native": {
-                    "de": "Beispiel",
-                    "en": "Example"
-                  },
-                  "reuse": {
-                    "de": "Beispiel",
-                    "en": "Example"
-                  }
-                },
-                "required": false,
-                "schema": {
-                  "kind": "string",
-                  "options": [
-                    {
-                      "label": {
-                        "native": {
-                          "de": "Kein Beispiel",
-                          "en": "No example"
-                        },
-                        "reuse": {
-                          "de": "Kein Beispiel",
-                          "en": "No example"
-                        }
-                      },
-                      "value": ""
-                    },
-                    {
-                      "label": {
-                        "native": {
-                          "de": "Demo",
-                          "en": "Demo"
-                        },
-                        "reuse": {
-                          "de": "Demo",
-                          "en": "Demo"
-                        }
-                      },
-                      "value": "demo"
-                    }
-                  ]
-                }
-              }
-            ],
-            "iconId": "panel-left",
-            "id": "setActiveExample",
-            "inPalette": true,
-            "kind": "mutation",
-            "label": {
-              "native": {
-                "de": "Aktives Beispiel festlegen",
-                "en": "Set Active Example"
-              },
-              "reuse": {
-                "de": "Aktives Beispiel festlegen",
-                "en": "Set Active Example"
-              }
-            },
-            "semantics": {
-              "description": {
-                "native": {
-                  "de": "Ersetzt die gesamte Kuratierung durch einen der mitgelieferten Beispielbestände oder die leere Kuratierung, anhand der Beispiel-Id.",
-                  "en": "Replaces the whole curation with one of the bundled example stocks or the empty curation, by example id."
-                },
-                "reuse": {
-                  "de": "Ersetzt die gesamte Kuratierung durch einen der mitgelieferten Beispielbestände oder die leere Kuratierung, anhand der Beispiel-Id.",
-                  "en": "Replaces the whole curation with one of the bundled example stocks or the empty curation, by example id."
-                }
-              },
-              "effects": {
-                "destructive": true,
-                "external": false,
-                "reversible": true,
-                "writes": [
-                  "artifact:{self}"
-                ]
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": true,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                }
-              },
-              "policy": {
-                "approval": "whenDestructive",
-                "scopes": [
-                  "artifacts.write"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "sparkles",
-            "id": "stockFromCatalogue",
-            "inPalette": true,
-            "kind": "mutation",
-            "label": {
-              "native": {
-                "de": "Bestand aus Katalog",
-                "en": "Stock From Catalogue"
-              },
-              "reuse": {
-                "de": "Bestand aus Katalog",
-                "en": "Stock From Catalogue"
-              }
-            },
-            "semantics": {
-              "description": {
-                "native": {
-                  "de": "Fügt dem Bestand alle Objektarten hinzu, die die installierten Beschaffungsmodule (etwa Träger, Decken und Fenster) anbieten; vorhandener Bestand und kuratierte Anzahlen bleiben erhalten.",
-                  "en": "Adds every object kind the installed sourcing modules (such as beams, slabs and windows) offer to the stock, keeping the existing stock and curated counts."
-                },
-                "reuse": {
-                  "de": "Fügt dem Bestand alle Objektarten hinzu, die die installierten Beschaffungsmodule (etwa Träger, Decken und Fenster) anbieten; vorhandener Bestand und kuratierte Anzahlen bleiben erhalten.",
-                  "en": "Adds every object kind the installed sourcing modules (such as beams, slabs and windows) offer to the stock, keeping the existing stock and curated counts."
-                }
-              },
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reversible": true,
-                "writes": [
-                  "artifact:{self}"
-                ]
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": true,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                }
-              },
-              "policy": {
-                "approval": "whenDestructive",
-                "scopes": [
-                  "artifacts.write"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "sparkles",
-            "id": "loadDocumentJson",
-            "inPalette": false,
-            "kind": "mutation",
-            "label": {
-              "native": {
-                "de": "Dokument-JSON laden",
-                "en": "Load Document JSON"
-              },
-              "reuse": {
-                "de": "Dokument-JSON laden",
-                "en": "Load Document JSON"
-              }
-            },
-            "semantics": {
-              "description": {
-                "native": {
-                  "de": "Lädt die gesamte Kuratierung außerhalb des Verlaufs aus dem angegebenen JSON-Dokument; zu großes oder schemafremdes JSON wird abgelehnt.",
-                  "en": "Loads the whole curation, outside history, from one decoded from the given JSON document; oversized or schema-mismatched JSON is refused."
-                },
-                "reuse": {
-                  "de": "Lädt die gesamte Kuratierung außerhalb des Verlaufs aus dem angegebenen JSON-Dokument; zu großes oder schemafremdes JSON wird abgelehnt.",
-                  "en": "Loads the whole curation, outside history, from one decoded from the given JSON document; oversized or schema-mismatched JSON is refused."
-                }
-              },
-              "effects": {
-                "destructive": true,
-                "external": false,
-                "reversible": true,
-                "writes": [
-                  "artifact:{self}"
-                ]
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": true,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                }
-              },
-              "policy": {
-                "approval": "whenDestructive",
-                "scopes": [
-                  "artifacts.write"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "sparkles",
-            "id": "curationAdd",
-            "inPalette": false,
-            "kind": "mutation",
-            "label": {
-              "native": {
-                "de": "Kuratierung hinzufügen",
-                "en": "Curation Add"
-              },
-              "reuse": {
-                "de": "Kuratierung hinzufügen",
-                "en": "Curation Add"
-              }
-            },
-            "semantics": {
-              "description": {
-                "native": {
-                  "de": "Nimmt ein weiteres Exemplar des angegebenen Bestandsobjekts in die Kuratierung auf, höchstens bis zur verfügbaren Menge.",
-                  "en": "Adds one more of the given stock object to the curated selection, at most up to its available quantity."
-                },
-                "reuse": {
-                  "de": "Nimmt ein weiteres Exemplar des angegebenen Bestandsobjekts in die Kuratierung auf, höchstens bis zur verfügbaren Menge.",
-                  "en": "Adds one more of the given stock object to the curated selection, at most up to its available quantity."
-                }
-              },
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reversible": true,
-                "writes": [
-                  "artifact:{self}"
-                ]
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": true,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                }
-              },
-              "policy": {
-                "approval": "whenDestructive",
-                "scopes": [
-                  "artifacts.write"
-                ]
-              }
-            }
-          },
-          {
-            "args": [
-              {
-                "id": "objectId",
-                "label": {
-                  "native": {
-                    "de": "Objekt",
-                    "en": "Object"
-                  },
-                  "reuse": {
-                    "de": "Objekt",
-                    "en": "Object"
-                  }
-                },
-                "required": true,
-                "schema": {
-                  "kind": "string"
-                }
-              },
-              {
-                "id": "delta",
-                "label": {
-                  "native": {
-                    "de": "Delta",
-                    "en": "Delta"
-                  },
-                  "reuse": {
-                    "de": "Delta",
-                    "en": "Delta"
-                  }
-                },
-                "required": false,
-                "schema": {
-                  "integer": false,
-                  "kind": "number"
-                }
-              },
-              {
-                "id": "value",
-                "label": {
-                  "native": {
-                    "de": "Wert",
-                    "en": "Value"
-                  },
-                  "reuse": {
-                    "de": "Wert",
-                    "en": "Value"
-                  }
-                },
-                "required": false,
-                "schema": {
-                  "integer": false,
-                  "kind": "number"
-                }
-              }
-            ],
-            "iconId": "sparkles",
-            "id": "curationSetCount",
-            "inPalette": true,
-            "kind": "mutation",
-            "label": {
-              "native": {
-                "de": "Kuratierte Anzahl festlegen",
-                "en": "Curation Set Count"
-              },
-              "reuse": {
-                "de": "Kuratierte Anzahl festlegen",
-                "en": "Curation Set Count"
-              }
-            },
-            "semantics": {
-              "description": {
-                "native": {
-                  "de": "Legt fest, wie viele Exemplare eines Bestandsobjekts kuratiert sind, per relativer Änderung oder absolutem Wert bis zur Verfügbarkeit; null entfernt es aus der Kuratierung.",
-                  "en": "Sets how many of one stock object are curated, by a relative delta or an absolute value clamped to its availability; zero removes it from the curation."
-                },
-                "reuse": {
-                  "de": "Legt fest, wie viele Exemplare eines Bestandsobjekts kuratiert sind, per relativer Änderung oder absolutem Wert bis zur Verfügbarkeit; null entfernt es aus der Kuratierung.",
-                  "en": "Sets how many of one stock object are curated, by a relative delta or an absolute value clamped to its availability; zero removes it from the curation."
-                }
-              },
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reversible": true,
-                "writes": [
-                  "artifact:{self}"
-                ]
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": true,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                }
-              },
-              "policy": {
-                "approval": "whenDestructive",
-                "scopes": [
-                  "artifacts.write"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "sparkles",
-            "id": "curationRemove",
-            "inPalette": false,
-            "kind": "mutation",
-            "label": {
-              "native": {
-                "de": "Kuratierung entfernen",
-                "en": "Curation Remove"
-              },
-              "reuse": {
-                "de": "Kuratierung entfernen",
-                "en": "Curation Remove"
-              }
-            },
-            "semantics": {
-              "description": {
-                "native": {
-                  "de": "Entfernt ein Bestandsobjekt vollständig aus der Kuratierung; der Bestand selbst bleibt unverändert.",
-                  "en": "Removes one stock object from the curated selection entirely; the stock itself is unchanged."
-                },
-                "reuse": {
-                  "de": "Entfernt ein Bestandsobjekt vollständig aus der Kuratierung; der Bestand selbst bleibt unverändert.",
-                  "en": "Removes one stock object from the curated selection entirely; the stock itself is unchanged."
-                }
-              },
-              "effects": {
-                "destructive": true,
-                "external": false,
-                "reversible": true,
-                "writes": [
-                  "artifact:{self}"
-                ]
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": true,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                }
-              },
-              "policy": {
-                "approval": "whenDestructive",
-                "scopes": [
-                  "artifacts.write"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "sparkles",
-            "id": "dropOnPool",
-            "inPalette": false,
-            "kind": "mutation",
-            "label": {
-              "native": {
-                "de": "Auf Pool ablegen",
-                "en": "Drop On Pool"
-              },
-              "reuse": {
-                "de": "Auf Pool ablegen",
-                "en": "Drop On Pool"
-              }
-            },
-            "semantics": {
-              "audience": "input",
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reversible": true,
-                "writes": [
-                  "artifact:{self}"
-                ]
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": true,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                }
-              },
-              "policy": {
-                "approval": "whenDestructive",
-                "scopes": [
-                  "artifacts.write"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "sparkles",
-            "id": "dropOnCurated",
-            "inPalette": false,
-            "kind": "mutation",
-            "label": {
-              "native": {
-                "de": "Auf Kuratiert ablegen",
-                "en": "Drop On Curated"
-              },
-              "reuse": {
-                "de": "Auf Kuratiert ablegen",
-                "en": "Drop On Curated"
-              }
-            },
-            "semantics": {
-              "audience": "input",
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reversible": true,
-                "writes": [
-                  "artifact:{self}"
-                ]
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": true,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                }
-              },
-              "policy": {
-                "approval": "whenDestructive",
-                "scopes": [
-                  "artifacts.write"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "eye",
-            "id": "setFilterQuery",
-            "inPalette": false,
-            "kind": "view",
-            "label": {
-              "native": {
-                "de": "Filterabfrage festlegen",
-                "en": "Set Filter Query"
-              },
-              "reuse": {
-                "de": "Filterabfrage festlegen",
-                "en": "Set Filter Query"
-              }
-            },
-            "semantics": {
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reads": [
-                  "config:{self}"
-                ],
-                "reversible": false
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": false,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                }
-              },
-              "policy": {
-                "approval": "never",
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "eye",
-            "id": "setFilterModule",
-            "inPalette": false,
-            "kind": "view",
-            "label": {
-              "native": {
-                "de": "Filtermodul festlegen",
-                "en": "Set Filter Module"
-              },
-              "reuse": {
-                "de": "Filtermodul festlegen",
-                "en": "Set Filter Module"
-              }
-            },
-            "semantics": {
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reads": [
-                  "config:{self}"
-                ],
-                "reversible": false
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": false,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                }
-              },
-              "policy": {
-                "approval": "never",
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "eye",
-            "id": "setFilterTypology",
-            "inPalette": false,
-            "kind": "view",
-            "label": {
-              "native": {
-                "de": "Filtertypologie festlegen",
-                "en": "Set Filter Typology"
-              },
-              "reuse": {
-                "de": "Filtertypologie festlegen",
-                "en": "Set Filter Typology"
-              }
-            },
-            "semantics": {
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reads": [
-                  "config:{self}"
-                ],
-                "reversible": false
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": false,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                }
-              },
-              "policy": {
-                "approval": "never",
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "eye",
-            "id": "setFilterMinAvailability",
-            "inPalette": false,
-            "kind": "view",
-            "label": {
-              "native": {
-                "de": "Mindestverfügbarkeit festlegen",
-                "en": "Set Filter Min Availability"
-              },
-              "reuse": {
-                "de": "Mindestverfügbarkeit festlegen",
-                "en": "Set Filter Min Availability"
-              }
-            },
-            "semantics": {
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reads": [
-                  "config:{self}"
-                ],
-                "reversible": false
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": false,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                }
-              },
-              "policy": {
-                "approval": "never",
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "iconId": "eye",
-            "id": "sortTable",
-            "inPalette": false,
-            "kind": "view",
-            "label": {
-              "native": {
-                "de": "Tabelle sortieren",
-                "en": "Sort Table"
-              },
-              "reuse": {
-                "de": "Tabelle sortieren",
-                "en": "Sort Table"
-              }
-            },
-            "semantics": {
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reads": [
-                  "config:{self}"
-                ],
-                "reversible": false
-              },
-              "execution": {
-                "cancellable": true,
-                "class": "interactive",
-                "expectedRevision": false,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                }
-              },
-              "policy": {
-                "approval": "never",
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ]
-              }
-            }
-          },
           {
             "args": [
               {
@@ -4164,348 +3443,6 @@
                 ]
               }
             }
-          },
-          {
-            "args": [],
-            "category": "transfer",
-            "iconId": "export",
-            "id": "exportArtifactDocument",
-            "inPalette": true,
-            "kind": "shell",
-            "label": {
-              "native": {
-                "de": "Dokument exportieren",
-                "en": "Export Document"
-              },
-              "reuse": {
-                "de": "Dokument exportieren",
-                "en": "Export Document"
-              }
-            },
-            "semantics": {
-              "audience": "chrome",
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reversible": false
-              },
-              "execution": {
-                "cancellable": false,
-                "class": "interactive",
-                "expectedRevision": false,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                }
-              },
-              "policy": {
-                "approval": "never",
-                "scopes": [
-                  "shell.navigate"
-                ]
-              }
-            }
-          },
-          {
-            "args": [],
-            "category": "transfer",
-            "iconId": "import",
-            "id": "importArtifactDocument",
-            "inPalette": true,
-            "kind": "shell",
-            "label": {
-              "native": {
-                "de": "Dokument importieren…",
-                "en": "Import Document…"
-              },
-              "reuse": {
-                "de": "Dokument importieren…",
-                "en": "Import Document…"
-              }
-            },
-            "semantics": {
-              "audience": "chrome",
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reversible": false
-              },
-              "execution": {
-                "cancellable": false,
-                "class": "interactive",
-                "expectedRevision": false,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                }
-              },
-              "policy": {
-                "approval": "never",
-                "scopes": [
-                  "shell.navigate"
-                ]
-              }
-            }
-          },
-          {
-            "args": [
-              {
-                "default": "s.stdio.json@rfc8259",
-                "id": "formatKind",
-                "label": {
-                  "native": {
-                    "de": "Formatart",
-                    "en": "Format kind"
-                  },
-                  "reuse": {
-                    "de": "Formatart",
-                    "en": "Format kind"
-                  }
-                },
-                "presentation": {
-                  "kind": "hidden"
-                },
-                "required": false,
-                "schema": {
-                  "kind": "string"
-                }
-              },
-              {
-                "default": ".json",
-                "id": "extension",
-                "label": {
-                  "native": {
-                    "de": "Dateiendung",
-                    "en": "File extension"
-                  },
-                  "reuse": {
-                    "de": "Dateiendung",
-                    "en": "File extension"
-                  }
-                },
-                "presentation": {
-                  "kind": "hidden"
-                },
-                "required": false,
-                "schema": {
-                  "kind": "string"
-                }
-              },
-              {
-                "default": "application/json",
-                "id": "mediaType",
-                "label": {
-                  "native": {
-                    "de": "Medientyp",
-                    "en": "Media type"
-                  },
-                  "reuse": {
-                    "de": "Medientyp",
-                    "en": "Media type"
-                  }
-                },
-                "presentation": {
-                  "kind": "hidden"
-                },
-                "required": false,
-                "schema": {
-                  "kind": "string"
-                }
-              },
-              {
-                "default": false,
-                "id": "binary",
-                "label": {
-                  "native": {
-                    "de": "Binär",
-                    "en": "Binary"
-                  },
-                  "reuse": {
-                    "de": "Binär",
-                    "en": "Binary"
-                  }
-                },
-                "presentation": {
-                  "kind": "hidden"
-                },
-                "required": false,
-                "schema": {
-                  "kind": "string"
-                }
-              }
-            ],
-            "category": "transfer",
-            "iconId": "save",
-            "id": "saveArtifactFile",
-            "inPalette": true,
-            "kind": "shell",
-            "label": {
-              "native": {
-                "de": "Datei speichern",
-                "en": "Save File"
-              },
-              "reuse": {
-                "de": "Datei speichern",
-                "en": "Save File"
-              }
-            },
-            "semantics": {
-              "audience": "chrome",
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reversible": false
-              },
-              "execution": {
-                "cancellable": false,
-                "class": "interactive",
-                "expectedRevision": false,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                }
-              },
-              "policy": {
-                "approval": "never",
-                "scopes": [
-                  "shell.navigate"
-                ]
-              }
-            }
-          },
-          {
-            "args": [
-              {
-                "default": "s.stdio.json@rfc8259",
-                "id": "formatKind",
-                "label": {
-                  "native": {
-                    "de": "Formatart",
-                    "en": "Format kind"
-                  },
-                  "reuse": {
-                    "de": "Formatart",
-                    "en": "Format kind"
-                  }
-                },
-                "presentation": {
-                  "kind": "hidden"
-                },
-                "required": false,
-                "schema": {
-                  "kind": "string"
-                }
-              },
-              {
-                "default": ".json",
-                "id": "extension",
-                "label": {
-                  "native": {
-                    "de": "Dateiendung",
-                    "en": "File extension"
-                  },
-                  "reuse": {
-                    "de": "Dateiendung",
-                    "en": "File extension"
-                  }
-                },
-                "presentation": {
-                  "kind": "hidden"
-                },
-                "required": false,
-                "schema": {
-                  "kind": "string"
-                }
-              },
-              {
-                "default": "application/json",
-                "id": "mediaType",
-                "label": {
-                  "native": {
-                    "de": "Medientyp",
-                    "en": "Media type"
-                  },
-                  "reuse": {
-                    "de": "Medientyp",
-                    "en": "Media type"
-                  }
-                },
-                "presentation": {
-                  "kind": "hidden"
-                },
-                "required": false,
-                "schema": {
-                  "kind": "string"
-                }
-              },
-              {
-                "default": false,
-                "id": "binary",
-                "label": {
-                  "native": {
-                    "de": "Binär",
-                    "en": "Binary"
-                  },
-                  "reuse": {
-                    "de": "Binär",
-                    "en": "Binary"
-                  }
-                },
-                "presentation": {
-                  "kind": "hidden"
-                },
-                "required": false,
-                "schema": {
-                  "kind": "string"
-                }
-              }
-            ],
-            "category": "transfer",
-            "iconId": "folder-open",
-            "id": "openArtifactFile",
-            "inPalette": true,
-            "kind": "shell",
-            "label": {
-              "native": {
-                "de": "Datei öffnen…",
-                "en": "Open File…"
-              },
-              "reuse": {
-                "de": "Datei öffnen…",
-                "en": "Open File…"
-              }
-            },
-            "semantics": {
-              "audience": "chrome",
-              "effects": {
-                "destructive": false,
-                "external": false,
-                "reversible": false
-              },
-              "execution": {
-                "cancellable": false,
-                "class": "interactive",
-                "expectedRevision": false,
-                "idempotency": "none",
-                "interactiveJob": "migrated",
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                }
-              },
-              "policy": {
-                "approval": "never",
-                "scopes": [
-                  "shell.navigate"
-                ]
-              }
-            }
           }
         ],
         "artifactKinds": [
@@ -4664,6 +3601,1118 @@
                 "scopes": [
                   "artifacts.read",
                   "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "default": "demo",
+                "id": "exampleId",
+                "label": {
+                  "native": {
+                    "de": "Beispiel",
+                    "en": "Example"
+                  },
+                  "reuse": {
+                    "de": "Beispiel",
+                    "en": "Example"
+                  }
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Kein Beispiel",
+                          "en": "No example"
+                        },
+                        "reuse": {
+                          "de": "Kein Beispiel",
+                          "en": "No example"
+                        }
+                      },
+                      "value": ""
+                    },
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Demo",
+                          "en": "Demo"
+                        },
+                        "reuse": {
+                          "de": "Demo",
+                          "en": "Demo"
+                        }
+                      },
+                      "value": "demo"
+                    }
+                  ]
+                }
+              }
+            ],
+            "category": "document",
+            "iconId": "panel-left",
+            "id": "setActiveExample",
+            "inPalette": true,
+            "keybindings": [],
+            "kind": "mutation",
+            "label": {
+              "native": {
+                "de": "Aktives Beispiel festlegen",
+                "en": "Set Active Example"
+              },
+              "reuse": {
+                "de": "Aktives Beispiel festlegen",
+                "en": "Set Active Example"
+              }
+            },
+            "semantics": {
+              "description": {
+                "native": {
+                  "de": "Ersetzt die gesamte Kuratierung durch einen der mitgelieferten Beispielbestände oder die leere Kuratierung, anhand der Beispiel-Id.",
+                  "en": "Replaces the whole curation with one of the bundled example stocks or the empty curation, by example id."
+                },
+                "reuse": {
+                  "de": "Ersetzt die gesamte Kuratierung durch einen der mitgelieferten Beispielbestände oder die leere Kuratierung, anhand der Beispiel-Id.",
+                  "en": "Replaces the whole curation with one of the bundled example stocks or the empty curation, by example id."
+                }
+              },
+              "effects": {
+                "destructive": true,
+                "external": false,
+                "reversible": true,
+                "writes": [
+                  "artifact:{self}"
+                ]
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": true,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                }
+              },
+              "policy": {
+                "approval": "whenDestructive",
+                "scopes": [
+                  "artifacts.write"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "document",
+            "iconId": "sparkles",
+            "id": "stockFromCatalogue",
+            "inPalette": true,
+            "keybindings": [],
+            "kind": "mutation",
+            "label": {
+              "native": {
+                "de": "Bestand aus Katalog",
+                "en": "Stock From Catalogue"
+              },
+              "reuse": {
+                "de": "Bestand aus Katalog",
+                "en": "Stock From Catalogue"
+              }
+            },
+            "semantics": {
+              "description": {
+                "native": {
+                  "de": "Fügt dem Bestand alle Objektarten hinzu, die die installierten Beschaffungsmodule (etwa Träger, Decken und Fenster) anbieten; vorhandener Bestand und kuratierte Anzahlen bleiben erhalten.",
+                  "en": "Adds every object kind the installed sourcing modules (such as beams, slabs and windows) offer to the stock, keeping the existing stock and curated counts."
+                },
+                "reuse": {
+                  "de": "Fügt dem Bestand alle Objektarten hinzu, die die installierten Beschaffungsmodule (etwa Träger, Decken und Fenster) anbieten; vorhandener Bestand und kuratierte Anzahlen bleiben erhalten.",
+                  "en": "Adds every object kind the installed sourcing modules (such as beams, slabs and windows) offer to the stock, keeping the existing stock and curated counts."
+                }
+              },
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reversible": true,
+                "writes": [
+                  "artifact:{self}"
+                ]
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": true,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                }
+              },
+              "policy": {
+                "approval": "whenDestructive",
+                "scopes": [
+                  "artifacts.write"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "document",
+            "iconId": "sparkles",
+            "id": "loadDocumentJson",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "mutation",
+            "label": {
+              "native": {
+                "de": "Dokument-JSON laden",
+                "en": "Load Document JSON"
+              },
+              "reuse": {
+                "de": "Dokument-JSON laden",
+                "en": "Load Document JSON"
+              }
+            },
+            "semantics": {
+              "description": {
+                "native": {
+                  "de": "Lädt die gesamte Kuratierung außerhalb des Verlaufs aus dem angegebenen JSON-Dokument; zu großes oder schemafremdes JSON wird abgelehnt.",
+                  "en": "Loads the whole curation, outside history, from one decoded from the given JSON document; oversized or schema-mismatched JSON is refused."
+                },
+                "reuse": {
+                  "de": "Lädt die gesamte Kuratierung außerhalb des Verlaufs aus dem angegebenen JSON-Dokument; zu großes oder schemafremdes JSON wird abgelehnt.",
+                  "en": "Loads the whole curation, outside history, from one decoded from the given JSON document; oversized or schema-mismatched JSON is refused."
+                }
+              },
+              "effects": {
+                "destructive": true,
+                "external": false,
+                "reversible": true,
+                "writes": [
+                  "artifact:{self}"
+                ]
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": true,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                }
+              },
+              "policy": {
+                "approval": "whenDestructive",
+                "scopes": [
+                  "artifacts.write"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "document",
+            "iconId": "sparkles",
+            "id": "curationAdd",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "mutation",
+            "label": {
+              "native": {
+                "de": "Kuratierung hinzufügen",
+                "en": "Curation Add"
+              },
+              "reuse": {
+                "de": "Kuratierung hinzufügen",
+                "en": "Curation Add"
+              }
+            },
+            "semantics": {
+              "description": {
+                "native": {
+                  "de": "Nimmt ein weiteres Exemplar des angegebenen Bestandsobjekts in die Kuratierung auf, höchstens bis zur verfügbaren Menge.",
+                  "en": "Adds one more of the given stock object to the curated selection, at most up to its available quantity."
+                },
+                "reuse": {
+                  "de": "Nimmt ein weiteres Exemplar des angegebenen Bestandsobjekts in die Kuratierung auf, höchstens bis zur verfügbaren Menge.",
+                  "en": "Adds one more of the given stock object to the curated selection, at most up to its available quantity."
+                }
+              },
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reversible": true,
+                "writes": [
+                  "artifact:{self}"
+                ]
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": true,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                }
+              },
+              "policy": {
+                "approval": "whenDestructive",
+                "scopes": [
+                  "artifacts.write"
+                ]
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "id": "objectId",
+                "label": {
+                  "native": {
+                    "de": "Objekt",
+                    "en": "Object"
+                  },
+                  "reuse": {
+                    "de": "Objekt",
+                    "en": "Object"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "id": "delta",
+                "label": {
+                  "native": {
+                    "de": "Delta",
+                    "en": "Delta"
+                  },
+                  "reuse": {
+                    "de": "Delta",
+                    "en": "Delta"
+                  }
+                },
+                "required": false,
+                "schema": {
+                  "integer": false,
+                  "kind": "number"
+                }
+              },
+              {
+                "id": "value",
+                "label": {
+                  "native": {
+                    "de": "Wert",
+                    "en": "Value"
+                  },
+                  "reuse": {
+                    "de": "Wert",
+                    "en": "Value"
+                  }
+                },
+                "required": false,
+                "schema": {
+                  "integer": false,
+                  "kind": "number"
+                }
+              }
+            ],
+            "category": "document",
+            "iconId": "sparkles",
+            "id": "curationSetCount",
+            "inPalette": true,
+            "keybindings": [],
+            "kind": "mutation",
+            "label": {
+              "native": {
+                "de": "Kuratierte Anzahl festlegen",
+                "en": "Curation Set Count"
+              },
+              "reuse": {
+                "de": "Kuratierte Anzahl festlegen",
+                "en": "Curation Set Count"
+              }
+            },
+            "semantics": {
+              "description": {
+                "native": {
+                  "de": "Legt fest, wie viele Exemplare eines Bestandsobjekts kuratiert sind, per relativer Änderung oder absolutem Wert bis zur Verfügbarkeit; null entfernt es aus der Kuratierung.",
+                  "en": "Sets how many of one stock object are curated, by a relative delta or an absolute value clamped to its availability; zero removes it from the curation."
+                },
+                "reuse": {
+                  "de": "Legt fest, wie viele Exemplare eines Bestandsobjekts kuratiert sind, per relativer Änderung oder absolutem Wert bis zur Verfügbarkeit; null entfernt es aus der Kuratierung.",
+                  "en": "Sets how many of one stock object are curated, by a relative delta or an absolute value clamped to its availability; zero removes it from the curation."
+                }
+              },
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reversible": true,
+                "writes": [
+                  "artifact:{self}"
+                ]
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": true,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                }
+              },
+              "policy": {
+                "approval": "whenDestructive",
+                "scopes": [
+                  "artifacts.write"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "document",
+            "iconId": "sparkles",
+            "id": "curationRemove",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "mutation",
+            "label": {
+              "native": {
+                "de": "Kuratierung entfernen",
+                "en": "Curation Remove"
+              },
+              "reuse": {
+                "de": "Kuratierung entfernen",
+                "en": "Curation Remove"
+              }
+            },
+            "semantics": {
+              "description": {
+                "native": {
+                  "de": "Entfernt ein Bestandsobjekt vollständig aus der Kuratierung; der Bestand selbst bleibt unverändert.",
+                  "en": "Removes one stock object from the curated selection entirely; the stock itself is unchanged."
+                },
+                "reuse": {
+                  "de": "Entfernt ein Bestandsobjekt vollständig aus der Kuratierung; der Bestand selbst bleibt unverändert.",
+                  "en": "Removes one stock object from the curated selection entirely; the stock itself is unchanged."
+                }
+              },
+              "effects": {
+                "destructive": true,
+                "external": false,
+                "reversible": true,
+                "writes": [
+                  "artifact:{self}"
+                ]
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": true,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                }
+              },
+              "policy": {
+                "approval": "whenDestructive",
+                "scopes": [
+                  "artifacts.write"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "document",
+            "iconId": "sparkles",
+            "id": "dropOnPool",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "mutation",
+            "label": {
+              "native": {
+                "de": "Auf Pool ablegen",
+                "en": "Drop On Pool"
+              },
+              "reuse": {
+                "de": "Auf Pool ablegen",
+                "en": "Drop On Pool"
+              }
+            },
+            "semantics": {
+              "audience": "input",
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reversible": true,
+                "writes": [
+                  "artifact:{self}"
+                ]
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": true,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                }
+              },
+              "policy": {
+                "approval": "whenDestructive",
+                "scopes": [
+                  "artifacts.write"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "document",
+            "iconId": "sparkles",
+            "id": "dropOnCurated",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "mutation",
+            "label": {
+              "native": {
+                "de": "Auf Kuratiert ablegen",
+                "en": "Drop On Curated"
+              },
+              "reuse": {
+                "de": "Auf Kuratiert ablegen",
+                "en": "Drop On Curated"
+              }
+            },
+            "semantics": {
+              "audience": "input",
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reversible": true,
+                "writes": [
+                  "artifact:{self}"
+                ]
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": true,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                }
+              },
+              "policy": {
+                "approval": "whenDestructive",
+                "scopes": [
+                  "artifacts.write"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "appearance",
+            "iconId": "eye",
+            "id": "setFilterQuery",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "view",
+            "label": {
+              "native": {
+                "de": "Filterabfrage festlegen",
+                "en": "Set Filter Query"
+              },
+              "reuse": {
+                "de": "Filterabfrage festlegen",
+                "en": "Set Filter Query"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "appearance",
+            "iconId": "eye",
+            "id": "setFilterModule",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "view",
+            "label": {
+              "native": {
+                "de": "Filtermodul festlegen",
+                "en": "Set Filter Module"
+              },
+              "reuse": {
+                "de": "Filtermodul festlegen",
+                "en": "Set Filter Module"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "appearance",
+            "iconId": "eye",
+            "id": "setFilterTypology",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "view",
+            "label": {
+              "native": {
+                "de": "Filtertypologie festlegen",
+                "en": "Set Filter Typology"
+              },
+              "reuse": {
+                "de": "Filtertypologie festlegen",
+                "en": "Set Filter Typology"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "appearance",
+            "iconId": "eye",
+            "id": "setFilterMinAvailability",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "view",
+            "label": {
+              "native": {
+                "de": "Mindestverfügbarkeit festlegen",
+                "en": "Set Filter Min Availability"
+              },
+              "reuse": {
+                "de": "Mindestverfügbarkeit festlegen",
+                "en": "Set Filter Min Availability"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "appearance",
+            "iconId": "eye",
+            "id": "sortTable",
+            "inPalette": false,
+            "keybindings": [],
+            "kind": "view",
+            "label": {
+              "native": {
+                "de": "Tabelle sortieren",
+                "en": "Sort Table"
+              },
+              "reuse": {
+                "de": "Tabelle sortieren",
+                "en": "Sort Table"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": true,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "transfer",
+            "iconId": "export",
+            "id": "exportArtifactDocument",
+            "inPalette": true,
+            "keybindings": [],
+            "kind": "shell",
+            "label": {
+              "native": {
+                "de": "Dokument exportieren",
+                "en": "Export Document"
+              },
+              "reuse": {
+                "de": "Dokument exportieren",
+                "en": "Export Document"
+              }
+            },
+            "semantics": {
+              "audience": "chrome",
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "shell.navigate"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "category": "transfer",
+            "iconId": "import",
+            "id": "importArtifactDocument",
+            "inPalette": true,
+            "keybindings": [],
+            "kind": "shell",
+            "label": {
+              "native": {
+                "de": "Dokument importieren…",
+                "en": "Import Document…"
+              },
+              "reuse": {
+                "de": "Dokument importieren…",
+                "en": "Import Document…"
+              }
+            },
+            "semantics": {
+              "audience": "chrome",
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "shell.navigate"
+                ]
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "default": "s.stdio.json@rfc8259",
+                "id": "formatKind",
+                "label": {
+                  "native": {
+                    "de": "Formatart",
+                    "en": "Format kind"
+                  },
+                  "reuse": {
+                    "de": "Formatart",
+                    "en": "Format kind"
+                  }
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "default": ".json",
+                "id": "extension",
+                "label": {
+                  "native": {
+                    "de": "Dateiendung",
+                    "en": "File extension"
+                  },
+                  "reuse": {
+                    "de": "Dateiendung",
+                    "en": "File extension"
+                  }
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "default": "application/json",
+                "id": "mediaType",
+                "label": {
+                  "native": {
+                    "de": "Medientyp",
+                    "en": "Media type"
+                  },
+                  "reuse": {
+                    "de": "Medientyp",
+                    "en": "Media type"
+                  }
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "default": false,
+                "id": "binary",
+                "label": {
+                  "native": {
+                    "de": "Binär",
+                    "en": "Binary"
+                  },
+                  "reuse": {
+                    "de": "Binär",
+                    "en": "Binary"
+                  }
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              }
+            ],
+            "category": "transfer",
+            "iconId": "save",
+            "id": "saveArtifactFile",
+            "inPalette": true,
+            "keybindings": [],
+            "kind": "shell",
+            "label": {
+              "native": {
+                "de": "Datei speichern",
+                "en": "Save File"
+              },
+              "reuse": {
+                "de": "Datei speichern",
+                "en": "Save File"
+              }
+            },
+            "semantics": {
+              "audience": "chrome",
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "shell.navigate"
+                ]
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "default": "s.stdio.json@rfc8259",
+                "id": "formatKind",
+                "label": {
+                  "native": {
+                    "de": "Formatart",
+                    "en": "Format kind"
+                  },
+                  "reuse": {
+                    "de": "Formatart",
+                    "en": "Format kind"
+                  }
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "default": ".json",
+                "id": "extension",
+                "label": {
+                  "native": {
+                    "de": "Dateiendung",
+                    "en": "File extension"
+                  },
+                  "reuse": {
+                    "de": "Dateiendung",
+                    "en": "File extension"
+                  }
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "default": "application/json",
+                "id": "mediaType",
+                "label": {
+                  "native": {
+                    "de": "Medientyp",
+                    "en": "Media type"
+                  },
+                  "reuse": {
+                    "de": "Medientyp",
+                    "en": "Media type"
+                  }
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "default": false,
+                "id": "binary",
+                "label": {
+                  "native": {
+                    "de": "Binär",
+                    "en": "Binary"
+                  },
+                  "reuse": {
+                    "de": "Binär",
+                    "en": "Binary"
+                  }
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              }
+            ],
+            "category": "transfer",
+            "iconId": "folder-open",
+            "id": "openArtifactFile",
+            "inPalette": true,
+            "keybindings": [],
+            "kind": "shell",
+            "label": {
+              "native": {
+                "de": "Datei öffnen…",
+                "en": "Open File…"
+              },
+              "reuse": {
+                "de": "Datei öffnen…",
+                "en": "Open File…"
+              }
+            },
+            "semantics": {
+              "audience": "chrome",
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "shell.navigate"
                 ]
               }
             }
@@ -5020,6 +5069,25 @@
         ],
         "namedLayouts": [],
         "panelTabs": [
+          {
+            "bodyKey": "sourcing.artifact",
+            "children": [],
+            "group": "workbench",
+            "kind": {
+              "id": "framework.panel.artifact",
+              "kind": "app"
+            },
+            "label": {
+              "native": {
+                "de": "Dokument",
+                "en": "Artifact"
+              },
+              "reuse": {
+                "de": "Dokument",
+                "en": "Artifact"
+              }
+            }
+          },
           {
             "bodyKey": "framework.body.history",
             "children": [],
@@ -6362,13 +6430,25 @@
                 ]
               }
             }
-          },
+          }
+        ],
+        "artifactKinds": [],
+        "breadcrumb": [
+          "semio",
+          "sourcing",
+          "curation"
+        ],
+        "commandGrammar": {
+          "variants": []
+        },
+        "commands": [
           {
             "args": [],
             "category": "transfer",
             "iconId": "export",
             "id": "exportArtifactDocument",
             "inPalette": true,
+            "keybindings": [],
             "kind": "shell",
             "label": {
               "native": {
@@ -6412,6 +6492,7 @@
             "iconId": "import",
             "id": "importArtifactDocument",
             "inPalette": true,
+            "keybindings": [],
             "kind": "shell",
             "label": {
               "native": {
@@ -6450,16 +6531,6 @@
             }
           }
         ],
-        "artifactKinds": [],
-        "breadcrumb": [
-          "semio",
-          "sourcing",
-          "curation"
-        ],
-        "commandGrammar": {
-          "variants": []
-        },
-        "commands": [],
         "config": {
           "fields": []
         },

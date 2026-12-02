@@ -24,8 +24,8 @@ struct MountedMemberReceiptRows {
     pub child_count: usize,
 }
 impl MountedGroupPreparedChildEdits for MountedMemberReceiptRows {
-    fn len(&self) -> usize { self.child_count }
-    fn get(&self, index: usize) -> Option<&str> { if index >= self.child_count { return None; } self.rows[index + 1].as_ref()?.ready_edit_id() }
+    fn len(&self) -> usize { self.rows[1..1 + self.child_count].iter().filter(|row| row.is_some()).count() }
+    fn get(&self, index: usize) -> Option<&str> { self.rows[1..1 + self.child_count].iter().filter_map(Option::as_ref).nth(index)?.ready_edit_id() }
 }
 
 #[doc(hidden)]
@@ -92,6 +92,7 @@ impl MountedGroupMemberReceipts {
         self.validate(group,actor)?;
         if grant.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()));}
         let Some(index)=self.receipt_index()else{return Ok(RetainedCloneStep::Complete(Default::default()));};
+        if group.genesis_only(index) { self.receipt_cursor += 1; return Ok(Self::progress(0,0)); }
         let Some(token)=group.prepared_receipt_identity(index)else{return Ok(RetainedCloneStep::Progress(Default::default()));};
         if index>0&&self.issued_document.is_none(){if !self.issuer.ready(){return self.issuer.advance(group.prepared_child_artifact_id(index,registry).ok_or_else(||Self::refusal("mounted child lost its original prepared artifact identity"))?,grant);}self.issued_document=self.issuer.take(grant);return Ok(Self::progress(0,0));}
         let source=self.source(group,actor)?.ok_or_else(||Self::refusal("mounted member receipt is not prepared"))?;
@@ -110,7 +111,7 @@ impl MountedGroupMemberReceipts {
     pub fn next_final_capacity_byte_demand(&self,invocation:&str)->Result<usize,ValueError>{
         self.validate_final(invocation)?;let Some(final_receipt)=self.final_receipt.as_ref()else{return Ok(0);};
         if self.final_phase==0{return final_receipt.next_capacity_byte_demand(&Self::final_source(&self.rows,self.parent_touched,invocation)?);}
-        if self.final_phase==2&&self.final_cursor<=self.rows.child_count{let row=self.rows.rows[self.final_cursor].as_ref().unwrap();return final_receipt.next_member_capacity_byte_demand(row.ready_document().unwrap(),row.ready_edit_id().unwrap());}Ok(0)
+        if self.final_phase==2&&self.final_cursor<=self.rows.child_count{if let Some(row)=self.rows.rows[self.final_cursor].as_ref(){return final_receipt.next_member_capacity_byte_demand(row.ready_document().unwrap(),row.ready_edit_id().unwrap());}}Ok(0)
     }
     pub fn next_final_release_byte_demand(&self)->usize{self.final_receipt.as_ref().map_or(0,|row|if self.final_phase==0{row.next_metadata_release_byte_demand()}else if self.final_phase==2{row.next_member_release_byte_demand()}else{0})}
     /// 🧬️ Assembles final metadata from noncontiguous completed rows and moves one original triple or member edit per turn.
@@ -119,8 +120,8 @@ impl MountedGroupMemberReceipts {
         if self.final_receipt.is_none(){self.final_receipt=Some(MountedGroupReceipt::new(self.operation_count,&Self::final_source(&self.rows,self.parent_touched,invocation)?)?);return Ok(Self::progress(0,0));}
         let final_receipt=self.final_receipt.as_mut().unwrap();
         if self.final_phase==0{let step=final_receipt.advance_metadata(&Self::final_source(&self.rows,self.parent_touched,invocation)?,grant)?;if let RetainedCloneStep::Complete(progress)=step{self.final_phase=1;return Ok(RetainedCloneStep::Progress(progress));}return Ok(step);}
-        if self.final_phase==1{if self.final_cursor>self.rows.child_count{self.final_cursor=usize::from(!self.parent_touched);self.final_phase=2;return Ok(Self::progress(0,0));}if self.pending_triple.is_none(){self.pending_triple=self.rows.rows[self.final_cursor].as_mut().unwrap().take_next_triple(grant);if self.pending_triple.is_none(){self.final_cursor+=1;}return Ok(Self::progress(0,0));}return final_receipt.push_mutation_triple(&mut self.pending_triple,grant);}
-        if self.final_phase==2{if self.final_cursor>self.rows.child_count{self.final_phase=3;return Ok(Self::progress(0,0));}let row=self.rows.rows[self.final_cursor].as_ref().unwrap();let count=final_receipt.member_edits.len();let step=final_receipt.push_member_edit(row.ready_document().unwrap(),row.ready_edit_id().unwrap(),grant)?;if final_receipt.member_edits.len()>count{self.final_cursor+=1;}return Ok(step);}
+        if self.final_phase==1{if self.final_cursor>self.rows.child_count{self.final_cursor=usize::from(!self.parent_touched);self.final_phase=2;return Ok(Self::progress(0,0));}if self.pending_triple.is_none(){self.pending_triple=self.rows.rows[self.final_cursor].as_mut().and_then(|row|row.take_next_triple(grant));if self.pending_triple.is_none(){self.final_cursor+=1;}return Ok(Self::progress(0,0));}return final_receipt.push_mutation_triple(&mut self.pending_triple,grant);}
+        if self.final_phase==2{if self.final_cursor>self.rows.child_count{self.final_phase=3;return Ok(Self::progress(0,0));}let Some(row)=self.rows.rows[self.final_cursor].as_ref()else{self.final_cursor+=1;return Ok(Self::progress(0,0));};let count=final_receipt.member_edits.len();let step=final_receipt.push_member_edit(row.ready_document().unwrap(),row.ready_edit_id().unwrap(),grant)?;if final_receipt.member_edits.len()>count{self.final_cursor+=1;}return Ok(step);}
         Ok(RetainedCloneStep::Complete(Default::default()))
     }
     fn final_receipt(&self)->Option<&MountedGroupReceipt>{self.final_receipt.as_ref()}

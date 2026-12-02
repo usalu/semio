@@ -28,7 +28,7 @@ fn group<T>(mut rows: Group, items: &[T], tag: &'static str, id: impl Fn(&T) -> 
 impl UnitSource for En1991Units {
     type Document = En1991Snapshot;
 
-    const OWNERS: semio_s_plugin_norm_compliance::Owners = semio_s_plugin_norm_compliance::Owners::AS_EMITTED;
+    const OWNERS: semio_s_plugin_norm_compliance::Owners = semio_s_plugin_norm_compliance::Owners { collections: &[], document_level: semio_s_artifact_norm_en1991_checks::DOCUMENT_CHECKS, filed: false };
 
     fn units(d: &En1991Snapshot) -> Vec<CheckUnit<En1991Snapshot>> {
         let mut rows = Rows::except(d, &ROW_COLLECTIONS).global_sharing(&INTEGRITY_READS, |d| check_full_actions_scoped(d, Scope::Part("integrity")).checks);

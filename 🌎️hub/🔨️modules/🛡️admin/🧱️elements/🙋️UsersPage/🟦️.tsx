@@ -9,7 +9,7 @@ import * as React from "react";
 import { Button, SharedBorderRow, Table, uiDataLabel, type TableColumn } from "@semio-tech/ui-react";
 import type { UserView } from "@semio-tech/framework-os";
 import { AdminPage } from "../📄️AdminPage/🟦️.tsx";
-import { useAdminT } from "../📚️I18n/🟦️.tsx";
+import { useAdminLocale, useAdminT } from "../📚️I18n/🟦️.tsx";
 import { useAdminSession } from "../🔑️AdminSession/🟦️.tsx";
 // #endregion 🔌️Adapters
 
@@ -18,6 +18,7 @@ import { useAdminSession } from "../🔑️AdminSession/🟦️.tsx";
  * to — a login session that never opened a document WS cannot be revoked from here). */
 export function UsersPage(): React.ReactElement {
   const t = useAdminT();
+  const { locale } = useAdminLocale();
   const { client } = useAdminSession();
   const [users, setUsers] = React.useState<UserView[] | null>(null);
 
@@ -30,7 +31,7 @@ export function UsersPage(): React.ReactElement {
   const columns: TableColumn<UserView>[] = [
     { id: "email", header: t("admin.users.email"), accessor: (row) => row.email },
     { id: "displayName", header: t("admin.users.displayName"), accessor: (row) => row.displayName },
-    { id: "createdAt", header: t("admin.users.createdAt"), accessor: (row) => new Date(row.createdAtMs).toLocaleString() },
+    { id: "createdAt", header: t("admin.users.createdAt"), accessor: (row) => new Date(row.createdAtMs).toLocaleString(locale) },
     {
       id: "actions",
       header: t("admin.spaces.actions"),

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Moved scope / Geltungsbereich bewegter Pfade",
+  "$defs": {
+    "Scope": {
+      "description": "A moved path forgets the owners whose rows name it, and the owners that read a directory listing only when a member entry of that listing (name or type) was added, removed or retyped; a path whose suffix is listed here is global and forgets every owner. / Ein bewegter Pfad vergisst die Eigentümer, deren Zeilen ihn nennen, und die Leser eines Verzeichnisses nur, wenn ein Mitgliedseintrag (Name oder Typ) hinzukam, wegfiel oder den Typ wechselte; ein Pfad mit einem hier genannten Suffix ist global und vergisst jeden Eigentümer.",
+      "const": {
+        "globalSuffixes": ["/🏗️build/🔣️policy.json", "/📚️library/🔣️taxonomy.json"]
+      }
+    }
+  }
+}

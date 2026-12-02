@@ -85,7 +85,7 @@ async function settleIn(m:Machine,environment:Record<string,string|undefined>):P
  while(Date.now()<deadline){const result=await drainUploadsV1(m.cache,{...process.env,...environment,SEMIO_CAS_ROOT:m.cas},{idleMilliseconds:0,takeover:true});if(result!=="busy"&&spoolLengthV1(m.cache)===0&&!existsSync(join(m.cache,fleet.layout.state,"uploader.lock")))return;await new Promise(done=>setTimeout(done,150));}
  throw Error("uploads did not settle");
 }
-const rlibs=(m:Machine,name:string)=>{const dir=join(m.cache,"l","l1","t","debug","deps");return readdirSync(dir).filter(file=>file.startsWith("lib"+name+"-")&&file.endsWith(".rlib")).map(file=>sha(readFileSync(join(dir,file)).toString("latin1")));};
+const rlibs=(m:Machine,name:string)=>{const dir=join(m.cache,"l","l1","t","debug","deps");return[...new Set(readdirSync(dir).filter(file=>file.startsWith("lib"+name+"-")&&file.endsWith(".rlib")).map(file=>sha(readFileSync(join(dir,file)).toString("latin1"))))];};
 
 test("a unit that holds the root is shared among machines at the same root and built by a machine at another; every other unit is shared among all roots and equals a clean local build",async()=>{
  const server=await serve(),environment=remote(server),home=directory("home"),checkout=join(home,"x","ws"),other=join(directory("other"),"y","z","ws");

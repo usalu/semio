@@ -7,28 +7,29 @@
  * @see ./🗺️stage/🟦️.tsx — pan and zoom
  * @see ../🗺️routing/🟦️.ts — `ViewerState` and its parameters
  */
+import { DrawingScaleField } from "./📐️scale/🟦️.tsx";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import { FORCE_QUANTITIES, SCALE_PRESETS, THERMAL_QUANTITIES, VIEWS, axonometricCamera, flowDetailOf, flowLegends, flowMarks, flowPaint, formatNumber, mmPerMetre, sectionOf, viewpointCaption } from "@teaching/staffage";
+import { FORCE_QUANTITIES, THERMAL_QUANTITIES, VIEWS, flowDetailOf, flowLegends, flowMarks, flowPaint, formatNumber, mmPerMetre, sectionOf, viewpointCaption } from "@teaching/staffage";
 import type { Asset, AuthoredRepresentation, DrawingScene, Environment, EvaluatedState, EvaluationQuery, FlowField, ItemValue, StructuralResult, Slug, StyleId, Styling, ThermalField, View, PlanarViewpoint, Viewpoint } from "@teaching/staffage";
 import { environmentOf } from "../🌤️environments/🟦️.ts";
-import { flowConditionsOf, flowFrameOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
+import { flowConditionsOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
 import type { ViewpointKey } from "../🔭️viewpoints/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useBreakpoint } from "../🥞️levels/🟦️.tsx";
 import { useStyleLoading, useCatalog } from "../📚️catalog/🟦️.ts";
 import { useArchive } from "../🧭️context/🟦️.tsx";
 import { STYLES, drawnStyle, renditionKey, stylingOf, styleName, styleReason, styleUnavailable, type StyleUnavailable } from "../🎭️styles/🟦️.ts";
-import { Bar, Button, ButtonGroup, CheckField, Cell, Column, Group, Note, Notice, NumberField, ProgressNotice, ScrollPane, Segmented, SelectField, Tag } from "../🪟️chrome/🟦️.tsx";
+import { Bar, Button, ButtonGroup, CheckField, Column, Group, Note, Notice, ProgressNotice, ScrollPane, Segmented, SelectField, SharedBorderRow } from "../🪟️chrome/🟦️.tsx";
 import { FigureBoundary, useDarkSurface } from "../🖼️previews/🟦️.tsx";
 import { Transport } from "../⏯️transport/🟦️.tsx";
 import { scaleChoices } from "../🧊️spatial/🟦️.ts";
-import { depictionOptions, evaluateState, frameOf, sceneOf, type SceneFrame } from "../🧮️pipeline/🟦️.ts";
+import { depictionOptions } from "../🧮️pipeline/🟦️.ts";
+import { drawingWindow } from "../🧮️pipeline/🎥️framing/🟦️.ts";
 import { useViewpointReady } from "../🧮️pipeline/🦥️lazy/⚛️hook/🟦️.tsx";
 import { useTextEpoch } from "../🧮️pipeline/🔤️text/⚛️hook/🟦️.tsx";
 import type { Selection } from "../💾️persistence/🟦️.ts";
 import type { ViewerState } from "../🗺️routing/🟦️.ts";
 import { VIEW_NAMES } from "../🗣️labels/🟦️.ts";
-import { namedPoses } from "../🔎️search/🟦️.ts";
 import { FIGURE_CHOICES, VIEWPOINT_NAMES, VIEWPOINT_PHRASES, isDrawn, resolveFigure, sheetOf, viewpointWord } from "../🔭️viewpoints/🟦️.ts";
 import { StaffageFigure } from "../🧍️figure/🟦️.tsx";
 import { ViewpointSelector } from "../🔭️viewpoints/🎚️selector/🟦️.tsx";
@@ -46,9 +47,6 @@ export type ViewerProps = { readonly asset: Asset; readonly viewer: ViewerState;
 
 const ANALYTIC_VIEWS: readonly View[] = ["thermal", "forces", "moments"];
 const DARK_VIEWS: readonly View[] = ["dark-line", "dark-solid"];
-const SHEET_SAMPLES = 8;
-const selectionKey = (selection: Selection | null): string => (selection === null ? "default" : selection.kind === "pose" ? `pose:${selection.pose}` : `clip:${selection.clip}`);
-const keyToSelection = (key: string): Selection | null => (key === "default" ? null : key.startsWith("pose:") ? { kind: "pose", pose: key.slice(5) } : { kind: "clip", clip: key.slice(5) });
 
 /** 🕰️ The clip whose time the clock follows. */
 function clipOf(asset: Asset, selection: Selection | null) {
@@ -73,7 +71,8 @@ export function Viewer(props: ViewerProps): ReactElement {
   const styles = useStyles(asset.id, viewer);
   const { rows } = useCatalog(catalog);
   const styleLoading = useStyleLoading(catalog, rows.find(({ entry }) => entry.id === asset.id)?.entry, props.interactive !== false);
-  const phone = useBreakpoint() === "mobile";
+  const breakpoint = useBreakpoint();
+  const phone = breakpoint === "mobile";
   const dark = useDarkSurface();
   const [scene, setScene] = useState<DrawingScene | null>(null);
   const [inspected, setInspected] = useState<Inspected | null>(null);
@@ -101,7 +100,7 @@ export function Viewer(props: ViewerProps): ReactElement {
     if (playing && viewer.timeS !== null) onChange({ timeS: null }, true);
   }, [playing]);
   const poseId = viewer.selection?.kind === "pose" ? viewer.selection.pose : null;
-  const query: EvaluationQuery = useMemo(() => (poseId === null ? { kind: "clip", clip: clip.id, timeS: 0 } : { kind: "pose", pose: poseId }), [poseId, clip.id]);
+  const query: EvaluationQuery = useMemo(() => (poseId === null ? { kind: "clip", clip: clip.id, timeS: 0, space: "world" } : { kind: "pose", pose: poseId }), [poseId, clip.id]);
   const analytic = ANALYTIC_VIEWS.includes(viewer.view);
   const flowable = flowsIn(asset, viewer.view);
   const flowLayers = flowable && viewer.flow.length > 0 ? viewer.flow : undefined;
@@ -112,25 +111,26 @@ export function Viewer(props: ViewerProps): ReactElement {
   const planarFocus: PlanarViewpoint = viewer.viewpoint === "front" || viewer.viewpoint === "plan" ? viewer.viewpoint : "elevation";
   const drawable = useViewpointReady(drawnViewpoint);
   const faces = useTextEpoch();
+  const all = viewer.layout === "all";
+  const { environment, own } = useMemo(() => environmentOf(asset, viewer.preset, viewer.environment), [asset, viewer.preset, JSON.stringify(viewer.environment)]);
+  const overridden = !own;
+  const depiction = { view: viewer.view, style: styles.drawn, scale: { denominator: viewer.scale }, language, theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, ...(overridden ? { environment } : {}) };
+  const depictionKey = JSON.stringify(depiction);
   const frames = useMemo(() => {
-    if (!isDrawn(viewer.viewpoint) || !drawable) return undefined;
+    if (all || !isDrawn(viewer.viewpoint) || !drawable) return undefined;
     try {
-      const state = evaluateState(asset, query, undefined, styles.styling);
-      const baseScene = sceneOf(state, depictionOptions({ view: "dark-line", style: styles.drawn, viewpoint: drawnViewpoint, scale: { denominator: viewer.scale }, language, theme, transparent: true }));
-      const activeScene = viewer.view === "dark-line" ? baseScene : sceneOf(state, depictionOptions({ view: viewer.view, style: styles.drawn, viewpoint: drawnViewpoint, scale: { denominator: viewer.scale }, language, theme, transparent: true }));
-      const drawn = frameOf([baseScene, activeScene]);
-      const active = flowLayers === undefined ? drawn : unionFrame(drawn, flowFrameOf(state, drawnViewpoint, baseScene.metadata.mmPerMetre, drawnViewpoint === "axonometric" ? axonometricCamera() : undefined));
-      return { base: frameOf([baseScene]), byView: { [viewer.view]: active } as Record<View, SceneFrame> };
+      const flow = flowLayers !== undefined;
+      const baseOptions = depictionOptions({ ...depiction, viewpoint: drawnViewpoint, view: "dark-line" });
+      const activeOptions = depictionOptions({ ...depiction, viewpoint: drawnViewpoint });
+      const base = drawingWindow(asset, query, baseOptions, styles.styling);
+      const active = drawingWindow(asset, query, activeOptions, styles.styling, flow);
+      return { base, active: unionFrame(base, active) };
     } catch {
       return undefined;
     }
-  }, [asset, query, viewer.scale, viewer.view, styles.drawn, styles.styling, viewer.viewpoint, drawnViewpoint, drawable, language, theme, flowLayers === undefined, faces]);
+  }, [all, asset, query, styles.styling, viewer.viewpoint, drawnViewpoint, drawable, depictionKey, flowLayers === undefined, faces]);
   const resolutions = useMemo(() => resolveFigure(asset, viewer.scale, language), [asset, viewer.scale, language]);
-  const all = viewer.layout === "all";
-  const sheetQueries = useMemo(() => (query.kind === "clip" ? Array.from({ length: SHEET_SAMPLES }, (_, index): EvaluationQuery => ({ kind: "clip", clip: query.clip, timeS: (clip.durationS * index) / SHEET_SAMPLES })) : [query]), [query, clip.durationS]);
-  const sheet = useMemo(() => (all ? sheetOf(asset, sheetQueries, { view: viewer.view, style: styles.drawn, ...(styles.styling === undefined ? {} : { styling: styles.styling }), denominator: viewer.scale, language, theme, flow: flowLayers !== undefined }) : undefined), [all, asset, sheetQueries, viewer.view, styles.drawn, styles.styling, viewer.scale, language, theme, flowLayers === undefined, faces]);
-  const { environment, own } = useMemo(() => environmentOf(asset, viewer.preset, viewer.environment), [asset, viewer.preset, JSON.stringify(viewer.environment)]);
-  const overridden = !own;
+  const sheet = useMemo(() => (all ? sheetOf(asset, [query], { ...depiction, ...(styles.styling === undefined ? {} : { styling: styles.styling }), denominator: viewer.scale, flow: flowLayers !== undefined }) : undefined), [all, asset, query, styles.styling, depictionKey, flowLayers === undefined, faces]);
   const flowConditions = useMemo(() => flowConditionsOf(viewer.flowSettings), [JSON.stringify(viewer.flowSettings)]);
   const flowDetail = useMemo(() => viewer.flowDetail, [JSON.stringify(viewer.flowDetail)]);
   const dialView = all ? planarFocus : viewer.viewpoint === "model" ? (viewer.camera === "elevation" || viewer.camera === "front" || viewer.camera === "plan" ? viewer.camera : "axonometric") : viewer.viewpoint;
@@ -181,16 +181,10 @@ export function Viewer(props: ViewerProps): ReactElement {
   const zoomText = viewer.zoom === "fit" ? t("viewer.zoomFit") : `${Math.round(viewer.zoom * 100)} %`;
   const printSize = viewer.zoom === 1;
   const reference100 = asset.dimensions.heightM * mmPerMetre({ denominator: viewer.scale });
-  const [editingScale, setEditingScale] = useState<number | null>(null);
-  const customScale = editingScale === viewer.scale || !(SCALE_PRESETS as readonly number[]).includes(viewer.scale);
   const authored = useMemo(() => {
     const candidates = Object.values(asset.representations).filter((rep): rep is AuthoredRepresentation => rep.status === "authored");
     return candidates.find((rep) => rep.denominator === viewer.scale) ?? candidates.find((rep) => rep.validRange.minDenominator <= viewer.scale && viewer.scale <= rep.validRange.maxDenominator);
   }, [asset, viewer.scale]);
-  const chooseScale = (scale: number): void => {
-    setEditingScale(scale < 0 ? viewer.scale : null);
-    if (scale > 0) onChange({ scale }, true);
-  };
   const viewpointName = (viewpoint: ViewpointKey): string => {
     if (viewpoint === "model" || viewpoint === "axonometric") return VIEWPOINT_NAMES[viewpoint][language];
     const section = sectionOf(authored, viewpoint);
@@ -199,35 +193,72 @@ export function Viewer(props: ViewerProps): ReactElement {
   const sectionNames = (["elevation", "front", "plan"] as const).flatMap((viewpoint) => (sectionOf(authored, viewpoint) === undefined ? [] : [[viewpoint, viewpointName(viewpoint)] as const]));
   const unavailable = !all ? resolutions[viewer.viewpoint] : undefined;
   const groundColour = bg === "transparent" ? "transparent" : GROUND_COLOURS[bg];
-  const poseOptions = [{ value: "default", label: t("viewer.selection.default", { title: clip.title[language] }) }, ...asset.clips.map((candidate) => ({ value: `clip:${candidate.id}`, label: `${t("viewer.selection.clip")}: ${candidate.title[language]}` })), ...namedPoses(asset).map((pose) => ({ value: `pose:${pose.id}`, label: `${t("viewer.selection.pose")}: ${pose.title[language]}` }))];
   const reasons = useMemo(() => new Map(scaleChoices(asset, language).flatMap((choice) => (choice.available ? [] : [[choice.scale, t("model.scaleUnavailable", { scale: choice.scale, reason: choice.reason })] as const]))), [asset, language]);
   const patch = (next: Partial<ViewerState>, replace = true): void => onChange(next, replace);
+  const controls = (
+    <details open={breakpoint === "desktop"} data-shared-border-cell="" className={breakpoint === "desktop" ? "w-[clamp(18rem,25vw,22rem)] min-w-0 shrink-0 self-start" : "w-full min-w-0"}>
+      <summary hidden={breakpoint === "desktop"} className="cursor-pointer px-double py-double text-sm font-medium">{t("viewer.controls")}</summary>
+      <ScrollPane as="form" aria-label={t("viewer.controls")} onSubmit={(event) => event.preventDefault()} className={breakpoint === "desktop" ? "max-h-[75dvh] w-full min-w-0 overflow-y-auto" : "w-full min-w-0"}>
+        <Column>
+          <Segmented label={t("viewer.view")} value={viewer.view} onChange={(view) => patch({ view })} options={VIEWS.map((view) => ({ value: view, label: VIEW_NAMES[view][language], title: VIEW_NAMES[view][language] }))} />
+          <Column>
+            <Segmented label={t("style.label")} value={styles.drawn} onChange={(style) => patch({ style })} options={STYLES.map((candidate) => {
+              const why = styles.unavailable(candidate);
+              const name = styleName(t, candidate);
+              const summary = styles.registry.find((entry) => entry.id === candidate)?.summary[language];
+              return { value: candidate, label: name, title: summary === undefined ? name : t("style.summary", { name, summary }), ...(why === null ? {} : { unavailable: styleReason(t, name, viewer.scale, why) }) };
+            })} />
+            {analytic ? <Note>{t("style.reason.analytic")}</Note> : null}
+            {!analytic && viewer.style !== styles.drawn && styles.unavailable(viewer.style) !== null ? <Note>{styleReason(t, styleName(t, viewer.style), viewer.scale, styles.unavailable(viewer.style)!)}</Note> : null}
+            {viewer.style !== "realistic" && styles.unavailable(viewer.style) === null && styles.drawn === "realistic" && !styleLoading.cancelled ? <Note>{t("style.loading", { name: styleName(t, viewer.style) })}</Note> : null}
+            {styleLoading.busy ? <ProgressNotice label={t("style.loadingProgress")} done={styleLoading.done} total={styleLoading.total} cancelLabel={t("action.cancel")} onCancel={styleLoading.cancel} /> : null}
+            {styleLoading.cancelled ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
+          </Column>
+          <ViewpointSelector value={all ? "all" : viewer.viewpoint} focus={planarFocus} language={language} choices={FIGURE_CHOICES} resolutions={resolutions} names={Object.fromEntries(sectionNames)} onChange={(choice) => patch(choice === "all" ? { layout: "all" } : { viewpoint: choice, layout: "single" })} />
+          <DrawingScaleField scale={viewer.scale} onChange={(scale) => patch({ scale })} unavailable={model ? reasons : undefined} />
+          <Note>{t("viewer.onPaper", { height: formatNumber(reference100, 1, language), mm: "mm", metres: formatNumber(asset.dimensions.heightM, 2, language) })}</Note>
+          <Segmented label={t("viewer.background")} value={viewer.background} onChange={(background) => patch({ background })} options={[{ value: "auto", label: t("viewer.background.auto") }, { value: "dark", label: t("viewer.background.dark") }, { value: "light", label: t("viewer.background.light") }, { value: "paper", label: t("viewer.background.paper") }, { value: "transparent", label: t("viewer.background.transparent") }]} />
+          {analytic ? (
+            <Group stacked legend={t("viewer.analytics")}>
+              <Segmented label={t("viewer.theme")} value={viewer.theme} onChange={(next) => patch({ theme: next })} options={[{ value: "auto", label: t("viewer.theme.auto") }, { value: "light", label: t("viewer.theme.light") }, { value: "dark", label: t("viewer.theme.dark") }]} />
+              {viewer.view === "thermal" ? <Bar><SelectField label={t("viewer.thermalQuantity")} value={viewer.thermalQuantity} onChange={(thermalQuantity) => patch({ thermalQuantity })} options={THERMAL_QUANTITIES.map((quantity) => ({ value: quantity, label: t(`viewer.thermal.${quantity}`) }))} /></Bar> : null}
+              {viewer.view === "forces" ? <Bar><SelectField label={t("viewer.forceQuantity")} value={viewer.forceQuantity} onChange={(forceQuantity) => patch({ forceQuantity })} options={FORCE_QUANTITIES.map((quantity) => ({ value: quantity, label: t(`viewer.force.${quantity}`) }))} /></Bar> : null}
+              <RangeControl range={viewer.range} {...(scene?.legends[0] === undefined ? {} : { legend: scene.legends[0] })} onChange={(range) => patch({ range })} />
+              <Bar><CheckField label={t("viewer.patterns")} checked={viewer.patterns} onChange={(patterns) => patch({ patterns })} /></Bar>
+              {viewer.view === "thermal" ? null : (
+                <Group stacked legend={t("viewer.diagrams")}>
+                  {(viewer.view === "forces" ? ["axial", "shear", "freeBody"] as const : ["moment"] as const).map((key) => (
+                    <CheckField key={key} label={t(`viewer.diagram.${key}`)} checked={viewer.diagrams[key]} onChange={(checked) => patch({ diagrams: { ...viewer.diagrams, [key]: checked } })} />
+                  ))}
+                </Group>
+              )}
+            </Group>
+          ) : null}
+          {viewer.view === "thermal" ? (
+            <FlowControls asset={asset} air={viewer} onChange={(next) => patch(next)} t={t} language={language} thermal flowable={flowable} dial={{ view: dialView, name: viewer.viewpoint === "model" && !all ? t(`model.camera.${viewer.camera}`) : viewpointName(all ? planarFocus : viewer.viewpoint) }} open={{ environment: false, wind: false }} />
+          ) : null}
+        </Column>
+      </ScrollPane>
+    </details>
+  );
   return (
-    <Bar below="tablet" data-viewer="" data-staffage-scroll-parent="" className="items-stretch">
+    <SharedBorderRow orientation={breakpoint === "desktop" ? "horizontal" : "vertical"} data-viewer="" data-staffage-scroll-parent="" className="items-stretch">
+      {breakpoint === "desktop" ? null : controls}
       <Column className="min-w-0 flex-1">
-        <Bar>
-          <Cell className="flex-1 items-center text-xs">
-            <Tag>{`1:${formatNumber(viewer.scale, Number.isInteger(viewer.scale) ? 0 : 1, language)}`}</Tag>
-            <Tag>{VIEW_NAMES[viewer.view][language]}</Tag>
-            <Tag>{all ? VIEWPOINT_PHRASES.all[language] : viewpointName(viewer.viewpoint)}</Tag>
-            <span className="text-muted-foreground">{t("viewer.onPaper", { height: formatNumber(reference100, 1, language), mm: "mm", metres: formatNumber(asset.dimensions.heightM, 2, language) })}</span>
-            {model ? <Tag>{t(`model.camera.${viewer.camera}`)}</Tag> : null}
-          </Cell>
-          {model ? null : (
-            <>
-              <ButtonGroup below={phone ? "never" : "mobile"}>
-                <Button grouped icon="minus" aria-label={t("viewer.zoomOut")} title={t("viewer.zoomOut")} onClick={() => patch({ zoom: Math.max(0.05, Number(((viewer.zoom === "fit" ? fitZoom.current : viewer.zoom) / 1.25).toFixed(3))) })} />
-                <output data-shared-border-cell="" className="inline-flex min-w-16 items-center justify-center whitespace-nowrap px-double font-mono" aria-label={t("viewer.zoom")}>{zoomText}</output>
-                <Button grouped icon="plus" aria-label={t("viewer.zoomIn")} title={t("viewer.zoomIn")} onClick={() => patch({ zoom: Math.min(64, Number(((viewer.zoom === "fit" ? fitZoom.current : viewer.zoom) * 1.25).toFixed(3))) })} />
-              </ButtonGroup>
-              <ButtonGroup below={phone ? "never" : "mobile"}>
-                <Button grouped aria-pressed={viewer.zoom === "fit"} onClick={() => patch({ zoom: "fit", pan: { xMm: 0, yMm: 0 } })} icon="maximize-2">{t("viewer.fit")}</Button>
-                <Button grouped aria-pressed={printSize} onClick={() => patch({ zoom: printSize ? "fit" : 1 })} icon="scaling" title={t("viewer.printSizeHelp")}>{t("viewer.printSize")}</Button>
-                <Button grouped icon="crosshair" aria-label={t("viewer.centre")} title={t("viewer.centre")} onClick={() => patch({ pan: { xMm: 0, yMm: 0 } })} />
-              </ButtonGroup>
-            </>
-          )}
-        </Bar>
+        {model ? null : (
+          <Bar>
+            <ButtonGroup below={phone ? "never" : "mobile"}>
+              <Button grouped icon="minus" aria-label={t("viewer.zoomOut")} title={t("viewer.zoomOut")} onClick={() => patch({ zoom: Math.max(0.05, Number(((viewer.zoom === "fit" ? fitZoom.current : viewer.zoom) / 1.25).toFixed(3))) })} />
+              <output data-shared-border-cell="" className="inline-flex min-w-16 items-center justify-center whitespace-nowrap px-double font-mono" aria-label={t("viewer.zoom")}>{zoomText}</output>
+              <Button grouped icon="plus" aria-label={t("viewer.zoomIn")} title={t("viewer.zoomIn")} onClick={() => patch({ zoom: Math.min(64, Number(((viewer.zoom === "fit" ? fitZoom.current : viewer.zoom) * 1.25).toFixed(3))) })} />
+            </ButtonGroup>
+            <ButtonGroup below={phone ? "never" : "mobile"}>
+              <Button grouped aria-pressed={viewer.zoom === "fit"} onClick={() => patch({ zoom: "fit", pan: { xMm: 0, yMm: 0 } })} icon="maximize-2">{t("viewer.fit")}</Button>
+              <Button grouped aria-pressed={printSize} onClick={() => patch({ zoom: printSize ? "fit" : 1 })} icon="scaling" title={t("viewer.printSizeHelp")}>{t("viewer.printSize")}</Button>
+              <Button grouped icon="crosshair" aria-label={t("viewer.centre")} title={t("viewer.centre")} onClick={() => patch({ pan: { xMm: 0, yMm: 0 } })} />
+            </ButtonGroup>
+          </Bar>
+        )}
         {unavailable !== undefined && !unavailable.available ? (
           <Notice kind="unavailable" title={viewpointWord("viewpoints.unavailable", language, { view: VIEWPOINT_PHRASES[viewer.viewpoint][language] })}>
             <p className="m-0">{unavailable.message[language]}</p>
@@ -237,7 +268,7 @@ export function Viewer(props: ViewerProps): ReactElement {
           <div role="group" aria-label={t("model.viewerStage", { title: asset.title[language] })} aria-describedby={`${asset.id}-model-help`} data-stage="" data-model="" data-shared-border-cell="" data-border-probe-art="" className="relative h-[clamp(22rem,64vh,42rem)] w-full">
             <span id={`${asset.id}-model-help`} className="sr-only">{t("model.viewerHelp")}</span>
             <FigureBoundary resetKey={asset} fallback={(message) => <Notice kind="error" title={asset.title[language]}>{message}</Notice>}>
-              <StaffageFigure asset={asset} query={query} clock={clock} view={viewer.view} viewpoint="model" style={styles.drawn} {...(styles.styling === undefined ? {} : { styling: styles.styling })} scale={{ denominator: viewer.scale }} language={language} theme={theme} fit="contain" preset={viewer.camera} onPreset={(camera) => patch({ camera })} onScale={chooseScale} onView={(view) => patch({ view })} background={groundColour} thermalQuantity={viewer.thermalQuantity} forceQuantity={viewer.forceQuantity} range={viewer.range} {...(overridden ? { environment } : {})} {...(flowLayers === undefined ? {} : { flow: flowLayers })} flowConditions={flowConditions} flowDetail={flowDetail} onFlow={setFlow} live />
+              <StaffageFigure asset={asset} query={query} clock={clock} view={viewer.view} viewpoint="model" style={styles.drawn} {...(styles.styling === undefined ? {} : { styling: styles.styling })} scale={{ denominator: viewer.scale }} language={language} theme={theme} fit="contain" preset={viewer.camera} onPreset={(camera) => patch({ camera })} toolbar="camera" background={groundColour} thermalQuantity={viewer.thermalQuantity} forceQuantity={viewer.forceQuantity} range={viewer.range} {...(overridden ? { environment } : {})} {...(flowLayers === undefined ? {} : { flow: flowLayers })} flowConditions={flowConditions} flowDetail={flowDetail} onFlow={setFlow} live />
             </FigureBoundary>
           </div>
         ) : (
@@ -254,7 +285,7 @@ export function Viewer(props: ViewerProps): ReactElement {
           theme={theme}
           ground={bg}
           transparent={explicit}
-          frame={frames?.byView[viewer.view]}
+          frame={frames?.active}
           anchor={frames?.base}
           zoom={viewer.zoom}
           pan={viewer.pan}
@@ -315,52 +346,7 @@ export function Viewer(props: ViewerProps): ReactElement {
         {model ? (analytic ? <Notice kind="info" compact title={t("model.analyticNote")} /> : null) : <Inspector inspected={inspected} language={language} hasValues={hasValues} asset={asset} />}
         {model ? (flowScene === null ? null : <Legends scene={null} legends={flowScene} language={language} patterns={false} />) : <Legends scene={scene} {...(flowScene === null || scene === null ? {} : { legends: [...scene.legends, ...flowScene] })} language={language} patterns={viewer.patterns} />}
       </Column>
-      <ScrollPane as="form" data-shared-border-cell="" aria-label={t("viewer.controls")} onSubmit={(event) => event.preventDefault()} className="w-full min-w-0 lg:w-[21rem] lg:shrink-0 lg:self-start lg:max-h-[75dvh] lg:overflow-y-auto">
-        <Column>
-          <Segmented label={t("viewer.view")} value={viewer.view} onChange={(view) => patch({ view })} options={VIEWS.map((view) => ({ value: view, label: VIEW_NAMES[view][language], title: VIEW_NAMES[view][language] }))} />
-          <Column>
-            <Segmented label={t("style.label")} value={styles.drawn} onChange={(style) => patch({ style })} options={STYLES.map((candidate) => {
-              const why = styles.unavailable(candidate);
-              const name = styleName(t, candidate);
-              const summary = styles.registry.find((entry) => entry.id === candidate)?.summary[language];
-              return { value: candidate, label: name, title: summary === undefined ? name : t("style.summary", { name, summary }), ...(why === null ? {} : { unavailable: styleReason(t, name, viewer.scale, why) }) };
-            })} />
-            {analytic ? <Note>{t("style.reason.analytic")}</Note> : null}
-            {!analytic && viewer.style !== styles.drawn && styles.unavailable(viewer.style) !== null ? <Note>{styleReason(t, styleName(t, viewer.style), viewer.scale, styles.unavailable(viewer.style)!)}</Note> : null}
-            {viewer.style !== "realistic" && styles.unavailable(viewer.style) === null && styles.drawn === "realistic" && !styleLoading.cancelled ? <Note>{t("style.loading", { name: styleName(t, viewer.style) })}</Note> : null}
-            {styleLoading.busy ? <ProgressNotice label={t("style.loadingProgress")} done={styleLoading.done} total={styleLoading.total} cancelLabel={t("action.cancel")} onCancel={styleLoading.cancel} /> : null}
-            {styleLoading.cancelled ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
-          </Column>
-          <ViewpointSelector value={all ? "all" : viewer.viewpoint} focus={planarFocus} language={language} choices={FIGURE_CHOICES} resolutions={resolutions} names={Object.fromEntries(sectionNames)} onChange={(choice) => patch(choice === "all" ? { layout: "all" } : { viewpoint: choice, layout: "single" })} />
-          <Segmented label={t("viewer.scale")} value={customScale ? -1 : viewer.scale} onChange={chooseScale} options={[...SCALE_PRESETS.map((scale) => ({ value: scale as number, label: `1:${scale}`, ...(model && reasons.has(scale) ? { unavailable: reasons.get(scale)! } : {}) })), { value: -1, label: t("viewer.scaleCustom"), title: t("viewer.scaleCustomHelp") }]} />
-          {customScale ? <Bar>
-            <NumberField label={t("viewer.scaleDenominator")} unit={t("viewer.scaleUnit")} min={1} max={100000} value={viewer.scale} onChange={(scale) => { if (scale !== null) { setEditingScale(scale); patch({ scale }); } }} />
-          </Bar> : null}
-          <Bar>
-            <SelectField label={t("viewer.selection")} value={selectionKey(viewer.selection)} options={poseOptions} onChange={(key) => patch({ selection: keyToSelection(key), timeS: null, pan: viewer.pan })} />
-          </Bar>
-          <Segmented label={t("viewer.background")} value={viewer.background} onChange={(background) => patch({ background })} options={[{ value: "auto", label: t("viewer.background.auto") }, { value: "dark", label: t("viewer.background.dark") }, { value: "light", label: t("viewer.background.light") }, { value: "paper", label: t("viewer.background.paper") }, { value: "transparent", label: t("viewer.background.transparent") }]} />
-          {analytic ? (
-            <Group stacked legend={t("viewer.analytics")}>
-              <Segmented label={t("viewer.theme")} value={viewer.theme} onChange={(next) => patch({ theme: next })} options={[{ value: "auto", label: t("viewer.theme.auto") }, { value: "light", label: t("viewer.theme.light") }, { value: "dark", label: t("viewer.theme.dark") }]} />
-              {viewer.view === "thermal" ? <Bar><SelectField label={t("viewer.thermalQuantity")} value={viewer.thermalQuantity} onChange={(thermalQuantity) => patch({ thermalQuantity })} options={THERMAL_QUANTITIES.map((quantity) => ({ value: quantity, label: t(`viewer.thermal.${quantity}`) }))} /></Bar> : null}
-              {viewer.view === "forces" ? <Bar><SelectField label={t("viewer.forceQuantity")} value={viewer.forceQuantity} onChange={(forceQuantity) => patch({ forceQuantity })} options={FORCE_QUANTITIES.map((quantity) => ({ value: quantity, label: t(`viewer.force.${quantity}`) }))} /></Bar> : null}
-              <RangeControl range={viewer.range} {...(scene?.legends[0] === undefined ? {} : { legend: scene.legends[0] })} onChange={(range) => patch({ range })} />
-              <Bar><CheckField label={t("viewer.patterns")} checked={viewer.patterns} onChange={(patterns) => patch({ patterns })} /></Bar>
-              {viewer.view === "thermal" ? null : (
-                <Group stacked legend={t("viewer.diagrams")}>
-                  {(viewer.view === "forces" ? ["axial", "shear", "freeBody"] as const : ["moment"] as const).map((key) => (
-                    <CheckField key={key} label={t(`viewer.diagram.${key}`)} checked={viewer.diagrams[key]} onChange={(checked) => patch({ diagrams: { ...viewer.diagrams, [key]: checked } })} />
-                  ))}
-                </Group>
-              )}
-            </Group>
-          ) : null}
-          {viewer.view === "thermal" ? (
-            <FlowControls asset={asset} air={viewer} onChange={(next) => patch(next)} t={t} language={language} thermal flowable={flowable} dial={{ view: dialView, name: viewer.viewpoint === "model" && !all ? t(`model.camera.${viewer.camera}`) : viewpointName(all ? planarFocus : viewer.viewpoint) }} open={{ environment: false, wind: false }} />
-          ) : null}
-        </Column>
-      </ScrollPane>
-    </Bar>
+      {breakpoint === "desktop" ? controls : null}
+    </SharedBorderRow>
   );
 }

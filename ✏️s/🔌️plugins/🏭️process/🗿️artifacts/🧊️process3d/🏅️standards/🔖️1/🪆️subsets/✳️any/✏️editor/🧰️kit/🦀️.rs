@@ -15,13 +15,18 @@ pub mod editor {
 //#endregion 🧩️Modules
 
 use semio_s_artifact_process_process3d_model::{snapshot::ContributedMachineCatalog, snapshot::MachineCatalog, snapshot::MachineCatalogs, snapshot::Process3dSnapshot, snapshot::ProcessMachinesTopicPayload, snapshot::WorkshopMachine};
-use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation};
+use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY};
 use semio_s_artifact_process_process3d_mutations::Process3dMutation;
 use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText as _;
 use semio_framework::kernel::Effect;
 use semio_plugin::{ActionDefinition, ActionKind, Fault, FaultCode, FaultOrigin, GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, MediaClass, MediaForm, MediaType, MergeMode, SelectionMethod, SelectionMode, SelectionSpec};
 use semio_ui_locale::{Label, LocalizedLabel};
 use pack::snapshot::ArtifactPack;
+
+/// 🎯️ Identifies the stock or a canonical unsigned 32-bit face owned by it.
+pub fn workpiece_target(stock_id: &str, id: &str) -> bool {
+    id == stock_id || id.strip_prefix(stock_id).and_then(|suffix| suffix.strip_prefix(".face.")).is_some_and(|face| !face.is_empty() && (face.len() == 1 || !face.starts_with('0')) && face.bytes().all(|byte| byte.is_ascii_digit()) && face.parse::<u32>().is_ok())
+}
 
 //#region 🔖️Constants
 pub const PROCESS_3D_PLAY_APP_ID: &str = "process3d-play";
@@ -58,8 +63,7 @@ impl Process3dDispatchCtx<'_> {
     }
 
     pub fn active_utility(&self) -> Result<&str, Fault> {
-        let utility = self.view_state()?.active_utility_id.as_deref().unwrap_or_default();
-        (!utility.is_empty()).then_some(utility).ok_or_else(|| Fault::from("process3d command requires host active utility context"))
+        Ok(self.view_state()?.active_utility_id.as_deref().filter(|utility| !utility.is_empty()).unwrap_or(PROCESS3D_DEFAULT_UTILITY))
     }
 }
 /// 🕹️ The `"geometry"` domain declaration: object granularity (stock/step/machine ids, the domain

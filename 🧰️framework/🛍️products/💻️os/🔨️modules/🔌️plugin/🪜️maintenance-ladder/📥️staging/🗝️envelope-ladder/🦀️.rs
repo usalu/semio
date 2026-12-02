@@ -221,6 +221,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             pool.pump(now_ms);
         }
         if self.ingest.envelope_decode_jobs.get(operation_id).is_some_and(|active| active.terminal_is_empty(&self.ingest.envelope_completed_records)) {
+            if let Some(kept) = self.ingest.envelope_decode_jobs.get(operation_id).and_then(|active| active.refusal.map(|refusal| (active.operation.0, active.generation.0, refusal))) {
+                self.ingest.note_envelope_decode_refusal(kept.0, kept.1, kept.2);
+            }
             let active = self.ingest.envelope_decode_jobs.remove(operation_id).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-envelope.maintenance-owner"), "terminal envelope operation changed before exact removal"))?;
             drop(active);
             let progress = match step {

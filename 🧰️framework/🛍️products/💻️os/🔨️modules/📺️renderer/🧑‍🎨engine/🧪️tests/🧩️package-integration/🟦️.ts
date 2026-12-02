@@ -324,7 +324,9 @@ describe("framework renderer wgpu plugin bridge", () => {
     const execute = <T>(work: () => Promise<T>): Promise<T> => work();
     const opened = coerceTurnResult(await lifecycle.open({ appId: "fixture", purpose: { tag: "ordinary" }, actor: "local", config: [], assets: [], capabilities: [], quotas: [] }, DEFAULT_SHARD_BUDGET));
     const route = new WgpuOwnedUiInstanceRoute(lifecycle);
+    route.trackBodySurface(fixture.runtimeUiComposition.surface);
     await route.accept(opened, execute);
+    expect(route.bodyRevision).toBe(1);
     const captured = lifecycle.pendingReceipt;
     if (!captured || captured.kind !== "captured") throw new Error("fixture captured receipt missing");
     await lifecycle.acknowledge(captured, DEFAULT_SHARD_BUDGET);
@@ -356,6 +358,7 @@ describe("framework renderer wgpu plugin bridge", () => {
     const cancelledOpen = coerceTurnResult(await cancelledLifecycle.open({ appId: "fixture", purpose: { tag: "ordinary" }, actor: "local", config: [], assets: [], capabilities: [], quotas: [] }, DEFAULT_SHARD_BUDGET));
     const cancelledRoute = new WgpuOwnedUiInstanceRoute(cancelledLifecycle);
     await cancelledRoute.accept(cancelledOpen, execute);
+    expect(cancelledRoute.bodyRevision).toBe(0);
     expect(cancelledLifecycle.pendingReceipt?.kind).toBe("captured");
     await retireWgpuOwnedUiInstanceLifecycle(cancelledLifecycle, cancelledRoute, execute);
     expect(cancelledLifecycle.progress().kind).toBe("complete");
@@ -624,6 +627,6 @@ describe("framework renderer wgpu generated worker", () => {
     const bundleRoot = dirname(fileURLToPath(import.meta.url));
     const content = bunOracle<string>("const { renderBrowserEntry } = await import(input.module); return await renderBrowserEntry(input.entry);", { module: browserBuildModule, entry: join(bundleRoot, "../../🎯️targets/🧊️wgpu/🚀️browser-boot/🟦️.ts") });
     expect(content).toContain("🎞️frame-worker.js");
-    expect(content).not.toMatch(/\\u[Dd][89abAB][0-9a-fA-F]{2}/);
+    expect(content).not.toMatch(/\\u[Dd][89abAB][0-9a-fA-F]{2}\\u[Dd][c-fC-F][0-9a-fA-F]{2}/);
   });
 });

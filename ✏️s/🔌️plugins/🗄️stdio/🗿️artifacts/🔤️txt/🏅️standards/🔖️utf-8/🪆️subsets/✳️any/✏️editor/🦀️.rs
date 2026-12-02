@@ -4,6 +4,9 @@
 //! body as the line ending joins it), and the editor emits ONE `splice-text` mutation that carries them verbatim; its sparse diff
 //! rewrites only the lines the ranges touch, and its inverse restores the deleted scalars.
 
+#[path = "📥️natural/🦀️.rs"]
+mod natural;
+
 use crate::editor::txt::modes::edit;
 use crate::editor::txt::modes::edit::windows::main;
 use crate::schema::mutations::{SpliceTextMutation, TextSplice};
@@ -334,6 +337,20 @@ impl ArtifactEditor for TxtEditor {
 
     const DIALECT: Dialect = TXT_EDITOR_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = STDIO_TXT_DOCUMENT_SCHEMA;
+
+    const PAGED_NATURAL_SOURCE_MAXIMUM_BYTES: u32 = natural::MAXIMUM_BYTES;
+
+    fn build_natural_file_decode_owner(bytes: Vec<u8>, contract: semio_plugin::ToolExecutionContract) -> Result<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>, semio_plugin::MediaError> {
+        natural::build(bytes, contract)
+    }
+
+    fn admit_natural_file_decode_owner(bytes: &mut Option<Vec<u8>>, contract: semio_plugin::ToolExecutionContract, owner: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, context: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        natural::admit(bytes, &mut None, contract, owner, context)
+    }
+
+    fn admit_paged_natural_file_decode_owner(source: &mut Option<semio_plugin::NaturalFilePagedSource>, contract: semio_plugin::ToolExecutionContract, owner: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, context: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        natural::admit(&mut None, source, contract, owner, context)
+    }
 
     fn natural_file_codec() -> Option<semio_plugin::NaturalFileCodec> {
         Some(semio_plugin::NaturalFileCodec { format_kind: "s.stdio.txt@utf-8", extension: ".txt", media_type: "text/plain", binary: false })

@@ -1,0 +1,551 @@
+{
+ "policy": {
+  "workerAssumedMegabytes": 1118,
+  "workerMinimumMegabytes": 512,
+  "floorMegabytes": 4096,
+  "minimumWidth": 1,
+  "maximumWidth": 9,
+  "growStep": 1,
+  "shrinkStep": 2,
+  "foregroundWidth": 1,
+  "swapGuardBasisPoints": 3500,
+  "swapDangerBasisPoints": 5500,
+  "swapActiveMegabytesPerSecond": 64,
+  "parentBoundBasisPoints": 1800,
+  "parentBoundMinimumMegabytes": 3072,
+  "parentBoundMaximumMegabytes": 6144,
+  "hostShortAvailableMegabytes": 1024,
+  "decisionMilliseconds": 30000,
+  "reportMilliseconds": 300000
+ },
+ "rows": [
+  {
+   "name": "a calm host starts the pool at one worker and one more per decision",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 20000,
+    "parentMegabytes": 300,
+    "grantedMegabytes": 0,
+    "children": [],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": null,
+   "expected": {
+    "action": "none",
+    "code": "calm",
+    "width": 2,
+    "hold": false,
+    "shed": [],
+    "boundMegabytes": 5898,
+    "headroomWorkers": 14,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "a calm host grows a pool of five by one worker",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 20000,
+    "parentMegabytes": 300,
+    "grantedMegabytes": 0,
+    "children": [],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": 5,
+   "expected": {
+    "action": "none",
+    "code": "calm",
+    "width": 6,
+    "hold": false,
+    "shed": [],
+    "boundMegabytes": 5898,
+    "headroomWorkers": 14,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "12-01 05:00: nine workers, parent 3800, 600 MB free, swap at 75 percent: one worker, no further job, eight children shed",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 600,
+    "parentMegabytes": 3800,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 101,
+      "megabytes": 400
+     },
+     {
+      "pid": 102,
+      "megabytes": 400
+     },
+     {
+      "pid": 103,
+      "megabytes": 400
+     },
+     {
+      "pid": 104,
+      "megabytes": 400
+     },
+     {
+      "pid": 105,
+      "megabytes": 400
+     },
+     {
+      "pid": 106,
+      "megabytes": 400
+     },
+     {
+      "pid": 107,
+      "megabytes": 400
+     },
+     {
+      "pid": 108,
+      "megabytes": 400
+     },
+     {
+      "pid": 109,
+      "megabytes": 400
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 24600,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": 9,
+   "expected": {
+    "action": "narrow",
+    "code": "swap-danger",
+    "width": 1,
+    "hold": true,
+    "shed": [
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108
+    ],
+    "boundMegabytes": 3072,
+    "headroomWorkers": 0,
+    "swapDepth": 2
+   }
+  },
+  {
+   "name": "one child left, 800 MB free, swap at danger: the typed refusal",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 800,
+    "parentMegabytes": 4000,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 101,
+      "megabytes": 500
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 24600,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": 1,
+   "expected": {
+    "action": "refuse",
+    "code": "host-short",
+    "width": 1,
+    "hold": true,
+    "shed": [],
+    "boundMegabytes": 3072,
+    "headroomWorkers": 0,
+    "swapDepth": 2
+   }
+  },
+  {
+   "name": "swap at its guard line shrinks six workers by two and sheds the two largest",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 9000,
+    "parentMegabytes": 2500,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 101,
+      "megabytes": 900
+     },
+     {
+      "pid": 102,
+      "megabytes": 900
+     },
+     {
+      "pid": 103,
+      "megabytes": 1000
+     },
+     {
+      "pid": 104,
+      "megabytes": 900
+     },
+     {
+      "pid": 105,
+      "megabytes": 900
+     },
+     {
+      "pid": 106,
+      "megabytes": 900
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 12000,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": 900,
+   "cores": 12,
+   "currentWidth": 6,
+   "expected": {
+    "action": "narrow",
+    "code": "swap-guard",
+    "width": 4,
+    "hold": false,
+    "shed": [
+     103,
+     101
+    ],
+    "boundMegabytes": 5898,
+    "headroomWorkers": 11,
+    "swapDepth": 1
+   }
+  },
+  {
+   "name": "a waiting foreground request holds the pool at one worker without killing running jobs",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 20000,
+    "parentMegabytes": 2000,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 101,
+      "megabytes": 700
+     },
+     {
+      "pid": 102,
+      "megabytes": 700
+     },
+     {
+      "pid": 103,
+      "megabytes": 700
+     },
+     {
+      "pid": 104,
+      "megabytes": 700
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": null,
+    "foregroundWaiting": 2
+   },
+   "workerPeakMegabytes": 700,
+   "cores": 12,
+   "currentWidth": 4,
+   "expected": {
+    "action": "narrow",
+    "code": "foreground",
+    "width": 1,
+    "hold": false,
+    "shed": [],
+    "boundMegabytes": 5898,
+    "headroomWorkers": 26,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "the parent above its bound with little progress runs at the minimum width",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 20000,
+    "parentMegabytes": 6000,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 101,
+      "megabytes": 800
+     },
+     {
+      "pid": 102,
+      "megabytes": 800
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": null,
+   "expected": {
+    "action": "narrow",
+    "code": "heap-bound",
+    "width": 1,
+    "hold": false,
+    "shed": [],
+    "boundMegabytes": 5898,
+    "headroomWorkers": 15,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "the parent above its bound stays at the minimum width however far the read has come and is never restarted",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 20000,
+    "parentMegabytes": 6000,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 101,
+      "megabytes": 800
+     },
+     {
+      "pid": 102,
+      "megabytes": 800
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": null,
+   "expected": {
+    "action": "narrow",
+    "code": "heap-bound",
+    "width": 1,
+    "hold": false,
+    "shed": [],
+    "boundMegabytes": 5898,
+    "headroomWorkers": 15,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "free memory below the floor narrows the pool to what fits and sheds the largest children",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 2000,
+    "parentMegabytes": 3000,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 101,
+      "megabytes": 1400
+     },
+     {
+      "pid": 102,
+      "megabytes": 1200
+     },
+     {
+      "pid": 103,
+      "megabytes": 1000
+     },
+     {
+      "pid": 104,
+      "megabytes": 800
+     },
+     {
+      "pid": 105,
+      "megabytes": 600
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": 1000,
+   "cores": 12,
+   "currentWidth": 5,
+   "expected": {
+    "action": "narrow",
+    "code": "headroom",
+    "width": 2,
+    "hold": false,
+    "shed": [
+     101,
+     102,
+     103
+    ],
+    "boundMegabytes": 3072,
+    "headroomWorkers": 2,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "a host that cannot say its memory or swap is trusted up to the cores",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 9007199254740991,
+    "parentMegabytes": 2000,
+    "grantedMegabytes": 0,
+    "children": []
+   },
+   "workerPeakMegabytes": null,
+   "cores": 4,
+   "currentWidth": null,
+   "expected": {
+    "action": "none",
+    "code": "calm",
+    "width": 2,
+    "hold": false,
+    "shed": [],
+    "boundMegabytes": 6144,
+    "headroomWorkers": 894450,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "swapping out fast with little swap in use is a guard",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 15000,
+    "parentMegabytes": 2000,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 101,
+      "megabytes": 500
+     },
+     {
+      "pid": 102,
+      "megabytes": 500
+     },
+     {
+      "pid": 103,
+      "megabytes": 500
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 100,
+    "swapOutMegabytesPerSecond": 120
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": 3,
+   "expected": {
+    "action": "narrow",
+    "code": "swap-guard",
+    "width": 1,
+    "hold": false,
+    "shed": [
+     101,
+     102
+    ],
+    "boundMegabytes": 5898,
+    "headroomWorkers": 11,
+    "swapDepth": 1
+   }
+  },
+  {
+   "name": "two cores cap the pool at two",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 20000,
+    "parentMegabytes": 300,
+    "grantedMegabytes": 0,
+    "children": [],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 2,
+   "currentWidth": 5,
+   "expected": {
+    "action": "none",
+    "code": "calm",
+    "width": 2,
+    "hold": false,
+    "shed": [],
+    "boundMegabytes": 5898,
+    "headroomWorkers": 14,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "a 16 GB host bounds its parent at the minimum bound",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 8000,
+    "parentMegabytes": 3200,
+    "grantedMegabytes": 0,
+    "children": [],
+    "totalMegabytes": 16384,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": null,
+   "expected": {
+    "action": "narrow",
+    "code": "heap-bound",
+    "width": 1,
+    "hold": false,
+    "shed": [],
+    "boundMegabytes": 3072,
+    "headroomWorkers": 3,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "the bound never exceeds what the host can give now: parent 3100 with 300 MB free is over a bound of 3072",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 300,
+    "parentMegabytes": 3100,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 101,
+      "megabytes": 900
+     },
+     {
+      "pid": 102,
+      "megabytes": 900
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": null,
+   "expected": {
+    "action": "narrow",
+    "code": "heap-bound",
+    "width": 1,
+    "hold": false,
+    "shed": [
+     101
+    ],
+    "boundMegabytes": 3072,
+    "headroomWorkers": 0,
+    "swapDepth": 0
+   }
+  }
+ ]
+}

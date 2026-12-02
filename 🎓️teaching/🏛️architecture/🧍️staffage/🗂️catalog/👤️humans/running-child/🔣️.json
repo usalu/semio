@@ -20891,30 +20891,6 @@
           "de": "Beine voll gestreckt auf den Fußballen, Arme nach oben geworfen."
         },
         "bones": {
-          "thigh-l": {
-            "angleDeg": 18.0613
-          },
-          "thigh-r": {
-            "angleDeg": 18.0613
-          },
-          "shank-l": {
-            "angleDeg": -15.0092
-          },
-          "shank-r": {
-            "angleDeg": -15.0092
-          },
-          "foot-l": {
-            "angleDeg": -58.0522
-          },
-          "foot-r": {
-            "angleDeg": -58.0522
-          },
-          "toe-l": {
-            "angleDeg": 55
-          },
-          "toe-r": {
-            "angleDeg": 55
-          },
           "torso": {
             "angleDeg": -6
           },
@@ -20924,40 +20900,55 @@
           "head": {
             "angleDeg": 1.8
           },
+          "clavicle-l": {
+            "angleDeg": 15
+          },
           "arm-l": {
             "angleDeg": 155.9097,
             "abductionDeg": 12.2375,
             "twistDeg": -5.7725
+          },
+          "forearm-l": {
+            "angleDeg": 12
+          },
+          "thigh-l": {
+            "angleDeg": 18.0619
+          },
+          "shank-l": {
+            "angleDeg": -15.0102
+          },
+          "foot-l": {
+            "angleDeg": -58.0517
+          },
+          "toe-l": {
+            "angleDeg": 55
+          },
+          "clavicle-r": {
+            "angleDeg": 15
           },
           "arm-r": {
             "angleDeg": 159.9879,
             "abductionDeg": -12.6095,
             "twistDeg": 4.8948
           },
-          "forearm-l": {
-            "angleDeg": 12
-          },
           "forearm-r": {
             "angleDeg": 12
           },
-          "hand-l": {
-            "angleDeg": 0
+          "thigh-r": {
+            "angleDeg": 18.0619
           },
-          "hand-r": {
-            "angleDeg": 0
+          "shank-r": {
+            "angleDeg": -15.0102
           },
-          "pack": {
-            "angleDeg": 0
+          "foot-r": {
+            "angleDeg": -58.0517
           },
-          "clavicle-l": {
-            "angleDeg": 15
-          },
-          "clavicle-r": {
-            "angleDeg": 15
+          "toe-r": {
+            "angleDeg": 55
           }
         },
         "root": {
-          "y": 0.0295
+          "y": 0.029489
         },
         "ground": "auto",
         "contacts": [
@@ -21026,30 +21017,6 @@
           "de": "Höchster Punkt des 0,28-m-Sprungs mit angezogenen Knien."
         },
         "bones": {
-          "thigh-l": {
-            "angleDeg": 44.0685
-          },
-          "thigh-r": {
-            "angleDeg": 50.0343
-          },
-          "shank-l": {
-            "angleDeg": -68.6076
-          },
-          "shank-r": {
-            "angleDeg": -71.7543
-          },
-          "foot-l": {
-            "angleDeg": -37.4608
-          },
-          "foot-r": {
-            "angleDeg": -38.2801
-          },
-          "toe-l": {
-            "angleDeg": 10
-          },
-          "toe-r": {
-            "angleDeg": 10
-          },
           "torso": {
             "angleDeg": -2
           },
@@ -21059,40 +21026,55 @@
           "head": {
             "angleDeg": 2
           },
+          "clavicle-l": {
+            "angleDeg": 12
+          },
           "arm-l": {
             "angleDeg": 144.7277,
             "abductionDeg": 8.7802,
             "twistDeg": -6.3335
+          },
+          "forearm-l": {
+            "angleDeg": 14
+          },
+          "thigh-l": {
+            "angleDeg": 44.0693
+          },
+          "shank-l": {
+            "angleDeg": -68.6091
+          },
+          "foot-l": {
+            "angleDeg": -37.4602
+          },
+          "toe-l": {
+            "angleDeg": 10
+          },
+          "clavicle-r": {
+            "angleDeg": 12
           },
           "arm-r": {
             "angleDeg": 148.7552,
             "abductionDeg": -9.1998,
             "twistDeg": 5.7039
           },
-          "forearm-l": {
-            "angleDeg": 14
-          },
           "forearm-r": {
             "angleDeg": 14
           },
-          "hand-l": {
-            "angleDeg": 0
+          "thigh-r": {
+            "angleDeg": 50.0352
           },
-          "hand-r": {
-            "angleDeg": 0
+          "shank-r": {
+            "angleDeg": -71.7557
           },
-          "pack": {
-            "angleDeg": 0
+          "foot-r": {
+            "angleDeg": -38.2795
           },
-          "clavicle-l": {
-            "angleDeg": 12
-          },
-          "clavicle-r": {
-            "angleDeg": 12
+          "toe-r": {
+            "angleDeg": 10
           }
         },
         "root": {
-          "y": 0.3094
+          "y": 0.260164
         },
         "ground": "auto",
         "contacts": [],
@@ -21499,6 +21481,1084 @@
         },
         "loads": [],
         "key": true
+      },
+      {
+        "id": "jump-release",
+        "title": {
+          "en": "Leaving the ground",
+          "de": "Abheben"
+        },
+        "description": {
+          "en": "Leaving the ground during the standing jump.",
+          "de": "Abheben beim Sprung aus dem Stand."
+        },
+        "bones": {
+          "torso": {
+            "angleDeg": -5.51681
+          },
+          "neck": {
+            "angleDeg": 1.69966
+          },
+          "head": {
+            "angleDeg": 1.69966
+          },
+          "clavicle-l": {
+            "angleDeg": 15.52678
+          },
+          "arm-l": {
+            "angleDeg": 159.14391,
+            "abductionDeg": 12.71913,
+            "twistDeg": -5.81604
+          },
+          "forearm-l": {
+            "angleDeg": 11.57174
+          },
+          "thigh-l": {
+            "angleDeg": 18.45462
+          },
+          "shank-l": {
+            "angleDeg": -16.17476
+          },
+          "foot-l": {
+            "angleDeg": -57.73675
+          },
+          "toe-l": {
+            "angleDeg": 53.18834
+          },
+          "clavicle-r": {
+            "angleDeg": 15.52678
+          },
+          "arm-r": {
+            "angleDeg": 163.2253,
+            "abductionDeg": -13.09299,
+            "twistDeg": 4.90424
+          },
+          "forearm-r": {
+            "angleDeg": 11.57174
+          },
+          "thigh-r": {
+            "angleDeg": 18.77622
+          },
+          "shank-r": {
+            "angleDeg": -16.31834
+          },
+          "foot-r": {
+            "angleDeg": -57.80008
+          },
+          "toe-r": {
+            "angleDeg": 53.18834
+          }
+        },
+        "root": {
+          "y": 0.046017
+        },
+        "ground": "auto",
+        "contacts": [],
+        "thermal": {
+          "activityMet": 4,
+          "breathing": "jump-effort",
+          "regions": {
+            "face-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "hair": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "arm-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "leg-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "tshirt": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "shorts": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "socks": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "shoes": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "backpack": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.4
+            }
+          },
+          "emitters": {
+            "body-plume": 1
+          }
+        },
+        "loads": []
+      },
+      {
+        "id": "jump-extension",
+        "title": {
+          "en": "Rising from toe-off",
+          "de": "Aufstieg nach dem Abdruck"
+        },
+        "description": {
+          "en": "Rising from toe-off during the standing jump.",
+          "de": "Aufstieg nach dem Abdruck beim Sprung aus dem Stand."
+        },
+        "bones": {
+          "torso": {
+            "angleDeg": -4.25089
+          },
+          "neck": {
+            "angleDeg": 1.66761
+          },
+          "head": {
+            "angleDeg": 1.66761
+          },
+          "clavicle-l": {
+            "angleDeg": 14.88718
+          },
+          "arm-l": {
+            "angleDeg": 170.16439,
+            "abductionDeg": 12.71069,
+            "twistDeg": -4.0516
+          },
+          "forearm-l": {
+            "angleDeg": 9.07616
+          },
+          "thigh-l": {
+            "angleDeg": 25.23219
+          },
+          "shank-l": {
+            "angleDeg": -32.91227
+          },
+          "foot-l": {
+            "angleDeg": -45.53253
+          },
+          "toe-l": {
+            "angleDeg": 32.47076
+          },
+          "clavicle-r": {
+            "angleDeg": 14.88718
+          },
+          "arm-r": {
+            "angleDeg": 174.24799,
+            "abductionDeg": -12.96173,
+            "twistDeg": 3.14446
+          },
+          "forearm-r": {
+            "angleDeg": 9.07616
+          },
+          "thigh-r": {
+            "angleDeg": 28.23076
+          },
+          "shank-r": {
+            "angleDeg": -34.23105
+          },
+          "foot-r": {
+            "angleDeg": -46.13779
+          },
+          "toe-r": {
+            "angleDeg": 32.47076
+          }
+        },
+        "root": {
+          "y": 0.138302
+        },
+        "ground": "auto",
+        "contacts": [],
+        "thermal": {
+          "activityMet": 4,
+          "breathing": "jump-effort",
+          "regions": {
+            "face-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "hair": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "arm-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "leg-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "tshirt": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "shorts": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "socks": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "shoes": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "backpack": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.4
+            }
+          },
+          "emitters": {
+            "body-plume": 1
+          }
+        },
+        "loads": []
+      },
+      {
+        "id": "jump-rise",
+        "title": {
+          "en": "Rising in flight",
+          "de": "Aufsteigender Flug"
+        },
+        "description": {
+          "en": "Rising in flight during the standing jump.",
+          "de": "Aufsteigender Flug beim Sprung aus dem Stand."
+        },
+        "bones": {
+          "torso": {
+            "angleDeg": -4
+          },
+          "neck": {
+            "angleDeg": 2
+          },
+          "head": {
+            "angleDeg": 2
+          },
+          "clavicle-l": {
+            "angleDeg": 12
+          },
+          "arm-l": {
+            "angleDeg": 170.0285,
+            "abductionDeg": 10.6272,
+            "twistDeg": -1.9999
+          },
+          "forearm-l": {
+            "angleDeg": 8
+          },
+          "thigh-l": {
+            "angleDeg": 34.6541
+          },
+          "shank-l": {
+            "angleDeg": -54.2081
+          },
+          "foot-l": {
+            "angleDeg": -30.4459
+          },
+          "toe-l": {
+            "angleDeg": 10
+          },
+          "clavicle-r": {
+            "angleDeg": 12
+          },
+          "arm-r": {
+            "angleDeg": 174.0974,
+            "abductionDeg": -10.7405,
+            "twistDeg": 1.2452
+          },
+          "forearm-r": {
+            "angleDeg": 8
+          },
+          "thigh-r": {
+            "angleDeg": 40.2751
+          },
+          "shank-r": {
+            "angleDeg": -56.7347
+          },
+          "foot-r": {
+            "angleDeg": -31.5404
+          },
+          "toe-r": {
+            "angleDeg": 10
+          }
+        },
+        "root": {
+          "y": 0.211328
+        },
+        "ground": "auto",
+        "contacts": [],
+        "thermal": {
+          "activityMet": 4,
+          "breathing": "jump-effort",
+          "regions": {
+            "face-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "hair": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "arm-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "leg-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "tshirt": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "shorts": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "socks": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "shoes": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "backpack": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.4
+            }
+          },
+          "emitters": {
+            "body-plume": 1
+          }
+        },
+        "loads": []
+      },
+      {
+        "id": "jump-gather",
+        "title": {
+          "en": "Gathering the legs",
+          "de": "Beine anziehen"
+        },
+        "description": {
+          "en": "Gathering the legs during the standing jump.",
+          "de": "Beine anziehen beim Sprung aus dem Stand."
+        },
+        "bones": {
+          "torso": {
+            "angleDeg": -2.62581
+          },
+          "neck": {
+            "angleDeg": 2.01251
+          },
+          "head": {
+            "angleDeg": 2.01251
+          },
+          "clavicle-l": {
+            "angleDeg": 11.81238
+          },
+          "arm-l": {
+            "angleDeg": 160.75611,
+            "abductionDeg": 9.9846,
+            "twistDeg": -3.67006
+          },
+          "forearm-l": {
+            "angleDeg": 10.37241
+          },
+          "thigh-l": {
+            "angleDeg": 40.84093
+          },
+          "shank-l": {
+            "angleDeg": -64.49911
+          },
+          "foot-l": {
+            "angleDeg": -33.14881
+          },
+          "toe-l": {
+            "angleDeg": 7.18574
+          },
+          "clavicle-r": {
+            "angleDeg": 11.81238
+          },
+          "arm-r": {
+            "angleDeg": 164.8092,
+            "abductionDeg": -10.21595,
+            "twistDeg": 2.9593
+          },
+          "forearm-r": {
+            "angleDeg": 10.37241
+          },
+          "thigh-r": {
+            "angleDeg": 47.00339
+          },
+          "shank-r": {
+            "angleDeg": -67.52745
+          },
+          "foot-r": {
+            "angleDeg": -34.15791
+          },
+          "toe-r": {
+            "angleDeg": 7.18574
+          }
+        },
+        "root": {
+          "y": 0.251449
+        },
+        "ground": "auto",
+        "contacts": [],
+        "thermal": {
+          "activityMet": 4,
+          "breathing": "jump-effort",
+          "regions": {
+            "face-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "hair": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "arm-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "leg-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "tshirt": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "shorts": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "socks": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "shoes": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "backpack": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.4
+            }
+          },
+          "emitters": {
+            "body-plume": 1
+          }
+        },
+        "loads": []
+      },
+      {
+        "id": "jump-unfold",
+        "title": {
+          "en": "Extending the legs",
+          "de": "Beine ausstrecken"
+        },
+        "description": {
+          "en": "Extending the legs during the standing jump.",
+          "de": "Beine ausstrecken beim Sprung aus dem Stand."
+        },
+        "bones": {
+          "torso": {
+            "angleDeg": -3.37482
+          },
+          "neck": {
+            "angleDeg": 1.86259
+          },
+          "head": {
+            "angleDeg": 1.86259
+          },
+          "clavicle-l": {
+            "angleDeg": 11.81262
+          },
+          "arm-l": {
+            "angleDeg": 125.63514,
+            "abductionDeg": 6.13831,
+            "twistDeg": -8.56154
+          },
+          "forearm-l": {
+            "angleDeg": 17.12429
+          },
+          "thigh-l": {
+            "angleDeg": 40.98439
+          },
+          "shank-l": {
+            "angleDeg": -64.63559
+          },
+          "foot-l": {
+            "angleDeg": -29.85116
+          },
+          "toe-l": {
+            "angleDeg": 7.62649
+          },
+          "clavicle-r": {
+            "angleDeg": 11.81262
+          },
+          "arm-r": {
+            "angleDeg": 129.61757,
+            "abductionDeg": -6.71841,
+            "twistDeg": 8.11442
+          },
+          "forearm-r": {
+            "angleDeg": 17.12429
+          },
+          "thigh-r": {
+            "angleDeg": 47.1859
+          },
+          "shank-r": {
+            "angleDeg": -67.71162
+          },
+          "foot-r": {
+            "angleDeg": -30.85177
+          },
+          "toe-r": {
+            "angleDeg": 7.62649
+          }
+        },
+        "root": {
+          "y": 0.240355
+        },
+        "ground": "auto",
+        "contacts": [],
+        "thermal": {
+          "activityMet": 4,
+          "breathing": "jump-effort",
+          "regions": {
+            "face-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "hair": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "arm-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "leg-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "tshirt": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "shorts": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "socks": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "shoes": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "backpack": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.4
+            }
+          },
+          "emitters": {
+            "body-plume": 1
+          }
+        },
+        "loads": []
+      },
+      {
+        "id": "jump-fall",
+        "title": {
+          "en": "Descending in flight",
+          "de": "Absteigender Flug"
+        },
+        "description": {
+          "en": "Descending in flight during the standing jump.",
+          "de": "Absteigender Flug beim Sprung aus dem Stand."
+        },
+        "bones": {
+          "torso": {
+            "angleDeg": -6
+          },
+          "neck": {
+            "angleDeg": 2
+          },
+          "head": {
+            "angleDeg": 2
+          },
+          "clavicle-l": {
+            "angleDeg": 12
+          },
+          "arm-l": {
+            "angleDeg": 104.9682,
+            "abductionDeg": 2.6855,
+            "twistDeg": -10.4766
+          },
+          "forearm-l": {
+            "angleDeg": 20
+          },
+          "thigh-l": {
+            "angleDeg": 36.9397
+          },
+          "shank-l": {
+            "angleDeg": -58.2849
+          },
+          "foot-l": {
+            "angleDeg": -22.6548
+          },
+          "toe-l": {
+            "angleDeg": 10
+          },
+          "clavicle-r": {
+            "angleDeg": 12
+          },
+          "arm-r": {
+            "angleDeg": 108.9084,
+            "abductionDeg": -3.4059,
+            "twistDeg": 10.2671
+          },
+          "forearm-r": {
+            "angleDeg": 20
+          },
+          "thigh-r": {
+            "angleDeg": 42.6236
+          },
+          "shank-r": {
+            "angleDeg": -60.8876
+          },
+          "foot-r": {
+            "angleDeg": -23.7361
+          },
+          "toe-r": {
+            "angleDeg": 10
+          }
+        },
+        "root": {
+          "y": 0.188458
+        },
+        "ground": "auto",
+        "contacts": [],
+        "thermal": {
+          "activityMet": 4,
+          "breathing": "jump-effort",
+          "regions": {
+            "face-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "hair": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "arm-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "leg-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "tshirt": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "shorts": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "socks": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "shoes": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "backpack": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.4
+            }
+          },
+          "emitters": {
+            "body-plume": 1
+          }
+        },
+        "loads": []
+      },
+      {
+        "id": "jump-approach",
+        "title": {
+          "en": "Approaching the ground",
+          "de": "Annäherung an den Boden"
+        },
+        "description": {
+          "en": "Approaching the ground during the standing jump.",
+          "de": "Annäherung an den Boden beim Sprung aus dem Stand."
+        },
+        "bones": {
+          "torso": {
+            "angleDeg": -10.04625
+          },
+          "neck": {
+            "angleDeg": 3.04395
+          },
+          "head": {
+            "angleDeg": 3.04395
+          },
+          "clavicle-l": {
+            "angleDeg": 14.74575
+          },
+          "arm-l": {
+            "angleDeg": 85.16008,
+            "abductionDeg": -2.1438,
+            "twistDeg": -12.68391
+          },
+          "forearm-l": {
+            "angleDeg": 22.27318
+          },
+          "thigh-l": {
+            "angleDeg": 37.6416
+          },
+          "shank-l": {
+            "angleDeg": -56.02808
+          },
+          "foot-l": {
+            "angleDeg": -26.38637
+          },
+          "toe-l": {
+            "angleDeg": 28.03194
+          },
+          "clavicle-r": {
+            "angleDeg": 14.74575
+          },
+          "arm-r": {
+            "angleDeg": 89.07914,
+            "abductionDeg": 1.26002,
+            "twistDeg": 12.80045
+          },
+          "forearm-r": {
+            "angleDeg": 22.27318
+          },
+          "thigh-r": {
+            "angleDeg": 40.61072
+          },
+          "shank-r": {
+            "angleDeg": -57.36174
+          },
+          "foot-r": {
+            "angleDeg": -26.97094
+          },
+          "toe-r": {
+            "angleDeg": 28.03194
+          }
+        },
+        "root": {
+          "y": 0.100342
+        },
+        "ground": "auto",
+        "contacts": [],
+        "thermal": {
+          "activityMet": 4,
+          "breathing": "jump-effort",
+          "regions": {
+            "face-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "hair": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "arm-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "leg-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "tshirt": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "shorts": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "socks": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "shoes": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "backpack": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.4
+            }
+          },
+          "emitters": {
+            "body-plume": 1
+          }
+        },
+        "loads": []
+      },
+      {
+        "id": "jump-reach",
+        "title": {
+          "en": "Preparing to land",
+          "de": "Landung vorbereiten"
+        },
+        "description": {
+          "en": "Preparing to land during the standing jump.",
+          "de": "Landung vorbereiten beim Sprung aus dem Stand."
+        },
+        "bones": {
+          "torso": {
+            "angleDeg": -13.59362
+          },
+          "neck": {
+            "angleDeg": 4.08595
+          },
+          "head": {
+            "angleDeg": 4.08595
+          },
+          "clavicle-l": {
+            "angleDeg": 15.46082
+          },
+          "arm-l": {
+            "angleDeg": 69.30858,
+            "abductionDeg": -5.45376,
+            "twistDeg": -12.71756
+          },
+          "forearm-l": {
+            "angleDeg": 23.80518
+          },
+          "thigh-l": {
+            "angleDeg": 38.73264
+          },
+          "shank-l": {
+            "angleDeg": -54.16764
+          },
+          "foot-l": {
+            "angleDeg": -32.31998
+          },
+          "toe-l": {
+            "angleDeg": 46.02996
+          },
+          "clavicle-r": {
+            "angleDeg": 15.46082
+          },
+          "arm-r": {
+            "angleDeg": 73.22784,
+            "abductionDeg": 4.56058,
+            "twistDeg": 13.05985
+          },
+          "forearm-r": {
+            "angleDeg": 23.80518
+          },
+          "thigh-r": {
+            "angleDeg": 39.02672
+          },
+          "shank-r": {
+            "angleDeg": -54.30143
+          },
+          "foot-r": {
+            "angleDeg": -32.37658
+          },
+          "toe-r": {
+            "angleDeg": 46.02996
+          }
+        },
+        "root": {
+          "y": -0.004823
+        },
+        "ground": "auto",
+        "contacts": [],
+        "thermal": {
+          "activityMet": 4,
+          "breathing": "jump-effort",
+          "regions": {
+            "face-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "hair": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "arm-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "leg-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "tshirt": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "shorts": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "socks": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "shoes": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "backpack": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.4
+            }
+          },
+          "emitters": {
+            "body-plume": 1
+          }
+        },
+        "loads": []
+      },
+      {
+        "id": "jump-touchdown",
+        "title": {
+          "en": "Forefoot touchdown",
+          "de": "Landung auf dem Vorfuß"
+        },
+        "description": {
+          "en": "Forefoot touchdown during the standing jump.",
+          "de": "Landung auf dem Vorfuß beim Sprung aus dem Stand."
+        },
+        "bones": {
+          "torso": {
+            "angleDeg": -14
+          },
+          "neck": {
+            "angleDeg": 4.2
+          },
+          "head": {
+            "angleDeg": 4.2
+          },
+          "clavicle-l": {
+            "angleDeg": 15
+          },
+          "arm-l": {
+            "angleDeg": 67.1372,
+            "abductionDeg": -5.6409,
+            "twistDeg": -12.298
+          },
+          "forearm-l": {
+            "angleDeg": 24
+          },
+          "thigh-l": {
+            "angleDeg": 38.6907
+          },
+          "shank-l": {
+            "angleDeg": -53.6842
+          },
+          "foot-l": {
+            "angleDeg": -33.0065
+          },
+          "toe-l": {
+            "angleDeg": 48
+          },
+          "clavicle-r": {
+            "angleDeg": 15
+          },
+          "arm-r": {
+            "angleDeg": 71.0589,
+            "abductionDeg": 4.7764,
+            "twistDeg": 12.6541
+          },
+          "forearm-r": {
+            "angleDeg": 24
+          },
+          "thigh-r": {
+            "angleDeg": 38.6907
+          },
+          "shank-r": {
+            "angleDeg": -53.6842
+          },
+          "foot-r": {
+            "angleDeg": -33.0065
+          },
+          "toe-r": {
+            "angleDeg": 48
+          }
+        },
+        "root": {
+          "y": -0.023518
+        },
+        "ground": "auto",
+        "contacts": [
+          "ball-l",
+          "ball-r"
+        ],
+        "thermal": {
+          "activityMet": 7,
+          "breathing": "jump-effort",
+          "regions": {
+            "face-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "hair": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "arm-skin": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "leg-skin": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "tshirt": {
+              "exposedFraction": 0.85,
+              "sunlitFraction": 0.6
+            },
+            "shorts": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "socks": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6
+            },
+            "shoes": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.6,
+              "contact": {
+                "fraction": 0.15,
+                "tempC": 28
+              }
+            },
+            "backpack": {
+              "exposedFraction": 1,
+              "sunlitFraction": 0.4
+            }
+          },
+          "emitters": {
+            "body-plume": 1
+          }
+        },
+        "loads": []
       }
     ],
     "clips": [
@@ -26063,10 +27123,10 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 29.6318
+                "angleDeg": 27.487157723378854
               },
               "thigh-r": {
-                "angleDeg": 29.6318
+                "angleDeg": 27.487157723378854
               },
               "shank-l": {
                 "angleDeg": -37.6127
@@ -26121,357 +27181,57 @@
           {
             "t": 0.72,
             "pose": "jump-takeoff",
-            "ease": "smooth",
-            "bones": {
-              "thigh-l": {
-                "angleDeg": 18.0619
-              },
-              "thigh-r": {
-                "angleDeg": 18.0619
-              },
-              "shank-l": {
-                "angleDeg": -15.0102
-              },
-              "shank-r": {
-                "angleDeg": -15.0102
-              },
-              "foot-l": {
-                "angleDeg": -58.0517
-              },
-              "foot-r": {
-                "angleDeg": -58.0517
-              },
-              "toe-l": {
-                "angleDeg": 55
-              },
-              "toe-r": {
-                "angleDeg": 55
-              },
-              "torso": {
-                "angleDeg": -6
-              },
-              "neck": {
-                "angleDeg": 1.8
-              },
-              "head": {
-                "angleDeg": 1.8
-              },
-              "arm-l": {
-                "angleDeg": 155.9097,
-                "abductionDeg": 12.2375,
-                "twistDeg": -5.7725
-              },
-              "arm-r": {
-                "angleDeg": 159.9879,
-                "abductionDeg": -12.6095,
-                "twistDeg": 4.8948
-              },
-              "forearm-l": {
-                "angleDeg": 12
-              },
-              "forearm-r": {
-                "angleDeg": 12
-              },
-              "hand-l": {
-                "angleDeg": 0
-              },
-              "hand-r": {
-                "angleDeg": 0
-              },
-              "pack": {
-                "angleDeg": 0
-              },
-              "clavicle-l": {
-                "angleDeg": 15
-              },
-              "clavicle-r": {
-                "angleDeg": 15
-              }
-            }
+            "ease": "smooth"
+          },
+          {
+            "t": 0.728,
+            "pose": "jump-release",
+            "ease": "smooth"
+          },
+          {
+            "t": 0.779737,
+            "pose": "jump-extension",
+            "ease": "smooth"
           },
           {
             "t": 0.8395,
-            "pose": "jump-apex",
-            "ease": "smooth",
-            "bones": {
-              "thigh-l": {
-                "angleDeg": 34.6541
-              },
-              "thigh-r": {
-                "angleDeg": 40.2751
-              },
-              "shank-l": {
-                "angleDeg": -54.2081
-              },
-              "shank-r": {
-                "angleDeg": -56.7347
-              },
-              "foot-l": {
-                "angleDeg": -30.4459
-              },
-              "foot-r": {
-                "angleDeg": -31.5404
-              },
-              "toe-l": {
-                "angleDeg": 10
-              },
-              "toe-r": {
-                "angleDeg": 10
-              },
-              "torso": {
-                "angleDeg": -4
-              },
-              "neck": {
-                "angleDeg": 2
-              },
-              "head": {
-                "angleDeg": 2
-              },
-              "arm-l": {
-                "angleDeg": 170.0285,
-                "abductionDeg": 10.6272,
-                "twistDeg": -1.9999
-              },
-              "arm-r": {
-                "angleDeg": 174.0974,
-                "abductionDeg": -10.7405,
-                "twistDeg": 1.2452
-              },
-              "forearm-l": {
-                "angleDeg": 8
-              },
-              "forearm-r": {
-                "angleDeg": 8
-              },
-              "hand-l": {
-                "angleDeg": 0
-              },
-              "hand-r": {
-                "angleDeg": 0
-              },
-              "pack": {
-                "angleDeg": 0
-              },
-              "clavicle-l": {
-                "angleDeg": 12
-              },
-              "clavicle-r": {
-                "angleDeg": 12
-              }
-            }
+            "pose": "jump-rise",
+            "ease": "smooth"
+          },
+          {
+            "t": 0.899212,
+            "pose": "jump-gather",
+            "ease": "smooth"
           },
           {
             "t": 0.959,
             "pose": "jump-apex",
-            "ease": "smooth",
-            "bones": {
-              "thigh-l": {
-                "angleDeg": 44.0693
-              },
-              "thigh-r": {
-                "angleDeg": 50.0352
-              },
-              "shank-l": {
-                "angleDeg": -68.6091
-              },
-              "shank-r": {
-                "angleDeg": -71.7557
-              },
-              "foot-l": {
-                "angleDeg": -37.4602
-              },
-              "foot-r": {
-                "angleDeg": -38.2795
-              },
-              "toe-l": {
-                "angleDeg": 10
-              },
-              "toe-r": {
-                "angleDeg": 10
-              },
-              "torso": {
-                "angleDeg": -2
-              },
-              "neck": {
-                "angleDeg": 2
-              },
-              "head": {
-                "angleDeg": 2
-              },
-              "arm-l": {
-                "angleDeg": 144.7277,
-                "abductionDeg": 8.7802,
-                "twistDeg": -6.3335
-              },
-              "arm-r": {
-                "angleDeg": 148.7552,
-                "abductionDeg": -9.1998,
-                "twistDeg": 5.7039
-              },
-              "forearm-l": {
-                "angleDeg": 14
-              },
-              "forearm-r": {
-                "angleDeg": 14
-              },
-              "hand-l": {
-                "angleDeg": 0
-              },
-              "hand-r": {
-                "angleDeg": 0
-              },
-              "pack": {
-                "angleDeg": 0
-              },
-              "clavicle-l": {
-                "angleDeg": 12
-              },
-              "clavicle-r": {
-                "angleDeg": 12
-              }
-            }
+            "ease": "smooth"
+          },
+          {
+            "t": 1.018687,
+            "pose": "jump-unfold",
+            "ease": "smooth"
           },
           {
             "t": 1.0784,
-            "pose": "jump-apex",
-            "ease": "smooth",
-            "bones": {
-              "thigh-l": {
-                "angleDeg": 36.9397
-              },
-              "thigh-r": {
-                "angleDeg": 42.6236
-              },
-              "shank-l": {
-                "angleDeg": -58.2849
-              },
-              "shank-r": {
-                "angleDeg": -60.8876
-              },
-              "foot-l": {
-                "angleDeg": -22.6548
-              },
-              "foot-r": {
-                "angleDeg": -23.7361
-              },
-              "toe-l": {
-                "angleDeg": 10
-              },
-              "toe-r": {
-                "angleDeg": 10
-              },
-              "torso": {
-                "angleDeg": -6
-              },
-              "neck": {
-                "angleDeg": 2
-              },
-              "head": {
-                "angleDeg": 2
-              },
-              "arm-l": {
-                "angleDeg": 104.9682,
-                "abductionDeg": 2.6855,
-                "twistDeg": -10.4766
-              },
-              "arm-r": {
-                "angleDeg": 108.9084,
-                "abductionDeg": -3.4059,
-                "twistDeg": 10.2671
-              },
-              "forearm-l": {
-                "angleDeg": 20
-              },
-              "forearm-r": {
-                "angleDeg": 20
-              },
-              "hand-l": {
-                "angleDeg": 0
-              },
-              "hand-r": {
-                "angleDeg": 0
-              },
-              "pack": {
-                "angleDeg": 0
-              },
-              "clavicle-l": {
-                "angleDeg": 12
-              },
-              "clavicle-r": {
-                "angleDeg": 12
-              }
-            }
+            "pose": "jump-fall",
+            "ease": "smooth"
+          },
+          {
+            "t": 1.138162,
+            "pose": "jump-approach",
+            "ease": "smooth"
+          },
+          {
+            "t": 1.1899,
+            "pose": "jump-reach",
+            "ease": "smooth"
           },
           {
             "t": 1.1979,
-            "pose": "jump-takeoff",
-            "ease": "smooth",
-            "bones": {
-              "thigh-l": {
-                "angleDeg": 38.6907
-              },
-              "thigh-r": {
-                "angleDeg": 38.6907
-              },
-              "shank-l": {
-                "angleDeg": -53.6842
-              },
-              "shank-r": {
-                "angleDeg": -53.6842
-              },
-              "foot-l": {
-                "angleDeg": -33.0065
-              },
-              "foot-r": {
-                "angleDeg": -33.0065
-              },
-              "toe-l": {
-                "angleDeg": 48
-              },
-              "toe-r": {
-                "angleDeg": 48
-              },
-              "torso": {
-                "angleDeg": -14
-              },
-              "neck": {
-                "angleDeg": 4.2
-              },
-              "head": {
-                "angleDeg": 4.2
-              },
-              "arm-l": {
-                "angleDeg": 67.1372,
-                "abductionDeg": -5.6409,
-                "twistDeg": -12.298
-              },
-              "arm-r": {
-                "angleDeg": 71.0589,
-                "abductionDeg": 4.7764,
-                "twistDeg": 12.6541
-              },
-              "forearm-l": {
-                "angleDeg": 24
-              },
-              "forearm-r": {
-                "angleDeg": 24
-              },
-              "hand-l": {
-                "angleDeg": 0
-              },
-              "hand-r": {
-                "angleDeg": 0
-              },
-              "pack": {
-                "angleDeg": 0
-              },
-              "clavicle-l": {
-                "angleDeg": 15
-              },
-              "clavicle-r": {
-                "angleDeg": 15
-              }
-            }
+            "pose": "jump-touchdown",
+            "ease": "smooth"
           },
           {
             "t": 1.2479,
@@ -27210,12 +27970,12 @@
           {
             "anchor": "heel-l",
             "fromS": 0,
-            "toS": 0.6
+            "toS": 0.5
           },
           {
             "anchor": "heel-r",
             "fromS": 0,
-            "toS": 0.6
+            "toS": 0.5
           },
           {
             "anchor": "ball-l",
@@ -27239,12 +27999,12 @@
           },
           {
             "anchor": "heel-l",
-            "fromS": 1.3179,
+            "fromS": 1.52,
             "toS": 2.0979
           },
           {
             "anchor": "heel-r",
-            "fromS": 1.3179,
+            "fromS": 1.52,
             "toS": 2.0979
           }
         ],
@@ -27289,7 +28049,7 @@
         ],
         "events": [
           {
-            "t": 0.6,
+            "t": 0.5,
             "kind": "contact-off",
             "title": {
               "en": "Heels lift",

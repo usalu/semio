@@ -87,6 +87,53 @@ export async function registerFolderArchiveRestoreTests(
   const events = (posted: readonly BackboneWorkerResponse[], kind: string) => posted.flatMap((message) => (message.kind === "event" && message.event.kind === kind ? [message.event] : []));
 
   describe("folder archive restore", () => {
+    it("ignores a stale folder read that completes after an own write", async () => {
+      const folder: Folder = new Map();
+      const reads = { count: 0 };
+      const posted: BackboneWorkerResponse[] = [];
+      const originalFetch = globalThis.fetch;
+      const fetchFolder = folderFetch(folder, reads);
+      let hold = false, release: (() => void) | undefined, started = false;
+      (globalThis as unknown as { fetch: unknown }).fetch = async (url: string, init?: RequestInit) => {
+        if (hold && init?.method !== "PUT") {
+          hold = false;
+          const response = await fetchFolder(url, init);
+          started = true;
+          await new Promise<void>((resolve) => { release = resolve; });
+          return response;
+        }
+        return fetchFolder(url, init);
+      };
+      worker.installStreamMuxEndpoint(null);
+      worker.testSeams.workerPostTestSink = (message) => posted.push(message);
+      const client = crypto.randomUUID();
+      try {
+        worker.handleTsRequest(config(client));
+        await settle(() => reads.count === 1);
+        const program = new FolderProgram(documentId, "actor-1");
+        const sendArchive = () => worker.handleTsRequest({ kind: "send", documentId, clientInstanceId: client, message: { kind: "localDocumentArchive", archive: encodeDocumentArchiveBytes(program.archive()) } });
+        sendArchive();
+        await settle(() => events(posted, "documentArchiveHeld").length === 1);
+        hold = true;
+        const poll = worker.artifactState(documentId)!.revalidateFolder();
+        await settle(() => started);
+        program.drag("A", [206, 81]);
+        sendArchive();
+        await settle(() => events(posted, "documentArchiveHeld").length === 2);
+        release!();
+        await poll;
+        expect(events(posted, "documentArchiveReplaced")).toEqual([]);
+        program.drag("B", [140, 30]);
+        sendArchive();
+        await settle(() => events(posted, "documentArchiveHeld").length === 3);
+      } finally {
+        release?.();
+        worker.closeArtifact(documentId, undefined, client);
+        worker.testSeams.workerPostTestSink = null;
+        (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
+      }
+    });
+
     it("attach, edit, reload and re-attach restores the head and the history rows, with no refused edit and no own-write echo", async () => {
       const folder: Folder = new Map();
       const reads = { count: 0 };

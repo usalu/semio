@@ -16,3 +16,6 @@ extern crate semio_os_kernel as pack;
 #[cfg(test)]
 #[path = "../../🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/🦀️.rs"]
 pub mod plugin_builder_contract_tests_5;
+#[cfg(test)]
+#[path = "../../🧪️tests/🛟️typed-start-fault-completion-alias/🦀️.rs"]
+pub mod typed_start_fault_completion_alias;

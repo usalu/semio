@@ -8,7 +8,7 @@ import { PNG } from "pngjs";
 const url = new URL(process.argv[2] ?? "http://127.0.0.1:6083/?example=demo");
 assert(["127.0.0.1", "localhost", "[::1]"].includes(url.hostname), "Use the local s dev server");
 const interactionOnly = process.argv.includes("--interaction-only");
-const generated = fileURLToPath(new URL("./🗑️generated/", import.meta.url));
+const generated = process.env.SEMIO_GIS_ACCEPTANCE_OUTPUT_DIR ?? fileURLToPath(new URL("./🗑️generated/", import.meta.url));
 await mkdir(generated, { recursive: true });
 
 const expectedFeatures = ["Institut de Botanique", "Lycée Block 3000", "Sart Tilman", "Sart Tilman"];

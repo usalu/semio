@@ -1,0 +1,5 @@
+# Batch Stage Selected Work
+
+The concrete batch stage now quotes the selected retirement Work without replacing its source. Boxed resident and factory children expose their selected Work; direct paid admissions and inline custody transitions use one unit, and terminal owners quote zero. Inline releases and transfers record Work after physical admission and before changing custody. The test drives a real stage flag backing through denied Work, denied release capacity, and a funded original Work loan. Native execution is pending the coordinated check.
+
+The quote deliberately refuses selected branches that lack an honest child quote: diagnostic stage and nonterminal displaced pending-report retirement do not forward selected child Work; the UTF-8 handoff cursor changes selection at begin_close, without exposing its closing frontier; the handoff pair moves before its admission records Work; and erased batch message/digest begin_close exposes no Work selection. Existing unquoted close paths remain available for existing callers. No publication wrapper or source trait API was changed.

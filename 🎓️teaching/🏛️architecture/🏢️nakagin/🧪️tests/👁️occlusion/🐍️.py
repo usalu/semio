@@ -63,6 +63,28 @@ def ray_faces(items, view, screens):
     return output
 
 class Occlusion(unittest.TestCase):
+    def test_refinement_tests_each_pair_once_and_preserves_directed_edges(self):
+        from unittest.mock import patch
+        case=C['reciprocal_refinement']
+        edges=[set() for _ in case['bounds']]
+        polygons,masks=[],[]
+        for x0,y0,x1,y1 in case['bounds']:
+            polygons.append([V._prepare_polygon(((x0,y0),(x1,y0),(x1,y1),(x0,y1)))])
+            mask=Image.new('L',(192,192),0)
+            ImageDraw.Draw(mask).rectangle((32*x0,32*y0,32*x1-1,32*y1-1),fill=255)
+            masks.append(np.asarray(mask)>0)
+        for source,target in case['edges']:
+            edges[source].add(target)
+        events=[]
+        with patch.object(V,'_projected_overlap',wraps=V._projected_overlap) as overlap:
+            V._refine_occlusion_cycles(edges,polygons,progress=events.append)
+        retained=[[source,target] for source,targets in enumerate(edges) for target in sorted(targets)]
+        oracle=sorted([source,target] for source,target in case['edges'] if (masks[source]&masks[target]).any())
+        self.assertEqual(retained,oracle)
+        self.assertEqual(retained,case['retained'])
+        self.assertEqual(events[-1],{'phase':'occlusion-refine','completed':len(case['edges']),'total':len(case['edges'])})
+        self.assertEqual(overlap.call_count,case['pairChecks'])
+
     def test_cyclic_refinement_can_cancel_before_component_sort(self):
         import networkx as nx
         from unittest.mock import patch
@@ -269,7 +291,8 @@ class Occlusion(unittest.TestCase):
                     outward/=np.linalg.norm(outward,axis=1)[:,None]
                     covered|=np.all(np.einsum('pki,ki->pk',probes[:,None,:]-polygon,outward)<=spec['expansion'],axis=1)
                 self.assertEqual(bool(covered.all()),case['possible'])
-                actual=V._coverage_samples_possible(footprint,[V._prepare_polygon(np.asarray(p,float)) for p in case['covers']])
+                prepared=[V._prepare_polygon(np.asarray(p,float)) for p in case['covers']]
+                actual=V._coverage_samples_possible(footprint,prepared,{id(p):V._single_cover_bounds(p) for p in prepared})
                 self.assertEqual(actual,case['possible'])
 
     def test_coverage_witness_retains_holes_and_skips_only_impossible_clipping(self):
@@ -303,7 +326,7 @@ class Occlusion(unittest.TestCase):
         footprint=np.asarray(case['footprint'],float)
         lower,upper=footprint.min(axis=0)-.05,footprint.max(axis=0)+.05
         padded=np.asarray([lower,[upper[0],lower[1]],upper,[lower[0],upper[1]]])
-        self.assertFalse(V._coverage_samples_possible(padded,prepared))
+        self.assertFalse(V._coverage_samples_possible(padded,prepared,{id(p):V._single_cover_bounds(p) for p in prepared}))
 
     def test_empty_or_background_only_ordering_needs_no_support_projection(self):
         view=V.make_view(tuple(C['view']),(0,0,0),1,(0,0,0))
@@ -677,6 +700,7 @@ class Occlusion(unittest.TestCase):
                 oracle=bool((masks[0]&masks[1]).any())
                 self.assertEqual(oracle,pair['expected'])
                 self.assertEqual(actual,oracle)
+                self.assertEqual(V._projected_overlap([np.asarray(pair['b'],float)],[np.asarray(pair['a'],float)]),oracle)
 
     def items(self,palette=None,identity=None):
         items=[]

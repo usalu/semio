@@ -1,29 +1,165 @@
 import {createHash,randomUUID} from "node:crypto";
+import {existsSync,lstatSync,readdirSync,readFileSync} from "node:fs";
+import {dirname,isAbsolute,join,relative} from "node:path";
+import {rustCrateOfPathV1,rustGraphV1,type RustGraphV1} from "../../🦀️rust-change/🟦️.ts";
+import {rustCrateFilesV1} from "../../🦀️rust-change/🛡️guard/🟦️.ts";
 import {currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+import {queueRequestArgumentsV1} from "../../📋️queue-view/🟦️.ts";
 import {openHostSchedulerStoreV1,scheduledEstimateV1} from "../../🗓️scheduler/📈️learn/🟦️.ts";
 import {runScheduledV1,SCHEDULED_JOB_V1,type ScheduledContextV1,type ScheduledResultV1} from "../../🗓️scheduler/🎟️ticket/🟦️.ts";
-import {schedulerTextV1,type JobRequestV1} from "../../🗓️scheduler/🟦️.ts";
+import {SCHEDULER_POLICY_V1,schedulerTextV1,type JobRequestV1,type SchedulerLanguageV1,type SchedulerPolicyV1} from "../../🗓️scheduler/🟦️.ts";
 import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
 
-/** 🔑️ The dedupe key of a job: the same command over the same planned content, whatever agent asks. */
-export function scheduledKeyV1(args:readonly string[],generationKey:string):string{
- const delimiter=args.indexOf("--"),head=delimiter<0?args:args.slice(0,delimiter);
- return head.slice(0,2).join(" ").slice(0,200)+"#"+createHash("sha256").update(JSON.stringify(args)).digest("hex").slice(0,12)+"@"+generationKey.slice(0,16);
+/** 🧬️ The content identity of the work a plan asks for: SHA-256 over the sorted `project:target=key` of every scoped task (the key is the fingerprint of its declaration, its inputs and its dependencies), so two plans of different tree revisions are the same work exactly when every task has the same key; a plan without task keys falls back to its generation. */
+export function planFingerprintV1(plan:Readonly<{keys:Readonly<Record<string,string>>;scoped:Readonly<{tasks:readonly Readonly<{project:string;target:string}>[]}>;generationKey:string}>):string{
+ const rows=plan.scoped.tasks.map(task=>`${task.project}:${task.target}`).filter(id=>plan.keys[id]!==undefined).sort().map(id=>`${id}=${plan.keys[id]}`);
+ return createHash("sha256").update(rows.length>0?rows.join("\n"):"generation:"+plan.generationKey).digest("hex");
+}
+
+/** 🧬️ The content identity of the working directory of a command the graph service does not plan (a script-started `repo cargo` or `repo capacity run`): SHA-256 over the sorted path, size and modification time of every file below `cwd` except build output, caches and dependency folders (`fingerprintSkips`, `fingerprintSkipPrefixes`). Anything that cannot be proven the same, a directory with more than `fingerprintEntries` entries or one that cannot be read, gets a unique fingerprint, so such a command is never merged with another one. */
+export function commandFingerprintV1(cwd:string,policy:Pick<SchedulerPolicyV1,"fingerprintEntries"|"fingerprintSkips"|"fingerprintSkipPrefixes">=SCHEDULER_POLICY_V1):string{
+ const rows:string[]=[],pending=[cwd];
+ try{
+  while(pending.length>0){
+   const directory=pending.pop()!;
+   for(const entry of readdirSync(directory,{withFileTypes:true})){
+    if(policy.fingerprintSkips.includes(entry.name)||policy.fingerprintSkipPrefixes.some(prefix=>entry.name.startsWith(prefix)))continue;
+    const path=join(directory,entry.name);
+    if(entry.isDirectory()){pending.push(path);continue;}
+    const status=lstatSync(path);rows.push(`${path.slice(cwd.length)}\0${status.size}\0${Math.floor(status.mtimeMs)}`);
+    if(rows.length>policy.fingerprintEntries)return"unbounded:"+randomUUID();
+   }
+  }
+ }catch{return"unreadable:"+randomUUID();}
+ return createHash("sha256").update(cwd+"\n"+rows.sort().join("\n")).digest("hex");
+}
+
+const CARGO_ENVIRONMENT_V1=/^(?:RUSTFLAGS|RUSTDOCFLAGS|CARGO_ENCODED_RUSTFLAGS|CARGO_BUILD_.*|CARGO_PROFILE_.*|CARGO_TARGET_.*|CARGO_TARGET_DIR|RUSTC_WRAPPER|RUSTUP_TOOLCHAIN)$/u;
+const CARGO_ROOT_FILES_V1=["Cargo.toml","Cargo.lock","rust-toolchain","rust-toolchain.toml",".cargo/config.toml",".cargo/config"];
+
+/** 🦀️ The package selection of a cargo command line (the arguments after `--`): the names after `-p`, `--package` (also `--package=x`, `-px`), `workspace` for `--workspace` and `--all`, the names after `--exclude`; nothing named selects the package of the working directory. */
+export function cargoSelectionV1(cargoArguments:readonly string[]):Readonly<{packages:readonly string[];workspace:boolean;excluded:readonly string[]}>{
+ const packages:string[]=[],excluded:string[]=[];let workspace=false;
+ for(let at=0;at<cargoArguments.length;at++){
+  const token=cargoArguments[at]!,next=cargoArguments[at+1];
+  if(token==="--workspace"||token==="--all"){workspace=true;continue;}
+  const named=token.startsWith("--package=")?token.slice(10):token.startsWith("--exclude=")?token.slice(10):token.startsWith("-p")&&token.length>2&&!token.startsWith("--")?token.slice(2):undefined;
+  if(named!==undefined){(token.startsWith("--exclude=")?excluded:packages).push(named);continue;}
+  if((token==="-p"||token==="--package")&&next!==undefined){packages.push(next);at++;}
+  else if(token==="--exclude"&&next!==undefined){excluded.push(next);at++;}
+ }
+ return{packages,workspace,excluded};
+}
+
+/** 🧬️ The content identity of what a `repo cargo` command compiles, from its real inputs and not from a directory scan: the selected packages (the workspace, `-p` names, or the package of the working directory), the whole command line after `--` (profile, features, target, test selection), the cargo environment that changes the output (`RUSTFLAGS`, \`CARGO_BUILD_*\`, \`CARGO_PROFILE_*\`, ...), the workspace root files (manifest, lock file, toolchain, cargo config) and the Cargo workspace manifest and lock file of those members, and the SHA-256 of every file of every workspace member the selection depends on (the forward closure of the dependency graph of the checkout, `rustCrateFilesV1`, with the source roots mounted for a member from outside its directory). A selection that cannot be resolved, a command without a `--` part or a graph that cannot be read gets a unique fingerprint, so such a command is never merged. */
+export function cargoFingerprintV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,ports:Readonly<{graph?:RustGraphV1;files?:typeof rustCrateFilesV1}>={}):string{
+ const unique=():string=>"unresolved:"+randomUUID(),boundary=args.indexOf("--");
+ if(boundary<0)return unique();
+ try{
+  const cargoArguments=args.slice(boundary+1),selection=cargoSelectionV1(cargoArguments),graph=ports.graph??rustGraphV1(root),files=ports.files??rustCrateFilesV1;
+  const everyone=[...graph.directories.keys()].sort(),seeds=selection.workspace?everyone:[...selection.packages];
+  if(!selection.workspace&&seeds.length===0){
+   const owner=rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph);
+   if(owner===undefined)return unique();
+   seeds.push(owner.crate);
+  }
+  if(seeds.some(name=>!graph.directories.has(name)))return unique();
+  const reach=new Set<string>(seeds.filter(name=>!selection.excluded.includes(name))),pending=[...reach];
+  while(pending.length>0)for(const dependency of graph.dependencies.get(pending.pop()!)??[])if(!reach.has(dependency)){reach.add(dependency);pending.push(dependency);}
+  const digest=(path:string):string=>{try{return createHash("sha256").update(readFileSync(join(root,path))).digest("hex");}catch{return"absent";}};
+  const crates=[...reach].sort().map(name=>{
+   const own=graph.directories.get(name)!,hash=createHash("sha256");
+   for(const directory of[own,...[...graph.owners].filter(([path,owner])=>owner===name&&path!==own).map(([path])=>path).sort()])
+    for(const file of files(root,directory,graph))hash.update((directory===own?"":directory+"/")+file.name+"\0").update(file.bytes===null?"absent":createHash("sha256").update(file.bytes).digest("hex")).update("\n");
+   return[name,hash.digest("hex")] as const;
+  });
+  const workspaces=[...new Set([...reach].map(name=>graph.workspaces.get(name)).filter((path):path is string=>path!==undefined))].sort().map(path=>[path,digest(path),digest(join(dirname(path),"Cargo.lock"))] as const);
+  const rootFiles=CARGO_ROOT_FILES_V1.filter(name=>existsSync(join(root,name))).map(name=>[name,createHash("sha256").update(readFileSync(join(root,name))).digest("hex")] as const);
+  const stamp=Object.entries(environment).filter(([name,value])=>value!==undefined&&CARGO_ENVIRONMENT_V1.test(name)).sort(([left],[right])=>left<right?-1:1);
+  return createHash("sha256").update(JSON.stringify({selection:{workspace:selection.workspace,packages:[...selection.packages].sort(),excluded:[...selection.excluded].sort()},command:cargoArguments,environment:stamp,rootFiles,workspaces,crates})).digest("hex");
+ }catch{return unique();}
+}
+
+/** 🔑️ The single-flight key of a job: the command line without presentation flags (language, agent, JSON, progress) plus the input fingerprint of the planned work, so whatever agent or launcher asks for the same build of the same inputs joins the one run. */
+export function scheduledKeyV1(args:readonly string[],fingerprint:string):string{
+ const normalized=queueRequestArgumentsV1(args),boundary=normalized.indexOf("--"),label=(boundary<0?normalized:normalized.slice(0,boundary)).slice(0,2).join(" ").slice(0,200);
+ return label+"#"+createHash("sha256").update(JSON.stringify(normalized)).digest("hex").slice(0,12)+"@"+fingerprint.slice(0,16);
+}
+
+/** 🎟️ The explicit reservation of a plain capacity run, excluding unit-sized runs whose host grant may be larger. */
+export function explicitCapacityMemoryV1(args:readonly string[]):number|undefined{
+ if(args[0]!=="capacity"||args[1]!=="run")return undefined;
+ const boundary=args.indexOf("--"),head=args.slice(2,boundary<0?undefined:boundary);
+ if(head.some(arg=>arg==="--unit"||arg.startsWith("--unit=")))return undefined;
+ for(let i=0;i<head.length;i++){
+  const arg=head[i]!,value=arg==="--memory"?head[i+1]:arg.startsWith("--memory=")?arg.slice(9):undefined;
+  if(value!==undefined){const memory=Number(value);return Number.isSafeInteger(memory)&&memory>0?memory:undefined;}
+ }
+ return undefined;
+}
+
+/** 📏️ Uses an explicit capacity reservation as its scheduler forecast; other invocations retain their learned forecast. */
+export async function scheduledInvocationEstimateV1<T extends Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>>(args:readonly string[],fallback:()=>Promise<T>):Promise<T|Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>>{
+ const memory=explicitCapacityMemoryV1(args);
+ return memory===undefined?fallback():{class:"capacity:explicit",floorMegabytes:memory,limitMegabytes:memory};
 }
 
 /** 🗓️ Runs one heavy invocation through the host-wide scheduler: dedupe by key, fair order by agent, admission by the learned estimate, cancellation by signal; nested calls of a running job run inside it. */
-export async function runScheduledInvocationV1(options:Readonly<{args:readonly string[];generationKey:string;workspace:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;write:(line:string)=>void;work:(context:ScheduledContextV1)=>Promise<void>;store?:SchedulerStoreV1;depth?:number}>):Promise<{exit:string;shared:boolean}>{
+export async function runScheduledInvocationV1(options:Readonly<{args:readonly string[];fingerprint:string;workspace:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;write:(line:string)=>void;work:(context:ScheduledContextV1)=>Promise<void>;store?:SchedulerStoreV1;depth?:number}>):Promise<{exit:string;shared:boolean}>{
  const{args,environment,write}=options;
  if(environment[SCHEDULED_JOB_V1]!==undefined){await options.work({jobId:environment[SCHEDULED_JOB_V1]!,signal:options.signal??new AbortController().signal,progress:()=>undefined});return{exit:"ok",shared:false};}
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language,session=currentAgentSessionV1({environment}),store=options.store??openHostSchedulerStoreV1(environment);
- const className=args[0]==="inputs"?"phase:plan":"phase:compile",estimate=await scheduledEstimateV1(className,512,environment);
- const request:JobRequestV1={id:randomUUID(),agent:session.agent.id,workspace:options.workspace,class:"compile",priority:"agent",depth:options.depth??0,key:scheduledKeyV1(args,options.generationKey),weight:Math.max(1,Math.round(session.budget.weight)),estimate};
+ const className=args[0]==="inputs"?"phase:plan":"phase:compile",estimate=await scheduledInvocationEstimateV1(args,()=>scheduledEstimateV1(className,512,environment));
+ const request:JobRequestV1={id:randomUUID(),agent:session.agent.id,workspace:options.workspace,class:"compile",priority:"agent",depth:options.depth??0,key:scheduledKeyV1(args,options.fingerprint),weight:Math.max(1,Math.round(session.budget.weight)),estimate};
+ let joined=false;
  const outcome=await runScheduledV1(store,request,async(context):Promise<ScheduledResultV1>=>{
   const previous=environment[SCHEDULED_JOB_V1];environment[SCHEDULED_JOB_V1]=context.jobId;
   try{await options.work(context);return{exit:"ok"};}
   catch(error){if(context.signal.aborted)return{exit:"cancelled"};throw error;}
   finally{if(previous===undefined)delete environment[SCHEDULED_JOB_V1];else environment[SCHEDULED_JOB_V1]=previous;}
- },{...options.signal?{signal:options.signal}:{},onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position}))});
+ },{...options.signal?{signal:options.signal}:{},onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position})),onWatching:progress=>{if(!joined){joined=true;write(schedulerTextV1(language,"joined"));}if(progress!==undefined)write(schedulerTextV1(language,"watchProgress",progress));},onResubmitted:attempt=>write(schedulerTextV1(language,"resubmitted",{attempt,max:store.policy.maxResubmits}))});
  return{exit:outcome.exit,shared:outcome.shared};
+}
+
+/** 🔁️ Whether a failed run is tried again: only while attempts are left and only when the inputs of the work changed since the failed run began (the failure may come from another agent's edit that was in flight); an unchanged fingerprint is a real failure and ends the run at once. */
+export function breakRetryV1(policy:Pick<SchedulerPolicyV1,"breakRetries">,state:Readonly<{attempt:number;failed:string;current:string}>):"retry"|"fail"{
+ return state.attempt<policy.breakRetries&&state.failed!==state.current?"retry":"fail";
+}
+
+/** 🔁️ Runs a plan through the scheduler and, when the run fails (the error of the work is rethrown as it is) because inputs changed meanwhile, waits `policy.breakDelayMs` (cancellable) and runs the freshly planned work again, at most `policy.breakRetries` times, instead of failing through another agent's in-flight break; a cancelled run or a failure with unchanged inputs ends at once. */
+export async function runThroughBreaksV1<Plan>(options:Readonly<{policy:Pick<SchedulerPolicyV1,"breakRetries"|"breakDelayMs">;first:Plan;fingerprintOf:(plan:Plan)=>string;replan:()=>Promise<Plan>;run:(plan:Plan)=>Promise<Readonly<{exit:string;shared:boolean}>>;language:SchedulerLanguageV1;write:(line:string)=>void;signal?:AbortSignal;sleep?:(milliseconds:number)=>Promise<void>}>):Promise<Readonly<{exit:string;shared:boolean;plan:Plan;attempts:number}>>{
+ const sleep=options.sleep??((milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds)));
+ let plan=options.first,attempt=0;const cancelled=():boolean=>options.signal?.aborted===true;
+ for(;;){
+  let failure:{error:unknown}|undefined;
+  const outcome=await options.run(plan).catch((error:unknown)=>{failure={error};return{exit:"failed",shared:false};});
+  const settle=():Readonly<{exit:string;shared:boolean;plan:Plan;attempts:number}>=>{if(failure!==undefined)throw failure.error;return{...outcome,plan,attempts:attempt};};
+  if(outcome.exit==="ok"||outcome.exit==="cancelled"||cancelled())return settle();
+  const next=await options.replan().catch(()=>undefined);
+  if(next===undefined||breakRetryV1(options.policy,{attempt,failed:options.fingerprintOf(plan),current:options.fingerprintOf(next)})==="fail")return settle();
+  attempt++;options.write(schedulerTextV1(options.language,"breakRetry",{seconds:Math.round(options.policy.breakDelayMs/1000),attempt,max:options.policy.breakRetries}));
+  await sleep(options.policy.breakDelayMs);
+  if(cancelled())return settle();
+  plan=next;
+ }
+}
+
+/** 🚪️ The exit code of a command that ran as the shared job of a single flight. */
+export class SharedCommandExitV1 extends Error{
+ readonly code:number;
+ constructor(code:number){super("exit "+code);this.code=code;}
+}
+
+/** 🛫️ Runs a script-started command (`repo capacity run`, `repo cargo`) through the same single-flight key as a planned invocation: the arguments without presentation flags plus the fingerprint of the working directory. The first requester runs `run`; an identical request of another agent joins it, sees its progress and takes its result (exit code 1 when the shared run failed); a request made inside a scheduled job runs directly. Resolves with the exit code of `run`. */
+export async function runSingleFlightCommandV1(options:Readonly<{args:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;write:(line:string)=>void;run:(context:ScheduledContextV1)=>Promise<number>;signal?:AbortSignal;store?:SchedulerStoreV1}>):Promise<number>{
+ let code=0;
+ try{
+  const outcome=await runScheduledInvocationV1({args:options.args,fingerprint:commandFingerprintV1(options.cwd),workspace:options.cwd,environment:options.environment,write:options.write,work:async context=>{code=await options.run(context);if(code!==0)throw new SharedCommandExitV1(code);},...options.signal?{signal:options.signal}:{},...options.store?{store:options.store}:{}});
+  if(outcome.shared&&outcome.exit==="failed")options.write(schedulerTextV1(resolveLanguageV1(["en","de"] as const,options.args,options.environment).language,"sharedFailed"));
+  return outcome.exit==="ok"?0:outcome.exit==="cancelled"?130:1;
+ }catch(error){
+  if(error instanceof SharedCommandExitV1)return error.code;
+  throw error;
+ }
 }

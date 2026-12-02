@@ -47,7 +47,7 @@ fn close_once(owner:&mut Owner,g:RetainedCloneGrant)->RetainedCloneStep{
 }
 fn apply_retained_post(original:&BitmapSnapshot,diff:BitmapDiff)->BitmapSnapshot{
  let base=source(original.clone());let mut post=PostFixture::new(original.clone());let ds=source(diff);let g=grant();
- let mut owner=protocol::begin_retained_diff::<BitmapSnapshot,BitmapDiff>(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096}).unwrap().0;
+ let mut owner=protocol::begin_retained_diff::<BitmapSnapshot,BitmapDiff>(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096}, &mut None).unwrap().unwrap().0;
  let mut callback=|_|true;let mut receiving=semio_framework_value::NativeDecodeControl::new(16<<20,&mut callback);let mut ready=false;
  for _ in 0..100000{
   let q=owner.preflight_demand(ds.borrow(),base.borrow(),post.borrow(),BODY,UNITS).unwrap();assert!(protocol::retained_mutation_demand_fits(q,g));

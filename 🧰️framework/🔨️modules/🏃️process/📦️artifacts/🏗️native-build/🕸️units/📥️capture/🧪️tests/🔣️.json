@@ -111,5 +111,15 @@
         "selected"
       ]
     }
-  ]
+  ],
+  "ownedLockStale": {
+    "source": "/w/Cargo.lock",
+    "stale": "cannot update the lock file /w/.cache/lk-x/Cargo.lock because --locked was passed to prevent this",
+    "unrelated": "error: no matching package named `x` found",
+    "expected": {
+      "reason": "input",
+      "path": "/w/Cargo.lock",
+      "retried": true
+    }
+  }
 }

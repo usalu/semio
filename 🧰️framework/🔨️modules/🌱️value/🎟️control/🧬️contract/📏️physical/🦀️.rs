@@ -91,10 +91,10 @@ pub const RETAINED_CLONE_PROGRESS_SCHEMA:&str=include_str!("../../../🧬️reta
 pub fn admit_retained_clone_progress(grant: RetainedCloneGrant, progress: RetainedCloneProgress, _scope: &str) -> Result<RetainedCloneProgress, ValueError> {
     if progress.fits(grant) { Ok(progress) } else { Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "original retained turn exceeded its item, copy, capacity, or release grant").with_retained_progress(progress)) }
 }
-pub fn admit_retained_clone_close(grant: RetainedCloneGrant, step: RetainedCloneStep, terminal: bool, scope: &str) -> Result<RetainedCloneStep, ValueError> {
+pub fn admit_retained_clone_close(grant: RetainedCloneGrant, step: RetainedCloneStep, terminal: bool, scope: &'static str) -> Result<RetainedCloneStep, ValueError> {
     admit_retained_clone_progress(grant, step.progress(), scope)?;
     if matches!(step, RetainedCloneStep::Complete(_)) && !terminal {
-        return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "original retained turn completed with retained owners").with_retained_progress(step.progress()));
+        return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "original retained turn completed with retained owners").with_scope(scope).with_retained_progress(step.progress()));
     }
     Ok(step)
 }
@@ -114,24 +114,28 @@ impl ValueRefusalKind {
 }
 /// 🚨️ An owned typed refusal with its complete dotted display path.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ValueError { pub kind: ValueRefusalKind, pub message: std::borrow::Cow<'static, str>, retained_progress: RetainedCloneProgress }
+pub struct ValueError { pub kind: ValueRefusalKind, pub message: std::borrow::Cow<'static, str>, scope: Option<&'static str>, retained_progress: RetainedCloneProgress }
 impl ValueError {
     /// 🧭️ Constructs one refusal with an explicit authority at its actual failure site.
-    pub fn new(kind: ValueRefusalKind, message: impl Into<String>) -> Self { Self { kind, message: std::borrow::Cow::Owned(message.into()), retained_progress: Default::default() } }
+    pub fn new(kind: ValueRefusalKind, message: impl Into<String>) -> Self { Self { kind, message: std::borrow::Cow::Owned(message.into()), scope: None, retained_progress: Default::default() } }
     /// 🧱️ Returns immutable refusal prose without spending denied allocation credit.
-    pub const fn literal(kind: ValueRefusalKind, message: &'static str) -> Self { Self { kind, message: std::borrow::Cow::Borrowed(message), retained_progress: RetainedCloneProgress { copied_items: 0, copied_bytes: 0, retained_capacity_bytes: 0, released_bytes: 0 } } }
+    pub const fn literal(kind: ValueRefusalKind, message: &'static str) -> Self { Self { kind, message: std::borrow::Cow::Borrowed(message), scope: None, retained_progress: RetainedCloneProgress { copied_items: 0, copied_bytes: 0, retained_capacity_bytes: 0, released_bytes: 0 } } }
     /// 🧷️ Refuses a state machine whose own phase promised a payload that is absent, without spending credit.
     pub const fn invariant(message: &'static str) -> Self { Self::literal(ValueRefusalKind::InvariantViolated, message) }
+    /// 🧭️ Borrows the static owning close scope without allocating.
+    pub const fn scope(&self) -> Option<&'static str> { self.scope }
+    /// 📍️ Attaches a static owning close scope without allocating.
+    pub const fn with_scope(mut self, scope: &'static str) -> Self { self.scope = Some(scope); self }
     /// 🧾️ Borrows actual retained effects carried by the original failed turn.
     pub fn retained_progress(&self) -> RetainedCloneProgress { self.retained_progress }
     /// 📥️ Attaches the original producer receipt before its failure leaves custody.
     pub fn with_retained_progress(mut self, progress: RetainedCloneProgress) -> Self { self.retained_progress = progress; self }
     /// 🪆️ Adds a parent field or ordinal while retaining the original refusal authority.
-    pub fn under(self, segment: impl std::fmt::Display) -> Self { Self::new(self.kind, format!("{segment}.{}", self.message)).with_retained_progress(self.retained_progress) }
+    pub fn under(self, segment: impl std::fmt::Display) -> Self { let scope=self.scope;let mut error=Self::new(self.kind, format!("{segment}.{}", self.message)).with_retained_progress(self.retained_progress);error.scope=scope;error }
     /// 🗣️ Moves the prose at a declared terminal text-only boundary.
-    pub fn into_message(self) -> String { self.message.into_owned() }
+    pub fn into_message(self) -> String { match self.scope { Some(scope)=>format!("{} [{scope}]",self.message),None=>self.message.into_owned() } }
 }
-impl std::fmt::Display for ValueError { fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { formatter.write_str(&self.message) } }
+impl std::fmt::Display for ValueError { fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { formatter.write_str(&self.message)?;if let Some(scope)=self.scope{write!(formatter," [{scope}]")?;}Ok(()) } }
 impl std::error::Error for ValueError {}
 
 
@@ -170,3 +174,7 @@ pub mod allocation;
 pub use allocation::{NATIVE_ALLOCATION_SCHEMA,NativeAllocationAuthority,NativeAllocationAuthorityLoan,NativeAllocationAuthorityPort,NativeAllocationReply,NativeAllocationReplyComplete,NativeAllocationInvocation,NativeAllocationInvocationResult,NativeAllocationLoan,NativeSendAllocationLoan,NativeAllocationSendCallback,NativeAllocationTransaction,NativeAllocationTransactionPhase,NativeAllocationBudget,NativeAllocationEvent,NativeAllocationIdentity,NativeAllocationRefusal,NativeAllocationRefusalHandle,NativeAllocationRefusalVault,NativeAllocationFailure,NativeAllocationProgress,NativeAllocationRequest};
 #[path="../../../⚠️refusal/🔤️utf8/🦀️.rs"]
 mod utf8;
+
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod scoped_close_tests;

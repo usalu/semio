@@ -9,7 +9,7 @@ import { type WorldAxonometricVariant, type WorldObliqueVariant, type WorldProje
 import { type OrbitCameraProjection } from "../🧷️r3f-foundation/🟦️.ts";
 import { type OrbitCameraViewId } from "../📷️camera-view/🟦️.tsx";
 import { resolveProjectionGizmoHitFromDirection, resolveProjectionGizmoSpec, worldProjectionSpecToOrbitView } from "./🧭️projection-gizmo-specs/🟦️.ts";
-import { createWorldProjectionTemplates, type WorldProjectionTemplateDescriptor } from "./🏷️projection-templates/🟦️.ts";
+import { createWorldProjectionTemplates, worldProjectionLabel, type WorldProjectionTemplateDescriptor } from "./🏷️projection-templates/🟦️.ts";
 
 // #region 📷️OrbitCameraView
 /** 🧭️ Maps a CAD viewport gizmo axis click to a named orbit view (Z-up). */
@@ -34,9 +34,9 @@ export function worldProjectionModeOptions(spec: WorldProjectionSpec): readonly 
   switch (mode.kind) {
     case "axonometric": {
       const variants: readonly { readonly variant: WorldAxonometricVariant; readonly label: string; readonly angleA: number; readonly angleB: number }[] = [
-        { variant: "isometric", label: "Iso", angleA: 30, angleB: 30 },
-        { variant: "dimetric", label: "Di", angleA: 15, angleB: 15 },
-        { variant: "trimetric", label: "Tri", angleA: 12, angleB: 42 },
+        { variant: "isometric", label: worldProjectionLabel("axonometricIsometric"), angleA: 30, angleB: 30 },
+        { variant: "dimetric", label: worldProjectionLabel("axonometricDimetric"), angleA: 15, angleB: 15 },
+        { variant: "trimetric", label: worldProjectionLabel("axonometricTrimetric"), angleA: 12, angleB: 42 },
       ];
       return variants.map((row) => ({
         id: `axonometric-${row.variant}`,
@@ -47,9 +47,9 @@ export function worldProjectionModeOptions(spec: WorldProjectionSpec): readonly 
     }
     case "oblique": {
       const variants: readonly { readonly variant: WorldObliqueVariant; readonly label: string; readonly depthScale: number }[] = [
-        { variant: "cabinet", label: "Cab", depthScale: 0.5 },
-        { variant: "cavalier", label: "Cav", depthScale: 1 },
-        { variant: "military", label: "Mil", depthScale: 1 },
+        { variant: "cabinet", label: worldProjectionLabel("obliqueCabinet"), depthScale: 0.5 },
+        { variant: "cavalier", label: worldProjectionLabel("obliqueCavalier"), depthScale: 1 },
+        { variant: "military", label: worldProjectionLabel("obliqueMilitary"), depthScale: 1 },
       ];
       return variants.map((row) => ({
         id: `oblique-${row.variant}`,
@@ -61,7 +61,7 @@ export function worldProjectionModeOptions(spec: WorldProjectionSpec): readonly 
     case "curvilinear":
       return (["fisheye", "panini"] as const).map((mapping) => ({
         id: `curvilinear-${mapping}`,
-        label: mapping === "fisheye" ? "Fish" : "Pan",
+        label: worldProjectionLabel(mapping === "fisheye" ? "curvilinearFisheye" : "curvilinearPanini"),
         spec: { mode: { kind: "curvilinear", fov: mode.fov, strength: mode.strength, mapping }, orientation: spec.orientation },
         active: mode.mapping === mapping,
       }));

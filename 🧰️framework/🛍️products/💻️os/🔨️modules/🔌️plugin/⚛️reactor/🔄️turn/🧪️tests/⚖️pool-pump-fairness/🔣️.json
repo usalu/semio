@@ -1,0 +1,5 @@
+[
+  {"id": "a-settled-executor-pumps-every-turn", "deadline": [false, false, false, false], "pumps": [true, true, true, true]},
+  {"id": "a-saturated-executor-yields-the-pool-every-second-turn", "deadline": [true, true, true, true, true, true], "pumps": [false, true, false, true, false, true]},
+  {"id": "a-settled-turn-resets-the-skip-run", "deadline": [true, false, true, true], "pumps": [false, true, false, true]}
+]

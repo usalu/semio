@@ -1,0 +1,37 @@
+[
+  {
+    "mode": "cargo",
+    "budgetMs": 900000,
+    "stretch": 4,
+    "ceilingMs": 7200000,
+    "fundedMs": 3600000
+  },
+  {
+    "mode": "cargo",
+    "budgetMs": 1800000,
+    "stretch": 8,
+    "ceilingMs": 7200000,
+    "fundedMs": 7200000
+  },
+  {
+    "mode": "cargo",
+    "budgetMs": 900000,
+    "stretch": 1,
+    "ceilingMs": 7200000,
+    "fundedMs": 900000
+  },
+  {
+    "mode": "go",
+    "budgetMs": 900000,
+    "stretch": 4,
+    "ceilingMs": 1800000,
+    "fundedMs": 1800000
+  },
+  {
+    "mode": "suite",
+    "budgetMs": 900000,
+    "stretch": 4,
+    "ceilingMs": 1800000,
+    "fundedMs": 1800000
+  }
+]

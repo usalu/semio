@@ -1,0 +1,20 @@
+{
+  "unrelated_edit": {
+    "E1": 11,
+    "B1": 3,
+    "B2": 4,
+    "C1": 4,
+    "D1": "#DIV/0!",
+    "F1": "#NAME?",
+    "F2": 5
+  },
+  "dependency_edit": {
+    "A2": 5,
+    "B1": null,
+    "B2": null,
+    "C1": 6,
+    "D1": "#DIV/0!",
+    "F1": "#NAME?",
+    "F2": 5
+  }
+}

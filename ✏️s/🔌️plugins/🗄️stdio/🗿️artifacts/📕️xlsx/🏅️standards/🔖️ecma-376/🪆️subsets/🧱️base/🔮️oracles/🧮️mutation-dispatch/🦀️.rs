@@ -16,6 +16,47 @@ pub fn oracle_apply_mutation(input: &[u8], spec: &Json) -> Result<Vec<u8>, Strin
     let params = mutation_params(spec);
     match spec.str("kind").as_str() {
         "" => Err("mutation spec carries no `kind`".to_string()),
+        "create-array-formula" => array_creation::create(input, &params),
+        "replace-array-cells" => {
+            let worksheet = params.get("worksheet").ok_or("array replacement needs a worksheet")?;
+            let integer = |key| -> Result<u32, String> { match number(&params, key) { Some(value) if value >= 0.0 && value.fract() == 0.0 && value <= u32::MAX as f64 => Ok(value as u32), _ => Err(format!("invalid {key}")) } };
+            let (first_row, first_col, last_row, last_col) = (integer("firstRow")?, integer("firstCol")?, integer("lastRow")?, integer("lastCol")?);
+            if first_row == 0 || last_row > 1_048_576 || last_col > 16_383 || last_row < first_row || last_col < first_col || params.get("restore").is_some_and(|value| !matches!(value, Json::Null)) { return Err("invalid array replacement rectangle".into()); }
+            let part = worksheet.str("partPath");
+            let bounds = (first_row - 1, first_col, last_row - 1, last_col);
+            if !cell_address::array_groups(input, &part)?.contains(&bounds) { return Err("replacement does not cover an array group".into()); }
+            let vacancy = Json::Object(vec![("worksheet".into(), worksheet.clone()), ("row".into(), Json::Number(first_row as f64)), ("column".into(), Json::Number(first_col as f64))]);
+            let (sheet, _, _) = cell_address::addressed_vacancy(input, &vacancy)?;
+            let cells = params.array("cells");
+            let mut selected = std::collections::BTreeSet::new();
+            let mut grid = read_workbook_grid(input)?;
+            for cell in &cells {
+                let row = number(cell, "row").ok_or("array cell needs a row")?;
+                let col = number(cell, "column").ok_or("array cell needs a column")?;
+                if row.fract() != 0.0 || col.fract() != 0.0 || row < first_row as f64 || row > last_row as f64 || col < first_col as f64 || col > last_col as f64 || !selected.insert((row as u32, col as u32)) { return Err("duplicate or out-of-range array cell".into()); }
+                let value = cell.get("value").ok_or("array cell needs a value")?;
+                put_cell(&mut grid, &sheet, row as u32 - 1, col as u32, if value.str("kind") == "empty" { None } else { Some(cell_value(value)?) })?;
+            }
+            if selected.len() as u64 != u64::from(last_row - first_row + 1) * u64::from(last_col - first_col + 1) { return Err("array replacement is incomplete".into()); }
+            write_workbook_grid(&grid)
+        }
+        "update-array-formula" => {
+            if params.get("restore").is_some_and(|value| !matches!(value, Json::Null)) || params.get("formula").is_some_and(|value| !matches!(value, Json::Null)) { return Err("the grid oracle supports cache invalidation only".into()); }
+            let address = params.get("address").ok_or("array update needs an anchor")?;
+            let (sheet, row, col) = cell_address::addressed_cell(input, address)?;
+            let (first_row, first_col, last_row, last_col) = cell_address::array_groups(input, &address.str("partPath"))?.into_iter().find(|(r, c, _, _)| (*r, *c) == (row, col)).ok_or("array anchor not found")?;
+            let mut grid = read_workbook_grid(input)?;
+            let (_, cells) = grid.iter_mut().find(|(name, _)| name == &sheet).ok_or("array sheet not found")?;
+            cells.retain(|(r, c, _)| !((first_row..=last_row).contains(r) && (first_col..=last_col).contains(c)));
+            if let Some(Json::Array(cache)) = params.get("cache") {
+                let width = last_col - first_col + 1;
+                if cache.len() as u64 != u64::from(last_row - first_row + 1) * u64::from(width) { return Err("array cache is incomplete".into()); }
+                for (index, value) in cache.iter().enumerate() {
+                    cells.push((first_row + index as u32 / width, first_col + index as u32 % width, cell_value(value)?));
+                }
+            } else if params.get("cache").is_some_and(|value| !matches!(value, Json::Null)) { return Err("invalid array cache".into()); }
+            write_workbook_grid(&grid)
+        }
         "insert-sheet" => {
             let mut sheets = read_workbook_grid(input)?;
             sheets.push(sheet_of(params.get("sheet").ok_or("insert-sheet: missing `sheet`")?)?);
@@ -36,6 +77,18 @@ pub fn oracle_apply_mutation(input: &[u8], spec: &Json) -> Result<Vec<u8>, Strin
             let name = string(&params, "name");
             let sheet = sheets.iter_mut().find(|(sheet_name, _)| sheet_name == &name).ok_or_else(|| format!("rename-sheet: no sheet named {name:?}"))?;
             sheet.0 = string(&params, "newName");
+            write_workbook_grid(&sheets)
+        }
+        "move-sheet" => {
+            let mut sheets = read_workbook_grid(input)?;
+            let name = string(&params, "name");
+            let index = number(&params, "index").ok_or("move-sheet: missing `index`")?.max(0.0) as usize;
+            if index >= sheets.len() {
+                return Err(format!("move-sheet: position {index} is outside the {} sheets", sheets.len()));
+            }
+            let from = sheets.iter().position(|(sheet_name, _)| sheet_name == &name).ok_or_else(|| format!("move-sheet: no sheet named {name:?}"))?;
+            let sheet = sheets.remove(from);
+            sheets.insert(index, sheet);
             write_workbook_grid(&sheets)
         }
         "set-cell" => {
@@ -91,6 +144,7 @@ pub fn oracle_apply_mutation(input: &[u8], spec: &Json) -> Result<Vec<u8>, Strin
             shared_strings::write_pool(input, &pool)
         }
         kind @ ("set-relationship" | "remove-relationship" | "set-content-type" | "remove-content-type") => plumbing::apply(input, kind, &params),
+        "set-calculation-properties" => calculation::apply(input, &params),
         kind => Err(format!("mutation kind {kind:?} has no oracle implementation ({} input byte(s))", input.len())),
     }
 }
@@ -142,6 +196,30 @@ pub fn oracle_apply_inverse(original: &[u8], mutated: &[u8], forward: &Json) -> 
         write_workbook_grid(&sheets)
     };
     match kind.as_str() {
+        "create-array-formula" => array_creation::undo(original, mutated, &params),
+        "replace-array-cells" | "update-array-formula" => {
+            let (sheet, bounds) = if kind == "update-array-formula" {
+                let address = params.get("address").ok_or("array update needs an anchor")?;
+                let (sheet, row, col) = cell_address::addressed_cell(original, address)?;
+                let bounds = cell_address::array_groups(original, &address.str("partPath"))?.into_iter().find(|(r, c, _, _)| (*r, *c) == (row, col)).ok_or("array anchor not found")?;
+                (sheet, bounds)
+            } else {
+                let worksheet = params.get("worksheet").ok_or("array replacement needs a worksheet")?;
+                let row = number(&params, "firstRow").ok_or("array replacement needs firstRow")?;
+                let col = number(&params, "firstCol").ok_or("array replacement needs firstCol")?;
+                let vacancy = Json::Object(vec![("worksheet".into(), worksheet.clone()), ("row".into(), Json::Number(row)), ("column".into(), Json::Number(col))]);
+                let (sheet, r, c) = cell_address::addressed_vacancy(original, &vacancy)?;
+                let bounds = cell_address::array_groups(original, &worksheet.str("partPath"))?.into_iter().find(|(first_row, first_col, _, _)| (*first_row, *first_col) == (r, c)).ok_or("array group not found")?;
+                (sheet, bounds)
+            };
+            let inside = |r: &u32, c: &u32| (bounds.0..=bounds.2).contains(r) && (bounds.1..=bounds.3).contains(c);
+            let before = read_workbook_grid(original)?.into_iter().find(|(name, _)| name == &sheet).ok_or("original array sheet missing")?.1;
+            let mut sheets = read_workbook_grid(mutated)?;
+            let (_, cells) = sheets.iter_mut().find(|(name, _)| name == &sheet).ok_or("result array sheet missing")?;
+            cells.retain(|(row, col, _)| !inside(row, col));
+            cells.extend(before.into_iter().filter(|(row, col, _)| inside(row, col)));
+            write_workbook_grid(&sheets)
+        }
         "insert-sheet" => {
             let name = params.get("sheet").map(|sheet| string(sheet, "name")).unwrap_or_default();
             let mut sheets = read_workbook_grid(mutated)?;
@@ -163,6 +241,16 @@ pub fn oracle_apply_inverse(original: &[u8], mutated: &[u8], forward: &Json) -> 
             sheet.0 = string(&params, "name");
             write_workbook_grid(&sheets)
         }
+        "move-sheet" => {
+            let name = string(&params, "name");
+            let originals = read_workbook_grid(original)?;
+            let index = originals.iter().position(|(sheet_name, _)| sheet_name == &name).ok_or_else(|| format!("move-sheet inverse: no sheet named {name:?} in the original"))?;
+            let mut sheets = read_workbook_grid(mutated)?;
+            let from = sheets.iter().position(|(sheet_name, _)| sheet_name == &name).ok_or_else(|| format!("move-sheet inverse: no sheet named {name:?} in the result"))?;
+            let sheet = sheets.remove(from);
+            sheets.insert(index.min(sheets.len()), sheet);
+            write_workbook_grid(&sheets)
+        }
         "set-cell" | "remove-cell" => cell_undo("address"),
         "insert-cell" => {
             let (sheet_name, row, col) = cell_address::addressed_vacancy(original, params.get("address").ok_or("insert-cell: missing `address`")?)?;
@@ -171,6 +259,7 @@ pub fn oracle_apply_inverse(original: &[u8], mutated: &[u8], forward: &Json) -> 
         }
         "insert-shared-string" | "remove-shared-string" | "set-shared-string" => oracle_apply_mutation(mutated, &shared_string_inverse_spec(original, forward)?),
         "set-relationship" | "remove-relationship" | "set-content-type" | "remove-content-type" => plumbing::undo(original, mutated, &kind, &params),
+        "set-calculation-properties" => calculation::undo(original, mutated, &params),
         other => Err(format!("no inverse rule for kind {other:?}")),
     }
 }

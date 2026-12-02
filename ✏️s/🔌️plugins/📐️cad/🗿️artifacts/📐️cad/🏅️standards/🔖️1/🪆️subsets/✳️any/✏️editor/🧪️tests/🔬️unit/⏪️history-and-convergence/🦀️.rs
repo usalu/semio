@@ -18,7 +18,9 @@ async fn undo_redo_round_trips_added_node_through_wrapper() {
     let before = app.snapshot().expect("snapshot").nodes.len();
     dispatch_original_fixture_command(&mut app.0, &CadCommand::AddNode(add_node::AddNode { kind: "solid".into() }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("add node");
     settle(&mut app).await;
-    assert_eq!(app.snapshot().expect("snapshot").nodes.len(), before + 1);
+    let nodes = app.snapshot().expect("snapshot").nodes;
+    assert_eq!(nodes.len(), before + 1);
+    assert_eq!(nodes.last().map(|node| node.label.as_str()), Some(""), "an added node stores no language: its name is read in the viewer's language");
     let admitted = dispatch_fixture_action(&mut app.0, "undo", None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("undo");
     let undo = settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commits its reserved job");
     settle(&mut app).await;

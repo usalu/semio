@@ -12,28 +12,77 @@ use semio_plugin::{App, AppIo, HistoryView};
     
     pub type SpaceVcsApp = semio_plugin::VcsArtifactApp<SpaceApp>;
     
+    /// 🧰️ The registry-backed app every test drives, with the fixture's ONE original caller scope (field `1`) every call threads through `cx()`; it closes to terminal-empty ownership when dropped, unless a test closed it earlier.
+    pub struct SpaceTestApp(pub SpaceVcsApp, pub semio_plugin::artifact_app_laws::OriginalFixtureScope, bool);
+
+    impl std::ops::Deref for SpaceTestApp {
+        type Target = SpaceVcsApp;
+        fn deref(&self) -> &SpaceVcsApp {
+            &self.0
+        }
+    }
+
+    impl std::ops::DerefMut for SpaceTestApp {
+        fn deref_mut(&mut self) -> &mut SpaceVcsApp {
+            &mut self.0
+        }
+    }
+
+    impl Drop for SpaceTestApp {
+        fn drop(&mut self) {
+            if !std::thread::panicking() {
+                close_app(self);
+            }
+        }
+    }
+
     /// 🕹️ Creates a fixture with the real manifest registry and graph interaction domain.
     ///
     /// 🔗️ The instance id is BOUND here: a retained (migrated) tool command is refused with
     /// `interactive-job.live-instance` unless the app's mounted live instance id equals the
     /// dispatching `ActionMeta`'s, and every fixture in this tree dispatches as `meta("local")`.
-    pub async fn app_with_registry() -> SpaceVcsApp {
-        let mut app = semio_plugin::artifact_app_laws::new_registered_app::<SpaceApp, _>(create_space_app(), semio_os_kernel::ActorId(semio_os_kernel::os_spr::LOCAL_ACTOR_ID.into())).await;
+    pub async fn app_with_registry() -> SpaceTestApp {
+        let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+        let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+        let mut app = semio_plugin::artifact_app_laws::new_registered_app::<SpaceApp, _>(create_space_app(), semio_os_kernel::ActorId(semio_os_kernel::os_spr::LOCAL_ACTOR_ID.into()), semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut identity).await;
         semio_plugin::PluginApp::bind_instance_id(&mut app, semio_plugin::artifact_app_laws::meta("local").instance_id).await;
-        app
+        SpaceTestApp(app, scope, false)
     }
-    
-    pub async fn dispatch(app: &mut SpaceVcsApp, command: SpaceCommand) -> semio_plugin::InvocationResult {
-        app.dispatch_typed(command, &semio_plugin::artifact_app_laws::meta("local")).await.expect("dispatch")
+
+    /// 🧹️ Closes `app` to terminal-empty ownership exactly once; `#[track_caller]` so a refusal names WHICH app did not get there.
+    #[track_caller]
+    pub fn close_app(app: &mut SpaceTestApp) {
+        if !std::mem::replace(&mut app.2, true) {
+            semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::artifact_app_laws::fixture_mounted_policy(), app.1.cx()).expect("same original Space app close");
+        }
+    }
+
+    pub async fn dispatch(app: &mut SpaceTestApp, command: SpaceCommand) -> semio_plugin::InvocationResult {
+        let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut identity, app.1.cx()).await.expect("dispatch")
     }
 
     /// 🔁️ Dispatches one retained tool command and settles its publication — the admission receipt
     /// alone publishes nothing.
-    pub(crate) async fn dispatch_settled(app: &mut SpaceVcsApp, command: SpaceCommand) {
+    pub(crate) async fn dispatch_settled(app: &mut SpaceTestApp, command: SpaceCommand) {
         dispatch(app, command).await;
-        semio_plugin::artifact_app_laws::settle_registered_typed_operation(app, semio_plugin::artifact_app_laws::meta("local").instance_id).await.expect("typed operation publication");
+        let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+        semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut identity, app.1.cx()).await.expect("typed operation publication");
     }
-    
+
+    /// 🔖️ Dispatches one framework-reserved action and settles its publication, as the host does for `commitCheckpoint`/`checkoutCheckpoint`.
+    pub async fn reserved_action(app: &mut SpaceTestApp, action: &str, args: semio_framework::DslValue) {
+        let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+        let policy = semio_plugin::artifact_app_laws::fixture_mounted_policy();
+        let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, Some(args), &semio_plugin::artifact_app_laws::meta("local"), &mut identity, app.1.cx(), policy.close).await.expect("reserved action admission");
+        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("reserved action publication");
+    }
+
+    /// 🖼️ The projected body tree of `body_key` as JSON under the native English view.
+    pub async fn render_body(app: &mut SpaceTestApp, body_key: &str) -> String {
+        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("render")
+    }
+
     /// 🕹️ Routes through `SpaceCommand::dispatch` (the `app_commands!`-generated, framework-fixed
     /// 3-arg path — ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM), NOT
     /// `SpaceApp::handle` (which now needs a real `InteractionView`, only obtainable through a full
@@ -163,6 +212,7 @@ use semio_plugin::{App, AppIo, HistoryView};
 }
 
 use super::*;
+use semio_hub_space_foundation::config::{ActiveNodeSetting, FocusedNodeSetting, SpaceIdSetting, WorkflowEngagementInputSetting};
 
 //#region 🧪️RetainedConfigOracle
 #[test]
@@ -176,7 +226,7 @@ fn retained_config_preparation_matches_the_json_oracle_and_rejects_maximum_plus_
     let post_value = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&post));
     let post_oracle: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_string(&post_value)).expect("third-party JSON decode");
     assert_eq!(post_oracle, expected);
-    let inverse = protocol::Mutation::inverse(&draft, &base).expect("bounded config inverse");
+    let inverse = protocol::ColdMutation::inverse(&draft, &base).expect("bounded config inverse");
     assert!(matches!(inverse.as_slice(), [SpaceConfigMutation::SetWorkflowEngagementInput(WorkflowEngagementInputSetting { value })] if *value == base.workflow_engagement_input));
     let factory = space_retained_store_preparation::<SpaceConfig, SpaceConfigMutation>("space-studio-config-retained-law", SPACE_CONFIG_RETAINED_BYTES).expect("space lanes always supply a preparation factory");
     let lane = store::os_store::store_schema::HistoryLane::Document;
@@ -285,13 +335,13 @@ async fn retained_publication_oracle_rejects_hostile_tool_and_lane_fixtures() {
 
 #[semio_framework_async_macros::async_test]
 async fn initial_snapshot_is_empty_not_demo() {
-    let _app = SpaceApp::default();
-    assert!(SpaceApp::initial_snapshot().await.graph.nodes.is_empty());
+    let app = context::app_with_registry().await;
+    assert!(app.snapshot().expect("projection").graph.nodes.is_empty());
 }
 
 #[semio_framework_async_macros::async_test]
 async fn node_graph_viewport_writes_typed_workflow_camera_config() {
-    let projection = SpaceApp::initial_snapshot().await;
+    let projection = empty_workflow_snapshot().await;
     let config = SpaceConfig::default();
     let viewport = semio_os_kernel::Viewport2d { x: 17.0, y: -9.0, zoom: 2.5 };
     let emit = context::studio_emit(&projection, &config, &SpaceCommand::NodeGraphViewport(semio_hub_space_commands_authoring::node_graph_viewport::NodeGraphViewport { viewport })).await.expect("viewport");
@@ -353,10 +403,9 @@ async fn commit_checkpoint_round_trips_projection() {
     context::dispatch_settled(&mut app, SpaceCommand::SpawnApp(semio_hub_space_commands_authoring::spawn_app::SpawnApp { plugin_id: "draw".into(), app_id: context::test_surface_id("draw").await, x: 80.0, y: 80.0 })).await;
     let before = app.snapshot().expect("projection").graph.nodes.len();
     let commit_args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "message": "snapshot" }));
-    let admitted = app.handle_action("commitCheckpoint", Some(&commit_args), &plugin_laws::meta("local")).await.expect("commit");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app, admitted).await.expect("commit publication");
+    context::reserved_action(&mut app, "commitCheckpoint", commit_args).await;
     assert_eq!(app.snapshot().expect("projection").graph.nodes.len(), before);
-    plugin_laws::close_registered_fixture_app(&mut app);
+    context::close_app(&mut app);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -367,21 +416,19 @@ async fn checkout_checkpoint_restores_projection() {
     let before = app.snapshot().expect("projection").graph.nodes.len();
     context::dispatch_settled(&mut app, SpaceCommand::SpawnApp(semio_hub_space_commands_authoring::spawn_app::SpawnApp { plugin_id: "draw".into(), app_id: context::test_surface_id("draw").await, x: 80.0, y: 80.0 })).await;
     let commit_args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "message": "after-first-spawn" }));
-    let admitted = app.handle_action("commitCheckpoint", Some(&commit_args), &plugin_laws::meta("local")).await.expect("commit");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app, admitted).await.expect("commit publication");
+    context::reserved_action(&mut app, "commitCheckpoint", commit_args).await;
     let after_first = app.snapshot().expect("projection").graph.nodes.len();
     assert!(after_first > before);
     let files = app.document_pack().await.expect("document pack");
-    let parsed: store::os_store::text_format::ParsedDocumentText<WorkflowSnapshot, WorkflowMutation> = store::os_store::text_format::parse_document_pack(&files.pack, &files.spr).await.expect("parse document pack");
+    let parsed: store::os_store::text_format::ParsedDocumentText<WorkflowSnapshot, WorkflowMutation> = store::os_store::text_format::parse_document_pack(&files.pack, &files.spr, &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("parse document pack");
     let checkpoint_id = parsed.envelope.vcs.checkpoints[0].id.clone();
     semio_os_store_test_support::retire_parsed_document(parsed);
     context::dispatch_settled(&mut app, SpaceCommand::SpawnApp(semio_hub_space_commands_authoring::spawn_app::SpawnApp { plugin_id: "draw".into(), app_id: context::test_surface_id("draw").await, x: 80.0, y: 80.0 })).await;
     assert!(app.snapshot().expect("projection").graph.nodes.len() > after_first);
     let checkout_args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "checkpointId": checkpoint_id }));
-    let admitted = app.handle_action("checkoutCheckpoint", Some(&checkout_args), &plugin_laws::meta("local")).await.expect("checkout");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app, admitted).await.expect("checkout publication");
+    context::reserved_action(&mut app, "checkoutCheckpoint", checkout_args).await;
     assert_eq!(app.snapshot().expect("projection").graph.nodes.len(), after_first);
-    plugin_laws::close_registered_fixture_app(&mut app);
+    context::close_app(&mut app);
 }
 
 /// 🧪️ The definitional proof: two independent instances start from `SpaceApp::initial_snapshot()`
@@ -427,6 +474,8 @@ async fn two_instances_converge_on_disjoint_edits_via_backbone() {
             let shooting_count = projection.graph.nodes.iter().filter(|node| node.plugin_id == "shooting").count();
             (draw_count, shooting_count)
         },
+        plugin_laws::fixture_mounted_policy(),
+        &mut plugin_laws::fixture_identity(),
     )
     .await;
 }

@@ -21,8 +21,28 @@ pub fn document_scope_key_v1(scope: &DocumentScope) -> String {
     format!("v1:{}:{}:{}{}", scope.space_id.len(), scope.document_id.len(), scope.space_id, scope.document_id)
 }
 
+/// 🗄️ Maps an exact lane to its durable DB journal identity; this does not prove composition ownership.
+pub fn db_journal_artifact_id(scope: &DocumentScope, lane: &db::security::DocumentLane, member_artifact: Option<&ProtocolArtifactId>) -> Option<ProtocolArtifactId> {
+    if lane.parent().0 != scope.document_id { return None; }
+    match lane {
+        db::security::DocumentLane::Root { .. } if member_artifact.is_none() => Some(ProtocolArtifactId(document_scope_key_v1(scope))),
+        db::security::DocumentLane::Root { .. } => None,
+        db::security::DocumentLane::Member { owner, slot, child_id, .. } => {
+            let artifact = member_artifact?;
+            if !lane.matches_document(artifact, Some(artifact)) { return None; }
+            let mut digest = semio_framework_hash::Sha256::new();
+            for field in [&scope.space_id, &scope.document_id, owner, slot, child_id, &artifact.0] {
+                digest.update(&(field.len() as u64).to_be_bytes());
+                digest.update(field.as_bytes());
+            }
+            let hex = digest.finalize().iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+            Some(ProtocolArtifactId(format!("member-v1:{hex}")))
+        }
+    }
+}
+
 pub fn db_artifact_id(scope: &DocumentScope) -> ProtocolArtifactId {
-    ProtocolArtifactId(document_scope_key_v1(scope))
+    db_journal_artifact_id(scope, &db::security::DocumentLane::Root { parent: ProtocolArtifactId(scope.document_id.clone()) }, None).expect("root lane is bound to its scope")
 }
 
 pub fn db_core_document_id(id: &ProtocolArtifactId) -> db::ArtifactId {

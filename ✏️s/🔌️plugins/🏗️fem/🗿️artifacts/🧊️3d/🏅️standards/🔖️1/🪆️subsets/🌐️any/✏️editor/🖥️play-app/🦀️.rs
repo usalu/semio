@@ -37,8 +37,6 @@ fn fem3d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         table.extend([
             ("fem3d.camera.orbit-required", notice("Set Camera needs a camera: a position, a target and a zoom.", "Kamera festlegen braucht eine Kamera: Position, Ziel und Zoom.")),
             ("fem3d.camera.orbit-invalid", notice("This camera is not valid: {reason}.", "Diese Kamera ist nicht gültig: {reason}.")),
-            ("clipboard.copy.empty-selection", notice("Nothing is selected to copy or cut. Select something in the model first.", "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas im Modell aus.")),
-            ("clipboard.paste.empty", notice("The clipboard holds nothing this editor can paste. Copy something here first.", "Die Zwischenablage enthält nichts, das dieser Editor einfügen kann. Kopiere zuerst etwas.")),
             ("fem3d.self-weight.case-unknown", notice("'{case}' is not a load case of this document.", "'{case}' ist kein Lastfall dieses Dokuments.")),
             ("fem3d.analysis.nothing", notice("Give at least one analysis setting to change: modal count, buckling count or deformation scale.", "Gib mindestens eine zu ändernde Analyseeinstellung an: Anzahl Moden, Anzahl Beulmoden oder Verformungsmaßstab.")),
             ("fem3d.analysis.value", notice("'{value}' is not a number.", "'{value}' ist keine Zahl.")),
@@ -286,6 +284,22 @@ impl ArtifactEditor for Fem3dPlayApp {
 
     fn mounted_job_maintenance_step(instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure> {
         semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::maintenance_step(instance_id, cx, grant)
+    }
+
+    fn take_mounted_pending_effects_retry(instance_id: u32) -> bool {
+        semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::take_pending_effects_retry(instance_id)
+    }
+    fn mounted_ui_refresh_pending(instance_id: u32) -> bool {
+        semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::mounted_ui_refresh_pending(instance_id)
+    }
+    fn take_mounted_ui_refresh(instance_id: u32) -> bool {
+        semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::take_mounted_ui_refresh(instance_id)
+    }
+    fn mounted_job_preparation_retry_demand(operation: AppRenderOperationContext, snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> {
+        semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::mounted_rebind_preparation_demand(operation, snapshot)
+    }
+    fn mounted_deferred_retirement_pending(instance_id: u32) -> bool {
+        semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::deferred_retirement_pending(instance_id)
     }
 
     fn mounted_job_close_step(instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure> {

@@ -57,10 +57,10 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
   useEffect(() => sendEngagementPointerMove.clearPending, [activeUtility, selection.engagementSessionActive, sendEngagementPointerMove]);
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return;
       const verdict = gestureRecognizer.down({ pointerId: event.pointerId, x: event.clientX, y: event.clientY });
       if (verdict.kind === "pinchBegin") yieldToPinch(event);
       if (verdict.kind !== "single") return;
-      if (event.button !== 0) return;
       if (beginHandleDrag(event)) return;
       if (relocateMode && beginRelocateDrag(event)) return;
       if (world3dVolumeBrushCommits(volumeBrushMode, event.altKey)) {

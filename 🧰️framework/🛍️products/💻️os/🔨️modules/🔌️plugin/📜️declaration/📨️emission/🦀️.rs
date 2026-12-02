@@ -555,7 +555,7 @@ impl<Mutation, ConfigMutation, DraftMutation> Emit<Mutation, ConfigMutation, Dra
         let(capacity,length,cell)=if owned{(self.owned_child_emits.capacity(),self.owned_child_emits.len(),size_of::<OwnedChildEmit>())}else{(self.child_emits.capacity(),self.child_emits.len(),size_of::<ChildEmit>())};
         if capacity==length{return Ok(RetirementDemand{copy_bytes:layout(length,cell)?,capacity_bytes:layout(length.checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original child output length overflow"))?,cell)?,release_bytes:layout(capacity,cell)?,depth:1});}
         if preparation.preparation_is_ready(){return Ok(RetirementDemand{capacity_bytes:preparation.next_owned_capacity_byte_demand(),depth:1,..Default::default()});}
-        let mut demand=preparation.step_demands()?;demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"original child preparation depth overflow"))?;let _=body;Ok(demand)
+        let mut demand=preparation.step_demands()?;demand.depth=demand.depth.max(1).checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"original child preparation depth overflow"))?;let _=body;Ok(demand)
     }
     /// 📨️ Advances exactly one original preparation, directory or source transfer effect.
     pub fn prepare_child_one(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<ChildEmitPreparationStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{self.prepare_child_effect(effect)}

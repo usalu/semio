@@ -35,7 +35,7 @@ function corpus(seed:number){
 /** 🏗️ Builds the real part of a corpus (rows are objects, shared by number) and the map from object to number, so the shaping's answer can be read back as numbers. */
 function shape(c:ReturnType<typeof corpus>){
  const objects=c.table.map(row=>({...row})),uid=new Map<object,number>(objects.map((row,at)=>[row,at])),rows=(list:number[])=>list.map(at=>objects[at]!);
- const part={owners:c.part.owners.map(owner=>({name:owner.name,root:owner.root,...(owner.nativeRoot?{nativeRoot:owner.nativeRoot}:{}),node:{targets:{}},nodeRows:rows(owner.nodeRows)})),edgeOnly:c.part.edgeOnly,edges:[],rows:rows(c.part.rows),env:{digest:"x",rows:rows(c.env)},externalNodes:{},parseUnavailable:[],replaceTags:[]};
+ const part={owners:c.part.owners.map(owner=>({name:owner.name,root:owner.root,...(owner.nativeRoot?{nativeRoot:owner.nativeRoot}:{}),node:{targets:{}},nodeRows:rows(owner.nodeRows)})),edgeOnly:c.part.edgeOnly,edges:[],rows:rows(c.part.rows),env:{digest:"x",parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:"x"},rows:rows(c.env)},externalNodes:{},parseUnavailable:[],replaceTags:[]};
  const shaped=shapeComputeResultV1({workspaceRoot:c.workspaceRoot,part:part as never,stubs:c.stubs as never,implementation:{all:rows(c.implementation.all),environment:rows(c.implementation.environment)} as never});
  const numbers=(list:readonly object[])=>list.map(row=>uid.get(row)!);
  return{owners:Object.fromEntries(shaped.owners.map(owner=>[owner.name,numbers(owner.rows as never)])),environment:numbers(shaped.env.rows as never)};
@@ -61,7 +61,7 @@ test("the claim by path equals the independent Python model on seeded corpora (o
 
 test("shaping many owners that share one long block inserts into sets once per row, not once per owner and row",()=>{
  const {owners,sharedRows,foundRows,maximumInsertionsPerRow,maximumListPasses}=fixture.memory,shared:Row[]=Array.from({length:sharedRows},(_,i)=>({kind:"exists",path:"/w/lib/f"+i,fact:"v"+(i%7)}));
- const capture:Row[]=[...shared],part={owners:[] as unknown[],edgeOnly:[],edges:[],rows:capture,env:{digest:"x",rows:[]},externalNodes:{},parseUnavailable:[],replaceTags:[]};
+ const capture:Row[]=[...shared],part={owners:[] as unknown[],edgeOnly:[],edges:[],rows:capture,env:{digest:"x",parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:"x"},rows:[]},externalNodes:{},parseUnavailable:[],replaceTags:[]};
  let visits=0;
  for(let owner=0;owner<owners;owner++){
   const own:Row[]=Array.from({length:foundRows},(_,i)=>({kind:"file",path:"/w/p"+owner+"/f"+i,fact:"o"+owner}));

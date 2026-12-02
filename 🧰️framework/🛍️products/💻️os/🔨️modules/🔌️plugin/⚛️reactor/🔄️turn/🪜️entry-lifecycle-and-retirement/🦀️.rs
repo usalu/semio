@@ -5,7 +5,7 @@ use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
 
 /// 🚪️ Admits the borrowed retained input of one poll: it must name the context's own operation and generation, the context's remaining grant (reduced by this turn's origin refresh and its return stock) must lie inside the input grant, and no refused publication may still own its output.
-pub(super) fn admit_turn_entry(budget: semio_framework::kernel::Budget, cx: &semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+pub(super) fn admit_turn_entry(budget: semio_framework::kernel::Budget, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
     budget.retained.validate()?;
     let input = budget.retained.grant;
     let held = cx.retained_grant();
@@ -13,7 +13,7 @@ pub(super) fn admit_turn_entry(budget: semio_framework::kernel::Budget, cx: &sem
     if budget.retained.operation != cx.operation().0 || budget.retained.generation != cx.generation().0 || !inside {
         return Err(reactor_close_fault("original reactor retained input does not match its borrowed context").into());
     }
-    if REFUSED_PUBLICATION.with(|owner|owner.borrow().is_some()){return Err(reactor_close_fault("original refused publication still owns its output and receipts").into());}
+    if !retire_refused_publication(cx)?{return Err(reactor_close_fault("original refused publication still owns its output and receipts").into());}
     trace_turn_phase_retention("enter");
     Ok(())
 }
@@ -82,9 +82,9 @@ pub(super) fn admit_lifecycle_focus<PA: PluginApp>(runtime: &PluginRuntime<PA>, 
 /// single step's one owner per 26-stage rotation and saturated its 1 024-slot queue after
 /// ~340 frames (ticket 26/09/16/FEM-3D-INTERACTIVE-FEATURE-COMPLETE).
 /// An ingress-free turn can also repeat the live pump for a funded document archive.
-pub(super) fn drive_turn_retirement<PA: PluginApp>(runtime: &PluginRuntime<PA>, idle_ingress: bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+pub(super) fn drive_turn_retirement<PA: PluginApp>(runtime: &PluginRuntime<PA>, state:std::pin::Pin<&ReactorTurnState>, idle_ingress: bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
     cx.with_original_retirement(|cx|{
-    retire_while_progress_fallible(cx, REACTOR_CLOSE_UNITS_PER_TURN, step_reactor_close)?;
+    retire_while_progress_fallible(cx, REACTOR_CLOSE_UNITS_PER_TURN, |cx|step_reactor_close(state,cx))?;
     retire_while_progress_bounded(cx, REACTOR_CLOSE_UNITS_PER_TURN, || COLD_PAIR_INGRESS.with(|ingress| ingress.borrow_mut().advance_close_one()));
     PATCHES.with(|patches| -> Result<(),semio_framework_job::OriginalTurnFailure> {
         for _ in 0..PATCH_CLOSE_UNITS_PER_TURN {

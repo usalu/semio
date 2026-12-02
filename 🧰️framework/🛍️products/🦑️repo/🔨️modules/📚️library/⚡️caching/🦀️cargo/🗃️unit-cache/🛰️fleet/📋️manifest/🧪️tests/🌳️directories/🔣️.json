@@ -1,0 +1,122 @@
+{
+ "description": "Language-agnostic vectors of the folding of an input manifest into directories (more than 512 files: the directory holding the most files, at least two, replaces the files below it, climbing at most three levels; at least three segments deep) and of the tree digest of a directory (SHA-256 of the JSON of the version and the sorted rows of relative path and file digest). Expected results are produced by the Python oracle beside this file.",
+ "maximumFiles": 512,
+ "treeVersion": "tree-v1",
+ "cases": [
+  {
+   "name": "small manifest stays as files",
+   "groups": [
+    {
+     "pattern": "@@semio-ws@@/gen/t{i}.json",
+     "count": 5
+    }
+   ],
+   "directories": [],
+   "expected": {
+    "directories": [],
+    "fileCount": 5
+   }
+  },
+  {
+   "name": "the largest directory folds first and stops at the bound",
+   "groups": [
+    {
+     "pattern": "@@semio-ws@@/gen/tables/t{i}.json",
+     "count": 400
+    },
+    {
+     "pattern": "@@semio-ws@@/gen/other/o{i}.json",
+     "count": 150
+    }
+   ],
+   "directories": [],
+   "expected": {
+    "directories": [
+     "@@semio-ws@@/gen/tables"
+    ],
+    "fileCount": 150
+   }
+  },
+  {
+   "name": "files spread over single-file directories climb to their grandparent",
+   "groups": [
+    {
+     "pattern": "@@semio-ws@@/gen/deep/d{i}/f.json",
+     "count": 520
+    }
+   ],
+   "directories": [],
+   "expected": {
+    "directories": [
+     "@@semio-ws@@/gen/deep"
+    ],
+    "fileCount": 0
+   }
+  },
+  {
+   "name": "a listed directory swallows the files and the directories below it",
+   "groups": [
+    {
+     "pattern": "@@semio-ws@@/gen/tables/t{i}.json",
+     "count": 3
+    },
+    {
+     "pattern": "@@semio-cwd@@/x/y.json",
+     "count": 1
+    }
+   ],
+   "directories": [
+    "@@semio-ws@@/gen/tables",
+    "@@semio-ws@@/gen/tables/inner",
+    "@@semio-ws@@/gen/tables/inner/more"
+   ],
+   "expected": {
+    "directories": [
+     "@@semio-ws@@/gen/tables"
+    ],
+    "fileCount": 1
+   }
+  },
+  {
+   "name": "files directly under a root token are never folded",
+   "groups": [
+    {
+     "pattern": "@@semio-ws@@/f{i}.json",
+     "count": 600
+    }
+   ],
+   "directories": [],
+   "expected": {
+    "directories": [],
+    "fileCount": 600
+   }
+  },
+  {
+   "name": "ties take the smaller directory name",
+   "groups": [
+    {
+     "pattern": "@@semio-ws@@/gen/b/f{i}.json",
+     "count": 300
+    },
+    {
+     "pattern": "@@semio-ws@@/gen/a/f{i}.json",
+     "count": 300
+    }
+   ],
+   "directories": [],
+   "expected": {
+    "directories": [
+     "@@semio-ws@@/gen/a"
+    ],
+    "fileCount": 300
+   }
+  }
+ ],
+ "tree": {
+  "files": {
+   "a.txt": "one",
+   "sub/b.txt": "two",
+   "sub/deeper/🧪️c.txt": "three"
+  }
+ }
+}

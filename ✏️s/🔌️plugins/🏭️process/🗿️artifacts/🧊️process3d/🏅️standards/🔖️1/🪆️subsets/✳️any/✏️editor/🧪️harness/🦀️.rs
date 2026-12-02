@@ -7,7 +7,7 @@ extern crate semio_os_kernel as store;
 use semio_s_artifact_process_process3d_editor::*;
 use semio_s_artifact_process_process3d_kit::PROCESS_3D_PLAY_APP_ID;
 use semio_s_artifact_process_process3d_commands::{camera, contribution, cursor, document, engagement, inspector, media, step, stock, sun, workshop, world};
-use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY, Process3dConfigSetCamera, Process3dConfigSetContributions, Process3dConfigSetCursor, Process3dConfigSetEngagementInput, Process3dConfigSetSun};
+use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY, Process3dConfigSetCamera, Process3dConfigSetContributions, Process3dConfigSetCursor, Process3dConfigSetEngagementInput, Process3dConfigSetSun, Process3dConfigSetUtilityRequest};
 use semio_s_artifact_process_process3d_modes;
 use semio_s_artifact_process_process3d_modes::windows::workpiece;
 use semio_s_artifact_process_process3d_panels::{catalogue, document as document_panel, inspection, workshop as workshop_panel};
@@ -341,8 +341,13 @@ pub fn settled_dispatch(app: &mut Process3dApp, command: Process3dCommand) -> (I
 }
 
 pub fn settled_dispatch_with_utility(app: &mut Process3dApp, command: Process3dCommand, active_utility_id: &str) -> (InvocationResult, semio_plugin::artifact_app_laws::TypedOperationFixtureReceipt) {
+    settled_dispatch_with_optional_utility(app, command, Some(active_utility_id))
+}
+
+/// 🧭️ Dispatches against the exact optional host utility slot.
+pub fn settled_dispatch_with_optional_utility(app: &mut Process3dApp, command: Process3dCommand, active_utility_id: Option<&str>) -> (InvocationResult, semio_plugin::artifact_app_laws::TypedOperationFixtureReceipt) {
     let mut view_state = main_window_view();
-    view_state.active_utility_id = Some(active_utility_id.into());
+    view_state.active_utility_id = active_utility_id.map(str::to_owned);
     let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(view_state)), ..meta("local") };
     let mut result = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action_meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).expect("dispatch");
     let receipt = settle(app);
@@ -357,7 +362,23 @@ pub fn action(app: &mut Process3dApp, action: &str, args: Option<&DslValue>) -> 
 /// 🏁️ The settling action bridge — same reason as [`settled_dispatch`]: the host verb's retained
 /// operation publishes after the call answers.
 pub fn settled_action(app: &mut Process3dApp, action: &str, args: Option<&DslValue>) -> (InvocationResult, semio_plugin::artifact_app_laws::TypedOperationFixtureReceipt) {
-    let admitted = ::semio_framework_async::poll::resolve_ready(dispatch_fixture_action(&mut app.0, action, args.cloned(), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("action dispatch");
+    use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
+    use semio_plugin::artifact_app_laws::{dispatch_fixture_command, OriginalFixtureCaller};
+
+    let metadata = meta("local");
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    let close = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close;
+    let admitted = if create_process3d_app().commands.iter().any(|command| command.id == action) {
+        let address = CommandAddress {
+            owner: CommandOwnerAddress::App { plugin_id: "process".into(), app_id: semio_s_artifact_process_process3d_kit::PROCESS_3D_PLAY_CONTROLLER_ID.into() },
+            command_id: action.into(),
+        };
+        let cx = app.1.cx();
+        semio_framework_job::testkit::issue_initiating_event(cx, OriginalFixtureCaller::event_stock()).expect("fund the command event");
+        ::semio_framework_async::poll::resolve_ready(dispatch_fixture_command(&mut app.0, &address, args.cloned(), None, &metadata, &mut identity, cx, close))
+    } else {
+        ::semio_framework_async::poll::resolve_ready(dispatch_fixture_action(&mut app.0, action, args.cloned(), &metadata, &mut identity, app.1.cx(), close))
+    }.expect("dispatch the declared editor verb");
     let mut result = ::semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle the framework-reserved admission");
     let receipt = settle(app);
     result.requested_effects.extend(receipt.effects.iter().cloned());

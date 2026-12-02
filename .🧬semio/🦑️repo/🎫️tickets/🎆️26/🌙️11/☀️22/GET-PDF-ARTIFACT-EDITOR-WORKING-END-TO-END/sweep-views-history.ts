@@ -44,13 +44,14 @@ async function viewControls(browser: Browser, language: "en" | "de") {
       if (r > 245 && g > 220 && g < 255 && b > 135 && b < 195) yellow++;
       if (r > 245 && g > 155 && g < 220 && b > 75 && b < 145) { orange++; activeY += y; }
     }
-    return { redHeight: bottom < top ? 0 : bottom - top + 1, yellow, activeY: orange ? Math.round(activeY / orange) : -1 };
+    const rect = c.getBoundingClientRect();
+    return { redHeight: bottom < top ? 0 : bottom - top + 1, yellow, activeY: orange ? Math.round(activeY / orange) : -1, cssWidth: rect.width, pixelRatio: height / rect.height };
   });
   try {
     await pane.open(join(fixtures, "content.pdf"));
     const sample = async (id: string, accepts: (v: Awaited<ReturnType<typeof pixels>>) => boolean, args?: Record<string, string>) => {
       const before = await pixels(), startFault = pane.faults.length;
-      const changed = (after: typeof before) => accepts(after) && JSON.stringify(before) !== JSON.stringify(after);
+      const changed = (after: typeof before) => accepts(after) && (before.redHeight !== after.redHeight || before.yellow !== after.yellow || before.activeY !== after.activeY);
       if (args === undefined) await pane.press(id); else await pane.act(id, args);
       let v = await pixels();
       for (const deadline = Date.now() + 10_000; !changed(v) && Date.now() < deadline; v = await pixels()) await pane.page.waitForTimeout(250);
@@ -65,7 +66,9 @@ async function viewControls(browser: Browser, language: "en" | "de") {
     await sample("zoom-out", v => v.redHeight < zoom.redHeight && Math.abs(v.redHeight - initial.redHeight) <= 2);
     await pane.page.setViewportSize({ width: 1600, height: 650 });
     const fit = await sample("fit-page", v => v.redHeight > 20 && v.redHeight < initial.redHeight * 0.8);
-    await sample("fit-width", v => v.redHeight > fit.redHeight * 1.08);
+    const widthHeight = (v: typeof initial) => initial.redHeight * Math.max(0.05, Math.min(32, Math.max(1, v.cssWidth - 32) / 612)) * v.pixelRatio / initial.pixelRatio;
+    const width = await sample("fit-width", v => v.redHeight > fit.redHeight && Math.abs(v.redHeight - widthHeight(v)) <= 2);
+    verdicts.push({ step: `${tag}: fit-width matches fixture and viewport geometry`, pass: Math.abs(width.redHeight - widthHeight(width)) <= 2, evidence: { actual: width.redHeight, expected: widthHeight(width), pageWidth: 612, padding: 16, canvasWidth: width.cssWidth, pixelRatio: width.pixelRatio, tolerance: 2 } });
     await pane.page.setViewportSize({ width: 1600, height: 1000 });
     await sample("actual-size", v => Math.abs(v.redHeight - initial.redHeight) <= 2);
     await sample("go-to-page", v => v.redHeight === 0, { page: "2" });
@@ -680,12 +683,9 @@ async function checkpoints(browser: Browser, language: "en" | "de") {
     await pane.page.waitForTimeout(2500);
     await pane.insertText("GammaText");
     const gammaShown = await shown("GammaText");
-    const switchFormOpened = await pane.press("switchAlternative");
-    await pane.page.waitForTimeout(1500);
-    const options = await pane.page.evaluate(() => [...document.querySelectorAll('[id$="action.switchAlternative.arg.alternativeId.input"], [id$="action.switchAlternative.arg.alternativeId.input"] option, [role="option"]')].map(element => `${element.tagName}|${element.id.slice(-50)}|${(element.textContent ?? "").slice(0, 40)}|${(element as HTMLInputElement).value ?? ""}`));
-    log.push({ alt, gammaShown, switchFormOpened, options });
-    await pane.shot(`${tag}-2-switch-form`);
+    log.push({ alt, gammaShown });
     await history(pane);
+    await pane.shot(`${tag}-2-alternatives`);
     log.push({ altRows: await pane.page.evaluate(() => [...document.querySelectorAll('[id*="framework.history.alternative"]')].map(element => `${element.tagName}|${element.id.slice(-70)}|${(element.textContent ?? "").replace(/\s+/gu, " ").slice(0, 80)}`)) });
     const choose = async (rowText: RegExp) => {
       const result = await rowButton(pane, /framework\.history\.alternative\./u, /^(Switch|Wechseln)/u, rowText);
@@ -720,9 +720,8 @@ async function checkpoints(browser: Browser, language: "en" | "de") {
       verdicts.push({ step: `${tag}: reopened ${kind} contains its expected edits`, pass: accepted && matches(body),
         evidence: { notice: opened?.notice, alpha: body.includes("AlphaText"), beta: body.includes("BetaText"), gamma: body.includes("GammaText") } });
     }
-    await writeFile(join(out, `${tag}.json`), JSON.stringify(log, null, 1));
     consoleVerdict(`${tag}`, pane);
-  } finally { await pane.context.close(); }
+  } finally { await writeFile(join(out, `${tag}.json`), JSON.stringify(log, null, 1)); await pane.context.close(); }
 }
 
 /** ✏️ History edit of the title mutation on a new document: Edit, change the title input, Accept, Finalize, then the finalize dialog choice (`new` alternative, `overwrite`, or `back`); verifies title in UI and saved file. */
@@ -839,15 +838,19 @@ async function detailsAndBoxes(browser: Browser, language: "en" | "de") {
     await mutation("renameSnapshotKey", { path: "/info/subject", value: "keywords" }, { subject: "", keywords: "Det Subject" });
     await mutation("moveSnapshotValue", { from: "/info/keywords", path: "/info/producer" }, { keywords: "", producer: "Det Subject" });
     await mutation("removeSnapshotValue", { path: "/info/author" }, { author: "" });
-    steps.push(await fillAndRun(pane, "set-page-box", { page: "1", text: "crop", x: "10", y: "20", width: "500", height: "700" }));
+    steps.push(await pane.act("set-page-box", { page: "1", text: "crop", x: "10", y: "20", width: "500", height: "700" }));
+    const cropBox = "10 20 510 720";
+    const crop = pane.page.locator('[id$="/pdf-page-crop-box"]').first();
+    const applied = await pane.page.waitForFunction(value => (document.getElementById("window:pdf.object/pdf-page-crop-box") as HTMLInputElement | null)?.value === value, cropBox, { timeout: 20_000 }).then(() => true, () => false);
     await pane.shot(`${tag}-1-edited`);
     const saved = await saveOrEmpty(pane, `${tag}.pdf`);
     const result = saved.bytes.byteLength > 0 ? check(saved.path, "pages=2", "crop=0:10,20,510,720", "info=Producer:Det Subject", "info=Title:Original Title") : undefined;
-    verdicts.push({ step: `${tag}: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader`, pass: result?.ok === true, evidence: { steps, oracle: result?.output } });
+    verdicts.push({ step: `${tag}: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader`, pass: applied && result?.ok === true, evidence: { applied, steps, oracle: result?.output } });
     const again = saved.bytes.byteLength > 0 ? await pane.open(saved.path) : undefined;
     await pane.page.waitForTimeout(2000);
     await pane.shot(`${tag}-2-reopened`);
-    verdicts.push({ step: `${tag}: reopen shows the box change`, pass: again?.notice.startsWith("shell.documentTransfer.file-opened|") === true && (await pane.page.locator('[id$="/pdf-page-crop-box"]').first().inputValue()) === "10 20 510 720", evidence: { notice: again?.notice } });
+    const reopenedCrop = await crop.inputValue();
+    verdicts.push({ step: `${tag}: reopen shows the box change`, pass: again?.notice.startsWith("shell.documentTransfer.file-opened|") === true && reopenedCrop === cropBox, evidence: { notice: again?.notice, reopenedCrop } });
     consoleVerdict(tag, pane);
   } finally { await pane.context.close(); }
 }
@@ -880,7 +883,12 @@ async function shellFeatures(browser: Browser) {
     log.command = await clickId("framework.category.command");
     await pane.page.waitForTimeout(2500);
     await pane.shot("shell-3-command");
-    const layoutCommand = pane.page.getByText(/^Set Layout/u).first();
+    const layoutCommand = pane.page.getByText(/^Insert PNG Image/u).first();
+    if (!await layoutCommand.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) {
+      await clickId("framework.category.command");
+      await pane.page.waitForTimeout(2500);
+      await pane.shot("shell-3b-command-retoggled");
+    }
     await layoutCommand.waitFor({ state: "visible" });
     log.layoutCommand = await layoutCommand.innerText();
     log.tasks = await clickId("os.task-manager");
@@ -888,7 +896,7 @@ async function shellFeatures(browser: Browser) {
     await taskRow.waitFor({ state: "visible" });
     log.taskRow = await taskRow.evaluate(element => element.closest("tr")?.innerText ?? element.parentElement?.innerText);
     await pane.shot("shell-4-tasks");
-    verdicts.push({ step: "shell: Editor/Viewer toggle keeps the document; Command and Tasks surfaces open", pass: log.viewerKeeps === "viewer" && log.editorKeeps === "editor" && log.keyViewer === "viewer" && log.keyEditor === "editor" && log.command === "ok" && /^Set Layout/u.test(String(log.layoutCommand)) && log.tasks === "ok" && String(log.taskRow).includes("stdio-pdf"), evidence: log });
+    verdicts.push({ step: "shell: Editor/Viewer toggle keeps the document; Command and Tasks surfaces open", pass: log.viewerKeeps === "viewer" && log.editorKeeps === "editor" && log.keyViewer === "viewer" && log.keyEditor === "editor" && log.command === "ok" && /^Insert PNG Image/u.test(String(log.layoutCommand)) && log.tasks === "ok" && String(log.taskRow).includes("stdio-pdf"), evidence: log });
     consoleVerdict("shell", pane);
   } finally { await pane.context.close(); }
 }
@@ -1061,102 +1069,117 @@ async function probeDetailsInline(browser: Browser) {
     await toggle.click({ force: true, timeout: 4000 }).catch(() => undefined);
     await pane.page.waitForTimeout(1500);
     log.source = await pane.page.evaluate(() => [...document.querySelectorAll('[id*="snapshot-details-source"] textarea, [id*="snapshot-details-source"] input, [id*="snapshot-details-source"] pre, [id*="snapshot-details-source"] code')].map(element => `${element.tagName}|${element.id.slice(-60)}|${((element as HTMLInputElement).value ?? element.textContent ?? "").slice(0, 300)}`));
-    log.rows = await pane.page.evaluate(() => [...document.querySelectorAll('[id*="snapshot-details-fields"] [role="treeitem"]')].map(element => `${element.id.slice(-30)}|${(element.textContent ?? "").replace(/\s+/gu, " ").trim().slice(0, 50)}`).slice(0, 60));
+    const rootAdd = pane.page.locator('[id$="stdio-snapshot-details-root-add-untyped"]');
+    log.addBefore = await rootAdd.evaluate(element => element.outerHTML.slice(0, 6000));
+    await rootAdd.click({ force: true, timeout: 5000 });
+    await pane.page.waitForTimeout(2000);
+    log.addAfter = await rootAdd.evaluate(element => element.parentElement?.outerHTML.slice(0, 12000));
+    log.rows = await pane.page.evaluate(() => [...document.querySelectorAll('[id*="snapshot-details"] [id], [id$="-add-0"], [id$="-up"]')].map(element => `${element.tagName}|${element.id.slice(-100)}|${element.getAttribute("aria-label") ?? (element.textContent ?? "").replace(/\s+/gu, " ").trim().slice(0, 50)}`).slice(0, 100));
     await pane.shot("probe-det-inline");
     verdicts.push({ step: "probe-det-inline", pass: true, evidence: log });
   } finally { await writeFile(join(out, "probe-det-inline.json"), JSON.stringify(log, null, 1)); await pane.context.close(); }
 }
 
-/** 🧩️ Details window: Replace Source, the inline Add (text, number, true, false, object, list, null), Remove and Move up/down buttons; the Source textarea is the state witness, Save and the oracle the persistence witness. */
+/** 🧩️ Replaces the PDF source and exercises the Details tree against a distinguishable page. */
 async function detailsInline(browser: Browser, language: "en" | "de") {
   const tag = `deti-${language}`;
   const pane = await session(browser, loc(language), tag);
   const log: Record<string, unknown> = {};
-  const sourceText = () => pane.page.locator('[id*="snapshot-details-source"] textarea').first().inputValue().catch(() => "");
-  const sourceJson = async () => { try { return JSON.parse(await sourceText()) as Record<string, unknown>; } catch { return null; } };
+  const root = pane.page.locator('[id="framework.window.sStdioWindowSnapshotDetails"]');
+  const source = root.locator('textarea[id$=".editor"]');
+  const expectedCrop = "10 20 510 720";
+  const expectedBox = [10, 20, 510, 720];
+  const title = `Replaced ${tag}`;
+  const readSource = async () => JSON.parse(await source.inputValue({ timeout: 5000 })) as { info?: Record<string, unknown>; pages: { cropBox?: number[] }[] };
+  const revealSource = async () => {
+    const toggle = root.locator('[id$="stdio-snapshot-details-source"][role="button"]');
+    if (await toggle.getAttribute("aria-expanded", { timeout: 5000 }) === "false") await toggle.click({ timeout: 5000 });
+    await source.waitFor({ state: "attached", timeout: 20_000 });
+  };
   try {
     await pane.open(fixture);
-    await pane.page.waitForTimeout(3000);
-    await pane.page.locator('[id$="stdio-snapshot-details-source"]').first().click({ force: true, timeout: 4000 });
-    await pane.page.waitForTimeout(1500);
-    const start = await sourceJson();
-    log.startKeys = start === null ? null : Object.keys(start);
-    const added: Record<string, unknown> = {};
-    for (let index = 0; index < 7; index++) {
-      const before = await sourceJson();
-      const button = pane.page.locator(`[id$="stdio-snapshot-details-root-add-${index}"]`).first();
-      const label = await button.getAttribute("aria-label").catch(() => null) ?? (await button.textContent().catch(() => "")) ?? "";
-      await clickUncovered(pane.page, `[id$="stdio-snapshot-details-root-add-${index}"]`);
-      await pane.page.waitForTimeout(1800);
-      const after = await sourceJson();
-      const newKeys = before !== null && after !== null ? Object.keys(after).filter(key => !(key in before)) : [];
-      added[`${index}:${label.trim()}`] = { newKeys, values: newKeys.map(key => JSON.stringify(after![key])), notices: (await pane.notices()).slice(-1) };
-    }
-    log.added = added;
-    const addIds = await pane.page.evaluate(() => [...document.querySelectorAll('[id$="-add-0"]')].map(element => element.id));
-    log.addIds = addIds.map(id => id.slice(-40));
-    const infoRow = addIds.length > 2 ? addIds[2]!.replace(/-add-0$/u, "") : null;
-    log.infoRow = infoRow;
-    if (infoRow !== null) {
-      const last = infoRow.split("/").pop()!.replace(/^.*␟/u, "");
-      const infoOf = async () => ((await sourceJson()) as { pages?: Record<string, unknown>[] } | null)?.pages?.[0] ?? null;
-      const before = await infoOf();
-      const inline: Record<string, unknown> = {};
-      for (const [index, name] of ["text", "number", "true", "false", "object", "list", "null"].entries()) {
-        await clickUncovered(pane.page, `[id$="${last}-add-${index}"]`);
-        await pane.page.waitForTimeout(1500);
-        const now = await infoOf();
-        inline[name] = { keys: now === null ? null : Object.keys(now), notices: (await pane.notices()).slice(-1) };
-      }
-      log.inlineInfo = { before: before === null ? null : Object.keys(before), after: inline };
-    }
-    await pane.shot(`${tag}-1-added`);
-    const afterAdd = await sourceJson();
-    const addedKeys = afterAdd === null || start === null ? [] : Object.keys(afterAdd).filter(key => !(key in start));
-    log.addedKeys = addedKeys;
-    let removed = 0;
-    for (const key of addedKeys) {
-      const rowRemove = pane.page.locator('[id$="-remove"]').last();
-      if (await rowRemove.count() === 0) break;
-      await clickUncovered(pane.page, '[id$="-remove"]:last-of-type').catch(() => undefined);
-      await rowRemove.click({ force: true, timeout: 3000 }).catch(() => undefined);
-      await pane.page.waitForTimeout(1500);
-      removed++;
-      void key;
-    }
-    const afterRemove = await sourceJson();
-    log.afterRemoveKeys = afterRemove === null ? null : Object.keys(afterRemove);
-    log.removedClicks = removed;
-    await pane.shot(`${tag}-2-removed`);
-    const ups = pane.page.locator('[id$="-up"]');
-    log.upButtons = await ups.count();
-    const mediaBefore = JSON.stringify((await sourceJson() as { pages?: { mediaBox?: unknown }[] } | null)?.pages?.[0]?.mediaBox);
-    if (await ups.count() > 1) { await ups.nth(1).click({ force: true, timeout: 4000 }); await pane.page.waitForTimeout(2000); }
-    const mediaMoved = JSON.stringify((await sourceJson() as { pages?: { mediaBox?: unknown }[] } | null)?.pages?.[0]?.mediaBox);
-    const downs = pane.page.locator('[id$="-down"]');
-    log.downButtons = await downs.count();
-    await pane.shot(`${tag}-3-moved-up`);
-    log.media = { before: mediaBefore, afterUp: mediaMoved };
-    const current = await sourceJson();
-    const replacement = current === null ? null : { ...current, info: { ...((current as { info?: object }).info ?? {}), title: `Replaced ${tag}` } };
-    log.replaceBuilt = replacement !== null;
-    if (replacement !== null) {
-      const step = await fillAndRun(pane, "replaceSnapshotSource", { value: JSON.stringify(replacement) });
-      log.replace = { ...step, alerts: step.alerts };
-    }
-    await pane.page.waitForTimeout(2000);
-    log.titleAfterReplace = await pane.titleValue(language);
-    await pane.shot(`${tag}-4-replaced`);
+    await pane.act("set-page-box", { page: "1", text: "crop", x: "10", y: "20", width: "500", height: "700" });
+    await pane.page.waitForFunction(value => (document.getElementById("window:pdf.object/pdf-page-crop-box") as HTMLInputElement | null)?.value === value, expectedCrop, { timeout: 20_000 });
+    await revealSource();
+    const before = await readSource();
+    log.replace = await pane.act("replaceSnapshotSource", { value: JSON.stringify({ ...before, info: { ...before.info, title } }) });
+    const applied = await pane.page.getByRole("textbox", { name: labels[language].title, exact: true }).first().evaluate(element => (element as HTMLInputElement).value);
     const saved = await saveOrEmpty(pane, `${tag}.pdf`);
-    const result = saved.bytes.byteLength > 0 ? check(saved.path, `title=Replaced ${tag}`) : undefined;
+    const result = saved.bytes.byteLength > 0 ? check(saved.path, `title=${title}`, "crop=0:10,20,510,720") : undefined;
     const reopened = saved.bytes.byteLength > 0 ? await pane.open(saved.path) : undefined;
-    await pane.page.waitForTimeout(2000);
     const titleAgain = await pane.titleValue(language);
-    verdicts.push({ step: `${tag}: Details Replace Source then Save, third-party reader and reopen`, pass: result?.ok === true && titleAgain === `Replaced ${tag}`, evidence: { replace: log.replace, titleAfterReplace: log.titleAfterReplace, titleAgain, notice: reopened?.notice, oracle: result?.output.slice(0, 400) } });
-    const refusedAdds = Object.values(added).every(entry => { const { newKeys, notices } = entry as { newKeys: string[]; notices: string[] }; return newKeys.length === 0 && notices.length > 0; });
-    const noticeText = /The operation was refused \(|Der Vorgang wurde abgelehnt \(/u.test(JSON.stringify(log)) ? "generic" : "localized";
-    verdicts.push({ step: `${tag}: inline Move up changes the list; every inline Add is refused where the schema forbids new keys, with a notice naming the refusal`, pass: log.media !== undefined && (log.media as { before: string; afterUp: string }).before !== (log.media as { before: string; afterUp: string }).afterUp && refusedAdds, evidence: { noticeText, log } });
-    verdicts.push({ step: `${tag}: the refusal notices are localized sentences, not the generic "operation was refused (code)" text`, pass: noticeText === "localized", evidence: { noticeText } });
+    verdicts.push({ step: `${tag}: Details Replace Source then Save, third-party reader and reopen`, pass: result?.ok === true && titleAgain === title, evidence: { replace: log.replace, applied, titleAgain, notice: reopened?.notice, oracle: result?.output.slice(0, 500) } });
+
+    await revealSource();
+    const initialBoxes = (await readSource()).pages.map(page => page.cropBox ?? null);
+    const up = root.getByRole("button", { name: language === "en" ? "Move up" : "Nach oben", exact: true }).first();
+    await up.click({ timeout: 5000 });
+    await pane.page.waitForFunction(({ id, box }) => {
+      const field = document.getElementById(id) as HTMLTextAreaElement | null;
+      if (!field) return false;
+      try {
+        const pages = JSON.parse(field.value).pages as { cropBox?: number[] }[];
+        return pages[0]?.cropBox == null && JSON.stringify(pages[1]?.cropBox) === JSON.stringify(box);
+      } catch {
+        return false;
+      }
+    }, { id: await source.getAttribute("id") ?? "", box: expectedBox }, { timeout: 20_000 }).catch(() => undefined);
+    const movedBoxes = (await readSource()).pages.map(page => page.cropBox ?? null);
+    const reordered = JSON.stringify(initialBoxes) === JSON.stringify([expectedBox, null]) && JSON.stringify(movedBoxes) === JSON.stringify([null, expectedBox]);
+    verdicts.push({ step: `${tag}: inline Move up changes the order of the marked and unmarked pages`, pass: reordered, evidence: { initialBoxes, movedBoxes } });
+
+    const addMenu = root.locator('[id$="stdio-snapshot-details-root-add-untyped"][role="button"]');
+    if (await addMenu.getAttribute("aria-expanded", { timeout: 5000 }) === "false") await addMenu.press("Enter");
+    await pane.page.waitForFunction(() => document.querySelector('[id$="stdio-snapshot-details-root-add-untyped"][role="button"]')?.getAttribute("aria-expanded") === "true", undefined, { timeout: 20_000 });
+    const section = root.locator('[data-tree-window-key="stdio-snapshot-details-root-add-untyped"]');
+    await section.evaluate(element => element.scrollIntoView({ block: "start", inline: "nearest" }));
+    const additions = [];
+    const ranges: unknown[] = [];
+    log.addRanges = ranges;
+    for (let index = 0; index < 7; index++) {
+      const before = Object.keys(await readSource());
+      const button = root.locator(`[id$="stdio-snapshot-details-root-add-${index}"]`).first();
+      let found = false;
+      let lastRange: unknown;
+      for (const deadline = Date.now() + 20_000; Date.now() < deadline;) {
+        const range = await section.evaluate(element => ({ offset: Number(element.getAttribute("data-tree-window-offset")), length: Number(element.getAttribute("data-tree-window-length")), total: Number(element.getAttribute("data-tree-window-total")) }));
+        lastRange = range;
+        if (range.offset <= index && index < range.offset + range.length && await button.isVisible()) { ranges.push({ index, ...range }); found = true; break; }
+        if (index >= range.offset + range.length && range.length > 0) await section.evaluate(element => {
+          let parent = element.parentElement;
+          while (parent && !(parent.scrollHeight > parent.clientHeight && /auto|scroll/u.test(getComputedStyle(parent).overflowY))) parent = parent.parentElement;
+          if (parent) parent.scrollBy({ top: Math.max(1, parent.clientHeight / 3), behavior: "instant" });
+        });
+        await pane.page.waitForTimeout(250);
+      }
+      if (!found) {
+        log.addGeometry = await section.evaluate(element => {
+          const box = (node: Element) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; };
+          const ancestors = [];
+          for (let parent = element.parentElement; parent && ancestors.length < 24; parent = parent.parentElement) {
+            const style = getComputedStyle(parent);
+            ancestors.push({ id: parent.id, slot: parent.dataset.slot, overflow: style.overflowY, top: parent.scrollTop, client: parent.clientHeight, scroll: parent.scrollHeight, box: box(parent) });
+          }
+          const panel = element.closest('[id="framework.window.sStdioWindowSnapshotDetails"]') ?? document;
+          const windows = [...panel.querySelectorAll("[data-tree-window-key]")].slice(0, 100).map(node => ({ key: node.getAttribute("data-tree-window-key"), path: node.getAttribute("data-tree-window-path"), total: node.getAttribute("data-tree-window-total"), offset: node.getAttribute("data-tree-window-offset"), length: node.getAttribute("data-tree-window-length"), box: box(node) }));
+          return { box: box(element), path: element.getAttribute("data-tree-window-path"), viewport: { height: innerHeight, scrollY }, ancestors, windows };
+        });
+        await pane.shot(`${tag}-add-range-failure`).catch(() => undefined);
+        ranges.push({ index, failed: true, range: lastRange });
+        throw new Error(`Details Add row ${index} did not enter the visible published range`);
+      }
+      await button.waitFor({ state: "visible", timeout: 5000 });
+      const label = await button.getAttribute("aria-label", { timeout: 5000 }) ?? await button.textContent();
+      const cursor = (await pane.notices()).length;
+      await button.click({ timeout: 5000 });
+      await pane.page.waitForFunction(count => ((window as unknown as { __journeyNotices?: string[] }).__journeyNotices?.length ?? 0) > count, cursor, { timeout: 8000 }).catch(() => undefined);
+      const newKeys = Object.keys(await readSource()).filter(key => !before.includes(key));
+      additions.push({ label, newKeys, notices: (await pane.notices()).slice(cursor) });
+    }
+    log.additions = additions;
+    const refusedAdds = additions.every(entry => entry.newKeys.length === 0 && entry.notices.length > 0);
+    const localized = !/The operation was refused \(|Der Vorgang wurde abgelehnt \(/u.test(JSON.stringify(additions));
+    verdicts.push({ step: `${tag}: every inline Add is refused where the schema forbids new keys, with a localized notice`, pass: refusedAdds && localized, evidence: { additions } });
     consoleExcept(tag, pane, /^warning: input #\d+ (?:insertSnapshotValue|setSnapshotValue|removeSnapshotValue|moveSnapshotValue|hostEvent) refused: dispatch-failed \(user[^)]*\) — (?:stdio\.snapshot-edit\.[a-z-]+|no kind edits '[^']*')$/u);
   } finally { await writeFile(join(out, `${tag}.json`), JSON.stringify(log, null, 1)); await pane.context.close(); }
 }

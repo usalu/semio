@@ -48,6 +48,7 @@
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library",
     "🧰️framework/🔨️modules/🏃️process"
   ],
+  "producerRoots": ["🧰️framework", "✏️s", "🌎️hub"],
   "skipDirectories": ["node_modules", "target", "🎯️target", "🗑️generated", "🤖️generated", "📤️dist", "dist", ".nx", "⚡️cache", "📁️some"],
   "checkExtensions": [".ts", ".tsx", ".mts"],
   "declarationExtensions": [".d.mts"],

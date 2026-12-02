@@ -27,6 +27,45 @@ fn wide_grant() -> RetainedCloneGrant {
 }
 
 #[test]
+fn admitted_genesis_hydration_retains_exact_snapshot_and_pack_through_rejection_and_close() {
+    type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
+    type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️store-entry/🔣️.json")).unwrap();
+    let bytes: Vec<u8> = serde_json::from_value(fixture["pack"].clone()).unwrap();
+    let expected = semio_framework_pack_json::from_json_str::<ArtifactRef>(&fixture["expected"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let genesis = semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis::from_decoded_pack(Snapshot::default(), bytes);
+    let snapshot = genesis.facts().snapshot() as *const Snapshot;
+    let pack = genesis.pack().contiguous().unwrap().as_ptr();
+    let digest = genesis.facts().digest();
+    let history = semio_os_spr::HistoryLog::default();
+    let identity = PersistedDocumentHydrationIdentity { id: expected.artifact_id, dialect: Some(expected.dialect) };
+    let schema = "demo/v1".into();
+    let owners = semio_os_store_testing_doubles::demo_closable_store_owners();
+    let actor = semio_os_spr::ActorId("local-genesis".into());
+    let demand = RetainedPersistedDocumentHydration::<Snapshot, Mutation>::admitted_genesis_birth_demand();
+    let (mut hydration, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| RetainedPersistedDocumentHydration::<Snapshot, Mutation>::from_admitted_genesis(
+        genesis, history, identity, None, schema, owners, OperationId(813), Generation(1), u64::MAX, PersistedDocumentHydrationTarget::Envelope, actor,
+    ));
+    assert_eq!((allocated, released), (demand.capacity_bytes, 0));
+    let envelope = hydration.envelope.as_ref().unwrap();
+    assert_eq!(envelope.vcs.genesis.facts().snapshot() as *const Snapshot, snapshot);
+    assert_eq!(envelope.vcs.genesis.pack().contiguous().unwrap().as_ptr(), pack);
+    assert_eq!(envelope.vcs.genesis.facts().digest(), digest);
+    assert_eq!(serde_json::to_value(envelope.vcs.genesis.pack().contiguous().unwrap()).unwrap(), fixture["pack"]);
+    assert!(hydration.initial.is_none() && hydration.pack.is_none());
+    let mut sequence = 0;
+    let mut retained = RetainedCloneProgress::default();
+    let mut cx = StepContext::new(OperationId(813), Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, semio_framework_value::testing::physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+    assert!(matches!(hydration.step_store(&mut cx, wide_grant()), PersistedDocumentStoreHydrationStep::Rejected(MemberOpenDiagnostic::Initialization)));
+    assert_eq!(hydration.envelope.as_ref().unwrap().vcs.genesis.facts().snapshot() as *const Snapshot, snapshot);
+    for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap() {
+        if hydration.terminal_is_empty() { break; }
+        hydration.close_step(semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
+    }
+    assert!(hydration.terminal_is_empty());
+}
+
+#[test]
 fn persisted_hydration_release_store_entry_refuses_foreign_target_without_consuming_original_owners() {
     type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
     type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
@@ -571,4 +610,5 @@ fn persisted_hydration_authority_is_the_current_slot_identity_not_the_stepping_c
     assert!(step_under(false), "a captured slot identity that the store replaced or advanced is Stale");
     assert!(!step_under(true), "the current slot identity is never Stale, whoever steps it");
 }
+
 

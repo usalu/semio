@@ -1,4 +1,5 @@
 import{selectPackageManagerV1,packageManagerSourceFilesV1 as managerSourceFilesV1}from"../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📚️catalog/🟦️.ts";
+import { selectGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
 import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
 import{refuseBuildV1}from"../../../📖️texts/🟦️.ts";
 import{requireCanonicalTestAggregateV1}from"../../../../⚡️caching/🗂️suites/🧮️aggregate/🟦️.ts";
@@ -82,8 +83,7 @@ export function generatorTargetInputsV1(generated, declared) {
 /** 🧭️ The local names of the targets a project's owned generator contracts own: generate, preview and check. */
 export function generatorContractTargetNamesV1(contracts, root, project) {
   const names = new Set();
-  for (const contract of Object.values(contracts)) {
-    if (contract.ownership !== "owned" || contract.ownerPath !== root) continue;
+  for (const contract of selectGeneratorContractsV1(contracts, "owned-by", root)) {
     for (const target of [contract.target, contract.previewTarget, contract.checkTarget]) if (typeof target === "string" && target.startsWith(`${project}:`)) names.add(target.slice(project.length + 1));
   }
   return names;
@@ -309,7 +309,7 @@ export async function nativeSourceWatchPlanV1(root, workspaceRoot) {
     };
     visit(declarations.nativeSources);
   }
-  for (const contract of Object.values(contracts)) if (contract.nativeConsumers?.some(path => roots.includes(path))) {
+  for (const contract of selectGeneratorContractsV1(contracts, "native-consumed-by", [...roots].sort())) {
     for (const pattern of contract.inputPatterns ?? []) (pattern.startsWith("!") ? excludes : includes).add(pattern.replace(/^!/u, ""));
   }
   if (!includes.size) throw Error("Native source watch requires admitted compilation inputs");
@@ -375,8 +375,7 @@ export async function projectWithDefaults(json, root, projectDir, workspaceRoot,
     return [group.name];
   };
   const declared = withWasmTooling({ ...(root === "." && ownsScript ? rootCommandTargets(join(projectDir, SCRIPT_BASENAME)) : {}), ...await cargoTargets(root, workspaceRoot, commandInputs,scripts), ...json.targets, ...componentBuildTargets(root, workspaceRoot), ...await printDocumentTargets(json, root, workspaceRoot, scripts, internCommandSources) }, ownsScript && json.targets?.wasm ? observedSourceAnalysisV1(prepareSourceAnalysesV1().script,join(projectDir,SCRIPT_BASENAME)).wasm : false);
-  for (const contract of Object.values(contracts)) {
-    if (contract.ownership !== "owned" || contract.ownerPath !== root) continue;
+  for (const contract of selectGeneratorContractsV1(contracts, "owned-by", root)) {
     const name = contract.target.slice(contract.target.lastIndexOf(":") + 1), target = declared[name];
     if (!target || contract.target !== `${json.name}:${name}`) throw new Error(`Generator target has no project owner: ${contract.target}`);
     const discovery = generatorContractInputs(contract);
@@ -460,8 +459,8 @@ export async function projectWithDefaults(json, root, projectDir, workspaceRoot,
     if (exclusions) policy = await withoutExcludedSourcesV1(policy, exclusions, root, sourceRepresentation, closures, commandSourceGroups);
     normalized[name] = loaded.targetBuildModes(name, cachedOutputsAdmittedV1(policy));
   }
-  for (const contract of Object.values(contracts)) {
-    if (contract.ownership !== "owned" || contract.ownerPath !== root || !contract.checkTarget) continue;
+  for (const contract of selectGeneratorContractsV1(contracts, "owned-by", root)) {
+    if (!contract.checkTarget) continue;
     const check = contract.checkTarget.slice(contract.checkTarget.lastIndexOf(":") + 1), target = normalized[check];
     if (!target) continue;
     const discovery = generatorContractInputs(contract);

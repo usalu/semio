@@ -11,6 +11,438 @@ use std::collections::HashMap;
 use semio_hub_inference::wal::{InferenceDocumentFenceV1, InferenceWalVerifierV1};
 use semio_hub_inference_ledger::{InferenceJobLedgerV1, InferenceReaderV1};
 use semio_hub_inference::{InferencePrivateBytesV1, sha256};
+use durable_source::{GisMapDurableSourceTurnV1, GisMapRejectedSourceTurnV1};
+use directory::__value::{SharedUtf8, ValueError};
+use directory::__value::native_decoding::{NativeReceivingEffect, NativeReceivingEffectFailure};
+use directory::__value::retirement::controlled::ControlledRetirement;
+use directory::os_store::durable_group::{DurableOwnedGroupDecisionError, DurableOwnedGroupJournalReceiptHandoffV1, DurableOwnedGroupJournalSinkV1, DurableOwnedMapCommitOwnersV1, DurableOwnedThreeStoreCommitAdvanceV1, DurableOwnedThreeStoreMapAssemblyAdvanceV1, DurableOwnedThreeStoreMapAssemblyFailureV1, DurableOwnedThreeStoreMapAssemblyOwnersV1, close_journal_sink_owner, journal_sink_close_demand, journal_sink_close_work};
+use directory::os_store::one_item::ArtifactStoreOneItemGrant;
+
+type GisMapDurableTurnV1 = GisMapDurableSourceTurnV1<GisMapDurableAdvanceV1, DurableOwnedGroupDecisionError>;
+
+enum GisMapDurableAdvanceV1 {
+    Assembly(DurableOwnedThreeStoreMapAssemblyAdvanceV1),
+    Journal(DurableOwnedThreeStoreCommitAdvanceV1),
+    Handoff(bool),
+}
+
+#[derive(Clone, Copy)]
+enum GisMapJournalAckPhaseV1 { TakeReceipt, Acknowledge }
+
+/// 🎟️ Retains the initiating identity and its one Original Source across durable turns.
+pub struct GisMapDurableRequestV1 {
+    identity: GisMapCommitIdentityV1,
+    source: Option<GisMapDurableTurnV1>,
+    close_failure: Option<semio_framework_job::OriginalTurnFailure>,
+    handoff_frame: NativeReceivingEffect<ValueError>,
+    handoff_failure: Option<NativeReceivingEffectFailure<ValueError>>,
+    source_failure: Option<GisMapRejectedSourceTurnV1<GisMapDurableAdvanceV1, directory::os_store::durable_group::DurableOwnedGroupDecisionError>>,
+    turn_refusal: Option<ControlledRetirement<semio_framework_job::OriginalTurnFailure>>,
+    producer_failure: Option<ControlledRetirement<DurableOwnedGroupDecisionError>>,
+    receipt_handoff: Option<DurableOwnedGroupJournalReceiptHandoffV1>,
+    acknowledged_receipt: Option<GisMapJournalReceiptV1>,
+    ack_phase: Option<GisMapJournalAckPhaseV1>,
+}
+
+impl GisMapDurableRequestV1 {
+    fn new(identity: GisMapCommitIdentityV1) -> Self {
+        Self { identity, source: None, close_failure: None, handoff_frame: NativeReceivingEffect::empty(), handoff_failure: None, source_failure: None, turn_refusal: None, producer_failure: None, receipt_handoff: None, acknowledged_receipt: None, ack_phase: None }
+    }
+
+    /// 🔎️ Reports retained Source custody, including partial admission and retirement.
+    pub fn retains_source(&self) -> bool { self.source.is_some() }
+
+    fn retire_refused_producer_turn(&mut self) -> Result<bool, GisMapApprovalCommitErrorV1> {
+        if self.close_failure.is_some() { return Err(GisMapApprovalCommitErrorV1::Storage); }
+        if self.turn_refusal.is_none() {
+            let Some(rejected) = self.source_failure.as_mut() else { return Ok(false); };
+            if matches!(rejected.value(), Some(Ok(GisMapDurableAdvanceV1::Handoff(_)))) { return Ok(false); }
+            if let Some(failure) = rejected.take_uninvoked_turn_failure().or_else(|| rejected.take_source_refusal()).or_else(|| rejected.take_turn_failure()) {
+                self.turn_refusal = Some(ControlledRetirement::retain(failure));
+            } else if self.producer_failure.is_none() {
+                if let Some(error) = rejected.take_outcome().and_then(|outcome| outcome.value.err()) {
+                    self.producer_failure = Some(ControlledRetirement::retain(DurableOwnedGroupDecisionError::Retirement(error)));
+                } else {
+                    if let Some(Err(error)) = rejected.take_value() {
+                        self.producer_failure = Some(ControlledRetirement::retain(error));
+                    }
+                    self.source_failure.take();
+                }
+                return Ok(true);
+            }
+        }
+        Self::retire_producer_refusal(&mut self.source, &mut self.turn_refusal, &mut self.close_failure)
+    }
+
+    fn retire_producer_refusal<F: directory::__value::retirement::RetireOwned>(source: &mut Option<GisMapDurableTurnV1>, owner: &mut Option<ControlledRetirement<F>>, close_failure: &mut Option<semio_framework_job::OriginalTurnFailure>) -> Result<bool, GisMapApprovalCommitErrorV1> {
+        let Some(refusal) = owner.as_mut() else { return Ok(false); };
+        let source = source.as_mut().ok_or(GisMapApprovalCommitErrorV1::Unavailable)?;
+        match source.retire_refusal_step(refusal) {
+            Ok(true) => { owner.take(); Ok(true) }
+            Ok(false) => Ok(true),
+            Err(error) => { *close_failure = Some(error); Err(GisMapApprovalCommitErrorV1::Storage) }
+        }
+    }
+
+    fn advance_producer(
+        &mut self,
+        retiring: bool,
+        advance: impl FnOnce(ArtifactStoreOneItemGrant, &mut directory::__value::NativeDecodeControl<'_>) -> Result<GisMapDurableAdvanceV1, DurableOwnedGroupDecisionError>,
+    ) -> Result<Option<GisMapDurableAdvanceV1>, GisMapApprovalCommitErrorV1> {
+        use directory::__value::{NativeDecodeControl, RetainedCloneGrant, RetainedCloneProgress};
+        use semio_framework_job_native_decode::OriginalNativeDecodeIssued;
+
+        if retiring && (self.retire_refused_producer_turn()? || Self::retire_producer_refusal(&mut self.source, &mut self.producer_failure, &mut self.close_failure)?) { return Ok(None); }
+        if self.producer_failure.is_some() || self.handoff_failure.is_some() || self.source_failure.is_some() || self.close_failure.is_some() || !self.handoff_frame.has_no_retained_custody() {
+            return Err(GisMapApprovalCommitErrorV1::Storage);
+        }
+        let source = self.source.as_mut().ok_or(GisMapApprovalCommitErrorV1::Unavailable)?;
+        let receiving_failure = &mut self.handoff_failure;
+        let receive = |control: &mut NativeDecodeControl<'_>, grant: RetainedCloneGrant| {
+            let before = control.actual_work();
+            let result = advance(ArtifactStoreOneItemGrant::from_retained(grant), control);
+            let work = u64::try_from(control.actual_work().saturating_sub(before)).unwrap_or(u64::MAX);
+            let declared = match &result {
+                Ok(GisMapDurableAdvanceV1::Assembly(DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(_, progress))) |
+                Ok(GisMapDurableAdvanceV1::Journal(DurableOwnedThreeStoreCommitAdvanceV1::DiagnosticProgress(_, progress))) => Some(*progress),
+                Err(DurableOwnedGroupDecisionError::Retirement(error)) => {
+                    let progress = error.retained_progress();
+                    (progress != RetainedCloneProgress::default()).then_some(progress)
+                }
+                _ => None,
+            };
+            let observed = match control.construction_submitted() {
+                Ok(progress) => progress,
+                Err(error) => { *receiving_failure = Some(error.into()); RetainedCloneProgress::default() }
+            };
+            let progress = match durable_source::producer_receipt(declared, observed) {
+                Ok(progress) => progress,
+                Err(error) => { let known = error.retained_progress(); *receiving_failure = Some(error.into()); known }
+            };
+            OriginalNativeDecodeIssued { value: result, grant, progress, work }
+        };
+        let step = if retiring {
+            source.begin_retirement();
+            source.advance_retirement(receive)
+        } else {
+            source.advance(receive)
+        };
+        if let Err(error) = step {
+            self.close_failure = Some(error);
+            return Err(GisMapApprovalCommitErrorV1::Storage);
+        }
+        self.source_failure = source.take_refused();
+        let accepted = match source.take_accepted() {
+            Some(Ok(value)) => Some(value),
+            Some(Err(error)) => { self.producer_failure = Some(ControlledRetirement::retain(error)); None }
+            None => None,
+        };
+        if self.producer_failure.is_some() || self.handoff_failure.is_some() || self.source_failure.is_some() { return Err(GisMapApprovalCommitErrorV1::Storage); }
+        Ok(accepted)
+    }
+
+    fn advance_handoff(
+        &mut self,
+        demand: directory::__value::RetirementDemand,
+        work_limit: u64,
+        retiring: bool,
+        transfer: impl FnOnce(&mut directory::__value::RetainedAllocationEffect<'_>) -> Result<Option<directory::__value::RetainedCloneProgress>, ValueError>,
+    ) -> Result<bool, GisMapApprovalCommitErrorV1> {
+        use directory::__value::{NativeDecodeControl, RetainedCloneGrant, RetainedCloneStep, RetainedWorkOutcome};
+        use directory::__value::native_decoding::NativeReceivingEffectPoll;
+        use semio_framework_job_native_decode::OriginalNativeDecodeIssued;
+
+        if retiring && (self.retire_refused_producer_turn()? || Self::retire_producer_refusal(&mut self.source, &mut self.producer_failure, &mut self.close_failure)?) { return Ok(false); }
+        if self.handoff_failure.is_some() || self.source_failure.is_some() || self.close_failure.is_some() {
+            return Err(GisMapApprovalCommitErrorV1::Storage);
+        }
+        let source = self.source.as_mut().ok_or(GisMapApprovalCommitErrorV1::Unavailable)?;
+        let frame = &mut self.handoff_frame;
+        let failure = &mut self.handoff_failure;
+        let receive = |control: &mut NativeDecodeControl<'_>, grant: RetainedCloneGrant| {
+            let before = control.actual_work();
+            let poll = control.receive_effect(demand, work_limit, frame, |_, effect| {
+                let result = transfer(effect).map(|progress| match progress {
+                    Some(progress) => RetainedCloneStep::Complete(progress),
+                    None => RetainedCloneStep::Progress(Default::default()),
+                });
+                RetainedWorkOutcome { result, work: effect.performed_work() }
+            });
+            let work = u64::try_from(control.actual_work().saturating_sub(before)).unwrap_or(u64::MAX);
+            let (complete, progress) = match poll {
+                Ok(NativeReceivingEffectPoll::Pending { .. }) => (false, Default::default()),
+                Ok(NativeReceivingEffectPoll::Complete(turn)) => match turn.result {
+                    Ok(step) => (matches!(step, RetainedCloneStep::Complete(_)), step.progress()),
+                    Err(error) => { let progress = error.retained_progress(); *failure = Some(error); (false, progress) }
+                },
+                Err(error) => { let progress = error.retained_progress(); *failure = Some(error.into()); (false, progress) }
+            };
+            OriginalNativeDecodeIssued { value: Ok(GisMapDurableAdvanceV1::Handoff(complete)), grant, progress, work }
+        };
+        let step = if retiring {
+            source.begin_retirement();
+            source.advance_retirement(receive)
+        } else {
+            source.advance(receive)
+        };
+        if let Err(error) = step {
+            self.close_failure = Some(error);
+            return Err(GisMapApprovalCommitErrorV1::Storage);
+        }
+        self.source_failure = source.take_refused();
+        let result = source.take_accepted();
+        if self.source_failure.is_some() || self.handoff_failure.is_some() { return Err(GisMapApprovalCommitErrorV1::Storage); }
+        Ok(matches!(result, Some(Ok(GisMapDurableAdvanceV1::Handoff(true)))))
+    }
+
+    fn acknowledge_journal<B: ComposedMapCommitBindingV1>(&mut self, host: &mut GisMapCommitHostV1<B>, receipt: &mut Option<GisMapJournalReceiptV1>) -> Result<bool, GisMapApprovalCommitErrorV1> {
+        use GisMapJournalAckPhaseV1::{Acknowledge, TakeReceipt};
+        let phase = *self.ack_phase.get_or_insert(TakeReceipt);
+        let mut handoff = self.receipt_handoff.take();
+        let mut acknowledged = self.acknowledged_receipt.take();
+        let step = match phase {
+            TakeReceipt => self.advance_handoff(GisMapCommitHostV1::<B>::acknowledgement_receipt_handoff_demand(), GisMapCommitHostV1::<B>::acknowledgement_receipt_handoff_work(), true, |effect| host.take_acknowledgement_receipt_into(&mut handoff, effect)),
+            Acknowledge => self.advance_handoff(GisMapCommitHostV1::<B>::acknowledgement_handoff_demand(), 1, true, |effect| host.acknowledge_handoff_into(&mut handoff, &mut acknowledged, effect)),
+        };
+        self.receipt_handoff = handoff;
+        self.acknowledged_receipt = acknowledged;
+        if !step? { return Ok(false); }
+        match phase {
+            TakeReceipt => { self.ack_phase = Some(Acknowledge); Ok(false) }
+            Acknowledge => {
+                *receipt = Some(self.acknowledged_receipt.take().ok_or(GisMapApprovalCommitErrorV1::Storage)?);
+                self.ack_phase = None;
+                self.identity.ingress = None;
+                Ok(true)
+            }
+        }
+    }
+
+    fn close_source(&mut self, before_assembly: bool) -> Result<bool, GisMapApprovalCommitErrorV1> {
+        if self.close_failure.is_some() || self.handoff_failure.is_some() || self.source_failure.is_some() || self.turn_refusal.is_some() || self.producer_failure.is_some() || self.ack_phase.is_some() || !self.handoff_frame.has_no_retained_custody() {
+            return Err(GisMapApprovalCommitErrorV1::Storage);
+        }
+        let Some(source) = self.source.as_mut() else { return Ok(true); };
+        let step = if before_assembly { source.close_admission_step() } else { source.close_step() };
+        match step {
+            Ok(true) => { self.source.take(); Ok(true) }
+            Ok(false) => Ok(false),
+            Err(error) => { self.close_failure = Some(error); Err(GisMapApprovalCommitErrorV1::Storage) }
+        }
+    }
+}
+
+impl std::ops::Deref for GisMapDurableRequestV1 {
+    type Target = GisMapCommitIdentityV1;
+
+    fn deref(&self) -> &Self::Target { &self.identity }
+}
+
+/// 🧱️ Retains the mounted host while the original handoff settles.
+pub struct GisMapAssemblyOwnerV1<B: ComposedMapCommitBindingV1> {
+    assembly: GisMapAssemblyV1<B>,
+    mounting: bool,
+    mounted: Option<GisMapCommitHostV1<B>>,
+    terminal: Option<GisMapTerminalHandoffV1<GisMapAssemblyOwnersV1<B>>>,
+    terminal_residue: Option<GisMapAssemblyResidueV1<B>>,
+    terminal_stores: Option<GisMapReturnedStoresV1<B>>,
+}
+
+enum GisMapAssemblyResidueV1<B: ComposedMapCommitBindingV1> {
+    Actor(ControlledRetirement<SharedUtf8>),
+    Parent(ControlledRetirement<B::ParentMutation>),
+    Drawing(ControlledRetirement<B::DrawingMutation>),
+    Value(ControlledRetirement<B::ValueMutation>),
+}
+
+impl<B: ComposedMapCommitBindingV1> GisMapAssemblyResidueV1<B> {
+    fn step(&mut self, source: &mut GisMapDurableTurnV1) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        match self {
+            Self::Actor(owner) => source.retire_refusal_step(owner),
+            Self::Parent(owner) => source.retire_refusal_step(owner),
+            Self::Drawing(owner) => source.retire_refusal_step(owner),
+            Self::Value(owner) => source.retire_refusal_step(owner),
+        }
+    }
+}
+
+impl<B: ComposedMapCommitBindingV1> GisMapAssemblyOwnerV1<B> {
+    fn new(assembly: GisMapAssemblyV1<B>) -> Self { Self { assembly, mounting: false, mounted: None, terminal: None, terminal_residue: None, terminal_stores: None } }
+
+    fn advance_source(&mut self, request: &mut GisMapDurableRequestV1, retiring: bool) -> Result<DurableOwnedThreeStoreMapAssemblyAdvanceV1, GisMapApprovalCommitErrorV1> {
+        match request.advance_producer(retiring, |grant, receiving| self.assembly.advance(grant.maximum_copy_bytes, grant, receiving).map(GisMapDurableAdvanceV1::Assembly))? {
+            Some(GisMapDurableAdvanceV1::Assembly(step)) => Ok(step),
+            None => Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked),
+            Some(_) => Err(GisMapApprovalCommitErrorV1::Storage),
+        }
+    }
+
+    fn take_mounted_step(&mut self, request: &mut GisMapDurableRequestV1, retiring: bool) -> Result<Option<GisMapCommitHostV1<B>>, GisMapApprovalCommitErrorV1> {
+        self.mounting = true;
+        if !request.advance_handoff(GisMapAssemblyV1::<B>::mounted_host_handoff_demand(), 1, retiring, |effect| self.assembly.take_mounted_host_into(&mut self.mounted, effect))? {
+            return Ok(None);
+        }
+        self.mounted.take().map(Some).ok_or(GisMapApprovalCommitErrorV1::Storage)
+    }
+
+    fn take_terminal_step(&mut self, request: &mut GisMapDurableRequestV1, handle: &db::ArtifactHandle, rejected_document: Option<&str>) -> Result<Option<GisMapReturnedStoresV1<B>>, GisMapApprovalCommitErrorV1> {
+        if self.terminal_stores.is_some() { return GisMapReturnedStoresV1::finish_step(&mut self.terminal_stores, request, handle); }
+        let terminal = self.terminal.get_or_insert_with(GisMapTerminalHandoffV1::new);
+        if !terminal.posted {
+            terminal.post_step(request, GisMapAssemblyV1::<B>::terminal_owners_handoff_demand(), |output, effect| self.assembly.take_terminal_owners_into(output, effect))?;
+            return Ok(None);
+        }
+        let owners = terminal.output.as_mut().ok_or(GisMapApprovalCommitErrorV1::Storage)?;
+        if self.terminal_residue.is_none() {
+            self.terminal_residue = owners.parent_actor.take().or_else(|| owners.drawing_actor.take()).or_else(|| owners.value_actor.take())
+                .map(|actor| GisMapAssemblyResidueV1::Actor(ControlledRetirement::retain(actor)))
+                .or_else(|| owners.parent_mutation.take().map(|mutation| GisMapAssemblyResidueV1::Parent(ControlledRetirement::retain(mutation))))
+                .or_else(|| owners.drawing_mutation.take().map(|mutation| GisMapAssemblyResidueV1::Drawing(ControlledRetirement::retain(mutation))))
+                .or_else(|| owners.value_mutation.take().map(|mutation| GisMapAssemblyResidueV1::Value(ControlledRetirement::retain(mutation))));
+        }
+        if let Some(residue) = self.terminal_residue.as_mut() {
+            if request.close_failure.is_some() { return Err(GisMapApprovalCommitErrorV1::Storage); }
+            let source = request.source.as_mut().ok_or(GisMapApprovalCommitErrorV1::Unavailable)?;
+            match residue.step(source) {
+                Ok(true) => { self.terminal_residue.take(); }
+                Ok(false) => {}
+                Err(error) => { request.close_failure = Some(error); return Err(GisMapApprovalCommitErrorV1::Storage); }
+            }
+            return Ok(None);
+        }
+        let owners = terminal.output.take().ok_or(GisMapApprovalCommitErrorV1::Storage)?;
+        if let Some(key) = rejected_document {
+            eprintln!("[WARN] inference runtime: fixed-three assembly refused before the journal for {key} — {:?}", owners.failure);
+        }
+        let diagnostic = match owners.failure {
+            DurableOwnedThreeStoreMapAssemblyFailureV1::Cancelled => None,
+            DurableOwnedThreeStoreMapAssemblyFailureV1::Admission { reason, .. } | DurableOwnedThreeStoreMapAssemblyFailureV1::Preparation { reason, .. } => Some(DurableOwnedGroupDecisionError::Codec(reason)),
+            DurableOwnedThreeStoreMapAssemblyFailureV1::Binding(error) => Some(error),
+        }.map(ControlledRetirement::retain);
+        self.terminal_stores = Some(GisMapReturnedStoresV1 {
+            parent: owners.parent, drawing: owners.drawing, value: owners.value,
+            diagnostic, sink: Some(owners.sink), sink_quote: None,
+        });
+        Ok(None)
+    }
+}
+
+impl<B: ComposedMapCommitBindingV1> std::ops::Deref for GisMapAssemblyOwnerV1<B> {
+    type Target = GisMapAssemblyV1<B>;
+
+    fn deref(&self) -> &Self::Target { &self.assembly }
+}
+
+impl<B: ComposedMapCommitBindingV1> std::ops::DerefMut for GisMapAssemblyOwnerV1<B> {
+    fn deref_mut(&mut self) -> &mut Self::Target { &mut self.assembly }
+}
+
+type GisMapAssemblyOwnersV1<B> = DurableOwnedThreeStoreMapAssemblyOwnersV1<
+    <B as ComposedMapCommitBindingV1>::ParentSnapshot, <B as ComposedMapCommitBindingV1>::ParentMutation,
+    <B as ComposedMapCommitBindingV1>::DrawingSnapshot, <B as ComposedMapCommitBindingV1>::DrawingMutation,
+    <B as ComposedMapCommitBindingV1>::ValueSnapshot, <B as ComposedMapCommitBindingV1>::ValueMutation,
+>;
+type GisMapJournalOwnersV1<B> = DurableOwnedMapCommitOwnersV1<
+    <B as ComposedMapCommitBindingV1>::ParentSnapshot, <B as ComposedMapCommitBindingV1>::ParentMutation,
+    <B as ComposedMapCommitBindingV1>::DrawingSnapshot, <B as ComposedMapCommitBindingV1>::DrawingMutation,
+    <B as ComposedMapCommitBindingV1>::ValueSnapshot, <B as ComposedMapCommitBindingV1>::ValueMutation,
+>;
+
+struct GisMapTerminalHandoffV1<T> {
+    output: Option<T>,
+    posted: bool,
+}
+
+impl<T> GisMapTerminalHandoffV1<T> {
+    fn new() -> Self { Self { output: None, posted: false } }
+
+    fn post_step(&mut self, request: &mut GisMapDurableRequestV1, demand: directory::__value::RetirementDemand, transfer: impl FnOnce(&mut Option<T>, &mut directory::__value::RetainedAllocationEffect<'_>) -> Result<Option<directory::__value::RetainedCloneProgress>, ValueError>) -> Result<(), GisMapApprovalCommitErrorV1> {
+        self.posted = request.advance_handoff(demand, 1, true, |effect| transfer(&mut self.output, effect))?;
+        Ok(())
+    }
+
+}
+
+struct GisMapReturnedStoresV1<B: ComposedMapCommitBindingV1> {
+    parent: semio_hub_inference_runtime_contract::GisMapParentStoreV1<B>,
+    drawing: semio_hub_inference_runtime_contract::GisMapDrawingStoreV1<B>,
+    value: semio_hub_inference_runtime_contract::GisMapValueStoreV1<B>,
+    diagnostic: Option<ControlledRetirement<DurableOwnedGroupDecisionError>>,
+    sink: Option<Box<dyn DurableOwnedGroupJournalSinkV1>>,
+    sink_quote: Option<(directory::__value::RetirementDemand, u64)>,
+}
+
+impl<B: ComposedMapCommitBindingV1> GisMapReturnedStoresV1<B> {
+    fn finish_step(output: &mut Option<Self>, request: &mut GisMapDurableRequestV1, handle: &db::ArtifactHandle) -> Result<Option<Self>, GisMapApprovalCommitErrorV1> {
+        let returned = output.as_mut().ok_or(GisMapApprovalCommitErrorV1::Storage)?;
+        if request.close_failure.is_some() { return Err(GisMapApprovalCommitErrorV1::Storage); }
+        if GisMapDurableRequestV1::retire_producer_refusal(&mut request.source, &mut returned.diagnostic, &mut request.close_failure)? { return Ok(None); }
+        if returned.sink.is_some() || returned.sink_quote.is_some() {
+            let (demand, work) = match returned.sink_quote {
+                Some(quote) => quote,
+                None => {
+                    let demand = journal_sink_close_demand(&returned.sink, handle).map_err(|error| gis_map_storage_refusal(&error))?;
+                    let work = journal_sink_close_work(&returned.sink, handle).map_err(|error| gis_map_storage_refusal(&error))?;
+                    returned.sink_quote = Some((demand, work));
+                    (demand, work)
+                }
+            };
+            if request.advance_handoff(demand, work, true, |effect| {
+                let progress = close_journal_sink_owner(&mut returned.sink, handle, effect)?.progress();
+                Ok((progress != Default::default()).then_some(progress))
+            })? {
+                returned.sink_quote = None;
+            }
+            return Ok(None);
+        }
+        if !request.close_source(false)? { return Ok(None); }
+        Ok(output.take())
+    }
+}
+
+/// 📓️ Holds the live journal and its exact terminal bundle until the Source returns.
+pub struct GisMapJournalOwnerV1<B: ComposedMapCommitBindingV1> {
+    host: GisMapCommitHostV1<B>,
+    terminal: Option<GisMapTerminalHandoffV1<GisMapJournalOwnersV1<B>>>,
+    terminal_stores: Option<GisMapReturnedStoresV1<B>>,
+}
+
+impl<B: ComposedMapCommitBindingV1> GisMapJournalOwnerV1<B> {
+    fn new(host: GisMapCommitHostV1<B>) -> Self { Self { host, terminal: None, terminal_stores: None } }
+
+    fn advance_source(&mut self, request: &mut GisMapDurableRequestV1, retiring: bool) -> Result<DurableOwnedThreeStoreCommitAdvanceV1, GisMapApprovalCommitErrorV1> {
+        match request.advance_producer(retiring, |grant, receiving| self.host.advance(grant, receiving).map(GisMapDurableAdvanceV1::Journal))? {
+            Some(GisMapDurableAdvanceV1::Journal(step)) => Ok(step),
+            None => Ok(DurableOwnedThreeStoreCommitAdvanceV1::Blocked),
+            Some(_) => Err(GisMapApprovalCommitErrorV1::Storage),
+        }
+    }
+
+    fn take_terminal_step(&mut self, request: &mut GisMapDurableRequestV1, handle: &db::ArtifactHandle) -> Result<Option<GisMapReturnedStoresV1<B>>, GisMapApprovalCommitErrorV1> {
+        if self.terminal_stores.is_some() { return GisMapReturnedStoresV1::finish_step(&mut self.terminal_stores, request, handle); }
+        let terminal = self.terminal.get_or_insert_with(GisMapTerminalHandoffV1::new);
+        if !terminal.posted {
+            terminal.post_step(request, GisMapCommitHostV1::<B>::terminal_owners_handoff_demand(), |output, effect| self.host.take_terminal_owners_into(output, effect))?;
+            return Ok(None);
+        }
+        let owners = terminal.output.take().ok_or(GisMapApprovalCommitErrorV1::Storage)?;
+        self.terminal_stores = Some(GisMapReturnedStoresV1 {
+            parent: owners.parent, drawing: owners.drawing, value: owners.value,
+            diagnostic: None, sink: Some(owners.sink), sink_quote: None,
+        });
+        Ok(None)
+    }
+}
+
+impl<B: ComposedMapCommitBindingV1> std::ops::Deref for GisMapJournalOwnerV1<B> {
+    type Target = GisMapCommitHostV1<B>;
+
+    fn deref(&self) -> &Self::Target { &self.host }
+}
+
+impl<B: ComposedMapCommitBindingV1> std::ops::DerefMut for GisMapJournalOwnerV1<B> {
+    fn deref_mut(&mut self) -> &mut Self::Target { &mut self.host }
+}
 
 pub enum RetainedGisMapDocumentStateV1<B: ComposedMapCommitBindingV1> {
     Recovery {
@@ -28,24 +460,24 @@ pub enum RetainedGisMapDocumentStateV1<B: ComposedMapCommitBindingV1> {
     },
     Ready {
         owners: GisMapDocumentStoresV1<B>,
-        pending: Option<GisMapCommitIdentityV1>,
+        pending: Option<GisMapDurableRequestV1>,
         document_write: Option<GisMapDocumentWriteLeaseV1>,
     },
     Assembly {
-        owner: GisMapAssemblyV1<B>,
+        owner: GisMapAssemblyOwnerV1<B>,
         handle: db::ArtifactHandle,
         scope: DocumentScope,
         generation: u64,
-        identity: GisMapCommitIdentityV1,
+        identity: GisMapDurableRequestV1,
         document_write: GisMapDocumentWriteLeaseV1,
         fence: Arc<InferenceDocumentFenceV1>,
     },
     Journal {
-        owner: GisMapCommitHostV1<B>,
+        owner: GisMapJournalOwnerV1<B>,
         handle: db::ArtifactHandle,
         scope: DocumentScope,
         generation: u64,
-        identity: GisMapCommitIdentityV1,
+        identity: GisMapDurableRequestV1,
         receipt: Option<GisMapJournalReceiptV1>,
         document_write: GisMapDocumentWriteLeaseV1,
         fence: Arc<InferenceDocumentFenceV1>,
@@ -152,6 +584,7 @@ pub struct RetainedGisMapApprovalCommitterV1<B: ComposedMapCommitBindingV1> {
     pub(crate) verifier: Arc<InferenceWalVerifierV1>,
     pub ledger: Arc<InferenceJobLedgerV1>,
     pub(crate) publisher: Arc<dyn GisMapApprovalCheckpointPublisherV1>,
+    durable_source_policy: Option<(GisMapDurableSourcePolicyV1, fn() -> Option<u64>)>,
     pub documents: Arc<tokio::sync::Mutex<HashMap<String, RetainedGisMapDocumentStateV1<B>>>>,
     next_operation: Arc<AtomicU64>,
     pub maintenance: Arc<Mutex<std::collections::HashSet<String>>>,
@@ -169,6 +602,7 @@ impl<B: ComposedMapCommitBindingV1> Clone for RetainedGisMapApprovalCommitterV1<
             verifier: self.verifier.clone(),
             ledger: self.ledger.clone(),
             publisher: self.publisher.clone(),
+            durable_source_policy: self.durable_source_policy,
             documents: self.documents.clone(),
             next_operation: self.next_operation.clone(),
             maintenance: self.maintenance.clone(),
@@ -300,6 +734,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
             verifier: Arc::new(InferenceWalVerifierV1::new::<B>(storage)),
             ledger,
             publisher,
+            durable_source_policy: None,
             documents: Arc::new(tokio::sync::Mutex::new(HashMap::with_capacity(GIS_MAP_COMMITTER_CAPACITY))),
             next_operation: Arc::new(AtomicU64::new(1)),
             maintenance: Arc::new(Mutex::new(std::collections::HashSet::with_capacity(GIS_MAP_COMMITTER_CAPACITY))),
@@ -309,6 +744,12 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
             parked_requests: Arc::new(Mutex::new(HashMap::with_capacity(GIS_MAP_COMMITTER_CAPACITY))),
             state_epoch: Arc::new(tokio::sync::watch::channel(0).0),
         }
+    }
+
+    /// 🎟️ Installs the explicit host budget before the approval committer is shared.
+    pub fn with_durable_source_policy(mut self, policy: Option<GisMapDurableSourcePolicyV1>, clock: fn() -> Option<u64>) -> Self {
+        self.durable_source_policy = policy.map(|policy| (policy, clock));
+        self
     }
 
     pub(crate) fn announce_state_change(&self) {
@@ -591,6 +1032,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 base_digest: request.base.digest(),
                 timestamp: command.timestamp(),
                 journal_now_ms: request.now_ms,
+                request_deadline_ms: Some(request.deadline_ms),
                 document_write: request.document_write.clone(),
                 ingress: Some(request.ingress.clone()),
                 operation: GisMapCommitOperationV1::Approval,
@@ -642,6 +1084,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 base_digest: request.base.digest(),
                 timestamp: command.timestamp(),
                 journal_now_ms: request.now_ms,
+                request_deadline_ms: Some(request.deadline_ms),
                 document_write: request.document_write.clone(),
                 ingress: Some(request.ingress.clone()),
                 operation: GisMapCommitOperationV1::Undo {
@@ -842,6 +1285,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                     base_digest: accepted.input_hash,
                     timestamp: protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 },
                     journal_now_ms: outbox.prepared_at_ms,
+                    request_deadline_ms: None,
                     document_write: owners.document_write.clone(),
                     ingress: None,
                     operation: GisMapCommitOperationV1::Approval,
@@ -883,6 +1327,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 base_digest: target.after_base_digest,
                 timestamp,
                 journal_now_ms: 0,
+                request_deadline_ms: None,
                 document_write: owners.document_write.clone(),
                 ingress: None,
                 operation: GisMapCommitOperationV1::Undo { target_id: target.target_id, idempotency_key: undo.idempotency_key, original_job_id: target.original_job_id, original_command: Arc::new(target.original_command) },
@@ -967,6 +1412,10 @@ impl<B: ComposedMapCommitBindingV1> GisMapApprovalCommitterV1 for RetainedGisMap
 
 #[path = "../🧱️document-preparation/🦀️.rs"]
 mod document_preparation;
+
+#[path = "../🎟️durable-source/🦀️.rs"]
+mod durable_source;
+pub use durable_source::{GIS_MAP_DURABLE_BUDGET_ENV,GisMapDurableSourcePermitV1,GisMapDurableSourcePolicyV1};
 
 #[path = "../🔁️commit-turns/🦀️.rs"]
 mod commit_turns;

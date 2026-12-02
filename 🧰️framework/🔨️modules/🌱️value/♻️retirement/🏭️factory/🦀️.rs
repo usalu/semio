@@ -344,12 +344,15 @@ pub fn factory_retire_snapshot<P:Send+Sync+'static>(factory:&dyn SnapshotRetirem
 
 /// 🏭️ Retires a resident value with one frame admission funded by the caller's effect; the value stays resident on refusal.
 pub fn factory_retire_framed<'reply,T,R:ErasedSnapshotRetirement+'static>(value:&mut Option<T>,effect:&mut RetainedAllocationEffect<'_>,mut reply:FactoryProducerReply<'reply,dyn ErasedSnapshotRetirement,OriginalRetirementFailure>,construct:impl FnOnce(T)->R)->FactoryProducerReplyComplete<'reply,OriginalRetirementFailure>{
- let Some(original)=value.take()else{return reply.pending()};
- let result=match reply.performed(effect,1){
-  Ok(true)=>match retirement::frame::admit_retirement_frame(original,effect.grant(),construct){Ok((owner,progress))=>{reply.publish(owner);Ok(progress)},Err((error,original))=>{*value=Some(original);Err(error.into())}},
-  Ok(false)|Err(_)=>{*value=Some(original);Err(ValueError::literal(ValueRefusalKind::WorkLimit,"framed retirement exceeds its work ceiling").into())}
+ if value.is_none(){return reply.pending()}
+ let bytes=size_of::<R>();let demand=RetirementDemand{capacity_bytes:bytes,depth:1,..Default::default()};
+ if !permits(demand,effect.grant())||bytes!=0&&effect.actual().is_some(){return reply.complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"domain retirement requires its full cursor birth").into()),work:0})}
+ let before=effect.performed_work();let result=match reply.performed(effect,1){
+  Ok(true)=>{let original=value.take().expect("framed retirement original checked");if bytes!=0{*effect.actual()=Some(0)}match retirement::frame::admit_retirement_frame(original,effect.grant(),construct){Ok((owner,progress))=>{if bytes!=0{*effect.actual()=Some(progress.retained_capacity_bytes)}reply.publish(owner);Ok(progress)},Err((error,original))=>{*value=Some(original);Err(error.into())}}},
+  Ok(false)=>Err(ValueError::literal(ValueRefusalKind::WorkLimit,"framed retirement exceeds its work ceiling").into()),
+  Err(error)=>Err(error.into())
  };
- reply.complete(RetainedWorkOutcome{result,work:1})
+ reply.complete(RetainedWorkOutcome{result,work:effect.performed_work()-before})
 }
 
 #[derive(semio_framework_value_derive::FactoryPayloadRetirement)]

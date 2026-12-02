@@ -31,6 +31,7 @@ fn snapshot_read_staging_projects_and_releases_the_exact_store_read() {
     let cuts=fixture["cancelAfterTurns"].as_array().unwrap().iter().map(|cut|cut.as_u64().unwrap());
     for cut in cuts.chain([256]) {
         let registry=SnapshotReadRegistryHandle::new();
+        let authority=fixture["authorityGeneration"].as_u64().unwrap();let revision=[fixture["revisionByte"].as_u64().unwrap()as u8;32];assert!(registry.publish_authority(authority,revision));
         let original=Arc::new(source.to_owned());
         let lease=registry.try_issue(original.clone()).unwrap();
         let read=ErasedSnapshotRead::new(original.clone(),lease).try_into_typed::<String>().ok().unwrap();
@@ -39,10 +40,12 @@ fn snapshot_read_staging_projects_and_releases_the_exact_store_read() {
         stage.begin(read).ok().unwrap();
         let mut published=None;
         let mut saw_reserved=false;
-        for _ in 0..cut {
+        for index in 0..cut {
             if stage.terminal_is_empty(){break}
             assert!(stage.next_advance_work_demand().unwrap()>0);
             turn(|effect|stage.step(&mut published,effect));
+            if index==2{assert!(registry.publish_authority(authority+1,revision));}
+            if !stage.terminal_is_empty(){let read=stage.original_authority().expect("every staged turn exposes its original Store issuer");assert!(std::ptr::eq(read.get(),original.as_ref()));assert_eq!(read.commit_authority_matches(authority,revision),index<2,"staged freshness follows the actual Store issuer");}
             if let Some(reserved)=published.as_ref().filter(|owner|owner.publication_pending()){
                 assert!(reserved.try_borrow().is_err());
                 saw_reserved=true;

@@ -1,5 +1,6 @@
 import{resolveLanguageV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+import{storeGateV1}from"../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{FLEET_COLLECT_POLICY_V1 as P,createFleetCollectRequestV1,fleetCollectBothV1,fleetCollectFilesV1,fleetCollectStateV1,fleetCollectTextV1,readFleetCollectRequestV1,readFleetCollectResultV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectIoV1,type FleetCollectLanguageV1,type FleetCollectRowV1,type FleetCollectSigningV1}from"../🟦️.ts";
 
 /** 🧷️ The closed arguments of `repo fleet collect`: a request for named workers or all of them, or `status <id>`. */
@@ -62,6 +63,7 @@ export async function runFleetCollectCliV1(root:string,args:readonly string[],en
  const parsed=fleetCollectArgumentsV1(args),language=resolveLanguageV1(["en","de"] as const,args,environment).language as FleetCollectLanguageV1,now=ports.now??Date.now;
  const{readFleetMachineV1}=await import("../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts"),machine=ports.machine??readFleetMachineV1(root),store=machine?.storeRoot??environment.SEMIO_FLEET_STORE_ROOT;
  if(machine===undefined||ports.io===undefined&&(store===undefined||store===""))throw Error(fleetCollectBothV1("error.store"));
+ if(ports.io===undefined){await storeGateV1.settle(store);const skipped=storeGateV1.skip(store);if(skipped!==undefined)throw Error(`${skipped.en} / ${skipped.de}`);}
  const io=ports.io??fleetCollectFilesV1(store!),signing=ports.signing??(await import("../🔌️real/🟦️.ts")).realFleetCollectSigningV1(root,store!),requester=machine.originId;
  if(parsed.kind==="status"){
   const request=readFleetCollectRequestV1(io,requester,parsed.id);

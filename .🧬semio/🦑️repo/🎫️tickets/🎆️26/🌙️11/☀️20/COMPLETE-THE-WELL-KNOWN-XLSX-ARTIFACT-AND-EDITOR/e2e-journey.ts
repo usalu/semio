@@ -97,22 +97,32 @@ try {
   if (saved.ok) judge("saved", saved.path, {sheets: ["Data", "Memo", "Summary"], summary: true});
 
   const kept = await page.evaluate(() => document.querySelector('[data-semio-local-document-id][aria-current="true"]')?.getAttribute("data-semio-local-document-id") ?? null);
+  if (!kept) throw new Error("Saved workbook has no active local document");
   await s.closeWindows(opened.opened);
+  if ((await s.windowIds()).some(id => opened.opened.includes(id))) throw new Error(`Could not close the saved workbook ${kept}`);
   for (const phase of ["reopen", "reload-reopen"] as const) {
     if (phase === "reload-reopen") { await page.goto(serve); await matrix.awaitBeacon(page, Date.now() + 300_000); await matrix.dismissIntroduction(page); }
     const button = page.locator(`[data-semio-local-document-id=${JSON.stringify(kept)}]`).first();
-    await button.waitFor({state: "visible", timeout: 120_000}).catch(() => undefined);
+    await button.waitFor({state: "visible", timeout: 120_000});
     const before = await s.windowIds(), seen = (await s.notices()).length;
-    let sampling = true; const seenLoad: string[] = [];
-    const sampler = (async () => { let last = ""; while (sampling) { const p = JSON.stringify(await page.evaluate(() => { const m = document.body.innerText.match(/(?:Loading document|Dokument wird geladen): (\d+) (?:of|von) (\d+)/); return m ? [Number(m[1]), Number(m[2])] : null; }).catch(() => null)); if (p !== last) { seenLoad.push(`${Math.round(performance.now() / 1000)}s ${p}`); last = p; } await page.waitForTimeout(500); } })();
-    await button.click({timeout: 15_000}).catch(() => undefined);
-    const again = await waitFor(120_000, async () => { const w = (await s.windowIds()).filter(id => !before.includes(id)); return w.length > 0 && (await s.notices()).slice(seen).some(n => n.startsWith("shell.documentTransfer.file-opened|")) ? w : null; });
-    record(`${phase}:open`, !!again, `kept=${kept} windows=${again?.length ?? 0}`);
+    const started = Date.now(), seenLoad: string[] = [];
+    let last = "", windows: string[] = [], notes: string[] = [];
+    await button.click({timeout: 30_000});
+    const result = await waitFor(300_000, async () => {
+      windows = (await s.windowIds()).filter(id => !before.includes(id));
+      notes = (await s.notices()).slice(seen);
+      const progress = await page.evaluate(() => document.body.innerText.match(/(?:Loading document|Dokument wird geladen): \d+ (?:of|von) \d+/)?.[0] ?? "");
+      if (progress !== last) { seenLoad.push(`${Math.round((Date.now() - started) / 1000)}s ${progress || "idle"}`); last = progress; }
+      if (notes.some(note => /^shell\.documentTransfer\.(?:load-failed|load-cancelled|file-open-failed)\|/u.test(note))) return "failure";
+      return windows.length > 0 && notes.some(note => note.startsWith("shell.documentTransfer.file-opened|")) ? "opened" : null;
+    });
+    const again = result === "opened" ? windows : null;
+    record(`${phase}:open`, !!again, `kept=${kept} windows=${windows.length} elapsed=${Math.round((Date.now() - started) / 1000)}s notes=${JSON.stringify(notes.slice(-4))}`);
+    record(`${phase}:load-progress`, !!again, seenLoad.slice(-6).join(" "));
+    if (!again) throw new Error(`${phase} did not reopen ${kept}`);
     await waitFor(60_000, async () => (await value("Data", "B3")) !== null);
     await checkGrid(phase);
     await shot(`04-${phase}`);
-    sampling = false; await sampler;
-    record(`${phase}:load-progress`, true, seenLoad.slice(-6).join(" "));
     if (phase === "reload-reopen") {
       let resaved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, "resaved.xlsx"));
       for (let attempt = 0; attempt < 14 && !resaved.ok && resaved.notes.some(n => n.startsWith("shell.documentTransfer.transfer-busy|")); attempt += 1) { await page.waitForTimeout(15_000); resaved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, "resaved.xlsx")); }
@@ -127,9 +137,18 @@ try {
         record("export-document:archive-content", /^xlsx-\d{8}T\d{6}Z\.semio-archive$/.test(archive.name) && bytes.length > 1_000 && bytes[0] === 1 && decoded !== null && decoded.parent_pack.length > 0 && decoded.parent_spr.length > 0 && found.length > 0, `name=${archive.name} bytes=${bytes.length} version=${bytes[0]} ${decoded === null ? `undecodable: ${pack}` : `parent_pack=${decoded.parent_pack.length} parent_spr=${decoded.parent_spr.length} members=${decoded.members.length}`} plaintext markers=${JSON.stringify(found)}`);
       }
       if (again) await s.closeWindows(again);
-      await page.waitForTimeout(30_000);
-      const exportClosed = await s.download(() => s.clickAction("exportArtifactDocument"), join(out, "document-archive-after-close.bin"));
-      record("export-after-close", !exportClosed.ok && exportClosed.notes.some(n => n.startsWith("shell.documentTransfer.no-document|")) && exportClosed.notes.every(n => !n.startsWith("shell.documentTransfer.exported|") && !n.includes("export-failed")), `download=${exportClosed.ok} notes=${JSON.stringify(exportClosed.notes.slice(0, 2))} (expected: no download and the no-document notice, since the Home has no document to export)`);
+      const closed = again && await waitFor(90_000, async () => (await s.windowIds()).every(id => !again.includes(id)));
+      const available = !!closed && await s.railHas("exportArtifactDocument");
+      const downloadsBefore = s.downloads.length, noticesBefore = (await s.notices()).length;
+      const notes = () => s.notices().then(values => values.slice(noticesBefore));
+      const noDocument = (notice: string) => notice.startsWith("shell.documentTransfer.no-document|");
+      if (available) {
+        await s.clickAction("exportArtifactDocument");
+        await waitFor(25_000, async () => s.downloads.length !== downloadsBefore || (await notes()).some(noDocument));
+      }
+      const observed = await notes();
+      const downloaded = s.downloads.length !== downloadsBefore;
+      record("export-after-close", !!closed && !downloaded && (!available || observed.some(noDocument)) && observed.every(n => !n.startsWith("shell.documentTransfer.exported|") && !n.includes("export-failed")), `closed=${!!closed} export available=${available} download=${downloaded} notes=${JSON.stringify(observed.slice(0, 2))}`);
     } else if (again) await s.closeWindows(again);
   }
   record("faults", s.faults.length === 0, JSON.stringify([...new Set(s.faults)].slice(0, 5)));

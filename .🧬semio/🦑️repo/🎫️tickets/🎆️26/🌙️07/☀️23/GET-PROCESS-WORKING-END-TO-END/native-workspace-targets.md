@@ -1,0 +1,13 @@
+# Process3D Native Workspace Targets
+
+An independent Cargo metadata audit verified the workspace root is the nested `🧊️process3d` directory. It declares 22 test-enabled library targets with doctests and 25 uniquely named integration targets. The integration targets require no optional features. There are no binary, example, or benchmark targets in this workspace.
+
+If the monolithic workspace link is interrupted again, retaining the workspace and profile arguments while running the library tests, doctests and each integration target separately covers the declared target inventory. Record the terminal result for every target. A cancelled linker leaves its target unverified. Separate target selections can change feature resolution, so a staged sweep demonstrates target coverage without establishing that its compilation is identical to the monolithic invocation.
+
+## Staged Fallback
+
+`native-workspace-sweep.py` discovers and validates 22 library targets, 22 doctest targets, and 25 unique integration targets before creating 27 independently recorded workspace stages: one for all libraries, one for all doctests, and one for each integration target. Each command runs through `repo capacity run` using the pinned hub Cargo lane and the Darwin native linker wrapper when available. POSIX hosts without zsh and Windows use the Rust toolchain Cargo directly; the Darwin-specific linker override is not applied on other platforms. Test logs and the JSON state stay under `🗑️generated/native-workspace-sweep`.
+
+Run the Python controller with `SEMIO_HOST_CAPACITY=off repo tools exec python3 -- native-workspace-sweep.py plan` from the ticket directory; change `plan` to `run` to execute pending stages. The controller explicitly removes that governor override from child environments, so each actual stage obtains its own capacity grant. The `status` action returns success only when every stage passed. To retry a verified memory cancellation, first use `mark-memory --stage <stage> --evidence <warden-file>`, then `retry-memory`; skipped and pending stages remain unchanged and prevent overall success. Inspect the warden evidence against the selected stage before marking it; running stages cannot be marked. Each retry retains the prior attempt log and result.
+
+A mock-only check passed for retry isolation, retained attempt logs, untouched pending stages, failure exit recording, capacity command construction and rejection of running stages; the plan check confirmed 27 workspace-selected stages. No Cargo builds were launched for this fallback. The Python controller requires Python 3.11 or newer.

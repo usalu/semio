@@ -112,7 +112,7 @@ async fn artifact_creation_admission_cannot_activate_after_shutdown_deadline() {
         async move { owner.shutdown_with_deadline(std::time::Duration::from_millis(10)).await }
     });
     loop {
-        if owner.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).closing {
+        if owner.is_closing() {
             break;
         }
         tokio::task::yield_now().await;
@@ -125,7 +125,7 @@ async fn artifact_creation_admission_cannot_activate_after_shutdown_deadline() {
     });
     tokio::task::yield_now().await;
     assert!(!executed.load(std::sync::atomic::Ordering::Acquire), "a durable late acceptance cannot start its factory after close");
-    assert_eq!(pending.disposition.load(std::sync::atomic::Ordering::Acquire), 2, "joiners observe the retired pre-accept owner");
+    assert_eq!(semio_hub_route_models::artifact_creation::await_artifact_creation_http_admission_v1(pending.as_ref()).await, Some(2), "joiners observe the retired pre-accept owner");
     assert_eq!(owner.task_count(), 0, "shutdown clears reservations and cannot leak a post-close task");
     assert!(matches!(owner.reserve("user\0space\0request".into(), Arc::new(ArtifactCreationHttpControlV1::new())), ArtifactCreationHttpAdmissionV1::Unavailable));
 }

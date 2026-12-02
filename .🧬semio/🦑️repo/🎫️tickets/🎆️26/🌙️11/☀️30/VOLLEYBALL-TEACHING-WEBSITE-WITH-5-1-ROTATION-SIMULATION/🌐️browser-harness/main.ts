@@ -1,0 +1,23 @@
+const mc = new MessageChannel(), queue: (() => void)[] = [];
+mc.port1.onmessage = () => queue.shift()?.();
+const nativeTimeout = globalThis.setTimeout.bind(globalThis);
+(globalThis as any).setTimeout = (fn: () => void, ms?: number, ...rest: unknown[]) => { if (!ms) { queue.push(fn); mc.port2.postMessage(0); return 0; } return nativeTimeout(fn, ms, ...rest); };
+import doc from "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/basketball-player/🔣️.json";
+import { loadFigure } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🧍️figures/🟦️.ts";
+import { createScene3d } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🧊️scene3d/🟦️.ts";
+import { sampleTimeline } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🎞️snapshot/🟦️.ts";
+import { rallyFixture } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🧪️tests/🧰️scene-support/🧰️.ts";
+import { RIGS } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🎥️camera/🟦️.ts";
+
+const out = document.getElementById("out")!;
+const canvas = document.getElementById("c") as HTMLCanvasElement;
+const model = await loadFigure({ asset: (doc as any).asset, scale: 200 }, { onProgress: (f, l) => (out.textContent = `bake ${(f * 100).toFixed(0)}% ${l}`) });
+const timeline = rallyFixture();
+let t = 0, last = performance.now();
+const scene = createScene3d({ canvas, figures: { indoor: model, beach: model }, rig: "broadcast", onBackend: (k) => (out.textContent = "backend " + k) });
+const snap = () => { const now = performance.now(); t = (t + (now - last) / 1000) % timeline.durationS; last = now; return sampleTimeline(timeline, t, { selectedId: "h6", trailCount: 8, trailStepS: 0.04 }); };
+scene.start(snap);
+(window as any).scene = scene;
+(window as any).RIGS = RIGS;
+setInterval(() => (out.textContent = `${scene.backendKind} frames ${scene.frames} cpu ${scene.frameMs.toFixed(3)} ms rig ${scene.rig.kind} draws ${scene.renderer.drawCalls}`), 500);
+(window as any).snapAt = (time: number, discipline = "indoor") => sampleTimeline(discipline === "indoor" ? timeline : rallyFixture("beach"), time, { selectedId: "h6", trailCount: 8, trailStepS: 0.04 });

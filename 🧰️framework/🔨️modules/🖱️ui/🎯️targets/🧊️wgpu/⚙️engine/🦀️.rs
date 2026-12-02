@@ -51,6 +51,7 @@ pub use semio_ui_wgpu_light::tree_drop::{tree_drop_position, TreeDrop, TREE_CATA
 
 #[path = "🔬️introspection-queries/🦀️.rs"]
 mod introspection_queries;
+pub use introspection_queries::SceneResourceProbe;
 
 #[cfg(feature = "testkit")]
 #[path = "🧪️fixture/🦀️.rs"]

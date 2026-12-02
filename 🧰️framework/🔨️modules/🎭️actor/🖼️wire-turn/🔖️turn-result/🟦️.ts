@@ -34,7 +34,31 @@ export function coerceWireBytes(raw: unknown): Uint8Array {
  * boundary — UNVERIFIED against a real compiled artifact (no plugin has migrated onto `world actor`
  * yet). Assumed shape: jco's standard variant binding, `tag` the WIT case name (kebab-case) and `val`
  * its payload record (fields camelCased from kebab). */
-export type WireVariant<T = unknown> = { readonly tag?: string; readonly val?: T };
+export type OperationEffectOrigin = { readonly receiver: number; readonly operation: bigint; readonly generation: bigint; readonly sequence: number; readonly attempt: number };
+export type WireVariant<T = unknown> = { readonly tag?: string; readonly val?: T; readonly operationOrigin?: OperationEffectOrigin };
+
+/** 🪪️ Preserves the exact source identity of a typed-operation document load. */
+export function wireHostEffect(raw: unknown): WireVariant {
+  if (!raw || typeof raw !== "object") throw new Error("host-effect.invalid");
+  const row = raw as Record<string, unknown>;
+  if (row.tag !== "load-operation-document") return row as WireVariant;
+  if (!row.val || typeof row.val !== "object") throw new Error("host-effect.effect-invalid");
+  const { origin, ...payload } = row.val as Record<string, unknown>;
+  if (!origin || typeof origin !== "object") throw new Error("host-effect.origin-invalid");
+  const token = origin as Record<string, unknown>;
+  const small = (value: unknown, maximum: number): number => {
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > maximum) throw new Error("host-effect.origin-invalid");
+    return value;
+  };
+  const wide = (value: unknown): bigint => {
+    const parsed = typeof value === "bigint" ? value : typeof value === "string" && /^(0|[1-9][0-9]*)$/.test(value) ? BigInt(value) : typeof value === "number" && Number.isSafeInteger(value) ? BigInt(value) : -1n;
+    if (parsed < 0n || parsed > 0xffffffffffffffffn) throw new Error("host-effect.origin-invalid");
+    return parsed;
+  };
+  const attempt = small(token.attempt, 0xff);
+  if (attempt === 0) throw new Error("host-effect.origin-invalid");
+  return { tag: "load-document", val: payload, operationOrigin: { receiver: small(token.receiver, 0xffffffff), operation: wide(token.operation), generation: wide(token.generation), sequence: small(token.sequence, 0xffffffff), attempt } };
+}
 
 export type WireUiPatch = {
   readonly surface?: { readonly instance?: number | bigint; readonly surface?: string };
@@ -69,7 +93,7 @@ export type WireTurnResult = {
 export function coerceTurnResult(raw: unknown): WireTurnResult {
   const record = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const uiPatches = Array.isArray(record.uiPatches) ? (record.uiPatches as WireUiPatch[]) : [];
-  const effects = Array.isArray(record.effects) ? (record.effects as WireVariant[]) : [];
+  const effects = Array.isArray(record.effects) ? record.effects.map(wireHostEffect) : [];
   const presence = Array.isArray(record.presence) ? (record.presence as { readonly update?: unknown }[]) : [];
   const nextWake = typeof record.nextWake === "number" ? record.nextWake : null;
   const lifecycleReceipt = record.lifecycleReceipt;

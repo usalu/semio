@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Checkout record of a scratch overlay base / Checkout-Vermerk einer Scratch-Overlay-Basis",
+  "$comment": "EN: The scratch overlays of one checkout live below one short folder (`~/.l/<4 hex of the checkout path>`). The folder names the checkout only by a hash, so its overlays cannot be tied to a checkout that is gone. Every overlay build leaves the record `<folder>.checkout` beside the folder (never inside it, so a folder of overlays holds only overlays): the path and the identity (device and inode) of the checkout root. A sweep removes the whole folder when the root is gone or is another directory than the one recorded, and never while an overlay of it is locked by a live process. DE: Die Scratch-Overlays eines Checkouts liegen unter einem kurzen Ordner (`~/.l/<4 Hex des Checkout-Pfads>`). Der Ordner nennt den Checkout nur als Hash, daher lassen sich seine Overlays keinem verschwundenen Checkout zuordnen. Jeder Overlay-Bau hinterlässt neben dem Ordner den Vermerk `<Ordner>.checkout` (nie darin, damit ein Overlay-Ordner nur Overlays enthält): Pfad und Identität (Gerät und Inode) der Checkout-Wurzel. Eine Bereinigung entfernt den ganzen Ordner, wenn die Wurzel fehlt oder ein anderes Verzeichnis als das vermerkte ist, und nie, solange ein Overlay davon von einem lebenden Prozess gesperrt ist.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "recordSuffix": ".checkout",
+        "lockSuffix": ".lock",
+        "lockPidName": "pid",
+        "maximumRecordBytes": 4096
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "root", "dev", "ino"],
+      "properties": {
+        "version": {"const": 1},
+        "root": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "dev": {"type": "integer", "minimum": 0},
+        "ino": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

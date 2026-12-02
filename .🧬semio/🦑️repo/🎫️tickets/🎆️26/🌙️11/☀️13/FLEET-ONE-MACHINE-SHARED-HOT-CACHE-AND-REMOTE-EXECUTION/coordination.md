@@ -51,3 +51,12 @@
   - Tests: windows-facts 4/0, descriptor 7/0, storage 47/0.
   - m05 attempt 46 is still running at 2 h 43 min and has not failed yet, so the compared facts are unchanged.
 - 15:00 Fleet 1/13 Ready: every macOS worker's workspace stage fails on framework-rs:generate, crate-refused for the 🧬️protocol crate's dbg #[path] (GET-PROCESS-WORKING instrumentation, now 6 files, still being edited 13:43/14:56). Left untouched; their 📌 note has a fleet-wide addendum; user decision requested again.
+- 13:20 (12/02) H454 READY (partial): cache child still grows 4.2->5.3 GB with heap 4.13 GB retained after full GC at level hard for 1 h (shed only cleared refCache); stage /Users/ueli/semio-wave-sp/1201/H454/stage = interner (-26 % per sidecar), shed drops verdicts (-255 MB), memory-facts.json names the live retainer; no soak. result: wave-1127/result-H454.md
+- 15:30 H456: queued H459 (stage H459/stage) at the end of queue.txt per coordinator. H456 stage (unit-retirement backoff + relieve) staged at H456/stage, overlay tests running.
+- 15:31 H456: verified live ⚖️budget/🟦️.ts after my accidental edit+restore: sha256 f93cbf21...230b = HEAD = stage base; the unedited prefix I wrote back equals HEAD byte for byte, the replaced tail I had read just before and matched HEAD. No peer edit lost (window was seconds, file last changed Nov 30).
+- 15:34 H456: queued H460 (stage dir is H460 itself) per coordinator.
+- 15:37 H456: queued H458 per coordinator.
+READY H457 (train checks): /Users/ueli/semio-wave-sp/1201/H457/stage - immutable input manifest + publish gate (result-H457.md); lander H456
+- 15:39 H456: queued H456 stage at the FRONT (tests 17/17 in overlay; stage typecheck still running, train gates decide) and H457 (pkg) after it with dep H456.
+- 15:39 H456: stage typecheck via repo typecheck is NOT valid for overlay paths ("Path is outside the checkout"); H456 verified by bun tests 17/17 in overlay only, the train's land typecheck is the first real type verdict (if RED on H456 files: restage at H456/stage).
+- 16:20 (12/02) H462 READY (train checks): stage /Users/ueli/semio-wave-sp/1201/H462/stage (lane H462, 42 bases, 47 files): terminal record (first actionable cause whole, retry class, phase timeline) + native build failures carry it + error-text cut law with falling ceilings + 41 cut sites migrated; Python oracle; 7 contested files deliberately left. result: wave-1127/result-H462.md

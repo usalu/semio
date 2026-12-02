@@ -1,0 +1,158 @@
+[
+  {
+    "base": 3,
+    "removed": [
+      99,
+      0,
+      0
+    ],
+    "modified": [],
+    "added": [],
+    "error": "missing-target",
+    "path": null,
+    "message": "child removal target does not exist"
+  },
+  {
+    "base": 3,
+    "removed": [
+      0,
+      0,
+      99
+    ],
+    "modified": [],
+    "added": [],
+    "error": "duplicate-target",
+    "path": null,
+    "message": "child removal target is repeated"
+  },
+  {
+    "base": 3,
+    "removed": [
+      0
+    ],
+    "modified": [
+      [
+        2,
+        "nested"
+      ],
+      [
+        99,
+        "ok"
+      ]
+    ],
+    "added": [],
+    "error": "kind-mismatch",
+    "path": 2,
+    "message": "element diff targets a non-element node"
+  },
+  {
+    "base": 3,
+    "removed": [
+      0
+    ],
+    "modified": [
+      [
+        0,
+        "ok"
+      ]
+    ],
+    "added": [],
+    "error": "conflicting-target",
+    "path": null,
+    "message": "child modification targets a removed node"
+  },
+  {
+    "base": 3,
+    "removed": [],
+    "modified": [
+      [
+        1,
+        "none"
+      ]
+    ],
+    "added": [],
+    "error": "invalid-replacement",
+    "path": null,
+    "message": "child replacement requires a node; removal uses the removed collection"
+  },
+  {
+    "base": 3,
+    "removed": [
+      0
+    ],
+    "modified": [
+      [
+        2,
+        "ok"
+      ]
+    ],
+    "added": [
+      2,
+      2
+    ],
+    "error": "invalid-index",
+    "path": null,
+    "message": "child addition position is invalid or repeated"
+  },
+  {
+    "base": 3,
+    "removed": [
+      0
+    ],
+    "modified": [
+      [
+        2,
+        "ok"
+      ]
+    ],
+    "added": [
+      2
+    ],
+    "error": null,
+    "path": null,
+    "message": null
+  },
+  {
+    "base": 3,
+    "removed": [],
+    "modified": [
+      [
+        1,
+        "ok"
+      ],
+      [
+        1,
+        "none"
+      ]
+    ],
+    "added": [],
+    "error": "duplicate-target",
+    "path": null,
+    "message": "child modification target is repeated"
+  },
+  {
+    "base": 3,
+    "removed": [],
+    "modified": [
+      [
+        9,
+        "ok"
+      ]
+    ],
+    "added": [],
+    "error": "missing-target",
+    "path": null,
+    "message": "child modification target does not exist"
+  },
+  {
+    "base": 3,
+    "removed": [],
+    "modified": [],
+    "added": [
+      4
+    ],
+    "error": "invalid-index",
+    "path": null,
+    "message": "child addition position is invalid or repeated"
+  }
+]

@@ -57,6 +57,7 @@ semio-plugin-instance-natural-publication = { path = "../../../🎟️natural-pu
 semio-plugin-instance-docs = { path = "../../../📄️docs/📦️packages/🦀️rust"}
 semio-plugin-instance-extension = { path = "../../../🧩️extensions/📦️packages/🦀️rust" }
 semio-plugin-instance-commands = { path = "../../../🧷️command-routes/📦️packages/🦀️rust" }
+semio-plugin-instance-original-typing = { path = "../../../⌨️original-typing/📦️packages/🦀️rust" }
 semio-plugin-instance-typed-ops = { path = "../../../🧾️typed-operations/📦️packages/🦀️rust" }
 semio-plugin-instance-render = { path = "../../../🖼️render/📦️packages/🦀️rust" }
 semio-plugin-instance-ladders = { path = "../../../../🪜️maintenance-ladder/📦️packages/🦀️rust" }

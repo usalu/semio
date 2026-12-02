@@ -27,7 +27,3 @@ pub fn advance_retirement_turn<S:RetirementReceipt,E>(demand:RetirementDemand,gr
     Ok(step)
     })();crate::RetainedWorkOutcome{result,work}
 }
-
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;

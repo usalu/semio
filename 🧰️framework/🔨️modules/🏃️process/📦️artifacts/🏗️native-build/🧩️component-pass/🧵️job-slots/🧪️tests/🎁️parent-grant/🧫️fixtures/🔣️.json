@@ -1,5 +1,5 @@
 {
-  "_comment": "Inputs hand-authored; the expected outcome of every case is computed by the independent Python oracle (python3 🐍️oracle/🐍️.py). The first four cases restate the failure of 2026-11-27: a pass that needs 3409 MB ran under an exact `repo capacity run --memory=3400` grant on a 16 GiB machine (floor 2048 MB, so at most 14336 MB can ever be given) beside a 750 MB controller and waited for ever.",
+  "_comment": "Inputs hand-authored; the expected outcome of every case is computed by the independent Python oracle (python3 🐍️oracle/🐍️.py). The first four cases restate the failure of 2026-11-27: a pass that needs 3409 MB ran under an exact `repo capacity run --memory=3400` grant on a 16 GiB machine (floor 2048 MB, so at most 14336 MB can ever be given) beside a 750 MB controller and waited for ever. Since 2026-12-02 a need within what the machine could ever give but beyond the grant is never refused: when no wider grant comes (exact grant without a growth path, the supplementary reservation refused or timed out) the pass runs alone with the rest of the grant, under the warden. Only a need beyond the ceiling is refused. The incident-6574 cases restate the refusal of 2026-11-26: 6574 MiB needed, 1638 MiB granted, 16 GB host under warn pressure.",
   "cases": [
     {
       "name": "fits-in-grant",
@@ -81,6 +81,42 @@
       "footprintMegabytes": 0,
       "ceilingMegabytes": 14336,
       "growth": "exact"
+    },
+    {
+      "name": "incident-6574-grant-1638-grows",
+      "grantMegabytes": 1638,
+      "baselineMegabytes": 600,
+      "peakMegabytes": 5974,
+      "footprintMegabytes": 0,
+      "ceilingMegabytes": 14336,
+      "growth": "acquire-granted"
+    },
+    {
+      "name": "incident-6574-grant-1638-no-wider-grant-comes",
+      "grantMegabytes": 1638,
+      "baselineMegabytes": 600,
+      "peakMegabytes": 5974,
+      "footprintMegabytes": 0,
+      "ceilingMegabytes": 14336,
+      "growth": "acquire-refused"
+    },
+    {
+      "name": "incident-6574-grant-1638-exact-runs-alone",
+      "grantMegabytes": 1638,
+      "baselineMegabytes": 600,
+      "peakMegabytes": 5974,
+      "footprintMegabytes": 0,
+      "ceilingMegabytes": 14336,
+      "growth": "exact"
+    },
+    {
+      "name": "beyond-the-machine-stays-refused-when-acquire-refused",
+      "grantMegabytes": 1638,
+      "baselineMegabytes": 600,
+      "peakMegabytes": 14000,
+      "footprintMegabytes": 0,
+      "ceilingMegabytes": 14336,
+      "growth": "acquire-refused"
     }
   ]
 }

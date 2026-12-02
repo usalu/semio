@@ -4,9 +4,9 @@
     {
       "platform": "any",
       "architecture": "any",
-      "sha256": "3c3435d32d55ecacd1b71937a8dd8525e8161ce5a2c7f9caa340698b134c7db5",
+      "sha256": "0478ba7baadb3d69e9dc66ef26dedccb4147f41519f6e8859d64891f5e941dd5",
       "source": "\ud83e\udd80\ufe0f.rs",
-      "bytes": 62330
+      "bytes": 65107
     }
   ]
 }

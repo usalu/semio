@@ -1,0 +1,128 @@
+{
+  "format": "xlsx-restore-shared-follower-paths-v1",
+  "cases": [
+    {
+      "id": "existing-row-implicit-successor",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\"><sheetData>head<row r=\"1\"><c r=\"A1\" x:id=\"before\"/>gap<!--comment--><x:gap/><c r=\"C1\" x:id=\"implicit\"><v>live</v></c>tail<c r=\"D1\" x:id=\"later\"><v>live2</v></c></row><row r=\"2\"><c r=\"A2\" x:id=\"other\"/></row></sheetData><x:outside><x:item x:id=\"outside\"/></x:outside></worksheet>",
+      "insertParent": [
+        0,
+        1
+      ],
+      "insertIndex": 4,
+      "insertXml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"B1\"><v>anchor</v></c>",
+      "unanchor": "implicit",
+      "paths": {
+        "before": {
+          "before": [
+            0,
+            1,
+            0
+          ],
+          "after": [
+            0,
+            1,
+            0
+          ]
+        },
+        "implicit": {
+          "before": [
+            0,
+            1,
+            4
+          ],
+          "after": [
+            0,
+            1,
+            5
+          ]
+        },
+        "later": {
+          "before": [
+            0,
+            1,
+            6
+          ],
+          "after": [
+            0,
+            1,
+            7
+          ]
+        },
+        "other": {
+          "before": [
+            0,
+            2,
+            0
+          ],
+          "after": [
+            0,
+            2,
+            0
+          ]
+        },
+        "outside": {
+          "before": [
+            1,
+            0
+          ],
+          "after": [
+            1,
+            0
+          ]
+        }
+      },
+      "restore": {
+        "implicit": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\" r=\"C1\" x:id=\"implicit\"><v>restored</v></c>",
+        "later": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\" r=\"D1\" x:id=\"later\"><v>restored2</v></c>"
+      }
+    },
+    {
+      "id": "inserted-row-interleaved-nodes",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\"><sheetData><row r=\"1\"><c r=\"A1\" x:id=\"before\"/></row>gap<x:gap/><!--comment--><row r=\"3\"><c r=\"A3\" x:id=\"later\"><v>live</v></c></row></sheetData><x:outside><x:item x:id=\"outside\"/></x:outside></worksheet>",
+      "insertParent": [
+        0
+      ],
+      "insertIndex": 4,
+      "insertXml": "<row xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"2\"><c r=\"A2\"><v>anchor</v></c></row>",
+      "paths": {
+        "before": {
+          "before": [
+            0,
+            0,
+            0
+          ],
+          "after": [
+            0,
+            0,
+            0
+          ]
+        },
+        "later": {
+          "before": [
+            0,
+            4,
+            0
+          ],
+          "after": [
+            0,
+            5,
+            0
+          ]
+        },
+        "outside": {
+          "before": [
+            1,
+            0
+          ],
+          "after": [
+            1,
+            0
+          ]
+        }
+      },
+      "restore": {
+        "later": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\" r=\"A3\" x:id=\"later\"><v>restored</v></c>"
+      }
+    }
+  ]
+}

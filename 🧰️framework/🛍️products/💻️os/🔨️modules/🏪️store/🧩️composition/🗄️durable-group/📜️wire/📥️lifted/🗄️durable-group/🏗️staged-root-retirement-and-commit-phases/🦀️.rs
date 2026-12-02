@@ -211,7 +211,7 @@ pub enum DurableOwnedThreeStoreCommitAdvanceV1 {
     Progress(DurableOwnedThreeStoreCommitPhaseV1),
         DiagnosticProgress(DurableOwnedThreeStoreCommitPhaseV1,semio_framework_value::retained_clone::RetainedCloneProgress),
 Blocked,
-    AwaitingAck(DurableOwnedGroupJournalReceiptV1),
+    AwaitingAck,
     Complete,
 }
 
@@ -242,11 +242,20 @@ pub struct DurableOwnedMapMemberAdmissionV1<Mutation> {
     pub expected_revision: [u8; 32],
     pub actor: semio_framework_value::SharedUtf8,
     pub mutation: Option<Mutation>,
+    pub actor_capture: Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_framework_value::SharedUtf8>>,
+    pub pages: Option<semio_os_store_one_item_publication::ArtifactMutationPages<Mutation>>,
+    pub pending_receipt: Option<semio_framework_value::RetainedCloneProgress>,
+    pub intake_action: Option<u8>,
+    pub intake_demand: Option<semio_framework_value::RetirementDemand>,
+    pub intake_effect: semio_framework_value::native_decoding::NativeReceivingEffect<semio_framework_value::ValueError>,
+    pub intake_failure: Option<semio_framework_value::native_decoding::NativeReceivingEffectFailure<semio_framework_value::ValueError>>,
+    pub intake_refused: bool,
+    pub actor_handed_off: bool,
 }
 
 impl<Mutation> DurableOwnedMapMemberAdmissionV1<Mutation> {
     pub fn new(operation: semio_framework_job::OperationId, expected_generation: u64, expected_revision: [u8; 32], actor: semio_framework_value::SharedUtf8, mutation: Mutation) -> Self {
-        Self { operation, expected_generation, expected_revision, actor, mutation: Some(mutation) }
+        Self { operation, expected_generation, expected_revision, actor, mutation: Some(mutation), actor_capture:None, pages:None, pending_receipt:None, intake_action:None, intake_demand:None, intake_effect:Default::default(), intake_failure:None, intake_refused:false, actor_handed_off:false }
     }
 }
 
@@ -288,18 +297,18 @@ Blocked,
     Terminal,
 }
 
-pub fn close_assembly_publication<P: Send + Sync + 'static, Mutation: Send + 'static>(publication: &mut Option<semio_framework_os_store_one_item_batch::lifted_one_item_publication::ArtifactStoreBatchPublication<P, Mutation>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<bool, DurableOwnedGroupDecisionError> {
+pub fn close_assembly_publication<P: Send + Sync + 'static, Mutation: Send + 'static>(publication: &mut Option<semio_framework_os_store_one_item_batch::lifted_one_item_publication::ArtifactStoreBatchPublication<P, Mutation>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneStep, DurableOwnedGroupDecisionError> {
     use semio_framework_value::retained_clone::{RetainedCloneStep, admit_retained_clone_close};
-    let Some(owner) = publication.as_mut() else { return Ok(true) };
+    let Some(owner) = publication.as_mut() else { return Ok(RetainedCloneStep::Complete(Default::default())) };
     let grant = effect.grant();
     let codec = DurableOwnedGroupDecisionError::Retirement;
     let step = match owner.close_step(effect) { Ok(step) => step, Err(semio_framework_value::RetirementPollExit::Pending(_)) => RetainedCloneStep::Progress(Default::default()), Err(semio_framework_value::RetirementPollExit::Failed(failure)) => return Err(codec(semio_os_store_read::failure_value_error(failure))) };
     match admit_retained_clone_close(grant, step, owner.terminal_is_empty(), "durable group publication").map_err(codec)? {
-        RetainedCloneStep::Complete(_) => {
+        RetainedCloneStep::Complete(progress) => {
             drop(publication.take());
-            Ok(true)
+            Ok(RetainedCloneStep::Complete(progress))
         }
-        RetainedCloneStep::Progress(_) => Ok(false),
+        RetainedCloneStep::Progress(progress) => Ok(RetainedCloneStep::Progress(progress)),
     }
 }
 

@@ -1,0 +1,22 @@
+[
+  {
+    "outcomes": [
+      "in-flight",
+      "loaded"
+    ],
+    "result": "loaded"
+  },
+  {
+    "outcomes": [
+      "in-flight",
+      "failed"
+    ],
+    "result": "failed"
+  },
+  {
+    "outcomes": [
+      "already-loaded"
+    ],
+    "result": "already-loaded"
+  }
+]

@@ -1,6 +1,10 @@
 /** 🧪️ Tests for the maintenance loop of compaction on idle with a fake clock. */
 import {expect,test} from "bun:test";
-import {startIdleCompactionLoopV1,startSidecarIdleCompactionV1} from "../🟦️.ts";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {runIdleCompactionChildV1,startIdleCompactionLoopV1,startSidecarIdleCompactionV1} from "../🟦️.ts";
+import {tryAcquireIdleCollectorV1} from "../../🔒️single/🟦️.ts";
 import {CACHE_GC_LIMITS_V1} from "../../../🧬️schema/🟦️.ts";
 
 const clock=()=>{let now=0;const timers:{at:number;callback:()=>void;live:boolean}[]=[];
@@ -46,4 +50,13 @@ test("the sidecar of an agent and of the cache runs the pass at the declared del
   controller.abort();await fake.advance(10*HOUR);expect(calls.length).toBe(2);
  }
  for(const role of ["ready","pool","scheduler","graph"])expect(startSidecarIdleCompactionV1({role,root:"/work",environment:{},signal:new AbortController().signal})).toBeUndefined();
+});
+
+test("the real pass spawns nothing while another idle collector of the machine lives",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"idle-loop-")),lease=tryAcquireIdleCollectorV1(directory),aborted=new AbortController();
+ try{
+  expect(lease.acquired).toBe(true);
+  aborted.abort();
+  await expect(runIdleCompactionChildV1(directory,{SEMIO_HOST_CAPACITY_DIRECTORY:directory},aborted.signal)).resolves.toBeUndefined();
+ }finally{if(lease.acquired)lease.release();rmSync(directory,{recursive:true,force:true});}
 });

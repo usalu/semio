@@ -1,0 +1,7 @@
+# Font Publication Lease Path
+
+The wRV0CCQ font job passed a checkout-relative .cache/b/l/m/data path to compiler capacity. In the frozen lane that crosses the linked machine-state mount and is refused by the lease store. The font job now uses repositoryLeaseDirectoryV1(workspace), which resolves the declared physical machine state. The original lease symlink checks remain intact.
+
+A focused language-neutral fixture and SQLite path oracle test failed on the former call and passed for both checkout-local and separately declared machine state after the change. The support job directly opens dependency and Products stores and uses the machine-aware browser Products root; no corresponding lexical lease path was found in that job. The frozen lane was not modified.
+
+The later standalone preflight returned exit code 1 without a captured FontsScript diagnostic; its target declares semio-framework-canvas-font-assets:build, so excluding dependencies may also leave the published tool absent. Independently, the font method ignored the actual callback phases of its nested Products and diagnostics stores. It now passes each returned phase to the next owned operation. A focused test executes the actual method with distinct phase identities and failed before that change, then passed. The refinement validator can permit an ancestor when intervening scopes add no restrictions, so this propagation correction is not asserted as the cause of the unexplained exit.

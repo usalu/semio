@@ -82,6 +82,7 @@ pub struct Elastic {
     pub sigma_s: f64,
     pub sigma_s2: f64,
     pub i_ii: f64,
+    pub i_sec: f64,
 }
 
 impl Sec {
@@ -230,7 +231,7 @@ impl Sec {
         let x = if kappa.abs() < 1e-15 { depth } else if kappa > 0.0 { (g.z_top + eps0 / kappa).clamp(0.0, depth) } else { (-eps0 / kappa - g.z_bot).clamp(0.0, depth) };
         let z_face = if kappa >= 0.0 { g.z_top } else { g.z_bot };
         let stress: Vec<f64> = self.bars.iter().map(|b| self.es * (eps0 + kappa * b.z)).collect();
-        let largest = |pick: fn(f64) -> f64| Some(stress.iter().map(|s| pick(*s)).fold(f64::NEG_INFINITY, f64::max)).filter(|v| v.is_finite()).unwrap_or(0.0);
+        let largest = |pick: fn(f64) -> f64| Some(stress.iter().map(|s| pick(*s)).fold(0.0, f64::max)).filter(|v| v.is_finite()).unwrap_or(0.0);
         Some(Elastic {
             eps0,
             kappa,
@@ -238,7 +239,8 @@ impl Sec {
             sigma_c: self.c.ecm * (eps0 + kappa * z_face).max(0.0),
             sigma_s: largest(|s| -s),
             sigma_s2: largest(|s| s),
-            i_ii: if kappa.abs() > 1e-18 { m_ed / (self.c.ecm * kappa) } else { 0.0 },
+            i_ii: if kappa.abs() > 1e-18 { (m_ed + eps0 / kappa * n_ed) / (self.c.ecm * kappa) } else { 0.0 },
+            i_sec: if kappa.abs() > 1e-18 { m_ed / (self.c.ecm * kappa) } else { 0.0 },
         })
     }
 }
@@ -345,7 +347,7 @@ pub fn sg02(c: &Case) -> R {
         Outcome::mpa("sigma_c", "Concrete stress σ_c", "Betonspannung σ_c", e.sigma_c, "E_cm ε at the compressed face".into()),
         Outcome::mpa("sigma_s", "Tension steel stress σ_s", "Zugstahlspannung σ_s", e.sigma_s, "largest bar stress".into()),
         Outcome::mpa("sigma_s2", "Compression steel stress σ_s2", "Druckstahlspannung σ_s2", e.sigma_s2, "largest compressed bar".into()),
-        Outcome::info("i_ii", "Second moment I_II (mm⁴)", "Flächenmoment I_II (mm⁴)", QuantityKind::Dimensionless, e.i_ii, "M / (E_cm κ)".into()),
+        Outcome::info("i_ii", "Second moment I_II (mm⁴)", "Flächenmoment I_II (mm⁴)", QuantityKind::Dimensionless, e.i_ii, "(M − z₀ N) / (E_cm κ) about the neutral axis".into()),
         Outcome::mm("hc_eff", "Effective tension height h_c,eff", "Wirksame Zugzonenhöhe h_c,eff", hc, "min(2.5 (h − d), (h − x)/3, h/2)".into()),
         Outcome::mm2("ac_eff", "Effective tension area A_c,eff", "Wirksame Zugfläche A_c,eff", ac, "concrete within h_c,eff of the tension face".into()),
     ])

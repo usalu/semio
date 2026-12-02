@@ -494,6 +494,120 @@
       "volume": 7.0
     },
     {
+      "name": "interaction-split-upper-slab",
+      "boxes": {
+        "a": {
+          "min": [
+            0,
+            0,
+            0
+          ],
+          "max": [
+            2,
+            2,
+            2
+          ]
+        },
+        "g": {
+          "min": [
+            1,
+            1,
+            1
+          ],
+          "max": [
+            3,
+            3,
+            3
+          ]
+        },
+        "su": {
+          "min": [
+            -14,
+            -14,
+            1
+          ],
+          "max": [
+            14,
+            14,
+            15
+          ]
+        }
+      },
+      "steps": [
+        {
+          "as": "u",
+          "operation": "union",
+          "left": "a",
+          "right": "g"
+        },
+        {
+          "as": "r",
+          "operation": "intersection",
+          "left": "u",
+          "right": "su"
+        }
+      ],
+      "result": "r",
+      "volume": 11.0
+    },
+    {
+      "name": "interaction-split-lower-slab",
+      "boxes": {
+        "a": {
+          "min": [
+            0,
+            0,
+            0
+          ],
+          "max": [
+            2,
+            2,
+            2
+          ]
+        },
+        "g": {
+          "min": [
+            1,
+            1,
+            1
+          ],
+          "max": [
+            3,
+            3,
+            3
+          ]
+        },
+        "sl": {
+          "min": [
+            -14,
+            -14,
+            -13
+          ],
+          "max": [
+            14,
+            14,
+            1
+          ]
+        }
+      },
+      "steps": [
+        {
+          "as": "u",
+          "operation": "union",
+          "left": "a",
+          "right": "g"
+        },
+        {
+          "as": "r",
+          "operation": "intersection",
+          "left": "u",
+          "right": "sl"
+        }
+      ],
+      "result": "r",
+      "volume": 4.0
+    },
+    {
       "name": "fuse-then-fuse-coplanar-top",
       "boxes": {
         "a": {

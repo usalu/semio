@@ -1,8 +1,10 @@
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
 import {hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,rampHostRequestV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,resolveHostCapacityLanguageV1,scaleHostRequestV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {schedulerTextV1} from "../🗓️scheduler/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type {HostUpgradeOutcomeV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {readdirSync,readFileSync} from "node:fs";
+import {storeGateV1} from "../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {join} from "node:path";
 import {totalmem} from "node:os";
 import {hostAvailableBytesV1,hostInteractiveReserveMegabytesV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
@@ -12,13 +14,14 @@ const GROWTH_POLICY_V1=admissionPolicy.definitions.Policy.const.growth;
 import {readLiveHostCapacityReservationV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {leasePriorityClassV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/📈️standing/⚖️priority/🟦️.ts";
 import {availableParallelism} from "node:os";
-import {boundCargoRequestV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+import {boundCargoRequestV1,cargoOrchestrationMegabytesV1,readCargoUnitsHintV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import {agentSessionAddressV1,currentAgentSessionV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {currentWorkerHostV1,planWorkersV1,readWorkerPolicyV1,workerActionKindV1} from "../👷️workers/🟦️.ts";
 import dashboardInstallation from "../../⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🧬️schema/🔣️.json" with {type:"json"};
 import {BUILD_HOST_CAPACITY_POLICY_V1,createCapacityControlV1,refuseCapacityV1} from "./🎛️control/🟦️.ts";
 import {grantJobLimitV1,learnedRunAfterOutcomeV1} from "../🧱️job-limits/🎫️admission/🟦️.ts";
 import type {JobLimitPolicyV1,JobOutcomeV1} from "../🧱️job-limits/🟦️.ts";
+import {NESTED_EXTENSION_POLICY_V1,nestedExtensionPlanV1} from "./🪆️nested-extension/🟦️.ts";
 import {PHASELESS_COMMANDS_V1,PLANNED_COMMANDS_V1,PLANNER_PHASE_CLASSES_V1} from "./🎯️planned-commands/🟦️.ts";
 import {buildCommandAdmissionV1} from "./🛂️admission/🟦️.ts";
 import cargoLaunch from "../../🏃️process/🦀️cargo/🚪️launcher/🧬️schema/🔣️.json" with {type:"json"};
@@ -146,6 +149,24 @@ export function requestBuildFarmCapacityV1(input:HostCapacityPortsV1&Readonly<{p
  return Object.freeze({granted,release:cancel});
 }
 
+/** 🚪️ Gives a root command (`repo ./📜️script.ts dev playground ...`, its descriptor emitter prerequisite and the cargo and tool children it starts) a grant of the machine-wide gate for its whole life, like `repo run` has one, so no child of it is a tree without a grant that the warden may end for lacking one: a command that already runs under a grant (the inherited grant variable) or a host with the gate off asks for nothing. Answers the promise of the admission and the release.
+ * @see ../🌡️host-capacity/🟦️.ts `reserveRootCommandCapacityV1` and the warden rule `unadmittedWardenRootsV1` */
+export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<{label:string;megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal}>):Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number}>|undefined>;release:()=>void;ended:()=>Promise<void>}>{
+ const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,environment:NodeJS.ProcessEnv={...(input.environment??process.env)},inherited=environment["SEMIO_HOST_CAPACITY_GRANT"]!==undefined;
+ 
+ const megabytes=Math.max(1,Math.ceil(input.megabytes??policy.kinds.script.megabytes)),request:HostRequestV1=Object.freeze({id:newHostCapacityIdV1(),operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:input.label.replace(/\p{Cc}/gu,"").slice(0,120)||"command"}),session=currentAgentSessionV1({environment});
+ if(!policy.enabled||environment["SEMIO_HOST_CAPACITY"]==="off"||inherited)return Object.freeze({granted:Promise.resolve(Object.freeze({jobs:1,megabytes})),release:()=>{},ended:()=>Promise.resolve()});
+ const controller=new AbortController(),control:ResourceLeaseControl=Object.freeze({signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))});
+ let release=()=>{},admitted=false;const held=new Promise<void>(done=>{release=done;});
+ const cancel=()=>{input.signal?.removeEventListener("abort",cancel);if(!admitted)controller.abort(refuseCapacityV1("cancelled","farm-wait-cancelled"));release();};
+ if(input.signal){if(input.signal.aborted)cancel();else input.signal.addEventListener("abort",cancel,{once:true});}
+ let ended:Promise<void>=Promise.resolve();
+ const granted=new Promise<Readonly<{jobs:number;megabytes:number}>|undefined>(accept=>{
+  ended=withHostCapacityV1({observe:()=>Promise.resolve(0),...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request,control,environment,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;accept(Object.freeze({jobs:handle.jobs,megabytes:Math.floor(handle.plan.memoryMegabytes/Math.max(1,handle.jobs))||megabytes}));await held;}).then(()=>{accept(undefined);},()=>{accept(undefined);});
+ });
+ return Object.freeze({granted,release:cancel,ended:()=>ended});
+}
+
 /** 📈️ The memory facts of one machine for grant growth: the total, the free-memory floor and interactive reserve of the host-capacity policy at that total, the share of the rest reservations may take and, for this machine, the memory available now.
  * @see hostHoldableMegabytesV1 */
 export function growthHostV1(policy:HostCapacityPolicyV1,facts:Readonly<{origin:string;totalMegabytes:number;availableMegabytes?:number}>):GrowthHostV1{
@@ -153,11 +174,11 @@ export function growthHostV1(policy:HostCapacityPolicyV1,facts:Readonly<{origin:
  return Object.freeze({origin:facts.origin,totalMegabytes:facts.totalMegabytes,floorMegabytes:hostFloorMegabytesV1(policy,host),interactiveReserveMegabytes:hostInteractiveReserveMegabytesV1(policy,host),budgetBasisPoints:policy.memory.budgetBasisPoints,...facts.availableMegabytes===undefined?{}:{availableMegabytes:facts.availableMegabytes}});
 }
 
-/** 📈️ The machines of the fleet as the warden of each mirrors them to the group store (`<store>/v1/origins/<origin>/memory.json`, host total and time of the sample): only mirrors younger than `maximumAgeMilliseconds` count; `undefined` when the store is unknown or unreadable, so a caller never mistakes an unknown fleet for a small one. Never throws.
+/** 📈️ The machines of the fleet as the warden of each mirrors them to the group store (`<store>/v1/origins/<origin>/memory.json`, host total and time of the sample): only mirrors younger than `maximumAgeMilliseconds` count; `undefined` when the store is unknown, unreadable or not answering at `storeGateV1` (the first call starts the probe), so a caller never mistakes an unknown fleet for a small one. Never throws.
  * @see ../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json (`Policy.growth`) */
 export function readFleetGrowthHostsV1(policy:HostCapacityPolicyV1,environment:Readonly<Record<string,string|undefined>>,nowMs:number=Date.now(),maximumAgeMilliseconds:number=GROWTH_POLICY_V1.fleetStalenessMilliseconds):readonly GrowthHostV1[]|undefined{
  const store=environment["SEMIO_FLEET_STORE_ROOT"];
- if(!store)return undefined;
+ if(!store||!storeGateV1.open(store))return undefined;
  try{
   const base=join(store,"v1",GROWTH_POLICY_V1.fleetDirectory),hosts:GrowthHostV1[]=[];
   for(const origin of readdirSync(base)){
@@ -220,7 +241,7 @@ const nestedBookedV1=new Map<string,number>();
 
 /** 🪆️ Charges a graph plan to the grant of the command it was asked for instead of queueing it at the machine behind that very grant: the part of the parent's reservation that no other nested plan holds is lent to the plan (all of what it asks, or less down to its minimum), the plan worker joins the tree the parent's heartbeat counts, and the booking ends with `release`. What the parent cannot carry is never waited for: the need is declared to the parent (its class learns it) and the plan is refused at once with `nestedExceedsGrant`.
  * @see ./🧪️tests/🪆️nested/🟦️.ts */
-function reserveWithinParentGrantV1(parent:Readonly<{id:string;reservedMegabytes:number;label?:string;operation:string}>,input:Readonly<{megabytes:number;minimumMegabytes?:number}>,environment:NodeJS.ProcessEnv):Promise<GraphPlanReservationV1>{
+function chargeParentGrantV1(parent:Readonly<{id:string;reservedMegabytes:number;label?:string;operation:string}>,input:Readonly<{megabytes:number;minimumMegabytes?:number}>,environment:NodeJS.ProcessEnv):Promise<GraphPlanReservationV1>{
  const asked=Math.max(0,Math.ceil(input.megabytes)),minimum=Math.min(asked,Math.max(0,Math.ceil(input.minimumMegabytes??input.megabytes))),booked=nestedBookedV1.get(parent.id)??0,free=Math.max(0,parent.reservedMegabytes-booked);
  if(free<minimum){
   declareHostCapacityNeedV1({...environment,SEMIO_HOST_CAPACITY_GRANT:parent.id},booked+minimum);
@@ -240,13 +261,33 @@ function reserveWithinParentGrantV1(parent:Readonly<{id:string;reservedMegabytes
  },release:()=>{if(released)return;released=true;const left=(nestedBookedV1.get(parent.id)??0)-taken;if(left>0)nestedBookedV1.set(parent.id,left);else nestedBookedV1.delete(parent.id);}}));
 }
 
-/** 🧮️ Reserves the memory one graph plan will hold (the limit of its slice worker, which is never below the peak earlier plans of the host needed) in the machine-wide gate before the worker starts, and holds it until the worker is gone: builds that ask afterwards fit beside it or queue behind it in the fair queue instead of racing the worker for memory and cancelling it at its limit. The wait is never given up on a timer and ends with the signal; the held grant observes the worker tree that `attach` names, so the gate sees what the plan really holds; `release` is idempotent. A request with `minimumMegabytes` is admitted with what the machine has free when that is at least the minimum (the answer carries the granted `megabytes`), refused at once when the minimum can never fit and refused when nothing of ours runs and the minimum is not free after the override time; a request without a minimum that waits with nothing of ours able to free more is admitted with what the host has once it has waited the bypass time (see `unsatisfiableHostRequestV1`). A gate that is off reserves nothing. A plan asked for by a command that runs under a live grant (`parentGrant`) is charged to that grant (`reserveWithinParentGrantV1`) and never queues behind it; a quiet parent holds too little to carry it, so the plan queues at the gate, where the waiting request knows its ancestor and is refused when it can only wait for itself (`hostAncestorDeadlockV1`). */
-export function reserveGraphPlanCapacityV1(input:HostCapacityPortsV1&Readonly<{parentGrant?:string;megabytes:number;minimumMegabytes?:number;floorMegabytes?:number;queuedSinceMs?:number;expectedMilliseconds?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal}>):Promise<GraphPlanReservationV1>{
+/** 🪆️ Charges a nested graph plan to the grant of its command (`chargeParentGrantV1`); when the grant cannot carry the minimum, the free part of the grant is charged and `extend` asks the machine for the shortfall as a grant of the plan (the machine gives it within the wait of the policy or not at all), both held and released together. A machine that cannot lend it refuses the plan exactly as a grant without `extend` does.
+ * @see ./🪆️nested-extension/🟦️.ts */
+async function reserveWithinParentGrantV1(parent:Readonly<{id:string;reservedMegabytes:number;label?:string;operation:string}>,input:Readonly<{megabytes:number;minimumMegabytes?:number}>,environment:NodeJS.ProcessEnv,extend?:(ask:Readonly<{megabytes:number;minimumMegabytes:number}>)=>Promise<GraphPlanReservationV1>):Promise<GraphPlanReservationV1>{
+ const free=Math.max(0,parent.reservedMegabytes-(nestedBookedV1.get(parent.id)??0)),plan=nestedExtensionPlanV1({asked:input.megabytes,minimum:input.minimumMegabytes??input.megabytes,free});
+ if(plan.kind==="within"||extend===undefined)return chargeParentGrantV1(parent,input,environment);
+ const within=await chargeParentGrantV1(parent,{megabytes:plan.withinMegabytes,minimumMegabytes:0},environment),extra=await extend({megabytes:plan.extraMegabytes,minimumMegabytes:plan.extraMinimumMegabytes}).catch(()=>undefined);
+ if(extra===undefined){within.release();return chargeParentGrantV1(parent,input,environment);}
+ let released=false,withinTaken=within.megabytes,extraTaken=extra.megabytes;
+ return Object.freeze({megabytes:withinTaken+extraTaken,attach:(pid:number)=>{within.attach(pid);extra.attach(pid);},grow:async(ask:Readonly<{megabytes:number;minimumMegabytes?:number;signal?:AbortSignal;queuedSinceMs?:number}>)=>{
+  if(released)return 0;
+  const first=await within.grow(ask),rest=Math.max(0,Math.ceil(ask.megabytes)-first),second=rest>0?await extra.grow({...ask,megabytes:rest,minimumMegabytes:0}):0;
+  withinTaken+=first;extraTaken+=second;return first+second;
+ },shrink:async(target:number)=>{
+  const kept=Math.max(0,Math.ceil(target)),given=withinTaken+extraTaken-kept;
+  if(released||!(given>0))return 0;
+  const fromExtra=await(extra.shrink?.(Math.max(0,extraTaken-given))??Promise.resolve(0)),fromWithin=given-fromExtra>0?await(within.shrink?.(Math.max(0,withinTaken-(given-fromExtra)))??Promise.resolve(0)):0;
+  extraTaken-=fromExtra;withinTaken-=fromWithin;return fromExtra+fromWithin;
+ },release:()=>{if(released)return;released=true;extra.release();within.release();}});
+}
+
+/** 🧮️ Reserves the memory one graph plan will hold (the limit of its slice worker, which is never below the peak earlier plans of the host needed) in the machine-wide gate before the worker starts, and holds it until the worker is gone: builds that ask afterwards fit beside it or queue behind it in the fair queue instead of racing the worker for memory and cancelling it at its limit. The wait is never given up on a timer and ends with the signal; the held grant observes the worker tree that `attach` names, so the gate sees what the plan really holds; `release` is idempotent. A request with `minimumMegabytes` is admitted with what the machine has free when that is at least the minimum (the answer carries the granted `megabytes`), refused at once when the minimum can never fit and refused when nothing of ours runs and the minimum is not free after the override time; a request without a minimum that waits with nothing of ours able to free more is admitted with what the host has once it has waited the bypass time (see `unsatisfiableHostRequestV1`). A gate that is off reserves nothing. A plan asked for by a command that runs under a live grant (`parentGrant`) is charged to that grant (`reserveWithinParentGrantV1`) and never queues behind it; what the grant cannot carry is lent by the machine as a shortfall grant when the machine gives it within the wait of the nested extension policy, and refused otherwise; a quiet parent holds too little to carry it, so the plan queues at the gate, where the waiting request knows its ancestor and is refused when it can only wait for itself (`hostAncestorDeadlockV1`). */
+export function reserveGraphPlanCapacityV1(input:HostCapacityPortsV1&Readonly<{parentGrant?:string;megabytes:number;minimumMegabytes?:number;floorMegabytes?:number;queuedSinceMs?:number;expectedMilliseconds?:number;nestedWaitMilliseconds?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal}>):Promise<GraphPlanReservationV1>{
  const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,environment:NodeJS.ProcessEnv={...(input.environment??process.env)},none=Object.freeze({megabytes:Math.max(0,Math.ceil(input.megabytes)),attach:()=>undefined,grow:(ask:Readonly<{megabytes:number}>)=>Promise.resolve(Math.max(0,Math.ceil(ask.megabytes))),shrink:()=>Promise.resolve(0),release:()=>undefined});
  delete environment["SEMIO_HOST_CAPACITY_GRANT"];delete environment["SEMIO_HOST_CAPACITY_PLAN"];delete environment["SEMIO_HOST_CAPACITY_HANDOVER"];
  if(!policy.enabled||environment["SEMIO_HOST_CAPACITY"]==="off")return Promise.resolve(none);
  const parent=input.parentGrant===undefined?undefined:readLiveHostGrantV1(environment,input.parentGrant,policy);
- if(parent!==undefined&&parent.quiet!==true)return reserveWithinParentGrantV1(parent,input,environment);
+ if(parent!==undefined&&parent.quiet!==true){const{floorMegabytes:_floor,parentGrant:_parent,...outer}=input;return reserveWithinParentGrantV1(parent,input,environment,ask=>reserveGraphPlanCapacityV1({...outer,...ask,signal:AbortSignal.any([...input.signal===undefined?[]:[input.signal],AbortSignal.timeout(input.nestedWaitMilliseconds??NESTED_EXTENSION_POLICY_V1.waitMilliseconds)])}));}
  const request:HostRequestV1=Object.freeze({id:newHostCapacityIdV1(),operation:"graph-plan",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:Math.max(0,Math.ceil(input.megabytes)),perJobMegabytes:0,cpuPerJob:1,retainReservation:true,...input.minimumMegabytes===undefined?{}:{minimumMegabytes:Math.min(Math.max(0,Math.ceil(input.minimumMegabytes)),Math.max(0,Math.ceil(input.megabytes)))},...input.floorMegabytes===undefined||input.minimumMegabytes===undefined?{}:{floorMegabytes:Math.min(Math.max(0,Math.ceil(input.floorMegabytes)),Math.max(0,Math.ceil(input.minimumMegabytes)))},...input.queuedSinceMs===undefined?{}:{queuedSinceMs:Math.floor(input.queuedSinceMs)},...input.expectedMilliseconds===undefined?{}:{expectedMilliseconds:Math.floor(input.expectedMilliseconds)},label:"graph-plan"}),session=currentAgentSessionV1({environment}),controller=new AbortController();
  const control:ResourceLeaseControl=Object.freeze({signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))});
  let worker:number|undefined,release=()=>{};const held=new Promise<void>(done=>{release=done;});
@@ -263,7 +304,7 @@ export function reserveGraphPlanCapacityV1(input:HostCapacityPortsV1&Readonly<{p
 }
 
 /** 🚪️ Admits one build invocation (the single attempt `withBuildCapacityV1` repeats after a preemption): runs an invocation under the machine-wide capacity grant when its command is heavy: first admits it to the cache partition (`disk.low-space` refusal before anything is written, see `admitBuildDiskV1`), then waits fairly with progress lines that name what it stands behind (its request is labelled with what it builds, e.g. the target of `repo run`, without control characters), then hands the body the arguments rewritten to the granted jobs and sets the environment the children inherit; light commands pass untouched. A run of a forecast-aware tool is learned as one that executed work when an executor asked for it or when its peak exceeded the quiet size of its class, so the quiet class learns only what quiet runs hold and the next forecast follows the run's own last outcome. */
-async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS.ProcessEnv,body:(granted:Readonly<{args:readonly string[];handle:HostCapacityHandleV1|undefined;limit:JobLimitPolicyV1|undefined;report:(outcome:JobOutcomeV1)=>void}>)=>Promise<T>,ports:HostCapacityPortsV1&Readonly<{offloadAdmission?:import("../🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts").OffloadAdmissionPortsV1;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;control?:ResourceLeaseControl;admitDeferred?:boolean;tool?:string;forecast?:boolean;exitCode?:()=>number|string|null|undefined;park?:(error:unknown)=>boolean|Promise<boolean>;strip?:(args:readonly string[],environment:NodeJS.ProcessEnv)=>readonly string[];plannedByService?:boolean;repositoryRoot?:string;disk?:import("./💽️disk/🟦️.ts").BuildDiskPortsV1}>={}):Promise<T>{
+async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS.ProcessEnv,body:(granted:Readonly<{args:readonly string[];handle:HostCapacityHandleV1|undefined;limit:JobLimitPolicyV1|undefined;report:(outcome:JobOutcomeV1)=>void}>)=>Promise<T>,ports:HostCapacityPortsV1&Readonly<{store?:import("../🗓️scheduler/💾️store/🟦️.ts").SchedulerStoreV1;cwd?:string;cargoGraph?:import("../🦀️rust-change/🟦️.ts").RustGraphV1;offloadAdmission?:import("../🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts").OffloadAdmissionPortsV1;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;control?:ResourceLeaseControl;admitDeferred?:boolean;immediate?:boolean;tool?:string;forecast?:boolean;exitCode?:()=>number|string|null|undefined;park?:(error:unknown)=>boolean|Promise<boolean>;strip?:(args:readonly string[],environment:NodeJS.ProcessEnv)=>readonly string[];plannedByService?:boolean;repositoryRoot?:string;disk?:import("./💽️disk/🟦️.ts").BuildDiskPortsV1}>={}):Promise<T>{
  const policy=ports.policy??BUILD_HOST_CAPACITY_POLICY_V1,parsed=ports.strip?undefined:(await import("../🧭️invocation/🟦️.ts")).parseBuildInvocationV1(args,environment),stripped=ports.strip?ports.strip(args,environment):parsed!.args,tool=ports.tool??parsed?.tool??environment.SEMIO_BUILD_TOOL,requested=buildCapacityAskV1(stripped,parsed?.graphPolicy===undefined?environment:{...environment,SEMIO_BUILD_GRAPH_POLICY:parsed.graphPolicy},policy);
  if(!requested||buildCapacityDeferredV1(stripped)&&ports.admitDeferred!==true||await nativeDashboardLaunchV1(stripped))return body({args,handle:undefined,limit:undefined,report:()=>undefined});
  if(ports.plannedByService===true&&requested.lineage[requested.lineage.length-1]!.endsWith(":dry"))return body({args,handle:undefined,limit:undefined,report:()=>undefined});
@@ -277,7 +318,7 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  if(!base)return body({args,handle:undefined,limit:undefined,report:()=>undefined});
  if((buildCommandAdmissionV1(stripped)?.disk??true)&&!nativeImageRecovery){
   const disk=await import("./💽️disk/🟦️.ts");
-  const relief=await disk.admitBuildDiskV1(environment,{write:ports.write,signal:ports.control?.signal,expectedBytes:disk.expectedDiskGrowthBytesV1(environment,requested.operation),...ports.disk}),inner=body;
+  const relief=await disk.admitBuildDiskV1(environment,{write:ports.write,signal:ports.control?.signal,expectedBytes:disk.expectedDiskGrowthBytesV1(environment,requested.operation),heavy:(await import("./🧹️disk-watermark/🟦️.ts")).heavyDiskAdmissionV1(requested.operation,requested.targets),...ports.disk}),inner=body;
   body=async granted=>{try{return await inner(granted);}finally{await relief();}};
  }
  const fleetPolicy=ask.operation==="cargo"?await import("../🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts"):undefined;
@@ -286,14 +327,16 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  const directory=ports.directory??hostCapacityDirectoryV1(environment),session=currentAgentSessionV1({environment}),now=ports.now??Date.now,write=ports.write??(line=>process.stderr.write(line+"\n"));
  const hostSession={address:agentSessionAddressV1(session),weight:session.budget.weight};
  const runWithFleet=async()=>{
-  const waiting=ports.control?undefined:createCapacityControlV1(),control=ports.control??waiting!.control,minimum=policy.operations.find(row=>row.name===base.operation)!.fixedMegabytes;
+  const waiting=ports.control?undefined:createCapacityControlV1(),control=ports.control??waiting!.control,minimum=cargoOrchestrationMegabytesV1(policy.operations.find(row=>row.name===base.operation)!.fixedMegabytes,readCargoUnitsHintV1(directory,ask.lineage));
   const request:HostRequestV1={id:newHostCapacityIdV1(),operation:"cargo-orchestration",priority:base.priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:minimum,minimumMegabytes:minimum,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,label:base.label};
   try{
-   return await withHostCapacityV1({park:parkGrantForRestartV1,...ports,directory,policy,request,control,environment,session:hostSession},async handle=>{
+   const enclosing=readLiveHostCapacityReservationV1({...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory},policy),own=enclosing===undefined||enclosing.retainReservation===true?environment:Object.fromEntries(Object.entries(environment).filter(([key])=>key!=="SEMIO_HOST_CAPACITY_GRANT"&&key!=="SEMIO_HOST_CAPACITY_PLAN"));
+   return await withHostCapacityV1({park:parkGrantForRestartV1,...ports,directory,policy,request,control,environment:own,session:hostSession},async handle=>{
     control.signal.throwIfAborted();
     if(!handle.bypassed){
      const held=readLiveHostCapacityReservationV1({...environment,...handle.environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory},policy);
-     if(held?.id!==handle.id||held.retainReservation!==true||held.reservedMegabytes<minimum||held.cpu<request.cpuPerJob)throw refuseCapacityV1("refused","cargo-orchestration-grant",{minimum,reserved:held?.reservedMegabytes??0});
+     const why=held===undefined?"gone":held.id!==handle.id?"other":held.retainReservation!==true?"not-retained":held.reservedMegabytes<minimum?"small":held.cpu<request.cpuPerJob?"cpu":undefined;
+     if(why!==undefined)throw refuseCapacityV1("refused","cargo-orchestration-grant",{minimum,reserved:held?.reservedMegabytes??0,why});
     }
     if(!handle.inherited)write(resolveHostCapacityLanguageV1(environment)==="de"?"[capacity] Cargo hat lokale Kapazität für die Koordination. Die Flotte kann einzelne Compiler-Einheiten übernehmen.":"[capacity] Cargo has local orchestration capacity. The fleet can take individual compiler units.");
     const carried={...handle.environment,SEMIO_UNIT_CACHE_SLOTS:"1",SEMIO_OFFLOAD_PRESSURE:"door"},before=Object.fromEntries(Object.keys(carried).map(key=>[key,environment[key]]));
@@ -355,11 +398,23 @@ export async function rerunPreemptedV1<T>(attempt:(number:number)=>Promise<T>,po
 
 /** 🚪️ Runs an invocation under the machine-wide capacity grant (see `admitBuildCapacityV1`) and again, at once, when the gate preempted its grant to break a memory hold-and-wait: the body is told through the handle, its child processes end, the grant is released and the whole invocation is admitted anew (`rerunPreemptedV1`). */
 export async function withBuildCapacityV1<T>(...[args,environment,body,ports]:Parameters<typeof admitBuildCapacityV1<T>>):Promise<T>{
- return rerunPreemptedV1(()=>admitBuildCapacityV1(args,environment,async granted=>{
+ const run=():Promise<T>=>rerunPreemptedV1(()=>admitBuildCapacityV1(args,environment,async granted=>{
   let result:T,failure:unknown,failed=false;
   try{result=await body(granted);}catch(error){failed=true;failure=error;}
   if(granted.handle?.preempted?.aborted===true)throw Object.assign(hostCapacityErrorV1("capacityPreempted",{operation:granted.handle.plan.id},environment),{code:"capacity-preempted"});
   if(failed)throw failure;
   return result!;
  },ports),{environment,...ports?.write===undefined?{}:{write:ports.write}});
+ if(!args.includes("cargo")||ports?.directory!==undefined&&ports.store===undefined||(await import("../🧭️invocation/🟦️.ts")).parseBuildInvocationV1(args,environment).args[0]!=="cargo")return run();
+ const{runScheduledInvocationV1,cargoFingerprintV1}=await import("../🧭️invocation/🗓️schedule/🟦️.ts"),{findWorkspaceRoot}=await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),directory=ports?.cwd??process.cwd();
+ let result:T|undefined;
+ const outcome=await runScheduledInvocationV1({args,fingerprint:cargoFingerprintV1(ports?.repositoryRoot??findWorkspaceRoot(directory),directory,args,environment,ports?.cargoGraph===undefined?{}:{graph:ports.cargoGraph}),workspace:directory,environment,write:ports?.write??(line=>process.stderr.write(line+"\n")),work:async()=>{result=await run();},...ports?.store===undefined?{}:{store:ports.store}});
+ if(outcome.exit!=="ok")throw Error(schedulerTextV1("en","sharedFailed")+"\n"+schedulerTextV1("de","sharedFailed"));
+ return result as T;
+}
+
+/** 🚪️ Runs `body` under the grant of {@link reserveRootCommandCapacityV1} and releases it after, whatever the body does. */
+export async function withRootCommandCapacityV1<T>(label:string,body:()=>Promise<T>,input:HostCapacityPortsV1&Readonly<{megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal}>={}):Promise<T>{
+ const reservation=reserveRootCommandCapacityV1({...input,label});
+ try{await reservation.granted;return await body();}finally{reservation.release();await reservation.ended();}
 }

@@ -1,7 +1,7 @@
 import {copyFile,mkdir,readdir,readFile,rename,rm,stat} from "node:fs/promises";
 import {dirname,join,resolve} from "node:path";
 import {randomBytes} from "node:crypto";
-import {fleetBlobOpenV1,fleetBlobPublishFileV1,fleetBlobStorePathV1,hashFleetFileV1,type FleetFetchContextV1} from "../🟦️.ts";
+import {fleetBlobOpenV1,fleetBlobPublishFileV1,fleetFetchSettleV1,fleetBlobStorePathV1,hashFleetFileV1,type FleetFetchContextV1} from "../🟦️.ts";
 import {claimFleetWorkV1,type WorkClaimV1} from "../🎟️work-claim/🟦️.ts";
 
 /** 📌️ One crate file of a lockfile: Cargo pins its bytes by the sha256 of the `.crate` archive. */
@@ -60,6 +60,7 @@ export async function fleetCratesRestoreV1(context:FleetFetchContextV1,home:stri
 /** 📤️ Publishes the crate files of the download cache that the lockfile pins and the fleet lacks, after proving each against its lockfile sha256. */
 export async function fleetCratesPublishV1(context:FleetFetchContextV1,home:string,pins:readonly CratePinV1[]):Promise<number>{
  const directory=await cargoRegistryCacheDirectoryV1(home);let published=0;
+ context=await fleetFetchSettleV1(context);
  await pool(pins,async pin=>{
   const source=join(directory,`${pin.name}-${pin.version}.crate`),facts=await stat(source).catch(()=>undefined);
   if(!facts?.isFile())return;

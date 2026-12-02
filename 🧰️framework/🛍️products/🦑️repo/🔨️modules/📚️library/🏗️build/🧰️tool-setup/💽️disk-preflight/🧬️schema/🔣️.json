@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "description": "The disk rule of tool provisioning. Before a tool is downloaded the volume of the tools partition must hold the tool's declared peak (`peakMegabytes`: archive plus unpacked tree plus the largest temporary, measured on the reference machines and rounded up; `defaultPeakMegabytes` for a tool the table does not name, which a test forbids) plus `reserveMegabytes` that stay free for the machine; a short volume is refused with the typed refusal `ToolDiskShort` that names the tool, the megabytes needed and the megabytes free, instead of the raw ENOSPC the setup dies with after an hour (g1-m05: C: free 57 GB -> 12 GB during one tools stage that was killed and started again, each kill leaving its `.prepare-*` download area behind). A `.prepare-*` area is the private download and extraction directory of one provisioning; one whose newest file is older than `staleSeconds` is abandoned by a killed run and is removed before the setup starts and after each tool. The sweep walks at most `maximumDepth` levels and `maximumEntries` entries and never follows a link. An unreadable volume is not refused (unknown is never a number): the setup says so and goes on.",
+      "const": {
+        "version": 1,
+        "reserveMegabytes": 2048,
+        "defaultPeakMegabytes": 1024,
+        "peakMegabytes": {
+          "bun": 256,
+          "node": 256,
+          "rustup": 256,
+          "rust": 4096,
+          "node-native-core": 2048,
+          "go": 1024,
+          "uv": 128,
+          "python": 512,
+          "python-oracle": 512,
+          "micromamba": 256,
+          "dotnet": 1536,
+          "cmake": 512,
+          "ninja": 64,
+          "wasm-opt": 256,
+          "tectonic": 2048,
+          "wasm-pack": 512,
+          "wasm-bindgen": 512,
+          "trunk": 512,
+          "cargo-nextest": 256,
+          "cargo-llvm-cov": 512,
+          "chromium": 2048,
+          "bazel": 512
+        },
+        "temporary": {"prefix": ".prepare-", "staleSeconds": 3600, "maximumDepth": 5, "maximumEntries": 200000}
+      }
+    },
+    "Texts": {
+      "const": {
+        "short": {
+          "en": "Not enough free disk space to set up {tool}: {needed} MB are needed ({peak} MB at the peak of the tool plus {reserve} MB that stay free), {available} MB are free below {path}. Nothing was downloaded. Free space on that volume, then run repo tools setup again.",
+          "de": "Nicht genug freier Speicherplatz, um {tool} einzurichten: {needed} MB werden gebraucht ({peak} MB im Höchststand des Werkzeugs plus {reserve} MB, die frei bleiben), {available} MB sind unter {path} frei. Es wurde nichts heruntergeladen. Speicherplatz auf diesem Laufwerk freigeben und repo tools setup erneut ausführen."
+        },
+        "unreadable": {
+          "en": "The free disk space below {path} cannot be read ({reason}); {tool} is set up without the check.",
+          "de": "Der freie Speicherplatz unter {path} ist nicht lesbar ({reason}); {tool} wird ohne die Prüfung eingerichtet."
+        },
+        "swept": {
+          "en": "Removed {count} abandoned download area(s) of earlier runs ({megabytes} MB) below {path}.",
+          "de": "{count} verlassene(n) Downloadbereich(e) früherer Läufe ({megabytes} MB) unter {path} entfernt."
+        }
+      }
+    }
+  }
+}

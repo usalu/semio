@@ -1,6 +1,6 @@
 //! 🧪️ Portable headless failure laws preserve the original source, causes and successful output through blocked teardown.
 use super::*;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
 struct FixtureJob {
     operation: Operation,
@@ -63,6 +63,101 @@ impl InteractiveJob for FixtureJob {
 }
 
 fn operation() -> Operation { Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(9), 17) }
+#[test]
+fn resident_caller_keeps_one_source_across_turns_and_closes_after_cancellation() {
+    let mut caller=ResidentNativeCaller::new(operation(),||Some(1),site()).unwrap();
+    for _ in 0..128 { if caller.admit_step().unwrap() { break; } }
+    assert!(caller.is_ready());
+    let first=caller.turn(|cx|Ok((cx.original_source_parent()?.source_identity()?,cx.original_source_turn_identity()))).unwrap();
+    let second=caller.turn(|cx|Ok((cx.original_source_parent()?.source_identity()?,cx.original_source_turn_identity()))).unwrap();
+    caller.cancel().unwrap();
+    let cancelled=caller.turn(|cx|Ok(cx.is_cancelled())).unwrap();
+    let mut closed=false;
+    for _ in 0..4096 {
+        caller.close_step().unwrap();
+        if caller.terminal_is_empty() { closed=true;break; }
+    }
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️lifecycle/🔣️.json")).unwrap();
+    assert_eq!(serde_json::json!({"sameSource":first==second,"cancelled":cancelled,"closed":closed}),fixture["residentCaller"]);
+}
+#[test]
+fn resident_caller_closes_an_interrupted_source_admission() {
+    let mut caller=ResidentNativeCaller::new(operation(),||Some(1),site()).unwrap();
+    assert!(!caller.admit_step().unwrap());
+    caller.cancel().unwrap();
+    for _ in 0..4096 {
+        caller.close_step().unwrap();
+        if caller.terminal_is_empty() { return; }
+    }
+    panic!("interrupted original Source admission did not retire");
+}
+#[test]
+fn resident_caller_keeps_the_initiating_absolute_deadline() {
+    assert!(ResidentNativeCaller::new_before(operation(),||Some(10),site(),10).is_err());
+    let mut caller=ResidentNativeCaller::new_before(operation(),||Some(10),site(),1234).unwrap();
+    for _ in 0..128 {if caller.admit_step().unwrap(){break;}}
+    let deadline=caller.turn(|cx|Ok(cx.original_absolute_deadline_us())).unwrap();
+    assert_eq!(deadline,1234);
+    caller.cancel().unwrap();
+    for _ in 0..4096 {if caller.close_step().unwrap(){return;}}
+    panic!("deadline-bound Source did not retire");
+}
+#[test]
+fn resident_caller_retires_after_its_business_deadline() {
+    static NOW:AtomicU64=AtomicU64::new(1);
+    fn now()->Option<u64>{Some(NOW.load(Ordering::SeqCst))}
+    NOW.store(1,Ordering::SeqCst);
+    let mut caller=ResidentNativeCaller::new_before(operation(),now,site(),1000).unwrap();
+    for _ in 0..128 {if caller.admit_step().unwrap(){break;}}
+    assert!(caller.is_ready());
+    NOW.store(1001,Ordering::SeqCst);
+    assert!(caller.turn(|_|Ok(())).is_err());
+    caller.cancel().unwrap();
+    for _ in 0..4096 {if caller.close_step().unwrap(){return;}}
+    panic!("expired original Source did not retire");
+}
+#[test]
+fn resident_caller_lends_and_retires_its_source_bound_decoder_after_expiry() {
+    static NOW:AtomicU64=AtomicU64::new(1);
+    fn now()->Option<u64>{Some(NOW.load(Ordering::SeqCst))}
+    NOW.store(1,Ordering::SeqCst);
+    let mut caller=ResidentNativeCaller::new_before(operation(),now,HeadlessSite{fuel_per_step:4096,..site()},1000).unwrap();
+    for _ in 0..128 { if caller.admit_step().unwrap() { break; } }
+    let mut decoder=semio_framework_job::OriginalJobDecodeOwner::empty();
+    for _ in 0..4096 {
+        if caller.turn(|cx|decoder.admit_step(cx)).unwrap() { break; }
+    }
+    assert!(decoder.source_loan_admitted());
+    let mut received=false;
+    for _ in 0..4096 {
+        caller.turn_with_decoder(&mut decoder,|cx|{
+            let mut outcome=None;
+            let mut performed=false;
+            if cx.with_native_receiving_work(&mut outcome,Default::default(),|native,grant,_|{
+                if let Some(result)=native.with_effect(grant,1,|_,effect|effect.performed(1))? {performed=result?;}
+                Ok(())
+            })? {
+                outcome.expect("native receiving outcome").into_result()?;
+                if let Some(grant)=cx.receiving_issued_grant() {cx.consume_receiving_retained(grant,Default::default())?;}
+                received=performed;
+            }
+            Ok(())
+        }).unwrap();
+        if received {break;}
+    }
+    assert!(received);
+    let before=caller.turn_with_decoder(&mut decoder,|cx|Ok(cx.native_receiving_identity())).unwrap();
+    assert!(before.is_some());
+    NOW.store(1001,Ordering::SeqCst);
+    assert!(caller.turn_with_decoder(&mut decoder,|_|Ok(())).is_err());
+    caller.cancel().unwrap();
+    let after=caller.retirement_turn_with_decoder(&mut decoder,|cx|Ok(cx.native_receiving_identity())).unwrap();
+    assert_eq!(after,before);
+    for _ in 0..4096 {if caller.close_decoder_step(&mut decoder).unwrap(){break;}}
+    assert!(decoder.terminal_is_empty());
+    for _ in 0..4096 {if caller.close_step().unwrap(){break;}}
+    assert!(caller.terminal_is_empty());
+}
 fn site() -> HeadlessSite {
     HeadlessSite {
         site: "job.headless.lifecycle", label: "headless-law", stage: InteractiveStage::InteractiveStep,

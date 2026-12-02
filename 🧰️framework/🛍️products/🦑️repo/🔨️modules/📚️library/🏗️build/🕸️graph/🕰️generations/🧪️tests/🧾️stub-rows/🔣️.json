@@ -9,7 +9,7 @@
    },
    "fragment": "fa",
    "bytes": 10,
-   "edgesEnv": "e"
+   "edgesReads": "e"
   },
   "b": {
    "root": "b",
@@ -19,7 +19,7 @@
    },
    "fragment": "fb",
    "bytes": 10,
-   "edgesEnv": "e",
+   "edgesReads": "e",
    "nativeRoot": "b/rs",
    "reads": {
     "files": [
@@ -36,7 +36,7 @@
    },
    "fragment": "fc",
    "bytes": 10,
-   "edgesEnv": "e",
+   "edgesReads": "e",
    "config": "c.json"
   },
   "t": {
@@ -47,7 +47,7 @@
    },
    "fragment": "ft",
    "bytes": 10,
-   "edgesEnv": "e",
+   "edgesReads": "e",
    "tag": "feature"
   }
  },
@@ -68,7 +68,7 @@
      },
      "fragment": "fa",
      "bytes": 10,
-     "edgesEnv": "e",
+     "edgesReads": "e",
      "reads": {
       "files": [
        "z"
@@ -89,7 +89,7 @@
      },
      "fragment": "fd",
      "bytes": 10,
-     "edgesEnv": "e",
+     "edgesReads": "e",
      "tag": "script"
     }
    },
@@ -108,7 +108,7 @@
      },
      "fragment": "fb",
      "bytes": 10,
-     "edgesEnv": "e",
+     "edgesReads": "e",
      "nativeRoot": "b/rs",
      "reads": {
       "files": [
@@ -131,7 +131,7 @@
      },
      "fragment": "fc",
      "bytes": 10,
-     "edgesEnv": "e",
+     "edgesReads": "e",
      "config": "c2.json"
     }
    },
@@ -160,7 +160,7 @@
      },
      "fragment": "fe",
      "bytes": 10,
-     "edgesEnv": "e"
+     "edgesReads": "e"
     },
     "f": {
      "root": "f",
@@ -170,7 +170,7 @@
      },
      "fragment": "ff",
      "bytes": 10,
-     "edgesEnv": "e",
+     "edgesReads": "e",
      "nativeRoot": "f/rs"
     }
    },

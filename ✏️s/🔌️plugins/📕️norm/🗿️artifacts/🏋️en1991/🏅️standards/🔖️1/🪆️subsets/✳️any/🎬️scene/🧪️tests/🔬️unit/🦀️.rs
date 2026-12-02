@@ -661,7 +661,7 @@ fn subjectless_checks_are_filed_under_the_entity_that_reads_them() {
     let scoped = scene_report(&report);
     assert!(report.checks.iter().any(|c| c.subject.entity_id.is_empty() && c.id.starts_with("en1991.2.")));
     for (before, after) in report.checks.iter().zip(&scoped.checks) {
-        let want = if before.subject.entity_id.is_empty() { report_owner(&before.id) } else { before.subject.entity_id.as_str() };
+        let want = if before.subject.entity_id.is_empty() && !checks::DOCUMENT_CHECKS.iter().any(|prefix| before.id.starts_with(prefix)) { report_owner(&before.id) } else { before.subject.entity_id.as_str() };
         assert_eq!(after.subject.entity_id, want, "{}", before.id);
     }
     assert_eq!(report_owner("en1991.2.lm1-tandem"), "bridge-deck");

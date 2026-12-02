@@ -44,6 +44,11 @@
     "summary": "{\"capabilityId\":\"note.x\",\"diffSummary\":\"d\",\"risk\":\"low\",\"requestedBy\":\"agent:local\",\"timeoutMs\":0}",
     "parsedTimeoutMs": null
   },
+  "decisionLayouts": [
+    { "rowWidth": 240, "columns": 1 },
+    { "rowWidth": 384, "columns": 2 },
+    { "rowWidth": 496, "columns": 3 }
+  ],
   "affordance": [
     {
       "row": "rich",
@@ -98,12 +103,10 @@
       "secondsLeft": null,
       "en": [
         "Approval: translate selection by (1,0,0)",
-        "Change summary: translate selection by (1,0,0)",
         "Waiting for your decision"
       ],
       "de": [
         "Freigabe: translate selection by (1,0,0)",
-        "Änderungszusammenfassung: translate selection by (1,0,0)",
         "Wartet auf deine Entscheidung"
       ]
     },

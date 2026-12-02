@@ -202,7 +202,7 @@ thread_local!{static ORIGINAL_HISTORY_RECEIPTS:std::cell::RefCell<Vec<(semio_fra
 thread_local!{static ORIGINAL_PREPARATION_RECEIPTS:std::cell::RefCell<Vec<(semio_framework_job::OperationId,semio_framework_value::retained_clone::RetainedCloneGrant,semio_framework_value::retained_clone::RetainedCloneProgress)>>=const{std::cell::RefCell::new(Vec::new())};}
 #[doc(hidden)]
 pub fn collect_original_history_command_receipt(app:&mut ToyApp){
- if let Some((operation,grant,receipt))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,app.mounted_policy.preparation);assert!(receipt.fits(grant));assert!(grant.maximum_depth>0||receipt==Default::default());ORIGINAL_PREPARATION_RECEIPTS.with(|receipts|receipts.borrow_mut().push((operation,grant,receipt)));}
+ if let Some((operation,grant,receipt,_))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,app.mounted_policy.preparation);assert!(receipt.fits(grant));assert!(grant.maximum_depth>0||receipt==Default::default());ORIGINAL_PREPARATION_RECEIPTS.with(|receipts|receipts.borrow_mut().push((operation,grant,receipt)));}
  if let Some((grant,receipt))=app.take_history_command_receipt(){let policy=app.mounted_policy.maintenance;assert!(grant.maximum_items<=policy.maximum_items&&grant.maximum_copy_bytes<=policy.maximum_copy_bytes&&grant.maximum_capacity_bytes<=policy.maximum_capacity_bytes&&grant.maximum_release_bytes<=policy.maximum_release_bytes&&grant.maximum_depth<=policy.maximum_depth,"a staged history receipt is funded from the turn that stages it, never beyond the mounted maintenance policy");assert!(receipt.fits(grant));ORIGINAL_HISTORY_RECEIPTS.with(|receipts|receipts.borrow_mut().push((grant,receipt)));}
 }
 
@@ -297,7 +297,7 @@ pub async fn pump_until(app: &mut ToyApp, what: &str, done: impl Fn(&ToyApp) -> 
         collect_original_history_command_receipt(app);
         while app.take_typed_operation_ui_progress().is_some() {}
     }
-    panic!("{what} never settled; stage {:?}, processed {:?}, replaying {}, preview live {}, queued {}, base {:?} vs store {:?}", app.time_travel.session().stage, app.time_travel.processed(), app.time_travel.replaying(), app.time_travel.preview_live(), !app.time_travel.queued.is_empty(), app.time_travel.session().base.content_revision, app.stores.store.content_revision());
+    panic!("{what} never settled; stage {:?}, processed {:?}, replaying {}, preview live {}, queued {}, base {:?} vs store {:?}; {} progress {:?} grant {:?}", app.time_travel.session().stage, app.time_travel.processed(), app.time_travel.replaying(), app.time_travel.preview_live(), !app.time_travel.queued.is_empty(), app.time_travel.session().base.content_revision, app.stores.store.content_revision(), app.time_travel.original_history_diagnostic(), cx.retained_progress(), cx.retained_grant());
 }
 
 #[doc(hidden)]

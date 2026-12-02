@@ -49,11 +49,11 @@ import {
 } from "@semio-tech/framework/backbone/binding";
 import { notePluginLoadProgress, notePluginLoadProgressForInFlightV1, sharedDescriptorManifestV1, withPluginLoadInFlightV1 } from "../🫀️load-progress/🟦️.ts";
 import { type PluginDocumentBindingV1, type PluginExtensionCompletion, type PluginExtensionInvokeContext, type PluginWasmHandle } from "../🧷️handle-contract/🟦️.ts";
-import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBytes, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
+import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBytes, wirePatchSurfaceId, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
 import { withTypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import { getActivationRegistry, rememberInstanceForRecovery } from "../🛰️runtime-singletons/🟦️.ts";
 import { serializeCommandIngressForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
-import { settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+import { effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { uiRefreshSurfaceEvents, pluginSurfaceRef } from "../🖼️surface-refresh/🟦️.ts";
 import { invocationFromFrames, noteGuestIngressV1 } from "../📥️invocation-frames/🟦️.ts";
 import { adaptPluginHandle, currentPluginRuntimeActor } from "../🔗️channel-adapter/🟦️.ts";
@@ -213,7 +213,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
 }
 
 /** 🔁️ Phase 9 of {@link loadPluginModule}: window-body refresh through `Event::SurfaceVisible` on the instance's actor. */
-function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, jobs: ReturnType<typeof createSpawnedJobDriver>) {
+export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, jobs: ReturnType<typeof createSpawnedJobDriver>) {
   const { shardClient, state, documentBindings, uiSurfaceByInstance,appIdByInstance,manifest } = scope;
   const { requireActorId, submitTurn } = instances;
   const { acceptUiPatches, explainUiIntakeFailure, ownedUiRefreshResponse } = ui;
@@ -239,38 +239,63 @@ function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<typeof 
     const documentPort = documentBindings.get(instanceId)?.port;
     state.eventSeq += 1;
     const requestedSurfaceIds = new Set(events.map(event=>event.kind==="staged-form-requested"?(event.payload as {readonly surface:string}).surface:retainedSurfaceId(instanceId,(event.payload as {readonly surface:{readonly surface:string}}).surface.surface)));
+    const pending = new Set(requestedSurfaceIds);
     const missingAtSubmission = (): ReadonlySet<string> => {
       const surfaces = uiSurfaceByInstance.get(instanceId);
-      return new Set([...requestedSurfaceIds].filter((surfaceId) => {
+      return new Set([...pending].filter((surfaceId) => {
         const surface = surfaces?.get(surfaceId);
         return !surface || surface.view.root === null;
       }));
     };
     const closeTurn = hopTrace.open("refresh.turn", { instanceId, events: events.length, requested: requestedSurfaceIds.size });
-    const result = await (async () => {
+    const effects = await (async () => {
       try {
-        return await withTypedOperationCall(actorId, `refresh-ui#${instanceId}`, (call) => serializeCommandIngressForActor(actorId, async () => {
-          if(control?.signal.aborted)throw control.signal.reason??new Error("staging.cancelled");
-          const missingSurfaceIds = missingAtSubmission();
-          const settled = await settlePluginTurn(
-            actorId,
-            await submitTurn(
-              actorId,
-              events,
-              { lane: "UserVisible", activation },
-            ),
-            "UserVisible",
-            missingSurfaceIds,
-            (turn) => acceptUiPatches(instanceId, turn),
-            true,
-            activation,
-            call,
-            requestedSurfaceIds,
-            (outcome) => closeTurn({ stop: outcome.stop, continuations: outcome.continuations, patches: outcome.patches, owedAtStop: outcome.owed }),
-            control?{signal:control.signal,events:(request.forms??[]).map(target=>({kind:"surface-hidden",payload:{surface:pluginSurfaceRef(instanceId,target.key)}}))}:undefined,
-          );
-          return settled;
-        }), false);
+        return await withTypedOperationCall(actorId, `refresh-ui#${instanceId}`, async (call) => {
+          const effects: WireVariant[] = [];
+          const cancellation = control ? { signal: control.signal, events: (request.forms ?? []).map(target => ({ kind: "surface-hidden" as const, payload: { surface: pluginSurfaceRef(instanceId, target.key) } })) } : undefined;
+          let ingress: readonly ShardEventEnvelope[] = events;
+          let continuations = 0;
+          let patches = 0;
+          let handoffs = 0;
+          for (;;) {
+            const resume = await serializeCommandIngressForActor(actorId, async () => {
+              if (handoffs === 0 && control?.signal.aborted) throw control.signal.reason ?? new Error("staging.cancelled");
+              activation.assertActive();
+              const missing = missingAtSubmission();
+              let stop = "idle";
+              let owed = false;
+              const settled = await settlePluginTurn(
+                actorId,
+                await submitTurn(actorId, ingress, { lane: "UserVisible", activation }),
+                "UserVisible",
+                missing,
+                turn => acceptUiPatches(instanceId, turn),
+                true,
+                activation,
+                call,
+                pending,
+                outcome => {
+                  stop = outcome.stop;
+                  owed = outcome.owed;
+                  continuations += outcome.continuations;
+                  patches += outcome.patches;
+                },
+                cancellation,
+              );
+              effects.push(...settled.effects);
+              for (const patch of settled.uiPatches) {
+                const id = wirePatchSurfaceId(patch);
+                if (id !== null) pending.delete(id);
+              }
+              if (stop === "sliced" && owed && pending.size > 0 && (missingAtSubmission().size > 0 || !effectsRequestOperationProgressV1(settled.effects))) return true;
+              closeTurn({ stop, continuations, patches, handoffs, owedAtStop: owed });
+              return false;
+            });
+            if (!resume) return effects;
+            if (++handoffs + continuations >= PLUGIN_UI_CONTINUATION_LIMIT) throw new Error(`PluginRuntime: actor ${actorId} exhausted surface refresh handoffs (pending=${JSON.stringify([...pending])})`);
+            ingress = [];
+          }
+        }, false);
       } catch (error) {
         throw explainUiIntakeFailure(instanceId, requestedSurfaceIds, error);
       } finally {
@@ -280,7 +305,7 @@ function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<typeof 
     requireActorId(instanceId);
     activation.assertActive();
     return hopTrace.timeAsync("refresh.project", { instanceId, windows: (request.windows ?? []).length, panels: (request.panels ?? []).length }, () =>
-      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, result.effects, documentPort)),
+      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort)),
     );
   };
   return refreshUi;
@@ -502,7 +527,7 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   const mediaImportSignals = new Map<number, AbortSignal>();
   const handle = createKernelHandle(scope, instances, ui, requestActors, turns, mediaImportSignals);
 
-  const richHandle = await adaptPluginHandle(pluginId, { handle, release: handle.dispose });
+  const richHandle = await adaptPluginHandle(pluginId, { handle, release: handle.dispose }, instances.requireActorId);
   const importAppMedia = richHandle.importAppMedia;
   /** 📥️ Supplies cancellation only during MediaIn's synchronous enqueue. The queued turn retains the signal until it settles. */
   const importMedia: typeof importAppMedia = importAppMedia && (async (instanceId, port, descriptor, data, signal) => {

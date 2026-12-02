@@ -18,7 +18,7 @@ test("a part whose rows are a row log list claims exactly what the independent m
  try{
   fixture.worlds.forEach((world,index)=>{
    const log=createRowLogV1<Row>({path:join(directory,"w"+index+".rows")}),rows=world.rows as Row[];
-   const part=(partRows:unknown)=>({owners:world.owners.map(owner=>({name:owner.name,root:owner.root,...("nativeRoot"in owner?{nativeRoot:(owner as{nativeRoot:string}).nativeRoot}:{}),node:{},nodeRows:log.append(owner.nodeRows.map(at=>rows[at]!))})),edgeOnly:world.edgeOnly,edges:[],rows:partRows,env:{digest:"e".repeat(64),rows:[]}});
+   const part=(partRows:unknown)=>({owners:world.owners.map(owner=>({name:owner.name,root:owner.root,...("nativeRoot"in owner?{nativeRoot:(owner as{nativeRoot:string}).nativeRoot}:{}),node:{},nodeRows:log.append(owner.nodeRows.map(at=>rows[at]!))})),edgeOnly:world.edgeOnly,edges:[],rows:partRows,env:{digest:"e".repeat(64),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:"e".repeat(64)},rows:[]}});
    const streamed=shapeComputeResultV1({workspaceRoot:world.workspaceRoot,part:part(log.append(world.partRows.map(at=>rows[at]!))) as never,stubs:world.stubs as never});
    const expected:{owners:Readonly<Record<string,readonly number[]|undefined>>;environment:readonly number[]}=world.expect;
    for(const owner of streamed.owners)expect(keys(listed(owner.rows as never)),"world "+index+" owner "+owner.name).toEqual(keys(expected.owners[owner.name]!.map(at=>rows[at]!)));
@@ -36,7 +36,7 @@ test("shaping a row log keeps a few bytes per row, flat in the rows per owner",(
   const builder=log.builder();for(const list of lists)builder.addList(list as never);
   const outside=log.append(Array.from({length:50},(_row,at)=>({kind:"file",path:"/elsewhere/f"+at,fact:{size:at}})));builder.addList(outside as never);
   const all=builder.finish();
-  const part={owners:lists.map((nodeRows,owner)=>({name:"p"+owner,root:"pkg/p"+owner,node:{},nodeRows})),edgeOnly:[],edges:[],rows:all,env:{digest:"e".repeat(64),rows:[]}};
+  const part={owners:lists.map((nodeRows,owner)=>({name:"p"+owner,root:"pkg/p"+owner,node:{},nodeRows})),edgeOnly:[],edges:[],rows:all,env:{digest:"e".repeat(64),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:"e".repeat(64)},rows:[]}};
   log.read(Uint32Array.of(0));(globalThis as{Bun?:{gc(force:boolean):void}}).Bun?.gc(true);const before=process.memoryUsage();
   const shaped=shapeComputeResultV1({workspaceRoot:root,part:part as never,stubs:{}});
   (globalThis as{Bun?:{gc(force:boolean):void}}).Bun?.gc(true);const after=process.memoryUsage();
@@ -62,7 +62,7 @@ test("an unscoped streamed graph keeps ordered environment rows without rereadin
     ranked AS (SELECT id, band, slot, row_number() OVER (PARTITION BY id ORDER BY band, slot) AS first FROM inputs)
     SELECT id FROM ranked WHERE first=1 ORDER BY band, slot`).all(...[positions.explicit,positions.head,positions.tail,positions.owner].map(row=>JSON.stringify(row))) as {id:number}[];
   expect([...selected.map(row=>row.id),...positions.implementation,...positions.environmentImplementation]).toEqual(expected.environment);
-  const shaped=shapeComputeResultV1({workspaceRoot:globalFixture.workspaceRoot,part:{owners:[{name:globalFixture.owner,root:globalFixture.ownerRoot,node:{},nodeRows:base}],edgeOnly:[],edges:[],rows:all,env:{digest:"e".repeat(64),rows:take(positions.explicit)}} as never,stubs:{},implementation:{all:take(positions.implementation),environment:take(positions.environmentImplementation)} as never});
+  const shaped=shapeComputeResultV1({workspaceRoot:globalFixture.workspaceRoot,part:{owners:[{name:globalFixture.owner,root:globalFixture.ownerRoot,node:{},nodeRows:base}],edgeOnly:[],edges:[],rows:all,env:{digest:"e".repeat(64),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:"e".repeat(64)},rows:take(positions.explicit)}} as never,stubs:{},implementation:{all:take(positions.implementation),environment:take(positions.environmentImplementation)} as never});
   expect(log.stats().reads-before).toBe(expected.shapeReads);
   expect(listed(shaped.env.rows as never)).toEqual(take(expected.environment));
   expect(listed(shaped.owners[0]!.rows as never)).toEqual(take(expected.owner));

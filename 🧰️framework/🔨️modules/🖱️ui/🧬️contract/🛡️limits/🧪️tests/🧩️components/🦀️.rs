@@ -5,7 +5,7 @@ fn typed_wire_neutral_component_defaults_match_serde() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧵️retained/📦️wire/🧪️tests/🧫️fixtures/🧾️typed/🔣️.json")).expect("typed fixture");
     let rows = fixture["components"].as_array().expect("component vectors");
-    assert_eq!(rows.len(), 29);
+    assert_eq!(rows.len(), 31);
     for row in rows {
         let sparse: Component = serde_json::from_value(row["wire"].clone()).expect("native sparse component");
         let normalized: Component = serde_json::from_value(row["expected"].clone()).expect("native normalized component");
@@ -42,6 +42,44 @@ fn publication_revision_typed_wire_matches_the_neutral_serde_oracle() {
     assert_eq!(props.publication_revision, Some(crate::UiPublicationRevision(18_364_758_544_493_064_720)));
     assert_eq!(serde_json::to_value(&node.component).expect("serde oracle")["publicationRevision"], "18364758544493064720");
     component_round_trips(node.component);
+}
+
+#[test]
+fn table_cell_picks_match_the_neutral_fixture_and_the_serde_oracle() {
+    use crate::Buildable;
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📊️table-picks/🔣️.json")).expect("table-picks fixture");
+    let mut columns = crate::UiFixedList::default();
+    for column in fixture["columns"].as_array().expect("columns") {
+        columns.try_push(label(column.as_str().expect("column"))).expect("bounded fixture column");
+    }
+    let table = crate::table(label("Sheet1"), columns)
+        .interaction_domain(ui_text(fixture["domain"].as_str().expect("domain")), ui_text(fixture["granularity"].as_str().expect("granularity")))
+        .try_build()
+        .expect("pickable table");
+    let Component::Table(props) = &table.component else { panic!("table component") };
+    assert_eq!(props.interaction_domain.as_ref().map(crate::UiText::as_str), fixture["domain"].as_str());
+    assert_eq!(props.granularity.as_ref().map(crate::UiText::as_str), fixture["granularity"].as_str());
+    let wire = serde_json::to_value(&table.component).expect("serde oracle");
+    assert_eq!(wire["interactionDomain"], fixture["domain"]);
+    assert_eq!(wire["granularity"], fixture["granularity"]);
+    component_round_trips(table.component);
+    for row in fixture["rows"].as_array().expect("rows") {
+        let mut cells = crate::UiFixedList::default();
+        let mut ids = crate::UiFixedList::default();
+        for (cell, id) in row["cells"].as_array().expect("cells").iter().zip(row["cellIds"].as_array().expect("cell ids")) {
+            cells.try_push(ui_text(cell.as_str().expect("cell"))).expect("bounded fixture cell");
+            ids.try_push(ui_text(id.as_str().expect("id"))).expect("bounded fixture id");
+        }
+        let built = crate::table_row(cells).cell_ids(ids).try_build().expect("pickable row");
+        let Component::TableRow(props) = &built.component else { panic!("table row component") };
+        assert_eq!(props.cell_ids.iter().map(crate::UiText::as_str).collect::<Vec<_>>(), row["cellIds"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>());
+        let wire = serde_json::to_value(&built.component).expect("serde oracle");
+        assert_eq!(wire["cellIds"], row["cellIds"]);
+        component_round_trips(built.component);
+    }
+    let plain = crate::table_row(crate::UiFixedList::default()).try_build().expect("plain row");
+    assert!(serde_json::to_value(&plain.component).expect("serde oracle").get("cellIds").is_none());
 }
 
 fn ui_text(value: &str) -> crate::UiText {

@@ -1,6 +1,7 @@
 //! 📦️ Shared original publication assembly for cloned and domain-prepared semantic candidates.
 use super::*;
 use semio_framework_value::{OriginalRetirementFailure, RetainedAllocationEffect, RetirementPollExit, RetirementDemand,retirement::arc_custody::{ArcLease,shared_retirement_allocation_bytes}};
+#[path="♻️terminal-sealer/🦀️.rs"] mod terminal_sealer;
 /// 🧳️ Borrows the caller's exact semantic outputs until each funded frontier transfers its custody.
 pub struct OriginalPublicationInputs<'a,P,M>{
  pub forward:&'a mut Option<M>,pub post:&'a mut Option<P>,pub inverse:&'a mut Option<Vec<M>>,
@@ -38,7 +39,15 @@ impl<P:RetireOwned+Send+Sync+'static,M:ArtifactCanonicalJsonTree+RetireOwned+Sen
             6=>NativeEditMetadata::<M>::constructor_demand(),
             7=>{let owner=self.publication_metadata.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original metadata frame missing"))?;owner.next_demand(authority.ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original metadata authority missing"))?,self.publication_inverse.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original inverse cursor missing"))?)?},
             8=>RetirementDemand{copy_bytes:size_of::<Option<Box<NativeEditMetadata<M>>>>(),release_bytes:size_of::<NativeEditMetadata<M>>(),depth:1,..Default::default()},
-            9=>{let owner=self.publication_inverse.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original inverse backing missing"))?;if owner.terminal_is_empty(){RetirementDemand{copy_bytes:size_of::<u8>(),depth:1,..Default::default()}}else{let mut demand=owner.next_demand(body)?;demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original inverse backing depth overflow"))?;demand}},
+            9=>{
+                let owner=self.publication_inverse.as_ref().ok_or_else(||ValueError::invariant("original inverse backing missing"))?;
+                if !owner.remaining().is_empty(){return Err(ValueError::invariant("original publication inverse still owns rows before backing release"));}
+                if owner.terminal_is_empty(){RetirementDemand{copy_bytes:size_of::<u8>(),depth:1,..Default::default()}}else{
+                    let mut demand=if owner.close_started(){owner.next_demand(body)?}else{owner.begin_close_demand()};
+                    demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original inverse backing depth overflow"))?;
+                    demand
+                }
+            },
             10=>RetirementDemand{copy_bytes:size_of::<Option<Box<OriginalVectorCursor<M>>>>(),release_bytes:size_of::<OriginalVectorCursor<M>>(),depth:1,..Default::default()},
             11=>{let birth=ArtifactStoreOneItemSealer::<P,M>::constructor_demand();RetirementDemand{copy_bytes:ArtifactStoreOneItemSealer::<P,M>::constructor_copy_byte_demand()+size_of::<Arc<ArtifactStoreOneItemLiveAuthority>>()+size_of::<Arc<P>>()+size_of::<Arc<dyn ArtifactOwnedValueRetirementFactory<M>>>()+size_of::<Arc<dyn SnapshotRetirementFactory<P>>>(),capacity_bytes:birth.capacity_bytes,depth:birth.depth,..Default::default()}},
     _=>return Err(ValueError::invariant("original semantic assembly has no pending frontier")),
@@ -50,11 +59,18 @@ impl<P:RetireOwned+Send+Sync+'static,M:ArtifactCanonicalJsonTree+RetireOwned+Sen
   let OriginalPublicationInputs{forward,post,inverse,authority:authority_slot,mutations,snapshots}=input;
   let mut progress=RetainedCloneProgress::default();let before=effect.performed_work();
   let result=(||{
-   let demand=self.advance_demands(authority_slot.as_ref(),g.maximum_copy_bytes)?;
-   if !funds(g,demand){return Ok(false);}
+   let body=g.maximum_copy_bytes;
+   let demand=self.advance_demands(authority_slot.as_ref(),body)?;
+   if !funds(g,demand)||effect.remaining_work_units()?<self.advance_work_demand(body)?{return Ok(false);}
    let invoice=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,released_bytes:demand.release_bytes};
    match self.stage{
-            4=>{self.publication_post=Some(Arc::new(post.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original exclusive post missing before shared publication birth"))?));self.stage=5;progress=invoice;},
+            4=>{
+                if post.is_none(){return Err(ValueError::invariant("original exclusive post missing before shared publication birth"));}
+                pay(effect,1)?;
+                self.publication_post=Some(Arc::new(post.take().expect("paid exclusive post remains resident")));
+                self.stage=5;
+                progress=invoice;
+            },
             5=>{let mut original=Some(inverse.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original inverse vector missing before publication handoff"))?);let(mut owner,mut slot)=(None,None);let admitted=OriginalVectorCursor::admit_into(&mut original,&mut owner,effect,OriginalEffectReply::borrow(&mut slot)?).map(drop);*inverse=original;admitted?;let receipt=slot.take().ok_or_else(||ValueError::invariant("original inverse vector admission left its reply pending"))??.progress();match owner{Some(owner)=>{self.publication_inverse=Some(Box::new(owner));progress=RetainedCloneProgress{copied_bytes:receipt.copied_bytes+size_of::<OriginalVectorCursor<M>>(),retained_capacity_bytes:size_of::<OriginalVectorCursor<M>>(),..receipt};self.stage=6;},None=>return Ok(false)}},
             6=>{let(owner,receipt)=NativeEditMetadata::<M>::admit(authority_slot.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original authority missing at metadata admission"))?,g)?;self.publication_metadata=Some(owner);progress=receipt;self.stage=7;},
             7=>{let owner=self.publication_metadata.as_mut().unwrap();if owner.ready(){let(original,receipt)=owner.take(g)?.ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original metadata take lacks grant"))?;self.publication_edit=Some(original);progress=receipt;self.stage=8;}else{progress=owner.step(authority_slot.as_ref().unwrap(),forward,self.publication_inverse.as_mut().unwrap(),effect)?;if progress==Default::default(){return Ok(false);}}},
@@ -72,33 +88,46 @@ impl<P:RetireOwned+Send+Sync+'static,M:ArtifactCanonicalJsonTree+RetireOwned+Sen
  }
  /// 📐️ Quotes the exact intermediate owner selected for cancellation.
  pub fn close_demands(&self,body:usize)->Result<Option<RetirementDemand>,ValueError>{
-        if let Some(owner)=self.sealer.as_ref(){return owner.retirement_demands(body).map(Some);}
+        if let Some(owner)=self.sealer.as_ref(){return if owner.terminal_is_empty(){Ok(Some(terminal_sealer::demand::<ArtifactStoreOneItemSealer<P,M>>()))}else{owner.retirement_demands(body).map(Some)};}
         if let Some(owner)=self.publication_metadata_close.as_ref(){if owner.terminal_is_empty(){return Ok(Some(RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<Box<NativeEditMetadata<M>>>>>(),depth:1,..Default::default()}));}let copy=owner.next_copy_byte_demand()?;return Ok(Some(RetirementDemand{copy_bytes:copy,capacity_bytes:owner.next_capacity_byte_demand(body)?,release_bytes:owner.next_release_byte_demand()?,depth:owner.next_depth_demand()?.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"native metadata close depth overflow"))?}));}
         if self.publication_metadata.is_some(){return Ok(Some(RetirementDemand{copy_bytes:size_of::<Box<NativeEditMetadata<M>>>()+size_of::<ControlledRetirement<Box<NativeEditMetadata<M>>>>(),depth:1,..Default::default()}));}
         if let Some(owner)=self.publication_edit_close.as_ref(){if owner.terminal_is_empty(){return Ok(Some(RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<Edit<M>>>>(),depth:1,..Default::default()}));}let copy=owner.next_copy_byte_demand()?;return Ok(Some(RetirementDemand{copy_bytes:copy,capacity_bytes:owner.next_capacity_byte_demand(body)?,release_bytes:owner.next_release_byte_demand()?,depth:owner.next_depth_demand()?.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"original assembled edit close depth overflow"))?}));}
         if self.publication_edit.is_some(){return Ok(Some(RetirementDemand{copy_bytes:size_of::<Edit<M>>()+size_of::<ControlledRetirement<Edit<M>>>(),depth:1,..Default::default()}));}
-        if let Some(owner)=self.publication_inverse.as_ref(){if owner.terminal_is_empty(){return Ok(Some(RetirementDemand{copy_bytes:size_of::<Option<Box<OriginalVectorCursor<M>>>>(),release_bytes:size_of::<OriginalVectorCursor<M>>(),depth:1,..Default::default()}));}let mut demand=owner.next_demand(body)?;demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"original inverse vector parent depth overflow"))?;return Ok(Some(demand));}
+        if let Some(owner)=self.publication_inverse.as_ref(){if owner.terminal_is_empty(){return Ok(Some(RetirementDemand{copy_bytes:size_of::<Option<Box<OriginalVectorCursor<M>>>>(),release_bytes:size_of::<OriginalVectorCursor<M>>(),depth:1,..Default::default()}));}let mut demand=if owner.close_started(){owner.next_demand(body)?}else{owner.begin_close_demand()};demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"original inverse vector parent depth overflow"))?;return Ok(Some(demand));}
         if let Some(owner)=self.publication_post_close.as_ref(){if owner.terminal_is_empty(){return Ok(Some(RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<ArcLease<P>>>>(),depth:1,..Default::default()}));}let copy=owner.next_copy_byte_demand()?;return Ok(Some(RetirementDemand{copy_bytes:copy,capacity_bytes:owner.next_capacity_byte_demand(body)?,release_bytes:owner.next_release_byte_demand()?,depth:owner.next_depth_demand()?.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"original publication post parent depth overflow"))?}));}
         if self.publication_post.is_some(){return Ok(Some(RetirementDemand{copy_bytes:size_of::<ArcLease<P>>()+size_of::<ControlledRetirement<ArcLease<P>>>(),depth:1,..Default::default()}));}
   Ok(None)
+ }
+ /// ⛽️ Quotes the selected pre-sealer close turn from its actual child owner.
+ pub fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{
+  if let Some(owner)=self.sealer.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.retirement_work_demand(body)?.ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"canonical sealer selected close has no original Work quote"))};}
+  if let Some(owner)=self.publication_metadata_close.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)};}
+  if self.publication_metadata.is_some(){return Ok(1)}
+  if let Some(owner)=self.publication_edit_close.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)};}
+  if self.publication_edit.is_some(){return Ok(1)}
+  if let Some(owner)=self.publication_inverse.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else if !owner.close_started(){Ok(owner.begin_close_work_demand())}else{owner.next_computational_work(body)};}
+  if let Some(owner)=self.publication_post_close.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)};}
+  Ok(u64::from(self.publication_post.is_some()))
  }
  /// ♻️ Closes only the intermediate custody held here; untransferred inputs remain with the parent.
  pub fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,RetirementPollExit>{
   let g=effect.grant();
   let Some(d)=self.close_demands(g.maximum_copy_bytes)?else{return Ok(RetainedCloneStep::Complete(Default::default()));};
   if !funds(g,d){return Ok(RetainedCloneStep::Progress(Default::default()));}
-  if let Some(owner)=self.sealer.as_mut(){owner.begin_close();let step=RetirementPollExit::resume(owner.close_step(effect))?;if owner.terminal_is_empty(){self.sealer=None;}return Ok(RetainedCloneStep::Progress(step.progress()));}
+  if self.sealer.as_ref().is_some_and(|owner|owner.terminal_is_empty()){return terminal_sealer::clear(&mut self.sealer,|owner|owner.terminal_is_empty(),effect);}
+  if let Some(owner)=self.sealer.as_mut(){owner.begin_close();let step=RetirementPollExit::resume(owner.close_step(effect))?;return Ok(RetainedCloneStep::Progress(step.progress()));}
+  if effect.remaining_work_units()?<self.close_work_demand(g.maximum_copy_bytes)?{return Ok(RetainedCloneStep::Progress(Default::default()));}
   let child=RetainedCloneGrant{maximum_items:1,maximum_depth:g.maximum_depth-1,..g};
   macro_rules! controlled{
-   ($field:ident)=>{if let Some(owner)=self.$field.as_mut(){if owner.terminal_is_empty(){self.$field=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}));}let step=RetirementPollExit::resume(owner.step(g.maximum_copy_bytes,&mut effect.nested(child)))?;return Ok(RetainedCloneStep::Progress(step.progress()));}};
+   ($field:ident)=>{if let Some(owner)=self.$field.as_mut(){if owner.terminal_is_empty(){pay(effect,1)?;self.$field=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}));}let step=RetirementPollExit::resume(owner.step(g.maximum_copy_bytes,&mut effect.nested(child)))?;return Ok(RetainedCloneStep::Progress(step.progress()));}};
   }
   controlled!(publication_metadata_close);
-  if let Some(original)=self.publication_metadata.take(){match ControlledRetirement::new(original){Ok(owner)=>self.publication_metadata_close=Some(owner),Err((error,original))=>{self.publication_metadata=Some(original);return Err(error.into());}}return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}));}
+  if self.publication_metadata.is_some(){pay(effect,1)?;let original=self.publication_metadata.take().expect("selected metadata owner");match ControlledRetirement::new(original){Ok(owner)=>self.publication_metadata_close=Some(owner),Err((error,original))=>{self.publication_metadata=Some(original);return Err(error.into());}}return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}));}
   controlled!(publication_edit_close);
-  if let Some(original)=self.publication_edit.take(){match ControlledRetirement::new(original){Ok(owner)=>self.publication_edit_close=Some(owner),Err((error,original))=>{self.publication_edit=Some(original);return Err(error.into());}}return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}));}
-  if let Some(owner)=self.publication_inverse.as_mut(){if owner.terminal_is_empty(){self.publication_inverse=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()}));}if !owner.close_started(){return Ok(RetainedCloneStep::Progress(owner.begin_close_paid(&mut effect.nested(child)).result?));}let nested=&mut effect.nested(child);let answer=self.inverse_reply.run(|reply,recover|if recover{owner.recover_close_into(g.maximum_copy_bytes,nested,reply)}else{owner.close_into(g.maximum_copy_bytes,nested,reply)}.map(drop))?.ok_or(RetirementPollExit::Pending(0))?;return Ok(RetainedCloneStep::Progress(answer?.progress()));}
+  if self.publication_edit.is_some(){pay(effect,1)?;let original=self.publication_edit.take().expect("selected edit owner");match ControlledRetirement::new(original){Ok(owner)=>self.publication_edit_close=Some(owner),Err((error,original))=>{self.publication_edit=Some(original);return Err(error.into());}}return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}));}
+  if let Some(owner)=self.publication_inverse.as_mut(){if owner.terminal_is_empty(){pay(effect,1)?;self.publication_inverse=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()}));}if !owner.close_started(){return Ok(RetainedCloneStep::Progress(owner.begin_close_paid(&mut effect.nested(child)).result?));}let nested=&mut effect.nested(child);let answer=self.inverse_reply.run(|reply,recover|if recover{owner.recover_close_into(g.maximum_copy_bytes,nested,reply)}else{owner.close_into(g.maximum_copy_bytes,nested,reply)}.map(drop))?.ok_or(RetirementPollExit::Pending(0))?;return Ok(RetainedCloneStep::Progress(answer?.progress()));}
   controlled!(publication_post_close);
-  if let Some(original)=self.publication_post.take(){match ControlledRetirement::new(ArcLease::new(original)){Ok(owner)=>self.publication_post_close=Some(owner),Err((error,lease))=>{self.publication_post=lease.0;return Err(error.into());}}return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}));}
+  if self.publication_post.is_some(){pay(effect,1)?;let original=self.publication_post.take().expect("selected post owner");match ControlledRetirement::new(ArcLease::new(original)){Ok(owner)=>self.publication_post_close=Some(owner),Err((error,lease))=>{self.publication_post=lease.0;return Err(error.into());}}return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}));}
   Err(ValueError::invariant("original semantic assembly lost its selected closing owner").into())
  }
  /// 🧵️ Borrows the common canonical sealer after all original metadata has transferred.

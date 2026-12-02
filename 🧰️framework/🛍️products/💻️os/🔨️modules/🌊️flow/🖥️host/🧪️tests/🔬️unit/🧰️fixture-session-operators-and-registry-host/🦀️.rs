@@ -92,6 +92,21 @@ fn retained_preview_phase_projection_preserves_original_status_and_cancellation(
 }
 
 #[test]
+fn tessellation_failure_is_not_masked_by_other_progress() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/⏱️cold-preview/📐️phase-precedence.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut session = FlowEvalSession::new();
+        for (index, phase) in row["phases"].as_array().unwrap().iter().enumerate() {
+            session.tessellate_progress_by_hash.insert(index as u64, PreviewTessellateProgress { phase: PreviewTessellatePhase::from_tag(phase.as_str().unwrap()), ..Default::default() });
+        }
+        if row["pending"].as_bool() == Some(true) { assert!(session.note_pending_tessellate(100, "pending".into(), 0.05)); }
+        let status = session.preview_tessellate_status();
+        session.retire_cold();
+        assert_eq!(status.phase.tag(), row["expected"].as_str().unwrap());
+    }
+}
+
+#[test]
 fn tree_from_dag_builds_neurons_and_synapses() {
     let nodes = vec![WireNode { id: "a".into(), kind: "core.number".into(), port: None, properties: PropertyBag::new() }, WireNode { id: "b".into(), kind: "math.add".into(), port: None, properties: PropertyBag::new() }];
     let edges = vec![WireEdge { from: "a".into(), from_port: "number".into(), to: "b".into(), to_port: "a".into(), directed: true, properties: PropertyBag::new() }];

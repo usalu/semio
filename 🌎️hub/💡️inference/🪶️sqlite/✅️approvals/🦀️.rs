@@ -3,7 +3,7 @@
 use super::*;
 
 /// 🧾️ Approval reconciliation returns the durable undo handle from the same transaction.
-pub(crate) struct InferenceApprovalReconciliationV1 {
+pub struct InferenceApprovalReconciliationV1 {
     pub applied: bool,
     pub undo: GisMapApprovalUndoHandleV1,
 }

@@ -226,6 +226,7 @@ impl<P: Send + Sync + 'static, Mutation: Send + Sync + 'static> ArtifactEnvelope
         match &mut active {
             ArtifactEnvelopeFreshRecordActive::String { field_id, authority } => match authority.step(source, cx) {
                 OwnedSchemaStringStep::Pending => {
+                    cx.note_silent_gate("envelope:string-field-pending", None);
                     self.active = Some(active);
                     Ok(ArtifactEnvelopeFieldDecodeStep::Pending)
                 }

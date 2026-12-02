@@ -1,0 +1,14 @@
+{
+  "entries": ["fresh"],
+  "diagnostics": [
+    { "code": "stale-channel-dependency", "pluginId": "dependent", "cratePath": "dependent/📦️packages/🦀️rust", "dependency": "stale" },
+    { "code": "invalid-descriptor", "pluginId": "stale", "cratePath": "stale/📦️packages/🦀️rust", "detail": "descriptor file is missing" }
+  ],
+  "unsafe": [
+    { "path": "stale", "kind": null },
+    { "path": "stale", "kind": "symlink" },
+    { "path": "stale", "kind": "file" },
+    { "path": "stale/🔣️.json", "kind": "symlink" },
+    { "path": "stale/🔣️.json", "kind": "directory" }
+  ]
+}

@@ -1,0 +1,5 @@
+[
+  {"pending":true,"output":true,"handoff":false},
+  {"pending":false,"output":true,"handoff":true},
+  {"pending":false,"output":false,"handoff":false}
+]

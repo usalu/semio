@@ -1,0 +1,10 @@
+{
+ "nowMs": 600000,
+ "host": {"version":1,"atMs":600000,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":9000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":5000,"openFilesMaximum":122880,"attachedImages":0},
+ "cases": [
+  {"name":"a plan holding 94 percent of its reservation blocks a second plan of the same holder","held":{"pid":50,"reserved":6990,"observed":6603},"holder":50,"verdict":"wait"},
+  {"name":"a plan at 80 percent of its reservation lets a second plan of the same holder in","held":{"pid":50,"reserved":6990,"observed":5592},"holder":50,"verdict":"admit"},
+  {"name":"a growing plan of another holder does not block","held":{"pid":50,"reserved":6990,"observed":6603},"holder":51,"verdict":"admit"},
+  {"name":"exactly 90 percent counts as growing","held":{"pid":50,"reserved":5000,"observed":4500},"holder":50,"verdict":"wait"}
+ ]
+}

@@ -2,6 +2,8 @@ import { packValueFromBase64 } from "@semio-tech/framework/packs";
 import type { InvocationResponse, PluginDispatchHintV1 } from "@semio-tech/framework";
 import type { WgpuEphemeralSnapshot, WgpuPluginHandle } from "./🧾️typed-operations-and-handle/🟦️.ts";
 import { naturalFileMediaInputV1 } from "../../../🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+import { cancelPendingWgpuDocumentEffect, jsonEffects } from "./🎛️contributions-and-effects/🟦️.ts";
+import { WgpuOperationDocumentLoads, wgpuDocumentEffectHandoffs } from "./📥️operation-document-load/🟦️.ts";
 
 /** 🌉️ The raw string-in/string-out JS surface `🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs`'s `wasm32` branch reads
  * via `Reflect::get` — `manifest`/`createApp`/`render` are HARD requirements at
@@ -30,7 +32,8 @@ export interface WgpuJsBridge {
   readonly documentBackbone: (instanceId: number, operation: string, bindingGeneration: string, uri: string) => Promise<string>;
   readonly receiveDocumentBackbone: (instanceId: number, uri: string, payload: Uint8Array) => Promise<string>;
   readonly applyMutations: (instanceId: number, operations: Uint8Array) => Promise<void>;
-  readonly loadAppDocumentArchive: (instanceId: number, archive: Uint8Array) => Promise<void>;
+  readonly loadAppDocumentArchive: (instanceId: number, archive: Uint8Array, operation?: string, generation?: string) => Promise<void>;
+  readonly cancelOperationDocumentLoad: (instanceId: number, operation: string, generation: string) => boolean;
   readonly readAppDocumentArchive: (instanceId: number) => Promise<Uint8Array>;
   /** 📂️ The largest natural file the format's import command admits, the bound the shell reads a picked file under. */
   readonly naturalFileMaximumBytes: (formatKind: string) => number;
@@ -83,11 +86,12 @@ function bridgeDispatchHint(order: number | undefined): PluginDispatchHintV1 | u
 }
 
 export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
+  const operationLoads = new WgpuOperationDocumentLoads();
   return {
     manifest: () => JSON.stringify(handle.manifest),
     packageIdentity: () => JSON.stringify({ packageId: handle.packageId, componentSha256: handle.componentSha256 }),
     createApp: (appId) => handle.createApp(appId),
-    destroyApp: (instanceId) => handle.destroyApp(instanceId),
+    destroyApp: (instanceId) => { operationLoads.retire(instanceId); wgpuDocumentEffectHandoffs.retire(instanceId); return handle.destroyApp(instanceId); },
     handleAction: (instanceId, invocationPack, contextJson, order) => handle.handleAction(instanceId, packValueFromBase64(invocationPack), viewStateFromContextJson(contextJson), bridgeDispatchHint(order)).then(invocationResponseJson),
     handleCommand: (instanceId, invocationPack, contextJson, order) => handle.handleCommand(instanceId, packValueFromBase64(invocationPack), viewStateFromContextJson(contextJson), bridgeDispatchHint(order)).then(invocationResponseJson),
     render: (instanceId, surfaceId, bodyKey, viewStatePack) => handle.render(instanceId, surfaceId, bodyKey, packValueFromBase64(viewStatePack)).then((node) => JSON.stringify(node)),
@@ -101,7 +105,12 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
     },
     receiveDocumentBackbone: (instanceId, uri, payload) => handle.receiveDocumentBackbone(instanceId, uri, payload).then(invocationResponseJson),
     applyMutations: (instanceId, operations) => handle.applyMutations(instanceId, operations),
-    loadAppDocumentArchive: (instanceId, archive) => handle.loadAppDocumentArchive(instanceId, archive),
+    loadAppDocumentArchive: (instanceId, archive, operation, generation) => {
+      if (operation === undefined && generation === undefined) return handle.loadAppDocumentArchive(instanceId, archive);
+      if (operation === undefined || generation === undefined) return Promise.reject(new Error("wgpu-document-load.identity"));
+      return operationLoads.start(instanceId, operation, generation, (signal) => handle.loadAppDocumentArchive(instanceId, archive, signal));
+    },
+    cancelOperationDocumentLoad: (instanceId, operation, generation) => { const pending = cancelPendingWgpuDocumentEffect(instanceId, operation, generation); const handoff = wgpuDocumentEffectHandoffs.cancel(instanceId, operation, generation); const load = operationLoads.cancel(instanceId, operation, generation); return pending || handoff || load; },
     readAppDocumentArchive: (instanceId) => handle.readAppDocumentArchive(instanceId),
     naturalFileMaximumBytes: (formatKind) => naturalFileMediaInputV1(formatKind).maximumBytes,
     importNaturalFile: (instanceId, formatKind, bytes) => {
@@ -126,5 +135,5 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
  * `InvocationResponse` shape, projected two different ways (ticket
  * 26/09/09/PROCEDURAL-3D-END-TO-END). One projection, all four verbs. */
 export function invocationResponseJson(result: InvocationResponse): string {
-  return JSON.stringify(result, (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value));
+  return JSON.stringify({ ...result, ...(result.requestedEffects === undefined ? {} : { requestedEffects: jsonEffects(result.requestedEffects) }) }, (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value));
 }

@@ -117,7 +117,10 @@ impl<P: Send + Sync + 'static, Mutation: Send + 'static> ErasedMemberStoreOneIte
     }
     fn receiving_close_demand(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
         if let Some(demand)=self.publication.receiving_fault_effect.pending_demand(){return Ok(demand)}
-        if let Some(demand)=self.publication.preparation.as_ref().and_then(|owner|owner.pending_receiving_demand()){return Ok(demand)}
+        if let Some(owner)=self.publication.preparation.as_ref().filter(|owner|owner.has_pending_receiving_recovery()){
+            if let Some(demand)=owner.pending_receiving_demand(){return Ok(demand)}
+            return Ok(semio_framework_value::RetirementDemand{copy_bytes:owner.next_close_copy_byte_demand()?,capacity_bytes:owner.next_close_capacity_byte_demand(body)?,release_bytes:owner.next_close_release_byte_demand()?,depth:owner.next_close_depth_demand()?})
+        }
         self.publication.receiving_fault_demands(body)
     }
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{
@@ -126,7 +129,7 @@ impl<P: Send + Sync + 'static, Mutation: Send + 'static> ErasedMemberStoreOneIte
         self.publication.preparation.as_mut().and_then(|owner|owner.pending_receiving_recovery())
     }
     fn close_receiving_native(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
-        if self.publication.preparation.as_mut().is_some_and(|owner|owner.pending_receiving_recovery().is_some()){return self.publication.preparation.as_mut().expect("checked original preparation").finish_receiving_recovery(control)}
+        if self.publication.preparation.as_mut().is_some_and(|owner|owner.has_pending_receiving_recovery()){return self.publication.preparation.as_mut().expect("checked original preparation").finish_receiving_recovery(body,control)}
         self.publication.close_receiving_fault_native(control,body,grant)
     }
     fn receiving_preparation_refusal(&self) -> Option<&semio_framework_value::OriginalReceivingPrimary> { self.publication.receiving_preparation_refusal() }
@@ -242,7 +245,7 @@ impl<P, Mutation> ArtifactStoreBatchStage<P, Mutation> {
         if !self.diagnostics.terminal_is_empty() { return nested(self.diagnostics.close_demands(body)?); }
         if let Some(owner)=self.displaced_report.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of_val(&self.displaced_report),depth:1,..Default::default()})}else{nested(owner.next_demand(body)?)};}
         if let Some(owner) = self.retiring.as_ref() { return nested(artifact_retirement_box_demands(owner, body)?); }
-        if let Some(owner) = self.handoff_cursors.iter().find_map(Option::as_ref) { return nested(owner.next_demand(body)?); }
+        if let Some(owner) = self.handoff_cursors.iter().find_map(Option::as_ref) { if !owner.close_started(){return Ok(RetirementDemand{copy_bytes:2*size_of::<bool>(),depth:1,..Default::default()})}if owner.terminal_is_empty(){return Ok(RetirementDemand{copy_bytes:size_of::<Option<semio_framework_value::paged::PagedUtf8AppendCursor>>(),depth:1,..Default::default()})}return nested(owner.next_demand(body)?); }
         if self.handoff_ids.iter().any(Option::is_some) { return Ok(RetirementDemand { copy_bytes: size_of_val(&self.handoff_ids), capacity_bytes: semio_framework_value::retirement::owned_retirement_birth_bytes::<(Option<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>, Option<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>)>(), depth: 2, ..Default::default() }); }
         if let Some(owner) = self.retiring.as_ref() { return nested(artifact_retirement_box_demands(owner, body)?); }
         if self.message_owner.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<Box<dyn ArtifactStoreBatchMessage<Mutation>>>(),depth:1,..Default::default()});}
@@ -259,6 +262,24 @@ impl<P, Mutation> ArtifactStoreBatchStage<P, Mutation> {
         if let Some(factory) = self.factory_close.iter().find_map(Option::as_ref) { return nested(factory.demands(body)?); }
         Ok(Default::default())
     }
+    /// 🎟️ Quotes the selected stage retirement action without replacing any resident owner.
+    pub fn next_close_work(&self, body: usize) -> Result<u64, ValueError>
+    where P: Send + Sync + 'static, Mutation: Send + 'static,
+    {
+        use semio_framework_value::ErasedSnapshotRetirement as _;
+        let unsupported=|message| ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,message);
+        if self.holds_store_custody(){return Err(unsupported("batch stage retains original Store custody"))}
+        self.retirement_demands(body)?;
+        if !self.diagnostics.terminal_is_empty(){return Err(unsupported("diagnostic stage has no selected child Work quote"))}
+        if let Some(owner)=self.displaced_report.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{Err(unsupported("pending report has no selected child Work quote"))}}
+        if let Some(owner)=self.retiring.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body).map(|work|work.max(1))}}
+        if let Some(owner)=self.handoff_cursors.iter().find_map(Option::as_ref){return if !owner.close_started()||owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body).map(|work|work.max(1))}}
+        if self.handoff_ids.iter().any(Option::is_some){return Err(unsupported("handoff pair moves before its child admission records Work"))}
+        if self.message_owner.is_some()||self.digest_owner.is_some(){return Err(unsupported("batch producer begin_close has no selected Work quote"))}
+        if self.message.is_some()||self.folding.is_some()||self.edit.is_some()||self.pending_edit.is_some()||self.unit_flags.capacity()!=0||self.post.is_some()||self.applied_edit_id.capacity()!=0||self.tail_edit_id.capacity()!=0||self.local_actor.is_some()||self.mutation_retirement.is_some()||self.snapshot_retirement.is_some(){return Ok(1)}
+        if let Some(factory)=self.factory_close.iter().find_map(Option::as_ref){return if factory.terminal_is_empty(){Ok(1)}else{factory.next_computational_work(body)}}
+        Ok(0)
+    }
     pub fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit>
     where P: Send + Sync + 'static, Mutation: Send + 'static,
     {
@@ -270,22 +291,26 @@ impl<P, Mutation> ArtifactStoreBatchStage<P, Mutation> {
         if grant.maximum_depth < demand.depth { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "batch stage exceeds admitted depth").into()); }
         if demand.copy_bytes > grant.maximum_copy_bytes || demand.capacity_bytes > grant.maximum_capacity_bytes || demand.release_bytes > grant.maximum_release_bytes { return Ok(RetainedCloneStep::Progress(Default::default())); }
         let child = RetainedCloneGrant { maximum_items: 1, maximum_depth: grant.maximum_depth - 1, ..grant };
+        macro_rules! paid_inline { () => { if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); } }; }
         if !self.diagnostics.terminal_is_empty() { self.diagnostics.begin_close(); return self.diagnostics.close_step(&mut effect.nested(child)).map(|step| RetainedCloneStep::Progress(step.progress())).map_err(Into::into); }
-        if let Some(owner)=self.displaced_report.as_mut(){if !owner.terminal_is_empty(){return semio_framework_value::RetirementPollExit::resume(owner.close_step(effect.grant().maximum_copy_bytes, &mut effect.nested(child))).map(|step|RetainedCloneStep::Progress(step.progress()))}self.displaced_report=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
+        if let Some(owner)=self.displaced_report.as_mut(){if !owner.terminal_is_empty(){return semio_framework_value::RetirementPollExit::resume(owner.close_step(effect.grant().maximum_copy_bytes, &mut effect.nested(child))).map(|step|RetainedCloneStep::Progress(step.progress()))}paid_inline!();self.displaced_report=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
         if self.retiring.is_some() { return semio_framework_value::RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.retiring, effect.grant().maximum_copy_bytes, &mut effect.nested(child))).map(|step| RetainedCloneStep::Progress(step.progress())); }
-        if let Some(slot) = self.handoff_cursors.iter_mut().find(|slot| slot.is_some()) { let Some(owner)=slot.as_mut() else { return Err(semio_framework_value::ValueError::invariant("handoff cursor slot is absent").into()); }; owner.begin_close(); let step=semio_framework_value::RetirementPollExit::resume(owner.close_step(effect.grant().maximum_copy_bytes, &mut effect.nested(child)))?; if owner.terminal_is_empty() { *slot=None; } return Ok(RetainedCloneStep::Progress(step.progress())); }
+        if let Some(slot) = self.handoff_cursors.iter_mut().find(|slot| slot.is_some()) { let Some(owner)=slot.as_mut() else { return Err(semio_framework_value::ValueError::invariant("handoff cursor slot is absent").into()); }; if !owner.close_started(){paid_inline!();owner.begin_close();return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}if owner.terminal_is_empty(){paid_inline!();*slot=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}let step=semio_framework_value::RetirementPollExit::resume(owner.close_step(effect.grant().maximum_copy_bytes, &mut effect.nested(child)))?;return Ok(RetainedCloneStep::Progress(step.progress())); }
         if self.handoff_ids.iter().any(Option::is_some) { let [a,b]=std::mem::take(&mut self.handoff_ids); let mut pair=Some((a,b)); let turn=semio_framework_value::retirement::admit_owned_retirement(&mut pair,&mut effect.nested(child)); if let Some((a,b))=pair { self.handoff_ids=[a,b]; } return match turn.result?{ Some((owner,receipt))=>{self.retiring=Some(owner);Ok(RetainedCloneStep::Progress(receipt))}, None=>Ok(RetainedCloneStep::Progress(Default::default())) }; }
         if self.retiring.is_some() { return semio_framework_value::RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.retiring, effect.grant().maximum_copy_bytes, &mut effect.nested(child))).map(|step| RetainedCloneStep::Progress(step.progress())); }
-        if let Some(mut original)=self.message_owner.take(){original.begin_close();self.retiring=Some(original);return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
+        if self.message_owner.is_some(){paid_inline!();let mut original=self.message_owner.take().unwrap();original.begin_close();self.retiring=Some(original);return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
         if self.message.is_some(){let turn=semio_framework_value::retirement::admit_owned_retirement(&mut self.message,&mut effect.nested(child));return match turn.result?{Some((owner,p))=>{self.retiring=Some(owner);Ok(RetainedCloneStep::Progress(p))},None=>Ok(RetainedCloneStep::Progress(Default::default()))};}
-        if let Some(mut original)=self.digest_owner.take(){original.begin_close();self.retiring=Some(original);return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
-        if let Some(original) = self.folding.take() { self.retiring = Some(original); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })); }
+        if self.digest_owner.is_some(){paid_inline!();let mut original=self.digest_owner.take().unwrap();original.begin_close();self.retiring=Some(original);return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
+        if self.folding.is_some() { paid_inline!(); let original=self.folding.take().unwrap(); self.retiring = Some(original); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })); }
         if self.edit.is_some() {
+            paid_inline!();
             let original = self.edit.take().expect("observed original staged edit");
             self.pending_edit = Some(*original);
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes:demand.copy_bytes,released_bytes: demand.release_bytes, ..Default::default() }));
         }
-        if let Some(edit) = self.pending_edit.take() {
+        if self.pending_edit.is_some() {
+            paid_inline!();
+            let edit=self.pending_edit.take().unwrap();
             let factory = self.mutation_retirement.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "batch stage lacks original mutation factory"));
             let factory = match factory { Ok(factory) => factory, Err(error) => { self.pending_edit = Some(edit); return Err(error.into()); } };
             return match admit_artifact_retirement(edit, child, |edit| ArtifactStoreDecodedEditRetirement::new(edit, factory.clone())) {
@@ -293,18 +318,18 @@ impl<P, Mutation> ArtifactStoreBatchStage<P, Mutation> {
                 Err((error, original)) => { self.pending_edit = Some(original); Err(error.into()) },
             };
         }
-        if self.unit_flags.capacity() != 0 { self.unit_flags = Vec::new(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
+        if self.unit_flags.capacity() != 0 { paid_inline!(); self.unit_flags = Vec::new(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
         if self.post.is_some() {
             let step = semio_framework_value::RetirementPollExit::resume(semio_framework_value::factory::ArcRootRetirement::admit_snapshot(&mut self.post, &mut self.snapshot_retirement, &mut self.retiring, &mut effect.nested(child)))?;
             let progress = step.progress();
             if !progress.fits(child) || progress.retained_capacity_bytes != demand.capacity_bytes { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "batch stage constructor changed its receipt").into()); }
             return Ok(RetainedCloneStep::Progress(progress));
         }
-        if let Some(value) = [&mut self.applied_edit_id, &mut self.tail_edit_id].into_iter().find(|value| value.capacity() != 0) { *value = String::new(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
+        if let Some(value) = [&mut self.applied_edit_id, &mut self.tail_edit_id].into_iter().find(|value| value.capacity() != 0) { paid_inline!(); *value = String::new(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
         if self.local_actor.is_some(){let turn=semio_framework_value::retirement::admit_owned_retirement(&mut self.local_actor,&mut effect.nested(child));return match turn.result?{Some((owner,receipt))=>{self.retiring=Some(owner);Ok(RetainedCloneStep::Progress(receipt))},None=>Ok(RetainedCloneStep::Progress(Default::default()))};}
-        if let Some(factory) = self.mutation_retirement.take() { let factory: Arc<dyn semio_framework_value::FactoryRetirement> = factory; self.factory_close[0] = Some(semio_framework_value::FactoryAuthority::new(factory)); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })); }
-        if let Some(factory) = self.snapshot_retirement.take() { let factory: Arc<dyn semio_framework_value::FactoryRetirement> = factory; self.factory_close[1] = Some(semio_framework_value::FactoryAuthority::new(factory)); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })); }
-        if let Some(slot) = self.factory_close.iter_mut().find(|slot| slot.is_some()) { let Some(factory)=slot.as_mut() else { return Err(semio_framework_value::ValueError::invariant("original factory close slot is absent").into()); }; let step = semio_framework_value::RetirementPollExit::resume(factory.step(effect.grant().maximum_copy_bytes, &mut effect.nested(child)))?; let step = semio_framework_value::retained_clone::admit_retained_clone_close(child, step, factory.terminal_is_empty(), "batch stage factory")?; if factory.terminal_is_empty() { *slot = None; } return Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(step.progress()) } else { RetainedCloneStep::Progress(step.progress()) }); }
+        if self.mutation_retirement.is_some() { paid_inline!(); let factory=self.mutation_retirement.take().unwrap(); let factory: Arc<dyn semio_framework_value::FactoryRetirement> = factory; self.factory_close[0] = Some(semio_framework_value::FactoryAuthority::new(factory)); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })); }
+        if self.snapshot_retirement.is_some() { paid_inline!(); let factory=self.snapshot_retirement.take().unwrap(); let factory: Arc<dyn semio_framework_value::FactoryRetirement> = factory; self.factory_close[1] = Some(semio_framework_value::FactoryAuthority::new(factory)); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })); }
+        if let Some(slot) = self.factory_close.iter_mut().find(|slot| slot.is_some()) { let Some(factory)=slot.as_mut() else { return Err(semio_framework_value::ValueError::invariant("original factory close slot is absent").into()); }; if factory.terminal_is_empty(){paid_inline!();*slot=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));} let step = semio_framework_value::RetirementPollExit::resume(factory.step(effect.grant().maximum_copy_bytes, &mut effect.nested(child)))?; let step = semio_framework_value::retained_clone::admit_retained_clone_close(child, step, factory.terminal_is_empty(), "batch stage factory")?; if factory.terminal_is_empty() { *slot = None; } return Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(step.progress()) } else { RetainedCloneStep::Progress(step.progress()) }); }
         Ok(RetainedCloneStep::Complete(Default::default()))
     }
     /// 🏛️ Whether this stage still holds commit metadata or a causal seed suffix that only its issuing Store can return (`ArtifactStore::prepare_apply_batch_close`); the generic teardown refuses it until then.
@@ -405,8 +430,8 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
     pub fn last_turn_work(&self)->u64{self.turn_work}
     /// 🧷️ The same original decoder cleanup loan reaches wire preparation before every outer owner retires.
     pub fn close_original_step(&mut self,original:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,semio_framework_value::RetirementPollExit>where P:Send+Sync+'static,Mutation:Send+'static{
-     self.begin_close();if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()))}let grant=effect.grant();if self.group_preparation.is_some()||grant.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()))}let d=self.retirement_demands(grant.maximum_copy_bytes)?;if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}
-     if self.transaction_close.is_none()&&self.transaction.is_none()&&self.lane_close.is_none()&&self.lane_insert.is_none(){if let Some(owner)=self.preparation.as_mut(){if !owner.terminal_is_empty(){let child=RetainedCloneGrant{maximum_items:1,maximum_depth:grant.maximum_depth-1,..grant};let s=semio_framework_value::RetirementPollExit::resume(owner.close_original_step(original,&mut effect.nested(child)))?;let s=semio_framework_value::retained_clone::admit_retained_clone_close(child,s,owner.terminal_is_empty(),"original publication preparation")?;return Ok(RetainedCloneStep::Progress(s.progress()))}}}
+     if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()))}if !self.close_started{return self.close_step(effect)}let grant=effect.grant();if self.group_preparation.is_some()||grant.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()))}let d=self.retirement_demands(grant.maximum_copy_bytes)?;if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}
+     if self.original_origins.is_none()&&self.origins_retirement.is_empty()&&self.transaction_close.is_none()&&self.transaction.is_none()&&self.lane_close.is_none()&&self.lane_insert.is_none(){if let Some(owner)=self.preparation.as_mut(){if !owner.terminal_is_empty(){let child=RetainedCloneGrant{maximum_items:1,maximum_depth:grant.maximum_depth-1,..grant};let s=semio_framework_value::RetirementPollExit::resume(owner.close_original_step(original,&mut effect.nested(child)))?;let s=semio_framework_value::retained_clone::admit_retained_clone_close(child,s,owner.terminal_is_empty(),"original publication preparation")?;return Ok(RetainedCloneStep::Progress(s.progress()))}}}
      original.charge(d.capacity_bytes)?;self.close_step(effect)
     }
     /// 🧬️ Captures one original provenance row per mutation before any semantic candidate is admitted.
@@ -450,6 +475,35 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
         if let Some(owner)=self.registry_retirement.as_ref(){return artifact_retirement_box_demands(owner,body);}
         if self.original_registry.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<SnapshotReadRegistryAliasRetirement>()+size_of::<Option<semio_framework_value_snapshot_read::snapshot_read_registry_handle::SnapshotReadRegistryHandle>>()+size_of::<Option<Box<dyn ErasedSnapshotRetirement>>>(),capacity_bytes:size_of::<SnapshotReadRegistryAliasRetirement>(),depth:1,..Default::default()});}
         Ok(RetirementDemand { depth: usize::from(!self.terminal_is_empty()), ..Default::default() })
+    }
+
+    /// 🎟️ Quotes the exact selected publication retirement action.
+    pub fn next_close_work(&self, body: usize) -> Result<u64, ValueError>
+    where P: Send + Sync + 'static, Mutation: Send + 'static,
+    {
+        let unsupported=|message|ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,message);
+        if self.terminal_is_empty(){return Ok(0)}
+        if !self.close_started {return if self.preparation.is_some(){Err(unsupported("preparation close initiation has no selected Work quote"))}else{Ok(1)}}
+        if self.group_preparation.is_some(){return Err(unsupported("group preparation requires its original Store abort port"))}
+        if self.original_origins.is_some()||!self.origins_retirement.is_empty(){return self.origins_retirement.next_owner_work::<std::collections::VecDeque<protocol::MutationOrigin>>(self.original_origins.is_some(),&None,body)}
+        if let Some(owner)=self.transaction_close.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}
+        if self.transaction.is_some(){return Ok(1)}
+        if let Some(owner)=self.lane_close.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}
+        if let Some(owner)=self.lane_insert.as_ref(){return if owner.original().is_some(){Ok(1)}else{Err(unsupported("lane insertion has no original owner to return"))}}
+        if let Some(owner)=self.preparation.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_close_work(body)}}
+        if let Some(owner)=self.source.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_close_work(body)}}
+        if let Some(owner)=self.stage.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_close_work(body)}}
+        if self.verb.is_some()||self.receipt.is_some(){return Ok(1)}
+        if let Some(owner)=self.authority_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}
+        if self.refused_base.is_some(){return Err(unsupported("snapshot registry return has no selected Work quote"))}
+        if self.refused_authority.is_some(){return Ok(1)}
+        if let Some(owner)=self.refused_issuers.iter().find_map(Option::as_ref){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}
+        if self.authority.is_some(){return Ok(1)}
+        if self.receiving_fault.is_some()||!self.receiving_fault_close.is_empty(){return self.receiving_fault_work(body)}
+        if self.fault.is_some(){return Ok(1)}
+        if let Some(owner)=self.registry_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}
+        if self.original_registry.is_some(){return Ok(1)}
+        Ok(1)
     }
 
     pub fn operation(&self) -> semio_framework_job::OperationId {
@@ -613,17 +667,24 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
     {
         use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneStep, RetainedCloneProgress};
         let grant = effect.grant();
-        self.begin_close();
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
+        if !self.close_started {
+            if grant.maximum_items==0||grant.maximum_depth==0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
+            if self.preparation.is_some() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"preparation close initiation has no selected Work quote").into()); }
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+            self.begin_close();
+            return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));
+        }
         if self.group_preparation.is_some() || grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
         let demand = self.retirement_demands(grant.maximum_copy_bytes)?;
         if grant.maximum_depth < demand.depth { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "publication exceeds admitted depth").into()); }
         if demand.copy_bytes > grant.maximum_copy_bytes || demand.capacity_bytes > grant.maximum_capacity_bytes || demand.release_bytes > grant.maximum_release_bytes { return Ok(RetainedCloneStep::Progress(Default::default())); }
+        macro_rules! paid_inline { () => { if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); } }; }
         if self.original_origins.is_some()||!self.origins_retirement.is_empty(){let step=if !self.origins_retirement.is_empty(){semio_framework_value::RetirementPollExit::resume(self.origins_retirement.select(grant.maximum_copy_bytes)?.step(&mut effect.nested(grant)))?}else{self.origins_retirement.begin_granted(&mut self.original_origins,&mut effect.nested(grant)).result?.unwrap_or(RetainedCloneStep::Complete(Default::default()))};return Ok(RetainedCloneStep::Progress(step.progress()))}
-        if let Some(owner)=self.transaction_close.as_mut(){if !owner.terminal_is_empty(){return semio_framework_value::RetirementPollExit::resume(owner.step(effect.grant().maximum_copy_bytes, &mut effect.nested(grant))).map(|step|RetainedCloneStep::Progress(step.progress()));}self.transaction_close=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
-        if let Some(original)=self.transaction.take(){self.transaction_close=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(original).map_err(|(error,_)|error)?);return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
-        if let Some(owner)=self.lane_close.as_mut(){if !owner.terminal_is_empty(){return semio_framework_value::RetirementPollExit::resume(owner.step(effect.grant().maximum_copy_bytes, &mut effect.nested(grant))).map(|step|RetainedCloneStep::Progress(step.progress()));}self.lane_close=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
-        if let Some(owner)=self.lane_insert.as_mut(){let Some(((key,_lane),_))=owner.return_original_controlled(grant)else{return Ok(RetainedCloneStep::Progress(Default::default()));};self.lane_close=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(key).map_err(|(error,_)|error)?);self.lane_insert=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
+        if let Some(owner)=self.transaction_close.as_mut(){if !owner.terminal_is_empty(){return semio_framework_value::RetirementPollExit::resume(owner.step(effect.grant().maximum_copy_bytes, &mut effect.nested(grant))).map(|step|RetainedCloneStep::Progress(step.progress()));}paid_inline!();self.transaction_close=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
+        if self.transaction.is_some(){paid_inline!();let original=self.transaction.take().unwrap();self.transaction_close=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(original).map_err(|(error,_)|error)?);return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
+        if let Some(owner)=self.lane_close.as_mut(){if !owner.terminal_is_empty(){return semio_framework_value::RetirementPollExit::resume(owner.step(effect.grant().maximum_copy_bytes, &mut effect.nested(grant))).map(|step|RetainedCloneStep::Progress(step.progress()));}paid_inline!();self.lane_close=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
+        if let Some(owner)=self.lane_insert.as_mut(){if owner.original().is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"lane insertion has no original owner to return").into());}paid_inline!();let Some(((key,_lane),_))=owner.return_original_controlled(grant)else{return Ok(RetainedCloneStep::Progress(Default::default()));};self.lane_close=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(key).map_err(|(error,_)|error)?);self.lane_insert=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
         let child = RetainedCloneGrant { maximum_items: 1, maximum_depth: grant.maximum_depth - 1, ..grant };
         if let Some(owner) = self.preparation.as_mut() {
             if !owner.terminal_is_empty() {
@@ -631,37 +692,45 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
                 let step = semio_framework_value::retained_clone::admit_retained_clone_close(child, step, owner.terminal_is_empty(), "publication preparation")?;
                 return Ok(RetainedCloneStep::Progress(step.progress()));
             }
+            paid_inline!();
             self.preparation = None;
             self.item_closing = false;
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() }));
         }
         if let Some(source) = self.source.as_mut() {
             if !source.terminal_is_empty() { let step = semio_framework_value::RetirementPollExit::resume(source.close_step(&mut effect.nested(child)))?; let step = semio_framework_value::retained_clone::admit_retained_clone_close(child, step, source.terminal_is_empty(), "publication source")?; return Ok(RetainedCloneStep::Progress(step.progress())); }
+            paid_inline!();
             self.source = None;
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() }));
         }
         if let Some(stage) = self.stage.as_mut() {
             if !stage.terminal_is_empty() { let step = stage.close_step(&mut effect.nested(child))?; let step = semio_framework_value::retained_clone::admit_retained_clone_close(child, step, stage.terminal_is_empty(), "publication stage")?; return Ok(RetainedCloneStep::Progress(step.progress())); }
+            paid_inline!();
             self.stage = None;
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() }));
         }
-        if self.verb.take().is_some() { return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
-        if self.receipt.take().is_some() { return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, ..Default::default() })); }
+        if self.verb.is_some() { paid_inline!();self.verb.take(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
+        if self.receipt.is_some() { paid_inline!();self.receipt.take(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, ..Default::default() })); }
         if self.authority_retirement.is_some() { return semio_framework_value::RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.authority_retirement, effect.grant().maximum_copy_bytes, &mut effect.nested(child))).map(|step| RetainedCloneStep::Progress(step.progress())); }
         if let Some(original) = self.refused_base.take() {
             return match original.try_return_to_registry_witness() { Ok(witness) => { drop(witness); Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, ..Default::default() })) }, Err(original) => { self.refused_base = Some(original); Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "refused original preparation read registry is busy").into()) } };
         }
-        if let Some(authority) = self.refused_authority.take() {
+        if self.refused_authority.is_some() {
+            paid_inline!();
+            let authority=self.refused_authority.take().unwrap();
             return match authority.retire(child) { Ok((owner, progress)) => { self.authority_retirement = Some(owner); Ok(RetainedCloneStep::Progress(progress)) }, Err((error, original)) => { self.refused_authority = Some(original); Err(error.into()) } };
         }
         if let Some(slot) = self.refused_issuers.iter_mut().find(|slot| slot.is_some()) {
             let issuer = slot.as_mut().expect("refused request retains its installed issuer");
+            if issuer.terminal_is_empty(){paid_inline!();*slot=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));}
             let step = semio_framework_value::RetirementPollExit::resume(issuer.step(effect.grant().maximum_copy_bytes, &mut effect.nested(child)))?;
             let step = semio_framework_value::retained_clone::admit_retained_clone_close(child, step, issuer.terminal_is_empty(), "refused original preparation issuer")?;
             if issuer.terminal_is_empty() { *slot = None; }
             return Ok(RetainedCloneStep::Progress(step.progress()));
         }
-        if let Some(authority) = self.authority.take() {
+        if self.authority.is_some() {
+            paid_inline!();
+            let authority=self.authority.take().unwrap();
             return match authority.retire(child) { Ok((owner, progress)) => { self.authority_retirement = Some(owner); Ok(RetainedCloneStep::Progress(progress)) }, Err((error, original)) => { self.authority = Some(original); Err(error.into()) } };
         }
         if self.receiving_fault.is_some() || !self.receiving_fault_close.is_empty() {
@@ -674,10 +743,11 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
             return semio_framework_value::RetirementPollExit::resume(self.close_receiving_fault(grant.maximum_copy_bytes, work, effect))
                 .map(|step| RetainedCloneStep::Progress(step.progress()));
         }
-        if self.fault.take().is_some() { return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
+        if self.fault.is_some() { paid_inline!();self.fault.take(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
         if self.registry_retirement.is_some(){return semio_framework_value::RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.registry_retirement,effect.grant().maximum_copy_bytes,&mut effect.nested(grant))).map(|step|RetainedCloneStep::Progress(step.progress()));}
-        if let Some(original)=self.original_registry.take(){return match admit_artifact_retirement(original,grant,SnapshotReadRegistryAliasRetirement::new){Ok((owner,mut progress))=>{progress.copied_bytes=demand.copy_bytes;self.registry_retirement=Some(owner);Ok(RetainedCloneStep::Progress(progress))},Err((error,original))=>{*self.original_registry=Some(original);Err(error.into())}};}
+        if self.original_registry.is_some(){paid_inline!();let original=self.original_registry.take().unwrap();return match admit_artifact_retirement(original,grant,SnapshotReadRegistryAliasRetirement::new){Ok((owner,mut progress))=>{progress.copied_bytes=demand.copy_bytes;self.registry_retirement=Some(owner);Ok(RetainedCloneStep::Progress(progress))},Err((error,original))=>{*self.original_registry=Some(original);Err(error.into())}};}
 
+        paid_inline!();
         self.caller_generation = None;
         self.phase = ArtifactStoreOneItemPublicationPhase::Complete;
         Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, ..Default::default() }))
@@ -722,8 +792,8 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
             "preparation"
         } else if self.source.is_some() {
             "source"
-        } else if self.stage.is_some() {
-            "stage"
+        } else if let Some(stage)=self.stage.as_ref() {
+            if stage.holds_store_custody(){"stage-custody"}else if !stage.diagnostics.terminal_is_empty(){"stage-diagnostics"}else if stage.displaced_report.is_some(){"stage-report"}else if stage.retiring.is_some(){"stage-retiring"}else if stage.handoff_cursors.iter().any(Option::is_some){"stage-handoff-cursor"}else if stage.handoff_ids.iter().any(Option::is_some){"stage-handoff-id"}else if stage.message_owner.is_some(){"stage-message-owner"}else if stage.message.is_some(){"stage-message"}else if stage.digest_owner.is_some(){"stage-digest"}else if stage.folding.is_some(){"stage-folding"}else if stage.edit.is_some(){"stage-edit"}else if stage.pending_edit.is_some(){"stage-pending-edit"}else if stage.unit_flags.capacity()!=0{"stage-flags"}else if stage.post.is_some(){"stage-post"}else if stage.applied_edit_id.capacity()!=0||stage.tail_edit_id.capacity()!=0{"stage-ids"}else if stage.local_actor.is_some(){"stage-actor"}else if stage.mutation_retirement.is_some()||stage.snapshot_retirement.is_some(){"stage-factory"}else if stage.factory_close.iter().any(Option::is_some){"stage-factory-close"}else{"stage-empty"}
         } else if self.verb.is_some() {
             "verb"
         } else if self.receipt.is_some() {
@@ -761,6 +831,7 @@ impl<P, Mutation> Drop for ArtifactStoreBatchPublication<P, Mutation> {
 impl<P: Send + Sync + 'static, Mutation: Send + 'static> ErasedSnapshotRetirement for ArtifactStoreBatchPublication<P, Mutation> {
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
     fn close_original_step(&mut self,original:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,_body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{let result=ArtifactStoreBatchPublication::close_original_step(self,original,effect);semio_framework_value::RetirementPollExit::settle(effect,result)}
+    fn next_computational_work(&self, body: usize) -> Result<u64, ValueError> { self.next_close_work(body) }
     fn next_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { self.retirement_demands(body) }
     fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.retirement_demands(0)?.copy_bytes) }
     fn next_capacity_byte_demand(&self, body: usize) -> Result<usize, ValueError> { Ok(self.retirement_demands(body)?.capacity_bytes) }
@@ -768,4 +839,71 @@ impl<P: Send + Sync + 'static, Mutation: Send + 'static> ErasedSnapshotRetiremen
     fn next_depth_demand(&self) -> Result<usize, ValueError> { Ok(self.retirement_demands(0)?.depth) }
     fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = ArtifactStoreBatchPublication::close_step(self, effect); semio_framework_value::RetirementPollExit::settle(effect, result) }
     fn terminal_is_empty(&self) -> bool { ArtifactStoreBatchPublication::terminal_is_empty(self) }
+}
+
+#[cfg(test)]
+mod stage_work_tests {
+    use super::*;
+    use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant, ValueError};
+    use semio_framework_value::native_encoding::{OriginalWorkAuthority, OriginalWorkRecipient, OriginalWorkQuote, OriginalWorkQuoteComplete, OriginalWorkPartialCheck, OriginalWorkPartialCheckComplete, OriginalSourceTurnIdentity};
+    struct BoundedWork;
+    impl OriginalWorkRecipient for BoundedWork {
+        type Context<'turn,'source> = u64 where 'source:'turn;
+        fn validate_context<'turn,'source>(&self, _: &u64) -> Result<(), ValueError> where 'source:'turn { Ok(()) }
+        fn source_turn<'turn,'source>(&self, _: &u64) -> Option<OriginalSourceTurnIdentity> where 'source:'turn { None }
+        fn admits<'reply,'turn,'source>(&mut self, limit: &mut u64, quote: OriginalWorkQuote<'reply>, observed: u64, additional: u64) -> OriginalWorkQuoteComplete<'reply> where 'source:'turn { quote.complete(Ok(observed.checked_add(additional).is_some_and(|total| total <= *limit))) }
+        fn settle_partial<'reply,'turn,'source>(&mut self, _: &mut u64, check: OriginalWorkPartialCheck<'reply>) -> OriginalWorkPartialCheckComplete<'reply> where 'source:'turn { check.complete(Ok(())) }
+        fn recover_partial<'reply,'turn,'source>(&mut self, _: &mut u64, check: OriginalWorkPartialCheck<'reply>) -> OriginalWorkPartialCheckComplete<'reply> where 'source:'turn { check.complete(Ok(())) }
+    }
+    #[test]
+    fn original_stage_flag_backing_needs_one_funded_work_turn() {
+        let mut stage=ArtifactStoreBatchStage::<(),()> {
+            diagnostics: Default::default(), diagnostic_row: 0, handoff_ids: Default::default(), handoff_cursors: Default::default(), unit_flags: Vec::with_capacity(2), folding: None, fold_phase: 0, digest_owner: None, digest_complete: false, commit_metadata: None, displaced_report: None, message_owner: None, message: None, message_complete: false, observed_position: None, observed_source: None, observed_complete: false, seed_owner: None, seed_pending: None, seed_retiring: None, seed_index: 0, edit: None, pending_edit: None, post: None, next_clock: protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 }, local_actor: None, applied_edit_id: String::new(), tail_edit_id: String::new(), digest: [0; 32], folded: 0, completed_items: 0, completed_bytes: 0, mutation_retirement: None, snapshot_retirement: None, retiring: None, factory_close: Default::default(),
+        };
+        let extent=stage.unit_flags.capacity()*size_of::<(usize,bool)>();
+        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:extent,maximum_depth:8};
+        assert_eq!(stage.next_close_work(grant.maximum_copy_bytes).unwrap(),1);
+        let mut observer=|_|true;
+        let mut native=NativeEncodeControl::new_retained(&mut observer);
+        let mut issuer=OriginalWorkAuthority::new(BoundedWork);
+        let mut denied=0;
+        let blocked=issuer.with_loan(&mut denied,|loan|native.with_work_recipient(loan,|native|native.with_effect(grant,stage.next_close_work(grant.maximum_copy_bytes).unwrap(),|_,effect|stage.close_step(effect)))).unwrap().unwrap();
+        assert!(blocked.is_none());
+        assert_eq!(stage.unit_flags.capacity()*size_of::<(usize,bool)>(),extent);
+        let mut physically_denied=1;
+        let short=RetainedCloneGrant{maximum_release_bytes:extent-1,..grant};
+        let stalled=issuer.with_loan(&mut physically_denied,|loan|native.with_work_recipient(loan,|native|native.with_effect(short,stage.next_close_work(short.maximum_copy_bytes).unwrap(),|_,effect|stage.close_step(effect)))).unwrap().unwrap().unwrap();
+        let Ok(stalled)=stalled else {panic!("underfunded stage failed instead of deferring")};
+        assert_eq!(stalled.progress(),Default::default());
+        assert_eq!(stage.unit_flags.capacity()*size_of::<(usize,bool)>(),extent);
+        let mut funded=1;
+        let result=issuer.with_loan(&mut funded,|loan|native.with_work_recipient(loan,|native|native.with_effect(grant,stage.next_close_work(grant.maximum_copy_bytes).unwrap(),|_,effect|stage.close_step(effect)))).unwrap().unwrap().unwrap();
+        let Ok(result)=result else {panic!("funded stage returned a retirement fault")};
+        assert_eq!(result.progress().released_bytes,extent);
+        assert!(stage.terminal_is_empty());
+    }
+    #[test]
+    fn original_publication_verb_close_requires_selected_work() {
+        let mut publication=ArtifactStoreBatchPublication::<(),()> {
+            original_registry:std::mem::ManuallyDrop::new(None), registry_retirement:None, caller_generation:None, original_origins:std::mem::ManuallyDrop::new(None), origins_retirement:Default::default(), operation:semio_framework_job::OperationId(1), expected_generation:0, expected_revision:[0;32], lane:HistoryLane::Document, footprint:ArtifactStoreOneItemFootprint{work_items:0,retained_bytes:0}, source_census_completed:0, source_census_finished:true, admitted_items:0, authority:None, authority_retirement:None, source:None, preparation:None, item_closing:false, stage:None, group_preparation:None, retained_checkpoint:ArtifactStoreOneItemCheckpoint::default(), receipt:None, attempts:0, published:false, cancel_requested:false, close_started:true, fault:None, receiving_fault:std::mem::ManuallyDrop::new(None), receiving_fault_close:Default::default(), receiving_fault_effect:Default::default(), refused_base:None, refused_authority:None, refused_issuers:Default::default(), phase:ArtifactStoreOneItemPublicationPhase::Closing, verb:Some("verb".into()), transaction:std::mem::ManuallyDrop::new(None), transaction_close:None, lane_insert:None, lane_close:None, lane_ready:false, outbound:false, announce_from:0, announce_items:0, transaction_open:false, turn_work:0,
+        };
+        let extent=publication.verb.as_ref().unwrap().capacity();
+        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:extent,maximum_depth:8};
+        assert_eq!(publication.next_close_work(grant.maximum_copy_bytes).unwrap(),1);
+        let mut observer=|_|true;
+        let mut native=NativeEncodeControl::new_retained(&mut observer);
+        let mut issuer=OriginalWorkAuthority::new(BoundedWork);
+        let mut denied=0;
+        let blocked=issuer.with_loan(&mut denied,|loan|native.with_work_recipient(loan,|native|native.with_effect(grant,publication.next_close_work(grant.maximum_copy_bytes).unwrap(),|_,effect|publication.close_step(effect)))).unwrap().unwrap();
+        assert!(blocked.is_none());
+        assert_eq!(publication.verb.as_deref(),Some("verb"));
+        for _ in 0..2 {
+            let mut work=1;
+            let result=issuer.with_loan(&mut work,|loan|native.with_work_recipient(loan,|native|native.with_effect(grant,publication.next_close_work(grant.maximum_copy_bytes).unwrap(),|_,effect|publication.close_step(effect)))).unwrap().unwrap().unwrap();
+            let Ok(result)=result else {panic!("funded publication close failed")};
+            assert!(result.progress().fits(grant));
+        }
+        assert!(publication.terminal_is_empty());
+    }
+
 }

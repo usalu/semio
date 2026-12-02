@@ -6,11 +6,12 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {CACHE_SIZE_FILE_V1,cacheTextV1,formatCacheBytesV1,readCacheLedgerV1,type CacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {cacheRunnerPortsV1,cacheSqliteFreeV1,collectCacheV1,createCacheImagesV1,type CacheImagesV1,measureCacheTreeV1,probeCacheHeldV1,removeCacheTreeV1,loadCacheSizesV1,recordCacheSizesV1,reportCacheLedgerV1,undeclaredEntriesV1,type CacheRunnerPortsV1} from "../🏃️runner/🟦️.ts";
-import {cacheArgumentsV1,cacheCargoRouteV1,cacheSelectedImagesV1,runCacheLedgerCommandV1} from "../⌨️command/🟦️.ts";
+import {cacheArgumentsV1,cacheCargoRouteV1,cacheDedupePressedV1,cacheSelectedImagesV1,runCacheLedgerCommandV1} from "../⌨️command/🟦️.ts";
 import {cacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {testScratchRootV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import {acquireResourceLease} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {nativeImageSharedReadResourceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {machinePolicyV1,planMachineBudgetV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import {CACHE_RUNTIME_V1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 
 const DAY=86400000,HOUR=3600000,partitions={alpha:{directory:".cache/b/a",capacityBytes:1<<30,maximumLogicalBytes:1<<30},beta:{directory:".cache/b/b",capacityBytes:1<<30,maximumLogicalBytes:1<<30}};
@@ -481,4 +482,28 @@ test("a collection that touched an image returns its blocks to the host: the ima
  expect(cacheSelectedImagesV1(real,new Set(["retired","undeclared"]))).toEqual([]);
  expect(cacheSelectedImagesV1(real,new Set(["dependencies"]))).toEqual(["dependencies"]);
  expect(cacheSelectedImagesV1(real,undefined)).toEqual(["rust","dependencies","graph","products","tools","diagnostics","nx"]);
+});
+
+test("a store over its quota with a declared dedupe place makes the collection deduplicate, the dependency generations being one",()=>{
+ const declared=machinePolicyV1(),GIB=1024**3,uses=(dependencies:number,rust:number)=>declared.stores.map(store=>({id:store.id,usedBytes:store.id==="dependencies"?dependencies:store.id==="rust"?rust:0,envelopeBytes:store.loose?null:64*GIB,evictableBytes:null})),plan=(dependencies:number,rust:number)=>planMachineBudgetV1({totalBytes:20*GIB,hostFreeBytes:null,uses:uses(dependencies,rust)},declared);
+ expect(declared.dedupe.some(target=>target.partition==="dependencies"&&target.directory==="j")).toBe(true);
+ expect(cacheDedupePressedV1(plan(12*GIB,0),declared)).toBe(true);
+ expect(cacheDedupePressedV1(plan(0,0),declared)).toBe(false);
+ expect(cacheDedupePressedV1(null,declared)).toBe(false);
+ const rustOnly=planMachineBudgetV1({totalBytes:20*GIB,hostFreeBytes:null,uses:uses(0,19*GIB)},declared);
+ expect(cacheDedupePressedV1(rustOnly,{...declared,dedupe:declared.dedupe.filter(target=>target.partition!=="rust")})).toBe(false);
+});
+
+test("collection rechecks snapshot custody before removal",async()=>{
+ reset();
+ file("r/cache/snap/abcd/sp/p/source",10,30*DAY);
+ const base=ledger.areas.find(area=>area.id==="t1")!;
+ const guarded={...ledger,areas:[...ledger.areas,{...base,id:"snapshot-test",directory:"snap",collect:{unusedAgeMs:DAY,quietMs:0,custody:"quiet" as const,guard:"snapshot" as const}}]};
+ let calls=0;
+ const active=ports({alive:pid=>pid===process.pid,mountPoints:async()=>{if(++calls===1){const owner=file("r/cache/snap/abcd/sp/p.lock/owner",1,30*DAY);writeFileSync(owner,String(process.pid));utimesSync(owner,(now-30*DAY)/1000,(now-30*DAY)/1000);}return [];}});
+ const out=lines(),result=await collectCacheV1(workspace,guarded,{dryRun:false,only:new Set(["snapshot-test"])},active,out,partitions);
+ expect(calls).toBe(1);
+ expect(result.removed).toEqual([]);
+ expect(out.out.some(line=>line.includes("pid:"+process.pid))).toBe(true);
+ expect(existsSync(join(workspace,"r/cache/snap/abcd/sp/p/source"))).toBe(true);
 });

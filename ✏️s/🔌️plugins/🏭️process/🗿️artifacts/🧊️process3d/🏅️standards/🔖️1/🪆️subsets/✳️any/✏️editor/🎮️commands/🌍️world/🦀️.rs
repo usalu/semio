@@ -11,7 +11,7 @@
 
 use semio_s_artifact_process_process3d_kit::axis_angle_from_up_to;
 use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation};
-use semio_s_artifact_process_process3d_modes::windows::workpiece::{placement, set_active_utility_effect};
+use semio_s_artifact_process_process3d_modes::windows::workpiece::{placement, set_active_utility_effect, utility_request_mutation};
 use semio_s_artifact_process_process3d_kit::{editor::process3d::terminology::process3d_labels, editor::process3d::terminology::Process3dLabels};
 use crate::step::insert_step_emit;
 use semio_s_artifact_process_process3d_model::next_step_id;
@@ -118,12 +118,13 @@ pub fn process3d_world_commit(verb: &str, authoring_seed: &str, request: WorldTo
 /// 📤️ The emission of one world gesture placing `step`: its committed transaction as ONE edit stamped with the ref
 /// (plain when the view carries no admission — a render or test view), the viewer's cursor moved past the step on the
 /// config lane, and `effects`. A gesture its tool refuses is the dispatch's fault.
-fn world_emit(verb: &str, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, step: ProcessStep, effects: Vec<Effect>) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
-    let placed = insert_step_emit(doc.snapshot, cfg.snapshot, step)?;
+fn world_emit(verb: &str, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, step: ProcessStep, requests: Vec<Process3dConfigMutation>) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
+    let mut placed = insert_step_emit(doc.snapshot, cfg.snapshot, step)?;
     let seed = doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default();
     let committed = process3d_world_commit(verb, seed, WorldToolRequest { mutations: placed.artifact_mutations })
         .map_err(|refusal| Fault::new(semio_plugin::FaultOrigin::Framework, semio_plugin::FaultCode::new(refusal.code()), format!("gesture tool {verb:?} refused its dispatch")))?;
-    Ok(Emit { config_mutations: placed.config_mutations, effects, ..semio_plugin::app::gesture_emit(committed, seed) })
+    placed.config_mutations.extend(requests);
+    Ok(Emit { config_mutations: placed.config_mutations, ..semio_plugin::app::gesture_emit(committed, seed) })
 }
 //#endregion 🛠️WorldTool
 
@@ -203,10 +204,10 @@ pub mod world_pointer_down {
             let origin = StepOrigin { machine_id: machine_id.into(), capability_id: capability.id.clone() };
             ProcessStep { id: next_step_id(fixture), label: capability.label.clone(), enabled: true, origin: Some(origin), measure }
         });
-        let effects = set_active_utility_effect(Some(ctx.view_state()?), "select").into_iter().collect();
+        let requests: Vec<Process3dConfigMutation> = utility_request_mutation(Some(ctx.view_state()?), cfg.snapshot, "select").into_iter().collect();
         match step {
-            Some(step) => world_emit("worldPointerDown", doc, cfg, step, effects),
-            None if utility == placement::PLACE_CAPABILITY_UTILITY => Ok(Emit { effects, ..Default::default() }),
+            Some(step) => world_emit("worldPointerDown", doc, cfg, step, requests),
+            None if utility == placement::PLACE_CAPABILITY_UTILITY => Ok(Emit { config_mutations: requests, ..Default::default() }),
             None => Ok(Emit::default()),
         }
     }

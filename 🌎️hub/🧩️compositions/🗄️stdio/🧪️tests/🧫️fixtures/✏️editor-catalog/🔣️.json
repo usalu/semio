@@ -892,6 +892,13 @@
       "componentKind": "plugin"
     },
     {
+      "id": "stdio-text",
+      "package": "semio-hub-stdio-text-component",
+      "path": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔤️text/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "role": "hub",
+      "componentKind": "plugin"
+    },
+    {
       "id": "stdio-media",
       "package": "semio-hub-stdio-media-component",
       "path": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🎵️media/🧩️component/📦️packages/🦀️rust/Cargo.toml",

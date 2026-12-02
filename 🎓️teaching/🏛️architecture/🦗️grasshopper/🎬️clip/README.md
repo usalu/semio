@@ -35,20 +35,20 @@ The standalone entries live in `🦗️grasshopper/<topic>/🎬️clip/🐍️.p
 Run one video from the repository root:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_anatomy --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_capsule --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_tower --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_casting --language en --audience speaker
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_trees --language en --audience speaker
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_anatomy --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_capsule --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_tower --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_casting --language en --audience speaker --profile preview
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_trees --language en --audience speaker --profile preview
 ```
 
 Render the entire five-video playlist in German:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_anatomy --video grasshopper_capsule --video grasshopper_tower --video grasshopper_casting --video grasshopper_trees --language de --audience spectator
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_anatomy --video grasshopper_capsule --video grasshopper_tower --video grasshopper_casting --video grasshopper_trees --language de --audience spectator --profile final
 ```
 
-Choose `--language en` or `--language de` (required) and `--audience speaker` or `--audience spectator` for any video or playlist; omitting `--audience` renders both. Use `--output-root` for a chosen output location, and `--profile final` for Full HD. The shared renderer provides bounded work, progress, cancellation, cache provenance and the speaker/spectator presentation.
+Every render requires a language (`--language en` or `--language de`) and a profile (`--profile preview` or `--profile final` for Full HD). Choose `--audience speaker` or `--audience spectator`, or omit `--audience` to render both. Use `--output-root` to choose the output location. The shared renderer provides bounded work, progress, cancellation, cache provenance and the speaker/spectator presentation.
 
 Every source scene contains complete English and German narration text. This source folder contains no pre-recorded speech or final videos. The shared renderer attaches existing configured clause recordings when available; narration text alone does not synthesize a recording.
 
@@ -97,16 +97,16 @@ Die eigenständigen Einstiege liegen in `🦗️grasshopper/<Thema>/🎬️clip/
 Ein Video vom Repository-Wurzelverzeichnis aus rendern:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_anatomy --language de --audience speaker
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_anatomy --language de --audience speaker --profile preview
 ```
 
 Die gesamte Playlist auf Englisch rendern:
 
 ```text
-repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_anatomy --video grasshopper_capsule --video grasshopper_tower --video grasshopper_casting --video grasshopper_trees --language en --audience spectator
+repo 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts render --video grasshopper_anatomy --video grasshopper_capsule --video grasshopper_tower --video grasshopper_casting --video grasshopper_trees --language en --audience spectator --profile final
 ```
 
-`--language en` oder `--language de` ist verpflichtend, `--audience speaker` oder `--audience spectator` ist für jedes Video und jede Playlist wählbar; ohne `--audience` werden beide gerendert. Der gemeinsame Renderer liefert begrenzte Arbeit, Fortschritt, Abbruch, Cache-Herkunft und die Sprecher-/Zuschauerdarstellung.
+Jeder Renderlauf braucht eine Sprache (`--language en` oder `--language de`) und ein Profil (`--profile preview` oder `--profile final` für Full HD). Wähle `--audience speaker` oder `--audience spectator`. Ohne `--audience` werden beide Fassungen gerendert. Mit `--output-root` wählst du den Ausgabeort. Der gemeinsame Renderer liefert begrenzte Arbeit, Fortschritt, Abbruch, Cache-Herkunft und die Sprecher-/Zuschauerdarstellung.
 
 Verträge und unabhängige Prüfungen ausführen:
 

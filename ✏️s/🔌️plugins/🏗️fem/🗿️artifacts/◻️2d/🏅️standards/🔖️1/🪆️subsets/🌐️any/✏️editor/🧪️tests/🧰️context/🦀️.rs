@@ -180,6 +180,13 @@ pub async fn dispatch_editor_action(app: &mut Fem2dApp, action_id: &str, args: D
     finish_dispatch(app, invoked).await
 }
 
+/// 🚦️ Publishes a staged shell action from the model window WITHOUT settling it, so a law can let the host pump (spawn, cancel and step jobs) while the action waits, the way the browser delivers an interaction while a solve is in flight.
+pub async fn dispatch_editor_action_unsettled(app: &mut Fem2dApp, action_id: &str, args: DslValue) -> InvocationResult {
+    let mut action = meta("local");
+    action.view_state = Some(view(model_window::WINDOW_KIND_ID).into());
+    dispatch_fixture_action(&mut app.0, action_id, Some(args), &action, &mut fixture_identity(), app.1.cx(), fixture_mounted_policy().maintenance).await.expect("admit the staged editor action")
+}
+
 /// 🧾️ Dispatches `command` from the model window like [`dispatch`] and drives its retained publication home,
 /// answering the applied history rows with document ops its publications upserted — how a law reads the one row a
 /// gesture leaves.
@@ -192,6 +199,16 @@ pub async fn dispatch_rows(app: &mut Fem2dApp, command: Fem2dCommand) -> Vec<sem
     let settled = settle_registered_typed_operation(&mut app.0, FEM2D_TEST_INSTANCE, fixture_mounted_policy(), &mut identity, app.1.cx()).await.expect("settle the typed operation");
     assert!(started.elapsed() < Duration::from_secs(30), "the typed operation settles within 30 seconds");
     settled.history_patches.into_iter().flat_map(|patch| patch.upserts).filter(|row| row.applied && !row.op_lines.is_empty()).collect()
+}
+
+/// 📮️ Hands the terminal step of one ended job to the app's reserved-commit queue, the way the host's `job-completed` event does for a framework-reserved job (selection, undo, redo, clipboard): without it the commit never runs and the permit that holds the operation's cancellation alias is never returned. A running step and a job the app never admitted answer `false`.
+pub fn deliver_job_completion(app: &mut Fem2dApp, job: u64, step: semio_plugin::reactor::jobs::JobStep) -> Result<bool, semio_framework::Fault> {
+    let output = match step {
+        semio_plugin::reactor::jobs::JobStep::Running(_) => return Ok(false),
+        semio_plugin::reactor::jobs::JobStep::Done(bytes) => Ok(bytes),
+        semio_plugin::reactor::jobs::JobStep::Failed(bytes) => Err(semio_framework::Fault::from(String::from_utf8_lossy(&bytes).into_owned())),
+    };
+    PluginApp::admit_reserved_spawned_job(&mut app.0, job, output)
 }
 
 /// ↩️ Runs a framework-reserved history verb (`undo`/`redo`) through a boxed settlement future.

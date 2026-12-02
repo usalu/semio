@@ -7,7 +7,7 @@ use crate::editor::pdf17::modes::edit::windows::main;
 use crate::standards::v1_7::subsets::base::schema::mutations::PdfMutation;
 use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfSnapshot, STDIO_PDF17_DOCUMENT_SCHEMA};
 use semio_plugin::{ArtifactEditor, Editor};
-use semio_framework_test_fixtures::{fixture_bytes, fixture_text};
+use semio_framework_test_fixtures::{fixture_bytes, fixture_text, repo_bytes};
 #[allow(unused_imports)]
 use crate::standards::v1_7::subsets::base::schema::PDF_ARTIFACT_SCHEMA_ID;
 #[allow(unused_imports)]
@@ -189,29 +189,28 @@ fn every_pdf_17_subset_editor_opens_and_saves_the_same_natural_file() {
     assert_subset!(Pdf17XEditor, "s.stdio.pdf@1.7/x");
 }
 #[test]
-fn text_layer_lists_a_real_document_in_reading_order_with_localized_labels() {
+fn text_layer_lists_the_current_page_of_a_real_document_with_localized_labels() {
     use semio_ui_locale::Locale;
     let snapshot = <Pdf17Editor as ArtifactEditor>::decode_natural_file(fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/🔀️move-page/⬅️before.pdf")).expect("natural PDF opens");
-    let english = crate::editor::page::text_layer_lines(&snapshot, Locale::En);
-    let german = crate::editor::page::text_layer_lines(&snapshot, Locale::De);
+    let texts = |lines: Vec<(String, String)>| lines.into_iter().map(|(_, line)| line).collect::<Vec<_>>();
+    let english = texts(crate::editor::page::text_layer_lines(&snapshot, Locale::En, 0));
+    let german = texts(crate::editor::page::text_layer_lines(&snapshot, Locale::De, 0));
     assert_eq!(english.len(), german.len());
-    let texts = |lines: &[(String, String)]| lines.iter().map(|(_, line)| line.clone()).collect::<Vec<_>>();
-    let english = texts(&english);
-    let german = texts(&german);
     assert!(english.iter().any(|line| line.starts_with("Language: ")) && german.iter().any(|line| line.starts_with("Sprache: ")));
     assert!(english.iter().any(|line| line.starts_with("Tagged PDF: ")) && german.iter().any(|line| line.starts_with("Getaggtes PDF: ")));
     let first = english.iter().position(|line| line == "Page 1 / 2").expect("page one heading");
-    let second = english.iter().position(|line| line == "Page 2 / 2").expect("page two heading");
-    assert_eq!(german.iter().position(|line| line == "Seite 2 / 2"), Some(second));
+    assert_eq!(german.iter().position(|line| line == "Seite 1 / 2"), Some(first));
+    assert!(!english.iter().any(|line| line == "Page 2 / 2"), "only the current page is listed");
     let page_one_text = snapshot.pages[0].text();
     let found = english.iter().position(|line| line.starts_with("Text: ") && page_one_text.contains(line.trim_start_matches("Text: "))).expect("page one text is listed");
-    assert!(first < found && found < second, "page one text sits between the page headings");
+    assert!(first < found);
+    let second = texts(crate::editor::page::text_layer_lines(&snapshot, Locale::En, 1));
+    assert!(second.iter().any(|line| line == "Page 2 / 2") && !second.iter().any(|line| line == "Page 1 / 2"));
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let panel = crate::editor::page::render_text_layer(&snapshot, "s.stdio.pdf@1.7/*#editor", Some("p1:paper"), Locale::De).unwrap();
+    let panel = crate::editor::page::render_text_layer(&snapshot, "s.stdio.pdf@1.7/*#editor", 1, Some("p1:paper"), Locale::De).unwrap();
     semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(panel), |panel| {
-        let page_two = &panel.children[second];
-        assert!(page_two.style.highlighted);
-        assert!(!panel.children[first].style.highlighted);
+        let heading = panel.children.iter().position(|child| child.style.highlighted).expect("the hovered page heading is highlighted");
+        let page_two = &panel.children[heading];
         let binding = &page_two.bindings[0];
         assert_eq!(binding.action.scope.as_str(), "s.stdio.pdf@1.7/*#editor");
         assert_eq!(binding.action.name.as_str(), semio_plugin::INTERACTION_SELECT_ACTION_ID);
@@ -221,6 +220,67 @@ fn text_layer_lists_a_real_document_in_reading_order_with_localized_labels() {
         assert_eq!(hover.action.name.as_str(), semio_plugin::INTERACTION_HOVER_ACTION_ID);
         let Some(semio_ui_contract::UiValue::Map(args)) = &hover.args else { panic!("accessible page hover") };
         assert!(args.iter().any(|(key, value)| key.as_str() == "targets" && matches!(value, semio_ui_contract::UiValue::Text(text) if text.as_str().contains("p1:paper"))));
+    });
+}
+
+/// 📖 The 65-page bachelor thesis stays within the window node budget on every page, in both locales, and still lists the document facts.
+#[test]
+fn text_layer_and_thumbnails_of_the_thesis_stay_within_the_window_budget_on_every_page() {
+    use semio_ui_locale::Locale;
+    let snapshot = <Pdf17Editor as ArtifactEditor>::decode_natural_file(repo_bytes!("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🖼️assets/🎓️bachelor-thesis/🎓️bachelor-thesis.pdf")).expect("thesis opens");
+    assert!(snapshot.pages.len() > 40);
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    for page in [0, snapshot.pages.len() / 2, snapshot.pages.len() - 1, snapshot.pages.len() + 7] {
+        for locale in [Locale::En, Locale::De] {
+            let rows = crate::editor::page::text_layer_lines(&snapshot, locale, page);
+            assert!(rows.len() < semio_ui_contract::TREE_WINDOW_BODY_NODE_BUDGET, "page {page}: {} rows", rows.len());
+            let layer = crate::editor::page::render_text_layer(&snapshot, "s.stdio.pdf@1.7/*#editor", page, None, locale).expect("the text layer admits a large document");
+            semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(layer), |layer| assert_eq!(layer.children.len(), rows.len()));
+            let requested = page.min(snapshot.pages.len() - 1);
+            let view = semio_plugin::ViewModel { tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: crate::editor::page::THUMBNAILS_BODY_KEY.into(), node_key: "pdf-thumbnails-pages".into(), open: Some(true), offset: requested as u32, rows: 1 }], ..semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native) };
+            let windows = semio_plugin::TreeWindows::for_body(&view, crate::editor::page::THUMBNAILS_BODY_KEY);
+            let strip = crate::editor::page::render_thumbnail_strip(&snapshot, &windows, "s.stdio.pdf@1.7/*#editor", crate::editor::page::OBJECT_DOMAIN, locale);
+            let strip = strip.unwrap_or_else(|error| panic!("page {page} {locale:?} thumbnail strip admits a large document: {error:?}"));
+            semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(strip), |strip| {
+                let section = strip.children.get(0).expect("page section");
+                let semio_ui_contract::Component::TreeSection(props) = &section.component else { panic!("page section") };
+                let window = props.window.as_ref().expect("full page axis");
+                assert_eq!((window.total as usize, window.offset as usize), (snapshot.pages.len(), requested));
+                assert_eq!(section.children.len(), 1);
+                assert_eq!(section.children.get(0).unwrap().key.as_str(), format!("pdf-thumbnail-{requested}"));
+            });
+        }
+    }
+}
+
+#[test]
+fn details_root_add_window_is_served_for_the_real_edited_pdf() {
+    use semio_s_artifact_stdio_contract::editing::{render_snapshot_details_provider_revisioned, DslSnapshotDetailsProvider, SNAPSHOT_DETAILS_BODY_KEY};
+    fn find<'a>(node: &'a semio_ui_contract::BuiltNode, key: &str) -> Option<&'a semio_ui_contract::BuiltNode> {
+        if node.key.as_str() == key { return Some(node); }
+        node.children.iter().find_map(|child| find(child, key))
+    }
+    let input = fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf");
+    let mut snapshot = <Pdf17Editor as ArtifactEditor>::decode_natural_file(input).expect("natural PDF opens");
+    snapshot.pages[0].crop_box = Some([10.0, 20.0, 510.0, 720.0]);
+    snapshot.pages.swap(0, 1);
+    snapshot.info.title = Some("Replaced deti-en".into());
+    let parent = "stdio-snapshot-details-fields";
+    let separator = semio_ui_contract::TREE_WINDOW_PATH_SEPARATOR;
+    let requests = [(parent.to_string(), 33), (format!("{parent}{separator}sd-06f1029987ef0604"), 1), (format!("{parent}{separator}sd-145f6a03be890102"), 2), (format!("{parent}{separator}stdio-snapshot-details-root-add-untyped"), 7), ("stdio-snapshot-details-source".into(), 1)];
+    let view = semio_plugin::ViewModel { tree_windows: requests.into_iter().map(|(node_key, rows)| semio_plugin::TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows }).collect(), tree_viewport_rows: Some(39), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let provider = DslSnapshotDetailsProvider::new_with_schema_hint(&snapshot, Some("s.stdio.pdf@1.7/*#editor"));
+    let windows = semio_plugin::TreeWindows::for_body(&view, SNAPSHOT_DETAILS_BODY_KEY);
+    let _ = semio_plugin::take_arena_unbuilt_rows();
+    let strip = render_snapshot_details_provider_revisioned(&provider, semio_ui_contract::UiPublicationRevision(1), semio_ui_locale::Locale::En, "s.stdio.pdf@1.7/*#editor", &windows).expect("PDF details");
+    let unbuilt = semio_plugin::take_arena_unbuilt_rows();
+    let remaining = (windows.nodes_remaining(), windows.items_remaining());
+    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(strip), |root| {
+        let add = find(root, "stdio-snapshot-details-root-add-untyped").expect("root Add section");
+        assert_eq!(add.children.len(), 7, "all seven requested variants must be published; arena-unbuilt={unbuilt}, remaining={remaining:?}");
+        assert!(find(add, "stdio-snapshot-details-root-add-0").is_some());
+        assert!(find(add, "stdio-snapshot-details-root-add-6").is_some());
     });
 }
 
@@ -596,15 +656,16 @@ async fn registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_ed
     let _arena = laws::FixtureUiArena::admit();
     let mut scope = laws::OriginalFixtureScope::admit();
     let ShardHost { runtime, app_id, .. } = pdf17_shard_host();
+    let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
     let instance = 4_031;
-    let lifetime = shard_open_instance(&runtime, &mut scope, instance, &app_id).await;
+    let lifetime = shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await;
     let mut meta = laws::meta("local");
     meta.instance_id = instance;
     let Effect::LoadDocument { pack, spr } = semio_s_artifact_stdio_contract::load_example_effect(&original, STDIO_PDF17_DOCUMENT_SCHEMA) else {
         panic!("the seed PDF can produce a document load");
     };
     let mut shell = ShellSide { instance, events: Default::default(), effects: Vec::new() };
-    shell.settle(&runtime, &mut scope).await;
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
     let cell = runtime.instances.borrow().get(instance).cloned().expect("the live PDF instance");
     {
         let mut host = cell.host_instance().expect("the PDF instance is not held by a turn");
@@ -612,7 +673,7 @@ async fn registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_ed
             &mut host.app, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, &mut identity, scope.cx()
         ).await).unwrap();
     }
-    shell.settle(&runtime, &mut scope).await;
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
     let loaded = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
     let document_id = shell_host(&runtime, instance, |app| app.document_identity().expect("mounted document identity"));
     let insert = DslValue::object([
@@ -645,14 +706,14 @@ async fn registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_ed
         args.clone()
     };
 
-    let superseded = picked(shell_action(&mut shell, &runtime, &mut scope, "insert-image", insert.clone(), &meta).await);
+    let superseded = picked(shell_action(&mut shell, &runtime, turn_state.as_ref(), &mut scope, "insert-image", insert.clone(), &meta).await);
     assert_eq!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()), loaded, "opening the picker leaves the document unchanged");
     let rectangle = DslValue::object([("page".into(), DslValue::float(2.0)), ("x".into(), DslValue::float(10.0)), ("y".into(), DslValue::float(10.0)), ("width".into(), DslValue::float(20.0)), ("height".into(), DslValue::float(20.0))]);
-    assert!(shell_action(&mut shell, &runtime, &mut scope, "insert-rectangle", rectangle, &meta).await.is_empty());
+    assert!(shell_action(&mut shell, &runtime, turn_state.as_ref(), &mut scope, "insert-rectangle", rectangle, &meta).await.is_empty());
     let moved = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
     assert_ne!(moved, loaded);
-    assert_eq!(shell.pick(&runtime, &mut scope, &superseded, 1, "sample.png", "image/png", &png).await, OriginalMediaWireResult::Stale, "a picker whose document changed is stale");
-    shell.settle(&runtime, &mut scope).await;
+    assert_eq!(shell.pick(&runtime, turn_state.as_ref(), &mut scope, &superseded, 1, "sample.png", "image/png", &png).await, OriginalMediaWireResult::Stale, "a picker whose document changed is stale");
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
     assert_eq!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()), moved, "a stale picker publishes nothing");
     {
         let mut host = cell.host_instance().expect("the PDF instance is not held by a turn");
@@ -660,11 +721,11 @@ async fn registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_ed
         assert_eq!(host.app.snapshot().unwrap(), loaded);
     }
 
-    let capsule = picked(shell_action(&mut shell, &runtime, &mut scope, "insert-image", insert, &meta).await);
+    let capsule = picked(shell_action(&mut shell, &runtime, turn_state.as_ref(), &mut scope, "insert-image", insert, &meta).await);
     let operation = |capsule: &DslValue| capsule.get("originalMedia").and_then(|request| request.get("loan")).and_then(|loan| loan.get("operationId")).and_then(DslValue::as_str).map(str::to_owned);
     assert_ne!(operation(&capsule), operation(&superseded), "every picker carries its own loan");
-    assert_eq!(shell.pick(&runtime, &mut scope, &capsule, 2, "sample.png", "image/png", &png).await, OriginalMediaWireResult::Accepted);
-    shell.settle(&runtime, &mut scope).await;
+    assert_eq!(shell.pick(&runtime, turn_state.as_ref(), &mut scope, &capsule, 2, "sample.png", "image/png", &png).await, OriginalMediaWireResult::Accepted);
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
     let published = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
     let image = published.image(image_id).unwrap_or_else(|| panic!("the picked image is published as {image_id}: {:?}", published.images));
     let mask = published.image(mask_id).unwrap_or_else(|| panic!("the picked alpha is published as {mask_id}: {:?}", published.images));
@@ -681,8 +742,8 @@ async fn registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_ed
         [PdfOp::Save, PdfOp::Transform { matrix: applied }, PdfOp::PaintXObject { name }, PdfOp::Restore]
             if applied == &matrix && name == image_id
     ), "one-based page 1 receives the paint: {:?}", published.pages[0].content);
-    assert_eq!(shell.pick(&runtime, &mut scope, &capsule, 3, "sample.png", "image/png", &png).await, OriginalMediaWireResult::Stale, "a delivered picker loan never applies twice");
-    shell.settle(&runtime, &mut scope).await;
+    assert_eq!(shell.pick(&runtime, turn_state.as_ref(), &mut scope, &capsule, 3, "sample.png", "image/png", &png).await, OriginalMediaWireResult::Stale, "a delivered picker loan never applies twice");
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
     assert_eq!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()), published);
 
     let saved = {
@@ -702,7 +763,7 @@ async fn registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_ed
     assert!(resources[0].1.iter().any(|name| name == image_id) && !resources[1].1.iter().any(|name| name == image_id), "only page one declares the image: {resources:?}");
     let operators = oracle::reference_page_operator_names(&saved).expect("lopdf reads the saved content");
     assert!(operators[0].ends_with(&["q".to_owned(), "cm".to_owned(), "Do".to_owned(), "Q".to_owned()]), "lopdf reads the paint on page one: {operators:?}");
-    shard_close_instance(&runtime, &mut scope, lifetime).await;
+    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
 }
 #[test]
 fn controlled_pdf_terminal_publication_requires_both_owned_headers() {
@@ -1052,4 +1113,36 @@ fn view_and_presence_tools_declare_the_transient_and_presence_lanes() {
         let contract = contracts.iter().find(|contract| contract.tool_id == tool).unwrap_or_else(|| panic!("{tool} has no publication contract"));
         assert!(contract.lanes.contains(&Transient) && contract.lanes.contains(&Presence), "{tool}: {:?}", contract.lanes);
     }
+}
+
+/// 🔭️ Every window-scoped view action (zoom, fit, go to page, search) publishes its transient view through the registered typed operation and settles; the document stays as it was (browser: the rendered page never changed and the lifecycle stalled).
+#[semio_framework_async_macros::async_test]
+async fn window_view_actions_settle_through_the_registered_typed_operation_and_leave_the_document() {
+    use semio_plugin::{artifact_app_laws as laws, EditorApp, PluginApp};
+    let meta = laws::meta("local");
+    let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
+    let mut scope = laws::OriginalFixtureScope::admit();
+    let mut app = semio_plugin::with_authoring_identity!(|identity| laws::new_registered_app::<EditorApp<Pdf17Editor>, _>(
+        async { semio_plugin::App { definition: create_pdf17_editor(), examples: Vec::new() } },
+        semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut identity
+    ).await);
+    let before = app.snapshot().expect("the blank PDF is ready").clone();
+    let text = |value: &str| semio_framework_value::DslValue::String(value.into());
+    let number = |value: f64| semio_framework_value::DslValue::float(value);
+    let views = [
+        ("zoom-in", None), ("zoom-out", None), ("fit-page", None), ("fit-width", None), ("actual-size", None),
+        ("go-to-page", Some(semio_framework_value::DslValue::object([("page".into(), number(1.0))]))),
+        ("set-query", Some(semio_framework_value::DslValue::object([("text".into(), text("a"))]))),
+        ("toggle-match-case", None), ("next-hit", None), ("previous-hit", None),
+    ];
+    for (action, args) in views {
+        semio_plugin::with_authoring_identity!(|identity| laws::dispatch_fixture_action(
+            &mut app, action, args, &meta, &mut identity, scope.cx(), policy.close
+        ).await).unwrap_or_else(|fault| panic!("{action} dispatch refused: {fault:?}"));
+        semio_plugin::with_authoring_identity!(|identity| laws::settle_registered_typed_operation(
+            &mut app, meta.instance_id, policy, &mut identity, scope.cx()
+        ).await).unwrap_or_else(|fault| panic!("{action} settlement refused: {fault:?}"));
+        assert_eq!(app.snapshot().expect("the PDF stays open"), before, "{action}: a view action never edits the document");
+    }
+    laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("blank editor closes");
 }

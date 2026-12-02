@@ -14,17 +14,16 @@ export const TICKET_OUTPUT_GUARD_TEXTS_V1=bindCatalogV1("ticket-output-guard",sc
 export type TicketOutputActorV1=(typeof TICKET_OUTPUT_GUARD_POLICY_V1.owners)[number]["actor"];
 export type TicketOutputReasonV1=(typeof schema.definitions.Reasons.enum)[number];
 export type TicketOutputStatusV1="open"|"closed"|"unknown";
-export type TicketOutputGuardInputV1=Readonly<{actor:string;status:TicketOutputStatusV1;pressure:boolean;tracked:readonly string[]|null;writers:readonly number[]|null}>;
+export type TicketOutputGuardInputV1=Readonly<{actor:string;status:TicketOutputStatusV1;tracked:readonly string[]|null;writers:readonly number[]|null}>;
 export type TicketOutputVerdictV1=Readonly<{allow:boolean;reason:TicketOutputReasonV1}>;
 export type TicketOutputLanguageV1="en"|"de"|"both";
 
-/** ⚖️ The whole ownership decision, pure: a ticket nobody can read is nobody's to clear; an actor outside the table, or one that may not clear a ticket in that state, is refused; the open ticket of an actor that needs pressure waits for it; files that version control tracks (or that it could not list) stop every actor that removes the whole folder; a live registered writer, or writers that could not be read, stop everyone. Age, size and open processes are the business of the local output policy, which runs after this table.
+/** ⚖️ The whole ownership decision, pure: a ticket nobody can read is nobody's to clear; an actor outside the table, or one that may not clear a ticket in that state, is refused; the open ticket is cleared by its owner only; files that version control tracks (or that it could not list) stop every actor that removes the whole folder; a live registered writer, or writers that could not be read, stop everyone. Age, size and open processes are the business of the local output policy, which runs after this table.
  * @see ./🧪️tests/🟦️.ts */
 export function decideTicketOutputOwnershipV1(input:TicketOutputGuardInputV1,policy:typeof TICKET_OUTPUT_GUARD_POLICY_V1=TICKET_OUTPUT_GUARD_POLICY_V1):TicketOutputVerdictV1{
  if(input.status==="unknown")return{allow:false,reason:"unknown-ticket"};
  const row=policy.owners.find(owner=>owner.actor===input.actor);
  if(row===undefined||row[input.status]==="refuse")return{allow:false,reason:"not-owner"};
- if(row[input.status]==="pressure"&&!input.pressure)return{allow:false,reason:"needs-pressure"};
  if(input.tracked===null)return{allow:false,reason:"tracked-unknown"};
  if(input.tracked.length>0&&row.wholeFolder)return{allow:false,reason:"tracked"};
  if(input.writers===null)return{allow:false,reason:"writers-unknown"};
@@ -35,7 +34,7 @@ export function decideTicketOutputOwnershipV1(input:TicketOutputGuardInputV1,pol
 export function ticketOutputVerdictTextV1(actor:string,path:string,status:TicketOutputStatusV1,verdict:TicketOutputVerdictV1,facts:Readonly<{tracked?:readonly string[]|null;writers?:readonly number[]|null}>={},language:TicketOutputLanguageV1="both"):string{
  const tracked=facts.tracked??[],first=tracked.slice(0,TICKET_OUTPUT_GUARD_POLICY_V1.listedTrackedFiles).join(", ");
  const say=(key:string,values:Record<string,string|number>)=>language==="both"?handleTextV1(TICKET_OUTPUT_GUARD_TEXTS_V1,key,"en",values)+" / "+handleTextV1(TICKET_OUTPUT_GUARD_TEXTS_V1,key,"de",values):handleTextV1(TICKET_OUTPUT_GUARD_TEXTS_V1,key,language,values);
- const values:Record<string,Record<string,string|number>>={"not-owner":{actor,status},"needs-pressure":{actor},tracked:{count:tracked.length,first},"writers-live":{pids:(facts.writers??[]).join(", ")}};
+ const values:Record<string,Record<string,string|number>>={"not-owner":{actor,status},tracked:{count:tracked.length,first},"writers-live":{pids:(facts.writers??[]).join(", ")}};
  const reason=say("reason."+verdict.reason,values[verdict.reason]??{});
  return say(verdict.allow?"verdict.allow":"verdict.refuse",{actor,path,reason});
 }
@@ -90,9 +89,9 @@ export function liveTicketWritersV1(root:string,ticketFolder:string,world:Readon
 }
 
 /** 🛡️ Judges one removal of a ticket's generated output end to end: reads the tracked files and the live writers through the ports (only when the table has not refused already, so a refused folder costs no git call), then decides. Returns the verdict with the facts it used. */
-export async function guardTicketOutputV1(input:Readonly<{root:string;ticketFolder:string;folder:string;actor:string;status:TicketOutputStatusV1;pressure:boolean;signal?:AbortSignal;tracked?:TrackedPortV1;writers?:(root:string,ticketFolder:string)=>readonly number[]|null}>):Promise<Readonly<{verdict:TicketOutputVerdictV1;tracked:readonly string[]|null;writers:readonly number[]|null}>>{
- const early=decideTicketOutputOwnershipV1({actor:input.actor,status:input.status,pressure:input.pressure,tracked:[],writers:[]});
+export async function guardTicketOutputV1(input:Readonly<{root:string;ticketFolder:string;folder:string;actor:string;status:TicketOutputStatusV1;signal?:AbortSignal;tracked?:TrackedPortV1;writers?:(root:string,ticketFolder:string)=>readonly number[]|null}>):Promise<Readonly<{verdict:TicketOutputVerdictV1;tracked:readonly string[]|null;writers:readonly number[]|null}>>{
+ const early=decideTicketOutputOwnershipV1({actor:input.actor,status:input.status,tracked:[],writers:[]});
  if(!early.allow)return Object.freeze({verdict:early,tracked:[],writers:[]});
  const tracked=await(input.tracked??gitTrackedBelowV1)(input.root,input.folder,input.signal),writers=(input.writers??liveTicketWritersV1)(input.root,input.ticketFolder);
- return Object.freeze({verdict:decideTicketOutputOwnershipV1({actor:input.actor,status:input.status,pressure:input.pressure,tracked,writers}),tracked,writers});
+ return Object.freeze({verdict:decideTicketOutputOwnershipV1({actor:input.actor,status:input.status,tracked,writers}),tracked,writers});
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "refusals": [
+    {"stage": "tools", "lines": ["[tools:setup-refusal] {\"id\":\"rustup\",\"phase\":\"verify\",\"status\":\"differs\",\"pin\":\"1.29.0\",\"found\":\"1.29.2\",\"location\":\"/home/deck/.cargo/bin/rustup\",\"primary\":null}"], "ids": ["rustup"]},
+    {"stage": "tools", "lines": ["[tools:setup-refusal] {\"id\":\"node\",\"phase\":\"verify\",\"status\":\"missing\",\"pin\":\"24\",\"found\":null,\"location\":null,\"primary\":null}", "[tools:setup-refusal] {\"id\":\"node\",\"phase\":\"verify\",\"status\":\"missing\",\"pin\":\"24\",\"found\":null,\"location\":null,\"primary\":null}", "[tools:setup-refusal] {\"id\":\"uv\",\"phase\":\"verify\",\"status\":\"differs\",\"pin\":\"8.8.8\",\"found\":\"8.8.7\",\"location\":\"/usr/bin/uv\",\"primary\":null}"], "ids": ["node", "uv"]},
+    {"stage": "tools", "lines": ["[tools:setup-refusal] {\"id\":\"node\",\"phase\":\"verify\",\"status\":\"failed\",\"pin\":\"-\",\"found\":null,\"location\":null,\"primary\":\"pin unresolved\"}"], "ids": []},
+    {"stage": "tools", "lines": ["[tools:setup-refusal] not json", "repository:command failed with exit code 1"], "ids": []},
+    {"stage": "workspace", "lines": ["[tools:setup-refusal] {\"id\":\"rustup\",\"phase\":\"verify\",\"status\":\"differs\",\"pin\":\"1.29.0\",\"found\":\"1.29.2\",\"location\":null,\"primary\":null}"], "ids": []},
+    {"stage": "native", "lines": ["[tools:setup-refusal] {\"id\":\"rustup\",\"phase\":\"verify\",\"status\":\"differs\",\"pin\":\"1.29.0\",\"found\":\"1.29.2\",\"location\":null,\"primary\":null}"], "ids": []}
+  ]
+}

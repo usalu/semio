@@ -42,6 +42,9 @@ semio-s-artifact-stdio-semio-model-schema = { path = "../../../🧬️schema/�
 semio-s-artifact-stdio-semio-model-snapshot = { path = "../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-os-store-document = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📦️packages/🦀️rust" }
+semio-os-store-initialization-runtime = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏃️runtime/📦️packages/🦀️rust" }
+
 semio-framework-async-macros = { workspace = true }
 semio-framework-dsl = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

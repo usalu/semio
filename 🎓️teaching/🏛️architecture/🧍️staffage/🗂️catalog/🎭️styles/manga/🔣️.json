@@ -8,7 +8,10 @@
     "rendition": "file",
     "envelope": {"tolerance": 0.05},
     "pens": {
-      "50": {"body": 0.2, "detail": 0.09, "texture": 0.04, "glazing": 0.09, "ground": 0.2}
+      "50": {"body": 0.2, "detail": 0.09, "texture": 0.04, "glazing": 0.09, "ground": 0.2},
+      "100": {"body": 0.18, "detail": 0.08, "texture": 0.04, "glazing": 0.08, "ground": 0.18},
+      "200": {"body": 0.15, "detail": 0.07, "texture": 0.04, "glazing": 0.07, "ground": 0.15},
+      "500": {"body": 0.12, "detail": 0.06, "texture": 0.04, "glazing": 0.06, "ground": 0.12}
     },
     "hatches": [
       {
@@ -67,6 +70,6 @@
       },
       "light": {"azimuthDeg": 135}
     },
-    "look": {"shading": "unlit", "roughness": 1, "metallic": 0, "outline": {"widthMm": 0.25}}
+    "look": {"shading": "unlit", "roughness": 1, "metallic": 0, "outline": {"widthMm": 0.25, "scales": {"100": 0.18, "200": 0.12, "500": 0.08}}}
   }
 }

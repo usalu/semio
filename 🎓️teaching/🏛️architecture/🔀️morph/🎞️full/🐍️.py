@@ -416,20 +416,20 @@ def _staggered(animations, run_time, lag, limit):
     return Swarm(*animations, lag_ratio=lag / run_time if run_time else 0.0)
 
 
-def _absorbed(part, sink, point, *, path_arc, run_time, tail=0.0):
+def _absorbed(part, sink, point, *, path_arc, run_time, tail=0.0, mode="parts"):
     """🧲 A source part collapses into a point and disappears."""
-    if len(_members(part)) > 1:
+    if mode == "parts" and len(_members(part)) > 1:
         return PartMorph(part, None, [], shrinks=[(p, point) for p in _parts(part)], path_arc=path_arc, run_time=run_time)
     return Morph(part, sink.copy(), consume=True, path_arc=path_arc, run_time=run_time, tail=tail)
 
 
-def _vanish(part, point, *, path_arc, run_time):
+def _vanish(part, point, *, path_arc, run_time, mode="parts"):
     """🫥 A leftover source part shrinks into a point while fading."""
     sink = silhouette(part).scale(0.15).move_to(point)
     for m in _members(sink):
         m.set_fill(opacity=0)
         m.set_stroke(opacity=0)
-    return _absorbed(part, sink, point, path_arc=path_arc, run_time=run_time)
+    return _absorbed(part, sink, point, path_arc=path_arc, run_time=run_time, mode=mode)
 
 
 def scatter(srcs, dsts, *, lag=0.04, ghost=0.0, path_arc=0.6, run_time=1.2, limit=4.0, pairs_fn=None, dip=0.0):
@@ -440,12 +440,12 @@ def scatter(srcs, dsts, *, lag=0.04, ghost=0.0, path_arc=0.6, run_time=1.2, limi
     return _counted(_staggered([_lazy(lambda s=s, d=d: _build(s, d, pairs=pairs_fn(s, d) if pairs_fn else None, ghost=ghost, path_arc=path_arc, run_time=run_time, dip=dip), run_time) for s, d in zip(srcs, dsts)], run_time, lag, limit))
 
 
-def _gathered(srcs, dst, *, path_arc, run_time, shadow):
+def _gathered(srcs, dst, *, path_arc, run_time, shadow, mode="parts"):
     """🧲 Animations of a gather: every source collapses into the target's place while the target (or its shadow) appears."""
     sink = silhouette(dst)
     sink.set_fill(opacity=sink.get_fill_opacity() * 0.5).set_stroke(opacity=sink.get_stroke_opacity() * 0.5)
     point = _middle(dst) if _members(dst) else dst.get_center()
-    absorbed = [_lazy(lambda s=s: _absorbed(s, sink, point, path_arc=path_arc, run_time=run_time, tail=0.15 if shadow else 0.0), run_time) for s in srcs]
+    absorbed = [_lazy(lambda s=s: _absorbed(s, sink, point, path_arc=path_arc, run_time=run_time, tail=0.15 if shadow else 0.0, mode=mode), run_time) for s in srcs]
     arriving = _engine.FadeIn(dst.copy(), scale=0.85, remover=True, run_time=run_time) if shadow else _engine.FadeIn(dst, scale=0.85, run_time=run_time)
     return [*absorbed, arriving]
 
@@ -727,9 +727,9 @@ def _b_parts(source, target, couples, c):
 def _b_scatter(source, target, couples, c):
     """🎆 `scatter` and `unfold`: every couple flies on its own; leftovers vanish into or grow out of their nearest partner."""
     srcs, dsts = [s for s, _, _ in couples], [d for _, d, _ in couples]
-    animations = [_lazy(lambda s=s, d=d, p=p: _build(s, d, pairs=p or None, ghost=c.ghost, path_arc=c.arc, run_time=c.duration, dip=c.dip, rate_func=c.ease), c.duration) for s, d, p in couples]
+    animations = [_lazy(lambda s=s, d=d, p=p: _build(s, d, pairs=p or None, ghost=c.ghost, path_arc=c.arc, run_time=c.duration, dip=c.dip, mode=c.part_mode, rate_func=c.ease), c.duration) for s, d, p in couples]
     if not any(s is source.mobject for s in srcs):
-        animations += [_lazy(lambda p=p: _vanish(p, _nearest(_middle(p), dsts, target.anchors["center"]), path_arc=c.arc, run_time=c.duration), c.duration) for p in _rest(source.parts, srcs)]
+        animations += [_lazy(lambda p=p: _vanish(p, _nearest(_middle(p), dsts, target.anchors["center"]), path_arc=c.arc, run_time=c.duration, mode=c.part_mode), c.duration) for p in _rest(source.parts, srcs)]
     if not any(d is target.mobject for d in dsts):
         animations += [_engine.FadeIn(p.copy(), target_position=_nearest(_middle(p), srcs, source.anchors["center"]), scale=0.15, remover=True, run_time=c.duration) for p in _rest(target.parts, dsts)]
     return _grouped(animations, c), False
@@ -739,14 +739,14 @@ def _b_gather(source, target, couples, c):
     """🧲 `gather`: every source part collapses into the target while it fades in."""
     srcs = _unique([s for s, _, _ in couples if s is not source.mobject])
     srcs = [*srcs, *_rest(source.parts, srcs)] or [source.mobject]
-    return _grouped(_gathered(srcs, target.mobject, path_arc=c.arc, run_time=c.duration, shadow=True), c), False
+    return _grouped(_gathered(srcs, target.mobject, path_arc=c.arc, run_time=c.duration, shadow=True, mode=c.part_mode), c), False
 
 
 def _b_split(source, target, couples, c):
     """🌱 `split`: the source sprouts the targets; it stays visible for branches 2..n (and for all with the transition flag `copy`)."""
     dsts = _unique([d for _, d, _ in couples if d is not target.mobject])
     dsts = [*dsts, *_rest(target.parts, dsts)] or [target.mobject]
-    return _grouped([_lazy(lambda i=i, d=d: _build(source.mobject, d, keep_source=c.copy or i > 0, ghost=c.ghost if i == 0 else 0.0, path_arc=c.arc, run_time=c.duration, rate_func=c.ease), c.duration) for i, d in enumerate(dsts)], c), c.copy
+    return _grouped([_lazy(lambda i=i, d=d: _build(source.mobject, d, keep_source=c.copy or i > 0, ghost=c.ghost if i == 0 else 0.0, path_arc=c.arc, run_time=c.duration, mode=c.part_mode, rate_func=c.ease), c.duration) for i, d in enumerate(dsts)], c), c.copy
 
 
 def _b_retext(source, target, couples, c):
@@ -791,6 +791,7 @@ class _Settings:
         self.recipe, self.duration, self.copy = transition.recipe, float(transition.timing.duration), bool(getattr(transition, "copy", False))
         self.ease, self.lag, self.limit = (lambda p, name=transition.timing.easing: _timeline.ease(name, p)), float(transition.timing.lag), transition.timing.limit
         self.ghost, self.arc, self.dip = float(transition.final.ghost), float(transition.final.path_arc), float(transition.final.dip)
+        self.part_mode = transition.final.part_mode
 
 
 def _vanish_whole(source, c):

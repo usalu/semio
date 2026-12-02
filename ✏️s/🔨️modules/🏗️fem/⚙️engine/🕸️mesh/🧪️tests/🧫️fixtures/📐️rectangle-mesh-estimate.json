@@ -1,0 +1,69 @@
+{
+ "law": "A rectangle meshed at maxEdge is the (c+1)x(r+1) lattice, c=ceil(width/(maxEdge/sqrt2)), r likewise; its Delaunay triangulation has 2*c*r triangles.",
+ "cases": [
+  {
+   "width": 3,
+   "height": 3,
+   "maxEdge": 0.25,
+   "points": 324,
+   "triangles": 578,
+   "reference": "scipy-delaunay"
+  },
+  {
+   "width": 3,
+   "height": 3,
+   "maxEdge": 1.0,
+   "points": 36,
+   "triangles": 50,
+   "reference": "scipy-delaunay"
+  },
+  {
+   "width": 4,
+   "height": 2,
+   "maxEdge": 0.5,
+   "points": 91,
+   "triangles": 144,
+   "reference": "scipy-delaunay"
+  },
+  {
+   "width": 1,
+   "height": 1,
+   "maxEdge": 0.25,
+   "points": 49,
+   "triangles": 72,
+   "reference": "scipy-delaunay"
+  },
+  {
+   "width": 2,
+   "height": 5,
+   "maxEdge": 1.5,
+   "points": 18,
+   "triangles": 20,
+   "reference": "scipy-delaunay"
+  },
+  {
+   "width": 10,
+   "height": 0.5,
+   "maxEdge": 2.0,
+   "points": 18,
+   "triangles": 16,
+   "reference": "scipy-delaunay"
+  },
+  {
+   "width": 3,
+   "height": 3,
+   "maxEdge": 10.0,
+   "points": 4,
+   "triangles": 2,
+   "reference": "scipy-delaunay"
+  },
+  {
+   "width": 0.6,
+   "height": 0.6,
+   "maxEdge": 0.1,
+   "points": 100,
+   "triangles": 162,
+   "reference": "scipy-delaunay"
+  }
+ ]
+}

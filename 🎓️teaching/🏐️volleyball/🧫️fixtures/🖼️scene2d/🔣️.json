@@ -1,0 +1,995 @@
+{
+ "cases": [
+  {
+   "id": "indoor-serve-receive",
+   "snapshot": {
+    "timeS": 0.4,
+    "discipline": "indoor",
+    "selectedId": "h6",
+    "players": [
+     {
+      "id": "h1",
+      "team": "home",
+      "role": "s",
+      "number": 1,
+      "nameKey": "player.h1",
+      "position": {
+       "x": -6,
+       "y": 0,
+       "z": 3
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.4,
+      "highlight": "none"
+     },
+     {
+      "id": "h2",
+      "team": "home",
+      "role": "opp",
+      "number": 2,
+      "nameKey": "player.h2",
+      "position": {
+       "x": -1.6,
+       "y": 0,
+       "z": 3
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.6000000000000001,
+      "highlight": "none"
+     },
+     {
+      "id": "h3",
+      "team": "home",
+      "role": "oh1",
+      "number": 3,
+      "nameKey": "player.h3",
+      "position": {
+       "x": -1.6,
+       "y": 0,
+       "z": 0
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.8,
+      "highlight": "none"
+     },
+     {
+      "id": "h4",
+      "team": "home",
+      "role": "oh2",
+      "number": 4,
+      "nameKey": "player.h4",
+      "position": {
+       "x": -1.6,
+       "y": 0,
+       "z": -3
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 1,
+      "highlight": "none"
+     },
+     {
+      "id": "h5",
+      "team": "home",
+      "role": "mb1",
+      "number": 5,
+      "nameKey": "player.h5",
+      "position": {
+       "x": -6,
+       "y": 0,
+       "z": -3
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.2000000000000002,
+      "highlight": "none"
+     },
+     {
+      "id": "h6",
+      "team": "home",
+      "role": "mb2",
+      "number": 6,
+      "nameKey": "player.h6",
+      "position": {
+       "x": -6,
+       "y": 0,
+       "z": 0
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.4,
+      "highlight": "selected"
+     },
+     {
+      "id": "a1",
+      "team": "away",
+      "role": "s",
+      "number": 1,
+      "nameKey": "player.a1",
+      "position": {
+       "x": 6,
+       "y": 0,
+       "z": -3
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.4,
+      "highlight": "none"
+     },
+     {
+      "id": "a2",
+      "team": "away",
+      "role": "opp",
+      "number": 2,
+      "nameKey": "player.a2",
+      "position": {
+       "x": 1.6,
+       "y": 0,
+       "z": -3
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.6000000000000001,
+      "highlight": "none"
+     },
+     {
+      "id": "a3",
+      "team": "away",
+      "role": "oh1",
+      "number": 3,
+      "nameKey": "player.a3",
+      "position": {
+       "x": 1.6,
+       "y": 0,
+       "z": 0
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.8,
+      "highlight": "none"
+     },
+     {
+      "id": "a4",
+      "team": "away",
+      "role": "oh2",
+      "number": 4,
+      "nameKey": "player.a4",
+      "position": {
+       "x": 1.6,
+       "y": 0,
+       "z": 3
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 1,
+      "highlight": "none"
+     },
+     {
+      "id": "a5",
+      "team": "away",
+      "role": "mb1",
+      "number": 5,
+      "nameKey": "player.a5",
+      "position": {
+       "x": 6,
+       "y": 0,
+       "z": 3
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.2000000000000002,
+      "highlight": "none"
+     },
+     {
+      "id": "a6",
+      "team": "away",
+      "role": "mb2",
+      "number": 6,
+      "nameKey": "player.a6",
+      "position": {
+       "x": 6,
+       "y": 0,
+       "z": 0
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.4,
+      "highlight": "none"
+     }
+    ],
+    "ball": {
+     "position": {
+      "x": -3.3499999999999996,
+      "y": 3.8000000000000003,
+      "z": 1.5000000000000002
+     },
+     "angularVelocity": {
+      "x": 0,
+      "y": 0,
+      "z": 40
+     },
+     "visible": true,
+     "trail": [
+      {
+       "x": -4.040185546875,
+       "y": 3.6478515624999996,
+       "z": 1.72578125
+      },
+      {
+       "x": -4.740234374999999,
+       "y": 3.4703125000000004,
+       "z": 1.9499999999999995
+      },
+      {
+       "x": -5.447509765625,
+       "y": 3.2732421875,
+       "z": 2.16796875
+      },
+      {
+       "x": -6.159375,
+       "y": 3.0625000000000004,
+       "z": 2.375
+      },
+      {
+       "x": -6.873193359375,
+       "y": 2.8439453125000003,
+       "z": 2.56640625
+      },
+      {
+       "x": -7.586328125,
+       "y": 2.6234374999999996,
+       "z": 2.7375
+      }
+     ]
+    },
+    "markers": [
+     {
+      "id": "target",
+      "kind": "target",
+      "position": {
+       "x": -6,
+       "y": 0,
+       "z": 0
+      },
+      "playerId": "h6",
+      "labelKey": "marker.target",
+      "fromS": 0,
+      "toS": 2
+     }
+    ],
+    "arrows": [
+     {
+      "id": "path-h6",
+      "kind": "movement",
+      "playerId": "h6",
+      "points": [
+       {
+        "x": -6,
+        "y": 0,
+        "z": 0
+       },
+       {
+        "x": -5,
+        "y": 0,
+        "z": 0.5
+       },
+       {
+        "x": -4,
+        "y": 0,
+        "z": 1
+       }
+      ],
+      "labelKey": "arrow.path",
+      "fromS": 0,
+      "toS": 3
+     },
+     {
+      "id": "preview",
+      "kind": "ball",
+      "points": [
+       {
+        "x": -9,
+        "y": 2.2,
+        "z": 3
+       },
+       {
+        "x": -3,
+        "y": 4,
+        "z": 1.5
+       },
+       {
+        "x": 1.5,
+        "y": 3.4,
+        "z": 0.2
+       }
+      ],
+      "labelKey": "arrow.ball"
+     }
+    ],
+    "guides": [
+     {
+      "id": "row-front",
+      "kind": "overlap-row",
+      "from": {
+       "x": -1.6,
+       "y": 0,
+       "z": -4.5
+      },
+      "to": {
+       "x": -1.6,
+       "y": 0,
+       "z": 4.5
+      },
+      "status": "ok",
+      "playerIds": [
+       "h2",
+       "h3",
+       "h4"
+      ],
+      "labelKey": "guide.front"
+     },
+     {
+      "id": "col-left",
+      "kind": "overlap-column",
+      "from": {
+       "x": -9,
+       "y": 0,
+       "z": -3
+      },
+      "to": {
+       "x": 0,
+       "y": 0,
+       "z": -3
+      },
+      "status": "fault",
+      "labelKey": "guide.left"
+     }
+    ]
+   },
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"vb-board\" viewBox=\"-6.7 -11.2 13.4 22.4\" role=\"img\" aria-labelledby=\"vb-title vb-desc\" lang=\"en\" preserveAspectRatio=\"xMidYMid meet\"><title id=\"vb-title\">Rotation 1, serve receive</title><desc id=\"vb-desc\">Twelve players on an indoor court, our side at the bottom.</desc><defs><style>.vb-t{font-family:system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--vb-halo,#fff);stroke-width:.12;stroke-linejoin:round}</style></defs><rect x=\"-7.5\" y=\"-12\" width=\"15\" height=\"24\" style=\"fill:var(--vb-free,#c9d7e3)\"/><rect x=\"-4.5\" y=\"-9\" width=\"9\" height=\"18\" style=\"fill:var(--vb-floor,#e0a15e)\" stroke=\"var(--vb-line,#fff)\" stroke-width=\".05\"/><line class=\"vb-attack\" x1=\"-4.5\" y1=\"-3\" x2=\"4.5\" y2=\"-3\" style=\"stroke:var(--vb-line,#fff)\" stroke-width=\".05\"/><line class=\"vb-attack\" x1=\"-4.5\" y1=\"3\" x2=\"4.5\" y2=\"3\" style=\"stroke:var(--vb-line,#fff)\" stroke-width=\".05\"/><text class=\"vb-t vb-zone\" x=\"3\" y=\"6\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 1\">1</text><text class=\"vb-t vb-zone\" x=\"3\" y=\"1.5\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 2\">2</text><text class=\"vb-t vb-zone\" x=\"0\" y=\"1.5\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 3\">3</text><text class=\"vb-t vb-zone\" x=\"-3\" y=\"1.5\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 4\">4</text><text class=\"vb-t vb-zone\" x=\"-3\" y=\"6\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 5\">5</text><text class=\"vb-t vb-zone\" x=\"0\" y=\"6\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 6\">6</text><g id=\"vb-net\" role=\"img\" aria-label=\"Net\"><title>Net</title><line x1=\"-5\" y1=\"0\" x2=\"5\" y2=\"0\" style=\"stroke:var(--vb-net,#222)\" stroke-width=\".1\"/><circle cx=\"-5\" cy=\"0\" r=\".12\" style=\"fill:var(--vb-net,#222)\"/><circle cx=\"5\" cy=\"0\" r=\".12\" style=\"fill:var(--vb-net,#222)\"/></g><g class=\"vb-guides\"><g id=\"vb-guide-row-front\" class=\"vb-guide vb-overlap-row vb-ok\" role=\"img\" aria-label=\"guide.front\"><title>guide.front</title><line x1=\"-4.5\" y1=\"1.6\" x2=\"4.5\" y2=\"1.6\" style=\"stroke:var(--vb-ok,#15803d)\" stroke-width=\".08\" stroke-dasharray=\".12 .12\"/></g><g id=\"vb-guide-col-left\" class=\"vb-guide vb-overlap-column vb-fault\" role=\"img\" aria-label=\"guide.left\"><title>guide.left</title><line x1=\"-3\" y1=\"9\" x2=\"-3\" y2=\"0\" style=\"stroke:var(--vb-fault,#b91c1c)\" stroke-width=\".08\" stroke-dasharray=\".3 .15\"/></g></g><g class=\"vb-arrows\"><g id=\"vb-arrow-path-h6\" class=\"vb-arrow vb-movement\" role=\"img\" aria-label=\"arrow.path\"><title>arrow.path</title><polyline points=\"0,6 0.5,5 1,4\" fill=\"none\" style=\"stroke:var(--vb-move,#047857)\" stroke-width=\"0.14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polygon points=\"1,4 1,4.559 0.553,4.335\" style=\"fill:var(--vb-move,#047857)\"/></g><g id=\"vb-arrow-preview\" class=\"vb-arrow vb-ball\" role=\"img\" aria-label=\"arrow.ball\"><title>arrow.ball</title><polyline points=\"3,9 1.5,3 0.2,-1.5\" fill=\"none\" style=\"stroke:var(--vb-ball-path,#7c3aed)\" stroke-width=\"0.09\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\".35 .22\"/><polygon points=\"0.2,-1.5 0.465,-1.212 0.129,-1.115\" style=\"fill:var(--vb-ball-path,#7c3aed)\"/></g></g><g class=\"vb-markers\"><g id=\"vb-marker-target\" class=\"vb-marker vb-target\" role=\"img\" aria-label=\"marker.target\" transform=\"translate(0 6)\"><title>marker.target</title><circle r=\".5\" fill=\"none\" style=\"stroke:var(--vb-select,#f5b301)\" stroke-width=\".12\"/><circle r=\".16\" style=\"fill:var(--vb-select,#f5b301)\"/><path d=\"M-.75 0H-.35M.35 0H.75M0 -.75V-.35M0 .35V.75\" style=\"stroke:var(--vb-select,#f5b301)\" stroke-width=\".1\"/></g></g><polyline class=\"vb-trail\" points=\"1.5,3.35 1.726,4.04 1.95,4.74 2.168,5.448 2.375,6.159 2.566,6.873 2.738,7.586\" fill=\"none\" style=\"stroke:var(--vb-ball-path,#7c3aed)\" stroke-opacity=\".55\" stroke-width=\".12\" stroke-linecap=\"round\" aria-hidden=\"true\"/><g class=\"vb-players\"><g id=\"vb-player-h1\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our S, number 1\" transform=\"translate(3 6)\"><title>Our S, number 1</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">S</text></g><g id=\"vb-player-h2\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our OPP, number 2\" transform=\"translate(3 1.6)\"><title>Our OPP, number 2</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">OPP</text></g><g id=\"vb-player-h3\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our OH1, number 3\" transform=\"translate(0 1.6)\"><title>Our OH1, number 3</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">OH1</text></g><g id=\"vb-player-h4\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our OH2, number 4\" transform=\"translate(-3 1.6)\"><title>Our OH2, number 4</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">OH2</text></g><g id=\"vb-player-h5\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our MB1, number 5\" transform=\"translate(-3 6)\"><title>Our MB1, number 5</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">MB1</text></g><g id=\"vb-player-h6\" class=\"vb-player vb-home vb-selected\" role=\"img\" aria-label=\"Our MB2, number 6, selected\" transform=\"translate(0 6)\"><title>Our MB2, number 6, selected</title><circle r=\"0.76\" fill=\"none\" style=\"stroke:var(--vb-select,#f5b301)\" stroke-width=\".16\"/><circle r=\"0.6\" fill=\"none\" style=\"stroke:var(--vb-ink,#111)\" stroke-width=\".05\"/><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">MB2</text></g><g id=\"vb-player-a1\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their S, number 1\" transform=\"translate(-3 -6)\"><title>Their S, number 1</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">S</text></g><g id=\"vb-player-a2\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their OPP, number 2\" transform=\"translate(-3 -1.6)\"><title>Their OPP, number 2</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">OPP</text></g><g id=\"vb-player-a3\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their OH1, number 3\" transform=\"translate(0 -1.6)\"><title>Their OH1, number 3</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">OH1</text></g><g id=\"vb-player-a4\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their OH2, number 4\" transform=\"translate(3 -1.6)\"><title>Their OH2, number 4</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">OH2</text></g><g id=\"vb-player-a5\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their MB1, number 5\" transform=\"translate(3 -6)\"><title>Their MB1, number 5</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">MB1</text></g><g id=\"vb-player-a6\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their MB2, number 6\" transform=\"translate(0 -6)\"><title>Their MB2, number 6</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">MB2</text></g></g><g id=\"vb-ball\" class=\"vb-ball\" role=\"img\" aria-label=\"Ball, 3.8 metres high\" transform=\"translate(1.5 3.35)\"><title>Ball, 3.8 metres high</title><circle r=\"0.276\" style=\"fill:var(--vb-ball,#fff)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".07\"/><path d=\"M-0.276 0Q0 -0.166 0.276 0M0 -0.276Q0.166 0 0 0.276\" fill=\"none\" style=\"stroke:var(--vb-ink,#111)\" stroke-width=\".04\"/></g></svg>"
+  },
+  {
+   "id": "indoor-after-contact",
+   "snapshot": {
+    "timeS": 1.2,
+    "discipline": "indoor",
+    "selectedId": "h2",
+    "players": [
+     {
+      "id": "h1",
+      "team": "home",
+      "role": "s",
+      "number": 1,
+      "nameKey": "player.h1",
+      "position": {
+       "x": -5.76,
+       "y": 0,
+       "z": 2.84
+      },
+      "facingRad": 0.07999999999999999,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.2,
+      "highlight": "none"
+     },
+     {
+      "id": "h2",
+      "team": "home",
+      "role": "opp",
+      "number": 2,
+      "nameKey": "player.h2",
+      "position": {
+       "x": -1.36,
+       "y": 0,
+       "z": 2.84
+      },
+      "facingRad": 0.07999999999999999,
+      "clip": "idle-breathing",
+      "clipTimeS": 2.4000000000000004,
+      "highlight": "selected"
+     },
+     {
+      "id": "h3",
+      "team": "home",
+      "role": "oh1",
+      "number": 3,
+      "nameKey": "player.h3",
+      "position": {
+       "x": -1.36,
+       "y": 0,
+       "z": -0.15999999999999998
+      },
+      "facingRad": 0.07999999999999999,
+      "clip": "idle-breathing",
+      "clipTimeS": 3.5999999999999996,
+      "highlight": "none"
+     },
+     {
+      "id": "h4",
+      "team": "home",
+      "role": "oh2",
+      "number": 4,
+      "nameKey": "player.h4",
+      "position": {
+       "x": -1.36,
+       "y": 0,
+       "z": -3.16
+      },
+      "facingRad": 0.07999999999999999,
+      "clip": "idle-breathing",
+      "clipTimeS": 4.8,
+      "highlight": "none"
+     },
+     {
+      "id": "h5",
+      "team": "home",
+      "role": "mb1",
+      "number": 5,
+      "nameKey": "player.h5",
+      "position": {
+       "x": -5.76,
+       "y": 0,
+       "z": -3.16
+      },
+      "facingRad": 0.07999999999999999,
+      "clip": "idle-breathing",
+      "clipTimeS": 6,
+      "highlight": "none"
+     },
+     {
+      "id": "h6",
+      "team": "home",
+      "role": "mb2",
+      "number": 6,
+      "nameKey": "player.h6",
+      "position": {
+       "x": -5.76,
+       "y": 0,
+       "z": -0.15999999999999998
+      },
+      "facingRad": 0.07999999999999999,
+      "clip": "idle-breathing",
+      "clipTimeS": 7.2,
+      "highlight": "none"
+     },
+     {
+      "id": "a1",
+      "team": "away",
+      "role": "s",
+      "number": 1,
+      "nameKey": "player.a1",
+      "position": {
+       "x": 5.76,
+       "y": 0,
+       "z": -2.84
+      },
+      "facingRad": 3.221592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.2,
+      "highlight": "none"
+     },
+     {
+      "id": "a2",
+      "team": "away",
+      "role": "opp",
+      "number": 2,
+      "nameKey": "player.a2",
+      "position": {
+       "x": 1.36,
+       "y": 0,
+       "z": -2.84
+      },
+      "facingRad": 3.221592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 2.4000000000000004,
+      "highlight": "none"
+     },
+     {
+      "id": "a3",
+      "team": "away",
+      "role": "oh1",
+      "number": 3,
+      "nameKey": "player.a3",
+      "position": {
+       "x": 1.36,
+       "y": 0,
+       "z": 0.15999999999999998
+      },
+      "facingRad": 3.221592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 3.5999999999999996,
+      "highlight": "none"
+     },
+     {
+      "id": "a4",
+      "team": "away",
+      "role": "oh2",
+      "number": 4,
+      "nameKey": "player.a4",
+      "position": {
+       "x": 1.36,
+       "y": 0,
+       "z": 3.16
+      },
+      "facingRad": 3.221592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 4.8,
+      "highlight": "none"
+     },
+     {
+      "id": "a5",
+      "team": "away",
+      "role": "mb1",
+      "number": 5,
+      "nameKey": "player.a5",
+      "position": {
+       "x": 5.76,
+       "y": 0,
+       "z": 3.16
+      },
+      "facingRad": 3.221592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 6,
+      "highlight": "none"
+     },
+     {
+      "id": "a6",
+      "team": "away",
+      "role": "mb2",
+      "number": 6,
+      "nameKey": "player.a6",
+      "position": {
+       "x": 5.76,
+       "y": 0,
+       "z": 0.15999999999999998
+      },
+      "facingRad": 3.221592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 7.2,
+      "highlight": "none"
+     }
+    ],
+    "ball": {
+     "position": {
+      "x": 2.25,
+      "y": 4.6,
+      "z": 0.10000000000000005
+     },
+     "angularVelocity": {
+      "x": 5,
+      "y": 0,
+      "z": 30
+     },
+     "visible": true,
+     "trail": []
+    },
+    "markers": [
+     {
+      "id": "target",
+      "kind": "target",
+      "position": {
+       "x": -6,
+       "y": 0,
+       "z": 0
+      },
+      "playerId": "h6",
+      "labelKey": "marker.target",
+      "fromS": 0,
+      "toS": 2
+     }
+    ],
+    "arrows": [
+     {
+      "id": "path-h6",
+      "kind": "movement",
+      "playerId": "h6",
+      "points": [
+       {
+        "x": -6,
+        "y": 0,
+        "z": 0
+       },
+       {
+        "x": -5,
+        "y": 0,
+        "z": 0.5
+       },
+       {
+        "x": -4,
+        "y": 0,
+        "z": 1
+       }
+      ],
+      "labelKey": "arrow.path",
+      "fromS": 0,
+      "toS": 3
+     },
+     {
+      "id": "preview",
+      "kind": "ball",
+      "points": [
+       {
+        "x": -9,
+        "y": 2.2,
+        "z": 3
+       },
+       {
+        "x": -3,
+        "y": 4,
+        "z": 1.5
+       },
+       {
+        "x": 1.5,
+        "y": 3.4,
+        "z": 0.2
+       }
+      ],
+      "labelKey": "arrow.ball"
+     }
+    ],
+    "guides": [
+     {
+      "id": "row-front",
+      "kind": "overlap-row",
+      "from": {
+       "x": -1.6,
+       "y": 0,
+       "z": -4.5
+      },
+      "to": {
+       "x": -1.6,
+       "y": 0,
+       "z": 4.5
+      },
+      "status": "ok",
+      "playerIds": [
+       "h2",
+       "h3",
+       "h4"
+      ],
+      "labelKey": "guide.front"
+     },
+     {
+      "id": "col-left",
+      "kind": "overlap-column",
+      "from": {
+       "x": -9,
+       "y": 0,
+       "z": -3
+      },
+      "to": {
+       "x": 0,
+       "y": 0,
+       "z": -3
+      },
+      "status": "fault",
+      "labelKey": "guide.left"
+     }
+    ]
+   },
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"vb-board\" viewBox=\"-6.7 -11.2 13.4 22.4\" role=\"img\" aria-labelledby=\"vb-title vb-desc\" lang=\"en\" preserveAspectRatio=\"xMidYMid meet\"><title id=\"vb-title\">Rotation 1, serve receive</title><desc id=\"vb-desc\">Twelve players on an indoor court, our side at the bottom.</desc><defs><style>.vb-t{font-family:system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--vb-halo,#fff);stroke-width:.12;stroke-linejoin:round}</style></defs><rect x=\"-7.5\" y=\"-12\" width=\"15\" height=\"24\" style=\"fill:var(--vb-free,#c9d7e3)\"/><rect x=\"-4.5\" y=\"-9\" width=\"9\" height=\"18\" style=\"fill:var(--vb-floor,#e0a15e)\" stroke=\"var(--vb-line,#fff)\" stroke-width=\".05\"/><line class=\"vb-attack\" x1=\"-4.5\" y1=\"-3\" x2=\"4.5\" y2=\"-3\" style=\"stroke:var(--vb-line,#fff)\" stroke-width=\".05\"/><line class=\"vb-attack\" x1=\"-4.5\" y1=\"3\" x2=\"4.5\" y2=\"3\" style=\"stroke:var(--vb-line,#fff)\" stroke-width=\".05\"/><text class=\"vb-t vb-zone\" x=\"3\" y=\"6\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 1\">1</text><text class=\"vb-t vb-zone\" x=\"3\" y=\"1.5\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 2\">2</text><text class=\"vb-t vb-zone\" x=\"0\" y=\"1.5\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 3\">3</text><text class=\"vb-t vb-zone\" x=\"-3\" y=\"1.5\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 4\">4</text><text class=\"vb-t vb-zone\" x=\"-3\" y=\"6\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 5\">5</text><text class=\"vb-t vb-zone\" x=\"0\" y=\"6\" font-size=\"1.1\" style=\"fill:var(--vb-zone,#8a5a24)\" stroke-width=\"0\" aria-label=\"Zone 6\">6</text><g id=\"vb-net\" role=\"img\" aria-label=\"Net\"><title>Net</title><line x1=\"-5\" y1=\"0\" x2=\"5\" y2=\"0\" style=\"stroke:var(--vb-net,#222)\" stroke-width=\".1\"/><circle cx=\"-5\" cy=\"0\" r=\".12\" style=\"fill:var(--vb-net,#222)\"/><circle cx=\"5\" cy=\"0\" r=\".12\" style=\"fill:var(--vb-net,#222)\"/></g><g class=\"vb-guides\"><g id=\"vb-guide-row-front\" class=\"vb-guide vb-overlap-row vb-ok\" role=\"img\" aria-label=\"guide.front\"><title>guide.front</title><line x1=\"-4.5\" y1=\"1.6\" x2=\"4.5\" y2=\"1.6\" style=\"stroke:var(--vb-ok,#15803d)\" stroke-width=\".08\" stroke-dasharray=\".12 .12\"/></g><g id=\"vb-guide-col-left\" class=\"vb-guide vb-overlap-column vb-fault\" role=\"img\" aria-label=\"guide.left\"><title>guide.left</title><line x1=\"-3\" y1=\"9\" x2=\"-3\" y2=\"0\" style=\"stroke:var(--vb-fault,#b91c1c)\" stroke-width=\".08\" stroke-dasharray=\".3 .15\"/></g></g><g class=\"vb-arrows\"><g id=\"vb-arrow-path-h6\" class=\"vb-arrow vb-movement\" role=\"img\" aria-label=\"arrow.path\"><title>arrow.path</title><polyline points=\"0,6 0.5,5 1,4\" fill=\"none\" style=\"stroke:var(--vb-move,#047857)\" stroke-width=\"0.14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polygon points=\"1,4 1,4.559 0.553,4.335\" style=\"fill:var(--vb-move,#047857)\"/></g><g id=\"vb-arrow-preview\" class=\"vb-arrow vb-ball\" role=\"img\" aria-label=\"arrow.ball\"><title>arrow.ball</title><polyline points=\"3,9 1.5,3 0.2,-1.5\" fill=\"none\" style=\"stroke:var(--vb-ball-path,#7c3aed)\" stroke-width=\"0.09\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\".35 .22\"/><polygon points=\"0.2,-1.5 0.465,-1.212 0.129,-1.115\" style=\"fill:var(--vb-ball-path,#7c3aed)\"/></g></g><g class=\"vb-markers\"><g id=\"vb-marker-target\" class=\"vb-marker vb-target\" role=\"img\" aria-label=\"marker.target\" transform=\"translate(0 6)\"><title>marker.target</title><circle r=\".5\" fill=\"none\" style=\"stroke:var(--vb-select,#f5b301)\" stroke-width=\".12\"/><circle r=\".16\" style=\"fill:var(--vb-select,#f5b301)\"/><path d=\"M-.75 0H-.35M.35 0H.75M0 -.75V-.35M0 .35V.75\" style=\"stroke:var(--vb-select,#f5b301)\" stroke-width=\".1\"/></g></g><g class=\"vb-players\"><g id=\"vb-player-h1\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our S, number 1\" transform=\"translate(2.84 5.76)\"><title>Our S, number 1</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.258,-0.722 -0.14,-0.754 0.086,-1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">S</text></g><g id=\"vb-player-h2\" class=\"vb-player vb-home vb-selected\" role=\"img\" aria-label=\"Our OPP, number 2, selected\" transform=\"translate(2.84 1.36)\"><title>Our OPP, number 2, selected</title><circle r=\"0.76\" fill=\"none\" style=\"stroke:var(--vb-select,#f5b301)\" stroke-width=\".16\"/><circle r=\"0.6\" fill=\"none\" style=\"stroke:var(--vb-ink,#111)\" stroke-width=\".05\"/><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.258,-0.722 -0.14,-0.754 0.086,-1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">OPP</text></g><g id=\"vb-player-h3\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our OH1, number 3\" transform=\"translate(-0.16 1.36)\"><title>Our OH1, number 3</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.258,-0.722 -0.14,-0.754 0.086,-1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">OH1</text></g><g id=\"vb-player-h4\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our OH2, number 4\" transform=\"translate(-3.16 1.36)\"><title>Our OH2, number 4</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.258,-0.722 -0.14,-0.754 0.086,-1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">OH2</text></g><g id=\"vb-player-h5\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our MB1, number 5\" transform=\"translate(-3.16 5.76)\"><title>Our MB1, number 5</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.258,-0.722 -0.14,-0.754 0.086,-1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">MB1</text></g><g id=\"vb-player-h6\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our MB2, number 6\" transform=\"translate(-0.16 5.76)\"><title>Our MB2, number 6</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.258,-0.722 -0.14,-0.754 0.086,-1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">MB2</text></g><g id=\"vb-player-a1\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their S, number 1\" transform=\"translate(-2.84 -5.76)\"><title>Their S, number 1</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.258,0.722 0.14,0.754 -0.086,1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">S</text></g><g id=\"vb-player-a2\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their OPP, number 2\" transform=\"translate(-2.84 -1.36)\"><title>Their OPP, number 2</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.258,0.722 0.14,0.754 -0.086,1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">OPP</text></g><g id=\"vb-player-a3\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their OH1, number 3\" transform=\"translate(0.16 -1.36)\"><title>Their OH1, number 3</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.258,0.722 0.14,0.754 -0.086,1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">OH1</text></g><g id=\"vb-player-a4\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their OH2, number 4\" transform=\"translate(3.16 -1.36)\"><title>Their OH2, number 4</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.258,0.722 0.14,0.754 -0.086,1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">OH2</text></g><g id=\"vb-player-a5\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their MB1, number 5\" transform=\"translate(3.16 -5.76)\"><title>Their MB1, number 5</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.258,0.722 0.14,0.754 -0.086,1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">MB1</text></g><g id=\"vb-player-a6\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their MB2, number 6\" transform=\"translate(0.16 -5.76)\"><title>Their MB2, number 6</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.258,0.722 0.14,0.754 -0.086,1.077\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">MB2</text></g></g><g id=\"vb-ball\" class=\"vb-ball\" role=\"img\" aria-label=\"Ball, 4.6 metres high\" transform=\"translate(0.1 -2.25)\"><title>Ball, 4.6 metres high</title><circle r=\"0.292\" style=\"fill:var(--vb-ball,#fff)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".07\"/><path d=\"M-0.292 0Q0 -0.175 0.292 0M0 -0.292Q0.175 0 0 0.292\" fill=\"none\" style=\"stroke:var(--vb-ink,#111)\" stroke-width=\".04\"/></g></svg>"
+  },
+  {
+   "id": "beach",
+   "snapshot": {
+    "timeS": 0.4,
+    "discipline": "beach",
+    "selectedId": "h1",
+    "players": [
+     {
+      "id": "h1",
+      "team": "home",
+      "role": "s",
+      "number": 1,
+      "nameKey": "player.h1",
+      "position": {
+       "x": -6,
+       "y": 0,
+       "z": 3
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.4,
+      "highlight": "selected"
+     },
+     {
+      "id": "h2",
+      "team": "home",
+      "role": "opp",
+      "number": 2,
+      "nameKey": "player.h2",
+      "position": {
+       "x": -1.6,
+       "y": 0,
+       "z": 3
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.6000000000000001,
+      "highlight": "none"
+     },
+     {
+      "id": "h3",
+      "team": "home",
+      "role": "oh1",
+      "number": 3,
+      "nameKey": "player.h3",
+      "position": {
+       "x": -1.6,
+       "y": 0,
+       "z": 0
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.8,
+      "highlight": "none"
+     },
+     {
+      "id": "h4",
+      "team": "home",
+      "role": "oh2",
+      "number": 4,
+      "nameKey": "player.h4",
+      "position": {
+       "x": -1.6,
+       "y": 0,
+       "z": -3
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 1,
+      "highlight": "none"
+     },
+     {
+      "id": "h5",
+      "team": "home",
+      "role": "mb1",
+      "number": 5,
+      "nameKey": "player.h5",
+      "position": {
+       "x": -6,
+       "y": 0,
+       "z": -3
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.2000000000000002,
+      "highlight": "none"
+     },
+     {
+      "id": "h6",
+      "team": "home",
+      "role": "mb2",
+      "number": 6,
+      "nameKey": "player.h6",
+      "position": {
+       "x": -6,
+       "y": 0,
+       "z": 0
+      },
+      "facingRad": 0,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.4,
+      "highlight": "none"
+     },
+     {
+      "id": "a1",
+      "team": "away",
+      "role": "s",
+      "number": 1,
+      "nameKey": "player.a1",
+      "position": {
+       "x": 6,
+       "y": 0,
+       "z": -3
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.4,
+      "highlight": "none"
+     },
+     {
+      "id": "a2",
+      "team": "away",
+      "role": "opp",
+      "number": 2,
+      "nameKey": "player.a2",
+      "position": {
+       "x": 1.6,
+       "y": 0,
+       "z": -3
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.6000000000000001,
+      "highlight": "none"
+     },
+     {
+      "id": "a3",
+      "team": "away",
+      "role": "oh1",
+      "number": 3,
+      "nameKey": "player.a3",
+      "position": {
+       "x": 1.6,
+       "y": 0,
+       "z": 0
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 0.8,
+      "highlight": "none"
+     },
+     {
+      "id": "a4",
+      "team": "away",
+      "role": "oh2",
+      "number": 4,
+      "nameKey": "player.a4",
+      "position": {
+       "x": 1.6,
+       "y": 0,
+       "z": 3
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 1,
+      "highlight": "none"
+     },
+     {
+      "id": "a5",
+      "team": "away",
+      "role": "mb1",
+      "number": 5,
+      "nameKey": "player.a5",
+      "position": {
+       "x": 6,
+       "y": 0,
+       "z": 3
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.2000000000000002,
+      "highlight": "none"
+     },
+     {
+      "id": "a6",
+      "team": "away",
+      "role": "mb2",
+      "number": 6,
+      "nameKey": "player.a6",
+      "position": {
+       "x": 6,
+       "y": 0,
+       "z": 0
+      },
+      "facingRad": 3.141592653589793,
+      "clip": "idle-breathing",
+      "clipTimeS": 1.4,
+      "highlight": "none"
+     }
+    ],
+    "ball": {
+     "position": {
+      "x": -3.3499999999999996,
+      "y": 3.8000000000000003,
+      "z": 1.5000000000000002
+     },
+     "angularVelocity": {
+      "x": 0,
+      "y": 0,
+      "z": 40
+     },
+     "visible": true,
+     "trail": []
+    },
+    "markers": [
+     {
+      "id": "target",
+      "kind": "target",
+      "position": {
+       "x": -6,
+       "y": 0,
+       "z": 0
+      },
+      "playerId": "h6",
+      "labelKey": "marker.target",
+      "fromS": 0,
+      "toS": 2
+     }
+    ],
+    "arrows": [
+     {
+      "id": "path-h6",
+      "kind": "movement",
+      "playerId": "h6",
+      "points": [
+       {
+        "x": -6,
+        "y": 0,
+        "z": 0
+       },
+       {
+        "x": -5,
+        "y": 0,
+        "z": 0.5
+       },
+       {
+        "x": -4,
+        "y": 0,
+        "z": 1
+       }
+      ],
+      "labelKey": "arrow.path",
+      "fromS": 0,
+      "toS": 3
+     },
+     {
+      "id": "preview",
+      "kind": "ball",
+      "points": [
+       {
+        "x": -9,
+        "y": 2.2,
+        "z": 3
+       },
+       {
+        "x": -3,
+        "y": 4,
+        "z": 1.5
+       },
+       {
+        "x": 1.5,
+        "y": 3.4,
+        "z": 0.2
+       }
+      ],
+      "labelKey": "arrow.ball"
+     }
+    ],
+    "guides": [
+     {
+      "id": "row-front",
+      "kind": "overlap-row",
+      "from": {
+       "x": -1.6,
+       "y": 0,
+       "z": -4.5
+      },
+      "to": {
+       "x": -1.6,
+       "y": 0,
+       "z": 4.5
+      },
+      "status": "ok",
+      "playerIds": [
+       "h2",
+       "h3",
+       "h4"
+      ],
+      "labelKey": "guide.front"
+     },
+     {
+      "id": "col-left",
+      "kind": "overlap-column",
+      "from": {
+       "x": -9,
+       "y": 0,
+       "z": -3
+      },
+      "to": {
+       "x": 0,
+       "y": 0,
+       "z": -3
+      },
+      "status": "fault",
+      "labelKey": "guide.left"
+     }
+    ]
+   },
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"vb-board\" viewBox=\"-6.2 -10.2 12.4 20.4\" role=\"img\" aria-labelledby=\"vb-title vb-desc\" lang=\"en\" preserveAspectRatio=\"xMidYMid meet\"><title id=\"vb-title\">Rotation 1, serve receive</title><desc id=\"vb-desc\">Twelve players on an indoor court, our side at the bottom.</desc><defs><style>.vb-t{font-family:system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--vb-halo,#fff);stroke-width:.12;stroke-linejoin:round}</style></defs><rect x=\"-7\" y=\"-11\" width=\"14\" height=\"22\" style=\"fill:var(--vb-free,#c9d7e3)\"/><rect x=\"-4\" y=\"-8\" width=\"8\" height=\"16\" style=\"fill:var(--vb-floor,#ecd6a0)\" stroke=\"var(--vb-line,#fff)\" stroke-width=\".05\"/><g id=\"vb-net\" role=\"img\" aria-label=\"Net\"><title>Net</title><line x1=\"-4.5\" y1=\"0\" x2=\"4.5\" y2=\"0\" style=\"stroke:var(--vb-net,#222)\" stroke-width=\".1\"/><circle cx=\"-4.5\" cy=\"0\" r=\".12\" style=\"fill:var(--vb-net,#222)\"/><circle cx=\"4.5\" cy=\"0\" r=\".12\" style=\"fill:var(--vb-net,#222)\"/></g><g class=\"vb-guides\"><g id=\"vb-guide-row-front\" class=\"vb-guide vb-overlap-row vb-ok\" role=\"img\" aria-label=\"guide.front\"><title>guide.front</title><line x1=\"-4.5\" y1=\"1.6\" x2=\"4.5\" y2=\"1.6\" style=\"stroke:var(--vb-ok,#15803d)\" stroke-width=\".08\" stroke-dasharray=\".12 .12\"/></g><g id=\"vb-guide-col-left\" class=\"vb-guide vb-overlap-column vb-fault\" role=\"img\" aria-label=\"guide.left\"><title>guide.left</title><line x1=\"-3\" y1=\"9\" x2=\"-3\" y2=\"0\" style=\"stroke:var(--vb-fault,#b91c1c)\" stroke-width=\".08\" stroke-dasharray=\".3 .15\"/></g></g><g class=\"vb-arrows\"><g id=\"vb-arrow-path-h6\" class=\"vb-arrow vb-movement\" role=\"img\" aria-label=\"arrow.path\"><title>arrow.path</title><polyline points=\"0,6 0.5,5 1,4\" fill=\"none\" style=\"stroke:var(--vb-move,#047857)\" stroke-width=\"0.14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polygon points=\"1,4 1,4.559 0.553,4.335\" style=\"fill:var(--vb-move,#047857)\"/></g><g id=\"vb-arrow-preview\" class=\"vb-arrow vb-ball\" role=\"img\" aria-label=\"arrow.ball\"><title>arrow.ball</title><polyline points=\"3,9 1.5,3 0.2,-1.5\" fill=\"none\" style=\"stroke:var(--vb-ball-path,#7c3aed)\" stroke-width=\"0.09\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\".35 .22\"/><polygon points=\"0.2,-1.5 0.465,-1.212 0.129,-1.115\" style=\"fill:var(--vb-ball-path,#7c3aed)\"/></g></g><g class=\"vb-markers\"><g id=\"vb-marker-target\" class=\"vb-marker vb-target\" role=\"img\" aria-label=\"marker.target\" transform=\"translate(0 6)\"><title>marker.target</title><circle r=\".5\" fill=\"none\" style=\"stroke:var(--vb-select,#f5b301)\" stroke-width=\".12\"/><circle r=\".16\" style=\"fill:var(--vb-select,#f5b301)\"/><path d=\"M-.75 0H-.35M.35 0H.75M0 -.75V-.35M0 .35V.75\" style=\"stroke:var(--vb-select,#f5b301)\" stroke-width=\".1\"/></g></g><g class=\"vb-players\"><g id=\"vb-player-h1\" class=\"vb-player vb-home vb-selected\" role=\"img\" aria-label=\"Our S, number 1, selected\" transform=\"translate(3 6)\"><title>Our S, number 1, selected</title><circle r=\"0.76\" fill=\"none\" style=\"stroke:var(--vb-select,#f5b301)\" stroke-width=\".16\"/><circle r=\"0.6\" fill=\"none\" style=\"stroke:var(--vb-ink,#111)\" stroke-width=\".05\"/><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">S</text></g><g id=\"vb-player-h2\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our OPP, number 2\" transform=\"translate(3 1.6)\"><title>Our OPP, number 2</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">OPP</text></g><g id=\"vb-player-h3\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our OH1, number 3\" transform=\"translate(0 1.6)\"><title>Our OH1, number 3</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">OH1</text></g><g id=\"vb-player-h4\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our OH2, number 4\" transform=\"translate(-3 1.6)\"><title>Our OH2, number 4</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">OH2</text></g><g id=\"vb-player-h5\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our MB1, number 5\" transform=\"translate(-3 6)\"><title>Our MB1, number 5</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">MB1</text></g><g id=\"vb-player-h6\" class=\"vb-player vb-home\" role=\"img\" aria-label=\"Our MB2, number 6\" transform=\"translate(0 6)\"><title>Our MB2, number 6</title><circle r=\"0.46\" style=\"fill:var(--vb-home,#1d5fd1)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"0.2,-0.74 -0.2,-0.74 0,-1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-home,#1d5fd1)\" stroke-width=\".1\">MB2</text></g><g id=\"vb-player-a1\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their S, number 1\" transform=\"translate(-3 -6)\"><title>Their S, number 1</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">S</text></g><g id=\"vb-player-a2\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their OPP, number 2\" transform=\"translate(-3 -1.6)\"><title>Their OPP, number 2</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">OPP</text></g><g id=\"vb-player-a3\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their OH1, number 3\" transform=\"translate(0 -1.6)\"><title>Their OH1, number 3</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">OH1</text></g><g id=\"vb-player-a4\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their OH2, number 4\" transform=\"translate(3 -1.6)\"><title>Their OH2, number 4</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">OH2</text></g><g id=\"vb-player-a5\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their MB1, number 5\" transform=\"translate(3 -6)\"><title>Their MB1, number 5</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">MB1</text></g><g id=\"vb-player-a6\" class=\"vb-player vb-away\" role=\"img\" aria-label=\"Their MB2, number 6\" transform=\"translate(0 -6)\"><title>Their MB2, number 6</title><rect x=\"-0.46\" y=\"-0.46\" width=\"0.92\" height=\"0.92\" rx=\".14\" style=\"fill:var(--vb-away,#c2410c)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".06\"/><polygon points=\"-0.2,0.74 0.2,0.74 0,1.08\" style=\"fill:var(--vb-ink,#111)\"/><text class=\"vb-t\" font-size=\".5\" font-weight=\"700\" style=\"fill:#fff;stroke:var(--vb-away,#c2410c)\" stroke-width=\".1\">MB2</text></g></g><g id=\"vb-ball\" class=\"vb-ball\" role=\"img\" aria-label=\"Ball, 3.8 metres high\" transform=\"translate(1.5 3.35)\"><title>Ball, 3.8 metres high</title><circle r=\"0.276\" style=\"fill:var(--vb-ball,#fff)\" stroke=\"var(--vb-ink,#111)\" stroke-width=\".07\"/><path d=\"M-0.276 0Q0 -0.166 0.276 0M0 -0.276Q0.166 0 0 0.276\" fill=\"none\" style=\"stroke:var(--vb-ink,#111)\" stroke-width=\".04\"/></g></svg>"
+  }
+ ]
+}

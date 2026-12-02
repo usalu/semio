@@ -11,8 +11,10 @@
 import { chromium } from "playwright";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { gradeMeshes, meshStatsScript, oracleForLabel } from "./🐍️example-oracle.mjs";
+import { gradeMeshes, meshStatsScript, oracleForLabel, ORACLES_BY_LABEL } from "./🐍️example-oracle.mjs";
 import { CONVERGENCE_BUDGET_V1, convergenceVerdictV1 } from "./🐍️convergence-budget.mjs";
+
+import { reactJourneyEvidence } from "./🔍️watch-evidence.mjs";
 
 const url = process.env.SEMIO_PROBE_URL ?? "http://127.0.0.1:6018/?plugin=generation3d";
 const outDir = join(import.meta.dir, "🗑️generated", process.env.SEMIO_PROBE_OUT ?? "journey");
@@ -80,6 +82,7 @@ const snap = async (previewMeshId = null) => {
  * measured against (`🧫️fixtures/🎨️example-switch.json` is the language-agnostic twin). */
 const EXPECTED_WIDGETS = {
   "Hexagonal Mushroom Column": ["height", "radius", "sides", "profile", "extrusion-axis", "extrude", "column-preview"],
+  "Mesh Workbench": ["amount", "distance", "box", "inset", "extrude", "analysis", "preview"],
   "Rectangle Extrude Volume": ["width", "height", "distance", "rect", "vector", "extrude", "volume"],
   "Sphere Cut With Torus": ["slider_2", "brep_prim3d_sphere_3", "brep_prim3d_torus_4", "brep_bool_cut_5", "brep_measure_volume_2", "preview_3"],
   "Box Fillet Preview": ["size", "radius", "box", "fillet", "preview"],
@@ -148,7 +151,7 @@ const waitMeshes = async (label, seconds, expectWidgets, expectLabel, expectMesh
     samples.push({
       t: Date.now() - t0,
       converged: converged(last, expectWidgets, expectLabel, oracle, expectSurface),
-      oracleOk: oracle ? previews.every((h) => gradeMeshes(oracle, h.stats).ok) : null,
+      oracleOk: oracle ? previews.length > 0 && previews.every((h) => gradeMeshes(oracle, h.stats).ok) : null,
       example: last.example,
       widgetIds: last.hosts.find((h) => h.surfaceId === "window:procedural-main")?.widgetIds ?? null,
       nodeStatuses: last.hosts.find((h) => h.surfaceId === "window:procedural-main")?.nodeStatuses ?? null,
@@ -162,14 +165,17 @@ const waitMeshes = async (label, seconds, expectWidgets, expectLabel, expectMesh
   const row = { label, t: Date.now() - t0, seconds: (Date.now() - start) / 1000, converged: verdict.verdict === "converged", verdict, samples, expectSurface: expectSurface ?? null, expectWidgets: expectWidgets ?? null, expectLabel: expectLabel ?? null, meshes: last.meshes, example: last.example, hosts: last.hosts, windows: last.windows, modes: last.modes, roles: last.roles, faults: last.faults,
     oracle: oracle ? { slug: oracle.slug, previewMeshId: oracle.previewMeshId, meshes: oracle.meshes, minTriangles: oracle.minTriangles, minEdgeSegments: oracle.minEdgeSegments, boundingBoxMin: oracle.boundingBoxMin, boundingBoxMax: oracle.boundingBoxMax, boundingBoxTolerance: oracle.boundingBoxTolerance } : null,
     measured: previews.map((h) => ({ surfaceId: h.surfaceId, meshCount: h.stats?.meshCount ?? 0, instanceCount: h.stats?.instanceCount ?? 0, meshIds: h.stats?.meshIds ?? [], preview: h.stats?.preview ?? null })),
-    meshOk: oracle ? meshGrades.every((g) => g.ok) : null, meshReasons: meshGrades.flatMap((g) => g.reasons.map((r) => `${g.surfaceId}: ${r}`)) };
-  results.push(row); console.log(`[DEBUG] ${label}: converged=${row.converged} verdict=${verdict.verdict} polls=${verdict.polls} stalledFor=${verdict.stalledForPolls} load=${verdict.loadFactor.toFixed(2)} reason=${JSON.stringify(verdict.reason)} in ${row.seconds.toFixed(0)}s meshes=${row.meshes} meshOk=${row.meshOk} example=${JSON.stringify(row.example)} oracle=${JSON.stringify(row.oracle && [row.oracle.meshes, row.oracle.previewMeshId])} measured=${JSON.stringify(row.measured.map((m) => [m.surfaceId, m.meshCount, m.preview?.triangles ?? null, m.preview?.bounds ?? null]))} reasons=${JSON.stringify(row.meshReasons)}`);
+    meshOk: oracle ? meshGrades.length > 0 && meshGrades.every((g) => g.ok) : null, meshReasons: meshGrades.flatMap((g) => g.reasons.map((r) => `${g.surfaceId}: ${r}`)) };
+  results.push(row);
+  writeFileSync(join(outDir, "results.json"), JSON.stringify(results, null, 2));
+  console.log(`[DEBUG] ${label}: converged=${row.converged} verdict=${verdict.verdict} polls=${verdict.polls} stalledFor=${verdict.stalledForPolls} load=${verdict.loadFactor.toFixed(2)} reason=${JSON.stringify(verdict.reason)} in ${row.seconds.toFixed(0)}s meshes=${row.meshes} meshOk=${row.meshOk} example=${JSON.stringify(row.example)} oracle=${JSON.stringify(row.oracle && [row.oracle.meshes, row.oracle.previewMeshId])} measured=${JSON.stringify(row.measured.map((m) => [m.surfaceId, m.meshCount, m.preview?.triangles ?? null, m.preview?.bounds ?? null]))} reasons=${JSON.stringify(row.meshReasons)}`);
   await page.screenshot({ path: join(outDir, `${results.length}-${label.replace(/[^a-z0-9]+/gi, "-")}.png`) });
   return last;
 };
 const results = [];
 await page.goto(url, { waitUntil: "domcontentloaded" });
-let s = await waitMeshes("boot", meshWait + 30);
+const defaultExample = "Hexagonal Mushroom Column";
+let s = await waitMeshes("boot", meshWait + 30, EXPECTED_WIDGETS[defaultExample], defaultExample, undefined, "window:procedural-preview");
 const listOptions = async () => {
   const combo = page.locator('[role="combobox"]').first();
   if (!(await combo.count())) return [];
@@ -191,7 +197,7 @@ for (const text of options) {
 }
 if (options.includes("Rectangle Extrude Volume")) await pick("Rectangle Extrude Volume");
 await page.keyboard.press("Meta+Alt+ArrowRight");
-await waitMeshes("generate-mode", 10);
+await waitMeshes("generate-mode", 10, undefined, undefined, null, "window:generation3d-generate-preview");
 const generationControls = { added: [], renamed: null, removed: [], error: null };
 const rowSelector = '[role="treeitem"][id*=".generation."]';
 const rowIds = () => page.locator(rowSelector).evaluateAll(rows => rows.map(row => row.id));
@@ -214,7 +220,7 @@ async function addProbeGeneration() {
 }
 try {
   const saved = await addProbeGeneration();
-  await waitMeshes("generate-added", meshWait);
+  await waitMeshes("generate-added", meshWait, undefined, undefined, null, "window:generation3d-generate-preview");
   const disposable = await addProbeGeneration();
   await row(saved).press("Enter", { timeout: 8000 });
   const field = page.getByRole("textbox", { name: twoLanguages.rename });
@@ -252,8 +258,7 @@ for (const text of await listOptions()) {
   await pick(text);
   await waitMeshes(`view:${text}`, meshWait, EXPECTED_WIDGETS[text], text, undefined, "window:procedural-view-preview");
 }
-writeFileSync(join(outDir, "results.json"), JSON.stringify(results, null, 2));
 writeFileSync(join(outDir, "console.txt"), lines.join("\n"));
 console.log("DONE steps", results.length, "meshSteps", results.filter((r) => r.meshes > 0).length);
 await browser.close();
-if (generationControls.error) process.exitCode = 1;
+if (!reactJourneyEvidence(results, Object.keys(ORACLES_BY_LABEL), generationControls.error)) process.exitCode = 1;

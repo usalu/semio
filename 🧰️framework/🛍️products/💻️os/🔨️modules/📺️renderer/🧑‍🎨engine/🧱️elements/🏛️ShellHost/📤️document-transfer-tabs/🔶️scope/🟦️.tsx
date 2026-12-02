@@ -4,6 +4,7 @@ import { NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Sever
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
 import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
@@ -25,6 +26,7 @@ import { LOCAL_CATALOG_WRITE_DEADLINE_MS_V1, sameLocalDocumentArchiveV1 } from "
 import { awaitVerifiedReadbackV1 } from "../../🗂️local-catalog/💾️acknowledgment/🟦️.ts";
 import { FOLDER_ENDPOINT_PATH } from "../../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
 import { readSignedDocumentArchiveV1 } from "../📦️signed-archive/🟦️.ts";
+import { documentHeldByAnotherInstanceV1, readDetachedDocumentArchiveV1 } from "../../🗂️local-catalog/🪞️detached-copy/🟦️.ts";
 import { readOwnedDocumentArchiveV1 } from "../../🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { declaredMediaFileExportV1, declaredNaturalMediaFileExportV1, downloadDeclaredMediaFileV1, deliverNaturalMediaFileV1, type MediaFileExportActionIdV1 } from "../../../../🎬️media/📤️file/🟦️.ts";
@@ -291,7 +293,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
         read: async () => {
           const folder = entry.persistenceBindings.find((binding) => binding.kind === "folder" && binding.dataClass === "persistedLocalOnly");
           if (folder === undefined || folder.kind !== "folder") return null;
-          const response = await fetch(`${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(`folder://${folder.path}`)}&documentId=${encodeURIComponent(entry.documentId)}`);
+          const response = await fetch(`${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(`folder://${folder.path}`)}&documentId=${encodeURIComponent(entry.documentId)}`, { cache: "no-store", signal });
           if (!response.ok || response.status === 204) return null;
           return new Uint8Array(await response.arrayBuffer());
         },
@@ -378,36 +380,49 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       if (task.signal.aborted) throw task.signal.reason;
       task.progress(0, 1);
       const sessions = () => [...core.openDocumentSessionsRef.current.entries()].filter(([, entry]) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id);
-      if (sessions().length === 0) {
-        const hostOwner = core.sessionRef.current;
-        const held = (): boolean => {
-          if (saveBlock() !== undefined) return false;
-          const host = core.sessionRef.current;
-          if (host?.pluginId === owned.target.pluginId && host.instanceId === owned.target.instanceId && host.app.id === owned.target.app.id) return true;
-          return host !== null && parsePanelState(host.viewState)?.spawnedApps.some((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id && entry.instanceId === owned.target.instanceId) === true;
+      const settled = await saveNewestRevisionV1(async (): Promise<DocumentTransferNoticeV1 | undefined> => {
+        let detachedDocumentId: string | null = null;
+        if (sessions().length === 0) {
+          const identity = await owned.handle.readAppDocumentIdentity(owned.target.instanceId);
+          if (identity.parent_document_id !== null && documentHeldByAnotherInstanceV1(core.openDocumentSessionsRef.current.values(), owned.handle, owned.target.instanceId, identity.parent_document_id)) detachedDocumentId = identity.parent_document_id;
+        }
+        if (sessions().length === 0 && detachedDocumentId === null) {
+          const hostOwner = core.sessionRef.current;
+          const held = (): boolean => {
+            if (saveBlock() !== undefined) return false;
+            const host = core.sessionRef.current;
+            if (host?.pluginId === owned.target.pluginId && host.instanceId === owned.target.instanceId && host.app.id === owned.target.app.id) return true;
+            return host !== null && parsePanelState(host.viewState)?.spawnedApps.some((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id && entry.instanceId === owned.target.instanceId) === true;
+          };
+          await keepOrReattachProgramDocument({ handle: owned.handle, app: owned.target.app }, owned.target.instanceId, file, task, hostOwner, held);
+        }
+        await core.documentAttachmentLane(owned.handle, owned.target.instanceId).drain();
+        if (task.signal.aborted) throw task.signal.reason;
+        const pending = saveBlock();
+        if (pending !== undefined) return pending;
+        const detached = detachedDocumentId === null ? null : await readDetachedDocumentArchiveV1(owned.handle, owned.target.instanceId, detachedDocumentId);
+        if (detachedDocumentId !== null && detached === null) throw new Error("natural-file.archive-owner-changed");
+        const attached = detached === null ? await persistAttachedProgramDocument(owned, task.signal, () => saveBlock() === undefined) : null;
+        const expected = detached ?? attached!.expected;
+        const heldArchive = attached?.heldArchive ?? ((): boolean => saveBlock() === undefined && core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle));
+        const verifyDelivery = async (): Promise<void> => {
+          if (!heldArchive()) throw new Error("natural-file.export-owner-retired");
+          const exportedArchive = attached === null ? await readDetachedDocumentArchiveV1(owned.handle, owned.target.instanceId, detachedDocumentId!) : await readOwnedDocumentArchiveV1(owned.handle, attached.entry, attached.runtimeKey, core.openDocumentSessionsRef.current);
+          const exportedBytes = exportedArchive === null ? null : exportedArchive instanceof Uint8Array ? exportedArchive : encodeDocumentArchiveBytes(exportedArchive);
+          if (task.signal.aborted || !heldArchive() || exportedBytes === null || !sameLocalDocumentArchiveV1(exportedBytes, expected)) throw task.signal.reason ?? new Error("natural-file.saved-revision-changed");
         };
-        await keepOrReattachProgramDocument({ handle: owned.handle, app: owned.target.app }, owned.target.instanceId, file, task, hostOwner, held);
-      }
-      await core.documentAttachmentLane(owned.handle, owned.target.instanceId).drain();
-      if (task.signal.aborted) throw task.signal.reason;
-      const pending = saveBlock();
-      if (pending !== undefined) return notifyDocumentTransfer(pending, file, "info");
-      const { runtimeKey, entry, expected, heldArchive } = await persistAttachedProgramDocument(owned, task.signal, () => saveBlock() === undefined);
-      const verifyDelivery = async (): Promise<void> => {
-        if (!heldArchive()) throw new Error("natural-file.export-owner-retired");
-        const exportedArchive = await readOwnedDocumentArchiveV1(owned.handle, entry, runtimeKey, core.openDocumentSessionsRef.current);
-        if (task.signal.aborted || !heldArchive() || exportedArchive === null || !sameLocalDocumentArchiveV1(encodeDocumentArchiveBytes(exportedArchive), expected)) throw task.signal.reason ?? new Error("natural-file.saved-revision-changed");
-      };
-      await deliverNaturalMediaFileV1(declaration === null ? null : () =>
-        downloadDeclaredMediaFileV1({ instanceId: owned.target.instanceId, declaration, port: owned.handle, signal: task.signal, current: heldArchive, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory, beforeDelivery: verifyDelivery }),
-      verifyDelivery, async () => {
-        if (exportMedia === undefined) throw new Error("natural-file.exporter-unavailable");
-        const artifact = await exportMedia(owned.target.instanceId, NATURAL_FILE_PORT_ID);
-        if (artifact === null || task.signal.aborted) throw task.signal.reason ?? new Error("natural-file.export-empty");
-        await verifyDelivery();
-        if (!naturalMediaDescriptorMatchesV1(decodePackValue(artifact.descriptor), format)) throw new Error("natural-file.export-descriptor-mismatch");
-        downloadMediaExportBytes(file, format.mediaType, artifact.data);
-      });
+        await deliverNaturalMediaFileV1(declaration === null ? null : () =>
+          downloadDeclaredMediaFileV1({ instanceId: owned.target.instanceId, declaration, port: owned.handle, signal: task.signal, current: heldArchive, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory, beforeDelivery: verifyDelivery }),
+        verifyDelivery, async () => {
+          if (exportMedia === undefined) throw new Error("natural-file.exporter-unavailable");
+          const artifact = await exportMedia(owned.target.instanceId, NATURAL_FILE_PORT_ID);
+          if (artifact === null || task.signal.aborted) throw task.signal.reason ?? new Error("natural-file.export-empty");
+          await verifyDelivery();
+          if (!naturalMediaDescriptorMatchesV1(decodePackValue(artifact.descriptor), format)) throw new Error("natural-file.export-descriptor-mismatch");
+          downloadMediaExportBytes(file, format.mediaType, artifact.data);
+        });
+      }, { signal: task.signal, onRetry: () => task.progress(0, 1) });
+      if (settled !== undefined) return notifyDocumentTransfer(settled, file, "info");
       task.progress(1, 1);
       notifyDocumentTransfer("file-saved", file, "info");
     } catch (error) {

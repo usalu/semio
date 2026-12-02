@@ -34,6 +34,15 @@ test("cold estimates, the external class and the own source size equal the indep
  for(const row of corpus.sources)expect(externalSourceV1(row.source),row.source).toBe(row.external);
 });
 
+test("unresolved advisory modules fall back to their own source size", async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cold-missing-"));
+ try{
+  const entry=join(root,"lib.rs");writeFileSync(entry,"mod missing;\n");
+  expect(await sourceKlocV1(entry)).toBe(0.001);
+  expect(await sourceKlocV1(entry,root)).toBe(0.001);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 test("an external estimate covers its measured peak, fits the smallest grant and never exceeds its budget",()=>{
  for(const item of corpus.estimates.filter(row=>row.external&&row.budgetBytes!==null)){
   expect(estimate(item),item.id).toBeLessThanOrEqual(item.budgetBytes!);

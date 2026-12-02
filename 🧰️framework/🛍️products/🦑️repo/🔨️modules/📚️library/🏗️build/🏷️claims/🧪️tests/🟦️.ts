@@ -111,14 +111,34 @@ test("claims of every origin are shared through the fleet store named by the env
  const root=scratch(),store=scratch();
  try{
   mkdirSync(join(store,"v1","origins","m2"),{recursive:true});
-  const one=claimStoreV1(root,{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"m1"});
+  const one=await claimStoreV1(root,{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"m1"});
   expect(one.write).toBe(join(store,"v1","origins","m1","claims"));
-  expect(claimStoreV1(root,{}).write).toBe(join(root,".cache","f","claims"));
+  expect((await claimStoreV1(root,{})).write).toBe(join(root,".cache","f","claims"));
   const lines:string[]=[],environment={SEMIO_LANGUAGE:"en"};
   const first=await runClaimCommandV1(root,["add","shared.ts"],{environment,write:line=>lines.push(line),cwd:root,now:()=>NOW,agent:"on-m1",directories:one});
-  const two=claimStoreV1(root,{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"m2"});
+  const two=await claimStoreV1(root,{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"m2"});
   expect(two.read).toContain(join(store,"v1","origins","m1","claims"));
   const second=await runClaimCommandV1(root,["add","shared.ts"],{environment,write:line=>lines.push(line),cwd:root,now:()=>NOW+1,agent:"on-m2",directories:two});
   expect([first,second]).toEqual([0,1]);expect(lines[1]).toContain("on-m1");
  }finally{rmSync(root,{recursive:true,force:true});rmSync(store,{recursive:true,force:true});}
+});
+
+test("a store that is not mounted is skipped with the reason in both languages: the claims stay local, the command and the landing say so",async()=>{
+ const root=scratch(),store=join(root,"not-mounted");
+ try{
+  const directories=await claimStoreV1(root,{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"m1"});
+  expect(directories.write).toBe(join(root,".cache","f","claims"));
+  expect(directories.read).toEqual([directories.write]);
+  expect(directories.skipped?.access).toBe("missing");
+  expect(directories.skipped?.en).not.toBe(directories.skipped?.de);
+  for(const language of["en","de"]as const){
+   const lines:string[]=[];
+   expect(await runClaimCommandV1(root,["list"],{environment:{SEMIO_LANGUAGE:language,SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"m1"},write:line=>lines.push(line),cwd:root,now:()=>NOW})).toBe(0);
+   expect(lines[0]).toContain(directories.skipped![language]);
+   expect(claimWarningLinesV1(directories,["H1"],["a.ts"],language,NOW)[0]).toContain(directories.skipped![language]);
+  }
+  const json:string[]=[];
+  await runClaimCommandV1(root,["list","--json"],{environment:{SEMIO_LANGUAGE:"en",SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"m1"},write:line=>json.push(line),cwd:root,now:()=>NOW});
+  expect(JSON.parse(json.join("\n")).skipped.access).toBe("missing");
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

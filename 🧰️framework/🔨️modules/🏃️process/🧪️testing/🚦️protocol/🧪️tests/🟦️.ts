@@ -62,6 +62,15 @@ test("an independent Python implementation agrees on every section", () => {
   fixture.reports.forEach((row, index) => expect(answers.reports[index], row.name).toEqual(row.expected));
 });
 
+test("synthetic JUnit messages preserve valid Unicode and omit invalid XML characters", () => {
+  for (const row of fixture.xmlMessages) {
+    const suite = syntheticTestSuiteV1({ name: "test", durationMs: 1, failure: row.input });
+    const parsed = spawnSync("python3", ["-I", "-c", "import sys,xml.etree.ElementTree as E; print(E.fromstring(sys.stdin.read()).find('.//failure').get('message'))"], { input: suite.xml, encoding: "utf8" });
+    expect(parsed.status, parsed.stderr).toBe(0);
+    expect(parsed.stdout.trimEnd()).toBe(row.expected);
+  }
+});
+
 const scratch = (): string => realpathSync(mkdtempSync(join(tmpdir(), "test-protocol-")));
 const names = ["alpha", "beta", "gamma", "delta"];
 const write = (directory: string): string[] => names.map((name) => {

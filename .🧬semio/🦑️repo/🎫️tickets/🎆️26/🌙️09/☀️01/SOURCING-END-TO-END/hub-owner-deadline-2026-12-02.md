@@ -1,0 +1,9 @@
+# Hub Owner Deadline
+
+The failed c3d398755644 run reached the native owner command and expired at the explicit native child grant of 14,400,000 ms. The child has a one-hour idle window and a nonrenewable maximum. Parent control and cancellation continue to apply. The generic native policy is unchanged.
+
+The build bootstrap accepts an authored caller through SEMIO_SCRIPT_CAPABILITIES before issuing the original invocation. The ticket-local hub-owner-grant.ts derives the canonical artifact directory and network setting with the real caller implementation, preserves the parsed request vector, and validates the authoring and bootstrap paths. For this single local-only Hub release it grants the schema maximum of 86,400,000 ms with the existing 3,600,000 ms idle limit. Apply the resulting JSON only to the owner repo run, with exactly the same arguments and environment; other repo commands must obtain their own authority.
+
+A lightweight self-test with the actual run argv passed: it checks bootstrap, rejects a changed request and a maximum above 24 hours, and uses the actual task-environment projection for the observed Hub manifest, working directory, repo program, and local-hub-owner script to verify the child limits survive into the native owner envelope. This does not start a build. The native owner command runs its child with that grant and retains its caller signal. Other earlier inherited deadlines can still terminate the operation.
+
+The separate repo test-file portable CLI suite returned 11 passed and 4 failed on g1-m16. Authoring/bootstrap cases passed; failures included a Cargo fixture source outside the snapshot root and a stale unexpected cache-GC dependency in the projection fixture, which stopped the deeper checks before projection. The ticket-local direct projection check passed independently.

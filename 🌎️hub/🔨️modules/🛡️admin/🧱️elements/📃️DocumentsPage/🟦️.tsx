@@ -68,7 +68,7 @@ export function DocumentsPage(): React.ReactElement {
       data-slot="admin-documents"
       actions={
         <Select id="admin-documents-space-select" value={spaceId} onValueChange={setSpaceId}>
-          <SelectTrigger id="admin-documents-space" className="w-48">
+          <SelectTrigger id="admin-documents-space" aria-label={t("admin.documents.space")} className="w-48 max-w-[50vw]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

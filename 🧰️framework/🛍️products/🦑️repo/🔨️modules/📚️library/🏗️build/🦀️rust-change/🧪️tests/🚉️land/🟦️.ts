@@ -1,8 +1,10 @@
 import {expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {landRunGatesV1} from "../../../🚉️land/🔬️gates/🟦️.ts";
+import fixture from "./🔣️.json" with {type:"json"};
 import {runBrokenCliV1} from "../../../💥️broken/⌨️command/🟦️.ts";
 
 const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();
@@ -27,4 +29,23 @@ test("repo fleet broken dependents and held answer from the Rust change command,
  expect(out[0]).toMatch(/^base: 1 direct dependents, 1 in total, interface digest [0-9a-f]{16}$/u);expect(out[1]).toBe("  1 user (✏️s/user)");
  out.length=0;
  expect(await runBrokenCliV1(root,["unknown","--lang=en"],{},line=>out.push(line))).toBe(2);expect(out[0]).toContain("dependents <crate|file>");
+}));
+
+test("a Rust input of any workspace puts its owning crates under the Rust gate and is never skipped, equal to the independent Python oracle (a module mounted from outside the manifest directory with an emoji path, a lock file, a workspace manifest, a deletion)",scratch(async directory=>{
+ const oracle=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"}).stdout) as Record<string,string[]>;
+ expect(Object.keys(oracle).length).toBe(fixture.cases.length);
+ for(const [index,row] of fixture.cases.entries()){
+  const root=join(directory,"live"+index),overlay=join(directory,"overlay"+index);
+  for(const [path,text] of Object.entries(fixture.files)){write(root,path,text);write(overlay,path,text);}
+  for(const entry of row.entries)if(entry.op==="delete")rmSync(join(overlay,entry.path),{force:true});
+  const bytes=new Map(row.entries.filter(entry=>entry.op==="write").map(entry=>[entry.path,new TextEncoder().encode("//x\n")] as const));
+  for(const [path,body] of bytes)write(overlay,path,new TextDecoder().decode(body));
+  const changeset={stage:{version:1 as const,id:"s",lane:"H351",title:"t",bases:{},deletes:[]},entries:row.entries.map(entry=>({path:entry.path,op:entry.op as "write"|"delete",base:null,after:entry.op==="write"?"0".repeat(64):null,area:"other"})),bytes};
+  let seen:readonly string[]|undefined;
+  const rows=await landRunGatesV1({root,overlay,cacheDirectory:join(directory,"cache"+index),changeset:changeset as never,language:"en",bench:false},{rust:async request=>{seen=request.crates;return {passed:true,lines:[]};},notice:()=>{}});
+  const status=rows.find(item=>item.id==="rust")!.status;
+  expect([...seen??[]],row.name).toEqual(oracle[row.name]);
+  expect(row.crates,row.name).toEqual(oracle[row.name]);
+  if(row.crates.length>0)expect(status,row.name).toBe("passed");else expect(status,row.name).not.toBe("passed");
+ }
 }));

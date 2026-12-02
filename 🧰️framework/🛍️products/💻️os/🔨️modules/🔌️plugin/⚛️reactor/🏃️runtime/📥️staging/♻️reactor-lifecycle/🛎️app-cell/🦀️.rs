@@ -24,9 +24,35 @@ impl PendingEffectsOwner {
     /// 🔦️ Whether the owner still owes a paid poll.
     pub fn is_armed(&self) -> bool { self.0.load(Ordering::SeqCst) }
 }
+/// ⏳️ Keeps only a selected owner's runnable retirement active between host turns.
+#[derive(Default)]
+pub struct DeferredRetirementOwner { interested: AtomicBool, waiting: AtomicBool }
+impl DeferredRetirementOwner {
+    /// 🔎️ Observes the current interest after pending-effects preparation.
+    pub fn observe(&self, interested: bool, external_input: bool) -> bool {
+        let previous = self.interested.swap(interested, Ordering::SeqCst);
+        if !interested || !previous || external_input { self.waiting.store(false, Ordering::SeqCst); }
+        interested && !self.waiting.load(Ordering::SeqCst)
+    }
+    /// ⏸️ Parks on an external owner until another input can unblock it.
+    pub fn set_waiting(&self, waiting: bool) { self.waiting.store(waiting, Ordering::SeqCst); }
+    /// 🔦️ Reports previously observed runnable interest while the app is held elsewhere.
+    pub fn runnable(&self) -> bool { self.interested.load(Ordering::SeqCst) && !self.waiting.load(Ordering::SeqCst) }
+}
 #[cfg(test)]
 mod pending_effects_owner_laws {
-    use super::PendingEffectsOwner;
+    use super::{DeferredRetirementOwner, PendingEffectsOwner};
+    #[test]
+    fn deferred_retirement_runs_only_while_interested_and_not_waiting() {
+        let owner = DeferredRetirementOwner::default();
+        assert!(!owner.observe(false, false));
+        assert!(owner.observe(true, false));
+        owner.set_waiting(true);
+        assert!(!owner.observe(true, false));
+        assert!(owner.observe(true, true));
+        assert!(!owner.observe(false, false));
+        assert!(!owner.observe(false, true));
+    }
     #[test]
     fn retain_publish_and_close_are_the_only_transitions() {
         let owner = PendingEffectsOwner::default();
@@ -162,6 +188,8 @@ pub struct RuntimeAppCell<PA: PluginApp> {
     /// 🌡️ [`PluginApp::maintenance_under_pressure`] as of the last maintenance step — read by the
     /// reactor turn to decide whether this instance gets a burst of steps instead of one.
     pub maintenance_pressure: AtomicBool,
+    /// ⏳️ A pending effect's exact mounted retirement demand.
+    pub deferred_retirement: DeferredRetirementOwner,
     /// ⏱️ The per-instance pending-effects owner: raised when `PluginApp::pending_effects` answered `Ok(None)` (retained, not empty), polled by the central kernel turn with its own `cx` and lowered on the first `Some`.
     pub pending_effects: PendingEffectsOwner,
     #[cfg(any(test, target_arch = "wasm32", feature = "cleanup-probes"))]
@@ -193,6 +221,7 @@ impl<PA: PluginApp> RuntimeAppCell<PA> {
             host_crossings: AtomicU32::new(0),
             background_holds: AtomicU32::new(0),
             maintenance_pressure: AtomicBool::new(false),
+            deferred_retirement: DeferredRetirementOwner::default(),
             pending_effects: PendingEffectsOwner::default(),
             #[cfg(any(test, target_arch = "wasm32", feature = "cleanup-probes"))]
             maintenance_probe_entries: AtomicU64::new(0),

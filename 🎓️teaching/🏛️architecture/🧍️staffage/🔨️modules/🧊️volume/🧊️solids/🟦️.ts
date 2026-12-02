@@ -34,17 +34,20 @@ export function authoredAt(volumes: Readonly<Record<string, ScaleVolume>> | unde
   return found;
 }
 
-const STYLED = new WeakMap<StyleVolume, AuthoredVolume>();
+/** 🎭️ An authored volume made from a styled body: `outlineMm` is the paper width of the ink hull of that figure, when it has its own. */
+export type StyledVolume = AuthoredVolume & { readonly outlineMm?: number };
+
+const STYLED = new WeakMap<StyleVolume, StyledVolume>();
 
 /** 🎭️ The styled body of a rendition at a scale as an authored volume: the swatch solids as `body`, no thermal and no structural solids (those scenes are measured and come from the realistic asset), the four decisions as notes. The same object for the same styled volume, so the caches keyed by volume hold. Throws `model-style-scale-unavailable` for a scale the rendition does not model: no fallback to the realistic volume or to another scale. */
-export function styledAt(styling: Styling, scale: number, asset: Slug): AuthoredVolume {
+export function styledAt(styling: Styling, scale: number, asset: Slug): StyledVolume {
   if (!SCALE_KEYS.includes(`${scale}` as RepresentationKey)) throw new ModelRequestError("model-scale-unknown", `${asset} 1:${scale}`);
   const found = styling.rendition.volumes?.[`${scale}` as RepresentationKey];
   if (found === undefined || found.status !== "authored") throw new ModelRequestError("model-style-scale-unavailable", `${asset} ${styling.style.id} 1:${scale}`);
   let made = STYLED.get(found);
   if (made === undefined) {
     const { essence, proportions, simplified, omitted } = found.decisions;
-    made = { status: "authored", denominator: found.denominator, body: found.body, thermal: [], structure: [], decisions: [essence, proportions, simplified, omitted] };
+    made = { status: "authored", denominator: found.denominator, body: found.body, thermal: [], structure: [], decisions: [essence, proportions, simplified, omitted], ...(found.outlineMm === undefined ? {} : { outlineMm: found.outlineMm }) };
     STYLED.set(found, made);
   }
   return made;

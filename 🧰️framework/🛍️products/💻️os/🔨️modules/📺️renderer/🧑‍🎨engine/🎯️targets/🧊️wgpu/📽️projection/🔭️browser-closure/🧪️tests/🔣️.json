@@ -1,0 +1,6 @@
+{
+  "formerlyDerived": ["src/retired.ts", "src/shared.ts"],
+  "observed": ["src/new.ts", "src/shared.ts"],
+  "declared": ["{workspaceRoot}/src/retired.ts", "{workspaceRoot}/src/new.ts", "{workspaceRoot}/src/manual.ts", {"externalDependencies": ["bun"]}],
+  "expected": ["{workspaceRoot}/src/manual.ts", {"externalDependencies": ["bun"]}, "{workspaceRoot}/src/new.ts", "{workspaceRoot}/src/shared.ts"]
+}

@@ -79,6 +79,7 @@ fn actions_and_search_publish_vertical_scroll_roots() {
             controls: None,
             status: None,
             possible_engagements: None,
+            requested_utility: None,
         },
     );
     for (surface, node) in [(window_actions_surface_id("pane-top"), WindowActionsCtx::of(&mut shell).build_window_actions_ui("pane-top").expect("Actions body")), (window_search_surface_id("pane-top"), shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows).expect("Search body"))] {
@@ -286,6 +287,40 @@ fn an_armed_gating_utility_disables_every_app_row_but_not_the_frameworks_own() {
     }
 }
 
+#[test]
+fn an_armed_gating_utility_keeps_reserved_paste_form_executable() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: Value = serde_json::from_str(include_str!("📋️paste-gate.json")).expect("paste gate fixture");
+    let action_id = fixture["action"].as_str().expect("action");
+    let utility = fixture["utility"].as_str().expect("utility");
+    for row in fixture["cases"].as_array().expect("gate cases") {
+        assert_eq!(semio_renderer_wgpu_shell_window_actions::utility_gates_window_action(row["gated"].as_bool().expect("gate"), row["action"].as_str().expect("action")), row["disabled"].as_bool().expect("disabled"));
+    }
+    let mut shell = actions_shell();
+    let session = shell.docs.session.as_mut().expect("session");
+    let paste = semio_framework::clipboard_action_definitions().into_iter().find(|action| action.id == action_id).expect("paste");
+    assert_eq!(paste.args.iter().find(|arg| arg.id == "anchor").and_then(|arg| arg.default.as_ref()).and_then(|value| value.as_str()), fixture["anchor"].as_str());
+    session.app.window_kinds.first_mut().actions.push(paste);
+    session.app.utilities.push(UtilityDefinition { id: utility.into(), label: LocalizedLabel::data("Gate"), icon_id: "lock".into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: false, run: None });
+    shell.windows.active_utility_by_window.insert("pane-top".into(), utility.into());
+    shell.windows.action_panel_expanded.insert("pane-top".into(), action_id.into());
+    let node = WindowActionsCtx::of(&mut shell).build_window_actions_ui("pane-top").expect("actions");
+    let UiNode::Stack(stack) = &node else { panic!("stack") };
+    for (control, disabled) in fixture["controls"].as_object().expect("form controls") {
+        let suffix = format!(".action.{action_id}.{control}");
+        let button = stack.children.iter().find_map(|child| match child {
+            UiNode::Button(button) if button.id.as_deref().is_some_and(|id| id.ends_with(suffix.as_str())) => Some(button),
+            _ => None,
+        }).expect("form button");
+        assert_eq!(matches!(button.presence.state, semio_ui_layout::layout::UiState::Disabled), disabled.as_bool().expect("disabled"), "{control}");
+    }
+    let paste_result = semio_framework_async::block_on(ActionsCtx::of(&mut shell).execute_staged_action("pane-top", action_id));
+    assert_eq!(paste_result.expect_err("the fixture session has no mounted guest program"), fixture["dispatchRefusal"].as_str().expect("dispatch refusal"));
+    let blocked_action = fixture["blockedAction"].as_str().expect("utility-blocked action");
+    let blocked_result = semio_framework_async::block_on(ActionsCtx::of(&mut shell).execute_staged_action("pane-top", blocked_action));
+    assert_eq!(blocked_result, Ok(()));
+}
+
 /// 🔎️ **The search pane pin.** The line is published under the ENGAGEMENT's own input id, the
 /// possibles chevron under React's `ui.windowSearch.suggestions`, and an engagement with no input
 /// publishes no body at all — React's `if (!hasInput) return null`.
@@ -326,6 +361,7 @@ fn the_search_pane_publishes_reacts_input_and_suggestion_ids() {
             controls: None,
             status: None,
             possible_engagements: Some(possibles),
+            requested_utility: None,
         },
     );
     let keys = published_keys(&mut shell, "pane-top", false);
@@ -372,6 +408,28 @@ fn canonical_engagements_publication_drives_search_presence_body_and_retirement(
     assert!(shell.docs.window_search_documents.is_empty(), "closing the input window releases its Search document");
     assert!(shell.docs.closing_documents.terminal_is_empty(), "the retired owner reaches terminal release");
     WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&[], &mut faults).expect("remaining pane owners retire");
+}
+
+#[test]
+fn a_requested_utility_applies_once_per_revision_and_never_on_first_sight() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture = engagements_fixture();
+    let mut shell = actions_shell();
+    let mut faults = Vec::new();
+    shell.windows.install_window_engagements_section(engagements_section_document(&fixture["section"], 44), &mut faults, &mut shell.docs).expect("the canonical section installs");
+    let request = |revision| Some(semio_ui_layout::layout::WindowEngagementUtilityRequest { utility: "select".into(), revision });
+    shell.windows.window_engagements.get_mut("pane-top").expect("the engagement").requested_utility = request(4);
+    shell.windows.apply_requested_utilities(&mut shell.chrome, &mut shell.docs);
+    assert_eq!(shell.windows.active_utility_for_window("pane-top"), None, "a first sight only records");
+    shell.windows.set_active_utility("pane-top", Some("cut"), &mut shell.chrome, &mut shell.docs);
+    shell.windows.apply_requested_utilities(&mut shell.chrome, &mut shell.docs);
+    assert_eq!(shell.windows.active_utility_for_window("pane-top"), Some("cut"), "a repeated revision never re-applies");
+    shell.windows.window_engagements.get_mut("pane-top").expect("the engagement").requested_utility = request(5);
+    shell.windows.apply_requested_utilities(&mut shell.chrome, &mut shell.docs);
+    assert_eq!(shell.windows.active_utility_for_window("pane-top"), Some("select"), "a newer revision applies");
+    shell.windows.set_active_utility("pane-top", Some("cut"), &mut shell.chrome, &mut shell.docs);
+    shell.windows.apply_requested_utilities(&mut shell.chrome, &mut shell.docs);
+    assert_eq!(shell.windows.active_utility_for_window("pane-top"), Some("cut"), "a revision applies once");
 }
 
 #[test]
@@ -444,6 +502,7 @@ fn paired_pane_shell() -> ShellState {
             controls: None,
             status: Some(vec![semio_ui_layout::layout::WindowEngagementStatus { id: "pane.status".into(), text: "Ready".into() }]),
             possible_engagements: None,
+            requested_utility: None,
         },
     );
     SessionCtx::of(&mut shell).sync_dock_tabs();
@@ -568,6 +627,7 @@ fn the_engagement_body_paints_reacts_control_row_with_reacts_ids_and_intents() {
             ]),
             status: Some(vec![semio_ui_layout::layout::WindowEngagementStatus { id: "engagement-step".into(), text: "Pick a face".into() }, semio_ui_layout::layout::WindowEngagementStatus { id: "engagement-hint".into(), text: "Shift to snap".into() }]),
             possible_engagements: None,
+            requested_utility: None,
         },
     );
     let keys = published_keys(&mut shell, "pane-top", false);
@@ -647,6 +707,7 @@ fn the_search_line_binds_reacts_change_submit_abort_and_repeat_moments() {
         controls: None,
         status: None,
         possible_engagements: None,
+        requested_utility: None,
     };
     let mut shell = actions_shell();
     shell.windows.window_engagements.insert("pane-top".into(), engagement(false));

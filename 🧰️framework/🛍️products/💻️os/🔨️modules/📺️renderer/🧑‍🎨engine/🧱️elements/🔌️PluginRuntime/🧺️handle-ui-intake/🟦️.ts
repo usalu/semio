@@ -26,6 +26,7 @@ import { createPluginUiIntakeRejectionLedgerV1, pluginUiIntakeRejectionV1 } from
 
 const UI_INTAKE_GRANT=Object.freeze({maxItems:256,maxBytes:65536});
 
+
 //#region 🔖️plugin-runtime
 /** 🧺️ Phase 4a of {@link loadPluginModule}: retained-UI patch admission — the per-instance intake lane, the round-wise
  * admission and acknowledgement of a turn's patch page, surface installation and publication announcements. */
@@ -33,6 +34,9 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
   const { pluginId, lifecycleByInstance, uiOwnerByInstance, uiSurfaceByInstance, uiIntakesByInstance } = scope;
   const { requireActorId } = instances;
   const rejections = createPluginUiIntakeRejectionLedgerV1((error) => console.error(`[os-shell] ${pluginId}#${error.origin}: guest UI patch refused`, error.rejection));
+  const ownsUi = (instanceId: number, lease: ShardInstanceLifecycleLease, owner: OwnedUiInstance) =>
+    !scope.state.disposing && !scope.closingInstances.has(instanceId) && lifecycleByInstance.get(instanceId) === lease &&
+    uiOwnerByInstance.get(instanceId) === owner && scope.actorIdByInstance.get(instanceId) === lease.activation.actorId;
   /** 🩺️ When each retained surface last became CURRENT — the instant its newest patch finished
    * installing. The projection that first carries that surface onward closes `patch.paint` against it,
    * which is what makes "the guest published it" → "the shell holds it" a measured interval rather
@@ -95,7 +99,7 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
     const acknowledged = await submitPluginLifecycleTurn(lease, { kind: "issued-ui-acks", entries: admitted.map(({ entry }) => entry) }, "Interactive");
     if (!acknowledged.submissions || acknowledged.submissions.length !== admitted.length) throw new Error("plugin-ui.acknowledgement-refused");
     const installed: string[] = [];
-    for (const [index, { surfaceId, intake, startedMs }] of admitted.entries()) {
+    for (const [index, { surfaceId, intake, startedMs, entry }] of admitted.entries()) {
       if (!intake.acceptAcknowledgement(acknowledged.submissions[index]!)) throw new Error("plugin-ui.acknowledgement-refused");
       for (let step = 1; ; step += 1) {
         if (step > PLUGIN_UI_INTAKE_STEP_CEILING) throw new Error(`plugin-ui.publication-close-budget-exhausted:${surfaceId}:${PLUGIN_UI_INTAKE_STEP_CEILING}`);
@@ -106,10 +110,19 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
       }
       const surface = intake.takeSurface();
       if (!surface) throw new Error("plugin-ui.surface-missing");
-      if(!scope.state.disposing&&!scope.closingInstances.has(instanceId)&&lifecycleByInstance.get(instanceId)===lease&&uiOwnerByInstance.get(instanceId)===owner&&scope.actorIdByInstance.get(instanceId)===lease.activation.actorId){
+      if (ownsUi(instanceId, lease, owner)) {
         const surfaces=uiSurfaceByInstance.get(instanceId)??new Map<string,OwnedUiInstanceSurface>(),previous=surfaces.get(surfaceId);surfaces.set(surfaceId,surface);uiSurfaceByInstance.set(instanceId,surfaces);
-        if(reads.install(instanceId,surfaceId,surface,intake)){rejections.clear(instanceId,surfaceId);const installedAtMs=performance.now();uiSurfaceInstalledAtMs.set(`${instanceId}:${surfaceId}`,installedAtMs);hopTrace.record("patch.install",startedMs,installedAtMs-startedMs,{instanceId,surfaceId});installed.push(surfaceId);}
-        else if(uiSurfaceByInstance.get(instanceId)===surfaces&&surfaces.get(surfaceId)===surface){if(previous)surfaces.set(surfaceId,previous);else surfaces.delete(surfaceId);}
+        if (reads.install(instanceId, surfaceId, surface, intake)) {
+          rejections.clear(instanceId, surfaceId);
+          const installedAtMs = performance.now();
+          const { baseRevision, revision, receipt } = entry.source.value;
+          uiSurfaceInstalledAtMs.set(`${instanceId}:${surfaceId}`, installedAtMs);
+          hopTrace.record("patch.install", startedMs, installedAtMs - startedMs, { instanceId, surfaceId, baseRevision, revision, patchSequence: receipt.patchSequence.toString() });
+          installed.push(surfaceId);
+        } else if (uiSurfaceByInstance.get(instanceId) === surfaces && surfaces.get(surfaceId) === surface) {
+          if (previous) surfaces.set(surfaceId, previous);
+          else surfaces.delete(surfaceId);
+        }
       }
       await closeIntake(instanceId, intake);
     }
@@ -161,7 +174,7 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
             if (step > PLUGIN_UI_INTAKE_STEP_CEILING) throw new Error(`plugin-ui.intake-budget-exhausted:${surfaceId}:${PLUGIN_UI_INTAKE_STEP_CEILING}`);
             const current = intake.advance(uiGrant);
             token = intake.peekAcknowledgement();
-            if (current.kind === "rejected") throw rejections.record(instanceId, pluginUiIntakeRejectionV1(surfaceId, current.phase, intake.failure));
+            if (current.kind === "rejected") throw rejections.record(instanceId, pluginUiIntakeRejectionV1(surfaceId, current.phase, intake.failure), !ownsUi(instanceId, lease, owner));
             if (current.kind === "blocked" && token === null) throw new Error(`plugin-ui.intake-blocked:${current.phase}`);
             if (uiIntakeOwesYieldV1(step)) await yieldPluginUiContinuation();
           }

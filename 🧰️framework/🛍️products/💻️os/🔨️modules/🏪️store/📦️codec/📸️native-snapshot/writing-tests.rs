@@ -54,3 +54,35 @@ fn successful_scratch_drains_after_complete_changes_to_closing() {
     retire(wire,grant());
 
 }
+
+#[test]
+fn canonical_writer_matches_the_independent_record_codec_and_closes_every_prefix() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("writing-law.json")).unwrap();
+    let source = Source { text: law["text"].as_str().unwrap().into(), rows: law["rows"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap()).collect() };
+    let body = pack::record::encode_document(&Source::__dsl_spec(), &source.__dsl_to_record(), &Default::default()).unwrap();
+    let envelope = semio_os_semio::SemioEnvelope::from_envelope_id("test.original", semio_os_semio::Component::Pack, 1).unwrap();
+    let expected = semio_os_semio::wrap_binary(&envelope, &body);
+    for stop in law["cancelStops"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as usize).chain(std::iter::once(usize::MAX)) {
+        let mut observer = |_| true;
+        let mut native = NativeEncodeControl::new(128 * 1048576, &mut observer);
+        native.begin_stage(0).unwrap();
+        let mut writer = OriginalPackWriting::new("test.original", 1048576).unwrap();
+        for turn in 0..stop.min(2_000_000) {
+            if writer.ready() { break; }
+            let denied = funded(RetainedCloneGrant { maximum_items: 0, ..grant() }, |effect| writer.advance(&source, Source::RECORD, &mut native, effect)).unwrap();
+            assert_eq!(denied, RetainedCloneProgress::default());
+            let progress = funded(grant(), |effect| writer.advance(&source, Source::RECORD, &mut native, effect)).unwrap();
+            assert!(progress.fits(grant()), "turn {turn}");
+        }
+        if stop == usize::MAX {
+            assert!(writer.ready());
+            let (wire, progress) = funded(grant(), |effect| writer.take(effect)).unwrap().unwrap();
+            assert!(progress.fits(grant()));
+            assert_eq!(wire, expected);
+            retire(wire, grant());
+        }
+        retire(writer, grant());
+        assert_eq!(source.text, law["text"].as_str().unwrap());
+    }
+}
+

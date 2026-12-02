@@ -19,7 +19,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             Some(member) => {
                 let key = member.key.clone();
                 let entry = children.member_mut(key.borrowed()).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new(TIME_TRAVEL_MEMBER_GONE_CODE), format!("the composed member {} a history edit targets is gone", member.store())))?;
-                entry.member.visit_member_mut(TimeTravelMemberRun { owners: &mut member.owners, command,receiving }).await
+                let parts = store.parts_ref();
+                let outbound = match (parts.wire.backbone.as_ref(), &command) {
+                    (Some(parent @ store::os_store::backbone::Backbones::Memory(memory)), TimeTravelStoreCommand::StepCommit) if memory.outbox.is_some() => {
+                        Some(TimeTravelMemberOutbound { parent, path: &member.path, lane: &mut member.replay_outbound_lane })
+                    }
+                    _ => None,
+                };
+                entry.member.visit_member_mut(TimeTravelMemberRun { owners: &mut member.owners, command, receiving, outbound }).await
             }
         }
     }
@@ -86,18 +93,25 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if let Some(owner)=member.metadata_close.as_mut(){if owner.terminal_is_empty(){drop(member.metadata_close.take());member.metadata_retired=true;return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})))}let child=RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant};let step=semio_plugin_ownership::bounded_ownership::plugin_settle_value(owner.step(child.maximum_copy_bytes,&mut effect.nested(child))).map_err(ValueError::into_fault)?;let step=semio_framework_value::retained_clone::admit_retained_clone_close(child,step,owner.terminal_is_empty(),"original composed member metadata").map_err(ValueError::into_fault)?;return Ok(Some(RetainedCloneStep::Progress(step.progress())))}
         if member.metadata_retired{drop(self.time_travel.member.take());return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})))}
         if !<TimeTravelMemberMetadata as semio_framework_value::retirement::RetireOwned>::controlled_retirement_supported(){return Err(Fault::from("original member metadata producer is unsupported"))}
-        let original=TimeTravelMemberMetadata{key:std::mem::take(&mut member.key),path:member.path.take_original(),dialect:std::mem::replace(&mut member.dialect,ArtifactDialect{artifact_kind:String::new(),standard:String::new(),subset:String::new()})};match ControlledRetirement::new(original){Ok(owner)=>member.metadata_close=Some(owner),Err((error,original))=>{member.key=original.key;member.path=original.path;member.dialect=original.dialect;return Err(error.into_fault())}}
+        let original=TimeTravelMemberMetadata{key:std::mem::take(&mut member.key),path:member.path.take_original(),dialect:std::mem::replace(&mut member.dialect,ArtifactDialect{artifact_kind:String::new(),standard:String::new(),subset:String::new()}),replay_outbound_lane:member.replay_outbound_lane.take()};match ControlledRetirement::new(original){Ok(owner)=>member.metadata_close=Some(owner),Err((error,original))=>{member.key=original.key;member.path=original.path;member.dialect=original.dialect;member.replay_outbound_lane=original.replay_outbound_lane;return Err(error.into_fault())}}
         Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})))
     }
 
-    pub fn time_travel_retire_step_context(&mut self,grant:RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<RetainedCloneStep>,Fault>{
+    pub fn time_travel_retire_step_context(&mut self,grant:RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<RetainedCloneStep>,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+        let output=if let Some(output)=self.time_travel.document.close_discard_sources(&mut self.stores.store,grant,cx)?{Some(output)}else if let Some(member)=self.time_travel.member.as_mut(){
+            if let Some(owners)=member.owners.as_deref_mut().filter(|owners|owners.command_pending()){
+                let entry=self.child_composition.children.member_mut(member.key.borrowed()).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"Discard original member is absent").into_fault())?;
+                semio_framework_async::poll::resolve_ready(entry.member.visit_member_mut(semio_plugin_time_travel::discard_decision::DiscardMemberSourceClose{owners,grant,cx}))?
+            }else{None}
+        }else{None};
+        if let Some(output)=output{return match output{TimeTravelStoreOutput::OriginalProgress(progress)|TimeTravelStoreOutput::OriginalReceivingProgress(progress)=>Ok(Some(RetainedCloneStep::Progress(progress))),TimeTravelStoreOutput::OriginalCloseRefused(failure)=>Err(failure.into()),_=>unreachable!("discard original source close output")}}
         let Some((result,performed))=cx.with_original_source_effect(grant,|cx,effect|->Result<Option<RetainedCloneStep>,Fault>{
             if !self.time_travel.requires_original_control(){return self.time_travel_retire_step(effect)}
             let result=cx.with_native_retirement(|control|Ok(self.time_travel.retire_step_controlled(effect,control))).map_err(ValueError::into_fault)??;
             match result{Some(step)=>Ok(Some(step)),None=>self.member_subject_retirement_step(effect)}
         }).map_err(ValueError::into_fault)? else{return Ok(Some(RetainedCloneStep::Progress(Default::default())))};
         cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));
-        result
+        result.map_err(Into::into)
     }
     pub fn time_travel_retire_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneStep>,Fault> {
         let grant=effect.grant();
@@ -124,18 +138,24 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if self.time_travel.authoring.is_some(){let before=cx.retained_progress();self.time_travel.authoring.as_mut().unwrap().closing=true;self.close_supersede_authoring(grant,cx)?;let after=cx.retained_progress();return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:after.copied_items-before.copied_items,copied_bytes:after.copied_bytes-before.copied_bytes,retained_capacity_bytes:after.retained_capacity_bytes-before.retained_capacity_bytes,released_bytes:after.released_bytes-before.released_bytes}))}
         }
         if self.time_travel.document.original_sources_close_pending() {
-            let TimeTravelStoreOutput::OriginalProgress(progress) = self.time_travel.document.run(
+            return match self.time_travel.document.run(
                 &mut self.stores.store, TimeTravelStoreCommand::CloseOriginalSources { grant }, Some(cx),
-            )? else { unreachable!("original document history source close output") };
-            return Ok(RetainedCloneStep::Progress(progress));
+            )? {
+                TimeTravelStoreOutput::OriginalProgress(progress)|TimeTravelStoreOutput::OriginalReceivingProgress(progress)=>Ok(RetainedCloneStep::Progress(progress)),
+                TimeTravelStoreOutput::OriginalCloseRefused(failure)=>Err(failure.into()),
+                _=>unreachable!("original document history source close output"),
+            };
         }
         if self.time_travel.member.as_ref().and_then(|member| member.owners.as_deref())
             .is_some_and(TimeTravelOwners::original_sources_close_pending)
         {
-            let TimeTravelStoreOutput::OriginalProgress(progress) = semio_framework_async::poll::resolve_ready(
+            return match semio_framework_async::poll::resolve_ready(
                 self.time_travel_run(TimeTravelStoreCommand::CloseOriginalSources { grant }, Some(cx))
-            )? else { unreachable!("original member history source close output") };
-            return Ok(RetainedCloneStep::Progress(progress));
+            )? {
+                TimeTravelStoreOutput::OriginalProgress(progress)|TimeTravelStoreOutput::OriginalReceivingProgress(progress)=>Ok(RetainedCloneStep::Progress(progress)),
+                TimeTravelStoreOutput::OriginalCloseRefused(failure)=>Err(failure.into()),
+                _=>unreachable!("original member history source close output"),
+            };
         }
         if self.time_travel.document.close_session_handoff_demand().is_some() {
             let TimeTravelStoreOutput::OriginalProgress(progress) = self.time_travel.document.run(

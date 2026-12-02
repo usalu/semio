@@ -1082,6 +1082,63 @@
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
           }
+        },
+        {
+          "id": "chest-wall",
+          "parent": "thorax-b",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.0662,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
+        },
+        {
+          "id": "abdominal-wall",
+          "parent": "thorax-a",
+          "title": {
+            "en": "Moving abdominal wall",
+            "de": "Bewegliche Bauchwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.0677,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
+        },
+        {
+          "id": "flank-wall",
+          "parent": "lumbar",
+          "title": {
+            "en": "Moving flank",
+            "de": "Bewegliche Flanke"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.1331,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -4570,7 +4627,7 @@
             },
             {
               "id": "hindbody",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -4667,7 +4724,7 @@
             },
             {
               "id": "midbody",
-              "bone": "thorax-a",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -4772,7 +4829,7 @@
             },
             {
               "id": "chest",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -5471,7 +5528,7 @@
             },
             {
               "id": "shoulder-line",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 5.5,
               "filled": false,
@@ -5495,7 +5552,7 @@
             },
             {
               "id": "hip-line",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "detail",
               "z": 5.5,
               "filled": false,
@@ -5567,7 +5624,7 @@
             },
             {
               "id": "stripe-1",
-              "bone": "thorax-a",
+              "bone": "abdominal-wall",
               "role": "texture",
               "z": 5.5,
               "filled": false,
@@ -5591,7 +5648,7 @@
             },
             {
               "id": "stripe-2",
-              "bone": "thorax-a",
+              "bone": "abdominal-wall",
               "role": "texture",
               "z": 5.5,
               "filled": false,
@@ -5615,7 +5672,7 @@
             },
             {
               "id": "stripe-3",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "texture",
               "z": 5.5,
               "filled": false,
@@ -10417,7 +10474,7 @@
             },
             {
               "id": "hindbody",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -10756,7 +10813,7 @@
             },
             {
               "id": "midbody",
-              "bone": "thorax-a",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -11495,7 +11552,7 @@
             },
             {
               "id": "chest",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -17851,7 +17908,7 @@
             },
             {
               "id": "hindbody",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -18190,7 +18247,7 @@
             },
             {
               "id": "midbody",
-              "bone": "thorax-a",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -18929,7 +18986,7 @@
             },
             {
               "id": "chest",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -23149,7 +23206,7 @@
             },
             {
               "id": "hindbody",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -23230,7 +23287,7 @@
             },
             {
               "id": "midbody",
-              "bone": "thorax-a",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -23307,7 +23364,7 @@
             },
             {
               "id": "chest",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -23724,7 +23781,7 @@
             },
             {
               "id": "shoulder-line",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 5.5,
               "filled": false,
@@ -26878,7 +26935,7 @@
             },
             {
               "id": "hindbody",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -27108,7 +27165,7 @@
             },
             {
               "id": "midbody",
-              "bone": "thorax-a",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -27715,7 +27772,7 @@
             },
             {
               "id": "chest",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -31896,7 +31953,7 @@
             },
             {
               "id": "hindbody",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -32126,7 +32183,7 @@
             },
             {
               "id": "midbody",
-              "bone": "thorax-a",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.1,
               "filled": true,
@@ -32733,7 +32790,7 @@
             },
             {
               "id": "chest",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -35198,7 +35255,7 @@
             },
             {
               "id": "hindbody",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -35255,7 +35312,7 @@
             },
             {
               "id": "chest",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -37413,7 +37470,7 @@
             },
             {
               "id": "hindbody",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -37596,7 +37653,7 @@
             },
             {
               "id": "chest",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -39885,7 +39942,7 @@
             },
             {
               "id": "hindbody",
-              "bone": "lumbar",
+              "bone": "flank-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -40333,7 +40390,7 @@
             },
             {
               "id": "chest",
-              "bone": "thorax-b",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -44283,47 +44340,2029 @@
         "fps": 30,
         "loop": true,
         "rootMotion": "plant",
-        "advanceM": 0.3511,
+        "advanceM": 0.35135,
         "keys": [
           {
             "t": 0,
             "pose": "walk-phase-0",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "shank-hf": {
+                "angleDeg": 2.6337
+              },
+              "thigh-hf": {
+                "angleDeg": -15.0897
+              },
+              "humerus-ff": {
+                "abductionDeg": -0.8487,
+                "angleDeg": 5.243
+              },
+              "forearm-ff": {
+                "angleDeg": 25.3323
+              },
+              "scapula-ff": {
+                "angleDeg": 1.5074
+              }
+            }
+          },
+          {
+            "t": 0.025,
+            "pose": "walk-phase-0",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 0.74219
+              },
+              "head": {
+                "angleDeg": -3.70859
+              },
+              "tail-3": {
+                "angleDeg": -1.07813
+              },
+              "tail-4": {
+                "angleDeg": -6.3
+              },
+              "thigh-hf": {
+                "angleDeg": -21.9737
+              },
+              "shank-hf": {
+                "angleDeg": 8.9055
+              },
+              "metatarsus-hf": {
+                "angleDeg": 13.5966
+              },
+              "paw-hf": {
+                "angleDeg": 1.3198
+              },
+              "scapula-ff": {
+                "angleDeg": 0.6622
+              },
+              "humerus-ff": {
+                "angleDeg": 2.9414,
+                "abductionDeg": -0.6684
+              },
+              "forearm-ff": {
+                "angleDeg": 21.1172
+              },
+              "metacarpus-ff": {
+                "angleDeg": -25.62937
+              },
+              "paw-ff": {
+                "angleDeg": -0.06469
+              },
+              "thigh-hn": {
+                "angleDeg": 40.0217
+              },
+              "shank-hn": {
+                "angleDeg": 16.9763
+              },
+              "metatarsus-hn": {
+                "angleDeg": -62.091
+              },
+              "paw-hn": {
+                "angleDeg": 3.8654
+              },
+              "scapula-fn": {
+                "angleDeg": -1.16438
+              },
+              "humerus-fn": {
+                "angleDeg": -24.9107
+              },
+              "forearm-fn": {
+                "angleDeg": 40.34813
+              },
+              "metacarpus-fn": {
+                "angleDeg": 8.69664
+              },
+              "paw-fn": {
+                "angleDeg": -42.65906
+              }
+            }
+          },
+          {
+            "t": 0.05,
+            "pose": "walk-phase-0",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 1.5625
+              },
+              "head": {
+                "angleDeg": -3.40625
+              },
+              "tail-3": {
+                "angleDeg": -0.125
+              },
+              "tail-4": {
+                "angleDeg": -4.95
+              },
+              "thigh-hf": {
+                "angleDeg": -29.6766
+              },
+              "shank-hf": {
+                "angleDeg": 17.1394
+              },
+              "metatarsus-hf": {
+                "angleDeg": 13.8987
+              },
+              "paw-hf": {
+                "angleDeg": 3.4618
+              },
+              "scapula-ff": {
+                "angleDeg": -0.1635
+              },
+              "humerus-ff": {
+                "angleDeg": 1.502,
+                "abductionDeg": -0.4538
+              },
+              "forearm-ff": {
+                "angleDeg": 15.485
+              },
+              "metacarpus-ff": {
+                "angleDeg": -18.784
+              },
+              "paw-ff": {
+                "angleDeg": -0.035
+              },
+              "thigh-hn": {
+                "angleDeg": 39.9467
+              },
+              "shank-hn": {
+                "angleDeg": 10.5504
+              },
+              "metatarsus-hn": {
+                "angleDeg": -54.9595
+              },
+              "paw-hn": {
+                "angleDeg": 3.535
+              },
+              "scapula-fn": {
+                "angleDeg": 0.09625
+              },
+              "humerus-fn": {
+                "angleDeg": -20.38938
+              },
+              "forearm-fn": {
+                "angleDeg": 44.34625
+              },
+              "metacarpus-fn": {
+                "angleDeg": -1.22437
+              },
+              "paw-fn": {
+                "angleDeg": -43.875
+              }
+            }
+          },
+          {
+            "t": 0.075,
+            "pose": "walk-phase-0",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 2.22656
+              },
+              "head": {
+                "angleDeg": -3.12578
+              },
+              "tail-3": {
+                "angleDeg": 0.76562
+              },
+              "tail-4": {
+                "angleDeg": -3.5
+              },
+              "thigh-hf": {
+                "angleDeg": -36.1375
+              },
+              "shank-hf": {
+                "angleDeg": 24.0356
+              },
+              "metatarsus-hf": {
+                "angleDeg": 13.2732
+              },
+              "paw-hf": {
+                "angleDeg": 3.4522
+              },
+              "scapula-ff": {
+                "angleDeg": -0.9491
+              },
+              "humerus-ff": {
+                "angleDeg": 0.5179,
+                "abductionDeg": -0.2328
+              },
+              "forearm-ff": {
+                "angleDeg": 9.6274
+              },
+              "metacarpus-ff": {
+                "angleDeg": -11.951
+              },
+              "paw-ff": {
+                "angleDeg": -0.0576
+              },
+              "thigh-hn": {
+                "angleDeg": 38.6468
+              },
+              "shank-hn": {
+                "angleDeg": 4.2123
+              },
+              "metatarsus-hn": {
+                "angleDeg": -44.4494
+              },
+              "paw-hn": {
+                "angleDeg": 1.2805
+              },
+              "scapula-fn": {
+                "angleDeg": 1.30875
+              },
+              "humerus-fn": {
+                "angleDeg": -13.41836
+              },
+              "forearm-fn": {
+                "angleDeg": 44.82875
+              },
+              "metacarpus-fn": {
+                "angleDeg": -11.2507
+              },
+              "paw-fn": {
+                "angleDeg": -42.65344
+              }
+            }
           },
           {
             "t": 0.1,
             "pose": "walk-phase-1",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-hn": {
+                "angleDeg": 37.209
+              },
+              "paw-hf": {
+                "angleDeg": -1.1257
+              },
+              "metatarsus-hf": {
+                "angleDeg": 12.706
+              },
+              "shank-hf": {
+                "angleDeg": 25.5513
+              },
+              "thigh-hf": {
+                "angleDeg": -39.2472
+              },
+              "humerus-ff": {
+                "abductionDeg": -0.0224,
+                "angleDeg": -0.6351
+              },
+              "metacarpus-ff": {
+                "angleDeg": -5.484
+              },
+              "forearm-ff": {
+                "angleDeg": 4.8937
+              },
+              "scapula-ff": {
+                "angleDeg": -1.6807
+              }
+            }
+          },
+          {
+            "t": 0.125,
+            "pose": "walk-phase-1",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 2.22656
+              },
+              "head": {
+                "angleDeg": -2.73203
+              },
+              "tail-3": {
+                "angleDeg": 2.08594
+              },
+              "tail-4": {
+                "angleDeg": -0.70469
+              },
+              "thigh-hf": {
+                "angleDeg": -35.71695
+              },
+              "shank-hf": {
+                "angleDeg": 17.78266
+              },
+              "metatarsus-hf": {
+                "angleDeg": 23.21344
+              },
+              "paw-hf": {
+                "angleDeg": -9.66875
+              },
+              "scapula-ff": {
+                "angleDeg": -2.3737
+              },
+              "humerus-ff": {
+                "angleDeg": -2.0114,
+                "abductionDeg": 0.1802
+              },
+              "forearm-ff": {
+                "angleDeg": 1.7757
+              },
+              "metacarpus-ff": {
+                "angleDeg": 0.0681
+              },
+              "paw-ff": {
+                "angleDeg": -0.0275
+              },
+              "thigh-hn": {
+                "angleDeg": 35.21477
+              },
+              "shank-hn": {
+                "angleDeg": -4.6418
+              },
+              "metatarsus-hn": {
+                "angleDeg": -30.54805
+              },
+              "paw-hn": {
+                "angleDeg": -0.02266
+              },
+              "scapula-fn": {
+                "angleDeg": 4.02734
+              },
+              "humerus-fn": {
+                "angleDeg": 6.86602
+              },
+              "forearm-fn": {
+                "angleDeg": 33.53086
+              },
+              "metacarpus-fn": {
+                "angleDeg": -29.33125
+              },
+              "paw-fn": {
+                "angleDeg": -31.09125
+              }
+            }
+          },
+          {
+            "t": 0.15,
+            "pose": "walk-phase-1",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 1.5625
+              },
+              "head": {
+                "angleDeg": -2.60625
+              },
+              "tail-3": {
+                "angleDeg": 2.5625
+              },
+              "tail-4": {
+                "angleDeg": 0.7375
+              },
+              "thigh-hf": {
+                "angleDeg": -27.16313
+              },
+              "shank-hf": {
+                "angleDeg": 5.7725
+              },
+              "metatarsus-hf": {
+                "angleDeg": 34.385
+              },
+              "paw-hf": {
+                "angleDeg": -23.8
+              },
+              "scapula-ff": {
+                "angleDeg": -3.0576
+              },
+              "humerus-ff": {
+                "angleDeg": -3.454,
+                "abductionDeg": 0.3855
+              },
+              "forearm-ff": {
+                "angleDeg": -0.3929
+              },
+              "metacarpus-ff": {
+                "angleDeg": 5.0955
+              },
+              "paw-ff": {
+                "angleDeg": -0.1018
+              },
+              "thigh-hn": {
+                "angleDeg": 32.53813
+              },
+              "shank-hn": {
+                "angleDeg": -7.38437
+              },
+              "metatarsus-hn": {
+                "angleDeg": -25.09188
+              },
+              "paw-hn": {
+                "angleDeg": -0.05625
+              },
+              "scapula-fn": {
+                "angleDeg": 5.6375
+              },
+              "humerus-fn": {
+                "angleDeg": 22.08062
+              },
+              "forearm-fn": {
+                "angleDeg": 19.66688
+              },
+              "metacarpus-fn": {
+                "angleDeg": -37.9925
+              },
+              "paw-fn": {
+                "angleDeg": -19.5325
+              }
+            }
+          },
+          {
+            "t": 0.175,
+            "pose": "walk-phase-1",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 0.74219
+              },
+              "head": {
+                "angleDeg": -2.52734
+              },
+              "tail-3": {
+                "angleDeg": 2.88281
+              },
+              "tail-4": {
+                "angleDeg": 2.08594
+              },
+              "thigh-hf": {
+                "angleDeg": -16.60273
+              },
+              "shank-hf": {
+                "angleDeg": -7.27641
+              },
+              "metatarsus-hf": {
+                "angleDeg": 44.59156
+              },
+              "paw-hf": {
+                "angleDeg": -37.93125
+              },
+              "scapula-ff": {
+                "angleDeg": -3.7831
+              },
+              "humerus-ff": {
+                "angleDeg": -4.518,
+                "abductionDeg": 0.6079
+              },
+              "forearm-ff": {
+                "angleDeg": -2.8318
+              },
+              "metacarpus-ff": {
+                "angleDeg": 10.2358
+              },
+              "paw-ff": {
+                "angleDeg": -0.12375
+              },
+              "thigh-hn": {
+                "angleDeg": 29.34242
+              },
+              "shank-hn": {
+                "angleDeg": -9.40727
+              },
+              "metatarsus-hn": {
+                "angleDeg": -19.83977
+              },
+              "paw-hn": {
+                "angleDeg": -0.08672
+              },
+              "scapula-fn": {
+                "angleDeg": 6.99141
+              },
+              "humerus-fn": {
+                "angleDeg": 35.94242
+              },
+              "forearm-fn": {
+                "angleDeg": 6.45445
+              },
+              "metacarpus-fn": {
+                "angleDeg": -45.545
+              },
+              "paw-fn": {
+                "angleDeg": -7.9725
+              }
+            }
           },
           {
             "t": 0.2,
             "pose": "walk-phase-2",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "metatarsus-hn": {
+                "angleDeg": -14.8964
+              },
+              "thigh-hn": {
+                "angleDeg": 25.7024
+              },
+              "humerus-fn": {
+                "abductionDeg": 0.7906,
+                "angleDeg": 43.7745
+              },
+              "scapula-fn": {
+                "angleDeg": 7.6761
+              },
+              "humerus-ff": {
+                "abductionDeg": 0.8552
+              }
+            }
+          },
+          {
+            "t": 0.225,
+            "pose": "walk-phase-2",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -0.74219
+              },
+              "head": {
+                "angleDeg": -2.52734
+              },
+              "tail-3": {
+                "angleDeg": 2.88281
+              },
+              "tail-4": {
+                "angleDeg": 4.08906
+              },
+              "thigh-hf": {
+                "angleDeg": 3.75586
+              },
+              "shank-hf": {
+                "angleDeg": -23.38977
+              },
+              "metatarsus-hf": {
+                "angleDeg": 48.0918
+              },
+              "paw-hf": {
+                "angleDeg": -52.0625
+              },
+              "scapula-ff": {
+                "angleDeg": -5.4327
+              },
+              "humerus-ff": {
+                "angleDeg": -2.3307,
+                "abductionDeg": 1.0783
+              },
+              "forearm-ff": {
+                "angleDeg": -15.2282
+              },
+              "metacarpus-ff": {
+                "angleDeg": 24.266
+              },
+              "paw-ff": {
+                "angleDeg": 0.9158
+              },
+              "thigh-hn": {
+                "angleDeg": 21.2986
+              },
+              "shank-hn": {
+                "angleDeg": -10.7684
+              },
+              "metatarsus-hn": {
+                "angleDeg": -10.5471
+              },
+              "paw-hn": {
+                "angleDeg": -0.3661
+              },
+              "scapula-fn": {
+                "angleDeg": 6.2711
+              },
+              "humerus-fn": {
+                "angleDeg": 39.865,
+                "abductionDeg": 0.7707
+              },
+              "forearm-fn": {
+                "angleDeg": 7.8453
+              },
+              "metacarpus-fn": {
+                "angleDeg": -55.5654
+              },
+              "paw-fn": {
+                "angleDeg": 3.8916
+              }
+            }
+          },
+          {
+            "t": 0.25,
+            "pose": "walk-phase-2",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -1.5625
+              },
+              "head": {
+                "angleDeg": -2.60625
+              },
+              "tail-3": {
+                "angleDeg": 2.5625
+              },
+              "tail-4": {
+                "angleDeg": 4.8125
+              },
+              "thigh-hf": {
+                "angleDeg": 14.98312
+              },
+              "shank-hf": {
+                "angleDeg": -28.38812
+              },
+              "metatarsus-hf": {
+                "angleDeg": 42.70562
+              },
+              "paw-hf": {
+                "angleDeg": -53.55
+              },
+              "scapula-ff": {
+                "angleDeg": -6.3625
+              },
+              "humerus-ff": {
+                "angleDeg": 1.8332,
+                "abductionDeg": 1.2971
+              },
+              "forearm-ff": {
+                "angleDeg": -26.6661
+              },
+              "metacarpus-ff": {
+                "angleDeg": 33.859
+              },
+              "paw-ff": {
+                "angleDeg": 2.5371
+              },
+              "thigh-hn": {
+                "angleDeg": 16.4681
+              },
+              "shank-hn": {
+                "angleDeg": -9.9362
+              },
+              "metatarsus-hn": {
+                "angleDeg": -6.573
+              },
+              "paw-hn": {
+                "angleDeg": -0.6705
+              },
+              "scapula-fn": {
+                "angleDeg": 5.5859
+              },
+              "humerus-fn": {
+                "angleDeg": 34.5291,
+                "abductionDeg": 0.812
+              },
+              "forearm-fn": {
+                "angleDeg": 15.7406
+              },
+              "metacarpus-fn": {
+                "angleDeg": -56.2725
+              },
+              "paw-fn": {
+                "angleDeg": 3.0957
+              }
+            }
+          },
+          {
+            "t": 0.275,
+            "pose": "walk-phase-2",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -2.22656
+              },
+              "head": {
+                "angleDeg": -2.73203
+              },
+              "tail-3": {
+                "angleDeg": 2.08594
+              },
+              "tail-4": {
+                "angleDeg": 5.30469
+              },
+              "thigh-hf": {
+                "angleDeg": 25.35883
+              },
+              "shank-hf": {
+                "angleDeg": -30.55742
+              },
+              "metatarsus-hf": {
+                "angleDeg": 33.71414
+              },
+              "paw-hf": {
+                "angleDeg": -52.0625
+              },
+              "scapula-ff": {
+                "angleDeg": -7.592
+              },
+              "humerus-ff": {
+                "angleDeg": 5.047,
+                "abductionDeg": 1.6055
+              },
+              "forearm-ff": {
+                "angleDeg": -35.9573
+              },
+              "metacarpus-ff": {
+                "angleDeg": 41.5196
+              },
+              "paw-ff": {
+                "angleDeg": 2.7625
+              },
+              "thigh-hn": {
+                "angleDeg": 11.9595
+              },
+              "shank-hn": {
+                "angleDeg": -9.8902
+              },
+              "metatarsus-hn": {
+                "angleDeg": -2.0681
+              },
+              "paw-hn": {
+                "angleDeg": -0.4109
+              },
+              "scapula-fn": {
+                "angleDeg": 5.3606
+              },
+              "humerus-fn": {
+                "angleDeg": 27.9139,
+                "abductionDeg": 0.9173
+              },
+              "forearm-fn": {
+                "angleDeg": 23.8273
+              },
+              "metacarpus-fn": {
+                "angleDeg": -55.4669
+              },
+              "paw-fn": {
+                "angleDeg": 0.9622
+              }
+            }
           },
           {
             "t": 0.3,
             "pose": "walk-phase-3",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "humerus-fn": {
+                "abductionDeg": 1.0109,
+                "angleDeg": 21.6975
+              },
+              "paw-fn": {
+                "angleDeg": -0.0974
+              },
+              "metacarpus-fn": {
+                "angleDeg": -53.6755
+              },
+              "forearm-fn": {
+                "angleDeg": 29.9711
+              },
+              "scapula-fn": {
+                "angleDeg": 4.7972
+              },
+              "humerus-ff": {
+                "abductionDeg": 2.1086,
+                "angleDeg": 5.4306
+              },
+              "paw-ff": {
+                "angleDeg": -0.8092
+              },
+              "metacarpus-ff": {
+                "angleDeg": 43.0944
+              },
+              "forearm-ff": {
+                "angleDeg": -38.1191
+              },
+              "scapula-ff": {
+                "angleDeg": -9.3777
+              }
+            }
+          },
+          {
+            "t": 0.325,
+            "pose": "walk-phase-3",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -2.22656
+              },
+              "head": {
+                "angleDeg": -3.12578
+              },
+              "tail-3": {
+                "angleDeg": 0.76562
+              },
+              "tail-4": {
+                "angleDeg": 5.35937
+              },
+              "thigh-hf": {
+                "angleDeg": 37.09273
+              },
+              "shank-hf": {
+                "angleDeg": -18.77328
+              },
+              "metatarsus-hf": {
+                "angleDeg": 2.47734
+              },
+              "paw-hf": {
+                "angleDeg": -37.93125
+              },
+              "scapula-ff": {
+                "angleDeg": -8.32687
+              },
+              "humerus-ff": {
+                "angleDeg": -2.30242
+              },
+              "forearm-ff": {
+                "angleDeg": -25.78516
+              },
+              "metacarpus-ff": {
+                "angleDeg": 42.20086
+              },
+              "paw-ff": {
+                "angleDeg": -7.86
+              },
+              "thigh-hn": {
+                "angleDeg": 1.98445
+              },
+              "shank-hn": {
+                "angleDeg": -7.49602
+              },
+              "metatarsus-hn": {
+                "angleDeg": 5.50383
+              },
+              "paw-hn": {
+                "angleDeg": 0.00703
+              },
+              "scapula-fn": {
+                "angleDeg": 3.9293
+              },
+              "humerus-fn": {
+                "angleDeg": 16.8883,
+                "abductionDeg": 1.0415
+              },
+              "forearm-fn": {
+                "angleDeg": 31.6266
+              },
+              "metacarpus-fn": {
+                "angleDeg": -50.12125
+              },
+              "paw-fn": {
+                "angleDeg": -0.1029
+              }
+            }
+          },
+          {
+            "t": 0.35,
+            "pose": "walk-phase-3",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -1.5625
+              },
+              "head": {
+                "angleDeg": -3.40625
+              },
+              "tail-3": {
+                "angleDeg": -0.125
+              },
+              "tail-4": {
+                "angleDeg": 4.925
+              },
+              "thigh-hf": {
+                "angleDeg": 38.67188
+              },
+              "shank-hf": {
+                "angleDeg": -3.24375
+              },
+              "metatarsus-hf": {
+                "angleDeg": -22.3775
+              },
+              "paw-hf": {
+                "angleDeg": -23.8
+              },
+              "scapula-ff": {
+                "angleDeg": -6.50375
+              },
+              "humerus-ff": {
+                "angleDeg": -11.95187
+              },
+              "forearm-ff": {
+                "angleDeg": -5.12
+              },
+              "metacarpus-ff": {
+                "angleDeg": 35.40313
+              },
+              "paw-ff": {
+                "angleDeg": -19.4575
+              },
+              "thigh-hn": {
+                "angleDeg": -3.54687
+              },
+              "shank-hn": {
+                "angleDeg": -4.74938
+              },
+              "metatarsus-hn": {
+                "angleDeg": 8.28937
+              },
+              "paw-hn": {
+                "angleDeg": 0.00625
+              },
+              "scapula-fn": {
+                "angleDeg": 3.103
+              },
+              "humerus-fn": {
+                "angleDeg": 12.4431,
+                "abductionDeg": 1.0306
+              },
+              "forearm-fn": {
+                "angleDeg": 30.7529
+              },
+              "metacarpus-fn": {
+                "angleDeg": -44.7385
+              },
+              "paw-fn": {
+                "angleDeg": -0.1174
+              }
+            }
+          },
+          {
+            "t": 0.375,
+            "pose": "walk-phase-3",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -0.74219
+              },
+              "head": {
+                "angleDeg": -3.70859
+              },
+              "tail-3": {
+                "angleDeg": -1.07812
+              },
+              "tail-4": {
+                "angleDeg": 4.25313
+              },
+              "thigh-hf": {
+                "angleDeg": 38.95758
+              },
+              "shank-hf": {
+                "angleDeg": 11.96266
+              },
+              "metatarsus-hf": {
+                "angleDeg": -45.61859
+              },
+              "paw-hf": {
+                "angleDeg": -9.66875
+              },
+              "scapula-ff": {
+                "angleDeg": -4.37625
+              },
+              "humerus-ff": {
+                "angleDeg": -21.20539
+              },
+              "forearm-ff": {
+                "angleDeg": 16.81016
+              },
+              "metacarpus-ff": {
+                "angleDeg": 26.51383
+              },
+              "paw-ff": {
+                "angleDeg": -31.06125
+              },
+              "thigh-hn": {
+                "angleDeg": -9.27227
+              },
+              "shank-hn": {
+                "angleDeg": -1.36055
+              },
+              "metatarsus-hn": {
+                "angleDeg": 10.63023
+              },
+              "paw-hn": {
+                "angleDeg": 0.00234
+              },
+              "scapula-fn": {
+                "angleDeg": 2.31484
+              },
+              "humerus-fn": {
+                "angleDeg": 8.4905,
+                "abductionDeg": 0.9674
+              },
+              "forearm-fn": {
+                "angleDeg": 28.3865
+              },
+              "metacarpus-fn": {
+                "angleDeg": -38.4066
+              },
+              "paw-fn": {
+                "angleDeg": -0.1045
+              }
+            }
           },
           {
             "t": 0.4,
             "pose": "walk-phase-4",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "shank-hn": {
+                "angleDeg": 2.6337
+              },
+              "thigh-hn": {
+                "angleDeg": -15.0897
+              },
+              "humerus-fn": {
+                "abductionDeg": 0.8486,
+                "angleDeg": 5.243
+              },
+              "forearm-fn": {
+                "angleDeg": 25.3323
+              },
+              "scapula-fn": {
+                "angleDeg": 1.5074
+              }
+            }
+          },
+          {
+            "t": 0.425,
+            "pose": "walk-phase-4",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 0.74219
+              },
+              "head": {
+                "angleDeg": -4.29141
+              },
+              "tail-3": {
+                "angleDeg": -2.92187
+              },
+              "tail-4": {
+                "angleDeg": 2.3
+              },
+              "thigh-hf": {
+                "angleDeg": 40.0217
+              },
+              "shank-hf": {
+                "angleDeg": 16.9763
+              },
+              "metatarsus-hf": {
+                "angleDeg": -62.091
+              },
+              "paw-hf": {
+                "angleDeg": 3.8654
+              },
+              "scapula-ff": {
+                "angleDeg": -1.16438
+              },
+              "humerus-ff": {
+                "angleDeg": -24.9107
+              },
+              "forearm-ff": {
+                "angleDeg": 40.34812
+              },
+              "metacarpus-ff": {
+                "angleDeg": 8.69664
+              },
+              "paw-ff": {
+                "angleDeg": -42.65906
+              },
+              "thigh-hn": {
+                "angleDeg": -21.9737
+              },
+              "shank-hn": {
+                "angleDeg": 8.9055
+              },
+              "metatarsus-hn": {
+                "angleDeg": 13.5966
+              },
+              "paw-hn": {
+                "angleDeg": 1.3198
+              },
+              "scapula-fn": {
+                "angleDeg": 0.6622
+              },
+              "humerus-fn": {
+                "angleDeg": 2.9414,
+                "abductionDeg": 0.6684
+              },
+              "forearm-fn": {
+                "angleDeg": 21.1172
+              },
+              "metacarpus-fn": {
+                "angleDeg": -25.62938
+              },
+              "paw-fn": {
+                "angleDeg": -0.06469
+              }
+            }
+          },
+          {
+            "t": 0.45,
+            "pose": "walk-phase-4",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 1.5625
+              },
+              "head": {
+                "angleDeg": -4.59375
+              },
+              "tail-3": {
+                "angleDeg": -3.875
+              },
+              "tail-4": {
+                "angleDeg": 0.95
+              },
+              "thigh-hf": {
+                "angleDeg": 39.9467
+              },
+              "shank-hf": {
+                "angleDeg": 10.5504
+              },
+              "metatarsus-hf": {
+                "angleDeg": -54.9595
+              },
+              "paw-hf": {
+                "angleDeg": 3.535
+              },
+              "scapula-ff": {
+                "angleDeg": 0.09625
+              },
+              "humerus-ff": {
+                "angleDeg": -20.38938
+              },
+              "forearm-ff": {
+                "angleDeg": 44.34625
+              },
+              "metacarpus-ff": {
+                "angleDeg": -1.22437
+              },
+              "paw-ff": {
+                "angleDeg": -43.875
+              },
+              "thigh-hn": {
+                "angleDeg": -29.6766
+              },
+              "shank-hn": {
+                "angleDeg": 17.1394
+              },
+              "metatarsus-hn": {
+                "angleDeg": 13.8987
+              },
+              "paw-hn": {
+                "angleDeg": 3.4618
+              },
+              "scapula-fn": {
+                "angleDeg": -0.1635
+              },
+              "humerus-fn": {
+                "angleDeg": 1.502,
+                "abductionDeg": 0.4538
+              },
+              "forearm-fn": {
+                "angleDeg": 15.485
+              },
+              "metacarpus-fn": {
+                "angleDeg": -18.784
+              },
+              "paw-fn": {
+                "angleDeg": -0.035
+              }
+            }
+          },
+          {
+            "t": 0.475,
+            "pose": "walk-phase-4",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 2.22656
+              },
+              "head": {
+                "angleDeg": -4.87422
+              },
+              "tail-3": {
+                "angleDeg": -4.76562
+              },
+              "tail-4": {
+                "angleDeg": -0.5
+              },
+              "thigh-hf": {
+                "angleDeg": 38.6468
+              },
+              "shank-hf": {
+                "angleDeg": 4.2123
+              },
+              "metatarsus-hf": {
+                "angleDeg": -44.4494
+              },
+              "paw-hf": {
+                "angleDeg": 1.2805
+              },
+              "scapula-ff": {
+                "angleDeg": 1.30875
+              },
+              "humerus-ff": {
+                "angleDeg": -13.41836
+              },
+              "forearm-ff": {
+                "angleDeg": 44.82875
+              },
+              "metacarpus-ff": {
+                "angleDeg": -11.2507
+              },
+              "paw-ff": {
+                "angleDeg": -42.65344
+              },
+              "thigh-hn": {
+                "angleDeg": -36.1375
+              },
+              "shank-hn": {
+                "angleDeg": 24.0356
+              },
+              "metatarsus-hn": {
+                "angleDeg": 13.2732
+              },
+              "paw-hn": {
+                "angleDeg": 3.4522
+              },
+              "scapula-fn": {
+                "angleDeg": -0.9491
+              },
+              "humerus-fn": {
+                "angleDeg": 0.5179,
+                "abductionDeg": 0.2328
+              },
+              "forearm-fn": {
+                "angleDeg": 9.6274
+              },
+              "metacarpus-fn": {
+                "angleDeg": -11.951
+              },
+              "paw-fn": {
+                "angleDeg": -0.0576
+              }
+            }
           },
           {
             "t": 0.5,
             "pose": "walk-phase-5",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "paw-hn": {
+                "angleDeg": -1.1257
+              },
+              "metatarsus-hn": {
+                "angleDeg": 12.706
+              },
+              "shank-hn": {
+                "angleDeg": 25.5513
+              },
+              "thigh-hn": {
+                "angleDeg": -39.2472
+              },
+              "humerus-fn": {
+                "abductionDeg": 0.0224,
+                "angleDeg": -0.6351
+              },
+              "metacarpus-fn": {
+                "angleDeg": -5.484
+              },
+              "forearm-fn": {
+                "angleDeg": 4.8937
+              },
+              "scapula-fn": {
+                "angleDeg": -1.6807
+              },
+              "thigh-hf": {
+                "angleDeg": 37.209
+              }
+            }
+          },
+          {
+            "t": 0.525,
+            "pose": "walk-phase-5",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 2.22656
+              },
+              "head": {
+                "angleDeg": -5.26797
+              },
+              "tail-3": {
+                "angleDeg": -6.08594
+              },
+              "tail-4": {
+                "angleDeg": -3.29531
+              },
+              "thigh-hf": {
+                "angleDeg": 35.21477
+              },
+              "shank-hf": {
+                "angleDeg": -4.6418
+              },
+              "metatarsus-hf": {
+                "angleDeg": -30.54805
+              },
+              "paw-hf": {
+                "angleDeg": -0.02266
+              },
+              "scapula-ff": {
+                "angleDeg": 4.02734
+              },
+              "humerus-ff": {
+                "angleDeg": 6.86602
+              },
+              "forearm-ff": {
+                "angleDeg": 33.53086
+              },
+              "metacarpus-ff": {
+                "angleDeg": -29.33125
+              },
+              "paw-ff": {
+                "angleDeg": -31.09125
+              },
+              "thigh-hn": {
+                "angleDeg": -35.71695
+              },
+              "shank-hn": {
+                "angleDeg": 17.78266
+              },
+              "metatarsus-hn": {
+                "angleDeg": 23.21344
+              },
+              "paw-hn": {
+                "angleDeg": -9.66875
+              },
+              "scapula-fn": {
+                "angleDeg": -2.3737
+              },
+              "humerus-fn": {
+                "angleDeg": -2.0114,
+                "abductionDeg": -0.1802
+              },
+              "forearm-fn": {
+                "angleDeg": 1.7757
+              },
+              "metacarpus-fn": {
+                "angleDeg": 0.0681
+              },
+              "paw-fn": {
+                "angleDeg": -0.0275
+              }
+            }
+          },
+          {
+            "t": 0.55,
+            "pose": "walk-phase-5",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 1.5625
+              },
+              "head": {
+                "angleDeg": -5.39375
+              },
+              "tail-3": {
+                "angleDeg": -6.5625
+              },
+              "tail-4": {
+                "angleDeg": -4.7375
+              },
+              "thigh-hf": {
+                "angleDeg": 32.53812
+              },
+              "shank-hf": {
+                "angleDeg": -7.38438
+              },
+              "metatarsus-hf": {
+                "angleDeg": -25.09187
+              },
+              "paw-hf": {
+                "angleDeg": -0.05625
+              },
+              "scapula-ff": {
+                "angleDeg": 5.6375
+              },
+              "humerus-ff": {
+                "angleDeg": 22.08063
+              },
+              "forearm-ff": {
+                "angleDeg": 19.66687
+              },
+              "metacarpus-ff": {
+                "angleDeg": -37.9925
+              },
+              "paw-ff": {
+                "angleDeg": -19.5325
+              },
+              "thigh-hn": {
+                "angleDeg": -27.16312
+              },
+              "shank-hn": {
+                "angleDeg": 5.7725
+              },
+              "metatarsus-hn": {
+                "angleDeg": 34.385
+              },
+              "paw-hn": {
+                "angleDeg": -23.8
+              },
+              "scapula-fn": {
+                "angleDeg": -3.0576
+              },
+              "humerus-fn": {
+                "angleDeg": -3.454,
+                "abductionDeg": -0.3855
+              },
+              "forearm-fn": {
+                "angleDeg": -0.3929
+              },
+              "metacarpus-fn": {
+                "angleDeg": 5.0955
+              },
+              "paw-fn": {
+                "angleDeg": -0.1018
+              }
+            }
+          },
+          {
+            "t": 0.575,
+            "pose": "walk-phase-5",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 0.74219
+              },
+              "head": {
+                "angleDeg": -5.47266
+              },
+              "tail-3": {
+                "angleDeg": -6.88281
+              },
+              "tail-4": {
+                "angleDeg": -6.08594
+              },
+              "thigh-hf": {
+                "angleDeg": 29.34242
+              },
+              "shank-hf": {
+                "angleDeg": -9.40727
+              },
+              "metatarsus-hf": {
+                "angleDeg": -19.83977
+              },
+              "paw-hf": {
+                "angleDeg": -0.08672
+              },
+              "scapula-ff": {
+                "angleDeg": 6.99141
+              },
+              "humerus-ff": {
+                "angleDeg": 35.94242
+              },
+              "forearm-ff": {
+                "angleDeg": 6.45445
+              },
+              "metacarpus-ff": {
+                "angleDeg": -45.545
+              },
+              "paw-ff": {
+                "angleDeg": -7.9725
+              },
+              "thigh-hn": {
+                "angleDeg": -16.60273
+              },
+              "shank-hn": {
+                "angleDeg": -7.27641
+              },
+              "metatarsus-hn": {
+                "angleDeg": 44.59156
+              },
+              "paw-hn": {
+                "angleDeg": -37.93125
+              },
+              "scapula-fn": {
+                "angleDeg": -3.7831
+              },
+              "humerus-fn": {
+                "angleDeg": -4.518,
+                "abductionDeg": -0.6079
+              },
+              "forearm-fn": {
+                "angleDeg": -2.8318
+              },
+              "metacarpus-fn": {
+                "angleDeg": 10.2358
+              },
+              "paw-fn": {
+                "angleDeg": -0.12375
+              }
+            }
           },
           {
             "t": 0.6,
             "pose": "walk-phase-6",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "humerus-fn": {
+                "abductionDeg": -0.8553
+              },
+              "metatarsus-hf": {
+                "angleDeg": -14.8964
+              },
+              "thigh-hf": {
+                "angleDeg": 25.7024
+              },
+              "humerus-ff": {
+                "abductionDeg": -0.7906,
+                "angleDeg": 43.7745
+              },
+              "scapula-ff": {
+                "angleDeg": 7.6761
+              }
+            }
+          },
+          {
+            "t": 0.625,
+            "pose": "walk-phase-6",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -0.74219
+              },
+              "head": {
+                "angleDeg": -5.47266
+              },
+              "tail-3": {
+                "angleDeg": -6.88281
+              },
+              "tail-4": {
+                "angleDeg": -8.08906
+              },
+              "thigh-hf": {
+                "angleDeg": 21.2986
+              },
+              "shank-hf": {
+                "angleDeg": -10.7684
+              },
+              "metatarsus-hf": {
+                "angleDeg": -10.5471
+              },
+              "paw-hf": {
+                "angleDeg": -0.3661
+              },
+              "scapula-ff": {
+                "angleDeg": 6.2711
+              },
+              "humerus-ff": {
+                "angleDeg": 39.865,
+                "abductionDeg": -0.7707
+              },
+              "forearm-ff": {
+                "angleDeg": 7.8453
+              },
+              "metacarpus-ff": {
+                "angleDeg": -55.5654
+              },
+              "paw-ff": {
+                "angleDeg": 3.8916
+              },
+              "thigh-hn": {
+                "angleDeg": 3.75586
+              },
+              "shank-hn": {
+                "angleDeg": -23.38977
+              },
+              "metatarsus-hn": {
+                "angleDeg": 48.0918
+              },
+              "paw-hn": {
+                "angleDeg": -52.0625
+              },
+              "scapula-fn": {
+                "angleDeg": -5.4327
+              },
+              "humerus-fn": {
+                "angleDeg": -2.3307,
+                "abductionDeg": -1.0783
+              },
+              "forearm-fn": {
+                "angleDeg": -15.2282
+              },
+              "metacarpus-fn": {
+                "angleDeg": 24.266
+              },
+              "paw-fn": {
+                "angleDeg": 0.9158
+              }
+            }
+          },
+          {
+            "t": 0.65,
+            "pose": "walk-phase-6",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -1.5625
+              },
+              "head": {
+                "angleDeg": -5.39375
+              },
+              "tail-3": {
+                "angleDeg": -6.5625
+              },
+              "tail-4": {
+                "angleDeg": -8.8125
+              },
+              "thigh-hf": {
+                "angleDeg": 16.4681
+              },
+              "shank-hf": {
+                "angleDeg": -9.9362
+              },
+              "metatarsus-hf": {
+                "angleDeg": -6.573
+              },
+              "paw-hf": {
+                "angleDeg": -0.6705
+              },
+              "scapula-ff": {
+                "angleDeg": 5.5859
+              },
+              "humerus-ff": {
+                "angleDeg": 34.5291,
+                "abductionDeg": -0.812
+              },
+              "forearm-ff": {
+                "angleDeg": 15.7406
+              },
+              "metacarpus-ff": {
+                "angleDeg": -56.2725
+              },
+              "paw-ff": {
+                "angleDeg": 3.0957
+              },
+              "thigh-hn": {
+                "angleDeg": 14.98313
+              },
+              "shank-hn": {
+                "angleDeg": -28.38813
+              },
+              "metatarsus-hn": {
+                "angleDeg": 42.70562
+              },
+              "paw-hn": {
+                "angleDeg": -53.55
+              },
+              "scapula-fn": {
+                "angleDeg": -6.3625
+              },
+              "humerus-fn": {
+                "angleDeg": 1.8332,
+                "abductionDeg": -1.2971
+              },
+              "forearm-fn": {
+                "angleDeg": -26.6661
+              },
+              "metacarpus-fn": {
+                "angleDeg": 33.859
+              },
+              "paw-fn": {
+                "angleDeg": 2.5371
+              }
+            }
+          },
+          {
+            "t": 0.675,
+            "pose": "walk-phase-6",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -2.22656
+              },
+              "head": {
+                "angleDeg": -5.26797
+              },
+              "tail-3": {
+                "angleDeg": -6.08594
+              },
+              "tail-4": {
+                "angleDeg": -9.30469
+              },
+              "thigh-hf": {
+                "angleDeg": 11.9595
+              },
+              "shank-hf": {
+                "angleDeg": -9.8902
+              },
+              "metatarsus-hf": {
+                "angleDeg": -2.0681
+              },
+              "paw-hf": {
+                "angleDeg": -0.4109
+              },
+              "scapula-ff": {
+                "angleDeg": 5.3606
+              },
+              "humerus-ff": {
+                "angleDeg": 27.9139,
+                "abductionDeg": -0.9173
+              },
+              "forearm-ff": {
+                "angleDeg": 23.8273
+              },
+              "metacarpus-ff": {
+                "angleDeg": -55.4669
+              },
+              "paw-ff": {
+                "angleDeg": 0.9622
+              },
+              "thigh-hn": {
+                "angleDeg": 25.35883
+              },
+              "shank-hn": {
+                "angleDeg": -30.55742
+              },
+              "metatarsus-hn": {
+                "angleDeg": 33.71414
+              },
+              "paw-hn": {
+                "angleDeg": -52.0625
+              },
+              "scapula-fn": {
+                "angleDeg": -7.592
+              },
+              "humerus-fn": {
+                "angleDeg": 5.047,
+                "abductionDeg": -1.6054
+              },
+              "forearm-fn": {
+                "angleDeg": -35.9573
+              },
+              "metacarpus-fn": {
+                "angleDeg": 41.5196
+              },
+              "paw-fn": {
+                "angleDeg": 2.7625
+              }
+            }
           },
           {
             "t": 0.7,
             "pose": "walk-phase-7",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "humerus-fn": {
+                "abductionDeg": -2.1086,
+                "angleDeg": 5.4306
+              },
+              "paw-fn": {
+                "angleDeg": -0.8092
+              },
+              "metacarpus-fn": {
+                "angleDeg": 43.0944
+              },
+              "forearm-fn": {
+                "angleDeg": -38.1191
+              },
+              "scapula-fn": {
+                "angleDeg": -9.3777
+              },
+              "humerus-ff": {
+                "abductionDeg": -1.0109,
+                "angleDeg": 21.6975
+              },
+              "paw-ff": {
+                "angleDeg": -0.0974
+              },
+              "metacarpus-ff": {
+                "angleDeg": -53.6755
+              },
+              "forearm-ff": {
+                "angleDeg": 29.9711
+              },
+              "scapula-ff": {
+                "angleDeg": 4.7972
+              }
+            }
+          },
+          {
+            "t": 0.725,
+            "pose": "walk-phase-7",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -2.22656
+              },
+              "head": {
+                "angleDeg": -4.87422
+              },
+              "tail-3": {
+                "angleDeg": -4.76563
+              },
+              "tail-4": {
+                "angleDeg": -9.35938
+              },
+              "thigh-hf": {
+                "angleDeg": 1.98445
+              },
+              "shank-hf": {
+                "angleDeg": -7.49602
+              },
+              "metatarsus-hf": {
+                "angleDeg": 5.50383
+              },
+              "paw-hf": {
+                "angleDeg": 0.00703
+              },
+              "scapula-ff": {
+                "angleDeg": 3.9293
+              },
+              "humerus-ff": {
+                "angleDeg": 16.8883,
+                "abductionDeg": -1.0415
+              },
+              "forearm-ff": {
+                "angleDeg": 31.6266
+              },
+              "metacarpus-ff": {
+                "angleDeg": -50.12125
+              },
+              "paw-ff": {
+                "angleDeg": -0.1029
+              },
+              "thigh-hn": {
+                "angleDeg": 37.09273
+              },
+              "shank-hn": {
+                "angleDeg": -18.77328
+              },
+              "metatarsus-hn": {
+                "angleDeg": 2.47734
+              },
+              "paw-hn": {
+                "angleDeg": -37.93125
+              },
+              "scapula-fn": {
+                "angleDeg": -8.32688
+              },
+              "humerus-fn": {
+                "angleDeg": -2.30242
+              },
+              "forearm-fn": {
+                "angleDeg": -25.78516
+              },
+              "metacarpus-fn": {
+                "angleDeg": 42.20086
+              },
+              "paw-fn": {
+                "angleDeg": -7.86
+              }
+            }
+          },
+          {
+            "t": 0.75,
+            "pose": "walk-phase-7",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -1.5625
+              },
+              "head": {
+                "angleDeg": -4.59375
+              },
+              "tail-3": {
+                "angleDeg": -3.875
+              },
+              "tail-4": {
+                "angleDeg": -8.925
+              },
+              "thigh-hf": {
+                "angleDeg": -3.54687
+              },
+              "shank-hf": {
+                "angleDeg": -4.74938
+              },
+              "metatarsus-hf": {
+                "angleDeg": 8.28938
+              },
+              "paw-hf": {
+                "angleDeg": 0.00625
+              },
+              "scapula-ff": {
+                "angleDeg": 3.103
+              },
+              "humerus-ff": {
+                "angleDeg": 12.4431,
+                "abductionDeg": -1.0306
+              },
+              "forearm-ff": {
+                "angleDeg": 30.7529
+              },
+              "metacarpus-ff": {
+                "angleDeg": -44.7385
+              },
+              "paw-ff": {
+                "angleDeg": -0.1174
+              },
+              "thigh-hn": {
+                "angleDeg": 38.67188
+              },
+              "shank-hn": {
+                "angleDeg": -3.24375
+              },
+              "metatarsus-hn": {
+                "angleDeg": -22.3775
+              },
+              "paw-hn": {
+                "angleDeg": -23.8
+              },
+              "scapula-fn": {
+                "angleDeg": -6.50375
+              },
+              "humerus-fn": {
+                "angleDeg": -11.95188
+              },
+              "forearm-fn": {
+                "angleDeg": -5.12
+              },
+              "metacarpus-fn": {
+                "angleDeg": 35.40313
+              },
+              "paw-fn": {
+                "angleDeg": -19.4575
+              }
+            }
+          },
+          {
+            "t": 0.775,
+            "pose": "walk-phase-7",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -0.74219
+              },
+              "head": {
+                "angleDeg": -4.29141
+              },
+              "tail-3": {
+                "angleDeg": -2.92188
+              },
+              "tail-4": {
+                "angleDeg": -8.25313
+              },
+              "thigh-hf": {
+                "angleDeg": -9.27227
+              },
+              "shank-hf": {
+                "angleDeg": -1.36055
+              },
+              "metatarsus-hf": {
+                "angleDeg": 10.63023
+              },
+              "paw-hf": {
+                "angleDeg": 0.00234
+              },
+              "scapula-ff": {
+                "angleDeg": 2.31484
+              },
+              "humerus-ff": {
+                "angleDeg": 8.4905,
+                "abductionDeg": -0.9674
+              },
+              "forearm-ff": {
+                "angleDeg": 28.3865
+              },
+              "metacarpus-ff": {
+                "angleDeg": -38.4066
+              },
+              "paw-ff": {
+                "angleDeg": -0.1045
+              },
+              "thigh-hn": {
+                "angleDeg": 38.95758
+              },
+              "shank-hn": {
+                "angleDeg": 11.96266
+              },
+              "metatarsus-hn": {
+                "angleDeg": -45.61859
+              },
+              "paw-hn": {
+                "angleDeg": -9.66875
+              },
+              "scapula-fn": {
+                "angleDeg": -4.37625
+              },
+              "humerus-fn": {
+                "angleDeg": -21.20539
+              },
+              "forearm-fn": {
+                "angleDeg": 16.81016
+              },
+              "metacarpus-fn": {
+                "angleDeg": 26.51383
+              },
+              "paw-fn": {
+                "angleDeg": -31.06125
+              }
+            }
           }
         ],
         "contacts": [
@@ -44505,47 +46544,2101 @@
         "fps": 30,
         "loop": true,
         "rootMotion": "plant",
-        "advanceM": 0.1469,
+        "advanceM": 0.14666,
         "keys": [
           {
             "t": 0,
             "pose": "stalk-phase-0",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "metatarsus-hn": {
+                "angleDeg": -4.1352
+              },
+              "shank-hn": {
+                "angleDeg": -36.5196
+              },
+              "thigh-hn": {
+                "angleDeg": 52.5863
+              },
+              "humerus-fn": {
+                "abductionDeg": -1.3856,
+                "angleDeg": -36.58
+              },
+              "paw-fn": {
+                "angleDeg": -15.7085
+              },
+              "metacarpus-fn": {
+                "angleDeg": 28.8616
+              },
+              "forearm-fn": {
+                "angleDeg": 20.774
+              },
+              "scapula-fn": {
+                "angleDeg": -3.2291
+              },
+              "humerus-ff": {
+                "abductionDeg": -0.9123
+              }
+            }
+          },
+          {
+            "t": 0.075,
+            "pose": "stalk-phase-0",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 0.89063
+              },
+              "head": {
+                "angleDeg": -9.81563
+              },
+              "tail-3": {
+                "angleDeg": 9.50469
+              },
+              "tail-4": {
+                "angleDeg": 1.14375
+              },
+              "thigh-hf": {
+                "angleDeg": 9.0427
+              },
+              "shank-hf": {
+                "angleDeg": -35.4856
+              },
+              "metatarsus-hf": {
+                "angleDeg": 38.2116
+              },
+              "paw-hf": {
+                "angleDeg": -11.90625
+              },
+              "scapula-ff": {
+                "angleDeg": 0.7247
+              },
+              "humerus-ff": {
+                "angleDeg": -29.0626,
+                "abductionDeg": -0.6568
+              },
+              "forearm-ff": {
+                "angleDeg": 51.24945
+              },
+              "metacarpus-ff": {
+                "angleDeg": -12.97828
+              },
+              "paw-ff": {
+                "angleDeg": -14.98828
+              },
+              "thigh-hn": {
+                "angleDeg": 53.3975
+              },
+              "shank-hn": {
+                "angleDeg": -37.8855
+              },
+              "metatarsus-hn": {
+                "angleDeg": -7.1215
+              },
+              "paw-hn": {
+                "angleDeg": -8.13281
+              },
+              "scapula-fn": {
+                "angleDeg": -2.78437
+              },
+              "humerus-fn": {
+                "angleDeg": -38.66148
+              },
+              "forearm-fn": {
+                "angleDeg": 26.15313
+              },
+              "metacarpus-fn": {
+                "angleDeg": 30.96562
+              },
+              "paw-fn": {
+                "angleDeg": -25.21266
+              }
+            }
+          },
+          {
+            "t": 0.15,
+            "pose": "stalk-phase-0",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 1.875
+              },
+              "head": {
+                "angleDeg": -9.625
+              },
+              "tail-3": {
+                "angleDeg": 11.0625
+              },
+              "tail-4": {
+                "angleDeg": 3.275
+              },
+              "thigh-hf": {
+                "angleDeg": 6.0988
+              },
+              "shank-hf": {
+                "angleDeg": -34.1019
+              },
+              "metatarsus-hf": {
+                "angleDeg": 39.7822
+              },
+              "paw-hf": {
+                "angleDeg": -11.9375
+              },
+              "scapula-ff": {
+                "angleDeg": 0.3718
+              },
+              "humerus-ff": {
+                "angleDeg": -29.0711,
+                "abductionDeg": -0.4137
+              },
+              "forearm-ff": {
+                "angleDeg": 46.5192
+              },
+              "metacarpus-ff": {
+                "angleDeg": -9.0987
+              },
+              "paw-ff": {
+                "angleDeg": -14.99375
+              },
+              "thigh-hn": {
+                "angleDeg": 51.1467
+              },
+              "shank-hn": {
+                "angleDeg": -38.737
+              },
+              "metatarsus-hn": {
+                "angleDeg": -3.6231
+              },
+              "paw-hn": {
+                "angleDeg": -8.5625
+              },
+              "scapula-fn": {
+                "angleDeg": -1.925
+              },
+              "humerus-fn": {
+                "angleDeg": -38.86437
+              },
+              "forearm-fn": {
+                "angleDeg": 33.4275
+              },
+              "metacarpus-fn": {
+                "angleDeg": 30.4825
+              },
+              "paw-fn": {
+                "angleDeg": -40.32375
+              }
+            }
+          },
+          {
+            "t": 0.225,
+            "pose": "stalk-phase-0",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 2.67188
+              },
+              "head": {
+                "angleDeg": -9.44688
+              },
+              "tail-3": {
+                "angleDeg": 12.51406
+              },
+              "tail-4": {
+                "angleDeg": 5.56875
+              },
+              "thigh-hf": {
+                "angleDeg": 3.1082
+              },
+              "shank-hf": {
+                "angleDeg": -32.4434
+              },
+              "metatarsus-hf": {
+                "angleDeg": 41.1755
+              },
+              "paw-hf": {
+                "angleDeg": -11.975
+              },
+              "scapula-ff": {
+                "angleDeg": 0.0562
+              },
+              "humerus-ff": {
+                "angleDeg": -28.9566,
+                "abductionDeg": -0.2229
+              },
+              "forearm-ff": {
+                "angleDeg": 42.0467
+              },
+              "metacarpus-ff": {
+                "angleDeg": -5.352
+              },
+              "paw-ff": {
+                "angleDeg": -14.99734
+              },
+              "thigh-hn": {
+                "angleDeg": 47.5674
+              },
+              "shank-hn": {
+                "angleDeg": -39.2053
+              },
+              "metatarsus-hn": {
+                "angleDeg": 2.4104
+              },
+              "paw-hn": {
+                "angleDeg": -10.71094
+              },
+              "scapula-fn": {
+                "angleDeg": -0.92812
+              },
+              "humerus-fn": {
+                "angleDeg": -38.23008
+              },
+              "forearm-fn": {
+                "angleDeg": 41.49063
+              },
+              "metacarpus-fn": {
+                "angleDeg": 27.64563
+              },
+              "paw-fn": {
+                "angleDeg": -54.02797
+              }
+            }
           },
           {
             "t": 0.3,
             "pose": "stalk-phase-1",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "metatarsus-hn": {
+                "angleDeg": 7.1481
+              },
+              "thigh-hn": {
+                "angleDeg": 44.5019
+              },
+              "paw-hf": {
+                "angleDeg": -12.0157
+              },
+              "metatarsus-hf": {
+                "angleDeg": 42.6278
+              },
+              "thigh-hf": {
+                "angleDeg": 0.1944
+              },
+              "humerus-ff": {
+                "abductionDeg": -0.0838,
+                "angleDeg": -29.4586
+              },
+              "forearm-ff": {
+                "angleDeg": 39.1956
+              },
+              "scapula-ff": {
+                "angleDeg": -0.208
+              }
+            }
+          },
+          {
+            "t": 0.375,
+            "pose": "stalk-phase-1",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 2.67188
+              },
+              "head": {
+                "angleDeg": -9.18281
+              },
+              "tail-3": {
+                "angleDeg": 14.62187
+              },
+              "tail-4": {
+                "angleDeg": 10.05313
+              },
+              "thigh-hf": {
+                "angleDeg": -3.0347
+              },
+              "shank-hf": {
+                "angleDeg": -28.9609
+              },
+              "metatarsus-hf": {
+                "angleDeg": 44.05211
+              },
+              "paw-hf": {
+                "angleDeg": -10.7565
+              },
+              "scapula-ff": {
+                "angleDeg": -0.4083
+              },
+              "humerus-ff": {
+                "angleDeg": -30.9471,
+                "abductionDeg": 0.0157
+              },
+              "forearm-ff": {
+                "angleDeg": 38.6858
+              },
+              "metacarpus-ff": {
+                "angleDeg": 0.68328
+              },
+              "paw-ff": {
+                "angleDeg": -15.00141
+              },
+              "thigh-hn": {
+                "angleDeg": 42.27172
+              },
+              "shank-hn": {
+                "angleDeg": -40.31039
+              },
+              "metatarsus-hn": {
+                "angleDeg": 10.03562
+              },
+              "paw-hn": {
+                "angleDeg": -11.99766
+              },
+              "scapula-fn": {
+                "angleDeg": 0.92813
+              },
+              "humerus-fn": {
+                "angleDeg": -30.75719
+              },
+              "forearm-fn": {
+                "angleDeg": 51.81656
+              },
+              "metacarpus-fn": {
+                "angleDeg": 8.04328
+              },
+              "paw-fn": {
+                "angleDeg": -54.02391
+              }
+            }
+          },
+          {
+            "t": 0.45,
+            "pose": "stalk-phase-1",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 1.875
+              },
+              "head": {
+                "angleDeg": -9.0875
+              },
+              "tail-3": {
+                "angleDeg": 15.35
+              },
+              "tail-4": {
+                "angleDeg": 12.4
+              },
+              "thigh-hf": {
+                "angleDeg": -6.4594
+              },
+              "shank-hf": {
+                "angleDeg": -26.5575
+              },
+              "metatarsus-hf": {
+                "angleDeg": 45.3336
+              },
+              "paw-hf": {
+                "angleDeg": -8.6489
+              },
+              "scapula-ff": {
+                "angleDeg": -0.5962
+              },
+              "humerus-ff": {
+                "angleDeg": -33.0486,
+                "abductionDeg": 0.1155
+              },
+              "forearm-ff": {
+                "angleDeg": 39.7007
+              },
+              "metacarpus-ff": {
+                "angleDeg": 2.955
+              },
+              "paw-ff": {
+                "angleDeg": -15.00125
+              },
+              "thigh-hn": {
+                "angleDeg": 39.91625
+              },
+              "shank-hn": {
+                "angleDeg": -40.86938
+              },
+              "metatarsus-hn": {
+                "angleDeg": 12.94625
+              },
+              "paw-hn": {
+                "angleDeg": -11.99375
+              },
+              "scapula-fn": {
+                "angleDeg": 1.925
+              },
+              "humerus-fn": {
+                "angleDeg": -23.36
+              },
+              "forearm-fn": {
+                "angleDeg": 54.85
+              },
+              "metacarpus-fn": {
+                "angleDeg": -10.18375
+              },
+              "paw-fn": {
+                "angleDeg": -40.31625
+              }
+            }
+          },
+          {
+            "t": 0.525,
+            "pose": "stalk-phase-1",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 0.89062
+              },
+              "head": {
+                "angleDeg": -9.02344
+              },
+              "tail-3": {
+                "angleDeg": 15.82813
+              },
+              "tail-4": {
+                "angleDeg": 14.59687
+              },
+              "thigh-hf": {
+                "angleDeg": -9.2841
+              },
+              "shank-hf": {
+                "angleDeg": -24.6211
+              },
+              "metatarsus-hf": {
+                "angleDeg": 46.2392
+              },
+              "paw-hf": {
+                "angleDeg": -8.4621
+              },
+              "scapula-ff": {
+                "angleDeg": -0.825
+              },
+              "humerus-ff": {
+                "angleDeg": -35.13781,
+                "abductionDeg": 0.2537
+              },
+              "forearm-ff": {
+                "angleDeg": 41.03211
+              },
+              "metacarpus-ff": {
+                "angleDeg": 5.02922
+              },
+              "paw-ff": {
+                "angleDeg": -15.00047
+              },
+              "thigh-hn": {
+                "angleDeg": 37.38266
+              },
+              "shank-hn": {
+                "angleDeg": -41.08367
+              },
+              "metatarsus-hn": {
+                "angleDeg": 15.69375
+              },
+              "paw-hn": {
+                "angleDeg": -11.99297
+              },
+              "scapula-fn": {
+                "angleDeg": 2.78438
+              },
+              "humerus-fn": {
+                "angleDeg": -16.24281
+              },
+              "forearm-fn": {
+                "angleDeg": 57.13094
+              },
+              "metacarpus-fn": {
+                "angleDeg": -27.84141
+              },
+              "paw-fn": {
+                "angleDeg": -25.20047
+              }
+            }
           },
           {
             "t": 0.6,
             "pose": "stalk-phase-2",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "metatarsus-hn": {
+                "angleDeg": 18.0329
+              },
+              "thigh-hn": {
+                "angleDeg": 34.5273
+              },
+              "humerus-fn": {
+                "abductionDeg": 1.2739,
+                "angleDeg": -11.8169
+              },
+              "forearm-fn": {
+                "angleDeg": 58.824
+              },
+              "scapula-fn": {
+                "angleDeg": 3.3194
+              },
+              "paw-hf": {
+                "angleDeg": -12.8419
+              },
+              "metatarsus-hf": {
+                "angleDeg": 46.7304
+              },
+              "shank-hf": {
+                "angleDeg": -24.2439
+              },
+              "thigh-hf": {
+                "angleDeg": -10.7703
+              },
+              "humerus-ff": {
+                "abductionDeg": 0.4325
+              }
+            }
+          },
+          {
+            "t": 0.675,
+            "pose": "stalk-phase-2",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -0.89063
+              },
+              "head": {
+                "angleDeg": -9.02344
+              },
+              "tail-3": {
+                "angleDeg": 15.82813
+              },
+              "tail-4": {
+                "angleDeg": 17.81563
+              },
+              "thigh-hf": {
+                "angleDeg": -7.46602
+              },
+              "shank-hf": {
+                "angleDeg": -27.94977
+              },
+              "metatarsus-hf": {
+                "angleDeg": 54.21242
+              },
+              "paw-hf": {
+                "angleDeg": -24.46094
+              },
+              "scapula-ff": {
+                "angleDeg": -1.4249
+              },
+              "humerus-ff": {
+                "angleDeg": -36.8691,
+                "abductionDeg": 0.6367
+              },
+              "forearm-ff": {
+                "angleDeg": 40.9078
+              },
+              "metacarpus-ff": {
+                "angleDeg": 9.1243
+              },
+              "paw-ff": {
+                "angleDeg": -14.99953
+              },
+              "thigh-hn": {
+                "angleDeg": 31.1853
+              },
+              "shank-hn": {
+                "angleDeg": -39.1114
+              },
+              "metatarsus-hn": {
+                "angleDeg": 19.7326
+              },
+              "paw-hn": {
+                "angleDeg": -12.025
+              },
+              "scapula-fn": {
+                "angleDeg": 2.6585
+              },
+              "humerus-fn": {
+                "angleDeg": -12.1162,
+                "abductionDeg": 1.1024
+              },
+              "forearm-fn": {
+                "angleDeg": 60.7077
+              },
+              "metacarpus-fn": {
+                "angleDeg": -42.00352
+              },
+              "paw-fn": {
+                "angleDeg": -11.7098
+              }
+            }
+          },
+          {
+            "t": 0.75,
+            "pose": "stalk-phase-2",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -1.875
+              },
+              "head": {
+                "angleDeg": -9.0875
+              },
+              "tail-3": {
+                "angleDeg": 15.35
+              },
+              "tail-4": {
+                "angleDeg": 18.95
+              },
+              "thigh-hf": {
+                "angleDeg": -1.41438
+              },
+              "shank-hf": {
+                "angleDeg": -31.17312
+              },
+              "metatarsus-hf": {
+                "angleDeg": 61.46187
+              },
+              "paw-hf": {
+                "angleDeg": -42.9375
+              },
+              "scapula-ff": {
+                "angleDeg": -1.7725
+              },
+              "humerus-ff": {
+                "angleDeg": -36.5063,
+                "abductionDeg": 0.8408
+              },
+              "forearm-ff": {
+                "angleDeg": 39.8498
+              },
+              "metacarpus-ff": {
+                "angleDeg": 10.9158
+              },
+              "paw-ff": {
+                "angleDeg": -14.99875
+              },
+              "thigh-hn": {
+                "angleDeg": 27.4662
+              },
+              "shank-hn": {
+                "angleDeg": -36.645
+              },
+              "metatarsus-hn": {
+                "angleDeg": 20.9327
+              },
+              "paw-hn": {
+                "angleDeg": -12.0907
+              },
+              "scapula-fn": {
+                "angleDeg": 2.5537
+              },
+              "humerus-fn": {
+                "angleDeg": -13.5894,
+                "abductionDeg": 1.1402
+              },
+              "forearm-fn": {
+                "angleDeg": 61.0629
+              },
+              "metacarpus-fn": {
+                "angleDeg": -39.37938
+              },
+              "paw-fn": {
+                "angleDeg": -12.0704
+              }
+            }
+          },
+          {
+            "t": 0.825,
+            "pose": "stalk-phase-2",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -2.67187
+              },
+              "head": {
+                "angleDeg": -9.18281
+              },
+              "tail-3": {
+                "angleDeg": 14.62187
+              },
+              "tail-4": {
+                "angleDeg": 19.70937
+              },
+              "thigh-hf": {
+                "angleDeg": 6.18445
+              },
+              "shank-hf": {
+                "angleDeg": -34.53742
+              },
+              "metatarsus-hf": {
+                "angleDeg": 66.36789
+              },
+              "paw-hf": {
+                "angleDeg": -59.69531
+              },
+              "scapula-ff": {
+                "angleDeg": -2.1129
+              },
+              "humerus-ff": {
+                "angleDeg": -36.0201,
+                "abductionDeg": 1.025
+              },
+              "forearm-ff": {
+                "angleDeg": 38.3185
+              },
+              "metacarpus-ff": {
+                "angleDeg": 12.9205
+              },
+              "paw-ff": {
+                "angleDeg": -14.99859
+              },
+              "thigh-hn": {
+                "angleDeg": 23.8443
+              },
+              "shank-hn": {
+                "angleDeg": -34.2471
+              },
+              "metatarsus-hn": {
+                "angleDeg": 22.2136
+              },
+              "paw-hn": {
+                "angleDeg": -12.1234
+              },
+              "scapula-fn": {
+                "angleDeg": 2.6315
+              },
+              "humerus-fn": {
+                "angleDeg": -15.7409,
+                "abductionDeg": 1.2722
+              },
+              "forearm-fn": {
+                "angleDeg": 60.6797
+              },
+              "metacarpus-fn": {
+                "angleDeg": -34.44305
+              },
+              "paw-fn": {
+                "angleDeg": -13.87734
+              }
+            }
           },
           {
             "t": 0.9,
             "pose": "stalk-phase-3",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "paw-hn": {
+                "angleDeg": -12.1182
+              },
+              "metatarsus-hn": {
+                "angleDeg": 24.081
+              },
+              "thigh-hn": {
+                "angleDeg": 20.7142
+              },
+              "humerus-fn": {
+                "abductionDeg": 1.3446,
+                "angleDeg": -17.9794
+              },
+              "paw-fn": {
+                "angleDeg": -14.9773
+              },
+              "metacarpus-fn": {
+                "angleDeg": -30.2725
+              },
+              "forearm-fn": {
+                "angleDeg": 60.1459
+              },
+              "scapula-fn": {
+                "angleDeg": 2.5322
+              },
+              "humerus-ff": {
+                "abductionDeg": 1.1736,
+                "angleDeg": -35.8821
+              },
+              "paw-ff": {
+                "angleDeg": -15.0187
+              },
+              "metacarpus-ff": {
+                "angleDeg": 15.4371
+              },
+              "forearm-ff": {
+                "angleDeg": 36.1998
+              },
+              "scapula-ff": {
+                "angleDeg": -2.4138
+              }
+            }
+          },
+          {
+            "t": 0.975,
+            "pose": "stalk-phase-3",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -2.67188
+              },
+              "head": {
+                "angleDeg": -9.44688
+              },
+              "tail-3": {
+                "angleDeg": 12.51406
+              },
+              "tail-4": {
+                "angleDeg": 19.75938
+              },
+              "thigh-hf": {
+                "angleDeg": 24.00094
+              },
+              "shank-hf": {
+                "angleDeg": -37.4132
+              },
+              "metatarsus-hf": {
+                "angleDeg": 51.43016
+              },
+              "paw-hf": {
+                "angleDeg": -59.69531
+              },
+              "scapula-ff": {
+                "angleDeg": -2.4806
+              },
+              "humerus-ff": {
+                "angleDeg": -36.1128,
+                "abductionDeg": 1.1625
+              },
+              "forearm-ff": {
+                "angleDeg": 32.5004
+              },
+              "metacarpus-ff": {
+                "angleDeg": 19.2726
+              },
+              "paw-ff": {
+                "angleDeg": -13.9797
+              },
+              "thigh-hn": {
+                "angleDeg": 18.28047
+              },
+              "shank-hn": {
+                "angleDeg": -33.09234
+              },
+              "metatarsus-hn": {
+                "angleDeg": 26.87367
+              },
+              "paw-hn": {
+                "angleDeg": -12.06406
+              },
+              "scapula-fn": {
+                "angleDeg": 2.187
+              },
+              "humerus-fn": {
+                "angleDeg": -20.5094,
+                "abductionDeg": 1.3069
+              },
+              "forearm-fn": {
+                "angleDeg": 59.5942
+              },
+              "metacarpus-fn": {
+                "angleDeg": -27.2198
+              },
+              "paw-fn": {
+                "angleDeg": -14.9659
+              }
+            }
+          },
+          {
+            "t": 1.05,
+            "pose": "stalk-phase-3",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -1.875
+              },
+              "head": {
+                "angleDeg": -9.625
+              },
+              "tail-3": {
+                "angleDeg": 11.0625
+              },
+              "tail-4": {
+                "angleDeg": 19.05
+              },
+              "thigh-hf": {
+                "angleDeg": 35.51125
+              },
+              "shank-hf": {
+                "angleDeg": -37.11188
+              },
+              "metatarsus-hf": {
+                "angleDeg": 30.48125
+              },
+              "paw-hf": {
+                "angleDeg": -42.9375
+              },
+              "scapula-ff": {
+                "angleDeg": -2.3593
+              },
+              "humerus-ff": {
+                "angleDeg": -36.2727,
+                "abductionDeg": 1.0338
+              },
+              "forearm-ff": {
+                "angleDeg": 27.4572
+              },
+              "metacarpus-ff": {
+                "angleDeg": 23.8585
+              },
+              "paw-ff": {
+                "angleDeg": -12.3174
+              },
+              "thigh-hn": {
+                "angleDeg": 16.2093
+              },
+              "shank-hn": {
+                "angleDeg": -34.2862
+              },
+              "metatarsus-hn": {
+                "angleDeg": 30.16688
+              },
+              "paw-hn": {
+                "angleDeg": -12
+              },
+              "scapula-fn": {
+                "angleDeg": 1.8027
+              },
+              "humerus-fn": {
+                "angleDeg": -23.4852,
+                "abductionDeg": 1.2266
+              },
+              "forearm-fn": {
+                "angleDeg": 58.6588
+              },
+              "metacarpus-fn": {
+                "angleDeg": -23.82375
+              },
+              "paw-fn": {
+                "angleDeg": -14.9595
+              }
+            }
+          },
+          {
+            "t": 1.125,
+            "pose": "stalk-phase-3",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -0.89062
+              },
+              "head": {
+                "angleDeg": -9.81563
+              },
+              "tail-3": {
+                "angleDeg": 9.50469
+              },
+              "tail-4": {
+                "angleDeg": 17.96562
+              },
+              "thigh-hf": {
+                "angleDeg": 45.98344
+              },
+              "shank-hf": {
+                "angleDeg": -36.57711
+              },
+              "metatarsus-hf": {
+                "angleDeg": 9.39922
+              },
+              "paw-hf": {
+                "angleDeg": -24.46094
+              },
+              "scapula-ff": {
+                "angleDeg": -2.4803
+              },
+              "humerus-ff": {
+                "angleDeg": -36.3734,
+                "abductionDeg": 1.0448
+              },
+              "forearm-ff": {
+                "angleDeg": 22.9042
+              },
+              "metacarpus-ff": {
+                "angleDeg": 27.549
+              },
+              "paw-ff": {
+                "angleDeg": -12.1993
+              },
+              "thigh-hn": {
+                "angleDeg": 14.14328
+              },
+              "shank-hn": {
+                "angleDeg": -35.68766
+              },
+              "metatarsus-hn": {
+                "angleDeg": 33.47164
+              },
+              "paw-hn": {
+                "angleDeg": -11.93594
+              },
+              "scapula-fn": {
+                "angleDeg": 1.4421
+              },
+              "humerus-fn": {
+                "angleDeg": -26.2346,
+                "abductionDeg": 1.0965
+              },
+              "forearm-fn": {
+                "angleDeg": 57.0992
+              },
+              "metacarpus-fn": {
+                "angleDeg": -20.27156
+              },
+              "paw-fn": {
+                "angleDeg": -14.96453
+              }
+            }
           },
           {
             "t": 1.2,
             "pose": "stalk-phase-4",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "humerus-fn": {
+                "abductionDeg": 0.9125
+              },
+              "metatarsus-hf": {
+                "angleDeg": -4.1352
+              },
+              "shank-hf": {
+                "angleDeg": -36.5196
+              },
+              "thigh-hf": {
+                "angleDeg": 52.5863
+              },
+              "humerus-ff": {
+                "abductionDeg": 1.3856,
+                "angleDeg": -36.58
+              },
+              "paw-ff": {
+                "angleDeg": -15.7085
+              },
+              "metacarpus-ff": {
+                "angleDeg": 28.8616
+              },
+              "forearm-ff": {
+                "angleDeg": 20.774
+              },
+              "scapula-ff": {
+                "angleDeg": -3.2291
+              }
+            }
+          },
+          {
+            "t": 1.275,
+            "pose": "stalk-phase-4",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 0.89062
+              },
+              "head": {
+                "angleDeg": -10.18437
+              },
+              "tail-3": {
+                "angleDeg": 6.49531
+              },
+              "tail-4": {
+                "angleDeg": 14.85625
+              },
+              "thigh-hf": {
+                "angleDeg": 53.3975
+              },
+              "shank-hf": {
+                "angleDeg": -37.8855
+              },
+              "metatarsus-hf": {
+                "angleDeg": -7.1215
+              },
+              "paw-hf": {
+                "angleDeg": -8.13281
+              },
+              "scapula-ff": {
+                "angleDeg": -2.78438
+              },
+              "humerus-ff": {
+                "angleDeg": -38.66148
+              },
+              "forearm-ff": {
+                "angleDeg": 26.15312
+              },
+              "metacarpus-ff": {
+                "angleDeg": 30.96562
+              },
+              "paw-ff": {
+                "angleDeg": -25.21266
+              },
+              "thigh-hn": {
+                "angleDeg": 9.0427
+              },
+              "shank-hn": {
+                "angleDeg": -35.4856
+              },
+              "metatarsus-hn": {
+                "angleDeg": 38.2116
+              },
+              "paw-hn": {
+                "angleDeg": -11.90625
+              },
+              "scapula-fn": {
+                "angleDeg": 0.7247
+              },
+              "humerus-fn": {
+                "angleDeg": -29.0626,
+                "abductionDeg": 0.6568
+              },
+              "forearm-fn": {
+                "angleDeg": 51.24945
+              },
+              "metacarpus-fn": {
+                "angleDeg": -12.97828
+              },
+              "paw-fn": {
+                "angleDeg": -14.98828
+              }
+            }
+          },
+          {
+            "t": 1.35,
+            "pose": "stalk-phase-4",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 1.875
+              },
+              "head": {
+                "angleDeg": -10.375
+              },
+              "tail-3": {
+                "angleDeg": 4.9375
+              },
+              "tail-4": {
+                "angleDeg": 12.725
+              },
+              "thigh-hf": {
+                "angleDeg": 51.1467
+              },
+              "shank-hf": {
+                "angleDeg": -38.737
+              },
+              "metatarsus-hf": {
+                "angleDeg": -3.6231
+              },
+              "paw-hf": {
+                "angleDeg": -8.5625
+              },
+              "scapula-ff": {
+                "angleDeg": -1.925
+              },
+              "humerus-ff": {
+                "angleDeg": -38.86437
+              },
+              "forearm-ff": {
+                "angleDeg": 33.4275
+              },
+              "metacarpus-ff": {
+                "angleDeg": 30.4825
+              },
+              "paw-ff": {
+                "angleDeg": -40.32375
+              },
+              "thigh-hn": {
+                "angleDeg": 6.0988
+              },
+              "shank-hn": {
+                "angleDeg": -34.1019
+              },
+              "metatarsus-hn": {
+                "angleDeg": 39.7822
+              },
+              "paw-hn": {
+                "angleDeg": -11.9375
+              },
+              "scapula-fn": {
+                "angleDeg": 0.3718
+              },
+              "humerus-fn": {
+                "angleDeg": -29.0711,
+                "abductionDeg": 0.4136
+              },
+              "forearm-fn": {
+                "angleDeg": 46.5192
+              },
+              "metacarpus-fn": {
+                "angleDeg": -9.0987
+              },
+              "paw-fn": {
+                "angleDeg": -14.99375
+              }
+            }
+          },
+          {
+            "t": 1.425,
+            "pose": "stalk-phase-4",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 2.67188
+              },
+              "head": {
+                "angleDeg": -10.55312
+              },
+              "tail-3": {
+                "angleDeg": 3.48594
+              },
+              "tail-4": {
+                "angleDeg": 10.43125
+              },
+              "thigh-hf": {
+                "angleDeg": 47.5674
+              },
+              "shank-hf": {
+                "angleDeg": -39.2053
+              },
+              "metatarsus-hf": {
+                "angleDeg": 2.4104
+              },
+              "paw-hf": {
+                "angleDeg": -10.71094
+              },
+              "scapula-ff": {
+                "angleDeg": -0.92812
+              },
+              "humerus-ff": {
+                "angleDeg": -38.23008
+              },
+              "forearm-ff": {
+                "angleDeg": 41.49063
+              },
+              "metacarpus-ff": {
+                "angleDeg": 27.64562
+              },
+              "paw-ff": {
+                "angleDeg": -54.02797
+              },
+              "thigh-hn": {
+                "angleDeg": 3.1082
+              },
+              "shank-hn": {
+                "angleDeg": -32.4434
+              },
+              "metatarsus-hn": {
+                "angleDeg": 41.1755
+              },
+              "paw-hn": {
+                "angleDeg": -11.975
+              },
+              "scapula-fn": {
+                "angleDeg": 0.0562
+              },
+              "humerus-fn": {
+                "angleDeg": -28.9566,
+                "abductionDeg": 0.2229
+              },
+              "forearm-fn": {
+                "angleDeg": 42.0467
+              },
+              "metacarpus-fn": {
+                "angleDeg": -5.352
+              },
+              "paw-fn": {
+                "angleDeg": -14.99734
+              }
+            }
           },
           {
             "t": 1.5,
             "pose": "stalk-phase-5",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "paw-hn": {
+                "angleDeg": -12.0157
+              },
+              "metatarsus-hn": {
+                "angleDeg": 42.6278
+              },
+              "thigh-hn": {
+                "angleDeg": 0.1944
+              },
+              "humerus-fn": {
+                "abductionDeg": 0.0838,
+                "angleDeg": -29.4586
+              },
+              "forearm-fn": {
+                "angleDeg": 39.1956
+              },
+              "scapula-fn": {
+                "angleDeg": -0.208
+              },
+              "metatarsus-hf": {
+                "angleDeg": 7.1481
+              },
+              "thigh-hf": {
+                "angleDeg": 44.5019
+              }
+            }
+          },
+          {
+            "t": 1.575,
+            "pose": "stalk-phase-5",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 2.67188
+              },
+              "head": {
+                "angleDeg": -10.81719
+              },
+              "tail-3": {
+                "angleDeg": 1.37813
+              },
+              "tail-4": {
+                "angleDeg": 5.94688
+              },
+              "thigh-hf": {
+                "angleDeg": 42.27172
+              },
+              "shank-hf": {
+                "angleDeg": -40.31039
+              },
+              "metatarsus-hf": {
+                "angleDeg": 10.03562
+              },
+              "paw-hf": {
+                "angleDeg": -11.99766
+              },
+              "scapula-ff": {
+                "angleDeg": 0.92812
+              },
+              "humerus-ff": {
+                "angleDeg": -30.75719
+              },
+              "forearm-ff": {
+                "angleDeg": 51.81656
+              },
+              "metacarpus-ff": {
+                "angleDeg": 8.04328
+              },
+              "paw-ff": {
+                "angleDeg": -54.02391
+              },
+              "thigh-hn": {
+                "angleDeg": -3.0347
+              },
+              "shank-hn": {
+                "angleDeg": -28.9609
+              },
+              "metatarsus-hn": {
+                "angleDeg": 44.05211
+              },
+              "paw-hn": {
+                "angleDeg": -10.7565
+              },
+              "scapula-fn": {
+                "angleDeg": -0.4083
+              },
+              "humerus-fn": {
+                "angleDeg": -30.9471,
+                "abductionDeg": -0.0157
+              },
+              "forearm-fn": {
+                "angleDeg": 38.6858
+              },
+              "metacarpus-fn": {
+                "angleDeg": 0.68328
+              },
+              "paw-fn": {
+                "angleDeg": -15.00141
+              }
+            }
+          },
+          {
+            "t": 1.65,
+            "pose": "stalk-phase-5",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 1.875
+              },
+              "head": {
+                "angleDeg": -10.9125
+              },
+              "tail-3": {
+                "angleDeg": 0.65
+              },
+              "tail-4": {
+                "angleDeg": 3.6
+              },
+              "thigh-hf": {
+                "angleDeg": 39.91625
+              },
+              "shank-hf": {
+                "angleDeg": -40.86937
+              },
+              "metatarsus-hf": {
+                "angleDeg": 12.94625
+              },
+              "paw-hf": {
+                "angleDeg": -11.99375
+              },
+              "scapula-ff": {
+                "angleDeg": 1.925
+              },
+              "humerus-ff": {
+                "angleDeg": -23.36
+              },
+              "forearm-ff": {
+                "angleDeg": 54.85
+              },
+              "metacarpus-ff": {
+                "angleDeg": -10.18375
+              },
+              "paw-ff": {
+                "angleDeg": -40.31625
+              },
+              "thigh-hn": {
+                "angleDeg": -6.4594
+              },
+              "shank-hn": {
+                "angleDeg": -26.5575
+              },
+              "metatarsus-hn": {
+                "angleDeg": 45.3336
+              },
+              "paw-hn": {
+                "angleDeg": -8.6489
+              },
+              "scapula-fn": {
+                "angleDeg": -0.5962
+              },
+              "humerus-fn": {
+                "angleDeg": -33.0486,
+                "abductionDeg": -0.1156
+              },
+              "forearm-fn": {
+                "angleDeg": 39.7007
+              },
+              "metacarpus-fn": {
+                "angleDeg": 2.955
+              },
+              "paw-fn": {
+                "angleDeg": -15.00125
+              }
+            }
+          },
+          {
+            "t": 1.725,
+            "pose": "stalk-phase-5",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": 0.89062
+              },
+              "head": {
+                "angleDeg": -10.97656
+              },
+              "tail-3": {
+                "angleDeg": 0.17187
+              },
+              "tail-4": {
+                "angleDeg": 1.40312
+              },
+              "thigh-hf": {
+                "angleDeg": 37.38266
+              },
+              "shank-hf": {
+                "angleDeg": -41.08367
+              },
+              "metatarsus-hf": {
+                "angleDeg": 15.69375
+              },
+              "paw-hf": {
+                "angleDeg": -11.99297
+              },
+              "scapula-ff": {
+                "angleDeg": 2.78438
+              },
+              "humerus-ff": {
+                "angleDeg": -16.24281
+              },
+              "forearm-ff": {
+                "angleDeg": 57.13094
+              },
+              "metacarpus-ff": {
+                "angleDeg": -27.84141
+              },
+              "paw-ff": {
+                "angleDeg": -25.20047
+              },
+              "thigh-hn": {
+                "angleDeg": -9.2841
+              },
+              "shank-hn": {
+                "angleDeg": -24.6211
+              },
+              "metatarsus-hn": {
+                "angleDeg": 46.2392
+              },
+              "paw-hn": {
+                "angleDeg": -8.4621
+              },
+              "scapula-fn": {
+                "angleDeg": -0.825
+              },
+              "humerus-fn": {
+                "angleDeg": -35.13781,
+                "abductionDeg": -0.2537
+              },
+              "forearm-fn": {
+                "angleDeg": 41.03211
+              },
+              "metacarpus-fn": {
+                "angleDeg": 5.02922
+              },
+              "paw-fn": {
+                "angleDeg": -15.00047
+              }
+            }
           },
           {
             "t": 1.8,
             "pose": "stalk-phase-6",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "paw-hn": {
+                "angleDeg": -12.8419
+              },
+              "metatarsus-hn": {
+                "angleDeg": 46.7304
+              },
+              "shank-hn": {
+                "angleDeg": -24.2439
+              },
+              "thigh-hn": {
+                "angleDeg": -10.7703
+              },
+              "humerus-fn": {
+                "abductionDeg": -0.4326
+              },
+              "metatarsus-hf": {
+                "angleDeg": 18.0329
+              },
+              "thigh-hf": {
+                "angleDeg": 34.5273
+              },
+              "humerus-ff": {
+                "abductionDeg": -1.2739,
+                "angleDeg": -11.8169
+              },
+              "forearm-ff": {
+                "angleDeg": 58.824
+              },
+              "scapula-ff": {
+                "angleDeg": 3.3194
+              }
+            }
+          },
+          {
+            "t": 1.875,
+            "pose": "stalk-phase-6",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -0.89062
+              },
+              "head": {
+                "angleDeg": -10.97656
+              },
+              "tail-3": {
+                "angleDeg": 0.17187
+              },
+              "tail-4": {
+                "angleDeg": -1.81562
+              },
+              "thigh-hf": {
+                "angleDeg": 31.1853
+              },
+              "shank-hf": {
+                "angleDeg": -39.1114
+              },
+              "metatarsus-hf": {
+                "angleDeg": 19.7326
+              },
+              "paw-hf": {
+                "angleDeg": -12.025
+              },
+              "scapula-ff": {
+                "angleDeg": 2.6585
+              },
+              "humerus-ff": {
+                "angleDeg": -12.1162,
+                "abductionDeg": -1.1024
+              },
+              "forearm-ff": {
+                "angleDeg": 60.7077
+              },
+              "metacarpus-ff": {
+                "angleDeg": -42.00352
+              },
+              "paw-ff": {
+                "angleDeg": -11.7098
+              },
+              "thigh-hn": {
+                "angleDeg": -7.46602
+              },
+              "shank-hn": {
+                "angleDeg": -27.94977
+              },
+              "metatarsus-hn": {
+                "angleDeg": 54.21242
+              },
+              "paw-hn": {
+                "angleDeg": -24.46094
+              },
+              "scapula-fn": {
+                "angleDeg": -1.4249
+              },
+              "humerus-fn": {
+                "angleDeg": -36.8691,
+                "abductionDeg": -0.6368
+              },
+              "forearm-fn": {
+                "angleDeg": 40.9078
+              },
+              "metacarpus-fn": {
+                "angleDeg": 9.1243
+              },
+              "paw-fn": {
+                "angleDeg": -14.99953
+              }
+            }
+          },
+          {
+            "t": 1.95,
+            "pose": "stalk-phase-6",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -1.875
+              },
+              "head": {
+                "angleDeg": -10.9125
+              },
+              "tail-3": {
+                "angleDeg": 0.65
+              },
+              "tail-4": {
+                "angleDeg": -2.95
+              },
+              "thigh-hf": {
+                "angleDeg": 27.4662
+              },
+              "shank-hf": {
+                "angleDeg": -36.645
+              },
+              "metatarsus-hf": {
+                "angleDeg": 20.9327
+              },
+              "paw-hf": {
+                "angleDeg": -12.0907
+              },
+              "scapula-ff": {
+                "angleDeg": 2.5537
+              },
+              "humerus-ff": {
+                "angleDeg": -13.5894,
+                "abductionDeg": -1.1402
+              },
+              "forearm-ff": {
+                "angleDeg": 61.0629
+              },
+              "metacarpus-ff": {
+                "angleDeg": -39.37938
+              },
+              "paw-ff": {
+                "angleDeg": -12.0704
+              },
+              "thigh-hn": {
+                "angleDeg": -1.41438
+              },
+              "shank-hn": {
+                "angleDeg": -31.17312
+              },
+              "metatarsus-hn": {
+                "angleDeg": 61.46187
+              },
+              "paw-hn": {
+                "angleDeg": -42.9375
+              },
+              "scapula-fn": {
+                "angleDeg": -1.7725
+              },
+              "humerus-fn": {
+                "angleDeg": -36.5063,
+                "abductionDeg": -0.8408
+              },
+              "forearm-fn": {
+                "angleDeg": 39.8498
+              },
+              "metacarpus-fn": {
+                "angleDeg": 10.9158
+              },
+              "paw-fn": {
+                "angleDeg": -14.99875
+              }
+            }
+          },
+          {
+            "t": 2.025,
+            "pose": "stalk-phase-6",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -2.67187
+              },
+              "head": {
+                "angleDeg": -10.81719
+              },
+              "tail-3": {
+                "angleDeg": 1.37812
+              },
+              "tail-4": {
+                "angleDeg": -3.70937
+              },
+              "thigh-hf": {
+                "angleDeg": 23.8443
+              },
+              "shank-hf": {
+                "angleDeg": -34.2471
+              },
+              "metatarsus-hf": {
+                "angleDeg": 22.2136
+              },
+              "paw-hf": {
+                "angleDeg": -12.1234
+              },
+              "scapula-ff": {
+                "angleDeg": 2.6315
+              },
+              "humerus-ff": {
+                "angleDeg": -15.7408,
+                "abductionDeg": -1.2722
+              },
+              "forearm-ff": {
+                "angleDeg": 60.6797
+              },
+              "metacarpus-ff": {
+                "angleDeg": -34.44305
+              },
+              "paw-ff": {
+                "angleDeg": -13.87734
+              },
+              "thigh-hn": {
+                "angleDeg": 6.18445
+              },
+              "shank-hn": {
+                "angleDeg": -34.53742
+              },
+              "metatarsus-hn": {
+                "angleDeg": 66.36789
+              },
+              "paw-hn": {
+                "angleDeg": -59.69531
+              },
+              "scapula-fn": {
+                "angleDeg": -2.1129
+              },
+              "humerus-fn": {
+                "angleDeg": -36.0201,
+                "abductionDeg": -1.025
+              },
+              "forearm-fn": {
+                "angleDeg": 38.3185
+              },
+              "metacarpus-fn": {
+                "angleDeg": 12.9205
+              },
+              "paw-fn": {
+                "angleDeg": -14.99859
+              }
+            }
           },
           {
             "t": 2.1,
             "pose": "stalk-phase-7",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "humerus-fn": {
+                "abductionDeg": -1.1736,
+                "angleDeg": -35.8821
+              },
+              "paw-fn": {
+                "angleDeg": -15.0187
+              },
+              "metacarpus-fn": {
+                "angleDeg": 15.4371
+              },
+              "forearm-fn": {
+                "angleDeg": 36.1998
+              },
+              "scapula-fn": {
+                "angleDeg": -2.4138
+              },
+              "paw-hf": {
+                "angleDeg": -12.1182
+              },
+              "metatarsus-hf": {
+                "angleDeg": 24.081
+              },
+              "thigh-hf": {
+                "angleDeg": 20.7142
+              },
+              "humerus-ff": {
+                "abductionDeg": -1.3446,
+                "angleDeg": -17.9794
+              },
+              "paw-ff": {
+                "angleDeg": -14.9773
+              },
+              "metacarpus-ff": {
+                "angleDeg": -30.2725
+              },
+              "forearm-ff": {
+                "angleDeg": 60.1459
+              },
+              "scapula-ff": {
+                "angleDeg": 2.5322
+              }
+            }
+          },
+          {
+            "t": 2.175,
+            "pose": "stalk-phase-7",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -2.67188
+              },
+              "head": {
+                "angleDeg": -10.55312
+              },
+              "tail-3": {
+                "angleDeg": 3.48594
+              },
+              "tail-4": {
+                "angleDeg": -3.75938
+              },
+              "thigh-hf": {
+                "angleDeg": 18.28047
+              },
+              "shank-hf": {
+                "angleDeg": -33.09234
+              },
+              "metatarsus-hf": {
+                "angleDeg": 26.87367
+              },
+              "paw-hf": {
+                "angleDeg": -12.06406
+              },
+              "scapula-ff": {
+                "angleDeg": 2.1871
+              },
+              "humerus-ff": {
+                "angleDeg": -20.5094,
+                "abductionDeg": -1.3069
+              },
+              "forearm-ff": {
+                "angleDeg": 59.5942
+              },
+              "metacarpus-ff": {
+                "angleDeg": -27.2198
+              },
+              "paw-ff": {
+                "angleDeg": -14.9659
+              },
+              "thigh-hn": {
+                "angleDeg": 24.00094
+              },
+              "shank-hn": {
+                "angleDeg": -37.4132
+              },
+              "metatarsus-hn": {
+                "angleDeg": 51.43016
+              },
+              "paw-hn": {
+                "angleDeg": -59.69531
+              },
+              "scapula-fn": {
+                "angleDeg": -2.4806
+              },
+              "humerus-fn": {
+                "angleDeg": -36.1128,
+                "abductionDeg": -1.1624
+              },
+              "forearm-fn": {
+                "angleDeg": 32.5004
+              },
+              "metacarpus-fn": {
+                "angleDeg": 19.2726
+              },
+              "paw-fn": {
+                "angleDeg": -13.9797
+              }
+            }
+          },
+          {
+            "t": 2.25,
+            "pose": "stalk-phase-7",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -1.875
+              },
+              "head": {
+                "angleDeg": -10.375
+              },
+              "tail-3": {
+                "angleDeg": 4.9375
+              },
+              "tail-4": {
+                "angleDeg": -3.05
+              },
+              "thigh-hf": {
+                "angleDeg": 16.2093
+              },
+              "shank-hf": {
+                "angleDeg": -34.2862
+              },
+              "metatarsus-hf": {
+                "angleDeg": 30.16688
+              },
+              "paw-hf": {
+                "angleDeg": -12
+              },
+              "scapula-ff": {
+                "angleDeg": 1.8027
+              },
+              "humerus-ff": {
+                "angleDeg": -23.4852,
+                "abductionDeg": -1.2266
+              },
+              "forearm-ff": {
+                "angleDeg": 58.6588
+              },
+              "metacarpus-ff": {
+                "angleDeg": -23.82375
+              },
+              "paw-ff": {
+                "angleDeg": -14.9595
+              },
+              "thigh-hn": {
+                "angleDeg": 35.51125
+              },
+              "shank-hn": {
+                "angleDeg": -37.11188
+              },
+              "metatarsus-hn": {
+                "angleDeg": 30.48125
+              },
+              "paw-hn": {
+                "angleDeg": -42.9375
+              },
+              "scapula-fn": {
+                "angleDeg": -2.3593
+              },
+              "humerus-fn": {
+                "angleDeg": -36.2727,
+                "abductionDeg": -1.0338
+              },
+              "forearm-fn": {
+                "angleDeg": 27.4572
+              },
+              "metacarpus-fn": {
+                "angleDeg": 23.8585
+              },
+              "paw-fn": {
+                "angleDeg": -12.3174
+              }
+            }
+          },
+          {
+            "t": 2.325,
+            "pose": "stalk-phase-7",
+            "ease": "smooth",
+            "bones": {
+              "lumbar": {
+                "angleDeg": -0.89062
+              },
+              "head": {
+                "angleDeg": -10.18437
+              },
+              "tail-3": {
+                "angleDeg": 6.49531
+              },
+              "tail-4": {
+                "angleDeg": -1.96562
+              },
+              "thigh-hf": {
+                "angleDeg": 14.14328
+              },
+              "shank-hf": {
+                "angleDeg": -35.68766
+              },
+              "metatarsus-hf": {
+                "angleDeg": 33.47164
+              },
+              "paw-hf": {
+                "angleDeg": -11.93594
+              },
+              "scapula-ff": {
+                "angleDeg": 1.4421
+              },
+              "humerus-ff": {
+                "angleDeg": -26.2346,
+                "abductionDeg": -1.0965
+              },
+              "forearm-ff": {
+                "angleDeg": 57.0992
+              },
+              "metacarpus-ff": {
+                "angleDeg": -20.27156
+              },
+              "paw-ff": {
+                "angleDeg": -14.96453
+              },
+              "thigh-hn": {
+                "angleDeg": 45.98344
+              },
+              "shank-hn": {
+                "angleDeg": -36.57711
+              },
+              "metatarsus-hn": {
+                "angleDeg": 9.39922
+              },
+              "paw-hn": {
+                "angleDeg": -24.46094
+              },
+              "scapula-fn": {
+                "angleDeg": -2.4803
+              },
+              "humerus-fn": {
+                "angleDeg": -36.3734,
+                "abductionDeg": -1.0448
+              },
+              "forearm-fn": {
+                "angleDeg": 22.9042
+              },
+              "metacarpus-fn": {
+                "angleDeg": 27.549
+              },
+              "paw-fn": {
+                "angleDeg": -12.1993
+              }
+            }
           }
         ],
         "contacts": [
@@ -44731,17 +48824,169 @@
           {
             "t": 0,
             "pose": "stretch-stance",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "paw-hn": {
+                "angleDeg": 0.0937
+              },
+              "metatarsus-hn": {
+                "angleDeg": -3.2747
+              },
+              "shank-hn": {
+                "angleDeg": -0.8519
+              },
+              "thigh-hn": {
+                "angleDeg": 10.6457
+              },
+              "paw-hf": {
+                "angleDeg": 0.0937
+              },
+              "metatarsus-hf": {
+                "angleDeg": -3.2747
+              },
+              "shank-hf": {
+                "angleDeg": -0.8519
+              },
+              "thigh-hf": {
+                "angleDeg": 10.6457
+              },
+              "paw-fn": {
+                "angleDeg": -65.0451
+              },
+              "metacarpus-fn": {
+                "angleDeg": 47.8729
+              },
+              "forearm-fn": {
+                "angleDeg": -36.2587
+              },
+              "humerus-fn": {
+                "angleDeg": 53.1918
+              },
+              "scapula-fn": {
+                "angleDeg": 0.133
+              },
+              "paw-ff": {
+                "angleDeg": -65.0451
+              },
+              "metacarpus-ff": {
+                "angleDeg": 47.8729
+              },
+              "forearm-ff": {
+                "angleDeg": -36.2587
+              },
+              "humerus-ff": {
+                "angleDeg": 53.1918
+              },
+              "scapula-ff": {
+                "angleDeg": 0.133
+              }
+            }
           },
           {
             "t": 2.2,
             "pose": "play-bow",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "metatarsus-hn": {
+                "angleDeg": -12.144
+              },
+              "shank-hn": {
+                "angleDeg": -5.4355
+              },
+              "thigh-hn": {
+                "angleDeg": 34.8119
+              },
+              "metatarsus-hf": {
+                "angleDeg": -12.144
+              },
+              "shank-hf": {
+                "angleDeg": -5.4355
+              },
+              "thigh-hf": {
+                "angleDeg": 34.8119
+              },
+              "metacarpus-fn": {
+                "angleDeg": 21.3624
+              },
+              "forearm-fn": {
+                "angleDeg": 15.9381
+              },
+              "humerus-fn": {
+                "angleDeg": 49.5752
+              },
+              "scapula-fn": {
+                "angleDeg": 0.12
+              },
+              "metacarpus-ff": {
+                "angleDeg": 21.3624
+              },
+              "forearm-ff": {
+                "angleDeg": 15.9381
+              },
+              "humerus-ff": {
+                "angleDeg": 49.5752
+              },
+              "scapula-ff": {
+                "angleDeg": 0.12
+              }
+            }
           },
           {
             "t": 4.2,
             "pose": "stretch-deep",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "paw-hn": {
+                "angleDeg": -19.9256
+              },
+              "metatarsus-hn": {
+                "angleDeg": 9.8165
+              },
+              "shank-hn": {
+                "angleDeg": -7.1897
+              },
+              "thigh-hn": {
+                "angleDeg": 41.9527
+              },
+              "paw-hf": {
+                "angleDeg": -19.9256
+              },
+              "metatarsus-hf": {
+                "angleDeg": 9.8165
+              },
+              "shank-hf": {
+                "angleDeg": -7.1897
+              },
+              "thigh-hf": {
+                "angleDeg": 41.9527
+              },
+              "humerus-fn": {
+                "abductionDeg": -0.0385,
+                "angleDeg": 57.179
+              },
+              "metacarpus-fn": {
+                "angleDeg": 5.6173
+              },
+              "forearm-fn": {
+                "angleDeg": 29.9246
+              },
+              "scapula-fn": {
+                "angleDeg": 0.2049
+              },
+              "humerus-ff": {
+                "abductionDeg": 0.0384,
+                "angleDeg": 57.179
+              },
+              "metacarpus-ff": {
+                "angleDeg": 5.6173
+              },
+              "forearm-ff": {
+                "angleDeg": 29.9246
+              },
+              "scapula-ff": {
+                "angleDeg": 0.2049
+              }
+            }
           },
           {
             "t": 5.8,
@@ -44750,18 +48995,168 @@
             "bones": {
               "jaw": {
                 "angleDeg": -4
+              },
+              "paw-hn": {
+                "angleDeg": -19.9256
+              },
+              "metatarsus-hn": {
+                "angleDeg": 9.8165
+              },
+              "shank-hn": {
+                "angleDeg": -7.1897
+              },
+              "thigh-hn": {
+                "angleDeg": 41.9527
+              },
+              "paw-hf": {
+                "angleDeg": -19.9256
+              },
+              "metatarsus-hf": {
+                "angleDeg": 9.8165
+              },
+              "shank-hf": {
+                "angleDeg": -7.1897
+              },
+              "thigh-hf": {
+                "angleDeg": 41.9527
+              },
+              "humerus-fn": {
+                "abductionDeg": -0.0385,
+                "angleDeg": 57.179
+              },
+              "metacarpus-fn": {
+                "angleDeg": 5.6173
+              },
+              "forearm-fn": {
+                "angleDeg": 29.9246
+              },
+              "scapula-fn": {
+                "angleDeg": 0.2049
+              },
+              "humerus-ff": {
+                "abductionDeg": 0.0384,
+                "angleDeg": 57.179
+              },
+              "metacarpus-ff": {
+                "angleDeg": 5.6173
+              },
+              "forearm-ff": {
+                "angleDeg": 29.9246
+              },
+              "scapula-ff": {
+                "angleDeg": 0.2049
               }
             }
           },
           {
             "t": 7,
             "pose": "play-bow",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "metatarsus-hn": {
+                "angleDeg": -12.144
+              },
+              "shank-hn": {
+                "angleDeg": -5.4355
+              },
+              "thigh-hn": {
+                "angleDeg": 34.8119
+              },
+              "metatarsus-hf": {
+                "angleDeg": -12.144
+              },
+              "shank-hf": {
+                "angleDeg": -5.4355
+              },
+              "thigh-hf": {
+                "angleDeg": 34.8119
+              },
+              "metacarpus-fn": {
+                "angleDeg": 21.3624
+              },
+              "forearm-fn": {
+                "angleDeg": 15.9381
+              },
+              "humerus-fn": {
+                "angleDeg": 49.5752
+              },
+              "scapula-fn": {
+                "angleDeg": 0.12
+              },
+              "metacarpus-ff": {
+                "angleDeg": 21.3624
+              },
+              "forearm-ff": {
+                "angleDeg": 15.9381
+              },
+              "humerus-ff": {
+                "angleDeg": 49.5752
+              },
+              "scapula-ff": {
+                "angleDeg": 0.12
+              }
+            }
           },
           {
             "t": 8,
             "pose": "stretch-stance",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "paw-hn": {
+                "angleDeg": 0.0937
+              },
+              "metatarsus-hn": {
+                "angleDeg": -3.2747
+              },
+              "shank-hn": {
+                "angleDeg": -0.8519
+              },
+              "thigh-hn": {
+                "angleDeg": 10.6457
+              },
+              "paw-hf": {
+                "angleDeg": 0.0937
+              },
+              "metatarsus-hf": {
+                "angleDeg": -3.2747
+              },
+              "shank-hf": {
+                "angleDeg": -0.8519
+              },
+              "thigh-hf": {
+                "angleDeg": 10.6457
+              },
+              "paw-fn": {
+                "angleDeg": -65.0451
+              },
+              "metacarpus-fn": {
+                "angleDeg": 47.8729
+              },
+              "forearm-fn": {
+                "angleDeg": -36.2587
+              },
+              "humerus-fn": {
+                "angleDeg": 53.1918
+              },
+              "scapula-fn": {
+                "angleDeg": 0.133
+              },
+              "paw-ff": {
+                "angleDeg": -65.0451
+              },
+              "metacarpus-ff": {
+                "angleDeg": 47.8729
+              },
+              "forearm-ff": {
+                "angleDeg": -36.2587
+              },
+              "humerus-ff": {
+                "angleDeg": 53.1918
+              },
+              "scapula-ff": {
+                "angleDeg": 0.133
+              }
+            }
           }
         ],
         "contacts": [
@@ -45014,9 +49409,19 @@
         ],
         "motion": [
           {
-            "bone": "thorax-b",
-            "angleDeg": 1,
-            "dy": 0.0015
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.0015
+          },
+          {
+            "bone": "abdominal-wall",
+            "angleDeg": 0,
+            "dy": -0.0009
+          },
+          {
+            "bone": "flank-wall",
+            "angleDeg": 0,
+            "dy": -0.0009
           }
         ],
         "source": "authored-estimate",
@@ -45759,7 +50164,7 @@
           {
             "id": "hindbody",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "flank-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,
@@ -46139,7 +50544,7 @@
           {
             "id": "midbody",
             "kind": "loft",
-            "bone": "thorax-a",
+            "bone": "abdominal-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,
@@ -46503,7 +50908,7 @@
           {
             "id": "chest",
             "kind": "loft",
-            "bone": "thorax-b",
+            "bone": "chest-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,
@@ -64479,7 +68884,7 @@
           {
             "id": "hindbody",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "flank-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,
@@ -64859,7 +69264,7 @@
           {
             "id": "midbody",
             "kind": "loft",
-            "bone": "thorax-a",
+            "bone": "abdominal-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,
@@ -65191,7 +69596,7 @@
           {
             "id": "chest",
             "kind": "loft",
-            "bone": "thorax-b",
+            "bone": "chest-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,
@@ -76249,7 +80654,7 @@
           {
             "id": "hindbody",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "flank-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,
@@ -76549,7 +80954,7 @@
           {
             "id": "chest",
             "kind": "loft",
-            "bone": "thorax-b",
+            "bone": "chest-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,
@@ -84211,7 +88616,7 @@
           {
             "id": "hindbody",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "flank-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,
@@ -84367,7 +88772,7 @@
           {
             "id": "chest",
             "kind": "loft",
-            "bone": "thorax-b",
+            "bone": "chest-wall",
             "material": "short-fur",
             "role": "body",
             "tone": 0.66,

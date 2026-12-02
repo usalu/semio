@@ -130,7 +130,7 @@ pub(super) fn check_material_conformance(
         let path_unit_w = wall_path(wall, "unitWidthM");
         let path_unit_h = wall_path(wall, "unitHeightM");
         let fb = wall.f_b_pa;
-        if c.mortar > 1.0 && c.mortar >= u {
+        if c.mortar > 1.0 {
             b = b.remedy(Remedy::exactly(
                 wall_subject(wall, path_mortar_f),
                 Quantity::new(QuantityKind::Stress, wall.mortar_strength_pa),
@@ -138,14 +138,14 @@ pub(super) fn check_material_conformance(
                 loc("Align mortarStrengthPa with mortarClass.", "mortarStrengthPa an mortarClass anpassen."),
             ));
         }
-        if c.strength > 1.0 && c.strength >= u {
+        if c.strength > 1.0 {
             b = b.remedy(if fb < c.fb_range.0 {
                 Remedy::at_least(wall_subject(wall, path_fb), Quantity::new(QuantityKind::Stress, fb), Quantity::new(QuantityKind::Stress, c.fb_range.0), loc("Raise unit strength f_b into the admissible range.", "f_b in den zulässigen Bereich anheben."))
             } else {
                 Remedy::at_most(wall_subject(wall, path_fb), Quantity::new(QuantityKind::Stress, fb), Quantity::new(QuantityKind::Stress, c.fb_range.1), loc("Lower unit strength f_b into the admissible range.", "f_b in den zulässigen Bereich senken."))
             });
         }
-        if c.dimension > 1.0 && c.dimension >= u {
+        if c.dimension > 1.0 {
             b = b.remedy(Remedy::at_least(
                 wall_subject(wall, &path_unit_w),
                 Quantity::length_m(wall.unit_width_m),
@@ -153,7 +153,7 @@ pub(super) fn check_material_conformance(
                 loc("Widen the unit to at least 90 mm.", "Stein auf mindestens 90 mm verbreitern."),
             ));
         }
-        if c.aspect > 1.0 && c.aspect >= u {
+        if c.aspect > 1.0 {
             b = b.remedy(Remedy::at_most(
                 wall_subject(wall, &path_unit_h),
                 Quantity::length_m(wall.unit_height_m),
@@ -161,7 +161,7 @@ pub(super) fn check_material_conformance(
                 loc("Lower the unit so that h/w < 2.5 for group 2.", "Stein so niedriger wählen, dass h/b < 2,5 für Gruppe 2."),
             ));
         }
-        if c.joint > 1.0 && c.joint >= u {
+        if c.joint > 1.0 {
             let t_joint = wall.bed_joint_thickness_m;
             b = b.remedy(if t_joint > c.joint_range.1 {
                 Remedy::at_most(wall_subject(wall, &path_joint), Quantity::length_m(t_joint), Quantity::length_m(c.joint_range.1), loc("Reduce the bed joint into the admissible range.", "Lagerfuge in den zulässigen Bereich verringern."))

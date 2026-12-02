@@ -1,0 +1,30 @@
+{
+ "plans": [
+  {
+   "name": "generated top-level trees are left out and the rest is split",
+   "layout": {"excluded": [".cache", "node_modules", "target", ".nx", "dist"], "expanded": {".git": ["refs", "objects"]}},
+   "entries": [
+    {"name": ".cache", "directory": true},
+    {"name": ".git", "directory": true},
+    {"name": "node_modules", "directory": true},
+    {"name": "units", "directory": true},
+    {"name": "README.md", "directory": false},
+    {"name": "target", "directory": true},
+    {"name": "🧰️framework", "directory": true}
+   ],
+   "plan": {"shallow": ["", ".git"], "recursive": [".git/refs", ".git/objects", "units", "🧰️framework"]}
+  },
+  {
+   "name": "a file named like an excluded tree and no expansion",
+   "layout": {"excluded": [".cache"]},
+   "entries": [{"name": ".cache", "directory": false}, {"name": "a", "directory": true}],
+   "plan": {"shallow": [""], "recursive": ["a"]}
+  },
+  {
+   "name": "names compare in normalised form",
+   "layout": {"excluded": ["é"]},
+   "entries": [{"name": "é", "directory": true}, {"name": "b", "directory": true}],
+   "plan": {"shallow": [""], "recursive": ["b"]}
+  }
+ ]
+}

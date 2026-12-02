@@ -1,0 +1,12 @@
+import {expect,mock,test} from "bun:test";
+import {mkdtemp,mkdir,writeFile,rm} from "node:fs/promises";
+import {join,resolve} from "node:path";
+import {build} from "esbuild";
+import fixture from "./🧫️installed.json" with {type:"json"};
+
+test("captured installed import compiles and executes like esbuild",async()=>{
+ const routing=resolve("🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),leases=resolve("🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),realRouting=await import(routing),realLeases=await import(leases);
+ mock.module(routing,()=>({...realRouting,requireIssuedResourceControlV1:()=>{}}));mock.module(leases,()=>({...realLeases,checkResourceLeaseControl:()=>{}}));
+ const {captureNxAuthorizerSourcesV1}=await import("../../🟦️.ts"),{snapshotNxAuthorizerSourcesV1,compileNxAuthorizerSnapshotV1}=await import("../../📦️snapshot/🟦️.ts"),generated=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!generated)throw Error("Explicit generated artifacts required");const root=await mkdtemp(join(generated,"ws-")),name=fixture.package,control:any={signal:new AbortController().signal,publish:async()=>{},yieldContinuation:async()=>{}};
+ try{await mkdir(join(root,"node_modules",name),{recursive:true});await writeFile(join(root,"package.json"),JSON.stringify({name:"fixture-root",workspaces:[]}));await writeFile(join(root,"node_modules",name,"package.json"),JSON.stringify({name,version:fixture.version,type:"module",exports:"./index.js"}));await writeFile(join(root,"node_modules",name,"index.js"),`export const value=${fixture.value};`);await writeFile(join(root,"entry.ts"),`export async function value(){return (await import(${JSON.stringify(name)})).value;}`);const captured=await captureNxAuthorizerSourcesV1(root,"entry.ts",control.signal),compiled=await compileNxAuthorizerSnapshotV1(root,snapshotNxAuthorizerSourcesV1(captured),control,"node","module"),oracle=await build({absWorkingDir:root,entryPoints:["entry.ts"],bundle:true,platform:"node",format:"esm",external:[name],write:false,logLevel:"silent"});expect(compiled.inputs).toEqual(["entry.ts"]);for(const[label,bytes]of [["owned",compiled.bytes],["oracle",oracle.outputFiles[0]!.contents]] as const){const output=join(root,label+".mjs");await writeFile(output,bytes);const module=await import(output);expect(await module.value()).toBe(fixture.value);}}finally{await rm(root,{recursive:true,force:true});mock.restore();}
+});

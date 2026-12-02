@@ -11,6 +11,10 @@ use std::mem::{size_of, ManuallyDrop};
 use std::sync::Arc;
 use super::returned_custody::{close_returned_edit, close_returned_post, returned_edit_demands, returned_post_demands};
 
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
+
 /// 🧳️ Every original owner a one-item preparation holds, each retired in its own fully granted turn.
 ///
 /// 🧩️ A preparation embeds one and keeps only its domain scalars beside it: `base`, `mutation` and `authority` come from the
@@ -155,7 +159,8 @@ impl<P: RetireOwned + Send + Sync + 'static, M: RetireOwned + Send + 'static> On
         }
         if self.prepared.is_some() {
             let birth = ArtifactStoreOneItemPrepared::<P, M>::retirement_birth_demand();
-            return Ok(RetirementDemand { capacity_bytes: birth.capacity_bytes, depth: birth.depth + 1, ..Default::default() });
+            let copy_bytes = size_of::<Option<ArtifactStoreOneItemPrepared<P, M>>>() + size_of::<Option<Arc<dyn ArtifactOwnedValueRetirementFactory<M>>>>() + size_of::<Option<Arc<dyn SnapshotRetirementFactory<P>>>>() + size_of::<Option<Box<dyn ErasedSnapshotRetirement>>>() + birth.capacity_bytes;
+            return Ok(RetirementDemand { copy_bytes, capacity_bytes: birth.capacity_bytes, depth: birth.depth + 1, ..Default::default() });
         }
         if self.mutation.is_some() {
             return nested(artifact_retirement_owned_birth_demands(&*self.mutation)?);
@@ -186,12 +191,29 @@ impl<P: RetireOwned + Send + Sync + 'static, M: RetireOwned + Send + 'static> On
         }
         if let Some(authority) = self.authority.as_ref() {
             let birth = authority.retirement_birth_demand();
-            return Ok(RetirementDemand { capacity_bytes: birth.capacity_bytes, depth: birth.depth + 1, ..Default::default() });
+            let copy_bytes = size_of::<Option<Arc<ArtifactStoreOneItemLiveAuthority>>>() + size_of::<Option<Box<dyn ErasedSnapshotRetirement>>>() + birth.capacity_bytes;
+            return Ok(RetirementDemand { copy_bytes, capacity_bytes: birth.capacity_bytes, depth: birth.depth + 1, ..Default::default() });
         }
         if self.mutation_retirement.is_some() || self.snapshot_retirement.is_some() {
             return Ok(RetirementDemand { copy_bytes: size_of::<Arc<dyn FactoryRetirement>>(), depth: 1, ..Default::default() });
         }
         self.factories.iter().find_map(Option::as_ref).map_or(Ok(Default::default()), |factory| nested(factory.demands(body)?))
+    }
+
+    /// ⏱️ Selects the actual close child or the next bounded inline ownership transfer.
+    pub fn next_close_work(&self, body: usize) -> Result<u64, ValueError> {
+        if !self.closing || self.terminal_is_empty() { return Ok(0); }
+        let selected = |work: u64| if work == 0 { Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "nonterminal preparation child has no positive selected Work quote")) } else { Ok(work) };
+        if let Some(active) = self.active.as_ref() { return if active.terminal_is_empty() { Ok(1) } else { selected(active.next_computational_work(body)?) }; }
+        if self.prepared.is_some() || self.mutation.is_some() || self.inverse.is_some() || self.candidate.is_some() || self.sealed.is_some() || self.refused.is_some() { return Ok(1); }
+        if let Some(owner) = self.returned_edit_close.as_ref() { return if owner.terminal_is_empty() { Ok(1) } else { selected(owner.next_computational_work(body)?) }; }
+        if self.returned_edit.is_some() || self.returned_post.is_some() || self.failure.is_some() || self.base.is_some() || self.authority.is_some() || self.mutation_retirement.is_some() || self.snapshot_retirement.is_some() { return Ok(1); }
+        if let Some(factory) = self.factories.iter().find_map(Option::as_ref) {
+            let work = factory.next_computational_work(body)?;
+            if !factory.terminal_is_empty() && work == 0 { return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "nonterminal preparation factory has no positive selected Work quote")); }
+            return work.checked_add(1).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "preparation factory close Work overflow"));
+        }
+        Err(ValueError::invariant("nonterminal preparation lost its original close owner"))
     }
 
     /// ♻️ Retires exactly one original owner (or one child turn of it) under the effect's grant; a pending child keeps every owner.
@@ -225,16 +247,22 @@ impl<P: RetireOwned + Send + Sync + 'static, M: RetireOwned + Send + 'static> On
             if self.mutation_retirement.is_none() || self.snapshot_retirement.is_none() {
                 return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "preparation retains its original installed issuers").into());
             }
+            if effect.actual().is_some() { return Err(ValueError::invariant("prepared close birth allocation marker is occupied").into()); }
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(empty)); }
+            *effect.actual() = Some(0);
             let original = self.prepared.take().expect("observed original prepared candidate");
             let mutations = self.mutation_retirement.take().expect("original mutation issuer");
             let snapshots = self.snapshot_retirement.take().expect("original snapshot issuer");
+            let child = RetainedCloneGrant { maximum_copy_bytes: child.maximum_copy_bytes - demand.copy_bytes, ..child };
             return match original.admit_retirement(mutations, snapshots, child) {
-                Ok((owner, progress)) => {
+                Ok((owner, mut progress)) => {
+                    *effect.actual() = Some(progress.retained_capacity_bytes);
                     *self.active = Some(owner);
                     admit_retained_clone_progress(child, progress, "original prepared close birth")?;
                     if progress.retained_capacity_bytes != demand.capacity_bytes {
                         return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "preparation child changed its actual admitted birth").into());
                     }
+                    progress.copied_bytes = progress.copied_bytes.checked_add(demand.copy_bytes).ok_or_else(|| ValueError::invariant("prepared close copy receipt overflow"))?;
                     Ok(RetainedCloneStep::Progress(progress))
                 }
                 Err((error, original, mutations, snapshots)) => {
@@ -258,6 +286,7 @@ impl<P: RetireOwned + Send + Sync + 'static, M: RetireOwned + Send + 'static> On
             return artifact_retirement_admit_owned(&mut self.sealed, &mut self.active, &mut effect.nested(child)).result.map_err(Into::into);
         }
         if self.refused.is_some() {
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(empty)); }
             let (edit, post) = self.refused.take().ok_or_else(|| ValueError::invariant("returned edit and post absent"))?;
             *self.returned_edit = Some(edit);
             *self.returned_post = Some(post);
@@ -275,14 +304,21 @@ impl<P: RetireOwned + Send + Sync + 'static, M: RetireOwned + Send + 'static> On
         if self.base.is_some() {
             return artifact_retirement_admit_owned(&mut self.base, &mut self.active, &mut effect.nested(child)).result.map_err(Into::into);
         }
-        if let Some(authority) = self.authority.take() {
+        if self.authority.is_some() {
+            if effect.actual().is_some() { return Err(ValueError::invariant("authority close birth allocation marker is occupied").into()); }
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(empty)); }
+            *effect.actual() = Some(0);
+            let authority = self.authority.take().expect("selected original authority");
+            let child = RetainedCloneGrant { maximum_copy_bytes: child.maximum_copy_bytes - demand.copy_bytes, ..child };
             return match authority.retire(child) {
-                Ok((owner, progress)) => {
+                Ok((owner, mut progress)) => {
+                    *effect.actual() = Some(progress.retained_capacity_bytes);
                     *self.active = Some(owner);
                     admit_retained_clone_progress(child, progress, "original preparation authority close birth")?;
                     if progress.retained_capacity_bytes != demand.capacity_bytes {
                         return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "preparation authority changed admitted birth").into());
                     }
+                    progress.copied_bytes = progress.copied_bytes.checked_add(demand.copy_bytes).ok_or_else(|| ValueError::invariant("authority close copy receipt overflow"))?;
                     Ok(RetainedCloneStep::Progress(progress))
                 }
                 Err((error, original)) => {
@@ -291,12 +327,16 @@ impl<P: RetireOwned + Send + Sync + 'static, M: RetireOwned + Send + 'static> On
                 }
             };
         }
-        if let Some(factory) = self.mutation_retirement.take() {
+        if self.mutation_retirement.is_some() {
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(empty)); }
+            let factory = self.mutation_retirement.take().expect("selected original mutation factory");
             let factory: Arc<dyn FactoryRetirement> = factory;
             self.factories[0] = Some(FactoryAuthority::new(factory));
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..empty }));
         }
-        if let Some(factory) = self.snapshot_retirement.take() {
+        if self.snapshot_retirement.is_some() {
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(empty)); }
+            let factory = self.snapshot_retirement.take().expect("selected original snapshot factory");
             let factory: Arc<dyn FactoryRetirement> = factory;
             self.factories[1] = Some(FactoryAuthority::new(factory));
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..empty }));
@@ -306,6 +346,7 @@ impl<P: RetireOwned + Send + Sync + 'static, M: RetireOwned + Send + 'static> On
         let step = RetirementPollExit::resume(factory.step(child.maximum_copy_bytes, &mut effect.nested(child)))?;
         let step = admit_retained_clone_close(child, step, factory.terminal_is_empty(), "original preparation factory close")?;
         if factory.terminal_is_empty() {
+            if !effect.performed(1)? { return Err(ValueError::invariant("preparation factory terminal removal lost its admitted Work").into()); }
             *slot = None;
         }
         Ok(if self.all_empty() { RetainedCloneStep::Complete(step.progress()) } else { RetainedCloneStep::Progress(step.progress()) })

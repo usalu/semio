@@ -3,10 +3,7 @@ import type { COMPARE_EN } from "../🔠️english/⚖️compare.ts";
 
 export const COMPARE_DE: Record<keyof typeof COMPARE_EN, string> = {
   "compare.title": "Vergleichen",
-  "compare.lede": "Zwei bis vier Felder auf einer Uhr: andere Assets, oder ein Asset in anderen Blickrichtungen, Darstellungen und Analysezuständen.",
-  "compare.eyebrow": "Nebeneinander",
-  "compare.scale": "Zeichenmaßstab",
-  "compare.scaleCustom": "Eigener Maßstab",
+  "compare.lede": "Vergleichen Sie bis zu vier Ansichten auf einer Zeitachse.",
   "compare.quick": "Schnellvergleiche",
   "compare.sameAsset": "Gleiches Asset, andere Blickrichtungen oder Darstellungen",
   "compare.threeViews": "Gleiches Asset, drei Ansichten",

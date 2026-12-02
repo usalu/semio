@@ -89,7 +89,13 @@ export async function admitPassStorageV1(ports: StorageGatePortsV1): Promise<Sto
   let gate = read(), said = Number.NEGATIVE_INFINITY;
   while (!gate.admitted && (ports.running().length > 0 || ports.settled().length > 0)) {
     ports.check();
-    if (ports.now() - said >= progress) { said = ports.now(); ports.log(describeStorageGateV1("waiting", values(gate), { key: "busy", values: {} })); }
+    if (ports.now() - said >= progress) {
+      ports.reconcile();
+      gate = read();
+      if (gate.admitted) return admit(gate);
+      said = ports.now();
+      ports.log(describeStorageGateV1("waiting", values(gate), { key: "busy", values: {} }));
+    }
     await Promise.race([...ports.settled(), ports.sleep(poll)]);
     ports.check();
     gate = read();

@@ -18,6 +18,8 @@ import { readNativeCallerAuthorityV1 } from "@semio-tech/repo-lib/artifacts";
  *
  * `--hub <url>` joins the serve to that hub, signs in with `OS_HUB_PROBE_EMAIL`/`OS_HUB_PROBE_PASSWORD`, creates one
  * document per pinned creatable kind in the space the hub-document sweep uses and drives the same pins on it.
+ * `--local-hub` builds a private authenticated Hub and starts a newly owned shell for the same matrix; it materializes
+ * and validates the trusted stdio catalog.
  * @see ../🧮️program-matrix/🟦️.ts — open, rail, staged-argument and witness helpers
  * @see ../🗂️hub-document-sweep/🟦️.ts — sign-in, space and creation journey reused by `--hub`
  */
@@ -35,6 +37,9 @@ import { createKind, openSweepSpace, stagedKinds, type HubDocumentSweepOptions, 
 import { acceptanceCheckResult, publishAcceptanceCheckResult, withAcceptanceRecord } from "@semio-tech/repo-test/acceptance/orchestration";
 import { decodeDocumentArchiveBytes } from "@semio-tech/framework-os";
 import { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID } from "@semio-tech/framework-manifest/definitions-action-ids-and-shell-brand";
+import { withLocalIoMatrixHubV1 } from "./🏠️local-hub.ts";
+import { localHubKindKeyV1, localIoMatrixRouteV1 } from "./🧭️route.ts";
+import { equivalentXlsxPackageV1 } from "./📦️xlsx-package.ts";
 
 //#region 🔖️Pins
 /** 🧾️ A file format a third-party parser must accept; `any` sniffs the format from the downloaded file's name. */
@@ -44,7 +49,7 @@ export type IoFormat = "json" | "csv" | "text" | "svg" | "png" | "pdf" | "obj" |
 export type IoExportPin = Readonly<{ id: string; verb: string; command?: true; args?: Readonly<Record<string, string>>; format: IoFormat }>;
 
 /** 📥️ One import control: the verb that opens the host file picker, or the argument the file text is staged into. */
-export type IoImportPin = Readonly<{ id: string; verb: string; command?: true; via: "picker" | "argument"; argument?: string; args?: Readonly<Record<string, string>>; from: string; editedCell?: string }>;
+export type IoImportPin = Readonly<{ id: string; verb: string; command?: true; via: "picker" | "argument"; argument?: string; args?: Readonly<Record<string, string>>; from: string; editedCell?: string; reopenEdited?: Readonly<{ sentinel: string }> }>;
 
 /** 📌️ One program's export, import and reach pins. */
 export type IoProgramPins = Readonly<{ exports: readonly IoExportPin[]; imports: readonly IoImportPin[]; reach: readonly string[]; reachCommands?: readonly string[] }>;
@@ -66,6 +71,7 @@ export function readIoMatrixPins(): IoMatrixPins {
       if (!exports.has(pin.from)) throw new Error(`io matrix pins: ${key} import ${pin.id} reads undeclared export ${pin.from}`);
       if (pin.via === "argument" && !pin.argument) throw new Error(`io matrix pins: ${key} import ${pin.id} stages no argument`);
       if (pin.editedCell !== undefined && (program.exports.find(entry => entry.id === pin.from)?.format !== "xlsx" || !/^[A-Z]+[1-9][0-9]*$/u.test(pin.editedCell))) throw new Error(`io matrix pins: ${key} import ${pin.id} has no valid workbook cell assertion`);
+      if (pin.reopenEdited !== undefined && (pin.via !== "picker" || !pin.editedCell || typeof pin.reopenEdited.sentinel !== "string" || pin.reopenEdited.sentinel.length === 0)) throw new Error(`io matrix pins: ${key} import ${pin.id} needs a picker, workbook cell and sentinel`);
     }
   }
   return pins;
@@ -469,6 +475,17 @@ async function runImport(page: Page, recorders: Recorders, pin: IoImportPin, exp
   const editedCell = pin.editedCell === undefined || !divergedExport.ok || changedFile === undefined ? null
     : (await readXlsx(page, new Uint8Array(readFileSync(changedFile.path)), pin.editedCell)).text;
   const editAccepted = pin.editedCell === undefined || (diverged === true && move.edit !== undefined && editedCell === move.edit.value);
+  let sentinelCell: string | null = null;
+  if (pin.reopenEdited !== undefined) {
+    if (!editAccepted || changedFile === undefined || move.verb === null || move.edit === undefined || move.edit.value === pin.reopenEdited.sentinel) return { id: pin.id, ok: false, detail: "edited XLSX export or distinct sentinel unavailable" };
+    await driveMove(page, recorders, move.verb, { ...move.edit, value: pin.reopenEdited.sentinel });
+    const sentinelExport = await runExport(page, recorders, exportPin, liveId, dir, `${pin.id}-sentinel`);
+    const sentinelFile = sentinelExport.files[0];
+    const sentinel = sentinelExport.ok && sentinelFile ? await readXlsx(page, new Uint8Array(readFileSync(sentinelFile.path)), pin.editedCell) : null;
+    sentinelCell = sentinel?.text ?? null;
+    if (!sentinel?.valid || sentinelCell !== pin.reopenEdited.sentinel || createHash("sha256").update(readFileSync(changedFile.path)).digest("hex") !== changedFile.sha256) return { id: pin.id, ok: false, editedCell, sentinelCell, detail: "sentinel edit or retained edited export did not verify" };
+  }
+  const source = pin.reopenEdited === undefined ? first : changedFile!;
   const before = witness(await readShell(page));
   const chooserCursor = recorders.chooser.log.length;
   const noticeCursor = (await recorders.notices()).length;
@@ -477,7 +494,7 @@ async function runImport(page: Page, recorders: Recorders, pin: IoImportPin, exp
   let openNotice: string | undefined;
   let press: Press;
   if (pin.via === "picker") {
-    recorders.chooser.pending = first.path;
+    recorders.chooser.pending = source.path;
     press = await pressVerb(page, recorders, pin.verb, pin.args ?? {}, liveId, 1_000, pin.command === true);
     const chooserDeadline = Date.now() + 30_000;
     while (recorders.chooser.pending !== null && Date.now() < chooserDeadline) await page.waitForTimeout(250);
@@ -490,17 +507,20 @@ async function runImport(page: Page, recorders: Recorders, pin: IoImportPin, exp
       }
     } else if (!nativeOpen) await page.waitForTimeout(8_000);
   } else {
-    press = await pressVerb(page, recorders, pin.verb, { ...(pin.args ?? {}), [pin.argument!]: readFileSync(first.path, "utf8") }, liveId, 8_000, pin.command === true);
+    press = await pressVerb(page, recorders, pin.verb, { ...(pin.args ?? {}), [pin.argument!]: readFileSync(source.path, "utf8") }, liveId, 8_000, pin.command === true);
   }
   const after = witness(await readShell(page));
   const opened = !nativeOpen || openNotice?.startsWith("shell.documentTransfer.file-opened|") === true;
   const openedWindows = nativeOpen && opened ? [...new Set(await windowIds(page))].filter(id => !priorWindows.has(id)) : [];
-  const second = opened ? (await runExport(page, recorders, exportPin, liveId, dir, `${pin.id}-reimported`)).files[0] : undefined;
+  const reexport = opened ? await runExport(page, recorders, exportPin, liveId, dir, `${pin.id}-reimported`) : undefined;
+  const second = pin.reopenEdited === undefined ? reexport?.files[0] : reexport?.ok ? reexport.files[0] : undefined;
   if (openedWindows.length > 0) await closeWindows(page, openedWindows);
-  let roundTrip: Readonly<{ verdict: "identical" | "equivalent" | "differs"; detail: string }> = second === undefined ? { verdict: "differs", detail: openNotice ?? "the export after the import wrote no file" } : compareExports(new Uint8Array(readFileSync(first.path)), new Uint8Array(readFileSync(second.path)));
+  let roundTrip: Readonly<{ verdict: "identical" | "equivalent" | "differs"; detail: string }> = second === undefined ? { verdict: "differs", detail: openNotice ?? "the export after the import wrote no file" } : compareExports(new Uint8Array(readFileSync(source.path)), new Uint8Array(readFileSync(second.path)));
+  if (pin.reopenEdited !== undefined && second !== undefined && roundTrip.verdict === "differs" && equivalentXlsxPackageV1(new Uint8Array(readFileSync(source.path)), new Uint8Array(readFileSync(second.path)))) roundTrip = { verdict: "equivalent", detail: "same uncompressed XLSX package parts" };
+  const reopened = pin.reopenEdited !== undefined && second !== undefined ? await readXlsx(page, new Uint8Array(readFileSync(second.path)), pin.editedCell) : null;
   if (roundTrip.verdict === "differs" && second !== undefined) {
-    const format = exportPin.format === "any" ? formatOfFileName(first.name) : exportPin.format;
-    const [left, right] = await Promise.all([meshTriangles(format, new Uint8Array(readFileSync(first.path))), meshTriangles(format, new Uint8Array(readFileSync(second.path)))]);
+    const format = exportPin.format === "any" ? formatOfFileName(source.name) : exportPin.format;
+    const [left, right] = await Promise.all([meshTriangles(format, new Uint8Array(readFileSync(source.path))), meshTriangles(format, new Uint8Array(readFileSync(second.path)))]);
     if (left !== null && right !== null && left.length > 0 && left.join("\n") === right.join("\n")) roundTrip = { verdict: "equivalent", detail: `same ${left.length} triangles (three.js), other vertex order` };
   }
   const chooser = recorders.chooser.log.slice(chooserCursor);
@@ -511,13 +531,15 @@ async function runImport(page: Page, recorders: Recorders, pin: IoImportPin, exp
     moved: moved === null ? null : { verb: moved.verb, submit: moved.submit, refusals: moved.refusals.slice(0, 3) },
     diverged,
     editedCell,
+    sentinelCell,
+    reopenedCell: reopened?.text ?? null,
     openNotice,
     openedWindows,
     press,
     chooser,
     documentChanged: after.edits !== before.edits || after.render !== before.render || after.applied !== before.applied,
     roundTrip,
-    ok: pickerOk && opened && editAccepted && roundTrip.verdict !== "differs" && press.refusals.every((line) => !DEAD.test(line)),
+    ok: pickerOk && opened && editAccepted && (pin.reopenEdited === undefined || (reopened?.valid === true && reopened.text === move.edit?.value)) && roundTrip.verdict !== "differs" && press.refusals.every((line) => !DEAD.test(line)),
   };
 }
 
@@ -603,6 +625,7 @@ export type IoMatrixOptions = Readonly<{
   outDir: string;
   headed: boolean;
   installBudgetMs: number;
+  requireLocalXlsx?: boolean;
   signal: AbortSignal;
 }>;
 
@@ -800,8 +823,10 @@ export async function runIoMatrix(repoRoot: string, options: IoMatrixOptions): P
       const offered = await stagedKinds(page);
       report.census = { space: probeRow.spaceId, creatable: offered.map((kind) => kind.kindId) };
       log(`census ${JSON.stringify(report.census)}`);
+      const localPrograms = options.requireLocalXlsx ? ((await page.evaluate(() => ((window as unknown as { __semioOsCatalogProbe?: { programs?: MatrixProgram[] } }).__semioOsCatalogProbe?.programs ?? []))) as MatrixProgram[]) : [];
+      if (options.requireLocalXlsx && !offered.some(kind => localHubKindKeyV1(kind.value, localPrograms) === "stdio-office/xlsx")) throw new Error("The authenticated local Hub did not offer the stdio-office XLSX editor");
       for (const kind of offered) {
-        const key = hubKindKey(kind);
+        const key = options.requireLocalXlsx ? localHubKindKeyV1(kind.value, localPrograms) ?? hubKindKey(kind) : hubKindKey(kind);
         if (options.signal.aborted) {
           report.cancelled = true;
           break;
@@ -826,7 +851,7 @@ export async function runIoMatrix(repoRoot: string, options: IoMatrixOptions): P
           if (opened.length === 0) row.detail = "the created document never opened";
           else {
             await page.waitForTimeout(4_000);
-            const driven = await driveProgram(page, recorders, key, kind.plugin, programPins ?? NO_KIND_PINS, matrixPins, join(outDir, key.replace(/[^A-Za-z0-9]+/gu, "-"))).catch((error: unknown) => ({ error: String(error).split("\n")[0]!.slice(0, 200) }));
+            const driven = await driveProgram(page, recorders, key, options.requireLocalXlsx ? key.split("/")[0]! : kind.plugin, programPins ?? NO_KIND_PINS, matrixPins, join(outDir, key.replace(/[^A-Za-z0-9]+/gu, "-"))).catch((error: unknown) => ({ error: String(error).split("\n")[0]!.slice(0, 200) }));
             Object.assign(row, driven);
             row.pass = !("error" in driven) && driven.document.ok && driven.ioOk && driven.reach.every((entry) => entry.dispatched);
           }
@@ -875,7 +900,7 @@ function flagValue(segments: readonly string[], flag: string): string | undefine
   return value === undefined || value.startsWith("--") ? undefined : value;
 }
 
-/** 🚪️ `io-matrix --serve <url> [--hub <url>] [--locale en|de] [--tag <t>] [--only <plugin|plugin/kind>,…] [--skip …]
+/** 🚪️ `io-matrix (--serve <url> [--hub <url>] | --local-hub) [--locale en|de] [--tag <t>] [--only <plugin|plugin/kind>,…] [--skip …]
  * [--space <name>] [--resume] [--install-budget-ms <n>] [--out <dir>] [--headed]` — runs the export/import matrix against the
  * serve `--serve` names (reused, or started and stopped by {@link withDevServe}; joined to `--hub` when given), writes
  * `io-matrix.json`, `table.md`, every downloaded file and one screenshot per row under `<out>/<tag>/`, publishes the
@@ -883,27 +908,30 @@ function flagValue(segments: readonly string[], flag: string): string | undefine
  * either fails) and exits non-zero unless it passes. */
 export async function runIoMatrixCli(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,repoRoot: string, defaultOutDir: string, segments: readonly string[]): Promise<void> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);
-  if(readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot!==repoRoot)throw Error("Actual I/O matrix workspace required");
+  const authority = readNativeCallerAuthorityV1(invocation.capabilities);
+  if (authority.repositoryRoot !== repoRoot) throw Error("Actual I/O matrix workspace required");
+  const profile = authority.original.buildMode;
   const serveUrl = flagValue(segments, "--serve");
-  if (!serveUrl) throw new Error("usage: io-matrix --serve <url> [--hub <url>] [--locale en|de] [--tag <t>] [--only …] [--skip …] [--space <name>] [--resume] [--install-budget-ms <n>] [--out <dir>] [--headed]");
-  const hubUrl = flagValue(segments, "--hub") ?? null;
+  const localHub = localIoMatrixRouteV1(segments);
+  if (localHub && profile !== "release") throw Error("The authenticated local I/O matrix requires a release build");
+  const configuredHubUrl = flagValue(segments, "--hub") ?? null;
   const locale = flagValue(segments, "--locale") === "de" ? "de" : "en";
-  const tag = flagValue(segments, "--tag") ?? `${hubUrl === null ? "local" : "hub"}-${locale}`;
+  const tag = flagValue(segments, "--tag") ?? `${localHub || configuredHubUrl !== null ? "hub" : "local"}-${locale}`;
   const startedAt = new Date();
-  const blockedWithoutCredentials = hubUrl !== null && (!process.env.OS_HUB_PROBE_EMAIL || !process.env.OS_HUB_PROBE_PASSWORD);
+  const blockedWithoutCredentials = configuredHubUrl !== null && (!process.env.OS_HUB_PROBE_EMAIL || !process.env.OS_HUB_PROBE_PASSWORD);
   await withAcceptanceRecord(repoRoot, "io-matrix", async () => {
     if (blockedWithoutCredentials) {
-      publishAcceptanceCheckResult(repoRoot, acceptanceCheckResult({ check: "io-matrix", status: "blocked", startedAt, measured: { hub: hubUrl ?? "" }, summary: { en: "--hub needs OS_HUB_PROBE_EMAIL and OS_HUB_PROBE_PASSWORD", de: "--hub braucht OS_HUB_PROBE_EMAIL und OS_HUB_PROBE_PASSWORD" } }));
+      publishAcceptanceCheckResult(repoRoot, acceptanceCheckResult({ check: "io-matrix", status: "blocked", startedAt, measured: { hub: configuredHubUrl ?? "" }, summary: { en: "--hub needs OS_HUB_PROBE_EMAIL and OS_HUB_PROBE_PASSWORD", de: "--hub braucht OS_HUB_PROBE_EMAIL und OS_HUB_PROBE_PASSWORD" } }));
       process.exitCode = 1;
       return;
     }
-    await withDevServe(repoRoot, "io-matrix", { serveUrl, hubUrl: hubUrl ?? undefined, locale, signal: phaseControl.signal, startedAt }, async (baseUrl) => {
-      const outDir = resolve(flagValue(segments, "--out") ?? defaultOutDir);
+    const outDir = resolve(flagValue(segments, "--out") ?? defaultOutDir);
+    const run = async (baseUrl: string, hubUrl: string | null, email: string | null, password: string | null, activeControl: ResourceLeaseControl) => {
       const report = await runIoMatrix(repoRoot, {
-        invocation,phaseControl,baseUrl,
+        invocation,phaseControl: activeControl,baseUrl,
         hubUrl,
-        email: process.env.OS_HUB_PROBE_EMAIL ?? null,
-        password: process.env.OS_HUB_PROBE_PASSWORD ?? null,
+        email,
+        password,
         spaceName: flagValue(segments, "--space") ?? "IO Matrix",
         tag,
         locale,
@@ -913,7 +941,8 @@ export async function runIoMatrixCli(invocation:ScriptInvocation,phaseControl:Re
         outDir,
         headed: segments.includes("--headed"),
         installBudgetMs: Number(flagValue(segments, "--install-budget-ms") ?? 600_000),
-        signal: phaseControl.signal,
+        requireLocalXlsx: localHub,
+        signal: activeControl.signal,
       });
       writeFileSync(join(outDir, tag, "table.md"), ioMatrixTable(report));
       const pinned = report.rows.filter((row) => row.pinned);
@@ -943,7 +972,9 @@ export async function runIoMatrixCli(invocation:ScriptInvocation,phaseControl:Re
       );
       console.log(`[io-matrix] === ${tag}: ${passed}/${report.rows.length} kinds pass, document round trip ${documents}/${report.rows.length}, own formats ${formats}/${pinned.length}, reach ${reach.length - dead.length}/${reach.length} → ${join(outDir, tag)} ===`);
       if (status !== "pass") process.exitCode = 1;
-    });
+    };
+    if (localHub) await withLocalIoMatrixHubV1(invocation, phaseControl, repoRoot, outDir, locale, run);
+    else await withDevServe(repoRoot, "io-matrix", { serveUrl: serveUrl!, hubUrl: configuredHubUrl ?? undefined, locale, profile, signal: phaseControl.signal, startedAt }, baseUrl => run(baseUrl, configuredHubUrl, process.env.OS_HUB_PROBE_EMAIL ?? null, process.env.OS_HUB_PROBE_PASSWORD ?? null, phaseControl));
   });
 }
 //#endregion 🔖️Matrix

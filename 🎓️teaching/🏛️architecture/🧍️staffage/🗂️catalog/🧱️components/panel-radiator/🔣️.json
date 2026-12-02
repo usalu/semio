@@ -2233,8 +2233,8 @@
           "de": "Thermostatregelung"
         },
         "description": {
-          "en": "The thermostat head modulates between comfort and closed; the radiator cools and heats in a loop.",
-          "de": "Der Thermostatkopf regelt zwischen Komfort und geschlossen; der Heizkörper kühlt ab und heizt in einer Schleife."
+          "en": "The dial stays at the comfort setting. The thermostatic valve closes as the room warms, then reopens as the radiator cools.",
+          "de": "Der Drehknopf bleibt auf der Komfortstufe. Das Thermostatventil schließt beim Erwärmen des Raums und öffnet beim Abkühlen des Heizkörpers wieder."
         },
         "durationS": 40,
         "fps": 30,
@@ -2244,22 +2244,42 @@
           {
             "t": 0,
             "pose": "comfort",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "valve-head": {
+                "angleDeg": 162
+              }
+            }
           },
           {
             "t": 10,
             "pose": "off",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "valve-head": {
+                "angleDeg": 162
+              }
+            }
           },
           {
             "t": 25,
             "pose": "off",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "valve-head": {
+                "angleDeg": 162
+              }
+            }
           },
           {
             "t": 40,
             "pose": "comfort",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "valve-head": {
+                "angleDeg": 162
+              }
+            }
           }
         ],
         "contacts": [],

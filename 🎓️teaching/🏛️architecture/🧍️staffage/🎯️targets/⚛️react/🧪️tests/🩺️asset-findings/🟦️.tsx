@@ -118,10 +118,17 @@ function listeningServer(): { readonly server: OwnedBuildServer; readonly read: 
   };
 }
 
-async function module(plugin: ReturnType<typeof staffageAssetVitePlugin>, file: string): Promise<StaffageServedPayload> {
-  const id = (await plugin.resolveId!(file + STAFFAGE_ASSET_QUERY))!;
+async function sourceOf(plugin: ReturnType<typeof staffageAssetVitePlugin>, file: string): Promise<string> {
+  const id = await plugin.resolveId!(file + STAFFAGE_ASSET_QUERY);
+  if (typeof id !== "string") throw new Error(`Expected an internal asset module for ${file}`);
   const load = plugin.load!;
-  const source = (await load(id))!;
+  const source = await load(id);
+  if (typeof source !== "string") throw new Error(`Expected source for ${id}`);
+  return source;
+}
+
+async function module(plugin: ReturnType<typeof staffageAssetVitePlugin>, file: string): Promise<StaffageServedPayload> {
+  const source = await sourceOf(plugin, file);
   const end = source.indexOf(`;${STAFFAGE_ASSET_REFRESH}`);
   return JSON.parse(source.slice("export default ".length, end < 0 ? -1 : end)) as StaffageServedPayload;
 }
@@ -140,9 +147,7 @@ describe("the asset plugin", () => {
       const broken = JSON.stringify({ ...document, asset: { ...document.asset, dimensions: { ...document.asset.dimensions, heightM: 0 } } });
       writeFileSync(file, broken);
       await plugin.configureServer!(server);
-      const id = (await plugin.resolveId!(file + STAFFAGE_ASSET_QUERY))!;
-      const load = plugin.load!;
-      expect(load(id)).toMatch(/^export default \{.*\};\nif \(import\.meta\.hot\) import\.meta\.hot\.accept\(/su);
+      expect(await sourceOf(plugin, file)).toMatch(/^export default \{.*\};\nif \(import\.meta\.hot\) import\.meta\.hot\.accept\(/su);
       const payload = await module(plugin, file);
       expect(payload.issues).toBeUndefined();
       expect(payload.findings).toBe(`/${STAFFAGE_FINDINGS_ROUTE}${staffageRevision(broken).slice("sha256:".length)}`);

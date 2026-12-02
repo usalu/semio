@@ -17,9 +17,15 @@ fn cad_imported_geometry_batches_preserve_exact_typed_owners_and_controlled_clos
         assert_eq!(batch.mutations::<M>().unwrap().as_ptr(), pointer);
         assert_eq!(serde_json::to_value(semio_framework_value::ToValue::to_value(batch.mutations::<M>().unwrap())).unwrap(), oracle);
         assert_eq!(run_original_effect(RetainedCloneGrant::default(), |effect| batch.close_granted(effect)).expect("funded fixture effect").unwrap().progress(), Default::default());
+        let mut idle = 0;
         for _ in 0..100000 {
             if batch.terminal_is_empty() { break; }
-            assert!(run_original_effect(grant, |effect| batch.close_granted(effect)).expect("funded fixture effect").unwrap().progress().fits(grant));
+            let demand = batch.next_demands(64).unwrap();
+            let turn = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.max(demand.release_bytes), maximum_depth: grant.maximum_depth.max(demand.depth), ..grant };
+            let progress = run_original_effect(turn, |effect| batch.close_granted(effect)).expect("funded fixture effect").unwrap().progress();
+            assert!(progress.fits(turn));
+            idle = if progress == Default::default() { idle + 1 } else { 0 };
+            assert!(idle < 64, "batch close made no progress with demand {demand:?} and grant {turn:?}");
         }
         assert!(batch.terminal_is_empty());
     }
@@ -55,9 +61,10 @@ fn cad_imported_geometry_model_operation_wire_preserves_original_forward_inverse
                     let (denied, heap) = run_original_effect(RetainedCloneGrant::default(), |effect| semio_framework_io_sqlite_snapshot_testing_backing::measure(|| cursor.advance(prepared_operation_wire_source(&operation).unwrap(), &mut output, effect).unwrap())).expect("funded fixture effect");
                     assert_eq!(denied, ArtifactPreparedOperationProgress::default());
                     assert_eq!((heap.bytes, heap.released_bytes), (0, 0));
-                    let (progress, heap) = run_original_effect(RetainedCloneGrant::one_payload_turn(maximum, 64), |effect| semio_framework_io_sqlite_snapshot_testing_backing::measure(|| cursor.advance(prepared_operation_wire_source(&operation).unwrap(), &mut output, effect).unwrap())).expect("funded fixture effect");
+                    let grant = RetainedCloneGrant::one_payload_turn(maximum.max(cursor.next_minimum_copy_bytes()), 64);
+                    let (progress, heap) = run_original_effect(grant, |effect| semio_framework_io_sqlite_snapshot_testing_backing::measure(|| cursor.advance(prepared_operation_wire_source(&operation).unwrap(), &mut output[..maximum.min(64)], effect).unwrap())).expect("funded fixture effect");
                     assert_eq!((heap.bytes, heap.released_bytes), (0, 0));
-                    assert!(progress.written_bytes <= maximum.min(64));
+                    assert!(progress.written_bytes <= maximum.min(64) && progress.copied_bytes <= grant.maximum_copy_bytes);
                     actual.extend_from_slice(&output[..progress.written_bytes]);
                     if progress.complete { break; }
                 }
@@ -122,12 +129,17 @@ async fn cad_intrinsic_geometry_media_preserves_actual_file_owner() {
         assert!(emit.config_mutations.is_empty());
         assert!(emit.effects.is_empty());
         let mut ready = false;
+        let mut idle = 0;
         for _ in 0..4096 {
-            let demand = emit.child_preparation_demands(65_536).expect("child preparation quote");
+            let demand = emit.child_preview_preparation_demands(65_536).expect("child preparation quote");
             let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(65_536), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
-            match run_original_effect(grant, |effect| emit.prepare_child_one(effect)).expect("funded fixture effect").expect("bounded media child preparation") {
+            match run_original_effect(grant, |effect| emit.prepare_child_preview_one(effect)).expect("funded fixture effect").expect("bounded media child preparation") {
                 semio_plugin::app::ChildEmitPreparationStep::Ready(_) => { ready = true; break; },
-                semio_plugin::app::ChildEmitPreparationStep::Pending(progress) => { assert!(progress.fits(grant)); },
+                semio_plugin::app::ChildEmitPreparationStep::Pending(progress) => {
+                    assert!(progress.fits(grant));
+                    idle = if progress == Default::default() { idle + 1 } else { 0 };
+                    assert!(idle < 64, "media preview stalled with demand {demand:?} and grant {grant:?}");
+                },
                 semio_plugin::app::ChildEmitPreparationStep::Refused(fault, _) => panic!("media child preparation: {}", fault.message),
             }
         }
@@ -184,9 +196,8 @@ async fn cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically() {
     let large_source = format!("{}{}", pricing["prefix"].as_str().unwrap().repeat(pricing["repeat"].as_u64().unwrap() as usize), text);
     assert!(large_source.len() > pricing["closeMaximumBytes"].as_u64().unwrap() as usize);
     let media = Media { media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh }, payload: MediaPayload::Structured { schema: "obj.3.0.geometry".into(), json: large_source } };
-    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
     let outcome: Result<(), String> = async {
-        import_media(&mut app.0, "geometry:in", media, &meta(semio_os_kernel::LOCAL_ACTOR_ID), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
+        import_media(&mut app.0, "geometry:in", media, &meta(semio_os_kernel::LOCAL_ACTOR_ID), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
         settle(&mut app).await;
         let after = app.snapshot().unwrap();
         if after.breps.len() != before.breps.len() + 1 { return Err("import did not create exactly one retained geometry sibling".into()); }
@@ -196,13 +207,25 @@ async fn cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically() {
         let element = after_model.elements.last().unwrap();
         if element.geometry != (semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef::Brep { brep_id: geometry_id.clone() }) { return Err("model geometry reference escaped its exact retained sibling".into()); }
         let children = app.test_child_content_view();
+        let expected = semio_s_artifact_cad_cad_io::import_obj_object(text).ok_or("original OBJ fixture did not parse")?.geometry;
+        let actual = children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", &geometry_id).map_err(|error| format!("genesis child read failed: {error:?}"))?;
+        if *actual != expected { return Err("published genesis child differs from the original imported topology".into()); }
+        drop(actual);
         let panes = semio_s_artifact_cad_cad_play::CadComposedPanes::compose(&after, &children);
         let pane = panes.pane(CadPaneId::Shape);
         let object = pane.objects.iter().find(|object| object.id == element.id).ok_or("imported object is absent from composed rendering")?;
         let mesh = object_mesh_data(object, pane.geometry(CadPaneId::Shape));
         let positions = mesh.positions.chunks_exact(3).collect::<Vec<_>>();
         let bounds: Vec<Vec<f32>> = [false, true].into_iter().map(|maximum| (0..3).map(|axis| positions.iter().map(|point| point[axis]).reduce(|left, right| if maximum { left.max(right) } else { left.min(right) }).unwrap_or(f32::NAN)).collect()).collect();
-        if mesh.indices.iter().copied().collect::<std::collections::BTreeSet<_>>().len() != corpus["intrinsicGeometry"]["positionCount"].as_u64().unwrap() as usize || mesh.vertex_ids.iter().filter(|id| **id != u32::MAX).count() != corpus["intrinsicGeometry"]["analyticVertexCount"].as_u64().unwrap() as usize || serde_json::to_value(&bounds).unwrap() != corpus["intrinsicGeometry"]["bounds"] { return Err(format!("rendered actual imported geometry differs from the independent OBJ witness: {bounds:?}, positions={}", positions.len())); }
+        let witness = &corpus["intrinsicGeometry"];
+        let expected_bounds: Vec<Vec<f32>> = serde_json::from_value(witness["bounds"].clone()).map_err(|error| format!("invalid OBJ bounds witness: {error}"))?;
+        let triangles = mesh.indices.len() / 3;
+        if triangles != witness["triangleCount"].as_u64().unwrap() as usize { return Err(format!("rendered OBJ triangle count differs: {triangles}")); }
+        let indexed_positions = mesh.indices.iter().copied().collect::<std::collections::BTreeSet<_>>().len();
+        let analytic_vertices = mesh.vertex_ids.iter().filter(|id| **id != u32::MAX).count();
+        if indexed_positions != witness["positionCount"].as_u64().unwrap() as usize { return Err(format!("rendered OBJ indexed position count differs: {indexed_positions}")); }
+        if analytic_vertices != witness["analyticVertexCount"].as_u64().unwrap() as usize { return Err(format!("rendered OBJ analytic vertex count differs: {analytic_vertices}")); }
+        if bounds != expected_bounds { return Err(format!("rendered OBJ bounds differ: {bounds:?}, expected {expected_bounds:?}")); }
         let mut kernel = cad_brep_kernel();
         let solids = semio_s_artifact_cad_cad_inferences::pane_world_solids(&mut kernel, std::slice::from_ref(object), pane.geometry(CadPaneId::Shape));
         let export = export_solids_as(&mut kernel, &solids, semio_s_artifact_cad_cad_io::CAD_SOLID_EXPORT_DIALECT_OBJ, "owned-geometry").ok_or("owned topology did not export")?;
@@ -210,6 +233,15 @@ async fn cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically() {
         let exported_mesh = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&exported.geometry)?;
         let exported_bounds: Vec<Vec<f32>> = [false, true].into_iter().map(|maximum| (0..3).map(|axis| exported_mesh.positions.chunks_exact(3).map(|point| point[axis]).reduce(|left, right| if maximum { left.max(right) } else { left.min(right) }).unwrap_or(f32::NAN)).collect()).collect();
         if exported_mesh.positions.len() / 3 != positions.len() || exported_bounds != bounds { return Err("OBJ export substituted geometry outside the exact retained topology child".into()); }
+        let mut moved = object.clone();
+        moved.origin = serde_json::from_value(witness["translation"].clone()).map_err(|error| format!("invalid OBJ translation witness: {error}"))?;
+        let moved_solids = semio_s_artifact_cad_cad_inferences::pane_world_solids(&mut kernel, std::slice::from_ref(&moved), pane.geometry(CadPaneId::Shape));
+        let moved_export = export_solids_as(&mut kernel, &moved_solids, semio_s_artifact_cad_cad_io::CAD_SOLID_EXPORT_DIALECT_OBJ, "owned-geometry-moved").ok_or("translated open OBJ did not export")?;
+        let moved_import = semio_s_artifact_cad_cad_io::import_obj_object(moved_export.data.as_str().ok_or("translated OBJ export was not text")?).ok_or("translated OBJ export did not parse")?;
+        let moved_mesh = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&moved_import.geometry)?;
+        let moved_bounds: Vec<Vec<f32>> = [false, true].into_iter().map(|maximum| (0..3).map(|axis| moved_mesh.positions.chunks_exact(3).map(|point| point[axis]).reduce(|left, right| if maximum { left.max(right) } else { left.min(right) }).unwrap_or(f32::NAN)).collect()).collect();
+        let shifted: Vec<Vec<f32>> = serde_json::from_value(witness["translatedBounds"].clone()).map_err(|error| format!("invalid translated OBJ bounds witness: {error}"))?;
+        if moved_bounds != shifted { return Err(format!("translated open OBJ bounds differ: {moved_bounds:?}, expected {shifted:?}")); }
         let mut unavailable = pane.geometry(CadPaneId::Shape).cloned().ok_or("owned pane geometry projection absent")?;
         unavailable.owned_breps.clear();
         unavailable.owned_meshes.insert(geometry_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(semio_plugin::MeshData::default())));
@@ -217,7 +249,8 @@ async fn cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically() {
         drop(panes);
         drop(children);
         let rows = member_rows(&mut app).await;
-        if rows.len() != 1 || rows[0].mutations.len() != 3 { return Err(format!("import does not publish exactly one atomic three-lane history row: {rows:?}")); }
+        let geometry_store = format!("breps/{geometry_id}");
+        if rows.len() != 1 || rows[0].mutations.len() != 2 || rows[0].mutations.iter().any(|mutation| mutation.store.as_deref() == Some(geometry_store.as_str())) { return Err(format!("import does not publish one atomic parent/model row without a synthetic genesis mutation: {rows:?}")); }
         settle_history_verb(&mut app.0, "undo", TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
         if app.snapshot().unwrap() != before || pane_model(&app, CadPaneId::Shape).await != before_model { return Err("undo did not restore the exact parent and model before geometry creation".into()); }
         settle_history_verb(&mut app.0, "redo", TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
@@ -257,9 +290,9 @@ fn cad_media_pricing_retains_exact_source_through_progress_cancel_and_refusal(){
   caller.work_turn(grant,0,|cx|{let before=cx.retained_progress();assert!(!work.price_step(&media,cx).unwrap());assert_eq!(work.priced_bytes,0);assert_eq!(cx.retained_progress(),before);Ok(())}).unwrap();
   while work.priced_bytes<cut&&!work.pricing_complete{caller.work_turn(grant,1,|cx|{let before=work.priced_bytes;assert!(!work.price_step(&media,cx).unwrap());assert!(work.priced_bytes-before<=fixture["maximumUnitBytes"].as_u64().unwrap()as usize);assert_eq!(CadMediaWork::borrowed_source(&media).unwrap().as_ptr(),pointer);Ok(())}).unwrap();}
   if cut<count{caller.cancel().cancel_now();let error=caller.turn(grant,|cx|Ok(work.price_step(&media,cx).unwrap_err())).unwrap();assert_eq!(error.code.0,"interactive-job.cancelled");caller.retire_owned(error,grant);}else{assert_eq!(work.priced_bytes,count);assert_eq!(work.price_checksum,checksum);}
-  work.begin_close();caller.turn(grant,|cx|cx.with_original_retirement(|cx|work.close_step(cx))).unwrap();assert!(work.terminal_is_empty());assert_eq!(CadMediaWork::borrowed_source(&media).unwrap().as_ptr(),pointer);caller.retire_owned(media,grant);caller.finish();
+  work.begin_close();for _ in 0..64{if work.terminal_is_empty(){break}caller.turn(grant,|cx|cx.with_original_retirement(|cx|work.close_step(cx))).unwrap();}assert!(work.terminal_is_empty());assert_eq!(CadMediaWork::borrowed_source(&media).unwrap().as_ptr(),pointer);caller.retire_owned(media,grant);caller.finish();
  }}
- let mut caller=OriginalWorkFixture::new();let source="x".repeat(fixture["refusedBytes"].as_u64().unwrap()as usize);let media=media(&mut caller,&source,"structuredText");let pointer=CadMediaWork::borrowed_source(&media).unwrap().as_ptr();let mut work=CadMediaWork::default();let error=caller.turn(grant,|cx|{let before=cx.retained_progress();let result=work.price_step(&media,cx);assert_eq!(cx.retained_progress(),before);Ok(result.unwrap_err())}).unwrap();assert_eq!(error.code.0,"cad.media.input-capacity");assert_eq!(CadMediaWork::borrowed_source(&media).unwrap().as_ptr(),pointer);assert_eq!(work.priced_bytes,0);caller.retire_owned(error,grant);work.begin_close();caller.turn(grant,|cx|cx.with_original_retirement(|cx|work.close_step(cx))).unwrap();assert!(work.terminal_is_empty());caller.retire_owned(media,grant);caller.finish();
+ let mut caller=OriginalWorkFixture::new();let source="x".repeat(fixture["refusedBytes"].as_u64().unwrap()as usize);let media=media(&mut caller,&source,"structuredText");let pointer=CadMediaWork::borrowed_source(&media).unwrap().as_ptr();let mut work=CadMediaWork::default();let error=caller.turn(grant,|cx|{let before=cx.retained_progress();let result=work.price_step(&media,cx);assert_eq!(cx.retained_progress(),before);Ok(result.unwrap_err())}).unwrap();assert_eq!(error.code.0,"cad.media.input-capacity");assert_eq!(CadMediaWork::borrowed_source(&media).unwrap().as_ptr(),pointer);assert_eq!(work.priced_bytes,0);caller.retire_owned(error,grant);work.begin_close();for _ in 0..64{if work.terminal_is_empty(){break}caller.turn(grant,|cx|cx.with_original_retirement(|cx|work.close_step(cx))).unwrap();}assert!(work.terminal_is_empty());caller.retire_owned(media,grant);caller.finish();
 }
 
 #[test]
@@ -302,16 +335,16 @@ fn cad_imported_geometry_parent_operation_pack_keeps_exact_forward_inverse_owner
             let mut cursor=store::ArtifactPreparedOperationCursor::default();let mut bytes=Vec::new();let mut complete=false;
             for _ in 0..20000 {
                 let demand=cursor.next_capacity_byte_demand().unwrap();
-                let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:64,maximum_capacity_bytes:demand,maximum_release_bytes:0,maximum_depth:64};
+                let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:64.max(cursor.next_minimum_copy_bytes()),maximum_capacity_bytes:demand,maximum_release_bytes:0,maximum_depth:64};
                 let mut output=[0;256];
                 let (step,heap)=run_original_effect(grant,|effect|semio_framework_io_sqlite_snapshot_testing_backing::measure(||cursor.advance(factory.operation_wire_source(&operation).unwrap(),&mut output[..maximum],effect).unwrap())).expect("funded fixture effect");
-                assert_eq!((heap.bytes,heap.released_bytes),(step.retained_capacity_bytes,step.released_bytes));assert!(step.copied_bytes<=64 && step.processed_items<=1);bytes.extend_from_slice(&output[..step.written_bytes]);
+                assert_eq!((heap.bytes,heap.released_bytes),(step.retained_capacity_bytes,step.released_bytes));assert!(step.copied_bytes<=grant.maximum_copy_bytes && step.processed_items<=1);bytes.extend_from_slice(&output[..step.written_bytes]);
                 if step.complete{complete=true;break}
             }
             assert!(complete);assert_eq!(bytes,expected);
             let mut closed=false;
             for _ in 0..20000 {
-                let demand=cursor.next_close_byte_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_release_bytes:demand,..Default::default()};
+                let demand=cursor.retirement_demands().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
                 let (step,heap)=run_original_effect(grant,|effect|semio_framework_io_sqlite_snapshot_testing_backing::measure(||cursor.close(effect).unwrap())).expect("funded fixture effect");assert_eq!((heap.bytes,heap.released_bytes),(step.retained_capacity_bytes,step.released_bytes));if step.complete{closed=true;break}
             }
             assert!(closed);

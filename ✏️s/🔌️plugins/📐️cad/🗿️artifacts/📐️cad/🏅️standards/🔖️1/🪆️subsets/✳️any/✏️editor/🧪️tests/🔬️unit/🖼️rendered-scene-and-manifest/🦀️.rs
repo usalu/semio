@@ -159,6 +159,16 @@ async fn internal_and_plumbing_actions_excluded_from_palette() {
     }
 }
 
+/// 🧱️ Interaction steps that can commit child edits must be admitted as mutation verbs.
+#[test]
+fn committing_engagement_actions_are_mutations() {
+    let definition = create_cad_app();
+    for id in ["engagementSubmit", "engagementPossibleSelect", "worldPointerDown"] {
+        let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == id).unwrap_or_else(|| panic!("missing {id}"));
+        assert_eq!(action.kind, ActionKind::Mutation, "{id}");
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn engagement_input_and_possible_engagements_present() {
     let mut app = new_app().await;
@@ -176,8 +186,7 @@ async fn engagement_input_and_possible_engagements_present() {
 async fn the_engagement_hud_counts_the_threaded_cad_selection() {
     let labels = cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let count_of = |interaction: CadInteractionSnapshot| -> String {
-        let view = view_with_interaction(forest_play_scene(), CadPlayRuntime::default(), interaction);
-        let engagement = shape::engagement(&view, labels, semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En);
+        let engagement = shape::engagement(&CadPlayRuntime::default(), interaction.ids.len(), labels, semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En);
         engagement.status.expect("cad status rows").into_iter().find(|row| row.id == "cad-status").expect("cad-status row").text
     };
     assert!(count_of(CadInteractionSnapshot::default()).starts_with('0'), "an empty cad domain must report zero selected");
@@ -193,6 +202,28 @@ async fn window_engagements_registered_for_all_four_panes() {
         assert!(engagements.contains_key(window_kind), "missing engagement for {window_kind}");
     }
     close(&mut app);
+}
+
+/// 🌐️ Engagement chrome is derived from the addressed transient and selection without a document view.
+#[test]
+fn engagement_chrome_preserves_pane_session_and_locale() {
+    let mut runtime = CadPlayRuntime::default();
+    runtime.engagement_input = "draft".into();
+    runtime.engagement_session = start_session("building.building.placeWall", CadPaneId::Building);
+    assert!(runtime.engagement_session.is_some());
+    for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+        let labels = cad_labels(&ViewModel::new(locale, semio_ui_locale::Terminology::Native));
+        let building = building::engagement(&runtime, 2, labels, semio_ui_locale::Terminology::Native, locale);
+        let shape = shape::engagement(&runtime, 2, labels, semio_ui_locale::Terminology::Native, locale);
+        assert_eq!(building.session_active, Some(true));
+        assert_eq!(shape.session_active, Some(false));
+        assert_eq!(building.input.as_ref().and_then(|input| input.value.as_deref()), Some("draft"));
+        let action = building.input.as_ref().and_then(|input| input.on_change.as_ref()).expect("building input route");
+        assert_eq!(action.action, "engagementInput");
+        assert_eq!(semio_framework_pack_json::to_json_string(action.args.as_ref().unwrap()), "{\"pane\":\"building\"}");
+        assert!(building.status.as_ref().unwrap().iter().any(|row| row.id == "cad-status" && row.text.starts_with('2')));
+        assert!(shape.possible_engagements.as_ref().is_some_and(|rows| !rows.is_empty()));
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -238,6 +269,7 @@ async fn reference_set_verbs_are_idempotent_by_value_and_refuse_a_missing_value(
 /// activation — and its two toggles name only their set-verbs, so the row and its toggles dispatch against the same target.
 #[test]
 fn a_reference_row_names_its_set_verbs_over_one_target_that_asks_for_the_inverse() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = forest_play_scene();
     let reference = scene.references_by_model_definition_id.get(CAD_MODEL_DEFINITION_ENERGY).and_then(|references| references.first()).expect("energy reference").clone();
     let row = document::reference_tree_item(CAD_MODEL_DEFINITION_ENERGY, &reference, cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))).expect("the reference row is admitted");

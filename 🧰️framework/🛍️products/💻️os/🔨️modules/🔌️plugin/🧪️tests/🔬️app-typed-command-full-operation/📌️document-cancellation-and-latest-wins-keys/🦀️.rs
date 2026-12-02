@@ -73,7 +73,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                     published_config: false,
                     published_window_config: false,
                     command_logged: false,
-                interaction_revalidated: false,
+                interaction_revalidated: false, ordinary_serial: false,
                     retained_close_fault: None,retained_close_fault_retirement:None,retained_close_fault_refusal:None, terminal_fault: None,
                     stage: MountedTypedCommandFullOperationStage::Publishing,
                 };
@@ -170,13 +170,9 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
     }
 
     /// 🗝️ Admits one latest-wins operation through a funded original turn and reports whether the registry accepted it.
-    fn begin_registry(registry: &mut ToolLatestWinsRegistry, operation: u64, key: &semio_framework_value_ordered::ordered::SharedOwner<String>, lease: &semio_plugin_operation::ToolCancellationLease) -> bool {
+    fn begin_registry(registry: &mut ToolLatestWinsRegistry, operation: u64, key: &semio_framework_value_ordered::ordered::SharedOwner<String>, lease: &semio_plugin_operation::ToolCancellationLease, cx: &mut semio_framework_job::StepContext<'_>) -> bool {
         let quoted = RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:4096, maximum_capacity_bytes:4096, maximum_release_bytes:4096, maximum_depth:semio_framework_value_ordered::ordered::MAX_AVL_HEIGHT * 5 + 16 };
-        let mut bank = semio_framework_value_testing_admission::EffectBank::new(semio_framework_value_testing_admission::BankWallet::new(quoted, 1 << 20));
-        let (poll, _) = semio_framework_value_testing_admission::bank_run(&mut bank, quoted, 1 << 20, |effect| { let result = registry.begin(operation, key, lease, effect); semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() }) });
-        assert!(bank.into_wallet().is_ok());
-        let semio_framework_value::RetainedWorkPoll::Complete(turn) = poll else { panic!("latest-wins admission left its funded turn pending") };
-        turn.result.unwrap().is_some()
+        semio_plugin_ownership::bounded_ownership::plugin_effect_idle(cx, quoted, None, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from, |effect| registry.begin(operation, key, lease, effect).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).unwrap().is_some()
     }
 
     /// 🔓️ Releases one non-final alias of a fixture key through its quoted funded retirement.
@@ -197,6 +193,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
             assert_eq!(oracle, case["superseded"].as_bool().unwrap());
             let mut cancellations = KeyedCancellationFixture::open();
             let mut registry = ToolLatestWinsRegistry::new();
+            let mut saw_indivisible_release = false;
             let first_operation = semio_framework_job::allocate_operation_id();
             let mut first_lease = cancellations
                 .begin_keyed(ToolOperationKey {
@@ -207,20 +204,20 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                     generation: semio_framework_job::Generation(0),
                 });
             let mut first_key=fixture_latest_wins_key(first);
-            assert!(begin_registry(&mut registry, first_operation.0, &first_key, &first_lease));
+            assert!(begin_registry(&mut registry, first_operation.0, &first_key, &first_lease, cancellations.scope.cx()));
             release_key_alias(&mut first_key);
             for _ in 0..100_000 {
                 if registry.take_outcome(first_operation.0) == Some(true) {
                     break;
                 }
-                advance_registry(&mut registry, "exact key admission");
+                saw_indivisible_release |= advance_registry(&mut registry, "exact key admission", &mut cancellations.scope);
             }
             assert!(!first_lease.token.is_cancelled_now());
             for _ in 0..100_000 {
                 if registry.can_begin() {
                     break;
                 }
-                advance_registry(&mut registry, "exact key supersession");
+                saw_indivisible_release |= advance_registry(&mut registry, "exact key supersession", &mut cancellations.scope);
             }
             assert!(registry.can_begin());
             let next_operation = semio_framework_job::allocate_operation_id();
@@ -233,7 +230,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                     generation: semio_framework_job::Generation(0),
                 });
             let mut next_key=fixture_latest_wins_key(next);
-            assert!(begin_registry(&mut registry, next_operation.0, &next_key, &next_lease));
+            assert!(begin_registry(&mut registry, next_operation.0, &next_key, &next_lease, cancellations.scope.cx()));
             release_key_alias(&mut next_key);
             let mut accepted = false;
             for _ in 0..100_000 {
@@ -241,24 +238,25 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                     accepted = result;
                     break;
                 }
-                advance_registry(&mut registry, "exact key comparison");
+                saw_indivisible_release |= advance_registry(&mut registry, "exact key comparison", &mut cancellations.scope);
             }
             assert!(accepted);
             assert_eq!(first_lease.token.is_cancelled_now(), oracle, "{}", case["id"]);
             assert!(!next_lease.token.is_cancelled_now());
             first_lease.finish();
             next_lease.finish();
-            cancellations.close_lease(first_lease);
-            cancellations.close_lease(next_lease);
-            assert_eq!(cancellations.handle().active_operation_count(), 0);
             registry.begin_close();
             for _ in 0..300_000 {
                 if registry.terminal_is_empty() {
                     break;
                 }
-                advance_registry(&mut registry, "exact key close");
+                saw_indivisible_release |= advance_registry(&mut registry, "exact key close", &mut cancellations.scope);
             }
             assert!(registry.terminal_is_empty());
+            assert!(saw_indivisible_release, "the long-key fixture must exercise the separately quoted backing release");
+            cancellations.close_lease(first_lease);
+            cancellations.close_lease(next_lease);
+            assert_eq!(cancellations.handle().active_operation_count(), 0);
             cancellations.close();
             eprintln!("exact latest-wins key {} matched independent serde scope equality and retired its 8192-byte identity", case["id"]);
         }
@@ -275,10 +273,11 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
             generation: semio_framework_job::Generation(0),
         };
         let mut lease = cancellations.begin_keyed(key.clone());
-        let producer = lease.cancel_token();
+        let producer = semio_framework_job::child_cancel_token(lease.cancel_token());
         producer.cancel_now();
         assert!(!lease.token.is_cancelled_now());
         assert!(lease.try_claim_publication().is_some());
+        drop(producer);
         assert!(cancellations.handle().cancel_document(key.document).unwrap());
         assert!(lease.try_claim_publication().is_none());
         lease.finish();
@@ -295,7 +294,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
     }
 
     #[test]
-    fn retained_latest_wins_contended_finish_is_deferred_and_cannot_release_replacement() {
+    fn retained_latest_wins_contended_finish_retains_custody_and_stale_key_cannot_cancel_replacement() {
         let fixture: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔗️tool-latest-wins-integration.json")).unwrap();
         let mut cancellations = KeyedCancellationFixture::open();
         let key = ToolOperationKey {
@@ -313,16 +312,15 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
         drop(lock);
         drop(cancellation_state);
         let index = TOOL_CANCELLATION_SLOTS + key.operation_id.0 as usize % ARTIFACT_LIVE_OUTPUT_SLOTS;
-        assert!(cancellations.cleanup(index, true));
+        let KeyedCancellationFixture { scope, issuer } = &mut cancellations;
+        assert!(!issuer.cleanup_slot(index, scope.cx(), true).unwrap(), "live original lease keeps registry cleanup deferred");
         cancellations.close_lease(lease);
+        assert!(cancellations.cleanup(index, true));
         assert_eq!(serde_json::json!(cancellations.handle().active_operation_count()), fixture["deferredFinish"]["activeAfterSweep"]);
-        let mut old = cancellations.begin_keyed(key.clone());
-        assert!(cancellations.cleanup(index, false));
-        let mut replacement = cancellations.begin_keyed(ToolOperationKey { generation: semio_framework_job::Generation(1), ..key });
-        old.finish();
+        let mut replacement = cancellations.begin_keyed(ToolOperationKey { generation: semio_framework_job::Generation(1), ..key.clone() });
+        assert!(!cancellations.handle().cancel(&key).unwrap(), "a stale generation cannot cancel the replacement");
         assert_eq!(serde_json::json!(cancellations.handle().active_operation_count() == 1 && !replacement.token.is_cancelled_now()), fixture["deferredFinish"]["replacementPreserved"]);
         replacement.finish();
-        cancellations.close_lease(old);
         cancellations.close_lease(replacement);
         assert_eq!(cancellations.handle().active_operation_count(), 0);
         cancellations.close();
@@ -357,7 +355,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
     }
 
     #[test]
-    fn retained_latest_wins_full_registry_reclaims_completed_targets_before_admission() {
+    fn retained_latest_wins_reclaims_sequential_completed_targets_before_lease_close() {
         let fixture: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔗️tool-latest-wins-integration.json")).unwrap();
         let mut cancellations = KeyedCancellationFixture::open();
         let mut registry = ToolLatestWinsRegistry::new();
@@ -372,7 +370,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
             let mut result = None;
             for _ in 0..100_000 {
                 if !begun {
-                    begun = begin_registry(&mut registry, operation.0, &key, &lease);
+                    begun = begin_registry(&mut registry, operation.0, &key, &lease, cancellations.scope.cx());
                 }
                 if begun {
                     result = registry.take_outcome(operation.0);
@@ -380,19 +378,19 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                 if result.is_some() {
                     break;
                 }
-                advance_registry(&mut registry, "full-map retained admission");
+                advance_registry(&mut registry, "full-map retained admission", &mut cancellations.scope);
             }
             assert_eq!(result, Some(true), "completed target {index} must not consume permanent admission capacity");
             release_key_alias(&mut key);
             accepted += 1;
+            lease.finish();
             for _ in 0..100_000 {
-                if registry.can_begin() {
+                if registry.can_begin() && registry.map.as_ref().is_some_and(|map| map.is_empty()) {
                     break;
                 }
-                advance_registry(&mut registry, "full-map retained reclamation");
+                advance_registry(&mut registry, "full-map retained reclamation", &mut cancellations.scope);
             }
-            assert!(registry.can_begin());
-            lease.finish();
+            assert!(registry.can_begin() && registry.map.as_ref().is_some_and(|map| map.is_empty()), "the finished target returns its cancellation alias before its original lease closes");
             cancellations.close_lease(lease);
         }
         assert_eq!(serde_json::json!(accepted), fixture["reclamation"]["acceptedTargets"]);
@@ -402,7 +400,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
             if registry.terminal_is_empty() {
                 break;
             }
-            advance_registry(&mut registry, "full-map retained close");
+            advance_registry(&mut registry, "full-map retained close", &mut cancellations.scope);
         }
         assert!(registry.terminal_is_empty());
         cancellations.close();

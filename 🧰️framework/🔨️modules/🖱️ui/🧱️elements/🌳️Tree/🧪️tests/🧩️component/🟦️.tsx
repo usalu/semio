@@ -24,6 +24,17 @@ import focusCases from "../🧫️fixtures/♿️focus-retention/🔣️.json";
 import disabledActionCases from "../../../../🧪️tests/🧫️fixtures/♿️disabled-row-action/🔣️.json";
 // #endregion 🔌️Adapters
 
+describe("Tree scroll ownership", () => {
+  it("lets the owning viewport replace the default clipped overflow", () => {
+    const view = render(<Tree sections={[]} />);
+    expect(view.container.querySelector('[data-slot="tree"]')!.className).toContain("overflow-hidden");
+    view.rerender(<Tree sections={[]} className="min-h-0 overflow-auto" />);
+    const classes = view.container.querySelector('[data-slot="tree"]')!.classList;
+    expect(classes.contains("overflow-auto")).toBe(true);
+    expect(classes.contains("overflow-hidden")).toBe(false);
+  });
+});
+
 describe("Tree connector termination", () => {
   type Node = { id: string; children?: Node[] };
   const items = (nodes: Node[]): TreeDataSection["items"] => nodes.map((node) => ({ id: node.id, label: node.id, defaultOpen: true, items: items(node.children ?? []) }));

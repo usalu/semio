@@ -1,0 +1,10 @@
+{
+  "instance": 59,
+  "surface": "59:bim.panel.families",
+  "generation": 59,
+  "outputIndex": 3,
+  "priorRevisions": 2,
+  "expectedRevision": 3,
+  "closeTurns": 4096,
+  "driveTurns": 65536
+}

@@ -1,0 +1,486 @@
+{
+  "schema": "semio.volleyball.court/v1",
+  "frame": {
+    "unit": "m",
+    "origin": "court-centre-on-floor",
+    "x": "toward-opponent",
+    "y": "up",
+    "z": "right-of-player-facing-net"
+  },
+  "sources": [
+    {
+      "id": "fivb-rules-2025",
+      "title": {
+        "en": "FIVB Official Volleyball Rules 2025-2028",
+        "de": "FIVB Offizielle Volleyball-Spielregeln 2025-2028"
+      },
+      "publisher": "Fédération Internationale de Volleyball",
+      "year": 2025,
+      "edition": "2025-2028: Rule 1 playing area (1.1 dimensions, 1.3 lines, 1.4.2 service zone), Rule 2 net and posts, Rule 7.4 positions",
+      "url": "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf"
+    },
+    {
+      "id": "fivb-beach-2025",
+      "title": {
+        "en": "FIVB Official Beach Volleyball Rules 2025-2028",
+        "de": "FIVB Offizielle Beachvolleyball-Regeln 2025-2028"
+      },
+      "publisher": "Fédération Internationale de Volleyball",
+      "year": 2025,
+      "edition": "2025-2028: Rule 1 playing area (1.1.1 dimensions, 1.4.1 service zone), Rule 2 net and posts, Rule 18.2 court switches",
+      "url": "https://www.fivb.com/wp-content/uploads/2025/02/FIVB-BeachVolleyball_Rules2025_2028-EN-v01.pdf"
+    }
+  ],
+  "courts": [
+    {
+      "id": "indoor",
+      "discipline": "indoor",
+      "title": {
+        "en": "Indoor court 18 x 9 m",
+        "de": "Hallenfeld 18 x 9 m"
+      },
+      "lengthM": 18,
+      "widthM": 9,
+      "lineWidthM": 0.05,
+      "surface": {
+        "en": "Wood or synthetic floor, light colour",
+        "de": "Holz- oder Kunststoffboden, hell"
+      },
+      "half": [
+        {
+          "x": -9,
+          "z": -4.5
+        },
+        {
+          "x": -9,
+          "z": 4.5
+        },
+        {
+          "x": 0,
+          "z": 4.5
+        },
+        {
+          "x": 0,
+          "z": -4.5
+        }
+      ],
+      "zones": [
+        {
+          "id": "1",
+          "row": "back",
+          "lane": "right",
+          "name": {
+            "en": "Zone 1 (back right)",
+            "de": "Zone 1 (hinten rechts)"
+          },
+          "polygon": [
+            {
+              "x": -9,
+              "z": 1.5
+            },
+            {
+              "x": -9,
+              "z": 4.5
+            },
+            {
+              "x": -3,
+              "z": 4.5
+            },
+            {
+              "x": -3,
+              "z": 1.5
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "row": "front",
+          "lane": "right",
+          "name": {
+            "en": "Zone 2 (front right)",
+            "de": "Zone 2 (vorne rechts)"
+          },
+          "polygon": [
+            {
+              "x": -3,
+              "z": 1.5
+            },
+            {
+              "x": -3,
+              "z": 4.5
+            },
+            {
+              "x": 0,
+              "z": 4.5
+            },
+            {
+              "x": 0,
+              "z": 1.5
+            }
+          ]
+        },
+        {
+          "id": "3",
+          "row": "front",
+          "lane": "centre",
+          "name": {
+            "en": "Zone 3 (front centre)",
+            "de": "Zone 3 (vorne Mitte)"
+          },
+          "polygon": [
+            {
+              "x": -3,
+              "z": -1.5
+            },
+            {
+              "x": -3,
+              "z": 1.5
+            },
+            {
+              "x": 0,
+              "z": 1.5
+            },
+            {
+              "x": 0,
+              "z": -1.5
+            }
+          ]
+        },
+        {
+          "id": "4",
+          "row": "front",
+          "lane": "left",
+          "name": {
+            "en": "Zone 4 (front left)",
+            "de": "Zone 4 (vorne links)"
+          },
+          "polygon": [
+            {
+              "x": -3,
+              "z": -4.5
+            },
+            {
+              "x": -3,
+              "z": -1.5
+            },
+            {
+              "x": 0,
+              "z": -1.5
+            },
+            {
+              "x": 0,
+              "z": -4.5
+            }
+          ]
+        },
+        {
+          "id": "5",
+          "row": "back",
+          "lane": "left",
+          "name": {
+            "en": "Zone 5 (back left)",
+            "de": "Zone 5 (hinten links)"
+          },
+          "polygon": [
+            {
+              "x": -9,
+              "z": -4.5
+            },
+            {
+              "x": -9,
+              "z": -1.5
+            },
+            {
+              "x": -3,
+              "z": -1.5
+            },
+            {
+              "x": -3,
+              "z": -4.5
+            }
+          ]
+        },
+        {
+          "id": "6",
+          "row": "back",
+          "lane": "centre",
+          "name": {
+            "en": "Zone 6 (back centre)",
+            "de": "Zone 6 (hinten Mitte)"
+          },
+          "polygon": [
+            {
+              "x": -9,
+              "z": -1.5
+            },
+            {
+              "x": -9,
+              "z": 1.5
+            },
+            {
+              "x": -3,
+              "z": 1.5
+            },
+            {
+              "x": -3,
+              "z": -1.5
+            }
+          ]
+        }
+      ],
+      "attackLine": {
+        "distanceFromNetM": 3.0,
+        "extension": {
+          "segmentM": 0.15,
+          "gapM": 0.2,
+          "totalM": 1.75
+        }
+      },
+      "net": {
+        "axisX": 0,
+        "lengthM": {
+          "min": 9.5,
+          "max": 10.0
+        },
+        "depthM": 1.0,
+        "heightMenM": 2.43,
+        "heightWomenM": 2.24,
+        "postHeightM": 2.55,
+        "postOffsetM": {
+          "min": 0.5,
+          "max": 1.0
+        }
+      },
+      "antenna": {
+        "lengthM": 1.8,
+        "diameterM": 0.01,
+        "heightAboveNetM": 0.8,
+        "z": 4.5
+      },
+      "freeZone": {
+        "minSideM": 3.0,
+        "minEndM": 3.0,
+        "worldSideM": 5.0,
+        "worldEndM": 6.5,
+        "minHeightM": 7.0
+      },
+      "serviceZone": [
+        {
+          "x": -12,
+          "z": -4.5
+        },
+        {
+          "x": -12,
+          "z": 4.5
+        },
+        {
+          "x": -9,
+          "z": 4.5
+        },
+        {
+          "x": -9,
+          "z": -4.5
+        }
+      ],
+      "substitutionZone": [
+        {
+          "x": -3,
+          "z": 4.5
+        },
+        {
+          "x": -3,
+          "z": 6.5
+        },
+        {
+          "x": 0,
+          "z": 6.5
+        },
+        {
+          "x": 0,
+          "z": 4.5
+        }
+      ],
+      "liberoReplacementZone": [
+        {
+          "x": -9,
+          "z": 4.5
+        },
+        {
+          "x": -9,
+          "z": 5.5
+        },
+        {
+          "x": -3,
+          "z": 5.5
+        },
+        {
+          "x": -3,
+          "z": 4.5
+        }
+      ],
+      "notes": [
+        {
+          "en": "Line widths of 5 cm lie inside the court dimensions; the attack line is 3 m from the axis of the centre line; the service zone is as wide as the court behind the end line.",
+          "de": "Die 5 cm breiten Linien liegen innerhalb der Spielfeldmaße; die Angriffslinie liegt 3 m von der Mittellinienachse; die Aufschlagzone ist hinter der Grundlinie so breit wie das Feld."
+        },
+        {
+          "en": "The depth of the substitution and libero replacement zones outside the sideline is indicative: the rules bound them by the extension of the attack line, the end line and the team bench or scorer's table. They are drawn on the +z side.",
+          "de": "Die Tiefe der Wechsel- und der Liberoeinwechselzone außerhalb der Seitenlinie ist ein Richtwert: Die Regeln begrenzen sie durch die Verlängerung der Angriffslinie, die Grundlinie und die Bank bzw. den Schreibertisch. Sie liegen auf der +z-Seite."
+        }
+      ],
+      "sources": [
+        "fivb-rules-2025"
+      ]
+    },
+    {
+      "id": "beach",
+      "discipline": "beach",
+      "title": {
+        "en": "Beach court 16 x 8 m",
+        "de": "Beachfeld 16 x 8 m"
+      },
+      "lengthM": 16,
+      "widthM": 8,
+      "lineWidthM": 0.05,
+      "surface": {
+        "en": "Levelled sand, at least 40 cm deep",
+        "de": "Eingeebneter Sand, mindestens 40 cm tief"
+      },
+      "half": [
+        {
+          "x": -8,
+          "z": -4
+        },
+        {
+          "x": -8,
+          "z": 4
+        },
+        {
+          "x": 0,
+          "z": 4
+        },
+        {
+          "x": 0,
+          "z": -4
+        }
+      ],
+      "zones": [
+        {
+          "id": "left",
+          "row": "any",
+          "lane": "left",
+          "name": {
+            "en": "Left half",
+            "de": "Linke Hälfte"
+          },
+          "polygon": [
+            {
+              "x": -8,
+              "z": -4
+            },
+            {
+              "x": -8,
+              "z": 0
+            },
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 0,
+              "z": -4
+            }
+          ]
+        },
+        {
+          "id": "right",
+          "row": "any",
+          "lane": "right",
+          "name": {
+            "en": "Right half",
+            "de": "Rechte Hälfte"
+          },
+          "polygon": [
+            {
+              "x": -8,
+              "z": 0
+            },
+            {
+              "x": -8,
+              "z": 4
+            },
+            {
+              "x": 0,
+              "z": 4
+            },
+            {
+              "x": 0,
+              "z": 0
+            }
+          ]
+        }
+      ],
+      "attackLine": null,
+      "net": {
+        "axisX": 0,
+        "lengthM": {
+          "min": 8.5,
+          "max": 8.5
+        },
+        "depthM": 1.0,
+        "heightMenM": 2.43,
+        "heightWomenM": 2.24,
+        "postHeightM": 2.55,
+        "postOffsetM": {
+          "min": 0.7,
+          "max": 1.0
+        }
+      },
+      "antenna": null,
+      "freeZone": {
+        "minSideM": 3.0,
+        "minEndM": 3.0,
+        "worldSideM": 5.0,
+        "worldEndM": 5.0,
+        "minHeightM": 7.0
+      },
+      "serviceZone": [
+        {
+          "x": -11,
+          "z": -4
+        },
+        {
+          "x": -11,
+          "z": 4
+        },
+        {
+          "x": -8,
+          "z": 4
+        },
+        {
+          "x": -8,
+          "z": -4
+        }
+      ],
+      "substitutionZone": null,
+      "liberoReplacementZone": null,
+      "sideSwitch": {
+        "everyPointsSets1And2": 7,
+        "everyPointsDecidingSet": 5
+      },
+      "notes": [
+        {
+          "en": "No attack line, no zones, no substitutions: every player may attack anywhere. The two halves only name the split of the receiving court.",
+          "de": "Keine Angriffslinie, keine Zonen, keine Wechsel: Jeder darf überall angreifen. Die zwei Hälften benennen nur die Aufteilung des Annahmefeldes."
+        },
+        {
+          "en": "The teams switch sides after every 7 points played in total in sets 1 and 2 and after every 5 points in the deciding set.",
+          "de": "Die Teams wechseln die Seiten nach jeweils 7 gespielten Punkten insgesamt in Satz 1 und 2 und nach jeweils 5 Punkten im Entscheidungssatz."
+        }
+      ],
+      "sources": [
+        "fivb-beach-2025"
+      ]
+    }
+  ]
+}

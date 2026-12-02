@@ -113,23 +113,17 @@ impl PartialEq for Document{fn eq(&self,other:&Self)->bool{self.title.get()==oth
 
 /// 🧹️ Drains a uniquely held shared fixture root through its shared controlled retirement once every owner has returned its alias.
 pub(super) fn drain_root<T:RetireOwned+Send+Sync+'static>(root:std::sync::Arc<T>){
-    let mut owner=semio_framework_value::retirement::arc_custody::SharedControlledRetirement::new(semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage::from_cold(std::sync::Arc::into_inner(root).expect("fixture root is unique after every owner closed")));
-    for _ in 0..100000{
-        if owner.terminal_is_empty(){return;}
-        let copy=owner.next_copy_byte_demand().unwrap().max(4096);
-        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};
-        let step=super::effect::settled(super::effect::with_effect(grant,super::effect::CPU,|effect|owner.close_step(copy,effect)).0).result.unwrap_or_else(|failure|panic!("fixture shared root {} retirement failed: {failure:?}",std::any::type_name::<T>()));assert!(step.progress().fits(grant));
-    }
-    panic!("fixture shared root retained beyond exact close budget");
+    drain_fixture(std::sync::Arc::into_inner(root).expect("fixture root is unique after every owner closed"));
 }
 
 pub(super) fn drain_fixture<T:RetireOwned>(original:T){
-    let mut owner=ControlledRetirement::new(original).unwrap_or_else(|_|panic!("fixture original typed retirement"));
+    let grant=RetainedCloneGrant{maximum_items:256,maximum_copy_bytes:16<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};
+    let mut receiver=super::Receiver::new(grant);
+    let mut owner=ControlledRetirement::retain(original);
     for _ in 0..100000{
-        if owner.terminal_is_empty(){return;}
-        let copy=owner.next_copy_byte_demand().unwrap();
-        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy.max(4096),maximum_capacity_bytes:owner.next_capacity_byte_demand(copy.max(4096)).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};
-        let step=super::effect::settled(super::effect::with_effect(grant,super::effect::CPU,|effect|owner.step(copy.max(4096),effect)).0).result.unwrap_or_else(|failure|panic!("fixture original {} retirement failed: {failure:?}",std::any::type_name::<T>()));assert!(step.progress().fits(grant));assert!(step.progress()!=RetainedCloneProgress::default()||owner.terminal_is_empty());
+        if owner.terminal_is_empty(){receiver.finish();return;}
+        let demand=owner.selected_demand(grant.maximum_copy_bytes).unwrap();
+        receiver.caller.turn(grant,|cx|{semio_framework_job::close_original_effect_step(cx,demand,|effect|{let body=effect.grant().maximum_copy_bytes;owner.step(body,effect)})?;Ok(())}).unwrap();
     }
     panic!("fixture originals retained beyond exact close budget");
 }

@@ -95,14 +95,14 @@ pub struct HubClosedReadinessGateV1 {
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct HubAuthenticationReadinessV1 {
+pub struct HubAuthenticationReadinessV1 {
     pub(crate) kind: &'static str,
     pub bootstrap_ready: bool,
     pub public_session_issuance: bool,
 }
 
 #[derive(Clone, Serialize)]
-pub(crate) struct HubComponentReadinessV1 {
+pub struct HubComponentReadinessV1 {
     pub ready: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<&'static str>,
@@ -117,8 +117,8 @@ impl HubComponentReadinessV1 {
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct HubArtifactCasSweeperReadinessV1 {
-    pub(crate) ready: bool,
+pub struct HubArtifactCasSweeperReadinessV1 {
+    pub ready: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<&'static str>,
     pub(crate) execute: bool,
@@ -127,7 +127,7 @@ pub(crate) struct HubArtifactCasSweeperReadinessV1 {
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct HubFeatureReadinessV1 {
+pub struct HubFeatureReadinessV1 {
     pub open_plan: bool,
     pub open_plan_exchange: bool,
     pub(crate) rebootstrap: bool,
@@ -413,7 +413,7 @@ pub fn declare_public_session_issuance(readiness: HubReadinessV1, credential_sig
 /// all — by the boot server and by the full router alike.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct HubLivenessV1 {
+pub struct HubLivenessV1 {
     pub(crate) schema: &'static str,
     pub(crate) status: &'static str,
     pub(crate) run_id: String,

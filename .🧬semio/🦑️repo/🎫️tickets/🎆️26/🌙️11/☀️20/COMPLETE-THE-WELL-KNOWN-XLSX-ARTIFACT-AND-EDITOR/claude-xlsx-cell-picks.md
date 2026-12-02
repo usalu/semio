@@ -1,0 +1,42 @@
+# Xlsx grid cell picks (click, shift+click, drag, arrows)
+
+## Design
+- Wire contract mirrors how a `Tree` binds rows to a selection domain: the table carries the domain, the granularity and ONE table-level `Activate` binding (`interactionSelect { domainId }`), each row names its cells' pick ids, so a cell costs no binding or argument map of its own.
+  - `TableProps.interaction_domain: Option<UiText>`, `TableProps.granularity: Option<UiText>` (wire `interactionDomain`, `granularity`).
+  - `TableRowProps.cell_ids: UiFixedList<UiText>` (wire `cellIds`), positional to the materialised `cells` (column slice); empty = row cells are not pick targets.
+  - Builders: `TableBuilder::interaction_domain(domain, granularity)`, `TableRowBuilder::cell_ids(ids)`.
+  - Accessibility projection: a table with a domain is `multiselectable` (like a tree with a domain).
+- Window kit (`window-kits/📊️table/🦀️.rs`): `TablePicks { controller_id, domain, granularity }`, `TableWindowKit::render_indexed_matrix_picking_with_id(.., Some(&picks))` (stamps domain + the `interactionSelect` activation, same construction as `PanelTreeBuilder::interaction_domain`; `render_indexed_matrix_with_id` delegates with `None`), `editable_table_window_row_picking(.., &cell_ids)` (`editable_table_window_row_at` delegates with `&[]`).
+- Xlsx base editor main window binds the grid to `cells` / `cell` with the window's controller id (so the transitional and strict editors, which reuse `render_for_controller`, dispatch under their own controller); a cell id is `{sheet name}!{column letter}{row}` (`Q1!Sales!B2`, the id shape the clipboard reads, split at the last `!`).
+- Renderer (`TableView` in `📺️renderer/…/🗣️Interpreter/🧱️node-tree/🟦️.tsx`, pure rules in `📊️table-window/🟦️.ts`):
+  - pickable = `interactionDomain` + `granularity` + the table's `activate` binding. Grid keeps `role=grid`, gets `aria-multiselectable`; each pickable gridcell gets `aria-selected="true|false"`, `data-table-cell-id`, `data-selected`, `tabIndex=-1` when it holds no focusable child, `cursor-cell select-none`, a visible focus ring (`focus`/`focus-within` ring) and a selection style (`bg-primary/15` + inset ring).
+  - Selected state is read like tree rows: the presence overlay `byKey.get(cellId).selected` or the document leftover selection, keyed by the pick id.
+  - Click (mousedown, so touch taps work through compat mouse events): replace pick; ctrl/meta: `invertive`; alt: `subtractive` (all through `interactionMergeFromModifiers`); shift: rectangle from the anchor, sent as `replace` with every id (the wire has no ordered topology, same as the tree `range` rule). Drag (mousedown then mouseenter with the primary button down, ended by a document `mouseup`) extends the rectangle live.
+  - Arrow keys inside a cell move focus and select that cell (`replace`); shift+arrows extend the rectangle from the anchor; in a text input arrows at the caret edge move cells, inside the text they move the caret (and shift+arrows select text) as before. Moving to a cell the host has not streamed yet scrolls it into view and the pick is sent when the cell materialises (`pendingPickRef`). Ctrl/meta+arrow keeps its existing column-focus meaning.
+  - Clicking a pickable cell focuses the cell (not the row).
+  - Rectangles cover MATERIALISED cells plus both end ids (windowed rows/columns the host has not streamed cannot be named by the renderer).
+- Intent shape (identical to a tree pick): `input = { merge, method: "pick", targets: JSON [{granularity, id}] }`, args `{ domainId }`.
+- wgpu: panel records mirror the new fields with `None`/empty (`interaction_domain: None, granularity: None, cell_ids: Default`); the wgpu event router does not yet turn cell hits into picks (not in scope: React renderer is the xlsx editor surface).
+
+## Files
+- Contract: `🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧩️component/🗃️table-image-extension-and-component/🦀️.rs`, `…/🧾️fields/🦀️.rs`, `🏗️builder/📊️table-image-surface-and-extension-builders/🦀️.rs`, `♿️accessibility/🦀️.rs`.
+- Wire/schema: `🧵️retained/📦️wire/🧾️typed/🟦️.ts` (typed codec), `🧬️schema/🟦️projection/🎨️schema-rows-slider-props-to-trigger/🦀️.rs` (TableProps v2, TableRowProps v3), `🛂️manifest/🤖️generated/📜️ui-contract/🟦️.ts`, kernel JSON `🎠️kernel/📤️return/🔤️json/🖼️ui/🦀️.rs`.
+- wgpu/test fixtures constructing the props: `…/🧾️panel-records/🦀️.rs`, runtime `🧪️tests/🔬️authority-unit`, `🔬️cursor-unit`.
+- Kit: `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/📊️table/🦀️.rs`.
+- Xlsx: `…/📕️xlsx/…/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🦀️.rs`.
+- Renderer: `🧱️node-tree/🟦️.tsx`, `📊️table-window/🟦️.ts`, `🟦️.tsx` (suite registration), `🧪️tests/📊️table-picks/🟦️.tsx`; test util `🖱️ui/🎯️targets/⚛️react/🖌️render/🟦️.ts` gained `fireEvent.mouseEnter`.
+- Language-agnostic fixture: `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/📊️table-picks/🔣️.json` (gesture scenarios with the exact intents, arrow step law, cell ids, selected ids); typed-wire cases added to `🧬️contract/🧵️retained/📦️wire/🧪️tests/🧫️fixtures/🧾️typed/🔣️.json`.
+- Tests: renderer `🧪️tests/📊️table-picks/🟦️.tsx` (fixture-driven, Testing Library role queries as third-party oracle), typed codec test (Ajv oracle) in `🧾️typed/🧪️tests/…/🟦️.ts`, contract test `table_cell_picks_match_the_neutral_fixture_and_the_serde_oracle` in `🛡️limits/🧪️tests/🧩️components/🦀️.rs` (serde_json oracle; fixture row count 29 -> 31), xlsx integration target `📕️xlsx/🧪️tests/🔬️grid-pick-laws/🦀️.rs` (`[[test]] grid_pick_laws` in the xlsx `Cargo.toml`; it lives outside the crate because the base crate is at its source boundary).
+
+## Test results
+- `repo typecheck` over the touched TS files (node-tree, table-window, table-picks test, Interpreter, react render util): exit 0 (second run; the first run found three errors, fixed: a message argument type, missing `fireEvent.mouseEnter`, an `instanceof` narrowing).
+- Renderer suite, run directly through vitest with an explicit `SEMIO_VITEST_POLICY` and `SEMIO_TEST_LEVEL=long` (the project graph could not be read: `repo run` ended with "Cannot find module '../../../🕸️graph/🧭️roster/🧬️schema/🔣️.json'" from a foreign edit, then kept restarting under concurrent edits): `Interpreter/🟦️.tsx` with `--testNamePattern "grid cell picks|windowed table"`: exit 0, 24 passed (13 existing windowed-table tests unchanged + 11 new `grid cell picks`: aria-multiselectable/aria-selected, unselectable without a domain, 7 fixture scenarios, focus move, step law and rectangle order).
+- Typed wire codec in-source suite (`🧾️typed/🟦️.ts`, same direct vitest): exit 0, 7 passed incl. the new table/tableRow pick case (Ajv oracle, unknown `cellId`/`domain` fields refused).
+- Rust: `repo cargo --store=shared --configuration=prototype -- check -p semio-framework-kernel-json -p semio-plugin-window-kits-rich --lib` exit 0 (compiles the contract, builder, kernel JSON and the table kit changes; only pre-existing warnings).
+- NOT run (blocked): `repo run @semio-tech/ui-contract-validation-rs:test` (holds the new `table_cell_picks_match_the_neutral_fixture_and_the_serde_oracle` and the 31-row typed fixture law) — the graph read never converged under concurrent edits; I stopped my own attempt. The crate is not a workspace member, so `repo cargo -p` refuses it. NOT run: the xlsx integration target `grid_pick_laws` and the xlsx base crate compile of the main-window change (the xlsx gate belongs to the coordinator; `[[test]] grid_pick_laws` is registered in the xlsx `Cargo.toml`, so the next `@semio-tech/stdio-xlsx-rs:test` picks it up; `repo cargo --manifest-path` is not supported). Also unrun: wgpu crates that construct the changed props (`panel-records`, runtime `authority-unit`/`cursor-unit` fixtures were edited mechanically for the new fields).
+
+## Not done / limits
+- wgpu target: the contract fields exist, but its event router does not dispatch cell picks, and the ARIA mirror does not expose cell `selected`.
+- Rectangles only span materialised rows/columns; ids of unstreamed cells cannot be named by the renderer.
+- Presence marking assumes the host's presence rows for the `cells` domain are keyed by the domain id (`Sheet!B2`), as tree rows are keyed by their record key; if the host keys presence differently the `aria-selected` state would not light up (the pick intents are unaffected). Not exercised end to end in a browser.
+- Cut/copy of a selection made by click/drag/arrows goes through the already existing `cells` domain clipboard.

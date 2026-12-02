@@ -59,7 +59,7 @@ async fn viewer_copy_writes_the_selection_refuses_an_empty_one_and_never_mutates
     let config = ConfigView { snapshot: &cfg, window: None };
     let copy = |state: &semio_os_kernel::InteractionState| viewer_copy_emit::<SourcingViewer>(&view, &config, state);
     let refused = copy(&Default::default()).err().expect("an empty selection is refused");
-    assert_eq!(refused.message, "clipboard.copy.empty-selection");
+    assert_eq!(refused.code.0, "clipboard.copy.empty-selection");
     let id = crate::stock_of(&document)[0].id.clone();
     let mut state = semio_os_kernel::InteractionState::default();
     state.selection.insert(crate::editor::sourcing::editor_vocabulary::SOURCING_ROWS_DOMAIN.into(), semio_os_kernel::DomainSelection { anchor_id: None, granularity: "object".into(), ids: vec![id] });

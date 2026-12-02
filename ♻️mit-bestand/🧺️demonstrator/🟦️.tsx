@@ -58,9 +58,6 @@ bootstrapElementsSurfaceChromeDocument(readStoredUiChromeAppearance(demonstrator
 const INITIAL_LOCALE = readDemonstratorLocale();
 if (INITIAL_LOCALE !== undefined) commitDemonstratorLocale(INITIAL_LOCALE);
 
-/** 📱️ Touch phones swipe through the same grid one app at a time instead of seeing every card at once. */
-const DEMONSTRATOR_SWIPE_MEDIA_QUERY = `${UI_MOBILE_MEDIA_QUERY} and (hover: none) and (pointer: coarse)`;
-
 //#region 🎪️DemonstratorPages
 /** 📍️ The eight apps fill a gapless 4 × 2 in row-major order. */
 const DEMONSTRATOR_CELLS = Object.fromEntries(centeredLastRowCells(DEMONSTRATOR_PANES.length).map((cell, index) => [DEMONSTRATOR_PANES[index]!.id, cell]));
@@ -158,7 +155,6 @@ function DemonstratorLocaleLanding({ locale, onChooseLocale, focusHeading }: { r
   const introduction = useMemo(() => demonstratorGeneralIntroduction(locale), [locale]);
   const viewportMobile = useMediaQuery(UI_MOBILE_MEDIA_QUERY);
   const viewportTablet = useMediaQuery(UI_TABLET_MEDIA_QUERY);
-  const swipe = useMediaQuery(DEMONSTRATOR_SWIPE_MEDIA_QUERY);
   const surfaceChrome = useMemo(
     () => ({
       appearance: readStoredUiChromeAppearance(demonstratorStorage),
@@ -241,7 +237,7 @@ function DemonstratorLocaleLanding({ locale, onChooseLocale, focusHeading }: { r
         overlayClassName="grid items-stretch"
         overlayStyle={DEMONSTRATOR_OVERLAY_STYLE}
         renderChrome={renderChrome}
-        mode={swipe ? "swipe" : "strip"}
+        mode={viewportMobile ? "swipe" : "strip"}
         insets={DEMONSTRATOR_INSETS}
         lifecycle={DEMONSTRATOR_LIFECYCLE}
         labels={labels}

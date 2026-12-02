@@ -421,6 +421,77 @@
       "optLevel": "0",
       "debug": 0
     },
+    {"name":"prototype-pdf","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
+    {"name":"prototype-pdf-1-4","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-1-4-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
+    {"name":"prototype-pdf-editors","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-1-7-editors-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
+    {"name":"prototype-pdf-viewers","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-1-7-viewers-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
+    {"name":"prototype-pdf-shell","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-component","semio-hub-stdio-pdf-1-4-component","semio-hub-stdio-pdf-1-7-editors-component","semio-hub-stdio-pdf-1-7-viewers-component","semio-hub-space-component","semio-hub-stdio-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
+    {"name":"prototype-pdf-unlisted","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-component","semio-hub-cad-component"]},"role":"component","optLevel":"s","debug":0,"lto":"thin"},
+    {"name":"release-pdf-shell","request":{"version":1,"mode":"release","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-component","semio-hub-stdio-pdf-1-4-component","semio-hub-stdio-pdf-1-7-editors-component","semio-hub-stdio-pdf-1-7-viewers-component","semio-hub-space-component","semio-hub-stdio-component"]},"role":"component","optLevel":"s","debug":0,"lto":"thin"},
+    {
+      "name": "prototype-gis-shell-components",
+      "request": {
+        "version": 1,
+        "mode": "prototype",
+        "target": "wasm32-wasip2",
+        "producer": "wasm-component",
+        "operation": "build",
+        "compositions": ["semio-hub-gis-component", "semio-hub-space-component", "semio-hub-stdio-component", "semio-hub-stdio-text-component"]
+      },
+      "role": "component",
+      "optLevel": "s",
+      "debug": 0,
+      "lto": "off"
+    },
+    {
+      "name": "release-gis-shell-components",
+      "request": {
+        "version": 1,
+        "mode": "release",
+        "target": "wasm32-wasip2",
+        "producer": "wasm-component",
+        "operation": "build",
+        "compositions": ["semio-hub-gis-component", "semio-hub-space-component", "semio-hub-stdio-component", "semio-hub-stdio-text-component"]
+      },
+      "role": "component",
+      "optLevel": "s",
+      "debug": 0,
+      "lto": "off"
+    },
+    {
+      "name": "prototype-office-component",
+      "request": {
+        "version": 1,
+        "mode": "prototype",
+        "target": "wasm32-wasip2",
+        "producer": "wasm-component",
+        "operation": "build",
+        "compositions": [
+          "semio-hub-stdio-office-component"
+        ]
+      },
+      "role": "component",
+      "optLevel": "s",
+      "debug": 0,
+      "lto": "off"
+    },
+    {
+      "name": "release-office-component",
+      "request": {
+        "version": 1,
+        "mode": "release",
+        "target": "wasm32-wasip2",
+        "producer": "wasm-component",
+        "operation": "build",
+        "compositions": [
+          "semio-hub-stdio-office-component"
+        ]
+      },
+      "role": "component",
+      "optLevel": "s",
+      "debug": 0,
+      "lto": "thin"
+    },
     {
       "name": "prototype-descriptor-emitter",
       "request": {

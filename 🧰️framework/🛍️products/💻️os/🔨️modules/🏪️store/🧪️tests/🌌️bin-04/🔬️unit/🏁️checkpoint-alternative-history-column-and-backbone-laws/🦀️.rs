@@ -33,6 +33,60 @@ async fn checkout_checkpoint_restores_applied_edits() {
     assert_eq!(store.snapshot().expect("snapshot").n, Some(1));
 }
 
+/// 🔖️ Checkout of the current checkpoint returns the document to it on every line of a document that already has an alternative: the line the document is on after a branch, and the trunk the document switched back to.
+#[semio_framework_async_macros::async_test]
+async fn checkout_checkpoint_returns_to_the_current_checkpoint_on_every_line_of_a_branched_document() {
+    for on_alternative in [true, false] {
+        let envelope = create_document_envelope("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+        let mut store = ArtifactStore::new(envelope, &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: None }).await.expect("apply");
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::CommitCheckpoint { message: Some("root".into()), authors: Vec::new() }).await.expect("commit root");
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::CreateAlternative { name: "branch-a".into() }).await.expect("create alternative");
+        if !on_alternative {
+            let trunk = store.trunk_alternative_id();
+            test_support::dispatch_test_command(&mut store, ArtifactCommand::SwitchAlternative { alternative_id: trunk }).await.expect("back to the trunk");
+        }
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 2 })], transaction: None }).await.expect("apply on the line");
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::CommitCheckpoint { message: Some("line".into()), authors: Vec::new() }).await.expect("commit on the line");
+        let checkpoint_id = store.current_checkpoint_id().await.expect("the committed checkpoint is current").to_string();
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 9 })], transaction: None }).await.expect("apply after the checkpoint");
+        assert_eq!(store.snapshot().expect("snapshot").n, Some(9));
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::CheckoutCheckpoint { checkpoint_id }).await.expect("checkout");
+        assert_eq!(store.snapshot().expect("snapshot").n, Some(2), "on_alternative={on_alternative}: checkout returns to the line's checkpoint");
+    }
+}
+
+/// ⏳️ With local replays deferred, a checkout on every line of a branched document either adopts its checkpoint once its replay finished or refuses with a typed error; it never ends with the document unchanged and nothing refused.
+#[semio_framework_async_macros::async_test]
+async fn deferred_checkout_on_a_branched_document_adopts_or_refuses_never_silently() {
+    for on_alternative in [true, false] {
+        let envelope = create_document_envelope("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+        let mut store = ArtifactStore::new(envelope, &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: None }).await.expect("apply");
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::CommitCheckpoint { message: Some("root".into()), authors: Vec::new() }).await.expect("commit root");
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::CreateAlternative { name: "branch-a".into() }).await.expect("create alternative");
+        if !on_alternative {
+            let trunk = store.trunk_alternative_id();
+            test_support::dispatch_test_command(&mut store, ArtifactCommand::SwitchAlternative { alternative_id: trunk }).await.expect("back to the trunk");
+        }
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 2 })], transaction: None }).await.expect("apply on the line");
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::CommitCheckpoint { message: Some("line".into()), authors: Vec::new() }).await.expect("commit on the line");
+        let checkpoint_id = store.current_checkpoint_id().await.expect("the committed checkpoint is current").to_string();
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 9 })], transaction: None }).await.expect("apply after the checkpoint");
+        store.defer_local_replays(Some(ReplayTurnBudget::operations(1)));
+        let dispatched = test_support::dispatch_test_command(&mut store, ArtifactCommand::CheckoutCheckpoint { checkpoint_id }).await;
+        let mut verdict = dispatched.map(|_| ()).map_err(|error| format!("{error:?}"));
+        for _ in 0..1000 {
+            if verdict.is_err() || !store.local_step_pending() {
+                break;
+            }
+            verdict = store.step_reprojection(None).await.map(|_| ()).map_err(|error| format!("{error:?}"));
+        }
+        assert!(verdict.is_ok(), "on_alternative={on_alternative}: the deferred checkout was refused: {verdict:?}");
+        assert_eq!(store.snapshot().expect("snapshot").n, Some(2), "on_alternative={on_alternative}: the deferred checkout adopted its checkpoint");
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn alternatives_switch_restores_checkpoint_chain() {
     let envelope = create_document_envelope("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);

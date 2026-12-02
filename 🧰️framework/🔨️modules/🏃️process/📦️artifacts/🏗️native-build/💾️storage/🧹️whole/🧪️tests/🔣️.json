@@ -475,5 +475,97 @@
       ],
       "verdict": "incomplete-charge"
     }
-  ]
+  ],
+  "payloadRoots": {
+    "volume": "v",
+    "journal": "storage-events.jsonl",
+    "cases": [
+      {
+        "name": "linux-payload-directory",
+        "platform": "linux",
+        "path": "v/g",
+        "root": true
+      },
+      {
+        "name": "linux-payload-file",
+        "platform": "linux",
+        "path": "v/blob.bin",
+        "root": true
+      },
+      {
+        "name": "windows-payload-directory",
+        "platform": "win32",
+        "path": "v/m",
+        "root": true
+      },
+      {
+        "name": "journal-is-evidence",
+        "platform": "linux",
+        "path": "v/storage-events.jsonl",
+        "root": false
+      },
+      {
+        "name": "volume-itself-is-skeleton",
+        "platform": "linux",
+        "path": "v",
+        "root": false
+      },
+      {
+        "name": "capsule-root-is-skeleton",
+        "platform": "linux",
+        "path": "",
+        "root": false
+      },
+      {
+        "name": "receipt-is-skeleton",
+        "platform": "win32",
+        "path": "image.json",
+        "root": false
+      },
+      {
+        "name": "anchor-is-skeleton",
+        "platform": "linux",
+        "path": "fixed.dir",
+        "root": false
+      },
+      {
+        "name": "placeholder-is-skeleton",
+        "platform": "linux",
+        "path": "m",
+        "root": false
+      },
+      {
+        "name": "below-a-payload-root-is-not-a-root",
+        "platform": "linux",
+        "path": "v/g/deep",
+        "root": false
+      },
+      {
+        "name": "foreign-top-level-is-not-payload",
+        "platform": "linux",
+        "path": "w/g",
+        "root": false
+      },
+      {
+        "name": "macos-image-holds-its-payload-inside",
+        "platform": "darwin",
+        "path": "v/g",
+        "root": false
+      }
+    ]
+  },
+  "manifest": {
+    "maximumEntries": 40,
+    "payloadFiles": 200,
+    "skeleton": [
+      "",
+      "image.json",
+      "fixed.dir",
+      "m",
+      "v",
+      "v/storage-events.jsonl",
+      "v/g",
+      "v/f.bin"
+    ]
+  }
 }

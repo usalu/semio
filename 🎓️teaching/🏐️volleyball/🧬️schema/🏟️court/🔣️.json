@@ -1,0 +1,163 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.volleyball.court/v1",
+  "title": "Volleyball Courts",
+  "description": "Catalog of the indoor and the beach volleyball court. Frame (normative for the whole subject): metres, origin at the court centre on the floor, x along the long axis toward the OPPONENT side (the net is the plane x = 0; our half is x in [-length/2, 0] and the opponent half is its mirror), y up, z to the right of a player on our side who faces the net. Right-handed: x cross y = z. Zones 1 to 6 are the standard FIVB numbering seen from our side facing the net: front row 4 (left, z < 0), 3, 2 (right, z > 0); back row 5 (left), 6, 1 (right). Polygons list their corners in the (x, z) plane in a fixed order starting at the corner nearest the net on the left.",
+  "type": "object",
+  "required": ["schema", "frame", "sources", "courts"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "semio.volleyball.court/v1" },
+    "frame": { "$ref": "#/$defs/Frame" },
+    "sources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Source" } },
+    "courts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Court" } }
+  },
+  "$defs": {
+    "Slug": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "Text": {
+      "type": "object",
+      "required": ["en", "de"],
+      "additionalProperties": false,
+      "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+    },
+    "Source": {
+      "type": "object",
+      "required": ["id", "title", "publisher", "year"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "title": { "$ref": "#/$defs/Text" },
+        "publisher": { "type": "string", "minLength": 1 },
+        "year": { "type": "integer", "minimum": 1980, "maximum": 2100 },
+        "edition": { "type": "string" },
+        "url": { "type": "string", "format": "uri" }
+      }
+    },
+    "Frame": {
+      "type": "object",
+      "required": ["unit", "origin", "x", "y", "z"],
+      "additionalProperties": false,
+      "properties": {
+        "unit": { "const": "m" },
+        "origin": { "const": "court-centre-on-floor" },
+        "x": { "const": "toward-opponent" },
+        "y": { "const": "up" },
+        "z": { "const": "right-of-player-facing-net" }
+      }
+    },
+    "Point": {
+      "type": "object",
+      "required": ["x", "z"],
+      "additionalProperties": false,
+      "properties": { "x": { "type": "number" }, "z": { "type": "number" } }
+    },
+    "Polygon": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/Point" } },
+    "Range": {
+      "type": "object",
+      "required": ["min", "max"],
+      "additionalProperties": false,
+      "properties": { "min": { "type": "number", "exclusiveMinimum": 0 }, "max": { "type": "number", "exclusiveMinimum": 0 } }
+    },
+    "Zone": {
+      "type": "object",
+      "required": ["id", "row", "lane", "polygon"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^(?:[1-6]|left|right)$" },
+        "row": { "enum": ["front", "back", "any"] },
+        "lane": { "enum": ["left", "centre", "right"] },
+        "name": { "$ref": "#/$defs/Text" },
+        "polygon": { "$ref": "#/$defs/Polygon" }
+      }
+    },
+    "Net": {
+      "type": "object",
+      "required": ["axisX", "lengthM", "depthM", "heightMenM", "heightWomenM", "postHeightM", "postOffsetM"],
+      "additionalProperties": false,
+      "properties": {
+        "axisX": { "const": 0 },
+        "lengthM": { "$ref": "#/$defs/Range" },
+        "depthM": { "type": "number", "exclusiveMinimum": 0 },
+        "heightMenM": { "type": "number" },
+        "heightWomenM": { "type": "number" },
+        "postHeightM": { "type": "number" },
+        "postOffsetM": { "$ref": "#/$defs/Range" }
+      }
+    },
+    "Antenna": {
+      "type": "object",
+      "required": ["lengthM", "diameterM", "heightAboveNetM", "z"],
+      "additionalProperties": false,
+      "properties": {
+        "lengthM": { "type": "number", "exclusiveMinimum": 0 },
+        "diameterM": { "type": "number", "exclusiveMinimum": 0 },
+        "heightAboveNetM": { "type": "number", "exclusiveMinimum": 0 },
+        "z": { "type": "number", "exclusiveMinimum": 0, "description": "Lateral offset of the left antenna at -z and the right one at +z: the outer edge of the side band above the sideline." }
+      }
+    },
+    "AttackLine": {
+      "type": "object",
+      "required": ["distanceFromNetM", "extension"],
+      "additionalProperties": false,
+      "properties": {
+        "distanceFromNetM": { "type": "number", "exclusiveMinimum": 0 },
+        "extension": {
+          "type": "object",
+          "required": ["segmentM", "gapM", "totalM"],
+          "additionalProperties": false,
+          "properties": { "segmentM": { "type": "number" }, "gapM": { "type": "number" }, "totalM": { "type": "number" } }
+        }
+      }
+    },
+    "FreeZone": {
+      "type": "object",
+      "required": ["minSideM", "minEndM", "worldSideM", "worldEndM", "minHeightM"],
+      "additionalProperties": false,
+      "properties": {
+        "minSideM": { "type": "number" },
+        "minEndM": { "type": "number" },
+        "worldSideM": { "type": "number" },
+        "worldEndM": { "type": "number" },
+        "minHeightM": { "type": "number" }
+      }
+    },
+    "Court": {
+      "type": "object",
+      "required": ["id", "discipline", "title", "lengthM", "widthM", "lineWidthM", "net", "freeZone", "half", "zones", "serviceZone", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "enum": ["indoor", "beach"] },
+        "discipline": { "enum": ["indoor", "beach"] },
+        "title": { "$ref": "#/$defs/Text" },
+        "lengthM": { "type": "number", "exclusiveMinimum": 0 },
+        "widthM": { "type": "number", "exclusiveMinimum": 0 },
+        "lineWidthM": { "type": "number", "exclusiveMinimum": 0 },
+        "surface": { "$ref": "#/$defs/Text" },
+        "half": { "$ref": "#/$defs/Polygon" },
+        "zones": { "type": "array", "items": { "$ref": "#/$defs/Zone" } },
+        "attackLine": { "oneOf": [{ "$ref": "#/$defs/AttackLine" }, { "type": "null" }] },
+        "net": { "$ref": "#/$defs/Net" },
+        "antenna": { "oneOf": [{ "$ref": "#/$defs/Antenna" }, { "type": "null" }] },
+        "freeZone": { "$ref": "#/$defs/FreeZone" },
+        "serviceZone": { "$ref": "#/$defs/Polygon" },
+        "substitutionZone": { "oneOf": [{ "$ref": "#/$defs/Polygon" }, { "type": "null" }] },
+        "liberoReplacementZone": { "oneOf": [{ "$ref": "#/$defs/Polygon" }, { "type": "null" }] },
+        "sideSwitch": {
+          "type": "object",
+          "required": ["everyPointsSets1And2", "everyPointsDecidingSet"],
+          "additionalProperties": false,
+          "properties": { "everyPointsSets1And2": { "type": "integer" }, "everyPointsDecidingSet": { "type": "integer" } }
+        },
+        "notes": { "type": "array", "items": { "$ref": "#/$defs/Text" } },
+        "sources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Slug" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "discipline": { "const": "indoor" } } },
+          "then": { "required": ["attackLine", "antenna", "substitutionZone", "liberoReplacementZone"], "properties": { "zones": { "minItems": 6, "maxItems": 6 }, "attackLine": { "$ref": "#/$defs/AttackLine" }, "antenna": { "$ref": "#/$defs/Antenna" } } },
+          "else": { "required": ["sideSwitch"], "properties": { "zones": { "minItems": 2, "maxItems": 2 }, "attackLine": { "type": "null" } } }
+        }
+      ]
+    }
+  }
+}

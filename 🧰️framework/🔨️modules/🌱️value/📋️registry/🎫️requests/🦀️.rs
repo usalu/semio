@@ -166,6 +166,8 @@ impl<K:Copy+Eq,W:Copy+Eq,const R:usize,const C:usize> FixedRequestOwners<K,W,R,C
  }
  /// 🏹️ Only the exact original source/config version can reuse its completed selector.
  pub fn selector(&self,scope:u32,consumer:W,version:RequestCandidateVersion)->Option<ContentRequestKey>{let index=self.consumer_index(scope,consumer)?;let selector=self.selectors[index].first()?;(selector.version==version).then(||selector.cursor.key()).flatten()}
+ /// 🔔️ Whether a live consumer's latest completed selector awaits this exact content key.
+ pub fn has_selector(&self,scope:u32,key:ContentRequestKey)->bool{(0..C).any(|index|self.consumer_at(index).is_some_and(|(owner,_)|owner==scope)&&!self.consumer_closing[index]&&self.selectors[index].first().and_then(|selector|selector.cursor.key())==Some(key))}
  /// ↩️ One funded original text allocation returns before its consumer claim is reusable.
  pub fn retire_consumer_step(&mut self,scope:u32,grant:RetainedCloneGrant)->Option<RetainedCloneProgress>{for index in 0..C{let Some((bound_scope,consumer))=self.consumer_at(index)else{continue;};if bound_scope!=scope||!self.consumer_closing[index]{continue;}let demand=self.consumer_close_demand(index).unwrap();if !demand.admits(grant){return Some(Default::default());}if self.selectors[index].capacity()!=0{self.selectors[index]=Vec::new();return Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()});}self.names[index]=None;self.consumer_closing[index]=false;let lease=self.consumers.lookup((scope,consumer)).unwrap();assert!(self.consumers.release((scope,consumer),lease));return Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()});}None}
  /// 🍃️ Refusal leaves an existing consumer binding untouched.
@@ -218,6 +220,10 @@ impl<K:Copy+Eq,W:Copy+Eq,const R:usize,const C:usize> FixedRequestOwners<K,W,R,C
  pub fn remove_one_scoped_consumer_controlled(&mut self,scope:u32,grant:RetainedCloneGrant)->Option<FixedRequestDepartureStep>{for index in 0..C{if let Some((bound_scope,consumer))=self.consumer_at(index){if bound_scope==scope&&!self.consumer_closing[index]{return self.remove_consumer_controlled(scope,consumer,grant);}}}None}
  /// 🪟️ Exact consumer roster reads support window retirement without changing siblings.
  pub fn consumer_at(&self,index:usize)->Option<(u32,W)>{self.consumers.key_at(index)}
+}
+impl<W:Copy+Eq,const R:usize,const C:usize> FixedRequestOwners<ContentRequestKey,W,R,C>{
+ /// ⏳️ A live selector awaits a closing exact owner before it can be admitted.
+ pub fn has_closing_selector(&self,scope:u32)->bool{(0..C).any(|index|self.consumer_at(index).is_some_and(|(owner,_)|owner==scope)&&!self.consumer_closing[index]&&self.selectors[index].first().and_then(|selector|selector.cursor.key()).and_then(|key|self.lookup(scope,key)).is_some_and(|owner|self.closing[owner.index()]))}
 }
 impl<K:Copy+Eq,W:Copy+Eq,const R:usize,const C:usize> Default for FixedRequestOwners<K,W,R,C>{fn default()->Self{Self::new()}}
 

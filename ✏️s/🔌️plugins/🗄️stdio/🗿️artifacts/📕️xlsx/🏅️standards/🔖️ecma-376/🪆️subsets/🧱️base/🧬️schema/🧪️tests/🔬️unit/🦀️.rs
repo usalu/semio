@@ -374,6 +374,7 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 #[test]
 fn logical_construction_fixture_matches_calamine_and_native_roundtrips() {
     use calamine::{Data, Reader};
+    let calamine_text = |text: &str| Data::String(text.trim_matches([' ', '\t', '\r', '\n']).to_owned());
     const FIXTURE: &str = include_str!("../../../🧪️tests/🧫️fixtures/🏗️logical-construction/🔣️.json");
     let workbook: XlsxWorkbook = semio_framework_pack_json::from_json_str(FIXTURE, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let snapshot = build_minimal_xlsx(workbook.clone());
@@ -389,8 +390,8 @@ fn logical_construction_fixture_matches_calamine_and_native_roundtrips() {
         let formulas = reference.worksheet_formula(&sheet.name).unwrap();
         for cell in &sheet.cells {
             let expected = match &cell.value {
-                XlsxCellValue::SharedString(index) => Data::String(workbook.shared_strings[*index].clone()),
-                XlsxCellValue::InlineString(text) => Data::String(text.clone()),
+                XlsxCellValue::SharedString(index) => calamine_text(&workbook.shared_strings[*index]),
+                XlsxCellValue::InlineString(text) => calamine_text(text),
                 XlsxCellValue::Number(number) => Data::Float(*number),
                 XlsxCellValue::Boolean(value) => Data::Bool(*value),
                 XlsxCellValue::Formula { expr, cached: Some(value) } => {

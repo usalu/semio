@@ -24,7 +24,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if self.current_reserved_cache().is_none(){return Ok(false)}
         let (_,snapshot,config,history)=self.history.cache.as_ref().unwrap();let roots=(snapshot,config,history);
         let revision=self.stores.store.content_revision();
-        if !semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation::<A>::admit(&mut self.pending.reserved_preparation,&mut self.pending.reserved_birth,revision,cx)?{return Ok(false)}
+        if !semio_plugin_instance_reserved::ReservedPreparation::<A>::admit(&mut self.pending.reserved_preparation,&mut self.pending.reserved_birth,revision,cx)?{return Ok(false)}
         let proof=self.tools.qualified_tool_proof(&*self.stores,action)?;
         let schema=proof.schema_parts();
         let owner=self.pending.reserved_preparation.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("reserved preparation disappeared"))?;
@@ -45,7 +45,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     }
     /// 📜️ Pages the actual action and argument tree into the canonical wire while retaining its original source.
     pub fn prepare_reserved_action_wire(&mut self,action:&str,args:&mut Option<DslValue>,meta:&ActionMeta,contract:semio_framework::ToolExecutionContract,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        if !semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation::<A>::admit(&mut self.pending.reserved_preparation,&mut self.pending.reserved_birth,self.stores.store.content_revision(),cx)?{return Ok(false)}
+        if !semio_plugin_instance_reserved::ReservedPreparation::<A>::admit(&mut self.pending.reserved_preparation,&mut self.pending.reserved_birth,self.stores.store.content_revision(),cx)?{return Ok(false)}
         if !self.pending.reserved_preparation.as_mut().unwrap().bind_meta(&meta.actor,meta.instance_id,meta.view_state.as_deref().map(|view|(view.locale,view.terminology)),cx)?{return Ok(false)}
         if !self.prepare_reserved_interaction_read(cx)?{return Ok(false)}
         if !self.prepare_reserved_header(action,meta,cx)?{return Ok(false)}
@@ -59,6 +59,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         owner.validate(self.stores.store.content_revision(),cx)?;if owner.interaction_read.is_some()||owner.input.is_some(){return Ok(true)}
         let demand=semio_plugin_decl_app::media_contract::media_original_read_capture_demand::<protocol::InteractionState>();let grant=cx.retained_grant();
         if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_depth<demand.depth{return Ok(false)}
+        if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,2,cx)?{return Ok(false)}
         *owner.interaction_read=Some(self.stores.interaction_store.snapshot_read_original()?);cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
     }
     /// 🎞️ Retains the import verb alongside the other prepared metadata before media donation.
@@ -94,6 +95,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if owner.snapshot_read.is_some(){return Ok(true)}
         let demand=semio_plugin_decl_app::media_contract::media_original_read_capture_demand::<A::Snapshot>();let grant=cx.retained_grant();
         if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_depth<demand.depth{return Ok(false)}
+        if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,0,cx)?{return Ok(false)}
         *owner.snapshot_read=Some(self.stores.store.snapshot_read_original()?);
         cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);
         let read=owner.snapshot_read.as_ref().unwrap();let snapshot=owner.snapshot_root().unwrap();
@@ -165,7 +167,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         })
     }
     /// 🧱️ Drives the shared preparation of a paged original input with an empty wire until its concrete job is built.
-    fn advance_reserved_paged(&mut self,verb:&str,meta:&ActionMeta,cx:&mut semio_framework_job::StepContext<'_>,donate:impl FnOnce(&mut semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation<A>,&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    fn advance_reserved_paged(&mut self,verb:&str,meta:&ActionMeta,cx:&mut semio_framework_job::StepContext<'_>,donate:impl FnOnce(&mut semio_plugin_instance_reserved::ReservedPreparation<A>,&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if let Some(owner)=self.pending.reserved_preparation.as_mut(){owner.validate(self.stores.store.content_revision(),cx)?;if owner.job.is_some(){return Ok(true)}if owner.request.is_some()||owner.body.is_some(){return owner.advance_builder(cx)}}
         if !self.prepare_reserved_header(verb,meta,cx)?{return Ok(false)}
         let owner=self.pending.reserved_preparation.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("paged reserved input requires its preparation"))?;
@@ -174,7 +176,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !self.prepare_reserved_snapshot_read(cx)?||!self.prepare_reserved_wire_admission(cx)?{return Ok(false)}
         let mut no_external_admission=None;self.assemble_reserved_request(verb,meta,&mut no_external_admission,1,cx)?;Ok(false)
     }
-    fn donate_paged(owner:&mut semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation<A>,cx:&mut semio_framework_job::StepContext<'_>,input:ArtifactReservedToolInput)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    fn donate_paged(owner:&mut semio_plugin_instance_reserved::ReservedPreparation<A>,cx:&mut semio_framework_job::StepContext<'_>,input:ArtifactReservedToolInput)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if !Self::media_donation_funded(cx){return Ok(false)}
         if owner.raw_wire.is_some(){return Err(semio_framework_value::ValueError::invariant("paged reserved wire receiver is occupied").into())}
         *owner.input=Some(input);*owner.raw_wire=Some(Vec::new());

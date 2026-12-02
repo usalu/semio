@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "label": "a peer linking the same unit holds a temporary of its own: this link leaves it alone and still names every output",
+      "canonical": "-canon", "cargo": "-a415cd4f1a3a30db",
+      "files": ["libx-canon.rmeta", "libx-canon.rlib", "x-canon.d"],
+      "peerTemporaries": ["libx-a415cd4f1a3a30db.rmeta.cargo-name.tmp", "libx-a415cd4f1a3a30db.rlib.cargo-name.tmp"],
+      "linked": ["libx-a415cd4f1a3a30db.rlib", "libx-a415cd4f1a3a30db.rmeta", "x-a415cd4f1a3a30db.d"]
+    },
+    {
+      "label": "no peer: the outputs are named and no temporary stays behind",
+      "canonical": "-c1", "cargo": "-k2",
+      "files": ["liby-c1.rmeta"],
+      "peerTemporaries": [],
+      "linked": ["liby-k2.rmeta"]
+    }
+  ]
+}

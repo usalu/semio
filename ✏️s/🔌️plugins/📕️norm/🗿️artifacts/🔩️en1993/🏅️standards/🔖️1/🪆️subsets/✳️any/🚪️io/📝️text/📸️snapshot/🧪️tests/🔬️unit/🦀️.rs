@@ -23,7 +23,7 @@ async fn high_strength_connection_example_fixture_parses_and_round_trips() {
     assert_eq!(joint.bolt_class, "10.9");
     assert!((joint.bolt_diameter - 0.024).abs() < 1e-9);
     let fat = document.fatigue_details.iter().find(|f| f.id == "fat-1").expect("fat-1");
-    assert_eq!(fat.method, "safe_life");
+    assert_eq!(fat.method, semio_s_artifact_norm_en1993_model::FatigueMethod::SafeLife);
     let mat = document.materials.iter().find(|m| m.id == "mat-s460").expect("mat-s460");
     assert_eq!(mat.grade, "S460");
     assert_eq!(mat.subgrade, "K2");

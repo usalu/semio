@@ -1,0 +1,8 @@
+[
+  {"name":"same action","before":{"invocation":11,"phase":4,"source":21,"mutation":22,"work":31,"ledger":41,"recipient":51},"after":{"invocation":11,"phase":4,"source":21,"mutation":22,"work":31,"ledger":41,"recipient":51},"recover":true},
+  {"name":"different invocation","before":{"invocation":11,"phase":4,"source":21,"mutation":22,"work":31,"ledger":41,"recipient":51},"after":{"invocation":12,"phase":4,"source":21,"mutation":22,"work":31,"ledger":41,"recipient":51},"recover":false},
+  {"name":"different source","before":{"invocation":11,"phase":4,"source":21,"mutation":22,"work":31,"ledger":41,"recipient":51},"after":{"invocation":11,"phase":4,"source":23,"mutation":22,"work":31,"ledger":41,"recipient":51},"recover":false},
+  {"name":"different mutation","before":{"invocation":11,"phase":4,"source":21,"mutation":22,"work":31,"ledger":41,"recipient":51},"after":{"invocation":11,"phase":4,"source":21,"mutation":23,"work":31,"ledger":41,"recipient":51},"recover":false},
+  {"name":"different Work","before":{"invocation":11,"phase":4,"source":21,"mutation":22,"work":31,"ledger":41,"recipient":51},"after":{"invocation":11,"phase":4,"source":21,"mutation":22,"work":32,"ledger":41,"recipient":51},"recover":false},
+  {"name":"different retirement recipient","before":{"invocation":11,"phase":4,"source":21,"mutation":22,"work":31,"ledger":41,"recipient":51},"after":{"invocation":11,"phase":4,"source":21,"mutation":22,"work":31,"ledger":41,"recipient":52},"recover":false}
+]

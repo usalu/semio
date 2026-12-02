@@ -1,0 +1,75 @@
+{
+  "parent": "parent",
+  "cases": [
+    {
+      "id": "exact-root-owner",
+      "owner": "",
+      "slot": "content",
+      "childId": "child",
+      "document": "child",
+      "authorized": true,
+      "accepted": true,
+      "artifactId": "child"
+    },
+    {
+      "id": "exact-nested-owner",
+      "owner": "a/b",
+      "slot": "content",
+      "childId": "child",
+      "document": "child",
+      "authorized": true,
+      "accepted": true,
+      "artifactId": "child"
+    },
+    {
+      "id": "foreign-document",
+      "owner": "",
+      "slot": "content",
+      "childId": "child",
+      "document": "parent",
+      "authorized": true,
+      "accepted": false,
+      "artifactId": "child"
+    },
+    {
+      "id": "unowned-child",
+      "owner": "",
+      "slot": "content",
+      "childId": "child",
+      "document": "child",
+      "authorized": false,
+      "accepted": false,
+      "artifactId": "child"
+    },
+    {
+      "id": "empty-slot",
+      "owner": "",
+      "slot": "",
+      "childId": "child",
+      "document": "child",
+      "authorized": true,
+      "accepted": false,
+      "artifactId": "child"
+    },
+    {
+      "id": "distinct-artifact",
+      "owner": "a/b",
+      "slot": "content",
+      "childId": "child",
+      "artifactId": "artifact-42",
+      "document": "artifact-42",
+      "authorized": true,
+      "accepted": true
+    },
+    {
+      "id": "child-id-is-not-artifact",
+      "owner": "a/b",
+      "slot": "content",
+      "childId": "child",
+      "artifactId": "artifact-42",
+      "document": "child",
+      "authorized": true,
+      "accepted": false
+    }
+  ]
+}

@@ -5489,6 +5489,87 @@
       "reference": "en-1991-1-1"
      }
     ]
+   },
+   {
+    "id": "mid-lift",
+    "title": {
+     "en": "Partway through the lift",
+     "de": "Während des Anhebens"
+    },
+    "description": {
+     "en": "The crane carries the slab 450 mm above its starting elevation. Both timber bearers remain on the yard floor.",
+     "de": "Der Kran hält die Platte 450 mm über ihrer Ausgangshöhe. Beide Kanthölzer bleiben auf dem Hofboden."
+    },
+    "bones": {
+     "bail-a-l": {
+      "angleDeg": 90
+     },
+     "bail-a-r": {
+      "angleDeg": 90
+     },
+     "bail-b-l": {
+      "angleDeg": -90
+     },
+     "bail-b-r": {
+      "angleDeg": -90
+     },
+     "bearer-a": {
+      "dy": -0.45
+     },
+     "bearer-b": {
+      "dy": -0.45
+     }
+    },
+    "root": {
+     "x": 0,
+     "y": 0.45,
+     "angleDeg": 0
+    },
+    "ground": "authored",
+    "contacts": [
+     "sling-a-l",
+     "sling-a-r",
+     "sling-b-l",
+     "sling-b-r"
+    ],
+    "thermal": {
+     "regions": {
+      "top-face": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "soffit": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "keyed-edges": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "sawn-ends": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "cores": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "bearers": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5,
+       "contact": {
+        "fraction": 0.27,
+        "tempC": 18
+       }
+      },
+      "lifting-steel": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.8
+      }
+     },
+     "emitters": {}
+    },
+    "loads": []
    }
   ],
   "clips": [
@@ -5510,17 +5591,41 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 0.6,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "bail-a-l": {
+        "angleDeg": 45.0
+       },
+       "bail-a-r": {
+        "angleDeg": 45.0
+       },
+       "bail-b-l": {
+        "angleDeg": -45.0
+       },
+       "bail-b-r": {
+        "angleDeg": -45.0
+       }
+      }
      },
      {
       "t": 1.2,
       "pose": "bails-raised",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 2.8,
+      "pose": "mid-lift",
+      "ease": "out"
      },
      {
       "t": 4.4,
       "pose": "lifted",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 5,

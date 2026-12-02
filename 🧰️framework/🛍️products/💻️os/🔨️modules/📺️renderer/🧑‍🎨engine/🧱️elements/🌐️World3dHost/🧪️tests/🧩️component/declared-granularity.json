@@ -1,0 +1,19 @@
+{
+  "instances": [
+    { "id": "stock", "interactionId": "beam" },
+    { "id": "fixture" },
+    { "id": "locked", "componentPickable": false }
+  ],
+  "cases": [
+    {
+      "granularity": "face",
+      "selection": { "ids": ["beam.face.7", "fixture.face.4", "beam.face.0", "beam.edge.3"], "hoveredIds": ["beam.face.2"] },
+      "expected": { "activeObjectId": "stock", "componentIds": [7, 0], "hoveredComponent": { "objectId": "stock", "mode": "face", "id": 2 } }
+    },
+    {
+      "granularity": "edge",
+      "selection": { "ids": ["missing.edge.3", "beam.edge.03", "beam.edge.9007199254740992", "fixture.edge.16~bad", "locked.edge.1", "fixture.edge.4"] },
+      "expected": { "activeObjectId": "fixture", "componentIds": [4] }
+    }
+  ]
+}

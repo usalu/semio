@@ -21,6 +21,9 @@ fn references_pushed_off_the_grid_become_ref_errors() {
     assert_eq!(translate_formula("A1+$B$2", 0, -1), "#REF!+$B$2");
     assert_eq!(translate_formula("A1", 1_048_576, 0), "#REF!");
     assert_eq!(translate_formula("XFD1", 0, 1), "#REF!");
+    assert_eq!(translate_formula("SUM(1:2)", -1, 0), "SUM(#REF!)");
+    assert_eq!(translate_formula("SUM($1:1048576)", 1, 0), "SUM(#REF!)");
+    assert_eq!(translate_formula("SUM($1:$1048576)", i64::MAX, 0), "SUM($1:$1048576)");
 }
 
 #[test]

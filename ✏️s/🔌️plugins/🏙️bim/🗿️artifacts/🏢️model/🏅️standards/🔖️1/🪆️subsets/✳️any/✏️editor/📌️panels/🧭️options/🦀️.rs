@@ -34,6 +34,8 @@ fn view_row(id: String, label: &str, field: &str, value: &str) -> UiAssemblyResu
 /// 🎚️ Choice controls publish only window-local config diffs and wrap the drawing surface.
 pub fn with_switcher(snapshot: &ModelSnapshot, inference: &ModelInference, selected: &[OptionSelection], visibility: &[WorksetVisibility], labels: &BimLabels, windows: &TreeWindows<'_>, body: BuiltNode) -> UiAssemblyResult<BuiltNode> {
     if snapshot.option_groups.is_empty() && snapshot.worksets.is_empty() { return Ok(body); }
+    fn count(node: &BuiltNode) -> usize { 1 + node.children.iter().map(count).sum::<usize>() }
+    if !windows.try_debit_row_chrome("", count(&body)) { return Err(ui_capacity_error()); }
     let mut builder = PanelTreeBuilder::new("bim.options.switcher")?;
     for (group_id, group) in &snapshot.option_groups {
         let current = selected_option(selected, group_id).or_else(|| inference.option_scope.defaults.get(group_id).map(String::as_str)).and_then(|id| snapshot.design_options.get(id)).map(|option| option.name.as_str()).unwrap_or("");
@@ -47,4 +49,32 @@ pub fn with_switcher(snapshot: &ModelSnapshot, inference: &ModelInference, selec
         view_row(format!("bim.options.visibility.{id}"), &format!("{} · {}", workset.name, if shown { labels.option_hide.as_str() } else { labels.option_visible.as_str() }), &format!("workset:{id}"), if shown { "false" } else { "true" })
     })?;
     semio_ui_contract::column().try_child(builder.build()?).map_err(|_| ui_capacity_error())?.try_child(body).map_err(|_| ui_capacity_error())?.try_build().map_err(|_| ui_capacity_error())
+}
+
+#[cfg(test)]
+mod scene_budget_tests {
+    use super::*;
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{DesignOption, OptionGroup};
+
+    fn count(node: &BuiltNode) -> usize { 1 + node.children.iter().map(count).sum::<usize>() }
+    fn contains(node: &BuiltNode, key: &str) -> bool { node.key.as_str() == key || node.children.iter().any(|child| contains(child, key)) }
+
+    #[test]
+    fn open_options_share_the_scene_page_node_budget() {
+        let mut snapshot = ModelSnapshot::default();
+        snapshot.option_groups.cold_insert("group".into(), OptionGroup { name: "Options".into() });
+        for index in 0..96 {
+            snapshot.design_options.cold_insert(format!("option-{index}"), DesignOption { group: "group".into(), name: format!("Option {index}"), primary: false });
+        }
+        let scene = semio_plugin::World3dScene::base("{}".into(), "x".repeat(1_600_000), "[]".into(), "{}".into());
+        let requests = semio_plugin::WindowResourceRequests { window_id: "world", body_key: "body", requests: &[] };
+        let body = semio_plugin::scene_surface_with_resources("world", semio_plugin::SurfaceKind::World3d, &scene, "World", None, &requests).unwrap();
+        let mut view = semio_plugin::ViewModel::default();
+        view.tree_windows = vec![semio_plugin::TreeWindowRequest { body_key: "body".into(), node_key: "bim.options.switcher.group".into(), open: Some(true), offset: 0, rows: 96 }];
+        let windows = TreeWindows::for_body(&view, "body");
+        let wrapped = with_switcher(&snapshot, &ModelInference::default(), &[], &[], &BimLabels::NATIVE_EN, &windows, body).unwrap();
+        assert!(count(&wrapped) <= semio_ui_contract::UI_DOCUMENT_NODES);
+        assert!(contains(&wrapped, "bim.options.activate.option-0"));
+        assert!(windows.nodes_remaining() < semio_ui_contract::TREE_WINDOW_BODY_NODE_BUDGET);
+    }
 }

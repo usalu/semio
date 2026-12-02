@@ -1,0 +1,4 @@
+status	utilization	glyph	english	german
+Pass	4	✓	✓ Complies	✓ Erfüllt
+UnverifiedBasis	1.33	?	? Compliance unverified	? Konformität ungeprüft
+Fail	1.12	✗	✗ Does not comply	✗ Nicht erfüllt

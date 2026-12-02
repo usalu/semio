@@ -124,10 +124,23 @@ pub async fn drive_framework_reserved_spawn_like_host<A: ArtifactApp, M: Referen
     Ok((settled, steps))
 }
 
+/// 🎟️ Narrows a quoted close frontier to the actual remaining mounted loan.
+fn original_quoted_close_step<'a>(cx:&mut StepContext<'a>,loan:RetainedCloneGrant,advance:impl FnOnce(&mut StepContext<'a>)->Result<semio_framework_value::RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>)->Result<semio_framework_value::RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+    cx.with_retained_loan(loan,|same|advance(same).map_err(Into::into)).map_err(Into::into)
+}
+
+#[cfg(test)]
+#[path="🧪️tests/quoted-close.rs"]
+mod quoted_close_tests;
+
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> PluginApp for VcsArtifactApp<A, M> {
     fn admit_cancellation_issuer(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let parent=cx.original_source_parent()?;self.tools.tool_cancellations.admit_step(parent,cx)}
 
     fn birth_identity(&self)->Option<(u32,String)>{self.tools.live_runtime_instance_id.map(|id|(id,self.stores.store.local_actor_id().0.to_string()))}
+
+    fn take_mounted_pending_effects_retry(&mut self,instance_id:u32)->bool{self.tools.live_runtime_instance_id==Some(instance_id)&&A::take_mounted_pending_effects_retry(instance_id)}
+
+    fn mounted_deferred_retirement_pending(&self,instance_id:u32)->bool{self.tools.live_runtime_instance_id==Some(instance_id)&&A::mounted_deferred_retirement_pending(instance_id)}
 
     fn fixture_app_definition(&self)->Option<&semio_framework::AppDefinition>{self.tools.registry.definition()}
 
@@ -171,7 +184,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     fn close_retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         if let Some(owner)=self.original_controller_close.as_ref().filter(|owner|!(owner.terminal)(&self.app)){return (owner.demands)(&self.app,body)}
-        if self.constructor.has_constructor_receipt() { return Ok(Default::default()); }
+        if self.constructor.has_constructor_receipt() || self.tools.detached_retirement_receipt.is_some() { return Ok(Default::default()); }
         if !self.constructor.constructor_terminal_is_empty() { return self.stores.constructor_close_demands(&self.constructor, body); }
         if let Some(source) = self.media.natural_source.as_ref().filter(|_| self.natural_source_can_close()) {
             return source.close_demands(body);
@@ -184,7 +197,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
 
     fn maintenance_source_close_demands(&self,body:usize,cx:&StepContext<'_>)->Result<RetirementDemand,ValueError>{
-        if semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx){return semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation::<A>::slot_close_demands(&self.pending.reserved_preparation,&self.pending.reserved_birth,body)}
+        if semio_plugin_instance_reserved::ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx){return semio_plugin_instance_reserved::ReservedPreparation::<A>::slot_close_demands(&self.pending.reserved_preparation,&self.pending.reserved_birth,body)}
         if self.owns_original_reserved_mount(cx){return self.reserved_mount_close_demands(body)}
         if self.owns_original_reserved_permit(cx){return if self.reserved_permit_waits(cx){Ok(Default::default())}else{self.media.original_tool_lease_close_demands(&self.tools,body)}}
         if self.host_event_routing_ref().owns_original_host_event_source(cx){return self.host_event_routing_ref().original_host_event_close_demands(body)}
@@ -208,11 +221,11 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
                 let terminal=self.maintenance_source_terminal_is_empty(same);
                 return Ok((if terminal{PluginLifecycleStep::Complete(Default::default())}else{PluginLifecycleStep::Progress(Default::default())},terminal))
             }
-            let step=if semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,same){let before=same.retained_progress();semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation::<A>::close_slot(&mut self.pending.reserved_preparation,&mut self.pending.reserved_birth,&*self.tools.tool_jobs,same)?;semio_framework_value::RetainedCloneStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,same.retained_progress())?)}else if self.owns_original_reserved_mount(same){self.close_original_reserved_mount(same)?}else if self.owns_original_reserved_permit(same){if self.reserved_permit_waits(same){semio_framework_value::RetainedCloneStep::Progress(Default::default())}else{self.media.close_original_tool_lease(&mut self.tools,same,actual)?}}else if self.host_event_routing_ref().owns_original_host_event_source(same){self.host_event_routing_ctx().close_original_host_event_source(same)?}else if !self.host_event_routing_ref().owns_original_command_scope(same)&&self.ingress.owns_original_action_ingress(same){let before=same.retained_progress();self.ingress.close_original_action_ingress(same,actual)?;semio_framework_value::RetainedCloneStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,same.retained_progress())?)}else if self.tools.original_tool_tag_capture.is_some()||self.tools.original_tool_tag_retirement.is_some()||self.tools.original_scrub_dispatch.is_some()||self.tools.original_press_settlement.is_some()||self.tools.original_typing_settlement.is_some()||self.tools.original_tool_follow.is_some(){self.render_ctx().tool_overlay_retirement_step(same,actual,true)?}else if self.original_typed_tag.is_some()||!self.original_typed_tag_close.is_empty(){self.close_original_typed_tag(same)?}else{let before=same.retained_progress();if self.original_typed_command.pending(){semio_plugin_instance_dispatch::dispatch_runtime_command::close_original_typed_source(&mut self.original_typed_command,&mut self.tools.typed_operation_reservations,&mut self.host_events.host_event_operations,same)?;}else if self.original_typing.pending(){self.original_typing.close_step(same)?;}else if self.original_emission.pending(){self.original_emission.close_step(same)?;}else if self.host_events.routes.cache_busy(){self.host_events.routes.settle_capture(same)?;}else{self.host_event_routing_ctx().close_action_host_events(same)?;}semio_framework_value::RetainedCloneStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,same.retained_progress())?)};
+            let step=if semio_plugin_instance_reserved::ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,same){let before=same.retained_progress();semio_plugin_instance_reserved::ReservedPreparation::<A>::close_slot(&mut self.pending.reserved_preparation,&mut self.pending.reserved_birth,&*self.tools.tool_jobs,same)?;semio_framework_value::RetainedCloneStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,same.retained_progress())?)}else if self.owns_original_reserved_mount(same){self.close_original_reserved_mount(same)?}else if self.owns_original_reserved_permit(same){if self.reserved_permit_waits(same){semio_framework_value::RetainedCloneStep::Progress(Default::default())}else{self.media.close_original_tool_lease(&mut self.tools,same,actual)?}}else if self.host_event_routing_ref().owns_original_host_event_source(same){self.host_event_routing_ctx().close_original_host_event_source(same)?}else if !self.host_event_routing_ref().owns_original_command_scope(same)&&self.ingress.owns_original_action_ingress(same){let before=same.retained_progress();self.ingress.close_original_action_ingress(same,actual)?;semio_framework_value::RetainedCloneStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,same.retained_progress())?)}else if self.tools.original_tool_tag_capture.is_some()||self.tools.original_tool_tag_retirement.is_some()||self.tools.original_scrub_dispatch.is_some()||self.tools.original_press_settlement.is_some()||self.tools.original_typing_settlement.is_some()||self.tools.original_tool_follow.is_some(){self.render_ctx().tool_overlay_retirement_step(same,actual,true)?}else if self.original_typed_tag.is_some()||!self.original_typed_tag_close.is_empty(){self.close_original_typed_tag(same)?}else{let before=same.retained_progress();if self.original_typed_command.pending(){semio_plugin_instance_dispatch::dispatch_runtime_command::close_original_typed_source(&mut self.original_typed_command,&mut self.tools.typed_operation_reservations,&mut self.host_events.host_event_operations,same)?;}else if self.original_typing.pending(){self.original_typing.close_step(same)?;}else if self.original_emission.pending(){self.original_emission.close_step(same)?;}else if self.host_events.routes.cache_busy(){self.host_events.routes.settle_capture(same)?;}else{self.host_event_routing_ctx().close_action_host_events(same)?;}semio_framework_value::RetainedCloneStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,same.retained_progress())?)};
             let terminal=self.maintenance_source_terminal_is_empty(same);Ok((if terminal{PluginLifecycleStep::Complete(step.progress())}else{PluginLifecycleStep::Progress(step.progress())},terminal))
         })
     }
-    fn maintenance_source_terminal_is_empty(&self,cx:&StepContext<'_>)->bool{!semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx)&&!self.owns_original_reserved_mount(cx)&&!self.owns_original_reserved_permit(cx)&&!self.host_event_routing_ref().owns_original_host_event_source(cx)&&!self.host_event_routing_ref().owns_original_command_scope(cx)&&!self.host_event_routing_ref().awaits_original_command_scope(cx)&&!self.ingress.owns_original_action_ingress(cx)}
+    fn maintenance_source_terminal_is_empty(&self,cx:&StepContext<'_>)->bool{!semio_plugin_instance_reserved::ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx)&&!self.owns_original_reserved_mount(cx)&&!self.owns_original_reserved_permit(cx)&&!self.host_event_routing_ref().owns_original_host_event_source(cx)&&!self.host_event_routing_ref().owns_original_command_scope(cx)&&!self.host_event_routing_ref().awaits_original_command_scope(cx)&&!self.ingress.owns_original_action_ingress(cx)}
 
 
     async fn bind_instance_id(&mut self, instance_id: u32) {
@@ -236,6 +249,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     /// 🎟️ Advances one genuine original owner under the complete caller grant.
     fn close_step(&mut self,cx:&mut StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         if self.constructor.has_constructor_receipt(){return Ok(PluginLifecycleStep::AwaitingInput{reason:"original constructor receipt awaits its phase recipient"})}
+        if self.tools.detached_retirement_receipt.is_some(){return Ok(PluginLifecycleStep::AwaitingInput{reason:"original typed operation retirement receipt awaits its phase recipient"})}
         if self.media.natural_source.is_some() && self.natural_source_can_close()
             && self.original_controller_close.as_ref().is_none_or(|owner| (owner.terminal)(&self.app))
             && self.constructor.constructor_terminal_is_empty()
@@ -244,7 +258,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
                 &mut self.media.natural_source, cx, loan,
             );
         }
-        if self.original_controller_close.as_ref().is_none_or(|owner|(owner.terminal)(&self.app))&&self.constructor.constructor_terminal_is_empty()&&self.close_ladder_quoted_retirement_selected(){let step=self.close_ladder_step(cx,loan)?;return Ok(PluginLifecycleStep::retained(step,self.close_terminal_is_empty()))}
+        if self.original_controller_close.as_ref().is_none_or(|owner|(owner.terminal)(&self.app))&&self.constructor.constructor_terminal_is_empty()&&self.close_ladder_quoted_retirement_selected(){let step=original_quoted_close_step(cx,loan,|same|self.close_ladder_step(same,loan))?;return Ok(PluginLifecycleStep::retained(step,self.close_terminal_is_empty()))}
         let demand=self.close_retirement_demands(loan.maximum_copy_bytes)?;
         if self.original_controller_close.as_ref().is_none_or(|owner|(owner.terminal)(&self.app))&&!self.constructor.constructor_terminal_is_empty(){return semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,loan,demand,|_,effect|{self.stores.close_store_constructor_unit(&mut self.constructor, effect)?;let progress=self.constructor.constructor_receipt().map_or(Default::default(),|(_,_,_,progress)|*progress);self.constructor.take_constructor_receipt();Ok((PluginLifecycleStep::Progress(progress),false))})}
         semio_plugin_document_media::original_composed_lifecycle_step(cx,loan,demand,|same,grant|{
@@ -290,10 +304,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     })).collect() }
 
     async fn advance_typed_operation_publication(&mut self, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        if self.tools.detached_retirement_receipt.is_some(){return Ok(())}
         let mut retained=cx.retained_grant();if cx.should_yield(){return Ok(())}
         if self.interaction.local_interaction_query_receipt.is_some(){return Ok(())}
         if self.constructor.has_constructor_receipt() { return Ok(()); }
         if self.constructor.store_constructor_is_pending() { ({ let __a0 = semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(self.mounted_policy.preparation,retained); self.stores.drive_store_constructor_unit(&mut self.constructor, cx, __a0) })?; return Ok(()); }
+        if self.tools.tool_operations.is_empty() && self.child_composition.derivable_follow_awaits_retirement(&self.stores) { self.child_composition.follow_derivable_children(&mut self.stores, identity).await.map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?; return Ok(()) }
         if InstanceExtensions::holds_receipt(&self.time_travel, &self.tool_runs) || self.tools.tool_operations.entries_from(0).any(|(_, (_, owner))| owner.publication_ownership_progress.is_some() || owner.original_retirement_receipt.is_some()){return Ok(());}
         if !self.pending.reserved_commits.is_empty() && self.pending.reserved_commit_outcome.is_none() {
             semio_framework_async::poll::resolve_ready(std::pin::pin!(self.command_ctx().step_framework_reserved_commit(cx)))?;
@@ -343,9 +359,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         semio_framework_async::poll::resolve_ready(std::pin::pin!(self.typed_ctx().advance_typed_operation_publication_turn(identity, cx))).map_err(Into::into)
     }
 
-    fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress)> { self.tools.take_typed_operation_preparation_receipt() }
+    fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress, bool)> { self.tools.take_typed_operation_preparation_receipt() }
 
     fn take_typed_operation_retirement_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress)> {
+        if self.tools.detached_retirement_receipt.is_some(){return self.tools.detached_retirement_receipt.take()}
         for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS{let Some((_,owner))=self.tools.tool_operations.entry_mut(index)else{continue;};if let Some((grant,progress))=owner.original_retirement_receipt.take(){return Some((owner.operation.operation,grant,progress));}}None
     }
 
@@ -412,15 +429,16 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     fn typed_operation_diagnostic(&self) -> String {
         let operations = (0..ARTIFACT_LIVE_OUTPUT_SLOTS).filter_map(|index| {
             let (id, operation) = self.tools.tool_operations.entry(index)?;
-            Some(format!("op {id} '{}' {:?} page={}/{} s={} rej={}/{} cancel={} term={} sem={} out={} res={} fc={} prod={} ref={} wait={:?}", operation.verb, operation.stage, operation.result_page.is_some(), operation.result_page_presented, operation.session.is_some(), operation.session_rejected.is_some(), operation.session_rejected.as_ref().is_some_and(|rejected| rejected.admission_pending()), operation.user_cancel_requested, operation.terminal_seen, operation.worker_semantic_pending, operation.worker_outcome_pending, operation.worker_resume_pending, operation.worker_fault_capture.is_some(), operation.producer_request.is_some(), operation.retained_structural_refusal().unwrap_or_else(|| "none".into()), semio_plugin_retained_command_operation::typed_operation::last_publication_wait(*id)))
+            Some(format!("op {id} '{}' {:?} page={}/{} s={} rej={}/{} cancel={} term={} sem={} out={} res={} fc={} prod={} ref={} wait={:?} retire_blocker={} holders=[{}]", operation.verb, operation.stage, operation.result_page.is_some(), operation.result_page_presented, operation.session.is_some(), operation.session_rejected.is_some(), operation.session_rejected.as_ref().is_some_and(|rejected| rejected.admission_pending()), operation.user_cancel_requested, operation.terminal_seen, operation.worker_semantic_pending, operation.worker_outcome_pending, operation.worker_resume_pending, operation.worker_fault_capture.is_some(), operation.producer_request.is_some(), operation.retained_structural_refusal().unwrap_or_else(|| "none".into()), semio_plugin_retained_command_operation::typed_operation::last_publication_wait(*id),operation.retirement_blocker(),operation.completion_holders()))
         }).collect::<Vec<_>>().join("; ");
         let lw=(0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|i|self.tools.latest_wins_commands.entry(i)).map(|(id,p)|format!(" lw{id}:ctx/lookup/accepted/closing/key={:?}",(p.context_ready,p.lookup_started,p.accepted,p.closing,p.key_copy.as_ref().map(|k|(k.part,k.prefix,k.offset))))).unwrap_or_default();
         let command = format!("command idle={} shared pending={} route cache={} route delivery={} action delivery={} original emission={} original typed command={}", self.original_command_scope.is_idle(), self.shared_command_source_pending(), self.host_events.routes.cache_busy(), self.host_events.routes.delivering, !self.host_events.action_delivery.terminal_is_empty(), self.original_emission.pending(), self.original_typed_command.pending());
-        format!("{operations}{lw} | {command} | gates resumes={} delivering={} typing={} emission_host={} emission_input={} typed_input={} typed_receipt={} typed_meta={} typed_production={} action_source={} | lw={} ob={}/{}/{}/{} pr={} fa={} q={} ctor={} ext={} reserved={}/{} resumes_pending={} routes_pending={}", self.host_events.resumes.in_flight(), self.host_events.delivering, self.original_typing.pending(), self.original_emission.host_active(), self.original_emission.input.is_some(), self.original_typed_command.input_ready(), self.original_typed_command.receipt.is_some(), self.original_typed_command.metadata.is_some(), self.original_typed_command.production_pending(), self.ingress.action_source_pending(), self.tools.latest_wins_commands.len(), self.tools.typed_effect_outbox.len(), self.tools.typed_event_outbox.len(), self.tools.typed_ui_outbox.len(), self.tools.typed_completion_outbox.len(), self.tools.operation_progress_retired, self.child_composition.derivable_follow_awaits_retirement(&self.stores), self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()),self.constructor.store_constructor_is_pending(),InstanceExtensions::has_pending_work(&self.extension_ref()),self.pending.reserved_commits.len(),self.pending.reserved_commit_outcome.is_some(),self.host_events.resumes.pending(),self.host_events.routes.pending())
+        let diagnostic = format!("{operations}{lw} | {command} | gates resumes={} delivering={} typing={} emission_host={} emission_input={} typed_input={} typed_receipt={} typed_meta={} typed_production={} action_source={} | lw={} ob={}/{}/{}/{} pr={} fa={} q={} ctor={} ext={} reserved={}/{} resumes_pending={} routes_pending={}", self.host_events.resumes.in_flight(), self.host_events.delivering, self.original_typing.pending(), self.original_emission.host_active(), self.original_emission.input.is_some(), self.original_typed_command.input_ready(), self.original_typed_command.receipt.is_some(), self.original_typed_command.metadata.is_some(), self.original_typed_command.production_pending(), self.ingress.action_source_pending(), self.tools.latest_wins_commands.len(), self.tools.typed_effect_outbox.len(), self.tools.typed_event_outbox.len(), self.tools.typed_ui_outbox.len(), self.tools.typed_completion_outbox.len(), self.tools.operation_progress_retired, self.child_composition.derivable_follow_awaits_retirement(&self.stores), self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()),self.constructor.store_constructor_is_pending(),InstanceExtensions::has_pending_work(&self.extension_ref()),self.pending.reserved_commits.len(),self.pending.reserved_commit_outcome.is_some(),self.host_events.resumes.pending(),self.host_events.routes.pending());
+        format!("{diagnostic} | close blockers: {}", self.close_blockers_debug().replace('\n', "; "))
     }
 
     fn has_pending_typed_operations(&self) -> bool {
-        self.constructor.store_constructor_is_pending() || self.tools.operation_progress_retired
+        self.constructor.store_constructor_is_pending() || self.tools.operation_progress_retired || self.tools.detached_retirement_receipt.is_some()
             || self.child_composition.derivable_follow_awaits_retirement(&self.stores)
             || InstanceExtensions::has_pending_work(&self.extension_ref())
             || !self.pending.reserved_commits.is_empty()

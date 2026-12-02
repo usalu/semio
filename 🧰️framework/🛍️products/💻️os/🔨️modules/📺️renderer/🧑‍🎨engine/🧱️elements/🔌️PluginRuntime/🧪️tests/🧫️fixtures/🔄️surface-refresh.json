@@ -2,6 +2,13 @@
   "clipboard": { "fragment": { "schema": "drawing", "label": "Path" }, "copies": 1 },
   "acknowledgement": { "surfaces": ["main", "catalogue"], "maxUnacknowledged": 1 },
   "quiescent": { "instance": 7, "requested": ["main", "catalogue"], "published": ["main"], "missing": ["7:catalogue"] },
+  "commandHandoff": {
+    "instance": 7,
+    "window": "main",
+    "body": "world",
+    "order": ["visible", "pending", "command", "resume", "install", "project"],
+    "effects": ["accepted-before-handoff", "accepted-after-handoff"]
+  },
   "cases": [
     {
       "name": "windows and panels share exact body-key surface ownership",

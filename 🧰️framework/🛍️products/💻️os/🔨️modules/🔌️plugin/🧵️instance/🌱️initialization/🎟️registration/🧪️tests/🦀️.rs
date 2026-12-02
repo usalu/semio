@@ -12,7 +12,9 @@ use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedClo
 type App=fixture::NativeWindowApp;
 type Recipient=OriginalVcsApp<App,NoMembers>;
 type Registration=OriginalSingleWindowRegistration<App,NoMembers,fixture::Owner>;
+type Admission=semio_plugin_instance_construction::OriginalArtifactInstanceAdmission<App,NoMembers>;
 const POLICY:semio_plugin_mounted_owner::MountedOwnerPolicyV1=semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+const MEDIA_DOWNLOAD_PREPARATION:(u8,usize)=(19,1);
 #[track_caller]
 fn turn<T>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,grant:RetainedCloneGrant,action:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->(T,RetainedCloneProgress){
     recorded_turn(caller,decoder,grant,"",action)
@@ -29,7 +31,7 @@ fn cancellation_boundary_reached(boundary:Option<&str>,position:Option<(u8,usize
   Some("final-allocation-before-service-initialization")=>position==Some((0,0,0)),
   Some("after-child-service-backing")=>position==Some((17,0,0)),
   Some("after-tool-service-backing")=>position==Some((18,semio_plugin_instance_app::ToolOperations::<App>::EFFECT_OUTBOX_FIELD+1,0)),
-  Some("during-large-absent-field")=>position.is_some_and(|(phase,field,offset)|phase==19&&field==0&&offset>0),
+  Some("during-large-absent-field")=>position.is_some_and(|(phase,field,offset)|(phase,field)==MEDIA_DOWNLOAD_PREPARATION&&offset>0),
   None=>false,
   Some(_)=>panic!("unknown neutral native cancellation boundary"),
  }
@@ -116,7 +118,7 @@ fn close_native_window_declarations(
  (born,released)
 }
 
-fn exercise_original_native_window(cancel_at:Option<&str>) -> (Option<(String,String)>,bool) {
+fn exercise_original_native_window(cancel_at:Option<&str>, capture_query:bool) -> (Option<(String,String)>,bool) {
  let factory=original_instance_factory::<App,NoMembers,Recipient,Registration>();
  let declare=||{
   let mut definition=native_window_definition();
@@ -134,8 +136,15 @@ fn exercise_original_native_window(cancel_at:Option<&str>) -> (Option<(String,St
  let((definition,registration,mut caller),heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(declare);
  let initial=heap.requested_bytes-heap.released_bytes;
  let mut decoder=OriginalJobDecodeOwner::empty();let mut factory_birth=OriginalStoreBirth::default();let mut construction:Option<Box<dyn semio_plugin_reactor_app::OriginalPluginAppConstruction<Recipient>>>=None;let mut app:Option<Recipient>=None;let(mut born,mut released)=(0,0);let mut last_progress=(0,RetainedCloneProgress::default());
+ let partial_copy=Admission::INITIALIZATION_CURSOR_BYTES+1;
+ let (partial_grant,_)=original_construction_settled_quote::<()>(OriginalConstructionDemand{
+     items:1,copy_bytes:partial_copy,capacity_bytes:0,release_bytes:0,depth:1
+ },1).unwrap();
  for index in 0..1048576{
-  let grant=if cancel_at==Some("during-large-absent-field")&&construction.as_ref().and_then(|owner|owner.assembly_position()).is_some_and(|(phase,_,_)|phase>=19){POLICY.preparation}else{RetainedCloneGrant{maximum_copy_bytes:1<<20,..POLICY.preparation}};
+  let frontier=construction.as_ref().and_then(|owner|owner.assembly_position());
+  let partial=cancel_at==Some("during-large-absent-field")&&frontier.is_some_and(|(phase,field,_)|(phase,field)==MEDIA_DOWNLOAD_PREPARATION);
+  let maximum_copy_bytes=if partial{partial_grant.copy_bytes}else{1<<20};
+  let grant=RetainedCloneGrant{maximum_copy_bytes,..POLICY.preparation};
   let(_,p)=turn(&mut caller,&mut decoder,grant,|cx|{
    if let Some(construction)=construction.as_mut(){let source=definition.original_source().unwrap();construction.advance(OriginalPluginAppSource{definition:&source,definition_source:definition.original_source().unwrap(),registration:registration.as_ref(),actor:"native-window-actor",instance_id:77,policy:POLICY},cx,&mut app)?;}
    else{(factory.begin)(cx,&mut factory_birth,&mut construction)?;}
@@ -150,7 +159,7 @@ fn exercise_original_native_window(cancel_at:Option<&str>) -> (Option<(String,St
  if cancel_at==Some("during-large-absent-field"){
   let owner=construction.as_mut().unwrap();
   let partial=owner.assembly_position();
-  assert!(cancellation_boundary_reached(cancel_at,partial));
+  assert_eq!(partial,Some((MEDIA_DOWNLOAD_PREPARATION.0,MEDIA_DOWNLOAD_PREPARATION.1,1)));
   let cursor=semio_plugin_instance_construction::OriginalArtifactInstanceAdmission::<App,NoMembers>::INITIALIZATION_CURSOR_BYTES;
   for bytes in [0,cursor-1,cursor]{
    let grant=RetainedCloneGrant{maximum_copy_bytes:bytes,..POLICY.preparation};
@@ -165,6 +174,8 @@ fn exercise_original_native_window(cancel_at:Option<&str>) -> (Option<(String,St
  }
  assert_eq!(app.is_none(),cancel_at.is_some(),"native Window publication at cancellation boundary {cancel_at:?}, last progress {last_progress:?}");
  let identity=app.as_ref().map(|app|{
+  let native=app.get().expect("published native window");
+  assert!(native.media.original_picker.is_none() && native.media.natural_source.is_none());
   let delegate=semio_plugin_reactor_app::PluginAppDelegate::delegate_ref(app);
   assert_eq!(delegate.snapshot_ref().zoom,1.25);
   assert_eq!(delegate.time_travel_ref().time_travel_retirement_demands(POLICY.maintenance.maximum_copy_bytes).expect("fresh TimeTravel maintenance quote"),Default::default(),"opening must leave TimeTravel live maintenance idle");
@@ -174,7 +185,145 @@ fn exercise_original_native_window(cancel_at:Option<&str>) -> (Option<(String,St
  let(_,p)=turn(&mut caller,&mut decoder,POLICY.close,|cx|cx.with_original_retirement(|cx|{let d=construction.as_ref().unwrap().boxed_release_demands()?;close_original_retained_step(cx,d,|_|{drop(construction.take());semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()})),work:1}})?;Ok(())}));born+=p.retained_capacity_bytes;released+=p.released_bytes;
  for index in 0..1048576{if factory_birth.terminal_is_empty(){break}let(_,p)=turn(&mut caller,&mut decoder,POLICY.close,|cx|cx.with_original_retirement(|cx|factory_birth.close_step(cx).map(|_|())));born+=p.retained_capacity_bytes;released+=p.released_bytes;assert!(index<1048575,"actual native factory retained its admission");}
  if let Some(native)=app.take(){let(native,maintenance)=observe_post_capture_maintenance(native,&mut caller,&mut decoder);born+=maintenance.retained_capacity_bytes;released+=maintenance.released_bytes;app=Some(native);}
- if app.is_some(){let mut idle=None;for index in 0..1048576{if app.as_ref().unwrap().close_terminal_is_empty(){break}let label=format!("App close turn {index}, {}",app.as_ref().unwrap().close_diagnostic());let((step,grant,fuel),p)=recorded_turn(&mut caller,&mut decoder,POLICY.close,&label,|cx|cx.with_original_retirement(|cx|{let grant=cx.retained_grant();let fuel=cx.fuel_remaining();app.as_mut().unwrap().close_step(cx,grant).map(|step|(step,grant,fuel)).map_err(OriginalTurnFailure::from)}));born+=p.retained_capacity_bytes;released+=p.released_bytes;if step.progress().is_none_or(|progress|progress==RetainedCloneProgress::default()){let start=idle.get_or_insert((index,grant,fuel));assert!(index-start.0<128,"actual native App close stalled: {step:?}, {}, next demand {:?}, first idle {start:?}, last grant {grant:?}, fuel {fuel}",app.as_ref().unwrap().close_diagnostic(),app.as_ref().unwrap().close_retirement_demands(grant.maximum_copy_bytes));}else{idle=None;}assert!(index<1048575,"actual native App close exceeded the turn bound");}let mut closed=app.take().unwrap();assert!(closed.close_terminal_is_empty());let(_,p)=turn(&mut caller,&mut decoder,POLICY.close,|cx|{assert!(closed.maintenance_source_terminal_is_empty(cx),"a closed original App reads as drained to the live cleanup job's late drain");assert_eq!(closed.maintenance_source_close_demands(POLICY.close.maximum_copy_bytes,cx)?,Default::default());assert!(matches!(closed.maintenance_source_close_step(cx,POLICY.close).map_err(OriginalTurnFailure::from)?,semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Complete(progress) if progress==RetainedCloneProgress::default()));Ok(())});born+=p.retained_capacity_bytes;released+=p.released_bytes;}
+ if capture_query {
+  let (reply,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||app.as_mut().expect("live app").begin_local_interaction_query(71, 72));
+  born+=heap.requested_bytes;released+=heap.released_bytes;
+  assert!(reply.is_none(), "local query must be admitted before close");
+ }
+    let mut query_close_trace = Vec::new();
+    let mut exact_query_depth_tested = false;
+    if app.is_some() {
+        let mut idle = None;
+        for index in 0..1048576 {
+            if app.as_ref().unwrap().close_terminal_is_empty() {
+                break
+            }
+            let ready = app
+                .as_ref()
+                .unwrap()
+                .get()
+                .and_then(|native| native.interaction.local_interaction_query.as_ref())
+                .is_some_and(|query|
+                    query.is_closing() && query.reply_ready() && !query.terminal_is_empty());
+            if ready {
+                query_close_trace.push("ready");
+            }
+            let exact = capture_query
+                && !exact_query_depth_tested
+                && app.as_ref().unwrap().close_diagnostic() == "LocalQuery"
+                && app
+                    .as_ref()
+                    .unwrap()
+                    .get()
+                    .and_then(|native| native.interaction.local_interaction_query.as_ref())
+                    .is_some_and(|query| query.is_closing() && !query.reply_ready());
+            let mut requested = POLICY.close;
+            if exact {
+                let native = app.as_ref().unwrap().get().unwrap();
+                let query = native.interaction.local_interaction_query.as_ref().unwrap();
+                let inner = query.retirement_demands(POLICY.close.maximum_copy_bytes).unwrap();
+                let quote = app
+                    .as_ref()
+                    .unwrap()
+                    .close_retirement_demands(POLICY.close.maximum_copy_bytes)
+                    .unwrap();
+                assert_eq!(
+                    quote.depth,
+                    inner.depth + 1,
+                    "LocalQuery quote must fund its parent depth"
+                );
+                assert!(quote.release_bytes > 0, "fresh LocalQuery owns its canonical frame buffer");
+                requested.maximum_depth = quote.depth;
+                requested.maximum_release_bytes = quote.release_bytes;
+                for (event, denied) in [
+                    ("short-depth-denied", RetainedCloneGrant { maximum_depth: quote.depth - 1, ..requested }),
+                    ("short-release-denied", RetainedCloneGrant { maximum_release_bytes: quote.release_bytes - 1, ..requested }),
+                ] {
+                    let ((step, delta), p) = turn(&mut caller, &mut decoder, denied, |cx|
+                        cx.with_original_retirement(|cx| {
+                            let before = cx.retained_progress();
+                            let grant = cx.retained_grant();
+                            let step = app.as_mut().unwrap().close_step(cx, grant)?;
+                            let delta = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(
+                                before, cx.retained_progress()
+                            )?;
+                            Ok((step, delta))
+                        }));
+                    born += p.retained_capacity_bytes;
+                    released += p.released_bytes;
+                    assert_eq!(step.progress().unwrap_or_default(), RetainedCloneProgress::default());
+                    assert_eq!(delta, RetainedCloneProgress::default());
+                    query_close_trace.push(event);
+                }
+            }
+            let label =
+                format!("App close turn {index}, {}", app.as_ref().unwrap().close_diagnostic());
+            let ((step, grant, fuel), p) =
+                recorded_turn(&mut caller, &mut decoder, requested, &label, |cx|
+                    cx.with_original_retirement(|cx| {
+                        let grant = cx.retained_grant();
+                        let fuel = cx.fuel_remaining();
+                        app.as_mut()
+                            .unwrap()
+                            .close_step(cx, grant)
+                            .map(|step| (step, grant, fuel))
+                            .map_err(OriginalTurnFailure::from)
+                    }));
+            born += p.retained_capacity_bytes;
+            released += p.released_bytes;
+            if exact {
+                assert_eq!(
+                    step.progress().unwrap_or_default().released_bytes,
+                    requested.maximum_release_bytes,
+                    "the exactly quoted LocalQuery turn releases the whole frame buffer"
+                );
+                exact_query_depth_tested = true;
+                query_close_trace.push("exact-progress");
+            }
+            if ready {
+                assert!(
+                    app.as_ref()
+                        .unwrap()
+                        .get()
+                        .is_some_and(|native| native.interaction.local_interaction_query.is_none()),
+                    "ready close reply must be consumed by this funded turn"
+                );
+                assert_ne!(step.progress().unwrap_or_default(), RetainedCloneProgress::default());
+                query_close_trace.push("consumed");
+            }
+            if step.progress().is_none_or(|progress| progress == RetainedCloneProgress::default()) {
+                let start = idle.get_or_insert((index, grant, fuel));
+                assert!(index-start.0<128,"actual native App close stalled: {step:?}, {}, next demand {:?}, first idle {start:?}, last grant {grant:?}, fuel {fuel}",app.as_ref().unwrap().close_diagnostic(),app.as_ref().unwrap().close_retirement_demands(grant.maximum_copy_bytes));
+            } else {
+                idle = None;
+            }
+            assert!(index < 1048575, "actual native App close exceeded the turn bound");
+        }
+        let mut closed = app.take().unwrap();
+        assert!(closed.close_terminal_is_empty());
+        let (_, p) = turn(&mut caller, &mut decoder, POLICY.close, |cx| {
+            assert!(
+                closed.maintenance_source_terminal_is_empty(cx),
+                "a closed original App reads as drained to the live cleanup job's late drain"
+            );
+            assert_eq!(
+                closed.maintenance_source_close_demands(POLICY.close.maximum_copy_bytes, cx)?,
+                Default::default()
+            );
+            assert!(
+                matches!(closed.maintenance_source_close_step(cx,POLICY.close).map_err(OriginalTurnFailure::from)?,semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Complete(progress) if progress==RetainedCloneProgress::default())
+            );
+            Ok(())
+        });
+        born += p.retained_capacity_bytes;
+        released += p.released_bytes;
+    }
+    if capture_query {
+        assert!(exact_query_depth_tested, "query retirement must exercise its exact depth");
+        let law: serde_json::Value =
+            serde_json::from_str(include_str!("🧪️local-query-close.json")).unwrap();
+        assert_eq!(serde_json::json!(query_close_trace), law["expected"]);
+    }
  let(declaration_born,declaration_released)=close_native_window_declarations(definition,registration,caller,decoder);
  born+=declaration_born;
  released+=declaration_released;
@@ -185,7 +334,6 @@ fn exercise_original_native_window(cancel_at:Option<&str>) -> (Option<(String,St
 #[test]
 fn actual_native_window_app_opens_and_closes_with_its_original_registered_sources() {
     let law: serde_json::Value = serde_json::from_str(include_str!("🪪️identity.json")).unwrap();
-    type Admission=semio_plugin_instance_construction::OriginalArtifactInstanceAdmission<App,NoMembers>;
     let cancellation:serde_json::Value=serde_json::from_str(include_str!("🛑️cancellation.json")).unwrap();
     let actual_body=cancellation["remainingCloseCopyBytes"].as_u64().unwrap() as usize;
     let last_phase=cancellation["lastAssemblyPhase"].as_u64().unwrap() as u8;
@@ -197,8 +345,8 @@ fn actual_native_window_app_opens_and_closes_with_its_original_registered_source
         }
     }
     assert!(oversized.is_empty(),"cancellation assembly fields exceed {actual_body} copy bytes (phase, field, extent): {oversized:?}");
-    let first = exercise_original_native_window(None).0.unwrap();
-    let second = exercise_original_native_window(None).0.unwrap();
+    let first = exercise_original_native_window(None, false).0.unwrap();
+    let second = exercise_original_native_window(None, false).0.unwrap();
     let actual = serde_json::json!({
         "distinct": first.0 != second.0,
         "sameController": first.1 == law["controllerId"].as_str().unwrap() && second.1 == first.1,
@@ -206,5 +354,12 @@ fn actual_native_window_app_opens_and_closes_with_its_original_registered_source
         "secondLength": second.0.len()
     });
     assert_eq!(actual, law["expected"]);
-    for case in cancellation["cases"].as_array().unwrap(){let cancelled=exercise_original_native_window(Some(case["cancelAt"].as_str().unwrap()));assert_eq!(serde_json::json!({"published":cancelled.0.is_some(),"balanced":cancelled.1}),case["expected"]);}
+    for case in cancellation["cases"].as_array().unwrap(){let cancelled=exercise_original_native_window(Some(case["cancelAt"].as_str().unwrap()), false);assert_eq!(serde_json::json!({"published":cancelled.0.is_some(),"balanced":cancelled.1}),case["expected"]);}
+}
+
+/// 🧯️ Closing an app with an admitted local query returns every captured root and consumes its unsent terminal reply.
+#[test]
+fn actual_native_app_closes_with_an_unconsumed_local_query() {
+    let (identity, balanced) = exercise_original_native_window(None, true);
+    assert!(identity.is_some() && balanced);
 }

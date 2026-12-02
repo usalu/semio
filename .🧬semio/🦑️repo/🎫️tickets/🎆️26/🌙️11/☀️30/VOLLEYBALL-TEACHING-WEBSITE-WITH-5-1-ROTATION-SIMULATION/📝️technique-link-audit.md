@@ -1,0 +1,5 @@
+# Technique Simulator Link Audit
+
+The technique detail page's “Show in simulator” action builds a session from discipline, a fixed role and rotation, and whether the technique is a serve. It supplies no technique ID or rally commands, so techniques in the same discipline and serve/non-serve group lead to the same generic session. The technique's looping demo itself is present on the detail page; the issue concerns the separate action's promise to show that technique in the simulator.
+
+Evidence: `🎓️teaching/🏐️volleyball/🌐️site/🎯️targets/⚛️react/🔨️modules/🎯️techniques/🟦️.tsx` lines 25 and 53; English and German copies are in `🌐️i18n/🔠️english/🧱️core.ts` and `🌐️i18n/🔡️german/🧱️core.ts`. `🧪️tests/🎞️choreography/🟦️.ts` covers `techniqueTimeline`, but the search found no test connecting the technique detail action to the simulator. A meaningful regression should exercise at least two distinct technique links and verify the resulting simulator depicts the selected technique, or the action should be worded as starting a generic session if that is the intended behavior.

@@ -16,12 +16,6 @@ pub use semio_s_artifact_vcs_vcs_v1::{artifact};
 
 pub use semio_s_artifact_vcs_vcs_tests::{VcsApplication};
 
-impl<A> VcsApplication for A where
-    A: semio_plugin::PluginApp
-        + From<semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<editor::vcs::VcsPlayApp>>>
-        + From<semio_plugin::VcsArtifactApp<semio_plugin::ViewerApp<viewer::vcs::VcsViewer>>>
-{
-}
 
 #[path = "."]
 pub mod standards {

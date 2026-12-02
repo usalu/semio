@@ -1,5 +1,5 @@
 /** ♻️ The declared policy of the slice worker recycling. */
-export interface SliceRecyclePolicyV1{readonly version:1;readonly heapMegabytes:number;readonly heapShareBasisPoints:number;readonly minimumHeapMegabytes:number;readonly maximumRecycles:number;readonly minimumEvictedBasisPoints:number;readonly ceilingBasisPoints:number;readonly heapEnvironment:string;readonly stateEnvironment:string}
+export interface SliceRecyclePolicyV1{readonly version:1;readonly heapMegabytes:number;readonly heapShareBasisPoints:number;readonly minimumHeapMegabytes:number;readonly maximumRecycles:number;readonly minimumEvictedBasisPoints:number;readonly ceilingBasisPoints:number;readonly futileBasisPoints:number;readonly heapEnvironment:string;readonly stateEnvironment:string}
 export declare const SLICE_RECYCLE_POLICY_V1:SliceRecyclePolicyV1;
 /** 📦 The counters a recycled read carries. */
 export interface SliceRecycleStateV1{readonly recycles:number;readonly round:number;readonly passes:number;readonly owners:number;readonly heapMegabytes:number}

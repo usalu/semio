@@ -212,6 +212,8 @@ where
     pub resume_pending: bool,
     /// ⏱️ Monotonic instant the initializer's worker first answered `Idle` in the current unbroken run (`None` = the worker is producing outcomes).
     pub worker_idle_since_us: Option<u64>,
+    /// 🔭️ Retained mounted and batch admission phases the pending worker admission last reported; a change restarts the idle clock.
+    pub worker_admission_phase: Option<(&'static str, &'static str)>,
     pub(super) initializer_step_demand: RetirementDemand,
     pub retained_store: ManuallyDrop<Option<Box<ArtifactStore<P, Mutation>>>>,
     pub retained_disposer: ManuallyDrop<ArtifactDisposal<ArtifactStore<P, Mutation>>>,
@@ -219,6 +221,8 @@ where
     pub(super) active_member_ingress: ManuallyDrop<Option<OwnedDocumentMemberIngress>>,
     pub active_member_open: ManuallyDrop<Option<M::Open>>,
     pub(super) member_open_admission: ManuallyDrop<Option<store::MemberOpenSourceAdmission>>,
+    pub local_member_genesis_birth: Option<(usize, RetirementDemand)>,
+    pub(super) local_member_genesis: ManuallyDrop<Option<Box<dyn store::os_store::member_open::LocalMemberGenesisStage<M::Open>>>>,
     pub(super) opened_member: ManuallyDrop<Option<M>>,
     pub candidate_children: ManuallyDrop<Option<ChildMemberRegistry<M>>>,
     pub candidate_content: ManuallyDrop<Option<ChildContentView>>,
@@ -239,6 +243,8 @@ where
     pub committed_frontier: Option<(u64,[u8;32])>,
     pub mounted_genesis: Option<(semio_framework_job::OperationId,[u8;32])>,
     pub refusal: Option<ArtifactStoreReplacementRefusal>,
+    /// 🔎️ The gate that last left a replacement step without progress (`None` once a step progresses).
+    pub wait_gate: Option<&'static str>,
     /// 📈️ The initializer's last reported `(operations folded, operations to fold)` (gap N17), kept after its handoff.
     pub fold_progress: (u64, u64),
     /// 📈️ The records the replacement's own steps decoded so far (items its initializer, member opens, closure and candidate views paid): the live progress of the long phase, which no stage or member count moves inside.

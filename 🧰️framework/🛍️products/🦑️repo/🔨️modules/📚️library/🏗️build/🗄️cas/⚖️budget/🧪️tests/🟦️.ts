@@ -2,7 +2,7 @@ import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
-import {CAS_ADMISSION_V1,casAdmitVerdictV1,casEvictableBytesV1,casStoreMarginV1,casUsageStaleV1,unitRetirementDueV1} from "../🟦️.ts";
+import {CAS_ADMISSION_V1,casAdmitVerdictV1,casEvictableBytesV1,casStoreMarginV1,casUsageStaleV1,unitRetirementBackoffV1,unitRetirementDueV1,unitRetirementPressureV1} from "../🟦️.ts";
 
 type Case<T>={name:string}&T;
 const path=join(import.meta.dir,"🧫️fixtures","🔣️.json"),fixture=JSON.parse(readFileSync(path,"utf8")) as {policy:typeof CAS_ADMISSION_V1;admit:Case<{input:Parameters<typeof casAdmitVerdictV1>[0]}>[];evictable:Case<{census:{atMs:number;unreferenced:number;expired:number}|null;nowMs:number;sweptAtMs:number|null}>[];stale:Case<{atMs:number|null;nowMs:number}>[];margin:Case<{input:Parameters<typeof casStoreMarginV1>[0]}>[];due:Case<{input:Record<string,number|boolean|null>}>[]};
@@ -32,4 +32,27 @@ test("an injected clock walks the schedule: due, running, cooldown, interval, th
   const v=unitRetirementDueV1({...base,nowMs,lastRunMs:last,running,usedBytes:used},policy);if(v.run&&!running)last=nowMs;steps.push(v.run?v.reason!:"wait");
  }
  expect(steps).toEqual(["interval","wait","wait","interval","high-watermark","wait"]);
+});
+
+test("pressure passes after futile ones wait the doubled cooldown (never longer than the interval); equal to an independent python rendering",()=>{
+ const cooldown=policy.retirement.cooldownMilliseconds,interval=policy.retirement.intervalMilliseconds,G=1073741824,rows:[number,number,number,boolean][]=[];
+ for(const passes of[0,1,2,3,4,5,9,40])for(const since of[0,cooldown-1,cooldown,2*cooldown-1,2*cooldown,4*cooldown,interval,interval+1])for(const used of[50*G,95*G])rows.push([passes,since,used,passes>0]);
+ const ts=rows.map(([passes,since,used,futile])=>{
+  const v=unitRetirementDueV1({nowMs:10*interval+since,lastRunMs:10*interval+since-Math.max(since,cooldown),running:false,usedBytes:used,capBytes:100*G,freeBytes:400*G,reserveBytes:74*G,...futile?{futile:{passes,usedBytes:used,capBytes:100*G,atMs:10*interval}}:{}},policy);
+  return [v.run,v.reason??null];
+ });
+ const py=spawnSync("python3",["-I","-c",`import sys,json
+cd=${cooldown};iv=${interval};G=1073741824;out=[]
+for passes,since,used,futile in json.loads(sys.argv[1]):
+    now=10*iv+since;last=now-max(since,cd);run=False;reason=None
+    if now-last>=cd:
+        if used*10000>=100*G*${policy.retirement.highWatermarkBasisPoints}:
+            wait=min(iv,cd*2**min(passes,30))
+            if not(futile and now-10*iv<wait):run,reason=True,"high-watermark"
+        elif now-last>=iv:run,reason=True,"interval"
+    out.append([run,reason])
+print(json.dumps(out))`,JSON.stringify(rows)],{encoding:"utf8"});
+ expect(ts).toEqual(JSON.parse(py.stdout));
+ expect([0,1,2,3,4,5,40].map(passes=>unitRetirementBackoffV1(passes,policy))).toEqual([cooldown,2*cooldown,4*cooldown,8*cooldown,Math.min(interval,16*cooldown),Math.min(interval,32*cooldown),interval]);
+ expect(unitRetirementPressureV1({usedBytes:undefined,capBytes:1,freeBytes:undefined,reserveBytes:0},policy)).toBeUndefined();
 });

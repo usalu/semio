@@ -1,0 +1,12 @@
+{
+  "descriptorFailure": {
+    "systemError": "EBADF",
+    "operation": "spawn",
+    "observation": null
+  },
+  "missingProbe": {
+    "systemError": "ENOENT",
+    "observation": null,
+    "nextOwnedOutput": "owner remains open"
+  }
+}

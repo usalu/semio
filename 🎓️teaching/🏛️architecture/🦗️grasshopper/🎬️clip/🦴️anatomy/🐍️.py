@@ -30,6 +30,7 @@ DIMCOL = {"width": "#C28F00", "length": "#0B8F86", "height": "#3E9B45"}
 AMBER, RED, GREEN = "#E0A000", "#D8362B", "#2E8B2E"
 SHEET, SHEET_W, SHEET_H = np.array([-2.25, -0.76, 0.0]), 8.9, 3.64
 VIEW, VIEW_W, VIEW_H = np.array([4.6, -0.76, 0.0]), 4.4, 3.64
+LABEL_INSET = 0.12
 RIBBON_AT = (0.0, 1.78, 0.0)
 SL_X, SL_W = -2.6, 3.3
 CB_AT = (0.5, 0.2)
@@ -72,6 +73,16 @@ def _fit(towers, podium):
 def _at(x, y):
     """📍 A point on the canvas sheet from offsets to its centre."""
     return SHEET + np.array([x, y, 0.0])
+
+
+def _fit_label(label, pane, width):
+    """↔️ Keep the label's drawn width inside the pane, preserving its vertical position."""
+    half = width / 2 - LABEL_INSET
+    if label.width > 2 * half:
+        label.scale_to_fit_width(2 * half)
+    left = pane[0] - half - label.get_left()[0]
+    right = pane[0] + half - label.get_right()[0]
+    return label.shift(np.array([min(max(0.0, left), right), 0.0, 0.0]))
 
 
 class Beat1_Anatomy(_live_scene.RefreshMoving, _visuals.ClipScene):
@@ -228,7 +239,7 @@ class Beat1_Anatomy(_live_scene.RefreshMoving, _visuals.ClipScene):
 
     def _tag(self, text, point, color=DARK, anchor="c"):
         """🔖 An outlined chip on the light canvas."""
-        return self.badge(text, point, color=color, size=SMALL, filled=False, anchor=anchor, appearance="light")
+        return _fit_label(self.badge(text, point, color=color, size=SMALL, filled=False, anchor=anchor, appearance="light"), SHEET, SHEET_W)
 
     def _reach(self, a, b, text, color=DARK):
         """➖ A thin leader from a label to a point."""
@@ -317,6 +328,14 @@ class Beat1_Anatomy(_live_scene.RefreshMoving, _visuals.ClipScene):
         key = lambda: _preview_key(state, (self.W.get_value(), self.L.get_value(), self.H.get_value()))
         return _keyed.create(build, key, self.camera)
 
+    def _tower_mark(self, text, spot, dx, dy):
+        """📍 Label a capsule in the Rhino viewport and draw its leader."""
+        label = self._note(text, spot + np.array([dx, dy, 0.0]), anchor="l" if dx > 0 else "r")
+        if abs(label.get_center()[0] - VIEW[0]) + label.width / 2 > VIEW_W / 2 - LABEL_INSET:
+            label = self._note(text, spot + np.array([-dx, dy, 0.0]), anchor="r" if dx > 0 else "l")
+        _fit_label(label, VIEW, VIEW_W)
+        return self.leader(label, spot, color=DARK, dot=True), label
+
     def _tower(self):
         """🗼 The live tower in the Rhino viewport with the capsules chosen by ``tower_state["lit"]`` outlined."""
         state = self.tower_state
@@ -328,8 +347,7 @@ class Beat1_Anatomy(_live_scene.RefreshMoving, _visuals.ClipScene):
             for text, key, dx, dy in state["marks"]():
                 spot = np.array(drawing.at(*slots[key].plane.origin), dtype=float)
                 spot[2] = 0.0
-                label = self._note(text, spot + np.array([dx, dy, 0.0]), anchor="l" if dx > 0 else "r")
-                drawing.add(self.leader(spot + np.array([dx - 0.05 * np.sign(dx), dy, 0.0]), spot, None, color=DARK, dot=True), label)
+                drawing.add(*self._tower_mark(text, spot, dx, dy))
             return drawing
 
         return _keyed.create(build, lambda: (state["key"](), state["towers"], tuple(m[0] for m in state["marks"]())), self.camera)

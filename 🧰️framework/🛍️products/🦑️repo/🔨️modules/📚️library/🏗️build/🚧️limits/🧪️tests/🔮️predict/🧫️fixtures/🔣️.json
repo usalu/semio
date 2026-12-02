@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "plane": {
+    "model": {"baseMegabytes": 100, "megabytesPerKloc": 10, "megabytesPerDependency": 2, "marginMegabytes": 0},
+    "points": [
+      {"kloc": 1, "dependencies": 0, "megabytes": 110},
+      {"kloc": 2, "dependencies": 5, "megabytes": 130},
+      {"kloc": 3, "dependencies": 1, "megabytes": 132},
+      {"kloc": 4, "dependencies": 9, "megabytes": 158},
+      {"kloc": 0.5, "dependencies": 12, "megabytes": 129}
+    ]
+  },
+  "predictions": [
+    {"name": "model only", "targetClass": "host", "lines": 3000, "dependencies": 5, "model": {"baseMegabytes": 100, "megabytesPerKloc": 10, "megabytesPerDependency": 2, "marginMegabytes": 50}, "history": [], "megabytes": 190, "source": "model"},
+    {"name": "history grown by half", "targetClass": "wasm32", "lines": 1500, "dependencies": 5, "model": {"baseMegabytes": 100, "megabytesPerKloc": 10, "megabytesPerDependency": 2, "marginMegabytes": 50}, "history": [{"megabytes": 1000, "lines": 1000, "atMs": 1}, {"megabytes": 1200, "lines": 1000, "atMs": 2}], "megabytes": 2004, "source": "history"},
+    {"name": "history shrunk by half", "targetClass": "host", "lines": 500, "dependencies": 5, "model": {"baseMegabytes": 100, "megabytesPerKloc": 10, "megabytesPerDependency": 2, "marginMegabytes": 50}, "history": [{"megabytes": 1000, "lines": 1000, "atMs": 1}, {"megabytes": 1200, "lines": 1000, "atMs": 2}], "megabytes": 735, "source": "history"},
+    {"name": "only the newest window counts", "targetClass": "host", "lines": 100, "dependencies": 0, "model": {"baseMegabytes": 100, "megabytesPerKloc": 10, "megabytesPerDependency": 2, "marginMegabytes": 50}, "history": [{"megabytes": 9000, "lines": 100, "atMs": 1}, {"megabytes": 300, "lines": 100, "atMs": 2}, {"megabytes": 300, "lines": 100, "atMs": 3}], "window": 2, "megabytes": 345, "source": "history"}
+  ],
+  "splits": [
+    {"megabytes": 2460, "lines": 1063, "base": 200, "target": 1536, "parts": 2, "partLines": 532},
+    {"megabytes": 4000, "lines": 900, "base": 200, "target": 1536, "parts": 3, "partLines": 300},
+    {"megabytes": 1000, "lines": 10, "base": 200, "target": 1536, "parts": 2, "partLines": 5}
+  ]
+}

@@ -85,8 +85,8 @@ describe("🚫️ why a style is not offered", () => {
   });
 
   it("names the range, the missing rendition, the measured view and the failed file", () => {
-    expect(styleUnavailable({ ...input, scale: 100 })).toEqual({ why: "range", min: 20, max: 75 });
-    expect(styleUnavailable({ ...input, scale: 10 })).toEqual({ why: "range", min: 20, max: 75 });
+    expect(styleUnavailable({ ...input, scale: 100 })).toEqual({ why: "range", scales: [50] });
+    expect(styleUnavailable({ ...input, scale: 10 })).toEqual({ why: "range", scales: [50] });
     expect(styleUnavailable({ ...input, listed: ["realistic"] })).toEqual({ why: "none" });
     for (const view of ["thermal", "forces", "moments"] as const) expect(styleUnavailable({ ...input, view })).toEqual({ why: "analytic" });
     expect(styleUnavailable({ ...input, rendition: { state: "failed" } })).toEqual({ why: "failed" });
@@ -103,10 +103,9 @@ describe("🚫️ why a style is not offered", () => {
 
   it.each(["en", "de"] as const)("explains every reason in %s with the numbers in it", (language) => {
     const t = translator(language);
-    const reasons = [styleReason(t, "Goofy", 100, { why: "range", min: 20, max: 75 }), styleReason(t, "Goofy", 100, { why: "none" }), styleReason(t, "Goofy", 100, { why: "analytic" }), styleReason(t, "Goofy", 100, { why: "failed" })];
+    const reasons = [styleReason(t, "Goofy", 100, { why: "range", scales: [50] }), styleReason(t, "Goofy", 100, { why: "none" }), styleReason(t, "Goofy", 100, { why: "analytic" }), styleReason(t, "Goofy", 100, { why: "failed" })];
     expect(new Set(reasons).size).toBe(4);
-    expect(reasons[0]).toMatch(/20/u);
-    expect(reasons[0]).toMatch(/75/u);
+    expect(reasons[0]).toMatch(/1:50/u);
     expect(reasons[0]).toMatch(/100/u);
     for (const reason of reasons) expect(reason).not.toMatch(/\{\w+\}/u);
   });
@@ -153,7 +152,7 @@ describe("🎛️ the viewer control", () => {
   it("disables goofy outside its range with the range as reason and keeps drawing realistic", async () => {
     await show({ style: "goofy", scale: 100 });
     await waitFor(() => expect(radio("Goofy").getAttribute("aria-disabled")).toBe("true"));
-    expect(radio("Goofy").getAttribute("aria-description")).toMatch(/1:20 to 1:75, not for 1:100/u);
+    expect(radio("Goofy").getAttribute("aria-description")).toMatch(/1:50, not for 1:100/u);
     expect(radio("Realistic").getAttribute("aria-checked")).toBe("true");
   });
 

@@ -68,6 +68,12 @@ impl<'a> OriginalWorkBorrow<'a>{
  pub fn binding_identity(&self)->Result<OriginalWorkBindingIdentity,ValueError>{self.port.binding()}
  pub fn action_identity(&self)->Option<OriginalWorkActionIdentity>{self.port.state().action_identity()}
  pub fn prepare(&mut self,additional:u64,action:&mut Option<OriginalWorkActionIdentity>)->Result<Option<bool>,ValueError>{if action.is_none()&&u128::from(additional)>self.remaining_window(){return Ok(Some(false))}self.port.prepare(additional,action)}
+ /// 🧳️ Prepares Work whose action slot belongs to a resident native receiving frame.
+ pub fn prepare_resident_receiving(&mut self,additional:u64,action:&mut Option<OriginalWorkActionIdentity>)->Result<Option<bool>,ValueError>{
+  let result=self.prepare(additional,action);
+  if let Some(action)=*action{self.port.state_mut().record_resident_receiving(action)}
+  result
+ }
  pub fn validate_action_source(&self,action:Option<OriginalWorkActionIdentity>)->Result<(),ValueError>{self.port.validate(action)}
 
  /// 🧾️ Issues one genuine receipt only after the original action Source validates.

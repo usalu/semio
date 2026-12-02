@@ -14,6 +14,11 @@ impl HostLifetimeStock{
 }
 
 struct HostLifetime{started:std::time::Instant,work_start:u128,progress_start:semio_framework_value::RetainedCloneProgress}
+impl HostLifetime {
+    fn start(cx: &semio_framework_job::StepContext<'_>) -> Self {
+        Self { started: std::time::Instant::now(), work_start: cx.original_work_units_spent(), progress_start: cx.retained_progress() }
+    }
+}
 thread_local!{static HOST_LIFETIME:std::cell::RefCell<Option<HostLifetime>>=const{std::cell::RefCell::new(None)};}
 
 /// 🔒️ Disarms the host lifetime when the law that armed it ends, also on unwind.
@@ -22,7 +27,7 @@ impl Drop for HostLifetimeGuard{fn drop(&mut self){let _=HOST_LIFETIME.try_with(
 
 /// ⏳️ Arms the host lifetime on this thread: from now on every fixture turn renewal debits one native initiating-event stock ([`HostLifetimeStock`]) of work, retained currencies and wall time, and refuses a turn the host would not issue.
 pub fn arm_host_lifetime(cx:&semio_framework_job::StepContext<'_>)->HostLifetimeGuard{
-    HOST_LIFETIME.with(|slot|*slot.borrow_mut()=Some(HostLifetime{started:std::time::Instant::now(),work_start:cx.original_work_units_spent(),progress_start:cx.retained_progress()}));
+    HOST_LIFETIME.with(|slot|*slot.borrow_mut()=Some(HostLifetime::start(cx)));
     HostLifetimeGuard(())
 }
 
@@ -67,11 +72,7 @@ pub fn fixture_succeed_event_stock(cx:&mut semio_framework_job::StepContext<'_>,
     semio_framework_job::testkit::succeed_event_stock(cx,grant)
 }
 
-/// 🔁️ Renews one fixture turn like the host issues it: fuel and grant are restored per turn, but an armed [`arm_host_lifetime`] first refuses the turn once the lifetime stock is spent or the lifetime wall clock has run out.
-pub fn fixture_renew_turn(cx:&mut semio_framework_job::StepContext<'_>,fuel:u64,grant:RetainedCloneGrant)->Result<(),semio_framework_value::ValueError>{
-    fixture_end_turn(cx)?;
-    let fuel=HOST_TURN_FUEL.with(|slot|slot.borrow_mut().as_mut().map_or(fuel,|armed|{let spent=cx.original_work_units_spent();if let Some(last)=armed.last_spent{armed.peak=armed.peak.max(spent.saturating_sub(last))}armed.last_spent=Some(spent);armed.turns+=1;armed.fuel}));
-    let grant=HOST_TURN_GRANT.with(|slot|slot.get()).map_or(grant,|host|RetainedCloneGrant{maximum_items:grant.maximum_items.min(host.maximum_items),maximum_copy_bytes:grant.maximum_copy_bytes.min(host.maximum_copy_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.min(host.maximum_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.min(host.maximum_release_bytes),maximum_depth:grant.maximum_depth.min(host.maximum_depth)});
+fn validate_host_lifetime(cx: &semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_value::ValueError> {
     HOST_LIFETIME.with(|slot|{
         let slot=slot.borrow();let Some(lifetime)=slot.as_ref() else{return Ok(())};
         if std::env::var_os("SEMIO_DEBUG_NOWALL").is_some(){return Ok(())}
@@ -81,7 +82,32 @@ pub fn fixture_renew_turn(cx:&mut semio_framework_job::StepContext<'_>,fuel:u64,
         let delta=semio_framework_value::RetainedCloneProgress{copied_items:spent.copied_items.saturating_sub(before.copied_items),copied_bytes:spent.copied_bytes.saturating_sub(before.copied_bytes),retained_capacity_bytes:spent.retained_capacity_bytes.saturating_sub(before.retained_capacity_bytes),released_bytes:spent.released_bytes.saturating_sub(before.released_bytes)};
         if delta.copied_items>HostLifetimeStock::ITEMS||delta.copied_bytes>HostLifetimeStock::COPY_BYTES||delta.retained_capacity_bytes>HostLifetimeStock::CAPACITY_BYTES||delta.released_bytes>HostLifetimeStock::RELEASE_BYTES{return Err(host_lifetime_refusal("host lifetime retained stock exhausted across fixture turns"))}
         Ok(())
-    })?;
+    })
+}
+
+/// 📬️ Moves the armed meter to the next archive command, each of which the host sends as its own sequenced request.
+fn next_archive_host_event(cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_value::ValueError> {
+    if !HOST_LIFETIME.with(|slot| slot.borrow().is_some()) {
+        return Ok(());
+    }
+    fixture_end_turn(cx)?;
+    validate_host_lifetime(cx)?;
+    let grant = OriginalFixtureCaller::event_stock();
+    if semio_framework_job::testkit::return_budget_is_bound(cx) {
+        fixture_succeed_event_stock(cx, grant)?;
+    } else {
+        semio_framework_job::testkit::issue_initiating_event(cx, grant)?;
+    }
+    HOST_LIFETIME.with(|slot| *slot.borrow_mut() = Some(HostLifetime::start(cx)));
+    Ok(())
+}
+
+/// 🔁️ Renews one fixture turn like the host issues it: fuel and grant are restored per turn, but an armed [`arm_host_lifetime`] first refuses the turn once the lifetime stock is spent or the lifetime wall clock has run out.
+pub fn fixture_renew_turn(cx:&mut semio_framework_job::StepContext<'_>,fuel:u64,grant:RetainedCloneGrant)->Result<(),semio_framework_value::ValueError>{
+    fixture_end_turn(cx)?;
+    let fuel=HOST_TURN_FUEL.with(|slot|slot.borrow_mut().as_mut().map_or(fuel,|armed|{let spent=cx.original_work_units_spent();if let Some(last)=armed.last_spent{armed.peak=armed.peak.max(spent.saturating_sub(last))}armed.last_spent=Some(spent);armed.turns+=1;armed.fuel}));
+    let grant=HOST_TURN_GRANT.with(|slot|slot.get()).map_or(grant,|host|RetainedCloneGrant{maximum_items:grant.maximum_items.min(host.maximum_items),maximum_copy_bytes:grant.maximum_copy_bytes.min(host.maximum_copy_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.min(host.maximum_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.min(host.maximum_release_bytes),maximum_depth:grant.maximum_depth.min(host.maximum_depth)});
+    validate_host_lifetime(cx)?;
     if semio_framework_job::testkit::return_source_pinned(cx).is_some() {
         return semio_framework_job::testkit::renew_pinned_turn(cx, fuel, grant);
     }
@@ -392,6 +418,7 @@ pub const LAW_DOCUMENT_LOAD_OPERATION: u64 = 1 << 61;
 /// 🛬️ Admits one whole-document archive load under `operation`, renewing fixture turns until the original admission has funded every step of its handoff.
 pub fn admit_document_archive_load<P: PluginApp>(app: &mut P, operation: u64, mut archive: protocol::DocumentArchivePack, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
     let mut admission = semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission::empty();
+    next_archive_host_event(cx)?;
     let fresh = OriginalFixtureCaller::turn_fuel();
     let (fresh_grant, _) = cx.original_turn_ceiling();
     for _ in 0..OriginalFixtureCaller::maximum_turns() {
@@ -435,7 +462,7 @@ where
 {
     let mut loaded = 0;
     for effect in effects {
-        if let semio_framework::kernel::Effect::LoadDocument { pack, spr } = effect {
+        if let semio_framework::kernel::Effect::LoadDocument { pack, spr } | semio_framework::kernel::Effect::LoadOperationDocument { pack, spr, .. } = effect {
             Box::pin(load_document(app, &store::os_store::serialization::ArtifactPackFiles { pack: pack.clone(), spr: spr.clone(), ops: String::new() }, identity, cx)).await?;
             loaded += 1;
         }
@@ -469,19 +496,30 @@ pub async fn settle_document_archive_load<P: PluginApp>(app:&mut P, operation:u6
 
 /// 📊️ [`settle_document_archive_load`] that answers what the load cost, so a law can hold a load to its record budget.
 pub async fn settle_document_archive_load_measured<P: PluginApp>(app:&mut P, operation:u64, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<DocumentLoadMeasure,semio_framework_job::OriginalTurnFailure> {
+    settle_document_archive_load_observed(app, operation, identity, cx, |_, _, _| {}).await
+}
+
+/// 🔬️ Observes each polled load and its original Work delta before its terminal owner is acknowledged.
+pub async fn settle_document_archive_load_observed<P: PluginApp>(app:&mut P, operation:u64, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>, mut observe: impl FnMut(&P, &str, u128)) -> Result<DocumentLoadMeasure,semio_framework_job::OriginalTurnFailure> {
     let mut polls = 0usize;
     let fresh = OriginalFixtureCaller::turn_fuel();
     let (fresh_grant, _) = cx.original_turn_ceiling();
     ensure_fixture_cancellation_issuer(app,cx)?;
     let status = loop {
+        let work_before = cx.original_work_units_spent();
+        next_archive_host_event(cx)?;
         fixture_renew_turn(cx, fresh, fresh_grant)?;
         cx.consume_fuel(1);let grant=cx.retained_grant();PluginApp::maintenance_step(app,cx,grant)?;
+        let stage = cx.stage();
         let status = PluginApp::poll_document_archive_load(app, operation, identity,cx).await?;
+        observe(app, stage, cx.original_work_units_spent().checked_sub(work_before).expect("original Work ledger remains cumulative across fixture turns"));
         if !law_load_running(&status, &mut polls)? {
             break status;
         }
     };
+    next_archive_host_event(cx)?;
     PluginApp::acknowledge_document_archive_load(app, operation)?;
+    validate_host_lifetime(cx)?;
     let measure = DocumentLoadMeasure { polls, completed: status.completed, total: status.total };
     law_load_outcome(status)?;
     Ok(measure)

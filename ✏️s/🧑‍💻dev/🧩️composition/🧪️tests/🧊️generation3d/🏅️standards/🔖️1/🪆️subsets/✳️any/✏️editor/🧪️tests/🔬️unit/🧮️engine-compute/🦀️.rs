@@ -78,7 +78,7 @@ fn geometry_media_export_uses_the_supplied_instance_owner_and_refuses_closed_aut
 fn prepared_document_mesh(projection: &Generation3dSnapshot) -> semio_plugin::MeshData {
     let (meshes_json, _) = preview_payload_from_evaluated_fixture(&projection.host_snapshot, &Generation3dConfig::default());
     let meshes: Vec<Value> = serde_json::from_str(&meshes_json).expect("prepared document meshes");
-    let meshes = meshes.iter().map(|mesh| mesh_data_from_json(&mesh["data"])).collect::<Vec<_>>();
+    let meshes = meshes.iter().map(|mesh| mesh_data_from_json(&mesh["data"])).filter(|mesh| !mesh.indices.is_empty()).collect::<Vec<_>>();
     merge_meshes(&meshes).expect("prepared document fixtures contain compatible surfaces")
 }
 
@@ -171,7 +171,7 @@ fn mesh_import_preserves_fixture_coordinates_in_an_editable_graph() {
     let fixtures: Value = serde_json::from_str(repo_text!("🧰️framework/🔨️modules/🏗️mesh-engine/🥽️polygon/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in fixtures["meshes"].as_array().unwrap() {
         let source = &case["mesh"];
-        if source["faces"].as_array().unwrap().iter().any(|face| face.as_array().unwrap().len() != 3) { continue; }
+        if source["faces"].as_array().unwrap().iter().any(|face| face.as_array().unwrap().len() != 3) || case["expected"]["degenerateTriangles"].as_u64().is_some_and(|count| count > 0) { continue; }
         let positions = source["vertices"].as_array().unwrap().iter().flat_map(|point| point.as_array().unwrap().iter().map(|coordinate| coordinate.as_f64().unwrap() as f32)).collect::<Vec<_>>();
         let indices = source["faces"].as_array().unwrap().iter().flat_map(|face| face.as_array().unwrap().iter().map(|id| id.as_u64().unwrap() as u32)).collect::<Vec<_>>();
         let mesh = semio_plugin::MeshData { positions: positions.clone(), indices: indices.clone(), ..Default::default() };

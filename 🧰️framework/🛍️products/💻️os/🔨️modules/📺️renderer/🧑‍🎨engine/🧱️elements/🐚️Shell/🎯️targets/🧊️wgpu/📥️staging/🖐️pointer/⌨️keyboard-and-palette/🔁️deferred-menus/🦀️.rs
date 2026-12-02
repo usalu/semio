@@ -323,7 +323,7 @@ impl<'ctx> PointerCtx<'ctx> {
         self.docs.drain_retained_document_arenas();
         self.as_session().sync_dock();
         let scope = self.settle.owed_refresh_scope.clone();
-        let view_state = self.as_session().live_view_state(&session);
+        let view_state = semio_renderer_wgpu_shell_session::LiveViewState(self.as_session().live_view_state(&session));
         let mut jobs = Vec::new();
         for (window_id, window_kind_id) in self.dock.dock.window_instances() {
             let Some(kind) = session.app.window_kinds.iter().find(|kind| kind.id == window_kind_id) else { continue };
@@ -331,10 +331,13 @@ impl<'ctx> PointerCtx<'ctx> {
                 continue;
             }
             if let Some(window_view) = view_state.for_window_instance(&window_id) {
+                let mut window_view = semio_renderer_wgpu_shell_session::LiveViewState(window_view);
+                #[cfg(not(target_arch = "wasm32"))]
+                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key);
                 jobs.push((window_id, kind.body_key.clone(), window_view));
             }
         }
-        let panel_view = view_state.for_panel();
+        let panel_view = semio_renderer_wgpu_shell_session::LiveViewState(view_state.for_panel());
         for tab in flatten_panel_tab_leaves(&session.app.panel_tabs) {
             if let Some(body_key) = tab.body_key.as_deref().filter(|body_key| scope.wants_panel_body(body_key)) {
                 jobs.push((tab.id().to_string(), body_key.to_string(), panel_view.clone()));

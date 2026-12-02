@@ -7,8 +7,8 @@ repository's codecs or mutation semantics.
   repo tools exec uv -- run --frozen --no-dev --group test --python <3.14 interpreter> python <this file> verify
   repo tools exec uv -- run --frozen --no-dev --group test --python <3.14 interpreter> python <this file> generate
 
-`verify` re-derives every pair and compares it with the committed bytes (byte equality, then part-wise semantic equality), and replays the five openpyxl-written
-grid pairs of the base subset (`insert-sheet`, `remove-sheet`, `rename-sheet`, `set-cell`, `remove-cell`) by rebuilding each package with openpyxl and comparing the
+`verify` re-derives every pair and compares it with the committed bytes (byte equality, then part-wise semantic equality), and replays the six openpyxl-written
+grid pairs of the base subset (`insert-sheet`, `remove-sheet`, `rename-sheet`, `move-sheet`, `set-cell`, `remove-cell`) by rebuilding each package with openpyxl and comparing the
 workbook as openpyxl reads it (their container bytes carry the clock of the original run, so only the read-back is comparable). It also re-derives the base subset's
 unreferenced shared-string package: `lxml` appends one `<si>` that no worksheet cell references, and `openpyxl.reader.strings.read_string_table` (which walks every
 `si`, referenced or not) is the committed pool. `generate` rewrites the relationship-base fixtures and their `testEvidence` rows. Run from anywhere: the repository
@@ -178,6 +178,7 @@ GRID_RECIPES = {
     "➕️insert-sheet-applied": ({"Sheet1": {}}, {"Sheet1": {}, "Sheet2": {}}),
     "➖️remove-sheet-applied": ({"Sheet1": {}, "Sheet2": {}}, {"Sheet1": {}}),
     "🏷️rename-sheet-applied": ({"Sheet1": {}}, {"Renamed": {}}),
+    "↕️move-sheet-applied": ({"Sheet1": {"A1": "one"}, "Sheet2": {"A1": "two"}, "Sheet3": {"A1": "three"}}, {"Sheet2": {"A1": "two"}, "Sheet3": {"A1": "three"}, "Sheet1": {"A1": "one"}}),
     "✍️set-cell-applied": ({"Sheet": {"A1": "Hello", "B1": 1}}, {"Sheet": {"A1": "Hello", "B1": 2}}),
     "🧽️remove-cell-applied": ({"Sheet": {"A1": "Hello", "D1": "Temp"}}, {"Sheet": {"A1": "Hello"}}),
 }
@@ -189,7 +190,7 @@ def verify_grid_pairs() -> int:
         for name, expected in (("⬅️before.xlsx", before), ("➡️after.xlsx", after)):
             committed = read_grid((GRID_FIXTURES / directory / name).read_bytes())
             rebuilt = read_grid(grid_workbook(expected))
-            if committed == rebuilt == expected:
+            if committed == rebuilt == expected and list(committed) == list(rebuilt) == list(expected):
                 print(f"[base] {directory}/{name}: openpyxl replays the committed workbook")
             else:
                 failures += 1

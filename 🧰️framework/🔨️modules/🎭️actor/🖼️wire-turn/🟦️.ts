@@ -16,7 +16,7 @@
 import type { Effect } from "@semio-tech/framework-effect";
 import { jobPlacementFromWireName } from "../../🎠️kernel/⚡️effect/🛠️spawned-job/🟦️.ts";
 import { videoRenderProgramFromWire } from "../../🎠️kernel/⚡️effect/🎥️video-render-program/🟦️.ts";
-import { TYPED_OPERATION_ACK_MAGIC, TYPED_OPERATION_LANE_FAULT, TYPED_OPERATION_LANE_TERMINAL, TYPED_OPERATION_PAGE_HEADER_BYTES, TYPED_OPERATION_PAGE_MAGIC, TYPED_OPERATION_RESULT_LANE_MAX, TYPED_OPERATION_RESULT_PAGE_BYTES, TYPED_OPERATION_TOKEN_BYTES, WIRE_SEND_MESSAGE_ROUTED_TARGETS, type WireVariant, coerceWireBytes, isRoutedWireSendMessage, scanTypedOperationPages, shellFrameBytes, shellMessageKind, typedOperationAcknowledgements, typedOperationPageAnswerV1, typedOperationResult, wireSendMessageTargetTag } from "./🔖️turn-result/🟦️.ts";
+import { TYPED_OPERATION_ACK_MAGIC, TYPED_OPERATION_LANE_FAULT, TYPED_OPERATION_LANE_TERMINAL, TYPED_OPERATION_PAGE_HEADER_BYTES, TYPED_OPERATION_PAGE_MAGIC, TYPED_OPERATION_RESULT_LANE_MAX, TYPED_OPERATION_RESULT_PAGE_BYTES, TYPED_OPERATION_TOKEN_BYTES, WIRE_SEND_MESSAGE_ROUTED_TARGETS, type WireVariant, coerceWireBytes, isRoutedWireSendMessage, scanTypedOperationPages, shellFrameBytes, shellMessageKind, typedOperationAcknowledgements, typedOperationPageAnswerV1, typedOperationResult, wireHostEffect, wireSendMessageTargetTag } from "./🔖️turn-result/🟦️.ts";
 // #endregion 🔌️Imports
 
 //#region 🔖️EffectWire
@@ -153,6 +153,14 @@ export function wireJobIdentity(raw: unknown, effectTag: string): bigint {
  * branches on; an effect kind with no case here degrades to an honest console-logged drop rather
  * than guessing an unverified shape. */
 export function wireEffectToFriendly(effect: WireVariant, decodePackValue: (bytes: Uint8Array) => unknown): Effect | null {
+  effect = wireHostEffect(effect);
+  const friendly = wireEffectPayloadToFriendly(effect, decodePackValue);
+  if (friendly === null || effect.operationOrigin === undefined) return friendly;
+  if (typeof friendly !== "object") throw new Error("host-effect.attributed-unit-unsupported");
+  return { ...friendly, operationOrigin: effect.operationOrigin } as Effect;
+}
+
+function wireEffectPayloadToFriendly(effect: WireVariant, decodePackValue: (bytes: Uint8Array) => unknown): Effect | null {
   const val = (effect.val ?? {}) as Record<string, unknown>;
   const str = (key: string): string => String(val[key] ?? "");
   const num = (key: string): number => Number(val[key] ?? 0);
@@ -250,6 +258,18 @@ export function wireEffectToFriendly(effect: WireVariant, decodePackValue: (byte
 //#endregion 🔖️EffectWire
 //#region 🧪️Tests
 if (import.meta.vitest) {
+  const { describe, it, expect } = import.meta.vitest;
+  describe("attributed host effect delivery", () => {
+    it("keeps independent exact origins with their own effects", async () => {
+      const { readFile } = await import("node:fs/promises");
+      const fixture = JSON.parse(await readFile(new URL("../🧪️tests/🧫️fixtures/📬️effect-origin/🔣️.json", import.meta.url), "utf8"));
+      const effects = fixture.effects.map(wireHostEffect).reverse().map((effect: WireVariant) => wireEffectToFriendly(effect, (bytes) => [...bytes]));
+      expect(effects[0]).toEqual({ notify: { message: "ordinary" } });
+      expect(effects[1]).toEqual({ loadDocument: { pack: [3], spr: [4] }, operationOrigin: { receiver: 7, operation: 9007199254740994n, generation: 10n, sequence: 2, attempt: 1 } });
+      expect(effects[2]).toEqual({ loadDocument: { pack: [1], spr: [2] }, operationOrigin: { receiver: 7, operation: 9007199254740993n, generation: 9n, sequence: 1, attempt: 1 } });
+      expect(() => wireHostEffect({ tag: "load-operation-document", val: { origin: { receiver: 7, operation: 9007199254740992, generation: 1, sequence: 0, attempt: 1 } } })).toThrow("host-effect.origin-invalid");
+    });
+  });
   const { registerTests1 } = await import("../🧪️tests/📨️effect-wire-routes/🟦️.ts");
   await registerTests1(import.meta.vitest, { shellFrameBytes, wireEffectToFriendly, isRoutedWireSendMessage, wireSendMessageTargetTag, WIRE_SEND_MESSAGE_ROUTED_TARGETS }, { url: import.meta.url });
   const { registerTests1: registerEffectParamsNestingTests } = await import("../🧪️tests/🎁️effect-params-nesting/🟦️.ts");

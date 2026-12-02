@@ -10,8 +10,9 @@ fn cad_imported_geometry_catalog_birth_matches_original_system_allocations() {
             let producer=SemioMemberStoreProducer::<$snapshot,$mutation>::new();
             let (birth,query_heap)=measure(|| producer.member_store_owners_birth_demand().expect("pure catalog price"));
             assert_eq!((query_heap.bytes,query_heap.released_bytes),(0,0));
-            let grant=RetainedCloneGrant { maximum_items:1,maximum_capacity_bytes:birth.capacity_bytes,maximum_depth:birth.depth,maximum_copy_bytes:0,maximum_release_bytes:0 };
+            let grant=RetainedCloneGrant { maximum_items:1,maximum_capacity_bytes:birth.capacity_bytes,maximum_depth:birth.depth,maximum_copy_bytes:producer.member_store_owners_copy_byte_demand().expect("pure catalog copy price"),maximum_release_bytes:0 };
             let ((mut owners,progress),heap)=measure(|| producer.member_store_owners(grant).unwrap_or_else(|_| panic!("funded {} catalog",$kind)));
+            if $kind == "model" { assert!(owners.operation_wire.original_receiving.is_some(), "Model member catalog installs its persisted operation receiver"); }
             assert_eq!((heap.bytes,heap.released_bytes),(birth.capacity_bytes,0),"pure {} catalog query must price original constructor",$kind);
             assert_eq!(progress.retained_capacity_bytes,heap.bytes);
             let mut born=heap.bytes;

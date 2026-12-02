@@ -3,6 +3,7 @@ import {dirname,join,posix} from "node:path";
 import {interfaceDigestV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔭️interface/🟦️.ts";
 import type {LandChangesetV1} from "../../🚉️land/🟦️.ts";
 import {journalMachineV1} from "../../📜️change-journal/🟦️.ts";
+import {requireStoreOpenV1,storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {readRustPolicyV1,validateRustDocumentV1,type RustDecisionV1,type RustFailureV1,type RustGraphV1,type RustPolicyV1,type RustVerdictV1} from "../🟦️.ts";
 import {rustTextV1,type RustLanguageV1} from "../📖️texts/🟦️.ts";
 
@@ -52,6 +53,7 @@ export function rustDecideV1(input:Readonly<{shared:boolean;before:string;after:
 /** 📥️ Reads the held records of every origin; an unreadable, oversized, invalid or expired record is skipped, never an error. */
 export function rustHeldReadV1(store:string,nowMs:number,limits:RustPolicyV1=rules):readonly RustHeldV1[]{
  const base=join(store,...limits.held.directory),records:RustHeldV1[]=[];let origins:string[];
+ if(!storeGateV1.open(store))return records;
  try{origins=readdirSync(base).sort();}catch{return records;}
  for(const origin of origins){
   try{
@@ -68,6 +70,7 @@ export function rustHeldReadV1(store:string,nowMs:number,limits:RustPolicyV1=rul
 
 /** 💾️ Adds a row to this machine's held record atomically (hidden temporary file, then rename): the newest rows stay, at most `maximumRows`, rows of the same id are replaced, expired rows are dropped. */
 export function rustHeldWriteV1(store:string,origin:string,row:RustHeldRowV1,nowMs:number,limits:RustPolicyV1=rules):string{
+ requireStoreOpenV1(store);
  const file=join(store,...limits.held.directory,origin,limits.held.file);let rows:RustHeldRowV1[]=[];
  try{const old=JSON.parse(readFileSync(file,"utf8")) as RustHeldV1;if(validateRustDocumentV1("Held",old).length===0)rows=[...old.rows];}catch{}
  rows=[row,...rows.filter(old=>old.id!==row.id&&nowMs-old.atMs<=limits.held.timeToLiveMinutes*60000)].slice(0,limits.held.maximumRows);
@@ -80,6 +83,7 @@ export function rustHeldWriteV1(store:string,origin:string,row:RustHeldRowV1,now
 
 /** 🗑️ Removes a row by id from this machine's held record (the file is deleted when no row is left); a missing record is not an error. */
 export function rustHeldRemoveV1(store:string,origin:string,id:string,nowMs:number,limits:RustPolicyV1=rules):void{
+ requireStoreOpenV1(store);
  const file=join(store,...limits.held.directory,origin,limits.held.file);let old:RustHeldV1;
  try{old=JSON.parse(readFileSync(file,"utf8")) as RustHeldV1;}catch{return;}
  if(validateRustDocumentV1("Held",old).length||!old.rows.some(row=>row.id===id))return;

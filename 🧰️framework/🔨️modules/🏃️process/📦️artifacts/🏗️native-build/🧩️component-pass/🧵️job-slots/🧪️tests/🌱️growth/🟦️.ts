@@ -26,9 +26,13 @@ test("Law: a requirement the grant can never reach is refused at once and the li
  expect(memory.allowanceMegabytes).toBe(1638);
 });
 
-test("Law: the wait for a growing grant is bounded and then refuses with the requirement",async()=>{
- const memory=new jobs.ParentComponentMemoryV1(1638,0,{ceilingMegabytes:8190,waitMilliseconds:5000,refresh:()=>1638,declare:()=>undefined});
- await expect(run(memory).work).rejects.toMatchObject({name:"ParentComponentMemoryRequiredErrorV1",requiredMegabytes:3757,allowanceMegabytes:1638});
+test("Law: the wait for a growing grant is bounded and then the pass runs alone with the rest of the grant instead of being refused",async()=>{
+ const memory=new jobs.ParentComponentMemoryV1(1638,0,{ceilingMegabytes:8190,waitMilliseconds:5000,refresh:()=>1638,declare:()=>undefined}),events:jobs.LocalJobEventV1[]=[];let clock=0;
+ const routes:jobs.PassJobSlotV1[]=[];
+ await jobs.runPassesInJobSlotsV1([pass],{jobs:1,check:()=>undefined,parentMemory:memory,local:{maximum:1,peak:()=>3757,floorMegabytes:0,sample,pollMilliseconds:1,now:()=>clock+=1000,report:(_pass,event)=>events.push(event)},run:async(_pass,slot)=>{routes.push(slot);}});
+ expect(routes).toEqual(["local"]);
+ expect(events.filter(event=>event.kind==="alone")).toMatchObject([{reason:"local-alone",peakMegabytes:1638,requiredMegabytes:3757}]);
+ expect(jobs.describeLocalComponentJobsV1("alone",{pass:"p",peak:1638,required:3757,reason:"local-alone"})).toMatch(/runs alone now.*Wächter/su);
 });
 
 test("Law: cancelling retires the wait for a growing grant",async()=>{

@@ -13,5 +13,14 @@ export function openProjectFarmV1(options:{workspaceRoot:string;context:{readonl
 /** 🛑️ Ends every worker pool of this process (the end of a refresh, a test). */
 export function closeProjectFarmsV1():Promise<void>;
 
-export function askWorkerMegabytesV1(declaredMegabytes: number, footprintsMegabytes: readonly number[]): number;
+export function askWorkerMegabytesV1(declaredMegabytes: number, residentMegabytes: readonly number[]): number;
+/** 🧠️ Remembers the resident megabytes a child held for one owner, across the farms of this process. */
+export function rememberResidentMegabytesV1(name: string, megabytes: number, history?: Map<string, number>): void;
+/** 🧠️ The resident megabytes remembered so far, oldest owner first. */
+export function rememberedResidentMegabytesV1(history?: Map<string, number>): number[];
+export function steeredPoolWidthV1(pool: unknown, workers: number | undefined, pools: readonly Readonly<{ closing?: unknown; farm?: Readonly<{ snapshot?: Readonly<{ busy: number }> }> }>[]): number;
 export function farmHeldV1(gate?: import("../../../../🧠️memory/🦶️footprint/🟨️.mjs").FootprintGateV1|undefined, allowanceMegabytes?: number, meter?: import("../../../../🧠️memory/🦶️footprint/🟨️.mjs").FootprintMeterV1, release?: ()=>number|undefined, funded?: {readonly megabytes:number;readonly parent:import("../../../../🧠️memory/🦶️footprint/🟨️.mjs").FootprintMeterV1}): boolean;
+/** 🧾️ The marker of the line a farm writes when its call closes: the accounting of its children for the wave, with no switch to set. */
+export const FARM_ACCOUNTING_MARKER_V1: string;
+/** 🧾️ What the children of one farm call did, summed over its pools: jobs run, busy and queued milliseconds, boot milliseconds, restarts, lost and recycled children, and the share of the busy time that was CPU (null when no child worked). */
+export function farmAccountingV1(stats: readonly {readonly jobs?: number; readonly workedMilliseconds?: number; readonly queuedMilliseconds?: number; readonly bootMilliseconds?: number; readonly restarts?: number; readonly lost?: number; readonly recycled?: number}[], cpuMilliseconds: number, projects: number): {readonly projects: number; readonly pools: number; readonly jobs: number; readonly workedMilliseconds: number; readonly cpuMilliseconds: number; readonly cpuShare: number | null; readonly queuedMilliseconds: number; readonly bootMilliseconds: number; readonly restarts: number; readonly lost: number; readonly recycled: number};

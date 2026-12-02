@@ -105,5 +105,35 @@
     "units": 3,
     "maximumLstatsPerFile": 4,
     "opens": 60
-  }
+  },
+  "drift": [
+    {
+      "name": "grew-past-the-budget-after-an-earlier-read",
+      "firstBytes": 8,
+      "laterBytes": 12,
+      "maximumBytes": 8,
+      "verdict": "concurrent-edit"
+    },
+    {
+      "name": "grew-within-the-budget",
+      "firstBytes": 8,
+      "laterBytes": 8,
+      "maximumBytes": 16,
+      "verdict": "accepted"
+    },
+    {
+      "name": "oversized-on-first-sight",
+      "firstBytes": null,
+      "laterBytes": 12,
+      "maximumBytes": 8,
+      "verdict": "refusal"
+    },
+    {
+      "name": "oversized-and-unchanged-since-its-earlier-read",
+      "firstBytes": 12,
+      "laterBytes": 12,
+      "maximumBytes": 8,
+      "verdict": "refusal"
+    }
+  ]
 }

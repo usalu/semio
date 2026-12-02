@@ -131,7 +131,7 @@ pub fn focus_selection_camera(snapshot: &FlowSnapshot, config: &FlowMainWindowCo
         return Ok(None);
     }
     let source=snapshot.read_source().map_err(value_fault)?;
-    Ok(FlowHost::project_focus_selection_camera(&source,&flow::flow_neuron_kind_info_map(),selected_node_ids,1280,800,1.2))
+    Ok(FlowHost::project_focus_selection_camera(&source,&flow::flow_neuron_kind_infos_ref(),selected_node_ids,1280,800,1.2))
 }
 //#endregion 🔖️Selection
 

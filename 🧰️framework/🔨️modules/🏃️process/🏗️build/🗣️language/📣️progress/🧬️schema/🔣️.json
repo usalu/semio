@@ -25,6 +25,8 @@
         { "id": "cargo-lock", "name": "CargoLockRefused", "text": "texts", "exit": 1 },
         { "id": "nx-recipe", "name": "NxRecipeRefused", "text": "texts", "exit": 1 },
         { "id": "tool-hook-timeout", "name": "ToolHookTimeout", "text": "texts", "exit": 1 },
+        { "id": "tool-step-stalled", "name": "ToolStepStalled", "text": "texts", "exit": 1 },
+        { "id": "tool-disk-short", "name": "ToolDiskShort", "text": "texts", "exit": 1 },
         { "id": "windows-rename", "name": "WindowsRenameRefused", "text": "texts", "exit": 1 },
         { "id": "physical-lock", "name": "PhysicalLockError", "text": "texts", "exit": 1 },
         { "id": "lease-timeout", "name": "ResourceLeaseTimeoutErrorV1", "text": "texts", "exit": 1 },

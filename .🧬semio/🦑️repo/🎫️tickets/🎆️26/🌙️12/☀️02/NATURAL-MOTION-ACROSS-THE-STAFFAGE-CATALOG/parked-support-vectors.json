@@ -1,0 +1,26 @@
+[
+  {
+    "asset": "parent-with-stroller",
+    "clip": "stop-and-check-child",
+    "feet": [
+      "heel-l",
+      "contact-l",
+      "heel-r",
+      "contact-r"
+    ],
+    "toleranceM": 0.002
+  },
+  {
+    "asset": "person-pushing-bicycle",
+    "clip": "park-on-stand",
+    "feet": [
+      "heel-l",
+      "contact-l",
+      "heel-r",
+      "contact-r"
+    ],
+    "touchdownS": 2.6,
+    "rearLiftM": 0.02,
+    "toleranceM": 0.002
+  }
+]

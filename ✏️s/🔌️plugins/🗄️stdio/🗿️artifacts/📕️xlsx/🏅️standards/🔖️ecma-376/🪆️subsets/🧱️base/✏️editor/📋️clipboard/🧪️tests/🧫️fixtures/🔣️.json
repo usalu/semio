@@ -1,0 +1,204 @@
+{
+  "tabSeparated": [
+    {
+      "id": "plain-grid",
+      "text": "a\tb\nc\td",
+      "rows": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "c",
+          "d"
+        ]
+      ]
+    },
+    {
+      "id": "trailing-newline",
+      "text": "a\tb\n",
+      "rows": [
+        [
+          "a",
+          "b"
+        ]
+      ]
+    },
+    {
+      "id": "windows-line-endings",
+      "text": "a\tb\r\nc\td\r\n",
+      "rows": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "c",
+          "d"
+        ]
+      ]
+    },
+    {
+      "id": "quoted-tab-newline-and-quote",
+      "text": "\"x\ty\"\t\"line1\nline2\"\t\"say \"\"hi\"\"\"",
+      "rows": [
+        [
+          "x\ty",
+          "line1\nline2",
+          "say \"hi\""
+        ]
+      ]
+    },
+    {
+      "id": "empty-fields",
+      "text": "\t\tz",
+      "rows": [
+        [
+          "",
+          "",
+          "z"
+        ]
+      ]
+    },
+    {
+      "id": "single-cell",
+      "text": "42",
+      "rows": [
+        [
+          "42"
+        ]
+      ]
+    },
+    {
+      "id": "empty-single-cell",
+      "text": "\"\"",
+      "rows": [
+        [
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "empty-last-row-in-single-column",
+      "text": "42\n\"\"",
+      "rows": [
+        [
+          "42"
+        ],
+        [
+          ""
+        ]
+      ]
+    }
+  ],
+  "paste": {
+    "text": "1\t2\n=B2+C2\tTRUE\nx\t'7",
+    "at": "B2",
+    "cells": {
+      "B2": {
+        "type": "n",
+        "value": 1
+      },
+      "C2": {
+        "type": "n",
+        "value": 2
+      },
+      "B3": {
+        "type": "f",
+        "formula": "B2+C2",
+        "cached": 3
+      },
+      "C3": {
+        "type": "b",
+        "value": true
+      },
+      "B4": {
+        "type": "s",
+        "value": "x"
+      },
+      "C4": {
+        "type": "s",
+        "value": "7"
+      }
+    }
+  },
+  "shift": [
+    {
+      "id": "row-and-qualified-ranges",
+      "formula": "=SUM(1:$2)+SUM([Book1]Sheet1!1:2)+SUM(Sheet1:Sheet2!A1)",
+      "from": "B2",
+      "to": "C3",
+      "expected": "=SUM(2:$2)+SUM([Book1]Sheet1!2:3)+SUM(Sheet1:Sheet2!B2)"
+    },
+    {
+      "id": "ranges-and-anchors",
+      "formula": "=SUM(A1:B2)+$C$3+D$4+$E5",
+      "from": "A1",
+      "to": "C4",
+      "expected": "=SUM(C4:D5)+$C$3+F$4+$E8"
+    },
+    {
+      "id": "strings-and-quoted-sheets",
+      "formula": "=\"A1\"&'Sheet 1'!B2",
+      "from": "A1",
+      "to": "A2",
+      "expected": "=\"A1\"&'Sheet 1'!B3"
+    },
+    {
+      "id": "function-names-with-digits",
+      "formula": "=LOG10(B2)",
+      "from": "B2",
+      "to": "C3",
+      "expected": "=LOG10(C3)"
+    },
+    {
+      "id": "absolute-only",
+      "formula": "=$A$1*2",
+      "from": "A1",
+      "to": "D9",
+      "expected": "=$A$1*2"
+    },
+    {
+      "id": "shift-up-and-left",
+      "formula": "=C3+D4",
+      "from": "C3",
+      "to": "B2",
+      "expected": "=B2+C3"
+    }
+  ],
+  "shiftOffGrid": [
+    {
+      "id": "above-the-first-row",
+      "formula": "=A1+B2",
+      "rows": -1,
+      "columns": 0,
+      "expected": "=#REF!+B1"
+    },
+    {
+      "id": "left-of-the-first-column",
+      "formula": "=A5",
+      "rows": 0,
+      "columns": -1,
+      "expected": "=#REF!"
+    },
+    {
+      "id": "past-the-last-column",
+      "formula": "=XFD1",
+      "rows": 0,
+      "columns": 1,
+      "expected": "=#REF!"
+    }
+  ],
+  "arrayClipboard": {
+    "source": "A2:B4",
+    "destination": "D6:E8",
+    "sourceFormula": "A2:A4*2",
+    "destinationFormula": "D6:D8*2",
+    "text": "1\t2\n2\t4\n3\t6",
+    "cached": [
+      2,
+      4,
+      6
+    ]
+  }
+}

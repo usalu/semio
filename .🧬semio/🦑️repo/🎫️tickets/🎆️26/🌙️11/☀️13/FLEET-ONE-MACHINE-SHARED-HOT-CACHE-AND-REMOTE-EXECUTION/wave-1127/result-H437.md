@@ -1,0 +1,26 @@
+ready to land: /Users/ueli/semio-wave-sp/1201/H437/stage (gate check pending, train checks). LAND AFTER the ready chain H418 -> H420 -> H422 -> H430 (all touch ready/🟦️.ts), with `--rebase` (my hunks are in regions the chain does not touch: imports, ReadyCodeV1, result type, code mapping, jobs line, disk line, spawn, exit and vanished branch). Any order against all other stages.
+
+# H437 - attributed stage deaths, memory-killed, m05 snapshot/replica finding
+
+## (a) Unrecorded stage kills
+Evidence (S/origins): m04 13:45 log says "this supervisor had sent a stop signal to its tree" (adopted stage already stopped: killed=true, reason lost); m14/m11 had a warden cancel row and were attributed; m10/m04 SIGKILL cases left no row. The vanish branch of the supervisor (`!alive(pid)` without exit file) never asked the warden, the OS or its own wait status, and an OOM-killed COMMAND (exit file with SIGKILL, sender outside-child) was `stage-failed`.
+Stage:
+- `ready/🪦️death` (schema-first, bilingual): rule table (supervisor.stop, warden.cancel, os.memory-kill, signal.kill-under-pressure, signal.observed, wrapper.exit, machine.restart, host.pressure, none), pure `readyDeathV1`, `readyMemoryPressureV1` (warden mirror), `readyKilledJobsV1`, bounded `deaths.jsonl` (pid, rule, kind, signal, line, 200 rows).
+- `💀️os-kill`: kernel log reader (Linux journalctl -k then dmesg, macOS `log show` memorystatus, none on Windows), injected runner, bounded timeout/bytes.
+- `🔌️ports`: real ports (OS kills, warden cancel of stage or below, uptime, pressure); injectable via `input.death`.
+- ready/🟦️.ts: supervisor records the wrapper wait status via `child.on("exit")` (waitpid; Node reports the signal), both the vanish branch and the exit-file branch with an unexplained signal (outside-child/outside-wrapper) call `attribute`; result carries `death`; a warden-cancelled death also sets `wardenCancel` (so existing `memory-cancelled` applies); new typed code `memory-killed` (type, schema enum, refresh-keeping list, en/de text); the death line is put in tail/failure BEFORE the signal/why line (existing tests keep their last-line contract).
+- Remedy: next attempt of a stage whose last failure is `memory-killed` starts with jobs halved per consecutive kill (max 3 halvings, min 1); backoff grows with attempts (no funding edit: `plan.want` is H418's and adjacent to my lines; funding decision stays H416's for the plan refusal path).
+- H385 decision ledger: NOT landed (no 📒️decision-ledger live); the warden's own cancel records + alarms.jsonl are read instead; when H385 lands, its ledger rows can be added as one more evidence source.
+Not verified: kernel log regexes come from documentation, never run on a real OOM/jetsam; the real `log show` call was only run through the existing failure-log tests (no hit).
+
+## (b) g1-m05 "kept editing watch-policy roots"
+It is not an edit race. Evidence: `S/origins/g1-m05/refused.json` self-checks 13:xx-14:56: "Cannot find module .../watch-policy/🌳️roots/🟦️.ts imported from C:\semio\...replica\🟦️.ts" - the Windows worktree never received the directory landed at 09:43. Cause: replica apply guard holds all new files when free disk < 2 GiB + 3 % of the volume (784 GiB -> 23.5 GiB; m05 had 15.3 GiB), deletions go on. Reader = checkout snapshot walk (`observeStableTreeV1`, source admission of every stage), which listed the entry but could not stat it and classified the persistent absence as a concurrent edit (4 x 6 retries, 15 min, 7 stage attempts).
+Stage:
+- snapshot: an entry that its directory lists but that does not exist, with every listing agreeing, is a stable ghost: reported once (en/de), left out, returned in `ghosts`; flapping or one-shot vanish stays a difference and retries; a missing caller root is still an error. Python-oracle fixture test.
+- readiness disk preflight: on the worktree path the need includes the replica's apply reserve (`applyReserveV1`), so a worker whose replica is holding refuses the stage as typed `disk-short` (existing recovery sweeps) instead of looping on a stale tree. Python-oracle test.
+Honest limit: the m05 disk is still low; the cure there is the disk collection already in H430/fleet collect.
+
+## Proof (all in an rsync clone overlay ~/.h437-o of the framework modules + stage, nice 10, one process at a time, load 30-45; deleted at the end)
+- New: death tests 8/8, ready death integration (real wrapper, fake ports, loop halving) 8/8, replica-held 3/3, ghost 5/5; touched snapshot test 5 pass / 3 fail = the same 3 that are red on live; failure-log 8/8, stop-sender 10/10, warden-cancel 3/3, refresh 13/13.
+- Stage-restricted `tsc` (8 files incl. tests): 0 errors in ready/churn files (other diagnostics only from packages the overlay lacks).
+- Further ready suites in the overlay: step-overdue 22/22 (after dropping `signal` from the vanish result: the old contract says no signal), one-record 2/2, disk-guard 4/4, provider-missing 10/10, mirror 2/2, tools-grace and ready `tests/🟦️.ts` fail only on overlay artifacts (no .git / workspace markers; tools-grace standing passes on live), resume 'forty failures' and units timing row fail on live too (live-red/flaky), probes test hung in the overlay (killed, not examined). Never ran: `repo test-file`, `repo land check`, a worker, a real Windows run.

@@ -1,0 +1,47 @@
+# Human motion audit
+
+## Beach volleyball
+
+The ready stance previously translated both heels and both forefeet 25 mm underground at maximum compression. The revised lowering key bends both hips, knees and ankles, retaining a 25 mm hip excursion while the four planted anchors move at most 0.236 mm. The independent Three.js point transforms in `beach-ready-contact.ts` measure three-dimensional anchor displacement across 73 native samples.
+
+Both crossover clips previously passed the swinging foot through the sand. The left crossover had a 41 mm underground mid-swing and up to 99 mm of stance anchor height error. The revised clips retain the authored open/cross postures, timing, lateral travel and upper-body choreography and add foot clearance during weight transfer. Across 88 samples per direction, stance anchor height error stays below 2.56 mm and mid-swing clearance exceeds 78 mm. The executable corpus check is `beach-crossover-contact.ts`.
+
+Visual review covered eight native frames per sheet, including left crossover at 1:50 realistic elevation, front, plan and axonometric and right crossover at 1:100 manga front and plan. Front and axonometric views show the feet exchanging support in sequence. Both feet lie near the ground during the handover.
+
+The walk, jog and run clips explicitly specify in-place locomotion driven by the simulator. Horizontal stance travel in the local reference frame alone cannot diagnose sliding. Both beach running clips do exhibit vertical penetration during stance in the original native samples, reaching roughly 46 mm in the jog and 66 mm in the sprint. The beach sprawl explicitly includes sliding along the sand and therefore also needs a directional and phase-specific contact review.
+
+The replacement beach jog and sprint retain their original durations and alternating contacts. The supported forefoot moves backwards at 2.4 and 3.2 m/s respectively as the hips compress and extend. The body then follows a ballistic flight arc. Over 240 samples, the maximum vertical forefoot errors were 0.84 and 1.04 mm and the travel-compensated slip was 0.62 and 0.91 mm. Both feet cleared the surface in the middle of flight by at least 29 mm in the jog and 63 mm in the run. `beach-running-contact.ts` checks both gaits. Eight-frame realistic elevation and front sheets at 1:50 and manga elevation and axonometric sheets at 1:100 showed alternating support, toe-off and recovery.
+
+## Child jumping from a crouch
+
+The native mass-centre path had a 53.0 mm transition at landing and deviated by 121 mm from the gravitational arc between takeoff and landing. The child also moved 349 mm forward during the intended vertical jump. The revised sequence gives release, rise, apex, descent and touchdown distinct heights and leg positions. The final drive balances horizontal momentum. `child-jump-contact.ts` checks both ground transitions, 99 intermediate airborne heights and the net horizontal movement using the rig's segment masses. The largest ground transition now measures 0.534 mm, the largest height error is 1.67 mm, and the horizontal endpoint difference is below 0.001 mm. The realistic 1:50 elevation and front sheets and goofy 1:100 elevation sheet show the descent onto the forefoot followed by crouching and recovery.
+
+## Walking support transitions
+
+The pregnant figure's incoming heel was roughly 23 mm lower than the departing forefoot as the active grounding anchor switched. The same issue appeared at forefoot loading. The revised leg keys retain the slow cadence and upper-body pose, with explicit heel-strike and forefoot-load keys. The largest root jump among the support events now measures 0.111 mm. A native 1:50 realistic sheet covered elevation and front.
+
+The stroller and bicycle pushers had a second jump at toe-off, around 10 mm in each. The two revised toe-off poses flex the trailing hip, knee and ankle. The bicycle's complete 21-stride loop now advances 21.6273263 m. The revised stroller has a maximum switch displacement below 0.001 mm and the bicycle below 0.010 mm. The retained `walking-contact-transitions.ts` checks both sides of every support event across all three assets. A 1:100 retro stroller elevation sheet shows both wheels in contact throughout. The original 1:50 manga bicycle sheet frames the full 21-stride distance, making the individual feet too small for visual inspection.
+
+## Dives and stretches
+
+The beach sprawl previously put tracked body landmarks up to 409 mm below the sand. The dive reached 182 mm below the sand. Revised hip, knee, ankle, shoulder and elbow paths pass the load from feet to knees, sternum and palms and then return it to the feet. The slide remains intentional. The original ball-playing instants remain 0.38 s and 0.54 s. In the sprawl the sternum meets the surface at 0.645 s. Across 301 native samples per clip, `beach-dive-contact.ts` finds worst tracked penetration of 5.38 mm and 3.73 mm, and maximum active-contact height errors of 4.01 mm and 3.63 mm. Realistic elevation and front at 1:50 and manga elevation at 1:100 show the transfer and recovery. The landmark thresholds measure the rig; drawn elbow and toe outlines can extend slightly below the sand line.
+
+The stretch routine and jogger recovery previously labeled the raised foot as grounded during the quadriceps stretch. The person stretching also slid the supporting foot during the hamstring hinge. Revised cues release and reacquire each support, held poses remain still and the person steps the free heel forward and back. The right foot clears the floor as it begins to fold. `stretching-contact.ts` measures full-span displacement and height: the person stretching now has less than 0.001 mm of planted drift and the jogger initially had 11.72 mm before the bounded joint update. The prior maxima were 1.448 m and 0.821 m. Native realistic 1:50 elevation and front and manga 1:100 elevation confirm the one-legged hold, return to standing and hamstring stretch.
+
+## Indoor volleyball footwork
+
+Revised ready, walk, jog, run, backpedal, both shuffles and both crossovers against their authored in-place court speeds. These range from 1.4 m/s in the walk to 5.5 m/s in the run; lateral speeds are 1.5 and 2.6 m/s. At the current joint limits every tested heel and forefoot support stays within 2.86 mm horizontally and 2.09 mm vertically. Realistic walk at 1:50 and Aquarell crossover-right at 1:100 show the direction and weight transfer in elevation, front and plan. See `indoor-volume-findings.md` for the separate 1:200 right-hand solid measurements.
+
+## Grounded work, ballet and recovery
+
+The worker previously moved the planted foot 233 mm during a box lift. The photographer moved 306 mm during a crouch. The shovel worker's heel rose 134 mm, the dancer's forefoot travelled 135 mm and the laundry basket moved 133 mm. The revised stance and limb keys keep the planted feet still while the upper body and tools follow the intended action. The shovel blade and both grips have explicit drive, pry, raise, toss and recovery trajectories. In the pointing and lifting phases the hands slide along the shovel shaft; the blade moves in the soil until it leaves the ground at 1.9 s. The laundry basket and feet remain still during the reach, shake and overhead peg. The dancer rolls onto both forefeet with 102 mm of heel rise, the photographer crouches 380 mm and the box base rises 620 mm.
+
+The native clip samples with Three.js anchor transforms in `standing-work-contact.ts` measure less than 0.6 mm planted-foot drift for the box, 0.02 mm for the photographer, 0.2 mm for the shovel, 1.9 mm for the dancer and 0.02 mm for the laundry worker. Elevation and front contact sheets cover the full actions at Realistic 1:50 and Retro 1:100, with plan added for the shovel. The revised jogger passes the current bounded evaluator at 2.02 mm planted drift and 2.57 mm height. The Manga 1:100 front and side show the folding leg, quadriceps hold and hamstring hinge.
+
+All six documents pass the strict schema and native semantic validation. The shovel closes at its original posture and restricts knee and ankle corrections to sagittal flexion, keeping the side artwork valid in front and plan.
+
+The running child releases the heels at 0.50 s and plants them at 1.52 s after forefoot landing. The revised spans follow the real ankle rollover. Before this correction, the forefoot slipped 26.98 mm and the heel was 71.80 mm above the floor when its support began. Horizontal sole travel is now 0.54 mm or less and height error is below 0.55 mm, with the original ballistic mass-centre curve preserved.
+
+The pregnant rest and back stretch keeps the pelvis level over the same base of support and carries its former one-degree changes into the lumbar spine. Two full cycles retain the original 0.035935 change in the torso forward-axis component. The earlier 15.88 mm of foot travel is below 10⁻¹³ mm; maximum floor deviation is 0.003 mm. The existing breathing state, upper-body angle and surface bindings are preserved.
+
+Final replay with the native evaluator and the independent Three.js matrices covered 16,896 beach volleyball, 18,216 indoor volleyball, 32,544 skateboard and 24,576 luggage bone matrices. The maximum difference over those live placements was 2.17 × 10⁻¹⁵. The aggregate human motion regression passed after the three-step beach recovery, rolling luggage tilt and planted pregnant rest.

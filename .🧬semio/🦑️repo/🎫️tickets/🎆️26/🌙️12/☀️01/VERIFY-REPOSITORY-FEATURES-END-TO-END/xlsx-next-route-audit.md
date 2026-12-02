@@ -1,0 +1,9 @@
+# Next XLSX Routes
+
+1. **Shared-formula master clear through the browser.** The current ticket's `xlsx-shared-formula-clear-replay.md` records prepared Strict and Transitional inputs, schema checks, Calamine/XML comparison and negative orphan witnesses, but no successful fresh product replay. `xlsx-replay.py:190–207` registers `--clear-shared-formula-master` alongside the digest-pinned replay. Once the already-pending fresh Office core is published, add that flag to the existing replay to reuse its profile hosts. It checks the cleared master, materialized dependent, save and reopen; the synthetic oracle is not a product result.
+
+2. **Sheet-removal metadata and exact undo.** `xlsx-sheet-removal-metadata.md` records an independently generated Transitional witness for scoped defined names, active tab and first sheet; Strict remains without an independent witness. The current native law is `🧬️schema/🧬️mutations/🧮️recalculation/🧪️tests/🦀️.rs:51`, included by the base-mutations library's test module, not by the app's `mutation_laws` integration bin. A small Strict namespace-specific independent package and inspection is the next low-resource preparation, followed by that registered library test when native capacity permits. Check source snapshot identity before claiming current-code evidence.
+
+The older metadata note's unresolved insert-sheet undo is stale as a claim of a still-unfixed implementation: `xlsx-sheet-insertion-undo.md` records the repair and a regression at `recalculation/🧪️tests/🦀️.rs:96`; current `recalculation/🦀️.rs:269–284` plans the structural and follow-up inverse. That report still identifies the native test as unexecuted. Likewise, the earlier acceptance-gap note predates `xlsx-strict-browser-evidence.md` and should not be read as if no Strict-identified standalone journey had run; the latter also records its input schema limitation.
+
+No build, browser or test was started in this audit.

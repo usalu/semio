@@ -19517,222 +19517,662 @@
       }
      },
      {
-      "t": 1.2,
+      "t": 0.9,
       "pose": "breezy",
       "ease": "smooth",
       "bones": {
        "canopy-1": {
-        "angleDeg": -0.9072
+        "angleDeg": -0.57625
        },
        "trunk-1": {
-        "angleDeg": -0.05727272727272727
+        "angleDeg": -0.0395
        },
        "bunch-1a": {
-        "angleDeg": 2.06182
+        "angleDeg": 1.18497
        },
        "bunch-1b": {
-        "angleDeg": 2.06182
+        "angleDeg": 1.07384
        },
        "canopy-2": {
-        "angleDeg": -0.98967
+        "angleDeg": -0.55236
        },
        "trunk-2": {
-        "angleDeg": -0.05727272727272727
+        "angleDeg": -0.03444
        },
        "bunch-2a": {
-        "angleDeg": 2.06182
+        "angleDeg": 1.05106
        },
        "bunch-2b": {
-        "angleDeg": 2.06182
+        "angleDeg": 0.9589
        },
        "canopy-3": {
-        "angleDeg": -1.07215
+        "angleDeg": -0.53223
        },
        "trunk-3": {
-        "angleDeg": -0.05727272727272727
+        "angleDeg": -0.03042
        },
        "bunch-3a": {
-        "angleDeg": 2.06182
+        "angleDeg": 0.94276
        },
        "bunch-3b": {
-        "angleDeg": 2.06182
+        "angleDeg": 0.8654
        },
        "canopy-4": {
-        "angleDeg": -1.15462
+        "angleDeg": -0.51538
        },
        "trunk-4": {
-        "angleDeg": -0.05727272727272727
+        "angleDeg": -0.02718
        },
        "bunch-4a": {
-        "angleDeg": 2.06182
+        "angleDeg": 0.8541
        },
        "bunch-4b": {
-        "angleDeg": 2.06182
+        "angleDeg": 0.78844
        }
       }
      },
      {
-      "t": 2.5,
+      "t": 1.7,
       "pose": "breezy",
       "ease": "smooth",
       "bones": {
        "canopy-1": {
-        "angleDeg": -5.544
+        "angleDeg": -2.5349
        },
        "trunk-1": {
-        "angleDeg": -0.35
+        "angleDeg": -0.18532
        },
        "bunch-1a": {
-        "angleDeg": 12.6
+        "angleDeg": 4.7056
        },
        "bunch-1b": {
-        "angleDeg": 12.6
+        "angleDeg": 3.94183
        },
        "canopy-2": {
-        "angleDeg": -6.048
+        "angleDeg": -2.1184
        },
        "trunk-2": {
-        "angleDeg": -0.35
+        "angleDeg": -0.1437
        },
        "bunch-2a": {
-        "angleDeg": 12.6
+        "angleDeg": 3.57659
        },
        "bunch-2b": {
-        "angleDeg": 12.6
+        "angleDeg": 3.00394
        },
        "canopy-3": {
-        "angleDeg": -6.552
+        "angleDeg": -1.7445
        },
        "trunk-3": {
-        "angleDeg": -0.35
+        "angleDeg": -0.10947
        },
        "bunch-3a": {
-        "angleDeg": 12.6
+        "angleDeg": 2.75133
        },
        "bunch-3b": {
-        "angleDeg": 12.6
+        "angleDeg": 2.35676
        },
        "canopy-4": {
-        "angleDeg": -7.056
+        "angleDeg": -1.45693
        },
        "trunk-4": {
-        "angleDeg": -0.35
+        "angleDeg": -0.08354
        },
        "bunch-4a": {
-        "angleDeg": 12.6
+        "angleDeg": 2.23016
        },
        "bunch-4b": {
-        "angleDeg": 12.6
+        "angleDeg": 1.99396
        }
       }
      },
      {
-      "t": 3.6,
+      "t": 2.2,
       "pose": "breezy",
       "ease": "smooth",
       "bones": {
        "canopy-1": {
-        "angleDeg": -2.8224
+        "angleDeg": -4.8793
        },
        "trunk-1": {
-        "angleDeg": -0.17818181818181816
+        "angleDeg": -0.32739
        },
        "bunch-1a": {
-        "angleDeg": 6.41455
+        "angleDeg": 10.03007
        },
        "bunch-1b": {
-        "angleDeg": 6.41455
+        "angleDeg": 8.87876
        },
        "canopy-2": {
-        "angleDeg": -3.07898
+        "angleDeg": -4.64852
        },
        "trunk-2": {
-        "angleDeg": -0.17818181818181816
+        "angleDeg": -0.29262
        },
        "bunch-2a": {
-        "angleDeg": 6.41455
+        "angleDeg": 8.53911
        },
        "bunch-2b": {
-        "angleDeg": 6.41455
+        "angleDeg": 7.45782
        },
        "canopy-3": {
-        "angleDeg": -3.33556
+        "angleDeg": -4.25733
        },
        "trunk-3": {
-        "angleDeg": -0.17818181818181816
+        "angleDeg": -0.25193
        },
        "bunch-3a": {
-        "angleDeg": 6.41455
+        "angleDeg": 7.07126
        },
        "bunch-3b": {
-        "angleDeg": 6.41455
+        "angleDeg": 6.10898
        },
        "canopy-4": {
-        "angleDeg": -3.59215
+        "angleDeg": -3.77492
        },
        "trunk-4": {
-        "angleDeg": -0.17818181818181816
+        "angleDeg": -0.21054
        },
        "bunch-4a": {
-        "angleDeg": 6.41455
+        "angleDeg": 5.72556
        },
        "bunch-4b": {
-        "angleDeg": 6.41455
+        "angleDeg": 4.90613
        }
       }
      },
      {
-      "t": 5.0,
+      "t": 2.45,
       "pose": "breezy",
       "ease": "smooth",
       "bones": {
        "canopy-1": {
-        "angleDeg": -1.008
+        "angleDeg": -5.49938
        },
        "trunk-1": {
-        "angleDeg": -0.06363636363636363
+        "angleDeg": -0.34987
        },
        "bunch-1a": {
-        "angleDeg": 2.29091
+        "angleDeg": 11.98547
        },
        "bunch-1b": {
-        "angleDeg": 2.29091
+        "angleDeg": 10.95175
        },
        "canopy-2": {
-        "angleDeg": -1.09964
+        "angleDeg": -5.646
        },
        "trunk-2": {
-        "angleDeg": -0.06363636363636363
+        "angleDeg": -0.34076
        },
        "bunch-2a": {
-        "angleDeg": 2.29091
+        "angleDeg": 10.89407
        },
        "bunch-2b": {
-        "angleDeg": 2.29091
+        "angleDeg": 9.78195
        },
        "canopy-3": {
-        "angleDeg": -1.19127
+        "angleDeg": -5.50918
        },
        "trunk-3": {
-        "angleDeg": -0.06363636363636363
+        "angleDeg": -0.31439
        },
        "bunch-3a": {
-        "angleDeg": 2.29091
+        "angleDeg": 9.56163
        },
        "bunch-3b": {
-        "angleDeg": 2.29091
+        "angleDeg": 8.46971
        },
        "canopy-4": {
-        "angleDeg": -1.28291
+        "angleDeg": -5.1707
        },
        "trunk-4": {
-        "angleDeg": -0.06363636363636363
+        "angleDeg": -0.27908
        },
        "bunch-4a": {
-        "angleDeg": 2.29091
+        "angleDeg": 8.16253
        },
        "bunch-4b": {
-        "angleDeg": 2.29091
+        "angleDeg": 7.15091
+       }
+      }
+     },
+     {
+      "t": 2.65,
+      "pose": "breezy",
+      "ease": "smooth",
+      "bones": {
+       "canopy-1": {
+        "angleDeg": -5.4744
+       },
+       "trunk-1": {
+        "angleDeg": -0.3356
+       },
+       "bunch-1a": {
+        "angleDeg": 12.59846
+       },
+       "bunch-1b": {
+        "angleDeg": 11.87189
+       },
+       "canopy-2": {
+        "angleDeg": -6.03025
+       },
+       "trunk-2": {
+        "angleDeg": -0.34923
+       },
+       "bunch-2a": {
+        "angleDeg": 12.17621
+       },
+       "bunch-2b": {
+        "angleDeg": 11.20193
+       },
+       "canopy-3": {
+        "angleDeg": -6.2349
+       },
+       "trunk-3": {
+        "angleDeg": -0.34446
+       },
+       "bunch-3a": {
+        "angleDeg": 11.23185
+       },
+       "bunch-3b": {
+        "angleDeg": 10.1584
+       },
+       "canopy-4": {
+        "angleDeg": -6.13903
+       },
+       "trunk-4": {
+        "angleDeg": -0.32242
+       },
+       "bunch-4a": {
+        "angleDeg": 10.0142
+       },
+       "bunch-4b": {
+        "angleDeg": 8.93878
+       }
+      }
+     },
+     {
+      "t": 2.85,
+      "pose": "breezy",
+      "ease": "smooth",
+      "bones": {
+       "canopy-1": {
+        "angleDeg": -5.10324
+       },
+       "trunk-1": {
+        "angleDeg": -0.30372
+       },
+       "bunch-1a": {
+        "angleDeg": 12.23356
+       },
+       "bunch-1b": {
+        "angleDeg": 11.86258
+       },
+       "canopy-2": {
+        "angleDeg": -5.93731
+       },
+       "trunk-2": {
+        "angleDeg": -0.33266
+       },
+       "bunch-2a": {
+        "angleDeg": 12.59579
+       },
+       "bunch-2b": {
+        "angleDeg": 11.93585
+       },
+       "canopy-3": {
+        "angleDeg": -6.54912
+       },
+       "trunk-3": {
+        "angleDeg": -0.34815
+       },
+       "bunch-3a": {
+        "angleDeg": 12.32341
+       },
+       "bunch-3b": {
+        "angleDeg": 11.40636
+       },
+       "canopy-4": {
+        "angleDeg": -6.81624
+       },
+       "trunk-4": {
+        "angleDeg": -0.34708
+       },
+       "bunch-4a": {
+        "angleDeg": 11.51806
+       },
+       "bunch-4b": {
+        "angleDeg": 10.48449
+       }
+      }
+     },
+     {
+      "t": 3.05,
+      "pose": "breezy",
+      "ease": "smooth",
+      "bones": {
+       "canopy-1": {
+        "angleDeg": -4.5231
+       },
+       "trunk-1": {
+        "angleDeg": -0.26264
+       },
+       "bunch-1a": {
+        "angleDeg": 11.22755
+       },
+       "bunch-1b": {
+        "angleDeg": 11.1363
+       },
+       "canopy-2": {
+        "angleDeg": -5.51034
+       },
+       "trunk-2": {
+        "angleDeg": -0.30034
+       },
+       "bunch-2a": {
+        "angleDeg": 12.14072
+       },
+       "bunch-2b": {
+        "angleDeg": 11.8014
+       },
+       "canopy-3": {
+        "angleDeg": -6.39055
+       },
+       "trunk-3": {
+        "angleDeg": -0.32966
+       },
+       "bunch-3a": {
+        "angleDeg": 12.57538
+       },
+       "bunch-3b": {
+        "angleDeg": 11.97076
+       },
+       "canopy-4": {
+        "angleDeg": -7.05544
+       },
+       "trunk-4": {
+        "angleDeg": -0.34673
+       },
+       "bunch-4a": {
+        "angleDeg": 12.43341
+       },
+       "bunch-4b": {
+        "angleDeg": 11.57105
+       }
+      }
+     },
+     {
+      "t": 3.25,
+      "pose": "breezy",
+      "ease": "smooth",
+      "bones": {
+       "canopy-1": {
+        "angleDeg": -3.8609
+       },
+       "trunk-1": {
+        "angleDeg": -0.22078
+       },
+       "bunch-1a": {
+        "angleDeg": 9.85138
+       },
+       "bunch-1b": {
+        "angleDeg": 9.96195
+       },
+       "canopy-2": {
+        "angleDeg": -4.88085
+       },
+       "trunk-2": {
+        "angleDeg": -0.26001
+       },
+       "bunch-2a": {
+        "angleDeg": 11.1093
+       },
+       "bunch-2b": {
+        "angleDeg": 11.02933
+       },
+       "canopy-3": {
+        "angleDeg": -5.90899
+       },
+       "trunk-3": {
+        "angleDeg": -0.29708
+       },
+       "bunch-3a": {
+        "angleDeg": 12.0445
+       },
+       "bunch-3b": {
+        "angleDeg": 11.73275
+       },
+       "canopy-4": {
+        "angleDeg": -6.83433
+       },
+       "trunk-4": {
+        "angleDeg": -0.32665
+       },
+       "bunch-4a": {
+        "angleDeg": 12.54095
+       },
+       "bunch-4b": {
+        "angleDeg": 11.98145
+       }
+      }
+     },
+     {
+      "t": 3.7,
+      "pose": "breezy",
+      "ease": "smooth",
+      "bones": {
+       "canopy-1": {
+        "angleDeg": -2.71236
+       },
+       "trunk-1": {
+        "angleDeg": -0.15861
+       },
+       "bunch-1a": {
+        "angleDeg": 6.80295
+       },
+       "bunch-1b": {
+        "angleDeg": 6.96199
+       },
+       "canopy-2": {
+        "angleDeg": -3.38365
+       },
+       "trunk-2": {
+        "angleDeg": -0.18006
+       },
+       "bunch-2a": {
+        "angleDeg": 7.97256
+       },
+       "bunch-2b": {
+        "angleDeg": 8.17531
+       },
+       "canopy-3": {
+        "angleDeg": -4.3058
+       },
+       "trunk-3": {
+        "angleDeg": -0.20911
+       },
+       "bunch-3a": {
+        "angleDeg": 9.30213
+       },
+       "bunch-3b": {
+        "angleDeg": 9.43278
+       },
+       "canopy-4": {
+        "angleDeg": -5.38312
+       },
+       "trunk-4": {
+        "angleDeg": -0.24528
+       },
+       "bunch-4a": {
+        "angleDeg": 10.56883
+       },
+       "bunch-4b": {
+        "angleDeg": 10.55182
+       }
+      }
+     },
+     {
+      "t": 4.6,
+      "pose": "breezy",
+      "ease": "smooth",
+      "bones": {
+       "canopy-1": {
+        "angleDeg": -1.37059
+       },
+       "trunk-1": {
+        "angleDeg": -0.07817
+       },
+       "bunch-1a": {
+        "angleDeg": 3.56255
+       },
+       "bunch-1b": {
+        "angleDeg": 3.6808
+       },
+       "canopy-2": {
+        "angleDeg": -1.78106
+       },
+       "trunk-2": {
+        "angleDeg": -0.09303
+       },
+       "bunch-2a": {
+        "angleDeg": 4.21635
+       },
+       "bunch-2b": {
+        "angleDeg": 4.32604
+       },
+       "canopy-3": {
+        "angleDeg": -2.27654
+       },
+       "trunk-3": {
+        "angleDeg": -0.11052
+       },
+       "bunch-3a": {
+        "angleDeg": 4.91576
+       },
+       "bunch-3b": {
+        "angleDeg": 5.00142
+       },
+       "canopy-4": {
+        "angleDeg": -2.84694
+       },
+       "trunk-4": {
+        "angleDeg": -0.1296
+       },
+       "bunch-4a": {
+        "angleDeg": 5.63361
+       },
+       "bunch-4b": {
+        "angleDeg": 5.68527
+       }
+      }
+     },
+     {
+      "t": 5.6,
+      "pose": "breezy",
+      "ease": "smooth",
+      "bones": {
+       "canopy-1": {
+        "angleDeg": -0.73935
+       },
+       "trunk-1": {
+        "angleDeg": -0.04383
+       },
+       "bunch-1a": {
+        "angleDeg": 1.47941
+       },
+       "bunch-1b": {
+        "angleDeg": 1.55485
+       },
+       "canopy-2": {
+        "angleDeg": -0.90201
+       },
+       "trunk-2": {
+        "angleDeg": -0.04884
+       },
+       "bunch-2a": {
+        "angleDeg": 1.82989
+       },
+       "bunch-2b": {
+        "angleDeg": 1.9085
+       },
+       "canopy-3": {
+        "angleDeg": -1.09872
+       },
+       "trunk-3": {
+        "angleDeg": -0.05475
+       },
+       "bunch-3a": {
+        "angleDeg": 2.20963
+       },
+       "bunch-3b": {
+        "angleDeg": 2.30002
+       },
+       "canopy-4": {
+        "angleDeg": -1.33972
+       },
+       "trunk-4": {
+        "angleDeg": -0.06167
+       },
+       "bunch-4a": {
+        "angleDeg": 2.66755
+       },
+       "bunch-4b": {
+        "angleDeg": 2.77496
+       }
+      }
+     },
+     {
+      "t": 6.8,
+      "pose": "breezy",
+      "ease": "smooth",
+      "bones": {
+       "canopy-1": {
+        "angleDeg": -0.2835
+       },
+       "trunk-1": {
+        "angleDeg": -0.01697
+       },
+       "bunch-1a": {
+        "angleDeg": -0.13563
+       },
+       "bunch-1b": {
+        "angleDeg": -0.14376
+       },
+       "canopy-2": {
+        "angleDeg": -0.34152
+       },
+       "trunk-2": {
+        "angleDeg": -0.01862
+       },
+       "bunch-2a": {
+        "angleDeg": -0.09402
+       },
+       "bunch-2b": {
+        "angleDeg": -0.09541
+       },
+       "canopy-3": {
+        "angleDeg": -0.4135
+       },
+       "trunk-3": {
+        "angleDeg": -0.02066
+       },
+       "bunch-3a": {
+        "angleDeg": -0.0262
+       },
+       "bunch-3b": {
+        "angleDeg": -0.01714
+       },
+       "canopy-4": {
+        "angleDeg": -0.50447
+       },
+       "trunk-4": {
+        "angleDeg": -0.02321
+       },
+       "bunch-4a": {
+        "angleDeg": 0.0793
+       },
+       "bunch-4b": {
+        "angleDeg": 0.10419
        }
       }
      },

@@ -4,6 +4,7 @@ import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {brokenTextV1} from "./📖️texts/🟦️.ts";
+import {requireStoreOpenV1,storeGateV1} from "../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {type JournalCursorV1,type JournalEditorV1,type JournalEventV1} from "../📜️change-journal/🟦️.ts";
 
 /** 📐️ The closed policy of the broken crates board: where boards live, how the replica journal is read, which files make a crate dirty and how the check runs.
@@ -195,6 +196,7 @@ export function brokenSectionV1(boards:readonly BrokenBoardV1[],nowMs:number,lim
 /** 📥️ Reads the boards of every origin from the fleet store (`<store>/v1/origins/<origin>/broken.json`); an unreadable, oversized or invalid board is skipped, never an error. */
 export function brokenReadBoardsV1(store:string,limits:BrokenPolicyV1=rules):readonly BrokenBoardV1[]{
  const origins=join(store,...limits.store.directory),boards:BrokenBoardV1[]=[];let names:string[];
+ if(!storeGateV1.open(store))return boards;
  try{names=readdirSync(origins);}catch{return boards;}
  for(const origin of names.sort()){
   const file=join(origins,origin,limits.store.boardFile);
@@ -211,6 +213,7 @@ export function brokenReadBoardsV1(store:string,limits:BrokenPolicyV1=rules):rea
 export function brokenWriteBoardV1(store:string,board:BrokenBoardV1,limits:BrokenPolicyV1=rules):string{
  const problems=validateBrokenBoardV1(board);
  if(problems.length)throw Error("broken-board-invalid:"+problems[0]);
+ requireStoreOpenV1(store);
  const file=join(store,...limits.store.directory,board.origin,limits.store.boardFile),temporary=`${file}.${process.pid}.tmp`;
  mkdirSync(dirname(file),{recursive:true});
  writeFileSync(temporary,JSON.stringify(board));

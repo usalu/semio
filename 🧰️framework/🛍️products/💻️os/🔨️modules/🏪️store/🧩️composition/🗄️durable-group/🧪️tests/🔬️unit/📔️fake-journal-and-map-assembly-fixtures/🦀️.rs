@@ -14,6 +14,7 @@ struct FakeJournalState {
     begins: usize,
     advances: usize,
     cancelled: bool,
+    absence: bool,
     close_count: usize,
     decision_pack: Vec<u8>,
 }
@@ -44,6 +45,7 @@ impl DurableOwnedGroupJournalSinkV1 for FakeJournalSink {
 }
 
 impl DurableOwnedGroupJournalCommitV1 for FakeJournalCommit {
+    fn absence_confirmed(&self) -> bool { self.state.as_ref().is_some_and(|state| state.lock().unwrap().absence) }
     fn advance(&mut self, grant: semio_os_store_one_item::ArtifactStoreOneItemGrant) -> Result<DurableOwnedGroupJournalAdvanceV1, String> {
         if !grant.permits_one() {
             return Ok(DurableOwnedGroupJournalAdvanceV1::Pending);
@@ -57,16 +59,16 @@ impl DurableOwnedGroupJournalCommitV1 for FakeJournalCommit {
             FakeJournalResolution::Commit => {
                 Ok(DurableOwnedGroupJournalAdvanceV1::Committed(DurableOwnedGroupJournalReceiptV1 { anchor_sha256: self.anchor_sha256.clone(), decision_sha256: self.decision_sha256.clone(), transaction_id: 41, segment_index: 7 }))
             }
-            FakeJournalResolution::AbsentAfterCancel if state.cancelled => Ok(DurableOwnedGroupJournalAdvanceV1::Absent),
+            FakeJournalResolution::AbsentAfterCancel if state.cancelled => { state.absence = true; Ok(DurableOwnedGroupJournalAdvanceV1::Absent) },
             FakeJournalResolution::AbsentAfterCancel => Ok(DurableOwnedGroupJournalAdvanceV1::Pending),
             FakeJournalResolution::ErrorThenCommit if state.advances == 2 => Err("uncertain sync result".into()),
             FakeJournalResolution::ErrorThenCommit => {
                 Ok(DurableOwnedGroupJournalAdvanceV1::Committed(DurableOwnedGroupJournalReceiptV1 { anchor_sha256: self.anchor_sha256.clone(), decision_sha256: self.decision_sha256.clone(), transaction_id: 43, segment_index: 9 }))
             }
             FakeJournalResolution::ErrorThenAbsentAfterCancel if state.advances == 2 => Err("uncertain sync result".into()),
-            FakeJournalResolution::ErrorThenAbsentAfterCancel if state.cancelled => Ok(DurableOwnedGroupJournalAdvanceV1::Absent),
+            FakeJournalResolution::ErrorThenAbsentAfterCancel if state.cancelled => { state.absence = true; Ok(DurableOwnedGroupJournalAdvanceV1::Absent) },
             FakeJournalResolution::ErrorThenAbsentAfterCancel => Ok(DurableOwnedGroupJournalAdvanceV1::Pending),
-            FakeJournalResolution::WrongAnchorThenAbsentAfterCancel if state.cancelled => Ok(DurableOwnedGroupJournalAdvanceV1::Absent),
+            FakeJournalResolution::WrongAnchorThenAbsentAfterCancel if state.cancelled => { state.absence = true; Ok(DurableOwnedGroupJournalAdvanceV1::Absent) },
             FakeJournalResolution::WrongAnchorThenAbsentAfterCancel => {
                 Ok(DurableOwnedGroupJournalAdvanceV1::Committed(DurableOwnedGroupJournalReceiptV1 { anchor_sha256: "0".repeat(64), decision_sha256: self.decision_sha256.clone(), transaction_id: 47, segment_index: 11 }))
             }
@@ -200,13 +202,13 @@ fn map_assembly(
 fn drive_assembly_to_mounted(assembly: &mut DemoMapAssembly) {
         let mut receiving_fixture=semio_os_store_testing_prelude::FixtureStoreReceiving::new(copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES).retained_grant());
 let grant = copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
-    let fixture:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🧫️fixtures/🔣️.json")).unwrap();assert_eq!(fixture["assemblyDiagnosticTransfer"]["sameTurnPreparationGrantReuse"],false);let mut handoff=false;let mut denied_mount=false;
+    let fixture:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🧫️fixtures/🔣️.json")).unwrap();assert_eq!(fixture["assemblyDiagnosticTransfer"]["sameTurnPreparationGrantReuse"],false);let mut handoff=false;let mut denied_birth=false;let mut publication_receipts=0;
     for _ in 0..4_000_000 {
-        if !denied_mount&&assembly.phase==DurableOwnedThreeStoreMapAssemblyPhaseV1::Binding&&assembly.prepared.as_ref().is_some_and(|prepared|prepared.binding_step==14){let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||receiving_fixture.receive(|receiving|assembly.advance(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,semio_os_store_one_item::ArtifactStoreOneItemGrant{maximum_capacity_bytes:0,..grant},receiving)));assert_eq!(result.unwrap(),DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert!(assembly.parent.is_some()&&assembly.drawing.is_some()&&assembly.value.is_some()&&assembly.prepared.is_some());denied_mount=true;}
-        let binding=assembly.phase==DurableOwnedThreeStoreMapAssemblyPhaseV1::Binding;let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||receiving_fixture.receive(|receiving|assembly.advance(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,receiving)));
+        if !denied_birth&&assembly.phase==DurableOwnedThreeStoreMapAssemblyPhaseV1::TakingPrepared&&assembly.parent_prepared.is_some()&&assembly.drawing_prepared.is_some()&&assembly.value_prepared.is_some(){let result=receiving_fixture.receive_with_work(|receiving|assembly.advance(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,semio_os_store_one_item::ArtifactStoreOneItemGrant{maximum_copy_bytes:0,..grant},receiving));assert_eq!(result.unwrap(),DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked);assert!(assembly.parent_prepared.is_some()&&assembly.drawing_prepared.is_some()&&assembly.value_prepared.is_some()&&assembly.prepared.is_none());denied_birth=true;}
+        let binding=assembly.phase==DurableOwnedThreeStoreMapAssemblyPhaseV1::Binding;let closing=matches!(assembly.phase,DurableOwnedThreeStoreMapAssemblyPhaseV1::ClosingValue|DurableOwnedThreeStoreMapAssemblyPhaseV1::ClosingDrawing|DurableOwnedThreeStoreMapAssemblyPhaseV1::ClosingParent);let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||receiving_fixture.receive_with_work(|receiving|assembly.advance(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,receiving)));
         match result.expect("fixed-three assembly turn") {
-            DurableOwnedThreeStoreMapAssemblyAdvanceV1::Mounted => {assert!(handoff&&denied_mount,"valid assembly exposes separate funded source and mount handoffs");return;},
-            DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(phase,receipt)=>{assert!(receipt.fits(grant.retained_grant()));if binding{assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));}if phase==DurableOwnedThreeStoreMapAssemblyPhaseV1::ClosingValue{handoff=true;}},
+            DurableOwnedThreeStoreMapAssemblyAdvanceV1::Mounted => {assert!(handoff&&denied_birth,"valid assembly exposes a funded prepared handoff");assert!(publication_receipts>0,"publication retirement returns its nonzero physical receipts");return;},
+            DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(phase,receipt)=>{assert!(receipt.fits(grant.retained_grant()));if closing&&receipt!=Default::default(){publication_receipts+=1;assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));}if binding{assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));}if !handoff&&phase==DurableOwnedThreeStoreMapAssemblyPhaseV1::ClosingValue&&assembly.prepared.is_some(){assert_eq!(receipt.copied_items,1);assert_eq!(receipt.copied_bytes,std::mem::size_of_val(assembly.prepared.as_ref().unwrap())+std::mem::size_of::<DurableOwnedThreeStoreMapAssemblyPhaseV1>());handoff=true;}},
             DurableOwnedThreeStoreMapAssemblyAdvanceV1::Progress(_) | DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked => {}
             DurableOwnedThreeStoreMapAssemblyAdvanceV1::Terminal => panic!("valid assembly reached rejection terminal"),
         }
@@ -214,12 +216,33 @@ let grant = copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
     panic!("fixed-three assembly did not mount within its bounded turns");
 }
 
+fn take_mounted_host_funded(assembly:&mut DemoMapAssembly)->semio_os_store_durable_group::DurableOwnedMapCommitHostV1<DemoSnapshot,DemoMutation,DemoSnapshot,DemoMutation,DemoSnapshot,DemoMutation>{
+    let demand=DemoMapAssembly::mounted_host_handoff_demand();
+    let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+    let mut receiving=semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant);
+    let mut output=None;
+    let short=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes-1,..grant};
+    let denied=receiving.receive_with_work(|native|native.with_effect(short,1,|_,effect|assembly.take_mounted_host_into(&mut output,effect))).expect("original Work quote").expect("original effect").expect("short handoff");
+    assert!(denied.is_none());assert!(output.is_none());assert_eq!(assembly.phase(),DurableOwnedThreeStoreMapAssemblyPhaseV1::Mounted);
+    let receipt=receiving.receive_with_work(|native|native.with_effect(grant,1,|_,effect|assembly.take_mounted_host_into(&mut output,effect))).expect("original Work quote").expect("original effect").expect("funded handoff").expect("mounted host funded");
+    assert_eq!(receipt.copied_bytes,demand.copy_bytes);
+    output.expect("original mounted host transferred")
+}
+
 fn drain_assembly_rejection(assembly: &mut DemoMapAssembly) -> DurableOwnedThreeStoreMapAssemblyOwnersV1<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation> {
         let mut receiving_fixture=semio_os_store_testing_prelude::FixtureStoreReceiving::new(copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES).retained_grant());
 let grant = copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
     for _ in 0..65_536 {
-        match receiving_fixture.receive(|receiving|assembly.advance(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,receiving)).expect("rejected fixed-three assembly cleanup turn") {
-            DurableOwnedThreeStoreMapAssemblyAdvanceV1::Terminal => return assembly.take_terminal_owners().expect("terminal assembly returns every owner"),
+        match receiving_fixture.receive_with_work(|receiving|assembly.advance(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,receiving)).expect("rejected fixed-three assembly cleanup turn") {
+            DurableOwnedThreeStoreMapAssemblyAdvanceV1::Terminal => {
+                let mut output=None;
+                let short=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:0,..grant.retained_grant()};
+                let denied=receiving_fixture.receive_with_work(|receiving|receiving.with_effect(short,1,|_,effect|assembly.take_terminal_owners_into(&mut output,effect))).expect("original Work quote").expect("original effect").expect("short handoff");
+                assert!(denied.is_none());assert!(output.is_none());assert_eq!(assembly.phase(),DurableOwnedThreeStoreMapAssemblyPhaseV1::Terminal);
+                let receipt=receiving_fixture.receive_with_work(|receiving|receiving.with_effect(grant.retained_grant(),1,|_,effect|assembly.take_terminal_owners_into(&mut output,effect))).expect("original Work quote").expect("original effect").expect("funded handoff").expect("terminal owners funded");
+                assert!(receipt.fits(grant.retained_grant()));
+                return output.expect("terminal assembly returns every owner");
+            },
                         DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(_,receipt)=>assert!(receipt.fits(grant.retained_grant())),
 DurableOwnedThreeStoreMapAssemblyAdvanceV1::Progress(_) | DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked => {}
             DurableOwnedThreeStoreMapAssemblyAdvanceV1::Mounted => panic!("rejected assembly mounted a journal host"),

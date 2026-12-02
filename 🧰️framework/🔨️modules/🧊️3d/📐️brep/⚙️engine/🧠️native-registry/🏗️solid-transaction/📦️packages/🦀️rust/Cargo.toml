@@ -22,6 +22,7 @@ semio-framework-3d-brep-solid-boundaries.workspace = true
 semio-framework-3d-brep-curve.workspace = true
 semio-framework-3d-brep-representation.workspace = true
 semio-framework-3d-brep-solid-topology.workspace = true
+semio-framework-3d-brep-solid-conics.workspace = true
 semio-framework-3d-brep-spline-construction.workspace = true
 semio-framework-3d-brep-surface.workspace = true
 semio-framework-3d-brep-tolerance.workspace = true

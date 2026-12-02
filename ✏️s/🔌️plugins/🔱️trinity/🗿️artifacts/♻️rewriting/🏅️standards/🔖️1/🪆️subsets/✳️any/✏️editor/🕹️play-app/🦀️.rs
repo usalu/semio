@@ -266,14 +266,14 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
         let (nodes, edges) = selection_domains_from_surface(request.surface.as_ref(), &[], &[]);
 
         let menu = Menu::of(registry, view_state)
-            .action("addRuleClause")
-            .action("setParameter")
-            .action("reorganize")
+            .command("addRuleClause")
+            .command("setParameter")
+            .command("reorganize")
             .group("create", |m| m.action("addWorkingNode"))
-            .group("transform", |m| m.action("patchNodes"))
-            .group("history", |m| m.action("resetRule"))
-            .group("mode", |m| m.action("setLodMode").action("setActiveExample"))
-            .group("tools", |m| m.action("setLhsJson").action("setRhsJson"));
+            .group("transform", |m| m.command("patchNodes"))
+            .group("history", |m| m.command("resetRule"))
+            .group("mode", |m| m.action("setLodMode").command("setActiveExample"))
+            .group("tools", |m| m.command("setLhsJson").command("setRhsJson"));
         menu.item(node_graph_delete_selection_spec(semio_plugin::delete_selection().resolve(view_state.terminology, view_state.locale), view_state, &nodes, &edges, NodeGraphDeleteDispatch::ViaNodeGraphEdit)).build()
     }
 

@@ -9,5 +9,8 @@
     {"id":"large-prefix","scope":"node","nodes":["$large:a","$large:b"],"handles":[[],[]],"edges":[],"regions":[],"target":"$large:b","expected":{"outer":1,"inner":null}}
   ],
   "journeys":["zeroGrant","allScopes","firstDuplicate","largePrefix","sourceSwap","cancelDuringComparison","takeOnce","boundedClose"],
+  "borrowedNode":{"scopes":["node"],"handoffCount":1,"zeroCapacity":0,"zeroRelease":0},
+  "comparison":{"window":64,"cases":[{"left":"abc","right":"abc","work":3,"ordering":0},{"left":"abc","right":"axc","work":2,"ordering":-1},{"left":"$large:a","right":"$large:b","work":64,"ordering":0}]},
+  "binding":{"empty":{"items":1,"depth":1,"copy":"identity"},"bound":{"items":0,"depth":0,"copy":"zero"}},
   "allocation":{"advance":0,"close":0}
 }

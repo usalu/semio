@@ -1,0 +1,290 @@
+{
+ "_comment": "Hand-authored rows of the host warden for compressed memory that nobody can act on. The compressed lines (30 and 36 percent of the physical memory) are read only against what is actionable: the whole size while the kernel pressure is critical, else the part our own processes hold and only while the host-wide compressed memory grows by compressedGrowthGuardMegabytesPerMinute (256). 13 GB compressed in an idle daemon we do not own is the measured fseventsd case of a 16 GB macOS host (kernel pressure warn, about 4 GB available, 12 GB swap in use). Real safeties stay: critical kernel pressure and low available memory are danger whatever the compressed memory. `expect` is the level and trigger of the decision, and whether it cancels or suspends. The independent Python oracle (`python3 🐍️.py --compressed`) computes the same results. Messages: the compressed trigger reads in English `compressed memory is above its danger line and is growing in our own processes, or the kernel memory pressure is critical` and in German `der komprimierte Speicher liegt über seiner Gefahrenlinie und wächst in unseren eigenen Prozessen, oder der Speicherdruck des Kernels ist kritisch`.",
+ "cases": [
+  {
+   "name": "13 GB compressed in an unowned static daemon, kernel pressure warn, 4 GB available: never danger",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 4096,
+    "swapUsedMegabytes": 12000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 13000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 800,
+    "swapVolumeFreeMegabytes": 36000,
+    "compressedGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 300
+   },
+   "subjects": [
+    {
+     "id": "slice",
+     "pid": 12,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 512,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "expect": {
+    "level": "guard",
+    "trigger": "pressure",
+    "cancel": false,
+    "suspend": false
+   }
+  },
+  {
+   "name": "the same while the compressed growth is not measured yet and the owned part is unknown: never danger",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 4096,
+    "swapUsedMegabytes": 12000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 13000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 800,
+    "swapVolumeFreeMegabytes": 36000
+   },
+   "subjects": [
+    {
+     "id": "slice",
+     "pid": 12,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 512,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "expect": {
+    "level": "guard",
+    "trigger": "pressure",
+    "cancel": false,
+    "suspend": false
+   }
+  },
+  {
+   "name": "compressed memory grows 600 MB per minute but our processes hold only 200 MB of it: not attributable, never danger",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 4096,
+    "swapUsedMegabytes": 12000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 13000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 800,
+    "swapVolumeFreeMegabytes": 36000,
+    "compressedGrowthMegabytesPerMinute": 600,
+    "compressedOwnedMegabytes": 200
+   },
+   "subjects": [
+    {
+     "id": "slice",
+     "pid": 12,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 512,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "expect": {
+    "level": "guard",
+    "trigger": "pressure",
+    "cancel": false,
+    "suspend": false
+   }
+  },
+  {
+   "name": "compressed memory grows 600 MB per minute and our processes hold 9000 MB of it: danger that holds admissions and ends nothing alone",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 4096,
+    "swapUsedMegabytes": 12000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 13000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 800,
+    "swapVolumeFreeMegabytes": 36000,
+    "compressedGrowthMegabytesPerMinute": 600,
+    "compressedOwnedMegabytes": 9000
+   },
+   "subjects": [
+    {
+     "id": "slice",
+     "pid": 12,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 512,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "expect": {
+    "level": "danger",
+    "trigger": "compressed",
+    "cancel": false,
+    "suspend": false
+   }
+  },
+  {
+   "name": "compressed memory grows 600 MB per minute and the owner is unknown: the whole size is read, danger",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 4096,
+    "swapUsedMegabytes": 12000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 13000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 800,
+    "swapVolumeFreeMegabytes": 36000,
+    "compressedGrowthMegabytesPerMinute": 600
+   },
+   "subjects": [
+    {
+     "id": "slice",
+     "pid": 12,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 512,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "expect": {
+    "level": "danger",
+    "trigger": "compressed",
+    "cancel": false,
+    "suspend": false
+   }
+  },
+  {
+   "name": "13 GB compressed, static, kernel pressure critical: danger whoever holds it",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 4096,
+    "swapUsedMegabytes": 12000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 13000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 800,
+    "swapVolumeFreeMegabytes": 36000,
+    "compressedGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 300
+   },
+   "subjects": [
+    {
+     "id": "slice",
+     "pid": 12,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 512,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "expect": {
+    "level": "danger",
+    "trigger": "compressed",
+    "cancel": true,
+    "suspend": false
+   }
+  },
+  {
+   "name": "static unowned compressed memory with 700 MB available is a real shortage: danger by the available memory",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 700,
+    "swapUsedMegabytes": 12000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 13000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 800,
+    "swapVolumeFreeMegabytes": 36000,
+    "compressedGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 300
+   },
+   "subjects": [
+    {
+     "id": "slice",
+     "pid": 12,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 512,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "expect": {
+    "level": "danger",
+    "trigger": "available",
+    "cancel": true,
+    "suspend": false
+   }
+  },
+  {
+   "name": "static unowned compressed memory, kernel pressure normal, 4 GB available: calm",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 4096,
+    "swapUsedMegabytes": 12000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 13000,
+    "pressure": "normal",
+    "swapFreeMegabytes": 800,
+    "swapVolumeFreeMegabytes": 36000,
+    "compressedGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 300
+   },
+   "subjects": [
+    {
+     "id": "slice",
+     "pid": 12,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 512,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "expect": {
+    "level": "calm",
+    "trigger": null,
+    "cancel": false,
+    "suspend": false
+   }
+  }
+ ]
+}

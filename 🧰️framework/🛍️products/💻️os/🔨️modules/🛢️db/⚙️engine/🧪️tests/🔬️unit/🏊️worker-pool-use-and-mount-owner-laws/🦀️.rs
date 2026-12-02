@@ -233,4 +233,53 @@ async fn database_mount_waiter_capacity_rejects_33_and_reuses_one_cancelled_slot
     database.shutdown(&DatabaseShutdownControl::for_timeout(std::time::Duration::from_secs(30))).await.unwrap();
     pool.shutdown();
 }
+struct JournalSinkCloseTestWork;
+impl semio_framework_value::native_encoding::OriginalWorkRecipient for JournalSinkCloseTestWork {
+    type Context<'turn, 'source> = u64 where 'source: 'turn;
+    fn validate_context<'turn, 'source>(&self, _: &u64) -> Result<(), semio_framework_value::ValueError> where 'source: 'turn { Ok(()) }
+    fn source_turn<'turn, 'source>(&self, _: &u64) -> Option<semio_framework_value::native_encoding::OriginalSourceTurnIdentity> where 'source: 'turn { None }
+    fn admits<'reply, 'turn, 'source>(&mut self, budget: &mut u64, quote: semio_framework_value::native_encoding::OriginalWorkQuote<'reply>, observed: u64, additional: u64) -> semio_framework_value::native_encoding::OriginalWorkQuoteComplete<'reply> where 'source: 'turn { quote.complete(Ok(observed.checked_add(additional).is_some_and(|total| total <= *budget))) }
+    fn settle_partial<'reply, 'turn, 'source>(&mut self, _: &mut u64, check: semio_framework_value::native_encoding::OriginalWorkPartialCheck<'reply>) -> semio_framework_value::native_encoding::OriginalWorkPartialCheckComplete<'reply> where 'source: 'turn { check.complete(Ok(())) }
+    fn recover_partial<'reply, 'turn, 'source>(&mut self, _: &mut u64, check: semio_framework_value::native_encoding::OriginalWorkPartialCheck<'reply>) -> semio_framework_value::native_encoding::OriginalWorkPartialCheckComplete<'reply> where 'source: 'turn { check.complete(Ok(())) }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn journal_sink_returns_exact_aliases_and_boxes_against_its_live_handle() {
+    let pool = test_worker_pool();
+    let storage = Arc::new(db_storage::DbBackend::Memory(db_storage_memory::MemoryStorage::new(db_io_driver::db_io_test_pool()).await.unwrap()));
+    let mut database = Database::open(pool.clone(), DbConfig::for_profile(Profile::Test), storage).await.unwrap();
+    let handle = database.ensure_document(&protocol::ArtifactId("sink-owner".into())).await.unwrap();
+    let foreign = database.ensure_document(&protocol::ArtifactId("sink-foreign".into())).await.unwrap();
+    let mut sink = Some(handle.durable_group_journal_sink(7));
+    assert!(store::durable_group::journal_sink_close_demand(&sink, &foreign).is_err());
+    assert!(store::durable_group::journal_sink_close_demand(&sink, &()).is_err());
+    assert_eq!(handle._lease.handles.load(std::sync::atomic::Ordering::Acquire), 2);
+    let mut observer = |_| true;
+    let mut native = semio_framework_value::NativeEncodeControl::new_retained(&mut observer);
+    let mut issuer = semio_framework_value::native_encoding::OriginalWorkAuthority::new(JournalSinkCloseTestWork);
+    let mut released = 0usize;
+    for _ in 0..4 {
+        let demand = store::durable_group::journal_sink_close_demand(&sink, &handle).unwrap();
+        let work = store::durable_group::journal_sink_close_work(&sink, &handle).unwrap();
+        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+        let mut denied = 0;
+        assert!(issuer.with_loan(&mut denied, |loan| native.with_work_recipient(loan, |native| native.with_effect(grant, work, |_, effect| store::durable_group::close_journal_sink_owner(&mut sink, &handle, effect)))).unwrap().unwrap().is_none());
+        let short = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..grant };
+        let mut budget = work;
+        let blocked = issuer.with_loan(&mut budget, |loan| native.with_work_recipient(loan, |native| native.with_effect(short, work, |_, effect| store::durable_group::close_journal_sink_owner(&mut sink, &handle, effect)))).unwrap().unwrap().unwrap().unwrap();
+        assert_eq!(blocked.progress(), Default::default());
+        let mut budget = work;
+        let turn = issuer.with_loan(&mut budget, |loan| native.with_work_recipient(loan, |native| native.with_effect(grant, work, |_, effect| store::durable_group::close_journal_sink_owner(&mut sink, &handle, effect)))).unwrap().unwrap().unwrap().unwrap();
+        assert_eq!(turn.progress().copied_bytes, demand.copy_bytes);
+        assert_eq!(turn.progress().released_bytes, demand.release_bytes);
+        released += demand.release_bytes;
+    }
+    assert!(sink.is_none());
+    assert!(released > 0);
+    assert_eq!(handle._lease.handles.load(std::sync::atomic::Ordering::Acquire), 1);
+    drop(foreign);
+    drop(handle);
+    database.shutdown(&DatabaseShutdownControl::for_timeout(std::time::Duration::from_secs(30))).await.unwrap();
+    pool.shutdown();
+}
 //#endregion 🔖️Database open/catalog

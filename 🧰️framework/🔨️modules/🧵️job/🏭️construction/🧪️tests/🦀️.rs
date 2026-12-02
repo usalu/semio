@@ -42,11 +42,12 @@ fn close_admission(caller: &mut OriginalJobFixtureCaller, admission: &mut Origin
     for _ in 0..16 {
         if admission.terminal_is_empty() { return; }
         let demand = admission.close_demand();
-        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+        let items = admission.close_items();
+        let grant = RetainedCloneGrant { maximum_items: items, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
         caller.turn(stock(), |cx| cx.with_retained_loan(grant, |cx| cx.with_original_retirement(|cx| {
             let before = cx.retained_progress().copied_items;
             admission.close_step(cx)?;
-            assert_eq!(cx.retained_progress().copied_items - before, 1);
+            assert_eq!(cx.retained_progress().copied_items - before, items);
             Ok(())
         }))).unwrap();
     }
@@ -125,6 +126,41 @@ thread_local!{static CLOCK_READS_LEFT:std::cell::Cell<usize>=const{std::cell::Ce
 fn expiring_clock()->Option<u64>{CLOCK_READS_LEFT.with(|left|match left.get(){0=>{left.set(usize::MAX);None}n=>{if n!=usize::MAX{left.set(n-1)}Some(CLOCK_TICK.with(|tick|{tick.set(tick.get()+1000);tick.get()}))}})}
 fn prepared(operation:u64)->(OriginalJobFixtureCaller,OriginalJobDecodeOwner,OriginalConstructionAdmission){let mut caller=OriginalJobFixtureCaller::admit(OperationId(operation),Generation(2),stock(),expiring_clock,1<<40,100000);let mut decoder=caller.admitted_decoder();let mut admission=OriginalConstructionAdmission::default();bind(&mut caller,&mut decoder,&mut admission);(caller,decoder,admission)}
 fn quote_grant(quote:OriginalConstructionDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:quote.items,maximum_copy_bytes:quote.copy_bytes,maximum_capacity_bytes:quote.capacity_bytes,maximum_release_bytes:quote.release_bytes,maximum_depth:quote.depth}}
+/// ⏰️ Each interrupted construction resumes on a fresh clock without duplicating its original candidate.
+#[test]
+fn deadline_interrupted_construction_resumes_the_original_candidate(){
+ let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../🏭️construction/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let law=&fixture["deadlineResume"];let demand=OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:1,release_bytes:0,depth:1};let mut interrupted=0;
+ for reads in law["firstRead"].as_u64().unwrap()..=law["lastRead"].as_u64().unwrap(){
+  CLOCK_READS_LEFT.with(|left|left.set(usize::MAX));let(mut caller,mut decoder,mut admission)=prepared(9000+reads);let mut output=None::<Box<u8>>;let calls=std::cell::Cell::new(0);
+  CLOCK_READS_LEFT.with(|left|left.set(reads as usize));
+  let first=caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_resumable(cx,&mut admission,&mut output,demand,1,|scope,actual|{calls.set(calls.get()+1);actual_byte_birth(scope,actual)}));
+  CLOCK_READS_LEFT.with(|left|left.set(usize::MAX));
+  let mut settled=match first{
+   Ok(value)=>value,
+   Err(error)=>{
+    let resident=format!("producer calls={}, candidate={}, frame={:?}, Source={:?}, child={:?}",calls.get(),output.is_some(),admission.frame.phase(),admission.source,admission.child);
+    std::mem::forget((caller,decoder,admission,output));
+    panic!("deadline cut {reads} failed: {error:?}; {resident}")
+   }
+  };
+  let retained_address = output.as_deref().map(std::ptr::from_ref);
+  if !settled{interrupted+=1}
+  for _ in 0..32{if settled{break}let next=caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_resumable(cx,&mut admission,&mut output,demand,1,|scope,actual|{calls.set(calls.get()+1);actual_byte_birth(scope,actual)}));settled=match next{Ok(value)=>value,Err(error)=>{std::mem::forget((caller,decoder,admission,output));panic!("deadline cut {reads} did not resume: {error:?}")}};}
+  assert!(settled,"deadline cut {reads} did not settle");assert_eq!(output.as_deref().copied(),Some(law["value"].as_u64().unwrap() as u8));assert_eq!(calls.get(),law["constructorCalls"].as_u64().unwrap() as usize);
+  if let Some(address) = retained_address {
+   assert_eq!(output.as_deref().map(std::ptr::from_ref), Some(address));
+  }
+  retire(&mut caller,&mut output);close_admission(&mut caller,&mut admission);finish(&mut caller,&mut decoder);caller.retire(stock());
+ }
+ assert!(interrupted>0,"the sweep must interrupt a construction");
+}
+/// 🛑️ A genuinely cancelled Source never starts a constructor on a later turn.
+#[test]
+fn cancelled_source_does_not_resume_construction(){
+ CLOCK_READS_LEFT.with(|left|left.set(usize::MAX));let(mut caller,mut decoder,mut admission)=prepared(9300);let demand=OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:1,release_bytes:0,depth:1};let mut output=None::<Box<u8>>;caller.cancel().cancel_now();
+ for _ in 0..2{let status=caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,|_,_|panic!("cancelled constructor ran"))).unwrap();assert!(!status);assert!(output.is_none());assert!(admission.deadline.is_none());}
+ close_admission(&mut caller,&mut admission);finish(&mut caller,&mut decoder);caller.retire(stock());
+}
 /// 🔁️ A settled construction whose reset went unpaid leaves its completion marker for the next output, whose constructor must still run; the sweep moves one clock refusal across every deadline check of the turn.
 #[test]
 fn settled_construction_whose_reset_went_unpaid_still_runs_the_next_outputs_constructor(){
@@ -303,44 +339,57 @@ fn ready_never_escapes_an_unfinished_native_construction_receipt() {
     let demand = OriginalConstructionDemand { items: 1, copy_bytes: 0, capacity_bytes: 1, release_bytes: 0, depth: 1 };
     let (quote, _) = original_construction_reserve::<Box<u8>>(demand, 1).unwrap();
     let mut exercised = 0;
+    let mut cancelled_after_birth = false;
     for reads in 0..=sweep {
         CLOCK_READS_LEFT.with(|left| left.set(usize::MAX));
         let (mut caller, mut decoder, mut admission) = prepared(9100 + reads as u64);
         let mut slot = None::<Box<u8>>;
         let ran = std::cell::Cell::new(false);
-        let mut cut = Ok(());
+        let mut cut = Ok(OriginalConstructionStatus::Pending);
         for _ in 0..16 {
             CLOCK_READS_LEFT.with(|left| left.set(reads));
             let turn = caller.refreshed_turn_with_decoder(quote_grant(quote), &mut decoder, |cx| {
-                admit_original_construction(cx, &mut slot, &mut admission, demand, 1, |_, actual| valued_byte_birth(value, &ran, actual))
+                original_construction_step(cx, &mut slot, &mut admission, demand, 1, true, |_, actual| valued_byte_birth(value, &ran, actual))
             });
             CLOCK_READS_LEFT.with(|left| left.set(usize::MAX));
             if turn.is_err() || admission.is_failed() || slot.is_some() {
-                cut = turn.map(|_| ());
+                cut = turn;
                 break;
             }
-        }
-        if cut.is_ok() && admission.is_failed() && slot.is_some() {
-            exercised += 1;
-            let mut failure = None;
-            caller.turn(stock(), |cx| { assert!(admission.take_failure_into_step(&mut failure, cx)?); Ok(()) }).unwrap();
-            retire(&mut caller, &mut slot);
-            retire(&mut caller, &mut failure);
-            close_admission(&mut caller, &mut admission);
-            finish(&mut caller, &mut decoder);
-            caller.retire(stock());
-            continue;
         }
         if cut.is_err() || admission.is_failed() || slot.is_none() {
             std::mem::forget((caller, decoder, admission, slot));
             continue;
         }
+        let deferred = admission.deadline == Some(InterruptedConstruction::SettleCandidate);
+        if deferred {
+            exercised += 1;
+            assert_eq!(cut.unwrap(), OriginalConstructionStatus::Pending);
+            assert!(!admission.complete);
+        }
+        let address = std::ptr::from_ref(slot.as_deref().unwrap());
         let original = **slot.as_ref().unwrap();
         assert_eq!(original, value);
+        if deferred && !cancelled_after_birth {
+            caller.cancel().cancel_now();
+            let status = caller.refreshed_turn_with_decoder(stock(), &mut decoder, |cx| {
+                original_construction_step(cx, &mut slot, &mut admission, demand, 1, true, |_, _| {
+                    panic!("cancelled born candidate may never be constructed twice")
+                })
+            }).unwrap();
+            assert_eq!(status, OriginalConstructionStatus::Pending);
+            assert_eq!(slot.as_deref().map(std::ptr::from_ref), Some(address));
+            retire(&mut caller, &mut slot);
+            close_admission(&mut caller, &mut admission);
+            finish(&mut caller, &mut decoder);
+            caller.retire(stock());
+            cancelled_after_birth = true;
+            continue;
+        }
         let mut settled = false;
         for _ in 0..32 {
             let status = caller.refreshed_turn_with_decoder(stock(), &mut decoder, |cx| {
-                let result = admit_original_construction(cx, &mut slot, &mut admission, demand, 1, |_, _| panic!("born candidate may never be constructed twice"))?;
+                let result = original_construction_step(cx, &mut slot, &mut admission, demand, 1, true, |_, _| panic!("born candidate may never be constructed twice"))?;
                 if result == OriginalConstructionStatus::Ready {
                     assert!(admission.reset_step(cx)?, "Ready must permit a paid reset");
                 }
@@ -353,10 +402,75 @@ fn ready_never_escapes_an_unfinished_native_construction_receipt() {
         }
         assert!(settled, "Original receipt must settle after its clock resumes");
         assert_eq!(slot.as_deref(), Some(&value));
+        assert_eq!(slot.as_deref().map(std::ptr::from_ref), Some(address));
         retire(&mut caller, &mut slot);
         close_admission(&mut caller, &mut admission);
         finish(&mut caller, &mut decoder);
         caller.retire(stock());
     }
-    assert!(exercised > 0, "the clock sweep must cancel a born candidate before receipt closure");
+    assert!(exercised > 0, "the clock sweep must defer a born candidate before receipt closure");
+    assert!(cancelled_after_birth, "the clock sweep must exercise real cancellation of a deferred candidate");
+}
+
+#[test]
+fn construction_without_candidate_recovery_refuses_a_post_birth_deadline() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("🔣️receipt-recovery.json")).unwrap();
+    let sweep = contract["clockSweep"].as_u64().unwrap() as usize;
+    let value = contract["candidate"].as_u64().unwrap() as u8;
+    let demand = OriginalConstructionDemand { items: 1, copy_bytes: 0, capacity_bytes: 1, release_bytes: 0, depth: 1 };
+    let mut refused = 0;
+    let mut deferred = 0;
+    for reads in 0..=sweep {
+        CLOCK_READS_LEFT.with(|left| left.set(usize::MAX));
+        let (mut caller, mut decoder, mut admission) = prepared(15000 + reads as u64);
+        let mut candidate = None::<Box<u8>>;
+        let entered = std::cell::Cell::new(false);
+        CLOCK_READS_LEFT.with(|left| left.set(reads));
+        let status = caller.refreshed_turn_with_decoder(stock(), &mut decoder, |cx| {
+            admit_original_construction(cx, &mut candidate, &mut admission, demand, 1, |_, actual| {
+                valued_byte_birth(value, &entered, actual)
+            })
+        });
+        CLOCK_READS_LEFT.with(|left| left.set(usize::MAX));
+        if entered.get() && admission.deadline == Some(InterruptedConstruction::SettleCandidate) {
+            deferred += 1;
+        }
+        if entered.get() && matches!(status, Ok(OriginalConstructionStatus::Failed))
+            && admission.child.as_ref().and_then(|child| child.as_ref().err())
+                .and_then(|cause| cause.refusal_kind()) == Some(ValueRefusalKind::Canceled)
+        {
+            assert_eq!(candidate.as_deref(), Some(&value));
+            refused += 1;
+        }
+        if status.is_err() || !admission.frame.has_no_retained_custody() {
+            std::mem::forget((caller, decoder, admission, candidate));
+            continue;
+        }
+        if candidate.is_some() { retire(&mut caller, &mut candidate); }
+        close_admission(&mut caller, &mut admission);
+        finish(&mut caller, &mut decoder);
+        caller.retire(stock());
+    }
+    assert_eq!(deferred, 0, "an ordinary constructor cannot defer a born candidate");
+    assert!(refused > 0, "the sweep must observe a real post-birth deadline");
+}
+
+#[test]
+fn native_pending_producer_returns_and_recovers_under_original_job_source(){
+ use semio_framework_value::retained_clone::{OriginalEffectAuthority,OriginalEffectProducer,OriginalEffectReply,OriginalEffectReplyComplete,OriginalSourceTurnIdentity};
+ use semio_framework_value_native_owned::native_decoding::{NativeReceivingEffect,NativeReceivingEffectPoll};
+ use std::cell::Cell;
+ struct Pending<'a>{receive:&'a Cell<u64>,recover:&'a Cell<u64>}
+ impl OriginalEffectProducer for Pending<'_>{
+  type Output=RetainedCloneStep;type Failure=ValueError;type Context<'a,'b>=OriginalSourceTurnIdentity where 'b:'a;
+  fn validate_context<'a,'b>(&self,_:&Self::Context<'a,'b>)->Result<(),ValueError>where 'b:'a{Ok(())}
+  fn source_turn<'a,'b>(&self,turn:&Self::Context<'a,'b>)->Option<OriginalSourceTurnIdentity>where 'b:'a{Some(*turn)}
+  fn receive<'r,'a,'b>(&mut self,_:&mut Self::Context<'a,'b>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,Self::Output,Self::Failure>)->Result<OriginalEffectReplyComplete<'r,Self::Output,Self::Failure>,ValueError>where 'b:'a{self.receive.set(self.receive.get()+1);assert!(effect.performed(1)?);Ok(reply.pending())}
+  fn recover<'r,'a,'b>(&mut self,_:&mut Self::Context<'a,'b>,_:&mut semio_framework_value::RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,Self::Output,Self::Failure>)->Result<OriginalEffectReplyComplete<'r,Self::Output,Self::Failure>,ValueError>where 'b:'a{self.recover.set(self.recover.get()+1);Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:8,..Default::default()}))))}
+ }
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/pending-receiving.json")).unwrap();let receives=Cell::new(0);let recovers=Cell::new(0);let mut producer=OriginalEffectAuthority::new(Pending{receive:&receives,recover:&recovers});let mut frame=NativeReceivingEffect::<ValueError>::default();let demand=RetirementDemand{copy_bytes:law["copiedBytes"].as_u64().unwrap() as usize,depth:1,..Default::default()};let(mut caller,mut decoder)=retirement_decoder(7865);caller.retain_dispatch().unwrap();
+ let dispatch=caller.turn_with_decoder(stock(),&mut decoder,|cx|{let mut outcome=None;let mut pending=None;assert!(cx.with_native_receiving(&mut outcome,|native,_|{pending=Some(native.receive_original_effect(demand,2,&mut frame,&mut producer,|_,effect,authority,action|{let turn=effect.work_source_turn().ok_or_else(||ValueError::invariant("pending producer Source absent"))?;authority.drive(&mut turn.clone(),effect,action)})?);Ok(())})?);let scope=outcome.unwrap();assert!(scope.call.is_ok()&&scope.source_refusal.is_none(),"{}",scope.message());assert!(matches!(pending,Some(NativeReceivingEffectPoll::Pending{work}) if work==u128::from(law["firstWork"].as_u64().unwrap())));cx.settle_receiving_scope()?;Ok(cx.original_source_turn_identity().unwrap())}).unwrap();
+ let witnessed=caller.turn_with_decoder(stock(),&mut decoder,|cx|{assert_eq!(cx.original_source_turn_identity(),Some(dispatch));cx.with_original_retirement(|cx|{cx.with_native_retirement(|_|Ok(()))?;Ok(())})});assert!(witnessed.is_ok(),"retirement hop must retain the resident receiving action under its original Source");assert!(frame.has_pending_recovery());
+ let mut foreign=OriginalJobFixtureCaller::admit(OperationId(7866),Generation(1),stock(),clock,u64::MAX,200000);let mut foreign_entered=false;let rejected=foreign.turn_with_decoder(stock(),&mut decoder,|cx|{let mut outcome=None;let ran=cx.with_native_receiving(&mut outcome,|_,_|{foreign_entered=true;Ok(())})?;if ran{cx.settle_receiving_scope()?;}Ok(ran)});assert!(rejected.as_ref().is_err()||!rejected.as_ref().unwrap());assert!(!foreign_entered);foreign.retire(stock());
+ let recovered=Cell::new(None);let result=caller.turn_with_decoder(stock(),&mut decoder,|cx|{assert_eq!(cx.original_source_turn_identity(),Some(dispatch));let before=cx.retained_progress();let progress=cx.with_original_retirement(|cx|cx.recover_native_receiving(demand,|native|{match native.receive_original_effect(demand,2,&mut frame,&mut producer,|_,effect,authority,action|{let turn=effect.work_source_turn().ok_or_else(||ValueError::invariant("recovered producer Source absent"))?;authority.drive(&mut turn.clone(),effect,action)}){Ok(NativeReceivingEffectPoll::Pending{work})=>semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work},Ok(NativeReceivingEffectPoll::Complete(turn))=>{let progress=turn.result.expect("pending producer recovery refused").progress();recovered.set(Some(progress));semio_framework_value::RetainedWorkOutcome{result:Ok(progress),work:turn.work}},Err(error)=>semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}}}))?;assert_eq!(progress.copied_bytes,cx.retained_progress().copied_bytes-before.copied_bytes);Ok(progress)}).unwrap();assert_eq!(recovered.get().unwrap().copied_bytes,law["copiedBytes"].as_u64().unwrap() as usize);assert!(result.copied_bytes>=recovered.get().unwrap().copied_bytes);assert_eq!(receives.get(),law["receiveCalls"].as_u64().unwrap());assert_eq!(recovers.get(),law["recoverCalls"].as_u64().unwrap());assert!(!frame.has_pending_recovery());assert!(producer.into_producer().is_ok());finish(&mut caller,&mut decoder);caller.retire(stock());
 }

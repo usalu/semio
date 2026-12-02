@@ -1,0 +1,14 @@
+{
+  "sourceSha256": "4b8830fe56611e804a5469dfe099a6d4a0f40f421d733cfaae8b0311b1c430d0",
+  "bounds": [[-2, -0.1, 0], [2, 0.1, 3]],
+  "tolerance": 0.00001,
+  "minimumTriangles": 12,
+  "cases": [
+    { "name": "healthy inspector without a world", "sceneRevision": null, "drawRevision": null, "mesh": "none", "vertices": 0, "pass": false },
+    { "name": "stale wall draw", "sceneRevision": "2", "drawRevision": "1", "mesh": "wall", "vertices": 8, "pass": false },
+    { "name": "no submitted vertices", "sceneRevision": "2", "drawRevision": "2", "mesh": "wall", "vertices": 0, "pass": false },
+    { "name": "draw references another mesh", "sceneRevision": "2", "drawRevision": "2", "mesh": "other", "vertices": 8, "pass": false },
+    { "name": "draw is a unit placeholder", "sceneRevision": "2", "drawRevision": "2", "mesh": "placeholder", "vertices": 8, "pass": false },
+    { "name": "wall extrusion from the current revision", "sceneRevision": "2", "drawRevision": "2", "mesh": "wall", "vertices": 8, "pass": true }
+  ]
+}

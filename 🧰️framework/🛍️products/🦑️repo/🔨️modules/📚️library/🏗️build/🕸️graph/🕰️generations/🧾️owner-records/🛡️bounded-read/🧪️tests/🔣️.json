@@ -1,0 +1,105 @@
+{
+ "policy": {
+  "maximumMegabytes": 3072,
+  "maximumSeconds": 21600,
+  "segmentSeconds": 3600
+ },
+ "cases": [
+  {
+   "elapsedSeconds": 0,
+   "segmentSeconds": 0,
+   "residentMegabytes": 100,
+   "verdict": null
+  },
+  {
+   "elapsedSeconds": 10,
+   "segmentSeconds": 10,
+   "residentMegabytes": 3072,
+   "verdict": null
+  },
+  {
+   "elapsedSeconds": 10,
+   "segmentSeconds": 10,
+   "residentMegabytes": 3073,
+   "verdict": "memory"
+  },
+  {
+   "elapsedSeconds": 3599,
+   "segmentSeconds": 3599,
+   "residentMegabytes": 500,
+   "verdict": null
+  },
+  {
+   "elapsedSeconds": 3600,
+   "segmentSeconds": 3600,
+   "residentMegabytes": 500,
+   "verdict": "segment"
+  },
+  {
+   "elapsedSeconds": 3600,
+   "segmentSeconds": 1,
+   "residentMegabytes": 500,
+   "verdict": null
+  },
+  {
+   "elapsedSeconds": 7200,
+   "segmentSeconds": 3600,
+   "residentMegabytes": 500,
+   "verdict": "segment"
+  },
+  {
+   "elapsedSeconds": 7199,
+   "segmentSeconds": 3599,
+   "residentMegabytes": 3072,
+   "verdict": null
+  },
+  {
+   "elapsedSeconds": 21599,
+   "segmentSeconds": 100,
+   "residentMegabytes": 100,
+   "verdict": null
+  },
+  {
+   "elapsedSeconds": 21600,
+   "segmentSeconds": 100,
+   "residentMegabytes": 100,
+   "verdict": "time"
+  },
+  {
+   "elapsedSeconds": 21600,
+   "segmentSeconds": 21600,
+   "residentMegabytes": 9999,
+   "verdict": "time"
+  },
+  {
+   "elapsedSeconds": 100,
+   "segmentSeconds": 100,
+   "residentMegabytes": 9999,
+   "verdict": "memory"
+  },
+  {
+   "elapsedSeconds": 5000,
+   "segmentSeconds": 3600,
+   "residentMegabytes": 4000,
+   "verdict": "memory"
+  },
+  {
+   "elapsedSeconds": 0,
+   "segmentSeconds": 0,
+   "residentMegabytes": 0,
+   "verdict": null
+  },
+  {
+   "elapsedSeconds": 21599,
+   "segmentSeconds": 3600,
+   "residentMegabytes": 3073,
+   "verdict": "memory"
+  },
+  {
+   "elapsedSeconds": 30000,
+   "segmentSeconds": 0,
+   "residentMegabytes": 0,
+   "verdict": "time"
+  }
+ ]
+}

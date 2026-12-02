@@ -39,8 +39,8 @@ use group_schema_constants_anchors_and_decision_errors::DurableOwnedThreeMemberU
 #[path = "📋️outcome-and-journal-receipt-types/🦀️.rs"]
 mod outcome_and_journal_receipt_types;
 pub use outcome_and_journal_receipt_types::{
-    close_journal_owner, ArtifactStoreDurableGroupRootV1, DurableBoundOneItemOutcomeV1,
-    DurableOwnedGroupJournalAdvanceV1, DurableOwnedGroupJournalCommitV1,
+    close_journal_owner, close_journal_sink_owner, journal_sink_close_demand, journal_sink_close_work, ArtifactStoreDurableGroupRootV1, DurableBoundOneItemOutcomeV1,
+    DurableJournalBirthDemandV1, DurableOwnedGroupJournalAdvanceV1, DurableOwnedGroupJournalCommitV1,
     DurableOwnedGroupJournalReceiptV1, DurableOwnedGroupJournalSinkV1,
     DurableOwnedGroupVerifiedThreeEditsV1, DurablePlanningOutputV1, DurableStorePreparedOutcomeV1,
     DurableStoreVerifiedOutcomeV1, DurableUnboundOneItemOutcomeV1,

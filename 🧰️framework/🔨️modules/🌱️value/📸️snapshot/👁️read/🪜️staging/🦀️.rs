@@ -15,6 +15,8 @@ impl<T:RetireOwned+Sync> Default for SnapshotReadSourceStaging<T>{
 }
 impl<T:RetireOwned+Sync> SnapshotReadSourceStaging<T>{
  pub fn is_staged(&self)->bool{self.admission.is_some()}
+ /// 🔐️ Borrows the same captured Store issuer throughout source projection and handoff.
+ pub fn original_authority(&self)->Option<&SnapshotRead<T>>{self.admission.as_ref().and_then(RetainedCloneSourceAdmission::original_authority).or_else(||self.projection.as_ref().and_then(OriginalProjectionFrame::original_authority))}
  /// 🧬️ Moves the read into staging and returns it on refusal.
  pub fn begin(&mut self,read:SnapshotRead<T>)->Result<(),(ValueError,SnapshotRead<T>)>{
   if self.is_staged(){return Err((ValueError::invariant("snapshot read already staging"),read))}

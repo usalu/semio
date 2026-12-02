@@ -1,0 +1,61 @@
+{
+  "resourceA": "framework.resource.v1.0000000000000001.0000000000000002.4",
+  "resourceB": "framework.resource.v1.0000000000000003.0000000000000004.4",
+  "timeline": [
+    {
+      "events": [
+        [
+          "A",
+          1
+        ]
+      ],
+      "expected": [
+        [
+          "A",
+          1
+        ]
+      ]
+    },
+    {
+      "events": [
+        [
+          "A",
+          0
+        ],
+        [
+          "B",
+          1
+        ]
+      ],
+      "expected": [
+        [
+          "B",
+          1
+        ]
+      ]
+    },
+    {
+      "events": [
+        [
+          "B",
+          2
+        ]
+      ],
+      "expected": [
+        [
+          "B",
+          2
+        ]
+      ]
+    },
+    {
+      "events": [
+        [
+          "B",
+          0
+        ]
+      ],
+      "expected": []
+    }
+  ]
+}

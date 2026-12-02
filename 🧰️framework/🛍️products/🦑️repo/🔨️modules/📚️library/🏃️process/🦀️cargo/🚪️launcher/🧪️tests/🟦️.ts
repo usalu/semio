@@ -10,7 +10,9 @@ import {spawnSync} from "node:child_process";
 import {existsSync,lstatSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {isAbsolute,join,relative} from "node:path";
 import ts from "typescript";
-import {readRepositoryCargoLaunchV1,withRepositoryCargoIsolatedStoreV1,commandWriteBytesV1,REPOSITORY_CARGO_LAUNCH_POLICY_V1} from "../🟦️.ts";
+import {readRepositoryCargoLaunchV1,withRepositoryCargoIsolatedStoreV1,commandWriteBytesV1,REPOSITORY_CARGO_LAUNCH_POLICY_V1,captureCargoWardenCancelV1,runCargoWardenAttemptV1} from "../🟦️.ts";
+import {createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1,withIssuedResourceOperationV1} from "../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import {HostWardenCancelledErrorV1,retryAfterHostWardenCancelV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 import {withBuildTestInvocationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
@@ -109,4 +111,23 @@ test("repository Cargo prepares declared owner outputs before source admission",
   const result=db.query("select ? is not null and ? < ? and ? < ? as admitted").get(actual[0],actual[0],actual[1],actual[1],actual[2]);
   expect(result).toEqual({admitted:fixture.admitted});
  }finally{db.close();}
+});
+
+test("Cargo requeues a tracked warden cancellation without closing its next attempt",async()=>{
+ const cancel=new HostWardenCancelledErrorV1([{version:1,pid:42,start:"s",kind:"cargo",owner:"o",command:"cargo",megabytes:1,atMs:1,reason:"danger",ancestors:[process.pid]}]),events:string[]=[];
+ const envelope=createScriptProcessEnvelope({version:1,owner:"test:cargo-warden-retry",maximumElapsedMilliseconds:0},{},Date.now());
+ await withScriptProcessEnvelope(envelope,async original=>{
+  const control=createIssuedResourceControlV1(original,"cargo:retry",0);
+  const value=await retryAfterHostWardenCancelV1((attempt)=>runCargoWardenAttemptV1(report=>withIssuedResourceOperationV1(control,async()=>{
+   events.push("child "+attempt);
+   if(attempt===1&&captureCargoWardenCancelV1(()=>{throw cancel;},report))return 1;
+   return 0;
+  })),{report:()=>{},directory:join(repository.root,"absent-warden-test")});
+  expect(value).toBe(0);
+ });
+ const db=new Database(":memory:");try{expect(db.query("select json_array('child 1','child 2') as events").get()).toEqual({events:JSON.stringify(events)});}finally{db.close();}
+ const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8");expect(source).toContain("captureCargoWardenCancelV1(()=>requireNoHostWardenCancelBelowV1(process.pid,launchedMs),reportCancellation)");expect(source).toContain("runCargoWardenAttemptV1(report=>admitted(");
+ const other=Error("ordinary failure");expect(()=>captureCargoWardenCancelV1(()=>{throw other;},()=>{})).toThrow(other);expect(captureCargoWardenCancelV1(()=>{},()=>{throw Error("unexpected");})).toBe(false);
+ const cap=new HostWardenCancelledErrorV1([{version:1,pid:43,start:"s",kind:"cargo",owner:"o",command:"cargo",megabytes:1,atMs:1,reason:"cap",capMegabytes:1,ancestors:[process.pid]}]);let attempts=0;
+ await expect(retryAfterHostWardenCancelV1(()=>runCargoWardenAttemptV1(async report=>{attempts++;captureCargoWardenCancelV1(()=>{throw cap;},report);return 1;}),{report:()=>{},directory:join(repository.root,"absent-warden-test")})).rejects.toBe(cap);expect(attempts).toBe(1);
 });

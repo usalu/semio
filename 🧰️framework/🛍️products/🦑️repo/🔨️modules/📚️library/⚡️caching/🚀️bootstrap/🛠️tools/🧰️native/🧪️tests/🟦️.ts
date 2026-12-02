@@ -275,15 +275,15 @@ describe.skipIf(python === null || windows)("the provisioning of a pinned archiv
 });
 
 describe("the helpers", () => {
-  test("verify a tree: links inside pass, links outside fail, special files fail", () => {
+  test("verify a tree: links inside pass, links outside fail, special files fail", async () => {
     const root = mkdtempSync(join(sandbox, "tree-"));
     mkdirSync(join(root, "a/b"), {recursive: true});
     writeFileSync(join(root, "a/file"), "x");
     if (!windows) {
       symlinkSync("../file", join(root, "a/b/inside"));
-      expect(verifyExtractedTreeV1(root)).toBe(4);
+      expect(await verifyExtractedTreeV1(root)).toBe(4);
       symlinkSync("../../../escape", join(root, "a/b/outside"));
-      expect(() => verifyExtractedTreeV1(root)).toThrow(/leaves its tree/u);
+      await expect(verifyExtractedTreeV1(root)).rejects.toThrow(/leaves its tree/u);
     }
   });
 

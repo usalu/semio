@@ -23,10 +23,14 @@ export const closureEntryDigestV1:(name:string,digest:string)=>string;
 export const closureToolDigestV1:(name:string)=>string;
 /** 🧵️ One typed row `[kind, path, fact]` of a witness, shared: the same array for every equal row. */
 export type ClosureTypedRowV1=readonly [string,string,unknown];
-/** 🧵️ The one shared tuple of a typed row of a witness: equal rows of different witnesses are the same array. */
-export function sharedTypedTupleV1<Row extends ClosureTypedRowV1>(tuple:Row):Row;
-/** 🪢️ A witness whose typed rows are the shared tuples; a null witness or one without typed rows is returned as it is. */
-export function sharedWitnessV1<Witness>(witness:Witness):Witness;
+/** 🧵️ The sharing of the typed rows of the witnesses of one graph load: equal rows of different witnesses are the same array while the sharing lives (it is made per load and dies with it). */
+export type WitnessSharingV1=Readonly<{
+ /** 🧵️ The one shared tuple of a typed row of a witness. */
+ tuple<Row extends ClosureTypedRowV1>(row:Row):Row;
+ /** 🪢️ A witness whose typed rows are the shared tuples; a null witness or one without typed rows is returned as it is. */
+ witness<Witness>(witness:Witness):Witness;
+}>;
+export function createWitnessSharingV1():WitnessSharingV1;
 /** 🌳️ Creates a module closure graph. */
 export function createClosureGraphV1():ClosureGraphV1;
 /** 💾️ Stores a graph digest addressed under a directory. */

@@ -64,8 +64,7 @@ pub(crate) async fn space_interaction_select(granularity: &str, id: &str) -> Act
 /// store this pure function doesn't own.
 #[cfg(any(test, feature = "testkit"))]
 pub(crate) async fn apply_config_mutations(config: &SpaceConfig, operations: &[SpaceConfigMutation]) -> SpaceConfig {
-    use protocol::Mutation;
-    operations.iter().fold(config.clone(), |acc, operation| operation.diff(&acc).diff().clone())
+    operations.iter().fold(config.clone(), |acc, operation| store::apply_mutation(&acc, operation).expect("config mutation applies").0)
 }
 
 /// 🫀️ Remote presence is host-owned. Until `ArtifactHost` threads the typed `PresenceView` into render,

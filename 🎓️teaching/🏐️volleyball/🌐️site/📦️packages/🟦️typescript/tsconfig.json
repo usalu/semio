@@ -1,0 +1,12 @@
+{
+  "extends": "../../../../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["bun", "react", "react-dom", "vite/client"],
+    "paths": {
+      "@teaching/volleyball": ["../../../📦️packages/🟦️typescript/🟦️.ts"],
+      "@teaching/volleyball/*": ["../../../📦️packages/🟦️typescript/*"]
+    }
+  },
+  "include": ["./📜️script.ts", "../../🟦️.ts", "../../🛟️recovery/**/*.ts", "../../🏗️builder/**/*.ts", "../../🎯️targets/**/*.ts", "../../🎯️targets/**/*.tsx", "../../🧪️tests/**/*.ts"],
+  "exclude": ["**/node_modules/**"]
+}

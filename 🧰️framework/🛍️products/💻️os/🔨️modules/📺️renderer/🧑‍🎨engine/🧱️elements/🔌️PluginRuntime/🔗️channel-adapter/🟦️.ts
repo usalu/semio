@@ -1,5 +1,5 @@
 import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
-import { operationDiagnosticFanouts, operationFaultFanouts, operationFaultSettlers, type PluginOperationDiagnostic } from "../📬️typed-result/🟦️.ts";
+import { operationDiagnosticFanouts, operationFaultFanouts, operationFaultSettlers, typedOperationRoutersByActor, type PluginOperationDiagnostic } from "../📬️typed-result/🟦️.ts";
 /** 🔗️ `adaptPluginHandle`, the `AppChannelClient` adapter over the kernel handle, with the bounded history-read retry and the shell actor identity.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
@@ -116,7 +116,7 @@ export async function readHistoryWithBoundedRetryV1(
  * avoids the alternative (sending a real `Hello.config`, which would run every migrated app's
  * `apply_config_bytes` against an arbitrary empty/placeholder config — wrong for an app like shooting
  * whose `ShootingConfig` fields have no `#[serde(default)]` and would reject `{}`). */
-export async function adaptPluginHandle(pluginId: string, lease: { readonly handle: KernelPluginWasmHandle; readonly release: () => Promise<void> }): Promise<PluginWasmHandle> {
+export async function adaptPluginHandle(pluginId: string, lease: { readonly handle: KernelPluginWasmHandle; readonly release: () => Promise<void> }, requireActorId?: (instanceId: number) => string): Promise<PluginWasmHandle> {
   const handle = lease.handle;
   const manifest = handle.manifest as unknown as PluginManifest;
   const channels = new Map<number, AppChannelClient>();
@@ -332,13 +332,14 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
           const terminalOutput = takeTypedOperationTerminalOutputV1(instanceId);
           const leftover = pendingCompletionEffects.get(instanceId) ?? [];
           pendingCompletionEffects.delete(instanceId);
+          const download = requireActorId ? typedOperationRoutersByActor.get(requireActorId(instanceId))?.takeDownload(instanceId, completion.operation) : undefined;
           const published: PluginOperationCompletion = {
             instanceId,
             operation: completion.operation,
             revision: completion.revision,
             uiScope: completion.uiScope as InvocationResponse["uiScope"],
             historyPatch: completion.historyPatch as HistoryPatch | undefined,
-            requestedEffects: leftover
+            requestedEffects: [...leftover, ...(download ? [download] : [])]
               .filter((effect) => effect.tag !== TYPED_OPERATION_TERMINAL_OUTPUT && effect.tag !== TYPED_OPERATION_PENDING_OUTPUT && effect.tag !== TYPED_OPERATION_TERMINAL_SEEN)
               .map(wireEffectToFriendly)
               .filter((effect): effect is Effect => effect !== null),

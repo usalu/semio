@@ -37,7 +37,7 @@ class DslScript extends Script {
   }
 }
 
-/** 📜️ `cases <owner> [quick|long|exhaustive] [--facet run|contract|oracle|subject|parity] [--case <slug>] [selectors…]`: the one argument-driven test entry
+/** 📜️ `cases <owner> [quick|long|exhaustive] [--facet run|contract|oracle|subject|parity] [--case <slug>] [--scenario <expanded-id>] [selectors…]`: the one argument-driven test entry
  * of an owner's Nx test project. The level and facet are arguments, never separate targets; Nx caches every argument combination on its own. */
 class CasesScript extends Script {
   async run(segments: string[]): Promise<void> {
@@ -45,7 +45,8 @@ class CasesScript extends Script {
     if (!owner || owner.startsWith("--")) throw new Error("cases <owner> [level] [--facet run|contract|oracle|subject|parity] [--case <slug>]");
     const flag = rest.indexOf("--facet"), facet = (flag === -1 ? "run" : rest[flag + 1]) as keyof typeof facets, remaining = flag === -1 ? rest : [...rest.slice(0, flag), ...rest.slice(flag + 2)];
     if (!Object.hasOwn(facets, facet)) throw new Error(`Unknown test facet ${facet}`);
-    const level = remaining.find((segment) => ["fundamental", "quick", "long", "exhaustive"].includes(segment)), selectors = remaining.filter((segment) => segment !== level);
+    const scenarioIndex = remaining.indexOf("--scenario"), isScenarioValue = (index: number) => scenarioIndex >= 0 && index === scenarioIndex + 1;
+    const level = remaining.find((segment, index) => !isScenarioValue(index) && ["fundamental", "quick", "long", "exhaustive"].includes(segment)), selectors = remaining.filter((segment, index) => isScenarioValue(index) || segment !== level);
     if (level) process.env.SEMIO_TEST_LEVEL = level;
     return new facets[facet](this.root, this.repoRoot, this.invocation).run([...(level && facet === "run" ? [level] : []), "--owner-root", owner, ...selectors]);
   }

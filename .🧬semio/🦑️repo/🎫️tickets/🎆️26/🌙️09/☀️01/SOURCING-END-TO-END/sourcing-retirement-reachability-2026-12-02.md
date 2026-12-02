@@ -1,0 +1,30 @@
+# Sourcing Retirement Reachability — 2026-12-02
+
+This is a static source trace during the frozen release; no runtime source was changed and no test was run for this report.
+
+## Assembly-specific refusal
+
+The investigated `AssemblyEncodingTurn` and `BindingAuthorityTurn` belong to `semio-os-store-durable-group` and are driven by `map-assembly-open-and-recovery-steps` and `map-commit-recovery-hosts-and-assembly-owners`. The identified actual user of that assembly is mounted GIS inference approval/undo, as documented in `release-critical-path-2026-12-02.md`. The trace does not establish an edge from Sourcing create, edit, or reconnect to that GIS assembly. The five green Assembly Source laws do not prove recovery from an inner Work or Construction post refusal; they exercise the outer refusal after the child has settled. Similar generic controls exist elsewhere, but their behavior cannot be inferred from this Assembly implementation.
+
+## Shared decoded edit
+
+The decoded-edit cursor is not GIS-specific. The Sourcing editor composition uses `VcsArtifactApp<EditorApp<SourcingCurationApp>, SemioMembers>`. `SourcingCurationApp` supplies `CurationSnapshot`, `SourcingMutation`, and `sourcing_curation_artifact_preparation_factory`; its bounded Store owners install the `BoundedArtifactRetirementFactory<SourcingMutation>` backed by the actual owned-value factory. The mutation enum includes `CreateCuratedItem`, `DeleteCuratedItem`, and `ChangeCuratedItemCount`, and the editor emits these for curation actions.
+
+Two real shared cleanup paths construct `ArtifactStoreDecodedEditRetirement<SourcingMutation>`:
+
+1. `one-item/publication/.../canonical-edit/🦀️.rs`, `ArtifactStoreOneItemSealer::close_ladder`, retains an unfinished `Edit` and admits that cursor while closing. This requires an edit still owned by the sealer when cleanup starts; normal completed publication alone does not establish this condition.
+2. The generic persisted-document staging ladder selects the app's document owners and retained hydration. `document/history/hydration/.../edit-decoding/🦀️.rs` builds `pending_edit` incrementally; `hydration-retirement-drop-and-completion/🦀️.rs` admits the same decoded-edit cursor when a pending edit is retired. A Sourcing load interrupted or refused after decoding a mutation and before transferring its edit can reach this cleanup. The trace does not establish that a short network reconnect necessarily runs this load, nor that an uninterrupted load triggers the gap.
+
+The shared paged one-item owner also constructs this cursor for a refused returned edit (`paged-one-item/🦀️.rs`, `close_returned_edit`), and the Sourcing configuration preparation uses that owner with its configuration mutation type. This is another conditional cancellation/refusal path, not proof that each config update encounters it.
+
+## Exact accounting gap and trigger limits
+
+In `store/📒️ledger/♻️retirement/🦀️.rs`, `ArtifactStoreDecodedEditRetirement::close_step` preflights its physical quote, then pops a row from `inverse` or `forwards` into `pending_mutation` before invoking the retirement factory. The pending slot preserves the original row if the child has not taken it. However, the parent's two-slot copy receipt is added only after the factory successfully returns. If the child refuses or remains pending after that pop, this invocation has moved the row without returning that transfer in its ordinary receipt. Its synchronous `recover_close_into` explicitly refuses recovery. The bounded owned-value factory can report a real typed frame allocation failure, but this static trace does not prove a specific normal Sourcing mutation and Source turn reach that non-cold factory branch or demonstrate an injectable post refusal there. Do not treat this as a witnessed end-to-end failure or an established reconnect failure.
+
+There is a separate visible cold branch: if the row has a cold quote within the granted release, the cursor takes and releases it and returns its physical progress without an explicit `effect.performed(1)` in that branch, despite the selected child Work quote. `SourcingMutation` derives `RetireOwned`; its exact derived cold behavior and a Source-backed reproduction have not been run here. In particular, a nonzero Work quote alone is not evidence that the actual Source records a performed unit.
+
+## Smallest decisive follow-up
+
+Use a neutral fixture describing one real Sourcing curation edit with an original `ChangeCuratedItemCount` row, an interrupted load or canceled seal after that row is resident, and a sequence of original Source grants. First verify with the real `BoundedArtifactRetirementFactory<SourcingMutation>` whether it selects the cold path and assert the actual Work recorded, physical copied/released bytes, and exact original ownership. Separately force a supported actual non-cold child refusal after the row is popped, preserving the same original Source and resident action; assert the original row is neither lost nor replayed, the pop's actual transfer is reported exactly once even on refusal, and cancellation reaches paid terminal retirement. The fixture should describe observable states and receipts, with an independent JSON/Ajv or SQLite state oracle; a model cannot substitute for the real Source law. If no production-supported refusal injection reaches that point, report that limitation rather than forging a Source response.
+
+A coherent repair would prequote and pay the row-to-resident-slot transfer as its own original Source action, preserving its actual physical receipt and owner across post refusal, then invoke the child in a subsequent turn with its own quote; alternatively, the child must take the original row only after its admission while providing the same lossless post-refusal custody. The cold release must also record its actual selected Work before mutation. No implementation is proposed as already validated, and no new code should be put into the active frozen release on the strength of this trace alone.

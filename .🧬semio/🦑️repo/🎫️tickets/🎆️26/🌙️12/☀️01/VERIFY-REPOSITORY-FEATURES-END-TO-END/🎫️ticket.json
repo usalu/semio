@@ -1,0 +1,22 @@
+{
+  "title": "Verify Repository Features End to End",
+  "emoji": "🧪",
+  "status": "open",
+  "description": "Track repository-wide functional coverage and fix verified failures across product entry points, shared framework, and tool-neutral acceptance gates. Record passed, failed, and unverified features against reproducible evidence.",
+  "goal": "RUNNING-FRAMEWORK",
+  "sessions": [
+    "90a9593d-d249-4355-8f5f-ac96b1fc2dd9"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-01 02:17:57",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a849835cc0c7cc2d9bd40783d9a7870efcf8120f",
+      "prompt": "Track repository-wide functional coverage and fix verified failures across product entry points, shared framework, and tool-neutral acceptance gates. Record passed, failed, and unverified features against reproducible evidence.",
+      "llm": "codex"
+    }
+  ]
+}

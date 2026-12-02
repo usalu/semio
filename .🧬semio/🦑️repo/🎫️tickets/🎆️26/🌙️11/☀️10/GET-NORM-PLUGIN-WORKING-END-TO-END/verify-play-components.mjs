@@ -12,8 +12,10 @@ const output = join(ticket, "🗑️generated");
 const play = join(root, "🏢️semio-tech", "🎡️play");
 const require = createRequire(join(play, "package.json"));
 const cli = resolve(require.resolve("playwright/package.json"), "../cli.js");
-const prototype = join(root, ".cache/b/p/m/browser/prototype");
-const modules = join(prototype, "modules");
+const profile = process.env.NORM_PLAY_REPLAY_PROFILE ?? "prototype";
+if (profile !== "prototype" && profile !== "release") throw Error("A known component replay profile is required");
+const browserRoot = join(root, ".cache/b/p/m/browser", profile);
+const modules = join(browserRoot, "modules");
 const allIds = ["din4108","din16798","din18599","en1990","en1991","en1992","en1993","en1994","en1995","en1996","en1997","en1998","en1999","iso16757","vdi3805"];
 const componentRoutes = new Map([
   ["norm", ["din4108", "din16798", "iso16757", "vdi3805"]],
@@ -49,7 +51,7 @@ async function currentGeneration(directory) {
 }
 
 async function verifyDelivery(selected) {
-  const wrappers = join(prototype, "component-models");
+  const wrappers = join(browserRoot, "component-models");
   const wrapped = new Map();
   for (const entry of await readdir(wrappers, {withFileTypes:true})) {
     if (!entry.isDirectory()) continue;
@@ -96,7 +98,9 @@ const phase = process.argv[2] ?? "all";
 if (!["all","lanes","browser","workflow","delivery","routes"].includes(phase)) throw Error("Unknown verification phase: " + phase);
 const ids = process.argv.length > 3 ? process.argv.slice(3) : allIds;
 if (ids.some(id => !allIds.includes(id)) || new Set(ids).size !== ids.length) throw Error("Invalid Standards variant selection");
-const runName = ids === allIds ? "verified" : `verified-${createHash("sha256").update(ids.join(",")).digest("hex").slice(0, 8)}`;
+const runName = process.env.PLAY_COMPONENT_RUN_NAME
+  ?? (ids === allIds ? "verified" : `verified-${createHash("sha256").update(ids.join(",")).digest("hex").slice(0, 8)}`);
+if (!/^[a-z0-9-]{1,72}$/u.test(runName)) throw Error("A finite Play verification run name is required");
 const required = [...componentRoutes].filter(([,routes]) => routes.some(id => ids.includes(id))).map(([component]) => component);
 const receipts = [];
 const deliveries = new Map();
@@ -105,7 +109,7 @@ for (const dir of await readdir(modules)) {
   if (!required.some(component => dir.endsWith(component))) continue;
   const receiptBytes = await readFile(join(path,"🧾️receipt.json"));
   const receipt = JSON.parse(receiptBytes);
-  if (!required.includes(receipt.pluginId) || deliveries.has(receipt.pluginId)) throw Error("Unexpected or duplicate Standards component " + receipt.pluginId);
+  if (receipt.profile !== profile || !required.includes(receipt.pluginId) || deliveries.has(receipt.pluginId)) throw Error("Unexpected Standards component, profile or duplicate " + receipt.pluginId);
   deliveries.set(receipt.pluginId,{dir,path,receipt:receiptBytes});
   const bridge = await readFile(join(path,"🌉️bridge.js"),"utf8");
   if (!bridge.includes("now + admission.maximumElapsedUs")) throw Error("Staged bridge requires an issued deadline in " + dir);

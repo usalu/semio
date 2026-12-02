@@ -33,7 +33,7 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .default_layout(edit::layout())
             .panel_tab(
                 FRAMEWORK_PANEL_TAB_ARTIFACT_ID,
-                LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"),
+                LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Dokument"),
                 PanelGroup::Workbench,
                 TRINITY_REWRITING_PLAY_BODY_ARTIFACT,
             )

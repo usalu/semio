@@ -1,0 +1,63 @@
+{
+  "stock": "beam",
+  "cases": [
+    {
+      "utility": "select",
+      "selected": [
+        "beam",
+        "beam.face.728",
+        "beam.face.4",
+        "beam2.face.728",
+        "beam.face.",
+        "beam.face.x",
+        "step",
+        "beam.face.01",
+        "beam.face.4294967296",
+        "beam.face.4294967295"
+      ],
+      "hovered": [
+        "step",
+        "beam.face.728"
+      ],
+      "expectedIds": [
+        "beam",
+        "beam.face.728",
+        "beam.face.4",
+        "beam.face.4294967295"
+      ],
+      "expectedHover": "beam.face.728",
+      "faceDrag": true,
+      "placement": false
+    },
+    {
+      "utility": "cut",
+      "selected": [
+        "step",
+        "beam2",
+        "beam.face.x"
+      ],
+      "hovered": [
+        "beam2.face.728"
+      ],
+      "expectedIds": [],
+      "expectedHover": null,
+      "faceDrag": false,
+      "placement": true
+    },
+    {
+      "utility": "select",
+      "selected": [
+        "beam.face.0"
+      ],
+      "hovered": [
+        "beam"
+      ],
+      "expectedIds": [
+        "beam.face.0"
+      ],
+      "expectedHover": "beam",
+      "faceDrag": true,
+      "placement": false
+    }
+  ]
+}

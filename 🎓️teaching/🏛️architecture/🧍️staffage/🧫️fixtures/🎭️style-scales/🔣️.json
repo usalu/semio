@@ -1,0 +1,379 @@
+{
+ "description": "Vectors of the styles at every scale (language-agnostic): which scale of a rendition draws a requested denominator (the asset's valid ranges, the scales the rendition has drawn, the expected preset or null) and the paper width of the outline per scale. The python oracle recomputes both without our code.",
+ "ranges": {
+  "50": [
+   20,
+   75
+  ],
+  "100": [
+   75,
+   150
+  ],
+  "200": [
+   150,
+   350
+  ],
+  "500": [
+   350,
+   1000
+  ]
+ },
+ "picks": [
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 50,
+   "expect": 50
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 60,
+   "expect": 50
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 75,
+   "expect": 100
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 100,
+   "expect": 100
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 120,
+   "expect": 100
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 150,
+   "expect": 200
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 300,
+   "expect": 200
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 350,
+   "expect": 500
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 500,
+   "expect": 500
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 1000,
+   "expect": 500
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 10,
+   "expect": null
+  },
+  {
+   "drawn": [
+    "50",
+    "100",
+    "200",
+    "500"
+   ],
+   "requested": 2000,
+   "expect": null
+  },
+  {
+   "drawn": [
+    "50",
+    "200"
+   ],
+   "requested": 50,
+   "expect": 50
+  },
+  {
+   "drawn": [
+    "50",
+    "200"
+   ],
+   "requested": 75,
+   "expect": 50
+  },
+  {
+   "drawn": [
+    "50",
+    "200"
+   ],
+   "requested": 100,
+   "expect": null
+  },
+  {
+   "drawn": [
+    "50",
+    "200"
+   ],
+   "requested": 150,
+   "expect": 200
+  },
+  {
+   "drawn": [
+    "50",
+    "200"
+   ],
+   "requested": 350,
+   "expect": 200
+  },
+  {
+   "drawn": [
+    "50",
+    "200"
+   ],
+   "requested": 500,
+   "expect": null
+  },
+  {
+   "drawn": [
+    "100"
+   ],
+   "requested": 50,
+   "expect": null
+  },
+  {
+   "drawn": [
+    "100"
+   ],
+   "requested": 75,
+   "expect": 100
+  },
+  {
+   "drawn": [
+    "100"
+   ],
+   "requested": 60,
+   "expect": null
+  },
+  {
+   "drawn": [
+    "100"
+   ],
+   "requested": 100,
+   "expect": 100
+  },
+  {
+   "drawn": [
+    "500"
+   ],
+   "requested": 200,
+   "expect": null
+  },
+  {
+   "drawn": [
+    "500"
+   ],
+   "requested": 500,
+   "expect": 500
+  },
+  {
+   "drawn": [
+    "500"
+   ],
+   "requested": 350,
+   "expect": 500
+  }
+ ],
+ "outlines": [
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "100": 0.4,
+    "200": 0.3,
+    "500": 0.2
+   },
+   "denominator": 50,
+   "expect": 0.5
+  },
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "100": 0.4,
+    "200": 0.3,
+    "500": 0.2
+   },
+   "denominator": 100,
+   "expect": 0.4
+  },
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "100": 0.4,
+    "200": 0.3,
+    "500": 0.2
+   },
+   "denominator": 200,
+   "expect": 0.3
+  },
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "100": 0.4,
+    "200": 0.3,
+    "500": 0.2
+   },
+   "denominator": 500,
+   "expect": 0.2
+  },
+  {
+   "widthMm": 0.25,
+   "denominator": 50,
+   "expect": 0.25
+  },
+  {
+   "widthMm": 0.25,
+   "denominator": 100,
+   "expect": 0.25
+  },
+  {
+   "widthMm": 0.25,
+   "denominator": 200,
+   "expect": 0.25
+  },
+  {
+   "widthMm": 0.25,
+   "denominator": 500,
+   "expect": 0.25
+  },
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "200": 0.3
+   },
+   "denominator": 50,
+   "expect": 0.5
+  },
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "200": 0.3
+   },
+   "denominator": 100,
+   "expect": 0.5
+  },
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "200": 0.3
+   },
+   "denominator": 200,
+   "expect": 0.3
+  },
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "200": 0.3
+   },
+   "denominator": 500,
+   "expect": 0.5
+  }
+ ],
+ "figures": [
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "100": 0.4,
+    "200": 0.3,
+    "500": 0.2
+   },
+   "denominator": 500,
+   "figureMm": 0.1,
+   "expect": 0.1
+  },
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "100": 0.4,
+    "200": 0.3,
+    "500": 0.2
+   },
+   "denominator": 200,
+   "figureMm": 0.15,
+   "expect": 0.15
+  },
+  {
+   "widthMm": 0.5,
+   "scales": {
+    "100": 0.4,
+    "200": 0.3,
+    "500": 0.2
+   },
+   "denominator": 100,
+   "expect": 0.4
+  },
+  {
+   "widthMm": 0.5,
+   "denominator": 50,
+   "figureMm": 0.3,
+   "expect": 0.3
+  },
+  {
+   "widthMm": 0.5,
+   "denominator": 500,
+   "expect": 0.5
+  }
+ ]
+}

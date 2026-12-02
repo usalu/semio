@@ -236,6 +236,48 @@
           "minimum": 1
         }
       }
+    },
+    "DriftCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "firstBytes",
+        "laterBytes",
+        "maximumBytes",
+        "verdict"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "firstBytes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "laterBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verdict": {
+          "enum": [
+            "concurrent-edit",
+            "refusal",
+            "accepted"
+          ]
+        }
+      }
     }
   }
 }

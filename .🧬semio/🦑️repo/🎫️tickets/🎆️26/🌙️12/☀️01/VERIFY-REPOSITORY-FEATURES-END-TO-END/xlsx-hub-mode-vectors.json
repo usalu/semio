@@ -1,0 +1,7 @@
+{
+  "target": "os-hub:io-matrix",
+  "arguments": ["--local-hub", "--only", "stdio-office/xlsx"],
+  "admittedProfile": "release",
+  "conflictingProfile": "prototype",
+  "shellTarget": "@semio-tech/framework-os-dev:dev-s-react-release"
+}

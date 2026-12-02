@@ -14,14 +14,14 @@
         "owners": [
           { "actor": "ticket-close", "closed": "allow", "open": "refuse", "wholeFolder": false },
           { "actor": "owner", "closed": "allow", "open": "allow", "wholeFolder": true },
-          { "actor": "sweep", "closed": "allow", "open": "pressure", "wholeFolder": true },
-          { "actor": "collect", "closed": "allow", "open": "pressure", "wholeFolder": true },
+          { "actor": "sweep", "closed": "allow", "open": "refuse", "wholeFolder": true },
+          { "actor": "collect", "closed": "allow", "open": "refuse", "wholeFolder": true },
           { "actor": "purge-command", "closed": "allow", "open": "refuse", "wholeFolder": false }
         ]
       }
     },
     "Reasons": {
-      "enum": ["permitted", "unknown-ticket", "not-owner", "needs-pressure", "tracked", "tracked-unknown", "writers-live", "writers-unknown"]
+      "enum": ["permitted", "unknown-ticket", "not-owner", "tracked", "tracked-unknown", "writers-live", "writers-unknown"]
     },
     "Messages": {
       "const": {
@@ -32,7 +32,6 @@
           "reason.permitted": { "en": "the owner of the folder allows it", "de": "der Eigentümer des Ordners erlaubt es" },
           "reason.unknown-ticket": { "en": "its ticket has no readable manifest, so nobody may clear its output", "de": "das Ticket hat kein lesbares Manifest, daher darf niemand seine Ausgaben räumen" },
           "reason.not-owner": { "en": "{actor} may not clear the output of a {status} ticket; the folder belongs to the ticket", "de": "{actor} darf die Ausgaben eines Tickets im Zustand {status} nicht räumen; der Ordner gehört dem Ticket" },
-          "reason.needs-pressure": { "en": "{actor} clears the output of an open ticket only while the volume is short of space", "de": "{actor} räumt die Ausgaben eines offenen Tickets nur, solange das Volume knapp ist" },
           "reason.tracked": { "en": "it holds {count} file(s) that version control tracks (first: {first}); removing the folder would delete committed work", "de": "er enthält {count} von der Versionsverwaltung verfolgte Datei(en) (zuerst: {first}); das Entfernen des Ordners würde eingecheckte Arbeit löschen" },
           "reason.tracked-unknown": { "en": "version control could not say which files are tracked, so every file counts as tracked", "de": "die Versionsverwaltung konnte nicht sagen, welche Dateien verfolgt werden, daher gilt jede Datei als verfolgt" },
           "reason.writers-live": { "en": "a registered writer of the ticket is alive (pids {pids})", "de": "ein angemeldeter Schreiber des Tickets lebt (PIDs {pids})" },
@@ -49,18 +48,17 @@
       "properties": {
         "actor": { "type": "string", "minLength": 1 },
         "closed": { "enum": ["allow", "refuse"] },
-        "open": { "enum": ["allow", "pressure", "refuse"] },
+        "open": { "enum": ["allow", "refuse"] },
         "wholeFolder": { "type": "boolean" }
       }
     },
     "Case": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["actor", "status", "pressure", "tracked", "writers", "allow", "reason"],
+      "required": ["actor", "status", "tracked", "writers", "allow", "reason"],
       "properties": {
         "actor": { "type": "string", "minLength": 1 },
         "status": { "enum": ["open", "closed", "unknown"] },
-        "pressure": { "type": "boolean" },
         "tracked": { "anyOf": [{ "type": "null" }, { "type": "array", "items": { "type": "string", "minLength": 1 } }] },
         "writers": { "anyOf": [{ "type": "null" }, { "type": "array", "items": { "type": "integer", "minimum": 1 } }] },
         "allow": { "type": "boolean" },

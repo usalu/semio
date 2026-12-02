@@ -1,7 +1,7 @@
 /** ⏳️ Holds the inputs a loading document cannot take, so the guest never has to refuse them.
  *
  * 🧭️ The guest answers `document.loading` to every verb that would read or edit the document being replaced
- * (`🔌️plugin/🧵️instance/📄️docs/📥️staging/🧷️command-routes/🦀️.rs`); that refusal fails the whole actor turn and its held
+ * (`🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🧷️command-routes/🦀️.rs`); that refusal fails the whole actor turn and its held
  * refusal then fails the load itself. The host therefore decides first, per input: `pass` it, `drop` an ephemeral chrome
  * note, or `defer` it until the load has settled, in arrival order. */
 import { sessionInstanceKeyV1 } from "../🔀️surface-switch/🟦️.ts";
@@ -22,6 +22,7 @@ export function documentLoadWaitPolicyV1(actionId: string, kind: string | undefi
 export type DocumentLoadGateV1 = {
   readonly begin: (pluginId: string, instanceId: number) => () => void;
   readonly loading: (pluginId: string, instanceId: number) => boolean;
+  readonly captureActive: (pluginId: string, instanceId: number) => (() => boolean) | null;
   readonly deferred: (pluginId: string, instanceId: number) => number;
   /** 🛑️ Whether the person asked to cancel the load now running: it stops showing as loading at once, while the program still retires what it held. */
   readonly cancelling: (pluginId: string, instanceId: number) => boolean;
@@ -30,7 +31,7 @@ export type DocumentLoadGateV1 = {
 };
 
 type Waiter = { readonly resolve: () => void; readonly reject: (reason: unknown) => void };
-type Slot = { loads: number; readonly waiters: Waiter[] };
+type Slot = { loads: number; revision: number; readonly waiters: Waiter[] };
 
 /** 🚪️ Counts the loads running per `(pluginId, instanceId)` and parks the deferred inputs behind them. `begin` answers an
  * idempotent release; the last release wakes every parked input in the order it arrived, a cancelled one leaves the queue. */
@@ -41,14 +42,16 @@ export function createDocumentLoadGateV1(capacity: number = DOCUMENT_LOAD_DEFER_
   return {
     begin: (pluginId, instanceId) => {
       const id = key(pluginId, instanceId);
-      const slot = slots.get(id) ?? { loads: 0, waiters: [] };
+      const slot = slots.get(id) ?? { loads: 0, revision: 0, waiters: [] };
       slots.set(id, slot);
       slot.loads += 1;
+      slot.revision += 1;
       let released = false;
       return () => {
         if (released) return;
         released = true;
         slot.loads -= 1;
+        slot.revision += 1;
         if (slot.loads > 0) return;
         slots.delete(id);
         stopping.delete(id);
@@ -56,6 +59,12 @@ export function createDocumentLoadGateV1(capacity: number = DOCUMENT_LOAD_DEFER_
       };
     },
     loading: (pluginId, instanceId) => (slots.get(key(pluginId, instanceId))?.loads ?? 0) > 0,
+    captureActive: (pluginId, instanceId) => {
+      const id = key(pluginId, instanceId), slot = slots.get(id);
+      if (!slot || slot.loads !== 1 || stopping.has(id)) return null;
+      const revision = slot.revision;
+      return () => slots.get(id) === slot && slot.loads === 1 && slot.revision === revision && !stopping.has(id);
+    },
     deferred: (pluginId, instanceId) => slots.get(key(pluginId, instanceId))?.waiters.length ?? 0,
     cancelling: (pluginId, instanceId) => stopping.has(key(pluginId, instanceId)),
     markCancelling: (pluginId, instanceId) => {
@@ -79,6 +88,11 @@ export function createDocumentLoadGateV1(capacity: number = DOCUMENT_LOAD_DEFER_
       });
     },
   };
+}
+
+/** 📷️ Correlates a passive camera cancellation with the one unchanged live load that admitted it. */
+export function passiveCameraLoadCancellationV1(origin: string, verb: string, kind: string | undefined, fault: string, currentLoad: (() => boolean) | null): boolean {
+  return origin === "tick" && verb === "setCamera" && kind === "view" && fault === "interactive-job.cancelled" && currentLoad?.() === true;
 }
 
 /** 🏁️ How a whole-document load ended without a document. */

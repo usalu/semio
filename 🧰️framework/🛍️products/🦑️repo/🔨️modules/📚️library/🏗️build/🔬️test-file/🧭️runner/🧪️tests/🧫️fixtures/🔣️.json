@@ -257,6 +257,7 @@
    }
   ],
   "sources": {
+   "api": "(?<![\\w$.])vi\\.(?:hoisted|importActual|importMock|doMock)\\b|\\bimportOriginal\\b|(?<![\\w$.])vi\\.mock\\s*\\([^,)]*,\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|\\w+\\s*=>)",
    "browser": [
     "@vitest-environment\\s+browser",
     "from\\s*[\"'](?:@vitest/browser[a-z/-]*|playwright[a-z/-]*)[\"']"
@@ -266,6 +267,7 @@
     "from\\s*[\"'](?:@testing-library/[a-z-]+|jsdom|happy-dom|react-dom(?:/[a-z-]+)?)[\"']",
     "GlobalRegistrator"
    ],
+   "api": "(?<![\\w$.])vi\\.(?:hoisted|importActual|importMock|doMock)\\b|\\bimportOriginal\\b|(?<![\\w$.])vi\\.mock\\s*\\([^,)]*,\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|\\w+\\s*=>)",
    "globals": "(?<![\\w$.])(?:HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|localStorage|sessionStorage|getComputedStyle|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|MouseEvent|KeyboardEvent|PointerEvent|DocumentFragment)\\b|(?<![\\w$.])(?:document\\.(?:createElement|createElementNS|createTextNode|createEvent|querySelector|querySelectorAll|getElementById|getElementsBy\\w+|body|head|documentElement|activeElement|addEventListener|removeEventListener|title|cookie|hidden)|window\\.(?:addEventListener|removeEventListener|innerWidth|innerHeight|devicePixelRatio|location|navigator|dispatchEvent|scrollTo|open|history)|navigator\\.|globalThis\\.(?:window|document))",
    "guard": "typeof\\s+(?:document|window|navigator|Element|localStorage|sessionStorage|HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|getComputedStyle)\\b"
   }
@@ -541,8 +543,14 @@
  "cargo": {
   "files": {
    "crates/a/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"semio-a\"\nversion = \"0.1.0\"\n\n[[test]]\nname = \"original-b\"\npath = \"../../🧪️original/🧪️tests/🦀️.rs\"\n\n[[test]]\nname = \"inner\"\npath = \"../../🧪️tests/🦀️.rs\"\n",
+   "crates/a/🧪️original/🧪️tests/🦀️.rs": "#[path = \"../../🧪️tests/included.rs\"]\nmod included;\n#[path = \"../../🧪️tests/shared.rs\"] mod shared;\n#[path = \"../../🧪️tests/🦀️.rs\"] mod explicit;\n/*\n#[path = \"../../🧪️tests/comment.rs\"] mod comment;\n*/\nconst DECOY: &str = r#\"\n#[path = \"../../🧪️tests/string.rs\"] mod string;\n\"#;\nmod nested { #[path = \"../../🧪️tests/nested.rs\"] mod child; }\n#[cfg(feature = \"extra\")] #[path = \"../../🧪️tests/conditional.rs\"] mod conditional;\n",
+   "crates/a/🧪️tests/🦀️.rs": "#[path = \"shared.rs\"] mod shared;\n",
    "crates/c/Cargo.toml": "[package]\nname = \"semio-c\"\n[lib]\npath = \"lib.rs\"\n",
    "crates/c/deep/er/Cargo.toml": "[workspace]\nmembers = []\n"
+  },
+  "moduleOwners": {
+   "crates/a/🧪️original/🧪️tests/🦀️.rs": ["crates/a/🧪️tests/included.rs", "crates/a/🧪️tests/shared.rs", "crates/a/🧪️tests/🦀️.rs"],
+   "crates/a/🧪️tests/🦀️.rs": ["crates/a/🧪️tests/shared.rs"]
   },
   "cases": [
    {
@@ -554,6 +562,30 @@
     "file": "crates/a/🧪️tests/🦀️.rs"
    },
    {
+    "id": "literal-path-module",
+    "file": "crates/a/🧪️tests/included.rs"
+   },
+   {
+    "id": "ambiguous-literal-path-module",
+    "file": "crates/a/🧪️tests/shared.rs"
+   },
+   {
+    "id": "comment-decoy",
+    "file": "crates/a/🧪️tests/comment.rs"
+   },
+   {
+    "id": "string-decoy",
+    "file": "crates/a/🧪️tests/string.rs"
+   },
+   {
+    "id": "nested-module-decoy",
+    "file": "crates/a/🧪️tests/nested.rs"
+   },
+   {
+    "id": "conditional-module-decoy",
+    "file": "crates/a/🧪️tests/conditional.rs"
+   },
+   {
     "id": "library-tests-of-nearest-crate",
     "file": "crates/c/deep/er/tests/x.rs"
    },
@@ -561,6 +593,37 @@
     "id": "no-manifest",
     "file": "elsewhere/tests/x.rs"
    }
+  ]
+ },
+ "cargoSibling": {
+  "files": {
+   "domain/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"main\"\n",
+   "domain/companions/a/Cargo.toml": "[package]\nname = \"companion-a\"\n[[test]]\nname = \"journey\"\npath = \"../../tests/journey.rs\"\n",
+   "domain/companions/b/Cargo.toml": "[package]\nname = \"companion-b\"\n[[test]]\nname = \"other\"\npath = \"../../tests/journey.rs\"\n",
+   "domain/companions/lib/Cargo.toml": "[package]\nname = \"capture-tests\"\n[lib]\npath = \"lib.rs\"\n",
+   "domain/companions/lib/lib.rs": "#[cfg(test)] #[path = \"../../tests/capture.rs\"] mod capture;\n#[path = \"../../tests/normal.rs\"] mod normal;\n#[cfg(feature = \"extra\")] #[path = \"../../tests/feature.rs\"] mod feature;\n",
+   "domain/companions/lib2/Cargo.toml": "[package]\nname = \"other-tests\"\n[lib]\npath = \"lib.rs\"\n",
+   "domain/companions/lib2/lib.rs": "#[cfg(test)] #[path = \"../../tests/capture.rs\"] mod capture;\n#[cfg(test)] #[path = \"../../tests/journey.rs\"] mod journey;\n",
+   "domain/companions/raw/Cargo.toml": "[package]\nname = \"raw-tests\"\n[lib]\npath = \"lib.rs\"\n",
+   "domain/companions/raw/lib.rs": "#[cfg(test)] #[path = r\"../../tests/raw.rs\"] mod raw;\n",
+   "domain/companions/disabled/Cargo.toml": "[package]\nname = \"disabled-tests\"\n[lib]\npath = \"lib.rs\"\ntest = false\n",
+   "domain/companions/disabled/lib.rs": "#[cfg(test)] #[path = \"../../tests/disabled.rs\"] mod disabled;\n",
+   "domain/tests/journey.rs": "#[path = \"part.rs\"] mod part;\n",
+   "domain/tests/part.rs": "",
+   "domain/tests/local.rs": ""
+  },
+  "cases": [
+   {"id":"sibling-root","file":"domain/tests/journey.rs","manifests":["domain/companions/a/Cargo.toml"]},
+   {"id":"sibling-module","file":"domain/tests/part.rs","manifests":["domain/companions/a/Cargo.toml"]},
+   {"id":"ambiguous-siblings","file":"domain/tests/journey.rs","manifests":["domain/companions/a/Cargo.toml","domain/companions/b/Cargo.toml"]},
+   {"id":"fallback","file":"domain/tests/local.rs","manifests":["domain/companions/a/Cargo.toml"]},
+   {"id":"test-only-lib","file":"domain/tests/capture.rs","manifests":["domain/companions/lib/Cargo.toml"]},
+   {"id":"ambiguous-libs","file":"domain/tests/capture.rs","manifests":["domain/companions/lib/Cargo.toml","domain/companions/lib2/Cargo.toml"]},
+   {"id":"ambiguous-lib-and-test","file":"domain/tests/journey.rs","manifests":["domain/companions/a/Cargo.toml","domain/companions/lib2/Cargo.toml"]},
+   {"id":"production-module","file":"domain/tests/normal.rs","manifests":["domain/companions/lib/Cargo.toml"]},
+   {"id":"feature-module","file":"domain/tests/feature.rs","manifests":["domain/companions/lib/Cargo.toml"]},
+   {"id":"raw-literal","file":"domain/tests/raw.rs","manifests":["domain/companions/raw/Cargo.toml"]},
+   {"id":"library-disabled","file":"domain/tests/disabled.rs","manifests":["domain/companions/disabled/Cargo.toml"]}
   ]
  },
  "counts": [
@@ -693,6 +756,46 @@
   {
    "id": "playwright-import-after-string",
    "text": "const label = \"x\";\nimport {it} from \"vitest\";\nimport {page} from \"playwright\";"
+  },
+  {
+   "id": "vi-hoisted",
+   "text": "import {it,vi} from \"vitest\";\nconst state = vi.hoisted(() => ({ n: 1 }));"
+  },
+  {
+   "id": "import-original",
+   "text": "import {it,vi} from \"vitest\";\nvi.mock(\"x\", async importOriginal => ({ ...(await importOriginal()) }));"
+  },
+  {
+   "id": "mock-factory-arrow",
+   "text": "import {it,vi} from \"vitest\";\nvi.mock(\"x\", () => ({ a: 1 }));"
+  },
+  {
+   "id": "mock-without-factory",
+   "text": "import {it,vi} from \"vitest\";\nvi.mock(\"x\");"
+  },
+  {
+   "id": "api-in-string",
+   "text": "import {it} from \"vitest\";\nconst s = \"vi.hoisted(() => 1)\";"
+  },
+  {
+   "id": "dom-beats-api",
+   "text": "import {it,vi} from \"vitest\";\nvi.hoisted(() => 1);\nimport {render} from \"@testing-library/react\";"
+  },
+  {
+   "id": "vitest-factory",
+   "text": "import {vi} from \"vitest\"; vi.mock(\"module\", async () => ({}));"
+  },
+  {
+   "id": "vitest-hoisted",
+   "text": "import {vi} from \"vitest\"; vi.hoisted(() => ({}));"
+  },
+  {
+   "id": "vitest-plain-mock",
+   "text": "import {vi} from \"vitest\"; vi.mock(\"module\");"
+  },
+  {
+   "id": "vitest-api-in-string",
+   "text": "const example = 'vi.hoisted(() => 1)'; // vi.doMock\nconst x=1;"
   }
  ]
 }

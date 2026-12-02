@@ -36,14 +36,26 @@ export function casStoreMarginV1(input:Readonly<{usedBytes:number;capBytes:numbe
 
 /** 🗓️ Why the unit cache retirement runs now: its schedule came due, the store holds `highWatermarkBasisPoints` of its cap in force, or the partition is within the margin of its reserve. */
 export type UnitRetirementReasonV1="interval"|"high-watermark"|"reserve";
+/** 🗓️ What the schedule remembers of its last pressure pass that retired nothing: how many passes in a row did so, the store it saw and when it ended; it makes the next pressure pass wait `cooldownMilliseconds` doubled per futile pass, never longer than the interval. */
+export type UnitRetirementFutileV1=Readonly<{passes:number;usedBytes:number|undefined;capBytes:number;atMs:number}>;
 /** 🗓️ The facts the schedule decides on. */
-export type UnitRetirementDueInputV1=Readonly<{nowMs:number;lastRunMs:number|undefined;running:boolean;usedBytes:number|undefined;capBytes:number;freeBytes:number|undefined;reserveBytes:number}>;
+export type UnitRetirementDueInputV1=Readonly<{nowMs:number;lastRunMs:number|undefined;running:boolean;usedBytes:number|undefined;capBytes:number;freeBytes:number|undefined;reserveBytes:number;futile?:UnitRetirementFutileV1}>;
 
-/** 🗓️ Decides whether the retirement runs now: never while one runs or within the cooldown of the last run; then at once when the store is at its high watermark or the partition near its reserve, else when the interval is over (an unknown last run is due). The pressure rules read the measured store, never a guess: an unknown size or free space triggers nothing but the schedule. */
+/** 🗓️ Which pressure the measured store is under: it holds `highWatermarkBasisPoints` of its cap in force (`high-watermark`) or the partition is within the margin of its reserve (`reserve`); unknown sizes are no pressure. */
+export function unitRetirementPressureV1(input:Pick<UnitRetirementDueInputV1,"usedBytes"|"capBytes"|"freeBytes"|"reserveBytes">,policy:Pick<CasAdmissionV1,"marginBasisPoints"|"retirement">=CAS_ADMISSION_V1):"high-watermark"|"reserve"|undefined{
+ if(input.usedBytes!==undefined&&input.usedBytes*10000>=input.capBytes*policy.retirement.highWatermarkBasisPoints)return "high-watermark";
+ if(input.freeBytes!==undefined&&input.freeBytes<input.reserveBytes+Math.floor(input.capBytes*policy.marginBasisPoints/10000))return "reserve";
+ return undefined;
+}
+
+/** 🗓️ How long a pressure pass waits after `passes` futile ones in a row: the cooldown doubled per pass, never longer than the interval (a pass that retires nothing at the cap is not repeated every minute). */
+export const unitRetirementBackoffV1=(passes:number,policy:Pick<CasAdmissionV1,"retirement">=CAS_ADMISSION_V1):number=>Math.min(policy.retirement.intervalMilliseconds,policy.retirement.cooldownMilliseconds*2**Math.min(Math.max(passes,0),30));
+
+/** 🗓️ Decides whether the retirement runs now: never while one runs or within the cooldown of the last run; then, when the store is at its high watermark or the partition near its reserve, at once unless the passes before it retired nothing (then after `unitRetirementBackoffV1`), else when the interval is over (an unknown last run is due). The pressure rules read the measured store, never a guess: an unknown size or free space triggers nothing but the schedule. */
 export function unitRetirementDueV1(input:UnitRetirementDueInputV1,policy:Pick<CasAdmissionV1,"marginBasisPoints"|"retirement">=CAS_ADMISSION_V1):Readonly<{run:boolean;reason?:UnitRetirementReasonV1}>{
  const none=Object.freeze({run:false}),due=(reason:UnitRetirementReasonV1)=>Object.freeze({run:true,reason}),since=input.lastRunMs===undefined?Infinity:input.nowMs-input.lastRunMs;
  if(input.running||since<policy.retirement.cooldownMilliseconds)return none;
- if(input.usedBytes!==undefined&&input.usedBytes*10000>=input.capBytes*policy.retirement.highWatermarkBasisPoints)return due("high-watermark");
- if(input.freeBytes!==undefined&&input.freeBytes<input.reserveBytes+Math.floor(input.capBytes*policy.marginBasisPoints/10000))return due("reserve");
+ const pressure=unitRetirementPressureV1(input,policy);
+ if(pressure!==undefined)return input.futile!==undefined&&input.nowMs-input.futile.atMs<unitRetirementBackoffV1(input.futile.passes,policy)?none:due(pressure);
  return since>=policy.retirement.intervalMilliseconds?due("interval"):none;
 }

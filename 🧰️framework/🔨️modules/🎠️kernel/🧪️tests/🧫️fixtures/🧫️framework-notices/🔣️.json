@@ -312,6 +312,11 @@
       "de": "Die Aktion wurde abgebrochen."
     },
     {
+      "code": "interactive-job.cancellation-already-finished",
+      "en": "This operation has already finished, so it can no longer be cancelled.",
+      "de": "Dieser Vorgang ist bereits abgeschlossen und lässt sich nicht mehr abbrechen."
+    },
+    {
       "code": "interactive-job.tool-completion-busy",
       "en": "The tool is still finishing — try again in a moment.",
       "de": "Das Werkzeug wird noch abgeschlossen — gleich erneut versuchen."
@@ -525,6 +530,26 @@
       "code": "file-import.gap",
       "en": "A part of this file arrived out of order. Pick the file again.",
       "de": "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."
+    },
+    {
+      "code": "clipboard.copy.empty-selection",
+      "en": "Nothing is selected to copy or cut. Select something first.",
+      "de": "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus."
+    },
+    {
+      "code": "clipboard.paste.empty",
+      "en": "The clipboard holds nothing this app can paste. Copy something here first.",
+      "de": "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas."
+    },
+    {
+      "code": "clipboard.paste.incompatible",
+      "en": "The clipboard holds something this app cannot paste. Copy from this app or a compatible one.",
+      "de": "Die Zwischenablage enthält etwas, das diese App nicht einfügen kann. Kopiere aus dieser oder einer kompatiblen App."
+    },
+    {
+      "code": "clipboard.paste.unreadable",
+      "en": "The clipboard content could not be read as a paste here. Copy it again.",
+      "de": "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut."
     }
   ]
 }

@@ -27,7 +27,7 @@ test("issued tools progress publishes through the existing held census",()=>with
  try{
   await phase.publish({resource:"dependencies:funded-ownership:state:501",mode:"exclusive",elapsedMs:0});
   await wait(()=>read()?.standing.done===501);
-  const row=read()!,first=sample();expect(first?.done).toBe(501);
+  const row=read()!,first=(await sample());expect(first?.done).toBe(501);
   expect(row.owner).toBe(process.env.SEMIO_LEASE_OWNER);expect(row.startedAtMs).toBe(leaseProcessStartedAtMsV1);
   expect(row.holds.map(x=>[x.resource,x.mode]).sort()).toEqual([[bindings,"exclusive"],[native,"exclusive"]]);
   expect(row.standing.phase).toBe("dependencies:funded-ownership:state");
@@ -35,42 +35,42 @@ test("issued tools progress publishes through the existing held census",()=>with
   await phase.publish({resource:"dependencies:funded-ownership:state:565",mode:"exclusive",elapsedMs:0});
   await wait(()=>read()?.standing.done===565);
   expect(read()!.standing.phaseStartedAtMs).toBe(row.standing.phaseStartedAtMs);
-  expect(sample()?.done).toBe(565);
-  expect(sample({owner:"unrelated-owner"})).toBeUndefined();
-  expect(sample({directory:join(base,"unrelated")})).toBeUndefined();
-  expect(sample({members:[{pid:process.pid,startMs:leaseProcessStartedAtMsV1+5000}]})).toBeUndefined();
-  expect(sample({now:Date.now()+310000})).toBeUndefined();
+  expect((await sample())?.done).toBe(565);
+  expect((await sample({owner:"unrelated-owner"}))).toBeUndefined();
+  expect((await sample({directory:join(base,"unrelated")}))).toBeUndefined();
+  expect((await sample({members:[{pid:process.pid,startMs:leaseProcessStartedAtMsV1+5000}]}))).toBeUndefined();
+  expect((await sample({now:Date.now()+310000}))).toBeUndefined();
   const file=join(folder,process.pid+"-"+leaseProcessStartedAtMsV1+".json"),bytes=readFileSync(file),data=JSON.parse(bytes.toString());
   writeFileSync(file,JSON.stringify({...data,standing:{...data.standing,phase:"dependencies:funded-ownership:unknown"}}));
-  try{expect(sample()).toBeUndefined();}finally{writeFileSync(file,bytes);}
+  try{expect((await sample())).toBeUndefined();}finally{writeFileSync(file,bytes);}
   const duplicate=join(folder,process.pid+"-"+(leaseProcessStartedAtMsV1+1)+".json");
-  writeFileSync(duplicate,JSON.stringify({...data,startedAtMs:leaseProcessStartedAtMsV1+1}));try{expect(sample()).toBeUndefined();}finally{unlinkSync(duplicate);}
+  writeFileSync(duplicate,JSON.stringify({...data,startedAtMs:leaseProcessStartedAtMsV1+1}));try{expect((await sample())).toBeUndefined();}finally{unlinkSync(duplicate);}
   if(process.platform!=="win32"){
    const kept=file+".keep";
    renameSync(file,kept);symlinkSync(kept,file);
-   try{expect(sample()).toBeUndefined();}finally{unlinkSync(file);renameSync(kept,file);}
+   try{expect((await sample())).toBeUndefined();}finally{unlinkSync(file);renameSync(kept,file);}
   }
-  expect(sample()?.done).toBe(565);
+  expect((await sample())?.done).toBe(565);
   const binding="dependencies:sync-bindings",provider="javascript-source-provider";
   await phase.publish({resource:binding+":312/323:canonical:238:changed:74",mode:"exclusive",elapsedMs:0});
   await wait(()=>read()?.standing.phase===binding&&read()?.standing.done===312);
-  const bindingFirst=sample();expect(bindingFirst?.done).toBe(312);
+  const bindingFirst=(await sample());expect(bindingFirst?.done).toBe(312);
   expect(bindingFirst?.proof).toEqual(first?.proof);
   expect(read()?.standing.total).toBe(323);
   await Bun.sleep(5100);
   await phase.publish({resource:binding+":313/323:canonical:239:changed:74",mode:"exclusive",elapsedMs:0});
   await wait(()=>read()?.standing.done===313);
-  const bindingNext=sample();expect(bindingNext?.series).toBe(bindingFirst?.series);
+  const bindingNext=(await sample());expect(bindingNext?.series).toBe(bindingFirst?.series);
   expect(bindingNext?.done).toBe(313);
   await phase.publish({resource:provider+":519",mode:"shared",elapsedMs:0});
   await wait(()=>read()?.standing.phase===provider);
-  expect(sample()).toMatchObject({phase:provider,done:519,proof:bindingNext!.proof});
+  expect((await sample())).toMatchObject({phase:provider,done:519,proof:bindingNext!.proof});
 
   const phaseNative="native-artifact-input-read";
   const report=async(resource:string,done:number)=>{
    await phase.publish({resource:resource+":"+done,mode:resource===provider?"shared":"exclusive",elapsedMs:0});
    await wait(()=>read()?.standing.phase===resource&&read()?.standing.done===done);
-   const observed=sample();
+   const observed=(await sample());
    if(observed===undefined||observed.phase!==resource||observed.done!==done)throw Error("Expected live dual-exclusive progress sample");
    return {observed,now:Date.now()};
   };
@@ -90,14 +90,14 @@ test("issued tools progress publishes through the existing held census",()=>with
   const switched=recordToolsProgress(progress,thenProvider.observed,thenProvider.now);
   expect(switched.counters.find(row=>row.phase===phaseNative)).toEqual(progress.counters.find(row=>row.phase===phaseNative));
   expect(toolsGraceActive(switched,limit)).toBe(true);
-  expect(toolsGraceActive(recordToolsProgress(switched,sample({owner:"foreign-stage"}),thenProvider.now),limit)).toBe(false);
+  expect(toolsGraceActive(recordToolsProgress(switched,(await sample({owner:"foreign-stage"})),thenProvider.now),limit)).toBe(false);
   const alias="dependencies:Source-aliases";
   await phase.publish({resource:alias+":9016",mode:"shared",elapsedMs:0});
   await wait(()=>read()?.standing.phase===alias);
-  expect(sample()).toMatchObject({phase:alias,done:9016,proof:thenProvider.observed.proof});
+  expect((await sample())).toMatchObject({phase:alias,done:9016,proof:thenProvider.observed.proof});
   gate.release();await wait(()=>read()?.holds.length===1);
-  expect(sample()).toBeUndefined();
-  expect(toolsGraceActive(recordToolsProgress(switched,sample(),thenProvider.now),limit)).toBe(false);
+  expect((await sample())).toBeUndefined();
+  expect(toolsGraceActive(recordToolsProgress(switched,(await sample()),thenProvider.now),limit)).toBe(false);
  }finally{try{gate.release();}catch{}parent.release();}
  await wait(()=>read()===undefined);
  }finally{

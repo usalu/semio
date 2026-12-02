@@ -308,11 +308,14 @@ impl ShellInputState {
             let _ = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, semio_ui_wgpu_events::UiEvent::Scroll { x: x - body.x, y: y - body.y, delta_x, delta_y, modifiers }, input);
             return true;
         }
-        if hit.kind != HitKind::ScrollRegion {
-            return false;
-        }
-        let Some(id) = &hit.control_id else {
-            return false;
+        let Some(hit_id) = &hit.control_id else { return false; };
+        let id = if hit.kind == HitKind::ScrollRegion {
+            hit_id
+        } else {
+            let Some(parent) = input.hits().iter().rev().filter(|target| target.kind == HitKind::ScrollRegion && target.rect.contains(x, y))
+                .filter_map(|target| target.control_id.as_ref())
+                .find(|id| hit_id.strip_prefix(id.as_str()).is_some_and(|suffix| suffix.starts_with('.'))) else { return false; };
+            parent
         };
         if id == "shell.context.menu.scroll" {
             let Some(menu) = self.context_menu.as_mut() else {

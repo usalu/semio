@@ -44,7 +44,7 @@ pub struct WalWriterTable<G> {
     pub next_generation: u64,
     close_cursor: usize,
     pub entries: [Option<WalWriterEntry<G>>; WAL_WRITER_CAPACITY],
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     release_failures: usize,
 }
 
@@ -61,7 +61,7 @@ impl<G: WalWriterGuard> WalWriterTable<G> {
             next_generation: 1,
             close_cursor: 0,
             entries: std::array::from_fn(|_| None),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             release_failures: 0,
         }
     }
@@ -73,7 +73,7 @@ impl<G: WalWriterGuard> WalWriterTable<G> {
             next_generation: 1,
             close_cursor: 0,
             entries: std::array::from_fn(|_| None),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             release_failures: 0,
         }
     }
@@ -276,7 +276,7 @@ impl<G: WalWriterGuard> WalWriterTable<G> {
         self.matching_entry(key, backend, document)?;
         let entry = self.entries[usize::from(key.slot)].as_mut().expect("validated writer slot");
         entry.releasing = true;
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testkit"))]
         if self.release_failures != 0 {
             self.release_failures -= 1;
             return Err(DbError::Io("injected WAL writer unlock failure".to_string()));

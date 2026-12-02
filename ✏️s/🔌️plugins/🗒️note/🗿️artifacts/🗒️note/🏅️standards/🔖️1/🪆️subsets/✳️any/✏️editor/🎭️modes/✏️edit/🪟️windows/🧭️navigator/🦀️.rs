@@ -67,6 +67,7 @@ pub fn engagement(active_utility: &str) -> WindowEngagement {
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "note-navigator-status.utility".into(), text: format!("utility: {active_utility}") }]),
         possible_engagements: None,
+        requested_utility: None,
     }
 }
 //#endregion 🔖️Definition

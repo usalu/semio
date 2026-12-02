@@ -87,8 +87,8 @@ pub fn dispatch_apply_remedy<Fam, Map>(document: &Fam::Document, check_id: &str,
 where
     Fam: NormFamily,
     Fam::Document: Clone + semio_framework_value::ToValue,
-    Fam::Mutation: protocol::ColdMutation<Fam::Document> + semio_framework_value::retirement::RetireOwned,
-    Map: FnOnce(&Fam::Document, &NormEdit) -> Result<Vec<Fam::Mutation>, String>,
+    Fam::Mutation: protocol::Mutation<Fam::Document> + protocol::ColdMutation<Fam::Document> + semio_framework_value::retirement::RetireOwned,
+    Map: FnMut(&Fam::Document, &NormEdit) -> Result<Vec<Fam::Mutation>, String>,
 {
     handle_apply_remedy::<Fam, Map>(document, check_id, remedy_index, resolve)
 }

@@ -42,3 +42,21 @@ test("A sweep that throws never stops the gate",async()=>{
  const directory=fresh();
  await withHostCapacityV1(options(directory,{sample:sampler(()=>({attachedImages:40})),sweepImages:async()=>{throw Error("no hdiutil");}}),async handle=>expect(handle.jobs).toBe(1));
 },30000);
+
+test("A waiting line names the dead sandboxes that still hold images in English and German",async()=>{
+ const names=["/private/tmp/sg/r73BCSI","/private/tmp/sg/rCzcJOy"];
+ for(const [language,sentence] of [["en","dead test sandboxes still holding images: /private/tmp/sg/r73BCSI, /private/tmp/sg/rCzcJOy"],["de","tote Test-Sandboxes halten noch Images: /private/tmp/sg/r73BCSI, /private/tmp/sg/rCzcJOy"]] as const){
+  const directory=fresh(),lines:string[]=[];
+  await withHostCapacityV1(options(directory,{environment:{LANG:language==="de"?"de_CH.UTF-8":"en_US.UTF-8",SEMIO_LANGUAGE:language},sample:sampler(()=>({attachedImages:40})),write:line=>lines.push(line),sweepImages:async()=>({total:40,ours:20,leaked:12,foreign:8,detached:0,leakedSandboxes:names})}),async()=>undefined);
+  expect(lines.some(line=>(line.includes("waiting")||line.includes("wartet"))&&line.includes(sentence)),language+lines.join("|")).toBe(true);
+ }
+},30000);
+
+test("A request blocked on the image cap sweeps again within two polls, not once per progress interval",async()=>{
+ const directory=fresh(),slow=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:150},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:600000,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
+ let swept=0;
+ const started=Date.now();
+ await withHostCapacityV1(options(directory,{policy:slow,sample:sampler(()=>({attachedImages:swept>=3?5:40})),sweepImages:async()=>{swept++;return {total:40,ours:40,leaked:0,foreign:0,detached:0};}}),async handle=>expect(handle.jobs).toBe(1));
+ expect(swept).toBeGreaterThanOrEqual(3);
+ expect(Date.now()-started).toBeLessThan(10000);
+},30000);

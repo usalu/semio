@@ -23,7 +23,7 @@ import { UI_MOBILE_MEDIA_QUERY, UI_TABLET_MEDIA_QUERY, elementsSurfaceDeviceForL
 import { isSlug, roomScope, type Challenge, type Slug } from "@semio-tech/course";
 import { COURSE_LOCALES, isCourseLocale, courseText, type CourseLabelKey, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { isChallenge, isRecord, type LocalStore } from "../💾️persistence/🟦️.ts";
-import { BodyButton, CELL, CardAction, CardIcon, GROUP, PageFrame, CourseCard, RowList, Segments, ToggleCell, cn, type PaneView } from "../🪟️chrome/🟦️.tsx";
+import { BodyButton, CELL, CardIcon, GROUP, PageFrame, CourseCard, RowList, Segments, ToggleCell, cn, type PaneView } from "../🪟️chrome/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { PanePeers } from "../👥️presence/🟦️.tsx";
 import { OTHERS_CHOICES, type OthersChoice } from "../🗳️crowd/🟦️.tsx";
@@ -288,7 +288,7 @@ export function PreferencesPanelCard(props: { readonly preferences: CoursePrefer
   );
 }
 
-/** 🃏️ The preferences card of the overview: what can be set; its heading and "Open" open the page (`#prefs`). */
+/** 🃏️ The preferences card of the overview: what can be set; its heading links to the page (`#prefs`). */
 export function PreferencesCard(props: { readonly text: CourseText; readonly revealed: boolean; readonly onOpen: () => void }): ReactElement {
   const { text, revealed, onOpen } = props;
   const id = useId();
@@ -302,11 +302,6 @@ export function PreferencesCard(props: { readonly text: CourseText; readonly rev
       revealed={revealed}
       icon={<CardIcon icon="settings" />}
       title={text("course.preferences.title")}
-      footerRight={
-        <CardAction icon="arrow-right" primary onClick={onOpen}>
-          {text("course.home.openPage")}
-        </CardAction>
-      }
     >
       <p className="m-0 text-xs leading-normal text-muted-foreground">{text("course.preferences.summary")}</p>
     </CourseCard>

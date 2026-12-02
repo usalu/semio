@@ -25,10 +25,10 @@ impl protocol::MutationKind<XlsxSnapshot, XlsxMutation> for RenameSheet {
 
 impl protocol::ColdMutationKind<XlsxSnapshot, XlsxMutation> for RenameSheet {
     fn diff(&self, base: &XlsxSnapshot) -> protocol::MutationOutcome<XlsxDiff> {
-        plan_outcome(canonical_edit::rename_sheet_plan(base, &self.name, &self.new_name))
+        plan_outcome(recalculation::sheet_plan(base, recalculation::SheetChange::Rename { name: self.name.clone(), new_name: self.new_name.clone() }, false))
     }
     fn inverse(&self, base: &XlsxSnapshot) -> Result<Vec<XlsxMutation>, semio_framework_value::ValueError> {
-        Ok(plan_inverse(canonical_edit::rename_sheet_plan(base, &self.name, &self.new_name)))
+        Ok(plan_inverse(recalculation::sheet_plan(base, recalculation::SheetChange::Rename { name: self.name.clone(), new_name: self.new_name.clone() }, true)))
     }
 }
 //#endregion 🔖️Payload

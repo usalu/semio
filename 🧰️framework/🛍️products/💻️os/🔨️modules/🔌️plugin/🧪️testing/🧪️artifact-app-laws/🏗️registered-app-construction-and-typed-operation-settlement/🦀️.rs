@@ -305,6 +305,13 @@ pub async fn settle_registered_typed_operation<P: PluginApp>(app: &mut P, receiv
 /// left untaken it kept `has_pending_typed_operations` true until the deadline for the first operation after a
 /// history edit (ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING, forms frozen-press law).
 pub async fn settle_registered_typed_operation_within<P: PluginApp>(app: &mut P, receiver: u32, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>,maximum_turns:usize) -> Result<(TypedOperationFixtureReceipt, usize), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    let (receipt, turns, complete) = advance_registered_typed_operation_within(app, receiver, mounted_policy, identity, cx, maximum_turns).await?;
+    if !complete { return Err(typed_operation_settlement_refusal(app, cx, mounted_policy.maintenance, turns)); }
+    Ok((receipt, turns))
+}
+
+/// ⏳️ Advances the registered fixture up to a turn limit and returns its partial receipt on yield.
+pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P, receiver: u32, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, maximum_turns: usize) -> Result<(TypedOperationFixtureReceipt, usize, bool), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
     let mut turns=0;
     let mut receipt = TypedOperationFixtureReceipt { downloads: Vec::new(), ownership_receipts: Vec::new(), lanes: Vec::new(), effects: Vec::new(), events: Vec::new(), ui_scope: None, ui_scopes: Vec::new(), completions: 0, completion_operations: Vec::new(), revisions: Vec::new(), history_patches: Vec::new(), resume_outcomes: Vec::new(), composed: Vec::new() };
     let (fresh_fuel,fresh_grant)=(OriginalFixtureCaller::turn_fuel(),cx.retained_grant());let(mut idle,maximum_idle)=(0usize,OriginalFixtureCaller::maximum_idle_turns());
@@ -313,7 +320,7 @@ pub async fn settle_registered_typed_operation_within<P: PluginApp>(app: &mut P,
     while app.has_pending_typed_operations() || !app.maintenance_quiescent_under_live_preview() {
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
         if cx.should_yield() || turns >= maximum_turns {
-            return Err(typed_operation_settlement_refusal(app, cx, mounted_policy.maintenance, turns));
+            return Ok((receipt, turns, false));
         }
         turns += 1;
         let before=(cx.retained_progress(),receipt.ownership_receipts.len()+receipt.lanes.len()+receipt.effects.len()+receipt.events.len()+receipt.completions+receipt.resume_outcomes.len()+receipt.composed.len()+receipt.history_patches.len());
@@ -366,6 +373,15 @@ pub async fn settle_registered_typed_operation_within<P: PluginApp>(app: &mut P,
         while let Some(event) = app.take_typed_operation_event() {
             receipt.events.push(event);
         }
+        let reserved = app.take_reserved_commit_outcome().transpose()?;
+        let reserved_completed = reserved.is_some();
+        if let Some(result) = reserved {
+            receipt.effects.extend(result.requested_effects);
+            receipt.events.extend(result.events);
+            receipt.ui_scopes.push(result.ui_scope.clone());
+            receipt.ui_scope = Some(result.ui_scope);
+            receipt.history_patches.extend(result.history_patch);
+        }
         while let Some(outcome) = app.take_task_resume_outcome() {
             receipt.resume_outcomes.push(outcome);
         }
@@ -392,13 +408,13 @@ pub async fn settle_registered_typed_operation_within<P: PluginApp>(app: &mut P,
             }
         }
         let after=(cx.retained_progress(),receipt.ownership_receipts.len()+receipt.lanes.len()+receipt.effects.len()+receipt.events.len()+receipt.completions+receipt.resume_outcomes.len()+receipt.composed.len()+receipt.history_patches.len());
-        idle=if after==before{idle+1}else{0};
+        idle=if after==before&&!reserved_completed{idle+1}else{0};
         if idle >= maximum_idle {
             return Err(typed_operation_settlement_refusal(app, cx, mounted_policy.maintenance, turns));
         }
         if idle>0{std::thread::sleep(std::time::Duration::from_millis(1))}else{std::thread::yield_now()}
     }
-    Ok((receipt, turns))
+    Ok((receipt, turns, true))
 }
 
 fn typed_operation_settlement_refusal<P: PluginApp>(app: &P, cx: &semio_framework_job::StepContext<'_>, maintenance: RetainedCloneGrant, turns: usize) -> semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure {
@@ -406,8 +422,8 @@ fn typed_operation_settlement_refusal<P: PluginApp>(app: &P, cx: &semio_framewor
     let demand = app.maintenance_retirement_demands(grant.maximum_copy_bytes, cx.fuel_remaining());
     let stage = semio_plugin_reactor_app::LAST_MAINTENANCE_STAGE.load(std::sync::atomic::Ordering::Relaxed);
     let message = format!(
-        "original fixture settlement stopped after {turns} turns (fuel {}, deadline exceeded {}, pending {}, maintenance empty {}, stage {stage}, demand {demand:?}, grant {grant:?}, close owner {})",
-        cx.fuel_remaining(), cx.deadline_exceeded(), app.has_pending_typed_operations(), app.maintenance_terminal_is_empty(), app.close_diagnostic(),
+        "original fixture settlement stopped after {turns} turns (fuel {}, deadline exceeded {}, pending {}, maintenance empty {}, stage {stage}, demand {demand:?}, grant {grant:?}, close owner {}, ceiling {:?}, retained so far {:?})",
+        cx.fuel_remaining(), cx.deadline_exceeded(), app.has_pending_typed_operations(), app.maintenance_terminal_is_empty(), app.close_diagnostic(), cx.original_turn_ceiling().0, cx.retained_progress(),
     ) + &format!(", typed operations [{}]", app.typed_operation_diagnostic());
     semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit, message).into()
 }
@@ -429,7 +445,7 @@ pub fn retain_original_ownership_receipts<P: PluginApp>(app: &mut P, policy: sem
         if grant != original || !progress.fits(grant) || grant.maximum_depth == 0 && progress != RetainedCloneProgress::default() { return Err(semio_framework::Fault::from("registered fixture constructor receipt differs from its original caller authority")); }
         recipient.push(TypedOperationFixtureOwnershipReceipt::Constructor { kind, phase, grant, progress });
     }
-    if let Some((operation, grant, progress)) = app.take_typed_operation_preparation_receipt() {
+    if let Some((operation, grant, progress, _)) = app.take_typed_operation_preparation_receipt() {
         if grant.restricted_by(policy.preparation) != grant { return Err(semio_framework::Fault::from(format!("registered fixture preparation receipt grant exceeds its original caller authority: grant {grant:?}, authority {:?}", policy.preparation))); }
         if !progress.fits(grant) || grant.maximum_depth == 0 && progress != RetainedCloneProgress::default() { return Err(semio_framework::Fault::from("registered fixture preparation receipt progress exceeds its original caller grant")); }
         recipient.push(TypedOperationFixtureOwnershipReceipt::Preparation { operation, grant, progress });
@@ -553,10 +569,21 @@ pub fn close_registered_fixture_app<A: PluginApp>(app: &mut A, mounted_policy: s
             let available = semio_plugin_ownership::bounded_ownership::original_lifecycle_grant(cx, grant);
             if batched > 0 && available.maximum_copy_bytes < grant.maximum_copy_bytes { break; }
             last_quote = Some((demand, available, cx.fuel_remaining()));
-            step = semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|same,grant| {
+            let before = cx.retained_progress();
+            let reserved_before = cx.reserved_return_progress();
+            let mut child_step = None;
+            let result = semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|same,grant| {
                 let step = app.close_step(same, grant)?;
+                child_step = Some(step);
                 Ok((step, app.close_terminal_is_empty()))
-            })?;
+            });
+            step = match result {
+                Ok(step) => step,
+                Err(error) => {
+                    eprintln!("fixture close failure turn={close_turn} batch={batched} post_rung={} demand={demand:?} available={available:?} before={before:?} after={:?} reserved_before={reserved_before:?} reserved_after={:?} child_step={child_step:?} error={error:?}", app.close_diagnostic(), cx.retained_progress(), cx.reserved_return_progress());
+                    return Err(error);
+                }
+            };
             let progress = step.progress().unwrap_or_default();
             batched += 1;
             if progress != RetainedCloneProgress::default() { batch_progress = progress; }

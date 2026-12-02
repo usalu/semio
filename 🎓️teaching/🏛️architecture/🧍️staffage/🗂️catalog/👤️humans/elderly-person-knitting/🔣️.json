@@ -1114,6 +1114,25 @@
       "source": "authored-estimate",
       "reference": "knitting-needle-catalogues"
      }
+    },
+    {
+     "id": "chest-wall",
+     "parent": "torso",
+     "title": {
+      "en": "Moving chest wall",
+      "de": "Bewegliche Brustwand"
+     },
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0,
+     "surfaceOnly": true,
+     "lengthM": 0.29421,
+     "joint": {
+      "type": "prismatic",
+      "axisDeg": 90,
+      "minM": -0.02,
+      "maxM": 0
+     }
     }
    ]
   },
@@ -2679,7 +2698,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.1,
        "filled": true,
@@ -5706,7 +5725,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.1,
        "filled": true,
@@ -9005,7 +9024,7 @@
       },
       {
        "id": "placket-chest",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 9,
        "filled": false,
@@ -9049,7 +9068,7 @@
       },
       {
        "id": "button-1",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 9.5,
        "filled": true,
@@ -9103,7 +9122,7 @@
       },
       {
        "id": "button-2",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 9.5,
        "filled": true,
@@ -9157,7 +9176,7 @@
       },
       {
        "id": "button-3",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 9.5,
        "filled": true,
@@ -12936,7 +12955,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 6.2,
        "filled": true,
@@ -14994,7 +15013,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 2.2,
        "filled": true,
@@ -16760,7 +16779,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 2.1,
        "filled": true,
@@ -18767,7 +18786,7 @@
       },
       {
        "id": "placket-chest",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 9,
        "filled": false,
@@ -20579,7 +20598,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.9,
        "filled": true,
@@ -22395,7 +22414,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 2.4,
        "filled": true,
@@ -23346,7 +23365,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 1.5,
        "filled": true,
@@ -25529,7 +25548,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 2.9,
        "filled": true,
@@ -26772,7 +26791,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 2.2,
        "filled": true,
@@ -27528,7 +27547,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 1.5,
        "filled": true,
@@ -29286,7 +29305,7 @@
       },
       {
        "id": "cardigan",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 2.9,
        "filled": true,
@@ -33096,9 +33115,9 @@
     ],
     "motion": [
      {
-      "bone": "torso",
-      "angleDeg": 0.5,
-      "dy": 0.003
+      "bone": "chest-wall",
+      "angleDeg": 0,
+      "dy": -0.003
      }
     ],
     "source": "authored-estimate",
@@ -34452,7 +34471,7 @@
      {
       "id": "cardigan",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "wool-cardigan",
       "role": "body",
       "tone": 0.56,
@@ -40194,7 +40213,7 @@
      {
       "id": "th-cardigan-blouse",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "wool-cardigan",
       "role": "body",
       "tone": 0.62,
@@ -40462,7 +40481,7 @@
      {
       "id": "th-cardigan-underwear",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "wool-cardigan",
       "role": "body",
       "tone": 0.62,
@@ -50760,7 +50779,7 @@
      {
       "id": "cardigan",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "wool-cardigan",
       "role": "body",
       "tone": 0.56,
@@ -58621,7 +58640,7 @@
      {
       "id": "cardigan",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "wool-cardigan",
       "role": "body",
       "tone": 0.56,
@@ -63015,7 +63034,7 @@
      {
       "id": "cardigan",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "wool-cardigan",
       "role": "body",
       "tone": 0.56,

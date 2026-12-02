@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import type { Browser, Page } from "playwright";
 import { launchBrowserV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { acceptanceCheckResult, publishAcceptanceCheckResult, withAcceptanceRecord } from "@semio-tech/repo-test/acceptance/orchestration";
-import { devServePortV1, ensureDevServe } from "../../🚀️local-hub/🏃️execution/🟦️.ts";
+import { devServePortV1, ensureDevServe, type DevServeProfileV1 } from "../../🚀️local-hub/🏃️execution/🟦️.ts";
 
 //#region 🔖️Pins
 /** 📌️ `semio.os-dev.program-matrix-pins/v1` — the verb each kind is driven with and what it needs staged. */
@@ -912,10 +912,10 @@ function flagValue(segments: readonly string[], flag: string): string | undefine
 export async function withDevServe(
   repoRoot: string,
   check: string,
-  options: Readonly<{ serveUrl: string; hubUrl?: string; locale: string; signal: AbortSignal; startedAt: Date }>,
+  options: Readonly<{ serveUrl: string; hubUrl?: string; locale: string; profile?: DevServeProfileV1; signal: AbortSignal; startedAt: Date }>,
   run: (url: string) => Promise<void>,
 ): Promise<void> {
-  const serve = await ensureDevServe({ repoRoot, port: devServePortV1(options.serveUrl), hubUrl: options.hubUrl, locale: options.locale === "de" ? "de" : "en", signal: options.signal, onProgress: (_status, line) => console.log(line) }).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
+  const serve = await ensureDevServe({ repoRoot, port: devServePortV1(options.serveUrl), hubUrl: options.hubUrl, locale: options.locale === "de" ? "de" : "en", profile: options.profile, signal: options.signal, onProgress: (_status, line) => console.log(line) }).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
   if (serve instanceof Error) {
     const reason = serve.message.split("\n")[0]!.slice(0, 200);
     publishAcceptanceCheckResult(repoRoot, acceptanceCheckResult({ check, status: "blocked", startedAt: options.startedAt, measured: { serve: options.serveUrl, cancelled: options.signal.aborted }, summary: { en: `no serve at ${options.serveUrl}: ${reason}`, de: `keine Shell unter ${options.serveUrl}: ${reason}` } }));

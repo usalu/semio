@@ -1,0 +1,207 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "pendant-lamp",
+    "style": "futuristic",
+    "provenance": {"author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-30", "notes": {"en": "Suspended lamp with conical reflector", "de": "Pendelleuchte mit kegelförmigem Reflektor"}},
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {"minDenominator": 20, "maxDenominator": 75},
+        "geometry": {
+          "elevation": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 30.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "flex", "bone": "cord", "role": "body", "z": 30.03, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.003], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 30.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.33, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.133], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 30.3, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 30.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "flex", "bone": "cord", "role": "body", "z": 30.03, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.003], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 30.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.33, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.133], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 30.3, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 38.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "flex", "bone": "cord", "role": "body", "z": 37.78, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.003], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 31.76, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.46, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.133], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 31.05, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Suspended lamp with conical reflector", "de": "Pendelleuchte mit kegelförmigem Reflektor"},
+          "proportions": {"en": "Long cable and wide shade over a projecting bulb", "de": "Lange Leitung und breiter Schirm über vorstehender Lampe"},
+          "simplified": {"en": "Stepped socket", "de": "Gestufte Fassung"},
+          "omitted": {"en": "Cord weave", "de": "Kabelgeflecht"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 30.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "flex", "bone": "cord", "role": "body", "z": 30.032, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.0032], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 30.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.32, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.132], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 30.3, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 30.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "flex", "bone": "cord", "role": "body", "z": 30.032, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.0032], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 30.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.32, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.132], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 30.3, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 38.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "flex", "bone": "cord", "role": "body", "z": 37.78, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.0032], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 31.76, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.46, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.132], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 31.05, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Suspended lamp with conical reflector", "de": "Pendelleuchte mit kegelförmigem Reflektor"},
+          "proportions": {"en": "Long cable and wide shade over a projecting bulb", "de": "Lange Leitung und breiter Schirm über vorstehender Lampe"},
+          "simplified": {"en": "Shallow rim", "de": "Flacher Rand"},
+          "omitted": {"en": "Socket markings", "de": "Fassungsmarken"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 30.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "flex", "bone": "cord", "role": "body", "z": 30.036, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.0036], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 30.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.33, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.133], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 30.3, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 30.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "flex", "bone": "cord", "role": "body", "z": 30.036, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.0036], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 30.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.33, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.133], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 30.3, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 38.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "flex", "bone": "cord", "role": "body", "z": 37.78, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.0036], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 31.76, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.46, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.133], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 31.05, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Suspended lamp with conical reflector", "de": "Pendelleuchte mit kegelförmigem Reflektor"},
+          "proportions": {"en": "Long cable and wide shade over a projecting bulb", "de": "Lange Leitung und breiter Schirm über vorstehender Lampe"},
+          "simplified": {"en": "Broader hanging cable", "de": "Breitere Hängeleitung"},
+          "omitted": {"en": "Rim seam", "de": "Randfuge"}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id": "rose", "bone": "rose", "material": "enamel-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.05, -0.0207], [0.05, 0.0207], [0.0207, 0.05], [-0.0207, 0.05], [-0.05, 0.0207], [-0.05, -0.0207], [-0.0207, -0.05], [0.0207, -0.05]], "from": 0.0, "to": 0.016, "taperTo": [0.94, 1.0]},
+          {"id": "rose-1", "bone": "rose", "material": "enamel-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.05, -0.0207], [0.05, 0.0207], [0.0207, 0.05], [-0.0207, 0.05], [-0.05, 0.0207], [-0.05, -0.0207], [-0.0207, -0.05], [0.0207, -0.05]], "from": 0.016, "to": 0.024, "taperTo": [1.0, 0.7]},
+          {"id": "flex", "bone": "cord", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.003, -0.0012], [0.003, 0.0012], [0.0012, 0.003], [-0.0012, 0.003], [-0.003, 0.0012], [-0.003, -0.0012], [-0.0012, -0.003], [0.0012, -0.003]], "from": -0.002, "to": 0.602},
+          {"id": "socket", "bone": "holder", "material": "enamel-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.02, -0.0083], [0.02, 0.0083], [0.0083, 0.02], [-0.0083, 0.02], [-0.02, 0.0083], [-0.02, -0.0083], [-0.0083, -0.02], [0.0083, -0.02]], "from": 0.0, "to": 0.025, "taperTo": [0.7, 1.0]},
+          {"id": "socket-1", "bone": "holder", "material": "enamel-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.02, -0.0083], [0.02, 0.0083], [0.0083, 0.02], [-0.0083, 0.02], [-0.02, 0.0083], [-0.02, -0.0083], [-0.0083, -0.02], [0.0083, -0.02]], "from": 0.025, "to": 0.096, "taperTo": [1.0, 0.8]},
+          {"id": "bell", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.047, -0.0195], [0.047, 0.0195], [0.0195, 0.047], [-0.0195, 0.047], [-0.047, 0.0195], [-0.047, -0.0195], [-0.0195, -0.047], [0.0195, -0.047]], "from": 0.0, "to": 0.038, "taperTo": [0.4681, 1.0]},
+          {"id": "bell-1", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.12, -0.0497], [0.12, 0.0497], [0.0497, 0.12], [-0.0497, 0.12], [-0.12, 0.0497], [-0.12, -0.0497], [-0.0497, -0.12], [0.0497, -0.12]], "from": 0.038, "to": 0.104, "taperTo": [0.3917, 1.0]},
+          {"id": "bell-2", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.133, -0.0551], [0.133, 0.0551], [0.0551, 0.133], [-0.0551, 0.133], [-0.133, 0.0551], [-0.133, -0.0551], [-0.0551, -0.133], [0.0551, -0.133]], "from": 0.104, "to": 0.138, "taperTo": [0.9023, 1.0]},
+          {"id": "diffuser", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.03, -0.0124], [0.03, 0.0124], [0.0124, 0.03], [-0.0124, 0.03], [-0.03, 0.0124], [-0.03, -0.0124], [-0.0124, -0.03], [0.0124, -0.03]], "from": 0.0, "to": 0.051, "taperTo": [0.4667, 1.0]},
+          {"id": "diffuser-1", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.03, -0.0124], [0.03, 0.0124], [0.0124, 0.03], [-0.0124, 0.03], [-0.03, 0.0124], [-0.03, -0.0124], [-0.0124, -0.03], [0.0124, -0.03]], "from": 0.051, "to": 0.091, "taperTo": [1.0, 0.8333]},
+          {"id": "diffuser-2", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.025, -0.0104], [0.025, 0.0104], [0.0104, 0.025], [-0.0104, 0.025], [-0.025, 0.0104], [-0.025, -0.0104], [-0.0104, -0.025], [0.0104, -0.025]], "from": 0.091, "to": 0.105, "taperTo": [1.0, 0.52]}
+        ],
+        "decisions": {
+          "essence": {"en": "Suspended lamp with conical reflector", "de": "Pendelleuchte mit kegelförmigem Reflektor"},
+          "proportions": {"en": "Long cable and wide shade over a projecting bulb", "de": "Lange Leitung und breiter Schirm über vorstehender Lampe"},
+          "simplified": {"en": "Stepped socket", "de": "Gestufte Fassung"},
+          "omitted": {"en": "Cord weave", "de": "Kabelgeflecht"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "rose", "bone": "rose", "material": "enamel-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.05, -0.0207], [0.05, 0.0207], [0.0207, 0.05], [-0.0207, 0.05], [-0.05, 0.0207], [-0.05, -0.0207], [-0.0207, -0.05], [0.0207, -0.05]], "from": 0.0, "to": 0.016, "taperTo": [0.94, 1.0]},
+          {"id": "rose-1", "bone": "rose", "material": "enamel-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.05, -0.0207], [0.05, 0.0207], [0.0207, 0.05], [-0.0207, 0.05], [-0.05, 0.0207], [-0.05, -0.0207], [-0.0207, -0.05], [0.0207, -0.05]], "from": 0.016, "to": 0.024, "taperTo": [1.0, 0.7]},
+          {"id": "flex", "bone": "cord", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.0032, -0.0013], [0.0032, 0.0013], [0.0013, 0.0032], [-0.0013, 0.0032], [-0.0032, 0.0013], [-0.0032, -0.0013], [-0.0013, -0.0032], [0.0013, -0.0032]], "from": -0.002, "to": 0.602, "taperTo": [0.9375, 1.0]},
+          {"id": "socket", "bone": "holder", "material": "enamel-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.02, -0.0083], [0.02, 0.0083], [0.0083, 0.02], [-0.0083, 0.02], [-0.02, 0.0083], [-0.02, -0.0083], [-0.0083, -0.02], [0.0083, -0.02]], "from": 0.0, "to": 0.025, "taperTo": [0.7, 1.0]},
+          {"id": "socket-1", "bone": "holder", "material": "enamel-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.02, -0.0083], [0.02, 0.0083], [0.0083, 0.02], [-0.0083, 0.02], [-0.02, 0.0083], [-0.02, -0.0083], [-0.0083, -0.02], [0.0083, -0.02]], "from": 0.025, "to": 0.096, "taperTo": [1.0, 0.8]},
+          {"id": "bell", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.047, -0.0195], [0.047, 0.0195], [0.0195, 0.047], [-0.0195, 0.047], [-0.047, 0.0195], [-0.047, -0.0195], [-0.0195, -0.047], [0.0195, -0.047]], "from": 0.0, "to": 0.038, "taperTo": [0.4681, 1.0]},
+          {"id": "bell-1", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.12, -0.0497], [0.12, 0.0497], [0.0497, 0.12], [-0.0497, 0.12], [-0.12, 0.0497], [-0.12, -0.0497], [-0.0497, -0.12], [0.0497, -0.12]], "from": 0.038, "to": 0.104, "taperTo": [0.3917, 1.0]},
+          {"id": "bell-2", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.132, -0.0547], [0.132, 0.0547], [0.0547, 0.132], [-0.0547, 0.132], [-0.132, 0.0547], [-0.132, -0.0547], [-0.0547, -0.132], [0.0547, -0.132]], "from": 0.104, "to": 0.138, "taperTo": [0.9091, 1.0]},
+          {"id": "diffuser", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.03, -0.0124], [0.03, 0.0124], [0.0124, 0.03], [-0.0124, 0.03], [-0.03, 0.0124], [-0.03, -0.0124], [-0.0124, -0.03], [0.0124, -0.03]], "from": 0.0, "to": 0.051, "taperTo": [0.4667, 1.0]},
+          {"id": "diffuser-1", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.03, -0.0124], [0.03, 0.0124], [0.0124, 0.03], [-0.0124, 0.03], [-0.03, 0.0124], [-0.03, -0.0124], [-0.0124, -0.03], [0.0124, -0.03]], "from": 0.051, "to": 0.091, "taperTo": [1.0, 0.8333]},
+          {"id": "diffuser-2", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.025, -0.0104], [0.025, 0.0104], [0.0104, 0.025], [-0.0104, 0.025], [-0.025, 0.0104], [-0.025, -0.0104], [-0.0104, -0.025], [0.0104, -0.025]], "from": 0.091, "to": 0.105, "taperTo": [1.0, 0.52]}
+        ],
+        "decisions": {
+          "essence": {"en": "Suspended lamp with conical reflector", "de": "Pendelleuchte mit kegelförmigem Reflektor"},
+          "proportions": {"en": "Long cable and wide shade over a projecting bulb", "de": "Lange Leitung und breiter Schirm über vorstehender Lampe"},
+          "simplified": {"en": "Shallow rim", "de": "Flacher Rand"},
+          "omitted": {"en": "Socket markings", "de": "Fassungsmarken"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "rose", "bone": "rose", "material": "enamel-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.05, -0.0207], [0.05, 0.0207], [0.0207, 0.05], [-0.0207, 0.05], [-0.05, 0.0207], [-0.05, -0.0207], [-0.0207, -0.05], [0.0207, -0.05]], "from": 0.0, "to": 0.016, "taperTo": [0.94, 1.0]},
+          {"id": "rose-1", "bone": "rose", "material": "enamel-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.05, -0.0207], [0.05, 0.0207], [0.0207, 0.05], [-0.0207, 0.05], [-0.05, 0.0207], [-0.05, -0.0207], [-0.0207, -0.05], [0.0207, -0.05]], "from": 0.016, "to": 0.024, "taperTo": [1.0, 0.7]},
+          {"id": "flex", "bone": "cord", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.0036, -0.0015], [0.0036, 0.0015], [0.0015, 0.0036], [-0.0015, 0.0036], [-0.0036, 0.0015], [-0.0036, -0.0015], [-0.0015, -0.0036], [0.0015, -0.0036]], "from": -0.002, "to": 0.602, "taperTo": [0.8333, 1.0]},
+          {"id": "socket", "bone": "holder", "material": "enamel-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.02, -0.0083], [0.02, 0.0083], [0.0083, 0.02], [-0.0083, 0.02], [-0.02, 0.0083], [-0.02, -0.0083], [-0.0083, -0.02], [0.0083, -0.02]], "from": 0.0, "to": 0.025, "taperTo": [0.7, 1.0]},
+          {"id": "socket-1", "bone": "holder", "material": "enamel-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.02, -0.0083], [0.02, 0.0083], [0.0083, 0.02], [-0.0083, 0.02], [-0.02, 0.0083], [-0.02, -0.0083], [-0.0083, -0.02], [0.0083, -0.02]], "from": 0.025, "to": 0.096, "taperTo": [1.0, 0.8]},
+          {"id": "bell", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.047, -0.0195], [0.047, 0.0195], [0.0195, 0.047], [-0.0195, 0.047], [-0.047, 0.0195], [-0.047, -0.0195], [-0.0195, -0.047], [0.0195, -0.047]], "from": 0.0, "to": 0.038, "taperTo": [0.4681, 1.0]},
+          {"id": "bell-1", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.12, -0.0497], [0.12, 0.0497], [0.0497, 0.12], [-0.0497, 0.12], [-0.12, 0.0497], [-0.12, -0.0497], [-0.0497, -0.12], [0.0497, -0.12]], "from": 0.038, "to": 0.104, "taperTo": [0.3917, 1.0]},
+          {"id": "bell-2", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.133, -0.0551], [0.133, 0.0551], [0.0551, 0.133], [-0.0551, 0.133], [-0.133, 0.0551], [-0.133, -0.0551], [-0.0551, -0.133], [0.0551, -0.133]], "from": 0.104, "to": 0.138, "taperTo": [0.9023, 1.0]},
+          {"id": "diffuser", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.03, -0.0124], [0.03, 0.0124], [0.0124, 0.03], [-0.0124, 0.03], [-0.03, 0.0124], [-0.03, -0.0124], [-0.0124, -0.03], [0.0124, -0.03]], "from": 0.0, "to": 0.051, "taperTo": [0.4667, 1.0]},
+          {"id": "diffuser-1", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.03, -0.0124], [0.03, 0.0124], [0.0124, 0.03], [-0.0124, 0.03], [-0.03, 0.0124], [-0.03, -0.0124], [-0.0124, -0.03], [0.0124, -0.03]], "from": 0.051, "to": 0.091, "taperTo": [1.0, 0.8333]},
+          {"id": "diffuser-2", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.025, -0.0104], [0.025, 0.0104], [0.0104, 0.025], [-0.0104, 0.025], [-0.025, 0.0104], [-0.025, -0.0104], [-0.0104, -0.025], [0.0104, -0.025]], "from": 0.091, "to": 0.105, "taperTo": [1.0, 0.52]}
+        ],
+        "decisions": {
+          "essence": {"en": "Suspended lamp with conical reflector", "de": "Pendelleuchte mit kegelförmigem Reflektor"},
+          "proportions": {"en": "Long cable and wide shade over a projecting bulb", "de": "Lange Leitung und breiter Schirm über vorstehender Lampe"},
+          "simplified": {"en": "Broader hanging cable", "de": "Breitere Hängeleitung"},
+          "omitted": {"en": "Rim seam", "de": "Randfuge"}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "rose", "bone": "rose", "material": "enamel-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.05, -0.0207], [0.05, 0.0207], [0.0207, 0.05], [-0.0207, 0.05], [-0.05, 0.0207], [-0.05, -0.0207], [-0.0207, -0.05], [0.0207, -0.05]], "from": 0.0, "to": 0.016, "taperTo": [0.94, 1.0]},
+          {"id": "rose-1", "bone": "rose", "material": "enamel-white", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.05, -0.0207], [0.05, 0.0207], [0.0207, 0.05], [-0.0207, 0.05], [-0.05, 0.0207], [-0.05, -0.0207], [-0.0207, -0.05], [0.0207, -0.05]], "from": 0.016, "to": 0.024, "taperTo": [1.0, 0.7]},
+          {"id": "flex", "bone": "cord", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.004, -0.0017], [0.004, 0.0017], [0.0017, 0.004], [-0.0017, 0.004], [-0.004, 0.0017], [-0.004, -0.0017], [-0.0017, -0.004], [0.0017, -0.004]], "from": -0.002, "to": 0.602, "taperTo": [0.75, 1.0]},
+          {"id": "socket", "bone": "holder", "material": "enamel-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.02, -0.0083], [0.02, 0.0083], [0.0083, 0.02], [-0.0083, 0.02], [-0.02, 0.0083], [-0.02, -0.0083], [-0.0083, -0.02], [0.0083, -0.02]], "from": 0.0, "to": 0.025, "taperTo": [0.7, 1.0]},
+          {"id": "socket-1", "bone": "holder", "material": "enamel-white", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.02, -0.0083], [0.02, 0.0083], [0.0083, 0.02], [-0.0083, 0.02], [-0.02, 0.0083], [-0.02, -0.0083], [-0.0083, -0.02], [0.0083, -0.02]], "from": 0.025, "to": 0.096, "taperTo": [1.0, 0.8]},
+          {"id": "bell", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.047, -0.0195], [0.047, 0.0195], [0.0195, 0.047], [-0.0195, 0.047], [-0.047, 0.0195], [-0.047, -0.0195], [-0.0195, -0.047], [0.0195, -0.047]], "from": 0.0, "to": 0.038, "taperTo": [0.4681, 1.0]},
+          {"id": "bell-1", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.12, -0.0497], [0.12, 0.0497], [0.0497, 0.12], [-0.0497, 0.12], [-0.12, 0.0497], [-0.12, -0.0497], [-0.0497, -0.12], [0.0497, -0.12]], "from": 0.038, "to": 0.104, "taperTo": [0.3917, 1.0]},
+          {"id": "bell-2", "bone": "shade", "material": "enamel-white", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.133, -0.0551], [0.133, 0.0551], [0.0551, 0.133], [-0.0551, 0.133], [-0.133, 0.0551], [-0.133, -0.0551], [-0.0551, -0.133], [0.0551, -0.133]], "from": 0.104, "to": 0.138, "taperTo": [0.9023, 1.0]},
+          {"id": "diffuser", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.03, -0.0124], [0.03, 0.0124], [0.0124, 0.03], [-0.0124, 0.03], [-0.03, 0.0124], [-0.03, -0.0124], [-0.0124, -0.03], [0.0124, -0.03]], "from": 0.0, "to": 0.051, "taperTo": [0.4667, 1.0]},
+          {"id": "diffuser-1", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.03, -0.0124], [0.03, 0.0124], [0.0124, 0.03], [-0.0124, 0.03], [-0.03, 0.0124], [-0.03, -0.0124], [-0.0124, -0.03], [0.0124, -0.03]], "from": 0.051, "to": 0.091, "taperTo": [1.0, 0.8333]},
+          {"id": "diffuser-2", "bone": "bulb", "material": "bulb-glass", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.025, -0.0104], [0.025, 0.0104], [0.0104, 0.025], [-0.0104, 0.025], [-0.025, 0.0104], [-0.025, -0.0104], [-0.0104, -0.025], [0.0104, -0.025]], "from": 0.091, "to": 0.105, "taperTo": [1.0, 0.52]}
+        ],
+        "decisions": {
+          "essence": {"en": "Suspended lamp with conical reflector", "de": "Pendelleuchte mit kegelförmigem Reflektor"},
+          "proportions": {"en": "Long cable and wide shade over a projecting bulb", "de": "Lange Leitung und breiter Schirm über vorstehender Lampe"},
+          "simplified": {"en": "Strong suspension line", "de": "Kräftige Aufhängelinie"},
+          "omitted": {"en": "Cable twist", "de": "Kabeldrall"}
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+use semio_plugin_reactor_core::{REACTOR_TIMER_SLOTS, RECONCILE_STEP_OPPORTUNITY_LIMIT, reconcile_step_opportunities};
 use semio_plugin_reactor_turn_limits::{PATCH_CLOSE_UNITS_PER_TURN, PATCH_RETIREMENT_BYTES_PER_UNIT, PATCH_RETIREMENT_ITEMS_PER_UNIT};
 use semio_plugin_reactor_lifecycle::{REACTOR_CLOSES, REACTOR_CLOSE_CURSOR, instance_lifetime};
 use semio_plugin_reactor_tasks::tasks_fixed_slots::REACTOR_TASK_SLOTS;
@@ -31,6 +32,7 @@ fn patch_frame_limit_does_not_limit_internal_reconciliation_steps() {
 fn reactor_close_drains_requests_resumes_tasks_timers_and_metadata_in_bounded_steps() {
     let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("closed finite original reactor fixture authority");
     let mut cx=caller.context();
+    let turn_state = std::pin::pin!(semio_plugin_reactor_turn::ReactorTurnState::new());
     let instance = 991u32;
     let key = instance_lifetime::NativeCloseKey::fixture(instance, 1);
     reserve_reactor_close(key).expect("fixed reactor close admission");
@@ -38,7 +40,7 @@ fn reactor_close_drains_requests_resumes_tasks_timers_and_metadata_in_bounded_st
     let mut steps = 0usize;
     loop {
         REACTOR_CLOSE_CURSOR.with(|cursor| cursor.set(ReactorCloseRegistry::index(instance)));
-        assert!(step_reactor_close(&mut cx).expect("one bounded reactor close opportunity"));
+        assert!(step_reactor_close(turn_state.as_ref(), &mut cx).expect("one bounded reactor close opportunity"));
         steps += 1;
         if reactor_close_complete(key).expect("exact retained receipt") {
             break;
@@ -49,6 +51,7 @@ fn reactor_close_drains_requests_resumes_tasks_timers_and_metadata_in_bounded_st
     assert!(REACTOR_CLOSES.with(|closes| closes.borrow().slots.get(ReactorCloseRegistry::index(instance)).is_some_and(|state| state.tasks_complete)), "the terminal reactor close must carry the task sweep's own completion witness");
     assert!(reserve_reactor_close(instance_lifetime::NativeCloseKey::fixture(instance, 2)).is_err(), "terminal receipt holds its exact slot until ACK");
     release_reactor_close(key).expect("final exact receipt release");
+    assert!(turn_state.as_ref().terminal_is_empty());
     assert!(reactor_close_complete(key).is_err(), "absence is not a terminal receipt");
     let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).expect("same original reactor fixture caller closes with remaining fuel");
 }
@@ -155,6 +158,7 @@ fn a_nakagin_scale_world_publication_reconciles_and_retires_within_a_handful_of_
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("independently authored original patch fixture caller");
     let mut original_context=original_caller.context();let cx=&mut original_context;
     let result=(||{
+    let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
     let (patch, reconcile_turns, reconcile_steps) = publish_nakagin_world_patch("1:puzzle3d-main-perspective",cx);
     assert!(reconcile_turns <= 8, "the reconcile itself is cheap: {reconcile_turns} turns for {reconcile_steps} steps");
     let (granted_turns, granted_units) = retirement_turns(patch, PATCH_RETIREMENT_ITEMS_PER_UNIT, PATCH_RETIREMENT_BYTES_PER_UNIT, PATCH_CLOSE_UNITS_PER_TURN);

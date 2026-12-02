@@ -60,3 +60,11 @@ serde_json = "1.0.140"
 
 [dev-dependencies]
 semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
+
+[[test]]
+name = "hydration_failure_receipt"
+path = "../../🧪️tests/🪙️failure-receipt/🦀️.rs"
+
+[[test]]
+name = "private_genesis_read"
+path = "../../🧪️tests/🌱️genesis-read/🦀️.rs"

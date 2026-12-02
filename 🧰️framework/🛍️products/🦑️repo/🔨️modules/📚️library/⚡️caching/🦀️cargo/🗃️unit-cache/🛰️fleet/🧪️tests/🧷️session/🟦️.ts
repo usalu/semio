@@ -47,7 +47,7 @@ async function settle(m:Machine,environment:Record<string,string|undefined>):Pro
  throw Error("uploads did not settle");
 }
 const deps=(m:Machine)=>join(m.cache,"l","l1","t","debug","deps");
-const outputs=(m:Machine,name:string,extension:string)=>readdirSync(deps(m)).filter(file=>file.startsWith("lib"+name+"-")&&file.endsWith("."+extension)).map(file=>sha(readFileSync(join(deps(m),file))));
+const outputs=(m:Machine,name:string,extension:string)=>[...new Set(readdirSync(deps(m)).filter(file=>file.startsWith("lib"+name+"-")&&file.endsWith("."+extension)).map(file=>sha(readFileSync(join(deps(m),file)))))];
 const sessions=(m:Machine)=>{const root=join(m.cache,"l","l1","t","debug","incremental");return existsSync(root)?readdirSync(root).map(name=>name.replace(/-[^-]+$/u,"")):[];};
 const spooled=(m:Machine)=>{const spool=join(m.cache,fleet.layout.state,fleet.layout.spool);return existsSync(spool)?readdirSync(spool).filter(name=>name.endsWith(".json")).map(name=>(JSON.parse(readFileSync(join(spool,name),"utf8")) as {crate:string}).crate):[];};
 const entries=(m:Machine,crate:string)=>{const out:{session?:true;crate:string}[]=[];const walk=(directory:string):void=>{for(const item of readdirSync(directory,{withFileTypes:true})){const path=join(directory,item.name);if(item.isDirectory())walk(path);else if(item.name.endsWith(".json")){try{const row=JSON.parse(readFileSync(path,"utf8")) as {crate?:string;outputs?:unknown};if(row.crate===crate&&row.outputs)out.push(row as {crate:string});}catch{}}}};const root=join(m.cache,"e");if(existsSync(root))walk(root);return out;};

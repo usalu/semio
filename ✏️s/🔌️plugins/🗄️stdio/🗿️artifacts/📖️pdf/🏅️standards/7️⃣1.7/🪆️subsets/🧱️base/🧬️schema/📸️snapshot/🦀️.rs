@@ -183,9 +183,63 @@ impl PdfSnapshot {
     }
 }
 
+macro_rules! snapshot_path {
+    ($owner:expr, $segment:expr, $rest:expr, $method:ident $(, $extra:expr)*) => {
+        match $segment {
+            "schema" => $owner.schema.to_value().$method($rest $(, $extra)*),
+            "declaredVersion" => $owner.declared_version.$method($rest $(, $extra)*),
+            "pages" => $owner.pages.$method($rest $(, $extra)*),
+            "fonts" => $owner.fonts.$method($rest $(, $extra)*),
+            "images" => $owner.images.$method($rest $(, $extra)*),
+            "forms" => $owner.forms.$method($rest $(, $extra)*),
+            "extGStates" => $owner.ext_g_states.$method($rest $(, $extra)*),
+            "shadings" => $owner.shadings.$method($rest $(, $extra)*),
+            "patterns" => $owner.patterns.$method($rest $(, $extra)*),
+            "colorSpaces" => $owner.color_spaces.$method($rest $(, $extra)*),
+            "properties" => $owner.properties.$method($rest $(, $extra)*),
+            "outlines" => $owner.outlines.$method($rest $(, $extra)*),
+            "namedDestinations" => $owner.named_destinations.$method($rest $(, $extra)*),
+            "pageLabels" => $owner.page_labels.$method($rest $(, $extra)*),
+            "embeddedFiles" => $owner.embedded_files.$method($rest $(, $extra)*),
+            "outputIntents" => $owner.output_intents.$method($rest $(, $extra)*),
+            "acroForm" => $owner.acro_form.$method($rest $(, $extra)*),
+            "optionalContent" => $owner.optional_content.$method($rest $(, $extra)*),
+            "pageLayout" => $owner.page_layout.$method($rest $(, $extra)*),
+            "pageMode" => $owner.page_mode.$method($rest $(, $extra)*),
+            "viewerPreferences" => $owner.viewer_preferences.$method($rest $(, $extra)*),
+            "openAction" => $owner.open_action.$method($rest $(, $extra)*),
+            "language" => $owner.language.$method($rest $(, $extra)*),
+            "markInfo" => $owner.mark_info.$method($rest $(, $extra)*),
+            "metadata" => $owner.metadata.$method($rest $(, $extra)*),
+            "documentId" => octets::document_id_to_value(&$owner.document_id).$method($rest $(, $extra)*),
+            "encryption" => $owner.encryption.$method($rest $(, $extra)*),
+            "info" => $owner.info.$method($rest $(, $extra)*),
+            "catalogExtra" => $owner.catalog_extra.$method($rest $(, $extra)*),
+            "objects" => $owner.objects.$method($rest $(, $extra)*),
+            "trailer" => $owner.trailer.$method($rest $(, $extra)*),
+            "admittedStreamRoles" => $owner.admitted_stream_roles.$method($rest $(, $extra)*),
+            _ => return Err(pack::value::ValueError::new(pack::value::ValueRefusalKind::InvalidValue, format!("missing object key `{}`", $segment))),
+        }.map_err(|error| error.under($segment))
+    };
+}
+
+const SNAPSHOT_KEYS: [&str; 32] = ["schema", "declaredVersion", "pages", "fonts", "images", "forms", "extGStates", "shadings", "patterns", "colorSpaces", "properties", "outlines", "namedDestinations", "pageLabels", "embeddedFiles", "outputIntents", "acroForm", "optionalContent", "pageLayout", "pageMode", "viewerPreferences", "openAction", "language", "markInfo", "metadata", "documentId", "encryption", "info", "catalogExtra", "objects", "trailer", "admittedStreamRoles"];
+
 /// 🌱️ First-party value encoding for the public PDF snapshot, preserving the camelCase object
 /// shape `value_derive::ToValue` would emit; `schema` is the only required key on decode.
 impl pack::value::ToValue for PdfSnapshot {
+    fn value_at_path(&self, path: &[&str]) -> Result<pack::value::DslValue, pack::value::ValueError> {
+        let Some((segment, rest)) = path.split_first() else { return Ok(self.to_value()) };
+        snapshot_path!(self, *segment, rest, value_at_path)
+    }
+    fn value_shape_at_path(&self, path: &[&str]) -> Result<pack::value::ValueShape, pack::value::ValueError> {
+        let Some((segment, rest)) = path.split_first() else { return Ok(pack::value::ValueShape::Object { len: SNAPSHOT_KEYS.len() }) };
+        snapshot_path!(self, *segment, rest, value_shape_at_path)
+    }
+    fn value_key_at_path(&self, path: &[&str], index: usize) -> Result<String, pack::value::ValueError> {
+        let Some((segment, rest)) = path.split_first() else { return SNAPSHOT_KEYS.get(index).map(|key| (*key).to_owned()).ok_or_else(|| pack::value::ValueError::new(pack::value::ValueRefusalKind::InvalidValue, format!("object key index {index} is out of range for length {}", SNAPSHOT_KEYS.len()))) };
+        snapshot_path!(self, *segment, rest, value_key_at_path, index)
+    }
     fn to_value(&self) -> pack::value::DslValue {
         pack::value::DslValue::object([
             ("schema".to_string(), self.schema.to_value()),

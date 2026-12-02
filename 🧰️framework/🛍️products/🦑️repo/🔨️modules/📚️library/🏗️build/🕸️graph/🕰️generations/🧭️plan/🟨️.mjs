@@ -9,7 +9,7 @@ import{selectDoubtfulRowsV1}from"../🔎️doubt/🟨️.mjs";
 import{staleConfigOwnersV1}from"../🏷️config-owners/🟨️.mjs";
 import{pendingCratePathsV1}from"../🕓️pending-crates/🟨️.mjs";
 import{P}from"../🧱️guards/🟨️.mjs";
-import{staleEdgeOwnersV1}from"../🪡️edge-heal/🟨️.mjs";
+import{stampedV1,staleEdgeOwnersV1}from"../🪡️edge-heal/🟨️.mjs";
 import{revalidatedWithheldOwnersV1}from"../../📥️load/🛟️owner-isolation/🔁️revalidation/🟨️.mjs";
 
 /** 🚧️ The withheld owners of a generation that do not hold the source that withholds them: an untagged `unavailable` owner names the file that does not parse (`config`), and it stays valid only while the bytes of that file are the ones it was withheld for, so a generation that carries no fact about that file (a withholding recorded before its facts were kept) can never notice the repair and its owner must be inferred again. Sources outside the workspace and tagged owners (rediscovered as a group) are not judged. The judgement is global: a repair is bounded by the withheld owners and one build heals all of them, instead of one build per layer of the closure they open. */
@@ -58,7 +58,7 @@ export function createGenerationPlanV1({readIndexView,fragmentNames,now,doubt,se
    else{const owner=ownerOf(change.path);if(owner!==undefined)dirty.add(owner);else{envStale=true;if(change.kind!=="removed")added.push(change.path);}}
   }
   for(const[name,row]of owners)if((!only||only.has(name))&&!present.has(row.fragment+".json.br"))dirty.add(name);
-  const stalled=staleEdgeOwnersV1(Object.fromEntries(owners.filter(([name])=>!only||only.has(name))),manifest.env);for(const name of stalled.tagged)dirty.add(name);
+  const stalled=staleEdgeOwnersV1(Object.fromEntries(owners.filter(([name])=>!only||only.has(name))),stampedV1);for(const name of stalled.tagged)dirty.add(name);
   const unfounded=unfoundedWithheldOwnersV1(index,manifest.owners);for(const name of unfounded)dirty.add(name);
   const revalidated=ledger?await revalidatedWithheldOwnersV1(manifest.owners,{ledger,now,include:name=>!only||only.has(name),say,implementation,reasonOf}):[];for(const name of revalidated)dirty.add(name);
   const scope=only?new Set(skipEnvironment?only:[...only,P.envOwner]):undefined,selection=selectFactClassesV1(index,scope?scopeWithDerivedV1(index,scope):undefined);

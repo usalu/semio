@@ -1008,22 +1008,42 @@
           {
             "t": 0,
             "pose": "calling",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "dial": {
+                "angleDeg": -48.6
+              }
+            }
           },
           {
             "t": 90,
             "pose": "idle",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "dial": {
+                "angleDeg": -48.6
+              }
+            }
           },
           {
             "t": 240,
             "pose": "calling",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "dial": {
+                "angleDeg": -48.6
+              }
+            }
           },
           {
             "t": 300,
             "pose": "calling",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "dial": {
+                "angleDeg": -48.6
+              }
+            }
           }
         ],
         "contacts": [

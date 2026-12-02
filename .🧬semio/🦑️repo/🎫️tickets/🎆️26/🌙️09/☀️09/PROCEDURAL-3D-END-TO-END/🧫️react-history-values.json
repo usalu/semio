@@ -1,0 +1,6 @@
+[
+  {"name":"requested edit and history", "baseline":5, "requested":"7", "committed":7, "reached":true, "undo":5, "redo":7, "expected":true},
+  {"name":"different edit with self-consistent history", "baseline":5, "requested":"7", "committed":6, "reached":false, "undo":5, "redo":6, "expected":false},
+  {"name":"undo wrong value", "baseline":5, "requested":"7", "committed":7, "reached":true, "undo":6, "redo":7, "expected":false},
+  {"name":"redo wrong value", "baseline":5, "requested":"7", "committed":7, "reached":true, "undo":5, "redo":6, "expected":false}
+]

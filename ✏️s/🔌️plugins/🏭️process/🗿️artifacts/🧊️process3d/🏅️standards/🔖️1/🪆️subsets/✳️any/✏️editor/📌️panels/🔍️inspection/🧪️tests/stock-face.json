@@ -1,0 +1,15 @@
+[
+  {"id":"beam","stock":true},
+  {"id":"beam.face.0","stock":true},
+  {"id":"beam.face.728","stock":true},
+  {"id":"beam.face.4294967295","stock":true},
+  {"id":"beam2.face.728","stock":false},
+  {"id":"beam.face.","stock":false},
+  {"id":"beam.face.00","stock":false},
+  {"id":"beam.face.01","stock":false},
+  {"id":"beam.face.4294967296","stock":false},
+  {"id":"beam.face.-1","stock":false},
+  {"id":"beam.face.+1","stock":false},
+  {"id":"beam.face.1.extra","stock":false},
+  {"id":"beam.face.١","stock":false}
+]

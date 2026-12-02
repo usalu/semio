@@ -325,6 +325,22 @@ fn retain_trace_progress(session: &mut DrawingSession, job: &TracePointerJob) {
     session.window_transient.trace_pointer_pending_work = job.work.len() as u64;
 }
 
+fn dispatch_pointer_down(payload: &CanvasPointerDown) -> Effect {
+    let args = Some(semio_framework_value::ToValue::to_value(payload));
+    Effect::DispatchAction { req: RequestId(NEXT_TRACE_POINTER_REQUEST.fetch_add(1, Ordering::Relaxed)), action: "canvasPointerDown".into(), args, delay_ms: 0 }
+}
+
+/// 🔁️ Ends a continuation whose retained trace cannot continue (the document moved on since the press, or its job went with an abandoned gesture session) and queues a FRESH trace press at the same pointer, so the restart is its own typed operation with its own publication; `None` when the continuation carries no press point.
+pub(super) fn restart_trace_press(session: &mut DrawingSession, payload: &CanvasPointerDown) -> Option<Emit<DrawingMutation, NoConfigMutation>> {
+    payload.world_x.zip(payload.world_y)?;
+    session.trace_pointer = None;
+    session.window_transient.trace_pointer_generation = 0;
+    session.window_transient.trace_pointer_completed_work = 0;
+    session.window_transient.trace_pointer_pending_work = 0;
+    let press = CanvasPointerDown { app_instance_id: None, parent_document_id: None, operation_id: None, generation: None, base_revision: None, world_x: None, world_y: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..payload.clone() };
+    Some(Emit { effects: vec![dispatch_pointer_down(&press)], ..Default::default() })
+}
+
 fn queue_trace_pointer(payload: &CanvasPointerDown, job: &TracePointerJob) -> Effect {
     let continuation = CanvasPointerDown {
         app_instance_id: Some(job.app_instance_id),
@@ -338,8 +354,7 @@ fn queue_trace_pointer(payload: &CanvasPointerDown, job: &TracePointerJob) -> Ef
         checkpoint_pending_work: Some(job.work.len() as u64),
         ..payload.clone()
     };
-    let args = Some(semio_framework_value::ToValue::to_value(&continuation));
-    Effect::DispatchAction { req: RequestId(NEXT_TRACE_POINTER_REQUEST.fetch_add(1, Ordering::Relaxed)), action: "canvasPointerDown".into(), args, delay_ms: 0 }
+    dispatch_pointer_down(&continuation)
 }
 
 /// 🖼️ One bounded step of the trace pointer job: requeued while the document walk continues, then the canvas tool commits

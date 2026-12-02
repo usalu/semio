@@ -1,0 +1,15 @@
+# Strict Marketplace Fixture Repair
+
+The original Strict-class marketplace fixture had SHA-256 `93af10059ed06dbb960b2c114bb40e9d83fa1d5b7351a78ae17e7a736482a852`. The ticket-local `repair-strict-marketplace-fixture.py` applied the scoped XML changes to those original bytes and produced `🗑️generated/strict-marketplace-schema-corrected.xlsx`, SHA-256 `14d334120668192560cfa23455cd189fde5ba077df262ebb0e8295f8ee173154`. The corrected bytes are now installed at the tracked fixture path.
+
+Only three of 11 package entries changed:
+
+- The only border has empty `left` and `right` sides, now empty `start` and `end` before `top`, `bottom`, and `diagonal`, in Strict schema order. Neither worksheet specifies right-to-left layout. Empty sides carry no visible side formatting; this is not a general physical-to-logical conversion.
+- The theme converts exactly 47 identified DrawingML percentage attributes on `gs`, `tint`, `shade`, `satMod`, `alpha`, and `fillToRect` from integer thousandths of a percent to percentage lexical values, including the signed value `-80000` → `-80%`. Other numeric attributes are untouched.
+- Extended-property and variant-type namespace declarations now use their respective Strict schema namespaces; property values and structure are untouched.
+
+The fixture-specific repair asserts the original SHA-256, exact border shape and percentage element/attribute counts. It reverses all three transformations and requires exact byte equality with each original part. Eight other parts are byte-for-byte identical, including workbook, both worksheets, shared strings, both relationships, content types and core properties. Therefore all 630 stored cells (612 and 18), their values, formulas (none), style references, workbook structure and shared strings remain byte-for-byte unchanged. Styles outside the two empty border element names, metadata outside namespace declarations, and theme content beyond the identified equivalent numeric lexemes are byte-for-byte unchanged. The ZIP entry set and each resulting payload are verified, and the archive passes its CRC test.
+
+The independent `audit-xlsx-ecma-schema.py` offline run validated all 11 XML parts against the official ECMA-376 Strict and OPC XSDs before and after the tracked fixture replacement. This includes extended properties and core properties with pinned Dublin Core and W3C imports. The matching SHA-256 confirms that the tracked file contains those tested bytes. This establishes XML schema validity for the included parts.
+
+Calamine 0.9.1 read the tracked workbook after installation and matched both sheet names and all 630 stored cell values and types against its tracked semantic oracle. The check also required that Calamine find no additional nonempty cells. The separate openpyxl probe returned no sheets for this workbook. The post-fix browser save and full application gate remain open. See `xlsx-ecma-marketplace-tracked.log` and `xlsx-marketplace-calamine.log` in the generated directory. [Calamine Python binding](https://pypi.org/project/python-calamine/0.9.1/)

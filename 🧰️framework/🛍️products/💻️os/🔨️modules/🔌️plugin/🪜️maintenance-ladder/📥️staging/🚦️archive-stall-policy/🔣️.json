@@ -1,0 +1,15 @@
+{
+  "rows": [
+    { "id": "idle-ladder-runs-any-unit", "gate": { "pending": false, "archive": false, "dependency": false, "items": 0 }, "expect": "run" },
+    { "id": "archive-below-minimum-is-starved", "gate": { "pending": true, "archive": true, "dependency": false, "items": 15 }, "expect": "starved" },
+    { "id": "archive-at-minimum-runs", "gate": { "pending": true, "archive": true, "dependency": false, "items": 16 }, "expect": "run" },
+    { "id": "archive-without-items-is-starved", "gate": { "pending": true, "archive": true, "dependency": false, "items": 0 }, "expect": "starved" },
+    { "id": "unrelated-unit-at-minimum-is-deferred", "gate": { "pending": true, "archive": false, "dependency": false, "items": 16 }, "expect": "deferred" },
+    { "id": "unrelated-unit-above-minimum-runs", "gate": { "pending": true, "archive": false, "dependency": false, "items": 17 }, "expect": "run" },
+    { "id": "archive-dependency-runs-at-minimum", "gate": { "pending": true, "archive": false, "dependency": true, "items": 1 }, "expect": "run" },
+    { "id": "starved-wait-expires-at-thirty-seconds", "wait": { "waitedUs": 30000000, "starved": true }, "expect": true },
+    { "id": "starved-wait-below-thirty-seconds-holds", "wait": { "waitedUs": 29999999, "starved": true }, "expect": false },
+    { "id": "unstarved-wait-holds-at-thirty-seconds", "wait": { "waitedUs": 30000000, "starved": false }, "expect": false },
+    { "id": "unstarved-wait-expires-at-one-hundred-twenty-seconds", "wait": { "waitedUs": 120000000, "starved": false }, "expect": true }
+  ]
+}

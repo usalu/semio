@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"status":200,"offered":true,"accepted":true},{"status":200,"offered":false,"accepted":false},{"status":503,"offered":true,"accepted":false},{"status":200,"offered":null,"accepted":false}]}

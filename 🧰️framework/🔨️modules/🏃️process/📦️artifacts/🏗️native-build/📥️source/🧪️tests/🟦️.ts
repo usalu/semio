@@ -92,7 +92,7 @@ for(const row of corpus.closures)test(row.name,async()=>{
 });
 
 test("shared engine registers its existing canonical slot implementation", () => {
-  const fixture = JSON.parse(readFileSync(join(import.meta.dir, "🧫️fixtures/shared-engine.json"), "utf8")) as { engine: string; dependency: string; type: string };
+  const fixture = JSON.parse(readFileSync(join(import.meta.dir, "🧫️fixtures/shared-engine.json"), "utf8")) as { engine: string; dependency: string; type: string; implementationModule: string; implementationPath: string };
   const validate = new Ajv().compile(JSON.parse(readFileSync(join(import.meta.dir, "🧫️fixtures/shared-engine.schema.json"), "utf8")));
   expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
   let root = resolve(import.meta.dir);
@@ -106,7 +106,10 @@ test("shared engine registers its existing canonical slot implementation", () =>
   const packageRoot = resolve(engine, dependency.path);
   const packageManifest = Bun.TOML.parse(readFileSync(join(packageRoot, "Cargo.toml"), "utf8")) as { package: { name: string }; lib: { path: string } };
   expect(packageManifest.package.name).toBe(fixture.dependency);
-  expect(readFileSync(resolve(packageRoot, packageManifest.lib.path), "utf8")).toContain(`pub struct ${fixture.type}<`);
+  const facadePath = resolve(packageRoot, packageManifest.lib.path), facade = readFileSync(facadePath, "utf8");
+  expect(facade).toContain(`#[path="${fixture.implementationPath}"]mod ${fixture.implementationModule};`);
+  expect(facade).toContain(`pub use ${fixture.implementationModule}::${fixture.type};`);
+  expect(readFileSync(resolve(dirname(facadePath), fixture.implementationPath), "utf8")).toContain(`pub struct ${fixture.type}<`);
 });
 
 test("source refusals name file, line and column in both languages and agree with rustc", () => {

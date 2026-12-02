@@ -1,4 +1,4 @@
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 import { playgroundFlowWasmDevStubPlugin } from "@semio-tech/ui-styling/builder/vite";
@@ -39,6 +39,7 @@ const engineTestSuites = [
   engineSuite("🎚️ui-preferences-suite"),
   engineSuite("🪝️host-ports"),
   engineSuite("♿️action-argument-gate"),
+  engineSuite("♿️host-accessibility", "tsx"),
   engineSuite("🧭️current-contracts"),
   engineSuite("📄️surface-document"),
   engineSuite("🎬️initial-example", "tsx"),
@@ -58,6 +59,8 @@ const engineTestSuites = [
   engineSuite("🎨️world3d-glb-material"),
   engineSuite("🎨️world3d-inline-surface"),
   engineSuite("🎨️icon-svg-lighting"),
+  engineFile("🚪️program-retirement", "🔁️callbacks.tsx"),
+  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🖱️hover/async-pointer.test.ts"),
   uiSuite("📤️prepared-readback"),
   engineSuite("🎨️world3d-scene-shading"),
   engineSuite("🚚️world3d-instance-delta"),
@@ -217,6 +220,7 @@ const engineTestSuites = [
   elementSuite("🛠️ShellHelpers", "🎭️browser-actor-panels"),
   elementSuite("🛠️ShellHelpers", "🧪️command-rejection"),
   elementSuite("🛠️ShellHelpers", "🧪️fault-notices"),
+  elementSuite("🛠️ShellHelpers", "🧪️natural-save-settle"),
   elementSuite("🏛️ShellHost/📎️local-folders", "🧩️component", "tsx"),
   elementSuite("🏛️ShellHost/🧱️notice-bands", "🧩️component", "tsx"),
   elementSuite("🛠️ShellHelpers", "🪟️tree-windows", "tsx"),
@@ -337,13 +341,13 @@ export default defineConfig({
     env: { SEMIO_PROCEDURAL_COMPOSITION_DESCRIPTOR: resolve(repoRoot, "./🌎️hub/🧩️compositions/🌀️procedural/🧩️component/🔣️.json") },
     coverage: { include: ["../../🟦️.tsx"] },
     exclude: [...configDefaults.exclude, ...playwrightEngineTestSuites, ...rootPolicySelfTestSuites],
-    include: (includeAgentBridge ? agentBridgeTestSuites : testLevel === "fundamental" || testLevel === "quick" ? [quickTestSuite] : testLevel === "exhaustive" ? [...engineTestSuites, ...exhaustiveTestSuites] : [...engineTestSuites]).map(path => path.replaceAll("\\", "/")),
+    include: (includeAgentBridge ? agentBridgeTestSuites : testLevel === "fundamental" || testLevel === "quick" ? [quickTestSuite] : testLevel === "exhaustive" ? [...engineTestSuites, ...exhaustiveTestSuites] : [...engineTestSuites]).map(path => relative(testRoot, path).replaceAll("\\", "/")),
     testNamePattern: testLevel === "fundamental" ? /validates the language-neutral renderer resident capacity with the Node oracle/ : undefined,
     // 🧪️ In-source (`import.meta.vitest`) suites in the `🧑‍🎨engine/🧱️elements/` co-location dirs —
     // NOT under this package's own `root`, so the default `include` glob never finds them. Fundamental
     // and quick deliberately select the bounded resident-composition file; long restores the default
     // package corpus plus moderate in-source suites; exhaustive adds the expensive incremental ownership
     // matrices. A file must never appear in both `include` and `includeSource`, which would double-count it.
-    includeSource: (includeAgentBridge ? [] : includeBackboneWorker ? [backboneWorkerSuite] : testLevel === "exhaustive" ? [...longInSourceSuites] : testLevel === "long" ? [...longInSourceSuites] : []).map(path => path.replaceAll("\\", "/")),
+    includeSource: (includeAgentBridge ? [] : includeBackboneWorker ? [backboneWorkerSuite] : testLevel === "exhaustive" ? [...longInSourceSuites] : testLevel === "long" ? [...longInSourceSuites] : []).map(path => relative(testRoot, path).replaceAll("\\", "/")),
   },
 });

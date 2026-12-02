@@ -316,3 +316,7 @@ mod build_tests;
 #[cfg(test)]
 #[path="🔁️codec/🧪️tests/🦀️.rs"]
 mod codec_tests;
+
+#[cfg(test)]
+#[path="♻️retire/🧪️tests/🦀️.rs"]
+mod retire_tests;

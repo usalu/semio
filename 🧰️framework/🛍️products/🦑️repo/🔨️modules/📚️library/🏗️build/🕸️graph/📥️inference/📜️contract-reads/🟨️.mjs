@@ -3,6 +3,17 @@ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 const POLICY = schema.definitions.Policy.const;
 const scope = new AsyncLocalStorage();
+const trackers = new WeakMap();
+
+const SELECTIONS = Object.freeze({
+  "owned-by": (contract, root) => contract.ownership === "owned" && contract.ownerPath === root,
+  "native-consumed-by": (contract, roots) => Array.isArray(contract.nativeConsumers) && contract.nativeConsumers.some(path => roots.includes(path)),
+  "outputs-owned-by": (contract, root) => contract.ownership === "owned" && (contract.ownerPath === root || (contract.outputRoots ?? []).some(output => (output.producer ?? contract).ownerPath === root)),
+  "targets-of-project": (contract, project) => [contract.target, contract.previewTarget, contract.checkTarget].some(target => typeof target === "string" && target.startsWith(`${project}:`)),
+  "ignored-output-at": (contract, path) => contract.ownership === "owned" && (contract.outputRoots ?? []).some(output => output.inclusion === "ignored" && output.path === path),
+});
+
+const selectedKeys = (contracts, name, argument) => Object.keys(contracts).filter(key => contracts[key] !== null && typeof contracts[key] === "object" && SELECTIONS[name](contracts[key], argument));
 
 /** 📜️ The name under which the generator contracts travel as a `global` row. */
 export const GENERATOR_CONTRACTS_FACT_V1 = POLICY.name;
@@ -30,7 +41,9 @@ export function trackGeneratorContractsV1(contracts, onRead = () => {}) {
     views.set(target, view);
     return view;
   };
-  return Object.freeze({ view: wrap(contracts, []), tree: () => tree });
+  const view = wrap(contracts, []);
+  trackers.set(view, { raw: contracts, note: (key, fact) => note([], key, fact) });
+  return Object.freeze({ view, tree: () => tree });
 }
 
 /** ✅️ Whether one read (the property path `segments` of the contracts and the `fact` that was read there) has the same answer in `contracts`.
@@ -41,10 +54,25 @@ export function generatorContractReadHoldsV1(contracts, segments, fact) {
   for (const key of segments.slice(0, -1)) { if (target === null || typeof target !== "object") return false; target = target[key]; }
   if (target === null || typeof target !== "object") return false;
   const last = segments.at(-1);
+  if (segments.length === 1 && last.startsWith(POLICY.selectionPrefix)) {
+    const [name, argument] = last.slice(POLICY.selectionPrefix.length).split(POLICY.selectionSeparator);
+    return Object.hasOwn(SELECTIONS, name) && JSON.stringify(selectedKeys(contracts, name, JSON.parse(argument))) === JSON.stringify(fact);
+  }
   if (last === POLICY.keysMarker) return JSON.stringify(Reflect.ownKeys(target).filter(item => typeof item === "string")) === JSON.stringify(fact);
   if (last.startsWith(POLICY.hasPrefix)) return Reflect.has(target, last.slice(POLICY.hasPrefix.length)) === fact;
   const actual = target[last];
   return fact !== null && typeof fact === "object" && POLICY.absentMarker in fact ? actual === undefined : actual === fact;
+}
+
+/** 🎯️ The contracts that one named selection (`SELECTIONS`: which contracts concern an owner root, a native consumer root, a project or an output path) picks, in contract order. A tracked view records ONLY the answer (the names of the picked contracts) next to the fields of the picked contracts the caller then reads, never the listing of every contract: adding, removing or editing a contract the selection does not pick keeps the record valid, one it picks invalidates it. An untracked view is filtered directly.
+ * @see ./🧪️tests/🟦️.ts */
+export function selectGeneratorContractsV1(contracts, selection, argument) {
+  if (!Object.hasOwn(SELECTIONS, selection)) throw new Error(`Unknown generator contract selection: ${selection}`);
+  const tracker = trackers.get(contracts);
+  if (tracker === undefined) return Object.values(contracts).filter(contract => contract !== null && typeof contract === "object" && SELECTIONS[selection](contract, argument));
+  const keys = selectedKeys(tracker.raw, selection, argument);
+  tracker.note(POLICY.selectionPrefix + selection + POLICY.selectionSeparator + JSON.stringify(argument), keys);
+  return keys.map(key => contracts[key]);
 }
 
 /** ✅️ Whether everything an inference read of the contracts (a ReadsTree) has the same answer in `contracts`. */

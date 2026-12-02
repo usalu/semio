@@ -40,11 +40,11 @@ test("the route is taken only on macOS, below a protected folder, for the runtim
 });
 
 test("the environment of a job is an allow-list: a variable named like a token, an e-mail address, a session or a uuid of the caller is absent, so are unknown variables",()=>{
-  const caller={HOME:home,PATH:"/usr/bin:/bin",LANG:"de_DE.UTF-8",TMPDIR:"/var/folders/x/T/",SEMIO_LANGUAGE:"de",SEMIO_WORKSPACE_ROOT:`${home}/Documents/semio`,BUN_JSC_forceRAMSize:"1024",X_TOKEN:"t0ken",SEMIO_REMOTE_CACHE_TOKEN:"secret",AGENT_EMAIL:"a@b.c",CLAUDE_SESSION_UUID:"u-u-i-d",SEMIO_AGENT_SESSION:"s",SEMIO_SCRIPT_PROCESS_INVOCATION:"{}",SSH_AUTH_SOCK:"/x",ANTHROPIC_API_KEY:"k",RANDOM_OTHER:"x",EMPTY:"",SEMIO_EMPTY:""};
+  const caller={HOME:home,PATH:"/usr/bin:/bin",LANG:"de_DE.UTF-8",TMPDIR:"/var/folders/x/T/",SEMIO_LANGUAGE:"de",SEMIO_WORKSPACE_ROOT:`${home}/Documents/semio`,BUN_JSC_forceRAMSize:"1024",X_TOKEN:"t0ken",SEMIO_REMOTE_CACHE_TOKEN:"secret",AGENT_EMAIL:"a@b.c",CLAUDE_SESSION_UUID:"u-u-i-d",SEMIO_AGENT_SESSION:"s",SEMIO_SCRIPT_PROCESS_INVOCATION:"{}",SEMIO_SCRIPT_CAPABILITIES:"task-grant",SEMIO_SCRIPT_POLICY:"task-policy",SSH_AUTH_SOCK:"/x",ANTHROPIC_API_KEY:"k",RANDOM_OTHER:"x",EMPTY:"",SEMIO_EMPTY:""};
   const allowed=allowedEnvironmentV1(caller);
   expect(Object.keys(allowed)).toEqual(["BUN_JSC_forceRAMSize","HOME","LANG","PATH","SEMIO_LANGUAGE","SEMIO_WORKSPACE_ROOT","TMPDIR"]);
   const text=launchAgentPlistV1({label:"tech.semio.repo.service.abc",program:identity,arguments:command.slice(1),workingDirectory:base.cwd,environment:caller,log:"/l"});
-  for(const secret of ["X_TOKEN","t0ken","secret","a@b.c","u-u-i-d","SSH_AUTH_SOCK","ANTHROPIC_API_KEY","RANDOM_OTHER"])expect(text,secret).not.toContain(secret);
+  for(const secret of ["X_TOKEN","t0ken","secret","a@b.c","u-u-i-d","SSH_AUTH_SOCK","ANTHROPIC_API_KEY","RANDOM_OTHER","task-grant","task-policy"])expect(text,secret).not.toContain(secret);
   expect(plistOracle(text).EnvironmentVariables).toEqual(allowed);
 });
 
@@ -152,4 +152,13 @@ test("a loaded job that ran before and that launchd does not run again on the ki
  expect(startViaLaunchdV1(launchdRouteV1(base)!,{environment:{},log:"/tmp/log",run,...quick}).started).toBe(false);
  const again=launchd({jobs:[{label:launchdRouteV1(base)!.label,runs:1}]});
  expect(startViaLaunchdV1(launchdRouteV1(base)!,{environment:{},log:"/tmp/log",run:again.run,...quick}).started).toBe(true);
+});
+
+test("a new implementation registers a clean job without stopping another live implementation",()=>{
+ const old=launchdRouteV1(base)!,current=launchdRouteV1({...base,tag:"changed-code"})!,fake=launchd({jobs:[{label:old.label,runs:1,pid:77}]}),files=new Map<string,string>(),environment={HOME:home,SEMIO_SCRIPT_CAPABILITIES:"task-grant",SEMIO_SCRIPT_POLICY:"task-policy",SEMIO_LANGUAGE:"en"};
+ expect(current.label).not.toBe(old.label);
+ expect(startViaLaunchdV1(current,{environment,log:"/l",run:fake.run,write:(path,text)=>{files.set(path,text);},remove:path=>{files.delete(path);},files:()=>[],...quick}).started).toBe(true);
+ expect(fake.jobs.get(old.label)?.pid).toBe(77);expect(fake.calls.some(call=>call===`launchctl bootout ${old.target}`)).toBe(false);
+ expect(plistOracle(files.get(current.plistPath)!).EnvironmentVariables).toEqual({HOME:home,SEMIO_LANGUAGE:"en"});
+ expect(environment.SEMIO_SCRIPT_CAPABILITIES).toBe("task-grant");expect(environment.SEMIO_SCRIPT_POLICY).toBe("task-policy");
 });

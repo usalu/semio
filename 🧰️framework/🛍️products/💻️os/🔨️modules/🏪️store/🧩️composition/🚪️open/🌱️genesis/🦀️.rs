@@ -2,15 +2,19 @@
 
 use semio_os_store_envelope::owner::OwnerRef;
 use semio_framework_artifact_reference::ArtifactRef;
-use semio_framework_value::{ValueError, ValueRefusalKind, retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}};
+use semio_framework_value::{ByteReadSource, ValueError, ValueRefusalKind, retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}};
 use std::mem::ManuallyDrop;
 
-#[derive(Clone, Copy)]
-pub struct MemberGenesisEnvelopeSource<'a> {
+pub struct MemberGenesisEnvelopeSource<'a, R: ByteReadSource + ?Sized = [u8]> {
     pub schema: &'a str,
     pub expected: &'a ArtifactRef,
     pub owner: &'a OwnerRef,
-    pub initial_pack: &'a [u8],
+    pub initial_pack: &'a R,
+}
+
+impl<R: ByteReadSource + ?Sized> Copy for MemberGenesisEnvelopeSource<'_, R> {}
+impl<R: ByteReadSource + ?Sized> Clone for MemberGenesisEnvelopeSource<'_, R> {
+    fn clone(&self) -> Self { *self }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -49,12 +53,15 @@ fn fault(message: &str) -> ValueError { ValueError::new(ValueRefusalKind::Invari
 fn width(mut value: usize) -> usize { let mut count = 1; while value >= 128 { count += 1; value >>= 7; } count }
 fn varint(value: usize, index: usize) -> u8 { let rest = value >> (index * 7); (rest as u8 & 127) | if rest >= 128 { 128 } else { 0 } }
 
-impl MemberGenesisEnvelopeSource<'_> {
+impl<R: ByteReadSource + ?Sized> MemberGenesisEnvelopeSource<'_, R> {
     fn parent_parts(&self) -> [&[u8]; 7] { [self.owner.parent.artifact_id.as_bytes(), b"!", self.owner.parent.dialect.artifact_kind.as_bytes(), b"@", self.owner.parent.dialect.standard.as_bytes(), b"/", self.owner.parent.dialect.subset.as_bytes()] }
     fn uri_len(&self) -> Option<usize> { self.parent_parts().iter().try_fold(0usize, |length, part| length.checked_add(part.len())) }
     pub fn seal(&self) -> [(usize, usize); 13] {
-        let fields = [self.schema.as_bytes(), self.expected.artifact_id.as_bytes(), self.expected.dialect.artifact_kind.as_bytes(), self.expected.dialect.standard.as_bytes(), self.expected.dialect.subset.as_bytes(), self.owner.slot.as_bytes(), self.owner.child_id.as_bytes(), self.owner.parent.artifact_id.as_bytes(), self.owner.parent.dialect.artifact_kind.as_bytes(), self.owner.parent.dialect.standard.as_bytes(), self.owner.parent.dialect.subset.as_bytes(), self.initial_pack, &[]];
-        fields.map(|field| (field.as_ptr() as usize, field.len()))
+        let fields = [self.schema.as_bytes(), self.expected.artifact_id.as_bytes(), self.expected.dialect.artifact_kind.as_bytes(), self.expected.dialect.standard.as_bytes(), self.expected.dialect.subset.as_bytes(), self.owner.slot.as_bytes(), self.owner.child_id.as_bytes(), self.owner.parent.artifact_id.as_bytes(), self.owner.parent.dialect.artifact_kind.as_bytes(), self.owner.parent.dialect.standard.as_bytes(), self.owner.parent.dialect.subset.as_bytes(), &[], &[]];
+        let mut seal = fields.map(|field| (field.as_ptr() as usize, field.len()));
+        let pack_address = self.initial_pack.contiguous_bytes().map_or_else(|| std::ptr::from_ref(self.initial_pack).cast::<()>() as usize, |bytes| bytes.as_ptr() as usize);
+        seal[11] = (pack_address, self.initial_pack.byte_len());
+        seal
     }
 }
 
@@ -66,10 +73,10 @@ impl MemberGenesisEnvelopeEncoder {
     }
 
     /// 📐️ Names the one URI allocation before the original source may be copied.
-    pub fn next_capacity_byte_demand(&self, source: MemberGenesisEnvelopeSource<'_>) -> Option<usize> { if self.closed || self.uri.is_some() { Some(0) } else { source.uri_len() } }
+    pub fn next_capacity_byte_demand<R: ByteReadSource + ?Sized>(&self, source: MemberGenesisEnvelopeSource<'_, R>) -> Option<usize> { if self.closed || self.uri.is_some() { Some(0) } else { source.uri_len() } }
 
     /// 🧬️ Borrows the complete URI assembled only from valid UTF-8 source strings and ASCII delimiters.
-    pub fn fields<'a>(&'a self, source: MemberGenesisEnvelopeSource<'a>) -> Result<[&'a str; 8], ValueError> {
+    pub fn fields<'a, R: ByteReadSource + ?Sized>(&'a self, source: MemberGenesisEnvelopeSource<'a, R>) -> Result<[&'a str; 8], ValueError> {
         let bytes = self.uri.as_ref().ok_or_else(|| fault("genesis URI capacity remains unadmitted"))?;
         if Some(bytes.len()) != source.uri_len() { return Err(fault("genesis URI bytes are not complete")); }
         let parent = unsafe { std::str::from_utf8_unchecked(bytes) };
@@ -77,21 +84,21 @@ impl MemberGenesisEnvelopeEncoder {
     }
 
     /// ⛽️ Names indivisible fixed identifier parsing work separately from streaming bytes.
-    pub fn next_copy_byte_demand(&self, source: MemberGenesisEnvelopeSource<'_>) -> Result<usize, ValueError> {
+    pub fn next_copy_byte_demand<R: ByteReadSource + ?Sized>(&self, source: MemberGenesisEnvelopeSource<'_, R>) -> Result<usize, ValueError> {
         if self.closed { return Ok(0); }
         if self.uri.as_ref().is_none_or(|uri| Some(uri.len()) != source.uri_len()) { return Ok(1); }
         if self.field < 8 && !self.ids[self.field].ready { return Ok(self.fields(source)?[self.field].len().min(38).max(1)); }
         Ok(usize::from(self.record < 5))
     }
 
-    fn dictionary_payload_len(&self, source: MemberGenesisEnvelopeSource<'_>, start: usize, end: usize) -> Result<usize, ValueError> {
+    fn dictionary_payload_len<R: ByteReadSource + ?Sized>(&self, source: MemberGenesisEnvelopeSource<'_, R>, start: usize, end: usize) -> Result<usize, ValueError> {
         let mut length = 1 + width(start) + width(end - start);
         for index in start..end { let size = self.ids[self.dictionary[index]].prefix_len; length += width(size) + size; }
         let _ = source;
         Ok(length)
     }
 
-    fn payload_len(&self, source: MemberGenesisEnvelopeSource<'_>, record: usize) -> Result<usize, ValueError> {
+    fn payload_len<R: ByteReadSource + ?Sized>(&self, source: MemberGenesisEnvelopeSource<'_, R>, record: usize) -> Result<usize, ValueError> {
         Ok(match record {
             0 => self.dictionary_payload_len(source, 0, self.initial_dictionary_len)?,
             1 => 1 + (0..2).map(|field| 1 + width(self.ids[field].dictionary) + usize::from(self.ids[field].uuid.is_some()) * 16).sum::<usize>(),
@@ -102,17 +109,17 @@ impl MemberGenesisEnvelopeEncoder {
         })
     }
 
-    fn frame_len(&self, source: MemberGenesisEnvelopeSource<'_>, record: usize) -> Result<usize, ValueError> { let body = self.payload_len(source, record)? + 2; Ok(width(body) + body + 8) }
+    fn frame_len<R: ByteReadSource + ?Sized>(&self, source: MemberGenesisEnvelopeSource<'_, R>, record: usize) -> Result<usize, ValueError> { let body = self.payload_len(source, record)? + 2; Ok(width(body) + body + 8) }
 
     /// 📏️ Exposes exact output capacity after the borrowed dictionary comparisons finish.
-    pub fn encoded_length(&self, source: MemberGenesisEnvelopeSource<'_>) -> Result<Option<usize>, ValueError> {
+    pub fn encoded_length<R: ByteReadSource + ?Sized>(&self, source: MemberGenesisEnvelopeSource<'_, R>) -> Result<Option<usize>, ValueError> {
         if self.field != 8 { return Ok(None); }
-        let mut length = width(source.initial_pack.len()).checked_add(source.initial_pack.len()).and_then(|length| length.checked_add(semio_os_spr::format::HEADER_SIZE)).ok_or_else(|| fault("genesis output length overflow"))?;
+        let mut length = width(source.initial_pack.byte_len()).checked_add(source.initial_pack.byte_len()).and_then(|length| length.checked_add(semio_os_spr::format::HEADER_SIZE)).ok_or_else(|| fault("genesis output length overflow"))?;
         for record in 0..5 { if record != 2 || self.initial_dictionary_len != self.dictionary_len { length = length.checked_add(self.frame_len(source, record)?).ok_or_else(|| fault("genesis output length overflow"))?; } }
         Ok(Some(length))
     }
 
-    fn payload_byte(&self, source: MemberGenesisEnvelopeSource<'_>, record: usize, mut position: usize) -> Result<u8, ValueError> {
+    fn payload_byte<R: ByteReadSource + ?Sized>(&self, source: MemberGenesisEnvelopeSource<'_, R>, record: usize, mut position: usize) -> Result<u8, ValueError> {
         if record == 4 {
             return Ok(semio_os_spr::format::write_commit_payload(1, 0, self.records_len, self.record_count, self.chain_hash.finalize().as_bytes())[position]);
         }
@@ -140,12 +147,12 @@ impl MemberGenesisEnvelopeEncoder {
         Err(fault("genesis payload cursor exceeded its exact borrowed record"))
     }
 
-    fn write_byte(&mut self, source: MemberGenesisEnvelopeSource<'_>) -> Result<u8, ValueError> {
-        let pack_prefix = width(source.initial_pack.len());
-        let spr_start = pack_prefix + source.initial_pack.len();
+    fn write_byte<R: ByteReadSource + ?Sized>(&mut self, source: MemberGenesisEnvelopeSource<'_, R>) -> Result<u8, ValueError> {
+        let pack_prefix = width(source.initial_pack.byte_len());
+        let spr_start = pack_prefix + source.initial_pack.byte_len();
         let position = self.output_position;
-        let byte = if position < pack_prefix { varint(source.initial_pack.len(), position) }
-        else if position < spr_start { source.initial_pack[position - pack_prefix] }
+        let byte = if position < pack_prefix { varint(source.initial_pack.byte_len(), position) }
+        else if position < spr_start { source.initial_pack.byte_at(position - pack_prefix).ok_or_else(|| fault("genesis Pack byte source ended early"))? }
         else if position < spr_start + semio_os_spr::format::HEADER_SIZE {
             let header = semio_os_spr::format::build_header_bytes(semio_os_spr::REQUIRED_HASH_CHAIN, semio_os_spr::OPTIONAL_CANONICAL);
             if position == spr_start { self.chain_hash.update(semio_framework_hash::hash(&header).as_bytes()); }
@@ -179,11 +186,11 @@ impl MemberGenesisEnvelopeEncoder {
     }
 
     /// 🧵️ Copies or compares only the granted work prefix and streams into already admitted caller storage.
-    pub fn encode_step(&mut self, source: MemberGenesisEnvelopeSource<'_>, output: &mut [u8], grant: RetainedCloneGrant) -> Result<MemberGenesisEnvelopeProgress, ValueError> {
+    pub fn encode_step<R: ByteReadSource + ?Sized>(&mut self, source: MemberGenesisEnvelopeSource<'_, R>, output: &mut [u8], grant: RetainedCloneGrant) -> Result<MemberGenesisEnvelopeProgress, ValueError> {
         let mut progress = MemberGenesisEnvelopeProgress::default();
         if self.closed { return Err(fault("genesis encoder is already retired")); }
         if grant.maximum_items == 0 { return Ok(progress); }
-        if source.initial_pack.is_empty() { return Err(ValueError::new(ValueRefusalKind::InvalidValue, "member genesis requires the original nonempty initial pack")); }
+        if source.initial_pack.byte_len() == 0 { return Err(ValueError::new(ValueRefusalKind::InvalidValue, "member genesis requires the original nonempty initial pack")); }
         let seal = source.seal();
         if self.source_seal.is_some_and(|prior| prior != seal) { return Err(fault("genesis encoder requires its exact original borrowed source")); }
         let uri_length = source.uri_len().ok_or_else(|| fault("genesis parent URI length overflow"))?;

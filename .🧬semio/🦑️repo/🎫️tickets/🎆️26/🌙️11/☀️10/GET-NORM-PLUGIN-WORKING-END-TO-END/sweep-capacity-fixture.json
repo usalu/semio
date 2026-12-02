@@ -31,7 +31,8 @@
         ["probe-archive-play.mjs", ["http://127.0.0.1:6033/#din4108", "300"], true, false],
         ["probe-eurocode-viewports.mjs", ["en1990", "en1992"], false, false],
         ["verify-play-components.mjs", ["browser"], false, false],
-        ["probe-norm-catalogue-examples.mjs", [], true, false]
+        ["probe-norm-catalogue-examples.mjs", [], true, false],
+        ["verify-norm-source-cohort.ts", [], false, false]
       ]
     },
     {

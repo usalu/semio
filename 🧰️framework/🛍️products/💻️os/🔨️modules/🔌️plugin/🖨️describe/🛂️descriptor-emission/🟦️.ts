@@ -103,9 +103,9 @@ function emissionArtifact(root: string, path: string, label: string, maximum: nu
 export async function validateDescriptorEmissionInputV1(repoRoot:string,request:DescriptorEmissionRequestV1,control:DescriptorEmissionValidationControlV1):Promise<Readonly<{artifactRoot:string;component:Readonly<{path:string;sha256:string}>;startedAt:number;budgetMs:number}>>{
  const startedAt=Date.now(),budgetMs=control.deadlineMs??buildBudgetMs();emissionGuard(control,startedAt,budgetMs,"validate");const artifactRoot=emissionDirectory(repoRoot,request.artifactRoot,"artifact root"),component=emissionArtifact(artifactRoot,request.component,"component",Math.max(ITERATE_COMPONENT_MAX_BYTES,SHIPPED_COMPONENT_MAX_BYTES));emissionGuard(control,startedAt,budgetMs,"emit");return Object.freeze({artifactRoot,component,startedAt,budgetMs});
 }
-export function emitSemanticDescriptorV1(repoRoot:string,request:DescriptorEmissionRequestV1,control:DescriptorEmissionControlV1):Promise<SemanticDescriptorEmissionV1>{
+export function emitSemanticDescriptorV1(repoRoot:string,artifactContainmentRoot:string,request:DescriptorEmissionRequestV1,control:DescriptorEmissionControlV1):Promise<SemanticDescriptorEmissionV1>{
  requireIssuedResourceControlInvocationV1(control.compiler,control.invocation);return withDescriptorEmitterTaskV1(control.emitter,control.invocation,async tool=>{
-  const {artifactRoot,component,startedAt,budgetMs}=await validateDescriptorEmissionInputV1(repoRoot,request,control),phase=(compilerAdmissionBudgetV1(control.compiler),requestedCompilerAdmissionControlV1(tool.control,0)),staging=mkdtempSync(join(artifactRoot,".🛂️descriptor-staging-"));let primaryFailed=false,primaryFailure:unknown,result:SemanticDescriptorEmissionV1|undefined;
+  const {artifactRoot,component,startedAt,budgetMs}=await validateDescriptorEmissionInputV1(artifactContainmentRoot,request,control),phase=(compilerAdmissionBudgetV1(control.compiler),requestedCompilerAdmissionControlV1(tool.control,0)),staging=mkdtempSync(join(artifactRoot,".🛂️descriptor-staging-"));let primaryFailed=false,primaryFailure:unknown,result:SemanticDescriptorEmissionV1|undefined;
   try {
     emissionGuard(control, startedAt, budgetMs, "describe");
     const args = ["describe", component.path, "--out", staging, ...(control.prepareActor ? ["--prepare-actor"] : [])];

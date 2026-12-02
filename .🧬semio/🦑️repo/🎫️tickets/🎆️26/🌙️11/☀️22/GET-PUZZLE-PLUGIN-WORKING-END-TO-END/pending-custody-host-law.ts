@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { ShardRequestTransport } from "../../../../../../../🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts";
+import { ShardRouting } from "../../../../../../../🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧭️routing/🟦️.ts";
+let terminated = false; let returns = 0; const worker = { onmessage: null as any, onerror: null as any, onmessageerror: null as any, postMessage() {}, terminate() { terminated = true; } };
+const state: any = { createWorker: () => worker, now: () => 0, shards: [], actorActivations: new Map(), originalClosures: new Map(), originalReturns: new Map(), originalWorkStock: { returnClosed: async () => { returns++; } } };
+const hub: any = { state, watchdog: { noteLiveness() {} } }; const transport = new ShardRequestTransport(hub); const slot = transport.spawnShard(0); state.shards.push(slot); hub.routing = new ShardRouting(hub); hub.transport = { failShard: (value: any) => { value.available = false; }, spawnShard: () => ({}) };
+const admission = { operation: 7n, generation: 1n }; const owner = { slot, actorId: "a", generation: 1n, originalAdmission: admission }; state.originalClosures.set(7n, owner);
+const report = { kind: "original-source-close", actorId: "a", activationGeneration: 1n, operation: 7n, generation: 1n, sourceClosed: false };
+worker.onmessage({ data: { ...report, activationGeneration: 2n } }); assert.equal(terminated, false, "foreign generation must be ignored");
+worker.onmessage({ data: report }); assert.equal(terminated, false); assert.equal(state.originalClosures.get(7n), owner); assert.equal(returns, 0);
+worker.onmessage({ data: { ...report, sourceClosed: true, generation: 2n } }); assert.equal(returns, 0);
+worker.onmessage({ data: { ...report, sourceClosed: true } }); worker.onmessage({ data: { ...report, sourceClosed: true } }); for (let i=0; i<8; i++) await Promise.resolve();
+assert.equal(returns, 1); assert.equal(state.originalClosures.has(7n), false); assert.equal(terminated, true);
+worker.onmessage({ data: { ...report, sourceClosed: true } }); assert.equal(returns, 1);
+console.log("host holds pending custody and returns exact stock once");

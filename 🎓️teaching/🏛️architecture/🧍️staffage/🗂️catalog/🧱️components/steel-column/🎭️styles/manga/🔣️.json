@@ -1,0 +1,254 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "steel-column",
+    "style": "manga",
+    "provenance": {
+      "author": "semio manga atelier (Astra)",
+      "method": "handcrafted",
+      "created": "2026-12-01",
+      "notes": {"en": "A white flange lip borders a dark recessed H-section.", "de": "Helle Flanschkanten fassen den dunklen Steg ein."}
+    },
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {"minDenominator": 20, "maxDenominator": 75},
+        "geometry": {
+          "elevation": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.13, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 0.114, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 0.006, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-00", "bone": "column", "role": "body", "z": -0.049, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, 0.125, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, 0.089, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-02", "bone": "column", "role": "body", "z": 0.065, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, 0.125, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, 0.089, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-20", "bone": "column", "role": "body", "z": -0.049, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, -0.125, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, -0.089, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-22", "bone": "column", "role": "body", "z": 0.065, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, -0.125, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, -0.089, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "front": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.15, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 0.122, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 0.092, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": -0.086, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-00", "bone": "column", "role": "body", "z": -0.08099999999999999, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, 0.125, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, 0.089, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-02", "bone": "column", "role": "body", "z": -0.08099999999999999, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, 0.125, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, 0.089, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-20", "bone": "column", "role": "body", "z": 0.133, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, -0.125, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, -0.089, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-22", "bone": "column", "role": "body", "z": 0.133, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, -0.125, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, -0.089, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "plan": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.023, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 3.0, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-00", "bone": "column", "role": "body", "z": 0.13, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, 0.125, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, 0.089, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-02", "bone": "column", "role": "body", "z": 0.13, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, 0.125, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, 0.089, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-20", "bone": "column", "role": "body", "z": 0.13, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, -0.125, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, -0.089, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "rib-22", "bone": "column", "role": "body", "z": 0.13, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.024, -0.125, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.13, -0.089, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Plate anchors and gusset fins.", "de": "Plattenanker und Stegbleche."},
+          "simplified": {"en": "Plate anchors and gusset fins.", "de": "Plattenanker und Stegbleche."},
+          "proportions": {"en": "A white flange lip borders a dark recessed H-section.", "de": "Helle Flanschkanten fassen den dunklen Steg ein."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.13, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 0.114, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 0.006, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-00", "bone": "column", "role": "body", "z": -0.09100000000000001, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, 0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, 0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-02", "bone": "column", "role": "body", "z": 0.111, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, 0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, 0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-20", "bone": "column", "role": "body", "z": -0.09100000000000001, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, -0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, -0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-22", "bone": "column", "role": "body", "z": 0.111, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, -0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, -0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "front": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.15, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 0.122, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 0.092, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": -0.086, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-00", "bone": "column", "role": "body", "z": -0.113, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, 0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, 0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-02", "bone": "column", "role": "body", "z": -0.113, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, 0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, 0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-20", "bone": "column", "role": "body", "z": 0.133, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, -0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, -0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-22", "bone": "column", "role": "body", "z": 0.133, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, -0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, -0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "plan": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.023, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 3.0, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-00", "bone": "column", "role": "body", "z": 0.045, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, 0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, 0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-02", "bone": "column", "role": "body", "z": 0.045, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, 0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, 0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-20", "bone": "column", "role": "body", "z": 0.045, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, -0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, -0.123, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "nut-22", "bone": "column", "role": "body", "z": 0.045, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.023, -0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.045, -0.123, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Bolted base and capped flanges.", "de": "Verschraubter Fuß und Kopfplatte."},
+          "simplified": {"en": "Bolted base and capped flanges.", "de": "Verschraubter Fuß und Kopfplatte."},
+          "proportions": {"en": "A white flange lip borders a dark recessed H-section.", "de": "Helle Flanschkanten fassen den dunklen Steg ein."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.13, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 0.114, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 0.006, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "front": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.15, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 0.122, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 0.092, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": -0.086, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "plan": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.023, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 3.0, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Recessed web and flange pair.", "de": "Zurückliegender Steg und Flanschpaar."},
+          "simplified": {"en": "Recessed web and flange pair.", "de": "Zurückliegender Steg und Flanschpaar."},
+          "proportions": {"en": "A white flange lip borders a dark recessed H-section.", "de": "Helle Flanschkanten fassen den dunklen Steg ein."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.13, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 0.114, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 0.006, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "front": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.15, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 0.122, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 0.092, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": -0.086, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 0.1, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "plan": [
+            {"kind": "loft", "id": "base", "bone": "column", "role": "body", "z": 0.023, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.023, 0.0, 0.0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "cap", "bone": "column", "role": "body", "z": 3.0, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [2.982, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [3.0, 0.0, 0.0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "web", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.023, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.0, 0.0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-0", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, 0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "flange-2", "bone": "column", "role": "body", "z": 2.982, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.023, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [2.982, -0.093, 0.0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Continuous column and bearing plates.", "de": "Durchlaufende Stütze und Lagerplatten."},
+          "simplified": {"en": "Continuous column and bearing plates.", "de": "Durchlaufende Stütze und Lagerplatten."},
+          "proportions": {"en": "A white flange lip borders a dark recessed H-section.", "de": "Helle Flanschkanten fassen den dunklen Steg ein."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id": "base", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0, 0, 0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.023, 0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "cap", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, 2.982, 0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 3.0, 0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "web", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0, 0.023, 0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 2.982, 0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "flange-0", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.093, 0.023, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.093, 2.982, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "rib-00", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [-0.125, 0.024, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.089, 0.13, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "rib-02", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [-0.125, 0.024, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.089, 0.13, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "flange-2", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0.093, 0.023, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.093, 2.982, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "rib-20", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.125, 0.024, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.089, 0.13, -0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "rib-22", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0.125, 0.024, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.089, 0.13, 0.057], "rx": 0.008, "ry": 0.008, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}}
+        ],
+        "decisions": {
+          "essence": {"en": "Plate anchors and gusset fins.", "de": "Plattenanker und Stegbleche."},
+          "simplified": {"en": "Plate anchors and gusset fins.", "de": "Plattenanker und Stegbleche."},
+          "proportions": {"en": "A white flange lip borders a dark recessed H-section.", "de": "Helle Flanschkanten fassen den dunklen Steg ein."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "base", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0, 0, 0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.023, 0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "cap", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, 2.982, 0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 3.0, 0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "web", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0, 0.023, 0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 2.982, 0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "flange-0", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.093, 0.023, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.093, 2.982, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "nut-00", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [-0.123, 0.023, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.123, 0.045, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "nut-02", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [-0.123, 0.023, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.123, 0.045, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "flange-2", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0.093, 0.023, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.093, 2.982, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "nut-20", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.123, 0.023, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.123, 0.045, -0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "nut-22", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.123, 0.023, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.123, 0.045, 0.101], "rx": 0.01, "ry": 0.01, "exponent": 3.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}}
+        ],
+        "decisions": {
+          "essence": {"en": "Bolted base and capped flanges.", "de": "Verschraubter Fuß und Kopfplatte."},
+          "simplified": {"en": "Bolted base and capped flanges.", "de": "Verschraubter Fuß und Kopfplatte."},
+          "proportions": {"en": "A white flange lip borders a dark recessed H-section.", "de": "Helle Flanschkanten fassen den dunklen Steg ein."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "base", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0, 0, 0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.023, 0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "cap", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, 2.982, 0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 3.0, 0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "web", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0, 0.023, 0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 2.982, 0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "flange-0", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.093, 0.023, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.093, 2.982, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "flange-2", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0.093, 0.023, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.093, 2.982, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}}
+        ],
+        "decisions": {
+          "essence": {"en": "Recessed web and flange pair.", "de": "Zurückliegender Steg und Flanschpaar."},
+          "simplified": {"en": "Recessed web and flange pair.", "de": "Zurückliegender Steg und Flanschpaar."},
+          "proportions": {"en": "A white flange lip borders a dark recessed H-section.", "de": "Helle Flanschkanten fassen den dunklen Steg ein."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "base", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0, 0, 0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.023, 0], "rx": 0.15, "ry": 0.13, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "cap", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, 2.982, 0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 3.0, 0], "rx": 0.122, "ry": 0.114, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "web", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0, 0.023, 0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 2.982, 0], "rx": 0.092, "ry": 0.006, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "flange-0", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.093, 0.023, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.093, 2.982, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "flange-2", "kind": "loft", "bone": "column", "material": "steel", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0.093, 0.023, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.093, 2.982, 0], "rx": 0.007, "ry": 0.1, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"rotation": [0, 0, -0.70711, 0.70711]}}
+        ],
+        "decisions": {
+          "essence": {"en": "Continuous column and bearing plates.", "de": "Durchlaufende Stütze und Lagerplatten."},
+          "simplified": {"en": "Continuous column and bearing plates.", "de": "Durchlaufende Stütze und Lagerplatten."},
+          "proportions": {"en": "A white flange lip borders a dark recessed H-section.", "de": "Helle Flanschkanten fassen den dunklen Steg ein."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      }
+    }
+  }
+}

@@ -11,11 +11,12 @@
  *
  * Rendering is on demand: frames are drawn only when something changed or an animation plays.
  * @see ../🧬️contract/🟦️.ts */
+import { cycleIndex } from "../../🦴️mechanism/🟦️.ts";
 import { CancelledError } from "../../⏱️operation/🟦️.ts";
 import { tessellate } from "../../🔺️tessellation/🟦️.ts";
 import { clamp } from "../../🧮️math/🟦️.ts";
-import type { Animation, ModelDocument, Operation, Quality, Slug } from "../../🧬️schema/🟦️.ts";
-import type { BackendStatus, Frame, RenderBackend, Scene, V4 } from "../🧬️contract/🟦️.ts";
+import type { Animation, ModelDocument, Operation, Quality, Slug, TransformPatch } from "../../🧬️schema/🟦️.ts";
+import type { BackendStatus, Bounds, Frame, RenderBackend, Scene, V4 } from "../🧬️contract/🟦️.ts";
 import { cameraOf, fitCamera, orbit, pan, withPreset, zoom, type CameraPreset, type CameraState } from "../📷️camera/🟦️.ts";
 import { createFollowState, type RootMotion, type ViewerFollow } from "../🎥️follow/🟦️.ts";
 import { boundsOf, createFrame, frameOf, type Lighting } from "../🎞️frame/🟦️.ts";
@@ -60,11 +61,17 @@ export type ModelViewerOptions = {
   readonly controls?: ViewerControls;
   readonly preset?: CameraPreset;
   readonly fitMargin?: number;
+  /** 🎥️ Fit each animation over its keyed motion and retain that fit as the viewport changes. */
+  readonly frameAnimation?: boolean;
+  /** 📍️ Additional animation times to include in a complete clip fit. */
+  readonly framingTimes?: (animation: Slug) => readonly number[];
   readonly maxPixelRatio?: number;
   readonly follow?: ViewerFollow;
   readonly followSmoothingS?: number;
   readonly rootMotion?: RootMotion;
   readonly rootNode?: Slug;
+  /** 🎞️ Local transforms supplied at the absolute animation time by a live model's source. */
+  readonly sampleNodes?: (animation: Slug, timeS: number, model: Slug) => Readonly<Record<Slug, TransformPatch>> | undefined;
   readonly scene?: Slug;
 };
 
@@ -104,6 +111,8 @@ export class ModelViewer {
   private preset: CameraPreset | null;
   private poseId: Slug | null = null;
   private animation: Animation | null = null;
+  private readonly animationBounds = new Map<string, Bounds>();
+  private fitted = false;
   private timeS = 0;
   private rate = 1;
   private loopOverride: boolean | null = null;
@@ -221,11 +230,13 @@ export class ModelViewer {
   private observe(): void {
     const c = this.canvas;
     const measure = () => {
+      const previousAspect = this.aspect;
       const r = c.getBoundingClientRect();
       this.cssWidth = Math.max(1, r.width || c.clientWidth || 1);
       this.cssHeight = Math.max(1, r.height || c.clientHeight || 1);
       this.ratio = clamp(globalThis.devicePixelRatio || 1, 1, this.options.maxPixelRatio ?? 3);
       this.backend?.resize(this.cssWidth, this.cssHeight, this.ratio);
+      if (this.fitted && this.options.frameAnimation && this.animation && this.aspect !== previousAspect) this.fit(false);
       this.requestRender();
     };
     measure();
@@ -283,6 +294,7 @@ export class ModelViewer {
       this.frame = createFrame(scene);
       this.poseId = null;
       this.animation = null;
+      this.animationBounds.clear();
       this.timeS = 0;
       this.playing = false;
       this.variant = null;
@@ -326,6 +338,7 @@ export class ModelViewer {
     this.followState.ready = false;
     this.animation = id === null ? null : (scene.document.animations.find((a) => a.id === id) ?? (() => { throw new Error(`unknown animation ${id}`); })());
     this.timeS = timeS;
+    if (this.options.frameAnimation) this.fit(false);
     this.announce({ kind: "animation", animation: id });
     if (this.animation && this.options.autoplay && !this.reduced) this.play();
     this.requestRender();
@@ -356,7 +369,7 @@ export class ModelViewer {
 
   /** ⏩️ Jumps to `timeS` seconds. */
   seek(timeS: number): void {
-    this.timeS = Math.max(0, timeS);
+    this.timeS = this.animation?.loop && (this.loopOverride ?? true) ? timeS : Math.max(0, timeS);
     this.followState.ready = false;
     if (this.animation) this.emit("time", { animation: this.animation.id, timeS: this.timeS });
     this.requestRender();
@@ -411,11 +424,14 @@ export class ModelViewer {
     this.announce({ kind: "preset", preset });
   }
 
-  /** 🎯️ Frames the model's current bounds. */
+  /** 🎯️ Frames the model or the selected animation, according to the fit options. */
   fit(announce = true): void {
     if (this.scene && this.frame) {
-      const f = this.poseFrame();
-      this.camera = fitCamera(this.camera, boundsOf(this.scene, f), this.aspect, this.options.fitMargin ?? 1.1);
+      const bounds = this.options.frameAnimation && this.animation
+        ? this.boundsDuring(this.scene, this.animation)
+        : boundsOf(this.scene, this.poseFrame());
+      this.camera = fitCamera(this.camera, bounds, this.aspect, this.options.fitMargin ?? 1.1);
+      this.fitted = true;
     }
     if (announce) this.announce({ kind: "fit" });
     this.emit("camera", { camera: this.camera });
@@ -427,6 +443,7 @@ export class ModelViewer {
   }
 
   setCamera(camera: CameraState): void {
+    this.fitted = false;
     this.camera = camera;
     if (this.preset !== null) this.emit("preset", { preset: null });
     this.preset = null;
@@ -458,7 +475,8 @@ export class ModelViewer {
     this.motion = rootMotion;
     this.followState.ready = false;
     this.emit("rootMotion", { rootMotion });
-    this.requestRender();
+    if (this.fitted && this.options.frameAnimation && this.animation) this.fit(false);
+    else this.requestRender();
   }
 
   /** 🔄️ Orbits by yaw/pitch deltas in radians. */
@@ -497,7 +515,9 @@ export class ModelViewer {
 
   /** ⏱️ Current animation id and time. */
   get clock(): { animation: Slug | null; timeS: number; playing: boolean; rate: number } {
-    return { animation: this.animation?.id ?? null, timeS: this.timeS, playing: this.playing, rate: this.rate };
+    const a = this.animation;
+    const timeS = a && (this.loopOverride ?? a.loop) ? this.timeS - cycleIndex(this.timeS, a.durationS) * a.durationS : this.timeS;
+    return { animation: a?.id ?? null, timeS, playing: this.playing, rate: this.rate };
   }
 
   private requireScene(): Scene {
@@ -505,11 +525,43 @@ export class ModelViewer {
     return this.scene;
   }
 
+  private boundsDuring(scene: Scene, animation: Animation): Bounds {
+    const key = JSON.stringify([animation.id, this.sceneId, this.motion]);
+    const known = this.animationBounds.get(key);
+    if (known) return known;
+    const times = new Set([0, animation.durationS, ...(this.options.framingTimes?.(animation.id) ?? [])]);
+    for (const channel of animation.channels) {
+      if (!("node" in channel.target)) continue;
+      const stride = Math.max(1, Math.ceil(channel.times.length / 120));
+      for (let index = 0; index < channel.times.length; index += stride) times.add(channel.times[index]!);
+      times.add(channel.times.at(-1) ?? animation.durationS);
+    }
+    const bounds: Bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (const timeS of times) {
+      const nodes = this.options.sampleNodes?.(animation.id, timeS, scene.document.id);
+      const frame = frameOf(scene, {
+        pose: { animation: animation.id, timeS, ...(nodes ? { nodes } : {}) },
+        scene: this.sceneId ?? undefined, camera: this.camera, aspect: this.aspect,
+        rootMotion: this.motion, rootNode: this.options.rootNode,
+      }, this.frame!);
+      const sample = boundsOf(scene, frame);
+      for (const axis of [0, 1, 2] as const) {
+        bounds.min[axis] = Math.min(bounds.min[axis], sample.min[axis]);
+        bounds.max[axis] = Math.max(bounds.max[axis], sample.max[axis]);
+      }
+    }
+    this.animationBounds.set(key, bounds);
+    return bounds;
+  }
+
   private poseFrame(): Frame {
     const a = this.animation;
     const wraps = a ? (this.loopOverride ?? a.loop) : false;
-    const pose = a ? { animation: a.id, timeS: !wraps && a.loop ? Math.min(this.timeS, a.durationS * (1 - 1e-12)) : this.timeS } : this.poseId;
-    const frame = frameOf(this.scene!, { pose, variant: this.variant, scene: this.sceneId ?? undefined, camera: this.camera, aspect: this.aspect, lighting: this.options.lighting, rootMotion: this.motion, rootNode: this.options.rootNode, follow: { mode: this.followMode, state: this.followState, dtS: this.dtS, smoothingS: this.options.followSmoothingS ?? 0.25 } }, this.frame!);
+    const scene = this.requireScene();
+    const timeS = !wraps && a?.loop ? Math.min(this.timeS, a.durationS * (1 - 1e-12)) : this.timeS;
+    const nodes = a && this.options.sampleNodes?.(a.id, timeS, scene.document.id);
+    const pose = a ? { animation: a.id, timeS, ...(nodes ? { nodes } : {}) } : this.poseId;
+    const frame = frameOf(scene, { pose, variant: this.variant, scene: this.sceneId ?? undefined, camera: this.camera, aspect: this.aspect, lighting: this.options.lighting, rootMotion: this.motion, rootNode: this.options.rootNode, follow: { mode: this.followMode, state: this.followState, dtS: this.dtS, smoothingS: this.options.followSmoothingS ?? 0.25 } }, this.frame!);
     if (this.followMode !== "off" && this.followState.ready) {
       const t = this.followState.target;
       if (this.camera.target !== t) this.camera = { ...this.camera, target: t };
@@ -557,8 +609,10 @@ export class ModelViewer {
       const a = this.animation;
       const loop = this.loopOverride ?? a.loop;
       let t = this.timeS + dt * this.rate;
-      if (loop) t = ((t % a.durationS) + a.durationS) % a.durationS;
-      else if ((this.rate >= 0 && t >= a.durationS) || (this.rate < 0 && t <= 0)) {
+      if (loop) {
+        const needsElapsedTime = a.loop && (this.options.sampleNodes !== undefined || a.channels.some(channel => channel.cycleTranslation !== undefined));
+        if (!needsElapsedTime) t -= cycleIndex(t, a.durationS) * a.durationS;
+      } else if ((this.rate >= 0 && t >= a.durationS) || (this.rate < 0 && t <= 0)) {
         t = clamp(t, 0, a.durationS);
         this.playing = false;
         this.emit("playing", { playing: false });
@@ -566,7 +620,7 @@ export class ModelViewer {
       }
       this.timeS = t;
       this.dtS = Math.abs(dt * this.rate);
-      this.emit("time", { animation: a.id, timeS: t });
+      this.emit("time", { animation: a.id, timeS: this.clock.timeS });
       this.dirty = true;
     }
     if (this.dirty) this.render();

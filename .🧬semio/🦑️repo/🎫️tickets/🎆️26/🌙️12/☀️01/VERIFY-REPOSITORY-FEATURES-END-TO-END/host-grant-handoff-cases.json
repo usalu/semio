@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {"name":"synthetic remains while explicit waits", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "rows":[{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024}], "expected":["synthetic"]},
+    {"name":"published explicit covers synthetic", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "rows":[{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024},{"id":"explicit","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":512}], "expected":["explicit"]},
+    {"name":"heartbeat after explicit publication is still projected", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "rows":[{"id":"explicit","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":512},{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024,"observedMegabytes":290}], "expected":["explicit"]},
+    {"name":"synthetic resumes when explicit ends", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "rows":[{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024}], "expected":["synthetic"]},
+    {"name":"pid reuse never matches old grant", "observed":{"pid":42,"startMs":2000,"bootAtMs":100}, "rows":[{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024},{"id":"explicit","operation":"command","pid":42,"startMs":2000,"bootAtMs":100,"reservedMegabytes":512}], "expected":["explicit","synthetic"]},
+    {"name":"unknown process identity remains conservative", "observed":null, "rows":[{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024},{"id":"explicit","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":512}], "expected":["explicit","synthetic"]},
+    {"name":"missing start never projects", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "rows":[{"id":"synthetic","operation":"unadmitted-run","pid":42,"bootAtMs":100,"reservedMegabytes":1024},{"id":"explicit","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":512}], "expected":["explicit","synthetic"]},
+    {"name":"different boot never matches", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "rows":[{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":99,"reservedMegabytes":1024},{"id":"explicit","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":512}], "expected":["explicit","synthetic"]},
+    {"name":"different pid never matches", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "rows":[{"id":"synthetic","operation":"unadmitted-run","pid":43,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024},{"id":"explicit","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":512}], "expected":["explicit","synthetic"]},
+    {"name":"unrelated explicit grants remain", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "rows":[{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024},{"id":"explicit-a","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":512},{"id":"explicit-b","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":256}], "expected":["explicit-a","explicit-b"]}
+  ],
+  "sequences": [
+    {"name":"synthetic first, explicit admitted, stale heartbeat, explicit exit", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "steps":[
+      {"put":{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024},"expected":["synthetic"]},
+      {"pending":"explicit","expected":["synthetic"]},
+      {"put":{"id":"explicit","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":512},"expected":["explicit"]},
+      {"put":{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024,"observedMegabytes":290},"expected":["explicit"]},
+      {"remove":"explicit","expected":["synthetic"]}
+    ]},
+    {"name":"explicit first, delayed synthetic birth, explicit exit", "observed":{"pid":42,"startMs":1000,"bootAtMs":100}, "steps":[
+      {"put":{"id":"explicit","operation":"command","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":512},"expected":["explicit"]},
+      {"put":{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024},"expected":["explicit"]},
+      {"remove":"explicit","expected":["synthetic"]}
+    ]},
+    {"name":"pid reused between synthetic and explicit publication", "observed":{"pid":42,"startMs":2000,"bootAtMs":100}, "steps":[
+      {"put":{"id":"synthetic","operation":"unadmitted-run","pid":42,"startMs":1000,"bootAtMs":100,"reservedMegabytes":1024},"expected":["synthetic"]},
+      {"put":{"id":"explicit","operation":"command","pid":42,"startMs":2000,"bootAtMs":100,"reservedMegabytes":512},"expected":["explicit","synthetic"]}
+    ]}
+  ]
+}

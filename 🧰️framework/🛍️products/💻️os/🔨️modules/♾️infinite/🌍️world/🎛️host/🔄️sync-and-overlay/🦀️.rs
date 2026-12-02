@@ -25,7 +25,7 @@ pub fn step_world3d_camera_fit(state: &mut World3dState) -> World3dCameraFitStep
         || state.bridge.snapshot_apply.is_some()
         || state.scene.draw_rebuild.is_some()
         || state.scene.retired_draws.is_some()
-        || state.bridge.scene_bridge_lease.is_some_and(|lease| state.bridge.snapshot_lease != Some(lease))
+        || (state.bridge.scene_bridge_selected && state.bridge.scene_bridge_lease.is_some_and(|lease| state.bridge.snapshot_lease != Some(lease)))
     {
         return World3dCameraFitStep::Pending;
     }
@@ -301,9 +301,11 @@ pub fn sync_world3d_state(state: &mut World3dState, scene: &UiComponentSceneNode
     state.terrain.set_terrain_json(scene.world_3d.as_ref().and_then(|world| world.terrain_json.as_deref()));
     state.terrain.set_terrain_interaction(scene.world_3d.as_ref().and_then(|world| world.interaction_json.as_deref()));
     let Some(world) = scene.world_3d.as_ref() else {
+        state.bridge.scene_bridge_selected = false;
         state.session.snapshot_fault = Some(World3dSnapshotFault::Unavailable);
         return;
     };
+    state.bridge.scene_bridge_selected = world.snapshot.is_none();
     sync_world3d_suggestion_menu(&mut state.session, world.interaction_json.as_deref());
     state.terrain.sync_terrain_camera_frame(&world.camera_json);
     state.session.bound_domain_id = world.domain_id.clone();

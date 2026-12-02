@@ -157,9 +157,16 @@ fn path_resolves(doc: &En1991Snapshot, path: &str) -> bool {
         ("dustExplosions[id=", doc.dust_explosions.iter().map(|r| r.id.as_str()).collect()),
         ("railLoadGroups[id=", doc.rail_load_groups.iter().map(|r| r.id.as_str()).collect()),
         ("railDerailments[id=", doc.rail_derailments.iter().map(|r| r.id.as_str()).collect()),
+        ("cases[id=", doc.cases.iter().map(|r| r.id.as_str()).collect()),
+        ("craneHoists[id=", doc.crane_hoists.iter().map(|r| r.id.as_str()).collect()),
+        ("footbridges[id=", doc.footbridges.iter().map(|r| r.id.as_str()).collect()),
+        ("railDynamics[id=", doc.rail_dynamics.iter().map(|r| r.id.as_str()).collect()),
+        ("loadDispersals[id=", doc.load_dispersals.iter().map(|r| r.id.as_str()).collect()),
+        ("bulkSolids[id=", doc.bulk_solids.iter().map(|r| r.id.as_str()).collect()),
+        ("rotatingMachines[id=", doc.rotating_machines.iter().map(|r| r.id.as_str()).collect()),
     ] {
         if let Some(rest) = path.strip_prefix(prefix) {
-            let Some((id, _)) = rest.split_once("].") else { return false };
+            let Some((id, _)) = rest.split_once(']') else { return false };
             return ids.contains(&id);
         }
     }
@@ -631,7 +638,7 @@ async fn scope_aware_perturbation_of_editable_leaves() {
         Some(match leaf {
             "annex" => if s == "de" { "en" } else { "de" }.into(),
             "snowZone" => if s == "2" { "3" } else { "2" }.into(),
-            "constructionActivity" => if s == "scaffolding" { "formwork" } else { "scaffolding" }.into(),
+            "constructionActivity" => if s == "scaffolding" { "machinery" } else { "scaffolding" }.into(),
             "thermalElementType" => if s == "building" { "bridge" } else { "building" }.into(),
             "bridgeLoadGroup" => if s == "gr1a" { "gr1b" } else { "gr1a" }.into(),
             "craneClass" | "hoistClass" => if s == "HC2" { "HC4" } else { "HC2" }.into(),
@@ -1058,7 +1065,7 @@ fn claims_document(tank: bool) -> En1991Snapshot {
 async fn every_spec_id_is_traced_to_a_check_the_documents_or_design_cases_emit() {
     let mut lowland = de_office_compliant();
     lowland.north_german_lowland_snow = true;
-    let documents = [claims_document(false), claims_document(true), En1991Snapshot::example(AnnexChoice::De), de_office_compliant(), lowland, semio_s_artifact_norm_en1991_examples::example_subjects::de_bridge_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::en_fire_parametric_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::de_accidental_variants(), multi_fail_noncompliant(), wave_3_document(), wave_6_document()];
+    let documents = [claims_document(false), claims_document(true), En1991Snapshot::example(AnnexChoice::De), de_office_compliant(), lowland, semio_s_artifact_norm_en1991_examples::example_subjects::de_bridge_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::en_fire_parametric_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::de_accidental_variants(), multi_fail_noncompliant(), wave_3_document(), wave_6_document(), En1991Snapshot::full_showcase()];
     let emitted = documents
         .iter()
         .fold(semio_s_plugin_norm_compliance::spec_trace::Emitted::default(), |emitted, doc| emitted.with_checks(evaluate(doc).checks.into_iter().map(|c| c.id)))

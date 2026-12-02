@@ -1,0 +1,2446 @@
+{
+  "schema": "semio.volleyball.lesson/v1",
+  "lessons": [
+    {
+      "id": "role-s",
+      "kind": "role",
+      "system": "5-1",
+      "role": "S",
+      "title": {
+        "en": "Setter (S)",
+        "de": "Zuspieler (Z)"
+      },
+      "summary": {
+        "en": "The playmaker: you decide who attacks, with which set and when, and you are the only player who touches almost every second ball.",
+        "de": "Der Spielmacher: Du entscheidest, wer wann mit welchem Zuspiel angreift, und berührst fast jeden zweiten Ball."
+      },
+      "steps": [
+        {
+          "id": "rotation-1",
+          "title": {
+            "en": "Rotation S1",
+            "de": "Rotation Z1"
+          },
+          "text": {
+            "en": "In rotation S1 (setter in zone 1) you are in zone 1, back row. You serve when your team has the ball. On receive you hide at the right behind the passers, out of every passing lane, and run to the target between zones 2 and 3 as soon as the serve is hit. Three attackers stand in front of you, so you can use every tempo.",
+            "de": "In Rotation Z1 (Zuspieler auf Position 1) stehst auf Position 1, Hinterreihe. Du schlägst auf, wenn dein Team Aufschlag hat. In der Annahme versteckst du dich rechts hinter den Annehmern, aus allen Annahmewegen, und läufst los zum Zuspielziel zwischen Position 2 und 3, sobald der Aufschlag geschlagen ist. Vor dir stehen drei Angreifer, du kannst also alle Tempi nutzen."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "S"
+          }
+        },
+        {
+          "id": "rotation-2",
+          "title": {
+            "en": "Rotation S2",
+            "de": "Rotation Z2"
+          },
+          "text": {
+            "en": "In rotation S2 (setter in zone 2) you are in zone 2, front row. Right front: you stand at the target already. OH1 in the middle and MB1 on the left are your front-row hitters; OPP in zone 5 and OH2 in zone 6 offer back-row sets such as the pipe. MB2 serves in zone 1.",
+            "de": "In Rotation Z2 (Zuspieler auf Position 2) stehst auf Position 2, Vorderreihe. Rechts vorn: Du stehst schon am Zuspielziel. AA1 in der Mitte und MB1 links sind deine Angreifer vorn; D auf 5 und AA2 auf 6 bieten Hinterfeld-Zuspiele wie die Pipe. MB2 schlägt auf Position 1 auf."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "S"
+          }
+        },
+        {
+          "id": "rotation-3",
+          "title": {
+            "en": "Rotation S3",
+            "de": "Rotation Z3"
+          },
+          "text": {
+            "en": "In rotation S3 (setter in zone 3) you are in zone 3, front row. Middle front: you stand one step from the target and hardly need to run. OH1 on the left and MB2 on the right are your hitters; OPP in zone 6 gives you a back-row option. A dump behind the block is your weapon.",
+            "de": "In Rotation Z3 (Zuspieler auf Position 3) stehst auf Position 3, Vorderreihe. Mitte vorn: Du stehst einen Schritt vom Zuspielziel entfernt und musst kaum laufen. AA1 links und MB2 rechts sind deine Angreifer; D auf Position 6 gibt dir eine Hinterfeld-Option. Das Überspielen hinter den Block ist deine Waffe."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "receive",
+            "role": "S"
+          }
+        },
+        {
+          "id": "rotation-4",
+          "title": {
+            "en": "Rotation S4",
+            "de": "Rotation Z4"
+          },
+          "text": {
+            "en": "In rotation S4 (setter in zone 4) you are in zone 4, front row. You are in the front row for the first time: an extra blocker and a dump threat, but only two front-row hitters remain, OH2 on the right and MB2 in the middle. After the pass slide across the net to the target; OPP in zone 1 can attack from behind the attack line.",
+            "de": "In Rotation Z4 (Zuspieler auf Position 4) stehst auf Position 4, Vorderreihe. Du bist erstmals in der Vorderreihe: zusätzlicher Blockspieler und Überspiel-Option, aber es bleiben nur zwei Angreifer, AA2 rechts und MB2 in der Mitte. Nach der Annahme gleitest du am Netz zum Zuspielziel; D auf Position 1 kann hinter der Angriffslinie angreifen."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "receive",
+            "role": "S"
+          }
+        },
+        {
+          "id": "rotation-5",
+          "title": {
+            "en": "Rotation S5",
+            "de": "Rotation Z5"
+          },
+          "text": {
+            "en": "In rotation S5 (setter in zone 5) you are in zone 5, back row. Left back is the longest run to the target, so start close to the left line and move before the pass is made. In front OPP hits on the right, OH2 in the middle and MB2 on the left. MB1 serves in zone 1 when you have the ball.",
+            "de": "In Rotation Z5 (Zuspieler auf Position 5) stehst auf Position 5, Hinterreihe. Links hinten ist der Weg zum Zuspielziel am weitesten: Stell dich nah an die linke Seitenlinie und laufe schon los, bevor der Pass gespielt ist. Vorn greifen D rechts, AA2 in der Mitte und MB2 links an. MB1 schlägt auf Position 1 auf, wenn ihr Aufschlag habt."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 5,
+            "phase": "receive",
+            "role": "S"
+          }
+        },
+        {
+          "id": "rotation-6",
+          "title": {
+            "en": "Rotation S6",
+            "de": "Rotation Z6"
+          },
+          "text": {
+            "en": "In rotation S6 (setter in zone 6) you are in zone 6, back row. From the centre of the back row you take a short diagonal to the target. Stay between the libero on the left and OH1 on the right so the passers have a clear lane, and call your attacker early. MB1 hits on the right, OPP in the middle and OH2 on the left.",
+            "de": "In Rotation Z6 (Zuspieler auf Position 6) stehst auf Position 6, Hinterreihe. Aus der Mitte der Hinterreihe nimmst du die kurze Diagonale zum Zuspielziel. Bleib zwischen Libero links und AA1 rechts, damit die Annehmer freie Bahn haben, und rufe deinen Angreifer früh. MB1 greift rechts an, D in der Mitte und AA2 links."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 6,
+            "phase": "receive",
+            "role": "S"
+          }
+        }
+      ],
+      "responsibilities": [
+        {
+          "phase": "receive",
+          "items": [
+            {
+              "en": "Hide behind the passers and release to the target the moment the serve is hit.",
+              "de": "Hinter den Annehmern verstecken und zum Zuspielziel loslaufen, sobald der Aufschlag geschlagen ist."
+            },
+            {
+              "en": "Call the set before the pass so the hitters can start.",
+              "de": "Das Zuspiel vor der Annahme ansagen, damit die Angreifer starten können."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "S"
+          }
+        },
+        {
+          "phase": "transition",
+          "items": [
+            {
+              "en": "Switch from defender to setter in two steps: dig, then run to the target.",
+              "de": "Vom Abwehrspieler zum Zuspieler in zwei Schritten wechseln: Abwehr, dann zum Zuspielziel laufen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "transition",
+            "role": "S"
+          }
+        },
+        {
+          "phase": "base-defense",
+          "items": [
+            {
+              "en": "Back row: defend the right back or the line. Front row: block with the middle blocker.",
+              "de": "Hinterfeld: rechts hinten oder die Linie verteidigen. Vorderfeld: mit dem Mittelblocker blocken."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "base-defense",
+            "role": "S"
+          }
+        },
+        {
+          "phase": "attack",
+          "items": [
+            {
+              "en": "Distribute the sets, hit the dump when the block drifts.",
+              "de": "Die Zuspiele verteilen, bei weichem Block überspielen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "attack",
+            "role": "S"
+          }
+        },
+        {
+          "phase": "serve",
+          "items": [
+            {
+              "en": "Serve when in zone 1, then run to the target.",
+              "de": "Aus Position 1 aufschlagen, dann zum Zuspielziel laufen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "serve",
+            "role": "S"
+          }
+        }
+      ],
+      "mistakes": [
+        {
+          "en": "Running into the passing lane before the serve is hit.",
+          "de": "In die Annahmebahn laufen, bevor der Aufschlag geschlagen ist."
+        },
+        {
+          "en": "Always setting the same hitter so the block reads you.",
+          "de": "Immer denselben Angreifer anspielen, sodass der Block dich liest."
+        },
+        {
+          "en": "Moving to the target too late after a bad pass.",
+          "de": "Nach schlechter Annahme zu spät zum Zuspielziel gehen."
+        },
+        {
+          "en": "Setting from the front zone with the ball above the net as a back-row player.",
+          "de": "Als Hinterspieler aus der Vorderzone mit dem Ball über der Netzkante zuspielen."
+        }
+      ]
+    },
+    {
+      "id": "role-opp",
+      "kind": "role",
+      "system": "5-1",
+      "role": "OPP",
+      "title": {
+        "en": "Opposite (OPP)",
+        "de": "Diagonalspieler (D)"
+      },
+      "summary": {
+        "en": "The setter's opposite: the strong right-side attacker who also blocks the opponent's best hitter and scores from the back row.",
+        "de": "Der Gegenspieler des Zuspielers: der starke Angreifer von Rechtsaußen, der auch den besten Angreifer des Gegners blockt und aus dem Hinterfeld punktet."
+      },
+      "steps": [
+        {
+          "id": "rotation-1",
+          "title": {
+            "en": "Rotation S1",
+            "de": "Rotation Z1"
+          },
+          "text": {
+            "en": "In rotation S1 (setter in zone 1) you are in zone 4, front row. You start in zone 4 but your job is the right side: as soon as the ball is served you swap with OH1, who goes left. You do not pass, so stay near the net and be ready for a high ball behind the setter. On defence you block on the right next to MB1.",
+            "de": "In Rotation Z1 (Zuspieler auf Position 1) stehst auf Position 4, Vorderreihe. Du startest auf Position 4, doch deine Aufgabe ist die rechte Seite: Sobald der Aufschlag geschlagen ist, tauschst du mit AA1, der nach links geht. Du nimmst nicht an, bleib also nah am Netz und sei für einen hohen Ball hinter dem Zuspieler bereit. In der Abwehr blockst du rechts neben MB1."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "OPP"
+          }
+        },
+        {
+          "id": "rotation-2",
+          "title": {
+            "en": "Rotation S2",
+            "de": "Rotation Z2"
+          },
+          "text": {
+            "en": "In rotation S2 (setter in zone 2) you are in zone 5, back row. Left back: after the serve you cover the left corner, then run a back-row attack from behind the attack line or defend as a left-back defender. You do not pass, so help the passers with calls. The setter is on the right front, so look for the outside or pipe.",
+            "de": "In Rotation Z2 (Zuspieler auf Position 2) stehst auf Position 5, Hinterreihe. Links hinten: Nach dem Aufschlag sicherst du die linke Ecke und läufst dann einen Hinterfeldangriff hinter der Angriffslinie oder verteidigst als Abwehrspieler links hinten. Du nimmst nicht an, unterstütze die Annehmer durch Zurufe. Der Zuspieler steht rechts vorn, such die Außen- oder Pipe-Option."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "OPP"
+          }
+        },
+        {
+          "id": "rotation-3",
+          "title": {
+            "en": "Rotation S3",
+            "de": "Rotation Z3"
+          },
+          "text": {
+            "en": "In rotation S3 (setter in zone 3) you are in zone 6, back row. Middle back: you hit the pipe from behind the three-metre line when it is called, otherwise you defend the middle. The setter is in the front row, so your back-row attack gives the team a third option. On receive stay behind the libero's lane.",
+            "de": "In Rotation Z3 (Zuspieler auf Position 3) stehst auf Position 6, Hinterreihe. Mitte hinten: Du greifst die Pipe hinter der Drei-Meter-Linie an, wenn sie gerufen wird, sonst verteidigst du die Mitte. Der Zuspieler steht vorn, dein Hinterfeldangriff gibt dem Team eine dritte Option. In der Annahme bleib hinter der Bahn des Liberos."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "receive",
+            "role": "OPP"
+          }
+        },
+        {
+          "id": "rotation-4",
+          "title": {
+            "en": "Rotation S4",
+            "de": "Rotation Z4"
+          },
+          "text": {
+            "en": "In rotation S4 (setter in zone 4) you are in zone 1, back row. You serve from zone 1. After the serve cover the court, then attack from the back row: behind the attack line to the right or the pipe in the middle. The setter is in the front row, so you are one of three hitters with OH2 and MB2.",
+            "de": "In Rotation Z4 (Zuspieler auf Position 4) stehst auf Position 1, Hinterreihe. Du schlägst von Position 1 auf. Nach dem Aufschlag sicherst du das Feld und greifst dann aus dem Hinterfeld an: hinter der Angriffslinie rechts oder als Pipe in der Mitte. Der Zuspieler ist vorn, du bist also einer von drei Angreifern mit AA2 und MB2."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "receive",
+            "role": "OPP"
+          }
+        },
+        {
+          "id": "rotation-5",
+          "title": {
+            "en": "Rotation S5",
+            "de": "Rotation Z5"
+          },
+          "text": {
+            "en": "In rotation S5 (setter in zone 5) you are in zone 2, front row. Right front is your home position. You attack the right side and block the right side. The setter comes from the far left back, so be ready for a high ball when the pass is bad, and hit the tight set near the right antenna when it is good.",
+            "de": "In Rotation Z5 (Zuspieler auf Position 5) stehst auf Position 2, Vorderreihe. Rechts vorn ist deine Heimatposition. Du greifst rechts an und blockst rechts. Der Zuspieler kommt von weit links hinten, sei also für einen hohen Ball bereit, wenn die Annahme schlecht ist, und nutze das enge Zuspiel an der rechten Antenne, wenn sie gut ist."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 5,
+            "phase": "receive",
+            "role": "OPP"
+          }
+        },
+        {
+          "id": "rotation-6",
+          "title": {
+            "en": "Rotation S6",
+            "de": "Rotation Z6"
+          },
+          "text": {
+            "en": "In rotation S6 (setter in zone 6) you are in zone 3, front row. In the middle of the front row you swap with MB1 after the serve: MB1 takes the middle for the quick set, you take the right side. Nobody expects a pass from you, so use the time to read the opposing hitters and prepare the block.",
+            "de": "In Rotation Z6 (Zuspieler auf Position 6) stehst auf Position 3, Vorderreihe. In der Mitte der Vorderreihe tauschst du nach dem Aufschlag mit MB1: MB1 übernimmt die Mitte für den Schnellangriff, du die rechte Seite. Von dir wird keine Annahme erwartet, nutze die Zeit, um die gegnerischen Angreifer zu lesen und den Block vorzubereiten."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 6,
+            "phase": "receive",
+            "role": "OPP"
+          }
+        }
+      ],
+      "responsibilities": [
+        {
+          "phase": "receive",
+          "items": [
+            {
+              "en": "Do not pass; stay clear of the passing lanes and ready for high balls.",
+              "de": "Nicht annehmen; die Annahmewege freihalten und für hohe Bälle bereit sein."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "OPP"
+          }
+        },
+        {
+          "phase": "transition",
+          "items": [
+            {
+              "en": "Swap to the right side as soon as the ball is served.",
+              "de": "Nach dem Aufschlag sofort auf die rechte Seite wechseln."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "transition",
+            "role": "OPP"
+          }
+        },
+        {
+          "phase": "base-defense",
+          "items": [
+            {
+              "en": "Block the opponent's best hitter and defend the right back line from the back row.",
+              "de": "Den stärksten gegnerischen Angreifer blocken; im Hinterfeld die rechte hintere Linie verteidigen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "base-defense",
+            "role": "OPP"
+          }
+        },
+        {
+          "phase": "attack",
+          "items": [
+            {
+              "en": "Hit from the right and from behind the attack line (back-row attack).",
+              "de": "Von rechts und hinter der Angriffslinie (Hinterfeldangriff) angreifen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "attack",
+            "role": "OPP"
+          }
+        },
+        {
+          "phase": "serve",
+          "items": [
+            {
+              "en": "Serve with risk: jump serve or topspin from zone 1.",
+              "de": "Mit Risiko aufschlagen: Sprung- oder Topspin-Aufschlag aus Position 1."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "serve",
+            "role": "OPP"
+          }
+        }
+      ],
+      "mistakes": [
+        {
+          "en": "Standing in the passing lane as an unnecessary passer.",
+          "de": "Als unnötiger Annehmer in der Annahmebahn stehen."
+        },
+        {
+          "en": "Attacking from the back row after stepping on the attack line.",
+          "de": "Hinterfeldangriff nach Absprung auf der Angriffslinie."
+        },
+        {
+          "en": "Coming too late to the right side after the serve.",
+          "de": "Nach dem Aufschlag zu spät auf die rechte Seite kommen."
+        },
+        {
+          "en": "Hitting every ball as hard as possible instead of using the block.",
+          "de": "Jeden Ball so hart wie möglich schlagen, statt den Block zu nutzen."
+        }
+      ]
+    },
+    {
+      "id": "role-oh1",
+      "kind": "role",
+      "system": "5-1",
+      "role": "OH1",
+      "title": {
+        "en": "Outside Hitter 1 (OH1)",
+        "de": "Außenangreifer 1 (AA1)"
+      },
+      "summary": {
+        "en": "An all-round left-side attacker who passes, defends and attacks on high balls in nearly every rotation.",
+        "de": "Ein Allround-Angreifer von Linksaußen, der annimmt, abwehrt und in fast jeder Rotation hohe Bälle angreift."
+      },
+      "steps": [
+        {
+          "id": "rotation-1",
+          "title": {
+            "en": "Rotation S1",
+            "de": "Rotation Z1"
+          },
+          "text": {
+            "en": "In rotation S1 (setter in zone 1) you are in zone 2, front row. Right front at the serve: you pass as a front-row passer on the right, then swap to the left side with OPP before the attack. You block on the left next to MB1.",
+            "de": "In Rotation Z1 (Zuspieler auf Position 1) stehst auf Position 2, Vorderreihe. Rechts vorn beim Aufschlag: Du nimmst als vorderer Annehmer rechts an und tauschst dann mit D auf die linke Seite, bevor du angreifst. Du blockst links neben MB1."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "OH1"
+          }
+        },
+        {
+          "id": "rotation-2",
+          "title": {
+            "en": "Rotation S2",
+            "de": "Rotation Z2"
+          },
+          "text": {
+            "en": "In rotation S2 (setter in zone 2) you are in zone 3, front row. Middle front: you start in the centre and go to the left side after the serve while MB1 takes the middle. You hit from the left, and the setter is in the front row at the right.",
+            "de": "In Rotation Z2 (Zuspieler auf Position 2) stehst auf Position 3, Vorderreihe. Mitte vorn: Du startest in der Mitte und gehst nach dem Aufschlag nach links, während MB1 die Mitte übernimmt. Du schlägst von links, der Zuspieler steht rechts vorn."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "OH1"
+          }
+        },
+        {
+          "id": "rotation-3",
+          "title": {
+            "en": "Rotation S3",
+            "de": "Rotation Z3"
+          },
+          "text": {
+            "en": "In rotation S3 (setter in zone 3) you are in zone 4, front row. Left front: you pass at the left net and are the main left-side hitter, with the setter in the middle front. Expect a quick set to MB2 on the right and a high ball to you whenever the pass is bad.",
+            "de": "In Rotation Z3 (Zuspieler auf Position 3) stehst auf Position 4, Vorderreihe. Links vorn: Du nimmst am linken Netz an und bist der wichtigste Angreifer links, mit dem Zuspieler in der Mitte vorn. Rechne mit einem Schnellangriff über MB2 rechts und mit einem hohen Ball für dich, wenn die Annahme schlecht ist."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "receive",
+            "role": "OH1"
+          }
+        },
+        {
+          "id": "rotation-4",
+          "title": {
+            "en": "Rotation S4",
+            "de": "Rotation Z4"
+          },
+          "text": {
+            "en": "In rotation S4 (setter in zone 4) you are in zone 5, back row. Left back: you pass in the left corner next to the libero and defend the left sideline. After the pass run to the left side to hit outside from the second line.",
+            "de": "In Rotation Z4 (Zuspieler auf Position 4) stehst auf Position 5, Hinterreihe. Links hinten: Du nimmst in der linken Ecke neben dem Libero an und verteidigst die linke Seitenlinie. Nach der Annahme läufst du an die linke Seite, um außen aus der zweiten Linie anzugreifen."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "receive",
+            "role": "OH1"
+          }
+        },
+        {
+          "id": "rotation-5",
+          "title": {
+            "en": "Rotation S5",
+            "de": "Rotation Z5"
+          },
+          "text": {
+            "en": "In rotation S5 (setter in zone 5) you are in zone 6, back row. Middle back: you are the deepest passer in the centre. After the pass attack the pipe from behind the attack line or defend the middle; do not walk into the setter's path from the left.",
+            "de": "In Rotation Z5 (Zuspieler auf Position 5) stehst auf Position 6, Hinterreihe. Mitte hinten: Du bist der tiefste Annehmer in der Mitte. Nach der Annahme greifst du die Pipe hinter der Angriffslinie an oder verteidigst die Mitte; geh dem Zuspieler von links nicht in den Weg."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 5,
+            "phase": "receive",
+            "role": "OH1"
+          }
+        },
+        {
+          "id": "rotation-6",
+          "title": {
+            "en": "Rotation S6",
+            "de": "Rotation Z6"
+          },
+          "text": {
+            "en": "In rotation S6 (setter in zone 6) you are in zone 1, back row. Right back: you are a back-row passer in the right corner; the libero passes on the left. After the pass run to the pipe behind the three-metre line or defend the right line. You serve in this rotation when your team has the ball.",
+            "de": "In Rotation Z6 (Zuspieler auf Position 6) stehst auf Position 1, Hinterreihe. Rechts hinten: Du bist Annehmer in der rechten Ecke; der Libero nimmt links an. Nach der Annahme läufst du die Pipe hinter der Drei-Meter-Linie an oder verteidigst die rechte Linie. Du schlägst in dieser Rotation auf, wenn euer Team Aufschlag hat."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 6,
+            "phase": "receive",
+            "role": "OH1"
+          }
+        }
+      ],
+      "responsibilities": [
+        {
+          "phase": "receive",
+          "items": [
+            {
+              "en": "Pass in the receive line next to the libero.",
+              "de": "In der Annahmelinie neben dem Libero annehmen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "OH1"
+          }
+        },
+        {
+          "phase": "transition",
+          "items": [
+            {
+              "en": "Come out of the pass to the left side, approach behind the attack line.",
+              "de": "Nach der Annahme zur linken Seite, Anlauf hinter der Angriffslinie."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "transition",
+            "role": "OH1"
+          }
+        },
+        {
+          "phase": "base-defense",
+          "items": [
+            {
+              "en": "Block on the left; in the back row defend the left or the middle.",
+              "de": "Links blocken; im Hinterfeld links oder in der Mitte abwehren."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "base-defense",
+            "role": "OH1"
+          }
+        },
+        {
+          "phase": "attack",
+          "items": [
+            {
+              "en": "Hit high balls, cross and line, and keep a ball on the court after a bad pass.",
+              "de": "Hohe Bälle cross und longline schlagen und nach schlechter Annahme den Ball im Feld halten."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "attack",
+            "role": "OH1"
+          }
+        },
+        {
+          "phase": "serve",
+          "items": [
+            {
+              "en": "Serve a float or jump float serve in zone 1.",
+              "de": "Einen Flatter- oder Sprung-Flatteraufschlag aus Position 1 spielen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 6,
+            "phase": "serve",
+            "role": "OH1"
+          }
+        }
+      ],
+      "mistakes": [
+        {
+          "en": "Rushing to attack before the pass is controlled.",
+          "de": "Zum Angriff loslaufen, bevor die Annahme kontrolliert ist."
+        },
+        {
+          "en": "Not communicating with the libero on seam balls.",
+          "de": "Bei Lückenbällen nicht mit dem Libero sprechen."
+        },
+        {
+          "en": "Swapping too late with OPP after the serve.",
+          "de": "Nach dem Aufschlag zu spät mit D tauschen."
+        },
+        {
+          "en": "Standing in the overlap position wrongly at the serve.",
+          "de": "Beim Aufschlag falsch in der Überlappung stehen."
+        }
+      ]
+    },
+    {
+      "id": "role-oh2",
+      "kind": "role",
+      "system": "5-1",
+      "role": "OH2",
+      "title": {
+        "en": "Outside Hitter 2 (OH2)",
+        "de": "Außenangreifer 2 (AA2)"
+      },
+      "summary": {
+        "en": "The second all-round outside hitter, opposite OH1, with the same passing, defending and attacking duties.",
+        "de": "Der zweite Allround-Außenangreifer, gegenüber von AA1, mit denselben Aufgaben in Annahme, Abwehr und Angriff."
+      },
+      "steps": [
+        {
+          "id": "rotation-1",
+          "title": {
+            "en": "Rotation S1",
+            "de": "Rotation Z1"
+          },
+          "text": {
+            "en": "In rotation S1 (setter in zone 1) you are in zone 5, back row. Left back: you are the main passer next to the libero and cover the left corner. After the pass step out and hit the high ball on the left or run the pipe if the set goes to the back row.",
+            "de": "In Rotation Z1 (Zuspieler auf Position 1) stehst auf Position 5, Hinterreihe. Links hinten: Du bist der wichtigste Annehmer neben dem Libero und sicherst die linke Ecke. Nach der Annahme trittst du an und schlägst den hohen Ball links oder läufst die Pipe an, wenn das Zuspiel nach hinten geht."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "OH2"
+          }
+        },
+        {
+          "id": "rotation-2",
+          "title": {
+            "en": "Rotation S2",
+            "de": "Rotation Z2"
+          },
+          "text": {
+            "en": "In rotation S2 (setter in zone 2) you are in zone 6, back row. Middle back: you are the deep passer in the centre. After the pass attack the pipe or defend the middle. The setter is on the right front.",
+            "de": "In Rotation Z2 (Zuspieler auf Position 2) stehst auf Position 6, Hinterreihe. Mitte hinten: Du bist der tiefe Annehmer in der Mitte. Nach der Annahme greifst du die Pipe an oder verteidigst die Mitte. Der Zuspieler steht rechts vorn."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "OH2"
+          }
+        },
+        {
+          "id": "rotation-3",
+          "title": {
+            "en": "Rotation S3",
+            "de": "Rotation Z3"
+          },
+          "text": {
+            "en": "In rotation S3 (setter in zone 3) you are in zone 1, back row. Right back: you serve when your team has the ball. On receive you are a passer in the right corner; after the pass hit a back-row attack from behind the attack line.",
+            "de": "In Rotation Z3 (Zuspieler auf Position 3) stehst auf Position 1, Hinterreihe. Rechts hinten: Du schlägst auf, wenn dein Team Aufschlag hat. In der Annahme bist du Annehmer in der rechten Ecke; nach der Annahme greifst du hinter der Angriffslinie aus dem Hinterfeld an."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "receive",
+            "role": "OH2"
+          }
+        },
+        {
+          "id": "rotation-4",
+          "title": {
+            "en": "Rotation S4",
+            "de": "Rotation Z4"
+          },
+          "text": {
+            "en": "In rotation S4 (setter in zone 4) you are in zone 2, front row. Right front at the serve: after the serve you swap with the setter, who runs right, and take the left side. You are the main attacker of the rotation with only MB2 in the middle.",
+            "de": "In Rotation Z4 (Zuspieler auf Position 4) stehst auf Position 2, Vorderreihe. Rechts vorn beim Aufschlag: Nach dem Aufschlag tauschst du mit dem Zuspieler, der nach rechts läuft, und übernimmst die linke Seite. Du bist der Hauptangreifer dieser Rotation, neben MB2 in der Mitte."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "receive",
+            "role": "OH2"
+          }
+        },
+        {
+          "id": "rotation-5",
+          "title": {
+            "en": "Rotation S5",
+            "de": "Rotation Z5"
+          },
+          "text": {
+            "en": "In rotation S5 (setter in zone 5) you are in zone 3, front row. Middle front: you start in the middle and swap to the left after the serve while MB2 takes the middle. The setter in the left back brings the ball from far; give a high target.",
+            "de": "In Rotation Z5 (Zuspieler auf Position 5) stehst auf Position 3, Vorderreihe. Mitte vorn: Du startest in der Mitte und gehst nach dem Aufschlag nach links, während MB2 die Mitte übernimmt. Der Zuspieler aus dem linken Hinterfeld bringt den Ball von weit, biete ein hohes Ziel."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 5,
+            "phase": "receive",
+            "role": "OH2"
+          }
+        },
+        {
+          "id": "rotation-6",
+          "title": {
+            "en": "Rotation S6",
+            "de": "Rotation Z6"
+          },
+          "text": {
+            "en": "In rotation S6 (setter in zone 6) you are in zone 4, front row. Left front: your home position. You pass at the left net, then hit outside. Set high to the left antenna when the pass is poor. You block the left next to OPP in the middle.",
+            "de": "In Rotation Z6 (Zuspieler auf Position 6) stehst auf Position 4, Vorderreihe. Links vorn: Deine Heimatposition. Du nimmst am linken Netz an und greifst dann außen an. Bei schlechter Annahme kommt ein hohes Zuspiel an die linke Antenne. Du blockst links neben D in der Mitte."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 6,
+            "phase": "receive",
+            "role": "OH2"
+          }
+        }
+      ],
+      "responsibilities": [
+        {
+          "phase": "receive",
+          "items": [
+            {
+              "en": "Pass next to the libero and take the short and deep serves on the left.",
+              "de": "Neben dem Libero annehmen und kurze und tiefe Aufschläge links nehmen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "OH2"
+          }
+        },
+        {
+          "phase": "transition",
+          "items": [
+            {
+              "en": "Approach from the second line to the left antenna.",
+              "de": "Aus der zweiten Linie zur linken Antenne anlaufen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "transition",
+            "role": "OH2"
+          }
+        },
+        {
+          "phase": "base-defense",
+          "items": [
+            {
+              "en": "Block on the left, defend the left corner from the back row.",
+              "de": "Links blocken, im Hinterfeld die linke Ecke abwehren."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "base-defense",
+            "role": "OH2"
+          }
+        },
+        {
+          "phase": "attack",
+          "items": [
+            {
+              "en": "Hit outside and the pipe; shoot the roll shot when the block is tall.",
+              "de": "Außen und Pipe angreifen; bei hohem Block den Roll-Shot einsetzen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "attack",
+            "role": "OH2"
+          }
+        },
+        {
+          "phase": "serve",
+          "items": [
+            {
+              "en": "Serve to the weakest passer.",
+              "de": "Auf den schwächsten Annehmer aufschlagen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "serve",
+            "role": "OH2"
+          }
+        }
+      ],
+      "mistakes": [
+        {
+          "en": "Rushing to attack before the pass is controlled.",
+          "de": "Zum Angriff loslaufen, bevor die Annahme kontrolliert ist."
+        },
+        {
+          "en": "Not communicating with the libero on seam balls.",
+          "de": "Bei Lückenbällen nicht mit dem Libero sprechen."
+        },
+        {
+          "en": "Swapping too late with the setter or MB2 after the serve.",
+          "de": "Nach dem Aufschlag zu spät mit dem Zuspieler oder MB2 tauschen."
+        },
+        {
+          "en": "Arriving at the antenna with no space for a full swing.",
+          "de": "An der Antenne ohne Platz für einen vollen Schwung ankommen."
+        }
+      ]
+    },
+    {
+      "id": "role-mb1",
+      "kind": "role",
+      "system": "5-1",
+      "role": "MB1",
+      "title": {
+        "en": "Middle Blocker 1 (MB1)",
+        "de": "Mittelblocker 1 (MB1)"
+      },
+      "summary": {
+        "en": "A middle player who blocks the centre, hits quick sets and gives way to the libero in the back row.",
+        "de": "Ein Mittelspieler, der die Mitte blockt, schnelle Zuspiele angreift und in der Hinterreihe dem Libero Platz macht."
+      },
+      "steps": [
+        {
+          "id": "rotation-1",
+          "title": {
+            "en": "Rotation S1",
+            "de": "Rotation Z1"
+          },
+          "text": {
+            "en": "In rotation S1 (setter in zone 1) you are in zone 3, front row. Middle front: you hit the quick first-tempo set next to the setter and block the middle. You do not pass. On receive, stay near the net, away from the passing lanes.",
+            "de": "In Rotation Z1 (Zuspieler auf Position 1) stehst auf Position 3, Vorderreihe. Mitte vorn: Du greifst das schnelle Zuspiel erstes Tempo neben dem Zuspieler an und blockst die Mitte. Du nimmst nicht an. In der Annahme bleib am Netz, abseits der Annahmewege."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "MB1"
+          }
+        },
+        {
+          "id": "rotation-2",
+          "title": {
+            "en": "Rotation S2",
+            "de": "Rotation Z2"
+          },
+          "text": {
+            "en": "In rotation S2 (setter in zone 2) you are in zone 4, front row. Left front at the serve: after the serve swap with OH1 and take the middle for the quick set, while OH1 goes left. You block the middle next to the right-side blocker.",
+            "de": "In Rotation Z2 (Zuspieler auf Position 2) stehst auf Position 4, Vorderreihe. Links vorn beim Aufschlag: Nach dem Aufschlag tauschst du mit AA1 und übernimmst die Mitte für den Schnellangriff, während AA1 nach links geht. Du blockst die Mitte neben dem Rechtsaußen-Blocker."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "MB1"
+          }
+        },
+        {
+          "id": "rotation-3",
+          "title": {
+            "en": "Rotation S3",
+            "de": "Rotation Z3"
+          },
+          "text": {
+            "en": "In rotation S3 (setter in zone 3) you are in zone 5, back row. Left back: the libero still plays for you. Before the side-out rotation moves you to the front row you come on for the libero so that the libero is never rotated to the net.",
+            "de": "In Rotation Z3 (Zuspieler auf Position 3) stehst auf Position 5, Hinterreihe. Links hinten: Der Libero spielt weiter für dich. Bevor die Rotation dich nach vorn bringt, kommst du für den Libero rein, damit der Libero nie ans Netz rotiert."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "receive",
+            "role": "MB1"
+          }
+        },
+        {
+          "id": "rotation-4",
+          "title": {
+            "en": "Rotation S4",
+            "de": "Rotation Z4"
+          },
+          "text": {
+            "en": "In rotation S4 (setter in zone 4) you are in zone 6, back row. Middle back: the libero plays this zone for you. Use the time to watch the opposing setter and hitters, and be ready to replace the libero before you rotate to the front row.",
+            "de": "In Rotation Z4 (Zuspieler auf Position 4) stehst auf Position 6, Hinterreihe. Mitte hinten: Der Libero spielt diese Position für dich. Nutze die Zeit, um gegnerischen Zuspieler und Angreifer zu beobachten, und sei bereit, den Libero zu ersetzen, bevor du in die Vorderreihe rotierst."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "receive",
+            "role": "MB1"
+          }
+        },
+        {
+          "id": "rotation-5",
+          "title": {
+            "en": "Rotation S5",
+            "de": "Rotation Z5"
+          },
+          "text": {
+            "en": "In rotation S5 (setter in zone 5) you are in zone 1, back row. Right back: you serve when you have the ball and play back-row defence after the serve. When your team receives you leave for the libero before the next rally.",
+            "de": "In Rotation Z5 (Zuspieler auf Position 5) stehst auf Position 1, Hinterreihe. Rechts hinten: Du schlägst auf, wenn ihr Aufschlag habt, und spielst nach dem Aufschlag Hinterfeldabwehr. Wenn euer Team annimmt, gehst du vor dem nächsten Ballwechsel für den Libero raus."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 5,
+            "phase": "receive",
+            "role": "MB1"
+          }
+        },
+        {
+          "id": "rotation-6",
+          "title": {
+            "en": "Rotation S6",
+            "de": "Rotation Z6"
+          },
+          "text": {
+            "en": "In rotation S6 (setter in zone 6) you are in zone 2, front row. Right front at the serve: after the serve you swap with OPP and take the middle. You hit the quick set or a slide and block the middle. Be at the net early.",
+            "de": "In Rotation Z6 (Zuspieler auf Position 6) stehst auf Position 2, Vorderreihe. Rechts vorn beim Aufschlag: Nach dem Aufschlag tauschst du mit D und übernimmst die Mitte. Du greifst den Schnellangriff oder Slide an und blockst die Mitte. Sei früh am Netz."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 6,
+            "phase": "receive",
+            "role": "MB1"
+          }
+        }
+      ],
+      "responsibilities": [
+        {
+          "phase": "receive",
+          "items": [
+            {
+              "en": "Stay close to the net, leave the passing lanes and prepare the quick approach.",
+              "de": "Nah am Netz bleiben, die Annahmewege freigeben und den Schnellangriffsanlauf vorbereiten."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "MB1"
+          }
+        },
+        {
+          "phase": "transition",
+          "items": [
+            {
+              "en": "Return to the net within two steps after blocking, then switch to the quick attack.",
+              "de": "Nach dem Block in zwei Schritten ans Netz zurück und zum Schnellangriff wechseln."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "transition",
+            "role": "MB1"
+          }
+        },
+        {
+          "phase": "base-defense",
+          "items": [
+            {
+              "en": "Close the block in the middle and call the read.",
+              "de": "Den Block in der Mitte schließen und das Lesen ansagen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "base-defense",
+            "role": "MB1"
+          }
+        },
+        {
+          "phase": "attack",
+          "items": [
+            {
+              "en": "Hit first tempo, slide or shoot, using the block to your advantage.",
+              "de": "Erstes Tempo, Slide oder Schuss angreifen und den Block ausnutzen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "attack",
+            "role": "MB1"
+          }
+        },
+        {
+          "phase": "serve",
+          "items": [
+            {
+              "en": "Serve a jump float serve to a target zone.",
+              "de": "Einen Sprung-Flatteraufschlag in eine Zielzone spielen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 5,
+            "phase": "serve",
+            "role": "MB1"
+          }
+        }
+      ],
+      "mistakes": [
+        {
+          "en": "Leaving the net too early to help pass.",
+          "de": "Zu früh das Netz verlassen, um bei der Annahme zu helfen."
+        },
+        {
+          "en": "Jumping late on the quick set and hitting into the block.",
+          "de": "Beim Schnellangriff zu spät springen und in den Block schlagen."
+        },
+        {
+          "en": "Blocking without closing the seam to the outside blocker.",
+          "de": "Ohne Schließen der Lücke zum Außenblocker blocken."
+        },
+        {
+          "en": "Forgetting to swap with the libero before the rotation.",
+          "de": "Den Wechsel mit dem Libero vor der Rotation vergessen."
+        }
+      ]
+    },
+    {
+      "id": "role-mb2",
+      "kind": "role",
+      "system": "5-1",
+      "role": "MB2",
+      "title": {
+        "en": "Middle Blocker 2 (MB2)",
+        "de": "Mittelblocker 2 (MB2)"
+      },
+      "summary": {
+        "en": "The second middle blocker, opposite MB1, with the same block, quick attack and libero swap duties.",
+        "de": "Der zweite Mittelblocker, gegenüber von MB1, mit denselben Aufgaben in Block, Schnellangriff und Liberowechsel."
+      },
+      "steps": [
+        {
+          "id": "rotation-1",
+          "title": {
+            "en": "Rotation S1",
+            "de": "Rotation Z1"
+          },
+          "text": {
+            "en": "In rotation S1 (setter in zone 1) you are in zone 6, back row. Middle back: the libero plays this zone for you. Watch the opposing setter and be ready to replace the libero when the rotation requires it.",
+            "de": "In Rotation Z1 (Zuspieler auf Position 1) stehst auf Position 6, Hinterreihe. Mitte hinten: Der Libero spielt diese Position für dich. Beobachte den gegnerischen Zuspieler und sei bereit, den Libero zu ersetzen, wenn die Rotation es verlangt."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "MB2"
+          }
+        },
+        {
+          "id": "rotation-2",
+          "title": {
+            "en": "Rotation S2",
+            "de": "Rotation Z2"
+          },
+          "text": {
+            "en": "In rotation S2 (setter in zone 2) you are in zone 1, back row. Right back: you serve when you have the ball and play defence after the serve; when your team receives you leave for the libero before the next rally.",
+            "de": "In Rotation Z2 (Zuspieler auf Position 2) stehst auf Position 1, Hinterreihe. Rechts hinten: Du schlägst auf, wenn ihr Aufschlag habt, und spielst danach Abwehr; wenn euer Team annimmt, gehst du vor dem nächsten Ballwechsel für den Libero raus."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "MB2"
+          }
+        },
+        {
+          "id": "rotation-3",
+          "title": {
+            "en": "Rotation S3",
+            "de": "Rotation Z3"
+          },
+          "text": {
+            "en": "In rotation S3 (setter in zone 3) you are in zone 2, front row. Right front at the serve: swap with the setter in the middle, who runs right, and take the centre. Hit quick or slide, block the middle.",
+            "de": "In Rotation Z3 (Zuspieler auf Position 3) stehst auf Position 2, Vorderreihe. Rechts vorn beim Aufschlag: Du tauschst mit dem Zuspieler in der Mitte, der nach rechts läuft, und übernimmst das Zentrum. Du greifst Schnellangriff oder Slide an und blockst die Mitte."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "receive",
+            "role": "MB2"
+          }
+        },
+        {
+          "id": "rotation-4",
+          "title": {
+            "en": "Rotation S4",
+            "de": "Rotation Z4"
+          },
+          "text": {
+            "en": "In rotation S4 (setter in zone 4) you are in zone 3, front row. Middle front: you hit the quick set next to the setter in the front row and block the middle. The setter is a second blocker with you.",
+            "de": "In Rotation Z4 (Zuspieler auf Position 4) stehst auf Position 3, Vorderreihe. Mitte vorn: Du greifst das schnelle Zuspiel neben dem Zuspieler in der Vorderreihe an und blockst die Mitte. Der Zuspieler ist als zweiter Blockspieler bei dir."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "receive",
+            "role": "MB2"
+          }
+        },
+        {
+          "id": "rotation-5",
+          "title": {
+            "en": "Rotation S5",
+            "de": "Rotation Z5"
+          },
+          "text": {
+            "en": "In rotation S5 (setter in zone 5) you are in zone 4, front row. Left front at the serve: after the serve swap with OH2 and take the middle. You hit the quick set and block the middle. The setter comes from the left back, so be at the net early.",
+            "de": "In Rotation Z5 (Zuspieler auf Position 5) stehst auf Position 4, Vorderreihe. Links vorn beim Aufschlag: Nach dem Aufschlag tauschst du mit AA2 und übernimmst die Mitte. Du greifst den Schnellangriff an und blockst die Mitte. Der Zuspieler kommt von links hinten, sei früh am Netz."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 5,
+            "phase": "receive",
+            "role": "MB2"
+          }
+        },
+        {
+          "id": "rotation-6",
+          "title": {
+            "en": "Rotation S6",
+            "de": "Rotation Z6"
+          },
+          "text": {
+            "en": "In rotation S6 (setter in zone 6) you are in zone 5, back row. Left back: the libero is still on for you. Before the rotation moves you to the front row you replace the libero so nobody illegal ends up at the net.",
+            "de": "In Rotation Z6 (Zuspieler auf Position 6) stehst auf Position 5, Hinterreihe. Links hinten: Der Libero bleibt für dich auf dem Feld. Bevor die Rotation dich nach vorn bringt, ersetzt du den Libero, damit niemand regelwidrig am Netz steht."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 6,
+            "phase": "receive",
+            "role": "MB2"
+          }
+        }
+      ],
+      "responsibilities": [
+        {
+          "phase": "receive",
+          "items": [
+            {
+              "en": "Stay close to the net, leave the passing lanes and prepare the quick approach.",
+              "de": "Nah am Netz bleiben, die Annahmewege freigeben und den Schnellangriffsanlauf vorbereiten."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "MB2"
+          }
+        },
+        {
+          "phase": "transition",
+          "items": [
+            {
+              "en": "Return to the net within two steps after blocking, then switch to the quick attack.",
+              "de": "Nach dem Block in zwei Schritten ans Netz zurück und zum Schnellangriff wechseln."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "transition",
+            "role": "MB2"
+          }
+        },
+        {
+          "phase": "base-defense",
+          "items": [
+            {
+              "en": "Close the block in the middle and call the read.",
+              "de": "Den Block in der Mitte schließen und das Lesen ansagen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "base-defense",
+            "role": "MB2"
+          }
+        },
+        {
+          "phase": "attack",
+          "items": [
+            {
+              "en": "Hit first tempo, slide or shoot, using the block to your advantage.",
+              "de": "Erstes Tempo, Slide oder Schuss angreifen und den Block ausnutzen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "attack",
+            "role": "MB2"
+          }
+        },
+        {
+          "phase": "serve",
+          "items": [
+            {
+              "en": "Serve a jump float serve to a target zone.",
+              "de": "Einen Sprung-Flatteraufschlag in eine Zielzone spielen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "serve",
+            "role": "MB2"
+          }
+        }
+      ],
+      "mistakes": [
+        {
+          "en": "Leaving the net too early to help pass.",
+          "de": "Zu früh das Netz verlassen, um bei der Annahme zu helfen."
+        },
+        {
+          "en": "Jumping late on the quick set and hitting into the block.",
+          "de": "Beim Schnellangriff zu spät springen und in den Block schlagen."
+        },
+        {
+          "en": "Blocking without closing the seam to the outside blocker.",
+          "de": "Ohne Schließen der Lücke zum Außenblocker blocken."
+        },
+        {
+          "en": "Forgetting to swap with the libero before the rotation.",
+          "de": "Den Wechsel mit dem Libero vor der Rotation vergessen."
+        }
+      ]
+    },
+    {
+      "id": "role-l",
+      "kind": "role",
+      "system": "5-1",
+      "role": "L",
+      "title": {
+        "en": "Libero (L)",
+        "de": "Libero (L)"
+      },
+      "summary": {
+        "en": "The defensive specialist: you replace the middle in the back row and lead reception and floor defence.",
+        "de": "Der Abwehrspezialist: Du ersetzt den Mittelblocker in der Hinterreihe und führst Annahme und Feldabwehr."
+      },
+      "steps": [
+        {
+          "id": "rotation-1",
+          "title": {
+            "en": "Rotation S1",
+            "de": "Rotation Z1"
+          },
+          "text": {
+            "en": "In rotation S1 (setter in zone 1) you play zone 6 for the middle blocker, back row. Middle back: you are the central passer and cover the deep middle. Take every ball you can reach so the outside hitters can prepare their attack.",
+            "de": "In Rotation Z1 (Zuspieler auf Position 1) spielst Position 6 für den Mittelblocker, Hinterreihe. Mitte hinten: Du bist der zentrale Annehmer und sicherst das tiefe Zentrum. Nimm jeden Ball, den du erreichst, damit die Außenangreifer ihren Angriff vorbereiten können."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "L"
+          }
+        },
+        {
+          "id": "rotation-2",
+          "title": {
+            "en": "Rotation S2",
+            "de": "Rotation Z2"
+          },
+          "text": {
+            "en": "In rotation S2 (setter in zone 2) you play zone 1 for the middle blocker, back row. Right back: you replace MB2 on receive, since MB2 serves in this rotation when your team has the ball. Pass the right side and defend the line.",
+            "de": "In Rotation Z2 (Zuspieler auf Position 2) spielst Position 1 für den Mittelblocker, Hinterreihe. Rechts hinten: Du ersetzt MB2 in der Annahme, denn MB2 schlägt in dieser Rotation auf, wenn euer Team Aufschlag hat. Du nimmst rechts an und verteidigst die Linie."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "L"
+          }
+        },
+        {
+          "id": "rotation-3",
+          "title": {
+            "en": "Rotation S3",
+            "de": "Rotation Z3"
+          },
+          "text": {
+            "en": "In rotation S3 (setter in zone 3) you play zone 5 for the middle blocker, back row. Left back: you replace MB1 and pass with OH1. Leave the court for MB1 before the rotation moves this zone to the front row.",
+            "de": "In Rotation Z3 (Zuspieler auf Position 3) spielst Position 5 für den Mittelblocker, Hinterreihe. Links hinten: Du ersetzt MB1 und nimmst mit AA1 an. Verlass das Feld für MB1, bevor die Rotation diese Position in die Vorderreihe bringt."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "receive",
+            "role": "L"
+          }
+        },
+        {
+          "id": "rotation-4",
+          "title": {
+            "en": "Rotation S4",
+            "de": "Rotation Z4"
+          },
+          "text": {
+            "en": "In rotation S4 (setter in zone 4) you play zone 6 for the middle blocker, back row. Middle back: you replace MB1 and lead the reception in the centre. The setter is in the front row, so your pass must be perfect.",
+            "de": "In Rotation Z4 (Zuspieler auf Position 4) spielst Position 6 für den Mittelblocker, Hinterreihe. Mitte hinten: Du ersetzt MB1 und führst die Annahme in der Mitte. Der Zuspieler steht vorn, deine Annahme muss also perfekt sein."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "receive",
+            "role": "L"
+          }
+        },
+        {
+          "id": "rotation-5",
+          "title": {
+            "en": "Rotation S5",
+            "de": "Rotation Z5"
+          },
+          "text": {
+            "en": "In rotation S5 (setter in zone 5) you play zone 1 for the middle blocker, back row. Right back: you replace MB1 on receive, because MB1 serves in this rotation when your team has the ball. Pass the right side and the short serves.",
+            "de": "In Rotation Z5 (Zuspieler auf Position 5) spielst Position 1 für den Mittelblocker, Hinterreihe. Rechts hinten: Du ersetzt MB1 in der Annahme, denn MB1 schlägt in dieser Rotation auf, wenn euer Team Aufschlag hat. Du nimmst rechts und kurze Aufschläge an."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 5,
+            "phase": "receive",
+            "role": "L"
+          }
+        },
+        {
+          "id": "rotation-6",
+          "title": {
+            "en": "Rotation S6",
+            "de": "Rotation Z6"
+          },
+          "text": {
+            "en": "In rotation S6 (setter in zone 6) you play zone 5 for the middle blocker, back row. Left back: you pass with OH2 and cover the left line and the short balls behind the left front blocker.",
+            "de": "In Rotation Z6 (Zuspieler auf Position 6) spielst Position 5 für den Mittelblocker, Hinterreihe. Links hinten: Du nimmst gemeinsam mit AA2 an und sicherst die linke Linie und die kurzen Bälle hinter dem linken Blockspieler."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 6,
+            "phase": "receive",
+            "role": "L"
+          }
+        }
+      ],
+      "responsibilities": [
+        {
+          "phase": "receive",
+          "items": [
+            {
+              "en": "Pass the largest area and call the zones with your partners.",
+              "de": "Das größte Gebiet annehmen und die Zonen mit den Partnern absprechen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive",
+            "role": "L"
+          }
+        },
+        {
+          "phase": "transition",
+          "items": [
+            {
+              "en": "After the dig get ready for the next ball and cover the hitter.",
+              "de": "Nach der Abwehr zum nächsten Ball bereit sein und den Angreifer absichern."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "transition",
+            "role": "L"
+          }
+        },
+        {
+          "phase": "base-defense",
+          "items": [
+            {
+              "en": "Lead the floor defence: read the hitter and cover the deep corners.",
+              "de": "Die Feldabwehr führen: Angreifer lesen und die tiefen Ecken sichern."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "base-defense",
+            "role": "L"
+          }
+        },
+        {
+          "phase": "attack",
+          "items": [
+            {
+              "en": "Support the setter: set with fingers from behind the attack line if the pass is poor.",
+              "de": "Den Zuspieler unterstützen: bei schlechter Annahme von hinter der Angriffslinie mit den Fingern zuspielen."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "attack",
+            "role": "L"
+          }
+        },
+        {
+          "phase": "serve",
+          "items": [
+            {
+              "en": "The libero does not serve in FIVB rules; keep ready on defence.",
+              "de": "Der Libero schlägt nach FIVB-Regeln nicht auf; abwehrbereit bleiben."
+            }
+          ],
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "serve",
+            "role": "L"
+          }
+        }
+      ],
+      "mistakes": [
+        {
+          "en": "Passing a ball that the outside hitter could take.",
+          "de": "Einen Ball annehmen, den der Außenangreifer nehmen könnte."
+        },
+        {
+          "en": "Setting overhand from the front zone and letting a teammate attack above the net.",
+          "de": "Von der Vorderzone mit den Fingern zuspielen und einen Mitspieler über der Netzkante angreifen lassen."
+        },
+        {
+          "en": "Forgetting that only a complete rally allows the next libero swap.",
+          "de": "Vergessen, dass nur ein vollständiger Ballwechsel den nächsten Liberowechsel erlaubt."
+        },
+        {
+          "en": "Leaving the seam balls to two players at once.",
+          "de": "Lückenbälle zwei Spielern gleichzeitig überlassen."
+        }
+      ]
+    },
+    {
+      "id": "beach-blocker-defender",
+      "kind": "beach",
+      "system": "beach-2",
+      "title": {
+        "en": "Blocker and Defender",
+        "de": "Blockspieler und Abwehrspieler"
+      },
+      "summary": {
+        "en": "In beach volleyball one partner blocks and the other defends; both change roles every time the serve changes.",
+        "de": "Im Beachvolleyball blockt ein Partner und der andere verteidigt; beide wechseln die Rollen mit jedem Aufschlagwechsel."
+      },
+      "steps": [
+        {
+          "id": "blocker-job",
+          "title": {
+            "en": "The Blocker",
+            "de": "Der Blockspieler"
+          },
+          "text": {
+            "en": "The blocker stands at the net, takes away one hitting line with his hands and tells the defender which line he will cover. He blocks one attacker, so the block is a half-court wall.",
+            "de": "Der Blockspieler steht am Netz, nimmt mit den Händen eine Schlaglinie weg und sagt dem Abwehrspieler, welche Linie er deckt. Er blockt einen Angreifer, der Block ist eine halbe Feldwand."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "base-defense",
+            "role": "P2"
+          }
+        },
+        {
+          "id": "defender-job",
+          "title": {
+            "en": "The Defender",
+            "de": "Der Abwehrspieler"
+          },
+          "text": {
+            "en": "The defender stands deeper and covers what the block does not: the line when the blocker takes the cross-court, or the cross-court when the blocker takes the line. He reads the hitter and the block.",
+            "de": "Der Abwehrspieler steht tiefer und deckt, was der Block nicht deckt: die Linie, wenn der Blockspieler die Diagonale nimmt, oder die Diagonale, wenn der Blockspieler die Linie nimmt. Er liest Angreifer und Block."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "base-defense",
+            "role": "P1"
+          }
+        },
+        {
+          "id": "after-serve",
+          "title": {
+            "en": "After Your Own Serve",
+            "de": "Nach dem eigenen Aufschlag"
+          },
+          "text": {
+            "en": "The server defends first and the partner blocks. The blocker covers the net while the server runs to the defence position behind the block.",
+            "de": "Der Aufschläger verteidigt zuerst und der Partner blockt. Der Blockspieler sichert das Netz, während der Aufschläger zur Abwehrposition hinter dem Block läuft."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "serve",
+            "role": "P1"
+          }
+        },
+        {
+          "id": "receive",
+          "title": {
+            "en": "Receiving",
+            "de": "Annahme"
+          },
+          "text": {
+            "en": "Both partners pass: the better passer takes the larger share, the partner sets, and the passer is the hitter after he has set. Decide who sets before the serve.",
+            "de": "Beide Partner nehmen an: Der bessere Annehmer übernimmt den größeren Teil, der Partner stellt, und der Annehmer greift an. Wer stellt, wird vor dem Aufschlag abgesprochen."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "P2"
+          }
+        },
+        {
+          "id": "counter-attack",
+          "title": {
+            "en": "Counter Attack",
+            "de": "Gegenangriff"
+          },
+          "text": {
+            "en": "After the dig the digger prepares his approach and his partner leaves the net to set: whoever played the first ball is the hitter, because nobody may play two balls in a row.",
+            "de": "Nach der Abwehr bereitet der Abwehrspieler seinen Anlauf vor, und sein Partner verlässt das Netz, um zuzuspielen: Wer den ersten Ball gespielt hat, greift an, denn niemand darf den Ball zweimal hintereinander spielen."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "transition",
+            "role": "P2"
+          }
+        }
+      ],
+      "responsibilities": [],
+      "mistakes": [
+        {
+          "en": "Both players moving to the same ball.",
+          "de": "Beide Spieler laufen zum selben Ball."
+        },
+        {
+          "en": "The blocker and defender covering the same line.",
+          "de": "Blockspieler und Abwehrspieler decken dieselbe Linie."
+        },
+        {
+          "en": "Switching roles without calling.",
+          "de": "Rollenwechsel ohne Ansage."
+        }
+      ]
+    },
+    {
+      "id": "beach-signals",
+      "kind": "beach",
+      "system": "beach-2",
+      "title": {
+        "en": "Signals",
+        "de": "Zeichen"
+      },
+      "summary": {
+        "en": "Partners agree on hand signals behind the back so the blocker and defender know the plan before the serve.",
+        "de": "Die Partner vereinbaren Handzeichen hinter dem Rücken, damit Blockspieler und Abwehrspieler vor dem Aufschlag den Plan kennen."
+      },
+      "steps": [
+        {
+          "id": "signal-open",
+          "title": {
+            "en": "One Finger: Line",
+            "de": "Ein Finger: Linie"
+          },
+          "text": {
+            "en": "One finger shown behind the back means the blocker takes the line and the defender covers the cross-court.",
+            "de": "Ein Finger hinter dem Rücken heißt: Der Blockspieler nimmt die Linie, der Abwehrspieler deckt die Diagonale."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "base-defense",
+            "role": "P2"
+          }
+        },
+        {
+          "id": "signal-two",
+          "title": {
+            "en": "Two Fingers: Cross-Court",
+            "de": "Zwei Finger: Diagonale"
+          },
+          "text": {
+            "en": "Two fingers mean the blocker takes the cross-court and the defender covers the line.",
+            "de": "Zwei Finger bedeuten: Der Blockspieler nimmt die Diagonale, der Abwehrspieler deckt die Linie."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "base-defense",
+            "role": "P2"
+          }
+        },
+        {
+          "id": "signal-fist",
+          "title": {
+            "en": "Fist: No Block",
+            "de": "Faust: Kein Block"
+          },
+          "text": {
+            "en": "A closed fist means the blocker does not block: he drops off the net and both partners defend the whole court.",
+            "de": "Eine geschlossene Faust bedeutet: Der Blockspieler blockt nicht, er geht vom Netz weg und beide Partner verteidigen das ganze Feld."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 2,
+            "phase": "base-defense",
+            "role": "P1"
+          }
+        },
+        {
+          "id": "signal-read",
+          "title": {
+            "en": "Open Hand: Read the Set",
+            "de": "Offene Hand: Zuspiel lesen"
+          },
+          "text": {
+            "en": "An open hand means a read block: the blocker decides with the set whether to take the line or the angle, and the defender adapts late.",
+            "de": "Eine offene Hand bedeutet Read-Block: Der Blockspieler entscheidet mit dem Zuspiel, ob er Linie oder Diagonale nimmt, und der Abwehrspieler passt sich spät an."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 2,
+            "phase": "base-defense",
+            "role": "P1"
+          }
+        },
+        {
+          "id": "signal-serve",
+          "title": {
+            "en": "Serve Target",
+            "de": "Aufschlagziel"
+          },
+          "text": {
+            "en": "The partner at the net signals which opponent to serve at and whether the serve should be short or deep.",
+            "de": "Der Partner am Netz zeigt an, auf welchen Gegner aufgeschlagen wird und ob kurz oder tief."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "serve",
+            "role": "P2"
+          }
+        }
+      ],
+      "responsibilities": [],
+      "mistakes": [
+        {
+          "en": "Showing the signal in front of the body where the opponents see it.",
+          "de": "Das Zeichen vor dem Körper zeigen, wo die Gegner es sehen."
+        },
+        {
+          "en": "Changing the plan without a new signal.",
+          "de": "Den Plan ohne neues Zeichen ändern."
+        }
+      ]
+    },
+    {
+      "id": "beach-wind",
+      "kind": "beach",
+      "system": "beach-2",
+      "title": {
+        "en": "Playing with the Wind",
+        "de": "Spielen mit Wind"
+      },
+      "summary": {
+        "en": "Wind changes how serves, passes and sets fly, and decides who should serve and attack from which side.",
+        "de": "Wind verändert die Flugbahn von Aufschlag, Annahme und Zuspiel und entscheidet, wer von welcher Seite aufschlägt und angreift."
+      },
+      "steps": [
+        {
+          "id": "wind-serve",
+          "title": {
+            "en": "Serving",
+            "de": "Aufschlag"
+          },
+          "text": {
+            "en": "With a tailwind serve floaters flat; into the wind serve high sky balls that drop short. A crosswind drifts the ball: aim for the upwind sideline.",
+            "de": "Mit Rückenwind schlägst du flache Flatterbälle; gegen den Wind hohe Sky-Bälle, die kurz fallen. Seitenwind treibt den Ball ab: Ziel ist die windzugewandte Seitenlinie."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "serve",
+            "role": "P1"
+          }
+        },
+        {
+          "id": "wind-receive",
+          "title": {
+            "en": "Receiving",
+            "de": "Annahme"
+          },
+          "text": {
+            "en": "Pass with a lower platform; the wind catches high balls, so aim lower and let the ball finish its drift before you swing.",
+            "de": "Mit tiefer Plattform annehmen; hohe Bälle erfasst der Wind, also spiele flacher und lass den Ball seine Drift beenden, bevor du schwingst."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "P2"
+          }
+        },
+        {
+          "id": "wind-set",
+          "title": {
+            "en": "Setting",
+            "de": "Zuspiel"
+          },
+          "text": {
+            "en": "Set lower and closer to the net with a tailwind, and higher with a headwind. Keep the ball away from the net if the wind pushes it there.",
+            "de": "Mit Rückenwind tiefer und näher am Netz zuspielen, mit Gegenwind höher. Den Ball vom Netz fernhalten, wenn der Wind ihn dorthin drückt."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 2,
+            "phase": "attack",
+            "role": "P2"
+          }
+        },
+        {
+          "id": "wind-attack",
+          "title": {
+            "en": "Attacking",
+            "de": "Angriff"
+          },
+          "text": {
+            "en": "With a tailwind use power; into the wind use shots (cut, pokey, roll) because hard hits slow down.",
+            "de": "Mit Rückenwind Kraft einsetzen; gegen den Wind Schläge (Cut, Pokey, Roll) nutzen, weil harte Schläge abgebremst werden."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "attack",
+            "role": "P1"
+          }
+        }
+      ],
+      "responsibilities": [],
+      "mistakes": [
+        {
+          "en": "Ignoring the wind when choosing the serve.",
+          "de": "Den Wind bei der Aufschlagwahl ignorieren."
+        },
+        {
+          "en": "Passing the ball with a high arc into a crosswind.",
+          "de": "Den Ball bei Seitenwind mit hohem Bogen annehmen."
+        }
+      ]
+    },
+    {
+      "id": "beach-side-switch",
+      "kind": "beach",
+      "system": "beach-2",
+      "title": {
+        "en": "Side Switches",
+        "de": "Seitenwechsel"
+      },
+      "summary": {
+        "en": "Teams switch sides every 7 points (every 5 in the third set) to share wind, sun and sand.",
+        "de": "Die Teams wechseln alle 7 Punkte (alle 5 im dritten Satz) die Seiten, um Wind, Sonne und Sand zu teilen."
+      },
+      "steps": [
+        {
+          "id": "switch-count",
+          "title": {
+            "en": "Counting Points",
+            "de": "Punkte zählen"
+          },
+          "text": {
+            "en": "The sum of both scores is counted, not just your own: at 4:3, 5:2 or 7:0 the next switch is due. Switch quickly without a break.",
+            "de": "Gezählt wird die Summe beider Spielstände, nicht nur der eigene: Bei 4:3, 5:2 oder 7:0 ist der Wechsel fällig. Schnell wechseln, ohne Pause."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "serve",
+            "role": "P1"
+          }
+        },
+        {
+          "id": "switch-plan",
+          "title": {
+            "en": "Plan the New Side",
+            "de": "Neue Seite planen"
+          },
+          "text": {
+            "en": "Wind and sun swap sides: re-plan serve targets and the high ball. Speak with your partner during the switch.",
+            "de": "Wind und Sonne wechseln die Seiten: Aufschlagziele und den hohen Ball neu planen. Beim Wechsel mit dem Partner sprechen."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 2,
+            "phase": "receive",
+            "role": "P2"
+          }
+        },
+        {
+          "id": "switch-order",
+          "title": {
+            "en": "Serving Order Stays",
+            "de": "Aufschlagreihenfolge bleibt"
+          },
+          "text": {
+            "en": "The serving order does not change at a switch; the player who was due to serve still serves.",
+            "de": "Die Aufschlagreihenfolge ändert sich beim Wechsel nicht; wer aufschlagen sollte, schlägt weiter auf."
+          },
+          "state": {
+            "system": "beach-2",
+            "rotation": 1,
+            "phase": "serve",
+            "role": "P2"
+          }
+        }
+      ],
+      "responsibilities": [],
+      "mistakes": [
+        {
+          "en": "Switching sides at the wrong sum of points.",
+          "de": "Bei falscher Punktesumme die Seiten wechseln."
+        },
+        {
+          "en": "Forgetting who serves after the switch.",
+          "de": "Nach dem Wechsel vergessen, wer aufschlägt."
+        }
+      ]
+    },
+    {
+      "id": "concept-five-one",
+      "kind": "concept",
+      "system": "5-1",
+      "title": {
+        "en": "The 5-1 System",
+        "de": "Das 5-1-System"
+      },
+      "summary": {
+        "en": "Five attackers and one setter: the setter is the only player who sets, in all six rotations.",
+        "de": "Fünf Angreifer und ein Zuspieler: Der Zuspieler ist in allen sechs Rotationen der einzige, der zuspielt."
+      },
+      "steps": [
+        {
+          "id": "overview",
+          "title": {
+            "en": "Seven Roles",
+            "de": "Sieben Rollen"
+          },
+          "text": {
+            "en": "A 5-1 team has a setter (S), an opposite (OPP), two outside hitters (OH1, OH2), two middle blockers (MB1, MB2) and a libero (L). Opposite players sit three zones apart: S and OPP, OH1 and OH2, MB1 and MB2.",
+            "de": "Eine 5-1-Mannschaft hat einen Zuspieler (Z), einen Diagonalspieler (D), zwei Außenangreifer (AA1, AA2), zwei Mittelblocker (MB1, MB2) und einen Libero (L). Gegenspieler stehen drei Positionen auseinander: Z und D, AA1 und AA2, MB1 und MB2."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "receive"
+          }
+        },
+        {
+          "id": "rotation-order",
+          "title": {
+            "en": "Rotation",
+            "de": "Rotation"
+          },
+          "text": {
+            "en": "After each side-out every player moves one zone clockwise. The rotation is named by the setter's zone, so rotation S1 has the setter in zone 1. Side-outs visit them in the order S1, S6, S5, S4, S3, S2.",
+            "de": "Nach jedem Seitenaus rückt jeder Spieler eine Position im Uhrzeigersinn. Die Rotation heißt nach der Position des Zuspielers, in Z1 steht der Zuspieler also auf Position 1. Die Seitenaus durchlaufen sie in der Reihenfolge Z1, Z6, Z5, Z4, Z3, Z2."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 2,
+            "phase": "serve"
+          }
+        },
+        {
+          "id": "front-back",
+          "title": {
+            "en": "Setter Front or Back",
+            "de": "Zuspieler vorn oder hinten"
+          },
+          "text": {
+            "en": "With the setter in the back row you have three front-row attackers; with the setter in the front row only two, which is why the back-row attack matters in S4, S3 and S2.",
+            "de": "Mit dem Zuspieler hinten hast du drei Angreifer vorn; mit dem Zuspieler vorn nur zwei, deshalb ist der Hinterfeldangriff in Z4, Z3 und Z2 wichtig."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 4,
+            "phase": "attack"
+          }
+        },
+        {
+          "id": "libero-swap",
+          "title": {
+            "en": "Libero Swap",
+            "de": "Liberowechsel"
+          },
+          "text": {
+            "en": "The libero replaces the middle blocker in the back row, so a middle blocker blocks in the front row and serves from zone 1, but does not pass or defend in the back row. The libero may not serve, so the middle blocker in zone 1 serves and the libero comes on for the receive.",
+            "de": "Der Libero ersetzt den Mittelblocker in der Hinterreihe, ein Mittelblocker blockt also in der Vorderreihe und schlägt von Position 1 auf, nimmt aber hinten nicht an und verteidigt nicht. Der Libero darf nicht aufschlagen, deshalb schlägt der Mittelblocker auf Position 1 auf und der Libero kommt für die Annahme ins Feld."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 1,
+            "phase": "base-defense",
+            "role": "L"
+          }
+        },
+        {
+          "id": "overlap",
+          "title": {
+            "en": "Overlap on Receive",
+            "de": "Überlappung in der Annahme"
+          },
+          "text": {
+            "en": "At the service hit the receiving team must stand in rotational order: the front-row player nearer the net than the back-row player behind, left to right in order. Since 2025 the serving team is free to stand anywhere. After the service hit everyone moves to the real attack and defence positions.",
+            "de": "Im Moment des Aufschlags muss die annehmende Mannschaft in Rotationsreihenfolge stehen: der Vorderspieler näher am Netz als der Hinterspieler hinter ihm, von links nach rechts geordnet. Seit 2025 darf die aufschlagende Mannschaft frei stehen. Nach dem Aufschlag laufen alle auf ihre echten Angriffs- und Abwehrpositionen."
+          },
+          "state": {
+            "system": "5-1",
+            "rotation": 3,
+            "phase": "receive"
+          }
+        }
+      ],
+      "responsibilities": [],
+      "mistakes": [
+        {
+          "en": "Mixing up rotation numbers and zone numbers.",
+          "de": "Rotationsnummern und Positionsnummern verwechseln."
+        },
+        {
+          "en": "Moving before the serve is hit and being in an overlap fault.",
+          "de": "Vor dem Aufschlag loslaufen und einen Stellungsfehler begehen."
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "id": "side-out",
+      "term": {
+        "en": "Side-out",
+        "de": "Seitenaus"
+      },
+      "definition": {
+        "en": "The receiving team wins the rally and gets the serve.",
+        "de": "Das annehmende Team gewinnt den Ballwechsel und erhält den Aufschlag."
+      }
+    },
+    {
+      "id": "rally-point",
+      "term": {
+        "en": "Rally point",
+        "de": "Rally-Point-Zählweise"
+      },
+      "definition": {
+        "en": "Every rally ends with a point, no matter who served.",
+        "de": "Jeder Ballwechsel endet mit einem Punkt, egal wer aufgeschlagen hat."
+      }
+    },
+    {
+      "id": "rotation",
+      "term": {
+        "en": "Rotation",
+        "de": "Rotation"
+      },
+      "definition": {
+        "en": "Moving one zone clockwise after winning the serve.",
+        "de": "Das Weiterrücken um eine Position im Uhrzeigersinn nach Aufschlaggewinn."
+      }
+    },
+    {
+      "id": "overlap",
+      "term": {
+        "en": "Overlap",
+        "de": "Überlappung"
+      },
+      "definition": {
+        "en": "Illegal position of the receiving team at the service hit: players are not standing in the right order relative to neighbours.",
+        "de": "Unzulässige Stellung der annehmenden Mannschaft beim Aufschlag: Die Spieler stehen nicht in der richtigen Ordnung zu ihren Nachbarn."
+      }
+    },
+    {
+      "id": "setter",
+      "term": {
+        "en": "Setter",
+        "de": "Zuspieler"
+      },
+      "definition": {
+        "en": "The player who sets the second ball to an attacker.",
+        "de": "Der Spieler, der den zweiten Ball auf einen Angreifer legt."
+      }
+    },
+    {
+      "id": "opposite",
+      "term": {
+        "en": "Opposite",
+        "de": "Diagonalspieler"
+      },
+      "definition": {
+        "en": "The attacker opposite the setter, the strong right-side hitter.",
+        "de": "Der Angreifer gegenüber dem Zuspieler, der starke Rechtsaußen-Angreifer."
+      }
+    },
+    {
+      "id": "outside-hitter",
+      "term": {
+        "en": "Outside hitter",
+        "de": "Außenangreifer"
+      },
+      "definition": {
+        "en": "An all-round left-side attacker who passes and defends.",
+        "de": "Ein Allround-Angreifer auf Linksaußen, der annimmt und verteidigt."
+      }
+    },
+    {
+      "id": "middle-blocker",
+      "term": {
+        "en": "Middle blocker",
+        "de": "Mittelblocker"
+      },
+      "definition": {
+        "en": "The tall player in the centre who blocks and hits quick sets.",
+        "de": "Der große Spieler in der Mitte, der blockt und schnelle Zuspiele schlägt."
+      }
+    },
+    {
+      "id": "libero",
+      "term": {
+        "en": "Libero",
+        "de": "Libero"
+      },
+      "definition": {
+        "en": "A back-row defensive specialist in a different jersey.",
+        "de": "Ein Abwehrspezialist im Hinterfeld im andersfarbigen Trikot."
+      }
+    },
+    {
+      "id": "serve",
+      "term": {
+        "en": "Serve",
+        "de": "Aufschlag"
+      },
+      "definition": {
+        "en": "The action that starts the rally.",
+        "de": "Die Aktion, die den Ballwechsel beginnt."
+      }
+    },
+    {
+      "id": "reception",
+      "term": {
+        "en": "Reception",
+        "de": "Annahme"
+      },
+      "definition": {
+        "en": "Controlling the opponent's serve and passing it to the setter.",
+        "de": "Der gegnerische Aufschlag wird kontrolliert und zum Zuspieler gespielt."
+      }
+    },
+    {
+      "id": "pass",
+      "term": {
+        "en": "Pass",
+        "de": "Pass"
+      },
+      "definition": {
+        "en": "The first contact aimed at the setter.",
+        "de": "Die erste Berührung in Richtung Zuspieler."
+      }
+    },
+    {
+      "id": "set",
+      "term": {
+        "en": "Set",
+        "de": "Zuspiel"
+      },
+      "definition": {
+        "en": "The second contact placing the ball for the attacker.",
+        "de": "Die zweite Berührung, die den Ball für den Angreifer platziert."
+      }
+    },
+    {
+      "id": "attack",
+      "term": {
+        "en": "Attack",
+        "de": "Angriff"
+      },
+      "definition": {
+        "en": "The third contact sent over the net with the aim to score.",
+        "de": "Die dritte Berührung, die den Ball mit dem Ziel eines Punktes über das Netz bringt."
+      }
+    },
+    {
+      "id": "spike",
+      "term": {
+        "en": "Spike",
+        "de": "Schmetterschlag"
+      },
+      "definition": {
+        "en": "A hard overhead attack hit.",
+        "de": "Ein harter Angriffsschlag von oben."
+      }
+    },
+    {
+      "id": "block",
+      "term": {
+        "en": "Block",
+        "de": "Block"
+      },
+      "definition": {
+        "en": "Jumping at the net with raised arms to stop the opponent's attack.",
+        "de": "Das Springen am Netz mit erhobenen Armen, um den gegnerischen Angriff zu stoppen."
+      }
+    },
+    {
+      "id": "dig",
+      "term": {
+        "en": "Dig",
+        "de": "Abwehr"
+      },
+      "definition": {
+        "en": "Saving a hard-hit ball before it touches the floor.",
+        "de": "Das Retten eines hart geschlagenen Balls vor dem Bodenkontakt."
+      }
+    },
+    {
+      "id": "forearm-pass",
+      "term": {
+        "en": "Forearm pass",
+        "de": "Baggern"
+      },
+      "definition": {
+        "en": "The underhand pass with joined forearms.",
+        "de": "Das untere Zuspiel mit verbundenen Unterarmen."
+      }
+    },
+    {
+      "id": "overhand-pass",
+      "term": {
+        "en": "Overhand pass",
+        "de": "Pritschen"
+      },
+      "definition": {
+        "en": "Playing the ball above the forehead with the fingertips.",
+        "de": "Das Spielen des Balls mit den Fingerkuppen über der Stirn."
+      }
+    },
+    {
+      "id": "float-serve",
+      "term": {
+        "en": "Float serve",
+        "de": "Flatteraufschlag"
+      },
+      "definition": {
+        "en": "A serve without spin whose flight is unpredictable.",
+        "de": "Ein Aufschlag ohne Drall mit unberechenbarer Flugbahn."
+      }
+    },
+    {
+      "id": "jump-serve",
+      "term": {
+        "en": "Jump serve",
+        "de": "Sprungaufschlag"
+      },
+      "definition": {
+        "en": "A serve hit in the air with an approach.",
+        "de": "Ein Aufschlag mit Anlauf, der in der Luft geschlagen wird."
+      }
+    },
+    {
+      "id": "tempo",
+      "term": {
+        "en": "Tempo",
+        "de": "Tempo"
+      },
+      "definition": {
+        "en": "The timing relation between set and approach: first, second, third tempo.",
+        "de": "Das zeitliche Verhältnis von Zuspiel und Anlauf: erstes, zweites, drittes Tempo."
+      }
+    },
+    {
+      "id": "quick",
+      "term": {
+        "en": "Quick attack",
+        "de": "Schnellangriff"
+      },
+      "definition": {
+        "en": "A low set hit by the middle blocker as the ball arrives.",
+        "de": "Ein flaches Zuspiel, das der Mittelblocker beim Ankommen des Balls schlägt."
+      }
+    },
+    {
+      "id": "slide",
+      "term": {
+        "en": "Slide",
+        "de": "Slide"
+      },
+      "definition": {
+        "en": "A quick attack where the hitter jumps off one foot behind the setter.",
+        "de": "Ein Schnellangriff, bei dem der Angreifer hinter dem Zuspieler einbeinig abspringt."
+      }
+    },
+    {
+      "id": "pipe",
+      "term": {
+        "en": "Pipe",
+        "de": "Pipe"
+      },
+      "definition": {
+        "en": "A back-row attack from the middle behind the attack line.",
+        "de": "Ein Hinterfeldangriff aus der Mitte hinter der Angriffslinie."
+      }
+    },
+    {
+      "id": "back-row-attack",
+      "term": {
+        "en": "Back-row attack",
+        "de": "Hinterfeldangriff"
+      },
+      "definition": {
+        "en": "An attack by a back-row player who takes off behind the attack line.",
+        "de": "Ein Angriff eines Hinterfeldspielers, der hinter der Angriffslinie abspringt."
+      }
+    },
+    {
+      "id": "attack-line",
+      "term": {
+        "en": "Attack line",
+        "de": "Angriffslinie"
+      },
+      "definition": {
+        "en": "The line whose rear edge is 3 m from the centre line and that marks the front zone.",
+        "de": "Die Linie, deren Hinterkante 3 m von der Mittellinie entfernt liegt und die die Vorderzone abgrenzt."
+      }
+    },
+    {
+      "id": "transition",
+      "term": {
+        "en": "Transition",
+        "de": "Umschalten"
+      },
+      "definition": {
+        "en": "The change from defence to attack.",
+        "de": "Der Wechsel von der Abwehr zum Angriff."
+      }
+    },
+    {
+      "id": "base-defense",
+      "term": {
+        "en": "Base defence",
+        "de": "Grundabwehr"
+      },
+      "definition": {
+        "en": "The defence formation before the opponent attacks.",
+        "de": "Die Abwehraufstellung, bevor der Gegner angreift."
+      }
+    },
+    {
+      "id": "cover",
+      "term": {
+        "en": "Attack cover",
+        "de": "Angriffsabsicherung"
+      },
+      "definition": {
+        "en": "Teammates positioned around the hitter to catch blocked balls.",
+        "de": "Mitspieler um den Angreifer herum, die geblockte Bälle fangen."
+      }
+    },
+    {
+      "id": "tip",
+      "term": {
+        "en": "Tip",
+        "de": "Finte"
+      },
+      "definition": {
+        "en": "A soft hit with the fingertips over or around the block.",
+        "de": "Ein weicher Schlag mit den Fingerkuppen über oder neben den Block."
+      }
+    },
+    {
+      "id": "roll-shot",
+      "term": {
+        "en": "Roll shot",
+        "de": "Roll-Shot"
+      },
+      "definition": {
+        "en": "A slowed hit with topspin that drops quickly.",
+        "de": "Ein verlangsamter Schlag mit Topspin, der schnell abfällt."
+      }
+    },
+    {
+      "id": "pokey",
+      "term": {
+        "en": "Pokey",
+        "de": "Pokey"
+      },
+      "definition": {
+        "en": "A knuckle shot used on the beach where tips with open or loose fingers are not allowed.",
+        "de": "Ein Knöchelschlag, der im Beach verwendet wird, wo Finten mit offenen oder lockeren Fingern verboten sind."
+      }
+    },
+    {
+      "id": "sky-ball",
+      "term": {
+        "en": "Sky ball",
+        "de": "Sky-Ball"
+      },
+      "definition": {
+        "en": "A very high beach serve that drops almost vertically.",
+        "de": "Ein sehr hoher Beach-Aufschlag, der fast senkrecht fällt."
+      }
+    },
+    {
+      "id": "blocker",
+      "term": {
+        "en": "Blocker (beach)",
+        "de": "Blockspieler (Beach)"
+      },
+      "definition": {
+        "en": "The beach partner who stands at the net and blocks.",
+        "de": "Der Beach-Partner, der am Netz steht und blockt."
+      }
+    },
+    {
+      "id": "defender",
+      "term": {
+        "en": "Defender (beach)",
+        "de": "Abwehrspieler (Beach)"
+      },
+      "definition": {
+        "en": "The beach partner who stands deeper and digs.",
+        "de": "Der Beach-Partner, der tiefer steht und abwehrt."
+      }
+    },
+    {
+      "id": "side-switch",
+      "term": {
+        "en": "Side switch",
+        "de": "Seitenwechsel"
+      },
+      "definition": {
+        "en": "The change of sides every 7 points in beach volleyball.",
+        "de": "Der Wechsel der Spielfeldseite im Beachvolleyball alle 7 Punkte."
+      }
+    },
+    {
+      "id": "antenna",
+      "term": {
+        "en": "Antenna",
+        "de": "Antenne"
+      },
+      "definition": {
+        "en": "A flexible rod fixed to each end of the net that marks the sideline above it and delimits the crossing space.",
+        "de": "Eine flexible Stange an jedem Netzende, die die Seitenlinie über dem Netz markiert und den Überquerungsraum begrenzt."
+      }
+    },
+    {
+      "id": "double-contact",
+      "term": {
+        "en": "Double contact",
+        "de": "Doppelberührung"
+      },
+      "definition": {
+        "en": "Two successive touches by one player.",
+        "de": "Zwei aufeinanderfolgende Berührungen durch einen Spieler."
+      }
+    },
+    {
+      "id": "positional-fault",
+      "term": {
+        "en": "Positional fault",
+        "de": "Stellungsfehler"
+      },
+      "definition": {
+        "en": "A receiving player out of position at the service hit (overlap).",
+        "de": "Ein Spieler der annehmenden Mannschaft steht beim Aufschlag nicht in der richtigen Position (Überlappung)."
+      }
+    }
+  ]
+}

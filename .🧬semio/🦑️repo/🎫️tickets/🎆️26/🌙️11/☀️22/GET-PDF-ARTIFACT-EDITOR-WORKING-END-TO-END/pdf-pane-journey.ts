@@ -9,7 +9,7 @@ import { python } from "./command-python.ts";
 
 /** ✍️ New document: shell labels in the locale, edit the title, save, check the PDF header and the title in the file. */
 async function newDocument(browser: Browser, language: "en" | "de") {
-  const pane = await session(browser, language === "en" ? "en-US" : "de-DE", "new");
+  const pane = await session(browser, language === "en" ? "en-US" : "de-DE", "new", undefined, { officialProof: true });
   try {
     await pane.text();
     await pane.shot(`${language}-1-new`);
@@ -51,6 +51,7 @@ async function newDocument(browser: Browser, language: "en" | "de") {
       verdicts.push({ step: `${language}: reopen keeps the title and the inserted text`, pass: (again.notice ?? "").startsWith("shell.documentTransfer.file-opened|") && titleAgain.includes(title) && textAgain, evidence: { notice: again.notice, titleAgain, textAgain, faults: pane.faults.slice(0, 8) } });
     }
     consoleVerdict(`${language} new document`, pane);
+    await pane.verifyOfficialEditor?.();
   } finally {
     await pane.context.close();
   }
@@ -191,7 +192,7 @@ async function accessibility(browser: Browser, language: "en" | "de") {
 
     const marker = await pane.insertText("Move Marker", "1");
     await pane.page.waitForTimeout(1500);
-    const strip = pane.page.getByRole("tree").first();
+    const strip = pane.page.getByRole("tree").filter({ has: pane.page.locator(`[id^="window:pdf.thumbnails/"]`) }).first();
     const row = strip.getByRole("treeitem", { name: names.row }).first();
     await row.waitFor({ state: "visible", timeout: 30_000 });
     const before = { expanded: await row.getAttribute("aria-expanded"), rows: await rowSizes(), markerPage: await markerPage() };
@@ -211,14 +212,15 @@ async function accessibility(browser: Browser, language: "en" | "de") {
     const moveFocus = await focusState(pane.page);
     await pane.shot(`${language}-a11y-2-move-row-focused`);
     await pane.page.keyboard.press("Enter");
-    let moved = false;
     let after = { rows: before.rows, markerPage: before.markerPage };
-    for (const deadline = Date.now() + 20_000; !moved && Date.now() < deadline; await pane.page.waitForTimeout(500)) {
+    for (const deadline = Date.now() + 20_000; after.markerPage === 1 && Date.now() < deadline; await pane.page.waitForTimeout(500)) {
       after = { rows: await rowSizes(), markerPage: await markerPage() };
-      moved = before.markerPage === 1 && after.markerPage === 2;
     }
+    const keyboardSave = await pane.save(`${language}-thumbnail-keyboard.pdf`);
+    const keyboardOrder = oracle("thumbnail", keyboardSave.path, "Move Marker", "2");
+    const moved = before.markerPage === 1 && keyboardOrder.ok;
     await pane.shot(`${language}-a11y-3-moved`);
-    verdicts.push({ step: `${language}: a page move row is focusable, named, visibly focused and committed with the keyboard alone`, pass: moveFocus.name.includes(names.later) && moveFocus.focusVisible && moveFocus.indicator && moved, evidence: { marker, moveFocus, moved, before, after } });
+    verdicts.push({ step: `${language}: a page move row is focusable, named, visibly focused and committed with the keyboard alone`, pass: moveFocus.name.includes(names.later) && moveFocus.focusVisible && moveFocus.indicator && moved, evidence: { marker, moveFocus, moved, before, after, keyboardReader: keyboardOrder.output } });
 
     const secondRow = strip.getByRole("treeitem", { name: names.rowSecond }).first();
     await secondRow.focus();
@@ -256,7 +258,7 @@ async function expandProbe(browser: Browser) {
   try {
     await pane.open(fixture);
     for (const deadline = Date.now() + 30_000; !(await pane.pageRows()).some(row => /\/ 2$/u.test(row)) && Date.now() < deadline;) await pane.page.waitForTimeout(500);
-    const strip = pane.page.getByRole("tree").first();
+    const strip = pane.page.getByRole("tree").filter({ has: pane.page.locator(`[id^="window:pdf.thumbnails/"]`) }).first();
     const row = strip.getByRole("treeitem", { name: /^Page 1 \/ 2/u }).first();
     const state = async (label: string) => ({ label, expanded: await row.getAttribute("aria-expanded"), items: await strip.getByRole("treeitem").count(), html: (await row.evaluate(element => element.outerHTML)).slice(0, 700) });
     const log: unknown[] = [await state("initial")];
@@ -300,9 +302,16 @@ async function pageOperations(browser: Browser, language: "en" | "de") {
     const marker = language === "en" ? "Second Page" : "Zweite Seite";
     await pane.setTitle(language, title);
     const two = (body: string) => language === "en" ? body.includes("Page 2 / 2") : body.includes("Seite 2 / 2");
+    const secondPageVisible = async () => (await pane.text()).split("\n").some(line => line.trim() === (language === "en" ? "Page 2 / 2" : "Seite 2 / 2"));
+    const navigateToSecondPage = async () => {
+      const action = await pane.act("go-to-page", { page: "2" });
+      for (const deadline = Date.now() + 15_000; !(await secondPageVisible()) && Date.now() < deadline;) await pane.page.waitForTimeout(500);
+      return { action, visible: await secondPageVisible() };
+    };
     const inserted = await pane.act("insert-page", { page: "2", width: "595", height: "842" });
     for (const deadline = Date.now() + 15_000; !two(await pane.text()) && Date.now() < deadline;) await pane.page.waitForTimeout(500);
     const pagesShown = two(await pane.text());
+    const navigation = await navigateToSecondPage();
     const rectangle = await pane.act("insert-rectangle", { page: "2", x: "72", y: "600", width: "200", height: "100", red: "1", green: "0", blue: "0" });
     const text = await pane.insertText(marker, "2");
     const rotated = await pane.act("set-page-rotation", { page: "2", x: "90" });
@@ -311,14 +320,16 @@ async function pageOperations(browser: Browser, language: "en" | "de") {
     const saved = await pane.save(`${language}-ops.pdf`).catch(error => ({ pressed: "failed", path: "", suggested: String(error).slice(0, 120), bytes: new Uint8Array() }));
     const checked = saved.bytes.byteLength > 0 ? oracle("ops", saved.path, title, marker) : undefined;
     const oracleOk = checked?.ok === true;
-    verdicts.push({ step: `${language}: insert page, rectangle, text and rotation survive Save in a third-party reader`, pass: pagesShown && textShown && oracleOk && ![inserted, rectangle, rotated].some(step => step.covered), evidence: { inserted, pagesShown, rectangle, text, rotated, textShown, bytes: saved.bytes.byteLength, oracle: checked?.output, faults: pane.faults.slice(0, 8) } });
+    verdicts.push({ step: `${language}: insert page, rectangle, text and rotation survive Save in a third-party reader`, pass: pagesShown && navigation.visible && textShown && oracleOk && ![inserted, navigation.action, rectangle, rotated].some(step => step.covered), evidence: { inserted, pagesShown, navigation, rectangle, text, rotated, textShown, bytes: saved.bytes.byteLength, oracle: checked?.output, faults: pane.faults.slice(0, 8) } });
     if (saved.bytes.byteLength > 0) {
       const again = await pane.open(saved.path);
       for (const deadline = Date.now() + 15_000; !two(await pane.text()) && Date.now() < deadline;) await pane.page.waitForTimeout(500);
+      const reopenedNavigation = await navigateToSecondPage();
+      for (const deadline = Date.now() + 15_000; !(await pane.text()).includes(marker) && Date.now() < deadline;) await pane.page.waitForTimeout(500);
       await pane.shot(`${language}-ops-2-reopened`);
       const body = await pane.text();
       const titleAgain = await pane.titleValue(language);
-      verdicts.push({ step: `${language}: reopen keeps both pages, the text and the title`, pass: again.notice.startsWith("shell.documentTransfer.file-opened|") && two(body) && body.includes(marker) && titleAgain.includes(title), evidence: { notice: again.notice, pages: two(body), textAgain: body.includes(marker), titleAgain, faults: pane.faults.slice(0, 8) } });
+      verdicts.push({ step: `${language}: reopen keeps both pages, the text and the title`, pass: again.notice.startsWith("shell.documentTransfer.file-opened|") && two(body) && reopenedNavigation.visible && !reopenedNavigation.action.covered && body.includes(marker) && titleAgain.includes(title), evidence: { notice: again.notice, pages: two(body), reopenedNavigation, textAgain: body.includes(marker), titleAgain, faults: pane.faults.slice(0, 8) } });
     }
     consoleVerdict(`${language} page operations`, pane);
   } finally {

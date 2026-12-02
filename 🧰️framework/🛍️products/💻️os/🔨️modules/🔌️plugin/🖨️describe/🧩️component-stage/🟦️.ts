@@ -102,13 +102,13 @@ export function describeStageRemoteV1(cache: StageCacheV1, deliverable: Componen
 
 /** 🛂️ The cached describe stage over one staged deliverable: the semantic descriptor pair exactly these bytes answer, keyed by the component's digest and the
  * emitter binary's digest, strict-decoded and refused when it names another component. */
-export async function describeComponentStageV1(repoRoot: string, target: ComponentStageTargetV1, deliverable: ComponentDeliverableV1, cache: StageCacheV1, control: DescriptorEmissionControlV1): Promise<SemanticDescriptorEmissionV1> {
+export async function describeComponentStageV1(repoRoot: string, artifactContainmentRoot: string, target: ComponentStageTargetV1, deliverable: ComponentDeliverableV1, cache: StageCacheV1, control: DescriptorEmissionControlV1): Promise<SemanticDescriptorEmissionV1> {
  return withDescriptorEmitterTaskV1(control.emitter,control.invocation,async actualTool=>{
   const component=await fileSha256V1(deliverable.wasm),tool=actualTool.sha256;
   const output = mkdtempSync(join(dirname(deliverable.directory), ".describe-"));let primaryFailed=false;
   try {
     await cache.run({ stage: "describe", schemaVersion: control.prepareActor ? 2 : 1, inputs: { component }, tools: { emitter: tool } }, output, async (directory) => {
-      const emission = await emitSemanticDescriptorV1(repoRoot, { component: deliverable.wasm, artifactRoot: dirname(deliverable.directory) }, control);
+      const emission = await emitSemanticDescriptorV1(repoRoot, artifactContainmentRoot, { component: deliverable.wasm, artifactRoot: dirname(deliverable.directory) }, control);
       writeFileSync(join(directory, DESCRIPTOR_PACK_FILENAME), emission.packBytes);
       writeFileSync(join(directory, DESCRIPTOR_JSON_FILENAME), emission.jsonBytes);
       if (emission.actorImage) writeFileSync(join(directory, actorPreparationPolicyV1.image), emission.actorImage);

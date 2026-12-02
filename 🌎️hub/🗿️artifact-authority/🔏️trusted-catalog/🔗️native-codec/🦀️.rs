@@ -44,7 +44,7 @@ impl TrustedArtifactCodec for VerifiedNativeArtifactCodec {
         let observer:&mut directory::os_vcs::io::binary::entity_identity::control::Observer<'_>=&mut observer;let mut identity=directory::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(maximum,observer).map_err(|error|AuthorityError::Codec{stage:ArtifactValidationStage::Input,message:bounded_message(error)})?;
         let encoded=identity.encode(|control|directory::os_spr::io::binary::operation_sequence::encode(std::slice::from_ref(&operation.encoded),control)).map_err(|error|AuthorityError::Codec{stage:ArtifactValidationStage::Input,message:bounded_message(error)})?;
         let Some(reference) = self.codec.as_ref().and_then(|codec| codec.reference.as_ref()) else {
-            let next = self.guest.apply_ops(pair, encoded, context).await?;
+            let next = self.guest.apply_ops(pair, encoded, maximum, context).await?;
             context.checkpoint()?;
             return Ok(next);
         };

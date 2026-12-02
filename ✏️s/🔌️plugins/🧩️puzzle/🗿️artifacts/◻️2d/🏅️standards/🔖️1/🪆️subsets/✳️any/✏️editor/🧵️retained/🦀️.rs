@@ -31,8 +31,12 @@ mod board_event_limits_window_export_and_dispatch_work;
 pub use board_event_limits_window_export_and_dispatch_work::{
     puzzle2d_active_example_emit, puzzle2d_active_example_extent, puzzle2d_active_example_reduce,
     puzzle2d_add_node_extent, puzzle2d_board_events_extent, puzzle2d_dispatch_emit,
-    puzzle2d_generic_extent, puzzle2d_revision_hex, Puzzle2dExportWork, Puzzle2dWindowCommandWork,
+    puzzle2d_generic_extent, puzzle2d_revision_hex, Puzzle2dWindowCommandWork,
 };
+
+#[path = "📤️export/🦀️.rs"]
+mod export;
+pub use export::Puzzle2dExportWork;
 
 #[path = "🕸️force-layout-work/🦀️.rs"]
 mod force_layout_work;

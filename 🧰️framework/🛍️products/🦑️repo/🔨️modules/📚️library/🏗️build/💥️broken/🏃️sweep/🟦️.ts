@@ -1,8 +1,10 @@
+import type {LimitsWatchPortsV1} from "../../🚧️limits/👁️watch/🟦️.ts";
 import {spawn} from "node:child_process";
 import {existsSync,readFileSync} from "node:fs";
 import {setPriority} from "node:os";
 import {join} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
+import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {brokenDependentsV1,brokenDirtyCratesV1,brokenIndexCratesV1,brokenMergeV1,brokenParseCargoV1,brokenReadBoardsV1,brokenWriteBoardV1,validateBrokenBoardV1,type BrokenBoardV1,type BrokenErrorV1,type BrokenIndexV1,type BrokenPolicyV1,type BrokenRowV1} from "../🟦️.ts";
 import {brokenJobsV1,brokenPeersV1,brokenSelfV1,brokenShareV1,type BrokenPeerV1,type BrokenSelfV1} from "../🛰️shard/🟦️.ts";
 import {brokenIsTypescriptV1,brokenParseTypecheckV1,brokenTypescriptIndexV1,brokenTypescriptOwnerV1} from "../🔷️typescript/🟦️.ts";
@@ -25,6 +27,7 @@ export type BrokenSweepPortsV1=Readonly<{
  publish?:(store:string,board:BrokenBoardV1)=>void;
  notice?:(line:string)=>void;
  environment?:NodeJS.ProcessEnv;
+ limits?:false|LimitsWatchPortsV1;
  languages?:readonly ("en"|"de")[];
 }>;
 
@@ -32,6 +35,7 @@ export type BrokenSweepPortsV1=Readonly<{
 export type BrokenSweepResultV1=Readonly<{board:BrokenBoardV1;mode:"workspace"|"crates"|"idle";checked:number;typescript:number;deferred:number}>;
 
 const readBoard=(store:string,origin:string,limits:BrokenPolicyV1):BrokenBoardV1|undefined=>{
+ if(!storeGateV1.open(store))return undefined;
  try{const value=JSON.parse(readFileSync(join(store,...limits.store.directory,origin,limits.store.boardFile),"utf8"));return validateBrokenBoardV1(value).length===0?value as BrokenBoardV1:undefined;}catch{return undefined;}
 };
 
@@ -150,8 +154,10 @@ const editorOf=(request:Readonly<{store:string}>,ports:BrokenSweepPortsV1,events
 /** 🔁️ Sweeps again and again until cancelled, pausing the declared seconds between sweeps; the work of a quiet period is only reading the journal. */
 export async function brokenWatchV1(request:Readonly<{root:string;origin:string;store:string}>,ports:BrokenSweepPortsV1={},limits:BrokenPolicyV1=rules):Promise<void>{
  const sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);ports.signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});}));
+ const {limitsWatchV1}=await import("../../🚧️limits/👁️watch/🟦️.ts"),limitsLoop=ports.limits===false?Promise.resolve():limitsWatchV1(request,{...ports.signal?{signal:ports.signal}:{},...ports.notice?{notice:ports.notice}:{},...typeof ports.limits==="object"?ports.limits:{}});
  while(!ports.signal?.aborted){
   try{await brokenSweepOnceV1(request,ports,limits);}catch(error){(ports.notice??(()=>{}))(brokenTextV1("en","sweep.failed",{reason:String((error as Error).message??error).slice(0,200)}));}
   await sleep(limits.sweep.pollSeconds*1000);
  }
+ await limitsLoop;
 }

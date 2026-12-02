@@ -1,0 +1,134 @@
+{
+  "cases": [
+    {
+      "id": "root",
+      "lane": {
+        "kind": "root",
+        "parent": "parent"
+      },
+      "document": "parent",
+      "valid": true
+    },
+    {
+      "id": "root-mismatch",
+      "lane": {
+        "kind": "root",
+        "parent": "parent"
+      },
+      "document": "child",
+      "valid": false
+    },
+    {
+      "id": "member",
+      "lane": {
+        "kind": "member",
+        "parent": "parent",
+        "owner": "",
+        "slot": "content",
+        "childId": "child"
+      },
+      "document": "child",
+      "valid": true,
+      "memberArtifact": "child"
+    },
+    {
+      "id": "nested-member",
+      "lane": {
+        "kind": "member",
+        "parent": "parent",
+        "owner": "a/b",
+        "slot": "content",
+        "childId": "child"
+      },
+      "document": "child",
+      "valid": true,
+      "memberArtifact": "child"
+    },
+    {
+      "id": "wrong-child",
+      "lane": {
+        "kind": "member",
+        "parent": "parent",
+        "owner": "",
+        "slot": "content",
+        "childId": "child"
+      },
+      "document": "parent",
+      "valid": false,
+      "memberArtifact": "child"
+    },
+    {
+      "id": "empty-slot",
+      "lane": {
+        "kind": "member",
+        "parent": "parent",
+        "owner": "",
+        "slot": "",
+        "childId": "child"
+      },
+      "document": "child",
+      "valid": false,
+      "memberArtifact": "child"
+    },
+    {
+      "id": "utf8-byte-limit",
+      "lane": {
+        "kind": "member",
+        "parent": "parent",
+        "owner": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "slot": "content",
+        "childId": "child"
+      },
+      "document": "child",
+      "valid": false,
+      "memberArtifact": "child"
+    },
+    {
+      "id": "root-existing-empty-identity",
+      "lane": {
+        "kind": "root",
+        "parent": ""
+      },
+      "document": "",
+      "valid": true
+    },
+    {
+      "id": "different-child-artifact",
+      "lane": {
+        "kind": "member",
+        "parent": "parent",
+        "owner": "",
+        "slot": "content",
+        "childId": "edge-id"
+      },
+      "memberArtifact": "artifact-id",
+      "document": "artifact-id",
+      "valid": true
+    },
+    {
+      "id": "wrong-member-artifact",
+      "lane": {
+        "kind": "member",
+        "parent": "parent",
+        "owner": "",
+        "slot": "content",
+        "childId": "edge-id"
+      },
+      "memberArtifact": "artifact-id",
+      "document": "edge-id",
+      "valid": false
+    },
+    {
+      "id": "unresolved-member",
+      "lane": {
+        "kind": "member",
+        "parent": "parent",
+        "owner": "",
+        "slot": "content",
+        "childId": "child"
+      },
+      "document": "child",
+      "valid": false
+    }
+  ]
+}

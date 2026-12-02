@@ -4,10 +4,10 @@ import{dirname,join}from"node:path";
 import{fileURLToPath}from"node:url";
 import{testPythonV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{edgeRefreshOwnersV1}from"../../🟦️.ts";
-import{edgeHealPlanV1,requireEdgeEnvironmentV1}from"../../🕰️generations/🪡️edge-heal/🟨️.mjs";
+import{edgeHealPlanV1,requireEdgesHoldV1}from"../../🕰️generations/🪡️edge-heal/🟨️.mjs";
 import fixture from"./🔣️.json";
 
-const python=testPythonV1(),oracle=join(dirname(fileURLToPath(import.meta.url)),"🐍️oracle/🐍️.py");
+const stamped=(environment:string)=>({stamp:(_name:string,_row:any)=>({edgesReads:environment}),holds:(_name:string,row:any)=>row.edgesReads===environment}),plan=(heal:any)=>edgeHealPlanV1({...heal,component:stamped(heal.environment)}),python=testPythonV1(),oracle=join(dirname(fileURLToPath(import.meta.url)),"🐍️oracle/🐍️.py");
 type World=(typeof fixture)["worlds"][number]["world"];
 const heals=fixture.worlds.filter(row=>"heal" in row.world),refreshes=fixture.worlds.filter(row=>!("heal" in row.world));
 const call=(w:any)=>edgeRefreshOwnersV1({cold:w.cold,environment:w.environment,previousEnvironment:w.previousEnvironment,roots:new Set<string>(w.roots),stubs:w.stubs as never,inferred:new Set<string>(w.inferred),...("consumers" in w?{consumers:new Set<string>(w.consumers as string[])}:{}),...("stale" in w?{stale:new Set<string>(w.stale as string[])}:{})});
@@ -19,7 +19,7 @@ for(const row of refreshes)test("edge refresh: "+row.id,()=>{
 });
 
 for(const row of heals)test("edge heal: "+row.id,()=>{
- const{heal}=row.world as unknown as {heal:{owners:Record<string,{edgesEnv:string;tag?:string}>;environment:string;cold:boolean;healed:number;previous?:number;tried?:string[];inferred?:string[];pending?:string[]}},own=edgeHealPlanV1(heal);
+ const{heal}=row.world as unknown as {heal:{owners:Record<string,{edgesReads:string;tag?:string}>;environment:string;cold:boolean;healed:number;previous?:number;tried?:string[];inferred?:string[];pending?:string[]}},own=plan(heal);
  expect(own).toEqual(model(row.world));
 });
 
@@ -37,30 +37,30 @@ test("stale owners are refreshed while the environment stays, and the heal round
  const known=call(fixture.worlds[10]!.world);expect(known.projects.sort()).toEqual(["dirty-one","keep"]);expect(known.carried).toEqual([]);
  expect(call(fixture.worlds[12]!.world)).toEqual({projects:[],withheld:[],carried:[]});
  const scanned=call(fixture.worlds[13]!.world);expect(scanned.projects).toEqual(["dirty-one"]);expect(scanned.withheld).toEqual(["dirty-withheld"]);expect(scanned.carried).toEqual([]);
- const first=edgeHealPlanV1((fixture.worlds[14]!.world as any).heal);expect(first).toEqual({edges:["b","c"],infer:["t"]});
- expect(edgeHealPlanV1((fixture.worlds[15]!.world as any).heal)).toEqual({edges:[],infer:["b","c","t"]});
+ const first=plan((fixture.worlds[14]!.world as any).heal);expect(first).toEqual({edges:["b","c"],infer:["t"]});
+ expect(plan((fixture.worlds[15]!.world as any).heal)).toEqual({edges:[],infer:["b","c","t"]});
 });
 
 test("an owner is given its edges, then inferred once, then nothing is left; the limit only bounds a runaway",()=>{
  const heal=(i:number)=>(fixture.worlds[i]!.world as any).heal;
- expect(edgeHealPlanV1(heal(19))).toEqual({edges:[],infer:["c","t"]});
- expect(edgeHealPlanV1(heal(20))).toEqual({edges:[],infer:[]});
- expect(edgeHealPlanV1(heal(21))).toEqual({edges:["c"],infer:["b"]});
- expect(edgeHealPlanV1(heal(16))).toEqual({edges:[],infer:[]});
+ expect(plan(heal(19))).toEqual({edges:[],infer:["c","t"]});
+ expect(plan(heal(20))).toEqual({edges:[],infer:[]});
+ expect(plan(heal(21))).toEqual({edges:["c"],infer:["b"]});
+ expect(plan(heal(16))).toEqual({edges:[],infer:[]});
  const env=(name:string)=>new Map([[name,"e2"]]),old=new Map([["b","e1"]]);
- expect(edgeHealPlanV1({...heal(19),tried:env("b"),inferred:new Map()})).toEqual({edges:["c"],infer:["b","t"]});
- expect(edgeHealPlanV1({...heal(19),tried:old,inferred:old})).toEqual({edges:["b","c"],infer:["t"]});
+ expect(plan({...heal(19),tried:env("b"),inferred:new Map()})).toEqual({edges:["c"],infer:["b","t"]});
+ expect(plan({...heal(19),tried:old,inferred:old})).toEqual({edges:["b","c"],infer:["t"]});
 });
 
 test("a stale owner is given its edges before it is ever inferred",()=>{
- expect(edgeHealPlanV1((fixture.worlds[22]!.world as any).heal)).toEqual({edges:["c"],infer:["b","t"]});
+ expect(plan((fixture.worlds[22]!.world as any).heal)).toEqual({edges:["c"],infer:["b","t"]});
 });
 
 test("an owner that waits for inference in a later wave is neither healed nor refused (read 3 and 5, @leutwiler/realparts-of-powers-z-n)",()=>{
  const heal=(i:number)=>(fixture.worlds[i]!.world as any).heal;
- expect(edgeHealPlanV1(heal(23))).toEqual({edges:[],infer:[]});
- expect(edgeHealPlanV1(heal(24))).toEqual({edges:[],infer:[]});
- const refuse=(pending:string[])=>requireEdgeEnvironmentV1({owners:heal(24).owners,environment:"e2",fail:(message:string)=>new Error(message),wave:[],returned:new Set<string>(),dropped:new Set<string>(),cold:false,repair:true,healed:4,resumed:false,before:{},previous:"e2",pending});
+ expect(plan(heal(23))).toEqual({edges:[],infer:[]});
+ expect(plan(heal(24))).toEqual({edges:[],infer:[]});
+ const refuse=(pending:string[])=>requireEdgesHoldV1({owners:heal(24).owners,component:stamped("e2"),environment:"e2",fail:(message:string)=>new Error(message),wave:[],returned:new Set<string>(),dropped:new Set<string>(),cold:false,repair:true,healed:4,resumed:false,before:{},previous:"e2",pending});
  expect(()=>refuse(["b"])).toThrow("Every owner needs edges of the published environment: c");
  expect(()=>refuse(["b","c"])).not.toThrow();
 });

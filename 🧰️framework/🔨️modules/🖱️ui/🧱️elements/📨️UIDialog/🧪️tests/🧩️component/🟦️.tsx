@@ -38,6 +38,19 @@ const renderField: UIDialogProps["renderField"] = (def, value, change, field) =>
   : <input id={field?.id} aria-labelledby={field?.labelledBy} required={field?.required} value={String(value ?? "")} onChange={event => change(event.target.value)} />;
 
 describe("UIDialog accessibility", () => {
+  for (const row of fixture.cases) {
+    it(`presents a repeated ${row.locale} heading once`, async () => {
+      await uiI18n.changeLanguage(uiLocaleOf(row.locale));
+      const view = render(<UIDialog dialog={{ ...definition, body: definition.title }} renderField={renderField} onSubmit={vi.fn()} onChoose={vi.fn()} onCancel={vi.fn()} />);
+      try {
+        expect(view.getAllByText(row.title)).toHaveLength(fixture.repeatedTitle.visibleCopies);
+        expect(computeAccessibleDescription(view.getByRole("dialog"))).toBe(fixture.repeatedTitle.accessibleDescription);
+      } finally {
+        view.unmount();
+      }
+    });
+  }
+
   it("isolates and dismisses dialogs within each owning Shell without blocking a sibling Shell", async () => {
     await uiI18n.changeLanguage("en");
     const bodySibling = document.createElement("button");

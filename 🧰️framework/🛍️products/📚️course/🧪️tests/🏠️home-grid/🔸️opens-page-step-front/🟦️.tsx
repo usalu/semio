@@ -70,7 +70,7 @@ export function registerOpensPageStepFrontTests(): void {
     await vi.advanceTimersByTimeAsync(LEADERBOARD_POLL_MS);
     expect(session.refreshLeaderboard).toHaveBeenCalledTimes(3);
     fireEvent.keyDown(window, { key: "Escape" });
-    fireEvent.click(within(screen.getByRole("region", { name: "Leaderboard" })).getByRole("button", { name: "Full leaderboard" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Leaderboard" })).getByRole("link", { name: "Leaderboard" }));
     expect(pane("board").hasAttribute("data-opened")).toBe(true);
     await vi.advanceTimersByTimeAsync(LEADERBOARD_POLL_MS);
     expect(session.refreshLeaderboard).toHaveBeenCalledTimes(4);

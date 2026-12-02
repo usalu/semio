@@ -346,9 +346,14 @@ fn panels(c: &CaseRow) -> f64 {
     num(c, "n_panels").unwrap_or(1.0).clamp(1.0, 12.0).round()
 }
 
-/// 🛡️ The diaphragm T-94: sheathing panels side by side with a nail line along every panel edge at the spacing s (a wall stands in the xz plane, a floor or roof lies flat).
+/// 🛡️ The diaphragm T-94: sheathing panels side by side with a nail line along every panel edge at the spacing s (a wall stands in the xz plane, a floor or roof lies flat; without a `kind` the diaphragm length `l_dia` decides: a case that sets it is a flat diaphragm).
 fn diaphragm(c: &CaseRow) -> Option<Extras> {
-    let (b, n, flat) = (mm(c, "b_i")?, panels(c) as usize, matches!(word(c, "kind"), "floor" | "roof"));
+    let flat = match word(c, "kind") {
+        "floor" | "roof" => true,
+        "wall" => false,
+        _ => num(c, "l_dia").is_some(),
+    };
+    let (b, n) = (mm(c, "b_i")?, panels(c) as usize);
     let (s, l) = (mm(c, "s").filter(|s| *s > 0.01).unwrap_or(0.075), if flat { mm(c, "l_dia")? } else { mm(c, "h")? });
     let p = |along: f64, across: f64, t: f64| if flat { [along, across, t] } else { [across, t, along] };
     let mut draft = Draft::new(if flat { (l, n as f64 * b) } else { (n as f64 * b, 0.1) });

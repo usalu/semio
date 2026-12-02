@@ -4,11 +4,11 @@ import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import {refuseProcessV1} from "../../../../../../../🔨️modules/🏃️process/📖️texts/🟦️.ts";
 /** 📏️ Bounds observational data without issuing process or writer authority. */
 export const cargoTimingPolicyV1=Object.freeze({...schema.definitions.Policy.const});
-/** 📒️ Formats one phase mark of a Cargo launch as a ledger line: a closed phase and point, finite times.
+/** 📒️ Formats one phase mark of a Cargo launch as a ledger line: a closed phase and point, finite times; `request` (the digests of `cargoRequestIdentityV1`) lets a reader tell which launches asked for the same build or the same request.
  * @see ./🧪️tests/📒️ledger/🟦️.ts */
-export function cargoTimingLedgerRowV1(pid:number,command:string,phase:string,point:string,atMs:number,elapsedMs:number):string{
+export function cargoTimingLedgerRowV1(pid:number,command:string,phase:string,point:string,atMs:number,elapsedMs:number,request?:Readonly<{buildKey:string;requestKey:string}>):string{
  cargoTimingEventV1(phase,point,atMs,elapsedMs,null);if(!Number.isSafeInteger(pid)||pid<1)throw refuseProcessV1("invalid","cargoTiming.process-id-required");
- return JSON.stringify({version:1,atMs,pid,command:command.slice(0,64),phase,point,elapsedMs})+"\n";
+ return JSON.stringify({version:1,atMs,pid,command:command.slice(0,64),phase,point,elapsedMs,...request===undefined?{}:{build:request.buildKey.slice(0,16),request:request.requestKey.slice(0,16)}})+"\n";
 }
 /** 📥️ Appends ledger lines; a ledger at or above `maximumBytes` first moves to `<file>.1` (one generation), and a ledger that cannot be written costs nothing. */
 export function appendCargoTimingLedgerV1(file:string,rows:string,maximumBytes:number=cargoTimingPolicyV1.maximumLogBytes):void{

@@ -41,3 +41,4 @@ semio-s-artifact-fem-2d-diff = { workspace = true }
 semio-s-artifact-fem-2d-guards = { workspace = true }
 semio-s-artifact-fem-2d-mutations = { workspace = true }
 semio-s-fem-app-surface = { workspace = true }
+semio-s-fem-mesh = { workspace = true }

@@ -63,3 +63,4 @@ semio-plugin-reactor-app = { path = "../../../⚛️reactor/🔌️app/📦️pa
 semio_ui_contract = { path = "../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
 
 [dev-dependencies]
+serde_json = "1.0.149"

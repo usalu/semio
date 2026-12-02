@@ -41,11 +41,13 @@ pub fn selected_registry() -> Result<ContributionRegistry, PluginAssemblyError> 
 }
 
 /// 🏃 The complete runtime roster: every artifact with the runtime its host links, including those the catalog owner assembles as definitions only.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn runtime_registry() -> Result<ContributionRegistry, PluginAssemblyError> {
     ContributionRegistry::new(selected_runtime_contributions())
 }
 
 /// 🏃 Assembles every artifact with its complete runtime declaration, whichever composition owner hosts it.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn runtime_artifact_assemblies() -> Result<Vec<ArtifactAssembly>, PluginAssemblyError> {
     runtime_registry()?.artifact_assemblies()
 }

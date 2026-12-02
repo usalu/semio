@@ -261,7 +261,9 @@ export function readDescriptorJson(repoRoot: string, cratePath: string, view: Re
   const parts = inputPath.split("/");
   for (let count = 1; count <= parts.length; count++) {
     const prefix = parts.slice(0, count).join("/");
-    if (view.kind(prefix) !== (count === parts.length ? "file" : "directory")) throw new Error(`Registry descriptor requires present no-follow ancestry: ${prefix}`);
+    const kind = view.kind(prefix);
+    if (count === parts.length && kind === null) throw new InvalidDescriptorError("descriptor file is missing", inputPath);
+    if (kind !== (count === parts.length ? "file" : "directory")) throw new Error(`Registry descriptor requires present no-follow ancestry: ${prefix}`);
   }
   return decodeRegistryDescriptorV1(view.readBytes(inputPath), inputPath);
 }

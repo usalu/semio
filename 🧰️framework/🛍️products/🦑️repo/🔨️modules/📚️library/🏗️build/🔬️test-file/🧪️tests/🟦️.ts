@@ -1,4 +1,5 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
@@ -40,7 +41,7 @@ test("the policy satisfies its closed schema under the in-repo validator and und
  expect(check(policy),JSON.stringify(check.errors?.[0])).toBe(true);
  expect(validateTestFileDocumentV1("Policy",policy)).toEqual([]);
  expect(readTestFilePolicyV1()).toBe(policy as never);
- const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noTables:value=>{value.tables=[];},badTable:value=>{value.tables[0].project="nope";},badLimit:value=>{value.limits.maximumFiles=0;},noOracle:value=>{delete value.oracle;},badOracle:value=>{value.oracle.command="Check!";},badMode:value=>{value.defaultBuildMode="debug";},missing:value=>{delete value.scrub;},badProvider:value=>{value.providers[0].provider="nope";},noProviders:value=>{delete value.providers;}};
+ const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noTables:value=>{value.tables=[];},badTable:value=>{value.tables[0].project="nope";},badLimit:value=>{value.limits.maximumFiles=0;},missingCargoFunding:value=>{delete value.native.cargo.maximumFundedMs;},unboundedCargoFunding:value=>{value.native.cargo.maximumFundedMs=7200001;},noOracle:value=>{delete value.oracle;},badOracle:value=>{value.oracle.command="Check!";},badMode:value=>{value.defaultBuildMode="debug";},missing:value=>{delete value.scrub;},badProvider:value=>{value.providers[0].provider="nope";},noProviders:value=>{delete value.providers;}};
  for(const [name,mutate] of Object.entries(mutations)){
   const copy=JSON.parse(JSON.stringify(policy));mutate(copy);
   expect(check(copy),name+" ajv").toBe(false);
@@ -132,6 +133,17 @@ test("files resolve against the caller's directory first and the checkout second
   expect(refusal(()=>resolveTestFilesV1(base,base,["pkg"]))).toBe("file.not-file");
   expect(refusal(()=>resolveTestFilesV1(base,base,["pkg/note.md"]))).toBe("file.not-test");
  }finally{rmSync(base,{recursive:true,force:true});rmSync(outside,{recursive:true,force:true});}
+});
+
+test("on a source snapshot a heavy member linked from the live checkout resolves, and a file outside both roots is still refused",()=>{
+ const snapshot=mkdtempSync(join(tmpdir(),"test-file-snapshot-")),live=mkdtempSync(join(tmpdir(),"test-file-live-")),outside=mkdtempSync(join(tmpdir(),"test-file-outside-"));
+ try{
+  mkdirSync(join(live,"🔌️plugins","🧪️tests"),{recursive:true});writeFileSync(join(live,"🔌️plugins","🧪️tests","a.ts"),"");writeFileSync(join(outside,"o.ts"),"");
+  symlinkSync(join(live,"🔌️plugins"),join(snapshot,"🔌️plugins"));
+  expect(refusal(()=>resolveTestFilesV1(snapshot,snapshot,["🔌️plugins/🧪️tests/a.ts"]))).toBe("file.outside");
+  expect(resolveTestFilesV1(snapshot,snapshot,["🔌️plugins/🧪️tests/a.ts"],undefined,live)).toEqual(["🔌️plugins/🧪️tests/a.ts"]);
+  expect(refusal(()=>resolveTestFilesV1(snapshot,snapshot,[join(outside,"o.ts")],undefined,live))).toBe("file.outside");
+ }finally{rmSync(snapshot,{recursive:true,force:true});rmSync(live,{recursive:true,force:true});rmSync(outside,{recursive:true,force:true});}
 });
 
 test("bun's counts are those of the last summary, a missing summary yields none, and a tail keeps whole last lines",()=>{
@@ -375,11 +387,20 @@ test("identical envelope: a file run by test-file and by the suite runner under 
  }
 },300000);
 
-test("a test child never sees what only the runner needs: the machine state directory of an overlay would redirect private test roots onto the live state, and the verdict channel would let a nested `repo test-file` overwrite the verdict of its parent",()=>{
+test("only nested Cargo orchestration opens the physical machine state, and no child inherits the verdict channel",()=>{
  const name=MACHINE_STATE_PROTOCOL_V1.environment;
  expect(policy.childScrub).toEqual([name,policy.result.variable]);
- const child=testFileChildEnvironmentV1({[name]:"/live/.cache",[policy.result.variable]:"/verdict.json",SEMIO_LANGUAGE:"en",PATH:"/bin"});
- expect(child).toEqual({SEMIO_LANGUAGE:"en",PATH:"/bin"});
+ const ordinary={SEMIO_LANGUAGE:"en",PATH:"/bin"};
+ const environment={...ordinary,[name]:"/live/.cache",[policy.result.variable]:"/verdict.json"};
+ const database=new Database(":memory:");
+ try{
+  const scrub=database.query<{value:string},[string,string,string,string]>("SELECT CASE ?1 WHEN 'cargo' THEN json_remove(?2, ?3) ELSE json_remove(?2, ?3, ?4) END AS value");
+  for(const row of corpus.childEnvironment){
+   const child=testFileChildEnvironmentV1(environment,policy,row.mode as Parameters<typeof testFileChildEnvironmentV1>[2]);
+   expect(child,row.mode).toEqual(row.machineState?{...ordinary,[name]:(environment as Record<string,string>)[name]}:ordinary);
+   expect(child,row.mode).toEqual(JSON.parse(scrub.get(row.mode,JSON.stringify(environment),`$.${policy.result.variable}`,`$.${name}`)!.value));
+  }
+ }finally{database.close();}
  expect(testFileChildEnvironmentV1({PATH:"/bin"})).toEqual({PATH:"/bin"});
 });
 
@@ -435,9 +456,31 @@ test("a file a declared Vitest config includes routes to vitest with that config
  expect(renderTestFilePlanV1({version:1,files:[route!]},"de")).toContain("Vitest-Konfiguration "+owner.root+"/"+owner.config);
  expect(refusal(()=>routeTestFilesV1(root,[panel],tables,undefined,"darwin",domSource)),"a Vitest file that needs a DOM and no config includes").toBe("runner.vitest-unowned");
  expect(routeTestFilesV1(root,[panel],tables,undefined,"darwin",vitestSource)[0],"a Vitest file that needs nothing special runs under Bun").toMatchObject({mode:"plain",runner:"vitest",environment:"node"});
+ const apiSource=()=>"import {it,vi} from \"vitest\";\nvi.mock(\"node:fs\",async(original)=>({...await original()}));";
+ expect(refusal(()=>routeTestFilesV1(root,[panel],tables,undefined,"darwin",apiSource)),"a Vitest file that needs Vitest-only API (an importOriginal mock factory) is refused unowned instead of failing under Bun").toBe("runner.undeclared");
+ expect(routeTestFilesV1(root,[panel],tables,undefined,"darwin",apiSource,owners)[0],"the same file owned by a config runs under Vitest").toMatchObject({mode:"vitest",vitestConfig:owner.config});
+ expect(routeTestFilesV1(root,[panel],tables,undefined,"darwin",()=>"import {vi,it} from \"vitest\";\nvi.mock(\"node:fs\");")[0],"a plain vi.mock without a factory keeps running under Bun").toMatchObject({mode:"plain"});
  const tabled=policy.tables[0]!.root+"/🔬️test-file/🧪️tests/🟦️.ts";
  expect(routeTestFilesV1(root,[tabled],tables,undefined,"darwin",()=>"",new Map([[tabled,owner]]))[0]).toMatchObject({mode:"suite",table:"build"});
  expect(refusal(()=>routeTestFilesV1(root,[tabled],tables,undefined,"darwin",vitestSource,new Map([[tabled,owner]]))),"a suite table runs Bun files only").toBe("runner.undeclared");
+});
+
+test("a Rust or Go file never loads a Vitest config, so a machine without the Vitest package still routes it",async()=>{
+ let loads=0;
+ const owners=await readTestFileVitestOwnersV1(root,["✏️s/🔌️plugins/📐️cad/🧪️tests/🦀️.rs","x/🐹️.go"],policy as never,async()=>{loads++;throw Error("must not load");});
+ expect(loads).toBe(0);
+ expect(owners.size).toBe(0);
+});
+
+test("mixed native and TypeScript paths resolve only the TypeScript Vitest owner",async()=>{
+ const native="✏️s/🔌️plugins/📐️cad/🧪️tests/🦀️.rs",go="x/🐹️.go",typescript="fixture/example.test.ts";
+ const loads:string[]=[];
+ const load=async(_root:string,project:string,config:string)=>{loads.push(project+"/"+config);return {root:".",include:[typescript],exclude:[],environment:"node" as const};};
+ const owners=await readTestFileVitestOwnersV1(root,[native,go,typescript],policy as never,load);
+ expect(loads).toHaveLength(1);
+ expect([...owners.keys()]).toEqual([typescript]);
+ const oldPolicy={...policy,runners:policy.runners.map(runner=>runner.id==="vitest"?{...runner,extensions:[...runner.extensions,".rs",".go"]}:runner)};
+ await expect(readTestFileVitestOwnersV1(root,[native],oldPolicy as never,async()=>{throw Error("missing vitest");})).rejects.toMatchObject({key:"test-file.vitest.config-invalid"});
 });
 
 test("the project's own declaration routes the gismap composition files that its renderer config includes to Vitest and leaves the Bun laws plain, as the project's test target runs them",async()=>{
@@ -450,6 +493,18 @@ test("the project's own declaration routes the gismap composition files that its
  const plan=JSON.parse(lines[0]!) as {files:{file:string;mode:string;vitestConfig?:string}[]};
  expect(validateTestFileDocumentV1("Plan",plan)).toEqual([]);
  expect(plan.files.map(row=>row.mode)).toEqual(["vitest","vitest","vitest","plain"]);
+});
+
+test("the MCP schema suite is owned by its declared Vitest config with an absolute include",async()=>{
+ const module="🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp",file=module+"/🧪️tests/🔬️schema/🟦️.ts";
+ const owners=await readTestFileVitestOwnersV1(root,[file],policy as never);
+ expect(owners.get(file)).toEqual({root:module+"/📦️packages/🟦️typescript",config:"../../🧪️tests/🎚️config/🟦️.ts",environment:"node"});
+},60000);
+
+test("the dev module's Vitest config owns its suites, so the config suite that mocks `node:fs` with an importOriginal factory runs under Vitest, never Bun",async()=>{
+ const dev="🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev",files=[dev+"/🧪️tests/🧹️config/🟦️.ts",dev+"/🧪️tests/🎯️source-closure/🟦️.ts"];
+ const owners=await readTestFileVitestOwnersV1(root,files,policy as never);
+ for(const file of files)expect(owners.get(file),file).toEqual({root:dev+"/📦️packages/🟦️typescript",config:"../../🧪️tests/🎚️config/🟦️.ts",environment:"node"});
 });
 
 test("every component test of the OS renderer is owned by the DOM Vitest config the OS package declares, so `repo test-file` runs it in a DOM instead of plain bun",async()=>{
@@ -489,6 +544,26 @@ test("a local run holds a capacity grant of its suite while its child runs, the 
  expect(refused.files.map(row=>row.status)).toEqual(["failed"]);
  expect(refused.files[0]!.error).toContain("no capacity");
 },120000);
+
+test("a cargo-routed file declares the nested repo cargo launch its original envelope must own, once, and no other route declares one",async()=>{
+ const {testFileDeclareLaunchesV1}=await import("../🏃️run/🟦️.ts"),base={launches:[["repo","run","plain:cargo-test"]]},selection={crate:"c",kind:"test" as const,target:"t",manifest:"c/Cargo.toml",program:"repo" as const,arguments:["cargo","--store=shared","--configuration=prototype","--","test","-p","c","--test","t"]};
+ const declared=await testFileDeclareLaunchesV1(base,{mode:"cargo",selection});
+ expect(declared.launches).toHaveLength(2);
+ expect(declared.launches[1]).toEqual(["repo",...selection.arguments]);
+ expect((await testFileDeclareLaunchesV1(declared,{mode:"cargo",selection})).launches).toHaveLength(2);
+ expect((await testFileDeclareLaunchesV1(base,{mode:"plain",selection:undefined})).launches).toEqual(base.launches);
+});
+
+test("a cargo-routed test file books at least the orchestration its nested cargo reserves, grown by the unit count its class last planned",async()=>{
+ const {testFileCargoFloorV1}=await import("../🛂️capacity/🟦️.ts"),{BUILD_HOST_CAPACITY_POLICY_V1:capacityPolicy}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts"),{writeCargoUnitsHintV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts"),{buildCapacityAskV1}=await import("../../🌡️host-capacity/🟦️.ts"),{parseBuildInvocationV1}=await import("../../🧭️invocation/🟦️.ts"),cargo=capacityPolicy.operations.find(row=>row.name==="cargo")!,plain=capacityPolicy.operations.find(row=>row.name==="test-file")!;
+ const directory=mkdtempSync(join(tmpdir(),"test-file-hint-")),args=["cargo","--store=shared","--configuration=prototype","--","test","-p","c","--test","t"];
+ try{
+  expect(testFileCargoFloorV1(capacityPolicy,directory,args,{})).toBeGreaterThanOrEqual(cargo.fixedMegabytes);
+  expect(testFileCargoFloorV1(capacityPolicy,directory,args,{})).toBeGreaterThan(plain.fixedMegabytes);
+  writeCargoUnitsHintV1(directory,buildCapacityAskV1(parseBuildInvocationV1(args,{}).args,{},capacityPolicy)!.lineage,100000);
+  expect(testFileCargoFloorV1(capacityPolicy,directory,args,{})).toBeGreaterThan(cargo.fixedMegabytes);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
 
 test("a suite books the peak its earlier local runs measured, never below the minimum nor above the machine's share, and the declared size while it has measured too little",async()=>{
  const {testFileBookingV1}=await import("../🛂️capacity/🟦️.ts"),{BUILD_HOST_CAPACITY_POLICY_V1:capacityPolicy}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts"),{recordHostOutcomeV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts"),lineage=["test-file","test-file:plain"],operation=capacityPolicy.operations.find(row=>row.name==="test-file")!;

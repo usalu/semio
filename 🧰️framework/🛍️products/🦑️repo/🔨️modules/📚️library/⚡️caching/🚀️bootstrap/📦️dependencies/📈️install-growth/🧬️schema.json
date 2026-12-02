@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Install Growth Policy",
+  "description": "How a silent dependency installer proves it progresses: its install and cache directories are sampled every beat and a changed sample is published as lease activity, so the stage watcher judges idleness by growth and never by output.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "intervalMilliseconds", "maximumEntries", "maximumDepth"],
+  "properties": {
+    "version": {"const": 1},
+    "intervalMilliseconds": {"type": "integer", "minimum": 1000},
+    "maximumEntries": {"type": "integer", "minimum": 1},
+    "maximumDepth": {"type": "integer", "minimum": 1}
+  },
+  "const": {"version": 1, "intervalMilliseconds": 15000, "maximumEntries": 400000, "maximumDepth": 12}
+}

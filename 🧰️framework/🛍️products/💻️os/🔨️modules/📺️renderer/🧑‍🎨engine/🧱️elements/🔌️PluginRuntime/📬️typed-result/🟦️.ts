@@ -46,6 +46,18 @@ export const TYPED_OPERATION_PARK_EVICTION_FAULT = "interactive-job.parked-resul
  * evicted through {@link TYPED_OPERATION_PARK_EVICTION_FAULT}. */
 export const TYPED_OPERATION_PARK_CAPACITY = 32;
 
+/** 📥️ Bounds retained download metadata and completed replay witnesses per actor. */
+export const TYPED_OPERATION_DOWNLOAD_CAPACITY = 32;
+type RetainedDownload = { readonly token: TypedOperationToken; readonly payload: string; readonly effect: WireVariant; delivered: boolean };
+
+function downloadEffect(token: TypedOperationToken, payload: Uint8Array): { readonly payload: string; readonly effect: WireVariant } {
+  if (payload.byteLength > 65536) throw new Error("typed-operation download metadata exceeds its bound");
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(payload);
+  const metadata: unknown = JSON.parse(text);
+  if (!Array.isArray(metadata) || metadata.length !== 4 || typeof metadata[0] !== "string" || typeof metadata[1] !== "string" || (metadata[2] !== null && metadata[2] !== "base64" && metadata[2] !== "identity") || !Number.isSafeInteger(metadata[3]) || metadata[3] < 0) throw new Error("typed-operation download metadata is invalid");
+  return { payload: text, effect: { tag: "download-media-export", val: { filename: metadata[0], mimeType: metadata[1], data: String(token.operation), encoding: `${SEGMENTED_DOWNLOAD_MARKER_PREFIX}${metadata[2] ?? "identity"}` } } };
+}
+
 /** 🚨️ Real fault code of a typed-operation fault page whose payload is not a canonical Fault JSON object, so the shell still tells the person something went wrong and names the code. */
 export const TYPED_OPERATION_UNDECODABLE_FAULT = "interactive-job.undecodable-fault";
 
@@ -150,6 +162,7 @@ export class TypedOperationCall {
  * operation never revealed a first page here, goes to the shell fault path exactly once. */
 export class TypedOperationRouter {
   private readonly owners = new Map<string, TypedOperationCall>();
+  private readonly downloads = new Map<string, RetainedDownload>();
   private closed = false;
   private readonly diagnosticInbox = new OperationDiagnosticInbox(32, token => {
     const original = this.owners.get(typedOperationOwnerKey(token));
@@ -194,6 +207,11 @@ export class TypedOperationRouter {
     for (const effect of effects) {
       const page = typedOperationResult(effect);
       if (!page) continue;
+      if (page.lane === 9) this.retainDownload(page.token, page.payload);
+      if (page.lane === TYPED_OPERATION_LANE_FAULT) {
+        const key = `${page.token.receiver}/${page.token.operation}`, pending = this.downloads.get(key);
+        if (pending?.token.generation === page.token.generation) this.downloads.delete(key);
+      }
       this.observe(call, page.token);
       const key = typedOperationOwnerKey(page.token), owner = this.owners.get(key);
       const fragment = typedOperationDiagnosticFragment(page);
@@ -207,11 +225,31 @@ export class TypedOperationRouter {
       else if (page.lane === TYPED_OPERATION_LANE_FAULT) this.diagnosticInbox.cancel(page.token);
     }
   }
+  private retainDownload(token: TypedOperationToken, bytes: Uint8Array): void {
+    if (this.closed) throw new Error("typed-operation download owner is closed");
+    const key = `${token.receiver}/${token.operation}`, next = downloadEffect(token, bytes), prior = this.downloads.get(key);
+    if (prior) {
+      if (prior.token.generation !== token.generation || prior.token.sequence !== token.sequence || prior.token.attempt !== token.attempt || prior.payload !== next.payload) throw new Error("typed-operation download identity conflict");
+      return;
+    }
+    if (this.downloads.size >= TYPED_OPERATION_DOWNLOAD_CAPACITY) {
+      const completed = [...this.downloads].find(([, value]) => value.delivered);
+      if (!completed) throw new Error("typed-operation download custody is full");
+      this.downloads.delete(completed[0]);
+    }
+    this.downloads.set(key, { token: { ...token }, ...next, delivered: false });
+  }
+  takeDownload(receiver: number, operation: bigint): WireVariant | undefined {
+    const entry = this.downloads.get(`${receiver}/${operation}`);
+    if (!entry || entry.delivered) return undefined;
+    entry.delivered = true;
+    return entry.effect;
+  }
   takeFault(call: TypedOperationCall): string | null {
     const index = this.parked.findIndex((entry) => entry.call === call);
     return index === -1 ? null : this.parked.splice(index, 1)[0]!.message;
   }
-  closeAll(): void { this.closed = true; this.diagnosticInbox.cancelAll(); for (const call of this.live) this.close(call); }
+  closeAll(): void { this.closed = true; this.downloads.clear(); this.diagnosticInbox.cancelAll(); for (const call of this.live) this.close(call); }
   close(call: TypedOperationCall): void {
     this.live.delete(call);
     for (const [key, owner] of [...this.owners]) if (owner === call) this.owners.delete(key);
@@ -297,9 +335,7 @@ export function consumeTypedOperationEffects(effects: readonly WireVariant[], ca
       continue;
     }
     if (page.lane !== 9) continue;
-    const metadata: unknown = JSON.parse(new TextDecoder().decode(page.payload));
-    if (!Array.isArray(metadata) || typeof metadata[0] !== "string" || typeof metadata[1] !== "string" || (metadata[2] !== null && metadata[2] !== "base64" && metadata[2] !== "identity")) throw new Error("typed-operation download metadata is invalid");
-    consumed.push({ tag: "download-media-export", val: { filename: metadata[0], mimeType: metadata[1], data: String(page.token.operation), encoding: `${SEGMENTED_DOWNLOAD_MARKER_PREFIX}${metadata[2] ?? "identity"}` } });
+    if (!call) consumed.push(downloadEffect(page.token, page.payload).effect);
   }
   if (terminalOutput !== undefined) {
     consumed.push({ tag: terminal ? TYPED_OPERATION_TERMINAL_OUTPUT : TYPED_OPERATION_PENDING_OUTPUT, val: terminalOutput });

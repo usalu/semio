@@ -34,3 +34,10 @@ Feature: The sweep of an extruded solid is required and never defaulted
     Given a transverse profile in the local v-w plane
     When the part is swept along u and viewed from front and top
     Then both silhouettes agree with the declared dimensions and gl-matrix frame transformations
+
+  Scenario: A surface carrier keeps its physical taper and stays out of the structure
+    Given a massless visual leaf at the same origin and full length as a rig segment
+    When its tapered profile is projected into the front drawing and plan
+    Then its extents follow the same physical taper over the entire carrier length
+    And the leaf is excluded from structural members
+    And adding a child to the surface leaf fails semantic validation

@@ -1,0 +1,84 @@
+import{existsSync,realpathSync}from"node:fs";
+import{mkdir,rename,rm,writeFile}from"node:fs/promises";
+import{availableParallelism,loadavg}from"node:os";
+import{dirname,join}from"node:path";
+import{claimDirectoriesV1,claimPathsOverlapV1,normalizeClaimPathV1}from"../../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🟦️.ts";
+import{localPathsV1}from"../../📇️book/🟦️.ts";
+import{replicaLiveClaimsV1,type ReplicaLiveClaimV1}from"../../🏷️claims/🟦️.ts";
+import{EDIT_HEALTH_POLICY_V1 as policy,writeEditHealthV1,type EditDiagnosticV1,type EditHealthEventV1,type EditHealthPolicyV1,type EditHealthPortsV1,type EditHealthRecordV1,type EditLaneV1,type EditOutcomeV1}from"../🟦️.ts";
+
+/** 🫁 What one compiler lane answers for a set of files of the live tree; tests replace it. */
+export type EditHealthRunnerV1=(root:string,files:readonly string[],signal:AbortSignal)=>Promise<EditOutcomeV1>;
+export type EditHealthRunnersV1=Readonly<Record<EditLaneV1,EditHealthRunnerV1>>;
+export type TypecheckAnswerV1=Readonly<{status:"passed"|"failed";diagnostics:readonly EditDiagnosticV1[];drift:readonly Readonly<{script:string}>[]}>;
+
+/** 🫁 Turns the answer of `repo typecheck` into an outcome: failed files are the files of the diagnostics and of the declaration drift; an answer whose every error is a package that this machine does not have installed proves nothing about the edit and is `unchecked`.
+ * @see ../🧪️tests/🟦️.ts */
+export function editOutcomeOfTypecheckV1(answer:TypecheckAnswerV1,limits:EditHealthPolicyV1=policy):EditOutcomeV1{
+ if(answer.status==="passed")return{status:"ok",files:[]};
+ const missing=new RegExp(limits.inconclusivePattern,"u");
+ if(answer.drift.length===0&&answer.diagnostics.length>0&&answer.diagnostics.every(row=>missing.test(row.message)))return{status:"unchecked",files:[],reason:"inputs-missing"};
+ const diagnostics=answer.diagnostics.slice(0,limits.maximumDiagnostics).map(row=>({file:row.file,line:row.line,code:row.code,message:row.message.slice(0,limits.maximumMessageCharacters)}));
+ return{status:"broken",files:[...new Set([...answer.diagnostics.map(row=>row.file),...answer.drift.map(row=>row.script)])],diagnostics};
+}
+
+/** 🔎️ The agents of this machine that hold a claim over one of the files. */
+export function editorsOfV1(claims:readonly ReplicaLiveClaimV1[],own:string,files:readonly string[]):readonly string[]{
+ const held=claims.filter(claim=>claim.origin===own),agents=new Set<string>();
+ for(const file of files){const path=normalizeClaimPathV1(file);if(path!==undefined)for(const claim of held)if(claimPathsOverlapV1(claim.path,path))agents.add(claim.agent);}
+ return[...agents].sort();
+}
+
+const typescriptRunnerV1:EditHealthRunnerV1=async(root,files,signal)=>{
+ const typecheck=await import("../../../../📚️library/🏗️build/🔬️typecheck/🟦️.ts"),real=realpathSync(root),rules=typecheck.readTypecheckPolicyV1(),cache=typecheck.typecheckCacheDirectoryV1(real,process.env,rules);
+ const present=files.filter(file=>existsSync(join(real,file))),removed=files.filter(file=>!present.includes(file));
+ const importers=removed.length>0?typecheck.typecheckImportersV1(real,removed,cache,rules).filter(file=>existsSync(join(real,file))):[],paths=[...new Set([...present,...importers])].sort();
+ if(paths.length===0)return{status:"ok",files:[]};
+ const result=await typecheck.runTypecheckV1(real,typecheck.resolveTypecheckPathsV1(real,real,paths,rules),{paths,json:false,dryRun:false,noImporters:false,allErrors:false,declarations:false,language:undefined},"en",{signal,cacheDirectory:cache},rules);
+ return editOutcomeOfTypecheckV1(result);
+};
+
+const graphs=new Map<string,Readonly<{at:number;graph:unknown}>>(),graphMilliseconds=30_000;
+
+const rustRunnerV1:EditHealthRunnerV1=async(root,files,signal)=>{
+ const change=await import("../../../../📚️library/🏗️build/🦀️rust-change/🟦️.ts"),known=graphs.get(root),now=Date.now();
+ const graph=known!==undefined&&now-known.at<graphMilliseconds?known.graph as ReturnType<typeof change.rustGraphV1>:change.rustGraphV1(root);
+ graphs.set(root,{at:now,graph});
+ const crates=change.rustTouchedCratesV1(graph,files),limit=policy.lanes.rust.maximumCrates;
+ if(crates.length===0)return{status:"ok",files:[]};
+ if(crates.length>limit)return{status:"unchecked",files:[],reason:`crates ${crates.length} > ${limit}`};
+ const gate=await import("../../../../📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts"),broken=await import("../../../../📚️library/🏗️build/💥️broken/🟦️.ts");
+ const run=await gate.rustLocalV1({root,overlay:root,group:{id:0,crates,jobs:1,workspace:graph.workspaces.get(crates[0]!)??change.readRustPolicyV1().rootManifest},phase:"check",signal}),parsed=broken.brokenParseCargoV1(run.output,[root]);
+ if(parsed.errors.size>0){
+  const rows=[...parsed.errors.values()];
+  return{status:"broken",files:rows.map(row=>row.file??files[0]!),diagnostics:rows.slice(0,policy.maximumDiagnostics).map(row=>({file:row.file??files[0]!,line:row.line??0,code:row.code??"rustc",message:row.message.slice(0,policy.maximumMessageCharacters)}))};
+ }
+ return run.exitCode===0?{status:"ok",files:[]}:{status:"unchecked",files:[],reason:`cargo exit ${run.exitCode}`};
+};
+
+/** 🪩 The real ports of one replica: TypeScript through the incremental `repo typecheck` engine and the touched Rust crate through `repo cargo check` (only one crate, only on a host below the lane's load ceiling), both under the capacity grant of the host; the editors named by the claims of this machine; the record written to `.cache/f/edit-health.json` first (the agent reads it even when the store stalls) and then to the store.
+ * @see ../🧪️tests/🟦️.ts */
+export function createEditHealthPortsV1(input:Readonly<{worktree:string;storeRoot:string;originId:string;say:(event:EditHealthEventV1)=>void;runners?:EditHealthRunnersV1;load?:()=>number;claims?:()=>readonly ReplicaLiveClaimV1[];now?:()=>number}>):EditHealthPortsV1{
+ const runners=input.runners??{typescript:typescriptRunnerV1,rust:rustRunnerV1},now=input.now??Date.now,load=input.load??(()=>loadavg()[0]!/availableParallelism());
+ let claims:readonly ReplicaLiveClaimV1[]=[],readAt=-Infinity;
+ const live=():readonly ReplicaLiveClaimV1[]=>{
+  const at=now();
+  if(at-readAt>=15_000){readAt=at;try{claims=input.claims!==undefined?input.claims():replicaLiveClaimsV1(claimDirectoriesV1({root:input.worktree,environment:{SEMIO_FLEET_STORE_ROOT:input.storeRoot},origin:input.originId}).read,at);}catch{claims=[];}}
+  return claims;
+ };
+ const local=join(localPathsV1(input.worktree).directory,policy.localName);
+ return Object.freeze({
+  check:async(lane:EditLaneV1,files:readonly string[],signal:AbortSignal):Promise<EditOutcomeV1>=>load()>policy.lanes[lane].maximumLoadPerCpu?{status:"unchecked",files:[],reason:"load"}:runners[lane](input.worktree,files,signal),
+  editors:(files:readonly string[])=>editorsOfV1(live(),input.originId,files),
+  publish:async(record:EditHealthRecordV1):Promise<void>=>{
+   const temporary=`${local}.${process.pid}.tmp`;
+   await mkdir(dirname(local),{recursive:true});
+   try{await writeFile(temporary,JSON.stringify(record));await rename(temporary,local);}catch(error){await rm(temporary,{force:true});throw error;}
+   try{await writeEditHealthV1(input.storeRoot,record);}catch{}
+  },
+  say:input.say,
+  grant:async<T>(label:string,body:()=>Promise<T>,signal:AbortSignal):Promise<T>=>(await import("../../../../📚️library/🏗️build/🌡️host-capacity/🟦️.ts")).withRootCommandCapacityV1(label,body,{signal}),
+  after:(milliseconds:number,run:()=>void):(()=>void)=>{const timer=setTimeout(run,milliseconds);timer.unref();return()=>{clearTimeout(timer);};},
+  now
+ });
+}

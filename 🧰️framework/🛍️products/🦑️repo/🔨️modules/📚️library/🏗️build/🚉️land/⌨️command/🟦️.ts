@@ -8,18 +8,31 @@ import {landBatchV1,type LandBatchResultV1} from "../🧺️batch/🟦️.ts";
 import {landFixedWindowV1,landRunningReadsV1} from "../🚦️admission/🟦️.ts";
 import {landResultProblemsV1,landRunV1,landWaitingTextV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {landRemoteFleetV1} from "../🛰️remote/🟦️.ts";
-import {landTextV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
+import {landBaselineV1} from "../📒️baseline/🟦️.ts";
+import {runLandBaselineV1,type LandBaselineCommandPortsV1} from "../📒️baseline/⌨️command/🟦️.ts";
+import {landTestsV1,landTypecheckLiveV1} from "../🔬️gates/🟦️.ts";
+import {landTypecheckBaselineV1} from "../📒️baseline/🔬️typecheck/🟦️.ts";
+import {landTextV1,landUnverifiedKeyV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 
 /** 🎛️ What the command touches besides the checkout: the working directory, the notices and the ports of the run; tests replace them. */
-export type LandCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:LandFlowPortsV1;policy?:LandPolicyV1;reads?:Parameters<typeof landRunningReadsV1>[1]}>;
+export type LandCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:LandFlowPortsV1;policy?:LandPolicyV1;reads?:Parameters<typeof landRunningReadsV1>[1];baseline?:LandBaselineCommandPortsV1}>;
 
-const modes=new Set(["checkout","delete","check","verify","apply","batch","rollback","status"]);
+/** 🛰️ The fleet ports of a landing: the fleet port of the gates and, for every landing that applies or checks a stage (not a `verify` of files that are already live), the live baselines (tests and type check) that tell a red caused by the stage from a red of the live tree. */
+export const landFleetPortsV1=(root:string,environment:NodeJS.ProcessEnv,policy:LandPolicyV1,baseline:boolean):LandFlowPortsV1=>{
+ const remote=landRemoteFleetV1(root,environment,{},policy);
+ return baseline?{remote,baseline:landBaselineV1({root,remote,tests:landTestsV1}),typecheckBaseline:landTypecheckBaselineV1({root,run:landTypecheckLiveV1})}:{remote};
+};
+
+const modes=new Set(["checkout","delete","check","verify","apply","batch","rollback","status","baseline"]);
+
+/** 🔁️ Whether a failed landing only lacks verification: some gate is unverified (no worker had room, the budget expired), none found an error. Nothing was applied and the landing is to be retried later, which the command reports as exit code 3 like a queued one. */
+export const landRetryLaterV1=(result:Pick<LandResultV1,"status"|"gates">):boolean=>result.status==="failed"&&result.gates.some(row=>row.status==="unverified")&&!result.gates.some(row=>row.status==="failed");
 
 /** 🖨️ Renders the verdict of every gate with where it ran and the lines of a failed one. */
 export function renderLandGatesV1(result:LandResultV1,language:LandLanguageV1):string[]{
  const text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(language,key,values),lines:string[]=[];
  for(const row of result.gates){
-  lines.push(row.status==="skipped"?text("gate.skipped",{gate:row.id,reason:row.detail[0]??""}):row.status==="unverified"?text("gate.unverified",{gate:row.id,seconds:row.seconds,running:row.detail[0]??""}):text(row.status==="passed"?"gate.passed":"gate.failed",{gate:row.id,seconds:row.seconds}));
+  lines.push(row.status==="skipped"?text("gate.skipped",{gate:row.id,reason:row.detail[0]??""}):row.status==="unverified"?text(landUnverifiedKeyV1(row.id,row.reason),{gate:row.id,seconds:row.seconds,running:row.detail[0]??""}):text(row.status==="passed"?"gate.passed":"gate.failed",{gate:row.id,seconds:row.seconds}));
   if(row.ran!==undefined)lines.push(row.ran.kind==="fleet"?text("gate.ran-fleet",{worker:row.ran.detail}):row.ran.detail===""?text("gate.ran-here"):text("gate.ran-local",{reason:row.ran.detail}));
   if(row.status==="failed"||row.status==="unverified")lines.push(...row.detail.slice(row.status==="unverified"?1:0).map(line=>"  "+line));
  }
@@ -31,7 +44,7 @@ export function renderLandResultV1(result:LandResultV1,language:LandLanguageV1):
  const text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(language,key,values),lines:string[]=renderLandGatesV1(result,language);
  if(result.reason&&result.status==="refused")lines.push(...result.reason.split("\n"));
  const areas=result.areas.join(", ");
- lines.push(result.status==="landed"?text("totals.landed",{count:result.entries.length,areas,rollback:result.rollback}):result.status==="rolled-back"?text("totals.rolled-back",{count:result.entries.length,id:result.id}):result.status==="checked"?text("totals.checked",{count:result.entries.length,areas}):result.status==="failed"?text("totals.failed",{count:result.gates.filter(row=>row.status==="failed"||row.status==="unverified").length}):result.status==="queued"?text("totals.queued",{id:result.id,what:landWaitingTextV1(result.admission,language)}):text("totals.refused",{count:Math.max(1,(result.reason??"").split("\n").filter(Boolean).length)}));
+ lines.push(result.status==="landed"?text("totals.landed",{count:result.entries.length,areas,rollback:result.rollback}):result.status==="rolled-back"?text("totals.rolled-back",{count:result.entries.length,id:result.id}):result.status==="checked"?text("totals.checked",{count:result.entries.length,areas}):result.status==="failed"?text(landRetryLaterV1(result)?"totals.retry-later":"totals.failed",{count:result.gates.filter(row=>row.status==="failed"||row.status==="unverified").length}):result.status==="queued"?text("totals.queued",{id:result.id,what:landWaitingTextV1(result.admission,language)}):text("totals.refused",{count:Math.max(1,(result.reason??"").split("\n").filter(Boolean).length)}));
  return lines.join("\n");
 }
 
@@ -59,10 +72,17 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
    else write([text("status.fixed",{state:text(window.open?"state.open":"state.closed"),next:window.open?"now":next}),reads===undefined?text("status.unknown-reads"):reads.length?text("status.reads",{reads:reads.map(row=>row.id+" ("+row.command+")").join("; ")}):text("status.no-reads"),...(held.length?held.map(row=>text("status.held",row)):[text("status.free")])].join("\n"));
    return 0;
   }
+  if(keyword==="baseline"){
+   if(rest.length)throw refuseLandV1("usage","usage");
+   process.once("SIGINT",abort);process.once("SIGTERM",abort);
+   try{await runLandBaselineV1(root,{list:options.list,json:options.json,dryRun:options.dryRun,language:shown,port:ports.run?.baseline??landFleetPortsV1(root,environment,policy,true).baseline!,write,notice,signal:controller.signal,cancelled:()=>refuseLandV1("cancelled","cancelled")},ports.baseline);}
+   finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
+   return 0;
+  }
   if(keyword==="batch"){
    process.once("SIGINT",abort);process.once("SIGTERM",abort);
    let batch:LandBatchResultV1;
-   try{batch=await landBatchV1(root,{directories:rest.map(name=>resolve(cwd,name)),template:{options,language:shown,environment}},{notice,signal:controller.signal,...(ports.run??{remote:landRemoteFleetV1(root,environment,{},policy)})},policy);}
+   try{batch=await landBatchV1(root,{directories:rest.map(name=>resolve(cwd,name)),template:{options,language:shown,environment}},{notice,signal:controller.signal,...(ports.run??landFleetPortsV1(root,environment,policy,true))},policy);}
    finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
    const problems=validateLandDocumentV1("BatchResult",batch);
    if(problems.length)throw refuseLandV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});
@@ -74,12 +94,12 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
   if(rest.length<1||(directory!==undefined&&!(existsSync(directory)&&statSync(directory).isDirectory())))throw directory===undefined?refuseLandV1("usage","usage"):refuseLandV1("missing","stage.missing",{directory:rest[0]??""});
   process.once("SIGINT",abort);process.once("SIGTERM",abort);
   let result:LandResultV1;
-  try{result=await landRunV1(root,{mode:keyword==="rollback"?"rollback":keyword==="check"||verify?"check":"land",directory,paths:verify?rest:undefined,id:keyword==="rollback"?rest[0]:undefined,options,language:shown,environment},{notice,signal:controller.signal,...(ports.run??{remote:landRemoteFleetV1(root,environment,{},policy)})},policy);}
+  try{result=await landRunV1(root,{mode:keyword==="rollback"?"rollback":keyword==="check"||verify?"check":"land",directory,paths:verify?rest:undefined,id:keyword==="rollback"?rest[0]:undefined,options,language:shown,environment},{notice,signal:controller.signal,...(ports.run??landFleetPortsV1(root,environment,policy,!verify))},policy);}
   finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
   const problems=landResultProblemsV1(result);
   if(problems.length)throw refuseLandV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});
   write(options.json?JSON.stringify(result,null,2):renderLandResultV1(result,shown));
-  return result.status==="queued"?3:result.status==="failed"?1:result.status==="refused"?2:0;
+  return result.status==="queued"||landRetryLaterV1(result)?3:result.status==="failed"?1:result.status==="refused"?2:0;
  }catch(error){
   if(!isRepoErrorV1(error))throw error;
   notice(renderRepoErrorV1(error,language));

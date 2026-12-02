@@ -39,7 +39,7 @@ for(const condition of repairFixture.cases)test("targeted repair archive index "
     if(condition==="altered at patch")await memory.port.write(indexPath,Buffer.from("altered archive"));
    }
   }
-  return{owners:(spec.cold?names:spec.owners).map(name=>({name,root:name,kind:"project" as const,node:{name},edges:[],targets:[],rows:[{kind:"file",path:name+"/f",fact:{size:1}}]})),env:{digest:digest("env"),rows:[]}};
+  return{owners:(spec.cold?names:spec.owners).map(name=>({name,root:name,kind:"project" as const,node:{name},edges:[],targets:[],rows:[{kind:"file",path:name+"/f",fact:{size:1}}]})),env:{digest:digest("env"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:digest("env")},rows:[]}};
  };
  const options={identity:IDENTITY,implementation:IMPLEMENTATION,membership,compute};
  const first=await store.refresh(options);
@@ -167,7 +167,7 @@ test("every wave carries the seconds of its stages, the stages of the part inclu
 });
 
 test("the shaped compute result forwards what the part said about inference and its stages, and nothing else",()=>{
- const part={owners:[],edgeOnly:[],edges:[],rows:[],env:{digest:"x",rows:[]},externalNodes:{},parseUnavailable:[]};
+ const part={owners:[],edgeOnly:[],edges:[],rows:[],env:{digest:"x",parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:"x"},rows:[]},externalNodes:{},parseUnavailable:[]};
  const shape=(extra:object)=>shapeComputeResultV1({workspaceRoot:"/w",part:{...part,...extra} as never,stubs:{}});
  expect(shape({inferred:3,phases:{tail:5}})).toMatchObject({inferred:3,phases:{tail:5}});
  const bare=shape({});expect("inferred" in bare).toBe(false);expect("phases" in bare).toBe(false);

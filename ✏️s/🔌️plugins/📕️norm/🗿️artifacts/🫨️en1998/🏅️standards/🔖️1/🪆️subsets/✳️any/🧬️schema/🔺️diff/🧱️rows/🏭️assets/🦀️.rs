@@ -95,7 +95,7 @@ protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     /// 🩹 Sparse field patch of one `En1998Tower`.
-    pub En1998TowerPatch of semio_s_artifact_norm_en1998_model::En1998Tower { set { height_m: f64, m_rd_nm: f64, is_chimney: bool, q_nominal: f64, permanent_gk_n: f64, correlated_occupancy: bool, ei_nm2: f64, base_rotational_stiffness_nm: f64 } nest { variables: En1998VariableActionDelta } }
+    pub En1998TowerPatch of semio_s_artifact_norm_en1998_model::En1998Tower { set { height_m: f64, m_rd_nm: f64, is_chimney: bool, q_nominal: f64, permanent_gk_n: f64, correlated_occupancy: bool } nest { variables: En1998VariableActionDelta } set { ei_nm2: f64, base_rotational_stiffness_nm: f64 } }
 }
 protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]

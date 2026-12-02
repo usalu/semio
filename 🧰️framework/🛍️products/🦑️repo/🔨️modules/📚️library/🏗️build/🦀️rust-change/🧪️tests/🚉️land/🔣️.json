@@ -1,0 +1,120 @@
+{
+ "version": 1,
+ "files": {
+  "Cargo.toml": "[workspace]\nmembers=[\"✏️s/base\"]\nresolver=\"2\"\n",
+  "✏️s/base/Cargo.toml": "[package]\nname=\"base\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+  "✏️s/base/src/lib.rs": "pub fn one()->u32{1}\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.toml": "[workspace]\nmembers=[\"📦️packages/🦀️rust\",\"📦️packages/🅱️rust\"]\nresolver=\"2\"\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.lock": "version = 3\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/📦️packages/🦀️rust/Cargo.toml": "[package]\nname=\"plug-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/📦️packages/🦀️rust/src/lib.rs": "#[path=\"../../../🧬️schema/🦀️.rs\"]\nmod schema;\npub fn one()->u32{schema::one()}\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/📦️packages/🅱️rust/Cargo.toml": "[package]\nname=\"plug-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/📦️packages/🅱️rust/src/lib.rs": "pub fn two()->u32{2}\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/🧬️schema/🦀️.rs": "pub fn one()->u32{1}\n",
+  "libs/outer/Cargo.toml": "[package]\nname=\"outer\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+  "libs/outer/src/lib.rs": "pub fn three()->u32{3}\n"
+ },
+ "cases": [
+  {
+   "name": "mounted module outside the manifest directory (emoji path, 🦀️.rs)",
+   "entries": [
+    {
+     "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/🧬️schema/🦀️.rs",
+     "op": "write"
+    }
+   ],
+   "crates": [
+    "plug-a"
+   ]
+  },
+  {
+   "name": "source in the member directory",
+   "entries": [
+    {
+     "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/📦️packages/🅱️rust/src/lib.rs",
+     "op": "write"
+    }
+   ],
+   "crates": [
+    "plug-b"
+   ]
+  },
+  {
+   "name": "lock file of the plugin workspace",
+   "entries": [
+    {
+     "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.lock",
+     "op": "write"
+    }
+   ],
+   "crates": [
+    "plug-a",
+    "plug-b"
+   ]
+  },
+  {
+   "name": "virtual workspace manifest",
+   "entries": [
+    {
+     "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.toml",
+     "op": "write"
+    }
+   ],
+   "crates": [
+    "plug-a",
+    "plug-b"
+   ]
+  },
+  {
+   "name": "root workspace source next to a plugin one",
+   "entries": [
+    {
+     "path": "✏️s/base/src/lib.rs",
+     "op": "write"
+    },
+    {
+     "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/🧬️schema/🦀️.rs",
+     "op": "write"
+    }
+   ],
+   "crates": [
+    "base",
+    "plug-a"
+   ]
+  },
+  {
+   "name": "crate outside the four policy roots",
+   "entries": [
+    {
+     "path": "libs/outer/src/lib.rs",
+     "op": "write"
+    }
+   ],
+   "crates": [
+    "outer"
+   ]
+  },
+  {
+   "name": "deleted mounted module",
+   "entries": [
+    {
+     "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/🧬️schema/🦀️.rs",
+     "op": "delete"
+    }
+   ],
+   "crates": [
+    "plug-a"
+   ]
+  },
+  {
+   "name": "no Rust input",
+   "entries": [
+    {
+     "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/README.md",
+     "op": "write"
+    }
+   ],
+   "crates": []
+  }
+ ]
+}

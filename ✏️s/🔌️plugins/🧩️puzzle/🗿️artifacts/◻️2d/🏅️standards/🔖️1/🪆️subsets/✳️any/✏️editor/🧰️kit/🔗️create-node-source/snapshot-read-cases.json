@@ -1,0 +1,6 @@
+[
+  {"name":"admit source","captured":true,"projection":false,"pending":false,"mode":"original","admitted":true},
+  {"name":"hold projection","captured":true,"projection":true,"pending":false,"mode":"unique","admitted":false},
+  {"name":"recover projection action","captured":true,"projection":false,"pending":true,"mode":"unique","admitted":false},
+  {"name":"return original read","captured":true,"projection":false,"pending":false,"mode":"unique","admitted":true}
+]

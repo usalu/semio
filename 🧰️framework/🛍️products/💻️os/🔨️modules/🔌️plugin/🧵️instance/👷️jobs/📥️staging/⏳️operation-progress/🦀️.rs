@@ -5,7 +5,7 @@ use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_operation::ArtifactOperationProgress;
 use semio_plugin_operation::CANCEL_TYPED_OPERATION_ACTION_ID;
 use semio_framework_value::DslValue;
-use semio_framework::Fault;
+use semio_framework::{Fault, FaultCode, FaultOrigin};
 use semio_framework::kernel::UiDirtyScope;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
@@ -39,7 +39,8 @@ impl<A: ArtifactApp> ToolOperations<A> {
         let mut result = Vec::new();
         self.tool_operations.each_id(|id| {
             let Some(operation) = self.tool_operations.get(id) else { return };
-            if operation.terminal_seen { return }
+            let awaiting_host_effect = operation.publication_lanes.iter().any(|lane| matches!(lane, semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane::HostOnly)) && !operation.page_publication.effect_handed_off && operation.terminal_fault.is_none() && operation.cancellation_lease.is_some();
+            if operation.terminal_seen && !awaiting_host_effect { return }
             let resumable = operation.contract.is_some_and(|contract| matches!(contract.shape, semio_framework::ToolExecutionShape::Resumable));
             let Some(completed_units) = operation.progress.or(resumable.then_some(0)) else { return };
             let Some(label) = self.registry.get(&operation.verb).map(|definition| definition.label.clone()).or_else(|| self.registry.get_command(&operation.verb).map(|definition| definition.label.clone())) else { return };
@@ -88,32 +89,40 @@ impl<A: ArtifactApp> ToolOperations<A> {
         operation_progress_dirty_scope(changed, A::operation_progress_scope)
     }
 
+    /// 🛑️ Cancels one live operation by its exact identity; an unknown target is a benign no-op.
     pub async fn dispatch_operation_cancellation(&mut self, args: Option<&DslValue>, meta: &ActionMeta) -> Result<InvocationResult, Fault> {
         let (id, generation) = args.and_then(decode_operation_cancellation).ok_or_else(|| plugin_sdk_fault("operation cancellation requires exact operationId and generation"))?;
         if self.tool_operations.get(id).is_none() {
-            let pending = self.latest_wins_commands.get_mut(id).ok_or_else(|| plugin_sdk_fault("operation cancellation target is no longer live"))?;
-            let Some(pending_meta) = pending.meta.as_ref() else { return Err(plugin_sdk_fault("operation cancellation target is no longer cancellable")) };
+            let Some(pending) = self.latest_wins_commands.get_mut(id) else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
+            let Some(pending_meta) = pending.meta.as_ref() else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
             if pending_meta.instance_id != meta.instance_id || pending_meta.actor != meta.actor || pending.operation.generation.0 != generation {
                 return Err(plugin_sdk_fault("operation cancellation authority does not match"));
             }
             if !operation_cancellation_target_admitted(true, false, true) || pending.closing {
-                return Err(plugin_sdk_fault("operation cancellation target is no longer cancellable"));
+                return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await);
             }
             pending.cancel_requested = true;
             if let Some(lease) = pending.lease.as_ref() { lease.cancel(); }
             self.operation_progress_retired = true;
             return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await);
         }
-        let operation = self.tool_operations.get_mut(id).ok_or_else(|| plugin_sdk_fault("operation cancellation target is no longer live"))?;
+        let Some(operation) = self.tool_operations.get_mut(id) else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
         if operation.meta.instance_id != meta.instance_id || operation.meta.actor != meta.actor || operation.operation.generation.0 != generation {
             return Err(plugin_sdk_fault("operation cancellation authority does not match"));
         }
-        if !operation_cancellation_target_admitted(true, operation.terminal_seen, operation.cancellation_lease.is_some()) {
-            return Err(plugin_sdk_fault("operation cancellation target is no longer cancellable"));
+        if (operation.published_artifact || operation.published_config || operation.published_window_config) && !operation.user_cancel_requested { return Err(operation_already_finished_fault()); }
+        if operation.page_publication.effect_handed_off { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); }
+        if !operation_cancellation_target_admitted(true, operation.user_cancel_requested, operation.cancellation_lease.is_some()) {
+            return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await);
         }
         operation.user_cancel_requested = true;
         operation.cancellation_lease.as_ref().expect("admitted cancellation has a lease").cancel();
         operation.progress_pending = true;
         Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await)
     }
+}
+
+/// 🏁️ The operation a Cancel names has already finished: a real refusal with a localized notice instead of a silent no-op.
+fn operation_already_finished_fault() -> Fault {
+    Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.cancellation-already-finished"), "the operation to cancel has already finished")
 }

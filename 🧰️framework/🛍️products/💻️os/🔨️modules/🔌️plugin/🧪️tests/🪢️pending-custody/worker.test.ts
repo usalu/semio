@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { test } from "bun:test";
+import vm from "node:vm";
+import fixture from "../../../../../../🔨️modules/🎭️actor/📮️shard-client/🧪️tests/♻️shard-recycle/pending-custody.json";
+import { produce } from "immer";
+import { shardWorkerSource } from "../../🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🟦️.ts";
+import { classicShardWorkerSource } from "../✂️worker-vm-source/🟦️.ts";
+test("retains pending Original custody until the exact generation closes", async () => {
+const posted: any[] = []; let dispatch: any; const releases: string[] = []; let calls = 0; let finish: (value: any) => void = () => {};
+const api = { originalSource: { operation: 7n, generation: 1n, cancel() {} }, closeOriginal: async () => { calls++; if (calls === 1) return { operation: 7n, generation: 1n, sourceClosed: false }; return await new Promise(resolve => { finish = resolve; }); } };
+const context = vm.createContext({ WebAssembly: { Suspending: class {}, promising: (x: unknown) => x }, TextDecoder, console, setInterval: () => null, clearInterval() {}, api, releases, self: { postMessage: (value: unknown) => posted.push(value), addEventListener: (kind: string, handler: unknown) => { if (kind === "message") dispatch = handler; } } });
+new vm.Script(classicShardWorkerSource(shardWorkerSource())).runInContext(context);
+new vm.Script(`actors.set("a", { api, activationGeneration: 1n, pendingAssets: [] }); coreModules.release = holder => releases.push(holder);`).runInContext(context);
+const dispose = (activationGeneration: bigint) => dispatch({ data: { kind: "dispose", actorId: "a", activationGeneration } });
+await dispose(2n); assert.equal(calls, 0);
+await dispose(1n); assert.equal(new vm.Script(`actors.get("a")?.activationGeneration === 1n`).runInContext(context), true); assert.deepEqual(produce({ retained: false, released: 0 }, draft => { draft.retained = new vm.Script(`actors.has(\"a\")`).runInContext(context); draft.released = releases.length; }), fixture.pending);
+assert.equal(posted.filter(row => row.kind === "original-source-close" && !row.sourceClosed).length, 1);
+await assert.rejects(new vm.Script(`loadActor("a", 2n, "unused", null, null, [], false)`).runInContext(context), /activation-already-owned/);
+await dispose(2n); assert.equal(calls, 1);
+const pending = dispose(1n); await Promise.resolve(); await Promise.resolve(); const duplicate = dispose(1n); await Promise.resolve(); assert.equal(calls, 2);
+finish({ operation: 7n, generation: 1n, sourceClosed: true }); await Promise.all([pending, duplicate]);
+assert.equal(new vm.Script(`actors.has("a")`).runInContext(context), false); assert.deepEqual({ retained: new vm.Script(`actors.has(\"a\")`).runInContext(context), released: releases.length }, fixture.completed);
+assert.equal(posted.filter(row => row.kind === "original-source-close" && row.sourceClosed).length, 1); await dispose(1n); assert.equal(calls, 2); assert.equal(releases.length, 1);
+let failures = 0; const api2 = { originalSource: { operation: 8n, generation: 1n, cancel() {} }, closeOriginal: async () => { if (++failures === 1) throw Error("held"); return { operation: 8n, generation: 1n, sourceClosed: true }; } };
+Object.assign(context, { api2 }); new vm.Script(`actors.set("b", { api: api2, activationGeneration: 3n, pendingAssets: [] });`).runInContext(context);
+await dispatch({ data: { kind: "dispose", actorId: "b", activationGeneration: 3n } }); assert.equal(new vm.Script(`actors.has("b")`).runInContext(context), true); assert.equal(releases.length, 1);
+await dispatch({ data: { kind: "dispose", actorId: "b", activationGeneration: 3n } }); assert.equal(new vm.Script(`actors.has("b")`).runInContext(context), false); assert.equal(releases.length, 2);
+});

@@ -25,7 +25,9 @@ path = "../../🧪️tests/🚦️compliance-gate/🦀️.rs"
 
 [dependencies]
 semio-hub-norm-energy-din18599-editor = { workspace = true }
+semio-hub-norm-energy-din18599-editor-registration = { workspace = true }
 semio-hub-norm-energy-din18599-viewer = { workspace = true }
+semio-hub-norm-energy-din18599-viewer-registration = { workspace = true }
 semio-s-artifact-norm-din18599-viewer = { workspace = true }
 semio-s-artifact-norm-din18599-model = { workspace = true }
 semio-s-artifact-norm-din18599-editor = { workspace = true }

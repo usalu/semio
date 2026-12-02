@@ -86,10 +86,13 @@ where
         if done(app) {
             return Ok(());
         }
-        artifact_app_laws::fixture_renew_turn(cx, fuel, grant).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?;
-        semio_plugin_testing_laws::with_authoring_identity!(|identity| app.advance_typed_operation_publication(&mut identity,cx).await)?;
+        artifact_app_laws::fixture_renew_turn(cx, fuel, grant)
+            .map_err(|error| AcceptanceError::from(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from(error)).context("renewing the original fixture turn".into()))?;
+        semio_plugin_testing_laws::with_authoring_identity!(|identity| app.advance_typed_operation_publication(&mut identity,cx).await)
+            .map_err(|error| AcceptanceError::from(error).context(format!("advancing typed operation publication at {} with history {:?} ({})", cx.stage(), app.time_travel.status().map(|status| status.stage), app.typed_operation_diagnostic())))?;
         while app.take_typed_operation_ui_progress().is_some() {}
-        artifact_app_laws::retain_original_ownership_receipts(app, acceptance_policy(), &mut Vec::new()).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?;
+        artifact_app_laws::retain_original_ownership_receipts(app, acceptance_policy(), &mut Vec::new())
+            .map_err(|error| AcceptanceError::from(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from(error)).context("retaining original ownership receipts".into()))?;
     }
     let status = app.time_travel.status().map(|status| (status.stage, status.done, status.total));
     let maintenance = acceptance_policy().maintenance;
@@ -122,6 +125,19 @@ where
     }
     if let Some(error) = failed {
         panic!("original acceptance driver failed before app close: {error}");
+    }
+}
+
+/// 🧯️ Closes `app` after the failure `reason` ended its scenario: a refused terminal close names `reason` beside the close refusal instead of hiding it.
+pub(super) async fn acceptance_close_after<A, M>(app: &mut VcsArtifactApp<A, M>, reason: &AcceptanceError, cx: &mut semio_framework_job::StepContext<'_>)
+where
+    A: ArtifactApp + Default,
+    M: ReferenceSpaceMember + MemberFactory + Send + 'static,
+    <A as ArtifactApp>::Snapshot: pack::snapshot::ArtifactDsl,
+{
+    let pumped = Box::pin(acceptance_pump(app, |app| !app.time_travel.has_pending_work(), cx)).await.err().map(|error| error.to_string());
+    if let Err(close) = artifact_app_laws::close_registered_fixture_app(app, acceptance_policy(), cx) {
+        panic!("original acceptance scenario failed with {reason}; pump {pumped:?}; terminal close also refused with {close:?}");
     }
 }
 

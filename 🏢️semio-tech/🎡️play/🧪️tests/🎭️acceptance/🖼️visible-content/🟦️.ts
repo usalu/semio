@@ -8,9 +8,32 @@
 
 // #region 🔌️Adapters
 import { PNG } from "pngjs";
+import ifcDemo from "../🧫️fixtures/🏗️ifc4x3/🔣️.json" with { type: "json" };
 
 import type { Page } from "../../../🔨️modules/🧪️e2e/📦️release/🎭️fixture/🟦️.ts";
 // #endregion 🔌️Adapters
+
+type MeshDraw = Readonly<{ revision: string | null; meshId: string | null; vertices: number }>;
+
+/** 🧱️ Confirms the current IFC demo canvas drew the authored wall rather than an unrelated or placeholder mesh. */
+export function ifcDemoMeshDrawn(meshesJson: string | null, revision: string | null, draws: readonly MeshDraw[]): boolean {
+  if (!meshesJson || !revision) return false;
+  try {
+    const meshes = JSON.parse(meshesJson) as Array<{ id: string; data: { positions: number[]; indices: number[] } | string }>;
+    if (!Array.isArray(meshes)) return false;
+    return meshes.some(mesh => {
+      if (!draws.some(draw => draw.revision === revision && draw.meshId === mesh.id && draw.vertices >= 8)) return false;
+      const { positions, indices } = typeof mesh.data === "string" ? JSON.parse(mesh.data) as { positions: number[]; indices: number[] } : mesh.data;
+      if (!Array.isArray(positions) || positions.length < 24 || positions.length % 3 !== 0 || !positions.every(Number.isFinite)) return false;
+      if (!Array.isArray(indices) || indices.length < 3 * ifcDemo.minimumTriangles || indices.length % 3 !== 0 || !indices.every(index => Number.isInteger(index) && index >= 0 && index < positions.length / 3)) return false;
+      const axes = [0, 1, 2].map(axis => positions.filter((_coordinate, index) => index % 3 === axis));
+      const [lower, upper] = ifcDemo.bounds;
+      return axes.every((coordinates, axis) => Math.abs(Math.min(...coordinates) - lower![axis]!) <= ifcDemo.tolerance && Math.abs(Math.max(...coordinates) - upper![axis]!) <= ifcDemo.tolerance);
+    });
+  } catch {
+    return false;
+  }
+}
 
 /** 📦️ Media, font and document paths that must be answered by a FILE. A dev server's SPA fallback happily
  * answers `GET /🖼️assets/🖼️bauteilbörse.png` with `index.html` and HTTP 200, so a missing figure looks like a

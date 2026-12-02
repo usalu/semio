@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Resident memory release of the slice worker / Rückgabe des residenten Speichers des Slice-Workers",
-  "description": "EN: Between owners a slice worker whose resident memory is far above its live heap and external memory runs one full collection and shrinks, so the scavenger returns the freed pages to the operating system and the memory warden and the plan guard see the live set, not the garbage the allocator still holds. It runs only above `minimumResidentMegabytes`, only while the resident memory exceeds `ratioBasisPoints` of heap plus external, and at most once per `minimumIntervalMilliseconds`; `SEMIO_SLICE_MEMORY_RELEASE=off` switches it off. DE: Zwischen zwei Eigentümern führt ein Slice-Worker, dessen residenter Speicher weit über Heap und externem Speicher liegt, eine vollständige Sammlung aus und schrumpft, damit die Seiten an das Betriebssystem zurückgehen.",
+  "description": "EN: A slice worker runs one full collection and a shrink in three situations, so the memory warden and the plan guard see the live set and not the garbage the runtime still holds: (resident) between owners while the resident memory is far above heap plus external; (external) between owners while the external memory (string and buffer backing the runtime frees late; it swings by gigabytes within one phase) is a large share of heap plus external, whatever the resident memory says, because a swapped-out process looks small while its footprint is not; (settled) at the end of a settle round and before a result is sealed, whenever the footprint is large. Every release measures what it freed; a release that frees little backs the interval off (doubling, bounded), a useful one resets it, so a live set that is truly large costs a few pauses, not a pause per interval. It never raises a ceiling. `SEMIO_SLICE_MEMORY_RELEASE=off` switches it off. DE: Ein Slice-Worker führt in drei Fällen eine vollständige Sammlung und ein Shrink aus, damit Speicherwächter und Plan-Wächter die lebende Menge sehen und nicht den Müll, den die Laufzeit noch hält: (resident) zwischen Eigentümern, solange der residente Speicher weit über Heap plus extern liegt; (external) zwischen Eigentümern, solange der externe Speicher (Text- und Pufferspeicher, den die Laufzeit spät freigibt und der innerhalb einer Phase um Gigabyte schwankt) einen großen Anteil an Heap plus extern hat, gleich was der residente Speicher sagt, denn ein ausgelagerter Prozess wirkt klein, sein Fußabdruck nicht; (settled) am Ende einer Beruhigungsrunde und vor dem Versiegeln eines Ergebnisses, sobald der Fußabdruck groß ist. Jede Rückgabe misst, was sie freigab; eine ergebnislose verdoppelt den Abstand (begrenzt), eine nützliche setzt ihn zurück. Eine Grenze wird nie angehoben.",
   "definitions": {
     "Policy": {
       "const": {
@@ -9,6 +9,12 @@
         "ratioBasisPoints": 15000,
         "minimumResidentMegabytes": 1024,
         "minimumIntervalMilliseconds": 15000,
+        "externalMinimumMegabytes": 512,
+        "externalShareBasisPoints": 2000,
+        "settledMinimumFootprintMegabytes": 1024,
+        "settledMinimumIntervalMilliseconds": 5000,
+        "fruitlessBasisPoints": 1000,
+        "backoffLimit": 3,
         "disableEnvironment": "SEMIO_SLICE_MEMORY_RELEASE",
         "disabledValue": "off"
       }

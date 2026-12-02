@@ -81,14 +81,14 @@
       "additionalProperties": false,
       "required": [
         "turns",
-        "copyBytes",
+        "copyWords",
         "headerIdentity"
       ],
       "properties": {
         "turns": {
           "type": "array",
-          "minItems": 6,
-          "maxItems": 6,
+          "minItems": 7,
+          "maxItems": 7,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -103,6 +103,7 @@
                   "invalid",
                   "cachedInvalid",
                   "underDepth",
+                  "underCopy",
                   "clear",
                   "cachedComplete"
                 ]
@@ -115,8 +116,8 @@
             }
           }
         },
-        "copyBytes": {
-          "const": 0
+        "copyWords": {
+          "const": 8
         },
         "headerIdentity": {
           "const": [

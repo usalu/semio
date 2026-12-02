@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Vite cut service",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "name": "playground-cut-v1",
+        "path": "/cut",
+        "header": "x-semio-cut-secret",
+        "maximumHeaderBytes": 8192,
+        "maximumPending": 8,
+        "maximumConnections": 16,
+        "requestMilliseconds": 10000
+      }
+    }
+  }
+}

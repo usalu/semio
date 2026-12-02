@@ -38,6 +38,8 @@ print/asset/font/
 👴️leutwiler/**/.lake/
 #--------------------------------------SEMIO--------------------------------------
 /.semio/
+# Offload memos belong to the unit cache; one in the root is a source change for every running build.
+/offload-*.json
 .🧬semio/🌐hub/
 .🧬semio/🎓️teaching/
 .🧬semio/🔗space/

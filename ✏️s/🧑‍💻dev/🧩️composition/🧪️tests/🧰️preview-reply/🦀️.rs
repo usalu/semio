@@ -120,23 +120,30 @@ pub fn invoke(
 }
 
 pub fn invoke_original(
-    mut advance: impl FnMut(&mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, semio_framework::Fault>,
-    mut observe: impl FnMut(u64),
+    advance: impl FnMut(&mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, semio_framework::Fault>,
+    observe: impl FnMut(u64),
 ) -> Result<Vec<u8>, OriginalTurnFailure> {
     let mut caller = caller();
-    let result = (|| {
-        for _ in 0..TURN_LIMIT {
-            let started = std::time::Instant::now();
-            let step = caller.refreshed_turn(TURN, |cx| advance(cx).map_err(Into::into))?;
-            observe(started.elapsed().as_micros() as u64);
-            if let Some(failure) = step.refusal { return Err(failure); }
-            if let Some(bytes) = step.payload { return Ok(bytes); }
-        }
-        panic!("native preview extension did not publish a canonical answer")
-    })();
+    let result = invoke_original_on(&mut caller, advance, observe);
     let stock = caller.stock();
     caller.retire(stock);
     result
+}
+
+/// 🔁️ Drives one invocation to its canonical answer under a caller that outlives it, the way a resource owner whose source holds its registry is driven.
+pub fn invoke_original_on(
+    caller: &mut OriginalJobFixtureCaller,
+    mut advance: impl FnMut(&mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, semio_framework::Fault>,
+    mut observe: impl FnMut(u64),
+) -> Result<Vec<u8>, OriginalTurnFailure> {
+    for _ in 0..TURN_LIMIT {
+        let started = std::time::Instant::now();
+        let step = caller.refreshed_turn(TURN, |cx| advance(cx).map_err(Into::into))?;
+        observe(started.elapsed().as_micros() as u64);
+        if let Some(failure) = step.refusal { return Err(failure); }
+        if let Some(bytes) = step.payload { return Ok(bytes); }
+    }
+    panic!("native preview extension did not publish a canonical answer")
 }
 
 pub fn deliver(
@@ -149,7 +156,7 @@ pub fn deliver(
         "windowId":window.0, "windowKindId":window.1, "nodeHash":hash, "handle":handle, "tolerance":tolerance
     })).expect("valid preview request");
     let bytes = invoke(owner, &request, observe)?;
-    let output = dto(serde_json::from_slice(&bytes).expect("canonical preview response"));
+    let output = semio_os_flow::os_pack::pack_rt::decode_wire_value(&bytes).expect("canonical preview response");
     receive(session, payload(window, handle, tolerance, output))?;
     assert!(session.preview_mesh_for_tolerance(handle, tolerance).is_some());
     Ok(bytes.len())
@@ -196,7 +203,26 @@ pub fn retain(session: &mut FlowEvalSession, handles: Vec<String>) {
     caller.retire(stock);
 }
 
+/// 🧹️ Pumps the session's displaced-source retirement root to empty, the host-funded drain a served turn owes between two handoffs.
+pub fn drain_retirement(session: &mut FlowEvalSession) {
+    let mut caller = caller();
+    for _ in 0..TURN_LIMIT {
+        if session.retirement_is_empty() { break; }
+        let demand = RetirementDemand {
+            copy_bytes: session.next_retirement_copy_byte_demand().expect("retirement copy demand"),
+            capacity_bytes: session.next_retirement_capacity_byte_demand(TURN.maximum_copy_bytes).expect("retirement capacity demand"),
+            release_bytes: session.next_retirement_release_byte_demand().expect("retirement release demand"),
+            depth: session.next_retirement_depth_demand().expect("retirement depth demand"),
+        };
+        caller.turn(quoted(demand), |cx| semio_framework_job::close_original_effect_step(cx, demand, |effect| session.retirement_step(TURN.maximum_copy_bytes, effect))).expect("session retirement advances");
+    }
+    assert!(session.retirement_is_empty(), "session retirement did not drain");
+    let stock = caller.stock();
+    caller.retire(stock);
+}
+
 pub fn record_evaluate_fault(session: &mut FlowEvalSession, fault: semio_os_flow::ExtensionEvaluateFault) {
+    drain_retirement(session);
     let mut fault = Some(fault);
     let mut caller = caller();
     let demand = RetirementDemand { depth: 1, ..Default::default() };
@@ -207,6 +233,7 @@ pub fn record_evaluate_fault(session: &mut FlowEvalSession, fault: semio_os_flow
     assert!(fault.is_none());
     let stock = caller.stock();
     caller.retire(stock);
+    drain_retirement(session);
 }
 
 pub fn evaluation_payload(window: (&str, &str), node_hash: u64, extension: &str, output: DslValue) -> FlowEvalResolve {
@@ -247,6 +274,7 @@ pub fn evaluation_response(done: bool, phase: &str, units: (u64, u64), output: s
 }
 
 pub fn clear_evaluate_fault(session: &mut FlowEvalSession) {
+    drain_retirement(session);
     let mut caller = caller();
     let demand = RetirementDemand { depth: 1, ..Default::default() };
     caller.turn(TURN, |cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| {
@@ -256,9 +284,11 @@ pub fn clear_evaluate_fault(session: &mut FlowEvalSession) {
     })).expect("original evaluation fault clears");
     let stock = caller.stock();
     caller.retire(stock);
+    drain_retirement(session);
 }
 
 pub fn advance_registry_generation(session: &mut FlowEvalSession) {
+    drain_retirement(session);
     let mut caller = caller();
     let demand = RetirementDemand { depth: 1, ..Default::default() };
     let generation = session.flow_extension_generation() + 1;
@@ -271,4 +301,5 @@ pub fn advance_registry_generation(session: &mut FlowEvalSession) {
     assert_eq!(session.flow_extension_generation(), generation);
     let stock = caller.stock();
     caller.retire(stock);
+    drain_retirement(session);
 }

@@ -55,3 +55,19 @@ fn completion_factory_refusal_preserves_actual_original(){
 fn completion_vacant_backing_requires_exact_release_grant(){
  for capacity in corpus()["vacantCapacities"].as_array().unwrap(){let mut values=Vec::<u8>::with_capacity(capacity.as_u64().unwrap()as usize);let actual=values.capacity();let mut cursor=VacantVec(std::mem::take(&mut values)).retirement_seed();let grant=RetainedCloneGrant{maximum_items:1,maximum_release_bytes:actual-1,..Default::default()};let(step,event)=semio_framework_trace::observe_heap_allocations_on_this_thread(||effect_turn(grant,|effect|cursor.close_step(actual,effect)));assert!(matches!(step,RetirementStep::BudgetExhausted));assert_eq!((event.requested_bytes,event.released_bytes),(0,0));assert!(!cursor.terminal_is_empty());let(step,event)=semio_framework_trace::observe_heap_allocations_on_this_thread(||effect_turn(RetainedCloneGrant{maximum_release_bytes:actual,..grant},|effect|cursor.close_step(actual,effect)));assert!(matches!(step,RetirementStep::Progress(progress, _) if progress.released_bytes==actual));assert_eq!(event.released_bytes,actual);assert!(cursor.terminal_is_empty());}
 }
+fn stock_turn_grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:1<<20,maximum_capacity_bytes:16<<20,maximum_release_bytes:24<<20,maximum_depth:64}}
+fn retire_under_stock_turns(original:ArtifactToolCompletion<App>)->usize{
+ let mut owner=ControlledRetirement::new(original).unwrap_or_else(|_|panic!("completion authority birth"));
+ for turn in 0..4096{
+  if owner.terminal_is_empty(){return turn}
+  let stock=stock_turn_grant();let step=effect_turn(stock,|effect|progress(owner.step(stock.maximum_copy_bytes,effect)));
+  assert_ne!(step,RetainedCloneProgress::default(),"turn {turn} made no progress with demand {:?}",owner.next_demand(stock.maximum_copy_bytes));
+ }
+ panic!("completion retirement did not terminate under the stock turn grant")
+}
+#[test]
+fn a_completion_retires_under_the_stock_turn_grant_whatever_it_holds(){
+ let vacant=ArtifactToolCompletion::<App>::test_new();assert!(retire_under_stock_turns(vacant)>0);
+ let cancelled=ArtifactToolCompletion::<App>::test_new();cancelled.complete(Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework,semio_framework::FaultCode::new("interactive-job.cancelled"),"cancelled")),EphemeralEmit::default()).unwrap();retire_under_stock_turns(cancelled);
+ let published=ArtifactToolCompletion::<App>::test_new();published.complete(Ok(Emit::effect(Effect::Notify{message:"x".into()})),EphemeralEmit::default()).unwrap();retire_under_stock_turns(published);
+}

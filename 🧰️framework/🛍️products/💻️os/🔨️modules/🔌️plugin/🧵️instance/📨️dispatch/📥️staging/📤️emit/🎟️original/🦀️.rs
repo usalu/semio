@@ -20,7 +20,7 @@ impl<'ctx,A:ArtifactApp,M:store::ReferenceSpaceMember+MemberFactory+'static,X:In
    if let Some(source)=self.tools.original_emission_receipt{
     if output.is_some(){return Err(invalid("original emission handoff destination is occupied").into())}
     let operation=source.operation(cx)?;let construction=self.tools.original_emission_construction.get_or_insert_with(Default::default);
-    if self.tools.original_emission_result.is_none()&&!admit_original_emission_receipt(operation,cx,construction,&mut self.tools.original_emission_result)?{return Ok(false)}
+    if (self.tools.original_emission_result.is_none()||construction.settling()||construction.frame_interrupted())&&!admit_original_emission_receipt(operation,cx,construction,&mut self.tools.original_emission_result)?{return Ok(false)}
     loop{match construction.retire_step(cx)?{semio_framework_job::InteractiveJobCloseStep::Complete{..}=>break,semio_framework_job::InteractiveJobCloseStep::Pending{progress}if progress!=RetainedCloneProgress::default()=>{},_=>return Ok(false)}}
     *output=self.tools.original_emission_result.take();self.tools.original_emission_receipt=None;return Ok(true)
    }

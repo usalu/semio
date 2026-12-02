@@ -1,0 +1,75 @@
+{
+ "version": 1,
+ "rule": {
+  "git": "[\"']git[\"']",
+  "verbs": [
+   "ls-files",
+   "grep",
+   "check-ignore",
+   "rev-list",
+   "merge-base",
+   "rev-parse",
+   "diff"
+  ],
+  "creates": "\\binit\\b"
+ },
+ "cases": [
+  {
+   "name": "a test that lists the tracked files of the checkout",
+   "text": "spawnSync(\"git\",[\"ls-files\",\"-z\"],{cwd:root});",
+   "reads": true
+  },
+  {
+   "name": "a test that searches the tracked files",
+   "text": "Bun.spawnSync([\"git\",\"grep\",\"-l\",\"x\"]);",
+   "reads": true
+  },
+  {
+   "name": "a test that asks for the head of the checkout",
+   "text": "execFileSync('git',['rev-parse','HEAD'])",
+   "reads": true
+  },
+  {
+   "name": "a test that builds its own repository first",
+   "text": "git(dir,\"init\");spawnSync(\"git\",[\"ls-files\"],{cwd:dir});",
+   "reads": false
+  },
+  {
+   "name": "a test that only asks for the version",
+   "text": "Bun.spawnSync([\"git\",\"--version\"]);",
+   "reads": false
+  },
+  {
+   "name": "a test that names a verb and no git",
+   "text": "const verbs=[\"ls-files\"];",
+   "reads": false
+  },
+  {
+   "name": "a test that spells git without quotes",
+   "text": "run(git,[\"ls-files\"])",
+   "reads": false
+  }
+ ],
+ "exempt": [
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🧪️tests/🟦️.ts",
+   "reason": "mentions git only in a pattern, runs none"
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/📈️reference-coordinate-progress/🟦️.ts",
+   "reason": "fake git runner"
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🎨️artifact-path-projection/🔸️authored-draw-residue-recovery/🟦️.ts",
+   "reason": "asks git about a fixture folder it writes itself"
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🛑️taxonomy-cli-cancellation/🟦️.ts",
+   "reason": "runs git inside a temporary repository it materializes"
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧾️registry-catalog-gitlink-boundary/🟦️.ts",
+   "reason": "fake git runner"
+  }
+ ]
+}

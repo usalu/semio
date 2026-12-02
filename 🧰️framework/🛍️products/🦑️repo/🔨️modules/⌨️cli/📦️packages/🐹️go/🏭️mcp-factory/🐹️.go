@@ -146,7 +146,7 @@ func CreateMcpServer(rootDir string, kind providers.McpClientKind, toolTimeout t
 		repository.handleDefinitionResource,
 	)
 	s.AddResource(
-		NewResource("repo://tickets", mcpDesc(kind, "res_tickets"), WithMIMEType("text/plain")),
+		NewResource("repo://tickets", "First bounded page of the ticket listing; use ticket_page with its next cursor for the rest.", WithMIMEType("text/plain")),
 		repository.handleTicketsResource,
 	)
 	s.AddResourceTemplate(
@@ -207,6 +207,8 @@ func CreateMcpServer(rootDir string, kind providers.McpClientKind, toolTimeout t
 	case providers.McpClientKiro:
 		openOpts = append(openOpts, WithString("spec_id", Description(mcpDesc(kind, "arg_spec_id"))))
 	}
+	s.AddTool(NewTool("ticket_page", WithDescription("Read the next bounded page of the ticket listing; restart when the listing changes."), WithString("cursor", Required(), Description("Cursor from the preceding page."))), wrapMcpToolHandler(toolTimeout, repository.ticketPage))
+
 	s.AddTool(NewTool("ticket_open", openOpts...), wrapMcpToolHandler(toolTimeout, repository.newTicketOpenHandler(kind)))
 
 	closeOpts := []ToolOption{

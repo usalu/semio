@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "id": "strict",
+      "strict": true,
+      "text": "  padded text  ",
+      "space": null
+    },
+    {
+      "id": "transitional",
+      "strict": false,
+      "text": "  padded text  ",
+      "space": null
+    },
+    {
+      "id": "strict-whitespace-only",
+      "strict": true,
+      "text": " \t ",
+      "space": null
+    },
+    {
+      "id": "strict-trailing",
+      "strict": true,
+      "text": "text  ",
+      "space": null
+    },
+    {
+      "id": "transitional-whitespace-only",
+      "strict": false,
+      "text": " \t ",
+      "space": null
+    },
+    {
+      "id": "transitional-trailing",
+      "strict": false,
+      "text": "text  ",
+      "space": null
+    }
+  ]
+}

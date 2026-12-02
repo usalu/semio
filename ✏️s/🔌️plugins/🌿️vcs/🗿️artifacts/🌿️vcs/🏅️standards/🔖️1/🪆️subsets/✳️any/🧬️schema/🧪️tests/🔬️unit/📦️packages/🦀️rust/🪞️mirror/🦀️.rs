@@ -90,8 +90,7 @@ pub mod standards {
                     pub use component::*;
                     #[path = "."]
                     pub mod binary {
-                        #[path = "../../../../../../🚪️io/💾️binary/🔺️diff/🦀️.rs"]
-                        pub mod diff;
+                        pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::binary::diff;
                     }
                     #[path = "."]
                     pub mod text {
@@ -102,8 +101,7 @@ pub mod standards {
                             #[path = "../../../../../../🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
                             pub mod tests;
                         }
-                        #[path = "../../../../../../🚪️io/📝️text/🔺️diff/🦀️.rs"]
-                        pub mod diff;
+                        pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::text::diff;
                         #[path = "."]
                         pub mod mutations {
                             #[cfg(test)]

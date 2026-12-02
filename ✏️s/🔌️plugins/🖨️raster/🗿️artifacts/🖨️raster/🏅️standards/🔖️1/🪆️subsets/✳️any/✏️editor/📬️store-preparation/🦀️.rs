@@ -232,7 +232,7 @@ impl ArtifactStoreOneItemPreparation<RasterSnapshot, RasterMutation> for RasterS
     fn has_pending_receiving_recovery(&self) -> bool { false }
     fn pending_receiving_demand(&self) -> Option<RasterRetirementDemand> { None }
     fn pending_receiving_recovery(&mut self) -> Option<NativeRecoveryLoan<'_>> { None }
-    fn finish_receiving_recovery(&mut self, _: &mut NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress, OriginalReceivingPrimary> {
+    fn finish_receiving_recovery(&mut self, _body: usize, _: &mut NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress, OriginalReceivingPrimary> {
         semio_framework_value::RetainedWorkOutcome { result: Err(raster_preparation_fault("Raster preparation has no pending native receiving callback").into()), work: 0 }
     }
     fn begin_close(&mut self) {

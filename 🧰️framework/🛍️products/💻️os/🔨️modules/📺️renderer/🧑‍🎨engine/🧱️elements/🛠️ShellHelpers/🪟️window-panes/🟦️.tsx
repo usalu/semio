@@ -65,6 +65,7 @@ export function buildActionCategoryTree(
 ): TreeDataSection[] {
   const categories = actionCategories(actions, appLabelsOverlay);
   const expandedAction = expandedActionId ? actions.find((action) => action.id === expandedActionId) : undefined;
+  const actionDisabled = (id: string) => disabled && !FRAMEWORK_RESERVED_ACTION_IDS.has(id);
   const sections: TreeDataSection[] = [];
   for (const category of categories) {
     const categoryActions = actions.filter((action) => actionCategoryId(action) === category.id);
@@ -74,7 +75,7 @@ export function buildActionCategoryTree(
       defaultOpen: true,
       items: categoryActions.map((action): TreeDataItem => {
         const icon = action.iconId ? <Icon icon={action.iconId as IconName} size="small" /> : undefined;
-        const rowDisabled = disabled && !FRAMEWORK_RESERVED_ACTION_IDS.has(action.id);
+        const rowDisabled = actionDisabled(action.id);
         const rowClassName = rowDisabled ? "pointer-events-none opacity-50" : undefined;
         const label = actionRowLabel(action.label, action.description);
         if (!actionRequiresStagedForm(action)) {
@@ -94,13 +95,15 @@ export function buildActionCategoryTree(
       const staged = stagedArgsByKey[actionStageKey(windowId, expandedAction.id)] ?? {};
       const effective = effectiveActionArgs(expandedAction.args, staged);
       const missing = unresolvedActionArgs(expandedAction.args, effective);
+      const formDisabled = actionDisabled(expandedAction.id);
+      const executeDisabled = formDisabled || missing.length > 0;
       sections.push({
         id: `action.category.${category.id}.form`,
         label: expandedAction.label,
         defaultOpen: true,
         items: expandedAction.args.map((def) => stagedArgTreeItem(
           `action.${expandedAction.id}.arg.${def.id}`,
-          def, effective[def.id], (value) => onStageArg(expandedAction.id, def.id, value), disabled,
+          def, effective[def.id], (value) => onStageArg(expandedAction.id, def.id, value), formDisabled,
           childElementId("framework.window", windowId, "action", expandedAction.id, "arg", def.id),
         )),
         actions: [
@@ -108,15 +111,15 @@ export function buildActionCategoryTree(
             id: childElementId("framework.window", windowId, "action", expandedAction.id, "execute"),
             icon: <Icon icon="check" size="small" />,
             text: shellLabel("ui.common.execute"),
-            disabled: disabled || missing.length > 0,
+            disabled: executeDisabled,
             reason: missing.map((id) => expandedAction.args.find((def) => def.id === id)!.label).join(", ") || undefined,
-            onClick: () => { if (!disabled && missing.length === 0) onExecute({ controllerId, action: expandedAction.id, args: effective }); },
+            onClick: () => { if (!executeDisabled) onExecute({ controllerId, action: expandedAction.id, args: effective }); },
           },
           {
             id: childElementId("framework.window", windowId, "action", expandedAction.id, "reset"),
             icon: <Icon icon="undo" size="small" />,
             text: shellLabel("ui.common.reset"),
-            disabled,
+            disabled: formDisabled,
             onClick: () => onResetArgs(expandedAction.id),
           },
         ],
@@ -147,7 +150,7 @@ export type WindowActionPaneProps = {
  * property-row controls as utility measures) — nothing dispatches on edit, effective value is
  * `staged ?? default ?? unset`, Execute is enabled only when every required arg has an effective value,
  * fires exactly ONE `ActionDescriptor` with the merged args, and keeps the staged values afterward.
- * When `disabled` (an active utility with `allowsActionsWhileActive === false`), every row renders disabled.
+ * When `disabled` (an active utility with `allowsActionsWhileActive === false`), only framework-reserved actions remain available.
  */
 export function WindowActionPane(props: WindowActionPaneProps): ReactElement {
   const { windowId, controllerId, actions, expandedActionId, stagedArgsByKey, disabled, onExpandedChange, onStageArg, onResetArgs, onExecute, appLabelsOverlay } = props;

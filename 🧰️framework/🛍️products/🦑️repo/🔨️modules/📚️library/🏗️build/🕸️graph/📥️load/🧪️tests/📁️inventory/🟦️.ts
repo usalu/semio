@@ -48,7 +48,7 @@ for(const vector of cases)test("inventory receipt "+vector.mode,async()=>{
   },
   observeOwnerFactsMemoizedV1:async(input:{observe:()=>Promise<unknown>;outcome?:(kind:string)=>void})=>{if(vector.mode==="hit"){input.outcome?.("memo");return {};}input.outcome?.("discovery");return input.observe();},isOwnerRegistryInvalidationV1:()=>false,checkScriptInvocation:()=>signals.signal.throwIfAborted(),
   writeAdmissionMemoV1:async()=>{sample("memo-publish");if(vector.mode==="memo-over-size")return false;if(vector.mode==="write-completed")return true;if(vector.mode==="cancel")signals.abort(cause);throw Error("write refused");},
-  packAdmissionMemoV1:(v:unknown)=>v,graphSnapshotPolicyV1:{maximumSnapshotBytes:4096},timing:()=>undefined,
+  packAdmissionMemoV1:(v:unknown)=>v,sharedPackedRowStoreV1:()=>undefined,graphSnapshotPolicyV1:{maximumSnapshotBytes:4096},timing:()=>undefined,
   workspaceBuildFilesV1:async()=>{sample("catalog");return admission.files;},buildGraphMembersV1:(files:string[])=>files,inventoryDirectoriesV1:new WeakMap(),
   buildGraphMembershipV1:async()=>{sample("membership-hash");return "digest";},buildGraphSourceFactsHoldV1:async()=>false,
  };
@@ -102,9 +102,9 @@ for(const vector of owners)test("active admission lookup "+vector.mode,async()=>
   },
   observation:{captureObservedSourceInputsV1:async(read:()=>Promise<unknown>)=>({value:await read(),observations:[3]}),settleObservedComputationV1:(run:()=>Promise<unknown>)=>run(),retainObservedRowsV1:()=>undefined},
   closeBuildOwnerAdmissionV1:async(_selection:unknown,_registry:unknown,observe:(owner:unknown,targets:unknown,inputs:unknown)=>Promise<unknown>)=>{const value=await observe({name:owner},[],[]);expect(read()?.activeOwner).toBeUndefined();expect(read()?.active.completedOwners).toBe(1);if(vector.verified)await observe({name:owner},[],[]);return value;},
-  ownerFactsMemoV1:new Map([[scope+"\0v\0"+owner+"\0[[],[]]",{facts,rows:[]}]]),rememberOwnerFactsV1:()=>undefined,
+  ownerFactsMemoV1:new Map([[scope+"\0v\0"+owner+"\0[[],[]]",{facts,rows:[{kind:"file",path:"kept.ts",fact:{}}]}]]),rememberOwnerFactsV1:()=>undefined,
   isOwnerRegistryInvalidationV1:()=>false,checkScriptInvocation:()=>signal.signal.throwIfAborted(),
-  writeAdmissionMemoV1:async()=>{expect(read()?.activeOwner).toBeUndefined();return true;},packAdmissionMemoV1:(v:unknown)=>v,graphSnapshotPolicyV1:{maximumSnapshotBytes:4096},timing:()=>undefined,
+  writeAdmissionMemoV1:async()=>{expect(read()?.activeOwner).toBeUndefined();return true;},packAdmissionMemoV1:(v:unknown)=>v,sharedPackedRowStoreV1:()=>undefined,graphSnapshotPolicyV1:{maximumSnapshotBytes:4096},timing:()=>undefined,
   inventoryDirectoriesV1:new WeakMap(),buildGraphMembershipV1:async()=> "digest",
  };
  try{

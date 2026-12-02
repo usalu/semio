@@ -1,0 +1,62 @@
+[
+  {
+    "id": "vacant",
+    "kind": 0,
+    "target": [
+      3,
+      1,
+      3,
+      1
+    ],
+    "expected": "ok",
+    "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"></c></row></sheetData></worksheet>"
+  },
+  {
+    "id": "occupied",
+    "kind": 0,
+    "target": [
+      1,
+      0,
+      1,
+      0
+    ],
+    "expected": "array rectangle contains an occupied cell",
+    "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"></c></row></sheetData></worksheet>"
+  },
+  {
+    "id": "array-conflict",
+    "kind": 2,
+    "target": [
+      1,
+      0,
+      1,
+      0
+    ],
+    "expected": "array rectangle overlaps an existing array formula",
+    "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"><f t=\"array\" ref=\"A1:B2\">A1</f></c></row></sheetData></worksheet>"
+  },
+  {
+    "id": "merge-priority",
+    "kind": 3,
+    "target": [
+      1,
+      0,
+      1,
+      0
+    ],
+    "expected": "array rectangle overlaps merged cells",
+    "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"></c></row></sheetData><mergeCells><mergeCell ref=\"A1:B1\"/></mergeCells></worksheet>"
+  },
+  {
+    "id": "malformed-anchor",
+    "kind": 4,
+    "target": [
+      3,
+      1,
+      3,
+      1
+    ],
+    "expected": "invalid array formula anchor or range",
+    "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"><f t=\"array\" ref=\"A2:B3\">A1</f></c></row></sheetData></worksheet>"
+  }
+]

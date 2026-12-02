@@ -2,6 +2,7 @@
   "name": "@semio-tech/framework-os-dev",
   "$schema": "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json",
   "sourceRoot": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev",
+  "metadata": { "semio": { "vitestConfigs": ["{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"] } },
   "namedInputs": {
     "default": [
       { "runtime": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/📜️script.ts\" digest-generated \"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🤖️generated\"" }, "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/**/*",

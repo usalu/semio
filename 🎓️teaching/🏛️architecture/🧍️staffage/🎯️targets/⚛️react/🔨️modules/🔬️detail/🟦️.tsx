@@ -16,7 +16,7 @@ import { Viewer, useStyles, type ViewerFrame } from "../🎛️viewer/🟦️.ts
 import { environmentOf } from "../🌤️environments/🟦️.ts";
 import { flowConditionsOf } from "../🌊️flow/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
-import { Button, ButtonLink, Cell, Notice, PageFrame, Tag } from "../🪟️chrome/🟦️.tsx";
+import { Button, ButtonLink, Cell, Notice, PageFrame } from "../🪟️chrome/🟦️.tsx";
 import type { PaneView } from "../🥞️levels/🟦️.tsx";
 import { FavoriteButton, RowFacts } from "../🗃️browse/🟦️.tsx";
 import { FindingsNotice, RowPreview, UnavailableNotice } from "../🖼️previews/🟦️.tsx";
@@ -93,7 +93,7 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
       ? undefined
       : viewer.selection?.kind === "pose"
         ? { kind: "pose", pose: viewer.selection.pose }
-        : { kind: "clip", clip: viewer.selection?.kind === "clip" ? viewer.selection.clip : asset.presentation.defaultClip, timeS: frame?.clock.timeS ?? viewer.timeS ?? 0 };
+        : { kind: "clip", clip: viewer.selection?.kind === "clip" ? viewer.selection.clip : asset.presentation.defaultClip, timeS: frame?.clock.timeS ?? viewer.timeS ?? 0, space: "world" };
   const query: EvaluationQuery = (isDrawn(viewer.viewpoint) ? frame?.scene.metadata.query : undefined) ?? selected ?? { kind: "pose", pose: asset?.presentation.defaultPose ?? "" };
   const share = async (): Promise<void> => {
     const href = window.location.href;
@@ -126,28 +126,19 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
           <Button icon="plus" onClick={() => { for (const event of placeAllEvents([asset], playground, () => freshId("placed"))) store.dispatch(event); setAnnounce(t("detail.placed", { title })); }}>{t("detail.place")}</Button>
         </>
       )}
-      <Button icon="link" onClick={() => void share()}>{t("detail.share")}</Button>
+      <Button icon="link" aria-label={t("detail.share")} title={t("detail.share")} onClick={() => void share()}><span className="hidden sm:inline">{t("detail.share")}</span></Button>
     </>
   );
   return (
-    <PageFrame page={`asset:${row.entry.id}`} wide eyebrow={category} title={title} lede={asset?.summary[language] ?? row.entry.distinction[language]} actions={actions}>
+    <PageFrame page={`asset:${row.entry.id}`} wide eyebrow={category} title={title} lede={asset === undefined ? row.entry.distinction[language] : undefined} actions={actions}>
       <p role="status" className="sr-only">{announce}</p>
       {progress}
       {row.findings === undefined ? null : <FindingsNotice findings={row.findings} />}
       {addressProblems(params, "asset").map((problem) => <Notice key={problem.en} kind="info" compact title={problem[language]} />)}
       {copied === "idle" ? null : <Notice kind="info" compact title={t(copied === "done" ? "detail.shareDone" : "detail.shareBlocked")} />}
-      <Cell className="items-center">
-        <RowFacts row={row} />
-        {asset === undefined ? null : asset.tags.map((tag) => <Tag key={tag.id}>{tag.title[language]}</Tag>)}
-        <Tag>{t(`completion.${asset?.completion ?? row.entry.completion}`)}</Tag>
-        {row.entry.analytics.map((analytic) => <Tag key={analytic}>{t(`analytic.${analytic}`)}</Tag>)}
-      </Cell>
       {asset === undefined ? (
         progress === undefined ? (
-          <>
-            <UnavailableNotice row={row} />
-            {row.status === "missing" ? <Notice kind="info" compact title={t("detail.planned")}>{row.entry.distinction[language]}</Notice> : null}
-          </>
+          <UnavailableNotice row={row} />
         ) : null
       ) : (
         <>

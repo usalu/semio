@@ -1,6 +1,6 @@
 /** 🌐️ Exercises the served Draw guest through real pointer input and independently parses its export. */
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,7 +50,8 @@ page.on("framenavigated", frame => { if (frame === page.mainFrame()) report.navi
 const errors = report.errors;
 const workerObservers = [];
 page.on("worker", worker => {
-  worker.on("console", m => { if (process.env.PROBE_DIAG) console.log("[DEBUG] W", Date.now() % 1000000, (m.text().includes("archive/replacement wait") ? m.text().replace(/grant=Retained[^}]*}/, "").slice(0, 20000) : m.text().slice(0, 600))); });
+  let diagnostics = 0;
+  worker.on("console", m => { const text = m.text(); if (process.env.PROBE_DIAG && diagnostics < 100 && /last_exit=\[(?!none\])|archive\/replacement wait|panic|dispatch-failed/i.test(text)) { diagnostics++; appendFileSync(join(output, "guest-diagnostics.txt"), text.slice(0, 20000) + "\n"); console.log("[DEBUG] W", Date.now() % 1000000, text.slice(0, 4000)); } });
   workerObservers.push(worker.evaluate(() => {
     self.addEventListener("error", event => console.error("Draw worker error", event.message));
     self.addEventListener("unhandledrejection", event => console.error("Draw worker rejection", String(event.reason)));

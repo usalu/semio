@@ -37,16 +37,13 @@ use semio_s_artifact_cad_cad_picking as picking;
 use semio_s_artifact_cad_cad_typology::resolve_typology_style;
 use crate::{windows::building, windows::energy, windows::shape, windows::structure_classic};
 use semio_s_artifact_cad_cad_kit::editor::cad::terminology::{object_name, CadLabels};
-use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_pane_suffix, camera_json, CadPlayView, CAD_DISLOCATE_UTILITY_ID, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN, CAD_PLAY_APP_ID};
+use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_pane_suffix, camera_json, CadPlayRuntime, CadPlayView, CAD_DISLOCATE_UTILITY_ID, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN, CAD_PLAY_APP_ID};
 use semio_s_artifact_cad_cad_model::{geometry::CadGeometry, geometry::CadObject};
-use semio_s_artifact_cad_cad_inferences::{object_mesh_data, object_scale_json, resolve_object_mesh_url};
 use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot, snapshot::CadWorkingScene};
 use semio_framework_value::DslValue;
-use semio_plugin::mesh_from_kind;
 use semio_plugin::scene_surface;
 use semio_plugin::world3d_environment_json;
 use semio_plugin::world3d_fit_json;
-use semio_plugin::world3d_mesh_id_from_url;
 use semio_plugin::world3d_selection_json;
 use semio_plugin::ActionDescriptor;
 use semio_plugin::BuiltNode;
@@ -100,13 +97,6 @@ pub fn instance_is_component_hovered(view: &CadPlayView, object_id: &str) -> boo
     view.interaction.is_hovered(object_id)
 }
 
-/// 🕹️ Whether this window's active Dislocate utility has a visible handle for the selection:
-/// the utility is active on this window, at least one of its transforms is enabled and the `"cad"`
-/// domain selects at least one of THIS pane's objects (`selected_ids`, already pane-scoped).
-pub fn gumball_active(selected_ids: &[String], active_utility: Option<&str>, options: CadDislocateOptions) -> bool {
-    active_utility == Some(CAD_DISLOCATE_UTILITY_ID) && (options.move_enabled || options.rotate_enabled) && !selected_ids.is_empty()
-}
-
 /// 🌉️ `f64_array_value` — small local helper turning a fixed-size point/vector array into a
 /// `DslValue::Array` of floats (mirrors `vec3_json` in `⚙️engine/🕹️interaction/🦀️.rs`).
 fn f64_array_value(values: &[f64]) -> DslValue {
@@ -119,44 +109,8 @@ pub const CAD_FIT_PADDING: f64 = 1.25;
 /// 🥽️ The granularity a world-3d pane pick selects under in the `"cad"` interaction domain.
 pub const CAD_WORLD_PICK_GRANULARITY: &str = "object";
 
-/// 🌉️ `MeshData` (`semio_plugin`) carries its own first-party `From<MeshData> for
-/// pack::json::Value` — reached here through `protocol`'s `os_pack` re-export of the same `pack`
-/// crate, never `serde_json`. Bridged once, here, at the point each mesh payload is assembled.
-fn mesh_data_to_dsl(data: &semio_plugin::MeshData) -> DslValue {
-    semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(data.clone()))
-}
-
-/// 🥽️ Mesh id an instance references — a URL-backed asset keeps its stable `mesh:{slug}` id (one
-/// shared `{ id, url }` entry per asset); every other object owns its own tessellation under its
-/// object id (`world_meshes_json` inlines the BREP mesh as `{ id, data }`).
-fn instance_mesh_id(object: &CadObject) -> String {
-    resolve_object_mesh_url(object).map_or_else(|| object.id.clone(), |url| world3d_mesh_id_from_url(&url))
-}
-
 pub fn world_instances_json(objects: &[CadObject], view: &CadPlayView) -> String {
-    let instances: Vec<DslValue> = objects
-        .iter()
-        .filter(|object| object.visible)
-        .map(|object| {
-            let mesh_id = instance_mesh_id(object);
-            let selected = view.interaction.is_selected(&object.id);
-            let hovered = instance_is_component_hovered(view, &object.id);
-            DslValue::object([
-                ("id".to_string(), DslValue::String(object.id.clone())),
-                ("meshId".to_string(), DslValue::String(mesh_id)),
-                ("position".to_string(), f64_array_value(&object.origin)),
-                ("rotation".to_string(), f64_array_value(&object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]))),
-                ("scale".to_string(), f64_array_value(&object_scale_json(object))),
-                ("label".to_string(), DslValue::String(object_name(object, view.axes))),
-                ("color".to_string(), DslValue::String(resolve_typology_style(&object.typology).color)),
-                ("selected".to_string(), DslValue::Bool(selected)),
-                ("hovered".to_string(), DslValue::Bool(hovered)),
-                ("disabled".to_string(), DslValue::Bool(object.locked)),
-                ("opacity".to_string(), DslValue::float(if object.locked { picking::WORLD_LOCKED_OPACITY_SCALE } else { 1.0 })),
-            ])
-        })
-        .collect();
-    semio_framework_pack_json::to_json_string(&instances)
+    semio_s_artifact_cad_cad_kit::world_scene::instances(objects, |object| object_name(object, view.axes), |object| resolve_typology_style(&object.typology).color, |object| view.interaction.is_selected(&object.id), |object| instance_is_component_hovered(view, &object.id), picking::WORLD_LOCKED_OPACITY_SCALE)
 }
 
 /// 🥽️ The pane's mesh roster: one `{ id, url }` reference per URL-backed asset and one inline
@@ -165,29 +119,7 @@ pub fn world_instances_json(objects: &[CadObject], view: &CadPlayView) -> String
 /// pages, not by the 32 KiB surface spine). An empty pane keeps the fallback kind so the viewport
 /// still has a mesh to frame.
 pub fn world_meshes_json(objects: &[CadObject], geometry: Option<&CadGeometry>) -> String {
-    let mut meshes: Vec<DslValue> = Vec::new();
-    let mut url_ids: Vec<String> = Vec::new();
-    for object in objects.iter().filter(|object| object.visible) {
-        match resolve_object_mesh_url(object) {
-            Some(url) => {
-                let id = world3d_mesh_id_from_url(&url);
-                if url_ids.contains(&id) {
-                    continue;
-                }
-                meshes.push(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("url".to_string(), DslValue::String(url))]));
-                url_ids.push(id);
-            }
-            None => {
-                let data = object_mesh_data(object, geometry);
-                meshes.push(DslValue::object([("id".to_string(), DslValue::String(object.id.clone())), ("data".to_string(), mesh_data_to_dsl(&data))]));
-            }
-        }
-    }
-    if meshes.is_empty() {
-        let data = mesh_from_kind(CAD_FALLBACK_MESH_KIND);
-        meshes.push(DslValue::object([("id".to_string(), DslValue::String(CAD_FALLBACK_MESH_KIND.to_string())), ("data".to_string(), mesh_data_to_dsl(&data))]));
-    }
-    semio_framework_pack_json::to_json_string(&meshes)
+    semio_s_artifact_cad_cad_kit::world_scene::meshes(objects, geometry, CAD_FALLBACK_MESH_KIND)
 }
 
 //#region 🔖️MeshLaneCache
@@ -298,8 +230,11 @@ pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadO
     let hovered = view.interaction.hovered_ids.iter().find(|id| owned(id)).map(String::as_str);
     let mut value: DslValue = semio_framework_pack_json::from_json_str(&world3d_selection_json("rectangle", &ids, hovered), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| DslValue::object(Vec::new()));
     if let DslValue::Object(entries) = &mut value {
-        let active = gumball_active(&ids, active_utility, options);
+        let mut gumball_objects = Vec::new();
         if active_utility == Some(CAD_DISLOCATE_UTILITY_ID) {
+            if options.move_enabled || options.rotate_enabled {
+                gumball_objects.extend(ids.iter().filter_map(|id| objects.iter().find(|object| object.id == *id && object.visible && !object.locked)));
+            }
             dsl_object_upsert(entries, "transformMode", DslValue::String("transform".into()));
             dsl_object_upsert(
                 entries,
@@ -314,7 +249,13 @@ pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadO
                 ]),
             );
         }
-        dsl_object_upsert(entries, "gumballActive", DslValue::Bool(active));
+        dsl_object_upsert(entries, "gumballActive", DslValue::Bool(!gumball_objects.is_empty()));
+        if let Some(target) = gumball_objects.first() {
+            dsl_object_upsert(entries, "gumballTarget", f64_array_value(&target.origin));
+            if gumball_objects.len() != ids.len() {
+                dsl_object_upsert(entries, "gumballSelectionIds", DslValue::Array(gumball_objects.iter().map(|object| DslValue::String(object.id.clone())).collect()));
+            }
+        }
         dsl_object_upsert(entries, "engagementSessionActive", DslValue::Bool(runtime.engagement_session.as_ref().is_some_and(|session| session.pane == pane)));
         dsl_object_upsert(entries, "showEdges", DslValue::Bool(true));
         if let (Some(model_definition_id), Some(reference_id)) = (runtime.selected_reference_model_definition_id.as_deref(), runtime.selected_reference_id.as_deref()) {
@@ -327,26 +268,7 @@ pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadO
 }
 
 pub fn world_references_json(document: &CadSnapshot, pane: CadPaneId) -> Option<String> {
-    let references = document.references_by_model_definition_id.get(pane.model_definition_id())?;
-    if references.is_empty() {
-        return None;
-    }
-    let records: Vec<DslValue> = references
-        .iter()
-        .filter(|reference| !reference.hidden)
-        .map(|reference| {
-            DslValue::object([
-                ("id".to_string(), DslValue::String(reference.id.clone())),
-                ("url".to_string(), DslValue::String(reference.source_url.clone())),
-                ("origin".to_string(), f64_array_value(&reference.origin)),
-                ("widthWorld".to_string(), DslValue::float(if reference.width_world > 0.0 { reference.width_world } else { 1.0 })),
-                ("locked".to_string(), DslValue::Bool(reference.locked)),
-                ("hidden".to_string(), DslValue::Bool(reference.hidden)),
-                ("opacity".to_string(), DslValue::float(reference.opacity.unwrap_or(1.0))),
-            ])
-        })
-        .collect();
-    Some(semio_framework_pack_json::to_json_string(&records))
+    semio_s_artifact_cad_cad_kit::world_scene::references(document, pane)
 }
 
 /// 🧲️ How many pick-target preview items one pane may publish per frame. The `engagementPreview`
@@ -535,10 +457,9 @@ fn engagement_step_text(labels: &CadLabels, step: &str) -> String {
     }
 }
 
-pub fn cad_window_engagement(envelope: &CadPlayView, pane: CadPaneId, labels: &CadLabels, terminology: Terminology, locale: Locale) -> WindowEngagement {
-    let selected_count = envelope.interaction.ids.len();
+pub fn cad_window_engagement(runtime: &CadPlayRuntime, selected_count: usize, pane: CadPaneId, labels: &CadLabels, terminology: Terminology, locale: Locale) -> WindowEngagement {
     let model_definition_id = pane.model_definition_id();
-    let pane_session = envelope.runtime.engagement_session.as_ref().filter(|session| session.pane == pane);
+    let pane_session = runtime.engagement_session.as_ref().filter(|session| session.pane == pane);
     let session_active = pane_session.is_some();
     let possible_engagements: Vec<WindowEngagementPossible> = if let Some(session) = pane_session {
         keyed_transitions(session)
@@ -561,13 +482,13 @@ pub fn cad_window_engagement(envelope: &CadPlayView, pane: CadPaneId, labels: &C
             })
             .collect()
     };
-    let step_text = pane_session.map_or_else(|| engagement_step_text(labels, &envelope.runtime.engagement_step), |session| state_prompt(session, terminology, locale));
+    let step_text = pane_session.map_or_else(|| engagement_step_text(labels, &runtime.engagement_step), |session| state_prompt(session, terminology, locale));
     WindowEngagement {
         session_active: Some(session_active),
         options: None,
         input: Some(WindowEngagementInput {
             id: Some("engagement-input".into()),
-            value: Some(envelope.runtime.engagement_input.clone()),
+            value: Some(runtime.engagement_input.clone()),
             placeholder: Some(labels.action_placeholder.into()),
             disabled: None,
             on_change: Some(cad_action("engagementInput", Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string()))])))),
@@ -580,9 +501,10 @@ pub fn cad_window_engagement(envelope: &CadPlayView, pane: CadPaneId, labels: &C
         status: Some(vec![
             WindowEngagementStatus { id: "cad-status".into(), text: format!("{selected_count} {}", labels.selected.as_str()) },
             WindowEngagementStatus { id: "cad-step".into(), text: format!("{}: {step_text}", labels.step.as_str()) },
-            WindowEngagementStatus { id: "cad-response".into(), text: envelope.runtime.engagement_session.as_ref().and_then(|session| session.last_response.clone()).unwrap_or_else(|| labels.ok.into()) },
+            WindowEngagementStatus { id: "cad-response".into(), text: runtime.engagement_session.as_ref().and_then(|session| session.last_response.clone()).unwrap_or_else(|| labels.ok.into()) },
         ]),
         possible_engagements: Some(possible_engagements),
+        requested_utility: None,
     }
 }
 //#endregion 🔖️Engagement

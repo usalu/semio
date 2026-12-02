@@ -4,6 +4,7 @@ import { repositoryCargoNetworkV1 } from "../../../../../../../🧰️framework/
 import { componentPassPlanV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🟦️.ts";
 import { repositoryCachePartitionRootDataV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import { buildComponentClosureV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts";
+import { descriptorEmitterPinArgumentsV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import { passHistoryProfileV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts";
 import { componentFleetChargeV1, componentPassPeakMegabytesV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧵️job-slots/🟦️.ts";
 import { readUnitHistoryV1, unitHistoryPathV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
@@ -18,12 +19,16 @@ class NormComponentClosure extends BundleScript {
     if (!selected.size || selected.size !== args.length || args.some(id => !allowed.has(id))) {
       throw Error("Pass one or more distinct Norm plugin IDs");
     }
+    const pin = process.env.NORM_DESCRIPTOR_EMITTER_PIN;
+    const emitterPin = pin === undefined ? undefined : descriptorEmitterPinArgumentsV1(pin, "prototype", process.platform);
     const outcome = await buildComponentClosureV1(this.repoRoot, selected, {
       facet: "browser",
       invocation: this.invocation,
       network: repositoryCargoNetworkV1(this.invocation, this.repoRoot),
       control: scriptCompilerAdmissionControlV1(this.invocation, "component:driver", 0),
       serialCompilerGrowth: true,
+      ...(emitterPin === undefined ? {} : { emitterPin }),
+      ...(process.env.NORM_FROZEN_COMPONENT_BUILD === "1" ? { snapshotSources: process.env.NORM_RETAINED_COMPONENT_SNAPSHOT ?? true as const } : {}),
     });
     console.log(`[component] ${args.join(", ")}: built, described and materialized; report ${outcome.report}`);
   }

@@ -249,6 +249,22 @@ async fn unresolved_action_choices_follow_neutral_catalog_contract() {
         let expected: Vec<String> = if row["unresolved"].as_bool().unwrap() { vec!["kindChoice".into()] } else { Vec::new() };
         assert_eq!(unresolved, expected, "{}", row["id"]);
     }
+    for row in fixture["presence"].as_array().unwrap() {
+        use semio_framework_manifest_arg_schema::ArgSchema;
+        let mut def = ActionArgDef::select("value", LocalizedLabel::data("Value"), Vec::new()).required();
+        match row["kind"].as_str().unwrap() {
+            "any" => def.schema = ArgSchema::Any,
+            "empty-text" => {
+                if let ArgSchema::String { min_len, .. } = &mut def.schema {
+                    *min_len = Some(0);
+                }
+            }
+            _ => {}
+        }
+        let effective = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&row["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+        let unresolved = crate::unresolved_action_args(&[def], &effective);
+        assert_eq!(!unresolved.is_empty(), row["unresolved"].as_bool().unwrap(), "{}", row["id"]);
+    }
 }
 
 #[semio_framework_async_macros::async_test]

@@ -1,7 +1,7 @@
 import {spawn,spawnSync} from "node:child_process";
-import {mkdtempSync,readFileSync,readdirSync,rmSync,statfsSync,writeFileSync,existsSync,type Dirent} from "node:fs";
+import {mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,statfsSync,writeFileSync,existsSync,type Dirent} from "node:fs";
 import {freemem,homedir,tmpdir} from "node:os";
-import {join,resolve} from "node:path";
+import {dirname,join,resolve} from "node:path";
 import {type TestFileNeedV1,type TestFilePolicyV1,type TestFileUnmetV1} from "../🟦️.ts";
 import toolPolicy from "../🔣️.json" with {type:"json"};
 
@@ -37,6 +37,25 @@ export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNe
   }
  }
  return unmet.length===0?{met:true,provisioned}:{met:false,unmet,provisioned};
+}
+
+/** 🔌️ How a git command is run for the checkout condition: its arguments, the folder, the environment; the exit status and the text it printed. */
+export type TrackedCheckoutRunV1=(args:readonly string[],cwd:string,environment:Readonly<Record<string,string>>)=>Readonly<{status:number|null;stdout:string}>;
+
+const runGitV1:TrackedCheckoutRunV1=(args,cwd,environment)=>{
+ const run=spawnSync("git",[...args],{cwd,env:{...environment},encoding:"utf8",timeout:30000,maxBuffer:1<<20});
+ return {status:run.status,stdout:run.stdout??""};
+};
+
+/** 🌿️ Whether `root` is a git checkout of its own that tracks its files: git, searching no folder above `root`, names `root` the top of a work tree and its index tracks the policy file of the test-file tool. A land overlay and the replica of a worker carry no index, so only the live checkout meets it: the laws that read the tracked file set of the checkout (`git ls-files`, `git grep`) ask for it. */
+export function trackedCheckoutV1(root:string,home:string=toolPolicy.home,environment:Readonly<Record<string,string|undefined>>=process.env,run:TrackedCheckoutRunV1=runGitV1):boolean{
+ let real:string;
+ try{real=realpathSync(root);}catch{return false;}
+ const env=Object.fromEntries(Object.entries(environment).filter((row):row is [string,string]=>row[1]!==undefined&&!row[0].startsWith("GIT_")));
+ const guarded={...env,GIT_CEILING_DIRECTORIES:dirname(real)},top=run(["rev-parse","--show-toplevel"],real,guarded);
+ if(top.status!==0)return false;
+ try{if(realpathSync(top.stdout.trim())!==real)return false;}catch{return false;}
+ return run(["ls-files","--error-unmatch","--",home],real,guarded).status===0;
 }
 
 /** 🏠️ The needs ports of this machine with its own `repo` binary (the one of the account, as the worker finds it). */
@@ -85,6 +104,7 @@ export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;repo:str
     const reference=(rule as {reference?:{file:string;pointer:string}}).reference,roots=reference===undefined?undefined:pointedV1(input.root,reference.file,reference.pointer);
     return Array.isArray(roots)&&roots.length>0&&roots.every(name=>typeof name==="string"&&holdsTypeScriptV1(join(input.root,name)));
    }
+   if(rule.kind==="tracked-checkout")return trackedCheckoutV1(input.root,toolPolicy.home,input.environment);
    if(rule.kind==="memory-headroom")return memoryHeadroomMetV1(freemem(),rule as unknown as {megabytes:number;floorMegabytes?:number});
    const reference=(rule as {reference?:{file:string;pointer:string}}).reference,needed=reference===undefined?0:pointedV1(input.root,reference.file,reference.pointer);
    if(typeof needed!=="number")return false;

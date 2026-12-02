@@ -397,6 +397,13 @@ impl RoutingArtifactChannel {
         Some((artifact_id, document))
     }
 
+    /// 📖️ The stored pair answers a read of a guest that does not hold it (`holds`). A folder workspace persists the guest's pair after every commit
+    /// ([`Self::persist_folder_guest`]), so the stored pair IS the live document, and reading it needs neither a guest nor a document load.
+    pub fn unloaded_read(&self, commands: &[AppCommand], session_document: Option<&(String, Arc<SessionDocumentPair>)>, holds: bool) -> Option<AppFrame> {
+        let ([AppCommand::ReadArtifact], Some((_, document)), Some(_), false) = (commands, session_document, self.folder.as_ref(), holds) else { return None };
+        Some(AppFrame::Artifact { pack: document.pack.clone(), spr: document.spr.clone() })
+    }
+
     /// 🚫️ The refusal a NEW edit on a hub session gets before its guest runs ([`hub_edit_refusal`]); `None` in a
     /// folder workspace and for every command that authors no edit. A commit or rollback of a transaction already in
     /// flight and an undo still run: they only settle or revert local state.
@@ -619,6 +626,10 @@ impl ArtifactChannel for RoutingArtifactChannel {
         let session_document = self.session_document_for(instance, &route);
         let hub_bound = self.hub.is_some() && session_document.is_some();
         let mut channels = self.channels.lock().expect("routing channel cache lock poisoned");
+        let holds = session_document.as_ref().is_some_and(|(artifact_id, _)| channels.get(&route).is_some_and(|channel| channel.holds_session_document(instance, artifact_id)));
+        if let Some(frame) = self.unloaded_read(&commands, session_document.as_ref(), holds) {
+            return Ok(vec![frame]);
+        }
         if !channels.contains_key(&route) {
             let channel = open_plugin_artifact_channel_scoped(self.components.as_ref(), &route.plugin_id, route.app_id.as_deref(), &self.actor_label, scope, self.host_driver_policy, self.operation_policy).map_err(routing_fault)?;
             channels.insert(route.clone(), channel);

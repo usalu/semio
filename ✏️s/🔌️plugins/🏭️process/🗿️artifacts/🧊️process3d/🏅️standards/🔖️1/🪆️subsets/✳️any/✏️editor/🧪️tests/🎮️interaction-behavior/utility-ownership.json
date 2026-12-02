@@ -1,0 +1,8 @@
+[
+  {"utility":null,"faceDrag":true},
+  {"utility":"","faceDrag":true},
+  {"utility":"select","faceDrag":true},
+  {"utility":"cut","faceDrag":false},
+  {"utility":"drill","faceDrag":false},
+  {"utility":"attach","faceDrag":false}
+]

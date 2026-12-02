@@ -30,7 +30,7 @@ function decide(entry:Case){
 
 function seeded(count:number,seed:number):Case[]{
  let state=seed;const random=()=>{state=(state*1103515245+12345)%2147483648;return state/2147483648;},chance=(p:number)=>random()<p;
- const ENV=hex("env"),owner=(name:string,version:string,env=ENV,extra:Record<string,unknown>={})=>({root:"pkg/"+name,kind:"project",fragment:hex(name+version),bytes:1,edgesEnv:env,targets:["build"],...extra});
+ const ENV=hex("env"),owner=(name:string,version:string,extra:Record<string,unknown>={})=>({root:"pkg/"+name,kind:"project",fragment:hex(name+version),bytes:1,edgesReads:hex("reads"),targets:["build"],...extra});
  const out:Case[]=[];
  for(let at=0;at<count;at++){
   const names=Array.from({length:6},(_,index)=>"n"+index),base:Side={env:ENV,global:hex("g0"),membership:hex("m0"),owners:{},rows:{},covered:null,at:null};
@@ -52,7 +52,7 @@ function seeded(count:number,seed:number):Case[]{
   if(chance(0.3)){patch.upserts[DERIVED]=["d/answer","d/support2"];mine.rows[DERIVED]=patch.upserts[DERIVED];}
   if(chance(0.2))head.rows[DERIVED]=["d/answer","d/support3"];
   if(chance(0.04))head.env=hex("env2");
-  if(chance(0.04)){mine.env=hex("env3");for(const name of Object.keys(mine.owners))if(chance(0.7))mine.owners[name]={...mine.owners[name],edgesEnv:mine.env};}
+  if(chance(0.04))mine.env=hex("env3");
   if(chance(0.15))head.global=hex("gh");if(chance(0.15))mine.global=chance(0.5)?hex("gm"):head.global;
   if(chance(0.3))head.membership=hex("mh");if(chance(0.3))mine.membership=chance(0.5)?hex("mm"):head.membership;
   if(chance(0.7)){mine.at=1000+Math.floor(random()*100);mine.covered=Object.keys(mine.owners).filter(()=>chance(0.6));}
@@ -83,7 +83,7 @@ test("a disjoint delta merges: both sides' owners survive, the pseudo owners kee
  expect(found.conflict).toBeNull();expect(found.owners.n1.fragment).toBe(hex("peer"));expect(found.owners.n4.fragment).toBe(hex("mine"));
  expect(found.upserts["@env"]).toEqual(["env/mine","env/peer"]);expect(found.upserts.n4).toEqual(["n4/mine"]);
  expect(found.covered).toEqual({names:["n1","n2","n4","n5"],at:900});expect(found.theirs).toEqual(["n1"]);expect(found.ours).toEqual(["n4"]);
- expect(ENV).toBe(found.owners.n1.edgesEnv);
+ expect(found.owners.n1.edgesReads).toBe(hex("reads"));
 });
 
 test("an owner both sides wrote, or whose facts a peer changed, refuses the merge and names the owner",()=>{

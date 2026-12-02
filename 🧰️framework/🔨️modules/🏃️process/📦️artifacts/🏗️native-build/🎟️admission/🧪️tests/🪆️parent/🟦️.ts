@@ -55,7 +55,7 @@ test("broker refuses permanently oversized local work before the first waiter or
   const probe=connect(broker.endpoint,{...unit("first"),op:"probe"});
   const client=connect(broker.endpoint,unit("first"));
   try{
-   expect(await probe.next(),row.name).toMatchObject({op:"headroom",wait:row.expected==="refused"});
+   expect(await probe.next(),row.name).toMatchObject({op:"headroom",wait:row.expected==="refused"||row.wait});
    const first=await client.next();
    if(row.expected==="refused"){
     expect(validate(first),row.name).toBe(true);

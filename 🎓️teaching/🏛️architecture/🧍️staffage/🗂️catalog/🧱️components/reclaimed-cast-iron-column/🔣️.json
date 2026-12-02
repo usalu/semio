@@ -518,7 +518,7 @@
      "joint": {
       "type": "revolute",
       "minDeg": -95,
-      "maxDeg": 60
+      "maxDeg": 90.3
      },
      "mass": {
       "kg": 0.35,
@@ -9791,8 +9791,8 @@
      "de": "Aus den Lagerböcken heben"
     },
     "description": {
-     "en": "The slings are put on (a cut: a rigid sling cannot be threaded under the shaft), take up the load and hoist the column 0.5 m clear of the cradles, which stay on the ground.",
-     "de": "Die Schlingen werden angelegt (ein Schnitt: eine starre Schlinge lässt sich nicht unter dem Schaft durchziehen), nehmen die Last auf und heben die Stütze 0,5 m über die Lagerböcke, die am Boden bleiben."
+     "en": "The column rests in its cradles with two basket slings already beneath the shaft. Their upright eyes are drawn together onto the hook, then the crane lifts the column half a metre clear.",
+     "de": "Die Stütze ruht auf ihren Lagerböcken in zwei bereits untergelegten Rundschlingen. Die aufrechten Augen werden zum Haken zusammengeführt, dann hebt der Kran die Stütze einen halben Meter an."
     },
     "durationS": 4,
     "fps": 30,
@@ -9801,8 +9801,16 @@
     "keys": [
      {
       "t": 0,
-      "pose": "stored",
-      "ease": "step"
+      "pose": "slung",
+      "ease": "smooth",
+      "bones": {
+       "sling-a": {
+        "angleDeg": 90.2046
+       },
+       "sling-b": {
+        "angleDeg": -89.7954
+       }
+      }
      },
      {
       "t": 1,
@@ -9810,7 +9818,7 @@
       "ease": "linear"
      },
      {
-      "t": 1.4,
+      "t": 1.45,
       "pose": "slung",
       "ease": "smooth"
      },
@@ -9858,8 +9866,8 @@
       "fromS": 0,
       "toS": 1,
       "title": {
-       "en": "Putting on the slings",
-       "de": "Anschlagen"
+       "en": "Gathering the sling eyes",
+       "de": "Schlingenaugen zusammenführen"
       }
      },
      {
@@ -9886,8 +9894,8 @@
       "t": 1,
       "kind": "motion",
       "title": {
-       "en": "Slings on the hook (cut)",
-       "de": "Schlingen im Haken (Schnitt)"
+       "en": "Sling eyes meet on the hook",
+       "de": "Schlingenaugen treffen am Haken zusammen"
       }
      },
      {

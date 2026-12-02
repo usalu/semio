@@ -37,6 +37,8 @@ pub struct WorldBridgeState {
 
     pub snapshot_apply: Option<World3dSnapshotApplyCursor>,
 
+    pub scene_bridge_selected: bool,
+
     /// 🌉️ The mesh-wire → snapshot bridge (`//#region 🌉️World3dSceneBridge`) that gives a producer
     /// publishing only plain-JSON `meshes_json`/`instances_json` the same typed snapshot a
     /// snapshot-native producer hands over.
@@ -67,6 +69,7 @@ impl WorldBridgeState {
     pub fn new() -> Self {
         Self {
             snapshot_lease: None,
+            scene_bridge_selected: false,
             scene_bridge: None,
             scene_bridge_close: None,
             scene_bridge_lease: None,

@@ -1,7 +1,7 @@
 import {retirePrivateRepositoryRootV1} from "./🪦️retirement/🟦️.ts";
 /** 🧫️ A private repository per test process: its own store, caches, lease images and scratch, so no test touches the checkout's live store. @see ../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts */
 import {mkdir,mkdtemp} from "node:fs/promises";
-import {realpathSync,rmSync} from "node:fs";
+import {realpathSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {afterAll} from "bun:test";
 import {withNativeStorageGeometryV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
@@ -9,8 +9,7 @@ import {mountedImageGeometryV1} from "../../../../../../🔨️modules/🏃️pr
 import {lstatSync,readdirSync,statfsSync} from "node:fs";
 import {withBuildTestInvocationV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/📥️invocation/🟦️.ts";
 import {withRepositoryCompilerRuntimeEntriesV1} from "../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
-import {detachDiskImagesUnderV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🖼️images/🟦️.ts";
-import {sweepLeakedSandboxImagesV1,writeSandboxOwnerV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
+import {releaseSandboxRootV1,sweepSandboxParentsV1,writeSandboxOwnerV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
 import {adoptInstalledRustToolchainForV1,adoptInstalledNxToolkitIdentityV1,adoptAuthoredNxConfigurationForV1,adoptBuildOwnerRegistryForV1,adoptAuthoredCargoConfigurationForV1,adoptCargoProfilePolicySourcesForV1} from "./🧰️adoption/🟦️.ts";
 import {privateRepositoryStartDirectoryV1,testCheckoutRootV1,requirePrivateRepositoryWorkspaceV1,privateRepositoryParentsV1,privateRepositoryDeepestV1,privateRepositoryInvocationV1,type PrivateRepositoryInvocationOptionsV1,withPrivateRepositoryWorkingDirectoryV1,type PrivateRepositoryProfileV1} from "./📥️invocation/🟦️.ts";
 export {testCheckoutRootV1,testToolchainDirectoryV1,testNxToolkitDirectoryV1,requirePrivateRepositoryWorkspaceV1,type PrivateRepositoryProfileV1,type PrivateRepositoryInvocationOptionsV1} from "./📥️invocation/🟦️.ts";
@@ -29,12 +28,13 @@ async function retirePrivateRootV1(root:string):Promise<void>{
 }
 /** 🧹️ Sweeps the private repositories a killed test process left behind: images of dead owners (identity by pid and start time) are detached nested first and the dead directories removed. */
 function reapStalePrivateRootsV1(parent:string):void{
- try{sweepLeakedSandboxImagesV1({parents:[parent]});}catch(error){process.stderr.write("[test] stale-private-repository-sweep-failed:"+parent+" "+String((error as Error).message)+"\n");}
+ try{sweepSandboxParentsV1({extra:[parent]});}catch(error){process.stderr.write("[test] stale-private-repository-sweep-failed:"+parent+" "+String((error as Error).message)+"\n");}
 }
-/** 🪝️ Detaches the images and removes the root of a private repository when its owning process ends, also on failure, timeout and signal exit. */
+/** 🪝️ Detaches the images and removes the root of a private repository when its owning process ends, also on failure, timeout and a terminating signal; a root whose image stays attached is kept with its owner row, so the sweep of dead owners finds it. */
 function releasePrivateRootAtExitV1(root:string):void{
- const release=()=>{try{detachDiskImagesUnderV1(root);rmSync(root,{recursive:true,force:true});}catch{}};
+ const release=()=>{try{releaseSandboxRootV1(root);}catch{}};
  process.once("exit",release);
+ for(const signal of["SIGINT","SIGTERM","SIGHUP"]as const)process.once(signal,()=>{release();process.kill(process.pid,signal);});
 }
 /** 🌡️ The host free bytes every image of a private repository is sized from (40 GiB: a graph image of 3 GiB funds the production optional headroom, a rust image of 13 GiB), fixed so that sizing never depends on the disk or load of the machine; images are sparse and only grow with what the test writes. */
 export const privateRepositoryHostFreeBytesV1=40*1073741824;

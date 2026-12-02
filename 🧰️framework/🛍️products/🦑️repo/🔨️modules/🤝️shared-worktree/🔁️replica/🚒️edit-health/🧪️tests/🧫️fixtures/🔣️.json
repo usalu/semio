@@ -1,0 +1,762 @@
+{
+ "version": 1,
+ "routes": [
+  {
+   "path": "src/a.ts",
+   "lane": "typescript"
+  },
+  {
+   "path": "x/🟨️.mjs",
+   "lane": "typescript"
+  },
+  {
+   "path": "x/🟨️.d.mts",
+   "lane": "typescript"
+  },
+  {
+   "path": "ui/View.tsx",
+   "lane": "typescript"
+  },
+  {
+   "path": "crates/a/src/lib.rs",
+   "lane": "rust"
+  },
+  {
+   "path": "crates/a/Cargo.toml",
+   "lane": "rust"
+  },
+  {
+   "path": "README.md",
+   "lane": null
+  },
+  {
+   "path": "Cargo.lock",
+   "lane": null
+  },
+  {
+   "path": "a.json",
+   "lane": null
+  },
+  {
+   "path": "node_modules/p/i.ts",
+   "lane": null
+  },
+  {
+   "path": "a/target/debug/x.rs",
+   "lane": null
+  },
+  {
+   "path": ".cache/f/x.ts",
+   "lane": null
+  },
+  {
+   "path": ".git/hooks/x.ts",
+   "lane": null
+  },
+  {
+   "path": "a/🗑️generated/z.ts",
+   "lane": null
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/s.ts",
+   "lane": null
+  },
+  {
+   "path": "a.tsx.bak",
+   "lane": null
+  }
+ ],
+ "folds": [
+  {
+   "id": "break-then-clean",
+   "steps": [
+    {
+     "atMs": 1000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "broken",
+      "files": [
+       "a.ts",
+       "b.ts",
+       "a.ts"
+      ]
+     }
+    },
+    {
+     "atMs": 5000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "ok",
+      "files": []
+     }
+    }
+   ],
+   "lanes": [
+    {
+     "lane": "typescript",
+     "status": "ok",
+     "sinceMs": 5000,
+     "files": [],
+     "agent": "H1"
+    }
+   ],
+   "status": "ok"
+  },
+  {
+   "id": "broken-keeps-its-start-and-takes-the-latest-agent",
+   "steps": [
+    {
+     "atMs": 1000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "broken",
+      "files": [
+       "a.ts"
+      ]
+     }
+    },
+    {
+     "atMs": 20000,
+     "lane": "typescript",
+     "agent": "H2",
+     "outcome": {
+      "status": "broken",
+      "files": [
+       "b.ts",
+       "a.ts"
+      ]
+     }
+    }
+   ],
+   "lanes": [
+    {
+     "lane": "typescript",
+     "status": "broken",
+     "sinceMs": 1000,
+     "files": [
+      "a.ts",
+      "b.ts"
+     ],
+     "agent": "H2"
+    }
+   ],
+   "status": "broken"
+  },
+  {
+   "id": "a-check-that-did-not-run-keeps-the-break",
+   "steps": [
+    {
+     "atMs": 1000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "broken",
+      "files": [
+       "a.ts"
+      ]
+     }
+    },
+    {
+     "atMs": 50000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "unchecked",
+      "files": [],
+      "reason": "load"
+     }
+    }
+   ],
+   "lanes": [
+    {
+     "lane": "typescript",
+     "status": "broken",
+     "sinceMs": 1000,
+     "files": [
+      "a.ts"
+     ],
+     "agent": "H1"
+    }
+   ],
+   "status": "broken"
+  },
+  {
+   "id": "a-stale-break-is-forgotten-by-an-unchecked-run",
+   "steps": [
+    {
+     "atMs": 1000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "broken",
+      "files": [
+       "a.ts"
+      ]
+     }
+    },
+    {
+     "atMs": 181001,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "unchecked",
+      "files": [],
+      "reason": "load"
+     }
+    }
+   ],
+   "lanes": [
+    {
+     "lane": "typescript",
+     "status": "unchecked",
+     "sinceMs": 181001,
+     "files": [],
+     "agent": "H1"
+    }
+   ],
+   "status": "unchecked"
+  },
+  {
+   "id": "a-break-exactly-at-the-stale-age-still-counts",
+   "steps": [
+    {
+     "atMs": 1000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "broken",
+      "files": [
+       "a.ts"
+      ]
+     }
+    },
+    {
+     "atMs": 181000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "unchecked",
+      "files": [],
+      "reason": "load"
+     }
+    }
+   ],
+   "lanes": [
+    {
+     "lane": "typescript",
+     "status": "broken",
+     "sinceMs": 1000,
+     "files": [
+      "a.ts"
+     ],
+     "agent": "H1"
+    }
+   ],
+   "status": "broken"
+  },
+  {
+   "id": "lanes-are-kept-in-name-order",
+   "steps": [
+    {
+     "atMs": 1000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "broken",
+      "files": [
+       "a.ts"
+      ]
+     }
+    },
+    {
+     "atMs": 2000,
+     "lane": "rust",
+     "agent": "H1",
+     "outcome": {
+      "status": "ok",
+      "files": []
+     }
+    }
+   ],
+   "lanes": [
+    {
+     "lane": "rust",
+     "status": "ok",
+     "sinceMs": 2000,
+     "files": [],
+     "agent": "H1"
+    },
+    {
+     "lane": "typescript",
+     "status": "broken",
+     "sinceMs": 1000,
+     "files": [
+      "a.ts"
+     ],
+     "agent": "H1"
+    }
+   ],
+   "status": "broken"
+  },
+  {
+   "id": "a-stale-broken-lane-does-not-make-the-record-broken",
+   "steps": [
+    {
+     "atMs": 1000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "broken",
+      "files": [
+       "a.ts"
+      ]
+     }
+    },
+    {
+     "atMs": 200000,
+     "lane": "rust",
+     "agent": "H1",
+     "outcome": {
+      "status": "ok",
+      "files": []
+     }
+    }
+   ],
+   "lanes": [
+    {
+     "lane": "rust",
+     "status": "ok",
+     "sinceMs": 200000,
+     "files": [],
+     "agent": "H1"
+    },
+    {
+     "lane": "typescript",
+     "status": "broken",
+     "sinceMs": 1000,
+     "files": [
+      "a.ts"
+     ],
+     "agent": "H1"
+    }
+   ],
+   "status": "unchecked"
+  },
+  {
+   "id": "the-first-run-may-be-unchecked",
+   "steps": [
+    {
+     "atMs": 1000,
+     "lane": "rust",
+     "agent": "H1",
+     "outcome": {
+      "status": "unchecked",
+      "files": [],
+      "reason": "load"
+     }
+    }
+   ],
+   "lanes": [
+    {
+     "lane": "rust",
+     "status": "unchecked",
+     "sinceMs": 1000,
+     "files": [],
+     "agent": "H1"
+    }
+   ],
+   "status": "unchecked"
+  },
+  {
+   "id": "failing-files-are-capped-sorted-and-unique",
+   "steps": [
+    {
+     "atMs": 1000,
+     "lane": "typescript",
+     "agent": "H1",
+     "outcome": {
+      "status": "broken",
+      "files": [
+       "f25.ts",
+       "f24.ts",
+       "f23.ts",
+       "f22.ts",
+       "f21.ts",
+       "f20.ts",
+       "f19.ts",
+       "f18.ts",
+       "f17.ts",
+       "f16.ts",
+       "f15.ts",
+       "f14.ts",
+       "f13.ts",
+       "f12.ts",
+       "f11.ts",
+       "f10.ts",
+       "f09.ts",
+       "f08.ts",
+       "f07.ts",
+       "f06.ts",
+       "f05.ts",
+       "f04.ts",
+       "f03.ts",
+       "f02.ts",
+       "f01.ts"
+      ]
+     }
+    }
+   ],
+   "lanes": [
+    {
+     "lane": "typescript",
+     "status": "broken",
+     "sinceMs": 1000,
+     "files": [
+      "f01.ts",
+      "f02.ts",
+      "f03.ts",
+      "f04.ts",
+      "f05.ts",
+      "f06.ts",
+      "f07.ts",
+      "f08.ts",
+      "f09.ts",
+      "f10.ts",
+      "f11.ts",
+      "f12.ts",
+      "f13.ts",
+      "f14.ts",
+      "f15.ts",
+      "f16.ts",
+      "f17.ts",
+      "f18.ts",
+      "f19.ts",
+      "f20.ts"
+     ],
+     "agent": "H1"
+    }
+   ],
+   "status": "broken"
+  }
+ ],
+ "deferrals": [
+  {
+   "id": "clean-tree",
+   "nowMs": 5000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 1000,
+     "status": "ok",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "ok",
+       "atMs": 1000,
+       "sinceMs": 1000,
+       "agent": "H1",
+       "files": [],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "rows": []
+  },
+  {
+   "id": "a-fresh-break-defers",
+   "nowMs": 1500,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 1000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 1000,
+       "sinceMs": 500,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [
+        {
+         "file": "a.ts",
+         "line": 3,
+         "code": "TS2322",
+         "message": "Type 'string' is not assignable to type 'number'."
+        }
+       ],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "origin": "m1",
+     "agent": "H1",
+     "lane": "typescript",
+     "files": [
+      "a.ts"
+     ],
+     "sinceMs": 500,
+     "ageMs": 1000
+    }
+   ]
+  },
+  {
+   "id": "a-break-of-an-editor-that-left-is-stale",
+   "nowMs": 181001,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 1000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 1000,
+       "sinceMs": 500,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [
+        {
+         "file": "a.ts",
+         "line": 3,
+         "code": "TS2322",
+         "message": "Type 'string' is not assignable to type 'number'."
+        }
+       ],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "rows": []
+  },
+  {
+   "id": "a-break-at-the-stale-age-still-defers",
+   "nowMs": 181000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 1000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 1000,
+       "sinceMs": 500,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [
+        {
+         "file": "a.ts",
+         "line": 3,
+         "code": "TS2322",
+         "message": "Type 'string' is not assignable to type 'number'."
+        }
+       ],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "origin": "m1",
+     "agent": "H1",
+     "lane": "typescript",
+     "files": [
+      "a.ts"
+     ],
+     "sinceMs": 500,
+     "ageMs": 180500
+    }
+   ]
+  },
+  {
+   "id": "oldest-break-first-then-origin-then-lane",
+   "nowMs": 3000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m2",
+     "atMs": 2000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "rust",
+       "status": "broken",
+       "atMs": 2000,
+       "sinceMs": 200,
+       "agent": "H2",
+       "files": [
+        "b.rs"
+       ],
+       "diagnostics": [
+        {
+         "file": "b.rs",
+         "line": 3,
+         "code": "TS2322",
+         "message": "Type 'string' is not assignable to type 'number'."
+        }
+       ],
+       "reason": ""
+      },
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 2000,
+       "sinceMs": 200,
+       "agent": "H2",
+       "files": [
+        "b.ts"
+       ],
+       "diagnostics": [
+        {
+         "file": "b.ts",
+         "line": 3,
+         "code": "TS2322",
+         "message": "Type 'string' is not assignable to type 'number'."
+        }
+       ],
+       "reason": ""
+      }
+     ]
+    },
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 2000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 2000,
+       "sinceMs": 200,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [
+        {
+         "file": "a.ts",
+         "line": 3,
+         "code": "TS2322",
+         "message": "Type 'string' is not assignable to type 'number'."
+        }
+       ],
+       "reason": ""
+      }
+     ]
+    },
+    {
+     "version": 1,
+     "origin": "m3",
+     "atMs": 2500,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 2500,
+       "sinceMs": 100,
+       "agent": "H3",
+       "files": [
+        "c.ts"
+       ],
+       "diagnostics": [
+        {
+         "file": "c.ts",
+         "line": 3,
+         "code": "TS2322",
+         "message": "Type 'string' is not assignable to type 'number'."
+        }
+       ],
+       "reason": ""
+      }
+     ]
+    },
+    {
+     "version": 1,
+     "origin": "m4",
+     "atMs": 2500,
+     "status": "unchecked",
+     "lanes": [
+      {
+       "lane": "rust",
+       "status": "unchecked",
+       "atMs": 2500,
+       "sinceMs": 2500,
+       "agent": "H4",
+       "files": [],
+       "diagnostics": [],
+       "reason": "load"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "origin": "m3",
+     "agent": "H3",
+     "lane": "typescript",
+     "files": [
+      "c.ts"
+     ],
+     "sinceMs": 100,
+     "ageMs": 2900
+    },
+    {
+     "origin": "m1",
+     "agent": "H1",
+     "lane": "typescript",
+     "files": [
+      "a.ts"
+     ],
+     "sinceMs": 200,
+     "ageMs": 2800
+    },
+    {
+     "origin": "m2",
+     "agent": "H2",
+     "lane": "rust",
+     "files": [
+      "b.rs"
+     ],
+     "sinceMs": 200,
+     "ageMs": 2800
+    },
+    {
+     "origin": "m2",
+     "agent": "H2",
+     "lane": "typescript",
+     "files": [
+      "b.ts"
+     ],
+     "sinceMs": 200,
+     "ageMs": 2800
+    }
+   ]
+  }
+ ]
+}

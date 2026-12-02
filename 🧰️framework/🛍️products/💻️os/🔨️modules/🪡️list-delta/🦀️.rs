@@ -195,6 +195,11 @@ impl<R: Clone> BuildList<R> for PagedList<R, { usize::MAX }> {
 pub trait RowPatch<R>: Clone + PartialEq {
     /// ✍️ Writes the patch into the row it was raised for; reached only through [`Parts::commit_onto`] under the capability.
     fn commit_into(&self, row: &mut R, capability: ApplyCapability) -> Result<(), MutationApplyError>;
+    /// 🌱️ Optionally stages the first patch from a borrowed row, equivalent to applying it to a clone.
+    /// Returning `None` selects that clone-and-commit fallback. Implementations must leave the borrowed row unchanged and retire owned state abandoned on refusal.
+    fn stage_from(&self, _row: &R, _capability: ApplyCapability) -> Result<Option<R>, MutationApplyError> {
+        Ok(None)
+    }
     /// ➕️ Composes `self` (row→mid) with `later` (mid→after) into row→after.
     fn absorb(&mut self, later: Self);
     /// 🔁️ The patch that, applied after `self`, restores `row` — the absolute pre-values of every field `self` carries.
@@ -354,6 +359,59 @@ impl<R: Clone + PartialEq, Q: RowPatch<R>, K: KeyOf<R>> Parts<R, Q, K> {
         self.modified.into_iter().for_each(|(_, patch)| patch.retire_cold());
     }
 
+    fn index_rows<'a>(rows: impl Iterator<Item = &'a R>, capacity: usize) -> Result<HashMap<KeyOfRow<R, K>, usize>, MutationApplyError> where R: 'a {
+        let mut positions = HashMap::with_capacity(capacity);
+        for (index, row) in rows.enumerate() {
+            if positions.insert(K::key_of(row), index).is_some() {
+                return Err(refusal("mutation.apply.duplicate-target", "two rows of the after list carry the same key", "inserted", index));
+            }
+        }
+        Ok(positions)
+    }
+
+    fn modification_target(positions: &HashMap<KeyOfRow<R, K>, usize>, id: &KeyOfRow<R, K>, index: usize) -> Result<usize, MutationApplyError> {
+        positions.get(id).copied().ok_or_else(|| refusal("mutation.apply.missing-target", "modified row does not exist", "modified", index))
+    }
+
+    fn commit_modification(row: &mut R, patch: &Q, id: &KeyOfRow<R, K>, index: usize, capability: ApplyCapability) -> Result<(), MutationApplyError> {
+        patch.commit_into(row, capability).map_err(|error| error.under(["modified".to_string(), index.to_string()]))?;
+        Self::validate_modification_key(row, id, index)
+    }
+
+    fn validate_modification_key(row: &R, id: &KeyOfRow<R, K>, index: usize) -> Result<(), MutationApplyError> {
+        if K::key_of(row) != *id {
+            return Err(refusal("mutation.apply.identity-change", "modified row must retain its stable key", "modified", index));
+        }
+        Ok(())
+    }
+
+    /// 🩹 Stages only patched rows when a delta preserves list positions.
+    pub fn stage_modifications<L: ItemList<R> + ?Sized>(&self, base: &L, capability: ApplyCapability) -> Result<Option<Vec<(usize, R)>>, MutationApplyError> {
+        if !(self.removed.is_empty() && self.inserted.is_empty() && self.moved.is_empty()) { return Ok(None); }
+        let positions = Self::index_rows((0..base.count()).map(|index| base.at(index).expect("indexed list row")), base.count())?;
+        let mut slots: HashMap<usize, usize> = HashMap::new();
+        let mut indices = Vec::new();
+        let mut staged = Held::<R, K>::new(Vec::new());
+        for (index, (id, patch)) in self.modified.iter().enumerate() {
+            let at = Self::modification_target(&positions, id, index)?;
+            if let Some(&slot) = slots.get(&at) {
+                Self::commit_modification(staged.0[slot].as_mut().expect("staged modification"), patch, id, index, capability)?;
+            } else {
+                let base_row = base.at(at).expect("indexed list row");
+                let prepared = patch.stage_from(base_row, capability).map_err(|error| error.under(["modified".to_string(), index.to_string()]))?;
+                let prepared_first = prepared.is_some();
+                let slot = indices.len();
+                indices.push(at);
+                slots.insert(at, slot);
+                staged.0.push(Some(prepared.unwrap_or_else(|| base_row.clone())));
+                let row = staged.0[slot].as_mut().expect("staged modification");
+                if prepared_first { Self::validate_modification_key(row, id, index)?; }
+                else { Self::commit_modification(row, patch, id, index, capability)?; }
+            }
+        }
+        Ok(Some(indices.into_iter().zip(&mut staged.0).map(|(index, row)| (index, row.take().expect("staged modification"))).collect()))
+    }
+
     /// ✍️ The list this delta turns `base` into; reached only from a diff type's own `apply`, under the central applier's capability.
     /// Every row the step displaces or abandons (removed rows, the clones of a refused step) is disposed through `K::retire_cold`.
     pub fn commit_onto<L: BuildList<R>>(&self, base: &L, capability: ApplyCapability) -> Result<L, MutationApplyError> {
@@ -401,19 +459,11 @@ impl<R: Clone + PartialEq, Q: RowPatch<R>, K: KeyOf<R>> Parts<R, Q, K> {
             }
         }
         let mut after = Held::<R, K>::new(std::mem::take(&mut slots.0));
-        let mut positions: HashMap<KeyOfRow<R, K>, usize> = HashMap::with_capacity(after.0.len());
-        for (index, row) in after.0.iter().flatten().enumerate() {
-            if positions.insert(K::key_of(row), index).is_some() {
-                return Err(refusal("mutation.apply.duplicate-target", "two rows of the after list carry the same key", "inserted", index));
-            }
-        }
+        let positions = Self::index_rows(after.0.iter().flatten(), after.0.len())?;
         for (index, (id, patch)) in self.modified.iter().enumerate() {
-            let at = *positions.get(id).ok_or_else(|| refusal("mutation.apply.missing-target", "modified row does not exist", "modified", index))?;
+            let at = Self::modification_target(&positions, id, index)?;
             let row = after.0[at].as_mut().expect("a slot of the after list holds its row");
-            patch.commit_into(row, capability).map_err(|error| error.under(["modified".to_string(), index.to_string()]))?;
-            if K::key_of(row) != *id {
-                return Err(refusal("mutation.apply.identity-change", "modified row must retain its stable key", "modified", index));
-            }
+            Self::commit_modification(row, patch, id, index, capability)?;
         }
         Ok(L::from_rows(std::mem::take(&mut after.0).into_iter().flatten().collect()))
     }

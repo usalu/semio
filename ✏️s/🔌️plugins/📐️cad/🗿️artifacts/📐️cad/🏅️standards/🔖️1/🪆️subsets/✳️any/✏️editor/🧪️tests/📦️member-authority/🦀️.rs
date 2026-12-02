@@ -26,7 +26,7 @@ async fn cad_imported_geometry_members_install_exact_typed_publication_authority
             for _ in 0..100000 {
                 if request.mutations.terminal_is_empty() { break; }
                 let demand = request.mutations.next_demands(grant.maximum_copy_bytes).unwrap();
-                let step_grant = RetainedCloneGrant { maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,..grant };
+                let step_grant = RetainedCloneGrant { maximum_copy_bytes:demand.copy_bytes.max(grant.maximum_copy_bytes),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,..grant };
                 let step = run_original_effect(step_grant,|effect| request.mutations.close_granted(effect)).expect("funded fixture effect").unwrap();
                 assert!(step.progress().fits(step_grant));
             }

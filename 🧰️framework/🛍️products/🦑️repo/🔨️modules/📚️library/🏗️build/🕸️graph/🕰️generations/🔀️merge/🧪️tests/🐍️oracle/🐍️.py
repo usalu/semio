@@ -64,7 +64,7 @@ def merge(case):
             owners[name] = mine["owners"][name]
         else:
             owners.pop(name, None)
-    if any(row["edgesEnv"] != mine["env"] for row in owners.values()):
+    if head["env"] != mine["env"] and any(name not in ours for name in owners):
         return {"conflict": "environment"}
     upserts = {name: sorted(set(rows) | (set(head["rows"].get(name, [])) if pseudo(name) else set())) for name, rows in patch["upserts"].items()}
     covered = None

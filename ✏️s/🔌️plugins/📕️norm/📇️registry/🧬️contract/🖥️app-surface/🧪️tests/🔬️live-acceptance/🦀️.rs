@@ -17,6 +17,11 @@ macro_rules! norm_live_acceptance {
             type Doc = <$app as semio_plugin::ArtifactEditor>::Snapshot;
             type Mut = <$app as semio_plugin::ArtifactEditor>::Mutation;
 
+            /// 🧭️ The rows of the collection at the (dotted) path `collection` of `tree`.
+            fn rows_at<'a>(tree: &'a semio_framework_value::DslValue, collection: &str) -> Option<&'a [semio_framework_value::DslValue]> {
+                $crate::get_value_at_path(tree, collection).ok().and_then(semio_framework_value::DslValue::as_array)
+            }
+
             /// 🔁️ The document after one mutation of a batch.
             fn step(document: &Doc, mutation: &Mut) -> Doc {
                 let raised = <Mut as protocol::ColdMutation<Doc>>::diff(mutation, document);
@@ -60,7 +65,7 @@ macro_rules! norm_live_acceptance {
                 let seed = document.to_value();
                 let placements = semio_s_plugin_norm_structural_scene::projection_kit::PLACEMENTS_FIELD;
                 for spec in <$app as $crate::NormLiveEditor>::live_palette().iter().filter(|spec| spec.collection != placements) {
-                    let empty = seed.get(&spec.collection).and_then(semio_framework_value::DslValue::as_array).is_some_and(|rows| rows.is_empty());
+                    let empty = rows_at(&seed, &spec.collection).is_some_and(|rows| rows.is_empty());
                     let missing = rules.required_links::<Doc, Mut>(&spec.collection).unwrap_or_default().into_iter().find(|kinds| !rules.link_collections(kinds).is_empty() && rules.link_ids(&seed, kinds).is_empty());
                     let (true, Some(kinds)) = (empty, missing) else { continue };
                     if <$app as $crate::NormRetainedEditor>::starter_row(&document, &spec.collection, 0).is_some() {
@@ -201,10 +206,10 @@ macro_rules! norm_live_acceptance {
                 let mut asked = 0;
                 for spec in <$app as $crate::NormLiveEditor>::live_palette().iter().filter(|spec| spec.collection != placements) {
                     let mut tree = seed.to_value();
-                    if tree.get(&spec.collection).and_then(DslValue::as_array).is_none_or(|rows| rows.is_empty()) {
+                    if rows_at(&tree, &spec.collection).is_none_or(|rows| rows.is_empty()) {
                         tree = with_first_row(spec, &tree);
                     }
-                    let Some(id) = tree.get(&spec.collection).and_then(DslValue::as_array).and_then(|list| list.first()).and_then($crate::object_id_field).map(str::to_owned) else { continue };
+                    let Some(id) = rows_at(&tree, &spec.collection).and_then(|list| list.first()).and_then($crate::object_id_field).map(str::to_owned) else { continue };
                     let doc = <Doc as FromValue>::from_value(tree.clone()).unwrap_or_else(|error| panic!("kind '{}': the document with a first row does not load: {error:?}", spec.id));
                     let path = format!("{}[id={id}]", spec.collection);
                     let english = $crate::live_context_menu::<$app>(&request(&path), &doc, false);
@@ -237,14 +242,14 @@ macro_rules! norm_live_acceptance {
                 let mut covered = 0;
                 for spec in palette.iter().filter(|spec| spec.collection != placements) {
                     let mut tree = seed.to_value();
-                    let count = |tree: &DslValue| tree.get(&spec.collection).and_then(DslValue::as_array).map(|rows| rows.len());
+                    let count = |tree: &DslValue| rows_at(&tree, &spec.collection).map(|rows| rows.len());
                     let before = count(&tree).unwrap_or_else(|| panic!("kind '{}': the snapshot has no list '{}'", spec.id, spec.collection));
                     if before == 0 {
                         tree = with_first_row(spec, &tree);
                     }
                     let rows = count(&tree).unwrap_or_default();
                     let doc = <Doc as FromValue>::from_value(tree.clone()).unwrap_or_else(|error| panic!("kind '{}': the document with a first row does not load: {error:?}", spec.id));
-                    let first = tree.get(&spec.collection).and_then(DslValue::as_array).and_then(|list| list.first()).and_then($crate::object_id_field).unwrap_or_else(|| panic!("kind '{}': rows carry an id", spec.id)).to_string();
+                    let first = rows_at(&tree, &spec.collection).and_then(|list| list.first()).and_then($crate::object_id_field).unwrap_or_else(|| panic!("kind '{}': rows carry an id", spec.id)).to_string();
                     let ids = vec![first.clone()];
 
                     let pasted = $crate::entity_editing::duplicate_edits(&tree, &spec.collection, &ids, &$crate::entity_editing::paste_offsets()).unwrap_or_else(|error| panic!("kind '{}': duplicate: {error}", spec.id));
@@ -261,10 +266,26 @@ macro_rules! norm_live_acceptance {
                     let pasted = $crate::live_entity_edit::<$app>(&seed, &$crate::LiveCommand::PasteEntities { clip_json: clip, at: None }).unwrap_or_else(|fault| panic!("kind '{}': a paste into another document does not resolve: {fault:?}", spec.id));
                     assert!(!pasted.artifact_mutations.is_empty(), "kind '{}': paste raises one emission", spec.id);
 
-                    let leaves: Vec<(String, DslValue)> = match tree.get(&spec.collection).and_then(DslValue::as_array).and_then(|list| list.first()) {
-                        Some(DslValue::Object(entries)) => entries.iter().filter(|(key, value)| key != "id" && matches!(value, DslValue::Number(_) | DslValue::Bool(_) | DslValue::String(_))).cloned().collect(),
-                        _ => Vec::new(),
-                    };
+                    fn scalar_leaves(prefix: &str, row: &DslValue, into: &mut Vec<(String, DslValue)>) {
+                        let DslValue::Object(entries) = row else { return };
+                        for (key, value) in entries.iter().filter(|(key, _)| key != "id") {
+                            let path = if prefix.is_empty() { key.clone() } else { format!("{prefix}.{key}") };
+                            match value {
+                                DslValue::Number(_) | DslValue::Bool(_) | DslValue::String(_) => into.push((path, value.clone())),
+                                DslValue::Object(_) => scalar_leaves(&path, value, into),
+                                DslValue::Array(items) => {
+                                    if let Some(first @ DslValue::Object(_)) = items.first() {
+                                        scalar_leaves(&format!("{path}[0]"), first, into);
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                    let mut leaves: Vec<(String, DslValue)> = Vec::new();
+                    if let Some(first) = rows_at(&tree, &spec.collection).and_then(|list| list.first()) {
+                        scalar_leaves("", first, &mut leaves);
+                    }
                     let editable = leaves.iter().any(|(key, value)| {
                         let writes = $crate::bulk_writes(&tree, &spec.collection, &ids, key, value).expect("bulk writes");
                         let mut resolve = |d: &Doc, e: &$crate::NormEdit| <$app as $crate::NormLiveEditor>::live_resolve(d, e);
@@ -284,7 +305,7 @@ macro_rules! norm_live_acceptance {
                 let mut covered = 0;
                 for spec in <$app as $crate::NormLiveEditor>::live_palette().iter().filter(|spec| spec.collection != placements) {
                     let mut tree = seed.to_value();
-                    let rows = |tree: &DslValue| tree.get(&spec.collection).and_then(DslValue::as_array).map(|rows| rows.iter().filter_map(|row| $crate::object_id_field(row).map(str::to_owned)).collect::<Vec<String>>()).unwrap_or_default();
+                    let rows = |tree: &DslValue| rows_at(&tree, &spec.collection).map(|rows| rows.iter().filter_map(|row| $crate::object_id_field(row).map(str::to_owned)).collect::<Vec<String>>()).unwrap_or_default();
                     if rows(&tree).is_empty() {
                         tree = with_first_row(spec, &tree);
                     }
@@ -336,10 +357,10 @@ macro_rules! norm_live_acceptance {
                 let mut cases: Vec<(Doc, EntityRef, String)> = $entities(&seed).into_iter().map(|entity| (seed.clone(), entity, "default document".to_owned())).collect();
                 for spec in <$app as $crate::NormLiveEditor>::live_palette() {
                     let mut tree = seed.to_value();
-                    if tree.get(&spec.collection).and_then(DslValue::as_array).is_none_or(|rows| rows.is_empty()) {
+                    if rows_at(&tree, &spec.collection).is_none_or(|rows| rows.is_empty()) {
                         tree = with_first_row(&spec, &tree);
                     }
-                    let Some(id) = tree.get(&spec.collection).and_then(DslValue::as_array).and_then(|list| list.first()).and_then($crate::object_id_field).map(str::to_owned) else { continue };
+                    let Some(id) = rows_at(&tree, &spec.collection).and_then(|list| list.first()).and_then($crate::object_id_field).map(str::to_owned) else { continue };
                     let doc = <Doc as FromValue>::from_value(tree).unwrap_or_else(|error| panic!("kind '{}': the document with a first row does not load: {error:?}", spec.id));
                     let path = format!("{}[id={id}]", spec.collection);
                     cases.push((doc, EntityRef::new(spec.kind, id, path), format!("kind '{}'", spec.id)));
@@ -594,10 +615,10 @@ macro_rules! norm_live_acceptance {
                 let mut cases: Vec<(Doc, EntityRef, String)> = entities.into_iter().map(|entity| (doc.clone(), entity, "default document".to_owned())).collect();
                 for spec in <$app as $crate::NormLiveEditor>::live_palette() {
                     let mut grown = doc.to_value();
-                    if grown.get(&spec.collection).and_then(DslValue::as_array).is_none_or(|rows| rows.is_empty()) {
+                    if rows_at(&grown, &spec.collection).is_none_or(|rows| rows.is_empty()) {
                         grown = with_first_row(&spec, &grown);
                     }
-                    let Some(id) = grown.get(&spec.collection).and_then(DslValue::as_array).and_then(|list| list.first()).and_then($crate::object_id_field).map(str::to_owned) else { continue };
+                    let Some(id) = rows_at(&grown, &spec.collection).and_then(|list| list.first()).and_then($crate::object_id_field).map(str::to_owned) else { continue };
                     let loaded = <Doc as FromValue>::from_value(grown).unwrap_or_else(|error| panic!("kind '{}': the document with a first row does not load: {error:?}", spec.id));
                     let path = format!("{}[id={id}]", spec.collection);
                     cases.push((loaded, EntityRef::new(spec.kind, id, path), format!("kind '{}'", spec.id)));

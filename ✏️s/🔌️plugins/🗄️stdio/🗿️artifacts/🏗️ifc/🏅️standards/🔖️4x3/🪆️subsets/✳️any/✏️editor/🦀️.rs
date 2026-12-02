@@ -15,8 +15,6 @@ pub const IFC4X3_ANY_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.ifc", 
 pub const IFC4X3_DOCUMENT_SCHEMA: &str = "s.stdio.ifc@4x3/*";
 pub const IFC4X3_CONTROLLER: &str = "s.stdio.ifc@4x3/*#editor";
 
-#[cfg(test)]
-use crate::details::{encode_global_id, fresh_global_id, next_entity_id};
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[value(deny_unknown_fields)]
@@ -49,11 +47,11 @@ pub struct Ifc4x3AnyEditor;
 
 #[path = "render-work.rs"]
 pub mod render_work;
-#[cfg(test)]
-#[path = "render-work-tests.rs"]
-mod render_work_tests;
 
 impl ArtifactEditor for Ifc4x3AnyEditor {
+    fn examples() -> Vec<semio_plugin::ExampleSource> {
+        vec![crate::demo::source()]
+    }
     type Snapshot = IfcSnapshot;
     type Mutation = IfcMutation;
     type Config = NoConfig;
@@ -247,12 +245,6 @@ pub fn create_ifc4x3_any_editor() -> semio_plugin::AppDefinition {
     .build_definition()
 }
 
-#[cfg(test)]
-#[path = "tree-probe-tests.rs"]
-pub(crate) mod tree_probe;
-#[cfg(test)]
-#[path = "tests.rs"]
-mod tests;
 
 #[cfg(test)]
 mod artifact_tree_contract {

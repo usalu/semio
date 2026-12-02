@@ -1,0 +1,11 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { deriveClips } from "/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🔨️modules/🎬️rally/📋️clips/🧮️derive/🟦️.ts";
+const root = "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans";
+const hz = 60;
+const players: any = {};
+for (const [d, id] of [["indoor", "volleyball-player"], ["beach", "beach-volleyball-player"]] as const) players[d] = { asset: id, clips: deriveClips(JSON.parse(readFileSync(`${root}/${id}/🔣️.json`, "utf8")).asset, hz) };
+const out = process.argv[2];
+const text = JSON.stringify({ schema: "semio.volleyball.clips/v1", hz, players });
+if (out) writeFileSync(out, text);
+for (const d of ["indoor", "beach"]) for (const [id, c] of Object.entries<any>(players[d].clips)) if (c.contactS !== undefined) console.log(d, id, c.contactS, c.contactAnchor, JSON.stringify(c.contact), "rel", c.releaseS, c.releaseAnchor, "to", c.takeoffS, c.landingS, "trav", c.travel ? c.travel.forwardM.at(-1) + "/" + c.travel.leftM.at(-1) : "-");
+console.log(text.length);

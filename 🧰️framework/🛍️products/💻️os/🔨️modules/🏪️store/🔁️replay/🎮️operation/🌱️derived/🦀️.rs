@@ -53,6 +53,15 @@ impl<P,M:Sync> ArtifactDerivedOperation<P,M> {
     /// 📈️ Counts admitted work from the actual semantic producer and every cleanup frontier.
     pub fn last_turn_work(&self)->u64{self.last_work}
     pub fn progress(&self)->ArtifactReplayPreparationProgress { self.progress }
+    /// 🛟️ Whether the original semantic producer retains a native receiving frame.
+    pub fn pending_receiving_recovery(&self)->bool{self.task.as_ref().is_some_and(|task|task.pending_receiving_recovery())||self.task_close.as_ref().is_some_and(|task|task.pending_receiving_recovery())}
+    /// 📏️ Quotes the original receiving recovery before opening another Work action.
+    pub fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.task.as_ref().and_then(|task|task.pending_receiving_demand()).or_else(||self.task_close.as_ref().and_then(|task|task.pending_receiving_demand()))}
+    /// 🔁️ Resumes the actual semantic producer on its original native decoder.
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+        let turn=if let Some(task)=self.task.as_mut().filter(|task|task.pending_receiving_recovery()){task.recover_receiving(body,control)}else if let Some(task)=self.task_close.as_mut().filter(|task|task.pending_receiving_recovery()){task.recover_receiving(body,control)}else{return semio_framework_value::RetainedWorkOutcome{result:Err(refusal("derived operation has no pending receiving recovery").into()),work:0}};
+        self.last_work=u64::try_from(turn.work).unwrap_or(u64::MAX);if let Ok(progress)=turn.result.as_ref(){self.record(*progress)}turn
+    }
     /// 🛑️ Stops source reads while retaining every producer and prepared owner for bounded cleanup.
     pub fn cancel(&mut self) { self.closing=true;self.finished=false; }
     /// 🏁️ Completion retains its result until the Store admits one explicit handoff.
@@ -110,6 +119,12 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> ArtifactDerivedOperation<P,M>{
     }
     /// ⏯️ Advances exactly one funded action, leaving cancellation and incomplete work owned across turns.
     pub fn step(&mut self,generation:u64,revision:[u8;32],body:usize,grant:RetainedCloneGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,deadline:&mut dyn FnMut()->bool)->Result<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>{
+        if self.closing&&self.pending_receiving_recovery(){
+            let demand=match self.pending_receiving_demand(){Some(demand)=>demand,None=>self.demands(generation,revision,body,u64::MAX)?};
+            if !funded(grant,demand){return Ok(RetainedCloneStep::Progress(Default::default()))}
+            let turn=receiving.with_retirement(grant,|control|Ok::<_,ValueError>(self.recover_receiving(body,control)))?;
+            return turn.result.map(RetainedCloneStep::Progress);
+        }
         if self.base.is_none()&&self.task.is_some()&&!self.closing&&!self.ready{return self.step_task(generation,revision,body,grant,receiving,deadline)}
         if self.requires_original_control()&&(receiving.failure_storage_birth_pending()||!receiving.has_retirement_failure_storage()){
             self.last_work=0;
@@ -133,8 +148,8 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> ArtifactDerivedOperation<P,M>{
     }
     fn step_task(&mut self,generation:u64,revision:[u8;32],body:usize,grant:RetainedCloneGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,deadline:&mut dyn FnMut()->bool)->Result<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>{
         self.last_work=0;let idle=RetainedCloneProgress::default();
-        if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(idle))}if deadline(){crate::native::trace_idle("task.deadline",&"-",None,&grant);return Ok(RetainedCloneStep::Progress(idle));}
-        let demand=self.demands(generation,revision,body,u64::MAX)?;if !funded(grant,demand){crate::native::trace_idle("task.unfunded",&"-",Some(&demand),&grant);return Ok(RetainedCloneStep::Progress(idle));}
+        if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(idle))}if deadline(){return Ok(RetainedCloneStep::Progress(idle));}
+        let demand=self.demands(generation,revision,body,u64::MAX)?;if !funded(grant,demand){return Ok(RetainedCloneStep::Progress(idle));}
         let result=self.task.as_mut().unwrap().step(generation,revision,body,ArtifactStoreOneItemGrant{maximum_items:grant.maximum_items,maximum_copy_bytes:grant.maximum_copy_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes,maximum_release_bytes:grant.maximum_release_bytes,maximum_depth:grant.maximum_depth},receiving,deadline);self.last_work=self.task.as_ref().unwrap().last_turn_work();let step=result?;
         self.ready=matches!(step,ArtifactReplayPreparationStep::Prepared(_));let progress=step.progress();
         self.record(progress);if !progress.fits(grant){return Err((refusal("derived operation exceeded its independently admitted grant")).into());}

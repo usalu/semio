@@ -11,7 +11,7 @@ import {prepareTestCommandV1,testProtocolMessageV1} from "../🧪️testing/🚦
 export {withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,writeOwnedCommandChannelV1,closeOwnedCommandChannelV1,readOwnedCommandChannelDiagnosticsV1,type OwnedCommandChannelV1,type OwnedCommandTerminalV1,writeOwnedCommandOutputV1,type OwnedCommandOutputSinkV1,captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1,readOwnedCommandCaptureV1,type OwnedCommandCaptureV1,type OwnedCommandCaptureOptionsV1,type OwnedCommandSpawnHookV1,type OwnedCommandInputV1} from "./📥️capture/🟦️.ts";
 import { ownedKillRecorderV1, terminateOwnedChildTreeGracefullyV1 } from "../🪓️termination/🟦️.ts";
 import { reapWithParentV1 } from "../🪓️termination/🧹️reaper/🟦️.ts";
-import { deathCauseV1, findCrashReportV1, ownedDeathNoteV1, stopRequestSenderV1 } from "./🪦️death-note/🟦️.ts";
+import { deathCauseV1, findCrashReportV1, ownedDeathNoteV1, stopRequestSenderV1, wardenKillSenderV1 } from "./🪦️death-note/🟦️.ts";
 import { checkResourceLeaseControl, watchResourceLeaseControlDeadlineV1, type ResourceLeaseControl } from "../🔒️leases/🟦️.ts";
 import { StringDecoder } from "node:string_decoder";
 import { spawn } from "node:child_process";
@@ -61,7 +61,8 @@ export async function captureOwnedCommandV1(command: string, args: readonly stri
  const {result,tail}=captured;
  try{prepared.finish({code:result.status,signal:result.signal,durationMs:performance.now()-started});}catch(error){process.stderr.write(testProtocolMessageV1("reportFailed",{reason:String(error)})+"\n");}
  if(result.status===0&&result.signal===null)return tail;
- throw new Error(`${command} ${args.join(" ")} exited with status ${result.status} signal ${result.signal}\n${tail}`);
+ const origin=result.signal===null?"":options.signal?.aborted===true?" [ended by this process: its signal was aborted ("+String((options.signal.reason as Error)?.message??options.signal.reason).slice(0,160)+")]":options.control?.signal.aborted===true?" [ended by this process: its lease control was aborted ("+String((options.control.signal.reason as Error)?.message??options.control.signal.reason).slice(0,160)+")]":" [sent from outside this process: neither its signal nor its lease control was aborted; see the stop request notes of "+"repo service host stop"+" and the owner of the process "+process.pid+" (parent "+process.ppid+")]";
+ throw new Error(`${command} ${args.join(" ")} exited with status ${result.status} signal ${result.signal}${origin}\n${tail}`);
 }
 
 /** ⏱️ Keeps long native queue waits observable until the owning operation completes. */
@@ -219,7 +220,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     if(auxiliary)requireIssuedResourceControlV1(options.control!);
     if (stopped&&stopped!=="output delivery refused") throw stopRefusal ?? new Error(`${label} stopped: ${stopped}`);
     if(stopped==="output delivery refused"&&status.signal!==null)throw deliveryFailure;
-    const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=stopRequestSenderV1();process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...report===undefined?{}:{report},...sender===undefined?{}:{sender}})+"\n");}catch{}
+    const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=stopRequestSenderV1(),warden=child.pid===undefined?undefined:wardenKillSenderV1(child.pid);process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...warden===undefined?{}:{warden},...report===undefined?{}:{report},...sender===undefined?{}:{sender}})+"\n");}catch{}
     if (status.signal !== null || status.code !== 0) throw new OwnedCommandFailure(label, { version: 1, status: status.code, signal: status.signal });
     if(deliveryFailed)throw deliveryFailure;
   } finally {

@@ -1,0 +1,23 @@
+"""🌿 A four-vine trellis carries translucent serrated curtains above pendant magenta grape clusters."""
+from plant_studio import Plant
+s=Plant("grapevine-row","vine-wood","vine-leaf")
+s.cut("""
+turn post-l left-post D@pine-post |2.8 0 .047 1.62 .041 1.80 .025|2.7 0 .050 1.60 .045 1.80 .029|2.6 0 .053 1.58 .048 1.80 .033|2.5 0 .057 1.54 .052 1.80 .038
+turn post-r right-post D@pine-post |2.8 0 .047 1.62 .041 1.80 .025|2.7 0 .05 1.60 .045 1.80 .029|2.6 0 .053 1.58 .048 1.80 .033|2.5 0 .057 1.54 .052 1.80 .038
+sail wires bottom-rail H@trellis-wire |-.045 .045 -1.96 .78 1.96 .78 1.96 .82 -1.96 .82|-.050 .050 -1.96 .77 1.96 .77 1.96 .83 -1.96 .83|-.056 .056 -1.97 .76 1.97 .76 1.97 .84 -1.97 .84|-.063 .063 -1.97 .75 1.97 .75 1.97 .85 -1.97 .85
+sail wires top-runner L@trellis-wire |-.032 .032 -1.95 1.73 1.95 1.73 1.95 1.75 -1.95 1.75|-.039 .039 -1.95 1.72 1.95 1.72 1.95 1.76 -1.95 1.76|-.047 .047 -1.96 1.71 1.96 1.71 1.96 1.77 -1.96 1.77|-
+turn trunk-1 vine-one H |1 0 .056 .85 .035|1 0 .06 .87 .039|1 0 .066 .89 .043|1 0 .075 .92 .050
+turn trunk-2 vine-two H |1 0 .054 .85 .034|1 0 .059 .87 .038|1 0 .065 .90 .043|1 0 .074 .93 .050
+turn trunk-3 vine-three L |1 0 .055 .85 .035|1 0 .06 .87 .039|1 0 .066 .89 .044|1 0 .075 .92 .051
+turn trunk-4 vine-four H |1 0 .053 .85 .033|1 0 .058 .87 .037|1 0 .064 .90 .042|1 0 .073 .93 .049
+sail canopy-1 curtain-one O |-.25 .27 -1.94 .88 -1.73 1.53 -1.62 1.79 -1.26 1.59 -1.02 1.71 -.89 1.37 -1.19 .89 -1.53 1.04|-.26 .27 -1.94 .86 -1.75 1.53 -1.63 1.79 -1.26 1.57 -1.01 1.72 -.87 1.37 -1.17 .87 -1.53 1.01|-.27 .28 -1.95 .83 -1.77 1.53 -1.65 1.79 -1.26 1.56 -1.00 1.74 -.85 1.37 -1.15 .85 -1.53 .99|-.28 .28 -1.96 .80 -1.80 1.54 -1.67 1.79 -1.26 1.54 -.99 1.77 -.82 1.38 -1.13 .82 -1.53 .96
+sail canopy-2 curtain-two V |-.28 .23 -1.03 .99 -.87 1.57 -.63 1.69 -.50 1.48 -.27 1.79 -.02 1.59 .09 1.36 -.24 .87 -.61 1.03|-.28 .24 -1.05 .96 -.89 1.59 -.64 1.71 -.50 1.47 -.26 1.79 -.01 1.61 .11 1.35 -.22 .85 -.61 1.01|-.276 .25 -1.07 .93 -.91 1.61 -.66 1.74 -.50 1.46 -.25 1.79 .00 1.63 .13 1.34 -.20 .82 -.61 .98|-.28 .27 -1.10 .89 -.94 1.64 -.68 1.77 -.50 1.44 -.24 1.80 .02 1.67 .16 1.33 -.17 .79 -.61 .95
+sail canopy-3 curtain-three O |-.23 .28 -.04 1.00 .17 1.71 .42 1.55 .67 1.79 .82 1.56 1.05 1.70 1.12 1.39 .87 .92 .46 1.04|-.24 .28 -.06 .98 .15 1.73 .42 1.54 .67 1.80 .82 1.55 1.07 1.72 1.14 1.38 .89 .90 .46 1.02|-.25 .28 -.08 .95 .13 1.75 .42 1.53 .67 1.80 .82 1.54 1.09 1.74 1.16 1.37 .91 .88 .46 .99|-.27 .28 -.11 .91 .10 1.78 .42 1.51 .67 1.80 .82 1.52 1.12 1.77 1.19 1.36 .94 .85 .46 .96
+sail canopy-4 curtain-four V |-.26 .25 .90 .93 1.05 1.53 1.29 1.78 1.50 1.56 1.72 1.72 1.95 1.47 1.87 1.07 1.59 .87 1.37 1.02|-.27 .26 .88 .91 1.03 1.55 1.28 1.79 1.50 1.54 1.73 1.74 1.95 1.48 1.89 1.05 1.60 .85 1.37 1.00|-.27 .27 .86 .88 1.00 1.57 1.27 1.80 1.50 1.53 1.75 1.76 1.96 1.49 1.91 1.03 1.61 .83 1.37 .98|-.28 .28 .83 .84 .97 1.59 1.25 1.80 1.50 1.51 1.77 1.78 1.97 1.51 1.93 1.00 1.63 .80 1.37 .95
+turn bunch-1a grapes-one M@grape-berry |1 .01 .036 .09 .068 .24 .014|1 .00 .04 .09 .073 .25 .018|1 -.01 .045 .10 .08 .26 .023|1 -.02 .052 .11 .088 .28 .030
+turn bunch-2b grapes-two M@grape-berry |1 .01 .033 .08 .066 .22 .014|1 .00 .038 .08 .071 .23 .018|1 -.01 .044 .09 .077 .24 .023|-
+turn bunch-3a grapes-three M@grape-berry |1 .01 .035 .09 .070 .23 .016|1 .00 .040 .09 .075 .24 .020|1 -.01 .046 .10 .081 .25 .025|1 -.02 .053 .11 .09 .27 .031
+turn bunch-4b grapes-four M@grape-berry |1 .01 .034 .09 .068 .24 .014|1 .00 .039 .09 .073 .25 .018|1 -.01 .045 .10 .079 .26 .023|-
+turn post-l sensor C@pine-post |1.8 1.56 .05 1.63 .048|1.8 1.53 .054 1.64 .052|1.8 1.49 .06 1.65 .057|-
+""")
+s.finish(["A four-vine trellis carries translucent serrated curtains above pendant magenta grape clusters.","Ein vierteiliges Rebspalier trägt gezackte durchscheinende Vorhänge über hängenden magentafarbenen Trauben.","Two narrow end posts hold a horizontal rail above four rooted trunks.","Zwei schmale Endpfosten tragen eine horizontale Schiene über vier bewurzelten Stämmen."],[["Four hanging grape clusters and two cable runs.","Vier hängende Trauben und zwei Seilzüge.","Single berries.","Einzelne Beeren."],["The serrated curtains overlap the upper wire.","Gezackte Vorhänge überlagern den oberen Draht.","Tiny leaf ribs.","Kleine Blattrippen."],["Four independent canopy panels follow the cordons.","Vier unabhängige Laubplatten folgen den Kordons.","Wire fasteners.","Drahtklemmen."],["Four vines and two enlarged bunches occupy the lower rail.","Vier Reben und zwei vergrößerte Trauben besetzen die untere Schiene.","Upper wire, sensor and two bunches.","Oberer Draht, Sensor und zwei Trauben."]])

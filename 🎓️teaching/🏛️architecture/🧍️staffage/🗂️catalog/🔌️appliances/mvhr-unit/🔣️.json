@@ -3662,34 +3662,59 @@
           "de": "Das Gerät läuft auf der Grundstufe, geht für zehn Minuten auf Intensiv (eine Dusche) und kehrt auf die Grundstufe zurück, bevor es ausgeschaltet wird."
         },
         "durationS": 3600,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "normal",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "impeller": {
+                "angleDeg": 0
+              }
+            }
           },
           {
             "t": 600,
             "pose": "boost",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "impeller": {
+                "angleDeg": 72000
+              }
+            }
           },
           {
             "t": 1200,
             "pose": "normal",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "impeller": {
+                "angleDeg": 216000
+              }
+            }
           },
           {
             "t": 2400,
             "pose": "off",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "impeller": {
+                "angleDeg": 360000
+              }
+            }
           },
           {
             "t": 3600,
             "pose": "off",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "impeller": {
+                "angleDeg": 360000
+              }
+            }
           }
         ],
         "contacts": [

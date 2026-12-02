@@ -23,6 +23,10 @@ async fn pump_with(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize, bla
 
 /// 🚫️ The host that refuses the next `refusals` effect batches that carry a spawn and answers each refused job with the typed refusal event; `seen` logs every spawn and notice the guest emitted.
 async fn pump_host(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize, blank_roster: bool, refusals: &mut u32, seen: &mut Vec<String>) -> String {
+    pump_host_inner(app, drivers, rounds, blank_roster, refusals, seen, false).await
+}
+
+async fn pump_host_inner(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize, blank_roster: bool, refusals: &mut u32, seen: &mut Vec<String>, bounded: bool) -> String {
     for _ in 0..rounds {
         let _ = render(app, results_window::BODY_KEY);
         let results_view = if blank_roster { semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) } else { view(results_window::WINDOW_KIND_ID) };
@@ -41,19 +45,46 @@ async fn pump_host(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize, bla
             for effect in &effects { if let semio_plugin::Effect::SpawnJob { job, .. } = effect { semio_plugin::notify_spawn_refused(*job, b"refused"); } }
             Vec::new()
         } else { effects };
-        for effect in effects {
-            match effect {
-                semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { if drivers.contains_key(&job) { continue; } let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, driver); }
-                semio_plugin::Effect::CancelJob { job } => { if let Some(driver) = drivers.get_mut(&job) { driver.cancel().expect("job cancel"); } }
-                _ => {}
-            }
-        }
+        if bounded { for effect in &effects { if let semio_plugin::Effect::SpawnJob { job, kind, .. } = effect { if kind == "semio.fem2d.mounted-analysis" { seen.push(format!("mounted:{job}")); } } } }
+        route_job_effects(drivers, effects);
         let mut ended = Vec::new();
-        for (job, driver) in drivers.iter_mut() { if !matches!(driver.step().expect("job step"), semio_plugin::reactor::jobs::JobStep::Running(_)) { ended.push(*job); } }
+        for (job, driver) in drivers.iter_mut() { let step = driver.step().expect("job step"); if !matches!(step, semio_plugin::reactor::jobs::JobStep::Running(_)) { crate::context::deliver_job_completion(app, *job, step).expect("the host delivers the job completion"); ended.push(*job); } }
         for job in ended { drivers.remove(&job); }
-        let _ = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, FEM2D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+        if bounded {
+            let (receipt, _, _) = semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, FEM2D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1).await.expect("typed operation turn");
+            for effect in &receipt.effects { if let semio_plugin::Effect::SpawnJob { job, kind, .. } = effect { if kind == "semio.fem2d.mounted-analysis" { seen.push(format!("mounted:{job}")); } } }
+            route_job_effects(drivers, receipt.effects);
+        } else {
+            let _ = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, FEM2D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+        }
     }
     render(app, results_window::BODY_KEY)
+}
+
+fn route_job_effects(drivers: &mut Drivers, effects: Vec<semio_plugin::Effect>) {
+    for effect in effects {
+        match effect {
+            semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { if drivers.contains_key(&job) { continue; } let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, driver); }
+            semio_plugin::Effect::CancelJob { job } => { if let Some(driver) = drivers.get_mut(&job) { driver.cancel().expect("job cancel"); } }
+            _ => {}
+        }
+    }
+}
+
+async fn pump_overlap(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize) -> String {
+    pump_host_inner(app, drivers, rounds, false, &mut 0, &mut Vec::new(), true).await
+}
+
+async fn assert_overlap_settles(app: &mut Fem2dApp, drivers: &mut Drivers, stage: &str) {
+    eprintln!("overlap stage: {stage}");
+    let mut json = String::new();
+    for _ in 0..SETTLE_ROUNDS / 25 {
+        json = pump_overlap(app, drivers, 25).await;
+        if settled(&json) && drivers.is_empty() && !semio_plugin::PluginApp::has_pending_typed_operations(&app.0) { return; }
+    }
+    let left = drivers.len();
+    drain(drivers);
+    panic!("{stage}: results did not settle within {SETTLE_ROUNDS} rounds (jobs left {left}): {}", json.chars().take(600).collect::<String>());
 }
 
 fn settled(json: &str) -> bool {
@@ -114,7 +145,7 @@ async fn edit_undo_redo_add_region_sequence_settles_2d() {
         let _ = pump(&mut app, &mut drivers, 1).await;
     }
     let material = app.snapshot_ref().materials.iter().next().expect("demo material").id.as_str().to_owned();
-    dispatch(&mut app, Fem2dCommand::AddRegion(add_region::AddRegion { x: 20.0, y: 0.0, width: 3.0, height: 3.0, material_id: material, thickness: None, mesh_size: None })).await;
+    dispatch(&mut app, Fem2dCommand::AddRegion(add_region::AddRegion { x: 20.0, y: 0.0, width: 3.0, height: 3.0, material_id: material, thickness: None, mesh_size: Some(1.0) })).await;
     let _ = pump(&mut app, &mut drivers, 3).await;
     history_verb(&mut app, "undo").await;
     history_verb(&mut app, "redo").await;
@@ -147,6 +178,21 @@ async fn a_display_only_edit_settles_the_results_without_a_new_job_2d() {
     drain(&mut drivers);
     assert!(seen.iter().any(|entry| entry.starts_with("spawn:")), "a physics edit spawns the re-solve: {seen:?}");
     assert!(ok, "the re-solve settles: {}", json.chars().take(600).collect::<String>());
+}
+
+/// 🔁️ LAW: a second analysis edit (buckling count) landing while the first physics edit's (modal count) re-solve is still in flight leaves the results settled on the latest revision with no job left. The browser wedged here: the caption vanished and no solve was spawned again (probe `rs-overlap-probe.mjs`, 2D wasm 21:20).
+#[semio_framework_async_macros::async_test]
+async fn a_second_analysis_edit_over_the_running_solve_settles_2d() {
+    use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::set_analysis_settings::SetAnalysisSettings;
+    let settings = |modal_count: Option<u32>, buckling_count: Option<u32>| Fem2dCommand::SetAnalysisSettings(SetAnalysisSettings { modal_count, buckling_count, deformation_scale: None, field: None, value: None, window_id: None });
+    let mut app = fem2d_app();
+    let mut drivers = HashMap::new();
+    assert_settles(&mut app, &mut drivers, "the initial solve").await;
+    let (modal, buckling) = (app.snapshot_ref().analysis.modal_count, app.snapshot_ref().analysis.buckling_count);
+    dispatch(&mut app, settings(Some(u32::try_from(modal).expect("count") + 1), None)).await;
+    let _ = pump(&mut app, &mut drivers, 30).await;
+    dispatch(&mut app, settings(None, Some(u32::try_from(buckling).expect("count") + 1))).await;
+    assert_settles(&mut app, &mut drivers, "a buckling count edit over the modal count re-solve").await;
 }
 
 /// 🎟️ LAW: a long session of edits, undos and redos, each superseding the solve in flight, never fills the document, config, draft or interaction Store's snapshot read issuer: the reads they hold stay below the pump pressure mark and a fresh read is still admitted at the end.
@@ -319,28 +365,20 @@ async fn a_refused_spawn_is_repeated_exactly_once_per_refusal_event_2d() {
         let mut app = fem2d_app();
         let mut drivers = HashMap::new();
         assert_settles(&mut app, &mut drivers, "the initial solve").await;
-        eprintln!("[RHDBG] phase 1");
         let base = count(&app);
         dispatch(&mut app, node(1.0)).await;
-        eprintln!("[RHDBG] phase 2");
         let _ = pump(&mut app, &mut drivers, 30).await;
-        eprintln!("[RHDBG] phase 3");
         history_verb(&mut app, "undo").await;
-        eprintln!("[RHDBG] phase 4");
         assert_eq!(count(&app), base, "undo");
         let (mut refusals, mut seen) = (refused, Vec::new());
         let _ = pump_host(&mut app, &mut drivers, 80, false, &mut refusals, &mut seen).await;
-        eprintln!("[RHDBG] phase 5");
         history_verb(&mut app, "redo").await;
-        eprintln!("[RHDBG] phase 6");
         assert_eq!(count(&app), base + 1, "redo");
         let _ = pump_host(&mut app, &mut drivers, 80, false, &mut refusals, &mut seen).await;
-        eprintln!("[RHDBG] phase 7");
         assert_eq!(refusals, 0, "every armed refusal was consumed by a spawn batch");
         let repeated = seen.iter().filter(|entry| entry.starts_with("spawn:")).map(|entry| seen.iter().filter(|other| *other == entry).count()).max().unwrap_or(0);
         assert_eq!(repeated, 1 + refused as usize, "one repeat per refusal event: {seen:?}");
         assert_settles(&mut app, &mut drivers, &format!("after {refused} refused spawns")).await;
-        eprintln!("[RHDBG] phase 8");
     }
 }
 
@@ -367,24 +405,81 @@ async fn a_spawn_refused_past_the_bound_ends_in_the_coded_refusal_and_the_next_e
 #[semio_framework_async_macros::async_test]
 async fn a_selection_after_two_consecutive_element_edits_settles_2d() {
     use semio_framework_value::DslValue;
+    use semio_plugin::{ComponentTree, PluginApp, TreeWindows};
     use semio_s_artifact_fem_2d_editor::editor::fem2d::Fem2dCommand;
     use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::patch_element::PatchElement;
-    use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_entity_target_id;
-    use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::element_id;
+    use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::{fem2d_entity_target_id, Fem2dInteractionSnapshot};
+    use semio_s_artifact_fem_2d_editor_panels::editor::fem2d::panels::inspection;
+    use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::fem2d_labels;
+    use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::{element_id, FemElement};
+
+    async fn select(app: &mut Fem2dApp, drivers: &mut Drivers, granularity: &str, id: &str) -> String {
+        let target = fem2d_entity_target_id(granularity, id).expect("entity target");
+        let targets = serde_json::json!([{ "granularity": granularity, "id": target }]).to_string();
+        let args = DslValue::from(&serde_json::json!({ "domainId": "fem2d", "targets": targets, "merge": "replace", "method": "pick" }));
+        let invoked = crate::context::dispatch_editor_action_unsettled(app, "interactionSelect", args).await;
+        route_job_effects(drivers, invoked.requested_effects);
+        target
+    }
+
+    async fn assert_selection_settles(app: &mut Fem2dApp, drivers: &mut Drivers, target: &str, stage: &str) {
+        eprintln!("overlap stage: {stage}");
+        let mut json = String::new();
+        for _ in 0..SETTLE_ROUNDS / 25 {
+            json = pump_overlap(app, drivers, 25).await;
+            let local = app.0.ephemeral_snapshot().await;
+            if !local.interaction.is_empty() {
+                let interaction = store::decode_presence_interaction(&local.interaction, &mut 0).await.expect("published interaction");
+                if settled(&json) && drivers.is_empty() && interaction.domains.iter().any(|domain| domain.domain == "fem2d" && domain.selected == [target]) { return; }
+            }
+        }
+        let left = drivers.len();
+        let local = app.0.ephemeral_snapshot().await;
+        let interaction = if local.interaction.is_empty() { None } else { Some(store::decode_presence_interaction(&local.interaction, &mut 0).await.expect("published interaction")) };
+        let diagnostic = app.0.typed_operation_diagnostic();
+        drain(drivers);
+        panic!("{stage}: target {target} did not publish with settled results within {SETTLE_ROUNDS} rounds (jobs left {left}, interaction {interaction:?}, typed {diagnostic}): {}", json.chars().take(600).collect::<String>());
+    }
+
+    async fn patch(app: &mut Fem2dApp, drivers: &mut Drivers, seen: &mut Vec<String>, field: &str, value: &str) {
+        eprintln!("overlap stage: patch {field}={value}");
+        crate::context::dispatch_unsettled(app, Fem2dCommand::PatchElement(PatchElement { id: "e5".into(), field: field.into(), value: value.into() })).await;
+        for _ in 0..SETTLE_ROUNDS {
+            let _ = pump_host_inner(app, drivers, 1, false, &mut 0, seen, true).await;
+            if app.snapshot_ref().elements.iter().any(|element| matches!(element, FemElement::Beam { start, end, .. } if element_id(element) == "e5" && if field == "start" { start.as_str() == value } else { end.as_str() == value })) { return; }
+        }
+        panic!("e5 {field} did not publish {value} within {SETTLE_ROUNDS} host rounds");
+    }
+
     let mut app = fem2d_app();
     let mut drivers = HashMap::new();
-    assert_settles(&mut app, &mut drivers, "the initial solve").await;
-    let snapshot = app.snapshot_ref().clone();
-    let ids: Vec<String> = snapshot.elements.iter().map(|element| element_id(element).to_string()).collect();
-    let nodes: Vec<String> = snapshot.nodes.iter().map(|node| node.id.to_string()).collect();
-    let (edited, other) = (ids[0].clone(), ids[1].clone());
-    dispatch(&mut app, Fem2dCommand::PatchElement(PatchElement { id: edited.clone(), field: "start".into(), value: nodes[0].clone() })).await;
-    let _ = pump(&mut app, &mut drivers, 2).await;
-    dispatch(&mut app, Fem2dCommand::PatchElement(PatchElement { id: edited, field: "end".into(), value: nodes[1].clone() })).await;
-    let _ = pump(&mut app, &mut drivers, 1).await;
-    let target = fem2d_entity_target_id("element", &other).expect("element target");
-    let targets = format!("[{{\"granularity\":\"element\",\"id\":\"{target}\"}}]");
-    let args = DslValue::from(&serde_json::json!({ "domainId": "fem2d", "targets": targets, "merge": "replace", "method": "pick" }));
-    crate::context::dispatch_editor_action(&mut app, "interactionSelect", args).await;
-    assert_settles(&mut app, &mut drivers, "the selection after two element edits").await;
+    assert_overlap_settles(&mut app, &mut drivers, "the initial solve").await;
+    let element = app.snapshot_ref().elements.iter().find(|element| element_id(element) == "e5").expect("demo element e5");
+    let FemElement::Beam { start, end, .. } = element else { panic!("e5 is a beam") };
+    assert_eq!((start.as_str(), end.as_str()), ("p0_l1", "p0_l2"));
+    let initial_target = select(&mut app, &mut drivers, "element", "e5").await;
+    assert_selection_settles(&mut app, &mut drivers, &initial_target, "the initial element selection").await;
+    let local = app.0.ephemeral_snapshot().await;
+    let initial = store::decode_presence_interaction(&local.interaction, &mut 0).await.expect("published initial interaction");
+    assert!(initial.domains.iter().any(|domain| domain.domain == "fem2d" && domain.selected == [initial_target.clone()]));
+    let mut seen = Vec::new();
+    patch(&mut app, &mut drivers, &mut seen, "start", "n1").await;
+    for _ in 0..SETTLE_ROUNDS { if drivers.keys().any(|job| seen.contains(&format!("mounted:{job}"))) { break; } let _ = pump_host_inner(&mut app, &mut drivers, 1, false, &mut 0, &mut seen, true).await; }
+    assert!(drivers.keys().any(|job| seen.contains(&format!("mounted:{job}"))), "the replacement analysis must be in flight before the second edit: {seen:?}");
+    patch(&mut app, &mut drivers, &mut seen, "end", "n2").await;
+    eprintln!("overlap stage: material selection");
+    let target = select(&mut app, &mut drivers, "material", "steel").await;
+    assert_selection_settles(&mut app, &mut drivers, &target, "the selection after two element edits").await;
+    crate::context::settle_pending(&mut app).await.expect("the selection settles once the host has pumped the superseded solve to its end");
+    let element = app.snapshot_ref().elements.iter().find(|element| element_id(element) == "e5").expect("edited e5");
+    let FemElement::Beam { start, end, .. } = element else { panic!("e5 remains a beam") };
+    assert_eq!((start.as_str(), end.as_str()), ("n1", "n2"));
+    let local = app.0.ephemeral_snapshot().await;
+    let interaction = store::decode_presence_interaction(&local.interaction, &mut 0).await.expect("published interaction");
+    let selected = &interaction.domains.iter().find(|domain| domain.domain == "fem2d").expect("fem2d selection").selected;
+    assert_eq!(selected.as_slice(), &[target]);
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let panel = inspection::render(app.snapshot_ref(), &Fem2dInteractionSnapshot { selected_ids: selected.clone(), ..Default::default() }, fem2d_labels(&view(results_window::WINDOW_KIND_ID)), &TreeWindows::unhosted()).expect("material inspector");
+    let panel = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(ComponentTree::new(panel)).expect("inspector projection");
+    assert!(panel.contains("fem2d-play-inspection.material.name.input") && !panel.contains("fem2d-play-inspection.element.start"), "{panel}");
 }

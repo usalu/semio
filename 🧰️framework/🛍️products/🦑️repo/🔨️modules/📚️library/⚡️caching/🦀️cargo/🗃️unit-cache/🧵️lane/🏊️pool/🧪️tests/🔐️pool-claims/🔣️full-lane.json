@@ -1,0 +1,7 @@
+{
+  "crates": ["drawing-scene"],
+  "lanes": [
+    { "id": "p1000", "lastUsed": 2000, "writable": false },
+    { "id": "p1001", "lastUsed": 1000, "writable": true }
+  ]
+}

@@ -103,25 +103,28 @@ fn trusted_profile_generation_binds_zero_target_package_and_every_codec_row() {
 }
 
 #[test]
-fn local_stdio_gis_profile_is_exact_two_packages_thirty_one_codecs_and_opens_every_package_target() {
+fn local_stdio_gis_profile_is_exact_three_packages_thirty_seven_codecs_and_opens_every_package_target() {
     let bundle = local_stdio_gis_profile_bundle();
-    let selected = validate_bundle(&bundle, "local-stdio-gis-open-v1").expect("closed stdio+GIS profile");
-    assert_eq!(selected.package_indices.len(), 2);
-    assert_eq!(selected.package_indices, vec![1, 0]);
-    assert_eq!(bundle.packages.iter().map(|package| package.native_codecs.len()).sum::<usize>(), 31);
-    assert_eq!(bundle.packages.iter().map(|package| package.open_targets.len()).sum::<usize>(), 2);
+    let selected = validate_bundle(&bundle, "local-stdio-stdio-text-gis-open-v1").expect("closed stdio+GIS profile");
+    assert_eq!(selected.package_indices.len(), 3);
+    assert_eq!(selected.package_indices, vec![1, 0, 2]);
+    assert_eq!(bundle.packages.iter().map(|package| package.native_codecs.len()).sum::<usize>(), 37);
+    assert_eq!(bundle.packages.iter().map(|package| package.open_targets.len()).sum::<usize>(), 3);
+    let mut missing_text_dependency = local_stdio_gis_profile_bundle();
+    missing_text_dependency.packages[2].dependencies.clear();
+    assert!(validate_bundle(&missing_text_dependency, "local-stdio-stdio-text-gis-open-v1").is_err(), "missing text dependency");
     let mut writable_viewer = local_stdio_gis_profile_bundle();
     writable_viewer.packages[0].open_targets[1].grant.write = true;
     writable_viewer.profiles[0].open_targets[1].target.grant.write = true;
-    assert!(validate_bundle(&writable_viewer, "local-stdio-gis-open-v1").is_err(), "a viewer target never carries a write grant");
+    assert!(validate_bundle(&writable_viewer, "local-stdio-stdio-text-gis-open-v1").is_err(), "a viewer target never carries a write grant");
     let mut missing_dependency = local_stdio_gis_profile_bundle();
     missing_dependency.packages[0].dependencies.clear();
-    assert!(validate_bundle(&missing_dependency, "local-stdio-gis-open-v1").expect_err("missing compiled Stdio dependency").to_string().contains("exact closed"));
+    assert!(validate_bundle(&missing_dependency, "local-stdio-stdio-text-gis-open-v1").expect_err("missing compiled Stdio dependency").to_string().contains("exact closed"));
     assert_ne!(trusted_profile_generation(&missing_dependency, &missing_dependency.profiles[0]).unwrap(), bundle.profiles[0].generation_id);
 
     let mut missing_terrain = local_stdio_gis_profile_bundle();
     missing_terrain.packages[0].native_codecs.pop();
-    assert!(validate_bundle(&missing_terrain, "local-stdio-gis-open-v1").expect_err("missing Terrain").to_string().contains("exact closed"));
+    assert!(validate_bundle(&missing_terrain, "local-stdio-stdio-text-gis-open-v1").expect_err("missing Terrain").to_string().contains("exact closed"));
 
     let mut terrain_target = local_stdio_gis_profile_bundle();
     let mut target = terrain_target.packages[0].open_targets[0].clone();
@@ -132,15 +135,15 @@ fn local_stdio_gis_profile_is_exact_two_packages_thirty_one_codecs_and_opens_eve
     target.app_id = target.surface_id.clone();
     target.parent_dialect.artifact_kind = target.artifact_kind.clone();
     terrain_target.packages[0].open_targets.push(target.clone());
-    assert!(validate_bundle(&terrain_target, "local-stdio-gis-open-v1").expect_err("a package target the profile does not open").to_string().contains("exact closed"));
+    assert!(validate_bundle(&terrain_target, "local-stdio-stdio-text-gis-open-v1").expect_err("a package target the profile does not open").to_string().contains("exact closed"));
     let package = terrain_target.profiles[0].open_targets[0].package.clone();
     terrain_target.profiles[0].open_targets.push(TrustedBundleProfileOpenTargetV1 { package, target });
     terrain_target.profiles[0].generation_id = trusted_profile_generation(&terrain_target, &terrain_target.profiles[0]).expect("profile generation");
-    assert!(validate_bundle(&terrain_target, "local-stdio-gis-open-v1").is_ok(), "the terrain target the one rule admits is opened by the profile");
+    assert!(validate_bundle(&terrain_target, "local-stdio-stdio-text-gis-open-v1").is_ok(), "the terrain target the one rule admits is opened by the profile");
 
     let mut reordered = local_stdio_gis_profile_bundle();
     reordered.profiles[0].selected_closure.reverse();
-    assert!(validate_bundle(&reordered, "local-stdio-gis-open-v1").expect_err("noncanonical closure").to_string().contains("canonical"));
+    assert!(validate_bundle(&reordered, "local-stdio-stdio-text-gis-open-v1").expect_err("noncanonical closure").to_string().contains("canonical"));
 }
 
 /// 🧭️ Editors of committed descriptors that author no persisted document of their own, each with the reason; every

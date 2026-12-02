@@ -57,6 +57,9 @@ pub(crate) fn run<R>(
 }
 
 impl<T: Copy> OriginalMediaPickerIntent<T> {
+    /// ⛽️ The work units one `issue` pays: the picker intent's birth, the figure a retained command's per-step contract must fund before it may issue a picker.
+    pub const ISSUE_WORK: u64 = OriginalMediaCommand::<T, 1>::BIRTH_WORK;
+
     pub fn loan(&self) -> OriginalMediaLoan<'_> { self.revision.loan() }
     pub fn kind(&self) -> u8 { self.kind }
     pub fn maximum(&self) -> usize { self.maximum }

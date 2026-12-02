@@ -2,6 +2,8 @@
 export const GENERATOR_CONTRACTS_FACT_V1: string;
 /** 🔭️ A view of the generator contracts that remembers what an inference reads of them. */
 export function trackGeneratorContractsV1<Contracts extends object>(contracts: Contracts, onRead?: (segments: readonly string[], fact: unknown) => void): Readonly<{ view: Contracts; tree(): Record<string, unknown> }>;
+/** 🎯️ The contracts a named selection picks (`owned-by`, `native-consumed-by`, `outputs-owned-by`, `targets-of-project`, `ignored-output-at`); a tracked view records the answer only, never the listing of every contract. */
+export function selectGeneratorContractsV1<Contract = Record<string, unknown>>(contracts: unknown, selection: string, argument: unknown): Contract[];
 /** ✅️ Whether one read of the contracts has the same answer in `contracts`. */
 export function generatorContractReadHoldsV1(contracts: unknown, segments: readonly string[], fact: unknown): boolean;
 /** ✅️ Whether everything an inference read of the contracts has the same answer in `contracts`. */

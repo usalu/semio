@@ -8,7 +8,7 @@
  * @see ./🔤️text/🟦️.ts — the room the texts of a drawing take on the page
  */
 import { VIEWS } from "../../../../🔨️modules/🔗️contracts/🟦️.ts";
-import { defaultDepictionOptions, depict, resolveDepiction } from "../../../../🔨️modules/🎨️depiction/🟦️.ts";
+import { defaultDepictionOptions, depict, depictForFraming, resolveDepiction } from "../../../../🔨️modules/🎨️depiction/🟦️.ts";
 import { evaluateDrawing } from "../../../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { solveStructure } from "../../../../🔨️modules/🏗️structure/🟦️.ts";
 import { solveThermal } from "../../../../🔨️modules/🌡️thermal/🟦️.ts";
@@ -188,6 +188,15 @@ export function sceneOf(state: EvaluatedState, options: DepictionOptions): Drawi
   });
 }
 
+/** 🎥️ The paper extent of a frame, using the fast projection of axonometric solids. */
+export function extentOf(state: EvaluatedState, options: DepictionOptions): SceneFrame {
+  if (options.viewpoint !== "axonometric") return sceneExtent(sceneOf(state, options));
+  const drawn = represented(state, options);
+  const analysis = options.view === "thermal" ? { thermal: thermalOf(drawn, options.environment) }
+    : options.view === "forces" || options.view === "moments" ? { structure: structureOf(drawn) } : {};
+  return sceneExtent(depictForFraming(drawn, options, analysis));
+}
+
 /** 🌬️ Depicts a state with the air of another instant: the figure and its thermal field stay those of `state`, the flow layers are drawn from `transport`. This is how a still pose plays its air flow frame by frame; nothing is memoised, every frame is drawn once. */
 export function sceneWithAir(state: EvaluatedState, options: DepictionOptions, transport: TransportField): DrawingScene {
   const drawn = represented(state, options);
@@ -248,7 +257,7 @@ export function inlineSvg(scene: DrawingScene, frame?: SceneFrame): string {
   const markup = writeSvg(scene);
   const root = (ROOT_TAG.exec(markup)?.[0] ?? "<svg>").replace(OWNED_ATTRIBUTES, "").replace(/\/?>$/u, "");
   const view = frame === undefined ? { x: 0, y: 0, w: scene.widthMm, h: scene.heightMm } : { x: scene.metadata.origin.xMm + frame.minX, y: scene.metadata.origin.yMm + frame.minY, w: frame.maxX - frame.minX, h: frame.maxY - frame.minY };
-  const own = ` viewBox="${view.x} ${view.y} ${view.w} ${view.h}" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:100%" aria-hidden="true" focusable="false">`;
+  const own = ` viewBox="${view.x} ${view.y} ${view.w} ${view.h}" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:100%${frame !== undefined && scene.background !== null ? `;background:${scene.background}` : ""}" aria-hidden="true" focusable="false">`;
   const result = markup.replace(ROOT_TAG, root + own);
   if (frame === undefined) inlined.set(scene, result);
   return result;

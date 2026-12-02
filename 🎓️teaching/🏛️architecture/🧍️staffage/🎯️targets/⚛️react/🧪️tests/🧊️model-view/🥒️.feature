@@ -29,3 +29,9 @@ Feature: The interactive 3D model of a staffage figure
     Then the element mounts the stage in its shadow root, keeps the camera attribute in step and falls back to a drawing
   Scenario: Both languages are complete
     Then every 3D text exists in English and German with the same placeholders
+
+  Scenario: The 3D camera frames a complete clip
+    Given a staffage model with a selected animation
+    When the clip is scrubbed or stepped
+    Then the camera stays fixed while the rendered pose changes
+    And fitting the view again frames the same motion

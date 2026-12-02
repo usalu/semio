@@ -34,13 +34,14 @@ export async function runClaimCommandV1(root:string,args:readonly string[],conte
  const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],context.environment).language as ClaimCommandLanguageV1,say=(key:string,values:Record<string,string|number>={})=>handleTextV1(CLAIM_COMMAND_TEXTS_V1,key,language,values);
  const[command,...rest]=args;
  if(command===undefined||!CLAIM_COMMAND_POLICY_V1.subcommands.includes(command))throw failure(language,"usage");
- const{values,switches,positional}=parse(rest,language),json=switches.has("json"),now=context.now??Date.now,cwd=context.cwd??process.cwd(),directories=context.directories??claimStoreV1(root,context.environment);
+ const{values,switches,positional}=parse(rest,language),json=switches.has("json"),now=context.now??Date.now,cwd=context.cwd??process.cwd(),directories=context.directories??await claimStoreV1(root,context.environment),skipped=directories.skipped;
+ if(skipped!==undefined&&!json)context.write(say("store.skipped",{reason:skipped[language]}));
  const name=claimAgentNameV1(values.agent??context.agent??currentAgentSessionV1({environment:context.environment}).agent.id),out=(value:unknown)=>context.write(JSON.stringify(value,null,2));
  if(values.agent!==undefined&&!validClaimAgentV1(values.agent))throw new Error(claimInputRefusalTextV1("invalid-agent",values.agent,language));
  if(command==="list"){
   if(positional.length>0)throw failure(language,"usage");
   const state=listClaimsV1(directories,now()),events=readClaimEventsV1(directories.read).events;
-  if(json)out({version:1,claims:state.claims.map(claim=>({path:claim.path,agent:claim.agent,atMs:claim.atMs,...claimFactsV1(events,claim)})),conflicts:state.conflicts});
+  if(json)out({version:1,claims:state.claims.map(claim=>({path:claim.path,agent:claim.agent,atMs:claim.atMs,...claimFactsV1(events,claim)})),conflicts:state.conflicts,...skipped===undefined?{}:{skipped}});
   else if(state.claims.length===0)context.write(say("list.empty"));
   else for(const claim of state.claims)context.write(claimRowTextV1(claim,events,now(),language));
   return 0;
@@ -51,12 +52,12 @@ export async function runClaimCommandV1(root:string,args:readonly string[],conte
   const ticket=claimTicketV1(context.environment),verdicts=claimFilesV1(directories,{agent:name,paths,...ticket===undefined?{}:{ticket},...values.note===undefined?{}:{note:values.note}},{now});
   const events=readClaimEventsV1(directories.read).events,state=listClaimsV1(directories,now());
   const text=(verdict:ClaimVerdictV1)=>{const held=state.claims.find(claim=>claim.agent===verdict.holder&&claim.path===verdict.heldPath);return claimVerdictTextV1(verdict,{nowMs:now(),...held===undefined?{}:claimFactsV1(events,held)},language);};
-  if(json)out({version:1,agent:name,verdicts:verdicts.map(verdictRow)});else for(const verdict of verdicts)context.write(text(verdict));
+  if(json)out({version:1,agent:name,verdicts:verdicts.map(verdictRow),...skipped===undefined?{}:{skipped}});else for(const verdict of verdicts)context.write(text(verdict));
   return verdicts.every(verdict=>verdict.granted)?0:1;
  }
  if(command==="release"){
   const done=new Set(releaseClaimsV1(directories,{agent:name,paths,kind:switches.has("fixed")?"fixed":"released"},{now}));
-  if(json)out({version:1,agent:name,released:paths.filter(path=>done.has(path)),held:paths.filter(path=>!done.has(path))});
+  if(json)out({version:1,agent:name,released:paths.filter(path=>done.has(path)),held:paths.filter(path=>!done.has(path)),...skipped===undefined?{}:{skipped}});
   else for(const path of paths)context.write(done.has(path)?say("released",{agent:name,path}):say("release.none",{agent:name,path}));
   return 0;
  }
@@ -64,6 +65,6 @@ export async function runClaimCommandV1(root:string,args:readonly string[],conte
   const verdict=checkClaimV1(state,name,path),held=state.claims.find(claim=>claim.agent===verdict.holder&&claim.path===verdict.heldPath);
   return{verdict,text:verdict.reason==="granted"?say("who.nobody",{path}):claimVerdictTextV1(verdict,{nowMs:now(),...held===undefined?{}:claimFactsV1(events,held)},language)};
  });
- if(json)out({version:1,agent:name,verdicts:rows.map(row=>verdictRow(row.verdict))});else for(const row of rows)context.write(row.text);
+ if(json)out({version:1,agent:name,verdicts:rows.map(row=>verdictRow(row.verdict)),...skipped===undefined?{}:{skipped}});else for(const row of rows)context.write(row.text);
  return 0;
 }

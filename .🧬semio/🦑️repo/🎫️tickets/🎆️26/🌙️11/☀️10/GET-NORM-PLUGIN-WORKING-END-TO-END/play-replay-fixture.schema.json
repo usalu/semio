@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Play Replay Verification Fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "profiles", "sourcePath", "snapshotText", "liveText", "componentId", "directoryName", "bridge", "substitutedBridge"],
+  "properties": {
+    "version": { "const": 1 },
+    "profiles": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "enum": ["prototype", "release"] } },
+    "sourcePath": { "type": "string", "minLength": 1 },
+    "snapshotText": { "type": "string", "minLength": 1 },
+    "liveText": { "type": "string", "minLength": 1 },
+    "componentId": { "type": "string", "minLength": 1 },
+    "directoryName": { "type": "string", "minLength": 1 },
+    "bridge": { "type": "string", "minLength": 1 },
+    "substitutedBridge": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,0 +1,5 @@
+# Cargo Broker Profile History
+
+The Cargo CLI launcher now derives its component broker history profile from the held `RepositoryCargoConfigurationViewV1.profile.plan`, whose selectors and effective configuration have been admitted and rechecked. The requested Cargo profile must match that view. It threads the resulting `unitHistoryProfileV1` value to broker registration, so lean LTO-off component observations do not share the thin-LTO history. Non-component profiles preserve their existing history identity. Compiler settings and capacity policy are unchanged.
+
+The language-neutral vectors cover prototype and release with thin and off LTO; a SQLite expression independently computes each expected history key. The focused Bun test passed 1/1 with 33 assertions, including mismatched and missing view refusals, normal and Nextest argument forms, native-history preservation, and launcher threading. No Cargo build ran; the already-running build cannot acquire the new launcher implementation retroactively.

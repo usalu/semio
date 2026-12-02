@@ -138,7 +138,7 @@ export function CollectionsPage(props: { readonly view: PaneView }): ReactElemen
     );
   }
   return (
-    <PageFrame page="collections" resultsLabel={t("collections.title")} tools={header} wide eyebrow={t("collections.eyebrow")} title={t("collections.title")} lede={t("collections.lede")}>
+    <PageFrame page="collections" resultsLabel={t("collections.title")} tools={header} wide title={t("collections.title")} lede={t("collections.lede")}>
       <SectionHeading id="collections-favorites" aside={t("collections.favoritesCount", { count: favorites.length })}>{t("collections.favorites")}</SectionHeading>
       {favorites.length === 0 ? (
         <Notice kind="empty" title={t("collections.noFavorites")} actions={<ButtonLink href={formatAddress({ page: "all" })} icon="search">{t("collections.browse")}</ButtonLink>}>{t("collections.favoritesLocal")}</Notice>

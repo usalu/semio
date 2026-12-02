@@ -4,7 +4,7 @@ use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_instance_jobs::jobs_components::{produce_declared_tool_catalog,OriginalDeclaredTools};
 use semio_plugin_job::original_declared_tools::{DeclaredToolCatalogAlias,DeclaredToolCatalogSource};
 use semio_plugin_job::original_steps::{built,retired,retired_poll};
-const TURN:RetainedCloneGrant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:4096};
+const TURN:RetainedCloneGrant=semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation;
 fn born_turn<O>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,grant:RetainedCloneGrant,admission:&mut OriginalConstructionAdmission,demand:OriginalConstructionDemand,output:&mut Option<O>,make:impl FnOnce(RetainedCloneGrant)->Result<(O,RetainedCloneProgress),ValueError>)->bool{caller.turn_with_decoder(grant,decoder,|cx|{let g=cx.retained_grant();built(cx,admission,output,demand,||make(g))}).unwrap()}
 fn born<O>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,grant:RetainedCloneGrant,demand:OriginalConstructionDemand,output:&mut Option<O>,mut make:impl FnMut(RetainedCloneGrant)->Result<(O,RetainedCloneProgress),ValueError>){let mut admission=OriginalConstructionAdmission::default();for _ in 0..4096{if born_turn(caller,decoder,grant,&mut admission,demand,&mut *output,&mut make){return}}panic!("original construction stalled")}
 #[test]

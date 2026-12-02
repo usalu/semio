@@ -3,13 +3,35 @@
 use super::*;
 use super::map_assembly_recovery_completion::recover_decision_store_owned;
 
+/// 🔐️ Retains the planner's decision and progress under its own exclusive authority.
+///
+/// ```compile_fail,E0616
+/// use semio_os_store_durable_group::DurableOwnedThreeStorePreparedV1;
+/// fn replace_decision(owner: &mut DurableOwnedThreeStorePreparedV1<(), (), (), (), (), ()>) {
+///     owner.decision = None;
+/// }
+/// ```
+///
+/// ```compile_fail,E0616
+/// use semio_os_store_durable_group::DurableOwnedThreeStorePreparedV1;
+/// fn skip_planning(owner: &mut DurableOwnedThreeStorePreparedV1<(), (), (), (), (), ()>) {
+///     owner.binding_step = 15;
+/// }
+/// ```
+///
+/// ```compile_fail,E0616
+/// use semio_os_store_durable_group::DurableOwnedThreeStorePreparedV1;
+/// fn replace_original_member(owner: &mut DurableOwnedThreeStorePreparedV1<(), (), (), (), (), ()>) {
+///     let _ = &mut owner.parent;
+/// }
+/// ```
 pub struct DurableOwnedThreeStorePreparedV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation> {
-    pub parent: DurableStorePreparedOwnerV1<ParentP, ParentMutation>,
-    pub drawing: DurableStorePreparedOwnerV1<DrawingP, DrawingMutation>,
-    pub value: DurableStorePreparedOwnerV1<ValueP, ValueMutation>,
-    pub decision: Option<Box<DurableOwnedThreeMemberDecisionV1>>,
+    pub(super) parent: DurableStorePreparedOwnerV1<ParentP, ParentMutation>,
+    pub(super) drawing: DurableStorePreparedOwnerV1<DrawingP, DrawingMutation>,
+    pub(super) value: DurableStorePreparedOwnerV1<ValueP, ValueMutation>,
+    pub(super) decision: Option<Box<DurableOwnedThreeMemberDecisionV1>>,
     pub(super) decision_pack: Option<Vec<u8>>,
-    pub binding_step: u8,
+    pub(super) binding_step: u8,
     pub(super) decision_plan_phase: u8,
     pub(super) decision_packet_hash: Option<semio_framework_hash::Sha256>,
     pub(super) decision_identity:planning::DurableDecisionIdentityV1,
@@ -21,12 +43,40 @@ pub struct DurableOwnedThreeStorePreparedV1<ParentP: Send + Sync + 'static, Pare
     pub(super) decision_encoding: planning::DurablePackOutputV1,
 }
 
+/// 🔒️ Keeps the planned decision, original members and exact Pack together.
+///
+/// ```compile_fail,E0616
+/// use semio_os_store_durable_group::DurableOwnedThreeStoreBoundV1;
+/// fn replace_pack(owner: &mut DurableOwnedThreeStoreBoundV1<(), (), (), (), (), ()>) {
+///     owner.decision_pack = Some(vec![0]);
+/// }
+/// ```
+///
+/// ```compile_fail,E0616
+/// use semio_os_store_durable_group::DurableOwnedThreeStoreBoundV1;
+/// fn retarget_member(owner: &mut DurableOwnedThreeStoreBoundV1<(), (), (), (), (), ()>) {
+///     let _ = &mut owner.parent;
+/// }
+/// ```
 pub struct DurableOwnedThreeStoreBoundV1<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation> {
-    pub decision: Box<DurableOwnedThreeMemberDecisionV1>,
-    pub parent: DurableStoreBoundOutcomeV1<ParentP, ParentMutation>,
-    pub drawing: DurableStoreBoundOutcomeV1<DrawingP, DrawingMutation>,
-    pub value: DurableStoreBoundOutcomeV1<ValueP, ValueMutation>,
-    pub decision_pack: Option<Vec<u8>>,
+    pub(super) decision: Box<DurableOwnedThreeMemberDecisionV1>,
+    pub(super) parent: DurableStoreBoundOutcomeV1<ParentP, ParentMutation>,
+    pub(super) drawing: DurableStoreBoundOutcomeV1<DrawingP, DrawingMutation>,
+    pub(super) value: DurableStoreBoundOutcomeV1<ValueP, ValueMutation>,
+    pub(super) decision_pack: Option<Vec<u8>>,
+}
+
+impl<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation> DurableOwnedThreeStoreBoundV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation> {
+    /// 📜️ Borrows the immutable decision retained with its exact original members and Pack.
+    pub fn decision(&self) -> &DurableOwnedThreeMemberDecisionV1 { &self.decision }
+    /// 📦️ Borrows the original canonical bytes when this owner was locally planned.
+    pub fn decision_pack(&self) -> Option<&[u8]> { self.decision_pack.as_deref() }
+    /// 🧭️ Borrows the original parent member.
+    pub fn parent(&self) -> &DurableStoreBoundOutcomeV1<ParentP, ParentMutation> { &self.parent }
+    /// 🖼️ Borrows the original drawing member.
+    pub fn drawing(&self) -> &DurableStoreBoundOutcomeV1<DrawingP, DrawingMutation> { &self.drawing }
+    /// 🔢️ Borrows the original value member.
+    pub fn value(&self) -> &DurableStoreBoundOutcomeV1<ValueP, ValueMutation> { &self.value }
 }
 
 #[expect(clippy::large_enum_variant, reason = "Recovery hands back all three exact preadmitted store outcomes without allocating at the ownership transition.")]
@@ -37,36 +87,51 @@ pub enum DurableOwnedThreeStoreRecoveryV1<ParentP: Send + Sync + 'static, Parent
 
 /// 🔐️ Store-admitted decision event whose private bytes and identities can only come from
 /// one fully verified canonical fixed-three decision Pack.
+///
+/// ```compile_fail,E0616
+/// use semio_os_store_durable_group::DurableOwnedGroupJournalRecordV1;
+/// fn replace_parent_edit(record: &mut DurableOwnedGroupJournalRecordV1) {
+///     record.parent_edit_id = String::from("unverified");
+/// }
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DurableOwnedGroupJournalRecordV1 {
-    pub(super) canonical_pack: Vec<u8>,
-    pub decision_sha256: String,
-    pub anchor_sha256: String,
-    pub document: semio_framework_artifact_reference::ArtifactRef,
-    pub parent_edit_id: String,
-    pub parent_post_revision: [u8; 32],
+    canonical_pack: Vec<u8>,
+    decision_sha256: String,
+    anchor_sha256: String,
+    document: semio_framework_artifact_reference::ArtifactRef,
+    parent_edit_id: String,
+    parent_post_revision: [u8; 32],
 }
 
 impl DurableOwnedGroupJournalRecordV1 {
     /// 🔏️ Admits one canonical decision Pack and derives its decision identity exclusively from
     /// the Store-verified fixed-three envelope.
-    pub fn admit_canonical(canonical_pack: Vec<u8>) -> Result<Self, DurableOwnedGroupDecisionError> {
-        let decision = DurableOwnedThreeMemberDecisionV1::decode_canonical_pack(&canonical_pack)?;
+    pub fn admit_canonical(mut canonical_pack: Vec<u8>) -> Result<Self, DurableOwnedGroupDecisionError> {
+        Self::admit_pack(&mut canonical_pack, None)
+    }
+
+    pub fn admit(mut canonical_pack: Vec<u8>, claimed_decision_sha256: &str) -> Result<Self, DurableOwnedGroupDecisionError> {
+        Self::admit_retained(&mut canonical_pack, claimed_decision_sha256)
+    }
+
+    /// 📦️ Moves the original Pack after successful admission and preserves it on any refusal.
+    pub fn admit_retained(canonical_pack: &mut Vec<u8>, claimed_decision_sha256: &str) -> Result<Self, DurableOwnedGroupDecisionError> {
+        Self::admit_pack(canonical_pack, Some(claimed_decision_sha256))
+    }
+
+    fn admit_pack(canonical_pack: &mut Vec<u8>, claimed_decision_sha256: Option<&str>) -> Result<Self, DurableOwnedGroupDecisionError> {
+        let decision = DurableOwnedThreeMemberDecisionV1::decode_canonical_pack(canonical_pack)?;
         let parent = DurableBoundOneItemOutcomeV1::decode_canonical_pack(&decision.parent.recovery_pack)?;
         let edit: DslValue = parse_canonical_json_value(&parent.edit_canonical_json)?;
         let parent_edit_id = edit.get("id").and_then(DslValue::as_str).filter(|identity| !identity.is_empty() && identity.len() <= DURABLE_OWNED_GROUP_ID_MAX_BYTES).ok_or(DurableOwnedGroupDecisionError::InvalidIdentity)?.to_string();
         if decision.parent.post_revision == [0; 32] {
             return Err(DurableOwnedGroupDecisionError::InvalidFrontier);
         }
-        Ok(Self { canonical_pack, decision_sha256: decision.decision_sha256, anchor_sha256: decision.anchor_sha256, document: decision.anchor.parent, parent_edit_id, parent_post_revision: decision.parent.post_revision })
-    }
-
-    pub fn admit(canonical_pack: Vec<u8>, claimed_decision_sha256: &str) -> Result<Self, DurableOwnedGroupDecisionError> {
-        let record = Self::admit_canonical(canonical_pack)?;
-        if record.decision_sha256 != claimed_decision_sha256 {
+        if claimed_decision_sha256.is_some_and(|claimed| decision.decision_sha256 != claimed) {
             return Err(DurableOwnedGroupDecisionError::InvalidHash);
         }
-        Ok(record)
+        Ok(Self { canonical_pack: std::mem::take(canonical_pack), decision_sha256: decision.decision_sha256, anchor_sha256: decision.anchor_sha256, document: decision.anchor.parent, parent_edit_id, parent_post_revision: decision.parent.post_revision })
     }
 
     pub fn canonical_pack(&self) -> &[u8] {
@@ -107,12 +172,12 @@ impl DurableOwnedGroupJournalRecordV1 {
     /// exposing immutable edit projections; no publication seal or binding authority escapes.
     pub fn verify_fixed_three_edits<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>(&self) -> Result<DurableOwnedGroupVerifiedThreeEditsV1<ParentMutation, DrawingMutation, ValueMutation>, DurableOwnedGroupDecisionError>
     where
-        ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-        ParentMutation: ArtifactCanonicalJsonTree + ValueToValue + ValueFromValue + Clone + semio_os_spr::ColdMutation<ParentP> + StoreMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-        DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-        DrawingMutation: ArtifactCanonicalJsonTree + ValueToValue + ValueFromValue + Clone + semio_os_spr::ColdMutation<DrawingP> + StoreMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-        ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-        ValueMutation: ArtifactCanonicalJsonTree + ValueToValue + ValueFromValue + Clone + semio_os_spr::ColdMutation<ValueP> + StoreMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+        ParentP: DurableStoreSnapshot,
+        ParentMutation: DurableStoreMutation<ParentP>,
+        DrawingP: DurableStoreSnapshot,
+        DrawingMutation: DurableStoreMutation<DrawingP>,
+        ValueP: DurableStoreSnapshot,
+        ValueMutation: DurableStoreMutation<ValueP>,
     {
         let decision = DurableOwnedThreeMemberDecisionV1::decode_canonical_pack(&self.canonical_pack)?;
         if decision.decision_sha256 != self.decision_sha256 || decision.anchor_sha256 != self.anchor_sha256 || decision.anchor.parent != self.document {
@@ -137,12 +202,12 @@ impl DurableOwnedGroupJournalRecordV1 {
         value: ArtifactStore<ValueP, ValueMutation>,
     ) -> Result<DurableOwnedMapRecoveryStartV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>, DurableOwnedMapRecoveryRejectedV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>>
     where
-        ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-        ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + Send + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-        DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-        DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + Send + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-        ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-        ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + Send + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+        ParentP: DurableStoreSnapshot,
+        ParentMutation: DurableStoreMutation<ParentP>,
+        DrawingP: DurableStoreSnapshot,
+        DrawingMutation: DurableStoreMutation<DrawingP>,
+        ValueP: DurableStoreSnapshot,
+        ValueMutation: DurableStoreMutation<ValueP>,
     {
         let rejected = |error, parent, drawing, value| DurableOwnedMapRecoveryRejectedV1 { error, parent, drawing, value };
         let decision = match DurableOwnedThreeMemberDecisionV1::decode_canonical_pack(&self.canonical_pack) {
@@ -202,12 +267,12 @@ pub fn capture_store_owned_three_snapshot<ParentP: Send + Sync + 'static, Parent
     value_store: &ArtifactStore<ValueP, ValueMutation>,
 ) -> Result<DurableOwnedThreeStoreSnapshotV1<ParentP, DrawingP, ValueP>, DurableOwnedGroupDecisionError>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ValueToValue + ValueFromValue + ArtifactCanonicalJsonTree + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     let roots = [parent_store.wire.durable_group_root.as_ref().map(|root| &root.visibility), drawing_store.wire.durable_group_root.as_ref().map(|root| &root.visibility), value_store.wire.durable_group_root.as_ref().map(|root| &root.visibility)];
     let visibility = roots.iter().flatten().next().copied();
@@ -226,26 +291,36 @@ where
 
 impl<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation> DurableOwnedThreeStorePreparedV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation> {
     pub fn originals_empty(&self) -> bool { self.parent.originals_empty() && self.drawing.originals_empty() && self.value.originals_empty() }
+    /// 🚦️ Reports the planner's immutable progress frontier.
+    pub fn binding_step(&self) -> u8 { self.binding_step }
+    /// 📜️ Borrows the decision while it remains under the planner's exclusive ownership.
+    pub fn decision(&self) -> Option<&DurableOwnedThreeMemberDecisionV1> { self.decision.as_deref() }
+    /// 🧭️ Borrows the original parent planning owner.
+    pub fn parent(&self) -> &DurableStorePreparedOwnerV1<ParentP, ParentMutation> { &self.parent }
+    /// 🖼️ Borrows the original drawing planning owner.
+    pub fn drawing(&self) -> &DurableStorePreparedOwnerV1<DrawingP, DrawingMutation> { &self.drawing }
+    /// 🔢️ Borrows the original value planning owner.
+    pub fn value(&self) -> &DurableStorePreparedOwnerV1<ValueP, ValueMutation> { &self.value }
 }
 
 impl<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation> DurableOwnedThreeStorePreparedV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
 where
-    ParentP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ParentMutation: StoreMutation<ParentP> + ArtifactCanonicalJsonTree + ValueToValue + ValueFromValue + Send + Clone + semio_os_spr::ColdMutation<ParentP> + semio_os_spr::OpBinary + semio_os_spr::OpText + 'static + semio_os_spr::StoreMutationFor<ParentP>,
-    DrawingP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    DrawingMutation: StoreMutation<DrawingP> + ArtifactCanonicalJsonTree + ValueToValue + ValueFromValue + Send + Clone + semio_os_spr::ColdMutation<DrawingP> + semio_os_spr::OpBinary + semio_os_spr::OpText + 'static + semio_os_spr::StoreMutationFor<DrawingP>,
-    ValueP: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    ValueMutation: StoreMutation<ValueP> + ArtifactCanonicalJsonTree + ValueToValue + ValueFromValue + Send + Clone + semio_os_spr::ColdMutation<ValueP> + semio_os_spr::OpBinary + semio_os_spr::OpText + 'static + semio_os_spr::StoreMutationFor<ValueP>,
+    ParentP: DurableStoreSnapshot,
+    ParentMutation: DurableStoreMutation<ParentP>,
+    DrawingP: DurableStoreSnapshot,
+    DrawingMutation: DurableStoreMutation<DrawingP>,
+    ValueP: DurableStoreSnapshot,
+    ValueMutation: DurableStoreMutation<ValueP>,
 {
     pub fn retire_originals_step(&mut self, parent: &mut ArtifactStore<ParentP, ParentMutation>, drawing: &mut ArtifactStore<DrawingP, DrawingMutation>, value: &mut ArtifactStore<ValueP, ValueMutation>, grant: semio_os_store_one_item::ArtifactStoreOneItemGrant, receiving: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<bool, DurableOwnedGroupDecisionError> {
         self.retirement_progress=Default::default();
         if !self.decision_identity.ready(){self.retirement_progress=close_turn(receiving,grant,|effect|self.decision_identity.close(effect))?;return Ok(false);}
         if !self.decision_encoding.terminal_is_empty() { self.retirement_progress=close_turn(receiving,grant,|effect|self.decision_encoding.close(effect))?;return Ok(false); }
-        if !self.parent.originals_empty() { effect_turn(receiving,grant,|effect|retire_binding_member(&mut self.parent, &mut parent.parts(), effect))?;self.retirement_progress=self.parent.retirement_progress(); return Ok(false); }
-        if !self.drawing.originals_empty() { effect_turn(receiving,grant,|effect|retire_binding_member(&mut self.drawing, &mut drawing.parts(), effect))?;self.retirement_progress=self.drawing.retirement_progress(); return Ok(false); }
-        if !self.value.originals_empty() { effect_turn(receiving,grant,|effect|retire_binding_member(&mut self.value, &mut value.parts(), effect))?;self.retirement_progress=self.value.retirement_progress(); return Ok(false); }
-        if let Some(owner)=self.decision_retirement.as_mut(){self.retirement_progress=close_turn(receiving,grant,|effect|Ok(semio_os_store_read::settle_close_poll(owner.step(effect.grant().maximum_copy_bytes,effect))?.progress()))?;if owner.terminal_is_empty(){self.decision_retirement=None;}return Ok(false);}
-        if let Some(owner)=self.decision_pack_retirement.as_mut(){self.retirement_progress=close_turn(receiving,grant,|effect|Ok(semio_os_store_read::settle_close_poll(owner.step(effect.grant().maximum_copy_bytes,effect))?.progress()))?;if owner.terminal_is_empty(){self.decision_pack_retirement=None;}return Ok(false);}
+        if !self.parent.originals_empty() { let work=self.parent.next_retire_binding_member_work(grant.maximum_copy_bytes)?;let ran=quoted_effect_turn(receiving,grant,work,|effect|retire_binding_member(&mut self.parent, &mut parent.parts(), effect))?;self.retirement_progress=if ran.is_some(){self.parent.retirement_progress()}else{Default::default()}; return Ok(false); }
+        if !self.drawing.originals_empty() { let work=self.drawing.next_retire_binding_member_work(grant.maximum_copy_bytes)?;let ran=quoted_effect_turn(receiving,grant,work,|effect|retire_binding_member(&mut self.drawing, &mut drawing.parts(), effect))?;self.retirement_progress=if ran.is_some(){self.drawing.retirement_progress()}else{Default::default()}; return Ok(false); }
+        if !self.value.originals_empty() { let work=self.value.next_retire_binding_member_work(grant.maximum_copy_bytes)?;let ran=quoted_effect_turn(receiving,grant,work,|effect|retire_binding_member(&mut self.value, &mut value.parts(), effect))?;self.retirement_progress=if ran.is_some(){self.value.retirement_progress()}else{Default::default()}; return Ok(false); }
+        if let Some(owner)=self.decision_retirement.as_mut(){self.retirement_progress=close_controlled_turn(receiving,grant,owner)?;if owner.terminal_is_empty(){self.decision_retirement=None;}return Ok(false);}
+        if let Some(owner)=self.decision_pack_retirement.as_mut(){self.retirement_progress=close_controlled_turn(receiving,grant,owner)?;if owner.terminal_is_empty(){self.decision_pack_retirement=None;}return Ok(false);}
         let copy=size_of::<Box<DurableOwnedThreeMemberDecisionV1>>()+size_of::<semio_framework_value::retirement::controlled::ControlledRetirement<Box<DurableOwnedThreeMemberDecisionV1>>>()+size_of::<semio_framework_value::retirement::controlled::ControlledRetirement<DurablePlanningOutputV1>>()+size_of::<DurablePlanningOutputV1>();
         if self.decision.is_some()||self.decision_pack.is_some(){if !grant.permits_one()||grant.maximum_copy_bytes<copy{return Ok(false);}if let Some(decision)=self.decision.take(){self.decision_retirement=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(decision).map_err(|(reason,_)|DurableOwnedGroupDecisionError::Retirement(reason))?);}else if let Some(pack)=self.decision_pack.take(){self.decision_pack_retirement=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(DurablePlanningOutputV1::Pack(pack)).map_err(|(reason,_)|DurableOwnedGroupDecisionError::Retirement(reason))?);}self.retirement_progress=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()};return Ok(false);}
         Ok(true)

@@ -2,7 +2,8 @@ import {noticeLanguagesV1} from "../../../../📦️packages/🟦️typescript/�
 import {closeSync,fsyncSync,openSync,renameSync,rmSync,statSync,writeSync} from "node:fs";
 import {dirname} from "node:path";
 import protocolSchema from "./🧬️schema/🔣️.json" with {type:"json"};
-import {filesystemRaceOfErrorV1,filesystemRaceTableV1} from "./🌊️races/🟦️.ts";
+import {filesystemBusyErrorV1,filesystemRaceOfErrorV1} from "./🌊️races/🟦️.ts";
+export {filesystemBusyErrorV1} from "./🌊️races/🟦️.ts";
 
 const protocol=Object.freeze(JSON.parse(JSON.stringify(protocolSchema.definitions.Protocol.const)) as ChurnProtocolV1);
 const sleeper=new Int32Array(new SharedArrayBuffer(4));
@@ -201,12 +202,6 @@ export async function offerRestartCustodiesV1(environment:Readonly<Record<string
 /** 🧹️ Ends this process's hold on every registered custody (the replacement ended or none was started). */
 export async function settleRestartCustodiesV1():Promise<void>{for(const custody of [...restartState().custodies])try{await custody.settle();}catch{}restartState().custodies.clear();}
 
-/** 🚧️ Whether a filesystem error says "busy" in the closed race table: the sharing violations (`EBUSY`, `EPERM`, `EACCES`) a Windows host raises while another process (a reader, a scanner, an indexer) holds the file open; on POSIX hosts only the codes the table lists for every platform. */
-export function filesystemBusyErrorV1(error:unknown,platform:string=process.platform):boolean{
- const code=(error as {code?:unknown}|null)?.code;if(typeof code!=="string")return false;
- const table=filesystemRaceTableV1().codes;
- return (Object.hasOwn(table.all,code)?table.all[code]:platform==="win32"&&Object.hasOwn(table.win32,code)?table.win32[code]:undefined)==="busy";
-}
 
 /** 🛻️ Renames a staged file over its target, retrying a busy target (a Windows reader, scanner or indexer that holds it open) on the `read` layer's declared pauses; the last busy failure, or any other failure, is thrown as it was, so a publish never fails on the first sharing violation. See https://learn.microsoft.com/windows/win32/fileio/obtaining-a-handle-to-a-file-for-renaming */
 export function renameOverBusyFileSyncV1(from:string,to:string,options:Readonly<{platform?:string;sleepSync?:(milliseconds:number)=>void;report?:(text:string)=>void;environment?:Readonly<Record<string,string|undefined>>;rename?:(from:string,to:string)=>void}>={}):void{

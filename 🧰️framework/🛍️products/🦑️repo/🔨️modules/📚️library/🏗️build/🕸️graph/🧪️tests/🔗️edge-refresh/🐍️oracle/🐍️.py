@@ -10,7 +10,7 @@ def heal(world):
     if heal["cold"] or heal["healed"] >= heal.get("limit", 64):
         return {"edges": [], "infer": []}
     pending = set(heal.get("pending", []))
-    stale = sorted(name for name, row in heal["owners"].items() if row["edgesEnv"] != heal["environment"] and name not in pending)
+    stale = sorted(name for name, row in heal["owners"].items() if row["edgesReads"] != heal["environment"] and name not in pending)
     edges = [name for name in stale if not heal["owners"][name].get("tag")]
     tagged = [name for name in stale if heal["owners"][name].get("tag")]
     tried, inferred = set(heal.get("tried", [])), set(heal.get("inferred", []))

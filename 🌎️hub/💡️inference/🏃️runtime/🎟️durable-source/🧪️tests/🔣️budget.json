@@ -1,0 +1,12 @@
+{
+  "maximumItems": 100000,
+  "maximumCopyBytes": 16777216,
+  "maximumCapacityBytes": 16777216,
+  "maximumReleaseBytes": 16777216,
+  "maximumDepth": 128,
+  "lifetimeWork": 1000000,
+  "turnWork": 4096,
+  "turnMicroseconds": 100000,
+  "lifetimeMicroseconds": 1000000,
+  "nativeMaximumBytes": 1048576
+}

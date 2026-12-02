@@ -60,6 +60,10 @@ export const FLOW_WASM_MODULE_OPTIMIZE_DEPS_EXCLUDE = [
   "@semio-tech/flow-module-draw",
 ] as const;
 
+/** 🔇️ Dev-server watcher exclusions: machine-written trees (cache images, build outputs, tickets, generated logs) never feed source reloads, and every path a recursive FSEvents stream covers is logged by `fseventsd` whether or not the client filters it, so a repo-rooted watcher over `.cache` churn grew it to GBs.
+ * @see https://vite.dev/config/server-options#server-watch */
+export const WORKSPACE_WATCH_IGNORED_V1: readonly string[] = ["**/.cache/**", "**/target/**", "**/🗑️generated/**", "**/.🧬semio/**", "**/.nx/**", "**/.test-scratch/**", "**/.fseventsd/**", "**/.bazel*/**", "**/dist/**"];
+
 /** 🧭️ Workspace Vite resolve preset: dedupe, fs.allow, optimizeDeps.exclude, scene-host aliases. */
 export function createWorkspaceViteResolveConfig(repoRoot: string, extraAliases: ReadonlyArray<{ readonly find: string | RegExp; readonly replacement: string }> = []): Pick<OwnedBuildConfig, "resolve" | "server" | "optimizeDeps"> {
   return {
@@ -69,6 +73,7 @@ export function createWorkspaceViteResolveConfig(repoRoot: string, extraAliases:
     },
     server: {
       fs: { allow: [repoRoot] },
+      watch: { ignored: [...WORKSPACE_WATCH_IGNORED_V1], awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 50 } },
     },
     optimizeDeps: {
       exclude: [...findWorkspacePackages(repoRoot), ...FLOW_WASM_MODULE_OPTIMIZE_DEPS_EXCLUDE],

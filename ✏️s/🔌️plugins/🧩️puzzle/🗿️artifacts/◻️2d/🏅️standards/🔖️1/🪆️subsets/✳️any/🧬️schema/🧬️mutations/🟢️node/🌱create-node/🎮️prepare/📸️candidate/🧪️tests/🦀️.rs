@@ -25,13 +25,9 @@ fn exact(demand:semio_framework_value::RetirementDemand)->RetainedCloneGrant {
     RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:demand.copy_bytes, maximum_capacity_bytes:demand.capacity_bytes, maximum_release_bytes:demand.release_bytes, maximum_depth:demand.depth }
 }
 
-fn grant(cursor:&Puzzle2dCreateNodeCandidateCursor,source:RetainedCloneRef<'_,Puzzle2dSnapshot>,mutation:RetainedCloneRef<'_,CreateNode>,turn:usize)->RetainedCloneGrant {
-    match turn%4 {
-        0=>RetainedCloneGrant::one_capacity_turn(4096,128),
-        1=>RetainedCloneGrant::one_payload_turn(4096,128),
-        2=>RetainedCloneGrant::one_release_turn(4096,128),
-        _=>cursor.advance_test_demand(source,mutation,4096).unwrap().map_or_else(||RetainedCloneGrant::one_payload_turn(4096,128),exact),
-    }
+fn grant(cursor:&Puzzle2dCreateNodeCandidateCursor,source:RetainedCloneRef<'_,Puzzle2dSnapshot>,mutation:RetainedCloneRef<'_,CreateNode>,_turn:usize)->RetainedCloneGrant {
+    let (demand,_work)=cursor.advance_demand(source,mutation,4096,u64::MAX).unwrap();
+    exact(demand)
 }
 
 fn observed(permit: RetainedCloneGrant, action: impl FnOnce() -> Result<RetainedCloneStep, ValueError>) -> RetainedCloneStep {
@@ -65,6 +61,36 @@ fn retire(snapshot: Puzzle2dSnapshot) {
 }
 
 #[test]
+fn candidate_cancellation_selects_clone_without_changing_active_phase() {
+    let mut cursor=Puzzle2dCreateNodeCandidateCursor::default();
+    let phase=cursor.phase;
+    assert!(!cursor.cancellation_pending());
+    assert!(cursor.cancellation_demand(4096).is_err());
+    assert!(cursor.begin_close());
+    for _ in 0..1000 {
+        if let Ok((demand,work))=cursor.cancellation_demand(4096){
+            assert!(demand.copy_bytes>0);
+            assert!(work>0);
+            assert_eq!(cursor.phase,phase);
+            assert!(!cursor.cancellation_pending());
+            let permit=exact(demand);
+            semio_framework_value_clone_source_testing::drive::warm();
+            let turn=semio_framework_value_clone_source_testing::drive::drive_reply::<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>(permit,work,|result|match result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()},|effect,reply,recover|if recover{cursor.recover_cancellation_into(4096,effect,reply)}else{cursor.cancellation_into(4096,effect,reply)});
+            assert!(turn.work<=u128::from(work));
+            assert!(turn.result.unwrap().progress().fits(permit));
+            assert_eq!(cursor.phase,phase);
+            assert!(!cursor.cancellation_pending());
+            close(&mut cursor);
+            assert!(cursor.terminal_is_empty());
+            return;
+        }
+        let permit=exact(semio_framework_value::RetirementDemand{copy_bytes:cursor.next_close_copy_byte_demand().unwrap(),capacity_bytes:cursor.next_close_capacity_byte_demand(4096).unwrap(),release_bytes:cursor.next_close_release_byte_demand().unwrap(),depth:cursor.next_close_depth_demand().unwrap()});
+        test_source_custody::close_turn(permit,|effect|cursor.close_step(effect)).unwrap();
+    }
+    panic!("candidate cancellation did not select its retained clone");
+}
+
+#[test]
 fn history_edit_puzzle2d_native_create_candidate_preserves_ordered_placement_and_controlled_cancellation() {
     assert!(size_of::<Puzzle2dCreateNodeCandidateCursor>() <= 4096);
     let corpus: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🧬️mutations/🟢️node/🌱create-node/🎮️prepare/🔣️.json")).unwrap();
@@ -87,10 +113,30 @@ fn history_edit_puzzle2d_native_create_candidate_preserves_ordered_placement_and
         let (mut cursor, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(Puzzle2dCreateNodeCandidateCursor::default);
         assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
         assert_eq!(observed(RetainedCloneGrant::default(), || test_source_custody::run(RetainedCloneGrant::default(), |effect| cursor.advance(source.borrow(&snapshot), mutation.borrow(&payload), 4096, effect))).progress(), RetainedCloneProgress::default());
-        let mut complete = false;
-        for turn in 0..1_000_000 { let permit=grant(&cursor,source.borrow(&snapshot),mutation.borrow(&payload),turn);if matches!(observed(permit, || test_source_custody::run(permit, |effect| cursor.advance(source.borrow(&snapshot), mutation.borrow(&payload), 4096, effect))), RetainedCloneStep::Complete(_)) { complete = true;break; } }
+        let mut swapped = Puzzle2dCreateNodeCandidateCursor::default();
+        let permit=RetainedCloneGrant::one_payload_turn(4096,128);
+        observed(permit,||test_source_custody::run(permit,|effect|swapped.advance(source.borrow(&snapshot),mutation.borrow(&payload),4096,effect)));
+        let other=snapshot.clone();
+        assert!(swapped.advance_demand(source.borrow(&other),mutation.borrow(&payload),4096,u64::MAX).is_err());
+        close(&mut swapped);
+        let mut complete = false;let mut resident_exercised=false;
+        for turn in 0..1_000_000 {
+            if case["id"]=="insert"&&cursor.phase==2&&!resident_exercised{
+                let (demand,work)=cursor.advance_clone_demand(source.borrow(&snapshot),mutation.borrow(&payload),4096,u64::MAX).unwrap();let permit=exact(demand);
+                semio_framework_value_clone_source_testing::drive::warm();
+                let received=semio_framework_value_clone_source_testing::drive::drive_reply::<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>(permit,work,|result|match result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()},|effect,reply,recover|if recover{cursor.recover_advance_clone_into(source.borrow(&snapshot),mutation.borrow(&payload),4096,u64::MAX,effect,reply)}else{cursor.advance_clone_into(source.borrow(&snapshot),mutation.borrow(&payload),4096,u64::MAX,effect,reply)});
+                assert!(received.work<=u128::from(work));assert!(received.result.unwrap().progress().fits(permit));assert!(!cursor.advance_clone_pending());resident_exercised=true;continue;
+            }
+            let permit=grant(&cursor,source.borrow(&snapshot),mutation.borrow(&payload),turn);if matches!(observed(permit, || test_source_custody::run(permit, |effect| cursor.advance(source.borrow(&snapshot), mutation.borrow(&payload), 4096, effect))), RetainedCloneStep::Complete(_)) { complete = true;break; }
+        }
+        if case["id"]=="insert"{assert!(resident_exercised);}
         assert!(complete,"create candidate did not complete for {} at phase {}",case["id"],cursor.phase);
-        let result = cursor.take().unwrap();assert!(cursor.take().is_none());
+        let (demand,_work)=cursor.take_demand().unwrap();let permit=exact(demand);let mut result=None;let mut reply=None;
+        let mut short=permit;short.maximum_copy_bytes-=1;
+        test_source_custody::run(short,|effect|drop(cursor.take_into(&mut result,effect,semio_framework_value::retained_clone::OriginalEffectReply::borrow(&mut reply).unwrap()).unwrap()));
+        assert!(matches!(reply.take().unwrap().unwrap(),RetainedCloneStep::Progress(progress) if progress==RetainedCloneProgress::default()));assert!(result.is_none());
+        test_source_custody::run(permit,|effect|drop(cursor.take_into(&mut result,effect,semio_framework_value::retained_clone::OriginalEffectReply::borrow(&mut reply).unwrap()).unwrap()));
+        assert!(matches!(reply.take().unwrap().unwrap(),RetainedCloneStep::Complete(_)));let result=result.unwrap();assert!(cursor.take_demand().is_err());
         assert_eq!(result.snapshot.is_some(), case["status"] == "changed");assert_eq!(serde_json::to_value(result.plan.position).unwrap(), case["position"]);
         close(&mut cursor);
         let mut expected = original.clone();
@@ -102,13 +148,13 @@ fn history_edit_puzzle2d_native_create_candidate_preserves_ordered_placement_and
             for phase in [2, 5] {
                 let mut cancelled = Puzzle2dCreateNodeCandidateCursor::default();let mut copied = 0;
                 for turn in 0..1_000_000 { let copying = cancelled.phase == phase;let permit=grant(&cancelled,source.borrow(&snapshot),mutation.borrow(&payload),turn);let step = observed(permit, || test_source_custody::run(permit, |effect| cancelled.advance(source.borrow(&snapshot), mutation.borrow(&payload), 4096, effect)));assert!(!matches!(step, RetainedCloneStep::Complete(_)));if copying { copied += step.progress().copied_bytes; }if copied >= corpus["forwardOwnership"]["cancelAfterBodyBytes"].as_u64().unwrap() as usize { break; } }
-                assert!(copied > 0);close(&mut cancelled);assert!(cancelled.take().is_none());
+                assert!(copied > 0);close(&mut cancelled);assert!(cancelled.take_demand().is_err());
             }
         }
         if case["id"] == "insert" {
             let mut cancelled = Puzzle2dCreateNodeCandidateCursor::default();let mut placed = false;
             for turn in 0..1_000_000 { let inserting = cancelled.phase == 9;let permit=grant(&cancelled,source.borrow(&snapshot),mutation.borrow(&payload),turn);let step = observed(permit, || test_source_custody::run(permit, |effect| cancelled.advance(source.borrow(&snapshot), mutation.borrow(&payload), 4096, effect)));assert!(!matches!(step, RetainedCloneStep::Complete(_)));if inserting && cancelled.pending.is_none() && cancelled.phase == 9 { placed = true;break; } }
-            assert!(placed);close(&mut cancelled);assert!(cancelled.take().is_none());
+            assert!(placed);close(&mut cancelled);assert!(cancelled.take_demand().is_err());
         }
         let (_, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| drop(cursor));assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
         test_source_custody::close(&mut source);test_source_custody::close(&mut mutation);

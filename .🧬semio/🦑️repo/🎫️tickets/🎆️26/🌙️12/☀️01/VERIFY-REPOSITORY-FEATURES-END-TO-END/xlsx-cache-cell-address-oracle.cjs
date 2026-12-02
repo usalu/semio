@@ -1,0 +1,7 @@
+const { readFileSync }=require("node:fs"); const { SaxesParser }=require("saxes"); const assert=require("node:assert/strict");
+const f=JSON.parse(readFileSync(__dirname+"/xlsx-cache-cell-address-cases.json","utf8"));let root;const stack=[];const parser=new SaxesParser();
+parser.on("opentag", tag=>{const node={name:tag.name,attrs:Object.entries(tag.attributes),children:[]};if(stack.length)stack[stack.length-1].children.push(node);else root=node;stack.push(node)});
+parser.on("text",text=>stack[stack.length-1].children.push(text));parser.on("closetag",()=>stack.pop());parser.write(f.xml).close();
+let hash=0xcbf29ce484222325n;function bytes(buf){for(const b of buf)hash=BigInt.asUintN(64,(hash^BigInt(b))*0x100000001b3n)}function n(v){const b=Buffer.alloc(8);b.writeBigUInt64LE(BigInt(v));bytes(b)}function field(s){const b=Buffer.from(s,"utf8");n(b.length);bytes(b)}
+function header(node){if(typeof node==="string"){field(node);return}bytes(Buffer.from([0]));field(node.name);n(node.attrs.length);for(const [k,v] of node.attrs){field(k);field(v)}n(node.children.length)}function subtree(node){header(node);if(typeof node!=="string")for(const child of node.children)subtree(child)}
+let node=root;for(const index of f.path){header(node);n(index);for(const child of node.children)header(child);node=node.children[index]}assert.equal(node.name,"c");assert.equal(Object.fromEntries(node.attrs).r,f.cell);subtree(node);const revision=hash.toString(16).padStart(16,"0");if(f.revision)assert.equal(revision,f.revision);console.log(revision);

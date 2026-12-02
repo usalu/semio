@@ -1,7 +1,8 @@
 /** 🎯️ Three.js independently validates the transformed selection fixture. */
 import { expect, test } from "bun:test";
-import { CubicBezierCurve, Vector2, Matrix3, ShapeUtils } from "three";
+import { Box2, CubicBezierCurve, Line3, Matrix3, ShapeUtils, Vector2, Vector3 } from "three";
 import fixture from "../🧫️fixtures/🎯️selection/🔣️.json";
+import shapeDrags from "../🧫️fixtures/🔷️shape-drags/🔣️.json";
 
 test("nested curve selection agrees with independent transformed geometry", () => {
   const start = fixture.segments[0]!.to!;
@@ -16,5 +17,20 @@ test("nested curve selection agrees with independent transformed geometry", () =
     const controls = "includeControls" in item && item.includeControls === true && [segment.ctrl1!,segment.ctrl2!].some(point => new Vector2(point[0],point[1]).applyMatrix3(matrix).distanceTo(new Vector2(item.point[0],item.point[1])) < 1e-10);
     const selected = !("visible" in item && item.visible === false) && !("locked" in item && item.locked === true) && (controls || painted);
     expect(selected).toBe(item.selected);
+  }
+});
+
+/** 🔷️ Three.js independently derives the geometry every shape drag of the shared fixture commits. */
+test("shape drags agree with independent box and line geometry", () => {
+  for (const item of shapeDrags.cases) {
+    if (!item.commits) continue;
+    if (!item.geometry) throw new Error(`Missing expected geometry for ${item.name}`);
+    const start = new Vector2(item.start[0]!, item.start[1]!), end = new Vector2(item.end[0]!, item.end[1]!);
+    const box = new Box2().setFromPoints([start, end]);
+    const size = box.getSize(new Vector2()), center = box.getCenter(new Vector2());
+    const derived = item.shapeKind === "rect" ? [box.min.x, box.min.y, size.x, size.y]
+      : item.shapeKind === "ellipse" ? [center.x, center.y, size.x / 2, size.y / 2]
+      : (() => { const line = new Line3(new Vector3(start.x, start.y, 0), new Vector3(end.x, end.y, 0)); return [line.start.x, line.start.y, line.end.x, line.end.y]; })();
+    expect(derived).toEqual(item.geometry);
   }
 });

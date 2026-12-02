@@ -157,9 +157,25 @@
       "offload",
       "rates",
       "broken",
+      "health",
       "findings",
       "sources"
-     ]
+     ],
+     "sectionReaders": {
+      "memory": ["memory"],
+      "bazel": ["bazel"],
+      "storage": ["storage"],
+      "sealed": ["sealed"],
+      "generation": ["generation"],
+      "scheduler": ["scheduler"],
+      "fleet": ["fleet"],
+      "workers": ["workers"],
+      "cas": ["cas"],
+      "offload": ["offload"],
+      "rates": ["rates"],
+      "broken": ["broken"],
+      "health": ["health"]
+     }
     }
    }
   },
@@ -402,6 +418,7 @@
       "maximumReasonsShown",
       "maximumSubjects",
       "phaseCharacters",
+      "sectionReaders",
       "sections",
       "textCharacters"
      ],
@@ -437,6 +454,16 @@
         "type": "string"
        }
       },
+      "sectionReaders": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "enum": ["backlog", "broken", "health", "leases", "capacity", "bazel", "storage", "sealed", "generation", "scheduler", "fleet", "workers", "memory", "cas", "offload", "rates"]
+        }
+       }
+      },
       "sections": {
        "type": "array",
        "minItems": 1,
@@ -458,6 +485,7 @@
          "offload",
          "rates",
          "broken",
+         "health",
          "findings",
          "sources"
         ]
@@ -1076,6 +1104,7 @@
     },
     "error.syntax": {"en": "Usage: repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]", "de": "Verwendung: repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]"},
     "error.origin": {"en": "Unknown origin {origin}; known: {list}", "de": "Unbekannter Origin {origin}; bekannt: {list}"},
+    "error.absent": {"en": "Section {section} is not available: {reason}", "de": "Der Abschnitt {section} ist nicht verfügbar: {reason}"},
     "error.section": {"en": "Unknown section {section}; known: {list}", "de": "Unbekannter Abschnitt {section}; bekannt: {list}"},
     "summary.run": {"en": "  {pid} {state} {who} {what}{progress} · {age}{waiting}", "de": "  {pid} {state} {who} {what}{progress} · {age}{waiting}"},
     "summary.run.waiting": {"en": " · waits for {kind} {waited}", "de": " · wartet auf {kind} {waited}"},
@@ -1518,6 +1547,7 @@
       "offload",
       "rates",
       "broken",
+      "health",
       "backlog"
      ]
     },
@@ -2165,6 +2195,9 @@
     "broken": {
      "$ref": "#/definitions/BrokenSection"
     },
+   "health": {
+     "$ref": "#/definitions/HealthSection"
+   },
     "backlog": {
      "$ref": "#/definitions/BacklogFact"
     },
@@ -3500,6 +3533,9 @@
     "broken": {
      "$ref": "#/definitions/BrokenSection"
     },
+   "health": {
+     "$ref": "#/definitions/HealthSection"
+   },
     "retention": {
      "anyOf": [
       {"type": "null"},
@@ -4496,6 +4532,9 @@
     "broken": {
      "$ref": "#/definitions/Report/properties/broken"
     },
+   "health": {
+     "$ref": "#/definitions/Report/properties/health"
+   },
     "retention": {
      "$ref": "#/definitions/Report/properties/retention"
     },
@@ -4706,6 +4745,7 @@
            "offload",
            "rates",
            "broken",
+           "health",
            "backlog"
           ]
          },
@@ -4790,6 +4830,9 @@
       "broken": {
        "$ref": "#/definitions/Report/properties/broken"
       },
+     "health": {
+       "$ref": "#/definitions/Report/properties/health"
+     },
       "retention": {
        "$ref": "#/definitions/Report/properties/retention"
       },
@@ -5313,6 +5356,12 @@
     "rows": {"type": "array", "items": {"$ref": "#/definitions/BrokenRow"}}
    }
   },
+  "HealthError": {"type": "object", "additionalProperties": false, "required": ["message"], "properties": {"code": {"type": "string"}, "message": {"type": "string"}, "file": {"type": "string"}, "line": {"type": "integer", "minimum": 0}, "target": {"type": "string"}}},
+  "HealthRevision": {"type": "object", "additionalProperties": false, "required": ["id", "atMs", "landings"], "properties": {"id": {"type": "string", "minLength": 1}, "atMs": {"type": "integer", "minimum": 0}, "landings": {"type": "integer", "minimum": 0}}},
+  "HealthCandidate": {"type": "object", "additionalProperties": false, "required": ["id", "lane", "title", "atMs", "exact"], "properties": {"id": {"type": "string", "minLength": 1}, "lane": {"type": "string"}, "title": {"type": "string"}, "atMs": {"type": "integer", "minimum": 0}, "exact": {"type": "boolean"}}},
+  "HealthBlame": {"type": "object", "additionalProperties": false, "required": ["fromMs", "toMs", "windowExact", "candidates"], "properties": {"fromMs": {"type": "integer", "minimum": 0}, "toMs": {"type": "integer", "minimum": 0}, "windowExact": {"type": "boolean"}, "candidates": {"type": "array", "maxItems": 8, "items": {"$ref": "#/definitions/HealthCandidate"}}}},
+  "HealthRow": {"type": "object", "additionalProperties": false, "required": ["crate", "family", "workspace", "status", "sinceMs", "sinceRevision"], "properties": {"crate": {"type": "string", "minLength": 1}, "family": {"type": "string", "minLength": 1}, "workspace": {"type": "string", "minLength": 1}, "status": {"enum": ["broken", "blocked"]}, "firstError": {"$ref": "#/definitions/HealthError"}, "sinceMs": {"type": "integer", "minimum": 0}, "sinceRevision": {"type": "string", "minLength": 1}, "blame": {"$ref": "#/definitions/HealthBlame"}}},
+  "HealthSection": {"description": "The compile health of the fleet: the newest revision any machine checked, the jobs of that round over all machines, the counts and the broken or blocked crate checks with their probable cause.", "type": "object", "additionalProperties": false, "required": ["atMs", "revision", "origins", "jobs", "counts", "complete", "rows"], "properties": {"atMs": {"type": "integer", "minimum": 0}, "revision": {"$ref": "#/definitions/HealthRevision"}, "origins": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "ageSeconds", "revision", "jobs"], "properties": {"origin": {"type": "string", "minLength": 1}, "ageSeconds": {"type": "integer", "minimum": 0}, "revision": {"type": "string", "minLength": 1}, "jobs": {"type": "integer", "minimum": 0}}}}, "jobs": {"type": "object", "additionalProperties": false, "required": ["planned", "done", "yielded", "failed"], "properties": {"planned": {"type": "integer", "minimum": 0}, "done": {"type": "integer", "minimum": 0}, "yielded": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}}}, "counts": {"type": "object", "additionalProperties": false, "required": ["ok", "broken", "blocked"], "properties": {"ok": {"type": "integer", "minimum": 0}, "broken": {"type": "integer", "minimum": 0}, "blocked": {"type": "integer", "minimum": 0}}}, "complete": {"type": "boolean"}, "rows": {"type": "array", "items": {"$ref": "#/definitions/HealthRow"}}}},
   "CasFact": {
    "description": "The host content store as the cache server's collector sees it: the cap in force, its watermarks, the leases of transient offload inputs (count and bytes; bytes are null above the stat bound) and the last finished collection (its time and the bytes it left); nothing is walked.",
    "type": "object",

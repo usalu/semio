@@ -11,7 +11,8 @@
         "cancelWithinMilliseconds": 5000,
         "cancelSettleMilliseconds": 3800,
         "stubDirectory": ".conformance",
-        "maximumRunMilliseconds": 300000
+        "maximumRunMilliseconds": 300000,
+        "maximumFailureOutputCharacters": 1024
       }
     },
     "Id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },

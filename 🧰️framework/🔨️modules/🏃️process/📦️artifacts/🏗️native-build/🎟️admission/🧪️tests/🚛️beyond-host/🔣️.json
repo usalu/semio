@@ -15,6 +15,6 @@
     {"name": "an unlisted unit learned at the ceiling stays", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 4096, "host": 16384, "beyond": false},
     {"name": "the same crate on another target is not the carved unit", "crate": "semio_hub_cad_component", "target": "host", "learned": null, "host": 16384, "beyond": false},
     {"name": "a machine just above the class host carries it", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 16385, "beyond": false},
-    {"name": "the dwg objects library on a worker", "crate": "semio_s_artifact_stdio_dwg_snapshot_objects", "target": "wasm32-unknown-unknown", "learned": 3000, "host": 16384, "beyond": true}
+    {"name": "an unlisted unit learned above the final budget belongs to a bigger machine", "crate": "unknown_crate", "target": "wasm32-unknown-unknown", "learned": 5000, "host": 16384, "beyond": true}
   ]
 }

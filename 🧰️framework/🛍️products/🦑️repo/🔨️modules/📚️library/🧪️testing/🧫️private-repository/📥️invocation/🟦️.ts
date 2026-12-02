@@ -2,7 +2,7 @@ import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/�
 import {realpathSync} from "node:fs";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
-import {tmpdir} from "node:os";
+import {privateRepositoryShortParentV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/📐️layout/🟦️.ts";
 import {repositoryCacheBudgetV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {repositoryCheckoutRootV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧭️root/🟦️.ts";
@@ -26,7 +26,7 @@ export type PrivateRepositoryProfileV1="store"|"graph"|"socket";
 /** 📍️ The scratch parents a private repository may live below, in preference order: an explicit parent, the checkout's own test sandbox, the test artifact directory and, for a graph repository, a short system scratch (`/tmp/sg`, Windows `<temp>/sg`). */
 export function privateRepositoryParentsV1(checkout:string|null,profile:PrivateRepositoryProfileV1):string[]{
  const explicit=process.env.SEMIO_PRIVATE_REPOSITORY_PARENT,artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
- const short=join(process.platform==="win32"?tmpdir():"/tmp","sg");return[...(explicit?[explicit]:[]),...(profile==="socket"?[short]:[]),...(checkout!==null?[machinePathV1(checkout,".cache","test-sandbox")]:[]),...(artifacts?[artifacts]:[]),...(profile==="graph"?[short]:[])].map(path=>{try{return realpathSync(resolve(path));}catch{return resolve(path);}});
+ const short=privateRepositoryShortParentV1();return[...(explicit?[explicit]:[]),...(profile==="socket"?[short]:[]),...(checkout!==null?[machinePathV1(checkout,".cache","test-sandbox")]:[]),...(artifacts?[artifacts]:[]),...(profile==="graph"?[short]:[])].map(path=>{try{return realpathSync(resolve(path));}catch{return resolve(path);}});
 }
 /** 📏️ The length of the deepest path a profile writes below a repository root, which must fit 256 units: the deepest graph inference directory, or for `graph` its observation staging file (pid of up to 7 and a millisecond clock of 13 digits). */
 export const privateRepositoryDeepestV1=(root:string,profile:PrivateRepositoryProfileV1)=>(root+"/.cache/b/g/m/inference/contexts/"+"0".repeat(64)+"/inference/ob/"+"0".repeat(64)+(profile!=="store"?".br."+"9".repeat(7)+"."+"9".repeat(13)+".tmp":"")).length;

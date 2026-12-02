@@ -1,0 +1,1 @@
+{"manifest":"[workspace]\n[profile.prototype]\ninherits=\"dev\"\n[package]\nname=\"origin-law\"\nversion=\"0.1.0\"\nedition=\"2021\"\n","lock":"version = 3\n\n[[package]]\nname = \"origin-law\"\nversion = \"0.1.0\"\n","source":"fn main() { println!(\"origin\"); }\n","changed":"fn main() { println!(\"drift\"); }\n"}

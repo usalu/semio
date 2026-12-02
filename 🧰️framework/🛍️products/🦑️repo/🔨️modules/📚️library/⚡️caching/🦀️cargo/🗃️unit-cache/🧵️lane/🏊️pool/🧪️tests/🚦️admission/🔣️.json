@@ -2,6 +2,7 @@
  "$comment": "Handcrafted inputs; every expected value is the answer of the independent Python oracle (🐍️.py), not of the TypeScript code. Lanes are [id, claimed, lastUsedMs, workspace (a hashed Cargo workspace key, absent for unrecorded lanes), crateKey, owner, flavour, held, product].",
  "gib": 1073741824,
  "acquire": [
+  {"id": "a twin whose wait bound has run out is no reason to wait any longer: the pool grows like for any other request", "request": {"crateKey": "*", "owner": "s1|a1", "twinExpired": true}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000}, "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "new"}},
   {"id": "a lane of the same owner, crate set and flavour held by a live process is waited for, never copied", "request": {"crateKey": "*", "owner": "s1|a1"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
    "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "busy", "id": "p000001"}},
   {"id": "the same crate set of another session or agent gets a lane of its own", "request": {"crateKey": "*", "owner": "s1|a2"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},

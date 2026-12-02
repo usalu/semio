@@ -57,3 +57,7 @@ serde_json = { workspace = true }
 semio-framework-diagnostic = { path = "../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 serde = { workspace = true }
+
+[[test]]
+name = "durable-journal-underfunded"
+path = "../../🧪️tests/🔗️integration/🧾️journal/🦀️.rs"

@@ -14,7 +14,7 @@ struct Process3dConfigStorePreparation {
 }
 
 fn process3d_config_retained_bytes(config: &Process3dConfig) -> Option<usize> {
-    [config.engagement_input.len(), config.sun_color.len(), config.contributions_json.len()].into_iter().try_fold(0usize, usize::checked_add)
+    [config.engagement_input.len(), config.sun_color.len(), config.contributions_json.len(), config.utility_request_window_id.len(), config.utility_request.len()].into_iter().try_fold(0usize, usize::checked_add)
 }
 
 fn process3d_config_mutation_retained_bytes(mutation: &Process3dConfigMutation) -> usize {
@@ -22,6 +22,7 @@ fn process3d_config_mutation_retained_bytes(mutation: &Process3dConfigMutation) 
         Process3dConfigMutation::SetEngagementInput(Process3dConfigSetEngagementInput{ value }) => value.len(),
         Process3dConfigMutation::SetSun(Process3dConfigSetSun{ color, .. }) => color.len(),
         Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json }) => json.len(),
+        Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id, utility, .. }) => window_id.len() + utility.len(),
         Process3dConfigMutation::SetCamera(Process3dConfigSetCamera{ .. }) | Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ .. }) => 0,
     }
 }
@@ -49,6 +50,7 @@ pub(crate) fn prepare_process3d_config(base: &Process3dConfig, mutation: &Proces
         Process3dConfigMutation::SetSun(Process3dConfigSetSun{ .. }) => Process3dConfigMutation::SetSun(Process3dConfigSetSun{ enabled: base.sun_enabled, azimuth: base.sun_azimuth, elevation: base.sun_elevation, intensity: base.sun_intensity, color: base.sun_color.clone() }),
         Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) => Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: base.contributions_json.clone() }),
         Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ .. }) => Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: base.resolved_up_to }),
+        Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ .. }) => Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: base.utility_request_window_id.clone(), utility: base.utility_request.clone(), revision: base.utility_request_revision }),
     };
     let mut post = base.clone();
     match mutation {
@@ -67,6 +69,11 @@ pub(crate) fn prepare_process3d_config(base: &Process3dConfig, mutation: &Proces
         }
         Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json }) => post.contributions_json = json.clone(),
         Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value }) => post.resolved_up_to = *value,
+        Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id, utility, revision }) => {
+            post.utility_request_window_id = window_id.clone();
+            post.utility_request = utility.clone();
+            post.utility_request_revision = *revision;
+        }
     }
     if process3d_config_retained_bytes(&post).is_none_or(|bytes| bytes > PROCESS3D_CONFIG_STORE_MAXIMUM_BYTES) {
         return Err("Process3d config post-state exceeds its fixed retained preparation envelope".into());
@@ -163,7 +170,7 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Proc
         None
     }
 
-    fn finish_receiving_recovery(&mut self, _: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+    fn finish_receiving_recovery(&mut self, _body: usize, _: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
         semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 }
     }
 

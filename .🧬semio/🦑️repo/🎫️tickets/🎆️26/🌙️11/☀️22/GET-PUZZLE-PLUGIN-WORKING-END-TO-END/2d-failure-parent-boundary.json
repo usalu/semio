@@ -1,0 +1,1 @@
+{"primary":"parent receiving failure","child":"child original refusal","producer":"producer refusal","work":"work refusal","transitions":[{"state":"source","grant":0,"next":"source"},{"state":"source","grant":1,"next":"custody"},{"state":"custody","grant":0,"next":"custody"},{"state":"custody","grant":1,"next":"returned"}]}

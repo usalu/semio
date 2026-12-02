@@ -6,6 +6,7 @@ import{spawnSync}from"node:child_process";
 import{mkdtempSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import{storeGateV1}from"../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{appendClaimEventV1,claimDirectoriesV1}from"../../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🟦️.ts";
 import{REPLICA_CLAIMS_POLICY_V1 as policy,createReplicaClaimNotifierV1,replicaClaimNoticeTextV1,replicaClaimNoticesV1,replicaLiveClaimsV1,type ReplicaClaimEventV1}from"../🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
@@ -33,8 +34,8 @@ test("the independent Python oracle reports the same notices",()=>{
  expect(result.stderr).toBe("");expect(result.stdout).toContain(" 0 mismatches");expect(result.status).toBe(0);
 });
 
-test("a live claim is attributed to the origin of its newest event and a claim of the first claimer wins",()=>{
- const store=scratch();
+test("a live claim is attributed to the origin of its newest event and a claim of the first claimer wins",async()=>{
+ const store=scratch();await storeGateV1.settle(store);
  try{
   claim(store,"m2","H2","a.ts",NOW,"00000001");claim(store,"m1","H1","a.ts",NOW+1000,"00000002");claim(store,"m1","H1","b.ts",NOW+2000,"00000003");
   const directories=claimDirectoriesV1({root:store,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"m1"}).read;
@@ -43,8 +44,8 @@ test("a live claim is attributed to the origin of its newest event and a claim o
  }finally{rmSync(store,{recursive:true,force:true});}
 });
 
-test("the notifier says one claimed event per path in both languages and reads the claims once per interval",()=>{
- const store=scratch(),said:ReplicaClaimEventV1[]=[];
+test("the notifier says one claimed event per path in both languages and reads the claims once per interval",async()=>{
+ const store=scratch(),said:ReplicaClaimEventV1[]=[];await storeGateV1.settle(store);
  try{
   claim(store,"m2","H2","src/a.ts",NOW-1000,"00000001");claim(store,"m1","H1","own/",NOW-1000,"00000002");
   let clock=NOW;
@@ -65,8 +66,8 @@ test("the notifier says one claimed event per path in both languages and reads t
  }finally{rmSync(store,{recursive:true,force:true});}
 });
 
-test("a batch with more claimed paths than the cap names the cap and counts the rest in one event; a store without claims says nothing",()=>{
- const store=scratch(),said:ReplicaClaimEventV1[]=[];
+test("a batch with more claimed paths than the cap names the cap and counts the rest in one event; a store without claims says nothing",async()=>{
+ const store=scratch(),said:ReplicaClaimEventV1[]=[];await storeGateV1.settle(store);
  try{
   const quiet=createReplicaClaimNotifierV1({worktree:store,storeRoot:join(store,"missing"),originId:"m1",say:event=>said.push(event)});
   expect(quiet.note("published",["a.ts"])).toBe(0);expect(said).toEqual([]);

@@ -29,16 +29,17 @@ def capture(drawing, camera):
     """📸 Capture actual capsule vectors at their current camera pixel bounds."""
     _snapshot.install(camera)
     box = _snapshot.region(drawing, camera)
-    full = np.zeros((camera.pixel_height, camera.pixel_width, 4), np.uint8)
-    if box is not None:
-        full[box[1]:box[3], box[0]:box[2]] = _snapshot.render(drawing, camera, box)
-    rows, cols = np.nonzero(full[:, :, 3])
+    rgba = _snapshot.render(drawing, camera, box) if box is not None else None
+    rows, cols = np.nonzero(rgba[:, :, 3]) if rgba is not None else ((), ())
     if len(rows):
-        x0, x1, y0, y1 = int(cols.min()), int(cols.max()) + 1, int(rows.min()), int(rows.max()) + 1
+        left, right, top, bottom = int(cols.min()), int(cols.max()) + 1, int(rows.min()), int(rows.max()) + 1
+        x0, x1, y0, y1 = box[0] + left, box[0] + right, box[1] + top, box[1] + bottom
+        pixels = rgba[top:bottom, left:right].copy()
     else:
         x0 = y0 = 0
         x1 = y1 = 1
-    image = Sprite(full[y0:y1, x0:x1].copy())
+        pixels = np.zeros((1, 1, 4), np.uint8)
+    image = Sprite(pixels)
     image.stretch_to_fit_width((x1 - x0) * camera.frame_width / camera.pixel_width)
     image.stretch_to_fit_height((y1 - y0) * camera.frame_height / camera.pixel_height)
     centre = np.array([camera.frame_center[0] + ((x0 + x1) / (2 * camera.pixel_width) - .5) * camera.frame_width,

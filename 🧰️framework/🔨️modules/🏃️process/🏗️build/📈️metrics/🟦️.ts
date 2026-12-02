@@ -214,7 +214,7 @@ export function recordSampleV1(handle:MetricsRingsV1,atMs:number,values:Readonly
  if(first.open!==window){if(first.open!==NONE)closeLevelV1(state.levels,0);first.open=window;}
  const accumulator=first.accumulator;
  for(const id in values){
-  const metric=state.index.get(id),value=values[id]!;
+  const metric:number|undefined=state.index.get(id),value=values[id]!;
   if(metric===undefined){unknown++;continue;}
   if(!Number.isFinite(value)){dropped++;continue;}
   const at=5*metric;

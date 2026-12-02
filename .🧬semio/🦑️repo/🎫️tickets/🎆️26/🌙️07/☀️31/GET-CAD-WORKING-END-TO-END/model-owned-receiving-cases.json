@@ -1,0 +1,10 @@
+{
+  "complete": {
+    "schema": "stdio.semio.model",
+    "spatial": [{ "id": "space", "kind": "space", "name": "Room", "parentId": null, "placement": { "translation": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0, "w": 1 }, "scale": { "x": 1, "y": 1, "z": 1 } } }],
+    "elements": [{ "id": "wall", "class": { "kind": "wall" }, "placement": { "translation": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0, "w": 1 }, "scale": { "x": 1, "y": 1, "z": 1 } }, "geometry": { "kind": "none" }, "spatialId": "space", "psets": [{ "name": "Properties", "properties": [{ "key": "label", "value": { "kind": "text", "value": "sample" } }] }] }],
+    "relations": [{ "id": "r", "kind": { "kind": "containedIn" }, "from": "wall", "to": "space" }]
+  },
+  "omittedDefaults": { "schema": "stdio.semio.model" },
+  "expected": { "complete": "equal", "omittedDefaults": "native-default-owned-refusal" }
+}

@@ -15,15 +15,15 @@ export type CheckoutTestModeV1="auto"|"never"|"always";
 /** ✂️ A cut of the replica journal: per origin the segment and the byte offset up to which this machine has applied it. */
 export type CheckoutTestCutV1=Readonly<Record<string,Readonly<{segment:number;bytes:number}>>>;
 
-/** 📨️ What the requester ships: a nonce that makes every request its own action (a test result is never taken from a cache), the test file with its content digest, the replica cut it has applied, its language, the seconds the file may run and the allowlisted test-service variables (`policy.environment.forward`) of its environment. */
+/** 📨️ What the requester ships: a nonce that makes every request its own action (a test result is never taken from a cache), the test file with its content digest, the replica cut it has applied, its language, the seconds the file may run and the allowlisted test-runner variables (`policy.environment.forward`) of its environment. */
 export type CheckoutTestRequestV1=Readonly<{version:1;nonce:string;file:string;fileSha256:string;cut:CheckoutTestCutV1;language:"en"|"de";budgetSeconds:number;stretchBasisPoints?:number;needs?:Readonly<{managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>;environment?:Readonly<Record<string,string>>;overlay?:CheckoutTestOverlayV1}>;
 
 /** 🧱️ One staged path of a changeset: `base` is the digest the replica must hold (absent: the path must not exist), `after` the digest of the new bytes (absent: the path is deleted). */
 export type CheckoutTestOverlayEntryV1=Readonly<{path:string;op:"write"|"delete";base?:string;after?:string}>;
 
-/** 🧪️ A gate over the replica plus a changeset delta: `typecheck` of the paths, the `tests` files, or `cargo` (`cargo check` of the crates whose manifests the paths name, in the Cargo workspace each manifest belongs to), run in an overlay the worker builds; the bytes of the written entries travel as input files named by `checkoutTestOverlayInputV1`.
+/** 🧪️ A gate over the replica plus a changeset delta: `typecheck` of the paths, the `tests` files, or `cargo` (`cargo check` of the crates whose manifests the paths name, in the Cargo workspace each manifest belongs to; `family` names an extra pass of the Rust gate, such as the wasm target), run in an overlay the worker builds; the bytes of the written entries travel as input files named by `checkoutTestOverlayInputV1`.
  * @see ../🧬️schema/🔣️.json */
-export type CheckoutTestOverlayV1=Readonly<{entries:readonly CheckoutTestOverlayEntryV1[];gate:Readonly<{kind:"typecheck"|"tests"|"cargo";paths:readonly string[]}>}>;
+export type CheckoutTestOverlayV1=Readonly<{entries:readonly CheckoutTestOverlayEntryV1[];gate:Readonly<{kind:"typecheck"|"tests"|"cargo";paths:readonly string[];family?:string}>}>;
 
 /** 📎️ The input path under which the bytes with the digest `after` travel. */
 export const checkoutTestOverlayInputV1=(after:string):string=>`checkout-test/overlay/${after}`;
@@ -147,9 +147,19 @@ export function validateCheckoutTestActionV1(command:CheckoutTestCommandViewV1):
  return undefined;
 }
 
-/** 🔀️ The allowlisted test-service variables (`policy.environment.forward`) of an environment, as the optional `environment` field of a request; nothing when none is set.
+/** 🔀️ The allowlisted test-runner variables (`policy.environment.forward`) of an environment, as the optional `environment` field of a request; nothing when none is set.
  * @see ../🧬️schema/🔣️.json */
 export function checkoutTestForwardedV1(environment:Readonly<Record<string,string|undefined>>):Readonly<{environment?:Readonly<Record<string,string>>}>{
  const forwarded=Object.fromEntries(CHECKOUT_TEST_POLICY_V1.environment.forward.flatMap(name=>{const value=environment[name];return value===undefined||value===""?[]:[[name,value]];}));
  return Object.keys(forwarded).length===0?{}:{environment:forwarded};
+}
+
+/** 🔑️ The key under which the measured peaks of one kind of gate are kept: a test file by its path, every other gate (type check, cargo) by its kind. */
+export const checkoutTestPeakKeyV1=(klass:RemoteExecutionNeedClassV1,file:string):string=>klass==="test-file"?`${klass}_${createHash("sha256").update(file).digest("hex").slice(0,16)}`:klass;
+
+/** 📏️ The need a gate asks a worker for: the learned peak with the margin of the policy within its bounds when runs of the class were measured, else the declared need (`undefined` leaves the class need to decide). Pure.
+ * @see ../🧬️schema/🔣️.json */
+export function checkoutTestNeedV1(declared:number|undefined,learned:number|undefined,rules:typeof CHECKOUT_TEST_POLICY_V1.measured=CHECKOUT_TEST_POLICY_V1.measured):number|undefined{
+ if(learned===undefined||!Number.isFinite(learned)||learned<=0)return declared;
+ return Math.min(rules.maximumMegabytes,Math.max(rules.minimumMegabytes,Math.ceil(learned*rules.marginBasisPoints/10000)));
 }

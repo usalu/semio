@@ -9,7 +9,7 @@ import { autofitCameraFromInstances, parseCameraState, parseEnvironment, parseFi
 import { semanticColorsFromPalette, useMeshStylePalette } from "../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { advanceWorldMeshResidency, type WorldMeshResidencyV1 } from "../🎨️mesh-render/🧱️mesh-parsing-and-residency/🟦️.ts";
 import { WORLD_VERTEX_MARK_PX } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
-import { advanceWorldInstanceResidency, leftoverWorldOverlayCoveringSelectionV1, leftoverWorldWindowOverlayV1, mergeWorldInteractionWithLeftoverV1, mergeWorldSelectionWithLeftoverV1, parseEngagementPreview, parseInteraction, parseLod, parseSelection, subscribeLeftoverWorldSelectionV1, WORLD3D_DEFAULT_INTERACTION_GRANULARITY, type WorldInstanceResidencyV1 } from "../🔗️instance-selection/🟦️.ts";
+import { advanceWorldInstanceResidency, leftoverWorldOverlayCoveringSelectionV1, leftoverWorldWindowOverlayV1, mergeWorldInteractionWithLeftoverV1, mergeWorldSelectionWithLeftoverV1, parseEngagementPreview, parseInteraction, parseLod, parseSelection, subscribeLeftoverWorldSelectionV1, WORLD3D_DEFAULT_INTERACTION_GRANULARITY, world3dSelectionForDeclaredGranularity, type WorldInstanceResidencyV1 } from "../🔗️instance-selection/🟦️.ts";
 import { useWorldMeshVisuals } from "../🧱️instance-layers/🟦️.tsx";
 import { peekPendingWorldProjection, type World3dRetainedViewportV1, World3dWindowViewStoreContext } from "../🪟️window-view-store/🟦️.tsx";
 import { parseJsonArray, WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
@@ -190,7 +190,10 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   if (overlayCoverRef.current.overlay !== paneLeftover) overlayCoverRef.current = { overlay: paneLeftover, guestIds: guestSelection.ids ?? [] };
   const coveringLeftover = useMemo(() => leftoverWorldOverlayCoveringSelectionV1(paneLeftover, overlayCoverRef.current.guestIds, guestSelection.ids ?? []), [paneLeftover, guestSelection]);
   const mergedSelection = useMemo(() => mergeWorldSelectionWithLeftoverV1(guestSelection, coveringLeftover, instances), [coveringLeftover, guestSelection, instances]);
-  const selection = useMemo(() => world3dSelectionWithPickFilter(mergedSelection, modellingOptions?.pickFilter), [mergedSelection, modellingOptions?.pickFilter]);
+  const selection = useMemo(() => world3dSelectionWithPickFilter(
+    world3dSelectionForDeclaredGranularity(mergedSelection, interactionGranularity, instances, meshes),
+    modellingOptions?.pickFilter,
+  ), [mergedSelection, interactionGranularity, instances, meshes, modellingOptions?.pickFilter]);
   const vortices = useMemo(() => parseJsonArray<WorldVortexRecord>(scene?.vorticesJson), [scene?.vorticesJson]);
   const attractions = useMemo(() => parseJsonArray<WorldAttractionRecord>(scene?.attractionsJson), [scene?.attractionsJson]);
   const targetVolumes = useMemo(() => parseJsonArray<WorldTargetVolumeRecord>(scene?.targetVolumesJson), [scene?.targetVolumesJson]);

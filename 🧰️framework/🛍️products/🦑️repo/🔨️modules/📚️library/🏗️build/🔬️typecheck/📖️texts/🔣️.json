@@ -75,6 +75,26 @@
       "en": "typecheck: checking {files} files ({touched} touched, {importers} importers) in project {project}",
       "de": "typecheck: prüfe {files} Dateien ({touched} geändert, {importers} Importeure) im Projekt {project}"
     },
+    "progress.generate": {
+      "en": "typecheck: producing {count} generated inputs through their owners: {targets}",
+      "de": "typecheck: erzeuge {count} generierte Eingaben durch ihre Besitzer: {targets}"
+    },
+    "progress.stale": {
+      "en": "typecheck: {count} generated outputs are older than their inputs, asking their owners: {targets}",
+      "de": "typecheck: {count} generierte Ausgaben sind älter als ihre Eingaben, frage ihre Besitzer: {targets}"
+    },
+    "progress.stale-failed": {
+      "en": "typecheck: stale generated outputs could not be refreshed ({reason}); checking against what exists",
+      "de": "typecheck: veraltete generierte Ausgaben konnten nicht erneuert werden ({reason}); prüfe gegen den Bestand"
+    },
+    "progress.imported": {
+      "en": "typecheck: asking the owners of {count} generated outputs that failing sources import whether they are stale: {targets}",
+      "de": "typecheck: frage die Besitzer von {count} generierten Ausgaben, die fehlerhafte Quellen importieren, ob sie veraltet sind: {targets}"
+    },
+    "generate.failed": {
+      "en": "typecheck: a generated input could not be produced: {reason}",
+      "de": "typecheck: eine generierte Eingabe konnte nicht erzeugt werden: {reason}"
+    },
     "progress.library": {
       "en": "typecheck: checking the whole project {project}; this takes minutes",
       "de": "typecheck: prüfe das ganze Projekt {project}; das dauert Minuten"

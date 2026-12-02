@@ -87,7 +87,7 @@ fn unrecorded_example_defaults() -> Vec<String> {
     use semio_framework_artifact_flow_flow::neural::ColdRetire;
     use semio_framework_artifact_flow_flow::{default_neuron_params_from_info, Widget};
     use semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_MESH_WORKBENCH;
-    let infos = semio_os_flow::flow_neuron_kind_info_map();
+    let infos = semio_os_flow::flow_neuron_kind_infos_ref();
     BUNDLED_EXAMPLES.iter().copied().chain([PROCEDURAL_EXAMPLE_MESH_WORKBENCH]).flat_map(|example_id| {
         let read = SnapshotRead::new(example_snapshot(example_id).expect("bundled example snapshot"));
         let unrecorded: Vec<String> = read.host_snapshot.widgets.iter().filter_map(|widget| match widget { Widget::Neuron { id, neuron_kind, params, .. } => Some((id, neuron_kind, params)), _ => None }).flat_map(|(id, kind, params)| {

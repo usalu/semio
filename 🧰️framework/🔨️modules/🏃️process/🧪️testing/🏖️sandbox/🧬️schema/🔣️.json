@@ -101,9 +101,11 @@
      "additionalProperties": false,
      "required": [
       "parent",
+      "privateRepositoryParent",
       "owner",
       "directories",
       "maximumRootLength",
+      "deepestBelowRoot",
       "sessionRootCharacters",
       "idCharacters",
       "heartbeatMilliseconds",
@@ -114,6 +116,10 @@
      ],
      "properties": {
       "parent": {
+       "type": "string",
+       "pattern": "^[a-z0-9]{1,8}$"
+      },
+      "privateRepositoryParent": {
        "type": "string",
        "pattern": "^[a-z0-9]{1,8}$"
       },
@@ -133,6 +139,15 @@
        "type": "integer",
        "minimum": 40,
        "maximum": 120
+      },
+      "deepestBelowRoot": {
+       "description": "The directory segments below a sandbox root of the deepest native build directory any test creates (measured: the native process contract route); the root budget keeps every Cargo compiler path below it within the 256 character bound.",
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
       },
       "sessionRootCharacters": {
        "description": "The characters of the session segment `resources.tests.root` of every agent session (the agent-session policy `testsRootCharacters`).",

@@ -197,6 +197,7 @@ impl<'ctx> SessionCtx<'ctx> {
         if !self.dock.dock.close_window(window_id) {
             return false;
         }
+        self.dock.tree_windows.retain_resource_windows(|window| window != window_id);
         self.windows.window_icon_overrides.remove(window_id);
         self.windows.window_title_overrides.remove(window_id);
         self.windows.active_window_id = self.dock.dock.active_window_id.clone();

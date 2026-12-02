@@ -284,7 +284,8 @@ async fn handle_client_frame(
                 let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason: "socket subject actor mismatch".into(), messages: Vec::new() }) }], frontier };
                 return ClientFrameStepV1::after_send(sender.send(encode(&ack, document_id).await).await.is_ok());
             }
-            if envelopes.iter().any(|envelope| envelope.document_id.0 != document_id) {
+            let lane = db::security::DocumentLane::Root { parent: ProtocolArtifactId(document_id.to_owned()) };
+            if envelopes.iter().any(|envelope| !lane.matches_document(&envelope.document_id, None)) {
                 let frontier = best_effort_frontier(handle).await;
                 let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason: "envelope document does not match this socket".into(), messages: Vec::new() }) }], frontier };
                 return ClientFrameStepV1::after_send(sender.send(encode(&ack, document_id).await).await.is_ok());
@@ -316,7 +317,8 @@ async fn handle_client_frame(
                     Ok(None) | Err(_) => ClientFrameStepV1::Continue,
                 };
             }
-            let wal = state.db.storage().await.wal().await;
+            let storage = state.db.storage().await;
+            let wal = storage.wal().await;
             let Ok(replayed) = db::sync::replay_sync_state(&wal, core_document).await else { return ClientFrameStepV1::End; };
             let Ok(tail) = db::sync::grouped_frontier_frames(&replayed, &db::sync::from_frontier_summary(&frontier), ActorId(HUB_CATCH_UP_ORIGIN.into())).await else { return ClientFrameStepV1::End; };
             for batch in tail {
@@ -426,7 +428,7 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
     };
     let (schema, pack_schema_hash, actor, frontier, auth) = match hello {
         Some(ClientFrame::SocketHelloV1 { wire_version: 1, protocol_version: 1, schema, pack_schema_hash, resume_token, frontier }) if socket_text_bounded(&schema) && resume_token.as_ref().is_none_or(|value| value.len() <= AUTH_TEXT_MAX_BYTES) => {
-            let actor = ActorId(socket_grant.actor_id.clone());
+            let actor = ActorId(socket_grant.actor_id.clone().into());
             let auth = match &socket_grant.subject {
                 SocketSubjectV1::Session { session_id, user_id, authorization_generation, role: Some(role), session_kind, .. } => {
                     AuthOutcome::Session { user_id: user_id.clone(), role: *role, session_id: session_id.clone(), authorization_generation: *authorization_generation, session_kind: *session_kind }
@@ -474,7 +476,7 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
     let agent_label = agent_delegation.as_ref().map(|row| row.agent_label.clone());
     let connection_label = match &agent_delegation {
         Some(row) => semio_hub_auth::agent::agent_actor_display(&row.agent_label),
-        None => actor.0.clone(),
+        None => actor.0.to_string(),
     };
     let scope = DocumentScope::new(&space_id, &document_id);
     let descriptor = match state.directory.get_document_descriptor(&scope).await {
@@ -665,7 +667,7 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
             }
         }
     }
-    let session_frame = encode(&ServerFrame::Session { actor: actor.0.clone(), color }, &document_id).await;
+    let session_frame = encode(&ServerFrame::Session { actor: actor.0.to_string(), color }, &document_id).await;
     let _session_authority = match socket_live_authority(&state, &socket_grant, &socket_live.id).await {
         Ok(admission) => admission,
         Err(SocketBindingValidityV1::Unauthorized) => {

@@ -1,5 +1,6 @@
 {
   "schema": "semio.retained-diff-sequence/v1",
+  "bindingWork": 3,
   "base": {
     "a": 0,
     "b": 1,

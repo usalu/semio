@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "description": "The step rule of tool provisioning: every phase of `repo tools setup` that can wait is a declared step with a name in both languages, a heartbeat line every `heartbeatMilliseconds` that names the tool, the step, the detail where it is known (bytes received or on disk) and the seconds WITHOUT progress of the bound, and a `stallSeconds` bound after which the step is cancelled with the typed refusal `ToolStepStalled` that names tool and step. The counter is the quiet time, not the elapsed time: a download that moves a byte, an installer that writes a file or a log line that is new restarts it, so a slow step is never cut and a hung one is cut at its bound instead of at the 4 x 3600 s hard cap of the ready stage (g1-m05 ran its tools stage 4 h 20 min with `[repository:command] still running` as the only text). The bounds are written for the reference machine; the heartbeat is a step line of the ready supervisor (`stepLinePatterns`: `[tools] <tool>: <English> / <German> (<detail>): <seconds> of <bound> s;`), so the supervisor sees the same bound and never ends a step before this refusal does. `attempts` is the number of tries a provisioner kind gets after a stall: only a kind whose provisioner honours the signal it is given can be tried again (a stalled in-process download cannot be taken back, so it ends the setup and the ready loop starts a new process); a retry waits `retryBackoffSeconds` and is told in both languages.",
+      "const": {
+        "version": 1,
+        "prefix": "[tools] ",
+        "heartbeatMilliseconds": 30000,
+        "retryBackoffSeconds": 5,
+        "steps": {
+          "prepare": {"stallSeconds": 1800, "en": "preparing the stores", "de": "Vorbereitung der Speicher"},
+          "verify": {"stallSeconds": 1800, "en": "verifying the pinned tool", "de": "Prüfung des gepinnten Werkzeugs"},
+          "download": {"stallSeconds": 600, "en": "downloading", "de": "Herunterladen"},
+          "extract": {"stallSeconds": 900, "en": "extracting", "de": "Entpacken"},
+          "install": {"stallSeconds": 1800, "en": "installing", "de": "Installation"},
+          "warm": {"stallSeconds": 1200, "en": "preparing a helper", "de": "Vorbereitung einer Hilfskomponente"}
+        },
+        "attempts": {"bun": 1, "bootstrap": 1, "bootstrap-node": 2, "rust": 2, "dotnet": 2, "bazel": 1, "binaryen": 1, "native": 1, "python": 1, "script": 2}
+      }
+    },
+    "Texts": {
+      "const": {
+        "waiting": {
+          "en": "{prefix}{tool}: {step} ({detail}): {quiet} of {bound} s; no progress counted since the last byte, file or line",
+          "de": "{prefix}{tool}: {step} ({detail}): {quiet} von {bound} s; kein Fortschritt seit dem letzten Byte, der letzten Datei oder Zeile"
+        },
+        "stalled": {
+          "en": "The tool {tool} was not set up: its step \"{step}\" made no progress for {bound} s ({detail}). It is stopped. Check the network, the antivirus scan of the new files and the free disk space, then run repo tools setup again.",
+          "de": "Das Werkzeug {tool} wurde nicht eingerichtet: sein Schritt \"{step}\" kam {bound} s lang nicht voran ({detail}). Er wurde gestoppt. Netzwerk, Virenscan der neuen Dateien und freien Speicherplatz prüfen und repo tools setup erneut ausführen."
+        },
+        "retry": {
+          "en": "{tool}: the step \"{step}\" stalled; trying again in {seconds} s (attempt {attempt} of {attempts}).",
+          "de": "{tool}: der Schritt \"{step}\" ist ins Stocken geraten; neuer Versuch in {seconds} s (Versuch {attempt} von {attempts})."
+        },
+        "bytes": {"en": "{megabytes} MB", "de": "{megabytes} MB"},
+        "bytesOf": {"en": "{megabytes} of {total} MB", "de": "{megabytes} von {total} MB"},
+        "none": {"en": "no size known", "de": "keine Größe bekannt"}
+      }
+    }
+  }
+}

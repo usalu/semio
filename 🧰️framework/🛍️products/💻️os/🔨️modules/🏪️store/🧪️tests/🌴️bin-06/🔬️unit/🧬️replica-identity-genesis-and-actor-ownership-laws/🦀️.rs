@@ -209,6 +209,48 @@ fn stored_genesis_capture_is_bounded_and_cancellable() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn admitted_genesis_hydration_matches_decoded_empty_store_and_retires_originals() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧫️fixtures/🧫️actor-genesis/🔣️.json")).unwrap();
+    let value = fixture["packs"][0]["decoded"]["n"].as_i64().unwrap() as i32;
+    let mut envelope = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "local-genesis-comparison", DemoSnapshot { n: Some(value) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    envelope.dialect = Some(semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.test.member".into(), standard: "1".into(), subset: "*".into() });
+    let mut original = ArtifactStore::new(envelope, &semio_os_store_testing_doubles::DemoMemberStoreProducer::<DemoMutation>::new()).await;
+    let files = print_document_pack(original.envelope()).await.unwrap();
+    let history = semio_os_spr::decode_history(&files.spr, &semio_os_spr::DecodeOptions::default()).await.unwrap();
+    assert!(history.edits.is_empty() && history.transitions.is_empty() && history.conflicts.is_empty());
+    for local in [false, true] {
+        let expected = PersistedDocumentHydrationIdentity { id: original.envelope().id.clone(), dialect: original.envelope().dialect.clone() };
+        let owners = complete_test_catalog(semio_os_store_testing_doubles::DemoMemberStoreProducer::<DemoMutation>::new().member_store_owners(physical_test_close_grant()));
+        let operation = semio_framework_job::OperationId(if local { 805 } else { 804 });
+        let generation = semio_framework_job::Generation(1);
+        let actor = ActorId(fixture["actors"]["opened"].as_str().unwrap().into());
+        let mut hydration = if local {
+            RetainedPersistedDocumentHydration::<DemoSnapshot, DemoMutation>::from_admitted_genesis(original.envelope().vcs.genesis.clone(), history.clone(), expected, None, "demo/v1".into(), owners, operation, generation, u64::MAX, PersistedDocumentHydrationTarget::Store { generation: 0 }, actor)
+        } else {
+            RetainedPersistedDocumentHydration::<DemoSnapshot, DemoMutation>::from_decoded_pack(DemoSnapshot { n: Some(value) }, files.pack.clone(), original.envelope().vcs.genesis.facts().digest(), history.clone(), expected, None, "demo/v1".into(), owners, operation, generation, u64::MAX, PersistedDocumentHydrationTarget::Store { generation: 0 }, actor)
+        };
+        let mut sequence = 0;
+        let mut completed = false;
+        for _ in 0..1_000_000 {
+            let mut retained = semio_framework_value::RetainedCloneProgress::default();
+            let mut cx = semio_framework_job::StepContext::new(operation, generation, semio_framework_job::StepBudget::new(65536, u64::MAX, physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+            match hydration.step(&mut cx, physical_test_close_grant()) {
+                PersistedDocumentHydrationStep::Pending(_) => {},
+                PersistedDocumentHydrationStep::Ready(PersistedDocumentHydrationOutput::Store(mut store)) => {
+                    assert_eq!(store.snapshot_ref().n, original.snapshot_ref().n);
+                    assert_eq!(store.envelope().vcs.genesis.facts().digest(), original.envelope().vcs.genesis.facts().digest());
+                    assert_eq!(store.envelope().vcs.genesis.pack(), original.envelope().vcs.genesis.pack());
+                    close_test_store(&mut store); completed = true; break;
+                },
+                _ => panic!("empty genesis must hydrate to its original Store"),
+            }
+        }
+        assert!(completed && hydration.terminal_is_empty());
+    }
+    close_test_store(&mut original);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn retained_hydrators_refuse_actorless_history_from_the_neutral_law() {
     const IDENTITY_CEILING: usize = 201 * semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES;
     let mut identity_observer = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| { assert!(progress.owned_bytes <= IDENTITY_CEILING); true };

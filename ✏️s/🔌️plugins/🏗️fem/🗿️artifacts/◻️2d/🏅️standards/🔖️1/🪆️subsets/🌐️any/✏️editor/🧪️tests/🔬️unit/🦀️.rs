@@ -181,6 +181,16 @@ async fn retained_routes_cover_every_command_exactly_once() {
     }
 }
 
+/// 🗺️ An omitted mesh size leaves sizing to the region handler rather than staging a fixed value.
+#[test]
+fn add_region_mesh_size_is_optional_without_a_manifest_default() {
+    let definition = create_fem2d_app();
+    let command = definition.commands.iter().find(|command| command.id == "addRegion").expect("addRegion declared");
+    let mesh = command.args.iter().find(|arg| arg.id == "meshSize").expect("meshSize declared");
+    assert!(!mesh.required);
+    assert!(mesh.default.is_none());
+}
+
 /// 🖱️ LAW: both canvas windows open with Direct Select armed, so the first canvas click selects without picking a utility.
 #[test]
 fn canvas_windows_arm_direct_select_initially() {
@@ -259,12 +269,30 @@ fn resolve_action(action: &str, mut args: Option<semio_framework_value::DslValue
 async fn command_from_action_resolves_every_declared_action() {
     let args = semio_framework_value::DslValue::Object(vec![("x".into(), semio_framework_value::DslValue::float(1.0)), ("y".into(), semio_framework_value::DslValue::float(2.0)), ("exampleId".into(), semio_framework_value::DslValue::String(semio_s_artifact_fem_2d_io::examples::demo::ID.into()))]);
     for tool_id in Fem2dRetainedCommandJobFactory::TOOL_IDS {
-        let command = resolve_action(*tool_id, Some((args).clone())).unwrap_or_else(|error| panic!("action {tool_id} must resolve: {error:?}"));
+        let payload = if *tool_id == "setCamera" { canvas_camera_action_args() } else { args.clone() };
+        let command = resolve_action(*tool_id, Some(payload)).unwrap_or_else(|error| panic!("action {tool_id} must resolve: {error:?}"));
         assert_eq!(command.command_id(), *tool_id);
     }
     assert!(resolve_action("nope", None).is_err());
     let node = resolve_action("addNode", Some((args).clone())).expect("addNode resolves");
     assert_eq!(node, Fem2dCommand::AddNode(add_node::AddNode { x: 1.0, y: 2.0 }));
+}
+
+fn canvas_camera_action_args() -> semio_framework_value::DslValue {
+    let json = include_str!("../🧫️fixtures/📷️camera-action/🔣️.json");
+    let independent: serde_json::Value = serde_json::from_str(json).expect("renderer action JSON");
+    assert_eq!(independent["camera"], serde_json::json!({ "x": -13.25, "y": 12.5, "zoom": 0.9 }));
+    semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("camera action fixture")
+}
+
+#[test]
+fn canvas_camera_action_preserves_the_renderers_pose() {
+    let args = canvas_camera_action_args();
+    assert_eq!(
+        resolve_action("setCamera", Some(args)).expect("canvas camera action"),
+        Fem2dCommand::SetCamera(set_camera::SetCamera { x: -13.25, y: 12.5, zoom: 0.9 }),
+    );
+    assert!(resolve_action("setCamera", None).is_err());
 }
 
 /// 🧵️ LAW (design L4 / §2 D): a legacy one-per-event `canvasPointerMove` wire (no `samples`) is

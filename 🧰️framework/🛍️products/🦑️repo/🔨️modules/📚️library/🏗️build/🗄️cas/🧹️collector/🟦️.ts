@@ -160,9 +160,12 @@ async function evictHolders(options:CasCollectOptionsV1,policy:CasPolicyV1,held:
  return{...summary,evictedEntries:removed,evictedBlobs:reclaim.entries,freedBytes:reclaim.bytes};
 }
 
+/** 🛟️ The youngest age at which a temporary file may be swept, whatever the policy says: a put that is between its write and its rename still owns its temporary, so a policy age of zero must not let the sweep take it. */
+export const CAS_TEMPORARY_SWEEP_FLOOR_MS_V1=30000;
+
 async function sweepTemporary(root:string,policy:CasPolicyV1,nowMs:number):Promise<void>{
- const directory=join(root,"v1","t");let names:string[];try{names=await readdir(directory);}catch{return;}
- for(const name of names)try{if(nowMs-(await lstat(join(directory,name))).mtimeMs>policy.temporaryMaxAgeMs)await unlink(join(directory,name));}catch{}
+ const directory=join(root,"v1","t"),age=Math.max(policy.temporaryMaxAgeMs,CAS_TEMPORARY_SWEEP_FLOOR_MS_V1);let names:string[];try{names=await readdir(directory);}catch{return;}
+ for(const name of names)try{if(nowMs-(await lstat(join(directory,name))).mtimeMs>age)await unlink(join(directory,name));}catch{}
 }
 
 /** ⏳️ Takes the lock, and while another live collector holds it waits up to `waitMs` (polling, cancellable) so that a manual collection joins the next free window instead of being refused; the holder's heartbeat proves its progress, so only a collector that stops progressing is taken over. */

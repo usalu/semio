@@ -55,7 +55,7 @@ export function testFem3dWindowConfigContract(): void {
 
 function testFemDocumentAdmission(): void {
   const ajv = new Ajv({ strict: true, allErrors: true });
-  ajv.addKeyword("x-semio-state").addKeyword("x-semio-invariant").addKeyword("x-semio-ui");
+  ajv.addKeyword("x-semio-state").addKeyword("x-semio-invariant").addKeyword("x-semio-ui").addKeyword("x-semio-display-only");
   ajv.addFormat("double", { type: "number", validate: Number.isFinite });
   ajv.addFormat("uint32", { type: "number", validate: (value: number) => Number.isInteger(value) && value >= 0 && value <= 0xffffffff });
   const schema = fem3dDocumentSchema;

@@ -1,0 +1,36 @@
+[
+  {
+    "asset": "person-sweeping",
+    "clip": "sweep-stroke",
+    "contact": [
+      0,
+      0.9
+    ],
+    "return": [
+      1.15,
+      1.35
+    ],
+    "minClearance": 0.015,
+    "contactTolerance": 0.002,
+    "shaftTolerance": 0.015,
+    "minStroke": 0.17,
+    "surfaceTolerance": 0.001
+  },
+  {
+    "asset": "person-on-crutches",
+    "clip": "three-point-gait",
+    "contact": [
+      0.68,
+      1.8
+    ],
+    "return": [
+      0.22,
+      0.45
+    ],
+    "minClearance": 0.015,
+    "contactTolerance": 0.002,
+    "minAdvance": 0.399,
+    "maxAdvance": 0.401,
+    "surfaceTolerance": 0.001
+  }
+]

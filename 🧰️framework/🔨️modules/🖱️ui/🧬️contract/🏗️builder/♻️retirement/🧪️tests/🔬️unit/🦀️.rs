@@ -1,5 +1,6 @@
 use super::*;
 use crate::{BuiltChildren, Component, TextProps};
+use semio_framework_value::{RetainedCloneGrant, RetainedCloneStep};
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap()
@@ -90,4 +91,52 @@ fn built_tree_retirement_closes_full_page_chain_beyond_observer_depth() {
     let mut owner = BuiltTreeRetirement::new(node);
     assert_eq!(close(&mut owner, 1), fixture["chain"]["nodes"].as_u64().unwrap() as usize * 2);
     assert_eq!(owner.close_step(0, 0).unwrap(), UiValueRetirementStep { complete: true, ..Default::default() });
+}
+
+fn wide_tree(groups: usize, leaves: usize) -> BuiltNode {
+    let mut root = text_node("root", "V");
+    for group in 0..groups {
+        let mut parent = text_node(&format!("g{group}"), "V");
+        for leaf in 0..leaves {
+            parent.children.try_push(text_node(&format!("l{group}-{leaf}"), "V")).unwrap();
+        }
+        root.children.try_push(parent).unwrap();
+    }
+    root
+}
+
+fn run_original(wide: bool, groups: usize, leaves: usize) -> (usize, usize) {
+    let mut owner = OriginalBuiltTreeRetirement::new(wide_tree(groups, leaves));
+    let (mut items, mut bytes) = (0, 0);
+    for _ in 0..2_000_000 {
+        if owner.terminal_is_empty() {
+            return (items, bytes);
+        }
+        let demand = owner.next_demand(1 << 20).unwrap();
+        let grant = if wide {
+            RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 16 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 4096 }
+        } else {
+            RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth }
+        };
+        let progress = match owner.step(grant).unwrap() {
+            RetainedCloneStep::Progress(progress) | RetainedCloneStep::Complete(progress) => progress,
+        };
+        assert!(progress.fits(grant));
+        items += progress.copied_items;
+        bytes += progress.released_bytes;
+    }
+    panic!("original built tree retirement did not finish");
+}
+
+/// 🧱️ LAW: a funded wide grant retires a whole rendered tree as a run: items follow the released bytes over the grant, never the node fields, while the released bytes equal the exact per-step total.
+#[test]
+fn original_built_tree_retires_as_one_run_under_a_wide_grant() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let run = &fixture()["run"];
+    let (groups, leaves) = (run["groups"].as_u64().unwrap() as usize, run["leaves"].as_u64().unwrap() as usize);
+    let (exact_items, exact_bytes) = run_original(false, groups, leaves);
+    let (wide_items, wide_bytes) = run_original(true, groups, leaves);
+    assert_eq!(wide_bytes, exact_bytes);
+    assert!(wide_items <= run["maximumItems"].as_u64().unwrap() as usize, "{wide_items} items");
+    assert!(wide_items * run["minimumSpeedup"].as_u64().unwrap() as usize <= exact_items, "{wide_items} against {exact_items}");
 }

@@ -360,7 +360,7 @@ export async function dismissWalkthrough(user: ReturnType<typeof userEvent.setup
 
 export async function openQuizGrid(user: ReturnType<typeof userEvent.setup>, locale: "en" | "de"): Promise<void> {
   const card = await screen.findByRole("region", { name: locale === "en" ? "Quizzes" : "Quizze" });
-  await user.click(within(card).getByRole("button", { name: locale === "en" ? "Explore" : "Entdecken" }));
+  await user.click(within(card).getByRole("link", { name: locale === "en" ? "Quizzes" : "Quizze" }));
 }
 
 export async function answerCurrentTask(user: ReturnType<typeof userEvent.setup>): Promise<void> {

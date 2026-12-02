@@ -10,7 +10,7 @@ use semio_plugin_plugin_program::{Plugin, PluginProgram};
 use semio_plugin_reactor_app::PluginApp;
 use crate::life_app_cell::RuntimeAppCell;
 use crate::life_cleanup_pumps::{RuntimeCloseCleanupPump, checked_runtime_close_generation, plugin_begin_instance_close};
-use crate::life_cleanup_vocabulary::{RuntimeCleanupFault, RuntimeCloseStatus, runtime_cleanup_fault};
+use crate::life_cleanup_vocabulary::{RuntimeCleanupFault, RuntimeCloseStatus, runtime_cleanup_fault, runtime_cleanup_fault_with_reading};
 use serde_json::Value;
 use semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault;
 #[doc(hidden)]
@@ -30,6 +30,8 @@ pub struct RuntimeCloseWorkerState<PA: PluginApp> {
     /// fault quotes the measured stall instead of the last turn's unrelated cost.
     pub stall_credit_spent_us: AtomicU64,
     pub last_callback_elapsed_us: AtomicU64,
+    /// 🏷️ What the close ladder last answered, quoted by a `ZeroProgress` fault so a stall names its reading.
+    pub last_reading: std::sync::Mutex<String>,
     #[cfg(any(test, feature = "cleanup-probes"))]
     pub last_fault: std::sync::Mutex<[u8; 256]>,
     #[cfg(any(test, feature = "cleanup-probes"))]
@@ -42,6 +44,18 @@ pub struct RuntimeCloseWorkerState<PA: PluginApp> {
     pub callback_phase_us: [AtomicU64; 24],
 }
 impl<PA: PluginApp> RuntimeCloseWorkerState<PA> {
+    /// 🩺️ Names the remaining close owners without waiting on their locks.
+    pub fn close_owner_diagnostic(&self) -> String {
+        let Ok(owner) = self.cell.try_lock() else { return String::from("original owner busy") };
+        let Some(cell) = owner.as_ref() else { return String::from("original owner absent") };
+        let pages = cell.result_pages.try_lock().map(|pages| pages.terminal_is_empty()).map_err(|_| "busy");
+        let maintenance = cell.maintenance_pump.try_lock().map(|pump| pump.terminal_is_empty()).map_err(|_| "busy");
+        let diagnostic = match cell.background_instance() {
+            Ok(instance) => format!("result pages empty={pages:?}; maintenance empty={maintenance:?}; surfaces {}; app {}", instance.surface_contexts.close_census(), instance.app.close_diagnostic()),
+            Err(_) => format!("result pages empty={pages:?}; maintenance empty={maintenance:?}; instance busy"),
+        };
+        diagnostic
+    }
     /// 🕰️ Reports the original observation that produced this close verdict.
     pub fn close_fault(&self, cause: RuntimeCleanupFault) -> Fault {
         let elapsed = if cause == RuntimeCleanupFault::ZeroProgress {
@@ -49,6 +63,10 @@ impl<PA: PluginApp> RuntimeCloseWorkerState<PA> {
         } else {
             self.last_callback_elapsed_us.load(Ordering::SeqCst)
         };
+        if cause == RuntimeCleanupFault::ZeroProgress {
+            let reading = self.last_reading.try_lock().map(|reading| reading.clone()).unwrap_or_else(|_| String::from("reading busy"));
+            return runtime_cleanup_fault_with_reading("close", cause, self.instance_id, elapsed, &format!("{reading}; {}", self.close_owner_diagnostic()));
+        }
         runtime_cleanup_fault("close", cause, self.instance_id, elapsed)
     }
 }

@@ -16,9 +16,30 @@ pub fn store_initializer_worker_idle_is_dead(idle_since_us: &mut Option<u64>, no
     now_us.saturating_sub(since_us) >= STORE_INITIALIZER_WORKER_IDLE_CEILING_US
 }
 
+/// 🔭️ Whether the pending admission entered a retained phase it was not in at the previous poll. Only a phase change counts as admission progress: the retirement-slot scan posts one metadata item per turn while it finds no free slot, which must not restart the idle clock.
+#[doc(hidden)]
+pub fn store_initializer_admission_phase_moved(seen: &mut Option<(&'static str, &'static str)>, phases: (&'static str, &'static str)) -> bool {
+    seen.replace(phases) != Some(phases)
+}
+
 #[cfg(test)]
 mod worker_idle_laws {
-    use super::{store_initializer_worker_idle_is_dead, STORE_INITIALIZER_WORKER_IDLE_CEILING_US};
+    use super::{store_initializer_admission_phase_moved, store_initializer_worker_idle_is_dead, STORE_INITIALIZER_WORKER_IDLE_CEILING_US};
+
+    /// 🔭️ LAW: a pending admission that keeps posting metadata inside one phase is a stall the idle ceiling still faults, while every phase change restarts the clock.
+    #[test]
+    fn a_spinning_admission_is_declared_dead_but_a_moving_one_restarts_the_clock() {
+        let mut seen = None;
+        let mut since = None;
+        let mut dead = false;
+        for tick in 0..=(STORE_INITIALIZER_WORKER_IDLE_CEILING_US / 1_000 + 1) {
+            if store_initializer_admission_phase_moved(&mut seen, ("slot", "empty")) { since = None; }
+            dead = store_initializer_worker_idle_is_dead(&mut since, Some(1 + tick * 1_000));
+        }
+        assert!(dead, "one phase for the whole ceiling is a stall");
+        assert!(store_initializer_admission_phase_moved(&mut seen, ("frame", "empty")), "a new phase is progress");
+        assert!(!store_initializer_admission_phase_moved(&mut seen, ("frame", "empty")), "the same phase is not");
+    }
 
     /// 🪦️ LAW: a worker that stays `Idle` is waited for, never faulted, until its ceiling of real time; one outcome (the run resets to `None`) restarts the clock, and a lost clock never faults.
     #[test]
@@ -63,6 +84,7 @@ where
             let original=cx.original_source_parent()?;let step=cx.with_retained_loan(child,|same|store::MemberOpenOperation::close_step(open,original,same))?;
             return parent(step,store::MemberOpenOperation::terminal_is_empty(open));
         }
+        if self.local_member_genesis.is_some() { return self.close_local_member_genesis(cx); }
         if self.opened_member.is_some(){
             let (_,reference,owner)=self.active_member_ingress.as_mut().and_then(OwnedDocumentMemberIngress::take_identity).ok_or_else(||plugin_sdk_fault("ready rejected member lost its exact ingress identity"))?;
             let member=self.opened_member.take().expect("original ready member remains retained until its identity is admitted");
@@ -158,13 +180,20 @@ where
                 let before=cx.retained_progress();
                 rejected.admit_pending(config,&mut self.session,cx)?;
                 let admitted_delta=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
-                if admitted_delta==RetainedCloneProgress::default() && rejected.admission_pending(){
+                let phases=rejected.admission_phases();
+                let moved=store_initializer_admission_phase_moved(&mut self.worker_admission_phase,phases);
+                if moved{self.worker_idle_since_us=None;}
+                if rejected.admission_pending()&&(!moved||admitted_delta==RetainedCloneProgress::default()){
                     if store_initializer_worker_idle_is_dead(&mut self.worker_idle_since_us, cx.now_us()) {
-                        return Err(plugin_sdk_fault("store initializer worker admission made no progress within its idle ceiling").into());
+                        return Err(plugin_sdk_fault(format!("store initializer worker admission made no progress within its idle ceiling; mounted phase {}, batch phase {}",phases.0,phases.1)).into());
                     }
-                    return Ok(PluginLifecycleStep::AwaitingInput { reason: "store initializer awaits its worker session admission" });
+                    if admitted_delta==RetainedCloneProgress::default(){
+                        return Ok(PluginLifecycleStep::AwaitingInput { reason: "store initializer awaits its worker session admission" });
+                    }
+                    return Ok(PluginLifecycleStep::Progress(admitted_delta));
                 }
                 self.worker_idle_since_us=None;
+                self.worker_admission_phase=None;
                 return Ok(PluginLifecycleStep::Progress(admitted_delta));
             }
 
@@ -352,6 +381,7 @@ where
             && self.active_member_ingress.is_none()
             && self.active_member_open.is_none()
             && self.member_open_admission.is_none()
+            && self.local_member_genesis.is_none()
             && self.opened_member.is_none()
             && self.candidate_children.is_none()
             && self.candidate_content.is_none()

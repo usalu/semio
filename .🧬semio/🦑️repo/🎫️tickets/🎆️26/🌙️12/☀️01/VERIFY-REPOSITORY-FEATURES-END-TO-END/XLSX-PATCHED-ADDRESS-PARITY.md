@@ -1,0 +1,5 @@
+# XLSX Patched Address Parity
+
+The isolated harness extracts the current production `WorksheetXmlPatchView`, borrowed and materialized cell/worksheet address functions, revision address/tree/hash cursors, shared-string index and entry cursors, and namespace helpers. It compares all fields of complete worksheet and cell addresses against an independently materialized XML tree after replacement of a shared-string cell, insertion of a row, and removal of a cell with a shifted surviving path. Changing the referenced shared-string text changes both cell revisions equally, verifying that the suffix is exercised. All cases passed in one lightweight Rust test.
+
+OPC relationship lookup, relationship target resolution, and part selection are stubbed; XML model and diff types are minimal stand-ins, and the materializer is independent test code. This verifies extracted source behavior, not full crate or package integration. The extractor and harness inputs remain in the ticket; no managed Cargo build was run.

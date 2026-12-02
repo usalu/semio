@@ -1,0 +1,5 @@
+# Live Disk Headroom
+
+During wnIx5nE, statfs reported 17,167,126,528 bytes available (about 15.99 GiB). The non-deep cache ledger reported dependencies at 29.43 GiB mounted and 33.01 GiB host backing, Rust at 18.88 GiB mounted and 22.68 GiB host backing, and products at 11.54 GiB mounted and 11.81 GiB host backing. These are point-in-time figures; without comparable prior measurements they do not prove which allocation caused the decline. The status estimated 3.58 GiB dependency backing slack, about 645 MiB Rust slack and about 280 MiB each in products and graph, reclaimable only by idle image maintenance. Active dependencies and Rust cannot be treated as idle during this release.
+
+The machine report showed 953 MB swap in use; the generation logs are tens of MiB rather than several GiB. The previously checked unreferenced CAS and retired/undeclared collections found no meaningful safe relief, and the active source snapshot must not be collected. No several-GiB disposable candidate was established by this bounded audit. No files or processes were changed.

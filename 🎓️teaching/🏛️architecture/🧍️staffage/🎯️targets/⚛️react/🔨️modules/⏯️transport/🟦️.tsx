@@ -41,7 +41,7 @@ export function Transport(props: { readonly clock: StaffageClock; readonly label
   const text = t("transport.time", { time, frame: state.frame });
   return (
     <Column role="group" aria-label={label} onKeyDown={onKey} className={className}>
-      <Bar>
+      <Bar below="never" wrap>
         <ButtonGroup below="never">
           <Button grouped variant="primary" icon={state.playing ? "pause" : "play"} onClick={() => clock.toggle()}>
             {t(state.playing ? "transport.pause" : "transport.play")}
@@ -63,7 +63,7 @@ export function Transport(props: { readonly clock: StaffageClock; readonly label
         <input type="range" aria-label={t("transport.scrub")} aria-valuetext={text} min={0} max={Math.max(duration, 0.001)} step={1 / state.fps} value={Math.min(state.timeS, duration)} disabled={duration <= 0} onChange={(event) => seek(Number(event.target.value))} className="min-h-6 w-full accent-[var(--accent)]" />
       </SharedBorderRowCell>
       {compact ? null : (
-        <Bar>
+        <Bar below="never" wrap>
           <SelectField label={t("transport.rate")} value={String(state.rate)} onChange={(rate) => { clock.setRate(Number(rate)); onRate?.(Number(rate)); }} options={RATES.map((rate) => ({ value: String(rate), label: `${formatNumber(rate, rate < 1 ? 2 : 0, language)}×` }))} />
           <CheckField label={t("transport.loop")} checked={state.loop} onChange={(loop) => { clock.setLoop(loop); onLoop?.(loop); }} />
           <Cell className="py-single"><span className="font-mono text-[0.65rem] text-muted-foreground">{t("transport.fps", { fps: state.fps })}</span></Cell>

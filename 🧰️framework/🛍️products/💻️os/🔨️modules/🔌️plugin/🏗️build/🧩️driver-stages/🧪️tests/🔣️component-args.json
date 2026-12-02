@@ -1,0 +1,9 @@
+[
+  {"args":["--manifest","Draw/Cargo.toml"],"expected":{"manifest":"Draw/Cargo.toml","freshLane":false}},
+  {"args":["--manifest","Draw/Cargo.toml","--fresh-lane"],"expected":{"manifest":"Draw/Cargo.toml","freshLane":true}},
+  {"args":["--manifest","Draw/Cargo.toml","--published-emitter","a:b:c"],"expected":{"manifest":"Draw/Cargo.toml","publishedEmitter":"a:b:c","freshLane":false}},
+  {"args":["--manifest","Draw/Cargo.toml","--published-emitter","a:b:c","--fresh-lane"],"expected":{"manifest":"Draw/Cargo.toml","publishedEmitter":"a:b:c","freshLane":true}},
+  {"args":["--manifest","Draw/Cargo.toml","--fresh-lane","--fresh-lane"],"expected":null},
+  {"args":["--manifest","Draw/Cargo.toml","--published-emitter","--fresh-lane"],"expected":null},
+  {"args":["--fresh-lane"],"expected":null}
+]

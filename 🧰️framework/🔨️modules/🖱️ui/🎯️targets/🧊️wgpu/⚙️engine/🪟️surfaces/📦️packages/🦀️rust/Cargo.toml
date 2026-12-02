@@ -34,6 +34,8 @@ semio-ui-arena = { path = "../../../../../../🌳️retained/🏟️arena/📦�
 semio-ui-declaration = { path = "../../../../../../📜️declaration/📦️packages/🦀️rust" }
 semio-ui-draw-contract = { path = "../../../../🖍️draw/🏷️types/📦️packages/🦀️rust" }
 semio-ui-retained-tree = { path = "../../../../../../🌳️retained/🌳️tree/📦️packages/🦀️rust" }
+semio-ui-scene = { path = "../../../../../../🎬️scene/📦️packages/🦀️rust" }
+semio-ui-world-resources = { path = "../../../../../../🌳️retained/🌳️tree/🚚️world-resources/📦️packages/🦀️rust" }
 semio-ui-select-behavior = { path = "../../../../../../🧱️elements/🔽️Select/🧭️behavior/📦️packages/🦀️rust" }
 semio-ui-surface-identity = { path = "../../../../../../🪟️surface/🪪️identity/📦️packages/🦀️rust" }
 semio-ui-text = { path = "../../../../../../🔤️typography/📦️packages/🦀️rust" }
@@ -45,4 +47,5 @@ semio-ui-wgpu-layout = { path = "../../../../🧱️layout-stack/📦️packages
 semio-ui-wgpu-mounted-layout = { path = "../../../../📌️mounted_layout/📦️packages/🦀️rust" }
 semio-ui-wgpu-paint = { path = "../../../../🖌️paint/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-retained-work = { path = "../../../../../../../🌱️value/📋️list/🔗️persistent/🎟️work/📦️packages/🦀️rust" }
 ui_contract = { path = "../../../../../../🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }

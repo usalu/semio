@@ -234,7 +234,7 @@ pub fn render(snapshot: &Process3dSnapshot, selected_ids: &[String], labels: &Pr
     let Some(selected_id) = selected_ids.first() else {
         return empty_state(labels, windows);
     };
-    if selected_id == &snapshot.stock_id {
+    if semio_s_artifact_process_process3d_kit::workpiece_target(&snapshot.stock_id, selected_id) {
         return render_stock(snapshot, labels, windows);
     }
     if let Some(machine_id) = selected_id.strip_prefix("machine:") {

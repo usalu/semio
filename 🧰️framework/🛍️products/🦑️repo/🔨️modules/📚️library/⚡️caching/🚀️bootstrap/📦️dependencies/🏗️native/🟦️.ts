@@ -1,3 +1,4 @@
+import { currentCargoToolInstallEnvironmentV1 } from "./🎟️capacity/🟦️.ts";
 import {withRepositoryToolingStoreV1} from "../../../💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
 import {requireNativeStorageReservationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {browserSystemPortV1,prepareBrowserDependenciesV1,type BrowserSystemPortV1} from "./🌐️system/🟦️.ts";
@@ -54,7 +55,7 @@ export async function prepareDependencies(kind: string, workspace: string, invoc
     const ready=async():Promise<boolean>=>{if(binding&&!existsSync(executable))return false;const output=await probe(executable,[...command.slice(1),"--version"]);return binding?wasmBindgenCommandMatchesV1(output,version):output.split(/\s+/).includes(version);};
     if(await ready())return;
     if(explicit)throw Error("Explicit wasm-bindgen must match Cargo.lock: "+version);
-    const install=async():Promise<void>=>{await run("cargo", ["install", crate, "--version", version, "--locked",...(binding?["--force"]:[])]);},channel=rustChannelV1(readFileSync(join(workspace,"rust-toolchain.toml"),"utf8"));
+    const install=async():Promise<void>=>{await run("cargo", ["install", crate, "--version", version, "--locked",...(binding?["--force"]:[])], false, currentCargoToolInstallEnvironmentV1(boundedEnvironment));},channel=rustChannelV1(readFileSync(join(workspace,"rust-toolchain.toml"),"utf8"));
     if(channel===undefined)await install();else await fleetCargoToolV1(fleetFetchContextV1(process.env,workspace),{crate,version,channel,home:boundedEnvironment.CARGO_HOME??join(homedir(),".cargo")},install,{verify:ready,check:()=>signal.throwIfAborted(),say:line=>console.log(line)});
     if(binding&&!await ready())throw Error("Prepared wasm-bindgen must match Cargo.lock: "+version);
   };

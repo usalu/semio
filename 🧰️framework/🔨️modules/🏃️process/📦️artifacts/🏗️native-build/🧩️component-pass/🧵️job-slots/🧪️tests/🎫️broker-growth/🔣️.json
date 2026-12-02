@@ -1,0 +1,1 @@
+{"cases":[{"parent":2048,"growth":0,"expected":2048},{"parent":2048,"growth":2588,"expected":4636},{"parent":4096,"growth":540,"expected":4636}]}

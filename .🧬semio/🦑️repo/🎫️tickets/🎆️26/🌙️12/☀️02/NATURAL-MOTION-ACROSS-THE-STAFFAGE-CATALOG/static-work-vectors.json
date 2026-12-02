@@ -1,0 +1,60 @@
+{
+  "worker-carrying-box": {
+    "set-down": {
+      "slipMm": 6,
+      "heightMm": 5
+    }
+  },
+  "person-with-umbrella": {
+    "rain-gust-sway": {
+      "slipMm": 2,
+      "heightMm": 2
+    },
+    "close-umbrella": {
+      "slipMm": 2,
+      "heightMm": 2
+    }
+  },
+  "tour-guide": {
+    "turn-and-wave": {
+      "slipMm": 6,
+      "heightMm": 5
+    }
+  },
+  "waiter-with-tray": {
+    "serve-at-table": {
+      "slipMm": 6,
+      "heightMm": 5
+    }
+  },
+  "standing-adult": {
+    "shiver": {
+      "slipMm": 6,
+      "heightMm": 5
+    }
+  },
+  "seated-office-worker": {
+    "settle-back": {
+      "slipMm": 6,
+      "heightMm": 5
+    }
+  },
+  "walking-toddler": {
+    "squat-and-stand": {
+      "slipMm": 6,
+      "heightMm": 5
+    }
+  },
+  "worker-with-jackhammer": {
+    "break-and-rock": {
+      "slipMm": 6,
+      "heightMm": 5
+    }
+  },
+  "person-in-winter-coat": {
+    "stamp-feet": {
+      "slipMm": 6,
+      "heightMm": 5
+    }
+  }
+}

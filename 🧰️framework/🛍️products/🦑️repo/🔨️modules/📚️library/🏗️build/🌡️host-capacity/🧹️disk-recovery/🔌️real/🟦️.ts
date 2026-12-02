@@ -1,8 +1,10 @@
 import {spawn} from "node:child_process";
 import {processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {statSync} from "node:fs";
-import {readdir} from "node:fs/promises";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+import {readdir,rm} from "node:fs/promises";
 import {join} from "node:path";
+import {readRunRecordV1,selectRunRecordsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {IMAGE_RECOVERY_VOLUME_ENV_V1,type ImageRecoveryVolumeV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts";
@@ -23,10 +25,23 @@ import {collectCasV1} from "../../../🗄️cas/🧹️collector/🟦️.ts";
 import {casPartitionPolicyForV1,measureCasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1} from "../../../🗄️cas/🧬️schema/🟦️.ts";
 import {casUsageV1} from "../../../🗄️cas/🗃️store/📏️usage/🟦️.ts";
+import {LAND_CHECKOUT_PROTOCOL_V1,landCheckoutRecordPathV1,landOverlayBaseOrphanedV1} from "../../../🚉️land/🏷️checkout/🟦️.ts";
 import {retireCompiledCacheV1} from "../🧺️bounds/📦️compiled-cache/🟦️.ts";
 import {applyBoundV1,boundedBytesV1,DISK_BOUNDS_V1,finishedReadVerdictV1,selectExpiredV1,selectRotatedV1,selectTemporaryV1} from "../🧺️bounds/🟦️.ts";
 
 /** 🔌️ Where the real writers live and what they may touch: the workspace, the home of the user, the temporary directory, the user id, the clock, the liveness of a process and the one spawn of the product's own collector; tests replace every one of them. */
+/** 🚪️ Asks the shared fleet store at the gate before an area touches it: `true` while it answers, otherwise the reason is reported in the language of the run (both when none is chosen) and the area counts nothing and frees nothing, so `repo cache gc` never waits on a volume that holds its opens.
+ * @see ../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts */
+async function fleetStoreAnswersV1(context:Readonly<{language?:DiskLanguageV1;report?:(line:string)=>void}>,storeRoot:string|undefined):Promise<boolean>{
+ if(storeRoot===undefined||storeRoot==="")return false;
+ await storeGateV1.settle(storeRoot);
+ const skipped=storeGateV1.skip(storeRoot);
+ if(skipped===undefined)return true;
+ const language=context.language??"both";
+ context.report?.(language==="en"?skipped.en:language==="de"?skipped.de:`${skipped.en} / ${skipped.de}`);
+ return false;
+}
+
 export type RealDiskContextV1=Readonly<{workspace:string;home:string;tmp:string;uid:number;environment:Readonly<Record<string,string|undefined>>;now?:()=>number;alive?:(pid:number)=>boolean;dryRun?:boolean;background?:boolean;ledger?:(signal?:AbortSignal,reclaimBytes?:number,areas?:string)=>Promise<void>;imageBacked?:boolean;language?:DiskLanguageV1;report?:(line:string)=>void;pressure?:ImagePressureV1;reclaimPressure?:ImagePressureV1&Readonly<{freeBytes:()=>number|undefined}>;retire?:(partition:string,signal?:AbortSignal,recovery?:ImageRecoveryVolumeV1)=>Promise<ImageOutcomeV1>;reclaim?:(partition:string,signal?:AbortSignal,recovery?:ImageRecoveryVolumeV1)=>Promise<ImageReclaimOutcomeV1>;compact?:(storeRoot:string,originId:string,signal?:AbortSignal)=>Promise<ReplicaCompactionV1>;free?:()=>number|undefined}>;
 
 /** 💽️ The path whose measured host pressure selects the image volume and target bytes. */
@@ -108,6 +123,24 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
  const bind=(declared:DiskWriterRowV1):DiskWriterV1=>{
   const row:DiskWriterRowV1={...declared,relief:diskReliefV1(declared,imageBacked)},root=expand(row.root,context),base:DiskWriterV1={row,root,measure:tree(root)};
   switch(row.id){
+   case "run-records":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectRunRecordsV1(entries.map(entry=>({...entry,record:readRunRecordV1(join(root,entry.name))})),now(),bounds.runRecords,alive)})).freedBytes};
+   case "ticket-output":return{...base,measure:async()=>0,collect:async({signal})=>{
+    const{sweepTicketGeneratedV1}=await import("../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🟦️.ts");
+    const found=await sweepTicketGeneratedV1(context.workspace,{requested:true,dryRun,language:context.language??"both",...signal===undefined?{}:{signal},...context.report===undefined?{}:{report:context.report}});
+    return found.reduce((sum,item)=>item.state==="removed"?sum+item.bytes:sum,0);
+   }};
+   case "land-overlays":
+   case "land-overlays-cas":return{...base,collect:async({signal})=>{
+    let freed=0;
+    const names=await readdir(root).catch(()=>[] as string[]);
+    for(const name of names){
+     const base=join(root,name);
+     if(name.endsWith(LAND_CHECKOUT_PROTOCOL_V1.recordSuffix)){if(!names.includes(name.slice(0,-LAND_CHECKOUT_PROTOCOL_V1.recordSuffix.length))&&!dryRun)await rm(base,{force:true});continue;}
+     if(landOverlayBaseOrphanedV1(base,alive)){freed+=(await boundedBytesV1(base,limit,signal)).bytes;if(!dryRun)await rm(base,{recursive:true,force:true}).then(()=>rm(landCheckoutRecordPathV1(base),{force:true}));continue;}
+     freed+=(await applyBoundV1({directory:base,limit,dryRun,signal,select:entries=>selectExpiredV1(entries,now(),bounds.landOverlays)})).freedBytes;
+    }
+    return freed;
+   }};
    case "stale-waves":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectExpiredV1(entries,now(),bounds.waves)})).freedBytes};
    case "task-views":{
     const place=async():Promise<string>=>{const{taskViewsDirectoryV1}=await import("../../../🏞️task-view/🟦️.ts");return taskViewsDirectoryV1(context.workspace);};
@@ -129,8 +162,8 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
    }
    case "fleet-store-staging":{
     const storeRoot=readReplicaStoreRoleV1(context.workspace).storeRoot,staging=storeRoot===undefined?undefined:join(storeRoot,"v1","tmp");
-    return{...base,root:staging??"",measure:async signal=>{let bytes=0;if(staging!==undefined)for(const name of await readdir(staging).catch(()=>[] as string[]))bytes+=(await boundedBytesV1(join(staging,name),limit,signal)).bytes;return bytes;},collect:async({signal})=>{
-     if(storeRoot===undefined)return 0;
+    return{...base,root:staging??"",measure:async signal=>{let bytes=0;if(!await fleetStoreAnswersV1(context,storeRoot))return 0;if(staging!==undefined)for(const name of await readdir(staging).catch(()=>[] as string[]))bytes+=(await boundedBytesV1(join(staging,name),limit,signal)).bytes;return bytes;},collect:async({signal})=>{
+     if(storeRoot===undefined||!await fleetStoreAnswersV1(context,storeRoot))return 0;
      const{reclaimStagingTreesV1,STAGING_TREES_POLICY_V1}=await import("../../../../../🤝️shared-worktree/📒️journal/🧹️staging-trees/🟦️.ts"),{reclaimStagingV1}=await import("../../../../../🤝️shared-worktree/📒️journal/🟦️.ts"),originId=readReplicaStoreRoleV1(context.workspace).originId;
      const trees=await reclaimStagingTreesV1(storeRoot,{...originId===undefined?{}:{originId},now:now(),dryRun,signal});
      const files=dryRun?{bytes:0}:await reclaimStagingV1(storeRoot,{olderThanMilliseconds:STAGING_TREES_POLICY_V1.fileGraceMilliseconds,now:now()});
@@ -155,8 +188,8 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     const reclaim=(partition:string,abort?:AbortSignal)=>context.reclaim?.(partition,abort,recovery)??runImageReclaimV1(context.workspace,partition,context.environment,abort,recovery);
     return (await collectImageSlackV1({rows:measureImagesV1(context.workspace),targetFreeBytes:recovery?.requiredFreeBytes??(free()??0)+needBytes,pressureDevice:recovery?.device,inspectDetached:retirement!==undefined,freeBytes:free,reclaim,retire,language:context.language??"en",report:context.report,signal})).freedBytes;
    }};
-   case "replica-store":{const role=readReplicaStoreRoleV1(context.workspace);return{...base,root:role.storeRoot??"",measure:async signal=>{if(role.kind!=="server")return 0;const{storeReportV1,compactionDefaultsV1}=await import("../../../../../🤝️shared-worktree/🗜️compaction/🟦️.ts"),report=await storeReportV1(role.storeRoot!,compactionDefaultsV1,now(),signal,true);return report.reclaimable.bytes+(report.reclaimable.blobs?.bytes??0);},describe:async()=>({root:role.storeRoot??"",command:role.kind==="worker"?"on "+role.groupId+"-server: "+row.command:row.command}),collect:async({signal})=>{
-    if(dryRun)return 0;
+   case "replica-store":{const role=readReplicaStoreRoleV1(context.workspace);return{...base,root:role.storeRoot??"",measure:async signal=>{if(role.kind!=="server"||!await fleetStoreAnswersV1(context,role.storeRoot))return 0;const{storeReportV1,compactionDefaultsV1}=await import("../../../../../🤝️shared-worktree/🗜️compaction/🟦️.ts"),report=await storeReportV1(role.storeRoot!,compactionDefaultsV1,now(),signal,true);return report.reclaimable.bytes+(report.reclaimable.blobs?.bytes??0);},describe:async()=>({root:role.storeRoot??"",command:role.kind==="worker"?"on "+role.groupId+"-server: "+row.command:row.command}),collect:async({signal})=>{
+    if(dryRun||!await fleetStoreAnswersV1(context,role.storeRoot))return 0;
     const free=context.free??(()=>freeSpaceSyncV1(context.workspace)?.availableBytes),before=free()??0;
     await collectReplicaStoreV1({role,compact:context.compact??compactReplicaStoreV1,language:context.language??"en",report:context.report,signal});
     return Math.max(0,(free()??before)-before);

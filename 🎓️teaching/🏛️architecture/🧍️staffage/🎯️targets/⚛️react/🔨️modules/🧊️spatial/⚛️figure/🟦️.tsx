@@ -36,7 +36,7 @@ export type ModelFigureProps = {
   readonly range?: DisplayRange;
   readonly theme?: "light" | "dark";
   readonly background?: string | null;
-  readonly toolbar?: boolean;
+  readonly toolbar?: boolean | "camera";
   readonly framed?: boolean;
   readonly reducedMotion?: boolean;
   readonly backend?: StageOptions["backend"];

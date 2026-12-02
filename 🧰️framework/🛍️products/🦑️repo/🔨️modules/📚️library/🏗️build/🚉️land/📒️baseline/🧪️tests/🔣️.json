@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {"name": "green on the live tree: the stage caused the red", "touched": false, "names": ["a"], "live": {"status": "passed", "names": []}, "verdict": "stage-caused", "stage": ["a"], "preexisting": []},
+    {"name": "the same test fails on the live tree", "touched": false, "names": ["a"], "live": {"status": "failed", "names": ["a"]}, "verdict": "live-red", "stage": [], "preexisting": ["a"]},
+    {"name": "fewer failing tests than on the live tree", "touched": false, "names": ["a"], "live": {"status": "failed", "names": ["a", "b"]}, "verdict": "live-red", "stage": [], "preexisting": ["a"]},
+    {"name": "a new failing test beside a live red one", "touched": false, "names": ["a", "c"], "live": {"status": "failed", "names": ["a"]}, "verdict": "stage-caused", "stage": ["c"], "preexisting": ["a"]},
+    {"name": "another test fails than on the live tree", "touched": false, "names": ["c"], "live": {"status": "failed", "names": ["a"]}, "verdict": "stage-caused", "stage": ["c"], "preexisting": []},
+    {"name": "the file crashes here and on the live tree", "touched": false, "names": [], "live": {"status": "failed", "names": []}, "verdict": "live-red", "stage": [], "preexisting": []},
+    {"name": "the file crashes here while the live tree names failing tests", "touched": false, "names": [], "live": {"status": "failed", "names": ["a"]}, "verdict": "stage-caused", "stage": [], "preexisting": []},
+    {"name": "named failures here while the live file crashes", "touched": false, "names": ["a"], "live": {"status": "failed", "names": []}, "verdict": "stage-caused", "stage": ["a"], "preexisting": []},
+    {"name": "the file crashes here and passes on the live tree", "touched": false, "names": [], "live": {"status": "passed", "names": []}, "verdict": "stage-caused", "stage": [], "preexisting": []},
+    {"name": "a touched test red on both trees", "touched": true, "names": ["a"], "live": {"status": "failed", "names": ["a"]}, "verdict": "touched", "stage": ["a"], "preexisting": []},
+    {"name": "a touched new test", "touched": true, "names": ["a", "b"], "live": {"status": "passed", "names": []}, "verdict": "touched", "stage": ["a", "b"], "preexisting": []},
+    {"name": "a touched test is never asked", "touched": true, "names": [], "live": {"status": "unknown", "names": []}, "verdict": "touched", "stage": [], "preexisting": []},
+    {"name": "no verdict on the live tree", "touched": false, "names": ["a"], "live": {"status": "unknown", "names": []}, "verdict": "unknown", "stage": ["a"], "preexisting": []},
+    {"name": "names are a sorted set", "touched": false, "names": ["b", "a", "b"], "live": {"status": "failed", "names": ["a"]}, "verdict": "stage-caused", "stage": ["b"], "preexisting": ["a"]}
+  ],
+  "touched": [
+    {"file": "m/🧪️tests/🟦️.ts", "paths": ["m/🧪️tests/🟦️.ts"], "touched": true},
+    {"file": "m/🧪️tests/🟦️.ts", "paths": ["m/🧪️tests/🧫️fixtures/🔣️.json"], "touched": true},
+    {"file": "m/🧪️tests/🟦️.ts", "paths": ["m/🧪️tests/🐍️.py", "x/y.ts"], "touched": true},
+    {"file": "m/🧪️tests/🟦️.ts", "paths": ["m/🟦️.ts"], "touched": false},
+    {"file": "m/🧪️tests/🟦️.ts", "paths": ["m/🧪️testsx/a.ts"], "touched": false},
+    {"file": "m/🧪️tests/🟦️.ts", "paths": ["n/🧪️tests/🟦️.ts"], "touched": false},
+    {"file": "m/🧪️tests/🟦️.ts", "paths": [], "touched": false},
+    {"file": "a.test.ts", "paths": ["b.ts"], "touched": false},
+    {"file": "a.test.ts", "paths": ["a.test.ts"], "touched": true}
+  ]
+}

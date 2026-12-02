@@ -37,10 +37,6 @@ thread_local!{
     static RETAINED_EXTENSION_CURSOR:Cell<usize>=const{Cell::new(0)};
 }
 
-semio_plugin_abi::component_persistent_local! {
-    static COMMAND_INGRESS: RefCell<[instance_lifetime::OriginalActorReturnSlot<Box<RetainedCommandIngress>>;2]> = RefCell::new(std::array::from_fn(|_|instance_lifetime::OriginalActorReturnSlot::empty()));
-}
-
 thread_local! {
     /// 🐞️ `[TRACE]` more-work streak trace: (current streak, total more-work turns) — temporary, ticket 26/09/02/PUZZLE-3D-END-TO-END.
     static MORE_WORK_TRACE: RefCell<(u64, u64)> = const { RefCell::new((0, 0)) };
@@ -149,3 +145,7 @@ pub mod turn_close_step;
 #[cfg(test)]
 #[path="🧪️tests/🔄️occupied-slot/🦀️.rs"]
 mod occupied_slot_laws;
+
+#[cfg(test)]
+#[path="🧪️tests/⚖️pool-pump-fairness/🦀️.rs"]
+mod pool_pump_fairness_laws;

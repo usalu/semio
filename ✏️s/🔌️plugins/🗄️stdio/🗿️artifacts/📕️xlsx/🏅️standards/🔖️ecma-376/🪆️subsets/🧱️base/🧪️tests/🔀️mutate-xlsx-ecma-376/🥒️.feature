@@ -24,11 +24,15 @@ Feature: Apply every typed XLSX ECMA-376 mutation to a real-world workbook
   is no API to insert, remove or target a pool entry independent of a cell write. Six of the nine
   declared kinds are fully representable as "read the whole workbook into a grid, change the grid,
   rebuild the whole workbook from it", which is a genuine second producer, so they stay
-  `@mode-differential`: `insert-sheet`, `remove-sheet`, `rename-sheet`, `set-cell`, `insert-cell`, `remove-cell`.
+  `@mode-differential`: `insert-sheet`, `remove-sheet`, `rename-sheet`, `move-sheet`, `set-cell`, `insert-cell`, `remove-cell`.
   `insert-cell` addresses a revision-bound vacancy of the worksheet's `sheetData` (the real
   workbook's own, revision `ecd99b57eb5d4205`) and writes the number 42 into the row below the
   survey's last, A52; the reference resolves the vacancy through its own XML reader, refuses an
   occupied coordinate, and edits the grid there.
+
+  ARRAY CREATION uses rust_xlsxwriter to emit the formula group and removes its synthetic zero
+  caches so the uncached result has the same grid as the input. Both roles compare array bounds
+  and anchor formula through independent XML and Calamine readers in addition to the grid.
 
   THE REMAINING THREE HAVE A SECOND PRODUCER TOO, AND IT IS NOT THAT PAIRING. `insert-shared-string`,
   `remove-shared-string` and `set-shared-string` address the pool by an INDEX independent of any cell
@@ -58,8 +62,9 @@ Feature: Apply every typed XLSX ECMA-376 mutation to a real-world workbook
   file is never written to.
 
   BOTH ROLES MAKE THE SAME PROJECTOR CHOICE PER SCENARIO ID. The three pool kinds are read back from
-  `xl/sharedStrings.xml` with `zip` + `quick-xml` as `{sharedStringCount, sharedStrings}`; every other
-  kind is read back through the `calamine` grid. A first differential run once projected the pool
+  `xl/sharedStrings.xml` with `zip` + `quick-xml` as `{sharedStringCount, sharedStrings}`; array
+  creation compares its formula groups and calculation flag alongside the `calamine` grid; the
+  remaining kinds are read back through the `calamine` grid. A first differential run once projected the pool
   kinds through the grid on the subject side only, which compared projections of two different
   shapes; that wiring is gone.
 
@@ -94,9 +99,11 @@ Feature: Apply every typed XLSX ECMA-376 mutation to a real-world workbook
       | insert-sheet | {"sheet":{"name":"Quellen","cells":[{"row":1,"col":0,"value":{"kind":"inlineString","value":"Baustoffbörsen: Eine systematische Erhebung, 2024"}},{"row":2,"col":0,"value":{"kind":"inlineString","value":"Herkunft: mit-bestand/bericht/zwischenbericht/anhang/bauteilboersen.tex"}}]}} |
       | remove-sheet | {"name":"Länderübersicht"} |
       | rename-sheet | {"name":"Länderübersicht","newName":"Länder"} |
+      | move-sheet   | {"name":"Länderübersicht","index":0} |
       | set-cell     | {"address":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3,2,2],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"c","revision":"c10cb4fa36844692"},"value":{"kind":"inlineString","value":"Restado (überarbeitet)"}} |
       | remove-cell  | {"address":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3,5,7],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"c","revision":"b2b766d8b96c5b6b"}} |
       | insert-cell  | {"address":{"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"row":52,"column":0},"value":{"kind":"number","value":42}} |
+      | create-array-formula | {"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"firstRow":52,"firstCol":0,"lastRow":54,"lastCol":0,"formula":"A2:A4*2"} |
 
   @id-mutate
   @level-exhaustive
@@ -130,9 +137,11 @@ Feature: Apply every typed XLSX ECMA-376 mutation to a real-world workbook
       | insert-sheet         | {"sheet":{"name":"Quellen","cells":[{"row":1,"col":0,"value":{"kind":"inlineString","value":"Baustoffbörsen: Eine systematische Erhebung, 2024"}},{"row":2,"col":0,"value":{"kind":"inlineString","value":"Herkunft: mit-bestand/bericht/zwischenbericht/anhang/bauteilboersen.tex"}}]}} |
       | remove-sheet         | {"name":"Länderübersicht"} |
       | rename-sheet         | {"name":"Länderübersicht","newName":"Länder"} |
+      | move-sheet           | {"name":"Länderübersicht","index":0} |
       | set-cell             | {"address":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3,2,2],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"c","revision":"c10cb4fa36844692"},"value":{"kind":"inlineString","value":"Restado (überarbeitet)"}} |
       | remove-cell          | {"address":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3,5,7],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"c","revision":"b2b766d8b96c5b6b"}} |
       | insert-cell          | {"address":{"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"row":52,"column":0},"value":{"kind":"number","value":42}} |
+      | create-array-formula | {"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"firstRow":52,"firstCol":0,"lastRow":54,"lastCol":0,"formula":"A2:A4*2"} |
       | insert-shared-string | {"value":"Ökobau Referenzquelle 2024"} |
       | remove-shared-string | {"index":229} |
       | set-shared-string    | {"index":0,"value":"Aktualisierter Quellwert"} |

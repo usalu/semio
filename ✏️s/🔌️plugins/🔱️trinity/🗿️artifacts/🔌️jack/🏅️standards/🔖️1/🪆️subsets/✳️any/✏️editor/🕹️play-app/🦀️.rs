@@ -350,7 +350,7 @@ impl<C:crate::standards::v1::subsets::any::schema::composition::JackComposition>
         use semio_plugin::{node_graph_delete_selection_spec, selection_domains_from_surface, Menu, NodeGraphDeleteDispatch};
 
         let (nodes, edges) = selection_domains_from_surface(request.surface.as_ref(), &[], &[]);
-        let menu = Menu::of(registry, view_state).action("runQuery").action("formatDocument").group("mode", |m| m.action("setActiveExample")).group("open", |m| m.action("loadExampleQuery"));
+        let menu = Menu::of(registry, view_state).action("runQuery").command("formatDocument").group("mode", |m| m.command("setActiveExample")).group("open", |m| m.action("loadExampleQuery"));
         menu.item(node_graph_delete_selection_spec(semio_plugin::delete_selection().resolve(view_state.terminology, view_state.locale), view_state, &nodes, &edges, NodeGraphDeleteDispatch::Direct)).build()
     }
 

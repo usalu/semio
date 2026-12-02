@@ -42,7 +42,7 @@ pub const WFC_BITMAP_TREE_PINS: &str = "wfc-bitmap-artifact.pins";
 pub fn definition() -> PanelTabDefinition {
     PanelTabDefinition {
         kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()),
-        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"),
+        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Dokument"),
         group: PanelGroup::Workbench,
         body_key: Some(WFC_BITMAP_BODY_ARTIFACT.into()),
         children: Vec::new(),

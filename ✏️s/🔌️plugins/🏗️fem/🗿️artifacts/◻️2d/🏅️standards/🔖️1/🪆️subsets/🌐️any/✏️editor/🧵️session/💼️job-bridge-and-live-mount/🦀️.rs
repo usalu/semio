@@ -164,6 +164,14 @@ pub fn initialize() {
     semio_plugin::reactor::jobs::register_bounded_job_kind(FEM2D_MOUNTED_JOB_KIND, BoundedJobFactory { admit: mounted_job_admit, demands: mounted_job_demands });
     semio_plugin::register_spawn_refusal_observer(spawn_refused);
 }
+
+/// 🔔️ Takes the retry owed when retirement released a selected request key.
+pub fn take_pending_effects_retry(app: u32) -> bool {
+    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); registry.app_slots.lookup(app).is_some_and(|slot| std::mem::take(&mut registry.retry_pending_effects[slot.index()])) })
+}
+
+/// ⏳️ Whether a current result request awaits retirement of its exact owner.
+pub fn deferred_retirement_pending(app: u32) -> bool { MOUNTED.with(|registry| registry.borrow().requests.has_closing_selector(app)) }
 //#endregion 💼️JobBridge
 
 //#region 🎛️LiveMount
@@ -350,6 +358,21 @@ pub fn prepare_snapshot_read(render:AppRenderOperationContext,snapshot:&Fem2dSna
 /// 🪟️ Original committed partition identities prune departed consumers before request retirement.
 pub fn retain_result_windows(render:AppRenderOperationContext,windows:&semio_plugin::WindowConfigOwnerRegistry,view:Option<&semio_plugin::ViewModel>,grant:RetainedCloneGrant)->RetainedCloneProgress{MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();for index in 0..SESSION_CONSUMER_CAPACITY{let Some((scope,consumer))=registry.requests.consumer_at(index)else{continue;};let ConsumerKey::Window(identity)=consumer else{continue;};if scope!=render.app_instance_id{continue;}let live=view.is_some_and(|view|view.window_instances.iter().any(|window|windows.borrow(&window.window_kind_id,&window.id).is_some_and(|authority|authority.authority==identity)));if !live{if let Some(step)=registry.requests.remove_consumer_controlled(scope,consumer,grant){registry.verified_sources[index]=None;return step.progress;}}}Default::default()})}
 
+pub(super) fn reconcile_effects(registry: &mut MountedRegistry, app: u32, continuation: impl FnOnce(&mut MountedRegistry) -> Vec<Effect>) -> Vec<Effect> {
+    let mut cancellations = Vec::new();
+    for index in 0..SESSION_ACTIVE_CAPACITY {
+        let Some((owner, scope, _)) = registry.requests.at(index) else { continue };
+        if scope != app || registry.requests.references(owner) != 0 || registry.request_cancelled[index] { continue; }
+        if let Some(current) = registry.current[index] {
+            registry.requests.record_terminal(owner, identity_version(current.identity), current.identity.job, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Cancelled);
+            registry.request_cancelled[index] = true;
+            cancellations.push(Effect::CancelJob { job: current.identity.job });
+        }
+    }
+    cancellations.extend(continuation(registry));
+    cancellations
+}
+
 /// 🔁️ Reconciles one live store revision and returns the exact retained job effects.
 pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem2dSnapshot>) -> Vec<Effect> {
     let render = doc.render_operation();
@@ -358,9 +381,7 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem2dSnapshot>) -> 
     }
     MOUNTED.with(|registry| {
         let mut registry = registry.borrow_mut();
-        let mut cancellations=Vec::new();
-        for index in 0..SESSION_ACTIVE_CAPACITY{let Some((owner,scope,_))=registry.requests.at(index)else{continue;};if scope!=render.app_instance_id||registry.requests.references(owner)!=0||registry.request_cancelled[index]{continue;}if let Some(current)=registry.current[index]{registry.requests.record_terminal(owner,identity_version(current.identity),current.identity.job,semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Cancelled);registry.request_cancelled[index]=true;cancellations.push(Effect::CancelJob{job:current.identity.job});}}
-        if !cancellations.is_empty(){return cancellations;}
+        reconcile_effects(&mut registry, render.app_instance_id, |registry| {
         let Some(app_slot) = registry.app_slots.lookup(render.app_instance_id).map(|slot| slot.index()) else { return Vec::new() };
         let Some(owner) = registry.snapshot_owners[app_slot].filter(|owner| registry.requests.key(*owner).is_some_and(|(scope, _)| scope == render.app_instance_id) && registry.requests.ready(*owner)) else { return Vec::new() };
         let current_slot = owner.index();
@@ -439,6 +460,7 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem2dSnapshot>) -> 
         }
         effects.push(Effect::SpawnJob { job, kind: FEM2D_MOUNTED_JOB_KIND.to_string(), input: encode_input(shell, identity), placement: JobPlacement::Isolated });
         effects
+        })
     })
 }
 
@@ -569,6 +591,18 @@ fn retirable_shell(registry: &MountedRegistry, index: usize, app: u32) -> bool {
 
 fn next_retirement(registry: &MountedRegistry, app: u32) -> Option<usize> {
     (0..registry.retiring.len()).find(|&index| retirable_shell(registry, index, app))
+}
+
+/// ⏳️ Whether this app has an unretained shell whose shared visual slots can be returned.
+pub(super) fn visual_slot_retirement_pending(registry: &MountedRegistry, app: u32) -> bool {
+    next_retirement(registry, app).is_some()
+}
+
+pub(super) fn advance_visual_slot_retirement(app: u32, cx: &mut StepContext<'_>) -> Option<Result<PluginLifecycleStep, PluginLifecycleFailure>> {
+    if !MOUNTED.with(|registry| visual_slot_retirement_pending(&registry.borrow(), app)) { return None; }
+    let grant = cx.retained_grant();
+    let grant = RetainedCloneGrant { maximum_items: grant.maximum_items.min(1), ..grant };
+    Some(maintenance_step(app, cx, grant))
 }
 
 fn detached_request(registry: &MountedRegistry, app: u32) -> Option<semio_framework_value_registry::fixed_key_slots::FixedKeySlot> {
@@ -712,12 +746,14 @@ fn close_request_step(app_instance_id: u32, lease: semio_framework_value_registr
         if !matches!(step, PluginLifecycleStep::Complete(_)) { return Ok(step)}
         let children_remain = MOUNTED.with(|registry| registry.borrow().shell_requests.iter().any(|owner| *owner == Some(lease)));
         if children_remain { return Ok(PluginLifecycleStep::Blocked { reason: "mounted FEM request still owns its original child shell" }); }
-        let copy_bytes = size_of::<RequestKey>() * 2 + size_of::<semio_framework_value_registry::fixed_key_slots::FixedKeySlot>() * 2 + size_of::<Option<u32>>() + size_of::<usize>() * 2;
+        let copy_bytes = size_of::<RequestKey>() * 2 + size_of::<semio_framework_value_registry::fixed_key_slots::FixedKeySlot>() * 2 + size_of::<Option<u32>>() + size_of::<usize>() * 2 + size_of::<bool>();
         if grant.maximum_copy_bytes < copy_bytes || grant.maximum_depth == 0 { return Ok(session_pending(0, 0))}
         if let Some(progress)=MOUNTED.with(|registry|registry.borrow_mut().requests.retire_request_step(lease,grant)){return Ok(PluginLifecycleStep::Progress(progress));}
         MOUNTED.with(|registry| {
             let mut registry = registry.borrow_mut();
+            let retry = registry.requests.key(lease).is_some_and(|(scope, key)| scope == app_instance_id && registry.requests.has_selector(scope, key));
             assert!(registry.requests.release(lease), "the original request claim remains live through child retirement");
+            if retry { if let Some(app) = registry.app_slots.lookup(app_instance_id) { registry.retry_pending_effects[app.index()] = true; } }
             for selected in &mut registry.snapshot_owners { if *selected == Some(lease) { *selected = None; } }
         });
         Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() }))
@@ -740,9 +776,9 @@ fn close_turn(app_instance_id: u32, cx: &mut StepContext<'_>, grant: RetainedClo
     if let Some(owner) = owner { return Ok(close_request_step(app_instance_id, owner, cx, grant)?); }
     let step = retire_one(app_instance_id, cx, grant)?;
     if !matches!(step, PluginLifecycleStep::Complete(_)) { return Ok(step); }
-    let copy_bytes = size_of::<RequestKey>() + size_of::<semio_framework_value_registry::fixed_key_slots::FixedKeySlot>() * 2 + size_of::<Option<u32>>() + size_of::<usize>() * 2;
+    let copy_bytes = size_of::<RequestKey>() + size_of::<semio_framework_value_registry::fixed_key_slots::FixedKeySlot>() * 2 + size_of::<Option<u32>>() + size_of::<usize>() * 2 + size_of::<bool>();
     if grant.maximum_copy_bytes < copy_bytes || grant.maximum_depth == 0 { return Ok(session_pending(0, 0)); }
-    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); let Some(app) = registry.app_slots.lookup(app_instance_id) else { return Ok(PluginLifecycleStep::Complete(Default::default())); }; registry.model_requests[app.index()] = None; registry.snapshot_owners[app.index()] = None; assert!(registry.app_slots.release(app_instance_id, app)); Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })) })
+    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); let Some(app) = registry.app_slots.lookup(app_instance_id) else { return Ok(PluginLifecycleStep::Complete(Default::default())); }; registry.model_requests[app.index()] = None; registry.snapshot_owners[app.index()] = None; registry.retry_pending_effects[app.index()] = false; assert!(registry.app_slots.release(app_instance_id, app)); Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })) })
 }
 
 pub fn terminal_is_empty(app_instance_id: u32) -> bool {

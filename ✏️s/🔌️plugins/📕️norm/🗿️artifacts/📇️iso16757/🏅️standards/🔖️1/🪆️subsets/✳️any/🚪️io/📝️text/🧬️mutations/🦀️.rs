@@ -253,7 +253,14 @@ impl protocol::OpText for Iso16757Mutation {
 /// 🎲️ The one document every demo case applies to.
 #[cfg(test)]
 pub(crate) fn demo_mutation_base() -> semio_s_artifact_norm_iso16757_model::Iso16757Snapshot {
-    semio_s_artifact_norm_iso16757_model::Iso16757Snapshot::reference_fixture()
+    let mut base = semio_s_artifact_norm_iso16757_model::Iso16757Snapshot::reference_fixture();
+    let mut class = base.catalogue.product_classes[0].clone();
+    class.id = "class-spare".into();
+    base.catalogue.product_classes.push(class);
+    let mut series = base.catalogue.product_series[0].clone();
+    series.id = "series-spare".into();
+    base.catalogue.product_series.push(series);
+    base
 }
 
 /// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
@@ -268,12 +275,12 @@ pub(crate) fn demo_mutation_cases() -> Vec<Iso16757Mutation> {
         Iso16757Mutation::ChangeExchangeProcess(ChangeExchangeProcess { new_exchange_process: part_5::ExchangeProcess::ProvideCatalogue }),
         Iso16757Mutation::ChangeScriptLimits(ChangeScriptLimits { new_max_steps: 1, new_max_recursion: 2, new_timeout_ms: 3 }),
         Iso16757Mutation::ReplacePartNumberRule(ReplacePartNumberRule { new_rule: part_5::PartNumberRule::Literal { value: "X-1".into() } }),
-        Iso16757Mutation::ChangePartNumberInput(ChangePartNumberInput { key: "dn".into(), new_value: CatalogueValue::Decimal { value: 50.0 } }),
+        Iso16757Mutation::ChangePartNumberInput(ChangePartNumberInput { key: "dn".into(), new_value: CatalogueValue::Decimal { value: 80.0 } }),
         Iso16757Mutation::RemovePartNumberInput(RemovePartNumberInput { key: "dn".into() }),
-        Iso16757Mutation::ChangeSelectionClass(ChangeSelectionClass { new_class_id: "class-valve".into() }),
-        Iso16757Mutation::ChangeSelectionSeries(ChangeSelectionSeries { new_series_id: Some("series-cv".into()) }),
+        Iso16757Mutation::ChangeSelectionClass(ChangeSelectionClass { new_class_id: "class-spare".into() }),
+        Iso16757Mutation::ChangeSelectionSeries(ChangeSelectionSeries { new_series_id: Some("series-spare".into()) }),
         Iso16757Mutation::ChangeSelectionSeries(ChangeSelectionSeries { new_series_id: None }),
-        Iso16757Mutation::AddSelectionConstraint(AddSelectionConstraint { constraint: part_1::SelectionConstraint { id: "constraint-default".into(), property_id: "prop-dn".into(), operator: part_1::ConstraintOperator::Equal, value: CatalogueValue::Decimal { value: 50.0 } }, index: None }),
+        Iso16757Mutation::AddSelectionConstraint(AddSelectionConstraint { constraint: part_1::SelectionConstraint { id: "constraint-new".into(), property_id: "prop-dn".into(), operator: part_1::ConstraintOperator::Equal, value: CatalogueValue::Decimal { value: 80.0 } }, index: None }),
         Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index: 0 }),
         Iso16757Mutation::RenameCatalogue(RenameCatalogue { new_name: "Renamed \"Catalogue\"".into() }),
         Iso16757Mutation::RenameManufacturer(RenameManufacturer { new_name: "Renamed Mfg".into() }),

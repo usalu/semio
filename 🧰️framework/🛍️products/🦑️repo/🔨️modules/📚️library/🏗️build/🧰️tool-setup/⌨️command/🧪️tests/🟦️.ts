@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {dotnetInstallerRowV1, dotnetSdkDirectoryV1, installDotnetSdkV1, type DotnetInstallerRowV1} from "../🟦️.ts";
+import {dotnetInstallerRowV1, dotnetSdkDirectoryV1, installDotnetSdkV1, meteredNativeToolPortV1, type DotnetInstallerRowV1} from "../🟦️.ts";
 
 setDefaultTimeout(60000);
 const sandbox = mkdtempSync(join(tmpdir(), "dotnet-install-")), windows = process.platform === "win32";
@@ -56,5 +56,25 @@ describe.skipIf(windows)("the installation of the SDK", () => {
     setTimeout(() => controller.abort(new Error("cancelled")), 10);
     await expect(installDotnetSdkV1("8.0.421", join(sandbox, "tools4", "sdk"), slow.sha256, slow, "linux-x64", {SEMIO_LANGUAGE: "en"}, port(script, 200), controller.signal, (command, args) => run(command, args))).rejects.toThrow(/cancelled/u);
     expect(existsSync(join(sandbox, "tools4", "sdk"))).toBe(false);
+  });
+});
+
+describe("the metered port", () => {
+  test("turns the steps, byte counts and log lines of a provisioner into progress of the watched step and forwards the log", () => {
+    const events: string[] = [], logged: string[] = [];
+    const metered = meteredNativeToolPortV1({...port("x"), log: (text: string) => logged.push(text)}, {enter: (step, total) => events.push(`enter ${step} ${total ?? "-"}`), advance: progress => events.push(`advance ${JSON.stringify(progress ?? {})}`)});
+    metered.log("downloading");
+    metered.step?.("download", 100);
+    metered.progress?.(40);
+    metered.step?.("extract");
+    expect(events).toEqual(["advance {}", "enter download 100", "advance {\"received\":40}", "enter extract -"]);
+    expect(logged).toEqual(["downloading"]);
+    expect(Object.isFrozen(metered)).toBe(true);
+  });
+
+  test.skipIf(windows)("the dotnet installation reports its download and its install step", async () => {
+    const steps: string[] = [], installer = row(script), metered = {...port(script), step: (name: string) => steps.push(name)};
+    await installDotnetSdkV1("8.0.421", join(sandbox, "steps", "sdk"), installer.sha256, installer, "linux-x64", {SEMIO_LANGUAGE: "en"}, metered, AbortSignal.timeout(30000), (command, args) => run(command, args));
+    expect(steps).toEqual(["download", "install"]);
   });
 });

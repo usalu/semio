@@ -238,7 +238,11 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
     closeOriginal: async () => {
       if (originalSource.outstanding || originalSource.nativeRefusal !== undefined || originalSource.producerRefusal !== undefined || originalSource.receiptRefusal !== undefined) throw new Error("original-turn.original-return-pending");
       if (jobsStarted) await fundedJob(undefined, (funds) => funds.close(jobs), true);
+      let previousCloseWasEmpty = false;
       for (;;) {
+        const tenure = originalSource.tenure;
+        if (contextReady) await succession.advance();
+        if (originalSource.tenure !== tenure) previousCloseWasEmpty = false;
         const call = await receiveContext("closeActorContext");
         if (call.complete) {
           const acknowledgement = originalSource.issue();
@@ -249,7 +253,9 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
           originalSource.close();
           return { operation: originalSource.operation, generation: originalSource.generation, sourceClosed: true };
         }
-        if (call.blocked || (call.spent.copiedItems === 0n && call.spent.copiedBytes === 0n && call.spent.retainedCapacityBytes === 0n && call.spent.releasedBytes === 0n)) return { operation: originalSource.operation, generation: originalSource.generation, sourceClosed: false };
+        const emptyClose = call.workUnitsSpent === 0n && call.spent.copiedItems === 0n && call.spent.copiedBytes === 0n && call.spent.retainedCapacityBytes === 0n && call.spent.releasedBytes === 0n;
+        if (call.blocked || (emptyClose && previousCloseWasEmpty)) return { operation: originalSource.operation, generation: originalSource.generation, sourceClosed: false };
+        previousCloseWasEmpty = emptyClose;
       }
     },
     poll: (events, commandPage, coldPairPage, budget) => exclusive(async () => {

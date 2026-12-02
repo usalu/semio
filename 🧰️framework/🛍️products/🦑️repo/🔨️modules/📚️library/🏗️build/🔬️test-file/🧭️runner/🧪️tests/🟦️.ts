@@ -8,7 +8,7 @@ import policy from "../../🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {readTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,routeTestFilesV1,testFileNeedV1,validateTestFileDocumentV1} from "../../🟦️.ts";
 import {testFileTextV1} from "../../📖️texts/🟦️.ts";
-import {testFileCargoCountsV1,testFileCargoSelectionV1,testFileCodeV1,testFileDeclarationProblemsV1,testFileDeclaredOrRefuseV1,testFileDeclaredV1,testFileFactsV1,testFileGoSelectionV1,testFileImportedRunnerV1,testFileResolutionProblemsV1,testFileRulesV1,testFileScanV1,testFileSourceKindV1,type TestFileFactsV1} from "../🟦️.ts";
+import {testFileCargoCountsV1,testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileCodeV1,testFileDeclarationProblemsV1,testFileDeclaredOrRefuseV1,testFileDeclaredV1,testFileFactsV1,testFileGoSelectionV1,testFileImportedRunnerV1,testFileResolutionProblemsV1,testFileRulesV1,testFileScanV1,testFileSourceKindV1,type TestFileFactsV1} from "../🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️oracle","🐍️.py"),root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const python=(command:string,input:unknown):unknown=>{
@@ -37,6 +37,7 @@ test("the rules derive the declaration of any file from its path and facts alone
 });
 
 test("the source of an unowned Vitest file says what DOM it needs, by the patterns of the policy and by its code with comments, strings and typeof guards removed, as the independent Python reading says",()=>{
+ expect(corpus.rules.sources).toEqual(policy.sources);
  const theirs=python("source",{rules:corpus.rules,cases:corpus.sources}) as string[];
  for(const [at,row] of corpus.sources.entries())expect(testFileSourceKindV1(row.text,corpus.rules.sources),row.id).toBe(theirs[at] as never);
  const kind=(id:string)=>testFileSourceKindV1(corpus.sources.find(row=>row.id===id)!.text,corpus.rules.sources);
@@ -44,7 +45,12 @@ test("the source of an unowned Vitest file says what DOM it needs, by the patter
  expect([kind("pragma-jsdom"),kind("testing-library"),kind("react-dom"),kind("document-call"),kind("html-element-type"),kind("template-substitution"),kind("unguarded-local-storage"),kind("window-assignment")]).toEqual(Array(8).fill("dom"));
  expect([kind("testing-library-in-string"),kind("jsdom-in-template"),kind("registrator-in-string")],"a DOM library named in a string is not imported").toEqual(Array(3).fill("plain"));
  expect([kind("registrator-in-code"),kind("playwright-import-after-string")]).toEqual(["dom","browser"]);
+ expect([kind("vi-hoisted"),kind("import-original"),kind("mock-factory-arrow")],"Vitest-only API Bun does not run").toEqual(Array(3).fill("api"));
+ expect([kind("mock-without-factory"),kind("api-in-string")],"a plain mock or the text of a string is not Vitest-only API").toEqual(Array(2).fill("plain"));
+ expect(kind("dom-beats-api")).toBe("dom");
  expect([kind("domain-document-variable"),kind("document-in-comment"),kind("document-in-string"),kind("typeof-guard"),kind("window-equality"),kind("block-comment"),kind("plain")]).toEqual(Array(7).fill("plain"));
+ expect([kind("vitest-factory"),kind("vitest-hoisted")]).toEqual(["api","api"]);
+ expect([kind("vitest-plain-mock"),kind("vitest-api-in-string")]).toEqual(["plain","plain"]);
  expect(testFileCodeV1("a // c\nb /* d */ \"s\" `t${x}u` 'q'")).toBe("a \nb  \"\" `` x  ''");
 });
 
@@ -80,7 +86,7 @@ test("a source's imports name the one runner it runs under, whatever route reach
 });
 
 test("a Rust test file maps to the smallest cargo selection through the manifests around it, a Go file to its package, and cargo's counts add up, as the independent Python reading says",()=>{
- const theirs=python("cargo",{rules:corpus.rules,files:corpus.cargo.files,cases:corpus.cargo.cases}) as Record<string,unknown>[];
+ const theirs=python("cargo",{rules:corpus.rules,files:corpus.cargo.files,moduleOwners:corpus.cargo.moduleOwners,cases:corpus.cargo.cases}) as Record<string,unknown>[];
  for(const [at,row] of corpus.cargo.cases.entries()){
   const expected=theirs[at]!;
   if("refusal" in expected){expect(refusal(()=>testFileCargoSelectionV1(row.file,reader,rules)),row.id).toBe(expected.refusal as string);continue;}
@@ -89,6 +95,10 @@ test("a Rust test file maps to the smallest cargo selection through the manifest
   expect(mine.program).toBe("repo");
   expect(mine.arguments.slice(0,4)).toEqual(["cargo","--store=shared","--configuration=prototype","--"]);
  }
+ expect(testFileCargoSelectionV1("crates/a/🧪️tests/included.rs",reader,rules).target).toBe("original-b");
+ expect(refusal(()=>testFileCargoSelectionV1("crates/a/🧪️tests/🦀️.rs",reader,rules))).toBe("runner.cargo-ambiguous");
+ expect(refusal(()=>testFileCargoSelectionV1("crates/a/🧪️tests/shared.rs",reader,rules))).toBe("runner.cargo-ambiguous");
+ for(const name of ["comment","string","nested","conditional"])expect(testFileCargoSelectionV1("crates/a/🧪️tests/"+name+".rs",reader,rules).kind,name).toBe("lib");
  const goFiles=corpus.go.files as Record<string,string>,goTheirs=python("go",{rules:corpus.rules,files:corpus.go.files,cases:corpus.go.cases}) as Record<string,unknown>[];
  for(const [at,row] of corpus.go.cases.entries()){
   const expected=goTheirs[at]!,goRead=(path:string):string|null=>goFiles[path]??null;
@@ -99,6 +109,18 @@ test("a Rust test file maps to the smallest cargo selection through the manifest
  }
  const counts=python("counts",{rules:corpus.rules,cases:corpus.counts}) as ({pass:number;fail:number}|null)[];
  for(const [at,row] of corpus.counts.entries())expect(testFileCargoCountsV1(row.output)??null,row.id).toEqual(counts[at] as never);
+});
+
+test("sibling Cargo targets and ambiguous owners follow the independent TOML inventory",()=>{
+ const fixture=corpus.cargoSibling,files=fixture.files as Record<string,string>,read=(path:string)=>files[path]??null;
+ const expected=python("cargo-sibling",{rules:corpus.rules,...fixture}) as ({crate:string;target:string|null}|{refusal:string})[];
+ for(const [index,row] of fixture.cases.entries()){
+  const targets=testFileCargoTargetManifestsV1(row.manifests,read);
+  const run=()=>testFileCargoSelectionV1(row.file,read,rules,(_manifest,_domain,file)=>[...(targets.get(file)??[]),...(targets.get("\0")??[])]);
+  const result=expected[index]!;
+  if("refusal" in result)expect(refusal(run),row.id).toBe(result.refusal);
+  else expect(run(),row.id).toMatchObject(result);
+ }
 });
 
 test("a Rust file routes to a cargo selection of `repo cargo` and the dry-run plan shows the command",()=>{
@@ -172,6 +194,10 @@ test("every test file of the checkout resolves to exactly one rule, no exception
  for(const row of policy.exceptions)if(wholeRoots.includes(row.file.split("/")[0]!)){expect(existsSync(join(root,row.file)),row.file).toBe(true);expect(found.includes(row.file),row.file+" is a test file").toBe(true);}
  const manifests=new Map<string,string|null>(),manifest=(path:string):string|null=>{if(!manifests.has(path))manifests.set(path,existsSync(join(root,path))?readFileSync(join(root,path),"utf8"):null);return manifests.get(path)!;};
  const native=found.filter(file=>file.endsWith(".rs")||file.endsWith("_test.go"));
- const unmapped=native.filter(file=>refusal(()=>file.endsWith(".rs")?testFileCargoSelectionV1(file,manifest,policy as never):testFileGoSelectionV1(file,manifest,policy as never))!==undefined);
- expect(unmapped.slice(0,20),"Rust and Go test files with no manifest around them").toEqual([]);
+ const uncompiled=policy.native.cargo.uncompiled,whole=present.length===policy.discovery.roots.length;
+ const refused=(file:string)=>refusal(()=>file.endsWith(".rs")?testFileCargoSelectionV1(file,manifest,policy as never):testFileGoSelectionV1(file,manifest,policy as never));
+ const unmapped=native.filter(file=>!uncompiled.includes(file)&&refused(file)!==undefined&&refused(file)!=="runner.cargo-ambiguous");
+ expect(unmapped.slice(0,20),"Rust and Go test files with no manifest around them (a file several Cargo targets include has manifests and is no fault)").toEqual([]);
+ expect(uncompiled.filter(file=>whole&&(!native.includes(file)||refused(file)!=="runner.cargo-manifest")),"declared uncompiled Rust files that are gone or have gained a crate").toEqual([]);
+ for(const file of uncompiled.filter(file=>existsSync(join(root,file))).slice(0,3))expect(refusal(()=>routeTestFilesV1(root,[file],readTestFileTablesV1(root),policy as never,process.platform,path=>readFileSync(join(root,path),"utf8"),new Map())),file).toBe("runner.cargo-uncompiled");
 },900000);

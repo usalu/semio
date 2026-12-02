@@ -60,7 +60,7 @@ pub trait ReferenceSpaceMember:SpaceMember {
     /// envelopes a replica needs to fold it — the outbound half of child-lane replication.
     async fn announce_tail_edit_payload(&mut self) -> Result<Vec<u8>, VcsError>;
     /// 📥️ Folds an encoded envelope payload a composing parent routed to this member's lane.
-    async fn ingest_remote_payload(&mut self, envelopes: &[u8]) -> Result<(), VcsError>;
+    async fn ingest_remote_payload(&mut self, envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<(), VcsError>;
     /// 🖋️ Stamps `group_id` onto every `MutationMeta` entry of this member's TAIL applied
     /// edit — the mechanism `CompositionCoordinator::dispatch_group`'s phase 2 uses to give every
     /// member of one composite gesture the SAME `MutationMeta.group_id` after dispatching each
@@ -222,7 +222,7 @@ where
         ArtifactStore::announce_tail_edit_payload(self)
     }
 
-    async fn ingest_remote_payload(&mut self, envelopes: &[u8]) -> Result<(), VcsError> {
+    async fn ingest_remote_payload(&mut self, envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<(), VcsError> {
         ArtifactStore::ingest_remote_payload(self, envelopes).await.map(|_| ())
     }
 
@@ -318,7 +318,7 @@ impl ReferenceSpaceMember for NoMembers {
         match *self {}
     }
 
-    async fn ingest_remote_payload(&mut self, _envelopes: &[u8]) -> Result<(), VcsError> {
+    async fn ingest_remote_payload(&mut self, _envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<(), VcsError> {
         match *self {}
     }
 
@@ -385,7 +385,7 @@ macro_rules! reference_space_members {
             async fn announce_tail_edit_payload(&mut self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::announce_tail_edit_payload(m.as_mut()).await),+ }
             }
-            async fn ingest_remote_payload(&mut self, envelopes: &[u8]) -> Result<(), $crate::os_store::VcsError> {
+            async fn ingest_remote_payload(&mut self, envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<(), $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::ingest_remote_payload(m.as_mut(), envelopes).await),+ }
             }
             async fn stamp_tail_group_id(&mut self, group_id: &str) -> Result<(), $crate::os_store::VcsError> {

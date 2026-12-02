@@ -1,0 +1,6 @@
+[
+  {"declared":null,"observed":[1,16,24,0],"retained":[1,16,24,0],"refused":false},
+  {"declared":[2,32,24,8],"observed":[1,16,24,0],"retained":[2,32,24,8],"refused":false},
+  {"declared":[2,32,4,8],"observed":[1,16,24,0],"retained":[2,32,24,8],"refused":true},
+  {"declared":[0,0,0,0],"observed":[1,16,24,0],"retained":[1,16,24,0],"refused":true}
+]

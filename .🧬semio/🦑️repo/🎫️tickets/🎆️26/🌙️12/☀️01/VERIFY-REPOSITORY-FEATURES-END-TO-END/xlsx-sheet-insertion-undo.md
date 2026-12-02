@@ -1,0 +1,5 @@
+# XLSX Typed Sheet Insertion Undo
+
+The insertion leaf now uses the same nonrecursive structural/reference/cache planner as sheet removal. Its inverse restores insertion followups, executes the typed remove, then restores the remove operation’s own reference/cache followups. The direct regression starts with an unresolved `New!A1+1` formula and cached value 12; after inserting an empty New sheet, the expected result is 1, and undo must restore the exact original snapshot, formula and cache. The test also reverses package ordering and uses noncanonical workbook metadata indexes. It has not yet been run in the full native crate.
+
+XlsxWriter independently emitted the result workbook, OpenPyXL checked the formula and sheet order, and Calamine checked the cached result. All three passed. A pinned Rust harness compiled the actual metadata helpers against XML stubs and passed four tests, including noncanonical index formatting, out-of-range view indexes, and digit-boundary insertion/removal. These checks do not prove the typed diff composition or undo. Tree-sitter parsing passed for the touched Rust modules.

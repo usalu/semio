@@ -4,6 +4,7 @@ import{dirname,join}from"node:path";
 import{bindCatalogV1,handleTextV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{formatDiskBytesV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import{storeGateV1}from"../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 const P=schema.definitions.Policy.const;
@@ -34,15 +35,15 @@ export type FleetCollectIoV1=Readonly<{origins():readonly string[];files(origin:
 /** 🧺️ Signing and verification of documents with the fleet identity, as `signFleetDocumentV1` and `verifyFleetDocumentV1` do. */
 export type FleetCollectSigningV1=Readonly<{sign(role:string,label:string,text:string):Readonly<{origin:string;signature:string}>|undefined;verify(origin:string,role:string,label:string,text:string,signature:string):Promise<boolean>}>;
 
-/** 🧺️ The files of the fleet store below `<store>/v1/origins/<origin>/`, written atomically; a missing store answers nothing. */
+/** 🧺️ The files of the fleet store below `<store>/v1/origins/<origin>/`, written atomically; a missing store answers nothing, and a store that did not pass `storeGateV1` is read as empty and refuses a write or a removal with the reason in both languages (settle the gate first). */
 export function fleetCollectFilesV1(store:string):FleetCollectIoV1{
- const base=(origin:string,name:string="")=>join(store,"v1","origins",origin,name);
+ const base=(origin:string,name:string="")=>join(store,"v1","origins",origin,name),open=():boolean=>storeGateV1.open(store),refuse=():never=>{const skipped=storeGateV1.skip(store);throw Error(skipped===undefined?"the shared fleet store was skipped / der gemeinsame Flottenspeicher wurde übersprungen":`${skipped.en} / ${skipped.de}`);};
  return Object.freeze({
-  origins:()=>{try{return readdirSync(join(store,"v1","origins")).sort();}catch{return[];}},
-  files:origin=>{try{return readdirSync(base(origin)).sort();}catch{return[];}},
-  read:(origin,name)=>{try{if(statSync(base(origin,name)).size>P.maximumRecordBytes)return undefined;return readFileSync(base(origin,name),"utf8");}catch{return undefined;}},
-  write:(origin,name,text)=>{const file=base(origin,name),temporary=`${file}.${process.pid}.tmp`;mkdirSync(dirname(file),{recursive:true});try{writeFileSync(temporary,text);renameSync(temporary,file);}finally{rmSync(temporary,{force:true});}},
-  remove:(origin,name)=>{rmSync(base(origin,name),{force:true});},
+  origins:()=>{if(!open())return[];try{return readdirSync(join(store,"v1","origins")).sort();}catch{return[];}},
+  files:origin=>{if(!open())return[];try{return readdirSync(base(origin)).sort();}catch{return[];}},
+  read:(origin,name)=>{if(!open())return undefined;try{if(statSync(base(origin,name)).size>P.maximumRecordBytes)return undefined;return readFileSync(base(origin,name),"utf8");}catch{return undefined;}},
+  write:(origin,name,text)=>{if(!open())refuse();const file=base(origin,name),temporary=`${file}.${process.pid}.tmp`;mkdirSync(dirname(file),{recursive:true});try{writeFileSync(temporary,text);renameSync(temporary,file);}finally{rmSync(temporary,{force:true});}},
+  remove:(origin,name)=>{if(!open())refuse();rmSync(base(origin,name),{force:true});},
  });
 }
 

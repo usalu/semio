@@ -32,7 +32,7 @@ pub fn app_io() -> AppIo {
         export_formats: vec![FORMAT.into()],
         import_formats: vec![FORMAT.into()],
         artifact: ArtifactPresentation {
-            id: "stdio.pdf".into(),
+            id: "s.stdio.pdf".into(),
             name: "PDF Document".into(),
             dimension: "page".into(),
             component_kind: "document".into(),

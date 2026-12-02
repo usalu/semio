@@ -1,0 +1,13 @@
+//! 🧩️ Engagement, import-action and commit/render-probe laws of the CAD editor, linked as the `cad_editor_commands_engagement` test executable of `semio-s-artifact-cad-cad-editor`.
+include!("../../🧷️prelude/🦀️.rs");
+
+mod context {
+    pub use semio_s_artifact_cad_cad_editor_fixture_dispatch::*;
+    pub use semio_s_artifact_cad_cad_editor_fixture_actions::*;
+    pub use semio_s_artifact_cad_cad_editor_fixture_media::{admit_document_archive_load, settle_document_archive_load};
+}
+
+#[path = "../../🔬️unit/🎮️engagement-and-import/🦀️.rs"]
+mod engagement_and_import;
+#[path = "../../🔬️unit/🎚️engagement-commit-and-render-probes/🦀️.rs"]
+mod engagement_commit_and_render_probes;

@@ -10419,6 +10419,110 @@
       "reference": "eu-2001-85"
      }
     ]
+   },
+   {
+    "id": "kneeling-doors-closed",
+    "title": {
+     "en": "Kneeling with doors closed",
+     "de": "Abgesenkt mit geschlossenen Türen"
+    },
+    "description": {
+     "en": "The air springs settle the front of the stopped bus by 70 mm before the doors open.",
+     "de": "Die Luftfederung senkt den Vorderwagen im Stand um 70 mm ab, bevor sich die Türen öffnen."
+    },
+    "bones": {
+     "axle-f": {
+      "dy": 0.07
+     }
+    },
+    "root": {
+     "x": 0,
+     "y": 0,
+     "angleDeg": -0.6797485413566458
+    },
+    "ground": "auto",
+    "contacts": [
+     "contact-f-l",
+     "contact-f-r",
+     "contact-r-l",
+     "contact-r-r"
+    ],
+    "thermal": {
+     "operating": {
+      "traction": 0.05,
+      "rolling": 0,
+      "braking": 0.05,
+      "hvac": 0.5
+     },
+     "regions": {
+      "body-panels": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "roof": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "glazing": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "doors": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "battery-pack": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "hvac-unit": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "e-axle": {
+       "exposedFraction": 0.3,
+       "sunlitFraction": 0
+      },
+      "tyres": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.1,
+       "contact": {
+        "fraction": 0.04,
+        "tempC": 30
+       }
+      },
+      "brakes": {
+       "exposedFraction": 0.4,
+       "sunlitFraction": 0
+      }
+     },
+     "emitters": {
+      "hvac-vent": 1
+     }
+    },
+    "loads": [
+     {
+      "id": "passengers-inside",
+      "kind": "occupant",
+      "title": {
+       "en": "12 passengers inside",
+       "de": "12 Fahrgäste an Bord"
+      },
+      "bone": "body",
+      "fxN": 0,
+      "fyN": 0,
+      "distributed": {
+       "bone": "body",
+       "fromM": 1,
+       "toM": 6,
+       "wxNPerM": 0,
+       "wyNPerM": -1671
+      },
+      "source": "authored-estimate",
+      "reference": "eu-2001-85"
+     }
+    ],
+    "key": true
    }
   ],
   "clips": [
@@ -10459,13 +10563,8 @@
      },
      {
       "t": 7,
-      "pose": "at-stop-level",
-      "ease": "smooth",
-      "bones": {
-       "axle-f": {
-        "dy": 0.07
-       }
-      }
+      "pose": "kneeling-doors-closed",
+      "ease": "smooth"
      },
      {
       "t": 9,

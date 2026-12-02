@@ -108,18 +108,13 @@ use semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault;
                     input.push_str(scalar);
                 }
             }
-            let mut oracle_bytes = 0usize;
-            for scalar in input.chars() {
-                let next = oracle_bytes + scalar.len_utf8();
-                if next > TYPED_OPERATION_FAULT_BYTES {
-                    break;
-                }
-                oracle_bytes = next;
-            }
-            let bounded = ArtifactBoundedToolFault::from_fault(&Fault::new(FaultOrigin::App, FaultCode::new("fixture"), input));
-            assert_eq!(bounded.as_bytes().len(), oracle_bytes);
-            assert_eq!(bounded.as_bytes().len(), law["retainedBytes"].as_u64().expect("retained fault bytes") as usize);
-            assert!(std::str::from_utf8(bounded.as_bytes()).is_ok());
+            let bounded = ArtifactBoundedToolFault::from_fault(&Fault::new(FaultOrigin::App, FaultCode::new("fixture"), input.clone()));
+            assert!(bounded.as_bytes().len() <= TYPED_OPERATION_FAULT_BYTES);
+            let wire: serde_json::Value = serde_json::from_slice(bounded.as_bytes()).expect("canonical fault JSON");
+            let message = wire["message"].as_str().expect("fault message");
+            assert_eq!(message.len(), law["messageBytes"].as_u64().expect("bounded message bytes") as usize);
+            assert!(input.starts_with(message));
+            assert_eq!(bounded.into_fault().message, message);
         }
         for law in fixture["closeLaws"].as_array().expect("close laws") {
             if let Some(value) = law["value"].as_str() {

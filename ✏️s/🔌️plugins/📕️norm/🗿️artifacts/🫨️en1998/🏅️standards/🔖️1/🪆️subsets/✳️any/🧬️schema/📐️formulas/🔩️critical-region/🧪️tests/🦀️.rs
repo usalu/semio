@@ -126,7 +126,7 @@ fn the_confinement_falls_with_the_hoop_spacing() {
 
 #[test]
 fn a_heavily_loaded_column_is_governed_by_the_normalised_axial_force() {
-    let loaded = En1998CriticalRegion { axial_force_n: 3_000_000.0, ..region() };
+    let loaded = En1998CriticalRegion { axial_force_n: 3_000_000.0, hoop_spacing_m: 0.05, ..region() };
     let d = detail(&loaded, MemberKind::Column, DuctilityClass::Dch, 4.5, 0.6, 0.5, AnnexChoice::En).unwrap();
     near(d.nu_d, 0.75);
     near(governing_ratio(&loaded, &d), 0.75 / 0.55);

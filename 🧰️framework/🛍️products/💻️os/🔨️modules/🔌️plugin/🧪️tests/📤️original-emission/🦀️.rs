@@ -5,18 +5,24 @@ use semio_plugin_decl_emission::Emit;
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_decl_app::tool_contract::TypedOperationResultLane;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::{TestMutation,set_count::SetCount};
-use semio_plugin_operation::ArtifactDocumentAuthority;
+use semio_plugin_operation::{typed_operation_unit_census,ArtifactDocumentAuthority};
 use semio_framework_job::{OriginalTurnFailure,StepContext};
-use semio_framework_value::DslValue;
+use semio_framework_value::{DslValue,RetainedCloneProgress};
 
 #[track_caller]
-fn original_emission_turn<T>(scope:&mut artifact_app_laws::OriginalFixtureScope,run:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->T{
+fn observed_emission_turn<T>(scope:&mut artifact_app_laws::OriginalFixtureScope,run:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->(T,(usize,usize),RetainedCloneProgress){
     let cx=scope.cx();
     let before=cx.retained_progress();
     let (result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||run(cx));
     let value=result.unwrap();
     let paid=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress()).unwrap();
-    assert_eq!((heap.requested_bytes,heap.released_bytes),(paid.retained_capacity_bytes,paid.released_bytes),"actual intake/publication allocations require the same caller receipt");
+    (value,(heap.requested_bytes,heap.released_bytes),paid)
+}
+
+#[track_caller]
+fn original_emission_turn<T>(scope:&mut artifact_app_laws::OriginalFixtureScope,run:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->T{
+    let (value,heap,paid)=observed_emission_turn(scope,run);
+    assert_eq!(heap,(paid.retained_capacity_bytes,paid.released_bytes),"actual intake/publication allocations require the same caller receipt");
     value
 }
 
@@ -61,6 +67,7 @@ async fn original_emission_law(lane:EmissionLane)->usize{
         let mut receipt=None;
         let mut admitted=false;
         let mut built=None;
+        let mut deadline_armed=false;
         macro_rules! emission_turn{($cx:expr)=>{{
             let mut task=std::task::Context::from_waker(std::task::Waker::noop());
             let mut dispatch=app.dispatch_ctx();
@@ -69,7 +76,8 @@ async fn original_emission_law(lane:EmissionLane)->usize{
         }}}
         for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns(){
             let handoff=app.tools.original_emission_admission.is_none()&&app.tools.original_emission_receipt.is_some()&&built.is_none();
-            let deadline=match lane{EmissionLane::DeadlineAfterReads(reads) if handoff=>Some(reads),_=>None};
+            let deadline=match lane{EmissionLane::DeadlineAfterReads(reads) if handoff&&!deadline_armed=>Some(reads),_=>None};
+            deadline_armed|=deadline.is_some();
             admitted=match deadline{
                 Some(reads)=>scope.with_deadline_after_clock_reads(reads,|cx|emission_turn!(cx)).unwrap(),
                 None=>original_emission_turn(&mut scope,|cx|emission_turn!(cx)),
@@ -108,25 +116,38 @@ async fn original_emission_law(lane:EmissionLane)->usize{
         let mut terminal=false;
         let mut pages=0;
         let mut awaiting_producer=None;
-        for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns(){
-            let mut posted=semio_framework_value::RetainedCloneProgress::default();
-            original_emission_turn(&mut scope,|cx|{
-                let before=cx.retained_progress();
-                let result={
-                    let mut task=std::task::Context::from_waker(std::task::Waker::noop());
-                    let mut future=std::pin::pin!(app.advance_typed_operation_publication(&mut identity,cx));
-                    match std::future::Future::poll(future.as_mut(),&mut task){
-                        std::task::Poll::Ready(result)=>result.map_err(Into::into),
-                        std::task::Poll::Pending=>panic!("original publication suspended outside its source turn"),
-                    }
-                };
-                posted=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress()).unwrap();
-                result
+        for turn in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns(){
+            let census=typed_operation_unit_census();
+            let (_,heap,posted)=observed_emission_turn(&mut scope,|cx|{
+                let mut task=std::task::Context::from_waker(std::task::Waker::noop());
+                let mut future=std::pin::pin!(app.advance_typed_operation_publication(&mut identity,cx));
+                match std::future::Future::poll(future.as_mut(),&mut task){
+                    std::task::Poll::Ready(result)=>result.map_err(Into::into),
+                    std::task::Poll::Pending=>panic!("original publication suspended outside its source turn"),
+                }
             });
+            assert_eq!(heap,(posted.retained_capacity_bytes,posted.released_bytes),"publication turn {turn} with cancellation {cancellation} requires its actual receipt; artifact published {:?}; Store revision changed {}; census {census:?} -> {:?}; {}",app.tools.tool_operations.get(operation).map(|mounted|mounted.published_artifact),app.stores.store.content_revision_now()!=baseline,typed_operation_unit_census(),app.typed_operation_diagnostic());
+            if let Some(detached)=app.tools.detached_retirement_receipt {
+                assert_eq!(detached.0.0,operation);
+                assert!(app.tools.tool_operations.get(operation).is_none(),"the detached receipt outlives its terminal owner");
+                assert!(app.has_pending_typed_operations(),"the detached receipt keeps the operation family pending");
+                original_emission_turn(&mut scope,|cx|{
+                    let before=cx.retained_progress();
+                    let result={
+                        let mut task=std::task::Context::from_waker(std::task::Waker::noop());
+                        let mut future=std::pin::pin!(app.advance_typed_operation_publication(&mut identity,cx));
+                        match std::future::Future::poll(future.as_mut(),&mut task){std::task::Poll::Ready(result)=>result.map_err(Into::into),std::task::Poll::Pending=>panic!("held retirement receipt suspended")}
+                    };
+                    assert_eq!(before,cx.retained_progress(),"an undrained receipt prevents further publication work");
+                    result
+                });
+                assert_eq!(app.tools.detached_retirement_receipt,Some(detached));
+            }
             let preparation=app.take_typed_operation_preparation_receipt();
             let retirement=app.take_typed_operation_retirement_receipt();
+            assert!(app.take_typed_operation_retirement_receipt().is_none(),"a retirement receipt is returned exactly once");
             assert!(posted==Default::default()||preparation.is_some()!=retirement.is_some(),"every retained posting of one publication advance binds to exactly one operation family receipt");
-            if let Some((id,grant,progress))=preparation{assert_eq!(id.0,operation);assert!(progress.fits(grant)&&progress.fits(policy.preparation));assert_eq!(progress,posted,"the family receipt carries every posting of its publication advance");}
+            if let Some((id,grant,progress,pending_admission))=preparation{assert!(!pending_admission);assert_eq!(id.0,operation);assert!(progress.fits(grant)&&progress.fits(policy.preparation));assert_eq!(progress,posted,"the family receipt carries every posting of its publication advance");}
             if let Some((id,grant,progress))=retirement{assert_eq!(id.0,operation);assert!(progress.fits(grant)&&progress.fits(policy.close));assert_eq!(progress,posted,"the family receipt carries every posting of its publication advance");}
             assert!(app.take_typed_operation_effect().is_none(),"simple original count mutation has no external effect");
             assert!(app.take_typed_operation_event().is_none(),"simple original count mutation has no app event");

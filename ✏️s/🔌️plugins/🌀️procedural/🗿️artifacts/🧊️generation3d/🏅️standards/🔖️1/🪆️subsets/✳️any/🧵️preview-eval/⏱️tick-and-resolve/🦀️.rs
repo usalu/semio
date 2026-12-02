@@ -254,8 +254,9 @@ fn finish_tick(
         let dependency_json = if resume { String::new() } else { geometry_dependency_json(host_snapshot, &pending.neuron_id) };
         extension_invocations.push(evaluate_invocation(pending, resume, dependency_json, window_id, window_kind_id));
     }
-    if extension_invocations.is_empty() && !more {
-        extension_invocations.extend(preview_tessellate_invocations(window_id, window_kind_id, session, host_snapshot, tolerance, source, effect)?);
+    if !more {
+        let issue = extension_invocations.is_empty();
+        extension_invocations.extend(preview_tessellate_invocations(window_id, window_kind_id, session, host_snapshot, tolerance, source, issue, effect)?);
     }
     session.note_window_tick_outcome(window_id, tick_is_unfinished(more, extension_invocations.len()), retained_grant)?;
     if !extension_invocations.is_empty() {

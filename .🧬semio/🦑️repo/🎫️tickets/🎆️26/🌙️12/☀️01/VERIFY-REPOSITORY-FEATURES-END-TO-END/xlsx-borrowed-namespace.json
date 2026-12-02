@@ -1,0 +1,108 @@
+{
+  "cases": [
+    {
+      "declarations": [
+        {
+          "xmlns:p": "urn:root",
+          "xmlns:q": "urn:other"
+        },
+        {},
+        {},
+        {},
+        {
+          "xmlns:p": "urn:shadow"
+        },
+        {},
+        {},
+        {
+          "xmlns:q": "urn:shadow"
+        }
+      ],
+      "attributes": [
+        [
+          "q:t",
+          "ignored"
+        ],
+        [
+          "t",
+          "s"
+        ]
+      ],
+      "prefix": "p",
+      "namespace": "urn:shadow",
+      "target": "s"
+    },
+    {
+      "declarations": [
+        {
+          "xmlns:p": "urn:root"
+        },
+        {
+          "xmlns": "urn:default"
+        },
+        {},
+        {},
+        {},
+        {}
+      ],
+      "attributes": [
+        [
+          "p:t",
+          "ignored"
+        ],
+        [
+          "other",
+          "s"
+        ]
+      ],
+      "prefix": "",
+      "namespace": "urn:default",
+      "target": null
+    },
+    {
+      "declarations": [
+        {
+          "xmlns": "urn:root"
+        },
+        {},
+        {},
+        {},
+        {
+          "xmlns": ""
+        },
+        {},
+        {}
+      ],
+      "attributes": [
+        [
+          "t",
+          "n"
+        ]
+      ],
+      "prefix": "",
+      "namespace": "",
+      "target": "n"
+    },
+    {
+      "declarations": [
+        {
+          "xmlns:p": "urn:root"
+        },
+        {},
+        {},
+        {},
+        {},
+        {}
+      ],
+      "attributes": [
+        [
+          "t",
+          "s"
+        ]
+      ],
+      "prefix": "missing",
+      "namespace": null,
+      "target": "s"
+    }
+  ]
+}

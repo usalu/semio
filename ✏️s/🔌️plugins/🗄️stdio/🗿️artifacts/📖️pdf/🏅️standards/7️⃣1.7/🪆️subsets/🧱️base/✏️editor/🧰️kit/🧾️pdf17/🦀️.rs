@@ -206,7 +206,7 @@ impl ArtifactEditor for $editor {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<ComponentTree> {
-        if let Some(tree) = semio_s_artifact_stdio_pdf_view_lane::render_page_body(body_key, doc, $controller, None, None, view_state.locale, main::render_windowed) {
+        if let Some(tree) = semio_s_artifact_stdio_pdf_view_lane::render_page_body(body_key, doc, $controller, None, None, view_state, view_state.locale, main::render_windowed) {
             return tree;
         }
         match body_key {
@@ -234,7 +234,7 @@ impl ArtifactEditor for $editor {
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered: semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> = (|| {
-            if let Some(tree) = semio_s_artifact_stdio_pdf_view_lane::render_page_body_peers(body_key, doc.snapshot, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), $controller, Some(interaction), Some(transient.snapshot), view_state.locale, main::render_windowed, &|interaction| semio_s_artifact_stdio_pdf_presence_lane::typed_samples(interaction, crate::editor::page::OBJECT_DOMAIN, &crate::editor::page::object_page_of(doc.snapshot), peers.iter())) {
+            if let Some(tree) = semio_s_artifact_stdio_pdf_view_lane::render_page_body_peers(body_key, doc.snapshot, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), $controller, Some(interaction), Some(transient.snapshot), view_state, view_state.locale, main::render_windowed, &|interaction| semio_s_artifact_stdio_pdf_presence_lane::typed_samples(interaction, crate::editor::page::OBJECT_DOMAIN, &crate::editor::page::object_page_of(doc.snapshot), peers.iter())) {
                 return tree;
             }
             Self::render(body_key, doc, cfg, view_state)
@@ -253,7 +253,7 @@ impl ArtifactEditor for $editor {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        if let Some(tree) = semio_s_artifact_stdio_pdf_view_lane::render_page_body(body_key, doc, $controller, Some(interaction), Some(transient.snapshot), view_state.locale, main::render_windowed) {
+        if let Some(tree) = semio_s_artifact_stdio_pdf_view_lane::render_page_body(body_key, doc, $controller, Some(interaction), Some(transient.snapshot), view_state, view_state.locale, main::render_windowed) {
             return tree;
         }
         Self::render(body_key, doc, cfg, view_state)

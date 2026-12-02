@@ -47,6 +47,7 @@ impl store::os_store::owned_schema_decode::ArtifactEnvelopeSnapshotFieldAuthorit
                 return Ok(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep::Pending);
             }
             if self.reserve_pending("process3d-envelope.snapshot-source-allocation", offset, cx)? {
+                cx.note_silent_gate("process3d:snapshot-source-reserve", None);
                 return Ok(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep::Pending);
             }
             let mut byte = [0u8; 1];
@@ -61,15 +62,18 @@ impl store::os_store::owned_schema_decode::ArtifactEnvelopeSnapshotFieldAuthorit
             } else {
                 self.high = Some(nibble);
             }
+            cx.note_silent_gate("process3d:snapshot-ingest", None);
             return Ok(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep::Pending);
         }
         if self.state == Process3dSnapshotDecodeState::Drive {
             cx.set_stage("process3d-retained-canonical-pack");
             if self.reserve_pending("process3d-envelope.snapshot-retained-allocation", token.start, cx)? {
+                cx.note_silent_gate("process3d:snapshot-retained-reserve", None);
                 return Ok(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep::Pending);
             }
             cx.consume_fuel(1);
             if !self.session().grant().map_err(|_| self.diagnostic("process3d-envelope.snapshot-structural-malformed", token.start))? {
+                cx.note_silent_gate("process3d:snapshot-drive", None);
                 return Ok(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep::Pending);
             }
             let value = self.session().take().ok_or_else(|| self.diagnostic("process3d-envelope.snapshot-handoff-missing", token.start))?;
@@ -85,9 +89,11 @@ impl store::os_store::owned_schema_decode::ArtifactEnvelopeSnapshotFieldAuthorit
             let session = self.session.as_mut().expect("Process3d mounted pack session retained");
             let closed = cx.with_original_effect(grant, |_, effect| session.close_step(1, maximum_bytes, effect)).map_err(|_| self.diagnostic("process3d-envelope.snapshot-session-close", token.start))?;
             let Some((closed, _)) = closed else {
+                cx.note_silent_gate("process3d:snapshot-close-effect", None);
                 return Ok(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep::Pending);
             };
             if matches!(closed.map_err(|_| self.diagnostic("process3d-envelope.snapshot-session-close", token.start))?, store::mounted_pack_rt::RetainedTypedPackCloseStep::Pending { .. }) {
+                cx.note_silent_gate("process3d:snapshot-close-pending", None);
                 return Ok(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep::Pending);
             }
             drop(self.session.take());

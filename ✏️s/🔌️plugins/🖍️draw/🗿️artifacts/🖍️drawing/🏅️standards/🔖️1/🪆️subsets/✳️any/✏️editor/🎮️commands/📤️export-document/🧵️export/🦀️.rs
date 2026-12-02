@@ -15,7 +15,7 @@ use semio_framework_job::{OriginalTurnFailure, StepContext};
 pub type ExportExtractor=for<'a> fn(&'a dyn std::any::Any)->Option<&'a export_document::ExportDocument>;
 const OUTPUT_LIMIT:usize=ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES;
 pub const EXECUTION_CONTRACT: semio_framework::ToolExecutionContract =
-    semio_framework::ToolExecutionContract::resumable(4_096, 4_096, 1, OUTPUT_LIMIT, 7_500, 1, 1);
+    semio_framework::ToolExecutionContract::resumable(4_096, 4_096, 512, OUTPUT_LIMIT, 7_500, 1, 1);
 const PAGE_INPUT:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;
 const ENCODING:&str="base64";
 
@@ -127,6 +127,7 @@ impl Work{
  }
  fn handoff<A: ArtifactApp>(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
   if !cx.retained_work_can_enter(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }) {
+   cx.note_silent_gate(self.phase, None);
    return Ok(ArtifactCommandWorkStep::Pending { stage: self.phase, preview: b"" });
   }
   let grant = cx.retained_grant();
@@ -243,6 +244,7 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
             return Ok(if applied {
                 ArtifactCommandWorkStep::Progress { stage, preview: b"" }
             } else {
+                cx.note_silent_gate(stage, None);
                 ArtifactCommandWorkStep::Pending { stage, preview: b"" }
             });
         }
@@ -252,6 +254,7 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
             self.advance_output(cx)?;
             let stage = self.phase;
             return Ok(if cx.retained_progress() == before {
+                cx.note_silent_gate(stage, None);
                 ArtifactCommandWorkStep::Pending { stage, preview: b"" }
             } else {
                 ArtifactCommandWorkStep::Progress { stage, preview: b"" }
@@ -260,6 +263,7 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
         if self.phase == "publish" {
             let demand = Self::download_demands();
             if !cx.retained_work_can_enter(demand) {
+                cx.note_silent_gate(self.phase, None);
                 return Ok(ArtifactCommandWorkStep::Pending { stage: self.phase, preview: b"" });
             }
             let mut encoding = String::new();
@@ -301,6 +305,7 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
           OwnedSerializerStep::Pending => {
               let stage = cx.stage();
               let step = if before == (cx.fuel_remaining(), cx.retained_progress()) {
+                  cx.note_silent_gate(stage, None);
                   ArtifactCommandWorkStep::Pending { stage, preview: b"" }
               } else {
                   ArtifactCommandWorkStep::Progress { stage, preview: b"" }

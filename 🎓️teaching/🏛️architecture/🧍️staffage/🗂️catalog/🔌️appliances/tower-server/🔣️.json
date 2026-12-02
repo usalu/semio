@@ -198,6 +198,57 @@
             "twistMinDeg": 0,
             "twistMaxDeg": 90
           }
+        },
+        {
+          "id": "rear-fan",
+          "parent": "case",
+          "title": {
+            "en": "Rear exhaust fan",
+            "de": "Hinterer Abluftlüfter"
+          },
+          "x": 0.285,
+          "y": 0.2005,
+          "z": -0.025,
+          "angleDeg": -90,
+          "lengthM": 0.01,
+          "joint": {
+            "type": "revolute",
+            "continuousTwist": true
+          }
+        },
+        {
+          "id": "cpu-fan",
+          "parent": "case",
+          "title": {
+            "en": "Processor cooling fan",
+            "de": "Prozessorlüfter"
+          },
+          "x": 0.275,
+          "y": 0.085,
+          "z": -0.003,
+          "angleDeg": -90,
+          "lengthM": 0.01,
+          "joint": {
+            "type": "revolute",
+            "continuousTwist": true
+          }
+        },
+        {
+          "id": "front-fan",
+          "parent": "case",
+          "title": {
+            "en": "Front intake fan",
+            "de": "Vorderer Ansauglüfter"
+          },
+          "x": 0.2,
+          "y": -0.18,
+          "z": 0.0,
+          "angleDeg": -90,
+          "lengthM": 0.01,
+          "joint": {
+            "type": "revolute",
+            "continuousTwist": true
+          }
         }
       ]
     },
@@ -1545,28 +1596,77 @@
           "de": "Einschalten und aufwärmen"
         },
         "description": {
-          "en": "Cold start: the server is switched on after five seconds, loads to the typical 90 W and the case warms up over five minutes.",
-          "de": "Kaltstart: der Server wird nach fünf Sekunden eingeschaltet, läuft mit typischen 90 W und das Gehäuse wärmt sich über fünf Minuten auf."
+          "en": "Cold start: the server is switched on after five seconds, loads to the typical 90 W and the case warms up over five minutes. Fan rotation is shown at a reduced speed of half a turn per second.",
+          "de": "Kaltstart: der Server wird nach fünf Sekunden eingeschaltet, läuft mit typischen 90 W und das Gehäuse wärmt sich über fünf Minuten auf. Die Lüfterdrehung wird auf eine halbe Umdrehung pro Sekunde verlangsamt dargestellt."
         },
         "durationS": 300,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "off",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "rear-fan": {
+                "twistDeg": 0
+              },
+              "cpu-fan": {
+                "twistDeg": 0
+              },
+              "front-fan": {
+                "twistDeg": 0
+              }
+            }
           },
           {
             "t": 5,
             "pose": "typical",
-            "ease": "step"
+            "ease": "in",
+            "bones": {
+              "rear-fan": {
+                "twistDeg": 0
+              },
+              "cpu-fan": {
+                "twistDeg": 0
+              },
+              "front-fan": {
+                "twistDeg": 0
+              }
+            }
+          },
+          {
+            "t": 6,
+            "pose": "typical",
+            "ease": "linear",
+            "bones": {
+              "rear-fan": {
+                "twistDeg": 90
+              },
+              "cpu-fan": {
+                "twistDeg": 90
+              },
+              "front-fan": {
+                "twistDeg": 90
+              }
+            }
           },
           {
             "t": 300,
             "pose": "typical",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "rear-fan": {
+                "twistDeg": 53010
+              },
+              "cpu-fan": {
+                "twistDeg": 53010
+              },
+              "front-fan": {
+                "twistDeg": 53010
+              }
+            }
           }
         ],
         "contacts": [
@@ -1659,33 +1759,77 @@
           "de": "Lastspitze bis Nennlast"
         },
         "description": {
-          "en": "The server runs at the typical 90 W, takes a batch job after two seconds and rises to 200 W for four seconds before it settles back; the fan keeps its speed, a looping clip for the exhaust air.",
-          "de": "Der Server läuft mit typischen 90 W, übernimmt nach zwei Sekunden einen Stapelauftrag und steigt für vier Sekunden auf 200 W, bevor er sich wieder beruhigt; der Lüfter behält seine Drehzahl, ein Schleifenclip für die Abluft."
+          "en": "The server runs at the typical 90 W, takes a batch job after two seconds and rises to 200 W for four seconds before it settles back; the fan keeps its speed, a looping clip for the exhaust air. Fan rotation is shown at a reduced speed of half a turn per second.",
+          "de": "Der Server läuft mit typischen 90 W, übernimmt nach zwei Sekunden einen Stapelauftrag und steigt für vier Sekunden auf 200 W, bevor er sich wieder beruhigt; der Lüfter behält seine Drehzahl, ein Schleifenclip für die Abluft. Die Lüfterdrehung wird auf eine halbe Umdrehung pro Sekunde verlangsamt dargestellt."
         },
         "durationS": 8,
-        "fps": 1,
+        "fps": 15,
         "loop": true,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "typical",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "rear-fan": {
+                "twistDeg": 0
+              },
+              "cpu-fan": {
+                "twistDeg": 0
+              },
+              "front-fan": {
+                "twistDeg": 0
+              }
+            }
           },
           {
             "t": 2,
             "pose": "rated",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "rear-fan": {
+                "twistDeg": 360
+              },
+              "cpu-fan": {
+                "twistDeg": 360
+              },
+              "front-fan": {
+                "twistDeg": 360
+              }
+            }
           },
           {
             "t": 6,
             "pose": "typical",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "rear-fan": {
+                "twistDeg": 1080
+              },
+              "cpu-fan": {
+                "twistDeg": 1080
+              },
+              "front-fan": {
+                "twistDeg": 1080
+              }
+            }
           },
           {
             "t": 8,
             "pose": "typical",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "rear-fan": {
+                "twistDeg": 1440
+              },
+              "cpu-fan": {
+                "twistDeg": 1440
+              },
+              "front-fan": {
+                "twistDeg": 1440
+              }
+            }
           }
         ],
         "contacts": [
@@ -3538,20 +3682,41 @@
           {
             "id": "rear-fan-blades",
             "kind": "box",
-            "bone": "case",
+            "bone": "rear-fan",
             "material": "bezel-abs",
             "role": "texture",
             "tone": 0.24000000000000002,
-            "size": [0.035, 0.002, 0.032],
+            "size": [
+              0.035,
+              0.002,
+              0.032
+            ],
             "transform": {
-              "translation": [0.3225, 0.2005, -0.025],
-              "rotation": [0.27564, 0, 0, 0.96126]
+              "translation": [
+                0,
+                0.0375,
+                0
+              ],
+              "rotation": [
+                0.19490691,
+                0.19490691,
+                0.67971346,
+                0.67971346
+              ]
             },
             "repeat": {
               "count": 7,
-              "rotationAxis": [0, -1, 0],
+              "rotationAxis": [
+                1,
+                0,
+                0
+              ],
               "rotationRad": 0.8976,
-              "origin": [0.285, 0.2005, -0.025]
+              "origin": [
+                0,
+                0,
+                0
+              ]
             }
           },
           {
@@ -3876,20 +4041,41 @@
           {
             "id": "cpu-fan-blades",
             "kind": "box",
-            "bone": "case",
+            "bone": "cpu-fan",
             "material": "bezel-abs",
             "role": "texture",
             "tone": 0.24000000000000002,
-            "size": [0.035, 0.002, 0.032],
+            "size": [
+              0.035,
+              0.002,
+              0.032
+            ],
             "transform": {
-              "translation": [0.3125, 0.085, -0.003],
-              "rotation": [0.27564, 0, 0, 0.96126]
+              "translation": [
+                0,
+                0.0375,
+                0
+              ],
+              "rotation": [
+                0.19490691,
+                0.19490691,
+                0.67971346,
+                0.67971346
+              ]
             },
             "repeat": {
               "count": 7,
-              "rotationAxis": [0, -1, 0],
+              "rotationAxis": [
+                1,
+                0,
+                0
+              ],
               "rotationRad": 0.8976,
-              "origin": [0.275, 0.085, -0.003]
+              "origin": [
+                0,
+                0,
+                0
+              ]
             }
           },
           {
@@ -3963,20 +4149,41 @@
           {
             "id": "front-fan-blades",
             "kind": "box",
-            "bone": "case",
+            "bone": "front-fan",
             "material": "bezel-abs",
             "role": "texture",
             "tone": 0.24000000000000002,
-            "size": [0.035, 0.002, 0.032],
+            "size": [
+              0.035,
+              0.002,
+              0.032
+            ],
             "transform": {
-              "translation": [0.2375, -0.18, 0.0],
-              "rotation": [0.27564, 0, 0, 0.96126]
+              "translation": [
+                0,
+                0.0375,
+                0
+              ],
+              "rotation": [
+                0.19490691,
+                0.19490691,
+                0.67971346,
+                0.67971346
+              ]
             },
             "repeat": {
               "count": 7,
-              "rotationAxis": [0, -1, 0],
+              "rotationAxis": [
+                1,
+                0,
+                0
+              ],
               "rotationRad": 0.8976,
-              "origin": [0.2, -0.18, 0.0]
+              "origin": [
+                0,
+                0,
+                0
+              ]
             }
           }
         ],

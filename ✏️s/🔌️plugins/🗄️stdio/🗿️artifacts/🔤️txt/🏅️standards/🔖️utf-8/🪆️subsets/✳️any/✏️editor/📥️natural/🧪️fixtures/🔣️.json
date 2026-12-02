@@ -1,0 +1,36 @@
+[
+  {
+    "input": "",
+    "lines": [],
+    "trailing": false,
+    "crlf": false
+  },
+  {
+    "input": "a\n\nb\n",
+    "lines": [
+      "a",
+      "",
+      "b"
+    ],
+    "trailing": true,
+    "crlf": false
+  },
+  {
+    "input": "é🙂\r\nline\ninside",
+    "lines": [
+      "é🙂",
+      "line\ninside"
+    ],
+    "trailing": false,
+    "crlf": true
+  },
+  {
+    "input": "a\r\nb\r\n",
+    "lines": [
+      "a",
+      "b"
+    ],
+    "trailing": true,
+    "crlf": true
+  }
+]

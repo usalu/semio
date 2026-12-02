@@ -196,7 +196,15 @@ test("real Cargo through the wrapper: a tight memory budget admits one unit at a
 
 test("a unit's output footprint counts exactly the files its artifact stem names", () => {
   const vector = fixture.outputs as { artifact: string; entries: string[]; sizes: Record<string, number>; bytes: number };
-  expect(unitOutputBytesV1(vector.artifact, vector.entries, (name) => vector.sizes[name]!)).toBe(vector.bytes);
+  const db = new Database(":memory:");
+  try {
+    db.exec("create table outputs(name text, bytes integer)");
+    const insert = db.prepare("insert into outputs values (?, ?)");
+    for (const name of vector.entries) insert.run(name, vector.sizes[name]!);
+    const oracle = db.query(`select sum(bytes) bytes from outputs where (name like 'base-1a.%' or name like 'libbase-1a.%') and not (name glob '*.semio-key' or name glob '*.semio-unit' or name glob '*.semio-run' or name glob '*.d.semio-canonical' or name glob '*.semio-run.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' or name glob '*.semio-key.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' or name glob '*.semio-unit.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]')`).get() as { bytes: number };
+    expect(oracle.bytes).toBe(vector.bytes);
+    expect(unitOutputBytesV1(vector.artifact, vector.entries, (name) => { if (/(?:\.semio-(?:key|unit|run)(?:\.[0-9a-f]{6})?|\.d\.semio-canonical)$/.test(name)) throw Error("cache sidecar was sampled"); return vector.sizes[name]!; })).toBe(oracle.bytes);
+  } finally { db.close(); }
 });
 
 test("memory capacity respects actual process bounds and agrees with SQLite independently",()=>{

@@ -62,7 +62,7 @@ export function planTestCommandV1(command: string, args: readonly string[], shar
   return { tool: tool.id, args: flags.length ? insertion(args, flags) : [...args], sharded, junit };
 }
 
-const invalid = /[^\u0009\u000A\u000D -퟿-�]/gu;
+const invalid = /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 const escape = (value: string): string => value.replace(invalid, "").replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;").replace(/"/gu, "&quot;");
 const unescape = (value: string): string => value.replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, '"').replace(/&apos;/gu, "'").replace(/&#(\d+);/gu, (_m, code: string) => String.fromCodePoint(Number(code))).replace(/&amp;/gu, "&");
 const attribute = (tag: string, name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`, "u").exec(tag)?.[1];

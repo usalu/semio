@@ -610,7 +610,7 @@ test("a load returns its graph with the stats of what it verified and reinferred
  try{
   await seed(dir,ringFiles(6));const mock=createMockHost(dir);
   const cold=await loadGenerationGraphV1(mock.host);
-  expect(Object.keys(cold.stats).sort()).toEqual(["closuresVerified","doubtfulFacts","ownersCutOff","ownersReinferred","staleFacts","verifiedMilliseconds"]);
+  expect(Object.keys(cold.stats).sort()).toEqual(["closuresVerified","doubtfulFacts","ownersCutOff","ownersReinferred","served","staleFacts","verifiedMilliseconds"]);
   expect(cold.stats.ownersReinferred).toBeGreaterThan(0);
   const warm=await loadGenerationGraphV1(mock.host);
   expect(warm.stats.ownersReinferred).toBe(0);expect(warm.stats.staleFacts).toBe(0);expect(warm.stats.verifiedMilliseconds).toBeGreaterThanOrEqual(0);

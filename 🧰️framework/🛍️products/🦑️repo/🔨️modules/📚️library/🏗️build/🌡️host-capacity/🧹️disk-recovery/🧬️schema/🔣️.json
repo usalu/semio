@@ -12,7 +12,8 @@
         "measureEntryLimit": 2000000,
         "environmentChild": "SEMIO_DISK_RECOVERY_CHILD",
         "environmentBunCache": "SEMIO_DISK_RECOVERY_BUN_CACHE",
-        "namedConsumers": ["image-slack", "replica-store"]
+        "namedConsumers": ["image-slack", "replica-store"],
+        "watermark": {"intervalMilliseconds": 300000, "cooldownMilliseconds": 1800000, "deadlineMilliseconds": 900000}
       }
     },
     "Bounds": {
@@ -23,6 +24,8 @@
         "readVerdicts": {"maximumAgeMilliseconds": 7200000, "directoryPattern": "^([1-9][0-9]{0,9})-[a-z0-9]+-[1-9][0-9]*$"},
         "temporaryDirectories": {"minimumAgeMilliseconds": 3600000, "maximumAgeMilliseconds": 604800000, "prefix": "semio-"},
         "replicaLost": {"maximumAgeMilliseconds": 2592000000, "keepNewest": 16},
+        "landOverlays": {"maximumAgeMilliseconds": 259200000, "keepNewest": 2},
+        "runRecords": {"maximumAgeMilliseconds": 259200000, "failedMaximumAgeMilliseconds": 1209600000, "keepNewest": 32, "directoryPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$"},
         "compiledCache": {"maximumBytes": 8589934592, "maximumAgeMilliseconds": 1209600000, "minimumIdleMilliseconds": 3600000, "scratchGraceMilliseconds": 21600000}
       }
     },
@@ -44,7 +47,7 @@
         "class": {"enum": ["derivable", "recoverable", "content", "store", "image"]},
         "relief": {"enum": ["host", "image", "none"]},
         "root": {"type": "string", "minLength": 1},
-        "collector": {"enum": ["ledger", "bun-cache", "cas-lru", "staging-sweep", "image-sweep", "age-prune", "log-rotate", "native-shards", "image-reset", "store-compaction", "manual"]},
+        "collector": {"enum": ["ledger", "bun-cache", "cas-lru", "staging-sweep", "image-sweep", "age-prune", "log-rotate", "native-shards", "image-reset", "store-compaction", "ticket-output", "manual"]},
         "command": {"type": "string", "minLength": 1},
         "bound": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}
       }
@@ -60,6 +63,10 @@
         {"id": "stale-waves", "priority": 40, "class": "derivable", "relief": "host", "root": "{workspace}/.cache/f/owner-pool-waves", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A wave directory goes after maximumAgeMilliseconds without a write, the newest keepNewest stay.", "de": "Ein Wellenverzeichnis geht nach maximumAgeMilliseconds ohne Schreiben, die neuesten keepNewest bleiben."}},
         {"id": "footprint-logs", "priority": 41, "class": "derivable", "relief": "host", "root": "{tmp}/semio-footprint", "collector": "log-rotate", "command": "repo cache gc", "bound": {"en": "At most keepNewest per-process trace logs, none older than maximumAgeMilliseconds.", "de": "Höchstens keepNewest Trace-Protokolle je Prozess, keines älter als maximumAgeMilliseconds."}},
         {"id": "read-verdicts", "priority": 42, "class": "derivable", "relief": "host", "root": "{tmp}/semio-read-verdicts-{uid}", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A verdict directory of a finished read goes after maximumAgeMilliseconds.", "de": "Ein Urteilsverzeichnis eines beendeten Lesens geht nach maximumAgeMilliseconds."}},
+        {"id": "run-records", "priority": 44, "class": "derivable", "relief": "host", "root": "{workspace}/.cache/f/runs", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A run folder of a finished run goes after maximumAgeMilliseconds (a failed or crashed run after failedMaximumAgeMilliseconds), never a run whose process lives and never one of the keepNewest newest.", "de": "Ein Lauf-Ordner eines beendeten Laufs geht nach maximumAgeMilliseconds (ein fehlgeschlagener oder abgestürzter Lauf nach failedMaximumAgeMilliseconds), nie ein Lauf, dessen Prozess lebt, und nie einer der keepNewest neuesten."}},
+        {"id": "land-overlays", "priority": 45, "class": "derivable", "relief": "host", "root": "{home}/.l", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch overlay beside the checkout's device (an APFS or reflink clone of it) that nothing wrote to for maximumAgeMilliseconds goes, the keepNewest newest of a checkout stay.", "de": "Ein Scratch-Overlay auf dem Gerät des Checkouts (ein APFS- oder Reflink-Klon davon), in das maximumAgeMilliseconds nichts geschrieben wurde, geht, die keepNewest neuesten je Checkout bleiben."}},
+        {"id": "land-overlays-cas", "priority": 46, "class": "derivable", "relief": "host", "root": "{home}/.cache/semio/cas/l", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch overlay left on the volume of the host store (overlays no longer live there; a clone cannot cross devices) that nothing wrote to for maximumAgeMilliseconds goes, the keepNewest newest of a checkout stay; the content store of the same volume is not touched.", "de": "Ein auf dem Volume des Rechnerspeichers zurückgebliebenes Scratch-Overlay (Overlays liegen dort nicht mehr; ein Klon kann kein Gerät überqueren), in das maximumAgeMilliseconds nichts geschrieben wurde, geht, die keepNewest neuesten je Checkout bleiben; der Inhaltsspeicher desselben Volumes bleibt unberührt."}},
+        {"id": "ticket-output", "priority": 66, "class": "derivable", "relief": "host", "root": "{workspace}/.🧬semio/🦑️repo/🎫️tickets", "collector": "ticket-output", "command": "repo fleet collect", "bound": {"en": "The generated folder of a closed ticket goes by the local output policy; the output of an open ticket, a folder with a live process, a live writer or tracked files is never removed.", "de": "Der generated-Ordner eines geschlossenen Tickets geht nach der Richtlinie für lokale Ausgaben; die Ausgaben eines offenen Tickets, ein Ordner mit lebendem Prozess, lebendem Schreiber oder verfolgten Dateien werden nie entfernt."}},
         {"id": "dependency-generations", "priority": 50, "inodeRank": 1, "class": "derivable", "relief": "image", "root": "{workspace}/.cache/b/d/m/j", "collector": "ledger", "command": "repo cache gc --area=dependencies", "bound": {"en": "Superseded unpinned generations after the grace and rollback window.", "de": "Abgelöste, nicht angeheftete Generationen nach Karenz- und Rücknahmefenster."}},
         {"id": "leaked-staging", "priority": 60, "class": "derivable", "relief": "host", "floor": true, "root": "{tmp}/semio-owner-pool-*", "collector": "staging-sweep", "command": "repo cache gc", "bound": {"en": "Staging directories of gone owners (pid and start time) and temporary directories older than maximumAgeMilliseconds.", "de": "Staging-Verzeichnisse beendeter Eigner (PID und Startzeit) und temporäre Verzeichnisse älter als maximumAgeMilliseconds."}},
         {"id": "wasmtime-compiled-cache", "priority": 63, "class": "derivable", "relief": "host", "floor": true, "root": "{home}/.semio/cache/wasmtime", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "Compiled Wasmtime components (.cwasm, a miss recompiles): files unused for compiledCache.maximumAgeMilliseconds go, then the least recently used until the cache fits compiledCache.maximumBytes; a file used within minimumIdleMilliseconds and a writer's staging file younger than scratchGraceMilliseconds stay. The plugin host applies the same limits at engine start.", "de": "Kompilierte Wasmtime-Komponenten (.cwasm, ein Fehlgriff kompiliert neu): Dateien, die compiledCache.maximumAgeMilliseconds ungenutzt sind, gehen, dann die am längsten ungenutzten, bis der Cache in compiledCache.maximumBytes passt; eine Datei, die innerhalb von minimumIdleMilliseconds genutzt wurde, und eine Staging-Datei eines Schreibers unter scratchGraceMilliseconds bleiben. Der Plugin-Host wendet dieselben Grenzen beim Start der Engine an."}},
@@ -117,6 +124,26 @@
           "bounds.dry": {
             "en": "Machine bound {id}: {freed} would be freed.",
             "de": "Maschinengrenze {id}: {freed} würden freigegeben."
+          },
+          "watermark.start": {
+            "en": "Partition {partition} has {free} free, below its reserve of {target}: freeing by the registry order before the space runs out.",
+            "de": "Partition {partition} hat {free} frei, weniger als ihre Reserve von {target}: Freigabe in der Reihenfolge der Registry, bevor der Platz ausgeht."
+          },
+          "watermark.done": {
+            "en": "Partition {partition} has {free} free again, above its reserve of {target}.",
+            "de": "Partition {partition} hat wieder {free} frei, über ihrer Reserve von {target}."
+          },
+          "watermark.short": {
+            "en": "Partition {partition} has {free} free after the registry freed what it may, still below its reserve of {target}; the next try is in {minutes} minutes.",
+            "de": "Partition {partition} hat {free} frei, nachdem die Registry freigegeben hat, was sie darf, weiterhin unter ihrer Reserve von {target}; der nächste Versuch folgt in {minutes} Minuten."
+          },
+          "watermark.abandoned": {
+            "en": "A watermark cleanup ran {seconds} s and is abandoned; the next tick starts afresh.",
+            "de": "Eine Aufräumung an der Wassermarke lief {seconds} s und wird abgebrochen; der nächste Takt beginnt neu."
+          },
+          "watermark.failed": {
+            "en": "The watermark cleanup failed: {message}",
+            "de": "Die Aufräumung an der Wassermarke ist fehlgeschlagen: {message}"
           },
           "recovery.done": {
             "en": "Partition {partition} has {free} free; the command starts.",

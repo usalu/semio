@@ -26,6 +26,15 @@
     7,
     4096
   ],
+  "demoPng": {
+    "width": 24,
+    "height": 24,
+    "transparent": true
+  },
+  "rasterTurn": {
+    "fuel": 7,
+    "minimumSpent": 2
+  },
   "cancelTurns": [
     0,
     1,

@@ -33,8 +33,9 @@ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx
 
 fn create(kind: &str, parent: &str, name: &str, selected: &[&str], german_view: bool) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
     let snapshot = demo();
+    let view = german_view.then(german);
     let mut ctx = ctx(selected);
-    ctx.view = german_view.then(german);
+    ctx.view = view.as_ref();
     run(&snapshot, |doc, cfg| handle(&CreateEntity { kind: kind.into(), parent: parent.into(), name: name.into() }, doc, cfg, &mut ctx))
 }
 

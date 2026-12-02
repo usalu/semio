@@ -1,0 +1,1 @@
+{"package":"@semio-tech/puzzle-wasm","entry":"semio_puzzle.js","wasm":"semio_puzzle_bg.wasm","cases":[{"url":"/__semio_lazy_puzzle__/semio_puzzle.js","accepted":true},{"url":"/__semio_lazy_puzzle__/semio_puzzle_bg.wasm","accepted":true},{"url":"/__semio_lazy_puzzle__/../secret","accepted":false},{"url":"/__semio_lazy_puzzle__/semio_puzzle.js?raw","accepted":false}]}

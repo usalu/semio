@@ -1,7 +1,9 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {invocationPlanRequestV1,planHandoffEnvironmentV1,requestInvocationPlanV1,PLAN_HANDOFF_V1} from "../🛰️plan/🟦️.ts";
-import {runScheduledInvocationV1} from "../🗓️schedule/🟦️.ts";
+import {planFingerprintV1,runScheduledInvocationV1,runThroughBreaksV1} from "../🗓️schedule/🟦️.ts";
+import {SCHEDULER_POLICY_V1} from "../../🗓️scheduler/🟦️.ts";
+import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
 import {join} from "node:path";
 import {parseBuildInvocationV1} from "../🟦️.ts";
@@ -51,8 +53,9 @@ async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
   write(`Up to date: ${plan.scoped.tasks.length} task(s) have the recorded key of their declaration, inputs and dependencies; the build tool was not asked. / Aktuell: ${plan.scoped.tasks.length} Aufgabe(n) haben den aufgezeichneten Schlüssel ihrer Deklaration, Eingaben und Abhängigkeiten; das Build-Werkzeug wurde nicht gefragt.`);
   return;
  }
- const run=async():Promise<void>=>{Object.assign(environment,planHandoffEnvironmentV1(plan));try{await execute();}finally{delete environment[PLAN_HANDOFF_V1];}};
- if(request.arguments[0]==="watch"||planOnlyInvocationV1(request.arguments)){await run();return;}
- const outcome=await runScheduledInvocationV1({args:request.arguments,generationKey:plan.generationKey,workspace:root,environment,...signal?{signal}:{},write,work:run,...options.store?{store:options.store}:{}});
- if(outcome.exit!=="ok")process.exitCode=1;else await recordPlanSuccessV1({root,args:request.arguments,keys:plan.keys});
+ const run=async(planned:typeof plan):Promise<void>=>{Object.assign(environment,planHandoffEnvironmentV1(planned));try{await execute();}finally{delete environment[PLAN_HANDOFF_V1];}};
+ if(request.arguments[0]==="watch"||planOnlyInvocationV1(request.arguments)){await run(plan);return;}
+ const language=resolveLanguageV1(["en","de"] as const,request.arguments,environment).language;
+ const outcome=await runThroughBreaksV1({policy:options.store?.policy??SCHEDULER_POLICY_V1,first:plan,fingerprintOf:planFingerprintV1,replan:()=>requestInvocationPlanV1({root,request,environment,agent,...signal?{signal}:{},write,...options.ports?{ports:options.ports}:{}}),run:planned=>runScheduledInvocationV1({args:request.arguments,fingerprint:planFingerprintV1(planned),workspace:root,environment,...signal?{signal}:{},write,work:()=>run(planned),...options.store?{store:options.store}:{}}),language,write,...signal?{signal}:{}});
+ if(outcome.exit!=="ok")process.exitCode=1;else await recordPlanSuccessV1({root,args:request.arguments,keys:outcome.plan.keys});
 }

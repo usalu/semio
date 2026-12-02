@@ -2,7 +2,7 @@
 """🛡️ Independent oracle of the ticket output ownership table. It shares no code with `../🟦️.ts`: it reads the owner table of `../🧬️schema/🔣️.json`, recomputes the verdict of every case of the language-agnostic fixture and the writer folder key (SHA-256 of the repository-relative slash path, first 24 hex digits, the key the Go purge reads) with the standard library only.
 
 usage: python3 -I 🐍️.py            check the fixture, exit 0 when every case agrees, 1 on any mismatch
-       python3 -I 🐍️.py --emit     print the fixture the table implies (the cross product of actor, status, pressure, tracked and writers)
+       python3 -I 🐍️.py --emit     print the fixture the table implies (the cross product of actor, status, tracked and writers)
 Python 3.9 compatible."""
 import hashlib, itertools, json, os, sys, unicodedata
 
@@ -16,14 +16,12 @@ TICKETS = [
 ]
 
 
-def verdict(actor, status, pressure, tracked, writers):
+def verdict(actor, status, tracked, writers):
     if status == "unknown":
         return False, "unknown-ticket"
     row = next((item for item in POLICY["owners"] if item["actor"] == actor), None)
     if row is None or row[status] == "refuse":
         return False, "not-owner"
-    if row[status] == "pressure" and not pressure:
-        return False, "needs-pressure"
     if tracked is None:
         return False, "tracked-unknown"
     if tracked and row["wholeFolder"]:
@@ -42,9 +40,9 @@ def key_of(ticket):
 def product():
     cases = []
     actors = [item["actor"] for item in POLICY["owners"]] + ["stranger"]
-    for actor, status, pressure, tracked, writers in itertools.product(actors, ["open", "closed", "unknown"], [False, True], [None, [], ["🗑️generated/lane/out.log"]], [None, [], [4242]]):
-        allow, reason = verdict(actor, status, pressure, tracked, writers)
-        cases.append({"actor": actor, "status": status, "pressure": pressure, "tracked": tracked, "writers": writers, "allow": allow, "reason": reason})
+    for actor, status, tracked, writers in itertools.product(actors, ["open", "closed", "unknown"], [None, [], ["🗑️generated/lane/out.log"]], [None, [], [4242]]):
+        allow, reason = verdict(actor, status, tracked, writers)
+        cases.append({"actor": actor, "status": status, "tracked": tracked, "writers": writers, "allow": allow, "reason": reason})
     return {"version": 1, "cases": cases, "keys": [{"ticket": ticket, "key": key_of(ticket)} for ticket in TICKETS]}
 
 
@@ -55,7 +53,7 @@ def main():
     fixture = json.load(open(FIXTURE_PATH, encoding="utf8"))
     mismatches = 0
     for row in fixture["cases"]:
-        got = verdict(row["actor"], row["status"], row["pressure"], row["tracked"], row["writers"])
+        got = verdict(row["actor"], row["status"], row["tracked"], row["writers"])
         if got != (row["allow"], row["reason"]):
             mismatches += 1
             print("MISMATCH", json.dumps(row, ensure_ascii=False), got)

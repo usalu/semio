@@ -1,0 +1,16 @@
+ready to land (partial, gate checks per stage below): MY=/private/tmp/claude-501/-Users-ueli--claude-spares-spare-VO2sOR/f3e01f96-aa68-4672-9770-6d78f95afaef/scratchpad/H375. LANDED/READY: H338 (landed by H374 12:06), H349-schema (READY 12:25, land first). Others staged but not green yet; see table. (wave 🗑️generated was swept 11:19, logs in /private/tmp/claude-501/-Users-ueli--claude-spares-spare-VO2sOR/f3e01f96-aa68-4672-9770-6d78f95afaef/scratchpad/H375/logs/check-<stage>.txt)
+
+Tools: MY/H375/chk.sh (repo land check --rebase, sequential), chkr.sh (retry loop: waits for 12 GiB free on the cas volume, retries on ENOSPC / 'overlay in use'; running: typefix, H365b, H335), applyclean.py (applies clean 3-way merges and fresh bases), res.py/r*.py (conflict-hunk resolvers), jv.py (apply a stage's JSON value changes onto live text when the stage reserialized the file).
+
+| stage | state |
+|---|---|
+| H338 | READY 11:08 (typecheck, suite-law, tests, limits passed); LANDED by H374 12:06 |
+| H349-schema (MY/H375/H349-schema) | READY 12:25, all gates passed. Schema gains an OPTIONAL 'proof' (rebased on live verbs). Land first |
+| H349-rest (MY/H375/H349-rest) | after stage-H349-schema; host-capacity command type merged with live 'store'; bases fresh; NOT checkable before the schema stage landed ('/proof is not allowed') |
+| typefix (MY/H375/typefix) | 1 line: recovery test 'expect<string|undefined>(actual)', fixes the live-red TS2769 that blocks H372's typecheck. Gate check not completed (ENOSPC on cas volume); in chkr queue. Land before H372 |
+| H335 (MY/H375/H335) | 2 missing-base files (warden loop, unit-cache launch) re-applied on live (spawnIndependentV1 x3, withSyncWindowV1 x2); all 45 bases fresh/clean-merged; one early check ran only to 'overlay in use' (my own orphan, stopped) then ENOSPC; in chkr queue. Never ran green yet |
+| H347 (MY/H375/H347) | 5 semantic conflicts repaired: host gate waiting line (typed wait + live waitingUnreachable), land remote retry (live predicted retry + typed fleet-claim wait), resident schema (stage's changed message values applied to live text, live additions kept), unit-cache pool texts reworded to the prose-waits law ('queued behind', 'stehe ... hinter'), scheduler queuedRow with live {top}. land check refused only by live policy vs staged schema ('/gates/grantWait/waiting is required'): needs H372 landed first (or the policy+schema pair gated together); other gates not reached |
+| H365 / H365b (MY/H375/H365, H365b) | H365 check (coordinator, load 85): typecheck/suite-law/limits passed; tests red: transaction test failed after 18.8 s (not the budget) with 'A test reached the live repository store of the checkout ... settleConsumers' (lease dir of the store opening still derived from the checkout, outside the stage's 11 files; H365 owner), rollback test cascaded; receiver tests red as before (python oracle). H365b = same plus the transaction test split into three tests (journal / stage rollback / crash phases, as requested); its check died ENOSPC, queued |
+| H372 | not mine; typefix is its live-red blocker |
+
+Never ran: any check after 12:30 (ENOSPC on the cas volume: overlays are full copies, 83 GiB volume, 3-5 GiB free), Windows/Linux.

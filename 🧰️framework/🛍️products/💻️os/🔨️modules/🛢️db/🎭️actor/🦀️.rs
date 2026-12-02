@@ -304,6 +304,13 @@ pub struct Address<M> {
     bound_generation: GenerationId,
 }
 
+impl<M> Address<M> {
+    /// 🪪️ Confirms the same mailbox allocation and bound generation without cloning either capability.
+    pub fn same_mailbox_generation(&self, other: &Self) -> bool {
+        self.bound_generation == other.bound_generation && Arc::ptr_eq(&self.inner, &other.inner)
+    }
+}
+
 impl<M> Clone for Address<M> {
     fn clone(&self) -> Self {
         Address { inner: self.inner.clone(), bound_generation: self.bound_generation }

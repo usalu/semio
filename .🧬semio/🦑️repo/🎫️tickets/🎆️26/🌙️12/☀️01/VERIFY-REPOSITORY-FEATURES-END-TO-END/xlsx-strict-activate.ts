@@ -1,0 +1,35 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
+const conformance = process.env.XLSX_REPLAY_PROFILE ?? "strict";
+if (conformance !== "strict" && conformance !== "transitional") throw Error("Expected strict or transitional XLSX");
+const root = process.cwd(), variant = `stdio-xlsx-${conformance}`, profile = "prototype" as const;
+process.env.SEMIO_PLUGIN_CATALOG ??= join(root, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
+const dev = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
+const activation = await import(join(dev, "♻️activation/🟦️.ts"));
+const { collectActivationArtifactsV1, activationFilesDigest } = await import(join(dev, "♻️activation/🔖️identity/🟦️.ts"));
+const { artifactFiles } = await import("@semio-tech/framework-plugin/browser-bundle/distribution/inventory");
+const { PREVIEW2_VENDOR_RELATIVE } = await import("@semio-tech/framework-plugin/browser-bundle/imports");
+const { MODULE_SHARD_DIRECTORY, moduleDirectoryName, componentOwnerRootV1 } = await import("@semio-tech/plugin-registry/deployment");
+const { FONT_ASSET } = await import("@semio-tech/framework-canvas-ts/fonts");
+const { fontAssetPublicationRootV1 } = await import("@semio-tech/framework-canvas-ts/fonts/publication");
+const { readGeneratedCatalogProjection, runtimeCatalogBuildInventoryV1 } = await import("@semio-tech/plugin-registry/catalog-view");
+const moduleRoot = activation.builtPluginModulesRootIn(root, profile);
+const runtime = activation.developmentRuntimeRoot(root, variant, profile, "react"), receiptRoot = join(runtime, "activation");
+const catalog = new Map(readGeneratedCatalogProjection().entries.map((entry: { pluginId: string }) => [entry.pluginId, entry]));
+const session = (await import(join(root, ".cache/b/p/m/browser/prototype/sessions", variant, "🎮️playground-session/🟦️.ts"))).PLAYGROUND_SESSION;
+if (session.variant !== variant || session.defaultAppId !== `s.stdio.xlsx@ecma-376/${conformance}#editor`) throw Error("Unexpected XLSX session identity");
+const support = new Map<string, string>();
+for (const directory of [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY]) for (const [name, path] of artifactFiles(join(moduleRoot, directory))) support.set(join(directory, name), path);
+support.set(FONT_ASSET, join(fontAssetPublicationRootV1(join(root, ".cache/b/p/m"), profile), FONT_ASSET));
+const signal = new AbortController().signal;
+const supportDigest = await activationFilesDigest(support, signal);
+const rows = session.plugins.map(({pluginId}: {pluginId: string}) => {
+  const entry = catalog.get(pluginId) as {cratePath: string} | undefined;
+  if (!entry) throw Error(`Missing catalog entry: ${pluginId}`);
+  return {pluginId, files: artifactFiles(join(moduleRoot, moduleDirectoryName(pluginId, runtimeCatalogBuildInventoryV1().moduleDirectories))), sourceRoot: join(root, componentOwnerRootV1(entry.cratePath)), freshnessDirectory: activation.activationSourceFreshnessDirectory(runtime, pluginId)};
+});
+const completed = await collectActivationArtifactsV1(rows, supportDigest, signal);
+const previous = existsSync(join(receiptRoot, activation.ACTIVATION_RECEIPT_FILE)) ? activation.readActivationReceipt(receiptRoot) : undefined;
+const receipt = activation.nextActivationReceipt(variant, profile, completed, previous);
+console.log(JSON.stringify({variant, plugins: receipt.plugins, changed: activation.publishActivationReceipt(receiptRoot, receipt)}));

@@ -2,7 +2,7 @@ import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join} from "node:path";
+import {dirname,join,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
 import schema from "../../../🧬️schema/🔣️.json" with {type:"json"};
@@ -54,7 +54,7 @@ test("a lane prunes only the superseded units of an idle lane above the fill thr
   expect(report).toMatchObject({kind:"planned",fillPercent:80,units:3,kept:4});expect(report.freedBytes).toBeGreaterThan(0);expect(check(report),JSON.stringify(check.errors)).toBe(true);
   expect([old,older,locked,lone,other,current,replacement].every(existsSync)).toBe(true);
   const below=await pruneLaneUnitsV1(root,id,{nowMs:now,volume:()=>({capacityBytes:100,usedBytes:59})});expect(below.kind).toBe("below");expect(check(below)).toBe(true);
-  const held:string[]=[];const result=await pruneLaneUnitsV1(root,id,{nowMs:now,volume,lock:path=>path===join(locked,".lock")?"held":(held.push(path),free),report:(kind,parameters)=>{expect(kind).toBe("laneUnitsPruned");messages.push(parameters);}});
+  const held:string[]=[];const result=await pruneLaneUnitsV1(root,id,{nowMs:now,volume,lock:path=>path===join(locked,".lock")?"held":(path.endsWith(sep+".lock")&&held.push(path),free),report:(kind,parameters)=>{expect(kind).toBe("laneUnitsPruned");messages.push(parameters);}});
   expect(result).toMatchObject({kind:"pruned",units:2,heldUnits:1,kept:5});expect(check(result)).toBe(true);
   expect(existsSync(old)||existsSync(older)).toBe(false);expect([current,lone,other,locked,replacement].every(existsSync)).toBe(true);
   expect(held.sort()).toEqual([join(old,".lock"),join(older,".lock")].sort());expect(messages).toEqual([expect.objectContaining({lane:id,units:2,fillPercent:80,builds:4})]);
@@ -69,7 +69,7 @@ test("a unit a build touched since it was measured stays, a lane a build holds a
   const current=unit("serde","aaaa","lib-serde",hour,now),old=unit("serde","bbbb","lib-serde",30*hour,now);
   expect((await pruneLaneUnitsV1(root,id,{nowMs:now,volume})).kind).toBe("no-evidence");
   for(const ago of[2,3,4,5])recordLaneBuildV1(root,id,now-ago*hour);
-  const touching=await pruneLaneUnitsV1(root,id,{nowMs:now,volume,lock:path=>{const at=new Date();for(const target of[join(old,"fingerprint","dep-lib-serde"),join(old,"fingerprint")])utimesSync(target,at,at);return path===join(old,".lock")?free:free;}});
+  const touching=await pruneLaneUnitsV1(root,id,{nowMs:now,volume,lock:path=>{if(path===join(old,".lock")){const at=new Date();for(const target of[join(old,"fingerprint","dep-lib-serde"),join(old,"fingerprint")])utimesSync(target,at,at);}return free;}});
   expect(touching).toMatchObject({kind:"pruned",units:0,heldUnits:1});expect(existsSync(old)&&existsSync(current)).toBe(true);
   const entered=enterLaneV1(root,id);try{expect((await pruneLaneUnitsV1(root,id,{nowMs:Date.now(),volume,lock:()=>free})).kind).toBe("held");expect(existsSync(old)).toBe(true);}finally{entered.release();}
   expect(paths.builds.endsWith(policy.recordedBuilds===8?"lane.builds":"")).toBe(true);

@@ -8,10 +8,10 @@ import {type FleetClientV1} from "../📡️client/🟦️.ts";
 import {FLEET_POLICY_V1,localTextV1,portableTextV1,type PortableRootV1} from "../🪪️identity/🟦️.ts";
 import type {RecordedGapV1} from "../../🔏️key/🔗️sources/🟦️.ts";
 
-const fleet=FLEET_POLICY_V1,MAXIMUM_FILES=512,MAXIMUM_NAMES=64,HEX=/^[0-9a-f]{64}$/u,NAMESPACE="semio.cargo.unit-cache.input-manifest/v1",NEGATIVE_MILLISECONDS=30000;
+const fleet=FLEET_POLICY_V1,MAXIMUM_FILES=512,MAXIMUM_DIRECTORIES=64,MAXIMUM_NAMES=64,MINIMUM_SEGMENTS=3,MAXIMUM_CLIMB=3,HEX=/^[0-9a-f]{64}$/u,NAMESPACE="semio.cargo.unit-cache.input-manifest/v2",NEGATIVE_MILLISECONDS=30000;
 
-/** 📋️ The input manifest of one unit slot: the files (portable text, roots as tokens) and the environment names the compiler read beyond what the scan of the sources reaches, learned from the dependency file of a finished compilation. Names only, never digests: every machine digests the listed files itself, so the unit key covers each input without any machine having compiled the unit before. Both lists are sorted and without duplicates. */
-export type InputManifestV1=Readonly<{files:readonly string[];env:readonly string[]}>;
+/** 📋️ The input manifest of one unit slot: the files and the directories (portable text, roots as tokens) and the environment names the compiler read beyond what the scan of the sources reaches, learned from the dependency file of a finished compilation. A directory stands for every file below it, keyed as one tree digest (see `treeSourcesV1`), so a crate that reads thousands of files outside its source set still has a complete key. Names only, never digests: every machine digests the listed entries itself, so the unit key covers each input without any machine having compiled the unit before. All lists are sorted and without duplicates; no file lies below a listed directory and no directory below another. */
+export type InputManifestV1=Readonly<{files:readonly string[];directories:readonly string[];env:readonly string[]}>;
 
 /** 📋️ The slot's manifest as one machine holds it: the manifest, and whether the fleet cache is known to hold exactly it. */
 export type ManifestStateV1=Readonly<{manifest:InputManifestV1;shared:boolean}>;
@@ -19,22 +19,49 @@ export type ManifestStateV1=Readonly<{manifest:InputManifestV1;shared:boolean}>;
 /** 🆔️ The address of the manifest of a slot (`slot` is `slotIdV1`: compiler release, target, profile, package, crate, kinds, features): the same on every machine, after every edit. */
 export const manifestIdV1=(slot:string):string=>createHash("sha256").update(NAMESPACE+"\0"+slot).digest("hex");
 
-const clean=(names:readonly unknown[],limit:number):string[]=>[...new Set(names.filter((name):name is string=>typeof name==="string"&&name!==""))].sort().slice(0,limit);
+const clean=(names:readonly unknown[]):string[]=>[...new Set(names.filter((name):name is string=>typeof name==="string"&&name!==""))].sort();
+const inside=(name:string,directory:string):boolean=>name.startsWith(directory+"/");
+const parent=(name:string):string=>name.slice(0,Math.max(name.lastIndexOf("/"),0));
+const foldable=(directory:string):boolean=>directory.split("/").filter(segment=>segment!=="").length>=MINIMUM_SEGMENTS;
+const outermost=(directories:readonly string[]):string[]=>directories.filter(directory=>!directories.some(other=>other!==directory&&inside(directory,other)));
 
-/** 📋️ A manifest from file names and environment names (sorted, bounded: more than 512 files or 64 names are not kept, the unit then stays unshared). */
-export const manifestOfV1=(files:readonly string[],env:readonly string[]):InputManifestV1=>Object.freeze({files:Object.freeze(clean(files,MAXIMUM_FILES+1)),env:Object.freeze(clean(env,MAXIMUM_NAMES+1))});
+/** 🌳️ The files folded into directories until at most 512 remain: while there are more, the directory (the parent of a file first, then its parent up to three levels, at least three segments deep, so never a root token alone) holding the most files, at least two, ties by the smaller name, replaces the files below it. Deterministic and idempotent; the same on every machine and in every language (the Python oracle of the tests re-implements it). */
+export function foldManifestV1(files:readonly string[],directories:readonly string[]):Readonly<{files:string[];directories:string[]}>{
+ let folded=outermost(clean(directories)),rest=clean(files).filter(name=>!folded.some(directory=>inside(name,directory))),level=0;
+ while(rest.length>MAXIMUM_FILES&&level<=MAXIMUM_CLIMB){
+  const counts=new Map<string,number>();
+  for(const name of rest){let directory=parent(name);for(let step=0;step<level;step++)directory=parent(directory);if(foldable(directory))counts.set(directory,(counts.get(directory)??0)+1);}
+  let best:string|undefined,most=1;
+  for(const [directory,count] of counts)if(count>most||(count===most&&count>1&&best!==undefined&&directory<best)){best=directory;most=count;}
+  if(best===undefined){level++;continue;}
+  const chosen=best;folded=outermost(clean([...folded,chosen]));rest=rest.filter(name=>!inside(name,chosen));
+ }
+ return{files:rest,directories:folded};
+}
+
+/** 📋️ A manifest from file names, environment names and directories (sorted; files below a directory are dropped, more than 512 files are folded into directories, and what still exceeds 512 files, 64 directories or 64 names is not kept beyond one entry past the bound, the unit then stays unshared). */
+export function manifestOfV1(files:readonly string[],env:readonly string[],directories:readonly string[]=[]):InputManifestV1{
+ const folded=foldManifestV1(files,directories);
+ return Object.freeze({files:Object.freeze(folded.files.slice(0,MAXIMUM_FILES+1)),directories:Object.freeze(folded.directories.slice(0,MAXIMUM_DIRECTORIES+1)),env:Object.freeze(clean(env).slice(0,MAXIMUM_NAMES+1))});
+}
 
 /** 📋️ Whether a manifest is within the bounds (`manifestOfV1` keeps one entry more than the bound so that this can tell). */
-export const manifestWithinBoundsV1=(manifest:InputManifestV1):boolean=>manifest.files.length<=MAXIMUM_FILES&&manifest.env.length<=MAXIMUM_NAMES;
+export const manifestWithinBoundsV1=(manifest:InputManifestV1):boolean=>manifest.files.length<=MAXIMUM_FILES&&manifest.directories.length<=MAXIMUM_DIRECTORIES&&manifest.env.length<=MAXIMUM_NAMES;
 
 /** ➕️ The union of two manifests: what the next compilation of a slot must key when its input set grew. */
-export const manifestUnionV1=(left:InputManifestV1|undefined,right:InputManifestV1):InputManifestV1=>manifestOfV1([...left?.files??[],...right.files],[...left?.env??[],...right.env]);
+export const manifestUnionV1=(left:InputManifestV1|undefined,right:InputManifestV1):InputManifestV1=>manifestOfV1([...left?.files??[],...right.files],[...left?.env??[],...right.env],[...left?.directories??[],...right.directories]);
 
-/** 🔎️ Whether a manifest names everything another one does. */
-export const manifestCoversV1=(manifest:InputManifestV1|undefined,other:InputManifestV1):boolean=>{const files=new Set(manifest?.files),env=new Set(manifest?.env);return other.files.every(name=>files.has(name))&&other.env.every(name=>env.has(name));};
+/** 🔎️ Whether a manifest names everything another one does (a file below a directory of the manifest counts as named, a directory below one too). */
+export const manifestCoversV1=(manifest:InputManifestV1|undefined,other:InputManifestV1):boolean=>{
+ const files=new Set(manifest?.files),env=new Set(manifest?.env),directories=manifest?.directories??[],below=(name:string)=>directories.some(directory=>directory===name||inside(name,directory));
+ return other.files.every(name=>files.has(name)||below(name))&&other.directories.every(below)&&other.env.every(name=>env.has(name));
+};
 
 /** 🧭️ The files of a manifest as this machine spells them (the path put back for each token). */
 export const manifestFilesV1=(manifest:InputManifestV1,roots:readonly PortableRootV1[]):readonly RecordedGapV1[]=>manifest.files.map(name=>({name,path:localTextV1(name,roots)}));
+
+/** 🌳️ The directories of a manifest as this machine spells them. */
+export const manifestDirectoriesV1=(manifest:InputManifestV1,roots:readonly PortableRootV1[]):readonly RecordedGapV1[]=>manifest.directories.map(name=>({name,path:localTextV1(name,roots)}));
 
 /** 🧾️ The portable names of the files a finished compilation read that the key did not cover (paths of its dependency file, resolved against `cwd`, and `env:NAME` entries split off): the manifest part they make. */
 export function observedManifestV1(gap:readonly string[],input:Readonly<{cwd:string;roots:readonly PortableRootV1[]}>):InputManifestV1{
@@ -49,9 +76,9 @@ const stateFile=(root:string,id:string)=>join(root,fleet.layout.state,fleet.layo
 export function readManifestV1(root:string,id:string):ManifestStateV1|undefined{
  if(!HEX.test(id))return undefined;
  try{
-  const value=JSON.parse(readFileSync(stateFile(root,id),"utf8")) as {version?:unknown;files?:unknown;env?:unknown;shared?:unknown};
-  if(value.version!==1||!Array.isArray(value.files)||!Array.isArray(value.env))return undefined;
-  return Object.freeze({manifest:manifestOfV1(value.files,value.env),shared:value.shared===true});
+  const value=JSON.parse(readFileSync(stateFile(root,id),"utf8")) as {version?:unknown;files?:unknown;directories?:unknown;env?:unknown;shared?:unknown};
+  if(value.version!==2||!Array.isArray(value.files)||!Array.isArray(value.directories)||!Array.isArray(value.env))return undefined;
+  return Object.freeze({manifest:manifestOfV1(value.files,value.env,value.directories),shared:value.shared===true});
  }catch{return undefined;}
 }
 
@@ -60,7 +87,7 @@ export function writeManifestV1(root:string,id:string,manifest:InputManifestV1,s
  if(!HEX.test(id))return;
  try{
   const file=stateFile(root,id),temporary=file+"."+randomBytes(3).toString("hex");
-  mkdirSync(dirname(file),{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,files:manifest.files,env:manifest.env,shared}));renameSync(temporary,file);
+  mkdirSync(dirname(file),{recursive:true});writeFileSync(temporary,JSON.stringify({version:2,files:manifest.files,directories:manifest.directories,env:manifest.env,shared}));renameSync(temporary,file);
  }catch{}
 }
 
@@ -73,18 +100,18 @@ export function manifestDeclarationV1(input:Readonly<{toolchain:string;entry:str
  return declareV1({kind:"input-manifest",toolchain:input.toolchain,sources:workspaceRowsV1({dependencies:[{path:input.entry,sha256:input.entrySha256}],cwd:input.cwd,workspace:input.workspace,generatedRoots:buildPolicy.remoteCache.server.staleness.generatedRoots}),externs:[]});
 }
 
-/** 📦️ The two things the fleet cache stores for a manifest: the blob (`{version, retention, files, env}`) and the action result that names it twice (`stage.json`, which the server reads the declaration from, and `inputs.json`, which marks the class) and carries the manifest inline, so a lookup is one request. */
+/** 📦️ The two things the fleet cache stores for a manifest: the blob (`{version, retention, files, directories, env}`) and the action result that names it twice (`stage.json`, which the server reads the declaration from, and `inputs.json`, which marks the class) and carries the manifest inline, so a lookup is one request. */
 export function manifestWireV1(manifest:InputManifestV1,declaration:ReturnType<typeof declareV1>):Readonly<{blob:Uint8Array;hash:string;result:Uint8Array}>{
- const blob=Buffer.from(JSON.stringify({version:1,retention:declaration,files:manifest.files,env:manifest.env})),hash=createHash("sha256").update(blob).digest("hex"),digest={hash,size_bytes:blob.length};
+ const blob=Buffer.from(JSON.stringify({version:2,retention:declaration,files:manifest.files,directories:manifest.directories,env:manifest.env})),hash=createHash("sha256").update(blob).digest("hex"),digest={hash,size_bytes:blob.length};
  return Object.freeze({blob,hash,result:encodeProtobufV1(REAPI_V1.actionResult,{output_files:[{path:"inputs.json",digest},{path:"stage.json",digest}],stdout_raw:blob,exit_code:0})});
 }
 
 /** 📦️ The manifest an action result carries; `undefined` for anything that is not of the closed shape. */
 export function parseManifestV1(bytes:Uint8Array):InputManifestV1|undefined{
  try{
-  const result=decodeProtobufV1(REAPI_V1.actionResult,bytes),value=JSON.parse(Buffer.from(result.stdout_raw as Uint8Array).toString("utf8")) as {version?:unknown;files?:unknown;env?:unknown};
-  if(value.version!==1||!Array.isArray(value.files)||!Array.isArray(value.env))return undefined;
-  const manifest=manifestOfV1(value.files,value.env);return manifestWithinBoundsV1(manifest)?manifest:undefined;
+  const result=decodeProtobufV1(REAPI_V1.actionResult,bytes),value=JSON.parse(Buffer.from(result.stdout_raw as Uint8Array).toString("utf8")) as {version?:unknown;files?:unknown;directories?:unknown;env?:unknown};
+  if(value.version!==2||!Array.isArray(value.files)||!Array.isArray(value.directories)||!Array.isArray(value.env))return undefined;
+  const manifest=manifestOfV1(value.files,value.env,value.directories);return manifestWithinBoundsV1(manifest)?manifest:undefined;
  }catch{return undefined;}
 }
 

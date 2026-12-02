@@ -39,7 +39,7 @@ function leafNameV1(path) {
   try { return lstatSync(path).isFile() && !name.endsWith(".tmp") ? name : undefined; } catch { return undefined; }
 }
 
-/** ▶️ Infers one project into the staging directory under the key and scope its parent uses, and answers the names of the leaves it published (the record, the blocks and receipts it wrote and the pack files of its record store), its cpu time and `peakMegabytes`, the memory THIS process grew by while it inferred (its peak over its resident size at the start of the job: the child's own need, never the parent's growth). */
+/** ▶️ Infers one project into the staging directory under the key and scope its parent uses, and answers the names of the leaves it published (the record, the blocks and receipts it wrote and the pack files of its record store), its cpu time, `peakMegabytes` (the memory THIS process grew by while it inferred: its peak over its resident size at the start of the job) and `residentMegabytes` (the largest resident size it held, what the booking of the next child follows). */
 export async function run(job) {
   adoptProjectInferenceRegistryV1(environment, job.registryDigest);
   if (job.warm === true) return warmProjectRecordV1(environment, job);
@@ -51,7 +51,7 @@ export async function run(job) {
   try { for (const entry of readdirSync(records)) note(join(records, entry)); } catch (error) { if (error?.code !== "ENOENT") throw error; }
   const used = process.cpuUsage(cpu);
   const endPeak = process.resourceUsage().maxRSS * 1024, top = Math.max(process.memoryUsage().rss, endPeak > startPeak ? endPeak : 0);
-  return { names: [...names].sort(), cpuMilliseconds: Math.round((used.user + used.system) / 1000), peakMegabytes: Math.max(0, Math.round((top - startRss) / 1048576)) };
+  return { names: [...names].sort(), cpuMilliseconds: Math.round((used.user + used.system) / 1000), peakMegabytes: Math.max(0, Math.round((top - startRss) / 1048576)), residentMegabytes: Math.round(top / 1048576) };
 }
 
 /** 🧺️ The bytes of managed memory (heap in use plus external buffers) a farm child may keep after an owner: `retainedBasisPoints` of its reservation but at least `retainedMinimumMegabytes`; unbounded without a reservation. */

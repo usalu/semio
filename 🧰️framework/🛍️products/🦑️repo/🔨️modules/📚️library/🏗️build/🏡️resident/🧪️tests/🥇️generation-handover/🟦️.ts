@@ -16,6 +16,7 @@ const harness=(predecessor?:()=>unknown,bound?:number)=>{
  const workers:Fake[]=[],decisions:{key:string;used:number}[]=[];
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:20,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",report:()=>undefined,
   pressure:()=>({sample:()=>({tripped:false}),stop:()=>undefined}),headroom:()=>({limitBytes:Infinity,currentBytes:100*MiB,availableBytes:8000*MiB}),
+  wardenHold:()=>undefined,awaitCalm:async()=>0,claims:{claim:()=>undefined,release:()=>undefined},reaper:{reap:async()=>0,killNow:()=>undefined},
   reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),observe:async()=>1000,
   ...predecessor===undefined?{}:{predecessor},...bound===undefined?{}:{predecessorBoundMilliseconds:bound},
   createWorker:()=>{const listeners:Record<string,(value?:unknown,extra?:unknown)=>void>={},fake:Fake={emit:(event,value,extra)=>listeners[event]?.(value,extra)};workers.push(fake);return{pid:4242,on:(event:string,listener:(value?:unknown,extra?:unknown)=>void)=>{listeners[event]=listener;},send:()=>true,terminate:async()=>0};}} as never);

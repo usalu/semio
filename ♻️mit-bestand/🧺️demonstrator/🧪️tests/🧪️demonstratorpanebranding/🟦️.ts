@@ -18,12 +18,12 @@ const DEMONSTRATOR_PANE_NAVBAR_LABELS: Record<string, Readonly<Record<"en" | "de
 };
 
 const MANIFEST_SOURCES: Record<string, string> = {
-  "s.procedural.generation3d@1/*#editor": "🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
-  "s.cad.cad@1/*#editor": "🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
-  "s.puzzle.puzzle3d@1/*#editor": "🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
+  "s.procedural.generation3d@1/*#editor": "🌎️hub/🧩️compositions/🌀️procedural/🧩️component/🔣️.json",
+  "s.cad.cad@1/*#editor": "🌎️hub/🧩️compositions/📐️cad/🧩️component/🔣️.json",
+  "s.puzzle.puzzle3d@1/*#editor": "🌎️hub/🧩️compositions/🧩️puzzle/🧩️component/🔣️.json",
   "s.sourcing.curation@1/*#editor": "🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
   "s.process.process3d@1/*#editor": "🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
-  "s.gis.gismap@1/*#editor": "🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
+  "s.gis.gismap@1/*#editor": "🌎️hub/🧩️compositions/🌍️gis/🧩️component/🔣️.json",
   "s.energy.model@1/*#editor": "🌎️hub/🧩️compositions/🔋️energy/🧩️component/🔣️.json",
   "s.fem.fem3d@1/*#editor": "🌎️hub/🧩️compositions/🏗️fem/🧩️component/🔣️.json",
 };

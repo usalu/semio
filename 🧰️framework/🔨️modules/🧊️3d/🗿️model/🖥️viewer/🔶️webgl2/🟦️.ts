@@ -73,10 +73,20 @@ export class WebGl2Backend implements RenderBackend {
     this.palette = null;
   }
 
+  private vertexBuffer: WebGLBuffer | null = null;
+
+  updateVertices(vertexStart: number, vertexCount: number): void {
+    const gl = this.gl, scene = this.scene;
+    if (this.lost || !scene || !this.vertexBuffer || vertexCount <= 0) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, vertexStart * VERTEX_STRIDE * 4, scene.vertices, vertexStart * VERTEX_STRIDE, vertexCount * VERTEX_STRIDE);
+  }
+
   private upload(scene: Scene): void {
     const gl = this.gl;
     for (const b of this.buffers) gl.deleteBuffer(b);
     this.buffers = [];
+    this.vertexBuffer = null;
     if (this.vao) gl.deleteVertexArray(this.vao);
     if (this.palette) gl.deleteTexture(this.palette);
     this.vao = gl.createVertexArray();
@@ -88,7 +98,7 @@ export class WebGl2Backend implements RenderBackend {
       this.buffers.push(b);
       return b;
     };
-    make(gl.ARRAY_BUFFER, scene.vertices);
+    this.vertexBuffer = make(gl.ARRAY_BUFFER, scene.vertices);
     const bytes = VERTEX_STRIDE * 4;
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, bytes, 0);
@@ -196,7 +206,7 @@ export class WebGl2Backend implements RenderBackend {
       gl.uniform4f(u.base, m[o]!, m[o + 1]!, m[o + 2]!, m[o + 3]!);
       gl.uniform4f(u.emissiveUnlit, m[o + 4]!, m[o + 5]!, m[o + 6]!, pass === 2 ? 1 : m[o + 7]!);
       gl.uniform4f(u.surface, m[o + 8]!, m[o + 9]!, m[o + 10]!, m[o + 11]!);
-      gl.drawElements(pass === 2 ? gl.LINES : gl.TRIANGLES, p.indexCount, gl.UNSIGNED_INT, p.indexStart * 4);
+      gl.drawElements(pass === 2 ? gl.LINES : gl.TRIANGLES, d.indexCount ?? p.indexCount, gl.UNSIGNED_INT, p.indexStart * 4);
     }
     gl.bindVertexArray(null);
   }

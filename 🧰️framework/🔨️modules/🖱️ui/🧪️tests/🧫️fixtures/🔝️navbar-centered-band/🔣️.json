@@ -15,6 +15,11 @@
     "exampleControlWidthFeedsReservationAndPaint": true,
     "taskManagerLabelUsesPanelToggleVocabulary": true
   },
+  "compactRail": [
+    { "name": "a German action and the mode switch share a phone rail", "width": 320, "occupied": [145, 98], "centered": 140, "scroll": true },
+    { "name": "an embedded shell fits at the exact boundary", "width": 383, "occupied": [145, 98], "centered": 140, "scroll": false },
+    { "name": "a desktop shell keeps separate centered controls together", "width": 1366, "occupied": [248, 308], "centered": 620, "scroll": false }
+  ],
   "occupancy": [
     { "name": "a filler renders nothing, so its box is free room", "childElementCount": 0, "textContent": "", "occupies": false },
     { "name": "whitespace-only text is still nothing", "childElementCount": 0, "textContent": "\n  ", "occupies": false },

@@ -1,0 +1,39 @@
+{
+  "radiusM": 0.11,
+  "gravityMS2": 9.80665,
+  "freeFlightS": [
+    [
+      0.02,
+      0.24
+    ],
+    [
+      0.25,
+      0.72
+    ],
+    [
+      0.74,
+      1.15
+    ]
+  ],
+  "floorContactsS": [
+    [
+      0,
+      0.02
+    ],
+    [
+      0.72,
+      0.74
+    ],
+    [
+      1.15,
+      1.6
+    ]
+  ],
+  "crossbarContactS": [
+    0.24,
+    0.25
+  ],
+  "maxTrajectoryErrorM": 0.00005,
+  "maxMeshContactErrorM": 0.0005,
+  "maxSupportMotionM": 0.00001
+}

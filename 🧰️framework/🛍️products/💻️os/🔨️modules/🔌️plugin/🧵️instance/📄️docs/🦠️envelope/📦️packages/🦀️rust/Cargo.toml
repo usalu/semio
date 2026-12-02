@@ -1,0 +1,68 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-plugin-instance-docs-envelope"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Envelope jobs of the instance docs: envelope ingress, decode, store replacement and archive loads"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-instance-docs-envelope"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value-native-owned = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+semio-framework-job-native-decode = { path = "../../../../../../../../../🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }
+semio-plugin-interaction = { path = "../../../../../🕹️interaction/📦️packages/🦀️rust" }
+semio-plugin-operation = { path = "../../../../../♻️cancellation/📦️packages/🦀️rust" }
+semio-plugin-decl-views = { path = "../../../../../📜️declaration/👁️view/📦️packages/🦀️rust" }
+semio-plugin-instance-natural-publication = { path = "../../../../🎟️natural-publication/📦️packages/🦀️rust" }
+semio-plugin-decl-media = { path = "../../../../../📜️declaration/🎞️media/📦️packages/🦀️rust" }
+semio-plugin-decl-emission = { path = "../../../../../📜️declaration/📨️emission/📦️packages/🦀️rust" }
+semio-plugin-decl-app = { path = "../../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
+semio-plugin-child = { path = "../../../../../🪆️child/📦️packages/🦀️rust" }
+semio-plugin-composition-publication = { path = "../../../../../🧩️composition/📬️publication/📦️packages/🦀️rust" }
+semio-plugin-document-media = { path = "../../../../../🗃️document/📦️packages/🦀️rust" }
+semio-plugin-job = { path = "../../../../../👷️job/📦️packages/🦀️rust" }
+semio-plugin-command = { path = "../../../../../🎮️command/📦️packages/🦀️rust" }
+semio-plugin-retained-command = { path = "../../../../../🧵️retained-command/📦️packages/🦀️rust" }
+semio-plugin-retained-command-operation = { path = "../../../../../🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust" }
+semio-plugin-instance-jobs = { path = "../../../../👷️jobs/📦️packages/🦀️rust" }
+semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+semio-framework-async = { path = "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }
+semio-framework-composition-admission = { path = "../../../../../../../../../🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
+semio-framework-diagnostic = { path = "../../../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+semio-framework-job-payload = { path = "../../../../../../../../../🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
+semio-framework-job-worker = { path = "../../../../../../../../../🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust" }
+semio-framework-job-worker-authority = { path = "../../../../../../../../../🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust" }
+semio-plugin-ownership = { path = "../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
+semio-plugin-store-lifecycle = { path = "../../../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
+semio-plugin-instance-stores = { path = "../../../../🏪️stores/📦️packages/🦀️rust" }
+semio-plugin-instance-children = { path = "../../../../🪆️children/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-artifact-reference = { workspace = true }
+semio-plugin-reactor-app = { path = "../../../../../⚛️reactor/🔌️app/📦️packages/🦀️rust" }
+semio-plugin-reactor-tasks = { path = "../../../../../⚛️reactor/⏲️tasks/📦️packages/🦀️rust" }
+semio-plugin-time-travel = { path = "../../../../../⏪️time-travel/📦️packages/🦀️rust" }
+semio_ui_contract = { path = "../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
+
+[dev-dependencies]
+semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-trace = { workspace = true }
+serde_json = { workspace = true }
+
+[features]
+artifact-app-testing = []

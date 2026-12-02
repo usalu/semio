@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { verifyBimGuest } from "../../../../../../../🌎️hub/🧩️compositions/🏙️bim/🧪️tests/🌐️guest/🟦️.ts";
+import { MODULE_PLUGIN_ROUTE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+import { repoPlaywrightBrowsersPath } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts";
+process.env.PLAYWRIGHT_BROWSERS_PATH = repoPlaywrightBrowsersPath(process.cwd());
+const modules = resolve(".cache/b/p/m/browser/prototype/modules");
+const receipt = Bun.file(resolve(modules, "🏬️bim/🧾️receipt.json"));
+const expected = process.env.BIM_SMOKE_COMPONENT_SHA256;
+const before = await receipt.json();
+if (expected) assert.equal(before.wasmSha256, expected);
+await verifyBimGuest(modules, { pluginId: "bim", moduleUrl: `${MODULE_PLUGIN_ROUTE}/🏬️bim/🌉️bridge.js` }, new AbortController().signal);
+assert.deepEqual(await receipt.json(), before);
+console.log("BIM published guest passed");

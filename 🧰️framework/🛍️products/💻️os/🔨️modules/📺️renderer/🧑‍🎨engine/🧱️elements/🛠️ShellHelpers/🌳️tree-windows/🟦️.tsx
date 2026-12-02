@@ -22,6 +22,7 @@ import {
 } from "@semio-tech/framework";
 // #endregion 🔌️Adapters
 import { TREE_WINDOW_BODY_NODE_BUDGET, type TreePanelConfig, UI_TERMINOLOGY_NATIVE } from "@semio-tech/ui-react";
+import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
 import { ShellFaultBoundary } from "../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { builtNodeToSnapshot, UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { InterpretedUiNode } from "../../🗣️Interpreter/🟦️.tsx";
@@ -193,6 +194,9 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
   const bodies = new Map<string, TreeWindowBodyState>();
   const pending = new Set<string>();
   const inFlight = new Set<string>();
+  const deferredResources = new Set<string>();
+  let resourceEpoch = 0;
+  let resourceScheduled = false;
   const unsendable = new Set<string>();
   let viewportRows: number | undefined;
   let timer: unknown = null;
@@ -212,11 +216,23 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
   const flush = () => {
     cancelTimer();
     for (const bodyKey of [...pending]) {
-      if (inFlight.has(bodyKey)) continue;
+      if (inFlight.has(bodyKey) || deferredResources.has(bodyKey)) continue;
       pending.delete(bodyKey);
       inFlight.add(bodyKey);
       options.refresh(bodyKey);
     }
+  };
+  const deferResource = (bodyKey: string) => {
+    deferredResources.add(bodyKey);
+    if (resourceScheduled) return;
+    resourceScheduled = true;
+    const epoch = resourceEpoch;
+    queueMicrotask(() => {
+      if (epoch !== resourceEpoch) return;
+      resourceScheduled = false;
+      deferredResources.clear();
+      flush();
+    });
   };
   const arm = () => {
     if (timer !== null) return;
@@ -234,7 +250,8 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       if (page === 0) state.formPages.delete(windowId);
       else state.formPages.set(windowId, page);
       pending.add(bodyKey);
-      flush();
+      if (windowId.startsWith(WINDOW_RESOURCE.prefix)) deferResource(bodyKey);
+      else { deferredResources.delete(bodyKey); flush(); }
     },
     setOpen: (bodyKey, nodeKey, open) => {
       const state = bodyState(bodyKey);
@@ -245,6 +262,7 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
         state.windows.delete(nodeKey);
       }
       pending.add(bodyKey);
+      deferredResources.delete(bodyKey);
       flush();
     },
     reportWindows: (bodyKey, requests, rows) => {
@@ -297,6 +315,9 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
     },
     reset: () => {
       cancelTimer();
+      resourceEpoch += 1;
+      resourceScheduled = false;
+      deferredResources.clear();
       bodies.clear();
       pending.clear();
       inFlight.clear();

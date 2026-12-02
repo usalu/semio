@@ -4017,8 +4017,17 @@ dependencies = [
  "semio-os-store-message-ledger",
  "semio-os-store-one-item",
  "semio-os-store-projection",
+ "semio-os-store-replay-post",
  "semio-os-store-snapshot-clone",
  "semio-os-vcs",
+]
+
+[[package]]
+name = "semio-os-store-replay-post"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-snapshot-projection",
 ]
 
 [[package]]

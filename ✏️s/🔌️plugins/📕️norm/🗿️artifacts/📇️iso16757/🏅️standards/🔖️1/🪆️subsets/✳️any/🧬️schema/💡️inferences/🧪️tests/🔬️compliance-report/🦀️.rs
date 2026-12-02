@@ -201,7 +201,7 @@ async fn snapshot_validates_against_committed_json_schema() {
     );
     assert!(!schema_text.contains("\"catalogue\": {\n      \"type\": \"object\"\n    }"), "catalogue must not be a bare object stub");
     for doc in [Iso16757Snapshot::default(), Iso16757Snapshot::broken_fixture()] {
-        let snap = serde_json::to_value(&doc).expect("snap");
+        let snap = serde_json::Value::from(semio_framework_value::ToValue::to_value(&doc));
         let tmp = std::env::temp_dir().join(format!("iso16757-snap-{}.json", std::process::id()));
         std::fs::write(&tmp, serde_json::to_string_pretty(&snap).unwrap()).unwrap();
         let status = semio_s_plugin_norm_compliance::python_oracle::command()
@@ -285,9 +285,19 @@ fn check_sources_contain_no_fingerprint_gaming_patterns() {
         ".len().max(1)",
     ];
     let mut hits = Vec::new();
-    for name in ["📈️part1.rs", "📐️part2.rs", "📚️part4.rs", "🔄part5.rs"] {
-        let path = checks_dir.join(name);
-        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    for name in ["📈️part1", "📐️part2", "📚️part4", "🔄️part5"] {
+        let mut pending = vec![checks_dir.join(name)];
+        let mut text = String::new();
+        while let Some(path) = pending.pop() {
+            for entry in std::fs::read_dir(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display())).map(|e| e.expect("entry").path()) {
+                if entry.is_dir() {
+                    pending.push(entry);
+                } else if entry.extension().is_some_and(|ext| ext == "rs") {
+                    text.push_str(&std::fs::read_to_string(&entry).unwrap_or_else(|e| panic!("read {}: {e}", entry.display())));
+                    text.push('\n');
+                }
+            }
+        }
         for pat in forbidden {
             if text.contains(pat) {
                 hits.push(format!("{name}: {pat}"));
@@ -335,7 +345,7 @@ fn cucumber_mutate_feature_covers_every_rust_kind() {
         if t.starts_with('|') && !t.contains(" id ") && !t.contains("---") {
             let cells: Vec<_> = t.split('|').map(|c| c.trim()).filter(|c| !c.is_empty()).collect();
             if cells.len() >= 3 && cells[0].contains('-') {
-                feature_kinds.push(cells[0].to_string());
+                feature_kinds.push(cells[0].strip_suffix("-middle").unwrap_or(cells[0]).to_string());
             }
         }
     }
@@ -346,7 +356,8 @@ fn cucumber_mutate_feature_covers_every_rust_kind() {
     assert_eq!(
         feature_kinds,
         expected,
-        "🥒️.feature differential Examples must list every Rust KINDS entry (currently documents 21 kinds while catalog has {})",
+        "🥒️.feature differential Examples must list every Rust KINDS entry (the feature documents {} kinds while the catalog has {})",
+        feature_kinds.len(),
         rust_kinds.len()
     );
 }

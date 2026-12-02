@@ -55,7 +55,7 @@ use semio_plugin_store_lifecycle::store_lifecycle::ArtifactStoreInitializationJo
 
 #[path = "📨️envelope-decode-and-ingress/🦀️.rs"]
 mod envelope_decode_and_ingress;
-pub use envelope_decode_and_ingress::{ActiveArtifactEnvelopeDecode, ActiveArtifactEnvelopeDecodeState, ActiveArtifactEnvelopeIngress, ArtifactEnvelopeDecodeOperationHandle, ArtifactEnvelopeDecodeOperationPoll, envelope_decode_replacement, original_composed_lifecycle_step, original_rejection_lifecycle};
+pub use envelope_decode_and_ingress::{ArtifactEnvelopeDecodeRefusal, ActiveArtifactEnvelopeDecode, ActiveArtifactEnvelopeDecodeState, ActiveArtifactEnvelopeIngress, ArtifactEnvelopeDecodeOperationHandle, ArtifactEnvelopeDecodeOperationPoll, envelope_decode_replacement, original_composed_lifecycle_step, original_rejection_lifecycle};
 use envelope_decode_and_ingress::original_worker_lifecycle;
 
 #[path = "🏷️candidate-publication-and-composition-pins/🦀️.rs"]

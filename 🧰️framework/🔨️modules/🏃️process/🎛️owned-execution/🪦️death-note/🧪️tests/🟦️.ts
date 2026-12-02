@@ -4,7 +4,7 @@ import {expect,test} from "bun:test";
 import {mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {deathCauseV1,findCrashReportV1,ownedDeathNoteV1,recordStopRequestV1,stopRequestSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
+import {deathCauseV1,findCrashReportV1,ownedDeathNoteV1,recordStopRequestV1,stopRequestSenderV1,wardenKillSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
 import {runOwnedCommand} from "../../🟦️.ts";
 
 const report=(pid:number,type="EXC_BREAKPOINT")=>`{"app_name":"bun"}\n{"pid" : ${pid},"exception" : {"type":"${type}","signal":"SIGKILL"},"termination":{"namespace":"FOUNDATION","code":1}}`;
@@ -85,5 +85,19 @@ test("a death that follows a noted stop request names who asked, in both languag
   expect(en).toContain("by repo service host stop");expect(en).not.toContain("nobody here stopped it");expect(de).toContain("beendet von repo service host stop");
   expect(stopRequestSenderV1(directory,now+10*60_000)).toBeUndefined();
   expect(ownedDeathNoteV1({label:"x",pid:1,signal:"SIGTERM",status:null,stderrTail:"x"})).toContain("nobody here stopped it");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a death the host warden caused names the warden, the alarm id, the reason and the trigger in both languages, and a pid without an alarm or an old alarm keeps the unattributed wording",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"warden-alarms-")),file=join(directory,"alarms.jsonl"),now=1_000_000_000_000;
+ const alarm=(pid:number,atMs:number,action="cancel")=>JSON.stringify({version:1,atMs,action,reason:"danger",id:`${pid}.abcd1234`,pid,trigger:"compressed",text:{en:`[Warden] cancelled bun-eval pid ${pid}: compressed memory`,de:`[Wächter] abgebrochen bun-eval pid ${pid}: komprimierter Speicher`}});
+ try{
+  writeFileSync(file,[alarm(7,now-5000),alarm(8,now-4000),alarm(9,now-3000,"report")].join("\n")+"\n");
+  const kill=wardenKillSenderV1(7,file,now);
+  expect(kill).toMatchObject({alarm:`7.abcd1234@${now-5000}`,action:"cancel",reason:"danger",trigger:"compressed"});
+  const [en,de]=ownedDeathNoteV1({label:"x",pid:7,signal:"SIGKILL",status:null,stderrTail:"x",warden:kill!}).split("\n");
+  expect(en).toContain("host memory warden");expect(en).toContain("alarm 7.abcd1234@");expect(en).toContain("trigger compressed");expect(en).toContain("compressed memory");expect(en).not.toContain("nobody here stopped it");
+  expect(de).toContain("Host-Speicherwächter");expect(de).toContain("Auslöser compressed");expect(de).toContain("komprimierter Speicher");
+  expect(wardenKillSenderV1(9,file,now)).toBeUndefined();expect(wardenKillSenderV1(10,file,now)).toBeUndefined();expect(wardenKillSenderV1(7,file,now+10*60_000)).toBeUndefined();expect(wardenKillSenderV1(7,join(directory,"none.jsonl"),now)).toBeUndefined();
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

@@ -68,7 +68,7 @@ pub fn drive_reconcile_within(patches: &patches::PatchTracker, opportunities: us
     let mut spent = 0usize;
     for _ in 0..opportunities {
         if cx.should_yield(){break}
-        let drivable = patches.has_drivable_work();
+        let drivable = patches.has_drive_candidates();
         let can_publish = with_pending_patches(|pending| pending.borrow().has_capacity());
         if !drivable && !(can_publish && patches.has_publishable_work()) {
             break;
@@ -142,9 +142,29 @@ struct OriginalPublicationReceipts{
 
 pub(super) struct OriginalPublicationReceiptRefusal{pub receipts:OriginalPublicationReceipts,pub error:semio_framework_job::OriginalTurnFailure}
 
-pub(super) struct RefusedPublicationOwner{pub instance:u32,pub operation:semio_framework_job::OperationId,pub generation:semio_framework_job::Generation,pub output:std::mem::ManuallyDrop<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>,pub receipts:std::mem::ManuallyDrop<OriginalPublicationReceipts>}
+pub(super) struct RefusedPublicationOwner{pub instance:u32,pub operation:semio_framework_job::OperationId,pub generation:semio_framework_job::Generation,pub output:Option<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>,pub retirement:Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>>,pub receipts:std::mem::ManuallyDrop<OriginalPublicationReceipts>}
 
-impl Drop for RefusedPublicationOwner{fn drop(&mut self){assert!(std::thread::panicking(),"original refused publication reached Drop before explicit funded retirement");}}
+impl Drop for RefusedPublicationOwner{fn drop(&mut self){assert!(std::thread::panicking()||(self.output.is_none()&&self.retirement.is_none()),"original refused publication reached Drop before explicit funded retirement");}}
+
+/// ♻️ Retires the refused publication's output under the next turn's own funded context and releases its receipts once the output is gone, so a refused or cancelled publication never poisons the turns that follow; answers whether the refusal slot is now empty.
+pub(super) fn retire_refused_publication(cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+ let Some(mut owner)=REFUSED_PUBLICATION.with(|slot|slot.borrow_mut().take())else{return Ok(true)};
+ let result=(||{
+  for _ in 0..PATCH_CLOSE_UNITS_PER_TURN{
+   if owner.output.is_none()&&owner.retirement.is_none(){return Ok(true)}
+   if cx.should_yield(){return Ok(false)}
+   let grant=cx.retained_grant();
+   let demand=semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&owner.output,&owner.retirement,grant.maximum_copy_bytes)?;
+   if grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(false)}
+   let RefusedPublicationOwner{output,retirement,..}=&mut owner;
+   semio_framework_job::close_original_effect_step(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(output,retirement,effect))?;
+  }
+  Ok::<_,semio_framework_job::OriginalTurnFailure>(owner.output.is_none()&&owner.retirement.is_none())
+ })();
+ let done=matches!(result,Ok(true));
+ if done{unsafe{std::mem::ManuallyDrop::drop(&mut owner.receipts)};std::mem::forget(owner)}else{REFUSED_PUBLICATION.with(|slot|*slot.borrow_mut()=Some(owner))}
+ result
+}
 
 /// 📥️ Collects each actual producer delta once into the same original recipient before semantic publication.
 #[doc(hidden)]
@@ -155,8 +175,8 @@ pub fn collect_original_publication_receipts(output:&mut semio_plugin_runtime_op
  if let Some(receiving)=receipts.receiving{let unique=actual.iter().flatten().count()==1&&actual.iter().flatten().any(|(family,_,_)|Some(*family)==receiving.family);let posted=receiving.before.checked_add(receiving.posted);if !unique||receiving.recipient!=cx.original_recipient_identity()||posted.as_ref().ok()!=Some(&cx.retained_progress()){return Err(OriginalPublicationReceiptRefusal{receipts,error:semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original posted publication receipt lacks its unique family or actual recipient binding").into()})}}
  for (family,grant,progress) in actual.into_iter().flatten(){
   let remaining=receipts.receiving.map_or_else(||cx.retained_grant(),|receiving|receiving.grant);
-  if (grant.maximum_items>remaining.maximum_items||grant.maximum_copy_bytes>remaining.maximum_copy_bytes||grant.maximum_capacity_bytes>remaining.maximum_capacity_bytes||grant.maximum_release_bytes>remaining.maximum_release_bytes||grant.maximum_depth>remaining.maximum_depth||!progress.fits(grant))&&refusal.is_none(){refusal=Some(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated,format!("original publication receipt exceeds its producer or remaining caller authority ({family:?}: grant {grant:?}, remaining {remaining:?}, progress {progress:?})")).with_retained_progress(progress));}
-  let unposted=if let Some(receiving)=receipts.receiving.filter(|receiving|receiving.family==Some(family)){let subtract=|whole:usize,posted:usize|whole.checked_sub(posted).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated,format!("original publication full receipt of {family:?} is smaller than its already received effects (receipt {progress:?}, received {:?})",receiving.posted)).with_retained_progress(progress));match (||Ok::<_,semio_framework_value::ValueError>(semio_framework_value::RetainedCloneProgress{copied_items:subtract(progress.copied_items,receiving.posted.copied_items)?,copied_bytes:subtract(progress.copied_bytes,receiving.posted.copied_bytes)?,retained_capacity_bytes:subtract(progress.retained_capacity_bytes,receiving.posted.retained_capacity_bytes)?,released_bytes:subtract(progress.released_bytes,receiving.posted.released_bytes)?}))(){Ok(progress)=>progress,Err(error)=>return Err(OriginalPublicationReceiptRefusal{receipts,error:error.into()})}}else{progress};
+  if (grant.maximum_items>remaining.maximum_items||grant.maximum_copy_bytes>remaining.maximum_copy_bytes||grant.maximum_capacity_bytes>remaining.maximum_capacity_bytes||grant.maximum_release_bytes>remaining.maximum_release_bytes||grant.maximum_depth>remaining.maximum_depth||!progress.fits(grant))&&refusal.is_none(){refusal=Some(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original publication receipt exceeds its producer or remaining caller authority").with_retained_progress(progress));}
+  let unposted=if let Some(receiving)=receipts.receiving.filter(|receiving|receiving.family==Some(family)){let subtract=|whole:usize,posted:usize|whole.checked_sub(posted).ok_or_else(||{semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original publication full receipt is smaller than its already received effects").with_retained_progress(progress)});match (||Ok::<_,semio_framework_value::ValueError>(semio_framework_value::RetainedCloneProgress{copied_items:subtract(progress.copied_items,receiving.posted.copied_items)?,copied_bytes:subtract(progress.copied_bytes,receiving.posted.copied_bytes)?,retained_capacity_bytes:subtract(progress.retained_capacity_bytes,receiving.posted.retained_capacity_bytes)?,released_bytes:subtract(progress.released_bytes,receiving.posted.released_bytes)?}))(){Ok(progress)=>progress,Err(error)=>return Err(OriginalPublicationReceiptRefusal{receipts,error:error.into()})}}else{progress};
   if let Err(error)=cx.consume_retained(unposted){if refusal.is_none(){refusal=Some(error)}else if receipt_refusal.is_none(){receipt_refusal=Some(error)}}
  }
  match refusal{Some(error)=>Err(OriginalPublicationReceiptRefusal{receipts,error:{let original=semio_framework_job::OriginalTurnFailure::from(error);semio_framework_job::OriginalTurnFailure{receipt_refusal,context_refusal:None,..original}}}),None=>Ok(())}
@@ -164,7 +184,7 @@ pub fn collect_original_publication_receipts(output:&mut semio_plugin_runtime_op
 
 pub(super) fn retain_refused_publication(instance:u32,output:semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput,refusal:OriginalPublicationReceiptRefusal,cx:&semio_framework_job::StepContext<'_>)->semio_framework_job::OriginalTurnFailure{
  let OriginalPublicationReceiptRefusal{receipts,error}=refusal;
- REFUSED_PUBLICATION.with(|owner|{let mut owner=owner.borrow_mut();assert!(owner.is_none(),"original Reactor refusal slot cannot replace an earlier original output");*owner=Some(RefusedPublicationOwner{instance,operation:cx.operation(),generation:cx.generation(),output:std::mem::ManuallyDrop::new(output),receipts:std::mem::ManuallyDrop::new(receipts)});});error
+ REFUSED_PUBLICATION.with(|owner|{let mut owner=owner.borrow_mut();assert!(owner.is_none(),"original Reactor refusal slot cannot replace an earlier original output");*owner=Some(RefusedPublicationOwner{instance,operation:cx.operation(),generation:cx.generation(),output:Some(output),retirement:None,receipts:std::mem::ManuallyDrop::new(receipts)});});error
 }
 
 pub(super) fn route_exchange_output(instance:u32,mut output:semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput,effects:&mut Vec<Effect>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{

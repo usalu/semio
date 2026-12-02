@@ -4,12 +4,18 @@ import { defineConfig } from "vitest/config";
 import rendererConfig from "@semio-tech/framework-renderer-react/testing/config";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const puzzleWasm = "\0semio-puzzle-wasm-session-double";
 
 /** 🖼️ Vitest for the laws where one plugin meets the real renderer; plugins may not import renderer internals, so these live where plugins may meet. */
 export default defineConfig({
   ...rendererConfig,
   root,
   cacheDir: `${rendererConfig.cacheDir}-composition`,
+  plugins: [...(rendererConfig.plugins ?? []), {
+    name: "puzzle-wasm-session-double",
+    resolveId: (id) => id === "@semio-tech/puzzle-wasm" ? puzzleWasm : undefined,
+    load: (id) => id === puzzleWasm ? 'throw new Error("Board session registration must not load Puzzle WASM");' : undefined,
+  }],
   test: {
     ...rendererConfig.test,
     root,

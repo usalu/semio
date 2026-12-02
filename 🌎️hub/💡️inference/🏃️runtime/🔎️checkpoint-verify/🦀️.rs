@@ -1,15 +1,34 @@
 //! 🔎️ Checkpoint verification: preflight completion, publication frontiers, checkpoint publication and verification.
 
-use semio_hub_inference_runtime_contract::{APPROVAL_MAX_RECORDS, GisMapApprovalCheckpointRequestV1, GisMapApprovalCommitErrorV1, GisMapApprovalReceiptV1, GisMapCommitConflictArmV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapJournalReceiptV1, GisMapParentSnapshotV1, gis_map_commit_conflict, gis_map_storage_refusal, record_prepare_conflict};
+use semio_hub_inference_runtime_contract::{APPROVAL_MAX_RECORDS, GisMapApprovalCheckpointRequestV1, GisMapApprovalCommitErrorV1, GisMapApprovalReceiptV1, GisMapApprovalRequestTokenV1, GisMapCommitConflictArmV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentStoresV1, GisMapDocumentWriteLeaseV1, GisMapJournalReceiptV1, GisMapParentSnapshotV1, gis_map_commit_conflict, gis_map_storage_refusal, record_prepare_conflict};
 use std::sync::Arc;
 use directory::os_directory::{ArtifactFrontier, DocumentScope};
 use semio_hub_inference_binding::ComposedMapCommitBindingV1;
 use semio_hub_inference::{InferenceErrorV1, InferenceOperationControlV1, sha256};
 use semio_hub_inference::wal::InferenceWalTargetV1;
-use crate::{RetainedGisMapApprovalCommitterV1, RetainedGisMapDocumentStateV1};
+use crate::{GisMapAssemblyOwnerV1, GisMapDurableRequestV1, GisMapDurableTurnV1, RetainedGisMapApprovalCommitterV1, RetainedGisMapDocumentStateV1};
+use crate::durable_source::GisMapDurableSourceAdmissionV1;
 
 impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
-    pub(super) async fn finish_preflight(&self, key: &str, candidate: &GisMapCommitIdentityV1, snapshot: &GisMapParentSnapshotV1<B>, observed: &db::CheckpointPublicationSnapshot) -> Result<(), GisMapApprovalCommitErrorV1> {
+    fn admit_preflight_source(&self, pending: &mut GisMapDurableRequestV1, generation: u64) -> Result<bool, GisMapApprovalCommitErrorV1> {
+        use semio_framework_job::{Generation, Operation, RevisionId, allocate_operation_id};
+        if pending.source.is_none() {
+            let (policy, clock) = self.durable_source_policy.ok_or(GisMapApprovalCommitErrorV1::Unavailable)?;
+            let deadline = pending.request_deadline_ms.ok_or(GisMapApprovalCommitErrorV1::Unavailable)?;
+            let permit = policy.admit(deadline).map_err(|error| gis_map_storage_refusal(&error))?;
+            let now = clock().ok_or(GisMapApprovalCommitErrorV1::Unavailable)?;
+            if now / 1000 >= deadline { return Err(GisMapApprovalCommitErrorV1::Rejected); }
+            let operation = Operation::new(allocate_operation_id(), RevisionId(pending.base_frontier.last_commit_seq), Generation(generation), 0);
+            pending.source = Some(GisMapDurableTurnV1::new(permit, operation, clock).map_err(|error| gis_map_storage_refusal(&error))?);
+        }
+        match pending.source.as_mut().expect("preflight owns its Original Source").admit_step() {
+            GisMapDurableSourceAdmissionV1::Pending => Ok(false),
+            GisMapDurableSourceAdmissionV1::Ready => Ok(true),
+            GisMapDurableSourceAdmissionV1::Refused => Err(GisMapApprovalCommitErrorV1::Rejected),
+        }
+    }
+
+    pub(super) async fn finish_preflight(&self, key: &str, candidate: &GisMapCommitIdentityV1, request: &Arc<GisMapApprovalRequestTokenV1>, snapshot: &GisMapParentSnapshotV1<B>, observed: &db::CheckpointPublicationSnapshot) -> Result<(), GisMapApprovalCommitErrorV1> {
         if !Self::checkpoint_matches_frontier(observed, observed.authority_generation, &candidate.base_frontier, &candidate.scope) {
             return Err(gis_map_commit_conflict(GisMapCommitConflictArmV1::PreflightCheckpointDiffers));
         }
@@ -34,16 +53,27 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
             documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: Some(identity), document_write: None });
             return Err(gis_map_commit_conflict(GisMapCommitConflictArmV1::PreflightWriterMissing));
         };
-        match self.build_assembly(owners, identity, snapshot, document_write) {
-            Ok(state) => {
-                documents.insert(key.to_owned(), state);
-                Ok(())
-            }
-            Err((error, owners)) => {
-                documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: None, document_write: None });
-                Err(error)
-            }
+        if !Self::request_matches(&document_write, request) {
+            documents.insert(key.to_owned(), RetainedGisMapDocumentStateV1::Ready { owners, pending: Some(identity), document_write: Some(document_write) });
+            return Err(gis_map_commit_conflict(GisMapCommitConflictArmV1::PreflightIdentityOrStoresDiffer));
         }
+        let (state, result) = self.advance_preflight(owners, identity, document_write, snapshot);
+        documents.insert(key.to_owned(), state);
+        result
+    }
+
+    pub(super) fn advance_preflight(&self, owners: GisMapDocumentStoresV1<B>, mut identity: GisMapDurableRequestV1, document_write: GisMapDocumentWriteLeaseV1, snapshot: &GisMapParentSnapshotV1<B>) -> (RetainedGisMapDocumentStateV1<B>, Result<(), GisMapApprovalCommitErrorV1>) {
+        let (owners, result) = match self.admit_preflight_source(&mut identity, owners.generation) {
+            Ok(true) => match self.build_assembly(owners, &identity, snapshot) {
+                Ok((owner, owners)) => return (RetainedGisMapDocumentStateV1::Assembly {
+                    owner: GisMapAssemblyOwnerV1::new(owner), handle: owners.handle, scope: owners.scope, generation: owners.generation,
+                    identity, document_write, fence: owners.fence,
+                }, Ok(())),
+                Err((error, owners)) => (owners, Err(error)),
+            },
+            result => (owners, result.map(|_| ())),
+        };
+        (RetainedGisMapDocumentStateV1::Ready { owners, pending: Some(identity), document_write: Some(document_write) }, result)
     }
 
     pub fn publication_frontier(scope: &DocumentScope, snapshot: &db::CheckpointPublicationSnapshot) -> Option<ArtifactFrontier> {

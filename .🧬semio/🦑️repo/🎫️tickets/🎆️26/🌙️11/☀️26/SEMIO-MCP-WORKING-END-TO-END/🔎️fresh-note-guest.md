@@ -13,4 +13,6 @@ The run's reservation grew in place during the build (512 -> 2574 -> 3510 -> 444
 
 ## Build and probe
 
-See the sections below (updated as results land).
+- My own rebuild (`gw-component-build7.txt`) was stopped by the coordinator at about 03:25 together with stale watcher shells; the note guest build was restarted as `🗑️generated/gw-component-build8.txt` with the fixed broker (it is in graph-slice reading at the time of writing).
+- Build result, install of `s.note.note` and the note create time are therefore still open; they come from build 8 and the next native probe (budget 210 s; stale guest baseline 226.6 s / 40 turns).
+- Next levers if over budget: one-effect-per-crossing admission in the guest, `OriginalReturnBudgetSnapshot::remaining`, `memmove` in capture, predecoded interpreter stream.

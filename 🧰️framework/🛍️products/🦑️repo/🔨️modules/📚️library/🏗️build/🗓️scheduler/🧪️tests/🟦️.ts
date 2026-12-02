@@ -16,7 +16,7 @@ import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️proc
 
 const oracle=join(import.meta.dir,"🐍️.py"),ajv=new Ajv({strict:false,allowUnionTypes:true}),definitions=schema.definitions;
 const validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions,$ref:`#/definitions/${name}`});
-type Scenario={id:string;policy:Record<string,unknown>;budgetMegabytes:number;availableMegabytes?:number;jobs:{ticket:string;at:number;agent:string;durationMs:number;priority:"background"|"agent"|"interactive";depth:number;key:string;peakMegabytes:number;lane?:string;cancelAt?:number}[];starts:[string,number][]};
+type Scenario={id:string;policy:Record<string,unknown>;budgetMegabytes:number;availableMegabytes?:number;jobs:{ticket:string;at:number;agent:string;durationMs:number;priority:"background"|"agent"|"interactive";depth:number;key:string;peakMegabytes:number;lane?:string;cancelAt?:number;topAt?:number}[];starts:[string,number][]};
 const scenarios=corpus.scenarios as unknown as Scenario[];
 const policyOf=(overrides:Record<string,unknown>):SchedulerPolicyV1=>({...SCHEDULER_POLICY_V1,...overrides}) as SchedulerPolicyV1;
 const requestOf=(job:Scenario["jobs"][number]):JobRequestV1=>({id:job.ticket,agent:job.agent,workspace:"w",class:"compile",priority:job.priority,depth:job.depth,key:job.key,...job.lane===undefined?{}:{lane:job.lane},estimate:{class:"phase:compile",floorMegabytes:0,learnedPeakMegabytes:job.peakMegabytes,limitMegabytes:job.peakMegabytes}});
@@ -30,7 +30,7 @@ function simulate(scenario:Scenario):[string,number][]{
    if(event.type==="completed"||event.type==="expired")ends.delete(event.jobId);
   }
  };
- const times=new Set(scenario.jobs.flatMap(job=>[job.at,...job.cancelAt===undefined?[]:[job.cancelAt]]));
+ const times=new Set(scenario.jobs.flatMap(job=>[job.at,...job.cancelAt===undefined?[]:[job.cancelAt],...job.topAt===undefined?[]:[job.topAt]]));
  let clock=-1;
  for(;;){
   const next=[...times,...ends.values()].filter(time=>time>clock);if(next.length===0)break;
@@ -44,6 +44,7 @@ function simulate(scenario:Scenario):[string,number][]{
    if(row?.stopping&&row.runner===job.ticket)apply([{type:"completed",at:clock,jobId:row.id,exit:"cancelled"}],clock);
   }
   for(const job of scenario.jobs)if(job.at===clock)apply(decideSubmitV1(policy,state,requestOf(job),clock).events,clock);
+  for(const job of scenario.jobs)if(job.topAt===clock&&state.ticketJob[job.ticket]!==undefined)apply([{type:"prioritized",at:clock,jobId:state.ticketJob[job.ticket]!,priority:"top"}],clock);
   apply(decideTickV1(policy,state,clock,host),clock);
  }
  return starts;
@@ -55,7 +56,7 @@ const run=(policy:Record<string,unknown>,jobs:Scenario["jobs"],budgetMegabytes=8
 test("the policy, the corpus, every event kind and a snapshot satisfy the closed schema (Ajv)",()=>{
  expect(validator("PolicySchema")(definitions.Policy.const)).toBe(true);
  expect(validator("Corpus")(corpus)).toBe(true);
- const request=requestOf(job("a","x")),event=validator("Event"),sample:SchedulerEventV1[]=[{type:"submitted",at:1,jobId:"a",request},{type:"attached",at:1,jobId:"a",subscriber:{ticket:"b",agent:"y",workspace:"w",priority:"agent",depth:1}},{type:"started",at:2,jobId:"a",runner:"a",reserveMegabytes:512},{type:"heartbeat",at:3,ticket:"a"},{type:"progressed",at:3,ticket:"a",progress:{phase:"p",done:1,total:2}},{type:"cancelled",at:4,ticket:"a"},{type:"lost",at:4,ticket:"a"},{type:"expired",at:4,jobId:"a"},{type:"completed",at:5,jobId:"a",exit:"ok",observedPeakMegabytes:400},{type:"pruned",at:6}];
+ const request=requestOf(job("a","x")),event=validator("Event"),sample:SchedulerEventV1[]=[{type:"submitted",at:1,jobId:"a",request},{type:"attached",at:1,jobId:"a",subscriber:{ticket:"b",agent:"y",workspace:"w",priority:"agent",depth:1}},{type:"started",at:2,jobId:"a",runner:"a",reserveMegabytes:512},{type:"heartbeat",at:3,ticket:"a"},{type:"prioritized",at:3,jobId:"a",priority:"top"},{type:"prioritized",at:3,jobId:"a",priority:"agent"},{type:"progressed",at:3,ticket:"a",progress:{phase:"p",done:1,total:2}},{type:"cancelled",at:4,ticket:"a"},{type:"lost",at:4,ticket:"a"},{type:"expired",at:4,jobId:"a"},{type:"completed",at:5,jobId:"a",exit:"ok",observedPeakMegabytes:400},{type:"pruned",at:6}];
  for(const row of sample)expect(event(row),JSON.stringify(row)).toBe(true);
  expect(validator("JobRequest")(request)).toBe(true);
  const state=emptySchedulerStateV1(),policy=SCHEDULER_POLICY_V1;
@@ -248,7 +249,7 @@ test("queued jobs wait for capacity in priority order, report their position and
  const t=tempStore({maxConcurrent:1}),positions:number[]=[],order:string[]=[];
  try{
   const controller=new AbortController(),work=(name:string,ms:number)=>async(context:{signal:AbortSignal})=>{order.push(name);await new Promise<void>(resolve=>{const timer=setTimeout(resolve,ms);context.signal.addEventListener("abort",()=>{clearTimeout(timer);resolve();});});return{exit:context.signal.aborted?"cancelled" as const:"ok" as const};};
-  const first=runScheduledV1(t.store,requestOf(job("q1","a",{depth:0})),work("q1",40),{});
+  const first=runScheduledV1(t.store,requestOf(job("q1","a",{depth:0})),work("q1",200),{});
   await new Promise(resolve=>setTimeout(resolve,20));
   const low=runScheduledV1(t.store,requestOf(job("q2","b",{depth:1})),work("q2",10),{onQueued:position=>positions.push(position)});
   const high=runScheduledV1(t.store,requestOf(job("q3","c",{depth:9})),work("q3",10));
@@ -330,4 +331,101 @@ test("the scheduler budget is the memory the host-capacity gate may give out (to
  for(const total of [4096,8192,16384,32768,65536])expect(total-hostFloorMegabytesV1(policy,{totalMegabytes:total}),String(total)).toBe(independent(total));
  expect(defaultSchedulerHostV1().budgetMegabytes).toBe(independent(Math.floor(totalmem()/2**20)));
  expect("hostBudgetMegabytes" in schema.definitions.Policy.const,"the second authority is gone from the scheduler policy").toBe(false);
+});
+
+test("a job marked top starts before every other band, is never overtaken by a smaller job while it waits for memory and a reset returns it to its band",()=>{
+ const policy=policyOf({maxConcurrent:2,agingMs:100000,heartbeatTimeoutMs:1e9}),state=emptySchedulerStateV1(),host={budgetMegabytes:4000};
+ const submit=(id:string,over:Partial<Scenario["jobs"][number]>)=>replaySchedulerV1(policy,decideSubmitV1(policy,state,requestOf(job(id,id,over)),0).events,state);
+ submit("run",{peakMegabytes:3000});replaySchedulerV1(policy,decideTickV1(policy,state,0,host),state);
+ submit("big",{peakMegabytes:3000,priority:"background"});submit("small",{peakMegabytes:500,priority:"interactive",depth:9});
+ replaySchedulerV1(policy,[{type:"prioritized",at:1,jobId:"big",priority:"top"}],state);
+ expect(state.jobs.big!.top).toBe(true);expect(state.jobs.big!.priority).toBe("background");
+ expect(decideTickV1(policy,state,2,host)).toEqual([]);
+ const snapshot=schedulerSnapshotV1(policy,state,2,host);expect(snapshot.queued.map(row=>row.jobId)).toEqual(["big","small"]);expect(snapshot.queued[0]!.top).toBe(true);
+ expect(formatSchedulerSnapshotV1("en",snapshot).join("\n")).toContain("big [top]");expect(formatSchedulerSnapshotV1("de",snapshot).join("\n")).toContain("big [Vorrang]");
+ expect(validator("Snapshot")(snapshot)).toBe(true);
+ replaySchedulerV1(policy,[{type:"completed",at:3,jobId:"run",exit:"ok"}],state);
+ expect(decideTickV1(policy,state,4,host).map(event=>event.type==="started"?event.jobId:event.type)).toEqual(["big","small"]);
+ replaySchedulerV1(policy,[{type:"prioritized",at:5,jobId:"small",priority:"top"},{type:"prioritized",at:5,jobId:"small",priority:"agent"}],state);
+ expect(state.jobs.small!.top).toBeUndefined();expect(state.jobs.small!.priority).toBe("agent");
+});
+
+test("a request can never claim top for itself: only the prioritize verb marks a job",()=>{
+ expect(decideSubmitV1(SCHEDULER_POLICY_V1,emptySchedulerStateV1(),{...requestOf(job("t","a")),priority:"top" as never},0).outcome).toEqual({kind:"invalid",details:"priority"});
+});
+
+test("`repo scheduler prioritize` marks a waiting job by ticket or by dedupe key, resets it with another class and refuses unknown jobs and classes",async()=>{
+ const t=tempStore({maxConcurrent:1}),lines:string[]=[],write=(line:string)=>lines.push(line);
+ try{
+  for(const[id,key]of[["p1","k-run"],["p2","k-wait"],["p3","k-last"]] as const)await t.store.transact((state,at)=>({events:decideSubmitV1(t.policy,state,requestOf(job(id,id,{key})),at).events,result:0}));
+  expect(await runSchedulerCliV1("/w",["prioritize","k-last","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(0);expect(lines.at(-1)).toBe("Job k-last now has priority top");
+  expect((await t.store.snapshot()).queued.map(row=>row.jobId)).toEqual(["p3","p2"]);
+  expect(await runSchedulerCliV1("/w",["prioritize","p2","--priority=interactive","--lang=de"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(0);expect(lines.at(-1)).toBe("Auftrag p2 hat jetzt die Priorität interactive");
+  expect(await runSchedulerCliV1("/w",["prioritize","p3","--priority=agent","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(0);
+  expect((await t.store.snapshot()).queued.map(row=>row.jobId)).toEqual(["p2","p3"]);
+  expect(await runSchedulerCliV1("/w",["prioritize","nope","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(1);expect(lines.at(-1)).toBe("No queued or running job for nope (ticket or key)");
+  await expect(runSchedulerCliV1("/w",["prioritize","p2","--priority=urgent"],{SEMIO_LANGUAGE:"en",SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).rejects.toThrow("usage");
+ }finally{t.dispose();}
+});
+
+test("a watcher sees the progress of the shared run and is told once that it joined; a cancelled watcher leaves the run to the runner",async()=>{
+ const t=tempStore(),seen:(string|undefined)[]=[];
+ try{
+  const work=async(context:{progress:(p:{phase:string;done:number;total:number})=>void})=>{context.progress({phase:"compile",done:1,total:4});await new Promise(resolve=>setTimeout(resolve,60));context.progress({phase:"compile",done:3,total:4});await new Promise(resolve=>setTimeout(resolve,60));return{exit:"ok" as const};};
+  const runner=runScheduledV1(t.store,requestOf(job("w1","a",{key:"shared"})),work);
+  await new Promise(resolve=>setTimeout(resolve,20));
+  const controller=new AbortController(),leaving=runScheduledV1(t.store,requestOf(job("w2","b",{key:"shared"})),work,{signal:controller.signal});
+  const staying=runScheduledV1(t.store,requestOf(job("w3","c",{key:"shared"})),work,{onWatching:progress=>seen.push(progress===undefined?undefined:`${progress.done}/${progress.total}`)});
+  await new Promise(resolve=>setTimeout(resolve,30));controller.abort();
+  expect((await Promise.all([runner,leaving,staying])).map(row=>row.exit)).toEqual(["ok","cancelled","ok"]);
+  const shown=seen.filter(Boolean);expect(shown[0]).toBe("1/4");expect(shown).toContain("3/4");expect(new Set(seen).size).toBe(seen.length);
+ }finally{t.dispose();}
+});
+
+test("when the runner of a shared job is cancelled by its own agent or lost, the watchers ask again instead of failing and one of them runs the work",async()=>{
+ const t=tempStore({maxResubmits:2}),resubmitted:number[]=[];let runs=0;
+ try{
+  const controller=new AbortController(),work=(ms:number)=>async(context:{signal:AbortSignal})=>{runs++;await new Promise<void>(resolve=>{const timer=setTimeout(resolve,ms);context.signal.addEventListener("abort",()=>{clearTimeout(timer);resolve();});});return{exit:context.signal.aborted?"cancelled" as const:"ok" as const};};
+  const runner=runScheduledV1(t.store,requestOf(job("r1","a",{key:"again"})),work(5000),{signal:controller.signal});
+  await new Promise(resolve=>setTimeout(resolve,25));
+  const watcher=runScheduledV1(t.store,requestOf(job("r2","b",{key:"again"})),work(30),{onResubmitted:attempt=>resubmitted.push(attempt)});
+  await new Promise(resolve=>setTimeout(resolve,25));controller.abort();
+  const[first,second]=await Promise.all([runner,watcher]);
+  expect(first.exit).toBe("cancelled");expect(second).toMatchObject({exit:"ok",shared:false});expect(resubmitted).toEqual([1]);expect(runs).toBe(2);
+ }finally{t.dispose();}
+});
+
+test("the wasm lane admits one wasm build at a time, the replacement of the wasm build mutex",()=>{
+ expect((SCHEDULER_POLICY_V1.sharedCompilerLanes as Record<string,number>).wasm).toBe(1);
+ const jobs=[1,2,3].map(n=>job(`w${n}`,`a${n}`,{lane:"wasm"})),starts=simulate({id:"x",policy:{heartbeatTimeoutMs:1e9},budgetMegabytes:99999,jobs,starts:[]});
+ expect(starts.map(([,at])=>at)).toEqual([0,1000,2000]);
+});
+
+test("`repo scheduler prioritize` also marks a waiting memory request of the host-capacity gate by id or label, and another class takes the mark away",async()=>{
+ const t=tempStore(),gate=join(t.directory,"gate"),lines:string[]=[],write=(line:string)=>lines.push(line),environment={SEMIO_HOST_CAPACITY_DIRECTORY:gate};
+ try{
+  const{mkdirSync}=await import("node:fs"),{ownProcessIdentityV1}=await import("../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"),{readHostTopMarksV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts");
+  mkdirSync(join(gate,"queue"),{recursive:true});
+  const requestId="-AAAAAAAAAAAAAAAAAAAAA";
+  writeFileSync(join(gate,"queue","waiter.json"),JSON.stringify({request:{id:requestId,operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:100,perJobMegabytes:0,cpuPerJob:1,label:"core:build"},arrivedAtMs:Date.now(),...ownProcessIdentityV1()}));
+  expect(await runSchedulerCliV1("/w",["prioritize",requestId,"--lang=en"],environment,write,{store:t.store})).toBe(0);
+  expect(readHostTopMarksV1(gate,Date.now()).map(row=>row.target)).toEqual([requestId]);
+  expect(await runSchedulerCliV1("/w",["prioritize",requestId,"--priority=agent","--lang=en"],environment,write,{store:t.store})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--lang=en"],environment,write,{store:t.store})).toBe(0);
+  expect(lines.at(-1)).toBe("Memory request core:build now has priority top");expect(readHostTopMarksV1(gate,Date.now()).map(row=>row.target)).toEqual(["core:build"]);
+  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--priority=agent","--lang=de"],environment,write,{store:t.store})).toBe(0);
+  expect(lines.at(-1)).toBe("Speicheranfrage core:build hat jetzt die Priorität agent");expect(readHostTopMarksV1(gate,Date.now())).toEqual([]);
+ }finally{t.dispose();}
+});
+
+test("`repo scheduler prioritize` of a job leaves a mark under the job id, so the memory requests of its process tree are top, and another class takes it away",async()=>{
+ const t=tempStore({maxConcurrent:1}),gate=join(t.directory,"gate"),lines:string[]=[];
+ try{
+  const{readHostTopMarksV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts");
+  await t.store.transact((state,at)=>({events:decideSubmitV1(t.policy,state,requestOf(job("job-9","a",{key:"core:build"})),at).events,result:0}));
+  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:gate},line=>lines.push(line),{store:t.store})).toBe(0);
+  expect(readHostTopMarksV1(gate,Date.now()).map(row=>row.target)).toEqual(["job-9"]);
+  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--priority=agent","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:gate},line=>lines.push(line),{store:t.store})).toBe(0);
+  expect(readHostTopMarksV1(gate,Date.now())).toEqual([]);
+ }finally{t.dispose();}
 });

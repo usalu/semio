@@ -1243,7 +1243,7 @@ pub mod part_3 {
 
         /// 🧵 The uncached fibre analysis behind [`Self::section_response`].
         fn fibre_response(&self, k: &AnnexA) -> Option<SectionResponse> {
-            if self.f_c <= 0.0 || self.f_c > k.max_concrete_mpa || self.f_y <= 0.0 {
+            if self.f_c <= 0.0 || self.f_c > k.max_concrete_mpa || self.f_y <= 0.0 || self.a_s1 <= 0.0 {
                 return None;
             }
             let c = self.fibre_section(k).characteristics(self.n, &self.limits(k))?;

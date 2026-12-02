@@ -14,7 +14,7 @@ fn presenter_slice_spends_available_fuel_and_retires_donated_output_after_input_
     let law = &fixture["presenterSlice"];
     let policy: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🔌️plugin/🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap();
     let stock: RetainedCloneGrant = serde_json::from_value(policy["grant"].clone()).unwrap();
-    let (mut caller, _) = OriginalJobFixtureCaller::admit(
+    let mut caller = OriginalJobFixtureCaller::admit(
         OperationId(policy["operation"].as_u64().unwrap()), Generation(policy["generation"].as_u64().unwrap()),
         stock, clock, policy["deadlineUs"].as_u64().unwrap(), policy["fuel"].as_u64().unwrap(),
     );
@@ -39,8 +39,12 @@ fn presenter_slice_spends_available_fuel_and_retires_donated_output_after_input_
         assert_eq!(cx.retained_progress().copied_items - before.0.copied_items, law["firstSliceItems"].as_u64().unwrap() as usize);
         assert_eq!(before.1 - cx.fuel_remaining(), slice_fuel);
 
+        let mut settled_handback = false;
         while !roster.output_donated() {
             assert!(!roster.advance(&source, &mut engine, &mut output, cx)?);
+            if roster.phase == 13 {
+                settled_handback = roster.measure.as_ref().is_some_and(RetainedCloneSource::terminal_is_empty);
+            }
             assert!(!cx.should_yield());
         }
         source.blocked = true;
@@ -48,12 +52,56 @@ fn presenter_slice_spends_available_fuel_and_retires_donated_output_after_input_
             assert!(!cx.should_yield());
         }
         assert!(roster.terminal_is_empty());
+        assert!(settled_handback);
         let reference = serde_json::to_vec(&law["output"]).unwrap();
         assert_eq!(roster.measure_length, reference.len());
         assert_eq!(serde_json::to_vec(&output).unwrap(), reference);
         Ok(())
     }).unwrap();
     caller.retire(stock);
+}
+
+#[test]
+fn roster_cancellation_retires_each_owned_projection_and_publication_handoff() {
+    let policy: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🔌️plugin/🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap();
+    let stock: RetainedCloneGrant = serde_json::from_value(policy["grant"].clone()).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🧊️wgpu/🎬️media-slots/🎟️collect/🔣️.json")).unwrap();
+    for value in fixture["handoffCancellationCuts"].as_array().unwrap() {
+        let cut = value.as_str().unwrap();
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(policy["operation"].as_u64().unwrap()), Generation(policy["generation"].as_u64().unwrap()), stock, clock, policy["deadlineUs"].as_u64().unwrap(), policy["fuel"].as_u64().unwrap());
+        let mut engine = Ui::new(semio_ui_locale::Locale::En);
+        let source = PresentedRosterSource { bodies: &[], surfaces: &[], owners: &[], panels: &[], docks: &[], blocked: false };
+        let mut roster = OriginalPresentedRoster::default();
+        let mut output = Vec::new();
+        caller.turn(stock, |cx| {
+            let mut found = false;
+            for _ in 0..1000 {
+                assert!(!roster.advance(&source, &mut engine, &mut output, cx)?);
+                let admission = roster.measure_admission.as_ref();
+                found = match cut {
+                    "projectionStart" => admission.is_some_and(|a| a.phase() == "projectionStart"),
+                    "projectionAnswer" => admission.is_some_and(|a| a.projection_result() == Some(true)),
+                    "handoff" => roster.measure.is_some() && admission.is_some_and(|a| !a.terminal_is_empty()),
+                    "authorityReturned" => roster.measure.as_ref().is_some_and(|source| !source.terminal_is_empty())
+                        && roster.owners.as_ref().and_then(ControlledRetirement::original).is_some_and(|owners| owners.back.is_some()),
+                    _ => false,
+                };
+                if found { break; }
+            }
+            assert!(found, "missing cancellation cut {cut}");
+            let progress = cx.borrowed_original_cancel_token()?.signal_cancelled_flag_step(cx.retained_grant()).unwrap();
+            cx.consume_retained(progress)?;
+            cx.consume_fuel(1);
+            for _ in 0..10000 {
+                if roster.close_step(&mut engine, cx)? { break; }
+                assert!(!cx.fuel_exhausted());
+            }
+            assert!(roster.terminal_is_empty(), "unretired cancellation cut {cut}");
+            assert!(output.is_empty());
+            Ok(())
+        }).unwrap();
+        caller.retire(stock);
+    }
 }
 
 #[cfg(feature = "host-plumbing-law")]

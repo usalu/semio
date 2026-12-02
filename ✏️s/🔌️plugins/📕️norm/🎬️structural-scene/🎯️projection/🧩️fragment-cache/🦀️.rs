@@ -1,6 +1,7 @@
 //! 🧩️ Fragment cache: scene fragments keyed by the content hash of everything they were projected from, so unchanged entities are reused and deltas stay minimal.
 
 use super::scene_builder::Fragment;
+use crate::Violation;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -22,17 +23,22 @@ impl FragmentCache {
         Self::default()
     }
 
-    pub fn get_or_build(&mut self, id: &str, key: u64, build: impl FnOnce() -> Fragment) -> Arc<Fragment> {
+    pub fn get_or_build_sealed(&mut self, id: &str, key: u64, build: impl FnOnce() -> Fragment) -> Result<Arc<Fragment>, Vec<Violation>> {
         if let Some((stored, fragment)) = self.entries.get(id) {
             if *stored == key {
                 self.hits += 1;
-                return Arc::clone(fragment);
+                return Ok(Arc::clone(fragment));
             }
         }
         self.misses += 1;
-        let fragment = Arc::new(build());
+        let fragment = build();
+        let violations = fragment.seal_violations();
+        if !violations.is_empty() {
+            return Err(violations);
+        }
+        let fragment = Arc::new(fragment);
         self.entries.insert(id.to_owned(), (key, Arc::clone(&fragment)));
-        fragment
+        Ok(fragment)
     }
 
     pub fn retain(&mut self, live: &BTreeSet<String>) {

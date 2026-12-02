@@ -9,8 +9,10 @@ import {brokenSweepOnceV1,type BrokenSweepPortsV1} from "../../🏃️sweep/🟦
 import {brokenJobsV1,brokenOwnerV1,brokenPeersV1,brokenShareV1} from "../../🛰️shard/🟦️.ts";
 import {brokenIsTypescriptV1,brokenParseTypecheckV1,brokenTypescriptIndexV1,brokenTypescriptOwnerV1} from "../../🔷️typescript/🟦️.ts";
 import {typecheckDiagnosticsV1} from "../../../🔬️typecheck/🟦️.ts";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();
+const settled=async(store:string):Promise<string>=>{mkdirSync(store,{recursive:true});await storeGateV1.settle(store);return store;};
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{mkdirSync(artifacts,{recursive:true});const directory=mkdtempSync(join(artifacts,"semio-continuous-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
 const checkout=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
@@ -37,7 +39,7 @@ test("the check runs with the test targets, and the policy declares the memory c
  expect(policy.shard.takeoverSeconds).toBeGreaterThan(0);
 });
 
-test("cargo check --tests finds the error in an integration test that a plain check misses, and the parser names the target (oracle: cargo itself)",scratch(directory=>{
+test("cargo check --tests finds the error in an integration test that a plain check misses, and the parser names the target (oracle: cargo itself)",scratch(async directory=>{
  const root=rustMini(directory),run=(extra:string[])=>spawnSync("cargo",["check","--workspace","--keep-going","--offline","--message-format=json",...extra],{cwd:join(root,"✏️s"),env:{...cargoEnvironment,CARGO_TARGET_DIR:join(directory,"target")},encoding:"utf8",maxBuffer:1<<26});
  const plain=run([]),tests=run(["--tests"]);
  expect(plain.status).toBe(0);expect(brokenParseCargoV1(plain.stdout,[join(root,"✏️s")]).errors.size).toBe(0);
@@ -49,7 +51,7 @@ test("cargo check --tests finds the error in an integration test that a plain ch
  expect(Object.fromEntries(rows.map(row=>[row.crate,row.status]))).toEqual({user:"broken",base:"ok"});
 }));
 
-test("an API change in a base crate breaks the dependent that only its tests use: the board names it after one check (oracle: cargo itself)",scratch(directory=>{
+test("an API change in a base crate breaks the dependent that only its tests use: the board names it after one check (oracle: cargo itself)",scratch(async directory=>{
  const root=rustMini(directory);
  write(root,"✏️s/user/tests/api.rs","#[test]\nfn api(){assert_eq!(base::one(),1);}\n");
  write(root,"✏️s/base/src/lib.rs","pub fn one(extra:u32)->u32{extra}\n");
@@ -68,7 +70,7 @@ const tsMini=(directory:string)=>{
  return root;
 };
 
-test("TypeScript packages are the folders with a package manifest; a path belongs to the nearest one",scratch(directory=>{
+test("TypeScript packages are the folders with a package manifest; a path belongs to the nearest one",scratch(async directory=>{
  const root=tsMini(directory),index=brokenTypescriptIndexV1(root);
  expect([...index.byDirectory.values()].sort()).toEqual(["ts:🧰️framework/api","ts:🧰️framework/lone","ts:🧰️framework/user"]);
  expect(brokenTypescriptOwnerV1("🧰️framework/user/sub/deep/a.ts",index)).toEqual({unit:"ts:🧰️framework/user",dir:"🧰️framework/user"});
@@ -76,7 +78,7 @@ test("TypeScript packages are the folders with a package manifest; a path belong
  expect(["a.ts","b.tsx","c.mts","d.rs","e.json"].map(path=>brokenIsTypescriptV1(path))).toEqual([true,true,true,false,false]);
 }));
 
-test.skipIf(!existsSync(tsc))("an interface change names the broken importer package, parsed from the diagnostics of the real compiler (oracle: tsc)",scratch(directory=>{
+test.skipIf(!existsSync(tsc))("an interface change names the broken importer package, parsed from the diagnostics of the real compiler (oracle: tsc)",scratch(async directory=>{
  const root=tsMini(directory),index=brokenTypescriptIndexV1(root);
  write(root,"tsconfig.json",JSON.stringify({compilerOptions:{target:"ESNext",module:"ESNext",moduleResolution:"bundler",strict:true,noEmit:true,allowImportingTsExtensions:true,skipLibCheck:true,types:[]},files:["🧰️framework/api/🟦️.ts","🧰️framework/user/🟦️.ts","🧰️framework/lone/🟦️.ts"]}));
  const run=spawnSync(tsc,["-p","tsconfig.json","--pretty","false"],{cwd:root,encoding:"utf8"});
@@ -97,7 +99,7 @@ test("the typecheck result is read tolerantly: noise before the JSON is ignored,
  expect(brokenParseTypecheckV1(JSON.stringify({status:"passed",diagnostics:[]}),index)!.check.finished).toBe(true);
 });
 
-test("the owner of a unit is the same on every machine and only the units of a leaving machine move (oracle: Python)",scratch(directory=>{
+test("the owner of a unit is the same on every machine and only the units of a leaving machine move (oracle: Python)",scratch(async directory=>{
  const origins=["g1-m01","g1-m03","g1-m06","g1-m10","g1-m12"],units=Array.from({length:200},(_,at)=>"crate_"+at);
  const cases=units.map(unit=>({kind:"owner",unit,origins})).concat([{kind:"jobs",available:9000,cap:6144,reserve:2048,ceiling:1536,maximum:8} as never,{kind:"jobs",available:3000,cap:6144,reserve:2048,ceiling:1536,maximum:8} as never,{kind:"jobs",available:null,cap:6144,reserve:2048,ceiling:1536,maximum:8} as never,{kind:"jobs",available:60000,cap:6144,reserve:2048,ceiling:1536,maximum:8} as never,{kind:"jobs",available:100,cap:6144,reserve:2048,ceiling:1536,maximum:8} as never]);
  write(directory,"cases.json",JSON.stringify(cases));
@@ -114,7 +116,7 @@ test("the owner of a unit is the same on every machine and only the units of a l
 
 const fleet=(store:string,origin:string,ready:object,memory:object|string)=>{write(store,`v1/origins/${origin}/ready.json`,JSON.stringify({version:1,origin,state:"ready",ready:true,updatedMs:NOW-1000,beatMilliseconds:120000,...ready}));write(store,`v1/origins/${origin}/memory.json`,typeof memory==="string"?memory:JSON.stringify({version:1,atMs:NOW-2000,level:"calm",hold:false,host:{availableMegabytes:6000,pressure:"normal"},...memory}));};
 
-test("a machine is idle when its role beat, its warden is calm with fresh numbers and enough free memory; this machine also needs a low load",scratch(directory=>{
+test("a machine is idle when its role beat, its warden is calm with fresh numbers and enough free memory; this machine also needs a low load",scratch(async directory=>{
  fleet(directory,"g1-m01",{},{});
  fleet(directory,"g1-m02",{state:"working",ready:false},{});
  fleet(directory,"g1-m03",{updatedMs:NOW-10*60_000},{});
@@ -142,11 +144,11 @@ test("units are shared by owner among the idle machines, a unit nobody took with
 });
 
 const journalOf=(events:{path:string;atMs:number;operation?:string}[])=>({journal:()=>({events:events.map(event=>({origin:"g1-m07",operation:"put",...event})),cursor:{"g1-m07":{segment:1,offset:events.length}},fresh:[]})});
-const harness=(directory:string,answers:{check?:{code:number;stdout:string;stderr:string}|undefined;typecheck?:{code:number;stdout:string;stderr:string}|undefined}={})=>{
+const harness=async(directory:string,answers:{check?:{code:number;stdout:string;stderr:string}|undefined;typecheck?:{code:number;stdout:string;stderr:string}|undefined}={})=>{
  const root=join(directory,"live");rustMini(directory);write(root,"x","");
  for(const file of ["🧰️framework/api/package.json","🧰️framework/user/package.json"])write(root,file,"{}");
  write(root,"🧰️framework/api/🟦️.ts","export const one=1;\n");write(root,"🧰️framework/user/🟦️.ts","export const two=1;\n");
- const store=join(directory,"store"),calls:string[][]=[],typechecks:string[][]=[],notes:string[]=[];let clock=NOW,state=answers;
+ const store=await settled(join(directory,"store")),calls:string[][]=[],typechecks:string[][]=[],notes:string[]=[];let clock=NOW,state=answers;
  const base:BrokenSweepPortsV1={now:()=>clock,notice:line=>notes.push(line),languages:["en"],snapshot:async path=>({root:path,digest:"sha256:"+"ab".repeat(32)}),self:{origin:"g1-m01",load:0,cores:8,freeMegabytes:9000},check:async request=>{calls.push([...request.argv]);return "check" in state?state.check:{code:0,stdout:"",stderr:""};},typecheck:async request=>{typechecks.push([...request.argv]);return "typecheck" in state?state.typecheck:{code:0,stdout:JSON.stringify({status:"passed",diagnostics:[]}),stderr:""};}};
  return {root,store,calls,typechecks,notes,base,tick:(ms:number)=>{clock+=ms;},set:(value:typeof answers)=>{state=value;},clock:()=>clock};
 };
@@ -154,7 +156,7 @@ const request=(h:{root:string;store:string})=>({root:h.root,origin:"g1-m01",stor
 const artifact=(crate:string)=>JSON.stringify({reason:"compiler-artifact",package_id:`path+file:///w/✏️s/${crate}#0.1.0`})+"\n";
 
 test("sweep: the Rust check runs with the test targets and a job count from the memory cap; a TypeScript change runs the typecheck with the importers and marks the broken package",scratch(async directory=>{
- const h=harness(directory);
+ const h=await harness(directory);
  await brokenSweepOnceV1(request(h),{...h.base,...journalOf([{path:"seed.rs",atMs:1}])});
  expect(h.calls[0]).toContain("--tests");expect(h.calls[0]!.slice(h.calls[0]!.indexOf("--jobs"),h.calls[0]!.indexOf("--jobs")+2)).toEqual(["--jobs","4"]);
  h.tick(60_000);
@@ -173,7 +175,7 @@ test("sweep: the Rust check runs with the test targets and a job count from the 
 }));
 
 test("sweep: a TypeScript package stays broken until its file is checked again, and a fix in the other package re-verifies the previously broken file",scratch(async directory=>{
- const h=harness(directory);
+ const h=await harness(directory);
  await brokenSweepOnceV1(request(h),{...h.base,...journalOf([{path:"seed.rs",atMs:1}])});
  h.tick(60_000);h.set({typecheck:{code:1,stderr:"",stdout:JSON.stringify({status:"failed",diagnostics:[{file:"🧰️framework/user/🟦️.ts",line:2,column:1,code:"TS2554",message:"m",checked:true}]})}});
  await brokenSweepOnceV1(request(h),{...h.base,...journalOf([{path:"🧰️framework/api/🟦️.ts",atMs:h.clock()-30_000}])});
@@ -185,7 +187,7 @@ test("sweep: a TypeScript package stays broken until its file is checked again, 
 }));
 
 test("sweep: a typecheck that did not run keeps the dirty files so the change is replayed; a non-JSON answer becomes a visible row",scratch(async directory=>{
- const h=harness(directory);
+ const h=await harness(directory);
  await brokenSweepOnceV1(request(h),{...h.base,...journalOf([{path:"seed.rs",atMs:1}])});
  h.tick(60_000);h.set({typecheck:undefined});
  const lost=await brokenSweepOnceV1(request(h),{...h.base,...journalOf([{path:"🧰️framework/api/🟦️.ts",atMs:h.clock()-30_000}])});
@@ -197,7 +199,7 @@ test("sweep: a typecheck that did not run keeps the dirty files so the change is
 }));
 
 test("sweep: with idle peers a machine checks only the units it owns, leaves the rest dirty, clears a unit that another machine checked later, and takes over after the takeover time",scratch(async directory=>{
- const h=harness(directory);
+ const h=await harness(directory);
  await brokenSweepOnceV1(request(h),{...h.base,...journalOf([{path:"seed.rs",atMs:1}])});
  const peers=[{origin:"g1-m01",ready:true,idle:true},{origin:"g1-m02",ready:true,idle:true}];
  const mineOf=(unit:string)=>brokenOwnerV1(unit,["g1-m01","g1-m02"])==="g1-m01";
@@ -220,7 +222,7 @@ test("sweep: with idle peers a machine checks only the units it owns, leaves the
 }));
 
 test("sweep: a workspace trigger that this machine does not own waits dirty for its owner and is cleared by the owner's workspace sweep",scratch(async directory=>{
- const h=harness(directory),peers=[{origin:"g1-m01",ready:true,idle:true},{origin:"g1-m02",ready:true,idle:true}],owner=brokenOwnerV1("(workspace)",["g1-m01","g1-m02"]);
+ const h=await harness(directory),peers=[{origin:"g1-m01",ready:true,idle:true},{origin:"g1-m02",ready:true,idle:true}],owner=brokenOwnerV1("(workspace)",["g1-m01","g1-m02"]);
  const first=await brokenSweepOnceV1(request(h),{...h.base,peers:()=>peers,boards:()=>[],...journalOf([{path:"seed.rs",atMs:1}])});
  if(owner==="g1-m01"){expect(first.mode).toBe("workspace");return;}
  expect(first.mode).toBe("idle");expect(Object.keys(first.board.dirty)).toEqual(["(workspace)"]);expect(h.calls.length).toBe(0);
@@ -231,7 +233,7 @@ test("sweep: a workspace trigger that this machine does not own waits dirty for 
 }));
 
 test("every new text exists in both languages and the sweep says what it type-checks",scratch(async directory=>{
- const h=harness(directory);
+ const h=await harness(directory);
  await brokenSweepOnceV1(request(h),{...h.base,languages:["en","de"],...journalOf([{path:"seed.rs",atMs:1}])});
  h.tick(60_000);
  await brokenSweepOnceV1(request(h),{...h.base,languages:["en","de"],...journalOf([{path:"🧰️framework/api/🟦️.ts",atMs:h.clock()-30_000}])});

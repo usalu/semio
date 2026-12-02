@@ -5427,12 +5427,35 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 1.0,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "sling-leg-a": {
+        "angleDeg": 20.705
+       },
+       "sling-leg-b": {
+        "angleDeg": -20.705
+       }
+      }
      },
      {
       "t": 2,
       "pose": "slings-taut",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 4.0,
+      "pose": "slings-taut",
+      "ease": "out",
+      "bones": {
+       "girder": {
+        "dy": 0.25
+       }
+      }
      },
      {
       "t": 6,

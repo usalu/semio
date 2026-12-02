@@ -1,7 +1,7 @@
 /** 🎞️ Deterministic frame schedule of a clip and the PNG-sequence ZIP with its manifest.
  *
- * Frame `n` is sampled at `t = n / fps`; a looping clip has `round(duration · fps)` frames (the last instant equals the first),
- * a non-looping clip `round(duration · fps) + 1` (both end points). The ZIP uses stored members through the first-party writer of the
+ * The requested rate chooses the nearest whole number of intervals; the effective rate spans the actual duration exactly.
+ * A looping clip has one frame per interval; a non-looping clip also includes its final endpoint. The ZIP uses stored members through the first-party writer of the
  * downloads module (PNG is already compressed), so every frame file is byte-identical to the rendered PNG.
  * <https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT> */
 import type { JobControl, View } from "../../🔗️contracts/🟦️.ts";
@@ -15,8 +15,10 @@ export type FrameSchedule = { readonly fps: number; readonly durationS: number; 
 export function frameSchedule(clip: { readonly durationS: number; readonly loop: boolean }, fps: number): FrameSchedule {
   if (!Number.isInteger(fps) || fps < 1 || fps > 120) throw new RangeError(`fps must be an integer in 1..120, got ${fps}`);
   if (!(clip.durationS > 0) || !Number.isFinite(clip.durationS)) throw new RangeError(`clip duration must be positive, got ${clip.durationS}`);
-  const count = Math.round(clip.durationS * fps) + (clip.loop ? 0 : 1);
-  return { fps, durationS: clip.durationS, loop: clip.loop, count, times: Array.from({ length: count }, (_, frame) => frame / fps) };
+  const intervals = Math.max(1, Math.round(clip.durationS * fps));
+  const count = intervals + (clip.loop ? 0 : 1);
+  const effectiveFps = Math.abs(clip.durationS * fps - intervals) < 1e-9 ? fps : intervals / clip.durationS;
+  return { fps: effectiveFps, durationS: clip.durationS, loop: clip.loop, count, times: Array.from({ length: count }, (_, frame) => frame / effectiveFps) };
 }
 
 /** 📛️ The file name of frame `index`. */

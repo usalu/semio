@@ -45,6 +45,26 @@
       "code": "history.ledger-not-replayable",
       "en": "This document's history does not replay without errors yet — fix or withdraw the mutations that end with errors, then check in again.",
       "de": "Der Verlauf dieses Dokuments lässt sich noch nicht fehlerfrei neu anwenden — die Mutationen mit Fehlern beheben oder zurückziehen, dann erneut einchecken."
+    },
+    {
+      "code": "history.checkout-waits-for-replay",
+      "en": "Checkout waits for the running history replay to finish — try again in a moment.",
+      "de": "Der Checkout wartet, bis der laufende Verlaufsabgleich beendet ist — gleich erneut versuchen."
+    },
+    {
+      "code": "history.checkout-waits-for-transaction",
+      "en": "Checkout waits for the running tool to finish recording — try again in a moment.",
+      "de": "Der Checkout wartet, bis das laufende Werkzeug die Aufzeichnung beendet hat — gleich erneut versuchen."
+    },
+    {
+      "code": "history.checkout-waits-for-writer",
+      "en": "Checkout waits for the running analysis to finish — try again in a moment.",
+      "de": "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen."
+    },
+    {
+      "code": "history.checkout-unchanged",
+      "en": "The document already shows this checkpoint — there is nothing to check out.",
+      "de": "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken."
     }
   ]
 }

@@ -12,7 +12,24 @@ import fixture from "./🧫️fixtures/🔣️.json";
 
 afterEach(cleanup);
 
-
+for (const row of fixture.utilityCases) {
+  it(`utility gate ${row.id} preserves reserved staged execution and argument validation`, () => {
+    syncShellLabelLocale("en");
+    const execute = vi.fn();
+    const args = [{ id: "position", label: "Position", schema: { kind: "number" as const, integer: false }, required: true }];
+    const action: ResolvedActionDefinition = { id: row.action, label: row.action, kind: "mutation", semantics: actionSemanticsForKind("mutation"), inPalette: true, category: "actions", args };
+    const sections = buildActionCategoryTree("w", "c", [action], row.action, { [actionStageKey("w", row.action)]: row.staged }, true, vi.fn(), vi.fn(), vi.fn(), execute);
+    const { container } = render(createElement(Tree, { sections, sortableSections: false }));
+    const button = [...container.querySelectorAll("button")].find((entry) => entry.id.endsWith("execute"))!;
+    const oracle = document.createElement("button");
+    oracle.disabled = row.expectedNativeDisabled;
+    if (row.expectedDisabled) oracle.setAttribute("aria-disabled", "true");
+    expect([button.disabled, button.getAttribute("aria-disabled")]).toEqual([oracle.disabled, oracle.getAttribute("aria-disabled")]);
+    fireEvent.click(button);
+    if (row.expectedDisabled) expect(execute).not.toHaveBeenCalled();
+    else expect(execute).toHaveBeenCalledExactlyOnceWith({ controllerId: "c", action: row.action, args: row.staged });
+  });
+}
 
 for (const row of fixture.cases) for (const kind of ["action", "command"] as const) {
   it(`${row.id} ${kind} explains the required arguments without dispatching unavailable execution`, () => {

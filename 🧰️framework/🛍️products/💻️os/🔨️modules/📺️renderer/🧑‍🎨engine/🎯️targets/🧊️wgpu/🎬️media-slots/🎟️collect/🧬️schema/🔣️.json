@@ -7,7 +7,9 @@
     "productionCopyBytes",
     "retirementCopyBytes",
     "cuts",
+    "handoffCancellationCuts",
     "source",
+    "presenterSlice",
     "token",
     "nativeResourceCustody",
     "pendingRenderRetry",
@@ -36,8 +38,24 @@
         64
       ]
     },
+    "handoffCancellationCuts": {
+      "const": [
+        "projectionStart",
+        "projectionAnswer",
+        "handoff",
+        "authorityReturned"
+      ]
+    },
     "source": {
       "const": "accepted-fixture-owner"
+    },
+    "presenterSlice": {
+      "const": {
+        "unfundedItems": 0,
+        "firstSliceFuel": 3,
+        "firstSliceItems": 3,
+        "output": []
+      }
     },
     "token": {
       "const": "800718958dca1f2f962f010771d1641122886abc698934e7787f2166bebd23e4"

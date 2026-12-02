@@ -1,5 +1,5 @@
 {
-  "shellCredit": {"slots": 4, "wasmShellBytes": 1507885056, "admitted32": [true, true, false, false], "admitted64": [true, true, true, true]},
+  "shellCredit": {"slots": 4, "shellBytes": 1507885056, "totalBytes": 6031540224},
   "demoStatic": {"kind": "loadCase", "id": "live", "supportNode": "p8", "reactionTy": 12000.0, "absoluteTolerance": 0.1},
   "cantilever": {
     "length": 2.0,

@@ -1,0 +1,7 @@
+/** 🏐 Check the depicted pelvis and whole-body centre of mass at support, flight and source-key boundaries. */
+import{readFileSync}from"node:fs";import{Vector3}from"three";import{evaluateDrawing}from"../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧮️evaluation/🟦️.ts";
+for(const slug of ["volleyball-player","beach-volleyball-player"]){const {asset}=JSON.parse(readFileSync("🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/👤️humans/"+slug+"/🔣️.json","utf8")),masses=asset.rig.bones.filter(b=>b.mass);
+for(const c of asset.clips.filter(c=>!c.loop)){let worst=[0,0],at=[0,0];
+const read=t=>{const d=evaluateDrawing(asset,{kind:"clip",clip:c.id,timeS:t}),p=d.bones.pelvis.frame.o,centre=new Vector3();let kg=0;for(const b of masses){const m=b.mass,{o,u,v,w}=d.bones[b.id].frame;for(const j of ["x","y","z"])centre[j]+=m.kg*(o[j]+u[j]*m.comX+v[j]*m.comY+w[j]*(m.comZ??0));kg+=m.kg;}return[new Vector3(p.x,p.y,p.z),centre.divideScalar(kg)];};
+for(const t of new Set([...c.keys.map(k=>k.t),...c.contacts.flatMap(s=>[s.fromS,s.toS]),...c.phases.flatMap(p=>[p.fromS,p.toS])])){if(t<=0||t>=c.durationS)continue;const a=read(t-1e-6),b=read(t+1e-6);for(let i=0;i<2;i++){const gap=a[i].distanceTo(b[i]);if(gap>worst[i]){worst[i]=gap;at[i]=t;}}}
+console.log(slug,c.id,...worst,...at);if(Math.max(...worst)>.001)process.exitCode=1;}}

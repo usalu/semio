@@ -11,6 +11,8 @@ use super::*;
 /// list by index, so a glyph run that needs another opportunity simply does not advance the index.
 pub enum AgentApprovalPaintOp {
     Scrim,
+    List { rect: Rect, scroll: f32 },
+    EndList,
     Modal(Rect),
     Fill { rect: Rect, color: Rgba },
     Text { value: String, x: f32, y: f32, max_w: f32, size: f32, color: Rgba },

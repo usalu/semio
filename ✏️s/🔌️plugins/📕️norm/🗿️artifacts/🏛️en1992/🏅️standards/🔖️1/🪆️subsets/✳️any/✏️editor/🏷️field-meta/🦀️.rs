@@ -18,24 +18,24 @@ const RC: &[NormFieldChoice] = &[
 ];
 
 const EXPOSURE: &[NormFieldChoice] = &[
-    choice("X0", "X0", "X0"),
-    choice("Xc1", "XC1", "XC1"),
-    choice("Xc2", "XC2", "XC2"),
-    choice("Xc3", "XC3", "XC3"),
-    choice("Xc4", "XC4", "XC4"),
-    choice("Xd1", "XD1", "XD1"),
-    choice("Xd2", "XD2", "XD2"),
-    choice("Xd3", "XD3", "XD3"),
-    choice("Xs1", "XS1", "XS1"),
-    choice("Xs2", "XS2", "XS2"),
-    choice("Xs3", "XS3", "XS3"),
-    choice("Xf1", "XF1", "XF1"),
-    choice("Xf2", "XF2", "XF2"),
-    choice("Xf3", "XF3", "XF3"),
-    choice("Xf4", "XF4", "XF4"),
-    choice("Xa1", "XA1", "XA1"),
-    choice("Xa2", "XA2", "XA2"),
-    choice("Xa3", "XA3", "XA3"),
+    choice("X0", "X0 · No corrosion or attack", "X0 · Keine Korrosion oder kein Angriff"),
+    choice("Xc1", "XC1 · Dry or permanently wet", "XC1 · Trocken oder ständig nass"),
+    choice("Xc2", "XC2 · Wet, rarely dry", "XC2 · Nass, selten trocken"),
+    choice("Xc3", "XC3 · Moderate humidity", "XC3 · Mäßige Feuchte"),
+    choice("Xc4", "XC4 · Alternating wet and dry", "XC4 · Wechselnd nass und trocken"),
+    choice("Xd1", "XD1 · Non-marine chlorides, moderate humidity", "XD1 · Chloride ohne Meerwasser, mäßige Feuchte"),
+    choice("Xd2", "XD2 · Non-marine chlorides, wet and rarely dry", "XD2 · Chloride ohne Meerwasser, nass und selten trocken"),
+    choice("Xd3", "XD3 · Non-marine chlorides, alternating wet and dry", "XD3 · Chloride ohne Meerwasser, wechselnd nass und trocken"),
+    choice("Xs1", "XS1 · Airborne sea salt", "XS1 · Salzhaltige Meeresluft"),
+    choice("Xs2", "XS2 · Permanently submerged in seawater", "XS2 · Ständig unter Meerwasser"),
+    choice("Xs3", "XS3 · Seawater tidal, splash or spray zone", "XS3 · Gezeiten-, Spritzwasser- oder Sprühnebelbereich"),
+    choice("Xf1", "XF1 · Moderately saturated, no de-icing salt", "XF1 · Mäßig wassergesättigt, ohne Taumittel"),
+    choice("Xf2", "XF2 · Moderately saturated, with de-icing salt", "XF2 · Mäßig wassergesättigt, mit Taumitteln"),
+    choice("Xf3", "XF3 · Highly saturated, no de-icing salt", "XF3 · Hoch wassergesättigt, ohne Taumittel"),
+    choice("Xf4", "XF4 · Highly saturated, with de-icing salt or seawater", "XF4 · Hoch wassergesättigt, mit Taumitteln oder Meerwasser"),
+    choice("Xa1", "XA1 · Slight chemical attack", "XA1 · Schwacher chemischer Angriff"),
+    choice("Xa2", "XA2 · Moderate chemical attack", "XA2 · Mäßiger chemischer Angriff"),
+    choice("Xa3", "XA3 · Severe chemical attack", "XA3 · Starker chemischer Angriff"),
 ];
 
 const MEMBER_KIND: &[NormFieldChoice] = &[
@@ -58,10 +58,10 @@ const SUPPORT: &[NormFieldChoice] = &[
 ];
 
 const FIRE: &[NormFieldChoice] = &[
-    choice("R30", "R30", "R30"),
-    choice("R60", "R60", "R60"),
-    choice("R90", "R90", "R90"),
-    choice("R120", "R120", "R120"),
+    choice("R30", "R30 · 30 minutes fire resistance", "R30 · 30 Minuten Feuerwiderstand"),
+    choice("R60", "R60 · 60 minutes fire resistance", "R60 · 60 Minuten Feuerwiderstand"),
+    choice("R90", "R90 · 90 minutes fire resistance", "R90 · 90 Minuten Feuerwiderstand"),
+    choice("R120", "R120 · 120 minutes fire resistance", "R120 · 120 Minuten Feuerwiderstand"),
 ];
 
 const TIGHTNESS: &[NormFieldChoice] = &[
@@ -103,7 +103,7 @@ const ACTION_CATEGORY: &[NormFieldChoice] = &[
     choice("Storage", "Storage", "Lager"),
     choice("Snow", "Snow (CEN member states up to 1000 m)", "Schnee (bis 1000 m)"),
     choice("SnowHigh", "Snow (above 1000 m)", "Schnee (über 1000 m)"),
-    choice("Wind", "Wind", "Wind"),
+    choice("Wind", "Wind actions", "Windeinwirkungen"),
     choice("Temperature", "Temperature", "Temperatur"),
     choice("Accidental", "Accidental", "Außergewöhnlich"),
 ];

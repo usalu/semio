@@ -7,6 +7,8 @@ import {Database} from "bun:sqlite";
 import {withImplementationPinV1} from "../../../📥️inputs/🔏️revision/🟨️.mjs";
 import {readBuildOwnerRegistrySourceV1} from "../../../🕸️graph/📥️inference/🟨️.mjs";
 import {settleOwnerRegistryV1,withOwnerRegistryCustodyV1} from "../../../🕸️graph/📥️load/🧭️registry-follow/🟦️.ts";
+import {followBoundV1} from "../../../🕸️graph/📥️load/🔁️inventory-rounds/🟦️.ts";
+import budgetFixture from "./🔣️round-budget.json" with {type:"json"};
 
 import {createScriptProcessEnvelope,withIssuedResourceControlV1,withIssuedResourceOperationV1,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 
@@ -142,5 +144,38 @@ test("the taken memo of the read is carried through every registry follow and is
   const other:object[]=[];calls=3;
   await settleOwnerRegistryV1(l.root,async carried=>{other.push(carried.takenMemo);return "ok";});
   expect(other[0]).not.toBe(memos[0]);
+ }finally{rmSync(l.root,{recursive:true,force:true});}
+});
+
+test("the round budget answers the language-agnostic table of the fixture",()=>{
+ for(const{used,sealable,bound}of budgetFixture.cases)expect(followBoundV1({round:used,limit:budgetFixture.limit,sealable}),used+" "+sealable).toBe(bound as never);
+});
+
+test("a registry that gains an owner row at every attempt ends within the one round budget of the read: refused when no pass completed, sealed with the late owners named when one did",async()=>{
+ const l=lab([row("@t/a","a/rust")]),late:string[]=[];
+ try{
+  let calls=0;const added=()=>{calls++;const root="c"+calls+"/rust";late.push(root);l.put([row("@t/a","a/rust"),...late.map((each,index)=>row("@t/c"+index,each))]);return root;};
+  const refused=await settleOwnerRegistryV1(l.root,completedCustody(async()=>{added();throw ownerFault("m/rust");})).catch(value=>value);
+  expect(calls).toBe(budgetFixture.churn.attemptsToRefusal);expect(refused.code).toBe("BUILD_OWNER_REGISTRY_INCONSISTENT");
+  calls=0;late.length=0;l.put([row("@t/a","a/rust")]);
+  const seen:number[]=[];
+  const sealed=await settleOwnerRegistryV1(l.root,carried=>completedCustody(async()=>{
+   seen.push(carried.budget.used);
+   const bound=followBoundV1({round:carried.budget.used,limit:budgetFixture.limit,sealable:true});
+   added();
+   if(bound==="seal")return{sealed:true,later:[...late]};
+   throw ownerFault("m/rust");
+  })());
+  expect(calls).toBe(budgetFixture.churn.attemptsToSeal);expect(seen).toEqual([0,1,2,3,4]);
+  expect(sealed.later).toEqual(budgetFixture.churn.lateRoots);
+ }finally{rmSync(l.root,{recursive:true,force:true});}
+});
+
+test("owner passes the read followed spend the same budget: a registry fault after them restarts no more than the budget left",async()=>{
+ const l=lab([row("@t/a","a/rust")]);
+ try{
+  let calls=0;
+  const refused=await settleOwnerRegistryV1(l.root,carried=>completedCustody(async()=>{calls++;carried.budget.used+=2;l.put([row("@t/a","a/rust"),row("@t/c"+calls,"c"+calls+"/rust")]);throw ownerFault("m/rust");})()).catch(value=>value);
+  expect(calls).toBe(2);expect(refused.code).toBe("BUILD_OWNER_REGISTRY_INCONSISTENT");
  }finally{rmSync(l.root,{recursive:true,force:true});}
 });

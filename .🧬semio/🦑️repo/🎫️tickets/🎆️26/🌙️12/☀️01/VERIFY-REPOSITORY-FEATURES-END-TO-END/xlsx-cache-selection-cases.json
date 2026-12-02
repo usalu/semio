@@ -1,0 +1,6 @@
+{
+  "formula": "=1+1",
+  "computed": 2.0,
+  "cached": [2.0, 2.0000000000005, 2.000000001],
+  "changed": [false, false, true]
+}

@@ -1,7 +1,7 @@
 /** 🧭️ Runs the canonical multi-role Chromium journey after the first live boot and interaction probe. */
 import {readdir} from "node:fs/promises";
 import {join} from "node:path";
-import {deadlineMs, reactEvidence, runId} from "./🔍️watch-evidence.mjs";
+import {deadlineMs, reactEvidence, runId, runWatchedProbe} from "./🔍️watch-evidence.mjs";
 
 const id=runId(process.env.SEMIO_PROBE_RUN_ID);
 const deadline=Date.now()+deadlineMs(process.env.SEMIO_PROBE_DEADLINE);
@@ -34,9 +34,9 @@ const response=await fetch(url,{signal:AbortSignal.timeout(5000)});
 await response.body?.cancel();
 if(!response.ok) throw Error("The canonical React route closed before the multi-role journey");
 console.log("[DEBUG] The first live probe finished. Checking all authored examples across the canonical roles.");
-const child=Bun.spawn(["repo","tools","exec","--light","bun","--",join(import.meta.dir,"🐍️journey-probe.mjs")],
-  {env:{...process.env,SEMIO_PROBE_URL:url,SEMIO_PROBE_OUT:"canonical-react-journey-"+id},stdout:"inherit",stderr:"inherit"});
-process.on("SIGINT",()=>child.kill("SIGINT"));
-let expired=false;
-const timer=setTimeout(()=>{expired=true;child.kill("SIGTERM");setTimeout(()=>child.kill("SIGKILL"),5000).unref();},Math.max(1,deadline-Date.now()));
-const code=await child.exited;clearTimeout(timer);process.exitCode=expired?1:code;
+const wire = await runWatchedProbe(deadline, [join(import.meta.dir, "wgpu-component-wire-proof.mjs"), "--activated=react", new URL(url).origin]);
+if (wire !== 0) throw Error("Canonical React component wire verification failed");
+process.exitCode = await runWatchedProbe(deadline, [join(import.meta.dir, "🐍️journey-probe.mjs")], {
+  SEMIO_PROBE_URL: url,
+  SEMIO_PROBE_OUT: "canonical-react-journey-" + id,
+});

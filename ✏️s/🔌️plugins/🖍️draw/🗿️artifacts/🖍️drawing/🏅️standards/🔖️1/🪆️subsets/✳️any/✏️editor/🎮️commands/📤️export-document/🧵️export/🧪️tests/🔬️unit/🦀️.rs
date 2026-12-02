@@ -56,10 +56,10 @@ fn pump_returns(issuer: &mut Store, active: &mut Option<Box<dyn ErasedSnapshotRe
             return progress(store::os_store::snapshot_read::artifact_retirement_box_close_step(active, body, effect));
         }
         let (owner, receipt) = issuer.take_returned_snapshot_read_retirement(effect).unwrap();
+        assert!(owner.is_some(), "the quoted retirement demand must fund the admission of a returned read");
         *active = owner;
         receipt
     }));
-    { static TURN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0); let turn = TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if turn < 8 || turn % 20_000 == 0 { eprintln!("[returned-pump:work] turn={turn} active={} count={} demand={demand:?} grant={selected:?} receipt={receipt:?}", active.is_some(), issuer.returned_snapshot_read_count()); } }
     assert!(receipt.fits(selected));
     assert!(!physical.overflowed);
     assert_eq!((physical.requested_bytes, physical.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes));
@@ -128,7 +128,7 @@ async fn original_export_read_returns_under_exact_physical_grants() {
     begin_close(&mut work);
     let mut returned = None;
 
-    for iteration in 0..100_000usize {
+    for _ in 0..100_000usize {
         pump_returns(&mut issuer, &mut returned);
         if terminal_is_empty(&work) { break; }
         if let Some(read) = testkit::state(&work).read { assert_eq!(read.get() as *const DrawingSnapshot, original); }
@@ -163,7 +163,6 @@ async fn original_export_read_returns_under_exact_physical_grants() {
             let step = result?;
             assert!(matches!(step, InteractiveJobCloseStep::Pending { .. } | InteractiveJobCloseStep::Complete { .. }));
             let receipt = step.progress();
-            if iteration < 6 || iteration > 99_990 { let state = testkit::state(&work); eprintln!("[work-close] iteration={iteration} stage={} read={} job={} request={} quote={close_quote:?} grant={selected:?} receipt={receipt:?}", state.stage, state.read.is_some(), state.job.is_some(), state.request.is_some()); }
             assert!(receipt.fits(selected));
             assert!(!physical.overflowed);
             assert_eq!((physical.requested_bytes, physical.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes));
@@ -174,13 +173,6 @@ async fn original_export_read_returns_under_exact_physical_grants() {
     for _ in 0..100_000 {
         if returned.is_none() && issuer.returned_snapshot_read_count() == 0 { break; }
         pump_returns(&mut issuer, &mut returned);
-    }
-    if !(returned.is_none() && issuer.returned_snapshot_read_count() == 0) {
-        let quote = match returned.as_ref() {
-            Some(owner) => store::os_store::snapshot_read::artifact_retirement_box_demands(owner, 0),
-            None => issuer.returned_snapshot_read_retirement_demand(),
-        };
-        eprintln!("[returned-pump] active={} count={} quote={quote:?} terminal_is_empty_work={}", returned.is_some(), issuer.returned_snapshot_read_count(), terminal_is_empty(&work));
     }
     assert!(returned.is_none() && issuer.returned_snapshot_read_count() == 0);
     let (_, physical) = observe(|| drop(work));
@@ -368,4 +360,16 @@ fn export_retires_the_original_segmented_transport() {
         }
     }
     caller.retire_exact();
+}
+
+#[test]
+fn original_export_worker_batches_within_its_host_work_grant() {
+    let contract = semio_s_artifact_draw_drawing_editor::export_job::EXECUTION_CONTRACT;
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📦️transport/⏱️work.json")).unwrap();
+    assert_eq!(contract.max_work_units_per_step, law["unitsPerStep"].as_u64().unwrap());
+    assert_eq!(u64::from(contract.max_step_micros), law["stepMicros"].as_u64().unwrap());
+    for row in law["cases"].as_array().unwrap() {
+        let host = row["hostUnits"].as_u64().unwrap();
+        assert_eq!(host.min(contract.max_work_units_per_step), row["fundedUnits"].as_u64().unwrap());
+    }
 }

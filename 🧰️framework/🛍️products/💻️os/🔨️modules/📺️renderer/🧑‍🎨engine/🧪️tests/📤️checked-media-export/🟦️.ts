@@ -86,6 +86,7 @@ describe("checked media export lifecycle", () => {
     } catch (error) { failure = error; }
     expect(delivered).toBe(row.delivered);
     expect(failure instanceof Error ? failure.message : null).toBe(row.error);
+    if (row.fault === "deadline") expect((failure as Error).cause).toMatchObject({ phase: "poll", state: "running", progress: "1", polls: 1, elapsedMs: MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs, reason: "deadline" });
     expect(sink).toEqual(row.sink);
     if (row.transport !== undefined) expect(transport).toEqual(row.transport);
     for (const name of names) expect(name).toEqual([declarations.defaults.filename, declarations.defaults.mediaType]);

@@ -188,7 +188,7 @@ function CollectionCard(props: HomeProps & { readonly page: string; readonly rev
       revealed={revealed}
       icon={topic === undefined ? <CardIcon icon={ICONS[page] ?? "layout-grid"} /> : <Glyph emoji={topic.emoji} className="text-sm" />}
       title={label}
-      footerRight={onOpen === undefined && !locked ? undefined : <CardAction icon="search" primary disabled={onOpen === undefined} onClick={onOpen}>{text("course.home.explore")}</CardAction>}
+      footerRight={!locked ? undefined : <CardAction icon="search" primary disabled>{text("course.home.explore")}</CardAction>}
     >
       <p className="m-0 text-xs leading-normal text-foreground">
         {text(page === HOME_PAGES.assignments ? "course.assignments.description" : page === HOME_PAGES.clips ? "course.clips.description" : page === HOME_PAGES.quizzes ? "course.home.quizzesDescription" : count > 0 ? "course.home.topicQuizzes" : "course.home.comingSoon", { count })}

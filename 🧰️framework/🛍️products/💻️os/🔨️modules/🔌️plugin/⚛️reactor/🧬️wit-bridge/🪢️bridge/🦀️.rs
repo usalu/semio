@@ -93,6 +93,7 @@ pub fn event_held() -> bool {
 /// module's `TurnResult`. The turn's pages come from [`STAGED_PAGES`], which this call empties.
 pub async fn poll<PA: semio_plugin_reactor_app::PluginApp + 'static>(
     runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,
+    state: std::pin::Pin<&turn::ReactorTurnState>,
     events: Vec<semio_plugin_abi::wasip2::exports::semio::framework::reactor::Event>,
     budget: semio_plugin_abi::wasip2::exports::semio::framework::reactor::Budget,
     identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,
@@ -106,7 +107,7 @@ pub async fn poll<PA: semio_plugin_reactor_app::PluginApp + 'static>(
         .map_err(|_| staging_fault("reactor event admission is busy or full"))?);
     let staged = STAGED_PAGES.with(|pages| pages.try_borrow_mut().map(|mut pages| std::mem::take(&mut *pages)).map_err(|_| staging_fault("turn page staging authority busy")))?;
     let mut command = staged.command.map(|(cursor, page)| (cursor, *page));
-    let mut result = turn::poll_kernel_output(runtime, &mut crossing.0, &mut command, staged.cold_pair.as_deref(), kernel_budget, |result| kernel_turn_result_to_wit(result, budget), |_, prepared| prepared, identity,cx).await?;
+    let mut result = turn::poll_kernel_output(runtime, state, &mut crossing.0, &mut command, staged.cold_pair.as_deref(), kernel_budget, |result| kernel_turn_result_to_wit(result, budget), |_, prepared| prepared, identity,cx).await?;
     drop(crossing);
     use semio_plugin_abi::wasip2::exports::semio::framework::reactor::TurnStatus as WireStatus;
     if matches!(result.status, WireStatus::Idle) && event_held() { result.status = WireStatus::MoreWork; }
@@ -578,6 +579,10 @@ fn kernel_effect_to_wit(effect: Effect) -> Result<semio_plugin_abi::wasip2::expo
         let value = serde_json::to_value(value).map_or(semio_framework_value::DslValue::Null, |json| semio_framework_value::DslValue::from(&json));
         store::pack_rt::encode_wire_value(&value)
     }
+    fn origin_number(value: &str) -> Result<u64, semio_framework::Fault> {
+        if value.is_empty() || value.len() > 1 && value.starts_with('0') || !value.bytes().all(|byte| byte.is_ascii_digit()) { return Err(staging_fault("noncanonical typed effect origin")); }
+        value.parse().map_err(|_| staging_fault("typed effect origin exceeds u64"))
+    }
     Ok(match effect {
         Effect::OpenWindow { req, kind, params } => wit::Effect::OpenWindow(wit_effects::OpenWindowEffect { req: req.0, params: wit_effects::OpenWindowParams { kind: kind.0, params: pack(&params) } }),
         Effect::CloseWindow { window } => wit::Effect::CloseWindow(wit_effects::CloseWindowEffect { window: window.0.to_string() }),
@@ -586,6 +591,7 @@ fn kernel_effect_to_wit(effect: Effect) -> Result<semio_plugin_abi::wasip2::expo
         Effect::RequestSync => wit::Effect::RequestSync,
         Effect::Navigate { uri } => wit::Effect::Navigate(wit_effects::NavigateEffect { uri }),
         Effect::LoadDocument { pack: doc_pack, spr } => wit::Effect::LoadDocument(wit_effects::LoadDocumentEffect { doc_pack, spr }),
+        Effect::LoadOperationDocument { pack: doc_pack, spr, origin } => wit::Effect::LoadOperationDocument(wit_effects::LoadOperationDocumentEffect { doc_pack, spr, origin: wit_effects::TypedOperationResultToken { receiver: origin.receiver, operation: origin_number(&origin.operation)?, generation: origin_number(&origin.generation)?, sequence: origin.sequence, attempt: origin.attempt } }),
         Effect::OpenExternalUrl { url } => wit::Effect::OpenExternalUrl(wit_effects::OpenExternalUrlEffect { url }),
         Effect::SetPanel { panel_json } => wit::Effect::SetPanel(wit_effects::SetPanelEffect { panel_json }),
         Effect::DownloadMediaExport { filename, mime_type, data, encoding } => wit::Effect::DownloadMediaExport(wit_effects::DownloadMediaExportEffect { filename, mime_type, data, encoding }),

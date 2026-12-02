@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { BundleScript, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { BundleScript, withContainedScriptInvocationV1, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { advanceScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { readOwnedBuildInvocationV1 } from "../../../🏗️build/📥️caller/🟦️.ts";
@@ -14,6 +14,7 @@ import { ACTIVATION_RECEIPT_FILE, builtPluginModulesRootIn, developmentRuntimeRo
 import { frameworkOsEngineBindingsV1, frameworkOsEngineDeliveriesV1, frameworkOsEngineFacetV1 } from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import { engineWasmProducerScriptV1, missingEngineBindingsV1, missingFilesV1, undeclaredEngineProducerV1 } from "../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🟦️.ts";
 import { loadDevContribution } from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts";
+import { retryHostActivationV1 } from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔁️host-stale/🟦️.ts";
 import { playgroundCatalog, resolvePlaygroundFilter } from "../../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts";
 import { MODULE_SHARD_DIRECTORY } from "../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 import { SHARD_WORKER_FILE } from "../../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts";
@@ -90,11 +91,12 @@ async function ensureBrowserSupport(workspace: string, invocation: ScriptInvocat
   await new FontsScript(ROOT, workspace, invocation).run([]);
 }
 
-async function ensureRendererEngines(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release"): Promise<void> {
+async function ensureRendererEngines(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", deferPuzzle = false): Promise<void> {
   const contribution = loadDevContribution(workspace, resolvePlaygroundFilter(variant));
   const facet = frameworkOsEngineFacetV1(contribution?.browserSessionFactories ?? []);
   const products = repositoryCachePartitionRootDataV1(workspace, "products");
   for (const delivery of frameworkOsEngineDeliveriesV1(products, { version: 1, mode, facet })) {
+    if (deferPuzzle && delivery.id === "puzzle") continue;
     if (!publicationMissing(delivery.root, [".semio-artifact.json", ...delivery.files])) continue;
     const owner = join(workspace, delivery.sourceOwner);
     const { WasmScript }: { WasmScript?: unknown } = await import(pathToFileURL(join(owner, "📜️script.ts")).href);
@@ -112,8 +114,9 @@ async function ensurePlaygroundEngines(workspace: string, invocation: ScriptInvo
   const playground = playgroundCatalog().find(row => row.variant === variant);
   if (!playground) throw Error(`Missing generated playground ${variant}`);
   for (const engine of playground.engines) {
-    const root = relative(workspace, resolve(workspace, engine)), bindings = frameworkOsEngineBindingsV1(root);
+    const bindings = frameworkOsEngineBindingsV1(relative(workspace, resolve(workspace, engine)));
     if (bindings === undefined) continue;
+    const root = bindings.sourceOwner;
     const absent = () => missingFilesV1(join(workspace, bindings.directory), bindings.files, path => physicalKind(path) === "file");
     if (absent().length === 0) continue;
     const project = JSON.parse(readFileSync(join(workspace, root, "📋️project.json"), "utf8")) as { name: string };
@@ -164,20 +167,11 @@ async function preparePlaygroundModels(workspace: string, invocation: ScriptInvo
   }
   const { repositoryCargoNetworkV1 } = await import("../../../📦️packages/🟦️typescript/🦀️cargo/🟦️.ts");
   const control = scriptCompilerAdmissionControlV1(invocation, "playground:components", 0);
-  const compile = () => buildComponentClosureV1(workspace, missing, {
+  await buildComponentClosureV1(workspace, missing, {
     facet, invocation, ...(emitterPin === undefined ? {} : { emitterPin }),
     network: repositoryCargoNetworkV1(invocation, workspace),
     control,
   });
-  try {
-    await compile();
-  } catch (error) {
-    const { NativeBuildStorageShortfallV1 } = await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts");
-    if (!(error instanceof NativeBuildStorageShortfallV1) || facet !== "browser" || mode !== "prototype") throw error;
-    const { recoverRepositoryRustPassStorageV1 } = await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts");
-    if (await recoverRepositoryRustPassStorageV1(invocation, control, error.minimumFreeBytes) !== true) throw error;
-    await compile();
-  }
 }
 
 /** 📦️ Builds missing browser boot components through their managed driver using the original launch. */
@@ -349,15 +343,34 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
       await serveWgpuPlayground(workspace, invocation, request.variant, request.profile, activationRequired);
       return;
     }
-    await ensureRendererEngines(workspace, invocation, request.variant, request.profile);
+    const contribution = loadDevContribution(workspace, resolvePlaygroundFilter(request.variant));
+    const facet = frameworkOsEngineFacetV1(contribution?.browserSessionFactories ?? []);
+    const products = repositoryCachePartitionRootDataV1(workspace, "products");
+    const puzzle = request.variant === "s" && facet === "play" ? frameworkOsEngineDeliveriesV1(products, {version: 1, mode: request.profile, facet}).find(delivery => delivery.id === "puzzle") : undefined;
+    if (request.variant === "s" && facet === "play" && !puzzle) throw Error("Declared Puzzle engine required");
+    const deferPuzzle = puzzle !== undefined && publicationMissing(puzzle.root, [".semio-artifact.json", ...puzzle.files]);
+    await ensureRendererEngines(workspace, invocation, request.variant, request.profile, deferPuzzle);
     const bundle = join(workspace, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
     const lane = [request.variant, request.renderer, request.profile];
-    if (activationRequired) {
-      const { ActivationScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🏃️execution/🟦️.ts");
-      await new ActivationScript(bundle, workspace, invocation).run(lane);
-    }
-    const { ServeScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts");
-    await new ServeScript(bundle, workspace, invocation).run(lane);
+    const hostId = playgroundCatalog().find(row => row.variant === request.variant)?.pluginId ?? request.variant;
+    let activate = activationRequired;
+    await retryHostActivationV1(hostId, async () => {
+      const outcome = await withContainedScriptInvocationV1(invocation, async current => {
+        if (activate) {
+          const { ActivationScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🏃️execution/🟦️.ts");
+          await new ActivationScript(bundle, workspace, current).run(lane);
+        }
+        const { ServeScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts");
+        if (deferPuzzle) {
+          const {withLazyPuzzleProducerV1} = await import("./🕸️lazy/🏭️puzzle/🟦️.ts");
+          await withLazyPuzzleProducerV1(workspace, current, channel => new ServeScript(bundle, workspace, current).runWithLazyPuzzle(lane, channel));
+        } else await new ServeScript(bundle, workspace, current).run(lane);
+      });
+      if (outcome.status === "failed") throw outcome.error;
+    }, async () => {
+      await preparePlaygroundModels(workspace, invocation, new Set([hostId]), request.profile, "browser", generated, emitterPin);
+      activate = true;
+    }, {signal: invocation.control.signal});
   } finally {
     if (previousCatalog === undefined) delete process.env.SEMIO_PLUGIN_CATALOG;
     else process.env.SEMIO_PLUGIN_CATALOG = previousCatalog;

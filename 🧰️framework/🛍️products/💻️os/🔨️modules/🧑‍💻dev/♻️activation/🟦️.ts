@@ -1,3 +1,4 @@
+import type {SourceCutProductIdentityV1} from "./📂️paths/📸️source-cut/🟦️.ts";
 import {browserProductRootsV1} from "./📂️paths/🟦️.ts";
 import { readBuildMode, type BuildMode } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, watch, writeFileSync } from "node:fs";
@@ -72,10 +73,10 @@ export function readActivationReceipt(directory: string): ActivationReceipt {
 }
 
 /** 🗂️ Separates each renderer, variant and profile's activation and installations from compiled artifacts. */
-export function developmentRuntimeRoot(workspace: string, variant: string, profile: "prototype" | "release", renderer: "react" | "wgpu"): string {
+export function developmentRuntimeRoot(workspace: string, variant: string, profile: "prototype" | "release", renderer: "react" | "wgpu", sourceCut?: SourceCutProductIdentityV1): string {
   if (!["react", "wgpu"].includes(renderer)) throw new Error("Select a development renderer: react or wgpu");
   parseActivationReceipt({ schema: "semio.dev.activation/v1", variant, profile, plugins: [] });
-  const path=join(browserProductRootsV1(workspace,profile).runtime,renderer,variant);if(path.length>224)throw Error("Finite activation runtime path required");return path;
+  const path=join(browserProductRootsV1(workspace,profile,sourceCut).runtime,renderer,variant);if(path.length>224)throw Error("Finite activation runtime path required");return path;
 }
 
 /** 🔖️ Keys one component's mutable source state with a bounded digest. */
@@ -92,10 +93,10 @@ export function activationSourceFreshnessDirectory(runtimeRoot: string, pluginId
 }
 
 /** 📦️ Describes canonical selected-mode browser modules without any physical custody. */
-export function builtPluginModulesRootIn(workspace:string,mode:BuildMode):string{return browserProductRootsV1(workspace,mode).modules;}
+export function builtPluginModulesRootIn(workspace:string,mode:BuildMode,sourceCut?:SourceCutProductIdentityV1):string{return browserProductRootsV1(workspace,mode,sourceCut).modules;}
 
 /** 🎮️ Describes selected-mode session publications without granting their bytes. */
-export function playgroundSessionsRootV1(workspace:string,mode:BuildMode):string{return browserProductRootsV1(workspace,mode).sessions;}
+export function playgroundSessionsRootV1(workspace:string,mode:BuildMode,sourceCut?:SourceCutProductIdentityV1):string{return browserProductRootsV1(workspace,mode,sourceCut).sessions;}
 
 /** 📬️ Atomically announces completed preparation without rewriting a warm receipt. */
 export function publishActivationReceipt(directory: string, receipt: ActivationReceipt): boolean {
@@ -163,7 +164,9 @@ export type PreparedComponentVerdict = Readonly<{
  * preparation pass and the activation receipt share ONE rule. Precedence is most-fundamental-first:
  * nothing staged beats a descriptor naming a different plugin, which beats a missing bridge or
  * Semio artifact marker, which beats sources that moved on since the build or are not attested at all.
- * `environment` chooses the language of a source refusal (both when it chooses none). */
+ * `environment` chooses the language of a source refusal (both when it chooses none) and, through
+ * {@link STALE_COMPONENT_POLICY_ENV}, whether a `stale` module is served with its notice kept as `detail`
+ * (a build pinned to an admitted source snapshot on a live shared tree) instead of being refused. */
 export function preparedComponentVerdict(facts: PreparedComponentFacts, environment: Readonly<Record<string, string | undefined>> = process.env): PreparedComponentVerdict {
   if (!facts.directoryPresent) return { pluginId: facts.pluginId, kind: "unstaged", detail: "no staged module directory" };
   if (facts.descriptorPluginId === undefined) return { pluginId: facts.pluginId, kind: "incomplete", detail: "no readable 🔣️.json descriptor" };
@@ -171,8 +174,19 @@ export function preparedComponentVerdict(facts: PreparedComponentFacts, environm
   if (!facts.bridgePresent) return { pluginId: facts.pluginId, kind: "incomplete", detail: "no module bridge" };
   if (!facts.artifactMarkerPresent) return { pluginId: facts.pluginId, kind: "incomplete", detail: "no .semio-artifact.json marker" };
   const source = facts.sourceVerdict ?? { kind: "unattested", reason: "receipt-missing" };
+  if (source.kind === "stale" && staleComponentPolicyV1(environment) === "serve") return { pluginId: facts.pluginId, kind: "prepared", detail: componentSourceVerdictNoticeV1(source, environment) };
   if (source.kind !== "current") return { pluginId: facts.pluginId, kind: source.kind, detail: componentSourceVerdictNoticeV1(source, environment) };
   return { pluginId: facts.pluginId, kind: "prepared" };
+}
+
+/** 🕰️ Environment variable choosing what activation does with a module built from sources that moved on since its build: `refuse` or `serve`. */
+export const STALE_COMPONENT_POLICY_ENV = "SEMIO_DEV_STALE_COMPONENT_POLICY";
+
+/** 🧯️ Reads {@link STALE_COMPONENT_POLICY_ENV}; absent means `refuse`, any other value than `refuse` or `serve` is refused. */
+export function staleComponentPolicyV1(environment: Readonly<Record<string, string | undefined>>): "refuse" | "serve" {
+  const value = environment[STALE_COMPONENT_POLICY_ENV] ?? "refuse";
+  if (value !== "refuse" && value !== "serve") throw new Error(`${STALE_COMPONENT_POLICY_ENV} must be refuse or serve, got ${value}`);
+  return value;
 }
 
 /** 🩺️ The HEALTHY SET rule for a multi-plugin host: one component that failed to build is a missing

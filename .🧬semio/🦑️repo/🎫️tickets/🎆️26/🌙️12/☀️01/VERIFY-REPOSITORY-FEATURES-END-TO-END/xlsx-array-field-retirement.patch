@@ -1,0 +1,22 @@
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/VERIFY-REPOSITORY-FEATURES-END-TO-END/xlsx-array-field-cursor.rs
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/VERIFY-REPOSITORY-FEATURES-END-TO-END/xlsx-array-field-cursor.rs
+@@ -112,6 +112,19 @@
+         Some(ValidatedArrayFields { sheet: sheet.take().expect("checked sheet owner"), bounds, formula })
+     }
+ 
++    /// 📏 Reports the retained formula allocation even after an allocation refusal.
++    pub fn retained_formula_capacity(&self) -> usize { self.formula.as_ref().map_or(0, String::capacity) }
++    /// ✅ Reports whether the cursor still owns a formula allocation.
++    pub fn retains_formula(&self) -> bool { self.formula.is_some() }
++    /// 📏 Quotes movement of the formula owner into controlled retirement.
++    pub fn retirement_transfer_demand() -> Grant { header(2 * size_of::<Option<String>>()) }
++    /// 📤 Transfers the formula to a vacant retirement owner without releasing it.
++    pub fn take_retirement_formula(&mut self, output: &mut Option<String>, grant: Grant) -> bool {
++        if self.phase != Phase::Closing || self.formula.is_none() || output.is_some() || !allows(grant, Self::retirement_transfer_demand()) { return false; }
++        *output = self.formula.take(); true
++    }
++    /// ✅ Reports that cursor metadata no longer owns payload allocations.
++    pub fn retirement_is_empty(&self) -> bool { self.formula.is_none() }
+     /// 🛑 Seals the cursor; the enclosing retained owner funds the state transition.
+     pub fn begin_close(&mut self) { self.phase = Phase::Closing; }
+     /// ♻ Releases at most one formula allocation under its exact actual-capacity quote.

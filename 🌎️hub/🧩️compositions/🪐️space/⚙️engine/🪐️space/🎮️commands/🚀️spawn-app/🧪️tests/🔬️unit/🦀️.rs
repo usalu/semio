@@ -108,14 +108,17 @@ async fn undo_redo_round_trip_on_spawn() {
     let mut app = semio_hub_space_app::unit_tests::context::app_with_registry().await;
     let before = app.snapshot().expect("projection").graph.nodes.len();
     artifact_app_laws::assert_undo_redo_round_trip(
-        &mut app,
+        &mut app.0,
         SpaceCommand::SpawnApp(SpawnApp { plugin_id: "draw".into(), app_id: test_surface_id("draw").await, x: 80.0, y: 80.0 }),
         |app| app.snapshot().expect("projection").graph.nodes.len(),
         before,
         before + 1,
+        artifact_app_laws::fixture_mounted_policy(),
+        &mut artifact_app_laws::fixture_identity(),
+        app.1.cx(),
     )
     .await;
-    artifact_app_laws::close_registered_fixture_app(&mut app);
+    semio_hub_space_app::unit_tests::context::close_app(&mut app);
 }
 
 #[semio_framework_async_macros::async_test]

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "environment": {
+    "file": "SEMIO_INPUT_MANIFEST",
+    "key": "SEMIO_INPUT_MANIFEST_KEY",
+    "liveRoot": "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT"
+  },
+  "directory": "manifests",
+  "lockfiles": ["Cargo.lock", "bun.lock"],
+  "keep": 200
+}

@@ -1,5 +1,5 @@
 /** 📚️ The example offer, ownership and switching tests. */
-import { EMPTY_EXAMPLE_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, appSwitchesExamples, appOffersRegisteredExamples, buildActiveExampleAction, exampleRestoredAfterUnappliedLoadV1, exampleSelectionAfterInputV1, frameworkOwnsExampleSwitch, navbarExampleIdFromHistoryUpserts, rememberedExampleIdFromDispatchV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import { EMPTY_EXAMPLE_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, appSwitchesExamples, appOffersRegisteredExamples, buildActiveExampleAction, exampleRestoredAfterUnappliedLoadV1, exampleSelectionAfterInputV1, offeredVisibleExampleIdV1, commandRoutesThroughInputFunnelV1, frameworkOwnsExampleSwitch, navbarExampleIdFromHistoryUpserts, rememberedExampleIdFromDispatchV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import settlementFixture from "./settlement.json";
 import historyFixture from "./history.json";
 import exampleOfferFixture from "../../../🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/📚️example-offer/🔣️.json";
@@ -12,6 +12,22 @@ import { expect, it } from "vitest";
 
 /** 🔀 Registers the example offer, neutral ownership vector, switch admission and remembered example tests. */
 export function registerExampleOffersAndSwitchingTests(): void {
+  it("routes the command bar's example switch through the input funnel and nothing else", () => {
+    expect(commandRoutesThroughInputFunnelV1(SET_ACTIVE_EXAMPLE_ACTION_ID)).toBe(true);
+    expect(commandRoutesThroughInputFunnelV1("setStock")).toBe(false);
+    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx"), "utf8");
+    expect(source).toMatch(/commandRoutesThroughInputFunnelV1\(commandId\)\)\s*\{\s*void onActionStable\(/);
+  });
+  it("shows an example loaded through any route as the picker value only when the picker offers it, else as no example", () => {
+    const offered = [{ id: "demo" }, { id: "concrete-forest" }];
+    expect(offeredVisibleExampleIdV1("concrete-forest", offered)).toBe("concrete-forest");
+    expect(offeredVisibleExampleIdV1("plate", offered)).toBe(EMPTY_EXAMPLE_ID);
+    expect(offeredVisibleExampleIdV1(EMPTY_EXAMPLE_ID, offered)).toBe(EMPTY_EXAMPLE_ID);
+    for (const route of ["navbar", "action-form"]) {
+      const next = exampleSelectionAfterInputV1({ action: SET_ACTIVE_EXAMPLE_ACTION_ID, args: { exampleId: "concrete-forest" } }, { kind: "applied", inputSeq: 9 }, { exampleId: "demo", inputSeq: 2 }, "demo", true);
+      expect(offeredVisibleExampleIdV1(next?.visibleExampleId ?? "unset", offered), route).toBe("concrete-forest");
+    }
+  });
   it("keeps the selected example after a whole-document command history refresh", () => {
     for (const row of historyFixture) {
       expect(navbarExampleIdFromHistoryUpserts(row.upserts, "concrete-forest", "demo") ?? null, row.name).toBe(row.expected);

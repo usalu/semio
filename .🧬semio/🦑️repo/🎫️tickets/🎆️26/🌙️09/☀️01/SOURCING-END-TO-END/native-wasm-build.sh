@@ -16,14 +16,14 @@ for m in ${ONLY_HUB:+"🌎️hub/Cargo.toml:semio-hub-sourcing-component"} \
   case " ${ONLY:-$pkg} " in *" $pkg "*) ;; *) continue ;; esac
   echo "== $pkg"
   if [ -n "${NATIVE:-}" ]; then
-    mkdir -p "$here/🗑️generated/native-wasm"; tgt=/Users/ueli/t/src-wasm
+    mkdir -p "$here/🗑️generated/native-wasm"; tgt=${WASM_TARGET_DIR:-/Users/ueli/t/src-wasm}
     (cd "$root" && env -u RUSTC_WRAPPER CARGO_TARGET_DIR=$tgt CARGO_BUILD_BUILD_DIR=$tgt/b CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 SEMIO_BUILD_MODE=prototype \
       cargo build -j 4 --config "$here/native-profile.toml" --config "$root/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧵️plain-cargo/⚙️.toml" --profile prototype --manifest-path "$manifest" -p "$pkg" --lib --target wasm32-wasip2) > "$here/🗑️generated/native-wasm-$pkg.log" 2>&1 || { tail -30 "$here/🗑️generated/native-wasm-$pkg.log" >&2; exit 1; }
   else
     OUT="$here/🗑️generated/native-wasm" "$here/native-cargo.sh" "$pkg" . build --manifest-path "$manifest" -p "$pkg" --lib --target wasm32-wasip2
   fi
   base=$(printf %s "$pkg" | tr - _)
-  if [ -n "${NATIVE:-}" ]; then built=/Users/ueli/t/src-wasm/wasm32-wasip2/prototype/$base.wasm; else
+  if [ -n "${NATIVE:-}" ]; then built=${WASM_TARGET_DIR:-/Users/ueli/t/src-wasm}/wasm32-wasip2/prototype/$base.wasm; else
     built=$(ls -t "$root"/.cache/b/r/m/u/l/*/t*/wasm32-wasip2/prototype/"$base.wasm" 2>/dev/null | head -1); fi
   [ -n "$built" ] || { echo "missing $base.wasm in the repo cargo lanes" >&2; exit 1; }
   cp "$built" "$here/🗑️generated/native-wasm/$base.wasm"

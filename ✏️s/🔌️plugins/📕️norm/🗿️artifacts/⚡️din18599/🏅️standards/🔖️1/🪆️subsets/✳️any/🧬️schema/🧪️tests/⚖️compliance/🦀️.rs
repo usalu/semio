@@ -3,11 +3,11 @@
 use semio_s_plugin_norm_app_surface::{get_value_at_path, parse_path, set_value_at_path};
 use semio_framework_value::ToValue;
 
-use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus};
+use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus, LocalizedCopy};
 use crate::{cooling_utilization, derive_balance, heating_utilization, evaluate_document, geg_ht_prime_limit, h_t_prime, primary_energy_factor, required_u_for_ht_prime, transmission_loss_coefficient, usage_profile_row, ventilation_loss_coefficient, zone_balances, DIN_V_18599_1_RHO_CA, DIN_V_18599_2_INFILTRATION_N_INF};
 use semio_s_artifact_norm_din18599_examples as examples;
-use crate::{internal_gains_w_m2, residential_daily_gain_wh_m2, zone_heating_months};
-use semio_s_artifact_norm_din18599_model::{Attachment, AutomationClass, BuildingCategory, CalculationMethod, Din18599Snapshot, ElementKind, UsageProfile, UseClass};
+use crate::{internal_gains_w_m2, residential_daily_gain_wh_m2, residential_dhw_profile_kwh_a, zone_heating_months};
+use semio_s_artifact_norm_din18599_model::{Attachment, AutomationClass, BuildingCategory, CalculationMethod, Din18599Snapshot, ElementKind, ThermalMassClass, UsageProfile, UseClass};
 
 fn apply_path_f64(doc: &mut semio_s_artifact_norm_din18599_model::Din18599Snapshot, path: &str, value: f64) {
     if path == "deltaUWbWM2k" {
@@ -106,7 +106,7 @@ fn ventilation_hv_matches_hand_derivation() {
 fn potsdam_compliant_house_passes_geg_gates() {
     let doc = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
     let report = evaluate_document(&doc);
-    assert!(report.failing().next().is_none(), "unexpected failure: {:?}", report.failing().next().map(|c| &c.id));
+    assert!(report.complies(), "failed {:?}, unverified {:?}", report.failing().map(|c| &c.id).collect::<Vec<_>>(), report.unverified().map(|c| &c.id).collect::<Vec<_>>());
     let ht = h_t_prime(&doc);
     let limit = geg_ht_prime_limit(&doc).expect("positive envelope area");
     assert!(ht <= limit, "H'T={ht} limit={limit}");
@@ -175,6 +175,7 @@ fn renewable_electricity_credit_is_bounded_month_by_month() {
     }
     let mut doc = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
     doc.renewables.pv_area_m2 = 10000.0;
+    doc.renewables.pv_efficiency = 0.18;
     let balance = derive_balance(&doc);
     assert!(balance.renewable_electricity_months.iter().all(|row| row.credit_kwh <= row.eligible_electricity_kwh));
     assert!(balance.renewable_electricity_months.iter().any(|row| row.credit_kwh < row.generation_kwh));
@@ -292,8 +293,8 @@ fn q_p_ref_changes_when_only_wall_area_grows() {
 
 #[test]
 fn example_assets_decode_and_match_claimed_verdict() {
-    for (id, text, expect_comply) in [
-        ("demo", examples::demo::PRIMARY_TEXT, true),
+    for (id, text, complies) in [
+        ("demo", examples::demo::PRIMARY_TEXT, false),
         ("compliant-detached", examples::compliant_detached::PRIMARY_TEXT, true),
         ("noncompliant-detached", examples::noncompliant_detached::PRIMARY_TEXT, false),
         ("compliant-two-zone", examples::compliant_two_zone::PRIMARY_TEXT, true),
@@ -301,13 +302,12 @@ fn example_assets_decode_and_match_claimed_verdict() {
     ] {
         let doc = <semio_s_artifact_norm_din18599_model::Din18599Snapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).unwrap_or_else(|e| panic!("{id} parse: {e}"));
         let report = evaluate_document(&doc);
-        if expect_comply {
-            assert!(report.failing().next().is_none(), "{id}: unexpected failure {:?}", report.failing().next().map(|c| &c.id));
+        assert_eq!(report.complies(), complies, "{id}: failed {:?}, unverified {:?}", report.failing().map(|check| &check.id).collect::<Vec<_>>(), report.unverified().map(|check| &check.id).collect::<Vec<_>>());
+        if id == "demo" {
+            assert!(report.failing().next().is_none(), "{id}: the renewable-credit example is indicative");
         } else if id == "cooled-office" {
-            assert!(!report.complies(), "{id} requires a verified ground-floor area");
             assert!(report.checks.iter().any(|c| c.id.starts_with("din18599.geg.mean-u.1.") && c.status == CheckStatus::UnverifiedBasis));
-        } else {
-            assert!(!report.complies(), "{id} should fail");
+        } else if !complies {
             assert!(report.failing().count() >= 2, "{id} fail_count={}", report.failing().count());
         }
     }
@@ -494,22 +494,32 @@ fn two_zone_moving_element_changes_zone_balances() {
 }
 
 #[test]
-fn usage_profile_change_changes_zone_hours_and_gains() {
-    let mut doc = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
-    let q_l0 = derive_balance(&doc).q_l_kwh;
-    let aux0 = derive_balance(&doc).q_f_aux_kwh;
-    doc.zones[0].usage_profile = UsageProfile::Office;
-    let q_l1 = derive_balance(&doc).q_l_kwh;
-    let aux1 = derive_balance(&doc).q_f_aux_kwh;
-    assert!((q_l1 - q_l0).abs() > 1.0, "lighting {q_l0} -> {q_l1}");
-    assert!((aux1 - aux0).abs() > 0.1 || (q_l1 - q_l0).abs() > 1.0);
+fn lighting_and_fan_hours_follow_the_zone_profile() {
+    let rows = include_str!("../../../🧪️tests/🧫️fixtures/🕰️profile-hours/🔣️.tsv");
+    let mut doc = semio_s_artifact_norm_din18599_model::subjects::cooled_office_building();
+    for row in rows.lines().skip(1) {
+        let fields: Vec<_> = row.split('\t').collect();
+        let number = |column: usize| fields[column].parse::<f64>().unwrap();
+        let profile = if fields[0] == "WFH" { UsageProfile::WFH } else { UsageProfile::Office };
+        doc.zones[0].usage_profile = profile;
+        doc.zones[0].area_m2 = number(1);
+        doc.zones[0].lighting_power_w_m2 = number(2);
+        doc.lighting.control_factor = number(3);
+        doc.ventilation.fan_power_w = number(5);
+        let balance = derive_balance(&doc);
+        assert!((balance.q_l_kwh - number(7)).abs() < 1e-9, "{row}");
+        assert!((balance.q_f_aux_kwh - number(8)).abs() < 1e-9, "{row}");
+    }
+    doc.building_category = BuildingCategory::Residential;
+    assert_eq!(derive_balance(&doc).q_l_kwh, 0.0);
 }
 
 #[test]
-
-fn every_editable_leaf_influences_a_check() {
+fn every_applicable_editable_leaf_influences_a_check() {
+    let mut office = semio_s_artifact_norm_din18599_model::subjects::cooled_office_building();
+    office.zones[0].thermal_mass_class = ThermalMassClass::Custom;
     let fixtures: [(&str, semio_s_artifact_norm_din18599_model::Din18599Snapshot); 3] = [
-        ("cooled_office_building", semio_s_artifact_norm_din18599_model::subjects::cooled_office_building()),
+        ("cooled_office_building", office),
         ("compliant_two_zone_house", semio_s_artifact_norm_din18599_model::subjects::compliant_two_zone_house()),
         ("compliant_detached_house", semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house()),
     ];
@@ -519,7 +529,7 @@ fn every_editable_leaf_influences_a_check() {
     }
 }
 
-fn check_sig(report: &CheckReport) -> Vec<(String, CheckStatus, i64, i64, i64)> {
+fn check_sig(report: &CheckReport) -> Vec<(String, CheckStatus, i64, i64, i64, LocalizedCopy)> {
     report
         .checks
         .iter()
@@ -530,9 +540,39 @@ fn check_sig(report: &CheckReport) -> Vec<(String, CheckStatus, i64, i64, i64)> 
                 (c.computed.value * 1e6).round() as i64,
                 (c.limit.value * 1e6).round() as i64,
                 (c.utilization * 1e9).round() as i64,
+                c.explanation.clone(),
             )
         })
         .collect()
+}
+
+fn indexed_leaf<'a>(path: &'a str, collection: &str) -> Option<(usize, &'a str)> {
+    let (index, field) = path.strip_prefix(collection)?.strip_prefix('[')?.split_once("].")?;
+    Some((index.parse().ok()?, field))
+}
+
+fn leaf_applies(base: &Din18599Snapshot, path: &str) -> bool {
+    let residential = base.building_category == BuildingCategory::Residential;
+    let uses_dhw_profile = residential_dhw_profile_kwh_a(base).is_some();
+    if let Some((index, field)) = indexed_leaf(path, "elements") {
+        return !matches!(field, "fc" | "gValue" | "orientationDeg" | "tiltDeg") || base.elements[index].kind.transmits_solar_radiation();
+    }
+    if let Some((index, field)) = indexed_leaf(path, "zones") {
+        let zone = &base.zones[index];
+        return match field {
+            "cWirkWhM2k" => zone.thermal_mass_class == ThermalMassClass::Custom,
+            "internalGainsWM2" => zone.usage_profile != UsageProfile::WFH || residential_daily_gain_wh_m2(base).is_none(),
+            "occupants" => !uses_dhw_profile,
+            _ => true,
+        };
+    }
+    match path {
+        "lighting.controlFactor" => !residential,
+        "dhw.dwellingCount" => residential,
+        "dhw.specificDemandKwhPersonA" | "useClass" => !uses_dhw_profile,
+        "renewables.pvEfficiency" => base.renewables.pv_area_m2 > 0.0,
+        _ => true,
+    }
 }
 
 fn assert_fixture_leaves_influence_checks(fixture_name: &str, base: &semio_s_artifact_norm_din18599_model::Din18599Snapshot) {
@@ -544,26 +584,22 @@ fn assert_fixture_leaves_influence_checks(fixture_name: &str, base: &semio_s_art
             return;
         }
         let leaf = path.rsplit(['.', '[']).next().unwrap_or(path);
-        if residential_daily_gain_wh_m2(base).is_some() {
-            let residential_zone_gain = base.zones.iter().enumerate().any(|(index, zone)| {
-                zone.usage_profile == UsageProfile::WFH && path == format!("zones[{index}].internalGainsWM2")
-            });
-            if residential_zone_gain {
-                return;
-            }
-        }
         if leaf == "labelEn" || leaf == "labelDe" || leaf == "id" || leaf.starts_with("id=") {
             return;
         }
         leaves.push(path.to_string());
     });
     assert!(!leaves.is_empty(), "{fixture_name}: expected editable leaves");
-    let mut unchanged = Vec::new();
+    let mut mismatches = Vec::new();
     for path in &leaves {
         let mut tree = serde_json::to_value(base).unwrap();
         let cur = resolve_json_path(&tree, path).cloned();
         let Some(cur) = cur else { continue };
         match cur {
+            serde_json::Value::Number(n) if n.is_u64() => {
+                let count = n.as_u64().unwrap();
+                *resolve_json_path_mut(&mut tree, path).unwrap() = serde_json::json!(count.saturating_mul(2).max(1));
+            }
             serde_json::Value::Number(n) => {
                 let v = n.as_f64().unwrap_or(0.0);
                 let nv = if path.contains("orientation") {
@@ -576,7 +612,7 @@ fn assert_fixture_leaves_influence_checks(fixture_name: &str, base: &semio_s_art
                     } else {
                         5.0
                     }
-                } else if path.ends_with(".fc") || path.contains(".fc") {
+                } else if path.ends_with(".fc") || path.ends_with(".gValue") {
                     if v >= 0.99 {
                         0.4
                     } else {
@@ -600,17 +636,18 @@ fn assert_fixture_leaves_influence_checks(fixture_name: &str, base: &semio_s_art
             }
             _ => continue,
         }
-        let Ok(mut perturbed) = serde_json::from_value::<semio_s_artifact_norm_din18599_model::Din18599Snapshot>(tree) else {
+        let Ok(perturbed) = serde_json::from_value::<semio_s_artifact_norm_din18599_model::Din18599Snapshot>(tree) else {
             continue;
         };
         let sig = check_sig(&evaluate_document(&perturbed));
-        if sig == base_sig {
-            unchanged.push(path.clone());
+        let expected = leaf_applies(base, path);
+        if (sig != base_sig) != expected {
+            mismatches.push((path, expected));
         }
     }
     assert!(
-        unchanged.is_empty(),
-        "{fixture_name}: editable leaves with no check influence: {unchanged:?}"
+        mismatches.is_empty(),
+        "{fixture_name}: field and expected check influence: {mismatches:?}"
     );
 }
 
@@ -639,11 +676,23 @@ fn assert_climate_payload_influences_checks(fixture_name: &str, base: &semio_s_a
 }
 
 fn perturb_string(path: &str, s: &str) -> String {
+    if path == "buildingCategory" {
+        return if s == "Residential" { "NonResidential".into() } else { "Residential".into() };
+    }
     if path == "useClass" {
         return if s == "ResidentialUpToTwoDwellings" { "ResidentialMultifamily".into() } else { "ResidentialUpToTwoDwellings".into() };
     }
     if path.ends_with("usageProfile") || path.contains("usageProfile") {
         return if s == "WFH" { "Office".into() } else { "WFH".into() };
+    }
+    if path.ends_with(".thermalMassClass") {
+        return if s == "Heavy" { "Medium".into() } else { "Heavy".into() };
+    }
+    if path.ends_with(".kind") {
+        return if matches!(s, "Wall" | "Floor") { "Roof".into() } else { "Wall".into() };
+    }
+    if path.ends_with(".adjacency") {
+        return if s == "Outdoor" { "Ground".into() } else { "Outdoor".into() };
     }
     if path.ends_with("zoneId") || path.contains(".zoneId") {
         return if s == "zone-living" { "zone-office".into() } else { "zone-living".into() };
@@ -663,11 +712,7 @@ fn perturb_string(path: &str, s: &str) -> String {
     if path.contains("energyCarrier") {
         return if s == "electricity" { "biomass".into() } else { "electricity".into() };
     }
-    if s == "Residential" {
-        "Office".into()
-    } else if s == "Office" {
-        "School".into()
-    } else if s == "natural_gas" {
+    if s == "natural_gas" {
         "heating_oil".into()
     } else if s == "B" {
         "A".into()
@@ -675,10 +720,6 @@ fn perturb_string(path: &str, s: &str) -> String {
         "Tabular".into()
     } else if s == "Detached" {
         "SemiDetached".into()
-    } else if s == "Wall" {
-        "Roof".into()
-    } else if s == "Outdoor" {
-        "Ground".into()
     } else {
         format!("{s}-x")
     }

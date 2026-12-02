@@ -33,7 +33,7 @@ use crate::EditorApp;
 use semio_framework_value::{ErasedSnapshotRetirement,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll};
 use semio_framework_value::retirement::{RetireOwned,admit_owned_retirement,record_retirement_work};
 use semio_framework_value::close_factory_ticket;
-use semio_os_kernel::os_store::serialization::{ArtifactStoreSnapshot, OriginalSnapshotPackExport, OriginalSnapshotPackOutput};
+use semio_os_kernel::os_store::serialization::{ArtifactStoreSnapshot, OriginalSnapshotPackExport};
 use semio_os_kernel::os_vcs::io::binary::genesis::AdmittedArtifactGenesis;
 use std::mem::{size_of,size_of_val};
 fn invariant(message:&'static str)->ValueError{ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,message)}
@@ -66,7 +66,6 @@ pub(crate) struct NaturalFileImportJob<E: ArtifactEditor> {
     retirement: Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
     pending_snapshot: Option<E::Snapshot>,
     pack_export: Option<Box<OriginalSnapshotPackExport>>,
-    verified_pack: Option<OriginalSnapshotPackOutput>,
     pending_genesis: Option<AdmittedArtifactGenesis<E::Snapshot>>,
     publication_work: u64,
     pending_bytes: Option<Vec<u8>>,
@@ -116,7 +115,6 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
             pending_media_value: None,
             pending_snapshot: None,
             pack_export: None,
-            verified_pack: None,
             pending_genesis: None,
             publication_work: 0,
             pending_media_text: None,
@@ -175,9 +173,7 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
             return Ok(false);
         }
         let export = self.pack_export.as_mut().expect("native Pack exporter was admitted");
-        if export.ready() {
-            return export.take(cx, &mut self.verified_pack);
-        }
+        if export.ready() { return Ok(true); }
         let deadline = cx.now_us().map_or(cx.deadline_us(), |now| {
             cx.deadline_us().min(now.saturating_add(u64::from(self.contract.max_step_micros) / 2))
         });
@@ -192,35 +188,8 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
     }
 
     fn adopt_genesis(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        let demand = AdmittedArtifactGenesis::<E::Snapshot>::verified_pack_birth_demand()?;
-        let copy = 2 * (size_of_val(&self.pending_snapshot) + size_of_val(&self.verified_pack) + size_of_val(&self.pending_genesis));
-        let quote = RetirementDemand { copy_bytes: copy, capacity_bytes: demand.capacity_bytes, depth: demand.depth, ..Default::default() };
-        if cx.should_yield() || !cx.retained_work_can_enter(quote) { return Ok(false); }
-        let grant = cx.retained_grant();
-        let Some((result, work)) = cx.with_original_effect(grant, |_, effect| -> Result<_, ValueError> {
-            if !effect.performed(1)? { return Ok(None); }
-            let snapshot = self.pending_snapshot.take().ok_or_else(|| invariant("natural-file genesis lost its original snapshot"))?;
-            let Some(pack) = self.verified_pack.take() else {
-                self.pending_snapshot = Some(snapshot);
-                return Err(invariant("natural-file genesis lost its verified Pack"));
-            };
-            match pack.admit_snapshot(snapshot, grant) {
-                Ok((genesis, mut progress)) => {
-                    self.pending_genesis = Some(genesis);
-                    progress.copied_bytes = copy;
-                    Ok(Some(progress))
-                }
-                Err((error, snapshot, pack)) => {
-                    self.pending_snapshot = Some(snapshot);
-                    self.verified_pack = Some(pack);
-                    Err(error)
-                }
-            }
-        })? else { return Ok(false); };
-        cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));
-        let Some(progress) = result? else { return Ok(false); };
-        cx.consume_retained(progress)?;
-        Ok(true)
+        let export = self.pack_export.as_mut().ok_or_else(|| invariant("natural-file genesis lost its original exporter"))?;
+        export.take_genesis(&mut self.pending_snapshot, cx.generation().0, &mut self.pending_genesis, cx)
     }
 
     fn close_pack_export(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
@@ -304,7 +273,7 @@ impl<E: ArtifactEditor> semio_framework_job::InteractiveJob for NaturalFileImpor
     fn next_close_capacity_byte_demand(&self,body:usize)->Result<usize,ValueError>{Ok(self.close_owned_demands(body)?.capacity_bytes)}
     fn next_close_release_byte_demand(&self)->Result<usize,ValueError>{Ok(self.close_owned_demands(0)?.release_bytes)}
     fn next_close_depth_demand(&self)->Result<usize,ValueError>{Ok(self.close_owned_demands(0)?.depth)}
-    fn terminal_is_empty(&self)->bool{self.closing&&self.port.capacity()==0&&self.media.is_none()&&self.decoder.is_none()&&self.pending_snapshot.is_none()&&self.pack_export.is_none()&&self.verified_pack.is_none()&&self.pending_genesis.is_none()&&self.completion.is_none()&&self.emit.is_none()&&self.pending_completion_rejection.is_none()&&self.retirement.is_none()&&self.pending_bytes.is_none()&&self.pending_paged.is_none()&&self.pending_media_value.is_none()&&self.pending_media_text.is_none()&&self.pending_port.is_none()&&self.outcomes.terminal_is_empty()}
+    fn terminal_is_empty(&self)->bool{self.closing&&self.port.capacity()==0&&self.media.is_none()&&self.decoder.is_none()&&self.pending_snapshot.is_none()&&self.pack_export.is_none()&&self.pending_genesis.is_none()&&self.completion.is_none()&&self.emit.is_none()&&self.pending_completion_rejection.is_none()&&self.retirement.is_none()&&self.pending_bytes.is_none()&&self.pending_paged.is_none()&&self.pending_media_value.is_none()&&self.pending_media_text.is_none()&&self.pending_port.is_none()&&self.outcomes.terminal_is_empty()}
 }
 
 impl<E: ArtifactEditor> NaturalFileImportJob<E> {
@@ -534,7 +503,7 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
             self.job = Some(NaturalFileImportJob {
                 port, media, decoder: None, completion: Some(request.completion.clone()), emit: None,
                 pending_completion_rejection: None, retirement: None, pending_snapshot: None, pack_export: None,
-                verified_pack: None, pending_genesis: None, publication_work: 0, pending_bytes, pending_paged,
+                pending_genesis: None, publication_work: 0, pending_bytes, pending_paged,
                 pending_media_value: None, pending_media_text: None, pending_port: None, contract: semio_plugin_decl_app::tool_contract::natural_decode_contract(request.contract),
                 byte_cursor: 0, byte_length, decode_progress: Default::default(), stage: NaturalFileImportStage::Decode,
                 completed: false, state: [0;17], fault: semio_plugin_decl_app::tool_contract::BoundedFaultText::new(),
@@ -569,7 +538,6 @@ impl<E:ArtifactEditor> NaturalFileImportJob<E>{
         if !self.outcomes.terminal_is_empty(){return self.outcomes.close_demands();}
         if let Some(ticket)=self.retirement.as_ref(){return semio_framework_value::factory_ticket_demands(ticket,body);}
         if self.pending_genesis.is_some() { return Ok(RetirementDemand { capacity_bytes: owned_retirement_birth_bytes::<AdmittedArtifactGenesis<E::Snapshot>>(), depth: 1, ..Default::default() }); }
-        if self.verified_pack.is_some() { return Ok(RetirementDemand { capacity_bytes: owned_retirement_birth_bytes::<OriginalSnapshotPackOutput>(), depth: 1, ..Default::default() }); }
         if self.pending_snapshot.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<E::Snapshot>(),depth:1,..Default::default()});}
         if let Some(source) = self.pending_paged.as_ref() {
             return if source.terminal_is_empty() {
@@ -597,7 +565,6 @@ impl<E:ArtifactEditor> NaturalFileImportJob<E>{
         if !self.outcomes.terminal_is_empty(){let step=self.outcomes.close_step(effect);return settled(step,effect.performed_work())}
         if self.retirement.is_some(){return close_factory_ticket(&mut self.retirement,body,effect)}
         if self.pending_genesis.is_some() { return admit(&mut self.pending_genesis, &mut self.retirement, effect); }
-        if self.verified_pack.is_some() { return admit(&mut self.verified_pack, &mut self.retirement, effect); }
         if self.pending_snapshot.is_some(){return admit(&mut self.pending_snapshot,&mut self.retirement,effect)}
         if let Some(source) = self.pending_paged.as_mut() {
             if !source.terminal_is_empty() { return source.step(body, effect); }

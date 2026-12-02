@@ -52,7 +52,7 @@ export function PosesAndClips(props: { readonly asset: Asset; readonly selection
     id: clip.id,
     title: clip.title,
     description: clip.description,
-    facts: [`${num(clip.durationS, language)} s`, t("detail.clips.fps", { fps: clip.fps }), t(clip.loop ? "detail.clips.loop" : "detail.clips.once"), t(clip.rootMotion === "plant" ? "detail.clips.plant" : "detail.clips.noRoot"), ...(clip.advanceM === undefined ? [] : [t("detail.clips.advance", { distance: num(clip.advanceM, language) })])],
+    facts: [`${num(clip.durationS, language)} s`, t("detail.clips.fps", { fps: clip.fps }), t(clip.loop ? "detail.clips.loop" : "detail.clips.once"), t(clip.inPlaceVelocity !== undefined ? "detail.clips.worldTravel" : clip.rootMotion === "plant" ? "detail.clips.plant" : "detail.clips.noRoot"), ...(clip.advanceM === undefined ? [] : [t("detail.clips.advance", { distance: num(clip.advanceM, language) })])],
     ...(clip.id === asset.presentation.defaultClip ? { badge: t("detail.clips.default") } : {}),
   }));
   const poses: Card[] = namedPoses(asset).map((pose) => ({ id: pose.id, title: pose.title, description: pose.description, facts: [pose.ground === "auto" ? t("detail.poses.groundAuto") : t("detail.poses.groundAuthored"), t("detail.poses.contacts", { count: pose.contacts.length })], ...(pose.id === asset.presentation.defaultPose ? { badge: t("detail.clips.default") } : {}) }));

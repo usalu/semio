@@ -14,6 +14,15 @@ use semio_plugin_interaction::{UiAssemblyResult, ui_assembly_error};
 use semio_plugin_window_kits_rich::table_kit::{row_action, row_target};
 use semio_plugin_window_transient::{ui_label, ui_text};
 
+pub(crate) fn fixed_nodes(node: &BuiltNode) -> usize {
+    1 + node.children.iter().map(fixed_nodes).sum::<usize>()
+}
+
+pub(crate) fn debit_fixed(windows: &TreeWindows<'_>, nodes: usize) -> UiAssemblyResult<()> {
+    let excess = nodes.saturating_sub(TREE_WINDOW_FIXED_NODE_HEADROOM);
+    if windows.try_debit_row_chrome("framework.history.fixed", excess) { Ok(()) } else { Err(ui_assembly_error("history-panel.fixed-capacity")) }
+}
+
 /// 🕰️ Builds the framework's history panel body from a `HistoryView` as a pure side-panel
 /// `Tree` (same shape as Document/Catalogue): an Actions section (undo/redo/checkpoint/alternative +
 /// filter control) and a Commands section of newest-first rows with optional "inverse" revert.
@@ -53,6 +62,8 @@ use semio_plugin_window_transient::{ui_label, ui_text};
 /// host routes an `undo` to a remote (inference) history it owns, which this guest cannot see, and an undo with
 /// nothing to undo is a benign no-op; `can_undo` therefore never disables it here.
 ///
+/// 🧾️ Build order is ledger priority, not document order: the body shares ONE node ledger ([`TreeWindows`], 103 of the surface's 128 nodes), and a window takes what is left when it is built. The draft editor and the alternatives are therefore built first and the commands window — the one container that grows with the log — last, so it fills the remainder and a history of any length keeps the editor's input rows (a log of 37 entries once starved them to nothing).
+///
 /// ✏️ A row with applied mutations is a tree window over ALL of them (gap N1): its projected ones first — the ones whose
 /// outcome blocks finalizing lead (so the review's next problem is inside the first slice a host materialises, design
 /// §22.2), then the other flagged ones — then every other operation of its edit in op order, read from `pages` for the
@@ -80,6 +91,7 @@ pub async fn ui_history_panel(
     view: &ViewModel,
 ) -> UiAssemblyResult<BuiltNode> {
     let frozen = time_travel.is_some();
+    let mutable = !read_only && !frozen;
     let text_of = |text: semio_plugin_command::lifted_command::HistoryPanelText| text.text(locale);
     let action_item = |id: &str, icon_id: IconName, label: &str, action: &str, enabled: bool, shortcut: Option<&str>| -> UiAssemblyResult<BuiltNode> {
         let action = ActionId::try_v1(controller_id, action).ok_or_else(|| ui_assembly_error("history-panel.action-id"))?;
@@ -124,7 +136,60 @@ pub async fn ui_history_panel(
             HistoryCommandFilter::OnlyMutations => entry.edit_id.is_some(),
         })
         .collect();
+    let checkin_item = if read_only {
+        None
+    } else {
+        let pending = uncommitted_command_count(history);
+        let text = text_of(semio_plugin_command::lifted_command::HistoryPanelText::CheckIn);
+        let text = if pending > 0 { format!("{text} ({pending})") } else { text.to_string() };
+        let icon = ui_text(IconName::GitCommit.as_str(), "history-panel.checkin-icon")?;
+        let submit = ActionId::try_v1(FRAMEWORK_CHECKIN_CONTROLLER_ID, "submit").ok_or_else(|| ui_assembly_error("history-panel.checkin-action"))?;
+        let builder = button(ui_label(text.as_str(), "history-panel.checkin-label")?).icon(icon.clone()).disabled(frozen);
+        let builder = builder.try_id("s-checkin").map_err(|_| ui_assembly_error("history-panel.checkin-button-id"))?;
+        let trigger = builder.try_on(Trigger::Activate, submit).map_err(|_| ui_assembly_error("history-panel.checkin-binding"))?.try_build().map_err(|_| ui_assembly_error("history-panel.checkin-button-build"))?;
+        let builder = tree_item(ui_label(text.as_str(), "history-panel.checkin-item-label")?).icon(icon).disabled(frozen);
+        let builder = builder.try_id("framework.history.checkin").map_err(|_| ui_assembly_error("history-panel.checkin-item-id"))?;
+        Some(builder.try_child(trigger).map_err(|_| ui_assembly_error("history-panel.checkin-item-child"))?.try_build().map_err(|_| ui_assembly_error("history-panel.checkin-item-build"))?)
+    };
+    let mut action_items = BuiltChildren::default();
+    for item in [
+        Some(action_item("framework.history.undo", IconName::Undo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Undo), "undo", mutable, Some(HISTORY_UNDO_SHORTCUT))?),
+        Some(action_item("framework.history.redo", IconName::Redo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Redo), "redo", history.can_redo && mutable, Some(HISTORY_REDO_SHORTCUT))?),
+        Some(action_item("framework.history.commitCheckpoint", IconName::GitCommit, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CommitCheckpoint), "commitCheckpoint", mutable, None)?),
+        Some(action_item("framework.history.checkoutCheckpoint", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CheckoutCheckpoint), "checkoutCheckpoint", mutable && history.current_checkpoint_id.is_some(), None)?),
+        checkin_item,
+        Some(action_item("framework.history.createAlternative", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CreateAlternative), "createAlternative", mutable, None)?),
+        Some(filter_item),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        action_items.try_push(item).map_err(|_| ui_assembly_error("history-panel.actions"))?;
+    }
+    let actions_builder = tree_section(ui_label(text_of(semio_plugin_command::lifted_command::HistoryPanelText::Actions), "history-panel.actions-label")?).default_open(true);
+    let actions_builder = actions_builder.try_id("framework.history.actions").map_err(|_| ui_assembly_error("history-panel.actions-id"))?;
+    let actions_section = actions_builder.try_children(action_items).map_err(|_| ui_assembly_error("history-panel.actions"))?.try_build().map_err(|_| ui_assembly_error("history-panel.actions-build"))?;
+    let mut sections = BuiltChildren::default();
+    let remote_section = match reprojection {
+        Some(remote) => Some(crate::panel_sections::time_travel_reprojection_section(remote, time_travel.is_none() && !read_only, controller_id, locale)?),
+        None => None,
+    };
     let windows = TreeWindows::for_body(view, FRAMEWORK_HISTORY_BODY_KEY);
+    let band = time_travel.map(|panel| crate::panel_sections::time_travel_band_section(panel, controller_id, locale)).transpose()?;
+    let fixed = 1 + fixed_nodes(&actions_section) + band.as_ref().map_or(0, fixed_nodes) + remote_section.as_ref().map_or(0, fixed_nodes);
+    let mut session: Vec<BuiltNode> = band.into_iter().collect();
+    if let Some((panel, editor)) = time_travel.and_then(|panel| panel.editor.as_ref().filter(|_| !read_only).map(|editor| (panel, editor))) {
+        session.extend(crate::panel_sections::time_travel_editor_sections_with_fixed(panel, editor, &windows, fixed, controller_id, locale)?);
+    } else {
+        debit_fixed(&windows, fixed)?;
+    }
+    let alternatives_section = if history.alternatives.len() <= 1 {
+        None
+    } else {
+        Some(tree_window_section(&windows, "framework.history.alternatives", ui_label(text_of(semio_plugin_command::lifted_command::HistoryPanelText::Alternatives), "history-panel.alternatives-label")?, true, &history.alternatives, |alternative| {
+            history_panel_alternative_row(alternative, controller_id, locale, mutable)
+        })?)
+    };
     let commands_section = tree_window_section(&windows, semio_plugin_command::lifted_command::HISTORY_COMMANDS_SECTION_KEY, ui_label(text_of(semio_plugin_command::lifted_command::HistoryPanelText::Commands), "history-panel.commands-label")?, true, &command_rows, |entry| {
         let entry_label = entry.label.resolve(Terminology::Native, locale);
         let label = if entry.count > 1 { UiText::clipped(&format!("{entry_label} x{}", entry.count)) } else { UiText::clipped(entry_label) };
@@ -180,60 +245,8 @@ pub async fn ui_history_panel(
         })
     })?;
 
-    let checkin_item = if read_only {
-        None
-    } else {
-        let pending = uncommitted_command_count(history);
-        let text = text_of(semio_plugin_command::lifted_command::HistoryPanelText::CheckIn);
-        let text = if pending > 0 { format!("{text} ({pending})") } else { text.to_string() };
-        let icon = ui_text(IconName::GitCommit.as_str(), "history-panel.checkin-icon")?;
-        let submit = ActionId::try_v1(FRAMEWORK_CHECKIN_CONTROLLER_ID, "submit").ok_or_else(|| ui_assembly_error("history-panel.checkin-action"))?;
-        let builder = button(ui_label(text.as_str(), "history-panel.checkin-label")?).icon(icon.clone()).disabled(frozen);
-        let builder = builder.try_id("s-checkin").map_err(|_| ui_assembly_error("history-panel.checkin-button-id"))?;
-        let trigger = builder.try_on(Trigger::Activate, submit).map_err(|_| ui_assembly_error("history-panel.checkin-binding"))?.try_build().map_err(|_| ui_assembly_error("history-panel.checkin-button-build"))?;
-        let builder = tree_item(ui_label(text.as_str(), "history-panel.checkin-item-label")?).icon(icon).disabled(frozen);
-        let builder = builder.try_id("framework.history.checkin").map_err(|_| ui_assembly_error("history-panel.checkin-item-id"))?;
-        Some(builder.try_child(trigger).map_err(|_| ui_assembly_error("history-panel.checkin-item-child"))?.try_build().map_err(|_| ui_assembly_error("history-panel.checkin-item-build"))?)
-    };
-    let mutable = !read_only && !frozen;
-    let mut action_items = BuiltChildren::default();
-    for item in [
-        Some(action_item("framework.history.undo", IconName::Undo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Undo), "undo", mutable, Some(HISTORY_UNDO_SHORTCUT))?),
-        Some(action_item("framework.history.redo", IconName::Redo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Redo), "redo", history.can_redo && mutable, Some(HISTORY_REDO_SHORTCUT))?),
-        Some(action_item("framework.history.commitCheckpoint", IconName::GitCommit, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CommitCheckpoint), "commitCheckpoint", mutable, None)?),
-        Some(action_item("framework.history.checkoutCheckpoint", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CheckoutCheckpoint), "checkoutCheckpoint", mutable && history.current_checkpoint_id.is_some(), None)?),
-        checkin_item,
-        Some(action_item("framework.history.createAlternative", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CreateAlternative), "createAlternative", mutable, None)?),
-        Some(filter_item),
-    ]
-    .into_iter()
-    .flatten()
-    {
-        action_items.try_push(item).map_err(|_| ui_assembly_error("history-panel.actions"))?;
-    }
-    let actions_builder = tree_section(ui_label(text_of(semio_plugin_command::lifted_command::HistoryPanelText::Actions), "history-panel.actions-label")?).default_open(true);
-    let actions_builder = actions_builder.try_id("framework.history.actions").map_err(|_| ui_assembly_error("history-panel.actions-id"))?;
-    let actions_section = actions_builder.try_children(action_items).map_err(|_| ui_assembly_error("history-panel.actions"))?.try_build().map_err(|_| ui_assembly_error("history-panel.actions-build"))?;
-    let alternatives_section = if history.alternatives.len() <= 1 {
-        None
-    } else {
-        Some(tree_window_section(&windows, "framework.history.alternatives", ui_label(text_of(semio_plugin_command::lifted_command::HistoryPanelText::Alternatives), "history-panel.alternatives-label")?, true, &history.alternatives, |alternative| {
-            history_panel_alternative_row(alternative, controller_id, locale, mutable)
-        })?)
-    };
-    let mut sections = BuiltChildren::default();
-    let remote_section = match reprojection {
-        Some(remote) => Some(crate::panel_sections::time_travel_reprojection_section(remote, time_travel.is_none() && !read_only, controller_id, locale)?),
-        None => None,
-    };
     let ordered: Vec<BuiltNode> = match time_travel {
-        Some(panel) => {
-            let mut session = vec![crate::panel_sections::time_travel_band_section(panel, controller_id, locale)?];
-            if let Some(editor) = panel.editor.as_ref().filter(|_| !read_only) {
-                session.extend(crate::panel_sections::time_travel_editor_sections(panel, editor, &windows, controller_id, locale)?);
-            }
-            session.into_iter().chain(remote_section).chain(alternatives_section).chain([actions_section, commands_section]).collect()
-        }
+        Some(_) => session.into_iter().chain(remote_section).chain(alternatives_section).chain([actions_section, commands_section]).collect(),
         None => remote_section.into_iter().chain([actions_section]).chain(alternatives_section).chain([commands_section]).collect(),
     };
     for section in ordered {

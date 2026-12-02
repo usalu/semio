@@ -21,3 +21,24 @@ export function createCasSlicerV1(budgetMilliseconds:number,hooks:CasSlicerHooks
   turns:()=>turns
  });
 }
+
+/** 🔀️ Sorts `rows` into a new array without ever holding the event loop for longer than a slice: runs of `run` (2048) rows are sorted one after the other, then merged pairwise, and `turn()` is called inside every run and every merge. The order is the one of `Array.prototype.sort` (stable); `Array.prototype.sort` of 300 000 rows is one stall of seconds, which kept the cache server from answering its health probe.
+ * @see ../../🌐️remote-cache/💾️store/🟦️.ts */
+export async function sortSlicedV1<Row>(rows:readonly Row[],compare:(left:Row,right:Row)=>number,slicer:CasSlicerV1,run:number=2048):Promise<Row[]>{
+ let runs:Row[][]=[];
+ for(let at=0;at<rows.length;at+=run){runs.push(rows.slice(at,at+run).sort(compare));await slicer.turn();}
+ while(runs.length>1){
+  const next:Row[][]=[];
+  for(let at=0;at<runs.length;at+=2){
+   const left=runs[at]!,right=runs[at+1];
+   if(right===undefined){next.push(left);continue;}
+   const merged:Row[]=new Array<Row>(left.length+right.length);let first=0,second=0,written=0;
+   while(first<left.length&&second<right.length){merged[written++]=compare(left[first]!,right[second]!)<=0?left[first++]!:right[second++]!;if((written&255)===0)await slicer.turn();}
+   while(first<left.length){merged[written++]=left[first++]!;if((written&255)===0)await slicer.turn();}
+   while(second<right.length){merged[written++]=right[second++]!;if((written&255)===0)await slicer.turn();}
+   next.push(merged);await slicer.turn();
+  }
+  runs=next;
+ }
+ return runs[0]??[];
+}

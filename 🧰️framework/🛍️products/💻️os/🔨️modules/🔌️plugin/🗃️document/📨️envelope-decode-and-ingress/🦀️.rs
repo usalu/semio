@@ -10,7 +10,7 @@ pub fn envelope_decode_replacement(operation: semio_framework_job::OperationId, 
 /// 🧭️ Why one envelope decode job ended in `Fault`: the first cause it saw, kept until the operation is acknowledged so a refusal is never reported without its reason.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArtifactEnvelopeDecodeRefusal {
-    WorkerFault { detail_bytes: usize },
+    WorkerFault { detail_bytes: usize, code: ArtifactStoreRefusalCode },
     CompletedWithoutTicket,
     SourceRejected,
 }
@@ -18,7 +18,7 @@ pub enum ArtifactEnvelopeDecodeRefusal {
 impl ArtifactEnvelopeDecodeRefusal {
     pub fn into_fault(self) -> semio_framework::Fault {
         let (slug, message) = match self {
-            Self::WorkerFault { detail_bytes } => ("worker-fault", format!("artifact envelope decode worker faulted ({detail_bytes} detail bytes)")),
+            Self::WorkerFault { detail_bytes, code } => ("worker-fault", format!("artifact envelope decode worker faulted ({detail_bytes} detail bytes): {}", code.text())),
             Self::CompletedWithoutTicket => ("completed-without-ticket", "artifact envelope decode worker completed without its completion ticket".to_string()),
             Self::SourceRejected => ("source-rejected", "artifact envelope decode refused its source before any worker ran".to_string()),
         };
@@ -188,24 +188,8 @@ where
         Ok(item)
     }
 
-    /// 🔎 The detail page is the only record of WHY a live decode failed; it retires
-    /// with the outcome, so it is reported here before the close loop releases it.
+    /// 🔎 Advances the retained decoder and records its refusal before the close loop releases the outcome.
     pub fn drive(
-        &mut self,
-        cx: &mut semio_framework_job::StepContext<'_>,
-        live_generation: semio_framework_job::Generation,
-        completed: &store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecordRegistry<P, Mutation>,
-        grant: RetainedCloneGrant,
-    ) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let state = format!("{:?} term={:?} outp={} res={} sess={} rejs={} rej={}", self.state, self.terminal_state, self.outcome_pending, self.resume_pending, self.session.is_some(), self.session_rejected.is_some(), self.rejected.is_some());
-        let result = self.drive_inner(cx, live_generation, completed, grant);
-        if n < 6 || n % 5000 == 0 {  }
-        result
-    }
-
-    pub fn drive_inner(
         &mut self,
         cx: &mut semio_framework_job::StepContext<'_>,
         live_generation: semio_framework_job::Generation,
@@ -276,11 +260,10 @@ where
             Ok(semio_framework_job_worker::WorkerJobPoll::Outcome|semio_framework_job_worker::WorkerJobPoll::Terminal)=>{
                 let Some((issued,progress))=session.take_checked_out_retained_step_receipt()else{return Ok(PluginLifecycleStep::Blocked{reason:"envelope worker original receipt awaits its sole recipient"});};
                 if !progress.fits(issued)||!progress.fits(grant){return Err(plugin_sdk_fault("envelope worker original receipt exceeded its received turn").with_retained_progress(progress).into());}
-                if std::env::var_os("A2_OUT").is_some() { let kind = match session.checked_out_outcome() { Ok(Some(semio_framework_job::JobOutcomeView::Complete{..})) => "complete", Ok(Some(semio_framework_job::JobOutcomeView::Cancelled{..})) => "cancelled", Ok(Some(semio_framework_job::JobOutcomeView::Fault{..})) => "fault", Ok(Some(_)) => "other", Ok(None) => "none", Err(_) => "err" };  }
                 self.terminal_state=match session.checked_out_outcome(){
                     Ok(Some(semio_framework_job::JobOutcomeView::Complete{..}))if self.completion.ticket().is_some()=>{self.state=ActiveArtifactEnvelopeDecodeState::Ready;Some(ActiveArtifactEnvelopeDecodeState::Ready)},
                     Ok(Some(semio_framework_job::JobOutcomeView::Cancelled{..}))=>Some(ActiveArtifactEnvelopeDecodeState::ClosingCancelled),
-                    Ok(Some(semio_framework_job::JobOutcomeView::Fault{detail,..}))=>{self.refusal.get_or_insert(ArtifactEnvelopeDecodeRefusal::WorkerFault{detail_bytes:detail.len()});Some(ActiveArtifactEnvelopeDecodeState::ClosingFault)},
+                    Ok(Some(semio_framework_job::JobOutcomeView::Fault{detail,..}))=>{self.refusal.get_or_insert(ArtifactEnvelopeDecodeRefusal::WorkerFault{detail_bytes:detail.len(),code:ArtifactStoreRefusalCode::from_page(detail.page(0).unwrap_or(b"decode-faulted-without-detail"))});Some(ActiveArtifactEnvelopeDecodeState::ClosingFault)},
                     Ok(Some(semio_framework_job::JobOutcomeView::Complete{..}))=>{self.refusal.get_or_insert(ArtifactEnvelopeDecodeRefusal::CompletedWithoutTicket);Some(ActiveArtifactEnvelopeDecodeState::ClosingFault)},
                     Ok(_)=>None,
                     Err(_)=>return Ok(PluginLifecycleStep::Blocked{reason:"envelope worker original outcome cannot be borrowed"}),

@@ -1,6 +1,41 @@
 /// ♾️ Generation exhaustion and abandoned jobs: the maximum generation issued once, terminal saturation before the maximum generation, abandoned reconcile jobs, closing terminals and deferred surfaces awaiting the host acknowledgement.
 
 #[test]
+fn displaced_producer_terminal_retires_without_touching_the_newer_surface() {
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller");
+    let mut context = caller.context();
+    let cx = &mut context;
+    let result = (|| {
+        let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
+        let tracker = PatchTracker::new();
+        let key = NativeCloseKey::fixture(74, 1);
+        let surface = ui_contract::SurfaceId::try_from("74:displaced").unwrap();
+        {
+            let mut state = tracker.state.borrow_mut();
+            state.slots[0] = Some(SurfaceSlot { key, output_index: None, surface: surface.clone(), generation: 2, acknowledged_revision: ui_contract::UiRevision::default(), cancelled: false, pending_render: false, pending_render_source: None, reconciler: Some(SurfaceReconciler::new(surface.clone())), producer: None, job: None });
+            state.producer_terminals[0] = Some(MountedTreeTerminal { key, instance: Some(74), surface_index: Some(0), generation: 1, surface: surface.clone(), reconciler: Some(SurfaceReconciler::new(surface)), reservation: None, authority: None, close: true });
+        }
+        let before = tracker.state.borrow().slots[0].as_ref().unwrap().reconciler.as_ref().unwrap() as *const SurfaceReconciler;
+        for _ in 0..65_536 {
+            tracker.close_step(cx).unwrap();
+            if tracker.state.borrow().producer_terminals[0].is_none() { break; }
+        }
+        {
+            let state = tracker.state.borrow();
+            assert!(state.producer_terminals[0].is_none(), "displaced terminal retires");
+            let newer = state.slots[0].as_ref().unwrap();
+            assert_eq!(newer.generation, 2);
+            assert_eq!(newer.reconciler.as_ref().unwrap() as *const SurfaceReconciler, before, "newer surface keeps its own reconciler");
+        }
+        close_instance_to_empty(&tracker, 74, cx);
+    })();
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("original caller retirement");
+    result
+}
+
+#[test]
 fn generation_max_is_issued_once_and_repeated_exhaustion_returns_exact_owners_without_mutation() {
     let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("independently authored original patch fixture caller");
     let mut original_context=original_caller.context();let cx=&mut original_context;

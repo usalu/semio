@@ -33,5 +33,11 @@ def digest(files):
 
 core = vectors["coreOnlyRebuild"]
 identity = {phase: digest({"🌉️bridge.js": rebuilt["before"], core["file"]: core[phase]}) for phase in ("before", "after")}
-print(json.dumps({"failures": failures, "coreDigests": identity, "bridgeRebuildDigest": digest({"🌉️bridge.js": rebuilt["after"]})}))
+policy = schema["definitions"]["DataPolicy"]["const"]
+data_paths = {}
+for row in vectors["dataPaths"]:
+    key = hashlib.sha256(json.dumps([row["owner"], row["variant"], row["profile"]], ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:policy["identityLength"]]
+    path_type = pathlib.PureWindowsPath if row["platform"] == "win32" else pathlib.PurePosixPath
+    data_paths[row["name"]] = str(path_type(row["root"]) / policy["directory"] / key)
+print(json.dumps({"failures": failures, "coreDigests": identity, "bridgeRebuildDigest": digest({"🌉️bridge.js": rebuilt["after"]}), "dataPaths": data_paths}))
 sys.exit(1 if failures else 0)

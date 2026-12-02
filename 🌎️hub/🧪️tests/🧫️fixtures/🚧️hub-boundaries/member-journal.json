@@ -1,0 +1,68 @@
+{
+  "schema": "semio.hub.member-journal-key.v1",
+  "cases": [
+    {
+      "space": "space",
+      "parent": "parent",
+      "owner": "",
+      "slot": "content",
+      "childId": "child",
+      "key": "member-v1:6100ed325433f93e5f9129b1db848afc7b9b749141cc3371f6f908c9174dba43",
+      "artifactId": "artifact-child"
+    },
+    {
+      "space": "space",
+      "parent": "parent",
+      "owner": "nested",
+      "slot": "content",
+      "childId": "child",
+      "key": "member-v1:48df26e2909c58b5d1ac22781e7ac8b55bae41e5bef7c12d072f04fc813f0a85",
+      "artifactId": "artifact-child"
+    },
+    {
+      "space": "space",
+      "parent": "parent",
+      "owner": "",
+      "slot": "content",
+      "childId": "other",
+      "key": "member-v1:52ee13f9acaa63e4c828bed45267668a9787a4c2e9ca4710ac2b3eb9bc941d39",
+      "artifactId": "artifact-other"
+    },
+    {
+      "space": "space",
+      "parent": "parent",
+      "owner": "",
+      "slot": "other",
+      "childId": "child",
+      "key": "member-v1:3e8de72e5c19ef602d0910b36dda75edcb443dd1d5a9e765845ed5658562f01a",
+      "artifactId": "artifact-child"
+    },
+    {
+      "space": "space2",
+      "parent": "parent",
+      "owner": "",
+      "slot": "content",
+      "childId": "child",
+      "key": "member-v1:da2e4faaa4b7c4e6a82bb845006f51b964939534c829bfb179462eb0852860ce",
+      "artifactId": "artifact-child"
+    },
+    {
+      "space": "raum:ä",
+      "parent": "親",
+      "owner": "x:y",
+      "slot": "葉",
+      "childId": "子",
+      "key": "member-v1:7e16770c99bfd13682b49d05d06a3ee4ffad09705790437c94f7ebfe0c93388e",
+      "artifactId": "artifact-子"
+    },
+    {
+      "space": "space",
+      "parent": "parent",
+      "owner": "",
+      "slot": "content",
+      "childId": "child",
+      "key": "member-v1:0bc35305194db42aa18252b4a44f1bfa6369b4b0b5bfd00adf90f044a0e5ab6d",
+      "artifactId": "other-artifact"
+    }
+  ]
+}

@@ -167,7 +167,7 @@ impl MountedState {
                             if let Some(current) = registry.current[slot].as_mut().filter(|current| current.identity == self.identity) { current.previous_valid = None; }
                         });
                     }
-                    self.visual.state = if self.visual.validated_final { FemVisualState::ValidatedFinal } else { FemVisualState::SolvingUnconverged };
+                    self.visual.state = final_visual_state(self.visual.validated_final);
                     self.visual_dirty = true;
                     self.stage = MountedStage::PublishFinalVisual;
                     cx.consume_fuel(1);
@@ -306,7 +306,11 @@ impl MountedState {
                 },
                 ChildEnd::Yield => self.progress(b"fem2d.mesh-yield"),
                 ChildEnd::Cancelled => self.fail(b"fem2d.mesh-cancelled".to_vec()),
-                ChildEnd::Fault(detail) => self.fail(detail.unwrap_or_else(|| b"fem2d.mesh-fault-capacity".to_vec())),
+                ChildEnd::Fault(detail) => {
+                    let code = self.mesh.as_ref().map(|mesh| mesh.fault_code()).filter(|code| !code.is_empty());
+                    let detail = detail.filter(|detail| !detail.is_empty()).or_else(|| code.map(|code| [b"fem2d.".as_slice(), code].concat())).unwrap_or_else(|| b"fem2d.mesh-fault-unspecified".to_vec());
+                    self.fail(detail)
+                }
             }
         })
     }

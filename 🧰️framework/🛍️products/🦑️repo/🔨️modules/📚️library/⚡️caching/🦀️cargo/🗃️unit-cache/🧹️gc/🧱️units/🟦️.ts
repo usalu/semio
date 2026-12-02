@@ -11,7 +11,7 @@ const policy=schema.definitions.Policy.const,messages=schema.definitions.Message
 /** 📐️ The authored policy of the stale build unit collector.
  * @see ./🧬️schema/🔣️.json */
 export const UNIT_POLICY_V1=policy;
-/** 🧱️ One Cargo build unit (`build/<crate>/<hash>`): its allocated bytes, last use and whether it has a live holder (`buildHolderLiveV1`: a running compiler holds its lock, its profile's build lease or its lane). */
+/** 🧱️ One Cargo build unit (`build/<crate>/<hash>`): its allocated bytes, last use and whether it has a live holder (`buildHolderLiveV1`: a running compiler holds its lock, the build directory of its profile or its lane, or a launcher holds its profile's build lease). */
 export type BuildUnitV1=Readonly<{path:string;crate:string;profile:string;bytes:number;lastUsedMs:number;held:boolean}>;
 /** 🧭️ Why a unit is removed. */
 export type UnitReasonV1="superseded"|"pressure";
@@ -25,13 +25,6 @@ export type UnitProfileV1=Readonly<{buildDirectory:string;profileDirectory:strin
 export type ProfileLeasePortV1=(profile:UnitProfileV1)=>Promise<"busy"|Readonly<{release():void}>>;
 
 const order=(left:string,right:string)=>left<right?-1:left>right?1:0,byAge=(left:BuildUnitV1,right:BuildUnitV1)=>left.lastUsedMs-right.lastUsedMs||order(left.path,right.path);
-
-/** 🎯️ The units of a profile that compilers hold which belong to an active build and so stay: the newest `keepNewestPerCrate` variants of every crate and every unit used within `activeBuildMilliseconds` (a build touches the fingerprint of every unit it plans, fresh ones included, see `usedAtMs`); any other unit of the profile is not planned by a build that is running and goes like in a profile nobody holds. Pure and language-agnostic.
- * @see ./🧬️schema/🔣️.json */
-export function unitsCoveredV1(units:readonly Pick<BuildUnitV1,"path"|"lastUsedMs">[],nowMs:number,rules:Pick<typeof policy,"keepNewestPerCrate"|"activeBuildMilliseconds">=policy):ReadonlySet<string>{
- const newest=newestUnitsV1(units,rules);
- return new Set(units.filter(unit=>newest.has(unit.path)||nowMs-unit.lastUsedMs<rules.activeBuildMilliseconds).map(unit=>unit.path));
-}
 
 /** 🥇️ The newest `keepNewestPerCrate` units of every crate in every profile: the variants a build uses now. */
 export function newestUnitsV1<T extends Pick<BuildUnitV1,"path"|"lastUsedMs">>(units:readonly T[],rules:Pick<typeof policy,"keepNewestPerCrate">=policy):ReadonlySet<string>{
@@ -73,6 +66,18 @@ const usedAtMs=(directory:string):number=>{let latest=modified(directory);try{fo
 /** 🕰️ The last time a build used the unit directory `path`: the newest change of the unit, its fingerprint files (Cargo touches them for every unit it plans, `-Z mtime-on-use`), its output directory or its compiler lock; never an access time, which measuring itself would renew. */
 export function unitUsedMsV1(path:string):number{return Math.floor(Math.max(modified(path),usedAtMs(join(path,policy.marker)),modified(join(path,policy.outputDirectory)),modified(join(path,policy.lockName))));}
 
+/** 🔐️ Takes, without waiting, the compiler's own build-directory lock of a profile (`policy.compilerLocks`): the lock Cargo itself holds for as long as a build compiles in the profile, whoever launched it (`repo cargo`, a native `cargo` in the default lane, a test runner), so it names every active build, also one that took no lease and entered no lane. `held` while a compiler holds it; otherwise a lock this process holds until `release`, so a build that starts meanwhile waits on it and the check that found the profile idle is the exclusion of the removal that follows (no check-then-delete window). A profile without such a file is idle.
+ * @see ./🧬️schema/🔣️.json */
+export function holdProfileCompilersV1(profile:Pick<UnitProfileV1,"profileDirectory">,lock:IncrementalLockPortV1=tryLockSessionV1):"held"|Readonly<{release():void}>{
+ const taken:Array<Readonly<{release():void}>>=[];
+ for(const name of policy.compilerLocks){
+  const probe=lock(join(profile.profileDirectory,name));
+  if(probe==="held"){for(const row of taken.reverse())row.release();return "held";}
+  if(typeof probe==="object")taken.push(probe);
+ }
+ return {release:()=>{for(const row of [...taken].reverse())row.release();}};
+}
+
 /** 🏷️ What kind of target a unit directory builds: the sorted names of the dependency files of its fingerprint (`dep-lib-serde`, `dep-test-lib-x`, `dep-run-build-script-build-script-build`), empty for a unit Cargo only prepared. Two hash directories of one crate with the same kind are variants of one unit. */
 export function unitKindV1(path:string):string{try{return readdirSync(join(path,policy.marker)).filter(name=>name.startsWith("dep-")).sort().join("|");}catch{return "";}}
 
@@ -104,11 +109,11 @@ export function profileLivePortV1(store:string,nowMs:number=Date.now()):ProfileL
 }
 
 const turn=()=>new Promise<void>(done=>setImmediate(done));
-/** 🔭️ Measures every unit below the profiles (every unit of a lane a build entered is held for as long as the build lives: cargo prepares the directories of all planned units when it starts and writes their fingerprints hours later, however idle they look; a profile whose build lease compilers hold keeps the units its builds use, `unitsCoveredV1`): allocated bytes, the last time anything in it changed (never an access time, which measuring itself would renew) and whether it has a live holder (`buildHolderLiveV1`): a running compiler holds its lock, compilers hold the build lease of its profile or a live build holds its lane. Without a lock backend a unit counts as held until the held grace has passed. */
+/** 🔭️ Measures every unit below the profiles (every unit of a profile a build compiles in is held for as long as the build lives, however idle it looks: cargo prepares the directories of all planned units when it starts, reuses old ones it finds dirty without touching them and writes their fingerprints hours later; a build is known by the marker of its lane, the build lease of its profile or the compiler's own build-directory lock, `holdProfileCompilersV1`): allocated bytes, the last time anything in it changed (never an access time, which measuring itself would renew) and whether it has a live holder (`buildHolderLiveV1`): a running compiler holds its lock, compilers hold the build lease or the build-directory lock of its profile or a live build holds its lane. Without a lock backend a unit counts as held until the held grace has passed. */
 export async function measureUnitsV1(profiles:readonly UnitProfileV1[],options:CargoGcControlV1&Readonly<{nowMs:number;busy:(profile:UnitProfileV1)=>boolean;live?:ProfileLivePortV1;lock?:IncrementalLockPortV1}>):Promise<BuildUnitV1[]>{
  const lock=options.lock??tryLockSessionV1,rows:BuildUnitV1[]=[];let done=0;
  for(const [index,profile] of profiles.entries()){
-  const busy=options.busy(profile),live=options.live?.(profile)??false;
+  const busy=options.busy(profile),live=options.live?.(profile)??false,compiling=(()=>{const taken=holdProfileCompilersV1(profile,lock);if(taken==="held")return true;taken.release();return false;})();
   for(const crate of directoriesOf(join(profile.profileDirectory,policy.directory))){
    options.signal?.throwIfAborted();
    const pending:Array<Omit<BuildUnitV1,"held">&Readonly<{lock:"held"|"free"|"missing"|"unsupported"}>>=[];
@@ -120,8 +125,7 @@ export async function measureUnitsV1(profiles:readonly UnitProfileV1[],options:C
     pending.push({path,crate:basename(crate),profile:profile.profile,bytes,lastUsedMs:used,lock:typeof probe==="object"?"free":probe});
     if(++done%policy.yieldEvery===0)await turn();
    }
-   const covered=busy?unitsCoveredV1(pending,options.nowMs):new Set<string>();
-   for(const{lock:state,...unit}of pending)rows.push({...unit,held:buildHolderLiveV1({lane:live,lease:busy&&covered.has(unit.path),lock:state,idleMilliseconds:options.nowMs-unit.lastUsedMs},policy.heldGraceMilliseconds)});
+   for(const{lock:state,...unit}of pending)rows.push({...unit,held:buildHolderLiveV1({lane:live,lease:busy,compiler:compiling,lock:state,idleMilliseconds:options.nowMs-unit.lastUsedMs},policy.heldGraceMilliseconds)});
   }
   await options.progress?.(index+1,profiles.length,"scan",profile.profileDirectory);
  }
@@ -155,7 +159,7 @@ export function unitTextV1(key:keyof typeof messages,language:"en"|"de",variable
 }
 const size=(bytes:number)=>bytes>=1073741824?(bytes/1073741824).toFixed(1)+" GiB":(bytes/1048576).toFixed(0)+" MiB";
 
-/** 🧹️ Measures, plans and (unless `dryRun`) removes stale build units. A unit with a live holder is never touched, whatever its age or the budget: not a unit of a lane with a live holder, not a unit a running build uses of a profile whose build lease compilers hold (Cargo reuses a unit without locking it, so a lock alone does not cover the units a running build has planned; it touches the fingerprint of every unit it plans, so use shows in `lastUsedMs`), not a unit whose compiler lock is held. Profiles are probed first: a profile whose build lease is free is held exclusively while its units go (compilers that start meanwhile queue); a profile compilers hold keeps only the units its builds use (`unitsCoveredV1`: newest variants and units used within the active build window) and loses the others, each under its own lock; every removal re-takes the unit's own lock and holds it while the unit goes, and a unit a build touched since it was measured stays. Pressure removals stop once `satisfied()` says the image reached its free-space target. */
+/** 🧹️ Measures, plans and (unless `dryRun`) removes stale build units. A unit with a live holder is never touched, whatever its age or the budget: not a unit of a lane with a live holder, not a unit of a profile compilers hold (their build lease or Cargo's own build-directory lock, `holdProfileCompilersV1`: Cargo reuses a unit without locking it and writes its fingerprint when its job starts, possibly hours after the build planned it, so neither a unit lock nor its recency covers a unit a running build is yet to use), not a unit whose compiler lock is held. The check is the exclusion: a profile is taken exclusively (its build lease, then the build-directory lock, neither waiting) before any of its units goes and both are held until the last one is gone, so a compiler that starts meanwhile queues and a profile that became busy since the plan loses nothing; every removal re-takes the unit's own lock and holds it while the unit goes, and a unit a build touched since it was measured stays. Pressure removals stop once `satisfied()` says the image reached its free-space target. */
 export async function collectUnitsV1(store:string,options:CargoGcControlV1&Readonly<{dryRun:boolean;needBytes:()=>number;budgetBytes?:number;satisfied?:()=>boolean;images?:UnitImagesV1;nowMs?:number;lock?:IncrementalLockPortV1;leases?:ProfileLeasePortV1;live?:ProfileLivePortV1;report?:Readonly<{language:"en"|"de";write:(line:string)=>void}>}>):Promise<UnitResultV1>{
  const nowMs=options.nowMs??Date.now(),lock=options.lock??tryLockSessionV1,leases=options.leases??profileLeasePortV1(store,options.signal),live=options.live??profileLivePortV1(store,nowMs),report=options.report,say=(key:keyof typeof messages,variables:Readonly<Record<string,string|number>>={}):void=>{if(report)report.write(unitTextV1(key,report.language,variables));};
  say("scan",{root:store});
@@ -171,7 +175,10 @@ export async function collectUnitsV1(store:string,options:CargoGcControlV1&Reado
   let done=0;
   for(const[directory,rows]of groups){
    const profile=profileOf(join(directory,policy.directory,"_","_"));if(live(profile))continue;
-   const taken=await leases(profile),exclusive=taken==="busy"?undefined:taken;
+   const taken=await leases(profile);
+   if(taken==="busy"){held+=rows.length;say("busyProfile",{profile:profile.profile,directory:profile.buildDirectory});continue;}
+   const compilers=holdProfileCompilersV1(profile,lock);
+   if(compilers==="held"){taken.release();held+=rows.length;say("busyProfile",{profile:profile.profile,directory:profile.buildDirectory});continue;}
    try{
     for(const row of rows){
      options.signal?.throwIfAborted();
@@ -179,12 +186,12 @@ export async function collectUnitsV1(store:string,options:CargoGcControlV1&Reado
      if(row.reason==="pressure"&&(images?images.satisfied(image):options.satisfied?.())&&removed.filter(done=>imageOf(done.path)===image).reduce((sum,done)=>sum+done.bytes,0)>=excessOf(image))continue;
      const unitLock=lock(join(row.path,policy.lockName));
      if(unitLock==="held"){held++;say("held",{path:row.path});continue;}
-     if(Math.floor(usedAtMs(join(row.path,policy.marker)))>(usedBefore.get(row.path)??0)){if(typeof unitLock==="object")unitLock.release();held++;say("held",{path:row.path});continue;}
+     if(unitUsedMsV1(row.path)>(usedBefore.get(row.path)??0)){if(typeof unitLock==="object")unitLock.release();held++;say("held",{path:row.path});continue;}
      try{await removeCargoGcTreeV1(row.path,options);removed.push(row);crates.add(dirname(row.path));if(removed.length<=policy.reportedRemovals)say("removed",{path:row.path,bytes:size(row.bytes),reason:reason(row)});}
      finally{if(typeof unitLock==="object")unitLock.release();}
      await options.progress?.(++done,plan.length,"remove",row.path);if(done%policy.yieldEvery===0)await turn();
     }
-   }finally{exclusive?.release();}
+   }finally{compilers.release();taken.release();}
   }
   for(const crate of crates)try{if(!readdirSync(crate).length)rmdirSync(crate);}catch{}
  }

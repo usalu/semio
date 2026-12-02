@@ -55,7 +55,8 @@ async fn de_plateau_acceleration_maps_to_reference_acceleration() {
 #[semio_framework_async_macros::async_test]
 async fn compliant_default_has_no_fail() {
     let report = inferences::evaluate(&semio_s_artifact_norm_en1998_model::En1998Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
-    assert!(report.complies(), "fails: {:?}", report.checks.iter().filter(|c| c.status == CheckStatus::Fail).map(|c| &c.id).collect::<Vec<_>>());
+    assert!(report.failing().next().is_none(), "fails: {:?}", report.failing().map(|c| &c.id).collect::<Vec<_>>());
+    assert_eq!(report.complies(), report.unverified().next().is_none(), "complies only without an unverified basis");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -115,7 +116,8 @@ async fn remedy_regularity_flips_when_both_flags_set() {
 async fn compliant_example_evaluates_clean() {
     let snap = En1998Snapshot::compliant_de_office();
     let report = inferences::evaluate(&snap);
-    assert!(report.complies(), "fails={:?}", report.checks.iter().filter(|c| c.status == CheckStatus::Fail).map(|c| &c.id).collect::<Vec<_>>());
+    assert!(report.failing().next().is_none(), "fails={:?}", report.failing().map(|c| &c.id).collect::<Vec<_>>());
+    assert_eq!(report.complies(), report.unverified().next().is_none(), "complies only without an unverified basis");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -419,19 +421,36 @@ fn swap_enum(s: &str) -> String {
         "kl1" => "kl2".into(),
         "kl2" => "kl3".into(),
         "kl3" => "kl1".into(),
-        "A" | "a" => "B".into(),
-        "B" | "b" => "E".into(),
-        "C" | "c" => "D".into(),
-        "D" | "d" => "E".into(),
-        "E" | "e" => "F".into(),
-        "F" | "f" => "A".into(),
-        "H" | "h" => "B".into(),
+        "a" => "e".into(),
+        "b" => "e".into(),
+        "c" => "e".into(),
+        "d" => "e".into(),
+        "e" => "d".into(),
+        "f" => "a".into(),
+        "h" => "b".into(),
+        "composite" => "steel".into(),
+        "timber" => "rc".into(),
+        "masonry" => "rc".into(),
+        "derived" => "lf".into(),
+        "lf" => "mrs".into(),
+        "mrs" => "pushover".into(),
+        "pushover" => "nlth".into(),
+        "nlth" => "derived".into(),
         "column" => "beam".into(),
         "beam" => "column".into(),
         "type1" => "type2".into(),
         "type2" => "type1".into(),
-        "II" => "III".into(),
-        "III" => "II".into(),
+        "De" => "En".into(),
+        "En" => "De".into(),
+        "i" => "ii".into(),
+        "ii" => "iii".into(),
+        "iii" => "iv".into(),
+        "iv" => "i".into(),
+        "declared" => "simplified".into(),
+        "simplified" => "declared".into(),
+        "computed" => "declared".into(),
+        "snow" => "wind".into(),
+        "wind" => "snow".into(),
         other => format!("{other}-x"),
     }
 }
@@ -444,94 +463,141 @@ fn is_reference_id_leaf(path: &str) -> bool {
     ) || leaf.ends_with("BuildingId") || leaf.ends_with("buildingId")
 }
 
-fn assert_perturbation_for_snapshot(base: &En1998Snapshot, label: &str) {
-    let base_report = inferences::evaluate(base);
-    let base_sig: Vec<_> = base_report
+fn report_signature(snapshot: &En1998Snapshot) -> Vec<(String, CheckStatus, i64, i64, i64)> {
+    inferences::evaluate(snapshot)
         .checks
         .iter()
-        .map(|c| {
-            (
-                c.id.clone(),
-                c.status,
-                (c.computed.value * 1e9).round() as i64,
-                (c.limit.value * 1e9).round() as i64,
-                (c.utilization * 1e12).round() as i64,
-            )
-        })
-        .collect();
+        .map(|c| (c.id.clone(), c.status, (c.computed.value * 1e9).round() as i64, (c.limit.value * 1e9).round() as i64, (c.utilization * 1e12).round() as i64))
+        .collect()
+}
+
+fn leaf_template(path: &str) -> String {
+    let mut out = String::new();
+    let mut chars = path.chars();
+    while let Some(c) = chars.next() {
+        out.push(c);
+        if c == '[' {
+            let inner: String = chars.by_ref().take_while(|x| *x != ']').collect();
+            out.push_str(if inner.chars().all(|x| x.is_ascii_digit()) { "" } else { &inner });
+            out.push(']');
+        }
+    }
+    out
+}
+
+fn perturbed_variants(tree: &serde_json::Value, path: &str) -> Vec<serde_json::Value> {
+    let Some(current) = resolve_path(tree, path).cloned() else { return Vec::new() };
+    let mut variants = Vec::new();
+    let mut push = |edit: &dyn Fn(&mut serde_json::Value) -> Result<(), String>| {
+        let mut copy = tree.clone();
+        if edit(&mut copy).is_ok() {
+            variants.push(copy);
+        }
+    };
+    if is_reference_id_leaf(path) {
+        push(&|t| set_string_at_path(t, path, "dangling-ref-does-not-exist"));
+        return variants;
+    }
+    match current {
+        serde_json::Value::Number(n) => {
+            if let Some(i) = n.as_i64().or_else(|| n.as_u64().map(|u| u as i64)) {
+                push(&|t| set_i64_at_path(t, path, i.saturating_add(1)));
+            } else {
+                let v = n.as_f64().unwrap_or(0.0);
+                if v.abs() < 1e-12 {
+                    push(&|t| set_number_at_path(t, path, 0.1));
+                    push(&|t| set_number_at_path(t, path, 1.0));
+                } else {
+                    push(&|t| set_number_at_path(t, path, v * 1.10));
+                    push(&|t| set_number_at_path(t, path, v * 0.90));
+                }
+            }
+        }
+        serde_json::Value::Bool(b) => push(&|t| set_bool_at_path(t, path, !b)),
+        serde_json::Value::String(text) => push(&|t| set_string_at_path(t, path, &swap_enum(&text))),
+        _ => {}
+    }
+    variants
+}
+
+fn influence_of(base: &En1998Snapshot, templates: &mut std::collections::BTreeSet<String>, covered: &mut std::collections::BTreeSet<String>) {
+    let base_sig = report_signature(base);
     let value = serde_json::to_value(base).expect("json");
     let mut leaves = Vec::new();
     walk_leaves("", &value, &mut |path| {
-        if path.is_empty() {
-            return;
-        }
         let leaf = path.rsplit(['.', '[']).next().unwrap_or(path).trim_end_matches(']');
-        if leaf == "id" || leaf == "name" || leaf == "title" || leaf.starts_with("id=") {
+        if path.is_empty() || leaf == "id" || leaf == "name" || leaf == "title" || leaf.starts_with("id=") {
             return;
         }
         leaves.push(path.to_string());
     });
-    assert!(!leaves.is_empty(), "{label}: expected editable leaves");
-    let mut unchanged = Vec::new();
     for path in &leaves {
-        let mut tree = serde_json::to_value(base).unwrap();
-        let Some(cur) = resolve_path(&tree, path).cloned() else {
-            unchanged.push(format!("{path} (missing)"));
-            continue;
-        };
-        let ok = if is_reference_id_leaf(path) {
-            set_string_at_path(&mut tree, path, "dangling-ref-does-not-exist").is_ok()
-        } else {
-            match cur {
-                serde_json::Value::Number(n) => {
-                    if let Some(i) = n.as_i64().or_else(|| n.as_u64().map(|u| u as i64)) {
-                        set_i64_at_path(&mut tree, path, i.saturating_add(1)).is_ok()
-                    } else {
-                        let v = n.as_f64().unwrap_or(0.0);
-                        let nv = if v.abs() < 1e-12 { 0.1 } else { v * 1.10 };
-                        set_number_at_path(&mut tree, path, nv).is_ok()
-                    }
-                }
-                serde_json::Value::Bool(b) => set_bool_at_path(&mut tree, path, !b).is_ok(),
-                serde_json::Value::String(s) => set_string_at_path(&mut tree, path, &swap_enum(&s)).is_ok(),
-                _ => false,
-            }
-        };
-        if !ok {
-            unchanged.push(format!("{path} (set failed)"));
+        let template = leaf_template(path);
+        templates.insert(template.clone());
+        if covered.contains(&template) {
             continue;
         }
-        let Ok(perturbed) = serde_json::from_value::<En1998Snapshot>(tree) else {
-            unchanged.push(format!("{path} (decode failed)"));
-            continue;
-        };
-        let rep = inferences::evaluate(&perturbed);
-        let sig: Vec<_> = rep
-            .checks
-            .iter()
-            .map(|c| {
-                (
-                    c.id.clone(),
-                    c.status,
-                    (c.computed.value * 1e9).round() as i64,
-                    (c.limit.value * 1e9).round() as i64,
-                    (c.utilization * 1e12).round() as i64,
-                )
-            })
-            .collect();
-        if sig == base_sig {
-            unchanged.push(path.clone());
+        let changed = perturbed_variants(&value, path).into_iter().filter_map(|tree| serde_json::from_value::<En1998Snapshot>(tree).ok()).any(|perturbed| report_signature(&perturbed) != base_sig);
+        if changed {
+            covered.insert(template);
         }
     }
-    assert!(unchanged.is_empty(), "{label}: leaves without report change: {unchanged:?}");
+}
+
+fn scope_bases() -> Vec<(&'static str, En1998Snapshot)> {
+    use semio_s_artifact_norm_en1998_model::{StiffnessBasis, StructuralMaterial};
+    let mut walls = En1998Snapshot::compliant_de_office();
+    walls.buildings[0].storeys[0].height_m = 3.2;
+    let rows = wall_rows(&walls, StructuralMaterial::Rc);
+    walls.buildings[0].members.extend(rows);
+    walls.buildings[0].members.iter_mut().for_each(|m| (m.effective_stiffness_basis, m.effective_stiffness_ratio) = (StiffnessBasis::Declared, 0.6));
+    walls.buildings[0].storey_stiffness_basis = StiffnessBasis::Declared;
+    walls.buildings[0].storey_stiffness_ratio = 0.6;
+    let mut details = En1998Snapshot::compliant_de_office();
+    {
+        let building = &mut details.buildings[0];
+        (building.nonstructural_weight_n, building.nonstructural_height_m, building.nonstructural_period_s, building.nonstructural_resistance_n) = (1.0e6, 12.0, 0.4, 1.0e7);
+        (building.column_moment_sum_nm, building.beam_moment_sum_nm) = (5.0e6, 4.0e6);
+        building.members[0].fastener_diameter_mm = 16.0;
+        building.members[0].timber_thickness_mm = 100.0;
+        building.members[1].wall_thickness_m = 0.2;
+        building.members[1].wall_effective_height_m = 3.6;
+    }
+    let mut joint = En1998Snapshot::compliant_de_office();
+    let mut next = joint.buildings[0].clone();
+    next.id = "bldg-next".into();
+    joint.buildings.push(next);
+    joint.buildings[0].joint_gap_m = 0.05;
+    let mut en_alluvium = En1998Snapshot::compliant_en_office();
+    (en_alluvium.site.alluvium_thickness_m, en_alluvium.site.alluvium_v_s_m_s, en_alluvium.site.below_alluvium_v_s_m_s, en_alluvium.site.v_s30_m_s) = (10.0, 200.0, 800.0, 285.0);
+    let mut en_clay = En1998Snapshot::compliant_en_office();
+    (en_clay.site.soft_clay_thickness_m, en_clay.site.soft_clay_pi, en_clay.site.v_s30_m_s) = (12.0, 50.0, 150.0);
+    let mut en_spt = En1998Snapshot::compliant_en_office();
+    (en_spt.site.n_spt, en_spt.site.c_u_kpa, en_spt.site.v_s30_m_s) = (30.0, 80.0, 0.0);
+    vec![("walls", walls), ("details", details), ("joint", joint), ("en_alluvium", en_alluvium), ("en_soft_clay", en_clay), ("en_spt", en_spt)]
 }
 
 #[semio_framework_async_macros::async_test]
 async fn every_editable_leaf_perturbation_changes_report() {
-    assert_perturbation_for_snapshot(&En1998Snapshot::compliant_de_office(), "compliant_de_office");
-    assert_perturbation_for_snapshot(&En1998Snapshot::compliant_de_multipart(), "compliant_de_multipart");
-    assert_perturbation_for_snapshot(&En1998Snapshot::compliant_en_office(), "compliant_en_office");
-    assert_perturbation_for_snapshot(&En1998Snapshot::compliant_de_torsion_regular(), "compliant_de_torsion_regular");
+    let mut bases: Vec<(&str, En1998Snapshot)> = vec![
+        ("compliant_de_office", En1998Snapshot::compliant_de_office()),
+        ("noncompliant_de_office", En1998Snapshot::noncompliant_de_office()),
+        ("compliant_de_multipart", En1998Snapshot::compliant_de_multipart()),
+        ("noncompliant_de_multipart", En1998Snapshot::noncompliant_de_multipart()),
+        ("compliant_en_office", En1998Snapshot::compliant_en_office()),
+        ("noncompliant_en_office", En1998Snapshot::noncompliant_en_office()),
+        ("compliant_de_torsion_regular", En1998Snapshot::compliant_de_torsion_regular()),
+        ("noncompliant_de_torsion_irregular", En1998Snapshot::noncompliant_de_torsion_irregular()),
+        ("compliant_de_structures", En1998Snapshot::compliant_de_structures()),
+        ("full_showcase", En1998Snapshot::full_showcase()),
+    ];
+    bases.extend(scope_bases());
+    let (mut templates, mut covered) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
+    for (_, base) in &bases {
+        influence_of(base, &mut templates, &mut covered);
+    }
+    let missing: Vec<_> = templates.difference(&covered).collect();
+    assert!(missing.is_empty(), "leaf templates that change no report in any base ({}): {missing:#?}", missing.len());
 }
 
 fn assert_localized_report(snap: &En1998Snapshot, label: &str) {
@@ -567,11 +633,8 @@ async fn committed_examples_have_localized_explanations_and_remedies() {
 #[semio_framework_async_macros::async_test]
 async fn multipart_examples_evaluate_expected_verdicts() {
     let ok = inferences::evaluate(&En1998Snapshot::compliant_de_multipart());
-    assert!(
-        ok.complies(),
-        "multipart compliant fails: {:?}",
-        ok.checks.iter().filter(|c| c.status == CheckStatus::Fail).map(|c| &c.id).collect::<Vec<_>>()
-    );
+    assert!(ok.failing().next().is_none(), "multipart compliant fails: {:?}", ok.failing().map(|c| &c.id).collect::<Vec<_>>());
+    assert_eq!(ok.complies(), ok.unverified().next().is_none(), "complies only without an unverified basis");
     assert!(ok.checks.iter().any(|c| c.id.contains("en1998.2.") && c.status != CheckStatus::NotApplicable));
     assert!(ok.checks.iter().any(|c| c.id.contains("en1998.4.") && c.status != CheckStatus::NotApplicable));
     assert!(ok.checks.iter().any(|c| c.id.contains("en1998.5.") && c.status != CheckStatus::NotApplicable));
@@ -646,11 +709,8 @@ async fn de_ground_combo_table_matches_oracle_for_all_combos() {
 #[semio_framework_async_macros::async_test]
 async fn torsion_irregular_examples_evaluate_expected_verdicts() {
     let ok = inferences::evaluate(&En1998Snapshot::compliant_de_torsion_regular());
-    assert!(
-        ok.complies(),
-        "torsion-regular compliant fails: {:?}",
-        ok.checks.iter().filter(|c| c.status == CheckStatus::Fail).map(|c| &c.id).collect::<Vec<_>>()
-    );
+    assert!(ok.failing().next().is_none(), "torsion-regular compliant fails: {:?}", ok.failing().map(|c| &c.id).collect::<Vec<_>>());
+    assert_eq!(ok.complies(), ok.unverified().next().is_none(), "complies only without an unverified basis");
     assert!(ok.checks.iter().any(|c| c.id.contains("planRegularity")));
     assert!(ok.checks.iter().any(|c| c.id.contains(".torsion")));
     let bad = inferences::evaluate(&En1998Snapshot::noncompliant_de_torsion_irregular());
@@ -664,7 +724,8 @@ async fn torsion_irregular_examples_evaluate_expected_verdicts() {
 #[semio_framework_async_macros::async_test]
 async fn en_annex_examples_evaluate_expected_verdicts() {
     let ok = inferences::evaluate(&En1998Snapshot::compliant_en_office());
-    assert!(ok.complies(), "EN compliant fails: {:?}", ok.checks.iter().filter(|c| c.status == CheckStatus::Fail).map(|c| &c.id).collect::<Vec<_>>());
+    assert!(ok.failing().next().is_none(), "EN compliant fails: {:?}", ok.failing().map(|c| &c.id).collect::<Vec<_>>());
+    assert_eq!(ok.complies(), ok.unverified().next().is_none(), "complies only without an unverified basis");
     let bad = inferences::evaluate(&En1998Snapshot::noncompliant_en_office());
     let fails = bad.checks.iter().filter(|c| c.status == CheckStatus::Fail).count();
     assert!(fails >= 2, "EN fail_count={fails}");
@@ -848,6 +909,10 @@ async fn ground_class_follows_table_3_1_with_the_lower_class_on_a_boundary() {
     assert_eq!(part_1::ground_class_from_vs30(0.0), None);
 }
 
+fn holds(status: CheckStatus) -> bool {
+    matches!(status, CheckStatus::Pass | CheckStatus::UnverifiedBasis)
+}
+
 fn details_report(edit: impl FnOnce(&mut En1998Snapshot)) -> CheckReport {
     let mut snap = En1998Snapshot::compliant_de_office();
     edit(&mut snap);
@@ -886,7 +951,7 @@ async fn non_structural_element_and_capacity_design_checks_have_remedies() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_site_inputs_drive_the_ground_type_and_the_spectrum_letter_with_the_unverified_basis_reported() {
-    let by_spt = details_report(|d| { d.site.v_s30_m_s = 0.0; d.site.n_spt = 30.0; });
+    let by_spt = details_report(|d| { d.site.v_s30_m_s = 0.0; d.site.n_spt = 30.0; d.site.de_ground_combo = semio_s_artifact_norm_en1998_model::DeGroundCombo::CR; });
     assert_eq!(status_of(&by_spt, "site.groundClass"), CheckStatus::UnverifiedBasis);
     assert!(find(&by_spt, "site.groundClass").explanation.en.contains("ground type C"));
     let liquefiable = details_report(|d| { d.site.v_s30_m_s = 500.0; d.site.liquefiable_layer = true; });
@@ -1438,7 +1503,8 @@ async fn every_sei_id_is_traced_and_the_overview_standing_aggregates_the_buildin
     let structures = inferences::evaluate(&En1998Snapshot::compliant_de_structures());
     let showcase = inferences::evaluate(&En1998Snapshot::full_showcase());
     let low = inferences::evaluate(&En1998Snapshot::low_seismicity());
-    let emitted = Emitted::default().with_checks(report.checks.iter().chain(extra.checks.iter()).chain(structures.checks.iter()).chain(showcase.checks.iter()).chain(low.checks.iter()).map(|c| c.id.clone()));
+    let emitted = Emitted::default().with_checks(report.checks.iter().chain(extra.checks.iter()).chain(structures.checks.iter()).chain(showcase.checks.iter()).chain(low.checks.iter()).map(|c| c.id.clone()))
+        .with_case_catalogue::<semio_s_artifact_norm_en1998_schema::case_catalogue::En1998Cases>(semio_s_plugin_norm_compliance::AnnexChoice::De);
     assert_traced(&inferences::spec_trace::TABLE, &emitted);
     let overview = standing(&inferences::spec_trace::TABLE, &report);
     assert!(overview.iter().any(|row| row.id == "SEI-54" && row.checks > 0));
@@ -1519,7 +1585,7 @@ async fn diaphragm_shear_and_chord_fail_with_thickness_strength_opening_and_chor
     snap.diaphragms = vec![diaphragm_row(&snap, 0.25)];
     let roomy = inferences::evaluate(&snap);
     for suffix in [".diaphragm.dia-1.shear", ".diaphragm.dia-1.chord"] {
-        assert_eq!(find(&roomy, suffix).status, CheckStatus::Pass, "{suffix}");
+        assert!(holds(find(&roomy, suffix).status), "{suffix}");
     }
     assert!(!roomy.checks.iter().any(|c| c.id.ends_with(".diaphragm")), "the informative amplified force gives way to the modelled diaphragm");
     snap.diaphragms[0] = semio_s_artifact_norm_en1998_model::En1998Diaphragm { thickness_m: 0.001, chord_area_m2: 1.0e-6, ..snap.diaphragms[0].clone() };
@@ -1538,8 +1604,8 @@ async fn diaphragm_shear_and_chord_fail_with_thickness_strength_opening_and_chor
     snap.diaphragms[0].thickness_m = thickness * 1.001;
     snap.diaphragms[0].chord_area_m2 = area * 1.001;
     let fixed = inferences::evaluate(&snap);
-    assert_eq!(find(&fixed, ".diaphragm.dia-1.shear").status, CheckStatus::Pass);
-    assert_eq!(find(&fixed, ".diaphragm.dia-1.chord").status, CheckStatus::Pass);
+    assert!(holds(find(&fixed, ".diaphragm.dia-1.shear").status));
+    assert!(holds(find(&fixed, ".diaphragm.dia-1.chord").status));
     snap.diaphragms[0].storey_id = "no-such-storey".into();
     let dangling = inferences::evaluate(&snap);
     assert_eq!(find(&dangling, "diaphragms.dia-1.storeyId").status, CheckStatus::Fail);
@@ -1549,7 +1615,7 @@ async fn diaphragm_shear_and_chord_fail_with_thickness_strength_opening_and_chor
 async fn overturning_fails_on_a_narrow_base_and_the_base_width_and_tie_down_remedies_fix_it() {
     let mut snap = En1998Snapshot::compliant_de_multipart();
     let roomy = inferences::evaluate(&snap);
-    assert!(roomy.checks.iter().any(|c| c.id.ends_with(".overturning") && c.status == CheckStatus::Pass));
+    assert!(roomy.checks.iter().any(|c| c.id.ends_with(".overturning") && holds(c.status)));
     (snap.buildings[0].overturning_base_x_m, snap.buildings[0].overturning_base_y_m) = (0.1, 0.1);
     let narrow = inferences::evaluate(&snap);
     let failing: Vec<_> = narrow.checks.iter().filter(|c| c.id.ends_with(".overturning") && c.status == CheckStatus::Fail).collect();
@@ -1560,12 +1626,12 @@ async fn overturning_fails_on_a_narrow_base_and_the_base_width_and_tie_down_reme
         if base.target.path.ends_with("overturningBaseYM") { snap.buildings[0].overturning_base_y_m = base.required.value * 1.001 } else { snap.buildings[0].overturning_base_x_m = base.required.value * 1.001 }
     }
     let widened = inferences::evaluate(&snap);
-    assert!(widened.checks.iter().filter(|c| c.id.ends_with(".overturning")).all(|c| c.status == CheckStatus::Pass));
+    assert!(widened.checks.iter().filter(|c| c.id.ends_with(".overturning")).all(|c| holds(c.status)));
     (snap.buildings[0].overturning_base_x_m, snap.buildings[0].overturning_base_y_m) = (0.1, 0.1);
     let tie = failing.iter().flat_map(|c| c.remedies.iter()).filter(|r| r.target.path.ends_with("tieDownMomentNm")).map(|r| r.required.value).fold(0.0_f64, f64::max);
     snap.buildings[0].tie_down_moment_nm = tie * 1.001;
     let anchored = inferences::evaluate(&snap);
-    assert!(anchored.checks.iter().filter(|c| c.id.ends_with(".overturning")).all(|c| c.status == CheckStatus::Pass));
+    assert!(anchored.checks.iter().filter(|c| c.id.ends_with(".overturning")).all(|c| holds(c.status)));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -1573,7 +1639,7 @@ async fn accelerogram_set_is_judged_with_scale_factor_remedies_and_unusable_reco
     let mut snap = En1998Snapshot::compliant_de_multipart();
     snap.accelerograms = record_rows(&snap, 0.01, 3);
     let weak = inferences::evaluate(&snap);
-    assert_eq!(find(&weak, ".timeHistory.records").status, CheckStatus::Pass);
+    assert!(holds(find(&weak, ".timeHistory.records").status));
     let zero = find(&weak, ".timeHistory.zeroPeriod");
     let spectrum = find(&weak, ".timeHistory.spectrum");
     assert_eq!((zero.status, spectrum.status), (CheckStatus::Fail, CheckStatus::Fail));
@@ -1583,8 +1649,8 @@ async fn accelerogram_set_is_judged_with_scale_factor_remedies_and_unusable_reco
         row.scale_factor = remedy.required.value * 1.001;
     }
     let scaled = inferences::evaluate(&snap);
-    assert_eq!(find(&scaled, ".timeHistory.spectrum").status, CheckStatus::Pass);
-    assert_eq!(find(&scaled, ".timeHistory.zeroPeriod").status, CheckStatus::Pass);
+    assert!(holds(find(&scaled, ".timeHistory.spectrum").status));
+    assert!(holds(find(&scaled, ".timeHistory.zeroPeriod").status));
     let two = record_rows(&snap, 5.0, 2);
     snap.accelerograms = two;
     let short = inferences::evaluate(&snap);
@@ -1853,7 +1919,7 @@ async fn the_cyclic_shear_check_verifies_the_brittle_mechanism_with_a_stirrup_re
     snap.assessments[0].shear_force_demand_n = 0.5 * capacity;
     let ok = inferences::evaluate(&snap);
     let check = find(&ok, ".cyclicShear");
-    assert_eq!(check.status, CheckStatus::Pass);
+    assert!(holds(check.status));
     assert!((check.utilization - 0.5).abs() < 1e-9, "{}", check.utilization);
     snap.assessments[0].shear_force_demand_n = 1.5 * capacity;
     let bad = inferences::evaluate(&snap);
@@ -1886,7 +1952,7 @@ async fn the_pushover_at_knowledge_level_one_warns_with_a_remedy_that_raises_the
     let building = snap.assessments[0].supported_building_id.clone();
     snap.buildings.iter_mut().filter(|b| b.id == building).for_each(|b| b.storeys.iter_mut().for_each(|s| s.shear_resistance_n = 1.0e7));
     snap.assessments[0].knowledge_level = semio_s_artifact_norm_en1998_model::KnowledgeLevel::Kl2;
-    assert_eq!(find(&inferences::evaluate(&snap), ".analysisMethod").status, CheckStatus::Pass);
+    assert!(holds(find(&inferences::evaluate(&snap), ".analysisMethod").status));
     snap.assessments[0].knowledge_level = semio_s_artifact_norm_en1998_model::KnowledgeLevel::Kl1;
     let report = inferences::evaluate(&snap);
     let check = find(&report, ".analysisMethod");

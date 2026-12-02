@@ -16,4 +16,18 @@ The previous (dead) redo agent's spawn-ack / cancel / batched-fault edits are un
 1. Finish d3 (phase 8, pass/fail), remove diagnostics, make `retire_unscheduled` carry the typed cause instead of dropping it.
 2. Run `results_settle` 2D (incl. `edit_undo_redo_add_region_sequence_settles_2d`, after the ledger thread-local lands), `refused undo_and_redo_pressed_over` laws, 3D counterparts; check 3D has the same path.
 
-NOT READY: laws not yet green
+
+## Update 03:30 (O2 build, `C:	edo-o2`, run script with `profile.*.package."*".opt-level=2`)
+- Fix landed: `retire_unscheduled` (store replay cancel module) now carries the actual cause (`primary`/`work_refusal`/`receipt_refusal` message) in "unscheduled replay retirement was refused: <cause>" and refuses a non-admitted work quote typed (WorkLimit) instead of looping up to 2^20 identical fresh-wallet iterations. This removes the silent wedge but the cause itself has not been observed: with the current tree no refusal is raised any more.
+- Laws at O2 on the current tree (log `🗑️generated/rh/run-o2d.log`): `a_display_only_edit_settles_the_results_without_a_new_job_2d` ok, `a_hidden_results_window_during_undo_and_redo_still_settles_2d` ok, `a_long_supersede_session_never_exhausts_the_snapshot_read_issuers_2d` ok, `a_refused_spawn_is_repeated_exactly_once_per_refusal_event_2d` ok (both refusal rounds, phases 1-8). `a_selection_after_two_consecutive_element_edits_settles_2d` FAILS (not mine): "original fixture settlement stopped after 4098 turns ... WorkLimit" (close-batching/retirement turn budget; same family as the items_left=2146286803 retirement loop the coordinator reports; likely owned by inspect2d/store-accounting). Its panic aborts the process (thread-local drop, ledger agent) and hides later tests.
+- `edit_undo_redo_add_region_sequence_settles_2d` FAILS on its own assertion (run-o2f.log): after 12 edits, 6 undo/redo, AddRegion, undo, redo the results end "Failed 0 / 0 Residual 0" with 0 jobs left within 600 rounds. This is the original wedge (no usable solve after history verbs). Diagnostic build (test prints every `fem2d.` fault code from the tree) was compiling at 03:30 (`run-o2g.log`); the fault code decides between "real singular model (disconnected AddRegion without supports)" and "cancelled generation never respawned".
+- Not yet run: `undo_and_redo_pressed_over...` natively at O2 (killed by the abort above), 3D counterparts. 3D wiring check by code: 3D has the same SpawnAck (snapshot-preflight), `SPAWN_REFUSED_CODE` notify (session-api) and refusal laws (results window tests), and shares the framework fix, so no separate 3D code change is needed.
+- Diagnostics still in tree to remove: `[RHDBG]` eprintln! in the 2D results-settle test (phase prints plus the fem2d. fault dump in `assert_settles`).
+
+NOT READY: edit_undo_redo_add_region law still red; fault cause pending
+
+## Live 2D evidence (04:55, `🗑️generated/redo/live1.log`, vite 6086)
+- `hist.redo-shift`: base 12 nodes, add -> 13, Ctrl+Z -> 12 after 7.2 s (correct, the row's "off by one" is not a harness counting error: the row expects base after undo and base+1 after redo), then Ctrl+Shift+Z leaves 12 for 40 s: the redo never lands. Product (the known wedge: redo pressed while the undo's re-solve is still in flight).
+- `hist.redo-y`: Ctrl+Z -> stays 13 for 40 s: cascade, the session is already wedged by the previous row.
+- `hist.buttons`: the `framework.panel.history` panel tab locator resolves; the Redo button is not found/enabled within 8 s: cascade (the redo stack is not offered after the wedge). No id/role change evidence.
+- Verdict: all three are one product defect (history verb during an in-flight solve leaves no usable solve/redo), same family as the results agent's `a_second_analysis_edit_over_the_running_solve_settles_2d` latest-wins respawn. Spawn path is owned by the results agent; not edited here.

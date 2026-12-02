@@ -23,7 +23,7 @@ protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     /// 🩹 Sparse field patch of one `En1998Bridge`.
-    pub En1998BridgePatch of semio_s_artifact_norm_en1998_model::En1998Bridge { set { period_ratio: f64, fundamental_period_s: f64, v_rd_n: f64, bearing_d_rd_m: f64, permanent_gk_n: f64, correlated_occupancy: bool, pier_height_m: f64, pier_moment_rd_nm: f64, pier_shear_rd_n: f64, deck_length_m: f64, deck_ei_nm2: f64, importance_class: f64, vertical_period_s: f64, pier_cracked_inertia_ratio: f64 } nest { variables: En1998VariableActionDelta } }
+    pub En1998BridgePatch of semio_s_artifact_norm_en1998_model::En1998Bridge { set { period_ratio: f64, fundamental_period_s: f64, v_rd_n: f64, bearing_d_rd_m: f64, permanent_gk_n: f64, correlated_occupancy: bool } nest { variables: En1998VariableActionDelta } set { pier_height_m: f64, pier_moment_rd_nm: f64, pier_shear_rd_n: f64, deck_length_m: f64, deck_ei_nm2: f64, importance_class: f64, vertical_period_s: f64, pier_cracked_inertia_ratio: f64 } }
 }
 protocol::list_delta! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]

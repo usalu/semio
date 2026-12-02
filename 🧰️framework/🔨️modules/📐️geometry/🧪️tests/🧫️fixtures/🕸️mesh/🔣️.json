@@ -1015,6 +1015,7 @@
    "axis_length": 7.853981633974483,
    "base_z": 0,
    "tolerance": 1e-05,
+   "uniform_scales": [0.0625, 1.0, 2.0],
    "left_face": {
     "outer": [
      [

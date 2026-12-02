@@ -41,7 +41,7 @@ export function mergeGenerationV1({base,head,mine,baseIndex,headIndex,patch,veri
  if(!side)return{conflict:"membership"};
  const owners={...head.owners};
  for(const name of ours){if(mine.owners[name]===undefined)delete owners[name];else owners[name]=mine.owners[name];}
- for(const[name,row]of Object.entries(owners))if(row.edgesEnv!==mine.env)return{conflict:"environment",owner:name};
+ if(head.env!==mine.env)for(const name of Object.keys(owners))if(!ours.has(name))return{conflict:"environment",owner:name};
  const upserts=new Map(patch.upserts),shared=ownerRowsOfV1(headIndex,new Set([...upserts.keys()].filter(isPseudoOwnerV1)));
  for(const[name,extra]of shared){const rows=[...upserts.get(name)],seen=new Set(rows.map(key));for(const row of extra)if(!seen.has(key(row))){seen.add(key(row));rows.push(row);}upserts.set(name,rows);}
  const names=sorted(Object.keys(owners)),carried=headVerified&&headVerified.count===Object.keys(head.owners).length?{atMs:headVerified.atMs,names:decodeVerifiedScopeV1(sorted(Object.keys(head.owners)),headVerified)}:undefined;

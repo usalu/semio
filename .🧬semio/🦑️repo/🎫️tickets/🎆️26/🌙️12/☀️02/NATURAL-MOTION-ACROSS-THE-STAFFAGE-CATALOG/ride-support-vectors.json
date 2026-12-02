@@ -1,0 +1,42 @@
+{
+  "scooter": {
+    "asset": "e-scooter-rider",
+    "clip": "kick-start",
+    "roadY": 0,
+    "radiusM": 0.108,
+    "deckY": 0.157,
+    "travelM": 3.2,
+    "wait": [
+      0,
+      0.8
+    ],
+    "plant": [
+      1.15,
+      1.9
+    ],
+    "heelOffS": 1.48,
+    "motorOnS": 2.2,
+    "minRecoveryClearanceM": 0.055,
+    "toleranceM": 0.002,
+    "cruise": {
+      "clip": "ride-cruise",
+      "turnsPerCycle": 24,
+      "leftMS": 0
+    },
+    "maxMeshGapM": 0.0006,
+    "maxShoeGapM": 0.00065
+  },
+  "stroller": {
+    "asset": "parent-with-stroller",
+    "clip": "kerb-tilt-up",
+    "roadY": 0,
+    "kerbM": 0.1,
+    "rearRadiusM": 0.1592,
+    "frontRadiusM": 0.0796,
+    "frontOffS": 0.6,
+    "frontOnS": 2.2,
+    "toleranceM": 0.002,
+    "kerbEdgeX": 1.41,
+    "maxMeshGapM": 0.002
+  }
+}

@@ -29,7 +29,20 @@ async fn live_cad_selection_reaches_the_world_scene_and_arms_the_gumball() {
     assert!(selection.contains(&format!("\"ids\":[\"{first}\"]")), "selection lane carries the domain's ids: {selection}");
     assert!(selection.contains(&format!("\"hoveredId\":\"{second}\"")), "selection lane carries the domain's hover: {selection}");
     assert!(selection.contains("\"gumballActive\":true"), "dislocate + selection arms the gumball: {selection}");
+    let lane: serde_json::Value = serde_json::from_str(&selection).expect("selection json");
+    let target: [f64; 3] = serde_json::from_value(lane["gumballTarget"].clone()).expect("gumball pivot");
+    assert_eq!(target, scene.building_objects[0].origin);
+    let mut mixed = scene.building_objects[..2].to_vec();
+    mixed[0].locked = true;
+    let mixed_view = view_with_interaction(forest_play_scene(), CadPlayRuntime::default(), selecting(&[first.as_str(), second.as_str()]));
+    let mixed_lane = edit::world_selection_json(&mixed_view, CadPaneId::Building, &mixed, Some(CAD_DISLOCATE_UTILITY_ID), CadDislocateOptions::default());
+    let mixed_lane: serde_json::Value = serde_json::from_str(&mixed_lane).expect("mixed selection json");
+    let mixed_target: [f64; 3] = serde_json::from_value(mixed_lane["gumballTarget"].clone()).expect("mixed selection pivot");
+    assert_eq!(mixed_target, mixed[1].origin);
+    assert_eq!(mixed_lane["ids"], serde_json::json!([first, second]));
+    assert_eq!(mixed_lane["gumballSelectionIds"], serde_json::json!([second]));
     let other_pane = edit::world_selection_json(&view, CadPaneId::Energy, &scene.energy_objects, Some(CAD_DISLOCATE_UTILITY_ID), CadDislocateOptions::default());
+    assert!(!other_pane.contains("\"gumballTarget\""));
     assert!(other_pane.contains("\"ids\":[]"), "a building selection never leaks into the energy pane's lane: {other_pane}");
     assert!(other_pane.contains("\"hoveredId\":null"), "a building hover never leaks into the energy pane's lane: {other_pane}");
     let instances: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(&scene.building_objects, &view)).expect("instances json");
@@ -38,6 +51,7 @@ async fn live_cad_selection_reaches_the_world_scene_and_arms_the_gumball() {
     assert_eq!(instances[1]["selected"], serde_json::Value::Bool(false));
     assert_eq!(instances[1]["hovered"], serde_json::Value::Bool(true));
     let idle = edit::world_selection_json(&view, CadPaneId::Building, &scene.building_objects, None, CadDislocateOptions::default());
+    assert!(!idle.contains("\"gumballTarget\""));
     assert!(idle.contains("\"gumballActive\":false"), "no dislocate utility, no gumball even with a selection");
 }
 
@@ -64,6 +78,49 @@ async fn every_object_command_retires_the_dispatch_view_when_a_utility_is_armed(
     for (action, args) in commands {
         let _ = drive_in_armed_window(&scene, action, Some(args), "building-right", building::WINDOW_KIND_ID);
     }
+}
+
+/// 🎯️ Palette object commands without arguments edit the live selection; explicit ids override it.
+#[semio_framework_async_macros::async_test]
+async fn palette_object_commands_target_the_selected_children() {
+    let mut mounted = new_app().await;
+    let scene = mounted.snapshot().expect("snapshot");
+    let selected = pane_objects(&mounted, CadPaneId::Shape).await[0].id.clone();
+    let children = mounted.test_child_content_view();
+    let history = empty_history();
+    let config = CadConfig::default();
+    let operation = semio_plugin::AppOperationContext { app_instance_id: TEST_INSTANCE, parent_document_id: "cad-test-document".into(), operation_id: 1, generation: 1, canonical_base_revision: [0; 32], retained: UNBOUNDED_STEP_GRANT, authoring_seed: "seed-selection".into() };
+    for action in ["deleteObject", "duplicateObject"] {
+        for (args, expected) in [(None, 1), (Some(json!({ "objectId": "object-absent" })), 0)] {
+            let doc = ArtifactView::with_children(&scene, &history, children.clone()).bound_to_operation(operation.clone());
+            let cfg = ConfigView { snapshot: &config, window: None };
+            let mut ctx = CadDispatchCtx::new(selecting(&[&selected]), None, CadWorldWindowTransient::default());
+            let mut emit = command_from_action(action, args.as_ref()).dispatch(&doc, &cfg, &mut ctx).expect("object command");
+            assert_eq!(emit.child_preparations.len(), expected, "{action} targets the expected child");
+            let mut ready = false;
+            for _ in 0..4096 {
+                match semio_plugin::artifact_app_laws::run_fixture_effect(UNBOUNDED_STEP_GRANT, |effect| emit.prepare_child_one(effect)).expect("funded fixture effect").expect("bounded child preparation") {
+                    semio_plugin::app::ChildEmitPreparationStep::Ready(_) => { ready = true; break; }
+                    semio_plugin::app::ChildEmitPreparationStep::Pending(_) => {}
+                    semio_plugin::app::ChildEmitPreparationStep::Refused(fault, _) => panic!("child preparation refused: {}", fault.message),
+                }
+            }
+            assert!(ready, "{action} prepares its child edit");
+            let mut closed = false;
+            for _ in 0..4096 {
+                let result = semio_plugin::artifact_app_laws::run_fixture_effect(UNBOUNDED_STEP_GRANT, |effect| emit.close_child_original(effect))
+                    .expect("funded fixture effect")
+                    .expect("prepared child retires under its original effect");
+                if result.is_none() {
+                    closed = true;
+                    break;
+                }
+            }
+            assert!(closed, "{action} returns every prepared child owner");
+        }
+    }
+    drop(children);
+    close(&mut mounted);
 }
 
 /// 🧲️ The gumball's wire (`ids`, `mode`, `phase`, `dx`…) addresses the dragged objects: the host's `ids` reach the typed command.
@@ -113,6 +170,20 @@ async fn pane_addressed_window_commands_reject_a_foreign_or_unknown_pane() {
         let emit = drive_in_window(&app, &scene, action, Some(args), &config, "building-right", building::WINDOW_KIND_ID).expect(action);
         assert_eq!(emit.window_config_mutations[0].window_id(), "building-right", "{action}");
     }
+}
+
+/// 🪟️ A window command may address its pane by the open window instance id (the pointer-driven gumball and construct paths do): it resolves through the window kind and runs, never `cad.window.pane-unknown`.
+#[semio_framework_async_macros::async_test]
+async fn pane_addressed_by_open_window_instance_id_resolves() {
+    let app = CadPlayApp::default();
+    let scene = default_document();
+    let config = CadConfig::default();
+    let emit = drive_in_window(&app, &scene, "toggleSun", Some(json!({ "surfaceId": "window:building-right" })), &config, "building-right", building::WINDOW_KIND_ID).expect("window surface id addresses the invoking pane");
+    assert_eq!(emit.window_config_mutations[0].window_id(), "building-right");
+    let browser = drive_in_window(&app, &scene, "toggleSun", Some(json!({ "surfaceId": "window:cad-play-building" })), &config, "cad-play-building", building::WINDOW_KIND_ID).expect("the surface id the browser sends addresses the invoking pane");
+    assert_eq!(browser.window_config_mutations[0].window_id(), "cad-play-building");
+    let closed = drive_in_window(&app, &scene, "toggleSun", Some(json!({ "surfaceId": "window:cad-play-nowhere" })), &config, "building-right", building::WINDOW_KIND_ID).err().expect("a window that is not open");
+    assert!(closed.message.contains("cad.window.pane-unknown"), "{closed:?}");
 }
 
 /// 🖼️ The four panes' reference overlays share one reference id; only the pane whose model

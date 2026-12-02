@@ -1,6 +1,7 @@
 import { accessSync, constants, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import type { BuildMode } from "@semio-tech/process/build-mode";
+import { repositoryCachePartitionRootDataV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { PLUGIN_HOST_IMPORT } from "../🧾️contract/🟦️.ts";
 import { missingProducedOutputV1 } from "../🧾️produced-outputs/🟦️.ts";
 
@@ -11,7 +12,7 @@ export function nativeTranspileBinaryNameV1(platform: string = process.platform)
 
 /** 📍️ Publication path owned by the selected native transpile compiler mode and platform. */
 export function nativeTranspilePublicationPathV1(repoRoot: string, mode: BuildMode, platform: string): string {
-  return join(repoRoot, ".cache", "b", "p", "m", "browser", mode, "tools", "native-transpile", platform, nativeTranspileBinaryNameV1(platform));
+  return join(repositoryCachePartitionRootDataV1(repoRoot, "products"), "browser", mode, "tools", "native-transpile", platform, nativeTranspileBinaryNameV1(platform));
 }
 
 function nativeTranspilePathV1(repoRoot: string, mode: BuildMode, override: string | undefined, platform: string): string {

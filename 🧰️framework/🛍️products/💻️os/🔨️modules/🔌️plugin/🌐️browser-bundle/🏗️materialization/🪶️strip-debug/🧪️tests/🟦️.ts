@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import {expect,test} from "bun:test";
 import {stripWasmDebugSectionsV1} from "../🟦️.ts";
 
@@ -7,7 +8,7 @@ const core=[0,0x61,0x73,0x6d,1,0,0,0,...section(1,[1,0x60,0,1,0x7f]),...section(
 const component=(inner:number[])=>new Uint8Array([0,0x61,0x73,0x6d,0x0d,0,1,0,...section(1,inner),...section(1,inner)]);
 
 test("stripping removes every .debug custom section of a core module, keeps the name section and the runnable code",()=>{
- const output=stripWasmDebugSectionsV1(new Uint8Array(core)),module=new WebAssembly.Module(output);
+ const output=stripWasmDebugSectionsV1(new Uint8Array(core)),module=new WebAssembly.Module(new Uint8Array(output));
  expect(output.length).toBeLessThan(core.length-2500);
  expect(WebAssembly.Module.customSections(module,".debug_str")).toHaveLength(0);
  expect(WebAssembly.Module.customSections(module,".debug_info")).toHaveLength(0);
@@ -19,4 +20,38 @@ test("stripping removes every .debug custom section of a core module, keeps the 
 test("stripping a component rewrites each embedded core module and leaves the component header and layout intact",()=>{
  const input=component(core),output=stripWasmDebugSectionsV1(input),stripped=stripWasmDebugSectionsV1(new Uint8Array(core)),expected=new Uint8Array([0,0x61,0x73,0x6d,0x0d,0,1,0,...section(1,[...stripped]),...section(1,[...stripped])]);
  expect(output).toEqual(expected);
+});
+
+test("size-constrained prototypes can remove names without changing executable code",()=>{
+ const output=stripWasmDebugSectionsV1(new Uint8Array(core),true), module=new WebAssembly.Module(new Uint8Array(output));
+ expect(WebAssembly.Module.customSections(module,"name")).toHaveLength(0);
+ expect((new WebAssembly.Instance(module).exports.f as ()=>number)()).toBe(42);
+ const nested=stripWasmDebugSectionsV1(component(core),true);
+ expect(nested).toEqual(component([...output]));
+});
+
+test("unchanged core and nested components retain the input view without allocating a copy",()=>{
+ const clean=stripWasmDebugSectionsV1(new Uint8Array(core)), input=component([...clean]);
+ const storage=new Uint8Array(input.length+2); storage.set(input,1);
+ const view=storage.subarray(1,-1);
+ expect(stripWasmDebugSectionsV1(clean)).toBe(clean);
+ expect(stripWasmDebugSectionsV1(view)).toBe(view);
+ expect((new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array(clean))).exports.f as ()=>number)()).toBe(42);
+});
+
+test("embedded section lengths retain the established canonical encoding",()=>{
+ const clean=stripWasmDebugSectionsV1(new Uint8Array(core)), length=varint(clean.length);
+ length[length.length-1]!|=128; length.push(0);
+ const input=new Uint8Array([0,0x61,0x73,0x6d,0x0d,0,1,0,1,...length,...clean]);
+ const expected=new Uint8Array([0,0x61,0x73,0x6d,0x0d,0,1,0,...section(1,[...clean])]);
+ expect(stripWasmDebugSectionsV1(input)).toEqual(expected);
+});
+
+test("language-neutral binary fixtures preserve exact stripping output",()=>{
+ const fixtures: {input:string;output:string;unchanged:boolean}[]=JSON.parse(readFileSync(new URL("./fixtures.json",import.meta.url),"utf8"));
+ for(const fixture of fixtures){
+  const input=new Uint8Array(Buffer.from(fixture.input,"hex")), output=stripWasmDebugSectionsV1(input);
+  expect(Buffer.from(output).toString("hex")).toBe(fixture.output);
+  expect(output===input).toBe(fixture.unchanged);
+ }
 });

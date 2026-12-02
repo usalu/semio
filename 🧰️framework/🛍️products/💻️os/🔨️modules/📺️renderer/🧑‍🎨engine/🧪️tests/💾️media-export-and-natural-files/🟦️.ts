@@ -1,5 +1,7 @@
 import fileOpenLifecycleFixture from "./file-open.json";
 import originalMediaCases from "./original-media.json";
+import documentTurnCases from "./document-turn.json";
+import { withOriginalMediaDocumentTurnV1 } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-exchange.ts";
 import { Blob as NodeBlob } from "node:buffer";
 import { pickOriginalMedia } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
 import type { OriginalMediaFrame } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
@@ -453,4 +455,45 @@ describe("framework renderer hosts", () => {
       read.mockRestore();
     }
   });
+});
+
+for (const row of documentTurnCases.cases) it(`original media document turn: ${row.name}`, async () => {
+  const events: string[] = [];
+  const turn = { release: () => { events.push("release"); } };
+  const port = row.bound ? { acquireTurn: () => { events.push("acquire"); return turn; } } : undefined;
+  const run = withOriginalMediaDocumentTurnV1(port, async owned => {
+    events.push(owned === turn ? "run:owned" : "run:none");
+    if (row.fail) throw new Error("fixture failure");
+  });
+  if (row.fail) await expect(run).rejects.toThrow("fixture failure"); else await expect(run).resolves.toBeUndefined();
+  expect(events).toEqual(row.events);
+});
+
+it("routes original media effects through the same acquired document turn", async () => {
+  const instance = 1, actorId = "original-media-document-turn#1";
+  const loan = { operationId: "1".repeat(16), generation: "2".repeat(16), instanceId: instance, documentId: "note", baseRevision: "3".repeat(64) };
+  const request = { kind: 1, maximumFileBytes: 16, loan };
+  const trace: string[] = [];
+  const turn = { release: () => { trace.push("release"); }, uri: "document://note", send: () => {}, sendRefusal: () => {} };
+  const port = { owner: { scope: { documentId: "note" } }, closing: false, acquireTurn: () => { trace.push("acquire"); return turn; } };
+  const pump = createTurnPump(
+    { pluginId: "original-media-document-turn", shardClient: { captureActorActivation: () => ({ assertActive: () => {} }) }, state: { eventSeq: 0 }, closingInstances: new Set(), actorIdByInstance: new Map([[instance, actorId]]), documentBindings: new Map([[instance, { port }]]), turnOutcomes: { push: () => {} } } as never,
+    { requireActorId: () => actorId, submitTurn: async (_actor: unknown, events: { payload: { owner: bigint; seq: bigint; kind: number; extent: number } }[]) => {
+      const payload = events[0]!.payload;
+      return { uiPatches: [], effects: [{ tag: "probe" }], nextWake: null, status: { tag: "idle" }, commandIngress: { tag: "original-media-ack", val: { loan, owner: payload.owner, seq: payload.seq, kind: payload.kind, extent: payload.extent, phase: "begin", result: "accepted" } } };
+    } } as never,
+    { acceptUiPatches: async () => ({ acknowledgements: [], turns: [] }) } as never,
+    { commitReservedToolSpawnsWhileSerialized: async (_instance: unknown, _actor: unknown, _effects: unknown, owned: unknown) => { expect(owned).toBe(turn); trace.push("commit"); }, routeHostEffects: (_instance: unknown, _effects: unknown, owned: unknown) => { expect(owned).toBe(turn); trace.push("route"); return []; }, flushReservedJobDrives: async () => {} } as never,
+  );
+  const exchange = pump.openOriginalMediaIngress(instance, request);
+  await exchange.cross({ kind: "begin", loan, name: "note.png", mediaType: "image/png", byteLength: 4 }, undefined, () => true);
+  expect(trace).toEqual(["acquire", "commit", "route", "release"]);
+});
+
+it("validates document-turn expectations independently", () => {
+  const validate = new Ajv().compile({ type: "object", required: ["name", "bound", "fail", "events"], properties: { name: { type: "string" }, bound: { type: "boolean" }, fail: { type: "boolean" }, events: { type: "array" } }, additionalProperties: false, oneOf: [
+    { properties: { bound: { const: false }, fail: { const: false }, events: { const: ["run:none"] } } },
+    { properties: { bound: { const: true }, events: { const: ["acquire", "run:owned", "release"] } } },
+  ] });
+  for (const row of documentTurnCases.cases) expect(validate(row), row.name).toBe(true);
 });

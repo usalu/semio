@@ -894,6 +894,44 @@
             "source": "authored-estimate",
             "reference": "gurnell-1987"
           }
+        },
+        {
+          "id": "chest-wall",
+          "parent": "spine-f",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.062,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
+        },
+        {
+          "id": "abdominal-wall",
+          "parent": "lumbar",
+          "title": {
+            "en": "Moving abdominal wall",
+            "de": "Bewegliche Bauchwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.0335,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -3623,42 +3661,415 @@
         "fps": 60,
         "loop": true,
         "rootMotion": "plant",
-        "advanceM": 0.3591,
+        "advanceM": 0.35829,
         "keys": [
           {
             "t": 0,
             "pose": "bound-extension",
-            "ease": "linear"
+            "ease": "smooth",
+            "bones": {
+              "hand-n": {
+                "angleDeg": 41.9747
+              },
+              "forearm-n": {
+                "angleDeg": -67.2829
+              },
+              "arm-n": {
+                "angleDeg": 55.2279
+              },
+              "scapula-n": {
+                "angleDeg": -3.2402
+              },
+              "spine-f": {
+                "angleDeg": -5.1963
+              },
+              "arm-f": {
+                "abductionDeg": 5.1255,
+                "angleDeg": 55.462
+              },
+              "hand-f": {
+                "angleDeg": 48.829
+              },
+              "forearm-f": {
+                "angleDeg": -74.1528
+              },
+              "scapula-f": {
+                "angleDeg": -2.6924
+              },
+              "foot-n": {
+                "angleDeg": -30.0871
+              },
+              "shank-n": {
+                "angleDeg": 6.8074,
+                "abductionDeg": 5.7528
+              },
+              "thigh-n": {
+                "angleDeg": -76.5116,
+                "abductionDeg": -5.9116
+              },
+              "foot-f": {
+                "angleDeg": -32.9218
+              },
+              "shank-f": {
+                "angleDeg": 3.5337,
+                "abductionDeg": -5.7528
+              },
+              "thigh-f": {
+                "angleDeg": -70.2647,
+                "abductionDeg": 5.9154
+              }
+            }
           },
           {
             "t": 0.045,
             "pose": "bound-support",
-            "ease": "linear"
+            "ease": "linear",
+            "bones": {
+              "arm-n": {
+                "abductionDeg": -4.8711,
+                "angleDeg": 26.7523
+              },
+              "hand-n": {
+                "angleDeg": 84.8013
+              },
+              "forearm-n": {
+                "angleDeg": -75.7868
+              },
+              "scapula-n": {
+                "angleDeg": -0.3155
+              },
+              "spine-f": {
+                "angleDeg": -21.1226
+              },
+              "arm-f": {
+                "abductionDeg": 4.7917,
+                "angleDeg": 20.8096
+              },
+              "hand-f": {
+                "angleDeg": 86.4841
+              },
+              "forearm-f": {
+                "angleDeg": -71.3955
+              },
+              "scapula-f": {
+                "angleDeg": -0.2284
+              },
+              "foot-n": {
+                "angleDeg": -26.14003
+              },
+              "shank-n": {
+                "angleDeg": -38.90192,
+                "abductionDeg": 1.9039
+              },
+              "thigh-n": {
+                "angleDeg": -37.3728,
+                "abductionDeg": -6.1347
+              },
+              "foot-f": {
+                "angleDeg": -24.5902
+              },
+              "shank-f": {
+                "angleDeg": -45.88128,
+                "abductionDeg": -1.9039
+              },
+              "thigh-f": {
+                "angleDeg": -30.71398,
+                "abductionDeg": 6.2348
+              }
+            }
           },
           {
             "t": 0.09,
             "pose": "bound-swing",
-            "ease": "linear"
+            "ease": "smooth",
+            "bones": {
+              "arm-n": {
+                "abductionDeg": -5.7374,
+                "angleDeg": -56.12107
+              },
+              "hand-n": {
+                "angleDeg": 25.17272
+              },
+              "forearm-n": {
+                "angleDeg": 26.77392
+              },
+              "scapula-n": {
+                "angleDeg": 0.60726
+              },
+              "spine-f": {
+                "angleDeg": -35.70943
+              },
+              "arm-f": {
+                "abductionDeg": 5.4326,
+                "angleDeg": -54.9315
+              },
+              "hand-f": {
+                "angleDeg": 29.8742
+              },
+              "forearm-f": {
+                "angleDeg": 22.126
+              },
+              "scapula-f": {
+                "angleDeg": 1.1335
+              },
+              "foot-n": {
+                "angleDeg": 33.3051
+              },
+              "shank-n": {
+                "angleDeg": -75.2128,
+                "abductionDeg": -0.865
+              },
+              "thigh-n": {
+                "angleDeg": 36.71486,
+                "abductionDeg": -8.7017
+              },
+              "foot-f": {
+                "angleDeg": 38.3836
+              },
+              "shank-f": {
+                "angleDeg": -79.0632,
+                "abductionDeg": 0.865
+              },
+              "thigh-f": {
+                "angleDeg": 30.69571,
+                "abductionDeg": 8.926
+              }
+            }
           },
           {
             "t": 0.115,
             "pose": "bound-reach",
-            "ease": "linear"
+            "ease": "smooth",
+            "bones": {
+              "foot-n": {
+                "angleDeg": 35.40235
+              },
+              "shank-n": {
+                "angleDeg": -65.41782,
+                "abductionDeg": -1.143
+              },
+              "thigh-n": {
+                "angleDeg": 34.84349,
+                "abductionDeg": -10.329
+              },
+              "hand-n": {
+                "angleDeg": 33.28874
+              },
+              "forearm-n": {
+                "angleDeg": 31.70073,
+                "abductionDeg": 3.7599
+              },
+              "arm-n": {
+                "angleDeg": -67.9125,
+                "abductionDeg": -6.0144
+              },
+              "scapula-n": {
+                "angleDeg": -11.95265
+              },
+              "spine-f": {
+                "angleDeg": -3.22424
+              },
+              "foot-f": {
+                "angleDeg": 40.05383
+              },
+              "shank-f": {
+                "angleDeg": -65.78433,
+                "abductionDeg": 1.143
+              },
+              "thigh-f": {
+                "angleDeg": 31.39108,
+                "abductionDeg": 10.597
+              },
+              "hand-f": {
+                "angleDeg": 32.0671
+              },
+              "forearm-f": {
+                "angleDeg": 8.77667,
+                "abductionDeg": -3.7599
+              },
+              "arm-f": {
+                "angleDeg": -62.07616,
+                "abductionDeg": 5.646
+              },
+              "scapula-f": {
+                "angleDeg": -13.76993
+              }
+            }
           },
           {
             "t": 0.14,
             "pose": "bound-gather",
-            "ease": "linear"
+            "ease": "linear",
+            "bones": {
+              "thigh-n": {
+                "abductionDeg": -11.2627,
+                "angleDeg": 21.1729
+              },
+              "foot-n": {
+                "angleDeg": 24.8952
+              },
+              "shank-n": {
+                "angleDeg": -37.9627
+              },
+              "thigh-f": {
+                "abductionDeg": 11.525,
+                "angleDeg": 18.5664
+              },
+              "foot-f": {
+                "angleDeg": 30.4072
+              },
+              "shank-f": {
+                "angleDeg": -39.9423
+              },
+              "hand-n": {
+                "angleDeg": 34.8125
+              },
+              "forearm-n": {
+                "angleDeg": -37.5146,
+                "abductionDeg": 3.9756
+              },
+              "arm-n": {
+                "angleDeg": -47.6456
+              },
+              "scapula-n": {
+                "angleDeg": 20
+              },
+              "spine-f": {
+                "angleDeg": 39.77828
+              },
+              "hand-f": {
+                "angleDeg": 29.96485
+              },
+              "forearm-f": {
+                "angleDeg": -37.47513,
+                "abductionDeg": -3.9756
+              },
+              "arm-f": {
+                "angleDeg": -40.97694,
+                "abductionDeg": 5.6499
+              },
+              "scapula-f": {
+                "angleDeg": -10.98935
+              }
+            }
           },
           {
             "t": 0.24,
             "pose": "bound-push",
-            "ease": "linear"
+            "ease": "smooth",
+            "bones": {
+              "thigh-n": {
+                "abductionDeg": -12.4728,
+                "angleDeg": -65.2199
+              },
+              "foot-n": {
+                "angleDeg": 53.0927
+              },
+              "shank-n": {
+                "angleDeg": 28.4393
+              },
+              "thigh-f": {
+                "abductionDeg": 12.5733,
+                "angleDeg": -72.438
+              },
+              "foot-f": {
+                "angleDeg": 49.1356
+              },
+              "shank-f": {
+                "angleDeg": 37.7355
+              },
+              "hand-n": {
+                "angleDeg": -40.0258
+              },
+              "forearm-n": {
+                "angleDeg": -81.4153,
+                "abductionDeg": 5.5931
+              },
+              "arm-n": {
+                "angleDeg": 129.6466,
+                "abductionDeg": -5.0559
+              },
+              "scapula-n": {
+                "angleDeg": 17.9498
+              },
+              "spine-f": {
+                "angleDeg": -4.104
+              },
+              "hand-f": {
+                "angleDeg": -24.9313
+              },
+              "forearm-f": {
+                "angleDeg": -100.2432,
+                "abductionDeg": -5.5931
+              },
+              "arm-f": {
+                "angleDeg": 131.0986,
+                "abductionDeg": 5.1904
+              },
+              "scapula-f": {
+                "angleDeg": 18.274
+              }
+            }
           },
           {
             "t": 0.3,
             "pose": "bound-flight",
-            "ease": "linear"
+            "ease": "smooth",
+            "bones": {
+              "foot-n": {
+                "angleDeg": 18.7861
+              },
+              "shank-n": {
+                "angleDeg": 28.9938,
+                "abductionDeg": 9.3631
+              },
+              "thigh-n": {
+                "angleDeg": -84.3821,
+                "abductionDeg": -9.5049
+              },
+              "hand-n": {
+                "angleDeg": -0.2575
+              },
+              "forearm-n": {
+                "angleDeg": -79.1238,
+                "abductionDeg": 5.4609
+              },
+              "arm-n": {
+                "angleDeg": 105.7461,
+                "abductionDeg": -4.9419
+              },
+              "scapula-n": {
+                "angleDeg": 5.5699
+              },
+              "spine-f": {
+                "angleDeg": 3.1022
+              },
+              "foot-f": {
+                "angleDeg": 13.1447
+              },
+              "shank-f": {
+                "angleDeg": 32.8976,
+                "abductionDeg": -9.3631
+              },
+              "thigh-f": {
+                "angleDeg": -85.1478,
+                "abductionDeg": 9.5053
+              },
+              "hand-f": {
+                "angleDeg": 10.7971
+              },
+              "forearm-f": {
+                "angleDeg": -96.5704,
+                "abductionDeg": -5.4609
+              },
+              "arm-f": {
+                "angleDeg": 106.5171,
+                "abductionDeg": 5.2088
+              },
+              "scapula-f": {
+                "angleDeg": 6.1629
+              }
+            }
           }
         ],
         "contacts": [
@@ -3810,17 +4221,157 @@
           {
             "t": 0,
             "pose": "climb-a",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-n": {
+                "abductionDeg": -32.6448,
+                "angleDeg": 67.5037
+              },
+              "foot-n": {
+                "angleDeg": 61.6676
+              },
+              "shank-n": {
+                "angleDeg": -85.7535
+              },
+              "thigh-f": {
+                "abductionDeg": 33.642,
+                "angleDeg": 88.285
+              },
+              "foot-f": {
+                "angleDeg": 39.4216
+              },
+              "shank-f": {
+                "angleDeg": -84.5747
+              },
+              "arm-n": {
+                "abductionDeg": -19.1217,
+                "angleDeg": 116.2764
+              },
+              "hand-n": {
+                "angleDeg": 1.5408
+              },
+              "forearm-n": {
+                "angleDeg": -82.3932
+              },
+              "scapula-n": {
+                "angleDeg": -12.6354
+              },
+              "spine-f": {
+                "angleDeg": 1.7753
+              },
+              "arm-f": {
+                "abductionDeg": 33.0006,
+                "angleDeg": 95.6448
+              },
+              "hand-f": {
+                "angleDeg": 7.5671
+              },
+              "forearm-f": {
+                "angleDeg": -90.2885
+              },
+              "scapula-f": {
+                "angleDeg": 20
+              }
+            }
           },
           {
             "t": 1.2,
             "pose": "climb-b",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-n": {
+                "abductionDeg": -38.5415,
+                "angleDeg": 21.7355
+              },
+              "foot-n": {
+                "angleDeg": 97.3502
+              },
+              "shank-n": {
+                "angleDeg": -66.3076
+              },
+              "thigh-f": {
+                "abductionDeg": 37.2419,
+                "angleDeg": 43.2385
+              },
+              "foot-f": {
+                "angleDeg": 81.9815
+              },
+              "shank-f": {
+                "angleDeg": -77.3329
+              },
+              "arm-n": {
+                "abductionDeg": -46,
+                "angleDeg": 123.8728
+              },
+              "hand-n": {
+                "angleDeg": 37.3961
+              },
+              "forearm-n": {
+                "angleDeg": -135.0449
+              },
+              "scapula-n": {
+                "angleDeg": 4.6502
+              },
+              "spine-f": {
+                "angleDeg": 4.1413
+              }
+            }
           },
           {
             "t": 2.4,
             "pose": "climb-c",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "thigh-n": {
+                "abductionDeg": -43.4038,
+                "angleDeg": -9.7671
+              },
+              "foot-n": {
+                "angleDeg": 110.554
+              },
+              "shank-n": {
+                "angleDeg": -39.0984
+              },
+              "thigh-f": {
+                "abductionDeg": 44.3309,
+                "angleDeg": 5.439
+              },
+              "foot-f": {
+                "angleDeg": 104.1427
+              },
+              "shank-f": {
+                "angleDeg": -53.2941
+              },
+              "arm-n": {
+                "abductionDeg": -27.1575,
+                "angleDeg": 130.8542
+              },
+              "hand-n": {
+                "angleDeg": 9.9176
+              },
+              "forearm-n": {
+                "angleDeg": -98.6437
+              },
+              "scapula-n": {
+                "angleDeg": -20
+              },
+              "spine-f": {
+                "angleDeg": 8.6234
+              },
+              "arm-f": {
+                "abductionDeg": 46,
+                "angleDeg": 121.8246
+              },
+              "hand-f": {
+                "angleDeg": 23.9969
+              },
+              "forearm-f": {
+                "angleDeg": -117.4339
+              },
+              "scapula-f": {
+                "angleDeg": 5.8273
+              }
+            }
           }
         ],
         "contacts": [
@@ -3999,9 +4550,14 @@
         ],
         "motion": [
           {
-            "bone": "spine-f",
-            "angleDeg": 1.5,
-            "dy": 0.0008
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.0008
+          },
+          {
+            "bone": "abdominal-wall",
+            "angleDeg": 0,
+            "dy": -0.00048
           }
         ],
         "source": "authored-estimate",
@@ -6653,7 +7209,7 @@
             },
             {
               "id": "loin-core",
-              "bone": "lumbar",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.11,
               "filled": true,
@@ -6797,7 +7353,7 @@
             },
             {
               "id": "loin",
-              "bone": "lumbar",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.16,
               "filled": true,
@@ -6884,7 +7440,7 @@
             },
             {
               "id": "chest-core",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.2,
               "filled": true,
@@ -6956,7 +7512,7 @@
               "closed": true,
               "solid": {
                 "kind": "revolved",
-                "axisBone": "spine-f",
+                "axisBone": "chest-wall",
                 "axis": "u",
                 "axisX": 0,
                 "axisZ": 0,
@@ -6965,7 +7521,7 @@
             },
             {
               "id": "chest",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.25,
               "filled": true,
@@ -7151,7 +7707,7 @@
             },
             {
               "id": "belly-patch-loin",
-              "bone": "lumbar",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.31,
               "filled": true,
@@ -7214,7 +7770,7 @@
             },
             {
               "id": "belly-patch",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.35,
               "filled": true,
@@ -11397,7 +11953,7 @@
             },
             {
               "id": "chest",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.25,
               "filled": true,
@@ -11528,7 +12084,7 @@
             },
             {
               "id": "chest-core",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.3,
               "filled": true,
@@ -11600,7 +12156,7 @@
               "closed": true,
               "solid": {
                 "kind": "revolved",
-                "axisBone": "spine-f",
+                "axisBone": "chest-wall",
                 "axis": "u",
                 "axisX": 0,
                 "axisZ": 0,
@@ -12176,7 +12732,7 @@
             },
             {
               "id": "belly-patch",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.7,
               "filled": true,
@@ -16053,7 +16609,7 @@
             },
             {
               "id": "belly-patch",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.3,
               "filled": true,
@@ -16588,7 +17144,7 @@
             },
             {
               "id": "chest",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.65,
               "filled": true,
@@ -16719,7 +17275,7 @@
             },
             {
               "id": "chest-core",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.7,
               "filled": true,
@@ -16791,7 +17347,7 @@
               "closed": true,
               "solid": {
                 "kind": "revolved",
-                "axisBone": "spine-f",
+                "axisBone": "chest-wall",
                 "axis": "u",
                 "axisX": 0,
                 "axisZ": 0,
@@ -19786,7 +20342,7 @@
             },
             {
               "id": "loin-core",
-              "bone": "lumbar",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.01,
               "filled": true,
@@ -19906,7 +20462,7 @@
             },
             {
               "id": "loin",
-              "bone": "lumbar",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.06,
               "filled": true,
@@ -19981,7 +20537,7 @@
             },
             {
               "id": "chest-core",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.1,
               "filled": true,
@@ -20033,7 +20589,7 @@
               "closed": true,
               "solid": {
                 "kind": "revolved",
-                "axisBone": "spine-f",
+                "axisBone": "chest-wall",
                 "axis": "u",
                 "axisX": 0,
                 "axisZ": 0,
@@ -20042,7 +20598,7 @@
             },
             {
               "id": "chest",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.15,
               "filled": true,
@@ -20212,7 +20768,7 @@
             },
             {
               "id": "belly-patch-loin",
-              "bone": "lumbar",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.21,
               "filled": true,
@@ -20275,7 +20831,7 @@
             },
             {
               "id": "belly-patch",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.25,
               "filled": true,
@@ -22831,7 +23387,7 @@
             },
             {
               "id": "chest",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 1.8,
               "filled": true,
@@ -22938,7 +23494,7 @@
             },
             {
               "id": "chest-core",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 1.85,
               "filled": true,
@@ -22990,7 +23546,7 @@
               "closed": true,
               "solid": {
                 "kind": "revolved",
-                "axisBone": "spine-f",
+                "axisBone": "chest-wall",
                 "axis": "u",
                 "axisX": 0,
                 "axisZ": 0,
@@ -23480,7 +24036,7 @@
             },
             {
               "id": "belly-patch",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.35,
               "filled": true,
@@ -26119,7 +26675,7 @@
             },
             {
               "id": "belly-patch",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 1.75,
               "filled": true,
@@ -26602,7 +27158,7 @@
             },
             {
               "id": "chest",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.1,
               "filled": true,
@@ -26709,7 +27265,7 @@
             },
             {
               "id": "chest-core",
-              "bone": "spine-f",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.15,
               "filled": true,
@@ -26761,7 +27317,7 @@
               "closed": true,
               "solid": {
                 "kind": "revolved",
-                "axisBone": "spine-f",
+                "axisBone": "chest-wall",
                 "axis": "u",
                 "axisX": 0,
                 "axisZ": 0,
@@ -29346,7 +29902,7 @@
           {
             "id": "loin",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.38,
@@ -29598,7 +30154,7 @@
           {
             "id": "chest",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.4,
@@ -30930,7 +31486,7 @@
           {
             "id": "belly-patch",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.92,
@@ -31482,7 +32038,7 @@
           {
             "id": "belly-patch-loin",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.92,
@@ -93092,7 +93648,7 @@
           {
             "id": "th-loin-underfur",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.28,
@@ -93330,7 +93886,7 @@
           {
             "id": "th-chest-underfur",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.30000000000000004,
@@ -93728,7 +94284,7 @@
           {
             "id": "th-belly-patch-underfur",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.8200000000000001,
@@ -94274,7 +94830,7 @@
           {
             "id": "th-belly-patch-loin-underfur",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.8200000000000001,
@@ -165463,7 +166019,7 @@
           {
             "id": "loin",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.38,
@@ -165667,7 +166223,7 @@
           {
             "id": "chest",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.4,
@@ -166599,7 +167155,7 @@
           {
             "id": "belly-patch",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.92,
@@ -166991,7 +167547,7 @@
           {
             "id": "belly-patch-loin",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.92,
@@ -217016,7 +217572,7 @@
           {
             "id": "loin",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.38,
@@ -217220,7 +217776,7 @@
           {
             "id": "chest",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.4,
@@ -218072,7 +218628,7 @@
           {
             "id": "belly-patch",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.92,
@@ -218416,7 +218972,7 @@
           {
             "id": "belly-patch-loin",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.92,
@@ -252977,7 +253533,7 @@
           {
             "id": "loin",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.38,
@@ -253181,7 +253737,7 @@
           {
             "id": "chest",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-red",
             "role": "body",
             "tone": 0.4,
@@ -253477,7 +254033,7 @@
           {
             "id": "belly-patch",
             "kind": "loft",
-            "bone": "spine-f",
+            "bone": "chest-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.92,
@@ -253789,7 +254345,7 @@
           {
             "id": "belly-patch-loin",
             "kind": "loft",
-            "bone": "lumbar",
+            "bone": "abdominal-wall",
             "material": "fur-white",
             "role": "body",
             "tone": 0.92,

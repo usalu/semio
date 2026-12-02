@@ -3,7 +3,7 @@ import {basename,dirname,join,sep} from "node:path";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {laneLiveV1,lanePathsV1,readLaneBuildsV1} from "../../🧵️lane/🟦️.ts";
 import {tryLockSessionV1,type IncrementalLockPortV1} from "../🌱️incremental/🟦️.ts";
-import {UNIT_POLICY_V1,unitKindV1,unitProfilesV1,unitUsedMsV1} from "../🧱️units/🟦️.ts";
+import {UNIT_POLICY_V1,holdProfileCompilersV1,unitKindV1,unitProfilesV1,unitUsedMsV1} from "../🧱️units/🟦️.ts";
 import {allocatedCargoBytesV1,removeCargoGcTreeV1,type CargoGcControlV1} from "../📏️tree/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1.laneUnits,units=UNIT_POLICY_V1,order=(left:string,right:string)=>left<right?-1:left>right?1:0;
@@ -39,28 +39,36 @@ export function measureLaneUnitsV1(store:string,base:string):LaneUnitV1[]{
  return unitProfilesV1(store).filter(profile=>profile.profileDirectory===base||profile.profileDirectory.startsWith(base+sep)).flatMap(profile=>directories(join(profile.profileDirectory,units.directory)).flatMap(crate=>directories(crate).filter(path=>isDirectory(join(path,units.marker))).map(path=>({path,crate:basename(crate),kind:unitKindV1(path),lastUsedMs:unitUsedMsV1(path)}))));
 }
 const volumeOf=(path:string)=>{const row=statfsSync(path),size=Number(row.bsize);return {capacityBytes:Number(row.blocks)*size,usedBytes:(Number(row.blocks)-Number(row.bfree))*size};};
-/** 🪓️ Removes the superseded build units of the lane `id` of the cache root `root` before a build enters it, when the volume holding the lane is at least `laneUnits.fillPercent` full (see {@link planLaneUnitsV1}). Answers typed and never throws for a lane it cannot read: a lane a build holds is `held` and untouched; every unit is removed under its own compiler lock and stays when a build touched it since it was measured; `dryRun` only reports. Progress and cancellation are served between units.
+/** 🪓️ Removes the superseded build units of the lane `id` of the cache root `root` before a build enters it, when the volume holding the lane is at least `laneUnits.fillPercent` full (see {@link planLaneUnitsV1}). Answers typed and never throws for a lane it cannot read: a lane a build holds (its marker, or a compiler holding the build-directory lock of one of its profiles, which a build that entered no lane holds as well) is `held` and untouched, and the profiles' locks stay taken while the units go, so a build that starts meanwhile waits; every unit is removed under its own compiler lock and stays when a build touched it since it was measured; `dryRun` only reports. Progress and cancellation are served between units.
  * @see ../../🧵️lane/🏊️pool/🟦️.ts */
 export async function pruneLaneUnitsV1(root:string,id:string,options:CargoGcControlV1&Readonly<{dryRun?:boolean;nowMs?:number;volume?:(path:string)=>Readonly<{capacityBytes:number;usedBytes:number}>;lock?:IncrementalLockPortV1;report?:(kind:"laneUnitsPruned",parameters:Readonly<Record<string,string|number>>)=>void}>={}):Promise<LaneUnitsPruneV1>{
  const nowMs=options.nowMs??Date.now(),paths=lanePathsV1(root,id),lock=options.lock??tryLockSessionV1;
  let volume;try{volume=(options.volume??volumeOf)(paths.base);}catch{return Object.freeze({kind:"below",fillPercent:0});}
  const fillPercent=laneFillPercentV1(volume.usedBytes,volume.capacityBytes);
  if(laneLiveV1(paths,nowMs))return Object.freeze({kind:"held",fillPercent});
- const builds=readLaneBuildsV1(root,id);
- if(fillPercent<policy.fillPercent||builds.length<policy.referenceBuilds)return Object.freeze({kind:fillPercent<policy.fillPercent?"below":"no-evidence",fillPercent,builds:builds.length});
- const measured=measureLaneUnitsV1(dirname(root),paths.base),plan=planLaneUnitsV1({nowMs,...volume,builds,units:measured}),used=new Map(measured.map(unit=>[unit.path,unit.lastUsedMs]));
- if(plan.kind!=="plan")return Object.freeze({kind:"clean",fillPercent,builds:builds.length,units:0,kept:measured.length});
- let removed=0,held=0,freedBytes=0,done=0;const crates=new Set<string>();
- for(const path of plan.superseded){
-  options.signal?.throwIfAborted();
-  const measuredBytes=await allocatedCargoBytesV1(path,units.maximumEntriesPerUnit,options),bytes=Number.isSafeInteger(measuredBytes)?measuredBytes:0;
-  if(options.dryRun===true){removed++;freedBytes+=bytes;continue;}
-  const taken=lock(join(path,units.lockName));
-  if(taken==="held"||unitUsedMsV1(path)>(used.get(path)??0)){if(typeof taken==="object")taken.release();held++;continue;}
-  try{await removeCargoGcTreeV1(path,options);removed++;freedBytes+=bytes;crates.add(dirname(path));}finally{if(typeof taken==="object")taken.release();}
-  await options.progress?.(++done,plan.superseded.length,"remove",path);
+ const holds:Array<Readonly<{release():void}>>=[],release=():void=>{for(const taken of holds.splice(0))taken.release();};
+ for(const profile of unitProfilesV1(dirname(root)).filter(row=>row.profileDirectory===paths.base||row.profileDirectory.startsWith(paths.base+sep))){
+  const taken=holdProfileCompilersV1(profile,lock);
+  if(taken==="held"){release();return Object.freeze({kind:"held",fillPercent});}
+  holds.push(taken);
  }
- for(const crate of crates)try{if(readdirSync(crate).length===0)rmdirSync(crate);}catch{}
- if(options.dryRun!==true&&removed>0)options.report?.("laneUnitsPruned",{lane:id,fillPercent,units:removed,kept:measured.length-removed,builds:policy.referenceBuilds,freedGib:(freedBytes/1073741824).toFixed(1)});
- return Object.freeze({kind:options.dryRun===true?"planned":"pruned",fillPercent,builds:builds.length,units:removed,kept:measured.length-removed,heldUnits:held,freedBytes});
+ try{
+  const builds=readLaneBuildsV1(root,id);
+  if(fillPercent<policy.fillPercent||builds.length<policy.referenceBuilds)return Object.freeze({kind:fillPercent<policy.fillPercent?"below":"no-evidence",fillPercent,builds:builds.length});
+  const measured=measureLaneUnitsV1(dirname(root),paths.base),plan=planLaneUnitsV1({nowMs,...volume,builds,units:measured}),used=new Map(measured.map(unit=>[unit.path,unit.lastUsedMs]));
+  if(plan.kind!=="plan")return Object.freeze({kind:"clean",fillPercent,builds:builds.length,units:0,kept:measured.length});
+  let removed=0,held=0,freedBytes=0,done=0;const crates=new Set<string>();
+  for(const path of plan.superseded){
+   options.signal?.throwIfAborted();
+   const measuredBytes=await allocatedCargoBytesV1(path,units.maximumEntriesPerUnit,options),bytes=Number.isSafeInteger(measuredBytes)?measuredBytes:0;
+   if(options.dryRun===true){removed++;freedBytes+=bytes;continue;}
+   const taken=lock(join(path,units.lockName));
+   if(taken==="held"||unitUsedMsV1(path)>(used.get(path)??0)){if(typeof taken==="object")taken.release();held++;continue;}
+   try{await removeCargoGcTreeV1(path,options);removed++;freedBytes+=bytes;crates.add(dirname(path));}finally{if(typeof taken==="object")taken.release();}
+   await options.progress?.(++done,plan.superseded.length,"remove",path);
+  }
+  for(const crate of crates)try{if(readdirSync(crate).length===0)rmdirSync(crate);}catch{}
+  if(options.dryRun!==true&&removed>0)options.report?.("laneUnitsPruned",{lane:id,fillPercent,units:removed,kept:measured.length-removed,builds:policy.referenceBuilds,freedGib:(freedBytes/1073741824).toFixed(1)});
+  return Object.freeze({kind:options.dryRun===true?"planned":"pruned",fillPercent,builds:builds.length,units:removed,kept:measured.length-removed,heldUnits:held,freedBytes});
+ }finally{release();}
 }

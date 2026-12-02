@@ -5,11 +5,11 @@ import Ajv from"ajv";
 import{Database}from"bun:sqlite";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🔣️.json"with{type:"json"};
-import{nativeRecomputableRetirementDetachedV1,nativeRecomputableRetirementVerdictV1,nativeRecomputableRetirementAllocationV1,nativeRecomputableRetirementSubsetV1,nativeRecomputableRetirementBindingV1,nativeRecomputableRetirementEvidenceV1,nativeRecomputableRetirementProjectedPathV1,readNativeRecomputableRetirementV1,requireNativeRecomputableRetirementStateV1,rescanNativeRecomputableRetirementRecordV1}from"../🟦️.ts";
+import{nativeRecomputableRetirementPayloadRootV1,nativeRecomputableRetirementPayloadBoundV1,nativeRecomputableRetirementManifestV1,disposeNativeRecomputablePayloadV1,type NativeRecomputableRetirementProgressV1,nativeRecomputableRetirementDetachedV1,nativeRecomputableRetirementVerdictV1,nativeRecomputableRetirementAllocationV1,nativeRecomputableRetirementSubsetV1,nativeRecomputableRetirementBindingV1,nativeRecomputableRetirementEvidenceV1,nativeRecomputableRetirementProjectedPathV1,readNativeRecomputableRetirementV1,requireNativeRecomputableRetirementStateV1,rescanNativeRecomputableRetirementRecordV1}from"../🟦️.ts";
 import{appendNativeImageShardEventV1}from"../../🍎️image/🧩️shard/🟦️.ts";
 import{nativeRecomputableRetirementCrossingV1}from"../🟦️.ts";
 import{readNativeImageRetirementFileV1}from"../../📄️retirement-file/🟦️.ts";
-import{mkdtempSync,writeFileSync,utimesSync,chmodSync,rmSync}from"node:fs";
+import{mkdtempSync,mkdirSync,writeFileSync,utimesSync,chmodSync,rmSync,existsSync,readdirSync,linkSync,realpathSync}from"node:fs";import{spawnSync}from"node:child_process";import{nativeDirectoryProtocolV1}from"../../📁️directory/🟦️.ts";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 test("Native whole recomputable retirement rejects foreign persistent and incomplete charges against Ajv",()=>{const ajv=new Ajv({strict:false});ajv.addSchema(schema);const validate=ajv.getSchema(schema.$id+"#/definitions/Allocation")!;for(const row of fixture.cases){const oracle=row.allocations.length===1&&!!validate(row.allocations[0]);expect(oracle).toBe(row.accepted);expect(nativeRecomputableRetirementAllocationV1(row.allocations)).toBe(oracle);}});
@@ -50,4 +50,56 @@ test("a detached image whose underlying mount directory was guarded read-only by
  expect(nativeRecomputableRetirementDetachedV1(published,{ino:2772540,mode:0o40555,dev:1},1)).toBe(false);
  expect(nativeRecomputableRetirementDetachedV1(published,{ino:2772539,mode:0o40555,dev:2},1)).toBe(false);
  expect(nativeRecomputableRetirementDetachedV1(published,{ino:2772539,mode:0o100555,dev:1},1)).toBe(false);
+});
+
+const control=(controller:AbortController=new AbortController())=>({signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>{},yieldContinuation:async()=>{}})as never;
+const capsule=(payloadFiles:number)=>{
+ const directory=mkdtempSync(join(realpathSync(tmpdir()),"semio-capsule-")),volume=join(directory,"v");
+ mkdirSync(join(directory,"m"));mkdirSync(join(volume,"g","deep"),{recursive:true});writeFileSync(join(directory,"image.json"),"{}");writeFileSync(join(directory,"fixed.dir"),"x");writeFileSync(join(volume,"storage-events.jsonl"),"");writeFileSync(join(volume,"f.bin"),"b");
+ for(let index=0;index<payloadFiles;index++)writeFileSync(join(volume,"g",index%2?"deep":".","n"+index),"");
+ return directory;
+};
+test("Native whole retirement payload roots equal an independent Python classification of the directory-partition layout",()=>{
+ expect(nativeDirectoryProtocolV1().volume).toBe(fixture.payloadRoots.volume);
+ const oracle=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"}).stdout)as boolean[];
+ expect(oracle.length).toBe(fixture.payloadRoots.cases.length);
+ fixture.payloadRoots.cases.forEach((row,index)=>{expect(oracle[index],row.name).toBe(row.root);expect(nativeRecomputableRetirementPayloadRootV1(row.platform,row.path),row.name).toBe(row.root);});
+});
+test("Native whole retirement lists the skeleton of a directory capsule within the manifest bound however many payload entries it holds",async()=>{
+ const directory=capsule(fixture.manifest.payloadFiles);
+ try{
+  const rows=await nativeRecomputableRetirementManifestV1(directory,control(),"linux",fixture.manifest.maximumEntries);
+  expect(rows.map(row=>row.path).sort()).toEqual([...fixture.manifest.skeleton].sort());
+  await expect(nativeRecomputableRetirementManifestV1(directory,control(),"darwin",fixture.manifest.maximumEntries)).rejects.toThrow("Native terminal manifest bound exceeded");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+test("Native whole retirement disposes a payload tree in bounded batches, reports progress and leaves its root",async()=>{
+ const directory=capsule(2600),root=join(directory,"v","g"),seen:NativeRecomputableRetirementProgressV1[]=[];
+ try{
+  const removed=await disposeNativeRecomputablePayloadV1(root,directory,10000,control(),row=>seen.push(row));
+  expect(removed).toBe(2600+1);
+  expect(existsSync(root)).toBe(true);expect(readdirSync(root)).toEqual([]);expect(existsSync(join(directory,"v","f.bin"))).toBe(true);
+  expect(seen.length).toBeGreaterThan(1);expect(seen.every(row=>row.phase==="remove"&&row.maximumEntries===10000)).toBe(true);
+  expect(seen.map(row=>row.entries)).toEqual([...seen.map(row=>row.entries)].sort((a,b)=>a-b));
+  expect(await disposeNativeRecomputablePayloadV1(root,directory,10000,control())).toBe(0);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+test("Native whole retirement refuses a payload beyond the entry bound of its envelope, a cancelled disposal and a shared file, each without a further removal",async()=>{
+ const roots:string[]=[];
+ try{
+  const bounded=capsule(300);roots.push(bounded);
+  await expect(disposeNativeRecomputablePayloadV1(join(bounded,"v","g"),bounded,100,control())).rejects.toThrow("Native terminal payload bound exceeded");
+  const cancelled=capsule(300),controller=new AbortController();roots.push(cancelled);controller.abort();
+  const before=readdirSync(join(cancelled,"v","g")).length;
+  await expect(disposeNativeRecomputablePayloadV1(join(cancelled,"v","g"),cancelled,10000,control(controller))).rejects.toThrow();
+  expect(readdirSync(join(cancelled,"v","g")).length).toBe(before);
+  const shared=capsule(300);roots.push(shared);linkSync(join(shared,"v","g","n0"),join(shared,"shared"));
+  await expect(disposeNativeRecomputablePayloadV1(join(shared,"v","g"),shared,10000,control())).rejects.toThrow("Exact ordinary single-owner terminal entry required");
+  expect(existsSync(join(shared,"v","g","n0"))).toBe(true);
+ }finally{for(const directory of roots)rmSync(directory,{recursive:true,force:true});}
+});
+test("Native whole retirement bounds a payload by the declared entry bound of its directory envelope, never below the directory protocol floor",()=>{
+ expect(nativeRecomputableRetirementPayloadBoundV1(1)).toBe(nativeDirectoryProtocolV1().maximumEntries);
+ expect(nativeRecomputableRetirementPayloadBoundV1(2**40)).toBeGreaterThan(nativeRecomputableRetirementPayloadBoundV1(2**30));
+ expect(nativeRecomputableRetirementPayloadBoundV1(2**40)).toBeGreaterThan(schema.definitions.Protocol.const.maximumEntries);
 });

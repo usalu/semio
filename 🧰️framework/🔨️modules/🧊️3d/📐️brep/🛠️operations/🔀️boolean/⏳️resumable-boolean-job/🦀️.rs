@@ -122,6 +122,8 @@ pub struct BooleanJob {
     pub(super) selected: Vec<FaceId>,
     pub(super) result: Option<SolidId>,
     validation: Option<BodyValidationJob>,
+    /// 🎯 What the result solid reaches: the result's validation visits these entities alone, so its units follow the result and not the session's arena.
+    reach: Option<semio_framework_3d_brep_representation::topology::ReachSet>,
     cursor_a: usize,
     cursor_b: usize,
     apply_a: usize,
@@ -134,7 +136,7 @@ pub struct BooleanJob {
 }
 
 semio_framework_value::artifact_retire_leaf!(BooleanPhase);
-semio_framework_value::artifact_retire_struct!(BooleanJob {a,b,op,tol,result,cursor_a,cursor_b,apply_a,apply_b,classify_a,classify_b,units_done,units_total,phase,pre_existing_solids,protected_edges,protected_vertices,coincident_a,coincident_b,faces_a,faces_b,row,weld,pending_a,pending_b,pieces_a,pieces_b,selected,validation});
+semio_framework_value::artifact_retire_struct!(BooleanJob {a,b,op,tol,result,cursor_a,cursor_b,apply_a,apply_b,classify_a,classify_b,units_done,units_total,phase,pre_existing_solids,protected_edges,protected_vertices,coincident_a,coincident_b,faces_a,faces_b,row,weld,pending_a,pending_b,pieces_a,pieces_b,selected,validation,reach});
 
 /// 🧱 The job's private working copy of `solid`, with every group of edge-adjacent coplanar planar facets (the triangles an
 /// OBJ or STL box imports as) merged into one polygon face ([`merge_coplanar_planar_faces`]), so no facet diagonal is imprinted.
@@ -156,9 +158,9 @@ impl BooleanJob {
         use semio_framework_value::{ValueError,ValueRefusalKind};
         if self.phase!=BooleanPhase::Validate{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original boolean phase has no funded producer yet").into())}
         let validation=self.validation.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original boolean result lost its validation producer"))?;
-        let grant=cx.retained_grant();let demand=validation.funded_demands(body)?;
+        let grant=cx.retained_grant();let demand=validation.funded_demands_for(body,self.reach.as_ref())?;
         if cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(BooleanStep::Working(self.progress()))}
-        let Some((outcome,performed))=cx.with_original_effect(grant,|_,effect|validation.step_funded(body,1,effect))?else{return Ok(BooleanStep::Working(self.progress()))};
+        let Some((outcome,performed))=cx.with_original_effect(grant,|_,effect|validation.step_funded_for(body,self.reach.as_ref(),1,effect))?else{return Ok(BooleanStep::Working(self.progress()))};
         let mut units=0;
         semio_framework_job::receive_original_retained_work(cx,semio_framework_value::RetainedWorkOutcome{result:outcome.map(|(receipt,step_units)|{units=step_units;semio_framework_value::retained_clone::RetainedCloneStep::Progress(receipt)}),work:performed.max(1)})?;
         self.units_done+=units;self.units_total=self.units_total.max(self.units_done.saturating_add(validation.progress().units_total.saturating_sub(validation.progress().units_done)));
@@ -221,6 +223,7 @@ impl BooleanJob {
             selected: Vec::new(),
             result: None,
             validation: None,
+            reach: None,
             cursor_a: 0,
             cursor_b: 0,
             apply_a: 0,
@@ -442,7 +445,9 @@ impl BooleanJob {
                         None => result,
                     };
                     self.result = Some(result);
+                    let reach = body.reachable_from(&[semio_framework_3d_brep_representation::topology::EntityRef::Solid(result)]);
                     let validation = BodyValidationJob::new(body);
+                    self.reach = Some(reach);
                     self.units_total = self.units_done + 1 + validation.progress().units_total;
                     self.validation = Some(validation);
                     self.phase = BooleanPhase::Validate;
@@ -465,7 +470,7 @@ impl BooleanJob {
                         continue;
                     }
                     let before = validation.progress().units_done;
-                    let after = validation.step(body, budget - spent).units_done;
+                    let after = validation.step_scoped(body, budget - spent, self.reach.as_ref()).units_done;
                     let advanced = after.saturating_sub(before).max(1);
                     self.units_done += advanced;
                     self.units_total = self.units_total.max(self.units_done.saturating_add(validation.progress().units_total.saturating_sub(after)));

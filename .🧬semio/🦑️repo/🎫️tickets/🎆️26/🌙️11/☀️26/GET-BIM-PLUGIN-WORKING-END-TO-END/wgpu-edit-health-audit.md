@@ -1,0 +1,7 @@
+# WGPU Edit Health Warning
+
+The shared edit-health store currently reports origin `g1-m05`, TypeScript lane `broken`, for `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🧪️tests/🟦️.ts`, with nine TS2339 diagnostics at lines 42–51. The warning was not a parser error: the live source parsed with Bun. The test defined `Turn` from a heterogeneous JSON array, and some inferred union members lacked the optional properties that the test accessed.
+
+A lightweight TypeScript compiler probe using the committed JSON values and the actual `Turn` definition reproduced seven missing-property TS2339 errors before the change. The test-local type now states `page: number | null` and explicitly optional `deferred`, `followUps`, `ingress`, `owesAck`, `acks`, `transportError`, and `revoke`, matching the committed fixture’s four cases. The same probe then assigned every fixture turn and checked all seven accesses with zero diagnostics. This is type-only; it changes no runtime behavior or fixture values.
+
+`repo test-file --dry-run` returned exit 0 and classified the test as `plain`, `typecheck none`, budget 300 seconds. This route check does not itself run TypeScript or the test suite. No heavy test or build was started. The fleet’s g1-m05 record is maintained by its producer and may remain stale until that machine republishes a healthy result; it was not manually cleared or modified.

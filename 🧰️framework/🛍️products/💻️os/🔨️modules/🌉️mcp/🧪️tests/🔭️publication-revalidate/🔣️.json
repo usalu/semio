@@ -152,6 +152,31 @@
       "servedCopy": "binary-22",
       "status": 0,
       "catalogTarget": "catalog:generate"
+    },
+    {
+      "name": "usable-executable-failed-still-stages-and-serves-the-catalog",
+      "catalog": "present",
+      "mutate": "catalog",
+      "status": 1,
+      "statuses": [1, 0],
+      "changed": true,
+      "trace": [
+        "reader-enter",
+        "components-enter",
+        "serving",
+        "build",
+        "reader-leave",
+        "build",
+        "reader-enter",
+        "components-enter",
+        "serving",
+        "components-leave",
+        "reader-leave",
+        "status:1",
+        "components-leave"
+      ],
+      "servedCopy": "binary-1",
+      "catalogTarget": "catalog:generate"
     }
   ]
 }

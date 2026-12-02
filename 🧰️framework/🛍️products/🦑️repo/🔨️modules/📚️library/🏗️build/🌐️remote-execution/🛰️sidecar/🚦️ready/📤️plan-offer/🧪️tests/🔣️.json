@@ -1,0 +1,1023 @@
+{
+ "cases": [
+  {
+   "name": "m07 workspace read 8328 on a 16 GB worker",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--projects=a,b",
+    "--targets=build"
+   ],
+   "peakMegabytes": 8328,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "peak exactly at the limit (5570 = floor(6553 x 0.85))",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 5570,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "one below the limit",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 5569,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "small plan",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 900,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "no peak measured",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "zero peak",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "not a plan stage: install",
+   "kind": "repo",
+   "arguments": [
+    "install"
+   ],
+   "peakMegabytes": 9000,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "not a repo stage",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 9000,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "group server ceiling 8192",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 6962,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "group server just at 6963",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 6963,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 0",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 8766
+  },
+  {
+   "name": "seeded 1",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 2",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 3",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 4",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 1913,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 5",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 1623
+  },
+  {
+   "name": "seeded 6",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 1298,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 7",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 1316,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 8",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 9",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 5173
+  },
+  {
+   "name": "seeded 10",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 11",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 12",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 13",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 14",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 15",
+   "kind": "shell",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 5328,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 16",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 17",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 18",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 2686
+  },
+  {
+   "name": "seeded 19",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 3665,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 20",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 21",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 22",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 23",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 24",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 25",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 26",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6684
+  },
+  {
+   "name": "seeded 27",
+   "kind": "shell",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 8729,
+   "ceilingMegabytes": 6340
+  },
+  {
+   "name": "seeded 28",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 29",
+   "kind": "shell",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 30",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 31",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6427
+  },
+  {
+   "name": "seeded 32",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 765,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 33",
+   "kind": "shell",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 34",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 35",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 36",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 3206,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 37",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 38",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 8657,
+   "ceilingMegabytes": 3430
+  },
+  {
+   "name": "seeded 39",
+   "kind": "shell",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 40",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 41",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 42",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 43",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 44",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 45",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 46",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": 6655,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 47",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 48",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 9876,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 49",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 50",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 51",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 52",
+   "kind": "shell",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 2367,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 53",
+   "kind": "shell",
+   "arguments": [],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 54",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 55",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 10313,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 56",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 57",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 58",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": 3736,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 59",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6329
+  },
+  {
+   "name": "seeded 60",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": 38,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 61",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 62",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 63",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 9817,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 64",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 65",
+   "kind": "shell",
+   "arguments": [],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 66",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 4496,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 67",
+   "kind": "shell",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 9179,
+   "ceilingMegabytes": 4884
+  },
+  {
+   "name": "seeded 68",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 69",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 70",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 3461,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 71",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 72",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 1764,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 73",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 74",
+   "kind": "shell",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 10541,
+   "ceilingMegabytes": 1738
+  },
+  {
+   "name": "seeded 75",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 11034,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 76",
+   "kind": "shell",
+   "arguments": [],
+   "peakMegabytes": 3236,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 77",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 2912
+  },
+  {
+   "name": "seeded 78",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 9052,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 79",
+   "kind": "shell",
+   "arguments": [],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 80",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 6079,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 81",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 82",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 83",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 4907,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 84",
+   "kind": "repo",
+   "arguments": [],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 85",
+   "kind": "shell",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 1846
+  },
+  {
+   "name": "seeded 86",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 87",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 88",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 2119,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 89",
+   "kind": "shell",
+   "arguments": [],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 8192
+  },
+  {
+   "name": "seeded 90",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 91",
+   "kind": "repo",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": 4234,
+   "ceilingMegabytes": 6339
+  },
+  {
+   "name": "seeded 92",
+   "kind": "shell",
+   "arguments": [],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 93",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": 0,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 94",
+   "kind": "shell",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 95",
+   "kind": "shell",
+   "arguments": [
+    "run-many",
+    "--targets=build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 6553
+  },
+  {
+   "name": "seeded 96",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 4007,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 97",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 7504
+  },
+  {
+   "name": "seeded 98",
+   "kind": "repo",
+   "arguments": [
+    "run",
+    "a:build"
+   ],
+   "peakMegabytes": null,
+   "ceilingMegabytes": 1024
+  },
+  {
+   "name": "seeded 99",
+   "kind": "repo",
+   "arguments": [
+    "run-many"
+   ],
+   "peakMegabytes": 7931,
+   "ceilingMegabytes": 7453
+  }
+ ]
+}

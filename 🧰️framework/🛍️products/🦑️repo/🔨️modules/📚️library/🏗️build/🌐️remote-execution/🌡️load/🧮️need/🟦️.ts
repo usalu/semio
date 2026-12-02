@@ -1,4 +1,4 @@
-import needSchema from "./🧬️schema/🔣️.json";
+import needSchema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 🪅️ The numbers of the need admission: the declared need of every action class (measured peaks with their source), the sizes this rule judges, the margins and the background work that may pause.
  * @see ./🧬️schema/🔣️.json */

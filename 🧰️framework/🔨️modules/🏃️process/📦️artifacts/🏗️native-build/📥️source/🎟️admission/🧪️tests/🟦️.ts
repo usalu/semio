@@ -1,6 +1,7 @@
 import{test,expect}from"bun:test";
 import{refuseProcessV1}from"../../../../../📖️texts/🟦️.ts";
 import{isRepoErrorV1}from"../../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
+import{concurrentEditV1}from"../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import Ajv from"ajv";
 import{Database}from"bun:sqlite";
 import{admitCargoSourceBoundariesV1}from"../🟦️.ts";
@@ -49,4 +50,10 @@ test("a physical read refused for the remaining budget is the crate's boundary b
  expect(isRepoErrorV1(failure)).toBe(true);
  expect(failure).toMatchObject({key:"process.source.boundary-exceeded",values:{crate:unit.packageName,files:1,maxFiles:64,bytes:source.byteLength,maxBytes:limit}});
  expect((failure as Error).cause).toMatchObject({key:"process.source.read-bytes-exceeded"});
+});
+
+test("a source that moved under the admission is admitted again from a new snapshot instead of failing the command",async()=>{
+ const graph=progressGraph(1),source=new TextEncoder().encode(corpus.source);let reads=0,cfgCalls=0;
+ await admitCargoSourceBoundariesV1(graph,"/repo",policy,progressControl(new AbortController().signal,()=>{}),{async recheck(){},async cfg(){cfgCalls++;return[];},async read(path){if(++reads===1)throw concurrentEditV1("identity",path,"Cargo Source changed since its earlier observation","snapshot");return source;}});
+ expect(cfgCalls).toBe(2);expect(graph.units[0]!.sourceInputs.length).toBeGreaterThan(0);
 });

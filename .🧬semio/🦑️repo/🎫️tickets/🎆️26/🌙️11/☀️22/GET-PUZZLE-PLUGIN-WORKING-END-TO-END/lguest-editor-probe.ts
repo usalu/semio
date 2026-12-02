@@ -47,6 +47,15 @@ const api = await createActorApi(actor, activationGeneration, admission, () => p
 }, async (url: string) => WebAssembly.compile(await readFile(new URL(url))));
 const shape = DEFAULT_SHARD_BUDGET;
 const wake = { kind: "wake" };
+if (process.argv.includes("--context-only")) {
+  const result = await api.poll([wake], undefined, undefined, shape);
+  assert.equal(result.status.tag, "idle");
+  assert(!result.lifecycleReceipt, "the context-only probe opens no editor instance");
+  const source = await api.closeOriginal();
+  console.error(`Original context-only source ${source.operation}/${source.generation} closed=${source.sourceClosed}; receipts=${receipts}`);
+  assert(source.sourceClosed, "the context without an instance publishes paid Original source closure");
+  process.exit(0);
+}
 const operationAcks: TypedOperationAckEvent[] = [];
 const operationFaults: string[] = [];
 const operationCompletions = new Map<bigint, readonly number[]>();

@@ -1,0 +1,8 @@
+[
+  {"firstPack":"","firstSpr":null,"secondPack":"","secondSpr":null,"historyRequired":false,"accepted":true},
+  {"firstPack":null,"firstSpr":null,"secondPack":null,"secondSpr":null,"historyRequired":false,"accepted":false},
+  {"firstPack":"pack","firstSpr":null,"secondPack":"pack","secondSpr":null,"historyRequired":true,"accepted":false},
+  {"firstPack":"old","firstSpr":"history","secondPack":"new","secondSpr":"history","historyRequired":true,"accepted":false},
+  {"firstPack":"pack","firstSpr":"old","secondPack":"pack","secondSpr":"new","historyRequired":true,"accepted":false},
+  {"firstPack":"pack","firstSpr":"history","secondPack":"pack","secondSpr":"history","historyRequired":true,"accepted":true}
+]

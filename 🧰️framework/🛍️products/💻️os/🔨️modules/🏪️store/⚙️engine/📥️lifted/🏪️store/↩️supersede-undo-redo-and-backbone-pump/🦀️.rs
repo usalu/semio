@@ -280,7 +280,7 @@ where
     /// Inbound twin of {@link announce_tail_edit_payload}; each envelope goes through the same
     /// {@link ingest_remote} gate a parent-lane message does, so causal order and conflict
     /// quarantining are identical on both lanes.
-    pub async fn ingest_remote_payload(&mut self, envelopes: &[u8]) -> Result<Vec<semio_os_spr::MergeReport>, VcsError> where P: Clone, Mutation: ColdMutation<P> {
+    pub async fn ingest_remote_payload(&mut self, envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<Vec<semio_os_spr::MergeReport>, VcsError> where P: Clone, Mutation: ColdMutation<P> {
         let envelopes = semio_os_spr::decode_envelopes(envelopes).map_err(|error| VcsError::Deserialize(error.to_string()))?;
         let mut reports = Vec::with_capacity(envelopes.len());
         for envelope in envelopes {

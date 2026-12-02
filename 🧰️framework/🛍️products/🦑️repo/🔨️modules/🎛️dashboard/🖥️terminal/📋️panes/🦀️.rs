@@ -86,7 +86,8 @@ impl Dashboard {
         let text = self.text();
         match &self.windows[index].body {
             Body::Overview => {
-                let mut rows = vec![(text.action_show_files.as_str().into(), RowAction::Files), (text.row_new_task.as_str().into(), RowAction::NewTask), (text.row_settings.as_str().into(), RowAction::Settings), (text.row_keyboard.as_str().into(), RowAction::Help), (text.row_refresh.as_str().into(), RowAction::Refresh), (text.row_cancel_discovery.as_str().into(), RowAction::CancelDiscovery), (text.diagnostics_title.as_str().into(),RowAction::Diagnostics)];
+                let mut rows = vec![(text.action_show_files.as_str().into(), RowAction::Files), (text.row_new_task.as_str().into(), RowAction::NewTask), (text.row_settings.as_str().into(), RowAction::Settings), (text.row_keyboard.as_str().into(), RowAction::Help), (text.row_refresh.as_str().into(), RowAction::Refresh), (text.diagnostics_title.as_str().into(),RowAction::Diagnostics)];
+                if self.inventory.is_some() { rows.push((text.row_cancel_discovery.as_str().into(), RowAction::CancelDiscovery)); }
                 if self.sessions.is_empty() { rows.push((text.row_no_tasks.as_str().into(), RowAction::None)); }
                 if self.opening_url.is_some() { rows.push((text.action_cancel_open_ready.as_str().into(), RowAction::CancelOpenReady)); }
                 for session in self.sessions.values() {
@@ -144,10 +145,9 @@ impl Dashboard {
             SessionStatus::TimedOut => text.status_timed_out,
         };
         let code = session.code.map(|code| format!(" · {}", text.exit_code.fill(&[("code", &code.to_string())]).as_str())).unwrap_or_default();
-        let url = session.ready_url.as_deref().map(|url| format!(" · {url}")).unwrap_or_default();
         let label = &session.command.label;
         let name = if label.verb.is_empty() && label.subject.is_empty() { session.command.cmd.clone() } else { dashboard_labels::tab_text(label, self.locale, 48) };
-        format!("{name}   {}{code}{url}", word.as_str())
+        format!("{name}   {}{code}", word.as_str())
     }
 
     fn help_rows(&self) -> Vec<(String, RowAction)> {

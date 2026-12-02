@@ -27,6 +27,30 @@ export async function writeRemoteCacheMetaV1(root:string,staging:string,relative
  try{await rename(temporary,target);}catch(error){await unlink(temporary).catch(()=>undefined);throw error;}
 }
 
+
+const POOL_MAXIMUM_V1=500000,shared=new WeakSet<object>();
+let words=new Map<string,string>(),olderWords=new Map<string,string>(),rows=new Map<string,Map<string,object>>(),olderRows=new Map<string,Map<string,object>>(),rowCount=0;
+const pooled=(text:string):string=>{let held=words.get(text);if(held===undefined){held=olderWords.get(text)??text;if(words.size>=POOL_MAXIMUM_V1){olderWords=words;words=new Map();}words.set(held,held);}return held;};
+const pooledRow=(row:Readonly<Record<string,unknown>>):object=>{
+ const names=Object.keys(row);if(names.length!==2||typeof row[names[0]!]!=="string"||typeof row[names[1]!]!=="string")return Object.fromEntries(Object.entries(row).map(([name,value])=>[name,typeof value==="string"?pooled(value):value]));
+ const first=pooled(row[names[0]!] as string),second=pooled(row[names[1]!] as string),group=names[0]+"\0"+names[1];
+ let table=rows.get(group);if(table===undefined){table=olderRows.get(group)??new Map();rows.set(group,table);}
+ let nested=table.get(first)as Map<string,object>|undefined;if(nested===undefined){nested=new Map();table.set(first,nested as never);}
+ let held=nested.get(second);if(held===undefined){held=Object.freeze({[names[0]!]:first,[names[1]!]:second});nested.set(second,held);if(++rowCount>=POOL_MAXIMUM_V1){olderRows=rows;rows=new Map();rowCount=0;}}
+ return held;
+};
+
+/** 🪢️ Gives a sidecar the strings and rows that all units of a build share: the toolchain, the path and the content hash of every source and extern a declaration names are the same text in thousands of sidecars, a source row (path and hash) is the same object, and the blobs a sidecar references are the strings of the others that produced or consumed them; the interning is bounded by two generations of 500 000 entries (a full generation is dropped when the next one fills, never the whole pool at once), so the sharing survives an index of 400 000 sidecars. One parsed sidecar costs about 5.8 KB of heap unshared, 3.4 KB with the strings alone shared.
+ * @see ./🧪️sharing/🟦️.ts */
+export function shareRemoteCacheMetaStringsV1(meta:RemoteCacheMetaV1):RemoteCacheMetaV1{
+ if(shared.has(meta))return meta;
+ if(meta.declaration===undefined&&meta.refs.length===0){shared.add(meta);return meta;}
+ const declaration=meta.declaration as (Record<string,unknown>&{toolchain?:unknown;sources?:unknown;externs?:unknown;units?:unknown;self?:unknown})|undefined;
+ const lists=(list:unknown):unknown=>Array.isArray(list)?list.map(row=>typeof row==="string"?pooled(row):row!==null&&typeof row==="object"?pooledRow(row as Record<string,unknown>):row):list;
+ const made:RemoteCacheMetaV1={...meta,slot:pooled(meta.slot),refs:meta.refs.map(pooled),...declaration===undefined?{}:{declaration:{...declaration,...typeof declaration.toolchain==="string"?{toolchain:pooled(declaration.toolchain)}:{},...typeof declaration.self==="string"?{self:pooled(declaration.self)}:{},...declaration.sources===undefined?{}:{sources:lists(declaration.sources)},...declaration.externs===undefined?{}:{externs:lists(declaration.externs)},...declaration.units===undefined?{}:{units:lists(declaration.units)}} as never}};
+ shared.add(made);return made;
+}
+
 /** 📖️ Reads one sidecar; a missing or malformed one reads as `undefined` (a malformed one is removed, so the entry falls back to the age and size rules). */
 export async function readRemoteCacheMetaV1(root:string,relative:string):Promise<RemoteCacheMetaV1|undefined>{
  const path=remoteCacheMetaPathV1(root,relative);let text;try{text=await readFile(path,"utf8");}catch{return undefined;}
@@ -39,8 +63,8 @@ export async function removeRemoteCacheMetaV1(root:string,relative:string):Promi
  try{await unlink(remoteCacheMetaPathV1(root,relative));}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
 }
 
-/** 🚶️ Reads every sidecar below a root, keyed by the entry key; names that are not 64-hex-or-key sidecars and malformed documents are skipped, and sidecars whose entry is not in `present` are removed (a crash between the removal of an entry and its sidecar leaves exactly that). */
-export async function scanRemoteCacheMetaV1(root:string,present:Readonly<{has(relative:string):boolean}>,signal?:AbortSignal,width:number=64):Promise<Map<string,RemoteCacheMetaV1>>{
+/** 🚶️ Reads every sidecar below a root, keyed by the entry key; names that are not 64-hex-or-key sidecars and malformed documents are skipped, and sidecars whose entry is not in `present` are removed (a crash between the removal of an entry and its sidecar leaves exactly that); a sidecar of `known` (the rows this process holds) is reused without being read. */
+export async function scanRemoteCacheMetaV1(root:string,present:Readonly<{has(relative:string):boolean}>,signal?:AbortSignal,width:number=64,known?:ReadonlyMap<string,RemoteCacheMetaV1>):Promise<Map<string,RemoteCacheMetaV1>>{
  const found=new Map<string,RemoteCacheMetaV1>(),base=join(root,REMOTE_CACHE_META_DIRECTORY_V1);
  const walk=async(directory:string,depth:number,prefix:readonly string[]):Promise<void>=>{
   signal?.throwIfAborted();let rows;try{rows=await readdir(directory,{withFileTypes:true});}catch{return;}
@@ -52,7 +76,7 @@ export async function scanRemoteCacheMetaV1(root:string,present:Readonly<{has(re
   }
   for(let at=0;at<files.length;at+=width){if(at>0&&width<=16)await new Promise<void>(done=>{setImmediate(done);});await Promise.all(files.slice(at,at+width).map(async({relative,name})=>{
    if(!present.has(relative)){await unlink(join(directory,name)).catch(()=>undefined);return;}
-   const meta=await readRemoteCacheMetaV1(root,relative);if(meta)found.set(relative,meta);
+   const meta=known?.get(relative)??await readRemoteCacheMetaV1(root,relative);if(meta)found.set(relative,shareRemoteCacheMetaStringsV1(meta));
   }));}
  };
  await walk(base,0,[]);return found;

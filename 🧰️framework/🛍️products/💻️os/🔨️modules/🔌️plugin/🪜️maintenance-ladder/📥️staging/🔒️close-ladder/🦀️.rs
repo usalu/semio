@@ -439,24 +439,44 @@ impl ClosingOwner for ArtifactSnapshotCloseRetention {
     fn closing_terminal_is_empty(&self) -> bool { self.terminal_is_empty() }
 }
 
-impl<A: ArtifactApp> ClosingOwner for PeerRosterPublication<A> {
-    fn closing_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
-        let demand = self.close_demands(body)?;
-        Ok(if demand == RetirementDemand::default() && !self.fault.terminal_is_empty() { RetirementDemand { copy_bytes: size_of::<Option<Fault>>(), depth: 1, ..Default::default() } } else { demand })
+/// 📏️ Quotes the selected roster owner with its original live cancellation scope.
+pub fn peer_roster_registry_demands<A: ArtifactApp>(registry: &ArtifactFixedRegistry<PeerRosterPublication<A>>, cursor: usize, body: usize, scope: &semio_framework_job::CancelToken) -> Result<RetirementDemand, ValueError> {
+    let Some((_, id)) = registry.next_id_from(cursor) else { return Ok(RetirementDemand::default()) };
+    let owner = registry.get(id).ok_or_else(|| ValueError::invariant("peer roster owner disappeared"))?;
+    let demand = owner.close_demands(body, scope)?;
+    if demand == RetirementDemand::default() && !owner.fault.terminal_is_empty() { owner.fault.close_demands(body) } else if demand == RetirementDemand::default() { Ok(peer_roster_handoff_demand::<A>()) } else { Ok(demand) }
+}
+
+fn peer_roster_handoff_demand<A: ArtifactApp>() -> RetirementDemand {
+    RetirementDemand { copy_bytes: size_of::<(u64, PeerRosterPublication<A>)>() + size_of::<u64>() + size_of::<usize>() + size_of::<Option<(u64, u64)>>(), depth: 1, ..Default::default() }
+}
+
+/// 🪢️ Retires one roster with its parent witness and removes only its empty original owner.
+pub fn peer_roster_registry_step<A: ArtifactApp>(registry: &mut ArtifactFixedRegistry<PeerRosterPublication<A>>, cursor: &mut usize, reservations: &mut [Option<(u64, u64)>; ARTIFACT_LIVE_OUTPUT_SLOTS], scope: &semio_framework_job::CancelToken, cx: &mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<(PluginLifecycleStep, Option<u64>), PluginLifecycleFailure> {
+    let Some((index, id)) = registry.next_id_from(*cursor) else { return Ok((PluginLifecycleStep::Complete(Default::default()), None)) };
+    let owner = registry.get_mut(id).ok_or_else(|| plugin_sdk_fault("closing peer roster owner disappeared"))?;
+    if owner.terminal_is_empty() && owner.fault.terminal_is_empty() {
+        let demand = peer_roster_handoff_demand::<A>();
+        let mut removed = false;
+        let step = semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx, grant, demand, |_, effect| {
+            if !effect.performed(1).map_err(plugin_retirement_fault)? { return Ok((PluginLifecycleStep::Progress(Default::default()), false)); }
+            drop(registry.remove(id).ok_or_else(|| plugin_sdk_fault("closing peer roster owner disappeared"))?);
+            let slot = id as usize % ARTIFACT_LIVE_OUTPUT_SLOTS;
+            if reservations[slot].is_some_and(|(reserved, _)| reserved == id) { reservations[slot] = None; }
+            *cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
+            removed = true;
+            Ok((PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }), false))
+        })?;
+        return Ok((step, removed.then_some(id)));
     }
-    fn closing_step(&mut self, cx:&mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep,PluginLifecycleFailure> {
-        if self.decode_parked() { return self.abandon_decode(cx, grant).map_err(Into::into); }
-        let demand = self.closing_demands(grant.maximum_copy_bytes)?;
-        match semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx, grant, demand, |_, effect| { let step = self.close_step(effect)?; Ok((step, self.terminal_is_empty())) })? {
-            PluginLifecycleStep::Complete(_) if !self.fault.terminal_is_empty() => {
-                let (fault, progress) = self.take_original_fault(grant).map_err(plugin_retirement_fault)?;
-                drop(fault);
-                Ok(PluginLifecycleStep::Progress(progress))
-            }
-            step => Ok(step),
-        }
-    }
-    fn closing_terminal_is_empty(&self) -> bool { self.terminal_is_empty() && self.fault.terminal_is_empty() }
+    let step = if owner.decode_parked() { owner.abandon_decode(cx, grant)? } else if owner.terminal_is_empty() && !owner.fault.terminal_is_empty() {
+        let demand = owner.fault.close_demands(grant.maximum_copy_bytes)?;
+        semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx, grant, demand, |_, effect| { let step = owner.fault.close_step(effect).map_err(plugin_retirement_fault)?; Ok((step, owner.fault.terminal_is_empty())) })?
+    } else if owner.terminal_is_empty() { PluginLifecycleStep::Complete(Default::default()) } else {
+        let demand = owner.close_demands(grant.maximum_copy_bytes, scope)?;
+        semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx, grant, demand, |_, effect| { let step = owner.close_step(scope, effect)?; Ok((step, owner.terminal_is_empty())) })?
+    };
+    Ok((match step { PluginLifecycleStep::Complete(progress) => PluginLifecycleStep::Progress(progress), other => other }, None))
 }
 
 impl ClosingOwner for PeerPresenceRootRetirement {

@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "no pool: nothing worked, no share", "projects": 7, "cpuMilliseconds": 0, "pools": [] },
+    { "name": "one pool that ran jobs and used a fifth of its time", "projects": 48, "cpuMilliseconds": 20000, "pools": [{ "jobs": 48, "workedMilliseconds": 100000, "queuedMilliseconds": 3000, "bootMilliseconds": 900, "restarts": 0, "lost": 0, "recycled": 1 }] },
+    { "name": "two pools add up and the share is the cpu over the busy time of both", "projects": 73, "cpuMilliseconds": 50001, "pools": [{ "jobs": 40, "workedMilliseconds": 70000.4, "queuedMilliseconds": 1000.4, "bootMilliseconds": 500, "restarts": 2, "lost": 1, "recycled": 0 }, { "jobs": 33, "workedMilliseconds": 30000.4, "queuedMilliseconds": 250, "bootMilliseconds": 1500.6, "restarts": 0, "lost": 0, "recycled": 3 }] },
+    { "name": "a pool that never worked keeps the share undefined", "projects": 5, "cpuMilliseconds": 10, "pools": [{ "jobs": 0, "workedMilliseconds": 0, "queuedMilliseconds": 0, "bootMilliseconds": 0, "restarts": 0, "lost": 0, "recycled": 0 }] }
+  ]
+}

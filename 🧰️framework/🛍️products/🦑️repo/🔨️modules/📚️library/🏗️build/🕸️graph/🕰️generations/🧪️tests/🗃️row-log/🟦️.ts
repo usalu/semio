@@ -70,7 +70,7 @@ test("the patch of an index from log-backed owners is byte for byte the patch fr
 test("shaping a compute result claims the same rows from log-backed owners as from arrays",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"row-log-")),log=createRowLogV1<Row>({path:join(directory,"d.rows")}),rows=pool(60).map(row=>({...row,path:"/w/"+row.path}));
  try{
-  const inside=rows.map((row,at)=>({...row,path:"/w/a/"+at})),own=inside.slice(0,6),part=(nodeRows:unknown)=>({owners:[{name:"a",root:"a",node:{targets:{}},nodeRows},{name:"b",root:"b",node:{targets:{}},nodeRows:[]}],edgeOnly:[],edges:[],externalNodes:{},parseUnavailable:[],rows:[...inside,...rows.slice(40)],env:{digest:"e",rows:[]},replaceTags:[]});
+  const inside=rows.map((row,at)=>({...row,path:"/w/a/"+at})),own=inside.slice(0,6),part=(nodeRows:unknown)=>({owners:[{name:"a",root:"a",node:{targets:{}},nodeRows},{name:"b",root:"b",node:{targets:{}},nodeRows:[]}],edgeOnly:[],edges:[],externalNodes:{},parseUnavailable:[],rows:[...inside,...rows.slice(40)],env:{digest:"e",parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:"e"},rows:[]},replaceTags:[]});
   const shapedArrays=shapeComputeResultV1({workspaceRoot:"/w",part:part(own) as never,stubs:{}}),shapedLazy=shapeComputeResultV1({workspaceRoot:"/w",part:part(log.append(own)) as never,stubs:{}});
   expect(shapedLazy.owners.map(owner=>[...(owner.rows as Iterable<Row>)].map(keyOf).sort())).toEqual(shapedArrays.owners.map(owner=>[...(owner.rows as Iterable<Row>)].map(keyOf).sort()));
   expect(shapedLazy.env.rows.map(keyOf)).toEqual(shapedArrays.env.rows.map(keyOf));

@@ -24,9 +24,15 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { gradeCameraFrames, gradeMeshes, meshStatsScript, oracleAtHeight, oracleForLabel } from "./🐍️example-oracle.mjs";
 import { connectWorkerProfiler } from "./react-worker-profiler.mjs";
+import { correctCapturedTessellation } from "./tessellation-wire-control.mjs";
 
 const URL_ = process.env.SEMIO_PROBE_URL ?? "http://127.0.0.1:6018/?plugin=generation3d";
-const OUT = join(import.meta.dirname ?? import.meta.dir, "🗑️generated", "journey", process.env.SEMIO_PROBE_OUT ?? "react-journey");
+const outName = process.env.SEMIO_PROBE_OUT ?? "react-journey";
+const tessellationWireControl = process.env.SEMIO_PROBE_TESSELLATION_WIRE_CONTROL === "1";
+if (tessellationWireControl && (!/^diagnostic-[A-Za-z0-9_-]+$/u.test(outName) || !process.env.SEMIO_PROBE_REQUESTER_CORE_SHA256)) {
+  throw Error("Tessellation wire control requires a diagnostic output name and an exact requester core hash");
+}
+const OUT = join(import.meta.dirname ?? import.meta.dir, "🗑️generated", "journey", outName);
 const ONLY = (process.env.SEMIO_PROBE_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const HARD_MS = Number(process.env.SEMIO_PROBE_MAX_MS ?? 8 * 60 * 1000);
 const MOD = process.platform === "darwin" ? "Meta" : "Control";
@@ -35,6 +41,7 @@ const PREVIEW = "window:procedural-preview";
 const GEN_PREVIEW = "window:generation3d-generate-preview";
 const VIEW_PREVIEW = "window:procedural-view-preview";
 mkdirSync(OUT, { recursive: true });
+if (tessellationWireControl) writeFileSync(join(OUT, "diagnostic.json"), '{"control":"tessellation-wire","canonicalEvidence":false}\n');
 
 const T0 = Date.now();
 const left = () => HARD_MS - (Date.now() - T0);
@@ -305,6 +312,8 @@ const row = async (id, fn) => {
 const profilerPort = Number(process.env.SEMIO_PROBE_CPU_PORT ?? 0);
 const profileDuration = Number(process.env.SEMIO_PROBE_CPU_DURATION_MS ?? 25000);
 const completionProfileDuration = Number(process.env.SEMIO_PROBE_CPU_AFTER_COMPLETED_MS ?? 0);
+const answerProfileRequest = process.env.SEMIO_PROBE_CPU_ON_ANSWER_REQ;
+const answerPrefix = "[DEBUG] EXT_ANSWER ";
 const captureTick = process.env.SEMIO_PROBE_CAPTURE_TICK === "1";
 let tickCaptureOrdinal = 0;
 const profilerArguments = profilerPort ? [`--remote-debugging-port=${profilerPort}`, "--remote-debugging-address=127.0.0.1"] : [];
@@ -451,8 +460,14 @@ if (process.env.SEMIO_PROBE_HISTORY_TRACE === "1") {
       $&`));
 }
 const cancellationPackControl = process.env.SEMIO_PROBE_CANCELLATION_PACK_CONTROL === "1";
-if (process.env.SEMIO_PROBE_EXTENSION_TRACE === "1" || cancellationPackControl) {
+if (process.env.SEMIO_PROBE_EXTENSION_TRACE === "1" || cancellationPackControl || tessellationWireControl) {
   let cancellationRewrite = "";
+  const tessellationRewrite = tessellationWireControl ? `
+      const correctedRequest = (${correctCapturedTessellation.toString()})(extensionId, capability, requestJson);
+      if (correctedRequest !== requestJson) {
+        requestJson = correctedRequest;
+        console.info("[DEBUG] EXT_TESSELLATION_WIRE_CONTROL " + JSON.stringify({ capability, req: String(req) }));
+      }` : "";
   if (cancellationPackControl) {
     const { encodePackValue, packUInt } = await import("../../../../../../../🧰️framework/🔨️modules/🎁️packs/🟦️.ts");
     const captured = {
@@ -471,6 +486,7 @@ if (process.env.SEMIO_PROBE_EXTENSION_TRACE === "1" || cancellationPackControl) 
   }
   await observe("/🔌️extension-runtime/🟦️.ts", (source) => source
     .replace(/raw = await invoke\.call\([^\n]*\);/, `
+      ${tessellationRewrite}
       console.info("[DEBUG] EXT_INVOKE " + JSON.stringify({ extensionId, capability, req: String(req), body: ${extensionDump} ? requestJson.slice(0, 900) : undefined, tail: ${extensionDump} && requestJson.length > 900 ? requestJson.slice(-380) : undefined }));
       $&
       ${cancellationRewrite}
@@ -508,7 +524,9 @@ if (captureTick) {
 page = await context.newPage();
 page.on("console", (m) => {
   let message = m.text();
-  const answerPrefix = "[DEBUG] EXT_ANSWER ";
+  const profileTrigger = answerProfileRequest
+    ? message.startsWith(answerPrefix) && message.includes('"req":' + JSON.stringify(answerProfileRequest))
+    : message.startsWith("[DEBUG] EXT_DELIVERED ") && message.includes('"extensionId":"flow-extension-math"');
   if (decodeExtensionPack && message.startsWith(answerPrefix)) {
     try {
       const {pack, ...answer} = JSON.parse(message.slice(answerPrefix.length));
@@ -546,10 +564,10 @@ page.on("console", (m) => {
     workerProfiler.start();
     profileStopper = setTimeout(() => void workerProfiler.stop().catch((error) => log("worker profiler failed", String(error))), profileDuration);
   }
-  if (profilerPort && completionProfileDuration > 0 && !completionProfileStarted
-      && message.startsWith("[DEBUG] EXT_DELIVERED ") && message.includes('"extensionId":"flow-extension-math"')) {
+  if (profilerPort && completionProfileDuration > 0 && !completionProfileStarted && profileTrigger) {
     completionProfileStarted = true;
-    void connectWorkerProfiler(profilerPort, OUT, probeOrigin, log, "worker-after-completed").then((profiler) => {
+    const profileName = answerProfileRequest ? "worker-after-answer" : "worker-after-completed";
+    void connectWorkerProfiler(profilerPort, OUT, probeOrigin, log, profileName).then((profiler) => {
       if (shuttingDown) { profiler.close(); return; }
       completionProfiler = profiler;
       profiler.start();
@@ -741,7 +759,7 @@ await row("4-edit-undo-redo", async () => {
   const baselineDeadline = Date.now() + Number(process.env.SEMIO_PROBE_BASELINE_MS ?? 210000);
   const waitForBaseline = () => until(snap, (s) => geometryDrawn(host(s, PREVIEW)), Math.max(0, baselineDeadline - Date.now()), 500);
   const earlyBaseline = process.env.SEMIO_PROBE_BASELINE_FIRST === "1" ? await waitForBaseline() : null;
-  if (earlyBaseline && !earlyBaseline.reached) return { ok: false, detail: { reason: "preview never rendered baseline geometry", example, baseline: host(earlyBaseline.value ?? await snap(), PREVIEW) } };
+  if (earlyBaseline && !earlyBaseline.reached) return { ok: false, detail: { reason: "preview did not settle with baseline geometry", example, baseline: host(earlyBaseline.value ?? await snap(), PREVIEW) } };
   const artifact = await openPanel("framework.panel.artifact", "procedural-play-graph");
   await page.locator('[data-slot="panel"] [role="treeitem"]').filter({ hasText: heightLabel }).first().click({ timeout: 8000 });
   const inspection = await openPanel("framework.panel.inspection", "procedural-play-inspector");
@@ -767,7 +785,7 @@ await row("4-edit-undo-redo", async () => {
   log("document value after edit", { widget, expected: edited, actual: editValue.value?.values[widget], committed: editValue.reached });
   const focusHistory = () => page.locator(`[data-surface-id="${MAIN}"] [tabindex="0"]`).first().focus({ timeout: 800 }).catch(focusMain);
   if (!base.reached) {
-    const detail = { artifact, inspection, baseValue, edited, valueAfterEdit: editValue.value?.values[widget], editCommitted: editValue.reached, reason: "preview never rendered baseline geometry", baseline };
+    const detail = { artifact, inspection, baseValue, edited, valueAfterEdit: editValue.value?.values[widget], editCommitted: editValue.reached, reason: "preview did not settle with baseline geometry", baseline };
     if (!editValue.reached) return { ok: false, detail };
     await focusHistory();
     await chord("mod+z");
@@ -802,7 +820,7 @@ await row("4-edit-undo-redo", async () => {
   const frames = [basePixels, editPixels, undoPixels, redoPixels];
   const pixelDifferences = frames.slice(1).map((pixels, index) => pixels && frames[index] ? gridDiff(frames[index].grid, pixels.grid) : null);
   const detail = { example, widget, baseValue, edited, geometryGrade, editGrade, undoGrade, redoGrade, recomputed: after.reached, undid: undo.reached, redid: redo.reached, pixelDifferences, valueAfterEdit: editedFx?.[widget], valueAfterUndo: undoFx?.[widget], valueAfterRedo: redoFx?.[widget], canUndo: undo.value?.history?.canUndo, canRedo: undo.value?.history?.canRedo };
-  detail.valuesOk = String(detail.valueAfterUndo) === String(baseFx?.[widget]) && String(detail.valueAfterRedo) === String(editedFx?.[widget]) && String(editedFx?.[widget]) !== String(baseFx?.[widget]);
+  detail.valuesOk = editValue.reached && String(baseFx?.[widget]) === baseValue && String(detail.valueAfterEdit) === edited && String(detail.valueAfterUndo) === baseValue && String(detail.valueAfterRedo) === edited && edited !== baseValue;
   return { ok: Boolean([geometryGrade, editGrade, undoGrade, redoGrade].every((grade) => grade?.ok) && pixelDifferences.every((value) => (value ?? 0) > 0.05) && detail.valuesOk), detail };
 });
 //#endregion

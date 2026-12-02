@@ -1,0 +1,28 @@
+{
+  "modules": [
+    "create_node",
+    "delete_node",
+    "move_node",
+    "replace_node_geometry",
+    "change_node_kind",
+    "edit_node_text",
+    "change_node_icon",
+    "scale_node",
+    "change_node_visible",
+    "change_node_locked",
+    "change_node_root",
+    "change_node_anchor",
+    "remove_node_handle",
+    "replace_node_handle",
+    "connect_handles",
+    "disconnect_handles",
+    "change_edge_visible",
+    "change_edge_locked",
+    "create_target_region",
+    "delete_target_region",
+    "move_target_region",
+    "resize_target_region",
+    "change_target_region_hidden",
+    "change_target_region_locked"
+  ]
+}

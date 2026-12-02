@@ -16,12 +16,13 @@ import type { CSSProperties, KeyboardEvent, PointerEvent, ReactElement, ReactNod
 import type { SceneFrame } from "../🧮️pipeline/🟦️.ts";
 import { axonometricCamera } from "@teaching/staffage";
 import type { Asset, DepictionOptions, DisplayRange, DrawingScale, DrawingScene, Environment, EvaluatedState, EvaluationQuery, StyleId, Styling, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, ForceQuantity, ItemValue, Language, RepresentationSelector, StructuralResult, ThermalField, ThermalQuantity, View, Viewpoint } from "@teaching/staffage";
-import type { StaffageClock } from "../⏱️clock/🧱️core/🟦️.ts";
+import { frameTime, type StaffageClock } from "../⏱️clock/🧱️core/🟦️.ts";
 import { useHeldTime } from "../⏱️clock/🟦️.ts";
 import { useSvgMarkup } from "../🧮️pipeline/🧬️svg/🟦️.ts";
 import { describeScene, valueText, valuedItems, word } from "../🗣️labels/🟦️.ts";
 import { translator } from "../🌐️i18n/🟦️.ts";
-import { defaultQuery, figureFrame, inlineSvg, queryAt, sceneExtent, sceneWindow } from "../🧮️pipeline/🟦️.ts";
+import { defaultQuery, depictionOptions, figureFrame, inlineSvg, queryAt, sceneExtent, sceneWindow } from "../🧮️pipeline/🟦️.ts";
+import { clipWindow } from "../🧮️pipeline/🎥️framing/🟦️.ts";
 import { useTextEpoch } from "../🧮️pipeline/🔤️text/⚛️hook/🟦️.tsx";
 import { flowFrameOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
 import { FlowStage, paperProjection, type FlowStageOptions } from "../🌊️flow/🖥️stage/🟦️.ts";
@@ -48,7 +49,7 @@ export type StaffageFigureProps = {
   onScale?: (scale: number) => void;
   onView?: (view: View) => void;
   background?: string | null;
-  toolbar?: boolean;
+  toolbar?: boolean | "camera";
   representation?: RepresentationSelector;
   theme?: "light" | "dark";
   frame?: SceneFrame;
@@ -227,13 +228,15 @@ function DrawnFigure(props: DrawnProps): ReactElement {
     ...(props.environment === undefined ? {} : { environment: props.environment }),
   };
   const requestKey = JSON.stringify(request);
+  const options = useMemo(() => depictionOptions(request), [requestKey]);
   const query = useMemo(() => queryAt(props.query ?? defaultQuery(asset, timeS), timeS), [asset, props.query, timeS]);
   const frame = useMemo(() => figureFrame(asset, query, props.styling === undefined ? request : { ...request, styling: props.styling }), [asset, query, requestKey, props.styling]);
   const { scene } = frame;
   const flowLayers = props.flow !== undefined && props.flow.length > 0 && flowsIn(asset, props.view) && query.kind !== "transition" ? props.flow : null;
   const flowing = flowLayers !== null;
-  const faces = useTextEpoch();
-  const paperWindow = useMemo(() => props.frame ?? (flowing ? unionFrame(sceneExtent(scene), flowFrameOf(frame.state, props.viewpoint, scene.metadata.mmPerMetre, props.viewpoint === "axonometric" ? axonometricCamera() : undefined)) : sceneWindow(scene)), [props.frame, flowing, scene, frame.state, props.viewpoint, faces]);
+  useTextEpoch();
+  const paperWindow = props.frame ?? clipWindow(asset, query, options, props.styling, flowing)
+    ?? (flowing ? unionFrame(sceneExtent(scene), flowFrameOf(frame.state, props.viewpoint, scene.metadata.mmPerMetre, props.viewpoint === "axonometric" ? axonometricCamera() : undefined)) : sceneWindow(scene));
   const frameKey = paperWindow === undefined ? "" : JSON.stringify(paperWindow);
   const markup = useMemo(() => inlineSvg(scene, paperWindow), [scene, frameKey]);
   const inkRef = useRef<HTMLDivElement | null>(null);
@@ -250,6 +253,7 @@ function DrawnFigure(props: DrawnProps): ReactElement {
     conditions: props.flowConditions ?? {},
     detail: props.flowDetail ?? {},
     clock: clock ?? null,
+    clipFrameTime: frameTime,
     layers: flowLayers ?? [],
     theme: props.theme ?? "light",
     range: props.range ?? { mode: "shared" },

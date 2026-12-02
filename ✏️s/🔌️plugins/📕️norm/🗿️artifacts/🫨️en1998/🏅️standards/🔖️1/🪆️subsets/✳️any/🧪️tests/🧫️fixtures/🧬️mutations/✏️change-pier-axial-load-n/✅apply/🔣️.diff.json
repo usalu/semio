@@ -86,7 +86,9 @@
           "reinforcementRatio": null,
           "coverM": null,
           "concreteFckMpa": null,
-          "steelFykMpa": null
+          "steelFykMpa": null,
+          "axialLoadN": 1.5,
+          "stiffnessBasis": null
         }
       }
     ]

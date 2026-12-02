@@ -181,7 +181,7 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
     if (gis && gis.version !== gisVersion) throw new Error("fresh GIS component version differs from captured native codecs");
     for (const spec of selection) {
       const rows = codecs[spec.pluginId] ?? [];
-      if (rows.length === 0) throw new Error(`trusted ${spec.pluginId} closure carries no artifact codec`);
+      if (rows.length === 0 && !openTargets.some((target) => target.pluginId === spec.pluginId)) throw new Error(`trusted ${spec.pluginId} closure carries no artifact codec or hosted document target`);
     }
     const selectedClosure = selection
       .map((spec) => ({ pluginId: spec.pluginId, packageId: spec.componentPackageId, version: receipts.get(spec.pluginId)!.version }))

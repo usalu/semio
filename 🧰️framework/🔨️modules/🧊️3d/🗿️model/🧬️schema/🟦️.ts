@@ -23,8 +23,8 @@ export type Mat4 = readonly [number, number, number, number, number, number, num
 /** 🔁️ Optional translation, rotation quaternion and scale; absent = identity. */
 export type TransformPatch = { readonly translation?: Vec3; readonly rotation?: Vec4; readonly scale?: Vec3 };
 
-/** 🦴️ The mechanism of a node: limits in rad or m about a node-local axis; `spherical` limits the swing cone half angle with `max` and the twist about `axis` with `twistMin`/`twistMax`. */
-export type Joint = { readonly type: "fixed" | "revolute" | "prismatic" | "spherical" | "free"; readonly axis: Vec3; readonly min?: number; readonly max?: number; readonly twistMin?: number; readonly twistMax?: number };
+/** 🦴️ The mechanism of a node: limits in rad or m about a node-local axis; `spherical` limits the swing cone half angle with `max` and the twist about `axis` with `twistMin`/`twistMax`; `euler-zyx` limits intrinsic ZYX angles with `minAngles`/`maxAngles` in x, y, z order. */
+export type Joint = { readonly type: "fixed" | "revolute" | "prismatic" | "spherical" | "euler-zyx" | "free"; readonly axis: Vec3; readonly minAngles?: Vec3; readonly maxAngles?: Vec3; readonly min?: number; readonly max?: number; readonly twistMin?: number; readonly twistMax?: number };
 /** 🧱️ A transform node; parents precede children. */
 export type Node = { readonly id: Slug; readonly parent: Slug | null; readonly translation: Vec3; readonly rotation: Vec4; readonly scale: Vec3; readonly joint?: Joint; readonly mesh?: Slug; readonly skin?: Slug; readonly tags?: readonly Slug[] };
 /** ♻️ The k-th copy applies the step k times. */
@@ -68,10 +68,11 @@ export type Variant = { readonly id: Slug; readonly title: Text; readonly bindin
 export type Scene = { readonly id: Slug; readonly title: Text; readonly nodes: readonly Slug[]; readonly tags?: readonly Slug[] };
 /** 🧍️ Node transform overrides. */
 export type Pose = { readonly id: Slug; readonly title: Text; readonly nodes: { readonly [nodeId: Slug]: TransformPatch } };
-/** 🎞️ One animated property. */
+/** 🎞️ One animated property. `cycleTranslation` adds this displacement once per completed loop to a node translation channel. */
 export type Channel = {
   readonly target: { readonly node: Slug; readonly path: "translation" | "rotation" | "scale" } | { readonly material: Slug; readonly path: "baseColor" | "emissive" };
   readonly interpolation: "step" | "linear";
+  readonly cycleTranslation?: readonly [number, number, number];
   readonly times: readonly number[];
   readonly values: readonly number[];
 };

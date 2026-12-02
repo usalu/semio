@@ -3085,7 +3085,7 @@
           "de": "Der Wasserkocher erhitzt 1 l Wasser mit konstant 2 kW in etwa drei Minuten von etwa 15 °C bis zum Sieden, hält dann 100 °C und verdampft das Wasser mit Dampf am Ausguss."
         },
         "durationS": 200,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -3093,6 +3093,11 @@
             "t": 0,
             "pose": "off",
             "ease": "step"
+          },
+          {
+            "t": 0.8,
+            "pose": "off",
+            "ease": "smooth"
           },
           {
             "t": 1,

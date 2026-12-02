@@ -238,6 +238,9 @@ func repositoryResult(result workspace.ToolResult) (RepositoryResult, error) {
 	return RepositoryResult{Text: text.String(), Structured: structured, IsError: result.Error != "" || result.Output.ExitCode != 0}, nil
 }
 
+// 📄️ticketPage uses the shared bounded ticket listing contract.
+func ticketPage(text, cursor string, size int) (string, string, error) { return workspace.TicketPage(text, cursor, size) }
+
 func resolveTicketPath(path string) (int, int, int, string, error) {
 	if path == "" {
 		ticket, err := tickets.LatestTicket()
@@ -337,12 +340,16 @@ func NewRepositoryServerWithLimitsFor(repository RepositoryHandlers, profile pro
 			return nil, err
 		}
 	}
+ pageSize := limits.MaxPayloadBytes / 16; if pageSize > 16384 { pageSize = 16384 }; if pageSize < 1 { pageSize = 1 }
+ if err := server.RegisterTool(Tool{Name: "ticket_page", Description: "Read the next bounded page of the ticket listing. Use the cursor from repo://tickets or the preceding page; a changed listing requires restarting.", InputSchema: object(map[string]Schema{"cursor": stringField("Cursor from the preceding page.")}, "cursor"), OutputSchema: ToolResultOutputSchema()}, func(ctx context.Context, params CallToolParams, _ ProgressReporter) (CallToolResult, error) {
+  var arguments struct { Cursor string `json:"cursor"` }; if err := DecodeParams(params.Arguments, &arguments); err != nil || arguments.Cursor == "" { return CallToolResult{}, errors.New("ticket cursor required") }; content, err := repository.Read(ctx,"repo://tickets"); if err != nil { return CallToolResult{}, err }; page, next, err := ticketPage(content.Text, arguments.Cursor, pageSize); if err != nil { return CallToolResult{}, err }; data, err := json.Marshal(map[string]string{"text":page,"nextCursor":next}); if err != nil { return CallToolResult{}, err }; return CallToolResult{Content: []Content{{Type:"text",Text:string(data)}}, StructuredContent: data, OutputSchemaDeclared: true}, nil
+ }); err != nil { return nil, err }
 	resources := []Resource{
 		{URI: "repo://", Name: "repo", MIMEType: "text/plain"},
 		{URI: "repo://bundles", Name: "bundles", MIMEType: "text/plain"},
 		{URI: "repo://folders", Name: "folders", MIMEType: "text/plain"},
 		{URI: "repo://files", Name: "files", MIMEType: "text/plain"},
-		{URI: "repo://tickets", Name: "tickets", MIMEType: "text/plain"},
+		{URI: "repo://tickets", Name: "tickets", Description: "First bounded page of the ticket listing; use ticket_page with its next cursor for the rest.", MIMEType: "text/plain"},
 		{URI: "repo://goals", Name: "goals", MIMEType: "text/plain"},
 		{URI: "repo://policies", Name: "policies", MIMEType: "text/plain"},
 		{URI: "repo://contributors", Name: "contributors", MIMEType: "text/plain"},
@@ -357,6 +364,7 @@ func NewRepositoryServerWithLimitsFor(repository RepositoryHandlers, profile pro
 			if err != nil {
 				return ReadResourceResult{}, err
 			}
+   if uri == "repo://tickets" { page, next, err := ticketPage(content.Text, "", pageSize); if err != nil { return ReadResourceResult{}, err }; content.Text = page; if next != "" { content.Text += "\nNext page: call ticket_page with cursor " + next } }
 			return ReadResourceResult{Contents: []ResourceContent{content}}, nil
 		}); err != nil {
 			return nil, err

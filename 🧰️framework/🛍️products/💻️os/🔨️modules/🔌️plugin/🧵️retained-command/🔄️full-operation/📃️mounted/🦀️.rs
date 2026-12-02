@@ -8,11 +8,11 @@ use semio_framework_value::RetainedWorkOutcome;
 /// 🧷️ Page framing may pause without replaying its accepted Store or outbox action.
 pub struct MountedPagePublication{
  pub ui_copy:MountedUiCopy,pub interaction_close:Option<ControlledRetirement<Vec<semio_plugin_decl_emission::InteractionWrite>>>,
- pub plan:Option<PublicationPagePlan>,pub owner:Option<PendingPublicationPage>,
+ pub plan:Option<PublicationPagePlan>,pub owner:Option<PendingPublicationPage>,pub effect_handed_off:bool,
  failure:Option<PublicationPageWriteFailure>,failure_close:Option<ControlledRetirement<PublicationPageWriteFailure>>,
 }
 impl MountedPagePublication{
- pub const fn new()->Self{Self{interaction_close:None,ui_copy:MountedUiCopy::new(),plan:None,owner:None,failure:None,failure_close:None}}
+ pub const fn new()->Self{Self{interaction_close:None,ui_copy:MountedUiCopy::new(),plan:None,owner:None,effect_handed_off:false,failure:None,failure_close:None}}
  /// 🩺️ Every custody the page ladder owns, folded into one comparable word that changes whenever one ladder step moves anything (see [`PendingPublicationPage::phase_witness`]).
  pub fn phase_witness(&self)->u64{u64::from(self.interaction_close.is_some())|u64::from(self.plan.is_some())<<1|u64::from(self.failure.is_some())<<2|u64::from(self.failure_close.is_some())<<3|u64::from(!self.ui_copy.terminal_is_empty())<<4|self.owner.as_ref().map_or(0,|owner|owner.phase_witness().rotate_left(5)|1<<63)}
  pub fn terminal_is_empty(&self)->bool{self.interaction_close.is_none()&&self.ui_copy.terminal_is_empty()&&self.plan.is_none()&&self.owner.is_none()&&self.failure.is_none()&&self.failure_close.is_none()}

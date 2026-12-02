@@ -245,8 +245,8 @@
     { "operation": "remote-execution", "subcommand": "status", "kind": "query", "flags": [] },
     { "operation": "doctor", "kind": "query", "flags": ["--only", "--strict", "--json"], "bind": { "--json": true } },
     {
-      "operation": "doctor", "name": "doctor_repair", "kind": "maintain", "flags": ["--dry-run", "--json"], "bind": { "--repair": true, "--json": true },
-      "summary": { "en": "Verify every cache record of the machine, quarantine the corrupt ones (a corrupt record is a miss, never a build failure), run the safe repairs and report in English and German; dry_run only counts.", "de": "Prüft jeden Cache-Eintrag des Rechners, verschiebt die beschädigten in Quarantäne (ein beschädigter Eintrag ist ein Fehltreffer, nie ein Build-Fehler), führt die sicheren Reparaturen aus und berichtet auf Englisch und Deutsch; dry_run zählt nur." }
+      "operation": "doctor", "name": "doctor_repair", "kind": "maintain", "flags": ["--dry-run", "--fix", "--json"], "bind": { "--fix": true, "--json": true },
+      "summary": { "en": "Apply the safe repairs declared by repo doctor, or list what they would remove with dry_run.", "de": "Wendet die von repo doctor deklarierten sicheren Reparaturen an oder listet mit dry_run auf, was sie entfernen würden." }
     },
     {
       "operation": "service", "subcommand": "host", "kind": "query", "flags": [],
@@ -292,6 +292,7 @@
     { "operation": "claim", "subcommand": "who", "kind": "query", "flags": ["--json"], "bind": { "--json": true }, "positional": [{ "name": "files", "argv": true, "description": { "en": "Files or folders to ask about as an array of paths, relative to the checkout or absolute.", "de": "Abzufragende Dateien oder Ordner als Array von Pfaden, relativ zum Checkout oder absolut." } }] },
     { "operation": "scheduler", "subcommand": "status", "kind": "query", "flags": ["--json"], "bind": { "--json": true } },
     { "operation": "scheduler", "subcommand": "cancel", "kind": "maintain", "positional": [{ "name": "ticket", "pattern": "^[^\\s-][^\\s]*$", "description": { "en": "Ticket of the queued or running job to cancel, as scheduler status prints it.", "de": "Ticket des wartenden oder laufenden Auftrags, der abgebrochen wird, wie scheduler status es ausgibt." } }] },
+    { "operation": "scheduler", "subcommand": "prioritize", "kind": "maintain", "flags": ["--priority"], "positional": [{ "name": "target", "pattern": "^[^\\s-][^\\s]*$", "description": { "en": "Ticket or dedupe key of the waiting or running job to mark, as scheduler status prints them; without a priority the job becomes top priority.", "de": "Ticket oder Dedupe-Schlüssel des wartenden oder laufenden Auftrags, wie scheduler status sie ausgibt; ohne Priorität erhält der Auftrag die höchste Priorität." } }] },
     { "operation": "scheduler", "subcommand": "run", "kind": "execute", "flags": ["--key", "--priority", "--depth", "--peak-mb", "--lane", "--class"], "positional": [{ "name": "command", "argv": true, "description": { "en": "Command and arguments as an array, run without a shell once the fair global queue admits it.", "de": "Befehl und Argumente als Array, ohne Shell ausgeführt, sobald die faire globale Warteschlange ihn zulässt." } }], "annotations": { "destructiveHint": true, "idempotentHint": false, "openWorldHint": true } }
   ],
   "excluded": [

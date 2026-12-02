@@ -10,7 +10,7 @@ use crate::typed_bundle::TypedCtx;
 use store::{ReferenceSpaceMember,MemberFactory};
 impl<A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceExtension> TypedCtx<'_,A,M,X>{
  /// 🪢️ True means the retained tag output is complete; None is the explicitly plain source selection.
- pub async fn capture_original_tool_tag(&mut self,action:&str,args:Option<&DslValue>,meta:&ActionMeta,cx:&mut StepContext<'_>,output:&mut Option<ToolTag>,ready:&mut bool,typing:&mut crate::original_typing::OriginalTypingDispatch<A>)->Result<bool,OriginalTurnFailure>{
+ pub async fn capture_original_tool_tag(&mut self,action:&str,args:Option<&DslValue>,meta:&ActionMeta,cx:&mut StepContext<'_>,output:&mut Option<ToolTag>,ready:&mut bool,typing:&mut semio_plugin_instance_original_typing::OriginalTypingDispatch<A>)->Result<bool,OriginalTurnFailure>{
   if *ready{return Ok(true)}
   let text=|key:&str|args.and_then(|args|args.get(key)).and_then(DslValue::as_str);
   let buffer=text(TYPING_BUFFER_ARG).filter(|value|!value.is_empty());let commit=text(TYPING_COMMIT_ARG);

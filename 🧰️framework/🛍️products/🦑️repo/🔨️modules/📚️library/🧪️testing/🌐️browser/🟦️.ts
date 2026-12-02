@@ -9,7 +9,7 @@ export function browserLaunchOptionsV1():Readonly<{headless:boolean;args:string[
 
 /** 🌐️ Launches the repository-selected Playwright through the new headless mode (`channel: "chromium"`), the same mode as the ui launcher (`🖱️ui/🧪️tests/🌐️chromium-launch`): the legacy headless shell never delivers wheel or key input and cannot start WebGPU or downloads on macOS. `options` pass through unchanged except the channel, which is fixed here. */
 export async function launchBrowserV1(options:import("playwright").LaunchOptions={}):Promise<import("playwright").Browser>{
-  const {chromium}:typeof import("playwright")=await import(PLAYWRIGHT_MODULE_SPECIFIER);
+  const {chromium}=await import("playwright");
   return chromium.launch({headless:true,...options,channel:"chromium"});
 }
 

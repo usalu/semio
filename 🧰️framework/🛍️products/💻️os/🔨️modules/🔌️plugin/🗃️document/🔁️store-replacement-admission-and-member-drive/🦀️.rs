@@ -47,6 +47,7 @@ where
             terminal_target: None,
             resume_pending: false,
             worker_idle_since_us: None,
+            worker_admission_phase: None,
             initializer_step_demand: Default::default(),
             retained_store: ManuallyDrop::new(None),
             retained_disposer: ManuallyDrop::new(None),
@@ -54,6 +55,8 @@ where
             active_member_ingress: ManuallyDrop::new(None),
             active_member_open: ManuallyDrop::new(None),
             member_open_admission: ManuallyDrop::new(None),
+            local_member_genesis_birth: None,
+            local_member_genesis: ManuallyDrop::new(None),
             opened_member: ManuallyDrop::new(None),
             candidate_children: ManuallyDrop::new(children),
             candidate_content: ManuallyDrop::new(Some(ChildContentView::EMPTY)),
@@ -74,6 +77,7 @@ where
             committed_frontier: None,
             mounted_genesis: None,
             refusal: None,
+            wait_gate: None,
             fold_progress: (0, 0),
             decoded: 0,
             state: ActiveArtifactStoreReplacementState::Initializing,
@@ -85,6 +89,11 @@ where
     #[cfg(any(test, feature = "artifact-app-testing"))]
     pub fn refusal_fault(&self) -> Option<Fault> {
         self.refusal.map(ArtifactStoreReplacementRefusal::into_fault)
+    }
+
+    /// 🔎️ Names the gate that last left this replacement step without progress, so a stalled commit is typed in the document load diagnostic instead of a silent empty turn.
+    pub fn wait_on(&mut self, gate: &'static str) {
+        self.wait_gate = Some(gate);
     }
 
     /// 🧭️ Records the FIRST leg that refused and moves the replacement onto its retirement path.
@@ -228,15 +237,18 @@ where
         let item = RetirementDemand { depth: 1, ..Default::default() };
         let refused = |_| ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "member open birth demand exceeds its fixed authority");
         if let Some(open)=self.active_member_open.as_ref(){return Ok(RetirementDemand{copy_bytes:store::MemberOpenOperation::next_copy_byte_demand(open)?,capacity_bytes:store::MemberOpenOperation::next_capacity_byte_demand(open,body)?,release_bytes:store::MemberOpenOperation::next_release_byte_demand(open)?,depth:store::MemberOpenOperation::next_depth_demand(open)?.max(1)})}
+        if self.opened_member.is_some() && self.local_member_genesis.is_some() { return self.local_member_genesis_close_demands(body); }
         if self.opened_member.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<M>(),depth:1,..Default::default()})}
+        if let Some(stage) = self.local_member_genesis.as_ref() { return stage.advance_demands(body); }
         if self.active_member_ingress.is_none() {
             if let Some(registry) = self.member_ingress.as_ref() {
                 if self.next_member_ordinal == registry.expected { return registry.retirement_demands(body); }
             }
         }
-        let Some(admission) = self.member_open_admission.as_ref().filter(|admission| admission.source_loan.is_some()) else {
-            return Ok(item);
+        let Some(admission) = self.member_open_admission.as_ref() else {
+            return Ok(self.local_member_genesis_birth.filter(|(start, _)| self.next_member_ordinal >= *start).map_or(item, |(_, demand)| demand));
         };
+        if admission.source_loan.is_none() { return Ok(item); }
         let request = admission.request().ok_or_else(|| ValueError::invariant("member constructor lost its admitted request"))?;
         let birth = M::open_birth_demand(request).map_err(refused)?;
         if birth.capacity_bytes > store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES || birth.depth > 64 {
@@ -252,6 +264,13 @@ where
 
     pub fn closure_demands(&self) -> RetirementDemand {
         RetirementDemand { copy_bytes: store::MEMBER_OPEN_IDENTITY_BYTES, depth: 1, ..Default::default() }
+    }
+
+    /// 🔭️ Describes the retained member owner that is still being opened.
+    pub fn member_open_witness(&self) -> &'static str {
+        if self.opened_member.is_some() { return "member-open.ready"; }
+        if self.active_member_open.is_some() { return "member-open.active"; }
+        self.local_member_genesis.as_ref().map_or("member-open.ingress", |stage| stage.advance_witness())
     }
 
     /// 📈️ Members opened plus candidate views prepared so far: the load reports them as the items done of its two member passes.
@@ -271,7 +290,7 @@ where
     Mutation: ::semio_os_kernel::StoreMutationFor<P>,
     M: SpaceMember + MemberFactory,
 {
-    pub fn drive_member_open(&mut self,cx:&mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    pub fn drive_member_open(&mut self,cx:&mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant, local: Option<store::os_store::member_open::LocalMemberGenesisLauncher<P, M::Open>>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         let idle = RetainedCloneProgress::default();
         let item = RetainedCloneProgress { copied_items: 1, ..idle };
         if grant.maximum_items == 0 { return Ok(PluginLifecycleStep::Progress(idle)); }
@@ -279,8 +298,11 @@ where
             if let Some(open)=self.active_member_open.as_mut(){
                 if store::MemberOpenOperation::terminal_is_empty(open){drop(self.active_member_open.take());return Ok(PluginLifecycleStep::Progress(item))}
                 let parent=cx.original_source_parent()?;let before=cx.retained_progress();cx.with_retained_loan(grant,|same|store::MemberOpenOperation::close_step(open,parent,same))?;
-                return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?));
+                let spent = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?;
+                if spent == idle { self.wait_on("member-open.close-before-publication"); }
+                return Ok(PluginLifecycleStep::Progress(spent));
             }
+            if self.local_member_genesis.is_some() { return self.close_local_member_genesis(cx); }
             let member=self.opened_member.take().expect("ready member remains retained until its exact source loan returns");
             return self.publish_opened_member(member);
         }
@@ -289,12 +311,16 @@ where
                 return Err(self.refuse_invariant(ArtifactStoreReplacementLeg::Members, "active member open lost its exact retained ingress identity").into());
             }
             let before=cx.retained_progress();
+            cx.set_stage("member-open.drive");
             let mut admitted=None;cx.with_retained_loan(grant,|same|{admitted=Some(store::MemberOpenOperation::step(self.active_member_open.as_mut().expect("active member open remains retained"),same,grant)?);Ok(())})?;let step=admitted.expect("original member turn returned its admitted step");
             let after=cx.retained_progress();
             let delta=|end:usize,start:usize|end.checked_sub(start).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original member receipt moved before its initiating recipient"));
             let spent=RetainedCloneProgress{copied_items:delta(after.copied_items,before.copied_items)?,copied_bytes:delta(after.copied_bytes,before.copied_bytes)?,retained_capacity_bytes:delta(after.retained_capacity_bytes,before.retained_capacity_bytes)?,released_bytes:delta(after.released_bytes,before.released_bytes)?};
             return match step {
-                store::MemberOpenStep::Pending(_) => Ok(PluginLifecycleStep::Progress(spent)),
+                store::MemberOpenStep::Pending(_) => {
+                    if spent == idle { self.wait_on(cx.stage()); }
+                    Ok(PluginLifecycleStep::Progress(spent))
+                }
                 store::MemberOpenStep::Rejected(diagnostic) => {
                     let ordinal = self.next_member_ordinal;
                     self.refuse(if self.cancelled() { ArtifactStoreReplacementRefusal::Cancelled } else { ArtifactStoreReplacementRefusal::MemberOpenRejected { ordinal, diagnostic } });
@@ -326,7 +352,37 @@ where
             };
             *self.active_member_ingress = Some(ingress);
         }
+        if let Some(stage) = self.local_member_genesis.as_mut() {
+            let label = "member-open.local-genesis";
+            if cx.stage() != label { cx.set_stage(label); }
+            let before = cx.retained_progress();
+            let wait = if cx.native_receiving_identity().is_none() {
+                let mut result = None;
+                if cx.with_native_receiving(&mut result, |_, _| Ok(()))? {
+                    let result = result.expect("original member decoder received its native turn");
+                    result.into_result()?;
+                    cx.settle_receiving_scope()?;
+                }
+                "member-open.local-genesis.await-receiving"
+            } else {
+                let parent = cx.original_source_parent()?;
+                stage.advance(parent, cx, &mut self.active_member_open)?;
+                stage.advance_witness()
+            };
+            let spent = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?;
+            if spent == idle { self.wait_on(wait); }
+            return Ok(PluginLifecycleStep::Progress(spent));
+        }
         if self.member_open_admission.is_none(){
+            if let Some(producer) = local.filter(|_| self.local_member_genesis_birth.is_some_and(|(start, _)| self.next_member_ordinal >= start)) {
+                let before = cx.retained_progress();
+                let candidate = self.retained_store.as_ref().ok_or_else(|| plugin_sdk_fault("local member genesis lost its loaded candidate"))?;
+                let ingress = self.active_member_ingress.as_mut().expect("local member genesis retains its exact ingress");
+                match (producer.launch)(candidate.snapshot_ref(), &candidate.envelope().id, &mut ingress.request, cx, &mut self.local_member_genesis)? {
+                    store::os_store::member_open::LocalMemberGenesisLaunch::Unavailable => {}
+                    store::os_store::member_open::LocalMemberGenesisLaunch::Pending | store::os_store::member_open::LocalMemberGenesisLaunch::Admitted => return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?)),
+                }
+            }
             let request=self.active_member_ingress.as_mut().and_then(|ingress|ingress.request.take()).ok_or_else(||self.refuse_invariant(ArtifactStoreReplacementLeg::Members,"member ingress lost its exact retained open request"))?;
             *self.member_open_admission=Some(store::MemberOpenSourceAdmission::new(request));
             return Ok(PluginLifecycleStep::Progress(item));
@@ -337,6 +393,34 @@ where
         let _=M::begin_open(admission,&mut self.active_member_open,cx,parent)?;
         if admission.terminal_is_empty(){drop(self.member_open_admission.take());}
         Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?))
+    }
+
+    pub(super) fn local_member_genesis_close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        let stage = self.local_member_genesis.as_ref().expect("local member stage remains present until retirement");
+        if stage.terminal_is_empty() {
+            return Ok(RetirementDemand { copy_bytes: size_of_val(&*self.local_member_genesis), release_bytes: size_of_val(stage.as_ref()), depth: 1, ..Default::default() });
+        }
+        stage.retirement_demands(body)
+    }
+
+    pub(super) fn close_local_member_genesis(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        let before = cx.retained_progress();
+        let demand = self.local_member_genesis_close_demands(cx.retained_grant().maximum_copy_bytes)?;
+        let stage = self.local_member_genesis.as_mut().expect("local member stage remains present until retirement");
+        if stage.terminal_is_empty() {
+            semio_framework_job::close_original_effect_step(cx, demand, |effect| {
+                let result = (|| {
+                    if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+                    drop(self.local_member_genesis.take());
+                    Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes: demand.release_bytes, ..Default::default() }))
+                })();
+                semio_framework_value::RetirementPollExit::settle(effect, result)
+            })?;
+        } else {
+            let parent = cx.original_source_parent()?;
+            stage.close_step(parent, cx)?;
+        }
+        Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?))
     }
 
     fn publish_opened_member(&mut self,member:M)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
@@ -477,7 +561,7 @@ where
             Ok(snapshot) => snapshot,
             Err(error) => {
                 self.refuse(ArtifactStoreReplacementRefusal::Invariant { leg: ArtifactStoreReplacementLeg::CandidateViews, detail: "an app-owned candidate-view owner refused its exact step" });
-                return Err(plugin_sdk_fault(error));
+                return Err(plugin_sdk_fault(error.into_message()));
             }
         };
         let prior = self.candidate_content.take().expect("candidate content owner was verified before snapshot-read issuance");
@@ -492,10 +576,11 @@ where
         let header = |bytes| RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() };
         if self.closure.is_some() { return Ok(header(size_of_val(&self.closure))); }
         if let Some(admission)=self.member_open_admission.as_ref(){return if admission.terminal_is_empty(){Ok(header(size_of_val(&*self.member_open_admission)))}else{parent(admission.retirement_demands(body)?)}}
-        if self.opened_member.is_some()&&self.active_member_open.is_none(){return Ok(header(size_of_val(&*self.opened_member)+size_of::<ChildMemberRetirement<M>>()))}
         if let Some(open) = self.active_member_open.as_ref() {
             return if store::MemberOpenOperation::terminal_is_empty(open) { Ok(header(size_of_val(&*self.active_member_open))) } else { parent(RetirementDemand { copy_bytes: store::MemberOpenOperation::next_copy_byte_demand(open)?, capacity_bytes: store::MemberOpenOperation::next_capacity_byte_demand(open,body)?, release_bytes: store::MemberOpenOperation::next_release_byte_demand(open)?, depth: store::MemberOpenOperation::next_depth_demand(open)? }) };
         }
+        if self.local_member_genesis.is_some() { return self.local_member_genesis_close_demands(body); }
+        if self.opened_member.is_some(){return Ok(header(size_of_val(&*self.opened_member)+size_of::<ChildMemberRetirement<M>>()))}
         if let Some(ingress) = self.active_member_ingress.as_ref() { return if ingress.terminal_is_empty() { Ok(header(size_of_val(&*self.active_member_ingress))) } else { parent(ingress.retirement_demands(body)?) }; }
         if let Some(registry) = self.member_ingress.as_ref() { return if registry.terminal_is_empty() { Ok(header(size_of_val(&*self.member_ingress))) } else { parent(registry.retirement_demands(body)?) }; }
         if let Some(registry) = self.displaced_content_retirements.as_ref() {

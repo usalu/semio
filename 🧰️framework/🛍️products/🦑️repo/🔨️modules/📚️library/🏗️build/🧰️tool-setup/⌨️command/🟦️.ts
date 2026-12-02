@@ -2,7 +2,8 @@ import {browserExecutableProbeV1} from "../../../🧪️testing/🌐️browser/�
 import {runToolHookBoundedV1} from "../⏱️hook-bound/🟦️.ts";
 import {linuxHostLibcV1} from "../../../🎛️commands/🔧️setup/🟦️.ts";
 import {createHash} from "node:crypto";
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from "node:fs";
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync} from "node:fs";
+import {rm} from "node:fs/promises";
 import {homedir} from "node:os";
 import {delimiter, dirname, join} from "node:path";
 import {captureOwnedCommandV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -23,8 +24,11 @@ import {ownedNativeToolPortV1} from "../../../⚡️caching/🚀️bootstrap/�
 import {bunDistribution, prepareBun} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️bun/🟦️.ts";
 import {binaryenDirectory, prepareBinaryen} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts";
 import {bazelDistribution} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🏗️bazel/📜️script.ts";
-import {renderToolReportV1, resolveSiblingPackageV1, setupToolsV1, runtimeWarningV1, runningRuntimeLineV1, toolRowsV1, toolSetupMessageV1, toolStepsV1, verifyToolsV1, warmToolStepsV1, type ToolContextV1, type ToolProvisionerV1, type ToolReportV1, type ToolRowV1, type ToolStepRunnerV1} from "../🟦️.ts";
+import {TOOL_SETUP_V1, renderToolReportV1, resolveSiblingPackageV1, setupToolsV1, runtimeWarningV1, runningRuntimeLineV1, toolRowsV1, toolSetupMessageV1, toolStepsV1, verifyToolsV1, warmToolStepsV1, type ToolContextV1, type ToolProvisionerV1, type ToolReportV1, type ToolRowV1, type ToolStepRunnerV1} from "../🟦️.ts";
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+import {checkToolDiskV1, measureToolTemporaryV1, sweepToolTemporaryV1, systemToolTemporaryPortsV1} from "../💽️disk-preflight/🟦️.ts";
+import {toolIdsForRoleV1, toolIdsOutsideRoleV1, toolScopeSkippedLinesV1} from "../🎯️role-scope/🟦️.ts";
+import type {ToolStepReporterV1} from "../📈️step-progress/🟦️.ts";
 
 const executableSuffix = (platform: NodeJS.Platform): string => platform === "win32" ? ".exe" : "";
 
@@ -127,6 +131,7 @@ export async function installDotnetSdkV1(sdk: string, directory: string, scriptS
   const temporary = mkdtempSync(join(parent, ".prepare-"));
   try {
     port.log(toolSetupMessageV1("step", {tool: "dotnet", pin: sdk}, environment));
+    port.step?.("download");
     const response = await port.fetch(installer.url, signal);
     if (!response.ok) throw new Error(toolSetupMessageV1("installer", {tool: "dotnet", host}, environment));
     const bytes = Buffer.from(await response.arrayBuffer());
@@ -135,6 +140,7 @@ export async function installDotnetSdkV1(sdk: string, directory: string, scriptS
     writeFileSync(script, bytes);
     mkdirSync(payload);
     const base = {...environment, DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_NOLOGO: "1"} as NodeJS.ProcessEnv;
+    port.step?.("install");
     if (windows) await run("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Version", sdk, "-InstallDir", payload, "-NoPath"], base);
     else await run("bash", [script, "--version", sdk, "--install-dir", payload, "--no-path"], base);
     const executable = join(payload, windows ? "dotnet.exe" : "dotnet");
@@ -148,14 +154,20 @@ export async function installDotnetSdkV1(sdk: string, directory: string, scriptS
       if (!existsSync(directory)) throw error;
     }
   } finally {
-    rmSync(temporary, {recursive: true, force: true});
+    await rm(temporary, {recursive: true, force: true, maxRetries: 3, retryDelay: 200});
   }
 }
 
-/** 🔧️ Runs `repo tools setup toolchains|all`: provisions every pinned tool of the selection that differs from its pin below the tools partition (or through its owning installer), then verifies it again; returns the final report. */
-export async function runToolchainsSetupV1(root: string, invocation: ScriptInvocation, control: ResourceLeaseControl, names: readonly string[], excluded: readonly string[], offline: boolean): Promise<readonly ToolReportV1[]> {
-  const context = systemToolContextV1(root, control), host = toolchainHostV1(), rows = selectToolRowsV1(names, excluded, context.environment), port = systemNativeToolPortV1(root, offline);
+/** 📣️ A port whose downloads, extractions and log lines are progress of the step the reporter watches. */
+export function meteredNativeToolPortV1(inner: NativeToolPortV1, report: ToolStepReporterV1): NativeToolPortV1 {
+  return Object.freeze({...inner, log: (text: string) => { inner.log(text); report.advance(); }, step: (name, total) => report.enter(name, total), progress: (received: number) => report.advance({received})});
+}
+
+/** 🔧️ Runs `repo tools setup toolchains|all [role]`: provisions every pinned tool of the selection (with a role: the tools its groups name) that differs from its pin below the tools partition (or through its owning installer), then verifies it again; every step is watched and named in its heartbeat, a step without progress for its bound is stopped with a typed refusal, a tool is refused before its download when the volume is short and abandoned download areas of killed runs are removed; returns the final report. */
+export async function runToolchainsSetupV1(root: string, invocation: ScriptInvocation, control: ResourceLeaseControl, names: readonly string[], excluded: readonly string[], offline: boolean, role?: string): Promise<readonly ToolReportV1[]> {
+  const context = systemToolContextV1(root, control), host = toolchainHostV1(), selection = role === undefined ? names : toolIdsForRoleV1(role, process.platform, TOOL_SETUP_V1), rows = selectToolRowsV1(selection, excluded, context.environment), port = systemNativeToolPortV1(root, offline);
   console.log(toolSetupMessageV1("starting", {count: rows.length}, context.environment));
+  if (role !== undefined) for (const line of toolScopeSkippedLinesV1(role, toolIdsOutsideRoleV1(role, process.platform, TOOL_SETUP_V1))) console.log(line);
   const entry = (label: string): ResourceLeaseControl => createIssuedResourceControlV1(invocation, label, 0);
   const inStore = <T>(body: (store: RepositoryToolingStoreV1, actual: ResourceLeaseControl) => Promise<T>): Promise<T> => withRepositoryToolingStoreV1(root, invocation, entry("cache:entry"), async (store, actual) => {
     requireNativeStorageReservationV1(store.storage, store.control);
@@ -164,9 +176,9 @@ export async function runToolchainsSetupV1(root: string, invocation: ScriptInvoc
   });
   const pinned = (extra: Record<string, string | undefined> = {}): NodeJS.ProcessEnv => withPinnedNativePathV1({...scriptResourceProcessEnvironmentV1(control, process.env), ...extra}, host, context.toolsRoot, ["go", "uv", "cmake", "ninja"]) as NodeJS.ProcessEnv;
   const execute = (command: string, args: string[], env: NodeJS.ProcessEnv, signal: AbortSignal): Promise<void> => runTool(command, args, root, signal, false, env, repositoryCargoPreparationStorageV1(root)).then(() => undefined);
-  const provision: ToolProvisionerV1 = async (row, pin, signal) => {
+  const provision: ToolProvisionerV1 = async (row, pin, signal, report) => {
     const setup = row.setup;
-    if (setup.kind === "native") await inStore((store, actual) => provisionNativeToolsV1([setup.tool], store.root, ownedNativeToolPortV1(store.environment, actual), actual.signal));
+    if (setup.kind === "native") await inStore((store, actual) => provisionNativeToolsV1([setup.tool], store.root, meteredNativeToolPortV1(ownedNativeToolPortV1(store.environment, actual), report), actual.signal));
     else if (setup.kind === "bootstrap-node") {
       const node = bootstrapPins.definitions.WindowsNodeInstallation.const;
       const shell = pinNativeStorageProgramV1(nativeStorageWindowsProgramPathV1("powershell",context.environment));
@@ -174,11 +186,11 @@ export async function runToolchainsSetupV1(root: string, invocation: ScriptInvoc
     } else if (setup.kind === "bun") await inStore((store, actual) => prepareBun(root, pin, store, actual, "published"));
     else if (setup.kind === "binaryen") await inStore(store => prepareBinaryen(root, store));
     else if (setup.kind === "script") await execute(process.execPath, [join(root, ...setup.script.split("/")), ...setup.prepare], pinned(), signal);
-    else if (setup.kind === "python") await inStore((store, actual) => provisionInterpretersV1([pin], store.root, ownedNativeToolPortV1(store.environment, actual), actual.signal));
+    else if (setup.kind === "python") await inStore((store, actual) => provisionInterpretersV1([pin], store.root, meteredNativeToolPortV1(ownedNativeToolPortV1(store.environment, actual), report), actual.signal));
     else if (setup.kind === "dotnet") {
       const installer = dotnetInstallerRowV1(process.platform, process.arch);
       if (installer === undefined) throw new Error(toolSetupMessageV1("installer", {tool: "dotnet", host}, context.environment));
-      await installDotnetSdkV1(pin, dotnetSdkDirectoryV1(context.toolsRoot, pin, host, installer.sha256), installer.sha256, installer, host, context.environment, port, signal, (command, args, env) => execute(command, args, env, signal));
+      await installDotnetSdkV1(pin, dotnetSdkDirectoryV1(context.toolsRoot, pin, host, installer.sha256), installer.sha256, installer, host, context.environment, meteredNativeToolPortV1(port, report), signal, (command, args, env) => execute(command, args, env, signal));
     } else if (setup.kind === "rust") {
       const rustup=bootstrapPins.definitions.RustupInstallation.const,windows=process.platform==="win32";
       const script=join(root,...(windows?rustup.windows:rustup.unix).split("/"));
@@ -186,7 +198,12 @@ export async function runToolchainsSetupV1(root: string, invocation: ScriptInvoc
       else await execute("bash",[script,rustup.command],pinned(),signal);
     }
   };
-  const reports = await setupToolsV1(rows, context, provision, control.signal, line => console.log(line));
+  const temporary = systemToolTemporaryPortsV1(), say = (line: string): void => console.log(line);
+  const reports = await setupToolsV1(rows, context, provision, control.signal, say, undefined, {
+    steps: {measure: stop => measureToolTemporaryV1(context.toolsRoot, temporary, stop)},
+    preflight: row => checkToolDiskV1(row.id, context.toolsRoot, say),
+    cleanup: stop => sweepToolTemporaryV1(context.toolsRoot, temporary, stop, say),
+  });
   if (names.length === 0 && reports.every(report => report.status === "ok" || report.status === "deferred")) {
     const prepare: ToolStepRunnerV1 = async (step, signal) => {
       const {prepareRepositoryCargoHelpersV1} = await import("../../../🏃️process/🦀️cargo/🧰️native-helpers/🟦️.ts");

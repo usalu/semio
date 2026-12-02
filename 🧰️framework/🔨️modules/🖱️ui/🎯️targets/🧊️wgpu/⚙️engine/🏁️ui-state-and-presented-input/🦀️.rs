@@ -161,11 +161,9 @@ impl Ui {
     /// witness. A live presented capture holds publication until its matching terminal event.
     pub fn seal_presented_input_candidate(&mut self, witness: u64, visible_windows: &[String]) -> bool {
         if self.sealed_visibility_candidate.is_some() || self.windows.values().any(|window| window.sealed_input_candidate.is_some()) {
-            eprintln!("[TRACE] seal refuse: existing seals visible={visible_windows:?}");
             return false;
         }
-        if visible_windows.iter().any(|window_id| self.windows.get(window_id).is_some_and(|window| window.closing.is_none() && window.presented_ready && !window.candidate_ready)) {
-            eprintln!("[TRACE] seal refuse: presented without candidate visible={visible_windows:?}");
+        if visible_windows.iter().any(|window_id| self.windows.get(window_id).is_some_and(|window| window.closing.is_none() && !window.scene_resource_visibility_hold && window.presented_ready && !window.candidate_ready)) {
             return false;
         }
         self.sealed_visibility_candidate = Some(UiSealedVisibilityCandidate {
@@ -178,7 +176,7 @@ impl Ui {
         });
         for window_id in visible_windows {
             let Some(window) = self.windows.get_mut(window_id).filter(|window| window.closing.is_none()) else { continue };
-            if !window.candidate_ready {
+            if !window.candidate_ready || window.scene_resource_visibility_hold {
                 continue;
             }
             if window.presented_ready {
@@ -242,6 +240,8 @@ impl Ui {
         for window in self.windows.values_mut().filter(|window| window.sealed_input_candidate.is_some_and(|(candidate, _)| candidate == witness)) {
             let presented_revision = window.presented_revision;
             std::mem::swap(&mut window.tree, &mut window.presented_tree);
+            std::mem::swap(&mut window.candidate_resource_marker, &mut window.presented_resource_marker);
+            std::mem::swap(&mut window.candidate_world3d_lane, &mut window.presented_world3d_lane);
             std::mem::swap(&mut window.intrinsic_content_height, &mut window.presented_intrinsic_content_height);
             std::mem::swap(&mut window.router, &mut window.presented_router);
             window.presented_revision = window.revision;
@@ -318,6 +318,16 @@ impl Ui {
     pub fn close_surface_one(&mut self,token:UiSurfaceToken,cx:&mut StepContext<'_>)->Result<UiSurfaceCloseStep,semio_framework_job::OriginalTurnFailure>{
         if cx.should_yield(){return Ok(UiSurfaceCloseStep::Pending)}
         if let Some(window)=self.windows.get_token_mut(token){if let Some(failure)=window.layout_close_failure.as_mut(){let bytes=cx.retained_grant().maximum_copy_bytes;let demand=failure.selected_demand(bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|failure.step(bytes,effect))?;if failure.terminal_is_empty(){window.layout_close_failure=None;window.layout_retirement_refusal=None;}return Ok(UiSurfaceCloseStep::Pending)}}
+        if let Some(window)=self.windows.get_token_mut(token){if window.closing.is_some()&&window.scene_authority.is_some()&&(window.scene_manifest.is_some()||window.scene_resource.is_some()||!window.verified_scene_lanes.is_empty()){
+            let generation=window.accessibility_generation;
+            let UiWindow{tree,scene_manifest,scene_resource,verified_scene_lanes,scene_authority,scene_resource_driver,..}=window;
+            scene_authority.as_mut().unwrap().run(|resource_cx|{let mut parts=semio_ui_wgpu_engine_surface::WindowSceneResourceParts{tree,manifest:scene_manifest,resource:scene_resource,verified:verified_scene_lanes,driver:scene_resource_driver,window_generation:generation};parts.close_all(resource_cx)})?;
+            return Ok(UiSurfaceCloseStep::Pending)
+        }}
+        if let Some(window)=self.windows.get_token_mut(token){if window.closing.is_some()&&window.scene_manifest.is_some(){let grant=cx.retained_grant();let copied=semio_ui_world_resources::WorldManifestCursor::birth_copy_bytes();if cx.retirement_should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<copied||grant.maximum_depth==0{return Ok(UiSurfaceCloseStep::Pending)}cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()})?;cx.consume_fuel(1);window.scene_manifest=None;return Ok(UiSurfaceCloseStep::Pending)}}
+        if let Some(window)=self.windows.get_token_mut(token){if window.closing.is_some()&&!window.verified_scene_lanes.is_empty(){window.verified_scene_lanes.close_step(cx)?;return Ok(UiSurfaceCloseStep::Pending)}}
+        if let Some(window)=self.windows.get_token_mut(token){if window.closing.is_some(){if let Some(resource)=window.scene_resource.as_mut(){if !resource.close_cursor_step(cx)?{return Ok(UiSurfaceCloseStep::Pending)}let owner=resource.retirement_mut();if !owner.terminal_is_empty(){let bytes=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(bytes,effect))?;}if owner.terminal_is_empty(){window.scene_resource=None;}return Ok(UiSurfaceCloseStep::Pending)}}}
+        if let Some(window)=self.windows.get_token_mut(token){if window.closing.is_some(){if let Some(authority)=window.scene_authority.as_mut(){if !authority.close_step(cx)?{return Ok(UiSurfaceCloseStep::Pending)}window.scene_authority=None;return Ok(UiSurfaceCloseStep::Pending)}}}
         Ok((||{
         let Some(window) = self.windows.get_token_mut(token) else { return UiSurfaceCloseStep::Complete };
         let Some(phase) = window.closing else { return UiSurfaceCloseStep::Pending };

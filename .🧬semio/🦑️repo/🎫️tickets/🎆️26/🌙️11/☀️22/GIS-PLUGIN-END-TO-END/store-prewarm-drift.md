@@ -1,0 +1,5 @@
+# Store Prewarm Drift Observation
+
+The prewarm log records six deferred SHA-256 mismatches in the durable-group tree, each with proof pending. A later live read found the journal-record and recovery-completion files match the respective **observed** digest; the root, open/recovery steps, commit/publication steps and recovery-hosts files match **neither** their admitted nor first observed digests. None matched its admitted digest at this observation. This supports subsequent live edits, rather than a mismatch confined to a materialized copy, but the reads were sequential and do not prove a coherent snapshot or predict the current compiler's eventual consumed-byte proof.
+
+The current `readRustSourceClosureV1` observation using normalized `wasm32-unknown-unknown` and `feature=deflate` counted 6 files, 238,094 bytes and 2,821 active lines: 24,050 bytes under the generic 262,144-byte bound. This is a live advisory observation, not a held snapshot, exact full compiler configuration or guarantee that a retry will see the same inputs. The input `store-drift-observe.ts` identifies every path and checks each digest. No build or production edit was made.

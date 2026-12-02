@@ -81,7 +81,8 @@ export class SoftwareBackend implements RenderBackend {
       const base = [m[mo]!, m[mo + 1]!, m[mo + 2]!, m[mo + 3]!];
       const emissive = [m[mo + 4]!, m[mo + 5]!, m[mo + 6]!];
       const unlit = m[mo + 7] === 1 || prim.mode === "lines", doubleSided = m[mo + 10] === 1, blend = m[mo + 11] === 1;
-      const w = posedPositions(scene, frame, prim.index);
+      const w = posedPositions(scene, frame, prim.index, d);
+      const indexCount = d.indexCount ?? prim.indexCount;
       const clip: Clip[] = new Array(prim.vertexCount);
       for (let i = 0; i < prim.vertexCount; i++) {
         pace.tick(4);
@@ -103,8 +104,8 @@ export class SoftwareBackend implements RenderBackend {
       };
 
       if (prim.mode === "triangles") {
-        for (let t = 0; t < prim.indexCount; t += 3) {
-          pace.tick(8, (di + t / prim.indexCount) / frame.drawCount);
+        for (let t = 0; t < indexCount; t += 3) {
+          pace.tick(8, (di + t / indexCount) / frame.drawCount);
           const ia = scene.indices[prim.indexStart + t]! - prim.vertexStart, ib = scene.indices[prim.indexStart + t + 1]! - prim.vertexStart, ic = scene.indices[prim.indexStart + t + 2]! - prim.vertexStart;
           const ax = w[ia * 3]!, ay = w[ia * 3 + 1]!, az = w[ia * 3 + 2]!;
           const e1 = [w[ib * 3]! - ax, w[ib * 3 + 1]! - ay, w[ib * 3 + 2]! - az], e2 = [w[ic * 3]! - ax, w[ic * 3 + 1]! - ay, w[ic * 3 + 2]! - az];
@@ -164,8 +165,8 @@ export class SoftwareBackend implements RenderBackend {
           }
         }
       } else {
-        for (let t = 0; t < prim.indexCount; t += 2) {
-          pace.tick(8, (di + t / prim.indexCount) / frame.drawCount);
+        for (let t = 0; t < indexCount; t += 2) {
+          pace.tick(8, (di + t / indexCount) / frame.drawCount);
           let p = clip[scene.indices[prim.indexStart + t]! - prim.vertexStart]!, q = clip[scene.indices[prim.indexStart + t + 1]! - prim.vertexStart]!;
           const dp = p.z + p.w, dq = q.z + q.w;
           if (dp < 0 && dq < 0) continue;

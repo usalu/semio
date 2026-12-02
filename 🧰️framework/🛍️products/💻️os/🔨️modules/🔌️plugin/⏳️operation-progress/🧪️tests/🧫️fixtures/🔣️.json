@@ -72,6 +72,25 @@
         "instanceId": 2
       },
       "valid": false
+    },
+    {
+      "name": "window context",
+      "valid": true,
+      "args": {
+        "operationId": "0000000000000001",
+        "generation": "0000000000000002",
+        "windowId": "sourcing-pool"
+      }
+    },
+    {
+      "name": "window context with a foreign field",
+      "valid": false,
+      "args": {
+        "operationId": "0000000000000001",
+        "generation": "0000000000000002",
+        "windowId": "sourcing-pool",
+        "instanceId": 2
+      }
     }
   ],
   "labels": {

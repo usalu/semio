@@ -35,7 +35,7 @@ use semio_hub_inference_runtime_contract::last_close_store_step;
         let publisher: Arc<dyn GisMapApprovalCheckpointPublisherV1> =
             Arc::new(OrderedApprovalCheckpointPublisherV1 { ledger: ledger.clone(), identity: identity.clone(), job_id: accepted.job_id.clone(), attempts: std::sync::atomic::AtomicUsize::new(0), order: order.clone(), pause: None });
         let backend_witness = backend.clone();
-        let committer = Arc::new(GisRetainedCommitterV1::new(database.clone(), backend, ledger.clone(), publisher));
+        let committer = Arc::new(GisRetainedCommitterV1::new(database.clone(), backend, ledger.clone(), publisher).with_durable_source_policy(fixture_durable_source_policy(), || Some(1_000)));
         let key = document_key(&scope);
         let gate = Arc::new(tokio::sync::Mutex::new(()));
         let composed_children = base.composed_children(&GisMapInferenceBindingV1).expect("exact composed children");
@@ -399,7 +399,7 @@ use semio_hub_inference_runtime_contract::last_close_store_step;
         assert!(rejected_ingress_released.load(Ordering::Acquire));
         assert!(committer.cleanup_jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty());
         assert!(ledger.approval_recovery_by_mutation(&mutation_id).expect("rejected preflight lookup").is_some(), "a pure preflight rejection leaves the prepared outbox unchanged");
-        for (phase_index, phase) in [AbandonedApprovalPhaseV1::Preflight, AbandonedApprovalPhaseV1::Assembly, AbandonedApprovalPhaseV1::Journal].into_iter().enumerate() {
+        for (phase_index, phase) in [AbandonedApprovalPhaseV1::Preflight, AbandonedApprovalPhaseV1::SourcePreflight, AbandonedApprovalPhaseV1::Assembly, AbandonedApprovalPhaseV1::Journal].into_iter().enumerate() {
             let ingress_released = Arc::new(std::sync::atomic::AtomicBool::new(false));
             let ingress = tracked_approval_ingress(&identity, Some(ingress_released.clone()));
             let mut future = committer.commit(GisMapApprovalCommitRequestV1 {
@@ -431,8 +431,8 @@ use semio_hub_inference_runtime_contract::last_close_store_step;
             let revived = ledger.prepare_approval(&accepted.job_id, &identity, &proposal_hash, &command, 1_005 + u64::try_from(phase_index).expect("bounded phase")).expect("same owner revives its exact abandoned outbox row");
             assert_eq!((revived.mutation_id.as_str(), revived.command_hash.as_str(), revived.proposal_hash.as_str()), (mutation_id.as_str(), command_hash.as_str(), proposal_hash.as_str()));
         }
-        let prepared_events = ledger.events(&accepted.job_id, &reader(&identity), 0, 1_008).expect("owner event page").events.into_iter().filter(|event| event.kind == "approval-prepared").count();
-        assert_eq!(prepared_events, 1, "three exact cancellation/revival cycles preserve one immutable preparation event");
+        let prepared_events = ledger.events(&accepted.job_id, &reader(&identity), 0, 1_009).expect("owner event page").events.into_iter().filter(|event| event.kind == "approval-prepared").count();
+        assert_eq!(prepared_events, 1, "cancellation and revival preserve one immutable preparation event");
         assert!(order.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty(), "pre-witness cancellation emits neither a public checkpoint nor a peer rebootstrap signal");
         assert_eq!(ledger.read(&accepted.job_id, &reader(&identity), 1_005).expect("offered proposal").proposal_state, semio_hub_inference::schema::InferenceProposalStateV1::Offered);
         let ingress_released = Arc::new(std::sync::atomic::AtomicBool::new(false));

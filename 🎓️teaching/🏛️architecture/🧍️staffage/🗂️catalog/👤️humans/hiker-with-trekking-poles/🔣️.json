@@ -1526,6 +1526,25 @@
        "de": "Oberes Rohr 18 x 0,9 mm"
       }
      }
+    },
+    {
+     "id": "chest-wall",
+     "parent": "torso",
+     "title": {
+      "en": "Moving chest wall",
+      "de": "Bewegliche Brustwand"
+     },
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0,
+     "surfaceOnly": true,
+     "lengthM": 0.47727,
+     "joint": {
+      "type": "prismatic",
+      "axisDeg": 90,
+      "minM": -0.02,
+      "maxM": 0
+     }
     }
    ]
   },
@@ -2989,7 +3008,7 @@
       },
       {
        "id": "jacket",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -3091,7 +3110,7 @@
       },
       {
        "id": "jacket-zip",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.1,
        "filled": false,
@@ -3152,7 +3171,7 @@
       },
       {
        "id": "collar",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.1,
        "filled": false,
@@ -4590,7 +4609,7 @@
       },
       {
        "id": "shoulder-strap-r",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4.2,
        "filled": true,
@@ -5732,7 +5751,7 @@
       },
       {
        "id": "torso",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -5877,7 +5896,7 @@
       },
       {
        "id": "jacket-zip",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.1,
        "filled": false,
@@ -5898,7 +5917,7 @@
       },
       {
        "id": "collar-line",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.1,
        "filled": false,
@@ -7630,7 +7649,7 @@
       },
       {
        "id": "shoulder-strap-l",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.2,
        "filled": true,
@@ -7660,7 +7679,7 @@
       },
       {
        "id": "shoulder-strap-r",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.2,
        "filled": true,
@@ -7690,7 +7709,7 @@
       },
       {
        "id": "sternum-strap",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.22,
        "filled": true,
@@ -8629,7 +8648,7 @@
       },
       {
        "id": "trunk",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.95,
        "filled": true,
@@ -10962,7 +10981,7 @@
       },
       {
        "id": "jacket",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -11019,7 +11038,7 @@
       },
       {
        "id": "jacket-zip",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.1,
        "filled": false,
@@ -11080,7 +11099,7 @@
       },
       {
        "id": "collar",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.1,
        "filled": false,
@@ -12396,7 +12415,7 @@
       },
       {
        "id": "torso",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -12473,7 +12492,7 @@
       },
       {
        "id": "jacket-zip",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.1,
        "filled": false,
@@ -12494,7 +12513,7 @@
       },
       {
        "id": "collar-line",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.1,
        "filled": false,
@@ -13450,7 +13469,7 @@
       },
       {
        "id": "shoulder-strap-l",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.2,
        "filled": true,
@@ -13480,7 +13499,7 @@
       },
       {
        "id": "shoulder-strap-r",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "detail",
        "z": 4.2,
        "filled": true,
@@ -14271,7 +14290,7 @@
       },
       {
        "id": "trunk",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.95,
        "filled": true,
@@ -15671,7 +15690,7 @@
       },
       {
        "id": "jacket",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -16631,7 +16650,7 @@
       },
       {
        "id": "torso",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -17987,7 +18006,7 @@
       },
       {
        "id": "trunk",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.95,
        "filled": true,
@@ -18939,7 +18958,7 @@
       },
       {
        "id": "jacket",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -19712,7 +19731,7 @@
       },
       {
        "id": "torso",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 4,
        "filled": true,
@@ -20615,7 +20634,7 @@
       },
       {
        "id": "trunk",
-       "bone": "torso",
+       "bone": "chest-wall",
        "role": "body",
        "z": 3.95,
        "filled": true,
@@ -24471,9 +24490,9 @@
     ],
     "motion": [
      {
-      "bone": "torso",
-      "angleDeg": 0.25,
-      "dy": 0.002
+      "bone": "chest-wall",
+      "angleDeg": 0,
+      "dy": -0.002
      }
     ],
     "source": "authored-estimate",
@@ -24896,7 +24915,7 @@
      {
       "id": "jacket",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "softshell",
       "role": "body",
       "tone": 0.62,
@@ -25116,7 +25135,7 @@
      {
       "id": "jacket-collar",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "softshell",
       "role": "body",
       "tone": 0.55,
@@ -29695,7 +29714,7 @@
      {
       "id": "shoulder-strap-l-0",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -29727,7 +29746,7 @@
      {
       "id": "shoulder-strap-l-1",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -29759,7 +29778,7 @@
      {
       "id": "shoulder-strap-l-2",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -29791,7 +29810,7 @@
      {
       "id": "shoulder-strap-l-3",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -29823,7 +29842,7 @@
      {
       "id": "shoulder-strap-l-4",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -29855,7 +29874,7 @@
      {
       "id": "shoulder-strap-l-5",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -29887,7 +29906,7 @@
      {
       "id": "shoulder-strap-r-0",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -29919,7 +29938,7 @@
      {
       "id": "shoulder-strap-r-1",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -29951,7 +29970,7 @@
      {
       "id": "shoulder-strap-r-2",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -29983,7 +30002,7 @@
      {
       "id": "shoulder-strap-r-3",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -30015,7 +30034,7 @@
      {
       "id": "shoulder-strap-r-4",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -30047,7 +30066,7 @@
      {
       "id": "shoulder-strap-r-5",
       "kind": "capsule",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "pack-nylon",
       "role": "body",
       "tone": 0.22,
@@ -30320,7 +30339,7 @@
      {
       "id": "th-jacket-fleece",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "softshell",
       "role": "body",
       "tone": 0.62,
@@ -30542,7 +30561,7 @@
      {
       "id": "th-jacket-shirt",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "softshell",
       "role": "body",
       "tone": 0.62,
@@ -30770,7 +30789,7 @@
      {
       "id": "th-jacket-collar-fleece",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "softshell",
       "role": "body",
       "tone": 0.55,
@@ -30832,7 +30851,7 @@
      {
       "id": "th-jacket-collar-shirt",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "softshell",
       "role": "body",
       "tone": 0.55,
@@ -38785,7 +38804,7 @@
      {
       "id": "jacket",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "softshell",
       "role": "body",
       "tone": 0.62,
@@ -44551,7 +44570,7 @@
      {
       "id": "jacket",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "softshell",
       "role": "body",
       "tone": 0.62,
@@ -47899,7 +47918,7 @@
      {
       "id": "jacket",
       "kind": "loft",
-      "bone": "torso",
+      "bone": "chest-wall",
       "material": "softshell",
       "role": "body",
       "tone": 0.62,

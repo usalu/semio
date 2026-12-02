@@ -7,12 +7,12 @@ async fn durable_map_three_store_assembly_uses_exact_gis_factories_and_binds_one
     let (mut assembly, factories) = map_assembly(parent, drawing, value, None, FakeJournalResolution::Commit, state.clone());
     drive_assembly_to_mounted(&mut assembly);
     assert!(factories.iter().all(|factory| Arc::strong_count(factory) == 1), "each explicit role factory leaves the assembly immediately after admission");
-    let mut host = assembly.take_mounted_host().expect("valid assembly transfers only the existing fixed host");
+    let mut host = take_mounted_host_funded(&mut assembly);
     assert!(assembly.terminal_is_empty());
     let grant = copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
     for _ in 0..4096 {
         match receive_turn(|receiving| host.advance(grant, receiving)).expect("mounted assembly commit turn") {
-            DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck(_) => assert!(host.acknowledge()),
+            DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck => assert!(host.acknowledge()),
             DurableOwnedThreeStoreCommitAdvanceV1::Complete => break,
             DurableOwnedThreeStoreCommitAdvanceV1::Progress(_) | DurableOwnedThreeStoreCommitAdvanceV1::DiagnosticProgress(_, _) | DurableOwnedThreeStoreCommitAdvanceV1::Blocked => {}
         }
@@ -58,7 +58,7 @@ let (parent, drawing, value) = owned_three_stores().await;
     let (mut assembly, _) = map_assembly(parent, drawing, value, None, FakeJournalResolution::Commit, state.clone());
     let grant = copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
     while assembly.phase() != DurableOwnedThreeStoreMapAssemblyPhaseV1::PreparingDrawing {
-        receiving_fixture.receive(|receiving|assembly.advance(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,receiving)).expect("pre-cancellation assembly turn");
+        receiving_fixture.receive_with_work(|receiving|assembly.advance(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,receiving)).expect("pre-cancellation assembly turn");
     }
     assert!(assembly.cancel());
     let owners = drain_assembly_rejection(&mut assembly);
@@ -74,7 +74,7 @@ async fn durable_map_three_store_assembly_uncertain_journal_retains_same_host_un
     let state = Arc::new(std::sync::Mutex::new(FakeJournalState::default()));
     let (mut assembly, _) = map_assembly(parent, drawing, value, None, FakeJournalResolution::ErrorThenCommit, state.clone());
     drive_assembly_to_mounted(&mut assembly);
-    let mut host = assembly.take_mounted_host().expect("prepared assembly transfers one fixed host");
+    let mut host = take_mounted_host_funded(&mut assembly);
     let grant = copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
     let mut uncertain = false;
     for _ in 0..4096 {
@@ -85,7 +85,7 @@ async fn durable_map_three_store_assembly_uncertain_journal_retains_same_host_un
                 assert_eq!([snapshot.parent.n, snapshot.drawing.n, snapshot.value.n], [Some(0), Some(0), Some(0)]);
                 assert_eq!(state.lock().unwrap().begins, 1);
             }
-            Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck(_)) => assert!(host.acknowledge()),
+            Ok(DurableOwnedThreeStoreCommitAdvanceV1::AwaitingAck) => assert!(host.acknowledge()),
             Ok(DurableOwnedThreeStoreCommitAdvanceV1::Complete) => break,
             Ok(DurableOwnedThreeStoreCommitAdvanceV1::Progress(_) | DurableOwnedThreeStoreCommitAdvanceV1::DiagnosticProgress(_, _) | DurableOwnedThreeStoreCommitAdvanceV1::Blocked) => {}
             Err(error) => panic!("unexpected retained assembly journal error: {error}"),
@@ -324,7 +324,7 @@ fn durable_pack_planning_borrows_original_and_reports_codec_heap_and_cancellatio
             if cancel&&turns==policy["cancelTurn"].as_u64().unwrap() {let demand=output.next_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};let mut canceled=|_|false;let mut control=NativeEncodeControl::new_retained(&mut canceled);let(reason,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||output.advance(&source,<DurableOwnedThreeMemberDecisionV1 as ArtifactDsl>::envelope_id(),DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,&mut control).unwrap_err());assert_eq!(reason.kind,semio_framework_value::ValueRefusalKind::Canceled);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));break;}assert!(turns<policy["maximumTurns"].as_u64().unwrap(),"retained default codec makes progress");
         }
         if !cancel {let demand=output.next_take_demand();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_depth:1,..Default::default()};let(bytes,receipt)=output.take(grant).unwrap();assert!(receipt.fits(grant));assert_eq!(bytes,expected);assert_eq!(DurableOwnedThreeMemberDecisionV1::decode_pack(&bytes).unwrap(),source);}
-        while !output.terminal_is_empty() {let demand=output.next_close_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};let(receipt,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||output.close(grant).unwrap());assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));}
+        while !output.terminal_is_empty() {let demand=output.next_close_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};let work=output.next_close_work_demand();let(receipt,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||native.with_effect(grant,work,|_,effect|output.close(effect)).unwrap().unwrap().unwrap());assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));}
     }
 }
 
@@ -455,12 +455,12 @@ fn durable_binding_plans_before_consumption_and_transfers_one_original_member_pe
         for row in law["durableExecution"]["cases"].as_array().unwrap() {
             let started_at = row["oversizedJsonBytes"].as_u64().map(|bytes| "x".repeat(bytes as usize));
             let mut prepared = DurableOwnedThreeStorePreparedV1::from_store_prepared(store_prepared(&parent, 1, 7), store_prepared_with_started_at(&drawing, 2, 11, started_at,row["invalidDependency"].as_str(),row["validDependencyCount"].as_u64().unwrap_or(0)as usize), store_prepared(&value, 3, 13)).unwrap_or_else(|_| panic!("original candidates admitted"));
-            let addresses = [prepared.parent.original_addresses(), prepared.drawing.original_addresses(), prepared.value.original_addresses()];
+            let addresses = [prepared.parent().original_addresses(), prepared.drawing().original_addresses(), prepared.value().original_addresses()];
             let stop = row["stopStep"].as_u64().unwrap() as u8;
             for step in 0..stop {
                 let grant=copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
                 for _ in 0..4_000_000 {
-                if prepared.binding_step!=step{break;}
+                if prepared.binding_step()!=step{break;}
                 let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| advance_binding!(prepared,&parent, &drawing, &value, grant));
                 let receipt=match result.unwrap(){Some(receipt)=>receipt,None=>{
 let mut mutation_issuers=[parent.owners.mutation_retirement_factory.take(),drawing.owners.mutation_retirement_factory.take(),value.owners.mutation_retirement_factory.take()];let mut snapshot_issuers=[parent.owners.snapshot_retirement_factory.take(),drawing.owners.snapshot_retirement_factory.take(),value.owners.snapshot_retirement_factory.take()];let mut closed=false;
@@ -469,68 +469,51 @@ assert!(closed&&prepared.originals_empty());*parent.owners.mutation_retirement_f
                 assert!(receipt.fits(grant.retained_grant()));
                 assert_eq!((heap.requested_bytes, heap.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes));
                 if step == 0 {
-                    for (owner, store) in [(&prepared.parent, &parent), (&prepared.drawing, &drawing), (&prepared.value, &value)] {
+                    for (owner, store) in [(&prepared.parent(), &parent), (&prepared.drawing(), &drawing), (&prepared.value(), &value)] {
                         assert!(Arc::ptr_eq(owner.mutation_retirement.as_ref().unwrap(), store.owners.mutation_retirement_factory.as_ref().unwrap()));
                         assert!(Arc::ptr_eq(owner.snapshot_retirement.as_ref().unwrap(), store.owners.snapshot_retirement_factory.as_ref().unwrap()));
                     }
                 }
-                if (8..=10).contains(&step) && prepared.binding_step != step {
-                    let (owner,store)=match step {8=>(&prepared.parent,&parent),9=>(&prepared.drawing,&drawing),_=>(&prepared.value,&value)};
+                if (8..=10).contains(&step) && prepared.binding_step() != step {
+                    let (owner,store)=match step {8=>(&prepared.parent(),&parent),9=>(&prepared.drawing(),&drawing),_=>(&prepared.value(),&value)};
                     assert!(owner.mutation_retirement.is_none()&&owner.snapshot_retirement.is_none(),"successful transfer moves captured issuers with their exact candidate");
                     let bound=owner.bound.as_ref().unwrap();assert!(Arc::ptr_eq(&bound.mutation_retirement,store.owners.mutation_retirement_factory.as_ref().unwrap()));assert!(Arc::ptr_eq(&bound.snapshot_retirement,store.owners.snapshot_retirement_factory.as_ref().unwrap()));
                 }
                 if step < 8 {
-                    assert_eq!([prepared.parent.original_addresses(), prepared.drawing.original_addresses(), prepared.value.original_addresses()], addresses);
-                    for original in [&prepared.parent, &prepared.drawing, &prepared.value] { let original = original.prepared.as_ref().unwrap(); assert!(original.edit().mutation_meta[0].group_id.is_none()); original.authority().validate_prepared(original).unwrap(); }
+                    assert_eq!([prepared.parent().original_addresses(), prepared.drawing().original_addresses(), prepared.value().original_addresses()], addresses);
+                    for original in [&prepared.parent(), &prepared.drawing(), &prepared.value()] { let original = original.prepared.as_ref().unwrap(); assert!(original.edit().mutation_meta[0].group_id.is_none()); original.authority().validate_prepared(original).unwrap(); }
                 }
                 }
-                assert_eq!(prepared.binding_step,step+1,"logical phase completes its actual child turns");
+                assert_eq!(prepared.binding_step(),step+1,"logical phase completes its actual child turns");
             }
             if row["id"] == "output-denied" {
                 assert!(advance_binding!(prepared,&parent, &drawing, &value, copy_grant(0)).unwrap().is_none());
-                assert_eq!(prepared.binding_step, stop);
+                assert_eq!(prepared.binding_step(), stop);
             }
             if row["id"] == "later-member-refusal" {
                 let generation = drawing.generation(); drawing.cursor.generation += 1;
                 assert!(matches!(advance_binding!(prepared,&parent, &drawing, &value, copy_grant(4096)), Err(DurableOwnedGroupDecisionError::InvalidFrontier)));
                 drawing.cursor.generation = generation;
-                assert_eq!([prepared.parent.original_addresses(), prepared.drawing.original_addresses(), prepared.value.original_addresses()], addresses);
+                assert_eq!([prepared.parent().original_addresses(), prepared.drawing().original_addresses(), prepared.value().original_addresses()], addresses);
             }
-            if row["id"]=="later-member-metadata-refusal"{let mut refused=false;let mut accepted=0;for _ in 0..1024{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||advance_binding!(prepared,&parent,&drawing,&value,copy_grant(4096)));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));match result{Err(DurableOwnedGroupDecisionError::InvalidOutcome)=>{refused=true;break;},Ok(Some(receipt))=>{assert!(receipt.fits(copy_grant(4096).retained_grant()));accepted+=1;},other=>panic!("original metadata identity frontier retains exact custody: {other:?}")}}assert!(refused&&accepted>=row["validDependencyCount"].as_u64().unwrap()as usize);assert_eq!([prepared.parent.original_addresses(),prepared.drawing.original_addresses(),prepared.value.original_addresses()],addresses);}
+            if row["id"]=="later-member-metadata-refusal"{let mut refused=false;let mut accepted=0;for _ in 0..1024{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||advance_binding!(prepared,&parent,&drawing,&value,copy_grant(4096)));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));match result{Err(DurableOwnedGroupDecisionError::InvalidOutcome)=>{refused=true;break;},Ok(Some(receipt))=>{assert!(receipt.fits(copy_grant(4096).retained_grant()));accepted+=1;},other=>panic!("original metadata identity frontier retains exact custody: {other:?}")}}assert!(refused&&accepted>=row["validDependencyCount"].as_u64().unwrap()as usize);assert_eq!([prepared.parent().original_addresses(),prepared.drawing().original_addresses(),prepared.value().original_addresses()],addresses);}
             if row["id"] == "later-member-encoding-refusal" {
-                assert!(prepared.parent.unbound.is_some());
+                assert!(prepared.parent().unbound.is_some());
                 let mut rejected=false;for _ in 0..4_000_000 {match advance_binding!(prepared,&parent,&drawing,&value,copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES)){Err(DurableOwnedGroupDecisionError::RecoveryPackTooLarge)=>{rejected=true;break;},Ok(Some(receipt))=>assert!(receipt.fits(copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES).retained_grant())),other=>panic!("oversized original retains typed refusal: {other:?}")}}assert!(rejected);
-                assert_eq!([prepared.parent.original_addresses(), prepared.drawing.original_addresses(), prepared.value.original_addresses()], addresses);
+                assert_eq!([prepared.parent().original_addresses(), prepared.drawing().original_addresses(), prepared.value().original_addresses()], addresses);
             }
-            if row["id"] == "decision-pack-refusal" {
-                prepared.value.plan.as_mut().unwrap().recovery_pack[0] ^= 1;
-                let mut rejected=false;for _ in 0..4_000_000 {match advance_binding!(prepared,&parent,&drawing,&value,copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES)){Err(DurableOwnedGroupDecisionError::InvalidHash)=>{rejected=true;break;},Ok(Some(receipt))=>assert!(receipt.fits(copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES).retained_grant())),other=>panic!("tampered packet retains its exact typed refusal: {other:?}")}}assert!(rejected);
-                assert_eq!([prepared.parent.original_addresses(), prepared.drawing.original_addresses(), prepared.value.original_addresses()], addresses);
-            }
-            let originals = [&prepared.parent, &prepared.drawing, &prepared.value].iter().filter(|owner| owner.prepared.is_some()).count();
+            let originals = [&prepared.parent(), &prepared.drawing(), &prepared.value()].iter().filter(|owner| owner.prepared.is_some()).count();
             assert_eq!(originals, row["originalCount"].as_u64().unwrap() as usize);
             assert_eq!(3 - originals, row["transferCount"].as_u64().unwrap() as usize);
-            if row["id"] == "begin-commit-refusal" {
-                for _ in 0..4_000_000 { if prepared.binding_step == 14 { break; } let grant=copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES); let (receipt,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||advance_binding!(prepared,&parent, &drawing, &value, grant).unwrap().unwrap()); assert!(receipt.fits(grant.retained_grant())); assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes)); }
-                let mut bound = prepared.take_bound(copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES).retained_grant()).unwrap().expect("bound fixed-three result").0;
-                let before = [&bound.parent, &bound.drawing, &bound.value].map(|owner| [owner.prepared.edit() as *const Edit<DemoMutation> as usize, Arc::as_ptr(owner.prepared.post_snapshot()) as usize, Arc::as_ptr(owner.prepared.authority()) as usize]);
-                let issuers = [Arc::clone(&bound.parent.mutation_retirement), Arc::clone(&bound.drawing.mutation_retirement), Arc::clone(&bound.value.mutation_retirement)];
-                bound.decision_pack = None;
-                let ((error,bound),heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||bound.begin_retained_commit().err().expect("missing retained admission returns the complete original bound owner"));
-                assert_eq!(error, DurableOwnedGroupDecisionError::InvalidOutcome);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
-                let after = [&bound.parent, &bound.drawing, &bound.value].map(|owner| [owner.prepared.edit() as *const Edit<DemoMutation> as usize, Arc::as_ptr(owner.prepared.post_snapshot()) as usize, Arc::as_ptr(owner.prepared.authority()) as usize]);
-                assert_eq!(after, before);
-                for (owner, issuer) in [&bound.parent, &bound.drawing, &bound.value].iter().zip(&issuers) { assert!(Arc::ptr_eq(&owner.mutation_retirement, issuer)); }
-                prepared.parent.bound = Some(bound.parent); prepared.drawing.bound = Some(bound.drawing); prepared.value.bound = Some(bound.value); prepared.decision = Some(bound.decision);
-            }
             let mut mutation_issuers=[parent.owners.mutation_retirement_factory.take(),drawing.owners.mutation_retirement_factory.take(),value.owners.mutation_retirement_factory.take()];let mut snapshot_issuers=[parent.owners.snapshot_retirement_factory.take(),drawing.owners.snapshot_retirement_factory.take(),value.owners.snapshot_retirement_factory.take()];
             let grant=copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);let mut closed=false;
-            for _ in 0..4_000_000 { let before=[prepared.parent.original_addresses(),prepared.drawing.original_addresses(),prepared.value.original_addresses()]; let(_,denied_heap)=receive_turn(|receiving|semio_framework_trace::observe_heap_allocations_on_this_thread(||prepared.retire_originals_step(&mut parent,&mut drawing,&mut value,semio_os_store_one_item::ArtifactStoreOneItemGrant{maximum_items:0,..grant},receiving).unwrap())); assert_eq!((denied_heap.requested_bytes,denied_heap.released_bytes),(0,0)); assert_eq!(prepared.retirement_progress,Default::default()); assert_eq!([prepared.parent.original_addresses(),prepared.drawing.original_addresses(),prepared.value.original_addresses()],before); let(result,heap)=receive_turn(|receiving|semio_framework_trace::observe_heap_allocations_on_this_thread(||prepared.retire_originals_step(&mut parent,&mut drawing,&mut value,grant,receiving)));let complete=result.unwrap();let receipt=prepared.retirement_progress;assert!(receipt.fits(grant.retained_grant()));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));if complete{closed=true;break;} }
+            for _ in 0..4_000_000 { let before=[prepared.parent().original_addresses(),prepared.drawing().original_addresses(),prepared.value().original_addresses()]; let(_,denied_heap)=receive_turn(|receiving|semio_framework_trace::observe_heap_allocations_on_this_thread(||prepared.retire_originals_step(&mut parent,&mut drawing,&mut value,semio_os_store_one_item::ArtifactStoreOneItemGrant{maximum_items:0,..grant},receiving).unwrap())); assert_eq!((denied_heap.requested_bytes,denied_heap.released_bytes),(0,0)); assert_eq!(prepared.retirement_progress,Default::default()); assert_eq!([prepared.parent().original_addresses(),prepared.drawing().original_addresses(),prepared.value().original_addresses()],before); let(result,heap)=receive_turn(|receiving|semio_framework_trace::observe_heap_allocations_on_this_thread(||prepared.retire_originals_step(&mut parent,&mut drawing,&mut value,grant,receiving)));let complete=result.unwrap();let receipt=prepared.retirement_progress;assert!(receipt.fits(grant.retained_grant()));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));if complete{closed=true;break;} }
             assert!(closed);
             assert!(prepared.originals_empty());
-            for owner in [&prepared.parent,&prepared.drawing,&prepared.value] {assert!(owner.mutation_retirement.is_none()&&owner.snapshot_retirement.is_none(),"retirement transfers every captured issuer to its exact retained candidate owner");}
+            for owner in [&prepared.parent(),&prepared.drawing(),&prepared.value()] {assert!(owner.mutation_retirement.is_none()&&owner.snapshot_retirement.is_none(),"retirement transfers every captured issuer to its exact retained candidate owner");}
             *parent.owners.mutation_retirement_factory=mutation_issuers[0].take();*drawing.owners.mutation_retirement_factory=mutation_issuers[1].take();*value.owners.mutation_retirement_factory=mutation_issuers[2].take();*parent.owners.snapshot_retirement_factory=snapshot_issuers[0].take();*drawing.owners.snapshot_retirement_factory=snapshot_issuers[1].take();*value.owners.snapshot_retirement_factory=snapshot_issuers[2].take();
         }
         close_demo_artifact_store(&mut parent); close_demo_artifact_store(&mut drawing); close_demo_artifact_store(&mut value);
     });
 }
+

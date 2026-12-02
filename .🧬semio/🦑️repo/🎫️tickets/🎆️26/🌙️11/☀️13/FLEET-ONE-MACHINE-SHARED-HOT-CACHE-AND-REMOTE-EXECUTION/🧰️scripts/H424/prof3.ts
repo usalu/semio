@@ -1,0 +1,16 @@
+import {makeRows} from "./rows.ts";
+import {readFileSync} from "node:fs";
+const root=process.argv[2]!;
+const W=`${root}/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/`;
+const m:any=await import(W+"🟦️.ts");
+const rows=makeRows(1500);
+const T=(n:string,f:()=>any,k=20)=>{f();const t=performance.now();let r;for(let i=0;i<k;i++)r=f();console.log(n,((performance.now()-t)/k).toFixed(2)+"ms");return r;};
+const w=["/work/semio"];
+const found=T("classify",()=>m.classifyWardenSubjectsV1(rows,m.HOST_WARDEN_TABLES_V1,{owned:new Map(),protect:[],workspaces:w,prefixes:[],nowMs:Date.now(),suspendedSince:new Map()}));
+T("discover x2",()=>{m.discoverWardenWorkspacesV1(rows,w);m.discoverWardenWorkspacesV1(rows,w);});
+T("tree",()=>m.wardenTreeV1(rows,w,12,found.map((s:any)=>s.pid)));
+T("others",()=>m.topWardenOthersV1(rows,found,5,[]));
+T("foreign",()=>m.foreignWardenHoldersV1(rows,found,1024,new Set([1])));
+T("grantedSubjects",()=>m.grantedWardenSubjectsV1(rows,found,[],Date.now(),undefined,new Map()));
+const host={totalMegabytes:16384,availableMegabytes:3600,swapUsedMegabytes:2000,swapOutMegabytesPerSecond:0,compressedMegabytes:2000,pressure:"warn",swapFreeMegabytes:1500,swapVolumeFreeMegabytes:50000,swapFileMegabytes:1024};
+T("decide",()=>m.decideHostWardenV1(m.HOST_WARDEN_POLICY_V1,host,found,{level:"calm",calmTicks:0}));

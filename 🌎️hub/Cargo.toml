@@ -65,6 +65,14 @@ members = [
     "🧩️compositions/🌊️flow/🗃️apps/👁️flow-viewer/📦️packages/🦀️rust",
     "🧩️compositions/🌊️flow/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🌍️gis/📦️packages/🦀️rust",
+    "🧩️compositions/🌍️gis/🗃️apps/🏔️gisterrain/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🌍️gis/🗃️apps/🏔️gisterrain/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🌍️gis/🗃️apps/🏔️gisterrain/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🌍️gis/🗃️apps/🏔️gisterrain/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🌍️gis/🗃️apps/🗺️gismap/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🌍️gis/🗃️apps/🗺️gismap/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🌍️gis/🗃️apps/🗺️gismap/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🌍️gis/🗃️apps/🗺️gismap/👁️viewer/🪪️registration/📦️packages/🦀️rust",
     "🧩️compositions/🌍️gis/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🌿️vcs/📦️packages/🦀️rust",
     "🧩️compositions/🌿️vcs/🧩️component/📦️packages/🦀️rust",
@@ -120,7 +128,9 @@ members = [
     "🧩️compositions/📕️norm/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/✏️editor/🪪️registration/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/👁️viewer/🪪️registration/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🗃️apps/🏛️en1992/✏️editor/📦️packages/🦀️rust",
@@ -174,15 +184,50 @@ members = [
     "🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/🏗️projection/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️definition/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📦️packages/🦀️rust",
-    "🧩️compositions/🗄️stdio/🗃️apps/🌐️html/📦️packages/🦀️rust",
-    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/✅️valid/📦️packages/🦀️rust",
-    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/🌐️any/📦️packages/🦀️rust",
-    "🧩️compositions/🗄️stdio/🗃️apps/📋️csv/📦️packages/🦀️rust",
-    "🧩️compositions/🗄️stdio/🗃️apps/📑️tsv/📦️packages/🦀️rust",
-    "🧩️compositions/🗄️stdio/🗃️apps/📝️md/📦️packages/🦀️rust",
-    "🧩️compositions/🗄️stdio/🗃️apps/🔤️txt/📦️packages/🦀️rust",
-    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🌐️any/📦️packages/🦀️rust",
-    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🔒️i-json/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🌐️html/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🌐️html/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🌐️html/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🌐️html/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/✅️valid/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/✅️valid/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/✅️valid/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/✅️valid/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/🌐️any/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/🌐️any/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/🌐️any/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/🌐️any/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📊️xlsx/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📊️xlsx/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📋️csv/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📋️csv/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📋️csv/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📋️csv/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📑️tsv/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📑️tsv/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📑️tsv/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📑️tsv/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📝️docx/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📝️docx/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📝️md/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📝️md/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📝️md/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📝️md/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📰️idml/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📰️idml/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📽️pptx/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/📽️pptx/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🔤️txt/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🔤️txt/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🔤️txt/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🔤️txt/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🌐️any/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🌐️any/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🌐️any/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🌐️any/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🔒️i-json/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🔒️i-json/✏️editor/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🔒️i-json/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🗃️apps/🧬️json/🔒️i-json/👁️viewer/🪪️registration/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🎵️media/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🎵️media/🧩️component/📦️packages/🦀️rust",
@@ -206,6 +251,8 @@ members = [
     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/🧩️component/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/🔤️text/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/🔤️text/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🖼️image/📦️packages/🦀️rust",
@@ -278,7 +325,17 @@ semio-hub-cad-viewer-app = { path = "🧩️compositions/📐️cad/🗃️apps/
 semio-hub-process-editor-app = { path = "🧩️compositions/🏭️process/🗃️apps/✏️process-editor/📦️packages/🦀️rust" }
 semio-hub-process-viewer-app = { path = "🧩️compositions/🏭️process/🗃️apps/👁️process-viewer/📦️packages/🦀️rust" }
 semio-hub-norm-energy-din18599-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-energy-din18599-editor-registration = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/✏️editor/🪪️registration/📦️packages/🦀️rust" }
 semio-hub-norm-energy-din18599-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-energy-din18599-viewer-registration = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-gis-gismap-editor = { path = "🧩️compositions/🌍️gis/🗃️apps/🗺️gismap/✏️editor/📦️packages/🦀️rust" }
+semio-hub-gis-gismap-editor-registration = { path = "🧩️compositions/🌍️gis/🗃️apps/🗺️gismap/✏️editor/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-gis-gismap-viewer = { path = "🧩️compositions/🌍️gis/🗃️apps/🗺️gismap/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-gis-gismap-viewer-registration = { path = "🧩️compositions/🌍️gis/🗃️apps/🗺️gismap/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-gis-gisterrain-editor = { path = "🧩️compositions/🌍️gis/🗃️apps/🏔️gisterrain/✏️editor/📦️packages/🦀️rust" }
+semio-hub-gis-gisterrain-editor-registration = { path = "🧩️compositions/🌍️gis/🗃️apps/🏔️gisterrain/✏️editor/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-gis-gisterrain-viewer = { path = "🧩️compositions/🌍️gis/🗃️apps/🏔️gisterrain/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-gis-gisterrain-viewer-registration = { path = "🧩️compositions/🌍️gis/🗃️apps/🏔️gisterrain/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-en1990-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/⚖️en1990/✏️editor/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-en1990-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/⚖️en1990/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-en1991-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🏋️en1991/✏️editor/📦️packages/🦀️rust" }
@@ -715,6 +772,7 @@ semio-s-artifact-norm-en1998 = { path = "../✏️s/🔌️plugins/📕️norm/�
 semio-s-artifact-norm-en1999 = { path = "../✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/📦️packages/🦀️rust" }
 semio-s-artifact-norm-iso16757 = { path = "../✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/📦️packages/🦀️rust" }
 semio-s-artifact-norm-vdi3805 = { path = "../✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/📦️packages/🦀️rust" }
+semio-hub-stdio-text = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔤️text/📦️packages/🦀️rust" }
 semio-hub-stdio-image = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🖼️image/📦️packages/🦀️rust" }
 semio-hub-stdio-media = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🎵️media/📦️packages/🦀️rust" }
 semio-hub-stdio-cad = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🛠️cad/📦️packages/🦀️rust" }

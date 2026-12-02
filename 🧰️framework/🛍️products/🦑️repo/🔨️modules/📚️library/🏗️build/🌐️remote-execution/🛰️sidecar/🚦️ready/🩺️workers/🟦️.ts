@@ -1,4 +1,5 @@
 import {readFileSync,readdirSync,statSync} from "node:fs";
+import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {readyWorkerLivenessV1,type ReadyLivenessV1} from "../💔️silence/🟦️.ts";
@@ -37,6 +38,7 @@ export function readyRecentRunsV1(timings:unknown,stage:string|null,nowMs:number
  * @see ./🧪️tests/🟦️.ts */
 export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;policy?:typeof P}>):readonly ReadyWorkerRowV1[]{
  const policy=input.policy??P,base=join(input.store,"v1","origins");
+ if(!storeGateV1.open(input.store))return[];
  let names:string[]=[];
  try{names=readdirSync(base,{withFileTypes:true}).filter(row=>row.isDirectory()&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(row.name)&&!row.name.endsWith(P.serverSuffix)).map(row=>row.name).sort();}catch{return[];}
  const recentOf=(directory:string,stage:string|null,nowMs:number):ReadyRecentRunsV1|null=>{try{const file=join(directory,"ready-timings.json");return statSync(file).size>timingsBytesV1?null:readyRecentRunsV1(JSON.parse(readFileSync(file,"utf8")),stage,nowMs);}catch{return null;}};

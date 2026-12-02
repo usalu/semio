@@ -3,19 +3,6 @@
 use super::*;
 
 //#region 🧊️Geometry
-/// ⏱️ Face/edge units one `tessellate` STEP may spend — the granularity at which a cancel can land
-/// inside the kernel, never the round trip's own bound.
-pub const PREVIEW_TESSELLATE_STEP_BUDGET: u32 = 24;
-
-/// 🕐️ Wall-clock microseconds one `tessellate` ROUND TRIP may spend stepping before it answers.
-///
-/// ⚖️ This is the bound that actually matters, because a unit is not a unit of time: on this kernel
-/// one step measured 29 µs and another 5.9 s. Bounding only the units made five consecutive
-/// microsecond-long steps each pay a WHOLE `flowEvalTick` round trip — seconds apiece in a served
-/// build — which is most of why `box-fillet-preview` needed eight round trips to paint and never
-/// finished inside a patience window (`📓️preview-mesh-delivery-2026-09-12.md`).
-pub const PREVIEW_TESSELLATE_STEP_WALL_MICROS: u64 = semio_os_flow::mesh::TESSELLATE_STEP_WALL_MICROS;
-
 /// 🔬️ The deflection one LOD step asks the kernel for — the ONE mapping both surfaces read, so an
 /// editor mesh and a viewer mesh of the same handle at the same LOD are byte-identical.
 pub fn preview_tolerance(lod_mode: &str) -> f64 {
@@ -875,19 +862,18 @@ pub fn pending_preview_tessellate_handles(eval: &semio_framework_pack_json::Valu
 }
 
 /// 📨 Extension invocations that tessellate preview handles inside the owning brep extension kernel.
+///
+/// 🔗️ Every converged tick retains the live mesh roster first, because the baseline the tick captured keeps its geometry membership pending until that retention finishes and the next capture is refused while it is; `issue` is false when the tick already owes extension answers, so only the retention runs and no handle is marked pending without being requested.
 /// Each one names `flowTessellateResolve` as its response action, so the SDK's request registry
 /// mints the `req`, parks the continuation and dispatches the mesh JSON straight back into the
 /// addressed surface — a hand-minted `RequestId` owns no registry slot, so every tessellation result
 /// would be discarded and the 3d preview could never paint.
-pub fn preview_tessellate_invocations(window_id: &str, window_kind_id: &str, session: &mut FlowEvalSession, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, tolerance: f64, source: PreviewEvaluationSource, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Vec<ExtensionInvocation>, semio_framework_value::ValueError> {
-    let Ok(geometry_extension_address) = geometry_extension_address() else {
-        return Ok(Vec::new());
-    };
+pub fn preview_tessellate_invocations(window_id: &str, window_kind_id: &str, session: &mut FlowEvalSession, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, tolerance: f64, source: PreviewEvaluationSource, issue: bool, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Vec<ExtensionInvocation>, semio_framework_value::ValueError> {
     session.note_preview_tessellate_tolerance(tolerance);
     let tolerance_bits = tolerance.to_bits();
     let (live, pending) = {
         let eval_json = source.text(session);
-        if eval_json.is_empty() {
+        if eval_json.is_empty() && session.baseline_capture_terminal_is_empty() {
             return Ok(Vec::new());
         }
         let eval = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| semio_framework_pack_json::Value::Object(semio_framework_pack_json::Object::new()));
@@ -895,6 +881,9 @@ pub fn preview_tessellate_invocations(window_id: &str, window_kind_id: &str, ses
         (live, pending_preview_tessellate_handles(&eval, host_snapshot, session, tolerance))
     };
     retain_preview_meshes(session, live, effect)?;
+    let Some(geometry_extension_address) = geometry_extension_address().ok().filter(|_| issue) else {
+        return Ok(Vec::new());
+    };
     let mut invocations = Vec::new();
     for handle in pending {
         let node_hash = semio_os_flow::preview_tessellate_node_hash(&handle, tolerance_bits);
@@ -903,8 +892,6 @@ pub fn preview_tessellate_invocations(window_id: &str, window_kind_id: &str, ses
             request_object.insert("handle", semio_framework_pack_json::Value::String(handle));
             request_object.insert("tolerance", semio_framework_pack_json::Value::from(tolerance));
             request_object.insert("nodeHash", semio_framework_pack_json::Value::from(node_hash));
-            request_object.insert("budget", semio_framework_pack_json::Value::from(u64::from(PREVIEW_TESSELLATE_STEP_BUDGET)));
-            request_object.insert("wallMicros", semio_framework_pack_json::Value::from(PREVIEW_TESSELLATE_STEP_WALL_MICROS));
             request_object.insert("windowId", semio_framework_pack_json::Value::String(window_id.to_string()));
             request_object.insert("windowKindId", semio_framework_pack_json::Value::String(window_kind_id.to_string()));
             let request_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Object(request_object));

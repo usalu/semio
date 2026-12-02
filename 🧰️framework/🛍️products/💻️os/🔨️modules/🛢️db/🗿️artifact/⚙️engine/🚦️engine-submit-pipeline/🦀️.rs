@@ -148,7 +148,7 @@ impl ArtifactEngine {
             }
 
             let principal = db_security::Principal::new(envelope.actor.clone(), db_security::TenantId::from("default"), vec!["member".to_string()]);
-            self.config.security.admit_commands(&principal, &db_security::TenantId::from("default"), &envelope.document_id, &envelope.diff.schema.0, &[(&envelope.actor, &envelope.mutation_id)], now_ms).await?;
+            self.config.security.admit_commands(&principal, &db_security::TenantId::from("default"), &envelope.document_id, &db_security::DocumentLane::Root { parent: envelope.document_id.clone() }, None, &envelope.diff.schema.0, &[(&envelope.actor, &envelope.mutation_id)], now_ms).await?;
             if let Some(refusal) = self.history_transition_refusal(envelope, &batch.envelopes, &batch_ids) {
                 return Err(DbError::Rejected { policy: options.policy, worst: semio_framework_diagnostic::Severity::Error, messages: vec![refusal] });
             }
@@ -265,7 +265,9 @@ impl ArtifactEngine {
         for touch in batch_touches {
             remember_recent_touch(&mut self.recent_touches, touch);
         }
-        self.config.security.record_committed(&newly_applied.iter().map(|(envelope, _)| (&envelope.actor, &envelope.mutation_id)).collect::<Vec<_>>(), now_ms);
+        for (envelope, _) in &newly_applied {
+            self.config.security.record_committed(&db_security::DocumentLane::Root { parent: envelope.document_id.clone() }, None, &[(&envelope.actor, &envelope.mutation_id)], now_ms);
+        }
         drop(records);
         self.frontier = new_frontier.clone();
 

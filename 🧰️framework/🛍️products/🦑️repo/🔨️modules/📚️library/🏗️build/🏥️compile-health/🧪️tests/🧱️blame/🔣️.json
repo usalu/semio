@@ -1,0 +1,38 @@
+{
+ "groupCrates": 2,
+ "rootManifest": "Cargo.toml",
+ "crates": [
+  {"name": "a", "dir": "crates/a", "needs": [], "workspace": "Cargo.toml", "source": "pub fn a()->u32{1}\n"},
+  {"name": "b", "dir": "crates/b", "needs": ["a"], "workspace": "Cargo.toml", "source": "#[cfg(target_arch = \"wasm32\")]\npub fn b()->u32{a::a()}\n"},
+  {"name": "c", "dir": "crates/c", "needs": ["b"], "workspace": "Cargo.toml", "source": "pub fn c()->u32{1}\n"},
+  {"name": "d", "dir": "crates/d", "needs": [], "workspace": "Cargo.toml", "source": "pub fn d()->u32{1}\n"},
+  {"name": "p", "dir": "✏️s/🔌️plugins/p", "needs": ["a"], "workspace": "✏️s/🔌️plugins/Cargo.toml", "source": "pub fn p()->u32{1}\n"}
+ ],
+ "landings": [
+  {"id": "L1", "lane": "H1", "title": "a body", "atMs": 1000, "paths": ["a/src/lib.rs"], "exact": false},
+  {"id": "L2", "lane": "H2", "title": "b body", "atMs": 2000, "paths": ["b/src/lib.rs"], "exact": false},
+  {"id": "L3", "lane": "H3", "title": "c body", "atMs": 3000, "paths": ["c/src/lib.rs"], "exact": false},
+  {"id": "L4", "lane": "H4", "title": "d body", "atMs": 4000, "paths": ["d/src/lib.rs"], "exact": false},
+  {"id": "L5", "lane": "H5", "title": "deep file of an unknown crate", "atMs": 5000, "paths": ["src/deep/mod.rs"], "exact": false},
+  {"id": "L6", "lane": "H6", "title": "plugin manifest", "atMs": 6000, "paths": ["🔌️plugins/p/Cargo.toml"], "exact": false},
+  {"id": "L7", "lane": "H7", "title": "lock file", "atMs": 7000, "paths": ["semio/Cargo.lock"], "exact": false},
+  {"id": "L8", "lane": "H8", "title": "a readme", "atMs": 8000, "paths": ["a/README.md"], "exact": false},
+  {"id": "L9", "lane": "H9", "title": "b exact", "atMs": 9000, "paths": ["crates/b/src/x.rs", "crates/b/notes.md"], "exact": true},
+  {"id": "L10", "lane": "H10", "title": "a manifest", "atMs": 10000, "paths": ["a/Cargo.toml"], "exact": false}
+ ],
+ "blame": [
+  {"id": "c over everything", "crate": "c", "fromMs": 0, "toMs": 10000, "windowExact": false, "limit": 8, "expect": ["L3", "L9", "L2", "L10", "L1", "L7"]},
+  {"id": "c with the default limit", "crate": "c", "fromMs": 0, "toMs": 10000, "windowExact": false, "limit": 3, "expect": ["L3", "L9", "L2"]},
+  {"id": "b inside a window", "crate": "b", "fromMs": 1000, "toMs": 9000, "windowExact": true, "limit": 8, "expect": ["L9", "L2", "L7"]},
+  {"id": "d has no dependencies", "crate": "d", "fromMs": 0, "toMs": 10000, "windowExact": false, "limit": 8, "expect": ["L4", "L7"]},
+  {"id": "a plugin below a", "crate": "p", "fromMs": 0, "toMs": 10000, "windowExact": false, "limit": 8, "expect": ["L6", "L10", "L1", "L7"]},
+  {"id": "an empty window", "crate": "a", "fromMs": 10000, "toMs": 10000, "windowExact": true, "limit": 8, "expect": []}
+ ],
+ "markdown": "\n## Wave 1127 H376 H353: First title (after x)\n- 12:25 local, landed by `repo land` (id stage-one); locks land held 14 ms for the atomic apply. Files (3; + new, ~ changed, - deleted): ~🏗️build/🚉️land/🔣️.json, +a/src/lib.rs, -b/Cargo.toml. Gates: debug-lines passed, rust skipped. Rollback point `stage-one-20261130T112542-62bc3c` (`repo land rollback stage-one-20261130T112542-62bc3c`).\n\n## Landing H2: Second title\n- 12:30 local, landed by `repo land` (id stage-two); locks land held 3 ms for the atomic apply. Files (1; + new, ~ changed, - deleted): ~c/src/lib.rs. Gates: rust passed. Rollback point `stage-two-20261201T000000-aaaaaa` (`repo land rollback stage-two-20261201T000000-aaaaaa`).\n\n## Landing H3: Entry without a rollback point\n- 12:31 local, landed by `repo land` (id stage-three). Files (1; + new, ~ changed, - deleted): ~x.rs. Gates: none.\n",
+ "landingsParsed": [
+  {"id": "stage-one-20261130T112542-62bc3c", "lane": "H353", "title": "First title (after x)", "atMs": 1796037942000, "paths": ["🏗️build/🚉️land/🔣️.json", "a/src/lib.rs", "b/Cargo.toml"], "exact": false},
+  {"id": "stage-two-20261201T000000-aaaaaa", "lane": "H2", "title": "Second title", "atMs": 1796083200000, "paths": ["c/src/lib.rs"], "exact": false}
+ ],
+ "peers": ["g1-m01", "g1-m02", "g1-m03"],
+ "idle": ["g1-m01", "g1-m02"]
+}

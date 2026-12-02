@@ -110,7 +110,7 @@ export function FindingsNotice({ findings }: { readonly findings: readonly Issue
       <IssueList issues={findings.slice(0, 5)} language={language} />
       {findings.length <= 5 ? null : (
         <details>
-          <summary className="cursor-pointer">{t("state.findings.all", { count: findings.length })}</summary>
+          <summary className="cursor-pointer">{t("state.findings.more", { count: findings.length - 5 })}</summary>
           <div className="max-h-[40vh] overflow-auto"><IssueList issues={findings} language={language} /></div>
         </details>
       )}
@@ -130,7 +130,7 @@ function PreviewDrawing({ asset, clock, query, view, viewpoint, scale, language 
   const drawing = useMemo(() => {
     const options = depictionOptions({ view, style: "realistic", viewpoint, scale: { denominator: scale }, language, transparent: true, annotations: QUIET });
     const initial = query ?? defaultQuery(asset, 0);
-    const clip = asset.clips.find(candidate => candidate.id === asset.presentation.defaultClip);
+    const clip = initial.kind === "clip" ? asset.clips.find(candidate => candidate.id === initial.clip) : undefined;
     const duration = clip?.loop ? clip.durationS : 0;
     const time = () => {
       const { frame, fps, timeS } = clock.state;

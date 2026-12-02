@@ -32095,16 +32095,16 @@
       "twistDeg": -15
      },
      "wheel-f": {
-      "angleDeg": -498.2241696789768
+      "angleDeg": -475.89862301586845
      },
      "wheel-r": {
-      "angleDeg": -498.2241696789768
+      "angleDeg": -496.2051487002519
      }
     },
     "root": {
-     "x": 3,
+     "x": 2.867914242882494,
      "y": 0,
-     "angleDeg": -2.02
+     "angleDeg": -2.019020978724857
     },
     "ground": "auto",
     "contacts": [
@@ -32196,6 +32196,363 @@
       "rolling": 0.6,
       "pedalling": 0.5,
       "braking": 0,
+      "lighting": 0
+     },
+     "regions": {
+      "frame-tubes": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "steer-assembly": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "mudguards": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "tyres": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.2,
+       "contact": {
+        "fraction": 0.004,
+        "tempC": 30
+       }
+      },
+      "rims-spokes": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.4
+      },
+      "saddle": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "drivetrain": {
+       "exposedFraction": 0.7,
+       "sunlitFraction": 0.2
+      },
+      "hub-brakes": {
+       "exposedFraction": 0.6,
+       "sunlitFraction": 0.1
+      },
+      "lamps": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      }
+     },
+     "emitters": {}
+    },
+    "loads": []
+   },
+   {
+    "id": "stand-touchdown",
+    "title": {
+     "en": "Stand pads touch",
+     "de": "Ständerfüße setzen auf"
+    },
+    "description": {
+     "en": "Centre stand transfer with both pads fixed to the pavement and the front tyre rolling.",
+     "de": "Beim Aufbocken stehen beide Ständerfüße auf dem Boden und der Vorderreifen rollt."
+    },
+    "key": true,
+    "bones": {
+     "stand": {
+      "angleDeg": 72.48225792135949
+     },
+     "steer": {
+      "twistDeg": 0
+     },
+     "wheel-f": {
+      "angleDeg": -498.2218465871061
+     },
+     "wheel-r": {
+      "angleDeg": -498.22649284619854
+     }
+    },
+    "root": {
+     "x": 2.9999999997339732,
+     "y": 0,
+     "angleDeg": 0.0023231672217434813
+    },
+    "ground": "auto",
+    "contacts": [
+     "contact-f",
+     "contact-r",
+     "stand-foot-left",
+     "stand-foot-right"
+    ],
+    "thermal": {
+     "operating": {
+      "rolling": 0,
+      "pedalling": 0,
+      "braking": 0.3,
+      "lighting": 0
+     },
+     "regions": {
+      "frame-tubes": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "steer-assembly": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "mudguards": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "tyres": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.2,
+       "contact": {
+        "fraction": 0.004,
+        "tempC": 30
+       }
+      },
+      "rims-spokes": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.4
+      },
+      "saddle": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "drivetrain": {
+       "exposedFraction": 0.7,
+       "sunlitFraction": 0.2
+      },
+      "hub-brakes": {
+       "exposedFraction": 0.6,
+       "sunlitFraction": 0.1
+      },
+      "lamps": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      }
+     },
+     "emitters": {}
+    },
+    "loads": []
+   },
+   {
+    "id": "rear-tyre-rising",
+    "title": {
+     "en": "Rear tyre rising",
+     "de": "Hinterreifen hebt ab"
+    },
+    "description": {
+     "en": "Centre stand transfer with both pads fixed to the pavement and the front tyre rolling.",
+     "de": "Beim Aufbocken stehen beide Ständerfüße auf dem Boden und der Vorderreifen rollt."
+    },
+    "key": true,
+    "bones": {
+     "stand": {
+      "angleDeg": 80.96169344101962
+     },
+     "steer": {
+      "twistDeg": -3.75
+     },
+     "wheel-f": {
+      "angleDeg": -492.9830820813969
+     },
+     "wheel-r": {
+      "angleDeg": -497.29702303412466
+     }
+    },
+    "root": {
+     "x": 2.968769121498458,
+     "y": 0,
+     "angleDeg": -0.9271466448521425
+    },
+    "ground": "auto",
+    "contacts": [
+     "contact-f",
+     "stand-foot-left",
+     "stand-foot-right"
+    ],
+    "thermal": {
+     "operating": {
+      "rolling": 0,
+      "pedalling": 0,
+      "braking": 0.3,
+      "lighting": 0
+     },
+     "regions": {
+      "frame-tubes": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "steer-assembly": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "mudguards": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "tyres": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.2,
+       "contact": {
+        "fraction": 0.004,
+        "tempC": 30
+       }
+      },
+      "rims-spokes": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.4
+      },
+      "saddle": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "drivetrain": {
+       "exposedFraction": 0.7,
+       "sunlitFraction": 0.2
+      },
+      "hub-brakes": {
+       "exposedFraction": 0.6,
+       "sunlitFraction": 0.1
+      },
+      "lamps": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      }
+     },
+     "emitters": {}
+    },
+    "loads": []
+   },
+   {
+    "id": "rock-onto-stand",
+    "title": {
+     "en": "Rocking onto the stand",
+     "de": "Auf den Ständer aufbocken"
+    },
+    "description": {
+     "en": "Centre stand transfer with both pads fixed to the pavement and the front tyre rolling.",
+     "de": "Beim Aufbocken stehen beide Ständerfüße auf dem Boden und der Vorderreifen rollt."
+    },
+    "key": true,
+    "bones": {
+     "stand": {
+      "angleDeg": 89.44112896067975
+     },
+     "steer": {
+      "twistDeg": -7.5
+     },
+     "wheel-f": {
+      "angleDeg": -487.4503123189898
+     },
+     "wheel-r": {
+      "angleDeg": -496.6205483944265
+     }
+    },
+    "root": {
+     "x": 2.9360167094629053,
+     "y": 0,
+     "angleDeg": -1.603621284550274
+    },
+    "ground": "auto",
+    "contacts": [
+     "contact-f",
+     "stand-foot-left",
+     "stand-foot-right"
+    ],
+    "thermal": {
+     "operating": {
+      "rolling": 0,
+      "pedalling": 0,
+      "braking": 0.3,
+      "lighting": 0
+     },
+     "regions": {
+      "frame-tubes": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "steer-assembly": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "mudguards": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "tyres": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.2,
+       "contact": {
+        "fraction": 0.004,
+        "tempC": 30
+       }
+      },
+      "rims-spokes": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.4
+      },
+      "saddle": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "drivetrain": {
+       "exposedFraction": 0.7,
+       "sunlitFraction": 0.2
+      },
+      "hub-brakes": {
+       "exposedFraction": 0.6,
+       "sunlitFraction": 0.1
+      },
+      "lamps": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      }
+     },
+     "emitters": {}
+    },
+    "loads": []
+   },
+   {
+    "id": "stand-upright",
+    "title": {
+     "en": "Stand upright",
+     "de": "Ständer senkrecht"
+    },
+    "description": {
+     "en": "Centre stand transfer with both pads fixed to the pavement and the front tyre rolling.",
+     "de": "Beim Aufbocken stehen beide Ständerfüße auf dem Boden und der Vorderreifen rollt."
+    },
+    "key": true,
+    "bones": {
+     "stand": {
+      "angleDeg": 100.4
+     },
+     "steer": {
+      "twistDeg": -12.346521481550008
+     },
+     "wheel-f": {
+      "angleDeg": -480.0212758520879
+     },
+     "wheel-r": {
+      "angleDeg": -496.1928076417277
+     }
+    },
+    "root": {
+     "x": 2.892198742819274,
+     "y": 0,
+     "angleDeg": -2.031362037249068
+    },
+    "ground": "auto",
+    "contacts": [
+     "contact-f",
+     "stand-foot-left",
+     "stand-foot-right"
+    ],
+    "thermal": {
+     "operating": {
+      "rolling": 0,
+      "pedalling": 0,
+      "braking": 0.3,
       "lighting": 0
      },
      "regions": {
@@ -32369,6 +32726,26 @@
      {
       "t": 2.2,
       "pose": "rolled-to-stop",
+      "ease": "in"
+     },
+     {
+      "t": 3.48,
+      "pose": "stand-touchdown",
+      "ease": "linear"
+     },
+     {
+      "t": 3.66,
+      "pose": "rear-tyre-rising",
+      "ease": "smooth"
+     },
+     {
+      "t": 3.84,
+      "pose": "rock-onto-stand",
+      "ease": "smooth"
+     },
+     {
+      "t": 4.072633,
+      "pose": "stand-upright",
       "ease": "smooth"
      },
      {
@@ -32391,16 +32768,16 @@
      {
       "anchor": "contact-r",
       "fromS": 0,
-      "toS": 2.6
+      "toS": 3.48
      },
      {
       "anchor": "stand-foot-left",
-      "fromS": 2.6,
+      "fromS": 3.48,
       "toS": 5
      },
      {
       "anchor": "stand-foot-right",
-      "fromS": 2.6,
+      "fromS": 3.48,
       "toS": 5
      }
     ],
@@ -32434,7 +32811,7 @@
       }
      },
      {
-      "t": 2.6,
+      "t": 3.48,
       "kind": "contact-on",
       "title": {
        "en": "Left stand foot touches down",
@@ -32443,7 +32820,7 @@
       "target": "stand-foot-left"
      },
      {
-      "t": 2.6,
+      "t": 3.48,
       "kind": "contact-on",
       "title": {
        "en": "Right stand foot touches down",
@@ -32452,7 +32829,7 @@
       "target": "stand-foot-right"
      },
      {
-      "t": 2.6,
+      "t": 3.48,
       "kind": "contact-off",
       "title": {
        "en": "Rear wheel lifts off",

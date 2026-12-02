@@ -1,0 +1,16 @@
+import{heapStats}from"bun:jsc";
+import{readFileSync,mkdtempSync,rmSync}from"node:fs";import{tmpdir}from"node:os";import{join}from"node:path";
+const B="/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/";
+const memo=await import(B+"🕸️graph/📥️load/🧠️admission-memo/🟦️.ts");
+const{sharedPackedRowStoreV1}=await import(B+"🧠️memory/🗜️packed-rows/🟨️.mjs");
+const MiB=1048576,live=()=>{Bun.gc(true);Bun.gc(true);const s=heapStats();return(s.heapSize+s.extraMemorySize)/MiB;};
+const rows=JSON.parse(readFileSync(process.argv[2],"utf8"));
+const a=live();
+let packed=memo.packAdmissionMemoV1({format:"f",scope:"s",admission:{owners:[],files:[],targets:{},inputs:{},catalogProviders:[]},observations:rows,owners:[],store:sharedPackedRowStoreV1()});
+const b=live();
+const dir=mkdtempSync(join(tmpdir(),"w-")),path=join(dir,"m.json");
+await memo.writeAdmissionMemoV1(path,packed,2**40);
+const c=live();packed=undefined;const d=live();
+const lent=await memo.readAdmissionMemoV1(path,"s",()=>true);const e=live();
+console.log(JSON.stringify({rows:rows.length,baseRowsMB:+a.toFixed(0),afterPackMB:+(b-a).toFixed(1),afterWriteMB:+(c-a).toFixed(1),afterReleaseMB:+(d-a).toFixed(1),afterReadMB:+(e-d).toFixed(1),lent:lent.observations.length}));
+await lent.close();rmSync(dir,{recursive:true,force:true});

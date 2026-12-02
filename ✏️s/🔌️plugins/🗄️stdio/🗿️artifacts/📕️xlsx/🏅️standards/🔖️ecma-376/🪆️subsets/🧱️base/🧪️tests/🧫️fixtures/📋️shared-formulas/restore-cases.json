@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "id": "duplicate follower", "change": "duplicateFollower", "outcome": "rejected" },
+    { "id": "wrong worksheet", "change": "foreignWorksheet", "outcome": "rejected" },
+    { "id": "stale follower revision", "change": "staleRevision", "outcome": "rejected" },
+    { "id": "wrong materialized value", "change": "wrongValue", "outcome": "rejected" },
+    { "id": "missing original node", "change": "missingNode", "outcome": "rejected" },
+    { "id": "incomplete witnessed group", "change": "omittedFollower", "outcome": "rejected" }
+  ]
+}

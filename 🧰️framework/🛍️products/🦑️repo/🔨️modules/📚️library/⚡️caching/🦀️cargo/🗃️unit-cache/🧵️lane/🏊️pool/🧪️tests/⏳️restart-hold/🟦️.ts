@@ -2,7 +2,7 @@
  * @see ../../🟦️.ts */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{mkdirSync,mkdtempSync,rmSync}from"node:fs";
+import{mkdirSync,mkdtempSync,readFileSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join,resolve}from"node:path";
 import{fileURLToPath}from"node:url";
@@ -70,4 +70,10 @@ test("the collector sees a held lane as retained, and only the build directory o
   expect(listLanesV1(root,now).find(lane=>lane.id===first.paths.id)?.retained).toBe(true);
   expect(listLanesV1(root,now+UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds).find(lane=>lane.id===first.paths.id)?.retained).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("every restart of a failed pass holds its lane: the unit kill, the concurrent edit of the failed pass and the concurrent edit of a stage, so a restart that waits for admission finds the warm lane again",()=>{
+ const text=readFileSync(join(import.meta.dir,"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts"),"utf8");
+ for(const guarded of["if (failureEdit) { if (options.environment.SEMIO_UNIT_CACHE_ROOT) holdLaneOfBuildDirectoryV1(","if (failureEdit) { holdLaneForRestart(); throw failureEdit; }","if (stageEdit) { holdLaneForRestart(); throw stageEdit; }","    holdLaneForRestart();\n    throw new UnitKilledErrorV1("])expect(text,guarded).toContain(guarded);
+ expect(text).not.toContain("  if (failureEdit) throw failureEdit;\n");
+ expect(text).not.toContain("  if (stageEdit) throw stageEdit;\n");
 });

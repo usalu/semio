@@ -73,8 +73,8 @@ export async function publishFolderCanonicalBootstrapMirror(state: ArtifactState
  * called directly, so it can never overlap itself (finding 1). Aborts with the document
  * ({@link ArtifactState.docAbort}, finding 3); an abort is a clean shutdown, not a failure, so it
  * is swallowed without logging. The first answered read of an open that finds no archive, with none read or written
- * before, announces `documentArchiveAbsent` once; a later empty answer only forgets the archive the folder held, unless a
- * write landed while that read was in flight. */
+ * before, announces `documentArchiveAbsent` once; a later empty answer only forgets the archive the folder held. Any answer
+ * is ignored if a write landed while that read was in flight. */
 export async function pollFolderOnce(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): Promise<void> {
   try {
     const held = state.folderArchive;
@@ -95,6 +95,7 @@ return;
     }
     if (!response.ok) throw new Error(`folder backbone read failed (${response.status})`);
     const archive = new Uint8Array(await response.arrayBuffer());
+    if (state.folderArchive !== held) return;
     decodeDocumentArchiveBytes(archive);
     const echo = state.folderArchive !== null && equalByteArrays(state.folderArchive, archive);
     if (!echo && state.facetBacklog.length === 0 && folderWorkUnacknowledged(state)) {

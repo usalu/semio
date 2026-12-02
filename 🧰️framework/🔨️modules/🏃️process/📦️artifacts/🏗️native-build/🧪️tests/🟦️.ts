@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { closeSync, copyFileSync, openSync, readFileSync, writeFileSync, mkdtempSync, mkdirSync, existsSync, readdirSync, unlinkSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import {blake3} from "@noble/hashes/blake3.js";
@@ -14,7 +15,7 @@ import Ajv from "ajv";
 import {runCargoRelayV1} from "../🌊️relay/🟦️.ts";
 import {actualCargoCompilerPlanningPortV1} from "../🕸️units/📥️capture/🟦️.ts";
 import unitGraphs from "../🕸️units/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
-import { BoundedDiagnosticsV1, buildCargoArtifacts, readCargoArtifactBuildPolicyV1, withCapturedCargoArtifactsTaskV1, withCapturedCargoCompilationTaskV1, writeCompletedCargoInvocationProvenanceV1, type CapturedCargoArtifactsV1 } from "../🟦️.ts";
+import { BoundedDiagnosticsV1, buildCargoArtifacts, readCargoArtifactBuildPolicyV1, withCapturedCargoArtifactsTaskV1, withCapturedCargoCompilationTaskV1, writeCompletedCargoInvocationProvenanceV1, CargoProvenanceSessionV1, portProvenanceCustodyV1, sharedProvenanceCustodyV1, type CapturedCargoArtifactsV1 } from "../🟦️.ts";
 import {publishedCargoArtifactDirectoryV1} from "../📤️published/🟦️.ts";
 import {cargoResolverLockViewV1,recheckCargoResolverLockV1,withCargoResolverLockV1} from "../🎯️recipe/🔒️resolver-lock/🟦️.ts";
 import {withIssuedLawStorageV1,lawBuildOptionsV1,lawCompilerConfigurationV1,lawSourceBoundaryV1,type LawStorageV1} from "./🦀️cargo/🟦️.ts";
@@ -50,10 +51,10 @@ for (const vector of fixture.compilerCustody) registerIsolatedBuildTestV1(import
       writeFileSync(manifest,'[package]\nname="custody"\nversion="0.1.0"\n');
       const policy={version:1 as const,mode:"prototype" as const,cwd:root,buildDirectory:join(root,"compiler"),leaseDirectory:fixtureLeaseDirectory,captureDirectory:join(root,"captures"),budgetMs:5000};
       let called=false,failure:unknown;
-      const planner=actualCargoCompilerPlanningPortV1(),planningPort={...planner,async capture(..._arguments:Parameters<typeof planner.capture>):ReturnType<typeof planner.capture>{called=true;expect(controller.signal.aborted).toBe(false);if(vector.operation==="refuse")throw Error(vector.id);controller.abort();throw Error(vector.id);}};
+      const refusal=Error(vector.id),planner=actualCargoCompilerPlanningPortV1(),planningPort={...planner,async capture(..._arguments:Parameters<typeof planner.capture>):ReturnType<typeof planner.capture>{called=true;expect(controller.signal.aborted).toBe(false);if(vector.operation==="cancel")controller.abort(refusal);throw refusal;}};
       try { await buildCargoArtifacts(manifest,[],policy,lawBuildOptionsV1(held,admission,{planningPort,commandPort:{compilerIdentity:"fixture-compiler-v1",toolchainIdentity:"fixture-toolchain-v1",command:process.execPath,args:["-e","require('node:fs').writeFileSync("+JSON.stringify(executed)+",'unexpected compiler')"]}})); } catch(error) { failure=error; }
       expect(called).toBe(true);expect(failure).toBeInstanceOf(Error);expect(existsSync(executed)).toBe(false);
-      if(vector.operation==="refuse")expect(String(failure)).toContain(vector.id);else expect(controller.signal.aborted).toBe(true);checkpoint();
+      if(vector.operation==="refuse")expect(String(failure)).toContain(vector.id);else expect(controller.signal.reason).toBe(refusal);checkpoint();
     });
 }, new RegExp(vector.id, "u"));
 test("completed Cargo provenance requires complete actual physical authority before publication",async()=>{
@@ -302,6 +303,48 @@ test("compiler dep-info keeps its base when a restored unit names an absent abso
  const unit=required(decodeCargoProvenanceV1(readFileSync(receipt,"utf8")).units[0]),dep=required(unit.depInfo[0]);expect(dep.baseDirectory).toBe(root);expect(cargoDepInfoResolvedSourcesV1(dep)).toEqual([join(root,"lib.rs"),capture].sort());expect(required(unit.inputs.find(row=>row.path===capture)).kind).toBeNull();
 });
 
+const overlongDepInfoV1=async(source:string)=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"w-")),segments:string[]=[];for(let left=218-root.length;left>0;left-=Math.min(left,100))segments.push("c".repeat(Math.min(left,99)));
+ const crate=join(root,...segments),manifest=join(crate,"Cargo.toml"),artifact=join(root,"libunit.rmeta"),depInfo=join(root,"unit.d"),receipt=join(root,"receipt.json"),target=join(crate,"lib.rs");
+ mkdirSync(crate,{recursive:true});writeFileSync(join(root,"Cargo.toml"),"[workspace]\n");writeFileSync(manifest,"[workspace]\n");writeFileSync(join(root,"lib.rs"),"observed source");writeFileSync(target,"observed source");writeFileSync(artifact,"observed artifact");
+ const relative=segments.join("/")+"/lib.rs";writeFileSync(depInfo,`${artifact}: ${source.replace("$REL",relative)}\n`);
+ await writeCompletedCargoInvocationProvenanceV1(receipt,{manifest,cwd:root,command:"check",args:[],buildDirectory:null,builtAtMs:Date.now(),status:0,cancelled:false,units:[{evidence:{version:1,kind:"discovery",paths:[],producer:null},message:{manifest_path:manifest,target:{src_path:target},filenames:[artifact]}}],buildScripts:[]},new Map(),root,()=>provenancePhysical(root));
+ return{root,crate,unit:required(decodeCargoProvenanceV1(readFileSync(receipt,"utf8")).units[0])};
+};
+
+test("compiler dep-info rejects a crate base whose workspace-root-relative sources join over the path limit",async()=>{
+ const{root,crate,unit}=await overlongDepInfoV1("$REL lib.rs");
+ expect(resolve(crate,required(unit.depInfo[0]).sources[0]!).length).toBeGreaterThan(256);expect(resolve(root,required(unit.depInfo[0]).sources[0]!).length).toBeLessThanOrEqual(256);
+ expect(required(unit.depInfo[0]).baseDirectory).toBe(root);
+});
+
+test("compiler dep-info never takes a crate base that re-enters itself through workspace-root-relative sources, whatever the checksum transfer",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"r-")),crate=join(root,"fw","crate"),link=join(crate,"link"),artifact=join(root,"libunit.rmeta"),depInfo=join(root,"unit.d"),receipt=join(root,"receipt.json"),target=join(crate,"lib.rs"),blake="0".repeat(64);
+ mkdirSync(link,{recursive:true});for(const dir of [root,crate])writeFileSync(join(dir,"Cargo.toml"),"[workspace]\n");writeFileSync(target,"observed source");writeFileSync(join(link,"lib.rs"),"observed source");writeFileSync(artifact,"observed artifact");
+ writeFileSync(depInfo,`${artifact}: fw/crate/lib.rs fw/crate/link/lib.rs lib.rs\n`+["fw/crate/lib.rs","fw/crate/link/lib.rs","lib.rs"].map(path=>`# checksum:blake3=${blake} file_len:15 ${path}\n`).join(""));
+ const physical=provenancePhysical(root),witness={covers:()=>false,canTransfer:()=>true,noteUncheckedInput:()=>{},recheck:async()=>{}} as never,session=new CargoProvenanceSessionV1(sharedProvenanceCustodyV1(root,()=>physical.control),undefined,witness);
+ try{
+  await session.write(receipt,{manifest:join(crate,"Cargo.toml"),cwd:root,command:"check",args:[],buildDirectory:null,builtAtMs:Date.now(),status:0,cancelled:false,units:[{evidence:{version:1,kind:"discovery",paths:[],producer:null},message:{manifest_path:join(crate,"Cargo.toml"),target:{src_path:target},filenames:[artifact]}}],buildScripts:[]},new Map(),root);
+  await session.close();
+ }finally{await session.discard();}
+ const dep=required(required(decodeCargoProvenanceV1(readFileSync(receipt,"utf8")).units[0]).depInfo[0]);
+ expect(dep.baseDirectory).toBe(root);
+});
+
+test("compiler dep-info drops the cargo uplift whose absolute sources double the crate directory, whatever the witness",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"u-")),segments:string[]=[];for(let left=218-root.length;left>0;left-=Math.min(left,100))segments.push("c".repeat(Math.min(left,99)));
+ const crate=join(root,...segments),manifest=join(crate,"Cargo.toml"),artifact=join(root,"libunit.rmeta"),receipt=join(root,"receipt.json"),target=join(crate,"lib.rs"),relative=segments.join("/")+"/lib.rs",blake="0".repeat(64);
+ mkdirSync(crate,{recursive:true});for(const dir of [root,crate])writeFileSync(join(dir,"Cargo.toml"),"[workspace]\n");writeFileSync(target,"observed source");writeFileSync(artifact,"observed artifact");
+ writeFileSync(join(root,"unit.d"),`${artifact}: ${relative}\n# checksum:blake3=${blake} file_len:15 ${relative}\n`);writeFileSync(join(root,"libunit.d"),`${artifact}: ${join(crate,relative)}\n`);
+ await writeCompletedCargoInvocationProvenanceV1(receipt,{manifest,cwd:root,command:"check",args:[],buildDirectory:null,builtAtMs:Date.now(),status:0,cancelled:false,units:[{evidence:{version:1,kind:"discovery",paths:[],producer:null},message:{manifest_path:manifest,target:{src_path:target},filenames:[artifact]}}],buildScripts:[]},new Map(),root,()=>provenancePhysical(root));
+ const unit=required(decodeCargoProvenanceV1(readFileSync(receipt,"utf8")).units[0]);
+ expect(unit.depInfo.map(row=>basename(row.path))).toEqual(["unit.d"]);expect(required(unit.depInfo[0]).baseDirectory).toBe(root);expect(unit.inputs.map(row=>row.path)).toEqual([target]);
+});
+
+test("compiler dep-info still refuses an absolute source over the path limit",async()=>{
+ await expect(overlongDepInfoV1(`lib.rs ${join(tmpdir(),"z".repeat(300))}`)).rejects.toThrow("exceeds 256 UTF-16 units");
+});
+
 for(const vector of fixture.compilerResourceCaptures)test(`compiler resource tracked capture: ${vector.id}`,async()=>{
  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"o-")),buildDirectory=join(root,"compiler"),resourceRoot=join(buildDirectory,"semio-compiler-resources"),capture=join(resourceRoot,"actual","observation.json");mkdirSync(dirname(capture),{recursive:true});
  const producer=join(root,"producer"),caller=join(root,"caller");mkdirSync(producer);mkdirSync(caller);for(const owner of [producer,caller])writeFileSync(join(owner,"Cargo.toml"),"[workspace]\n");
@@ -348,8 +391,9 @@ test("a build with declared deliverables stages exactly those files and none of 
   writeFileSync(join(emitted, spec.component), Buffer.from(spec.wasmHex, "hex")); writeFileSync(join(emitted, spec.library), spec.libraryText);
   const message = { reason: "compiler-artifact", manifest_path: manifest, package_id: `path+${pathToFileURL(source).href}#fixture@0.1.0`, target: { kind: ["cdylib", "rlib"], name: "fixture", src_path: sourcePath }, filenames: [join(emitted, spec.library), join(emitted, spec.component)] };
   const policy = { version: 1 as const, mode: "prototype" as const, compilerConfiguration: lawCompilerConfigurationV1(root), cwd: source, buildDirectory: join(root, "compiler"), leaseDirectory: fixtureLeaseDirectory, captureDirectory: join(root, "captures"), budgetMs: 120000 };
+  const depInfo = join(emitted, spec.component.replace(/\.wasm$/u, "") + ".d"), depText = `${join(emitted, spec.component)}: ${sourcePath}\n`;
   let observed: string[] = [];
-  await buildCargoArtifacts(manifest, ["--lib"], policy, lawBuildOptionsV1(held, admission, { deliverables: [spec.extension], output: "dist/components/prototype", validate: (files) => { observed = [...files.keys()]; }, commandPort: {compilerIdentity:"fixture-compiler-v1",toolchainIdentity:"fixture-toolchain-v1", command: process.execPath, args: ["-e", `process.stdout.write(${JSON.stringify(JSON.stringify(message) + "\n")})`] } }));
+  await buildCargoArtifacts(manifest, ["--lib"], policy, lawBuildOptionsV1(held, admission, { deliverables: [spec.extension], output: "dist/components/prototype", validate: (files) => { observed = [...files.keys()]; }, commandPort: {compilerIdentity:"fixture-compiler-v1",toolchainIdentity:"fixture-toolchain-v1", command: process.execPath, args: ["-e", `require("node:fs").writeFileSync(${JSON.stringify(depInfo)},${JSON.stringify(depText)});process.stdout.write(${JSON.stringify(JSON.stringify(message) + "\n")})`] } }));
   expect(observed).toEqual([spec.component]);
   expect(readdirSync(join(source, "dist/components/prototype")).filter((name) => !name.startsWith("."))).toEqual([spec.component]);
 }); });
@@ -399,9 +443,10 @@ registerIsolatedBuildTestV1(import.meta.path, "capture provenance consumes the o
   writeFileSync(join(source, "lib.rs"), "");
   writeFileSync(artifact, Buffer.from(spec.wasmHex, "hex"));
   const message = { reason: "compiler-artifact", manifest_path: manifest, package_id: `path+${pathToFileURL(source).href}#fixture@0.1.0`, target: { kind: ["cdylib"], name: "fixture", src_path: join(source, "lib.rs") }, filenames: [artifact] };
+  const depInfo = artifact.replace(/\.wasm$/u, "") + ".d", depText = `${artifact}: ${join(source, "lib.rs")}\n`;
   expect(new Ajv({ strict: true }).compile({ type: "number", maximum: 0 })(law.remainingAfterValidation)).toBe(true);
   const realNow = performance.now.bind(performance); let skew = 0, receipt: string | undefined; const clock = spyOn(performance, "now").mockImplementation(() => realNow() + skew);
-  try { await expect(buildCargoArtifacts(manifest, ["--lib"], { version: 1, mode: "prototype", compilerConfiguration: lawCompilerConfigurationV1(root), cwd: source, buildDirectory: join(root, "b"), leaseDirectory: fixtureLeaseDirectory, captureDirectory: join(root, "c"), budgetMs: 120000 }, lawBuildOptionsV1(held, admission, { deliverables: [spec.extension], output: "dist/components/prototype", validate: () => { skew += 1_000_000_000; }, provenance: path => { receipt = path; }, commandPort: {compilerIdentity:"fixture-compiler-v1",toolchainIdentity:"fixture-toolchain-v1", command: process.execPath, args: ["-e", `process.stdout.write(${JSON.stringify(JSON.stringify(message) + "\n")})`] } }))).rejects.toThrow(new RegExp(law.expectedError, "u")); } finally { clock.mockRestore(); }
+  try { await expect(buildCargoArtifacts(manifest, ["--lib"], { version: 1, mode: "prototype", compilerConfiguration: lawCompilerConfigurationV1(root), cwd: source, buildDirectory: join(root, "b"), leaseDirectory: fixtureLeaseDirectory, captureDirectory: join(root, "c"), budgetMs: 120000 }, lawBuildOptionsV1(held, admission, { deliverables: [spec.extension], output: "dist/components/prototype", validate: () => { skew += 1_000_000_000; }, provenance: path => { receipt = path; }, commandPort: {compilerIdentity:"fixture-compiler-v1",toolchainIdentity:"fixture-toolchain-v1", command: process.execPath, args: ["-e", `require("node:fs").writeFileSync(${JSON.stringify(depInfo)},${JSON.stringify(depText)});process.stdout.write(${JSON.stringify(JSON.stringify(message) + "\n")})`] } }))).rejects.toMatchObject({name:"ProgressDeadlineExpired",reason:law.expectedReason}); } finally { clock.mockRestore(); }
   expect(receipt !== undefined).toBe(law.expectedPublished);
   expect(existsSync(join(source, "dist/components/prototype", spec.component))).toBe(false);
   expect(controller.signal.aborted).toBe(law.expectedSignalAborted);checkpoint();

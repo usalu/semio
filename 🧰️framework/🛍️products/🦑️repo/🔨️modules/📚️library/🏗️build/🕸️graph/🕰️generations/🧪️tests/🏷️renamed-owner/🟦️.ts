@@ -39,7 +39,7 @@ test("a crate that only had a manifest and gets a project.json after the generat
   expect(warm.published).toBe(true);
   const names=Object.keys(warm.current.manifest!.owners).sort();
   expect(names).toContain("@syn/crate-rs");expect(names).not.toContain("crate-original");
-  for(const row of Object.values(warm.current.manifest!.owners))expect((row as {edgesEnv:string}).edgesEnv).toBe(warm.current.manifest!.env);
+  for(const row of Object.values(warm.current.manifest!.owners))expect((row as {edgesReads:string}).edgesReads).toMatch(/^[a-f0-9]{64}$/);
   expect(await world.graph(warm.current)).toEqual(normalized((({generation:_g,membership:_m,...rest}:any)=>rest)(pythonGraph(dir))));
  }finally{rmSync(dir,{recursive:true,force:true});}
 },60000);

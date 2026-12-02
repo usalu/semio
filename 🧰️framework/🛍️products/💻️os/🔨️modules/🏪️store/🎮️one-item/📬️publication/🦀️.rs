@@ -1,6 +1,4 @@
-//! 📬️ The retained one-item publication protocol: the preparation trait and its factory, the live authority the Store
-//! mints, the prepared owner and its seal, batch sources and the member one-item wire. Domain preparation owners and
-//! the Store engine both speak it; it names only the one-item vocabulary, the ledger and snapshot-read owners below it.
+//! 📬️ The Store and domain owners share this retained one-item publication protocol.
 //!
 //! Layering: `📓️2026-10-13-wave-e1-os-kernel.md` (ticket BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT).
 #[path = "📥️lifted/🏪️store/🦀️.rs"]
@@ -12,8 +10,7 @@ pub mod prepared_retirement;
 #[path = "../../📦️prepared/🔗️binding/🦀️.rs"]
 mod prepared_binding;
 pub use prepared_binding::ArtifactStorePreparedBinding;
-#[path = "../../🧩️composition/📬️publication/🤝️group/🔏️digest/🦀️.rs"]
-pub mod batch_digest;
+pub use semio_os_store_canonical_json::batch_digest;
 #[path = "../../🧵️canonical-edit/🧳️source/🦀️.rs"]
 pub mod native_source;
 #[path = "📥️lifted/📝️text/🦀️.rs"]
@@ -63,26 +60,33 @@ use crate::lifted_text::ArtifactOperationText;
 use semio_os_store_one_item::{ARTIFACT_STORE_ONE_ITEM_ID_BYTES, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_RETRIES, ArtifactStoreOneItemCheckpoint, ArtifactStoreOneItemFootprint, ArtifactStoreOneItemGrant, ArtifactStoreOneItemPreparationStep};
 use semio_os_store_command::HistoryLane;
 use semio_os_store_one_item::LaneItemReceipt;
+use semio_framework_job::{Generation, OperationId};
+use semio_framework_value::{
+    FactoryAuthority, FactoryRetirement, OriginalReceivingPrimary, RetirementDemand, SharedUtf8,
+    ValueRefusalKind, paged::PagedUtf8,
+    retained_clone::{admit_retained_clone_close, retained_clone_grant_admits},
+};
+use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
+use semio_os_spr::{MutationMessage, command::MutationMessagePublication};
 
 #[path = "🪪️authority/🦀️.rs"]
 mod publication_authority_retirement;
 
-/// 🪪 Exact live publication metadata minted by the Store and shared immutably with the
-/// domain preparation owner. Apps cannot invent cursor position, sequence, clock, or actor.
+/// 🪪 Immutable Store-issued cursor position, sequence, clock and actor for domain preparation.
 pub struct ArtifactStoreOneItemLiveAuthority {
-    operation: semio_framework_job::OperationId,
-    generation: semio_framework_job::Generation,
+    operation: OperationId,
+    generation: Generation,
     base_revision: [u8; 32],
     base_applied_edit_count: usize,
     next_sequence_number: i32,
     next_clock: HybridLogicalTimestamp,
-    actor: semio_framework_value::SharedUtf8,
+    actor: SharedUtf8,
     pub line: Option<String>,
     pub group_id: Option<String>,
     pub stamped_edit_id: Option<String>,
 }
 
-/// 🪪️ The capability a store engine presents to mint a live authority. Only a live store log hands an implementor out (`StoreLog::mint_witness`); a type that implements it elsewhere fabricates a publication authority and is a review finding.
+/// 🎟️ Only a witness from `StoreLog::mint_witness` may mint live publication authority.
 pub trait StoreMintWitness {}
 
 impl ArtifactStoreOneItemLiveAuthority {
@@ -90,13 +94,13 @@ impl ArtifactStoreOneItemLiveAuthority {
     /// clock and actor state, so only the Store engine mints; a domain receives the minted authority, never its fields.
     #[cfg(any(test, feature = "testkit"))]
     pub fn mint(
-        operation: semio_framework_job::OperationId,
-        generation: semio_framework_job::Generation,
+        operation: OperationId,
+        generation: Generation,
         base_revision: [u8; 32],
         base_applied_edit_count: usize,
         next_sequence_number: i32,
         next_clock: HybridLogicalTimestamp,
-        actor: semio_framework_value::SharedUtf8,
+        actor: SharedUtf8,
         line: Option<String>,
         group_id: Option<String>,
         stamped_edit_id: Option<String>,
@@ -107,13 +111,13 @@ impl ArtifactStoreOneItemLiveAuthority {
     /// 🪙️ The cross-crate entry of [`Self::mint`]: the store engine presents the witness a live store log hands out, so the authority is never minted without one.
     pub fn mint_for_store(
         _witness: &dyn StoreMintWitness,
-        operation: semio_framework_job::OperationId,
-        generation: semio_framework_job::Generation,
+        operation: OperationId,
+        generation: Generation,
         base_revision: [u8; 32],
         base_applied_edit_count: usize,
         next_sequence_number: i32,
         next_clock: HybridLogicalTimestamp,
-        actor: semio_framework_value::SharedUtf8,
+        actor: SharedUtf8,
         line: Option<String>,
         group_id: Option<String>,
         stamped_edit_id: Option<String>,
@@ -123,13 +127,13 @@ impl ArtifactStoreOneItemLiveAuthority {
 
     /// 🔁️ Re-derives the authority of an already committed publication from decoded durable recovery data, so recovery can verify the edit it replays; it never grants a new publication, because the digest and revision checks that follow bind it to the recorded outcome.
     pub fn from_recovered_outcome(
-        operation: semio_framework_job::OperationId,
-        generation: semio_framework_job::Generation,
+        operation: OperationId,
+        generation: Generation,
         base_revision: [u8; 32],
         base_applied_edit_count: usize,
         next_sequence_number: i32,
         next_clock: HybridLogicalTimestamp,
-        actor: semio_framework_value::SharedUtf8,
+        actor: SharedUtf8,
         line: Option<String>,
         group_id: Option<String>,
         stamped_edit_id: Option<String>,
@@ -143,15 +147,15 @@ impl ArtifactStoreOneItemLiveAuthority {
     }
 
     /// 🎭️ The Store-minted actor text every edit of this publication carries.
-    pub fn actor_utf8(&self) -> &semio_framework_value::SharedUtf8 {
+    pub fn actor_utf8(&self) -> &SharedUtf8 {
         &self.actor
     }
 
-    pub fn operation(&self) -> semio_framework_job::OperationId {
+    pub fn operation(&self) -> OperationId {
         self.operation
     }
 
-    pub fn generation(&self) -> semio_framework_job::Generation {
+    pub fn generation(&self) -> Generation {
         self.generation
     }
 
@@ -174,16 +178,10 @@ impl ArtifactStoreOneItemLiveAuthority {
     pub fn actor(&self) -> &str {
         &self.actor
     }
-    pub fn admit_actor_lease(&self,effect:&mut RetainedAllocationEffect<'_>)->Result<(semio_framework_value::SharedUtf8,RetainedCloneProgress),ValueError>{self.actor.admit_clone(effect).result}
+    pub fn admit_actor_lease(&self,effect:&mut RetainedAllocationEffect<'_>)->Result<(SharedUtf8,RetainedCloneProgress),ValueError>{self.actor.admit_clone(effect).result}
 
-    /// 🪪️ The globally unique identity of the edit this authority publishes — content-addressed
-    /// over the actor, the sequence and the HLC tick the Store minted, so two replicas' edits never
-    /// share an identity the way a replica-local counter would. The Store stamps it on the staged edit.
-    ///
-    /// 🔏 A server-stamped publication instead publishes under the identity its durable
-    /// decision was hashed over: the approval's own mutation id, itself content-addressed over the
-    /// job and the proposal, so the uniqueness argument above still holds and the committed edit
-    /// carries the identity every downstream verifier (WAL, ledger, actor frontier) binds against.
+    /// 🪪️ Returns the edit identity from the actor, sequence and Store clock, or the approval's
+    /// job-and-proposal mutation identity bound by its durable decision.
     pub fn edit_id(&self) -> String {
         if let Some(stamped) = self.stamped_edit_id.as_ref() {
             return stamped.clone();
@@ -213,17 +211,13 @@ impl ArtifactStoreOneItemLiveAuthority {
         self.group_id.as_deref()
     }
 
-    /// 🔏 The server-stamped identity this publication was minted under, or `None` for every
-    /// local gesture. The fold reads it to keep the stamped mutation id on the first folded item
-    /// instead of rewriting it to the store's `<edit-id>#<position>` form.
+    /// 🔏 Supplies the server identity the fold preserves on the first item, when present.
     pub fn stamped_edit_id(&self) -> Option<&str> {
         self.stamped_edit_id.as_deref()
     }
 
-    /// 🧾️ The ONE semantic edit a one-item preparation publishes: `forward` with its `inverse` rows, minted entirely from
-    /// this authority (identity, actor, line, group, sequence, clock, base version) so no domain hand-builds an edit or
-    /// invents a field the Store validates. It carries no hand-written description (design §20.6): the fold stamps semantic
-    /// kind, label and transaction, and history labels the row from the leaf.
+    /// 🧾️ Mints one edit and its inverse from this Store authority. The fold supplies semantic
+    /// kind, label and transaction data (design §20.6).
     pub fn next_edit<Mutation>(&self, forward: Mutation, inverse: Vec<Mutation>) -> Edit<Mutation> {
         let id = self.edit_id();
         Edit {
@@ -265,7 +259,7 @@ impl ArtifactStoreOneItemLiveAuthority {
     }
 
     pub fn validate_semantic_edit<Mutation>(&self, edit: &Edit<Mutation>) -> Result<(), ValueError> {
-        let meta = edit.mutation_meta.first().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"one-item edit lacks its exact authority metadata"))?;
+        let meta = edit.mutation_meta.first().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated,"one-item edit lacks its exact authority metadata"))?;
         if edit.id.is_empty()
             || edit.id.len() > ARTIFACT_STORE_ONE_ITEM_ID_BYTES
             || edit.sequence_number != self.next_sequence_number
@@ -277,7 +271,7 @@ impl ArtifactStoreOneItemLiveAuthority {
             || meta.timestamp != self.next_clock
             || meta.group_id.as_deref() != self.group_id.as_deref()
         {
-            return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"one-item semantic edit disagrees with its immutable Store authority"));
+            return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"one-item semantic edit disagrees with its immutable Store authority"));
         }
         Ok(())
     }
@@ -315,7 +309,7 @@ impl ArtifactStoreOneItemLiveAuthority {
         prepared
     }
 
-    pub fn seal_prepared_owned<P, Mutation>(self: &Arc<Self>, edit: Box<Edit<Mutation>>, post_snapshot: Arc<P>, edit_digest: [u8; 32], identities: [semio_framework_value::paged::PagedUtf8<{usize::MAX}>; 3]) -> ArtifactStoreOneItemPrepared<P, Mutation> {
+    pub fn seal_prepared_owned<P, Mutation>(self: &Arc<Self>, edit: Box<Edit<Mutation>>, post_snapshot: Arc<P>, edit_digest: [u8; 32], identities: [PagedUtf8<{usize::MAX}>; 3]) -> ArtifactStoreOneItemPrepared<P, Mutation> {
         let [actor, applied_edit_id, tail_edit_id] = identities;
         let seal = ArtifactStoreOneItemSeal { authority: Arc::clone(self), edit_address: edit.as_ref() as *const Edit<Mutation> as usize, post_address: Arc::as_ptr(&post_snapshot) as usize, digest: edit_digest };
         ArtifactStoreOneItemPrepared { outcome_messages: None, foreign_step_presence: None, edit, post_snapshot, next_clock: self.next_clock, edit_digest, local_actor: Some(actor), applied_edit_id, tail_edit_id, seal }
@@ -328,7 +322,7 @@ impl ArtifactStoreOneItemLiveAuthority {
             || prepared.seal.post_address != Arc::as_ptr(&prepared.post_snapshot) as usize
             || prepared.seal.digest != prepared.edit_digest
         {
-            return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"one-item private Store seal disagrees with exact authority or moved owners"));
+            return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"one-item private Store seal disagrees with exact authority or moved owners"));
         }
         Ok(())
     }
@@ -341,30 +335,28 @@ pub struct ArtifactStoreOneItemSeal {
     pub digest: [u8; 32],
 }
 
-/// 📦 Fully prepared one-item candidate. The domain must build every potentially unbounded
-/// mutation inverse/diff/apply/encoding result inside its retained cursor before exposing this
-/// value. The store publication turn only validates fixed authorities and moves these owners.
+/// 📦 Owns the inverse, diff, applied root and encoding prepared by the domain cursor. The Store only checks authority and moves owners.
 pub struct ArtifactStoreOneItemPrepared<P, Mutation> {
-    outcome_messages: Option<semio_os_spr::command::MutationMessagePublication>,
+    outcome_messages: Option<MutationMessagePublication>,
     edit: Box<Edit<Mutation>>,
     pub post_snapshot: Arc<P>,
     pub next_clock: HybridLogicalTimestamp,
     edit_digest: [u8; 32],
     pub foreign_step_presence: Option<bool>,
-    pub local_actor: Option<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>,
-    pub applied_edit_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
-    pub tail_edit_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
+    pub local_actor: Option<PagedUtf8<{usize::MAX}>>,
+    pub applied_edit_id: PagedUtf8<{usize::MAX}>,
+    pub tail_edit_id: PagedUtf8<{usize::MAX}>,
     pub seal: ArtifactStoreOneItemSeal,
 }
 
 impl<P, Mutation> ArtifactStoreOneItemPrepared<P, Mutation> {
     /// 📨️ Captures an original diagnostic owner and its separately funded report copy.
-    pub fn record_outcome_messages(&mut self, messages: semio_os_spr::command::MutationMessagePublication) {
+    pub fn record_outcome_messages(&mut self, messages: MutationMessagePublication) {
         assert!(self.outcome_messages.is_none() && messages.ready(), "sealed diagnostic transfer requires one ready original owner");
         self.outcome_messages = Some(messages);
     }
     /// 👁️ Borrows semantic rows without surrendering the candidate's original owner.
-    pub fn outcome_messages(&self) -> &[semio_os_spr::MutationMessage] { self.outcome_messages.as_ref().map_or(&[], semio_os_spr::command::MutationMessagePublication::original_messages) }
+    pub fn outcome_messages(&self) -> &[MutationMessage] { self.outcome_messages.as_ref().map_or(&[], MutationMessagePublication::original_messages) }
 
     /// 🌐️ Captures the original domain producer's measured foreign-step decision.
     pub fn record_foreign_step_presence(&mut self, presence: bool) { self.foreign_step_presence = Some(presence); }
@@ -386,13 +378,13 @@ impl<P, Mutation> ArtifactStoreOneItemPrepared<P, Mutation> {
     pub fn foreign_step_presence(&self) -> Option<bool> { self.foreign_step_presence }
 
     /// 🎭️ The paged local actor the candidate retained for its publication, when the domain bound one.
-    pub fn local_actor(&self) -> Option<&semio_framework_value::paged::PagedUtf8<{usize::MAX}>> { self.local_actor.as_ref() }
+    pub fn local_actor(&self) -> Option<&PagedUtf8<{usize::MAX}>> { self.local_actor.as_ref() }
 
     /// 🏷️ The paged applied-edit identity the publication appends to the cursor.
-    pub fn applied_edit_id(&self) -> &semio_framework_value::paged::PagedUtf8<{usize::MAX}> { &self.applied_edit_id }
+    pub fn applied_edit_id(&self) -> &PagedUtf8<{usize::MAX}> { &self.applied_edit_id }
 
     /// 🏷️ The paged tail-edit identity the publication retains for undo.
-    pub fn tail_edit_id(&self) -> &semio_framework_value::paged::PagedUtf8<{usize::MAX}> { &self.tail_edit_id }
+    pub fn tail_edit_id(&self) -> &PagedUtf8<{usize::MAX}> { &self.tail_edit_id }
 
     /// 🔏️ The live authority this candidate is sealed under, shared immutably with the Store that minted it.
     pub fn authority(&self) -> &Arc<ArtifactStoreOneItemLiveAuthority> { &self.seal.authority }
@@ -408,7 +400,7 @@ impl<P, Mutation> ArtifactStoreOneItemPrepared<P, Mutation> {
 #[cfg(any(test, feature = "testkit"))]
 impl ArtifactStoreOneItemLiveAuthority {
     /// 🧪️ Rebinds the identity strings a law varies, on an authority no publication shares yet.
-    pub fn rebind_identity_for_law(&mut self, actor: semio_framework_value::SharedUtf8, group_id: String, stamped_edit_id: String, line: String) {
+    pub fn rebind_identity_for_law(&mut self, actor: SharedUtf8, group_id: String, stamped_edit_id: String, line: String) {
         self.actor = actor;
         self.group_id = Some(group_id);
         self.stamped_edit_id = Some(stamped_edit_id);
@@ -424,24 +416,24 @@ impl<P, Mutation> ArtifactStoreOneItemPrepared<P, Mutation> {
     }
 }
 
-/// 🧳️ The owners of a consumed sealed candidate, taken apart by the Store that stages or retires them.
+/// 🧳️ Owners of a sealed candidate, ready for staging or retirement.
 pub struct ArtifactStoreOneItemPreparedParts<P, Mutation> {
-    pub outcome_messages: Option<semio_os_spr::command::MutationMessagePublication>,
+    pub outcome_messages: Option<MutationMessagePublication>,
     pub edit: Box<Edit<Mutation>>,
     pub post_snapshot: Arc<P>,
     pub next_clock: HybridLogicalTimestamp,
     pub edit_digest: [u8; 32],
     pub foreign_step_presence: Option<bool>,
-    pub local_actor: Option<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>,
-    pub applied_edit_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
-    pub tail_edit_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
+    pub local_actor: Option<PagedUtf8<{usize::MAX}>>,
+    pub applied_edit_id: PagedUtf8<{usize::MAX}>,
+    pub tail_edit_id: PagedUtf8<{usize::MAX}>,
     pub authority: Arc<ArtifactStoreOneItemLiveAuthority>,
 }
 
-/// 🧳 Exact owner bundle transferred to a domain preparation factory only after preflight.
+/// 🧰️ Exact owners transferred to the domain factory after preflight.
 pub struct ArtifactStoreOneItemPreparationRequest<P, Input, Mutation> {
-    pub operation: semio_framework_job::OperationId,
-    pub generation: semio_framework_job::Generation,
+    pub operation: OperationId,
+    pub generation: Generation,
     pub base_revision: [u8; 32],
     pub lane: HistoryLane,
     pub authority: Arc<ArtifactStoreOneItemLiveAuthority>,
@@ -451,18 +443,16 @@ pub struct ArtifactStoreOneItemPreparationRequest<P, Input, Mutation> {
     pub snapshot_retirement: Arc<dyn SnapshotRetirementFactory<P>>,
 }
 
-/// 🧩 Domain-owned retained mutation preparation. Generic `Mutation` is intentionally not
-/// invoked by the store: a domain that cannot split its mutation semantics into these turns is
-/// rejected at admission instead of receiving false resumability credit.
+/// 🧩 The domain owns resumable mutation turns. Admission requires this protocol.
 pub trait ArtifactStoreOneItemPreparation<P, Mutation>: Send {
     /// 📨️ Borrows the semantic diagnostics owned by this exact structural preparation.
-    fn outcome_messages(&self) -> &[semio_os_spr::MutationMessage] { &[] }
+    fn outcome_messages(&self) -> &[MutationMessage] { &[] }
 
-    fn advance(&mut self, body:usize,grant: ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<ArtifactStoreOneItemPreparationStep, semio_framework_value::OriginalReceivingPrimary>;
+    fn advance(&mut self, body:usize,grant: ArtifactStoreOneItemGrant,receiving:&mut NativeDecodeControl<'_>) -> Result<ArtifactStoreOneItemPreparationStep, OriginalReceivingPrimary>;
     /// 🧮️ Quotes the physical item allowance for the next domain preparation turn.
     fn minimum_advance_items(&self, _body: usize) -> Result<usize, ValueError> { Ok(1) }
     /// 📏️ The whole turn ceiling classifies permanent misfits without increasing the spendable grant.
-    fn advance_with_turn_ceiling(&mut self, body: usize, grant: ArtifactStoreOneItemGrant, _turn_ceiling: RetainedCloneGrant, receiving: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<ArtifactStoreOneItemPreparationStep, semio_framework_value::OriginalReceivingPrimary> {
+    fn advance_with_turn_ceiling(&mut self, body: usize, grant: ArtifactStoreOneItemGrant, _turn_ceiling: RetainedCloneGrant, receiving: &mut NativeDecodeControl<'_>) -> Result<ArtifactStoreOneItemPreparationStep, OriginalReceivingPrimary> {
         self.advance(body, grant, receiving)
     }
     /// ⛽️ The entire latest advance reports actual work, including observed native work and failures, and resets on denial.
@@ -473,17 +463,19 @@ pub trait ArtifactStoreOneItemPreparation<P, Mutation>: Send {
     fn cancel(&mut self);
     /// 🧷️ Exposes only the pending original decoder callback owned by this preparation.
     fn has_pending_receiving_recovery(&self)->bool;
-    fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>;
+    fn pending_receiving_demand(&self)->Option<RetirementDemand>;
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>;
     /// 🧾️ Settles the actual receiving frame through the same original decoder before close.
-    fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>;
+    fn finish_receiving_recovery(&mut self,_body:usize,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>;
     fn begin_close(&mut self);
     /// 🧷️ Native wire owners retain this exact original decoder cleanup capability across cancellation.
     fn close_original_step(&mut self,original:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
-        let admitted=(||->Result<bool,RetirementPollExit>{let g=effect.grant();let demand=semio_framework_value::RetirementDemand{copy_bytes:self.next_close_copy_byte_demand()?,capacity_bytes:self.next_close_capacity_byte_demand(g.maximum_copy_bytes)?,release_bytes:self.next_close_release_byte_demand()?,depth:self.next_close_depth_demand()?};if !semio_framework_value::retained_clone::retained_clone_grant_admits(g,demand){return Ok(false)}original.charge(demand.capacity_bytes)?;Ok(true)})();
+        let admitted=(||->Result<bool,RetirementPollExit>{let g=effect.grant();let demand=RetirementDemand{copy_bytes:self.next_close_copy_byte_demand()?,capacity_bytes:self.next_close_capacity_byte_demand(g.maximum_copy_bytes)?,release_bytes:self.next_close_release_byte_demand()?,depth:self.next_close_depth_demand()?};if !retained_clone_grant_admits(g,demand){return Ok(false)}original.charge(demand.capacity_bytes)?;Ok(true)})();
         match admitted{Ok(true)=>self.close_step(effect),Ok(false)=>RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Progress(Default::default()))),Err(error)=>RetirementPollExit::settle(effect,Err(error))}
     }
     fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll;
+    /// ⛽️ Quotes the selected original close action before its Work loan.
+    fn next_close_work(&self, _body: usize) -> Result<u64, ValueError> { Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"preparation has no selected close Work quote")) }
     fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError>;
     fn next_close_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, ValueError>;
     fn next_close_release_byte_demand(&self) -> Result<usize, ValueError>;
@@ -491,13 +483,11 @@ pub trait ArtifactStoreOneItemPreparation<P, Mutation>: Send {
     fn terminal_is_empty(&self) -> bool;
 }
 
-/// 🏭️ Exact app-owned factory. `preflight` must not allocate, copy the mutation, or retain
-/// the supplied references; `begin` receives ownership only after the declared footprint passes.
-pub trait ArtifactStoreOneItemPreparationFactory<P, Mutation>: semio_framework_value::FactoryRetirement + Send + Sync {
+/// 🏭️ `preflight` borrows without allocating or copying. `begin` takes ownership after footprint admission.
+pub trait ArtifactStoreOneItemPreparationFactory<P, Mutation>: FactoryRetirement + Send + Sync {
     /// 🔏️ Admits the original typed aggregate edit's canonical digest owner without replacing its payload.
     fn begin_batch_digest(&self, edit: &mut Option<Box<Edit<Mutation>>>, grant: RetainedCloneGrant) -> Result<Option<(Box<dyn ArtifactStoreBatchDigest<Mutation>>, RetainedCloneProgress)>, ValueError>;
-    /// 📦️ Borrows the domain codec wire of this factory's exact original prepared mutation. `None` is the answer of every factory without a domain codec: the
-    /// mutation then authors through its store's installed canonical [`ArtifactOperationWire`], so no factory is ever the only way a lane authors.
+    /// 📦️ Borrows the domain wire for this original mutation. `None` uses the Store's [`ArtifactOperationWire`].
     fn operation_wire_source<'a>(&self, _mutation: &'a Mutation) -> Option<ArtifactPreparedOperationSource<'a>> { None }
     /// 🏷️ Borrows the `(entity, kind)` schema pair of a domain-codec mutation; `None` defers to the store's canonical [`ArtifactOperationWire`].
     fn operation_schema_parts<'a>(&'a self, _mutation: &'a Mutation) -> Option<(&'a str, &'a str)> { None }
@@ -506,26 +496,19 @@ pub trait ArtifactStoreOneItemPreparationFactory<P, Mutation>: semio_framework_v
     fn begin_copy_byte_demand(&self, mutation:&Mutation, lane:HistoryLane)->Result<usize,ValueError>;
     fn begin(&self, request: ArtifactStoreOneItemPreparationRequest<P, Mutation, Mutation>, grant: ArtifactStoreOneItemGrant) -> Result<(Box<dyn ArtifactStoreOneItemPreparation<P, Mutation>>, RetainedCloneProgress), (ValueError, ArtifactStoreOneItemPreparationRequest<P, Mutation, Mutation>)>;
 
-    /// 🕰️ Declares a server-derived publication clock the factory will stamp on its prepared edit,
-    /// so the Store mints the authority at that exact tick instead of its own wall-clock one. A
-    /// factory that returns `None` keeps the Store's clock, which is what every local gesture wants.
+    /// 🕰️ Supplies the exact server tick for stamped edits. Local gestures use the Store clock.
     fn stamped_clock(&self) -> Option<HybridLogicalTimestamp> {
         None
     }
 
-    /// 🔏 Declares the server-derived mutation identity the factory will stamp on its prepared edit.
-    /// A stamped publication is hashed into a durable decision under this exact identity before the
-    /// Store ever sees it, so the Store must publish under it rather than mint its own — otherwise
-    /// the committed edit carries an identity no verifier can bind to the approval it executed.
-    /// `None` keeps the Store's content-addressed mint, which is what every local gesture wants.
+    /// 🔏 Supplies the exact mutation identity hashed into the durable decision. Local gestures
+    /// use the Store's content-addressed identity.
     fn stamped_mutation_id(&self) -> Option<&MutationId> {
         None
     }
 }
 
-/// 🏭️ The per-item app authority one batched gesture draws on, erased over whichever input its
-/// lane admits: a typed mutation for the app's own document lane, an owned wire item for a member.
-/// The batch machine calls it exactly once per staged mutation and never inspects the input.
+/// 🖐️ Per-item authority for a typed document mutation or owned member wire item. The batch invokes it once on opaque input.
 pub trait ArtifactStoreBatchItemAuthority<P, Mutation>: Send + Sync {
     type Input: Send + 'static;
     fn operation_wire_source<'a>(&self, _mutation: &'a Mutation) -> Option<ArtifactPreparedOperationSource<'a>> { None }
@@ -536,9 +519,13 @@ pub trait ArtifactStoreBatchItemAuthority<P, Mutation>: Send + Sync {
     fn begin_copy_byte_demand(&self, input:&Self::Input, lane:HistoryLane)->Result<usize,ValueError>;
     fn begin(&self, request: ArtifactStoreOneItemPreparationRequest<P, Self::Input, Mutation>, grant: ArtifactStoreOneItemGrant) -> Result<(Box<dyn ArtifactStoreOneItemPreparation<P, Mutation>>, RetainedCloneProgress), (ValueError, ArtifactStoreOneItemPreparationRequest<P, Self::Input, Mutation>)>;
 
+    /// 🎟️ Quotes the original input retirement factory's next birth.
+    fn input_retirement_work(&self, _input: &Self::Input) -> Result<u64, ValueError> { Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"batch input authority has no retirement Work quote")) }
+    /// 🎟️ Quotes transfer of this authority into its captured retirement issuers.
+    fn authority_retirement_work(&self) -> Result<u64, ValueError> { Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"batch item authority has no retirement Work quote")) }
     fn input_retirement_birth_bytes(&self, input: &Self::Input) -> usize;
     fn retire_input(&self, input: &mut Option<Self::Input>, effect: &mut RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkPoll<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress), semio_framework_value::OriginalRetirementFailure>;
-    fn into_retirement_authorities(self) -> [Option<semio_framework_value::FactoryAuthority>; 2];
+    fn into_retirement_authorities(self) -> [Option<FactoryAuthority>; 2];
     fn stamped_clock(&self) -> Option<HybridLogicalTimestamp> {
         None
     }
@@ -563,18 +550,20 @@ impl<P: Send + Sync, Mutation: Send + 'static> ArtifactStoreBatchItemAuthority<P
     }
 
     fn begin_demand(&self, input: &Mutation, lane: HistoryLane) -> Result<RetainedCloneBirthDemand, ValueError> { self.preparation.as_ref().begin_demand(input, lane) }
-    fn begin_copy_byte_demand(&self,input:&Mutation,lane:HistoryLane)->Result<usize,semio_framework_value::ValueError>{self.preparation.as_ref().begin_copy_byte_demand(input, lane)}
+    fn begin_copy_byte_demand(&self,input:&Mutation,lane:HistoryLane)->Result<usize,ValueError>{self.preparation.as_ref().begin_copy_byte_demand(input, lane)}
 
     fn begin(&self, request: ArtifactStoreOneItemPreparationRequest<P, Mutation, Mutation>, grant: ArtifactStoreOneItemGrant) -> Result<(Box<dyn ArtifactStoreOneItemPreparation<P, Mutation>>, RetainedCloneProgress), (ValueError, ArtifactStoreOneItemPreparationRequest<P, Mutation, Mutation>)> {
         self.preparation.as_ref().begin(request, grant)
     }
 
+    fn input_retirement_work(&self, input: &Mutation) -> Result<u64, ValueError> { self.retirement.retire_owned_work_demand(input) }
+    fn authority_retirement_work(&self) -> Result<u64, ValueError> { Ok(1) }
     fn input_retirement_birth_bytes(&self, input: &Mutation) -> usize { self.retirement.retirement_birth_bytes(input) }
     fn retire_input(&self, input: &mut Option<Mutation>, effect: &mut RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkPoll<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress), semio_framework_value::OriginalRetirementFailure> { factory_retire_owned(self.retirement.as_ref(), input, effect) }
-    fn into_retirement_authorities(self) -> [Option<semio_framework_value::FactoryAuthority>; 2] {
-        let preparation: Arc<dyn semio_framework_value::FactoryRetirement> = self.preparation;
-        let retirement: Arc<dyn semio_framework_value::FactoryRetirement> = self.retirement;
-        [Some(semio_framework_value::FactoryAuthority::new(preparation)), Some(semio_framework_value::FactoryAuthority::new(retirement))]
+    fn into_retirement_authorities(self) -> [Option<FactoryAuthority>; 2] {
+        let preparation: Arc<dyn FactoryRetirement> = self.preparation;
+        let retirement: Arc<dyn FactoryRetirement> = self.retirement;
+        [Some(FactoryAuthority::new(preparation)), Some(FactoryAuthority::new(retirement))]
     }
     fn stamped_clock(&self) -> Option<HybridLogicalTimestamp> {
         self.preparation.as_ref().stamped_clock()
@@ -589,16 +578,15 @@ pub struct ArtifactStoreWireRetirement { pub schema: Option<String>, pub bytes: 
 
 impl ErasedSnapshotRetirement for ArtifactStoreWireRetirement {
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
-    fn next_demand(&self, _body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand {release_bytes:self.schema.as_ref().map(|value|value.capacity()).or_else(||self.bytes.as_ref().map(|value|value.capacity())).unwrap_or(0),depth:usize::from(!self.terminal_is_empty()),..Default::default()})}
+    fn next_demand(&self, _body:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand {release_bytes:self.schema.as_ref().map(|value|value.capacity()).or_else(||self.bytes.as_ref().map(|value|value.capacity())).unwrap_or(0),depth:usize::from(!self.terminal_is_empty()),..Default::default()})}
     fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(0) }
     fn next_capacity_byte_demand(&self, _body: usize) -> Result<usize, ValueError> { Ok(0) }
     fn next_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.schema.as_ref().map(|value| value.capacity()).or_else(|| self.bytes.as_ref().map(|value| value.capacity())).unwrap_or(0)) }
     fn next_depth_demand(&self) -> Result<usize, ValueError> { Ok(usize::from(!self.terminal_is_empty())) }
     fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
-        use semio_framework_value::retained_clone::{RetainedCloneStep, RetainedCloneProgress};
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
-        if grant.maximum_depth == 0 { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "wire retirement requires admitted depth").into()); }
+        if grant.maximum_depth == 0 { return Err(ValueError::literal(ValueRefusalKind::DepthLimit, "wire retirement requires admitted depth").into()); }
         let release = self.next_release_byte_demand()?;
         if release > grant.maximum_release_bytes { return Ok(RetainedCloneStep::Progress(Default::default())); }
         if self.schema.is_some() { self.schema = None; } else { self.bytes = None; }
@@ -608,11 +596,10 @@ impl ErasedSnapshotRetirement for ArtifactStoreWireRetirement {
     fn terminal_is_empty(&self) -> bool { self.schema.is_none() && self.bytes.is_none() }
 }
 
-/// 🧳 One item's exact owner bundle, minted by the store from the batch's single shared live
-/// authority and the running post root the item before it produced.
+/// 🪢️ Item owners issued from the batch's shared live authority and the prior post root.
 pub struct ArtifactStoreBatchItemRequest<P, Mutation> {
-    pub operation: semio_framework_job::OperationId,
-    pub generation: semio_framework_job::Generation,
+    pub operation: OperationId,
+    pub generation: Generation,
     pub base_revision: [u8; 32],
     pub lane: HistoryLane,
     pub authority: Arc<ArtifactStoreOneItemLiveAuthority>,
@@ -621,8 +608,7 @@ pub struct ArtifactStoreBatchItemRequest<P, Mutation> {
     pub snapshot_retirement: Arc<dyn SnapshotRetirementFactory<P>>,
 }
 
-/// 🧺️ The still-unstaged inputs of one admitted gesture. `remaining` is the only census the batch
-/// machine reads; every owner leaves through `begin_next` or one bounded `close_step`.
+/// 🧺️ Unstaged inputs leave through `begin_next` or bounded `close_step`. `remaining` reports their count.
 pub trait ArtifactStoreBatchSource<P, Mutation>: Send {
     fn operation_wire_source<'a>(&self, mutation: &'a Mutation) -> Option<ArtifactPreparedOperationSource<'a>>;
     fn operation_schema_parts<'a>(&'a self, mutation: &'a Mutation) -> Option<(&'a str, &'a str)>;
@@ -632,7 +618,8 @@ pub trait ArtifactStoreBatchSource<P, Mutation>: Send {
     fn next_begin_copy_byte_demand(&self, lane:HistoryLane)->Result<usize,ValueError>;
     fn begin_next(&mut self, request: ArtifactStoreBatchItemRequest<P, Mutation>, grant: ArtifactStoreOneItemGrant) -> Result<(Box<dyn ArtifactStoreOneItemPreparation<P, Mutation>>, RetainedCloneProgress), (ValueError, ArtifactStoreBatchItemRequest<P, Mutation>)>;
     fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll;
-    fn retirement_demands(&self, maximum_body_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError>;
+    fn retirement_demands(&self, maximum_body_bytes: usize) -> Result<RetirementDemand, ValueError>;
+    fn next_close_work(&self, maximum_body_bytes: usize) -> Result<u64, ValueError>;
     fn terminal_is_empty(&self) -> bool;
 }
 
@@ -645,13 +632,13 @@ pub struct ArtifactStoreBatchSourceOf<P, Mutation, A: ArtifactStoreBatchItemAuth
     issuer: Option<member_owned_batch::SourceRetirementIssuer<A::Input>>,
     pub retirement: Option<Box<dyn member_owned_batch::BatchRetirement>>,
     active_input: Option<Box<dyn ErasedSnapshotRetirement>>,
-    pub authority_close: [Option<semio_framework_value::FactoryAuthority>; 2],
+    pub authority_close: [Option<FactoryAuthority>; 2],
     pub wire: Option<ArtifactOperationWire<Mutation>>,
     pub marker: PhantomData<fn() -> (P, Mutation)>,
 }
 
 impl<P, Mutation, A: ArtifactStoreBatchItemAuthority<P, Mutation>> ArtifactStoreBatchSourceOf<P, Mutation, A> {
-    fn input_transfer_copy_bytes()->Result<usize,ValueError>{size_of::<A::Input>().checked_mul(2).and_then(|bytes|size_of::<ArtifactStoreBatchItemRequest<P,Mutation>>().checked_mul(2).and_then(|headers|bytes.checked_add(headers))).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original batch input/header quote overflow"))}
+    fn input_transfer_copy_bytes()->Result<usize,ValueError>{size_of::<A::Input>().checked_mul(2).and_then(|bytes|size_of::<ArtifactStoreBatchItemRequest<P,Mutation>>().checked_mul(2).and_then(|headers|bytes.checked_add(headers))).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original batch input/header quote overflow"))}
     pub fn new(authority: A, inputs: Vec<A::Input>, issuer: Option<member_owned_batch::SourceRetirementIssuer<A::Input>>, wire: Option<ArtifactOperationWire<Mutation>>) -> Self {
         Self { authority: Some(authority), inputs: inputs.into(), paged_inputs: None, census: 0, footprint: ArtifactStoreOneItemFootprint { work_items: 0, retained_bytes: 0 }, issuer, retirement: None, active_input: None, authority_close: Default::default(), wire, marker: PhantomData }
     }
@@ -693,20 +680,20 @@ impl<P: Send, Mutation, A: ArtifactStoreBatchItemAuthority<P, Mutation>> Artifac
         Ok(None)
     }
     fn next_begin_demand(&self, lane: HistoryLane) -> Result<RetainedCloneBirthDemand, ValueError> {
-        let authority=self.authority.as_ref().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"batch source lost its original item authority"))?;
-        let input=self.input(0).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"batch source has no original input before preparation birth"))?;
+        let authority=self.authority.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"batch source lost its original item authority"))?;
+        let input=self.input(0).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"batch source has no original input before preparation birth"))?;
         authority.begin_demand(input,lane)
     }
     fn next_begin_copy_byte_demand(&self,lane:HistoryLane)->Result<usize,ValueError>{
-        let authority=self.authority.as_ref().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"batch source lost its original copy issuer"))?;
-        let input=self.input(0).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"batch source has no original input before header capture"))?;
-        authority.begin_copy_byte_demand(input,lane)?.checked_add(Self::input_transfer_copy_bytes()?).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original batch child header quote overflow"))
+        let authority=self.authority.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"batch source lost its original copy issuer"))?;
+        let input=self.input(0).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"batch source has no original input before header capture"))?;
+        authority.begin_copy_byte_demand(input,lane)?.checked_add(Self::input_transfer_copy_bytes()?).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original batch child header quote overflow"))
     }
     fn begin_next(&mut self, request: ArtifactStoreBatchItemRequest<P, Mutation>, grant: ArtifactStoreOneItemGrant) -> Result<(Box<dyn ArtifactStoreOneItemPreparation<P, Mutation>>, RetainedCloneProgress), (ValueError, ArtifactStoreBatchItemRequest<P, Mutation>)> {
         let demand=match self.next_begin_demand(request.lane){Ok(demand)=>demand,Err(error)=>return Err((error,request))};
         if let Err(error)=demand.admit(grant.retained_grant()){return Err((error,request));}
         let copy=match self.next_begin_copy_byte_demand(request.lane){Ok(bytes)=>bytes,Err(error)=>return Err((error,request))};
-        if grant.maximum_copy_bytes<copy{return Err((ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original batch input/header transfer is not funded"),request));}
+        if grant.maximum_copy_bytes<copy{return Err((ValueError::literal(ValueRefusalKind::WorkLimit,"original batch input/header transfer is not funded"),request));}
         let transfer=match Self::input_transfer_copy_bytes(){Ok(bytes)=>bytes,Err(error)=>return Err((error,request))};
         let child=ArtifactStoreOneItemGrant{maximum_copy_bytes:grant.maximum_copy_bytes-transfer,..grant};
         let (mutation, flat)=self.take_input().expect("observed original batch item input");
@@ -723,18 +710,28 @@ impl<P: Send, Mutation, A: ArtifactStoreBatchItemAuthority<P, Mutation>> Artifac
             }
         }
     }
+    fn next_close_work(&self, body: usize) -> Result<u64, ValueError> {
+        let plus_one=|work:u64|work.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"batch source Work quote overflow"));
+        if let Some(owner)=self.retirement.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.work(body)}}
+        if let Some(issuer)=self.issuer.as_ref(){return plus_one((issuer.work)(&self.inputs)?)}
+        if let Some(owner)=self.active_input.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}
+        if let Some(input)=self.input(0){return plus_one(self.authority.as_ref().ok_or_else(||ValueError::invariant("batch source lost input authority"))?.input_retirement_work(input)?)}
+        if self.inputs.capacity()!=0||self.paged_inputs.is_some(){return Ok(1)}
+        if let Some(authority)=self.authority.as_ref(){return authority.authority_retirement_work()}
+        if let Some(owner)=self.authority_close.iter().find_map(Option::as_ref){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}
+        Ok(0)
+    }
     fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
         let result = self.close_ladder(effect);
         RetirementPollExit::settle(effect, result)
     }
-    fn retirement_demands(&self, maximum_body_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
-        use semio_framework_value::RetirementDemand;
-        let nested = |mut demand: RetirementDemand| -> Result<RetirementDemand, ValueError> { demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "batch source depth overflow"))?; Ok(demand) };
+    fn retirement_demands(&self, maximum_body_bytes: usize) -> Result<RetirementDemand, ValueError> {
+        let nested = |mut demand: RetirementDemand| -> Result<RetirementDemand, ValueError> { demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(ValueRefusalKind::DepthLimit, "batch source depth overflow"))?; Ok(demand) };
         if let Some(retirement) = self.retirement.as_ref() { return if retirement.terminal_is_empty() { Ok(RetirementDemand { release_bytes: size_of_val(retirement.as_ref()), depth: 1, ..Default::default() }) } else { nested(retirement.demands(maximum_body_bytes)?) }; }
         if let Some(issuer) = self.issuer.as_ref() { return Ok(RetirementDemand { capacity_bytes: issuer.birth_bytes, depth: 2, ..Default::default() }); }
         if let Some(active) = self.active_input.as_ref() { return nested(artifact_retirement_box_demands(active, maximum_body_bytes)?); }
         if let Some(input) = self.input(0) { return Ok(RetirementDemand { capacity_bytes: self.authority.as_ref().expect("original batch authority").input_retirement_birth_bytes(input), depth: 2, ..Default::default() }); }
-        if self.inputs.capacity() != 0 { return Ok(RetirementDemand { release_bytes: self.inputs.capacity().checked_mul(size_of::<A::Input>()).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "batch source backing layout overflow"))?, depth: 1, ..Default::default() }); }
+        if self.inputs.capacity() != 0 { return Ok(RetirementDemand { release_bytes: self.inputs.capacity().checked_mul(size_of::<A::Input>()).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "batch source backing layout overflow"))?, depth: 1, ..Default::default() }); }
         if let Some(pages) = self.paged_inputs.as_ref() { return Ok(RetirementDemand { release_bytes: pages.empty_release_bytes(), depth: 1, ..Default::default() }); }
         if self.authority.is_some() { return Ok(RetirementDemand { copy_bytes: size_of::<A>(), depth: 1, ..Default::default() }); }
         if let Some(authority) = self.authority_close.iter().find_map(Option::as_ref) { return nested(authority.demands(maximum_body_bytes)?); }
@@ -749,16 +746,19 @@ impl<P: Send, Mutation, A: ArtifactStoreBatchItemAuthority<P, Mutation>> Artifac
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
         let demand = self.retirement_demands(grant.maximum_copy_bytes)?;
-        if grant.maximum_depth < demand.depth { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "batch source exceeds admitted depth").into()); }
+        if grant.maximum_depth < demand.depth { return Err(ValueError::literal(ValueRefusalKind::DepthLimit, "batch source exceeds admitted depth").into()); }
         if demand.copy_bytes > grant.maximum_copy_bytes || demand.capacity_bytes > grant.maximum_capacity_bytes || demand.release_bytes > grant.maximum_release_bytes { return Ok(RetainedCloneStep::Progress(Default::default())); }
         let child = RetainedCloneGrant { maximum_items: 1, maximum_depth: grant.maximum_depth - 1, ..grant };
+        macro_rules! paid_inline { () => { if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); } }; }
         if let Some(retirement) = self.retirement.as_mut() {
-            if !retirement.terminal_is_empty() { let step = RetirementPollExit::resume(retirement.step(child.maximum_copy_bytes,&mut effect.nested(child)))?; let step = semio_framework_value::retained_clone::admit_retained_clone_close(child, step, retirement.terminal_is_empty(), "batch source typed retirement")?; return Ok(RetainedCloneStep::Progress(step.progress())); }
+            if !retirement.terminal_is_empty() { let step = RetirementPollExit::resume(retirement.step(child.maximum_copy_bytes,&mut effect.nested(child)))?; let step = admit_retained_clone_close(child, step, retirement.terminal_is_empty(), "batch source typed retirement")?; return Ok(RetainedCloneStep::Progress(step.progress())); }
+            paid_inline!();
             self.retirement = None;
             self.issuer = None;
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() }));
         }
         if let Some(begin) = self.issuer.as_ref().map(|issuer| issuer.begin) {
+            paid_inline!();
             let mut inputs = Some(std::mem::take(&mut self.inputs));
             let turn = begin(&mut inputs, &mut effect.nested(child));
             return match turn.result {
@@ -768,32 +768,40 @@ impl<P: Send, Mutation, A: ArtifactStoreBatchItemAuthority<P, Mutation>> Artifac
             };
         }
         if self.active_input.is_some() { let step = RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.active_input, child.maximum_copy_bytes, &mut effect.nested(child)))?; return Ok(RetainedCloneStep::Progress(step.progress())); }
-        if let Some((value, flat)) = self.take_input() {
+        if self.input(0).is_some() {
+            paid_inline!();
+            let (value,flat)=self.take_input().expect("observed original batch input");
             let mut input = Some(value);
             let poll = self.authority.as_ref().expect("original batch input authority").retire_input(&mut input, &mut effect.nested(child));
             if let Some(input) = input { self.return_input(input, flat); }
             let (owner, progress) = RetirementPollExit::resume(poll)?;
             self.active_input = Some(owner);
-            if !progress.fits(child) || progress.retained_capacity_bytes != demand.capacity_bytes { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "batch input constructor changed its receipt").into()); }
+            if !progress.fits(child) || progress.retained_capacity_bytes != demand.capacity_bytes { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "batch input constructor changed its receipt").into()); }
             return Ok(RetainedCloneStep::Progress(progress));
         }
         if self.inputs.capacity() != 0 {
+            paid_inline!();
             self.inputs = VecDeque::new();
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() }));
         }
         if let Some(pages) = self.paged_inputs.as_mut() {
+            paid_inline!();
             pages.release_empty_backing();
             if pages.backing_is_empty() { self.paged_inputs = None; }
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() }));
         }
-        if let Some(authority) = self.authority.take() {
+        if self.authority.is_some() {
+            let work=self.authority.as_ref().unwrap().authority_retirement_work()?;
+            if !effect.performed(work)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+            let authority=self.authority.take().unwrap();
             self.authority_close = authority.into_retirement_authorities();
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }));
         }
         if let Some(slot) = self.authority_close.iter_mut().find(|slot| slot.is_some()) {
             let authority = slot.as_mut().ok_or_else(|| ValueError::invariant("batch source authority slot absent"))?;
+            if authority.terminal_is_empty(){paid_inline!();*slot=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));}
             let step = RetirementPollExit::resume(authority.step(child.maximum_copy_bytes, &mut effect.nested(child)))?;
-            let step = semio_framework_value::retained_clone::admit_retained_clone_close(child, step, authority.terminal_is_empty(), "batch source authority")?;
+            let step = admit_retained_clone_close(child, step, authority.terminal_is_empty(), "batch source authority")?;
             if authority.terminal_is_empty() { *slot = None; }
             return Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(step.progress()) } else { RetainedCloneStep::Progress(step.progress()) });
         }
@@ -815,9 +823,7 @@ impl<P: Send, Mutation, A: ArtifactStoreBatchItemAuthority<P, Mutation>> Artifac
 
 
 
-/// 🔄 Persistent store-side operation phases. Publication and ACK are distinct turns; close
-/// remains observable until the domain owner proves exact terminal emptiness.
+/// 🔄 Publication and ACK take distinct turns. Close settles on proof that the domain owner is empty.
 pub use semio_os_store_one_item::ArtifactStoreOneItemPublicationPhase;
 
 pub use semio_os_store_one_item::ArtifactStoreOneItemAdvance;
-

@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio-tech.com/schema/volleyball/match/v1",
+  "title": "semio.volleyball.match/v1",
+  "description": "🎬️ The command and event contract of a volleyball match (CQRS with event sourcing). Commands are decided against the state projected from the log and answer with events; undo is not an event, it replays the log without the last rally. Frame of every position: metres, origin at the court centre on the floor, x towards the opponent (net at x = 0, our side x < 0), y up, z to the right of a player on our side who faces the net. `home` is our team and always plays at x < 0; `away` is the opponent. Rally time `t` is seconds from the start of the rally.",
+  "oneOf": [{ "$ref": "#/$defs/Command" }, { "$ref": "#/$defs/Event" }],
+  "$defs": {
+    "Team": { "enum": ["home", "away"] },
+    "Side": { "enum": ["us", "them"], "description": "us is the team of the viewer (home), them the opponent (away)." },
+    "Discipline": { "enum": ["indoor", "beach"] },
+    "NetHeight": { "enum": ["men", "women"], "description": "The category whose net height the match is played at: 2.43 m (men) or 2.24 m (women). There is no default: the setup states it." },
+    "System": { "enum": ["5-1", "beach-2"] },
+    "Role": { "enum": ["S", "OPP", "OH1", "OH2", "MB1", "MB2", "L", "P1", "P2"] },
+    "Rotation": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "Vec3": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "additionalProperties": false,
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" } }
+    },
+    "ServeTechnique": { "enum": ["serve-underhand", "serve-float", "serve-jump-float", "serve-topspin", "serve-jump-topspin", "serve-sky-ball"] },
+    "ReceptionQuality": { "enum": ["perfect", "good", "poor"], "description": "perfect: on the setter target; good: within about one metre; poor: off the net, the setter can only play a high ball outside." },
+    "SetChoice": { "enum": ["outside", "quick", "opposite", "pipe", "back-row"] },
+    "AttackOutcome": { "enum": ["kill", "blocked", "dug", "error", "ace", "serve-error"], "description": "ace and serve-error end the rally on the serve; kill, blocked, dug and error describe the first attack of the receiving team; dug lets the defence counter-attack once." },
+    "RallyChoices": {
+      "type": "object",
+      "required": ["attackOutcome", "winner"],
+      "additionalProperties": false,
+      "properties": {
+        "serveTechnique": { "$ref": "#/$defs/ServeTechnique" },
+        "receptionQuality": { "$ref": "#/$defs/ReceptionQuality" },
+        "setChoice": { "$ref": "#/$defs/SetChoice" },
+        "attackOutcome": { "$ref": "#/$defs/AttackOutcome" },
+        "winner": { "$ref": "#/$defs/Side" }
+      }
+    },
+    "PlayerRef": {
+      "type": "object",
+      "required": ["team", "role"],
+      "additionalProperties": false,
+      "properties": { "team": { "$ref": "#/$defs/Team" }, "role": { "$ref": "#/$defs/Role" } }
+    },
+    "Score": {
+      "type": "object",
+      "required": ["home", "away"],
+      "additionalProperties": false,
+      "properties": { "home": { "type": "integer", "minimum": 0 }, "away": { "type": "integer", "minimum": 0 } }
+    },
+    "Rotations": {
+      "type": "object",
+      "required": ["home", "away"],
+      "additionalProperties": false,
+      "properties": { "home": { "$ref": "#/$defs/Rotation" }, "away": { "$ref": "#/$defs/Rotation" } }
+    },
+    "StartMatch": {
+      "type": "object",
+      "required": ["type", "discipline", "netHeight", "system", "ourRole", "startRotation", "serving"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "StartMatch" },
+        "id": { "type": "string", "minLength": 1 },
+        "discipline": { "$ref": "#/$defs/Discipline" },
+        "netHeight": { "$ref": "#/$defs/NetHeight" },
+        "system": { "$ref": "#/$defs/System" },
+        "ourRole": { "$ref": "#/$defs/Role" },
+        "startRotation": { "$ref": "#/$defs/Rotation" },
+        "opponentRotation": { "$ref": "#/$defs/Rotation" },
+        "serving": { "$ref": "#/$defs/Side" },
+        "bestOf": { "enum": [1, 3, 5] },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "at": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "PlayRally": {
+      "type": "object",
+      "required": ["type", "choices"],
+      "additionalProperties": false,
+      "properties": { "type": { "const": "PlayRally" }, "choices": { "$ref": "#/$defs/RallyChoices" }, "at": { "type": "integer", "minimum": 0 } }
+    },
+    "Command": { "oneOf": [{ "$ref": "#/$defs/StartMatch" }, { "$ref": "#/$defs/PlayRally" }] },
+    "Envelope": {
+      "type": "object",
+      "required": ["v", "id", "seq", "at", "type", "payload"],
+      "properties": {
+        "v": { "const": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "seq": { "type": "integer", "minimum": 1, "description": "1-based, gap-free position in the log." },
+        "at": { "type": "integer", "minimum": 0, "description": "Wall-clock milliseconds supplied by the caller; 0 when none." },
+        "type": { "type": "string" },
+        "payload": { "type": "object" }
+      }
+    },
+    "Event": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "oneOf": [
+        { "properties": { "type": { "const": "MatchStarted" }, "payload": { "$ref": "#/$defs/MatchStarted" } } },
+        { "properties": { "type": { "const": "SetStarted" }, "payload": { "$ref": "#/$defs/SetStarted" } } },
+        { "properties": { "type": { "const": "RallyStarted" }, "payload": { "$ref": "#/$defs/RallyStarted" } } },
+        { "properties": { "type": { "const": "ContactMade" }, "payload": { "$ref": "#/$defs/ContactMade" } } },
+        { "properties": { "type": { "const": "BallCrossedNet" }, "payload": { "$ref": "#/$defs/BallCrossedNet" } } },
+        { "properties": { "type": { "const": "BallLanded" }, "payload": { "$ref": "#/$defs/BallLanded" } } },
+        { "properties": { "type": { "const": "PointAwarded" }, "payload": { "$ref": "#/$defs/PointAwarded" } } },
+        { "properties": { "type": { "const": "SideOut" }, "payload": { "$ref": "#/$defs/SideOut" } } },
+        { "properties": { "type": { "const": "Rotated" }, "payload": { "$ref": "#/$defs/Rotated" } } },
+        { "properties": { "type": { "const": "SidesSwitched" }, "payload": { "$ref": "#/$defs/SidesSwitched" } } },
+        { "properties": { "type": { "const": "SetWon" }, "payload": { "$ref": "#/$defs/SetWon" } } },
+        { "properties": { "type": { "const": "MatchWon" }, "payload": { "$ref": "#/$defs/MatchWon" } } }
+      ]
+    },
+    "MatchStarted": {
+      "type": "object",
+      "required": ["matchId", "discipline", "netHeight", "system", "ourRole", "rotation", "serving", "bestOf", "seed"],
+      "additionalProperties": false,
+      "properties": {
+        "matchId": { "type": "string" },
+        "discipline": { "$ref": "#/$defs/Discipline" },
+        "netHeight": { "$ref": "#/$defs/NetHeight" },
+        "system": { "$ref": "#/$defs/System" },
+        "ourRole": { "$ref": "#/$defs/Role" },
+        "rotation": { "$ref": "#/$defs/Rotations" },
+        "serving": { "$ref": "#/$defs/Team" },
+        "bestOf": { "enum": [1, 3, 5] },
+        "seed": { "type": "integer" }
+      }
+    },
+    "SetStarted": {
+      "type": "object",
+      "required": ["set", "serving", "rotation"],
+      "additionalProperties": false,
+      "properties": { "set": { "type": "integer", "minimum": 2 }, "serving": { "$ref": "#/$defs/Team" }, "rotation": { "$ref": "#/$defs/Rotations" } }
+    },
+    "RallyStarted": {
+      "type": "object",
+      "required": ["rally", "set", "server", "choices", "plan"],
+      "additionalProperties": false,
+      "properties": {
+        "rally": { "type": "integer", "minimum": 1 },
+        "set": { "type": "integer", "minimum": 1 },
+        "server": { "$ref": "#/$defs/PlayerRef" },
+        "choices": { "$ref": "#/$defs/RallyChoices", "description": "The choices after resolution: defaults filled in, a poor reception forces a high outside set." },
+        "plan": { "type": "object", "description": "The RallyPlan: ball steps, flights, blocks and the landing; see the typed twin." }
+      }
+    },
+    "ContactMade": {
+      "type": "object",
+      "required": ["rally", "index", "player", "technique", "t", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "rally": { "type": "integer", "minimum": 1 },
+        "index": { "type": "integer", "minimum": 0 },
+        "player": { "$ref": "#/$defs/PlayerRef" },
+        "technique": { "type": "string", "description": "Id of the technique in the catalog." },
+        "t": { "type": "number", "minimum": 0 },
+        "at": { "$ref": "#/$defs/Vec3" }
+      }
+    },
+    "BallCrossedNet": {
+      "type": "object",
+      "required": ["rally", "from", "t", "clearanceM"],
+      "additionalProperties": false,
+      "properties": { "rally": { "type": "integer" }, "from": { "$ref": "#/$defs/Team" }, "t": { "type": "number" }, "clearanceM": { "type": "number", "description": "Height of the ball bottom above the tape." } }
+    },
+    "BallLanded": {
+      "type": "object",
+      "required": ["rally", "side", "inBounds", "t", "position"],
+      "additionalProperties": false,
+      "properties": { "rally": { "type": "integer" }, "side": { "$ref": "#/$defs/Team", "description": "The half on which the ball touched the floor (or would have)." }, "inBounds": { "type": "boolean" }, "t": { "type": "number" }, "position": { "$ref": "#/$defs/Vec3" } }
+    },
+    "PointAwarded": {
+      "type": "object",
+      "required": ["rally", "team"],
+      "additionalProperties": false,
+      "properties": { "rally": { "type": "integer" }, "team": { "$ref": "#/$defs/Team" } }
+    },
+    "SideOut": {
+      "type": "object",
+      "required": ["team"],
+      "additionalProperties": false,
+      "properties": { "team": { "$ref": "#/$defs/Team", "description": "The team that wins the serve." } }
+    },
+    "Rotated": {
+      "type": "object",
+      "required": ["team", "rotation"],
+      "additionalProperties": false,
+      "properties": { "team": { "$ref": "#/$defs/Team" }, "rotation": { "$ref": "#/$defs/Rotation" } }
+    },
+    "SidesSwitched": {
+      "type": "object",
+      "required": ["set", "reason", "totalPoints"],
+      "additionalProperties": false,
+      "properties": { "set": { "type": "integer" }, "reason": { "enum": ["points", "set"], "description": "points: beach every 7 (sets 1 and 2) or 5 (deciding set) points, indoor deciding set at 8; set: after every set." }, "totalPoints": { "type": "integer", "minimum": 0 } }
+    },
+    "SetWon": {
+      "type": "object",
+      "required": ["set", "team", "score"],
+      "additionalProperties": false,
+      "properties": { "set": { "type": "integer" }, "team": { "$ref": "#/$defs/Team" }, "score": { "$ref": "#/$defs/Score" } }
+    },
+    "MatchWon": {
+      "type": "object",
+      "required": ["team", "sets"],
+      "additionalProperties": false,
+      "properties": { "team": { "$ref": "#/$defs/Team" }, "sets": { "$ref": "#/$defs/Score" } }
+    }
+  }
+}

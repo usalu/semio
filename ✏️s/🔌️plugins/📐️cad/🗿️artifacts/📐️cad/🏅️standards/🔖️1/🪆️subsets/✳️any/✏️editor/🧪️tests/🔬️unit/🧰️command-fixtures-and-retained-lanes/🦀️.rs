@@ -34,30 +34,12 @@ async fn every_example_load_is_admitted_and_settles_through_the_host_document_ar
         let mut app = new_registered_app(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
         app.bind_instance_id(INSTANCE).await;
         dispatch_original_fixture_command(&mut app, &CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: example_id.into() }), &semio_plugin::ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: INSTANCE, view_state: None }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.expect("setActiveExample is admitted");
-        let mut loaded = None;
-        let mut terminal = false;
-        for _ in 0..100_000 {
-            PluginApp::maintenance_step(&mut app, scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("maintenance step");
-            app.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.expect("publication");
-            let grant = semio_plugin::artifact_app_laws::fixture_close_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT);
-            if let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app, INSTANCE, grant).expect("result page") {
-                assert_ne!(page.lane, TypedOperationResultLane::Fault, "{}", String::from_utf8_lossy(page.bytes()));
-                terminal |= page.lane == TypedOperationResultLane::Terminal;
-                let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, grant);
-                assert!(app.acknowledge_typed_operation_result(token).expect("acknowledge"));
-            }
-            if let Some(semio_framework::kernel::Effect::LoadDocument { pack, spr }) = app.take_typed_operation_effect() {
-                assert!(loaded.is_none(), "one example switch is one whole-document load");
-                loaded = Some((pack, spr));
-            }
-            app.take_typed_operation_event();
-            app.take_typed_operation_ui_scope();
-            if !app.has_pending_typed_operations() {
-                break;
-            }
-            std::thread::yield_now();
-        }
-        assert!(terminal, "{example_id:?}: the retained operation reaches its terminal page");
+        let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|fault| panic!("{example_id:?}: the retained operation settles: {fault:?}"));
+        assert!(!receipt.lanes.contains(&TypedOperationResultLane::Fault), "{example_id:?}: the retained operation publishes no fault page");
+        assert!(receipt.lanes.contains(&TypedOperationResultLane::Terminal), "{example_id:?}: the retained operation reaches its terminal page");
+        let mut loads = receipt.effects.into_iter().filter_map(|effect| match effect { semio_framework::kernel::Effect::LoadDocument { pack, spr } => Some((pack, spr)), _ => None });
+        let loaded = loads.next();
+        assert!(loads.next().is_none(), "one example switch is one whole-document load");
         let (parent_pack, parent_spr) = loaded.expect("an example publishes one whole-document load");
         let expected = <CadSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&parent_pack).expect("the load carries a CAD document");
         admit_document_archive_load(&mut app, archive_id, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }, scope.cx()).expect("archive admission");
@@ -111,7 +93,7 @@ async fn retained_cad_presence_close_empty_lanes_have_exact_owners() {
     let mut disposer = <CadPlayApp as ArtifactEditor>::build_draft_store_disposer().unwrap();
     for turn in 0..100_000 {
         let grant = quoted(disposer.retirement_demands(&draft, maximum_bytes).expect("CAD draft store close quote"), maximum_items);
-        match semio_plugin::artifact_app_laws::run_fixture_effect(grant, |effect| disposer.close_step(&mut draft, effect)).expect("funded fixture effect").unwrap() {
+        match crate::run_original_effect(grant, |effect| disposer.close_step(&mut draft, effect)).expect("funded fixture effect").unwrap() {
             semio_plugin::PluginLifecycleStep::Progress(progress) => assert!(progress.copied_items <= maximum_items && progress.released_bytes <= grant.maximum_release_bytes),
             semio_plugin::PluginLifecycleStep::Blocked { reason } => panic!("empty CAD draft close blocked: {reason}"),
             semio_plugin::PluginLifecycleStep::AwaitingInput { reason } => panic!("fresh CAD fixture unexpectedly awaits external input: {reason}"),
@@ -123,10 +105,10 @@ async fn retained_cad_presence_close_empty_lanes_have_exact_owners() {
     let mut transient = store::TransientStore::new(semio_plugin::NoTransient::default());
     let mut disposer = <CadPlayApp as ArtifactEditor>::build_transient_store_disposer().unwrap();
     let demand = disposer.retirement_demands(&transient, maximum_bytes).expect("CAD transient store close quote");
-    assert_eq!(semio_plugin::artifact_app_laws::run_fixture_effect(quoted(demand, 0), |effect| disposer.close_step(&mut transient, effect)).expect("funded fixture effect").unwrap(), semio_plugin::PluginLifecycleStep::Progress(Default::default()));
+    assert_eq!(crate::run_original_effect(quoted(demand, 0), |effect| disposer.close_step(&mut transient, effect)).expect("funded fixture effect").unwrap(), semio_plugin::PluginLifecycleStep::Progress(Default::default()));
     for turn in 0..100_000 {
         let grant = quoted(disposer.retirement_demands(&transient, maximum_bytes).expect("CAD transient store close quote"), maximum_items);
-        if matches!(semio_plugin::artifact_app_laws::run_fixture_effect(grant, |effect| disposer.close_step(&mut transient, effect)).expect("funded fixture effect").unwrap(), semio_plugin::PluginLifecycleStep::Complete(_)) {
+        if matches!(crate::run_original_effect(grant, |effect| disposer.close_step(&mut transient, effect)).expect("funded fixture effect").unwrap(), semio_plugin::PluginLifecycleStep::Complete(_)) {
             break;
         }
         assert!(turn < 99_999);

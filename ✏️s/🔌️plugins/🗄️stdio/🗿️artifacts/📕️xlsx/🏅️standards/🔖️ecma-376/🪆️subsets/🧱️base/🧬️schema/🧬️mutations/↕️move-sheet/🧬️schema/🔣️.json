@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/move-sheet/schema.json",
+  "title": "MoveSheet",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "name",
+    "index"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "moveSheet",
+      "description": "Aggregate discriminator spliced in by XlsxMutation; absent when the payload stands alone."
+    },
+    "name": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Sheet",
+          "de": "Arbeitsblatt"
+        },
+        "description": {
+          "en": "Name of the worksheet.",
+          "de": "Name des Arbeitsblatts."
+        },
+        "ref": {
+          "kind": "sheet"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "description": {
+          "en": "Zero-based position the worksheet holds in the workbook afterwards.",
+          "de": "Nullbasierte Position, die das Arbeitsblatt danach in der Arbeitsmappe einnimmt."
+        },
+        "step": 1,
+        "precision": 0,
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

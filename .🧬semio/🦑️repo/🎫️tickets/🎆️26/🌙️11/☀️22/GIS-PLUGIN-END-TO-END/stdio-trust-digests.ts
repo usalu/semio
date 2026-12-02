@@ -1,0 +1,22 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { trustedBootstrapClosureEncoding, trustedBootstrapProfileEncoding, trustedBootstrapResolveClosure } from "/Users/ueli/Documents/semio/🌎️hub/🏗️bootstrap/🧾️provenance/🧮️bootstrap-claims/🟦️.ts";
+import { projectTrustedBootstrapCodecsV1 } from "/Users/ueli/Documents/semio/🌎️hub/🏗️bootstrap/🧾️provenance/🗃️bootstrap-bundle/🟦️.ts";
+const file = "/Users/ueli/Documents/semio/🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/🧪️tests/🧫️fixtures/🧬️stdio-gis-bootstrap/🔣️.json";
+const fixture = JSON.parse(readFileSync(file, "utf8"));
+const codecs = { ...projectTrustedBootstrapCodecsV1(JSON.parse(readFileSync(fixture.sources.stdioReceipts,"utf8")), JSON.parse(readFileSync(fixture.sources.gisReceipts,"utf8"))).codecs, "stdio-text": [] };
+const digest = value => createHash("sha256").update(value).digest("hex");
+const old = fixture.profile.generationId;
+fixture.profile.selectedClosureSha256 = digest(trustedBootstrapClosureEncoding(fixture.profile));
+fixture.profile.generationId = digest(trustedBootstrapProfileEncoding(fixture.profile, codecs));
+for (const key of ["initialGenerationId", "currentAfterFailedCandidate"]) fixture.rotation[key] = fixture.profile.generationId;
+fixture.rotation.stalePlan.issuedGenerationId = fixture.profile.generationId;
+writeFileSync(file, JSON.stringify(fixture,null,2)+"\n");
+const claims = new Map(fixture.profile.selectedClosure.map(identity => [identity.pluginId, { identity, executionProtocol: { appChannelVersion: 25 }, directDependencies: identity.pluginId === "stdio" ? [] : [{ pluginId: "stdio", version: "=" + identity.version }] }]));
+if (trustedBootstrapResolveClosure(fixture.profile.id, claims, fixture.profile.selectedClosure).size !== 3) throw Error("wrong closure");
+const altered = new Map(claims); altered.set("stdio-text", { ...claims.get("stdio-text"), directDependencies: [] });
+let refused = false; try { trustedBootstrapResolveClosure(fixture.profile.id, altered, fixture.profile.selectedClosure); } catch { refused = true; }
+if (!refused) throw Error("missing text dependency accepted");
+const web = Buffer.from(await crypto.subtle.digest("SHA-256", trustedBootstrapProfileEncoding(fixture.profile, codecs))).toString("hex");
+if (web !== fixture.profile.generationId) throw Error("Web Crypto disagrees with Node digest");
+console.log(old, fixture.profile.generationId, "closure and Web Crypto passed");

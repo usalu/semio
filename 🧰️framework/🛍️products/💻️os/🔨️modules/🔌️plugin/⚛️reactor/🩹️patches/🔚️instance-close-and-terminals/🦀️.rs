@@ -119,7 +119,7 @@ impl PatchTracker {
             if let Some(index) = state.producer_terminals.iter().position(|entry| entry.as_ref().is_some_and(|entry| entry.instance == Some(closing.instance))) {
                 let terminal = state.producer_terminals[index].as_mut().expect("matching producer terminal");
                 terminal.close = true;
-                if terminal.close_step(cx)? && terminal.terminal_is_empty() {
+                if terminal.close_step(cx, false)? && terminal.terminal_is_empty() {
                     state.producer_terminals[index] = None;
                 }
                 return Ok(false);
@@ -148,6 +148,7 @@ impl PatchTracker {
                         key: surface.key,
                         instance: Some(closing.instance),
                         surface_index: None,
+                        generation: surface.generation,
                         surface: surface.surface,
                         reconciler: producer.reconciler.take(),
                         reservation: producer.reservation.take(),
@@ -195,15 +196,23 @@ impl PatchTracker {
             return Ok(true);
         };
         state.close_cursor = (index + 1) % SURFACE_RECONCILE_ADMISSION_SLOTS;
-        if let Some(terminal) = state.producer_terminals[index].as_mut().filter(|slot| slot.close) {
-            if terminal.close_step(cx)? && terminal.terminal_is_empty() {
-                let Some(terminal) = state.producer_terminals[index].take() else { return Ok(false) };
-                if let Some(surface_index) = terminal.surface_index {
-                    if let Some(surface) = state.slots[surface_index].as_mut().filter(|slot| slot.surface == terminal.surface && slot.reconciler.is_none() && slot.producer.is_none() && slot.job.is_none()) {
-                        surface.reconciler = Some(SurfaceReconciler::new(surface.surface.clone()));
-                    }
-                }
+        if state.producer_terminals[index].as_ref().is_some_and(|slot| slot.close) {
+            let terminal = state.producer_terminals[index].as_ref().expect("closing producer terminal");
+            let surface_index = terminal.surface_index;
+            let exact = surface_index.and_then(|surface_index| state.slots.get(surface_index)).and_then(Option::as_ref).filter(|slot| slot.key == terminal.key && slot.surface == terminal.surface && slot.generation == terminal.generation);
+            let preserve = exact.is_some_and(|slot| slot.reconciler.is_none() && slot.producer.is_none() && slot.job.is_none());
+            if exact.is_some() && !preserve { return Ok(false); }
+            if !state.producer_terminals[index].as_mut().expect("closing producer terminal").close_step(cx, preserve)? { return Ok(false); }
+            if preserve && state.producer_terminals[index].as_ref().expect("closing producer terminal").reconciler.is_some() {
+                let bytes = size_of::<Option<SurfaceReconciler>>();
+                let grant = cx.retained_grant();
+                if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes { return Ok(false); }
+                cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
+                cx.consume_fuel(1);
+                let reconciler = state.producer_terminals[index].as_mut().expect("closing producer terminal").reconciler.take();
+                state.slots[surface_index.expect("preserved surface")].as_mut().expect("exact surface checked").reconciler = reconciler;
             }
+            if state.producer_terminals[index].as_ref().is_some_and(MountedTreeTerminal::terminal_is_empty) { state.producer_terminals[index] = None; }
             return Ok(!state.terminals.iter().flatten().any(|slot| slot.close) && !state.producer_terminals.iter().flatten().any(|slot| slot.close));
         }
         let Some(terminal) = state.terminals[index].as_mut().filter(|slot| slot.close) else {
@@ -263,21 +272,21 @@ impl PatchTracker {
     }
 }
 
-/// 🧹️ An unpublished, not-yet-closing output whose surface slot holds no producer or job any more can
-/// never be published (its job was retired into a terminal by an instance close or a supersession), so
-/// it is closed here — otherwise `has_work` reports it forever and every drain spins on `reconcile`.
+/// 🧹️ Retires unpublished outputs after their exact grant, producer, and job have relinquished them.
 fn close_stranded_outputs(state: &mut PatchTrackerState) {
     for output_index in 0..state.ready.len() {
         let Some(ready) = state.ready[output_index].as_ref() else { continue };
         if ready.published || ready.closing {
             continue;
         }
-        let publisher_alive = state.slots.iter().flatten().any(|slot| slot.output_index == Some(output_index) && (slot.producer.is_some() || slot.job.is_some()));
-        if publisher_alive {
+        let (key, generation) = (ready.key, ready.generation);
+        let grant_alive = state.unadmitted.iter().flatten().any(|grant| grant.key == key && grant.generation == generation);
+        let publisher_alive = state.slots.iter().flatten().any(|slot| slot.key == key && slot.generation == generation && slot.output_index == Some(output_index) && (slot.producer.is_some() || slot.job.is_some()));
+        if grant_alive || publisher_alive {
             continue;
         }
         for slot in state.slots.iter_mut().flatten() {
-            if slot.output_index == Some(output_index) {
+            if slot.key == key && slot.generation == generation && slot.output_index == Some(output_index) {
                 slot.output_index = None;
             }
         }
@@ -286,7 +295,9 @@ fn close_stranded_outputs(state: &mut PatchTrackerState) {
 }
 
 pub(super) fn close_output(state: &mut PatchTrackerState, index: usize) {
-    if let Some(output) = state.slots[index].as_mut().and_then(|slot| slot.output_index.take()).and_then(|output| state.ready[output].as_mut()) {
+    let Some(slot) = state.slots[index].as_mut() else { return };
+    let exact = slot.output_index.take().and_then(|output| state.ready[output].as_mut()).filter(|output| output.belongs_to(slot.key, slot.generation));
+    if let Some(output) = exact {
         output.closing = true;
     }
 }

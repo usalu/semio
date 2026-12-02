@@ -189,14 +189,28 @@
   "Replica": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["pollMilliseconds", "scanSeconds", "debounceMilliseconds", "retentionDays", "bootstrapMinutes", "compaction"],
+   "required": ["pollMilliseconds", "scanSeconds", "debounceMilliseconds", "retentionDays", "bootstrapMinutes", "reload", "compaction"],
    "properties": {
     "pollMilliseconds": {"type": "integer", "minimum": 50, "maximum": 60000},
     "scanSeconds": {"type": "integer", "minimum": 1, "maximum": 3600},
     "debounceMilliseconds": {"type": "integer", "minimum": 10, "maximum": 10000},
     "retentionDays": {"type": "integer", "minimum": 1, "maximum": 3650},
     "bootstrapMinutes": {"type": "integer", "minimum": 1, "maximum": 10080},
+    "reload": {"$ref": "#/definitions/Reload"},
     "compaction": {"$ref": "#/definitions/Compaction"}
+   }
+  },
+  "Reload": {
+   "description": "When the daemon replaces itself with changed code: the code of the whole module and its imports must have stayed unchanged for `quietSeconds`, or must have been waiting for `maximumDeferSeconds` since it first differed (a tree that is never quiet is still adopted); a process runs for at least `minimumIntervalSeconds` before the next reload; `jitterSeconds` spreads the machines of the fleet; after a downtime or store outage of `fullWalkAfterGapSeconds` or more the daemon walks the whole tree again, a shorter gap is reconciled by the directory and file sweeps only.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["quietSeconds", "minimumIntervalSeconds", "maximumDeferSeconds", "jitterSeconds", "fullWalkAfterGapSeconds"],
+   "properties": {
+    "quietSeconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+    "minimumIntervalSeconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+    "maximumDeferSeconds": {"type": "integer", "minimum": 1, "maximum": 604800},
+    "jitterSeconds": {"type": "integer", "minimum": 0, "maximum": 3600},
+    "fullWalkAfterGapSeconds": {"type": "integer", "minimum": 1, "maximum": 604800}
    }
   },
   "SidecarChild": {

@@ -30,6 +30,8 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn genesis_child_pack(_snapshot: &Self::Snapshot, _slot: &str, _child_id: &str) -> Result<Option<Vec<u8>>, ValueError> {
         Ok((|| None)())
     }
+    /// 🌳️ Supplies an original typed producer for locally generated members in a document replacement.
+    fn local_member_genesis() -> Option<store::os_store::member_open::LocalMemberGenesisLauncher<Self::Snapshot, <Self::Members as MemberFactory>::Open>> { None }
     /// 📜️ Stable document schema id — prefer this over `artifact_schema(&self)`.
     const DOCUMENT_SCHEMA: &'static str;
     /// 📚️ Examples authored for this editor's dialect. `PluginBuilder::editor` stamps this
@@ -60,6 +62,21 @@ pub trait ArtifactEditor: Default + Send + 'static {
     }
 
     fn mounted_job_maintenance_phase(_instance_id: u32) -> Option<MountedOwnerPhaseV1> { None }
+
+    /// 🔔️ Takes a retry requested by the mounted owner after releasing a dependency.
+    fn take_mounted_pending_effects_retry(_instance_id: u32) -> bool { false }
+
+    /// 🖼️ Whether this editor has an unacknowledged mounted UI refresh; unconfigured editors have none.
+    fn mounted_ui_refresh_pending(_instance_id: u32) -> bool { false }
+
+    /// 📬️ Acknowledges an admitted mounted UI refresh, if this editor owns one.
+    fn take_mounted_ui_refresh(_instance_id: u32) -> bool { false }
+
+    /// 📏️ Quotes a pending preparation retry; unconfigured editors have no retry demand.
+    fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { None }
+
+    /// 🧹️ Whether this mounted editor retains deferred retirement work.
+    fn mounted_deferred_retirement_pending(_instance_id: u32) -> bool { false }
 
     fn mounted_job_maintenance_step(_instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,_grant: RetainedCloneGrant) -> Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         Ok(PluginLifecycleStep::Complete(RetainedCloneProgress::default()))
@@ -365,6 +382,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     }
     fn paste_operations(_doc: &ArtifactView<'_, Self::Snapshot>, _fragment: &ClipboardFragment, _placement: &PastePlacement) -> Result<Vec<Self::Mutation>, ClipboardError> {
         Ok(Vec::new())
+    }
+    /// 🎯️ Resolves where a paste lands from the framework interaction selection (a grid anchor, say) before [`Self::paste_emit`] reads it; defaults to the placement the request named.
+    fn paste_placement(_doc: &ArtifactView<'_, Self::Snapshot>, _interaction: &InteractionView<'_>, placement: PastePlacement) -> PastePlacement {
+        placement
     }
     /// 📋️ The paste emission when placement also reads or moves the viewer's config lane (a replay cursor, say); defaults to the document mutations of [`Self::paste_operations`].
     fn paste_emit(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, ClipboardError> {

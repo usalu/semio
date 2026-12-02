@@ -1,0 +1,245 @@
+{
+ "version": 1,
+ "limit": 3,
+ "evidence": [
+  {
+   "name": "the line of g1-m12 (11/30 05:33), bare",
+   "stage": "tools",
+   "lines": [
+    "Internal error: Original physical body, drain and cleanup settlement failed: Protected maintenance and accepted drainage failed: Producer reader and completed input validation failed: Required declared runtime provider missing; Original process admission closed - first failure: Required declared runtime provider missing"
+   ],
+   "lacking": true,
+   "fault": {
+    "package": "-",
+    "range": "-",
+    "manifest": "-"
+   }
+  },
+  {
+   "name": "the line with the package named",
+   "stage": "tools",
+   "lines": [
+    "Internal error: Producer reader and completed input validation failed: Required declared runtime provider missing {\"package\":\"@semio-tech/framework-filesystem\",\"range\":\"workspace:*\",\"from\":\"j/98bcd02f92e33a230c9a/w/0\"}"
+   ],
+   "lacking": true,
+   "fault": {
+    "package": "@semio-tech/framework-filesystem",
+    "range": "workspace:*",
+    "manifest": "-"
+   }
+  },
+  {
+   "name": "the line with the package and the declaring manifest",
+   "stage": "tools",
+   "lines": [
+    "Internal error: Producer reader failed: Required declared runtime provider missing {\"package\":\"@semio-tech/print\",\"range\":\"workspace:*\",\"from\":\"j/4eab113fe6aca4aa0688\",\"manifest\":\"🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📦️packages/🟦️typescript/package.json\"}; Original process admission closed"
+   ],
+   "lacking": true,
+   "fault": {
+    "package": "@semio-tech/print",
+    "range": "workspace:*",
+    "manifest": "🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📦️packages/🟦️typescript/package.json"
+   }
+  },
+  {
+   "name": "another failure of tools",
+   "stage": "tools",
+   "lines": [
+    "[tools:setup-refusal] {\"id\":\"rustup\",\"phase\":\"verify\",\"status\":\"differs\",\"pin\":\"1.29.0\",\"found\":\"1.29.2\",\"location\":\"/x\",\"primary\":null}",
+    "repository:command failed with exit code 1"
+   ],
+   "lacking": false,
+   "fault": null
+  },
+  {
+   "name": "the same text in another stage",
+   "stage": "dependencies",
+   "lines": [
+    "Required declared runtime provider missing"
+   ],
+   "lacking": false,
+   "fault": null
+  },
+  {
+   "name": "no lines",
+   "stage": "tools",
+   "lines": [],
+   "lacking": false,
+   "fault": null
+  }
+ ],
+ "rerun": [
+  {
+   "stage": "tools",
+   "lacking": true,
+   "dependencies": true,
+   "sent": false,
+   "rerun": true
+  },
+  {
+   "stage": "tools",
+   "lacking": true,
+   "dependencies": true,
+   "sent": true,
+   "rerun": false
+  },
+  {
+   "stage": "tools",
+   "lacking": true,
+   "dependencies": false,
+   "sent": false,
+   "rerun": false
+  },
+  {
+   "stage": "tools",
+   "lacking": false,
+   "dependencies": true,
+   "sent": false,
+   "rerun": false
+  },
+  {
+   "stage": "native",
+   "lacking": true,
+   "dependencies": true,
+   "sent": false,
+   "rerun": false
+  }
+ ],
+ "repeats": [
+  {
+   "name": "no fault",
+   "digest": "d1",
+   "before": null,
+   "fault": null,
+   "repeats": 0,
+   "refused": false
+  },
+  {
+   "name": "a first fault",
+   "digest": "d1",
+   "before": null,
+   "fault": {
+    "package": "@semio-tech/print",
+    "manifest": "a/package.json"
+   },
+   "repeats": 1,
+   "refused": false
+  },
+  {
+   "name": "the same fault again",
+   "digest": "d1",
+   "before": {
+    "digest": "d1",
+    "package": "@semio-tech/print",
+    "range": "workspace:*",
+    "manifest": "a/package.json",
+    "repeats": 1
+   },
+   "fault": {
+    "package": "@semio-tech/print",
+    "manifest": "a/package.json"
+   },
+   "repeats": 2,
+   "refused": false
+  },
+  {
+   "name": "the same fault at the limit",
+   "digest": "d1",
+   "before": {
+    "digest": "d1",
+    "package": "@semio-tech/print",
+    "range": "workspace:*",
+    "manifest": "a/package.json",
+    "repeats": 2
+   },
+   "fault": {
+    "package": "@semio-tech/print",
+    "manifest": "a/package.json"
+   },
+   "repeats": 3,
+   "refused": true
+  },
+  {
+   "name": "the same fault past the limit",
+   "digest": "d1",
+   "before": {
+    "digest": "d1",
+    "package": "@semio-tech/print",
+    "range": "workspace:*",
+    "manifest": "a/package.json",
+    "repeats": 3
+   },
+   "fault": {
+    "package": "@semio-tech/print",
+    "manifest": "a/package.json"
+   },
+   "repeats": 4,
+   "refused": true
+  },
+  {
+   "name": "a changed digest starts again",
+   "digest": "d2",
+   "before": {
+    "digest": "d1",
+    "package": "@semio-tech/print",
+    "range": "workspace:*",
+    "manifest": "a/package.json",
+    "repeats": 3
+   },
+   "fault": {
+    "package": "@semio-tech/print",
+    "manifest": "a/package.json"
+   },
+   "repeats": 1,
+   "refused": false
+  },
+  {
+   "name": "another package starts again",
+   "digest": "d1",
+   "before": {
+    "digest": "d1",
+    "package": "@semio-tech/print",
+    "range": "workspace:*",
+    "manifest": "a/package.json",
+    "repeats": 3
+   },
+   "fault": {
+    "package": "@semio-tech/other",
+    "manifest": "a/package.json"
+   },
+   "repeats": 1,
+   "refused": false
+  },
+  {
+   "name": "another declaring manifest starts again",
+   "digest": "d1",
+   "before": {
+    "digest": "d1",
+    "package": "@semio-tech/print",
+    "range": "workspace:*",
+    "manifest": "a/package.json",
+    "repeats": 3
+   },
+   "fault": {
+    "package": "@semio-tech/print",
+    "manifest": "b/package.json"
+   },
+   "repeats": 1,
+   "refused": false
+  },
+  {
+   "name": "another failure leaves the record to the caller",
+   "digest": "d1",
+   "before": {
+    "digest": "d1",
+    "package": "@semio-tech/print",
+    "range": "workspace:*",
+    "manifest": "a/package.json",
+    "repeats": 2
+   },
+   "fault": null,
+   "repeats": 0,
+   "refused": false
+  }
+ ]
+}

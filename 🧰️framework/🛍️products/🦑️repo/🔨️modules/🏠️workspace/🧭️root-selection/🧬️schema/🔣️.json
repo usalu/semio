@@ -7,7 +7,8 @@
     "version",
     "cases",
     "optionCases",
-    "prefixCases"
+    "prefixCases",
+    "mcpCases"
   ],
   "properties": {
     "version": {
@@ -106,6 +107,60 @@
           "expected": {
             "type": "string",
             "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "mcpCases": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "cwd",
+          "explicit",
+          "workspace",
+          "repo",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "cwd": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "explicit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          },
+          "repo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          },
+          "expected": {
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 256
           }
         }

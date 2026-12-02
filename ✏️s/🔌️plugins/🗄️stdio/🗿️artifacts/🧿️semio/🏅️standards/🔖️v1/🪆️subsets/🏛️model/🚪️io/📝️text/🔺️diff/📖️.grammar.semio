@@ -16,19 +16,19 @@ spatial-line = "spatial" "=" spatial-triple
 spatial-triple = "[" removed-list? "]" ";" "[" spatial-modified-list? "]" ";" "[" spatial-added-list? "]"
 spatial-modified-list = spatial-modified {"," spatial-modified}*
 spatial-modified = hex ":" spatial-node-diff
-spatial-added-list = spatial-node {"," spatial-node}*
+spatial-added-list = INT ":" spatial-node {"," INT ":" spatial-node}*
 
 elements-line = "elements" "=" elements-triple
 elements-triple = "[" removed-list? "]" ";" "[" element-modified-list? "]" ";" "[" element-added-list? "]"
 element-modified-list = element-modified {"," element-modified}*
 element-modified = hex ":" element-diff
-element-added-list = element {"," element}*
+element-added-list = INT ":" element {"," INT ":" element}*
 
 relations-line = "relations" "=" relations-triple
 relations-triple = "[" removed-list? "]" ";" "[" relation-modified-list? "]" ";" "[" relation-added-list? "]"
 relation-modified-list = relation-modified {"," relation-modified}*
 relation-modified = hex ":" relation-diff
-relation-added-list = relation {"," relation}*
+relation-added-list = INT ":" relation {"," INT ":" relation}*
 
 removed-list = hex {"," hex}*
 

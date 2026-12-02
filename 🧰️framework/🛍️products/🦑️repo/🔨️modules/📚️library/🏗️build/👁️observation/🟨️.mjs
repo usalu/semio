@@ -424,7 +424,12 @@ function observationConflictPathsV1(rows){
 
 /** ⚖️ Tells the contradictions of one settle round apart (a round without units is one unit as a whole): the first one inside a single unit (an owner's own observation, or what the settled computation read itself), which no repetition of the other units can repair, and every path read in two states, which between two units is only churn: each unit holds a consistent snapshot of its own inputs and the rows of both states stay recorded, so a later read finds the newer one stale and re-checks exactly that unit.
  * @see ./🧪️tests/🌀️settle-churn */
-function settlementConflictsV1(rows,units){
+function settlementConflictsV1(rows,units,pinned){
+ if(pinned===undefined)return settlementConflictsOfV1(rows,units);
+ const keep=row=>!(typeof row?.path==="string"&&pinned(row.path));
+ return settlementConflictsOfV1(rows.filter(keep),units.map(unit=>[...unit].filter(keep)));
+}
+function settlementConflictsOfV1(rows,units){
  const whole=firstObservationConflictV1(rows);
  if(whole===undefined)return{paths:[]};
  if(!units.length){const paths=observationConflictPathsV1(rows);return{blocking:whole,paths:paths.size?[...paths]:[whole.row.path]};}
@@ -1383,13 +1388,15 @@ function releaseObservedRecordStoreV1(path){
  * A path read in two states by two different units (owners) does not keep the round alive: every unit holds a consistent snapshot of its own
  * inputs, the rows of both states stay recorded (a later read finds the newer one stale and re-checks only that unit), and `onRound` receives
  * `{settled:true, paths}`. Only a contradiction inside one unit repeats the round, with `paths` naming what kept it alive.
+ * With `pinned` a path it names that is read in two states is no contradiction: the computation keeps the state it read and the newer one is the business of the next read, so the settle rounds follow every other path only.
+ * @see ../🕸️graph/📥️load/📌️plan-pin/🟦️.ts
  * @see ./🧪️tests/🌀️settle-churn
  * @template T
  * @param {() => Promise<T> | T} compute
- * @param {{ readonly signal?: AbortSignal; readonly limit?: number; readonly onRound?: (round: { round: number; settled?: true; conflict?: string; paths?: readonly string[]; failure?: unknown }) => void | Promise<void> }} [options]
+ * @param {{ readonly signal?: AbortSignal; readonly limit?: number; readonly pinned?: (path: string) => boolean; readonly onRound?: (round: { round: number; settled?: true; conflict?: string; paths?: readonly string[]; failure?: unknown }) => void | Promise<void> }} [options]
  * @returns {Promise<T>}
  */
-export async function settleObservedComputationV1(compute,{signal,limit=OBSERVATION_LIMITS_V1.settleRounds,onRound}={}){
+export async function settleObservedComputationV1(compute,{signal,limit=OBSERVATION_LIMITS_V1.settleRounds,onRound,pinned}={}){
  const parent=scopes.getStore(),capture=sourceCaptures.getStore(),accept=(rows,captured)=>{retainObservationsV1(parent,rows);retainScopeV1(capture,captured);};
  let previousFailure,conflictRounds=0;
  for(let round=0;;round++){
@@ -1397,7 +1404,7 @@ export async function settleObservedComputationV1(compute,{signal,limit=OBSERVAT
   const nested=new LayeredScopeV1(),captured=new SettlementScopeV1(),started=Date.now();let value,failure,failed=false;
   try{value=await sourceCaptures.run(captured,()=>inferenceValidationScopes.run(nested,()=>scopes.run(nested,compute)));}catch(error){failed=true;failure=error;}
   signal?.throwIfAborted();
-  const rows=[...nested.values()],{blocking:conflict,paths:contested}=settlementConflictsV1(rows,captured.units),consistent=conflict===undefined;
+  const rows=[...nested.values()],{blocking:conflict,paths:contested}=settlementConflictsV1(rows,captured.units,pinned),consistent=conflict===undefined;
   if(consistent&&!failed){accept(rows,captured);if(contested.length)await onRound?.({round,settled:true,paths:contested});return value;}
   const signature=failed?JSON.stringify([failure?.code??null,(()=>{try{return String(failure?.message??failure);}catch{return"";}})()]):undefined;
   const conflicting=failed&&failure?.code==="BUILD_SOURCE_CONFLICT"&&conflictRounds<OBSERVATION_LIMITS_V1.conflictRounds;
@@ -1708,8 +1715,23 @@ export async function sweepSupersededObservationBlocksV1(directory,{headerPatter
  * unchanged, e.g. by unchanged directory stamps) hold without a probe: an entry can only appear, vanish or change type by changing its parent.
  * Existence follows symbolic links, so a present entry is probed for every entry in `symlinks`, and for every entry when `symlinks` is `true`; an absent entry of a stable directory cannot appear without changing that directory.
  */
-export function observationsHold(observations, limit = OBSERVATION_LIMITS_V1.holdNestingLimit, stableDirectories = new Set(), symlinks = new Set(),signal,onStale,onVerified,exhaustive=false,clean=undefined) {
-  return inferenceValidationScopes.run(inferenceValidationScopes.getStore() ?? new Map(), () => observationsHoldInRoundV1(observations, limit, stableDirectories, symlinks, signal, onStale,onVerified,undefined,exhaustive,clean));
+export function observationsHold(observations, limit = OBSERVATION_LIMITS_V1.holdNestingLimit, stableDirectories = new Set(), symlinks = new Set(),signal,onStale,onVerified,exhaustive=false,clean=undefined,chunkRows=OBSERVATION_LIMITS_V1.holdChunkRows) {
+  return inferenceValidationScopes.run(inferenceValidationScopes.getStore() ?? new Map(), () => Array.isArray(observations) ? observationsHoldInRoundV1(observations, limit, stableDirectories, symlinks, signal, onStale,onVerified,undefined,exhaustive,clean) : observationsHoldPackedV1(observations, limit, stableDirectories, symlinks, signal, onStale,onVerified,exhaustive,clean,chunkRows));
+}
+
+/** 🗜️ {@link observationsHold} of a packed row list: the rows are made `holdChunkRows` at a time and each chunk is verified as a list of its own (the rows of a chunk are released before the next chunk is made), so a memo of a million rows never exists as row objects at once; the answer is the one of a single call, as for the chunks of {@link observationsHoldWithinRoundV1}. */
+async function observationsHoldPackedV1(list, limit, stableDirectories, symlinks, signal, onStale, onVerified, exhaustive, clean, chunkRows) {
+  let stale = false;
+  for (let offset = 0; offset < list.length; offset += chunkRows) {
+    signal?.throwIfAborted();
+    const chunk = list.slice(offset, offset + chunkRows);
+    if (!await observationsHoldInRoundV1(chunk, limit, stableDirectories, symlinks, signal, onStale, onVerified === undefined ? undefined : rows => onVerified(offset + rows), undefined, exhaustive, clean)) {
+      stale = true;
+      if (!exhaustive) return false;
+    }
+    else onVerified?.(offset + chunk.length);
+  }
+  return !stale;
 }
 
 const asyncAdmissionChecksV1=new WeakMap();
@@ -1723,7 +1745,7 @@ export function observationsHoldWithinRoundV1(observations,limit,signal,onStale,
   const round=inferenceValidationScopes.getStore();
   let checks=asyncAdmissionChecksV1.get(round);
   if(checks===undefined){checks={rows:createRowRebaserV1(),verdicts:new WeakMap(),metadata:new Map()};asyncAdmissionChecksV1.set(round,checks);}
-  if(!Number.isSafeInteger(chunkRows)||chunkRows<1||observations.length<=chunkRows)return observationsHoldInRoundV1(observations,limit,new Set(),new Set(),signal,onStale,onVerified,checks,false,clean);
+  if(!Number.isSafeInteger(chunkRows)||chunkRows<1||observations.length<=chunkRows)return observationsHoldInRoundV1(Array.isArray(observations)?observations:observations.slice(0),limit,new Set(),new Set(),signal,onStale,onVerified,checks,false,clean);
   for(let offset=0;offset<observations.length;offset+=chunkRows){
    signal?.throwIfAborted();
    const chunk=observations.slice(offset,offset+chunkRows);

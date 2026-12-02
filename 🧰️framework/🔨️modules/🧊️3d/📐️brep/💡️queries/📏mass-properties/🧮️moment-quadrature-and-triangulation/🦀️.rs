@@ -150,6 +150,9 @@ fn integrate_triangle_adaptive(surface: &Surface, flipped: bool, tri: [Pnt2; 3],
 
 const ADAPTIVE_MAX_DEPTH: u32 = 6;
 
+/// 🔇 Rounding-noise floor of a triangle's refinement budget, as a fraction of the loop's summed area magnitude: a component whose exact value is zero (a vertical patch through the origin has no volume term) has a zero budget, so rounding alone would otherwise quarter it to the full depth.
+const NOISE_FLOOR: f64 = 1e-11;
+
 /// 📏 Parametric area of one UV triangle.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn uv_triangle_area(tri: &[Pnt2; 3]) -> f64 {
@@ -186,7 +189,8 @@ pub(super) fn loop_moments_of(surface: &Surface, flipped: bool, poly: &[Pnt2], t
     let mut err = 0.0;
     for tri in triangles {
         let share = if total_area > 0.0 { uv_triangle_area(&tri) / total_area } else { 0.0 };
-        let mut budget = scale.map(|magnitude| tol * magnitude * share);
+        let noise = NOISE_FLOOR * scale[IDX_AREA] * share;
+        let mut budget = scale.map(|magnitude| (tol * magnitude * share).max(noise));
         for (index, slot) in budget.iter_mut().enumerate() {
             if !wanted.contains(&index) {
                 *slot = f64::INFINITY;

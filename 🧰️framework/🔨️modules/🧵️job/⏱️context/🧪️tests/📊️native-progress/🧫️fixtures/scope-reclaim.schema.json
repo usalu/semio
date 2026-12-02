@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["cells","successes","maximumTurns"],"additionalProperties":false,"properties":{"cells":{"type":"integer","minimum":1},"successes":{"type":"integer","minimum":1},"maximumTurns":{"type":"integer","minimum":1}}}

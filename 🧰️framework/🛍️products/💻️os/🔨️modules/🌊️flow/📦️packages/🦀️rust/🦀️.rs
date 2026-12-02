@@ -52,7 +52,7 @@ pub use semio_os_flow_operators::{FLOW_EXTENSION_REGISTRY_TEST_LOCK, lock_flow_e
 pub use semio_os_flow_operators::{
     CatalogueGroup, CatalogueItem, CatalogueSection, flow_app_catalogue, flow_app_catalogue_json,
     flow_app_catalogue_json_shared, flow_catalogue_sections, FLOW_EXTENSION_CONTRIBUTIONS_MAXIMUM_BYTES, FLOW_EXTENSION_CONTRIBUTIONS_MAXIMUM_PAGES, flow_extension_invocation_address, flow_extension_registry,
-    flow_extension_registry_generation, FLOW_LOD_MODE_AUTOMATIC, flow_neuron_kind_info_map, flow_neuron_kind_infos_json, flow_operator_catalogue_json,
+    flow_extension_registry_generation, FLOW_LOD_MODE_AUTOMATIC, flow_neuron_kind_info_map, flow_neuron_kind_infos_ref, FlowNeuronKindInfosRef, flow_neuron_kind_infos_json, flow_operator_catalogue_json,
     flow_operator_catalogue_records, flow_operator_registry, flow_palette_catalogue_sections, FlowAppCatalogue, FlowExtensionAddressMiss, FlowExtensionInfo,
     FlowExtensionManifestRejection, FlowExtensionSpec, host_flow_extension_contributions_pending_bytes, install_builtin_flow_extensions, install_flow_extension, install_flow_extension_manifest,
     installed_flow_extensions, installed_flow_extensions_shared, next_flow_extension_registry_retirement_demands, register_linked_flow_extension_installer, reset_host_flow_extension_contributions_pages,

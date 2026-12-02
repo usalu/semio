@@ -357,6 +357,14 @@ describe("space browser surface", () => {
     expect(opened).toStrictEqual(["space-public"]);
   });
 
+  it("presents one member roster and keeps the archive target named without repeating the space name", () => {
+    const view = render(<BrowserHarness />);
+    expect(view.container.querySelector('[data-slot="presence-bar"]')).toBeNull();
+    const archive = view.getByRole("button", { name: /archive.*My atelier/i });
+    expect(archive.textContent?.trim()).toBe("");
+    expect(archive.getAttribute("title")).toBe(archive.getAttribute("aria-label"));
+  });
+
   it("switches spaces through the search box without losing the roster", () => {
     const view = render(<BrowserHarness />);
     fireEvent.change(view.container.querySelector<HTMLInputElement>('input[type="search"]')!, { target: { value: "commons" } });
@@ -373,11 +381,11 @@ describe("space browser surface", () => {
     expect(view.container.querySelectorAll("[data-space-id]")).toHaveLength(4);
   });
 
-  it("shows presence per member and only puts connected members on the presence bar", () => {
+  it("shows live presence alongside each member in the roster", () => {
     const view = render(<BrowserHarness />);
     expect(view.container.querySelector('li[data-user-id="usr_ada"]')?.getAttribute("data-online")).toBe("true");
     expect(view.container.querySelector('li[data-user-id="usr_bo"]')?.getAttribute("data-online")).toBe("false");
-    expect(view.container.querySelectorAll('[data-row-id^="peer:"]')).toHaveLength(2);
+    expect(view.container.querySelectorAll('li[data-user-id][data-online="true"]')).toHaveLength(2);
   });
 
   it("raises a create-space intent only for a non-empty name and hides the form when signed out", async () => {

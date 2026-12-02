@@ -88,7 +88,7 @@ export async function proveTrustedBootstrapCodecCaptureFixture(repoRoot: string)
       for (const row of rows) assert(Object.isFrozen(row));
     }
     const canonical = JSON.stringify(result);
-    const bytes = trustedBootstrapProfileEncoding(profile, result.codecs);
+    const bytes = trustedBootstrapProfileEncoding(profile, { ...result.codecs, "stdio-text": [] });
     const digest = await webSha256Hex(bytes);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), digest);
     if (expected === undefined) {
@@ -114,10 +114,11 @@ export async function proveTrustedGenerationStageFixture(repoRoot: string): Prom
   assert.equal(fixture.componentHex, "0061736d0d000100");
   assert.deepEqual(fixture.descriptors, {
     gis: { packageId: "semio:gis", manifest: { pluginId: "gis", version: "0.1.0", dependencies: [{ pluginId: "stdio", version: "=0.1.0" }] }, executionProtocol: { appChannelVersion: DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 } },
+    "stdio-text": { packageId: "semio:stdio-text", manifest: { pluginId: "stdio-text", version: "0.1.0", dependencies: [{ pluginId: "stdio", version: "=0.1.0" }] }, executionProtocol: { appChannelVersion: DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 } },
     stdio: { packageId: "semio:stdio", manifest: { pluginId: "stdio", version: "0.1.0", dependencies: [] }, executionProtocol: { appChannelVersion: DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 } },
   });
   assert.deepEqual(fixture.executionProtocol, { appChannelVersion: DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 });
-  for (const protocol of [fixture.executionProtocol, fixture.descriptors.gis.executionProtocol, fixture.descriptors.stdio.executionProtocol]) assert(validateProtocol(protocol), "generation-stage execution protocol must satisfy the scope-owned contract");
+  for (const protocol of [fixture.executionProtocol, fixture.descriptors.gis.executionProtocol, fixture.descriptors.stdio.executionProtocol, fixture.descriptors["stdio-text"].executionProtocol]) assert(validateProtocol(protocol), "generation-stage execution protocol must satisfy the scope-owned contract");
   assert.deepEqual(fixture.cases.map((row: any) => row.change), [
     "none", "component", "descriptor", "bundle", "extra-file", "missing-file", "symlink-file", "symlink-directory", "post-read-component",
     "oversize-component", "cancelled", "receipt-path", "actor", "actor-source", "actor-path", "missing-actor", "oversize-actor", "post-read-actor",
@@ -148,7 +149,7 @@ export async function proveTrustedGenerationStageFixture(repoRoot: string): Prom
     const casePackages = structuredClone(packages);
     const caseDescriptors = new Map(descriptors);
     const stage = join(evidence, test.change);
-    for (const plugin of ["gis", "stdio"]) {
+    for (const plugin of ["gis", "stdio", "stdio-text"]) {
       mkdirSync(join(stage, "packages", plugin), { recursive: true });
       writeFileSync(join(stage, "packages", plugin, "component.wasm"), component);
       writeFileSync(join(stage, "packages", plugin, "descriptor.semio"), descriptors.get(plugin)!);
@@ -203,7 +204,7 @@ export async function proveTrustedGenerationStageFixture(repoRoot: string): Prom
       rmSync(actorPath);
       symlinkSync(join(stage, process.platform === "win32" ? "packages/stdio" : "packages/stdio/component.wasm"), actorPath, process.platform === "win32" ? "junction" : "file");
     }
-    for (const [index, plugin] of ["gis", "stdio"].entries()) {
+    for (const [index, plugin] of ["gis", "stdio", "stdio-text"].entries()) {
       if (!existsSync(join(stage, "packages", plugin))) continue;
       const module = trustedBootstrapFixturePluginModule(casePackages[index], casePackages[index].component.sha256, caseDescriptors.get(plugin)!, casePackages[index].receipt);
       trustedBootstrapWriteFixturePluginModule(stage, module);
@@ -415,7 +416,8 @@ export async function proveTrustedPublicationFixture(repoRoot: string): Promise<
     const dataRoot = join(evidence, row.change), trustedRoot = join(dataRoot, "trusted-catalog"), generationRoot = join(trustedRoot, "generations", fixture.generationId);
     mkdirSync(join(generationRoot, "packages/gis/browser"), { recursive: true });
     mkdirSync(join(generationRoot, "packages/stdio"));
-    for (const plugin of ["gis", "stdio"]) {
+    mkdirSync(join(generationRoot, "packages/stdio-text"));
+    for (const plugin of ["gis", "stdio", "stdio-text"]) {
       writeFileSync(join(generationRoot, "packages", plugin, "component.wasm"), component);
       writeFileSync(join(generationRoot, "packages", plugin, "descriptor.semio"), descriptors.get(plugin)!);
       trustedBootstrapWriteFixturePluginModule(generationRoot, modules.get(plugin)!);

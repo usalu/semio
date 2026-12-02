@@ -93,7 +93,7 @@ fn assert_guided(check: &semio_s_plugin_norm_compliance::CheckResult) {
     if check.remedies.iter().any(|r| r.applicable) {
         return;
     }
-    let notice = check.remedies.iter().find(|r| r.bound == RemedyBound::OneOf && !r.options.is_empty()).unwrap_or_else(|| panic!("fail {} has neither an applicable remedy nor a notice naming the governing fields", check.id));
+    let notice = check.remedies.iter().find(|r| r.bound == RemedyBound::OneOf && !r.applicable && r.options.is_empty()).unwrap_or_else(|| panic!("fail {} has neither an applicable remedy nor an advisory naming the governing fields", check.id));
     assert!(!notice.action.en.is_empty() && !notice.action.de.is_empty(), "notice of {} lacks EN or DE text", check.id);
 }
 
@@ -171,6 +171,53 @@ use semio_framework_value::ToValue;
             partials.join("; ")
         );
     }
+}
+
+#[test]
+fn anchor_interaction_joint_remedies_clear_interdependent_failures() {
+    use semio_framework_value::{FromValue, ToValue};
+    use semio_s_plugin_norm_app_surface::apply_remedy_edit;
+    use semio_s_plugin_norm_compliance::CheckStatus;
+
+    let snap = En1992Snapshot::failing_under_reinforced();
+    let id = "en1992-4.interaction.anc-1";
+    let utilization = |snapshot: &En1992Snapshot| {
+        semio_s_artifact_norm_en1992_inferences::evaluate_without_remedies(snapshot)
+            .checks
+            .into_iter()
+            .find(|check| check.id == id)
+            .expect(id)
+            .utilization
+    };
+    assert!(utilization(&snap) > 1.0);
+    for field in 0..3 {
+        let mut single = snap.clone();
+        let anchor = &mut single.anchors[0];
+        match field {
+            0 => anchor.h_ef *= 8.0,
+            1 => anchor.c1 *= 8.0,
+            _ => anchor.a_s *= 8.0,
+        }
+        assert!(utilization(&single) > 1.0, "field {field} unexpectedly passes alone");
+    }
+    let report = evaluate(&snap);
+    let check = report.checks.iter().find(|c| c.id == id).unwrap();
+    assert_eq!(check.status, CheckStatus::Fail);
+    let applicable: Vec<_> = check.remedies.iter().enumerate().filter(|(_, r)| r.applicable).map(|(i, _)| i).collect();
+    assert_eq!(applicable.len(), 3);
+    for index in applicable {
+        let mut tree = snap.to_value();
+        apply_remedy_edit(&report, id, index, 0, &mut tree).expect("apply joint remedy once");
+        let fixed = En1992Snapshot::from_value(tree).expect("decode joint remedy");
+        assert!(utilization(&fixed) <= 1.0);
+    }
+
+    let mut impossible = snap;
+    impossible.anchors[0].head_diameter = impossible.anchors[0].d + 0.00001;
+    let report = evaluate(&impossible);
+    let check = report.checks.iter().find(|c| c.id == id).unwrap();
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(!check.remedies.iter().any(|r| r.applicable));
 }
 
 #[test]
@@ -281,6 +328,7 @@ fn field_meta_covers_every_editable_leaf_en_de() {
     let snap = En1992Snapshot::compliant_office_frame();
     let value = serde_json::to_value(&snap).expect("json");
     let mut missing = Vec::new();
+    let mut raw_choices = std::collections::BTreeSet::new();
     walk_leaves("", &value, &mut |path| {
         if path.is_empty() {
             return;
@@ -294,17 +342,16 @@ fn field_meta_covers_every_editable_leaf_en_de() {
                     for c in choices {
                         assert!(!c.label_en.is_empty(), "{path} choice en");
                         assert!(!c.label_de.is_empty(), "{path} choice de");
-                        assert!(
-                            c.label_en != c.value || c.label_de != c.value,
-                            "{path} choice labels must not be raw codes only ({})",
-                            c.value
-                        );
+                        if c.label_en.eq_ignore_ascii_case(c.value) && c.label_de.eq_ignore_ascii_case(c.value) {
+                            raw_choices.insert((wildcardize(path), c.value));
+                        }
                     }
                 }
             }
         }
     });
     assert!(missing.is_empty(), "missing field meta for: {missing:?}");
+    assert!(raw_choices.is_empty(), "choice labels contain only codes: {raw_choices:?}");
 }
 
 fn walk_leaves(prefix: &str, value: &serde_json::Value, visit: &mut dyn FnMut(&str)) {
@@ -379,6 +426,30 @@ fn python_oracle_matches_utilizations_within_half_percent() {
 }
 
 #[test]
+fn reinforcement_limits_match_the_independent_catalogue_oracle() {
+    for snap in [En1992Snapshot::compliant_office_frame(), En1992Snapshot::failing_under_reinforced(), En1992Snapshot::flat_slab_punching()] {
+        let mut child = semio_s_plugin_norm_compliance::python_oracle::command().arg(catalogue_oracle_script()).arg("--json").stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().expect("catalogue oracle spawn");
+        {
+            use std::io::Write;
+            child.stdin.as_mut().unwrap().write_all(serde_json::to_string(&snap).unwrap().as_bytes()).unwrap();
+        }
+        let output = child.wait_with_output().unwrap();
+        assert!(output.status.success(), "catalogue oracle stderr={}", String::from_utf8_lossy(&output.stderr));
+        let py: serde_json::Value = serde_json::from_slice(&output.stdout).expect("catalogue oracle json");
+        let report = evaluate(&snap);
+        let mut compared = 0;
+        for row in py["checks"].as_array().unwrap().iter().filter(|row| row["id"].as_str().is_some_and(|id| id.starts_with("en1992.9.minas.") || id.starts_with("en1992.9.maxas."))) {
+            let id = row["id"].as_str().unwrap();
+            let expected = row["utilization"].as_f64().unwrap();
+            let actual = report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}")).utilization;
+            assert!((actual - expected).abs() <= 1e-6 * expected.max(1.0), "{id}: oracle {expected} rust {actual}");
+            compared += 1;
+        }
+        assert!(compared >= 2, "catalogue returned no reinforcement limits");
+    }
+}
+
+#[test]
 fn example_snapshot_validates_against_json_schema() {
     let schema_path = snapshot_schema_path();
     for snap in [En1992Snapshot::compliant_office_frame(), En1992Snapshot::failing_under_reinforced(), En1992Snapshot::flat_slab_punching()] {
@@ -408,6 +479,10 @@ fn family_any_dir() -> PathBuf {
 
 fn oracle_script() -> PathBuf {
     family_any_dir().join("🧬️schema/🧪️tests/⚖️compliance/🐍️.py")
+}
+
+fn catalogue_oracle_script() -> PathBuf {
+    family_any_dir().join("🔮️oracles/🚦️check-outcome/🐍️.py")
 }
 
 fn snapshot_schema_path() -> PathBuf {
@@ -570,14 +645,50 @@ fn field_meta_no_prefix_only_fallback_for_editable_leaves() {
     assert!(missing.is_empty(), "editable leaves without explicit meta (no prefix fallback): {missing:?}");
 }
 
+fn early_age_case_example() -> En1992Snapshot {
+    let mut snap = En1992Snapshot::compliant_office_frame();
+    snap.cases.iter_mut().flat_map(|case| case.numbers.iter_mut()).filter(|number| number.id == "t").for_each(|number| number.value = 7.0);
+    snap
+}
+
+fn deep_beam_example() -> En1992Snapshot {
+    let mut snap = En1992Snapshot::compliant_office_frame();
+    for beam in snap.members.iter_mut().filter(|member| member.kind == semio_s_artifact_norm_en1992_model::MemberKind::Beam) {
+        beam.span = 1.5;
+        beam.height = 0.6;
+        beam.effective_depth = 0.54;
+        beam.bearing_width = 0.2;
+    }
+    snap
+}
+
+fn check_signature(report: &semio_s_plugin_norm_compliance::CheckReport) -> Vec<(String, String, i64, i64, i64)> {
+    report.checks.iter().map(|c| (c.id.clone(), format!("{:?}", c.status), (c.computed.value * 1e6).round() as i64, (c.limit.value * 1e6).round() as i64, (c.utilization * 1e6).round() as i64)).collect()
+}
+
+#[test]
+fn checks_without_remedies_match_full_evaluation() {
+    for snap in [En1992Snapshot::compliant_office_frame(), En1992Snapshot::liquid_retaining_fem_anchor()] {
+        assert_eq!(check_signature(&evaluate(&snap)), check_signature(&semio_s_artifact_norm_en1992_inferences::evaluate_without_remedies(&snap)));
+    }
+}
+
 #[test]
 fn every_editable_leaf_influences_a_check_scope_aware() {
+    const SPECIAL_INPUTS: [&str; 8] = ["pointForce", "tK", "prestress", "prestressSteelId", "ductility", "epsUk", "fP01k", "slabSystem"];
+    let punching_moments = family_any_dir().join("🧪️tests/🧫️fixtures/🚦️check-outcome/flat-slab-punching-moments/🔣️.json");
+    let punching_moments = serde_json::from_slice(&std::fs::read(punching_moments).expect("punching moments fixture")).expect("snapshot");
     let examples = [
         En1992Snapshot::compliant_office_frame(),
         En1992Snapshot::failing_under_reinforced(),
         En1992Snapshot::compliant_prestressed_beam(),
         En1992Snapshot::failing_prestressed_beam(),
         En1992Snapshot::liquid_retaining_fem_anchor(),
+        En1992Snapshot::flat_slab_punching(),
+        punching_moments,
+        En1992Snapshot::example(AnnexChoice::En),
+        early_age_case_example(),
+        deep_beam_example(),
     ];
     let exempt = |templ: &str| -> bool {
         let leaf = templ.rsplit(['.', '[']).next().unwrap_or(templ).trim_end_matches(']');
@@ -587,8 +698,7 @@ fn every_editable_leaf_influences_a_check_scope_aware() {
     let mut covered: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut special = std::collections::HashSet::new();
     for snap in &examples {
-        let base = evaluate(snap);
-        let base_sig: Vec<_> = base.checks.iter().map(|c| (c.id.clone(), format!("{:?}", c.status), (c.computed.value * 1e6).round() as i64, (c.limit.value * 1e6).round() as i64, (c.utilization * 1e6).round() as i64)).collect();
+        let base_sig = check_signature(&semio_s_artifact_norm_en1992_inferences::evaluate_without_remedies(snap));
         let value = serde_json::to_value(snap).expect("json");
         let mut leaves = Vec::new();
         walk_leaves("", &value, &mut |path| {
@@ -599,18 +709,18 @@ fn every_editable_leaf_influences_a_check_scope_aware() {
         for path in &leaves {
             let templ = wildcardize(path);
             if exempt(&templ) { continue; }
+            let special_inputs = || SPECIAL_INPUTS.into_iter().filter(|key| path.contains(*key));
+            if covered.contains(&templ) && special_inputs().all(|key| special.contains(key)) { continue; }
             let mut tree = value.clone();
             if !perturb_json_value(&mut tree, path) { continue; }
             templates.insert(templ.clone());
             let Some(perturbed) = (std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                serde_json::from_value::<En1992Snapshot>(tree.clone()).ok().map(|s| evaluate(&s))
+                serde_json::from_value::<En1992Snapshot>(tree).ok().map(|s| semio_s_artifact_norm_en1992_inferences::evaluate_without_remedies(&s))
             })).ok().flatten()) else { continue; };
-            let sig: Vec<_> = perturbed.checks.iter().map(|c| (c.id.clone(), format!("{:?}", c.status), (c.computed.value * 1e6).round() as i64, (c.limit.value * 1e6).round() as i64, (c.utilization * 1e6).round() as i64)).collect();
+            let sig = check_signature(&perturbed);
             if sig != base_sig {
                 covered.insert(templ);
-                for key in ["pointForce", "tK", "prestress", "prestressSteelId", "ductility", "epsUk", "fP01k", "slabSystem"] {
-                    if path.contains(key) { special.insert(key); }
-                }
+                special.extend(special_inputs());
             }
         }
     }
@@ -909,7 +1019,7 @@ fn the_stud_layout_of_every_column_position_matches_the_python_oracle_and_the_ha
 #[test]
 fn a_stud_row_spacing_drag_changes_the_punching_resistance_through_the_radial_spacing_s_r() {
     let punching_of = |snap: &En1992Snapshot, id: &str| {
-        let mut child = semio_s_plugin_norm_compliance::python_oracle::command().arg(oracle_script()).arg("--json").stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().expect("oracle spawn");
+        let mut child = semio_s_plugin_norm_compliance::python_oracle::command().arg(catalogue_oracle_script()).arg("--json").stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().expect("oracle spawn");
         {
             use std::io::Write;
             child.stdin.as_mut().unwrap().write_all(serde_json::to_string(snap).expect("json").as_bytes()).unwrap();

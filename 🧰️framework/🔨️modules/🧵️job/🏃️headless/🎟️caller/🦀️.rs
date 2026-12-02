@@ -41,8 +41,13 @@ fn narrow(a:RetainedCloneGrant,b:RetainedCloneGrant)->RetainedCloneGrant {
 
 impl HeadlessCaller {
     pub(super) fn new(operation:Operation,now_us:fn()->Option<u64>,site:&HeadlessSite)->Result<Self,String> {
+        Self::new_until(operation,now_us,site,None)
+    }
+    pub(super) fn new_until(operation:Operation,now_us:fn()->Option<u64>,site:&HeadlessSite,absolute_deadline_us:Option<u64>)->Result<Self,String> {
         let now=now_us().ok_or_else(||format!("{}-clock-unavailable",site.label))?;
-        let deadline=now.checked_add(site.lifetime_budget_us).ok_or_else(||format!("{}-deadline-overflow",site.label))?;
+        let maximum=now.checked_add(site.lifetime_budget_us).ok_or_else(||format!("{}-deadline-overflow",site.label))?;
+        let deadline=absolute_deadline_us.map_or(maximum,|deadline|deadline.min(maximum));
+        if deadline<=now {return Err(format!("{}-deadline-expired",site.label));}
         if site.lifetime_budget_us==0||site.lifetime_fuel<4||site.retained_stock.maximum_items<4||site.retained_stock.maximum_depth==0 {
             return Err(format!("{}-source-budget-refused",site.label));
         }
@@ -66,6 +71,12 @@ impl HeadlessCaller {
     }
     pub(super) fn is_ready(&self)->bool { self.parent.is_some() }
     pub(super) fn terminal_is_empty(&self)->bool { self.parent.is_none()&&self.source_admission.terminal_is_empty()&&self.authority.is_none()&&self.cancel.is_none()&&self.cancel_retirement.is_none() }
+    pub(super) fn cancel(&self)->Result<(),ValueError> {
+        if let Some(parent)=self.parent.as_ref() { parent.cancellation()?.cancel_now(); }
+        else if let Some(cancel)=self.cancel.as_ref() { cancel.cancel_now(); }
+        Ok(())
+    }
+    pub(super) fn birth_terminal_is_empty(&self)->bool { self.birth.terminal_is_empty() }
     pub(super) fn retirement_grant(&self)->RetainedCloneGrant {
         let left=remaining(self.stock,self.spent);
         RetainedCloneGrant { maximum_items:left.maximum_items.min(1),maximum_copy_bytes:left.maximum_copy_bytes.min(HEADLESS_GRANT.maximum_copy_bytes),..left }
@@ -82,6 +93,10 @@ impl HeadlessCaller {
     pub(super) fn admit_step(&mut self)->Result<bool,ValueError> { self.admit_step_inner(false) }
     pub(super) fn admit_step_retiring(&mut self)->Result<bool,ValueError> { self.admit_step_inner(true) }
     fn admit_step_inner(&mut self,retiring:bool)->Result<bool,ValueError> {
+        if !retiring {
+            let now=(self.now_us)().ok_or_else(||refusal("headless original clock unavailable"))?;
+            if now>=self.deadline {return Err(refusal("headless original lifetime deadline exhausted"));}
+        }
         if self.parent.is_some() { return Ok(true); }
         let grant=self.retirement_grant();
         if (!retiring&&self.fuel<=self.reserve_fuel)||self.fuel==0||grant.maximum_items==0||grant.maximum_depth==0 { return Err(refusal("headless original source birth exhausted")); }
@@ -115,13 +130,22 @@ impl HeadlessCaller {
     }
 
     pub(super) fn turn<R:Copy>(&mut self,site:&HeadlessSite,retiring:bool,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure> {
+        self.turn_inner(site,retiring,None,false,run)
+    }
+    pub(super) fn turn_with_decoder<R:Copy>(&mut self,site:&HeadlessSite,retiring:bool,decoder:Option<&mut semio_framework_job::OriginalJobDecodeOwner>,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure> {
+        self.turn_inner(site,retiring,decoder,retiring,run)
+    }
+    pub(super) fn turn_decoder_close<R:Copy>(&mut self,site:&HeadlessSite,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure> {
+        self.turn_inner(site,true,None,true,run)
+    }
+    fn turn_inner<R:Copy>(&mut self,site:&HeadlessSite,retiring:bool,decoder:Option<&mut semio_framework_job::OriginalJobDecodeOwner>,decoder_close:bool,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure> {
         let available=if retiring { self.fuel } else { self.fuel.saturating_sub(self.reserve_fuel) };
-        let grant=if retiring { self.retirement_grant() } else { self.business_grant() };
+        let grant=if decoder_close {narrow(HEADLESS_GRANT,remaining(self.stock,self.spent))} else if retiring { self.retirement_grant() } else { self.business_grant() };
         if available==0||grant.maximum_items==0||grant.maximum_depth==0 { return Err(refusal("headless original business or retirement budget exhausted").into()); }
         let now=(self.now_us)().ok_or_else(||refusal("headless original clock unavailable"))?;
         if !retiring&&now>=self.deadline { return Err(refusal("headless original lifetime deadline exhausted").into()); }
         let deadline=if retiring { self.deadline } else { now.saturating_add(site.step_budget_us).min(self.deadline) };
-        let fuel=if retiring { available.min(1024) } else { available.min(site.fuel_per_step) };
+        let fuel=if decoder_close {available.min(site.fuel_per_step.max(1024))} else if retiring { available.min(1024) } else { available.min(site.fuel_per_step) };
         if fuel==0 { return Err(refusal("headless original turn fuel exhausted").into()); }
         self.stride.begin(Some(now));
         let parent=self.parent.as_ref().ok_or_else(||refusal("headless original parent is not admitted"))?;
@@ -136,7 +160,8 @@ impl HeadlessCaller {
             }
             run(cx)
         };
-        let mut cx=parent.borrow_context_for_turn(dispatch,StepBudget::new(self.fuel,self.deadline,self.stock),self.now_us,&mut self.sequence,&mut self.spent)?;
+        let cx=parent.borrow_context_for_turn(dispatch,StepBudget::new(self.fuel,self.deadline,self.stock),self.now_us,&mut self.sequence,&mut self.spent)?;
+        let mut cx=if let Some(decoder)=decoder {cx.with_original_decoder(decoder)} else {cx};
         cx.bind_original_clock_binding(self.binding)?;
         cx.restore_clock_stride(self.stride);
         let result=if retiring {

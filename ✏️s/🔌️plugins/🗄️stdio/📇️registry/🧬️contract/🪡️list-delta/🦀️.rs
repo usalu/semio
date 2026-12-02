@@ -171,6 +171,11 @@ macro_rules! stdio_list_delta {
                 self.clone().into_parts().commit_onto(base, capability)
             }
 
+            /// 🩹 Stages existing rows when the delta has no positional changes.
+            pub fn stage_modifications(&self, base: &$list, capability: $crate::kernel::ApplyCapability) -> Result<Option<Vec<(usize, $row)>>, $crate::kernel::MutationApplyError> {
+                self.clone().into_parts().stage_modifications(base, capability)
+            }
+
             /// ➕️ Composes `self` (base→mid) with `later` (mid→after) into base→after, in place.
             pub fn absorb(&mut self, later: Self) {
                 let mut parts = std::mem::take(self).into_parts();

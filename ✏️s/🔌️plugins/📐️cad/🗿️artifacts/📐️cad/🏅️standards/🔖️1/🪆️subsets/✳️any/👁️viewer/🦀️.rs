@@ -97,6 +97,19 @@ impl ArtifactViewer for CadViewer {
         semio_s_artifact_cad_cad_model::snapshot::cad_child_restore_projection(snapshot)
     }
 
+    /// 📦️ Prepares local pane Models through the same declared Semio member roster.
+    fn local_member_genesis() -> Option<store::os_store::member_open::LocalMemberGenesisLauncher<Self::Snapshot, <Self::Members as store::MemberFactory>::Open>> {
+        Some(store::os_store::member_open::LocalMemberGenesisLauncher {
+            birth_demands: semio_s_artifact_cad_cad_play::local_model_genesis_birth_demands::<<Self::Members as store::MemberFactory>::Open>(),
+            launch: |parent, parent_id, request, cx, output| semio_s_artifact_cad_cad_play::launch_local_model_genesis(
+                parent, parent_id, request, cx, output,
+                semio_s_artifact_stdio_semio::LOCAL_MODEL_MEMBER_SCHEMA,
+                semio_s_artifact_stdio_semio::start_local_model_member,
+                semio_s_artifact_stdio_semio::local_model_member_demands,
+            ),
+        })
+    }
+
     /// 🌱️ See [`crate::cad_genesis_child_pack`].
     fn genesis_child_pack(snapshot: &Self::Snapshot, slot: &str, child_id: &str) -> Result<Option<Vec<u8>>,semio_framework_value::ValueError> {
  Ok((||{
@@ -126,7 +139,7 @@ impl ArtifactViewer for CadViewer {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
-            shape::BODY_KEY => shape::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
+            shape::BODY_KEY => shape::render(doc.snapshot, &doc.children, view_state.locale).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }

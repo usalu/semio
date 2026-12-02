@@ -56,10 +56,12 @@ semio-plugin-instance-initialization = { path = "../../🌱️initialization/�
 semio-plugin-instance-history = { path = "../../📜️history/📦️packages/🦀️rust" }
 semio-plugin-instance-children = { path = "../../🪆️children/📦️packages/🦀️rust" }
 semio-plugin-instance-jobs = { path = "../../👷️jobs/📦️packages/🦀️rust" }
+semio-plugin-instance-reserved = { path = "../../🏷️reserved/📦️packages/🦀️rust" }
 semio-plugin-instance-natural-publication = { path = "../../🎟️natural-publication/📦️packages/🦀️rust" }
 semio-plugin-instance-docs = { path = "../../📄️docs/📦️packages/🦀️rust"}
 semio-plugin-instance-extension = { path = "../../🧩️extensions/📦️packages/🦀️rust" }
 semio-plugin-instance-commands = { path = "../../🧷️command-routes/📦️packages/🦀️rust" }
+semio-plugin-instance-original-typing = { path = "../../⌨️original-typing/📦️packages/🦀️rust" }
 semio-plugin-instance-typed-ops = { path = "../../🧾️typed-operations/📦️packages/🦀️rust" }
 semio-plugin-instance-render = { path = "../../🖼️render/📦️packages/🦀️rust" }
 semio-plugin-instance-members = { path = "../../🪢️members/📦️packages/🦀️rust" }

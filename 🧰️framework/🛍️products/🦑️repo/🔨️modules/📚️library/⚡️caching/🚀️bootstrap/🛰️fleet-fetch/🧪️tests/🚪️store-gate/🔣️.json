@@ -1,0 +1,10 @@
+{
+  "description": "Every state a store probe can end in, and what a fleet context does with it: only an open store stays in the context, every other state leaves the context without a store and says its reason once in both languages.",
+  "cases": [
+    { "access": "ok", "storeKept": true, "notices": 0 },
+    { "access": "missing", "storeKept": false, "notices": 2 },
+    { "access": "denied", "storeKept": false, "notices": 2 },
+    { "access": "waiting-for-consent", "storeKept": false, "notices": 2 },
+    { "access": "stalled", "storeKept": false, "notices": 2 }
+  ]
+}

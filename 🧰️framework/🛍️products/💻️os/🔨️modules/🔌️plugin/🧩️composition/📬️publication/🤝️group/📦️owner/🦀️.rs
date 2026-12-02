@@ -54,6 +54,8 @@ struct PrivateChildPreparedReceipt<'a> {
     pub group_id: &'a str,
 }
 
+enum ChildOpeningStep { Complete, Changed, Pending }
+
 struct PrivateChildGroupRow<M: SpaceMember + MemberFactory> {
     pub input: PrivateChildPublicationInput,
     pub source: ManuallyDrop<Option<OwnedChildEmit>>,
@@ -70,6 +72,7 @@ struct PrivateChildGroupRow<M: SpaceMember + MemberFactory> {
     pub admission: Option<ChildMemberAdmission>,
     input_ready: bool,
     new_member: bool,
+    genesis_identity: Option<(u64, [u8; 32])>,
     receipt_copied: bool,
     qualified_sources:Option<[(u64,usize,usize,usize);3]>,
 }
@@ -77,7 +80,7 @@ struct PrivateChildGroupRow<M: SpaceMember + MemberFactory> {
 impl<M: SpaceMember + MemberFactory> PrivateChildGroupRow<M> {
     pub fn new(source: OwnedChildEmit) -> Self {
         let new_member = source.metadata().is_some_and(|metadata| metadata.genesis.is_some());
-        Self { input: PrivateChildPublicationInput::new(source), source: ManuallyDrop::new(None), metadata: None, request: ManuallyDrop::new(None), opening_source: ManuallyDrop::new(None), open: ManuallyDrop::new(None), member: ManuallyDrop::new(None), raw: ManuallyDrop::new(None), lane: None, identity: None, entry: None, slot: None, admission: None, input_ready: false, new_member, receipt_copied: false,qualified_sources:None }
+        Self { input: PrivateChildPublicationInput::new(source), source: ManuallyDrop::new(None), metadata: None, request: ManuallyDrop::new(None), opening_source: ManuallyDrop::new(None), open: ManuallyDrop::new(None), member: ManuallyDrop::new(None), raw: ManuallyDrop::new(None), lane: None, identity: None, entry: None, slot: None, admission: None, input_ready: false, new_member, genesis_identity: None, receipt_copied: false,qualified_sources:None }
     }
     pub fn key(&self) -> MemberKeyRef<'_> {
         if let Some(parts) = self.metadata.as_ref().and_then(PrivateChildMemberMetadata::parts) { return parts.key.borrowed(); }
@@ -109,25 +112,25 @@ impl<M: SpaceMember + MemberFactory> PrivateChildGroupRow<M> {
     pub fn open_birth_demand(&self) -> Result<store::RetainedCloneBirthDemand, Fault> {
         self.request.as_ref().or_else(||self.opening_source.as_ref().and_then(|source|source.request())).map_or(Ok(store::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }), |request| M::open_birth_demand(request).map_err(|_| plugin_sdk_fault("private child factory refused its original request birth")))
     }
-    fn advance_open(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<bool, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-        if !self.new_member || self.member.is_some() { return Ok(true); }
-        if let Some(request)=self.request.take(){*self.opening_source=Some(store::MemberOpenSourceAdmission::new(request));return Ok(false)}
+    fn advance_open(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<ChildOpeningStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        if !self.new_member || self.member.is_some() { return Ok(ChildOpeningStep::Complete); }
+        if let Some(request)=self.request.take(){*self.opening_source=Some(store::MemberOpenSourceAdmission::new(request));return Ok(ChildOpeningStep::Changed)}
         let parent=cx.original_source_parent()?;
         if let Some(source)=self.opening_source.as_mut(){
             cx.with_retained_loan(grant,|same|M::begin_open(source,&mut self.open,same,parent))?;
-            if source.terminal_is_empty(){drop(self.opening_source.take());}
-            return Ok(false);
+            if source.terminal_is_empty(){drop(self.opening_source.take());return Ok(ChildOpeningStep::Changed)}
+            return Ok(ChildOpeningStep::Pending);
         }
         let open = self.open.as_mut().ok_or_else(|| plugin_sdk_fault("private child opening lost its admitted owner"))?;
         if !open.terminal_is_empty() {
             let mut result=None;cx.with_retained_loan(grant,|same|{result=Some(open.step(same,grant)?);Ok(())})?;
             match result.expect("original private member turn retains its owning result") {
-                store::MemberOpenStep::Pending(_) => return Ok(false),
+                store::MemberOpenStep::Pending(_) => return Ok(ChildOpeningStep::Pending),
                 store::MemberOpenStep::Rejected(diagnostic) => return Err(store::os_store::member_open::member_admission_diagnostic(diagnostic).into()),
-                store::MemberOpenStep::Ready(member) => { *self.member = Some(member); return Ok(false); }
+                store::MemberOpenStep::Ready(member) => { *self.member = Some(member); return Ok(ChildOpeningStep::Changed); }
             }
         }
-        Ok(false)
+        Ok(ChildOpeningStep::Pending)
     }
     fn retire_open(&mut self,cx:&mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         let Some(open) = self.open.as_mut() else { return Ok(RetainedCloneStep::Complete(Default::default())); };
@@ -145,10 +148,19 @@ impl<M: SpaceMember + MemberFactory> PrivateChildGroupRow<M> {
     }
     fn original_qualified_sources(&self)->Result<[(u64,usize,usize,usize);3],Fault>{let authority=self.source.as_ref().and_then(OwnedChildEmit::authority).ok_or_else(||plugin_sdk_fault("existing child edit lost its original source custody"))?;Ok([authority.parent_source_identity().ok_or_else(||plugin_sdk_fault("qualified parent source is closing"))?,authority.command_source_identity().ok_or_else(||plugin_sdk_fault("qualified original command source is closing"))?,authority.child_source_identity().ok_or_else(||plugin_sdk_fault("qualified original child source is closing"))?])}
     fn make_lane(&mut self, registry: &ChildMemberRegistry<M>, operation: OperationId, grant: RetainedCloneGrant) -> Result<bool, Fault> {
-        if self.lane.is_some() { return Ok(true); }
+        if self.lane.is_some() || self.genesis_identity.is_some() { return Ok(true); }
         if grant.maximum_items == 0 { return Ok(false); }
         if !self.new_member&&self.qualified_sources!=Some(self.original_qualified_sources()?){return Err(plugin_sdk_fault("qualified original source issuer or projection changed before submission"))}
         let (expected_generation,current_revision)=self.member(registry)?.one_item_publication_identity();
+        if self.new_member {
+            if let Some(raw) = self.source.as_mut().and_then(OwnedChildEmit::take_empty_genesis) {
+                *self.raw = Some(raw);
+                let parts = self.metadata.as_mut().and_then(PrivateChildMemberMetadata::parts_mut).expect("private genesis retains prebuilt metadata");
+                self.identity = Some(std::mem::replace(&mut parts.prepared_identity, PreparedChildContentIdentity { key: MemberKey { owner: String::new(), slot: String::new(), child_id: String::new() }, reference: ArtifactRef { artifact_id: String::new(), dialect: ArtifactDialect { artifact_kind: String::new(), standard: String::new(), subset: String::new() } } }));
+                self.genesis_identity = Some((expected_generation, current_revision));
+                return Ok(false);
+            }
+        }
         let expected_revision=if self.new_member{current_revision}else{let stamp=self.source.as_ref().and_then(OwnedChildEmit::authority).and_then(|authority|authority.stamp()).ok_or_else(||plugin_sdk_fault("existing child edit requires its retained original command authority"))?;if *stamp.child_revision()!=current_revision{return Err(plugin_sdk_fault("qualified child revision changed before original source submission"))}*stamp.child_revision()};
         let (raw, mutations) = self.source.as_mut().and_then(OwnedChildEmit::take_parts).ok_or_else(|| plugin_sdk_fault("private child lane requires its original typed source"))?;
         *self.raw = Some(raw);
@@ -367,6 +379,10 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
         true
     }
     pub fn child_count(&self) -> usize { self.count }
+    /// 🌱️ Identifies a verified untouched genesis after its original row has been admitted.
+    pub fn genesis_only(&self, index: usize) -> bool { index > 0 && self.rows.get(index - 1).and_then(Option::as_ref).is_some_and(|row| row.genesis_identity.is_some()) }
+    /// 🧾️ Counts actual child edits after every row has entered publication.
+    pub fn child_edit_count(&self) -> usize { self.rows[..self.count].iter().flatten().filter(|row| row.genesis_identity.is_none()).count() }
     fn parent_reference(&self) -> Option<&ArtifactRef> { self.rows.first()?.as_ref()?.metadata.as_ref()?.parts().map(|parts| &parts.registry_owner.parent) }
     pub fn inputs_ready(&self) -> bool { self.input_cursor == self.count && self.parent_metadata.is_some() }
     pub fn openings_ready(&self) -> bool { self.open_cursor == self.count }
@@ -413,20 +429,23 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
     }
     /// 🚪️ Drives only the exact funded factory selected by the retained original request.
     pub fn advance_openings(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-        let grant = group_grant(grant);
+        let grant = grant.restricted_by(cx.retained_grant());
         if self.closing || grant.maximum_items == 0 || !self.inputs_ready() { return Ok(RetainedCloneStep::Progress(Default::default())); }
         if self.open_cursor == self.count { return Ok(RetainedCloneStep::Complete(Default::default())); }
         let row = self.rows[self.open_cursor].as_mut().unwrap();
         if row.member.is_some() && row.open.is_some() {
             if grant.maximum_depth < 2 { return Err(plugin_sdk_fault("original open close requires its row and group depth").into()) }
-            return row.retire_open(cx,RetainedCloneGrant { maximum_depth: grant.maximum_depth - 2, ..grant }).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from);
+            return row.retire_open(cx,RetainedCloneGrant { maximum_depth: grant.maximum_depth - 2, ..group_grant(grant) }).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from);
         }
         let birth = row.open_birth_demand()?;
         let depth = birth.depth.checked_add(2).ok_or_else(|| plugin_sdk_fault("original open birth row/group depth overflow"))?;
         if grant.maximum_depth < depth { return Err(plugin_sdk_fault("original open birth exceeds supplied row/group depth").into()); }
         if grant.maximum_capacity_bytes < birth.capacity_bytes { return Ok(RetainedCloneStep::Progress(Default::default())); }
-        if row.advance_open(cx, RetainedCloneGrant { maximum_depth: grant.maximum_depth - 2, ..grant })? { self.open_cursor += 1; return Ok(group_structural()); }
-        Ok(group_structural())
+        match row.advance_open(cx, RetainedCloneGrant { maximum_depth: grant.maximum_depth - 2, ..grant })? {
+            ChildOpeningStep::Complete => { self.open_cursor += 1; Ok(group_structural()) },
+            ChildOpeningStep::Changed => Ok(group_structural()),
+            ChildOpeningStep::Pending => Ok(RetainedCloneStep::Progress(Default::default())),
+        }
     }
     pub fn next_open_retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         let Some(row) = self.rows.get(self.open_cursor).and_then(Option::as_ref).filter(|row| row.member.is_some()) else { return Ok(Default::default()) };
@@ -476,6 +495,7 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
         if self.lane_cursor == self.count { return Ok(RetainedCloneStep::Complete(Default::default())); }
         let row = self.rows[self.lane_cursor].as_mut().unwrap();
         if !row.make_lane(registry, operation, grant)? { return Ok(group_structural()); }
+        if row.genesis_identity.is_some() { self.lane_cursor += 1; return Ok(group_structural()); }
         if let Some(origins)=self.origins.as_mut(){if let Some(progress)=row.lane.as_mut().unwrap().advance_original_origins(&mut origins[self.lane_cursor+1],grant).map_err(|error|error.into_fault())?{return Ok(RetainedCloneStep::Progress(progress))}}
         let (staged, progress) = row.advance_lane(registry, visibility, body, item, receiving)?;
         if staged { self.lane_cursor += 1; return Ok(group_structural()); }
@@ -541,7 +561,13 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
         if row.entry.is_none() {
             let key = row.metadata.as_ref().and_then(PrivateChildMemberMetadata::parts).unwrap().key.borrowed();
             let member = row.member.as_ref().or_else(|| registry.member(key).map(|entry| &entry.member)).ok_or_else(|| plugin_sdk_fault("prepared view requires its original member"))?;
-            let Some((entry, progress)) = PreparedChildContentEntry::prepare(&mut row.identity, member, row.lane.as_mut().unwrap().publication_mut().unwrap(), self.visibility.as_ref().unwrap(), item).map_err(|error| plugin_sdk_fault(error.into_message()))? else { return Ok(RetainedCloneStep::Progress(Default::default())); };
+            let prepared = if row.genesis_identity.is_some() {
+                let owner = &row.metadata.as_ref().and_then(PrivateChildMemberMetadata::parts).unwrap().registry_owner;
+                PreparedChildContentEntry::prepare_genesis(&mut row.identity, member, (&owner.parent.artifact_id, &owner.slot, &owner.child_id), self.visibility.as_ref().unwrap(), item)
+            } else {
+                PreparedChildContentEntry::prepare(&mut row.identity, member, row.lane.as_mut().unwrap().publication_mut().unwrap(), self.visibility.as_ref().unwrap(), item)
+            };
+            let Some((entry, progress)) = prepared.map_err(|error| plugin_sdk_fault(error.into_message()))? else { return Ok(RetainedCloneStep::Progress(Default::default())); };
             row.entry = Some(entry);
             return Ok(RetainedCloneStep::Progress(progress));
         }
@@ -601,6 +627,11 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
     pub fn commit(&mut self, parent: &mut impl SpaceMember, registry: &mut ChildMemberRegistry<M>, graph: &mut store::os_store::composition_coordinator::CompositionGraph, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<Option<ChildContentView>, Fault> {
         if !grant.permits_one() || grant.maximum_capacity_bytes < 4096 || !self.ready(graph) { return Ok(None); }
         if !self.parent_touched && self.parent_identity != Some(parent.one_item_publication_identity()) { return Err(plugin_sdk_fault("untouched parent authority changed before private child decision")); }
+        for row in self.rows[..self.count].iter().flatten() {
+            if let Some(identity) = row.genesis_identity {
+                if row.member(registry)?.one_item_publication_identity() != identity { return Err(plugin_sdk_fault("untouched genesis authority changed before private child decision")); }
+            }
+        }
         let visibility = self.visibility.as_ref().unwrap();
         if !self.visibility_owner.as_mut().unwrap().commit() { return Err(plugin_sdk_fault("private group lost its single common decision authority")); }
         let item = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: grant.maximum_copy_bytes, maximum_capacity_bytes: grant.maximum_capacity_bytes, maximum_release_bytes: grant.maximum_release_bytes, maximum_depth: grant.maximum_depth };
@@ -608,7 +639,7 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
         for row in self.rows[..self.count].iter_mut().flatten() {
             let key = row.metadata.as_ref().and_then(PrivateChildMemberMetadata::parts).unwrap().key.borrowed();
             let member = if let Some(member) = row.member.as_mut() { member } else { &mut registry.member_mut(key).expect("prepared existing member remains owned throughout the decision").member };
-            row.lane.as_mut().unwrap().adopt(member, visibility, item).map_err(plugin_sdk_fault)?;
+            if let Some(lane) = row.lane.as_mut() { lane.adopt(member, visibility, item).map_err(plugin_sdk_fault)?; }
             if row.new_member {
                 let raw = row.raw.as_mut().unwrap();
                 let reference = group_take_reference(&mut raw.genesis.as_mut().unwrap().reference);
@@ -693,7 +724,7 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
                 let entry = row.entry.as_mut().unwrap();
                 if entry.terminal_is_empty() { row.entry = None; return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, ..Default::default() })); }
                 let entry_item = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_depth: item.maximum_depth - 1, ..item };
-                let step = entry.close_step(member, row.lane.as_mut().unwrap().publication_mut().unwrap(), self.visibility.as_ref().unwrap(), entry_item)?;
+                let step = if row.genesis_identity.is_some() { entry.close_genesis_step(member, self.visibility.as_ref().unwrap(), entry_item)? } else { entry.close_step(member, row.lane.as_mut().unwrap().publication_mut().unwrap(), self.visibility.as_ref().unwrap(), entry_item)? };
                 return Ok(RetainedCloneStep::Progress(step.progress()));
             }
             let future = self.future.as_mut().unwrap();

@@ -72,3 +72,48 @@ test("an attempt that throws propagates and a failing fleet leaves the attempt a
  expect(await loadSelectedThroughFleetV1(base)).toBe("inferred");
  expect(await loadSelectedThroughFleetV1({...base,client:undefined,environment:{SEMIO_FLEET_GRAPH:"off"}})).toBe("served");
 });
+
+const sealedKept=(files:{path:string;authorityPath:string})=>existsSync(files.path)&&existsSync(files.authorityPath);
+
+test("a process above its publication bound skips the fleet and still returns the sealed graph, which the next run serves from its receipt",async()=>{
+ const fleet=makeFleet(),records=makeRecords(),a=makeMachine({name:"a",count:6,records}),counts={attempts:0,inferred:0},base=port(fleet,a,6,new Map(),counts);
+ const heavy={...base,environment:{SEMIO_GRAPH_PLAN_CEILING_MB:"1000"},resident:()=>9840*1048576};
+ expect(await loadSelectedThroughFleetV1(heavy)).toBe("inferred");
+ expect(fleet.results.size).toBe(0);expect(fleet.blobs.size).toBe(0);expect(sealedKept(base)).toBe(true);
+ expect(await loadSelectedThroughFleetV1({...base,sealed:()=>true,resident:()=>100*1048576,environment:{SEMIO_GRAPH_PLAN_CEILING_MB:"1000"}})).toBe("served");
+ expect(counts).toEqual({attempts:2,inferred:1});expect(fleet.results.size).toBe(1);
+});
+
+test("a publication that reaches its bound while it runs stops, publishes no head and keeps the sealed graph and its result",async()=>{
+ const fleet=makeFleet(),records=makeRecords(),a=makeMachine({name:"a",count:6,records}),counts={attempts:0,inferred:0},base=port(fleet,a,6,new Map(),counts);
+ let resident=100*1048576;const client=fleet.client("a"),put=client.putBlob;
+ const grown={...base,client:{...client,putBlob:async(hash:string,bytes:Uint8Array)=>{resident=2000*1048576;await Bun.sleep(300);return put(hash,bytes);}} as never,environment:{SEMIO_GRAPH_PLAN_CEILING_MB:"1000"},resident:()=>resident};
+ expect(await loadSelectedThroughFleetV1(grown)).toBe("inferred");
+ expect(fleet.results.size).toBe(0);expect(sealedKept(base)).toBe(true);
+});
+
+test("a fleet that throws while publishing never discards the sealed graph or its result",async()=>{
+ const fleet=makeFleet(),records=makeRecords(),a=makeMachine({name:"a",count:6,records}),counts={attempts:0,inferred:0},base=port(fleet,a,6,new Map(),counts);
+ const client=fleet.client("a"),broken={...base,client:{...client,putBlob:async()=>{throw Error("connection reset");},putResult:async()=>{throw Error("connection reset");}} as never};
+ expect(await loadSelectedThroughFleetV1(broken)).toBe("inferred");
+ expect(sealedKept(base)).toBe(true);expect(counts).toEqual({attempts:1,inferred:1});
+});
+
+test("an invocation cancelled after the read keeps the sealed result, one cancelled before it still throws",async()=>{
+ const fleet=makeFleet(),records=makeRecords(),a=makeMachine({name:"a",count:4,records}),counts={attempts:0,inferred:0},base=port(fleet,a,4,new Map(),counts),controller=new AbortController();
+ const client=fleet.client("a"),cancelling={...base,signal:controller.signal,client:{...client,putBlob:async()=>{controller.abort(Error("cancelled"));throw Error("cancelled");}} as never};
+ expect(await loadSelectedThroughFleetV1(cancelling)).toBe("inferred");
+ const early=new AbortController();early.abort(Error("cancelled"));
+ await expect(loadSelectedThroughFleetV1({...base,signal:early.signal,attempt:async()=>{throw Error("never read");}})).rejects.toThrow();
+});
+
+test("the admission facts of a sealed read are read one entry at a time while the publication streams, never all of them before its first blob",async()=>{
+ const fleet=makeFleet(),records=makeRecords(),a=makeMachine({name:"a",count:6,records}),counts={attempts:0,inferred:0},memo=new Map(),base=port(fleet,a,6,memo,counts),log:string[]=[];
+ const client=fleet.client("a"),put=client.putBlob,held=base.facts.entries;
+ const lazy={...base,facts:{...base.facts,entries:()=>held().map(entry=>({suffix:entry.suffix,get facts(){log.push("facts");return entry.facts;},get rows(){log.push("rows");return entry.rows;}}))},client:{...client,putBlob:async(hash:string,bytes:Uint8Array)=>{log.push("put");return put(hash,bytes);}} as never};
+ expect(await loadSelectedThroughFleetV1(lazy)).toBe("inferred");
+ expect(fleet.results.size).toBe(1);
+ expect(log.indexOf("put")).toBeGreaterThanOrEqual(0);
+ expect(log.indexOf("put"),"a blob is stored before the first admission row is read").toBeLessThan(log.indexOf("rows"));
+ expect(log.filter(line=>line==="rows").length).toBe(memo.size);
+});

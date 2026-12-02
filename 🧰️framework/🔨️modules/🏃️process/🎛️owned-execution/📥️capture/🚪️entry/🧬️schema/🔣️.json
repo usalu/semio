@@ -3,7 +3,7 @@
   "definitions": {
     "Policy": {
       "const": {
-        "maximumSnapshotBytes": 4194304,
+        "maximumSnapshotBytes": 16777216,
         "maximumLoaderBytes": 32768,
         "maximumURLUnits": 4096,
         "maximumPathUnits": 256
@@ -41,7 +41,7 @@
         },
         "input": {
           "type": "string",
-          "maxLength": 4194304
+          "maxLength": 16777216
         },
         "implementation": {
           "type": "string",

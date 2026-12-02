@@ -1,0 +1,15 @@
+# Native receiving failure transfer
+
+`NativeDecodeControl::receive_original_effect_retained_with` leaves the completed typed outcome in its `NativeReceivingEffect`. The frame exposes `transfer_demand`, `transfer_work_demand`, and `transfer_into`, which moves the entire `NativeReceivingEffectOutcome<E>` into an empty resident `Option` inside a source-bound `OriginalEffectProducer` action. This admits the transfer against copy/depth and Work, validates the original binding, and records the result before acknowledging it.
+
+The independent `value/.../construction/📦️effect/🧪️tests/retained-outcome.rs` test implements that producer in `Transfer` and verifies insufficient funding and a foreign source leave the donor intact, plus interruption after transfer preserves the destination and recorded reply. Its failure case checks the original child allocation and receiving receipt remain present and separately pays retirement of the receipt completion.
+
+The ordinary `receive_original_effect` calls `frame.take` and returns the compound result directly; assigning that result into an owner afterward is not the paid transfer shown above. The native retirement control currently exposes only this ordinary producer receive, so a retained equivalent is needed to apply the paid transfer during cancellation. `NativeReceivingEffectFailure<E>` holds the child, producer and work refusals, and receiving primary; its `RetireOwned` implementation requires every constituent ready. A receipt completion must be settled or retired with its original authority, and frame/producer owners must reach terminal state before drop.
+
+`NativeRetirementDecodeControl::receive_original_effect_retained_with` now forwards the same concrete producer and resident frame through the existing retirement birth, capacity, active-funding and spend-accounting guards. The existing native retained driver owns the state machine; existing callers remain unchanged. No Cargo verification was run while the coordinated replay build was active. The PostCustody owner is adding the real cancellation/transfer regression.
+
+## Paged one-item integration
+
+Paged Post capture, edit preparation, and return now use the persistent native Post producer. Its cancellation route selects the producer-aware recovery predicate, carries the caller body through the one-item preparation interface, and uses an original close loan for retained failure retirement. Bundle and member publication use the predicate rather than requiring a raw recovery loan; absent a pending frame quote, they quote the original close action. Combined compile and targeted runtime verification remain pending.
+
+The existing paged source-custody cancellation fixture now closes with its same real Job decoder, selecting native receiving recovery first and then an original close loan. It already covers cancellation at its existing cutoffs and exact issuer ownership; it does not yet force a suspended Post callback or compound failure. The adapted fixture has not been compiled or run.

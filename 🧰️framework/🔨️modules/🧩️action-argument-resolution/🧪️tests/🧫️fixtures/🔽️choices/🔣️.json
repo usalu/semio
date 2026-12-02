@@ -111,6 +111,15 @@
       "unresolved": true
     }
   ],
+  "presence": [
+    { "id": "untouched-empty-text", "kind": "empty-text", "args": {}, "unresolved": true },
+    { "id": "explicit-empty-text", "kind": "empty-text", "args": { "value": "" }, "unresolved": false },
+    { "id": "ordinary-blank-text", "kind": "text", "args": { "value": "" }, "unresolved": true },
+    { "id": "null-is-not-text", "kind": "empty-text", "args": { "value": null }, "unresolved": true },
+    { "id": "missing-any", "kind": "any", "args": {}, "unresolved": true },
+    { "id": "explicit-null-any", "kind": "any", "args": { "value": null }, "unresolved": false },
+    { "id": "explicit-empty-any", "kind": "any", "args": { "value": "" }, "unresolved": false }
+  ],
   "generation": { "before": "generation-a", "after": "generation-b", "text": "Retained name", "staticChoice": "blue", "staleSubmits": 0 },
   "catalogTransitions": [
     "loading",

@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminLocaleProvider } from "../../🧱️elements/📚️I18n/🟦️.tsx";
 import { AdminAccessGate, AdminClient, AdminSessionProvider } from "../../🧱️elements/🔑️AdminSession/🟦️.tsx";
+import { EventsPage } from "../../🧱️elements/📰️EventsPage/🟦️.tsx";
 import { SpacesPage } from "../../🧱️elements/🏛️SpacesPage/🟦️.tsx";
 import { ConnectionsPage } from "../../🧱️elements/🔗️ConnectionsPage/🟦️.tsx";
 import { AdminApp } from "../../🧱️elements/🛡️AdminApp/🟦️.tsx";
@@ -213,6 +214,23 @@ describe("AdminSessionProvider", () => {
   });
 });
 //#endregion 🔑️AdminBootstrap
+
+describe("EventsPage", () => {
+  it("refreshes a finished event feed without duplicating its rows", async () => {
+    const event = { id: "one", seq: 1, body: { kind: "space-created" }, actor: { kind: "user", id: "one" }, recordedAtMs: 0 };
+    const fetchMock = mockFetch({ "/admin/api/overview": OVERVIEW_BODY, "/admin/api/events": { rows: [event], observedAtMs: 0 } });
+    render(
+      <AdminLocaleProvider>
+        <AdminSessionProvider baseUrl="http://hub.test"><EventsPage /></AdminSessionProvider>
+      </AdminLocaleProvider>,
+    );
+    await screen.findByText("space-created");
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(requestCount(fetchMock, "/admin/api/events")).toBe(2));
+    expect(screen.getAllByText("space-created")).toHaveLength(1);
+    expect(document.getElementById("admin-events-load-more")).toBeNull();
+  });
+});
 
 describe("SpacesPage", () => {
   it("renders rows from a mocked admin client", async () => {
@@ -596,6 +614,11 @@ describe("Flush pages", () => {
     expect(document.querySelector("table")).toBeNull();
     const row = document.querySelector('[data-row-id="space:sp-1"]')!;
     expect(row.getAttribute("data-orientation")).toBe("vertical");
+    const trigger = screen.getByRole("button", { name: "Test Space" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById("admin-space-delete-sp-1")).toBeNull();
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(document.getElementById("admin-space-delete-sp-1")).not.toBeNull();
   });
 });

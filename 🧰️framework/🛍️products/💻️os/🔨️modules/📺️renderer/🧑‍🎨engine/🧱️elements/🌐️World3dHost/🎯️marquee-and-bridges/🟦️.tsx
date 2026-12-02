@@ -49,7 +49,7 @@ import { world3dInstanceLocalCorners } from "../🎨️mesh-render/🪟️glb-bo
 
 //#region 🔖️World3dHost
 /** 🧲️ Rubber-band line drawn from the drag-connect source vortex to the currently hovered vortex (or itself, if hovering nothing). */
-export function WorldConnectRubberBand({ from, to }: { readonly from: readonly [number, number, number]; readonly to: readonly [number, number, number] }) {
+export function WorldConnectRubberBand({ from, to, color }: { readonly color: string; readonly from: readonly [number, number, number]; readonly to: readonly [number, number, number] }) {
   const geometry = useMemo(() => {
     const positions = new Float32Array([from[0], from[1], from[2], to[0], to[1], to[2]]);
     const geom = new BufferGeometry();
@@ -58,22 +58,22 @@ export function WorldConnectRubberBand({ from, to }: { readonly from: readonly [
   }, [from, to]);
   return (
     <lineSegments geometry={geometry} raycast={() => null}>
-      <lineBasicMaterial color="#f59e0b" linewidth={2} />
+      <lineBasicMaterial color={color} linewidth={2} />
     </lineSegments>
   );
 }
 
 /** 🧊️ Cursor-follow ghost box previewing the target volume that Alt+click would place, sized by the engagement's W/D/H steppers. */
-export function WorldVoxelPreviewBox({ origin, dims, gridFactor }: { readonly origin: readonly [number, number, number]; readonly dims: readonly [number, number, number]; readonly gridFactor: number }) {
+export function WorldVoxelPreviewBox({ origin, dims, gridFactor, color }: { readonly color: string; readonly origin: readonly [number, number, number]; readonly dims: readonly [number, number, number]; readonly gridFactor: number }) {
   return (
     <mesh position={origin as [number, number, number]} raycast={() => null}>
       <boxGeometry args={[dims[0] * gridFactor, dims[1] * gridFactor, dims[2] * gridFactor]} />
-      <meshStandardMaterial color="#38bdf8" transparent opacity={0.48} />
+      <meshStandardMaterial color={color} transparent opacity={0.48} />
     </mesh>
   );
 }
 
-export function WorldAttractionLines({ attractions }: { readonly attractions: readonly WorldAttractionRecord[] }) {
+export function WorldAttractionLines({ attractions, color }: { readonly color: string; readonly attractions: readonly WorldAttractionRecord[] }) {
   if (!attractions.length) return null;
   return (
     <group>
@@ -83,7 +83,7 @@ export function WorldAttractionLines({ attractions }: { readonly attractions: re
         geometry.setAttribute("position", new BufferAttribute(positions, 3));
         return (
           <lineSegments key={attraction.id} geometry={geometry} raycast={() => null}>
-            <lineBasicMaterial color={attraction.color ?? "#60a5fa"} linewidth={2} />
+            <lineBasicMaterial color={attraction.color ?? color} linewidth={2} />
           </lineSegments>
         );
       })}

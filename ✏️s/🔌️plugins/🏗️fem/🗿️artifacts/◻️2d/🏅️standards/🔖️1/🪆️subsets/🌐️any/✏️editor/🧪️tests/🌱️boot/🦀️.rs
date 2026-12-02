@@ -81,7 +81,7 @@ async fn the_editor_boots_on_the_bundled_example_document() {
     let previous_revision = app.test_document_revision();
     let panel_note = DslValue::from(&serde_json::json!({
         "commandId": "shell.panelTab",
-        "label": { "en": "Artifact", "de": "Artefakt" },
+        "label": { "en": "Artifact", "de": "Dokument" },
         "detail": { "tabId": "artifact" }
     }));
     let admitted = dispatch_fixture_action(

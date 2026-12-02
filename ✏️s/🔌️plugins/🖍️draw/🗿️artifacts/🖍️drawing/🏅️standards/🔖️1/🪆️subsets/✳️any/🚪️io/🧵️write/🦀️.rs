@@ -10,6 +10,7 @@ impl Fragment{
 }
 pub fn reserve<T>(values:&mut PagedList<T,{usize::MAX}>)->Result<bool,String>{if values.has_reserved_slot(){return Ok(true);}let bytes=values.next_allocation_bytes().map_err(|error|error.to_string())?;values.reserve_one_cold(bytes).map_err(|error|semio_framework_value::ValueError::from(error.refusal()).into_message())?;Ok(false)}
 
+/// 🧹️ Retires one owner page by page under exact quoted grants, so a large buffer drains in a bounded number of turns.
 #[cfg(any(test, feature = "testkit"))]
 pub fn physical_close<T: semio_framework_value::retirement::RetireOwned>(value: T) {
     use semio_framework_job::OriginalRetirementPump;
@@ -19,9 +20,7 @@ pub fn physical_close<T: semio_framework_value::retirement::RetireOwned>(value: 
     let mut owner = ControlledRetirement::retain(value);
     for _ in 0..2_000_000 {
         if owner.terminal_is_empty() { break; }
-        let copy = owner.next_copy_byte_demand().unwrap();
-        let release = owner.next_release_byte_demand().unwrap();
-        let body = if copy > 0 { copy } else { release };
+        let body = PAGE;
         let demand = owner.next_demand(body).unwrap();
         let grant = RetainedCloneGrant {
             maximum_items: 1,

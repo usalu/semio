@@ -2173,6 +2173,25 @@
             "distribution": "uniform",
             "source": "authored-estimate"
           }
+        },
+        {
+          "id": "chest-wall",
+          "parent": "trunk",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.1,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -5442,12 +5461,64 @@
           {
             "t": 2,
             "pose": "touchdown",
-            "ease": "smooth"
+            "ease": "out",
+            "bones": {
+              "foot-n": {
+                "angleDeg": -3.9457
+              },
+              "tarsus-n": {
+                "angleDeg": -6.7873
+              },
+              "shank-n": {
+                "angleDeg": 15.9918
+              },
+              "thigh-n": {
+                "angleDeg": -11.9058
+              },
+              "foot-f": {
+                "angleDeg": -7.6249
+              },
+              "tarsus-f": {
+                "angleDeg": 5.91
+              },
+              "shank-f": {
+                "angleDeg": 16.8733
+              },
+              "thigh-f": {
+                "angleDeg": -20.0116
+              }
+            }
           },
           {
             "t": 3.2,
             "pose": "settled",
-            "ease": "smooth"
+            "ease": "smooth",
+            "bones": {
+              "foot-n": {
+                "angleDeg": -0.9686
+              },
+              "tarsus-n": {
+                "angleDeg": -0.437
+              },
+              "shank-n": {
+                "angleDeg": 3.2841
+              },
+              "thigh-n": {
+                "angleDeg": 1.0892
+              },
+              "foot-f": {
+                "angleDeg": -0.1051
+              },
+              "tarsus-f": {
+                "angleDeg": 0.0201
+              },
+              "shank-f": {
+                "angleDeg": 0.5384
+              },
+              "thigh-f": {
+                "angleDeg": 0.3001
+              }
+            }
           }
         ],
         "contacts": [
@@ -5632,9 +5703,9 @@
         ],
         "motion": [
           {
-            "bone": "trunk",
-            "angleDeg": 1.2,
-            "dy": 0.0015
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.0015
           }
         ],
         "source": "authored-estimate",
@@ -9589,7 +9660,7 @@
             },
             {
               "id": "body",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -9734,7 +9805,7 @@
             },
             {
               "id": "mantle",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.05,
               "filled": true,
@@ -21558,7 +21629,7 @@
             },
             {
               "id": "body",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -22002,7 +22073,7 @@
             },
             {
               "id": "mantle",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.05,
               "filled": true,
@@ -25169,7 +25240,7 @@
             },
             {
               "id": "body",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -25613,7 +25684,7 @@
             },
             {
               "id": "mantle",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.05,
               "filled": true,
@@ -33621,7 +33692,7 @@
             },
             {
               "id": "body",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -33706,7 +33777,7 @@
             },
             {
               "id": "mantle",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.05,
               "filled": true,
@@ -40536,7 +40607,7 @@
             },
             {
               "id": "body",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -40836,7 +40907,7 @@
             },
             {
               "id": "mantle",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.05,
               "filled": true,
@@ -42518,7 +42589,7 @@
             },
             {
               "id": "body",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -42818,7 +42889,7 @@
             },
             {
               "id": "mantle",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.05,
               "filled": true,
@@ -48133,7 +48204,7 @@
             },
             {
               "id": "body",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -52368,7 +52439,7 @@
             },
             {
               "id": "body",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -53404,7 +53475,7 @@
             },
             {
               "id": "body",
-              "bone": "trunk",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -56280,7 +56351,7 @@
           {
             "id": "body",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "chest-wall",
             "material": "plumage",
             "role": "body",
             "tone": 0.95,
@@ -57124,7 +57195,7 @@
           {
             "id": "mantle",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "chest-wall",
             "material": "wing-feathers",
             "role": "body",
             "tone": 0.66,
@@ -72957,7 +73028,7 @@
           {
             "id": "th-body-down",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "chest-wall",
             "material": "plumage",
             "role": "body",
             "tone": 0.9,
@@ -91832,7 +91903,7 @@
           {
             "id": "body",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "chest-wall",
             "material": "plumage",
             "role": "body",
             "tone": 0.95,
@@ -92292,7 +92363,7 @@
           {
             "id": "mantle",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "chest-wall",
             "material": "wing-feathers",
             "role": "body",
             "tone": 0.66,
@@ -112720,7 +112791,7 @@
           {
             "id": "body",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "chest-wall",
             "material": "plumage",
             "role": "body",
             "tone": 0.95,
@@ -126858,7 +126929,7 @@
           {
             "id": "body",
             "kind": "loft",
-            "bone": "trunk",
+            "bone": "chest-wall",
             "material": "plumage",
             "role": "body",
             "tone": 0.95,

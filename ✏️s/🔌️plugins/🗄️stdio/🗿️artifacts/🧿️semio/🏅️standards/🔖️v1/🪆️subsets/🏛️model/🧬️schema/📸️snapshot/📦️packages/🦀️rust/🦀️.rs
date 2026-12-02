@@ -34,3 +34,18 @@ pub mod schema {
     }
 }
 semio_s_artifact_stdio_semio_base::semio_snapshot_retirement!(schema::snapshot::SemioModelSnapshot);
+
+#[cfg(all(test, feature = "owned-receiving-measurement"))]
+#[test]
+fn model_has_owned_record_receiving_for_measurement() {
+    fn accepts<T: semio_framework_dsl_record::receiving::owned::DslOwnedReceivingRecord>() {}
+    accepts::<schema::snapshot::SemioModelSnapshot>();
+}
+
+#[cfg(all(test, feature = "owned-receiving-measurement"))]
+#[path = "../../🧪️tests/🫴️owned-measurement/🦀️.rs"]
+mod owned_measurement;
+
+#[cfg(all(test, feature = "owned-receiving-measurement"))]
+#[path = "../../🧪️tests/🫴️owned-measurement/⚖️paired.rs"]
+mod paired_measurement;

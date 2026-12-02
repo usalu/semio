@@ -18,7 +18,7 @@ import vectors from "./🔣️.json" with {type:"json"};
 const scratch:string[]=[],servers:RemoteCacheServerV1[]=[],sha=(text:string|Uint8Array)=>createHash("sha256").update(text).digest("hex");
 const directory=(label:string)=>{const path=realpathSync(mkdtempSync(join(tmpdir(),`manifest-${label}-`)));scratch.push(path);return path;};
 afterAll(async()=>{for(const server of servers)await server.stop().catch(()=>{});for(const path of scratch)rmSync(path,{recursive:true,force:true});});
-const manifest=manifestOfV1(vectors.manifest.files,vectors.manifest.env),declaration=(workspace:string|undefined,entry:string,digest:string|null)=>manifestDeclarationV1({toolchain:"rustc test",entry,entrySha256:digest,cwd:workspace??"/nowhere",workspace});
+const manifest=manifestOfV1(vectors.manifest.files,vectors.manifest.env,vectors.manifest.directories),declaration=(workspace:string|undefined,entry:string,digest:string|null)=>manifestDeclarationV1({toolchain:"rustc test",entry,entrySha256:digest,cwd:workspace??"/nowhere",workspace});
 const python=testPythonV1();
 
 test("the address of a manifest is the SHA-256 of the namespace, a NUL byte and the slot, as an independent Python computation gives it",()=>{
@@ -35,8 +35,8 @@ test("what the fleet cache stores for a manifest names one blob as stage.json an
  const wire=manifestWireV1(manifest,declaration(tree,join(tree,"crate","src","lib.rs"),sha("x")));
  const parsed=parseRemoteCacheActionResultV1(wire.result);expect(parsed.references.map(row=>row.hash)).toEqual([wire.hash,wire.hash].slice(0,parsed.references.length));
  expect(parseManifestV1(wire.result)).toEqual(manifest);
- const blob=JSON.parse(Buffer.from(wire.blob).toString("utf8")) as {version:number;retention:{kind:string;sources:{path:string}[];externs:string[]};files:string[];env:string[]};
- expect(blob).toMatchObject({version:1,files:[...manifest.files],env:[...manifest.env]});expect(blob.retention).toMatchObject({kind:vectors.declaration.kind,externs:vectors.declaration.externs,sources:[{path:"crate/src/lib.rs"}]});
+ const blob=JSON.parse(Buffer.from(wire.blob).toString("utf8")) as {version:number;retention:{kind:string;sources:{path:string}[];externs:string[]};files:string[];directories:string[];env:string[]};
+ expect(blob).toMatchObject({version:2,files:[...manifest.files],directories:[...manifest.directories],env:[...manifest.env]});expect(blob.retention).toMatchObject({kind:vectors.declaration.kind,externs:vectors.declaration.externs,sources:[{path:"crate/src/lib.rs"}]});
  expect(provenanceClassV1(vectors.outputs,false)).toEqual({sort:"input-manifest",advisory:false});expect(PROVENANCE_SUPERSEDING_CLASSES_V1).toContain("input-manifest");
  expect(parseManifestV1(wire.result.subarray(0,wire.result.length-5))).toBeUndefined();
  const registry=declaration(tree,"/h/.cargo/registry/src/i/serde_core-1.0.0/src/lib.rs",sha("y"));expect(registry.sources).toEqual([]);
@@ -45,7 +45,7 @@ test("what the fleet cache stores for a manifest names one blob as stage.json an
 test("a manifest only grows: the union covers both, the observed files of a dependency file are portable names, and a manifest beyond its bounds is refused",()=>{
  const base=directory("observed"),roots=[{path:base,token:"@@semio-cwd@@",preferred:true}] as const;
  const found=observedManifestV1(["files/data.json","env:SEMIO_X","dep-info"],{cwd:base,roots});
- expect(found).toEqual({files:["@@semio-cwd@@/files/data.json"],env:["SEMIO_X"]});
+ expect(found).toEqual({files:["@@semio-cwd@@/files/data.json"],directories:[],env:["SEMIO_X"]});
  const union=manifestUnionV1(manifest,found);
  expect(manifestCoversV1(union,manifest)).toBe(true);expect(manifestCoversV1(union,found)).toBe(true);expect(manifestCoversV1(manifest,found)).toBe(false);
  expect(manifestCoversV1(undefined,manifestOfV1([],[]))).toBe(true);expect(manifestCoversV1(undefined,found)).toBe(false);

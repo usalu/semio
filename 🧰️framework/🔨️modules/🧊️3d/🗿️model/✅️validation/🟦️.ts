@@ -123,6 +123,9 @@ export function validateModel(document: ModelDocument, operation: Operation = si
       if (vec(j.axis, 3, `${p}/joint/axis`) && portable.hypot(...j.axis) < 1e-9) error("joint-axis", `${p}/joint/axis`);
       if (j.min !== undefined && j.max !== undefined && j.min > j.max) error("joint-limits", `${p}/joint`);
       if (j.twistMin !== undefined && j.twistMax !== undefined && j.twistMin > j.twistMax) error("joint-limits", `${p}/joint`);
+      const lower = j.minAngles === undefined || vec(j.minAngles, 3, `${p}/joint/minAngles`);
+      const upper = j.maxAngles === undefined || vec(j.maxAngles, 3, `${p}/joint/maxAngles`);
+      if (lower && upper && j.type === "euler-zyx" && (j.minAngles ?? [-Math.PI, -Math.PI, -Math.PI]).some((value, index) => value > (j.maxAngles ?? [Math.PI, Math.PI, Math.PI])[index]!)) error("joint-limits", `${p}/joint`);
     }
   });
 
@@ -296,6 +299,7 @@ export function validateModel(document: ModelDocument, operation: Operation = si
       if (target.material !== undefined && !materialIds.has(target.material)) error("unknown-material", `${cp}/target/material`);
       const width = COMPONENTS[target.path];
       if (!width || c.values.length !== c.times.length * width || !c.values.every(Number.isFinite)) error("bad-channel", cp);
+      if (c.cycleTranslation !== undefined && (!a.loop || target.node === undefined || target.path !== "translation" || !Array.isArray(c.cycleTranslation) || c.cycleTranslation.length !== 3 || !c.cycleTranslation.every(Number.isFinite))) error("bad-channel", `${cp}/cycleTranslation`);
       if (c.times.some((t, q) => !Number.isFinite(t) || t < 0 || (q > 0 && t <= c.times[q - 1]!))) error("bad-times", `${cp}/times`);
       else if (a.durationS > 0 && c.times.length > 0 && c.times[c.times.length - 1]! > a.durationS + 1e-9) error("bad-times", `${cp}/times`);
       if (target.path === "rotation" && width === 4) for (let q = 0; q < c.times.length; q++) if (Math.abs(portable.hypot(c.values[q * 4]!, c.values[q * 4 + 1]!, c.values[q * 4 + 2]!, c.values[q * 4 + 3]!) - 1) > 1e-3) { error("non-unit-quaternion", `${cp}/values`); break; }

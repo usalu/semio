@@ -233,12 +233,12 @@ impl<A: ArtifactApp> PeerRoster<A> {
     #[expect(clippy::needless_pass_by_value, reason = "This non-Copy token conveys one-use admission authority and must be consumed by the commit, even though its identity fields are scalar.")]
     pub fn publish_peer_roster_candidate_admitted(&mut self, stores: &mut InstanceStores<A>, admission: ValidatedPeerRosterCommit, candidate: PeerRosterCandidate<A::Presence>) -> Result<(), PeerRosterCandidate<A::Presence>> {
         if self.peer_presence.is_none(){return Err(candidate)}
-        let PeerRosterCandidate { seq, generation: candidate_generation, cancel, own_color, now_ms, root, typed } = candidate;
+        let PeerRosterCandidate { seq, generation: candidate_generation, own_color, now_ms, root, typed } = candidate;
         let ValidatedPeerRosterCommit { generation } = admission;
         let _ = now_ms;
         let typed_retirement = match stores.presence_store.publish_peer_commit(typed) {
             Ok(retirement) => retirement,
-            Err(typed) => return Err(PeerRosterCandidate { seq, generation: candidate_generation, cancel, own_color, now_ms, root, typed }),
+            Err(typed) => return Err(PeerRosterCandidate { seq, generation: candidate_generation, own_color, now_ms, root, typed }),
         };
         let previous = self.peer_presence.replace(root).expect("validated original peer root remains owned until commit");
         self.peer_presence_retirements.insert_admitted(generation, PeerPresenceRootRetirement::new(previous));

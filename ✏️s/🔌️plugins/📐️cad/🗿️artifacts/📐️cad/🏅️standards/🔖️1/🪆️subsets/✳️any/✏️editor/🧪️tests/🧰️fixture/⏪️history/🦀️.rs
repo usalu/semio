@@ -11,7 +11,7 @@ type Editor = acceptance::__EditorApp<CadPlayApp>;
 type Members = <CadPlayApp as ArtifactEditor>::Members;
 
 fn fixtures() -> std::path::PathBuf {
-    std::path::Path::new(core::env!("CARGO_MANIFEST_DIR")).join("../../../../..")
+    std::path::Path::new(core::env!("CARGO_MANIFEST_DIR")).join("../../../../../..")
 }
 
 /// ⏮️ LAW (design §16.3): a representative editable leaf of the cad editor is edited in history end to end.

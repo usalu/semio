@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-hub-stdio-xlsx-registration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The Stdio XLSX registrations, compiled apart from their apps"
+
+[package.metadata.semio]
+role = "hub"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-hub-stdio-xlsx-apps = { path = "../../../📦️packages/🦀️rust" }
+# 🧩️ Composition Dependencies
+semio-s-artifact-stdio-xlsx = { workspace = true }
+semio-s-artifact-stdio-xlsx-base = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }
+semio-s-artifact-stdio-xlsx-strict = { workspace = true }
+semio-s-artifact-stdio-xlsx-strict-mutations = { workspace = true }
+semio-s-artifact-stdio-xlsx-transitional = { workspace = true }
+# /🧩️ Composition Dependencies

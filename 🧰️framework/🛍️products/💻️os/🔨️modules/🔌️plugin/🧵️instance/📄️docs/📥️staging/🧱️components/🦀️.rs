@@ -1,5 +1,5 @@
-//! 🩻️ The instance components of `instance-docs`: MediaTransfers, EnvelopeJobs (WP6, plan section 7.3).
-use semio_plugin_document_media::{ActiveArtifactEnvelopeDecode, ActiveArtifactEnvelopeIngress, ActiveArtifactStoreReplacement, ActiveDocumentArchiveLoad};
+//! 🩻️ The media transfer component of `instance-docs` (WP6, plan section 7.3); the envelope jobs live in `instance-docs-envelope`.
+use semio_plugin_document_media::{ArtifactEnvelopeDecodeRefusal, ActiveArtifactEnvelopeDecode, ActiveArtifactEnvelopeIngress, ActiveArtifactStoreReplacement, ActiveDocumentArchiveLoad};
 use semio_plugin_document_media::media_export::ActiveMediaExport;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use std::sync::Arc;
@@ -79,6 +79,8 @@ impl<A: ArtifactApp> MediaTransfers<A> {
     }
 
     semio_framework_value::initialization::original_empty_fields!(EMPTY_FIELDS, empty_field_demands, initialize_empty_field_at;
+        original_picker = None,
+        natural_source = None,
         pending_reserved_producer_permit = ManuallyDrop::new(None),
         reserved_mount = ManuallyDrop::new(None),
         reserved_mount_construction = Default::default(),
@@ -176,97 +178,4 @@ impl<A: ArtifactApp> MediaTransfers<A> {
     }
 }
 
-/// 🦠️ Envelope jobs: envelope ingress and decode, store replacement and document archive loads.
-pub struct EnvelopeJobs<A: ArtifactApp, M: SpaceMember + MemberFactory> {
-    pub envelope_ingress: ArtifactFixedRegistry<ActiveArtifactEnvelopeIngress>,
-    pub envelope_decode_jobs: ArtifactFixedRegistry<ActiveArtifactEnvelopeDecode<A::Snapshot, A::Mutation>>,
-    pub store_replacement_jobs: ArtifactFixedRegistry<ActiveArtifactStoreReplacement<A::Snapshot, A::Mutation, M>>,
-    /// 📥️ This instance's open file-import runs: every chunked pick is reassembled here, so an app's import
-    /// action only ever decodes a whole file (`semio_framework::kernel::ImportStaging`).
-    pub import_staging: semio_framework::kernel::ImportStaging,
-    pub document_archive_loads: ArtifactFixedRegistry<ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>>,
-    pub envelope_field_decoders: store::os_store::owned_schema_decode::ArtifactEnvelopeRegistryOwner<store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecoderRegistry<A::Snapshot, A::Mutation>>,
-    pub envelope_field_decoder_retirements: ArtifactFixedRegistry<store::os_store::owned_schema_decode::ArtifactEnvelopeReturnedFieldDecoder<A::Snapshot, A::Mutation>>,
-    pub envelope_completed_records: store::os_store::owned_schema_decode::ArtifactEnvelopeRegistryOwner<store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecordRegistry<A::Snapshot, A::Mutation>>,
-    pub envelope_completed_record_retirements: ArtifactFixedRegistry<Box<dyn store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecord<A::Snapshot, A::Mutation>>>,
-    pub document_snapshot_read_returns: SnapshotReadReturnPump,
-}
-
-impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M> {
-    /// 📏️ Quotes the component frame and fixed registries while preserving the separately admitted decoder issuers.
-    pub fn birth_demands()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_ownership::bounded_ownership::original_component_birth::<Self>(&[semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.envelope_ingress,64)?,semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.envelope_decode_jobs,64)?,semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.store_replacement_jobs,64)?,semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.envelope_field_decoder_retirements,64)?,semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.envelope_completed_record_retirements,64)?,semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.document_archive_loads,DOCUMENT_ARCHIVE_LOAD_SLOTS)?])}
-
-    /// 🪸️ Builds the component from the parts the composer constructs first; every other field starts at its construction value.
-    pub fn new() -> Self {Self::from_original(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecoderRegistry::new(),store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecordRegistry::new())}
-
-    /// 🧷️ Retains the actual admitted decoder and completion issuers during native component construction.
-    pub fn from_original(field_decoders:std::sync::Arc<store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecoderRegistry<A::Snapshot,A::Mutation>>,completed_records:std::sync::Arc<store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecordRegistry<A::Snapshot,A::Mutation>>)->Self{Self::from_original_with_backing(field_decoders,completed_records,true)}
-    /// 🪹️ Cleanup keeps the original decode issuers without unused ingress backing.
-    pub fn from_original_with_backing(field_decoders:std::sync::Arc<store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecoderRegistry<A::Snapshot,A::Mutation>>,completed_records:std::sync::Arc<store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecordRegistry<A::Snapshot,A::Mutation>>,backing:bool)->Self{
-        Self {
-            envelope_ingress: if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)},
-            envelope_decode_jobs: if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)},
-            store_replacement_jobs: if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)},
-            import_staging: semio_framework::kernel::ImportStaging::default(),
-            document_archive_loads: if backing{ArtifactFixedRegistry::with_slots(DOCUMENT_ARCHIVE_LOAD_SLOTS)}else{ArtifactFixedRegistry::unallocated(DOCUMENT_ARCHIVE_LOAD_SLOTS)},
-            envelope_field_decoders: store::os_store::owned_schema_decode::ArtifactEnvelopeRegistryOwner::from_original(field_decoders),
-            envelope_field_decoder_retirements: if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)},
-            envelope_completed_records: store::os_store::owned_schema_decode::ArtifactEnvelopeRegistryOwner::from_original(completed_records),
-            envelope_completed_record_retirements: if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)},
-            document_snapshot_read_returns: SnapshotReadReturnPump::new(),
-        }
-    }
-
-    pub fn acknowledge_document_archive_load(&mut self, operation: u64) -> Result<(), semio_framework::Fault> {
-        let active = self.document_archive_loads.get(operation).ok_or_else(|| semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "unknown recursive document archive operation"))?;
-        if !active.terminal() {
-            return Err(semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE, "recursive document archive operation cannot be acknowledged before terminal status"));
-        }
-        if !active.inputs_are_empty() {
-            return Err(semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE, "terminal recursive document archive operation still owns retained input"));
-        }
-        let mut active = self.document_archive_loads.remove(operation).ok_or_else(|| semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "terminal recursive document archive authority changed before acknowledgement"))?;
-        drop(std::mem::take(&mut active.fault));
-        drop(active);
-        Ok(())
-    }
-
-    /// 📊️ The status of one load, counting the records its awaited store replacement decoded so far: the replacement's own steps are what run through the long phase after the fold, and the load itself only observes them between its turns.
-    pub fn document_archive_status(&self, operation: u64) -> Option<protocol::DocumentArchiveLoadStatus> {
-        let load = self.document_archive_loads.get(operation)?;
-        let live = load.replacement.and_then(|handle| self.store_replacement_jobs.get(handle.operation.0).filter(|job| job.operation == handle.operation && job.generation == handle.generation)).map_or(0, |job| job.decoded);
-        Some(load.status_with_decoded(live))
-    }
-
-    /// 🛑️ Cancels one running whole-document load together with the store replacement it awaits, in this one step, so no
-    /// maintenance unit can commit the candidate between the request and the load's own next turn. `false` when the load is
-    /// not running or its replacement already committed: the document is then the new one and the load ends ready.
-    pub fn request_document_archive_cancel(&mut self, operation: u64) -> bool {
-        let Some(active) = self.document_archive_loads.get_mut(operation) else { return false };
-        if !matches!(active.state, semio_plugin_document_media::ActiveDocumentArchiveLoadState::Pending | semio_plugin_document_media::ActiveDocumentArchiveLoadState::Running) {
-            return false;
-        }
-        if let Some(handle) = active.replacement {
-            let replacement = self.store_replacement_jobs.get(handle.operation.0).filter(|job| job.operation == handle.operation && job.generation == handle.generation);
-            if replacement.is_some_and(|job| job.committed) {
-                return false;
-            }
-            if let Some(job) = replacement {
-                job.request_cancel();
-            }
-        }
-        active.request_terminal(semio_plugin_document_media::ActiveDocumentArchiveLoadState::Cancelled);
-        true
-    }
-
-    pub fn cancel_document_archive_load(&mut self, operation: u64) -> Result<(), semio_framework::Fault> {
-        let state = self.document_archive_loads.get(operation).ok_or_else(|| semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "unknown recursive document archive operation"))?.state;
-        match state {
-            semio_plugin_document_media::ActiveDocumentArchiveLoadState::Pending | semio_plugin_document_media::ActiveDocumentArchiveLoadState::Running => {
-                if self.request_document_archive_cancel(operation) { Ok(()) } else { Err(semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE, "recursive document archive replacement already committed and cannot be cancelled")) }
-            }
-            semio_plugin_document_media::ActiveDocumentArchiveLoadState::Cancelled => Ok(()),
-            semio_plugin_document_media::ActiveDocumentArchiveLoadState::Ready | semio_plugin_document_media::ActiveDocumentArchiveLoadState::Fault => Err(semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "terminal recursive document archive operation cannot be cancelled")),
-        }
-    }
-}
+pub use semio_plugin_instance_docs_envelope::EnvelopeJobs;

@@ -2,6 +2,10 @@
 
 type GisRetainedCommitterV1 = RetainedGisMapApprovalCommitterV1<GisMapInferenceBindingV1>;
 
+fn fixture_durable_source_policy() -> Option<semio_hub_inference_committer::GisMapDurableSourcePolicyV1> {
+    semio_hub_inference_committer::GisMapDurableSourcePolicyV1::configured(Some(include_str!("../../../🎟️durable-source/🧪️tests/🔣️budget.json"))).expect("canonical durable Source policy fixture")
+}
+
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🗳️gis-map-proposal-approval-v1/🔣️.json")).expect("proposal fixture")
 }
@@ -230,6 +234,7 @@ impl GisMapApprovalCheckpointPublisherV1 for OrderedApprovalCheckpointPublisherV
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum AbandonedApprovalPhaseV1 {
     Preflight,
+    SourcePreflight,
     Assembly,
     Journal,
     Committed,
@@ -276,8 +281,9 @@ where
         let reached = {
             let documents = committer.documents.try_lock().expect("a retained approval never parks holding the committer document map");
             match (documents.get(key), &phase) {
-                (Some(RetainedGisMapDocumentStateV1::Ready { pending: Some(_), document_write: Some(_), .. }), AbandonedApprovalPhaseV1::Preflight)
-                | (Some(RetainedGisMapDocumentStateV1::Assembly { .. }), AbandonedApprovalPhaseV1::Assembly)
+                (Some(RetainedGisMapDocumentStateV1::Ready { pending: Some(pending), document_write: Some(_), .. }), AbandonedApprovalPhaseV1::Preflight) => !pending.retains_source(),
+                (Some(RetainedGisMapDocumentStateV1::Ready { pending: Some(pending), document_write: Some(_), .. }), AbandonedApprovalPhaseV1::SourcePreflight) => pending.retains_source(),
+                (Some(RetainedGisMapDocumentStateV1::Assembly { .. }), AbandonedApprovalPhaseV1::Assembly)
                 | (Some(RetainedGisMapDocumentStateV1::Journal { receipt: None, .. }), AbandonedApprovalPhaseV1::Journal)
                 | (Some(RetainedGisMapDocumentStateV1::Journal { receipt: Some(_), .. }), AbandonedApprovalPhaseV1::Committed) => true,
                 _ => false,

@@ -2,6 +2,20 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1990/mutation/insert-bridge-sls/schema.json",
   "title": "InsertBridgeSls",
+  "x-semio-rust": {
+    "derive": [
+      "Clone",
+      "Debug",
+      "PartialEq",
+      "dsl::MutationLeaf",
+      "value_derive::ToValue",
+      "value_derive::FromValue",
+      "semio_framework_value::RetireOwned",
+      "semio_framework_value::CanonicalJsonTree",
+      "semio_framework_value::RetainedClone",
+      "semio_framework_value::NativeReceive"
+    ]
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

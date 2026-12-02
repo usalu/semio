@@ -155,7 +155,6 @@ fn node_target(id: &str) -> String {
 }
 
 fn panel_projection(app: &mut Fem2dApp) -> String {
-    eprintln!("[STEP] panel");
     use semio_s_artifact_fem_2d_editor_panels::editor::fem2d::panels::artifact::{BODY_KEY, TREE_NAMESPACE};
     let opened = ["materials", "sections"].into_iter().map(|suffix| semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: format!("{TREE_NAMESPACE}.{suffix}"), open: Some(true), offset: 0, rows: 8 }).collect();
     let view = semio_plugin::ViewModel { tree_windows: opened, tree_viewport_rows: Some(512), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
@@ -196,7 +195,7 @@ async fn a_browser_gumball_session_translate_undo_axis_scale_and_uniform_scale_k
     let translate = |dx: f64, phase: &str| Fem2dCommand::TranslateSelection(TranslateSelection { ids: vec![ridge.clone()], dx, dy: 0.0, dz: 0.0, phase: Some(phase.into()), reason: None });
     let scale = |sx: f64, sy: f64, phase: &str| Fem2dCommand::ScaleSelection(semio_s_artifact_fem_2d_editor::editor::fem2d::commands::gumball::scale_selection::ScaleSelection { ids: pair.clone(), sx, sy, sz: 1.0, phase: Some(phase.into()), reason: None });
     for (dx, phase) in [(0.25, "stream"), (0.5, "commit")] {
-        eprintln!("[STEP] dispatch");let rows = dispatch_rows(app, translate(dx, phase)).await;
+        let rows = dispatch_rows(app, translate(dx, phase)).await;
         assert_eq!(rows.len(), usize::from(phase == "commit"), "translate {phase}: {rows:?}");
         panel_projection(app);
     }
@@ -204,7 +203,7 @@ async fn a_browser_gumball_session_translate_undo_axis_scale_and_uniform_scale_k
     panel_projection(app);
     assert_eq!(x_of(&*app, "ridge"), before, "the translate undoes");
     for (sx, sy, phase) in [(1.2, 1.0, "stream"), (1.4, 1.0, "commit"), (1.1, 1.1, "stream"), (1.3, 1.3, "commit")] {
-        eprintln!("[STEP] dispatch");let rows = dispatch_rows(app, scale(sx, sy, phase)).await;
+        let rows = dispatch_rows(app, scale(sx, sy, phase)).await;
         assert_eq!(rows.len(), usize::from(phase == "commit"), "scale {sx}x{sy} {phase}: {rows:?}");
         panel_projection(app);
     }
@@ -214,6 +213,41 @@ async fn a_browser_gumball_session_translate_undo_axis_scale_and_uniform_scale_k
     close(app);
 }
 
+/// 🌐️ LAW: with no gesture open, the model window and the artifact tree render and release their tree under the browser's real issued grant, so a refused render after a gesture is the gesture's and not the idle tree's.
+#[semio_framework_async_macros::async_test]
+async fn the_idle_windows_render_under_the_browsers_issued_grant() {
+    let mut app = fem2d_mounted_app();
+    let _fuel = semio_plugin::artifact_app_laws::arm_host_turn_fuel(50_000_000);
+    let _grant = semio_plugin::artifact_app_laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
+    let _lifetime = semio_plugin::artifact_app_laws::arm_host_lifetime(app.1.cx());
+    render(&mut app, semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::windows::model::BODY_KEY);
+    panel_projection(&mut app);
+    close(&mut app);
+}
+
+/// 🗄️ LAW: the model window paints every tick of a streamed gumball gesture from the instance's resident preview on the route that carries the browser's real issued grant: a render of one tick is reproducible (the sibling window reuses the cached snapshot, nothing retires in the turn), the next tick paints its own preview, and the commit and the close hand the last snapshot to the funded close.
+#[semio_framework_async_macros::async_test]
+async fn the_model_window_paints_a_streamed_gumball_preview_from_the_resident_cache_under_the_browsers_issued_grant() {
+    use semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::windows::model::BODY_KEY;
+    let mut app = fem2d_mounted_app();
+    let _fuel = semio_plugin::artifact_app_laws::arm_host_turn_fuel(50_000_000);
+    let _grant = semio_plugin::artifact_app_laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
+    let _lifetime = semio_plugin::artifact_app_laws::arm_host_lifetime(app.1.cx());
+    let idle = render(&mut app, BODY_KEY);
+    let mut previous = idle.clone();
+    for dx in [0.25, 0.75] {
+        assert!(dispatch_rows(&mut app, translate(dx, Some("stream"))).await.is_empty(), "a stream tick is no history");
+        let previewed = render(&mut app, BODY_KEY);
+        assert_ne!(previewed, previous, "tick {dx} paints its own preview");
+        assert_eq!(render(&mut app, BODY_KEY), previewed, "a second render of the same tick reuses the cached preview");
+        previous = previewed;
+    }
+    let rows = dispatch_rows(&mut app, translate(0.75, Some("commit"))).await;
+    assert_eq!(rows.len(), 1, "the commit is one row: {rows:?}");
+    assert_ne!(render(&mut app, BODY_KEY), idle, "the committed document paints the moved node");
+    close(&mut app);
+}
+
 async fn streamed_translate_and_axis_scale_refresh_roundtrip(app: &mut Fem2dApp) {
     let idle = panel_projection(app);
     let ridge = node_target("ridge");
@@ -221,19 +255,19 @@ async fn streamed_translate_and_axis_scale_refresh_roundtrip(app: &mut Fem2dApp)
     let before = x_of(&*app, "ridge");
     let translate = |dx: f64, phase: &str| Fem2dCommand::TranslateSelection(TranslateSelection { ids: vec![ridge.clone()], dx, dy: 0.0, dz: 0.0, phase: Some(phase.into()), reason: None });
     for (dx, phase) in [(0.25, "stream"), (0.75, "stream")] {
-        assert!({eprintln!("[STEP] dispatch-tick");true}&&dispatch_rows(app, translate(dx, phase)).await.is_empty(), "a stream tick is no history");
+        assert!(dispatch_rows(app, translate(dx, phase)).await.is_empty(), "a stream tick is no history");
         panel_projection(app);
     }
-    eprintln!("[STEP] dispatch");let rows = dispatch_rows(app, translate(0.75, "commit")).await;
+    let rows = dispatch_rows(app, translate(0.75, "commit")).await;
     assert_eq!(rows.len(), 1, "the translate commit is one history row: {rows:?}");
     assert_ne!(panel_projection(app), idle, "the tree shows the moved node");
     assert_eq!(x_of(&*app, "ridge"), before + 0.75);
     let scale = |sx: f64, phase: &str| Fem2dCommand::ScaleSelection(semio_s_artifact_fem_2d_editor::editor::fem2d::commands::gumball::scale_selection::ScaleSelection { ids: pair.clone(), sx, sy: 1.0, sz: 1.0, phase: Some(phase.into()), reason: None });
     for (sx, phase) in [(1.1, "stream"), (1.4, "stream")] {
-        assert!({eprintln!("[STEP] dispatch-tick");true}&&dispatch_rows(app, scale(sx, phase)).await.is_empty(), "a stream tick is no history");
+        assert!(dispatch_rows(app, scale(sx, phase)).await.is_empty(), "a stream tick is no history");
         panel_projection(app);
     }
-    eprintln!("[STEP] dispatch");let rows = dispatch_rows(app, scale(1.4, "commit")).await;
+    let rows = dispatch_rows(app, scale(1.4, "commit")).await;
     assert_eq!(rows.len(), 1, "the axis scale commit is one history row: {rows:?}");
     panel_projection(app);
     history_verb(app, "undo").await;

@@ -8,9 +8,11 @@ use semio_plugin::plugin_app_close_prelude::*;
 use semio_plugin::{ExecutionMode, Plugin, PluginApp};
 use semio_plugin::PluginBuilder;
 
-/// 🎟️ Draw funds an atomic encoded export through its admitted size and terminal release.
+/// 🎟️ Draw funds export raster work, encoded capacity and terminal release.
 pub const DRAW_MOUNTED_OWNER_POLICY: semio_plugin::MountedOwnerPolicyV1 = {
     let mut policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let export = semio_s_artifact_draw_drawing_editor::export_job::EXECUTION_CONTRACT;
+    policy.preparation.maximum_items += export.max_work_units_per_step as usize;
     policy.preparation.maximum_capacity_bytes = semio_s_artifact_draw_drawing::DRAW_EXPORT_MAXIMUM_BYTES;
     policy.close.maximum_release_bytes = policy.preparation.maximum_capacity_bytes;
     policy

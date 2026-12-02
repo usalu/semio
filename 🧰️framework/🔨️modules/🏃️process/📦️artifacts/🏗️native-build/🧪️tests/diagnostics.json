@@ -1,0 +1,83 @@
+[
+  {
+    "message": {
+      "reason": "compiler-message",
+      "message": {
+        "level": "error",
+        "rendered": "error[E0425]: missing value\n  --> src/lib.rs:1:1\n"
+      }
+    },
+    "expected": "error[E0425]: missing value",
+    "exit": {
+      "code": 101,
+      "signal": null
+    }
+  },
+  {
+    "message": {
+      "reason": "compiler-message",
+      "message": {
+        "level": "error",
+        "message": "unrendered failure",
+        "rendered": null
+      }
+    },
+    "expected": "error: unrendered failure"
+  },
+  {
+    "message": {
+      "reason": "compiler-message",
+      "message": {
+        "level": "warning",
+        "rendered": "warning: ignored\n"
+      }
+    },
+    "expected": null
+  },
+  {
+    "message": {
+      "reason": "compiler-artifact"
+    },
+    "expected": null
+  },
+  {
+    "message": {
+      "reason": "compiler-artifact"
+    },
+    "exit": {
+      "code": 101,
+      "signal": null
+    },
+    "expected": "Cargo process exited with status 101"
+  },
+  {
+    "message": {
+      "reason": "compiler-artifact"
+    },
+    "exit": {
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "expected": "Cargo process terminated by SIGTERM"
+  },
+  {
+    "message": {
+      "reason": "compiler-artifact"
+    },
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "expected": null
+  },
+  {
+    "message": {
+      "reason": "compiler-artifact"
+    },
+    "exit": {
+      "code": null,
+      "signal": null
+    },
+    "expected": "Cargo process closed without an exit status"
+  }
+]

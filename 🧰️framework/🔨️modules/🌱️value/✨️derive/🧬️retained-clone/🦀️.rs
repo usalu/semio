@@ -228,7 +228,7 @@ pub fn expand_retire_owned(input: &DeriveInput) -> syn::Result<TokenStream> {
             type RetirementCursor=#cursor_type;
             fn retirement_seed(self)->Self::RetirementCursor{#body}
             fn retirement_birth_bytes(&self)->Option<usize>{self.retirement_ready().then_some(::std::mem::size_of::<Self::RetirementCursor>())}
-            fn retirement_cold_bytes(&self)->Option<usize>{ if !self.retirement_ready(){return None} #cold }
+            fn retirement_cold_bytes(&self)->Option<usize>{ let quote:Option<usize>={ #cold }; let bytes=quote?; self.retirement_ready().then_some(bytes) }
             #[allow(unreachable_code, unused_mut)]
             fn retirement_cold_release(self)->Result<usize,Self>{ if self.retirement_cold_bytes().is_none(){return Err(self)} let mut sum=0usize; #release Ok(sum) }
             #shared_methods

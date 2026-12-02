@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Vite held source cut",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "sourceRoot",
+    "sourceDigest"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "sourceRoot": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 224
+    },
+    "sourceDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

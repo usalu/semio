@@ -1,0 +1,11 @@
+{
+  "window": "bim-edit-world",
+  "surface": "world",
+  "bodyKey": "framework.scene.world3d.meshes",
+  "ref": { "lane": "meshes", "bytes": 131079, "hash": "418a29f8cca32695" },
+  "segments": [
+    { "owner": "e159a0861f8021dd", "digest": "d6c4b1a68d121582", "bytes": 131074, "pages": ["", "ä"] },
+    { "owner": "e1599f861f80202a", "digest": "e3d2c3efb8746adc", "bytes": 5, "pages": ["🧱x"] }
+  ],
+  "firstPage": { "scalar": "a", "repeat": 131072 }
+}

@@ -1,4 +1,5 @@
 import {test} from "bun:test";
+import {currentCargoToolInstallEnvironmentV1} from "../../../🚀️bootstrap/📦️dependencies/🏗️native/🎟️capacity/🟦️.ts";
 import{stretchedBudgetMillisecondsV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import{withBuildTestInvocationV1}from"@semio-tech/process/testing/invocation";
 import{createIssuedResourceControlV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -21,10 +22,10 @@ test("the actual Native preparation child uses the retained compiler target inst
  if(!prepare)throw Error("Actual owned Native preparation required");
  const text=ts.transpileModule(prepare.getText(tree).replace("export ","")+";return withRepositoryCargoPreparationV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const control=createIssuedResourceControlV1(original,"native-fixture:target-custody",30000),target=join(output,"retained-target"),build=join(output,"retained-build"),before=nativeCallerPhaseV1(original,root,control).authority.artifactDirectory;
- const storage={version:1,leaseDirectory:join(output,"leases"),directory:join(output,"preparation"),program:join(output,"prepare")},store={root:output,buildDirectory:build,environment:{CARGO_TARGET_DIR:target,CARGO_BUILD_BUILD_DIR:build},storage:{recheck:async()=>{}}};
+ const storage={version:1,leaseDirectory:join(output,"leases"),directory:join(output,"preparation"),program:join(output,"prepare")},store={root:output,buildDirectory:build,environment:{CARGO_TARGET_DIR:target,CARGO_BUILD_BUILD_DIR:build,CARGO_BUILD_JOBS:"24",MAKEFLAGS:"-j24",CARGO_MAKEFLAGS:"--jobserver-auth=3,4",MFLAGS:"-j24"},storage:{recheck:async()=>{}}};
  let writerHeld=false;
  const ports={
-  nativeCallerPhaseV1,readNativeCallerAuthorityV1,withRepositoryCompilerRuntimeEntriesV1:(_path:unknown,_inv:unknown,_parent:unknown,run:()=>Promise<unknown>)=>run(),withRequestedIssuedResourceControlV1,
+  nativeCallerPhaseV1,readNativeCallerAuthorityV1,currentCargoToolInstallEnvironmentV1,withRepositoryCompilerRuntimeEntriesV1:(_path:unknown,_inv:unknown,_parent:unknown,run:()=>Promise<unknown>)=>run(),withRequestedIssuedResourceControlV1,
   withRepositoryCompilerStoreV1:(_root:unknown,_mode:unknown,phase:unknown,_env:unknown,body:(store:unknown,control:unknown)=>Promise<unknown>)=>body(store,phase),
   repositoryCargoPreparationStorageV1:()=>storage,requireNativeStoragePathV1,mkdirSync:()=>undefined,scriptResourceProcessEnvironmentV1,acquireCargoBuildLeaseV1,
   withCompilerWorkspaceSharedWriteV1:async(reservation:unknown,directory:string,_control:unknown,body:()=>Promise<unknown>)=>{expect(reservation).toBe(store.storage);expect(directory).toBe(storage.leaseDirectory);writerHeld=true;try{return await body();}finally{writerHeld=false;}},
@@ -41,6 +42,11 @@ test("the actual Native preparation child uses the retained compiler target inst
     if(vector.install)for(const path of [target,build])await expect(maintenance(path)).rejects.toThrow(/Resource lease timed out/u);
     const child=await captureOwnedCommandResultV1(process.execPath,["-e",'console.log(JSON.stringify({target:process.env.CARGO_TARGET_DIR,build:process.env.CARGO_BUILD_BUILD_DIR}))'],root,{env:phase.options({...process.env,...vector.requested}).env,control:phase.leaseControl,output:{maximumBytes:4096,maximumLines:16}});
     expect(child.status,vector.id).toBe(0);expect(JSON.parse(child.stdout),vector.id).toEqual(expected);
+    if(vector.install){
+     const installed=phase.options({...process.env,...vector.requested,CARGO_BUILD_JOBS:"1",MAKEFLAGS:undefined,CARGO_MAKEFLAGS:undefined,MFLAGS:undefined}).env!;
+     const observed=await captureOwnedCommandResultV1(process.execPath,["-e",'console.log(JSON.stringify([process.env.CARGO_BUILD_JOBS,process.env.MAKEFLAGS??null,process.env.CARGO_MAKEFLAGS??null,process.env.MFLAGS??null]))'],root,{env:installed,control:phase.leaseControl,output:{maximumBytes:4096,maximumLines:16}});
+     expect(observed.status).toBe(0);expect(JSON.parse(observed.stdout)).toEqual(["1",null,null,null]);
+    }
    };
    if(vector.install)await install(launch);else await launch();
    for(const path of [target,build])(await maintenance(path)).release();

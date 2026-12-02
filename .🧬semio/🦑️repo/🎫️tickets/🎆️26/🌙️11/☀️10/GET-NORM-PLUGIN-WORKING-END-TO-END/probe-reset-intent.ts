@@ -1,0 +1,10 @@
+import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
+import {join} from "node:path";
+import {tmpdir} from "node:os";
+import {withArtifactRelativeDirectoryV1} from "../../../../../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
+import {landMirrorDirectoriesV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts";
+const root=mkdtempSync(join(tmpdir(),"probe-")),live=join(root,"live"),frozen=join(root,"frozen");
+mkdirSync(join(live,".cache","b","n"),{recursive:true});mkdirSync(frozen);writeFileSync(join(live,".cache","b","n","image.json"),"{}");
+landMirrorDirectoriesV1(join(live,".cache"),join(frozen,".cache"),3);
+for(const base of [live,frozen])await withArtifactRelativeDirectoryV1(join(base,".cache","b"),()=>{},a=>a.withDirectory("n",async c=>{const e=await c.entry("image.json");console.log(base===live?"live  ":"mirror",e&&{kind:e.kind,nlink:e.nlink});}));
+rmSync(root,{recursive:true,force:true});

@@ -126,6 +126,7 @@ pub fn new_app() -> Erased<'static, CadFixtureApp> {
 async fn new_app_impl() -> CadFixtureApp {
     let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
     let mut app = semio_plugin::artifact_app_laws::new_app_with_registry_and_members::<EditorApp<CadPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(cad_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+    app.ingest.local_member_genesis = <CadPlayApp as semio_plugin::app::ArtifactEditor>::local_member_genesis();
     app.bind_instance_id(TEST_INSTANCE).await;
     CadFixtureApp(app, scope)
 }

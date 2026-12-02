@@ -43,11 +43,11 @@ export function poolBoundsV1(quotaBytes:number):PoolBoundsV1{return Object.freez
 /** 🛡️ The lanes the pool bounds apply to: a retained product lane (see `laneRetainedV1`) is neither counted against the lane and byte bounds nor ever a victim of a trim. Pure. */
 export function boundedPoolV1(lanes:readonly PoolLaneV1[]):PoolLaneV1[]{return lanes.filter(lane=>!lane.retained);}
 
-/** 🧭️ Chooses the lane of one acquisition. Pure and deterministic. The newest free lane built for the same workspace and crate set keeps its incremental state warm, a lane held for a restart (see `holdLaneV1`) included; a held lane is otherwise neither counted against the bounds nor taken as the least recently used lane; otherwise a lane of the same owner, workspace, crate set and build flavour that is held by a live process is never copied (a second lane would rebuild the same dependency outputs on the same disk): the acquisition waits for it (`busy` naming that lane); otherwise the pool grows while it is inside its bounds, else the least recently used free lane is reused, else (every lane live) the pool grows beyond its bounds up to the live maximum and only then waits. Waiting holds nothing, so no wait chain exists. */
-export function planPoolAcquireV1(lanes:readonly PoolLaneV1[],request:Readonly<{workspace?:string;crateKey:string;owner?:string;flavour?:string}>,bounds:PoolBoundsV1):PoolChoiceV1{
- const free=lanes.filter(lane=>!lane.claimed&&!lane.product),warm=free.filter(lane=>sameFocus(lane,request)).sort(newest)[0];
+/** 🧭️ Chooses the lane of one acquisition. Pure and deterministic. The newest free lane built for the same workspace and crate set keeps its incremental state warm, a lane held for a restart (see `holdLaneV1`) included; a held lane is otherwise neither counted against the bounds nor taken as the least recently used lane; otherwise a lane of the same owner, workspace, crate set and build flavour that is held by a live process is never copied (a second lane would rebuild the same dependency outputs on the same disk): the acquisition waits for it (`busy` naming that lane); otherwise the pool grows while it is inside its bounds, else the least recently used free lane is reused, else (every lane live) the pool grows beyond its bounds up to the live maximum and only then waits. The wait for a twin is bounded (`twinExpired`, see `pool.twinWaitMilliseconds`): once it has run out the twin rule no longer applies and the pool grows or reuses a lane like for any other request, so a holder that lives but does not finish never keeps a waiter, and the grants it holds, for good. Waiting holds no lane, so no wait chain exists. */
+export function planPoolAcquireV1(lanes:readonly PoolLaneV1[],request:Readonly<{workspace?:string;crateKey:string;owner?:string;flavour?:string;twinExpired?:boolean}>,bounds:PoolBoundsV1,unavailable?:ReadonlySet<string>):PoolChoiceV1{
+ const free=lanes.filter(lane=>!lane.claimed&&!lane.product&&!unavailable?.has(lane.id)),warm=free.filter(lane=>sameFocus(lane,request)).sort(newest)[0];
  if(warm)return{kind:"warm",id:warm.id};
- const twin=request.owner===undefined||request.crateKey===""?undefined:lanes.find(lane=>lane.claimed&&!lane.product&&lane.owner===request.owner&&sameFocus(lane,request)&&lane.flavour===request.flavour);
+ const twin=request.owner===undefined||request.crateKey===""||request.twinExpired===true?undefined:lanes.find(lane=>lane.claimed&&!lane.product&&lane.owner===request.owner&&sameFocus(lane,request)&&lane.flavour===request.flavour);
  if(twin)return{kind:"busy",id:twin.id};
  const counted=lanes.filter(lane=>lane.held!==true);
  if(counted.length<bounds.maximumLanes&&recorded(counted)<=bounds.quotaBytes)return{kind:"new"};
@@ -144,7 +144,7 @@ export async function admitNewLaneV1(root:string,id:string,ports:LaneImagePortsV
 }
 
 /** 📣️ What the pool tells its caller, to be rendered in the caller's language. */
-export type PoolReportV1=(kind:"laneUnitsPruned"|"overflow"|"trimmed"|"poolBusy"|"poolSameCrates"|"poolAdmitted"|"poolCannotHold"|"productLaneHeld"|"productLaneQueued"|"productLaneWaiting"|"retentionConflict",parameters:Readonly<Record<string,string|number>>)=>void;
+export type PoolReportV1=(kind:"laneUnitsPruned"|"overflow"|"trimmed"|"poolBusy"|"poolSameCrates"|"poolSameCratesWaiting"|"poolSameCratesGaveUp"|"poolAdmitted"|"poolCannotHold"|"productLaneHeld"|"productLaneQueued"|"productLaneWaiting"|"retentionConflict",parameters:Readonly<Record<string,string|number>>)=>void;
 /** 🪓️ Prunes the superseded build units of a lane that is about to be entered (see `pruneLaneUnitsV1`); a failure of the pruning never fails the acquisition, a cancellation does.
  * @see ../../🧹️gc/🪦️lane-units/🟦️.ts */
 export async function pruneLaneUnitsBeforeBuildV1(root:string,id:string,signal?:AbortSignal,report?:PoolReportV1):Promise<void>{
@@ -155,29 +155,54 @@ export async function pruneLaneUnitsBeforeBuildV1(root:string,id:string,signal?:
 export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"lru"|"new";release():void}>;
 
 /** 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes ever share a build directory and Cargo's own unit locks can never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; afterwards the idle lanes are trimmed to the pool bounds. Without a free lane and below the live maximum the pool grows, at the live maximum it waits by polling, holding nothing.
+ * A reused lane whose entry cannot write is excluded for this acquisition after ENOSPC. Its image still counts against the pool bounds.
  * @see ../../🧹️gc/🟦️.ts */
-export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;owner?:LaneOwnerV1;flavour?:string;fresh?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"]}>={}):Promise<PooledLaneV1>{
+export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;owner?:LaneOwnerV1;flavour?:string;fresh?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1}>={}):Promise<PooledLaneV1>{
  const locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),key=crateKeyV1(request.crates),place=request.workspace===undefined?undefined:workspaceKeyV1(request.workspace),now=options.now??Date.now;
+ const unavailable=new Set<string>(),enter=options.enter??enterLaneV1;
+ let firstFull:Error|undefined;
  mkdirSync(join(root,layout.lanes),{recursive:true});
  const lanePorts=await laneImagePortsV1(root,options.signal,request.commitmentBytes,laneAffinityV1(place,key));
  if(lanePorts!==undefined)try{await repairLaneImagesV1(lanePorts);}catch{}
  if(lanePorts!==undefined)try{await reclaimLeakedLaneImagesV1(root,lanePorts,now());}catch{}
  if(lanePorts!==undefined)try{await retireIdleLaneImagesV1(root,lanePorts,now());await retireClampedLaneImagesV1(root,lanePorts,now());}catch{}
- let poll=rules.pollMilliseconds,reported=false;
+ let poll=rules.pollMilliseconds,reported=false,twinSince:number|undefined,twinLane:string|undefined,noticed=0,gaveUp=false;
+ const bound=Math.round(rules.twinWaitMilliseconds/1000);
  for(;;){
   options.signal?.throwIfAborted();
   const catalog=tryClaimV1(locks,rules.catalogClaim);
   if(!catalog){await sleepV1(poll,options.signal);continue;}
   let acquired:PooledLaneV1|undefined;
   try{acquired=await(async()=>{
-  const pool=readPoolV1(root,now()),lanes=[...boundedPoolV1(pool),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour}},bounds);
+  const pool=readPoolV1(root,now()),twinExpired=twinSince!==undefined&&now()-twinSince>=rules.twinWaitMilliseconds;
+  if(twinExpired&&!gaveUp){gaveUp=true;options.report?.("poolSameCratesGaveUp",{lane:twinLane??"",holders:laneHoldersV1(root,twinLane===undefined?[]:[twinLane],now()),bound});}
+  const lanes=[...boundedPoolV1(pool),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour},...twinExpired?{twinExpired}:{}},bounds,unavailable);
   if(choice.kind==="busy"){
-   if(!reported){reported=true;options.report?.(choice.id===undefined?"poolBusy":"poolSameCrates",choice.id===undefined?{live:lanes.length,maximum:bounds.maximumLiveLanes,holders:laneHoldersV1(root,lanes.map(lane=>lane.id),now())}:{lane:choice.id,holders:laneHoldersV1(root,[choice.id],now())});}
+   if(firstFull!==undefined&&!lanes.some(lane=>lane.claimed&&!lane.product&&!unavailable.has(lane.id)))throw firstFull;
+   if(choice.id!==undefined){
+    twinLane=choice.id;twinSince??=now();
+    if(!reported){reported=true;noticed=now();options.report?.("poolSameCrates",{lane:choice.id,holders:laneHoldersV1(root,[choice.id],now()),bound});}
+    else if(now()-noticed>=rules.twinNoticeMilliseconds){noticed=now();options.report?.("poolSameCratesWaiting",{lane:choice.id,holders:laneHoldersV1(root,[choice.id],now()),seconds:Math.round((now()-twinSince)/1000),bound});}
+   }else if(!reported){reported=true;options.report?.("poolBusy",{live:lanes.length,maximum:bounds.maximumLiveLanes,holders:laneHoldersV1(root,lanes.map(lane=>lane.id),now())});}
    return undefined;
   }
   const id=choice.id??"p"+randomBytes(3).toString("hex"),claim=tryClaimV1(locks,"lane-"+id);
   if(!claim)return undefined;
-  let entered:ReturnType<typeof enterLaneV1>;try{if(choice.kind==="new")await admitNewLaneV1(root,id,lanePorts,now,{...options.report===undefined?{}:{report:options.report},...request.owner===undefined?{}:{requester:{owner:poolOwnerKeyV1(request.owner),...place===undefined?{}:{workspace:place},crateKey:key}}});const image=await ensureLaneImageV1(root,id,lanePorts);if(image.kind==="birth"||image.kind==="grown"||image.kind==="failed"||image.kind==="refused")process.stderr.write(`[lane] image of lane ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"} / Image der Spur ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"}\n`);await pruneLaneUnitsBeforeBuildV1(root,id,options.signal,options.report);entered=enterLaneV1(root,id,request.owner,request.crates,request.flavour,request.workspace);}catch(error){claim.release();throw error;}
+  let entered:ReturnType<typeof enterLaneV1>;
+  try{
+   if(choice.kind==="new")await admitNewLaneV1(root,id,lanePorts,now,{...options.report===undefined?{}:{report:options.report},...request.owner===undefined?{}:{requester:{owner:poolOwnerKeyV1(request.owner),...place===undefined?{}:{workspace:place},crateKey:key}}});
+   const image=await ensureLaneImageV1(root,id,lanePorts);
+   if(image.kind==="birth"||image.kind==="grown"||image.kind==="failed"||image.kind==="refused")process.stderr.write(`[lane] image of lane ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"} / Image der Spur ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"}\n`);
+   await pruneLaneUnitsBeforeBuildV1(root,id,options.signal,options.report);
+   try{entered=enter(root,id,request.owner,request.crates,request.flavour,request.workspace);}
+   catch(error){
+    if(choice.kind==="new"||!(error instanceof Error)||!("code" in error)||error.code!=="ENOSPC")throw error;
+    unavailable.add(id);
+    firstFull??=error;
+    claim.release();
+    return undefined;
+   }
+  }catch(error){claim.release();throw error;}
   if(choice.kind==="new"&&lanes.filter(lane=>lane.held!==true).length>=bounds.maximumLanes)options.report?.("overflow",{busy:lanes.filter(lane=>lane.claimed).length,total:lanes.filter(lane=>lane.held!==true).length,lane:id});
   try{const trimmed=trimPoolV1(root,bounds,now(),options.report,{requested:[id],...request.flavour===undefined?{}:{flavour:request.flavour},...options.volume===undefined?{}:{volume:options.volume}});if(trimmed.removed>0)options.report?.("trimmed",{count:readPoolV1(root,now()).length,quotaMib:Math.round(bounds.quotaBytes/1048576),removed:trimmed.removed});}catch{}
   return Object.freeze({paths:entered.paths,choice:choice.kind,release(){try{entered.release();}finally{claim.release();}}});

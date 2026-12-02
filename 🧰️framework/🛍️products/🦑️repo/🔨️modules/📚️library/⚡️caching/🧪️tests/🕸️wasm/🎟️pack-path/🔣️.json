@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "canonical",
+      "name": "wasm-bindgen",
+      "accepted": true
+    },
+    {
+      "id": "versioned",
+      "name": "wasm-bindgen-0.2.129",
+      "accepted": false
+    }
+  ]
+}

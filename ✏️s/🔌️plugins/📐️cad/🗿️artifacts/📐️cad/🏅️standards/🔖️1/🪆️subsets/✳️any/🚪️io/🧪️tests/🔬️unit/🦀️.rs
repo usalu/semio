@@ -350,3 +350,15 @@ async fn analyzer_sniff_recognises_the_production_text_and_pack_encodings() {
     assert_eq!(CadAnalyzerAnalysis::sniff(&semio_plugin::io::AnalyzeSource::Binary(text.as_bytes())), semio_plugin::io::Confidence::Low);
 }
 //#endregion 🔖️AnalyzerSniff
+
+/// 🛡️ A binary-STL size check never overflows: a huge 32-bit triangle count is no STL (typed `None`), an exact size is one.
+#[test]
+fn sniff_never_overflows_on_a_huge_triangle_count() {
+    use crate::import_admission::CadImportFormat;
+    let mut head = vec![0u8; 84];
+    head[80..84].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert_eq!(CadImportFormat::sniff(&head, usize::MAX), None);
+    assert_eq!(CadImportFormat::sniff(&head, 84 + 50 * (u32::MAX as usize % 1000)), None);
+    head[80..84].copy_from_slice(&2u32.to_le_bytes());
+    assert_eq!(CadImportFormat::sniff(&head, 84 + 100), Some(CadImportFormat::Stl));
+}

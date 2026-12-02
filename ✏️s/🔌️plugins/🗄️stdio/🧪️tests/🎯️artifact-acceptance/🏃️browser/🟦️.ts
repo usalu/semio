@@ -99,6 +99,11 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     return (await page.locator(commandRowSelector(verb)).count()) > 0;
   };
   const railIds = async (): Promise<string[]> => (await unfoldActionsRail(page), (await readShell(page)).actions.map((id) => id.replace(/^action\./u, "")));
+  const hasTransfer = async (verb: string): Promise<boolean> => (await railIds()).includes(verb) || await hasCommandRow(verb);
+  const clickTransfer = async (verb: string): Promise<void> => {
+    if ((await railIds()).includes(verb)) await clickUncovered(page, `[data-slot="window-action-pane"] [id="action.${verb}"]`);
+    else if (await clickCommandRow(page, verb) === "absent") throw new Error(`no ${verb} command in the owner editor`);
+  };
   const spawnedPrograms = (): Promise<(Program & { id: string })[]> => page.evaluate(() => (window as unknown as { __semioOsCatalogProbe?: { spawned: (Program & { id: string })[] } }).__semioOsCatalogProbe?.spawned ?? []);
   const focusDocument = async (ids: readonly string[]): Promise<void> => {
     await page.evaluate((owned) => (Array.from(document.querySelectorAll('[data-slot="mode-dock-tab"]')).find((tab) => owned.includes(tab.getAttribute("data-window-id") ?? "")) as HTMLElement | undefined)?.click(), ids);
@@ -135,20 +140,20 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
 
   const pickNatural = async (bytes: Uint8Array, name: string): Promise<string[]> => {
     let bootstrap: string[] = [];
-    if (!(await hasCommandRow("openArtifactFile"))) {
+    if (!(await hasTransfer("openArtifactFile"))) {
       const before = await windowIds(page);
       const error = await openProgram();
       if (error !== null) throw new Error(error);
       bootstrap = await freshWindows(before);
     }
-    if (!(await hasCommandRow("openArtifactFile"))) throw new Error("no openArtifactFile command in the owner editor");
+    if (!(await hasTransfer("openArtifactFile"))) throw new Error("no openArtifactFile command in the owner editor");
     const before = await windowIds(page);
     const beforeOwners = new Set((await spawnedPrograms()).map((entry) => entry.id));
     await clearNotices();
     const seen = (await notices()).length;
     choosers.next = bytes;
     choosers.name = name;
-    await clickCommandRow(page, "openArtifactFile");
+    await clickTransfer("openArtifactFile");
     const deadline = Date.now() + 120_000;
     while (Date.now() < deadline) {
       signal.throwIfAborted();
@@ -175,11 +180,11 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     throw new Error("natural file open produced no new document and file-opened acknowledgment");
   };
   const naturalExport = async (stage: string): Promise<Uint8Array> => {
-    if (!(await hasCommandRow("saveArtifactFile"))) throw new Error("no saveArtifactFile command in the owner editor");
+    if (!(await hasTransfer("saveArtifactFile"))) throw new Error("no saveArtifactFile command in the owner editor");
     const cursor = downloads.length;
     await clearNotices();
     const seen = (await notices()).length;
-    await clickCommandRow(page, "saveArtifactFile");
+    await clickTransfer("saveArtifactFile");
     const deadline = Date.now() + 60_000;
     while (Date.now() < deadline && (downloads.length === cursor || !(await notices()).slice(seen).some((notice) => notice.startsWith("shell.documentTransfer.file-saved|")))) {
       signal.throwIfAborted();
@@ -355,7 +360,7 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     const seen = (await notices()).length;
     const faulted = faults.length;
     choosers.expectedInvalid = true;
-    await clickCommandRow(page, "openArtifactFile");
+    await clickTransfer("openArtifactFile");
     const deadline = Date.now() + 30_000;
     while ((await notices()).length === seen && Date.now() < deadline) { signal.throwIfAborted(); await page.waitForTimeout(250); }
     choosers.expectedInvalid = false;

@@ -1,5 +1,5 @@
 use crate::schema::snapshot::SemioModelSnapshot;
-use protocol::{ColdMutation, Mutation};
+use protocol::{ColdMutation, Mutation, OpBinary, OpText};
 use crate::schema::mutations::*;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
 use crate::schema::snapshot::{ElementClass, GeometryRef, ModelRelation, RelationKind, SemioModelElement, SpatialKind, SpatialNode};
@@ -7,16 +7,18 @@ use crate::io::binary::mutations::wire_tag;
 
 /// 🧪️ kinds_match_the_enum_and_the_catalog — the honesty check the test platform cannot make
 /// for itself, because the framework reads a DECLARED list and never parses Rust. Two claims:
-/// every enum variant reaches `KINDS` at its own [`wire_tag`] under exactly the keyword
+/// every enum variant matches its declared protocol tag and the keyword in `KINDS`
 /// its `print_op` grammar emits (`demo_mutation_cases` carries one instance per variant), and
 /// `KINDS` is character-for-character the `semio-v1-model` catalog the platform reads.
 #[test]
 fn kinds_match_the_enum_and_the_catalog() {
     let mut covered = vec![false; KINDS.len()];
     for case in demo_mutation_cases() {
-        let ordinal = wire_tag(&case) as usize;
         let keyword = case.print_op().split(' ').next().expect("print_op is never empty").to_string();
-        assert_eq!(KINDS[ordinal], keyword, "semio-model: KINDS[{ordinal}] must be the keyword print_op emits for {case:?}");
+        let ordinal = KINDS.iter().position(|kind| *kind == keyword).expect("printed kind is declared");
+        assert!(!covered[ordinal], "semio-model: duplicate demo kind {keyword}");
+        let declared_tag = protocol::protocol_record::tag_u8(crate::io::binary::mutations::COMPONENT_PROTOCOL_SEMIO, &keyword);
+        assert_eq!(wire_tag(&case), declared_tag, "semio-model: {keyword} must retain its declared protocol tag");
         covered[ordinal] = true;
     }
     let uncovered: Vec<&&str> = KINDS.iter().zip(&covered).filter(|(_, hit)| !**hit).map(|(kind, _)| kind).collect();

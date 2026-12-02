@@ -31,6 +31,16 @@
       "ignored": [
         ".DS_Store"
       ]
+    },
+    "host": {
+      "directory": "~/.l",
+      "maximumBytes": 17179869184,
+      "undeclaredUnusedAgeMs": 604800000,
+      "undeclaredQuietMs": 3600000,
+      "ignored": [
+        ".DS_Store",
+        ".metadata_never_index"
+      ]
     }
   },
   "areas": [
@@ -288,7 +298,8 @@
       "collect": {
         "unusedAgeMs": 604800000,
         "quietMs": 3600000,
-        "custody": "quiet"
+        "custody": "quiet",
+        "guard": "mounts"
       },
       "writers": [
         "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🏃️run/🟦️.ts"
@@ -310,7 +321,8 @@
         "unusedAgeMs": 3600000,
         "quietMs": 600000,
         "custody": "pid",
-        "units": "^(?<pid>[0-9]+)-[A-Za-z0-9._-]+$"
+        "units": "^(?<pid>[0-9]+)-[A-Za-z0-9._-]+$",
+        "guard": "mounts"
       },
       "writers": [
         "🧰️framework/🔨️modules/🏃️process/🧹️scratch/🟦️.ts"
@@ -1471,6 +1483,28 @@
       "purpose": {
         "en": "Blob cache and private action roots of this machine's remote execution worker, sized from the worker role (reserve plus one action per slot); its image is not logged by the file event service.",
         "de": "Blob-Cache und private Aktionsverzeichnisse des Remote-Execution-Workers dieser Maschine, bemessen nach der Worker-Rolle (Reserve plus eine Aktion je Slot); ihr Image wird vom Dateiereignisdienst nicht protokolliert."
+      }
+    },
+    {
+      "id": "source-snapshots",
+      "root": "host",
+      "kind": "tree",
+      "budget": {
+        "bytes": 8589934592
+      },
+      "collect": {
+        "unusedAgeMs": 86400000,
+        "quietMs": 600000,
+        "custody": "quiet",
+        "guard": "snapshot"
+      },
+      "pattern": "^[0-9a-f]{4}$",
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "Per-checkout source snapshots and `repo land` overlays below ~/.l (one folder per checkout root); a folder goes once unused, never while a live command holds a lane lease or while a volume is mounted inside it.",
+        "de": "Quell-Schnappschüsse je Checkout und `repo land`-Überlagerungen unter ~/.l (ein Ordner je Checkout-Wurzel); ein Ordner geht, sobald er ungenutzt ist, nie solange ein lebender Befehl eine Spur-Lease hält oder ein Volume darin eingehängt ist."
       }
     }
   ],

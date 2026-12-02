@@ -52,12 +52,12 @@ pub fn pick(locale: Locale, en: &str, de: &str) -> String {
     }
 }
 
-/// 📝 One localized line per document fact and per page object, in reading order.
-pub fn text_layer_lines(snapshot: &PdfSnapshot, locale: Locale) -> Vec<(String, String)> {
-    text_layer_rows(snapshot, locale).into_iter().map(|(id, label, _)| (id, label)).collect()
+/// 📝 One localized line per document fact and per object of the current page, in reading order, bounded by the window body budget.
+pub fn text_layer_lines(snapshot: &PdfSnapshot, locale: Locale, current: usize) -> Vec<(String, String)> {
+    text_layer_rows(snapshot, locale, current).into_iter().map(|(id, label, _)| (id, label)).collect()
 }
 
-fn text_layer_rows(snapshot: &PdfSnapshot, locale: Locale) -> Vec<(String, String, Option<String>)> {
+fn text_layer_rows(snapshot: &PdfSnapshot, locale: Locale, current: usize) -> Vec<(String, String, Option<String>)> {
     let mut lines = Vec::new();
     let title = snapshot.info.title.clone().filter(|title| !title.is_empty()).unwrap_or_else(|| pdf_editor_labels(locale).untitled.as_str().to_string());
     lines.push(("title".to_string(), format!("{}: {title}", pick(locale, "Title", "Titel")), None));
@@ -65,37 +65,43 @@ fn text_layer_rows(snapshot: &PdfSnapshot, locale: Locale) -> Vec<(String, Strin
     lines.push(("language".to_string(), format!("{}: {language}", pick(locale, "Language", "Sprache")), None));
     let tagged = snapshot.mark_info.as_ref().is_some_and(|info| info.marked);
     lines.push(("tagged".to_string(), format!("{}: {}", pick(locale, "Tagged PDF", "Getaggtes PDF"), if tagged { pick(locale, "yes", "ja") } else { pick(locale, "no", "nein") }), None));
-    let mut all = objects(snapshot).into_iter().peekable();
-    for page in 0..snapshot.pages.len() {
-        lines.push((format!("page-{page}"), format!("{} {} / {}", pick(locale, "Page", "Seite"), page_number(page), snapshot.pages.len()), Some(format!("p{page}:paper"))));
-        while all.peek().is_some_and(|object| object.page == page) {
-            let Some(object) = all.next() else { break };
-            let kind = match (object.kind, locale) {
-                (ObjectKind::Text, Locale::En) => "Text",
-                (ObjectKind::Text, Locale::De) => "Text",
-                (ObjectKind::Vector, Locale::En) => "Vector graphic",
-                (ObjectKind::Vector, Locale::De) => "Vektorgrafik",
-                (ObjectKind::Image, Locale::En) => "Image",
-                (ObjectKind::Image, Locale::De) => "Bild",
-                (ObjectKind::Form, Locale::En) => "Form",
-                (ObjectKind::Form, Locale::De) => "Formular",
-                (ObjectKind::Shading, Locale::En) => "Shading",
-                (ObjectKind::Shading, Locale::De) => "Verlauf",
-                (ObjectKind::Annotation, Locale::En) => "Annotation",
-                (ObjectKind::Annotation, Locale::De) => "Anmerkung",
-            };
-            let content = if object.text.is_empty() { String::new() } else { format!(": {}", object.text) };
-            lines.push((object.id.replace(':', "-"), format!("{kind}{content}"), Some(object.id)));
-        }
+    let index = current.min(snapshot.pages.len().saturating_sub(1));
+    let Some(page) = snapshot.pages.get(index) else { return lines };
+    lines.push((format!("page-{index}"), format!("{} {} / {}", pick(locale, "Page", "Seite"), page_number(index), snapshot.pages.len()), Some(format!("p{index}:paper"))));
+    let capacity = semio_ui_contract::TREE_WINDOW_BODY_NODE_BUDGET - 1;
+    let found = page_objects(snapshot, index, page, &mut FontMeasurements::new(snapshot));
+    let room = capacity.saturating_sub(lines.len());
+    let shown = if found.len() > room { room.saturating_sub(1) } else { found.len() };
+    let hidden = found.len() - shown;
+    for object in found.into_iter().take(shown) {
+        let kind = match (object.kind, locale) {
+            (ObjectKind::Text, Locale::En) => "Text",
+            (ObjectKind::Text, Locale::De) => "Text",
+            (ObjectKind::Vector, Locale::En) => "Vector graphic",
+            (ObjectKind::Vector, Locale::De) => "Vektorgrafik",
+            (ObjectKind::Image, Locale::En) => "Image",
+            (ObjectKind::Image, Locale::De) => "Bild",
+            (ObjectKind::Form, Locale::En) => "Form",
+            (ObjectKind::Form, Locale::De) => "Formular",
+            (ObjectKind::Shading, Locale::En) => "Shading",
+            (ObjectKind::Shading, Locale::De) => "Verlauf",
+            (ObjectKind::Annotation, Locale::En) => "Annotation",
+            (ObjectKind::Annotation, Locale::De) => "Anmerkung",
+        };
+        let content = if object.text.is_empty() { String::new() } else { format!(": {}", object.text) };
+        lines.push((object.id.replace(':', "-"), format!("{kind}{content}"), Some(object.id)));
+    }
+    if hidden > 0 {
+        lines.push(("more".to_string(), format!("{} {hidden} {}", pick(locale, "Not listed:", "Nicht aufgeführt:"), pick(locale, "more objects on this page", "weitere Objekte auf dieser Seite")), None));
     }
     lines
 }
 
-/// ♿️ The accessible text layer window body.
-pub fn render_text_layer(snapshot: &PdfSnapshot, controller_id: &str, hovered: Option<&str>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+/// ♿️ The accessible text layer window body: document facts and the objects of the `current` page only, so a large document stays within the window node budget.
+pub fn render_text_layer(snapshot: &PdfSnapshot, controller_id: &str, current: usize, hovered: Option<&str>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
     let error = |code: &'static str| PluginAssemblyError::new(code, "pdf text layer admission failed");
     let mut column = ui::column().try_id("pdf-text-layer").map_err(|_| error("pdf.text-layer.root-id"))?;
-    for (id, line, target) in text_layer_rows(snapshot, locale) {
+    for (id, line, target) in text_layer_rows(snapshot, locale, current) {
         let label = ui::Label(UiText::clipped(&line));
         let row_id = format!("pdf-text-layer-{id}");
         let node = if let Some(target) = target {

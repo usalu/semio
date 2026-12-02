@@ -1,0 +1,7 @@
+[
+  {"phase":2,"pending":true,"preparation":false,"clone":true,"retirement":false,"selected":"recover"},
+  {"phase":6,"pending":false,"preparation":true,"clone":true,"retirement":false,"selected":"preparation"},
+  {"phase":6,"pending":false,"preparation":false,"clone":true,"retirement":false,"selected":"clone"},
+  {"phase":9,"pending":false,"preparation":false,"clone":false,"retirement":true,"selected":"retirement"},
+  {"phase":9,"pending":false,"preparation":false,"clone":false,"retirement":false,"selected":"remaining"}
+]

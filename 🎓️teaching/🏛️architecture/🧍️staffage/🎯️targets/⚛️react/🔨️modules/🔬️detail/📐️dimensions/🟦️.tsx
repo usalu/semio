@@ -28,6 +28,7 @@ export function DimensionsSection(props: { readonly asset: Asset; readonly row: 
         <Fact term={t("detail.dimensions.category")}>{row.entry.category}</Fact>
         <Fact term={t("detail.dimensions.id")}>{asset.id}</Fact>
         <Fact term={t("detail.dimensions.titles")}><span lang="en">{asset.title.en}</span> · <span lang="de">{asset.title.de}</span></Fact>
+        {row.entry.analytics.length === 0 ? null : <Fact term={t("filters.analytics")}>{row.entry.analytics.map((analytic) => t(`analytic.${analytic}`)).join(", ")}</Fact>}
         <Fact term={t("detail.dimensions.tags")}>
           <span className="flex flex-wrap gap-single">{asset.tags.map((tag) => <Tag key={tag.id}>{tag.title[language]}</Tag>)}</span>
         </Fact>

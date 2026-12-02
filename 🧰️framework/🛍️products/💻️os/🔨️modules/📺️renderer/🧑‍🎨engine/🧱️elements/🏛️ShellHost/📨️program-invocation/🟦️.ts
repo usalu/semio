@@ -80,6 +80,14 @@ export function shellPerformsDocumentTransferV1(action: Pick<ShellInputActionV1,
   return (verb === "exportArtifactDocument" || verb === "importArtifactDocument") && (!action.commandAddress || declaredProgramCommandV1(action, target) !== null);
 }
 
+/** 📂️ Accepts natural-file transfers declared by the target surface or addressed to its command. */
+export function shellPerformsNaturalFileTransferV1(action: Pick<ShellInputActionV1, "action" | "commandAddress">, target: OwnerV1 & Readonly<{ app: OwnerV1["app"] & Readonly<{ actions?: readonly CommandV1[]; windowKinds?: readonly Readonly<{ actions?: readonly CommandV1[] }>[] }> }>): boolean {
+  const verb = programVerbV1(action);
+  if (verb !== SAVE_ARTIFACT_FILE_ACTION_ID && verb !== OPEN_ARTIFACT_FILE_ACTION_ID) return false;
+  if (action.commandAddress) return declaredProgramCommandV1(action, target) !== null;
+  return (target.app.actions ?? []).some(entry => entry.id === verb) || (target.app.windowKinds ?? []).some(kind => (kind.actions ?? []).some(entry => entry.id === verb));
+}
+
 /** 🚢️ Performs the document transfer verb the shell itself owns for a declared program command (document archive export and import, natural file save and open) and tells whether the verb was one of them. */
 export function performShellOwnedTransferV1(verb: string, transfer: Readonly<{ exportDocumentArchive: () => unknown; importDocumentArchive: () => unknown; saveNaturalFile: () => unknown; openNaturalFile: () => unknown }>): boolean {
   switch (verb) {

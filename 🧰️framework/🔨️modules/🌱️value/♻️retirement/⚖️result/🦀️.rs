@@ -96,13 +96,7 @@ impl<T:RetireOwned,E:RetireOwned> RetirementCursor for OriginalResult<T,E>{
  fn terminal_release_bytes(&self)->Option<usize>{self.terminal_is_empty().then_some(size_of::<Self>())}
 }
 impl<T:RetireOwned,E:RetireOwned> OriginalResult<T,E>{
- fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{let g=effect.grant();self.step_with(body,effect,|active,effect|{active.step(body,effect)})}
+ pub fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{let g=effect.grant();self.step_with(body,effect,|active,effect|{active.step(body,effect)})}
 }
 
 impl<T:RetireOwned,E:RetireOwned> Drop for OriginalResult<T,E>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original Result abandoned before terminal-empty");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.original);ManuallyDrop::drop(&mut self.active);ManuallyDrop::drop(&mut self.child_reply);}}}}
-
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
-
-

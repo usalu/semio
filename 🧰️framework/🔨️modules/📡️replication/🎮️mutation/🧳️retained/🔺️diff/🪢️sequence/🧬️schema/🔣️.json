@@ -4,6 +4,7 @@
   "type": "object",
   "required": [
     "schema",
+    "bindingWork",
     "base",
     "cases",
     "cancelCuts",
@@ -20,6 +21,10 @@
   "properties": {
     "schema": {
       "const": "semio.retained-diff-sequence/v1"
+    },
+    "bindingWork": {
+      "type": "integer",
+      "minimum": 1
     },
     "base": {
       "type": "object",

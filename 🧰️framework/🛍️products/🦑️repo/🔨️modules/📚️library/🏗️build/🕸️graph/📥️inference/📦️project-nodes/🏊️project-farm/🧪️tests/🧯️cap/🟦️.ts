@@ -33,7 +33,7 @@ test("the footprint cap stops a worker above it, retries its job in the class it
   const model=JSON.parse(Bun.spawnSync([python!,"-I",oracle,join(here,"🔣️.json"),String(index)]).stdout.toString()),dir=mkdtempSync(join(tmpdir(),"farm-cap-")),events:Event[]=[],pool=open({footprintOf:scripted(dir)},events);
   try{
    expect(model.classes,row.name).toEqual(farmCapClassesV1(fixture.capMegabytes,fixture.aloneCapMegabytes));
-   const answers:any[]=await Promise.all(row.jobs.map(job=>pool.run({n:job.n,name:"job-"+job.n,megabytes:job.megabytes,delay:500,dir,...(job as {known?:number}).known===undefined?{}:{knownMegabytes:(job as {known?:number}).known}})));
+   const answers:any[]=await Promise.all(row.jobs.map(job=>pool.run({n:job.n,name:"job-"+job.n,megabytes:job.megabytes,delay:500,dir,...(job as {known?:number}).known===undefined?{}:{[(job as {via?:string}).via??"knownMegabytes"]:(job as {known?:number}).known}})));
    const actual:Record<string,string>={};answers.forEach((answer,at)=>{actual[String(row.jobs[at]!.n)]=classify(answer,events,"job-"+row.jobs[at]!.n);});
    expect(actual,row.name).toEqual(model.outcomes);
    const capped=events.filter(each=>each.event==="capped");

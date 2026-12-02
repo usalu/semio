@@ -35,6 +35,7 @@ const ownerLabelV1=(owner:BuildOwnerRegistryV1["owners"][number])=>`${JSON.strin
 const collisionV1=(prefix:string,field:string,value:string,earlier:string,current:string)=>Error(`${prefix}\nfield: ${field}\nvalue: ${JSON.stringify(value)}\nearlier owner: ${earlier}\ncurrent owner: ${current}`);
 /** 📋️ Validates only declarations and identity collisions, never independent physical inputs; rows that repeat another row exactly (a line merge of concurrent edits made on two machines) merge into one, rows that differ in any field but share an identity are refused. */
 export function readBuildOwnerRegistryV1(value:unknown):BuildOwnerRegistryV1{
+ if(typeof value==="object"&&value!==null&&admittedRegistriesV1.has(value))return value as BuildOwnerRegistryV1;
  if(validateJsonSchemaSubset(registrySchema,value).length)throw Error("Canonical build owner registry required");
  const given=value as BuildOwnerRegistryV1,seen=new Set<string>(),registry:BuildOwnerRegistryV1={...given,owners:given.owners.filter(owner=>{const key=JSON.stringify([owner.name,owner.root,owner.manifest,owner.packages,owner.nativeRoots??[]]);return seen.has(key)?false:(seen.add(key),true);})},names=new Map<string,string>(),roots=new Map<string,string>(),packages=new Map<string,string>();
  for(const owner of registry.owners){
@@ -46,7 +47,18 @@ export function readBuildOwnerRegistryV1(value:unknown):BuildOwnerRegistryV1{
   for(const root of[owner.root,...owner.nativeRoots??[]]){if(roots.has(root))throw collisionV1(nativeCollisionV1,"native root",root,roots.get(root)!,current);roots.set(root,current);}
   for(const name of owner.packages){if(packages.has(name))throw collisionV1(packageCollisionV1,"package",name,packages.get(name)!,current);packages.set(name,current);}
  }
- return structuredClone(registry);
+ const admitted=structuredClone(registry);admittedRegistriesV1.add(admitted);return admitted;
+}
+
+/** 📒️ The registries this module admitted (validated and cloned once): reading one again is the registry itself, so a registry that is passed through discovery, loading and verification is validated and held once instead of cloned by every one of them (the clone of the registry of the workspace is 17 MB of heap and about 25 ms). A registry is a declaration, read-only for everyone who holds it. */
+const admittedRegistriesV1=new WeakSet<object>();
+let sharedRegistryV1:{source:string;registry:BuildOwnerRegistryV1}|undefined;
+
+/** 📒️ The admitted registry of a registry file text, one for each text: the owner discovery, the loader and the verification of one process read the same file several times (6 reads and clones in one selected load, one more in every owner child), and the second read of an unchanged text is the registry of the first. A changed text is parsed and admitted anew, so a registry that moved is seen as moved. */
+export function readBuildOwnerRegistryTextV1(source:string):BuildOwnerRegistryV1{
+ if(sharedRegistryV1?.source===source)return sharedRegistryV1.registry;
+ const registry=readBuildOwnerRegistryV1(JSON.parse(source));
+ sharedRegistryV1={source,registry};return registry;
 }
 
 /** 🧭️ Resolves the deepest explicit physical owner, including declared native roots. */

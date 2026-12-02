@@ -1,0 +1,14 @@
+{
+  "schema": "semio.hub.io-matrix-xlsx-package/v1",
+  "cases": [
+    { "left": { "xl/workbook.xml": "book", "xl/worksheets/sheet1.xml": "edited" }, "right": { "xl/worksheets/sheet1.xml": "edited", "xl/workbook.xml": "book" }, "equivalent": true },
+    { "left": { "xl/worksheets/sheet1.xml": "edited" }, "right": { "xl/worksheets/sheet1.xml": "sentinel" }, "equivalent": false },
+    { "left": { "xl/worksheets/sheet1.xml": "edited" }, "right": { "xl/worksheets/sheet1.xml": "edited", "xl/styles.xml": "extra" }, "equivalent": false }
+  ],
+  "duplicateEntry": {
+    "name": "xl/worksheets/sheet1.xml",
+    "alias": "xl/worksheets/sheet0.xml",
+    "hidden": "different",
+    "visible": "edited"
+  }
+}

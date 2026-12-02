@@ -3,6 +3,16 @@
   "$id": "https://semio.tech/framework/build/typecheck/v1",
   "title": "Typecheck: an incremental type check of the files a landing touched and their direct importers, without reading the project graph",
   "definitions": {
+    "CompilerExitFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal", "diagnostic", "expectedKey"],
+      "properties": {
+        "signal": {"const": "SIGTERM"},
+        "diagnostic": {"type": "string", "minLength": 1},
+        "expectedKey": {"const": "typecheck.compiler.failed"}
+      }
+    },
     "Ambient": {"type": "object", "additionalProperties": false, "required": ["id", "declaration", "projects"], "properties": {"id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "declaration": {"type": "string", "pattern": "\\.d\\.ts$"}, "projects": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}}}},
     "Project": {
       "type": "object",
@@ -17,7 +27,7 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "projects", "ambient", "fallback", "scanRoots", "skipDirectories", "checkExtensions", "declarationExtensions", "scriptExtensions", "compiler", "cache", "report", "budgetMs", "limits"],
+      "required": ["version", "projects", "ambient", "fallback", "scanRoots", "producerRoots", "skipDirectories", "checkExtensions", "declarationExtensions", "scriptExtensions", "compiler", "cache", "report", "budgetMs", "limits"],
       "properties": {
         "version": {"const": 1},
         "projects": {"type": "array", "items": {"$ref": "#/definitions/Project"}}, "ambient": {"type": "array", "items": {"$ref": "#/definitions/Ambient"}},
@@ -28,6 +38,7 @@
           "properties": {"id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "tsconfig": {"type": "string", "minLength": 1}}
         },
         "scanRoots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "producerRoots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
         "skipDirectories": {"type": "array", "items": {"type": "string", "minLength": 1}},
         "checkExtensions": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^\\."}},
         "declarationExtensions": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^\\."}},
@@ -136,7 +147,6 @@
     },
     "Result": {
       "type": "object",
-      "additionalProperties": false,
       "additionalProperties": false,
       "required": ["version", "status", "seconds", "files", "importers", "truncated", "errors", "elsewhere", "drift", "diagnostics"],
       "properties": {

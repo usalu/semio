@@ -30,6 +30,8 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { wgpuEvidence } from "./🔍️watch-evidence.mjs";
 import { paintEvidence } from "./🔍️wgpu-paint-oracle.mjs";
+import { addGenerationPassed, liveMeshSurfaces, parseWorld3dTraces, publishedExampleEvidence, viewerPublished } from "./🐍️wgpu-journey-contract.mjs";
+import { ORACLES } from "./🐍️example-oracle.mjs";
 import { PNG } from "pngjs";
 
 const baseUrl = process.env.SEMIO_PROBE_URL ?? "http://127.0.0.1:6118/?plugin=generation3d";
@@ -90,7 +92,7 @@ const dump = (windowId) =>
           return { error: String(error) };
         }
       };
-      return { structure: await parse(() => beacon.dumpStructure(id)), stats: await parse(() => beacon.dumpFrameStats(id)) };
+      return { structure: await parse(() => beacon.dumpStructure(id)), stats: await parse(() => beacon.dumpFrameStats(id)), meshStats: typeof beacon.dumpMeshStats === "function" ? await parse(() => beacon.dumpMeshStats(id)) : null };
     }, windowId)
     .catch((error) => ({ error: String(error).slice(0, 300) }));
 
@@ -122,22 +124,7 @@ const dockPlan = () => {
 /** 🌍️ The renderer's own per-surface World3d census (`🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs:1384`):
  * `instances=` is the scene pass's instance total, `meshesHead=` the head of the published mesh JSON,
  * `camera=` the head of the camera JSON, `status=` the guest's own status payload. */
-const world3dTraces = () => {
-  const byId = {};
-  for (const line of has("world3d surface=")) {
-    const surface = /world3d surface=(\S+)/.exec(line)?.[1];
-    if (!surface) continue;
-    byId[surface] = {
-      instances: Number(/ instances=(\d+)/.exec(line)?.[1] ?? 0),
-      draws: Number(/ draws=(\d+)/.exec(line)?.[1] ?? 0),
-      meshesHead: /meshesHead="((?:[^"\\]|\\.)*)"/.exec(line)?.[1] ?? null,
-      camera: /camera="((?:[^"\\]|\\.)*)"/.exec(line)?.[1] ?? null,
-      status: /status=Some\("((?:[^"\\]|\\.)*)"\)/.exec(line)?.[1] ?? null,
-      count: (byId[surface]?.count ?? 0) + 1,
-    };
-  }
-  return byId;
-};
+const world3dTraces = (fromIndex = 0) => parseWorld3dTraces(lines, fromIndex);
 
 /** 🎯️ Every `os_host pointer hit` the shell printed, as `{x, y, targets, kind, id}`. */
 const hitLines = (fromIndex = 0) => {
@@ -310,15 +297,17 @@ const liveWindowIds = async () => (await dump(undefined))?.structure?.windowIds 
 
 /** ⚖️ A step converged when a live scene surface carries instances AND the renderer's own World3d
  * census published a non-empty mesh list AND no `[role=alert]` is up — stable across two samples. */
-const measure = async () => {
+const measure = async (fromIndex = 0, exampleId = null, surfaceId = null) => {
   const ids = await liveWindowIds();
   const stats = {};
   for (const id of ids) stats[id] = (await dump(id))?.stats ?? null;
   const dom = await domSignals();
-  const traces = world3dTraces();
+  const traces = world3dTraces(fromIndex);
   const sceneInstances = Math.max(0, ...Object.values(stats).map((s) => s?.sceneInstances ?? 0));
   const quadCount = Math.max(0, ...Object.values(stats).map((s) => s?.quadCount ?? 0));
-  const meshy = Object.entries(traces).filter(([, t]) => t.instances > 0 && t.meshesHead && t.meshesHead !== "[]");
+  const meshy = liveMeshSurfaces(traces, ids, stats);
+  const currentMeshes = surfaceId ? meshy.filter((surface) => surface.surface === surfaceId) : meshy;
+  const publication = exampleId ? publishedExampleEvidence(ORACLES[exampleId], (await dump(surfaceId))?.meshStats, surfaceId) : null;
   return {
     windowIds: ids,
     stats,
@@ -326,30 +315,34 @@ const measure = async () => {
     traces,
     sceneInstances,
     quadCount,
-    meshSurfaces: meshy.map(([id, t]) => ({ surface: id, instances: t.instances, meshesHead: (t.meshesHead ?? "").slice(0, 120) })),
-    converged: sceneInstances > 0 && meshy.length > 0 && !dom.alert,
+    meshSurfaces: currentMeshes,
+    publication,
+    converged: currentMeshes.length > 0 && !dom.alert && (publication === null || publication.ok),
   };
 };
 
 const waitConverged = async (label, seconds, extra = {}) => {
   const start = Date.now();
-  let sample = await measure();
+  const traceStart = lines.length;
+  const surfaceId = extra.mode === "edit" || label === "boot:edit-editor" ? "procedural-preview" : extra.mode === "view" || label === "viewer:layout" ? "procedural-view-preview" : label.startsWith("generate:") ? "generation3d-generate-preview" : null;
+  let sample = await measure(traceStart, extra.exampleId ?? null, surfaceId);
   let stable = sample.converged ? 1 : 0;
   for (let second = 0; second < seconds && stable < 2; second += 1) {
     await pump(1000);
-    sample = await measure();
+    sample = await measure(traceStart, extra.exampleId ?? null, surfaceId);
     stable = sample.converged ? stable + 1 : 0;
   }
   const row = {
     label,
     t: at(),
     seconds: Math.round((Date.now() - start) / 10) / 100,
-    verdict: sample.converged ? "pass" : "fail",
+    verdict: stable >= 2 ? "pass" : "fail",
     ...extra,
     windowIds: sample.windowIds,
     sceneInstances: sample.sceneInstances,
     quadCount: sample.quadCount,
     meshSurfaces: sample.meshSurfaces,
+    publication: sample.publication,
     status: sample.dom.status,
     alert: sample.dom.alert,
     renderBegin: has("wgpu-shell render begin").length,
@@ -434,7 +427,8 @@ const runExamples = async (phase) => {
   for (const id of rowIds) {
     const target = rows[id];
     const clicked = target ? await pickExample(target, phase) : null;
-    await waitConverged(`${phase}:${id.replace("shell.example.", "")}`, convergeSeconds, { exampleId: id.replace("shell.example.", ""), clicked, mode: phase });
+    const result = await waitConverged(`${phase}:${id.replace("shell.example.", "")}`, convergeSeconds, { exampleId: id.replace("shell.example.", ""), clicked, mode: phase });
+    if (!clicked?.delivered || clicked.hitUnderPointer?.id !== id) result.verdict = "fail";
     const reopened = await openPicker(`${phase} reopen`, picker.trigger);
     rows = Object.keys(reopened.rows).length ? reopened.rows : rows;
   }
@@ -594,10 +588,14 @@ if (boot.booted && only !== "boot") {
     results.push({ label: "generate:add-generation", verdict: "blocked", t: at(), reason: "no retained node whose path or text names `Add Generation` in any live window", windowIds: ids });
   } else {
     const target = addByText.at(-1);
+    const generations = async () => (await dump("generation3d-generations"))?.structure?.nodes?.map(node => String(node.path ?? "")).filter(path => /generation\.generation-\d+$/u.test(path)) ?? null;
+    const before = await generations();
     const clicked = await clickWitnessed(target.point, "Add Generation row");
     const row = await waitConverged("generate:add-generation", convergeSeconds, { clicked, path: target.path, rect: target.rect });
-    row.addGenerationLines = lines.filter((line) => line.toLowerCase().includes("addgeneration")).slice(-8);
-    row.verdict = row.verdict === "pass" && clicked.delivered > 0 && clicked.hitUnderPointer?.id?.includes("add-generation") ? "pass" : row.verdict === "pass" ? "pass" : clicked.delivered === 0 ? "fail (no pointer delivered)" : "fail";
+    const after = await generations();
+    row.generationsBefore = before;
+    row.generationsAfter = after;
+    row.verdict = addGenerationPassed(clicked, before, after, row.verdict === "pass") ? "pass" : "fail";
   }
 }
 
@@ -607,14 +605,15 @@ const enterViewer = async () => {
   await page.keyboard.press("Meta+Alt+v").catch(() => {});
   await pump(5000);
   const ladder = lines.slice(mark).filter((line) => line.includes("shell session switch"));
-  if (ladder.length) return { via: "chord mod+alt+v", verdict: "pass", ladder: ladder.slice(0, 8) };
+  if (viewerPublished(ladder, await liveWindowIds())) return { via: "chord mod+alt+v", verdict: "pass", ladder: ladder.slice(0, 8) };
   const navbar = await sweepNavbar("viewer-role lookup");
   const button = Object.entries(navbar.controls).find(([id]) => id.startsWith("playground.navbar.roles.") && id.includes("viewer"));
   if (button) {
+    const buttonMark = lines.length;
     const clicked = await clickWitnessed(button[1].point, "role button viewer");
     await pump(6000);
-    const ladder2 = lines.slice(mark).filter((line) => line.includes("shell session switch"));
-    return { via: `navbar ${button[0]}`, verdict: ladder2.length ? "pass" : "fail", ladder: ladder2.slice(0, 8), clicked };
+    const ladder2 = lines.slice(buttonMark).filter((line) => line.includes("shell session switch"));
+    return { via: `navbar ${button[0]}`, verdict: clicked.delivered > 0 && clicked.hitUnderPointer?.id === button[0] && viewerPublished(ladder2, await liveWindowIds()) ? "pass" : "fail", ladder: ladder2.slice(0, 8), clicked };
   }
   const boot3 = await bootGate(`${baseUrl}&role=viewer`);
   return { via: "?role=viewer reload", verdict: "fallback", booted: boot3.booted, windowIds: boot3.windowIds };

@@ -60,7 +60,8 @@ impl<'a,T:?Sized> RetainedCloneRef<'a,T>{
  pub fn binding_work_demand(self,binding:&Option<RetainedCloneBinding>)->Result<u64,ValueError>{if self.binding_demand(binding)?.is_none(){Ok(0)}else{self.lease.duplicate_work_demand()}}
  pub fn bind(self,binding:&mut Option<RetainedCloneBinding>,effect:&mut crate::RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{let grant=effect.grant();let mut work=0;let result=(||{
   if let Some(expected)=binding{if expected.lease().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"projected source binding already closing"))?.get().id!=self.lease.get().id||expected.projection!=self.projection{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original clone source or projected path changed"));}return Ok(None);}
-  if effect.remaining_work_units()?<self.binding_work_demand(binding)?||grant.maximum_items==0||grant.maximum_copy_bytes<self.binding_copy_bytes()||grant.maximum_depth==0{return Ok(Some(Default::default()));}
+  if effect.remaining_work_units()?<self.binding_work_demand(binding)?{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"projected source binding was granted less original work than its quote"))}
+  if grant.maximum_items==0||grant.maximum_copy_bytes<self.binding_copy_bytes()||grant.maximum_depth==0{return Ok(Some(Default::default()));}
   let mut alias=None;let turn=self.lease.duplicate_into(&mut alias,effect);work=turn.work;let mut progress=turn.result?.progress();let Some(alias)=alias else{return Ok(Some(progress))};*binding=Some(RetainedCloneBinding::new(alias,self.projection));progress.copied_bytes=self.binding_copy_bytes();Ok(Some(progress))
  })();RetainedWorkOutcome{result,work}}
 }

@@ -71,7 +71,8 @@ impl PagedListAllocationError {
 
 //#region 🌳️Pages
 const FANOUT: usize = 16;
-const PAGE_BYTES: usize = 4096;
+/// 📏 Maximum payload bytes in a standard page.
+pub const PAGE_BYTES: usize = 4096;
 
 /// 🧷️ Supplies one explicit backing-reservation policy; insufficient successful capacity is refused and retained for funded settlement.
 ///
@@ -867,6 +868,24 @@ impl<T, const N: usize> PagedList<T, N> {
         if self.terminal_is_empty(){return Ok(PagedListProgress::default())}
         let step=release_page(&mut self.root,&mut self.capacity,maximum_bytes,&mut||Ok(())).map_err(|failure|match failure{PagedListReleaseFailure::Release(error)=>error,PagedListReleaseFailure::Work(_)=>PagedListError{kind:PagedListRefusalKind::InvariantViolated,reason:"leased page release has no work authority"}})?;
         self.allocated-=step.released_allocation_bytes;Ok(step)
+    }
+
+    /// ✂️ Reports whether the selected empty leaf page needs its header detached first: its header copy and its backing release together exceed `limit`, so one step could not stay within one page-sized turn.
+    pub fn next_release_detaches(&self,limit:usize)->Result<bool,PagedListError>{
+        fn selected<T>(link:&[Page<T>])->Option<&Vec<T>>{let node=link.first()?;match node{Page::Branch{children,..}=>selected(children.iter().rfind(|child|!child.is_empty())?),Page::Leaf{items,slots}=>(items.is_empty()&&(*slots!=0||(size_of::<T>()!=0&&items.capacity()!=0))).then_some(items)}}
+        let Some(items)=selected(&self.root)else{return Ok(false)};
+        let bytes=if size_of::<T>()==0{0}else{items.capacity()*size_of::<T>()};
+        Ok(bytes!=0&&self.next_release_copy_byte_demand()?.checked_add(bytes).is_none_or(|sum|sum>limit))
+    }
+    /// 🧲️ Moves the header of the selected empty leaf page out of the list, keeping its backing allocated until `release_detached_page` pays its release.
+    pub fn detach_empty_page(&mut self)->Option<Vec<T>>{
+        fn detach<T>(link:&mut Vec<Page<T>>,capacity:&mut usize)->Option<Vec<T>>{let node=link.first_mut()?;match node{Page::Branch{children,..}=>{let index=children.iter().rposition(|child|!child.is_empty())?;detach(&mut children[index],capacity)},Page::Leaf{items,slots}=>{if !items.is_empty()||(*slots==0&&(size_of::<T>()==0||items.capacity()==0)){return None}let page=std::mem::take(items);*capacity-=*slots;*slots=0;Some(page)}}}
+        detach(&mut self.root,&mut self.capacity)
+    }
+    /// 📦️ Releases one detached page backing and returns its exact byte count.
+    pub fn release_detached_page(&mut self,page:Vec<T>)->usize{
+        let bytes=if size_of::<T>()==0{0}else{page.capacity()*size_of::<T>()};
+        drop(page);self.allocated-=bytes;bytes
     }
 
     #[doc(hidden)]

@@ -1,0 +1,9 @@
+# WGPU Media Roster Source Handoff
+
+`RetainedCloneSourceAdmission::take_output` creates a resident destination on its first paid turn, then transfers owner and lease on a second turn. The roster formerly used a local destination and dropped the still-live admission as soon as the empty destination appeared. The destination now remains in `self.measure` and the admission is kept until terminal. Cancellation processes the admission before the destination, finishes a pending output handoff, or discards a recorded identity projection and returns the original input. The owned identity projection now uses `project_owned` with `owned_projection_demand` in phase 8 rather than invoking generic `advance` at `projectionStart`.
+
+The language-neutral fixture lists cancellation cuts at projection start, recorded identity projection and between output publication turns; the owning Rust test drives each cut and asserts complete paid cleanup. A narrow `repo cargo --store=shared --configuration=prototype -- test -p semio-renderer-wgpu-media-slots --lib roster_cancellation_retires_each_owned_projection_and_publication_handoff` is queued for capacity; its result is not yet known.
+
+## Focused Test Cutoff
+
+The original session's final output was unavailable after it ended. A single replacement run captured source snapshot `25d63336d417`, passed capacity admission, resolved 614 source units and entered Cargo compilation. At the coordinator's request it was interrupted to release memory for the BIM component: exit **130**, cancelled by SIGINT with leases released. The final unit report was 45 total: 26 local hits, 11 fleet fetches, 5 locally compiled, 3 offloaded, and 4 build scripts served. The target test did not run; compiler caches were retained. The wrapper reported 1,695 of its 173,489 observed live files changed during the run, so a later successful check must use a fresh snapshot.

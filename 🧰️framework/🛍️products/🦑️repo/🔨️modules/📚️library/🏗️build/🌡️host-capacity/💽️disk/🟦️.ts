@@ -9,9 +9,12 @@ import {casRootV1} from "../../🗄️cas/🗃️store/🟦️.ts";
 import {CAS_POLICY_V1} from "../../🗄️cas/🧬️schema/🟦️.ts";
 import {DISK_RECOVERY_POLICY_V1,judgeDiskV1,recoverDiskV1,refuseDiskRecoveryV1,type DiskWriterV1} from "../🧹️disk-recovery/🟦️.ts";
 import {realDiskWritersV1} from "../🧹️disk-recovery/🔌️real/🟦️.ts";
+import {hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+import {hostWardenDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
+import {awaitDiskWatermarkV1,readDiskWatermarkStateV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🧹️disk-watermark/🟦️.ts";
 
 /** 🔌️ What the disk admission touches, replaceable by tests: the guard of the cache store, the workspace whose partition is checked too, the measurement and the mount of a path, and the line writer. */
-export type BuildDiskPortsV1=Readonly<{guard?:CasGuardV1;workspace?:string;partition?:(path:string)=>CasPartitionV1|undefined;mount?:(path:string)=>string;write?:(line:string)=>void;signal?:AbortSignal;expectedBytes?:number;writers?:readonly DiskWriterV1[]}>;
+export type BuildDiskPortsV1=Readonly<{capacityDirectory?:string;guard?:CasGuardV1;workspace?:string;partition?:(path:string)=>CasPartitionV1|undefined;mount?:(path:string)=>string;write?:(line:string)=>void;signal?:AbortSignal;expectedBytes?:number;writers?:readonly DiskWriterV1[];heavy?:boolean;watermark?:Readonly<{state?:()=>DiskWatermarkStateV1|null;override?:()=>Readonly<{value?:DiskWatermarkOverrideV1}>;images?:()=>readonly DiskImageFactsV1[];now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>}>;
 
 /** 💽️ Admits a heavy command to the cache partition before it starts writing. The partition of the host cache store is judged like a cache write of no bytes: at its high used share a collection of the least recently accessed objects starts in the background and the command goes on; at its critical share the command first waits for that collection (with a progress line that names the partition and its share) and is refused with the typed `disk.low-space` refusal when the share is still critical, which names the partition, its free bytes and the gc command. The partition of the workspace is held to the same critical share when it is another one. An environment that is no real user session (no home, no explicit store root) leaves the host alone. @see ../../🗄️cas/🌡️partition/🟦️.ts */
 export async function admitBuildDiskV1(environment:Readonly<Record<string,string|undefined>>,ports:BuildDiskPortsV1={}):Promise<DeferredReliefV1>{
@@ -20,6 +23,7 @@ export async function admitBuildDiskV1(environment:Readonly<Record<string,string
  const root=casRootV1(environment,process.platform,home??homedir()),language=resolveHostCapacityLanguageV1(environment),write=ports.write??(line=>process.stderr.write(line+"\n")),measure=ports.partition??measureCasPartitionV1,mount=ports.mount??volumeMountOfV1;
  const guard=ports.guard??createCasGuardV1({root,home:home??homedir(),partition:measure,report:facts=>write(diskCollectingLineV1({...facts,limitFraction:casPartitionPolicyForV1(CAS_POLICY_V1,measure(root)).partition.criticalUsedFraction},language))});
  const expected=Math.max(0,Math.floor(ports.expectedBytes??0));
+ if(ports.heavy===true&&environment[DISK_RECOVERY_POLICY_V1.environmentChild]!=="1")await waitForDiskReclaimV1({environment,root,workspace:ports.workspace??process.cwd(),need:expected,measure,mount,language,write,signal:ports.signal,...ports.watermark===undefined?{}:{watermark:ports.watermark}});
  const relief=environment[DISK_RECOVERY_POLICY_V1.environmentChild]!=="1"?await recoverBuildDiskV1({environment,root,home:home??homedir(),workspace:ports.workspace??process.cwd(),need:expected,measure,language,write,signal:ports.signal,writers:ports.writers}):noRelief;
  await guard.admit(expected,ports.signal);
  const workspace=ports.workspace??process.cwd();
@@ -27,6 +31,26 @@ export async function admitBuildDiskV1(environment:Readonly<Record<string,string
  const partition=measure(workspace);
  if(partition){const policy=casPartitionPolicyForV1(CAS_POLICY_V1,partition);if(decideCasEnforcementV1({policy,storeBytes:0,incomingBytes:expected,partition,collected:true}).action==="refuse")throw refuseLowSpaceV1({partition:partition.partition,freeBytes:partition.freeBytes,totalBytes:partition.totalBytes,limitFraction:policy.partition.criticalUsedFraction});}
  return relief;
+}
+
+/** ⏳️ The wait of a heavy command that is no `repo` command (a browser journey, a test runner or a compiler started under `repo capacity run`): below the hard watermark of the host volume or of the Rust image it waits, with progress lines, until space comes back or the wait limit passes, so it does not run into no space left. `repo` commands are not held here: they pass the disk admission themselves, and the commands that free space must never wait for space. @see ../🧹️disk-watermark/🟦️.ts */
+export async function waitForHeavyCommandDiskV1(environment:Readonly<Record<string,string|undefined>>,command:readonly string[],ports:BuildDiskPortsV1={}):Promise<void>{
+ const program=(command[0]??"").split(/[\\/]/u).at(-1)!.replace(/\.(exe|cmd)$/iu,"");
+ if(program==="repo")return;
+ const home=casHomeOfV1(environment);
+ if(home===undefined&&!environment.SEMIO_CAS_ROOT)return;
+ const now=ports.watermark?.now??Date.now,state=ports.watermark?.state??(()=>readDiskWatermarkStateV1(hostWardenDirectoryV1(ports.capacityDirectory??hostCapacityDirectoryV1(environment)),now()));
+ if(state()===null)return;
+ const root=casRootV1(environment,process.platform,home??homedir()),write=ports.write??(line=>process.stderr.write(line+"\n"));
+ await waitForDiskReclaimV1({environment,root,workspace:ports.workspace??process.cwd(),need:Math.max(0,Math.floor(ports.expectedBytes??0)),measure:ports.partition??measureCasPartitionV1,mount:ports.mount??volumeMountOfV1,language:resolveHostCapacityLanguageV1(environment),write,signal:ports.signal,watermark:{...ports.watermark,state}});
+}
+
+/** ⏳️ Lets a heavy admission (cargo, wasm builds) wait for the automatic disk reclaim of the warden while the volume has less than the hard watermark plus the command's need, so the build starts when the reclaim made room instead of failing with no space left; a machine without a reclaiming warden, a reclaim that freed too little, the observe mode and the wait limit hand the volume back to the admission below, which then collects itself or refuses with the largest consumers. @see ../🧹️disk-watermark/🟦️.ts */
+async function waitForDiskReclaimV1(input:Readonly<{environment:Readonly<Record<string,string|undefined>>;root:string;workspace:string;need:number;measure:(path:string)=>CasPartitionV1|undefined;mount:(path:string)=>string;language:"en"|"de";write:(line:string)=>void;signal?:AbortSignal;watermark?:NonNullable<BuildDiskPortsV1["watermark"]>}>):Promise<void>{
+ const{createDiskWatermarkOverrideReaderV1,measureDiskImageFactsV1,measureDiskWatermarkFactsV1}=await import("../🧹️disk-watermark/🔌️real/🟦️.ts"),now=input.watermark?.now??Date.now;
+ const places=[input.root,...input.mount(input.workspace)===input.mount(input.root)?[]:[input.workspace]],override=input.watermark?.override??createDiskWatermarkOverrideReaderV1({workspace:input.workspace});
+ const state=input.watermark?.state??(()=>readDiskWatermarkStateV1(hostWardenDirectoryV1(hostCapacityDirectoryV1(input.environment)),now()));
+ await awaitDiskWatermarkV1({facts:()=>measureDiskWatermarkFactsV1(places,input.measure),marks:facts=>{const value=override().value;try{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes});}},state,needBytes:input.need,images:input.watermark?.images??(()=>measureDiskImageFactsV1(input.workspace)),imageMarks:image=>{const value=override().value;try{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes});}},now,sleep:input.watermark?.sleep??((milliseconds,signal)=>new Promise<void>(done=>{if(signal?.aborted)return done();const timer=setTimeout(done,milliseconds);signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});})),...input.signal===undefined?{}:{signal:input.signal},report:input.write,language:input.language});
 }
 
 /** ⏭️ The recovery that only keeps the reserve and never blocks a command: it is not started while the command is admitted but handed back to run after the command ended (once, never failing). */

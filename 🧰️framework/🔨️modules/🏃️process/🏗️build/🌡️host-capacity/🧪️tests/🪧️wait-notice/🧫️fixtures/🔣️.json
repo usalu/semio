@@ -1,0 +1,165 @@
+{
+ "heartbeatMilliseconds": 60000,
+ "cases": [
+  {
+   "name": "first tick says everything",
+   "previous": null,
+   "facts": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "nowMs": 1000
+   }
+  },
+  {
+   "name": "same state inside the interval is silent",
+   "previous": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "writtenAtMs": 1000
+   },
+   "facts": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "nowMs": 6000
+   }
+  },
+  {
+   "name": "same state one millisecond short of the interval is silent",
+   "previous": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "writtenAtMs": 1000
+   },
+   "facts": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "nowMs": 60999
+   }
+  },
+  {
+   "name": "same state exactly at the interval repeats briefly",
+   "previous": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "writtenAtMs": 1000
+   },
+   "facts": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "nowMs": 61000
+   }
+  },
+  {
+   "name": "same state far past the interval repeats briefly",
+   "previous": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "writtenAtMs": 1000
+   },
+   "facts": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "nowMs": 900000
+   }
+  },
+  {
+   "name": "a new reason says everything at once",
+   "previous": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "writtenAtMs": 1000
+   },
+   "facts": {
+    "reason": "pressure-critical",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "nowMs": 1005
+   }
+  },
+  {
+   "name": "a new blocker says everything at once",
+   "previous": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "writtenAtMs": 1000
+   },
+   "facts": {
+    "reason": "memory",
+    "blockers": "running:b",
+    "pastDeadline": false,
+    "nowMs": 1005
+   }
+  },
+  {
+   "name": "no blocker any more says everything at once",
+   "previous": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "writtenAtMs": 1000
+   },
+   "facts": {
+    "reason": "memory",
+    "blockers": "",
+    "pastDeadline": false,
+    "nowMs": 1005
+   }
+  },
+  {
+   "name": "crossing the wait limit says everything at once",
+   "previous": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "writtenAtMs": 1000
+   },
+   "facts": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": true,
+    "nowMs": 1005
+   }
+  },
+  {
+   "name": "staying past the wait limit is silent",
+   "previous": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": true,
+    "writtenAtMs": 1000
+   },
+   "facts": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": true,
+    "nowMs": 2000
+   }
+  },
+  {
+   "name": "a reason that returns says everything again",
+   "previous": {
+    "reason": "queue-order",
+    "blockers": "waiting:c",
+    "pastDeadline": false,
+    "writtenAtMs": 50000
+   },
+   "facts": {
+    "reason": "memory",
+    "blockers": "running:a",
+    "pastDeadline": false,
+    "nowMs": 50010
+   }
+  }
+ ]
+}

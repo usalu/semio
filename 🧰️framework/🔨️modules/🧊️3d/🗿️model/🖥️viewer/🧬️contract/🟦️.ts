@@ -61,8 +61,8 @@ export type Scene = {
   readonly scenes: readonly SceneSet[];
 };
 
-/** 🎬️ One entry of the draw list. `pass`: 0 opaque triangles, 1 blended triangles back to front, 2 lines. `matrixOffset` indexes `Frame.matrices`; skinned draws point at the trailing identity. `paletteOffset` is the first palette row of the skin, `-1` when rigid. */
-export type Draw = { primitive: number; matrixOffset: number; material: number; paletteOffset: number; pass: 0 | 1 | 2; depth: number };
+/** 🎬️ One entry of the draw list. `pass`: 0 opaque triangles, 1 blended triangles back to front, 2 lines. `matrixOffset` indexes `Frame.matrices`; skinned draws point at the trailing identity. `paletteOffset` is the first palette row of the skin, `-1` when rigid. `indexCount` (optional) draws only the first indices of the primitive, so a dynamic primitive reserved at capacity can be drawn at its current length. */
+export type Draw = { primitive: number; matrixOffset: number; material: number; paletteOffset: number; pass: 0 | 1 | 2; depth: number; indexCount?: number };
 /** 💡️ Light in world space: direction towards the light, colour, hemisphere ambient. */
 export type Light = { direction: Float32Array; color: Float32Array; sky: Float32Array; ground: Float32Array };
 /** 🎞️ Everything a backend needs to draw one picture; reused across frames. */
@@ -93,6 +93,8 @@ export interface RenderBackend {
   load(scene: Scene): void;
   resize(cssWidth: number, cssHeight: number, pixelRatio: number): void;
   render(frame: Frame, style: RenderStyle, operation?: Operation): void;
+  /** 🔁️ Re-uploads `vertexCount` vertices from `vertexStart` of the loaded scene's (mutated) `vertices` and `skinning`; backends that read the scene directly may ignore it. */
+  updateVertices?(vertexStart: number, vertexCount: number): void;
   readPixels(): Uint8ClampedArray;
   dispose(): void;
 }

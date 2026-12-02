@@ -3,7 +3,7 @@ import {expect,test} from "bun:test";
 import {mkdir,mkdtemp,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {settleInventoryRoundsV1} from "../🟦️.ts";
+import {followBoundV1,settleInventoryRoundsV1} from "../🟦️.ts";
 import {buildGraphMembershipV1,workspaceBuildFilesV1} from "../../../📁️workspace/🟦️.ts";
 import {graphDirtyTextV1,graphVolatileTextV1} from "../../🧲️membership-follow/🟦️.ts";
 
@@ -130,3 +130,24 @@ test("the dirty and volatile lines name the owners and paths in English and Germ
   expect(dirty.en).toContain("owner-1, owner-2");expect(dirty.en).toContain("a.txt, b.txt");expect(dirty.de).toContain("Eigentümer");
   expect(volatile.en).toContain("volatile");expect(volatile.de).toContain("flüchtig");expect(volatile.de).toContain("owner-1");
 });
+
+
+test("a tree that changes in every round ends: the budget seals on the snapshot taken, a read without a snapshot fails once (model of the read loop)",()=>{
+  const read=(failFrom:number)=>{
+    let snapshot:number|undefined,rounds=0;
+    for(;;){
+      if(rounds<failFrom)snapshot=rounds;
+      const bound=followBoundV1({round:rounds,limit:limits.repairRounds,sealable:snapshot!==undefined});
+      if(bound==="follow"){rounds++;continue;}
+      return {bound,rounds,snapshot};
+    }
+  };
+  expect(read(1)).toEqual({bound:"seal",rounds:limits.repairRounds,snapshot:0});
+  expect(read(0)).toEqual({bound:"fail",rounds:limits.repairRounds,snapshot:undefined});
+  expect(read(Infinity)).toEqual({bound:"seal",rounds:limits.repairRounds,snapshot:limits.repairRounds});
+});
+
+test("the budget is exact: below the limit the owners are followed, at it the read seals or fails and never follows again",()=>{
+  for(let round=0;round<3*limits.repairRounds;round++)for(const sealable of[true,false])expect(followBoundV1({round,limit:limits.repairRounds,sealable})).toBe(round<limits.repairRounds?"follow":sealable?"seal":"fail");
+});
+

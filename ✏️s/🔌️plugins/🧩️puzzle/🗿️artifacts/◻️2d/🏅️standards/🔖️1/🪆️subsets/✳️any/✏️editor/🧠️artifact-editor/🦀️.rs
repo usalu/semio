@@ -194,6 +194,11 @@ impl ArtifactEditor for Puzzle2dPlayApp {
         Puzzle2dCommand::try_from_action(action, args, window_id).ok_or_else(|| Fault::from(format!("unknown Puzzle 2D action '{action}'")))
     }
 
+    /// 📥️ The reassembled import uses the declared Puzzle file wire budget.
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(Self::command_from_action, |command| if command.action_id() == "importSnapshot" { PUZZLE2D_COMMAND_RAW_BYTES } else { semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM }))
+    }
+
     /// 🎬️ Routes the example load through its own `Work` before document materialization; every other
     /// command runs the one shared [`puzzle2d_dispatch_emit`] pipeline the retained generic reduce runs.
     fn handle(

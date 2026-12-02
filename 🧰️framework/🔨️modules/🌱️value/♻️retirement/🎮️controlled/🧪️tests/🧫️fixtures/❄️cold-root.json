@@ -1,8 +1,11 @@
 {
   "version": 1,
-  "law": "An untouched original whose cold quote is funded retires in one item that releases exactly its quote and allocates nothing; an unfunded release axis or a collection longer than the cold walk takes the ordinary ladder.",
+  "law": "An untouched original whose cold quote is funded retires in one item that releases exactly its quote and allocates nothing; an unfunded release axis takes the ordinary ladder; a collection longer than the cold walk retires its cold elements one item per page of at most the cold ceiling, never one item per element.",
   "text": "puzzle-object",
   "coldElements": 7,
   "warmElements": 40,
-  "pagedElements": 5
+  "pagedElements": 5,
+  "pageElements": 545,
+  "pageTextBytes": 100,
+  "pageItemSlack": 8
 }

@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-hub-stdio-json-i-json-editor-registration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The Stdio I-JSON editor registration, compiled apart from its app"
+
+[package.metadata.semio]
+role = "hub"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-hub-stdio-json-i-json-editor-apps = { path = "../../../📦️packages/🦀️rust" }
+# 🧩️ Composition Dependencies
+semio-s-artifact-stdio-json = { workspace = true }
+# /🧩️ Composition Dependencies

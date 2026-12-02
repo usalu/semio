@@ -27,3 +27,7 @@ export declare function assemblePartV1(input:{part:PartV1;env:string;store:PartR
 export declare function partsOfManifestV1(manifest:any):Readonly<{global:string;facts:string;frontier:string|null;membership:string|null}>;
 /** 🎯️ The parts an answer under an environment stands on. */
 export declare function partsOfEnvironmentV1(input:{store:PartRecordStoreV1;env:string;manifest?:any;signal?:AbortSignal}):Promise<Readonly<{complete:boolean;sealed:boolean;missing:string[];global?:string;facts?:string;frontier:string|null;membership:string|null}>>;
+/** 📤️ Publishes the three global parts of a manifest as part records of its environment. */
+export declare function publishPartsOfManifestV1(input:{store:PartRecordStoreV1;manifest:any;facts?:Readonly<Record<string,string>>;by:string;now?:()=>number;signal?:AbortSignal}):Promise<PartV1[]>;
+/** 🛡️ The stored documents the newest part records name. */
+export declare function retainedPartsV1(store:PartRecordStoreV1):Promise<{fragments:string[];indexes:string[];frontiers:string[]}>;

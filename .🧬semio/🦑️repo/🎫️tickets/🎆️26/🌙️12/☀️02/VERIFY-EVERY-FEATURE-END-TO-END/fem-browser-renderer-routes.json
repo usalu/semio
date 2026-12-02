@@ -1,0 +1,7 @@
+{
+  "variant": "fem3d",
+  "frameWorker": "/🎞️frame-worker.js/🟨️.js",
+  "rendererModule": "/renderer-modules/wgpu/semio-renderer-wgpu-component.js",
+  "rendererWasm": "/renderer-modules/wgpu/semio-renderer-wgpu-component_bg.wasm",
+  "reactHostPorts": "/🪝️host-ports/"
+}

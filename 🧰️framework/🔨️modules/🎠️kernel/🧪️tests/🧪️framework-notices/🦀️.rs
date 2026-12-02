@@ -55,3 +55,16 @@ fn a_channel_mismatch_names_both_versions_in_both_locales() {
     let unnamed = Fault::new(FaultOrigin::Framework, "plugin.channel-mismatch".to_string(), "no versions named");
     assert_eq!(fault_notice(&unnamed, &[], semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), None, "a notice never shows an unfilled placeholder");
 }
+
+/// 📋️ LAW: the clipboard refusals every editor and viewer raises (an empty copy selection, an empty paste) are framework-declared, so each resolves to a notice in both locales with no app table.
+#[test]
+fn the_clipboard_refusals_resolve_to_their_notices_in_both_locales_without_an_app_table() {
+    for code in ["clipboard.copy.empty-selection", "clipboard.paste.empty", "clipboard.paste.incompatible", "clipboard.paste.unreadable"] {
+        let fault = Fault::new(FaultOrigin::App, code.to_string(), "refused");
+        let (en, de) = framework_fault_notice(code).expect("the framework labels the clipboard refusal");
+        for (locale, expected) in [(semio_ui_locale::Locale::En, en), (semio_ui_locale::Locale::De, de)] {
+            let notice = fault_notice(&fault, &[], semio_ui_locale::Terminology::Native, locale).expect("a clipboard refusal always earns its notice");
+            assert_eq!(notice, FaultNotice { code: code.to_string(), text: expected.to_string() });
+        }
+    }
+}

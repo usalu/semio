@@ -1,0 +1,29 @@
+# Generation3d Component Closure Launcher
+
+`generation3d-component-launch.ts` is a ticket-local owner that uses the actual issued script invocation and compiler control, the canonical Cargo network and published-emitter pin decoder, and `buildComponentClosureV1` with browser facet and default warm generation. It selects `playgroundComponentClosureV1("generation3d", "full")` from the actual runtime catalog; it does not invent a smaller set, construct artifacts or issue receipts itself. The current separately observed catalog selected 13 components; the exact set is resolved at execution time. Catalog readiness and freshness remain the caller's responsibility, as this helper does not run the playground owner's catalog generation or activation.
+
+From the repository root, after verifying the published emitter's three digests and obtaining capacity admission:
+
+```sh
+T='.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️09/PROCEDURAL-3D-END-TO-END'
+PIN='<binarySha256>:<receiptSha256>:<indexSha256>'
+SEMIO_WORKSPACE_ROOT="$PWD" SEMIO_BUILD_MODE=prototype SEMIO_LANGUAGE=en repo tools exec bun -- "$T/native-launch.ts" . repo "$T/generation3d-component-launch.ts" generation3d --published-emitter "$PIN"
+```
+
+The pin is required and restricted by the canonical decoder to the issued prototype mode and supported host platform. It selects a published identity; the actual driver must validate the published emitter. This command can invoke substantial managed compilation, publication and canonical storage recovery. It does not activate or serve the playground. Check resulting receipts, source freshness and browser evidence separately. The retained raw requester capture is unaffected by this helper.
+
+The focused Bun test began red with the new entrypoint absent, then passed six argument, digest, mode and platform assertions. A real `native-launch.ts` envelope with an invalid pin reached the registered `generation3d` command and the canonical decoder, which rejected it before driver import or compilation. The first test attempt eagerly imported the driver and was interrupted during import; moving the driver import after pin validation made the pure test complete in about one second. No actual build, publication, activation, browser or running session was started or modified.
+
+## Scheduled full closure
+
+The repository catalog reader requires `SEMIO_PLUGIN_CATALOG`. The current generated projection at `✏️s/🧑‍💻dev/🧩️catalog/🤖️generated` passed that reader, resolved the Generation3d editor, and the canonical closure algorithm returned 13 components. The actual launch sets the catalog path, uses `SEMIO_OFFLOAD=never`, and runs under a 768 MB scheduler estimate plus 768 MB host admission. The emitter binary, receipt and index were rehashed and match the supplied pin.
+
+Live execution handle 59991, scheduler key `procedural-canonical-full-closure`, log `🗑️generated/codex-components-2026-12-01/canonical-full-closure-2026-12-02.log`. It is queued in the top tier behind the earlier canonical renderer and ahead of standalone WGPU bindgen. No source receipt has been emitted by this run yet.
+
+## Full closure moved to host admission
+
+The browser-only wire-rewrite diagnostic was cancelled while it was waiting for host memory, before any Chromium launch. The scheduler slot now runs the full canonical closure command and its separate 768 MB host request is live. Host swap activity still blocks admission. The requester Cargo build, open-only layout control, canonical WGPU renderer, and standalone WGPU fallback remain active. The canonical WGPU renderer retains priority over its fallback for the next eligible slot.
+
+## Canonical driver memory retry
+
+Execution 59991 passed host admission and reached the actual component driver. The scheduler watchdog stopped its startup at an 848 MB observation against the 768 MB limit, before any completed publication. The same canonical command was requeued with 3,328 MB in both the scheduler and host governor, using the same verified emitter and full catalog. New handle 74614; output `🗑️generated/codex-components-2026-12-01/canonical-full-closure-3328-2026-12-02.log`.

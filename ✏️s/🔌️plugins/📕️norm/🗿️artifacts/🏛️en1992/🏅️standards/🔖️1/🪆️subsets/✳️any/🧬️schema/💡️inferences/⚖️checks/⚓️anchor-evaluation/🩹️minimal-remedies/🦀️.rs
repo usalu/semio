@@ -87,13 +87,14 @@ pub(super) fn plan(id: &str) -> Vec<AnchorField> {
 fn passes(doc: &En1992Snapshot, anchor: &Anchor, id: &str, writes: &[(AnchorField, f64)]) -> bool {
     let mut candidate = anchor.clone();
     writes.iter().for_each(|(field, value)| field.set(&mut candidate, *value));
-    evaluate_anchor_unsolved(doc, &candidate).iter().find(|r| r.id == id).is_some_and(|r| r.status != CheckStatus::Fail)
+    evaluate_anchor_unsolved(doc, &candidate).iter().find(|r| r.id == id).is_some_and(|r| matches!(r.status, CheckStatus::Pass | CheckStatus::Warning | CheckStatus::UnverifiedBasis) && r.utilization <= 1.0)
 }
 
 const JOINT_SCALES: [f64; 6] = [1.25, 1.5, 2.0, 3.0, 5.0, 8.0];
 
 /// 🤝 All planned fields written together: the others are raised by growing scales, the first one is solved for each until the check passes (tension-shear interaction needs embedment, edge distance and steel area at once).
-fn joint(doc: &En1992Snapshot, anchor: &Anchor, id: &str, planned: &[AnchorField]) -> Option<Vec<(AnchorField, f64)>> {
+fn joint(doc: &En1992Snapshot, anchor: &Anchor, result: &CheckResult, planned: &[AnchorField]) -> Option<Vec<(AnchorField, f64)>> {
+    let id = result.id.as_str();
     planned.iter().enumerate().find_map(|(first, primary)| {
         JOINT_SCALES.iter().find_map(|scale| {
             let others: Vec<(AnchorField, f64)> = planned.iter().enumerate().filter(|(index, _)| *index != first).map(|(_, field)| (*field, (field.get(anchor) * scale / field.step()).ceil() * field.step())).collect();
@@ -104,7 +105,7 @@ fn joint(doc: &En1992Snapshot, anchor: &Anchor, id: &str, planned: &[AnchorField
             })?;
             let mut all = others;
             all.push((*primary, value));
-            Some(all)
+            passes(doc, anchor, id, &all).then_some(all)
         })
     })
 }
@@ -142,7 +143,7 @@ pub(super) fn attach_minimal_remedies(doc: &En1992Snapshot, anchor: &Anchor, res
         merged.append(&mut remedies);
         if !merged.iter().any(|x| x.applicable) {
             let planned = plan(&result.id);
-            match (planned.len() > 1).then(|| joint(doc, anchor, &result.id, &planned)).flatten() {
+            match (planned.len() > 1).then(|| joint(doc, anchor, result, &planned)).flatten() {
                 Some(together) => {
                     let paths: Vec<String> = together.iter().map(|(field, _)| format!("anchors[id={}].{}", anchor.id, field.leaf())).collect();
                     merged.retain(|old| !paths.contains(&old.target.path));
@@ -167,12 +168,11 @@ pub(super) fn attach_minimal_remedies(doc: &En1992Snapshot, anchor: &Anchor, res
     }
 }
 
-/// 🔔 The typed "no single change suffices" notice: a non-applicable choice remedy whose options are the governing field paths, in English and German.
+/// 🔔 The "no single change suffices" advisory: a notice without a write that names the governing fields in English and German.
 fn notice_of(anchor: &Anchor, result: &CheckResult) -> Remedy {
     let planned = plan(&result.id);
     let names: Vec<(&str, &str)> = planned.iter().map(|field| field.name()).collect();
     let (en, de) = if planned.is_empty() { ("the inputs of this check".to_string(), "die Eingaben dieser Prüfung".to_string()) } else { (names.iter().map(|n| n.0).collect::<Vec<_>>().join(", "), names.iter().map(|n| n.1).collect::<Vec<_>>().join(", ")) };
-    let options = if planned.is_empty() { vec![result.subject.path.clone()] } else { planned.iter().map(|field| format!("anchors[id={}].{}", anchor.id, field.leaf())).collect() };
     let action = l(&format!("No single change suffices for {}: revise {en} of anchor {} together or rethink the design.", result.id, anchor.id), &format!("Keine einzelne Änderung genügt für {}: {de} von Dübel {} gemeinsam überarbeiten oder den Entwurf überdenken.", result.id, anchor.id));
-    Remedy { applicable: false, ..Remedy::one_of(result.subject.clone(), options, action) }
+    Remedy::advisory(result.subject.clone(), action)
 }

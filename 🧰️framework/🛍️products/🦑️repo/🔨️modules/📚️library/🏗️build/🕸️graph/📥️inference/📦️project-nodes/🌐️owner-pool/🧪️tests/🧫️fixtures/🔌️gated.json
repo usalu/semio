@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "description": "Contract of the gated graph read: the fleet view and the pool status of the shared fleet store are read and written only while the store gate ended `ok`; a volume whose opens are held, that does not answer or is gone is skipped at once.",
+  "probeDeadlineMilliseconds": 60,
+  "limitMilliseconds": 2000,
+  "cases": [
+    {
+      "name": "a volume that lists",
+      "worker": "normal",
+      "root": "directory",
+      "access": "ok",
+      "readsFleet": true,
+      "writesStatus": true
+    },
+    {
+      "name": "a volume that holds every open after the stat",
+      "worker": "blocks-after-stat",
+      "root": "directory",
+      "access": "waiting-for-consent",
+      "readsFleet": false,
+      "writesStatus": false
+    },
+    {
+      "name": "a volume that does not answer the stat",
+      "worker": "blocks-at-stat",
+      "root": "directory",
+      "access": "stalled",
+      "readsFleet": false,
+      "writesStatus": false
+    },
+    {
+      "name": "no mount",
+      "worker": "normal",
+      "root": "none",
+      "access": "missing",
+      "readsFleet": false,
+      "writesStatus": false
+    }
+  ]
+}

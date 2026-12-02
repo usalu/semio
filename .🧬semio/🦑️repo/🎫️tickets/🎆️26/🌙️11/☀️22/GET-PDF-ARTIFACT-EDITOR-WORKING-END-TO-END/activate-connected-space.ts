@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
@@ -8,7 +8,6 @@ const root = process.cwd();
 const generated = join(import.meta.dir, "🗑️generated");
 const spaceOnly = process.argv[2] === "--space-only";
 if (process.argv.length > 3 || (process.argv[2] && !spaceOnly)) throw new Error("Expected no argument or --space-only");
-const wasmRoot = join(generated, "native-target/lane-w/t/wasm32-wasip2/prototype");
 const os = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules");
 const plugin = join(os, "🔌️plugin");
 const dev = join(os, "🧑‍💻dev/♻️activation");
@@ -63,6 +62,7 @@ await writeFile(join(modules, MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE), shardW
 const staged = [];
 for (const entry of entries.filter((row: { pluginId: string }) => row.pluginId !== "stdio-pdf")) {
   const { pluginId, wasmOut } = entry;
+  const wasmRoot = (await readFile(join(generated, `connected-${pluginId}-wasm-dir.txt`), "utf8")).trim();
   const wasm = join(wasmRoot, wasmOut);
   const base = wasmOut.replace(/\.wasm$/u, "");
   const output = join(modules, moduleDirectoryName(pluginId, directories));

@@ -6,7 +6,8 @@ pub(super) fn edit_fault(code: &'static str, message: impl Into<String>) -> Faul
     Fault::new(FaultOrigin::App, FaultCode::new(code), message)
 }
 
-pub(super) fn snapshot_edit_fault(error: SnapshotEditError) -> Fault {
+/// 🧾️ The fault of a snapshot edit refusal: it keeps the refusal's own `stdio.…` code (the key of its localized notice), its detail and the pointer it names.
+pub fn snapshot_edit_fault(error: SnapshotEditError) -> Fault {
     let mut fault = Fault::new(FaultOrigin::App, FaultCode::new(error.code), error.message);
     if !error.path.is_empty() {
         fault = fault.with_param("path", error.path);

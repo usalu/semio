@@ -12,13 +12,13 @@ export type PassJobSlotV1="local"|"fleet";
 export const nativeBuildPassOffloadableV1=(pass:Pick<NativeBuildPassV1,"target">):boolean=>policy.offloadableTargetPrefixes.some(prefix=>pass.target.startsWith(prefix));
 
 /** 🧵️ Why a local component job may or may not start beside the running ones (also why a plan of local jobs is as large as it is): the first job always starts, the reservation fits, every listed final fits, the authored cap or the local grant is reached, the free memory above the floor is too small or cannot be read, or memory pressure is raised. */
-export type LocalJobReasonV1="local-first"|"local-fits"|"local-all"|"local-cap"|"local-grant"|"parent-memory"|"local-memory"|"local-pressure"|"local-unknown";
+export type LocalJobReasonV1="local-first"|"local-fits"|"local-all"|"local-cap"|"local-grant"|"parent-memory"|"local-memory"|"local-pressure"|"local-unknown"|"local-alone";
 /** 🌡️ The memory pressure level of the machine as the capacity probe reports it. */
 export type LocalJobPressureV1="normal"|"warn"|"critical"|null;
 /** 📸️ One memory sample of this machine: the free megabytes (`null` when unreadable), the megabytes the compilers of this build already hold of them (`ownedMegabytes`, added back because the reservations are charged at their whole peak) and the pressure level. */
 export type LocalJobSampleV1=Readonly<{availableMegabytes:number|null;ownedMegabytes:number;pressure:LocalJobPressureV1}>;
 /** 📣️ What the runner tells about a local job that waits for memory or starts and reserves its peak. */
-export type LocalJobEventV1=Readonly<{kind:"waiting"|"started";running:number;peakMegabytes:number;freeMegabytes:number;floorMegabytes:number;reason:LocalJobReasonV1;waitedMilliseconds:number}>;
+export type LocalJobEventV1=Readonly<{kind:"waiting"|"started"|"alone";running:number;peakMegabytes:number;freeMegabytes:number;floorMegabytes:number;reason:LocalJobReasonV1;waitedMilliseconds:number;requiredMegabytes?:number}>;
 /** 🏠️ Up to `maximum` local jobs start in one lane. The parent grant, when present, covers the predicted `peak` and `footprintMegabytes` for each job. Further jobs also observe the host memory sample and floor. */
 export type LocalJobsOptionsV1<T>=Readonly<{maximum:number;floorMegabytes:number;peak:(pass:T)=>number|Promise<number>;sample:()=>Promise<LocalJobSampleV1>;footprintMegabytes?:number;report?:(pass:T,event:LocalJobEventV1)=>void;pollMilliseconds?:number;progressMilliseconds?:number;now?:()=>number}>;
 
@@ -39,26 +39,31 @@ export type ParentComponentGrowthV1=Readonly<{ceilingMegabytes:number;waitMillis
 /** 🧮️ The explicit memory allowance shared across every profile lane of a component build, with each pass charged until its body settles. A grant that may still grow (`growth`) follows the allowance the holder grants now, never below what it held, so a requirement above it waits instead of refusing while it can still be carried. */
 export class ParentComponentMemoryV1{
  #heldMegabytes=0;
+ #supplementaryMegabytes=0;
  #allowanceMegabytes:number;
  constructor(allowanceMegabytes:number,readonly baselineMegabytes=0,readonly growth?:ParentComponentGrowthV1){this.#allowanceMegabytes=allowanceMegabytes;}
  get allowanceMegabytes():number{return this.#allowanceMegabytes;}
+ /** 🪙️ Adds supplementary reservations held by this component scope to the authenticated parent. */
+ brokerAllowanceBytes(parentBytes:number|undefined):number|undefined{return parentBytes===undefined||parentBytes<=0?parentBytes:parentBytes+this.#supplementaryMegabytes*1048576;}
  get maximumPassMegabytes():number{return this.#allowanceMegabytes-this.baselineMegabytes;}
  get remainingMegabytes():number{return this.maximumPassMegabytes-this.#heldMegabytes;}
  refresh():number{
   const live=this.growth?.refresh();
-  if(live!==undefined&&Number.isFinite(live))this.#allowanceMegabytes=Math.max(this.#allowanceMegabytes,Math.floor(live));
+  if(live!==undefined&&Number.isFinite(live))this.#allowanceMegabytes=Math.max(this.#allowanceMegabytes,Math.floor(live)+this.#supplementaryMegabytes);
   return this.#allowanceMegabytes;
  }
  #releases:(()=>void)[]=[];
+ /** 🏔️ Whether this machine could ever carry the pass: its need beside the controller is within the most the machine could give a grant. Beyond it nothing helps and the pass is refused. */
+ withinCeiling(megabytes:number):boolean{return this.growth!==undefined&&this.baselineMegabytes+megabytes<=this.growth.ceilingMegabytes;}
  growable(megabytes:number):boolean{return this.growth!==undefined&&this.baselineMegabytes+megabytes<=this.growth.ceilingMegabytes&&(this.growth.acquire!==undefined||this.growth.exact!==true);}
  async acquire(megabytes:number,signal?:AbortSignal):Promise<boolean>{
   const extra=this.baselineMegabytes+megabytes-this.#allowanceMegabytes;
   if(extra<=0)return true;
   const held=await this.growth?.acquire?.(extra,signal);
   if(held===undefined)return false;
-  this.#releases.push(held.release);this.#allowanceMegabytes+=extra;return true;
+  this.#releases.push(held.release);this.#supplementaryMegabytes+=extra;this.#allowanceMegabytes+=extra;return true;
  }
- releaseGrowth():void{for(const release of this.#releases.splice(0))release();}
+ releaseGrowth():void{for(const release of this.#releases.splice(0))release();this.#supplementaryMegabytes=0;}
  reserve(megabytes:number):()=>void{
   if(megabytes>this.remainingMegabytes)throw this.required(megabytes);
   this.#heldMegabytes+=megabytes;
@@ -89,7 +94,7 @@ const pause=(milliseconds:number,wake:Iterable<Promise<void>>,signal?:AbortSigna
  * @see ./🧪️tests/🌐️fleet/🟦️.ts */
 export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"target">>(passes:readonly T[],options:Readonly<{jobs:number;check:()=>void;mayStart?:()=>boolean;run:(pass:T,slot:PassJobSlotV1)=>Promise<void>;fail?:(error:unknown)=>void;offloadable?:(pass:T)=>boolean;fleet?:FleetJobsOptionsV1<T>;signal?:AbortSignal}>&(Readonly<{local?:LocalJobsOptionsV1<T>;parentMemory?:undefined}>|Readonly<{local:LocalJobsOptionsV1<T>;parentMemory:ParentComponentMemoryV1}>)):Promise<void>{
  const {parentMemory,local,fleet}=options;
- const running=new Set<Promise<void>>(),reservations=new Map<Promise<void>,number>(),footprints=new Map<Promise<void>,number>(),offloadable=options.offloadable??nativeBuildPassOffloadableV1,localMaximum=Math.max(1,local?.maximum??1),staticFleet=Math.max(0,options.jobs-localMaximum),fleetMaximum=fleet?Math.max(0,Math.min(fleet.maximum,options.jobs-(parentMemory?0:1))):staticFleet,now=local?.now??fleet?.now??Date.now,pending=[...passes],retries:T[]=[],states=new Map<T,{peak:number|undefined;waitedSince:number|undefined;reportedAt:number}>();
+ const running=new Set<Promise<void>>(),reservations=new Map<Promise<void>,number>(),footprints=new Map<Promise<void>,number>(),offloadable=options.offloadable??nativeBuildPassOffloadableV1,localMaximum=Math.max(1,local?.maximum??1),staticFleet=Math.max(0,options.jobs-localMaximum),fleetMaximum=fleet?Math.max(0,Math.min(fleet.maximum,options.jobs-(parentMemory?0:1))):staticFleet,now=local?.now??fleet?.now??Date.now,pending=[...passes],retries:T[]=[],states=new Map<T,{peak:number|undefined;waitedSince:number|undefined;reportedAt:number;alone?:boolean}>();
  let failure:{error:unknown}|undefined,localHeld=0,fleetHeld=0,idle:number|null|undefined,idleAt=-Infinity;
  const open = (): boolean => !failure && options.mayStart?.() !== false;
  const sum=(rows:Map<Promise<void>,number>)=>{let total=0;for(const value of rows.values())total+=value;return total;};
@@ -132,28 +137,36 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
      if(verdict.admit)slot="local";
     }else if(!slot&&parentMemory&&required>remaining())verdict={admit:false,reason:"parent-memory",freeMegabytes:remaining()};
   }
+  let alone=false;
+  if(!slot&&parentMemory&&state.alone===true&&localHeld===0&&running.size===0){slot="local";alone=true;}
   if(!open())return"settle";
   options.signal?.throwIfAborted();
   const waited=state.waitedSince===undefined?0:now()-state.waitedSince;
   if(slot){
    if(slot==="local"&&local&&state.peak===undefined)state.peak=await local.peak(pass);
    if(!open())return"settle";
-   const extra=slot==="local"&&localHeld>0,peak=state.peak??0;
+   const extra=slot==="local"&&localHeld>0,peak=state.peak??0,amount=alone?Math.max(0,Math.min(required,parentMemory!.remainingMegabytes)):slot==="local"?required:footprint;
+   if(alone&&local)local.report?.(pass,{kind:"alone",running:0,peakMegabytes:amount,freeMegabytes:amount,floorMegabytes:local.floorMegabytes,reason:"local-alone",waitedMilliseconds:waited,requiredMegabytes:required});
    if(extra&&local&&verdict)local.report?.(pass,{kind:"started",running:localHeld,peakMegabytes:peak,freeMegabytes:verdict.freeMegabytes,floorMegabytes:local.floorMegabytes,reason:verdict.reason,waitedMilliseconds:waited});
    if(slot==="fleet"&&fleet)fleet.report?.(pass,{kind:"started",waitsFor:null,running:fleetHeld,slots,footprintMegabytes:fleet.footprintMegabytes,peakMegabytes:peak,freeMegabytes:fleetVerdict?.freeMegabytes??0,floorMegabytes:fleet.floorMegabytes,fleetReason:fleetVerdict?.reason??null,localReason:verdict?.reason??null,waitedMilliseconds:waited});
-   const release=parentMemory?.reserve(slot==="local"?required:footprint);
-   (retry?retries:pending).shift();states.delete(pass);launch(pass,slot,parentMemory?required:peak,footprint,release);
+   const release=parentMemory?.reserve(amount);
+   (retry?retries:pending).shift();states.delete(pass);launch(pass,slot,parentMemory?amount:peak,footprint,release);
    return"started";
   }
   const localFits=parentMemory===undefined||required<=parentMemory.maximumPassMegabytes;
   const fleetBusy=fleet?.waitForCompatibleSlot&&fleetVerdict?.reason==="fleet-busy"&&waited<policy.fleetBusyWaitMilliseconds;
-  const growing=parentMemory!==undefined&&!localFits&&!fleetBusy&&parentMemory.growable(required)&&(state.waitedSince===undefined||waited<parentMemory.growth!.waitMilliseconds);
+  const growing=parentMemory!==undefined&&!localFits&&!fleetBusy&&parentMemory.growable(required)&&(state.waitedSince===undefined||waited<parentMemory.growth!.waitMilliseconds)&&state.alone!==true;
   if(growing&&parentMemory.growth!.acquire!==undefined){
    if(await parentMemory.acquire(required,options.signal))return"poll";
-   throw parentMemory.required(required);
+   options.signal?.throwIfAborted();
+   state.alone=true;
+   return"poll";
   }
   if(growing&&state.waitedSince===undefined)parentMemory.growth!.declare(parentMemory.baselineMegabytes+required);
-  if(parentMemory&&!localFits&&!growing&&!fleetBusy&&!fleetVerdict?.admit)throw parentMemory.required(required);
+  if(parentMemory&&!localFits&&!growing&&!fleetBusy&&!fleetVerdict?.admit){
+   if(!parentMemory.withinCeiling(required))throw parentMemory.required(required);
+   state.alone=true;
+  }
   if(!fleetVerdict&&!(verdict&&local))return"settle";
   const at=now();state.waitedSince??=at;
   if(at-state.reportedAt>=(local?.progressMilliseconds??fleet?.progressMilliseconds??policy.localJobsProgressMilliseconds)){
@@ -296,7 +309,7 @@ export function describeComponentJobsV1(language:"en"|"de",values:Readonly<Recor
 }
 
 /** 🖨️ Describes a local job event or plan of local jobs in both languages on one line (English first, German second), the way the driver logs its other bilingual lines. */
-export function describeLocalComponentJobsV1(name:"plan"|"waiting"|"started",values:Readonly<Record<string,string|number>>):string{
+export function describeLocalComponentJobsV1(name:"plan"|"waiting"|"started"|"alone",values:Readonly<Record<string,string|number>>):string{
  return(["en","de"] as const).map(language=>{const catalogue=schema.definitions.Messages.const[language].local,reason=values.reason;return fill(catalogue[name],{...values,...typeof reason==="string"&&reason in catalogue.reasons?{reason:catalogue.reasons[reason as keyof typeof catalogue.reasons]}:{}});}).join(" / ");
 }
 

@@ -113,3 +113,17 @@ fn original_effect_retains_owned_work_refusal_after_physical_acceptance(){
  assert_eq!(native.actual_work(),1);assert_eq!(refusal.work.as_ref().unwrap().message.as_ptr(),wp);assert_eq!(posts.get(),1);assert!(refusal.physical.is_none());assert!(refusal.invariant.is_none());
  drop(native);state.view().claim_producer_work().unwrap();close(refusal,wide());close(state,wide());assert!(work.into_recipient().is_ok());assert!(physical.into_recipient().is_ok());
 }
+
+#[test]
+fn forwarded_encoder_commits_to_the_same_original_work_owner(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️forwarded-work.json")).unwrap();
+ let mut issuer=OriginalWorkAuthority::new(Loan(law["allowance"].as_u64().unwrap()));
+ issuer.with_loan(&mut (),|loan|{
+  let mut loan=loan.reborrow();let mut original=semio_framework_value_control_contract::OriginalWork::empty();original.recipient=Some(&mut loan);
+  let prior=law["priorWork"].as_u64().unwrap();assert!(original.prepare(prior,None).unwrap());original.commit(u128::from(prior)).unwrap();
+  let mut observer=|_:NativeEncodeProgress|true;let mut encoder=NativeEncodeControl::new(64,&mut observer);
+  encoder.with_original_work(&mut original,|native|{for turn in law["turns"].as_array().unwrap(){let accepted=native.prepare_work(turn["quote"].as_u64().unwrap())?;assert_eq!(accepted,turn["accepted"].as_bool().unwrap());if accepted{native.commit_work(u128::from(turn["committed"].as_u64().unwrap()))?;}assert_eq!(native.actual_work(),u128::from(turn["total"].as_u64().unwrap()));}Ok::<(),ValueError>(())}).unwrap();
+  assert_eq!(original.actual(),u128::from(law["turns"].as_array().unwrap().last().unwrap()["total"].as_u64().unwrap()));assert!(!original.has_live_actions());
+ }).unwrap();
+ assert!(!issuer.has_live_actions());
+}

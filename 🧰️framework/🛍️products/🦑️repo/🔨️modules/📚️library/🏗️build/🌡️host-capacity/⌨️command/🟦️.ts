@@ -6,10 +6,12 @@ import {readHostEstimateStoreV1} from "../../../../../../../🔨️modules/🏃�
 import {BUILD_HOST_CAPACITY_POLICY_V1,createCapacityControlV1} from "../🎛️control/🟦️.ts";
 import {readUnitWaitsV1,unitWaitLinesV1} from "../⏳️unit-waits/🟦️.ts";
 import {writeDiagnosticLineV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📤️output/🟦️.ts";
+import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
+import {UNIT_CEILING_POLICY_V1,unitGrantMegabytesV1,unitLearnedPeakMegabytesV1,type UnitObservationV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
 import {terminateOwnedChildTreeGracefullyV1} from "../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts";
 
 /** 🔌️ What the capacity command touches: the result writer, environment, directory and policy; tests replace them. The waiting lines of `capacity run` always go to the diagnostic stream. */
-export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;policy?:HostCapacityPolicyV1}>;
+export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>}>;
 
 const flag=(head:readonly string[],name:string):string|undefined=>{
  for(let index=0;index<head.length;index++){const argument=head[index]!;if(argument===`--${name}`)return head[index+1];if(argument.startsWith(`--${name}=`))return argument.slice(name.length+3);}
@@ -21,22 +23,31 @@ const positive=(value:string|undefined,name:string):number|undefined=>{
  return parsed;
 };
 
+/** 🎟️ Reads `--unit=<crate>|<target>|<final|library>`: the compile unit whose measured peak sizes the grant (`unitGrantMegabytesV1`); a malformed spec is a typed fault. */
+export function unitSpec(value:string|undefined):Readonly<{crate:string;target:string;final:boolean}>|undefined{
+ if(value===undefined)return undefined;
+ const [crate="",target="",kind="",...rest]=value.split("|");
+ if(!crate||!target||kind!=="final"&&kind!=="library"||rest.length>0)throw Error("Capacity option --unit requires <crate>|<target>|<final|library>");
+ return Object.freeze({crate,target,final:kind==="final"});
+}
+
 /** ⛓️ The exit code of a run that was preempted to break a memory hold-and-wait (`EX_TEMPFAIL`): the command was stopped gracefully, its memory is released and the same command may be run again at once. */
 export const PREEMPTED_EXIT_V1=75;
 
 /** 📋️ Prints the machine's capacity: the sample, the floor, every running grant and every waiter, as lines or as one JSON document. */
 async function status(head:readonly string[],context:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string):Promise<number>{
  const {agentSessionCapacityRowsV1,agentSessionRegistryRootV1,renderAgentSessionCapacityV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts");
- const control=createCapacityControlV1(),{readHostWardenStateV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),{formatHostWardenStatusV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts");
+ const control=createCapacityControlV1(),{readDiskWatermarkStateV1,formatDiskWatermarkStatusV1}=await import("../🧹️disk-watermark/🟦️.ts"),{hostWardenDirectoryV1,readHostWardenStateV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),{formatHostWardenStatusV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts");
  try{
-  const now=context.now??Date.now,warden=readHostWardenStateV1(directory,now()),snapshot=await readHostCapacityStatusV1({...context,directory,policy,control:control.control});
+  const now=context.now??Date.now,warden=readHostWardenStateV1(directory,now()),disk=readDiskWatermarkStateV1(hostWardenDirectoryV1(directory),now()),snapshot=await readHostCapacityStatusV1({...context,directory,policy,control:control.control});
   const sessions=agentSessionCapacityRowsV1(snapshot,agentSessionRegistryRootV1(context.environment),context.now===undefined?{}:{now:context.now()});
   const unitWaits=readUnitWaitsV1(directory,now());
-  if(head.includes("--json")){context.write(JSON.stringify({...snapshot,warden,sessions,unitWaits,estimates:readHostEstimateStoreV1(directory)},null,2));return 0;}
+  if(head.includes("--json")){context.write(JSON.stringify({...snapshot,warden,disk,sessions,unitWaits,estimates:readHostEstimateStoreV1(directory)},null,2));return 0;}
   const language=resolveHostCapacityLanguageV1(context.environment),host=snapshot.host;
   context.write(formatHostCapacityV1(language,"status",{available:host.availableMegabytes,total:host.totalMegabytes,floor:snapshot.evaluation.floorMegabytes,spare:snapshot.evaluation.headroomMegabytes,pressure:host.pressure,swap:host.swapUsedMegabytes??"n/a",load:host.load??"n/a",files:host.openFiles??"n/a",images:host.attachedImages??"n/a",grants:snapshot.grants.length,waiters:snapshot.waiters.length}));
   if(host.counters==="partial")context.write(formatHostCapacityV1(language,"countersPartial",{platform:host.platform,reason:language==="de"?"Probe fehlgeschlagen":"probe failed"}));
   for(const line of formatHostWardenStatusV1(language,warden))context.write(line);
+  for(const line of formatDiskWatermarkStatusV1(language,disk,now()))context.write(line);
   for(const grant of snapshot.grants){if(grant.foreign!==undefined)context.write(formatHostCapacityV1(language,"grantForeign",{id:grant.id,pid:grant.pid>0?grant.pid:"?",reserved:grant.reservedMegabytes,seconds:Math.round((now()-grant.admittedAtMs)/1000),...describeForeignHostGrantV1(language,grant.foreign)}));
   else context.write(formatHostCapacityV1(language,grant.lentSinceMs!==undefined?"grantLent":grant.quiet===true?"grantQuiet":"grant",{id:grant.id,operation:grant.operation,jobs:grant.jobs,cpu:grant.cpu,reserved:grant.reservedMegabytes,observed:grant.observedMegabytes??"n/a",pid:grant.pid,seconds:Math.round((now()-(grant.lentSinceMs??grant.admittedAtMs))/1000)})+(grant.phase===undefined?"":` [${grant.phase}]`));}
   for(const waiter of snapshot.waiters)context.write(formatHostCapacityV1(language,waiter.upgrade===true?"waiterUpgrade":"waiter",{id:waiter.request.id,operation:waiter.request.operation,jobs:waiter.request.preferredJobs,need:waiter.request.fixedMegabytes+waiter.request.minimumJobs*waiter.request.perJobMegabytes,pid:waiter.pid,seconds:Math.round((now()-waiter.arrivedAtMs)/1000)}));
@@ -51,11 +62,12 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
  if(command.length===0)throw Error("Capacity run requires a command after --");
  const {agentSessionAddressV1,currentAgentSessionV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts");
  const {newHostCapacityIdV1,readLiveHostCapacityReservationV1,withHostCapacityV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
- const memory=positive(flag(head,"memory"),"memory"),cpu=positive(flag(head,"cpu"),"cpu"),jobs=positive(flag(head,"jobs"),"jobs"),operation=flag(head,"operation")??"command";
+ const unit=unitSpec(flag(head,"unit")),granted=unit===undefined?undefined:unitGrantMegabytesV1(UNIT_CEILING_POLICY_V1,unit,context.unitHistory===undefined?undefined:unitLearnedPeakMegabytesV1(await context.unitHistory(),unit)),asked=positive(flag(head,"memory"),"memory"),memory=granted===undefined?asked:Math.max(asked??0,granted),cpu=positive(flag(head,"cpu"),"cpu"),jobs=positive(flag(head,"jobs"),"jobs"),operation=flag(head,"operation")??"command";
  const sized:HostRequestV1|undefined=memory!==undefined?requireHostCapacityV1<HostRequestV1>("Request",{id:newHostCapacityIdV1(),operation:"command",priority:hostEnvironmentPriorityV1(context.environment)??"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,minimumMegabytes:memory,perJobMegabytes:memory,cpuPerJob:cpu??1,retainReservation:true}):sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation,environment:context.environment,...jobs!==undefined?{preferredJobs:jobs}:{}});
  if(!sized)throw Error(`Unknown capacity operation: ${operation}`);
  const waiting=createCapacityControlV1();
  try{
+  await(await import("../💽️disk/🟦️.ts")).waitForHeavyCommandDiskV1(context.environment,command,{write:writeDiagnosticLineV1,signal:waiting.control.signal,capacityDirectory:directory});
   const session=currentAgentSessionV1({environment:context.environment});
   return await withHostCapacityV1({...context,write:writeDiagnosticLineV1,directory,policy,request:sized,control:waiting.control,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{
    const environment={...context.environment,...handle.environment,...handle.plan.jobs>0&&sized.perJobMegabytes>0?{SEMIO_BUILD_PARALLEL:String(handle.jobs)}:{}};
@@ -66,7 +78,7 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
     }
    }
    waiting.dispose();
-   const child=spawn(command[0]!,command.slice(1),{windowsHide:true,stdio:"inherit",env:environment});
+   const child=spawn(command[0]!,command.slice(1),{windowsHide:true,stdio:"inherit",env:environment,...context.cwd===undefined?{}:{cwd:context.cwd}});
    let stopping:Readonly<{signal:"SIGINT"|"SIGTERM";done:Promise<void>}>|undefined;
    let preempted=false;
    handle.preempted?.addEventListener("abort",()=>{preempted=true;stopping??={signal:"SIGTERM",done:terminateOwnedChildTreeGracefullyV1(child,{initialSignal:"SIGTERM"})};},{once:true});
@@ -90,10 +102,18 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
  }finally{waiting.dispose();}
 }
 
-/** 🚪️ Dispatches `repo capacity status [--json]` and `repo capacity run [--operation=<name>|--memory=<MB> [--cpu=<n>]] [--jobs=<n>] -- <command…>`. */
+/** 🛫️ Runs `capacity run` through the single-flight key of every other build (`runSingleFlightCommandV1`: the arguments without presentation flags plus the fingerprint of the working directory), so two agents that script the same command in the same unchanged directory run it once, before any memory is asked for; a gate directory named by the caller is its own world and runs directly. */
+async function runShared(args:readonly string[],head:readonly string[],command:readonly string[],context:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string):Promise<number>{
+ const{runSingleFlightCommandV1}=await import("../../🧭️invocation/🗓️schedule/🟦️.ts"),controller=new AbortController(),forward=():void=>controller.abort();
+ process.once("SIGINT",forward);process.once("SIGTERM",forward);
+ try{return await runSingleFlightCommandV1({args:["capacity",...args],cwd:context.cwd??process.cwd(),environment:context.environment,write:writeDiagnosticLineV1,signal:controller.signal,...context.store===undefined?{}:{store:context.store},run:()=>run(head,command,context,policy,directory)});}
+ finally{process.off("SIGINT",forward);process.off("SIGTERM",forward);}
+}
+
+/** 🚪️ Dispatches `repo capacity status [--json]` and `repo capacity run [--operation=<name>|--memory=<MB> [--cpu=<n>]|--unit=<crate>|<target>|<final|library>] [--jobs=<n>] -- <command…>` (`--unit` asks for the measured peak of the compile unit, never less than `--memory`). */
 export async function runCapacityCommandV1(args:readonly string[],context:CapacityCommandContextV1):Promise<number>{
  const boundary=args.indexOf("--"),head=args.slice(1,boundary<0?undefined:boundary),tail=boundary<0?[]:args.slice(boundary+1),policy=context.policy??BUILD_HOST_CAPACITY_POLICY_V1,directory=context.directory??hostCapacityDirectoryV1(context.environment);
  if(args[0]==="status")return status(head,context,policy,directory);
- if(args[0]==="run")return run(head,tail,context,policy,directory);
+ if(args[0]==="run")return context.directory!==undefined&&context.store===undefined?run(head,tail,context,policy,directory):runShared(args,head,tail,context,policy,directory);
  throw Error("Expected repo capacity status|run");
 }

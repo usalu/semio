@@ -530,3 +530,83 @@ async fn booleans_after_a_fuse_keep_their_volume_and_validate() {
     }
     assert!(failures.is_empty(), "{} of {} slit-union cases failed:\n{}", failures.len(), fixture["cases"].as_array().unwrap().len(), failures.join("\n"));
 }
+
+/// 🧪 Validating a boolean's result visits only what the result reaches: after a two-tool compound cut the arena still holds the target, both tools and the first cut, and the result's validation units (one per same-parameter sample, so tens per coedge) follow the 14-face result alone, a fraction of the whole body's.
+#[test]
+fn scoped_validation_units_follow_the_result_and_not_the_arena() {
+    use semio_framework_3d_brep_representation::topology::EntityRef;
+    use semio_framework_3d_brep_validation::BodyValidationJob;
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let mut current = make_box(&mut body, 4.0, 2.0, 2.0, &mut rec).unwrap();
+    for x in [0.5, 2.5] {
+        let tool = make_box(&mut body, 1.0, 1.0, 3.0, &mut rec).unwrap();
+        let tool = translate_solid(&mut body, tool, Vec3::new(x, 0.5, -0.5), &mut rec).unwrap();
+        current = boolean_solid(&mut body, current, tool, BooleanOp::Cut, 1e-6, &mut rec).unwrap();
+    }
+    let reach = body.reachable_from(&[EntityRef::Solid(current)]);
+    let units = |scope: Option<&semio_framework_3d_brep_representation::topology::ReachSet>| {
+        let mut job = BodyValidationJob::new(&body);
+        while !job.is_complete() {
+            job.step_scoped(&body, 1, scope);
+        }
+        let done = job.progress().units_done;
+        (done, job.into_issues())
+    };
+    let (whole, whole_issues) = units(None);
+    let (scoped, scoped_issues) = units(Some(&reach));
+    assert!(whole_issues.is_empty() && scoped_issues.is_empty(), "{whole_issues:?} {scoped_issues:?}");
+    assert_eq!(body.solid_faces(current).len(), 14);
+    assert!(scoped * 3 < whole, "scoped {scoped} units vs whole body {whole}");
+}
+
+/// 🧪️ The edges of `solid` that are not used exactly twice with opposite sense by its faces: empty for a closed, consistently oriented shell.
+fn open_edges(body: &Body, solid: SolidId) -> Vec<String> {
+    let mut uses: std::collections::HashMap<_, Vec<bool>> = std::collections::HashMap::new();
+    for face in body.solid_faces(solid) {
+        let flipped = body.faces.get(face).unwrap().flipped;
+        for coedge in body.face_coedges(face) {
+            let coedge = body.coedges.get(coedge).unwrap();
+            uses.entry(coedge.edge).or_default().push(coedge.forward != flipped);
+        }
+    }
+    uses.iter().filter(|(_, sides)| sides.len() != 2 || sides[0] == sides[1]).map(|(edge, sides)| format!("{edge}:{sides:?}")).collect()
+}
+
+/// 🧪️ A tapering loft (4x4 square at z=0 to an offset 2x2 square at z=3) cut by the two axis slabs the interaction `edit.split` builds around the plane z=1: both halves must succeed, close their shell (every edge used twice with opposite sense) and measure the closed-form frustum volumes (`∫(4-2z/3)² dz`).
+#[semio_framework_async_macros::async_test]
+async fn loft_cut_by_axis_slabs_keeps_both_halves_and_their_volumes() {
+    let square = |side: f64, offset: f64, z: f64| [Pnt3::new(offset, offset, z), Pnt3::new(offset + side, offset, z), Pnt3::new(offset + side, offset + side, z), Pnt3::new(offset, offset + side, z)];
+    let upper = (3.0 / 2.0) * (((10.0f64 / 3.0).powi(3) - 8.0) / 3.0);
+    let whole = (3.0 / 2.0) * ((64.0f64 - 8.0) / 3.0);
+    let mut failures = Vec::new();
+    for (name, base, expected) in [("upper", 1.0, upper), ("lower", -13.0, whole - upper)] {
+        let mut body = Body::new();
+        let mut rec = OpRecorder::new();
+        let bottom = semio_framework_3d_brep_construction::primitives::make_planar_face_from_points(&mut body, &square(4.0, 0.0, 0.0), &mut rec).unwrap();
+        let top = semio_framework_3d_brep_construction::primitives::make_planar_face_from_points(&mut body, &square(2.0, 1.0, 3.0), &mut rec).unwrap();
+        let loft = semio_framework_3d_brep_sweep::loft_profiles(&mut body, &[bottom, top], false, &mut rec).unwrap();
+        let open = open_edges(&body, loft);
+        if !open.is_empty() {
+            failures.push(format!("{name}: the loft operand's shell is not closed and consistently oriented: {open:?}"));
+            continue;
+        }
+        let slab = make_box(&mut body, 28.0, 28.0, 14.0, &mut rec).unwrap();
+        let slab = translate_solid(&mut body, slab, Vec3::new(-14.0, -14.0, base), &mut rec).unwrap();
+        match boolean_solid(&mut body, loft, slab, BooleanOp::Intersect, 1e-6, &mut rec) {
+            Err(error) => failures.push(format!("{name}: {error}")),
+            Ok(result) => {
+                let open = open_edges(&body, result);
+                if !open.is_empty() {
+                    failures.push(format!("{name}: the result shell is not closed and consistently oriented: {open:?}"));
+                    continue;
+                }
+                let volume = solid_volume(&body, result, 1e-6).unwrap();
+                if (volume - expected).abs() > 1e-4 * expected {
+                    failures.push(format!("{name}: volume {volume} expected {expected}"));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

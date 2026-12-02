@@ -30,7 +30,7 @@ pub mod examples {
 //#endregion 🧩️Modules
 
 use semio_s_artifact_process_process3d_commands::{camera, contribution, cursor, document, engagement, inspector, media, step, stock, sun, workshop, world};
-use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY, Process3dConfigSetCamera, Process3dConfigSetContributions, Process3dConfigSetCursor, Process3dConfigSetEngagementInput, Process3dConfigSetSun};
+use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY, Process3dConfigSetCamera, Process3dConfigSetContributions, Process3dConfigSetCursor, Process3dConfigSetEngagementInput, Process3dConfigSetSun, Process3dConfigSetUtilityRequest};
 use semio_s_artifact_process_process3d_modes as edit;
 use semio_s_artifact_process_process3d_modes::windows::workpiece;
 use semio_s_artifact_process_process3d_panels::{catalogue, document as document_panel, inspection, workshop as workshop_panel};
@@ -182,9 +182,9 @@ pub struct Process3dPlayApp;
 
 /// 🖱️ Builds the process menu using the selection identity shared with the inspector.
 fn process3d_context_menu_items(registry: &AppActionRegistry, view_state: &semio_plugin::ViewModel, doc: &Process3dSnapshot, selected_ids: &[String]) -> Vec<ContextMenuItemSpec> {
-    let menu = Menu::of(registry, view_state).action("addStep");
+    let menu = Menu::of(registry, view_state).command("addStep");
     let selected_step = selected_ids.first().is_some_and(|id| doc.step_payloads.iter().any(|step| &step.id == id));
-    let menu = if selected_step { menu.destructive("removeSelectedStep") } else { menu };
+    let menu = if selected_step { menu.destructive_command("removeSelectedStep") } else { menu };
     menu.separator().action("undo").action("redo").build()
 }
 
@@ -420,11 +420,12 @@ pub fn create_process3d_app() -> AppDefinition {
                     ActionArgOption::new("glb", LocalizedLabel::native("GLB", "GLB")),
                 ]).required().default_value(&"step"),
             ])
-            .utility(UtilityDefinition { category: Some(UtilityCategory::Selection), ..UtilityDefinition::new("select", LocalizedLabel::native("Select", "Auswählen"), "mouse-pointer") })
+            .utility(UtilityDefinition { category: Some(UtilityCategory::Selection), allows_actions_while_active: true, ..UtilityDefinition::new("select", LocalizedLabel::native("Select", "Auswählen"), "mouse-pointer") })
             .utility(UtilityDefinition { category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new("cut", LocalizedLabel::native("Cut", "Schneiden"), "scissors") })
             .utility(UtilityDefinition { category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new("drill", LocalizedLabel::native("Drill", "Bohren"), "circle-dot") })
             .utility(UtilityDefinition { category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new("attach", LocalizedLabel::native("Attach", "Anbauen"), "plus") })
             .window_kind_utilities(workpiece::PROCESS_3D_PLAY_WINDOW_MAIN, vec!["select".into(), "cut".into(), "drill".into(), "attach".into()])
+            .window_kind_initial_utility(workpiece::PROCESS_3D_PLAY_WINDOW_MAIN, "select")
             .interaction(process3d_interaction_definition())
             .window_kind_interactions(workpiece::PROCESS_3D_PLAY_WINDOW_MAIN, vec![InteractionRef::new(PROCESS3D_INTERACTION_DOMAIN)])
             .keybinding("mod+z", "undo")

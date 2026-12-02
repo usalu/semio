@@ -93,7 +93,7 @@ export function registerWindowDataAndGranularityPickTests(kit: TreeWindowsTestKi
     const dragRow = (id: number, key: string, label: string) => treeItem(id, key, label, {
       draggable: true,
       dragData: { [mime]: JSON.stringify({ documentId: "active-document", stepId: key }) },
-    });
+    }, [], [binding]);
     const rendered = mount([
       node(1, "timeline", { type: "tree" }, [2], [binding]),
       node(2, "steps", { type: "treeSection", label: "Steps", defaultOpen: true }, [3, 4]),
@@ -112,7 +112,9 @@ export function registerWindowDataAndGranularityPickTests(kit: TreeWindowsTestKi
       effectAllowed: "none",
       dropEffect: "none",
     };
-    fireEvent.dragStart(handle, { dataTransfer });
+    fireEvent.pointerDown(handle);
+    expect(source.getAttribute("draggable")).toBe("true");
+    fireEvent.dragStart(source, { dataTransfer });
     expect(dataTransfer.effectAllowed).toBe("move");
     const event = new MouseEvent("drop", { bubbles: true, cancelable: true, clientY: 1.9 * rowHeightPx });
     Object.defineProperty(event, "dataTransfer", { value: dataTransfer });
@@ -120,6 +122,7 @@ export function registerWindowDataAndGranularityPickTests(kit: TreeWindowsTestKi
     expect(intents).toMatchObject([{ nodeKey: "timeline", action, input: {
       documentId: "active-document", stepId: "cut-1", targetId: "cut-2", dropPosition: "after",
     } }]);
+    expect(uiIntentToActionDescriptor(intents[0] as never).args).toEqual({ documentId: "active-document", stepId: "cut-1", targetId: "cut-2", dropPosition: "after" });
   });
   it("keeps ordinary tree MIME drops on their authored action arguments", () => {
     const intents: unknown[] = [];

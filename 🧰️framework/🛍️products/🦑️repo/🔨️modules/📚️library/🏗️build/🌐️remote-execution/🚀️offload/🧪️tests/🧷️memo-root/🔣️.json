@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "description": "Language-neutral vectors of the directory an offload memo (`offload-<name>.json`, rewritten every few minutes) may live in: an absolute directory that is no source checkout. `markers` are the entries the directory holds relative to itself; `.git` or `.cargo/config.toml` make it a checkout, a relative path would resolve against the working directory of whichever process asks. `refusal` is the answer of a correct guard, `null` for a cache directory.",
+  "cases": [
+    {"name": "a cache directory below the checkout", "absolute": true, "markers": [], "refusal": null},
+    {"name": "a cache directory holding earlier memos", "absolute": true, "markers": ["offload-declined.json", "offload-reachable.json"], "refusal": null},
+    {"name": "the checkout root marked by its git directory", "absolute": true, "markers": [".git"], "refusal": "checkout"},
+    {"name": "the checkout root marked by its cargo configuration", "absolute": true, "markers": [".cargo/config.toml"], "refusal": "checkout"},
+    {"name": "a checkout root marked by both", "absolute": true, "markers": [".git", ".cargo/config.toml"], "refusal": "checkout"},
+    {"name": "a cargo directory without a configuration is no checkout", "absolute": true, "markers": [".cargo/registry"], "refusal": null},
+    {"name": "a relative path", "absolute": false, "markers": [], "refusal": "relative"},
+    {"name": "a relative path wins over the checkout marker", "absolute": false, "markers": [".git"], "refusal": "relative"}
+  ]
+}

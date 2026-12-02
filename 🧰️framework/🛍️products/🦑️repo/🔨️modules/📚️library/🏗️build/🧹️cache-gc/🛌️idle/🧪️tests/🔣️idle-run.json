@@ -1,0 +1,17 @@
+[
+  {
+    "dryRun": true,
+    "actions": [
+      "dependencies:plan",
+      "images:plan"
+    ]
+  },
+  {
+    "dryRun": false,
+    "actions": [
+      "dependencies:collect",
+      "retire",
+      "images:reclaim"
+    ]
+  }
+]

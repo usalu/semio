@@ -8,9 +8,6 @@ const dirOf=path=>path.includes("/")?path.slice(0,path.lastIndexOf("/")):".";
 const ancestorsOf=path=>{const found=[path];for(let cut=path.lastIndexOf("/");cut>0;cut=path.lastIndexOf("/",cut-1))found.push(path.slice(0,cut));if(path!==".")found.push(".");return found;};
 const lower=(sorted,key)=>{let low=0,high=sorted.length;while(low<high){const mid=(low+high)>>>1;if(cp(sorted[mid][0],key)<0)low=mid+1;else high=mid;}return low;};
 
-/** 🚩️ Whether an owner's edges are judged by the components of the environment they read (the policy flag `componentEdgeValidity`, or `SEMIO_GRAPH_COMPONENT_EDGES=1` in the environment). */
-export const componentEdgeValidityOnV1=(policy,environment={})=>policy?.componentEdgeValidity===true||environment.SEMIO_GRAPH_COMPONENT_EDGES==="1";
-
 /** 📇️ Indexes environment parts `{owners:[[name,root,native|null]],packages,modules,workspaces:[[manifest,digest]],lock,taxonomy}` once; `digest(key)` answers the digest of one component, memoised, `tableDigest` the digest of the whole table. */
 export function indexEnvironmentV1(parts){
  const rows=new Map(parts.owners.map(row=>[row[0],row])),rowDigest=new Map(parts.owners.map(row=>[row[0],H(row)])),entries=[];
@@ -60,5 +57,3 @@ export function createComponentValidityV1(parts){
  return Object.freeze({digestOf,stamp:(name,row)=>({edgesReads:digestOf(name,row)}),holds:(name,row)=>typeof row.edgesReads==="string"&&digestOf(name,row)===row.edgesReads,tableDigest:index.tableDigest});
 }
 
-/** 🚦️ The judge of the build under the policy flag, or undefined when the flag is off or the environment parts are unknown (a build without them judges by the stamp alone). */
-export const componentEdgesV1=(policy,environment,parts)=>parts&&componentEdgeValidityOnV1(policy,environment)?createComponentValidityV1(parts):undefined;

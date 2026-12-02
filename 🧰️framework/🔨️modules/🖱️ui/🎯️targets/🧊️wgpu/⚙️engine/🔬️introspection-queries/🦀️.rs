@@ -6,6 +6,10 @@ use super::*;
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
 
+/// 🔎️ One bounded candidate record checked for an actual World3d page carrier.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SceneResourceProbe { Pending, Next, Found(UiNodeId), End }
+
 // #region engine
 //#region 🔬️Introspection
 /// 📖️ Read-only accessors for the wgpu↔React parity structural-dump harness (see
@@ -16,6 +20,94 @@ mod tests;
 /// with. Purely additive and read-only — no new engine behavior, nothing here is called from
 /// `apply_tree`/`frame`/`dispatch_event`'s own pipeline.
 impl Ui {
+    /// 🩺️ Names the current bounded resource stage for terminal diagnostics.
+    pub fn candidate_resource_stage(&self, window_id: &str) -> &'static str {
+        self.windows.get(window_id).map_or("window-missing", |window| window.scene_resource_driver.phase_name())
+    }
+
+    /// ⚡️ Skips scene-resource probing for unmarked candidates with no retained resource custody.
+    pub fn candidate_needs_scene_resource_probe(&self, window_id: &str) -> bool {
+        self.windows.get(window_id).is_some_and(|window| (window.candidate_resource_marker && window.candidate_world3d_lane) || window.scene_resource.is_some() || window.scene_manifest.is_some() || !window.verified_scene_lanes.is_empty())
+    }
+
+    /// 🎯️ Binds the resource driver to the single mounted surface selected by the gate.
+    pub fn select_candidate_resource_surface(&mut self, window_id: &str, surface: UiNodeId) -> bool {
+        let Some(window) = self.windows.get_mut(window_id) else { return false };
+        if window.tree.document().is_none() { return false; }
+        window.scene_resource_driver.select_surface(surface)
+    }
+
+    /// ♻️ Requests paid cancellation of scene custody when a candidate becomes entirely inline.
+    pub fn discard_candidate_scene_resources_if_present(&mut self, window_id: &str) -> bool {
+        let Some(window) = self.windows.get_mut(window_id) else { return false };
+        if window.scene_resource.is_none() && window.scene_manifest.is_none() && window.verified_scene_lanes.is_empty() { return false; }
+        window.scene_resource_driver.begin_discard();
+        true
+    }
+
+    /// 🔒️ Keeps an unresolved resource candidate from being sealed while preserving its prior presentation.
+    pub fn set_candidate_resource_hold(&mut self, window_id: &str, hold: bool) {
+        if let Some(window) = self.windows.get_mut(window_id) { window.scene_resource_visibility_hold = hold; }
+    }
+
+    /// 🔄️ Invalidates any partial handoff when reconciliation reprojects the candidate scene.
+    pub fn candidate_resource_reconciled(&mut self, window_id: &str) {
+        if let Some(window) = self.windows.get_mut(window_id) { window.scene_resource_driver.candidate_reconciled(); }
+    }
+
+    /// 🔎️ Recognizes resource markers only beneath a mounted World3d lane carrier.
+    pub fn candidate_scene_resource_probe(&self, window_id: &str, generation: u64, index: usize, cx: &mut semio_framework_job::StepContext<'_>) -> SceneResourceProbe {
+        if cx.should_yield() { return SceneResourceProbe::Pending; }
+        let Some(window) = self.windows.get(window_id) else { return SceneResourceProbe::Pending };
+        if window.closing.is_some() || generation == 0 || window.accessibility_generation != generation { return SceneResourceProbe::Pending; }
+        let Some(document) = window.tree.document() else { return SceneResourceProbe::Pending };
+        let Some(record) = document.nodes.get_index(index) else { return SceneResourceProbe::End };
+        if !record.key.as_str().starts_with("framework.resource.") { cx.consume_fuel(1); return SceneResourceProbe::Next; }
+        let n = ui_contract::UI_DOCUMENT_NODES as u64;
+        let fuel = n.saturating_mul(n).saturating_mul(2).saturating_add(n);
+        if cx.fuel_remaining() < fuel { return SceneResourceProbe::Pending; }
+        cx.consume_fuel(fuel);
+        let Some(lane_id) = document.parent_of(record.id) else { return SceneResourceProbe::Next };
+        let Some(lane) = document.record(lane_id) else { return SceneResourceProbe::Next };
+        if !semio_ui_wgpu_engine_surface::is_world3d_lane_key(lane.key.as_str()) { return SceneResourceProbe::Next; }
+        let Some(surface_id) = document.parent_of(lane_id) else { return SceneResourceProbe::Next };
+        let Some(surface) = document.record(surface_id) else { return SceneResourceProbe::Next };
+        if !matches!(&surface.component, ui_contract::Component::Surface(props) if props.kind == ui_contract::SurfaceKind::World3d) { return SceneResourceProbe::Next; }
+        let Some(node) = window.tree.document_node(surface_id).and_then(|id| window.tree.node(id)) else { return SceneResourceProbe::Pending };
+        if matches!(&node.spec.0, UiNode::ComponentScene(scene) if scene.world_3d.is_some()) { SceneResourceProbe::Found(surface_id) } else { SceneResourceProbe::Next }
+    }
+
+    /// 📏️ Quotes the resource turn from the validated manifest and the host's explicit ceiling.
+    pub fn candidate_resource_turn_grant(&self, window_id: &str, capacity_limit: usize) -> Result<semio_framework_job::RetainedCloneGrant, semio_framework_job::OriginalTurnFailure> {
+        let Some(window) = self.windows.get(window_id) else { return Err(semio_framework_value::ValueError::invariant("scene resource window absent").into()) };
+        if let Some(manifest) = window.scene_manifest.as_ref().filter(|manifest| manifest.segment(0).is_some()) {
+            if window.verified_scene_lanes.get(manifest.lane()).is_none() && manifest.bytes() > capacity_limit.saturating_sub(window.verified_scene_lanes.retained_capacity()) { return Err(semio_framework_value::ValueError::invariant("scene resource host capacity refused").into()); }
+        }
+        let capacity = window.scene_manifest.as_ref().filter(|manifest| manifest.segment(0).is_some()).map_or(64 * 1024, |manifest| manifest.bytes().max(64 * 1024));
+        if capacity > capacity_limit { return Err(semio_framework_value::ValueError::invariant("scene resource host capacity refused").into()); }
+        let copied = semio_ui_world_resources::WorldManifestCursor::birth_copy_bytes().max(semio_ui_wgpu_engine_surface::WindowLaneResource::birth_copy_bytes() + std::mem::size_of::<String>() + std::mem::size_of::<semio_ui_wgpu_engine_surface::VerifiedWorldLane>()).saturating_add(256 * (ui_contract::UI_TEXT_MAX_BYTES + 64));
+        Ok(semio_framework_job::RetainedCloneGrant { maximum_items: 256, maximum_copy_bytes: copied, maximum_capacity_bytes: capacity, maximum_release_bytes: capacity_limit, maximum_depth: 64 })
+    }
+
+    /// 🧵️ Drives a window's independent resource authority on this thread while lending only disjoint candidate fields.
+    pub fn run_candidate_resource_turn<R>(&mut self, window_id: &str, generation: u64, grant: semio_framework_job::RetainedCloneGrant, parent: &mut semio_framework_job::StepContext<'_>, run: impl FnOnce(semio_ui_wgpu_engine_surface::WindowSceneResourceParts<'_>, &mut semio_framework_job::StepContext<'_>) -> Result<R, semio_framework_job::OriginalTurnFailure>) -> Result<Option<R>, semio_framework_job::OriginalTurnFailure> {
+        if parent.should_yield() { return Ok(None); }
+        let Some(window) = self.windows.get_mut(window_id) else { return Ok(None) };
+        if window.closing.is_some() || generation == 0 || window.accessibility_generation != generation { return Ok(None); }
+        if window.scene_authority.is_none() {
+            let copied = std::mem::size_of::<semio_ui_wgpu_engine_surface::SceneResourceAuthority>();
+            let available = parent.retained_grant();
+            if available.maximum_items == 0 || available.maximum_depth == 0 || available.maximum_copy_bytes < copied { return Ok(None); }
+            parent.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })?;
+            parent.consume_fuel(1);
+            window.scene_authority = Some(semio_ui_wgpu_engine_surface::SceneResourceAuthority::new(grant));
+        }
+        let UiWindow { tree, scene_manifest, scene_resource, verified_scene_lanes, scene_authority, scene_resource_driver, .. } = window;
+        let authority = scene_authority.as_mut().unwrap();
+        authority.set_grant(grant);
+        authority.run(|cx| run(semio_ui_wgpu_engine_surface::WindowSceneResourceParts { tree, manifest: scene_manifest, resource: scene_resource, verified: verified_scene_lanes, driver: scene_resource_driver, window_generation: generation }, cx))
+    }
+
     /// 🪟️ Every window id this façade currently tracks retained state for (`HashMap` iteration
     /// order — not insertion order; a caller needing a deterministic pick must sort/filter itself).
     pub fn window_ids(&self) -> impl Iterator<Item = &str> {
@@ -193,6 +285,14 @@ impl Ui {
 
     pub fn candidate_surface_generation(&self, window_id: &str) -> Option<u64> {
         self.windows.get(window_id).map(|window| window.accessibility_generation)
+    }
+
+    /// 🪪️ Admits resource feedback only for a live presented or candidate document owner.
+    pub fn accepts_resource_generation(&self, window_id: &str, generation: u64) -> bool {
+        generation != 0 && self.windows.get(window_id).is_some_and(|window| {
+            window.closing.is_none() && ((window.presented_ready && window.presented_accessibility_generation == generation)
+                || (window.tree.document().is_some() && window.accessibility_generation == generation))
+        })
     }
 
     /// 📍️ The `ComponentScene` leaf under a WINDOW-LOCAL point, resolved through the same

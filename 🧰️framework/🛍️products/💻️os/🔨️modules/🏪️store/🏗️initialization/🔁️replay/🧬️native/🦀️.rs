@@ -166,6 +166,11 @@ where P:ToValue+RetireOwned+Send+Sync+'static,M:Mutation<P>+ToValue+FromValue+Op
         owner.cancel();
         if owner.terminal_is_empty(){Self::physical(cx,demand::<Option<ArtifactDerivedOperation<P,M>>>(),|_|{self.owner=None;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<ArtifactDerivedOperation<P,M>>>(),..Default::default()})})?;return Ok(self.owner.is_none());}
         let grant=cx.retained_grant();let quote=owner.demands(owner.context.generation,owner.context.base_revision,grant.maximum_copy_bytes,u64::MAX)?;
+        if owner.pending_receiving_recovery(){
+            let demand=owner.pending_receiving_demand().unwrap_or(quote);
+            cx.recover_native_receiving(demand,|control|owner.recover_receiving(grant.maximum_copy_bytes,control))?;
+            return Ok(false);
+        }
         if !retained_clone_grant_admits(grant,quote){return Ok(false);}
         Self::close_poll(cx,grant,|cx,effect|cx.with_native_retirement(|control|Ok(owner.close_step_controlled(grant.maximum_copy_bytes,effect,control))))?;Ok(false)
     }

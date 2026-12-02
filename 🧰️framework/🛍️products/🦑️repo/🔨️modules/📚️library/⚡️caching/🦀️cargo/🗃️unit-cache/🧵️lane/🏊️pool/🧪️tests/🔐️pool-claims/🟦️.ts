@@ -2,18 +2,62 @@ import{bindCargoTargetStoreV1}from"../../../../../../../../../../../🔨️modul
 /** 🔐️ Contract: separate OS processes share one pool without ever sharing a lane. The newest free lane of the same crate set is taken again (warm), a different crate set gets a lane of its own, the idle lanes are trimmed to the bound, a trimmer running next to the workers removes no lane a worker holds, and a killed holder frees its lane.
  * @see ../../🟦️.ts */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {spawn} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {UNIT_CACHE_POLICY_V1} from "../../../../🔏️key/🟦️.ts";
-import {laneTargetNamespaceV1,crateKeyV1,enterLaneV1,laneIdsV1,readLaneV1,recordLaneSizeV1} from "../../../🟦️.ts";
+import {lanePathsV1,laneTargetNamespaceV1,crateKeyV1,enterLaneV1,laneIdsV1,readLaneV1,recordLaneBuildV1,recordLaneSizeV1} from "../../../🟦️.ts";
 import {acquirePooledLaneV1,readPoolV1,trimPoolV1,type PoolReportV1} from "../../🟦️.ts";
+import fullLane from "./🔣️full-lane.json" with {type:"json"};
+import fullLaneSchema from "./📐️full-lane.json" with {type:"json"};
+import Ajv from "ajv";
 
 const here=fileURLToPath(new URL(".",import.meta.url)),worker=resolve(here,"📥️worker/🟦️.ts"),base=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());mkdirSync(base,{recursive:true});
 const scratch=()=>mkdtempSync(join(base,"lp-")),big=Number.MAX_SAFE_INTEGER;
 const run=(args:string[])=>new Promise<number|null>(done=>{const child=spawn(process.execPath,[worker,...args],{stdio:["ignore","inherit","inherit"]});child.once("close",code=>done(code));});
+
+test("a full warm lane releases its claim and the next writable lane is taken",async()=>{
+ const root=scratch(),db=new Database(":memory:");
+ try{
+  expect(new Ajv({strict:true}).compile(fullLaneSchema)(fullLane)).toBe(true);
+  const stamp=Date.now()/1000;
+  for(const row of fullLane.lanes){
+   const lane=enterLaneV1(root,row.id,undefined,fullLane.crates);
+   lane.release();
+   utimesSync(lane.paths.metadata,stamp+row.lastUsed,stamp+row.lastUsed);
+  }
+  expect(readPoolV1(root,Date.now()).sort((left,right)=>right.lastUsedMs-left.lastUsedMs).map(row=>row.id)).toEqual(fullLane.lanes.map(row=>row.id));
+  const expected=db.query("SELECT json_extract(value,'$.id') AS id FROM json_each(?) WHERE json_extract(value,'$.writable') ORDER BY json_extract(value,'$.lastUsed') DESC LIMIT 1").get(JSON.stringify(fullLane.lanes)) as {id:string};
+  const refused:string[]=[],lane=await acquirePooledLaneV1(root,{crates:fullLane.crates,quotaBytes:big},{
+   enter:(...args)=>{
+    const row=fullLane.lanes.find(candidate=>candidate.id===args[1]);
+    if(row?.writable===false){refused.push(row.id);throw Object.assign(Error("lane metadata write failed"),{code:"ENOSPC"});}
+    return enterLaneV1(...args);
+   }
+  });
+  try{
+   expect(refused).toEqual(["p1000"]);
+   expect(lane.paths.id).toBe(expected.id);
+   expect(readPoolV1(root,Date.now()).find(row=>row.id==="p1000")?.claimed).toBe(false);
+  }finally{lane.release();}
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
+
+test("a failed lane record replacement removes its temporary file",()=>{
+ const root=scratch(),paths=lanePathsV1(root,fullLane.lanes[0]!.id);
+ try{
+  mkdirSync(paths.builds,{recursive:true});
+  const prior=join(paths.builds,"previous");
+  writeFileSync(prior,"preserved");
+  const before=readdirSync(paths.base).sort();
+  recordLaneBuildV1(root,paths.id,fullLane.lanes[0]!.lastUsed);
+  expect(readdirSync(paths.base).sort()).toEqual(before);
+  expect(readFileSync(prior,"utf8")).toBe("preserved");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
 
 test("the lane of the same crate set is taken again, another crate set gets a lane of its own and the metadata names both",async()=>{
  const root=scratch();

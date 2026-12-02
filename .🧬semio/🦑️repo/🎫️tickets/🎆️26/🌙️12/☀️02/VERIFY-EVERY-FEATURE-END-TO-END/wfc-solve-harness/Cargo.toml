@@ -1,0 +1,8 @@
+[package]
+name = "wfc-solve-evidence"
+version = "0.1.0"
+edition = "2021"
+[workspace]
+[dependencies]
+wfc = { package = "semio-s-artifact-wfc-3d", path = "C:/semio/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/📦️packages/🦀️rust", features = ["testkit"] }
+serde_json = "1"

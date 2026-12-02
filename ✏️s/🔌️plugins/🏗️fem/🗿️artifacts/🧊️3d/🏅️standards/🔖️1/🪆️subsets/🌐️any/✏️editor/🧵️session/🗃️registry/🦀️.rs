@@ -12,6 +12,8 @@ pub(super) struct Registry {
     pub(super) request_cursor: usize,
     pub(super) fingerprint_memo: Option<([u8; 32], u64)>,
     pub(super) consumer_cursor: usize,
+    pub(super) retry_pending_effects: [bool; ACTIVE_CAPACITY],
+    pub(super) ui_refresh_pending: [bool; ACTIVE_CAPACITY],
     pub(super) shells: [Rc<RefCell<Option<MountedState>>>; SHELL_CAPACITY],
     pub(super) recoveries: [Rc<MountedRecoverySlot>; SHELL_CAPACITY],
     pub(super) current: [Option<Current>; ACTIVE_CAPACITY],
@@ -29,8 +31,8 @@ pub(super) struct Registry {
     pub(super) next_job: u64,
     pub(super) credit_items: [usize; SHELL_CAPACITY],
     pub(super) credit_bytes: [usize; SHELL_CAPACITY],
-    pub(super) reserved_items: usize,
-    pub(super) reserved_bytes: usize,
+    pub(super) reserved_items: u64,
+    pub(super) reserved_bytes: u64,
 }
 
 impl Registry {
@@ -71,6 +73,8 @@ impl Registry {
             request_cursor: 0,
             fingerprint_memo: None,
             consumer_cursor: 0,
+            retry_pending_effects: [false; ACTIVE_CAPACITY],
+            ui_refresh_pending: [false; ACTIVE_CAPACITY],
             shells: std::array::from_fn(|_| Rc::new(RefCell::new(None))),
             recoveries: std::array::from_fn(|_| Rc::new(MountedRecoverySlot::new())),
             current: std::array::from_fn(|_| None),
@@ -114,8 +118,8 @@ impl Registry {
         if self.credit_items[slot] != 0 || self.credit_bytes[slot] != 0 {
             return false;
         }
-        let Some(items) = self.reserved_items.checked_add(FEM3D_PROCESS_BACKING_ITEMS).filter(|items| *items <= SHELL_CAPACITY * FEM3D_PROCESS_BACKING_ITEMS) else { return false };
-        let Some(bytes) = self.reserved_bytes.checked_add(FEM3D_PROCESS_BACKING_BYTES).filter(|bytes| *bytes <= SHELL_CAPACITY * FEM3D_PROCESS_BACKING_BYTES) else { return false };
+        let Some(items) = self.reserved_items.checked_add(FEM3D_PROCESS_BACKING_ITEMS as u64).filter(|items| *items <= SHELL_CAPACITY as u64 * FEM3D_PROCESS_BACKING_ITEMS as u64) else { return false };
+        let Some(bytes) = self.reserved_bytes.checked_add(FEM3D_PROCESS_BACKING_BYTES as u64).filter(|bytes| *bytes <= SHELL_CAPACITY as u64 * FEM3D_PROCESS_BACKING_BYTES as u64) else { return false };
         self.credit_items[slot] = FEM3D_PROCESS_BACKING_ITEMS;
         self.credit_bytes[slot] = FEM3D_PROCESS_BACKING_BYTES;
         self.reserved_items = items;
@@ -127,8 +131,8 @@ impl Registry {
         let items = std::mem::take(&mut self.credit_items[shell as usize]);
         let bytes = std::mem::take(&mut self.credit_bytes[shell as usize]);
         assert_eq!((items, bytes), (FEM3D_PROCESS_BACKING_ITEMS, FEM3D_PROCESS_BACKING_BYTES), "FEM3D shell returned a mismatched process credit");
-        self.reserved_items -= items;
-        self.reserved_bytes -= bytes;
+        self.reserved_items -= items as u64;
+        self.reserved_bytes -= bytes as u64;
     }
 
     pub(super) fn retain_retiring(&mut self, app_instance_id: u32, shell: u16) -> bool {

@@ -148,7 +148,5 @@ function spatialSceneColorToHex(color: string): number {
 }
 
 export const cadFieldClass = "h-medium w-full bg-transparent text-element";
-/** 🕳️ Sentinel Select value standing in for "no enum value set", since Radix Select disallows an empty-string item value. */
 // #endregion 🎨️SpatialSceneColors
 // #endregion 🖼️DisplayPrimitives
-export const ENUM_FIELD_NONE_VALUE = "__none__";

@@ -9,7 +9,7 @@ import {acquireResourceLease} from "../../../../../../../../../../🔨️modules
 import {collectGarbageSingleFlightV1,estimateUnitStorageV1,reclaimUnitStorageV1,unitBudgetBytesV1} from "../../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 import componentSchema from "../🧬️schema/🔣️.json";
-import {UNIT_POLICY_V1 as policy,collectUnitsV1,leaseDirectoryOfStoreV1,measureUnitsV1,planUnitsV1,profileLeasePortV1,profileLeaseResourceV1,profileLivePortV1,unitProfilesV1,unitTextV1,unitsCoveredV1,planUnitsByImageV1,type UnitImagesV1,type BuildUnitV1,type ProfileLeasePortV1} from "../🟦️.ts";
+import {UNIT_POLICY_V1 as policy,collectUnitsV1,leaseDirectoryOfStoreV1,measureUnitsV1,planUnitsV1,profileLeasePortV1,profileLeaseResourceV1,profileLivePortV1,unitProfilesV1,unitTextV1,planUnitsByImageV1,type UnitImagesV1,type BuildUnitV1,type ProfileLeasePortV1} from "../🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const checkout=resolve(import.meta.dir).split(sep+"🧰️framework")[0]!;
@@ -25,7 +25,7 @@ const privateWorkspace=(prefix:string):Readonly<{root:string;store:string;leases
  throw Error(`No temporary directory outside the checkout ${checkout} exists for a private test workspace`);
 };
 const ajv=new Ajv({strict:true,allErrors:true});ajv.addSchema(componentSchema,"units.json");
-const policyUnitStamp="units.stamp",hour=3600000,python=(rows:readonly unknown[],mode:"plan"|"cover"|"images"="plan"):unknown[]=>{const run=Bun.spawnSync(["python3","-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"../🧬️schema/🔣️.json"),mode],{stdin:new TextEncoder().encode(JSON.stringify(rows))});expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);return JSON.parse(new TextDecoder().decode(run.stdout));};
+const policyUnitStamp="units.stamp",hour=3600000,python=(rows:readonly unknown[],mode:"plan"|"images"="plan"):unknown[]=>{const run=Bun.spawnSync(["python3","-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"../🧬️schema/🔣️.json"),mode],{stdin:new TextEncoder().encode(JSON.stringify(rows))});expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);return JSON.parse(new TextDecoder().decode(run.stdout));};
 
 test("the fixture is closed and the planner equals the independent Python oracle on every vector and on 400 seeded random states",()=>{
  const validate=ajv.compile({$ref:"units.json#/definitions/Vector"});for(const vector of fixture.vectors)expect(validate(vector),vector.name+JSON.stringify(validate.errors)).toBe(true);
@@ -45,16 +45,6 @@ test("the policy keeps what a live build needs: a held unit never goes however o
  const now=500*hour,units:BuildUnitV1[]=[0,1,2,3].map(index=>({path:`/s/b/p/prototype/build/x/${index}`,crate:"x",profile:"prototype",bytes:1,lastUsedMs:now-(index===0?policy.minimumAgeMilliseconds/2:policy.heldGraceMilliseconds*(index+1)),held:false}));
  expect(planUnitsV1({needBytes:1e12,nowMs:now,units}).map(row=>row.path)).toEqual(["/s/b/p/prototype/build/x/3","/s/b/p/prototype/build/x/2","/s/b/p/prototype/build/x/1"]);
  expect(planUnitsV1({needBytes:1e12,nowMs:now,units:units.map(unit=>({...unit,held:true}))})).toEqual([]);
-});
-
-test("the units a running build covers are the newest variants and the units used in the active window, equal to the Python oracle on every vector and on 300 seeded random profiles",()=>{
- const validate=ajv.compile({$ref:"units.json#/definitions/Cover"});for(const vector of fixture.covers)expect(validate(vector),vector.name+JSON.stringify(validate.errors)).toBe(true);
- for(const vector of fixture.covers)expect([...unitsCoveredV1(vector.units,vector.nowMs)].sort(),vector.name).toEqual(vector.covered);
- expect(python(fixture.covers,"cover")).toEqual(fixture.covers.map(vector=>vector.covered));
- let seed=20261127;const next=(limit:number)=>{seed=(seed*1103515245+12345)%2147483648;return seed%limit;},now=2000*hour,states:{nowMs:number;units:{path:string;lastUsedMs:number}[]}[]=[];
- for(let index=0;index<300;index++){const units:{path:string;lastUsedMs:number}[]=[];for(const crate of["a","b","c"].filter(()=>next(4)>0))for(let variant=0;variant<next(8);variant++)units.push({path:`/s/b/p/prototype/build/${crate}/${variant.toString(16).padStart(16,"0")}`,lastUsedMs:now-next(80*60)*60000});states.push({nowMs:now,units});}
- const expected=python(states,"cover");states.forEach((state,at)=>expect([...unitsCoveredV1(state.units,state.nowMs)].sort(),JSON.stringify(state).slice(0,200)).toEqual(expected[at] as string[]));
- expect(policy.activeBuildMilliseconds).toBeGreaterThan(policy.heldGraceMilliseconds);expect(policy.activeBuildMilliseconds).toBeLessThan(policy.idleMilliseconds);
 });
 
 function unit(store:string,profile:string,crate:string,hash:string,bytes:number,ageHours:number){
@@ -83,20 +73,14 @@ test("a split partition is planned image by image: the plan equals the independe
  for(const state of states){const single={mounts:[],needs:{home:state.needs.home??0},budgets:state.budgets.home===undefined?{}:{home:state.budgets.home}};expect(planUnitsByImageV1({nowMs:state.nowMs,units:state.units,images:imagesOf(single)}) as unknown).toEqual(planUnitsV1({needBytes:single.needs.home,...state.budgets.home===undefined?{}:{budgetBytes:state.budgets.home},nowMs:state.nowMs,units:state.units}));}
 });
 
-test("every Cargo compile launch of the repository asks Cargo to touch the fingerprint of each unit it plans, the evidence by which the collector tells the units a held profile's builds use",()=>{
- for(const site of["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🟦️.ts","🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts"]){
-  const text=readFileSync(join(checkout,site),"utf8");expect(text.includes('CARGO_UNSTABLE_MTIME_ON_USE:'),site).toBe(true);expect(/CARGO_UNSTABLE_MTIME_ON_USE: ?"true"/u.test(text),site).toBe(true);
- }
-});
-
-test("a unit a build only reuses is used when its fingerprint file is touched (Cargo -Z mtime-on-use), though nothing else in it changed, and a unit of a held profile stays then however old it was built",async()=>{
+test("a unit's last use is read from the files a build touches, and every unit of a profile compilers hold is held however old, touched or not",async()=>{
  const root=mkdtempSync(join(realpathSync(tmpdir()),"units-touch-")),store=join(root,"m"),leased={leases:async()=>"busy" as const,lock:()=>({release:()=>undefined})};
  try{
   const reused=unit(store,"b/p/prototype","serde","r1",4096,100),idle=unit(store,"b/p/prototype","serde","r2",4096,101),third=unit(store,"b/p/prototype","serde","r3",4096,102),fourth=unit(store,"b/p/prototype","serde","r4",4096,103),touched=new Date();
   writeFileSync(join(reused,"fingerprint","lib-serde"),"");utimesSync(join(reused,"fingerprint"),new Date(Date.now()-100*hour),new Date(Date.now()-100*hour));utimesSync(join(reused,"fingerprint","lib-serde"),touched,touched);
   const rows=await measureUnitsV1(unitProfilesV1(store),{nowMs:Date.now(),busy:()=>true,lock:()=>"missing"});
-  expect(Date.now()-rows.find(row=>row.path===reused)!.lastUsedMs).toBeLessThan(60000);expect(rows.filter(row=>row.held).map(row=>row.path).sort()).toEqual([reused,idle].sort());
-  const result=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**9,...leased});expect(result.removed.map(row=>row.path).sort()).toEqual([third,fourth].sort());expect(existsSync(reused)&&existsSync(idle)).toBe(true);
+  expect(Date.now()-rows.find(row=>row.path===reused)!.lastUsedMs).toBeLessThan(60000);expect(rows.filter(row=>row.held).map(row=>row.path).sort(),"no unit is planned by a build the collector cannot see: all stay").toEqual([reused,idle,third,fourth].sort());
+  const result=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**9,...leased});expect(result.removed).toEqual([]);expect(result.held).toBe(4);expect([reused,idle,third,fourth].every(existsSync)).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -142,12 +126,12 @@ test("a collection frees stale units under an exclusive profile lease, keeps a u
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("a profile that compilers hold loses only the units no running build uses, and pressure stops once the image has its free space",async()=>{
+test("a profile that compilers hold loses no unit, and pressure stops once the image has its free space",async()=>{
  const root=mkdtempSync(join(realpathSync(tmpdir()),"units-")),store=join(root,"m");
  try{
   const old=unit(store,"b/p/prototype","a","1",65536,40),mid=unit(store,"b/p/prototype","a","2",65536,10),fresh=unit(store,"b/p/prototype","a","3",65536,4),newest=unit(store,"b/p/prototype","a","4",65536,1);
   const busy=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**9,leases:async()=>"busy",lock:()=>({release:()=>undefined}),report:{language:"en",write:()=>undefined}});
-  expect(busy.busyProfiles).toBe(1);expect(busy.removed.map(row=>row.path)).toEqual([old,mid]);expect([old,mid].some(existsSync),"the variants no build uses go").toBe(false);expect([fresh,newest].every(existsSync),"the units the build uses stay").toBe(true);expect(busy.held).toBe(2);
+  expect(busy.busyProfiles).toBe(1);expect(busy.removed).toEqual([]);expect([old,mid,fresh,newest].every(existsSync),"no unit of a profile a build compiles in goes").toBe(true);expect(busy.held).toBe(4);
   const again=unit(store,"b/p/prototype","b","1",65536,20),second=unit(store,"b/p/prototype","b","2",65536,15),third=unit(store,"b/p/prototype","b","3",65536,10),fourth=unit(store,"b/p/prototype","b","4",65536,5);let calls=0;
   const idle=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**9,satisfied:()=>++calls>1,leases:async()=>({release:()=>undefined}),lock:()=>({release:()=>undefined})});
   expect(idle.removed.length).toBeLessThan(6);expect(existsSync(again)).toBe(false);expect(fourth&&second&&third).toBeTruthy();
@@ -155,7 +139,7 @@ test("a profile that compilers hold loses only the units no running build uses, 
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("a collector that runs while a compiler holds the build lease of the profile leaves the units a build uses, idle, unlocked, over budget and under pressure alike, takes the variants no build uses, and takes the rest once the compiler is gone",async()=>{
+test("a collector that runs while a compiler holds the build lease of the profile leaves every unit, idle, unlocked, over budget and under pressure alike, and takes them once the compiler is gone",async()=>{
  if(!["darwin","linux"].includes(process.platform))return;
  const {root,store,leases}=privateWorkspace("units-holder-");
  try{
@@ -163,12 +147,12 @@ test("a collector that runs while a compiler holds the build lease of the profil
   const paths=["a","b","c","d","e"].map((hash,index)=>unit(store,"b/p/prototype","pack-http",hash,65536,200-index)),profile=unitProfilesV1(store)[0]!;
   const compiler=await acquireResourceLease({directory:leases,resource:profileLeaseResourceV1(profile),mode:"shared",signal:new AbortController().signal,timeoutMs:0});
   try{
-   const dry=await collectUnitsV1(store,{dryRun:true,needBytes:()=>10**12,budgetBytes:0});expect(dry.removed.map(row=>row.path).sort()).toEqual(paths.slice(0,3).sort());expect(dry.held).toBe(2);expect(dry.busyProfiles).toBe(1);
-   const applied=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**12,budgetBytes:0});expect(applied.removed.map(row=>row.path).sort()).toEqual(paths.slice(0,3).sort());expect(paths.slice(0,3).some(existsSync)).toBe(false);expect(paths.slice(3).every(existsSync),"the two newest variants stay").toBe(true);
-   await reclaimUnitStorageV1(store,10**12,{capacityBytes:1});expect(paths.slice(3).every(existsSync),"the reclaim before a build leaves them too").toBe(true);
-   const swept=await collectGarbageSingleFlightV1(join(store,"u"),1,{nowMs:Date.now()+365*24*hour,volume:()=>({volumeBytes:2**40,freeBytes:1})});if(!swept.running)expect(swept.applied.units).toBe(0);expect(paths.slice(3).every(existsSync),"the pressure sweep leaves them too").toBe(true);
+   const dry=await collectUnitsV1(store,{dryRun:true,needBytes:()=>10**12,budgetBytes:0});expect(dry.removed).toEqual([]);expect(dry.held).toBe(5);expect(dry.busyProfiles).toBe(1);
+   const applied=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**12,budgetBytes:0});expect(applied.removed).toEqual([]);expect(paths.every(existsSync),"every unit stays").toBe(true);
+   await reclaimUnitStorageV1(store,10**12,{capacityBytes:1});expect(paths.every(existsSync),"the reclaim before a build leaves them too").toBe(true);
+   const swept=await collectGarbageSingleFlightV1(join(store,"u"),1,{nowMs:Date.now()+365*24*hour,volume:()=>({volumeBytes:2**40,freeBytes:1})});if(!swept.running)expect(swept.applied.units).toBe(0);expect(paths.every(existsSync),"the pressure sweep leaves them too").toBe(true);
   }finally{compiler.release();}
-  const gone=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**12,budgetBytes:0});expect(gone.removed.length).toBe(2);expect(paths.some(existsSync)).toBe(false);
+  const gone=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**12,budgetBytes:0});expect(gone.removed.length).toBe(5);expect(paths.some(existsSync)).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});}
 },60000);
 

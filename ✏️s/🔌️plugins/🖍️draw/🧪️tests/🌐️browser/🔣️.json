@@ -12,7 +12,11 @@
   },
   "exampleLayer": "emblem-orange",
   "bootPaint": {
-    "color": [250, 149, 0],
+    "color": [
+      250,
+      149,
+      0
+    ],
     "tolerance": 24,
     "minimumPixels": 200
   },
@@ -30,7 +34,11 @@
     }
   },
   "utility": "shapeRect",
-  "utilityPressStates": [true, false, true],
+  "utilityPressStates": [
+    true,
+    false,
+    true
+  ],
   "gesture": {
     "from": [
       0.275,
@@ -73,5 +81,21 @@
   "guestFaults": [
     "worker-fault",
     "trap"
-  ]
+  ],
+  "catalogueLayerKinds": 10,
+  "artifactPanelAddRow": {
+    "labels": {
+      "en": "Add Path",
+      "de": "Pfad hinzufügen"
+    }
+  },
+  "exportCommand": {
+    "prefix": "app.draw.s.draw.drawing@1/*#editor.",
+    "category": "transfer",
+    "command": "exportDocument",
+    "panelLabel": {
+      "en": "Command",
+      "de": "Befehl"
+    }
+  }
 }

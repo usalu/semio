@@ -96,7 +96,7 @@ impl ArtifactAuthority {
     pub fn append_durable_group_decision_retained(
         &self,
         record: store::durable_group::DurableOwnedGroupJournalRecordV1,
-        cancelled: Arc<std::sync::atomic::AtomicBool>,
+        cancelled: db_artifact_contract::WalJournalCancellation,
         now_ms: u64,
     ) -> db_actor::AskFuture<ArtifactMessage, Result<ArtifactDurableGroupJournalAppendV1, DbError>> {
         self.address.ask(Priority::Command, |reply| ArtifactMessage::AppendDurableGroupDecision { record, cancelled, now_ms, reply })
@@ -105,8 +105,11 @@ impl ArtifactAuthority {
     /// 🔐️ Builds the Store journal port over this authority's clone-cheap mailbox address;
     /// it never acquires or opens another WAL writer.
     pub fn durable_group_journal_sink(&self, now_ms: u64) -> Box<dyn store::durable_group::DurableOwnedGroupJournalSinkV1> {
-        Box::new(ArtifactDurableGroupJournalSinkV1 { address: self.address.clone(), now_ms })
+        Box::new(ArtifactDurableGroupJournalSinkV1 { address: Some(self.address.clone()), now_ms })
     }
+
+    /// 📌️ Borrows the live original mailbox pin for paid journal sink retirement.
+    pub fn journal_sink_transport_pin(&self) -> &dyn std::any::Any { &self.address }
 
     /// 🧭 Starts one actor-serialized committed-Event replay while the returned owner retains
     /// every exact Store across caller cancellation.
@@ -116,12 +119,12 @@ impl ArtifactAuthority {
         admission: store::durable_group::DurableOwnedMapRecoveryAdmissionV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>,
     ) -> ArtifactDurableGroupRecoveryOwnerV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
     where
-        ParentP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        ParentMutation: store::Mutation<ParentP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
-        DrawingP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        DrawingMutation: store::Mutation<DrawingP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
-        ValueP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        ValueMutation: store::Mutation<ValueP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
+        ParentP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        ParentMutation: store::StoreMutationFor<ParentP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
+        DrawingP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        DrawingMutation: store::StoreMutationFor<DrawingP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
+        ValueP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        ValueMutation: store::StoreMutationFor<ValueP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
     {
         let (mut owner, driver) = ArtifactDurableGroupRecoveryOwnerV1::new(document, admission);
         owner.request = Some(Box::pin(self.address.ask(Priority::Command, |reply| ArtifactMessage::RecoverDurableGroupDecisions { driver, reply })));
@@ -133,12 +136,12 @@ impl ArtifactAuthority {
         owner: &mut ArtifactDurableGroupRecoveryOwnerV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>,
     ) -> Result<(), DbError>
     where
-        ParentP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        ParentMutation: store::Mutation<ParentP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
-        DrawingP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        DrawingMutation: store::Mutation<DrawingP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
-        ValueP: pack::snapshot::ArtifactPack + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static,
-        ValueMutation: store::Mutation<ValueP> + Clone + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static,
+        ParentP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        ParentMutation: store::StoreMutationFor<ParentP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
+        DrawingP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        DrawingMutation: store::StoreMutationFor<DrawingP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
+        ValueP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
+        ValueMutation: store::StoreMutationFor<ValueP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
     {
         if owner.request.is_some() || owner.shared.scan_complete.load(std::sync::atomic::Ordering::Acquire) {
             return Err(DbError::Conflict("durable group recovery scan is already active or complete".to_string()));

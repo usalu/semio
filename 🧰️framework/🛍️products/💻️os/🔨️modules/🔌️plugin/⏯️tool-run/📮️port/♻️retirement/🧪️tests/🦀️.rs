@@ -44,6 +44,13 @@ fn original_tool_run_port_quotes_a_sole_queued_lease_and_refuses_only_live_weak_
 
 fn queued(request:u64)->Effect{Effect::DispatchAction{req:RequestId(request),action:"original".into(),args:None,delay_ms:0}}
 
+#[test]
+fn refused_typed_origin_stays_in_port_for_paid_retirement(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let grant:RetainedCloneGrant=serde_json::from_value(law["grant"].clone()).unwrap();let port=ToolRunJobPort::default();
+ port.dispatch(Effect::LoadOperationDocument{pack:vec![1],spr:vec![2],origin:semio_framework::kernel::HostEffectOrigin{receiver:1,operation:"2".into(),generation:"3".into(),sequence:4,attempt:1}});assert!(port.pop_effect().is_none());
+ let mut source=Some(port);let(mut owner,_)=ToolRunJobPort::admit_original_close(&mut source,grant).unwrap().unwrap();let mut bank=crate::test_effect::bank();retire_lease(&mut bank,grant,&mut owner);let quote=owner.demands().unwrap();assert!(quote.capacity_bytes>0);let(step,_)=advance(&mut bank,grant,&mut owner);let RetirementStep::ChildProgress(child,progress,_)=step else{panic!("refused effect requires its retirement cursor")};assert!(progress.fits(grant));std::mem::forget(child);assert!(owner.effects.as_ref().unwrap().is_empty());let _=ManuallyDrop::new(owner);
+}
+
 fn advance(bank:&mut semio_framework_value_testing_admission::EffectBank,grant:RetainedCloneGrant,owner:&mut OriginalToolRunJobPortRetirement)->(RetirementStep,(usize,usize)){
     let(outcome,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||crate::test_effect::settled(bank,grant,|effect|{let step=owner.close_step(0,effect);let work=effect.performed_work();RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok::<_,()>(step),work})}));
     (outcome.result.unwrap(),(heap.requested_bytes,heap.released_bytes))

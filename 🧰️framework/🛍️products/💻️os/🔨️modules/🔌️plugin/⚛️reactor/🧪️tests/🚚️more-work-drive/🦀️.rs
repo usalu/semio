@@ -1,3 +1,4 @@
+use semio_plugin_reactor_core::reconcile_step_opportunities;
 use semio_plugin_reactor_lifecycle::with_state as with_pending;
 use semio_plugin_reactor_turn::{drive_reconcile_within, more_work_drive_budget_ms, more_work_drive_steps, reconcile_arms_turn};
 use semio_plugin_reactor_turn_limits::{MEASURED_GUEST_TURN_COST_MS, PATCH_CLOSE_UNITS_PER_TURN, PATCH_RETIREMENT_BYTES_PER_UNIT, PATCH_RETIREMENT_ITEMS_PER_UNIT, REACTOR_TURN_EXECUTOR_HOLD_MS};
@@ -28,6 +29,8 @@ pub fn contract() -> serde_json::Value {
 
 #[test]
 fn late_ui_owners_arm_turns_until_their_credits_return_without_waiting_for_live_siblings() {
+ let _guard=semio_ui_runtime::surface_reconcile_registry_test_guard();
+ let _arena=semio_plugin_testing_laws::FixtureUiArena::admit();
  let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("independently authored original reconcile fixture caller");
  let mut original_context=original_caller.context();let cx=&mut original_context;
  let result=(||{

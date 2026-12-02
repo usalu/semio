@@ -1,0 +1,67 @@
+[
+  {
+    "id": "remaining-release-too-small",
+    "loanRelease": 27344,
+    "expected": {
+      "performed": false,
+      "items": 0,
+      "copy": 0,
+      "capacity": 0,
+      "release": 0
+    }
+  },
+  {
+    "id": "no-item",
+    "loanItems": 0,
+    "expected": {
+      "performed": false,
+      "items": 0,
+      "copy": 0,
+      "capacity": 0,
+      "release": 0
+    }
+  },
+  {
+    "id": "copy-too-small",
+    "loanCopy": 99,
+    "expected": {
+      "performed": false,
+      "items": 0,
+      "copy": 0,
+      "capacity": 0,
+      "release": 0
+    }
+  },
+  {
+    "id": "capacity-too-small",
+    "loanCapacity": 199,
+    "expected": {
+      "performed": false,
+      "items": 0,
+      "copy": 0,
+      "capacity": 0,
+      "release": 0
+    }
+  },
+  {
+    "id": "depth-too-small",
+    "loanDepth": 1,
+    "expected": {
+      "performed": false,
+      "items": 0,
+      "copy": 0,
+      "capacity": 0,
+      "release": 0
+    }
+  },
+  {
+    "id": "fresh-batch-funds-owner",
+    "expected": {
+      "performed": true,
+      "items": 1,
+      "copy": 100,
+      "capacity": 200,
+      "release": 64163
+    }
+  }
+]

@@ -42759,27 +42759,47 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
-      "t": 1,
+      "t": 1.05,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 1.775,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "rack": {
+        "dy": 0.125
+       }
+      }
      },
      {
       "t": 2.5,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 5.5,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "in"
      },
      {
-      "t": 7,
+      "t": 6.225,
+      "pose": "carried",
+      "ease": "out",
+      "bones": {
+       "rack": {
+        "dy": 0.125
+       }
+      }
+     },
+     {
+      "t": 6.95,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 8,

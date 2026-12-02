@@ -48,6 +48,12 @@ fn production_envelope_wire(label: &str) -> (Vec<u8>, Process3dSnapshot, [u8; 32
     if let Process3dMutation::ReplaceStockSolid(value) = &mutations[14] {
         expected.stock_solid = value.new_solid.clone();
     }
+    let resize = match &mutations[15] {
+        Process3dMutation::ResizeStock(value) => value,
+        _ => unreachable!("fixed all-variant fixture order"),
+    };
+    *expected.stock_payload.solid.dimension_mut(&resize.field).expect("production fixture stock dimension") = resize.size;
+    expected.stock_solid = semio_s_artifact_process_process3d_model::snapshot::working_solid_child_handle("stock", &expected.stock_payload.solid);
     let mut step = match &mutations[0] {
         Process3dMutation::CreateStep(value) => value.step.clone(),
         _ => unreachable!("fixed timeline fixture order"),
@@ -129,26 +135,48 @@ fn admit_production_envelope(app: &mut super::context::Process3dApp, wire: &[u8]
 }
 
 async fn drive_production_envelope(app: &mut super::context::Process3dApp, handle: semio_plugin::ArtifactEnvelopeDecodeOperationHandle) -> semio_plugin::ArtifactEnvelopeDecodeOperationPoll {
-    use semio_plugin::artifact_app_laws::{OriginalFixtureCaller, fixture_identity, fixture_renew_turn};
+    use semio_plugin::artifact_app_laws::{OriginalFixtureCaller, fixture_identity, fixture_next_host_turn};
     use semio_plugin::ArtifactEnvelopeDecodeOperationPoll::{Pending, Ready, Cancelled, Fault};
     let mut identity = fixture_identity();
-    let fuel = OriginalFixtureCaller::turn_fuel();
-    let grant = app.1.cx().retained_grant();
     let mut poll = Pending;
-    for turn_index in 0..OriginalFixtureCaller::maximum_window_restore_turns() {
-        if std::env::var_os("A2_STOCK").is_some() { semio_plugin::artifact_app_laws::fixture_succeed_event_stock(app.1.cx(), grant).expect("a2 stock"); }
-        fixture_renew_turn(app.1.cx(), fuel, grant).expect("Process3d production caller renewal");
+    let turns = OriginalFixtureCaller::maximum_window_restore_turns();
+    let sample_interval = (turns / 4).max(1);
+    let mut samples = Vec::new();
+    let mut service_denials = 0usize;
+    let mut first_service_denial = None;
+    for turn in 1..=turns {
+        semio_framework_job::StepContext::clear_silent_gate();
+        fixture_next_host_turn(app.1.cx()).expect("renew the Process3d production caller turn and payload grant");
         PluginApp::advance_typed_operation_publication(&mut app.0, &mut identity, app.1.cx()).await.expect("Process3d production publication turn");
-        PluginApp::maintenance_step(&mut app.0, app.1.cx(), match std::env::var("A2_LOAN").as_deref() { Ok("full") => grant, Ok("cap") => semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance, _ => semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance }).expect("one Process3d production maintenance turn");
-        if std::env::var_os("A2_RECEIPTS").is_some() { semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut Vec::new()).expect("a2 receipts"); }
+        if !app.1.cx().original_receiving_scope_held() {
+            let admitted = app.1.cx().admit_original_receiving_scope().expect("Process3d production caller receiving scope service");
+            if !admitted {
+                service_denials += 1;
+                if first_service_denial.is_none() {
+                    let cx = app.1.cx();
+                    first_service_denial = Some((turn, cx.retained_grant(), cx.original_source_total_grant(), cx.fuel_remaining(), cx.native_receiving_identity()));
+                }
+            }
+        }
+        PluginApp::maintenance_step(&mut app.0, app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("one Process3d production maintenance turn");
         poll = app.0.advance_artifact_envelope_load(handle, app.1.cx()).expect("Process3d production load advancement");
         if matches!(poll, Ready | Cancelled | Fault) {
-            eprintln!("[DEBUG] a2 terminal after {turn_index} turns");
             return poll;
+        }
+        if turn % sample_interval == 0 {
+            samples.push((turn, app.1.cx().original_work_units_spent(), semio_framework_job::StepContext::silent_gate_text()));
         }
         semio_framework_async::yield_once().await;
     }
-    panic!("Process3d production envelope load did not reach terminal ({poll:?}): {}", PluginApp::close_diagnostic(&app.0))
+    let decode = app.0.poll_artifact_envelope_decode(handle);
+    let replacement = (decode == Ready).then(|| app.0.poll_artifact_store_replacement(handle));
+    panic!(
+        "Process3d production envelope load did not reach terminal ({poll:?}): decode {:?}, decode workers terminal {}, replacement {:?}, {}. Scope service denials: {service_denials}, first: {first_service_denial:?}. Turn and work samples: {samples:?}",
+        decode,
+        app.0.artifact_envelope_decode_worker_owners_are_terminal(handle),
+        replacement,
+        semio_framework_job::StepContext::silent_gate_text(),
+    )
 }
 
 /// 🔐️ LAW: the real `VcsArtifactApp` maintenance branch publishes the complete deep Process3d document through the framework-minted publication token.
@@ -159,7 +187,8 @@ async fn vcs_artifact_app_production_maintenance_swap_publishes_the_deep_documen
     let base_generation = accepted.artifact_generation_now();
     let (accepted_wire, expected_snapshot, expected_digest) = production_envelope_wire(accepted_label);
     let accepted_handle = admit_production_envelope(&mut accepted, &accepted_wire);
-    assert_eq!(drive_production_envelope(&mut accepted, accepted_handle).await, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Ready);
+    let accepted_poll = drive_production_envelope(&mut accepted, accepted_handle).await;
+    assert_eq!(accepted_poll, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Ready, "production load refusal: {:?}", accepted.0.artifact_store_replacement_refusal(accepted_handle));
     assert_eq!(accepted.artifact_generation_now().0, base_generation.0 + 1);
     let accepted_snapshot = accepted.snapshot().expect("accepted Process3d production snapshot");
     assert_eq!(&accepted_snapshot, &expected_snapshot, "real maintenance replay must publish the complete deep semantic state");

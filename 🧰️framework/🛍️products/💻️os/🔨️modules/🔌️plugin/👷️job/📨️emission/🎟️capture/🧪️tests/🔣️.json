@@ -21,12 +21,15 @@
     "generation": "18446744073709551615",
     "invocationId": "operation:18446744073709551615:18446744073709551615",
     "mutations": 0,
-    "inverseMutations": 0
+    "inverseMutations": 0,
+    "maximumClockReads": 64,
+    "maximumResumeTurns": 32
   },
   "mountedHeader": {
     "copyPolicyBytes": 32768,
     "privateFreshBox": true,
     "sameBackingThroughClose": true,
+    "unrelatedEagerBytes": 8192,
     "captureRetirement": {
       "foreignDecoderAccepted": false,
       "pendingAfterHandoff": true,

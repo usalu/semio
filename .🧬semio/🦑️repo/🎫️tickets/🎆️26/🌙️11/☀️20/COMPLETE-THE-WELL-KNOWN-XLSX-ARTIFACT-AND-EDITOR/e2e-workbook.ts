@@ -1,4 +1,4 @@
-import {copyFileSync, writeFileSync} from "node:fs";
+import {writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {matrix, root, session} from "./e2e-harness.ts";
@@ -10,9 +10,10 @@ export type Oracle = {strict: boolean; sheetXml: Record<string, string>; sheetNa
 
 /** 🧾 Reads a saved workbook with openpyxl and recalculates it with the `formulas` library (third-party oracle, `e2e-oracle.py`). */
 export function oracle(file: string): Oracle {
-  const script = "/tmp/e2e-oracle.py";
-  copyFileSync(join(import.meta.dir, "e2e-oracle.py"), script);
-  const run = spawnSync("uv", ["run", "-q", "--no-project", "--with", "openpyxl", "--with", "formulas", "python", "-I", "-W", "ignore", script, file], {cwd: "/tmp", encoding: "utf8"});
+  const script = join(import.meta.dir, "e2e-oracle.py");
+  const run = spawnSync("uv", ["run", "-q", "--no-project", "--with", "openpyxl", "--with", "formulas", "python", "-I", "-W", "ignore", script, file], {encoding: "utf8"});
+  if (run.error) throw run.error;
+  if (run.status !== 0) throw new Error(`XLSX oracle failed (${run.signal ?? run.status}): ${run.stderr.trim()}`);
   writeFileSync(file + ".oracle.json", run.stdout);
   return JSON.parse(run.stdout) as Oracle;
 }
@@ -27,7 +28,8 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
   async function reveal(sheet: string, ref: string) {
     const input = cell(sheet, ref);
     if ((await input.count()) > 0) return true;
-    const grid = page.locator(`[role="grid"][aria-label="${sheet}"]`), box = await grid.boundingBox();
+    const grid = page.locator(`[role="grid"][aria-label="${sheet}"]`);
+    const box = await grid.boundingBox({timeout: 150_000}).catch(() => null);
     if (!box) return false;
     const row = Number(ref.replace(/^[A-Z]+/, "")), rendered = () => page.evaluate(s => [...document.querySelectorAll(`[role="grid"][aria-label="${s}"] input[aria-label]`)].map(e => Number((e.getAttribute("aria-label") ?? "").replace(/^[A-Z]+/, ""))), sheet);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -61,7 +63,8 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
     await input.fill(text); await input.press("Enter"); await input.blur().catch(() => undefined);
     const ok = await waitFor(30_000, async () => page.evaluate(({sheet, ref, shown}) => { const c = document.querySelector<HTMLInputElement>(`[role="grid"][aria-label="${sheet}"] input[aria-label="${ref}"]`); return c?.value === shown && !c.hasAttribute("data-draft-dirty"); }, {sheet, ref, shown}));
     const dirty = await input.getAttribute("data-draft-dirty").catch(() => null);
-    return record(`edit:${sheet}!${ref}`, !!ok, `typed ${JSON.stringify(text)} shows ${JSON.stringify(await value(sheet, ref))}${ok ? "" : ` dirty=${dirty} notices=${JSON.stringify((await s.notices()).slice(seen, seen + 3))}`}`);
+    const alert = ok ? null : await input.evaluate(control => control.closest('[role="gridcell"]')?.querySelector('[role="alert"]')?.textContent?.trim() ?? null, undefined, {timeout: 1_000}).catch(() => null);
+    return record(`edit:${sheet}!${ref}`, !!ok, `typed ${JSON.stringify(text)} shows ${JSON.stringify(await value(sheet, ref))}${ok ? "" : ` dirty=${dirty} alert=${JSON.stringify(alert)} notices=${JSON.stringify((await s.notices()).slice(seen, seen + 3))}`}`);
   }
   async function stagedAction(verb: string, args: Record<string, string>) {
     const form = page.locator(`[id$=".${verb}.arg.${Object.keys(args)[0]}.input"]`).first();
@@ -84,18 +87,18 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
     await collapseDetails("/opc");
     const part = pointer.match(/^\/xmlParts\/(\d+)/)?.[1];
     if (part !== undefined) for (let n = 0; n < 16; n += 1) if (String(n) !== part) await collapseDetails(`/xmlParts/${n}`);
-    const parts = pointer.split("/").slice(1);
-    for (let n = 1; n < parts.length; n += 1) {
-      const prefix = "/" + parts.slice(0, n).join("/");
-      if (/\/(children|attrs)$/.test(prefix)) continue;
-      await expandDetails(prefix);
-    }
-    await page.waitForTimeout(1_000);
+    return reachDetails(pointer);
   }
   async function editDetails(pointer: string, next: string) {
-    await openChain(pointer);
     const input = page.locator(node(detailsControlId(pointer, "text"))).first();
-    await waitFor(15_000, async () => { if ((await input.count()) > 0) return true; await page.evaluate(() => { const items = [...document.querySelectorAll('[role="treeitem"][id*="snapshot-details"][aria-expanded="true"]')]; items.at(-1)?.scrollIntoView({block: "start"}); }); return false; });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (await openChain(pointer) && await waitFor(15_000, async () => {
+        if ((await input.count()) > 0) return true;
+        await scrollLastExpandedIntoView();
+        return false;
+      })) break;
+      if (attempt === 0) await collapseChain(pointer);
+    }
     let via = "details-field";
     if ((await input.count()) > 0) { await input.scrollIntoViewIfNeeded().catch(() => undefined); await input.fill(next); await input.press("Enter"); await input.blur().catch(() => undefined); }
     else {
@@ -141,15 +144,24 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
   const scrollLastExpandedIntoView = () => page.evaluate(() => { [...document.querySelectorAll('[role="treeitem"][id*="snapshot-details"][aria-expanded="true"]')].at(-1)?.scrollIntoView({block: "start"}); });
   async function reachDetails(pointer: string) {
     const parts = pointer.split("/").slice(1);
+    let parent: ReturnType<typeof page.locator> | undefined;
     for (let n = 1; n <= parts.length; n += 1) {
       const prefix = "/" + parts.slice(0, n).join("/");
       if (/\/(children|attrs)$/.test(prefix) || n === parts.length) continue;
       const key = detailsControlId(prefix, "text").replace(/-text$/, "");
       const item = page.locator(`[role="treeitem"][id*="snapshot-details"][id$="${key}"]`).first();
-      for (let attempt = 0; attempt < 14 && (await item.count()) === 0; attempt += 1) { await scrollLastExpandedIntoView(); await page.waitForTimeout(450); }
+      for (let attempt = 0; attempt < 14 && (await item.count()) === 0; attempt += 1) {
+        await parent?.evaluate(row => row.scrollIntoView({block: "start"}), undefined, {timeout: 1_000}).catch(() => undefined);
+        await page.waitForTimeout(450);
+      }
       if ((await item.count()) === 0) { if (process.env.E2E_DEBUG) console.log("DEBUG unreachable", prefix, await page.evaluate(() => [...document.querySelectorAll('[role="treeitem"][id*="snapshot-details"]')].map(e => `${e.getAttribute("aria-expanded")}|${((e as HTMLElement).innerText ?? "").trim().split("\n")[0]!.slice(0, 16)}`).join(" ; "))); return false; }
-      if ((await item.getAttribute("aria-expanded")) === "false") { await item.dispatchEvent("click"); const ok = await waitFor(10_000, async () => (await item.getAttribute("aria-expanded")) === "true"); if (!ok && process.env.E2E_DEBUG) console.log("DEBUG not expanded", prefix); }
+      if ((await item.getAttribute("aria-expanded")) === "false") {
+        await item.dispatchEvent("click");
+        const expanded = await waitFor(10_000, async () => await item.getAttribute("aria-expanded", {timeout: 1_000}).catch(() => null) === "true");
+        if (!expanded) return false;
+      }
       await item.evaluate(e => e.scrollIntoView({block: "start"})).catch(() => undefined);
+      parent = item;
       await page.waitForTimeout(250);
     }
     return true;

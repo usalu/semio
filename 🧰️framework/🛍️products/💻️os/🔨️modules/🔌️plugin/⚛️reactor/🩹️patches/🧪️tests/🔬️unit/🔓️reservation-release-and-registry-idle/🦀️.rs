@@ -1,5 +1,149 @@
 /// 🔓️ Reservation release and registry idle: the dropped render reservation, the unacknowledged alias window surface, the resident credit ledger refusal, two hundred publications and the oversized node record.
 
+#[test]
+fn mounted_grant_keeps_its_output_across_a_maintenance_close_turn() {
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller");
+    let mut context = caller.context();
+    let cx = &mut context;
+    let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️stranded-receiver.json")).unwrap();
+    let instance = fixture["instance"].as_u64().unwrap() as u32;
+    let surface = fixture["surface"].as_str().unwrap();
+    let key = NativeCloseKey::fixture(instance, 1);
+    let tracker = PatchTracker::new();
+    let mut grant = tracker.reserve_mounted(ui_contract::SurfaceId::try_from(surface).unwrap(), key).unwrap();
+    tracker.close_step(cx).expect("maintenance close while the grant is live");
+    let retained = {
+        let state = tracker.state.borrow();
+        let slot = state.slots[grant.surface_index].as_ref().unwrap();
+        slot.output_index == Some(grant.output_index) && state.ready[grant.output_index].as_ref().is_some_and(|output| !output.closing && output.generation == grant.generation && output.key == key)
+    };
+    let mut source = Some(leaf("root", "grant survives maintenance"));
+    let committed = grant.commit_source(&mut source, cx).unwrap();
+    if committed {
+        let patch = finish(&tracker, cx);
+        if let Some(patch) = patch { close_test_patch(patch); }
+    } else {
+        grant.cancel();
+        let tree = source.take().unwrap();
+        let mut retirement = ui_contract::BuiltTreeRetirement::new(tree.root);
+        while !retirement.close_step(1, 4096).unwrap().complete {}
+    }
+    close_instance_to_empty(&tracker, instance, cx);
+    assert!(retained && committed, "a live grant must keep its exact receiver and commit after maintenance");
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("original caller closes");
+}
+
+#[test]
+fn mounted_job_recovers_its_exact_missing_output_without_changing_revision() {
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller");
+    let mut context = caller.context();
+    let cx = &mut context;
+    let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️stranded-receiver.json")).unwrap();
+    let instance = fixture["instance"].as_u64().unwrap() as u32;
+    let surface = fixture["surface"].as_str().unwrap();
+    let generation = fixture["generation"].as_u64().unwrap();
+    let prior = fixture["priorRevisions"].as_u64().unwrap();
+    let key = NativeCloseKey::fixture(instance, 1);
+    let tracker = PatchTracker::new();
+    for revision in 1..=prior {
+        tracker.begin(surface.to_string(), leaf("root", &format!("prior-{revision}"))).unwrap();
+        let patch = acknowledge_one_publication(&tracker, surface, cx).expect("prior revision publishes");
+        assert_eq!(patch.revision.0, revision);
+        close_test_patch(patch);
+        drain_released_output(&tracker, surface, revision as u32, cx);
+    }
+    let occupied = fixture["outputIndex"].as_u64().unwrap() as usize;
+    tracker.state.borrow_mut().next_generation = generation - occupied as u64 - 1;
+    let mut foreign = Vec::new();
+    for offset in 0..occupied {
+        let foreign_instance = instance + 1 + offset as u32;
+        let foreign_surface = ui_contract::SurfaceId::try_from(format!("{foreign_instance}:foreign")).unwrap();
+        foreign.push(tracker.reserve_mounted(foreign_surface, NativeCloseKey::fixture(foreign_instance, 1)).unwrap());
+    }
+    let mut grant = tracker.reserve_mounted(ui_contract::SurfaceId::try_from(surface).unwrap(), key).unwrap();
+    assert_eq!(grant.generation, generation);
+    assert_eq!(grant.output_index, occupied);
+    let mut source = Some(leaf("root", "new family data"));
+    assert!(grant.commit_source(&mut source, cx).unwrap());
+    let slot_index = grant.surface_index;
+    let output_index = grant.output_index;
+    for _ in 0..fixture["driveTurns"].as_u64().unwrap() {
+        if tracker.state.borrow().slots[slot_index].as_ref().unwrap().job.is_some() { break; }
+        tracker.drive_one(cx).expect("mounted producer advances");
+    }
+    {
+        let mut state = tracker.state.borrow_mut();
+        assert!(state.slots[slot_index].as_ref().unwrap().job.is_some());
+        state.ready[output_index].as_mut().expect("exact original receiver").closing = true;
+    }
+    for _ in 0..fixture["closeTurns"].as_u64().unwrap() {
+        if tracker.state.borrow().ready[output_index].is_none() { break; }
+        tracker.close_step(cx).expect("retire only the original output receiver");
+    }
+    {
+        let state = tracker.state.borrow();
+        let slot = state.slots[slot_index].as_ref().unwrap();
+        assert!(state.ready[output_index].is_none() && slot.job.is_some() && slot.reconciler.is_none());
+        assert_eq!((slot.generation, slot.acknowledged_revision.0, slot.output_index), (generation, prior, Some(output_index)));
+    }
+    let replacement_instance = instance + 1 + occupied as u32;
+    let replacement = tracker.reserve_mounted(ui_contract::SurfaceId::try_from(format!("{replacement_instance}:foreign")).unwrap(), NativeCloseKey::fixture(replacement_instance, 1)).unwrap();
+    assert_eq!(replacement.output_index, output_index);
+    let replacement_generation = replacement.generation;
+    let mut result = None;
+    for _ in 0..fixture["driveTurns"].as_u64().unwrap() {
+        tracker.drive_one(cx).expect("original mounted job advances");
+        if let Some(ready) = tracker.take_ready_patch() {
+            let actual_generation = ready.generation();
+            let (patch, published) = publish_test(ready);
+            let revision = patch.revision.0;
+            let mut authority = Some(published);
+            let mut acknowledgement = None;
+            assert!(semio_ui_runtime::SurfaceReconcilePublishedPatch::acknowledge_into(
+                &mut authority,
+                &mut acknowledgement,
+                surface,
+                revision,
+                semio_ui_runtime::SurfaceReconcilePublishedPatch::required_acknowledge_bytes(),
+            ).unwrap());
+            let acknowledgement = acknowledgement.take().unwrap();
+            assert!(tracker.mark_published_ack(&acknowledgement).unwrap());
+            assert!(!tracker.mark_published_ack(&acknowledgement).unwrap());
+            close_ack(acknowledgement);
+            result = Some((actual_generation, revision));
+            close_test_patch(patch);
+            drain_released_output(&tracker, surface, u32::try_from(revision).unwrap(), cx);
+            assert!(tracker.take_ready_patch().is_none());
+            break;
+        }
+        tracker.close_step(cx).expect("original maintenance advances");
+    }
+    let foreign_intact = tracker.state.borrow().ready[output_index].as_ref().is_some_and(|ready| ready.key == replacement.key && ready.generation == replacement_generation && !ready.closing);
+    replacement.cancel();
+    for grant in foreign { grant.cancel(); }
+    for closing_instance in instance..=replacement_instance {
+        let closing_key = NativeCloseKey::fixture(closing_instance, 1);
+        tracker.reserve_close_instance(closing_key).unwrap();
+        tracker.activate_close_instance(closing_key).unwrap();
+        for _ in 0..fixture["driveTurns"].as_u64().unwrap() {
+            if tracker.close_instance_complete(closing_key).unwrap() { break; }
+            tracker.close_step(cx).expect("close retained owners");
+        }
+        assert!(tracker.close_instance_complete(closing_key).unwrap());
+        tracker.release_close_instance(closing_key).unwrap();
+    }
+    assert!(tracker.terminal_is_empty());
+    assert!(foreign_intact, "recovering an orphan must not consume a foreign generation's receiver");
+    assert_eq!(result, Some((generation, fixture["expectedRevision"].as_u64().unwrap())));
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("original caller closes");
+}
+
 /// 🕹️ Wave B48 LAW: a render reservation that ends WITHOUT `cancel` releases exactly what `cancel`
 /// releases — so the surface it held is reservable again, and its reserved output is not leaked.
 ///
@@ -84,6 +228,39 @@ fn an_alias_window_surface_the_host_never_acknowledges_does_not_block_the_retire
     let fuel=original_context.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original patch fixture caller paid source close");result
 }
 
+/// 🧾️ A mounted render cannot advance the surface past a publication the host has not acknowledged.
+#[test]
+fn mounted_reservation_waits_for_the_previous_publication_acknowledgement() {
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original patch fixture caller");
+    let mut context = caller.context();
+    let cx = &mut context;
+    let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
+    let tracker = PatchTracker::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("./📐️mounted-ack.json")).expect("mounted acknowledgement fixture");
+    let name = "22:framework.panel.toolRun";
+    let surface = ui_contract::SurfaceId::try_from(name).expect("bounded surface");
+    let key = NativeCloseKey::fixture(22, 1);
+    let mut published = Some(published(&tracker, name, cx));
+    drain_released_output(&tracker, name, 1, cx);
+    let blocked = match tracker.reserve_mounted(surface.clone(), key) {
+        Ok(mut grant) => { grant.cancel(); false },
+        Err(_) => true,
+    };
+    let mut ack = None;
+    assert!(semio_ui_runtime::SurfaceReconcilePublishedPatch::acknowledge_into(&mut published, &mut ack, name, 1, semio_ui_runtime::SurfaceReconcilePublishedPatch::required_acknowledge_bytes()).unwrap());
+    assert!(tracker.mark_published_ack(ack.as_ref().unwrap()).unwrap());
+    close_ack(ack.take().unwrap());
+    let resumed = match tracker.reserve_mounted(surface, key) {
+        Ok(mut grant) => { grant.cancel(); true },
+        Err(_) => false,
+    };
+    close_instance_to_empty(&tracker, 22, cx);
+    assert_eq!(!blocked, fixture["cases"][0]["admitted"].as_bool().unwrap(), "unacknowledged publication");
+    assert_eq!(resumed, fixture["cases"][1]["admitted"].as_bool().unwrap(), "matching acknowledgement");
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("original patch fixture caller paid source close");
+}
 /// 🎫️ WAVE B56 LAW: the reconcile registry that refuses a render reservation NAMES itself, and the
 /// table that runs out first is the aggregate resident CREDIT ledger — not the handback registry.
 ///

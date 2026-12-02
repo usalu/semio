@@ -17,14 +17,14 @@ type ShardApp = semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<XlsxTransit
 struct ShardTurn { ingress: String, status: String, sources: String, spent: u128, fuel_used: u64, retained: semio_framework_value::RetainedCloneProgress }
 
 /// 🔄️ One reactor turn exactly as a shard grants it: the original caller's context renewed with the shard's fuel (armed through `arm_host_turn_fuel`) and grant, the fixture's retained input, one optional lifecycle event and one optional command page.
-async fn shard_turn<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, event: &mut Option<semio_plugin::kernel::Event>, page: &mut Option<(semio_plugin::kernel::CommandPageCursor, semio_plugin::kernel::FixedCommandPage)>) -> Option<(semio_plugin::kernel::TurnResult, ShardTurn)> {
+async fn shard_turn<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, event: &mut Option<semio_plugin::kernel::Event>, page: &mut Option<(semio_plugin::kernel::CommandPageCursor, semio_plugin::kernel::FixedCommandPage)>) -> Option<(semio_plugin::kernel::TurnResult, ShardTurn)> {
     use semio_plugin::{artifact_app_laws as laws, kernel::Budget};
     let grant = scope.cx().original_turn_ceiling().0;
     laws::fixture_renew_turn(scope.cx(), SHARD_TURN_FUEL, grant).ok()?;
     let (before, retained_before) = (scope.cx().original_work_units_spent(), scope.cx().retained_progress());
     let input = semio_plugin::kernel::RetainedTurnInput { operation: scope.cx().operation().0, generation: scope.cx().generation().0, epoch: 1, work: semio_plugin::kernel::OriginalActorTurnWork { clock_binding: 1, absolute_deadline_us: TURN_WALL_US.with(|wall| wall.get()).map_or(u64::MAX, |wall| semio_framework_trace::try_now_us().unwrap_or(0) + wall), fuel: SHARD_TURN_FUEL }, grant: scope.cx().retained_grant() };
     let budget = Budget::from_retained(input, 64, 64, 1 << 20, 8);
-    let result = semio_plugin::reactor_turn_laws::poll_kernel(runtime, event, page, None, budget, &mut laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|failure| panic!("shard reactor turn: {failure:?}"));
+    let result = semio_plugin::reactor_turn_laws::poll_kernel(runtime, turn_state.as_ref(), event, page, None, budget, &mut laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|failure| panic!("shard reactor turn: {failure:?}"));
     let after = scope.cx().retained_progress();
     let retained = semio_framework_value::RetainedCloneProgress { copied_items: after.copied_items.saturating_sub(retained_before.copied_items), copied_bytes: after.copied_bytes.saturating_sub(retained_before.copied_bytes), retained_capacity_bytes: after.retained_capacity_bytes.saturating_sub(retained_before.retained_capacity_bytes), released_bytes: after.released_bytes.saturating_sub(retained_before.released_bytes) };
     let turn = ShardTurn { ingress: format!("{:?}", result.command_ingress).chars().take(240).collect(), status: format!("{:?}", result.status), sources: { let sources = semio_plugin::reactor_turn_laws::last_turn_more_work_sources(); format!("{:?}{}", sources.names(), if sources.typed_operation_contended { " contended" } else { "" }) }, spent: scope.cx().original_work_units_spent().saturating_sub(before), fuel_used: result.fuel_used, retained };
@@ -32,18 +32,18 @@ async fn shard_turn<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_
 }
 
 /// 🚪️ Opens one instance of the PDF editor through the real lifecycle (bundle, `InstanceOpen`, `Captured`, acknowledgement) like the shell's `createApp`.
-async fn shard_open_instance<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, instance: u32, app_id: &str) -> semio_plugin::kernel::ActorInstanceLifetime {
+async fn shard_open_instance<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, instance: u32, app_id: &str) -> semio_plugin::kernel::ActorInstanceLifetime {
     use semio_plugin::kernel::{ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt, ActorInstanceOpenPurpose, ActorInstanceOpenRequest, AppInstanceId, Event};
     let mut event = Some(Event::InstanceOpen { purpose: ActorInstanceOpenPurpose::Ordinary, request: ActorInstanceOpenRequest { activation_generation: 41, instance_id: instance, request_sequence: 8 }, app_id: AppInstanceId(app_id.into()), actor: semio_os_kernel::LOCAL_ACTOR_ID.into(), config: Vec::new(), assets: Vec::new(), capabilities: Vec::new(), quotas: Default::default() });
     let mut captured = None;
     for _ in 0..SHARD_STALL_TURNS {
-        let (result, _) = shard_turn(runtime, scope, &mut event, &mut None).await.expect("the open turn is funded");
+        let (result, _) = shard_turn(runtime, turn_state.as_ref(), scope, &mut event, &mut None).await.expect("the open turn is funded");
         if let Some(receipt) = result.lifecycle_receipt { captured = Some(receipt); break }
     }
     let receipt = captured.expect("the PDF instance publishes its Captured receipt");
     let Receipt::Captured { lifetime, .. } = receipt else { panic!("open must publish Captured, got {receipt:?}") };
     let mut ack = Some(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt }));
-    shard_turn(runtime, scope, &mut ack, &mut None).await.expect("the acknowledgement turn is funded");
+    shard_turn(runtime, turn_state.as_ref(), scope, &mut ack, &mut None).await.expect("the acknowledgement turn is funded");
     lifetime
 }
 
@@ -57,12 +57,12 @@ fn shell_ack_of(payload: &[u8]) -> Option<Vec<u8>> {
 
 
 /// 🧹️ Closes the instance through the lifecycle: Accepted, acknowledgement, Retired, acknowledgements until the owner is gone.
-async fn shard_close_instance<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, lifetime: semio_plugin::kernel::ActorInstanceLifetime) {
+async fn shard_close_instance<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, lifetime: semio_plugin::kernel::ActorInstanceLifetime) {
     use semio_plugin::kernel::{ActorInstanceCloseRequest, ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt, Event};
     let mut pending = std::collections::VecDeque::from([Event::InstanceClose(ActorInstanceCloseRequest { lifetime, request_sequence: 9 })]);
     let (mut retired, mut census) = (None, std::collections::BTreeMap::<String, usize>::new());
     for _ in 0..16_384 {
-        let turn = shard_acking_turn(runtime, scope, &mut pending).await;
+        let turn = shard_acking_turn(runtime, turn_state.as_ref(), scope, &mut pending).await;
         *census.entry(format!("{:?} patches={} effects={} receipt={}", turn.status, turn.ui_patches.len(), turn.effects.len(), turn.lifecycle_receipt.is_some())).or_default() += 1;
         match turn.lifecycle_receipt {
             Some(receipt @ Receipt::Retired { .. }) => { retired = Some(receipt); break }
@@ -73,15 +73,15 @@ async fn shard_close_instance<PA: semio_plugin::PluginApp>(runtime: &semio_plugi
     let retired = retired.unwrap_or_else(|| panic!("the instance retires: {census:?}, pending {}", pending.len()));
     for _ in 0..8 {
         pending.push_front(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt: retired }));
-        shard_acking_turn(runtime, scope, &mut pending).await;
+        shard_acking_turn(runtime, turn_state.as_ref(), scope, &mut pending).await;
         if runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_none() { break }
     }
 }
 
 /// 🐚️ One turn fed with the next pending event; every patch it publishes is acknowledged on a later turn, as the shell acknowledges each installed patch.
-async fn shard_acking_turn<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, pending: &mut std::collections::VecDeque<semio_plugin::kernel::Event>) -> semio_plugin::kernel::TurnResult {
+async fn shard_acking_turn<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, pending: &mut std::collections::VecDeque<semio_plugin::kernel::Event>) -> semio_plugin::kernel::TurnResult {
     let mut event = pending.pop_front();
-    let (result, _) = shard_turn(runtime, scope, &mut event, &mut None).await.expect("the shell turn is funded");
+    let (result, _) = shard_turn(runtime, turn_state.as_ref(), scope, &mut event, &mut None).await.expect("the shell turn is funded");
     if let Some(unconsumed) = event { pending.push_front(unconsumed) }
     if let Some(receipt) = result.ui_patch_receipt {
         for patch in result.ui_patches.iter() { pending.push_back(semio_plugin::kernel::Event::PatchAck { receipt, surface: patch.surface.as_ref().to_string(), revision: patch.revision.0 }) }
@@ -104,11 +104,12 @@ async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: 
     let plugin = semio_plugin::plugin_app_close_prelude::PluginBuilder::<_, ShardApp>::new("stdio").label(semio_plugin::LocalizedLabel::native("Stdio", "Stdio")).version("0.0.1").package_id("semio:stdio")
         .document_app::<semio_plugin::EditorApp<XlsxTransitionalEditor>>(semio_plugin::App { definition, examples: Vec::new() }).try_build().expect("the xlsx editor plugin assembles");
     let runtime = semio_plugin::plugin_runtime::PluginRuntime::<ShardApp>::new(policy).expect("plugin runtime");
+    let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
     semio_plugin::plugin_runtime::install_plugin_bundle(&runtime, plugin);
     let format_kind = <XlsxTransitionalEditor as ArtifactEditor>::natural_file_codec().expect("the xlsx editor declares its natural file codec").format_kind.to_string();
-    let resident = if resident_editor { Some(shard_open_instance(&runtime, &mut scope, 4_021, &app_id).await) } else { None };
+    let resident = if resident_editor { Some(shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, 4_021, &app_id).await) } else { None };
     let instance = 4_022;
-    let lifetime = shard_open_instance(&runtime, &mut scope, instance, &app_id).await;
+    let lifetime = shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await;
     let command_lifetime = laws::arm_host_lifetime(scope.cx());
     let descriptor = MediaArtifactDescriptor { edge_id: None, port_id: Some(semio_plugin::NATURAL_FILE_PORT.into()), kind_id: Some(format_kind.clone()), media_type: None, blob_hash: None, wire: MediaWireFormat::Binary { format_kind } };
     let seq = 512;
@@ -125,7 +126,7 @@ async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: 
     let started = std::time::Instant::now();
     while turns < SHARD_MEDIA_IN_TURN_LIMIT && started.elapsed() < std::time::Duration::from_secs(120) {
         let mut shell_event = acks.pop_front().map(|payload| semio_plugin::kernel::Event::Message { source: semio_plugin::kernel::MessageEndpoint::Shell { instance: semio_plugin::kernel::PluginInstanceId(instance.to_string()) }, payload });
-        let Some((result, turn)) = shard_turn(&runtime, &mut scope, &mut shell_event, &mut carried).await else { break };
+        let Some((result, turn)) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut shell_event, &mut carried).await else { break };
         if let Some(semio_plugin::kernel::Event::Message { payload, .. }) = shell_event { acks.push_front(payload) }
         for effect in &result.effects {
             match effect {
@@ -148,8 +149,8 @@ async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: 
     }
     fuel.settle(scope.cx());
     drop(command_lifetime);
-    shard_close_instance(&runtime, &mut scope, lifetime).await;
-    if let Some(resident) = resident { shard_close_instance(&runtime, &mut scope, resident).await }
+    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
+    if let Some(resident) = resident { shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, resident).await }
     assert!(fault.is_none(), "MediaIn faulted after {turns} turns: {fault:?}; census {census:?}");
     assert!(completed, "MediaIn did not complete within {turns} turns: census {census:?}");
     assert!(load_documents <= 1, "MediaIn parked {load_documents} whole-document loads");

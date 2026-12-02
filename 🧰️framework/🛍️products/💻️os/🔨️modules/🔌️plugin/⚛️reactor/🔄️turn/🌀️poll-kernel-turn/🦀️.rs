@@ -10,6 +10,7 @@ use super::*;
 #[expect(clippy::result_large_err, reason = "Patch reservation and publication callbacks return the original fixed surface or patch owner on refusal; these transfers must not allocate an error wrapper.")]
 pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T, Prepared>(
     runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,
+    state: std::pin::Pin<&ReactorTurnState>,
     events: &mut Option<Event>,
     command_page: &mut Option<(semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage)>,
     cold_pair_page: Option<&semio_framework::kernel::ColdDocumentPairPage>,
@@ -32,7 +33,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
     let mut effects: Vec<Effect> = Vec::new();
     trace_turn_phase_retention("lifecycle");
     let idle_ingress = events.is_none() && command_page.is_none() && cold_pair_page.is_none();
-    let close_cleanup_work = drive_turn_retirement(runtime, idle_ingress, cx)?;
+    let close_cleanup_work = drive_turn_retirement(runtime, state, idle_ingress, cx)?;
     semio_plugin_runtime_instances::inst_opening::plugin_resume_actor_openings(runtime, identity, cx, |ready, progressed, cx| {
         opening_slice_open(opening_pacing, ready, progressed, cx.is_cancelled(), cx.should_yield(), guest_turn_executing_us())
     }).await?;
@@ -70,10 +71,10 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
     let media_format_runnable = media_format_runnable || natural_format_runnable;
     let command_ingress = match media_ingress {
         Some(status) => {
-            drive_command_ingress(runtime, &mut None, close_instances, &mut effects, identity, cx).await?;
+            drive_command_ingress(runtime, state, &mut None, close_instances, &mut effects, identity, cx).await?;
             status
         }
-        None => drive_command_ingress(runtime, command_page, close_instances, &mut effects, identity, cx).await?,
+        None => drive_command_ingress(runtime, state, command_page, close_instances, &mut effects, identity, cx).await?,
     };
     advance_original_receiving(runtime, &mut dirty, &mut effects, identity, cx).await?;
     step_pending_patch_close(cx)?;
@@ -111,12 +112,13 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
             || RESTORED_DOCUMENT_LOADS.with(|loads| loads.borrow().iter().any(|load| load.instance == instance))
     };
     let pending_effects_runnable = semio_plugin_runtime_ops::ops_typed_operations::plugin_drive_pending_effects(runtime, &mut |instance, effect| push_admitted_effect(&mut effects, instance, effect), document_ingress_pending, cx)?;
+    let deferred_retirement_runnable = semio_plugin_runtime_instances::inst_cleanup_turns::plugin_deferred_live_cleanup_runnable(runtime, !idle_ingress)?;
     let reconcile_work = drive_turn_reconcile(&mut effects, cx)?;
     let executors = drive_turn_executors(&mut effects);
     let resumes_remain = drain_task_resumes(runtime, &mut effects, 64, identity, cx);
     effects.extend(semio_plugin_runtime_ops::ops_document::plugin_drain_document_backbones(runtime)?);
     let document_load_work = document_load_work || semio_plugin_runtime_ops::ops_document::plugin_document_archive_maintenance_is_runnable(runtime, cx.original_source_total_grant())?;
-    let more_work = settle_turn_work(runtime, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work }, &effects)?;
+    let more_work = settle_turn_work(runtime, state, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work: close_cleanup_work || deferred_retirement_runnable, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work }, &effects)?;
 
     let lifecycle_receipt = focus.map(|instance| runtime.guest_lifetimes.borrow_mut().prepare_turn(instance, &ReactorClosePeers)).transpose()?.flatten();
     let (ui_patches, ui_patch_receipt) = if cold_pair_loading { (semio_framework::kernel::UiTurnPatches::default(), None) } else { fill_turn_patch_page(runtime, turn_patch_budget_bytes(budget))? };

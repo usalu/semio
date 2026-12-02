@@ -6,6 +6,7 @@ use semio_s_artifact_cad_cad_typology::load_typology;
 use semio_ui_locale::{AppLabels, Locale, Terminology};
 use semio_plugin::ViewModel;
 use semio_s_artifact_cad_cad_model::geometry::{CadObject, CadObjectName};
+use semio_s_artifact_cad_cad_model::snapshot::CadNode;
 
 //#region 🔖️Terminology
 semio_ui_locale::app_labels! {
@@ -93,5 +94,14 @@ pub fn object_name(object: &CadObject, axes: Option<(Terminology, Locale)>) -> S
             numbered(stem, *ordinal, None)
         }
     }
+}
+
+/// 🕸️ A scene node's name as the viewer reads it: typed text as is, an unnamed node as the viewer's word for a node followed by the ordinal of its id (`Node 3`, `Knoten 3`), so no language is stored in the document.
+pub fn node_name(node: &CadNode, labels: &CadLabels) -> String {
+    if !node.label.is_empty() {
+        return node.label.clone();
+    }
+    let ordinal = node.id.rsplit_once('-').map_or(node.id.as_str(), |(_, ordinal)| ordinal);
+    format!("{} {ordinal}", labels.node.as_str())
 }
 //#endregion 🔖️Terminology

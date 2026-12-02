@@ -124,7 +124,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         let mut read_ahead = rendered.filter(|rendered| rendered.instance_id == session.instance_id).unwrap_or_else(|| ShellRenderedRefresh::empty(session.instance_id));
         self.docs.drain_retained_document_arenas();
         self.as_session().sync_dock();
-        let view_state = self.as_session().live_view_state(&session);
+        let view_state = semio_renderer_wgpu_shell_session::LiveViewState(self.as_session().live_view_state(&session));
         let live_windows = self.dock.dock.window_instances();
         latency.set_work_items(live_windows.len());
         let measure_windows: Vec<String> = live_windows.iter().map(|(window_id, _)| window_id.clone()).collect();
@@ -141,7 +141,9 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 if !scope.wants_window_body(&kind.body_key) {
                     continue;
                 }
-                let window_view = view_state.for_window_instance(&window_id).ok_or_else(|| format!("window '{}' is absent from the live view", window_id))?;
+                let mut window_view = semio_renderer_wgpu_shell_session::LiveViewState(view_state.for_window_instance(&window_id).ok_or_else(|| format!("window '{}' is absent from the live view", window_id))?);
+                #[cfg(not(target_arch = "wasm32"))]
+                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key);
                 let previous = self.docs.window_ui.remove(&window_id);
                 self.docs.retire_one_surface_document(previous)?;
                 rendered += 1;
@@ -171,7 +173,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         if let Err(error) = self.as_session().refresh_app_document_identity(&program, session.instance_id).await {
             faults.push(("document-identity".into(), "document-identity".into(), error.into()));
         }
-        let panel_view = view_state.for_panel();
+        let panel_view = semio_renderer_wgpu_shell_session::LiveViewState(view_state.for_panel());
         let panel_leaves: Vec<(String, String)> = flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().filter_map(|tab| tab.body_key.as_deref().map(|body_key| (tab.id().to_string(), body_key.to_string()))).collect();
         let shell_leaves: Vec<String> = self.docs.shell_owned_panel_leaves(&self.chrome, &self.plugins, &self.prefs);
         let retained: Vec<String> = panel_leaves.iter().map(|(id, _)| id.clone()).chain(shell_leaves.iter().cloned()).collect();
@@ -226,6 +228,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         if scope.wants_section(UiDirtySection::Engagements) {
             visited.push(semio_framework::UiRefreshSection::Engagements.body_key().to_string());
             self.windows.refresh_window_engagements(&program, session.instance_id, &view_state, read_ahead.engagements.take(), &mut faults, &mut self.docs).await?;
+            self.windows.apply_requested_utilities(&mut self.chrome, &mut self.docs);
         }
         visited.extend(measure_windows.iter().map(|window_id| window_actions_surface_id(window_id)));
         visited.extend(measure_windows.iter().map(|window_id| window_search_surface_id(window_id)));

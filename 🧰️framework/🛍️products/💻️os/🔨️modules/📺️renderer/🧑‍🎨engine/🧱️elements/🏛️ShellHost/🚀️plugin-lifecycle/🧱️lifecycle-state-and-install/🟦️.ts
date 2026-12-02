@@ -202,20 +202,21 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
    * `loadedPluginsRef` advances with the upsert, not a render later, so a caller that awaited this install
    * (an opening that first installs its kind's owner) routes over the set that already holds it. */
   const installPlugin = useCallback(
-    async (pluginId: string, rebuiltAt?: number): Promise<PluginInstallOutcome> => {
+    async (pluginId: string, rebuiltAt?: number, signal?: AbortSignal): Promise<PluginInstallOutcome> => {
       if (pluginOpInFlightRef.current.has(pluginId)) return "in-flight";
       if (loadedPluginsRef.current.some((entry) => entry.handle.pluginId === pluginId)) return "already-loaded";
       pluginOpInFlightRef.current.add(pluginId);
-      await hubPluginSource?.ready().catch((error: unknown) => console.warn("plugin module store unavailable", error));
-      const entry = registry.find((candidate) => candidate.pluginId === pluginId) ?? (await pluginSource.list().catch(() => [])).find((candidate) => candidate.pluginId === pluginId);
-      if (!entry) {
-        pluginOpInFlightRef.current.delete(pluginId);
-        return "missing-registry";
-      }
-      dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "installing" });
       const abort = new AbortController();
+      const cancel = (): void => abort.abort(signal?.reason);
+      if (signal?.aborted) cancel(); else signal?.addEventListener("abort", cancel, { once: true });
       pluginInstallAbortsRef.current.set(pluginId, abort);
       try {
+        abort.signal.throwIfAborted();
+        await hubPluginSource?.ready().catch((error: unknown) => console.warn("plugin module store unavailable", error));
+        abort.signal.throwIfAborted();
+        const entry = registry.find((candidate) => candidate.pluginId === pluginId) ?? (await pluginSource.list().catch(() => [])).find((candidate) => candidate.pluginId === pluginId);
+        if (!entry) return "missing-registry";
+        dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "installing" });
         let acquired: PluginModuleAcquired;
         try {
           acquired = await pluginSource.acquireModule(pluginId, rebuiltAt, { signal: abort.signal, onProgress: (progress) => notePluginInstallProgress(pluginId, progress) });
@@ -251,6 +252,7 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
         }
         return "loaded";
       } finally {
+        signal?.removeEventListener("abort", cancel);
         pluginOpInFlightRef.current.delete(pluginId);
         notePluginInstallProgress(pluginId, null);
         if (pluginInstallAbortsRef.current.get(pluginId) === abort) pluginInstallAbortsRef.current.delete(pluginId);

@@ -1,0 +1,15 @@
+{
+  "retryCases": [
+    {"fragment": "entity", "attempts": ["reject", "reject", "accept"]},
+    {"fragment": "global", "attempts": ["reject", "reject", "accept"]}
+  ],
+  "finishCases": [
+    {"change": "unsealed", "rule": "matches-content"},
+    {"change": "invalidGeometry", "rule": "at-least-2-points"}
+  ],
+  "globalCases": [
+    {"change": "duplicateEntity", "rule": "unique-entity-ids"},
+    {"change": "missingLayer", "rule": "layer-exists"},
+    {"change": "missingOwnerSubject", "rule": "owner-subject-exists"}
+  ]
+}

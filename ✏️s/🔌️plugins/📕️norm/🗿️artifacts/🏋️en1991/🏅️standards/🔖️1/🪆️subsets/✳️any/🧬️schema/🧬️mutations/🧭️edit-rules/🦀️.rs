@@ -344,6 +344,13 @@ pub const ID_REMOVALS: &[IdRemoval] = &[
         IdRemoval { path: "placements", kind: "remove-placement", selectors: &[], id: "id" },
 ];
 
+/// 🌱️ The starter row of an empty accidental-case list: the first row the insert tool places has no sibling to copy, so it is the neutral impact case `accidentalCases-<index + 1>` whose impact row the bulk and inspector edits can address.
+pub fn starter_row(_document: &En1991Snapshot, collection: &str, index: usize) -> Option<semio_framework_value::DslValue> {
+    use semio_framework_value::ToValue;
+    use semio_s_artifact_norm_en1991_model::{AccidentalCase, AccidentalImpact};
+    (collection == "accidentalCases").then(|| AccidentalCase { id: format!("{collection}-{}", index + 1), impact: vec![AccidentalImpact { vehicle_mass: 0.0, vehicle_speed: 0.0, assumed_force: 0.0 }], explosion: Vec::new() }.to_value())
+}
+
 /// 🎯️ Resolves an editor edit into concrete kind mutations: row-id removals by [`ID_REMOVALS`], every other path through [`EDIT_RULES`].
 pub fn resolve_edit(document: &En1991Snapshot, edit: &NormEdit) -> Result<Vec<En1991Mutation>, String> {
     EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, edit)

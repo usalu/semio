@@ -1,0 +1,391 @@
+{
+  "$schema": "../../../🧰️framework/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🔮️ Test-only references of the volleyball subject. numpy and scipy come from the repo .venv and are used only by files under 🧪️tests; no module can reach them.",
+  "oracles": [
+    {
+      "id": "volleyball-scipy-ode",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.0",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "Seeded random launch conditions and vector algebra of the force model."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "scipy.integrate.solve_ivp (DOP853, rtol 1e-10, atol 1e-12) with numpy.random.default_rng",
+        "version": "1.18.0"
+      },
+      "capabilities": [
+        "volleyball.ball-flight"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html",
+      "rationale": "The owned ball flight integrates gravity, buoyancy, Reynolds-dependent drag with the drag crisis, Magnus lift, the knuckle force of a seeded wake and the spin decay with a fixed-step RK4. scipy.integrate.solve_ivp integrates the same equations independently with an adaptive eighth-order Dormand-Prince method at rtol 1e-10, so the owned positions, velocities and spins of 22 seeded serves, sets, spikes, sky balls and beach serves in wind must equal it within micrometres."
+    },
+    {
+      "id": "volleyball-jsonschema-content",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "locked in 🏛️architecture/🧍️staffage/🧪️tests/🧰️support/🐍️oracles/uv.lock (schema group)",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "jsonschema",
+        "implementation": "jsonschema.Draft7Validator",
+        "version": "locked"
+      },
+      "capabilities": [
+        "volleyball.content-schema"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://python-jsonschema.readthedocs.io",
+      "rationale": "The technique, rules and lesson catalogs are validated by ajv in the TypeScript test; jsonschema shares no code with ajv, so both validators must accept every catalog and count the same entries."
+    },
+    {
+      "id": "volleyball-shapely-overlap",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely.geometry.box/Point containment (GEOS) for the open half-planes of the FIVB overlap rule 7.4 and for the half-court coverage test, plus an independent ring simulation of the side-out rotation",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "volleyball.rotation-overlap"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The owned overlap check compares foot coordinates pairwise. Shapely decides the same legality by point-in-half-plane containment (strict interior, so a tie is a violation) and half-court coverage, and the line-ups come from a separate ring simulation, so the owned violations of 600 seeded position sets and all 6 rotations x 5 phases must equal them. The fixture was written with the shapely resolved by the root pyproject (>=2.1.2); the oracle has run on 2.0.7 in a venv-less environment with identical results because it uses only box, Point, contains and covers."
+    },
+    {
+      "id": "volleyball-gl-matrix-camera",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "gl-matrix",
+      "version": "3.4.3",
+      "source": {
+        "repository": "https://github.com/toji/gl-matrix",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "gl-matrix",
+        "implementation": "mat4.lookAt, mat4.perspectiveNO and mat4.orthoNO on Float64Array",
+        "version": "3.4.3"
+      },
+      "capabilities": [
+        "volleyball.camera.matrices"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://glmatrix.net",
+      "rationale": "The owned camera builds right-handed look-at, perspective and orthographic matrices in column-major OpenGL clip space. gl-matrix is the reference implementation of exactly these conventions, so the owned matrices of 24 seeded views and 24 seeded projections must equal it to 1e-12."
+    },
+    {
+      "id": "volleyball-numpy-scipy-camera",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "solve_ivp integrates the camera spring differential equation."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy linear algebra for gluLookAt, gluPerspective and glOrtho; scipy.integrate.solve_ivp (DOP853, rtol 1e-11, atol 1e-13) for the critically damped spring",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "volleyball.camera.matrices",
+        "volleyball.camera.spring"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The same view and projection matrices are written once more in Python with numpy from the textbook formulas, and the camera spring x'' = -2 w x' - w^2 (x - goal) is integrated numerically; the owned closed-form step must equal the integration to 1e-8 for 12 seeded springs."
+    },
+    {
+      "id": "volleyball-three-figure-placement",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "three",
+      "version": "0.182.0",
+      "source": {
+        "repository": "https://github.com/mrdoob/three.js",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "three.js",
+        "implementation": "Matrix4.makeTranslation, makeRotationY and multiply; Matrix4.applyMatrix4 on vectors; the matrix algebra of skin palettes world(joint) x inverseBind",
+        "version": "0.182.0"
+      },
+      "capabilities": [
+        "volleyball.figures.placement",
+        "volleyball.figures.palette"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://threejs.org",
+      "rationale": "The owned figure placement turns a staffage figure (x left, z ahead) into the volleyball frame by position and yaw, and the baked skin palette is world(joint) x inverseBind. three.js composes the same matrices independently with its own Matrix4 algebra, so every placement row and every palette matrix must equal it to 1e-4."
+    },
+    {
+      "id": "volleyball-saxes-svg",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "saxes",
+      "version": "6.0.0",
+      "source": {
+        "repository": "https://github.com/lddubeau/saxes",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "saxes",
+        "implementation": "strict XML 1.0 well-formedness parser (SaxesParser) with events for tags, attributes and text",
+        "version": "6.0.0"
+      },
+      "capabilities": [
+        "volleyball.scene2d.svg-wellformed"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/lddubeau/saxes",
+      "rationale": "The tactics board is emitted as SVG text. saxes parses it strictly as XML and the test reads positions, labels and ids back from the parsed tree, so malformed markup, unescaped text or duplicate ids fail."
+    },
+    {
+      "id": "volleyball-scipy-hermite-snapshot",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.0",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "Seeded random tracks, interp and arctan2."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "scipy.interpolate.CubicHermiteSpline; numpy.interp; numpy.arctan2 for the shortest yaw arc",
+        "version": "1.18.0"
+      },
+      "capabilities": [
+        "volleyball.snapshot.ball-track",
+        "volleyball.snapshot.yaw"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.CubicHermiteSpline.html",
+      "rationale": "The snapshot sampler follows the ball between keys with a cubic Hermite where both keys carry a velocity and linearly otherwise, and turns a player along the shortest arc. scipy and numpy compute the same positions and yaws from 16 seeded tracks and 40 seeded yaw pairs, so the owned sampler must equal them to 1e-9."
+    },
+    {
+      "id": "volleyball-numpy-etree-scene2d",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy array comparison of placements re-derived from the snapshot; Python standard library xml.etree.ElementTree parsing of the golden SVG",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "volleyball.scene2d.geometry"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The golden boards are parsed with the Python standard library XML parser and every player, ball, guide and arrow placement is re-derived from the snapshot with numpy (screen x = court z, screen y = minus court x), so the SVG geometry has a second independent implementation of the mapping."
+    },
+    {
+      "id": "volleyball-numpy-shapely-rally",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "numpy finite differences (speed, acceleration, 60 Hz ball keys over the net) and shapely box/Point half-court coverage over the choreography dump, plus an independent ring-simulation state machine of FIVB rally scoring, rotation, server and side switches",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "volleyball.rally-state-machine",
+        "volleyball.rally-choreography"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The owned state machine and choreographer are compared with a separately written Python state machine on 60 seeded matches (about 6000 rallies: events, score, sets, rotations, server, side switches) and with numpy and shapely recomputations of player speed, acceleration, own-half containment and net clearance on five dumped rallies."
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": [],
+  "oracleHostPackages": []
+}

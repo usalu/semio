@@ -168,14 +168,14 @@ pub fn handle(payload: &SetView, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &C
         ctx.presence_out.push(ctx.presence.claim_workset(&payload.value, claim));
         return Ok(Emit::default());
     }
-    let view = ctx.view.clone().ok_or_else(|| fault("bim.view.window-required", "a view parameter belongs to one open window"))?;
+    let view = ctx.view.ok_or_else(|| fault("bim.view.window-required", "a view parameter belongs to one open window"))?;
     let mut emit = Emit::default();
     let mutation = match ctx.window_kind.as_str() {
-        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::addressed(&view, plan_view(payload, doc.snapshot, ctx)?)?,
-        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::addressed(&view, world_view(payload, doc.snapshot, ctx)?)?,
-        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::addressed(&view, section_view(payload, doc.snapshot, ctx)?)?,
-        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::config::addressed(&view, schedule_view(payload, doc.snapshot, ctx)?)?,
-        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::config::addressed(&view, sheet_view(payload, doc.snapshot, ctx)?)?,
+        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::addressed(view, plan_view(payload, doc.snapshot, ctx)?)?,
+        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::addressed(view, world_view(payload, doc.snapshot, ctx)?)?,
+        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::addressed(view, section_view(payload, doc.snapshot, ctx)?)?,
+        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::config::addressed(view, schedule_view(payload, doc.snapshot, ctx)?)?,
+        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::config::addressed(view, sheet_view(payload, doc.snapshot, ctx)?)?,
         other => return Err(fault("bim.view.window-unsupported", format!("the window '{other}' has no view parameters"))),
     };
     emit.window_config_mutations.push(mutation);

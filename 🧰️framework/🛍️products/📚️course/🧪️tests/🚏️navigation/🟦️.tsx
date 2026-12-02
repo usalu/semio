@@ -386,7 +386,7 @@ describe("🚏️ the navbar", () => {
     await arrived();
     const entries = window.history.length;
 
-    await user.click(within(screen.getByRole("region", { name: "Leaderboard" })).getByRole("button", { name: "Full leaderboard" }));
+    await user.click(within(screen.getByRole("region", { name: "Leaderboard" })).getByRole("link", { name: "Leaderboard" }));
     expect(openedPage()).toBe("board");
     expect(pane("board").hasAttribute("inert")).toBe(false);
     expect(window.location.hash).toBe("#board");

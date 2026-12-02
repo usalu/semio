@@ -8,7 +8,7 @@ use semio_hub_artifact_authority::{CheckpointPublicationOrchestrator, VerifiedCh
 use semio_hub_directory_contract::error::{DirectoryError, DirectoryResult};
 use semio_hub_directory_contract::model::{SocketSessionBindingStatus, SpaceRole};
 use semio_hub_directory_service::{DirectoryService, HubVerifiedCheckpointPublisher};
-use semio_hub_directory::{ArtifactCreationDirectory, AuthSessionDirectory, SpaceDirectory};
+use semio_hub_directory::{ArtifactCreationDirectory, AuthSessionDirectory, DocumentDirectory, SpaceDirectory};
 use directory::os_directory::schema::space_artifact_creation::{SpaceArtifactCreateV1, SpaceArtifactCreationCatalogV1, SpaceArtifactCreationPhaseV1, SpaceArtifactCreationStatusV1};
 use std::sync::Arc;
 use semio_hub_artifact_creation::{ARTIFACT_CREATION_DEADLINE_MS, ARTIFACT_CREATION_PAIR_MAX_BYTES, ARTIFACT_CREATION_STALL_BOUND_MS, ArtifactCreationAcceptanceV1, ArtifactCreationActorV1, ArtifactCreationClaimV1, ArtifactCreationCommitAuthorityV1, ArtifactCreationExecutionV1, ArtifactCreationFactAppendV1, ArtifactCreationFactBodyV1, ArtifactCreationIntentV1, ArtifactCreationOperationV1, ArtifactCreationPreparedV1, ArtifactGenesisCandidate, ArtifactGenesisRequest, materialize_selected_genesis};

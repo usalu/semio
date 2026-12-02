@@ -21458,22 +21458,55 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 1.5,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "sling-lb": {
+        "abductionDeg": -4.59885,
+        "angleDeg": 30.8694
+       },
+       "sling-lt": {
+        "abductionDeg": -4.982,
+        "angleDeg": -31.3077
+       },
+       "sling-rb": {
+        "abductionDeg": 5.3171,
+        "angleDeg": 30.8694
+       },
+       "sling-rt": {
+        "abductionDeg": 5.7025,
+        "angleDeg": -31.3077
+       }
+      }
      },
      {
       "t": 3,
       "pose": "slung",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 4,
       "pose": "slung",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 6.5,
+      "pose": "slung",
+      "ease": "out",
+      "bones": {
+       "lift": {
+        "dy": 0.3
+       }
+      }
      },
      {
       "t": 9,
       "pose": "lifted",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 10,

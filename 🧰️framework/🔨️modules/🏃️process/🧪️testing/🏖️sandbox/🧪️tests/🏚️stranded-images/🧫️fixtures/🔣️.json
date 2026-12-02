@@ -1,0 +1,18 @@
+{
+  "graceMilliseconds": 60000,
+  "alive": [100],
+  "attached": [
+    {"image": "/r/a1/img.dmg", "target": "/r/a1/m", "device": "/dev/disk9"},
+    {"image": "/r/b2/img.dmg", "target": "/r/b2/m", "device": "/dev/disk10"},
+    {"image": "/r/c3/img.dmg", "target": "/r/c3/m", "device": "/dev/disk11"},
+    {"image": "/r/d4/img.dmg", "target": "/r/d4/m", "device": "/dev/disk12"},
+    {"image": "/elsewhere/img.dmg", "target": "/elsewhere/m", "device": "/dev/disk13"}
+  ],
+  "units": {
+    "/r/a1": {"pid": 100, "ageMilliseconds": 999999},
+    "/r/b2": {"pid": 200, "ageMilliseconds": 0},
+    "/r/c3": {"ageMilliseconds": 120000},
+    "/r/d4": {"ageMilliseconds": 1000}
+  },
+  "stranded": ["/r/b2/img.dmg", "/r/c3/img.dmg"]
+}

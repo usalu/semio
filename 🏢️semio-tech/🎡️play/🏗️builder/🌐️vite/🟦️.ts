@@ -48,9 +48,17 @@ const resolvedPlaygroundAssets = runtimeTargets.flatMap(target => target.assets)
 const { extensionModuleDirNames } = playRuntimeModuleLayout(runtimeTargets);
 const scopeHasPuzzle = runtimeTargets.some(target => target.pluginId === "puzzle");
 
-export default defineOwnedBuildConfigFactory(({ command, mode }) => {
-  const development = command === "serve" ? readPlayActivation(repoRoot, scope) : undefined;
-  const pluginModulesDir = builtPluginModulesRootIn(repoRoot, readBuildMode(mode));
+type PlayComponentReplay = Readonly<{
+  sourceRoot: string;
+  moduleRoot: string;
+  activation: ReturnType<typeof readPlayActivation>;
+}>;
+
+/** 🎬️ Creates the Play configuration for a verified private component replay or the live workspace. */
+export const playViteConfig = (replay?: PlayComponentReplay) => defineOwnedBuildConfigFactory(({ command, mode }) => {
+  if (replay && (command !== "serve" || mode !== "prototype" || scope !== "standards")) throw Error("Component replay requires the prototype Standards server");
+  const development = command === "serve" ? replay?.activation ?? readPlayActivation(repoRoot, scope) : undefined;
+  const pluginModulesDir = replay?.moduleRoot ?? builtPluginModulesRootIn(repoRoot, readBuildMode(mode));
   const installedExtensionsDir = development?.extensionsDirectory ?? pluginModulesDir;
   const extensionDir = (name: string): string => playExtensionDirectory(name, pluginModulesDir, development?.extensionDirectories);
   return {
@@ -98,8 +106,8 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => {
       semioBlobVitePlugin(),
       semioAgentBridgeRendezvousVitePlugin({ shellKind: "react" }),
       ...(development && scope === undefined ? [playUnionReceiptVitePlugin({ workspace: repoRoot })] : []),
-      ...(development ? [semioActivationVitePlugin({ receiptDirectory: development.receiptDirectory, moduleRoot: pluginModulesDir, installRoot: installedExtensionsDir, components: playActivationComponents(repoRoot, development.extensionDirectories, development.receipt.plugins.map(plugin => plugin.pluginId)) })] : []),
-      ...(command === "serve" ? [semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, streams: devStreamMuxServer })] : []),
+      ...(development ? [semioActivationVitePlugin({ receiptDirectory: development.receiptDirectory, moduleRoot: pluginModulesDir, installRoot: installedExtensionsDir, ...(replay ? { replaySourceRoot: replay.sourceRoot } : {}), components: playActivationComponents(replay?.sourceRoot ?? repoRoot, development.extensionDirectories, development.receipt.plugins.map(plugin => plugin.pluginId)) })] : []),
+      ...(command === "serve" && !replay ? [semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, streams: devStreamMuxServer })] : []),
       ...semioAssetsVitePlugin(repoRoot),
       ...(command === "build" ? [] : staticDirMountVitePlugins(repoRoot, [...playDevStaticDirMounts(repoRoot, extensionDir, readBuildMode(mode), runtimeTargets), ...runtimeAssetDeliveries(), ...packageAssetDeliveries()])),
       ...createAssetBuildPluginsV1(repoRoot, resolvedPlaygroundAssets, PLAYGROUND_ASSET_PROVIDERS_V1, playGisMapTileServeMode(command === "build" ? "build" : "serve")),
@@ -113,3 +121,4 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => {
     build: semioViteBuild(undefined, buildModePolicy(readBuildMode(mode))),
   };
 });
+export default playViteConfig();

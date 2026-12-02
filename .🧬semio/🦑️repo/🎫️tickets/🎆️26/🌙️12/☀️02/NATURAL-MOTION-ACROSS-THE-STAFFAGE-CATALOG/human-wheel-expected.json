@@ -1,0 +1,28 @@
+{
+  "glide-and-brake": {
+    "distanceM": 3.2094224949741177,
+    "riseM": 0,
+    "entryMS": 1.035297579023909,
+    "brakeS": 2.2
+  },
+  "pedal-cycle": {
+    "distanceM": 17.090264035528477,
+    "riseM": 0
+  },
+  "brake-and-stop": {
+    "distanceM": 3.4160001951855943,
+    "riseM": 0
+  },
+  "push-cycle": {
+    "distanceM": 3.8327430373795477,
+    "riseM": 0
+  },
+  "ramp-roll": {
+    "distanceM": 3.8327430373795477,
+    "riseM": 0.3182919846952654
+  },
+  "drive-cruise": {
+    "distanceM": 3.9269908169872414,
+    "riseM": 0
+  }
+}

@@ -101,6 +101,8 @@
       "const": {
         "command": "createNode",
         "id": "AfterExportCancel",
+        "omitNodeFields": ["radius", "width", "scale"],
+        "omitHandleFields": ["radius", "scale"],
         "undo": true,
         "redo": true
       }

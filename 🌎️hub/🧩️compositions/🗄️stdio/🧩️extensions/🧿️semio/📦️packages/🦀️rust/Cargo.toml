@@ -18,6 +18,7 @@ role = "hub"
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 # 🧩️ Composition Dependencies
 semio-hub-stdio-catalog-projection = { workspace = true }

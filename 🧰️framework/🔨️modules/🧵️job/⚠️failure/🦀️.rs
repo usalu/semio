@@ -90,6 +90,19 @@ impl OriginalTurnFailure{
  pub fn diagnostic(&self)->String{
   let code=match &self.primary{OriginalTurnPrimary::Fault(fault)=>fault.code.0.clone(),OriginalTurnPrimary::Value(error)=>format!("{:?}",error.kind),OriginalTurnPrimary::Domain(original)=>original.code().to_owned(),_=>"original-turn".to_owned()};
   let mut text=format!("{code}: {}",self.primary.message());
+  let cause=match &self.primary{
+   OriginalTurnPrimary::Value(error)=>Some(error),
+   OriginalTurnPrimary::Receiving(original)=>original.refusal(),
+   OriginalTurnPrimary::Retirement(original)=>original.primary().or(original.work_refusal()).or(original.receipt_refusal()),
+   OriginalTurnPrimary::RetirementReceiving(original)=>original.retirement.primary().or(original.retirement.work_refusal()).or(original.retirement.receipt_refusal()),
+   OriginalTurnPrimary::SourceClose(OriginalSourceCloseFailure::Value(error))=>Some(error),
+   OriginalTurnPrimary::SourceClose(OriginalSourceCloseFailure::Cancellation(semio_framework_async::CancelTokenRetirementError::Refused(error)))=>Some(error),
+   OriginalTurnPrimary::SourceClose(OriginalSourceCloseFailure::Retirement(original))=>original.primary().or(original.work_refusal()).or(original.receipt_refusal()),
+   OriginalTurnPrimary::NativeSource(original)=>original.source_refusal.as_ref().or_else(||original.call.as_ref().err().and_then(|failure|failure.operation.as_ref().or(failure.context.as_ref()).or(failure.receipt_refusal.as_ref()))),
+   OriginalTurnPrimary::NativeRetirementSource(original)=>native_retirement_child(original).and_then(|child|child.refusal()).or_else(||original.source_refusal.as_ref().or_else(||original.call.as_ref().err().and_then(|failure|failure.operation.as_ref().or(failure.context.as_ref()).or(failure.receipt_refusal.as_ref())))),
+   _=>None,
+  };
+  if let Some(scope)=cause.and_then(ValueError::scope){text.push_str(" [");text.push_str(scope);text.push(']');}
   if let OriginalTurnPrimary::Fault(fault)=&self.primary{if let Some(params)=fault.params.as_deref(){for(name,value)in &params.0{text.push_str(&format!(" {name}={value}"))}}}
   text
  }
@@ -127,3 +140,7 @@ pub use native_snapshot_projection::{OriginalNativeSnapshotFailure,project_origi
 #[path="🫴️projection/🔤️json/🦀️.rs"]
 mod json_failure_projection;
 pub use json_failure_projection::{OriginalJsonFailure,project_original_json_failure,key_original_json_failure};
+
+#[cfg(test)]
+#[path="🧪️tests/🔎️scope.rs"]
+mod scoped_close_diagnostic_tests;

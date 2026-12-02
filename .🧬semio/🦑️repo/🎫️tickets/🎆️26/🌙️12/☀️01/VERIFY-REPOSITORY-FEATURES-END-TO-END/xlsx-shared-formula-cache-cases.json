@@ -1,0 +1,187 @@
+{
+  "format": "xlsx-shared-formula-cache-parity-v1",
+  "cases": [
+    {
+      "id": "no-match",
+      "anchor": 0,
+      "target": "7",
+      "shared": 3,
+      "cells": [
+        {
+          "group": "7",
+          "formula": "$A$1"
+        },
+        {
+          "group": "8",
+          "formula": "$B$2"
+        }
+      ],
+      "expected": "ok",
+      "expectedValues": [],
+      "matching": 0
+    },
+    {
+      "id": "first-master-after-follower",
+      "anchor": 1,
+      "target": "7",
+      "shared": 3,
+      "cells": [
+        {
+          "group": "7",
+          "formula": "",
+          "cached": "4"
+        },
+        {
+          "group": "7",
+          "formula": "$A$1"
+        },
+        {
+          "group": "7",
+          "formula": "",
+          "cached": "5"
+        }
+      ],
+      "expected": "ok",
+      "expectedValues": [
+        "$A$1|4",
+        "$A$1|5"
+      ],
+      "matching": 2
+    },
+    {
+      "id": "earlier-master-wins",
+      "anchor": 1,
+      "target": "7",
+      "shared": 3,
+      "cells": [
+        {
+          "group": "7",
+          "formula": "$A$1"
+        },
+        {
+          "group": "7",
+          "formula": "$B$2"
+        },
+        {
+          "group": "7",
+          "formula": "",
+          "cached": "9"
+        }
+      ],
+      "expected": "ok",
+      "expectedValues": [
+        "$A$1|",
+        "$A$1|9"
+      ],
+      "matching": 2
+    },
+    {
+      "id": "first-type-error-precedes-unrelated-group-error",
+      "anchor": 0,
+      "target": "7",
+      "shared": 3,
+      "cells": [
+        {
+          "group": "7",
+          "formula": "$A$1"
+        },
+        {
+          "group": "7",
+          "formula": "",
+          "typeError": true
+        },
+        {
+          "group": "8",
+          "formula": "",
+          "groupError": true
+        }
+      ],
+      "expected": "type",
+      "matching": 0
+    },
+    {
+      "id": "master-scan-rejects-unrelated-error",
+      "anchor": 0,
+      "target": "7",
+      "shared": 3,
+      "cells": [
+        {
+          "group": "7",
+          "formula": "$A$1"
+        },
+        {
+          "group": "7",
+          "formula": ""
+        },
+        {
+          "group": "8",
+          "formula": "",
+          "groupError": true
+        }
+      ],
+      "expected": "index",
+      "matching": 0
+    },
+    {
+      "id": "missing-shared-table-falls-back",
+      "anchor": 0,
+      "target": "7",
+      "shared": null,
+      "cells": [
+        {
+          "group": "7",
+          "formula": "$A$1"
+        },
+        {
+          "group": "7",
+          "formula": "",
+          "cached": "1"
+        }
+      ],
+      "expected": "ok",
+      "expectedValues": [
+        "$A$1|1"
+      ],
+      "matching": 1
+    },
+    {
+      "id": "orphan-is-excluded",
+      "anchor": 0,
+      "target": "7",
+      "shared": 0,
+      "cells": [
+        {
+          "group": "8",
+          "formula": "$A$1"
+        },
+        {
+          "group": "7",
+          "formula": ""
+        }
+      ],
+      "expected": "ok",
+      "expectedValues": [],
+      "matching": 1
+    },
+    {
+      "id": "foreign-formula-is-ignored",
+      "anchor": 0,
+      "target": "7",
+      "shared": 3,
+      "cells": [
+        {
+          "group": "7",
+          "formula": "$A$1"
+        },
+        {
+          "group": "7",
+          "formula": "",
+          "foreign": true
+        }
+      ],
+      "expected": "ok",
+      "expectedValues": [],
+      "matching": 0
+    }
+  ]
+}

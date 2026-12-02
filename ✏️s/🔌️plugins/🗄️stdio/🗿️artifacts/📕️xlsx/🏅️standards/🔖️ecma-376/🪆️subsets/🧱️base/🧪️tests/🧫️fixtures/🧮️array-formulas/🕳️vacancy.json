@@ -1,0 +1,13 @@
+{
+  "schema": "semio.xlsx.array-vacancy/v1",
+  "array": { "anchor": "B2", "range": "B2:B4", "formula": "A2:A4*2" },
+  "merge": "D6:E7",
+  "styledCell": "D2",
+  "cases": [
+    { "target": "A1", "outcome": "vacant" },
+    { "target": "B2", "outcome": "array rectangle overlaps an existing array formula" },
+    { "target": "B3", "outcome": "array rectangle overlaps an existing array formula" },
+    { "target": "D2", "outcome": "array rectangle contains an occupied cell" },
+    { "target": "E7", "outcome": "array rectangle overlaps merged cells" }
+  ]
+}

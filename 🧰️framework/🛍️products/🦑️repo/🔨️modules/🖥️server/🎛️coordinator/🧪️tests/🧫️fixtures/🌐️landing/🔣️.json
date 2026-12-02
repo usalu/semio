@@ -1,0 +1,14 @@
+[
+  {
+    "header": "de-CH,en;q=0.5",
+    "locale": "de"
+  },
+  {
+    "header": "fr,de;q=0.3,en;q=0.9",
+    "locale": "en"
+  },
+  {
+    "header": "fr,en;q=0",
+    "locale": null
+  }
+]

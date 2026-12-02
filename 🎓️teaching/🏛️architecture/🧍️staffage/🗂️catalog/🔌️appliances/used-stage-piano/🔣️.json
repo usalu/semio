@@ -16287,27 +16287,101 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 0.4,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "pedal": {
+        "dy": 0.0475
+       },
+       "psu": {
+        "dy": 0.0475
+       }
+      }
      },
      {
       "t": 0.8,
       "pose": "accessories-raised",
-      "ease": "linear"
+      "ease": "in"
+     },
+     {
+      "t": 1.3,
+      "pose": "accessories-raised",
+      "ease": "out",
+      "bones": {
+       "pedal-slide": {
+        "dx": -0.15
+       },
+       "psu-slide": {
+        "dx": -0.125
+       }
+      }
      },
      {
       "t": 1.8,
       "pose": "accessories-aside",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 2.05,
+      "pose": "accessories-aside",
+      "ease": "out",
+      "bones": {
+       "pedal": {
+        "dy": 0.04
+       },
+       "psu": {
+        "dy": 0.04
+       }
+      }
      },
      {
       "t": 2.3,
       "pose": "accessories-down",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 3.05,
+      "pose": "accessories-down",
+      "ease": "out",
+      "bones": {
+       "case-lid": {
+        "angleDeg": -90.0
+       }
+      }
      },
      {
       "t": 3.8,
       "pose": "case-closed",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 4.9,
+      "pose": "case-closed",
+      "ease": "out",
+      "bones": {
+       "case": {
+        "angleDeg": 45.0
+       },
+       "case-lift": {
+        "dy": 0.185
+       },
+       "case-slide": {
+        "dx": 0.12
+       },
+       "piano": {
+        "angleDeg": 45.0
+       },
+       "piano-lift": {
+        "dy": 0.1865
+       },
+       "piano-slide": {
+        "dx": 0.0965
+       }
+      }
      },
      {
       "t": 6,

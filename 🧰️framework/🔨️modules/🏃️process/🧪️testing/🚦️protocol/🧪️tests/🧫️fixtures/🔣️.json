@@ -1,5 +1,11 @@
 {
   "version": 1,
+  "xmlMessages": [
+    {
+      "input": "Fräsen 🧬️ <&> \"\u0000\u000b\ud800\ufffe",
+      "expected": "Fräsen 🧬️ <&> \""
+    }
+  ],
   "shards": [
     {
       "name": "no shard keeps the list as given",

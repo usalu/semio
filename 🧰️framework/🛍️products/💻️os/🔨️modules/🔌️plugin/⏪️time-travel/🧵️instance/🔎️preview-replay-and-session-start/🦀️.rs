@@ -1,4 +1,4 @@
-//! 🔎️ Preview, replay and session start of the instance time-travel turns: the preview, its adoption, the replay start, the commit, the member publication and the session start. See [`super`].
+//! 🔎️ Preview, replay and session start of the instance time-travel turns: the preview, its adoption, the replay start, the commit and the session start. See [`super`].
 
 use super::*;
 use semio_framework::Fault;
@@ -53,22 +53,6 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🌿️ The original finalize effect enters a paid typed request slot; maintenance retains and drives its genuine completed result.
     pub(super) async fn commit_time_travel(&mut self,finalization:store::HistoryFinalization,meta:Option<&ActionMeta>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Vec<TimeTravelEffect>,Fault>{let mut request=Some(finalization);self.time_travel_commit(&mut request,meta.map(|meta|meta.actor.as_str()),cx).await?;assert!(request.is_none(),"original finalize effect preflight retains enough request custody");self.note_time_travel_changed(false,true);Ok(Vec::new())}
 
-    /// 🌿️ After a finalize on a composed member (design §12), once the session already finalized (a failure here never
-    /// strands it): the history logs the edit under its glossary label, the parent re-derives from the replayed child — its
-    /// immutable children root republishes that member, whose identity stays the live child's — and every transition the
-    /// finalize `authored` on the member (an alternative's commit and `Branch` too, never only its last `Supersede`) crosses
-    /// the parent's backbone on the member's lane. A finalize on the document's own store needs none of this: its store
-    /// announces its own transitions, backfilled like every remote one.
-    async fn publish_time_travel_member(&mut self, authored: Vec<u8>) -> Result<(), Fault> {
-        let Some(member) = self.time_travel.member.as_ref() else { return Ok(()) };
-        let key = member.key.clone();
-        let label = TimeTravelLabel::MemberEdited.localized(LocalizedLabel::native);
-        self.history.push_log_entry(CommandLogAppend { action_id: HISTORY_EDIT_COMMIT_ACTION_ID, label, kind: ActionKind::History, edit_id: None, transition_id: None, timestamp: None, inverse: None });
-        let generation = self.child_composition.admit_child_content_publication()?;
-        self.child_composition.publish_member_content(generation, key.borrowed()).await?;
-        self.child_composition.send_member_lane(&mut *self.stores, &key, authored).await
-    }
-
     /// ✏️ Opens (or retargets) the session on `mutationId` of the store `store` names (`<slot>/<childId>`, a composed
     /// member, design §12; absent: the document's own): refused while a mutating tool run or an agent transaction holds
     /// this instance, for a store the instance does not compose, for a session open on another store, for an unknown
@@ -99,7 +83,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let Some((path, key, entry)) = MemberPath::parse(store).and_then(|path| self.child_composition.children.resolve(&path).map(|(key, entry)| (path, key, entry))) else {
                         return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownMutation));
                     };
-                    Some(TimeTravelMemberSubject { key, path, dialect: entry.reference.dialect.clone(), owners: None, children: None, review_children: None, metadata_close: None, metadata_retired: false })
+                    Some(TimeTravelMemberSubject { key, path, dialect: entry.reference.dialect.clone(), owners: None, children: None, review_children: None, metadata_close: None, metadata_retired: false, finalized_projection: false, replay_outbound_lane: None })
                 }
             };
             self.time_travel.member = member;

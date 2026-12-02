@@ -1,0 +1,7 @@
+# Puzzle Export Send And Store Paths
+
+The recorded browser Wasm compiler failure had five unresolved `store::os_store::snapshot_read` references in Puzzle's retained export and three failures because its serializer job trait object was not `Send`. Both were still present in the live source. The export now imports the existing `semio_os_kernel::os_store::snapshot_read` module and uses its original snapshot custody functions. `OwnedSerializerJob` now explicitly requires `Send`, preserving the retained command's thread-transfer contract even on browser Wasm, where `InteractiveJob` alone does not require it. A compile-time assertion checks `Puzzle2dExportWork: Send`.
+
+A repository-wide tracked Rust search found three `OwnedSerializerJob` implementations: the generic Puzzle JSON producer, Drawing's producer, and a Drawing test fixture. The explicit trait bound requires the compiler to check all actual implementations; no unsafe implementation was added. The previous Wasm compiler log is the red evidence. The bounded `wasm32-unknown-unknown` check of `semio-s-artifact-puzzle-2d-retained` passed in the prototype profile (121m 07s, 1,288 units), including the compile-time Send assertion. Drawing's Wasm implementation has not been independently checked by this command.
+
+The canonical Puzzle Wasm producer was subsequently started under a 2,048 MiB, one-job capacity grant with `CARGO_BUILD_JOBS=1` and `SEMIO_OFFLOAD=never`. Its result is pending in the ticket's generated log.

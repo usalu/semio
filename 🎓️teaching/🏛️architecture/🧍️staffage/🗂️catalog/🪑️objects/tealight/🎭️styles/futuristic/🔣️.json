@@ -1,0 +1,195 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "tealight",
+    "style": "futuristic",
+    "provenance": {"author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-30", "notes": {"en": "A small bright flame rises from a low metal cup.", "de": "Eine kleine helle Flamme steigt aus einem niedrigen Metallbecher."}},
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {"minDenominator": 20, "maxDenominator": 75},
+        "geometry": {
+          "elevation": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 30.19, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.017], [0.002, 0.019], [0.016, 0.019], [0.016, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wax", "bone": "wick", "role": "body", "z": 30.17, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.017], [0.005, 0.017], [0.005, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 30.01, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.001], [0.012, 0.0009], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glow", "bone": "flame-body", "role": "body", "z": 30.036, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.13, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0015], [0.005, 0.004], [0.012, 0.0018], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-body", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true, "lateralScale": 0.9}},
+            {"id": "tip", "bone": "flame-tip", "role": "body", "z": 30.028, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.0022], [0.002, 0.0028], [0.014, 0.0005], [0.014, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-tip", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 30.19, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.017], [0.002, 0.019], [0.016, 0.019], [0.016, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wax", "bone": "wick", "role": "body", "z": 30.17, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.017], [0.005, 0.017], [0.005, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 30.01, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.001], [0.012, 0.0009], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glow", "bone": "flame-body", "role": "body", "z": 30.04, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.13, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0015], [0.005, 0.004], [0.012, 0.0018], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-body", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true, "lateralScale": 0.9}},
+            {"id": "tip", "bone": "flame-tip", "role": "body", "z": 30.028, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.0022], [0.002, 0.0028], [0.014, 0.0005], [0.014, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-tip", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 30.16, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.13, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.017], [0.002, 0.019], [0.016, 0.019], [0.016, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wax", "bone": "wick", "role": "body", "z": 30.195, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.13, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.017], [0.005, 0.017], [0.005, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 30.265, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.13, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.001], [0.012, 0.0009], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glow", "bone": "flame-body", "role": "body", "z": 30.305, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.13, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0015], [0.005, 0.004], [0.012, 0.0018], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-body", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true, "lateralScale": 0.9}},
+            {"id": "tip", "bone": "flame-tip", "role": "body", "z": 30.405, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.13, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.0022], [0.002, 0.0028], [0.014, 0.0005], [0.014, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-tip", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A small bright flame rises from a low metal cup.", "de": "Eine kleine helle Flamme steigt aus einem niedrigen Metallbecher."},
+          "proportions": {"en": "The paraffin disc sits just below the rim around a short wick.", "de": "Die Paraffinscheibe liegt knapp unter dem Rand um einen kurzen Docht."},
+          "simplified": {"en": "Wick and two flame zones", "de": "Docht und zwei Flammenzonen"},
+          "omitted": {"en": "Wax ripples", "de": "Wachswellen"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 30.19, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.0175], [0.0025, 0.019], [0.016, 0.019], [0.016, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wax", "bone": "wick", "role": "body", "z": 30.17, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0168], [0.0055, 0.017], [0.0055, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 30.012, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.0012], [0.012, 0.001], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glow", "bone": "flame-body", "role": "body", "z": 30.0376, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.11, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0015], [0.0055, 0.004], [0.012, 0.0018], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-body", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true, "lateralScale": 0.94}},
+            {"id": "tip", "bone": "flame-tip", "role": "body", "z": 30.028, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.0024], [0.002, 0.0028], [0.014, 0.0006], [0.014, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-tip", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 30.19, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.0175], [0.0025, 0.019], [0.016, 0.019], [0.016, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wax", "bone": "wick", "role": "body", "z": 30.17, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0168], [0.0055, 0.017], [0.0055, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 30.012, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.0012], [0.012, 0.001], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glow", "bone": "flame-body", "role": "body", "z": 30.04, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.11, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0015], [0.0055, 0.004], [0.012, 0.0018], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-body", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true, "lateralScale": 0.94}},
+            {"id": "tip", "bone": "flame-tip", "role": "body", "z": 30.028, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.0024], [0.002, 0.0028], [0.014, 0.0006], [0.014, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-tip", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 30.16, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.11, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.0175], [0.0025, 0.019], [0.016, 0.019], [0.016, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wax", "bone": "wick", "role": "body", "z": 30.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.11, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0168], [0.0055, 0.017], [0.0055, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 30.265, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.11, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.0012], [0.012, 0.001], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glow", "bone": "flame-body", "role": "body", "z": 30.305, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.11, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0015], [0.0055, 0.004], [0.012, 0.0018], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-body", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true, "lateralScale": 0.94}},
+            {"id": "tip", "bone": "flame-tip", "role": "body", "z": 30.405, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.11, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.0024], [0.002, 0.0028], [0.014, 0.0006], [0.014, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-tip", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A small bright flame rises from a low metal cup.", "de": "Eine kleine helle Flamme steigt aus einem niedrigen Metallbecher."},
+          "proportions": {"en": "The paraffin disc sits just below the rim around a short wick.", "de": "Die Paraffinscheibe liegt knapp unter dem Rand um einen kurzen Docht."},
+          "simplified": {"en": "Faceted cup and flame", "de": "Facettierter Becher und Flamme"},
+          "omitted": {"en": "Foil creases", "de": "Folienknicke"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 30.19, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.018], [0.003, 0.019], [0.016, 0.019], [0.016, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wax", "bone": "wick", "role": "body", "z": 30.17, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0165], [0.006, 0.017], [0.006, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 30.014, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.0014], [0.012, 0.0012], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glow", "bone": "flame-body", "role": "body", "z": 30.0388, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.09, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0015], [0.006, 0.004], [0.012, 0.0018], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-body", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true, "lateralScale": 0.97}},
+            {"id": "tip", "bone": "flame-tip", "role": "body", "z": 30.028, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.0026], [0.002, 0.0028], [0.014, 0.0007], [0.014, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-tip", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 30.19, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.018], [0.003, 0.019], [0.016, 0.019], [0.016, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wax", "bone": "wick", "role": "body", "z": 30.17, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0165], [0.006, 0.017], [0.006, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 30.014, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.0014], [0.012, 0.0012], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glow", "bone": "flame-body", "role": "body", "z": 30.04, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.09, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0015], [0.006, 0.004], [0.012, 0.0018], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-body", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true, "lateralScale": 0.97}},
+            {"id": "tip", "bone": "flame-tip", "role": "body", "z": 30.028, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.0026], [0.002, 0.0028], [0.014, 0.0007], [0.014, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-tip", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 30.16, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.09, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.018], [0.003, 0.019], [0.016, 0.019], [0.016, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wax", "bone": "wick", "role": "body", "z": 30.205, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.09, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0165], [0.006, 0.017], [0.006, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 30.265, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.09, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.0014], [0.012, 0.0012], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wick", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "glow", "bone": "flame-body", "role": "body", "z": 30.305, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.09, "kind": "poly", "points": [[-0.001, 0.0], [-0.001, 0.0015], [0.006, 0.004], [0.012, 0.0018], [0.012, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-body", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true, "lateralScale": 0.97}},
+            {"id": "tip", "bone": "flame-tip", "role": "body", "z": 30.405, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.09, "kind": "poly", "points": [[-0.005, 0.0], [-0.005, 0.0026], [0.002, 0.0028], [0.014, 0.0007], [0.014, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "flame-tip", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A small bright flame rises from a low metal cup.", "de": "Eine kleine helle Flamme steigt aus einem niedrigen Metallbecher."},
+          "proportions": {"en": "The paraffin disc sits just below the rim around a short wick.", "de": "Die Paraffinscheibe liegt knapp unter dem Rand um einen kurzen Docht."},
+          "simplified": {"en": "Bright taper above rim", "de": "Helle Spitze über Rand"},
+          "omitted": {"en": "Wick fibres", "de": "Dochtfasern"}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id": "cup", "bone": "cup", "material": "aluminium-cup", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.019, -0.0079], [0.019, 0.0079], [0.0079, 0.019], [-0.0079, 0.019], [-0.019, 0.0079], [-0.019, -0.0079], [-0.0079, -0.019], [0.0079, -0.019]], "from": 0.0, "to": 0.002, "taperTo": [0.8947, 1.0]},
+          {"id": "cup-1", "bone": "cup", "material": "aluminium-cup", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.019, -0.0079], [0.019, 0.0079], [0.0079, 0.019], [-0.0079, 0.019], [-0.019, 0.0079], [-0.019, -0.0079], [-0.0079, -0.019], [0.0079, -0.019]], "from": 0.002, "to": 0.016},
+          {"id": "wax", "bone": "wick", "material": "paraffin", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.017, -0.007], [0.017, 0.007], [0.007, 0.017], [-0.007, 0.017], [-0.017, 0.007], [-0.017, -0.007], [-0.007, -0.017], [0.007, -0.017]], "from": -0.001, "to": 0.005},
+          {"id": "wick", "bone": "wick", "material": "wick-cotton", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.001, -0.0004], [0.001, 0.0004], [0.0004, 0.001], [-0.0004, 0.001], [-0.001, 0.0004], [-0.001, -0.0004], [-0.0004, -0.001], [0.0004, -0.001]], "from": 0.004, "to": 0.012, "taperTo": [1.0, 0.9]},
+          {"id": "glow", "bone": "flame-body", "material": "flame", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.004, -0.0015], [0.004, 0.0015], [0.0017, 0.0036], [-0.0017, 0.0036], [-0.004, 0.0015], [-0.004, -0.0015], [-0.0017, -0.0036], [0.0017, -0.0036]], "from": -0.001, "to": 0.005, "taperTo": [0.375, 1.0]},
+          {"id": "glow-1", "bone": "flame-body", "material": "flame", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.004, -0.0015], [0.004, 0.0015], [0.0017, 0.0036], [-0.0017, 0.0036], [-0.004, 0.0015], [-0.004, -0.0015], [-0.0017, -0.0036], [0.0017, -0.0036]], "from": 0.005, "to": 0.012, "taperTo": [1.0, 0.45]},
+          {"id": "tip", "bone": "flame-tip", "material": "flame", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.0028, -0.0012], [0.0028, 0.0012], [0.0012, 0.0028], [-0.0012, 0.0028], [-0.0028, 0.0012], [-0.0028, -0.0012], [-0.0012, -0.0028], [0.0012, -0.0028]], "from": -0.005, "to": 0.002, "taperTo": [0.7857, 1.0]},
+          {"id": "tip-1", "bone": "flame-tip", "material": "flame", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.0028, -0.0012], [0.0028, 0.0012], [0.0012, 0.0028], [-0.0012, 0.0028], [-0.0028, 0.0012], [-0.0028, -0.0012], [-0.0012, -0.0028], [0.0012, -0.0028]], "from": 0.002, "to": 0.014, "taperTo": [1.0, 0.1786]}
+        ],
+        "decisions": {
+          "essence": {"en": "A small bright flame rises from a low metal cup.", "de": "Eine kleine helle Flamme steigt aus einem niedrigen Metallbecher."},
+          "proportions": {"en": "The paraffin disc sits just below the rim around a short wick.", "de": "Die Paraffinscheibe liegt knapp unter dem Rand um einen kurzen Docht."},
+          "simplified": {"en": "Wick and two flame zones", "de": "Docht und zwei Flammenzonen"},
+          "omitted": {"en": "Wax ripples", "de": "Wachswellen"}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "cup", "bone": "cup", "material": "aluminium-cup", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.019, -0.0079], [0.019, 0.0079], [0.0079, 0.019], [-0.0079, 0.019], [-0.019, 0.0079], [-0.019, -0.0079], [-0.0079, -0.019], [0.0079, -0.019]], "from": 0.0, "to": 0.0025, "taperTo": [0.9211, 1.0]},
+          {"id": "cup-1", "bone": "cup", "material": "aluminium-cup", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.019, -0.0079], [0.019, 0.0079], [0.0079, 0.019], [-0.0079, 0.019], [-0.019, 0.0079], [-0.019, -0.0079], [-0.0079, -0.019], [0.0079, -0.019]], "from": 0.0025, "to": 0.016},
+          {"id": "wax", "bone": "wick", "material": "paraffin", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.017, -0.007], [0.017, 0.007], [0.007, 0.017], [-0.007, 0.017], [-0.017, 0.007], [-0.017, -0.007], [-0.007, -0.017], [0.007, -0.017]], "from": -0.001, "to": 0.0055, "taperTo": [0.9882, 1.0]},
+          {"id": "wick", "bone": "wick", "material": "wick-cotton", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.0012, -0.0005], [0.0012, 0.0005], [0.0005, 0.0012], [-0.0005, 0.0012], [-0.0012, 0.0005], [-0.0012, -0.0005], [-0.0005, -0.0012], [0.0005, -0.0012]], "from": 0.004, "to": 0.012, "taperTo": [1.0, 0.8333]},
+          {"id": "glow", "bone": "flame-body", "material": "flame", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.004, -0.0016], [0.004, 0.0016], [0.0017, 0.0038], [-0.0017, 0.0038], [-0.004, 0.0016], [-0.004, -0.0016], [-0.0017, -0.0038], [0.0017, -0.0038]], "from": -0.001, "to": 0.0055, "taperTo": [0.375, 1.0]},
+          {"id": "glow-1", "bone": "flame-body", "material": "flame", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.004, -0.0016], [0.004, 0.0016], [0.0017, 0.0038], [-0.0017, 0.0038], [-0.004, 0.0016], [-0.004, -0.0016], [-0.0017, -0.0038], [0.0017, -0.0038]], "from": 0.0055, "to": 0.012, "taperTo": [1.0, 0.45]},
+          {"id": "tip", "bone": "flame-tip", "material": "flame", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.0028, -0.0012], [0.0028, 0.0012], [0.0012, 0.0028], [-0.0012, 0.0028], [-0.0028, 0.0012], [-0.0028, -0.0012], [-0.0012, -0.0028], [0.0012, -0.0028]], "from": -0.005, "to": 0.002, "taperTo": [0.8571, 1.0]},
+          {"id": "tip-1", "bone": "flame-tip", "material": "flame", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.0028, -0.0012], [0.0028, 0.0012], [0.0012, 0.0028], [-0.0012, 0.0028], [-0.0028, 0.0012], [-0.0028, -0.0012], [-0.0012, -0.0028], [0.0012, -0.0028]], "from": 0.002, "to": 0.014, "taperTo": [1.0, 0.2143]}
+        ],
+        "decisions": {
+          "essence": {"en": "A small bright flame rises from a low metal cup.", "de": "Eine kleine helle Flamme steigt aus einem niedrigen Metallbecher."},
+          "proportions": {"en": "The paraffin disc sits just below the rim around a short wick.", "de": "Die Paraffinscheibe liegt knapp unter dem Rand um einen kurzen Docht."},
+          "simplified": {"en": "Faceted cup and flame", "de": "Facettierter Becher und Flamme"},
+          "omitted": {"en": "Foil creases", "de": "Folienknicke"}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "cup", "bone": "cup", "material": "aluminium-cup", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.019, -0.0079], [0.019, 0.0079], [0.0079, 0.019], [-0.0079, 0.019], [-0.019, 0.0079], [-0.019, -0.0079], [-0.0079, -0.019], [0.0079, -0.019]], "from": 0.0, "to": 0.003, "taperTo": [0.9474, 1.0]},
+          {"id": "cup-1", "bone": "cup", "material": "aluminium-cup", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.019, -0.0079], [0.019, 0.0079], [0.0079, 0.019], [-0.0079, 0.019], [-0.019, 0.0079], [-0.019, -0.0079], [-0.0079, -0.019], [0.0079, -0.019]], "from": 0.003, "to": 0.016},
+          {"id": "wax", "bone": "wick", "material": "paraffin", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.017, -0.007], [0.017, 0.007], [0.007, 0.017], [-0.007, 0.017], [-0.017, 0.007], [-0.017, -0.007], [-0.007, -0.017], [0.007, -0.017]], "from": -0.001, "to": 0.006, "taperTo": [0.9706, 1.0]},
+          {"id": "wick", "bone": "wick", "material": "wick-cotton", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.0014, -0.0006], [0.0014, 0.0006], [0.0006, 0.0014], [-0.0006, 0.0014], [-0.0014, 0.0006], [-0.0014, -0.0006], [-0.0006, -0.0014], [0.0006, -0.0014]], "from": 0.004, "to": 0.012, "taperTo": [1.0, 0.8571]},
+          {"id": "glow", "bone": "flame-body", "material": "flame", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.004, -0.0016], [0.004, 0.0016], [0.0017, 0.0039], [-0.0017, 0.0039], [-0.004, 0.0016], [-0.004, -0.0016], [-0.0017, -0.0039], [0.0017, -0.0039]], "from": -0.001, "to": 0.006, "taperTo": [0.375, 1.0]},
+          {"id": "glow-1", "bone": "flame-body", "material": "flame", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.004, -0.0016], [0.004, 0.0016], [0.0017, 0.0039], [-0.0017, 0.0039], [-0.004, 0.0016], [-0.004, -0.0016], [-0.0017, -0.0039], [0.0017, -0.0039]], "from": 0.006, "to": 0.012, "taperTo": [1.0, 0.45]},
+          {"id": "tip", "bone": "flame-tip", "material": "flame", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.0028, -0.0012], [0.0028, 0.0012], [0.0012, 0.0028], [-0.0012, 0.0028], [-0.0028, 0.0012], [-0.0028, -0.0012], [-0.0012, -0.0028], [0.0012, -0.0028]], "from": -0.005, "to": 0.002, "taperTo": [0.9286, 1.0]},
+          {"id": "tip-1", "bone": "flame-tip", "material": "flame", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.0028, -0.0012], [0.0028, 0.0012], [0.0012, 0.0028], [-0.0012, 0.0028], [-0.0028, 0.0012], [-0.0028, -0.0012], [-0.0012, -0.0028], [0.0012, -0.0028]], "from": 0.002, "to": 0.014, "taperTo": [1.0, 0.25]}
+        ],
+        "decisions": {
+          "essence": {"en": "A small bright flame rises from a low metal cup.", "de": "Eine kleine helle Flamme steigt aus einem niedrigen Metallbecher."},
+          "proportions": {"en": "The paraffin disc sits just below the rim around a short wick.", "de": "Die Paraffinscheibe liegt knapp unter dem Rand um einen kurzen Docht."},
+          "simplified": {"en": "Bright taper above rim", "de": "Helle Spitze über Rand"},
+          "omitted": {"en": "Wick fibres", "de": "Dochtfasern"}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "cup", "bone": "cup", "material": "aluminium-cup", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.019, -0.0079], [0.019, 0.0079], [0.0079, 0.019], [-0.0079, 0.019], [-0.019, 0.0079], [-0.019, -0.0079], [-0.0079, -0.019], [0.0079, -0.019]], "from": 0.0, "to": 0.004, "taperTo": [0.9579, 1.0]},
+          {"id": "cup-1", "bone": "cup", "material": "aluminium-cup", "role": "body", "tone": 0.26, "swatch": "hull", "kind": "extrude", "plane": "yz", "profile": [[0.019, -0.0079], [0.019, 0.0079], [0.0079, 0.019], [-0.0079, 0.019], [-0.019, 0.0079], [-0.019, -0.0079], [-0.0079, -0.019], [0.0079, -0.019]], "from": 0.004, "to": 0.016},
+          {"id": "wax", "bone": "wick", "material": "paraffin", "role": "body", "tone": 0.42, "swatch": "hull-lift", "kind": "extrude", "plane": "yz", "profile": [[0.017, -0.007], [0.017, 0.007], [0.007, 0.017], [-0.007, 0.017], [-0.017, 0.007], [-0.017, -0.007], [-0.007, -0.017], [0.007, -0.017]], "from": -0.001, "to": 0.0066, "taperTo": [0.9412, 1.0]},
+          {"id": "wick", "bone": "wick", "material": "wick-cotton", "role": "body", "tone": 0.14, "swatch": "hull-deep", "kind": "extrude", "plane": "yz", "profile": [[0.0016, -0.0007], [0.0016, 0.0007], [0.0007, 0.0016], [-0.0007, 0.0016], [-0.0016, 0.0007], [-0.0016, -0.0007], [-0.0007, -0.0016], [0.0007, -0.0016]], "from": 0.004, "to": 0.012, "taperTo": [1.0, 0.9375]},
+          {"id": "glow", "bone": "flame-body", "material": "flame", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.004, -0.0017], [0.004, 0.0017], [0.0017, 0.004], [-0.0017, 0.004], [-0.004, 0.0017], [-0.004, -0.0017], [-0.0017, -0.004], [0.0017, -0.004]], "from": -0.001, "to": 0.0065, "taperTo": [0.375, 1.0]},
+          {"id": "glow-1", "bone": "flame-body", "material": "flame", "role": "body", "tone": 0.6, "swatch": "holo", "kind": "extrude", "plane": "yz", "profile": [[0.004, -0.0017], [0.004, 0.0017], [0.0017, 0.004], [-0.0017, 0.004], [-0.004, 0.0017], [-0.004, -0.0017], [-0.0017, -0.004], [0.0017, -0.004]], "from": 0.0065, "to": 0.012, "taperTo": [1.0, 0.45]},
+          {"id": "tip", "bone": "flame-tip", "material": "flame", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.003, -0.0012], [0.003, 0.0012], [0.0012, 0.003], [-0.0012, 0.003], [-0.003, 0.0012], [-0.003, -0.0012], [-0.0012, -0.003], [0.0012, -0.003]], "from": -0.005, "to": 0.002, "taperTo": [1.0, 0.9333]},
+          {"id": "tip-1", "bone": "flame-tip", "material": "flame", "role": "body", "tone": 0.86, "swatch": "cyan", "kind": "extrude", "plane": "yz", "profile": [[0.0028, -0.0012], [0.0028, 0.0012], [0.0012, 0.0028], [-0.0012, 0.0028], [-0.0028, 0.0012], [-0.0028, -0.0012], [-0.0012, -0.0028], [0.0012, -0.0028]], "from": 0.002, "to": 0.014, "taperTo": [1.0, 0.3214]}
+        ],
+        "decisions": {
+          "essence": {"en": "A small bright flame rises from a low metal cup.", "de": "Eine kleine helle Flamme steigt aus einem niedrigen Metallbecher."},
+          "proportions": {"en": "The paraffin disc sits just below the rim around a short wick.", "de": "Die Paraffinscheibe liegt knapp unter dem Rand um einen kurzen Docht."},
+          "simplified": {"en": "Low cup and pointed light", "de": "Flacher Becher und Lichtspitze"},
+          "omitted": {"en": "Wax marks", "de": "Wachsspuren"}
+        }
+      }
+    }
+  }
+}

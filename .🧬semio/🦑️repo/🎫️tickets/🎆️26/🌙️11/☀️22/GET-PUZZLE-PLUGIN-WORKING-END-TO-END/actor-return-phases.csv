@@ -1,0 +1,5 @@
+phase,return_pending,donor_referenced
+idle,0,0
+borrowed,0,1
+written,1,1
+settled,0,0

@@ -15,6 +15,16 @@ use semio_plugin_reactor_lifecycle::life_app_cell::{RuntimeAppCell, RuntimeInsta
 use semio_plugin_reactor_lifecycle::life_cleanup_pumps::{RuntimeMaintenanceReading, runtime_maintenance_reading, RuntimeCloseCleanupJob, RuntimeCloseCleanupPump, RuntimeLiveCleanupJob, RuntimeLiveCleanupPump, plugin_begin_instance_close, runtime_close_phase, runtime_drain_maintenance_source, runtime_close_owned_app_source};
 use semio_plugin_reactor_app::app_runtime_helpers::{debug_runtime_line, plugin_internal_fault};
 use std::mem::size_of_val;
+/// 🏷️ Names one cleanup reading for the fault message, so a stall says what the ladder last answered.
+pub fn runtime_cleanup_reading_label(progress: Option<PluginLifecycleStep>) -> String {
+    match progress {
+        Some(PluginLifecycleStep::Blocked { reason }) => format!("blocked: {reason}"),
+        Some(PluginLifecycleStep::AwaitingInput { reason }) => format!("awaiting-input: {reason}"),
+        Some(PluginLifecycleStep::Progress(receipt)) if receipt == RetainedCloneProgress::default() => String::from("zero-progress receipt"),
+        Some(_) => String::from("progress"),
+        None => String::from("no reading"),
+    }
+}
 /// ⏱️ The wall time a stall run has lasted, for the fault message only: no verdict ever reads it. The first fruitless reading stamps `stall_since_us`; a missing clock measures `0`.
 fn measured_stall_us(stall_since_us: &AtomicU64, now_us: Option<u64>) -> u64 {
     let Some(now_us) = now_us else { return 0 };
@@ -102,15 +112,7 @@ fn runtime_live_cleanup_pump_one<PA: PluginApp + 'static>(cell: &std::sync::Arc<
         if !session.acknowledge_outcome(cx)?{return Ok(RuntimeMaintenanceStatus::Ready);}
         pump.outcome_pending=false;
         let Some(job) = session.checked_out_job_mut() else { return Ok(RuntimeMaintenanceStatus::Fault(RuntimeCleanupFault::CheckedOutJob)) };
-        if let Ok(mut reading) = cell.maintenance_last_reading.lock() {
-            *reading = match job.progress {
-                Some(PluginLifecycleStep::Blocked { reason }) => format!("blocked: {reason}"),
-                Some(PluginLifecycleStep::AwaitingInput { reason }) => format!("awaiting-input: {reason}"),
-                Some(PluginLifecycleStep::Progress(receipt)) if receipt == RetainedCloneProgress::default() => String::from("zero-progress receipt"),
-                Some(_) => String::from("progress"),
-                None => String::from("no reading"),
-            };
-        }
+        if let Ok(mut reading) = cell.maintenance_last_reading.lock() { *reading = runtime_cleanup_reading_label(job.progress); }
         let (status, credit_us) = runtime_live_cleanup_nonterminal_status(job.contended || cell.maintenance_repeat.load(Ordering::SeqCst), job.progress, &cell.maintenance_stalled_steps, &cell.maintenance_stall_since_us, semio_framework_job::default_now_us(), cell.instance_progress_epoch.load(Ordering::SeqCst), &cell.maintenance_seen_progress_epoch);
         pump.pending_status = status;
         cell.maintenance_starved.store(runtime_maintenance_reading(job.contended, job.progress) == RuntimeMaintenanceReading::Starved, Ordering::SeqCst);
@@ -291,6 +293,12 @@ pub fn runtime_close_fault<PA: PluginApp>(state: &RuntimeCloseWorkerState<PA>, c
     let _ = state;
     RuntimeCloseStatus::Fault(cause)
 }
+/// 🧭️ A preparation without an entered callback has no fresh close reading.
+#[doc(hidden)]
+pub fn runtime_close_reading(entered:bool,progress:Option<PluginLifecycleStep>,contended:bool)->(Option<PluginLifecycleStep>,bool){if entered{(progress,contended)}else{(None,true)}}
+/// ⏸️ Preserve a no-progress prepared outcome for the next turn rather than polling it repeatedly.
+#[doc(hidden)]
+pub fn runtime_close_preparation_stalled(entered:bool,before:RetainedCloneProgress,after:RetainedCloneProgress,work_before:u128,work_after:u128)->bool{!entered&&before==after&&work_before==work_after}
 #[doc(hidden)]
 pub fn runtime_close_cleanup_pump_one<PA: PluginApp + 'static>(state: &std::sync::Arc<RuntimeCloseWorkerState<PA>>, pump: &mut RuntimeCloseCleanupPump<PA>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<RuntimeCloseStatus,semio_framework_job::OriginalTurnFailure> {
     if pump.rejected.as_ref().is_some_and(|source|source.terminal_is_empty()){semio_plugin_ownership::reserved_job_session::RefusedWorkerSource::retire_empty(&mut pump.rejected,cx)?;return Ok(RuntimeCloseStatus::Ready)}
@@ -313,10 +321,12 @@ pub fn runtime_close_cleanup_pump_one<PA: PluginApp + 'static>(state: &std::sync
         if !session.acknowledge_outcome(cx)?{return Ok(RuntimeCloseStatus::Ready);}
         pump.outcome_pending=false;
         let Some(job) = session.checked_out_job_mut() else { return Ok(runtime_close_fault(state, RuntimeCleanupFault::CheckedOutJob)) };
-        pump.complete = matches!(job.progress,Some(PluginLifecycleStep::Complete(_)));
-        pump.blocked = matches!(job.progress, Some(PluginLifecycleStep::Blocked { .. }));
-        let (status, credit_us) = runtime_close_stall_verdict(job.contended || cx.should_yield(), job.progress, &state.stalled_steps, &state.stall_since_us, semio_framework_job::default_now_us());
+        let (progress,contended)=runtime_close_reading(pump.callback_entered,job.progress,job.contended);
+        pump.complete = matches!(progress,Some(PluginLifecycleStep::Complete(_)));
+        pump.blocked = matches!(progress, Some(PluginLifecycleStep::Blocked { .. }));
+        let (status, credit_us) = runtime_close_stall_verdict(contended || cx.should_yield(), progress, &state.stalled_steps, &state.stall_since_us, semio_framework_job::default_now_us());
         pump.pending_status = status;
+        if let Ok(mut reading) = state.last_reading.lock() { *reading = format!("{}{}", runtime_cleanup_reading_label(progress), if contended { " (starved)" } else { "" }); }
         if let Some(cause) = pump.pending_status.cause() {
             state.stall_credit_spent_us.store(credit_us, Ordering::SeqCst);
             runtime_close_fault(state, cause);
@@ -344,11 +354,12 @@ pub fn runtime_close_cleanup_pump_one<PA: PluginApp + 'static>(state: &std::sync
     }
     let Some(session) = pump.session.as_mut() else { return Ok(runtime_close_fault(state, RuntimeCleanupFault::MissingSession)) };
     runtime_close_phase(state, 22);
+    let before=cx.retained_progress();let work_before=cx.original_work_units_spent();
     let stepped = session.step_on_original_caller(cx);
     runtime_close_phase(state, 23);
     match stepped {
         Ok(semio_framework_job_worker::WorkerJobPoll::Outcome | semio_framework_job_worker::WorkerJobPoll::Terminal) => {}
-        Ok(_) => return Ok(RuntimeCloseStatus::Ready),
+        Ok(_) => {pump.pause_after_pump=runtime_close_preparation_stalled(false,before,cx.retained_progress(),work_before,cx.original_work_units_spent());return Ok(RuntimeCloseStatus::Ready)},
         Err(failure) => return Err(failure),
     }
     runtime_close_phase(state, 3);
@@ -356,6 +367,8 @@ pub fn runtime_close_cleanup_pump_one<PA: PluginApp + 'static>(state: &std::sync
         return Ok(runtime_close_fault(state, RuntimeCleanupFault::Checkout));
     }
     if !session.take_checked_out_retained_step_receipt().is_some_and(|(issued, progress)| progress.fits(issued)) { return Ok(runtime_close_fault(state, RuntimeCleanupFault::TakeOutcome)); }
+    pump.callback_entered=session.callback_verdict().is_some();
+    pump.pause_after_pump=runtime_close_preparation_stalled(pump.callback_entered,before,cx.retained_progress(),work_before,cx.original_work_units_spent());
     if let Some(continuation) = session.checked_out_continuation() {
         let cause = continuation.callback.or(continuation.qualification).or(continuation.receipt_qualification);
         debug_cleanup_continuation("close", state.instance_id, cause);
@@ -427,6 +440,12 @@ pub fn runtime_close_publish_turn<PA: PluginApp>(state: &RuntimeCloseWorkerState
 pub async fn plugin_destroy_app<PA: PluginApp + 'static>(runtime: &PluginRuntime<PA>, instance_id: u32) -> Result<(), Fault> {
     plugin_begin_instance_close(runtime, instance_id, None).map(|_| ())
 }
+/// 🧹️ Whether one reactor turn keeps pumping the oldest quarantined close: only while the ladder is still `Ready` and the last step was not a stalled one, because a stall is counted per funded turn and a second fruitless pump of the same turn would echo it.
+pub fn runtime_close_pump_continues(status: RuntimeCloseStatus, stalled_steps: u8) -> bool {
+    matches!(status, RuntimeCloseStatus::Ready) && stalled_steps == 0
+}
+/// 🧹️ Close pump steps one reactor turn may spend on the oldest quarantined close: one step releases a few owners, so a document-scaled instance must drain in slices proportional to its size and not one step per host round trip. Bounded by the retirement budget of the turn and ended by the first step that released nothing, because that step waits on the other close ladders of the turn and a zero-progress stall is counted per funded turn.
+pub const RUNTIME_CLOSE_PUMPS_PER_TURN: usize = 256;
 /// 🚪️ A faulted close is TERMINAL for this instance: the entry leaves quarantine with the
 /// verdict, so the same dead lifetime cannot re-raise it on every later cursor pass (which,
 /// now that the reactor turn survives a close fault, would be an unbounded fault storm).
@@ -446,9 +465,34 @@ pub fn plugin_step_close_cleanup<PA: PluginApp + 'static>(runtime:&PluginRuntime
             drop(removed);
             Err(fault.into())
         }
-        _=>{if cx.retirement_should_yield(){return Ok(false)}run_runtime_close_turn(state,cx)?;Ok(true)}
+        _=>{let mut pumped=0usize;while pumped<RUNTIME_CLOSE_PUMPS_PER_TURN&&!cx.retirement_should_yield(){run_runtime_close_turn(state,cx)?;pumped+=1;let paused=state.pump.try_lock().is_ok_and(|mut pump|std::mem::take(&mut pump.pause_after_pump));if paused||!runtime_close_pump_continues(RuntimeCloseStatus::from_repr(state.status.load(Ordering::SeqCst)),state.stalled_steps.load(Ordering::SeqCst)){break}}Ok(pumped>0)}
     }
     })
+}
+
+pub(crate) fn deferred_live_cleanup_is_runnable(has_ingress: bool, starved: bool, pending: impl FnOnce() -> bool) -> bool {
+    (has_ingress || !starved) && pending()
+}
+
+/// 🔔️ Requests an idle turn for deferred live retirement. Ingress can enqueue fresh work after the last maintenance reading.
+pub fn plugin_deferred_live_cleanup_runnable<PA: PluginApp>(runtime: &PluginRuntime<PA>, has_ingress: bool) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    let instances = runtime.instances.try_borrow().map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?;
+    let guest_lifetimes = runtime.guest_lifetimes.try_borrow().map_err(|_| plugin_internal_fault("lifecycle authority is busy"))?;
+    let mut cursor = 0;
+    let mut runnable = false;
+    while let Some((index, id, cell)) = instances.next_entry_from(cursor) {
+        if index < cursor { break; }
+        cursor = index + 1;
+        if guest_lifetimes.get(id).is_some_and(|slot| !slot.cell.is_live()) { continue; }
+        let starved = cell.maintenance_starved.load(Ordering::Relaxed);
+        let pending = match cell.instance.try_lock() {
+            Ok(instance) => cell.deferred_retirement.observe(instance.app.mounted_deferred_retirement_pending(id), has_ingress),
+            Err(std::sync::TryLockError::WouldBlock) => cell.deferred_retirement.runnable(),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(plugin_internal_fault("deferred live cleanup authority is poisoned").into()),
+        };
+        runnable |= deferred_live_cleanup_is_runnable(has_ingress, starved, || pending);
+    }
+    Ok(runnable)
 }
 
 /// 🌡️ Whether the instance the last [`plugin_step_live_cleanup`] stepped still reports

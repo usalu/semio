@@ -7,6 +7,7 @@ import table from"./🔣️.json"with{type:"json"};
 import{refuseProcessV1}from"../../📖️texts/🟦️.ts";
 import{testToolsUsedByFilesV1}from"../🧰️toolchain/🟦️.ts";
 import{findToolV1}from"../../🧰️tools/📖️registry/🟦️.ts";
+import{readTestSandboxProtocolV1}from"../🏖️sandbox/📐️layout/🟦️.ts";
 
 /** 🚀️ One nested Repo launch a suite's tests may spawn: `repo <command> <arguments...>` followed by each path issued absolute beneath the table root.
  * @see ./🧬️schema/🔣️.json */
@@ -20,8 +21,12 @@ const protocol=schema.definitions.Protocol.const,importers=protocol.importPatter
 export const processTestProtocolV1=Object.freeze({...protocol,output:Object.freeze({...protocol.output,overflow:protocol.output.overflow==="refuse"?"refuse" as const:"elide" as const})});
 /** 🏖️ Where the artifact directory of a suite lives: a per-run sandbox outside the checkout, the checkout's `.cache` sandbox or the declared test tree directory. */
 export type ProcessTestScratchV1="sandbox"|"checkout"|"checkout-test";
-/** 📍️ The checkout directory below which the per-run sandbox of a scratch kind is created, none for the sandbox outside the checkout. */
-export function processTestScratchParentV1(checkout:string,scratch:ProcessTestScratchV1|undefined):string|undefined{return scratch==="checkout"?join(checkout,protocol.checkoutScratchDirectory):scratch==="checkout-test"?join(checkout,protocol.treeScratchDirectory):undefined;}
+/** 📍️ The checkout directory below which the per-run sandbox of a scratch kind is created, none for the sandbox outside the checkout and for a `checkout` or `checkout-test` scratch whose parent leaves no room for a sandbox root within `maximumRootLength` (a deep checkout path then takes the short host sandbox, zero-touch). */
+export function processTestScratchParentV1(checkout:string,scratch:ProcessTestScratchV1|undefined):string|undefined{
+ if(scratch!=="checkout"&&scratch!=="checkout-test")return undefined;
+ const parent=join(checkout,scratch==="checkout"?protocol.checkoutScratchDirectory:protocol.treeScratchDirectory),layout=readTestSandboxProtocolV1().layout;
+ return parent.length+layout.sessionRootCharacters+layout.idCharacters+2<=layout.maximumRootLength?parent:undefined;
+}
 
 /** 🚀️ Issues the nested Repo launches a suite declares as the exact argument vectors the Original's `launches` carry: the single source both the suite runner and `repo test-file` read, so a test can start these and nothing else. */
 export function processTestSuiteLaunchesV1(suite:Pick<ProcessTestSuiteV1,"launches">,root:string):readonly(readonly string[])[]{return Object.freeze((suite.launches??[]).map(launch=>Object.freeze(["repo",launch.command,...launch.arguments,...launch.paths.map(path=>resolve(root,path))])));}

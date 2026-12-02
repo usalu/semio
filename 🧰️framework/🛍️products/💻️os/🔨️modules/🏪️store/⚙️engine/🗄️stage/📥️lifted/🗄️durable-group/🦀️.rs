@@ -1,6 +1,6 @@
 //! 📥️ Items of `durable_group` that belong to `os-store-engine-stage` (PLAN-OS-KERNEL-CRATES.md, Appendix C): lifted out of `🏪️store/🧩️composition/🗄️durable-group/🦀️.rs`.
 pub use semio_os_store_durable_group_wire::lifted_durable_group::planning;
-use planning::{DurableCanonicalOutputV1, DurablePackOutputV1, copy, permit};
+use planning::{DurableCanonicalOutputV1, DurablePackOutputV1, close_canonical, copy, permit};
 use semio_framework_dsl_record::DslField;
 use semio_framework_value::{NativeEncodeControl, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError};
 use semio_os_store_durable_group_wire::lifted_durable_group::*;
@@ -39,7 +39,7 @@ use semio_os_store_durable_group_wire::lifted_durable_group::valid_hash;
 pub struct DurableStorePreparedOwnerV1<P:Send+Sync+'static,Mutation> {
     pub retirement_progress:semio_framework_value::RetainedCloneProgress,
     #[cfg(feature = "deflate")]
-    pub member_encoding: planning::DurableUnboundPlanningV1,
+    pub member_encoding: planning::DurableUnboundPlanningV1<P>,
     #[cfg(feature = "deflate")]
     pub bound_encoding: bound_planning::DurableBoundPlanningV1,
     pub prepared: Option<ArtifactStoreOneItemPrepared<P, Mutation>>,
@@ -746,4 +746,4 @@ where
 pub mod bound_planning;
 #[path="🧵️binding/🦀️.rs"]
 mod native_binding;
-pub use native_binding::{prepare_staged_diagnostics,retire_binding_member};
+pub use native_binding::{prepare_staged_diagnostics,retire_binding_member,BindingAuthorityTurn};

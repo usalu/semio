@@ -102,7 +102,7 @@ pub const MAX_RECENT_TOUCHES: usize = 256;
 pub enum ArtifactMessage {
     AppendDurableGroupDecision {
         record: store::durable_group::DurableOwnedGroupJournalRecordV1,
-        cancelled: Arc<std::sync::atomic::AtomicBool>,
+        cancelled: WalJournalCancellation,
         now_ms: u64,
         reply: db_actor::ReplySender<Result<ArtifactDurableGroupJournalAppendV1, DbError>>,
     },

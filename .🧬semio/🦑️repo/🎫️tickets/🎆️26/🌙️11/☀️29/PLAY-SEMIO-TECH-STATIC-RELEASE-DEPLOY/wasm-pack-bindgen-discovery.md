@@ -1,0 +1,5 @@
+# Wasm Pack Bindgen Discovery
+
+The repository validates SEMIO_TOOL_WASM_BINDGEN by running the exact path, but its wasm-pack environment only adds that path’s directory to PATH. wasm-pack 0.15.0 resolves the canonical tool name on PATH and checks its version ([upstream source](https://github.com/wasm-bindgen/wasm-pack/blob/v0.15.0/src/install/mod.rs)). A selected file named wasm-bindgen-0.2.129 can therefore pass the repository probe yet fail wasm-pack after Cargo compilation. The immediate recovery is to provide the verified executable under the exact name wasm-bindgen (wasm-bindgen.exe on Windows), and point the override there.
+
+The wasm-pack boundary now rejects a selected executable with a different basename before compilation and tells the caller to set the override to the canonical name. Direct generic executable resolution remains unchanged. The language-neutral fixture and independent which-library oracle cover canonical and versioned names; the test failed before the change and passes afterward. No frozen lane or active process was modified.

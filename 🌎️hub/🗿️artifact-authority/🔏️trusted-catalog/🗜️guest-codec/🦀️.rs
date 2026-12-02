@@ -145,11 +145,16 @@ impl GuestArtifactCodecBinding {
         Ok(())
     }
 
-    pub(super) async fn apply_ops(&self, pair: ArtifactPair, encoded: Vec<u8>, context: &OperationContext<'_>) -> Result<ArtifactPair, AuthorityError> {
+    pub(super) async fn apply_ops(&self, pair: ArtifactPair, encoded: Vec<u8>, identity_bytes: usize, context: &OperationContext<'_>) -> Result<ArtifactPair, AuthorityError> {
         self.component.verified(context).await?;
         let compiled = self.component.compiled(context).await?;
         let (runtime, schema, guest) = (Arc::clone(&self.component.runtime), self.artifact_schema.clone(), Arc::clone(&compiled));
-        let answer = interpret_off_worker(context, move |handle, progress, cancellation| handle.block_on(runtime.codec_apply_ops_observed(&guest, &schema, &pair.pack, &pair.spr, &encoded, GUEST_CODEC_BUDGET, |fuel, _elapsed| progress(fuel), cancellation))).await?;
+        let answer = interpret_off_worker(context, move |handle, progress, cancellation| {
+            let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+            let observer: &mut directory::os_vcs::io::binary::entity_identity::control::Observer<'_> = &mut observer;
+            let mut identity = directory::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(identity_bytes, observer).map_err(semio_plugin_guest_contract::identity_turn_fault)?;
+            handle.block_on(runtime.codec_apply_ops_observed(&guest, &schema, &pair.pack, &pair.spr, &encoded, GUEST_CODEC_BUDGET, |fuel, _elapsed| progress(fuel), cancellation, &mut identity))
+        }).await?;
         self.component.compiled.remeasure(&compiled, context).await;
         let next = answer.map_err(|error| AuthorityError::Codec { stage: ArtifactValidationStage::Output, message: bounded_message(error) })?;
         Ok(ArtifactPair { pack: next.pack, spr: next.spr })

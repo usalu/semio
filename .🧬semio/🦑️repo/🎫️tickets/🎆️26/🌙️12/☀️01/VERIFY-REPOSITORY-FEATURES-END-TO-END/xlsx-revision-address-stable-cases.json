@@ -1,0 +1,39 @@
+[
+  {
+    "xml": "<sheetData><row r=\"1\"><c r=\"A1\">Ä</c><c r=\"B1\"><![CDATA[値]]></c></row><!--end--><?p name?></sheetData>",
+    "paths": [
+      [],
+      [
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ]
+    ]
+  },
+  {
+    "xml": "<s:worksheet xmlns:s=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><s:sheetData><s:row r=\"2\"/><s:row r=\"3\"><s:c/></s:row></s:sheetData></s:worksheet>",
+    "paths": [
+      [
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ]
+    ]
+  }
+]

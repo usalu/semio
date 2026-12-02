@@ -2,12 +2,12 @@ import{mkdirSync,readFileSync,renameSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
-const variable=schema.definitions.Environment.const.directory,files=schema.definitions.Files.const,offering=schema.definitions.Offered.const;
+const variable=schema.definitions.Environment.const.directory,files=schema.definitions.Files.const,offering=schema.definitions.Offered.const,widening=schema.definitions.WidthRule.const;
 
 /** 🧭️ Where the steering files of a running graph read live: the directory the graph server named in `SEMIO_GRAPH_STEER_DIRECTORY`, or nothing when the read is not served by one. */
 export function steeringPathsV1(environment=process.env){
  const directory=environment[variable];
- return typeof directory==="string"&&directory!==""?{directory,priority:join(directory,files.priority),pending:join(directory,files.pending)}:undefined;
+ return typeof directory==="string"&&directory!==""?{directory,priority:join(directory,files.priority),pending:join(directory,files.pending),width:join(directory,files.width)}:undefined;
 }
 
 const names=value=>Array.isArray(value)&&value.every(name=>typeof name==="string"&&name!=="");
@@ -26,7 +26,23 @@ export function writePriorityV1(directory,projects,atMs=Date.now()){
  writeFileSync(temporary,JSON.stringify({version:1,atMs,projects:[...new Set(projects)]}));renameSync(temporary,path);
 }
 
-/** 🧹️ Removes both files, so a new read starts without the answers of an earlier one. */
+/** 📏️ Replaces the width file atomically (the server's side): `workers` worker processes at most, `hold` true while no further job may be dispatched beside a running one, `code` the reason of the decision. */
+export function writeWidthV1(directory,{workers,hold,code},atMs=Date.now()){
+ mkdirSync(directory,{recursive:true});
+ const path=join(directory,files.width),temporary=path+"."+process.pid+".tmp";
+ writeFileSync(temporary,JSON.stringify({version:1,atMs,workers:Math.max(1,Math.floor(workers)),hold:hold===true,code}));renameSync(temporary,path);
+}
+
+/** 📐️ The width the server wrote and that is still fresh (`ttlMilliseconds`), or `undefined` when there is none, it is damaged or the server stopped writing it: no steering then. */
+export function readWidthV1(environment=process.env,now=Date.now()){
+ const paths=steeringPathsV1(environment),row=paths&&readJson(paths.width);
+ return row&&row.version===1&&Number.isSafeInteger(row.atMs)&&Number.isSafeInteger(row.workers)&&row.workers>=1&&typeof row.hold==="boolean"&&widening.codes.includes(row.code)&&now-row.atMs>=0&&now-row.atMs<widening.ttlMilliseconds?{atMs:row.atMs,workers:row.workers,hold:row.hold,code:row.code}:undefined;
+}
+
+/** 📏️ Removes the width file only: a read that ends or starts must not inherit the width of the previous one. */
+export function clearWidthV1(directory){rmSync(join(directory,files.width),{force:true});}
+
+/** 🧹️ Removes every steering file, so a new read starts without the answers of an earlier one. */
 export function clearSteeringV1(directory){for(const name of Object.values(files))rmSync(join(directory,name),{force:true});}
 
 /** 🔀️ The dirty projects of a wave in the order the wave takes them: the priority projects first, in the order the server listed them, then the others in their given order. Without a priority the order stays. */

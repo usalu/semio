@@ -40,7 +40,7 @@ export type OwnedBuildPlugin = {
   readonly name: string;
   readonly enforce?: "pre" | "post";
   readonly apply?: "build" | "serve";
-  resolveId?(id: string, importer?: string): string | undefined | null | Promise<string | undefined | null>;
+  resolveId?(id: string, importer?: string): string | Readonly<{id:string;external:true}> | undefined | null | Promise<string | Readonly<{id:string;external:true}> | undefined | null>;
   load?(id: string): string | undefined | null | Promise<string | undefined | null>;
   config?(config: OwnedBuildConfig, environment: OwnedBuildEnvironment): void | OwnedBuildConfig | Promise<void | OwnedBuildConfig>;
   configureServer?(server: OwnedBuildServer): OwnedBuildServerHookResult | Promise<OwnedBuildServerHookResult>;
@@ -81,7 +81,7 @@ export type OwnedBuildConfig = {
   readonly define?: Readonly<Record<string, unknown>>;
   readonly build?: OwnedBuildOptions;
   readonly server?: {
-    readonly fs?: { readonly allow?: readonly string[] };
+    readonly fs?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] };
     readonly watch?: Readonly<Record<string, unknown>> | null;
     readonly [key: string]: unknown;
   };

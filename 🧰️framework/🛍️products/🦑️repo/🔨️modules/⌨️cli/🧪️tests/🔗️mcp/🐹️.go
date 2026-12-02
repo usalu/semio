@@ -21,6 +21,7 @@ func TestMcpToolsSchemas(t *testing.T) {
 	}
 	tools := s.ListTools()
 	allowedTools := []string{
+		"ticket_page",
 		"ticket_open",
 		"ticket_close",
 		"ticket_reopen",

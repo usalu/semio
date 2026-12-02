@@ -6,6 +6,7 @@
 use semio_framework_2d_booleans::{BooleanError, BooleanFillRule, BooleanInput, BooleanJob, BooleanOperand, BooleanOperation, BooleanProgress};
 use semio_framework_2d_engine::{PathSegment, Vec2};
 use semio_framework_value::{work::RetainedWorkLedger, RetainedAllocationEffect, RetainedCloneGrant, RetainedWorkPoll, ValueError, ValueRefusalKind};
+use std::collections::BTreeMap;
 
 pub use semio_framework_2d_retire::EffectTurns;
 
@@ -76,8 +77,60 @@ fn operand(regions: &[Region]) -> BooleanOperand {
     BooleanOperand { contours: regions.iter().flat_map(|r| r.rings().cloned()).collect(), fill_rule: BooleanFillRule::Nonzero }
 }
 
-fn run(operation: BooleanOperation, operands: Vec<BooleanOperand>, control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
+fn cancel_opposite_edges(contours: &[Vec<Vec2>]) -> Option<Vec<Vec<Vec2>>> {
+    type Key = [u64; 2];
+    if contours.len() > 65536 || contours.iter().any(|ring| ring.len() < 3 || ring.iter().flatten().any(|coordinate| !coordinate.is_finite() || coordinate.abs() > 1e12))
+        || contours.iter().try_fold(0usize, |total, ring| total.checked_add(ring.len())).is_none_or(|total| total > 262144) {
+        return None;
+    }
+    let key = |point: Vec2| point.map(|value| if value == 0.0 { 0 } else { value.to_bits() });
+    let mut edges = BTreeMap::<(Key, Key), usize>::new();
+    let mut cancelled = false;
+    for ring in contours {
+        for index in 0..ring.len() {
+            let (a, b) = (key(ring[index]), key(ring[(index + 1) % ring.len()]));
+            if a == b { continue; }
+            if let Some(count) = edges.get_mut(&(b, a)) {
+                cancelled = true;
+                *count -= 1;
+                if *count == 0 { edges.remove(&(b, a)); }
+            } else {
+                *edges.entry((a, b)).or_default() += 1;
+            }
+        }
+    }
+    if !cancelled { return None; }
+    let mut outgoing = BTreeMap::<Key, BTreeMap<Key, usize>>::new();
+    for ((a, b), count) in edges { outgoing.entry(a).or_default().insert(b, count); }
+    let mut result = Vec::new();
+    while let Some((&start, _)) = outgoing.first_key_value() {
+        let mut current = start;
+        let mut ring = Vec::new();
+        loop {
+            ring.push(current.map(f64::from_bits));
+            let destinations = outgoing.get_mut(&current)?;
+            let next = *destinations.first_key_value()?.0;
+            let count = destinations.get_mut(&next)?;
+            *count -= 1;
+            if *count == 0 { destinations.remove(&next); }
+            if destinations.is_empty() { outgoing.remove(&current); }
+            current = next;
+            if current == start { break; }
+        }
+        if ring.len() < 3 { return None; }
+        result.push(ring);
+        if result.len() > 65536 { return None; }
+    }
+    Some(result)
+}
+
+fn run(operation: BooleanOperation, mut operands: Vec<BooleanOperand>, eligible: &[bool], control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
     let magnitude = operands.iter().flat_map(|o| o.contours.iter().flatten()).fold(0.0f64, |m, p| m.max(p[0].abs()).max(p[1].abs()));
+    for (operand, &eligible) in operands.iter_mut().zip(eligible) {
+        if eligible {
+            if let Some(contours) = cancel_opposite_edges(&operand.contours) { operand.contours = contours; }
+        }
+    }
     let mut job = BooleanJob::new(BooleanInput { operation, operands, epsilon: 1e-8f64.max(magnitude * f64::EPSILON * 32.0), max_edges: 262144, max_parameters: 1048576, max_atomic_edges: 262144, max_segments: 327680, max_work: 1_000_000_000 });
     let outcome = (|| loop {
         let progress = turns.turn(CEILING, |effect| job.advance(GRANT, &mut RetainedWorkLedger::new(effect.grant()), effect)).map_err(BooleanError::Refused)??;
@@ -145,7 +198,7 @@ pub fn regions_from_path(path: &[PathSegment]) -> Vec<Region> {
 
 /// 🔀️ Boolean of two region sets (nonzero fill inside each set, so overlapping regions of one set are merged first).
 pub fn region_boolean(operation: BooleanOperation, subject: &[Region], clip: &[Region], control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
-    run(operation, vec![operand(subject), operand(clip)], control, turns)
+    run(operation, vec![operand(subject), operand(clip)], &[subject.len() > 1, clip.len() > 1], control, turns)
 }
 
 fn wedge(vertex: Vec2, from: Vec2, to: Vec2, distance: f64, join: OffsetJoin) -> Vec<Vec2> {
@@ -221,7 +274,7 @@ pub fn offset_regions(regions: &[Region], distance: f64, join: OffsetJoin, contr
     }
     let strips = BooleanOperand { contours: regions.iter().flat_map(|r| bands(r, distance, join)).collect(), fill_rule: BooleanFillRule::Nonzero };
     let operation = if distance > 0.0 { BooleanOperation::Union } else { BooleanOperation::Difference };
-    run(operation, vec![operand(regions), strips], control, turns)
+    run(operation, vec![operand(regions), strips], &[regions.len() > 1, false], control, turns)
 }
 
 #[cfg(test)]

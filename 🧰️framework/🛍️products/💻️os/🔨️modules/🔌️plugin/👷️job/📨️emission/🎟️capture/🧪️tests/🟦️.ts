@@ -8,7 +8,36 @@ test("original emitted metadata remains one owner while its caller loan follows 
  expect(db.query("SELECT min(loans) AS loans FROM caller").get()).toEqual({loans:1});db.exec("DELETE FROM source; DELETE FROM caller");expect(db.query("SELECT count(*) AS owners FROM source").get()).toEqual({owners:0});db.close();
 });
 
-test("the native admission receipt preserves canonical u64 identity without a mutation mirror",()=>{const db=new Database(":memory:");db.exec("CREATE TABLE receipt(operation_id TEXT,generation TEXT,invocation_id TEXT,mutations INTEGER,inverse_mutations INTEGER)");const r=law.receipt;db.query("INSERT INTO receipt VALUES (?,?,?,?,?)").run(r.operationId,r.generation,r.invocationId,r.mutations,r.inverseMutations);const row=db.query("SELECT operation_id,generation,invocation_id,mutations,inverse_mutations FROM receipt").get() as Record<string,string|number>;const maximum=((1n<<64n)-1n).toString();expect(row).toEqual({operation_id:maximum,generation:maximum,invocation_id:`operation:${maximum}:${maximum}`,mutations:0,inverse_mutations:0});db.close();});
+test("the admission receipt preserves canonical identity and is visible only after settlement", () => {
+  const db = new Database(":memory:");
+  try {
+    db.exec(`CREATE TABLE receipt (
+      operation_id TEXT, generation TEXT, invocation_id TEXT,
+      mutations INTEGER, inverse_mutations INTEGER, settled INTEGER NOT NULL
+    )`);
+    const receipt = law.receipt;
+    db.query("INSERT INTO receipt VALUES (?, ?, ?, ?, ?, 0)").run(
+      receipt.operationId, receipt.generation, receipt.invocationId,
+      receipt.mutations, receipt.inverseMutations,
+    );
+    const held = db.query("SELECT rowid, invocation_id FROM receipt").get();
+    const published = db.query(`SELECT rowid, operation_id, generation, invocation_id,
+      mutations, inverse_mutations FROM receipt WHERE settled = 1`);
+    expect(published.get()).toBeNull();
+    db.exec("UPDATE receipt SET settled = 1");
+    const maximum = ((1n << 64n) - 1n).toString();
+    expect(published.all()).toEqual([{
+      ...held as { rowid: number },
+      operation_id: maximum,
+      generation: maximum,
+      invocation_id: `operation:${maximum}:${maximum}`,
+      mutations: 0,
+      inverse_mutations: 0,
+    }]);
+  } finally {
+    db.close();
+  }
+});
 test("owned emitted lanes move as one source without changing their values",()=>{
  const db=new Database(":memory:");db.exec("CREATE TABLE accepted(owner TEXT PRIMARY KEY, operations TEXT, metadata TEXT)");
  const operations=JSON.stringify(law.ownedProducer.mutationValues),metadata="v".repeat(law.wideTextBytes);
@@ -32,4 +61,19 @@ test("mounted handoff keeps the capture retirement bound to its original decoder
   expect({ foreignDecoderAccepted, pendingAfterHandoff, terminalAfterOwnerClose }).toEqual(law.mountedHeader.captureRetirement);
   expect(db.query("SELECT input FROM mounted").get()).toEqual({ input: "emission" });
   db.close();
+});
+
+test("mounted retirement leaves unrelated eager capacity with its owner", () => {
+  const db = new Database(":memory:");
+  try {
+    db.exec("CREATE TABLE capacity (owner TEXT PRIMARY KEY, bytes INTEGER NOT NULL)");
+    const eager = law.mountedHeader.unrelatedEagerBytes;
+    const insert = db.query("INSERT INTO capacity VALUES (?, ?)");
+    insert.run("other", eager);
+    insert.run("mounted", 8);
+    expect(db.query("DELETE FROM capacity WHERE owner = ? RETURNING bytes").get("mounted")).toEqual({ bytes: 8 });
+    expect(db.query("SELECT bytes FROM capacity WHERE owner = ?").get("other")).toEqual({ bytes: eager });
+  } finally {
+    db.close();
+  }
 });

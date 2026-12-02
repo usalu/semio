@@ -13209,6 +13209,62 @@
      "y": 0,
      "angleDeg": 0
     }
+   },
+   {
+    "id": "mid-lift",
+    "title": {
+     "en": "Partway through the lift",
+     "de": "Während des Anhebens"
+    },
+    "description": {
+     "en": "The movers hold both end rails with all four castors 150 mm clear of the floor.",
+     "de": "Die Tragenden halten beide Endholme, alle vier Rollen sind 150 mm über dem Boden."
+    },
+    "bones": {
+     "slip-carrier": {
+      "dx": 0.03844,
+      "dy": 0.02
+     },
+     "slip-bars": {
+      "abductionDeg": 90
+     }
+    },
+    "ground": "authored",
+    "contacts": [
+     "grip-head",
+     "grip-foot"
+    ],
+    "thermal": {
+     "regions": {
+      "beech-frame": {
+       "exposedFraction": 1.0,
+       "sunlitFraction": 0.0
+      },
+      "slatted-base": {
+       "exposedFraction": 0.6,
+       "sunlitFraction": 0.0
+      },
+      "mattress": {
+       "exposedFraction": 0.75,
+       "sunlitFraction": 0.0
+      },
+      "castors": {
+       "exposedFraction": 1.0,
+       "sunlitFraction": 0.0
+      },
+      "brackets": {
+       "exposedFraction": 0.7,
+       "sunlitFraction": 0.0
+      }
+     },
+     "emitters": {}
+    },
+    "loads": [],
+    "root": {
+     "x": 0,
+     "y": 0.15,
+     "angleDeg": 0
+    }
    }
   ],
   "clips": [
@@ -13230,17 +13286,22 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 1.0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 1.7,
+      "pose": "mid-lift",
+      "ease": "out"
      },
      {
       "t": 2.4,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 3.0,

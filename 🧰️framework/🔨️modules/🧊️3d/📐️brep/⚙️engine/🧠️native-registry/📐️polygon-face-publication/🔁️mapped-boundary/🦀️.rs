@@ -9,18 +9,36 @@ pub(super) fn check_mapped_source(boundary: &MappedBoundary, kernel: &BrepRegist
     else { Err(ValueError::invariant("mapped polygon face source changed during construction")) }
 }
 
-impl BrepRegistry {
+/// 🪞️ Registry operations that publish offset and affine images of original polygon faces.
+pub trait MappedPolygonFacePublishing {
     /// ↔️ Admits a planar line ring offset by its oriented face normal.
-    pub fn plan_polygon_face_offset(&mut self, source: &str, distance: f64) -> Result<Option<PolygonFacePublication>, ValueError> {
+    fn plan_polygon_face_offset(&mut self, source: &str, distance: f64) -> Result<Option<PolygonFacePublication>, ValueError>;
+    /// 🔁️ Admits the exact affine image of an original planar line ring.
+    fn plan_polygon_face_transform(&mut self, source: &str, transform: AnalyticTransform) -> Result<Option<PolygonFacePublication>, ValueError>;
+}
+
+/// 🧷️ Registry-private mapped boundary admission and stepping.
+pub(super) trait MappedPolygonFaceSteps {
+    fn plan_mapped_polygon_face(&mut self, source: &str, mapping: impl FnOnce() -> Result<FaceMapping, ValueError>) -> Result<Option<PolygonFacePublication>, ValueError>;
+    fn step_mapped_polygon_boundary(
+        &mut self,
+        plan: &mut PolygonFacePublication,
+        demand: RetirementDemand,
+        effect: &mut RetainedAllocationEffect<'_>,
+    ) -> Result<Progress, ValueError>;
+}
+
+impl MappedPolygonFacePublishing for BrepRegistry {
+    fn plan_polygon_face_offset(&mut self, source: &str, distance: f64) -> Result<Option<PolygonFacePublication>, ValueError> {
         if !distance.is_finite() { return Err(invalid_mapping()); }
         self.plan_mapped_polygon_face(source, || Ok(FaceMapping::Offset(distance)))
     }
-
-    /// 🔁️ Admits the exact affine image of an original planar line ring.
-    pub fn plan_polygon_face_transform(&mut self, source: &str, transform: AnalyticTransform) -> Result<Option<PolygonFacePublication>, ValueError> {
+    fn plan_polygon_face_transform(&mut self, source: &str, transform: AnalyticTransform) -> Result<Option<PolygonFacePublication>, ValueError> {
         self.plan_mapped_polygon_face(source, || transform.map().map(FaceMapping::Affine))
     }
+}
 
+impl MappedPolygonFaceSteps for BrepRegistry {
     fn plan_mapped_polygon_face(&mut self, source: &str, mapping: impl FnOnce() -> Result<FaceMapping, ValueError>) -> Result<Option<PolygonFacePublication>, ValueError> {
         let Entity::Face(id) = self.original_query_entity(source)? else { return Ok(None); };
         let id = *id;
@@ -31,8 +49,7 @@ impl BrepRegistry {
         plan.build = Build::MappedBoundary;
         Ok(Some(plan))
     }
-
-    pub(super) fn step_mapped_polygon_boundary(
+    fn step_mapped_polygon_boundary(
         &mut self,
         plan: &mut PolygonFacePublication,
         demand: RetirementDemand,

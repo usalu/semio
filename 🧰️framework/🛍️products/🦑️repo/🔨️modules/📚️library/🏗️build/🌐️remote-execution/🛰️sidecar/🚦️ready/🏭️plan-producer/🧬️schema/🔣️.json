@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Plan producer of last resort",
+  "description": "A graph plan that no worker can fund is produced once by the best-funded machine and published to the fleet exchange for that tree. A worker whose plan funding is `fleet-wait` or `fleet-unfundable` writes `plan-wanted.json` into its origin directory of the group store (the stage arguments and the grant it needs, refreshed with every attempt). The group server mirrors its own memory like any worker (`memory.json`) and counts as a peer without `ready.json`. It produces the plan when its own ceiling carries the need and no fresh ready worker can, one plan at a time, at the lowest priority, with a claim that expires and a settle time after each production so workers can fetch before it is produced again. The read of a plan this large ends above the memory bound of a publication (`publishCeilingBasisPoints` of the plan ceiling), so it seals the plan on disk but never offers it to the fleet; the producer therefore runs the same command a second time (`passes` 2): that run is served from the sealed plan by a lean process, which offers it. Deutsch: Ein Graphplan, den kein Worker finanzieren kann, wird einmal von der am besten ausgestatteten Maschine erzeugt und für diesen Baum in den Flottenaustausch veröffentlicht. Ein Worker, dessen Plan-Finanzierung `fleet-wait` oder `fleet-unfundable` ist, schreibt `plan-wanted.json` in sein Herkunftsverzeichnis des Gruppenspeichers. Der Gruppenserver spiegelt seinen Speicher wie ein Worker (`memory.json`) und zählt ohne `ready.json` als Nachbar. Er erzeugt den Plan, wenn seine eigene Obergrenze den Bedarf trägt und kein frischer bereiter Worker es kann, einen Plan nach dem anderen, mit niedrigster Priorität, mit einem ablaufenden Anspruch und einer Beruhigungszeit nach jeder Erzeugung. Das Lesen eines so großen Plans endet über der Speichergrenze einer Veröffentlichung (`publishCeilingBasisPoints` der Plan-Obergrenze): der Plan wird auf der Platte versiegelt, aber der Flotte nie angeboten; darum führt der Erzeuger denselben Befehl ein zweites Mal aus (`passes` 2): dieser Lauf wird von einem schlanken Prozess aus dem versiegelten Plan bedient und bietet ihn an.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "wantedName": "plan-wanted.json",
+        "claimName": "plan-claim.json",
+        "producedName": "plan-produced.json",
+        "memoryName": "memory.json",
+        "statusName": "ready.json",
+        "wantFreshMilliseconds": 300000,
+        "claimFreshMilliseconds": 3600000,
+        "settleMilliseconds": 300000,
+        "peerFreshMilliseconds": 600000,
+        "shapesMaximum": 8,
+        "capacityPriorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY",
+        "capacityPriority": "batch",
+        "graphPolicyEnvironment": "SEMIO_BUILD_GRAPH_POLICY",
+        "graphPolicy": "current",
+        "dryRunArgument": "--dry-run",
+        "passes": 2,
+        "terminateGraceMilliseconds": 5000,
+        "reasons": ["no-wants", "own-ceiling", "worker-can", "claimed", "settling"]
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "start": "plan producer: producing the graph plan of [{arguments}] ({needed} MB needed, {ceiling} MB available here) for the workers {origins}",
+          "offering": "plan producer: the graph plan of [{arguments}] is sealed on disk; offering it to the fleet from a lean process (pass {pass} of {passes}), because the read itself was too large to publish",
+          "done": "plan producer: the graph plan of [{arguments}] was produced and published; the workers fetch it on their next look",
+          "failed": "plan producer: producing the graph plan of [{arguments}] failed ({reason}); it is tried again after the settle time",
+          "cancelled": "plan producer: producing the graph plan of [{arguments}] was cancelled",
+          "unfundable": "plan producer: the graph plan of [{arguments}] needs {needed} MB, more than the {ceiling} MB this machine can give; no machine of the fleet can produce it"
+        },
+        "de": {
+          "start": "Plan-Erzeuger: erzeugt den Graphplan von [{arguments}] ({needed} MB nötig, {ceiling} MB hier verfügbar) für die Worker {origins}",
+          "offering": "Plan-Erzeuger: der Graphplan von [{arguments}] liegt versiegelt auf der Platte; er wird aus einem schlanken Prozess der Flotte angeboten (Durchgang {pass} von {passes}), weil das Lesen selbst zu groß zum Veröffentlichen war",
+          "done": "Plan-Erzeuger: der Graphplan von [{arguments}] wurde erzeugt und veröffentlicht; die Worker holen ihn beim nächsten Blick ab",
+          "failed": "Plan-Erzeuger: das Erzeugen des Graphplans von [{arguments}] schlug fehl ({reason}); nach der Beruhigungszeit folgt ein neuer Versuch",
+          "cancelled": "Plan-Erzeuger: das Erzeugen des Graphplans von [{arguments}] wurde abgebrochen",
+          "unfundable": "Plan-Erzeuger: der Graphplan von [{arguments}] braucht {needed} MB, mehr als diese Maschine geben kann ({ceiling} MB); keine Maschine der Flotte kann ihn erzeugen"
+        }
+      }
+    }
+  }
+}

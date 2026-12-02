@@ -29,8 +29,10 @@ if mode == "create":
     ok(any(l.get("uri") == "https://example.test/rail" for l in links), "URI link")
     ok(any(l.get("kind") == pymupdf.LINK_GOTO and l.get("page") == 1 and l.get("from") != pymupdf.Rect(72, 600, 200, 620) for l in links) or any(l.get("kind") == 4 for l in links), "page link to page 2")
     by = {a.info.get("content"): a for a in page.annots()}
-    ok(by["Rail note"].colors["stroke"] == (0.0, 0.0, 0.0), "black note colour kept (0,0,0 is a colour, not the default)")
-    ok(by["Rail hl"].colors["stroke"] == (1.0, 1.0, 0.0), "highlight default yellow")
+    raw_notes = [a for a in annots() if a.get("/Contents") == "Rail note"]
+    raw_highlights = [a for a in annots() if a.get("/Contents") == "Rail hl"]
+    ok(len(raw_notes) == 1 and close(raw_notes[0].get("/C", []), [0, 0, 0]) and close(by["Rail note"].colors.get("stroke") or [], [0, 0, 0]), "both readers keep the black note colour (0,0,0 is a colour, not the default)")
+    ok(len(raw_highlights) == 1 and close(raw_highlights[0].get("/C", []), [1, 1, 0]) and close(by["Rail hl"].colors.get("stroke") or [], [1, 1, 0]), "both readers keep the highlight default yellow")
     ok(len(by["Rail hl"].vertices) == 4, "highlight quad points")
     ink = [a for a in page.annots() if a.type[1] == "Ink"][0]
     ok(len(ink.vertices) == 2 and len(ink.vertices[0]) == 2, "ink strokes")
@@ -134,14 +136,21 @@ elif mode in ("res", "state", "glyph", "mesh"):
     elif mode == "state":
         gs, pat, cs, props = r.get("/ExtGState", {}), r.get("/Pattern", {}), r.get("/ColorSpace", {}), r.get("/Properties", {})
         print("page resources:", {k: list(v.keys()) for k, v in r.items() if hasattr(v, "keys")})
+        pages_ref = reader.trailer["/Root"].raw_get("/Pages")
+        root_resources = pages_ref.get_object().get("/Resources")
+        root_resources = root_resources.get_object() if root_resources is not None else {}
+        for category, name in [("ExtGState", "GSnew"), ("Pattern", "Pnew"), ("ColorSpace", "CSnew"), ("Properties", "MCnew")]:
+            table = root_resources.get("/" + category)
+            table = table.get_object() if table is not None else {}
+            by_pypdf = "/" + name in table
+            by_mupdf = doc.xref_get_key(pages_ref.idnum, f"Resources/{category}/{name}")[0] != "null"
+            ok(by_pypdf == present and by_mupdf == present, f"{name} root resource {state} in pypdf and MuPDF")
         if present:
             g = gs["/GS0"].get_object()
             ok(abs(float(g["/ca"]) - 0.5) < .01 and abs(float(g["/CA"]) - 0.25) < .01 and "Multiply" in str(g["/BM"]) and g.get("/LC") == 1, "GS0 alpha, blend, cap")
             ok(float(pat["/P0"].get_object()["/BBox"][2]) == 20.0, "pattern P0 bbox")
             ok(str(cs["/CS0"].get_object() if not isinstance(cs["/CS0"].get_object(), list) else cs["/CS0"].get_object()[0]) in ("/DeviceRGB",) or "DeviceRGB" in str(cs["/CS0"]), "CS0 device RGB")
             ok(props["/MC0"].get_object().get("/Lang") == "/en" or "Lang" in str(props["/MC0"].get_object()), "MC0 Lang")
-            for name, (table, key) in {"GSnew": (gs, "/GSnew"), "Pnew": (pat, "/Pnew"), "CSnew": (cs, "/CSnew"), "MCnew": (props, "/MCnew")}.items():
-                print("created-resource", name, "referenced in page resources:", key in table)
         else:
             g = gs["/GS0"].get_object()
             ok(float(g.get("/ca", 1)) == 1 and "/BM" not in g and "/LC" not in g, "GS0 back to original")

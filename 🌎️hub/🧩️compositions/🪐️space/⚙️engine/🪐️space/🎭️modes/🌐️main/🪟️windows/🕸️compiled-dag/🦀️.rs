@@ -25,6 +25,7 @@ async fn compiled_dag_engagement(projection: &WorkflowSnapshot) -> WindowEngagem
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "s-compiled-dag-status".into(), text: if wire.trim().is_empty() { "Empty".into() } else { "Compiled".into() } }]),
         possible_engagements: None,
+        requested_utility: None,
     }
 }
 

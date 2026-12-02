@@ -1915,24 +1915,49 @@
           "de": "Die Haube wird nach fünf Sekunden auf voller Stufe eingeschaltet: der Abluftstrom setzt sofort ein und die Haube erwärmt sich binnen zehn Minuten."
         },
         "durationS": 600,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "off",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 0
+              }
+            }
           },
           {
             "t": 5,
+            "pose": "off",
+            "ease": "in",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 0
+              }
+            }
+          },
+          {
+            "t": 5.75,
             "pose": "extracting",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 67.5
+              }
+            }
           },
           {
             "t": 600,
             "pose": "extracting",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 107032.5
+              }
+            }
           }
         ],
         "contacts": [
@@ -2034,29 +2059,69 @@
           "de": "Der Lüfter schaltet nach einer Minute von voller auf die kleine Stufe und nach zwei weiteren Minuten aus."
         },
         "durationS": 300,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "extracting",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 0
+              }
+            }
           },
           {
             "t": 60,
+            "pose": "extracting",
+            "ease": "smooth",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 10800
+              }
+            }
+          },
+          {
+            "t": 60.65,
             "pose": "low",
-            "ease": "step"
+            "ease": "linear",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 10887.75
+              }
+            }
           },
           {
             "t": 180,
+            "pose": "low",
+            "ease": "out",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 21629.25
+              }
+            }
+          },
+          {
+            "t": 180.95,
             "pose": "off",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 21672
+              }
+            }
           },
           {
             "t": 300,
             "pose": "off",
-            "ease": "step"
+            "ease": "step",
+            "bones": {
+              "blower-wheel": {
+                "twistDeg": 21672
+              }
+            }
           }
         ],
         "contacts": [

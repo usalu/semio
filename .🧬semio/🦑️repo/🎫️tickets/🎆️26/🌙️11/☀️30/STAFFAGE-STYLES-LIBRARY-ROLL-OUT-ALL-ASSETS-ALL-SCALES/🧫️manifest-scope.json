@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {"id":"a","styles":["realistic","goofy","retro"]},
+    {"id":"b","styles":["realistic","manga"]},
+    {"id":"c","styles":["goofy"]},
+    {"id":"d","styles":["realistic","goofy","goofy"]}
+  ],
+  "available": {"a":["realistic","goofy"],"b":["realistic","manga"],"c":["realistic","goofy"],"d":["realistic","goofy"]},
+  "cases": [
+    {"name":"full remains strict","issues":["a","c","d"]},
+    {"name":"selected asset retains every style","assets":["a"],"issues":["a"]},
+    {"name":"selected style ignores unrelated mismatch","assets":["a"],"styles":["goofy"],"issues":[]},
+    {"name":"selected style still requires realistic","assets":["c"],"styles":["goofy"],"issues":["c"]},
+    {"name":"selected style retains duplicates","assets":["d"],"styles":["goofy"],"issues":["d"]},
+    {"name":"style applies across assets","styles":["retro"],"issues":["a","c"]}
+  ]
+}

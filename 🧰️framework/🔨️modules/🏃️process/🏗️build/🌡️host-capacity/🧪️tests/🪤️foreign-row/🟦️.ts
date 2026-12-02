@@ -67,7 +67,7 @@ test("a live foreign row beside a current one is counted, never refuses the ledg
   expect(line).toContain(`pid ${process.pid}`);
   expect(line).toContain(language==="en"?"older format":"älteres Format");
  }
- expect(formatHostCapacityV1("en","foreignGrant",{id:"a",pid:7,reserved:1,...describeForeignHostGrantV1("en",foreignHostGrantV1({id:"a",value:{},format:2,modifiedAtMs:1}).foreign!)})).toContain("newer format 2 (this reader: 1)");
+ expect(formatHostCapacityV1("en","foreignGrant",{id:"a",pid:7,reserved:1,...describeForeignHostGrantV1("en",foreignHostGrantV1({id:"a",value:{},format:3,modifiedAtMs:1}).foreign!)})).toContain("newer format 3 (this reader: 2)");
 });
 
 test("a foreign row is released when its owner ends and a row without an owner when its heartbeat is stale",()=>{

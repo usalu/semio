@@ -67,7 +67,11 @@ export function windowHostEventHandlersV1(controllerId: string, windowId: string
   const released = (): Set<number> => RELEASED_POINTERS_BY_WINDOW.get(windowId) ?? RELEASED_POINTERS_BY_WINDOW.set(windowId, new Set()).get(windowId)!;
   return {
     onBlur: (event) => {
-      if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) forward("blur");
+      const target = event.relatedTarget;
+      const owner = event.currentTarget.dataset.windowFocusOwner;
+      if (target instanceof Node && event.currentTarget.contains(target)) return;
+      if (owner && target instanceof Element && target.closest<HTMLElement>("[data-window-focus-owner]")?.dataset.windowFocusOwner === owner) return;
+      forward("blur");
     },
     onPointerUpCapture: (event) => void released().add(event.pointerId),
     onPointerCancelCapture: (event) => void released().delete(event.pointerId),

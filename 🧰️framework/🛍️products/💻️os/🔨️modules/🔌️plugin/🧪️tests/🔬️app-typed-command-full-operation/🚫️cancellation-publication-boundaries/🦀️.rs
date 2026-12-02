@@ -18,6 +18,9 @@ fn advance_cancellation_presence(
 ) -> store::os_store::one_item_publication::ArtifactStoreOneItemAdvance {
     let mut output = None;
     let mut receiving = None;
+    if !cx.original_receiving_scope_held() {
+        assert!(cx.admit_original_receiving_scope().expect("funded fixture receiving scope"), "fixture host must admit the original receiving scope before its one-item publication loan");
+    }
     cx.with_retained_loan(grant.retained_grant(), |same| {
         let ran = same.with_native_receiving(&mut receiving, |native, issued| {
             output = Some(presence.advance_publish_one(pending, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(issued), native));
@@ -98,7 +101,7 @@ fn presence_publication_operation<A: ArtifactApp>(operation: semio_framework_job
                 published_config: false,
                 published_window_config: false,
                 command_logged: false,
-                interaction_revalidated: false,
+                interaction_revalidated: false, ordinary_serial: false,
                 retained_close_fault: None,retained_close_fault_retirement:None,retained_close_fault_refusal:None, terminal_fault: None,
                 stage: MountedTypedCommandFullOperationStage::Publishing,
             }

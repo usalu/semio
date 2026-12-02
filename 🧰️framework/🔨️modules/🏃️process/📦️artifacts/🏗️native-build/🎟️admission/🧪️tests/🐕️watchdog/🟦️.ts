@@ -79,6 +79,24 @@ test("units whose estimate stalls (the warden read never answers) are admitted o
  }finally{first.socket.destroy();second.socket.destroy();await broker.close();}
 });
 
+test("a timed-out forecast retains memory evidence only for matching local compiler inputs",async()=>{
+ const exact="a".repeat(64),different="b".repeat(64),request=unit("local_peak"),key=unitKeyV1(request,pass.profile),localKey=key+"|"+exact;
+ const observation={...history({local_peak:6000}).get(key)![0]!,key:localKey};
+ const shared=unit("shared_peak"),sharedKey=unitKeyV1(shared,pass.profile)+"|"+exact;
+ const smallLocalPeak={...observation,key:sharedKey,peakRssBytes:100*MiB};
+ const broker=await startAdmissionBrokerV1({physicalBytes:8192*MiB,reserveBytes:0,parentMemoryAllowanceBytes:3072*MiB,history:history({shared_peak:6000}),localHistory:new Map([[localKey,[observation]],[sharedKey,Array.from({length:ADMISSION_POLICY_V1.window},()=>smallLocalPeak)]]),...common,available:()=>3072*MiB,cancels:()=>new Promise(()=>undefined),bounds:{predictMilliseconds:100}});
+ broker.registerPass(pass);
+ const matching=connect(broker.endpoint,{...request,op:"probe",localInputKey:exact});
+ const changed=connect(broker.endpoint,{...request,op:"probe",localInputKey:different});
+ const sharedEvidence=connect(broker.endpoint,{...shared,op:"probe",localInputKey:exact});
+ try{
+  expect(await eventually(()=>matching.closed()&&changed.closed()&&sharedEvidence.closed())).toBe(true);
+  expect(matching.replies).toContainEqual({v:1,op:"headroom",wait:true});
+  expect(changed.replies).toContainEqual({v:1,op:"headroom",wait:false});
+  expect(sharedEvidence.replies).toContainEqual({v:1,op:"headroom",wait:true});
+ }finally{matching.socket.destroy();changed.socket.destroy();sharedEvidence.socket.destroy();await broker.close();}
+});
+
 test("concurrent estimates share one read of the warden cancels",async()=>{
  let reads=0;
  const broker=await startAdmissionBrokerV1({physicalBytes:8192*MiB,reserveBytes:0,history:history({a:10,b:10,c:10,d:10}),available:()=>undefined,warden:()=>"calm",cancels:()=>{reads++;return[];},waits:{publishMilliseconds:20,progressMilliseconds:60000}});

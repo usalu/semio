@@ -6,7 +6,7 @@
   "selections": ["full"],
   "apps": [
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 4,
       "variant": "CsvEditor",
       "role": "editor",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "order": 5,
       "variant": "CsvViewer",
       "role": "viewer",
@@ -34,7 +34,7 @@
   "symbolPackages": [],
   "playgrounds": [
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "variant": "stdio-csv",
       "app": "s.stdio.csv@rfc4180/*#editor",
       "aliases": [

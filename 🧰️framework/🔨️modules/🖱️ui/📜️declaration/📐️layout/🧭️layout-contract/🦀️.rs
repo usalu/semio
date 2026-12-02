@@ -65,7 +65,7 @@ pub use window_engagement::{
     default_viewport_engagement, WindowEngagement, WindowEngagementControl, WindowEngagementInput,
     WindowEngagementOption, WindowEngagementPossible, WindowEngagementRingOption,
     WindowEngagementSelectItem, WindowEngagementSlot, WindowEngagementStatus,
-    WindowEngagementToggleGroupOption, WindowOptions,
+    WindowEngagementToggleGroupOption, WindowEngagementUtilityRequest, WindowOptions,
 };
 
 //#region 🔖️WireFormatGoldenTests

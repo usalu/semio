@@ -38,14 +38,11 @@ impl From<BorrowedProjectedPackFailure> for ArtifactPreparedOperationError {
 
 pub use semio_os_store_canonical_json::ArtifactCanonicalTreeSource;
 
-/// 🪪️ The canonical operation wire of one mutation vocabulary, installed exactly once on every Store that authors it.
-///
-/// The wire is a pure function of the original mutation, so the Store owns the default instead of every preparation factory:
-/// factories, catalogs and genesis ordering cannot leave a lane without one. A factory that speaks a domain codec
-/// (pack, text, hex JSON) still overrides it per mutation through
-/// [`ArtifactStoreOneItemPreparationFactory::operation_wire_source`](super::ArtifactStoreOneItemPreparationFactory::operation_wire_source).
+/// 📮️ Admits a batch message from the original edit under the Store's installed wire.
 pub type OriginalBatchMessageAdmission<M> = fn(&mut Option<Box<semio_os_spr::Edit<M>>>,ArtifactOperationWire<M>,RetainedCloneGrant)->Result<Option<(Box<dyn crate::batch_digest::ArtifactStoreBatchMessage<M>>,semio_framework_value::RetainedCloneProgress)>,ValueError>;
 
+/// 🪪️ Store-installed canonical wire for a mutation vocabulary. Preparation factories can
+/// override it per mutation through [`ArtifactStoreOneItemPreparationFactory::operation_wire_source`](super::ArtifactStoreOneItemPreparationFactory::operation_wire_source).
 pub struct ArtifactOperationWire<M> {
     pub source: for<'a> fn(&'a M) -> Option<ArtifactPreparedOperationSource<'a>>,
     pub schema: for<'a> fn(&'a M) -> Option<(&'a str, &'a str)>,

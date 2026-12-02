@@ -11955,6 +11955,25 @@
             "twistMinDeg": -180,
             "twistMaxDeg": 180
           }
+        },
+        {
+          "id": "chest-wall",
+          "parent": "torso",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.4825,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ]
     },
@@ -13017,7 +13036,7 @@
             },
             {
               "id": "trunk",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -13137,7 +13156,7 @@
             },
             {
               "id": "collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.2,
               "filled": true,
@@ -35551,7 +35570,7 @@
             },
             {
               "id": "trunk",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -35659,7 +35678,7 @@
             },
             {
               "id": "collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 3.1,
               "filled": true,
@@ -47105,7 +47124,7 @@
             },
             {
               "id": "trunk",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.2,
               "filled": true,
@@ -62322,7 +62341,7 @@
             },
             {
               "id": "trunk",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -70349,7 +70368,7 @@
             },
             {
               "id": "trunk",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 1.9,
               "filled": true,
@@ -83116,7 +83135,7 @@
             },
             {
               "id": "trunk",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 1.7,
               "filled": true,
@@ -90048,7 +90067,7 @@
             },
             {
               "id": "shoulders",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 1.4,
               "filled": true,
@@ -102646,7 +102665,7 @@
             },
             {
               "id": "shoulders",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 1.4,
               "filled": true,
@@ -257738,9 +257757,9 @@
         ],
         "motion": [
           {
-            "bone": "torso",
-            "angleDeg": 0.8,
-            "dy": 0.006
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.006
           }
         ],
         "source": "authored-estimate",
@@ -259164,7 +259183,7 @@
           {
             "id": "trunk",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-underwear",
             "role": "body",
             "tone": 0.62,
@@ -259384,7 +259403,7 @@
           {
             "id": "collar",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-underwear",
             "role": "body",
             "tone": 0.5,
@@ -316528,7 +316547,7 @@
           {
             "id": "trunk",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-underwear",
             "role": "body",
             "tone": 0.62,
@@ -366045,7 +366064,7 @@
           {
             "id": "trunk",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-underwear",
             "role": "body",
             "tone": 0.62,
@@ -403258,7 +403277,7 @@
           {
             "id": "shoulders",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-underwear",
             "role": "body",
             "tone": 0.62,

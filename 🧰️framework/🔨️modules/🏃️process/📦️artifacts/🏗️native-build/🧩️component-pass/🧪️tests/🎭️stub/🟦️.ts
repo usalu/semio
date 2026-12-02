@@ -47,7 +47,7 @@ if (args.includes("--unit-graph")) {
   process.stdout.write(JSON.stringify({ version: 1, units, roots: units.map((_,index)=>index) })); process.exit(0);
 }
 appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ at: Date.now(), pid: process.pid, profile, manifest, jobserver: process.env.CARGO_MAKEFLAGS ?? null, jobs: process.env.CARGO_BUILD_JOBS ?? null, light: process.env.SEMIO_UNIT_CACHE_LIGHT_SLOTS ?? null, wrapper: process.env.RUSTC_WRAPPER ?? null, unification: process.env.CARGO_RESOLVER_FEATURE_UNIFICATION ?? null }) + "\\n");
-if (process.env.STUB_MODE === "fleet-fallback") {
+if (["fleet-fallback", "unit-grant"].includes(process.env.STUB_MODE)) {
   const request = { ...${JSON.stringify(admissionFixture.requests.valid[0])}, pass: process.env.SEMIO_BUILD_PASS, pid: process.pid };
   const reply = await new Promise((accept, reject) => {
     const socket = createConnection(process.env.SEMIO_BUILD_BROKER);
@@ -67,7 +67,7 @@ for (const name of linked) {
   await new Promise((accept) => setTimeout(accept, ${fixture.stub.delayMs} / packages.length));
   const directory = join(process.env.CARGO_TARGET_DIR, "wasm32-wasip2", profile), wasm = join(directory, name.replaceAll("-", "_") + ".wasm"), source = join(root, name, "lib.rs");
   const original = readFileSync(source, "utf8") === ${JSON.stringify(fixture.provenanceSeal.originalSource)};
-  if (failedSpan && original) {
+  if (failedSpan && original && name === packages[0]) {
     const scenario = ${JSON.stringify(fixture.provenanceSeal.failedSpan.cases)}.find(row=>process.env.STUB_MODE.endsWith(":"+row.name));
     if (scenario.changed) writeFileSync(source, ${JSON.stringify(fixture.provenanceSeal.editedSource)});
     process.stdout.write(JSON.stringify({reason:"compiler-message", package_id:"path+"+pathToFileURL(join(root,name)).href+"#"+name+"@0.1.0", manifest_path:join(root,name,"Cargo.toml"),target:{name,src_path:source},message:{level:"error",code:{code:"E0407"},message:"method is not a member of trait",spans:[{file_name:name+"-0.1.0/lib.rs",is_primary:scenario.primary}]}}) + "\\n");

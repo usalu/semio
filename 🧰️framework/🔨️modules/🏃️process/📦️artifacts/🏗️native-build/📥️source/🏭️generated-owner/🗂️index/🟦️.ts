@@ -227,7 +227,7 @@ async function persist(index: IndexV1, root: string, query: WorkspaceIndexQueryV
   for (const path of index.directories.keys()) order.set(path, order.size);
   const snapshot: PersistedV1 = {
     version: PERSISTED_VERSION_V1, root, epoch: index.cursor.epoch, seq: index.cursor.seq,
-    directories: [...index.directories].map(([path, row]) => [order.get(dirname(path)) ?? -1, path === root ? "" : basename(path), names(row.suffixed), names(row.named)] as const),
+    directories: [...index.directories].map(([path, row]) => [path === root ? -1 : order.get(dirname(path)) ?? -1, path === root ? "" : basename(path), names(row.suffixed), names(row.named)] as const),
     files: Object.fromEntries([...index.files].map(([kind, table]) => [kind, [...table].flatMap(([path, row]) => { const owner = order.get(dirname(path)); return owner === undefined ? [] : [[owner, basename(path), row.value] as const]; })])),
   };
   const file = storeFile(store, root, query), temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
@@ -240,13 +240,33 @@ async function restore(index: IndexV1, root: string, query: WorkspaceIndexQueryV
   let saved: PersistedV1;
   try { saved = JSON.parse(await readFile(storeFile(store, root, query), "utf8")) as PersistedV1; } catch { return; }
   if (saved.version !== PERSISTED_VERSION_V1 || saved.root !== root) return;
-  const paths: string[] = [], children: string[][] = [];
+  const paths: string[] = new Array(saved.directories.length);
+  const children: number[][] = saved.directories.map(() => []);
+  const pending: number[] = [];
+  for (const [at, [parent, name]] of saved.directories.entries()) {
+    if (parent === -1 && name === "" && pending.length === 0) {
+      paths[at] = root;
+      pending.push(at);
+    } else {
+      const siblings = children[parent];
+      if (siblings === undefined) return;
+      siblings.push(at);
+    }
+  }
   const directories = new Map<string, DirectoryRowV1>();
-  saved.directories.forEach(([parent, name], at) => { paths.push(parent < 0 ? root : join(paths[parent]!, name)); children.push([]); if (parent >= 0) children[parent]!.push(paths[at]!); });
-  saved.directories.forEach(([, , suffixed, named], at) => {
+  for (let next = 0; next < pending.length; next++) {
+    const at = pending[next]!;
+    const [, , suffixed, named] = saved.directories[at]!;
     const directory = paths[at]!;
-    directories.set(directory, { stamp: "", trusted: false, directories: children[at]!, suffixed: suffixed.map(name => join(directory, name)), named: named.map(name => join(directory, name)) });
-  });
+    const subdirectories = children[at]!.map(child => {
+      const path = join(directory, saved.directories[child]![1]);
+      paths[child] = path;
+      pending.push(child);
+      return path;
+    });
+    directories.set(directory, { stamp: "", trusted: false, directories: subdirectories, suffixed: suffixed.map(name => join(directory, name)), named: named.map(name => join(directory, name)) });
+  }
+  if (directories.size !== saved.directories.length || directories.size === 0) return;
   index.directories = directories;
   index.files = new Map(Object.entries(saved.files).map(([kind, rows]) => [kind, new Map(rows.map(([owner, name, value]) => [join(paths[owner]!, name), { stamp: "", trusted: true, value }] as const))]));
   index.cursor = { epoch: saved.epoch, seq: saved.seq };

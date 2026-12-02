@@ -18,6 +18,10 @@ export type RaceWorldV1=Readonly<{root:string|undefined;startedAtMs:number;platf
 const none=(path:string,cause:string):RaceDecisionV1=>Object.freeze({disposition:"none",reason:undefined,path,cause});
 const kindOf=(code:string,platform:string):RaceKindV1|undefined=>Object.hasOwn(table.codes.all,code)?table.codes.all[code]:platform==="win32"&&Object.hasOwn(table.codes.win32,code)?table.codes.win32[code]:undefined;
 
+/** 🚧️ Recognizes filesystem busy codes under the closed platform-specific race table. */
+export function filesystemBusyErrorV1(error:unknown,platform:string=process.platform):boolean{
+ const code=(error as {code?:unknown}|null)?.code;return typeof code==="string"&&kindOf(code,platform)==="busy";
+}
 /** 📕️ The closed table of race codes, read syscalls, reasons and witness slack exactly as the schema declares it. */
 export function filesystemRaceTableV1():RaceTableV1{return table;}
 

@@ -55,6 +55,59 @@ export async function registerComponentCodecReplyTests(vitest: NonNullable<Impor
   };
 
   describe("ShardComponentCodecLane", () => {
+    it("retries a transient empty close only until a second consecutive empty or blocked reply", async () => {
+      const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } = await import("node:fs");
+      const { join } = await import("node:path");
+      const { pathToFileURL } = await import("node:url");
+      const { pluginComponentBridgeSource } = await import("../../🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts");
+      const { hostShimSource } = await import("../../🌐️browser-bundle/🏗️materialization/🪢️host-shim-source/🟦️.ts");
+      const { APP_CHANNEL_VERSION } = await import("@semio-tech/framework-os");
+      const law = JSON.parse(readFileSync(new URL("./🧫️fixtures/actor-close-retry.json", import.meta.url), "utf8")) as { cases: { id: string; replies: { work: number; complete?: boolean; blocked?: boolean }[]; sourceClosed: boolean; calls: number }[] };
+      const artifactBase = process.env.SEMIO_TEST_ARTIFACT_DIR;
+      if (!artifactBase) throw Error("SEMIO_TEST_ARTIFACT_DIR is required for generated bridge evidence");
+      mkdirSync(artifactBase, { recursive: true });
+      const directory = mkdtempSync(join(artifactBase, "actor-close-retry-"));
+      try {
+        for (const [index, row] of law.cases.entries()) {
+          const caseDirectory = join(directory, `case-${index}`);
+          mkdirSync(caseDirectory, { recursive: true });
+          writeFileSync(join(caseDirectory, "🌉️bridge.js"), pluginComponentBridgeSource("fixture_component"));
+          writeFileSync(join(caseDirectory, "🟨️.js"), hostShimSource());
+          writeFileSync(join(caseDirectory, "fixture_component.js"), guestFactorySource(`
+            let staged; let calls = 0;
+            const replies = ${JSON.stringify(row.replies)};
+            const receipt = () => ({ input: staged.input, spent: { copiedItems: 0n, copiedBytes: 0n, retainedCapacityBytes: 0n, releasedBytes: 0n }, workUnitsSpent: 0n });
+            export const reactor = {
+              channelVersion: async () => ${APP_CHANNEL_VERSION},
+              stageActorContextBudget: (budget) => { staged = budget; },
+              admitActorContext: async () => ({ ...receipt(), ready: true }),
+              admitActorInput: async () => ({ ...receipt(), ready: true, disposition: "admitted" }),
+              closeActorContext: async () => { const reply = replies[calls++]; globalThis.__closeCalls = calls; if (!reply) throw Error("unexpected close call"); return { ...receipt(), workUnitsSpent: BigInt(reply.work), complete: reply.complete === true, blocked: reply.blocked === true }; },
+            };
+          `));
+          const bridge = await import(pathToFileURL(join(caseDirectory, "🌉️bridge.js")).href);
+          const stock = new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(stockFixture));
+          const original = stock.admit();
+          const receipts: { epoch: number; work: number }[] = [];
+          const api = await bridge.createActorApi(`close-${index}`, 1n, original, () => BigInt(Math.floor(performance.now() * 1000)), {
+            receipt(receipt: Parameters<typeof stock.receive>[1]) { receipts.push({ epoch: Number(receipt.input.epoch), work: Number(receipt.workUnitsSpent) }); stock.receive(original, receipt); },
+            hold(refusal: unknown) { stock.hold(original, refusal); },
+            succeed: async () => stock.succeed(original),
+          }, noCoreModule);
+          const result = await api.closeOriginal();
+          expect(result.sourceClosed, row.id).toBe(row.sourceClosed);
+          expect((globalThis as Record<string, unknown>).__closeCalls, row.id).toBe(row.calls);
+          expect(receipts.slice(0, row.calls).map((receipt) => receipt.work), row.id).toEqual(row.replies.slice(0, row.calls).map((reply) => reply.work));
+          expect(new Set(receipts.map((receipt) => receipt.epoch)).size, row.id).toBe(receipts.length);
+          if (!result.sourceClosed) api.originalSource.close();
+          stock.returnClosed(original, true);
+        }
+      } finally {
+        delete (globalThis as Record<string, unknown>).__closeCalls;
+        rmSync(directory, { recursive: true, force: true });
+      }
+    });
+
     it("answers every General codec fixture through the generated product bridge", async () => {
       const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
       const { join } = await import("node:path");

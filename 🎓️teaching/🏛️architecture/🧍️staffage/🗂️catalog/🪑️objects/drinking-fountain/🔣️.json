@@ -5878,38 +5878,103 @@
           "de": "Drücken und trinken"
         },
         "description": {
-          "en": "The button is pressed, the jet rises over two seconds, runs for eight seconds and sinks when the button is released.",
-          "de": "Der Taster wird gedrückt, der Strahl steigt in zwei Sekunden, läuft acht Sekunden und versinkt beim Loslassen."
+          "en": "The press opens the tap at one second. The jet builds over two seconds, holds while the visitor drinks and subsides after the button springs back.",
+          "de": "Der Tastendruck öffnet nach einer Sekunde den Hahn. Der Strahl baut sich in zwei Sekunden auf, bleibt beim Trinken stehen und klingt nach dem Zurückfedern des Tasters ab."
         },
         "durationS": 14,
-        "fps": 12,
+        "fps": 24,
         "loop": false,
         "rootMotion": "none",
         "keys": [
           {
             "t": 0,
             "pose": "idle-sun",
-            "ease": "smooth"
+            "ease": "step"
+          },
+          {
+            "t": 0.8,
+            "pose": "idle-sun",
+            "ease": "in"
+          },
+          {
+            "t": 0.9,
+            "pose": "idle-sun",
+            "ease": "out",
+            "bones": {
+              "jet": {
+                "dx": -0.63
+              },
+              "button": {
+                "dy": 0.005
+              }
+            }
+          },
+          {
+            "t": 1,
+            "pose": "drinking",
+            "ease": "in",
+            "bones": {
+              "jet": {
+                "dx": -0.63
+              },
+              "button": {
+                "dy": 0.01
+              }
+            }
           },
           {
             "t": 2,
             "pose": "drinking",
-            "ease": "smooth"
+            "ease": "out",
+            "bones": {
+              "jet": {
+                "dx": -0.315
+              },
+              "button": {
+                "dy": 0.01
+              }
+            }
           },
           {
-            "t": 11,
+            "t": 3,
             "pose": "drinking",
-            "ease": "smooth"
+            "ease": "step"
+          },
+          {
+            "t": 12,
+            "pose": "drinking",
+            "ease": "out"
+          },
+          {
+            "t": 12.2,
+            "pose": "idle-sun",
+            "ease": "linear",
+            "bones": {
+              "jet": {
+                "dx": -0.12
+              },
+              "button": {
+                "dy": 0
+              }
+            }
           },
           {
             "t": 13,
             "pose": "idle-sun",
-            "ease": "smooth"
+            "ease": "out",
+            "bones": {
+              "jet": {
+                "dx": -0.45
+              },
+              "button": {
+                "dy": 0
+              }
+            }
           },
           {
             "t": 14,
             "pose": "idle-sun",
-            "ease": "smooth"
+            "ease": "step"
           }
         ],
         "contacts": [
@@ -5989,7 +6054,7 @@
         "tracks": [
           {
             "target": "operating:tap",
-            "ease": "smooth",
+            "ease": "step",
             "keys": [
               {
                 "t": 0,
@@ -5997,14 +6062,6 @@
               },
               {
                 "t": 1,
-                "v": 0
-              },
-              {
-                "t": 2,
-                "v": 1
-              },
-              {
-                "t": 11,
                 "v": 1
               },
               {
@@ -6019,7 +6076,7 @@
           },
           {
             "target": "emitter:jet-spray",
-            "ease": "smooth",
+            "ease": "linear",
             "keys": [
               {
                 "t": 0,
@@ -6030,16 +6087,12 @@
                 "v": 0
               },
               {
-                "t": 2,
-                "v": 1
-              },
-              {
-                "t": 11,
+                "t": 3,
                 "v": 1
               },
               {
                 "t": 12,
-                "v": 0
+                "v": 1
               },
               {
                 "t": 14,

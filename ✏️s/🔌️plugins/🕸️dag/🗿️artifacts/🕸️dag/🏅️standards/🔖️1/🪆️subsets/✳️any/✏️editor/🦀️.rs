@@ -172,12 +172,12 @@ fn dag_context_menu_items(registry: &AppActionRegistry, labels: &crate::editor::
     let (nodes, edges) = selection_domains_from_surface(request.surface.as_ref(), selected, &[]);
     let hit_edge_id = request.surface.as_ref().and_then(|target| target.hits.iter().find(|hit| hit.domain == "edge")).map(|hit| hit.id.clone());
 
-    let mut menu = Menu::of(registry, view_state).action_args("addNode", semio_framework_value::DslValue::object([("kind".to_string(), semio_framework_value::DslValue::String("computation".to_string()))]));
+    let mut menu = Menu::of(registry, view_state).command_args("addNode", semio_framework_value::DslValue::object([("kind".to_string(), semio_framework_value::DslValue::String("computation".to_string()))]));
     if nodes.len() == 1 {
-        menu = menu.action("renameDagNode");
+        menu = menu.command("renameDagNode");
     }
     if let Some(edge_id) = hit_edge_id {
-        menu = menu.group("transfer", |m| m.action_args("disconnect", semio_framework_value::DslValue::object([("edgeId".to_string(), semio_framework_value::DslValue::String(edge_id))])));
+        menu = menu.group("transfer", |m| m.command_args("disconnect", semio_framework_value::DslValue::object([("edgeId".to_string(), semio_framework_value::DslValue::String(edge_id))])));
     }
     menu.item(node_graph_delete_selection_spec(labels.delete_selection.as_str(), view_state, &nodes, &edges, NodeGraphDeleteDispatch::ViaNodeGraphEdit)).build()
 }
@@ -557,7 +557,7 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<DagC
     fn has_pending_receiving_recovery(&self) -> bool { false }
     fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
-    fn finish_receiving_recovery(&mut self, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
         semio_framework_value::RetainedWorkOutcome {
             result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "DAG Config preparation has no pending receiving recovery").into()),
             work: 0,

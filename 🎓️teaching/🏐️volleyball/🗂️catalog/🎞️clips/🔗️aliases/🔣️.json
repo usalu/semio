@@ -1,0 +1,40 @@
+{
+  "schema": "semio.volleyball.clip-aliases/v1",
+  "aliases": [
+    {
+      "discipline": "both",
+      "clip": "overhand-pass",
+      "use": "overhand-set",
+      "turnRad": 0,
+      "why": "An overhand pass is the hand contact of the overhand set; neither player has a clip of its own."
+    },
+    {
+      "discipline": "indoor",
+      "clip": "roll-shot",
+      "use": "approach-spike",
+      "turnRad": 0,
+      "why": "The indoor player has no roll shot: the spike swing carries it."
+    },
+    {
+      "discipline": "indoor",
+      "clip": "cut-shot",
+      "use": "approach-spike",
+      "turnRad": 0,
+      "why": "The indoor player has no cut shot: the spike swing carries it."
+    },
+    {
+      "discipline": "indoor",
+      "clip": "sky-ball-serve",
+      "use": "float-serve",
+      "turnRad": 0,
+      "why": "The indoor player has no sky ball serve: the standing float serve carries it."
+    },
+    {
+      "discipline": "indoor",
+      "clip": "sand-dive",
+      "use": "sprawl",
+      "turnRad": 0,
+      "why": "The indoor player has no sand dive: the sprawl carries it."
+    }
+  ]
+}

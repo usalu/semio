@@ -530,6 +530,10 @@ pub struct TableProps {
     pub window: Option<TreeWindow>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub column_window: Option<TreeWindow>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub interaction_domain: Option<semio_ui_contract::UiText>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub granularity: Option<semio_ui_contract::UiText>,
 }
 }
 semio_framework_value::native_json_codec!{
@@ -541,6 +545,8 @@ pub struct TableRowProps {
     pub row_actions: semio_ui_contract::UiFixedList<RowAction>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<RowTarget>,
+    #[value(default, skip_serializing_if = "semio_ui_contract::UiFixedList::is_empty")]
+    pub cell_ids: semio_ui_contract::UiFixedList<semio_ui_contract::UiText>,
 }
 }
 semio_framework_value::native_json_codec!{

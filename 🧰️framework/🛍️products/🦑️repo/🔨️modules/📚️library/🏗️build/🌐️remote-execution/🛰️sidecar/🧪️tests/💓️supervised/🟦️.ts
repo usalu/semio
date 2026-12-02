@@ -3,8 +3,9 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {superviseGraphChildV1} from "../../👷️agent/🟦️.ts";
+import {startSidecarBeatV1} from "../../🟦️.ts";
 import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {readyBeatFileV1} from "../../🚦️ready/💓️beat/🟦️.ts";
+import {readReadyBeatV1,readyBeatFileV1} from "../../🚦️ready/💓️beat/🟦️.ts";
 import {readySilencePolicyV1} from "../../🚦️ready/💔️silence/🟦️.ts";
 
 /** 💓️ Contract (the fixture of the kill pattern): the agent that supervises the readiness child leaves a child alone whose record is silent but whose heartbeat thread lives (busy, not hung), and ends one without a heartbeat by handing its work back first (SIGTERM, the child leaves by itself) instead of cutting it with SIGKILL. */
@@ -50,4 +51,16 @@ test("a silent record without any heartbeat ends the child by SIGTERM first, so 
   expect(await until(()=>world.lines.some(line=>line.includes("ended with status 0")),10_000),"a child that left by itself is not a crash").toBe(true);
   expect(world.lines.some(line=>line.includes("status 137"))).toBe(false);
  }finally{await world.stop();}
+},30_000);
+
+test("the readiness child beats from the first act of its process, other roles never do",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"ready-entry-beat-"));scratch.push(root);
+ const file=readyBeatFileV1(machinePathV1(root,...readySilencePolicyV1.directory));
+ startSidecarBeatV1("agent",root).stop();
+ await Bun.sleep(300);
+ expect(existsSync(file),"no beat for another role").toBe(false);
+ const beat=startSidecarBeatV1("ready",root);
+ try{
+  expect(await until(()=>readReadyBeatV1(file)?.pid===process.pid,5000),"a beat of this very process, written before any service is up").toBe(true);
+ }finally{beat.stop();}
 },30_000);

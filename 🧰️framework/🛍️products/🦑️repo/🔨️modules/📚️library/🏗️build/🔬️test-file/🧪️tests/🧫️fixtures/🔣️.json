@@ -1,5 +1,11 @@
 {
   "version": 1,
+  "childEnvironment": [
+    {"mode": "plain", "machineState": false},
+    {"mode": "cargo", "machineState": true},
+    {"mode": "go", "machineState": false},
+    {"mode": "vitest", "machineState": false}
+  ],
   "arguments": [
     {"id": "one-file", "args": ["a.ts"], "expected": {"files": ["a.ts"], "json": false, "bail": false, "dryRun": false, "affected": false, "language": null}},
     {"id": "affected-names-changed-files", "args": ["--affected", "--json", "a.ts"], "expected": {"files": ["a.ts"], "json": true, "bail": false, "dryRun": false, "affected": true, "language": null}},

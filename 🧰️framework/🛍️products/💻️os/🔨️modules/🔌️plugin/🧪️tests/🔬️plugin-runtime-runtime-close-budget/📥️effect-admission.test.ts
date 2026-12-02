@@ -33,7 +33,7 @@ test("pending effects wait through archive and replacement retirement", async ()
 
 test("the reactor retains paused effects and the render path gates snapshot preparation", () => {
   const read = (path: string) => readFileSync(new URL(`../../${path}/🦀️.rs`, import.meta.url), "utf8");
-  const docs = read("🧵️instance/📄️docs/📥️staging/⏪️time-travel");
+  const docs = read("🧵️instance/📄️docs/🦠️envelope/📥️staging/⏪️time-travel");
   const predicate = docs.slice(docs.indexOf("pub fn document_blocks_pending_effects"));
   expect(predicate).toContain("!load.merge && !load.terminal()");
   expect(predicate).toContain("replacement.state != ActiveArtifactStoreReplacementState::Complete");

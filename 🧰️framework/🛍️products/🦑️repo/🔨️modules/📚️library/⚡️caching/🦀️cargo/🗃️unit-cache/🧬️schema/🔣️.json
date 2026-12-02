@@ -3,6 +3,18 @@
   "$id": "schema://repo.cargo/UnitCacheV1",
   "title": "Content-addressed Cargo compile-unit cache, per-lane build directories and per-unit single-flight leases",
   "definitions": {
+    "SlotTicket": {
+      "type": "object",
+      "required": ["pid", "startMs", "token", "atMs", "count"],
+      "properties": {
+        "pid": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "startMs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "token": { "type": "string", "minLength": 1 },
+        "atMs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "count": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+      },
+      "additionalProperties": false
+    },
     "Policy": {
       "const": {
         "version": 1,
@@ -63,9 +75,17 @@
             "CARGO_BIN_NAME",
             "CARGO_MANIFEST_DIR",
             "RUSTC_BOOTSTRAP",
-            "SDKROOT",
             "MACOSX_DEPLOYMENT_TARGET",
             "IPHONEOS_DEPLOYMENT_TARGET"
+          ],
+          "linkerEnvironmentNames": [
+            "SDKROOT"
+          ],
+          "linkerCrateTypes": [
+            "proc-macro",
+            "bin",
+            "cdylib",
+            "dylib"
           ],
           "cacheableCrateTypes": [
             "lib",
@@ -97,14 +117,15 @@
           "extraToken": "@@semio-extra@@",
           "metadataCharacters": 16,
           "outputDeterminism": {
-            "version": "2",
+            "version": "3",
             "rules": [
               "front-end-threads=1",
               "dep-info-canonical",
               "streams-canonical",
               "offload-front-end-threads=1",
               "module-remap-or-unshared",
-              "cargo-identity-keyed"
+              "cargo-identity-canonical",
+              "workspace-frame"
             ]
           }
         },
@@ -117,7 +138,7 @@
           "settleMilliseconds": 250,
           "keepSnapshots": 4,
           "retainMilliseconds": 86400000,
-          "maximumFiles": 2000,
+          "maximumFiles": 4096,
           "maximumBytes": 67108864,
           "maximumBlockedRows": 5,
           "leaseDirectory": ".leases",
@@ -284,6 +305,8 @@
           "listedCrates": 16,
           "listedHolders": 4,
           "restartHoldMilliseconds": 1800000,
+          "twinWaitMilliseconds": 300000,
+          "twinNoticeMilliseconds": 60000,
           "machineStore": "rust",
           "reserved": [
             "d"
@@ -349,8 +372,16 @@
           "de": "[repo cargo] Alle {live} aktiven Lanes sind beansprucht (Maximum {maximum}); gehalten von {holders}; warte auf eine freie Lane"
         },
         "poolSameCrates": {
-          "en": "[repo cargo] lane {lane} already builds the same crates for you (held by {holders}); waiting for it instead of starting a second copy of the same build outputs",
-          "de": "[repo cargo] Lane {lane} baut bereits dieselben Crates für dich (gehalten von {holders}); warte darauf, statt eine zweite Kopie derselben Build-Ergebnisse zu beginnen"
+          "en": "[repo cargo] lane {lane} already builds the same crates for you (held by {holders}); waiting for that running build (checked alive by pid and start time) for at most {bound} s instead of starting a second copy of the same build outputs",
+          "de": "[repo cargo] Lane {lane} baut bereits dieselben Crates für dich (gehalten von {holders}); warte höchstens {bound} s auf diesen laufenden Build (Lebendigkeit nach pid und Startzeit geprüft), statt eine zweite Kopie derselben Build-Ergebnisse zu beginnen"
+        },
+        "poolSameCratesWaiting": {
+          "en": "[repo cargo] still waiting {seconds} s of at most {bound} s for the running build on lane {lane} (held by {holders}); this process holds its leases and capacity grant meanwhile and starts its own lane when the bound passes",
+          "de": "[repo cargo] warte seit {seconds} s von höchstens {bound} s auf den laufenden Build der Lane {lane} (gehalten von {holders}); dieser Prozess hält währenddessen seine Leases und Kapazitätszusage und beginnt nach Ablauf der Grenze eine eigene Lane"
+        },
+        "poolSameCratesGaveUp": {
+          "en": "[repo cargo] the build on lane {lane} (held by {holders}) did not finish within {bound} s: not waiting any longer, starting an own lane that fills from the shared unit cache",
+          "de": "[repo cargo] der Build der Lane {lane} (gehalten von {holders}) wurde nicht innerhalb von {bound} s fertig: warte nicht länger und beginne eine eigene Lane, die sich aus dem gemeinsamen Unit-Cache füllt"
         },
         "poolAdmitted": {
           "en": "[repo cargo] retired {count} idle lane(s) ({lanes}) to admit a new lane: the host volume or the lane image budget had no room (host free now {freeGib} GiB)",
@@ -397,8 +428,8 @@
           "de": "[unit-cache] {crate}: innerhalb von {bound} s wurde kein Offload-Slot frei; es wird stattdessen auf dieser Maschine kompiliert"
         },
         "headroomTimeout": {
-          "en": "[unit-cache] {crate}: the memory broker did not admit the unit within {bound} s; taking the compile slot, the broker's own bounds end the wait",
-          "de": "[unit-cache] {crate}: der Speicher-Broker hat die Einheit innerhalb von {bound} s nicht zugelassen; der Compile-Slot wird genommen, die eigenen Grenzen des Brokers beenden das Warten"
+          "en": "[unit-cache] {crate}: the memory broker did not admit the unit within {bound} s; waiting for broker admission without holding a compile slot",
+          "de": "[unit-cache] {crate}: der Speicher-Broker hat die Einheit innerhalb von {bound} s nicht zugelassen; die Einheit wartet ohne Compile-Slot auf die Zulassung durch den Broker"
         },
         "claimParked": {
           "en": "[unit-cache] {crate}: waiting for the compile slot, the fleet claim is given back so that an idle machine may compile the unit meanwhile",

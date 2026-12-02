@@ -28,6 +28,100 @@ pub struct HeadlessSite {
     pub lifetime_budget_us:u64,
 }
 
+/// 🏛️ A resident native caller retains one funded original Source until explicit retirement.
+pub struct ResidentNativeCaller {
+    caller:HeadlessCaller,
+    site:HeadlessSite,
+    cancelled:bool,
+    closing:bool,
+}
+
+impl ResidentNativeCaller {
+    /// 🆕️ Reserves finite lifetime stock and the teardown share for this caller.
+    pub fn new(operation:Operation,now_us:fn()->Option<u64>,site:HeadlessSite)->Result<Self,String> {
+        Ok(Self {caller:HeadlessCaller::new(operation,now_us,&site)?,site,cancelled:false,closing:false})
+    }
+    /// ⏰️ Admits a caller whose business deadline cannot exceed the initiating request's deadline.
+    pub fn new_before(operation:Operation,now_us:fn()->Option<u64>,site:HeadlessSite,absolute_deadline_us:u64)->Result<Self,String> {
+        Ok(Self {caller:HeadlessCaller::new_until(operation,now_us,&site,Some(absolute_deadline_us))?,site,cancelled:false,closing:false})
+    }
+    /// 🎬️ Admits one bounded step of the original Source.
+    pub fn admit_step(&mut self)->Result<bool,ValueError> {
+        if self.closing {return Err(ValueError::literal(ValueRefusalKind::Canceled,"resident caller is closing"));}
+        let ready=self.caller.admit_step()?;
+        if self.cancelled {self.caller.cancel()?;}
+        Ok(ready)
+    }
+    /// 👓️ Reports whether the original Source has been admitted.
+    pub fn is_ready(&self)->bool { self.caller.is_ready() }
+    #[cfg(test)]
+    fn receipt(&self)->RetainedCloneProgress { self.caller.receipt() }
+    #[cfg(test)]
+    fn fuel_remaining(&self)->u64 { self.caller.fuel_remaining() }
+    /// 🛑️ Cancels the same Source, including cancellation before its admission completes.
+    pub fn cancel(&mut self)->Result<(),ValueError> { self.cancelled=true;self.caller.cancel() }
+    /// 🎟️ Lends one bounded business turn without transferring the original Source.
+    pub fn turn<R:Copy>(&mut self,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure> {
+        if self.closing {return Err(ValueError::literal(ValueRefusalKind::Canceled,"resident caller is closing").into());}
+        self.caller.turn(&self.site,false,run)
+    }
+    /// 🛬️ Lends the same Source together with its resident original decoder.
+    pub fn turn_with_decoder<R:Copy>(&mut self,decoder:&mut semio_framework_job::OriginalJobDecodeOwner,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure> {
+        if self.closing {return Err(ValueError::literal(ValueRefusalKind::Canceled,"resident caller is closing").into());}
+        self.caller.turn_with_decoder(&self.site,false,Some(decoder),run)
+    }
+    /// ♻️ Lends one bounded retirement turn while dependent owners return to this Source.
+    pub fn retirement_turn<R:Copy>(&mut self,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure> {
+        self.closing=true;
+        self.caller.turn(&self.site,true,run)
+    }
+    /// ♻️ Lends the same decoder during a bounded cancellation or close turn.
+    pub fn retirement_turn_with_decoder<R:Copy>(&mut self,decoder:&mut semio_framework_job::OriginalJobDecodeOwner,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure> {
+        self.closing=true;
+        self.caller.turn_with_decoder(&self.site,true,Some(decoder),run)
+    }
+    /// ♻️ Lends the bounded native retirement share to another original Source-bound owner.
+    pub fn native_retirement_turn<R:Copy>(&mut self,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure> {
+        self.closing=true;
+        self.caller.turn_decoder_close(&self.site,run)
+    }
+    /// ♻️ Returns a resident decoder using the same Source after cancellation.
+    pub fn close_decoder_step(&mut self,decoder:&mut semio_framework_job::OriginalJobDecodeOwner)->Result<bool,OriginalTurnFailure> {
+        self.native_retirement_turn(|cx|decoder.close_on_source(cx))
+    }
+    /// ♻️ Returns a bounded owner from refused Source admission using the original caller stock.
+    pub fn retire_before_source_step<T:semio_framework_value::retirement::RetireOwned>(&mut self,owner:&mut semio_framework_value::retirement::controlled::ControlledRetirement<T>)->Result<bool,OriginalTurnFailure> {
+        if self.caller.is_ready() {
+            return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"admitted dependent must retire through its original Source").into());
+        }
+        self.closing=true;
+        self.caller.step_cursor(owner)?;
+        Ok(owner.terminal_is_empty())
+    }
+    /// 🧹️ Retires one bounded step after all dependent owners have returned.
+    pub fn close_step(&mut self)->Result<bool,OriginalTurnFailure> {
+        self.closing=true;
+        if self.caller.terminal_is_empty() {return Ok(true);}
+        if !self.caller.is_ready() {
+            self.caller.admit_step_retiring()?;
+            if self.cancelled {self.caller.cancel()?;}
+            return Ok(false);
+        }
+        if !self.caller.birth_terminal_is_empty() {
+            self.caller.turn(&self.site,true,|_|Ok(()))?;
+            return Ok(false);
+        }
+        self.caller.close_step()?;
+        Ok(self.caller.terminal_is_empty())
+    }
+    /// 🈳️ Reports the physical terminal witness for the original Source.
+    pub fn terminal_is_empty(&self)->bool { self.caller.terminal_is_empty()&&self.caller.birth_terminal_is_empty() }
+}
+
+impl Drop for ResidentNativeCaller {
+    fn drop(&mut self) { assert!(std::thread::panicking()||self.terminal_is_empty(),"resident native caller retains its original Source"); }
+}
+
 /// 📦️ Reads the completed immutable payload while its original owner remains checked out.
 pub fn payload_bytes(payload:&RetainedJobPayload)->Vec<u8> {
     (0..payload.page_count()).flat_map(|index|payload.page(index).expect("retained payload page").iter().copied()).collect()
@@ -72,9 +166,9 @@ impl<J:InteractiveJob+Send+'static,R> HeadlessFailure<J,R> {
         let Some(state)=self.state.as_mut() else {return Ok(None)};
         let Some(slot)=state.failures.iter_mut().find(|slot|slot.is_some()) else {return Ok(None)};
         let Some(caller)=state.caller.as_mut() else {return Ok(None)};
-        let grant=caller.retirement_grant();
-        if grant.maximum_items==0||grant.maximum_depth==0||caller.fuel_remaining()==0 {return Ok(None)}
-        caller.pay(RetainedCloneProgress {copied_items:1,..Default::default()},1)?;
+        let grant=caller.caller.retirement_grant();
+        if grant.maximum_items==0||grant.maximum_depth==0||caller.caller.fuel_remaining()==0 {return Ok(None)}
+        caller.caller.pay(RetainedCloneProgress {copied_items:1,..Default::default()},1)?;
         Ok(slot.take())
     }
     pub fn close_step(&mut self)->HeadlessCloseStep {
@@ -111,7 +205,7 @@ impl<J:InteractiveJob+Send+'static,R> std::error::Error for HeadlessFailure<J,R>
 enum Seen { Empty,Pending,Complete,Cancelled,Fault }
 struct HeadlessState<J:InteractiveJob+Send+'static> {
     site:HeadlessSite,
-    caller:Option<HeadlessCaller>,
+    caller:Option<ResidentNativeCaller>,
     job:Option<J>,
     params:Option<BatchJobParams>,
     admission:WorkerJobSessionAdmission<J,BatchJobSession<J>>,
@@ -129,19 +223,19 @@ impl<J:InteractiveJob+Send+'static> HeadlessState<J> {
         Self {site,caller:None,job:Some(job),params:None,admission:WorkerJobSessionAdmission::new(),session:None,cancel_return:None,unbound_cancel:None,job_closing:false,capture:PayloadCapture::new(),failures:[None,None],failure_cursor:None}
     }
     fn terminal_is_empty(&self)->bool {
-        self.capture.terminal_is_empty()&&self.job.is_none()&&self.params.is_none()&&self.admission.terminal_is_empty()&&self.session.is_none()&&self.cancel_return.is_none()&&self.unbound_cancel.is_none()&&self.failures.iter().all(Option::is_none)&&self.failure_cursor.is_none()&&self.caller.as_ref().is_none_or(HeadlessCaller::terminal_is_empty)
+        self.capture.terminal_is_empty()&&self.job.is_none()&&self.params.is_none()&&self.admission.terminal_is_empty()&&self.session.is_none()&&self.cancel_return.is_none()&&self.unbound_cancel.is_none()&&self.failures.iter().all(Option::is_none)&&self.failure_cursor.is_none()&&self.caller.as_ref().is_none_or(ResidentNativeCaller::terminal_is_empty)
     }
     fn remember(&mut self,failure:OriginalTurnFailure) {
         let slot=self.failures.iter_mut().find(|slot|slot.is_none()).expect("a headless operation reserves a receiving slot before work");
         *slot=Some(failure);
     }
     fn turn<T:Copy>(&mut self,run:impl FnOnce(&mut StepContext<'_>,&mut WorkerJobSessionAdmission<J,BatchJobSession<J>>,&mut Option<J>,&mut Option<BatchJobParams>,&mut Option<BatchJobSession<J>>)->Result<T,OriginalTurnFailure>)->Result<T,String> {
-        let Self {caller,admission,job,params,session,site,..}=self;
-        let result=caller.as_mut().expect("original headless caller").turn(site,false,|cx|run(cx,admission,job,params,session));
+        let Self {caller,admission,job,params,session,..}=self;
+        let result=caller.as_mut().expect("original headless caller").turn(|cx|run(cx,admission,job,params,session));
         match result {Ok(value)=>Ok(value),Err(failure)=>{self.remember(failure);Err(format!("{}-original-turn-refused",self.site.label))}}
     }
     fn prepare<R>(&mut self,operation:Operation,now_us:fn()->Option<u64>,supervise:&mut impl FnMut(&mut J)->Option<R>,early:&mut Option<R>)->Result<(),String> {
-        self.caller=Some(HeadlessCaller::new(operation,now_us,&self.site)?);
+        self.caller=Some(ResidentNativeCaller::new(operation,now_us,self.site)?);
         for _ in 0..16 {
             match self.caller.as_mut().expect("original headless caller").admit_step() {
                 Ok(true)=>break,
@@ -149,18 +243,18 @@ impl<J:InteractiveJob+Send+'static> HeadlessState<J> {
                 Err(error)=>{self.remember(error.into());return Err(format!("{}-source-admission-refused",self.site.label));}
             }
         }
-        if !self.caller.as_ref().is_some_and(HeadlessCaller::is_ready) { return Err(format!("{}-source-admission-pending",self.site.label)); }
+        if !self.caller.as_ref().is_some_and(ResidentNativeCaller::is_ready) { return Err(format!("{}-source-admission-pending",self.site.label)); }
         *early=supervise(self.job.as_mut().expect("original unadmitted job"));
         if early.is_some() {return Ok(());}
         for _ in 0..16 {
-            let Self {caller,site,unbound_cancel,..}=self;
-            let result=caller.as_mut().expect("original headless caller").turn(site,false,|cx|cx.admit_original_cancel_alias(unbound_cancel));
+            let Self {caller,unbound_cancel,..}=self;
+            let result=caller.as_mut().expect("original headless caller").turn(|cx|cx.admit_original_cancel_alias(unbound_cancel));
             match result {Ok(true)=>break,Ok(false)=>{},Err(failure)=>{self.remember(failure);return Err(format!("{}-cancellation-alias-refused",self.site.label));}}
         }
         if self.unbound_cancel.is_none() { return Err(format!("{}-cancellation-alias-pending",self.site.label)); }
         {
-            let Self {caller,site,params,unbound_cancel,..}=self;
-            let result=caller.as_mut().expect("original headless caller").turn(site,false,|cx|{
+            let Self {caller,params,unbound_cancel,site,..}=self;
+            let result=caller.as_mut().expect("original headless caller").turn(|cx|{
                 semio_framework_job::close_original_granted_step(cx,|_|{
                     let alias=unbound_cancel.take().expect("original headless cancellation alias");
                     *params=Some(BatchJobParams {operation:operation.operation,generation:operation.generation,cancel:alias,config:BatchDriveConfig {retained:HEADLESS_GRANT,site:site.site,stage:site.stage,fuel_per_step:site.fuel_per_step,step_budget_us:site.step_budget_us},now_us});
@@ -176,8 +270,8 @@ impl<J:InteractiveJob+Send+'static> HeadlessState<J> {
         Err(format!("{}-worker-admission-pending",self.site.label))
     }
     fn capture_step(&mut self)->Result<bool,String> {
-        let Self {caller,session,capture,site,..}=self;
-        let result=caller.as_mut().expect("original headless caller").turn(site,false,|cx|{
+        let Self {caller,session,capture,..}=self;
+        let result=caller.as_mut().expect("original headless caller").turn(|cx|{
             let payload=match session.as_ref().expect("checked out headless worker").checked_out_outcome()? {
                 Some(JobOutcomeView::Complete {output,..})=>output,
                 Some(JobOutcomeView::Fault {detail,..})=>Some(detail),
@@ -191,12 +285,12 @@ impl<J:InteractiveJob+Send+'static> HeadlessState<J> {
         let mut finish=Some(finish);
         let mut stagnant=0;
         loop {
-            let before=self.caller.as_ref().expect("original headless caller").receipt();
-            let fuel_before=self.caller.as_ref().expect("original headless caller").fuel_remaining();
+            let before=self.caller.as_ref().expect("original headless caller").caller.receipt();
+            let fuel_before=self.caller.as_ref().expect("original headless caller").caller.fuel_remaining();
             let poll=self.turn(|cx,_,_,_,session|session.as_mut().expect("admitted headless worker").step_on_original_caller(cx))?;
             let caller=self.caller.as_ref().expect("original headless caller");
-            if caller.receipt()==before&&caller.fuel_remaining()==fuel_before {stagnant+=1;} else {stagnant=0;}
-            if stagnant>=16 {return Err(format!("{}-{}",self.site.label,if caller.business_stock_binds() {"retained-stock-exhausted"} else {"original-work-blocked"}));}
+            if caller.caller.receipt()==before&&caller.caller.fuel_remaining()==fuel_before {stagnant+=1;} else {stagnant=0;}
+            if stagnant>=16 {return Err(format!("{}-{}",self.site.label,if caller.caller.business_stock_binds() {"retained-stock-exhausted"} else {"original-work-blocked"}));}
             if !matches!(poll,WorkerJobPoll::Outcome|WorkerJobPoll::Terminal) {continue;}
             let session=self.session.as_mut().expect("admitted headless worker");
             if !session.checkout_outcome() {continue;}
@@ -215,10 +309,10 @@ impl<J:InteractiveJob+Send+'static> HeadlessState<J> {
                 let mut blocked=0;
                 loop {
                     let caller=self.caller.as_ref().unwrap();
-                    let before=(caller.receipt(),caller.fuel_remaining());
+                    let before=(caller.caller.receipt(),caller.caller.fuel_remaining());
                     if self.capture_step()? {break;}
                     let caller=self.caller.as_ref().unwrap();
-                    if before==(caller.receipt(),caller.fuel_remaining()) {blocked+=1;} else {blocked=0;}
+                    if before==(caller.caller.receipt(),caller.caller.fuel_remaining()) {blocked+=1;} else {blocked=0;}
                     if blocked>=16 {return Err(format!("{}-terminal-capture-blocked",self.site.label));}
                 }
             }
@@ -242,13 +336,13 @@ impl<J:InteractiveJob+Send+'static> HeadlessState<J> {
         }
     }
     fn close_business_step(&mut self)->Result<(),OriginalTurnFailure> {
-        let Self {caller,admission,job,params,session,cancel_return,unbound_cancel,job_closing,capture,site,..}=self;
+        let Self {caller,admission,job,params,session,cancel_return,unbound_cancel,job_closing,capture,..}=self;
         let caller=caller.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"unadmitted headless job still belongs to its original caller"))?;
         if !caller.is_ready() {
-            caller.admit_step_retiring()?;
+            caller.caller.admit_step_retiring()?;
             return Ok(());
         }
-        caller.turn(site,true,|cx|{
+        caller.retirement_turn(|cx|{
             if !capture.terminal_is_empty() {capture.close_step(cx)?;return Ok(());}
             if !admission.terminal_is_empty() { admission.close_step(cx)?;return Ok(()); }
             if let Some(owner)=session.as_mut() {
@@ -295,20 +389,20 @@ impl<J:InteractiveJob+Send+'static> HeadlessState<J> {
     }
     fn close_failure_step(&mut self)->Result<bool,OriginalTurnFailure> {
         let Some(caller)=self.caller.as_mut() else { return Ok(false); };
-        let grant=caller.retirement_grant();
-        if grant.maximum_items==0||grant.maximum_depth==0||caller.fuel_remaining()==0 { return Ok(false); }
+        let grant=caller.caller.retirement_grant();
+        if grant.maximum_items==0||grant.maximum_depth==0||caller.caller.fuel_remaining()==0 { return Ok(false); }
         if let Some(cursor)=self.failure_cursor.as_mut() {
             if cursor.terminal_is_empty() {
                 self.failure_cursor=None;
-                caller.pay(RetainedCloneProgress {copied_items:1,..Default::default()},1)?;
+                caller.caller.pay(RetainedCloneProgress {copied_items:1,..Default::default()},1)?;
                 return Ok(true);
             }
-            let before=caller.fuel_remaining();
-            let step=caller.step_cursor(cursor)?;
-            Ok(step.progress()!=RetainedCloneProgress::default()||caller.fuel_remaining()!=before)
+            let before=caller.caller.fuel_remaining();
+            let step=caller.caller.step_cursor(cursor)?;
+            Ok(step.progress()!=RetainedCloneProgress::default()||caller.caller.fuel_remaining()!=before)
         } else if let Some(slot)=self.failures.iter_mut().find(|slot|slot.is_some()) {
             self.failure_cursor=Some(ControlledRetirement::retain(slot.take().expect("retained original failure")));
-            caller.pay(RetainedCloneProgress {copied_items:1,..Default::default()},1)?;
+            caller.caller.pay(RetainedCloneProgress {copied_items:1,..Default::default()},1)?;
             Ok(true)
         } else { Ok(false) }
     }
@@ -316,15 +410,15 @@ impl<J:InteractiveJob+Send+'static> HeadlessState<J> {
         if self.terminal_is_empty() { return HeadlessCloseStep::Complete {progress:Default::default(),work:0}; }
         if self.caller.is_none() { return HeadlessCloseStep::Blocked; }
         if self.failure_cursor.is_some()&&self.failures.iter().all(Option::is_some) {return HeadlessCloseStep::Refused;}
-        let before=self.caller.as_ref().expect("original headless caller").receipt();
-        let fuel=self.caller.as_ref().expect("original headless caller").fuel_remaining();
+        let before=self.caller.as_ref().expect("original headless caller").caller.receipt();
+        let fuel=self.caller.as_ref().expect("original headless caller").caller.fuel_remaining();
         let business=self.job.is_some()||self.params.is_some()||!self.admission.terminal_is_empty()||self.session.is_some()||self.cancel_return.is_some()||self.unbound_cancel.is_some();
         let result=if self.failures.iter().any(Option::is_some)||self.failure_cursor.is_some() {self.close_failure_step().map(|_|())} else if business {self.close_business_step()} else {self.caller.as_mut().expect("original headless caller").close_step().map(|_|()).map_err(Into::into)};
         if let Err(failure)=result {self.remember(failure);return HeadlessCloseStep::Refused;}
         let caller=self.caller.as_ref().expect("original headless caller");
-        let after=caller.receipt();
+        let after=caller.caller.receipt();
         let progress=RetainedCloneProgress {copied_items:after.copied_items.saturating_sub(before.copied_items),copied_bytes:after.copied_bytes.saturating_sub(before.copied_bytes),retained_capacity_bytes:after.retained_capacity_bytes.saturating_sub(before.retained_capacity_bytes),released_bytes:after.released_bytes.saturating_sub(before.released_bytes)};
-        let work=fuel.saturating_sub(caller.fuel_remaining());
+        let work=fuel.saturating_sub(caller.caller.fuel_remaining());
         if self.terminal_is_empty() {HeadlessCloseStep::Complete {progress,work}} else if progress==RetainedCloneProgress::default()&&work==0 {HeadlessCloseStep::Blocked} else {HeadlessCloseStep::Progress {progress,work}}
     }
 }

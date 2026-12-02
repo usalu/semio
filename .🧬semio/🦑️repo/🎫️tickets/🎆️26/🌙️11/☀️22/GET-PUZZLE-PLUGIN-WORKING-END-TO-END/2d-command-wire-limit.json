@@ -1,0 +1,1 @@
+{"importAction":"importSnapshot","ordinaryAction":"createNode","fileBytes":262144,"envelopeBytes":8192,"ordinaryWireBytes":65536,"cases":[{"action":"importSnapshot","wireBytes":410000,"admitted":true},{"action":"createNode","wireBytes":410000,"admitted":false},{"action":"importSnapshot","wireBytes":532481,"admitted":false}]}

@@ -42,7 +42,7 @@ test("an archived-size generation publishes and restores every closure within th
    const start=Math.floor(index*fixture.ownerLinks/names),end=Math.floor((index+1)*fixture.ownerLinks/names),name="owner-"+index;
    return{name,root:name,kind:"project" as const,node:{name,refs:Array.from({length:end-start},(_,offset)=>leaves[(start+offset)%leaves.length]!.token)},edges:[],targets:[],rows:[]};
   });
-  await store.refresh({identity,implementation,membership:async()=>({digest:sha("membership"),frontier:createFrontierV1({directories:[],members:[],capturedAt:0}),changes:[]}),compute:async()=>({owners,env:{digest:sha("env"),rows:[]}})});
+  await store.refresh({identity,implementation,membership:async()=>({digest:sha("membership"),frontier:createFrontierV1({directories:[],members:[],capturedAt:0}),changes:[]}),compute:async()=>({owners,env:{digest:sha("env"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:sha("env")},rows:[]}})});
   let action:Uint8Array|undefined,attempts=0;
   const content:RemoteExecutionContentV1={
    readActionResult:async(_instance,slot)=>slot===key?action:undefined,

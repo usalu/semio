@@ -1,0 +1,10 @@
+{
+  "overlayRoots": [
+    {"root": "/home/u/.l/3f08/w-0dbdf6ee96d1", "overlay": true},
+    {"root": "/home/u/.l/3f08/repo-lane", "overlay": true},
+    {"root": "/work/o/ab12/w-1", "overlay": true},
+    {"root": "/home/u/Documents/semio", "overlay": false},
+    {"root": "/home/u/.l/3f08", "overlay": false},
+    {"root": "/home/u/.l/zzzz/lane", "overlay": false}
+  ]
+}

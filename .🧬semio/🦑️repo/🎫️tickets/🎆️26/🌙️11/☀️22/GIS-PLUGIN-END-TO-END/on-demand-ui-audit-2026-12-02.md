@@ -1,0 +1,15 @@
+# GIS On-Demand UI Audit
+
+Source-only React browser path; no browser, builds or service changes. Conclusions are conditional on the target GIS program being unstaged and no existing registration for it.
+
+## Studio catalogue drag
+
+- Flow drop dispatches `spawnApp` with plugin/app IDs and coordinates (`🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️flow-pick-spotlight/🟦️.ts:218-237`; diagram node equivalent `🔷️diagram-node/🟦️.tsx:192-210`).
+- First concrete gap: Studio's actual guest handler `🌎️hub/🧩️compositions/🪐️space/⚙️engine/🪐️space/🎮️commands/🚀️spawn-app/🦀️.rs:16-19` immediately looks up `resolve_os_app_definition` and silently returns empty emit on miss, before emitting any host replay or activation request. Host registration push is built from `localProgramsV1(loadedPlugins)` (`🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts:261,368-378`). Therefore an unstaged app absent the guest registry cannot be loaded by this action. Whether it even appears in the live draggable catalogue is not established by this inspection.
+- If a registration exists but the React program is not resident, a second independent gap remains: guest replay `os.create-workflow-artifact` is handled at `ShellHost/⚡️host-effects/🎯️replay-shell-command-effect/🟦️.ts:93-106`, which immediately finds the app in `loadedPluginsRef.current` and refuses `invalid-request` if absent, before any installation. The ready callback later invokes `finishSpawnApp` (lines 130–142), but cannot repair the earlier miss. Neither step calls/awaits the on-demand activator. `applyOnDemandRequestEffect` handles only an explicitly emitted `os.on-demand.request` event; this spawn handler emits none.
+
+## Space Index creation
+
+- Space Index `createArtifact` relays selected kind and name to host `os.create-space-artifact`; host validates current index, identity and trusted current catalog, then sends a creation request (`ShellHost/⚡️host-effects/🎯️replay-shell-command-effect/🟦️.ts:50-91`). No local GIS app lookup is needed for this submission.
+- On ready, the real path `ShellHost/📬️artifact-opening/🔸️open-artifact-app/🟦️.ts:108-130` calls and awaits `resolveArtifactOpeningWithActivationRef.current` before creating/opening the target app. For a Hub source and nonempty space ID, `ShellHost/📬️artifact-opening/🔶️catalog/🟦️.ts:84-102` awaits `installHubDocumentProgram(artifactKind)`, then builds the router from that loaded program. Installer `ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts:340-353` looks up the Hub owner and installs its dependency/extension closure first. The target-app opener also installs an absent exact plugin before looking up its app (`open-artifact-app/🟦️.ts:26-42`). This is a real production on-demand install path, distinct from the diagnostic global, conditional on a successful trusted Hub catalog, creation, and opening.
+- These are static findings, not proof of actual browser success or the availability of GIS in the live catalog.

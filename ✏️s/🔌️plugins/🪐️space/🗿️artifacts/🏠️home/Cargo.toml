@@ -94,9 +94,6 @@ path = "../../../🗄️stdio/🗿️artifacts/🧾️json/📦️packages/🦀�
 [workspace.dependencies.semio-s-artifact-stdio-txt]
 path = "../../../🗄️stdio/🗿️artifacts/🔤️txt/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-stdio-xlsx]
-path = "../../../🗄️stdio/🗿️artifacts/📕️xlsx/📦️packages/🦀️rust"
-
 [workspace.dependencies.semio-s-artifact-stdio-zip]
 path = "../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust"
 

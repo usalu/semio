@@ -1,0 +1,99 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🧬️mutation-apply/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🧬️mutation-apply/🦀️.rs
+@@ -16,7 +16,10 @@
+ fn scalar(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1,..Default::default()}}
+ fn perform(effect:&mut RetainedAllocationEffect<'_>,units:u64)->Result<(),ValueError>{if effect.performed(units)?{Ok(())}else{Err(ValueError::literal(ValueRefusalKind::WorkLimit,"retained mutation action exceeds its work ceiling"))}}
+ fn once<R>(last_work:&mut u64,receiving:&mut NativeDecodeControl<'_>,grant:RetainedCloneGrant,quote:u64,run:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>)->R)->Result<Option<R>,ValueError>{
+- Ok(receiving.with_effect(grant,quote,|control,effect|{let result=run(control,effect);(result,effect.performed_work())})?.map(|(result,work)|{*last_work=last_work.saturating_add(u64::try_from(work).unwrap_or(u64::MAX));result}))
++ let result=receiving.with_effect(grant,quote,|control,effect|{let result=run(control,effect);(result,effect.performed_work())})?;
++ #[cfg(not(target_arch="wasm32"))]
++ if result.is_none(){lifecycle_probe_note("work-quote-denied",Some(quote));}
++ Ok(result.map(|(result,work)|{*last_work=last_work.saturating_add(u64::try_from(work).unwrap_or(u64::MAX));result}))
+ }
+ fn framed<E:NativeReceivingEffectError>(last_work:&mut u64,poll:NativeReceivingEffectPoll<E>,primary:impl FnOnce(semio_framework_value::native_decoding::NativeReceivingEffectFailure<E>)->semio_framework_value::OriginalReceivingPrimary)->Result<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+  match poll{
+@@ -84,6 +87,14 @@
+ }
+ #[derive(Clone,Copy,PartialEq,Eq,Debug)]
+ pub enum Stage{Birth,Decide,Source,Plan,Preflight,Inverse,Commit,Join,Publish,Done}
++
++#[cfg(not(target_arch="wasm32"))]
++thread_local! {
++ static LIFECYCLE_PROBE_COUNTS:std::cell::RefCell<std::collections::HashMap<usize,(Stage,usize)>>=std::cell::RefCell::new(std::collections::HashMap::new());
++ static LIFECYCLE_PROBE_CALLS:std::cell::RefCell<Vec<(&'static str,Option<u64>)>>=std::cell::RefCell::new(Vec::new());
++}
++#[cfg(not(target_arch="wasm32"))]
++fn lifecycle_probe_note(reason:&'static str,quote:Option<u64>){LIFECYCLE_PROBE_CALLS.with(|calls|{if let Some(call)=calls.borrow_mut().last_mut(){*call=(reason,quote);}})}
+ 
+ /// 🧬️ Owns original retained semantics, the admitted central diff plan and separately funded publication rows.
+ pub struct MutationApplyEdit<S:SnapshotProjection,M:RetainedMutation<S>>{
+@@ -123,6 +134,8 @@
+  }
+  fn drive(last_work:&mut u64,receiving:&mut NativeDecodeControl<'_>,frame:&mut NativeReceivingEffect<OriginalRetirementFailure>,authority:&mut OriginalEffectAuthority<ApplyProducer<S,M>>,demand:RetirementDemand,work:u64,body:usize,action:Action<'_,S,M>)->Result<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+   let poll=receiving.receive_original_effect(demand,work,frame,authority,|control,effect,authority,slot|authority.drive(&mut Call{body,maximum:work,turn:effect.work_source_turn(),control:Some(control),action},effect,slot))?;
++  #[cfg(not(target_arch="wasm32"))]
++  lifecycle_probe_note(if matches!(&poll,NativeReceivingEffectPoll::Pending{..}){"semantic-effect-pending"}else{"semantic-effect-complete"},Some(work));
+   framed(last_work,poll,|failure|{let mut receiving=failure.receiving;receiving.retirement_failure=failure.child;receiving.work_refusal=failure.work_refusal;receiving})
+  }
+  fn progress(grant:RetainedCloneGrant,mut progress:RetainedCloneProgress)->Result<RetainedCloneProgress,ValueError>{if progress!=Default::default(){progress.copied_bytes=progress.copied_bytes.checked_add(Self::parent_copy()).ok_or_else(||fault("retained semantic receipt overflow"))?;}admit_retained_clone_progress(grant,progress,"original structural semantic parent")}
+@@ -148,7 +161,19 @@
+   }};demand.copy_bytes=demand.copy_bytes.checked_add(parent).ok_or_else(||fault("retained semantic header quote overflow"))?;demand.depth=demand.depth.checked_add(1).ok_or_else(||fault("retained semantic depth quote overflow"))?.max(2);Ok(demand)
+  }
+  fn advance(&mut self,before:RetainedCloneRef<'_,S>,mutation:RetainedCloneRef<'_,M>,post:PagedOneItemPost<'_,S>,body:usize,grant:RetainedCloneGrant,receiving:&mut NativeDecodeControl<'_>)->Result<PagedOneItemEditStep<M>,semio_framework_value::OriginalReceivingPrimary>{
+-  let entered=self.stage;let outcome=self.advance_impl(before,mutation,post,body,grant,receiving);
++  let entered=self.stage;
++  #[cfg(not(target_arch="wasm32"))]
++  let probe=std::env::var_os("SEMIO_BIM_LIFECYCLE_PROBE").is_some();
++  #[cfg(not(target_arch="wasm32"))]
++  let before_work=if probe{LIFECYCLE_PROBE_CALLS.with(|calls|calls.borrow_mut().push(("child-returned-no-progress",None)));Some((receiving.available_work_hint(),receiving.pending_work()))}else{None};
++  let outcome=self.advance_impl(before,mutation,post,body,grant,receiving);
++  #[cfg(not(target_arch="wasm32"))]
++  if probe{
++   let(reason,quote)=LIFECYCLE_PROBE_CALLS.with(|calls|calls.borrow_mut().pop().expect("lifecycle probe call"));
++   let idle=entered==self.stage&&matches!(&outcome,Ok(PagedOneItemEditStep::Progress(p)) if p==&RetainedCloneProgress::default());
++   let key=self as *const Self as usize;
++   LIFECYCLE_PROBE_COUNTS.with(|counts|{let mut counts=counts.borrow_mut();if idle{let entry=counts.entry(key).or_insert((entered,0));if entry.0!=entered{*entry=(entered,0);}entry.1+=1;if (256..=260).contains(&entry.1){eprintln!("[lifecycle-probe] owner={key:x} stage={entered:?} idle={} work={} reason={reason} quote={quote:?} grant={grant:?} work_before={before_work:?} work_after={:?} pending_after={} child_quote={} semantic_phase={:?} birth_phase={:?} handoff={}",entry.1,self.last_work,receiving.available_work_hint(),receiving.pending_work(),self.pending_work,self.semantic_effect.phase(),self.birth_effect.phase(),self.handoff());}}else{counts.remove(&key);}});
++  }
+   outcome
+  }
+  fn last_turn_work(&self)->u64{self.last_work}
+@@ -201,10 +226,14 @@
+  fn advance_impl(&mut self,before:RetainedCloneRef<'_,S>,mutation:RetainedCloneRef<'_,M>,post:PagedOneItemPost<'_,S>,body:usize,grant:RetainedCloneGrant,receiving:&mut NativeDecodeControl<'_>)->Result<PagedOneItemEditStep<M>,semio_framework_value::OriginalReceivingPrimary>{
+   self.last_work=0;
+   if self.closing||self.stage==Stage::Done{return Err(fault("retained mutation edit is closed").into());}
+-  if grant.maximum_items==0||grant.maximum_copy_bytes<Self::parent_copy()||grant.maximum_depth<2{return Ok(PagedOneItemEditStep::Progress(Default::default()));}
++  if grant.maximum_items==0||grant.maximum_copy_bytes<Self::parent_copy()||grant.maximum_depth<2{
++   #[cfg(not(target_arch="wasm32"))] lifecycle_probe_note("parent-grant-too-small",None);
++   return Ok(PagedOneItemEditStep::Progress(Default::default()));}
+   let recovering=self.semantic_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty;
+   let handoff=self.handoff();
+-  let demand=if handoff{scalar(Self::parent_copy())}else{self.advance_demands(before,mutation,post.read(),body,EDIT_TURN_WORK)?};if !semio_os_spr::retained_mutation_demand_fits(demand,grant){return Ok(PagedOneItemEditStep::Progress(Default::default()));}
++  let demand=if handoff{scalar(Self::parent_copy())}else{self.advance_demands(before,mutation,post.read(),body,EDIT_TURN_WORK)?};if !semio_os_spr::retained_mutation_demand_fits(demand,grant){
++   #[cfg(not(target_arch="wasm32"))] lifecycle_probe_note("edit-demand-does-not-fit",None);
++   return Ok(PagedOneItemEditStep::Progress(Default::default()));}
+   let birth_handoff=self.stage==Stage::Birth&&self.semantics.is_some()&&self.birth_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty;
+   let g=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-Self::parent_copy(),maximum_depth:grant.maximum_depth-1,..grant};
+   let previous=self.stage;
+@@ -246,7 +275,9 @@
+    }
+    Stage::Plan=>{
+     let Some(begun)=once(&mut self.last_work,receiving,g,1,|_,effect|perform(effect,1).map(|()|begin_retained_diff::<S,M::Diff>(g)))?else{return Ok(PagedOneItemEditStep::Progress(Default::default()));};
+-    let Some((o,p))=begun?else{return Ok(PagedOneItemEditStep::Progress(Default::default()));};*self.plan=Some(o);self.stage=Stage::Preflight;p
++    let Some((o,p))=begun?else{
++     #[cfg(not(target_arch="wasm32"))] lifecycle_probe_note("diff-birth-denied",Some(1));
++     return Ok(PagedOneItemEditStep::Progress(Default::default()));};*self.plan=Some(o);self.stage=Stage::Preflight;p
+    }
+    Stage::Preflight=>{
+     if handoff{
+@@ -361,7 +392,10 @@
+  }
+  fn owner_terminal_is_empty(&self)->bool{self.birth_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.semantic_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.decision_result.is_none()&&self.inverse_result.is_none()&&self.preflight_result.is_none()&&self.close_action.is_none()&&self.semantics.is_none()&&self.plan.is_none()&&self.source.is_none()&&self.admission.is_none()&&self.diff.is_none()&&self.inverse.is_none()&&self.inverse_close.is_none()&&self.join.is_none()&&self.messages.iter().all(Option::is_none)&&self.retirement.is_empty()}
+ }
+-impl<S:SnapshotProjection,M:RetainedMutation<S>> Drop for MutationApplyEdit<S,M>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"retained mutation edit requires complete original ownership closure");if let Some(authority)=self.authority.take(){drop(authority.into_producer());}if empty{unsafe{ManuallyDrop::drop(&mut self.decision_result);ManuallyDrop::drop(&mut self.inverse_result);ManuallyDrop::drop(&mut self.preflight_result);ManuallyDrop::drop(&mut self.admission);ManuallyDrop::drop(&mut self.semantics);ManuallyDrop::drop(&mut self.diff);ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.plan);ManuallyDrop::drop(&mut self.inverse);ManuallyDrop::drop(&mut self.messages);ManuallyDrop::drop(&mut self.join);}}}}
++impl<S:SnapshotProjection,M:RetainedMutation<S>> Drop for MutationApplyEdit<S,M>{fn drop(&mut self){
++ #[cfg(not(target_arch="wasm32"))]
++ if std::env::var_os("SEMIO_BIM_LIFECYCLE_PROBE").is_some(){let key=self as *const Self as usize;LIFECYCLE_PROBE_COUNTS.with(|counts|{counts.borrow_mut().remove(&key);});}
++ let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"retained mutation edit requires complete original ownership closure");if let Some(authority)=self.authority.take(){drop(authority.into_producer());}if empty{unsafe{ManuallyDrop::drop(&mut self.decision_result);ManuallyDrop::drop(&mut self.inverse_result);ManuallyDrop::drop(&mut self.preflight_result);ManuallyDrop::drop(&mut self.admission);ManuallyDrop::drop(&mut self.semantics);ManuallyDrop::drop(&mut self.diff);ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.plan);ManuallyDrop::drop(&mut self.inverse);ManuallyDrop::drop(&mut self.messages);ManuallyDrop::drop(&mut self.join);}}}}
+ /// 🏭️ Every mounted mutation family supplies required retained semantics and a typed central apply plan.
+ pub fn mutation_apply_preparation_factory<S,M>()->Arc<dyn ArtifactStoreOneItemPreparationFactory<S,M>>where S:SnapshotProjection<Output=S>,M:RetainedMutation<S>+ArtifactCanonicalJsonTree{Arc::new(PagedOneItemPreparationFactory::<S,M,MutationApplyEdit<S,M>>::default())}
+ 

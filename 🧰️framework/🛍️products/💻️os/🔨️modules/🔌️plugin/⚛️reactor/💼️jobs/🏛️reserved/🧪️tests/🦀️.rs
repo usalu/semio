@@ -149,3 +149,11 @@ fn a_coarse_crossing_is_capped_and_a_long_payload_spans_several_crossings(){
  let(crossings,bytes)=settle(coarse_owner(job,payload),job);
  assert_eq!(bytes,(0..payload).map(|index|index as u8).collect::<Vec<u8>>());assert!(crossings>=2,"{payload} bytes need more than one capped crossing, took {crossings}");
 }
+
+#[test]
+fn registry_driver_receives_reserved_job_output(){
+ let expected=b"selection";let mut input=FRAMEWORK_RESERVED_JOB_MAGIC.to_vec();input.extend_from_slice(&[0;8]);input.extend_from_slice(expected);
+ let mut driver=crate::registry_driver::RegistryJobDriver::generous(65614);driver.start(FRAMEWORK_RESERVED_JOB_KIND,input,None).unwrap();
+ for _ in 0..10000{match driver.step().unwrap(){JobStep::Running(_)=>{},JobStep::Done(bytes)=>{assert_eq!(bytes,expected);return},JobStep::Failed(bytes)=>panic!("reserved job failed: {}",String::from_utf8_lossy(&bytes))}}
+ panic!("reserved job did not finish");
+}

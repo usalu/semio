@@ -43,7 +43,7 @@ import {
   sealedInstanceDropTextV1,
   sealedInstanceDropV1
 } from "../🔀️surface-switch/🟦️.ts";
-import { programHistoryKeyV1, programHistoryProjectionsAfterPatchV1, createProgramHistoryStoreV1, spawnedIdOfWindowInstanceV1 } from "../🪟️spawned-program/🟦️.ts";
+import { programHistoryKeyV1, programHistoryProjectionsAfterPatchV1, createProgramHistoryStoreV1, spawnedIdOfWindowInstanceV1, spawnedPanelBodyKeyV1, createSpawnedRefreshLedgerV1 } from "../🪟️spawned-program/🟦️.ts";
 import { type InputOutcomeV1, type ShellInputActionV1 } from "../🎯️input-ledger/🟦️.ts";
 import { type UiPreferencesConfigMutation } from "@semio-tech/framework/config/mutations";
 import {
@@ -102,7 +102,7 @@ import { resolveRequiredHostApps } from "../🪪️host-bootstrap/🟦️.tsx";
 import type { InstalledServicePresentationV1 } from "@semio-tech/framework/inference/service";
 import type { ReactNode } from "../../⚛️react-port/🟦️.ts";
 import type { ShellHostPortsV1 } from "../🪝️host-ports/🟦️.ts";
-import { OPERATION_SETTLE_RING_SLOTS, OPERATION_SETTLE_WAITER_SLOTS, OPERATION_SETTLE_WATCHDOG_MS, operationSettleKeyV1 } from "../🏁️operation-settle/🟦️.ts";
+import { OPERATION_SETTLE_RING_SLOTS, OPERATION_SETTLE_WAITER_SLOTS, OPERATION_SETTLE_WATCHDOG_MS, createOperationDocumentLoadsV1, operationSettleKeyV1 } from "../🏁️operation-settle/🟦️.ts";
 import { createBuiltNodeStoreCacheV1, logUnlessRetiredV1, requiredHostPanelLeafId, type SpawnedRefreshSlotV1 } from "../🧱️built-node-stores/🟦️.ts";
 import type { Dispatch, RefObject, SetStateAction } from "../../⚛️react-port/🟦️.ts";
 import type { ShellState } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
@@ -534,6 +534,7 @@ export function useShellCoreState({
   const sessionWorkRef = useRef(createSessionWorkLedgerV1());
   /** ⏳️ The whole-document loads running per instance and the inputs parked behind them (`⏳️document-load-gate`). */
   const documentLoadGateRef = useRef(createDocumentLoadGateV1());
+  const [operationDocumentLoads] = useState(createOperationDocumentLoadsV1);
   /** 🪦️ Instances a switch has sealed. Read by every path that would otherwise address a retired
    * instance, so a late action/effect resolves to ONE {@link sealedInstanceDropTextV1} line instead of
    * `no actor for instance N` plus a stack. */
@@ -563,8 +564,7 @@ export function useShellCoreState({
     dispatch({ type: "SET_WINDOW_ICON", windowId, iconId });
   }, []);
   const uiRefreshCacheRef = useRef<UiRefreshCache>(new Map());
-  const spawnedUiRefreshCacheRef = useRef<UiRefreshCache>(new Map());
-  const spawnedLayoutSeedRef = useRef<string | null>(null);
+  const spawnedRefreshLedgerRef = useRef(createSpawnedRefreshLedgerV1<UiRefreshCache>(() => new Map()));
   const openSpaceIdRef = useRef<string | null>(null);
   const openSpaceEpochRef = useRef(0);
   /** 🪐️ The space the user is in, as state for what renders it (the hub workspace's active space): the ref is what
@@ -636,6 +636,16 @@ export function useShellCoreState({
     }),
     [],
   );
+  /** 🪧️ The channel the PANEL tabs of the focused program stream through: {@link treeWindowHost} with every body key addressed to the program that owns the focused canvas (`${spawnedId}::<bodyKey>`, {@link spawnedPanelBodyKeyV1}), so a spawned program's History tree is refreshed through that program and its nested windows reach its guest. The session's own app keeps plain keys. */
+  const panelTreeWindowHost = useMemo<TreeWindowHostV1>(() => {
+    const scoped = (bodyKey: string) => spawnedPanelBodyKeyV1((sessionRef.current === null ? null : parsePanelState(sessionRef.current.viewState)?.activeSpawnedId) ?? null, bodyKey);
+    return {
+      openStatesFor: (bodyKey) => treeWindowHost.openStatesFor(scoped(bodyKey)),
+      setFormPage: (bodyKey, windowId, page) => treeWindowHost.setFormPage?.(scoped(bodyKey), windowId, page),
+      setOpen: (bodyKey, nodeKey, open) => treeWindowHost.setOpen(scoped(bodyKey), nodeKey, open),
+      reportWindows: (bodyKey, requests, viewportRows) => treeWindowHost.reportWindows(scoped(bodyKey), requests, viewportRows),
+    };
+  }, [treeWindowHost]);
   /** 🪟️ The streaming channel of one WINDOW body — the same host-owned windows and the same scheduler the
    * panel bodies speak, addressed by the window kind's `bodyKey`, so a windowed table (or tree) in a window
    * streams its rows exactly like a panel tree does. One stable value per body key. */
@@ -707,11 +717,11 @@ export function useShellCoreState({
     refreshGenerationRef, replaceBodiesGenerationRef, clipboardFragmentRef, clipboardQueue, appRegistrationsJsonRef,
     spawnedRefreshSlotsRef, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef,
     extraWindowCounterRef, shellContextMenu, setShellContextMenu, extraWindowInstancesRef, settleOperation,
-    awaitOperationSettle, sessionWorkRef, documentLoadGateRef, sealedInstancesRef, sessionSwitchGateRef, surfaceSwitchBusy,
+    awaitOperationSettle, sessionWorkRef, documentLoadGateRef, operationDocumentLoads, sealedInstancesRef, sessionSwitchGateRef, surfaceSwitchBusy,
     setSurfaceSwitchBusy, dropForSealedInstance, dropForRetiredInstance, setWindowTitle, setWindowIcon,
-    uiRefreshCacheRef, spawnedUiRefreshCacheRef, spawnedLayoutSeedRef, openSpaceIdRef, openSpaceEpochRef, openSpaceId, rememberOpenSpaceId,
+    uiRefreshCacheRef, spawnedRefreshLedgerRef, openSpaceIdRef, openSpaceEpochRef, openSpaceId, rememberOpenSpaceId,
     openInstanceIdRef, sessionRef, treeWindowSchedulerRef, refreshUiRef, panelTreeConfigCacheRef, treeWindowGeneration,
-    treeWindowHost, windowTreeContext, applyShellUriRef, shellRouteLedgerRef, shellSessionLaneRef,
+    treeWindowHost: panelTreeWindowHost, windowTreeContext, applyShellUriRef, shellRouteLedgerRef, shellSessionLaneRef,
     builtNodeStoreCacheRef, builtNodeStoreFor
   };
 }

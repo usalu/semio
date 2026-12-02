@@ -1,0 +1,17 @@
+{
+  "dairy-cow": {
+    "clip": "lie-down",
+    "maxSlipMm": 8,
+    "maxHeightMm": 8
+  },
+  "red-fox": {
+    "clip": "mousing-pounce",
+    "maxSlipMm": 5,
+    "maxHeightMm": 5
+  },
+  "labrador-dog": {
+    "clip": "sit-and-pant",
+    "maxSlipMm": 5,
+    "maxHeightMm": 5
+  }
+}

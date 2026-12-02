@@ -166,7 +166,7 @@ function mergeSpans(spans: readonly { readonly fromS: number; readonly toS: numb
 
 const SHAPE_REQUIRED = ["kind", "id", "bone", "role", "z", "filled", "tone"];
 
-const SHAPE_OPTIONAL = ["region", "regions", "material", "hatch", "penMm", "solid"];
+const SHAPE_OPTIONAL = ["region", "regions", "material", "hatch", "penMm", "solid", "groundProjection"];
 
 const SHAPE_KIND_FIELDS: Readonly<Record<Shape["kind"], { readonly required: readonly string[]; readonly optional: readonly string[] }>> = {
   capsule: { required: ["x0", "y0", "x1", "y1", "r0", "r1"], optional: ["followTip"] },
@@ -253,7 +253,12 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
   const roots = asset.rig.bones.filter((bone) => bone.parent === null);
   if (!bones.has(asset.rig.root)) add("rig.root", "rig-root", `Rig root "${asset.rig.root}" is not a bone.`, `Rig-Wurzel "${asset.rig.root}" ist kein Knochen.`);
   if (roots.length !== 1 || roots[0]!.id !== asset.rig.root) add("rig.bones", "rig-multiple-roots", "The rig must be a single tree whose only parentless bone is the root.", "Das Rig muss ein einzelner Baum sein, dessen einziger Knochen ohne Eltern die Wurzel ist.");
+  const parents = new Set(asset.rig.bones.map(bone => bone.parent));
+  const surfaces = new Set(asset.rig.bones.filter(bone => bone.surfaceOnly).map(bone => bone.id));
   asset.rig.bones.forEach((bone, index) => {
+    if (bone.surfaceOnly && (bone.parent === null || parents.has(bone.id) || bone.mass !== undefined || bone.section !== undefined)) {
+      add(`rig.bones[${index}].surfaceOnly`, "rig-surface-bone", "A surface-only bone must be a massless leaf with a parent and no structural section.", "Ein reiner Oberflächenknochen muss ein masseloses Blatt mit Elternknochen und ohne tragenden Querschnitt sein.");
+    }
     if (bone.parent !== null && !bones.has(bone.parent)) add(`rig.bones[${index}].parent`, "rig-missing-parent", `Bone "${bone.id}" has missing parent "${bone.parent}".`, `Knochen "${bone.id}" hat den fehlenden Elternknochen "${bone.parent}".`);
   });
   const byId = new Map(asset.rig.bones.map((bone) => [bone.id, bone]));
@@ -269,7 +274,6 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
   }
   if (asset.rig.radialFolds?.length) {
     const assigned = new Set<Slug>();
-    const parents = new Set(asset.rig.bones.map(bone => bone.parent));
     const rays = new Set(asset.rig.radialFolds.flatMap(fold => [fold.left, fold.right]));
     asset.rig.radialFolds.forEach((fold, index) => {
       const path = `rig.radialFolds[${index}]`;
@@ -305,6 +309,24 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
     if (bone.section !== undefined) need(`${path}.section.material`, bone.section.material, materials, "Material");
   });
   asset.anchors.forEach((anchor, index) => need(`anchors[${index}].bone`, anchor.bone, bones, "Bone"));
+  if (surfaces.size > 0) {
+    const physicalAnchors = new Set<Slug>([
+      ...asset.structure.supports,
+      ...asset.poses.flatMap(pose => pose.contacts),
+      ...asset.clips.flatMap(clip => clip.contacts.map(span => span.anchor)),
+    ]);
+    asset.poses.forEach((pose, poseIndex) => pose.loads.forEach((load, loadIndex) => {
+      if (load.anchor !== undefined) physicalAnchors.add(load.anchor);
+      if ((load.bone !== undefined && surfaces.has(load.bone)) || (load.distributed !== undefined && surfaces.has(load.distributed.bone))) {
+        add(`poses[${poseIndex}].loads[${loadIndex}]`, "rig-surface-load", "A surface-only bone cannot carry an applied load.", "Ein reiner Oberflächenknochen kann keine aufgebrachte Last tragen.");
+      }
+    }));
+    asset.anchors.forEach((anchor, index) => {
+      if (surfaces.has(anchor.bone) && physicalAnchors.has(anchor.id)) {
+        add(`anchors[${index}].bone`, "rig-surface-contact", "A surface-only bone cannot carry a structural support, contact or load anchor.", "Ein reiner Oberflächenknochen kann keinen tragenden Auflager-, Kontakt- oder Lastanker tragen.");
+      }
+    });
+  }
   asset.materials.forEach((material, index) => {
     const path = `materials[${index}]`;
     if (!(material.emissivity > 0 && material.emissivity <= 1)) add(`${path}.emissivity`, "emissivity-range", `Emissivity of "${material.id}" must lie in (0, 1].`, `Emissionsgrad von "${material.id}" muss in (0, 1] liegen.`);
@@ -393,6 +415,8 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
       const sp = `${path}[${index}]`;
       need(`${sp}.bone`, shape.bone, bones, "Bone");
       shapeFieldIssues(shape, sp, add);
+      if (shape.groundProjection !== undefined && typeof shape.groundProjection !== "boolean") add(`${sp}.groundProjection`, "ground-projection-type", `Ground projection of shape "${shape.id}" must be a boolean.`, `Die Bodenprojektion der Form "${shape.id}" muss ein Wahrheitswert sein.`);
+      if (shape.groundProjection && (shape.role !== "ground" || shape.kind === "member" || shape.kind === "loft" || shape.kind === "body" || shape.solid !== undefined || ("followTip" in shape && shape.followTip))) add(`${sp}.groundProjection`, "ground-projection-geometry", `Ground projection of shape "${shape.id}" requires a planar ground shape without a solid or followTip.`, `Die Bodenprojektion der Form "${shape.id}" erfordert eine ebene Bodenform ohne Körper oder followTip.`);
       const followTip = "followTip" in shape && shape.followTip !== undefined;
       if (followTip && !path.endsWith(".geometry.front") && !(path.endsWith(".geometry.plan"))) add(sp, "follow-tip-viewpoint", `Shape "${shape.id}" sets followTip, which exists for front and plan shapes only.`, `Form "${shape.id}" setzt followTip, das nur für Vorderansichts- und Draufsichtformen vorkommt.`);
       if (followTip && path.endsWith(".geometry.front") && shape.kind === "capsule") add(sp, "follow-tip-viewpoint", `Shape "${shape.id}" is a capsule with followTip in the front view; use a rect or poly there.`, `Form "${shape.id}" ist eine Kapsel mit followTip in der Vorderansicht; dort ein Rechteck oder Polygon verwenden.`);
@@ -766,6 +790,10 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
   });
   asset.clips.forEach((clip, index) => {
     const path = `clips[${index}]`;
+      const velocity = clip.inPlaceVelocity;
+      if (velocity !== undefined && (clip.rootMotion !== "none" || !Number.isFinite(velocity.forwardMS) || !Number.isFinite(velocity.leftMS) || !Number.isFinite(velocity.upMS ?? 0))) {
+        add(`${path}.inPlaceVelocity`, "clip-placement", "World velocity requires an in-place clip with finite component speeds.", "Eine Weltgeschwindigkeit erfordert einen Clip ohne Eigenbewegung mit endlichen Geschwindigkeitskomponenten.");
+      }
     if (!(clip.durationS > 0) || !(clip.fps > 0)) add(path, "clip-duration", `Clip "${clip.id}" needs a positive duration and fps.`, `Clip "${clip.id}" braucht positive Dauer und fps.`);
     if (clip.keys.length === 0) add(`${path}.keys`, "key-order", `Clip "${clip.id}" needs at least one key.`, `Clip "${clip.id}" braucht mindestens einen Schlüssel.`);
     clip.keys.forEach((key, at) => {

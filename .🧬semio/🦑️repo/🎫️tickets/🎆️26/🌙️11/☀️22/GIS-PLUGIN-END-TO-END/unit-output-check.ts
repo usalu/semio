@@ -1,0 +1,15 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { Database } from "bun:sqlite";
+const root = process.cwd(), base = "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission";
+const { unitOutputBytesV1 } = await import(resolve(root, base, "🟦️.ts"));
+const vector = JSON.parse(readFileSync(resolve(root, base, "🧪️tests/🧫️fixtures/🔣️.json"), "utf8")).outputs;
+const db = new Database(":memory:");
+db.exec("create table outputs(name text, bytes integer)");
+for (const name of vector.entries) db.prepare("insert into outputs values (?, ?)").run(name, vector.sizes[name]);
+const oracle = db.query(`select sum(bytes) bytes from outputs where (name like 'base-1a.%' or name like 'libbase-1a.%') and not (name glob '*.semio-key' or name glob '*.semio-unit' or name glob '*.semio-run' or name glob '*.d.semio-canonical' or name glob '*.semio-run.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' or name glob '*.semio-key.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' or name glob '*.semio-unit.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]')`).get() as { bytes: number };
+assert.equal(oracle.bytes, vector.bytes);
+assert.equal(unitOutputBytesV1(vector.artifact, vector.entries, (name: string) => { if (/(?:\.semio-(?:key|unit|run)(?:\.[0-9a-f]{6})?|\.d\.semio-canonical)$/.test(name)) throw Error(`sampled sidecar ${name}`); return vector.sizes[name]; }), oracle.bytes);
+db.close();
+console.log(`Output footprint matches SQLite: ${oracle.bytes} bytes`);

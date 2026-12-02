@@ -96,7 +96,7 @@ pub fn evaluate_anchor(doc: &En1992Snapshot, anchor: &Anchor) -> Vec<CheckResult
 }
 
 /// ⚓️ The anchor checks without the solved remedies; the remedy search re-evaluates through this.
-pub(super) fn evaluate_anchor_unsolved(doc: &En1992Snapshot, anchor: &Anchor) -> Vec<CheckResult> {
+pub fn evaluate_anchor_unsolved(doc: &En1992Snapshot, anchor: &Anchor) -> Vec<CheckResult> {
     let annex = doc.annex;
     let label = l(
         &format!("{} — Anchor {}", doc.title, anchor.id),

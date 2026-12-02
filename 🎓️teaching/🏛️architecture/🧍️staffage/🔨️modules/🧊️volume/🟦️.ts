@@ -26,20 +26,20 @@ import { solveThermalAt, thermalSession, type EnvironmentInput } from "../🌡�
 import { developTransport, developedTimeS } from "../💨️transport/🟦️.ts";
 import { evaluateDrawing } from "../🧮️evaluation/🟦️.ts";
 import { type Local, animationOf, colourChannel, frameTimes, nodeChannels } from "./🎞️clips/🟦️.ts";
-import { type LookSpec, type Paint, type Surface, baseMaterial, linearOf, lineLook, materialIds, materialOf, solidLook, styleBaseMaterial, styleEdgeVisible, styleLineLook, styleSolidLook, surfacesOf, variantOf } from "./🎨️looks/🟦️.ts";
+import { type LookSpec, type Paint, type Surface, baseMaterial, linearOf, lineLook, materialIds, outlineWidthMm, materialOf, solidLook, styleBaseMaterial, styleEdgeVisible, styleLineLook, styleSolidLook, surfacesOf, variantOf } from "./🎨️looks/🟦️.ts";
 import { type Triple } from "./🧭️frame/🟦️.ts";
 import { FLOW_TAG, flowParts } from "./🌊️flow/🟦️.ts";
 import { type Analytic, type FrameData, type FrameSetup, Slots, frameDataOf, glyphOf, glyphPaintOf } from "./🧷️frames/🟦️.ts";
 import { ModelRequestError } from "./🚫️refusal/🟦️.ts";
 import { HIDDEN, glyphEdgeOf, modelSizing } from "./🪧️glyphs/🟦️.ts";
-import { authoredAt, authoredScales, listOf, solidOf, styledAt } from "./🧊️solids/🟦️.ts";
+import { type StyledVolume, authoredAt, authoredScales, listOf, solidOf, styledAt } from "./🧊️solids/🟦️.ts";
 import { skeletonOf, placementsOf, type Placement } from "./🦴️skeleton/🟦️.ts";
 import { memberLook } from "./🏗️structure/🟦️.ts";
 import { thermalLook } from "./🌡️thermal/🟦️.ts";
 
 export { ModelRequestError, MODEL_REFUSALS, type ModelRefusal } from "./🚫️refusal/🟦️.ts";
 export { frameTimes, eventsOf } from "./🎞️clips/🟦️.ts";
-export { SCALE_KEYS, authoredAt, authoredScales, listOf, solidOf, styledAt, type ListSolid } from "./🧊️solids/🟦️.ts";
+export { SCALE_KEYS, authoredAt, authoredScales, listOf, solidOf, styledAt, type ListSolid, type StyledVolume } from "./🧊️solids/🟦️.ts";
 export { MODES, VIEWS_OF, modeOf, sceneIdOf, type Mode } from "../🔗️contracts/🟦️.ts";
 export { toNeutral, pseudoToNeutral, basisOf, quaternionOf } from "./🧭️frame/🟦️.ts";
 export { skeletonOf, restPlacements, placementsOf, outOfPlaneBones, jointOf } from "./🦴️skeleton/🟦️.ts";
@@ -55,6 +55,8 @@ export type SharedModelOptions = {
   readonly at?: EvaluationQuery;
   readonly poses?: readonly Slug[] | "all";
   readonly clips?: readonly Slug[] | "all";
+  readonly clipSpace?: Extract<EvaluationQuery, { kind: "clip" }>["space"];
+  readonly clipFps?: number;
   readonly environment?: EnvironmentInput;
   readonly thermalSpanK?: number;
   readonly thermalQuantity?: ThermalQuantity;
@@ -107,6 +109,7 @@ type Instants = {
 type Resolved = { readonly at: EvaluationQuery; readonly poseIds: readonly Slug[]; readonly clipIds: readonly Slug[] };
 
 function resolveRequest(asset: Asset, options: SharedModelOptions): Resolved {
+  if (options.clipFps !== undefined && (!(options.clipFps > 0) || !Number.isFinite(options.clipFps))) throw new ModelRequestError("model-bad-option", "clipFps");
   const named = asset.poses.filter((p) => p.key !== true);
   const first = named[0];
   const at: EvaluationQuery | undefined = options.at ?? (first === undefined ? undefined : { kind: "pose", pose: first.id });
@@ -119,6 +122,11 @@ function resolveRequest(asset: Asset, options: SharedModelOptions): Resolved {
 }
 
 const boneFramesOf = (state: EvaluatedState): Record<Slug, EvaluatedState["bones"][Slug]["frame"]> => Object.fromEntries(Object.entries(state.bones).map(([bone, b]) => [bone, b.frame]));
+
+/** 🎭️ Local neutral model bone transforms for an evaluated staffage state. */
+export function modelNodePoseOf(state: EvaluatedState): Record<Slug, Placement> {
+  return placementsOf(state.asset, boneFramesOf(state));
+}
 
 const FLOW_STEPS = 8;
 
@@ -159,7 +167,7 @@ async function developedFlowOf(asset: Asset, at: EvaluationQuery, state: Evaluat
 async function instantsOf(asset: Asset, request: Resolved, options: SharedModelOptions, wants: { readonly thermal: boolean; readonly structure: boolean }, operation: Operation): Promise<Instants> {
   const session = thermalSession();
   const flowing = wants.thermal && options.flowGeometry !== false && asset.thermal.emitters.length > 0;
-  const total = (flowing ? FLOW_STEPS : 0) + 1 + request.poseIds.length + request.clipIds.reduce((n, id) => n + frameTimes(asset.clips.find((c) => c.id === id)!).length, 0);
+  const total = (flowing ? FLOW_STEPS : 0) + 1 + request.poseIds.length + request.clipIds.reduce((n, id) => n + frameTimes(asset.clips.find((c) => c.id === id)!, options.clipFps).length, 0);
   let done = 0;
   const step = async (): Promise<void> => {
     if (operation.cancelled()) throw new CancelledError();
@@ -185,13 +193,14 @@ async function instantsOf(asset: Asset, request: Resolved, options: SharedModelO
     poses.push({ pose: id, state: isStatic ? staticInstant.state : evaluateDrawing(asset, { kind: "pose", pose: id }) });
   }
   const clips: { clip: Slug; times: number[]; instants: Instant[] }[] = [];
+  const space = options.clipSpace ?? (request.at.kind === "clip" ? request.at.space : undefined);
   for (const id of request.clipIds) {
     const clip = asset.clips.find((c) => c.id === id)!;
-    const times = frameTimes(clip);
+    const times = frameTimes(clip, options.clipFps);
     const instants: Instant[] = [];
     for (const timeS of times) {
       await step();
-      const query: EvaluationQuery = { kind: "clip", clip: id, timeS };
+      const query: EvaluationQuery = { kind: "clip", clip: id, timeS, ...(space === undefined ? {} : { space }) };
       instants.push(analyse(query, evaluateDrawing(asset, query)));
     }
     clips.push({ clip: id, times, instants });
@@ -246,7 +255,8 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
 
   const nodes: Node[] = [];
   const hullBase = "hull";
-  const shell = style?.look.outline === undefined ? undefined : { material: hullBase, offsetM: style.look.outline.widthMm * mm };
+  const edgeMm = style === undefined ? undefined : outlineWidthMm(style, scale, (volume as StyledVolume).outlineMm);
+  const shell = edgeMm === undefined ? undefined : { material: hullBase, offsetM: edgeMm * mm };
   const solids: Solid[] = list.map((s) => solidOf(s, of.get(s.id)!.id, undefined, shell));
   const materials: Material[] = surfaces.map((s) => (style === undefined ? baseMaterial(s, titleOfSurface(asset, s)) : styleBaseMaterial(style, s, titleOfSurface(asset, s))));
   const hidden = { hex: "#000000", alpha: 0 } as const;
@@ -349,22 +359,29 @@ function skeletonModel(asset: Asset, instants: Instants): { readonly nodes: Node
   const nodes = skeletonOf(asset);
   const boneIds = nodes.map((n) => n.id);
   const baseOf = new Map(nodes.map((n) => [n.id, n]));
-  const localsOf = (state: EvaluatedState): Record<Slug, Placement> => placementsOf(asset, boneFramesOf(state));
   const poseBones = new Map<Slug, Record<Slug, TransformPatch>>();
   for (const { pose, state } of instants.poses) {
-    const locals = localsOf(state);
+    const locals = modelNodePoseOf(state);
     const patches: Record<Slug, TransformPatch> = {};
     for (const id of boneIds) patches[id] = { translation: locals[id]!.translation, rotation: locals[id]!.rotation };
     poseBones.set(pose, patches);
   }
   const clipBones = new Map<Slug, Channel[]>();
   for (const { clip, times, instants: frames } of instants.clips) {
-    const locals = frames.map((f) => localsOf(f.state));
+    const played = asset.clips.find((candidate) => candidate.id === clip)!;
+    const query = frames[0]!.query;
+    const climbs = query.kind === "clip" && query.space === "world" && (played.inPlaceVelocity?.upMS ?? 0) !== 0;
+    const locals = frames.map((f) => modelNodePoseOf(f.state));
     const out: Channel[] = [];
     for (const bone of boneIds) {
       const node = baseOf.get(bone)!;
       const base: Local = { translation: node.translation as Triple, rotation: node.rotation as Local["rotation"], scale: node.scale as Triple };
-      out.push(...nodeChannels(bone, times, locals.map((l) => ({ translation: l[bone]!.translation, rotation: l[bone]!.rotation, scale: base.scale })), base, bone === asset.rig.root ? ["translation"] : []));
+      const channels = nodeChannels(bone, times, locals.map((l) => ({ translation: l[bone]!.translation, rotation: l[bone]!.rotation, scale: base.scale })), base, bone === asset.rig.root ? ["translation"] : []);
+      if (bone === asset.rig.root && played.loop && locals.length > 1) {
+        const first = locals[0]![bone]!.translation, last = locals[locals.length - 1]![bone]!.translation;
+        const delta: Triple = [last[0] - first[0], climbs ? last[1] - first[1] : 0, last[2] - first[2]];
+        out.push(...channels.map((channel) => "node" in channel.target && channel.target.path === "translation" && Math.hypot(...delta) > 1e-9 ? { ...channel, cycleTranslation: delta } : channel));
+      } else out.push(...channels);
     }
     clipBones.set(clip, out);
   }

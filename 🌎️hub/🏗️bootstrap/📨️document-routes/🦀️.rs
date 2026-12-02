@@ -27,3 +27,7 @@ pub mod assets;
 #[path = "../🪞️pair-blobs/📨️routes/🦀️.rs"]
 pub mod pair_blobs;
 
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

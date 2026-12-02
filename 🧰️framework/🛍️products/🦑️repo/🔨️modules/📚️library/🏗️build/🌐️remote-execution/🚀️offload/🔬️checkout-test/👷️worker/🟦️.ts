@@ -24,9 +24,9 @@ export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteE
 export type CheckoutTestOverlayPortV1=(request:Readonly<{nonce:string;entries:readonly CheckoutTestOverlayEntryV1[];read:(after:string)=>Promise<Uint8Array>}>)=>Promise<Readonly<{directory:string;dispose:()=>void}>>;
 
 /** 🦀️ The command line of the cargo gate in the overlay `root`: the crates the manifest paths name, in the Cargo workspace they share, `repo cargo ... check ... [--manifest-path <workspace>] --jobs N -p crate...` with N from the memory this machine has free now (the memory cap of the Rust gate policy at most). */
-const cargoArgumentsV1=async(repo:string,root:string,manifests:readonly string[]):Promise<readonly string[]>=>{
+const cargoArgumentsV1=async(repo:string,root:string,manifests:readonly string[],family?:string):Promise<readonly string[]>=>{
  const [{freemem},{rustArgumentsV1,rustJobsV1},{rustGroupOfManifestsV1}]=await Promise.all([import("node:os"),import("../../../../🦀️rust-change/🟦️.ts"),import("../../../../🦀️rust-change/🧭️ownership/🟦️.ts")]);
- return [repo,...rustArgumentsV1({id:0,...rustGroupOfManifestsV1(root,manifests),jobs:rustJobsV1(Math.floor(freemem()/1048576))},"check")];
+ return [repo,...rustArgumentsV1({id:0,...rustGroupOfManifestsV1(root,manifests),jobs:rustJobsV1(Math.floor(freemem()/1048576)),...family===undefined?{}:{family}},"check")];
 };
 
 /** 🚨️ The typed fault of a test run that gave no verdict: its exit code, the signal that ended it (a status above 128 names it), the bounded tails of both streams and the message in both languages. Pure; nothing is thrown.
@@ -72,7 +72,7 @@ export function createCheckoutTestsV1(input:Readonly<{root:string;replica:Checko
     catch(error){return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.overlay",{detail:String((error as Error)?.message??error).slice(0,200)})};}
     const typecheck=overlay.gate.kind==="typecheck",cargo=overlay.gate.kind==="cargo",environment={...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,SEMIO_LANGUAGE:request.language,SEMIO_WORKSPACE_ROOT:built.directory,SEMIO_MACHINE_STATE_DIRECTORY:resolve(input.root,".cache"),...request.environment};
     let command:readonly string[];
-    try{command=input.argv?.(input.repo,overlay.gate.paths[0]!)??(typecheck?[input.repo,"typecheck","--",...overlay.gate.paths]:cargo?await cargoArgumentsV1(input.repo,built.directory,overlay.gate.paths):[input.repo,"test-file","--json","--",...overlay.gate.paths]);}
+    try{command=input.argv?.(input.repo,overlay.gate.paths[0]!)??(typecheck?[input.repo,"typecheck","--",...overlay.gate.paths]:cargo?await cargoArgumentsV1(input.repo,built.directory,overlay.gate.paths,overlay.gate.family):[input.repo,"test-file","--json","--",...overlay.gate.paths]);}
     catch(error){built.dispose();return fail(String((error as Error)?.message??error).slice(0,120));}
     let released=false;
     const release=():void=>{if(!released){released=true;built.dispose();}};

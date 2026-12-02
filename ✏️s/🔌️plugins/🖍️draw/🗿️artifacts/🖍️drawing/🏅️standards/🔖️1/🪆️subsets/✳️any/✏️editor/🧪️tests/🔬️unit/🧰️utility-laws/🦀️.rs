@@ -296,3 +296,32 @@ async fn delete_selection_is_a_document_command_and_no_id_is_both_command_and_ac
         assert_eq!(binding.action.action, "deleteSelection");
     }
 }
+
+/// 🗑️ `deleteLayer` removes exactly the named layer as one undoable edit and leaves the document alone for an unknown id.
+#[semio_framework_async_macros::async_test]
+async fn delete_layer_undoes_as_one_edit_and_ignores_an_unknown_id() {
+    let (mut app, meta) = inline_selection_app().await;
+    let layers = ["Keep", "Drop"].map(|name| semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(name.to_string().into()).expect("nonempty authored identity"), name));
+    let ids = layers.each_ref().map(|layer| layer_id(layer).to_string());
+    let snapshot = DrawingSnapshot { id: "delete-layer-history".into(), layers: layers.to_vec().into(), ..Default::default() };
+    load_drawing_fixture(&mut app, &snapshot).await;
+    settled(&mut app, DrawingCommand::DeleteLayer(delete_layer::DeleteLayer { layer_id: "missing-layer".into() }), &meta).await;
+    assert_eq!(app.snapshot().unwrap(), snapshot, "an unknown id is a no-op");
+    let layer_ids = |app: &DrawingApp| app.snapshot().unwrap().layers.iter().map(|layer| layer_id(layer).to_string()).collect::<Vec<_>>();
+    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::DeleteLayer(delete_layer::DeleteLayer { layer_id: ids[1].clone() }), layer_ids, ids.to_vec(), vec![ids[0].clone()], semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+}
+
+/// 🎨️ `editFill` replaces the fill of the named layer as one undoable edit.
+#[semio_framework_async_macros::async_test]
+async fn edit_fill_changes_the_fill_as_one_undoable_edit() {
+    use semio_s_artifact_draw_drawing_model::fill::{edit_fill, FillEdit, FillType};
+    let mut app = drawing_app().await;
+    let layer = semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("Filled".to_string().into()).expect("nonempty authored identity"), "Filled");
+    let id = layer_id(&layer).to_string();
+    let before = semio_s_artifact_draw_drawing_model::layer_base(&layer).attributes.fill.clone();
+    let edit = FillEdit::Type { value: FillType::LinearGradient };
+    let after = edit_fill(before.as_ref(), &edit).unwrap();
+    assert_ne!(before, after, "the edit changes the fill");
+    load_drawing_fixture(&mut app, &DrawingSnapshot { id: "fill-history".into(), layers: vec![layer].into(), ..Default::default() }).await;
+    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::EditFill(edit_fill::EditFill { layer_id: id, edit: Box::new(edit) }), |app| semio_s_artifact_draw_drawing_model::layer_base(&app.snapshot().unwrap().layers[0]).attributes.fill.clone(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+}

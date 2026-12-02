@@ -92,6 +92,7 @@ export function WorldInstancesLayer({
   gumballPreviewSourceId,
   sharedGumballPreview,
   onGumballDraggingChanged,
+  onGumballHandleHit,
   gumballLiveDispatch,
   onGumballDragStart,
   onGumballDrag,
@@ -129,6 +130,7 @@ export function WorldInstancesLayer({
   readonly gumballPreviewSourceId: string;
   readonly sharedGumballPreview: WorldGumballTransformPreview | null;
   readonly onGumballDraggingChanged: (dragging: boolean) => void;
+  readonly onGumballHandleHit?: (kind: GumballHandleKind | null) => void;
   /** ⚡️ The document owns the mid-drag pose (see `WorldSelectionRecord.gumballLiveDispatch`): no local
    * instance preview is written or shared, the instances draw whatever `instancesJson` says. */
   readonly gumballLiveDispatch: boolean;
@@ -559,6 +561,7 @@ export function WorldInstancesLayer({
         config={gumballConfig}
         active={gumballVisible}
         onDraggingChanged={handleGumballDraggingChanged}
+        onHandleHit={onGumballHandleHit}
         onDragStart={handleGumballDragStart}
         onDrag={handleGumballDrag}
         onDragEnd={handleGumballDragEnd}

@@ -150,6 +150,33 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(last.requests[0].offset + last.requests[0].rows).toBeGreaterThanOrEqual(40);
     });
 
+    it("follows a table viewport that becomes scrollable after mount", async () => {
+      const reports: any[] = [];
+      const store = new UiDocumentStore(snapshot.surface);
+      store.loadSnapshot(snapshot);
+      const channel = { bodyKey: "framework.window.table", openStates: {}, setOpen: () => {}, reportWindows: (requests: unknown, viewportRows: number) => reports.push({ requests, viewportRows }) };
+      const view = createElement(UiNodeView, { store, id: snapshot.root, context: { store, onAction: () => {}, onIntent: () => {} } });
+      const rendered = render(createElement("div", { "data-slot": "scroll-area" }, createElement(TreeWindowContext.Provider, { value: channel }, view)));
+      const outer = rendered.container.querySelector<HTMLElement>("[data-slot='scroll-area']")!;
+      const scroller = rendered.container.querySelector<HTMLElement>("[data-slot='table-window-scroll']")!;
+      const container = rendered.container.querySelector<HTMLElement>("[data-tree-window-key]")!;
+      const rowHeight = treeWindowRowHeightPx();
+      const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 0, width: 0, height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+      Object.defineProperty(outer, "clientHeight", { value: 10 * rowHeight, configurable: true });
+      Object.defineProperty(outer, "scrollHeight", { value: 10 * rowHeight, configurable: true });
+      Object.defineProperty(scroller, "clientHeight", { value: 4 * rowHeight, configurable: true });
+      Object.defineProperty(scroller, "scrollHeight", { value: 40 * rowHeight, configurable: true });
+      outer.getBoundingClientRect = () => rect(0, 10 * rowHeight);
+      scroller.getBoundingClientRect = () => rect(0, 4 * rowHeight);
+      container.getBoundingClientRect = () => rect(-scroller.scrollTop, 40 * rowHeight);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      reports.length = 0;
+      scroller.scrollTop = 25 * rowHeight;
+      scroller.dispatchEvent(new Event("scroll"));
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(reports.at(-1)?.requests[0].offset).toBeGreaterThan(0);
+    });
+
     it("moves the active row over the whole logical extent by the fixture's key law", () => {
       const cases: readonly [string, number, number, number, number | null][] = [
         ["ArrowDown", 0, 40, 10, 1],

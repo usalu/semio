@@ -1,0 +1,2446 @@
+{
+ "schema": "semio.volleyball.site.match-oracle/v1",
+ "oracle": "numpy 2.5.0",
+ "sideOutFromS1ToS6": [
+  6,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "cases": [
+  {
+   "id": "indoor-r1-receive",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 1,
+    "serving": false
+   },
+   "winners": [
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us",
+    "us",
+    "them",
+    "us",
+    "us",
+    "us"
+   ],
+   "after": [
+    {
+     "us": 1,
+     "them": 0,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 0,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 1,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 2,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 2,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 3,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 3,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 4,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 4,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 5,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 5,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 6,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 7,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 7,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 7,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 7,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 8,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 8,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 11,
+     "them": 8,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 12,
+     "them": 8,
+     "rotation": 6,
+     "serving": true
+    }
+   ]
+  },
+  {
+   "id": "indoor-r1-serve",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 1,
+    "serving": true
+   },
+   "winners": [
+    "them",
+    "us",
+    "us",
+    "us",
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us",
+    "them",
+    "them",
+    "them"
+   ],
+   "after": [
+    {
+     "us": 0,
+     "them": 1,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 2,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 3,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 3,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 3,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 3,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 3,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 4,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 5,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 11,
+     "them": 5,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 12,
+     "them": 5,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 12,
+     "them": 6,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 12,
+     "them": 7,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 12,
+     "them": 8,
+     "rotation": 4,
+     "serving": false
+    }
+   ]
+  },
+  {
+   "id": "indoor-r2-receive",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 2,
+    "serving": false
+   },
+   "winners": [
+    "us",
+    "them",
+    "us",
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "us",
+    "us"
+   ],
+   "after": [
+    {
+     "us": 1,
+     "them": 0,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 1,
+     "them": 1,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 1,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 2,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 3,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 3,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 4,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 4,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 5,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 5,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 6,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 7,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 7,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 8,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 8,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 11,
+     "them": 8,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 12,
+     "them": 8,
+     "rotation": 1,
+     "serving": true
+    }
+   ]
+  },
+  {
+   "id": "indoor-r2-serve",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 2,
+    "serving": true
+   },
+   "winners": [
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "them",
+    "them",
+    "us",
+    "us",
+    "us",
+    "us",
+    "them",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us"
+   ],
+   "after": [
+    {
+     "us": 0,
+     "them": 1,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 1,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 1,
+     "them": 2,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 2,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 3,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 4,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 5,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 5,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 5,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 5,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 5,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 6,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 6,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 7,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 8,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 8,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 9,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 10,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 10,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 10,
+     "rotation": 2,
+     "serving": true
+    }
+   ]
+  },
+  {
+   "id": "indoor-r3-receive",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 3,
+    "serving": false
+   },
+   "winners": [
+    "them",
+    "them",
+    "them",
+    "us",
+    "us",
+    "them",
+    "them",
+    "them",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us",
+    "us",
+    "us",
+    "them",
+    "us",
+    "us",
+    "us"
+   ],
+   "after": [
+    {
+     "us": 0,
+     "them": 1,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 0,
+     "them": 2,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 0,
+     "them": 3,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 3,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 3,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 4,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 5,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 6,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 6,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 6,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 7,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 8,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 8,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 8,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 8,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 8,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 9,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 9,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 9,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 11,
+     "them": 9,
+     "rotation": 5,
+     "serving": true
+    }
+   ]
+  },
+  {
+   "id": "indoor-r3-serve",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 3,
+    "serving": true
+   },
+   "winners": [
+    "them",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us",
+    "us",
+    "us",
+    "us",
+    "us",
+    "them",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us",
+    "them",
+    "us",
+    "us",
+    "us"
+   ],
+   "after": [
+    {
+     "us": 0,
+     "them": 1,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 1,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 1,
+     "them": 2,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 3,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 3,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 3,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 3,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 3,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 3,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 3,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 4,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 4,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 5,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 6,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 6,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 6,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 7,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 11,
+     "them": 7,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 12,
+     "them": 7,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 13,
+     "them": 7,
+     "rotation": 4,
+     "serving": true
+    }
+   ]
+  },
+  {
+   "id": "indoor-r4-receive",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 4,
+    "serving": false
+   },
+   "winners": [
+    "us",
+    "us",
+    "them",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "them",
+    "them",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us"
+   ],
+   "after": [
+    {
+     "us": 1,
+     "them": 0,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 0,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 1,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 1,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 1,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 2,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 3,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 3,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 4,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 5,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 6,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 6,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 7,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 8,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 8,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 8,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 9,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 10,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 10,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 10,
+     "rotation": 4,
+     "serving": true
+    }
+   ]
+  },
+  {
+   "id": "indoor-r4-serve",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 4,
+    "serving": true
+   },
+   "winners": [
+    "them",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "them",
+    "them",
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "them",
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them"
+   ],
+   "after": [
+    {
+     "us": 0,
+     "them": 1,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 1,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 1,
+     "them": 2,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 3,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 3,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 4,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 5,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 6,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 6,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 6,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 6,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 7,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 8,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 9,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 10,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 11,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 11,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 12,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 12,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 13,
+     "rotation": 5,
+     "serving": false
+    }
+   ]
+  },
+  {
+   "id": "indoor-r5-receive",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 5,
+    "serving": false
+   },
+   "winners": [
+    "us",
+    "us",
+    "them",
+    "us",
+    "us",
+    "them",
+    "us",
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "us",
+    "us"
+   ],
+   "after": [
+    {
+     "us": 1,
+     "them": 0,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 0,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 1,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 1,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 1,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 2,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 3,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 4,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 4,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 4,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 11,
+     "them": 4,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 11,
+     "them": 5,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 11,
+     "them": 6,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 12,
+     "them": 6,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 13,
+     "them": 6,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 14,
+     "them": 6,
+     "rotation": 6,
+     "serving": true
+    }
+   ]
+  },
+  {
+   "id": "indoor-r5-serve",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 5,
+    "serving": true
+   },
+   "winners": [
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "us",
+    "them",
+    "them",
+    "them",
+    "them",
+    "us",
+    "them",
+    "them",
+    "them",
+    "them",
+    "them",
+    "us",
+    "them"
+   ],
+   "after": [
+    {
+     "us": 1,
+     "them": 0,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 0,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 1,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 2,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 2,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 3,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 3,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 3,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 4,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 5,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 6,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 7,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 7,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 8,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 9,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 10,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 11,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 12,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 12,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 13,
+     "rotation": 1,
+     "serving": false
+    }
+   ]
+  },
+  {
+   "id": "indoor-r6-receive",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 6,
+    "serving": false
+   },
+   "winners": [
+    "them",
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "us",
+    "us",
+    "them",
+    "them",
+    "them",
+    "them",
+    "them",
+    "us",
+    "us",
+    "them",
+    "us",
+    "them",
+    "us"
+   ],
+   "after": [
+    {
+     "us": 0,
+     "them": 1,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 0,
+     "them": 2,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 0,
+     "them": 3,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 3,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 1,
+     "them": 4,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 4,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 5,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 5,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 5,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 6,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 7,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 8,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 9,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 10,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 10,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 10,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 11,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 11,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 12,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 12,
+     "rotation": 6,
+     "serving": true
+    }
+   ]
+  },
+  {
+   "id": "indoor-r6-serve",
+   "setup": {
+    "discipline": "indoor",
+    "rotation": 6,
+    "serving": true
+   },
+   "winners": [
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "us",
+    "us",
+    "us",
+    "them",
+    "us",
+    "them",
+    "us",
+    "us",
+    "them",
+    "us",
+    "them",
+    "them"
+   ],
+   "after": [
+    {
+     "us": 0,
+     "them": 1,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 0,
+     "them": 2,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 2,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 1,
+     "them": 3,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 3,
+     "rotation": 4,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 4,
+     "rotation": 4,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 4,
+     "rotation": 3,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 5,
+     "rotation": 3,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 5,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 5,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 5,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 6,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 6,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 7,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 7,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 7,
+     "rotation": 6,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 8,
+     "rotation": 6,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 8,
+     "rotation": 5,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 9,
+     "rotation": 5,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 10,
+     "rotation": 5,
+     "serving": false
+    }
+   ]
+  },
+  {
+   "id": "beach-r1-receive",
+   "setup": {
+    "discipline": "beach",
+    "rotation": 1,
+    "serving": false
+   },
+   "winners": [
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "us",
+    "us",
+    "them",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "them",
+    "them",
+    "them"
+   ],
+   "after": [
+    {
+     "us": 1,
+     "them": 0,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 0,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 0,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 1,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 3,
+     "them": 2,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 2,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 3,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 3,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 3,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 3,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 4,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 4,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 5,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 6,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 6,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 7,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 7,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 8,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 9,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 10,
+     "rotation": 1,
+     "serving": false
+    }
+   ]
+  },
+  {
+   "id": "beach-r1-serve",
+   "setup": {
+    "discipline": "beach",
+    "rotation": 1,
+    "serving": true
+   },
+   "winners": [
+    "them",
+    "them",
+    "us",
+    "us",
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "us",
+    "them",
+    "them",
+    "them",
+    "them",
+    "them",
+    "them",
+    "us",
+    "them",
+    "us",
+    "us"
+   ],
+   "after": [
+    {
+     "us": 0,
+     "them": 1,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 0,
+     "them": 2,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 2,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 3,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 5,
+     "them": 4,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 4,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 5,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 6,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 7,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 8,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 9,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 6,
+     "them": 10,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 10,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 11,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 11,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 11,
+     "rotation": 1,
+     "serving": true
+    }
+   ]
+  },
+  {
+   "id": "beach-r2-receive",
+   "setup": {
+    "discipline": "beach",
+    "rotation": 2,
+    "serving": false
+   },
+   "winners": [
+    "us",
+    "them",
+    "them",
+    "them",
+    "them",
+    "us",
+    "us",
+    "us",
+    "us",
+    "us",
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "them",
+    "them",
+    "them",
+    "us",
+    "them"
+   ],
+   "after": [
+    {
+     "us": 1,
+     "them": 0,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 1,
+     "them": 1,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 2,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 3,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 1,
+     "them": 4,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 4,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 8,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 5,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 6,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 7,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 8,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 9,
+     "them": 9,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 9,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 10,
+     "rotation": 1,
+     "serving": false
+    }
+   ]
+  },
+  {
+   "id": "beach-r2-serve",
+   "setup": {
+    "discipline": "beach",
+    "rotation": 2,
+    "serving": true
+   },
+   "winners": [
+    "us",
+    "them",
+    "us",
+    "us",
+    "them",
+    "us",
+    "us",
+    "us",
+    "them",
+    "us",
+    "them",
+    "us",
+    "us",
+    "us",
+    "them",
+    "them",
+    "them",
+    "us",
+    "them",
+    "them"
+   ],
+   "after": [
+    {
+     "us": 1,
+     "them": 0,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 1,
+     "them": 1,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 2,
+     "them": 1,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 1,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 3,
+     "them": 2,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 4,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 5,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 2,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 6,
+     "them": 3,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 7,
+     "them": 3,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 7,
+     "them": 4,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 8,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 9,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 4,
+     "rotation": 2,
+     "serving": true
+    },
+    {
+     "us": 10,
+     "them": 5,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 6,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 10,
+     "them": 7,
+     "rotation": 2,
+     "serving": false
+    },
+    {
+     "us": 11,
+     "them": 7,
+     "rotation": 1,
+     "serving": true
+    },
+    {
+     "us": 11,
+     "them": 8,
+     "rotation": 1,
+     "serving": false
+    },
+    {
+     "us": 11,
+     "them": 9,
+     "rotation": 1,
+     "serving": false
+    }
+   ]
+  }
+ ]
+}

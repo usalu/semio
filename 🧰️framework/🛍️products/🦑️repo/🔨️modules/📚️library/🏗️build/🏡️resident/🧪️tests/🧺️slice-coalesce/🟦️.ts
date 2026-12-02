@@ -16,17 +16,18 @@ for(const row of rows)test("coalescing: "+row.id,async()=>{
  const spawned:{selection:unknown;arguments:string[];grant:string|null;finish:(ok:boolean)=>void}[]=[];
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:row.maximum,heartbeatMilliseconds:20,graceMilliseconds:50,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,coalesce:{gatherMilliseconds:60,maximumTasks:HOST_POLICY_V1.sliceCoalesce.maximumTasks},
   reaper:{reap:async()=>0,killNow:()=>undefined},
+  wardenHold:()=>undefined,pressure:()=>({sample:()=>({tripped:false})}),
   reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
   createWorker:(_url:URL,data:any)=>{const listeners:Record<string,(value:unknown)=>void>={};spawned.push({selection:data.selection??null,arguments:data.arguments,grant:data.grant??null,finish:ok=>listeners.message?.(ok?{type:"done",graph:{marker:spawned.length}}:{type:"error",message:"fixture refusal"})});return{pid:undefined,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
- const results=new Map<string,Promise<unknown>>();
+ const results=new Map<string,Promise<unknown>>();let settled=0;const failures:unknown[]=[];
  for(const request of row.requests){
   if(request.after!==undefined)await sleep(request.after);
-  results.set(request.name,pool.run({root:"/fixture",arguments:request.arguments,...request.grant===undefined?{}:{grant:request.grant}}).then(value=>value,error=>error));
+  results.set(request.name,pool.run({root:"/fixture",arguments:request.arguments,...request.grant===undefined?{}:{grant:request.grant}}).then(value=>value,error=>{failures.push(error);return error;}).finally(()=>{settled++;}));
  }
  const expectedWorkers=row.workers.length;
- await until(()=>spawned.length>=1);
+ await until(()=>{if(failures.length)throw failures[0];return spawned.length>=1;});
  if(row.failFirstMerged){await until(()=>spawned.length===1);spawned[0]!.finish(false);await until(()=>spawned.length===1+row.requests.length);}
- const settle=async()=>{for(let guard=0;guard<200;guard++){const pending=spawned.filter(worker=>!(worker as any).done);if(pending.length>=expectedWorkers+(row.failFirstMerged?row.requests.length:0)&&pending.every(worker=>(worker as any).done===true))break;for(const worker of pending){(worker as any).done=true;worker.finish(true);}await sleep(20);}};
+ const settle=async()=>{for(let guard=0;settled<results.size&&guard<200;guard++){for(const worker of spawned.filter(worker=>!(worker as any).done)){(worker as any).done=true;worker.finish(true);}await sleep(20);}};
  await settle();
  const answered=await Promise.all([...results.values()]);
  expect(answered.every(value=>!(value instanceof Error)),row.id).toBe(true);

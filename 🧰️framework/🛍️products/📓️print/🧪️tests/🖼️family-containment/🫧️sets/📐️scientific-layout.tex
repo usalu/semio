@@ -1,0 +1,10 @@
+\documentclass[type=report,theme=light,language=en]{semio}
+\title{Scientific figure layout}
+\author{Semio}
+\date{}
+\begin{document}
+\setbox0=\vbox{\begin{VizFigure}[title={Set},width=80]\SemioVizChart{venn-diagram}\end{VizFigure}}
+\ifdim\ht0<25mm \errmessage{Scientific figure did not reserve its painted height}\fi
+\box0
+\begin{VizFigure}[title={Next},width=80]\SemioVizChart{euler-diagram}\end{VizFigure}
+\end{document}

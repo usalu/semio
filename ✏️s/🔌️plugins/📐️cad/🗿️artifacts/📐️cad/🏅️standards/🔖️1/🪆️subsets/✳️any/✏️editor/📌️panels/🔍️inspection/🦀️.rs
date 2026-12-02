@@ -2,7 +2,7 @@
 //! (object multi-selection, a primitive slot, a reference overlay, a node), or a schema summary.
 
 use semio_s_artifact_cad_cad_picking as picking;
-use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::object_name, editor::cad::terminology::typology_label, editor::cad::terminology::CadLabels};
+use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::object_name, editor::cad::terminology::typology_label, editor::cad::terminology::node_name, editor::cad::terminology::CadLabels};
 use semio_s_artifact_cad_cad_kit::{cad_pane_suffix, ui_label, ui_value_map, ui_value_text, CadPlayView};
 use semio_s_artifact_cad_cad_model::geometry::CadObject;
 use semio_s_artifact_cad_cad_inferences::object_scale_json;
@@ -163,7 +163,7 @@ fn selected_node_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<U
     let build = || -> UiAssemblyResult<BuiltNode> {
         let mut fields = UiFixedList::default();
         read_only(&mut fields, "node.id", labels.id.as_str(), &node.id)?;
-        read_only(&mut fields, "node.label", labels.label.as_str(), &node.label)?;
+        read_only(&mut fields, "node.label", labels.label.as_str(), &node_name(node, labels))?;
         PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.node"), Some(ui_label(labels.node.as_str())?), true, fields)?.build()
     };
     Some(build())

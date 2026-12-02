@@ -28,7 +28,7 @@ import cancellationWorkflow from "./🧫️fixtures/📋️forms/🌐️cancella
 import cancellationWorkflowSchema from "./🧫️fixtures/📋️forms/🌐️cancellation.schema.json" with { type: "json" };
 
 import { expect, test, type Page } from "../../🔨️modules/🧪️e2e/📦️release/🎭️fixture/🟦️.ts";
-import { awaitNonUniformCanvas, CODE_ASSET_PATH, distinctInteriorColors, MEDIA_ASSET_PATH, readEmptyDomWindows, readFrameworkFaults, spaFallbackAnswer } from "./🖼️visible-content/🟦️.ts";
+import { awaitNonUniformCanvas, CODE_ASSET_PATH, distinctInteriorColors, ifcDemoMeshDrawn, MEDIA_ASSET_PATH, readEmptyDomWindows, readFrameworkFaults, spaFallbackAnswer } from "./🖼️visible-content/🟦️.ts";
 // #endregion 🔌️Adapters
 
 const validateFormsWorkflow = new Ajv2020({ strict: true }).compile(formsWorkflowSchema);
@@ -199,8 +199,10 @@ type PaintWitness = { readonly painted: boolean; readonly detail: string };
  * The pane passes when ANY of its windows paints: `sourcing` and `energy` mount a 3D viewport next to
  * tables, and `📓️audit-visual-2.md` calls `sourcing`'s viewport correctly near-empty while the pane is
  * full of content, so a rule keyed to the largest window alone would red a healthy pane. */
-async function readPaintWitnesses(page: Page, variant: string): Promise<readonly WindowWitness[]> {
-  return page.evaluate(({ id, minimumElements, minimumEdge }) => {
+const IFC_DEMO_VARIANT = "stdio-ifc-4x3";
+
+async function readPaintWitnesses(page: Page, variant: string, requiresWorldDraw: boolean): Promise<readonly WindowWitness[]> {
+  return page.evaluate(({ id, minimumElements, minimumEdge, requiresWorldDraw }) => {
     const pane = document.querySelector(`[data-layered-pane="${id}"]`);
     if (!pane) return [];
     const area = (element: Element): number => { const box = element.getBoundingClientRect(); return box.width * box.height; };
@@ -225,7 +227,10 @@ async function readPaintWitnesses(page: Page, variant: string): Promise<readonly
       const surface = element.getAttribute("data-surface-id") ?? "(unnamed)";
       const meshes = element.getAttribute("data-meshes-json"), instances = element.getAttribute("data-instances-json");
       if (meshes !== null || instances !== null) {
-        return { surface, kind: "world3d", painted: area(element) > 0 && size(meshes) + size(instances) > 0 && (id !== "generation3d" || [...element.querySelectorAll<HTMLCanvasElement>("canvas")].some(canvas => canvas.dataset.worldGeometryRevision === (element as HTMLElement).dataset.worldGeometryRevision && Number(canvas.dataset.worldGeometryVertices) > 0)), detail: `${size(meshes)} meshes, ${size(instances)} instances; drawn geometry=${[...element.querySelectorAll<HTMLCanvasElement>("canvas")].map(canvas => canvas.dataset.worldGeometryDrawn ?? "none").join(",")}` };
+        const canvases = [...element.querySelectorAll<HTMLCanvasElement>("canvas")];
+        const revision = element.getAttribute("data-world-geometry-revision");
+        const drawn = revision !== null && canvases.some(canvas => canvas.dataset.worldGeometryRevision === revision && Number(canvas.dataset.worldGeometryVertices) > 0);
+        return { surface, kind: "world3d", painted: area(element) > 0 && size(meshes) + size(instances) > 0 && (!requiresWorldDraw || drawn), detail: `${size(meshes)} meshes, ${size(instances)} instances; drawn geometry=${canvases.map(canvas => canvas.dataset.worldGeometryDrawn ?? "none").join(",")}` };
       }
       const layersJson = element.getAttribute("data-layers-json"), assetsJson = element.getAttribute("data-assets-json");
       if (layersJson !== null || assetsJson !== null || element.classList.contains("semio-paint-2d-canvas-surface")) {
@@ -243,23 +248,36 @@ async function readPaintWitnesses(page: Page, variant: string): Promise<readonly
       const region = element.closest('[data-slot="window-body"]') ?? element;
       return domWitness(region, surface);
     });
-  }, { id: variant, minimumElements: MINIMUM_MAIN_REGION_ELEMENTS, minimumEdge: MINIMUM_IMAGE_ASSET_EDGE });
+  }, { id: variant, minimumElements: MINIMUM_MAIN_REGION_ELEMENTS, minimumEdge: MINIMUM_IMAGE_ASSET_EDGE, requiresWorldDraw });
 }
 
 /** 🖼️ Polls {@link readPaintWitnesses} until some window paints or the deadline passes, and renders
  * the verdict of every window so a failure names the exact empty one. */
 async function paintWitness(page: Page, variant: string): Promise<PaintWitness> {
-  const qualifies = (witness: WindowWitness) => witness.painted && (variant !== "generation3d" || witness.kind === "world3d");
+  const requiresWorldDraw = variant === "generation3d" || variant === IFC_DEMO_VARIANT;
+  const qualifies = (witness: WindowWitness) => witness.painted && (!requiresWorldDraw || witness.kind === "world3d");
   const deadline = Date.now() + PAINT_WITNESS_DEADLINE_MS;
-  let witnesses = await readPaintWitnesses(page, variant);
+  let witnesses = await readPaintWitnesses(page, variant, requiresWorldDraw);
   while (!witnesses.some(qualifies) && Date.now() < deadline) {
     await page.waitForTimeout(PAINT_WITNESS_POLL_MS);
-    witnesses = await readPaintWitnesses(page, variant);
+    witnesses = await readPaintWitnesses(page, variant, requiresWorldDraw);
   }
   for (const witness of witnesses) {
-    if (variant !== "generation3d" || witness.kind !== "world3d" || !witness.painted) continue;
-    const canvas = page.locator(`[data-layered-pane="${variant}"] [data-surface-id="${witness.surface}"] canvas`).first();
-    expect(distinctInteriorColors(await canvas.screenshot()), `${variant}: actual GPU geometry draw must produce varying interior canvas pixels`).toBeGreaterThanOrEqual(generation3dWorkflow.gpu.minimumInteriorColors);
+    if (!requiresWorldDraw || !qualifies(witness)) continue;
+    const surface = page.locator(`[data-layered-pane="${variant}"] [data-surface-id="${witness.surface}"]`).first();
+    if (variant === IFC_DEMO_VARIANT) {
+      const state = await surface.evaluate(element => ({
+        meshes: element.getAttribute("data-meshes-json"),
+        revision: element.getAttribute("data-world-geometry-revision"),
+        draws: [...element.querySelectorAll("canvas")].map(canvas => ({
+          revision: canvas.getAttribute("data-world-geometry-revision"),
+          meshId: canvas.getAttribute("data-world-geometry-mesh"),
+          vertices: Number(canvas.dataset.worldGeometryVertices),
+        })),
+      }));
+      expect(ifcDemoMeshDrawn(state.meshes, state.revision, state.draws), "IFC 4.3 demo must draw the authored wall in its current scene revision").toBe(true);
+    }
+    expect(distinctInteriorColors(await surface.locator("canvas").first().screenshot()), `${variant}: actual GPU geometry draw must produce varying interior canvas pixels`).toBeGreaterThanOrEqual(generation3dWorkflow.gpu.minimumInteriorColors);
   }
   const detail = witnesses.length === 0 ? "the pane mounted no window at all" : witnesses.map((witness) => `${witness.surface} [${witness.kind}] ${witness.painted ? "paints" : "EMPTY"} — ${witness.detail}`).join("; ");
   return { painted: witnesses.some(qualifies), detail };
@@ -393,10 +411,18 @@ test.describe("semio-tech play", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator("[data-layered-card]")).toHaveCount(panes.length);
     await expect(page.locator('[data-slot="play-app-count"]')).toHaveText(`${panes.length} apps`);
+    await expect(page.locator('[data-slot="play-pane-card-open-chip"]')).toHaveCount(0);
     const chrome = page.getByRole("navigation", { name: "semio Play" });
     await expect(chrome).toHaveAttribute("data-level", "panel");
     await expect(chrome).toHaveClass(/\bui-glass\b/);
     for (const pane of panes) await expect(page.locator(`[data-layered-card="${pane.variant}"] [data-overview-card]`)).toHaveAttribute("aria-label", new RegExp(`^Open ${pane.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `));
+    for (const [width, columns] of [[820, 3], [1280, 4], [1440, 6], [1920, 8]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      const overlay = page.locator("[data-layered-overlay][data-card-grid]");
+      await expect.poll(() => overlay.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(columns);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator("[data-layered-overview]")).toHaveAttribute("data-mode", "swipe");
     errors.stop();
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);

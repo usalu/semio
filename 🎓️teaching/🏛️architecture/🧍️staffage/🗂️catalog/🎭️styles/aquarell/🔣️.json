@@ -16,13 +16,10 @@
       "tolerance": 0.08
     },
     "pens": {
-      "50": {
-        "body": 0.2,
-        "detail": 0.13,
-        "texture": 0.1,
-        "glazing": 0.1,
-        "ground": 0.13
-      }
+      "50": {"body": 0.2, "detail": 0.13, "texture": 0.1, "glazing": 0.1, "ground": 0.13},
+      "100": {"body": 0.18, "detail": 0.13, "texture": 0.1, "glazing": 0.1, "ground": 0.13},
+      "200": {"body": 0.15, "detail": 0.1, "texture": 0.1, "glazing": 0.1, "ground": 0.13},
+      "500": {"body": 0.13, "detail": 0.1, "texture": 0.1, "glazing": 0.1, "ground": 0.1}
     },
     "hatches": [
       {

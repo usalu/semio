@@ -1,0 +1,6 @@
+[
+  { "source": "bundled", "declared": true, "nonempty": true },
+  { "source": "empty", "declared": true, "nonempty": false },
+  { "source": "bundled", "declared": false, "nonempty": false },
+  { "source": "empty", "declared": false, "nonempty": false }
+]

@@ -37,6 +37,24 @@ export async function registerShellComponents7Tests(vitest: Tests1Vitest, depend
 
 describe("Shell components", () => {
 
+    it("Search preserves an opened suggestions list through a published update", async () => {
+      const scrollIntoView = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = () => undefined;
+      const selected: string[] = [];
+      const search = (label: string) => <Search active input={{ placeholder: uiDataLabel("Action") }} possibles={[{ id: "building.placeWall", label, onSelect: () => selected.push(label) }]} />;
+      try {
+        const { rerender } = render(search("PlaceWall"));
+        fireEvent.click(document.querySelector('[data-slot="search-possibles-toggle"]')!);
+        await screen.findByRole("option", { name: "PlaceWall" });
+        rerender(search("WandPlatzieren"));
+        fireEvent.pointerDown(await screen.findByRole("option", { name: "WandPlatzieren" }));
+        expect(selected).toEqual(["WandPlatzieren"]);
+        await waitFor(() => expect(document.querySelector('[data-slot="search-autocomplete"]')).toBeNull());
+      } finally {
+        Element.prototype.scrollIntoView = scrollIntoView;
+      }
+    });
+
     it("Search Space and Enter activate inline suggestion without opening possibles list", async () => {
       const scrollIntoView = Element.prototype.scrollIntoView;
       Element.prototype.scrollIntoView = () => undefined;

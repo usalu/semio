@@ -25,7 +25,7 @@ use semio_framework_value::{RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
 use semio_plugin_instance_docs::docs_maintenance_ladder::{idle, removed};
 use semio_plugin_instance_jobs::jobs_close_ladder::{handoff, handoff_demand};
-use semio_plugin_instance_ladders::ladders_close_ladder::{CloseRung, child_grant, registry_demands, registry_step};
+use semio_plugin_instance_ladders::ladders_close_ladder::{CloseRung, child_grant, nested, registry_demands, registry_step, peer_roster_registry_demands, peer_roster_registry_step};
 
 
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> VcsArtifactApp<A, M> {
@@ -75,7 +75,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             CloseRung::ToolRuns => self.tool_run_ref().tool_run_retirement_demand(body),
             CloseRung::TimeTravel => self.time_travel_ref().time_travel_close_demands(body),
             CloseRung::ToolOverlay => self.render_ref().tool_overlay_close_demand(body),
-            CloseRung::LocalQuery => self.interaction.local_interaction_query.as_ref().map_or(Ok(Default::default()), |query| if query.is_closing() { query.retirement_demands(body) } else { Ok(handoff_demand()) }),
+            CloseRung::LocalQuery => self.interaction.local_interaction_query.as_ref().map_or(Ok(Default::default()), |query| if query.is_closing() && !query.reply_ready() { nested(query.retirement_demands(body)?) } else { Ok(handoff_demand()) }),
             CloseRung::SnapshotReturns => self.ingest.snapshot_read_returns_demands(&self.stores, &self.interaction, body),
             CloseRung::PresenceLocalReads => self.stores.presence_store.maintenance_local_reads_demands(body),
             CloseRung::MountedJobs => self.tools.live_runtime_instance_id.map_or(Ok(Default::default()), |instance_id| A::mounted_job_close_demands(instance_id, body)),
@@ -99,7 +99,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             }
             CloseRung::ChildRootRetirements => self.ladder_ref().child_root_retirement_demands(body),
             CloseRung::ClosingChildMember => self.close.close_child_member.as_ref().map_or(Ok(Default::default()), |retirement| retirement.retirement_demands(body)),
-            CloseRung::PeerRoster => registry_demands(&self.roster.peer_roster_publications, self.close.close_peer_roster_cursor, body),
+            CloseRung::PeerRoster => peer_roster_registry_demands(&self.roster.peer_roster_publications, self.close.close_peer_roster_cursor, body, self.roster.peer_roster_scope.as_ref().ok_or_else(|| ValueError::invariant("peer roster scope is absent"))?),
             CloseRung::PeerPresenceRetirements => registry_demands(&self.roster.peer_presence_retirements, self.close.close_peer_presence_cursor, body),
             CloseRung::PresencePeerRetirements => registry_demands(&self.roster.presence_peer_retirements, self.close.close_presence_peer_cursor, body),
             CloseRung::EnvelopeIngress => self.ladder_ref().envelope_ingress_demands(true, body),
@@ -132,7 +132,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
         let idle=RetainedCloneProgress::default();let child=child_grant(grant);
         if !self.original_command_scope.is_idle()&&!self.shared_command_source_pending(){self.original_command_scope.clear()}
         match self.close_rung_now(){
-            CloseRung::Begin=>{self.tools.tool_cancellations.cancel_scope_generation();self.roster.peer_roster_scope().cancel_now();self.interaction.local_interaction_authority.close();if let Some(query)=self.interaction.local_interaction_query.as_mut(){query.begin_close()}self.tool_runs.begin_close();self.tools.latest_wins_keys.begin_close();self.close.close_started=true;self.render_ctx().begin_gesture_retirement();Ok(RetainedCloneStep::Progress(handoff()))}
+            CloseRung::Begin=>{drop(self.ingest.poll_snapshot_read.take());self.tools.tool_cancellations.cancel_scope_generation();self.roster.peer_roster_scope().cancel_now();self.interaction.local_interaction_authority.close();if let Some(query)=self.interaction.local_interaction_query.as_mut(){query.begin_close()}self.tool_runs.begin_close();self.tools.latest_wins_keys.begin_close();self.close.close_started=true;self.render_ctx().begin_gesture_retirement();Ok(RetainedCloneStep::Progress(handoff()))}
             CloseRung::DirectIngress=>{
                 let Some(((result,work),_))=cx.with_original_effect(grant,|_,effect|{let result=self.stores.window_config_store.close_direct_ingress(effect);(result,effect.performed_work())}).map_err(PluginLifecycleFailure::from)?else{return Ok(RetainedCloneStep::Progress(idle))};
                 semio_framework_job::receive_original_retained_work(cx,semio_framework_value::RetainedWorkOutcome{result,work}).map_err(PluginLifecycleFailure::from)
@@ -153,7 +153,17 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             CloseRung::ToolRuns=>self.tool_run_ctx().tool_run_close_step(cx).map_err(PluginLifecycleFailure::from),
             CloseRung::TimeTravel=>self.time_travel_ctx().time_travel_close_step_context(grant,cx).map_err(PluginLifecycleFailure::from),
             CloseRung::ToolOverlay=>self.render_ctx().tool_overlay_retirement_step(cx,grant,true).map_err(PluginLifecycleFailure::from),
-            CloseRung::LocalQuery=>{let Some(query)=self.interaction.local_interaction_query.as_mut()else{return Ok(RetainedCloneStep::Progress(idle))};if !query.is_closing(){query.begin_close();return Ok(RetainedCloneStep::Progress(handoff()))}let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,child,|effect|semio_plugin_ownership::bounded_ownership::plugin_settle_poll(query.close_step(effect)))?;if query.terminal_is_empty(){drop(self.take_local_interaction_query_reply());self.interaction.local_interaction_query=None}Ok(RetainedCloneStep::Progress(step.progress()))}
+            CloseRung::LocalQuery=>{
+                let Some(query)=self.interaction.local_interaction_query.as_mut()else{return Ok(RetainedCloneStep::Progress(idle))};
+                if !query.is_closing(){query.begin_close();return Ok(RetainedCloneStep::Progress(handoff()))}
+                if query.reply_ready(){
+                    if grant.maximum_items==0||grant.maximum_depth==0{return Ok(RetainedCloneStep::Progress(idle))}
+                    drop(self.take_local_interaction_query_reply().ok_or_else(||ValueError::invariant("closing local query lost its terminal reply"))?);
+                    return Ok(RetainedCloneStep::Progress(handoff()))
+                }
+                let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,child,|effect|semio_plugin_ownership::bounded_ownership::plugin_settle_poll(query.close_step(effect)))?;
+                Ok(RetainedCloneStep::Progress(step.progress()))
+            }
             CloseRung::SnapshotReturns=>{if let Some(stage)=self.ingest.next_snapshot_read_return_stage(&self.stores, &self.interaction){self.interaction.snapshot_read_return_stage=stage}semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.ingest.advance_snapshot_read_returns_one(&mut self.stores,&mut self.interaction,effect).map(|step|RetainedCloneStep::Progress(step.progress())).map_err(PluginLifecycleFailure::from))}
             CloseRung::PresenceLocalReads=>semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|semio_plugin_ownership::bounded_ownership::plugin_settle_poll(self.stores.presence_store.maintenance_local_reads_step(effect))),
             CloseRung::MountedJobs=>{let Some(instance_id)=self.tools.live_runtime_instance_id else{return Ok(RetainedCloneStep::Progress(idle))};A::mounted_job_close_step(instance_id, cx, grant).map(ToolOperations::<A>::lifecycle_retained)}
@@ -190,7 +200,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             CloseRung::DetachChildRoot=>self.ladder_ctx().detach_child_root_step().map_err(PluginLifecycleFailure::from),
             CloseRung::ClosingChildMember=>{let Some(retirement)=self.close.close_child_member.as_mut()else{return Ok(RetainedCloneStep::Progress(idle))};let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|retirement.close_step(effect).map_err(PluginLifecycleFailure::from))?;if let RetainedCloneStep::Complete(progress)=step{if !retirement.terminal_is_empty(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"child member retirement reported Complete without its exact terminal-empty witness").with_retained_progress(progress).into())}drop(self.close.close_child_member.take());return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:progress.copied_items.max(1),..progress}))}Ok(step)}
             CloseRung::DetachChildren=>{if self.close.close_child_member_cursor>=CHILD_CONTENT_SLOTS{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"fixed child-member close cursor exhausted before every exact owner was detached").into())}let index=self.close.close_child_member_cursor;self.close.close_child_member_cursor+=1;if let Some(entry)=self.child_composition.children.take_at(index){*self.close.close_child_member=Some(ChildMemberRetirement::new(entry))}Ok(RetainedCloneStep::Progress(handoff()))}
-            CloseRung::PeerRoster=>{let(step,removed)=registry_step(&mut self.roster.peer_roster_publications,&mut self.close.close_peer_roster_cursor,cx,grant)?;if let Some(generation)=removed{let slot=InstanceStores::<A>::peer_roster_slot(generation);if self.roster.peer_roster_reservations[slot].is_some_and(|(reserved,_)|reserved==generation){self.roster.peer_roster_reservations[slot]=None}}Ok(ToolOperations::<A>::lifecycle_retained(step))}
+            CloseRung::PeerRoster=>{let(step,_)=peer_roster_registry_step(&mut self.roster.peer_roster_publications,&mut self.close.close_peer_roster_cursor,&mut self.roster.peer_roster_reservations,self.roster.peer_roster_scope.as_ref().ok_or_else(|| ValueError::invariant("peer roster scope is absent"))?,cx,grant)?;Ok(ToolOperations::<A>::lifecycle_retained(step))}
             CloseRung::PeerRosterOutcomes=>{if let Some((index,generation))=self.roster.peer_roster_outcomes.next_id_from(self.close.close_peer_roster_cursor){drop(self.roster.peer_roster_outcomes.remove(generation).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"peer roster outcome changed before exact removal"))?);self.close.close_peer_roster_cursor=(index+1)%ARTIFACT_LIVE_OUTPUT_SLOTS}Ok(RetainedCloneStep::Progress(handoff()))}
             CloseRung::PeerPresenceRetirements=>registry_step(&mut self.roster.peer_presence_retirements,&mut self.close.close_peer_presence_cursor,cx,grant).map(|(step,_)|ToolOperations::<A>::lifecycle_retained(step)).map_err(PluginLifecycleFailure::from),
             CloseRung::PresencePeerRetirements=>registry_step(&mut self.roster.presence_peer_retirements,&mut self.close.close_presence_peer_cursor,cx,grant).map(|(step,_)|ToolOperations::<A>::lifecycle_retained(step)).map_err(PluginLifecycleFailure::from),

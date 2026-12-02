@@ -142,3 +142,17 @@ test("Cargo coverage paths preserve native Unicode custody with an ASCII Windows
  }finally{oracle.close();}
 });
 
+
+test("Cargo assertion retains its artifact only after compilation and scopes its environment",async()=>withCargoAdmissionV1(async(admission,law)=>{
+ const fixture=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/🎟️assertion/🔣️.json"),"utf8")),schema=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/🎟️assertion/📐️.json"),"utf8"));
+ expect(new(createRequire(import.meta.url)("ajv").default)({strict:true}).validate(schema,fixture)).toBe(true);
+ const api=await import("../🟦️.ts"),base=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/🔣️.json"),"utf8")).policies[0],directory=mkdtempSync(join(law.root,"assertion-"));writeOwnerPackageV1(directory);
+ try{
+  const log=join(directory,"phases.jsonl"),policy={...base,manifestPath:join(directory,"Cargo.toml"),configPath:join(directory,"nextest.toml"),targetDirectory:join(directory,"target"),artifactDirectory:directory,buildDirectory:join(directory,"b"),leaseDirectory:join(directory,"l"),retainArtifacts:false};
+  const program="const fs=require('node:fs'),a=process.argv.slice(1),phase=a[1]==='list'?'build':'assert';fs.appendFileSync(process.env.CARGO_PORT_LOG,JSON.stringify({phase,value:process.env[process.env.FIXTURE_KEY]??null})+'\\n');if(phase==='build')process.stdout.write(JSON.stringify({rust_build_meta:{},rust_binaries:{}}));";
+  const {acquireQueuedResourceLease}=await import("../../../🔒️leases/🟦️.ts");
+  await api.runCargoTestsV1({manifestPath:policy.manifestPath,packages:["owner-package"],cwd:directory,environment:{...process.env,...law.environment,CARGO_PORT_LOG:log,FIXTURE_KEY:fixture.key}},policy,{...admission,assertion:async(run,control)=>{requireIssuedResourceControlV1(control);const lease=await acquireQueuedResourceLease({directory:join(directory,"l"),resource:"artifact:"+join(directory,"model"),mode:"shared",owner:"cargo-assertion-law",control,signal:control.signal});try{await run({[fixture.key]:fixture.value});}finally{lease.release();}}},{command:"node",args:["-e",program,"--"]});
+  const rows=readFileSync(log,"utf8").trim().split("\n").map(line=>JSON.parse(line));expect(rows).toEqual(fixture.phases);
+  const oracle=spawnSync(registeredToolExecutableV1("node"),["-e","const r=JSON.parse(process.argv[1]);process.stdout.write(JSON.stringify(r.map(x=>x.value)))",JSON.stringify(rows)],{encoding:"utf8"});expect(oracle.status).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual([null,fixture.value]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+}));

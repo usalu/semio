@@ -32,14 +32,14 @@ const stub:LandFlowPortsV1={running:async()=>[],bench:async()=>({passed:true,lin
 const request=(stage:string,language:"en"|"de")=>({mode:"check" as const,directory:stage,options:{...landArgumentsV1(["x"]),lane:"T1",title:"Test landing",wave:"Wave T",outage:true},language,environment:{} as NodeJS.ProcessEnv});
 const claim=(directory:string,agent:string,path:string,id:string)=>{expect(appendClaimEventV1(directory,{version:1,id,kind:"claimed",agent,path,atMs:NOW-60000})).toBeDefined();};
 
-test("a path another live agent claimed is named with its holder; the claims of the lane and of the session agent are no warning",scratch(directory=>{
+test("a path another live agent claimed is named with its holder; the claims of the lane and of the session agent are no warning",scratch(async directory=>{
  const directories=claimDirectoriesV1({root:directory,environment:{}});
  claim(directories.write,"H2","lib/a.ts","00000001");claim(directories.write,"T1","lib/b.ts","00000002");claim(directories.write,"sess","lib/c.ts","00000003");
- const lines=landClaimLinesV1(directory,{},"T1",["lib/a.ts","lib/b.ts","lib/c.ts","lib/d.ts"],"en",NOW,{directories,agent:"sess"});
+ const lines=await landClaimLinesV1(directory,{},"T1",["lib/a.ts","lib/b.ts","lib/c.ts","lib/d.ts"],"en",NOW,{directories,agent:"sess"});
  expect(lines).toHaveLength(1);
  for(const part of["warning: ","H2","lib/a.ts","1 min"])expect(lines[0]).toContain(part);
- expect(landClaimLinesV1(directory,{},"T1",["lib/a.ts"],"de",NOW,{directories,agent:"sess"})[0]).toContain("Warnung: ");
- expect(landClaimLinesV1(directory,{},"H2",["lib/a.ts"],"en",NOW,{directories,agent:"sess"})).toEqual([]);
+ expect((await landClaimLinesV1(directory,{},"T1",["lib/a.ts"],"de",NOW,{directories,agent:"sess"}))[0]).toContain("Warnung: ");
+ expect(await landClaimLinesV1(directory,{},"H2",["lib/a.ts"],"en",NOW,{directories,agent:"sess"})).toEqual([]);
 }));
 
 test("a landing check prints the warning in the language of the run and still ends checked, nothing applied",scratch(async directory=>{

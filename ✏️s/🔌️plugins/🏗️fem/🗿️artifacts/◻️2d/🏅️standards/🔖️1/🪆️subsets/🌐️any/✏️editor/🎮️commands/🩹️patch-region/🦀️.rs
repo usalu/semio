@@ -33,7 +33,15 @@ pub fn handle(payload: &PatchRegion, doc: &ArtifactView<'_, Fem2dSnapshot>, _cfg
         "name" => patch.name = Some(payload.value.clone()),
         "materialId" => patch.material_id = Some(payload.value.clone()),
         "thickness" => patch.thickness = Some(payload.value.trim().parse().map_err(|_| Fault::from("fem2d.patch.region-value"))?),
-        "meshSize" => patch.mesh_size = Some(payload.value.trim().parse().map_err(|_| Fault::from("fem2d.patch.region-value"))?),
+        "meshSize" => {
+            let size: f64 = payload.value.trim().parse().map_err(|_| Fault::from("fem2d.patch.region-value"))?;
+            let extent = |axis: usize| region.outline.iter().map(|point| point[axis]).fold(f64::NEG_INFINITY, f64::max) - region.outline.iter().map(|point| point[axis]).fold(f64::INFINITY, f64::min);
+            if size.is_finite() && size > 0.0 && !semio_s_fem_mesh::rectangle_fits_mounted_mesh(extent(0), extent(1), size) {
+                let smallest = semio_s_fem_mesh::mounted_rectangle_mesh_size(extent(0), extent(1), size).map_or_else(String::new, |fitting| fitting.to_string());
+                return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("fem2d.region.mesh-size-capacity"), format!("a mesh size of {size} does not fit this region; the smallest that fits is {smallest}")).with_param("size", size.to_string()).with_param("smallest", smallest));
+            }
+            patch.mesh_size = Some(size)
+        }
         _ => return Err(Fault::from("fem2d.patch.region-field")),
     }
     if patch.candidate(region) == *region {

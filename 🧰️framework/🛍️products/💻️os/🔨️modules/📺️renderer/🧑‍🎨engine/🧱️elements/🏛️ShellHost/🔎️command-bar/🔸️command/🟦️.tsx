@@ -10,6 +10,8 @@ import { buildCommandCategoryTabs, buildToolTabs, commandAddressKey, commandKeyb
 import { OPEN_HUB_COMMAND_ID, OPEN_TASK_MANAGER_COMMAND_ID, resolveManifestLabel, shellLabel, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { saveCommandUnavailableReasonV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { commandRoutesThroughInputFunnelV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { manifestLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { appFaultNoticeV1, historyFaultNoticeV1, historySilentRefusalOfFaultV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { FRAMEWORK_TASK_MANAGER_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
@@ -59,7 +61,11 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         noteShellCommand(commandId, manifestLabelTextV1(rawCommandLabel ?? commandId, uiTerminology), args);
         return;
       }
-      if (performShellOwnedTransferV1(commandId, documentTransferRef.current)) return;
+      if (performShellOwnedTransferV1(commandId, documentTransferRef.current)) {
+        const transferLabel = resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition.label as LocalizedLabel | string | undefined;
+        void noteShellCommand(commandId, manifestLabelTextV1(transferLabel ?? commandId, uiTerminology), args);
+        return;
+      }
       const target = resolveSyncTargetSession();
       if (session === null || session === undefined || target === null) return;
       if (tutorialRecordingRef.current && !tutorialDrivenRef.current.active) {
@@ -71,6 +77,10 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
       if (!plugin) return;
       if (target.app.role === "viewer" && resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition.kind === "mutation") {
         showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
+        return;
+      }
+      if (commandRoutesThroughInputFunnelV1(commandId)) {
+        void onActionStable({ controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1["commandAddress"]>, args: args ?? {} });
         return;
       }
       const dispatchViewState = injectActiveUtility(resolvedTargetViewState(target));
@@ -127,7 +137,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
           console.error("Command execution failed", error);
         });
     },
-    [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale],
+    [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, onActionStable],
   );
 
   replayShellOwnedCommandRef.current = (commandId, args) => dispatchOsCommand(commandId, args, commitUiPreference, dispatch, dockLayoutStore, dockUiStateStore, locks);

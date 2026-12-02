@@ -11,7 +11,7 @@ import { Icon } from "@semio-tech/ui-react/chrome";
 import { roomScope, type BadgeAward, type CourseBadgeView, type Slug } from "@semio-tech/course";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { formatDate } from "../📏️quantity/🟦️.ts";
-import { CELL, CardAction, CardIcon, CardSection, Glyph, PageFrame, CourseCard, RowList, cn, type PaneView } from "../🪟️chrome/🟦️.tsx";
+import { CELL, CardIcon, CardSection, Glyph, PageFrame, CourseCard, RowList, cn, type PaneView } from "../🪟️chrome/🟦️.tsx";
 import { HOME_PAGES, type CourseState } from "../🧭️session/🧮️state/🟦️.ts";
 import { PanePeers } from "../👥️presence/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
@@ -40,7 +40,7 @@ function BadgeMark(props: { readonly earned: boolean; readonly size?: "tiny" | "
   );
 }
 
-/** 🎖️ The badges card of the overview; its heading and "All badges" open the badges page (`#badges`). */
+/** 🎖️ The badges card of the overview; its heading links to the badges page (`#badges`). */
 export function BadgesCard(props: { readonly state: CourseState; readonly text: CourseText; readonly locale: CourseLocale; readonly revealed: boolean; readonly onOpen: () => void }): ReactElement {
   const { state, text, locale, revealed, onOpen } = props;
   const id = useId();
@@ -57,11 +57,6 @@ export function BadgesCard(props: { readonly state: CourseState; readonly text: 
       revealed={revealed}
       icon={<CardIcon icon="award" />}
       title={text("course.home.badges")}
-      footerRight={
-        <CardAction icon="award" primary onClick={onOpen}>
-          {text("course.home.allBadges")}
-        </CardAction>
-      }
     >
       <div {...CELL}>
       <ul role="list" data-shared-border-group="" className="course-badge-strip m-0 list-none p-0">

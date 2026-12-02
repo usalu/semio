@@ -4441,11 +4441,11 @@
             "label": {
               "native": {
                 "en": "Artifact",
-                "de": "Artefakt"
+                "de": "Dokument"
               },
               "reuse": {
                 "en": "Artifact",
-                "de": "Artefakt"
+                "de": "Dokument"
               }
             },
             "group": "workbench",
@@ -7475,6 +7475,26 @@
         }
       },
       {
+        "id": "drilled-plate",
+        "label": {
+          "native": {
+            "en": "Drilled Plate",
+            "de": "Gebohrte Platte"
+          },
+          "reuse": {
+            "en": "Drilled Plate",
+            "de": "Gebohrte Platte"
+          }
+        },
+        "iconId": "file",
+        "artifactJson": "semio process.process3d.dsl v1\nstock-id=plate stock-label=Plate workshop=machines=[ { id=saw label=\"Generic Saw\" icon-id=scissors capabilities=[ { id=cut label=Cut icon-id=scissors parameters=[ { id=kerf label=Kerf value=0.05m } { id=length label=Length value=0.5m } { id=depth label=Depth value=0.5m } ]\nrules {\n}\nblade-cut kerf=kerf length=length depth=depth } ] } { id=drill label=\"Generic Drill\" icon-id=circle-dot capabilities=[ { id=drill label=Drill icon-id=circle-dot parameters=[ { id=radius label=Radius value=0.05m } { id=depth label=Depth value=0.3m } ]\nrules {\n}\nbore-drill radius=radius depth=depth } ] } { id=attacher label=\"Generic Attacher\" icon-id=plus capabilities=[ { id=attach label=Attach icon-id=plus parameters=[ { id=radius label=Radius value=0.03m } { id=length label=Length value=0.2m } ]\nrules {\n}\ncylinder-attach radius=radius length=length } ] } ] stock-pose=position=@0,0,0.01 axis=^0,0,1 angle=0rad stock-payload=id=plate label=Plate pose=position=@0,0,0.01 axis=^0,0,1 angle=0rad\nbox width=1.2m depth=0.8m height=0.02m stock-solid=child_id=stock-brep-6465c414ef410fd1 target=artifact-id=stock-brep-6465c414ef410fd1 artifact-kind=s.stdio.semio standard=v1 subset=brep steps=child_id=steps-flow-4d31f641390ee424 target=artifact-id=steps-flow-4d31f641390ee424 artifact-kind=s.stdio.semio standard=v1 subset=flow step-payloads=[ { id=drill-1 label=\"Drill Corner 1\" enabled=true origin=machine-id=drill capability-id=drill\ndrill radius=0.008m depth=0.06m pose=position=@-0.45,-0.28,0.01 axis=^0,0,1 angle=0rad } { id=drill-2 label=\"Drill Corner 2\" enabled=true origin=machine-id=drill capability-id=drill\ndrill radius=0.008m depth=0.06m pose=position=@0.45,-0.28,0.01 axis=^0,0,1 angle=0rad } { id=drill-3 label=\"Drill Corner 3\" enabled=true origin=machine-id=drill capability-id=drill\ndrill radius=0.008m depth=0.06m pose=position=@-0.45,0.28,0.01 axis=^0,0,1 angle=0rad } { id=drill-4 label=\"Drill Corner 4\" enabled=true origin=machine-id=drill capability-id=drill\ndrill radius=0.008m depth=0.06m pose=position=@0.45,0.28,0.01 axis=^0,0,1 angle=0rad } ] tool-solids=[ ]\n",
+        "dialect": {
+          "artifactKind": "s.process.process3d",
+          "standard": "1",
+          "subset": "*"
+        }
+      },
+      {
         "id": "concrete-forest",
         "label": {
           "native": {
@@ -7541,11 +7561,11 @@
         "label": {
           "native": {
             "en": "Artifact",
-            "de": "Artefakt"
+            "de": "Dokument"
           },
           "reuse": {
             "en": "Artifact",
-            "de": "Artefakt"
+            "de": "Dokument"
           }
         },
         "group": "workbench",

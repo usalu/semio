@@ -68,6 +68,23 @@ describe("🎚️ the viewer", () => {
   }
   const clip: ViewerState = { ...DEFAULT_VIEWER, selection: { kind: "clip", clip: "walk" }, timeS: 0.5 };
 
+  it("puts a folded inspector before the mobile stage", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 767px)", media: query, addEventListener() {}, removeEventListener() {} }));
+    try {
+      const { container } = render(<Stateful initial={clip} patches={[]} />);
+      const panel = container.querySelector<HTMLDetailsElement>("[data-viewer] > details")!;
+      const summary = panel.querySelector("summary")!;
+      expect(panel.open).toBe(false);
+      expect(panel.nextElementSibling?.querySelector("[data-stage]")).toBeTruthy();
+      expect(summary.hidden).toBe(false);
+      fireEvent.click(summary);
+      expect(panel.open).toBe(true);
+      expect(within(panel).getByRole("radiogroup", { name: ENGLISH["viewer.view"] })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("discards a cancelled touch drag and commits a completed drag", () => {
     const patches: Partial<ViewerState>[] = [];
     const { container } = render(<Stateful initial={clip} patches={patches} />);
@@ -119,7 +136,7 @@ describe("🎚️ the viewer", () => {
     expect(screen.queryByRole("button", { name: ENGLISH["viewer.printSize"] })).toBeNull();
     expect(screen.getByRole("button", { name: ENGLISH["model.zoomIn"] })).toBeTruthy();
     expect(container.querySelector("[data-model-stage]")!.getAttribute("data-view")).toBe("dark-line");
-    fireEvent.click(container.querySelector("[data-preset='front']")!);
+    fireEvent.change(screen.getByRole("combobox", { name: ENGLISH["model.camera"] }), { target: { value: "front" } });
     expect(patches.at(-1)).toEqual({ camera: "front" });
     fireEvent.click(screen.getByRole("radio", { name: "light solid" }));
     await waitFor(() => expect(container.querySelector("[data-model-stage]")!.getAttribute("data-view")).toBe("light-solid"));

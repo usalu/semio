@@ -17,6 +17,17 @@ impl<P, M: Mutation<P>> EditReplay<P, M> {
     pub fn retirement_started(&self)->bool{self.retiring}
     pub fn begin_retirement(&mut self) { self.retiring = true; }
     pub fn requires_original_control(&self)->bool{if let Some(owner)=self.raw_retirement.as_ref(){return !owner.terminal_is_empty()&&owner.requires_original_control()}if let Some(owner)=self.raw_factory.as_ref(){return !owner.terminal_is_empty()&&owner.requires_original_control()}let original=&*self.original;if let Some(owner)=original.replay_retirement.as_ref(){return owner.requires_original_control()}if original.prefix_message_retirement.is_some()||original.operation_preparation.is_some(){return false}original.operation_retirement.as_ref().is_some_and(|owner|!owner.terminal_is_empty())}
+    /// 🛟️ Whether the original replay semantic receiver is still live.
+    pub fn pending_receiving_recovery(&self)->bool{self.original.operation_preparation.as_ref().is_some_and(|owner|owner.pending_receiving_recovery())||self.original.operation_retirement.as_ref().is_some_and(|owner|owner.pending_receiving_recovery())}
+    /// 📏️ Quotes the original receiving frame before any replacement Work is opened.
+    pub fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.original.operation_preparation.as_ref().and_then(|owner|owner.pending_receiving_demand()).or_else(||self.original.operation_retirement.as_ref().and_then(|owner|owner.pending_receiving_demand()))}
+    /// 🔁️ Resumes the original semantic receiver on its original native decoder.
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+        let original=&mut *self.original;
+        if let Some(owner)=original.operation_preparation.as_mut().filter(|owner|owner.pending_receiving_recovery()){return owner.recover_receiving(body,control)}
+        if let Some(owner)=original.operation_retirement.as_mut().filter(|owner|owner.pending_receiving_recovery()){return owner.recover_receiving(body,control)}
+        semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"raw replay has no pending receiving recovery").into()),work:0}
+    }
     pub fn cold_authority(&self) -> bool { self.original.operation_preparation_factory.is_none() && self.original.replay_retirement_factory.is_none() }
     pub fn cancel(&mut self) { self.begin_retirement(); }
     fn originals_empty(&self) -> bool {
@@ -100,6 +111,7 @@ impl<P: 'static, M: Mutation<P> + 'static> EditReplay<P, M> {
     fn close_original_inner(&mut self, effect: &mut RetainedAllocationEffect<'_>, control: Option<&mut dyn semio_framework_value::OriginalRetirementControl>) -> Result<RetainedCloneStep, RetirementPollExit> {
         let grant = effect.grant();
         let idle = RetainedCloneProgress::default();
+        if self.pending_receiving_recovery(){return Err(unsupported("raw replay receiving recovery requires its original native decoder").into());}
         if !self.retiring || grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(idle)); }
         if self.originals_empty() { return Ok(RetainedCloneStep::Complete(idle)); }
         let demand = self.retirement_demands(grant.maximum_copy_bytes)?;

@@ -5,7 +5,7 @@ import {existsSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writ
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {startClusterV1} from "../../../🧪️tests/🧰️cluster/🟦️.ts";
-import {emitOffloadStageV1,offloadRustcUnitV1} from "../../🟦️.ts";
+import {emitOffloadStageV1,offloadRustcUnitV1,openOffloadSessionV1} from "../../🟦️.ts";
 import {createTestCheckoutV1,testRustEnvironmentV1} from "../🧰️workspace/🟦️.ts";
 import {httpRemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
 import {executeOffloadV1,offloadExecuteBudgetMillisecondsV1,runBoundedOffloadPhaseV1} from "../../🔌️client/🟦️.ts";
@@ -94,7 +94,37 @@ test("the stages of an offloaded unit reach the caller and the machine's progres
  }finally{await cluster.stop();rmSync(scratch,{recursive:true,force:true});}
 });
 
-const vectors=JSON.parse(readFileSync(fileURLToPath(new URL("./🔣️.json",import.meta.url)),"utf8")) as {policy:unknown;cases:{predicted:number|null;linked:boolean;expected:number}[]};
+const vectors=JSON.parse(readFileSync(fileURLToPath(new URL("./🔣️.json",import.meta.url)),"utf8")) as {cacheHealth:{delayMilliseconds:number;status:number};policy:unknown;cases:{predicted:number|null;linked:boolean;expected:number}[]};
+
+test("a cache with observed fleet response delay still opens an offload session",async()=>{
+ const {delayMilliseconds,status}=vectors.cacheHealth;
+ const cache=Bun.serve({port:0,hostname:"127.0.0.1",idleTimeout:20,async fetch(request){
+  if(new URL(request.url).pathname!=="/healthz")return new Response(null,{status:404});
+  await Bun.sleep(delayMilliseconds);
+  return new Response(null,{status});
+ }});
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"offload-slow-health-")),endpoint="grpc://127.0.0.1:1";
+ try{
+  const session=await openOffloadSessionV1({root,environment:{SEMIO_REMOTE_EXECUTION_ENDPOINT:endpoint,SEMIO_REMOTE_CACHE_ENDPOINT:cache.url.origin,SEMIO_REMOTE_CACHE_INSTANCE:"main"}});
+  expect(session).toMatchObject({endpoint,instance:"main"});
+ }finally{await cache.stop(true);rmSync(root,{recursive:true,force:true});}
+},20000);
+
+test("cancelling an offload session cancels its pending cache probe without recording a decline memo",async()=>{
+ const pending=Promise.withResolvers<void>();
+ const cache=Bun.serve({port:0,hostname:"127.0.0.1",fetch(){
+  pending.resolve();
+  return never();
+ }});
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"offload-cancel-health-")),controller=new AbortController();
+ try{
+  const session=openOffloadSessionV1({root,environment:{SEMIO_REMOTE_EXECUTION_ENDPOINT:"grpc://127.0.0.1:1",SEMIO_REMOTE_CACHE_ENDPOINT:cache.url.origin,SEMIO_REMOTE_CACHE_INSTANCE:"main"},signal:controller.signal});
+  await pending.promise;
+  controller.abort();
+  expect(await Promise.race([session,Bun.sleep(500)])).toMatchObject({decline:"cancelled"});
+  expect(readdirSync(root)).toEqual([]);
+ }finally{await cache.stop(true);rmSync(root,{recursive:true,force:true});}
+});
 
 test("the deadline of an offloaded unit is factor times its recorded cost between the floor and the cap, the unknown value without a record, and the same numbers come out of an independent implementation",()=>{
  expect(vectors.policy).toEqual(OFFLOAD_POLICY_V1.deadline);
@@ -127,7 +157,7 @@ test("an attach that stays silent ends the wait at once and the unit compiles he
  const {server,endpoint}=await served({[`${NS}.Execution/Execute`]:async function*(){yield operation("EXECUTING");await hang();},[`${NS}.Execution/WaitExecution`]:async function*(){attaches++;await hang();}});
  try{
   const started=Date.now(),outcome=await executeOffloadV1(input(endpoint,{silenceMilliseconds:150,reattachMilliseconds:200,executeMilliseconds:20000}));
-  expect(outcome).toMatchObject({kind:"declined",reason:"infrastructure",detail:"silent after attach"});expect(attaches).toBe(1);expect(Date.now()-started).toBeLessThan(5000);
+  expect(outcome).toMatchObject({kind:"declined",reason:"infrastructure"});if(outcome.kind==="declined")expect(outcome.detail).toMatch(/^silent after attach; last scheduler row EXECUTING [0-9]+ ms ago; attach first-row deadline 200 ms; original client subscription held: no$/u);expect(attaches).toBe(1);expect(Date.now()-started).toBeLessThan(5000);
  }finally{await server.stop();}
 });
 

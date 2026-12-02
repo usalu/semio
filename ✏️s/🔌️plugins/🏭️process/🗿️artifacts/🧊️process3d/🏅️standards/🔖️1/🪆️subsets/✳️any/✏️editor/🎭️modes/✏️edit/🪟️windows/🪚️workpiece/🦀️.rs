@@ -2,7 +2,7 @@
 //! process-timeline engagement (cursor stepper + command-line input).
 use semio_framework::kernel::Effect;
 
-use semio_s_artifact_process_process3d_config::Process3dConfig;
+use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, Process3dConfigSetUtilityRequest};
 use crate::windows::workpiece::options;
 use semio_s_artifact_process_process3d_inferences::ProcessPreviewReplay;
 use semio_s_artifact_process_process3d_model::{snapshot::Process3dSnapshot, snapshot::ProcessWorkingScene, snapshot::WorkingSolid};
@@ -20,6 +20,7 @@ use semio_plugin::WindowEngagement;
 use semio_plugin::WindowEngagementControl;
 use semio_plugin::WindowEngagementInput;
 use semio_plugin::WindowEngagementStatus;
+use semio_plugin::WindowEngagementUtilityRequest;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowMeasure;
 use semio_plugin::WindowOptions;
@@ -76,14 +77,18 @@ pub fn config_sun(cfg: &Process3dConfig) -> WorldSunConfig {
 /// 🖱️ `engagementSessionActive` gates the ground-click placement path used by the cut/drill/attach
 /// utilities; `faceDragActive` gates the push/pull drag gesture, only while the select utility is
 /// active (so a click-to-place utility doesn't also start a face drag).
-fn process3d_selection_json(active_utility: &str, placement_active: bool, selected: &[String]) -> String {
-    let mut value: semio_framework::DslValue = json::from_json_str(&world3d_selection_json("rectangle", selected, None), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| semio_framework::DslValue::Object(Vec::new()));
+fn process3d_selection_json(active_utility: &str, placement_active: bool, selected: &[String], hovered: Option<&str>) -> String {
+    let mut value: semio_framework::DslValue = json::from_json_str(&world3d_selection_json("rectangle", selected, hovered), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| semio_framework::DslValue::Object(Vec::new()));
     if let semio_framework::DslValue::Object(entries) = &mut value {
         entries.retain(|(key, _)| key != "engagementSessionActive" && key != "faceDragActive");
         entries.push(("engagementSessionActive".to_string(), semio_framework::DslValue::Bool(placement_active)));
         entries.push(("faceDragActive".to_string(), semio_framework::DslValue::Bool(active_utility == "select")));
     }
     json::to_json_string(&value)
+}
+
+fn workpiece_selected_ids(stock_id: &str, selected: &[String], has_mesh: bool) -> Vec<String> {
+    selected.iter().filter(|id| has_mesh && semio_s_artifact_process_process3d_kit::workpiece_target(stock_id, id)).cloned().collect()
 }
 
 fn process3d_window_action(action: &str, args: Option<semio_framework::DslValue>) -> ActionDescriptor {
@@ -196,28 +201,30 @@ fn preview_readout(snapshot: &Process3dSnapshot, resolved_up_to: Option<usize>) 
 
 //#region 🔖️Render
 pub fn render(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
-    render_with_placement(snapshot, config, active_utility, selected_ids, None, None, locale)
+    render_with_placement(snapshot, config, active_utility, selected_ids, &[], PROCESS3D_GRANULARITY_OBJECT, None, None, locale)
 }
 
 /// 👆️ Renders the same workpiece with an optional local placement wireframe.
-pub fn render_with_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn render_with_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let placement_active = if active_utility == placement::PLACE_CAPABILITY_UTILITY {
         chosen.is_some()
     } else {
         placement::is_placement_utility(active_utility)
     };
     let (meshes_json, instances_json) = preview_payload_cached(snapshot, config.resolved_up_to);
-    let selected = if selected_ids.contains(&snapshot.stock_id) && instances_json != "[]" { std::slice::from_ref(&snapshot.stock_id) } else { &[] };
+    let has_mesh = instances_json != "[]";
+    let selected = workpiece_selected_ids(&snapshot.stock_id, selected_ids, has_mesh);
+    let hovered = hovered_ids.iter().find(|id| has_mesh && semio_s_artifact_process_process3d_kit::workpiece_target(&snapshot.stock_id, id)).map(String::as_str);
     let mut scene = world3d_scene(
         world3d_camera_json(config.camera_position, config.camera_target, config.camera_fov),
         meshes_json,
         instances_json,
-        process3d_selection_json(active_utility, placement_active, selected),
+        process3d_selection_json(active_utility, placement_active, &selected, hovered),
         &config_sun(config),
     );
     scene.engagement_preview_json = position.and_then(|position| placement::preview_json(snapshot, active_utility, chosen, position));
     scene.domain_id = Some(PROCESS3D_INTERACTION_DOMAIN.into());
-    scene.domain_granularity_id = Some(PROCESS3D_GRANULARITY_OBJECT.into());
+    scene.domain_granularity_id = Some(granularity.into());
     scene_surface(PROCESS_3D_PLAY_WINDOW_MAIN, semio_plugin::app::SurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Workpiece", "Werkstück"), None)
 }
 //#endregion 🔖️Render
@@ -263,11 +270,28 @@ pub fn engagement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "process3d-status".into(), text: format!("{cursor}/{len} {} · {outcome}", labels.steps.as_str()) }]),
         possible_engagements: None,
+        requested_utility: None,
     }
+}
+
+/// 🎯️ The committed utility request addressed to `window_id`, as the window's engagement projects it.
+pub fn requested_utility(config: &Process3dConfig, window_id: &str) -> Option<WindowEngagementUtilityRequest> {
+    (config.utility_request_revision > 0 && config.utility_request_window_id == window_id).then(|| WindowEngagementUtilityRequest { utility: config.utility_request.clone(), revision: config.utility_request_revision })
 }
 //#endregion 🔖️Engagement
 
 //#region 🧪️Tests
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn workpiece_projection_preserves_canonical_geometry_ids() {
+        let selected = vec!["beam".into(), "beam.face.728".into(), "beam.face.4".into(), "beam2.face.728".into(), "beam.face.01".into(), "beam.face.4294967296".into(), "beam.face.4294967295".into(), "step".into()];
+        assert_eq!(workpiece_selected_ids("beam", &selected, true), vec!["beam", "beam.face.728", "beam.face.4", "beam.face.4294967295"]);
+        assert!(workpiece_selected_ids("beam", &selected, false).is_empty());
+    }
+}
 //#endregion 🧪️Tests
 
 //#region 🔖️Constants
@@ -277,5 +301,13 @@ pub fn set_active_utility_effect(view: Option<&semio_plugin::ViewModel>, utility
     let id = view.window_id.as_deref()?;
     view.window_instances.iter().any(|window| window.id == id && window.window_kind_id == PROCESS_3D_PLAY_WINDOW_MAIN)
         .then(|| Effect::SetActiveUtility { window_id: id.into(), utility_id: utility.into() })
+}
+
+/// 🎯️ Commits the request to switch the exact Workpiece addressed by the host to `utility`, in the same emit as the commit that asks for it.
+pub fn utility_request_mutation(view: Option<&semio_plugin::ViewModel>, config: &Process3dConfig, utility: &str) -> Option<Process3dConfigMutation> {
+    let view = view?;
+    let id = view.window_id.as_deref()?;
+    view.window_instances.iter().any(|window| window.id == id && window.window_kind_id == PROCESS_3D_PLAY_WINDOW_MAIN)
+        .then(|| Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest { window_id: id.into(), utility: utility.into(), revision: config.utility_request_revision.saturating_add(1) }))
 }
 //#endregion 🔖️Constants

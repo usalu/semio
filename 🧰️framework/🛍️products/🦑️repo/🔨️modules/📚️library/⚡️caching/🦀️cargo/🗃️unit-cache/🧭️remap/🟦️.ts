@@ -1,5 +1,6 @@
-import {statSync} from "node:fs";
-import {isAbsolute,normalize,resolve,sep} from "node:path";
+import {copyFileSync,linkSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {randomBytes} from "node:crypto";
+import {basename,dirname,isAbsolute,normalize,relative,resolve,sep} from "node:path";
 
 /** 🧭️ One `--remap-path-prefix=FROM=TO` of a compiler command line. */
 export type RemapV1=Readonly<{from:string;to:string}>;
@@ -33,7 +34,7 @@ export function remappedNameV1(remaps:readonly RemapV1[],path:string):string{
 export const remappedV1=(remaps:readonly RemapV1[],path:string):boolean=>remappedNameV1(remaps,path)!==path||remaps.some(row=>row.from===path&&row.to===path);
 
 const BUILD_DIRECTORY_NAME="/cargo/build-dir";
-const OUT_DIRECTORY_NAME="/cargo/out-dir";
+const OUT_DIRECTORY_NAME="/cargo/out-dir",WORKSPACE_DIRECTORY_NAME="/semio/workspace",LINKED_CRATE_TYPES:readonly string[]=["bin","proc-macro","cdylib","dylib"];
 const MACHINE_ROOTS:readonly (readonly [RegExp,string])[]=[[/[\\/]registry[\\/]src$/u,"⟨cargo-registry-src⟩"],[/[\\/]git[\\/]checkouts$/u,"⟨cargo-git-checkouts⟩"],[/[\\/]lib[\\/]rustlib[\\/]src[\\/]rust$/u,"⟨rust-src⟩"]];
 
 /** 🧭️ The same argument with the machine-specific `FROM` of a remapping replaced by the role it plays (the cargo registry source cache, the git checkouts, the compiler's source copy, and Cargo's build directory, which Cargo remaps to `/cargo/build-dir` from wherever the lane or the target directory lives). What such a remapping does to the recorded names is fixed by its `TO`; where the cache lives on the machine does not matter, so two machines with different homes give the same key. Other arguments and remappings of unknown roots are returned unchanged. */
@@ -43,6 +44,7 @@ export function machineNeutralRemapV1(argument:string):string{
  const from=spec.slice(0,cut).replace(/[\\/]+$/u,"");
  if(spec.slice(cut+1)===BUILD_DIRECTORY_NAME)return"--remap-path-prefix=⟨cargo-build-dir⟩="+BUILD_DIRECTORY_NAME;
  if(spec.slice(cut+1)===OUT_DIRECTORY_NAME)return"--remap-path-prefix=⟨cargo-out-dir⟩="+OUT_DIRECTORY_NAME;
+ if(spec.slice(cut+1)===WORKSPACE_DIRECTORY_NAME)return"--remap-path-prefix=⟨cargo-workspace⟩="+WORKSPACE_DIRECTORY_NAME;
  for(const [pattern,token] of MACHINE_ROOTS)if(pattern.test(from))return"--remap-path-prefix="+token+spec.slice(cut);
  return argument;
 }
@@ -73,6 +75,21 @@ export function rustSourceRemapArgumentsV1(args:readonly string[],sysroot:string
  return remapsOfV1(args).some(row=>row.from.replace(/[\\/]+$/u,"")===from)?[]:[`--remap-path-prefix=${from}=/rustc/${commit}`];
 }
 
+/** 🌐️ The remap that gives a unit of every crate type (proc-macro, cdylib, dylib, bin, rlib, staticlib, a build script or a test binary) the same bytes in every checkout: the compiler runs in the workspace root and records it (the compilation directory of the debug information, the names of its sources, the panic locations of `file!()`), so a unit held the path of the machine it was built on and was shared only between machines with that very path. Appended last (where the compiler gives it precedence) for every compile (`--out-dir` given; the probes of Cargo are left alone) when the command line has no remapping of that directory yet; the key sees it as the role `⟨cargo-workspace⟩`, so every machine keys the same unit alike. What stays: `env!("CARGO_MANIFEST_DIR")` is baked by the compiler before any remapping and is keyed as the root `manifest` (`rootPathsV1`).
+ * @see https://doc.rust-lang.org/rustc/command-line-arguments.html#--remap-path-prefix-remap-source-names-in-output */
+export function canonicalWorkspaceArgumentsV1(args:readonly string[],cwd:string):readonly string[]{
+ if(cwd===""||!isAbsolute(cwd)||argumentValues(args,"--out-dir").length===0||argumentValues(args,"--crate-type").length===0)return args;
+ const from=cwd.replace(/[\\/]+$/u,"");
+ if(remapsOfV1(args).some(row=>row.from.replace(/[\\/]+$/u,"")===from))return args;
+ return Object.freeze([...args,`--remap-path-prefix=${from}=${WORKSPACE_DIRECTORY_NAME}`]);
+}
+
+/** 🗺️ The linker flag that leaves the debug map out of a macOS output: the stabs of a linked proc-macro, cdylib, dylib or binary name the object files of the link (below the lane's temporary directory or inside the rlibs of the lane's dependency directory, another one in every run) and the sources by their paths, so the same unit linked in two lanes or two checkouts differs in those bytes; the objects do not outlive the link, a debugger would not find them either. The cost is that a debugger or a backtrace reads no line table from such a binary of macOS (symbol names stay). Given for the units of those crate types that link for macOS, never for another target and never when the command line already says so. */
+export function debugMapArgumentsV1(args:readonly string[],platform:NodeJS.Platform=process.platform):readonly string[]{
+ if(platform!=="darwin"||!appleLinkV1(args)||args.some(argument=>argument.includes("-Wl,-S")||argument.includes("-Wl,-x")))return[];
+ return argumentValues(args,"--crate-type").some(type=>LINKED_CRATE_TYPES.includes(type))?["-Clink-arg=-Wl,-S"]:[];
+}
+
 /** 🧷️ Everything the wrapper adds to a local link so that its output holds no path of this machine (`objectRootArgumentsV1`, `installNameArgumentsV1`). */
 export const linkRootArgumentsV1=(args:readonly string[],outDir:string,platform:NodeJS.Platform=process.platform):readonly string[]=>[...objectRootArgumentsV1(args,outDir,platform),...installNameArgumentsV1(args,platform)];
 
@@ -91,4 +108,96 @@ export function canonicalOutDirectoryArgumentsV1(args:readonly string[],outDir:s
  if(outDir===undefined||outDir===""||!isAbsolute(outDir))return args;
  if(remapsOfV1(args).some(row=>row.from===outDir&&row.to===OUT_DIRECTORY_NAME))return args;
  return Object.freeze([...args,`--remap-path-prefix=${outDir.replace(/[\\/]+$/u,"")}=${OUT_DIRECTORY_NAME}`]);
+}
+
+/** 🖼️ A compilation as one workspace-root frame: the working directory and the command line the compiler gets. */
+export type FrameV1=Readonly<{cwd:string;args:readonly string[]}>;
+
+const realPathV1=(path:string):string=>{try{return realpathSync(path);}catch{return path;}};
+const inFrameV1=(root:string,path:string):boolean=>path===root||path.startsWith(root.endsWith(sep)?root:root+sep);
+const absoluteIn=(base:string,value:string):string=>value===""||isAbsolute(value)?value:resolve(base,value);
+const KIND_PREFIXED_V1=new Set(["-L"]);
+const PATH_FLAGS_V1=new Set(["--out-dir","-o","--sysroot","-L","--extern"]);
+const PATH_CODEGEN_V1=["incremental","linker","profile-use","profile-generate","save-temps"];
+
+function pathOptionV1(flag:string,value:string,base:string):string{
+ if(flag==="--extern"){const equals=value.indexOf("=");return equals<0?value:value.slice(0,equals+1)+absoluteIn(base,value.slice(equals+1));}
+ if(KIND_PREFIXED_V1.has(flag)){const equals=value.indexOf("=");const kind=equals>0&&/^[a-z]+$/u.test(value.slice(0,equals));return kind?value.slice(0,equals+1)+absoluteIn(base,value.slice(equals+1)):absoluteIn(base,value);}
+ return absoluteIn(base,value);
+}
+
+function codegenPathV1(value:string,base:string):string{
+ const equals=value.indexOf("=");
+ return equals>0&&PATH_CODEGEN_V1.includes(value.slice(0,equals))?value.slice(0,equals+1)+absoluteIn(base,value.slice(equals+1)):value;
+}
+
+/** 🖼️ The one frame every unit of a workspace is compiled in: the workspace root as working directory, the crate root named by its path below it and Cargo's own remap of the working directory moved to the root. A unit Cargo compiles in its package directory (a path dependency of another workspace, such as a plugin workspace) and the same unit compiled as a member of the root workspace then give the same compiler input, the same recorded names (the compiler hashes the remapped working directory into the crate hash, so a package directory named `.` and the root named `.` are two crates) and so the same bytes. Every path of the command line that is relative to the old directory becomes absolute. `undefined` when the unit is not compiled in its package directory, the package lies outside the workspace or the source is not inside it.
+ * @see https://doc.rust-lang.org/cargo/reference/build-scripts.html#rustc-env */
+export function workspaceFrameV1(input:Readonly<{args:readonly string[];cwd:string;manifest:string|undefined;workspace:string|undefined;source:string}>):FrameV1|undefined{
+ const {args,cwd,manifest,workspace,source}=input;
+ if(manifest===undefined||workspace===undefined||!isAbsolute(manifest)||!isAbsolute(workspace)||!isAbsolute(cwd)||source===""||!source.endsWith(".rs"))return undefined;
+ const here=realPathV1(cwd),package_=realPathV1(manifest),root=realPathV1(workspace);
+ if(here!==package_||here===root||!inFrameV1(root,here))return undefined;
+ const crate=resolve(cwd,source),real=realPathV1(crate);
+ if(!inFrameV1(root,real))return undefined;
+ const named=relative(root,real).split(sep).join("/"),rewritten:string[]=[];
+ const remapFrom=(spec:string):string=>{const cut=spec.lastIndexOf("=");if(cut<=0)return spec;const from=spec.slice(0,cut).replace(/[\\/]+$/u,"");return realPathV1(from)===here||from===cwd?workspace.replace(/[\\/]+$/u,"")+spec.slice(cut):spec;};
+ for(let index=0;index<args.length;index++){
+  const argument=args[index]!;
+  if(argument===source&&!isAbsolute(argument)){rewritten.push(named);continue;}
+  if(argument==="--remap-path-prefix"){rewritten.push(argument,remapFrom(args[++index]??""));continue;}
+  if(argument.startsWith("--remap-path-prefix=")){rewritten.push("--remap-path-prefix="+remapFrom(argument.slice(20)));continue;}
+  if(PATH_FLAGS_V1.has(argument)&&index+1<args.length){rewritten.push(argument,pathOptionV1(argument,args[++index]!,cwd));continue;}
+  if(argument==="-C"||argument==="--codegen"){rewritten.push(argument,codegenPathV1(args[++index]??"",cwd));continue;}
+  const joined=/^(--out-dir|--sysroot|--extern)=(.*)$/su.exec(argument)??/^(-[oL])(.+)$/su.exec(argument);
+  if(joined){const flag=joined[1]!,equals=argument.startsWith(flag+"=");rewritten.push(flag+(equals?"=":"")+pathOptionV1(flag,joined[2]!,cwd));continue;}
+  if(argument.startsWith("-C")&&argument.length>2){rewritten.push("-C"+codegenPathV1(argument.slice(2),cwd));continue;}
+  if(argument.startsWith("--codegen=")){rewritten.push("--codegen="+codegenPathV1(argument.slice(10),cwd));continue;}
+  rewritten.push(argument);
+ }
+ return Object.freeze({cwd:workspace,args:Object.freeze(rewritten)});
+}
+
+const escapedV1=(path:string):string=>path.replaceAll(" ","\\ ");
+const unescapedV1=(path:string):string=>path.replaceAll("\\ "," ");
+
+/** 🔖️ The dependency file of a unit as Cargo reads it: the canonical file name suffix replaced by Cargo's and every path that is relative to the frame's directory spelled relative to the directory Cargo compiled the unit in (Cargo resolves the paths of the dependency file against its own working directory, so it would look for a file that does not exist). The comment lines (`# env-dep:`) stay as they are. */
+export function cargoDepInfoV1(text:string,input:Readonly<{canonical:string;cargo:string;frame:string;cargoCwd:string}>):string{
+ const renamed=input.canonical===""||input.canonical===input.cargo?text:text.split(input.canonical).join(input.cargo);
+ if(input.frame===input.cargoCwd)return renamed;
+ const spell=(token:string):string=>{
+  const colon=token.endsWith(":"),path=unescapedV1(colon?token.slice(0,-1):token);
+  if(path===""||isAbsolute(path))return token;
+  return escapedV1(relative(input.cargoCwd,resolve(input.frame,path)).split(sep).join("/"))+(colon?":":"");
+ };
+ return renamed.split("\n").map(line=>line.startsWith("#")||line.trim()===""?line:line.split(/(?<!\\) /u).map(spell).join(" ")).join("\n");
+}
+
+/** 🔖️ The directories and names of one linking, see {@link linkCargoNamesV1}. */
+export type CargoLinkV1=Readonly<{directory:string;canonical:string;cargo:string;frame:string;cargoCwd:string}>;
+
+/** 🔖️ Links one file of a unit under the name Cargo expects (a hard link, a copy where the filesystem refuses one; the dependency file rewritten for Cargo's directory, see {@link cargoDepInfoV1}) through a temporary that carries the process and a random suffix, so two linkers of one unit (a stale wrapper of a failed pass beside the restarted one) never delete each other's temporary. The compiler wrote the file under the canonical suffix of `-C extra-filename`, Cargo looks for its own. Returns the new path, `undefined` when the name holds no canonical suffix. */
+export function linkCargoNameV1(path:string,input:CargoLinkV1):string|undefined{
+ const {canonical,cargo}=input,name=basename(path);
+ if(canonical===""||cargo===""||canonical===cargo||!name.includes(canonical)||name.endsWith(".tmp"))return undefined;
+ const target=resolve(dirname(path),name.split(canonical).join(cargo)),temporary=target+"."+process.pid+"-"+randomBytes(4).toString("hex")+".cargo-name.tmp";
+ try{
+  rmSync(temporary,{force:true});
+  if(name.endsWith(".d")){writeFileSync(temporary,cargoDepInfoV1(readFileSync(path,"utf8"),input));}
+  else{try{linkSync(path,temporary);}catch{copyFileSync(path,temporary);}}
+  renameSync(temporary,target);return target;
+ }catch{rmSync(temporary,{force:true});return undefined;}
+}
+
+/** 🔖️ Links every output of a unit under the name Cargo expects: each file of the directory whose name holds the canonical suffix (the sidecar files of the cache included), see {@link linkCargoNameV1}. Returns the names it wrote. */
+export function linkCargoNamesV1(input:CargoLinkV1):readonly string[]{
+ if(input.canonical===""||input.cargo===""||input.canonical===input.cargo)return[];
+ return readdirSync(input.directory).flatMap(name=>name.includes(input.canonical)?[linkCargoNameV1(resolve(input.directory,name),input)??[]].flat():[]);
+}
+
+/** 📣️ Hands the messages of a unit that a peer compiled to Cargo (`write`) only after every output carries the name Cargo looks for ({@link linkCargoNamesV1}): Cargo starts the dependants of a pipelined unit the moment it reads the metadata announcement, and the peer's outputs hold the canonical suffix, so naming them afterwards left a window in which a dependant failed with `extern location ... does not exist`. A link that fails never withholds the messages.
+ * @see https://doc.rust-lang.org/rustc/json.html#artifact-notifications */
+export function announceLinkedUnitV1(link:CargoLinkV1|undefined,messages:Readonly<{stdout:string;stderr:string}>,write:(stdout:string,stderr:string)=>void):void{
+ if(link!==undefined)try{linkCargoNamesV1(link);}catch{}
+ write(messages.stdout,messages.stderr);
 }

@@ -43,8 +43,8 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
   if(cut===undefined)return fault("unavailable",{detail:"no cut"});
   const ready=ports.candidates===undefined?(await replica.peers?.()??[]).map(origin=>({origin})):await ports.candidates(),workers=selectRemoteWorkersV1(input.target,ready,input.claim??new Set());
   if(workers.length===0)return fault("unavailable",{detail:input.target.kind==="worker"?input.target.name:input.target.capability});
-  const session=await (ports.openSession??openOffloadSessionV1)({root:input.memoRoot,environment:input.environment});
-  if("decline" in session)return fault("unavailable",{detail:session.detail});
+  const session=await (ports.openSession??openOffloadSessionV1)({root:input.memoRoot,environment:input.environment,signal:cancelled});
+  if("decline" in session)return session.decline==="cancelled"?fault("cancelled",{operation:input.id}):fault("unavailable",{detail:session.detail});
   const {endpoint,content,instance,executionToken,workspace}=session as OffloadSessionV1,origin=workspace===undefined?replica.origin:remoteExecutionOriginV1(workspace,input.environment),seconds=input.budget.seconds+CHECKOUT_TEST_POLICY_V1.timeouts.marginSeconds;
   let last:RemoteOperationOutcomeV1=fault("unavailable",{detail:"no worker"});
   for(const pin of workers){

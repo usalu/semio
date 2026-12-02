@@ -8,6 +8,10 @@ use super::*;
 use semio_framework_diagnostic::FaultFrom;
 use std::collections::HashSet;
 
+#[path = "🧺️batch/🦀️.rs"]
+mod batch;
+use batch::{announced_operations, publish_batch};
+
 //#region 🧰️Harness
 const TOOL: &str = "demo#import";
 
@@ -33,19 +37,6 @@ async fn attached_store(n: Option<i32>) -> (ArtifactStore<DemoSnapshot, DemoMuta
     store.attach_backbone(Backbones::Channel(channel)).await.expect("attach");
     let _ = drain_channel_for_test(&remote).expect("drain the attach announcement");
     (store, remote)
-}
-
-/// 📨️ The operation envelopes the store announced since the last drain (history transitions left out).
-fn announced_operations(remote: &ChannelBackboneRemote) -> Vec<semio_os_spr::MutationEnvelope> {
-    drain_channel_for_test(remote)
-        .expect("drain")
-        .into_iter()
-        .flat_map(|message| match message {
-            BackboneMessage::Mutations { envelopes } => semio_os_spr::decode_envelopes(&envelopes).expect("announced envelopes decode"),
-            _ => Vec::new(),
-        })
-        .filter(|envelope| !semio_os_spr::is_history_transition(envelope))
-        .collect()
 }
 
 /// 💾️ The value both persisted forms (pack + spr, dsl + ops) reload to — they must agree.
@@ -75,24 +66,6 @@ fn remote_edit(name: &str, index: usize, operation: DemoMutation, physical_ms: u
     mutation_envelope_at("peer", &format!("{name}-remote-{index}"), operation, HybridLogicalTimestamp { actor: 7, physical_ms, logical: 0 }, Vec::new())
 }
 
-/// 📬️ Publishes one batched gesture as the plugin SDK's migrated route does, `open` keeping its tool transaction open.
-async fn publish_batch(store: &mut ArtifactStore<DemoSnapshot, DemoMutation>, operation: u64, mutations: Vec<DemoMutation>, reference: Option<&protocol::TransactionRef>, open: bool) {
-    let mut receiving_fixture=FixtureStoreReceiving::new(physical_test_close_grant());
-    let factory: Arc<dyn ArtifactStoreOneItemPreparationFactory<DemoSnapshot, DemoMutation>> = Arc::new(DemoOneItemPreparationFactory::admissible());
-    let mut publication = store
-        .begin_outbound_apply_batch(semio_framework_job::OperationId(operation), store.generation_now(), store.content_revision_now(), store.local_actor_id().0.clone(), mutations, Some(&factory), reference.cloned())
-        .unwrap_or_else(|rejected| panic!("batch admission: {}", rejected.reason));
-    publication.set_transaction_open(open);
-    let grant = batch_turn_grant();
-    for _ in 0..1_048_576 {
-        if let ArtifactStoreOneItemAdvance::Published(_, _) = receiving_fixture.receive(|receiving|store.advance_apply_batch(&mut publication, semio_framework_value::testing::physical_test_close_grant().maximum_copy_bytes, grant, receiving)).expect("bounded batch step") {
-            break;
-        }
-    }
-    store.flush_published_apply_batch(&mut publication).await.expect("flush the published gesture");
-    assert!(publication.acknowledge(), "a published gesture acknowledges once announced (or once streamed)");
-    close_durable_publication(&mut publication);
-}
 //#endregion 🧰️Harness
 
 //#region 🧪️Corpus

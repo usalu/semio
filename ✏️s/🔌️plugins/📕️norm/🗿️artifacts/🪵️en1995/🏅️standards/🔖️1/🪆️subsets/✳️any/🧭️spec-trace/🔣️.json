@@ -95,7 +95,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-02"
+     "en1995.6.1.6.bending"
     ]
    },
    "description": {
@@ -110,7 +110,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-03"
+     "en1995.6.1.6.bending"
     ]
    },
    "description": {
@@ -125,7 +125,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-04"
+     "en1995.7.2.wfin"
     ]
    },
    "description": {
@@ -140,7 +140,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-05"
+     "en1995.6.1.6.bending"
     ]
    },
    "description": {
@@ -155,7 +155,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-06"
+     "en1995.6.1.6.bending"
     ]
    },
    "description": {
@@ -196,7 +196,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-12"
+     "en1995.6.3.2.compression"
     ]
    },
    "description": {
@@ -224,7 +224,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-14"
+     "en1995.6.1.6.bending"
     ]
    },
    "description": {
@@ -239,7 +239,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-15"
+     "en1995.6.1.7.shear"
     ]
    },
    "description": {
@@ -280,7 +280,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-18"
+     "en1995.t-18.net_section"
     ]
    },
    "description": {
@@ -295,7 +295,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-20"
+     "en1995.6.3.2.compression"
     ]
    },
    "description": {
@@ -323,7 +323,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-22"
+     "en1995.6.1.6.bending"
     ]
    },
    "description": {
@@ -364,7 +364,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-30"
+     "en1995.t-30."
     ]
    },
    "description": {
@@ -379,7 +379,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-31"
+     "en1995.t-31.apex_bending"
     ]
    },
    "description": {
@@ -394,7 +394,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-32"
+     "en1995.t-32."
     ]
    },
    "description": {
@@ -465,7 +465,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-60"
+     "en1995.7.2.winst"
     ]
    },
    "description": {
@@ -480,7 +480,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-61"
+     "en1995.7.2.wfin"
     ]
    },
    "description": {
@@ -508,7 +508,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-63"
+     "en1995.7.3.f1"
     ]
    },
    "description": {
@@ -523,7 +523,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-64"
+     "en1995.7.3.stiffness"
     ]
    },
    "description": {
@@ -538,7 +538,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-65"
+     "en1995.7.3.velocity"
     ]
    },
    "description": {
@@ -624,7 +624,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-74"
+     "en1995.8.spacing.a1"
     ]
    },
    "description": {
@@ -808,7 +808,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-94"
+     "en1995.t-94."
     ]
    },
    "description": {
@@ -823,7 +823,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-95"
+     "en1995.t-95."
     ]
    },
    "description": {
@@ -838,7 +838,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-96"
+     "en1995.t-96."
     ]
    },
    "description": {
@@ -853,7 +853,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "T-97"
+     "en1995.t-97.rolling_shear"
     ]
    },
    "description": {

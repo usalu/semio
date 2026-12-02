@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "denied",
+      "snapshot": false,
+      "mutation": false
+    },
+    {
+      "id": "admitted",
+      "snapshot": true,
+      "mutation": true
+    },
+    {
+      "id": "wrong-variant",
+      "snapshot": false,
+      "mutation": false
+    }
+  ]
+}

@@ -162,7 +162,7 @@ test("a head with a missing global closure is partial and can be upgraded for th
   const store=createGenerationStoreV1({root,fs:files,holds:async()=>true,resources:{facts:"facts",builder:"builder"}});
   const frontier=createFrontierV1({directories:[],members:[],capturedAt:0});
   const owners=Array.from({length:count},()=>({name:"p",root:"p",kind:"project" as const,node:{name:"p",root:"p",targets:{}},edges:[],targets:[],rows:[]}));
-  await store.refresh({identity,implementation,policy:"fresh",membership:async()=>({digest:sha("membership"),frontier,changes:[]}),compute:async()=>({owners,env:{digest:sha("env"),rows:[]},global:{version:1,externalNodes:{shared:{name:"shared",data:{closure:token}}},edges:[],unavailable:[]},replaceTags:[]})});
+  await store.refresh({identity,implementation,policy:"fresh",membership:async()=>({digest:sha("membership"),frontier,changes:[]}),compute:async()=>({owners,env:{digest:sha("env"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:sha("env")},rows:[]},global:{version:1,externalNodes:{shared:{name:"shared",data:{closure:token}}},edges:[],unavailable:[]},replaceTags:[]})});
   const writer=remoteGenerationExchangeV1({environment:environment(server),workspace,identity:async()=>identity,platform,closures:leaves})!;
   const child=scratch(),reader=remoteGenerationExchangeV1({environment:environment(server),workspace:child,identity:async()=>identity,platform,closures:port(scratch())})!;
   const options={root:join(child,".gen"),fs:files,implementation,requireComplete:true as const};
@@ -195,7 +195,7 @@ test("the closure entry limit maintains partial truth even when missing reports 
   const named=maximumClosures+excess,tokens=keys.slice(0,named).map(value=>"SEMIO_SOURCE_CLOSURE_"+value);
   const owners=global?[]:["p","q"].map((name,index)=>({name,root:name,kind:"project" as const,node:{name,root:name,targets:{},data:{tokens:index===0?tokens.slice(0,-1):tokens.slice(-1)}},edges:[],targets:[],rows:[]}));
   const externalNodes=global?{shared:{name:"shared",data:{tokens}}}:{};
-  await store.refresh({identity,implementation,policy:"fresh",membership:async()=>({digest:sha("membership"),frontier,changes:[]}),compute:async()=>({owners,env:{digest:sha("env"),rows:[]},global:{version:1,externalNodes,edges:[],unavailable:[]},replaceTags:[]})});
+  await store.refresh({identity,implementation,policy:"fresh",membership:async()=>({digest:sha("membership"),frontier,changes:[]}),compute:async()=>({owners,env:{digest:sha("env"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:sha("env")},rows:[]},global:{version:1,externalNodes,edges:[],unavailable:[]},replaceTags:[]})});
   let action:Uint8Array|undefined;
   const trees=new Map<string,Uint8Array>();
   const content={...httpRemoteExecutionContentV1({endpoint:"http://127.0.0.1:1"}),readActionResult:async()=>action,missing:async(_instance:string,rows:readonly {hash:string;size:number;path?:string}[])=>rows.filter(row=>row.path?.startsWith("c/")),write:async(_instance:string,row:{hash:string},bytes:Uint8Array)=>{trees.set(row.hash,bytes);},writeActionResult:async(_instance:string,_key:string,bytes:Uint8Array)=>{action=bytes;}};

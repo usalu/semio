@@ -26,6 +26,10 @@ export async function registerTests3(vitest: Vitest, _dependencies: RendererTest
       expect(repl).toContain('kind="multiple"');
       expect(repl).toContain("wrap");
     });
+    it("keeps a single clearing action for an enumerated attribute", () => {
+      expect(panes).toContain("labels.clearField");
+      expect(panes).not.toContain("ENUM_FIELD_NONE_VALUE");
+    });
     it("makes the attribute pane a vertical row without gap stacks", () => {
       expect(panes).not.toMatch(/flex flex-col gap-/);
       expect(panes).toContain('orientation="vertical"');

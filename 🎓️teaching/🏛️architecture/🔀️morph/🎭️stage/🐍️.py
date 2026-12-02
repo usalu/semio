@@ -67,6 +67,12 @@ def _is_factory(value):
     return callable(value) and not isinstance(value, _engine.Mobject)
 
 
+def _object_group(parts):
+    parts = tuple(parts)
+    group = _engine.VGroup if all(isinstance(part, _engine.VMobject) for part in parts) else _engine.Group
+    return group(*parts)
+
+
 @dataclass
 class Bound:
     """🔌 One bind call: representation or factories, frozen logical bounds/anchors, revision and provided selectors; resolves lazily per lod."""
@@ -102,15 +108,15 @@ class Bound:
         value = self.value
         if isinstance(value, Mapping):
             parts = {str(k): v(lod) if _is_factory(v) else v for k, v in value.items()}
-            mobject = _engine.VGroup(*parts.values())
+            mobject = _object_group(parts.values())
         elif isinstance(value, _engine.Mobject):
             mobject, parts = value, {str(i): m for i, m in enumerate(value.submobjects)}
         elif _is_factory(value):
             mobject = value(lod)
             parts = {str(i): m for i, m in enumerate(mobject.submobjects)}
         else:
-            mobject = _engine.VGroup(*value)
             parts = {str(i): m for i, m in enumerate(value)}
+            mobject = _object_group(parts.values())
         return Subject(self.id, mobject, parts, self.bounds, self.anchors, lod, self.revision, self.part_bounds)
 
 
@@ -174,6 +180,10 @@ class Stage:
         """🔎 The `Bound` registered under `entity_id` or None."""
         return self._bound.get(entity_id)
 
+    def unbind(self, entity_id):
+        """🔓 Release a registry binding once the caller no longer needs it."""
+        self._bound.pop(entity_id, None)
+
     @classmethod
     def register_binder(cls, kind, binder):
         """🧩 Staffage extension point: register `binder(stage, entity_id, *args, **kwargs)` for `bind_with(kind, ...)`; it must end in `stage.bind(...)`."""
@@ -194,8 +204,8 @@ class Stage:
         if bounds is not None:
             frozen = _frozen(bounds)
         else:
-            parts = list(value.values()) if isinstance(value, Mapping) else None
-            whole = value if isinstance(value, _engine.Mobject) else _engine.VGroup(*(parts if parts is not None else list(value)))
+            parts = value.values() if isinstance(value, Mapping) else value
+            whole = value if isinstance(value, _engine.Mobject) else _object_group(parts)
             frozen = _bounds_of(whole)
         if frozen.shape != (2, 3):
             raise ValueError(f"bounds of {entity_id!r} must have shape (2, 3) (min and max corner), got {frozen.shape}")

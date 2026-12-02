@@ -2,7 +2,7 @@
   "$schema": "../../../../../../../../../🔮️oracles/🏃️harness/🧬️schema/🔣️.json",
   "schemaVersion": 1,
   "artifact": "en1998",
-  "annex": "De",
+  "annex": "de",
   "cases": [
     {
       "id": "en1998.3.2.2.5.design-spectrum-rising-branch",
@@ -11,7 +11,7 @@
         "standard": "EN 1998-1",
         "edition": "2004",
         "clause": "3.2.2.5(4) Eq. 3.13-3.16; 3.2.2.2 Eq. 3.2-3.5",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "a_g": 1.5,
@@ -50,7 +50,7 @@
         "standard": "EN 1998-1",
         "edition": "2004",
         "clause": "3.2.2.5(4) Eq. 3.13-3.16; 3.2.2.2 Eq. 3.2-3.5",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "a_g": 1.5,
@@ -89,7 +89,7 @@
         "standard": "EN 1998-1",
         "edition": "2004",
         "clause": "3.2.2.5(4) Eq. 3.13-3.16; 3.2.2.2 Eq. 3.2-3.5",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "a_g": 1.5,
@@ -128,7 +128,7 @@
         "standard": "EN 1998-1",
         "edition": "2004",
         "clause": "3.2.2.5(4) Eq. 3.13-3.16; 3.2.2.2 Eq. 3.2-3.5",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "a_g": 1.5,
@@ -167,7 +167,7 @@
         "standard": "EN 1998-1",
         "edition": "2004",
         "clause": "3.2.2.5(4) Eq. 3.13-3.16; 3.2.2.2 Eq. 3.2-3.5",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "a_g": 1.5,

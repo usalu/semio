@@ -142,7 +142,7 @@ fn pile_resistance(i: &Inputs) -> Outputs {
 fn anchor_resistance(i: &Inputs) -> Outputs {
     let case = unfactored("ANC-02").with_n("d", i.num("d")).with_n("l_f", i.num("l_f")).with_n("tau_f", i.num("tau_f")).with_n("a_d", i.num("a_d"));
     let r_a = outcome("ANC-02", &case, "r_a_k");
-    Outputs::default().with("R_a", r_a).with("R_a_h", r_a * i.num("theta").to_radians().cos()).with("utilisation", outcome("ANC-02", &case, "pullout"))
+    Outputs::default().with("R_a", r_a).with("R_a_h", r_a * i.num("theta").to_radians().cos()).with("utilisation", i.num("a_d") / r_a)
 }
 
 fn anchor_elongation(i: &Inputs) -> Outputs {

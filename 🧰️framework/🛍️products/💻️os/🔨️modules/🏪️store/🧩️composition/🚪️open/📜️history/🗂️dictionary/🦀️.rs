@@ -529,6 +529,19 @@ impl VerifiedMemberHistoryDictionary {
         self.owners.as_mut().and_then(|owners| owners.input.as_mut()).ok_or(MemberOpenDiagnostic::Stale)?.copy_verified_history_chunk(offset, output, cx)
     }
 
+    /// 📏️ Quotes the original request's identity strings and selected schema before cloning them.
+    pub fn initial_identity_allocation_bytes(&mut self, cx: &StepContext<'_>) -> Result<usize, MemberOpenDiagnostic> {
+        self.check_step_authority(cx)?;
+        let request = self.owners.as_ref().ok_or(MemberOpenDiagnostic::Stale)?.request()?;
+        let expected = request.admitted_expected()?;
+        let mut bytes = self.schema.len();
+        for value in [&expected.artifact_id, &expected.dialect.artifact_kind, &expected.dialect.standard, &expected.dialect.subset] { bytes = bytes.checked_add(value.len()).ok_or(MemberOpenDiagnostic::Capacity)?; }
+        if let Some(owner) = request.owner() {
+            for value in [&owner.parent.artifact_id, &owner.parent.dialect.artifact_kind, &owner.parent.dialect.standard, &owner.parent.dialect.subset, &owner.slot, &owner.child_id] { bytes = bytes.checked_add(value.len()).ok_or(MemberOpenDiagnostic::Capacity)?; }
+        }
+        Ok(bytes)
+    }
+
     pub fn clone_initial_identity(&mut self, cx: &StepContext<'_>) -> Result<(semio_framework_artifact_reference::ArtifactRef, Option<semio_os_store_envelope::owner::OwnerRef>, &'static str, semio_os_spr::ActorId), MemberOpenDiagnostic> {
         self.check_step_authority(cx)?;
         let request = self.owners.as_ref().ok_or(MemberOpenDiagnostic::Stale)?.request()?;

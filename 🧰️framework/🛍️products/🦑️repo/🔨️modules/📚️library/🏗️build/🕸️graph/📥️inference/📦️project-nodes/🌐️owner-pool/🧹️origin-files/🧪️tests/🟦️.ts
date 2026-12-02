@@ -11,6 +11,7 @@ import{ORIGIN_FILES_POLICY_V1,retireOriginFilesV1}from"../🟦️.ts";
 import{createOwnerPoolStatusV1}from"../../📊️status/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
+import {storeGateV1} from "../../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const scratch:string[]=[],directory=():string=>{const path=mkdtempSync(join(tmpdir(),"origin-files-"));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -49,6 +50,7 @@ test("the retention never falls below the age at which readers ignore a publishe
 
 test("the pool status writer leaves no temporary file when the rename fails, and retires the dead writers' files at its first write",async()=>{
  const store=directory(),origin="g1-m09",home=join(store,"v1","origins",origin);mkdirSync(join(home,"pool.json"),{recursive:true});writeFileSync(join(home,"pool.json","keep"),"x");
+ await storeGateV1.settle(store);
  let dead=2147483000;while(true){try{process.kill(dead,0);dead--;}catch{break;}}
  writeFileSync(join(home,`ready.json.${dead}.tmp`),"");writeFileSync(join(home,`pool-published-abc123.txt`),"a");utimesSync(join(home,"pool-published-abc123.txt"),1,1);
  createOwnerPoolStatusV1({store,origin,role:"puller"}).flush();

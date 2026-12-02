@@ -1,0 +1,45 @@
+{
+  "frames": [
+    {
+      "label": "a package directory compile moves to the workspace root",
+      "cwd": "/work/ws/crates/pkg", "manifest": "/work/ws/crates/pkg", "workspace": "/work/ws", "source": "src/lib.rs",
+      "args": ["--crate-name", "pkg", "src/lib.rs", "--out-dir", "../../target/deps", "-L", "dependency=../../target/deps", "-L", "native=/abs/lib", "-L", "plain", "--extern", "dep=../dep/libdep.rlib", "--extern", "priv:other=target/libother.rlib", "--extern", "std", "-C", "incremental=inc", "-C", "linker=ld", "-C", "opt-level=3", "-Cmetadata=m", "--remap-path-prefix=/work/ws/crates/pkg=.", "--remap-path-prefix", "/other=/x"],
+      "expected": {"cwd": "/work/ws", "args": ["--crate-name", "pkg", "crates/pkg/src/lib.rs", "--out-dir", "/work/ws/target/deps", "-L", "dependency=/work/ws/target/deps", "-L", "native=/abs/lib", "-L", "/work/ws/crates/pkg/plain", "--extern", "dep=/work/ws/crates/dep/libdep.rlib", "--extern", "priv:other=/work/ws/crates/pkg/target/libother.rlib", "--extern", "std", "-C", "incremental=/work/ws/crates/pkg/inc", "-C", "linker=/work/ws/crates/pkg/ld", "-C", "opt-level=3", "-Cmetadata=m", "--remap-path-prefix=/work/ws=.", "--remap-path-prefix", "/other=/x"]}
+    },
+    {
+      "label": "the joined spellings of the path options",
+      "cwd": "/work/ws/crates/pkg", "manifest": "/work/ws/crates/pkg", "workspace": "/work/ws", "source": "lib.rs",
+      "args": ["lib.rs", "--out-dir=deps", "-Ldependency=deps", "--sysroot=sys", "-Cincremental=inc", "--codegen=profile-use=p.profdata", "--extern=dep=libdep.rlib"],
+      "expected": {"cwd": "/work/ws", "args": ["crates/pkg/lib.rs", "--out-dir=/work/ws/crates/pkg/deps", "-Ldependency=/work/ws/crates/pkg/deps", "--sysroot=/work/ws/crates/pkg/sys", "-Cincremental=/work/ws/crates/pkg/inc", "--codegen=profile-use=/work/ws/crates/pkg/p.profdata", "--extern=dep=/work/ws/crates/pkg/libdep.rlib"]}
+    },
+    {
+      "label": "an absolute crate root stays and a workspace root with a trailing slash is kept as given",
+      "cwd": "/work/ws/crates/pkg", "manifest": "/work/ws/crates/pkg", "workspace": "/work/ws/", "source": "/work/ws/crates/pkg/src/lib.rs",
+      "args": ["/work/ws/crates/pkg/src/lib.rs", "--remap-path-prefix=/work/ws/crates/pkg/=."],
+      "expected": {"cwd": "/work/ws/", "args": ["/work/ws/crates/pkg/src/lib.rs", "--remap-path-prefix=/work/ws=."]}
+    },
+    {"label": "a member already runs in the workspace root", "cwd": "/work/ws", "manifest": "/work/ws/crates/pkg", "workspace": "/work/ws", "source": "crates/pkg/src/lib.rs", "args": ["crates/pkg/src/lib.rs"], "expected": null},
+    {"label": "the workspace root itself is no package directory frame", "cwd": "/work/ws", "manifest": "/work/ws", "workspace": "/work/ws", "source": "src/lib.rs", "args": ["src/lib.rs"], "expected": null},
+    {"label": "no workspace named", "cwd": "/work/ws/crates/pkg", "manifest": "/work/ws/crates/pkg", "workspace": null, "source": "src/lib.rs", "args": ["src/lib.rs"], "expected": null},
+    {"label": "no manifest named", "cwd": "/work/ws/crates/pkg", "manifest": null, "workspace": "/work/ws", "source": "src/lib.rs", "args": ["src/lib.rs"], "expected": null},
+    {"label": "a package outside the workspace (a registry crate)", "cwd": "/home/u/.cargo/registry/src/x/serde-1.0", "manifest": "/home/u/.cargo/registry/src/x/serde-1.0", "workspace": "/work/ws", "source": "src/lib.rs", "args": ["src/lib.rs"], "expected": null},
+    {"label": "a compile that is not in the package directory", "cwd": "/work/ws/crates", "manifest": "/work/ws/crates/pkg", "workspace": "/work/ws", "source": "pkg/src/lib.rs", "args": ["pkg/src/lib.rs"], "expected": null},
+    {"label": "a crate root that leaves the workspace", "cwd": "/work/ws/crates/pkg", "manifest": "/work/ws/crates/pkg", "workspace": "/work/ws", "source": "../../../outside/lib.rs", "args": ["../../../outside/lib.rs"], "expected": null},
+    {"label": "a relative workspace", "cwd": "/work/ws/crates/pkg", "manifest": "/work/ws/crates/pkg", "workspace": "ws", "source": "src/lib.rs", "args": ["src/lib.rs"], "expected": null},
+    {"label": "a crate root that is no Rust file", "cwd": "/work/ws/crates/pkg", "manifest": "/work/ws/crates/pkg", "workspace": "/work/ws", "source": "build.txt", "args": ["build.txt"], "expected": null}
+  ],
+  "depInfos": [
+    {
+      "label": "the suffix is renamed and the paths are spelled for Cargo's directory",
+      "canonical": "-canon", "cargo": "-cargo", "frame": "/w", "cargoCwd": "/w/crates/pkg",
+      "text": "# env-dep:A=b\ndeps/libpkg-canon.rlib: crates/pkg/lib.rs crates/my\\ dir/x.rs /abs/y.rs\ncrates/pkg/lib.rs:\n",
+      "expected": "# env-dep:A=b\n../../deps/libpkg-cargo.rlib: lib.rs ../my\\ dir/x.rs /abs/y.rs\nlib.rs:\n"
+    },
+    {
+      "label": "a unit compiled in the root keeps its paths",
+      "canonical": "-canon", "cargo": "-cargo", "frame": "/w", "cargoCwd": "/w",
+      "text": "deps/libpkg-canon.rlib: crates/pkg/lib.rs\n",
+      "expected": "deps/libpkg-cargo.rlib: crates/pkg/lib.rs\n"
+    }
+  ]
+}

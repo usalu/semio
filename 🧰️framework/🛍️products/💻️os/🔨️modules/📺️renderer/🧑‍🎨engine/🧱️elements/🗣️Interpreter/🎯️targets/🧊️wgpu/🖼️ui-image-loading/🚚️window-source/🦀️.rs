@@ -1,5 +1,5 @@
 use super::*;
-use semio_ui_contract::window_resource::{WindowResource, WindowResourcePage, WindowResourceReader};
+use semio_ui_contract::window_resource::{WindowResource, WindowResourcePage, WindowResourceReader, WINDOW_RESOURCE_REQUEST_ACTION_ID, WINDOW_RESOURCE_REQUEST_OWNER_ARG};
 use semio_ui_declaration::ui::UiImageNode;
 use semio_ui_wgpu_hosting::scene_slots::{ScenePaintCursor, ScenePaintStep};
 use std::{
@@ -47,14 +47,18 @@ impl Drop for DecodeHandle {
 static IMAGE_RESOURCES: WorkerCell<HashMap<Owner, ImageResource>> = WorkerCell::new(Default::default);
 const WINDOW_RESOURCE_RESIDENT_BYTES: usize = 4 * semio_ui_contract::window_resource::WINDOW_RESOURCE_MAX_BYTES;
 
-fn request_page(ctx: &mut FrameworkWidgetContext<'_>, window: &str, generation: u64, image: &str, resource: WindowResource, index: u32) -> bool {
+/// 📨️ Sends a window resource page request through the renderer's input authority.
+pub fn publish_window_resource_page(ctx: &mut FrameworkWidgetContext<'_>, window: &str, generation: u64, owner: &str, resource: WindowResource, index: u32) -> bool {
+    let generation = generation.to_string();
+    let key = resource.request_key();
+    let fields = [("windowId", window), ("windowGeneration", generation.as_str()), (WINDOW_RESOURCE_REQUEST_OWNER_ARG, owner), ("resourceKey", key.as_str())];
+    let bytes = "framework".len() + WINDOW_RESOURCE_REQUEST_ACTION_ID.len() + "page".len() + fields.iter().map(|(name, value)| name.len() + value.len()).sum::<usize>();
     ctx.input
-        .publish_action("framework", "setImageSourcePage", 1024, |builder, _| {
+        .publish_action("framework", WINDOW_RESOURCE_REQUEST_ACTION_ID, bytes, |builder, _| {
             builder.begin_object(None)?;
-            builder.string(Some("windowId"), window)?;
-            builder.string(Some("windowGeneration"), &generation.to_string())?;
-            builder.string(Some("imageId"), image)?;
-            builder.string(Some("resourceKey"), &resource.request_key())?;
+            for (name, value) in fields {
+                builder.string(Some(name), value)?;
+            }
             builder.number(Some("page"), f64::from(index))?;
             builder.end_container()
         })
@@ -113,7 +117,7 @@ impl ImageResource {
         if self.requested == page {
             return true;
         }
-        if !request_page(ctx, window, generation, image, self.resource, page) {
+        if !publish_window_resource_page(ctx, window, generation, image, self.resource, page) {
             return false;
         }
         self.requested = page;

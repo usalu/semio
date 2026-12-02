@@ -307,10 +307,7 @@ impl ProgramBridgeEntry {
         }
     }
 
-    /// 🗃️ Loads one plain document `(pack, spr)` — an archive without members — through the stepped, ACK-owned archive load
-    /// (admit, poll to a terminal state, acknowledge; `📓️api-stepped-document-load.md` §2 of ticket
-    /// 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING), the one whole-document load: a long history folds across turns and a cancel
-    /// leaves the previous document.
+    /// 🗃️ Loads a plain document through the stepped, acknowledged archive path.
     pub async fn load_app_document_pack(&self, instance_id: u32, pack: &[u8], spr: &[u8]) -> Result<(), ProgramFault> {
         let loaded = self.load_app_document_archive(instance_id, &protocol::DocumentArchivePack { parent_pack: pack.to_vec(), parent_spr: spr.to_vec(), members: Vec::new() }).await;
         #[cfg(not(target_arch = "wasm32"))]
@@ -320,6 +317,27 @@ impl ProgramBridgeEntry {
             }
         }
         loaded
+    }
+
+    /// 🛑️ Loads an operation's document.
+    pub async fn load_operation_document_pack(&self,id:u32,pack:&[u8],spr:&[u8],origin:&semio_framework::kernel::HostEffectOrigin,cancelled:&std::sync::atomic::AtomicBool)->Result<(),ProgramFault>{
+        use std::sync::atomic::Ordering;
+        if origin.receiver!=id||cancelled.load(Ordering::Acquire){return Err("document.load-cancelled".into())}
+        let archive=protocol::DocumentArchivePack{parent_pack:pack.to_vec(),parent_spr:spr.to_vec(),members:Vec::new()};
+        #[cfg(any(test,feature="testkit"))]
+        if let Some(document)=self.fixture_document{return (document.load)(id,&archive).map_err(ProgramFault::from)}
+        #[cfg(not(target_arch="wasm32"))]
+        {self.load_app_document_archive_observed(id,&archive,||cancelled.load(Ordering::Acquire),|_|{}).await?;native_handle_doors::remember_document_pack(id,pack,spr);Ok(())}
+        #[cfg(target_arch="wasm32")]
+        {let bytes=protocol::encode_document_archive_bytes(&archive).map_err(|error|error.to_string())?;let args=Array::new();args.push(&JsValue::from_f64(f64::from(id)));args.push(&js_sys::Uint8Array::from(bytes.as_slice()));args.push(&JsValue::from_str(&origin.operation));args.push(&JsValue::from_str(&origin.generation));let ProgramBridgeBackend::Js(handle)=&self.backend;call_js(handle,"loadAppDocumentArchive",&args).await.map(|_|()).map_err(ProgramFault::from)}
+    }
+
+    /// 🛑️ Cancels an operation's browser load.
+    pub fn cancel_operation_document_load(&self,id:u32,operation:u64,generation:u64){
+        #[cfg(target_arch="wasm32")]
+        if let ProgramBridgeBackend::Js(handle)=&self.backend{if let Ok(cancel)=get_fn(handle.as_ref(),"cancelOperationDocumentLoad"){let _=cancel.call3(&JsValue::NULL,&JsValue::from_f64(f64::from(id)),&JsValue::from_str(&operation.to_string()),&JsValue::from_str(&generation.to_string()));}}
+        #[cfg(not(target_arch="wasm32"))]
+        let _=(id,operation,generation);
     }
 
     /// 🪪️ Scalar document ownership query shared by native and browser bridges.

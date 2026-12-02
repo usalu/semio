@@ -90,4 +90,4 @@ def ceiling(policy, command):
 if __name__ == "__main__":
     policy_all = json.load(open(sys.argv[1], encoding="utf-8"))["definitions"]["Policy"]["const"]
     corpus = json.load(open(sys.argv[2], encoding="utf-8"))
-    print(json.dumps({"verdicts": [verdict(policy_all["unitCeiling"], c["observations"]) for c in corpus["cases"]], "fresh": [fresh(policy_all["forecastSizeToleranceBasisPoints"], c["rows"]) for c in corpus["freshCases"]], "ceilings": [ceiling(policy_all["unitCeiling"], c["command"]) for c in corpus["commands"]]}, ensure_ascii=False))
+    print(json.dumps({"verdicts": [verdict({**policy_all["unitCeiling"], "carving": policy_all["unitCeiling"]["carving"] + c.get("carving", [])}, c["observations"]) for c in corpus["cases"]], "fresh": [fresh(policy_all["forecastSizeToleranceBasisPoints"], c["rows"]) for c in corpus["freshCases"]], "ceilings": [ceiling(policy_all["unitCeiling"], c["command"]) for c in corpus["commands"]]}, ensure_ascii=False))

@@ -1,0 +1,374 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "description": "EN: The convergence of a machine with the fleet: when the attestation of a machine differs from the fleet in a field that is not a shared file (private git exclude rules, tracked files under an ignore rule, replica code that was refused, a stale head or stage tree), the daemon names the remedy per field, applies the ones this machine can apply itself (clearing the private exclude rules, re-scan, git heal) and states the result in origins/<origin>/converge.json, so that nobody has to open the machine. DE: Die Angleichung einer Maschine an die Flotte: weicht die Attestierung einer Maschine in einem Feld ab, das keine gemeinsame Datei ist (private Git-Ausschlussregeln, versionierte Dateien unter einer Ignorier-Regel, abgelehnter Replica-Code, veralteter HEAD oder Stage-Baum), nennt der Daemon pro Feld die Abhilfe, wendet an, was die Maschine selbst kann (private Ausschlussregeln leeren, neu scannen, Git-Heilung) und hält das Ergebnis in origins/<origin>/converge.json fest, damit niemand die Maschine öffnen muss.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "recordName": "converge.json",
+    "localName": "converge.json",
+    "tendMilliseconds": 60000,
+    "heartbeatMilliseconds": 600000,
+    "maximumPaths": 20,
+    "maximumReasonCharacters": 300,
+    "remedies": [
+     "clear-exclude",
+     "report-tracked-ignored",
+     "guards-differ",
+     "code-refused",
+     "code-adopting",
+     "rescan",
+     "git-heal",
+     "view-differs"
+    ],
+    "statuses": [
+     "converged",
+     "healing",
+     "waiting",
+     "blocked"
+    ],
+    "rules": [
+     {
+      "field": "guards.infoExclude",
+      "remedy": "clear-exclude",
+      "auto": true
+     },
+     {
+      "field": "guards.trackedIgnored",
+      "exclude": "present",
+      "remedy": "clear-exclude",
+      "auto": true
+     },
+     {
+      "field": "guards.trackedIgnored",
+      "exclude": "absent",
+      "remedy": "report-tracked-ignored",
+      "auto": false
+     },
+     {
+      "field": "guards.pins",
+      "remedy": "guards-differ",
+      "auto": false
+     },
+     {
+      "field": "guards.caseIgnore",
+      "remedy": "guards-differ",
+      "auto": false
+     },
+     {
+      "field": "guards.caseMismatch",
+      "remedy": "guards-differ",
+      "auto": false
+     },
+     {
+      "field": "guards.trackedRefused",
+      "remedy": "guards-differ",
+      "auto": false
+     },
+     {
+      "field": "guards.modeMismatch",
+      "remedy": "guards-differ",
+      "auto": false
+     },
+     {
+      "field": "code",
+      "pending": "refused",
+      "remedy": "code-refused",
+      "auto": false
+     },
+     {
+      "field": "code",
+      "pending": "none",
+      "remedy": "code-adopting",
+      "auto": true
+     },
+     {
+      "field": "manifest",
+      "remedy": "rescan",
+      "auto": true
+     },
+     {
+      "field": "head.commit",
+      "remedy": "git-heal",
+      "auto": true
+     },
+     {
+      "field": "indexTree",
+      "remedy": "git-heal",
+      "auto": true
+     },
+     {
+      "field": "view.digest",
+      "remedy": "view-differs",
+      "auto": false
+     }
+    ]
+   }
+  },
+  "Messages": {
+   "const": {
+    "version": 1,
+    "id": "replica-converge",
+    "languages": [
+     "en",
+     "de"
+    ],
+    "messages": {
+     "notice.cleared": {
+      "en": "this machine hid files from its own git status with {count} private rule(s) in .git/info/exclude ({rules}), so it differed from the fleet; the rules are moved to {kept} and the machine converges by itself.",
+      "de": "Diese Maschine hat mit {count} privaten Regel(n) in .git/info/exclude ({rules}) Dateien vor ihrem eigenen git status versteckt und wich deshalb von der Flotte ab; die Regeln liegen jetzt unter {kept}, die Maschine gleicht sich selbst an."
+     },
+     "notice.converged": {
+      "en": "this machine agrees with the fleet again.",
+      "de": "Diese Maschine stimmt wieder mit der Flotte überein."
+     },
+     "notice.blocked": {
+      "en": "this machine differs from the fleet and cannot mend it alone: {remedies} ({fields}).",
+      "de": "Diese Maschine weicht von der Flotte ab und kann das nicht allein beheben: {remedies} ({fields})."
+     },
+     "detail.clear-exclude": {
+      "en": "private rules in .git/info/exclude: {paths}",
+      "de": "private Regeln in .git/info/exclude: {paths}"
+     },
+     "detail.report-tracked-ignored": {
+      "en": "tracked files that an ignore rule of this machine matches: change the shared .gitignore or untrack them",
+      "de": "versionierte Dateien, auf die eine Ignorier-Regel dieser Maschine passt: die gemeinsame .gitignore ändern oder sie aus der Versionierung nehmen"
+     },
+     "detail.guards-differ": {
+      "en": "a measured input of the git view differs from the fleet ({fields}); this machine cannot change it itself",
+      "de": "eine gemessene Eingabe der Git-Sicht weicht von der Flotte ab ({fields}); diese Maschine kann sie nicht selbst ändern"
+     },
+     "detail.code-refused": {
+      "en": "the newer replica code {digest} was checked and refused: {reason}",
+      "de": "der neuere Replica-Code {digest} wurde geprüft und abgelehnt: {reason}"
+     },
+     "detail.code-adopting": {
+      "en": "the machine runs older replica code than the fleet and adopts the newer code at its next restart window",
+      "de": "die Maschine führt älteren Replica-Code als die Flotte aus und übernimmt den neueren im nächsten Neustartfenster"
+     },
+     "detail.rescan": {
+      "en": "the shared files differ from the fleet: a full scan re-reads the tree",
+      "de": "die gemeinsamen Dateien weichen von der Flotte ab: ein vollständiger Scan liest den Baum neu"
+     },
+     "detail.git-heal": {
+      "en": "the git state (HEAD or stage tree) differs from the fleet: the git heal re-applies the shared state",
+      "de": "der Git-Zustand (HEAD oder Stage-Baum) weicht von der Flotte ab: die Git-Heilung wendet den gemeinsamen Zustand erneut an"
+     },
+     "detail.view-differs": {
+      "en": "only the working tree view differs; the views of two machines are read at different moments",
+      "de": "nur die Sicht auf den Arbeitsbaum weicht ab; die Sichten zweier Maschinen werden zu verschiedenen Zeitpunkten gelesen"
+     }
+    }
+   }
+  },
+  "Item": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "remedy",
+    "auto",
+    "fields",
+    "paths",
+    "healed",
+    "detail"
+   ],
+   "properties": {
+    "remedy": {
+     "enum": [
+      "clear-exclude",
+      "report-tracked-ignored",
+      "guards-differ",
+      "code-refused",
+      "code-adopting",
+      "rescan",
+      "git-heal",
+      "view-differs"
+     ]
+    },
+    "auto": {
+     "type": "boolean"
+    },
+    "fields": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "minItems": 1
+    },
+    "paths": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "type": "string",
+      "maxLength": 4096
+     }
+    },
+    "healed": {
+     "type": "boolean"
+    },
+    "detail": {
+     "type": "string",
+     "maxLength": 2048
+    }
+   }
+  },
+  "Record": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "origin",
+    "atMs",
+    "status",
+    "items"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "origin": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "status": {
+     "enum": [
+      "converged",
+      "healing",
+      "waiting",
+      "blocked"
+     ]
+    },
+    "items": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/definitions/Item"
+     }
+    }
+   }
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "differs",
+    "exclude",
+    "pending",
+    "remedies",
+    "status"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "differs": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "exclude": {
+     "enum": [
+      "present",
+      "absent"
+     ]
+    },
+    "pending": {
+     "enum": [
+      "refused",
+      "none"
+     ]
+    },
+    "remedies": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "remedy",
+       "auto",
+       "fields"
+      ],
+      "properties": {
+       "remedy": {
+        "type": "string"
+       },
+       "auto": {
+        "type": "boolean"
+       },
+       "fields": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "healed": {
+     "type": "boolean"
+    },
+    "status": {
+     "enum": [
+      "converged",
+      "healing",
+      "waiting",
+      "blocked"
+     ]
+    }
+   }
+  },
+  "Report": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "line",
+    "accepted"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "line": {
+     "type": "object"
+    },
+    "accepted": {
+     "type": "boolean"
+    }
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "plans",
+    "reports"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "plans": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Case"
+     }
+    },
+    "reports": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Report"
+     }
+    }
+   }
+  }
+ }
+}

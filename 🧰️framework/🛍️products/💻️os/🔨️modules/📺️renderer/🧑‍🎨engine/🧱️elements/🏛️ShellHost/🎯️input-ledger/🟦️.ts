@@ -216,8 +216,13 @@ export function inputRefusalTextV1(action: string, outcome: Extract<InputOutcome
 /** 🔔️ Should a user-facing notice fire for this refusal? Only a CONTROL-originated input (`user`, or the
  * tutorial/replay lanes replaying one) may toast, and only for the reasons the table admits; `gesture`,
  * `guest` and `tick` origins are logged only. */
+/** 🔔️ Whether an input origin represents a control whose refusal can notify the person. */
+export function inputOriginNotifiesV1(origin: InputOriginV1): boolean {
+  return origin === "user" || origin === "tutorial" || origin === "replay";
+}
+
 export function inputRefusalNotifiesV1(outcome: Extract<InputOutcomeV1, { kind: "refused" }>, provenance: InputProvenanceV1): boolean {
-  return (provenance.origin === "user" || provenance.origin === "tutorial" || provenance.origin === "replay") && INPUT_REFUSAL_NOTIFIED_V1[outcome.reason];
+  return inputOriginNotifiesV1(provenance.origin) && INPUT_REFUSAL_NOTIFIED_V1[outcome.reason];
 }
 //#endregion 🚦️Outcome
 

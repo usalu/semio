@@ -753,16 +753,16 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       },
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       },
       "t": {
-       "edgesEnv": "e1",
+       "edgesReads": "e1",
        "tag": "tests-v2"
       }
      },
@@ -778,16 +778,16 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       },
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       },
       "t": {
-       "edgesEnv": "e1",
+       "edgesReads": "e1",
        "tag": "tests-v2"
       }
      },
@@ -807,16 +807,16 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       },
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       },
       "t": {
-       "edgesEnv": "e1",
+       "edgesReads": "e1",
        "tag": "tests-v2"
       }
      },
@@ -832,16 +832,16 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       },
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       },
       "t": {
-       "edgesEnv": "e1",
+       "edgesReads": "e1",
        "tag": "tests-v2"
       }
      },
@@ -857,7 +857,7 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       }
      },
      "environment": "e2",
@@ -872,16 +872,16 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       },
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       },
       "t": {
-       "edgesEnv": "e1",
+       "edgesReads": "e1",
        "tag": "tests-v2"
       }
      },
@@ -904,16 +904,16 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       },
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       },
       "t": {
-       "edgesEnv": "e1",
+       "edgesReads": "e1",
        "tag": "tests-v2"
       }
      },
@@ -938,16 +938,16 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       },
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       },
       "t": {
-       "edgesEnv": "e1",
+       "edgesReads": "e1",
        "tag": "tests-v2"
       }
      },
@@ -969,16 +969,16 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       },
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       },
       "t": {
-       "edgesEnv": "e1",
+       "edgesReads": "e1",
        "tag": "tests-v2"
       }
      },
@@ -997,17 +997,17 @@
     "heal": {
      "owners": {
       "a": {
-       "edgesEnv": "e2"
+       "edgesReads": "e2"
       },
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "t": {
-       "edgesEnv": "e1",
+       "edgesReads": "e1",
        "tag": "tests-v2"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       }
      },
      "environment": "e2",
@@ -1032,10 +1032,10 @@
     "heal": {
      "owners": {
       "b": {
-       "edgesEnv": "e1"
+       "edgesReads": "e1"
       },
       "c": {
-       "edgesEnv": "e0"
+       "edgesReads": "e0"
       }
      },
      "environment": "e2",

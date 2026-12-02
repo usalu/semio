@@ -1,0 +1,5 @@
+# Durable-group journal field diagnostics
+
+The saved `codex-wasip2-current-warm-available-dec02.log` contains 17 errors, all for the missing `journal_commit_started` and `journal_commit_settling` fields. The concurrently updated current `DurableOwnedThreeStoreCommitV1` declares both Boolean fields, and both retained commit and recovery constructors initialize them to `false`. Commit logic still uses them for its selected and settling phases. Thus the specific saved missing-field diagnostics have been addressed in the live source by another change; no production edit was made in this audit. A fresh stable-source compile is required to establish whether the current full durable-group crate has any remaining diagnostics.
+
+The next warm build captures the concurrent journal changes in a distinct source witness. The active retry is waiting for accessible inodes. The first corrected validation-field constructors had already compiled and been used by dependent plugin crates on the previous source epoch.

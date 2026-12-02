@@ -166,4 +166,101 @@ mod close_stall_laws {
         assert!(spent(RetainedCloneGrant { maximum_depth: 0, ..full }));
         assert!(runtime_cleanup_reading_is_starved(zero_progress(), spent(RetainedCloneGrant { maximum_items: 0, ..full })));
     }
+
+    /// 🪫️ LAW: a close step that read an empty ladder while the turn's item or depth stock was already spent (the replacement instance's document load drains the shared stock first) is scheduling latency: four times the zero-progress limit of such turns never fault, while the same ladder reading empty with its full stock still faults at exactly the limit.
+    #[test]
+    fn close_steps_with_a_spent_item_or_depth_stock_never_buy_stall_debt_but_funded_ones_do() {
+        use semio_plugin_reactor_lifecycle::life_cleanup_pumps::runtime_close_job_starved;
+        let full = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 4_096, maximum_capacity_bytes: 65_536, maximum_release_bytes: 262_144, maximum_depth: 64 };
+        let starved = |grant: RetainedCloneGrant| {
+            let (mut sequence, mut receipt) = (0u64, RetainedCloneProgress::default());
+            let cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(7), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(64, 8_000, grant), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut receipt);
+            runtime_close_job_starved(zero_progress(), &cx)
+        };
+        assert!(!starved(full));
+        for spent in [RetainedCloneGrant { maximum_items: 0, ..full }, RetainedCloneGrant { maximum_depth: 0, ..full }] {
+            assert!(starved(spent));
+            let (stalled, since) = stall_state();
+            for turn in 0..4 * u64::from(RUNTIME_CLOSE_ZERO_PROGRESS_LIMIT) {
+                let verdict = runtime_close_stall_verdict(starved(spent), zero_progress(), &stalled, &since, Some(1 + turn * 3_000)).0;
+                assert_eq!(verdict, RuntimeCloseStatus::Ready, "turn {turn}");
+            }
+        }
+        let (stalled, since) = stall_state();
+        let mut first_fault = None;
+        for turn in 1..=2 * u64::from(RUNTIME_CLOSE_ZERO_PROGRESS_LIMIT) {
+            if matches!(runtime_close_stall_verdict(starved(full), zero_progress(), &stalled, &since, Some(1 + turn * 3_000)).0, RuntimeCloseStatus::Fault(RuntimeCleanupFault::ZeroProgress)) { first_fault.get_or_insert(turn); }
+        }
+        assert_eq!(first_fault, Some(u64::from(RUNTIME_CLOSE_ZERO_PROGRESS_LIMIT)));
+    }
+
+    /// 🪫️ Reduced page loans buy no stall credit; a page that exceeds the full policy still faults.
+    #[test]
+    fn underfunded_result_pages_do_not_hide_permanent_or_funded_stalls() {
+        use semio_framework_value::RetirementDemand;
+        use semio_plugin_reactor_lifecycle::result_publication::close_loan_is_starved;
+        let demand=RetirementDemand{copy_bytes:4,capacity_bytes:4,release_bytes:4,depth:1};
+        let full=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:8,maximum_capacity_bytes:8,maximum_release_bytes:8,maximum_depth:1};
+        for short in [RetainedCloneGrant{maximum_copy_bytes:3,..full},RetainedCloneGrant{maximum_capacity_bytes:3,..full},RetainedCloneGrant{maximum_release_bytes:3,..full}] {
+            let (stalled,since)=stall_state();
+            for turn in 0..4*u64::from(RUNTIME_CLOSE_ZERO_PROGRESS_LIMIT) {
+                assert_eq!(runtime_close_stall_verdict(close_loan_is_starved(demand,short,demand,full),zero_progress(),&stalled,&since,Some(turn+1)).0,RuntimeCloseStatus::Ready);
+            }
+            for turn in 1..=u64::from(RUNTIME_CLOSE_ZERO_PROGRESS_LIMIT) {
+                let verdict=runtime_close_stall_verdict(close_loan_is_starved(demand,short,demand,short),zero_progress(),&stalled,&since,Some(turn+1)).0;
+                assert_eq!(matches!(verdict,RuntimeCloseStatus::Fault(RuntimeCleanupFault::ZeroProgress)),turn==u64::from(RUNTIME_CLOSE_ZERO_PROGRESS_LIMIT));
+            }
+        }
+    }
+
+    /// 🔁️ LAW: one reactor turn keeps pumping a close only while the ladder is Ready with no stalled step; any stall, terminal, wait or fault status ends the burst, so a stall is counted once per funded turn and a progressing document-scaled close drains many steps per turn.
+    #[test]
+    fn a_close_burst_continues_only_while_ready_and_unstalled() {
+        use crate::inst_cleanup_turns::runtime_close_pump_continues;
+        assert!(runtime_close_pump_continues(RuntimeCloseStatus::Ready, 0));
+        assert!(!runtime_close_pump_continues(RuntimeCloseStatus::Ready, 1));
+        assert!(!runtime_close_pump_continues(RuntimeCloseStatus::Complete, 0));
+        assert!(!runtime_close_pump_continues(RuntimeCloseStatus::ExternalWait, 0));
+        assert!(!runtime_close_pump_continues(RuntimeCloseStatus::Fault(RuntimeCleanupFault::ZeroProgress), 0));
+    }
+
+    /// 🧹️ A preparation that cannot enter the callback must not reuse the previous close reading or spin without spending authority.
+    #[test]
+    fn close_preparation_keeps_custody_and_yields_only_without_progress() {
+        use crate::inst_cleanup_turns::{runtime_close_preparation_stalled, runtime_close_reading};
+        let empty = RetainedCloneProgress::default();
+        let moved = RetainedCloneProgress { copied_items: 1, ..empty };
+        let stale = Some(PluginLifecycleStep::Progress(moved));
+        assert_eq!(runtime_close_reading(false, stale, false), (None, true));
+        assert_eq!(runtime_close_reading(true, stale, false), (stale, false));
+        assert!(runtime_close_preparation_stalled(false, empty, empty, 4, 4));
+        assert!(!runtime_close_preparation_stalled(false, empty, moved, 4, 4));
+        assert!(!runtime_close_preparation_stalled(false, empty, empty, 4, 5));
+        assert!(!runtime_close_preparation_stalled(true, empty, empty, 4, 4));
+    }
+
+}
+
+#[test]
+fn deferred_live_cleanup_requests_another_turn_only_for_eligible_pending_work() {
+    for row in include_str!("deferred-cleanup.txt").lines() {
+        let values = row.split_ascii_whitespace().map(|value| value == "1").collect::<Vec<_>>();
+        let [ingress, starved, pending, expected]: [bool; 4] = values.try_into().unwrap();
+        assert_eq!(crate::inst_cleanup_turns::deferred_live_cleanup_is_runnable(ingress, starved, || pending), expected, "{row}");
+    }
+}
+
+/// 📈️ Close progress is retained as a receipt while only completion publishes a terminal outcome.
+#[test]
+fn close_progress_yields_without_publishing_a_checkpoint() {
+    use semio_framework_value::retained_clone::RetainedCloneProgress;
+    use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
+    use semio_plugin_reactor_lifecycle::life_cleanup_pumps::runtime_close_record_step;
+    use semio_plugin_job::reserved_job_outcomes::CleanupTurn;
+    let receipt = RetainedCloneProgress { copied_items: 64, copied_bytes: 128, released_bytes: 256, ..Default::default() };
+    let mut reading = None;
+    assert!(matches!(runtime_close_record_step(PluginLifecycleStep::Progress(receipt), &mut reading), CleanupTurn::Yield));
+    assert_eq!(reading, Some(PluginLifecycleStep::Progress(receipt)));
+    assert!(matches!(runtime_close_record_step(PluginLifecycleStep::Complete(receipt), &mut reading), CleanupTurn::Complete));
+    assert_eq!(reading, Some(PluginLifecycleStep::Complete(receipt)));
 }

@@ -911,24 +911,45 @@ async fn store_close_waits_for_a_live_snapshot_read_then_retires_its_returned_ow
 
 #[test]
 fn returned_snapshot_read_releases_an_alias_before_the_displaced_root_and_retires_a_unique_fallback() {
-    let grant=physical_test_close_grant();
+    use semio_framework_value::{factory::SharedOriginalStorage, native_decoding::OriginalEffectReply};
+    let grant = physical_test_close_grant();
     let completed = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let canonical = Arc::new(DemoSnapshot { n: Some(1) });
-    let factory=ExactDemoSnapshotRetirementFactory(Arc::clone(&completed));
-    let(mut displaced,progress)=factory.retire(Arc::clone(&canonical),grant).result.expect("counted original cursor birth is funded");
-    assert_eq!(progress.retained_capacity_bytes,std::mem::size_of::<ExactDemoSnapshotRetirement>());
-    assert_eq!(displaced.close_step(grant).result.expect("displaced root retains original external alias").progress(),RetainedCloneProgress::default());
-    let mut returned = ReturnedSnapshotReadRetirement::new(canonical, Arc::new(DemoInitialSnapshotRetirementFactory));
-    let first=returned.close_step(grant).result.expect("returned read releases only its original alias");
-    assert_eq!(first.progress(),RetainedCloneProgress { copied_items: 1,..Default::default() });
-    assert!(!returned.terminal_is_empty(),"original factory capability remains separately owned");
-    for _ in 0..32 {if returned.terminal_is_empty(){break;}let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||returned.close_step(grant).result.unwrap());assert!(step.progress().fits(grant));assert_eq!((allocated,released),(step.progress().retained_capacity_bytes,step.progress().released_bytes));}
-    assert!(returned.terminal_is_empty());drop(returned);
+    let canonical = SharedOriginalStorage::from_cold(DemoSnapshot { n: Some(1) });
+    let factory = ExactDemoSnapshotRetirementFactory(Arc::clone(&completed));
+    let mut original = Some(canonical.alias());
+    let (mut displaced, progress) = envelope_close_turn(grant, |effect| semio_framework_value::factory_retire_snapshot(&factory, &mut original, effect)).result.expect("counted original cursor birth is funded");
+    assert!(original.is_none());
+    assert_eq!(progress.retained_capacity_bytes, std::mem::size_of::<ExactDemoSnapshotRetirement>());
+    assert_eq!(close_granted(&mut *displaced, grant).progress(), RetainedCloneProgress::default());
+    let admit = |original| {
+        let mut original = Some(original);
+        let mut issuer: Option<Arc<dyn ArtifactOwnedValueRetirementFactory<DemoSnapshot>>> = Some(Arc::new(DemoInitialSnapshotRetirementFactory));
+        let (mut owner, mut answer) = (None, None);
+        pump_turn(grant, |effect| {
+            let reply = OriginalEffectReply::borrow(&mut answer).expect("vacant admission reply");
+            let _ = ReturnedSnapshotReadRetirement::admit_original_into(&mut original, &mut issuer, &mut owner, effect, reply).expect("admit original returned read");
+        }).expect("returned read admission effect");
+        assert!(original.is_none() && issuer.is_none());
+        assert_eq!(answer.expect("returned read admission receipt").result.unwrap().progress().retained_capacity_bytes, ReturnedSnapshotReadRetirement::<DemoSnapshot>::constructor_capacity_bytes());
+        owner
+    };
+    let mut returned = admit(canonical);
+    let close_returned = |returned: &mut Option<Box<dyn ErasedSnapshotRetirement>>| envelope_close_turn(grant, |effect| artifact_retirement_box_close_step(returned, grant.maximum_copy_bytes, effect)).result.expect("close returned read");
+    let first = close_returned(&mut returned).progress();
+    assert_eq!((first.copied_items, first.retained_capacity_bytes, first.released_bytes), (1, 0, 0));
+    assert!(returned.as_ref().is_some_and(|owner| !owner.terminal_is_empty()), "original factory capability remains separately owned");
+    for _ in 0..32 {
+        if returned.is_none() { break; }
+        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| close_returned(&mut returned));
+        let progress = step.progress();
+        assert!(progress.fits(grant));
+        assert_eq!((allocated, released), (progress.retained_capacity_bytes, progress.released_bytes));
+    }
+    assert!(returned.is_none());
     drive_retirement_terminal(displaced);
     assert_eq!(completed.load(std::sync::atomic::Ordering::SeqCst), 1);
-    let(unique,progress)=ReturnedSnapshotReadRetirement::admit(Arc::new(DemoSnapshot { n: Some(2) }),Arc::new(DemoInitialSnapshotRetirementFactory),grant).unwrap_or_else(|(error,_,_)|panic!("unique original shared cursor birth refused: {error}"));
-    assert_eq!(progress.retained_capacity_bytes,ReturnedSnapshotReadRetirement::<DemoSnapshot>::constructor_capacity_bytes());
-    drive_retirement_terminal(unique);
+    let unique = admit(SharedOriginalStorage::from_cold(DemoSnapshot { n: Some(2) }));
+    drive_retirement_terminal(unique.expect("funded unique returned read"));
 }
 
 
@@ -954,12 +975,13 @@ async fn erased_member_snapshot_read_releases_its_alias_before_the_live_current_
     store.install_document_store_owners_exact(fixture_authoring_catalog(physical_test_close_grant(), ExactDemoSnapshotRetirementFactory(Arc::clone(&completed)), ExactDemoInitialSnapshotRetirementFactory(Arc::clone(&genesis)), DemoMutationRetirementFactory)).unwrap_or_else(|(error,_)|panic!("funded complete test catalog install refused: {error}"));
     let grant = physical_test_close_grant();
     let mut read = Some(SpaceMember::snapshot_read_erased_now(&store).expect("erased member read"));
-    let (retirement, admission) = SpaceMember::retire_snapshot_read_erased(&mut store, &mut read, grant).expect("erased read admission is funded by its grant");
+    let (retirement, admission) = pump_turn(grant, |effect| SpaceMember::retire_snapshot_read_erased(&mut store, &mut read, effect)).expect("erased read receives its effect").expect("erased read admission is funded by its grant");
     assert!(read.is_none() && admission.fits(grant));
-    let mut retirement = retirement.expect("admitted erased read retirement");
-    let step = retirement.close_step(grant).result.expect("erased read releases its alias");
+    let mut retirement = retirement;
+    let step = envelope_close_turn(grant, |effect| artifact_retirement_box_close_step(&mut retirement, grant.maximum_copy_bytes, effect)).result.expect("erased read releases its alias");
     assert!(step.progress().fits(grant) && step.progress().copied_items == 1);
-    assert!(!retirement.terminal_is_empty(),"actual factory capability remains separately owned after alias release");
+    let retirement = retirement.expect("actual factory capability remains separately owned after alias release");
+    assert!(!retirement.terminal_is_empty());
     drive_retirement_terminal(retirement);
     close_demo_artifact_store(&mut store);
     assert_eq!(completed.load(std::sync::atomic::Ordering::SeqCst), 0, "the initial current alias owns no distinct snapshot allocation");

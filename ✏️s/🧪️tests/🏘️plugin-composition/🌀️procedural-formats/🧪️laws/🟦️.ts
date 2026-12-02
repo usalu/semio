@@ -30,9 +30,11 @@ test("glTF scene import places nodes", () => {
 test("polygon import keeps OBJ and PLY topology", () => {
   expect(testGeneration3dPolygonImport()).toBeGreaterThan(0);
 });
-test("the prepared glTF export written by the native laws passes the independent oracle", async () => {
-  const directory = process.env.SEMIO_TEST_ARTIFACT_DIR;
-  const path = directory === undefined ? undefined : join(directory, "prepared-rich.gltf");
-  if (path === undefined || !existsSync(path)) return;
-  await verifyPreparedGltfExportOracle(path);
-});
+const exportOracle = "the prepared glTF export written by the native laws passes the independent oracle";
+const artifactDirectory = process.env.SEMIO_TEST_ARTIFACT_DIR;
+const preparedExport = artifactDirectory === undefined ? undefined : join(artifactDirectory, "prepared-rich.gltf");
+if (preparedExport === undefined || !existsSync(preparedExport)) {
+  test.skip(exportOracle, () => {});
+} else {
+  test(exportOracle, () => verifyPreparedGltfExportOracle(preparedExport));
+}

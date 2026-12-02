@@ -1,12 +1,15 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
+import {snapshotDoorRequestV1} from "../🚪️door/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
-import {landLinkWorkspaceV1} from "../../🚉️land/🔬️gates/🟦️.ts";
+import cargoInputs from "../⏩️advance/🧪️tests/🔣️cargo-inputs.json" with {type:"json"};
+import {landLinkWorkspaceV1} from "../../🚉️land/🪟️overlay/🟦️.ts";
 import {readSnapshotPolicyV1,snapshotCaptureV1,snapshotDigestV1,snapshotDueV1,snapshotEnumerateV1,snapshotNoticesV1,snapshotPruneV1,snapshotReceiptOfV1,snapshotRunV1,snapshotTakeLaneV1,validateSnapshotReceiptV1} from "../🟦️.ts";
+import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-snap-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
@@ -125,20 +128,22 @@ test("a crashed capture (manifest left open) is rebuilt from scratch",scratch(as
  expect(again.digest).toBe(first.digest);
 }));
 
-test("which commands run on a snapshot: digest by default, root only with MODE=on, never inside a run or when off",()=>{
- expect(snapshotDueV1(["cargo","--","check"],{})).toBe("digest");
+test("which commands run on a snapshot: root unset or with MODE=on, digest for the others unset or with MODE=digest, never inside a run or when off",()=>{
+ expect(snapshotDueV1(["cargo","--","check"],{})).toBe("root");
+ expect(snapshotDueV1(["run","p:build"],{})).toBe("digest");
  expect(snapshotDueV1(["cargo","--","check"],{SEMIO_SOURCE_SNAPSHOT_MODE:"digest"})).toBe("digest");
  expect(snapshotDueV1(["cargo","--","check"],{SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBe("root");
  expect(snapshotDueV1(["test-file","a.ts"],{SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBe("root");
  expect(snapshotDueV1(["run","p:build"],{SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBe("digest");
  expect(snapshotDueV1(["fleet","status"],{SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBeUndefined();
  expect(snapshotDueV1(["land","check"],{})).toBeUndefined();
+ for(const operation of [["test-file","--dry-run","a.ts"],["typecheck","--dry-run"],["run","--dry-run","p:build"],["cargo","--","publish","--dry-run"]])expect(snapshotDueV1(operation,{SEMIO_SOURCE_SNAPSHOT_MODE:"on"}),operation.join(" ")).toBeUndefined();
  expect(snapshotDueV1(["cargo","check"],{SEMIO_SOURCE_SNAPSHOT:"sha256:x",SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBeUndefined();
  expect(snapshotDueV1(["cargo","check"],{SEMIO_SOURCE_SNAPSHOT_MODE:"off"})).toBeUndefined();
  expect(snapshotDueV1(["cargo","--help"],{SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBeUndefined();
 });
 
-test("a lane another live command holds yields a lane of its own, a dead owner's lock is taken over",scratch(directory=>{
+test("a lane another live command holds yields the first free numbered lane of the pool (reused by the next command), the pid lane only when all are held, a dead owner's lock is taken over",scratch(directory=>{
  const base=join(directory,"base"),first=snapshotTakeLaneV1(base,"h95");
  expect([first.lane,first.busy]).toEqual(["h95",false]);
  const second=snapshotTakeLaneV1(base,"h95",policy as never,process.pid+0);
@@ -148,7 +153,16 @@ test("a lane another live command holds yields a lane of its own, a dead owner's
  expect(snapshotTakeLaneV1(base,"dead").busy).toBe(false);
  write(join(base,"live.lock"),"owner",String(process.ppid));
  const busy=snapshotTakeLaneV1(base,"live");
- expect(busy.busy).toBe(true);expect(busy.lane).toBe(`live-${process.pid}`);
+ expect(busy.busy).toBe(true);expect(busy.lane).toBe("live-2");
+ write(join(base,"live-2.lock"),"owner",String(process.ppid));
+ const third=snapshotTakeLaneV1(base,"live");
+ expect(third.lane).toBe("live-3");third.release();
+ rmSync(join(base,"live-2.lock"),{recursive:true,force:true});
+ const again=snapshotTakeLaneV1(base,"live");
+ expect(again.lane).toBe("live-2");again.release();
+ const small={...policy,storage:{...policy.storage,maximumLanes:2}} as never;
+ write(join(base,"tiny.lock"),"owner",String(process.ppid));write(join(base,"tiny-2.lock"),"owner",String(process.ppid));
+ expect(snapshotTakeLaneV1(base,"tiny",small).lane).toBe(`tiny-${process.pid}`);
  busy.release();first.release();
  expect(other===undefined||typeof other==="number").toBe(true);
 }));
@@ -200,20 +214,78 @@ test("digest mode keeps the command in this process and binds it to the digest",
  expect(snapshotDueV1(["cargo"],{...environment,SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBeUndefined();
 }));
 
+test("absolute Cargo manifest arguments are rebound to the same captured file in both option forms",scratch(async directory=>{
+ const root=live(directory),probe=join(directory,"probe.json"),script=join(root,"repo.mjs");
+ write(root,cargoInputs.manifest,(cargoInputs.before as Record<string,string>)[cargoInputs.manifest]);
+ write(root,"repo.mjs",`import {readFileSync,writeFileSync} from "node:fs";
+const args=process.argv.slice(2),flag=args.indexOf("--manifest-path");
+const manifest=flag<0?args.find(arg=>arg.startsWith("--manifest-path=")).slice(16):args[flag+1];
+writeFileSync(process.env.PROBE,JSON.stringify({manifest,bytes:readFileSync(manifest,"utf8"),args}));
+`);
+ for(const form of cargoInputs.manifestOptions){
+  const manifest=join(root,cargoInputs.manifest),flags=form==="split"?["--manifest-path",manifest]:["--manifest-path="+manifest];
+  const typed=["repo","cargo","--","test",...flags],request=snapshotDoorRequestV1(root,typed,["cargo"],{...process.env,PROBE:probe},"root",script,root);
+  const outcome=await snapshotRunV1({...request,lane:"cargo"},ports(directory,{notice:()=>{}}));
+  expect(outcome.kind).toBe("spawned");
+  if(outcome.kind!=="spawned")continue;
+  expect(outcome.code).toBe(0);
+  const seen=JSON.parse(readFileSync(probe,"utf8"));
+  expect(seen.manifest).toBe(join(outcome.receipt.snapshotRoot,cargoInputs.manifest));
+  expect(seen.bytes).toBe((cargoInputs.before as Record<string,string>)[cargoInputs.manifest]);
+  expect(seen.args.slice(0,4)).toEqual(typed.slice(0,4));
+ }
+}));
+
 test("a capture that fails is announced in both languages and the command runs live",scratch(async directory=>{
  const lines:string[]=[],outcome=await snapshotRunV1({root:join(directory,"nothing"),cwd:directory,operation:["cargo"],mode:"root",entry:"x",arguments:[],environment:{},lane:"h95"},{base:join("/dev/null","x"),heavyMembers:[],notice:line=>lines.push(line)});
  expect(outcome.kind).toBe("inline");
  expect(lines.some(line=>line.includes("runs on the live tree"))&&lines.some(line=>line.includes("lebenden Baum"))).toBe(true);
 }));
 
-test("the workspace link step of the land overlay serves the snapshot: cache mirrored as real folders, heavy members of the Rust root linked, repeatable",scratch(async directory=>{
+test("the workspace link step of the land overlay serves the snapshot: cache mirrored as real folders, sources are real files and never links into the live tree, repeatable",scratch(async directory=>{
  const root=live(directory);
  write(root,".cache/a/b/c/data.bin","1");
- const receipt=await snapshotCaptureV1({root,lane:"h95"},ports(directory,{heavyMembers:["node_modules","🔌️plugins"]}));
+ const receipt=await snapshotCaptureV1({root,lane:"h95"},ports(directory,{heavyMembers:["node_modules"]}));
  await landLinkWorkspaceV1(root,receipt.snapshotRoot);
  await landLinkWorkspaceV1(root,receipt.snapshotRoot);
  expect(lstatSync(join(receipt.snapshotRoot,".cache")).isDirectory()).toBe(true);
  expect(lstatSync(join(receipt.snapshotRoot,".cache/a/b/c")).isSymbolicLink()||lstatSync(join(receipt.snapshotRoot,".cache/a/b")).isDirectory()).toBe(true);
- expect(lstatSync(join(receipt.snapshotRoot,"✏️s/🔌️plugins")).isSymbolicLink()).toBe(true);
+ expect(lstatSync(join(receipt.snapshotRoot,"✏️s/🔌️plugins")).isSymbolicLink()).toBe(false);
+ expect(read(receipt.snapshotRoot,"✏️s/🔌️plugins/big.rs")).toBe("heavy");
  expect(read(receipt.snapshotRoot,"✏️s/Cargo.toml")).toBe("[workspace]\n");
+}));
+
+test("the door passes the command line to the snapshot child as typed, the leading `repo` included",()=>{
+ const typed=["repo","run","@semio-tech/framework-os-dev:test","--","a.test.ts"],request=snapshotDoorRequestV1("/w",typed,["run",typed[2]!,"--",typed[4]!],{},"root","/w/e.ts","/w");
+ expect(request.arguments).toEqual(typed);
+ expect(snapshotDoorRequestV1("/w",["repo","cargo","--","check"],["cargo","--","check"],{},"root","/w/e.ts","/w").arguments).toEqual(["repo","cargo","--","check"]);
+});
+
+test("the closure rule covers every root of the land overlay, so a lane never lacks a directory the tool closure imports",async()=>{
+ const {readLandPolicyV1}=await import("../../🚉️land/🟦️.ts"),overlay=readLandPolicyV1().overlay;
+ for(const root of [...overlay.roots,...overlay.rustRoots])expect(readSnapshotPolicyV1().roots.concat(readSnapshotPolicyV1().rustRoots)).toContain(root);
+});
+
+test("a snapshot carries the generated inputs a build consumes (🤖️generated) and still drops ticket output (🗑️generated)",scratch(async directory=>{
+ const root=live(directory);
+ write(root,"🧰️framework/a/🤖️generated/digest/🦀️.rs","pub const D:u8=1;");write(root,"🧰️framework/a/🗑️generated/out.txt","out");
+ const receipt=await snapshotCaptureV1({root,lane:"gen"},ports(directory,{heavyMembers:["node_modules"]}));
+ expect(read(receipt.snapshotRoot,"🧰️framework/a/🤖️generated/digest/🦀️.rs")).toBe("pub const D:u8=1;");
+ expect(existsSync(join(receipt.snapshotRoot,"🧰️framework/a/🗑️generated"))).toBe(false);
+}));
+
+test("a shared fleet store that does not answer is settled before the lane lease is taken: the capture says why in both languages, holds no lease while it asks and goes on without the journal",scratch(async directory=>{
+ const root=live(directory),store=join(directory,"not-mounted"),lines:string[]=[],locked:string[][]=[],base=join(directory,"base");
+ write(root,".cache/f/machine.json",JSON.stringify({version:1,originId:"g1-m03",storeRoot:store}));
+ const notice=(line:string)=>{lines.push(line);locked.push(existsSync(base)?readdirSync(base).filter(name=>name.endsWith(".lock")):[]);};
+ const outcome=await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment:{SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,lane:"h95"},ports(directory,{notice}));
+ expect(outcome.kind).toBe("inline");
+ const reason=storeGateV1.text(store)!;
+ const at=lines.findIndex(line=>line.includes(reason.en));
+ expect(at).toBe(0);
+ expect(locked[at]).toEqual([]);
+ expect(await storeGateV1.settle(store)).toBe("missing");
+ const german:string[]=[];
+ await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment:{SEMIO_LANGUAGE:"de"} as NodeJS.ProcessEnv,lane:"h96"},ports(directory,{notice:(line:string)=>german.push(line)}));
+ expect(german[0]).toContain(reason.de);
 }));

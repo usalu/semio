@@ -28,6 +28,8 @@ impl RetainedExpressionCursor{
  pub fn restart(&mut self){self.phase=if self.frames.len()==64{1}else{0};self.reset=0;self.depth=0;self.identity=None;self.pending_length=0;self.pending_offset=0;}
  pub fn is_complete(&self)->bool{self.phase==3&&self.pending_offset==self.pending_length}
  pub fn terminal_is_empty(&self)->bool{self.phase==5&&self.frames.terminal_is_empty()}
+ /// ⏱️ Quotes the next expression step including a paged reservation when needed.
+ pub fn next_work_demand(&self)->Result<u64,ValueError>{if self.phase==0&&!self.frames.has_reserved_slot(){self.frames.reserve_one_work_demand().map_err(paged)}else{Ok(1)}}
  pub fn next_capacity_byte_demand(&self)->Result<usize,ValueError>{if self.phase==0&&!self.frames.has_reserved_slot(){self.frames.next_allocation_bytes().map_err(paged)}else{Ok(0)}}
  pub fn next_copy_byte_demand(&self)->Result<usize,ValueError>{if self.phase==0&&!self.frames.has_reserved_slot(){return self.frames.next_reserve_copy_byte_demand().map_err(paged);}if self.phase<2{return Ok(size_of::<Frame>());}if self.pending_offset<self.pending_length{return Ok(1);}if self.phase==3{return Ok(0);}let payload=match self.frames[self.depth].phase{2=>384,3=>64,_=>8};Ok(self.depth*size_of::<usize>()+size_of::<Frame>()+payload)}
  pub fn next_depth_demand(&self)->Result<usize,ValueError>{if self.phase==0&&!self.frames.has_reserved_slot(){self.frames.next_reserve_depth_demand().map(|depth|depth+1).map_err(paged)}else{Ok((self.depth+2).max(self.frames.next_pop_depth_demand().map_err(paged)?+1))}}

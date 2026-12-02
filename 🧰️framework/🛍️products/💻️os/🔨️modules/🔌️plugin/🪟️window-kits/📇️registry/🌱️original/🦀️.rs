@@ -1,7 +1,7 @@
 //! 📇️ One registered definition owns the original declaration graph; mounted registries retain only its shared lease and ordinals.
 use super::*;
 use std::mem::{ManuallyDrop,size_of};
-use semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage;
+use semio_framework_value::retirement::arc_custody::original::{SharedOriginalRelease,SharedOriginalStorage};
 use semio_framework_value::{ValueError,ValueRefusalKind,retirement::RetireOwned};
 use semio_framework_value_persistent::list::{PagedList,PagedListReservationOutcome,PagedListReservationFailure};
 const ROW_LIMIT:usize=isize::MAX as usize;
@@ -40,7 +40,7 @@ impl OriginalAppDefinition{
  pub fn close_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{if self.retirement.is_some(){return semio_plugin_ownership::bounded_ownership::plugin_settle_value(dsl::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement,effect.grant().maximum_copy_bytes,effect))}if self.source.as_ref().is_some_and(|source|!source.physically_unique()){return Ok(RetainedCloneStep::Progress(Default::default()))}if self.source.is_some(){return dsl::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.source,&mut self.retirement,effect).result}Ok(RetainedCloneStep::Complete(Default::default()))}
  pub fn terminal_is_empty(&self)->bool{self.source.is_none()&&self.retirement.is_none()}
 }
-impl Drop for OriginalAppDefinition{fn drop(&mut self){if !self.committed&&self.retirement.is_none()&&self.source.as_ref().is_none_or(|owner|owner.physically_unique()){drop(self.source.take());return}assert!(std::thread::panicking()||self.terminal_is_empty(),"committed native definition requires original alias return and typed graph closure")}}
+impl Drop for OriginalAppDefinition{fn drop(&mut self){if !self.committed&&self.retirement.is_none()&&self.source.as_ref().is_none_or(|owner|owner.physically_unique()){if let Some(storage)=self.source.take(){if let SharedOriginalRelease::Original(mut original)=storage.retire(){drop(original.take_value())}}return}assert!(std::thread::panicking()||self.terminal_is_empty(),"committed native definition requires original alias return and typed graph closure")}}
 #[derive(Clone,Copy,semio_framework_value::RetireOwned)]
 struct Ordinal{kind:u8,rank:usize,child:usize,hash:u64}
 fn hash(value:&str)->u64{value.bytes().fold(0xcbf29ce484222325,|value,byte|(value^u64::from(byte)).wrapping_mul(0x100000001b3))}

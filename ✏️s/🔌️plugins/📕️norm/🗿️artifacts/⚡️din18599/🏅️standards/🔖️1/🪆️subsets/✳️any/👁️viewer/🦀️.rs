@@ -50,7 +50,7 @@ impl ArtifactViewer for Din18599Viewer {
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
         semio_s_plugin_norm_app_surface::norm_fault_notices()
     }
-    type Members = semio_s_artifact_stdio_semio::SemioMembers;
+    type Members = semio_s_artifact_norm_din18599_model::Din18599Members;
     type Snapshot = Din18599Snapshot;
     type Mutation = semio_s_artifact_norm_din18599_mutations::Din18599Mutation;
     type Config = NoConfig;

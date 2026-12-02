@@ -3,7 +3,9 @@
   "warnBasisPoints": {
     "lines": 8000,
     "memory": 8000,
-    "estimate": 8000
+    "estimate": 8000,
+    "crate": 8000,
+    "predict": 8000
   },
   "lines": {
     "maximum": 4000,
@@ -25,6 +27,50 @@
       {"variants": 12, "megabytes": 500, "source": "median of the 25 measured stdio mutation units, local telemetry 11/28"}
     ]
   },
+  "crate": {
+    "manifestFolders": [[], ["📦️packages", "🦀️rust"]],
+    "maximumCrates": 200,
+    "maximumEntries": 64,
+    "targetFolders": {"test": "tests", "example": "examples", "bench": "benches"},
+    "largestFiles": 3,
+    "libraryPath": "src/lib.rs",
+    "binaryPath": "src/main.rs",
+    "buildPath": "build.rs",
+    "cfg": {
+      "common": ["debug_assertions", "panic=unwind", "target_endian=little", "target_has_atomic=64", "target_has_atomic=ptr"],
+      "platforms": {
+        "darwin": ["target_os=macos", "target_family=unix", "unix", "target_vendor=apple", "target_env="],
+        "linux": ["target_os=linux", "target_family=unix", "unix", "target_vendor=unknown", "target_env=gnu"],
+        "win32": ["target_os=windows", "target_family=windows", "windows", "target_vendor=pc", "target_env=msvc"]
+      },
+      "architectures": {
+        "arm64": ["target_arch=aarch64", "target_pointer_width=64"],
+        "x64": ["target_arch=x86_64", "target_pointer_width=64"]
+      },
+      "wasm": ["debug_assertions", "panic=abort", "target_arch=wasm32", "target_os=wasi", "target_family=wasm", "target_env=p2", "target_endian=little", "target_pointer_width=32", "target_has_atomic=32", "target_has_atomic=64", "target_has_atomic=ptr"]
+    }
+  },
+  "predict": {
+    "ceilingMegabytes": 2048,
+    "marginQuantile": 0.95,
+    "wasmPrefix": "wasm32",
+    "classes": {
+      "host": {"baseMegabytes": 145.8, "megabytesPerKloc": 30, "megabytesPerDependency": 1.5, "marginMegabytes": 156},
+      "wasm32": {"baseMegabytes": 201.8, "megabytesPerKloc": 23.8, "megabytesPerDependency": 5.3, "marginMegabytes": 286}
+    },
+    "calibration": [
+      {"class": "host", "rows": 646, "source": "newest row per unit of the local build telemetry units-darwin-arm64.jsonl (17301 rows), dependencies from the manifests, least squares, margin = R-7 0.95 of the residuals (11/30)"},
+      {"class": "wasm32", "rows": 779, "source": "the same file, targets wasm32-wasip2 (11/30)"}
+    ]
+  },
+  "watch": {
+    "pollSeconds": 2,
+    "quietMilliseconds": 2000,
+    "maximumPaths": 200,
+    "file": "limits.json",
+    "extensions": [".rs"],
+    "manifest": "Cargo.toml"
+  },
   "lock": {
     "manifest": "Cargo.toml",
     "lock": "Cargo.lock",
@@ -38,13 +84,72 @@
     "required": ["snapshot", "diff", "schema"],
     "typeKeywords": ["struct", "enum", "union", "type"]
   },
+  "probes": {
+    "scriptExtensions": [".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js"],
+    "rustExtensions": [".rs"],
+    "markers": ["[DEBUG]", "CLOSEDIAG", "TEMPDIAG", "VPHASE", "TRACE-"],
+    "macros": ["eprintln", "println", "eprint", "print"],
+    "alwaysMacros": ["dbg"],
+    "statements": ["debugger"],
+    "testAttributes": ["cfg(test)", "test"],
+    "gates": ["runtime_diagnostics_enabled"],
+    "gateLines": 3,
+    "exemptSegments": [".🧬semio", "target", "node_modules", ".cache", ".git", "dist", "🤖️generated", "🗑️generated"],
+    "exemptPrefixes": [
+      "🎓️teaching/",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🎯️acceptance/📋️orchestration/📝️docstring-and-debug-census/",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🎯️acceptance/🧪️tests/🧫️fixtures/🧮️source-census/",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts"
+    ],
+    "allowPaths": [
+      "🌎️hub/💡️inference/🧾️wal/🦀️.rs",
+      "🌎️hub/💡️inference/🏃️runtime/🔁️commit-turns/🦀️.rs",
+      "🌎️hub/📇️directory/🎟️capabilities/🦀️.rs",
+      "🌎️hub/🗄️stores/🦀️.rs",
+      "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/⏱️tick-and-resolve/🦀️.rs",
+      "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/⚙️layout-engine-and-views/🦀️.rs",
+      "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🦀️.rs",
+      "🧰️framework/🔨️modules/🖼️canvas/🔌️runtime-assets/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🌱️process-arena/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🎒️pack/🚦️control/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🔌️client/🧰️wire-helpers-and-credentials/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🧯️cleanup-pumps/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🪢️host-shim-source/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/🧭️topology/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🎭️guest-runtime/🏠️wasmtime-host-state-and-wit-hosts/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🎛️pure/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🩹️guest-fault/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🧬️semio/🦀️.rs",
+      "🧰️framework/🛍️products/🖥️server/🔨️modules/🎭️authority/🦀️.rs",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🚀️entrypoint/🦀️.rs",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🎯️goal-and-file-support/🦀️.rs",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🔄️management-sync/🦀️.rs",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🔌️repo-context-port/🦀️.rs",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🏃️runner/🦀️.rs"
+    ],
+    "binarySegments": ["bin", "examples", "📚️examples", "benches", "⌨️cli"],
+    "buildFile": "build.rs",
+    "testSegment": "🧪️tests",
+    "supportSegments": ["🧰️support"],
+    "entry": "\\bfn\\s+main\\s*\\(",
+    "manifest": ["📦️packages", "🦀️rust", "Cargo.toml"],
+    "binaryManifest": ["^\\[\\[bin\\]\\]", "^role\\s*=\\s*\"tool\""],
+    "alternative": {"rust": "semio-framework-trace (🧰️framework/🔨️modules/⏱️trace) or semio-framework-diagnostic (🧰️framework/🔨️modules/⚠️diagnostic)", "script": "the typed notice port of the command"}
+  },
   "telemetry": {
     "directory": [".cache", "b", "r", "m", "components", "build-telemetry"],
     "prefix": "units-",
     "suffix": ".jsonl",
     "maximumBytes": 33554432
   },
-  "roots": ["🧰️framework", "✏️s"],
+  "roots": ["🧰️framework", "✏️s", "🌎️hub"],
   "excludedSegments": ["target", "node_modules", ".cache", ".git", "dist", "🤖️generated", "🗑️generated"],
   "limits": {
     "maximumFiles": 400000,

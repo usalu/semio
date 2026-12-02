@@ -635,6 +635,38 @@ fn interrupted_model_close_releases_one_retained_root_per_grant() {
 }
 
 #[test]
+fn detached_terminal_buckling_does_not_hide_a_ready_modal_spawn() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔔️reconcile/🔣️.json")).unwrap();
+    let detached_job = law["detachedJob"].as_u64().unwrap();
+    let replacement_job = law["replacementJob"].as_u64().unwrap();
+    let mut registry = MountedRegistry::new();
+    let app = 7123;
+    let identity = MountedIdentity { app_instance_id: app, base_revision: semio_framework_job::RevisionId(2), generation: semio_framework_job::Generation(3), canonical_base_revision: [4; 32], operation: OperationId(detached_job), job: detached_job };
+    let buckling = result_request_key(None, semio_s_fem_app_surface::ResultMode::Buckling, 0).unwrap();
+    let modal = result_request_key(None, semio_s_fem_app_surface::ResultMode::Modal, 0).unwrap();
+    let old = registry.requests.admit(app, ConsumerKey::Model, buckling).unwrap().owner;
+    let version = semio_framework_value_registry::fixed_request_owners::RequestSourceVersion { base_revision: identity.base_revision.0, generation: identity.generation.0, canonical_revision: identity.canonical_base_revision };
+    assert!(registry.requests.begin_execution(old, version, detached_job));
+    assert!(registry.requests.record_terminal(old, version, detached_job, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated));
+    registry.current[old.index()] = Some(CurrentSession { app_instance_id: app, shell: 0, identity, previous_valid: None, bound: RevisionBinding::of_identity(identity), fingerprint: 0, spawn: semio_plugin::SpawnAck::emitted() });
+    let next = registry.requests.admit(app, ConsumerKey::Model, modal).unwrap().owner;
+    registry.pending[next.index()] = Some(PendingAdmission { app_instance_id: app, shell: 1, identity: MountedIdentity { job: replacement_job, operation: OperationId(replacement_job), ..identity }, admitted_items: 1 });
+    let effects = job_bridge_and_live_mount::reconcile_effects(&mut registry, app, |registry| {
+        assert!(registry.requests.ready(next) && registry.pending[next.index()].is_some());
+        vec![Effect::SpawnJob { job: replacement_job, kind: FEM2D_MOUNTED_JOB_KIND.to_string(), input: Vec::new(), placement: JobPlacement::Isolated }]
+    });
+    let kinds: Vec<&str> = effects.iter().map(|effect| match effect { Effect::CancelJob { job } if *job == detached_job => "cancel-job", Effect::SpawnJob { job, .. } if *job == replacement_job => "spawn-job", _ => "unexpected" }).collect();
+    assert_eq!(serde_json::to_value(kinds).unwrap(), law["effects"]);
+    assert!(job_bridge_and_live_mount::reconcile_effects(&mut registry, app, |_| Vec::new()).is_empty(), "the detached cancellation is emitted exactly once");
+    registry.request_cancelled[old.index()] = false;
+    let only = job_bridge_and_live_mount::reconcile_effects(&mut registry, app, |_| Vec::new());
+    assert!(matches!(only.as_slice(), [Effect::CancelJob { job }] if *job == detached_job));
+    registry.request_cancelled[old.index()] = false;
+    let notice = job_bridge_and_live_mount::reconcile_effects(&mut registry, app, |_| vec![Effect::Notify { message: "notice".into() }]);
+    assert!(matches!(notice.as_slice(), [Effect::CancelJob { job }, Effect::Notify { message }] if *job == detached_job && message == "notice"));
+}
+
+#[test]
 fn mounted_revision_restart_keeps_cancel_before_spawn() {
     let source = session_source();
     let source = source.as_str();
@@ -710,18 +742,25 @@ fn drain_grant() -> RetainedCloneGrant {
 }
 
 #[test]
-fn shell_credit_checks_actual_reserved_bytes_on_each_target() {
+fn shell_credit_accumulates_past_wasm32_and_returns_to_zero() {
     let law = &fixture()["shellCredit"];
     let mut registry = MountedRegistry::new();
-    let expected = law[if usize::BITS == 32 { "admitted32" } else { "admitted64" }].as_array().unwrap();
-    assert_eq!(expected.len(), law["slots"].as_u64().unwrap() as usize);
-    for (shell, row) in expected.iter().enumerate() {
-        let admitted = registry.reserve_credit(shell as u16, 1, SESSION_MAXIMUM_BYTES);
-        assert_eq!(admitted, row.as_bool().unwrap());
-        assert_eq!(registry.credit_bytes[shell], if admitted { SESSION_MAXIMUM_BYTES } else { 0 });
+    let slots = law["slots"].as_u64().unwrap() as usize;
+    let bytes = law["shellBytes"].as_u64().unwrap() as usize;
+    for shell in 0..slots {
+        assert!(registry.reserve_credit(shell as u16, 1, bytes));
+        assert!(!registry.reserve_credit(shell as u16, 1, bytes));
+        assert_eq!(registry.credit_bytes[shell], bytes);
     }
-    registry.release_credit(0);
-    assert!(registry.reserve_credit(0, 1, SESSION_MAXIMUM_BYTES));
+    assert_eq!(registry.reserved_bytes, law["totalBytes"].as_u64().unwrap());
+    assert!(registry.reserved_bytes > u32::MAX as u64);
+    assert_eq!(registry.reserved_items, slots as u64);
+    assert!(!registry.reserve_credit(slots as u16, 0, bytes));
+    assert!(!registry.reserve_credit(slots as u16, 1, 0));
+    assert!(!registry.reserve_credit(slots as u16, SESSION_MAXIMUM_ITEMS + 1, bytes));
+    assert!(!registry.reserve_credit(slots as u16, 1, SESSION_MAXIMUM_BYTES + 1));
+    for shell in 0..slots { registry.release_credit(shell as u16); }
+    assert_eq!((registry.reserved_items, registry.reserved_bytes), (0, 0));
 }
 
 /// 🕸️ The mesh edge index vectors keep exactly three fixed backing roots in the process inventory, sized by the declared triangle maximum; losing a root changes the exact process credit.
@@ -797,6 +836,48 @@ fn a_physics_edit_still_re_solves_through_the_keep_results_path() {
         assert!(!rebinds_generation(true, bound, fingerprint), "{name} re-solves");
         assert!(fields_generation(false, false, true).stale && fields_generation(false, false, true).previous, "{name} keeps the previous generation drawn, stale");
     }
+}
+
+/// 🔔️ Returning to a retiring modal request wakes only its own instance when the exact key is released.
+#[semio_framework_async_macros::async_test]
+async fn fem2d_return_to_retiring_modal_rearms_pending_effects_once() {
+    use semio_s_fem_app_surface::ResultMode;
+    let wide = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 2 << 20, maximum_depth: 128 };
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔀️source-switching/🔣️.json")).unwrap();
+    let kind = <semio_s_artifact_fem_2d_results_state::config::Fem2dResultsWindowConfigOwner as semio_plugin::WindowConfigOwner>::WINDOW_KIND_ID;
+    let render = AppRenderOperationContext { app_instance_id: 2_000_000_042, base_revision: semio_framework_job::RevisionId(17), generation: semio_framework_job::Generation(19), canonical_base_revision: [23; 32], mounted_policy: semio_plugin::MountedOwnerPolicyV1 { preparation: wide, maintenance: wide, close: wide } };
+    let window = corpus["window"].as_str().unwrap();
+    let mut windows = semio_plugin::WindowConfigOwnerRegistry::new(protocol::ActorId("fem2d-return-test".into()));
+    windows.register::<semio_s_artifact_fem_2d_results_state::config::Fem2dResultsWindowConfigOwner>().unwrap();
+    windows.fixture_partition_authority(kind, window).await.unwrap();
+    let original = windows.borrow(kind, window).unwrap();
+    let prepare = |family, edit: u64| {
+        let version = semio_framework_value_registry::fixed_request_owners::RequestCandidateVersion { source: source_version(render), consumer_generation: original.generation + edit, consumer_revision: { let mut revision = original.revision; revision[..8].copy_from_slice(&edit.to_le_bytes()); revision } };
+        let source = (family == ResultMode::Buckling).then_some(semio_s_fem_analyses_model::ResultSourceIdentity { kind: "loadCase", id: "a" });
+        let progress = MOUNTED.with(|registry| prepare_result_demand(&mut registry.borrow_mut(), render, ConsumerKey::Window(original.authority), window, source, family, 0, version, wide));
+        assert!(progress.fits(wide));
+    };
+    for _ in 0..128 { prepare(ResultMode::Modal, 1); }
+    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); let owner = registry.requests.binding(render.app_instance_id, ConsumerKey::Window(original.authority)).unwrap(); assert!(registry.requests.begin_execution(owner, source_version(render), 99)); assert!(registry.requests.record_terminal(owner, source_version(render), 99, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated)); });
+    for _ in 0..128 { prepare(ResultMode::Buckling, 2); }
+    assert!(!deferred_retirement_pending(render.app_instance_id));
+    for _ in 0..128 { prepare(ResultMode::Modal, 3); }
+    assert!(deferred_retirement_pending(render.app_instance_id));
+    assert!(!take_pending_effects_retry(render.app_instance_id));
+    let mut woke = false;
+    for _ in 0..128 { if take_pending_effects_retry(render.app_instance_id) { woke = true; break; } maintenance(render.app_instance_id, wide); }
+    assert!(woke, "releasing the selected modal owner wakes its deferred poll");
+    assert!(!deferred_retirement_pending(render.app_instance_id));
+    assert!(!take_pending_effects_retry(render.app_instance_id));
+    assert!(!take_pending_effects_retry(render.app_instance_id + 1));
+    for _ in 0..128 { prepare(ResultMode::Modal, 3); }
+    MOUNTED.with(|registry| { let registry = registry.borrow(); let owner = registry.requests.live_binding(render.app_instance_id, ConsumerKey::Window(original.authority)).unwrap(); assert_eq!(registry.requests.key(owner).map(|(_, key)| key), result_request_key(None, ResultMode::Modal, 0)); });
+    let app_slot = MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); let slot = registry.app_slots.lookup(render.app_instance_id).unwrap().index(); registry.retry_pending_effects[slot] = true; slot });
+    for _ in 0..512 { if terminal_is_empty(render.app_instance_id) { break; } close(render.app_instance_id, wide); }
+    assert!(terminal_is_empty(render.app_instance_id));
+    MOUNTED.with(|registry| assert!(!registry.borrow().retry_pending_effects[app_slot], "closing returns the retry bit before slot reuse"));
+    assert!(!take_pending_effects_retry(render.app_instance_id));
+    windows.fixture_close();
 }
 
 /// 🔀️ LAW (vectors `🔀️source-switching`, the same vector file as the 3D twin): a window that switches its result source and mode over and over ends bound to exactly its last choice, with the scheduler key of that choice and every earlier request released.
@@ -885,6 +966,19 @@ async fn replacement_request_cancels_the_in_flight_job_of_its_instance_at_the_ne
     semio_plugin::begin_supersede(app);
     let cancelled = original.turn(grant, 128, u64::MAX, |cx| owner.borrow_mut().as_mut().expect("admitted mounted owner").step(cx));
     assert!(matches!(&cancelled, Ok(JobStep::Failed(detail)) if detail == b"fem2d.session-cancelled"), "the superseded solve cancels at its next step: {cancelled:?}");
+    MOUNTED.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        let app_slot = registry.app_slots.lookup(app).unwrap().index();
+        let slot = registry.snapshot_owners[app_slot].unwrap().index();
+        let current = registry.current[slot].take().unwrap();
+        assert!(registry.retain_retirement(current.shell, app));
+    });
+    let mut advanced = false;
+    for _ in 0..128 {
+        let step = original.turn(lifecycle_grant, 128, u64::MAX, |cx| Ok(job_bridge_and_live_mount::advance_visual_slot_retirement(app, cx))).expect("worker retirement turn").expect("eligible retirement").expect("bounded retirement");
+        if matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items > 0) { advanced = true; break; }
+    }
+    assert!(advanced, "a worker waiting on slot capacity advances an eligible owner without a host maintenance poll");
     let mut disposer = semio_plugin::bounded_document_store_disposer::<Fem2dSnapshot, Fem2dMutation>();
     for _ in 0..32_768 {
         if !terminal_is_empty(app) {
@@ -902,6 +996,35 @@ async fn replacement_request_cancels_the_in_flight_job_of_its_instance_at_the_ne
     }
     assert!(terminal_is_empty(app) && disposer.terminal_is_empty(&document), "every owner of the superseded solve retires");
     original.finish();
+}
+
+/// ⏳️ Slot pressure is retryable only while an app has a retireable shell.
+#[test]
+fn full_visual_slots_wait_only_for_eligible_retirement() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚦️final-state/🔣️retirement.json")).unwrap();
+    let mut registry = MountedRegistry::new();
+    let app = 7;
+    assert_eq!(job_bridge_and_live_mount::visual_slot_retirement_pending(&registry, app), law["empty"].as_bool().unwrap());
+    assert!(registry.retain_retirement(1, app));
+    assert_eq!(job_bridge_and_live_mount::visual_slot_retirement_pending(&registry, app), law["retiring"].as_bool().unwrap());
+    let mut other = MountedRegistry::new();
+    assert!(other.retain_retirement(3, app + 1));
+    assert_eq!(job_bridge_and_live_mount::visual_slot_retirement_pending(&other, app + 1), law["otherApp"].as_bool().unwrap());
+    assert!(!job_bridge_and_live_mount::visual_slot_retirement_pending(&other, app), "another instance's retirement is outside this worker's authority");
+    let identity = MountedIdentity { app_instance_id: app, base_revision: semio_framework_job::RevisionId(2), generation: semio_framework_job::Generation(3), canonical_base_revision: [4; 32], operation: OperationId(5), job: 5 };
+    registry.current[0] = Some(CurrentSession { app_instance_id: app, shell: 2, identity, previous_valid: Some(1), bound: RevisionBinding::of_identity(identity), fingerprint: 0, spawn: semio_plugin::SpawnAck::emitted() });
+    assert_eq!(job_bridge_and_live_mount::visual_slot_retirement_pending(&registry, app), law["previousValid"].as_bool().unwrap());
+}
+
+/// 🏁️ A terminal unconverged solve is a failure, while a converged solve is final.
+#[test]
+fn terminal_static_solve_reports_convergence_or_failure() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚦️final-state/🔣️.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let state = final_visual_state(row["converged"].as_bool().unwrap());
+        let actual = match state { FemVisualState::ValidatedFinal => "validated-final", FemVisualState::FaultedCancelled => "faulted-cancelled-last-valid", _ => "other" };
+        assert_eq!(actual, row["state"].as_str().unwrap());
+    }
 }
 
 /// 🏷️ LAW: a run ended by cancellation never reads as a fault, and a real fault keeps its failed state.

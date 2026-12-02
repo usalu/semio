@@ -179,7 +179,7 @@
  {
   "name": "VW0 switch to the Viewer role (document with edits)",
   "js": "(async()=>{const h=window.__h;await h.panel('Artifact');h.find('Viewer').click();return 'v'})()",
-  "until": "(async()=>String(!document.querySelector('[role=combobox]')&&document.querySelectorAll('canvas').length>=1))()",
+  "until": "(async()=>String(!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length>=1))()",
   "settleMs": 2000,
   "timeoutMs": 170000
  },

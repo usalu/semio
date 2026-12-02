@@ -1,0 +1,4 @@
+import {readFileSync} from 'node:fs';const t=JSON.parse(readFileSync(process.argv[2],'utf8')).calls[0];
+for(const c of t.calls){if(c.interface==='reactor'&&c.function==='poll'){for(const e of c.outcome?.ok?.effects??[]){if(e.tag==='spawn-job'&&e.val.kind==='semio.fem3d.mounted-live-visual'){let b=Buffer.from(e.val.input.$bytes,'base64');console.log(JSON.stringify({seq:c.seq,job:e.val.job.$int,revision:b.readBigUInt64LE(7).toString(),generation:b.readBigUInt64LE(15).toString(),canonical:b.subarray(23,55).toString('hex')}));}}}}
+function scan(v){if(!v||typeof v!=='object')return false;if(typeof v.$bytes==='string')return Buffer.from(v.$bytes,'base64').toString('utf8').includes('removeSelection');return Object.values(v).some(scan)}
+for(const c of t.calls)if(scan(c.args)||scan(c.outcome))console.log(JSON.stringify({removeSelectionSeq:c.seq,side:c.side,fn:c.function,iface:c.interface}));

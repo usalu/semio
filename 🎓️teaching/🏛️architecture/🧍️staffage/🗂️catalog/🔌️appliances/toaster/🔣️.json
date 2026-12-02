@@ -2258,7 +2258,7 @@
           "de": "Brot kommt hinein und der Hebel wird gedrückt: Die Heizdrähte heizen 150 s, dann wirft der Schlitten den Toast aus."
         },
         "durationS": 300,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -2268,12 +2268,22 @@
             "ease": "step"
           },
           {
+            "t": 4.5,
+            "pose": "idle",
+            "ease": "smooth"
+          },
+          {
             "t": 5,
             "pose": "toasting",
             "ease": "step"
           },
           {
             "t": 155,
+            "pose": "toasting",
+            "ease": "smooth"
+          },
+          {
+            "t": 155.18,
             "pose": "popped",
             "ease": "step"
           },
@@ -2394,7 +2404,7 @@
           "de": "Gleich nach dem Auswerfen: Der Toast wird entnommen und das Gehäuse kühlt zehn Minuten ab."
         },
         "durationS": 600,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -2402,6 +2412,11 @@
             "t": 0,
             "pose": "popped",
             "ease": "step"
+          },
+          {
+            "t": 59.45,
+            "pose": "popped",
+            "ease": "smooth"
           },
           {
             "t": 60,

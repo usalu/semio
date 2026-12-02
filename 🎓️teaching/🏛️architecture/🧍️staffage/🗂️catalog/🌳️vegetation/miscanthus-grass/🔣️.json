@@ -2867,318 +2867,950 @@
             }
           },
           {
-            "t": 1.2,
+            "t": 0.9,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "culm-1a": {
-                "angleDeg": -2.1
+                "angleDeg": -1.28969
               },
               "culm-1b": {
-                "angleDeg": -3.6
+                "angleDeg": -2.10725
               },
               "plume-1": {
-                "angleDeg": -4.8
+                "angleDeg": -2.68327
               },
               "culm-2a": {
-                "angleDeg": -2.1
+                "angleDeg": -1.33351
               },
               "culm-2b": {
-                "angleDeg": -3.6
+                "angleDeg": -2.17603
               },
               "plume-2": {
-                "angleDeg": -4.8
+                "angleDeg": -2.7673
               },
               "culm-3a": {
-                "angleDeg": -2.1
+                "angleDeg": -1.37045
               },
               "culm-3b": {
-                "angleDeg": -3.6
+                "angleDeg": -2.23399
               },
               "plume-3": {
-                "angleDeg": -4.8
+                "angleDeg": -2.83809
               },
               "culm-4a": {
-                "angleDeg": -2.1
+                "angleDeg": -1.41912
               },
               "culm-4b": {
-                "angleDeg": -3.6
+                "angleDeg": -2.31036
               },
               "plume-4": {
-                "angleDeg": -4.8
+                "angleDeg": -2.93131
               },
               "bl-l1a": {
-                "angleDeg": -1.5
+                "angleDeg": -1.07788
               },
               "bl-l1b": {
-                "angleDeg": 3.6
+                "angleDeg": 2.45101
               },
               "bl-l2a": {
-                "angleDeg": -1.5
+                "angleDeg": -1.04551
               },
               "bl-l2b": {
-                "angleDeg": 3.6
+                "angleDeg": 2.37989
               },
               "bl-l3a": {
-                "angleDeg": -1.5
+                "angleDeg": -1.00753
               },
               "bl-l3b": {
-                "angleDeg": 3.6
+                "angleDeg": 2.29652
               },
               "bl-r1a": {
-                "angleDeg": -1.5
+                "angleDeg": -0.88821
               },
               "bl-r1b": {
-                "angleDeg": 3.6
+                "angleDeg": 2.03422
               },
               "bl-r2a": {
-                "angleDeg": -1.5
+                "angleDeg": -0.91066
               },
               "bl-r2b": {
-                "angleDeg": 3.6
+                "angleDeg": 2.08364
               },
               "bl-r3a": {
-                "angleDeg": -1.5
+                "angleDeg": -0.9404
               },
               "bl-r3b": {
-                "angleDeg": 3.6
+                "angleDeg": 2.14904
               }
             }
           },
           {
-            "t": 2.5,
+            "t": 1.7,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "culm-1a": {
-                "angleDeg": -4.9
+                "angleDeg": -2.75417
               },
               "culm-1b": {
-                "angleDeg": -8.4
+                "angleDeg": -4.46051
               },
               "plume-1": {
-                "angleDeg": -11.2
+                "angleDeg": -5.63126
               },
               "culm-2a": {
-                "angleDeg": -4.9
+                "angleDeg": -2.86417
               },
               "culm-2b": {
-                "angleDeg": -8.4
+                "angleDeg": -4.63389
               },
               "plume-2": {
-                "angleDeg": -11.2
+                "angleDeg": -5.84129
               },
               "culm-3a": {
-                "angleDeg": -4.9
+                "angleDeg": -2.9562
               },
               "culm-3b": {
-                "angleDeg": -8.4
+                "angleDeg": -4.77992
               },
               "plume-3": {
-                "angleDeg": -11.2
+                "angleDeg": -6.01939
               },
               "culm-4a": {
-                "angleDeg": -4.9
+                "angleDeg": -3.07603
               },
               "culm-4b": {
-                "angleDeg": -8.4
+                "angleDeg": -4.97134
               },
               "plume-4": {
-                "angleDeg": -11.2
+                "angleDeg": -6.25442
               },
               "bl-l1a": {
-                "angleDeg": -3.5
+                "angleDeg": -2.34895
               },
               "bl-l1b": {
-                "angleDeg": 8.4
+                "angleDeg": 5.31535
               },
               "bl-l2a": {
-                "angleDeg": -3.5
+                "angleDeg": -2.27273
               },
               "bl-l2b": {
-                "angleDeg": 8.4
+                "angleDeg": 5.14199
               },
               "bl-l3a": {
-                "angleDeg": -3.5
+                "angleDeg": -2.18124
               },
               "bl-l3b": {
-                "angleDeg": 8.4
+                "angleDeg": 4.93558
               },
               "bl-r1a": {
-                "angleDeg": -3.5
+                "angleDeg": -1.88371
               },
               "bl-r1b": {
-                "angleDeg": 8.4
+                "angleDeg": 4.27581
               },
               "bl-r2a": {
-                "angleDeg": -3.5
+                "angleDeg": -1.94035
               },
               "bl-r2b": {
-                "angleDeg": 8.4
+                "angleDeg": 4.40015
               },
               "bl-r3a": {
-                "angleDeg": -3.5
+                "angleDeg": -2.01509
               },
               "bl-r3b": {
-                "angleDeg": 8.4
+                "angleDeg": 4.56514
               }
             }
           },
           {
-            "t": 3.6,
+            "t": 2.2,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "culm-1a": {
-                "angleDeg": -3.15
+                "angleDeg": -4.02479
               },
               "culm-1b": {
-                "angleDeg": -5.4
+                "angleDeg": -6.60374
               },
               "plume-1": {
-                "angleDeg": -7.2
+                "angleDeg": -8.40632
               },
               "culm-2a": {
-                "angleDeg": -3.15
+                "angleDeg": -4.14233
               },
               "culm-2b": {
-                "angleDeg": -5.4
+                "angleDeg": -6.80949
               },
               "plume-2": {
-                "angleDeg": -7.2
+                "angleDeg": -8.68101
               },
               "culm-3a": {
-                "angleDeg": -3.15
+                "angleDeg": -4.23452
               },
               "culm-3b": {
-                "angleDeg": -5.4
+                "angleDeg": -6.97306
               },
               "plume-3": {
-                "angleDeg": -7.2
+                "angleDeg": -8.90168
               },
               "culm-4a": {
-                "angleDeg": -3.15
+                "angleDeg": -4.34637
               },
               "culm-4b": {
-                "angleDeg": -5.4
+                "angleDeg": -7.17474
               },
               "plume-4": {
-                "angleDeg": -7.2
+                "angleDeg": -9.17706
               },
               "bl-l1a": {
-                "angleDeg": -2.25
+                "angleDeg": -3.20809
               },
               "bl-l1b": {
-                "angleDeg": 5.4
+                "angleDeg": 7.45944
               },
               "bl-l2a": {
-                "angleDeg": -2.25
+                "angleDeg": -3.15229
               },
               "bl-l2b": {
-                "angleDeg": 5.4
+                "angleDeg": 7.30911
               },
               "bl-l3a": {
-                "angleDeg": -2.25
+                "angleDeg": -3.07713
               },
               "bl-l3b": {
-                "angleDeg": 5.4
+                "angleDeg": 7.11315
               },
               "bl-r1a": {
-                "angleDeg": -2.25
+                "angleDeg": -2.76947
               },
               "bl-r1b": {
-                "angleDeg": 5.4
+                "angleDeg": 6.354
               },
               "bl-r2a": {
-                "angleDeg": -2.25
+                "angleDeg": -2.83506
               },
               "bl-r2b": {
-                "angleDeg": 5.4
+                "angleDeg": 6.51221
               },
               "bl-r3a": {
-                "angleDeg": -2.25
+                "angleDeg": -2.91686
               },
               "bl-r3b": {
-                "angleDeg": 5.4
+                "angleDeg": 6.71165
               }
             }
           },
           {
-            "t": 5,
+            "t": 2.45,
             "pose": "windy",
             "ease": "smooth",
             "bones": {
               "culm-1a": {
-                "angleDeg": -1.4
+                "angleDeg": -4.50775
               },
               "culm-1b": {
-                "angleDeg": -2.4
+                "angleDeg": -7.50771
               },
               "plume-1": {
-                "angleDeg": -3.2
+                "angleDeg": -9.6821
               },
               "culm-2a": {
-                "angleDeg": -1.4
+                "angleDeg": -4.5912
               },
               "culm-2b": {
-                "angleDeg": -2.4
+                "angleDeg": -7.67166
               },
               "plume-2": {
-                "angleDeg": -3.2
+                "angleDeg": -9.92011
               },
               "culm-3a": {
-                "angleDeg": -1.4
+                "angleDeg": -4.65112
               },
               "culm-3b": {
-                "angleDeg": -2.4
+                "angleDeg": -7.79443
               },
               "plume-3": {
-                "angleDeg": -3.2
+                "angleDeg": -10.10304
               },
               "culm-4a": {
-                "angleDeg": -1.4
+                "angleDeg": -4.71579
               },
               "culm-4b": {
-                "angleDeg": -2.4
+                "angleDeg": -7.93505
               },
               "plume-4": {
-                "angleDeg": -3.2
+                "angleDeg": -10.31973
               },
               "bl-l1a": {
-                "angleDeg": -1
+                "angleDeg": -3.38179
               },
               "bl-l1b": {
-                "angleDeg": 2.4
+                "angleDeg": 8.04725
               },
               "bl-l2a": {
-                "angleDeg": -1
+                "angleDeg": -3.36674
               },
               "bl-l2b": {
-                "angleDeg": 2.4
+                "angleDeg": 7.97417
               },
               "bl-l3a": {
-                "angleDeg": -1
+                "angleDeg": -3.3349
               },
               "bl-l3b": {
-                "angleDeg": 2.4
+                "angleDeg": 7.85901
               },
               "bl-r1a": {
-                "angleDeg": -1
+                "angleDeg": -3.12437
               },
               "bl-r1b": {
-                "angleDeg": 2.4
+                "angleDeg": 7.26909
               },
               "bl-r2a": {
-                "angleDeg": -1
+                "angleDeg": -3.1762
               },
               "bl-r2b": {
-                "angleDeg": 2.4
+                "angleDeg": 7.40526
               },
               "bl-r3a": {
-                "angleDeg": -1
+                "angleDeg": -3.23676
               },
               "bl-r3b": {
-                "angleDeg": 2.4
+                "angleDeg": 7.56895
+              }
+            }
+          },
+          {
+            "t": 2.65,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "culm-1a": {
+                "angleDeg": -4.7145
+              },
+              "culm-1b": {
+                "angleDeg": -7.9779
+              },
+              "plume-1": {
+                "angleDeg": -10.43157
+              },
+              "culm-2a": {
+                "angleDeg": -4.74827
+              },
+              "culm-2b": {
+                "angleDeg": -8.07381
+              },
+              "plume-2": {
+                "angleDeg": -10.59867
+              },
+              "culm-3a": {
+                "angleDeg": -4.76333
+              },
+              "culm-3b": {
+                "angleDeg": -8.13451
+              },
+              "plume-3": {
+                "angleDeg": -10.71606
+              },
+              "culm-4a": {
+                "angleDeg": -4.76733
+              },
+              "culm-4b": {
+                "angleDeg": -8.18713
+              },
+              "plume-4": {
+                "angleDeg": -10.83879
+              },
+              "bl-l1a": {
+                "angleDeg": -3.32862
+              },
+              "bl-l1b": {
+                "angleDeg": 8.08873
+              },
+              "bl-l2a": {
+                "angleDeg": -3.35175
+              },
+              "bl-l2b": {
+                "angleDeg": 8.10816
+              },
+              "bl-l3a": {
+                "angleDeg": -3.36767
+              },
+              "bl-l3b": {
+                "angleDeg": 8.10046
+              },
+              "bl-r1a": {
+                "angleDeg": -3.29339
+              },
+              "bl-r1b": {
+                "angleDeg": 7.77677
+              },
+              "bl-r2a": {
+                "angleDeg": -3.32323
+              },
+              "bl-r2b": {
+                "angleDeg": 7.87162
+              },
+              "bl-r3a": {
+                "angleDeg": -3.35201
+              },
+              "bl-r3b": {
+                "angleDeg": 7.97478
+              }
+            }
+          },
+          {
+            "t": 2.85,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "culm-1a": {
+                "angleDeg": -4.70535
+              },
+              "culm-1b": {
+                "angleDeg": -8.11883
+              },
+              "plume-1": {
+                "angleDeg": -10.80769
+              },
+              "culm-2a": {
+                "angleDeg": -4.68183
+              },
+              "culm-2b": {
+                "angleDeg": -8.11769
+              },
+              "plume-2": {
+                "angleDeg": -10.86184
+              },
+              "culm-3a": {
+                "angleDeg": -4.65304
+              },
+              "culm-3b": {
+                "angleDeg": -8.09884
+              },
+              "plume-3": {
+                "angleDeg": -10.87944
+              },
+              "culm-4a": {
+                "angleDeg": -4.60501
+              },
+              "culm-4b": {
+                "angleDeg": -8.05336
+              },
+              "plume-4": {
+                "angleDeg": -10.87102
+              },
+              "bl-l1a": {
+                "angleDeg": -3.14658
+              },
+              "bl-l1b": {
+                "angleDeg": 7.77665
+              },
+              "bl-l2a": {
+                "angleDeg": -3.19751
+              },
+              "bl-l2b": {
+                "angleDeg": 7.87088
+              },
+              "bl-l3a": {
+                "angleDeg": -3.25019
+              },
+              "bl-l3b": {
+                "angleDeg": 7.96054
+              },
+              "bl-r1a": {
+                "angleDeg": -3.31805
+              },
+              "bl-r1b": {
+                "angleDeg": 7.98469
+              },
+              "bl-r2a": {
+                "angleDeg": -3.31853
+              },
+              "bl-r2b": {
+                "angleDeg": 8.01459
+              },
+              "bl-r3a": {
+                "angleDeg": -3.30983
+              },
+              "bl-r3b": {
+                "angleDeg": 8.02967
+              }
+            }
+          },
+          {
+            "t": 3.05,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "culm-1a": {
+                "angleDeg": -4.5099
+              },
+              "culm-1b": {
+                "angleDeg": -7.91118
+              },
+              "plume-1": {
+                "angleDeg": -10.71762
+              },
+              "culm-2a": {
+                "angleDeg": -4.44312
+              },
+              "culm-2b": {
+                "angleDeg": -7.82798
+              },
+              "plume-2": {
+                "angleDeg": -10.65216
+              },
+              "culm-3a": {
+                "angleDeg": -4.38199
+              },
+              "culm-3b": {
+                "angleDeg": -7.74672
+              },
+              "plume-3": {
+                "angleDeg": -10.5787
+              },
+              "culm-4a": {
+                "angleDeg": -4.29667
+              },
+              "culm-4b": {
+                "angleDeg": -7.62776
+              },
+              "plume-4": {
+                "angleDeg": -10.46146
+              },
+              "bl-l1a": {
+                "angleDeg": -2.88514
+              },
+              "bl-l1b": {
+                "angleDeg": 7.22819
+              },
+              "bl-l2a": {
+                "angleDeg": -2.95329
+              },
+              "bl-l2b": {
+                "angleDeg": 7.37411
+              },
+              "bl-l3a": {
+                "angleDeg": -3.03051
+              },
+              "bl-l3b": {
+                "angleDeg": 7.53425
+              },
+              "bl-r1a": {
+                "angleDeg": -3.20533
+              },
+              "bl-r1b": {
+                "angleDeg": 7.84508
+              },
+              "bl-r2a": {
+                "angleDeg": -3.1822
+              },
+              "bl-r2b": {
+                "angleDeg": 7.81336
+              },
+              "bl-r3a": {
+                "angleDeg": -3.14485
+              },
+              "bl-r3b": {
+                "angleDeg": 7.75277
+              }
+            }
+          },
+          {
+            "t": 3.25,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "culm-1a": {
+                "angleDeg": -4.19003
+              },
+              "culm-1b": {
+                "angleDeg": -7.45142
+              },
+              "plume-1": {
+                "angleDeg": -10.24271
+              },
+              "culm-2a": {
+                "angleDeg": -4.09486
+              },
+              "culm-2b": {
+                "angleDeg": -7.30928
+              },
+              "plume-2": {
+                "angleDeg": -10.08692
+              },
+              "culm-3a": {
+                "angleDeg": -4.01399
+              },
+              "culm-3b": {
+                "angleDeg": -7.18521
+              },
+              "plume-3": {
+                "angleDeg": -9.94609
+              },
+              "culm-4a": {
+                "angleDeg": -3.90806
+              },
+              "culm-4b": {
+                "angleDeg": -7.01871
+              },
+              "plume-4": {
+                "angleDeg": -9.75143
+              },
+              "bl-l1a": {
+                "angleDeg": -2.59347
+              },
+              "bl-l1b": {
+                "angleDeg": 6.55633
+              },
+              "bl-l2a": {
+                "angleDeg": -2.66706
+              },
+              "bl-l2b": {
+                "angleDeg": 6.72813
+              },
+              "bl-l3a": {
+                "angleDeg": -2.75517
+              },
+              "bl-l3b": {
+                "angleDeg": 6.92886
+              },
+              "bl-r1a": {
+                "angleDeg": -2.99756
+              },
+              "bl-r1b": {
+                "angleDeg": 7.44074
+              },
+              "bl-r2a": {
+                "angleDeg": -2.95779
+              },
+              "bl-r2b": {
+                "angleDeg": 7.36255
+              },
+              "bl-r3a": {
+                "angleDeg": -2.90127
+              },
+              "bl-r3b": {
+                "angleDeg": 7.24681
+              }
+            }
+          },
+          {
+            "t": 3.7,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "culm-1a": {
+                "angleDeg": -3.32885
+              },
+              "culm-1b": {
+                "angleDeg": -6.01061
+              },
+              "plume-1": {
+                "angleDeg": -8.43182
+              },
+              "culm-2a": {
+                "angleDeg": -3.23355
+              },
+              "culm-2b": {
+                "angleDeg": -5.83561
+              },
+              "plume-2": {
+                "angleDeg": -8.1941
+              },
+              "culm-3a": {
+                "angleDeg": -3.16205
+              },
+              "culm-3b": {
+                "angleDeg": -5.69947
+              },
+              "plume-3": {
+                "angleDeg": -8.00423
+              },
+              "culm-4a": {
+                "angleDeg": -3.08072
+              },
+              "culm-4b": {
+                "angleDeg": -5.53717
+              },
+              "plume-4": {
+                "angleDeg": -7.77071
+              },
+              "bl-l1a": {
+                "angleDeg": -2.05834
+              },
+              "bl-l1b": {
+                "angleDeg": 5.17705
+              },
+              "bl-l2a": {
+                "angleDeg": -2.11115
+              },
+              "bl-l2b": {
+                "angleDeg": 5.30032
+              },
+              "bl-l3a": {
+                "angleDeg": -2.17309
+              },
+              "bl-l3b": {
+                "angleDeg": 5.46617
+              },
+              "bl-r1a": {
+                "angleDeg": -2.398
+              },
+              "bl-r1b": {
+                "angleDeg": 6.05959
+              },
+              "bl-r2a": {
+                "angleDeg": -2.35135
+              },
+              "bl-r2b": {
+                "angleDeg": 5.94342
+              },
+              "bl-r3a": {
+                "angleDeg": -2.2929
+              },
+              "bl-r3b": {
+                "angleDeg": 5.79352
+              }
+            }
+          },
+          {
+            "t": 4.6,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "culm-1a": {
+                "angleDeg": -2.0562
+              },
+              "culm-1b": {
+                "angleDeg": -3.76479
+              },
+              "plume-1": {
+                "angleDeg": -5.34408
+              },
+              "culm-2a": {
+                "angleDeg": -1.97598
+              },
+              "culm-2b": {
+                "angleDeg": -3.62401
+              },
+              "plume-2": {
+                "angleDeg": -5.15515
+              },
+              "culm-3a": {
+                "angleDeg": -1.91297
+              },
+              "culm-3b": {
+                "angleDeg": -3.51225
+              },
+              "plume-3": {
+                "angleDeg": -5.00378
+              },
+              "culm-4a": {
+                "angleDeg": -1.83621
+              },
+              "culm-4b": {
+                "angleDeg": -3.37444
+              },
+              "plume-4": {
+                "angleDeg": -4.81526
+              },
+              "bl-l1a": {
+                "angleDeg": -1.19224
+              },
+              "bl-l1b": {
+                "angleDeg": 3.06651
+              },
+              "bl-l2a": {
+                "angleDeg": -1.23709
+              },
+              "bl-l2b": {
+                "angleDeg": 3.18326
+              },
+              "bl-l3a": {
+                "angleDeg": -1.29468
+              },
+              "bl-l3b": {
+                "angleDeg": 3.33062
+              },
+              "bl-r1a": {
+                "angleDeg": -1.49341
+              },
+              "bl-r1b": {
+                "angleDeg": 3.82174
+              },
+              "bl-r2a": {
+                "angleDeg": -1.45434
+              },
+              "bl-r2b": {
+                "angleDeg": 3.72709
+              },
+              "bl-r3a": {
+                "angleDeg": -1.40423
+              },
+              "bl-r3b": {
+                "angleDeg": 3.60442
+              }
+            }
+          },
+          {
+            "t": 5.6,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "culm-1a": {
+                "angleDeg": -1.19014
+              },
+              "culm-1b": {
+                "angleDeg": -2.13579
+              },
+              "plume-1": {
+                "angleDeg": -2.98449
+              },
+              "culm-2a": {
+                "angleDeg": -1.15997
+              },
+              "culm-2b": {
+                "angleDeg": -2.08004
+              },
+              "plume-2": {
+                "angleDeg": -2.9047
+              },
+              "culm-3a": {
+                "angleDeg": -1.13678
+              },
+              "culm-3b": {
+                "angleDeg": -2.03713
+              },
+              "plume-3": {
+                "angleDeg": -2.84313
+              },
+              "culm-4a": {
+                "angleDeg": -1.10895
+              },
+              "culm-4b": {
+                "angleDeg": -1.98557
+              },
+              "plume-4": {
+                "angleDeg": -2.76901
+              },
+              "bl-l1a": {
+                "angleDeg": -0.74664
+              },
+              "bl-l1b": {
+                "angleDeg": 1.86782
+              },
+              "bl-l2a": {
+                "angleDeg": -0.76313
+              },
+              "bl-l2b": {
+                "angleDeg": 1.91062
+              },
+              "bl-l3a": {
+                "angleDeg": -0.78413
+              },
+              "bl-l3b": {
+                "angleDeg": 1.96512
+              },
+              "bl-r1a": {
+                "angleDeg": -0.85761
+              },
+              "bl-r1b": {
+                "angleDeg": 2.15537
+              },
+              "bl-r2a": {
+                "angleDeg": -0.84275
+              },
+              "bl-r2b": {
+                "angleDeg": 2.117
+              },
+              "bl-r3a": {
+                "angleDeg": -0.82413
+              },
+              "bl-r3b": {
+                "angleDeg": 2.06882
+              }
+            }
+          },
+          {
+            "t": 6.8,
+            "pose": "windy",
+            "ease": "smooth",
+            "bones": {
+              "culm-1a": {
+                "angleDeg": -0.60232
+              },
+              "culm-1b": {
+                "angleDeg": -1.06837
+              },
+              "plume-1": {
+                "angleDeg": -1.47799
+              },
+              "culm-2a": {
+                "angleDeg": -0.59116
+              },
+              "culm-2b": {
+                "angleDeg": -1.04695
+              },
+              "plume-2": {
+                "angleDeg": -1.44592
+              },
+              "culm-3a": {
+                "angleDeg": -0.58275
+              },
+              "culm-3b": {
+                "angleDeg": -1.03084
+              },
+              "plume-3": {
+                "angleDeg": -1.42183
+              },
+              "culm-4a": {
+                "angleDeg": -0.57283
+              },
+              "culm-4b": {
+                "angleDeg": -1.01186
+              },
+              "plume-4": {
+                "angleDeg": -1.39351
+              },
+              "bl-l1a": {
+                "angleDeg": -0.39381
+              },
+              "bl-l1b": {
+                "angleDeg": 0.97107
+              },
+              "bl-l2a": {
+                "angleDeg": -0.39944
+              },
+              "bl-l2b": {
+                "angleDeg": 0.98606
+              },
+              "bl-l3a": {
+                "angleDeg": -0.40673
+              },
+              "bl-l3b": {
+                "angleDeg": 1.00551
+              },
+              "bl-r1a": {
+                "angleDeg": -0.43378
+              },
+              "bl-r1b": {
+                "angleDeg": 1.0782
+              },
+              "bl-r2a": {
+                "angleDeg": -0.42809
+              },
+              "bl-r2b": {
+                "angleDeg": 1.06284
+              },
+              "bl-r3a": {
+                "angleDeg": -0.42111
+              },
+              "bl-r3b": {
+                "angleDeg": 1.04406
               }
             }
           },

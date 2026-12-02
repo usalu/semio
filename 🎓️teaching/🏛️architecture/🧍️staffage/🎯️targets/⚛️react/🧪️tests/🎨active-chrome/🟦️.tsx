@@ -48,6 +48,20 @@ describe("🎨 active chrome", () => {
     expect(home.hasAttribute("aria-current")).toBe(false);
   });
 
+  it("directs the search shortcut to the catalog filter on All assets", async () => {
+    window.location.hash = "#/all";
+    const root = mount();
+    const search = await waitFor(() => {
+      const field = root.querySelector<HTMLInputElement>('[data-page="all"] input[type="search"]');
+      expect(field).toBeTruthy();
+      return field!;
+    });
+    expect(root.querySelector('header input[type="search"]')).toBeNull();
+    Object.defineProperty(search, "getClientRects", { value: () => [new DOMRect(0, 0, 200, 30)] });
+    fireEvent.keyDown(window, { key: "/" });
+    expect(document.activeElement).toBe(search);
+  });
+
   it("paints a pressed toggle and every selected segment with the active background", async () => {
     window.location.hash = "#/all";
     const root = mount();

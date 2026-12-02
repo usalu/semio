@@ -49,7 +49,7 @@ pub fn render(snapshot: &FlowSnapshot, config: &FlowMainWindowConfig, session: &
 
 /// 🗣️ Projects the already retained execution source.
 pub fn render_source(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,_config:&FlowMainWindowConfig,_session:&FlowEvalSession,locale:semio_plugin::Locale)->UiAssemblyResult<BuiltNode>{
-    let wire=flow::FlowHost::project_compiled_wire_literal(live,&flow::flow_neuron_kind_info_map());
+    let wire=flow::FlowHost::project_compiled_wire_literal(live,&flow::flow_neuron_kind_infos_ref());
     let scene = TextEditorScene::base(wire, Some("wire".into()), None);
     scene_surface(FLOW_PLAY_SURFACE_COMPILED, ContractSurfaceKind::TextEditor, &scene, semio_plugin::surface_name(locale, "Compiled wire format", "Kompiliertes Wire-Format"), None)
 }

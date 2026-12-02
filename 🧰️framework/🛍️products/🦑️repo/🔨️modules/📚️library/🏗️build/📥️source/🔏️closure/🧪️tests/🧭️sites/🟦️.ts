@@ -3,7 +3,7 @@ import Ajv from"ajv";
 import{spawn}from"node:child_process";
 import{createHash}from"node:crypto";
 import{createRequire}from"node:module";
-import{mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync}from"node:fs";
+import{mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{buildSourceClosureIdentityV1,buildSourceClosureStreamLoaderV1}from"../../🟦️.ts";
@@ -13,10 +13,42 @@ import sitesCatalog from"../../../../../⚡️caching/🚀️bootstrap/🛠️to
 import{buildSourceClosureNodeArgumentsV1}from"../../🟢️node/🟨️.mjs";
 import policyContract from"../../🧬️schema/🔣️.json";
 import fixture from"./🔣️.json";
+import mountFixture from"./📦️mount.json";
 
 type Outcome={status:"ok";value:unknown}|{status:"refused";message:string};
 const fixtureSchema={type:"object",additionalProperties:false,required:["version","entry","roots","files","late","cases","drift"],properties:{version:{const:1},entry:{type:"string"},roots:{type:"object",additionalProperties:{type:"array",items:{type:"string"}}},files:{type:"object",additionalProperties:{type:"string"}},late:{type:"object",additionalProperties:{type:"string"}},drift:{type:"object",additionalProperties:false,required:["file","text","code"],properties:{file:{type:"string"},text:{type:"string"},code:{enum:Object.keys(closureRefusalMessagesV1)}}},cases:{type:"array",minItems:1,items:{type:"object",additionalProperties:false,required:["name","expression","outcome"],properties:{name:{type:"string",minLength:1},expression:{type:"string",minLength:1},outcome:{enum:["ok","refused"]},value:{},code:{enum:Object.keys(closureRefusalMessagesV1)}}}}}};
 const prefix=(code:string,language:"en"|"de")=>(closureRefusalMessagesV1 as Record<string,Record<string,{refusal:string}>>)[code]![language]!.refusal.split("{")[0]!;
+
+/** 🪢️ A source snapshot explicitly attaches independently stored packages. The native resolver witnesses both the selected export and lookup through unbound ancestors. */
+test("captures explicitly attached packages by version and refuses unattached ancestor packages",async()=>{
+ const area=mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"cm-"));
+ const signal=new AbortController().signal,name=mountFixture.package,packageRoot=join(area,"node_modules",name),entry="main.ts";
+ const manifest=(version:string)=>writeFileSync(join(packageRoot,"package.json"),JSON.stringify({name,version,main:mountFixture.entry}));
+ try{
+  mkdirSync(packageRoot,{recursive:true});
+  writeFileSync(join(packageRoot,mountFixture.entry),`module.exports=${JSON.stringify(mountFixture.value)}`);
+  for(const row of mountFixture.cases){
+   manifest(mountFixture.version);
+   const root=join(area,row.scope),source=join(root,entry),memo=join(area,row.scope+".memo.json"),served:string[]=[];
+   mkdirSync(join(root,"node_modules"),{recursive:true});
+   writeFileSync(join(root,"package.json"),JSON.stringify({private:true,dependencies:{[name]:mountFixture.version}}));
+   writeFileSync(source,`import value from ${JSON.stringify(name)}; export default value;`);
+   if(row.mount)symlinkSync(packageRoot,join(root,"node_modules",name),"junction");
+   const native=createRequire(source);
+   expect(realpathSync(native.resolve(name))).toBe(join(packageRoot,mountFixture.entry));
+   expect(native(name)).toBe(mountFixture.value);
+   const capture=()=>captureNxAuthorizerSourcesV1(root,entry,signal,{installed:true,memo:{file:memo,served:mode=>served.push(mode)}});
+   if(!row.accepted){await expect(capture()).rejects.toThrow("Closed authorizer relative source path required");continue;}
+   for(const version of [mountFixture.version,mountFixture.version,mountFixture.changedVersion]){
+    manifest(version);
+    const captured=await capture();
+    expect(nxAuthorizerCapturedImportsV1(root,captured).get(entry)?.[name]).toBe(`installed:${name}@${version}`);
+    expect(captured.manifest.sources.map(item=>item.path)).toEqual([entry,"package.json"]);
+   }
+   expect(served).toEqual(["capture","memo","capture"]);
+  }
+ }finally{rmSync(area,{recursive:true,force:true});}
+});
 
 /** ▶️ Runs the captured entry of the fixture workspace through the real stream loader. */
 async function runLoaderV1(workspace:string,text:string,sha:string,language:string):Promise<Record<string,Outcome>|string>{

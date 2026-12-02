@@ -51,3 +51,21 @@ Landing gates (H327 train A, H329 train B) are the critical path and were starve
 
 ## Addendum 03:05 (11/30): proof overlays never symlink into live
 Three lanes (H333, H344, H345) wrote staged files into LIVE through symlinked proof overlays. Until H349's `repo` proof primitive lands: build overlays only by copying/APFS-cloning (`cp -c -R` on macOS) — never symlinks to live paths; before and after each proof run, hash the stage's base files in live and abort + report if any changed.
+
+## Addendum 04:5x (11/30): proofs only via `repo land proof`
+Once H349/stage is landed (W/result-H349.md), every proof of a stage runs as `repo land proof <stage-dir> -- <command...>`: it builds the private overlay (live + stage, no links into live except the shared .cache), runs the command under a capacity grant and refuses, naming the files, a run that changed a staged path of the live tree. No hand-made proof overlays, no scripts that link or write into the live tree, no proof by editing a live file. Until it is landed the 03:05 rule (copy/clone only, hash the stage bases before and after) stays.
+
+## Addendum 06:50 (11/30): `repo land batch` ignores --dry-run
+`repo land batch … --dry-run` APPLIES (incident H358 06:3x). Repair lanes never call `land batch`; check one stage with `repo land check <dir>`. Only the two trains (H352, H359) land. Fix pending in H361.
+
+## Addendum 13:10 (11/30): logs only under the ticket-root generated folder
+`wave-1127/🗑️generated` is not the ticket's generated folder and gets swept (H352/H359/H374 lost logs). Write logs to `T/🗑️generated/<LANE>/` (T = ticket root) or the scratchpad.
+
+## Addendum 14:20 (11/30): land overlays as clones now
+Run every `repo land check` / `repo land` with `SEMIO_LAND_CACHE=$HOME/.l-<LANE>` (H379 workaround): the overlay becomes an APFS clone on the data volume, so the cas-volume free-space wait no longer applies. Delete your `$HOME/.l-<LANE>` when your lane ends.
+
+## Addendum 14:55 (11/30): at most 3 land checks machine-wide
+23 concurrent `repo land check`s starved the sole lander (H380 silent 80 min, load 68). Every lane EXCEPT the lander H380 wraps each land check: `T/🧰️scripts/land-slot/run.sh <LANE> env SEMIO_LAND_CACHE=$HOME/.l-<LANE> repo land check …` (waits for one of 3 slots). Lanes with a check running now: let it finish, wrap the next one.
+
+## Addendum 15:40 (11/30): landing first, staging second
+The lander H380 fails on capacity-grant timeouts (memory short, load ~58) while 14 lanes run local proofs. Until the staged backlog has landed: lanes H385, H387, H389, H390, H393, H394 run NO land checks and no test suites heavier than one small file; finish design and staging, then write a "STAGED, check pending" line and stop. Repair partner H392 and H381/H382/H395 (landing-critical) keep their slots.

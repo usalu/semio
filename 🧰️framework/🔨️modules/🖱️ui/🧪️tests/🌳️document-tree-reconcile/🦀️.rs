@@ -706,6 +706,80 @@ fn engine_surface_root_record(id: u64, key: &str, kind: &str) -> serde_json::Val
 }
 
 #[test]
+fn wire_world3d_snapshot_cannot_claim_a_receiver_owned_slot() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🌍️snapshot-authority/🔣️.json")).unwrap();
+    let descriptor = ui_scene::World3dSnapshotDescriptor { revision: 7, generation: 9, page_count: 1, item_count: 0, byte_count: 0, draw_count: 0, draw_instance_count: 0, draw_byte_count: 0 };
+    let token = ui_scene::world3d_snapshot_begin(descriptor).unwrap();
+    let mut page = ui_scene::World3dSnapshotPage::new(ui_scene::World3dSnapshotPageKind::Camera);
+    page.seal().unwrap();
+    ui_scene::world3d_snapshot_admit_page(token, page).unwrap();
+    let local = ui_scene::world3d_snapshot_seal(token).unwrap();
+    let meshes = serde_json::to_string(&fixture["meshes"]).unwrap();
+    let instances = serde_json::to_string(&fixture["instances"]).unwrap();
+    let mut authored = ui_scene::World3dScene::base("{}".into(), meshes.clone(), instances.clone(), "{}".into());
+    authored.snapshot = Some(local);
+    let props = ui_scene::encode(ui_contract::SurfaceKind::World3d, &authored).unwrap();
+    let mut root = engine_surface_root_record(0, "scene.foreign", "world-3d");
+    let mut component = serde_json::to_value(props).unwrap();
+    component["type"] = serde_json::json!("surface");
+    root["component"] = component;
+    let mut tree = UiTree::new();
+    tree.publish_document(tiny_document("scene-window", 1, &root, None));
+    let mut cursor = UiDocumentReconcileCursor::default();
+    assert_eq!(reconcile_window(&mut tree, &mut cursor, 11, "scene-window"), UiDocumentReconcileStep::Complete);
+    let node = tree.document_node(UiNodeId(0)).and_then(|id| tree.node(id)).unwrap();
+    let UiNode::ComponentScene(node) = &node.spec.0 else { panic!("expected scene") };
+    let scene = node.world_3d.as_ref().unwrap();
+    assert_eq!(scene.snapshot, None, "wire numbers cannot authorize the receiver's live local slot");
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&scene.meshes_json).unwrap(), fixture["meshes"]);
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&scene.instances_json).unwrap(), fixture["instances"]);
+    assert!(ui_scene::world3d_snapshot_with_page(local, 0, |_| ()).is_ok(), "direct local ownership survives");
+    retire(tree);
+    ui_scene::world3d_snapshot_begin_close(local).unwrap();
+    while !ui_scene::world3d_snapshot_close_step(local).unwrap() {}
+}
+
+#[test]
+fn wire_canvas2d_snapshot_keeps_authored_layers_separate_from_local_storage() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🌍️snapshot-authority/🔣️.json")).unwrap();
+    let local_bytes = b"{\"id\":\"renderer-local\"}";
+    let descriptor = ui_scene::Canvas2dSnapshotDescriptor { revision: 7, generation: 9, page_count: 1, byte_count: local_bytes.len() as u32 };
+    let token = ui_scene::canvas2d_snapshot_begin(descriptor).unwrap();
+    let mut page = ui_scene::Canvas2dSnapshotPage::new();
+    page.push(local_bytes).unwrap();
+    page.seal().unwrap();
+    assert!(ui_scene::canvas2d_snapshot_admit_page(token, page).is_ok());
+    let local = ui_scene::canvas2d_snapshot_seal(token).unwrap();
+    let authored = ui_scene::Canvas2dScene {
+        framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0,
+        layers_json: serde_json::to_string(&fixture["canvas2dLayers"]).unwrap(),
+        snapshot: Some(local), tool_run_trace: None, lanes: Vec::new(),
+    };
+    let props = ui_scene::encode(ui_contract::SurfaceKind::Canvas2d, &authored).unwrap();
+    let mut root = engine_surface_root_record(0, "scene.foreign-canvas", "canvas-2d");
+    let mut component = serde_json::to_value(props).unwrap();
+    component["type"] = serde_json::json!("surface");
+    root["component"] = component;
+    let mut tree = UiTree::new();
+    tree.publish_document(tiny_document("scene-window", 1, &root, None));
+    let mut cursor = UiDocumentReconcileCursor::default();
+    assert_eq!(reconcile_window(&mut tree, &mut cursor, 11, "scene-window"), UiDocumentReconcileStep::Complete);
+    let node = tree.document_node(UiNodeId(0)).and_then(|id| tree.node(id)).unwrap();
+    let UiNode::ComponentScene(node) = &node.spec.0 else { panic!("expected scene") };
+    let scene = node.canvas_2d.as_ref().unwrap();
+    let wire_snapshot = scene.snapshot;
+    let layers = serde_json::from_str::<serde_json::Value>(&scene.layers_json).unwrap();
+    assert!(ui_scene::canvas2d_snapshot_with_page(local, 0, |page| assert_eq!(page.bytes(), local_bytes)).is_ok());
+    retire(tree);
+    ui_scene::canvas2d_snapshot_begin_close(local).unwrap();
+    while !ui_scene::canvas2d_snapshot_close_step(local).unwrap() {}
+    assert_eq!(wire_snapshot, None);
+    assert_eq!(layers, fixture["canvas2dLayers"]);
+}
+
+#[test]
 fn same_key_scene_kind_replacement_emits_the_exact_old_identity_once() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut tree = UiTree::new();

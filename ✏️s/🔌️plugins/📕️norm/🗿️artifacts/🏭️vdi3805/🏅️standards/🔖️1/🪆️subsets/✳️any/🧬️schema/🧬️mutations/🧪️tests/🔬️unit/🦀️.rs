@@ -216,3 +216,33 @@ fn a_configuration_edit_leaves_a_diverged_record_alone() {
     let (next, _) = apply_vdi3805_mutation(&base, &step).expect("applies");
     assert_eq!(next.catalog.products[0].records, base.catalog.products[0].records, "a record that never mirrored the attributes is not rewritten");
 }
+
+#[test]
+fn a_curve_point_edit_replaces_the_typed_points_and_undoes() {
+    #[derive(semio_framework_value_derive::FromValue)]
+    #[value(rename_all = "camelCase")]
+    struct CurveEdit {
+        path: String,
+        unsupported_path: String,
+        index: usize,
+        value: f64,
+        before: Vec<semio_s_artifact_norm_vdi3805_model::CurvePoint>,
+        mutation: Vdi3805Mutation,
+    }
+    let fixture: CurveEdit = semio_framework_pack_json::from_json_str(
+        include_str!("../../../../🧪️tests/🧫️fixtures/📈️indexed-curve-edit/🔣️.json"),
+        semio_framework_pack_json::JsonMemberPolicy::Reject,
+    ).expect("indexed curve edit fixture");
+    let base = semio_s_artifact_norm_vdi3805_model::conforming_valve_dataset();
+    let Vdi3805Mutation::ChangeCurvePoints(expected) = &fixture.mutation else { panic!("expected a typed curve mutation") };
+    assert_eq!(base.curves.get(&expected.id).expect("curve").points, fixture.before);
+    assert!(can_set_field(&fixture.path));
+    assert!(!can_set_field(&fixture.unsupported_path));
+    let edit = semio_s_plugin_norm_app_surface::NormEdit::SetField { path: fixture.path, value: semio_framework_value::DslValue::float(fixture.value) };
+    let steps = resolve_edit(&base, &edit).expect("point edit resolves");
+    assert_eq!(steps, [fixture.mutation.clone()]);
+    let next = round_trip(&base, &fixture.mutation);
+    let points = &next.curves.get(&expected.id).expect("curve").points;
+    assert_eq!(points, &expected.new_points);
+    assert_eq!(points[fixture.index].y, fixture.value);
+}

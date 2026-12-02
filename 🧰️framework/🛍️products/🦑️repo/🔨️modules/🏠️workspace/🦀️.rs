@@ -594,6 +594,16 @@ pub fn select_repo_root(start: &Path, explicit: Option<&Path>) -> Result<PathBuf
     Ok(selected)
 }
 
+/// 🔌️ Selects an MCP root by explicit option, workspace environment, or nearest paired workspace.
+pub fn select_mcp_root(start: &Path, explicit: Option<&Path>, workspace: Option<&Path>, repo: Option<&Path>) -> Result<PathBuf, String> {
+    if let Some(selected) = explicit.or(workspace.filter(|v| !v.as_os_str().is_empty())).or(repo.filter(|v| !v.as_os_str().is_empty())) { return select_repo_root(start, Some(selected)); }
+    let start = strip_verbatim(&fs::canonicalize(start).map_err(|error| error.to_string())?);
+    let root = ascend(&start, |candidate| {
+        candidate.join("📋️project.json").is_file() && fs::read(candidate.join("package.json")).ok().and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok()).is_some_and(|value| value.get("workspaces").is_some())
+    }).ok_or_else(|| "Repository root not found; supply --repo or SEMIO_WORKSPACE_ROOT / Repository-Wurzel nicht gefunden".to_string())?;
+    select_repo_root(&start, Some(&root))
+}
+
 /// ⬆️ Walks from `dir` to the filesystem root and returns the first accepted directory.
 fn ascend(dir: &Path, matcher: impl Fn(&Path) -> bool) -> Option<PathBuf> {
     let mut current = dir.to_path_buf();

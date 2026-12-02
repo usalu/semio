@@ -3,7 +3,7 @@
 
 use super::*;
 use semio_plugin::plugin_app_close_prelude as ui;
-use semio_plugin::{ActionId, Buildable, HasBase, HasChildren, PluginAssemblyError, SurfaceKind, UiAssemblyResult, UiMapBuilder, UiText, UiValue, WindowKindDefinition, WindowOptions};
+use semio_plugin::{tree_window_indexed_item, tree_window_indexed_section, ActionId, Buildable, HasBase, HasChildren, PluginAssemblyError, SurfaceKind, TreeWindows, UiAssemblyResult, UiMapBuilder, UiText, UiValue, WindowKindDefinition, WindowOptions};
 use semio_ui_locale::{Locale, LocalizedLabel};
 
 //#region 🖼️Thumbnails
@@ -44,7 +44,16 @@ pub struct Thumbnail {
 }
 
 pub fn thumbnails(snapshot: &PdfSnapshot, edge: f64) -> Vec<Thumbnail> {
-    page_viewports(snapshot).enumerate().map(|(page, viewport)| {
+    thumbnail_range(snapshot, edge, 0..snapshot.pages.len())
+}
+
+/// 🖼️ Scales only the requested pages, independently of their stacked positions.
+pub fn thumbnail_range(snapshot: &PdfSnapshot, edge: f64, range: std::ops::Range<usize>) -> Vec<Thumbnail> {
+    let start = range.start.min(snapshot.pages.len());
+    let end = range.end.min(snapshot.pages.len()).max(start);
+    snapshot.pages[start..end].iter().enumerate().map(|(offset, source)| {
+        let page = start + offset;
+        let viewport = PageViewport::new(source.media_box, source.crop_box, source.rotate, source.user_unit, 0.0);
         let [_, _, width, height] = viewport.clip_rect();
         let scale = edge / width.max(height).max(1.0);
         Thumbnail { page, width: (width * scale).round().max(1.0), height: (height * scale).round().max(1.0), target: format!("p{page}:paper") }
@@ -87,17 +96,20 @@ fn numbers(entries: &[(&str, f64)]) -> UiAssemblyResult<UiValue> {
 }
 
 /// 🖼️ The strip body: one tree section of page rows, because a tree renders only its sections. `object_domain` is the page editor's object selection domain; activating a row selects that page in it. Rows activate through their [`semio_plugin::activation_target`], never a record `Activate` binding, which the retained UI contract refuses (`invalidRowTarget`).
-pub fn render_thumbnail_strip(snapshot: &PdfSnapshot, controller_id: &str, object_domain: &str, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
-    render_thumbnail_strip_marked(snapshot, controller_id, object_domain, locale, &|_| Vec::new())
+pub fn render_thumbnail_strip(snapshot: &PdfSnapshot, windows: &TreeWindows<'_>, controller_id: &str, object_domain: &str, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+    render_thumbnail_strip_marked(snapshot, windows, controller_id, object_domain, locale, &|_| Vec::new())
 }
 
 /// 👥️ [`render_thumbnail_strip`] with the captions of the collaborators on each page appended to its row text, so the row says who is there in words and not only in colour.
-pub fn render_thumbnail_strip_marked(snapshot: &PdfSnapshot, controller_id: &str, object_domain: &str, locale: Locale, peers: &dyn Fn(usize) -> Vec<String>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+pub fn render_thumbnail_strip_marked(snapshot: &PdfSnapshot, windows: &TreeWindows<'_>, controller_id: &str, object_domain: &str, locale: Locale, peers: &dyn Fn(usize) -> Vec<String>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
     let action = |name: &str| ActionId::try_v1(controller_id, name).ok_or_else(|| error("pdf.thumbnails.action"));
     let count = snapshot.pages.len();
-    let mut section = semio_ui_contract::tree_section(ui::Label(UiText::clipped(&label(locale, "Pages", "Seiten")))).try_id("pdf-thumbnails-pages").map_err(|_| error("pdf.thumbnails.section-id"))?.default_open(true);
-    for thumbnail in thumbnails(snapshot, THUMBNAIL_EDGE) {
-        let page = thumbnail.page;
+    let title = ui::Label(UiText::clipped(&label(locale, "Pages", "Seiten")));
+    let section = if count == 0 {
+        let empty = semio_ui_contract::tree_item(ui::Label(UiText::clipped(empty_label(locale)))).try_id("pdf-thumbnails-empty").map_err(|_| error("pdf.thumbnails.empty-id"))?.try_build().map_err(|_| error("pdf.thumbnails.empty"))?;
+        semio_ui_contract::tree_section(title).try_id("pdf-thumbnails-pages").map_err(|_| error("pdf.thumbnails.section-id"))?.default_open(true).try_child(empty).map_err(|_| error("pdf.thumbnails.child"))?.try_build().map_err(|_| error("pdf.thumbnails.section"))?
+    } else { tree_window_indexed_section(windows, "pdf-thumbnails-pages", title, true, count, |page| {
+        let thumbnail = thumbnail_range(snapshot, THUMBNAIL_EDGE, page..page + 1).into_iter().next().ok_or_else(|| error("pdf.thumbnails.page"))?;
         let mut text = format!("{} {} / {count} ({}x{})", label(locale, "Page", "Seite"), page_number(page), thumbnail.width, thumbnail.height);
         let here = peers(page);
         if !here.is_empty() {
@@ -110,24 +122,24 @@ pub fn render_thumbnail_strip_marked(snapshot: &PdfSnapshot, controller_id: &str
         }
         let mut drag = semio_ui_contract::UiFixedMap::default();
         drag.try_push(UiText::clipped(THUMBNAIL_DRAG_KEY), UiText::clipped(&page_number(page).to_string())).map_err(|_| error("pdf.thumbnails.drag"))?;
-        let mut row = semio_ui_contract::tree_item(ui::Label(UiText::clipped(&text))).try_id(format!("pdf-thumbnail-{page}")).map_err(|_| error("pdf.thumbnails.entry-id"))?
+        let row_id = format!("pdf-thumbnail-{page}");
+        let row = semio_ui_contract::tree_item(ui::Label(UiText::clipped(&text))).try_id(&row_id).map_err(|_| error("pdf.thumbnails.entry-id"))?
             .default_open(false).draggable(true).drag_data(drag)
             .target(semio_plugin::activation_target((action(semio_plugin::INTERACTION_SELECT_ACTION_ID)?, Some(UiValue::Map(selection.finish()))))?)
             .try_on_with(ui::Trigger::Drop, action("move-page")?, numbers(&[("x", page_number(page) as f64)])?).map_err(|_| error("pdf.thumbnails.drop"))?;
-        for (id, text, to) in [("earlier", move_label(locale, page, false), page.checked_sub(1)), ("later", move_label(locale, page, true), Some(page + 1))] {
-            let Some((from, to)) = to.and_then(|to| reorder_args(count, page, to)) else { continue };
+        let earlier = page > 0;
+        let later = page + 1 < count;
+        tree_window_indexed_item(windows, row, &row_id, false, usize::from(earlier) + usize::from(later), |index| {
+            let later = !earlier || index > 0;
+            let id = if later { "later" } else { "earlier" };
+            let (from, to) = (page, if later { page + 1 } else { page - 1 });
+            let text = move_label(locale, page, later);
             let item = semio_ui_contract::tree_item(ui::Label(UiText::clipped(&text))).try_id(format!("pdf-thumbnail-{page}-{id}")).map_err(|_| error("pdf.thumbnails.move-id"))?
                 .target(semio_plugin::activation_target((action("move-page")?, Some(numbers(&[("page", page_number(from) as f64), ("x", page_number(to) as f64)])?)))?)
                 .try_build().map_err(|_| error("pdf.thumbnails.move"))?;
-            row = row.try_child(item).map_err(|_| error("pdf.thumbnails.child"))?;
-        }
-        section = section.try_child(row.try_build().map_err(|_| error("pdf.thumbnails.entry"))?).map_err(|_| error("pdf.thumbnails.child"))?;
-    }
-    if count == 0 {
-        let empty = semio_ui_contract::tree_item(ui::Label(UiText::clipped(empty_label(locale)))).try_id("pdf-thumbnails-empty").map_err(|_| error("pdf.thumbnails.empty-id"))?.try_build().map_err(|_| error("pdf.thumbnails.empty"))?;
-        section = section.try_child(empty).map_err(|_| error("pdf.thumbnails.empty"))?;
-    }
-    let section = section.try_build().map_err(|_| error("pdf.thumbnails.section"))?;
+            Ok(item)
+        })
+    })? };
     semio_ui_contract::tree().try_id("pdf-thumbnails").map_err(|_| error("pdf.thumbnails.root-id"))?.try_child(section).map_err(|_| error("pdf.thumbnails.section"))?.try_build().map_err(|_| error("pdf.thumbnails.root"))
 }
 

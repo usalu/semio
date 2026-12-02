@@ -9,16 +9,24 @@ use semio_s_artifact_cad_cad_io::import_admission::{cad_import_target_pane, CadI
 
 type Request = ArtifactReservedToolJobRequest<EditorApp<CadPlayApp>>;
 
-/// 🧵️ The staged work of one picked CAD file: admit, read slice by slice, decode once, publish.
-#[derive(Default)]
+/// 🧵️ The staged work of one picked CAD file: admit, read slice by slice, decode once, qualify the existing pane children the object lands on through the shared child-edit work, publish.
 pub(super) struct CadPickedImportWork {
     run: CadImportRun,
     pane: Option<CadPaneId>,
     ready: Option<(CadImportFormat, Vec<u8>)>,
+    edit: CadChildEditWork,
+    staged: bool,
+    supplied: bool,
     completed: bool,
     closing: bool,
     rejection: std::mem::ManuallyDrop<Option<semio_plugin::app::ArtifactToolCompletionRejection<EditorApp<CadPlayApp>>>>,
     retirement: semio_framework_value::retained_clone::RetainedCloneClose,
+}
+
+impl Default for CadPickedImportWork {
+    fn default() -> Self {
+        Self { run: CadImportRun::default(), pane: None, ready: None, edit: CadChildEditWork::new("importCadFile"), staged: false, supplied: false, completed: false, closing: false, rejection: Default::default(), retirement: Default::default() }
+    }
 }
 
 fn invalid(reason: &'static str) -> OriginalTurnFailure {
@@ -51,7 +59,7 @@ impl CadPickedImportWork {
                 return Err(error);
             }
         };
-        if self.ready.is_none() {
+        if self.ready.is_none() && !self.supplied {
             let Some(pages) = received.bytes.original() else {
                 return Err(invalid("the picked CAD file lost its original pages"));
             };
@@ -78,19 +86,50 @@ impl CadPickedImportWork {
         let owned = request.parent_document_id.len() + request.authoring_seed.len();
         let copied = 2 * size_of::<AppOperationContext>() + 2 * size_of::<ChildContentView>() + owned;
         let demand = RetirementDemand { copy_bytes: copied, capacity_bytes: owned, release_bytes: owned, depth: 1 };
-        if !cx.retained_work_can_enter(demand) {
-            return Ok(None);
+        if !self.staged {
+            let tool = CAD_RETAINED_TOOL_IDS.iter().position(|id| *id == "importCadFile").ok_or_else(|| invalid("the CAD import tool is not a retained tool"))?;
+            self.staged = self.edit.stage_tool(tool, cx)?;
+            return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
         }
-        let (format, bytes) = self.ready.take().expect("checked above");
-        let operation = AppOperationContext { retained: request.retained, app_instance_id: request.app_instance_id, parent_document_id: request.parent_document_id.clone(), operation_id: cx.operation().0, generation: cx.generation().0, canonical_base_revision: request.canonical_base_revision, authoring_seed: request.authoring_seed.clone() };
-        let capacity = operation.parent_document_id.capacity() + operation.authoring_seed.capacity();
-        let doc = ArtifactView::with_children(request.snapshot.as_ref(), request.history.as_ref(), request.children.clone()).bound_to_operation(operation);
-        cx.set_stage("cad-import-decode");
-        let emit = import_cad_file::import_value_emit(format, &semio_framework_value::DslValue::Bytes(bytes), pane, &doc);
-        drop(doc);
-        cx.consume_fuel(1);
-        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copied, retained_capacity_bytes: capacity, released_bytes: capacity })?;
-        let (emit, _replaced) = emit?;
+        if !self.supplied {
+            if !cx.retained_work_can_enter(demand) {
+                return Ok(None);
+            }
+            let (format, bytes) = self.ready.take().expect("the file is read before its edit is decided");
+            let operation = AppOperationContext { retained: request.retained, app_instance_id: request.app_instance_id, parent_document_id: request.parent_document_id.clone(), operation_id: cx.operation().0, generation: cx.generation().0, canonical_base_revision: request.canonical_base_revision, authoring_seed: request.authoring_seed.clone() };
+            let capacity = operation.parent_document_id.capacity() + operation.authoring_seed.capacity();
+            let doc = ArtifactView::with_children(request.snapshot.as_ref(), request.history.as_ref(), request.children.clone()).bound_to_operation(operation);
+            cx.set_stage("cad-import-decode");
+            let emit = import_cad_file::import_value_emit(format, &semio_framework_value::DslValue::Bytes(bytes), pane, &doc);
+            drop(doc);
+            cx.consume_fuel(1);
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copied, retained_capacity_bytes: capacity, released_bytes: capacity })?;
+            self.edit.supply(emit?.0)?;
+            self.supplied = true;
+            return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+        }
+        if !self.edit.has_operation() {
+            if !self.edit.admit_operation(request, cx)? { return Ok(None); }
+            return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+        }
+        cx.set_stage("cad-import-qualify");
+        let mut qualified = Ok(None);
+        let mut progressed = false;
+        for _ in 0..64 {
+            let before = (cx.fuel_remaining(), cx.retained_progress());
+            let source = ChildEditSource::Request { read: &request.snapshot_read, children: &request.children };
+            qualified = self.edit.advance(&source, cx);
+            if !matches!(qualified, Ok(None)) {
+                break;
+            }
+            progressed |= before != (cx.fuel_remaining(), cx.retained_progress());
+            if cx.should_yield() || cx.is_cancelled() || before == (cx.fuel_remaining(), cx.retained_progress()) {
+                break;
+            }
+        }
+        let Some(emit) = qualified? else {
+            return if progressed { JobOutcomeBorrow::admit_yield(cx).map_err(Into::into) } else { Ok(None) };
+        };
         if let Err(rejected) = request.completion.complete(Ok(emit), EphemeralEmit::default()) {
             *self.rejection = Some(rejected);
             return Err(invalid("the picked CAD file's completion was rejected"));
@@ -124,12 +163,18 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<CadP
     }
 
     fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
-        self.demands(body)
+        if self.edit.terminal_is_empty() { self.demands(body) } else { self.edit.close_demands(body) }
     }
 
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, OriginalTurnFailure> {
         self.closing = true;
         self.ready = None;
+        if !self.edit.terminal_is_empty() {
+            return Ok(match self.edit.close_step(cx)? {
+                semio_framework_job::InteractiveJobCloseStep::Complete { progress } => semio_framework_job::InteractiveJobCloseStep::Pending { progress },
+                step => step,
+            });
+        }
         let body = cx.retained_grant().maximum_copy_bytes;
         let demand = self.demands(body)?;
         let step = semio_framework_job::close_original_effect_step(cx, demand, |effect| {
@@ -144,6 +189,6 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<CadP
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.closing && self.rejection.is_none() && self.retirement.is_empty()
+        self.closing && self.edit.terminal_is_empty() && self.rejection.is_none() && self.retirement.is_empty()
     }
 }

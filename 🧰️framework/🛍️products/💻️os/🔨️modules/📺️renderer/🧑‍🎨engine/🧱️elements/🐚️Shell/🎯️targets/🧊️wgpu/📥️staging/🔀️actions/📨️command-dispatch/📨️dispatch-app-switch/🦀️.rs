@@ -4,6 +4,18 @@ use super::*;
 
 //#region ShellActions
 impl<'ctx> ActionsCtx<'ctx> {
+    /// 📥️ Routes a space action's document loads through its exact current session owner.
+    pub fn queue_space_route_loads(&mut self, owner: &ActiveSession, effects: Vec<semio_framework::kernel::Effect>) -> Result<(), String> {
+        use semio_framework::kernel::Effect;
+        let loads: Vec<_> = effects.into_iter().filter(|effect| matches!(effect, Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. })).collect();
+        if loads.is_empty() { return Ok(()); }
+        if self.docs.session.as_ref().is_none_or(|session| session.plugin_id != owner.plugin_id || session.instance_id != owner.instance_id) || loads.iter().any(|effect| matches!(effect, Effect::LoadOperationDocument { origin, .. } if origin.receiver != owner.instance_id)) {
+            return Err("wgpu-document-load.owner".into());
+        }
+        self.as_window_actions().queue_host_effects(&owner.app.controller_id, loads);
+        Ok(())
+    }
+
     /// 🎛️ Sends one owner-qualified non-OS command through the program command boundary.
     ///
     /// 🪟️ The LIVE view, exactly as `dispatch_action` and React's `makeEffectDispatchOne`
@@ -485,9 +497,13 @@ impl<'ctx> ActionsCtx<'ctx> {
             let action = ActionDescriptor { controller_id: session.app.controller_id.clone(), action: "openSpace".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "spaceId": space_id }) };
             let action_json = serde_json::to_string(&action).map_err(|err| err.to_string())?;
             let result = program.handle_action(session.instance_id, &action_json, &session.view_state).await.map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome))?;
-            for effect in &result.requested_effects {
-                if let semio_framework::kernel::Effect::LoadDocument { pack, spr } = effect {
-                    program.load_app_document_pack(session.instance_id, pack, spr).await.map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome))?;
+            if result.requested_effects.iter().any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadOperationDocument { .. })) {
+                self.queue_space_route_loads(&session, result.requested_effects)?;
+            } else {
+                for effect in &result.requested_effects {
+                    if let semio_framework::kernel::Effect::LoadDocument { pack, spr } = effect {
+                        program.load_app_document_pack(session.instance_id, pack, spr).await.map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome))?;
+                    }
                 }
             }
             self.as_session().sync_session_chrome();

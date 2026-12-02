@@ -7,7 +7,7 @@ import fixture from"./🔣️.json"with{type:"json"};
 import{dirname,join}from"node:path";
 import{fileURLToPath,pathToFileURL}from"node:url";
 import{GRAPH_FARM_POLICY_V1,choosePoolV1,createFarmV1}from"../../🏊️pool/🟨️.mjs";
-import{farmHeldV1}from"../../🟨️.mjs";
+import{farmHeldV1,steeredPoolWidthV1}from"../../🟨️.mjs";
 import{testPythonV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{FOOTPRINT_POLICY_V1}from"../../../../../../🧠️memory/🦶️footprint/🟨️.mjs";
 import{PLAN_STAGE_POLICY_V1}from"../../../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
@@ -36,6 +36,26 @@ test("a hold that lifts while jobs wait lets the farm run side by side again",as
  const rows=await work;await pool.close();
  expect(rows.length).toBe(6);expect(overlap(rows)).toBe(2);
 },120000);
+
+test("a width of one runs the jobs one after the other and finishes all of them, a width that grows while jobs wait lets both workers run, a width of zero starts nothing",async()=>{
+ let width=1;const narrow=farm({width:()=>width}),work=run(narrow,6);
+ await new Promise(done=>setTimeout(done,150));width=2;
+ const rows=await work;await narrow.close();
+ expect(rows.length).toBe(6);expect(overlap(rows.slice(0,1)),"the first job ran alone").toBe(1);expect(overlap(rows)).toBe(2);
+ const one=farm({width:()=>1}),single=await run(one,4);await one.close();
+ expect(overlap(single),"width 1: never two jobs side by side").toBe(1);
+ let zero=0;const none=farm({width:()=>zero}),later=run(none,2);
+ await new Promise(done=>setTimeout(done,200));expect(none.snapshot.busy,"width 0: nothing dispatched").toBe(0);zero=1;
+ expect((await later).length).toBe(2);await none.close();
+},120000);
+
+test("the width of the whole read is shared by its pools: a pool may run what the width leaves after the busy workers of the other open pools, and without steering nothing limits it",()=>{
+ const pool=(busy:number,closing=false)=>({closing,farm:{snapshot:{busy}}}),mine=pool(0),pools=[mine,pool(1),pool(1),pool(2,true),{closing:false}];
+ expect(steeredPoolWidthV1(mine,undefined,pools)).toBe(Infinity);
+ expect(steeredPoolWidthV1(mine,4,pools),"4 workers less 2 busy in the other open pools").toBe(2);
+ expect(steeredPoolWidthV1(mine,2,pools)).toBe(0);expect(steeredPoolWidthV1(mine,1,pools),"more busy than the width: nothing is dispatched").toBe(-1);
+ expect(steeredPoolWidthV1(pools[1],4,pools),"a pool does not count itself").toBe(3);
+});
 
 test("the farm holds when the tree plus the child it would admit passes the hard share of the ceiling, never without a gate, and reads a footprint no older than the declared meter time",()=>{
  const MiB=1048576,grant=6553*MiB,allowance=PLAN_STAGE_POLICY_V1.farmWorkerPeakMegabytes["project-farm"],limit=grant*FOOTPRINT_POLICY_V1.hardPercent/100;

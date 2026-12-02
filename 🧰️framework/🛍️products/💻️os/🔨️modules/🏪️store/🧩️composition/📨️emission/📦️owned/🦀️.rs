@@ -16,6 +16,7 @@ fn admit_batch_retirement<T: RetireOwned>(values: &mut Option<T>, effect: &mut R
 trait BatchOwner: Send {
     fn as_any(&self) -> &dyn Any;
     fn as_any_mut(&mut self) -> &mut dyn Any;
+    fn pending_empty(&self) -> Option<bool>;
     fn close(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError>;
     fn terminal_is_empty(&self) -> bool;
     fn demands(&self, maximum_body_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError>;
@@ -29,6 +30,7 @@ struct TypedBatch<M: Send + 'static> {
     pub retire: fn(&mut Option<Vec<M>>, &mut RetainedAllocationEffect<'_>) -> BatchAdmission,
     retire_source: fn(&mut Option<std::collections::VecDeque<M>>, &mut RetainedAllocationEffect<'_>) -> BatchAdmission,
     source_birth_bytes: usize,
+    source_work: fn(&std::collections::VecDeque<M>) -> Result<u64, ValueError>,
     pub closing: bool,
 }
 impl<M: Send + 'static> TypedBatch<M> {
@@ -38,6 +40,7 @@ impl<M: Send + 'static> TypedBatch<M> {
 impl<M: Send + 'static> BatchOwner for TypedBatch<M> {
     fn as_any(&self) -> &dyn Any { self }
     fn as_any_mut(&mut self) -> &mut dyn Any { self }
+    fn pending_empty(&self) -> Option<bool> { if self.closing { None } else { self.values.as_ref().map(|values| values.is_empty()) } }
     fn close(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError> {
         let grant = effect.grant();
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
@@ -111,7 +114,7 @@ impl MemberStoreOwnedBatch {
         let owner_bytes = size_of::<TypedBatch<M>>();
         let progress = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: owner_bytes, ..Default::default() };
         if !progress.fits(grant) { return Err((ValueError::literal(ValueRefusalKind::AllocationFailed, "member batch scaffold exceeds its admitted allocation grant"), values)); }
-        let owner = TypedBatch { values: ManuallyDrop::new(Some(values)), retirement: ManuallyDrop::new(None), birth_bytes: size_of::<ControlledRetirement<Vec<M>>>(), retire: admit_batch_retirement::<Vec<M>>, retire_source: admit_batch_retirement::<std::collections::VecDeque<M>>, source_birth_bytes: size_of::<ControlledRetirement<std::collections::VecDeque<M>>>(), closing: false };
+        let owner = TypedBatch { values: ManuallyDrop::new(Some(values)), retirement: ManuallyDrop::new(None), birth_bytes: size_of::<ControlledRetirement<Vec<M>>>(), retire: admit_batch_retirement::<Vec<M>>, retire_source: admit_batch_retirement::<std::collections::VecDeque<M>>, source_birth_bytes: size_of::<ControlledRetirement<std::collections::VecDeque<M>>>(), source_work: |_| Ok(1), closing: false };
         Ok((Self { owner: Some(Box::new(owner)), owner_bytes }, progress))
     }
     /// 🪪️ Admits a decoded native vocabulary using the exact issuer installed with its receiver.
@@ -119,16 +122,18 @@ impl MemberStoreOwnedBatch {
         let owner_bytes = size_of::<TypedBatch<M>>();
         let progress = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: owner_bytes, ..Default::default() };
         if values.is_none() || !progress.fits(grant) || grant.maximum_depth == 0 { return Ok(None); }
-        let owner = TypedBatch { values: ManuallyDrop::new(values.take()), retirement: ManuallyDrop::new(None), birth_bytes: issuer.birth_bytes, retire: issuer.begin, retire_source: issuer.source.begin, source_birth_bytes: issuer.source.birth_bytes, closing: false };
+        let owner = TypedBatch { values: ManuallyDrop::new(values.take()), retirement: ManuallyDrop::new(None), birth_bytes: issuer.birth_bytes, retire: issuer.begin, retire_source: issuer.source.begin, source_birth_bytes: issuer.source.birth_bytes, source_work: issuer.source.work, closing: false };
         Ok(Some((Self { owner: Some(Box::new(owner)), owner_bytes }, progress)))
     }
     /// 📐️ Prices only the concrete native batch shell before its original vector transfers.
     pub fn issuer_scaffold_byte_demand<M: Send + 'static>() -> usize { size_of::<TypedBatch<M>>() }
     /// 🔎️ Borrows the original typed source without cloning or removing any owner.
     pub fn mutations<M: Send + 'static>(&self) -> Option<&[M]> { self.owner.as_ref()?.as_any().downcast_ref::<TypedBatch<M>>()?.values.as_deref() }
+    /// 🔎️ Borrows whether the original pending vector has no mutations without erasing its owner.
+    pub fn pending_empty(&self) -> Option<bool> { self.owner.as_ref()?.pending_empty() }
     pub fn source_retirement_issuer<M: Send + 'static>(&self) -> Option<SourceRetirementIssuer<M>> {
         let owner = self.owner.as_ref()?.as_any().downcast_ref::<TypedBatch<M>>()?;
-        Some(SourceRetirementIssuer { birth_bytes: owner.source_birth_bytes, begin: owner.retire_source })
+        Some(SourceRetirementIssuer { birth_bytes: owner.source_birth_bytes, work: owner.source_work, begin: owner.retire_source })
     }
     pub fn take_mutations<M: Send + 'static>(&mut self) -> Option<Vec<M>> {
         let owner = self.owner.as_mut()?.as_any_mut().downcast_mut::<TypedBatch<M>>()?;

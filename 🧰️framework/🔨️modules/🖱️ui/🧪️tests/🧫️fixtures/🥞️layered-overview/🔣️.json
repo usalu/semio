@@ -1,5 +1,10 @@
 {
   "schemaVersion": 1,
+  "columnLimits": [
+    { "count": 150, "columns": 3, "rows": 50, "last": { "column": 2, "row": 49 } },
+    { "count": 150, "columns": 6, "rows": 25, "last": { "column": 5, "row": 24 } },
+    { "count": 150, "columns": 8, "rows": 19, "last": { "column": 6, "row": 18 } }
+  ],
   "grids": [
     { "name": "one pane is one cell", "count": 1, "grid": { "columns": 1, "rows": 1 } },
     { "name": "five panes leave one cell of a 3×2", "count": 5, "grid": { "columns": 3, "rows": 2 } },

@@ -7,7 +7,9 @@ import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {declarationDriftV1,type DeclarationDriftV1} from "./🧾️declarations/🟦️.ts";
+import {readAskedOwnersV1,typecheckProgramOutputsV1,typecheckStaleTargetsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckOutputStampV1,readWasmProducersV1,typecheckDeclarationPathsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1,type GeneratedInputIndexV1} from "./🏭️generated-inputs/🟦️.ts";
 import {refuseTypecheckV1,typecheckTextV1,type TypecheckLanguageV1} from "./📖️texts/🟦️.ts";
+import {USED_RECORD_ENVIRONMENT_V1,recordUsedAbsoluteV1,recordUsedV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
 
 /** 📐️ The closed policy of `repo typecheck`: the projects it checks in, where it looks for importers, the compiler and its cache.
  * @see ./🧬️schema/🔣️.json */
@@ -27,9 +29,9 @@ export type TypecheckResultV1=Readonly<{version:1;status:"passed"|"failed";secon
 /** 📍️ Where a run happened: on a fleet worker (its name and the seconds) or here with the reason. */
 export type TypecheckRanV1=Readonly<{where:"fleet"|"local";worker?:string;seconds?:number;reason:string;detail:string}>;
 /** 🔌️ What the compiler step needs and gives back; tests replace it. */
-export type TypecheckCompileV1=(request:Readonly<{root:string;script:string;configuration:string;timeoutMs:number;heapMegabytes:number;signal?:AbortSignal}>)=>Promise<Readonly<{status:number|null;output:string}>>;
+export type TypecheckCompileV1=(request:Readonly<{root:string;script:string;configuration:string;timeoutMs:number;heapMegabytes:number;listOnly?:boolean;signal?:AbortSignal}>)=>Promise<Readonly<{status:number|null;output:string}>>;
 /** 🧰️ What the run touches besides the checkout; tests replace them. */
-export type TypecheckPortsV1=Readonly<{cacheDirectory?:string;compile?:TypecheckCompileV1;ensureCompiler?:(signal?:AbortSignal)=>Promise<void>;notice?:(line:string)=>void;signal?:AbortSignal;now?:()=>number}>;
+export type TypecheckPortsV1=Readonly<{cacheDirectory?:string;compile?:TypecheckCompileV1;ensureCompiler?:(signal?:AbortSignal)=>Promise<void>;produceInputs?:(targets:readonly string[],signal?:AbortSignal)=>Promise<void>;producerIndex?:GeneratedInputIndexV1;liveRoot?:string;notice?:(line:string)=>void;signal?:AbortSignal;now?:()=>number}>;
 
 const rules=policy as TypecheckPolicyV1,valued=["--lang"] as const,plain=["--json","--dry-run","--no-importers","--all-errors","--declarations","--local"] as const;
 const posix=(path:string):string=>path.split(sep).join("/");
@@ -85,11 +87,19 @@ const walk=(directory:string,limits:TypecheckPolicyV1,found:string[]):void=>{
  }
 };
 
+/** 🪞️ An absolute path inside the live checkout, named while the command runs on a frozen source snapshot of it, stands for the same file of the snapshot; any other absolute path stays as it is (and is refused when it lies outside the checkout).
+ * @see ../📸️snapshot/🟦️.ts */
+export function mapLiveTypecheckPathV1(path:string,snapshotRoot:string,liveRoot:string|undefined):string{
+ if(liveRoot===undefined)return path;
+ const inside=relative(liveRoot,path);
+ return inside===""||inside===".."||inside.startsWith(".."+sep)||isAbsolute(inside)?path:resolve(snapshotRoot,inside);
+}
+
 /** 📍️ Resolves each path to checkout-relative POSIX sources: a file as is, a folder as every source file below it; a script stands for its declaration, a declaration for its script, and each pair is kept for the drift law. */
-export function resolveTypecheckPathsV1(root:string,directory:string,paths:readonly string[],limits:TypecheckPolicyV1=rules):TypecheckTouchedV1{
- const base=realpathSync(root),check=new Set<string>(),pairs=new Map<string,{script:string;declaration:string}>(),relativeOf=(path:string)=>posix(relative(base,path));
+export function resolveTypecheckPathsV1(root:string,directory:string,paths:readonly string[],limits:TypecheckPolicyV1=rules,liveRoot?:string):TypecheckTouchedV1{
+ const base=realpathSync(root),live=liveRoot===undefined||!existsSync(liveRoot)?undefined:realpathSync(liveRoot),check=new Set<string>(),pairs=new Map<string,{script:string;declaration:string}>(),relativeOf=(path:string)=>posix(relative(base,path));
  for(const argument of paths){
-  const candidate=isAbsolute(argument)?argument:existsSync(resolve(directory,argument))?resolve(directory,argument):resolve(root,argument);
+  const candidate=isAbsolute(argument)?mapLiveTypecheckPathV1(mapLiveTypecheckPathV1(argument,base,liveRoot),base,live):existsSync(resolve(directory,argument))?resolve(directory,argument):resolve(root,argument);
   if(!existsSync(candidate))throw refuseTypecheckV1("missing","path.missing",{path:argument});
   const real=realpathSync(candidate),inside=relative(base,real);
   if(inside===".."||inside.startsWith(".."+sep)||isAbsolute(inside))throw refuseTypecheckV1("invalid","path.outside",{path:argument});
@@ -165,8 +175,8 @@ export function typecheckProjectOfV1(file:string,limits:TypecheckPolicyV1=rules)
 }
 
 /** 🧱️ The configuration one compiler call reads: the project's own, with exactly these files, an incremental build file in the machine cache and the type roots of the checkout; nothing in the checkout is written. */
-export function typecheckConfigurationV1(root:string,project:Readonly<{id:string;tsconfig:string}>,files:readonly string[],cacheDirectory:string,limits:TypecheckPolicyV1=rules):string{
- return JSON.stringify({extends:resolve(root,project.tsconfig),compilerOptions:{noEmit:true,incremental:true,tsBuildInfoFile:join(cacheDirectory,project.id+".tsbuildinfo"),typeRoots:[resolve(root,limits.compiler.typeRoots)],pretty:false},include:[],files:files.map(file=>resolve(root,file))},null,1);
+export function typecheckConfigurationV1(root:string,project:Readonly<{id:string;tsconfig:string}>,files:readonly string[],cacheDirectory:string,limits:TypecheckPolicyV1=rules,paths:Readonly<Record<string,readonly string[]>>={}):string{
+ return JSON.stringify({extends:resolve(root,project.tsconfig),compilerOptions:{noEmit:true,incremental:true,tsBuildInfoFile:join(cacheDirectory,project.id+".tsbuildinfo"),typeRoots:[resolve(root,limits.compiler.typeRoots)],pretty:false,...Object.keys(paths).length?{paths}:{}},include:[],files:files.map(file=>resolve(root,file))},null,1);
 }
 
 const diagnosticPattern=/^(.+?)\((\d+),(\d+)\): error (TS\d+): (.*)$/u,bareDiagnosticPattern=/^error (TS\d+): (.*)$/u;
@@ -190,15 +200,27 @@ export function typecheckHeapMegabytesV1(limits:TypecheckPolicyV1=rules,hostMega
  return Math.max(heap.minimumMegabytes,Math.min(heap.maximumMegabytes,Math.floor(hostMegabytes*heap.hostShare)));
 }
 
-/** ⚙️ Runs the compiler script under the runtime that runs this program, without a shell; stopped at the budget or when the signal fires. */
+/** 📜️ Takes the compiler's own file list out of its output (lines that are absolute paths of existing files, printed by `--listFiles`): the files are recorded as used by a frozen command and the rest of the output is returned. */
+export function typecheckSplitFileListV1(output:string,root:string,environment:NodeJS.ProcessEnv=process.env):string{
+ const listed:string[]=[],kept=output.split(/\r?\n/u).filter(line=>{if(isAbsolute(line)&&!/\s/u.test(line)&&existsSync(line)){listed.push(line);return false;}return true;});
+ recordUsedAbsoluteV1(environment,root,listed);
+ return kept.join("\n");
+}
+
+/** ⚙️ Runs the compiler script under the runtime that runs this program, without a shell; stopped at the budget or when the signal fires. Inside a frozen command it also asks the compiler for its file list and records it as the files the check used. */
 export const typecheckCompileV1:TypecheckCompileV1=request=>new Promise((finish,fail)=>{
- const child=spawn(process.execPath,[request.script,"-p",request.configuration],{cwd:request.root,stdio:["ignore","pipe","pipe"],signal:request.signal,env:{...process.env,NO_COLOR:"1",NODE_OPTIONS:/--max-old-space-size/u.test(process.env.NODE_OPTIONS??"")?process.env.NODE_OPTIONS:((process.env.NODE_OPTIONS??"")+" --max-old-space-size="+request.heapMegabytes).trim()}});
+ const child=spawn(process.execPath,[request.script,"-p",request.configuration,...request.listOnly===true?["--listFilesOnly"]:process.env[USED_RECORD_ENVIRONMENT_V1]===undefined?[]:["--listFiles"]],{cwd:request.root,stdio:["ignore","pipe","pipe"],signal:request.signal,env:{...process.env,NO_COLOR:"1",NODE_OPTIONS:/--max-old-space-size/u.test(process.env.NODE_OPTIONS??"")?process.env.NODE_OPTIONS:((process.env.NODE_OPTIONS??"")+" --max-old-space-size="+request.heapMegabytes).trim()}});
  let output="",stopped=false;
  const timer=setTimeout(()=>{stopped=true;child.kill();},request.timeoutMs);
  child.stdout.on("data",chunk=>{output+=chunk;});
  child.stderr.on("data",chunk=>{output+=chunk;});
  child.on("error",error=>{clearTimeout(timer);fail(error);});
- child.on("close",status=>{clearTimeout(timer);finish({status:stopped?null:status,output:stopped?output+"\n[timeout]":output});});
+ child.on("close",(status,signal)=>{
+  clearTimeout(timer);
+  const diagnostics=stopped?output+"\n[timeout]":request.listOnly===true?output:typecheckSplitFileListV1(output,request.root);
+  if(status===null&&!stopped){fail(new Error([signal??"UNKNOWN",diagnostics.trim()].filter(Boolean).join("\n")));return;}
+  finish({status:stopped?null:status,output:diagnostics});
+ });
 });
 
 /** 🔍️ Every declaration pair below the scan roots, for the whole-tree drift law. */
@@ -302,17 +324,60 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
  const plan=planTypecheckV1(root,touched,options,cacheDirectory,limits);
  if(plan.truncated)notice(typecheckTextV1(language,"progress.truncated",{count:plan.found,maximum:limits.limits.maximumImporters}));
  const diagnostics:TypecheckDiagnosticV1[]=[],checked=new Set(plan.files);
+ recordUsedV1(process.env,plan.files);
  if(plan.files.length)await requireCompilerV1(script,ports,language,limits,notice);
  for(const {project,files} of plan.groups.values()){
   signalled();
   notice(typecheckTextV1(language,"progress.run",{files:files.length,touched:files.filter(file=>touched.check.includes(file)).length,importers:files.filter(file=>!touched.check.includes(file)).length,project:project.id}));
   const configuration=join(cacheDirectory,project.id+".tsconfig.json");
   writeAtomic(configuration,typecheckConfigurationV1(root,project,files,cacheDirectory,limits));
+  if(ports.produceInputs!==undefined){
+   const index=ports.producerIndex??{contracts:readGeneratorContractsV1(),wasm:new Map<string,never>()},live=ports.liveRoot??root;
+   let listing:Awaited<ReturnType<TypecheckCompileV1>>|undefined;
+   try{listing=await compile({root,script,configuration,timeoutMs:limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),listOnly:true,signal:ports.signal});}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");}
+   const read=typecheckProgramOutputsV1(root,listing?.output??"",index.contracts),stale=await typecheckStaleTargetsV1(live,{...index,contracts:read},readAskedOwnersV1(cacheDirectory));
+   if(stale.length){
+    const targets=stale.map(row=>row.target);
+    notice(typecheckTextV1(language,"progress.stale",{count:targets.length,targets:targets.join(", ")}));
+    try{await ports.produceInputs(targets,ports.signal);writeAskedOwnersV1(cacheDirectory,stale);}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");notice(typecheckTextV1(language,"progress.stale-failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)}));}
+    signalled();
+   }
+  }
   let outcome:Awaited<ReturnType<TypecheckCompileV1>>;
   try{outcome=await compile({root,script,configuration,timeoutMs:limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),signal:ports.signal});}
   catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","compiler.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
   if(outcome.status===null)throw refuseTypecheckV1("timeout","compiler.timeout",{seconds:Math.round(limits.budgetMs/1000)});
-  diagnostics.push(...typecheckDiagnosticsV1(outcome.output,root,checked,limits));
+  let found=typecheckDiagnosticsV1(outcome.output,root,checked,limits);
+  const producers=ports.produceInputs===undefined?[]:typecheckProducersV1(root,typecheckMissingModulesV1(found),ports.producerIndex??{contracts:readGeneratorContractsV1(),wasm:readWasmProducersV1(root,limits)});
+  if(ports.produceInputs!==undefined&&producers.length){
+   const targets=typecheckPendingTargetsV1(root,producers,ports.liveRoot);
+   if(targets.length){
+    notice(typecheckTextV1(language,"progress.generate",{count:targets.length,targets:targets.join(", ")}));
+    try{await ports.produceInputs(targets,ports.signal);}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","generate.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
+    signalled();
+   }
+   writeAtomic(configuration,typecheckConfigurationV1(root,project,files,cacheDirectory,limits,typecheckDeclarationPathsV1(root,producers,ports.liveRoot)));
+   try{outcome=await compile({root,script,configuration,timeoutMs:limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),signal:ports.signal});}
+   catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","compiler.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
+   if(outcome.status===null)throw refuseTypecheckV1("timeout","compiler.timeout",{seconds:Math.round(limits.budgetMs/1000)});
+   found=typecheckDiagnosticsV1(outcome.output,root,checked,limits);
+  }
+  if(ports.produceInputs!==undefined&&found.length){
+   const contracts=ports.producerIndex?.contracts??readGeneratorContractsV1(),owners=typecheckImportedOwnersV1(root,found.map(row=>row.file),contracts,producers.map(row=>row.target));
+   if(owners.length){
+    const live=ports.liveRoot??root,before=typecheckOutputStampV1(live,contracts,owners);
+    notice(typecheckTextV1(language,"progress.imported",{count:owners.length,targets:owners.join(", ")}));
+    try{await ports.produceInputs(owners,ports.signal);}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","generate.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
+    signalled();
+    if(typecheckOutputStampV1(live,contracts,owners)!==before){
+     try{outcome=await compile({root,script,configuration,timeoutMs:limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),signal:ports.signal});}
+     catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","compiler.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
+     if(outcome.status===null)throw refuseTypecheckV1("timeout","compiler.timeout",{seconds:Math.round(limits.budgetMs/1000)});
+     found=typecheckDiagnosticsV1(outcome.output,root,checked,limits);
+    }
+   }
+  }
+  diagnostics.push(...found);
   if(outcome.status!==0&&!diagnostics.length)throw refuseTypecheckV1("failed","compiler.failed",{reason:outcome.output.trim().slice(0,limits.limits.errorCharacters)||"exit "+outcome.status});
  }
  signalled();

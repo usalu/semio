@@ -1,11 +1,13 @@
 import {decodeCargoProvenanceV1} from "@semio-tech/process/native-receipt";
 import {processPidExistsV1} from "../../../🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts";
-import { repositoryLeaseDirectoryV1, withRepositoryDevelopmentStateTaskV1, type RepositoryDevelopmentStateV1, withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
+import { repositoryLeaseDirectoryV1, withRepositoryDevelopmentStateV1, withRepositoryDevelopmentStateTaskV1, type RepositoryDevelopmentStateV1, withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
 import {AsyncLocalStorage} from "node:async_hooks";
 import {lstat,mkdir,rm} from "node:fs/promises";
 import {withResourceLeases,checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
 import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,scriptInvocationEnvironment,type ScriptInvocation} from "@semio-tech/process/routing";
-import {withCapturedCargoArtifactsTaskV1,type CapturedCargoArtifactsV1} from "@semio-tech/process/native-build";
+import {recheckCargoLiveOriginV1,withCapturedCargoArtifactsTaskV1,type CapturedCargoArtifactsV1,type CargoLiveOriginProofV1} from "@semio-tech/process/native-build";
+import {captureCheckoutSnapshotV1,checkoutSnapshotPathV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {concurrentEditErrorOfV1,concurrentEditV1,retryOnConcurrentEditV1} from "../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import { withRepositoryPublishedCargoExecutableV1 } from "@semio-tech/repo-lib/cargo";
 import { buildAdmittedCargoArtifactsV1 } from "@semio-tech/process/cargo-test";
 import { readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1 } from "@semio-tech/repo-lib/artifacts";
@@ -16,7 +18,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import type { Duplex } from "node:stream";
 import { cargoTargetDirectory } from "@semio-tech/process/execution";
 
@@ -94,7 +96,7 @@ export function hubBinaryPath(repoRoot: string): string {
 /** 🔏️ The one trusted-catalog package list every loopback DEVELOPMENT hub publishes into a data root that holds none —
  * the hub's own bootstrap closure (stdio, gis) plus the collaboration editors (sourcing included, so a two-user curation document opens on the dev hub) — shared by `os-hub:dev` and the `dev s`
  * local hub owner so whichever dashboard command reaches a clean `hub-dev` root first publishes the same catalog. */
-export const LOCAL_HUB_DEVELOPMENT_CATALOG_PACKAGES = "stdio,gis,note,writer,draw,puzzle,sourcing,space";
+export const LOCAL_HUB_DEVELOPMENT_CATALOG_PACKAGES = "stdio,stdio-text,gis,note,writer,draw,puzzle,sourcing,space";
 
 /** 👥️ The local-bootstrap profiles a development hub declares: the developer every single-user row signs in as, and the
  * two humans the two-user rows (`👤️1`, `👤️2`) sign in as — each a distinct hub user reached through the session broker. */
@@ -421,15 +423,65 @@ export function withLocalHubHostCandidateV1<T>(parent:LocalHubHostV1,phaseContro
 export function withPublishedLocalHubHostV1<T>(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>):Promise<T>{requireIssuedResourceControlInvocationV1(phaseControl,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),manifest=join(authority.repositoryRoot,"🌎️hub/📦️packages/🦀️rust/Cargo.toml"),name=process.platform==="win32"?"os-hub.exe":"os-hub";return withRepositoryPublishedCargoExecutableV1(manifest,name,authority.repositoryRoot,authority.original.buildMode,invocation,phaseControl,(artifact,control)=>withLocalHubHostStorageV1(invocation,control,artifact.path,artifact.environment,undefined,body));}
 
 /** 🗄️ Retains genuine non-recomputable development state without artifact-cache adoption or removal. */
-export function withPublishedDevelopmentLocalHubHostV1<T>(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,state:RepositoryDevelopmentStateV1,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>):Promise<T>{requireIssuedResourceControlInvocationV1(phaseControl,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),manifest=join(authority.repositoryRoot,"🌎️hub/📦️packages/🦀️rust/Cargo.toml"),name=process.platform==="win32"?"os-hub.exe":"os-hub";return withRepositoryPublishedCargoExecutableV1(manifest,name,authority.repositoryRoot,authority.original.buildMode,invocation,phaseControl,(artifact,control)=>withRepositoryDevelopmentStateTaskV1(state,invocation,control,data=>withResourceLeases({directory:repositoryLeaseDirectoryV1(authority.repositoryRoot),control:data.control,signal:data.control.signal,resources:[{resource:"local-hub:data:"+data.directory,mode:"exclusive"}]},()=>withRequestedIssuedResourceControlV1(data.control,0,control=>withLocalHubHostStorageV1(invocation,control,artifact.path,artifact.environment,data,body)))));}
+export function withPublishedDevelopmentLocalHubHostV1<T>(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,state:RepositoryDevelopmentStateV1,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>):Promise<T>{requireIssuedResourceControlInvocationV1(phaseControl,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),manifest=join(authority.repositoryRoot,"🌎️hub/📦️packages/🦀️rust/Cargo.toml"),name=process.platform==="win32"?"os-hub.exe":"os-hub";return withRepositoryPublishedCargoExecutableV1(manifest,name,authority.repositoryRoot,authority.original.buildMode,invocation,phaseControl,(artifact,control)=>withDevelopmentLocalHubHostStorageV1(invocation,control,state,artifact.path,artifact.environment,body));}
+
+/** 🔒️ Holds the retained development state and local Hub writer through the actual host lifetime. */
+function withDevelopmentLocalHubHostStorageV1<T>(invocation:ScriptInvocation,control:ResourceLeaseControl,state:RepositoryDevelopmentStateV1,binary:string,environment:Readonly<Record<string,string|undefined>>,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>):Promise<T>{
+ return withRepositoryDevelopmentStateTaskV1(state,invocation,control,data=>withResourceLeases({
+  directory:repositoryLeaseDirectoryV1(data.workspace),control:data.control,signal:data.control.signal,
+  resources:[{resource:"local-hub:data:"+data.directory,mode:"exclusive"}]
+ },()=>withRequestedIssuedResourceControlV1(data.control,0,actual=>withLocalHubHostStorageV1(invocation,actual,binary,environment,data,body))));
+}
 
 /** 🏗️ Produces the canonical managed Hub before acquiring its retained publication reader. */
-export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>):Promise<T>{
- requireIssuedResourceControlInvocationV1(phaseControl,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=authority.repositoryRoot,manifest=join(workspace,"🌎️hub/📦️packages/🦀️rust/Cargo.toml"),name=process.platform==="win32"?"os-hub.exe":"os-hub";let expected:Readonly<{digest:string;bytes:number;permissions:number}>|undefined;
- await buildAdmittedCargoArtifactsV1(manifest,["--bin","os-hub"],workspace,{producer:"artifact",invocation,control:phaseControl,consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async view=>{
-  const path=view.files.get(name);if(!path||view.owner!=="🌎️hub/📦️packages/🦀️rust/Cargo.toml")throw Error("Actual built Hub deliverable required");const facts=await lstat(path),observation=decodeCargoProvenanceV1(view.observation),outputs=observation.units.flatMap(unit=>unit.artifacts).filter(row=>row.stagedPath?.replaceAll("\\","/").split("/").at(-1)===name);if(observation.status!==0||observation.cancelled||outputs.length!==1||!outputs[0]?.sha256||outputs[0].sha256!==outputs[0].stagedSha256||!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||facts.size<1)throw Error("Exact completed Hub source and published output binding required");expected=Object.freeze({digest:outputs[0].stagedSha256,bytes:facts.size,permissions:facts.mode&0o777});await view.recheck();
- })});
- return withRepositoryPublishedCargoExecutableV1(manifest,name,workspace,authority.original.buildMode,invocation,phaseControl,(artifact,control)=>{if(!expected||artifact.receipt.digest!==expected.digest||artifact.receipt.bytes!==expected.bytes||artifact.receipt.permissions!==expected.permissions)throw Error("Current Hub publication differs from the actual completed producer binding");return withLocalHubHostStorageV1(invocation,control,artifact.path,artifact.environment,undefined,body);});
+export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>,options:{readonly snapshotSources?:true;readonly developmentState?:true}={}):Promise<T>{
+ requireIssuedResourceControlInvocationV1(phaseControl,invocation);
+ const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=authority.repositoryRoot,owner="🌎️hub/📦️packages/🦀️rust/Cargo.toml",manifest=join(workspace,owner),name=process.platform==="win32"?"os-hub.exe":"os-hub";
+ let serving=false;
+ const build=async(sourceRoot:string)=>{
+  let expected:Readonly<{digest:string;bytes:number;permissions:number;observationSha256:string;liveOrigin?:CargoLiveOriginProofV1}>|undefined;
+  const pinned=sourceRoot!==workspace,sourceManifest=pinned?checkoutSnapshotPathV1({root:sourceRoot,origin:workspace},manifest):manifest;
+  await buildAdmittedCargoArtifactsV1(sourceManifest,["--bin","os-hub"],workspace,{
+   producer:"artifact",invocation,control:phaseControl,
+   ...(pinned?{sourceRoot,liveSourceOrigin:{workspace,control:phaseControl}}:{}),
+   consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async view=>{
+    const path=view.files.get(name);if(!path||view.owner!==owner||pinned&&!view.liveOrigin)throw Error("Actual built Hub deliverable required");
+    const facts=await lstat(path),observation=decodeCargoProvenanceV1(view.observation),outputs=observation.units.flatMap(unit=>unit.artifacts).filter(row=>row.stagedPath?.replaceAll("\\","/").split("/").at(-1)===name);
+    if(observation.status!==0||observation.cancelled||outputs.length!==1||!outputs[0]?.sha256||outputs[0].sha256!==outputs[0].stagedSha256||!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||facts.size<1)throw Error("Exact completed Hub source and published output binding required");
+    expected=Object.freeze({digest:outputs[0].stagedSha256,bytes:facts.size,permissions:facts.mode&0o777,observationSha256:view.observationSha256,...view.liveOrigin?{liveOrigin:view.liveOrigin}:{}});
+    await view.recheck();
+   })
+  });
+  const read=(readPhase:ResourceLeaseControl,state?:RepositoryDevelopmentStateV1)=>withRepositoryPublishedCargoExecutableV1(manifest,name,workspace,authority.original.buildMode,invocation,readPhase,async(artifact,control)=>{
+   if(!expected||artifact.receipt.digest!==expected.digest||artifact.receipt.bytes!==expected.bytes||artifact.receipt.permissions!==expected.permissions)throw Error("Current Hub publication differs from the actual completed producer binding");
+   if(expected.liveOrigin)await recheckCargoLiveOriginV1(expected.liveOrigin,control,expected.observationSha256);
+   serving=true;
+   return state===undefined
+    ?withLocalHubHostStorageV1(invocation,control,artifact.path,artifact.environment,undefined,body)
+    :withDevelopmentLocalHubHostStorageV1(invocation,control,state,artifact.path,artifact.environment,body);
+  });
+  return options.developmentState
+   ?withRepositoryDevelopmentStateV1(invocation,phaseControl,(state,statePhase)=>read(statePhase,state))
+   :read(phaseControl);
+ };
+ if(!options.snapshotSources)return build(workspace);
+ const originalSource=authority.sourceRoot;
+ if(originalSource!==workspace){
+  await requireCheckoutSnapshotRootV1(originalSource,workspace);
+  await holdCheckoutSnapshotV1(workspace,basename(originalSource));
+  return build(originalSource);
+ }
+ return retryOnConcurrentEditV1("build",async()=>{
+  try{
+   const report=(message:string)=>{checkResourceLeaseControl(phaseControl);process.stderr.write("[hub-source] "+message+"\n");};
+   const snapshot=await captureCheckoutSnapshotV1({workspace,signal:phaseControl.signal,onProgress:event=>report(event.text),onEvent:report});
+   return await build(snapshot.root);
+  }catch(error){
+   const change=concurrentEditErrorOfV1(error);
+   if(change&&!serving)throw concurrentEditV1(change.reason,change.path,change.message,"build");
+   throw error;
+  }
+ },{signal:phaseControl.signal,retryable:()=>!serving});
 }
 
 /** 🦀️ Mints a candidate Host only inside the real completed Cargo producer token lifetime. */

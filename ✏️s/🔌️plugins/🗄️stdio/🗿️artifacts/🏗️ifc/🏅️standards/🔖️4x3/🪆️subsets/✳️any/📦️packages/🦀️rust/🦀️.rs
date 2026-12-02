@@ -17,6 +17,8 @@ pub mod validation;
 pub mod details;
 #[path = "../../✏️editor/🦀️.rs"]
 pub mod editor;
+#[path = "../../📚️examples/🎬️demo/🦀️.rs"]
+pub mod demo;
 #[path = "../../👁️viewer/🦀️.rs"]
 pub mod viewer;
 pub use semio_s_artifact_stdio_ifc4x3_step as io;

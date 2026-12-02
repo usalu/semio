@@ -58,7 +58,7 @@ pub enum BackboneMessage {
         slot: String,
         child_id: String,
         #[dsl(base64)]
-        envelopes: Vec<u8>,
+        envelopes: original_outbox::OriginalBackboneMessageBytes,
     },
     /// 🔙️ Retracts history transitions this replica authored and the hub refused (actor→store): each leaves the store's
     /// event log with every local transition causally depending on it ([`transition_retraction_closure`]), and the
@@ -579,6 +579,23 @@ impl Backbones {
         &self, source: &mut original_outbox::OriginalBackboneOutbox,
         effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
     ) -> Result<Option<(bool, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        self.send_original_routed(source, None, effect)
+    }
+
+    /// 🪆️ Moves an already-admitted member route with its original mutation bytes to the parent actor queue.
+    pub fn send_original_member(
+        &self, source: &mut original_outbox::OriginalBackboneOutbox,
+        lane: &mut Option<original_outbox::OriginalBackboneMemberLane>,
+        effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
+    ) -> Result<Option<(bool, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        self.send_original_routed(source, Some(lane), effect)
+    }
+
+    fn send_original_routed(
+        &self, source: &mut original_outbox::OriginalBackboneOutbox,
+        lane: Option<&mut Option<original_outbox::OriginalBackboneMemberLane>>,
+        effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
+    ) -> Result<Option<(bool, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
         use semio_framework_value::{ValueError, ValueRefusalKind, retained_clone::retained_clone_grant_admits};
         let queue = match self {
             Self::Memory(memory) => memory.outbox.as_ref(),
@@ -592,9 +609,16 @@ impl Backbones {
             Err(std::sync::TryLockError::Poisoned(_)) => return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "original document queue is poisoned")),
         };
         let grant = effect.grant();
-        let Some(demand) = source.channel_demands(&queue)? else { return Ok(None); };
+        let demand = match lane.as_ref() {
+            Some(_) => source.member_channel_demands(&queue)?,
+            None => source.channel_demands(&queue)?,
+        };
+        let Some(demand) = demand else { return Ok(None); };
         if !retained_clone_grant_admits(grant, demand) || !effect.performed(1)? { return Ok(None); }
-        let receipt = source.transfer_to_channel_step(&mut queue, grant)?;
+        let receipt = match lane {
+            Some(lane) => source.transfer_member_to_channel_step(&mut queue, lane, grant)?,
+            None => source.transfer_to_channel_step(&mut queue, grant)?,
+        };
         drop(queue);
         if let (Some((true, _)), Self::Channel(channel)) = (&receipt, self) {
             if let Some(wake) = channel.outbound_wake.get() { wake(); }

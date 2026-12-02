@@ -191,3 +191,47 @@
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
+
+    /// 🧾️ A checkpoint's completion remains owned until its metadata and lease retire and its outbox can accept the witness.
+    #[semio_framework_async_macros::async_test]
+    async fn checkpoint_completion_waits_for_retirement_and_outbox_capacity() {
+        let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller");
+        let mut context = caller.context();
+        let cx = &mut context;
+        let result = async {
+            let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+            let policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant };
+            let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
+            let mut app = contract_composed_app(policy, &mut identity).await;
+            register_test_child(&mut app, "child-1").await;
+            app.dispatch_typed(TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: 7 }, &meta(), &mut identity, cx).await.expect("edit");
+            let admitted = PluginApp::handle_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("checkpoint admission");
+            let (job, output) = finish_reserved_spawn_job(&admitted).await;
+            assert!(PluginApp::admit_reserved_spawned_job(&mut *app, job, output).expect("queue checkpoint"));
+            for _ in 0..128 {
+                if app.pending.reserved_commits.front().is_some_and(|commit| commit.sealed.is_some()) { break; }
+                app.command_ctx().step_framework_reserved_commit(cx).await.expect("checkpoint unit");
+            }
+            assert!(app.pending.reserved_commits.front().is_some_and(|commit| commit.sealed.is_some()), "semantic checkpoint must seal");
+            assert!(!app.tools.typed_completion_outbox.items.iter().any(|entry| entry.operation == job), "completion cannot precede original retirement");
+            let capacity = app.tools.typed_completion_outbox.capacity;
+            app.tools.typed_completion_outbox.capacity = app.tools.typed_completion_outbox.len();
+            for _ in 0..1024 {
+                if app.pending.reserved_commits.front().is_some_and(|commit| commit.meta.terminal_is_empty() && commit.permit.lease.is_retired()) { break; }
+                app.command_ctx().step_framework_reserved_commit(cx).await.expect("retire checkpoint owners");
+            }
+            assert!(app.pending.reserved_commits.front().is_some_and(|commit| commit.meta.terminal_is_empty() && commit.permit.lease.is_retired()), "original owners retire even when the completion outbox is full");
+            app.command_ctx().step_framework_reserved_commit(cx).await.expect("backpressured completion");
+            assert!(app.pending.reserved_commit_outcome.is_none(), "the sealed outcome remains owned while the witness is backpressured");
+            assert!(!app.tools.typed_completion_outbox.items.iter().any(|entry| entry.operation == job));
+            app.tools.typed_completion_outbox.capacity = capacity;
+            app.command_ctx().step_framework_reserved_commit(cx).await.expect("publish checkpoint completion");
+            assert_eq!(app.tools.typed_completion_outbox.items.iter().filter(|entry| entry.operation == job).count(), 1);
+            assert!(PluginApp::take_reserved_commit_outcome(&mut *app).expect("checkpoint outcome").is_ok());
+            artifact_app_laws::close_registered_fixture_app(&mut app.0, app.1, cx).expect("terminal close");
+        }.await;
+        let fuel = cx.fuel_remaining();
+        drop(context);
+        caller.retire(fuel).expect("caller retirement");
+        result
+    }

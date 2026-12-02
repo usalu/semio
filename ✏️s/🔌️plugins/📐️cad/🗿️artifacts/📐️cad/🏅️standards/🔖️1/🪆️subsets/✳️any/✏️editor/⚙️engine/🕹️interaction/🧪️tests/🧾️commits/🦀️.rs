@@ -35,7 +35,6 @@ struct World {
     objects: Vec<CadObject>,
     geometry: CadGeometry,
     created: Vec<String>,
-    mesh_volume: bool,
     counter: std::cell::Cell<usize>,
 }
 
@@ -91,7 +90,7 @@ fn world(scene: &DslValue) -> World {
             });
         }
     }
-    World { objects, geometry: CadGeometry::default(), created: Vec::new(), mesh_volume: false, counter: std::cell::Cell::new(0) }
+    World { objects, geometry: CadGeometry::default(), created: Vec::new(), counter: std::cell::Cell::new(0) }
 }
 
 /// 🆔️ A selectable id of the fixture: a wire id is its first bar, `$created.N` the N-th object the case committed so far.
@@ -158,7 +157,7 @@ fn observe_created(world: &mut World, created: &CreatedObject, observed: &mut Ob
                 observed.area += mesh_area(&mesh.positions, &mesh.indices);
             } else {
                 let soup = soup_volume(&mesh.positions, &mesh.indices);
-                let volume: f64 = if world.mesh_volume { soup } else { solids.iter().map(|solid| kernel.volume(solid).expect("volume")).sum() };
+                let volume: f64 = solids.iter().map(|solid| kernel.volume(solid).expect("volume")).sum();
                 assert!((volume - soup).abs() <= 0.2 * volume.abs().max(1.0), "{}: kernel volume {volume} vs tessellated soup {soup}", object.typology);
                 observed.volume += volume;
             }
@@ -257,12 +256,9 @@ fn drive(world: &mut World, id: &str, steps: &[DslValue], observed: &mut Observe
 fn run_case(scene: &DslValue, case: &DslValue) -> Observed {
     let id = field(case, "interaction").as_str().expect("interaction");
     let mut world = world(scene);
-    let mesh_volume = case.get("expect").and_then(|expect| expect.get("volumeBy")).and_then(|by| by.as_str()) == Some("mesh");
-    world.mesh_volume = true;
     for step in case.get("prelude").and_then(|prelude| prelude.as_array()).into_iter().flatten() {
         drive(&mut world, field(step, "interaction").as_str().expect("prelude interaction"), field(step, "steps").as_array().expect("prelude steps"), &mut Observed::default());
     }
-    world.mesh_volume = mesh_volume;
     let mut observed = Observed::default();
     drive(&mut world, id, field(case, "steps").as_array().expect("steps"), &mut observed);
     observed.wires = {
@@ -351,7 +347,14 @@ async fn every_interaction_commits_the_result_its_fixture_declares() {
     let mut catalog_ids: Vec<String> = catalog().iter().map(|entry| entry.id.clone()).collect();
     catalog_ids.sort();
     assert_eq!(covered, catalog_ids, "the fixture covers every catalog interaction");
-    for case in cases {
-        check(case, &run_case(scene, case));
+    let mut failures = Vec::new();
+    for (index, case) in cases.iter().enumerate() {
+        let id = field(case, "interaction").as_str().expect("interaction");
+        let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| check(case, &run_case(scene, case))));
+        if let Err(payload) = ran {
+            let message = payload.downcast_ref::<String>().cloned().or_else(|| payload.downcast_ref::<&str>().map(|text| text.to_string())).unwrap_or_default();
+            failures.push(format!("case {index} {id}: {message}"));
+        }
     }
+    assert!(failures.is_empty(), "{} of {} interaction cases failed:\n{}", failures.len(), cases.len(), failures.join("\n"));
 }

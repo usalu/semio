@@ -1,5 +1,6 @@
 import {linkSync,mkdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
+import {storeGateV1} from "../../../../📁️filesystem/🔌️store-gate/🟦️.ts";
 import {isAbsolute,join,relative,resolve} from "node:path";
 import {METRICS_CATALOGUE_V1,METRICS_FILES_V1,METRICS_RING_V1,METRICS_TIERS_V1,closeMetricsRingsV1,createCounterDeltasV1,openMetricsRingsV1,recordSampleV1,type MetricsRingsV1} from "../🟦️.ts";
 import {ownProcessIdentityV1,processRecordAliveV1} from "../../../🔖️identity/🟦️.ts";
@@ -252,7 +253,7 @@ export function createFleetMetricsCollectorV1(options:FleetMetricsOptionsV1):Fle
  const fleet=options.fleet,feeding=METRICS_COLLECTORS_V1.filter(collector=>fleet===undefined?collector.scope==="origin":collector.scope==="fleet"&&collector.source===fleet.source),fed=new Set(feeding.flatMap(collector=>collector.ids)),ids=options.ids??METRICS_CATALOGUE_V1.map(metric=>metric.id).filter(id=>fleet===undefined||fed.has(id));
  const state=createMetricsCollectorStateV1(ids.length),deltas=createCounterDeltasV1(),last=new Map<string,number>(),failed=new Set<string>();
  const target=fleet!==undefined?(fleet.root===undefined?undefined:join(fleet.root,"v1",P.fleetDirectory,METRICS_FILES_V1.directory,fleet.source)):options.store===undefined?undefined:join(options.store.root,"v1","origins",options.store.origin,METRICS_FILES_V1.directory);
- const publisher=target===undefined?undefined:createMetricsPublisherV1({from:options.directory,to:target,now,report});
+ const publisher=target===undefined?undefined:createMetricsPublisherV1({from:options.directory,to:target,now,report}),storeRoot=fleet!==undefined?fleet.root:options.store?.root,reachable=():boolean=>storeRoot===undefined||storeGateV1.open(storeRoot);
  const claim:MetricsLockClaimV1={role:fleet===undefined?"origin":`fleet:${fleet.source}`,...options.checkout===undefined?{}:{checkout:options.checkout}};
  let handle:MetricsRingsV1|undefined,owner=false,slowAt=-Infinity,publishAt=-Infinity,retryAt=-Infinity,noted="",closed=false;
  const cpu=sources.cpuMicroseconds??(()=>0);
@@ -284,7 +285,7 @@ export function createFleetMetricsCollectorV1(options:FleetMetricsOptionsV1):Fle
   },
   close():void{
    if(closed)return;closed=true;
-   if(owner&&handle!==undefined){try{closeMetricsRingsV1(handle);}catch{}try{publisher?.publish(now());}catch{}releaseMetricsLockV1(options.directory,claim);}
+   if(owner&&handle!==undefined){try{closeMetricsRingsV1(handle);}catch{}try{if(reachable())publisher?.publish(now());}catch{}releaseMetricsLockV1(options.directory,claim);}
   },
  });
  function work(atMs:number):FleetMetricsStepV1{
@@ -315,7 +316,7 @@ export function createFleetMetricsCollectorV1(options:FleetMetricsOptionsV1):Fle
    state.self.dropped+=record.dropped+record.unknown;
    if(slow)writeBaseline(options.directory,atMs,new Map([...last].filter(([id])=>!id.startsWith("metrics.self."))));
    let published=0,failures=0;
-   if(publisher!==undefined&&atMs-publishAt>=P.publishMilliseconds){
+   if(publisher!==undefined&&atMs-publishAt>=P.publishMilliseconds&&reachable()){
     publishAt=atMs;const began=microseconds(),outcome=publisher.publish(atMs);
     published=outcome.copied;failures=outcome.failed;state.self.publishMilliseconds=Math.round((microseconds()-began)/1000);
    }

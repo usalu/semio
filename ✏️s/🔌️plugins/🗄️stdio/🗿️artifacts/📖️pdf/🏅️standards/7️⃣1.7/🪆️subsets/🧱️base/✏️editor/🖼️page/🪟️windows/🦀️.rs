@@ -161,7 +161,7 @@ fn edit_command_declarations() -> Vec<CommandDefinition> {
         action("set-page-label", "Set Page Label", "Seitenbeschriftung setzen", vec![page(), ActionArgDef::text("text", LocalizedLabel::native("Style", "Stil")).min_length(0), ActionArgDef::text("extra", LocalizedLabel::native("Prefix", "Präfix")).min_length(0), x()]),
         action("set-mark-info", "Set Mark Info", "Markierung setzen", vec![ActionArgDef::number("x", LocalizedLabel::native("Tagged (1 yes, 0 no)", "Getaggt (1 ja, 0 nein)")).required(), ActionArgDef::number("y", LocalizedLabel::native("User properties (1 yes, 0 no)", "Benutzereigenschaften (1 ja, 0 nein)")).required(), ActionArgDef::number("width", LocalizedLabel::native("Suspects (1 yes, 0 no)", "Verdachtsfälle (1 ja, 0 nein)")).required()]),
         action("set-metadata", "Set Metadata", "Metadaten setzen", vec![ActionArgDef::text("text", LocalizedLabel::native("XMP", "XMP")).min_length(0).required()]),
-        action("set-viewer-preferences", "Set Viewer Preference", "Betrachter setzen", vec![object(), text(), ActionArgDef::number("x", LocalizedLabel::native("Value (1 on, 0 off, copies)", "Wert (1 an, 0 aus, Kopien)"))]),
+        action("set-viewer-preferences", "Set Viewer Preference", "Betrachter setzen", vec![object(), ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).min_length(0), ActionArgDef::number("x", LocalizedLabel::native("Value (1 on, 0 off, copies)", "Wert (1 an, 0 aus, Kopien)"))]),
         action("set-encryption", "Set Encryption", "Verschlüsselung setzen", vec![ActionArgDef::text("text", LocalizedLabel::native("Algorithm", "Algorithmus")).min_length(0), ActionArgDef::text("extra", LocalizedLabel::native("User Password", "Benutzerpasswort")).min_length(0), ActionArgDef::text("object", LocalizedLabel::native("Owner Password", "Besitzerpasswort")).min_length(0), x()]),
         action("set-output-intent", "Set Output Intent", "Ausgabebedingung setzen", vec![ActionArgDef::text("object", LocalizedLabel::native("Subtype", "Untertyp")).min_length(0), ActionArgDef::text("text", LocalizedLabel::native("Identifier", "Kennung")).min_length(0), ActionArgDef::text("extra", LocalizedLabel::native("Info", "Info")).min_length(0)]),
         action("set-form-field", "Set Form Field", "Formularfeld setzen", vec![ActionArgDef::text("object", LocalizedLabel::native("Name", "Name")).min_length(0), ActionArgDef::text("text", LocalizedLabel::native("Value", "Wert")).min_length(0), ActionArgDef::text("extra", LocalizedLabel::native("Kind", "Art")).min_length(0)]),
@@ -349,25 +349,44 @@ pub fn render_inspector(
 pub fn render_view(snapshot: &PdfSnapshot, selected: &[String], view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
     let labels = pdf_editor_labels(locale);
     let paint = canvas_paint(snapshot, selected.iter().map(String::as_str), locale);
-    semio_plugin::scene_surface(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene_for_view(snapshot, &paint.layers_json(), view, viewport, overlay), labels.canvas_name.as_str(), Some(paint.description(locale).as_str()))
+    let description = paint.description(locale);
+    semio_plugin::scene_surface(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene_for_view(snapshot, paint.layers, view, viewport, overlay), labels.canvas_name.as_str(), Some(description.as_str()))
+}
+
+/// 🚚️ Paints the complete page scene through addressed, bounded resource pages.
+pub fn render_view_with_resources(snapshot: &PdfSnapshot, selected: &[String], view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, locale: Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+    let labels = pdf_editor_labels(locale);
+    let paint = canvas_paint(snapshot, selected.iter().map(String::as_str), locale);
+    let description = paint.description(locale);
+    semio_plugin::scene_surface_with_resources(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene_for_view(snapshot, paint.layers, view, viewport, overlay), labels.canvas_name.as_str(), Some(description.as_str()), requests)
+}
+
+/// 🪟️ Selects addressed resource paging when the host advertises its receiver.
+pub fn render_view_hosted(snapshot: &PdfSnapshot, selected: &[String], view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, view_model: &semio_plugin::ViewModel, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+    match semio_plugin::WindowResourceRequests::scene(view_model, BODY_KEY) {
+        Some(requests) => render_view_with_resources(snapshot, selected, view, viewport, overlay, locale, &requests),
+        None => render_view(snapshot, selected, view, viewport, overlay, locale),
+    }
 }
 
 /// 🔎 Hits of `query` over the text of every page object.
 pub fn search(snapshot: &PdfSnapshot, query: &str, match_case: bool, control: &mut SearchControl<'_>) -> SearchOutcome {
+    if query.is_empty() { return find_hits(&[], snapshot.pages.len(), query, match_case, control); }
     let texts: Vec<_> = objects(snapshot).into_iter().filter(|o| o.kind == ObjectKind::Text).map(|o| SearchText { page: o.page, object: o.id, text: o.text }).collect();
     find_hits(&texts, snapshot.pages.len(), query, match_case, control)
 }
 
 /// 🖍️ Highlight layers over the objects holding `hits`.
 pub fn hit_layers(snapshot: &PdfSnapshot, hits: &[SearchHit], active: Option<usize>) -> Vec<OverlayLayer> {
+    if hits.is_empty() { return Vec::new(); }
     let placed = placement(snapshot, &page_viewports(snapshot).collect::<Vec<_>>(), &mut FontMeasurements::new(snapshot));
     highlight_hits(hits, active, &|id| placed.iter().find(|p| p.object.id == id).map(|p| [p.canvas_x, p.canvas_y, p.canvas_w, p.canvas_h]))
 }
 
 /// 👥️ The page every object lives on, by object id.
-pub fn object_page_of(snapshot: &PdfSnapshot) -> impl Fn(&str) -> Option<u32> {
-    let pages: std::collections::BTreeMap<String, u32> = objects(snapshot).into_iter().map(|o| (o.id, o.page as u32)).collect();
-    move |id| pages.get(id).copied().or_else(|| semio_s_artifact_stdio_pdf_presence_lane::page_of_object(id))
+pub fn object_page_of(snapshot: &PdfSnapshot) -> impl Fn(&str) -> Option<u32> + '_ {
+    let pages = std::cell::OnceCell::new();
+    move |id| pages.get_or_init(|| objects(snapshot).into_iter().map(|o| (o.id, o.page as u32)).collect::<std::collections::BTreeMap<String, u32>>()).get(id).copied().or_else(|| semio_s_artifact_stdio_pdf_presence_lane::page_of_object(id))
 }
 
 /// 👥️ Collaborator layers over the page `overlay` was projected for: selection frames, visible-area frames, carets and pointers.

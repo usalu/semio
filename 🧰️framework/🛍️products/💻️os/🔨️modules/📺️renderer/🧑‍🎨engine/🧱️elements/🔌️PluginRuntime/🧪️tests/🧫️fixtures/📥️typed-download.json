@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "receiver": 73,
+  "operation": 2624,
+  "generation": 8,
+  "sequence": 3,
+  "attempt": 1,
+  "filename": "drawing.pdf",
+  "mime": "application/pdf",
+  "encoding": "identity",
+  "bytes": 42
+}

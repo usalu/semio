@@ -25,7 +25,7 @@ pub fn check_storey_forces(
         }).fold(0.0_f64, f64::max);
         let e_ai = building.accidental_eccentricity_ratio.max(0.0) * plan_w;
         let l_e = plan_w.max(1e-9);
-        let x = 0.5 * l_e + e0;
+        let x = 0.5 * l_e + e0 + e_ai;
         let delta = part_1::torsion_amplification(x, l_e);
         let limit = part_1::torsion_amplification_simplified_limit();
         let mut tor = CheckResult::assess(

@@ -8,12 +8,12 @@ fn describe_en1998_field(path: &str) -> Option<FieldSpec> {
 }
 
 const DE_GROUND: &[NormFieldChoice] = &[
-    NormFieldChoice { value: "A-R", label_en: "Ground class A, subsoil class R", label_de: "Baugrundklasse A, Untergrundklasse R" },
-    NormFieldChoice { value: "B-R", label_en: "Ground class B, subsoil class R", label_de: "Baugrundklasse B, Untergrundklasse R" },
-    NormFieldChoice { value: "C-R", label_en: "Ground class C, subsoil class R", label_de: "Baugrundklasse C, Untergrundklasse R" },
-    NormFieldChoice { value: "B-T", label_en: "Ground class B, subsoil class T", label_de: "Baugrundklasse B, Untergrundklasse T" },
-    NormFieldChoice { value: "C-T", label_en: "Ground class C, subsoil class T", label_de: "Baugrundklasse C, Untergrundklasse T" },
-    NormFieldChoice { value: "C-S", label_en: "Ground class C, subsoil class S", label_de: "Baugrundklasse C, Untergrundklasse S" },
+    NormFieldChoice { value: "A-R", label_en: "Ground class A, subsoil class R (rock)", label_de: "Baugrundklasse A, Untergrundklasse R (Fels)" },
+    NormFieldChoice { value: "B-R", label_en: "Ground class B, subsoil class R (rock)", label_de: "Baugrundklasse B, Untergrundklasse R (Fels)" },
+    NormFieldChoice { value: "C-R", label_en: "Ground class C, subsoil class R (rock)", label_de: "Baugrundklasse C, Untergrundklasse R (Fels)" },
+    NormFieldChoice { value: "B-T", label_en: "Ground class B, subsoil class T (transition zone)", label_de: "Baugrundklasse B, Untergrundklasse T (Übergangszone)" },
+    NormFieldChoice { value: "C-T", label_en: "Ground class C, subsoil class T (transition zone)", label_de: "Baugrundklasse C, Untergrundklasse T (Übergangszone)" },
+    NormFieldChoice { value: "C-S", label_en: "Ground class C, subsoil class S (sedimentary basin)", label_de: "Baugrundklasse C, Untergrundklasse S (Sedimentbecken)" },
 ];
 const IMPORTANCE: &[NormFieldChoice] = &[
     NormFieldChoice { value: "i", label_en: "Class I", label_de: "Bedeutungskategorie I" },

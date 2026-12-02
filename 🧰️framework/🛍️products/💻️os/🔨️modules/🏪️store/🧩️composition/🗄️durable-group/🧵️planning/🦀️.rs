@@ -108,6 +108,9 @@ impl DurableCanonicalOutputV1 {
     }
     pub fn terminal_is_empty(&self) -> bool { self.output.is_none() && self.cursor.is_none() && self.phase == 5 }
 }
+/// 🎟️ Closes one canonical output after admitting its physical and computational work.
+pub fn close_canonical(owner:&mut DurableCanonicalOutputV1,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{let grant=effect.grant();if owner.terminal_is_empty()||!permit(owner.next_close_demand(),grant){return Ok(Default::default())}if !effect.performed(1)?{return Ok(Default::default())}Ok(owner.close(grant))}
+
 
 impl Drop for DurableCanonicalOutputV1 {
     fn drop(&mut self) { assert!(std::thread::panicking() || self.output.is_none(), "durable canonical planning must hand off or retire its exact output before Drop"); }

@@ -548,7 +548,7 @@ fn a_finished_trace_commits_one_trace_layer_of_its_source_and_no_source_commits_
     assert!(sourceless.traced(base(&document), None).unwrap().artifact_mutations.is_empty(), "no image source yields nothing");
 }
 
-/// 🔎️ A trace continuation that cannot continue says why (a silent `Emit::default()` made a trace press after an image import vanish without a trace): a continuation whose base revision is not the document's names `drawing.trace.stale-document`, one for another utility names `drawing.trace.utility-changed`.
+/// 🔎️ A trace continuation that cannot continue says why (a silent `Emit::default()` made a trace press after an image import vanish without a trace): a continuation whose base revision is not the document's or whose retained job vanished with its abandoned session ends and queues a fresh press of its own operation at its press point (an import's late store publication moves the revision between steps), and names `drawing.trace.stale-document` only when it carries no press point, one for another utility names `drawing.trace.utility-changed`.
 #[test]
 fn an_abandoned_trace_continuation_is_a_named_fault_not_a_silent_nothing() {
     let document = semio_s_artifact_draw_drawing_model::default_drawing_document("trace-continuation", None);
@@ -560,10 +560,75 @@ fn an_abandoned_trace_continuation_is_a_named_fault_not_a_silent_nothing() {
     let payload = CanvasPointerDown { x: 1.0, y: 1.0, width: 10.0, height: 10.0, generation: Some(1), base_revision: Some("0".repeat(64)), app_instance_id: Some(operation.app_instance_id), parent_document_id: Some(operation.parent_document_id.to_string()), operation_id: Some(operation.operation_id), ..Default::default() };
     let mut session = admitted_session("trace", "trace-seed");
     session.window_transient.trace_pointer_generation = 1;
-    let stale = handle(&payload, &view, &config_view, &mut session).expect_err("a stale base is refused by name");
+    let stale = handle(&payload, &view, &config_view, &mut session).err().expect("a stale base without a press point is refused by name");
     assert!(format!("{stale:?}").contains("drawing.trace.stale-document"), "{stale:?}");
+    let rebound = CanvasPointerDown { world_x: Some(1.0), world_y: Some(1.0), ..payload.clone() };
+    let mut restarted = admitted_session("trace", "trace-seed");
+    restarted.window_transient.trace_pointer_generation = 1;
+    let outcome = handle(&rebound, &view, &config_view, &mut restarted).expect("a document that moved on since the press restarts the trace instead of abandoning it");
+    assert!(outcome.artifact_mutations.is_empty() && outcome.transaction.is_none(), "a restart commits nothing itself");
+    assert_fresh_press(&outcome, &mut restarted, &view, &config_view);
+    let live = semio_s_artifact_draw_drawing_editor_interaction::drawing_document_revision(&view).to_string();
+    let lost = CanvasPointerDown { base_revision: Some(live), operation_id: Some(operation.operation_id), ..rebound.clone() };
+    let mut abandoned = admitted_session("trace", "trace-seed");
+    abandoned.window_transient.trace_pointer_generation = 1;
+    let outcome = handle(&lost, &view, &config_view, &mut abandoned).expect("a continuation whose retained job vanished with its abandoned session restarts");
+    assert_fresh_press(&outcome, &mut abandoned, &view, &config_view);
+    let mut missing = admitted_session("trace", "trace-seed");
+    missing.window_transient.trace_pointer_generation = 1;
+    let unrecoverable = CanvasPointerDown { world_x: None, world_y: None, ..lost.clone() };
+    let fault = handle(&unrecoverable, &view, &config_view, &mut missing).err().expect("a lost job without a press point is refused by name");
+    assert!(format!("{fault:?}").contains("drawing.trace.job-lost"), "{fault:?}");
     let mut moved = admitted_session("selectDirect", "trace-seed");
     moved.window_transient.trace_pointer_generation = 1;
-    let utility = handle(&payload, &view, &config_view, &mut moved).expect_err("a changed utility is refused by name");
+    let utility = handle(&payload, &view, &config_view, &mut moved).err().expect("a changed utility is refused by name");
     assert!(format!("{utility:?}").contains("drawing.trace.utility-changed"), "{utility:?}");
+}
+
+/// 🔁️ A restart is exactly one queued FRESH trace press (no continuation identity, no retained job, no published trace progress) that, handled in its own session, arms the press of a new operation.
+fn assert_fresh_press(restart: &Emit<DrawingMutation, NoConfigMutation>, session: &mut DrawingSession, view: &ArtifactView<'_, DrawingSnapshot>, config_view: &ConfigView<'_, NoConfig>) {
+    assert!(session.trace_pointer.is_none() && session.window_transient.trace_pointer_generation == 0 && session.window_transient.trace_pointer_pending_work == 0, "the restart leaves no retained trace job or published progress");
+    let [Effect::DispatchAction { action, args: Some(args), .. }] = restart.effects.as_slice() else { panic!("a restart queues exactly one press: {:?}", restart.effects) };
+    assert_eq!(action, "canvasPointerDown");
+    assert!(!format!("{args:?}").contains("generation") && !format!("{args:?}").contains("baseRevision"), "the queued press carries no continuation identity: {args:?}");
+    let press = CanvasPointerDown { x: 1.0, y: 1.0, width: 10.0, height: 10.0, ..Default::default() };
+    let mut fresh = admitted_session("trace", "trace-seed");
+    let _ = handle(&press, view, config_view, &mut fresh);
+    assert!(fresh.tool.matches("pressing"), "a fresh press arms the trace press of its own operation");
+}
+
+/// 🔷️ Every shape drag of the shared fixture commits exactly its declared primitive, with its declared geometry, as one `create-layer` transaction, and a sub-pixel drag commits nothing.
+#[test]
+fn shape_drags_commit_the_fixture_primitive_with_its_geometry() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔷️shape-drags/🔣️.json")).unwrap();
+    let point = |value: &serde_json::Value| [value[0].as_f64().unwrap(), value[1].as_f64().unwrap()];
+    for case in fixture["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let utility = case["utility"].as_str().unwrap();
+        let (start, end) = (point(&case["start"]), point(&case["end"]));
+        let document = DrawingSnapshot::default();
+        let mut session = admitted_session(utility, "shape-seed");
+        session.press(pointer(utility, start)).unwrap();
+        session.sample(end, false, false).unwrap();
+        let emit = session.release("canvasPointerUp", pointer(utility, end), base(&document)).unwrap();
+        let mutations = emit.as_ref().map_or(0, |emit| emit.artifact_mutations.len());
+        if !case["commits"].as_bool().unwrap() {
+            assert_eq!(mutations, 0, "{name}: a sub-pixel drag commits nothing");
+            continue;
+        }
+        let emit = emit.expect(name);
+        assert_eq!(mutations, 1, "{name}: one drag is one create-layer");
+        assert!(emit.transaction.as_ref().is_some_and(|transaction| transaction.tool == format!("s.draw.drawing@1/*#editor#{utility}")), "{name}: {:?}", emit.transaction);
+        let DrawingMutation::CreateLayer(created) = &emit.artifact_mutations[0] else { panic!("{name}: creation") };
+        let DrawingLayerNode::Shape(shape) = &*created.layer else { panic!("{name}: a shape drag is a shape layer") };
+        assert!(shape.shape_kind == case["shapeKind"].as_str().unwrap(), "{name}");
+        let expected: Vec<f64> = case["geometry"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect();
+        let actual = match case["shapeKind"].as_str().unwrap() {
+            "rect" => { let rect = shape.rect.as_ref().expect(name); vec![rect.x, rect.y, rect.width, rect.height] }
+            "ellipse" => { let ellipse = shape.ellipse.as_ref().expect(name); vec![ellipse.cx, ellipse.cy, ellipse.rx, ellipse.ry] }
+            _ => { let line = shape.line.as_ref().expect(name); vec![line.x1, line.y1, line.x2, line.y2] }
+        };
+        assert_eq!(actual, expected, "{name}");
+        assert!(session.tool.at_rest(), "{name}");
+    }
 }

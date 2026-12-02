@@ -25,6 +25,7 @@ async fn revision_guard_never_rejects_an_intent_at_the_never_rendered_default() 
 /// no command" reduced to the guard `poll` evaluates before ever reaching dispatch.
 #[semio_framework_async_macros::async_test]
 async fn revision_guard_rejects_an_intent_trailing_by_more_than_the_tolerance() {
+    let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().unwrap();let mut cx=original_caller.context();
 
     patches_diff("s",leaf("root"),&mut cx).await;

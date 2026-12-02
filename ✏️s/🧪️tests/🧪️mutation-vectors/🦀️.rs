@@ -198,7 +198,7 @@ fn key_order(text: &str) -> Vec<String> {
     keys
 }
 
-/// 🖨️ When `SEMIO_MUTATION_VECTORS_PRODUCED_DIR` is set, a diff that differs from its committed twin lands there as `<leaf>__<case>.json`, the input of the vector regeneration.
+/// 🖨️ When `SEMIO_MUTATION_VECTORS_PRODUCED_DIR` is set, a diff that differs from its committed twin in content or key order lands there as `<leaf>__<case>.json`, the input of the vector regeneration.
 fn record_produced(bundle: &Path, produced: &str) {
     let Ok(dir) = std::env::var("SEMIO_MUTATION_VECTORS_PRODUCED_DIR") else { return };
     let part = |path: Option<&Path>| path.and_then(Path::file_name).map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
@@ -242,6 +242,7 @@ where
             record_produced(bundle, &produced);
             breaches.push(format!("{name}: the produced diff is not the committed diff"));
         } else if key_order(&produced) != key_order(&committed) {
+            record_produced(bundle, &produced);
             breaches.push(format!("{name}: the produced diff writes its keys in another order than the committed diff, whose order the TypeScript twin holds to the schema order"));
         }
     } else if status != "rejected" {

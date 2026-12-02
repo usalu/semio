@@ -1,0 +1,7 @@
+[
+  {"frame":{"v":1,"t":"ready"},"event":null},
+  {"frame":{"v":1,"t":"lost","reason":"overflow"},"event":{"version":1,"overflow":true,"paths":[]}},
+  {"frame":{"v":1,"t":"batch","c":[["m",0,"space.space.pack"],["a",1,"artifacts/config"]]},"event":{"version":1,"overflow":false,"paths":[{"path":"space.space.pack","directory":false},{"path":"artifacts/config","directory":true}]}},
+  {"frame":{"v":1,"t":"batch","c":[["m",0,"../outside"]]},"event":{"version":1,"overflow":true,"paths":[]}},
+  {"frame":{"v":1,"t":"batch","c":[["m",0,"artifacts\\ambiguous"]]},"event":{"version":1,"overflow":true,"paths":[]}}
+]

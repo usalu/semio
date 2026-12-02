@@ -102,9 +102,9 @@ export function registerRefreshScopeAndExamplePickerTests(): void {
     expect(existsSync(`${shellHostRoot}/${shellHostRelative}`)).toBe(true);
     const shellHost = readModuleTreeSource(`${shellHostRoot}/${shellHostRelative}`);
     const lane = sliceModuleTreeSource(`${shellHostRoot}/${shellHostRelative}`, "uiRefreshLaneRef.current = createUiRefreshCoalescerV1", "const refreshUi = useCallback");
-    expect(lane, "the lane applies the scope the pass recorded").toContain("applyHostEffectsRef.current(owedEffects.effects, owedEffects.session, owedEffects.scope, owedEffects.owner)");
+    expect(lane, "the lane applies the scope the pass recorded").toContain("applyHostEffectsRef.current(effects, owedEffects.session, owedEffects.scope, owedEffects.owner)");
     expect(lane.includes('{ kind: "full" }'), "and names no scope of its own").toBe(false);
-    expect(shellHost, "the owed slot records the pass's scope when it records the effects").toContain("owedPassEffectsRef.current = { effects: pendingRefreshEffects, session: nextSession, owner: refreshOwner, scope: scopeArg }");
+    expect(shellHost, "the pass records the owner and scope as soon as the response arrives").toContain("captureOwedEffects({ effects: response.requestedEffects, session: nextSession, owner: refreshOwner, scope: scopeArg })");
   });
   it("resolves the example picker by dialect, so an editor and its viewer offer exactly the same examples", () => {
     

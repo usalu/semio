@@ -1,0 +1,2531 @@
+{
+ "version": 1,
+ "capturedMs": 1796057600000,
+ "source": "/Users/Shared/semio-store/v1/origins/<origin>/ready.json and ready-timings.json, 2026-11-30 17:53 CET",
+ "origins": [
+  {
+   "origin": "g1-m01",
+   "state": "running",
+   "ready": false,
+   "stage": "workspace",
+   "reason": "adopted",
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": 1795991484612,
+   "runs": [
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795964335095,
+     "endedMs": 1795972952542,
+     "seconds": 8617,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795972953165,
+     "endedMs": 1795972955501,
+     "seconds": 2,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795972955917,
+     "endedMs": 1795974677824,
+     "seconds": 1722,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795975878116,
+     "endedMs": 1795977996243,
+     "seconds": 2118,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795979197016,
+     "endedMs": 1795982520703,
+     "seconds": 3324,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795989609341,
+     "endedMs": 1795991484612,
+     "seconds": 1875,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795993422466,
+     "endedMs": 1795993471876,
+     "seconds": 49,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011936642,
+     "endedMs": 1796011937374,
+     "seconds": 1,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796031475820,
+     "endedMs": 1796036725896,
+     "seconds": 5250,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796036758401,
+     "endedMs": 1796037294790,
+     "seconds": 536,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796037357374,
+     "endedMs": 1796041829390,
+     "seconds": 4472,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796041844902,
+     "endedMs": 1796042492509,
+     "seconds": 648,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796042741996,
+     "endedMs": 1796043132161,
+     "seconds": 390,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796043630835,
+     "endedMs": 1796047816325,
+     "seconds": 4185,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796048813559,
+     "endedMs": 1796049596914,
+     "seconds": 783,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796050797566,
+     "endedMs": 1796053507069,
+     "seconds": 2710,
+     "digest": "93e66bff9890"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m02",
+   "state": "backoff",
+   "ready": false,
+   "stage": "dependencies",
+   "reason": null,
+   "refusal": "stage-failed",
+   "refreshing": false,
+   "readyMs": 1795783348370,
+   "runs": [
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796047664619,
+     "endedMs": 1796047761786,
+     "seconds": 97,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796047797395,
+     "endedMs": 1796047909800,
+     "seconds": 112,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796047925392,
+     "endedMs": 1796048038122,
+     "seconds": 113,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796048149583,
+     "endedMs": 1796048242664,
+     "seconds": 93,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796048258101,
+     "endedMs": 1796048328853,
+     "seconds": 71,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796048344110,
+     "endedMs": 1796048399892,
+     "seconds": 56,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796048415115,
+     "endedMs": 1796048499135,
+     "seconds": 84,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796048555776,
+     "endedMs": 1796048673422,
+     "seconds": 118,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796048878170,
+     "endedMs": 1796049001971,
+     "seconds": 124,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049032811,
+     "endedMs": 1796049186163,
+     "seconds": 153,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049257589,
+     "endedMs": 1796049317439,
+     "seconds": 60,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049348083,
+     "endedMs": 1796049456418,
+     "seconds": 108,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049471907,
+     "endedMs": 1796049550886,
+     "seconds": 79,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049671474,
+     "endedMs": 1796049766643,
+     "seconds": 95,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049782159,
+     "endedMs": 1796049877482,
+     "seconds": 95,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049978482,
+     "endedMs": 1796050101577,
+     "seconds": 123,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796050171991,
+     "endedMs": 1796050267423,
+     "seconds": 95,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796050626464,
+     "endedMs": 1796050731765,
+     "seconds": 105,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796050756506,
+     "endedMs": 1796050880095,
+     "seconds": 124,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796050896087,
+     "endedMs": 1796051088156,
+     "seconds": 192,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796051154095,
+     "endedMs": 1796051198097,
+     "seconds": 44,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796051289624,
+     "endedMs": 1796051420249,
+     "seconds": 131,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796051435502,
+     "endedMs": 1796051545261,
+     "seconds": 110,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796051667195,
+     "endedMs": 1796051888332,
+     "seconds": 221,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796052294552,
+     "endedMs": 1796052457112,
+     "seconds": 163,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796052483672,
+     "endedMs": 1796052565028,
+     "seconds": 81,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796052590746,
+     "endedMs": 1796052674098,
+     "seconds": 83,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796052754760,
+     "endedMs": 1796052868677,
+     "seconds": 114,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796052895449,
+     "endedMs": 1796053004482,
+     "seconds": 109,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796053305685,
+     "endedMs": 1796053360327,
+     "seconds": 55,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "interrupted",
+     "startedMs": 1796053446316,
+     "endedMs": 1796053576706,
+     "seconds": 130,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796053879922,
+     "endedMs": 1796054057947,
+     "seconds": 178,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796055438780,
+     "endedMs": 1796055602716,
+     "seconds": 164,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796055678275,
+     "endedMs": 1796055753557,
+     "seconds": 75,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796055935744,
+     "endedMs": 1796056010254,
+     "seconds": 75,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796056096511,
+     "endedMs": 1796056178933,
+     "seconds": 82,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796056199908,
+     "endedMs": 1796056301886,
+     "seconds": 102,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796056333494,
+     "endedMs": 1796056407786,
+     "seconds": 74,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796056458766,
+     "endedMs": 1796056480337,
+     "seconds": 22,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "stage-failed",
+     "startedMs": 1796057217437,
+     "endedMs": 1796057316581,
+     "seconds": 99,
+     "digest": "c25a34d55f0f"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m03",
+   "state": "ready",
+   "ready": true,
+   "stage": "workspace",
+   "reason": "refreshing",
+   "refusal": null,
+   "refreshing": true,
+   "readyMs": 1795994898972,
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795966643800,
+     "endedMs": 1795966746872,
+     "seconds": 103,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795989605147,
+     "endedMs": 1795993734003,
+     "seconds": 4129,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795993734341,
+     "endedMs": 1795994218540,
+     "seconds": 484,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795994218797,
+     "endedMs": 1795994898972,
+     "seconds": 680,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011902917,
+     "endedMs": 1796011906129,
+     "seconds": 3,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796031560081,
+     "endedMs": 1796032264166,
+     "seconds": 704,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796036427419,
+     "endedMs": 1796036443723,
+     "seconds": 16,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796036657533,
+     "endedMs": 1796037771610,
+     "seconds": 1114,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "interrupted",
+     "startedMs": 1796038567511,
+     "endedMs": 1796038730381,
+     "seconds": 163,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796038866586,
+     "endedMs": 1796039934854,
+     "seconds": 1068,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "interrupted",
+     "startedMs": 1796039965286,
+     "endedMs": 1796040087451,
+     "seconds": 122,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796040121479,
+     "endedMs": 1796040163331,
+     "seconds": 42,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "interrupted",
+     "startedMs": 1796040426315,
+     "endedMs": 1796040467908,
+     "seconds": 42,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "interrupted",
+     "startedMs": 1796040561434,
+     "endedMs": 1796040622936,
+     "seconds": 62,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796040716565,
+     "endedMs": 1796043516868,
+     "seconds": 2800,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796044717657,
+     "endedMs": 1796044769176,
+     "seconds": 52,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796045969583,
+     "endedMs": 1796046024051,
+     "seconds": 54,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796047224416,
+     "endedMs": 1796047279892,
+     "seconds": 55,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796048480434,
+     "endedMs": 1796048574096,
+     "seconds": 94,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796049774474,
+     "endedMs": 1796049831146,
+     "seconds": 57,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796051031568,
+     "endedMs": 1796051089052,
+     "seconds": 57,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796052289523,
+     "endedMs": 1796052362547,
+     "seconds": 73,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796053563132,
+     "endedMs": 1796053620309,
+     "seconds": 57,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796054820831,
+     "endedMs": 1796054899694,
+     "seconds": 79,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796056100163,
+     "endedMs": 1796056235840,
+     "seconds": 136,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "stage-failed",
+     "startedMs": 1796056711460,
+     "endedMs": 1796056761032,
+     "seconds": 50,
+     "digest": "ef2d0823ea46"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796057961779,
+     "endedMs": 1796057970773,
+     "seconds": 9,
+     "digest": "c25a34d55f0f"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m04",
+   "state": "running",
+   "ready": false,
+   "stage": "workspace",
+   "reason": "adopted",
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": 1795998977789,
+   "runs": [
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1795963831960,
+     "endedMs": 1795965392757,
+     "seconds": 1561,
+     "digest": "45186867323e"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1795966593239,
+     "endedMs": 1795969157499,
+     "seconds": 2564,
+     "digest": "45186867323e"
+    },
+    {
+     "stage": "native",
+     "outcome": "stage-failed",
+     "startedMs": 1795969158297,
+     "endedMs": 1795969159595,
+     "seconds": 1,
+     "digest": "4e469ee20e77"
+    },
+    {
+     "stage": "native",
+     "outcome": "stage-failed",
+     "startedMs": 1795970360472,
+     "endedMs": 1795970360964,
+     "seconds": 0,
+     "digest": "4e469ee20e77"
+    },
+    {
+     "stage": "native",
+     "outcome": "stage-failed",
+     "startedMs": 1795971565346,
+     "endedMs": 1795971565799,
+     "seconds": 0,
+     "digest": "4e469ee20e77"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795972767137,
+     "endedMs": 1795972790132,
+     "seconds": 23,
+     "digest": "4e469ee20e77"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stalled",
+     "startedMs": 1795972790440,
+     "endedMs": 1795973964917,
+     "seconds": 1174,
+     "digest": "45186867323e"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795974017268,
+     "endedMs": 1795978119411,
+     "seconds": 4102,
+     "digest": "45186867323e"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795978119900,
+     "endedMs": 1795982117953,
+     "seconds": 3998,
+     "digest": "dbda24f629cb"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795982148609,
+     "endedMs": 1795984318031,
+     "seconds": 2169,
+     "digest": "dbda24f629cb"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795984380154,
+     "endedMs": 1795985338301,
+     "seconds": 958,
+     "digest": "dbda24f629cb"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795985459843,
+     "endedMs": 1795990222386,
+     "seconds": 4763,
+     "digest": "dbda24f629cb"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795990465781,
+     "endedMs": 1795993953409,
+     "seconds": 3488,
+     "digest": "c16d5b4fcb21"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795994015353,
+     "endedMs": 1795994553559,
+     "seconds": 538,
+     "digest": "517fe85b6cc6"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795994553955,
+     "endedMs": 1795998977789,
+     "seconds": 4424,
+     "digest": "c16d5b4fcb21"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011915301,
+     "endedMs": 1796011915845,
+     "seconds": 1,
+     "digest": "350a20dd100d"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "interrupted",
+     "startedMs": 1796031394253,
+     "endedMs": 1796035386287,
+     "seconds": 3992,
+     "digest": "56f0b3997494"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796035416852,
+     "endedMs": 1796041924032,
+     "seconds": 6507,
+     "digest": "56f0b3997494"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796041985288,
+     "endedMs": 1796044151765,
+     "seconds": 2166,
+     "digest": "56f0b3997494"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796044273378,
+     "endedMs": 1796048859808,
+     "seconds": 4586,
+     "digest": "56f0b3997494"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796049103360,
+     "endedMs": 1796054020811,
+     "seconds": 4917,
+     "digest": "56f0b3997494"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m05",
+   "state": "running",
+   "ready": false,
+   "stage": "tools",
+   "reason": "adopted",
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": null,
+   "runs": [
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795934469578,
+     "endedMs": 1795967206836,
+     "seconds": 32737,
+     "digest": "82b779e241f7"
+    },
+    {
+     "stage": "native",
+     "outcome": "stage-failed",
+     "startedMs": 1795967208622,
+     "endedMs": 1795967289156,
+     "seconds": 81,
+     "digest": "2fcd5d3e2f9a"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795968492953,
+     "endedMs": 1795968552406,
+     "seconds": 59,
+     "digest": "2fcd5d3e2f9a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1795968554683,
+     "endedMs": 1795994097845,
+     "seconds": 25543,
+     "digest": "82b779e241f7"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stalled",
+     "startedMs": 1795994177281,
+     "endedMs": 1795996189892,
+     "seconds": 2013,
+     "digest": "f7ad061a69b3"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m06",
+   "state": "ready",
+   "ready": true,
+   "stage": null,
+   "reason": null,
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": 1796037082350,
+   "runs": [
+    {
+     "stage": "workspace",
+     "outcome": "interrupted",
+     "startedMs": 1795963226213,
+     "endedMs": 1795965165361,
+     "seconds": 1939,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795965201351,
+     "endedMs": 1795966049855,
+     "seconds": 849,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795966890952,
+     "endedMs": 1795966896166,
+     "seconds": 5,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795966896888,
+     "endedMs": 1795966997881,
+     "seconds": 101,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795967032012,
+     "endedMs": 1795967129052,
+     "seconds": 97,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795967162278,
+     "endedMs": 1795967243950,
+     "seconds": 82,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795967277695,
+     "endedMs": 1795969515454,
+     "seconds": 2238,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "interrupted",
+     "startedMs": 1795970717685,
+     "endedMs": 1795975304352,
+     "seconds": 4587,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795990157951,
+     "endedMs": 1795992172488,
+     "seconds": 2015,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795993373125,
+     "endedMs": 1795993896225,
+     "seconds": 523,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795993896542,
+     "endedMs": 1795994629133,
+     "seconds": 733,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795995831399,
+     "endedMs": 1795998966766,
+     "seconds": 3135,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1796000167520,
+     "endedMs": 1796001790436,
+     "seconds": 1623,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011823017,
+     "endedMs": 1796011823548,
+     "seconds": 1,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796031399218,
+     "endedMs": 1796034652664,
+     "seconds": 3253,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1796034688270,
+     "endedMs": 1796037082350,
+     "seconds": 2394,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "stage-failed",
+     "startedMs": 1796056726251,
+     "endedMs": 1796056797036,
+     "seconds": 71,
+     "digest": "c25a34d55f0f"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796056835465,
+     "endedMs": 1796056838699,
+     "seconds": 3,
+     "digest": "c25a34d55f0f"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m07",
+   "state": "running",
+   "ready": false,
+   "stage": "workspace",
+   "reason": "adopted",
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": 1795916732339,
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795966614454,
+     "endedMs": 1795966620405,
+     "seconds": 6,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795989582092,
+     "endedMs": 1796003868791,
+     "seconds": 14287,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796003886708,
+     "endedMs": 1796004531952,
+     "seconds": 645,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1796004565601,
+     "endedMs": 1796005178668,
+     "seconds": 613,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-timeout",
+     "startedMs": 1796005179484,
+     "endedMs": 1796019161912,
+     "seconds": 13982,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796019162556,
+     "endedMs": 1796019163229,
+     "seconds": 1,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796023252856,
+     "endedMs": 1796025471611,
+     "seconds": 2219,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796025502442,
+     "endedMs": 1796026465645,
+     "seconds": 963,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796026496109,
+     "endedMs": 1796027147131,
+     "seconds": 651,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796027177624,
+     "endedMs": 1796030923220,
+     "seconds": 3746,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796038564988,
+     "endedMs": 1796038619099,
+     "seconds": 54,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796038686521,
+     "endedMs": 1796046970420,
+     "seconds": 8284,
+     "digest": "93e66bff9890"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m08",
+   "state": "running",
+   "ready": false,
+   "stage": "workspace",
+   "reason": "adopted",
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": 1795992075109,
+   "runs": [
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795951211467,
+     "endedMs": 1795967099660,
+     "seconds": 15888,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795967100336,
+     "endedMs": 1795967102570,
+     "seconds": 2,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1795967103579,
+     "endedMs": 1795971939602,
+     "seconds": 4836,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795971940080,
+     "endedMs": 1795973838403,
+     "seconds": 1898,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795973902901,
+     "endedMs": 1795974166868,
+     "seconds": 264,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1795974294798,
+     "endedMs": 1795980995119,
+     "seconds": 6700,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-timeout",
+     "startedMs": 1795980995547,
+     "endedMs": 1795985356211,
+     "seconds": 4361,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1795985611764,
+     "endedMs": 1795987218412,
+     "seconds": 1607,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1795987248862,
+     "endedMs": 1795988241616,
+     "seconds": 993,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1795988272095,
+     "endedMs": 1795989118387,
+     "seconds": 846,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795991197708,
+     "endedMs": 1795992075109,
+     "seconds": 877,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795993396159,
+     "endedMs": 1795993572437,
+     "seconds": 176,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011916012,
+     "endedMs": 1796011916694,
+     "seconds": 1,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796031447275,
+     "endedMs": 1796034619023,
+     "seconds": 3172,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796034651562,
+     "endedMs": 1796037457091,
+     "seconds": 2806,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796037521252,
+     "endedMs": 1796038893807,
+     "seconds": 1373,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796038894499,
+     "endedMs": 1796042283806,
+     "seconds": 3389,
+     "digest": "93e66bff9890"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m10",
+   "state": "running",
+   "ready": false,
+   "stage": "workspace",
+   "reason": "adopted",
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": 1796007729331,
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795966678611,
+     "endedMs": 1795966684954,
+     "seconds": 6,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795989605401,
+     "endedMs": 1795990158320,
+     "seconds": 553,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1795990303443,
+     "endedMs": 1795992112899,
+     "seconds": 1809,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795992144202,
+     "endedMs": 1795992440807,
+     "seconds": 297,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795992502848,
+     "endedMs": 1795992680975,
+     "seconds": 178,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795992804622,
+     "endedMs": 1795992967199,
+     "seconds": 163,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795993214250,
+     "endedMs": 1795993416452,
+     "seconds": 202,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795993417456,
+     "endedMs": 1795994183418,
+     "seconds": 766,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795994246154,
+     "endedMs": 1795994389309,
+     "seconds": 143,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795995375687,
+     "endedMs": 1795995563517,
+     "seconds": 188,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795996764038,
+     "endedMs": 1795996943546,
+     "seconds": 180,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795998144410,
+     "endedMs": 1796003525113,
+     "seconds": 5381,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1796003735025,
+     "endedMs": 1796007729331,
+     "seconds": 3994,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011928753,
+     "endedMs": 1796011929533,
+     "seconds": 1,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796031456160,
+     "endedMs": 1796034659886,
+     "seconds": 3204,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796034691284,
+     "endedMs": 1796040770797,
+     "seconds": 6080,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796040832845,
+     "endedMs": 1796044382380,
+     "seconds": 3550,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796044506421,
+     "endedMs": 1796047939648,
+     "seconds": 3433,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796048187336,
+     "endedMs": 1796052530033,
+     "seconds": 4343,
+     "digest": "93e66bff9890"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m11",
+   "state": "running",
+   "ready": false,
+   "stage": "workspace",
+   "reason": "adopted",
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": 1795999243098,
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795966665362,
+     "endedMs": 1795966670073,
+     "seconds": 5,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795989604011,
+     "endedMs": 1795995646932,
+     "seconds": 6043,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795995647381,
+     "endedMs": 1795996097617,
+     "seconds": 450,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795996098204,
+     "endedMs": 1795999243098,
+     "seconds": 3145,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011863197,
+     "endedMs": 1796011863947,
+     "seconds": 1,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796031459519,
+     "endedMs": 1796032252187,
+     "seconds": 793,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796032282783,
+     "endedMs": 1796033198599,
+     "seconds": 916,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "interrupted",
+     "startedMs": 1796033229165,
+     "endedMs": 1796037727042,
+     "seconds": 4498,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796037759622,
+     "endedMs": 1796040158321,
+     "seconds": 2399,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-timeout",
+     "startedMs": 1796040188748,
+     "endedMs": 1796045285099,
+     "seconds": 5096,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796045349767,
+     "endedMs": 1796046151510,
+     "seconds": 802,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796046182008,
+     "endedMs": 1796046816840,
+     "seconds": 635,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796046848794,
+     "endedMs": 1796050407864,
+     "seconds": 3559,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796050536284,
+     "endedMs": 1796054823066,
+     "seconds": 4287,
+     "digest": "93e66bff9890"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m12",
+   "state": "backoff",
+   "ready": false,
+   "stage": "dependencies",
+   "reason": "previous-failed",
+   "refusal": "stage-failed",
+   "refreshing": false,
+   "readyMs": 1795927646992,
+   "runs": [
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796038185146,
+     "endedMs": 1796038347250,
+     "seconds": 162,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796038347501,
+     "endedMs": 1796038360628,
+     "seconds": 13,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796039561024,
+     "endedMs": 1796039578982,
+     "seconds": 18,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796039611618,
+     "endedMs": 1796039769479,
+     "seconds": 158,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796039769633,
+     "endedMs": 1796039782615,
+     "seconds": 13,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796040983051,
+     "endedMs": 1796041000679,
+     "seconds": 18,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796042201451,
+     "endedMs": 1796042214949,
+     "seconds": 13,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796043415364,
+     "endedMs": 1796043430471,
+     "seconds": 15,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796043463069,
+     "endedMs": 1796043681856,
+     "seconds": 219,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796043682138,
+     "endedMs": 1796043696946,
+     "seconds": 15,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796043729768,
+     "endedMs": 1796043866396,
+     "seconds": 137,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796043866724,
+     "endedMs": 1796043880306,
+     "seconds": 14,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796045080665,
+     "endedMs": 1796045100599,
+     "seconds": 20,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796045133365,
+     "endedMs": 1796045307477,
+     "seconds": 174,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796045307725,
+     "endedMs": 1796045322849,
+     "seconds": 15,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796046523087,
+     "endedMs": 1796046540901,
+     "seconds": 18,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796046573694,
+     "endedMs": 1796046736704,
+     "seconds": 163,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796046737042,
+     "endedMs": 1796046755889,
+     "seconds": 19,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796047956324,
+     "endedMs": 1796047979474,
+     "seconds": 23,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796048012180,
+     "endedMs": 1796048158046,
+     "seconds": 146,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796048158180,
+     "endedMs": 1796048174770,
+     "seconds": 17,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049375062,
+     "endedMs": 1796049392374,
+     "seconds": 17,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796049425125,
+     "endedMs": 1796049628731,
+     "seconds": 204,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049629023,
+     "endedMs": 1796049642915,
+     "seconds": 14,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796049675842,
+     "endedMs": 1796049824975,
+     "seconds": 149,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796049825121,
+     "endedMs": 1796049840945,
+     "seconds": 16,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796051041514,
+     "endedMs": 1796051071112,
+     "seconds": 30,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796051106675,
+     "endedMs": 1796051264884,
+     "seconds": 158,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796051325404,
+     "endedMs": 1796051342956,
+     "seconds": 18,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796052543406,
+     "endedMs": 1796052564810,
+     "seconds": 21,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796052597513,
+     "endedMs": 1796052761334,
+     "seconds": 164,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796052789934,
+     "endedMs": 1796052812256,
+     "seconds": 22,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796052845010,
+     "endedMs": 1796053001157,
+     "seconds": 156,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796053001570,
+     "endedMs": 1796053019358,
+     "seconds": 18,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796054219799,
+     "endedMs": 1796054238405,
+     "seconds": 19,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796054271161,
+     "endedMs": 1796054477935,
+     "seconds": 207,
+     "digest": "d2e4b0ffcd22"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796054478207,
+     "endedMs": 1796054496012,
+     "seconds": 18,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "tools",
+     "outcome": "stage-failed",
+     "startedMs": 1796055696409,
+     "endedMs": 1796055712397,
+     "seconds": 16,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "stage-failed",
+     "startedMs": 1796056745749,
+     "endedMs": 1796056787290,
+     "seconds": 42,
+     "digest": "c25a34d55f0f"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "stage-failed",
+     "startedMs": 1796057988016,
+     "endedMs": 1796058029769,
+     "seconds": 42,
+     "digest": "c25a34d55f0f"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m13",
+   "state": "ready",
+   "ready": true,
+   "stage": null,
+   "reason": null,
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": 1796035700122,
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795966614692,
+     "endedMs": 1795966617674,
+     "seconds": 3,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795989590778,
+     "endedMs": 1795993253625,
+     "seconds": 3663,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795993285356,
+     "endedMs": 1795999580988,
+     "seconds": 6296,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795999581471,
+     "endedMs": 1796001633522,
+     "seconds": 2052,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796001633903,
+     "endedMs": 1796002854049,
+     "seconds": 1220,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796002915689,
+     "endedMs": 1796003375396,
+     "seconds": 460,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1796003732334,
+     "endedMs": 1796005262119,
+     "seconds": 1530,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011902474,
+     "endedMs": 1796011903357,
+     "seconds": 1,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796031465627,
+     "endedMs": 1796032389400,
+     "seconds": 924,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1796032390017,
+     "endedMs": 1796035700122,
+     "seconds": 3310,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "stage-failed",
+     "startedMs": 1796056724529,
+     "endedMs": 1796056766175,
+     "seconds": 42,
+     "digest": "c25a34d55f0f"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796056798268,
+     "endedMs": 1796056802077,
+     "seconds": 4,
+     "digest": "c25a34d55f0f"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m14",
+   "state": "ready",
+   "ready": true,
+   "stage": "workspace",
+   "reason": "refreshing",
+   "refusal": null,
+   "refreshing": true,
+   "readyMs": 1795996935184,
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795966611692,
+     "endedMs": 1795966616445,
+     "seconds": 5,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795989598654,
+     "endedMs": 1795994775429,
+     "seconds": 5177,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795994776600,
+     "endedMs": 1795995268849,
+     "seconds": 492,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795995269096,
+     "endedMs": 1795996935184,
+     "seconds": 1666,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011846144,
+     "endedMs": 1796011851422,
+     "seconds": 5,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796031448158,
+     "endedMs": 1796032702852,
+     "seconds": 1255,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796032733989,
+     "endedMs": 1796033403985,
+     "seconds": 670,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796033509774,
+     "endedMs": 1796040199131,
+     "seconds": 6689,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-timeout",
+     "startedMs": 1796040200484,
+     "endedMs": 1796044717653,
+     "seconds": 4517,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796044748251,
+     "endedMs": 1796045397347,
+     "seconds": 649,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796045428481,
+     "endedMs": 1796046102379,
+     "seconds": 674,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796046132931,
+     "endedMs": 1796046933848,
+     "seconds": 801,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796046965647,
+     "endedMs": 1796047652220,
+     "seconds": 687,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-timeout",
+     "startedMs": 1796047682889,
+     "endedMs": 1796051566210,
+     "seconds": 3883,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796051627185,
+     "endedMs": 1796053441001,
+     "seconds": 1814,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796053472133,
+     "endedMs": 1796054247948,
+     "seconds": 776,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796054279057,
+     "endedMs": 1796055578072,
+     "seconds": 1299,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796055608731,
+     "endedMs": 1796056370098,
+     "seconds": 761,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1796056400554,
+     "endedMs": 1796057198777,
+     "seconds": 798,
+     "digest": "93e66bff9890"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m15",
+   "state": "running",
+   "ready": false,
+   "stage": "workspace",
+   "reason": "previous-failed",
+   "refusal": null,
+   "refreshing": false,
+   "readyMs": 1796002304639,
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795966643125,
+     "endedMs": 1795966723633,
+     "seconds": 81,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795989583999,
+     "endedMs": 1795995829051,
+     "seconds": 6245,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795995829657,
+     "endedMs": 1795995863851,
+     "seconds": 34,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795995864138,
+     "endedMs": 1796002304639,
+     "seconds": 6441,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011851863,
+     "endedMs": 1796011855107,
+     "seconds": 3,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796031474302,
+     "endedMs": 1796048854669,
+     "seconds": 17380,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796048887917,
+     "endedMs": 1796052181299,
+     "seconds": 3293,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796052251125,
+     "endedMs": 1796054258002,
+     "seconds": 2007,
+     "digest": "93e66bff9890"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m16",
+   "state": "ready",
+   "ready": true,
+   "stage": "workspace",
+   "reason": "refreshing",
+   "refusal": null,
+   "refreshing": true,
+   "readyMs": 1795999470923,
+   "runs": [
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795962998773,
+     "endedMs": 1795975098725,
+     "seconds": 12100,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1795975098995,
+     "endedMs": 1795975105465,
+     "seconds": 6,
+     "digest": "f346ec76f12c"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795975106104,
+     "endedMs": 1795976652730,
+     "seconds": 1547,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795976685032,
+     "endedMs": 1795978412447,
+     "seconds": 1727,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795979612791,
+     "endedMs": 1795980393051,
+     "seconds": 780,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795980425378,
+     "endedMs": 1795982552459,
+     "seconds": 2127,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795982584738,
+     "endedMs": 1795984287862,
+     "seconds": 1703,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795984320182,
+     "endedMs": 1795985832380,
+     "seconds": 1512,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795985864802,
+     "endedMs": 1795986098913,
+     "seconds": 234,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795986131284,
+     "endedMs": 1795986774348,
+     "seconds": 643,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795986806732,
+     "endedMs": 1795987025454,
+     "seconds": 219,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795987057859,
+     "endedMs": 1795988236782,
+     "seconds": 1179,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795988269078,
+     "endedMs": 1795990560038,
+     "seconds": 2291,
+     "digest": "3fa0a5a75cde"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stalled",
+     "startedMs": 1795990592386,
+     "endedMs": 1795992526091,
+     "seconds": 1934,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795992556646,
+     "endedMs": 1795994819394,
+     "seconds": 2263,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "tools",
+     "outcome": "ok",
+     "startedMs": 1795994819688,
+     "endedMs": 1795995480751,
+     "seconds": 661,
+     "digest": "9aadafc7b52a"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1795995481185,
+     "endedMs": 1795995584343,
+     "seconds": 103,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "startedMs": 1795995604831,
+     "endedMs": 1795999470923,
+     "seconds": 3866,
+     "digest": "ca0ad8717566"
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "startedMs": 1796011828052,
+     "endedMs": 1796011834021,
+     "seconds": 6,
+     "digest": "24a8b5f905a0"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796031453834,
+     "endedMs": 1796035431348,
+     "seconds": 3978,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796035466023,
+     "endedMs": 1796048410105,
+     "seconds": 12944,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796048474470,
+     "endedMs": 1796052616098,
+     "seconds": 4142,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "workspace",
+     "outcome": "stage-failed",
+     "startedMs": 1796052744291,
+     "endedMs": 1796056632232,
+     "seconds": 3888,
+     "digest": "93e66bff9890"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "stage-failed",
+     "startedMs": 1796056832771,
+     "endedMs": 1796056903049,
+     "seconds": 70,
+     "digest": "c25a34d55f0f"
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "startedMs": 1796057414219,
+     "endedMs": 1796057424541,
+     "seconds": 10,
+     "digest": "c25a34d55f0f"
+    }
+   ]
+  }
+ ]
+}

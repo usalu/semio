@@ -56,6 +56,40 @@ struct CadChildEditCommand {
 type CommandSource = RetainedCloneSource<CadChildEditCommand>;
 type CommandStaging = StagedSourceAdmission<CadChildEditCommand, CadChildEditCommand>;
 
+/// 🗂️ Where one child-edit turn reads its original parent, composed children and operation from: the inputs of a retained command, or the request of a reserved job such as a picked file.
+pub(in super::super) enum ChildEditSource<'a, 'b> {
+    Command(&'a ArtifactCommandInputs<'b, App>),
+    Request { read: &'a SnapshotRead<CadSnapshot>, children: &'a ChildContentView },
+}
+
+/// 🎛️ Runs each child-edit effect under its caller's original Source when present.
+fn run_effect<'a, R>(cx: &mut StepContext<'a>, grant: RetainedCloneGrant, run: impl FnOnce(&mut StepContext<'a>, &mut semio_framework_value::RetainedAllocationEffect<'_>) -> R) -> Result<Option<(R, u128)>, ValueError> {
+    if cx.original_source_turn_identity().is_some() { cx.with_original_source_effect(grant, run) } else { cx.with_original_effect(grant, run) }
+}
+
+impl ChildEditSource<'_, '_> {
+    fn children(&self) -> Result<&ChildContentView, OriginalTurnFailure> {
+        match self {
+            Self::Command(input) => Ok(&*input.context.ok_or_else(invalid)?.children),
+            Self::Request { children, .. } => Ok(children),
+        }
+    }
+
+    fn take_parent(&self, cx: &mut StepContext<'_>) -> Result<Option<SnapshotRead<CadSnapshot>>, OriginalTurnFailure> {
+        match self {
+            Self::Command(input) => input.snapshot_read.take_current(input.operation.generation, input.operation.canonical_base_revision, cx),
+            Self::Request { read, .. } => {
+                let demand = SnapshotRead::<CadSnapshot>::duplicate_original_demands();
+                if cx.fuel_remaining() == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(), demand) { return Ok(None); }
+                let mut copy = None;
+                let turn = read.duplicate_original(&mut copy, cx.retained_grant());
+                semio_framework_job::receive_original_retained_work(cx, RetainedWorkOutcome { result: turn.result.map(RetainedCloneStep::Progress), work: turn.work })?;
+                Ok(copy)
+            }
+        }
+    }
+}
+
 /// 🔐️ The one-shot owners of one child's qualification protocol; a finished row moves to the spent list and a fresh row is born for the next child.
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
@@ -77,6 +111,7 @@ impl RowOwners {
 #[value(send_only)]
 struct Owners {
     emit: Option<Output>,
+    operation: Option<AppOperationContext>,
     current: RowOwners,
     spent: Vec<RowOwners>,
     parent: Option<Parent>,
@@ -102,7 +137,7 @@ impl CadChildEditWork {
     pub(in super::super) fn new(tool_id: &'static str) -> Self {
         Self {
             tool_id,
-            owners: ControlledRetirement::retain(Owners { emit: None, current: RowOwners::new(), spent: Vec::new(), parent: None, original: None, sealing: Default::default(), command: None, staged: None }),
+            owners: ControlledRetirement::retain(Owners { emit: None, operation: None, current: RowOwners::new(), spent: Vec::new(), parent: None, original: None, sealing: Default::default(), command: None, staged: None }),
             transient: None,
             reduced: false,
             planned: false,
@@ -118,11 +153,91 @@ impl CadChildEditWork {
         Some((pane, cad_pane_model_slot(pane), prefix.child_id.clone()))
     }
 
+    /// 🏷️ The exact protocol phase a pending child edit waits in, so a stalled job names the step whose demand never fits its grant.
+    fn stage_label(&mut self) -> &'static str {
+        let (reduced, planned, stamped, qualified) = (self.reduced, self.planned, self.stamp.is_some(), self.qualified);
+        let Some(owners) = self.owners.original_mut() else { return "cad-child-edit.closed" };
+        if owners.command.is_none() || owners.staged.is_some() { return "cad-child-edit.stage-command" }
+        if owners.parent.is_none() { return "cad-child-edit.seal-parent" }
+        if !reduced { return "cad-child-edit.reduce" }
+        if !planned { return "cad-child-edit.plan" }
+        let row = &owners.current;
+        if row.authority.is_some() { return "cad-child-edit.qualify-prebuilt" }
+        if row.lookup.as_ref().is_none_or(|lookup| !lookup.ready()) { return "cad-child-edit.lookup" }
+        if row.read_cursor.is_none() { return "cad-child-edit.read-cursor" }
+        if !stamped { return "cad-child-edit.read-qualify" }
+        if !row.child.ready() { return "cad-child-edit.source-custody" }
+        if row.qualifier.is_none() { return "cad-child-edit.command-cursor" }
+        if qualified { "cad-child-edit.take-authority" } else { "cad-child-edit.command-qualify" }
+    }
+
     fn existing_children(emit: &Output) -> usize {
         emit.child_preparations.iter().filter(|preparation| preparation.accepted_prefix().is_some_and(|prefix| prefix.genesis.is_none())).count()
     }
 
-    fn advance(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<Option<Output>, OriginalTurnFailure> {
+    pub(in super::super) fn stage_tool(&mut self, tool: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
+        let owners = self.owners.original_mut().ok_or_else(invalid)?;
+        if owners.command.is_some() && owners.staged.is_none() { return Ok(true); }
+        let demand = match owners.staged.as_ref() {
+            Some(staged) => {
+                if cx.fuel_remaining() < staged.next_owned_work_demand()? { return Ok(false); }
+                staged.next_owned_demand()?
+            }
+            None => quote(size_of::<CadChildEditCommand>() + size_of::<Option<CommandStaging>>(), 0),
+        };
+        if !cx.retained_work_can_enter(demand) { return Ok(false); }
+        let Some((result, work)) = run_effect(cx, cx.retained_grant(), |_, effect| -> Result<RetainedCloneProgress, ValueError> {
+            if let Some(staged) = owners.staged.as_mut() {
+                let step = staged.advance_owned(&mut owners.command, effect).result?;
+                if staged.terminal_is_empty() { owners.staged = None; }
+                return Ok(step.progress());
+            } else if effect.performed(1)? {
+                owners.staged = Some(StagedSourceAdmission::owned(CadChildEditCommand { tool }));
+                return Ok(receipt(demand));
+            }
+            Ok(RetainedCloneProgress::default())
+        })? else { return Ok(false); };
+        cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));
+        match result {
+            Ok(progress) => cx.consume_retained(progress)?,
+            Err(error) => return Err(OriginalTurnFailure::debit_original(error, cx)),
+        }
+        Ok(owners.command.is_some() && owners.staged.is_none())
+    }
+
+    pub(in super::super) fn has_operation(&self) -> bool {
+        self.owners.original().is_some_and(|owners| owners.operation.is_some())
+    }
+
+    pub(in super::super) fn admit_operation(&mut self, request: &semio_plugin::ArtifactReservedToolJobRequest<App>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if self.has_operation() { return Ok(true); }
+        let bytes = request.parent_document_id.len() + request.authoring_seed.len();
+        let copied = 2 * size_of::<AppOperationContext>() + bytes;
+        let demand = RetirementDemand { copy_bytes: copied, capacity_bytes: bytes, depth: 1, ..Default::default() };
+        if !cx.retained_work_can_enter(demand) { return Ok(false); }
+        let operation = AppOperationContext { retained: request.retained, app_instance_id: request.app_instance_id, parent_document_id: request.parent_document_id.clone(), operation_id: cx.operation().0, generation: cx.generation().0, canonical_base_revision: request.canonical_base_revision, authoring_seed: request.authoring_seed.clone() };
+        let capacity = operation.parent_document_id.capacity() + operation.authoring_seed.capacity();
+        self.owners.original_mut().ok_or_else(invalid)?.operation = Some(operation);
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copied, retained_capacity_bytes: capacity, ..Default::default() })?;
+        cx.consume_fuel(1);
+        Ok(true)
+    }
+
+    /// 📥️ Hands the work the emit a reserved job already decided: the work only qualifies its existing children and returns it.
+    pub(in super::super) fn supply(&mut self, emit: Output) -> Result<(), OriginalTurnFailure> {
+        let owners = self.owners.original_mut().ok_or_else(invalid)?;
+        owners.emit = Some(emit);
+        self.reduced = true;
+        Ok(())
+    }
+
+    /// 🧮️ The demand of the next retirement step of the work's owners.
+    pub(in super::super) fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        self.owners.next_demand(body)
+    }
+
+    pub(in super::super) fn advance(&mut self, source: &ChildEditSource<'_, '_>, cx: &mut StepContext<'_>) -> Result<Option<Output>, OriginalTurnFailure> {
         if cx.should_yield() || cx.is_cancelled() {
             return Ok(None);
         }
@@ -143,12 +258,12 @@ impl CadChildEditWork {
                     }
                     return Ok(None);
                 }
-                owners.original = input.snapshot_read.take_current(input.operation.generation, input.operation.canonical_base_revision, cx)?;
+                owners.original = source.take_parent(cx)?;
                 return Ok(None);
             }
             let demand = owners.sealing.next_demand()?;
             if !cx.retained_work_can_enter(demand) { return Ok(None); }
-            if let Some((turn, work)) = cx.with_original_source_effect(cx.retained_grant(), |_, effect| owners.sealing.step(&mut owners.parent, effect))? {
+            if let Some((turn, work)) = run_effect(cx, cx.retained_grant(), |_, effect| owners.sealing.step(&mut owners.parent, effect))? {
                 cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));
                 match turn.result {
                     Ok(step) => cx.consume_retained(step.progress())?,
@@ -159,7 +274,8 @@ impl CadChildEditWork {
         }
         let parent = owners.parent.as_ref().ok_or_else(invalid)?.try_borrow()?;
         let command = owners.command.as_ref().ok_or_else(invalid)?.try_borrow()?;
-        let context = input.context.ok_or_else(invalid)?;
+        let children = source.children()?;
+        let operation = match source { ChildEditSource::Command(input) => input.operation, ChildEditSource::Request { .. } => owners.operation.as_ref().ok_or_else(invalid)? };
         if CAD_RETAINED_TOOL_IDS.get(command.get().tool) != Some(&self.tool_id) {
             return Err(invalid().into());
         }
@@ -167,6 +283,7 @@ impl CadChildEditWork {
         if !self.reduced {
             let demand = quote(2 * size_of::<Output>(), size_of::<Output>());
             if !cx.retained_work_can_enter(demand) { return Ok(None); }
+            let ChildEditSource::Command(input) = source else { return Err(invalid().into()); };
             let original: Result<_, Fault> = cad_retained_reduce(input);
             let (emit, transient) = original.map_err(OriginalTurnFailure::from)?;
             owners.emit = Some(emit);
@@ -254,10 +371,10 @@ impl CadChildEditWork {
         }
         let lookup = row.lookup.as_mut().ok_or_else(invalid)?;
         if !lookup.ready() {
-            let demand = lookup.next_demand::<SemioModelSnapshot, _>(parent, &context.children, key, input.operation)?;
+            let demand = lookup.next_demand::<SemioModelSnapshot, _>(parent, children, key, operation)?;
             if !cx.retained_work_can_enter(demand) { return Ok(None); }
             cx.consume_fuel(1);
-            match SEMIO_MODEL_CHILD_READ.read_original(parent, &context.children, key, input.operation, lookup, cx.retained_grant()) {
+            match SEMIO_MODEL_CHILD_READ.read_original(parent, children, key, operation, lookup, cx.retained_grant()) {
                 Ok(step) => cx.consume_retained(step.progress)?,
                 Err(error) => return Err(OriginalTurnFailure::debit_original(error, cx)),
             }
@@ -265,7 +382,7 @@ impl CadChildEditWork {
         }
 
         let original = erase_child_admission_source(parent, PARENT_SOURCE);
-        let demand = lookup.quote_ready_receiving::<SemioModelSnapshot, _>(parent, &context.children, key, input.operation, |read| {
+        let demand = lookup.quote_ready_receiving::<SemioModelSnapshot, _>(parent, children, key, operation, |read| {
             if self.stamp.is_none() {
                 row.read_cursor.as_ref().ok_or_else(invalid)?.next_demand(original, &REFERENCE, pane.index(), read, &SEMIO_MODEL_CHILD_READ.identity)
             } else if !row.child.ready() {
@@ -278,7 +395,7 @@ impl CadChildEditWork {
         })?;
         if !cx.retained_work_can_enter(demand) { return Ok(None); }
         let loan = lookup.borrow_ready_demand::<SemioModelSnapshot>();
-        let turn = lookup.borrow_ready::<SemioModelSnapshot, _>(parent, &context.children, key, input.operation, cx.retained_grant());
+        let turn = lookup.borrow_ready::<SemioModelSnapshot, _>(parent, children, key, operation, cx.retained_grant());
         let borrowed = match turn.result {
             Ok(borrowed) => borrowed,
             Err(error) => {
@@ -288,7 +405,7 @@ impl CadChildEditWork {
         };
         let read = borrowed.read.ok_or_else(invalid)?;
         let grant = RetainedCloneGrant { maximum_copy_bytes: cx.retained_grant().maximum_copy_bytes - loan.copy_bytes, ..cx.retained_grant() };
-        let result = cx.with_original_source_effect(grant, |_, effect| -> Result<RetainedCloneProgress, ValueError> {
+        let result = run_effect(cx, grant, |_, effect| -> Result<RetainedCloneProgress, ValueError> {
             let Some(stamp) = self.stamp.as_ref() else {
                 let cursor = row.read_cursor.as_mut().ok_or_else(invalid)?;
                 let advance = SEMIO_MODEL_CHILD_READ.qualify(original, &REFERENCE, pane.index(), &read, cursor, effect)?;
@@ -335,35 +452,8 @@ impl ArtifactCommandWork<App> for CadChildEditWork {
     fn tool_id(&self) -> &'static str { self.tool_id }
 
     fn receive_original_command(&mut self, command: &mut CadCommand, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
-        if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
         let tool = CAD_RETAINED_TOOL_IDS.iter().position(|id| *id == command.command_id()).ok_or_else(invalid)?;
-        let owners = self.owners.original_mut().ok_or_else(invalid)?;
-        if owners.command.is_some() && owners.staged.is_none() { return Ok(true); }
-        let demand = match owners.staged.as_ref() {
-            Some(staged) => {
-                if cx.fuel_remaining() < staged.next_owned_work_demand()? { return Ok(false); }
-                staged.next_owned_demand()?
-            }
-            None => quote(size_of::<CadChildEditCommand>() + size_of::<Option<CommandStaging>>(), 0),
-        };
-        if !cx.retained_work_can_enter(demand) { return Ok(false); }
-        let Some((result, work)) = cx.with_original_source_effect(cx.retained_grant(), |_, effect| -> Result<RetainedCloneProgress, ValueError> {
-            if let Some(staged) = owners.staged.as_mut() {
-                let step = staged.advance_owned(&mut owners.command, effect).result?;
-                if staged.terminal_is_empty() { owners.staged = None; }
-                return Ok(step.progress());
-            } else if effect.performed(1)? {
-                owners.staged = Some(StagedSourceAdmission::owned(CadChildEditCommand { tool }));
-                return Ok(receipt(demand));
-            }
-            Ok(RetainedCloneProgress::default())
-        })? else { return Ok(false); };
-        cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));
-        match result {
-            Ok(progress) => cx.consume_retained(progress)?,
-            Err(error) => return Err(OriginalTurnFailure::debit_original(error, cx)),
-        }
-        Ok(owners.command.is_some() && owners.staged.is_none())
+        self.stage_tool(tool, cx)
     }
 
     fn extent(&self, command: &CadCommand, snapshot: &CadSnapshot, interaction: &protocol::InteractionState, _: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>) -> Option<usize> {
@@ -373,7 +463,7 @@ impl ArtifactCommandWork<App> for CadChildEditWork {
     fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
         for _ in 0..64 {
             let before = (cx.fuel_remaining(), cx.retained_progress());
-            if let Some(emit) = self.advance(input, cx)? {
+            if let Some(emit) = self.advance(&ChildEditSource::Command(input), cx)? {
                 let view = input.context.and_then(|context| context.view_state.as_deref()).filter(|view| view.window_id.is_some());
                 return Ok(match (self.transient.take(), view) {
                     (Some(transient), Some(view)) => ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: semio_plugin::EphemeralEmit { window_transient: vec![window_transient::addressed(view, transient).map_err(OriginalTurnFailure::from)?], ..Default::default() } },
@@ -382,7 +472,7 @@ impl ArtifactCommandWork<App> for CadChildEditWork {
             }
             if cx.should_yield() || cx.is_cancelled() || before == (cx.fuel_remaining(), cx.retained_progress()) { break; }
         }
-        Ok(ArtifactCommandWorkStep::Pending { stage: "cad-child-edit", preview: PREVIEW_QUALIFY })
+        Ok(ArtifactCommandWorkStep::Pending { stage: self.stage_label(), preview: PREVIEW_QUALIFY })
     }
 
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
@@ -391,12 +481,16 @@ impl ArtifactCommandWork<App> for CadChildEditWork {
         let birth = self.owners.requires_original_birth();
         let controlled = ErasedSnapshotRetirement::requires_original_control(&self.owners);
         if !birth && !controlled {
-            return semio_framework_job::close_original_effect_step(cx, demand, |effect| self.owners.step(body, effect));
+            return if cx.original_source_turn_identity().is_some() {
+                semio_framework_job::close_original_source_effect_step(cx, demand, |effect| self.owners.step(body, effect))
+            } else {
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| self.owners.step(body, effect))
+            };
         }
         let pending = || InteractiveJobCloseStep::Pending { progress: Default::default() };
         if cx.retirement_should_yield() || !cx.retained_work_can_enter(demand) { return Ok(pending()); }
         let grant = cx.retained_grant();
-        let Some((polled, _)) = cx.with_original_source_effect(grant, |cx, effect| cx.with_native_retirement(|native| native.with_original_close(|original| Ok::<_, ValueError>(
+        let Some((polled, _)) = run_effect(cx, grant, |cx, effect| cx.with_native_retirement(|native| native.with_original_close(|original| Ok::<_, ValueError>(
             if birth { self.owners.step_original_birth(original, grant) }
             else { ErasedSnapshotRetirement::close_original_step(&mut self.owners, original, body, effect) }
         ))))? else { return Ok(pending()); };

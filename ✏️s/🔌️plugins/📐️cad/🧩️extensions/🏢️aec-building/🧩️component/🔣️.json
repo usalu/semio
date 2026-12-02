@@ -25,7 +25,16 @@
           "appId": "cad-play",
           "computersJson": "{\"modelDefinitionIds\":[\"aec.building\"],\"importProfiles\":[{\"modelDefinitionId\":\"aec.building\",\"layerTypology\":{\"beam\":\"building.building.beam\",\"beams\":\"building.building.beam\",\"ceiling\":\"building.building.ceiling\",\"ceilings\":\"building.building.ceiling\",\"column\":\"building.building.column\",\"columns\":\"building.building.column\",\"door\":\"building.building.door\",\"doors\":\"building.building.door\",\"foundation\":\"building.building.foundation\",\"foundations\":\"building.building.foundation\",\"railing\":\"building.building.railing\",\"railings\":\"building.building.railing\",\"roof\":\"building.building.roof\",\"roofs\":\"building.building.roof\",\"slab\":\"building.building.slab\",\"slabs\":\"building.building.slab\",\"stair\":\"building.building.stair\",\"stairs\":\"building.building.stair\",\"wall\":\"building.building.wall\",\"walls\":\"building.building.wall\",\"window\":\"building.building.window\",\"windows\":\"building.building.window\"},\"fallbackTypology\":\"building.building.slab\"}]}",
           "iconId": "building",
-          "label": "AEC Building",
+          "label": {
+            "native": {
+              "de": "AEC Gebäude",
+              "en": "AEC Building"
+            },
+            "reuse": {
+              "de": "AEC Gebäude",
+              "en": "AEC Building"
+            }
+          },
           "moduleId": "aec-building"
         }
       }
@@ -94,7 +103,16 @@
           "appId": "cad-play",
           "computersJson": "{\"modelDefinitionIds\":[\"aec.building\"],\"importProfiles\":[{\"modelDefinitionId\":\"aec.building\",\"layerTypology\":{\"beam\":\"building.building.beam\",\"beams\":\"building.building.beam\",\"ceiling\":\"building.building.ceiling\",\"ceilings\":\"building.building.ceiling\",\"column\":\"building.building.column\",\"columns\":\"building.building.column\",\"door\":\"building.building.door\",\"doors\":\"building.building.door\",\"foundation\":\"building.building.foundation\",\"foundations\":\"building.building.foundation\",\"railing\":\"building.building.railing\",\"railings\":\"building.building.railing\",\"roof\":\"building.building.roof\",\"roofs\":\"building.building.roof\",\"slab\":\"building.building.slab\",\"slabs\":\"building.building.slab\",\"stair\":\"building.building.stair\",\"stairs\":\"building.building.stair\",\"wall\":\"building.building.wall\",\"walls\":\"building.building.wall\",\"window\":\"building.building.window\",\"windows\":\"building.building.window\"},\"fallbackTypology\":\"building.building.slab\"}]}",
           "iconId": "building",
-          "label": "AEC Building",
+          "label": {
+            "native": {
+              "de": "AEC Gebäude",
+              "en": "AEC Building"
+            },
+            "reuse": {
+              "de": "AEC Gebäude",
+              "en": "AEC Building"
+            }
+          },
           "moduleId": "aec-building"
         }
       }

@@ -1,5 +1,6 @@
 {
   "why": "The gesture→action law of a domain-bound world viewport, written once and read by two implementations: the React `World3dHost` mounted in jsdom (🧪️tests/🖱️world3d-interaction) and the language-neutral Node oracle (`world3dPointerGestureOracle`, the react target's 📜️script.ts). Until this fixture existed the 6.4k-line host had only pure-function and SSR-snapshot coverage: nothing proved that a pick reaches `interactionSelect`, that a move reaches `interactionHover`, that a background click clears, that a completed orbit debounces into exactly one `setCamera`, or that a marquee release replaces the selection with the deduplicated topology targets.",
+  "secondaryContextGesture": { "button": 2, "selectionDispatches": 0 },
   "scene": {
     "surfaceId": "procedural-preview",
     "controllerId": "generation3d",

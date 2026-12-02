@@ -181,10 +181,12 @@ export function AgentApprovalAffordance({ approvalId, summary, requestedAtMs, st
           {targetLabel}: {parsed.artifactKind}
         </p>
       ) : null}
-      <p className="min-w-0 whitespace-pre-wrap break-words">
-        <span className="text-muted-foreground">{diffLabel}: </span>
-        {parsed.diffSummary}
-      </p>
+      {parsed.diffSummary && parsed.diffSummary !== subject ? (
+        <p className="min-w-0 whitespace-pre-wrap break-words">
+          <span className="text-muted-foreground">{diffLabel}: </span>
+          {parsed.diffSummary}
+        </p>
+      ) : null}
       {parsed.requestedBy ? (
         <p className="min-w-0 break-words text-2xs text-muted-foreground">
           {requestedByLabel}: {parsed.requestedBy}

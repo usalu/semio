@@ -135,15 +135,18 @@
 
 /* ⏳️ The size of an event marker on a clip's timeline: the pointer target, the finger target on a phone and on a tablet. The timeline insets its track by half of it. */
 .staffage-app {
+  --staffage-model-min-height: 0px;
   --staffage-marker: 1.5rem;
 }
 
 [data-ui-device="tablet"] .staffage-app,
 .staffage-app[data-ui-device="tablet"] {
+  --staffage-model-target: var(--layout-touch-min, 44px);
   --staffage-marker: var(--layout-touch-min, 44px);
 }
 
 .staffage-app[data-staffage-phone] {
+  --staffage-model-target: 44px;
   --staffage-marker: 44px;
 }
 
@@ -264,6 +267,22 @@
   [data-staffage-scroll]::-webkit-scrollbar-thumb {
     background: var(--staffage-scroll-ink);
     border: 2px solid var(--staffage-scroll-track);
+  }
+}
+
+@supports selector(::-webkit-scrollbar) {
+  [data-staffage-scroll]:has(> [data-scroll-overlay] > [aria-orientation="vertical"])::-webkit-scrollbar-track:vertical,
+  [data-staffage-scroll]:has(> [data-scroll-overlay] > [aria-orientation="vertical"])::-webkit-scrollbar-thumb:vertical,
+  [data-staffage-scroll]:has(> [data-scroll-overlay] > [aria-orientation="horizontal"])::-webkit-scrollbar-track:horizontal,
+  [data-staffage-scroll]:has(> [data-scroll-overlay] > [aria-orientation="horizontal"])::-webkit-scrollbar-thumb:horizontal {
+    background: transparent;
+    border-color: transparent;
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  [data-staffage-scroll]:has(> [data-scroll-overlay]) {
+    scrollbar-color: transparent transparent;
   }
 }
 

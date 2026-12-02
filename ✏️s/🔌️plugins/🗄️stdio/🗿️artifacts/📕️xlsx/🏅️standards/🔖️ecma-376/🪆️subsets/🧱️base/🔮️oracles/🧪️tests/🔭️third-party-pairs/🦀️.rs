@@ -43,6 +43,29 @@ pub(super) fn reproduce_pairs() -> usize {
                 assert_ne!(read_workbook_grid(&before).unwrap(), read_workbook_grid(&produced).unwrap(), "{id}: the mutation is not observable through calamine");
                 assert_eq!(read_workbook_grid(&produced).unwrap(), read_workbook_grid(&after).unwrap(), "{id}: the oracle's result does not read like the third-party after through calamine");
             }
+            "array" => {
+                let params = mutation_params(&mutation);
+                let worksheet = params.get("worksheet").expect("array worksheet");
+                let first_row = number(&params, "firstRow").unwrap() as u32;
+                let first_col = number(&params, "firstCol").unwrap() as u32;
+                let vacancy = Json::Object(vec![("worksheet".into(), worksheet.clone()), ("row".into(), Json::Number(first_row as f64)), ("column".into(), Json::Number(first_col as f64))]);
+                let (sheet, row, col) = cell_address::addressed_vacancy(&before, &vacancy).unwrap();
+                let original_part = worksheet.str("partPath");
+                let before_grid = read_workbook_grid(&before).unwrap();
+                let sheet_index = before_grid.iter().position(|(name, _)| name == &sheet).unwrap();
+                let produced_part = format!("xl/worksheets/sheet{}.xml", sheet_index + 1);
+                let expected_groups = cell_address::array_groups(&after, &original_part).unwrap();
+                assert_ne!(cell_address::array_groups(&before, &original_part).unwrap(), expected_groups, "{id}: the independent pair has no observable array metadata change");
+                assert_eq!(cell_address::array_groups(&produced, &produced_part).unwrap(), expected_groups, "{id}: array group bounds differ");
+                let expected_formula = array_creation::formula_at(&after, &sheet, row, col).unwrap();
+                assert_eq!(expected_formula.as_deref(), Some(params.str("formula").as_str()), "{id}: independent pair has the wrong anchor formula");
+                assert_eq!(array_creation::formula_at(&produced, &sheet, row, col).unwrap(), expected_formula, "{id}: anchor formula differs");
+                assert_eq!(read_workbook_grid(&produced).unwrap(), read_workbook_grid(&after).unwrap(), "{id}: resolved grids differ");
+                assert_eq!(project_array_creation(&before, &produced, &mutation).unwrap(), project_array_creation(&before, &after, &mutation).unwrap(), "{id}: independent array projection differs");
+                let restored = oracle_apply_inverse(&before, &produced, &mutation).unwrap();
+                assert_eq!(read_workbook_grid(&restored).unwrap(), before_grid, "{id}: inverse grid differs");
+                assert!(cell_address::array_groups(&restored, &produced_part).unwrap().is_empty(), "{id}: inverse retained array metadata");
+            }
             "plumbing" => assert_eq!(project_xlsx_plumbing(&produced).unwrap(), project_xlsx_plumbing(&after).unwrap(), "{id}: the oracle's plumbing is not the third-party after's"),
             other => panic!("{id}: unknown comparison {other:?}"),
         }
@@ -120,4 +143,46 @@ fn insert_cell_refuses_what_is_not_a_vacancy() {
     assert!(oracle_apply_mutation(REAL_WORKBOOK, &not_sheet_data).is_err());
     let missing_row = Json::Object(vec![("kind".to_string(), Json::String("insert-cell".to_string())), ("params".to_string(), Json::Object(vec![("value".to_string(), number_value(1.0))]))]);
     assert!(oracle_apply_mutation(REAL_WORKBOOK, &missing_row).is_err());
+}
+
+#[test]
+fn array_pair_requires_formula_and_range_even_when_the_resolved_grid_is_unchanged() {
+    let pair = pairs().into_iter().find(|pair| pair.str("id") == "create-array-multi").unwrap();
+    let before = package(&pair.str("fixture"), "⬅️before.xlsx");
+    let after = package(&pair.str("fixture"), "➡️after.xlsx");
+    assert_eq!(read_workbook_grid(&before).unwrap(), read_workbook_grid(&after).unwrap());
+    assert_ne!(cell_address::array_groups(&before, "xl/worksheets/sheet1.xml").unwrap(), cell_address::array_groups(&after, "xl/worksheets/sheet1.xml").unwrap());
+    let mut alternate = pair.get("mutation").unwrap().clone();
+    let Json::Object(fields) = &mut alternate else { unreachable!() };
+    let Json::Object(params) = &mut fields.iter_mut().find(|(key, _)| key == "params").unwrap().1 else { unreachable!() };
+    params.iter_mut().find(|(key, _)| key == "formula").unwrap().1 = Json::String("A2:A4*3".into());
+    let different = oracle_apply_mutation(&before, &alternate).unwrap();
+    assert_eq!(read_workbook_grid(&different).unwrap(), read_workbook_grid(&after).unwrap());
+    assert_eq!(cell_address::array_groups(&different, "xl/worksheets/sheet1.xml").unwrap(), cell_address::array_groups(&after, "xl/worksheets/sheet1.xml").unwrap());
+    assert_ne!(array_creation::formula_at(&different, "Inputs", 1, 1).unwrap(), array_creation::formula_at(&after, "Inputs", 1, 1).unwrap());
+    let forward = pair.get("mutation").unwrap();
+    assert_ne!(project_array_creation(&before, &before, forward).unwrap(), project_array_creation(&before, &after, forward).unwrap());
+    assert_ne!(project_array_creation(&before, &different, forward).unwrap(), project_array_creation(&before, &after, forward).unwrap());
+    let flag = Json::Object(vec![
+        ("kind".into(), Json::String("set-calculation-properties".into())),
+        ("params".into(), Json::Object(vec![
+            ("partPath".into(), Json::String("xl/workbook.xml".into())),
+            ("node".into(), Json::Object(vec![
+                ("kind".into(), Json::String("element".into())), ("name".into(), Json::String("calcPr".into())),
+                ("attrs".into(), Json::Array(vec![Json::Object(vec![("name".into(), Json::String("fullCalcOnLoad".into())), ("value".into(), Json::String("0".into()))])])),
+                ("children".into(), Json::Array(Vec::new())),
+            ])),
+        ])),
+    ]);
+    let no_recalculation = oracle_apply_mutation(&after, &flag).unwrap();
+    assert_eq!(read_workbook_grid(&no_recalculation).unwrap(), read_workbook_grid(&after).unwrap());
+    assert_ne!(project_array_creation(&before, &no_recalculation, forward).unwrap(), project_array_creation(&before, &after, forward).unwrap());
+    let mut parts = semio_s_plugin_stdio_document_test_oracle::ooxml::read_parts(&after).unwrap();
+    let worksheet = parts.iter_mut().find(|(name, _)| name == "xl/worksheets/sheet1.xml").unwrap();
+    let xml = String::from_utf8(worksheet.1.clone()).unwrap();
+    assert_eq!(xml.matches("<f t=\"array\"").count(), 1);
+    worksheet.1 = xml.replace("<f t=\"array\"", "<fake:f xmlns:fake=\"urn:fake\" t=\"array\"").replace("</f>", "</fake:f>").into_bytes();
+    let foreign = semio_s_plugin_stdio_document_test_oracle::ooxml::write_parts(&parts).unwrap();
+    assert!(cell_address::array_groups(&foreign, "xl/worksheets/sheet1.xml").unwrap().is_empty());
+    if let Ok(projection) = project_array_creation(&before, &foreign, forward) { assert_ne!(projection, project_array_creation(&before, &after, forward).unwrap()); }
 }

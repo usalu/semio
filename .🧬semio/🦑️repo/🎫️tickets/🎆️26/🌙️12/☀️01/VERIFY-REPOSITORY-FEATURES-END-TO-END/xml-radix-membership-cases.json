@@ -1,0 +1,22 @@
+{
+  "keys": [
+    0,
+    1,
+    7,
+    0,
+    "max",
+    7,
+    1024,
+    1
+  ],
+  "inserted": [
+    true,
+    true,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false
+  ]
+}

@@ -16,6 +16,10 @@
   {
    "command": "session",
    "reason": "agent sessions are records of the registry, no work"
+  },
+  {
+   "command": "claim",
+   "reason": "file claims are small records in the machine state (claim, release, check, list); the command writes no build output and spawns no work"
   }
  ],
  "rows": [

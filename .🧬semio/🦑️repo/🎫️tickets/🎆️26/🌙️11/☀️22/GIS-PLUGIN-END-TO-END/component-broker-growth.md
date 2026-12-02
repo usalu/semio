@@ -1,0 +1,7 @@
+# Component Broker Growth
+
+The local fallback log shows a 2,048 MiB parent reservation and a separately authenticated 2,588 MiB component growth reservation. The component scheduler held both, but the live unit broker read only the original parent ledger row. It therefore sought a second 393 MiB reservation for `proc_macro2` and waited for capacity already held by its own component pass. The 2,444 MiB `build` reservation in the log is a separate grant. The warden already groups `unit-growth:<parent>` with its parent reservation.
+
+The component driver now presents its own held supplementary reservation through the broker's existing live-parent facts callback. Missing or zero parent facts stay missing or zero. The growth stays held until the broker closes because the broker follows increases monotonically; this prevents a released reservation remaining visible to a still-live broker. Other grants and the broker's own growth remain separately accounted.
+
+The shared JSON vectors are checked against SQLite arithmetic, including the observed 2,048 + 2,588 MiB case. The focused test failed before implementation; afterward it and the existing growth suite passed (7 tests, 33 assertions). A real broker socket test confirms a unit inside the combined allowance starts without a second growth request. The active launcher was not touched. A newly started driver should observe the corrected allowance; it can still wait for ordinary host pressure or unrelated grants.

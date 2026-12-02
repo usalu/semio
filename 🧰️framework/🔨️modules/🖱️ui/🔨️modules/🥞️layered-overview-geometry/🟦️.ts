@@ -59,21 +59,25 @@ export function nearSquareGrid(count: number): LayeredGrid {
   return best;
 }
 
-/** ➕️ The columns row `row` of {@link nearSquareGrid}`(count)` holds: every row but the last is full, a short last row is centred. */
-export function centeredRowSpan(row: number, count: number): LayeredSpan {
-  const { columns, rows } = nearSquareGrid(count);
-  if (!Number.isInteger(row) || row < 0 || row >= rows) throw new Error(`Row outside the layered grid: ${row}`);
+function rowSpan(row: number, count: number, columns: number): LayeredSpan {
   const inRow = Math.min(columns, count - row * columns);
   const first = Math.floor((columns - inRow) / 2);
   return { first, last: first + inRow - 1 };
 }
 
+/** ➕️ The occupied columns of one row in the near-square grid. */
+export function centeredRowSpan(row: number, count: number): LayeredSpan {
+  const { columns, rows } = nearSquareGrid(count);
+  if (!Number.isInteger(row) || row < 0 || row >= rows) throw new Error(`Row outside the layered grid: ${row}`);
+  return rowSpan(row, count, columns);
+}
+
 /** 🎯️ The cell of every pane, row-major over {@link centeredRowSpan}, so the strip never trails off into empty cells on one side. */
-export function centeredLastRowCells(count: number): readonly LayeredCell[] {
-  const { columns } = nearSquareGrid(count);
+export function centeredLastRowCells(count: number, columns = nearSquareGrid(count).columns): readonly LayeredCell[] {
+  if (!Number.isInteger(count) || count < 1 || !Number.isInteger(columns) || columns < 1 || columns > count) throw new RangeError("Expected a positive pane count and a column count within it");
   return Array.from({ length: count }, (_, index) => {
     const row = Math.floor(index / columns);
-    return { column: centeredRowSpan(row, count).first + (index % columns), row };
+    return { column: rowSpan(row, count, columns).first + (index % columns), row };
   });
 }
 

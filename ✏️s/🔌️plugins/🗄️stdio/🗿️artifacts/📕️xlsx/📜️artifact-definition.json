@@ -87,6 +87,21 @@
   ],
   "mutations": [
     {
+      "id": "s.stdio.xlsx.mutation.replace-array-cells.v1",
+      "status": "implemented",
+      "executable_registration": false
+    },
+    {
+      "id": "s.stdio.xlsx.mutation.create-array-formula.v1",
+      "status": "implemented",
+      "executable_registration": false
+    },
+    {
+      "id": "s.stdio.xlsx.mutation.update-array-formula.v1",
+      "status": "implemented",
+      "executable_registration": false
+    },
+    {
       "id": "s.stdio.xlsx.mutation.set-cell.v1",
       "status": "implemented",
       "executable_registration": false
@@ -117,6 +132,11 @@
       "executable_registration": false
     },
     {
+      "id": "s.stdio.xlsx.mutation.move-sheet.v1",
+      "status": "implemented",
+      "executable_registration": false
+    },
+    {
       "id": "s.stdio.xlsx.mutation.set-shared-string.v1",
       "status": "implemented",
       "executable_registration": false
@@ -138,6 +158,11 @@
     },
     {
       "id": "s.stdio.xlsx.mutation.remove-content-type.v1",
+      "status": "implemented",
+      "executable_registration": false
+    },
+    {
+      "id": "s.stdio.xlsx.mutation.set-calculation-properties.v1",
       "status": "implemented",
       "executable_registration": false
     },
@@ -451,17 +476,22 @@
     "canonical": "opaque",
     "validators": [],
     "mutations": [
+      "s.stdio.xlsx.mutation.replace-array-cells.v1",
+      "s.stdio.xlsx.mutation.create-array-formula.v1",
+      "s.stdio.xlsx.mutation.update-array-formula.v1",
       "s.stdio.xlsx.mutation.set-cell.v1",
       "s.stdio.xlsx.mutation.insert-cell.v1",
       "s.stdio.xlsx.mutation.remove-cell.v1",
       "s.stdio.xlsx.mutation.insert-sheet.v1",
       "s.stdio.xlsx.mutation.remove-sheet.v1",
       "s.stdio.xlsx.mutation.rename-sheet.v1",
+      "s.stdio.xlsx.mutation.move-sheet.v1",
       "s.stdio.xlsx.mutation.set-shared-string.v1",
       "s.stdio.xlsx.mutation.insert-shared-string.v1",
       "s.stdio.xlsx.mutation.remove-shared-string.v1",
       "s.stdio.xlsx.mutation.set-content-type.v1",
       "s.stdio.xlsx.mutation.remove-content-type.v1",
+      "s.stdio.xlsx.mutation.set-calculation-properties.v1",
       "s.stdio.xlsx.mutation.set-relationship.v1",
       "s.stdio.xlsx.mutation.remove-relationship.v1",
       "s.stdio.xlsx.mutation.strict-set-main-namespace.v1",

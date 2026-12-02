@@ -300,1014 +300,6 @@
   "placements": [],
   "cases": [
     {
-      "id": "case-pr-05",
-      "labelEn": "Time-dependent losses",
-      "labelDe": "Zeitabhängige Verluste",
-      "entryId": "PR-05",
-      "numbers": [
-        {
-          "id": "ac",
-          "value": 90000.0
-        },
-        {
-          "id": "ap",
-          "value": 1000.0
-        },
-        {
-          "id": "ecm",
-          "value": 33000.0
-        },
-        {
-          "id": "ep",
-          "value": 195000.0
-        },
-        {
-          "id": "eps_cs",
-          "value": 0.0003
-        },
-        {
-          "id": "fpk",
-          "value": 1860.0
-        },
-        {
-          "id": "ic",
-          "value": 6750000000.0
-        },
-        {
-          "id": "phi",
-          "value": 2.0
-        },
-        {
-          "id": "relax_class",
-          "value": 2.0
-        },
-        {
-          "id": "rho1000",
-          "value": 2.5
-        },
-        {
-          "id": "sigma_c_qp",
-          "value": 8.0
-        },
-        {
-          "id": "sigma_pi",
-          "value": 1300.0
-        },
-        {
-          "id": "t_hours",
-          "value": 1000.0
-        },
-        {
-          "id": "zcp",
-          "value": 100.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-pr-06",
-      "labelEn": "Unbonded tendons at ULS",
-      "labelDe": "Spannglieder ohne Verbund im GZT",
-      "entryId": "PR-06",
-      "numbers": [
-        {
-          "id": "delta_sigma",
-          "value": 30.0
-        },
-        {
-          "id": "fp01k",
-          "value": 1640.0
-        },
-        {
-          "id": "fpk",
-          "value": 1860.0
-        },
-        {
-          "id": "sigma_pm_inf",
-          "value": 1100.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-pr-07",
-      "labelEn": "Characteristic prestress values",
-      "labelDe": "Charakteristische Vorspannwerte",
-      "entryId": "PR-07",
-      "numbers": [
-        {
-          "id": "pm_t",
-          "value": 450000.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "bond",
-          "value": "post_bonded"
-        }
-      ]
-    },
-    {
-      "id": "case-pr-08",
-      "labelEn": "Deviation forces",
-      "labelDe": "Umlenkkräfte",
-      "entryId": "PR-08",
-      "numbers": [
-        {
-          "id": "l",
-          "value": 6000.0
-        },
-        {
-          "id": "p",
-          "value": 500000.0
-        },
-        {
-          "id": "radius",
-          "value": 15000.0
-        },
-        {
-          "id": "sag",
-          "value": 40.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-pr-09",
-      "labelEn": "Anchorage zones of post-tensioned members",
-      "labelDe": "Verankerungsbereiche",
-      "entryId": "PR-09",
-      "numbers": [
-        {
-          "id": "a",
-          "value": 200.0
-        },
-        {
-          "id": "as_provided",
-          "value": 1571.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "pmax",
-          "value": 1000000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-pr-10",
-      "labelEn": "Concrete stress at release",
-      "labelDe": "Betonspannung bei Vorspannung",
-      "entryId": "PR-10",
-      "numbers": [
-        {
-          "id": "fck_t",
-          "value": 20.0
-        },
-        {
-          "id": "nonlinear_creep_proven",
-          "value": 0.0
-        },
-        {
-          "id": "sigma_c",
-          "value": 10.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-f-01",
-      "labelEn": "Fatigue verification framework",
-      "labelDe": "Ermüdungsnachweis Ablauf",
-      "entryId": "F-01",
-      "numbers": [],
-      "texts": [
-        {
-          "id": "structure",
-          "value": "building"
-        }
-      ]
-    },
-    {
-      "id": "case-f-02",
-      "labelEn": "Stress ranges for fatigue",
-      "labelDe": "Spannungsschwingbreiten",
-      "entryId": "F-02",
-      "numbers": [
-        {
-          "id": "alpha_e",
-          "value": 6.06
-        },
-        {
-          "id": "ap",
-          "value": 1000.0
-        },
-        {
-          "id": "as",
-          "value": 1571.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "m_max",
-          "value": 200000000.0
-        },
-        {
-          "id": "m_min",
-          "value": 50000000.0
-        },
-        {
-          "id": "phi_p",
-          "value": 12.0
-        },
-        {
-          "id": "phi_s",
-          "value": 16.0
-        },
-        {
-          "id": "xi",
-          "value": 0.5
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-f-03",
-      "labelEn": "S-N curves of steel",
-      "labelDe": "Wöhlerlinien Stahl",
-      "entryId": "F-03",
-      "numbers": [],
-      "texts": [
-        {
-          "id": "kind",
-          "value": "straight"
-        }
-      ]
-    },
-    {
-      "id": "case-f-04",
-      "labelEn": "Fatigue verification of steel",
-      "labelDe": "Ermüdungsnachweis Stahl",
-      "entryId": "F-04",
-      "numbers": [
-        {
-          "id": "delta_sigma_equ",
-          "value": 120.0
-        },
-        {
-          "id": "gamma_f_fat",
-          "value": 1.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "kind",
-          "value": "straight"
-        }
-      ]
-    },
-    {
-      "id": "case-f-05",
-      "labelEn": "Concrete compression fatigue",
-      "labelDe": "Betonermüdung Druck",
-      "entryId": "F-05",
-      "numbers": [
-        {
-          "id": "beta_cc_t0",
-          "value": 0.6
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "sigma_c_max",
-          "value": 12.0
-        },
-        {
-          "id": "sigma_c_min",
-          "value": 2.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-f-06",
-      "labelEn": "Shear fatigue",
-      "labelDe": "Querkraftermüdung",
-      "entryId": "F-06",
-      "numbers": [
-        {
-          "id": "cot_theta",
-          "value": 2.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "v_max",
-          "value": 200000.0
-        },
-        {
-          "id": "v_min",
-          "value": 100000.0
-        },
-        {
-          "id": "v_rd_c",
-          "value": 80000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-f-07",
-      "labelEn": "Damage-equivalent lambda method",
-      "labelDe": "Lambda-Verfahren",
-      "entryId": "F-07",
-      "numbers": [
-        {
-          "id": "delta_sigma_71",
-          "value": 162.5
-        },
-        {
-          "id": "lambda1",
-          "value": 0.8
-        },
-        {
-          "id": "lambda2",
-          "value": 1.0
-        },
-        {
-          "id": "lambda3",
-          "value": 1.0
-        },
-        {
-          "id": "lambda4",
-          "value": 1.0
-        },
-        {
-          "id": "lambda_max",
-          "value": 1.4
-        },
-        {
-          "id": "phi_fat",
-          "value": 1.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "kind",
-          "value": "straight"
-        }
-      ]
-    },
-    {
-      "id": "case-sl-03",
-      "labelEn": "Cracked section stresses",
-      "labelDe": "Spannungen im Zustand II",
-      "entryId": "SL-03",
-      "numbers": [
-        {
-          "id": "as",
-          "value": 1571.0
-        },
-        {
-          "id": "as2",
-          "value": 628.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "d2",
-          "value": 50.0
-        },
-        {
-          "id": "es",
-          "value": 200000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "m_ed",
-          "value": 250000000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "phi_inf",
-          "value": 2.4
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-24",
-      "labelEn": "State determination cracked or uncracked",
-      "labelDe": "Zustandsbestimmung gerissen oder ungerissen",
-      "entryId": "S-24",
-      "numbers": [
-        {
-          "id": "as",
-          "value": 1571.0
-        },
-        {
-          "id": "as2",
-          "value": 628.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "d2",
-          "value": 50.0
-        },
-        {
-          "id": "es",
-          "value": 200000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "m_ed",
-          "value": 250000000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "phi_inf",
-          "value": 2.4
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-30",
-      "labelEn": "Stress state of the cracked section",
-      "labelDe": "Spannungszustand Zustand II",
-      "entryId": "S-30",
-      "numbers": [
-        {
-          "id": "as",
-          "value": 1571.0
-        },
-        {
-          "id": "as2",
-          "value": 628.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "d2",
-          "value": 50.0
-        },
-        {
-          "id": "es",
-          "value": 200000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "m_ed",
-          "value": 250000000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "phi_inf",
-          "value": 2.4
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-31",
-      "labelEn": "Stress state, characteristic combination",
-      "labelDe": "Spannungszustand, charakteristische Kombination",
-      "entryId": "S-31",
-      "numbers": [
-        {
-          "id": "as",
-          "value": 1571.0
-        },
-        {
-          "id": "as2",
-          "value": 628.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "d2",
-          "value": 50.0
-        },
-        {
-          "id": "es",
-          "value": 200000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "m_ed",
-          "value": 250000000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "phi_inf",
-          "value": 2.4
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-34",
-      "labelEn": "Stress state, quasi-permanent combination",
-      "labelDe": "Spannungszustand, quasi-ständige Kombination",
-      "entryId": "S-34",
-      "numbers": [
-        {
-          "id": "as",
-          "value": 1571.0
-        },
-        {
-          "id": "as2",
-          "value": 628.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "d2",
-          "value": 50.0
-        },
-        {
-          "id": "es",
-          "value": 200000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "m_ed",
-          "value": 250000000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "phi_inf",
-          "value": 2.4
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-sl-04",
-      "labelEn": "Minimum reinforcement for crack control",
-      "labelDe": "Mindestbewehrung Rissbreitenbegrenzung",
-      "entryId": "SL-04",
-      "numbers": [
-        {
-          "id": "act",
-          "value": 40000.0
-        },
-        {
-          "id": "as_provided",
-          "value": 1571.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "f_cr",
-          "value": 100000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "fct_eff",
-          "value": 2.9
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "h_member",
-          "value": 500.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "pure_tension",
-          "value": 0.0
-        },
-        {
-          "id": "sigma_s_allowed",
-          "value": 200.0
-        },
-        {
-          "id": "thin_early_age",
-          "value": 0.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "part",
-          "value": "web"
-        }
-      ]
-    },
-    {
-      "id": "case-sl-05",
-      "labelEn": "Crack control without calculation",
-      "labelDe": "Rissbreitenbegrenzung ohne direkten Nachweis",
-      "entryId": "SL-05",
-      "numbers": [
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "fct_eff",
-          "value": 2.9
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "hcr",
-          "value": 250.0
-        },
-        {
-          "id": "kc",
-          "value": 0.4
-        },
-        {
-          "id": "phi",
-          "value": 20.0
-        },
-        {
-          "id": "restraint",
-          "value": 0.0
-        },
-        {
-          "id": "s",
-          "value": 200.0
-        },
-        {
-          "id": "sigma_s",
-          "value": 250.0
-        },
-        {
-          "id": "wk_lim",
-          "value": 0.3
-        }
-      ],
-      "texts": [
-        {
-          "id": "action",
-          "value": "bending"
-        }
-      ]
-    },
-    {
-      "id": "case-m-04",
-      "labelEn": "Strength development in time",
-      "labelDe": "Zeitliche Entwicklung der Festigkeit",
-      "entryId": "M-04",
-      "numbers": [
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "t",
-          "value": 28.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "cement",
-          "value": "N"
-        }
-      ]
-    },
-    {
-      "id": "case-m-05",
-      "labelEn": "Parabola-rectangle diagram",
-      "labelDe": "Parabel-Rechteck-Diagramm",
-      "entryId": "M-05",
-      "numbers": [
-        {
-          "id": "eps",
-          "value": 2.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-m-06",
-      "labelEn": "Bilinear concrete diagram",
-      "labelDe": "Bilineares Betondiagramm",
-      "entryId": "M-06",
-      "numbers": [
-        {
-          "id": "eps",
-          "value": 2.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-m-07",
-      "labelEn": "Rectangular stress block",
-      "labelDe": "Rechteckspannungsblock",
-      "entryId": "M-07",
-      "numbers": [
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "narrowing",
-          "value": 0.0
-        },
-        {
-          "id": "x",
-          "value": 150.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-m-12",
-      "labelEn": "Effective modulus",
-      "labelDe": "Effektiver Elastizitätsmodul",
-      "entryId": "M-12",
-      "numbers": [
-        {
-          "id": "es",
-          "value": 200000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "phi_inf",
-          "value": 2.4
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-12",
-      "labelEn": "Effective modulus (section view)",
-      "labelDe": "Effektiver Elastizitätsmodul (Querschnitt)",
-      "entryId": "S-12",
-      "numbers": [
-        {
-          "id": "es",
-          "value": 200000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "phi_inf",
-          "value": 2.4
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-m-10",
-      "labelEn": "Creep coefficient (materials view)",
-      "labelDe": "Kriechzahl (Baustoffsicht)",
-      "entryId": "M-10",
-      "numbers": [
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h0",
-          "value": 187.5
-        },
-        {
-          "id": "rh",
-          "value": 50.0
-        },
-        {
-          "id": "sigma_c",
-          "value": 10.0
-        },
-        {
-          "id": "t",
-          "value": 18250.0
-        },
-        {
-          "id": "t0",
-          "value": 28.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "cement",
-          "value": "N"
-        }
-      ]
-    },
-    {
-      "id": "case-m-11",
-      "labelEn": "Shrinkage (materials view)",
-      "labelDe": "Schwinden (Baustoffsicht)",
-      "entryId": "M-11",
-      "numbers": [
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h0",
-          "value": 187.5
-        },
-        {
-          "id": "rh",
-          "value": 50.0
-        },
-        {
-          "id": "t",
-          "value": 18250.0
-        },
-        {
-          "id": "ts",
-          "value": 3.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "cement",
-          "value": "N"
-        }
-      ]
-    },
-    {
-      "id": "case-d-01",
-      "labelEn": "Exposure classification",
-      "labelDe": "Expositionsklassen",
-      "entryId": "D-01",
-      "numbers": [],
-      "texts": [
-        {
-          "id": "classes",
-          "value": "XC1,XC3"
-        }
-      ]
-    },
-    {
-      "id": "case-d-05",
-      "labelEn": "Cover against ground",
-      "labelDe": "Betondeckung gegen Erdreich",
-      "entryId": "D-05",
-      "numbers": [
-        {
-          "id": "c_provided",
-          "value": 45.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "ground",
-          "value": "none"
-        }
-      ]
-    },
-    {
-      "id": "case-d-07",
-      "labelEn": "Design working life",
-      "labelDe": "Nutzungsdauer",
-      "entryId": "D-07",
-      "numbers": [
-        {
-          "id": "design_life",
-          "value": 50.0
-        }
-      ],
-      "texts": []
-    },
-    {
       "id": "case-a-01",
       "labelEn": "Creep coefficient",
       "labelDe": "Kriechzahl",
@@ -1380,107 +372,299 @@
       ]
     },
     {
-      "id": "case-r-01",
-      "labelEn": "Tabulated fire resistance",
-      "labelDe": "Tabellenverfahren",
-      "entryId": "R-01",
+      "id": "case-a-03",
+      "labelEn": "Imperfections",
+      "labelDe": "Imperfektionen",
+      "entryId": "A-03",
       "numbers": [
         {
-          "id": "a",
-          "value": 40.0
+          "id": "l0",
+          "value": 6000.0
         },
         {
-          "id": "dim",
-          "value": 300.0
+          "id": "l_m",
+          "value": 6.0
         },
         {
-          "id": "fck",
-          "value": 30.0
+          "id": "m",
+          "value": 1.0
         },
         {
-          "id": "mu_fi",
-          "value": 0.7
-        },
-        {
-          "id": "r_class",
-          "value": 90.0
-        },
-        {
-          "id": "width",
-          "value": 300.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "kind",
-          "value": "beam"
-        },
-        {
-          "id": "sub",
-          "value": "one_way"
-        }
-      ]
-    },
-    {
-      "id": "case-d-06",
-      "labelEn": "Cover for fire (axis distance)",
-      "labelDe": "Betondeckung für Brand (Achsabstand)",
-      "entryId": "D-06",
-      "numbers": [
-        {
-          "id": "a",
-          "value": 40.0
-        },
-        {
-          "id": "dim",
-          "value": 300.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "mu_fi",
-          "value": 0.7
-        },
-        {
-          "id": "r_class",
-          "value": 90.0
-        },
-        {
-          "id": "width",
-          "value": 300.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "kind",
-          "value": "beam"
-        },
-        {
-          "id": "sub",
-          "value": "one_way"
-        }
-      ]
-    },
-    {
-      "id": "case-m-13",
-      "labelEn": "Elevated temperature factors",
-      "labelDe": "Faktoren bei erhöhter Temperatur",
-      "entryId": "M-13",
-      "numbers": [
-        {
-          "id": "theta",
-          "value": 500.0
+          "id": "n_ed",
+          "value": 500000.0
         }
       ],
       "texts": []
     },
     {
-      "id": "case-r-02",
-      "labelEn": "Temperature field",
-      "labelDe": "Temperaturfeld",
-      "entryId": "R-02",
+      "id": "case-a-04",
+      "labelEn": "Effective flange width",
+      "labelDe": "Mitwirkende Plattenbreite",
+      "entryId": "A-04",
+      "numbers": [
+        {
+          "id": "b_i.0",
+          "value": 1500.0
+        },
+        {
+          "id": "b_i.1",
+          "value": 1500.0
+        },
+        {
+          "id": "bw",
+          "value": 300.0
+        },
+        {
+          "id": "l0",
+          "value": 6000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-a-05",
+      "labelEn": "Linear elastic analysis stiffness",
+      "labelDe": "Linear-elastische Berechnung, Steifigkeit",
+      "entryId": "A-05",
+      "numbers": [
+        {
+          "id": "as",
+          "value": 1571.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "es",
+          "value": 200000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "m",
+          "value": 150000000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-a-06",
+      "labelEn": "Redistribution",
+      "labelDe": "Umlagerung",
+      "entryId": "A-06",
+      "numbers": [
+        {
+          "id": "delta",
+          "value": 0.8
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "xu_d",
+          "value": 0.3
+        }
+      ],
+      "texts": [
+        {
+          "id": "steel_class",
+          "value": "B"
+        }
+      ]
+    },
+    {
+      "id": "case-a-08",
+      "labelEn": "Non-linear analysis safety format",
+      "labelDe": "Nichtlineare Berechnung, Sicherheitsformat",
+      "entryId": "A-08",
+      "numbers": [
+        {
+          "id": "e_d",
+          "value": 1000000.0
+        },
+        {
+          "id": "r_m",
+          "value": 1500000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-a-12",
+      "labelEn": "Biaxial bending of slender columns",
+      "labelDe": "Zweiachsige Biegung schlanker Stützen",
+      "entryId": "A-12",
+      "numbers": [
+        {
+          "id": "amp_y",
+          "value": 1.2
+        },
+        {
+          "id": "amp_z",
+          "value": 1.2
+        },
+        {
+          "id": "m_edy",
+          "value": 150000000.0
+        },
+        {
+          "id": "m_edz",
+          "value": 120000000.0
+        },
+        {
+          "id": "m_rdy",
+          "value": 235600000.0
+        },
+        {
+          "id": "m_rdz",
+          "value": 235600000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "n_rd",
+          "value": 3574000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-a-13",
+      "labelEn": "General method",
+      "labelDe": "Allgemeines Verfahren",
+      "entryId": "A-13",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "bar_a.0",
+          "value": 490.87
+        },
+        {
+          "id": "bar_a.1",
+          "value": 490.87
+        },
+        {
+          "id": "bar_a.2",
+          "value": 490.87
+        },
+        {
+          "id": "bar_a.3",
+          "value": 490.87
+        },
+        {
+          "id": "bar_y.0",
+          "value": -110.0
+        },
+        {
+          "id": "bar_y.1",
+          "value": 110.0
+        },
+        {
+          "id": "bar_y.2",
+          "value": -110.0
+        },
+        {
+          "id": "bar_y.3",
+          "value": 110.0
+        },
+        {
+          "id": "bar_z.0",
+          "value": -210.0
+        },
+        {
+          "id": "bar_z.1",
+          "value": -210.0
+        },
+        {
+          "id": "bar_z.2",
+          "value": 210.0
+        },
+        {
+          "id": "bar_z.3",
+          "value": 210.0
+        },
+        {
+          "id": "bisect",
+          "value": 14.0
+        },
+        {
+          "id": "e0",
+          "value": 20.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "kappa_points",
+          "value": 28.0
+        },
+        {
+          "id": "l0",
+          "value": 6000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "steps",
+          "value": 120.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-a-14",
+      "labelEn": "Global second-order effects",
+      "labelDe": "Globale Effekte II. Ordnung",
+      "entryId": "A-14",
+      "numbers": [
+        {
+          "id": "f_v_ed",
+          "value": 100000.0
+        },
+        {
+          "id": "l",
+          "value": 6000.0
+        },
+        {
+          "id": "n_s",
+          "value": 5.0
+        },
+        {
+          "id": "sum_ecd_ic",
+          "value": 100000000000000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-a-15",
+      "labelEn": "Lateral instability of slender beams",
+      "labelDe": "Kippen schlanker Träger",
+      "entryId": "A-15",
       "numbers": [
         {
           "id": "b",
@@ -1491,41 +675,231 @@
           "value": 500.0
         },
         {
-          "id": "moisture",
-          "value": 1.5
+          "id": "l0t",
+          "value": 6000.0
         },
         {
-          "id": "t_min",
-          "value": 90.0
+          "id": "transient",
+          "value": 0.0
         }
       ],
       "texts": []
     },
     {
-      "id": "case-r-05",
-      "labelEn": "Column in fire",
-      "labelDe": "Stütze im Brandfall",
-      "entryId": "R-05",
+      "id": "case-af-01",
+      "labelEn": "Reinforcement for in-plane stress",
+      "labelDe": "Bewehrung für ebenen Spannungszustand",
+      "entryId": "AF-01",
       "numbers": [
         {
-          "id": "a",
-          "value": 40.0
+          "id": "cot_theta",
+          "value": 2.0
         },
         {
-          "id": "as",
-          "value": 1571.0
+          "id": "fck",
+          "value": 30.0
         },
         {
-          "id": "az",
-          "value": 20.0
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "sx",
+          "value": 2.0
+        },
+        {
+          "id": "sy",
+          "value": 1.0
+        },
+        {
+          "id": "t",
+          "value": 200.0
+        },
+        {
+          "id": "txy",
+          "value": 3.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-aj-01",
+      "labelEn": "Surface reinforcement",
+      "labelDe": "Oberflächenbewehrung",
+      "entryId": "AJ-01",
+      "numbers": [
+        {
+          "id": "as_surf",
+          "value": 1500.0
         },
         {
           "id": "b",
           "value": 300.0
         },
         {
-          "id": "e0",
+          "id": "h_ct",
+          "value": 100.0
+        },
+        {
+          "id": "s_surf",
+          "value": 150.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-aj-02",
+      "labelEn": "Frame corners",
+      "labelDe": "Rahmenecken",
+      "entryId": "AJ-02",
+      "numbers": [
+        {
+          "id": "a_b",
+          "value": 200.0
+        },
+        {
+          "id": "a_links",
+          "value": 400.0
+        },
+        {
+          "id": "as_provided",
+          "value": 1571.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "m_ed",
+          "value": 250000000.0
+        },
+        {
+          "id": "n_bars",
+          "value": 4.0
+        },
+        {
+          "id": "phi",
           "value": 20.0
+        },
+        {
+          "id": "phi_m",
+          "value": 200.0
+        },
+        {
+          "id": "z",
+          "value": 405.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "mode",
+          "value": "closing"
+        }
+      ]
+    },
+    {
+      "id": "case-aj-03",
+      "labelEn": "Corbels",
+      "labelDe": "Konsolen",
+      "entryId": "AJ-03",
+      "numbers": [
+        {
+          "id": "a_c",
+          "value": 150.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "f_ed",
+          "value": 300000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "h_ed",
+          "value": 20000.0
+        },
+        {
+          "id": "w_strut",
+          "value": 100.0
+        },
+        {
+          "id": "z0",
+          "value": 300.0
+        },
+        {
+          "id": "z_h",
+          "value": 0.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-ak-01",
+      "labelEn": "Time-dependent behaviour",
+      "labelDe": "Zeitabhängiges Verhalten",
+      "entryId": "AK-01",
+      "numbers": [
+        {
+          "id": "chi",
+          "value": 0.8
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "m1",
+          "value": 100000000.0
+        },
+        {
+          "id": "m2",
+          "value": 200000000.0
+        },
+        {
+          "id": "phi",
+          "value": 2.0
+        },
+        {
+          "id": "sigma_c",
+          "value": 10.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-al-01",
+      "labelEn": "Shell elements (sandwich model)",
+      "labelDe": "Schalenelemente (Sandwichmodell)",
+      "entryId": "AL-01",
+      "numbers": [
+        {
+          "id": "a",
+          "value": 40.0
+        },
+        {
+          "id": "cot_theta",
+          "value": 2.0
         },
         {
           "id": "fck",
@@ -1540,71 +914,28 @@
           "value": 500.0
         },
         {
-          "id": "ks",
-          "value": 0.8
+          "id": "mx",
+          "value": 20000.0
         },
         {
-          "id": "l0_fi",
-          "value": 3000.0
+          "id": "mxy",
+          "value": 5000.0
         },
         {
-          "id": "n_ed_fi",
-          "value": 500000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-r-06",
-      "labelEn": "Fire action and load combination",
-      "labelDe": "Brandeinwirkung und Kombination",
-      "entryId": "R-06",
-      "numbers": [
-        {
-          "id": "gamma_g",
-          "value": 1.35
+          "id": "my",
+          "value": 20000.0
         },
         {
-          "id": "gamma_q",
-          "value": 1.5
+          "id": "nx",
+          "value": 100.0
         },
         {
-          "id": "gk",
-          "value": 200000.0
+          "id": "nxy",
+          "value": 20.0
         },
         {
-          "id": "psi_fi",
-          "value": 0.5
-        },
-        {
-          "id": "qk",
-          "value": 100000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-r-07",
-      "labelEn": "Material properties at elevated temperature",
-      "labelDe": "Baustoffeigenschaften bei erhöhter Temperatur",
-      "entryId": "R-07",
-      "numbers": [
-        {
-          "id": "theta",
-          "value": 500.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-r-08",
-      "labelEn": "Spalling, shear, torsion and anchorage in fire",
-      "labelDe": "Abplatzen, Querkraft, Torsion und Verankerung im Brandfall",
-      "entryId": "R-08",
-      "numbers": [
-        {
-          "id": "fck",
-          "value": 30.0
+          "id": "ny",
+          "value": 50.0
         }
       ],
       "texts": []
@@ -1723,6 +1054,360 @@
           "value": "hook_135"
         }
       ]
+    },
+    {
+      "id": "case-br-01",
+      "labelEn": "Bridge concrete",
+      "labelDe": "Brückenbeton",
+      "entryId": "BR-01",
+      "numbers": [
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "prestressed",
+          "value": 0.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-br-02",
+      "labelEn": "Bridge cover",
+      "labelDe": "Betondeckung Brücken",
+      "entryId": "BR-02",
+      "numbers": [
+        {
+          "id": "c_provided",
+          "value": 45.0
+        },
+        {
+          "id": "design_life",
+          "value": 50.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "phi",
+          "value": 20.0
+        },
+        {
+          "id": "precast",
+          "value": 0.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "exposure",
+          "value": "XC4"
+        }
+      ]
+    },
+    {
+      "id": "case-br-03",
+      "labelEn": "Bridge shear",
+      "labelDe": "Querkraft Brücken",
+      "entryId": "BR-03",
+      "numbers": [
+        {
+          "id": "asw_s",
+          "value": 0.9
+        },
+        {
+          "id": "bi",
+          "value": 300.0
+        },
+        {
+          "id": "bw",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "v_ed",
+          "value": 200000.0
+        },
+        {
+          "id": "z",
+          "value": 405.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "roughness",
+          "value": "rough"
+        }
+      ]
+    },
+    {
+      "id": "case-br-04",
+      "labelEn": "Bridge fatigue",
+      "labelDe": "Ermüdung Brücken",
+      "entryId": "BR-04",
+      "numbers": [
+        {
+          "id": "delta_sigma_71",
+          "value": 162.5
+        },
+        {
+          "id": "delta_sigma_tendon",
+          "value": 80.0
+        },
+        {
+          "id": "lambda1",
+          "value": 0.8
+        },
+        {
+          "id": "lambda2",
+          "value": 1.0
+        },
+        {
+          "id": "lambda3",
+          "value": 1.0
+        },
+        {
+          "id": "lambda4",
+          "value": 1.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "tendon_kind",
+          "value": "post_curved_steel"
+        }
+      ]
+    },
+    {
+      "id": "case-br-05",
+      "labelEn": "Bridge crack control",
+      "labelDe": "Rissbreitenbegrenzung Brücken",
+      "entryId": "BR-05",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fct_eff",
+          "value": 2.9
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "prestressed_bonded",
+          "value": 0.0
+        },
+        {
+          "id": "wk",
+          "value": 0.3
+        }
+      ],
+      "texts": [
+        {
+          "id": "exposure",
+          "value": "XC4"
+        }
+      ]
+    },
+    {
+      "id": "case-br-06",
+      "labelEn": "Bridge prestress",
+      "labelDe": "Vorspannung Brücken",
+      "entryId": "BR-06",
+      "numbers": [
+        {
+          "id": "e_p",
+          "value": 100.0
+        },
+        {
+          "id": "l",
+          "value": 6000.0
+        },
+        {
+          "id": "m_total",
+          "value": 600000000.0
+        },
+        {
+          "id": "p",
+          "value": 500000.0
+        },
+        {
+          "id": "sag",
+          "value": 40.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-br-07",
+      "labelEn": "Wheel load punching",
+      "labelDe": "Durchstanzen unter Radlast",
+      "entryId": "BR-07",
+      "numbers": [
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "q_wheel",
+          "value": 150000.0
+        },
+        {
+          "id": "rho_ly",
+          "value": 0.01
+        },
+        {
+          "id": "rho_lz",
+          "value": 0.01
+        },
+        {
+          "id": "wheel_print",
+          "value": 400.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-br-08",
+      "labelEn": "Bridge piers",
+      "labelDe": "Brückenpfeiler",
+      "entryId": "BR-08",
+      "numbers": [
+        {
+          "id": "as",
+          "value": 1571.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "l0",
+          "value": 6000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-d-01",
+      "labelEn": "Exposure classification",
+      "labelDe": "Expositionsklassen",
+      "entryId": "D-01",
+      "numbers": [],
+      "texts": [
+        {
+          "id": "classes",
+          "value": "XC1,XC3"
+        }
+      ]
+    },
+    {
+      "id": "case-d-05",
+      "labelEn": "Cover against ground",
+      "labelDe": "Betondeckung gegen Erdreich",
+      "entryId": "D-05",
+      "numbers": [
+        {
+          "id": "c_provided",
+          "value": 45.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "ground",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "id": "case-d-06",
+      "labelEn": "Cover for fire (axis distance)",
+      "labelDe": "Betondeckung für Brand (Achsabstand)",
+      "entryId": "D-06",
+      "numbers": [
+        {
+          "id": "a",
+          "value": 40.0
+        },
+        {
+          "id": "dim",
+          "value": 300.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "mu_fi",
+          "value": 0.7
+        },
+        {
+          "id": "r_class",
+          "value": 90.0
+        },
+        {
+          "id": "width",
+          "value": 300.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "kind",
+          "value": "beam"
+        },
+        {
+          "id": "sub",
+          "value": "one_way"
+        }
+      ]
+    },
+    {
+      "id": "case-d-07",
+      "labelEn": "Design working life",
+      "labelDe": "Nutzungsdauer",
+      "entryId": "D-07",
+      "numbers": [
+        {
+          "id": "design_life",
+          "value": 50.0
+        }
+      ],
+      "texts": []
     },
     {
       "id": "case-dt-02",
@@ -2144,61 +1829,32 @@
       ]
     },
     {
-      "id": "case-a-03",
-      "labelEn": "Imperfections",
-      "labelDe": "Imperfektionen",
-      "entryId": "A-03",
-      "numbers": [
+      "id": "case-f-01",
+      "labelEn": "Fatigue verification framework",
+      "labelDe": "Ermüdungsnachweis Ablauf",
+      "entryId": "F-01",
+      "numbers": [],
+      "texts": [
         {
-          "id": "l0",
-          "value": 6000.0
-        },
-        {
-          "id": "l_m",
-          "value": 6.0
-        },
-        {
-          "id": "m",
-          "value": 1.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
+          "id": "structure",
+          "value": "building"
         }
-      ],
-      "texts": []
+      ]
     },
     {
-      "id": "case-a-04",
-      "labelEn": "Effective flange width",
-      "labelDe": "Mitwirkende Plattenbreite",
-      "entryId": "A-04",
+      "id": "case-f-02",
+      "labelEn": "Stress ranges for fatigue",
+      "labelDe": "Spannungsschwingbreiten",
+      "entryId": "F-02",
       "numbers": [
         {
-          "id": "b_i.0",
-          "value": 1500.0
+          "id": "alpha_e",
+          "value": 6.06
         },
         {
-          "id": "b_i.1",
-          "value": 1500.0
+          "id": "ap",
+          "value": 1000.0
         },
-        {
-          "id": "bw",
-          "value": 300.0
-        },
-        {
-          "id": "l0",
-          "value": 6000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-a-05",
-      "labelEn": "Linear elastic analysis stiffness",
-      "labelDe": "Linear-elastische Berechnung, Steifigkeit",
-      "entryId": "A-05",
-      "numbers": [
         {
           "id": "as",
           "value": 1571.0
@@ -2212,357 +1868,130 @@
           "value": 450.0
         },
         {
-          "id": "es",
-          "value": 200000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
           "id": "h",
           "value": 500.0
         },
         {
-          "id": "m",
-          "value": 150000000.0
+          "id": "m_max",
+          "value": 200000000.0
+        },
+        {
+          "id": "m_min",
+          "value": 50000000.0
+        },
+        {
+          "id": "phi_p",
+          "value": 12.0
+        },
+        {
+          "id": "phi_s",
+          "value": 16.0
+        },
+        {
+          "id": "xi",
+          "value": 0.5
         }
       ],
       "texts": []
     },
     {
-      "id": "case-a-06",
-      "labelEn": "Redistribution",
-      "labelDe": "Umlagerung",
-      "entryId": "A-06",
-      "numbers": [
-        {
-          "id": "delta",
-          "value": 0.8
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "xu_d",
-          "value": 0.3
-        }
-      ],
+      "id": "case-f-03",
+      "labelEn": "S-N curves of steel",
+      "labelDe": "Wöhlerlinien Stahl",
+      "entryId": "F-03",
+      "numbers": [],
       "texts": [
         {
-          "id": "steel_class",
-          "value": "B"
+          "id": "kind",
+          "value": "straight"
         }
       ]
     },
     {
-      "id": "case-a-08",
-      "labelEn": "Non-linear analysis safety format",
-      "labelDe": "Nichtlineare Berechnung, Sicherheitsformat",
-      "entryId": "A-08",
+      "id": "case-f-04",
+      "labelEn": "Fatigue verification of steel",
+      "labelDe": "Ermüdungsnachweis Stahl",
+      "entryId": "F-04",
       "numbers": [
         {
-          "id": "e_d",
-          "value": 1000000.0
+          "id": "delta_sigma_equ",
+          "value": 120.0
         },
         {
-          "id": "r_m",
-          "value": 1500000.0
+          "id": "gamma_f_fat",
+          "value": 1.0
         }
       ],
-      "texts": []
-    },
-    {
-      "id": "case-a-12",
-      "labelEn": "Biaxial bending of slender columns",
-      "labelDe": "Zweiachsige Biegung schlanker Stützen",
-      "entryId": "A-12",
-      "numbers": [
+      "texts": [
         {
-          "id": "amp_y",
-          "value": 1.2
-        },
-        {
-          "id": "amp_z",
-          "value": 1.2
-        },
-        {
-          "id": "m_edy",
-          "value": 150000000.0
-        },
-        {
-          "id": "m_edz",
-          "value": 120000000.0
-        },
-        {
-          "id": "m_rdy",
-          "value": 235600000.0
-        },
-        {
-          "id": "m_rdz",
-          "value": 235600000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "n_rd",
-          "value": 3574000.0
+          "id": "kind",
+          "value": "straight"
         }
-      ],
-      "texts": []
+      ]
     },
     {
-      "id": "case-a-13",
-      "labelEn": "General method",
-      "labelDe": "Allgemeines Verfahren",
-      "entryId": "A-13",
+      "id": "case-f-05",
+      "labelEn": "Concrete compression fatigue",
+      "labelDe": "Betonermüdung Druck",
+      "entryId": "F-05",
       "numbers": [
         {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "bar_a.0",
-          "value": 490.87
-        },
-        {
-          "id": "bar_a.1",
-          "value": 490.87
-        },
-        {
-          "id": "bar_a.2",
-          "value": 490.87
-        },
-        {
-          "id": "bar_a.3",
-          "value": 490.87
-        },
-        {
-          "id": "bar_y.0",
-          "value": -110.0
-        },
-        {
-          "id": "bar_y.1",
-          "value": 110.0
-        },
-        {
-          "id": "bar_y.2",
-          "value": -110.0
-        },
-        {
-          "id": "bar_y.3",
-          "value": 110.0
-        },
-        {
-          "id": "bar_z.0",
-          "value": -210.0
-        },
-        {
-          "id": "bar_z.1",
-          "value": -210.0
-        },
-        {
-          "id": "bar_z.2",
-          "value": 210.0
-        },
-        {
-          "id": "bar_z.3",
-          "value": 210.0
-        },
-        {
-          "id": "bisect",
-          "value": 14.0
-        },
-        {
-          "id": "e0",
-          "value": 20.0
+          "id": "beta_cc_t0",
+          "value": 0.6
         },
         {
           "id": "fck",
           "value": 30.0
         },
         {
-          "id": "h",
-          "value": 500.0
+          "id": "sigma_c_max",
+          "value": 12.0
         },
         {
-          "id": "kappa_points",
-          "value": 28.0
-        },
-        {
-          "id": "l0",
-          "value": 6000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "steps",
-          "value": 120.0
+          "id": "sigma_c_min",
+          "value": 2.0
         }
       ],
       "texts": []
     },
     {
-      "id": "case-a-14",
-      "labelEn": "Global second-order effects",
-      "labelDe": "Globale Effekte II. Ordnung",
-      "entryId": "A-14",
+      "id": "case-f-06",
+      "labelEn": "Shear fatigue",
+      "labelDe": "Querkraftermüdung",
+      "entryId": "F-06",
       "numbers": [
         {
-          "id": "f_v_ed",
+          "id": "cot_theta",
+          "value": 2.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "v_max",
+          "value": 200000.0
+        },
+        {
+          "id": "v_min",
           "value": 100000.0
         },
         {
-          "id": "l",
-          "value": 6000.0
-        },
-        {
-          "id": "n_s",
-          "value": 5.0
-        },
-        {
-          "id": "sum_ecd_ic",
-          "value": 100000000000000.0
+          "id": "v_rd_c",
+          "value": 80000.0
         }
       ],
       "texts": []
     },
     {
-      "id": "case-a-15",
-      "labelEn": "Lateral instability of slender beams",
-      "labelDe": "Kippen schlanker Träger",
-      "entryId": "A-15",
-      "numbers": [
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "l0t",
-          "value": 6000.0
-        },
-        {
-          "id": "transient",
-          "value": 0.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-br-01",
-      "labelEn": "Bridge concrete",
-      "labelDe": "Brückenbeton",
-      "entryId": "BR-01",
-      "numbers": [
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "prestressed",
-          "value": 0.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-br-02",
-      "labelEn": "Bridge cover",
-      "labelDe": "Betondeckung Brücken",
-      "entryId": "BR-02",
-      "numbers": [
-        {
-          "id": "c_provided",
-          "value": 45.0
-        },
-        {
-          "id": "design_life",
-          "value": 50.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "phi",
-          "value": 20.0
-        },
-        {
-          "id": "precast",
-          "value": 0.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "exposure",
-          "value": "XC4"
-        }
-      ]
-    },
-    {
-      "id": "case-br-03",
-      "labelEn": "Bridge shear",
-      "labelDe": "Querkraft Brücken",
-      "entryId": "BR-03",
-      "numbers": [
-        {
-          "id": "asw_s",
-          "value": 0.9
-        },
-        {
-          "id": "bi",
-          "value": 300.0
-        },
-        {
-          "id": "bw",
-          "value": 300.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "v_ed",
-          "value": 200000.0
-        },
-        {
-          "id": "z",
-          "value": 405.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "roughness",
-          "value": "rough"
-        }
-      ]
-    },
-    {
-      "id": "case-br-04",
-      "labelEn": "Bridge fatigue",
-      "labelDe": "Ermüdung Brücken",
-      "entryId": "BR-04",
+      "id": "case-f-07",
+      "labelEn": "Damage-equivalent lambda method",
+      "labelDe": "Lambda-Verfahren",
+      "entryId": "F-07",
       "numbers": [
         {
           "id": "delta_sigma_71",
           "value": 162.5
-        },
-        {
-          "id": "delta_sigma_tendon",
-          "value": 80.0
         },
         {
           "id": "lambda1",
@@ -2579,1469 +2008,22 @@
         {
           "id": "lambda4",
           "value": 1.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "tendon_kind",
-          "value": "post_curved_steel"
-        }
-      ]
-    },
-    {
-      "id": "case-br-05",
-      "labelEn": "Bridge crack control",
-      "labelDe": "Rissbreitenbegrenzung Brücken",
-      "entryId": "BR-05",
-      "numbers": [
-        {
-          "id": "b",
-          "value": 300.0
         },
         {
-          "id": "fck",
-          "value": 30.0
+          "id": "lambda_max",
+          "value": 1.4
         },
         {
-          "id": "fct_eff",
-          "value": 2.9
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "prestressed_bonded",
-          "value": 0.0
-        },
-        {
-          "id": "wk",
-          "value": 0.3
-        }
-      ],
-      "texts": [
-        {
-          "id": "exposure",
-          "value": "XC4"
-        }
-      ]
-    },
-    {
-      "id": "case-br-06",
-      "labelEn": "Bridge prestress",
-      "labelDe": "Vorspannung Brücken",
-      "entryId": "BR-06",
-      "numbers": [
-        {
-          "id": "e_p",
-          "value": 100.0
-        },
-        {
-          "id": "l",
-          "value": 6000.0
-        },
-        {
-          "id": "m_total",
-          "value": 600000000.0
-        },
-        {
-          "id": "p",
-          "value": 500000.0
-        },
-        {
-          "id": "sag",
-          "value": 40.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-br-07",
-      "labelEn": "Wheel load punching",
-      "labelDe": "Durchstanzen unter Radlast",
-      "entryId": "BR-07",
-      "numbers": [
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "q_wheel",
-          "value": 150000.0
-        },
-        {
-          "id": "rho_ly",
-          "value": 0.01
-        },
-        {
-          "id": "rho_lz",
-          "value": 0.01
-        },
-        {
-          "id": "wheel_print",
-          "value": 400.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-br-08",
-      "labelEn": "Bridge piers",
-      "labelDe": "Brückenpfeiler",
-      "entryId": "BR-08",
-      "numbers": [
-        {
-          "id": "as",
-          "value": 1571.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "l0",
-          "value": 6000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-lq-01",
-      "labelEn": "Tightness classes",
-      "labelDe": "Dichtheitsklassen",
-      "entryId": "LQ-01",
-      "numbers": [
-        {
-          "id": "class",
+          "id": "phi_fat",
           "value": 1.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "hd_over_h",
-          "value": 10.0
-        },
-        {
-          "id": "wk",
-          "value": 0.3
-        },
-        {
-          "id": "x_compression",
-          "value": 150.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "exposure",
-          "value": "XC4"
-        }
-      ]
-    },
-    {
-      "id": "case-lq-02",
-      "labelEn": "Early-age restraint cracking",
-      "labelDe": "Zwangrissbildung im jungen Alter",
-      "entryId": "LQ-02",
-      "numbers": [
-        {
-          "id": "alpha_c",
-          "value": 1e-05
-        },
-        {
-          "id": "delta_t",
-          "value": 20.0
-        },
-        {
-          "id": "eps_ca",
-          "value": 5e-05
-        },
-        {
-          "id": "eps_cd",
-          "value": 0.0001
-        },
-        {
-          "id": "eps_free",
-          "value": 0.0002
-        },
-        {
-          "id": "rax",
-          "value": 0.5
-        },
-        {
-          "id": "sr_max",
-          "value": 300.0
-        },
-        {
-          "id": "wk_lim",
-          "value": 0.3
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-lq-03",
-      "labelEn": "Crack width of liquid structures",
-      "labelDe": "Rissbreite Flüssigkeitsbehälter",
-      "entryId": "LQ-03",
-      "numbers": [
-        {
-          "id": "as",
-          "value": 1571.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "c",
-          "value": 35.0
-        },
-        {
-          "id": "class",
-          "value": 1.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "hd_over_h",
-          "value": 10.0
-        },
-        {
-          "id": "m_qp",
-          "value": 150000000.0
-        },
-        {
-          "id": "phi",
-          "value": 20.0
-        },
-        {
-          "id": "sigma_s",
-          "value": 250.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-lq-04",
-      "labelEn": "Self-healing",
-      "labelDe": "Selbstheilung",
-      "entryId": "LQ-04",
-      "numbers": [
-        {
-          "id": "hd_over_h",
-          "value": 10.0
-        },
-        {
-          "id": "wk",
-          "value": 0.3
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-lq-05",
-      "labelEn": "Cover of liquid structures",
-      "labelDe": "Betondeckung Flüssigkeitsbehälter",
-      "entryId": "LQ-05",
-      "numbers": [
-        {
-          "id": "c_provided",
-          "value": 45.0
-        },
-        {
-          "id": "design_life",
-          "value": 50.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "phi",
-          "value": 20.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "exposure",
-          "value": "XC4"
-        }
-      ]
-    },
-    {
-      "id": "case-lq-06",
-      "labelEn": "Prestressed tanks",
-      "labelDe": "Vorgespannte Behälter",
-      "entryId": "LQ-06",
-      "numbers": [
-        {
-          "id": "pm_t_per_m",
-          "value": 2500.0
-        },
-        {
-          "id": "pressure",
-          "value": 0.15
-        },
-        {
-          "id": "radius",
-          "value": 15000.0
-        },
-        {
-          "id": "t",
-          "value": 300.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-lq-07",
-      "labelEn": "Joint and corner detailing checklist",
-      "labelDe": "Checkliste Fugen und Ecken",
-      "entryId": "LQ-07",
-      "numbers": [
-        {
-          "id": "checklist.0",
-          "value": 1.0
-        },
-        {
-          "id": "checklist.1",
-          "value": 1.0
-        },
-        {
-          "id": "checklist.2",
-          "value": 0.0
-        },
-        {
-          "id": "checklist.3",
-          "value": 1.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-v-01",
-      "labelEn": "Shear design framework and support reduction",
-      "labelDe": "Querkraftnachweis, Abminderung am Auflager",
-      "entryId": "V-01",
-      "numbers": [
-        {
-          "id": "av",
-          "value": 400.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "direct_support",
-          "value": 1.0
-        },
-        {
-          "id": "v_ed",
-          "value": 200000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-v-05",
-      "labelEn": "Shear at interfaces",
-      "labelDe": "Schubfuge",
-      "entryId": "V-05",
-      "numbers": [
-        {
-          "id": "alpha_deg",
-          "value": 90.0
-        },
-        {
-          "id": "beta",
-          "value": 1.0
-        },
-        {
-          "id": "bi",
-          "value": 300.0
-        },
-        {
-          "id": "fatigue",
-          "value": 0.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "rho",
-          "value": 0.002
-        },
-        {
-          "id": "sigma_n",
-          "value": 0.5
-        },
-        {
-          "id": "v_ed",
-          "value": 200000.0
-        },
-        {
-          "id": "z",
-          "value": 405.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "roughness",
-          "value": "rough"
-        }
-      ]
-    },
-    {
-      "id": "case-v-06",
-      "labelEn": "Shear between web and flanges",
-      "labelDe": "Schub zwischen Gurt und Steg",
-      "entryId": "V-06",
-      "numbers": [
-        {
-          "id": "cot_theta_f",
-          "value": 1.2
-        },
-        {
-          "id": "delta_fd",
-          "value": 100000.0
-        },
-        {
-          "id": "delta_x",
-          "value": 1000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "hf",
-          "value": 150.0
-        },
-        {
-          "id": "tension_flange",
-          "value": 0.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-v-09",
-      "labelEn": "Flange shear without reinforcement",
-      "labelDe": "Gurtschub ohne Bewehrung",
-      "entryId": "V-09",
-      "numbers": [
-        {
-          "id": "delta_fd",
-          "value": 100000.0
-        },
-        {
-          "id": "delta_x",
-          "value": 1000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "hf",
-          "value": 150.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-t-03",
-      "labelEn": "Torsion in composite sections",
-      "labelDe": "Torsion in zusammengesetzten Querschnitten",
-      "entryId": "T-03",
-      "numbers": [
-        {
-          "id": "stiffness.0",
-          "value": 1.0
-        },
-        {
-          "id": "stiffness.1",
-          "value": 2.0
-        },
-        {
-          "id": "t_ed",
-          "value": 20000000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-p-05",
-      "labelEn": "Shear studs with approval",
-      "labelDe": "Dübelleiste mit Zulassung",
-      "entryId": "P-05",
-      "numbers": [
-        {
-          "id": "approval",
-          "value": 0.0
-        },
-        {
-          "id": "c1",
-          "value": 400.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "rho_ly",
-          "value": 0.01
-        },
-        {
-          "id": "rho_lz",
-          "value": 0.01
-        },
-        {
-          "id": "v_ed",
-          "value": 200000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-p-06",
-      "labelEn": "Punching of foundations",
-      "labelDe": "Durchstanzen von Fundamenten",
-      "entryId": "P-06",
-      "numbers": [
-        {
-          "id": "beta",
-          "value": 1.15
-        },
-        {
-          "id": "c1",
-          "value": 400.0
-        },
-        {
-          "id": "c2",
-          "value": 400.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "rho_ly",
-          "value": 0.01
-        },
-        {
-          "id": "rho_lz",
-          "value": 0.01
-        },
-        {
-          "id": "sigma_gd",
-          "value": 0.5
-        },
-        {
-          "id": "v_ed",
-          "value": 200000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-p-07",
-      "labelEn": "Prestressed flat slab punching",
-      "labelDe": "Durchstanzen vorgespannte Flachdecke",
-      "entryId": "P-07",
-      "numbers": [
-        {
-          "id": "c1",
-          "value": 400.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "p_force",
-          "value": 500000.0
-        },
-        {
-          "id": "rho_ly",
-          "value": 0.01
-        },
-        {
-          "id": "rho_lz",
-          "value": 0.01
-        },
-        {
-          "id": "sigma_cp",
-          "value": 1.0
-        },
-        {
-          "id": "tendon_angle",
-          "value": 0.0
-        },
-        {
-          "id": "v_ed",
-          "value": 200000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-st-01",
-      "labelEn": "Concrete strut capacity",
-      "labelDe": "Druckstreben",
-      "entryId": "ST-01",
-      "numbers": [
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "strut_force",
-          "value": 300000.0
-        },
-        {
-          "id": "w",
-          "value": 100.0
         }
       ],
       "texts": [
         {
           "id": "kind",
-          "value": "free"
+          "value": "straight"
         }
       ]
-    },
-    {
-      "id": "case-st-02",
-      "labelEn": "Ties",
-      "labelDe": "Zugstreben",
-      "entryId": "ST-02",
-      "numbers": [
-        {
-          "id": "as_provided",
-          "value": 1571.0
-        },
-        {
-          "id": "f_td",
-          "value": 150000.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-st-03",
-      "labelEn": "Nodes",
-      "labelDe": "Knoten",
-      "entryId": "ST-03",
-      "numbers": [
-        {
-          "id": "confinement",
-          "value": 1.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "sigma_c",
-          "value": 10.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "node",
-          "value": "CCC"
-        }
-      ]
-    },
-    {
-      "id": "case-st-04",
-      "labelEn": "Strut-and-tie model solver",
-      "labelDe": "Stabwerkmodell-Löser",
-      "entryId": "ST-04",
-      "numbers": [
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "load_x.0",
-          "value": 0.0
-        },
-        {
-          "id": "load_x.1",
-          "value": 0.0
-        },
-        {
-          "id": "load_x.2",
-          "value": 0.0
-        },
-        {
-          "id": "load_y.0",
-          "value": 0.0
-        },
-        {
-          "id": "load_y.1",
-          "value": 0.0
-        },
-        {
-          "id": "load_y.2",
-          "value": -100000.0
-        },
-        {
-          "id": "member_i.0",
-          "value": 0.0
-        },
-        {
-          "id": "member_i.1",
-          "value": 1.0
-        },
-        {
-          "id": "member_i.2",
-          "value": 2.0
-        },
-        {
-          "id": "member_j.0",
-          "value": 1.0
-        },
-        {
-          "id": "member_j.1",
-          "value": 2.0
-        },
-        {
-          "id": "member_j.2",
-          "value": 0.0
-        },
-        {
-          "id": "node_x.0",
-          "value": 0.0
-        },
-        {
-          "id": "node_x.1",
-          "value": 2000.0
-        },
-        {
-          "id": "node_x.2",
-          "value": 1000.0
-        },
-        {
-          "id": "node_y.0",
-          "value": 0.0
-        },
-        {
-          "id": "node_y.1",
-          "value": 0.0
-        },
-        {
-          "id": "node_y.2",
-          "value": 1000.0
-        },
-        {
-          "id": "support_dof.0",
-          "value": 1.0
-        },
-        {
-          "id": "support_dof.1",
-          "value": 1.0
-        },
-        {
-          "id": "support_node.0",
-          "value": 0.0
-        },
-        {
-          "id": "support_node.1",
-          "value": 1.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-pa-01",
-      "labelEn": "Partially loaded areas",
-      "labelDe": "Teilflächenbelastung",
-      "entryId": "PA-01",
-      "numbers": [
-        {
-          "id": "ac0",
-          "value": 40000.0
-        },
-        {
-          "id": "ac1",
-          "value": 360000.0
-        },
-        {
-          "id": "f_ed",
-          "value": 300000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "full_discontinuity",
-          "value": 0.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-af-01",
-      "labelEn": "Reinforcement for in-plane stress",
-      "labelDe": "Bewehrung für ebenen Spannungszustand",
-      "entryId": "AF-01",
-      "numbers": [
-        {
-          "id": "cot_theta",
-          "value": 2.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "sx",
-          "value": 2.0
-        },
-        {
-          "id": "sy",
-          "value": 1.0
-        },
-        {
-          "id": "t",
-          "value": 200.0
-        },
-        {
-          "id": "txy",
-          "value": 3.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-aj-01",
-      "labelEn": "Surface reinforcement",
-      "labelDe": "Oberflächenbewehrung",
-      "entryId": "AJ-01",
-      "numbers": [
-        {
-          "id": "as_surf",
-          "value": 1500.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "h_ct",
-          "value": 100.0
-        },
-        {
-          "id": "s_surf",
-          "value": 150.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-aj-02",
-      "labelEn": "Frame corners",
-      "labelDe": "Rahmenecken",
-      "entryId": "AJ-02",
-      "numbers": [
-        {
-          "id": "a_b",
-          "value": 200.0
-        },
-        {
-          "id": "a_links",
-          "value": 400.0
-        },
-        {
-          "id": "as_provided",
-          "value": 1571.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "d",
-          "value": 450.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "m_ed",
-          "value": 250000000.0
-        },
-        {
-          "id": "n_bars",
-          "value": 4.0
-        },
-        {
-          "id": "phi",
-          "value": 20.0
-        },
-        {
-          "id": "phi_m",
-          "value": 200.0
-        },
-        {
-          "id": "z",
-          "value": 405.0
-        }
-      ],
-      "texts": [
-        {
-          "id": "mode",
-          "value": "closing"
-        }
-      ]
-    },
-    {
-      "id": "case-aj-03",
-      "labelEn": "Corbels",
-      "labelDe": "Konsolen",
-      "entryId": "AJ-03",
-      "numbers": [
-        {
-          "id": "a_c",
-          "value": 150.0
-        },
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "f_ed",
-          "value": 300000.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "h_ed",
-          "value": 20000.0
-        },
-        {
-          "id": "w_strut",
-          "value": 100.0
-        },
-        {
-          "id": "z0",
-          "value": 300.0
-        },
-        {
-          "id": "z_h",
-          "value": 0.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-t-05",
-      "labelEn": "Warping torsion",
-      "labelDe": "Wölbkrafttorsion",
-      "entryId": "T-05",
-      "numbers": [
-        {
-          "id": "as_provided",
-          "value": 1571.0
-        },
-        {
-          "id": "bimoment",
-          "value": 4000000000.0
-        },
-        {
-          "id": "d_f",
-          "value": 250.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "h_s",
-          "value": 400.0
-        },
-        {
-          "id": "t_f",
-          "value": 150.0
-        },
-        {
-          "id": "t_w",
-          "value": 2000000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-ak-01",
-      "labelEn": "Time-dependent behaviour",
-      "labelDe": "Zeitabhängiges Verhalten",
-      "entryId": "AK-01",
-      "numbers": [
-        {
-          "id": "chi",
-          "value": 0.8
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "m1",
-          "value": 100000000.0
-        },
-        {
-          "id": "m2",
-          "value": 200000000.0
-        },
-        {
-          "id": "phi",
-          "value": 2.0
-        },
-        {
-          "id": "sigma_c",
-          "value": 10.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-al-01",
-      "labelEn": "Shell elements (sandwich model)",
-      "labelDe": "Schalenelemente (Sandwichmodell)",
-      "entryId": "AL-01",
-      "numbers": [
-        {
-          "id": "a",
-          "value": 40.0
-        },
-        {
-          "id": "cot_theta",
-          "value": 2.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "mx",
-          "value": 20000.0
-        },
-        {
-          "id": "mxy",
-          "value": 5000.0
-        },
-        {
-          "id": "my",
-          "value": 20000.0
-        },
-        {
-          "id": "nx",
-          "value": 100.0
-        },
-        {
-          "id": "nxy",
-          "value": 20.0
-        },
-        {
-          "id": "ny",
-          "value": 50.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-05",
-      "labelEn": "Biaxial bending, simplified",
-      "labelDe": "Zweiachsige Biegung vereinfacht",
-      "entryId": "S-05",
-      "numbers": [
-        {
-          "id": "m_edy",
-          "value": 150000000.0
-        },
-        {
-          "id": "m_edz",
-          "value": 120000000.0
-        },
-        {
-          "id": "m_rdy",
-          "value": 235600000.0
-        },
-        {
-          "id": "m_rdz",
-          "value": 235600000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "n_rd",
-          "value": 3574000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-06",
-      "labelEn": "Exact biaxial N–My–Mz interaction",
-      "labelDe": "Exakte zweiachsige Interaktionsfläche",
-      "entryId": "S-06",
-      "numbers": [
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "bar_a.0",
-          "value": 490.87
-        },
-        {
-          "id": "bar_a.1",
-          "value": 490.87
-        },
-        {
-          "id": "bar_a.2",
-          "value": 490.87
-        },
-        {
-          "id": "bar_a.3",
-          "value": 490.87
-        },
-        {
-          "id": "bar_y.0",
-          "value": -110.0
-        },
-        {
-          "id": "bar_y.1",
-          "value": 110.0
-        },
-        {
-          "id": "bar_y.2",
-          "value": -110.0
-        },
-        {
-          "id": "bar_y.3",
-          "value": 110.0
-        },
-        {
-          "id": "bar_z.0",
-          "value": -210.0
-        },
-        {
-          "id": "bar_z.1",
-          "value": -210.0
-        },
-        {
-          "id": "bar_z.2",
-          "value": 210.0
-        },
-        {
-          "id": "bar_z.3",
-          "value": 210.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "m_edy",
-          "value": 150000000.0
-        },
-        {
-          "id": "m_edz",
-          "value": 120000000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "step_deg",
-          "value": 15.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-08",
-      "labelEn": "Minimum eccentricity",
-      "labelDe": "Mindestausmitte",
-      "entryId": "S-08",
-      "numbers": [
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "m_ed",
-          "value": 250000000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-09",
-      "labelEn": "Plain concrete resistance",
-      "labelDe": "Unbewehrter Beton",
-      "entryId": "S-09",
-      "numbers": [
-        {
-          "id": "b",
-          "value": 1000.0
-        },
-        {
-          "id": "e_tot",
-          "value": 20.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "hw",
-          "value": 200.0
-        },
-        {
-          "id": "l0",
-          "value": 3000.0
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        }
-      ],
-      "texts": []
-    },
-    {
-      "id": "case-s-11",
-      "labelEn": "Moment-curvature of the cracked section",
-      "labelDe": "Moment-Krümmung des gerissenen Querschnitts",
-      "entryId": "S-11",
-      "numbers": [
-        {
-          "id": "b",
-          "value": 300.0
-        },
-        {
-          "id": "bar_a.0",
-          "value": 490.87
-        },
-        {
-          "id": "bar_a.1",
-          "value": 490.87
-        },
-        {
-          "id": "bar_a.2",
-          "value": 490.87
-        },
-        {
-          "id": "bar_a.3",
-          "value": 490.87
-        },
-        {
-          "id": "bar_y.0",
-          "value": -110.0
-        },
-        {
-          "id": "bar_y.1",
-          "value": 110.0
-        },
-        {
-          "id": "bar_y.2",
-          "value": -110.0
-        },
-        {
-          "id": "bar_y.3",
-          "value": 110.0
-        },
-        {
-          "id": "bar_z.0",
-          "value": -210.0
-        },
-        {
-          "id": "bar_z.1",
-          "value": -210.0
-        },
-        {
-          "id": "bar_z.2",
-          "value": 210.0
-        },
-        {
-          "id": "bar_z.3",
-          "value": 210.0
-        },
-        {
-          "id": "eps_uk",
-          "value": 50.0
-        },
-        {
-          "id": "fck",
-          "value": 30.0
-        },
-        {
-          "id": "fyk",
-          "value": 500.0
-        },
-        {
-          "id": "h",
-          "value": 500.0
-        },
-        {
-          "id": "k",
-          "value": 1.08
-        },
-        {
-          "id": "n_ed",
-          "value": 500000.0
-        },
-        {
-          "id": "points",
-          "value": 24.0
-        },
-        {
-          "id": "poly_y.0",
-          "value": -150.0
-        },
-        {
-          "id": "poly_y.1",
-          "value": 150.0
-        },
-        {
-          "id": "poly_y.2",
-          "value": 150.0
-        },
-        {
-          "id": "poly_y.3",
-          "value": -150.0
-        },
-        {
-          "id": "poly_z.0",
-          "value": -250.0
-        },
-        {
-          "id": "poly_z.1",
-          "value": -250.0
-        },
-        {
-          "id": "poly_z.2",
-          "value": 250.0
-        },
-        {
-          "id": "poly_z.3",
-          "value": 250.0
-        }
-      ],
-      "texts": []
     },
     {
       "id": "case-fa-01",
@@ -4345,6 +2327,1470 @@
       "texts": []
     },
     {
+      "id": "case-lq-01",
+      "labelEn": "Tightness classes",
+      "labelDe": "Dichtheitsklassen",
+      "entryId": "LQ-01",
+      "numbers": [
+        {
+          "id": "class",
+          "value": 1.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "hd_over_h",
+          "value": 10.0
+        },
+        {
+          "id": "wk",
+          "value": 0.3
+        },
+        {
+          "id": "x_compression",
+          "value": 150.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "exposure",
+          "value": "XC4"
+        }
+      ]
+    },
+    {
+      "id": "case-lq-02",
+      "labelEn": "Early-age restraint cracking",
+      "labelDe": "Zwangrissbildung im jungen Alter",
+      "entryId": "LQ-02",
+      "numbers": [
+        {
+          "id": "alpha_c",
+          "value": 1e-05
+        },
+        {
+          "id": "delta_t",
+          "value": 20.0
+        },
+        {
+          "id": "eps_ca",
+          "value": 5e-05
+        },
+        {
+          "id": "eps_cd",
+          "value": 0.0001
+        },
+        {
+          "id": "eps_free",
+          "value": 0.0002
+        },
+        {
+          "id": "rax",
+          "value": 0.5
+        },
+        {
+          "id": "sr_max",
+          "value": 300.0
+        },
+        {
+          "id": "wk_lim",
+          "value": 0.3
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-lq-03",
+      "labelEn": "Crack width of liquid structures",
+      "labelDe": "Rissbreite Flüssigkeitsbehälter",
+      "entryId": "LQ-03",
+      "numbers": [
+        {
+          "id": "as",
+          "value": 1571.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "c",
+          "value": 35.0
+        },
+        {
+          "id": "class",
+          "value": 1.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "hd_over_h",
+          "value": 10.0
+        },
+        {
+          "id": "m_qp",
+          "value": 150000000.0
+        },
+        {
+          "id": "phi",
+          "value": 20.0
+        },
+        {
+          "id": "sigma_s",
+          "value": 250.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-lq-04",
+      "labelEn": "Self-healing",
+      "labelDe": "Selbstheilung",
+      "entryId": "LQ-04",
+      "numbers": [
+        {
+          "id": "hd_over_h",
+          "value": 10.0
+        },
+        {
+          "id": "wk",
+          "value": 0.3
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-lq-05",
+      "labelEn": "Cover of liquid structures",
+      "labelDe": "Betondeckung Flüssigkeitsbehälter",
+      "entryId": "LQ-05",
+      "numbers": [
+        {
+          "id": "c_provided",
+          "value": 45.0
+        },
+        {
+          "id": "design_life",
+          "value": 50.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "phi",
+          "value": 20.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "exposure",
+          "value": "XC4"
+        }
+      ]
+    },
+    {
+      "id": "case-lq-06",
+      "labelEn": "Prestressed tanks",
+      "labelDe": "Vorgespannte Behälter",
+      "entryId": "LQ-06",
+      "numbers": [
+        {
+          "id": "pm_t_per_m",
+          "value": 2500.0
+        },
+        {
+          "id": "pressure",
+          "value": 0.15
+        },
+        {
+          "id": "radius",
+          "value": 15000.0
+        },
+        {
+          "id": "t",
+          "value": 300.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-lq-07",
+      "labelEn": "Joint and corner detailing checklist",
+      "labelDe": "Checkliste Fugen und Ecken",
+      "entryId": "LQ-07",
+      "numbers": [
+        {
+          "id": "checklist.0",
+          "value": 1.0
+        },
+        {
+          "id": "checklist.1",
+          "value": 1.0
+        },
+        {
+          "id": "checklist.2",
+          "value": 0.0
+        },
+        {
+          "id": "checklist.3",
+          "value": 1.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-m-04",
+      "labelEn": "Strength development in time",
+      "labelDe": "Zeitliche Entwicklung der Festigkeit",
+      "entryId": "M-04",
+      "numbers": [
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "t",
+          "value": 28.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "cement",
+          "value": "N"
+        }
+      ]
+    },
+    {
+      "id": "case-m-05",
+      "labelEn": "Parabola-rectangle diagram",
+      "labelDe": "Parabel-Rechteck-Diagramm",
+      "entryId": "M-05",
+      "numbers": [
+        {
+          "id": "eps",
+          "value": 2.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-m-06",
+      "labelEn": "Bilinear concrete diagram",
+      "labelDe": "Bilineares Betondiagramm",
+      "entryId": "M-06",
+      "numbers": [
+        {
+          "id": "eps",
+          "value": 2.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-m-07",
+      "labelEn": "Rectangular stress block",
+      "labelDe": "Rechteckspannungsblock",
+      "entryId": "M-07",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "narrowing",
+          "value": 0.0
+        },
+        {
+          "id": "x",
+          "value": 150.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-m-10",
+      "labelEn": "Creep coefficient (materials view)",
+      "labelDe": "Kriechzahl (Baustoffsicht)",
+      "entryId": "M-10",
+      "numbers": [
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h0",
+          "value": 187.5
+        },
+        {
+          "id": "rh",
+          "value": 50.0
+        },
+        {
+          "id": "sigma_c",
+          "value": 10.0
+        },
+        {
+          "id": "t",
+          "value": 18250.0
+        },
+        {
+          "id": "t0",
+          "value": 28.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "cement",
+          "value": "N"
+        }
+      ]
+    },
+    {
+      "id": "case-m-11",
+      "labelEn": "Shrinkage (materials view)",
+      "labelDe": "Schwinden (Baustoffsicht)",
+      "entryId": "M-11",
+      "numbers": [
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h0",
+          "value": 187.5
+        },
+        {
+          "id": "rh",
+          "value": 50.0
+        },
+        {
+          "id": "t",
+          "value": 18250.0
+        },
+        {
+          "id": "ts",
+          "value": 3.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "cement",
+          "value": "N"
+        }
+      ]
+    },
+    {
+      "id": "case-m-12",
+      "labelEn": "Effective modulus",
+      "labelDe": "Effektiver Elastizitätsmodul",
+      "entryId": "M-12",
+      "numbers": [
+        {
+          "id": "es",
+          "value": 200000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "phi_inf",
+          "value": 2.4
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-m-13",
+      "labelEn": "Elevated temperature factors",
+      "labelDe": "Faktoren bei erhöhter Temperatur",
+      "entryId": "M-13",
+      "numbers": [
+        {
+          "id": "theta",
+          "value": 500.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-p-05",
+      "labelEn": "Shear studs with approval",
+      "labelDe": "Dübelleiste mit Zulassung",
+      "entryId": "P-05",
+      "numbers": [
+        {
+          "id": "approval",
+          "value": 0.0
+        },
+        {
+          "id": "c1",
+          "value": 400.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "rho_ly",
+          "value": 0.01
+        },
+        {
+          "id": "rho_lz",
+          "value": 0.01
+        },
+        {
+          "id": "v_ed",
+          "value": 200000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-p-06",
+      "labelEn": "Punching of foundations",
+      "labelDe": "Durchstanzen von Fundamenten",
+      "entryId": "P-06",
+      "numbers": [
+        {
+          "id": "beta",
+          "value": 1.15
+        },
+        {
+          "id": "c1",
+          "value": 400.0
+        },
+        {
+          "id": "c2",
+          "value": 400.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "rho_ly",
+          "value": 0.01
+        },
+        {
+          "id": "rho_lz",
+          "value": 0.01
+        },
+        {
+          "id": "sigma_gd",
+          "value": 0.5
+        },
+        {
+          "id": "v_ed",
+          "value": 200000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-p-07",
+      "labelEn": "Prestressed flat slab punching",
+      "labelDe": "Durchstanzen vorgespannte Flachdecke",
+      "entryId": "P-07",
+      "numbers": [
+        {
+          "id": "c1",
+          "value": 400.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "p_force",
+          "value": 500000.0
+        },
+        {
+          "id": "rho_ly",
+          "value": 0.01
+        },
+        {
+          "id": "rho_lz",
+          "value": 0.01
+        },
+        {
+          "id": "sigma_cp",
+          "value": 1.0
+        },
+        {
+          "id": "tendon_angle",
+          "value": 0.0
+        },
+        {
+          "id": "v_ed",
+          "value": 200000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-pa-01",
+      "labelEn": "Partially loaded areas",
+      "labelDe": "Teilflächenbelastung",
+      "entryId": "PA-01",
+      "numbers": [
+        {
+          "id": "ac0",
+          "value": 40000.0
+        },
+        {
+          "id": "ac1",
+          "value": 360000.0
+        },
+        {
+          "id": "f_ed",
+          "value": 300000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "full_discontinuity",
+          "value": 0.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-pr-05",
+      "labelEn": "Time-dependent losses",
+      "labelDe": "Zeitabhängige Verluste",
+      "entryId": "PR-05",
+      "numbers": [
+        {
+          "id": "ac",
+          "value": 90000.0
+        },
+        {
+          "id": "ap",
+          "value": 1000.0
+        },
+        {
+          "id": "ecm",
+          "value": 33000.0
+        },
+        {
+          "id": "ep",
+          "value": 195000.0
+        },
+        {
+          "id": "eps_cs",
+          "value": 0.0003
+        },
+        {
+          "id": "fpk",
+          "value": 1860.0
+        },
+        {
+          "id": "ic",
+          "value": 6750000000.0
+        },
+        {
+          "id": "phi",
+          "value": 2.0
+        },
+        {
+          "id": "relax_class",
+          "value": 2.0
+        },
+        {
+          "id": "rho1000",
+          "value": 2.5
+        },
+        {
+          "id": "sigma_c_qp",
+          "value": 8.0
+        },
+        {
+          "id": "sigma_pi",
+          "value": 1300.0
+        },
+        {
+          "id": "t_hours",
+          "value": 1000.0
+        },
+        {
+          "id": "zcp",
+          "value": 100.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-pr-06",
+      "labelEn": "Unbonded tendons at ULS",
+      "labelDe": "Spannglieder ohne Verbund im GZT",
+      "entryId": "PR-06",
+      "numbers": [
+        {
+          "id": "delta_sigma",
+          "value": 30.0
+        },
+        {
+          "id": "fp01k",
+          "value": 1640.0
+        },
+        {
+          "id": "fpk",
+          "value": 1860.0
+        },
+        {
+          "id": "sigma_pm_inf",
+          "value": 1100.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-pr-07",
+      "labelEn": "Characteristic prestress values",
+      "labelDe": "Charakteristische Vorspannwerte",
+      "entryId": "PR-07",
+      "numbers": [
+        {
+          "id": "pm_t",
+          "value": 450000.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "bond",
+          "value": "post_bonded"
+        }
+      ]
+    },
+    {
+      "id": "case-pr-08",
+      "labelEn": "Deviation forces",
+      "labelDe": "Umlenkkräfte",
+      "entryId": "PR-08",
+      "numbers": [
+        {
+          "id": "l",
+          "value": 6000.0
+        },
+        {
+          "id": "p",
+          "value": 500000.0
+        },
+        {
+          "id": "radius",
+          "value": 15000.0
+        },
+        {
+          "id": "sag",
+          "value": 40.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-pr-09",
+      "labelEn": "Anchorage zones of post-tensioned members",
+      "labelDe": "Verankerungsbereiche",
+      "entryId": "PR-09",
+      "numbers": [
+        {
+          "id": "a",
+          "value": 200.0
+        },
+        {
+          "id": "as_provided",
+          "value": 1571.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "pmax",
+          "value": 1000000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-pr-10",
+      "labelEn": "Concrete stress at release",
+      "labelDe": "Betonspannung bei Vorspannung",
+      "entryId": "PR-10",
+      "numbers": [
+        {
+          "id": "fck_t",
+          "value": 20.0
+        },
+        {
+          "id": "nonlinear_creep_proven",
+          "value": 0.0
+        },
+        {
+          "id": "sigma_c",
+          "value": 10.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-r-01",
+      "labelEn": "Tabulated fire resistance",
+      "labelDe": "Tabellenverfahren",
+      "entryId": "R-01",
+      "numbers": [
+        {
+          "id": "a",
+          "value": 40.0
+        },
+        {
+          "id": "dim",
+          "value": 300.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "mu_fi",
+          "value": 0.7
+        },
+        {
+          "id": "r_class",
+          "value": 90.0
+        },
+        {
+          "id": "width",
+          "value": 300.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "kind",
+          "value": "beam"
+        },
+        {
+          "id": "sub",
+          "value": "one_way"
+        }
+      ]
+    },
+    {
+      "id": "case-r-02",
+      "labelEn": "Temperature field",
+      "labelDe": "Temperaturfeld",
+      "entryId": "R-02",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "moisture",
+          "value": 1.5
+        },
+        {
+          "id": "t_min",
+          "value": 90.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-r-05",
+      "labelEn": "Column in fire",
+      "labelDe": "Stütze im Brandfall",
+      "entryId": "R-05",
+      "numbers": [
+        {
+          "id": "a",
+          "value": 40.0
+        },
+        {
+          "id": "as",
+          "value": 1571.0
+        },
+        {
+          "id": "az",
+          "value": 20.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "e0",
+          "value": 20.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "ks",
+          "value": 0.8
+        },
+        {
+          "id": "l0_fi",
+          "value": 3000.0
+        },
+        {
+          "id": "n_ed_fi",
+          "value": 500000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-r-06",
+      "labelEn": "Fire action and load combination",
+      "labelDe": "Brandeinwirkung und Kombination",
+      "entryId": "R-06",
+      "numbers": [
+        {
+          "id": "gamma_g",
+          "value": 1.35
+        },
+        {
+          "id": "gamma_q",
+          "value": 1.5
+        },
+        {
+          "id": "gk",
+          "value": 200000.0
+        },
+        {
+          "id": "psi_fi",
+          "value": 0.5
+        },
+        {
+          "id": "qk",
+          "value": 100000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-r-07",
+      "labelEn": "Material properties at elevated temperature",
+      "labelDe": "Baustoffeigenschaften bei erhöhter Temperatur",
+      "entryId": "R-07",
+      "numbers": [
+        {
+          "id": "theta",
+          "value": 500.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-r-08",
+      "labelEn": "Spalling, shear, torsion and anchorage in fire",
+      "labelDe": "Abplatzen, Querkraft, Torsion und Verankerung im Brandfall",
+      "entryId": "R-08",
+      "numbers": [
+        {
+          "id": "fck",
+          "value": 30.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-05",
+      "labelEn": "Biaxial bending, simplified",
+      "labelDe": "Zweiachsige Biegung vereinfacht",
+      "entryId": "S-05",
+      "numbers": [
+        {
+          "id": "m_edy",
+          "value": 150000000.0
+        },
+        {
+          "id": "m_edz",
+          "value": 120000000.0
+        },
+        {
+          "id": "m_rdy",
+          "value": 235600000.0
+        },
+        {
+          "id": "m_rdz",
+          "value": 235600000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "n_rd",
+          "value": 3574000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-06",
+      "labelEn": "Exact biaxial N–My–Mz interaction",
+      "labelDe": "Exakte zweiachsige Interaktionsfläche",
+      "entryId": "S-06",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "bar_a.0",
+          "value": 490.87
+        },
+        {
+          "id": "bar_a.1",
+          "value": 490.87
+        },
+        {
+          "id": "bar_a.2",
+          "value": 490.87
+        },
+        {
+          "id": "bar_a.3",
+          "value": 490.87
+        },
+        {
+          "id": "bar_y.0",
+          "value": -110.0
+        },
+        {
+          "id": "bar_y.1",
+          "value": 110.0
+        },
+        {
+          "id": "bar_y.2",
+          "value": -110.0
+        },
+        {
+          "id": "bar_y.3",
+          "value": 110.0
+        },
+        {
+          "id": "bar_z.0",
+          "value": -210.0
+        },
+        {
+          "id": "bar_z.1",
+          "value": -210.0
+        },
+        {
+          "id": "bar_z.2",
+          "value": 210.0
+        },
+        {
+          "id": "bar_z.3",
+          "value": 210.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "m_edy",
+          "value": 150000000.0
+        },
+        {
+          "id": "m_edz",
+          "value": 120000000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "step_deg",
+          "value": 15.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-08",
+      "labelEn": "Minimum eccentricity",
+      "labelDe": "Mindestausmitte",
+      "entryId": "S-08",
+      "numbers": [
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "m_ed",
+          "value": 250000000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-09",
+      "labelEn": "Plain concrete resistance",
+      "labelDe": "Unbewehrter Beton",
+      "entryId": "S-09",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 1000.0
+        },
+        {
+          "id": "e_tot",
+          "value": 20.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "hw",
+          "value": 200.0
+        },
+        {
+          "id": "l0",
+          "value": 3000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-11",
+      "labelEn": "Moment-curvature of the cracked section",
+      "labelDe": "Moment-Krümmung des gerissenen Querschnitts",
+      "entryId": "S-11",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "bar_a.0",
+          "value": 490.87
+        },
+        {
+          "id": "bar_a.1",
+          "value": 490.87
+        },
+        {
+          "id": "bar_a.2",
+          "value": 490.87
+        },
+        {
+          "id": "bar_a.3",
+          "value": 490.87
+        },
+        {
+          "id": "bar_y.0",
+          "value": -110.0
+        },
+        {
+          "id": "bar_y.1",
+          "value": 110.0
+        },
+        {
+          "id": "bar_y.2",
+          "value": -110.0
+        },
+        {
+          "id": "bar_y.3",
+          "value": 110.0
+        },
+        {
+          "id": "bar_z.0",
+          "value": -210.0
+        },
+        {
+          "id": "bar_z.1",
+          "value": -210.0
+        },
+        {
+          "id": "bar_z.2",
+          "value": 210.0
+        },
+        {
+          "id": "bar_z.3",
+          "value": 210.0
+        },
+        {
+          "id": "eps_uk",
+          "value": 50.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "k",
+          "value": 1.08
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "points",
+          "value": 24.0
+        },
+        {
+          "id": "poly_y.0",
+          "value": -150.0
+        },
+        {
+          "id": "poly_y.1",
+          "value": 150.0
+        },
+        {
+          "id": "poly_y.2",
+          "value": 150.0
+        },
+        {
+          "id": "poly_y.3",
+          "value": -150.0
+        },
+        {
+          "id": "poly_z.0",
+          "value": -250.0
+        },
+        {
+          "id": "poly_z.1",
+          "value": -250.0
+        },
+        {
+          "id": "poly_z.2",
+          "value": 250.0
+        },
+        {
+          "id": "poly_z.3",
+          "value": 250.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-12",
+      "labelEn": "Effective modulus (section view)",
+      "labelDe": "Effektiver Elastizitätsmodul (Querschnitt)",
+      "entryId": "S-12",
+      "numbers": [
+        {
+          "id": "es",
+          "value": 200000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "phi_inf",
+          "value": 2.4
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-24",
+      "labelEn": "State determination cracked or uncracked",
+      "labelDe": "Zustandsbestimmung gerissen oder ungerissen",
+      "entryId": "S-24",
+      "numbers": [
+        {
+          "id": "as",
+          "value": 1571.0
+        },
+        {
+          "id": "as2",
+          "value": 628.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "d2",
+          "value": 50.0
+        },
+        {
+          "id": "es",
+          "value": 200000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "m_ed",
+          "value": 250000000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "phi_inf",
+          "value": 2.4
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-30",
+      "labelEn": "Stress state of the cracked section",
+      "labelDe": "Spannungszustand Zustand II",
+      "entryId": "S-30",
+      "numbers": [
+        {
+          "id": "as",
+          "value": 1571.0
+        },
+        {
+          "id": "as2",
+          "value": 628.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "d2",
+          "value": 50.0
+        },
+        {
+          "id": "es",
+          "value": 200000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "m_ed",
+          "value": 250000000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "phi_inf",
+          "value": 2.4
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-31",
+      "labelEn": "Stress state, characteristic combination",
+      "labelDe": "Spannungszustand, charakteristische Kombination",
+      "entryId": "S-31",
+      "numbers": [
+        {
+          "id": "as",
+          "value": 1571.0
+        },
+        {
+          "id": "as2",
+          "value": 628.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "d2",
+          "value": 50.0
+        },
+        {
+          "id": "es",
+          "value": 200000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "m_ed",
+          "value": 250000000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "phi_inf",
+          "value": 2.4
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-s-34",
+      "labelEn": "Stress state, quasi-permanent combination",
+      "labelDe": "Spannungszustand, quasi-ständige Kombination",
+      "entryId": "S-34",
+      "numbers": [
+        {
+          "id": "as",
+          "value": 1571.0
+        },
+        {
+          "id": "as2",
+          "value": 628.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "d2",
+          "value": 50.0
+        },
+        {
+          "id": "es",
+          "value": 200000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "m_ed",
+          "value": 250000000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "phi_inf",
+          "value": 2.4
+        }
+      ],
+      "texts": []
+    },
+    {
       "id": "case-sg-01",
       "labelEn": "General section properties",
       "labelDe": "Allgemeine Querschnittswerte",
@@ -4558,6 +4004,491 @@
           "value": "cracked"
         }
       ]
+    },
+    {
+      "id": "case-sl-03",
+      "labelEn": "Cracked section stresses",
+      "labelDe": "Spannungen im Zustand II",
+      "entryId": "SL-03",
+      "numbers": [
+        {
+          "id": "as",
+          "value": 1571.0
+        },
+        {
+          "id": "as2",
+          "value": 628.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "d2",
+          "value": 50.0
+        },
+        {
+          "id": "es",
+          "value": 200000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "m_ed",
+          "value": 250000000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "phi_inf",
+          "value": 2.4
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-sl-04",
+      "labelEn": "Minimum reinforcement for crack control",
+      "labelDe": "Mindestbewehrung Rissbreitenbegrenzung",
+      "entryId": "SL-04",
+      "numbers": [
+        {
+          "id": "act",
+          "value": 40000.0
+        },
+        {
+          "id": "as_provided",
+          "value": 1571.0
+        },
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "f_cr",
+          "value": 100000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fct_eff",
+          "value": 2.9
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "h_member",
+          "value": 500.0
+        },
+        {
+          "id": "n_ed",
+          "value": 500000.0
+        },
+        {
+          "id": "pure_tension",
+          "value": 0.0
+        },
+        {
+          "id": "sigma_s_allowed",
+          "value": 200.0
+        },
+        {
+          "id": "thin_early_age",
+          "value": 0.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "part",
+          "value": "web"
+        }
+      ]
+    },
+    {
+      "id": "case-sl-05",
+      "labelEn": "Crack control without calculation",
+      "labelDe": "Rissbreitenbegrenzung ohne direkten Nachweis",
+      "entryId": "SL-05",
+      "numbers": [
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fct_eff",
+          "value": 2.9
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "hcr",
+          "value": 250.0
+        },
+        {
+          "id": "kc",
+          "value": 0.4
+        },
+        {
+          "id": "phi",
+          "value": 20.0
+        },
+        {
+          "id": "restraint",
+          "value": 0.0
+        },
+        {
+          "id": "s",
+          "value": 200.0
+        },
+        {
+          "id": "sigma_s",
+          "value": 250.0
+        },
+        {
+          "id": "wk_lim",
+          "value": 0.3
+        }
+      ],
+      "texts": [
+        {
+          "id": "action",
+          "value": "bending"
+        }
+      ]
+    },
+    {
+      "id": "case-st-04",
+      "labelEn": "Strut-and-tie model solver",
+      "labelDe": "Stabwerkmodell-Löser",
+      "entryId": "ST-04",
+      "numbers": [
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "load_x.0",
+          "value": 0.0
+        },
+        {
+          "id": "load_x.1",
+          "value": 0.0
+        },
+        {
+          "id": "load_x.2",
+          "value": 0.0
+        },
+        {
+          "id": "load_y.0",
+          "value": 0.0
+        },
+        {
+          "id": "load_y.1",
+          "value": 0.0
+        },
+        {
+          "id": "load_y.2",
+          "value": -100000.0
+        },
+        {
+          "id": "member_i.0",
+          "value": 0.0
+        },
+        {
+          "id": "member_i.1",
+          "value": 1.0
+        },
+        {
+          "id": "member_i.2",
+          "value": 2.0
+        },
+        {
+          "id": "member_j.0",
+          "value": 1.0
+        },
+        {
+          "id": "member_j.1",
+          "value": 2.0
+        },
+        {
+          "id": "member_j.2",
+          "value": 0.0
+        },
+        {
+          "id": "node_x.0",
+          "value": 0.0
+        },
+        {
+          "id": "node_x.1",
+          "value": 2000.0
+        },
+        {
+          "id": "node_x.2",
+          "value": 1000.0
+        },
+        {
+          "id": "node_y.0",
+          "value": 0.0
+        },
+        {
+          "id": "node_y.1",
+          "value": 0.0
+        },
+        {
+          "id": "node_y.2",
+          "value": 1000.0
+        },
+        {
+          "id": "support_dof.0",
+          "value": 0.0
+        },
+        {
+          "id": "support_dof.1",
+          "value": 1.0
+        },
+        {
+          "id": "support_dof.2",
+          "value": 1.0
+        },
+        {
+          "id": "support_node.0",
+          "value": 0.0
+        },
+        {
+          "id": "support_node.1",
+          "value": 0.0
+        },
+        {
+          "id": "support_node.2",
+          "value": 1.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-t-03",
+      "labelEn": "Torsion in composite sections",
+      "labelDe": "Torsion in zusammengesetzten Querschnitten",
+      "entryId": "T-03",
+      "numbers": [
+        {
+          "id": "stiffness.0",
+          "value": 1.0
+        },
+        {
+          "id": "stiffness.1",
+          "value": 2.0
+        },
+        {
+          "id": "t_ed",
+          "value": 20000000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-t-05",
+      "labelEn": "Warping torsion",
+      "labelDe": "Wölbkrafttorsion",
+      "entryId": "T-05",
+      "numbers": [
+        {
+          "id": "as_provided",
+          "value": 1571.0
+        },
+        {
+          "id": "bimoment",
+          "value": 4000000000.0
+        },
+        {
+          "id": "d_f",
+          "value": 250.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "h_s",
+          "value": 400.0
+        },
+        {
+          "id": "t_f",
+          "value": 150.0
+        },
+        {
+          "id": "t_w",
+          "value": 2000000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-v-01",
+      "labelEn": "Shear design framework and support reduction",
+      "labelDe": "Querkraftnachweis, Abminderung am Auflager",
+      "entryId": "V-01",
+      "numbers": [
+        {
+          "id": "av",
+          "value": 400.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "direct_support",
+          "value": 1.0
+        },
+        {
+          "id": "v_ed",
+          "value": 200000.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-v-05",
+      "labelEn": "Shear at interfaces",
+      "labelDe": "Schubfuge",
+      "entryId": "V-05",
+      "numbers": [
+        {
+          "id": "alpha_deg",
+          "value": 90.0
+        },
+        {
+          "id": "beta",
+          "value": 1.0
+        },
+        {
+          "id": "bi",
+          "value": 300.0
+        },
+        {
+          "id": "fatigue",
+          "value": 0.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "rho",
+          "value": 0.002
+        },
+        {
+          "id": "sigma_n",
+          "value": 0.5
+        },
+        {
+          "id": "v_ed",
+          "value": 200000.0
+        },
+        {
+          "id": "z",
+          "value": 405.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "roughness",
+          "value": "rough"
+        }
+      ]
+    },
+    {
+      "id": "case-v-06",
+      "labelEn": "Shear between web and flanges",
+      "labelDe": "Schub zwischen Gurt und Steg",
+      "entryId": "V-06",
+      "numbers": [
+        {
+          "id": "cot_theta_f",
+          "value": 1.2
+        },
+        {
+          "id": "delta_fd",
+          "value": 100000.0
+        },
+        {
+          "id": "delta_x",
+          "value": 1000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "hf",
+          "value": 150.0
+        },
+        {
+          "id": "tension_flange",
+          "value": 0.0
+        }
+      ],
+      "texts": []
+    },
+    {
+      "id": "case-v-09",
+      "labelEn": "Flange shear without reinforcement",
+      "labelDe": "Gurtschub ohne Bewehrung",
+      "entryId": "V-09",
+      "numbers": [
+        {
+          "id": "delta_fd",
+          "value": 100000.0
+        },
+        {
+          "id": "delta_x",
+          "value": 1000.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "hf",
+          "value": 150.0
+        }
+      ],
+      "texts": []
     }
   ]
 }

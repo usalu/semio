@@ -85,7 +85,10 @@
           "shearRdN": null,
           "reinforcementRatio": null,
           "coverM": null,
-          "concreteFckMpa": null
+          "concreteFckMpa": null,
+          "steelFykMpa": 1.5,
+          "axialLoadN": null,
+          "stiffnessBasis": null
         }
       }
     ]

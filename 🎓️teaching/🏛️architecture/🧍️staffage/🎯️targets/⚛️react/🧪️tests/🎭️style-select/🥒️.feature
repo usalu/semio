@@ -13,7 +13,7 @@ Feature: Styles are chosen in the viewer, shared in the address and found by fil
     Then only assets that list every checked style remain
 
   Scenario: A style that cannot be offered says why
-    Given an asset with a goofy rendition drawn for 1:20 to 1:75
+    Given an asset with a goofy rendition drawn at 1:50 (valid 1:20 to 1:75)
     When the scale is 1:100, the asset lacks the style, the view is measured or the file failed
     Then the style is disabled with a reason of its own, in English and in German
     And a measured view disables every style but realistic

@@ -10,7 +10,7 @@ import {beginAdmissionWaitV1,liveChildPidsV1,onScriptProcessWaitEdgeV1,scriptPro
 import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
 import {hostEnvironmentPriorityV1,promoteStageWaitersV1,hostStageAncestryV1,decideHostHandoverV1,describeHostBlockersV1,hostBlockersV1,hostBootAnchorV1,hostUnderPressureV1,type HostBootAnchorV1,describeHostHandoverRefusalV1,describeHostReasonV1,evaluateHostCapacityV1,withUnmanagedHostV1,followHostGrantPlanV1,formatHostCapacityV1,hostCapacityErrorV1,isCurrentHostGrantV1,isHostCapacityV1,planHostCapacityV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,softHostReasonV1,hostWaitDeadlineMillisecondsV1,hostRequestNeverFitsV1,hostAncestorDeadlockV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostGrowthSettleV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostDecisionV1,unsatisfiableHostRequestV1} from "../📏️decision/🟦️.ts";
 import {currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,type HostSampleRecordV1} from "../📡️sampling/🟦️.ts";
-import {describeForeignHostGrantV1,hostRegrowMegabytesV1,retainsHostReservationV1} from "../📏️decision/🟦️.ts";
+import {blockerKeyV1,describeForeignHostGrantV1,hostRegrowMegabytesV1,hostWaitNoticeV1,retainsHostReservationV1,type HostWaitNoticeStateV1} from "../📏️decision/🟦️.ts";
 import {hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostUnreachableSinceV1,resolveHostHoldAndWaitV1} from "../⛓️hold-and-wait/🟦️.ts";
 import type {HostReasonV1} from "../📏️decision/🟦️.ts";
 import {systemAncestryV1,WINDOWS_PROCESS_LISTING_V1} from "../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts";
@@ -308,10 +308,13 @@ export const releaseHostLockV1=releaseLock;
 export const holdsHostLockV1=holdsLock;
 
 
-/** 💿️ Detaches the images of dead test sandboxes below the workspace of the caller before an image count refuses a request, and counts what is ours, leaked and foreign. */
+/** 🪧️ The grant rows (gate directory and id) of other formats this process already told the reader about: each is announced once per process, however many admissions it makes or waits it goes through. */
+const announcedForeignV1=new Set<string>();
+
+/** 💿️ Detaches the images of dead test sandboxes in every directory the layout can place sandboxes in (the workspace of the caller, the temporary directory and the short host base) before an image count refuses a request, and counts what is ours, leaked and foreign. */
 async function sweepLeakedImagesV1(environment:Readonly<Record<string,string|undefined>>):Promise<HostImageSweepV1>{
- const{sweepLeakedSandboxImagesV1}=await import("../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts"),root=environment.SEMIO_WORKSPACE_ROOT;
- return sweepLeakedSandboxImagesV1({parents:root===undefined?[]:[machinePathV1(root,".cache","test-sandbox")]});
+ const{sweepSandboxParentsV1}=await import("../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts"),root=environment.SEMIO_WORKSPACE_ROOT;
+ return sweepSandboxParentsV1({extra:root===undefined?[]:[machinePathV1(root,".cache","test-sandbox")]});
 }
 
 /** 🌐️ The memory the warden measured outside every grant (its fresh state; 0 without one): admission counts it against the floor besides the grants. */
@@ -332,11 +335,11 @@ export function hostWaitingLineV1(language:"en"|"de",request:HostRequestV1,host:
  const reason=mine.reason as HostCapacityWaitV1["reason"];
  const budget=evaluation.binding==="budget"?formatHostCapacityV1(language,"waitingBudget",{megabytes:host.availableMegabytes-evaluation.floorMegabytes-evaluation.unrealizedMegabytes-evaluation.headroomMegabytes}):"";
  capture?.(Object.freeze({reason,waitedSeconds:Math.max(0,seconds),active:running,queued:waiters.length,spareMegabytes:Math.max(0,Math.floor(spare)),floorMegabytes:evaluation.floorMegabytes,minimumMegabytes:request.minimumMegabytes??need}));
- return formatHostCapacityV1(language,"waiting",{seconds,operation:request.operation,reason:describeHostReasonV1(language,reason),need,spare,available:host.availableMegabytes,held:evaluation.unrealizedMegabytes,taken,budget,short:mine.reason==="memory"&&need>spare?formatHostCapacityV1(language,"waitingShort",{megabytes:need-spare}):"",floor:evaluation.floorMegabytes,load:host.load===null?"n/a":host.load,running,ahead:position,behind:describeHostBlockersV1(language,hostBlockersV1(policy,ledger,waiters,evaluation,request.id,nowMs))});
+ return formatHostCapacityV1(language,"waiting",{seconds,operation:request.operation,reason:describeHostReasonV1(language,reason),need,spare,available:host.availableMegabytes,held:evaluation.unrealizedMegabytes,taken,budget,short:(mine.reason==="memory"&&need>spare?formatHostCapacityV1(language,"waitingShort",{megabytes:need-spare}):"")+(mine.reason==="memory"&&need>evaluation.reachableMegabytes?formatHostCapacityV1(language,"waitingUnreachable",{reachable:Math.max(0,Math.floor(evaluation.reachableMegabytes))}):""),floor:evaluation.floorMegabytes,load:host.load===null?"n/a":host.load,running,ahead:position,behind:describeHostBlockersV1(language,hostBlockersV1(policy,ledger,waiters,evaluation,request.id,nowMs))});
 }
 
 /** 🚪️ Admits one operation against the whole machine and runs its body under the grant: it waits in a fair machine-wide queue with progress lines and cancellation, reserves memory and cores while the body runs and always gives them back. A nested invocation runs its body under an inherited grant at once, with the plan the holder carried and its jobs and cores (for a quiet grant those of the full request, never the quiet row's single job: a forecast changes what a run reserves, never what it may use); it never grows a quiet grant itself, an executor of the run asks when work has to run (`requestHostCapacityUpgradeV1`).
- * An alternate admission may return a continuation on a waiting progress tick. The gate removes its waiter before calling that continuation. */
+ * An alternate admission may return a continuation on a waiting progress tick. The gate removes its waiter before calling that continuation. With `immediate` the request never waits: a verdict other than admit (or a hold of the warden) removes its waiter and throws the refusal `hostCapacityNotAdmittedV1` recognises, so idle work leaves the queue to real builds. */
 export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(handle:HostCapacityHandleV1)=>Promise<T>,alternate?:(signal:AbortSignal)=>Promise<(()=>Promise<T>)|undefined>):Promise<T>{
  const environment=options.environment??process.env,policy=options.policy,request=requireHostCapacityV1<HostRequestV1>("Request",options.request),language=resolveHostCapacityLanguageV1(environment),write=options.write??(line=>process.stderr.write(line+"\n")),now=options.now??Date.now,pid=options.pid??process.pid;
  if(options.upgrade!==undefined)requireHostCapacityV1<HostRequestV1>("Request",options.upgrade);
@@ -361,10 +364,9 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
  if(names(directory,"queue",{retry:{signal:options.control.signal}}).length>=policy.wait.maximumWaiters
   &&readWaiters(directory,now(),policy,options.control.signal,false).length>=policy.wait.maximumWaiters)throw Error(schema.definitions.Messages.const[language].errors.queueFull);
  const explicitBatch=hostEnvironmentPriorityV1(environment)==="batch",stageDescent=(other:number,start:number|undefined):boolean=>!(explicitBatch&&other===pid)&&(options.descends??descendsFromStageV1)(other,start);
- const arrivedAtMs=now(),waiterPath=queuePath(directory,arrivedAtMs,request.id),record:HostWaiterV1={request,arrivedAtMs,pid,...holderStartV1(pid),...options.session===undefined?{}:{session:options.session.address,weight:options.session.weight}};
+ const arrivedAtMs=now(),waiterPath=queuePath(directory,arrivedAtMs,request.id),inheritedToken=environment[protocol.inheritEnvironment],inheritedRequest:HostRequestV1=inheritedToken!==undefined&&/^[A-Za-z0-9._:-]{1,128}$/u.test(inheritedToken)?Object.freeze({...request,inherit:inheritedToken}):request,record:HostWaiterV1={request:inheritedRequest,arrivedAtMs,pid,...holderStartV1(pid),...options.session===undefined?{}:{session:options.session.address,weight:options.session.weight}};
  writeJson(waiterPath,record);
- const announcedForeign=new Set<string>();
- let grant:HostGrantV1|undefined,admittedHost:HostSampleV1|undefined,lastProgress=-Infinity,continuation:(()=>Promise<T>)|undefined,lastWait:HostDecisionV1["reason"]|undefined;
+ let noticed:HostWaitNoticeStateV1|undefined,grant:HostGrantV1|undefined,admittedHost:HostSampleV1|undefined,lastProgress=-Infinity,continuation:(()=>Promise<T>)|undefined,lastWait:HostDecisionV1["reason"]|undefined;
  let sweptAtMs=-Infinity,split:string|undefined,unreachableSince:number|undefined,preemptNoticeAt=-Infinity;
  const endAdmissionWait=beginAdmissionWaitV1();
  let ancestry:ReadonlySet<number>|undefined;
@@ -376,11 +378,12 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
   while(!grant){
    checkResourceLeaseControl(options.control);
    let host=await currentSample(directory,policy,options.control,options,environment);
-   if(host.attachedImages!==null&&host.attachedImages>=policy.attaches.maximum&&now()-sweptAtMs>=policy.wait.progressMilliseconds){
+   if(host.attachedImages!==null&&host.attachedImages>=policy.attaches.maximum&&now()-sweptAtMs>=policy.wait.pollMilliseconds*2){
     sweptAtMs=now();
     try{
      const swept=await(options.sweepImages??(()=>sweepLeakedImagesV1(environment)))();
-     split=(await import("../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts")).describeImageSplitV1(language,swept);
+     const sweepText=await import("../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts");
+     split=sweepText.describeImageSplitV1(language,swept)+(swept.leakedSandboxes===undefined||swept.leakedSandboxes.length===0?"":"; "+sweepText.describeLeakedSandboxesV1(language,swept.leakedSandboxes));
      if(swept.detached>0){host=Object.freeze({...host,attachedImages:Math.max(0,host.attachedImages-swept.detached)});write("[capacity] "+(await import("../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts")).describeImageSweepV1(language,swept.detached));}
     }catch{}
    }
@@ -388,11 +391,16 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
    let progressAt:number|undefined,waitFacts:HostCapacityWaitV1|undefined;
    const held=wardenState===undefined?null:heldByWardenV1(wardenState,request,now());
    if(held!==null){
-    if(now()-lastProgress>=policy.wait.progressMilliseconds){lastProgress=now();write(formatHostWardenHoldV1(language,request.operation,held));progressAt=lastProgress;}
+    if(options.immediate===true)throw notAdmittedAtOnceV1(request.operation,"warden",environment);
+    if(now()-lastProgress>=policy.wait.progressMilliseconds){
+     lastProgress=now();progressAt=lastProgress;
+     const notice=hostWaitNoticeV1(noticed,{reason:"warden",blockers:held.level+":"+JSON.stringify(held.trigger??null),pastDeadline:false,nowMs:lastProgress});
+     if(notice!=="none"){write(formatHostWardenHoldV1(language,request.operation,held));noticed={reason:"warden",blockers:held.level+":"+JSON.stringify(held.trigger??null),pastDeadline:false,writtenAtMs:lastProgress};}
+    }
    }else if(takeLock(directory,now(),policy,pid)){
     try{
      const at=now(),ledger=readGrants(directory,at,policy,undefined,options.control.signal),waiters=readWaiters(directory,at,policy,options.control.signal);
-     for(const row of ledger)if(row.foreign!==undefined&&announcedForeign.add(row.id))write(formatHostCapacityV1(language,"foreignGrant",{id:row.id,pid:row.pid>0?row.pid:"?",reserved:row.reservedMegabytes,...describeForeignHostGrantV1(language,row.foreign)}));
+     for(const row of ledger)if(row.foreign!==undefined&&!announcedForeignV1.has(directory+"\u0000"+row.id)){announcedForeignV1.add(directory+"\u0000"+row.id);write(formatHostCapacityV1(language,"foreignGrant",{id:row.id,pid:row.pid>0?row.pid:"?",reserved:row.reservedMegabytes,...describeForeignHostGrantV1(language,row.foreign)}));}
      if(!waiters.some(row=>row.request.id===request.id)){writeJson(waiterPath,record);waiters.push(record);}
      const evaluation=evaluateHostCapacityV1(policy,withUnmanagedHostV1(host,ledger,foreignOf(wardenState)),ledger,promoteStageWaitersV1(waiters,stageDescent),at),found=evaluation.decisions.find(row=>row.id===request.id)!;
      const drained=Math.min(host.availableMegabytes+ledger.reduce((sum,row)=>sum+(row.lentSinceMs===undefined?row.observedMegabytes??row.reservedMegabytes:0),0),host.totalMegabytes)-evaluation.floorMegabytes,asked=Math.min(request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,Math.max(0,host.totalMegabytes-evaluation.floorMegabytes));
@@ -420,6 +428,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
        if(verdict.deadlocked)throw hostCapacityErrorV1("ancestorHolds",{operation:request.operation,minimum,holders:ancestors.map(row=>row.label??row.operation).join(", "),held,possible:verdict.possibleMegabytes,seconds:Math.round((at-arrivedAtMs)/1000),needed:minimum},environment);
       }
      }
+     if(options.immediate===true&&mine.verdict==="wait")throw notAdmittedAtOnceV1(request.operation,describeHostReasonV1(language,mine.reason as Exclude<HostDecisionV1["reason"],"fits"|"reduced"|"override"|"shrunk"|"lent">),environment);
      const before=lastWait;if(mine.verdict==="wait")lastWait=mine.reason;
      if(mine.verdict==="admit"){
       if(!holdsLock(directory,pid))continue;
@@ -438,7 +447,13 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
      }else if(at-lastProgress>=policy.wait.progressMilliseconds){
       lastProgress=at;
       const limit=hostWaitDeadlineMillisecondsV1(policy,request.priority);
-      write(hostWaitingLineV1(language,request,host,evaluation,ledger.length,Math.round((at-arrivedAtMs)/1000),policy,ledger,waiters,at,options.onWait===undefined?undefined:facts=>{waitFacts=facts;})+(split!==undefined&&mine.reason==="attaches"?"; "+split:"")+(at-arrivedAtMs>=limit?formatHostCapacityV1(language,"pastDeadline",{limit:Math.round(limit/1000),holders:describeHostBlockersV1(language,hostBlockersV1(policy,ledger,waiters,evaluation,request.id,at))}):""));progressAt=at;
+      const blockers=hostBlockersV1(policy,ledger,waiters,evaluation,request.id,at),past=at-arrivedAtMs>=limit,seconds=Math.round((at-arrivedAtMs)/1000);
+      const line=hostWaitingLineV1(language,request,host,evaluation,ledger.length,seconds,policy,ledger,waiters,at,options.onWait===undefined?undefined:facts=>{waitFacts=facts;})+(split!==undefined&&mine.reason==="attaches"?"; "+split:"")+(past?formatHostCapacityV1(language,"pastDeadline",{limit:Math.round(limit/1000),holders:describeHostBlockersV1(language,blockers)}):"");
+      const state={reason:mine.reason,blockers:blockerKeyV1(blockers),pastDeadline:past},notice=hostWaitNoticeV1(noticed,{...state,nowMs:at});
+      if(notice==="full")write(line);
+      else if(notice==="again")write(formatHostCapacityV1(language,"waitingAgain",{seconds,operation:request.operation,reason:describeHostReasonV1(language,mine.reason as Exclude<HostDecisionV1["reason"],"fits"|"reduced"|"override"|"shrunk"|"lent">)}));
+      if(notice!=="none")noticed={...state,writtenAtMs:at};
+      progressAt=at;
      }
     }finally{releaseLock(directory,pid);}
    }
@@ -461,6 +476,14 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
  }catch(error){remove(waiterPath);throw error;}finally{endAdmissionWait();}
  return continuation===undefined?holdHostGrantV1(options,grant!,admittedHost!,request,directory,pid,body):continuation();
 }
+
+/** 🚫️ The code of the refusal of a request that asked to be admitted at once and found no room. */
+export const HOST_CAPACITY_NOT_ADMITTED_CODE_V1="not-admitted-at-once";
+
+/** 🚫️ Whether a failure is the refusal of an `immediate` request that found no room. */
+export const hostCapacityNotAdmittedV1=(error:unknown):boolean=>(error as {code?:unknown}|null)?.code===HOST_CAPACITY_NOT_ADMITTED_CODE_V1;
+
+const notAdmittedAtOnceV1=(operation:string,reason:string,environment:Readonly<Record<string,string|undefined>>):Error=>Object.assign(hostCapacityErrorV1("notAdmittedAtOnce",{operation,reason},environment),{code:HOST_CAPACITY_NOT_ADMITTED_CODE_V1});
 
 /** 🛑️ Whether a failure is a cancellation: the wait control was aborted, the error carries the cancelled code, or it is an abort. */
 const cancelledV1=(error:unknown,control:ResourceLeaseControl):boolean=>control.signal.aborted||(error as {code?:unknown;name?:unknown}|null)?.code==="cancelled"||(error as {name?:unknown}|null)?.name==="AbortError";

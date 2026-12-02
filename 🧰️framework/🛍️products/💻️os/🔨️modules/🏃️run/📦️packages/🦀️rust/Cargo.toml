@@ -61,6 +61,7 @@ semio-plugin-guest-contract = { workspace = true }
 semio-plugin-interpreter-runtime = { workspace = true }
 
 [dev-dependencies]
+blake3 = "1.8.2"
 semio-ui-locale = { path = "../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../📦️packages/🦀️rust", features = ["mutation-testing"] }
 semio-framework-async-macros = { workspace = true }

@@ -65,15 +65,15 @@ fn the_adrs_diagram_puts_the_performance_points_on_the_capacity_plateau_and_the_
     assert_eq!(diagram.validate(), Ok(()));
     let system = &building.systems[0].id;
     let marker = |id: String| &diagram.markers.iter().find(|m| m.id == id).unwrap_or_else(|| panic!("{id}")).at;
-    let yield_point = marker(format!("yield-{system}"));
+    let yield_point = marker(format!("reference:yield-{system}"));
     for state in ["dl", "sd", "nc"] {
-        assert!((marker(format!("target-{system}-{state}")).y - yield_point.y).abs() <= 1e-12 * yield_point.y.max(1.0), "{state} performance point sits on the plateau");
-        let elastic = marker(format!("elastic-{system}-{state}"));
+        assert!((marker(format!("reference:target-{system}-{state}")).y - yield_point.y).abs() <= 1e-12 * yield_point.y.max(1.0), "{state} performance point sits on the plateau");
+        let elastic = marker(format!("reference:elastic-{system}-{state}"));
         assert!(elastic.x > 0.0 && elastic.y > 0.0);
         assert!(diagram.series.iter().any(|s| matches!(s, Series::Polyline { id, .. } if *id == format!("demand-{state}"))));
     }
     let period = diagram.series.iter().find_map(|s| match s { Series::Polyline { id, points, .. } if *id == format!("period-{system}") => Some(points.clone()), _ => None }).expect("period line");
     let slope = period[1].y / period[1].x;
     assert!((slope * yield_point.x - yield_point.y).abs() <= 1e-6 * yield_point.y, "the radial line T* passes through the yield point");
-    assert_eq!(diagram.table_twin.rows(), 3 * diagram.markers.iter().filter(|m| m.id.starts_with("yield-")).count());
+    assert_eq!(diagram.table_twin.rows(), 3 * diagram.markers.iter().filter(|m| m.id.starts_with("reference:yield-")).count());
 }

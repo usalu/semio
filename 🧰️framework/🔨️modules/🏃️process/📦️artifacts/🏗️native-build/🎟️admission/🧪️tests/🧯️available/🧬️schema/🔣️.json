@@ -29,7 +29,9 @@
               "wardenLevel": { "enum": ["calm", "guard", "danger", null] },
               "swapOutBytesPerSecond": { "type": "integer", "minimum": 0 },
               "granted": { "type": "boolean" },
-              "cancelled": { "type": "boolean" }
+              "cancelled": { "type": "boolean" },
+              "requirePhysicalRoom": { "type": "boolean" },
+              "forced": { "type": "boolean" }
             }
           },
           "expected": {

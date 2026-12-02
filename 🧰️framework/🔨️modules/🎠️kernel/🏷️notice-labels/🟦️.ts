@@ -20,6 +20,10 @@ export const HISTORY_NOTICE_LABELS = [
   { code: "history.step-blocked", en: "Later mutations would end with errors — fix or withdraw them first.", de: "Spätere Mutationen würden mit Fehlern enden — zuerst beheben oder zurückziehen." },
   { code: "history.unit-spans-documents", en: "This step also changed other documents, so it cannot be withdrawn on its own yet.", de: "Dieser Schritt hat auch andere Dokumente geändert und lässt sich daher noch nicht einzeln zurückziehen." },
   { code: "history.ledger-not-replayable", en: "This document's history does not replay without errors yet — fix or withdraw the mutations that end with errors, then check in again.", de: "Der Verlauf dieses Dokuments lässt sich noch nicht fehlerfrei neu anwenden — die Mutationen mit Fehlern beheben oder zurückziehen, dann erneut einchecken." },
+  { code: "history.checkout-waits-for-replay", en: "Checkout waits for the running history replay to finish — try again in a moment.", de: "Der Checkout wartet, bis der laufende Verlaufsabgleich beendet ist — gleich erneut versuchen." },
+  { code: "history.checkout-waits-for-transaction", en: "Checkout waits for the running tool to finish recording — try again in a moment.", de: "Der Checkout wartet, bis das laufende Werkzeug die Aufzeichnung beendet hat — gleich erneut versuchen." },
+  { code: "history.checkout-waits-for-writer", en: "Checkout waits for the running analysis to finish — try again in a moment.", de: "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen." },
+  { code: "history.checkout-unchanged", en: "The document already shows this checkpoint — there is nothing to check out.", de: "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken." },
 ] as const;
 
 /** 🔔️ The `{en, de}` notice of a history-lane refusal `code`; `undefined` for any other code. */
@@ -93,6 +97,7 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "transaction.group-history-root", en: "This history step would move a part it may not move.", de: "Dieser Verlaufsschritt würde einen Teil verschieben, den er nicht verschieben darf." },
   { code: "transaction.group-history-tail", en: "This change is no longer the latest step of any part.", de: "Diese Änderung ist bei keinem Teil mehr der letzte Schritt." },
   { code: "interactive-job.cancelled", en: "The action was cancelled.", de: "Die Aktion wurde abgebrochen." },
+  { code: "interactive-job.cancellation-already-finished", en: "This operation has already finished, so it can no longer be cancelled.", de: "Dieser Vorgang ist bereits abgeschlossen und lässt sich nicht mehr abbrechen." },
   { code: "interactive-job.tool-completion-busy", en: "The tool is still finishing — try again in a moment.", de: "Das Werkzeug wird noch abgeschlossen — gleich erneut versuchen." },
   { code: "interactive-job.maintenance-tool-authority", en: "A running tool changed during upkeep — try again.", de: "Ein laufendes Werkzeug hat sich während der Wartung geändert — erneut versuchen." },
   { code: "interactive-job.tool-document-retirement-invariant", en: "The tool could not release its document cleanly — try again.", de: "Das Werkzeug konnte sein Dokument nicht sauber freigeben — erneut versuchen." },
@@ -136,6 +141,10 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "file-import.envelope", en: "This file is too large to open here, or it arrived damaged. Pick it again.", de: "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus." },
   { code: "file-import.chunk", en: "One part of this file is too large to transfer. Pick the file again.", de: "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus." },
   { code: "file-import.gap", en: "A part of this file arrived out of order. Pick the file again.", de: "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus." },
+  { code: "clipboard.copy.empty-selection", en: "Nothing is selected to copy or cut. Select something first.", de: "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus." },
+  { code: "clipboard.paste.empty", en: "The clipboard holds nothing this app can paste. Copy something here first.", de: "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas." },
+  { code: "clipboard.paste.incompatible", en: "The clipboard holds something this app cannot paste. Copy from this app or a compatible one.", de: "Die Zwischenablage enthält etwas, das diese App nicht einfügen kann. Kopiere aus dieser oder einer kompatiblen App." },
+  { code: "clipboard.paste.unreadable", en: "The clipboard content could not be read as a paste here. Copy it again.", de: "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut." },
 ] as const;
 
 /** 🪧️ The `{en, de}` notice of a framework-namespace refusal `code`; `undefined` for any other code. */

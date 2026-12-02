@@ -46,7 +46,7 @@ pub fn expand(input:&DeriveInput,snapshot:&Type)->syn::Result<proc_macro2::Token
      let base=effect.performed_work();let turn=#ports::begin_close_paid(owner.as_mut(),&mut effect.nested(child));
      return ::semio_os_kernel::retained_conclude(effect,base,turn.result.map(#clone::RetainedCloneStep::Progress).map_err(#value::RetirementPollExit::from),turn.work,|step|step.progress(),reply)
     }
-    #ports::close_reply(owner.as_mut(),context,original,body,&mut effect.nested(child),reply,recover)
+    #ports::close_reply(owner.as_mut(),context,original,body,&mut effect.nested(child),reply.progress(),recover)
    }));
   terminal.push(quote!(#state::#variant_name(_)=>false));
   birth.push(quote!(#state::#variant_name(owner)=>#ports::requires_original_birth(owner.as_ref())));
@@ -141,6 +141,7 @@ mod tests{
   assert!(source.matches("RetainedMutationLeaf <").count()>=variants.len());
   for variant in variants{assert!(source.contains(variant));}
   assert!(source.contains("decide_reply"));assert!(source.contains("close_reply"));assert!(source.contains("retained_conclude"));assert!(!source.contains("RetainedMutationAdvance"));assert!(source.contains("retained_mutation_demand_fits"));assert!(source.contains("ManuallyDrop"));assert!(source.contains("RetainedMutationCloseContext"));
+  assert_eq!(source.matches("reply . progress () , recover").count(),variants.len(),"each child close remains parent progress until its boxed owner is released");
   assert!(!source.contains("MutationKind"));assert!(!source.contains("apply_diff_cold"));assert!(!source.contains(". clone ("));
  }
 }

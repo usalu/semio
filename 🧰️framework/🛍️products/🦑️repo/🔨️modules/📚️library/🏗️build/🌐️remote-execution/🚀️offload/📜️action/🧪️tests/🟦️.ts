@@ -60,6 +60,16 @@ test("the macOS object prefix is part of the command only for an Apple target, d
  expect(offloadRustcCommandV1(value,"x86_64-pc-windows-msvc").arguments.some(argument=>argument.includes("oso_prefix"))).toBe(false);
 });
 
+test("a linked macOS output leaves the debug map out like a local compile does, in the same place, for a library and a binary and for no other crate type or target; the worker policy accepts exactly that flag",()=>{
+ const linked=(type:string,target:string|undefined):OffloadPlanV1=>{const value=plan("/",0o644,"map");return Object.freeze({...value,target,arguments:[...value.arguments,"--crate-type",type]});};
+ const mapOf=(value:OffloadPlanV1,host:string)=>offloadRustcCommandV1(value,host).arguments.filter(argument=>argument==="-Clink-arg=-Wl,-S");
+ for(const type of ["proc-macro","cdylib","dylib","bin"])expect(mapOf(linked(type,undefined),"aarch64-apple-darwin"),type).toEqual(["-Clink-arg=-Wl,-S"]);
+ for(const type of ["lib","rlib","staticlib"])expect(mapOf(linked(type,undefined),"aarch64-apple-darwin"),type).toEqual([]);
+ expect(mapOf(linked("proc-macro",undefined),"x86_64-pc-windows-msvc")).toEqual([]);expect(mapOf(linked("cdylib","wasm32-wasip2"),"aarch64-apple-darwin")).toEqual([]);
+ const command=offloadRustcCommandV1(linked("bin",undefined),"aarch64-apple-darwin");
+ expect(validateRemoteExecutionRustcActionV1({arguments:[...command.arguments],environment_variables:command.environment.map(([name,text])=>({name,value:text})),output_paths:[policy.virtual.out,policy.virtual.root],working_directory:""})).toBeUndefined();
+});
+
 test("a tree larger than the upload bound is no reason to stay: blobs the store already holds do not travel, and only what is missing counts against the bound; one blob past the per-entry limit of the store can never be held, so it declines at once",async()=>{
  const server=readRemoteCachePolicyV1().server,entry=Math.min(server.maximumEntryBytes,Math.floor(server.maximumBytes/2)),seed=plan("/",0o644,"large"),extra=new Map<string,string>(),base=mkdtempSync(join(testScratchRootV1("rexec-action"),"big-"));scratch.push(base);
  const big=Array.from({length:Math.floor(policy.limits.maximumUploadBytes/entry)+1},(_,at)=>{const path=join(base,`big-${at}.bin`);writeFileSync(path,"");truncateSync(path,entry);extra.set(`.semio-offload/p/big-${at}.bin`,path);return path;});

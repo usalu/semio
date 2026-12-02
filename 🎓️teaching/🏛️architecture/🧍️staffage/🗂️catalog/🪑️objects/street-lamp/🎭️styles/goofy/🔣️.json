@@ -40,6 +40,107 @@
           "simplified": {"en": "Plinth, base plate and shroud became one gumdrop; arm and strut became the bend of the pole; the luminaire is a bell and a ball.", "de": "Sockel, Fußplatte und Manschette wurden ein Gummibonbon; Ausleger und Strebe wurden die Biegung des Mastes; die Leuchte ist eine Glocke und eine Kugel."},
           "omitted": {"en": "Anchor bolts, door, clamp, cooling fins, the glass cover and the concrete stipple.", "de": "Ankerbolzen, Masttür, Klemme, Kühlrippen, die Glasabdeckung und die Betonpunktierung."}
         }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"id": "pole", "bone": "pole", "role": "body", "z": 1, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.3, "y0": 0.0, "x1": 5.18, "y1": 0.0, "r0": 0.13, "r1": 0.08},
+            {"id": "base", "bone": "foundation", "role": "body", "z": 2, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M-0.243 0.04 C-0.2605 0.0736 -0.2394 0.1854 -0.225 0.24 C-0.2106 0.2946 -0.1715 0.3936 -0.14 0.43 C-0.1085 0.4664 -0.0392 0.5 0.0 0.5 C0.0392 0.5 0.1085 0.4664 0.14 0.43 C0.1715 0.3936 0.2106 0.2946 0.225 0.24 C0.2394 0.1854 0.2605 0.0736 0.243 0.04 C0.2255 0.0064 0.148 0.0056 0.1 0.0 C0.052 -0.0056 -0.052 -0.0056 -0.1 0.0 C-0.148 0.0056 -0.2255 0.0064 -0.243 0.04 Z"},
+            {"id": "collar", "bone": "pole", "role": "detail", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.54, "cy": 0.0, "rx": 0.175, "ry": 0.07, "rotationDeg": -90.0},
+            {"id": "bulb", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.18, "cy": -0.44, "rx": 0.19, "ry": 0.17},
+            {"id": "bell", "bone": "head", "role": "body", "z": 5, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M0.18 0.13 C0.23 0.13 0.2917 0.115 0.33 0.08 C0.3683 0.045 0.3875 -0.02 0.41 -0.08 C0.4325 -0.14 0.4617 -0.2292 0.465 -0.28 C0.4683 -0.3308 0.4775 -0.3658 0.43 -0.385 C0.3825 -0.4042 0.2633 -0.395 0.18 -0.395 C0.0967 -0.395 -0.0225 -0.4042 -0.07 -0.385 C-0.1175 -0.3658 -0.1083 -0.3308 -0.105 -0.28 C-0.1017 -0.2292 -0.0725 -0.14 -0.05 -0.08 C-0.0275 -0.02 -0.0083 0.045 0.03 0.08 C0.0683 0.115 0.13 0.13 0.18 0.13 Z"},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 6, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "loft", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.28, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.025206, 0.706657, 0.706657, 0.025206]}, {"at": [0.04, -0.08, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.154257, 0.690076, 0.690076, 0.154257]}, {"at": [0.16, 0.06, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.346277, 0.616516, 0.616516, 0.346277]}, {"at": [0.36, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.481113, 0.518199, 0.518199, 0.481113]}, {"at": [0.9, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.965, 0.115, 0.0], "rx": 0.0429, "ry": 0.0429, "rotation": [0.5, 0.5, 0.5, 0.5]}]}
+          ],
+          "front": [
+            {"id": "pole", "bone": "pole", "role": "body", "z": 1, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.0, "y0": 0.42, "x1": 0.0, "y1": 5.3, "r0": 0.13, "r1": 0.08},
+            {"id": "base", "bone": "foundation", "role": "body", "z": 2, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M-0.243 0.04 C-0.2605 0.0736 -0.2394 0.1854 -0.225 0.24 C-0.2106 0.2946 -0.1715 0.3936 -0.14 0.43 C-0.1085 0.4664 -0.0392 0.5 0.0 0.5 C0.0392 0.5 0.1085 0.4664 0.14 0.43 C0.1715 0.3936 0.2106 0.2946 0.225 0.24 C0.2394 0.1854 0.2605 0.0736 0.243 0.04 C0.2255 0.0064 0.148 0.0056 0.1 0.0 C0.052 -0.0056 -0.052 -0.0056 -0.1 0.0 C-0.148 0.0056 -0.2255 0.0064 -0.243 0.04 Z"},
+            {"id": "collar", "bone": "pole", "role": "detail", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.0, "cy": 0.66, "rx": 0.175, "ry": 0.07},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 4, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "loft", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.28, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.025206, 0.706657, 0.706657, 0.025206]}, {"at": [0.04, -0.08, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.154257, 0.690076, 0.690076, 0.154257]}, {"at": [0.16, 0.06, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.346277, 0.616516, 0.616516, 0.346277]}, {"at": [0.36, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.481113, 0.518199, 0.518199, 0.481113]}, {"at": [0.9, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.965, 0.115, 0.0], "rx": 0.0429, "ry": 0.0429, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "bulb", "bone": "head", "role": "body", "z": 5, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.0, "cy": 5.36, "rx": 0.19, "ry": 0.17},
+            {"id": "bell", "bone": "head", "role": "body", "z": 6, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M0.0 5.93 C0.05 5.93 0.1117 5.915 0.15 5.88 C0.1883 5.845 0.2075 5.78 0.23 5.72 C0.2525 5.66 0.2817 5.5708 0.285 5.52 C0.2883 5.4692 0.2975 5.4342 0.25 5.415 C0.2025 5.3958 0.0833 5.405 0.0 5.405 C-0.0833 5.405 -0.2025 5.3958 -0.25 5.415 C-0.2975 5.4342 -0.2883 5.4692 -0.285 5.52 C-0.2817 5.5708 -0.2525 5.66 -0.23 5.72 C-0.2075 5.78 -0.1883 5.845 -0.15 5.88 C-0.1117 5.915 -0.05 5.93 0.0 5.93 Z"}
+          ],
+          "plan": [
+            {"id": "base", "bone": "foundation", "role": "body", "z": 1, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.243, "ry": 0.243},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.13, "ry": 0.13},
+            {"id": "bell", "bone": "head", "role": "body", "z": 3, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "ellipse", "cx": 0.9, "cy": 0.0, "rx": 0.285, "ry": 0.285},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 4, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "loft", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.28, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.025206, 0.706657, 0.706657, 0.025206]}, {"at": [0.04, -0.08, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.154257, 0.690076, 0.690076, 0.154257]}, {"at": [0.16, 0.06, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.346277, 0.616516, 0.616516, 0.346277]}, {"at": [0.36, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.481113, 0.518199, 0.518199, 0.481113]}, {"at": [0.9, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.965, 0.115, 0.0], "rx": 0.0429, "ry": 0.0429, "rotation": [0.5, 0.5, 0.5, 0.5]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "The toy lamp: a drinking straw with a bell and a glowing ball, every part of the 1:50 figure kept with calmer outlines.", "de": "Die Spielzeuglampe: ein Trinkhalm mit Glocke und leuchtender Kugel, jedes Teil der 1:50-Figur mit ruhigeren Umrissen erhalten."},
+          "proportions": {"en": "Height 6 m, foot 0.5 m, pole 0.26 to 0.16 m, bell 0.57 m and bulb 0.38 m as at 1:50; the collar bead is 0.14 m high instead of 0.12 m so its yellow survives the 0.4 mm contour.", "de": "Höhe 6 m, Fuß 0,5 m, Mast 0,26 bis 0,16 m, Glocke 0,57 m und Birne 0,38 m wie bei 1:50; die Manschettenperle ist 0,14 m statt 0,12 m hoch, damit ihr Gelb die 0,4-mm-Kontur übersteht."},
+          "simplified": {"en": "Foot and bell are outlines of nine and ten points; the bend of the neck is one hose of seven sections, the same in the three views.", "de": "Fuß und Glocke sind Umrisse aus neun und zehn Punkten; die Biegung des Halses ist ein Schlauch aus sieben Schnitten, derselbe in den drei Ansichten."},
+          "omitted": {"en": "Anchor bolts, door, clamp, cooling fins, glass cover and the concrete stipple.", "de": "Ankerbolzen, Masttür, Klemme, Kühlrippen, Glasabdeckung und die Betonpunktierung."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "pole", "bone": "pole", "role": "body", "z": 1, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.28, "y0": 0.0, "x1": 5.18, "y1": 0.0, "r0": 0.135, "r1": 0.09},
+            {"id": "base", "bone": "foundation", "role": "body", "z": 2, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M-0.245 0.05 C-0.26 0.095 -0.2368 0.2325 -0.2 0.3 C-0.1633 0.3675 -0.06 0.5 0.0 0.5 C0.06 0.5 0.1633 0.3675 0.2 0.3 C0.2368 0.2325 0.26 0.095 0.245 0.05 C0.23 0.005 0.1517 0.0075 0.1 0.0 C0.0483 -0.0075 -0.0483 -0.0075 -0.1 0.0 C-0.1517 0.0075 -0.23 0.005 -0.245 0.05 Z"},
+            {"id": "bulb", "bone": "head", "role": "body", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.18, "cy": -0.46, "rx": 0.2, "ry": 0.18},
+            {"id": "bell", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M0.18 0.115 C0.2467 0.115 0.3317 0.0492 0.38 -0.02 C0.4283 -0.0892 0.47 -0.2367 0.47 -0.3 C0.47 -0.3633 0.4617 -0.3833 0.38 -0.4 C0.2983 -0.4167 0.0617 -0.4167 -0.02 -0.4 C-0.1017 -0.3833 -0.11 -0.3633 -0.11 -0.3 C-0.11 -0.2367 -0.0683 -0.0892 -0.02 -0.02 C0.0283 0.0492 0.1133 0.115 0.18 0.115 Z"},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 5, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "loft", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.25, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.039728, 0.70599, 0.70599, 0.039728]}, {"at": [0.07, -0.02, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.243005, 0.66404, 0.66404, 0.243005]}, {"at": [0.3, 0.105, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.461269, 0.535939, 0.535939, 0.461269]}, {"at": [0.9, 0.105, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.96, 0.105, 0.0], "rx": 0.0495, "ry": 0.0495, "rotation": [0.5, 0.5, 0.5, 0.5]}]}
+          ],
+          "front": [
+            {"id": "pole", "bone": "pole", "role": "body", "z": 1, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.0, "y0": 0.4, "x1": 0.0, "y1": 5.3, "r0": 0.135, "r1": 0.09},
+            {"id": "base", "bone": "foundation", "role": "body", "z": 2, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M-0.245 0.05 C-0.26 0.095 -0.2368 0.2325 -0.2 0.3 C-0.1633 0.3675 -0.06 0.5 0.0 0.5 C0.06 0.5 0.1633 0.3675 0.2 0.3 C0.2368 0.2325 0.26 0.095 0.245 0.05 C0.23 0.005 0.1517 0.0075 0.1 0.0 C0.0483 -0.0075 -0.0483 -0.0075 -0.1 0.0 C-0.1517 0.0075 -0.23 0.005 -0.245 0.05 Z"},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "loft", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.25, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.039728, 0.70599, 0.70599, 0.039728]}, {"at": [0.07, -0.02, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.243005, 0.66404, 0.66404, 0.243005]}, {"at": [0.3, 0.105, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.461269, 0.535939, 0.535939, 0.461269]}, {"at": [0.9, 0.105, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.96, 0.105, 0.0], "rx": 0.0495, "ry": 0.0495, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "bulb", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.0, "cy": 5.34, "rx": 0.2, "ry": 0.18},
+            {"id": "bell", "bone": "head", "role": "body", "z": 5, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M0.0 5.915 C0.0667 5.915 0.1517 5.8492 0.2 5.78 C0.2483 5.7108 0.29 5.5633 0.29 5.5 C0.29 5.4367 0.2817 5.4167 0.2 5.4 C0.1183 5.3833 -0.1183 5.3833 -0.2 5.4 C-0.2817 5.4167 -0.29 5.4367 -0.29 5.5 C-0.29 5.5633 -0.2483 5.7108 -0.2 5.78 C-0.1517 5.8492 -0.0667 5.915 0.0 5.915 Z"}
+          ],
+          "plan": [
+            {"id": "base", "bone": "foundation", "role": "body", "z": 1, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.245, "ry": 0.245},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.135, "ry": 0.135},
+            {"id": "bell", "bone": "head", "role": "body", "z": 3, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "ellipse", "cx": 0.9, "cy": 0.0, "rx": 0.29, "ry": 0.29},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 4, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "loft", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.25, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.039728, 0.70599, 0.70599, 0.039728]}, {"at": [0.07, -0.02, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.243005, 0.66404, 0.66404, 0.243005]}, {"at": [0.3, 0.105, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.461269, 0.535939, 0.535939, 0.461269]}, {"at": [0.9, 0.105, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.96, 0.105, 0.0], "rx": 0.0495, "ry": 0.0495, "rotation": [0.5, 0.5, 0.5, 0.5]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "The lamp pictogram: red foot, blue straw, red bell, yellow ball.", "de": "Das Lampen-Piktogramm: roter Fuß, blauer Halm, rote Glocke, gelbe Kugel."},
+          "proportions": {"en": "Height 6 m and the 0.5 m foot stay; pole 0.27 to 0.18 m and neck 0.18 m (0.9 mm on paper, three times the 0.3 mm contour), bulb swollen to 0.4 m.", "de": "Höhe 6 m und der 0,5-m-Fuß bleiben; Mast 0,27 bis 0,18 m und Hals 0,18 m (0,9 mm auf dem Papier, das Dreifache der 0,3-mm-Kontur), Birne auf 0,4 m geschwollen."},
+          "simplified": {"en": "The collar bead is merged into the pole; foot and bell are outlines of seven points; the neck is a hose of six sections.", "de": "Die Manschettenperle ist im Mast aufgegangen; Fuß und Glocke sind Umrisse aus sieben Punkten; der Hals ist ein Schlauch aus sechs Schnitten."},
+          "omitted": {"en": "Collar, anchor bolts, door, clamp, fins and the glass cover.", "de": "Manschette, Ankerbolzen, Masttür, Klemme, Rippen und die Glasabdeckung."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "pole", "bone": "pole", "role": "body", "z": 1, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.28, "y0": 0.0, "x1": 5.18, "y1": 0.0, "r0": 0.14, "r1": 0.1},
+            {"id": "base", "bone": "foundation", "role": "body", "z": 2, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M-0.25 0.08 C-0.2636 0.1361 -0.2425 0.2603 -0.2 0.33 C-0.1575 0.3997 -0.068 0.49 0.0 0.49 C0.068 0.49 0.1575 0.3997 0.2 0.33 C0.2425 0.2603 0.2636 0.1361 0.25 0.08 C0.2364 0.0239 0.1829 0.0136 0.12 0.0 C0.0571 -0.0136 -0.0571 -0.0136 -0.12 0.0 C-0.1829 0.0136 -0.2364 0.0239 -0.25 0.08 Z"},
+            {"id": "bulb", "bone": "head", "role": "body", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.18, "cy": -0.52, "rx": 0.23, "ry": 0.23},
+            {"id": "bell", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "capsule", "x0": 0.18, "y0": -0.18, "x1": 0.18, "y1": -0.01, "r0": 0.27, "r1": 0.14},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 5, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "loft", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.2, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.062577, 0.704332, 0.704332, 0.062577]}, {"at": [0.12, 0.03, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.31877, 0.631178, 0.631178, 0.31877]}, {"at": [0.4, 0.095, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.478789, 0.520347, 0.520347, 0.478789]}, {"at": [0.9, 0.095, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.95, 0.095, 0.0], "rx": 0.06, "ry": 0.06, "rotation": [0.5, 0.5, 0.5, 0.5]}]}
+          ],
+          "front": [
+            {"id": "pole", "bone": "pole", "role": "body", "z": 1, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.0, "y0": 0.4, "x1": 0.0, "y1": 5.3, "r0": 0.14, "r1": 0.1},
+            {"id": "base", "bone": "foundation", "role": "body", "z": 2, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M-0.25 0.08 C-0.2636 0.1361 -0.2425 0.2603 -0.2 0.33 C-0.1575 0.3997 -0.068 0.49 0.0 0.49 C0.068 0.49 0.1575 0.3997 0.2 0.33 C0.2425 0.2603 0.2636 0.1361 0.25 0.08 C0.2364 0.0239 0.1829 0.0136 0.12 0.0 C0.0571 -0.0136 -0.0571 -0.0136 -0.12 0.0 C-0.1829 0.0136 -0.2364 0.0239 -0.25 0.08 Z"},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 3, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "loft", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.2, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.062577, 0.704332, 0.704332, 0.062577]}, {"at": [0.12, 0.03, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.31877, 0.631178, 0.631178, 0.31877]}, {"at": [0.4, 0.095, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.478789, 0.520347, 0.520347, 0.478789]}, {"at": [0.9, 0.095, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.95, 0.095, 0.0], "rx": 0.06, "ry": 0.06, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+            {"id": "bulb", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.0, "cy": 5.28, "rx": 0.23, "ry": 0.23},
+            {"id": "bell", "bone": "head", "role": "body", "z": 5, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "capsule", "x0": 0.0, "y0": 5.62, "x1": 0.0, "y1": 5.79, "r0": 0.27, "r1": 0.14}
+          ],
+          "plan": [
+            {"id": "base", "bone": "foundation", "role": "body", "z": 1, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.25, "ry": 0.25},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.14, "ry": 0.14},
+            {"id": "bell", "bone": "head", "role": "body", "z": 3, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "ellipse", "cx": 0.9, "cy": 0.0, "rx": 0.27, "ry": 0.27},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 4, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "loft", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.2, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.062577, 0.704332, 0.704332, 0.062577]}, {"at": [0.12, 0.03, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.31877, 0.631178, 0.631178, 0.31877]}, {"at": [0.4, 0.095, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.478789, 0.520347, 0.520347, 0.478789]}, {"at": [0.9, 0.095, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.95, 0.095, 0.0], "rx": 0.06, "ry": 0.06, "rotation": [0.5, 0.5, 0.5, 0.5]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Four dots of colour on a blue line: foot, straw, bell and a fat yellow ball.", "de": "Vier Farbtupfer an einer blauen Linie: Fuß, Halm, Glocke und eine dicke gelbe Kugel."},
+          "proportions": {"en": "Height 6 m stays; pole 0.28 to 0.2 m and neck 0.2 m (twice the 0.2 mm contour on paper), bell a 0.54 m acorn, bulb swollen from 0.38 to 0.46 m so the lamp still glows at 12 mm height.", "de": "Höhe 6 m bleibt; Mast 0,28 bis 0,2 m und Hals 0,2 m (auf dem Papier das Doppelte der 0,2-mm-Kontur), Glocke eine 0,54-m-Eichel, Birne von 0,38 auf 0,46 m geschwollen, damit die Lampe bei 12 mm Höhe noch leuchtet."},
+          "simplified": {"en": "The bell is one tapered capsule, the bulb a ball, the foot an outline of seven points; the neck is a hose of six sections.", "de": "Die Glocke ist eine konische Kapsel, die Birne eine Kugel, der Fuß ein Umriss aus sieben Punkten; der Hals ist ein Schlauch aus sechs Schnitten."},
+          "omitted": {"en": "Collar, the flare of the bell rim and every detail below 0.2 m.", "de": "Manschette, die Krempe der Glocke und jedes Detail unter 0,2 m."}
+        }
       }
     },
     "volumes": {
@@ -59,6 +160,58 @@
           "proportions": {"en": "Height 6 m and the 0.5 m foot are the realistic ones; the pole is 0.26 m thick at the foot and 0.16 m at the top, the bell 0.58 m across and 0.52 m high with a 0.38 m bulb hanging out of it.", "de": "Höhe 6 m und der 0,5-m-Fuß sind die realistischen; der Mast ist am Fuß 0,26 m und oben 0,16 m dick, die Glocke 0,58 m breit und 0,52 m hoch mit einer 0,38-m-Birne, die heraushängt."},
           "simplified": {"en": "The foot is one turned gumdrop, the pole a tapered capsule with a bead for a collar, arm and strut one hose that bends over on the arm bone, the luminaire a turned bell and a ball on the head bone.", "de": "Der Fuß ist ein gedrehter Gummibonbon, der Mast eine konische Kapsel mit einer Perle als Manschette, Ausleger und Strebe ein Schlauch, der am Auslegerknochen umbiegt, die Leuchte eine gedrehte Glocke und eine Kugel am Kopfknochen."},
           "omitted": {"en": "Anchor bolts, door, clamp, cooling fins and the glass cover.", "de": "Ankerbolzen, Masttür, Klemme, Kühlrippen und die Glasabdeckung."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "base", "kind": "revolve", "bone": "foundation", "material": "concrete", "role": "body", "tone": 0.45, "swatch": "cherry", "profile": [[0, 0], [0, 0.21], [0.03, 0.243], [0.12, 0.243], [0.26, 0.215], [0.4, 0.16], [0.47, 0.09], [0.5, 0]], "axis": [0.0, 1.0, 0.0], "origin": [0.0, 0.0, 0.0]},
+          {"id": "pole", "kind": "capsule", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.7, "swatch": "sky", "p0": [0.3, 0.0, 0.0], "p1": [5.18, 0.0, 0.0], "r0": 0.13, "r1": 0.08},
+          {"id": "collar", "kind": "ellipsoid", "bone": "pole", "material": "galv-steel", "role": "detail", "tone": 0.85, "swatch": "sunflower", "radii": [0.175, 0.07, 0.175], "transform": {"translation": [0.54, 0.0, 0.0], "rotation": [0.0, 0.0, 0.707107, -0.707107]}},
+          {"id": "neck", "kind": "loft", "bone": "arm", "material": "galv-steel", "role": "body", "tone": 0.7, "swatch": "sky", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.28, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.025206, 0.706657, 0.706657, 0.025206]}, {"at": [0.04, -0.08, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.154257, 0.690076, 0.690076, 0.154257]}, {"at": [0.16, 0.06, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.346277, 0.616516, 0.616516, 0.346277]}, {"at": [0.36, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.481113, 0.518199, 0.518199, 0.481113]}, {"at": [0.9, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.965, 0.115, 0.0], "rx": 0.0429, "ry": 0.0429, "rotation": [0.5, 0.5, 0.5, 0.5]}], "capStart": true, "capEnd": true},
+          {"id": "bell", "kind": "revolve", "bone": "head", "material": "aluminium-anodised", "role": "body", "tone": 0.45, "swatch": "cherry", "profile": [[0.13, 0], [0.115, 0.09], [0.05, 0.18], [-0.1, 0.24], [-0.26, 0.285], [-0.35, 0.285], [-0.39, 0.24], [-0.392, 0]], "axis": [0.0, 1.0, 0.0], "origin": [0.18, 0.0, 0.0]},
+          {"id": "bulb", "kind": "ellipsoid", "bone": "head", "material": "polycarbonate", "role": "body", "tone": 0.85, "swatch": "sunflower", "radii": [0.19, 0.17, 0.19], "transform": {"translation": [0.18, -0.44, 0.0]}}
+        ],
+        "decisions": {
+          "essence": {"en": "A straw with a bell on its end and a glowing ball in the bell, turned and round from every side.", "de": "Ein Halm mit einer Glocke am Ende und einer leuchtenden Kugel darin, gedreht und von jeder Seite rund."},
+          "proportions": {"en": "Turned gumdrop foot 0.49 m across and 0.5 m high, tapered pole capsule 0.26 to 0.16 m, bell 0.57 m across with a 0.38 m bulb hanging out of it.", "de": "Gedrehter Gummibonbon-Fuß 0,49 m breit und 0,5 m hoch, konische Mastkapsel 0,26 bis 0,16 m, Glocke 0,57 m breit mit heraushängender 0,38-m-Birne."},
+          "simplified": {"en": "Foot and bell are turned from eight profile points each, the neck is a hose of seven sections on the arm bone, the collar one bead.", "de": "Fuß und Glocke sind aus je acht Profilpunkten gedreht, der Hals ist ein Schlauch aus sieben Schnitten am Auslegerknochen, die Manschette eine Perle."},
+          "omitted": {"en": "Anchor bolts, door, clamp, cooling fins and the glass cover.", "de": "Ankerbolzen, Masttür, Klemme, Kühlrippen und die Glasabdeckung."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "base", "kind": "revolve", "bone": "foundation", "material": "concrete", "role": "body", "tone": 0.45, "swatch": "cherry", "profile": [[0, 0], [0, 0.22], [0.06, 0.245], [0.3, 0.2], [0.45, 0.1], [0.5, 0]], "axis": [0.0, 1.0, 0.0], "origin": [0.0, 0.0, 0.0]},
+          {"id": "pole", "kind": "capsule", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.7, "swatch": "sky", "p0": [0.28, 0.0, 0.0], "p1": [5.18, 0.0, 0.0], "r0": 0.135, "r1": 0.09},
+          {"id": "neck", "kind": "loft", "bone": "arm", "material": "galv-steel", "role": "body", "tone": 0.7, "swatch": "sky", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.25, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.039728, 0.70599, 0.70599, 0.039728]}, {"at": [0.07, -0.02, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.243005, 0.66404, 0.66404, 0.243005]}, {"at": [0.3, 0.105, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.461269, 0.535939, 0.535939, 0.461269]}, {"at": [0.9, 0.105, 0.0], "rx": 0.09, "ry": 0.09, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.96, 0.105, 0.0], "rx": 0.0495, "ry": 0.0495, "rotation": [0.5, 0.5, 0.5, 0.5]}], "capStart": true, "capEnd": true},
+          {"id": "bell", "kind": "revolve", "bone": "head", "material": "aluminium-anodised", "role": "body", "tone": 0.45, "swatch": "cherry", "profile": [[0.125, 0], [0.1, 0.12], [-0.05, 0.22], [-0.28, 0.29], [-0.37, 0.27], [-0.39, 0]], "axis": [0.0, 1.0, 0.0], "origin": [0.18, -0.01, 0.0]},
+          {"id": "bulb", "kind": "ellipsoid", "bone": "head", "material": "polycarbonate", "role": "body", "tone": 0.85, "swatch": "sunflower", "radii": [0.2, 0.18, 0.2], "transform": {"translation": [0.18, -0.46, 0.0]}}
+        ],
+        "decisions": {
+          "essence": {"en": "Five round parts: turned foot, pole capsule, bent hose, turned bell, ball.", "de": "Fünf runde Teile: gedrehter Fuß, Mastkapsel, gebogener Schlauch, gedrehte Glocke, Kugel."},
+          "proportions": {"en": "Pole 0.27 to 0.18 m, neck hose 0.18 m, bell 0.58 m, bulb 0.4 m by 0.36 m.", "de": "Mast 0,27 bis 0,18 m, Halsschlauch 0,18 m, Glocke 0,58 m, Birne 0,4 m mal 0,36 m."},
+          "simplified": {"en": "Foot and bell are turned from six profile points, the neck has six sections, the collar is merged into the pole.", "de": "Fuß und Glocke sind aus sechs Profilpunkten gedreht, der Hals hat sechs Schnitte, die Manschette ist im Mast aufgegangen."},
+          "omitted": {"en": "Collar, anchor bolts, door, clamp, fins and the glass cover.", "de": "Manschette, Ankerbolzen, Masttür, Klemme, Rippen und die Glasabdeckung."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "base", "kind": "revolve", "bone": "foundation", "material": "concrete", "role": "body", "tone": 0.45, "swatch": "cherry", "profile": [[0, 0], [0, 0.23], [0.1, 0.25], [0.35, 0.17], [0.5, 0]], "axis": [0.0, 1.0, 0.0], "origin": [0.0, 0.0, 0.0]},
+          {"id": "pole", "kind": "capsule", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.7, "swatch": "sky", "p0": [0.28, 0.0, 0.0], "p1": [5.18, 0.0, 0.0], "r0": 0.14, "r1": 0.1},
+          {"id": "neck", "kind": "loft", "bone": "arm", "material": "galv-steel", "role": "body", "tone": 0.7, "swatch": "sky", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.2, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.062577, 0.704332, 0.704332, 0.062577]}, {"at": [0.12, 0.03, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.31877, 0.631178, 0.631178, 0.31877]}, {"at": [0.4, 0.095, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.478789, 0.520347, 0.520347, 0.478789]}, {"at": [0.9, 0.095, 0.0], "rx": 0.1, "ry": 0.1, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.95, 0.095, 0.0], "rx": 0.06, "ry": 0.06, "rotation": [0.5, 0.5, 0.5, 0.5]}], "capStart": true, "capEnd": true},
+          {"id": "bell", "kind": "capsule", "bone": "head", "material": "aluminium-anodised", "role": "body", "tone": 0.45, "swatch": "cherry", "p0": [0.18, -0.18, 0.0], "p1": [0.18, -0.01, 0.0], "r0": 0.27, "r1": 0.14},
+          {"id": "bulb", "kind": "ellipsoid", "bone": "head", "material": "polycarbonate", "role": "body", "tone": 0.85, "swatch": "sunflower", "radii": [0.23, 0.23, 0.23], "transform": {"translation": [0.18, -0.52, 0.0]}}
+        ],
+        "decisions": {
+          "essence": {"en": "A turned foot, a pole capsule, a bent hose, an acorn bell and a ball.", "de": "Ein gedrehter Fuß, eine Mastkapsel, ein gebogener Schlauch, eine Eichelglocke und eine Kugel."},
+          "proportions": {"en": "Pole 0.28 to 0.2 m, hose 0.2 m, bell capsule 0.54 to 0.28 m, bulb a 0.46 m ball.", "de": "Mast 0,28 bis 0,2 m, Schlauch 0,2 m, Glockenkapsel 0,54 bis 0,28 m, Birne eine 0,46-m-Kugel."},
+          "simplified": {"en": "The bell is a tapered capsule instead of a turned body; the foot is turned from five profile points.", "de": "Die Glocke ist eine konische Kapsel statt eines Drehkörpers; der Fuß ist aus fünf Profilpunkten gedreht."},
+          "omitted": {"en": "Collar, bell rim and every detail below 0.2 m.", "de": "Manschette, Glockenkrempe und jedes Detail unter 0,2 m."}
         }
       }
     }

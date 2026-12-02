@@ -80,12 +80,12 @@ pub fn command_page_authority_budget(cx: &mut semio_framework_job::StepContext<'
 
     #[doc(hidden)]
     /// 🚚️ One native ingress turn through the real `poll_kernel`: the persistent host caller runs it as its own renewed host turn, with the command page (and event) the host hands the guest on that turn.
-pub async fn reactor_native_command_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: &mut Option<Event>, command_page: &mut Option<(semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage)>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> TurnResult {
+pub async fn reactor_native_command_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, events: &mut Option<Event>, command_page: &mut Option<(semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage)>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> TurnResult {
         thread_local! { static COMMAND_ARENA: semio_plugin_testing_laws::FixtureUiArena = semio_plugin_testing_laws::FixtureUiArena::admit(); }
         COMMAND_ARENA.with(|_| ());
         host.host_turn(|cx| {
             let budget = command_page_authority_budget(cx);
-            ::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel_owned(runtime, events, command_page, None, budget, || Some(0), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))
+            ::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel_owned(runtime, turn_state.as_ref(), events, command_page, None, budget, || Some(0), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))
         }).expect("one native ingress turn")
     }
 

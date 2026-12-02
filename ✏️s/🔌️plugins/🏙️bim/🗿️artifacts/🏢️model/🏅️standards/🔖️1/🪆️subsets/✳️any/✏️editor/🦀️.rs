@@ -197,7 +197,7 @@ macro_rules! command_enum {
     ($($id:literal as $key:literal => $module:ident :: $payload:ident, [$($lane:ident),+]; $kind:ident, $label:ident, $describe:ident;)+) => {
         semio_plugin::app_commands! {
             /// 🎯️ `BimModelApp::Command`: the sole dispatch surface of the editor, generated from the command table.
-            pub enum BimCommand for ModelSnapshot, ModelMutation, NoConfig, NoConfigMutation, ctx = BimDispatchCtx {
+            pub enum BimCommand for ModelSnapshot, ModelMutation, NoConfig, NoConfigMutation, ctx = BimDispatchCtx<'_> {
                 $($id as $key => $module::$payload),+
             }
         }

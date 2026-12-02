@@ -1,0 +1,18 @@
+/** 🧺 Checks basket access, reach depth and wheel support in chassis coordinates. */
+import{readFileSync,writeFileSync}from"node:fs";import{resolve,join}from"node:path";import{Vector3 as V,Ray,Triangle}from"three";import v from "./basket-reach-vectors.json";
+const root=resolve(import.meta.dir,"../../../../../../../"),base=join(root,"🎓️teaching/🏛️architecture/🧍️staffage"),{evaluateDrawing}=await import(join(base,"🔨️modules/🧮️evaluation/🟦️.ts")),{solidOf}=await import(join(base,"🔨️modules/🧊️volume/🟦️.ts")),{tessellateSolid}=await import(join(root,"🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts"));
+const folder=join(base,"🗂️catalog/👤️humans",v.asset),read=p=>JSON.parse(readFileSync(p,"utf8")),a=read(join(folder,"🔣️.json")).asset,rows=[],checks=[];
+const initial=evaluateDrawing(a,{kind:"clip",clip:v.clip,timeS:0});
+const feet=["foot-l","foot-r","thigh-l","thigh-r","pelvis"];
+for(let n=0;n<=120;n++){const time=n/20,s=evaluateDrawing(a,{kind:"clip",clip:v.clip,timeS:time}),o=s.bones.chassis.frame.o,g=s.anchors[v.grip],at=[g.at.x-o.x,g.at.y-o.y,g.z-o.z],patch=Math.max(...Object.entries(s.anchors).filter(([id])=>id.startsWith("patch-")).map(([,p])=>Math.abs(p.at.y)));const l=s.anchors[v.leftBrace.anchor];const supportShift=Math.max(...feet.map(id=>{const b=s.bones[id],old=initial.bones[id];return Math.max(...["o","u"].map(key=>new V(...Object.values(b.frame[key])).distanceTo(new V(...Object.values(old.frame[key])))));}));rows.push({time,at,patch,supportShift,left:[l.at.x-o.x,l.at.y-o.y,l.z-o.z]});}
+const held=rows.filter(q=>q.time>=v.hold[0]&&q.time<=v.hold[1]),inside=held.every(q=>Object.values(v.inside).every(([lo,hi],i)=>q.at[i]>=lo&&q.at[i]<=hi));const crossings=rows.slice(1).flatMap((q,i)=>{const a=rows[i].at,b=q.at;if((a[1]-v.rimY)*(b[1]-v.rimY)>0||a[1]===b[1])return [];const u=(v.rimY-a[1])/(b[1]-a[1]),x=a[0]+u*(b[0]-a[0]),z=a[2]+u*(b[2]-a[2]);return x>=v.inside.x[0]&&x<=v.inside.x[1]&&z>=v.inside.z[0]&&z<=v.inside.z[1]?[Math.sign(b[1]-a[1])]:[]});
+const rim=crossings.join(",")==="-1,1";const seat=rows.every(q=>q.supportShift<v.rootShiftM);const brace=held.every(q=>["x","y","z"].every((key,i)=>q.left[i]>=v.leftBrace[key][0]&&q.left[i]<=v.leftBrace[key][1]));const wheel=Math.max(...rows.map(q=>q.patch));
+for(const style of ["realistic","aquarell","manga","goofy","futuristic","retro"]){
+ const r=style==="realistic"?a:read(join(folder,"🎭️styles",style,"🔣️.json")).rendition;
+ for(const [scale,vol] of Object.entries(r.volumes)){
+  const basket=vol.body.filter(q=>q.id.includes("basket"));const rays=[new Ray(new V(.84,.5,-.06),new V(0,1,0)),new Ray(new V(.84,.5,-.06),new V(0,-1,0))],hits=[0,0];
+  for(const p of basket){const g=tessellateSolid(solidOf(p,p.material),{chordM:.0003,minSegments:12,maxSegments:40});const points=[];for(let i=0;i<g.positions.length;i+=3)points.push(new V(g.positions[i],g.positions[i+1],-g.positions[i+2]));for(let j=0;j<g.indices.length;j+=3){const vs=g.indices.slice(j,j+3).map(i=>points[i]);for(let k=0;k<2;k++)if(rays[k].intersectTriangle(...vs,false,new V()))hits[k]++;}}
+  const pass=hits[0]===0&&hits[1]>0&&rim&&inside&&brace&&seat&&wheel<=v.rootShiftM;checks.push({style,scale,hits,rim,inside,brace,seat,wheel,pass});
+ }
+}
+writeFileSync(join(import.meta.dir,"🗑️generated","basket-reach-"+(process.argv[2]??"live")+".json"),JSON.stringify({checks,rows}));console.log(checks.length,"cases,",checks.filter(q=>!q.pass).length,"failed",held[0]);if(checks.some(q=>!q.pass))process.exitCode=1;

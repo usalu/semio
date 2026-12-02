@@ -1,0 +1,2134 @@
+{
+  "schema": "semio.volleyball.technique/v1",
+  "sources": [
+    {
+      "id": "fivb-coaches-manual",
+      "title": {
+        "en": "FIVB Volleyball Coaches Manual, Level I (2012) and Level II (2016)",
+        "de": "FIVB Volleyball Coaches Manual, Stufe I (2012) und Stufe II (2016)"
+      },
+      "publisher": "FIVB",
+      "year": 2012
+    },
+    {
+      "id": "usav-cap-manual",
+      "title": {
+        "en": "USA Volleyball Coaching Accreditation Program (CAP) Manual (program discontinued, edition year unverified)",
+        "de": "USA-Volleyball Trainerakkreditierung (CAP), Handbuch (Programm eingestellt, Ausgabejahr nicht verifiziert)"
+      },
+      "publisher": "USA Volleyball",
+      "year": 2019
+    },
+    {
+      "id": "dvv-trainerausbildung",
+      "title": {
+        "en": "Czimek (ed.) and DVV: Volleyball Training & Coaching. Combined framework training concept for volleyball and beach volleyball",
+        "de": "Czimek (Hrsg.) und DVV: Volleyball. Training & Coaching. Kombinierte Rahmentrainingskonzeption Volleyball und Beach-Volleyball des Deutschen Volleyball-Verbandes"
+      },
+      "publisher": "Meyer & Meyer, Deutscher Volleyball-Verband",
+      "year": 2017
+    }
+  ],
+  "techniques": [
+    {
+      "id": "serve-underhand",
+      "title": {
+        "en": "Underhand Serve",
+        "de": "Aufschlag von unten"
+      },
+      "summary": {
+        "en": "The safest entry serve: the ball is released at hip height and struck with the fist or heel of the hand on a low, high-arcing path.",
+        "de": "Der sicherste Einstiegsaufschlag: Der Ball wird in Hüfthöhe losgelassen und mit Faust oder Handballen auf flacher Kurve mit hohem Bogen geschlagen."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "serve",
+      "contact": "one-hand",
+      "clip": "underhand-serve",
+      "cues": [
+        {
+          "en": "Stand with the opposite foot forward, ball held in the free hand in front of the hip.",
+          "de": "Mit dem Gegenfuß vorn stehen, den Ball in der freien Hand vor der Hüfte halten."
+        },
+        {
+          "en": "Swing the hitting arm back like a pendulum, eyes on the ball.",
+          "de": "Den Schlagarm wie ein Pendel nach hinten schwingen, Blick auf den Ball."
+        },
+        {
+          "en": "Release the ball and strike its centre with a firm fist or heel of the hand.",
+          "de": "Ball loslassen und die Ballmitte mit fester Faust oder Handballen treffen."
+        },
+        {
+          "en": "Follow through toward the target and step into the court.",
+          "de": "In Zielrichtung nachschwingen und ins Feld treten."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 9,
+          "max": 14,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 35,
+          "max": 55,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 2,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 0.45,
+        "max": 0.6,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "toss-apex",
+        "offsetMs": {
+          "min": 100,
+          "max": 250,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "serve-float",
+      "title": {
+        "en": "Float Serve",
+        "de": "Flatteraufschlag"
+      },
+      "summary": {
+        "en": "A standing overhand serve struck without spin so the ball wobbles unpredictably in flight, making reception hard.",
+        "de": "Ein Aufschlag aus dem Stand von oben ohne Drall, bei dem der Ball unberechenbar flattert und die Annahme erschwert."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "serve",
+      "contact": "one-hand",
+      "clip": "float-serve",
+      "cues": [
+        {
+          "en": "Toss low and stable, about 40 cm above the hitting shoulder, in front of the hitting arm.",
+          "de": "Den Ball niedrig und ruhig etwa 40 cm über die Schlagschulter werfen, vor den Schlagarm."
+        },
+        {
+          "en": "Draw the elbow back high, then step and rotate the hips into the shot.",
+          "de": "Den Ellbogen hoch nach hinten ziehen, dann Schritt und Hüftdrehung in den Schlag."
+        },
+        {
+          "en": "Strike the centre of the ball with a firm, flat hand, short and punchy.",
+          "de": "Die Ballmitte mit fester, flacher Hand kurz und knackig treffen."
+        },
+        {
+          "en": "Stop the hand at the ball: no wrist snap, no follow-through, so no spin.",
+          "de": "Die Hand am Ball stoppen: kein Handgelenkseinsatz, kein Nachschwingen, also kein Drall."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 14,
+          "max": 23,
+          "basis": "literature",
+          "sources": [
+            "fivb-coaches-manual",
+            "usav-cap-manual"
+          ]
+        },
+        "angle": {
+          "min": 3,
+          "max": 15,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 2,
+            "basis": "literature",
+            "sources": [
+              "fivb-coaches-manual"
+            ]
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.2,
+        "max": 1.4,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "toss-apex",
+        "offsetMs": {
+          "min": 0,
+          "max": 120,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "serve-jump-float",
+      "title": {
+        "en": "Jump Float Serve",
+        "de": "Sprung-Flatteraufschlag"
+      },
+      "summary": {
+        "en": "A float serve struck in the air, higher and flatter than a standing float with a quicker, more aggressive trajectory.",
+        "de": "Ein Flatterball aus dem Sprung, höher und flacher geschlagen als aus dem Stand, mit schnellerer Flugbahn."
+      },
+      "discipline": [
+        "indoor"
+      ],
+      "family": "serve",
+      "contact": "one-hand",
+      "clip": "jump-float-serve",
+      "cues": [
+        {
+          "en": "Toss low and forward, a little over the head, so the approach can follow it.",
+          "de": "Den Ball niedrig und nach vorn werfen, knapp über Kopfhöhe, damit der Anlauf folgen kann."
+        },
+        {
+          "en": "Take two or three steps and jump forward off both feet.",
+          "de": "Zwei bis drei Schritte Anlauf und beidbeiniger Absprung nach vorn."
+        },
+        {
+          "en": "Hit the ball high at the jump apex with a stiff hand and no wrist snap.",
+          "de": "Den Ball am Sprungscheitel hoch mit steifer Hand und ohne Handgelenksschlag treffen."
+        },
+        {
+          "en": "Land inside the court, balanced, ready to defend.",
+          "de": "Im Feld ausbalanciert landen und abwehrbereit sein."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 17,
+          "max": 26,
+          "basis": "literature",
+          "sources": [
+            "fivb-coaches-manual"
+          ]
+        },
+        "angle": {
+          "min": -2,
+          "max": 10,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 2,
+            "basis": "literature",
+            "sources": [
+              "fivb-coaches-manual"
+            ]
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.55,
+        "max": 1.8,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "toss-apex",
+        "offsetMs": {
+          "min": 0,
+          "max": 100,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "serve-topspin",
+      "title": {
+        "en": "Topspin Serve",
+        "de": "Topspin-Aufschlag"
+      },
+      "summary": {
+        "en": "A standing serve with forward rotation: the ball dips quickly after crossing the net and kicks forward on arrival.",
+        "de": "Ein Aufschlag aus dem Stand mit Vorwärtsdrall: Der Ball sinkt nach dem Netz schnell und springt beim Ankommen nach vorn."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "serve",
+      "contact": "one-hand",
+      "clip": "topspin-serve",
+      "cues": [
+        {
+          "en": "Toss slightly higher and in front of the hitting shoulder.",
+          "de": "Den Ball etwas höher und vor die Schlagschulter werfen."
+        },
+        {
+          "en": "Open the chest, pull the arm back and rotate through the hips.",
+          "de": "Brust öffnen, Arm zurückziehen und aus der Hüfte rotieren."
+        },
+        {
+          "en": "Hit the lower-middle of the ball and wrap the hand over the top.",
+          "de": "Die untere Ballmitte treffen und die Hand über den Ball abrollen."
+        },
+        {
+          "en": "Finish with a full wrist snap and arm swing toward the target.",
+          "de": "Mit vollem Handgelenkseinsatz und Armschwung zum Ziel abschließen."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 16,
+          "max": 23,
+          "basis": "literature",
+          "sources": [
+            "fivb-coaches-manual"
+          ]
+        },
+        "angle": {
+          "min": 0,
+          "max": 15,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "topspin",
+          "rate": {
+            "min": 25,
+            "max": 55,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.25,
+        "max": 1.5,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "toss-apex",
+        "offsetMs": {
+          "min": 0,
+          "max": 120,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "serve-jump-topspin",
+      "title": {
+        "en": "Jump Topspin Serve",
+        "de": "Sprung-Topspin-Aufschlag"
+      },
+      "summary": {
+        "en": "The power serve of elite volleyball: a high toss, a full approach and a hard topspin hit that drives and dips steeply.",
+        "de": "Der Powerservice im Spitzenvolleyball: hoher Wurf, voller Anlauf und ein harter Topspin-Schlag mit steil abfallender Flugbahn."
+      },
+      "discipline": [
+        "indoor"
+      ],
+      "family": "serve",
+      "contact": "one-hand",
+      "clip": "jump-serve",
+      "cues": [
+        {
+          "en": "Toss high and forward with spin on the ball for a stable flight.",
+          "de": "Den Ball hoch und nach vorn mit leichtem Eigendrall für eine stabile Flugbahn werfen."
+        },
+        {
+          "en": "Approach in three to four steps timed to the toss, like a spike approach.",
+          "de": "In drei bis vier Schritten anlaufen, getaktet auf den Wurf, wie beim Angriffsanlauf."
+        },
+        {
+          "en": "Jump, draw the bow-and-arrow arm and hit the ball high in front of the shoulder.",
+          "de": "Abspringen, den Bogenspann-Arm aufziehen und den Ball hoch vor der Schulter treffen."
+        },
+        {
+          "en": "Snap the wrist over the ball to create strong topspin, land inside the court.",
+          "de": "Das Handgelenk über den Ball schnappen für kräftigen Topspin und im Feld landen."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 20,
+          "max": 33,
+          "basis": "literature",
+          "sources": [
+            "fivb-coaches-manual",
+            "usav-cap-manual"
+          ]
+        },
+        "angle": {
+          "min": -8,
+          "max": 8,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "topspin",
+          "rate": {
+            "min": 45,
+            "max": 95,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.65,
+        "max": 1.9,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "toss-apex",
+        "offsetMs": {
+          "min": 0,
+          "max": 100,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "serve-sky-ball",
+      "title": {
+        "en": "Sky Ball Serve",
+        "de": "Himmelsaufschlag (Sky Ball)"
+      },
+      "summary": {
+        "en": "A beach serve sent very high so wind and sun make the ball hard to track; it falls almost vertically on the receiver.",
+        "de": "Ein Beach-Aufschlag, der sehr hoch gespielt wird, sodass Wind und Sonne die Annahme erschweren; er fällt fast senkrecht auf den Annehmer."
+      },
+      "discipline": [
+        "beach"
+      ],
+      "family": "serve",
+      "contact": "one-hand",
+      "clip": "sky-ball-serve",
+      "cues": [
+        {
+          "en": "Toss slightly behind the head so the hit goes up, not forward.",
+          "de": "Den Ball leicht hinter den Kopf werfen, damit der Schlag nach oben statt nach vorn geht."
+        },
+        {
+          "en": "Hit the lower half of the ball with the heel of the hand, steep and firm.",
+          "de": "Die untere Ballhälfte mit dem Handballen steil und fest treffen."
+        },
+        {
+          "en": "Aim for the deep third of the court, using the wind to help the drop.",
+          "de": "Auf das tiefe Feldelement zielen und den Wind zum Absacken nutzen."
+        },
+        {
+          "en": "Use it into the sun or with a headwind, not with a strong tailwind.",
+          "de": "Mit Sonne im Gesicht des Gegners oder Gegenwind einsetzen, nicht bei starkem Rückenwind."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 14,
+          "max": 18,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 58,
+          "max": 72,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 6,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.1,
+        "max": 1.35,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "toss-apex",
+        "offsetMs": {
+          "min": 0,
+          "max": 150,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "pass-forearm",
+      "title": {
+        "en": "Forearm Pass (Reception)",
+        "de": "Unteres Zuspiel (Annahme, Baggern)"
+      },
+      "summary": {
+        "en": "The core reception technique: the ball is played with the joined forearms, steered by the platform angle to the target.",
+        "de": "Die Kerntechnik der Annahme: Der Ball wird mit den verbundenen Unterarmen gespielt und über den Plattformwinkel zum Ziel gesteuert."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "pass",
+      "contact": "forearms",
+      "clip": "forearm-pass",
+      "cues": [
+        {
+          "en": "Read the server, then move into a low, balanced stance behind the ball's line.",
+          "de": "Aufschläger lesen, dann tief und ausbalanciert hinter die Ballflugbahn gehen."
+        },
+        {
+          "en": "Join the forearms into one flat platform, arms straight, shoulders over knees.",
+          "de": "Die Unterarme zu einer flachen Plattform verbinden, Arme gestreckt, Schultern über den Knien."
+        },
+        {
+          "en": "Angle the platform to the target and let the legs extend through the ball.",
+          "de": "Die Plattform zum Ziel ausrichten und die Beine durch den Ball strecken."
+        },
+        {
+          "en": "Do not swing the arms; absorb speed on hard serves.",
+          "de": "Die Arme nicht schwingen; bei harten Aufschlägen die Geschwindigkeit absorbieren."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 6,
+          "max": 9,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 55,
+          "max": 75,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "backspin",
+          "rate": {
+            "min": 0,
+            "max": 15,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 0.25,
+        "max": 0.55,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "platform-ready",
+        "anchor": "ball-arrival",
+        "offsetMs": {
+          "min": -400,
+          "max": -150,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "pass-overhand",
+      "title": {
+        "en": "Overhand Pass",
+        "de": "Oberes Zuspiel als Annahme (Pritschen)"
+      },
+      "summary": {
+        "en": "Receiving a soft or float serve with the fingers above the forehead: precise, but legally demanding because of the double-contact rule.",
+        "de": "Die Annahme eines weichen Aufschlags mit den Fingern über der Stirn: präzise, aber wegen der Doppelberührung regeltechnisch anspruchsvoll."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "pass",
+      "contact": "hands",
+      "clip": "overhand-pass",
+      "cues": [
+        {
+          "en": "Get under the ball early and square the shoulders to the target.",
+          "de": "Früh unter den Ball kommen und die Schultern zum Ziel ausrichten."
+        },
+        {
+          "en": "Form a window with the hands above the forehead, elbows out.",
+          "de": "Mit den Händen ein Fenster über der Stirn bilden, Ellbogen nach außen."
+        },
+        {
+          "en": "Contact with the pads of all ten fingers at the same time, no spin, no hold.",
+          "de": "Mit den Fingerkuppen aller zehn Finger gleichzeitig spielen, ohne Drall und ohne Halten."
+        },
+        {
+          "en": "Extend legs and arms to the target; on the beach keep the shoulder line clean.",
+          "de": "Beine und Arme zum Ziel strecken; im Beach die Schulterlinie sauber halten."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 6,
+          "max": 10,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 50,
+          "max": 75,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "backspin",
+          "rate": {
+            "min": 2,
+            "max": 10,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.0,
+        "max": 1.2,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "platform-ready",
+        "anchor": "ball-arrival",
+        "offsetMs": {
+          "min": -300,
+          "max": -100,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "set-hand-front",
+      "title": {
+        "en": "Front Set",
+        "de": "Pritschen nach vorn (Zuspiel)"
+      },
+      "summary": {
+        "en": "The overhead set forward toward the setter's front-row target, the building block of every attack.",
+        "de": "Das obere Zuspiel nach vorn zum Ziel am Netz, der Grundbaustein jedes Angriffs."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "set",
+      "contact": "hands",
+      "clip": "overhand-set",
+      "cues": [
+        {
+          "en": "Arrive early, feet shoulder-width, hips and shoulders square to the target.",
+          "de": "Früh ankommen, Füße schulterbreit, Hüfte und Schultern zum Ziel ausgerichtet."
+        },
+        {
+          "en": "Hands form a triangle above the forehead, fingers spread and soft.",
+          "de": "Die Hände bilden ein Dreieck über der Stirn, Finger gespreizt und weich."
+        },
+        {
+          "en": "Extend legs, then arms and wrists together, ball leaves the fingertips cleanly.",
+          "de": "Beine strecken, dann Arme und Handgelenke gemeinsam, der Ball verlässt die Fingerkuppen sauber."
+        },
+        {
+          "en": "Follow the ball with the hands and keep the same body line for every set.",
+          "de": "Den Ball mit den Händen begleiten und für jeden Pass dieselbe Körperlinie halten, damit der Block nichts liest."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 8,
+          "max": 12,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 50,
+          "max": 70,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "backspin",
+          "rate": {
+            "min": 5,
+            "max": 15,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.05,
+        "max": 1.25,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "platform-ready",
+        "anchor": "ball-arrival",
+        "offsetMs": {
+          "min": -350,
+          "max": -120,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "set-hand-back",
+      "title": {
+        "en": "Back Set",
+        "de": "Rückwärts-Zuspiel"
+      },
+      "summary": {
+        "en": "The overhead set over the head toward the right-side attacker, disguised so the blockers cannot read the direction.",
+        "de": "Das obere Zuspiel über den Kopf zum Angreifer auf Rechtsaußen, so verdeckt, dass der Block die Richtung nicht lesen kann."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "set",
+      "contact": "hands",
+      "clip": "back-set",
+      "cues": [
+        {
+          "en": "Take the same stance and hand shape as for a front set to hide the intention.",
+          "de": "Dieselbe Haltung und Handform wie beim Vorwärtszuspiel einnehmen, um die Absicht zu verbergen."
+        },
+        {
+          "en": "Place the ball slightly behind the forehead and lift the chest.",
+          "de": "Den Ball leicht hinter der Stirn aufnehmen und die Brust öffnen."
+        },
+        {
+          "en": "Extend through the back, arching the spine, arms push up and back.",
+          "de": "Durch den Rücken strecken, Wirbelsäule überstrecken, Arme nach oben und hinten drücken."
+        },
+        {
+          "en": "Aim for the same height and distance from the net as the front set.",
+          "de": "Dieselbe Höhe und denselben Netzabstand wie beim Vorwärtszuspiel anpeilen."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 8,
+          "max": 12,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 50,
+          "max": 68,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "backspin",
+          "rate": {
+            "min": 5,
+            "max": 15,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.05,
+        "max": 1.25,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "platform-ready",
+        "anchor": "ball-arrival",
+        "offsetMs": {
+          "min": -350,
+          "max": -120,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "set-hand-quick",
+      "title": {
+        "en": "Quick Set (First Tempo)",
+        "de": "Schnelles Zuspiel (Erstes Tempo)"
+      },
+      "summary": {
+        "en": "A low, fast set to the middle blocker, released as the attacker approaches so the hit comes before the block can close.",
+        "de": "Ein flaches, schnelles Zuspiel zum Mittelblocker, das schon während des Anlaufs gespielt wird, damit der Schlag vor dem Block kommt."
+      },
+      "discipline": [
+        "indoor"
+      ],
+      "family": "set",
+      "contact": "hands",
+      "clip": "overhand-set",
+      "cues": [
+        {
+          "en": "Stay close to the net and set from a square, quiet body position.",
+          "de": "Nah am Netz bleiben und aus einer ruhigen, ausgerichteten Körperposition spielen."
+        },
+        {
+          "en": "Release the ball when the middle starts the last step, not when he jumps.",
+          "de": "Den Ball loslassen, wenn der Mittelblocker den letzten Schritt beginnt, nicht erst beim Absprung."
+        },
+        {
+          "en": "Keep the set low, about one metre above the tape, and close to the net.",
+          "de": "Das Zuspiel flach, etwa einen Meter über der Netzkante, und nah am Netz halten."
+        },
+        {
+          "en": "Communicate the tempo before the rally.",
+          "de": "Das Tempo schon vor dem Ballwechsel kommunizieren."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 6,
+          "max": 8.5,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 30,
+          "max": 50,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "backspin",
+          "rate": {
+            "min": 5,
+            "max": 15,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.05,
+        "max": 1.25,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "attacker-takeoff",
+        "offsetMs": {
+          "min": -150,
+          "max": 50,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "set-hand-high-outside",
+      "title": {
+        "en": "High Outside Set",
+        "de": "Hohes Außenzuspiel"
+      },
+      "summary": {
+        "en": "A high set to the left antenna, the safe option to rescue a bad pass or to run a high-ball offence.",
+        "de": "Ein hohes Zuspiel zur linken Antenne, die sichere Option nach schlechter Annahme oder für ein Hochball-Spiel."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "set",
+      "contact": "hands",
+      "clip": "overhand-set",
+      "cues": [
+        {
+          "en": "Turn the shoulders to the outside hitter, hands high above the forehead.",
+          "de": "Die Schultern zum Außenangreifer drehen, Hände hoch über der Stirn."
+        },
+        {
+          "en": "Push up and out with the legs and arms to give the ball height.",
+          "de": "Mit Beinen und Armen nach oben und außen drücken, um dem Ball Höhe zu geben."
+        },
+        {
+          "en": "Make the apex five to six metres high, 0.5 m inside the antenna.",
+          "de": "Den Scheitelpunkt in fünf bis sechs Metern Höhe, 0,5 m innerhalb der Antenne ansetzen."
+        },
+        {
+          "en": "Place the ball so the hitter can approach and swing at full speed.",
+          "de": "Den Ball so platzieren, dass der Angreifer mit vollem Tempo anlaufen und schlagen kann."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 9,
+          "max": 13,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 55,
+          "max": 72,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "backspin",
+          "rate": {
+            "min": 5,
+            "max": 15,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.05,
+        "max": 1.25,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "platform-ready",
+        "anchor": "ball-arrival",
+        "offsetMs": {
+          "min": -350,
+          "max": -120,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "set-bump",
+      "title": {
+        "en": "Bump Set",
+        "de": "Baggern als Zuspiel"
+      },
+      "summary": {
+        "en": "A forearm set when the ball is too low, too hard or too fast for hands; accurate placement needs a very stable platform.",
+        "de": "Ein Zuspiel mit den Unterarmen, wenn der Ball zu tief, zu hart oder zu schnell für die Hände ist; für genaue Platzierung ist eine sehr stabile Plattform nötig."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "set",
+      "contact": "forearms",
+      "clip": "bump-set",
+      "cues": [
+        {
+          "en": "Get behind the ball and aim the platform toward the target.",
+          "de": "Hinter den Ball kommen und die Plattform zum Ziel ausrichten."
+        },
+        {
+          "en": "Keep the platform flat and let the legs lift the ball.",
+          "de": "Die Plattform flach halten und den Ball mit den Beinen anheben."
+        },
+        {
+          "en": "Contact on the flat part of the forearms, not on the wrist.",
+          "de": "Den Ball auf der flachen Unterarmpartie treffen, nicht auf dem Handgelenk."
+        },
+        {
+          "en": "Aim for a high, soft ball the hitter can attack.",
+          "de": "Einen hohen, weichen Ball spielen, den der Angreifer verwerten kann."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 7,
+          "max": 11,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 50,
+          "max": 70,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "backspin",
+          "rate": {
+            "min": 0,
+            "max": 8,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 0.3,
+        "max": 0.7,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "platform-ready",
+        "anchor": "ball-arrival",
+        "offsetMs": {
+          "min": -300,
+          "max": -100,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "attack-spike-line",
+      "title": {
+        "en": "Spike Down the Line",
+        "de": "Schmetterschlag Longline"
+      },
+      "summary": {
+        "en": "A full-power hit that follows the sideline: the shortest path to the floor, hard to defend if the block does not seal the line.",
+        "de": "Ein kraftvoller Schlag entlang der Seitenlinie: kürzester Weg zum Boden, schwer zu verteidigen, wenn der Block die Linie nicht schließt."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "attack",
+      "contact": "hands",
+      "clip": "approach-spike",
+      "cues": [
+        {
+          "en": "Approach in three or four steps, last two steps long and fast.",
+          "de": "In drei bis vier Schritten anlaufen, die letzten beiden Schritte lang und schnell."
+        },
+        {
+          "en": "Jump off both feet, swing the arms up, draw the hitting arm back with a high elbow.",
+          "de": "Beidbeinig abspringen, die Arme nach oben schwingen und den Schlagarm mit hohem Ellbogen aufziehen."
+        },
+        {
+          "en": "Contact at full reach in front of the hitting shoulder, hand wraps over the ball.",
+          "de": "Den Ball bei vollem Reichweitenpunkt vor der Schlagschulter treffen, die Hand über den Ball abrollen."
+        },
+        {
+          "en": "Square the shoulder to the line and hit through the ball.",
+          "de": "Die Schulter zur Linie ausrichten und durch den Ball schlagen."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 15,
+          "max": 33,
+          "basis": "literature",
+          "sources": [
+            "fivb-coaches-manual",
+            "usav-cap-manual"
+          ]
+        },
+        "angle": {
+          "min": -30,
+          "max": -5,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "topspin",
+          "rate": {
+            "min": 30,
+            "max": 70,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.55,
+        "max": 1.85,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "set-apex",
+        "offsetMs": {
+          "min": -60,
+          "max": 140,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "attack-spike-cross",
+      "title": {
+        "en": "Spike Cross-Court",
+        "de": "Schmetterschlag Cross"
+      },
+      "summary": {
+        "en": "A hit across the body toward the diagonal: the longest hitting path and the broadest margin of error.",
+        "de": "Ein Schlag quer über den Körper in die Diagonale: längster Flugweg und größter Fehlerspielraum."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "attack",
+      "contact": "hands",
+      "clip": "approach-spike",
+      "cues": [
+        {
+          "en": "Use the same approach and jump as for the line hit to hide the direction.",
+          "de": "Denselben Anlauf und Absprung wie bei Longline nutzen, um die Richtung zu verbergen."
+        },
+        {
+          "en": "Turn the hips and shoulders toward the cross-court target.",
+          "de": "Hüfte und Schultern zum Cross-Ziel drehen."
+        },
+        {
+          "en": "Contact slightly outside the ball with a sharp wrist snap for topspin and a lateral component.",
+          "de": "Den Ball leicht außen mit scharfem Handgelenk für Topspin und seitliche Komponente treffen."
+        },
+        {
+          "en": "Aim at the court's deep corner or the seam between two defenders.",
+          "de": "In die tiefe Ecke oder die Lücke zwischen zwei Abwehrspielern zielen."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 15,
+          "max": 33,
+          "basis": "literature",
+          "sources": [
+            "fivb-coaches-manual",
+            "usav-cap-manual"
+          ]
+        },
+        "angle": {
+          "min": -25,
+          "max": -3,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "topspin",
+          "rate": {
+            "min": 30,
+            "max": 70,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0.3,
+            -0.954
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.55,
+        "max": 1.85,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "set-apex",
+        "offsetMs": {
+          "min": -60,
+          "max": 140,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "attack-tip",
+      "title": {
+        "en": "Tip",
+        "de": "Finte (Lob mit den Fingern)"
+      },
+      "summary": {
+        "en": "A soft placed attack with the fingertips over or around the block to an empty zone; a rhythm breaker.",
+        "de": "Ein weicher, platzierter Angriff mit den Fingerspitzen über oder neben den Block in eine freie Zone; ein Rhythmusbrecher."
+      },
+      "discipline": [
+        "indoor"
+      ],
+      "family": "attack",
+      "contact": "one-hand",
+      "clip": "tip",
+      "cues": [
+        {
+          "en": "Start the approach and arm swing as for a hard hit.",
+          "de": "Anlauf und Armschwung wie bei einem harten Schlag beginnen."
+        },
+        {
+          "en": "At the last moment slow the hand and hit the ball with straight fingers.",
+          "de": "Im letzten Moment die Hand verlangsamen und den Ball mit gestreckten Fingern spielen."
+        },
+        {
+          "en": "Aim at the zone where defenders are not, usually behind the block or short.",
+          "de": "In die Zone spielen, wo keine Abwehrspieler stehen, meist hinter den Block oder kurz."
+        },
+        {
+          "en": "Keep the contact clean: an open-hand scoop is a fault.",
+          "de": "Den Kontakt sauber halten: Ein Schaufeln mit offener Hand ist ein Fehler."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 4,
+          "max": 11,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": -20,
+          "max": 20,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 10,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.55,
+        "max": 1.85,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "set-apex",
+        "offsetMs": {
+          "min": 0,
+          "max": 150,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "attack-roll-shot",
+      "title": {
+        "en": "Roll Shot",
+        "de": "Roll-Shot (Rollball)"
+      },
+      "summary": {
+        "en": "A medium-speed hit with strong topspin, delivered from a full swing so the ball clears the block and drops quickly.",
+        "de": "Ein mitteltempo Schlag mit starkem Topspin aus vollem Schwung, sodass der Ball über den Block fliegt und schnell abfällt."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "attack",
+      "contact": "hands",
+      "clip": "roll-shot",
+      "cues": [
+        {
+          "en": "Use a full approach and arm swing so the defenders expect a hard hit.",
+          "de": "Vollen Anlauf und Armschwung zeigen, damit die Abwehr einen harten Schlag erwartet."
+        },
+        {
+          "en": "Slow the hand at contact and roll it over the top of the ball.",
+          "de": "Beim Kontakt die Hand verlangsamen und über den Ball abrollen."
+        },
+        {
+          "en": "Aim for the deep court or the corner behind the middle defender.",
+          "de": "In das tiefe Feld oder die Ecke hinter dem Mittelabwehrspieler zielen."
+        },
+        {
+          "en": "Hold the roll for balls that are set too deep or too tight to the net.",
+          "de": "Den Roll-Shot bei zu tiefen oder zu engen Zuspielen einsetzen."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 9,
+          "max": 17,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": -5,
+          "max": 25,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "topspin",
+          "rate": {
+            "min": 30,
+            "max": 70,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.55,
+        "max": 1.85,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "set-apex",
+        "offsetMs": {
+          "min": 0,
+          "max": 150,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "attack-cut-shot",
+      "title": {
+        "en": "Cut Shot",
+        "de": "Cut-Shot (Schnittball)"
+      },
+      "summary": {
+        "en": "A sharp angled hit from the line toward the opposite sideline, curving away from the block, a staple beach shot.",
+        "de": "Ein scharfer Winkelschlag von der Linie zur gegenüberliegenden Seitenlinie, der am Block vorbeidreht, ein Standard-Beach-Schlag."
+      },
+      "discipline": [
+        "beach"
+      ],
+      "family": "attack",
+      "contact": "hands",
+      "clip": "cut-shot",
+      "cues": [
+        {
+          "en": "Approach square to the net and keep the hitting arm high.",
+          "de": "Parallel zum Netz anlaufen und den Schlagarm hoch halten."
+        },
+        {
+          "en": "Turn the shoulders and hand toward the short diagonal.",
+          "de": "Schultern und Hand in die kurze Diagonale drehen."
+        },
+        {
+          "en": "Brush the outside of the ball with the hand to create sidespin.",
+          "de": "Die Außenseite des Balls mit der Hand streifen, um Seitendrall zu erzeugen."
+        },
+        {
+          "en": "Aim for the sideline close to the net behind the block.",
+          "de": "Auf die Seitenlinie nah am Netz hinter dem Block zielen."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 12,
+          "max": 24,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": -30,
+          "max": -5,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "sidespin",
+          "rate": {
+            "min": 20,
+            "max": 50,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.5,
+        "max": 1.8,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "set-apex",
+        "offsetMs": {
+          "min": 0,
+          "max": 150,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "attack-pokey",
+      "title": {
+        "en": "Pokey (Knuckle Shot)",
+        "de": "Pokey (Knöchelschlag)"
+      },
+      "summary": {
+        "en": "A soft shot played with the stiff knuckles or the back of the fingers: legal on the beach where open-hand tips are not.",
+        "de": "Ein weicher Schlag mit den steifen Fingerknöcheln oder dem Handrücken der Finger: erlaubt im Beach, wo Fingerspitzen-Finten nicht zulässig sind."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "attack",
+      "contact": "one-hand",
+      "clip": "pokey",
+      "cues": [
+        {
+          "en": "Show the full hit and fold the fingers into a firm knuckle surface.",
+          "de": "Den vollen Schlag zeigen und die Finger zu einer festen Knöchelfläche einklappen."
+        },
+        {
+          "en": "Contact the ball with the stiff knuckles, no wrist flick.",
+          "de": "Den Ball mit den steifen Fingerknöcheln treffen, kein Handgelenksschnipsen."
+        },
+        {
+          "en": "The ball floats slightly without spin, making it hard to dig.",
+          "de": "Der Ball flattert leicht ohne Drall, was die Abwehr erschwert."
+        },
+        {
+          "en": "Place it deep into the open corner.",
+          "de": "In die freie tiefe Ecke platzieren."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 5,
+          "max": 11,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": -10,
+          "max": 25,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 5,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.5,
+        "max": 1.8,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "contact",
+        "anchor": "set-apex",
+        "offsetMs": {
+          "min": 0,
+          "max": 150,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "block-single-read",
+      "title": {
+        "en": "Single Block (Read)",
+        "de": "Einerblock (Lesen)"
+      },
+      "summary": {
+        "en": "Read the set, shuffle to the hitter’s attack lane and time the block jump with the hitter.",
+        "de": "Das Zuspiel lesen, mit Nachstellschritten in die Schlagrichtung rücken und den Absprung auf den Angriff abstimmen."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "block",
+      "contact": "block",
+      "clip": "block-jump",
+      "cues": [
+        {
+          "en": "Get opposite the hitting shoulder. Keep the hands shoulder-width apart.",
+          "de": "Gegenüber der Schlagschulter positionieren und die Hände schulterbreit halten."
+        },
+        {
+          "en": "Read the setter, then the hitter's approach; jump once the hitter leaves the ground.",
+          "de": "Den Zuspieler und dann den Anlauf des Angreifers lesen; springen, sobald der Angreifer abhebt."
+        },
+        {
+          "en": "Press the hands over the net, fingers spread and wrists firm, shoulders in the net's plane.",
+          "de": "Die Hände über das Netz drücken, Finger gespreizt, Handgelenke fest, Schultern in Netzebene."
+        },
+        {
+          "en": "Land balanced, turn and transition to attack cover or dig.",
+          "de": "Ausbalanciert landen, drehen und in Angriffsabsicherung oder Abwehr wechseln."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 6,
+          "max": 22,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": -75,
+          "max": 3,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 20,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.6,
+        "max": 1.95,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "take-off",
+        "anchor": "attacker-takeoff",
+        "offsetMs": {
+          "min": 0,
+          "max": 100,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "block-single-swing",
+      "title": {
+        "en": "Single Block (Swing)",
+        "de": "Einerblock (Schwung)"
+      },
+      "summary": {
+        "en": "Follow the crossover into the plant. Both arms sweep behind the hips, then drive forward and up as the blocker jumps.",
+        "de": "Den Kreuzschritt bis zum Stemmschritt verfolgen. Beide Arme schwingen hinter die Hüfte und beim Absprung nach vorne oben."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "block",
+      "contact": "block",
+      "clip": "swing-block-jump",
+      "cues": [
+        {
+          "en": "Get opposite the hitting shoulder. Keep the hands shoulder-width apart.",
+          "de": "Gegenüber der Schlagschulter positionieren und die Hände schulterbreit halten."
+        },
+        {
+          "en": "Plant both feet before the jump, then reach across the net into the hitter’s path.",
+          "de": "Beide Füße vor dem Absprung aufsetzen und über das Netz in die Schlagrichtung greifen."
+        },
+        {
+          "en": "Press the hands over the net, fingers spread and wrists firm, shoulders in the net's plane.",
+          "de": "Die Hände über das Netz drücken, Finger gespreizt, Handgelenke fest, Schultern in Netzebene."
+        },
+        {
+          "en": "Land balanced, turn and transition to attack cover or dig.",
+          "de": "Ausbalanciert landen, drehen und in Angriffsabsicherung oder Abwehr wechseln."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 6,
+          "max": 22,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": -75,
+          "max": 3,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 20,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.6,
+        "max": 1.95,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "take-off",
+        "anchor": "attacker-takeoff",
+        "offsetMs": {
+          "min": 0,
+          "max": 150,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "block-double-read",
+      "title": {
+        "en": "Double Block (Read)",
+        "de": "Doppelblock (Lesen)"
+      },
+      "summary": {
+        "en": "The outside blocker sets the edge. For a short close, the middle reads the set, shuffles across and times the jump with the hitter.",
+        "de": "Der Außenblock stellt die Blockkante. Bei kurzem Weg liest der Mittelblock das Zuspiel, schließt mit Nachstellschritten an und stimmt den Absprung auf den Angriff ab."
+      },
+      "discipline": [
+        "indoor"
+      ],
+      "family": "block",
+      "contact": "block",
+      "clip": "block-jump",
+      "cues": [
+        {
+          "en": "Close the gap, shoulder-width hands, thumbs toward the net.",
+          "de": "Die Lücke schließen, Hände schulterbreit, Daumen zum Netz."
+        },
+        {
+          "en": "Close the seam to the second blocker: hands, shoulders and hips together.",
+          "de": "Die Lücke zum zweiten Blockspieler schließen: Hände, Schultern und Hüfte zusammen."
+        },
+        {
+          "en": "Read the setter, then the hitter's approach; jump once the hitter leaves the ground.",
+          "de": "Den Zuspieler und dann den Anlauf des Angreifers lesen; springen, sobald der Angreifer abhebt."
+        },
+        {
+          "en": "Press the hands over the net, fingers spread and wrists firm, shoulders in the net's plane.",
+          "de": "Die Hände über das Netz drücken, Finger gespreizt, Handgelenke fest, Schultern in Netzebene."
+        },
+        {
+          "en": "Land balanced, turn and transition to attack cover or dig.",
+          "de": "Ausbalanciert landen, drehen und in Angriffsabsicherung oder Abwehr wechseln."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 6,
+          "max": 22,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": -75,
+          "max": 3,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 20,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.6,
+        "max": 1.95,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "take-off",
+        "anchor": "attacker-takeoff",
+        "offsetMs": {
+          "min": 0,
+          "max": 100,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "block-double-swing",
+      "title": {
+        "en": "Double Block (Swing)",
+        "de": "Doppelblock (Schwung)"
+      },
+      "summary": {
+        "en": "The outside blocker sets the edge. The middle swings both arms back during the closing step. Watch both blockers drive their arms up and jump together.",
+        "de": "Der Außenblock stellt die Blockkante. Der Mittelblock holt im Stemmschritt mit beiden Armen aus. Beide schwingen die Arme nach vorne oben und springen gemeinsam ab."
+      },
+      "discipline": [
+        "indoor"
+      ],
+      "family": "block",
+      "contact": "block",
+      "clip": "swing-block-jump",
+      "cues": [
+        {
+          "en": "Close the gap, shoulder-width hands, thumbs toward the net.",
+          "de": "Die Lücke schließen, Hände schulterbreit, Daumen zum Netz."
+        },
+        {
+          "en": "Close the seam to the second blocker: hands, shoulders and hips together.",
+          "de": "Die Lücke zum zweiten Blockspieler schließen: Hände, Schultern und Hüfte zusammen."
+        },
+        {
+          "en": "Close the last step beside the outside blocker, face the hitter and jump from both feet.",
+          "de": "Den letzten Schritt neben dem Außenblock schließen, zum Angriff ausrichten und beidbeinig abspringen."
+        },
+        {
+          "en": "Press the hands over the net, fingers spread and wrists firm, shoulders in the net's plane.",
+          "de": "Die Hände über das Netz drücken, Finger gespreizt, Handgelenke fest, Schultern in Netzebene."
+        },
+        {
+          "en": "Land balanced, turn and transition to attack cover or dig.",
+          "de": "Ausbalanciert landen, drehen und in Angriffsabsicherung oder Abwehr wechseln."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 6,
+          "max": 22,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": -75,
+          "max": 3,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 20,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 1.6,
+        "max": 1.95,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "take-off",
+        "anchor": "attacker-takeoff",
+        "offsetMs": {
+          "min": 0,
+          "max": 150,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "dig",
+      "title": {
+        "en": "Dig",
+        "de": "Feldabwehr (Dig)"
+      },
+      "summary": {
+        "en": "Defending a hard-hit ball from a low stance with the platform, absorbing the speed and lifting a high ball to the setter.",
+        "de": "Die Abwehr eines hart geschlagenen Balls aus tiefer Haltung mit der Plattform: Geschwindigkeit aufnehmen und einen hohen Ball zum Zuspieler spielen."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "defense",
+      "contact": "forearms",
+      "clip": "dig",
+      "cues": [
+        {
+          "en": "Start in a low ready stance with weight on the balls of the feet and eyes on the hitter.",
+          "de": "Mit tiefem Grundstand, Gewicht auf den Fußballen und Blick auf den Angreifer beginnen."
+        },
+        {
+          "en": "Move early with a shuffle step and stop the feet before the ball arrives.",
+          "de": "Früh mit Nachstellschritten bewegen und die Füße stoppen, bevor der Ball ankommt."
+        },
+        {
+          "en": "Drop the platform below the ball, angle it toward the target and give with the arms.",
+          "de": "Die Plattform unter den Ball bringen, zum Ziel ausrichten und mit den Armen nachgeben."
+        },
+        {
+          "en": "Aim high and to the middle of the court so the setter has time.",
+          "de": "Hoch und in die Feldmitte spielen, damit der Zuspieler Zeit hat."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 5,
+          "max": 12,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 55,
+          "max": 80,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "backspin",
+          "rate": {
+            "min": 0,
+            "max": 10,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 0.1,
+        "max": 0.45,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "platform-ready",
+        "anchor": "ball-arrival",
+        "offsetMs": {
+          "min": -250,
+          "max": -80,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "dig-sprawl",
+      "title": {
+        "en": "Sprawl / Dive",
+        "de": "Hechtbagger (Sprawl)"
+      },
+      "summary": {
+        "en": "A low reach to save a ball beyond the normal stance, finishing with a slide or roll that cushions the fall.",
+        "de": "Ein tiefer Ausfallschritt zur Rettung eines Balls außerhalb der normalen Reichweite, abgefedert durch Rutschen oder Abrollen."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "defense",
+      "contact": "one-hand",
+      "clip": "sprawl",
+      "cues": [
+        {
+          "en": "Take a long step, drop the hips and extend one arm under the ball.",
+          "de": "Einen langen Schritt machen, die Hüfte absenken und einen Arm unter den Ball strecken."
+        },
+        {
+          "en": "Contact the ball with the back of the hand or forearm and lift it.",
+          "de": "Den Ball mit Handrücken oder Unterarm treffen und anheben."
+        },
+        {
+          "en": "Slide on the chest and thighs, chin up, hands out of the way.",
+          "de": "Auf Brust und Oberschenkeln rutschen, Kinn oben und Hände aus dem Weg."
+        },
+        {
+          "en": "Get up quickly and cover the next play.",
+          "de": "Rasch aufstehen und das nächste Spiel absichern."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 4,
+          "max": 9,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 45,
+          "max": 75,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 5,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 0.0,
+        "max": 0.2,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "platform-ready",
+        "anchor": "ball-arrival",
+        "offsetMs": {
+          "min": -250,
+          "max": -60,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    },
+    {
+      "id": "dig-pancake",
+      "title": {
+        "en": "Pancake",
+        "de": "Pancake (Handrückenabwehr)"
+      },
+      "summary": {
+        "en": "The hand is slid flat on the floor under a falling ball, which bounces off the back of the hand; a last-resort save.",
+        "de": "Die Hand wird flach über den Boden unter den fallenden Ball geschoben, der vom Handrücken abprallt; eine Notrettung."
+      },
+      "discipline": [
+        "indoor",
+        "beach"
+      ],
+      "family": "defense",
+      "contact": "one-hand",
+      "clip": "pancake",
+      "cues": [
+        {
+          "en": "Dive forward and stretch the arm with the palm down and the fingers spread.",
+          "de": "Nach vorn hechten und den Arm mit der Handfläche nach unten und gespreizten Fingern strecken."
+        },
+        {
+          "en": "Slide the hand flat along the floor before the ball lands.",
+          "de": "Die Hand flach über den Boden schieben, bevor der Ball aufkommt."
+        },
+        {
+          "en": "Let the ball hit the back of the hand and bounce up.",
+          "de": "Den Ball auf den Handrücken fallen und nach oben abprallen lassen."
+        },
+        {
+          "en": "Get up and be ready for the next ball.",
+          "de": "Aufstehen und für den nächsten Ball bereit sein."
+        }
+      ],
+      "launch": {
+        "speed": {
+          "min": 3,
+          "max": 7,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "angle": {
+          "min": 40,
+          "max": 70,
+          "basis": "authored-estimate",
+          "sources": []
+        },
+        "spin": {
+          "kind": "none",
+          "rate": {
+            "min": 0,
+            "max": 3,
+            "basis": "authored-estimate",
+            "sources": []
+          },
+          "axis": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "contactHeight": {
+        "min": 0.0,
+        "max": 0.08,
+        "basis": "authored-estimate",
+        "sources": []
+      },
+      "timing": {
+        "event": "platform-ready",
+        "anchor": "ball-arrival",
+        "offsetMs": {
+          "min": -200,
+          "max": -60,
+          "basis": "authored-estimate",
+          "sources": []
+        }
+      }
+    }
+  ]
+}

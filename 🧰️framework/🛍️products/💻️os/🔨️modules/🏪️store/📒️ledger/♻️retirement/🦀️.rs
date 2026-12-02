@@ -224,13 +224,13 @@ impl<Mutation: Send + 'static> ErasedSnapshotRetirement for ArtifactStoreDecoded
     fn next_computational_work(&self, body: usize) -> Result<u64, ValueError> {
         if let Some(active) = self.active.as_ref() { return if active.terminal_is_empty() { Ok(1) } else { active.next_computational_work(body) }; }
         let Some(edit) = self.edit.as_ref() else {
-            if self.mutation_factory.is_some() { return Ok(0); }
+            if self.mutation_factory.is_some() { return Ok(1); }
             return self.closing_factory.as_ref().map_or(Ok(0), |factory| factory.next_computational_work(body));
         };
         let mutation = self.pending_mutation.as_ref().or_else(|| edit.inverse.last().or_else(|| edit.forwards.last()));
         if let Some(mutation) = mutation { return self.mutation_factory.as_ref().ok_or_else(|| ValueError::invariant("mutation_factory absent"))?.retire_owned_work_demand(mutation); }
-        if edit.forwards.capacity() != 0 && size_of::<Mutation>() != 0 { return Ok(0); }
-        Ok(u64::from(!edit.inverse.terminal_is_empty()))
+        if edit.forwards.capacity() != 0 && size_of::<Mutation>() != 0 { return Ok(1); }
+        Ok(1)
     }
     fn native_header_release(&self) -> Option<semio_framework_value::RetirementHeaderRelease> { self.terminal_is_empty().then(|| unsafe { semio_framework_value::RetirementHeaderRelease::native(self, 0, 0) }) }
     fn close_into<'r>(&mut self, body: usize, effect: &mut RetainedAllocationEffect<'_>, reply: semio_framework_value::retained_clone::OriginalEffectReply<'r, RetainedCloneStep, OriginalRetirementFailure>) -> Result<semio_framework_value::retained_clone::OriginalEffectReplyComplete<'r, RetainedCloneStep, OriginalRetirementFailure>, ValueError> {
@@ -247,7 +247,7 @@ impl<Mutation: Send + 'static> ErasedSnapshotRetirement for ArtifactStoreDecoded
         if grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes || grant.maximum_copy_bytes < demand.copy_bytes { return Ok(RetainedCloneStep::Progress(empty)); }
         if self.active.is_some() { return semio_framework_value::RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.active,effect.grant().maximum_copy_bytes,effect)); }
         if self.edit.is_none() {
-            if self.mutation_factory.is_some() { let factory: Arc<dyn semio_framework_value::FactoryRetirement> = self.mutation_factory.take().unwrap(); *self.closing_factory = Some(semio_framework_value::FactoryAuthority::new(factory)); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..empty })); }
+            if self.mutation_factory.is_some() { if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(empty)); } let factory: Arc<dyn semio_framework_value::FactoryRetirement> = self.mutation_factory.take().unwrap(); *self.closing_factory = Some(semio_framework_value::FactoryAuthority::new(factory)); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..empty })); }
             let factory = self.closing_factory.as_mut().expect("nonterminal decoded edit retains original closing capability");
             let child = RetainedCloneGrant { maximum_items: 1, maximum_depth: grant.maximum_depth - 1, ..grant };
             let step = semio_framework_value::RetirementPollExit::resume(factory.step(effect.grant().maximum_copy_bytes, &mut effect.nested(child)))?;
@@ -277,15 +277,19 @@ impl<Mutation: Send + 'static> ErasedSnapshotRetirement for ArtifactStoreDecoded
             return Ok(RetainedCloneStep::Progress(progress));
         }
         if edit.forwards.capacity() != 0 && size_of::<Mutation>() != 0 {
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(empty)); }
             drop(std::mem::take(&mut edit.forwards));
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes: demand.release_bytes, ..empty }));
         }
         if !edit.inverse.terminal_is_empty() {
             return release_empty_page_step(&mut edit.inverse, effect);
         }
+        if effect.actual().is_some() { return Err(ValueError::invariant("decoded edit retirement allocation marker occupied").into()); }
+        if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(empty)); }
+        *effect.actual()=Some(0);
         let edit = self.edit.take().unwrap();
         let retirement = match ArtifactStoreEditRetirement::new(edit) { Ok(retirement) => retirement, Err(edit) => { *self.edit = Some(edit); return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "decoded edit structural handoff retained native backing").into()); } };
-        *self.active = Some(Box::new(retirement));
+        *self.active = Some(Box::new(retirement));*effect.actual()=Some(size_of::<ArtifactStoreEditRetirement<Mutation>>());
         Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..empty }))
     })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
     fn terminal_is_empty(&self) -> bool { self.edit.is_none() && self.active.is_none() && self.pending_mutation.is_none() && self.mutation_factory.is_none() && self.closing_factory.is_none() }

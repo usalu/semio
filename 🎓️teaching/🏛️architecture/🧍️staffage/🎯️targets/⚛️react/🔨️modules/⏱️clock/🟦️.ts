@@ -4,7 +4,7 @@
  * @see ../🧍️figure/🟦️.tsx — reads a clock frame by frame
  */
 import { useCallback, useRef, useSyncExternalStore } from "react";
-import type { ClockState, StaffageClock } from "./🧱️core/🟦️.ts";
+import { frameTime, type ClockState, type StaffageClock } from "./🧱️core/🟦️.ts";
 
 export { StaffageClock } from "./🧱️core/🟦️.ts";
 export type { ClockOptions, ClockScheduler, ClockState } from "./🧱️core/🟦️.ts";
@@ -21,7 +21,9 @@ export function useHeldTime(clock: StaffageClock | null | undefined, active: boo
   const subscribe = useCallback((listener: () => void) => (live ? clock.subscribe(listener) : noUnsubscribe), [clock, live]);
   const snapshot = useCallback((): number | null => {
     if (clock == null) return null;
-    if (live || last.current === null) last.current = clock.state.frame / clock.state.fps;
+    if (live || last.current === null) {
+      last.current = frameTime(clock.state);
+    }
     return last.current;
   }, [clock, live]);
   return useSyncExternalStore(subscribe, snapshot, snapshot);

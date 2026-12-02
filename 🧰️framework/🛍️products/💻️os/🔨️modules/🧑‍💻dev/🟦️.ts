@@ -11,7 +11,6 @@ import { admitPluginCatalogV1, pluginCatalogV1 } from "../🔌️plugin/📇️r
 import type { PluginCatalogRowsV1, PluginCatalogAdmissionV1 } from "@semio-tech/framework/plugin-catalog";
 import { resolveShellBrandById } from "./🏷️brand/🟦️.ts";
 import { resolveBootQueryAppRole, resolveBootQueryExampleId } from "./🔗️boot-query/🟦️.ts";
-import { createFrameworkOsHostPortsV1 } from "./🪝️host-ports/🟦️.ts";
 
 /** 🚀️ Boots the selected playground with its owner's browser contributions. */
 export async function bootFrameworkOsDev(options: { readonly catalogRows: PluginCatalogRowsV1; readonly variant: string; readonly admission: PluginCatalogAdmissionV1; readonly backboneWorkerFactory?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["backboneWorkerFactory"]; readonly documentServices?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["documentServices"]; readonly brands: readonly import("@semio-tech/framework").ShellBrand[]; readonly formatCatalog?: import("@semio-tech/framework-renderer-react").ShellHostPortsV1["formatCatalog"]; readonly surfaceSessionFactories?: import("@semio-tech/framework-renderer-react").FrameworkOsBootOptions["surfaceSessionFactories"] }) {
@@ -59,14 +58,17 @@ const defaults = {
 if (typeof document !== "undefined" && document.getElementById("root") != null ) {
   const plugins = boot.plugins;
   if (renderer !== "wgpu") {
-    const { bootFrameworkOs } = await import("@semio-tech/framework-renderer-react");
+    const [{ bootFrameworkOs }, { createFrameworkOsHostPortsV1 }] = await Promise.all([
+      import("@semio-tech/framework-renderer-react"),
+      import("./🪝️host-ports/🟦️.ts"),
+    ]);
     return bootFrameworkOs({ catalog: rows, plugin: pluginFilter, plugins, surfaceSessionFactories: options.surfaceSessionFactories, appId, appRole, locks, defaults, brand }, { backboneWorkerFactory: options.backboneWorkerFactory, documentServices: options.documentServices, hostPorts: createFrameworkOsHostPortsV1(options.formatCatalog === undefined ? {} : { formatCatalog: options.formatCatalog }) }).catch((error) => {
       console.error("[TRACE] os-dev react boot failed", error);
       throw error;
     });
   }
   const { bootFrameworkOsWgpu } = await import("@semio-tech/framework-renderer-wgpu");
-  const mounted = await bootFrameworkOsWgpu({ catalog: rows, plugin: pluginFilter || undefined, appId, appRole, locks, defaults, brand: brand?.id, formatCatalog: options.formatCatalog });
+  const mounted = await bootFrameworkOsWgpu({ catalog: rows, plugin: pluginFilter || undefined, appId, appRole, locks, defaults, brand: brand?.id, formatCatalog: options.formatCatalog }, { frameWorkerUrl: "/🎞️frame-worker.js/🟨️.js", pageBindings: true });
   return { dispose: () => { void mounted(); } };
 }
 return { dispose() {} };

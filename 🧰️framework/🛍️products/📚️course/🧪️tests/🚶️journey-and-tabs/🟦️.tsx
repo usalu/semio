@@ -31,7 +31,7 @@ describe("🚶️ learner journey", () => {
     await user.click(within(navbar()).getByRole("button", { name: "English" }));
     expect(screen.getByRole("heading", { level: 1, name: "Course" })).toBeTruthy();
     expect(within(navbar()).getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
-    await user.click(within(screen.getByRole("region", { name: "Settings" })).getByRole("button", { name: "Open" }));
+    await user.click(within(screen.getByRole("region", { name: "Settings" })).getByRole("link", { name: "Settings" }));
     expect(
       within(document.querySelector<HTMLElement>('[data-layered-pane="prefs"][data-opened]')!)
         .getByRole("button", { name: "English" })
@@ -597,7 +597,7 @@ describe("👥️ presence through the whole app", () => {
     await waitFor(() => expect(page.closed).toBe(true));
     const back = open(`${COURSE.id}/home`);
 
-    await user.click(within(screen.getByRole("region", { name: "Settings" })).getByRole("button", { name: "Open" }));
+    await user.click(within(screen.getByRole("region", { name: "Settings" })).getByRole("link", { name: "Settings" }));
     await waitFor(() => expect(back.closed).toBe(true));
     await waitFor(() => expect((roster.sent.at(-1) as { readonly state: { readonly place: unknown } }).state.place).toEqual({ screen: "preferences" }));
     expect(sockets.filter((entry) => !entry.closed).map((entry) => entry.url.split("?")[0])).toEqual([`ws://localhost:3000/scopes/${COURSE.id}/presence/ws`, `ws://localhost:3000/scopes/${COURSE.id}%2Fpreferences/presence/ws`]);

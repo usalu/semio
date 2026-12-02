@@ -920,6 +920,130 @@
      6000
     ]
    ]
+  },
+  {
+   "id": "top-waits-for-memory-nothing-overtakes",
+   "policy": {
+    "agingMs": 100000,
+    "maxConcurrent": 2
+   },
+   "budgetMegabytes": 4000,
+   "jobs": [
+    {
+     "ticket": "run",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 5000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "run",
+     "peakMegabytes": 3000
+    },
+    {
+     "ticket": "big",
+     "at": 100,
+     "agent": "b",
+     "durationMs": 1000,
+     "priority": "background",
+     "depth": 0,
+     "key": "big",
+     "peakMegabytes": 3000,
+     "topAt": 150
+    },
+    {
+     "ticket": "small",
+     "at": 200,
+     "agent": "c",
+     "durationMs": 1000,
+     "priority": "interactive",
+     "depth": 9,
+     "key": "small",
+     "peakMegabytes": 500
+    }
+   ],
+   "starts": [
+    [
+     "run",
+     0
+    ],
+    [
+     "big",
+     5000
+    ],
+    [
+     "small",
+     5000
+    ]
+   ]
+  },
+  {
+   "id": "top-starts-before-interactive",
+   "policy": {
+    "maxConcurrent": 1,
+    "maxPerAgent": 1
+   },
+   "budgetMegabytes": 8192,
+   "jobs": [
+    {
+     "ticket": "hold",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 2000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "hold",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "fresh",
+     "at": 100,
+     "agent": "b",
+     "durationMs": 1000,
+     "priority": "interactive",
+     "depth": 5,
+     "key": "fresh",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "coordinator",
+     "at": 200,
+     "agent": "c",
+     "durationMs": 1000,
+     "priority": "background",
+     "depth": 0,
+     "key": "coordinator",
+     "peakMegabytes": 512,
+     "topAt": 300
+    },
+    {
+     "ticket": "later",
+     "at": 400,
+     "agent": "d",
+     "durationMs": 1000,
+     "priority": "interactive",
+     "depth": 9,
+     "key": "later",
+     "peakMegabytes": 512
+    }
+   ],
+   "starts": [
+    [
+     "hold",
+     0
+    ],
+    [
+     "coordinator",
+     2000
+    ],
+    [
+     "later",
+     3000
+    ],
+    [
+     "fresh",
+     4000
+    ]
+   ]
   }
  ]
 }

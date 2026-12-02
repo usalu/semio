@@ -1,0 +1,3 @@
+# Actor Close Retry Regression
+
+The generated component bridge test reads a JSON fixture covering an unblocked empty close, work-only progress, a second unblocked empty close and completion; two consecutive empty closes; and an immediately blocked close. It checks the closed result, number of guest calls, work receipts and unique source epochs. On the original implementation the first case fails: `sourceClosed` is false at the first empty reply. This was verified using the framework OS Vitest config and the `actor-transport` suite, filtered to `retries a transient empty close`. The registered `repo tools exec --light node` invocation exited 1 without visible output; direct Node produced the explicit failure. No Rust build was run.

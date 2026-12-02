@@ -221,6 +221,7 @@ pub fn create_drawing_app() -> semio_plugin::AppDefinition {
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "drawing-layer-count".into(), text: "0 layers · 0 selected".into() }]),
         possible_engagements: None,
+        requested_utility: None,
     };
     let builder = Editor::builder(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT);
     let builder = create_drawing_app_part_1(builder, engagement);

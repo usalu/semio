@@ -133,15 +133,15 @@ async fn evaluate_reaches_claimed_product_sheets_when_present() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn edition_profile_legacy_missing_keys_fails() {
+async fn unsupported_sheet_profile_is_unverified() {
     let mut doc = conforming_valve_dataset();
     doc.catalog.products[0].sheet = SheetId(8);
     doc.catalog.products[0].configuration.attributes = SheetAttributes::Generic(GenericAttributes::default());
     doc.catalog.products[0].records.retain(|r| r.family.0 == RecordFamilyId::R100);
     doc.edition_profile.cold_insert("8".into(), EditionProfileChoice::Current);
     let report = evaluate(&doc);
-    let fail = report.checks.iter().find(|c| c.id.contains("edition_profile") || c.id.contains("8.profile") || c.id.contains("8.mandatory"));
-    assert!(fail.is_some_and(|c| c.status == CheckStatus::Fail), "expected profile/mandatory Fail, got {:?}", report.checks.iter().map(|c| (&c.id, c.status)).collect::<Vec<_>>());
+    assert!(report.unverified().any(|c| c.id == "vdi3805.8.recordSchema.VLV-50-001"));
+    assert!(!report.checks.iter().any(|c| c.id.starts_with("vdi3805.8.mandatory") || c.id == "vdi3805.8.edition_profile"));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -281,20 +281,15 @@ use semio_framework_value::ToValue;
 }
 
 #[semio_framework_async_macros::async_test]
-async fn edition_profile_fail_remedy_is_applicable_on_attribute_leaf() {
+async fn unsupported_sheet_profile_has_no_invented_remedy() {
     let mut doc = conforming_valve_dataset();
     doc.catalog.products[0].sheet = SheetId(8);
     doc.catalog.products[0].configuration.attributes = SheetAttributes::Generic(GenericAttributes::default());
     doc.catalog.products[0].records.retain(|r| r.family.0 == RecordFamilyId::R100);
     doc.edition_profile.cold_insert("8".into(), EditionProfileChoice::Current);
     let report = evaluate(&doc);
-    let fail = report
-        .checks
-        .iter()
-        .find(|c| c.status == CheckStatus::Fail && (c.id.contains("edition_profile") || c.id.contains("8.mandatory") || c.id.contains("8.profile")))
-        .expect("edition/mandatory fail");
-    let remedy = fail.remedies.iter().find(|r| r.applicable).expect("applicable remedy");
-    assert!(!remedy.target.path.ends_with(".records"), "path={}", remedy.target.path);
+    let check = report.unverified().find(|c| c.id == "vdi3805.8.recordSchema.VLV-50-001").expect("unverified record schema");
+    assert!(check.remedies.is_empty());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -497,13 +492,11 @@ async fn assessed_blatt_examples_decode_and_evaluate() {
 async fn facet_parity_accessories_components_generic_product_id() {
     let snapshot_graphql = semio_s_artifact_norm_vdi3805_model::SNAPSHOT_LEAVES.graphql;
     let root_graphql = semio_s_artifact_norm_vdi3805_schema::vdi3805_artifact_schema_descriptor().artifact.graphql;
-    let diff_graphql = semio_s_artifact_norm_vdi3805_diff::DIFF_LEAVES.graphql;
     let snapshot_json = semio_s_artifact_norm_vdi3805_model::SNAPSHOT_LEAVES.json_schema;
     let root_json = semio_s_artifact_norm_vdi3805_schema::vdi3805_artifact_schema_descriptor().artifact.json_schema;
     for (label, text) in [
         ("snapshot.graphql", snapshot_graphql),
         ("root.graphql", root_graphql),
-        ("diff.graphql", diff_graphql),
     ] {
         assert!(text.contains("accessories: [AccessoryLink!]!"), "{label} accessories must be AccessoryLink");
         assert!(text.contains("components: [CompositionLink!]!"), "{label} components must be CompositionLink");

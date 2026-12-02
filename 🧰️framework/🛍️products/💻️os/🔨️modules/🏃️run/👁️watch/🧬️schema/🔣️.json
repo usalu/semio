@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "overflow", "paths"],
+  "properties": {
+    "version": {"const": 1},
+    "overflow": {"type": "boolean"},
+    "paths": {"type": "array", "maxItems": 4096, "items": {"type": "object", "additionalProperties": false, "required": ["path", "directory"], "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 4096}, "directory": {"type": "boolean"}}}}
+  }
+}

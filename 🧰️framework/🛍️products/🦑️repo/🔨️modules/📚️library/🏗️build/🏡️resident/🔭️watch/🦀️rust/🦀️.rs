@@ -381,9 +381,15 @@ mod fsevent {
         kind(flag).map_or(Action::Skip, Action::Row)
     }
 
-    /// ⏪ The event id a replay starts after: the cursor of the oldest of the last delivered callbacks once `trail` is full (a margin for drops that fseventsd reports a little late), else the stream's start id.
-    pub fn resume(trail: &std::collections::VecDeque<u64>, capacity: usize, start: u64) -> u64 {
-        if trail.len() >= capacity { trail.front().copied().unwrap_or(start).max(start) } else { start }
+    /// ⏪ The event id a replay starts after: the cursor of the oldest of the last delivered callbacks once `trail` is full (a margin for drops that fseventsd reports a little late), else the stream's start id, and never before `aged`, the last event id of `AGED_SECONDS` ago. A quiet stream delivers no callback for hours, so its trail and start id are ancient, and a replay from there makes fseventsd re-read hours of volume history (CPU and gigabytes of memory in fseventsd, and a flood that drops the client again).
+    pub fn resume(trail: &std::collections::VecDeque<u64>, capacity: usize, start: u64, aged: u64) -> u64 {
+        let behind = if trail.len() >= capacity { trail.front().copied().unwrap_or(start).max(start) } else { start };
+        behind.max(aged)
+    }
+
+    /// ⏳ Whether a replay from `since` stays within the horizon: `floor` is the last event id of `REPLAY_HORIZON_SECONDS` ago. An older cursor is not replayed, the stream starts from now and the loss is declared instead.
+    pub fn within_horizon(since: u64, floor: u64) -> bool {
+        since >= floor
     }
 
     /// 🗃 Whether a dropped delivery can be replayed from the volume history: only on a volume that keeps a persistent event history (FSEvents names it by a device UUID; none on a read-only volume or one with `.fseventsd/no_log`) and only while that history is the one the stream started on (a reset history gets a new UUID). Otherwise the drop stays a loss.
@@ -566,6 +572,7 @@ mod backend {
         fn FSEventStreamInvalidate(stream: Ref);
         fn FSEventStreamRelease(stream: Ref);
         fn FSEventsGetCurrentEventId() -> u64;
+        fn FSEventsGetLastEventIdForDeviceBeforeTime(device: i32, time: f64) -> u64;
         fn FSEventsCopyUUIDForDevice(device: i32) -> Ref;
     }
     #[link(name = "CoreFoundation", kind = "framework")]
@@ -594,12 +601,17 @@ mod backend {
     const TRAIL: usize = 8;
     /// 🔁 Replays in a row without one clean delivery before the watcher declares the loss.
     const RESYNCS_BEFORE_LOSS: u32 = 8;
+    /// ⏪ How far behind now a resync resumes at the earliest (seconds): far above any stall of the callback queue, a replay of it is a few thousand events.
+    const AGED_SECONDS: f64 = 300.0;
+    /// ⏳ The oldest cursor a start replays (seconds); fseventsd serves a replay from the history log at about a core and gigabytes of memory per hours of volume events.
+    const REPLAY_HORIZON_SECONDS: f64 = 1800.0;
 
     /// 🗄 Everything the streams of one watch share. Callbacks and restarts all run on one serial dispatch queue; the generation retires the callbacks of a replaced stream.
     /// `pending` holds the rows of a stream that replays history: fseventsd delivers a replay out of event-id order, so its rows leave as ONE batch when `HistoryDone` arrives (a fence row never precedes an earlier change), and `replayed` is that batch's cursor.
     struct State {
         tag: Option<String>,
         root: String,
+        device: i32,
         filter: Filter,
         paths: Ref,
         exclusions: Ref,
@@ -634,6 +646,17 @@ mod backend {
 
     fn cf_array(values: &[Ref]) -> Ref {
         unsafe { CFArrayCreate(std::ptr::null(), values.as_ptr(), values.len() as isize, &kCFTypeArrayCallBacks) }
+    }
+
+    fn device_of(root: &str) -> i32 {
+        use std::os::unix::fs::MetadataExt;
+        std::fs::metadata(root).map(|meta| meta.dev() as i32).unwrap_or(0)
+    }
+
+    /// 🕰 The last event id of the volume `seconds` ago (0 when the history has none that old).
+    fn event_id_before(device: i32, seconds: f64) -> u64 {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|elapsed| elapsed.as_secs_f64()).unwrap_or(0.0);
+        unsafe { FSEventsGetLastEventIdForDeviceBeforeTime(device, now - seconds) }
     }
 
     fn device_uuid(root: &str) -> String {
@@ -696,7 +719,7 @@ mod backend {
             state.start.store(now, Ordering::SeqCst);
             now
         } else {
-            fsevent::resume(&state.trail.lock().unwrap(), TRAIL, state.start.load(Ordering::SeqCst))
+            fsevent::resume(&state.trail.lock().unwrap(), TRAIL, state.start.load(Ordering::SeqCst), event_id_before(state.device, AGED_SECONDS))
         };
         let generation = state.generation.fetch_add(1, Ordering::SeqCst) + 1;
         let old = std::mem::replace(&mut *state.stream.lock().unwrap(), 0);
@@ -798,15 +821,21 @@ mod backend {
     pub fn run(config: &Config) {
         let root = canonical_root(&config.root);
         let uuid = device_uuid(&root);
-        let replay = matches!((&config.since, &config.uuid), (Some(_), Some(expected)) if *expected == uuid && !uuid.is_empty());
+        let device = device_of(&root);
+        let asked = match (&config.since, &config.uuid) {
+            (Some(since), Some(expected)) if *expected == uuid && !uuid.is_empty() => since.parse::<u64>().ok(),
+            _ => None,
+        };
+        let since = asked.filter(|since| fsevent::within_horizon(*since, event_id_before(device, REPLAY_HORIZON_SECONDS))).unwrap_or(SINCE_NOW);
+        let replay = since != SINCE_NOW;
         let current = unsafe { FSEventsGetCurrentEventId() };
-        let since = if replay { config.since.as_ref().and_then(|s| s.parse::<u64>().ok()).unwrap_or(SINCE_NOW) } else { SINCE_NOW };
         let rooted: Vec<Ref> = config.filter.rooted.iter().take(8).map(|rel| cf_string(&format!("{root}/{rel}"))).collect();
         let label = CString::new("semio.repo.watch").unwrap();
         let queue = unsafe { dispatch_queue_create(label.as_ptr(), dispatch_queue_attr_make_with_qos_class(std::ptr::null(), QOS_CLASS_USER_INITIATED, 0)) };
         let state: &'static State = Box::leak(Box::new(State {
             tag: current_tag(),
             root: root.clone(),
+            device,
             filter: config.filter.clone(),
             paths: cf_array(&[cf_string(&root)]),
             exclusions: if rooted.is_empty() { std::ptr::null() } else { cf_array(&rooted) },
@@ -1315,10 +1344,28 @@ mod tests {
     #[test]
     fn replays_resume_behind_the_trail_and_never_before_the_start() {
         let trail: std::collections::VecDeque<u64> = (10..14).collect();
-        assert_eq!(fsevent::resume(&trail, 4, 5), 10);
-        assert_eq!(fsevent::resume(&trail, 8, 5), 5);
-        assert_eq!(fsevent::resume(&trail, 4, 12), 12);
-        assert_eq!(fsevent::resume(&std::collections::VecDeque::new(), 4, 7), 7);
+        assert_eq!(fsevent::resume(&trail, 4, 5, 0), 10);
+        assert_eq!(fsevent::resume(&trail, 8, 5, 0), 5);
+        assert_eq!(fsevent::resume(&trail, 4, 12, 0), 12);
+        assert_eq!(fsevent::resume(&std::collections::VecDeque::new(), 4, 7, 0), 7);
+    }
+
+    #[test]
+    fn a_quiet_stream_never_replays_further_back_than_the_aged_event_id() {
+        let ancient: std::collections::VecDeque<u64> = (10..14).collect();
+        assert_eq!(fsevent::resume(&ancient, 4, 5, 900), 900);
+        assert_eq!(fsevent::resume(&ancient, 8, 5, 900), 900);
+        assert_eq!(fsevent::resume(&std::collections::VecDeque::new(), 4, 7, 900), 900);
+        let recent: std::collections::VecDeque<u64> = (1000..1004).collect();
+        assert_eq!(fsevent::resume(&recent, 4, 5, 900), 1000);
+    }
+
+    #[test]
+    fn a_start_replays_only_cursors_within_the_horizon() {
+        assert!(fsevent::within_horizon(500, 500));
+        assert!(fsevent::within_horizon(501, 500));
+        assert!(!fsevent::within_horizon(499, 500));
+        assert!(fsevent::within_horizon(1, 0));
     }
 
     #[test]

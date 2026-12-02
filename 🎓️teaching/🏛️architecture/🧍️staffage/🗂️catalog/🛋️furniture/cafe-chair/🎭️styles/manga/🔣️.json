@@ -67,6 +67,116 @@
           "simplified": {"en": "Each member is one quadrilateral with one shadow plane; wood grain is two or three tapered pen strokes; the apron and the stretcher are spot blacks.", "de": "Jedes Bauteil ist ein Viereck mit einer Schattenfläche; die Holzmaserung sind zwei bis drei auslaufende Federstriche; Zarge und Steg sind Schwarzflächen."},
           "omitted": {"en": "Screws, glides, joints, the curvature of the slats in elevation and the far pair of legs behind the near one.", "de": "Schrauben, Gleiter, Verbindungen, die Wölbung der Bretter in der Ansicht und das hintere Beinpaar hinter dem vorderen."}
         }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"kind": "poly", "id": "rear-leg", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.0016, 0.0119], [0.0016, -0.0119], [0.4534, -0.0176], [0.4491, 0.0141]], "closed": true},
+            {"kind": "poly", "id": "front-leg", "bone": "leg-front", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.0004, 0.009], [-0.0006, -0.013], [0.4496, -0.0196], [0.4509, 0.0103]], "closed": true},
+            {"kind": "poly", "id": "stretcher", "bone": "stretcher", "role": "body", "z": 1, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.0018, -0.008], [0.4378, -0.008], [0.4378, 0.01], [0.0048, 0.01]], "closed": true},
+            {"kind": "poly", "id": "back-post", "bone": "back", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.003, 0.0146], [-0.0075, -0.0171], [0.4352, -0.0147], [0.4358, 0.0115]], "closed": true},
+            {"kind": "poly", "id": "slat-top", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.8, "swatch": "tone-light", "points": [[0.2553, -0.0157], [0.2544, -0.0438], [0.4217, -0.0391], [0.4223, -0.0129]], "closed": true},
+            {"kind": "poly", "id": "slat-low", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.8, "swatch": "tone-light", "points": [[0.1143, -0.013], [0.1134, -0.0412], [0.179, -0.0413], [0.1798, -0.0142]], "closed": true},
+            {"kind": "poly", "id": "apron", "bone": "seat", "role": "body", "z": 4, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.0156, -0.0406], [0.3998, -0.042], [0.4009, -0.01], [0.0168, -0.0066]], "closed": true},
+            {"kind": "poly", "id": "seat", "bone": "seat", "role": "body", "z": 5, "filled": true, "tone": 0.8, "swatch": "tone-light", "points": [[-0.0112, -0.0046], [0.4231, -0.0058], [0.4303, 0.001], [0.4238, 0.0142], [-0.0104, 0.0164]], "closed": true}
+          ],
+          "front": [
+            {"kind": "poly", "id": "back-post-l", "bone": "back", "role": "body", "z": 1, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.184, 0.47], [0.212, 0.47], [0.208, 0.878], [0.188, 0.878]], "closed": true},
+            {"kind": "poly", "id": "front-leg-l", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.196, 0], [0.22, 0], [0.22, 0.45], [0.196, 0.45]], "closed": true},
+            {"kind": "poly", "id": "back-post-r", "bone": "back", "role": "body", "z": 1, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.188, 0.878], [-0.208, 0.878], [-0.212, 0.47], [-0.184, 0.47]], "closed": true},
+            {"kind": "poly", "id": "front-leg-r", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.196, 0.45], [-0.22, 0.45], [-0.22, 0], [-0.196, 0]], "closed": true},
+            {"kind": "path", "id": "slat-top", "bone": "back", "role": "body", "z": 5, "filled": true, "tone": 0.8, "swatch": "tone-light", "d": "M -0.22 0.702 C -0.22 0.702 -0.0733 0.696 0 0.696 C 0.0733 0.696 0.22 0.702 0.22 0.702 L 0.22 0.868 C 0.22 0.868 0.0733 0.876 0 0.876 C -0.0733 0.876 -0.22 0.868 -0.22 0.868 Z"},
+            {"kind": "path", "id": "slat-top-shade", "bone": "back", "role": "texture", "z": 6, "filled": true, "tone": 0.04, "swatch": "black", "d": "M -0.22 0.702 C -0.22 0.702 -0.0733 0.696 0 0.696 C 0.0733 0.696 0.22 0.702 0.22 0.702 L 0.22 0.736 C 0.22 0.736 0.0733 0.7247 0 0.722 C -0.0733 0.7193 -0.22 0.72 -0.22 0.72 Z"},
+            {"kind": "poly", "id": "slat-top-grain", "bone": "back", "role": "texture", "z": 6, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.16, 0.81], [-0.1453, 0.8143], [-0.125, 0.8192], [-0.1007, 0.8239], [-0.074, 0.8276], [-0.0465, 0.8295], [-0.0199, 0.8297], [0.0078, 0.8281], [0.0383, 0.825], [0.0693, 0.8207], [0.0982, 0.8161], [0.1226, 0.8116], [0.14, 0.808], [0.14, 0.808], [0.1222, 0.8075], [0.0974, 0.8078], [0.0682, 0.8085], [0.0372, 0.8094], [0.0069, 0.8101], [-0.0201, 0.8103], [-0.0457, 0.8095], [-0.0727, 0.8082], [-0.0993, 0.8076], [-0.1239, 0.8076], [-0.1447, 0.8083], [-0.16, 0.81]], "closed": true},
+            {"kind": "path", "id": "slat-low", "bone": "back", "role": "body", "z": 5, "filled": true, "tone": 0.8, "swatch": "tone-light", "d": "M -0.22 0.562 C -0.22 0.562 -0.0733 0.557 0 0.557 C 0.0733 0.557 0.22 0.562 0.22 0.562 L 0.22 0.626 C 0.22 0.626 0.0733 0.631 0 0.631 C -0.0733 0.631 -0.22 0.626 -0.22 0.626 Z"},
+            {"kind": "path", "id": "slat-low-shade", "bone": "back", "role": "texture", "z": 6, "filled": true, "tone": 0.04, "swatch": "black", "d": "M -0.22 0.562 C -0.22 0.562 -0.0733 0.557 0 0.557 C 0.0733 0.557 0.22 0.562 0.22 0.562 L 0.22 0.584 C 0.22 0.584 0.0733 0.578 0 0.577 C -0.0733 0.576 -0.22 0.578 -0.22 0.578 Z"},
+            {"kind": "poly", "id": "apron", "bone": "seat", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.188, 0.414], [0.188, 0.414], [0.188, 0.452], [-0.188, 0.452]], "closed": true},
+            {"kind": "poly", "id": "seat", "bone": "seat", "role": "body", "z": 7, "filled": true, "tone": 0.8, "swatch": "tone-light", "points": [[-0.22, 0.452], [0.22, 0.452], [0.22, 0.468], [0.208, 0.481], [-0.208, 0.481], [-0.22, 0.468]], "closed": true}
+          ],
+          "plan": [
+            {"kind": "path", "id": "seat", "bone": "seat", "role": "body", "z": 1, "filled": true, "tone": 0.8, "swatch": "tone-light", "d": "M 0.036 -0.196 C 0.036 -0.196 -0.0073 -0.206 0.06 -0.21 C 0.1273 -0.214 0.44 -0.22 0.44 -0.22 C 0.44 -0.22 0.4622 -0.219 0.468 -0.214 C 0.4738 -0.209 0.475 -0.19 0.475 -0.19 L 0.475 0.19 C 0.475 0.19 0.4738 0.209 0.468 0.214 C 0.4622 0.219 0.44 0.22 0.44 0.22 C 0.44 0.22 0.1273 0.214 0.06 0.21 C -0.0073 0.206 0.036 0.196 0.036 0.196 Z"},
+            {"kind": "path", "id": "seat-shade", "bone": "seat", "role": "texture", "z": 2, "filled": true, "tone": 0.5, "swatch": "tone-dark", "d": "M 0.2 -0.2135 L 0.44 -0.22 C 0.44 -0.22 0.4622 -0.219 0.468 -0.214 C 0.4738 -0.209 0.475 -0.19 0.475 -0.19 L 0.475 0.04 C 0.475 0.04 0.4808 -0.0777 0.435 -0.12 C 0.3892 -0.1623 0.2 -0.2135 0.2 -0.2135 Z"},
+            {"kind": "poly", "id": "seat-grain", "bone": "seat", "role": "texture", "z": 3, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.1, 0.1], [0.1146, 0.1049], [0.1348, 0.1105], [0.159, 0.1162], [0.1857, 0.1207], [0.2133, 0.1232], [0.2401, 0.1237], [0.2679, 0.1219], [0.2985, 0.1181], [0.3295, 0.113], [0.3583, 0.1074], [0.3826, 0.1022], [0.4, 0.098], [0.4, 0.098], [0.3821, 0.098], [0.3573, 0.0991], [0.328, 0.1008], [0.297, 0.1025], [0.2668, 0.1039], [0.2399, 0.1043], [0.2144, 0.1033], [0.1876, 0.1014], [0.161, 0.0998], [0.1363, 0.099], [0.1154, 0.0989], [0.1, 0.1]], "closed": true},
+            {"kind": "path", "id": "slat-top", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.04, "swatch": "black", "d": "M 0.014 -0.22 L 0.068 -0.22 C 0.068 -0.22 0.048 -0.0733 0.048 0 C 0.048 0.0733 0.068 0.22 0.068 0.22 L 0.014 0.22 C 0.014 0.22 -0.006 0.0733 -0.006 0 C -0.006 -0.0733 0.014 -0.22 0.014 -0.22 Z"},
+            {"kind": "poly", "id": "post-l", "bone": "back", "role": "body", "z": 5, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.012, 0.212], [0.078, 0.212], [0.078, 0.184], [-0.012, 0.184]], "closed": true},
+            {"kind": "poly", "id": "post-r", "bone": "back", "role": "body", "z": 5, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.012, -0.184], [0.078, -0.184], [0.078, -0.212], [-0.012, -0.212]], "closed": true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "The manga café chair at 9 mm: the steel tubes are solid black pen strokes (a white tube of 0.3 mm would close up under its contour), the timber is 20 % screentone, each slat carries a black lower band, the apron is spot black.", "de": "Der Manga-Caféstuhl mit 9 mm: die Stahlrohre sind schwarze Federstriche (ein weißes Rohr von 0,3 mm liefe unter seiner Kontur zu), das Holz ist 20-%-Rasterfolie, jede Rückenleiste trägt ein schwarzes unteres Band, die Zarge ist Flächenschwarz."},
+          "proportions": {"en": "Height 0.878 m, depth 0.487 m, width 0.44 m, seat at 0.47 m with its rake and the reclined back as measured.", "de": "Höhe 0,878 m, Tiefe 0,487 m, Breite 0,44 m, Sitz auf 0,47 m mit seiner Neigung und die geneigte Lehne wie gemessen."},
+          "simplified": {"en": "Legs and posts are four-point strokes at true width, the front legs stand straight in the front view; one grain stroke on the upper slat and one on the seat stand for the timber.", "de": "Beine und Pfosten sind Vierpunkt-Striche in wahrer Breite, die Vorderbeine stehen in der Vorderansicht gerade; je ein Maserungsstrich auf der oberen Leiste und auf dem Sitz stehen für das Holz."},
+          "omitted": {"en": "The white light side of the tubes, the seat shine, the lower slat in plan, glides, caps and screws.", "de": "Die weiße Lichtseite der Rohre, der Sitzglanz, die untere Leiste im Grundriss, Gleiter, Kappen und Schrauben."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"kind": "poly", "id": "rear-leg", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.0016, 0.0119], [0.0016, -0.0119], [0.4534, -0.0176], [0.4491, 0.0141]], "closed": true},
+            {"kind": "poly", "id": "front-leg", "bone": "leg-front", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.0004, 0.009], [-0.0006, -0.013], [0.4496, -0.0196], [0.4509, 0.0103]], "closed": true},
+            {"kind": "poly", "id": "back-post", "bone": "back", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.003, 0.0146], [-0.0075, -0.0171], [0.4352, -0.0147], [0.4358, 0.0115]], "closed": true},
+            {"kind": "poly", "id": "slat-top", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.2553, -0.0157], [0.2544, -0.0438], [0.4217, -0.0391], [0.4223, -0.0129]], "closed": true},
+            {"kind": "poly", "id": "seat", "bone": "seat", "role": "body", "z": 5, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.0124, -0.0396], [0.3998, -0.042], [0.4231, -0.0058], [0.4303, 0.001], [0.4238, 0.0142], [-0.0104, 0.0164]], "closed": true}
+          ],
+          "front": [
+            {"kind": "poly", "id": "back-post-l", "bone": "back", "role": "body", "z": 1, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.184, 0.47], [0.212, 0.47], [0.208, 0.878], [0.188, 0.878]], "closed": true},
+            {"kind": "poly", "id": "front-leg-l", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.196, 0], [0.22, 0], [0.22, 0.45], [0.196, 0.45]], "closed": true},
+            {"kind": "poly", "id": "back-post-r", "bone": "back", "role": "body", "z": 1, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.188, 0.878], [-0.208, 0.878], [-0.212, 0.47], [-0.184, 0.47]], "closed": true},
+            {"kind": "poly", "id": "front-leg-r", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.196, 0.45], [-0.22, 0.45], [-0.22, 0], [-0.196, 0]], "closed": true},
+            {"kind": "poly", "id": "slat-top", "bone": "back", "role": "body", "z": 5, "filled": true, "tone": 1.0, "swatch": "white", "points": [[-0.22, 0.7], [0.22, 0.7], [0.22, 0.87], [-0.22, 0.87]], "closed": true},
+            {"kind": "poly", "id": "slat-top-shade", "bone": "back", "role": "texture", "z": 6, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.22, 0.7], [0.22, 0.7], [0.22, 0.765], [-0.22, 0.745]], "closed": true},
+            {"kind": "poly", "id": "seat", "bone": "seat", "role": "body", "z": 7, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.188, 0.414], [0.188, 0.414], [0.188, 0.452], [0.22, 0.452], [0.22, 0.468], [0.208, 0.481], [-0.208, 0.481], [-0.22, 0.468], [-0.22, 0.452], [-0.188, 0.452]], "closed": true}
+          ],
+          "plan": [
+            {"kind": "poly", "id": "seat", "bone": "seat", "role": "body", "z": 1, "filled": true, "tone": 0.8, "swatch": "tone-light", "points": [[0.036, -0.2], [0.06, -0.22], [0.455, -0.22], [0.475, -0.2], [0.475, 0.2], [0.455, 0.22], [0.06, 0.22], [0.036, 0.2]], "closed": true},
+            {"kind": "poly", "id": "seat-shade", "bone": "seat", "role": "texture", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.036, -0.2], [0.06, -0.22], [0.455, -0.22], [0.475, -0.2], [0.475, 0.2], [0.42, 0.15], [0.42, -0.165], [0.08, -0.165]], "closed": true},
+            {"kind": "poly", "id": "back", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.012, -0.22], [0.078, -0.22], [0.068, -0.184], [0.068, 0.184], [0.078, 0.22], [-0.012, 0.22]], "closed": true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "The chair at 4 mm: black strokes for legs and posts, one black band for seat board and apron, the upper slat as the white plane with a black lower band, and in plan the seat as the one 20 % tone plane with a black shadow edge.", "de": "Der Stuhl mit 4 mm: schwarze Striche für Beine und Pfosten, ein schwarzes Band für Sitzbrett und Zarge, die obere Leiste als weiße Fläche mit schwarzem unterem Band, im Grundriss der Sitz als die eine 20-%-Tonfläche mit schwarzer Schattenkante."},
+          "proportions": {"en": "Height, depth, width, seat height and the lean of rear legs and back as measured.", "de": "Höhe, Tiefe, Breite, Sitzhöhe und die Neigung von Hinterbeinen und Lehne wie gemessen."},
+          "simplified": {"en": "Seat board and apron are one band; the upper slat is flat; posts and slat are one black shape in plan.", "de": "Sitzbrett und Zarge sind ein Band; die obere Leiste ist eben; Pfosten und Leiste sind im Grundriss eine schwarze Form."},
+          "omitted": {"en": "Stretchers (18 mm), the lower slat, grain, shine, glides and caps.", "de": "Stege (18 mm), die untere Leiste, Maserung, Glanz, Gleiter und Kappen."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"kind": "poly", "id": "rear-leg", "bone": "leg-rear", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.0016, 0.0119], [0.0016, -0.0119], [0.4534, -0.0176], [0.4491, 0.0141]], "closed": true},
+            {"kind": "poly", "id": "front-leg", "bone": "leg-front", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.0004, 0.009], [-0.0006, -0.013], [0.4496, -0.0196], [0.4509, 0.0103]], "closed": true},
+            {"kind": "poly", "id": "back", "bone": "back", "role": "body", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.003, 0.0146], [-0.0075, -0.0171], [0.2544, -0.0438], [0.4217, -0.0391], [0.4352, -0.0147], [0.4358, 0.0115]], "closed": true},
+            {"kind": "poly", "id": "seat", "bone": "seat", "role": "body", "z": 5, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.0124, -0.0396], [0.3998, -0.042], [0.4231, -0.0058], [0.4303, 0.001], [0.4238, 0.0142], [-0.0104, 0.0164]], "closed": true}
+          ],
+          "front": [
+            {"kind": "poly", "id": "back-post-l", "bone": "back", "role": "body", "z": 1, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.184, 0.47], [0.212, 0.47], [0.208, 0.878], [0.188, 0.878]], "closed": true},
+            {"kind": "poly", "id": "front-leg-l", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.196, 0], [0.22, 0], [0.22, 0.45], [0.196, 0.45]], "closed": true},
+            {"kind": "poly", "id": "back-post-r", "bone": "back", "role": "body", "z": 1, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.188, 0.878], [-0.208, 0.878], [-0.212, 0.47], [-0.184, 0.47]], "closed": true},
+            {"kind": "poly", "id": "front-leg-r", "bone": "leg-front", "role": "body", "z": 3, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.196, 0.45], [-0.22, 0.45], [-0.22, 0], [-0.196, 0]], "closed": true},
+            {"kind": "poly", "id": "back", "bone": "back", "role": "body", "z": 5, "filled": true, "tone": 1.0, "swatch": "white", "points": [[-0.22, 0.7], [0.22, 0.7], [0.22, 0.87], [-0.22, 0.87]], "closed": true},
+            {"kind": "poly", "id": "seat", "bone": "seat", "role": "body", "z": 7, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.22, 0.412], [0.22, 0.412], [0.22, 0.481], [-0.22, 0.481]], "closed": true}
+          ],
+          "plan": [
+            {"kind": "poly", "id": "seat", "bone": "seat", "role": "body", "z": 1, "filled": true, "tone": 1.0, "swatch": "white", "points": [[0.034, -0.22], [0.475, -0.22], [0.475, 0.22], [0.034, 0.22]], "closed": true},
+            {"kind": "poly", "id": "seat-shade", "bone": "seat", "role": "texture", "z": 2, "filled": true, "tone": 0.04, "swatch": "black", "points": [[0.034, -0.22], [0.475, -0.22], [0.475, 0.22], [0.39, 0.135], [0.39, -0.135], [0.12, -0.135]], "closed": true},
+            {"kind": "poly", "id": "back", "bone": "back", "role": "body", "z": 4, "filled": true, "tone": 0.04, "swatch": "black", "points": [[-0.012, -0.22], [0.078, -0.22], [0.078, 0.22], [-0.012, 0.22]], "closed": true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "The chair sign at 1.8 mm: a black seat slab on black leg strokes with the back as the single white slab in the front view; in plan a white seat with a black shadow edge behind a black back.", "de": "Das Stuhlzeichen mit 1,8 mm: eine schwarze Sitzplatte auf schwarzen Beinstrichen mit der Lehne als einziger weißer Platte in der Vorderansicht; im Grundriss ein weißer Sitz mit schwarzer Schattenkante vor einer schwarzen Lehne."},
+          "proportions": {"en": "Overall height, depth and width, the seat height and the lean of the back as measured; the strokes keep their true width.", "de": "Gesamthöhe, Tiefe und Breite, die Sitzhöhe und die Neigung der Lehne wie gemessen; die Striche behalten ihre wahre Breite."},
+          "simplified": {"en": "Board and apron are one slab, slat and posts one back shape; no tone, the planes are too small for dots.", "de": "Brett und Zarge sind eine Platte, Leiste und Pfosten eine Lehnenform; kein Raster, die Flächen sind zu klein für Punkte."},
+          "omitted": {"en": "Stretchers, lower slat, every inner line.", "de": "Stege, untere Leiste, jede Binnenlinie."}
+        }
       }
     },
     "volumes": {
@@ -106,6 +216,77 @@
           "proportions": {"en": "Seat height, depth, width and total height are the measured ones; legs and posts are prisms of the drawn side outline, the front legs lean in by 1.6 degrees as the front view draws them.", "de": "Sitzhöhe, Tiefe, Breite und Gesamthöhe sind die gemessenen; Beine und Pfosten sind Prismen des gezeichneten Seitenumrisses, die Vorderbeine neigen sich wie in der Vorderansicht um 1,6 Grad nach innen."},
           "simplified": {"en": "Tubes became square members, the bowed slats three flat facets, the seat one bevelled board; shadow planes are thin black plates and bands on the faces turned away from the light, grain is a few tapered plates.", "de": "Rohre wurden zu Kanthölzern, die gewölbten Bretter zu drei ebenen Facetten, der Sitz zu einem gefasten Brett; Schattenflächen sind dünne schwarze Platten und Bänder auf den lichtabgewandten Flächen, die Maserung wenige spitz zulaufende Plättchen."},
           "omitted": {"en": "Screws, rivets, glides, end caps and the hollow of the apron frame.", "de": "Schrauben, Nieten, Gleiter, Endkappen und der Hohlraum des Zargenrahmens."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "rear-leg-l", "kind": "extrude", "bone": "leg-rear", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[-0.012, 0], [0.012, 0], [0.078, 0.447], [0.046, 0.447]], "plane": "xy", "from": 0.184, "to": 0.212, "transform": {"rotation": [0, 0, -0.65817, 0.75287]}},
+          {"id": "back-post-l", "kind": "extrude", "bone": "back", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.046, 0.44], [0.078, 0.44], [0.014, 0.878], [-0.012, 0.875]], "plane": "xy", "from": 0.184, "to": 0.212, "transform": {"translation": [-0.43232, 0.12135, 0], "rotation": [0, 0, -0.75471, 0.65606]}},
+          {"id": "front-leg-l", "kind": "extrude", "bone": "leg-front", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.446, 0], [0.468, 0], [0.455, 0.45], [0.425, 0.45]], "plane": "xy", "from": 0.196, "to": 0.22, "transform": {"translation": [0.01985, 0.45457, 0], "rotation": [0, 0, -0.72236, 0.69151]}},
+          {"id": "stretcher-l", "kind": "box", "bone": "stretcher", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "size": [0.43, 0.018, 0.016], "transform": {"translation": [0.2198, 0.001, 0.2]}},
+          {"id": "rear-leg-r", "kind": "extrude", "bone": "leg-rear", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[-0.012, 0], [0.012, 0], [0.078, 0.447], [0.046, 0.447]], "plane": "xy", "from": -0.212, "to": -0.184, "transform": {"rotation": [0, 0, -0.65817, 0.75287]}},
+          {"id": "back-post-r", "kind": "extrude", "bone": "back", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.046, 0.44], [0.078, 0.44], [0.014, 0.878], [-0.012, 0.875]], "plane": "xy", "from": -0.212, "to": -0.184, "transform": {"translation": [-0.43232, 0.12135, 0], "rotation": [0, 0, -0.75471, 0.65606]}},
+          {"id": "front-leg-r", "kind": "extrude", "bone": "leg-front", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.446, 0], [0.468, 0], [0.455, 0.45], [0.425, 0.45]], "plane": "xy", "from": -0.22, "to": -0.196, "transform": {"translation": [0.01985, 0.45457, 0], "rotation": [0, 0, -0.72236, 0.69151]}},
+          {"id": "stretcher-r", "kind": "box", "bone": "stretcher", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "size": [0.43, 0.018, 0.016], "transform": {"translation": [0.2198, 0.001, -0.2]}},
+          {"id": "apron", "kind": "extrude", "bone": "seat", "material": "beech-timber", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.062, 0.412], [0.446, 0.424], [0.446, 0.456], [0.062, 0.446]], "plane": "xy", "from": -0.188, "to": 0.188, "transform": {"translation": [-0.06075, -0.45015, 0], "rotation": [0, 0, -0.01745, 0.99985]}},
+          {"id": "seat", "kind": "extrude", "bone": "seat", "material": "beech-timber", "role": "body", "tone": 0.8, "swatch": "tone-light", "profile": [[0.034, 0.447], [0.468, 0.461], [0.475, 0.468], [0.468, 0.481], [0.034, 0.468]], "plane": "xy", "from": -0.22, "to": 0.22, "transform": {"translation": [-0.06075, -0.45015, 0], "rotation": [0, 0, -0.01745, 0.99985]}},
+          {"id": "seat-shade", "kind": "extrude", "bone": "seat", "material": "beech-timber", "role": "texture", "tone": 0.5, "swatch": "tone-dark", "texture": true, "profile": [[-0.22, 0.2], [-0.22, 0.468], [0.04, 0.468], [-0.12, 0.43]], "plane": "zx", "from": 0.4664, "to": 0.4704, "transform": {"translation": [-0.06075, -0.45015, 0], "rotation": [0, 0, -0.00244, 1.0]}},
+          {"id": "slat-top", "kind": "extrude", "bone": "back", "material": "beech-timber", "role": "body", "tone": 0.8, "swatch": "tone-light", "profile": [[-0.22, 0], [-0.09, -0.02], [0.09, -0.02], [0.22, 0], [0.22, 0.026], [0.09, 0.006], [-0.09, 0.006], [-0.22, 0.026]], "plane": "zx", "from": -0.083, "to": 0.083, "transform": {"translation": [0.34128, -0.01464, 0], "rotation": [0, 0, -0.70091, 0.71325]}},
+          {"id": "slat-top-shade", "kind": "extrude", "bone": "back", "material": "beech-timber", "role": "texture", "tone": 0.04, "swatch": "black", "texture": true, "profile": [[-0.22, 0.026], [-0.09, 0.006], [0.09, 0.006], [0.22, 0.026], [0.22, 0.03], [0.09, 0.01], [-0.09, 0.01], [-0.22, 0.03]], "plane": "zx", "from": -0.083, "to": -0.055, "transform": {"translation": [0.34128, -0.01464, 0], "rotation": [0, 0, -0.70091, 0.71325]}},
+          {"id": "slat-low", "kind": "extrude", "bone": "back", "material": "beech-timber", "role": "body", "tone": 0.8, "swatch": "tone-light", "profile": [[-0.22, 0], [-0.09, -0.02], [0.09, -0.02], [0.22, 0], [0.22, 0.026], [0.09, 0.006], [-0.09, 0.006], [-0.22, 0.026]], "plane": "zx", "from": -0.033, "to": 0.033, "transform": {"translation": [0.14852, -0.0138, 0], "rotation": [0, 0, -0.71325, 0.70091]}},
+          {"id": "slat-low-shade", "kind": "extrude", "bone": "back", "material": "beech-timber", "role": "texture", "tone": 0.04, "swatch": "black", "texture": true, "profile": [[-0.22, 0.026], [-0.09, 0.006], [0.09, 0.006], [0.22, 0.026], [0.22, 0.03], [0.09, 0.01], [-0.09, 0.01], [-0.22, 0.03]], "plane": "zx", "from": -0.033, "to": -0.012, "transform": {"translation": [0.14852, -0.0138, 0], "rotation": [0, 0, -0.71325, 0.70091]}}
+        ],
+        "decisions": {
+          "essence": {"en": "The 1:100 drawing as a body: black square tubes, black apron and stretchers, a bevelled 20 % seat with a 50 % corner shade, two three-facet 20 % slats with a black lower band.", "de": "Die Zeichnung 1:100 als Körper: schwarze Vierkantrohre, schwarze Zarge und Stege, ein gefaster 20-%-Sitz mit 50-%-Eckschatten, zwei dreiflächige 20-%-Leisten mit schwarzem unterem Band."},
+          "proportions": {"en": "All measures as drawn; shadow skins stand 4 mm proud.", "de": "Alle Maße wie gezeichnet; die Schattenhäute stehen 4 mm vor."},
+          "simplified": {"en": "Every tube is a prism of its drawn side outline; the front legs stand straight.", "de": "Jedes Rohr ist ein Prisma seiner gezeichneten Seitenkontur; die Vorderbeine stehen gerade."},
+          "omitted": {"en": "The grain plates, glides and caps.", "de": "Die Maserungsplättchen, Gleiter und Kappen."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "rear-leg-l", "kind": "extrude", "bone": "leg-rear", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[-0.012, 0], [0.012, 0], [0.078, 0.447], [0.046, 0.447]], "plane": "xy", "from": 0.184, "to": 0.212, "transform": {"rotation": [0, 0, -0.65817, 0.75287]}},
+          {"id": "back-post-l", "kind": "extrude", "bone": "back", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.046, 0.44], [0.078, 0.44], [0.014, 0.878], [-0.012, 0.875]], "plane": "xy", "from": 0.184, "to": 0.212, "transform": {"translation": [-0.43232, 0.12135, 0], "rotation": [0, 0, -0.75471, 0.65606]}},
+          {"id": "front-leg-l", "kind": "extrude", "bone": "leg-front", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.446, 0], [0.468, 0], [0.455, 0.45], [0.425, 0.45]], "plane": "xy", "from": 0.196, "to": 0.22, "transform": {"translation": [0.01985, 0.45457, 0], "rotation": [0, 0, -0.72236, 0.69151]}},
+          {"id": "rear-leg-r", "kind": "extrude", "bone": "leg-rear", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[-0.012, 0], [0.012, 0], [0.078, 0.447], [0.046, 0.447]], "plane": "xy", "from": -0.212, "to": -0.184, "transform": {"rotation": [0, 0, -0.65817, 0.75287]}},
+          {"id": "back-post-r", "kind": "extrude", "bone": "back", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.046, 0.44], [0.078, 0.44], [0.014, 0.878], [-0.012, 0.875]], "plane": "xy", "from": -0.212, "to": -0.184, "transform": {"translation": [-0.43232, 0.12135, 0], "rotation": [0, 0, -0.75471, 0.65606]}},
+          {"id": "front-leg-r", "kind": "extrude", "bone": "leg-front", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.446, 0], [0.468, 0], [0.455, 0.45], [0.425, 0.45]], "plane": "xy", "from": -0.22, "to": -0.196, "transform": {"translation": [0.01985, 0.45457, 0], "rotation": [0, 0, -0.72236, 0.69151]}},
+          {"id": "apron", "kind": "extrude", "bone": "seat", "material": "beech-timber", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.062, 0.412], [0.446, 0.424], [0.446, 0.456], [0.062, 0.446]], "plane": "xy", "from": -0.188, "to": 0.188, "transform": {"translation": [-0.06075, -0.45015, 0], "rotation": [0, 0, -0.01745, 0.99985]}},
+          {"id": "seat", "kind": "extrude", "bone": "seat", "material": "beech-timber", "role": "body", "tone": 0.8, "swatch": "tone-light", "profile": [[0.034, 0.447], [0.468, 0.461], [0.475, 0.468], [0.468, 0.481], [0.034, 0.468]], "plane": "xy", "from": -0.22, "to": 0.22, "transform": {"translation": [-0.06075, -0.45015, 0], "rotation": [0, 0, -0.01745, 0.99985]}},
+          {"id": "seat-shade-front", "kind": "extrude", "bone": "seat", "material": "beech-timber", "role": "texture", "tone": 0.04, "swatch": "black", "texture": true, "profile": [[-0.22, 0.42], [0.22, 0.42], [0.22, 0.47], [-0.22, 0.47]], "plane": "zx", "from": 0.4664, "to": 0.4724, "transform": {"translation": [-0.06075, -0.45015, 0], "rotation": [0, 0, -0.00244, 1.0]}},
+          {"id": "seat-shade-side", "kind": "extrude", "bone": "seat", "material": "beech-timber", "role": "texture", "tone": 0.04, "swatch": "black", "texture": true, "profile": [[-0.22, 0.08], [-0.165, 0.08], [-0.165, 0.42], [-0.22, 0.42]], "plane": "zx", "from": 0.4664, "to": 0.4724, "transform": {"translation": [-0.06075, -0.45015, 0], "rotation": [0, 0, -0.00244, 1.0]}},
+          {"id": "slat-top", "kind": "box", "bone": "back", "material": "beech-timber", "role": "body", "tone": 1.0, "swatch": "white", "size": [0.026, 0.166, 0.44], "transform": {"translation": [0.33934, -0.0285, 0], "rotation": [0, 0, -0.70091, 0.71325]}},
+          {"id": "slat-top-shade", "kind": "box", "bone": "back", "material": "beech-timber", "role": "texture", "tone": 0.04, "swatch": "black", "texture": true, "size": [0.008, 0.055, 0.44], "transform": {"translation": [0.28195, -0.04164, 0], "rotation": [0, 0, -0.70091, 0.71325]}}
+        ],
+        "decisions": {
+          "essence": {"en": "The 1:200 drawing as a body: six black tube strokes, a black apron under a 20 % seat board with a black shadow edge, one white slat with a black lower band.", "de": "Die Zeichnung 1:200 als Körper: sechs schwarze Rohrstriche, eine schwarze Zarge unter einem 20-%-Sitzbrett mit schwarzer Schattenkante, eine weiße Leiste mit schwarzem unterem Band."},
+          "proportions": {"en": "All measures as drawn; tubes at true section; shadow skins 6 mm proud.", "de": "Alle Maße wie gezeichnet; Rohre in wahrem Querschnitt; Schattenhäute 6 mm vorstehend."},
+          "simplified": {"en": "The slat is a flat board; the seat is a plain prism.", "de": "Die Leiste ist ein ebenes Brett; der Sitz ein einfaches Prisma."},
+          "omitted": {"en": "Stretchers and the lower slat.", "de": "Stege und die untere Leiste."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "rear-leg-l", "kind": "extrude", "bone": "leg-rear", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[-0.012, 0], [0.012, 0], [0.078, 0.447], [0.046, 0.447]], "plane": "xy", "from": 0.184, "to": 0.212, "transform": {"rotation": [0, 0, -0.65817, 0.75287]}},
+          {"id": "back-post-l", "kind": "extrude", "bone": "back", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.046, 0.44], [0.078, 0.44], [0.014, 0.878], [-0.012, 0.875]], "plane": "xy", "from": 0.184, "to": 0.212, "transform": {"translation": [-0.43232, 0.12135, 0], "rotation": [0, 0, -0.75471, 0.65606]}},
+          {"id": "front-leg-l", "kind": "extrude", "bone": "leg-front", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.446, 0], [0.468, 0], [0.455, 0.45], [0.425, 0.45]], "plane": "xy", "from": 0.196, "to": 0.22, "transform": {"translation": [0.01985, 0.45457, 0], "rotation": [0, 0, -0.72236, 0.69151]}},
+          {"id": "rear-leg-r", "kind": "extrude", "bone": "leg-rear", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[-0.012, 0], [0.012, 0], [0.078, 0.447], [0.046, 0.447]], "plane": "xy", "from": -0.212, "to": -0.184, "transform": {"rotation": [0, 0, -0.65817, 0.75287]}},
+          {"id": "back-post-r", "kind": "extrude", "bone": "back", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.046, 0.44], [0.078, 0.44], [0.014, 0.878], [-0.012, 0.875]], "plane": "xy", "from": -0.212, "to": -0.184, "transform": {"translation": [-0.43232, 0.12135, 0], "rotation": [0, 0, -0.75471, 0.65606]}},
+          {"id": "front-leg-r", "kind": "extrude", "bone": "leg-front", "material": "steel-tube", "role": "body", "tone": 0.04, "swatch": "black", "profile": [[0.446, 0], [0.468, 0], [0.455, 0.45], [0.425, 0.45]], "plane": "xy", "from": -0.22, "to": -0.196, "transform": {"translation": [0.01985, 0.45457, 0], "rotation": [0, 0, -0.72236, 0.69151]}},
+          {"id": "seat", "kind": "extrude", "bone": "seat", "material": "beech-timber", "role": "body", "tone": 1.0, "swatch": "white", "profile": [[0.034, 0.412], [0.446, 0.424], [0.468, 0.461], [0.475, 0.468], [0.468, 0.481], [0.034, 0.468]], "plane": "xy", "from": -0.22, "to": 0.22, "transform": {"translation": [-0.06075, -0.45015, 0], "rotation": [0, 0, -0.01745, 0.99985]}},
+          {"id": "back", "kind": "box", "bone": "back", "material": "beech-timber", "role": "body", "tone": 1.0, "swatch": "white", "size": [0.03, 0.17, 0.44], "transform": {"translation": [0.33934, -0.0285, 0], "rotation": [0, 0, -0.70091, 0.71325]}}
+        ],
+        "decisions": {
+          "essence": {"en": "The chair sign as a body: a white seat slab and a white back slab on six black true-size tube strokes; the ink hull draws them black from the side.", "de": "Das Stuhlzeichen als Körper: eine weiße Sitzplatte und eine weiße Lehnenplatte auf sechs schwarzen Rohrstrichen in wahrer Größe; die Tuschehülle zeichnet sie von der Seite schwarz."},
+          "proportions": {"en": "All measures as drawn; the seat slab is 69 mm thick (board and apron).", "de": "Alle Maße wie gezeichnet; die Sitzplatte ist 69 mm stark (Brett und Zarge)."},
+          "simplified": {"en": "Eight solids; slabs are plain prisms.", "de": "Acht Körper; die Platten sind einfache Prismen."},
+          "omitted": {"en": "Stretchers, lower slat and every shadow skin.", "de": "Stege, untere Leiste und jede Schattenhaut."}
         }
       }
     }

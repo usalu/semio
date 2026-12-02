@@ -1,5 +1,5 @@
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
-import {journalMachineV1} from "../../📜️change-journal/🟦️.ts";
+import {journalMachineV1,journalSettleV1} from "../../📜️change-journal/🟦️.ts";
 import {brokenSweepOnceV1,brokenWatchV1,type BrokenSweepPortsV1} from "../🏃️sweep/🟦️.ts";
 import {brokenTextV1} from "../📖️texts/🟦️.ts";
 
@@ -13,6 +13,8 @@ export async function runBrokenCliV1(root:string,args:readonly string[],environm
  if(rest[0]==="dependents"||rest[0]==="held"){const {runRustChangeCliV1}=await import("../../🦀️rust-change/⌨️command/🟦️.ts");return runRustChangeCliV1(root,args,environment,write);}
  const flags=rest.slice(1),known=["--once","--watch","--full"];
  if(rest[0]!=="sweep"||flags.some(flag=>!known.includes(flag))||flags.includes("--once")&&flags.includes("--watch")){for(const language of languages)write(brokenTextV1(language,"usage"));return 2;}
+ const skipped=await journalSettleV1(root,environment);
+ if(skipped!==undefined)for(const language of languages)write(skipped[language]);
  const machine=journalMachineV1(root,environment);
  if(machine===undefined){for(const language of languages)write(brokenTextV1(language,"machine.missing"));return 1;}
  const control=new AbortController();

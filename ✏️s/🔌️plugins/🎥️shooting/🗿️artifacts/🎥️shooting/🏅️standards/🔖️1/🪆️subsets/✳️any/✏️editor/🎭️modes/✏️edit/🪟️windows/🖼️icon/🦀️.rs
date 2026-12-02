@@ -69,6 +69,7 @@ pub fn engagement(snapshot: &ShootingSnapshot, labels: &ShootingLabels) -> Windo
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "shooting.status.icon".into(), text: shot.map_or_else(|| labels.no_shot.into(), |entry| format!("{}×{} {}", entry.width, entry.height, entry.format.to_uppercase())) }]),
         possible_engagements: None,
+        requested_utility: None,
     }
 }
 //#endregion 🔖️Definition

@@ -1,0 +1,11 @@
+ready to land: /Users/ueli/semio-wave-sp/1201/H405/stage — READY (train checks); no final land check ran (02:15 rule).
+
+# H405 sandbox image sweep (root cause of the 32-image cap stall)
+Root cause: classification only knew sandbox roots below `/.cache/test-sandbox/`; images of private test repositories under `/tmp/sg/r<6>` contain `/.cache/b/` and were counted as "ours" forever, and the gate only passed the workspace parent. A killed test process (exit hook only, no signal hooks; rm of the root after a failed detach could delete .owner) left them.
+Changes (12 existing files + 2 new, bases in stage.json):
+- image-sweep: sandboxSegments (test-sandbox and sg), sandboxRootOfImageV1 (earliest segment), sandboxVerdictV1 (no owner row = alive only within 60 s grace), sweepSandboxParentsV1 (all parents incl. tmp and short host base, session parents via owner.json), releaseSandboxRootV1 (root removed only if no image stays attached), report.leakedSandboxes, bilingual describeLeakedSandboxesV1; script.ts uses the full sweep.
+- layout: sandboxParentsV1, privateRepositoryShortParentV1 (+ privateRepositoryParent in sandbox json/schema); private-repository invocation uses it; private-repository release hooks SIGINT/SIGTERM/SIGHUP and keeps the root if images stay.
+- gate: sweeps every parent, re-sweeps every 2 polls (was progress interval), wait line names leaked sandboxes (en/de). Cap untouched.
+- tests: fixture tests/🧫️fixtures/🔣️.json + Python oracle tests/🐍️.py (classification, liveness, parents), injected-fake sweep tests, gate tests; real darwin test now writes the owner row before attaching (race with global sweeps); host-capacity tests/🟦️.ts values gain reason:"warden" (live-red notAdmittedAtOnce placeholder, not excused for this folder).
+Proof: first wrapped land check (before the fixes): suite-law passed; typecheck gave exactly one error (test typing, fixed); tests red only for the {reason} live-red and a race in the real darwin test (both fixed). Direct bun runs on that overlay: image-sweep 15/15, bounded 5/5, gate leaked-images 5/5, sandbox 21/21. After the last fixes nothing was re-run (check cancelled by the 02:15 rule). SIGKILL of the owner is still covered only by the sweep.
+Gate file may conflict with H407 (capacity wait-line spam): land with --rebase. After landing the coordinator can stop T/🧰️scripts/sg-sweep/run.sh.

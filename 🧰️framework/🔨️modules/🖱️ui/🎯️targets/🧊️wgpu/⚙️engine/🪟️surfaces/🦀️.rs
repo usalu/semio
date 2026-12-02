@@ -22,6 +22,10 @@ use semio_framework_job::StepContext;
 use ui_contract::{FlowInline, SurfaceId, UiFixedList, UiNodeId, UI_DOCUMENT_NODES};
 use semio_ui_surface_identity::{UiSurfaceToken, UI_LAYOUT_SURFACE_SLOTS};
 
+#[path = "🚚️resource/🦀️.rs"]
+mod resource;
+pub use resource::{is_world3d_lane_key, SceneResourceAuthority, SceneResourceDriver, SceneResourceTurn, VerifiedWorldLane, VerifiedWorldLanes, WindowLaneQuote, WindowLaneResource, WindowSceneResourceParts};
+
 #[path = "📍️window-and-tooltips/🦀️.rs"]
 mod window_and_tooltips;
 pub use window_and_tooltips::{

@@ -56,10 +56,11 @@ test("the swap that is nearly used up is a danger by itself (17:30 incident), a 
  expect(level({...base,availableMegabytes:3000,swapUsedMegabytes:603,swapFreeMegabytes:420}).level,"less than one swap file in use after a reboot, the volume can grow the swap").toBe("calm");
  expect(level({...base,availableMegabytes:3000,swapUsedMegabytes:1197,swapFreeMegabytes:850}).level,"under one and a half swap files in use with 14 GB headroom: the second file is filling, the volume grows the swap").toBe("calm");
  expect(level({...base,availableMegabytes:3000,swapFreeMegabytes:null,swapUsedMegabytes:null}).level).toBe("calm");
- const compressed=(megabytes:number,live:Partial<HostWardenHostV1>={pressure:"warn"})=>level({...base,availableMegabytes:3000,swapFreeMegabytes:2000,swapUsedMegabytes:1000,compressedMegabytes:megabytes,...live}).level;
- expect([compressed(4800),compressed(4950),compressed(5900),compressed(8260)],"with kernel pressure warn: 4.8 GB guard (the pressure alone), 4.9 GB guard, 5.9 GB danger, 8.26 GB (the incident peak) danger").toEqual(["guard","guard","danger","danger"]);
+ const compressed=(megabytes:number,live:Partial<HostWardenHostV1>={pressure:"warn",compressedGrowthMegabytesPerMinute:600,compressedOwnedMegabytes:null})=>level({...base,availableMegabytes:3000,swapFreeMegabytes:2000,swapUsedMegabytes:1000,compressedMegabytes:megabytes,...live}).level;
+ expect([compressed(4800),compressed(4950),compressed(5900),compressed(8260)],"with kernel pressure warn and the compressed memory growing: 4.8 GB guard (the pressure alone), 4.9 GB guard, 5.9 GB danger, 8.26 GB (the incident peak) danger").toEqual(["guard","guard","danger","danger"]);
  expect([compressed(4800,{}),compressed(8260,{}),compressed(11000,{})],"sticky compressed memory with available memory, no swap-out and normal pressure (18:40-19:10) is calm").toEqual(["calm","calm","calm"]);
- expect(compressed(8260,{swapOutMegabytesPerSecond:300})).toBe("danger");
+ expect(compressed(8260,{swapOutMegabytesPerSecond:300,compressedGrowthMegabytesPerMinute:600,compressedOwnedMegabytes:null}),"growing compressed memory with a high swap-out is danger").toBe("danger");
+ expect(compressed(8260,{swapOutMegabytesPerSecond:300}),"the same size, static: only the sustained swapping decides").toBe("calm");
 });
 
 test("a subject far above its grant raises the level once the host has no spare memory, is suspended only while a pause can still relieve (up to the footprint maximum) and is only counted while memory is spare",()=>{
@@ -97,7 +98,7 @@ test("MOUNTED: a grant on a process no kind knows is throttled when it runs over
  expect(state.foreign).toEqual({megabytes:3000,processes:1,heavy:1});
  expect(state.grants).toEqual({count:1,megabytes:3600});
  expect(foreignHostMegabytesV1(base)).toBe(3000);
- expect(["grant","headroom"],"the bounded swap room reads the tight host first").toContain(state.trigger);
+ expect(["grant","headroom"].includes(state.trigger??""),"the bounded swap room reads the tight host first").toBe(true);
  expect(written.some(line=>line.includes("above its grant of 3600 MB"))&&written.some(line=>line.includes("über seiner Zusage")||line.includes("seiner Zusage von 3600")),"the reason is printed in both languages").toBe(true);
 });
 
@@ -153,6 +154,6 @@ test("regression 18:40-19:10: sticky compressed memory on a healthy host (4-5 GB
   const decision=decideHostWardenV1(HOST_WARDEN_POLICY_V1,healthy,[worker({suspended:true,suspendedSeconds:swapped,nonresidentMegabytes:0})],{level,calmTicks:HOST_WARDEN_POLICY_V1.calmTicks});
   expect(decision.actions.some(action=>action.action==="cancel"),`${level} ${swapped}s`).toBe(false);
  }
- const incident={...healthy,availableMegabytes:2980,swapUsedMegabytes:3060,swapFreeMegabytes:160,swapOutMegabytesPerSecond:705,compressedMegabytes:8260,pressure:"warn"} as HostWardenHostV1;
+ const incident={...healthy,availableMegabytes:2980,swapUsedMegabytes:3060,swapFreeMegabytes:160,swapOutMegabytesPerSecond:705,compressedMegabytes:8260,compressedGrowthMegabytesPerMinute:2000,compressedOwnedMegabytes:8000,pressure:"warn"} as HostWardenHostV1;
  expect(decideHostWardenV1(HOST_WARDEN_POLICY_V1,incident,[worker({})],{level:"calm",calmTicks:0}).level,"the 17:30:20 counters still fire").toBe("danger");
 });

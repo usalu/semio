@@ -47,55 +47,7 @@ pub const XLSX_STRICT_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.xlsx"
 //#region 🔖️TableProjection
 //#endregion 🔖️TableProjection
 
-//#region 🔖️Command
-/// ✏️ The editor's typed command channel — exactly the one edit `🪟️main`'s `editable_window_kind()`
-/// action (`set-cell`, contract §2.6) can trigger. The worksheet/row/column tuple is the durable
-/// identity and `revision` guards the user's draft against a concurrent cell change.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
-pub enum XlsxStrictEditorCommand {
-    SetCell { sheet_name: String, row: u32, column: u32, revision: String, value: String },
-}
-
-//#region 🔖️OpBinaryCodec
-/// 🎯️ Hand-rolled — only `protocol::OpBinary` is a trait bound on `ArtifactEditor::Command` (see
-/// the framework trait's own `type Command: ::protocol::OpBinary + Send`); `OpText` is not required
-/// and, with a single variant of two plain fields, would be pure ceremony here.
-impl protocol::OpBinary for XlsxStrictEditorCommand {
-    fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
-        let XlsxStrictEditorCommand::SetCell { sheet_name, row, column, revision, value } = self;
-        let mut out = vec![store::pack_rt::OP_BINARY_FORMAT];
-        store::pack_rt::write_varint_u64(&mut out, sheet_name.len() as u64);
-        out.extend_from_slice(sheet_name.as_bytes());
-        store::pack_rt::write_varint_u64(&mut out, *row as u64);
-        store::pack_rt::write_varint_u64(&mut out, *column as u64);
-        store::pack_rt::write_varint_u64(&mut out, revision.len() as u64);
-        out.extend_from_slice(revision.as_bytes());
-        store::pack_rt::write_varint_u64(&mut out, value.len() as u64);
-        out.extend_from_slice(value.as_bytes());
-        Ok(out)
-    }
-    fn decode_op(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
-        let mut reader = store::ByteReader::new(bytes);
-        let malformed = |what: &'static str, offset: usize, detail: String| protocol::ProtocolError::Malformed { what, offset: offset as u64, detail };
-        let format = reader.read_u8().map_err(|e| malformed("op format", 0, e.to_string()))?;
-        if format != store::pack_rt::OP_BINARY_FORMAT {
-            return Err(malformed("op format", 0, format!("unsupported format {format}")));
-        }
-        let sheet_len = reader.read_varint_u64().map_err(|e| malformed("op worksheet len", reader.position(), e.to_string()))? as usize;
-        let sheet_name = String::from_utf8(reader.read_bytes(sheet_len).map_err(|e| malformed("op worksheet", reader.position(), e.to_string()))?.to_vec()).map_err(|e| malformed("op worksheet", reader.position(), e.to_string()))?;
-        let row = reader.read_varint_u64().map_err(|e| malformed("op row", reader.position(), e.to_string()))? as u32;
-        let column = reader.read_varint_u64().map_err(|e| malformed("op column", reader.position(), e.to_string()))? as u32;
-        let revision_len = reader.read_varint_u64().map_err(|e| malformed("op revision len", reader.position(), e.to_string()))? as usize;
-        let revision = String::from_utf8(reader.read_bytes(revision_len).map_err(|e| malformed("op revision", reader.position(), e.to_string()))?.to_vec()).map_err(|e| malformed("op revision", reader.position(), e.to_string()))?;
-        let value_len = reader.read_varint_u64().map_err(|e| malformed("op value len", reader.position(), e.to_string()))? as usize;
-        let value_bytes = reader.read_bytes(value_len).map_err(|e| malformed("op value", reader.position(), e.to_string()))?;
-        let value = String::from_utf8(value_bytes.to_vec()).map_err(|e| malformed("op value", reader.position(), e.to_string()))?;
-        Ok(XlsxStrictEditorCommand::SetCell { sheet_name, row, column, revision, value })
-    }
-}
-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxStrictEditorCommand, ["set-cell"]);
-//#endregion 🔖️OpBinaryCodec
-//#endregion 🔖️Command
+pub use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::XlsxEditorCommand as XlsxStrictEditorCommand;
 
 //#region 🔖️Editor
 #[derive(Default, Clone, Copy)]
@@ -116,6 +68,10 @@ impl ArtifactEditor for XlsxStrictEditor {
 
     const DIALECT: Dialect = XLSX_STRICT_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = STDIO_XLSX_DOCUMENT_SCHEMA;
+
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        edit_rules::xlsx_edit_fault_notices()
+    }
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
         semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
@@ -188,7 +144,7 @@ impl ArtifactEditor for XlsxStrictEditor {
     }
 
     fn command_id(command: &Self::Command) -> &'static str {
-        semio_s_artifact_stdio_contract::editing::snapshot_editing_command_id(command, |_| "set-cell")
+        semio_s_artifact_stdio_contract::editing::snapshot_editing_command_id(command, XlsxStrictEditorCommand::action_id)
     }
 
     fn agent_target_revision(_action: &str, args: &semio_framework_value::DslValue, doc: &ArtifactView<'_, Self::Snapshot>) -> Result<Option<String>, Fault> {
@@ -198,12 +154,33 @@ impl ArtifactEditor for XlsxStrictEditor {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         let args = args.as_ref();
         semio_s_artifact_stdio_contract::editing::snapshot_editing_command_from_action(action, args, |action, args| match action {
-            "set-cell" => {
-                let edit = semio_s_artifact_stdio_contract::window_kit_stable_cell_edit(args)?;
-                Ok(XlsxStrictEditorCommand::SetCell { sheet_name: edit.sheet_name, row: edit.row, column: edit.column, revision: edit.revision, value: semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_canonical_cell_text(&edit.value, &edit.locale) })
-            }
+            "set-cell" | "set-array-formula" | "create-array-formula" => semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_cell_command_from_action(action, args),
             other => Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("stdio.xlsx.strict.unhandled-action"), format!("unknown xlsx editor action '{other}'"))),
         })
+    }
+
+    fn clipboard_media_type() -> Option<semio_plugin::MediaType> {
+        Some(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::media_type())
+    }
+
+    fn clipboard_accepts() -> Vec<semio_plugin::MediaType> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::accepts()
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::copy(doc.snapshot, &interaction.selection(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::CELLS_DOMAIN).ids, "s.stdio.xlsx@ecma-376/strict#editor")
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Vec<Self::Mutation> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::cut(doc.snapshot, &interaction.selection(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::CELLS_DOMAIN).ids, "stdio.xlsx.strict")
+    }
+
+    fn paste_placement(doc: &ArtifactView<'_, Self::Snapshot>, interaction: &semio_plugin::app::InteractionView<'_>, placement: semio_plugin::kernel::PastePlacement) -> semio_plugin::kernel::PastePlacement {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::placement(doc.snapshot, &interaction.selection(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::CELLS_DOMAIN).ids, placement)
+    }
+
+    fn paste_operations(doc: &ArtifactView<'_, Self::Snapshot>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Vec<Self::Mutation>, semio_plugin::kernel::ClipboardError> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::paste(doc.snapshot, fragment, placement, "stdio.xlsx.strict")
     }
 
     fn reference_birth() -> Option<fn() -> Result<XlsxSnapshot, Fault>> {
@@ -234,11 +211,13 @@ impl ArtifactEditor for XlsxStrictEditor {
         xlsx_set_cell_emit(doc.snapshot, command, None)
     }
 
+    fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope { semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::operation_progress_scope() }
+
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             main::BODY_KEY => {
                 let publication_revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
-                main::render(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY), publication_revision).map(semio_plugin::built_to_component_tree)
+                main::render(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY), publication_revision).and_then(|node| semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::with_operation_progress(node, doc.operations(), "s.stdio.xlsx@ecma-376/strict#editor", view_state.locale)).map(semio_plugin::built_to_component_tree)
             }
             semio_s_artifact_stdio_contract::editing::ARTIFACT_TREE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.xlsx@ecma-376/strict#editor").map(semio_plugin::built_to_component_tree),
             semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_details(
@@ -254,8 +233,7 @@ impl ArtifactEditor for XlsxStrictEditor {
 }
 
 fn xlsx_set_cell_emit(snapshot: &XlsxSnapshot, command: &XlsxStrictEditorCommand, locale: Option<semio_ui_locale::Locale>) -> Result<Emit<XlsxMutation>, Fault> {
-    let XlsxStrictEditorCommand::SetCell { sheet_name, row, column, revision, value } = command;
-    semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_set_cell_emit_fields(snapshot, sheet_name, *row, *column, revision, value, locale, "stdio.xlsx.strict")
+    semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_set_cell_command_emit(snapshot, command, locale, "stdio.xlsx.strict")
 }
 
 impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for XlsxStrictEditor {
@@ -271,14 +249,14 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for XlsxStr
     }
 
     fn snapshot_edit_special(event: &semio_s_artifact_stdio_contract::editing::SnapshotEditEvent, snapshot: &Self::Snapshot) -> Result<Option<Vec<Self::Mutation>>, Fault> {
-        edit_rules::special(event, snapshot).map_err(|error| Fault::from(error.to_string()))
+        edit_rules::special(event, snapshot).map_err(semio_s_artifact_stdio_contract::editing::snapshot_edit_fault)
     }
 }
 
 semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
     editor: XlsxStrictEditor,
-    tools: ["set-cell"],
-    payload_schema: "semio.stdio.xlsx-strict-cell-edit-command.v1",
+    tools: ["set-cell", "set-array-formula", "create-array-formula"],
+    payload_schema: "semio.stdio.xlsx-strict-cell-edit-command.v2",
     reduce: |command, snapshot| {
         let semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Native(command) = command else {
             return Err(Fault::from("stdio-xlsx-strict-native-edit-command-mismatch"));
@@ -299,7 +277,9 @@ pub fn create_xlsx_strict_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(main::definition())
         .window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition())
         .default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID));
-    semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(builder).build_definition()
+    let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(builder).build_definition();
+    semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::install_interaction(&mut definition, main::WINDOW_KIND_ID);
+    definition
 }
 //#endregion 🔖️Manifest
 

@@ -134,6 +134,8 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         assert!(self.tools.tool_operations.can_insert(operation_id.0), "typed worker handoff retains its exact empty operation slot");
         assert_eq!(self.tools.typed_operation_reservations[operation_id.0 as usize % ARTIFACT_LIVE_OUTPUT_SLOTS], Some(operation_id.0), "worker handoff owns its exact pending reservation");
         if !pending.admission.as_ref().is_some_and(|admission|matches!(&admission.proof,QualifiedToolProof::AppOwned(_))){return Err(plugin_sdk_fault("typed worker handoff requires its exact registered application producer"));}
+        if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,0,cx).map_err(|failure|plugin_sdk_fault(failure.diagnostic()))?{return Ok(false)}
+        if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,2,cx).map_err(|failure|plugin_sdk_fault(failure.diagnostic()))?{return Ok(false)}
         if pending.children.is_none(){
             *pending.children=crate::original_emission::admit_child_content(&self.child_composition.child_content_root,cx).map_err(|_|plugin_sdk_fault("typed mount child content capture was refused"))?;
             pending.children_generation=self.child_composition.child_content_generation;
@@ -151,6 +153,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let cancellation_lease=pending.lease.as_ref().ok_or_else(||plugin_sdk_fault("typed mount lost its cancellation lease"))?;
         if pending.children.is_none(){return Err(plugin_sdk_fault("typed mount lost its captured child content"))}
         let verb = admission.verb.clone();
+        let ordinary_serial=matches!(&admission.proof,QualifiedToolProof::AppOwned(registration) if (registration.latest_wins_target)(command.as_ref()).is_none());
         let TypedCommandRoots {
             snapshot,
             config,
@@ -180,10 +183,6 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let qualified_key = admission.proof.key();
         let publication_lanes = admission.proof.publication_lanes();
         let completion = ArtifactToolCompletion::<A>::new();
-        let mut identity_observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| !cancellation_lease.token.is_cancelled_now() && !cancellation_lease.publication_claim.is_cancelled();
-        let identity = semio_framework_value::NativeEncodeControl::new(admission.proof.contract().max_output_bytes.saturating_add(store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES), &mut identity_observer).pause().map_err(|(error,_)| plugin_sdk_fault(error.to_string()))?;
-        drop(identity_observer);
-        completion.install_authoring_identity(identity, &cancellation_lease)?;
         let app_owned_retained_route = matches!(&admission.proof, QualifiedToolProof::AppOwned(_));
         let output_chunks = ArtifactOutputChunks::new(admission.proof.contract().max_output_bytes);
         let mut request_snapshot_read = if app_owned_retained_route { Some(self.stores.store.snapshot_read().map_err(FaultFrom::into_fault)?) } else { None };
@@ -213,6 +212,10 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
             artifact_owned_tool_birth_grant(),
             cx,
         ).0.admitted().map_err(|error| error.into_fault())?) } else { None };
+        let mut identity_observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| !cancellation_lease.token.is_cancelled_now() && !cancellation_lease.publication_claim.is_cancelled();
+        let identity = semio_framework_value::NativeEncodeControl::new(admission.proof.contract().max_output_bytes.saturating_add(store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES), &mut identity_observer).pause().map_err(|(error,_)| plugin_sdk_fault(error.to_string()))?;
+        drop(identity_observer);
+        completion.install_authoring_identity(identity, &cancellation_lease)?;
         let command=pending.command.take().expect("typed mount keeps its original command until every fallible step passed");
         let admission=pending.admission.take().expect("typed mount keeps its exact admitted wire until every fallible step passed");
         let cancellation_lease=pending.lease.take().expect("typed mount keeps its cancellation lease until every fallible step passed");
@@ -311,7 +314,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
                 published_config: false,
                 published_window_config: false,
                 command_logged: false,
-                interaction_revalidated: false,
+                interaction_revalidated: false, ordinary_serial,
                 terminal_fault: None,
                 retained_close_fault: None, retained_close_fault_retirement:None,retained_close_fault_refusal:None,
                 stage: MountedTypedCommandFullOperationStage::Worker,

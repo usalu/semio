@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
 import {enterScriptProcessWaitV1,liveChildPidsV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
-import {attachHostCapacityProcessV1,bindHostCapacityWaitMarkerV1,hostCapacityDirectoryV1,hostTreeWaitsV1,processChildrenTableV1,processStartV1,readHostCapacityWaitMarkersV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,takeHostLockV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
+import {attachHostCapacityProcessV1,hostCapacityNotAdmittedV1,bindHostCapacityWaitMarkerV1,hostCapacityDirectoryV1,hostTreeWaitsV1,processChildrenTableV1,processStartV1,readHostCapacityWaitMarkersV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,takeHostLockV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 
 const base=readHostCapacityPolicyV1(decisionFixture.policy),policy=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:150},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
@@ -81,6 +81,25 @@ test("Cancelling a waiting request removes it from the queue, rejects with the c
  expect(readdirSync(join(directory,"grants"))).toEqual([]);
 },30000);
 
+test("An immediate request is admitted at once when there is room and, when the machine is full, refuses without ever queueing or disturbing the holder",async()=>{
+ const directory=fresh();let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
+ expect(await withHostCapacityV1(options(directory,{immediate:true}),async handle=>handle.reservedMegabytes)).toBeGreaterThan(0);
+ const first=withHostCapacityV1(options(directory),async()=>hold);
+ await sleep(60);
+ const started=Date.now(),refusal=await withHostCapacityV1(options(directory,{immediate:true}),async()=>"never").then(()=>undefined,error=>error as Error);
+ expect(refusal).toBeDefined();
+ expect(hostCapacityNotAdmittedV1(refusal)).toBe(true);
+ expect(refusal!.message).toContain("not free at once");
+ expect(Date.now()-started).toBeLessThan(5000);
+ expect(readdirSync(join(directory,"queue"))).toEqual([]);
+ expect(readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json")).length).toBe(1);
+ const german=await withHostCapacityV1(options(directory,{immediate:true,environment:{LANG:"de_DE.UTF-8",SEMIO_LANGUAGE:"de"}}),async()=>"never").then(()=>undefined,error=>error as Error);
+ expect(german?.message).toContain("nicht sofort frei");
+ expect(hostCapacityNotAdmittedV1(new Error("other"))).toBe(false);
+ release();await first;
+ expect(readdirSync(join(directory,"grants"))).toEqual([]);
+},30000);
+
 test("An exhausted caller deadline stops the wait",async()=>{
  const directory=fresh();let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
  const first=withHostCapacityV1(options(directory),async()=>hold);
@@ -101,7 +120,7 @@ test("A grant of a dead process is reclaimed instead of blocking the machine",as
  const directory=fresh(),dead=spawnSync(process.execPath,["--eval","process.exit(0)"]),id=newHostCapacityIdV1();
  mkdirSync(join(directory,"grants"),{recursive:true});
  const bootAt=Math.round((Date.now()-require("node:os").uptime()*1000)/1000)*1000;
- writeFileSync(join(directory,"grants",`${id}.format`),'{"format":1}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:Date.now(),observedMegabytes:null,pid:dead.pid,bootAtMs:bootAt}));
+ writeFileSync(join(directory,"grants",`${id}.format`),'{"format":2}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:Date.now(),observedMegabytes:null,pid:dead.pid,bootAtMs:bootAt}));
  const started=Date.now();
  await withHostCapacityV1(options(directory),async()=>undefined);
  expect(Date.now()-started).toBeLessThan(2000);
@@ -111,7 +130,7 @@ test("A grant of a dead process is reclaimed instead of blocking the machine",as
 test("A grant from before a reboot is reclaimed even when its pid is alive again",async()=>{
  const directory=fresh(),id=newHostCapacityIdV1();
  mkdirSync(join(directory,"grants"),{recursive:true});
- writeFileSync(join(directory,"grants",`${id}.format`),'{"format":1}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,bootAtMs:1000}));
+ writeFileSync(join(directory,"grants",`${id}.format`),'{"format":2}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,bootAtMs:1000}));
  await withHostCapacityV1(options(directory),async()=>undefined);
  expect(existsSync(join(directory,"grants",`${id}.json`))).toBe(false);
 });

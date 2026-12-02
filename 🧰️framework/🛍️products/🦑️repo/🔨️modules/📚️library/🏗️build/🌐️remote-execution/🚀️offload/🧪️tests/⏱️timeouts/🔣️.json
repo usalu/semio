@@ -1,4 +1,8 @@
 {
+ "cacheHealth": {
+  "delayMilliseconds": 10500,
+  "status": 200
+ },
  "policy": {
   "factor": 2,
   "floorMilliseconds": 30000,

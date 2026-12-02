@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/remote-execution/offload/dispatch-verify/v1",
+  "title": "Verified fleet dispatch: an expensive unit goes to a worker only after its capabilities, its exact toolchain and a content-store round-trip of a small portable task were verified; a rejection keeps the action key and falls back to a measured local queue with the exact reason",
+  "definitions": {
+    "Policy": {
+      "description": "A unit is expensive from `expensiveMegabytes` of predicted need (cheaper units are not probed); a round-trip slower than `probeBoundMilliseconds` counts as failed.",
+      "const": {"version": 1, "expensiveMegabytes": 1024, "probeBoundMilliseconds": 20000}
+    },
+    "Reasons": {
+      "description": "Why a unit stays local: nothing, a missing capability, another toolchain, a failed, slow or not run content-store round-trip.",
+      "enum": ["verified", "cheap-unit", "capability-missing", "toolchain-mismatch", "cas-failed", "cas-not-run", "probe-timeout"]
+    },
+    "Messages": {
+      "const": {
+        "en": {
+          "verified": "{key}: worker {worker} verified (capabilities, toolchain, store round-trip {millis} ms), offloads",
+          "cheap-unit": "{key}: cheap unit, offloads without a probe",
+          "capability-missing": "{key}: worker {worker} lacks {detail}, runs in the local queue",
+          "toolchain-mismatch": "{key}: worker {worker} has toolchain {detail}, runs in the local queue",
+          "cas-failed": "{key}: store round-trip with worker {worker} failed ({detail}), runs in the local queue",
+          "cas-not-run": "{key}: store round-trip with worker {worker} was not run, runs in the local queue",
+          "probe-timeout": "{key}: store round-trip with worker {worker} took {millis} ms, runs in the local queue"
+        },
+        "de": {
+          "verified": "{key}: Worker {worker} geprüft (Fähigkeiten, Toolchain, Store-Rundlauf {millis} ms), wird ausgelagert",
+          "cheap-unit": "{key}: günstige Einheit, wird ohne Probe ausgelagert",
+          "capability-missing": "{key}: Worker {worker} fehlt {detail}, läuft in der lokalen Warteschlange",
+          "toolchain-mismatch": "{key}: Worker {worker} hat Toolchain {detail}, läuft in der lokalen Warteschlange",
+          "cas-failed": "{key}: Store-Rundlauf mit Worker {worker} fehlgeschlagen ({detail}), läuft in der lokalen Warteschlange",
+          "cas-not-run": "{key}: Store-Rundlauf mit Worker {worker} wurde nicht ausgeführt, läuft in der lokalen Warteschlange",
+          "probe-timeout": "{key}: Store-Rundlauf mit Worker {worker} dauerte {millis} ms, läuft in der lokalen Warteschlange"
+        }
+      }
+    },
+    "ReportTexts": {
+      "const": {
+        "en": "{key}: queued {queue} ms, tool active {active} ms, suspended {suspended} ms, {hits} cache hits, {route}",
+        "de": "{key}: {queue} ms in Warteschlange, Werkzeug aktiv {active} ms, {suspended} ms ausgesetzt, {hits} Cache-Treffer, {route}"
+      }
+    }
+  }
+}

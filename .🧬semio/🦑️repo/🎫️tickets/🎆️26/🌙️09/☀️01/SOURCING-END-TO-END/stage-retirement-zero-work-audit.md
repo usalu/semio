@@ -1,0 +1,3 @@
+# Stage Retirement Zero Work Audit
+
+The observed ClosingParent witness selects a nonterminal stage-retiring erased child with no Store custody and work 0. Assembly selects the publication quote; the publication stage forwards the child quote unchanged. The stage then invokes the shared factory root box close helper. That helper requires a nonzero maximum Work loan before calling even a child whose exact selected work is zero, so a zero quote stalls without physical progress. A minimum one-unit loan at that wrapper boundary reflects its admission prerequisite; it must not fabricate performed work or alter the child receipt. The wgpu_handoff owner is testing this narrow change.

@@ -1,0 +1,9 @@
+[
+  {"documentPack":"pack-a","documentSpr":"history","configPack":"config-a","configSpr":"config-history"},
+  {"documentPack":"pack-b","documentSpr":"history","configPack":"config-a","configSpr":"config-history"},
+  {"documentPack":"pack-a","documentSpr":"changed","configPack":"config-a","configSpr":"config-history"},
+  {"documentPack":"pack-a","documentSpr":"history","configPack":"config-b","configSpr":"config-history"},
+  {"documentPack":"pack-a","documentSpr":"history","configPack":"config-a","configSpr":"changed"},
+  {"documentPack":"ab","documentSpr":"c","configPack":"a","configSpr":"bc"},
+  {"documentPack":"a","documentSpr":"bc","configPack":"ab","configSpr":"c"}
+]

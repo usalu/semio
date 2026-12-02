@@ -1,0 +1,1 @@
+{"version":1,"key":"SEMIO_TEST_ARTIFACT","value":"retained-model","phases":[{"phase":"build","value":null},{"phase":"assert","value":"retained-model"}]}

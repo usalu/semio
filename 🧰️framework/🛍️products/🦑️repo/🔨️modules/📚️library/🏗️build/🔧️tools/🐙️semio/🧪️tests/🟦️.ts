@@ -14,11 +14,11 @@ import {SEMIO_POLICY_V1 as policy,semioActionKeyV1,semioCanonicalV1,semioHashV1,
 import {SemioStoreV1,semioFileDigestV1,semioInsideV1} from "../🗄️store/🟦️.ts";
 import {packSemioEntryV1,semioHttpRemoteV1,unpackSemioEntryV1,type SemioRemoteV1} from "../🌐️remote/🟦️.ts";
 import {semioCommandsV1,semioInterpolateV1,semioLocalExecutorV1,semioRuntimeOutputV1,type SemioExecutorV1} from "../🚀️exec/🟦️.ts";
-import {semioAuthorizedRequestV1,semioBudgetBytesV1,semioCargoDirectoriesV1,semioStoreDirectoryV1,semioTaskBaseEnvironmentV1} from "../🔌️backend/🟦️.ts";
+import {semioFailureDetailsV1,semioAuthorizedRequestV1,semioBudgetBytesV1,semioCargoDirectoriesV1,semioStoreDirectoryV1,semioTaskBaseEnvironmentV1} from "../🔌️backend/🟦️.ts";
 import ledger from "../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json" with {type:"json"};
 import ledgerSchema from "../../../../⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json" with {type:"json"};
 import budget from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
-import {runSemioTasksV1,semioInventoryV1,type SemioPortsV1} from "../🏁️scheduler/🟦️.ts";
+import {runSemioTasksV1,semioInventoryV1,semioFilesystemInventoryV1,type SemioPortsV1} from "../🏁️scheduler/🟦️.ts";
 import {buildCacheDecisionV1,buildDryRunPlanV1,buildTaskInputsV1,planBuildTasksV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
 import {startRemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
 import type { BuildGraphV1 } from "../../../🕸️graph/📋️model/🟦️.ts";
@@ -177,11 +177,11 @@ test("the stub's own glob and file walk agree with picomatch on the syntax the s
  expect(()=>stubGlobV1("a/{b")).toThrow("Unclosed");
 });
 
-test("the inventory fails with the reason when Git cannot list a work tree and walks only where Git cannot be asked",async()=>{
+test("filesystem inventory walks independent sources and Git failures preserve their reason",async()=>{
  const plain=fresh("inventory-plain");mkdirSync(join(plain,"src"),{recursive:true});mkdirSync(join(plain,"node_modules/x"),{recursive:true});
  writeFileSync(join(plain,"src/a.ts"),"a");writeFileSync(join(plain,"node_modules/x/b.ts"),"b");
- expect(await semioInventoryV1(plain)).toEqual(["src/a.ts"]);
- const broken=fresh("inventory-broken");mkdirSync(join(broken,".git"),{recursive:true});writeFileSync(join(broken,"a.ts"),"a");
+ expect(await semioFilesystemInventoryV1(plain)).toEqual(["src/a.ts"]);
+ const broken=fresh("inventory-broken");writeFileSync(join(broken,".git"),"gitdir: missing\n");writeFileSync(join(broken,"a.ts"),"a");
  const error=await semioInventoryV1(broken).then(()=>undefined,reason=>reason as Error);
  expect(error?.message).toContain("Git could not list");
  expect(error?.message).toContain("Git konnte die Dateien");
@@ -625,3 +625,17 @@ test("the contract's timeoutSeconds and retries bound every remote call of the s
   expect(rendering.applied).toEqual(expect.arrayContaining(["timeoutSeconds=7","retries=2"]));expect(rendering.unsupported,"only what the engine really cannot do").toEqual(["compression","download"]);
  }finally{server.stop(true);}
 },20000);
+
+test("Semio reports the task failure reason retained by its scheduler",async()=>{
+ const fixture=JSON.parse(readFileSync(new URL("./📣️failure.json",import.meta.url),"utf8"));
+ expect(new Ajv({strict:false}).validate({type:"object",required:["reason","expected"],properties:{reason:{type:"string"},expected:{type:"string"}},additionalProperties:false},fixture)).toBe(true);
+ const directory=workspace("failure-detail",{}),graph=graphOf({a:{build:{execution:{kind:"command",command:"a"}}}}),runner=harness(directory,()=>{throw Error(fixture.reason);}),record=await runner.run(graph,{tasks:["a:build"]});
+ expect(record.exitCode).toBe(1);expect(record.tasks[0]!.reason).toBe(fixture.reason);expect(semioFailureDetailsV1(record)).toEqual([fixture.expected]);
+});
+
+test("Semio reports a child process that cannot start",async()=>{
+ const directory=fresh("spawn-error"),output:string[]=[],run=semioLocalExecutorV1(directory,()=>({...process.env}));
+ const task={id:"p:t",project:"p",target:"t",label:"t",dependencies:[],args:[],root:".",definition:{execution:{kind:"command",program:join(directory,"absent-executable"),args:[]}}} as BuildTaskV1;
+ const result=await run(task,new AbortController().signal,chunk=>output.push(chunk));
+ expect(result.exitCode).toBe(127);expect(output.join("")).toContain("ENOENT");
+});

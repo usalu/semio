@@ -16,11 +16,66 @@ workspace = true
 path = "../../🦀️.rs"
 
 [[test]]
-name = "integration"
-path = "../../🧪️tests/🧩️integration/🦀️.rs"
+name = "commands"
+path = "../../🧪️tests/🎮️commands/🦀️.rs"
+
+[[test]]
+name = "oracle"
+path = "../../🧪️tests/🧭️oracle/🦀️.rs"
+
+[[test]]
+name = "manifest"
+path = "../../🧪️tests/📜️manifest/🦀️.rs"
+
+[[test]]
+name = "behavior"
+path = "../../🧪️tests/🧬️behavior/🦀️.rs"
+
+[[test]]
+name = "report"
+path = "../../🧪️tests/🎞️report/🦀️.rs"
+
+[[test]]
+name = "live"
+path = "../../🧪️tests/🛰️live/🦀️.rs"
+
+[[test]]
+name = "mode"
+path = "../../🧪️tests/🎭️mode/🦀️.rs"
+
+[[test]]
+name = "checks"
+path = "../../🧪️tests/✅️checks/🦀️.rs"
+
+[[test]]
+name = "outliner"
+path = "../../🧪️tests/🌲️outliner/🦀️.rs"
+
+[[test]]
+name = "diagrams"
+path = "../../🧪️tests/📈️diagrams/🦀️.rs"
+
+[[test]]
+name = "viewport"
+path = "../../🧪️tests/🧊️viewport/🦀️.rs"
+
+[[test]]
+name = "properties"
+path = "../../🧪️tests/🧾️properties/🦀️.rs"
+
+[[test]]
+name = "panels"
+path = "../../🧪️tests/📌️panels/🦀️.rs"
+
+[[test]]
+name = "history-law"
+path = "../../🧪️tests/⚖️history-law/🦀️.rs"
+
+[[test]]
+name = "reload-law"
+path = "../../🧪️tests/🔁️reload-law/🦀️.rs"
 
 [dependencies]
-semio-s-artifact-stdio-semio = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-framework-action-bus = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
 semio-framework-composition-admission = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }

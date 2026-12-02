@@ -156,7 +156,10 @@ export type ConformanceObservationV1=Readonly<{run:ConformanceRunV1;markers:read
 /** ⚖️ Judges one run against its expectation. `failures` break the contract; `unobserved` names expectations the backend gave no way to check. */
 export function conformanceEvaluateRunV1(expect:ConformanceExpectV1,observation:ConformanceObservationV1,edges:Readonly<Record<string,readonly string[]>>):{failures:string[];unobserved:string[]}{
  const failures:string[]=[],unobserved:string[]=[],{run,markers}=observation,executed=conformanceExecutedV1(markers);
- if(expect.exit==="zero"&&run.exitCode!==0)failures.push(`exit code ${run.exitCode}, expected 0`);
+ if(expect.exit==="zero"&&run.exitCode!==0){
+  const detail=run.output?.replace(/\u001b\[[0-?]*[ -/]*[@-~]/gu,"").slice(-CONFORMANCE_POLICY_V1.maximumFailureOutputCharacters).replace(/\s+/gu," ").trim();
+  failures.push(`exit code ${run.exitCode}, expected 0${detail?` (${detail})`:""}`);
+ }
  if(expect.exit==="nonzero"&&run.exitCode===0)failures.push("exit code 0, expected a failure");
  if(expect.executed&&JSON.stringify(executed)!==JSON.stringify(sorted(expect.executed)))failures.push(`executed [${executed.join(", ")}], expected [${sorted(expect.executed).join(", ")}]`);
  if(expect.executedEach)for(const id of expect.executedEach)if(!executed.includes(id))failures.push(`${id} did not execute`);

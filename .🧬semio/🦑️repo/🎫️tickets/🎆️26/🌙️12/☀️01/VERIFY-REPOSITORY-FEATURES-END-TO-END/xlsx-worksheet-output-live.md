@@ -1,0 +1,7 @@
+# Worksheet output uses separate work and copy grants
+
+The production worksheet address cursor now takes both grants through its normal advance method. It reports a distinct output copy demand and returns the copied payload byte count. One paid semantic turn copies at most one character, node index or revision digit, or changes the output field. Capacity requests remain separate, and a denied copy grant leaves the checkpoint and backing capacities intact. The cold address path and the registered worksheet and array-mutation callers use the same entry point. The staged array prefix now consumes the production copy status directly.
+
+A focused test compiled the production output module. It passed with exactly one work unit, zero and short copy grants, UTF-8 paths, the native node index width and exact cumulative byte counts. An independent Python encoding oracle computed path bytes from neutral fixtures. The related canonical path, identity dispatch and preview transfer tests also passed, for seven focused Rust tests in total. The inference closure measured 3,896 of 4,000 lines. The registered full crate tests still need current source.
+
+The new copy receipt measures address payload. Store accounting for fixed header changes and the final authority transfer, original-snapshot frame reservations in production, and fully mounted array execution remain separate acceptance work. The managed browser run is exercising the earlier sealed component.

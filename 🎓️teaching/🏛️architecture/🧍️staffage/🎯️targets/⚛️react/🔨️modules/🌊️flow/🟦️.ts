@@ -7,7 +7,7 @@
  * @see ../../../../🔨️modules/💨️transport/🌊️flow/🟦️.ts — the field, the streams and the tracers
  * @see ../../../../🔨️modules/🎨️depiction/🌊️flow-view/🟦️.ts — the paint shared with paper
  */
-import { DEFAULT_FLOW_LAYERS, DEFAULT_TURBULENCE, FLOW_LAYERS, FLOW_STYLE, TRACER_EXPOSURE_S, TRACER_PERIOD_S, developedTimeS, flowDomainOf, flowLoopS, project } from "@teaching/staffage";
+import { DEFAULT_FLOW_LAYERS, DEFAULT_TURBULENCE, FLOW_LAYERS, FLOW_STYLE, TRACER_EXPOSURE_S, TRACER_PERIOD_S, cycleOf, developedTimeS, flowDomainOf, flowLoopS, project } from "@teaching/staffage";
 import type { Asset, AxonometricCamera, EvaluatedState, EvaluationQuery, FlowConditions, FlowLayer, FlowMarkDetail, Vec3, View, Viewpoint } from "@teaching/staffage";
 import { PER_CENT, type Quantity } from "../🌤️environments/🟦️.ts";
 import { DRAWN_FLOW_DEVELOP_S, type SceneFrame } from "../🧮️pipeline/🟦️.ts";
@@ -98,9 +98,15 @@ export function flowTimeS(query: EvaluationQuery, periodS: number, clockS: numbe
   return lastS === null || first >= lastS ? first : first + Math.ceil((lastS - first) / periodS - 1e-9) * periodS;
 }
 
+/** 🚶️ Translation from a developed flow's solved round to the round displayed by the traveling figure. */
+export function flowCycleShift(solvedTimeS: number, periodS: number, displayCycle: number, stride: Vec3): Vec3 {
+  const rounds = displayCycle - cycleOf(solvedTimeS, periodS, true);
+  return { x: rounds * stride.x, y: rounds * stride.y, z: rounds * stride.z };
+}
+
 /** 🪟️ The paper window (millimetres about the scene origin, y down) that the flow domain of a state takes in a viewpoint at `mmPerMetre`. */
 export function flowFrameOf(state: EvaluatedState, viewpoint: Viewpoint, mmPerMetre: number, camera?: AxonometricCamera): SceneFrame {
-  const { min, max } = flowDomainOf(state.bounds, state.asset.dimensions.widthM / 2);
+  const { min, max } = flowDomainOf(state.bounds, state.asset.dimensions.widthM / 2, state.root.z, state.groundGrade);
   const corners: Vec3[] = [];
   for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) corners.push({ x, y, z });
   const points = corners.map((corner) => project(viewpoint, corner, camera));

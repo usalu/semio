@@ -52,14 +52,14 @@ fn load_document_pack(emit: &Emit<SourcingMutation, SourcingCurationConfigMutati
 }
 
 /// 🧬️ Whole-document replace is not an in-history mutation, so `setActiveExample` publishes an
-/// `Effect::LoadDocument` carrying the replacement pack once its retained operation settles, while
+/// `Effect::LoadOperationDocument` carrying the replacement pack once its retained operation settles, while
 /// `curationAdd` stays an ordinary undoable document edit on the live store.
 #[semio_framework_async_macros::async_test]
 async fn curation_and_example_actions_survive_registry_enforcement() {
     let mut app = new_app().await;
     crate::editor_unit_tests::context::dispatch_meta(&mut app, &SourcingCurationCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: DEMO_STOCK_EXAMPLE_ID.into() }), &semio_plugin::artifact_app_laws::meta("local")).await;
     let effects = crate::editor_unit_tests::context::settle(&mut app).await;
-    let Some(Effect::LoadDocument { pack, .. }) = effects.first() else { panic!("setActiveExample must publish a LoadDocument effect") };
+    let Some(Effect::LoadOperationDocument { pack, .. }) = effects.first() else { panic!("setActiveExample must publish its typed document load") };
     let loaded = <CurationSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).expect("decode loaded document pack");
     assert!(!loaded.stock_extra.is_empty(), "demo-stock default materialized from the registry");
     let object_id = app.snapshot().expect("snapshot").stock_extra[2].id.clone();

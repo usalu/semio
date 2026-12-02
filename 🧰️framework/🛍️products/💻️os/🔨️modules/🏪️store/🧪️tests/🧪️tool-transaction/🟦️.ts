@@ -146,6 +146,29 @@ const lifecycle = setup({
   },
 });
 
+test("streamed inverse page fixture commits one reversible edit", () => {
+  const law = read("./inverse-page.json") as { initial: number; pageItems: number; ticks: number[][]; streamedInverseCount: number; streamedInverseCapacity: number; finalInverseCount: number; finalSnapshot: number };
+  const twin = new TransactionTwin({ n: law.initial });
+  let state = { n: law.initial };
+  const inverse: Patch[] = [];
+  for (const [index, deltas] of law.ticks.entries()) {
+    const operations = deltas.map((delta) => ({ operation: "addN" as const, delta }));
+    twin.step({ append: { transaction: "inverse-page", operations } });
+    for (const operation of operations) {
+      inverse.unshift({ op: "replace", path: "/n", value: state.n });
+      state = applyPatch(state, patch(operation, state), true, false).newDocument;
+    }
+    if (index === 1) {
+      expect(inverse.length).toBe(law.streamedInverseCount);
+      expect(Math.ceil(inverse.length / law.pageItems) * law.pageItems).toBe(law.streamedInverseCapacity);
+    }
+  }
+  expect(twin.step({ commit: "inverse-page" })).toMatchObject({ n: law.finalSnapshot, edits: 1, open: null, announced: law.finalInverseCount });
+  expect(state.n).toBe(law.finalSnapshot);
+  expect(inverse).toHaveLength(law.finalInverseCount);
+  expect(applyPatch(state, inverse, true, false).newDocument.n).toBe(law.initial);
+});
+
 function lifecycleEvent(step: Step): LifecycleEvent {
   if ("apply" in step) return { type: "apply" };
   if ("undo" in step) return { type: "undo" };

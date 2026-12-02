@@ -30,6 +30,7 @@ pub(super) struct MountedTreeTerminal {
     pub key: NativeCloseKey,
     pub instance: Option<u32>,
     pub(super) surface_index: Option<usize>,
+    pub(super) generation: u64,
     pub surface: ui_contract::SurfaceId,
     pub(super) reconciler: Option<SurfaceReconciler>,
     pub reservation: Option<SurfaceReconcileReservation>,
@@ -39,7 +40,7 @@ pub(super) struct MountedTreeTerminal {
 
 impl MountedTreeTerminal {
     /// 🧹️ The original source and native resources retire before the separately funded native shell release.
-    pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    pub fn close_step(&mut self, cx: &mut StepContext<'_>, preserve_reconciler: bool) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if let Some(authority) = self.authority.as_mut() {
             if !authority.close_step_on_original(cx)? || !authority.terminal_is_empty() { return Ok(false); }
             let capacity=ComponentTreeProducer::required_capacity_bytes();let grant=cx.retained_grant();
@@ -48,12 +49,14 @@ impl MountedTreeTerminal {
             self.authority = None;
             return Ok(false);
         }
-        if let Some(reconciler) = self.reconciler.as_mut() {
+        if !preserve_reconciler {
+          if let Some(reconciler) = self.reconciler.as_mut() {
             if reconciler.close_native_resources_on_original(cx)? != Some(true) { return Ok(false); }
+          }
         }
         if cx.should_yield() || cx.retained_grant().maximum_items == 0 { return Ok(false); }
         if self.reservation.take().is_some() { cx.consume_fuel(1); return Ok(false); }
-        if self.reconciler.take().is_some() { cx.consume_fuel(1); return Ok(false); }
+        if !preserve_reconciler && self.reconciler.take().is_some() { cx.consume_fuel(1); return Ok(false); }
         Ok(true)
     }
 
@@ -85,6 +88,16 @@ pub(super) struct ReadySlot {
 }
 
 impl ReadySlot {
+    pub(super) fn try_reserve(key: NativeCloseKey, generation: u64) -> Result<Option<Self>, &'static str> {
+        let mut outputs = SurfaceReconcileOutputs::default();
+        let Some(reservation) = outputs.try_reserve(generation, semio_ui_runtime::SURFACE_RECONCILE_PAGE_BYTES)? else { return Ok(None) };
+        Ok(Some(Self { generation, key, outputs, reservation: Some(reservation), published: false, closing: false }))
+    }
+
+    pub(super) fn belongs_to(&self, key: NativeCloseKey, generation: u64) -> bool {
+        self.key == key && self.generation == generation
+    }
+
     pub fn close_step(&mut self, items: usize, bytes: usize) -> Result<bool, &'static str> {
         self.closing = true;
         if let Some(reservation) = self.reservation.as_mut() {

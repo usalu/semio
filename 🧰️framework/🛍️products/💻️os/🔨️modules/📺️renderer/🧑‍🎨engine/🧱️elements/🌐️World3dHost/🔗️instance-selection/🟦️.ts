@@ -561,9 +561,11 @@ export function hoveredInteractionTargetV1(target: InteractionTarget | null | un
   return target?.id ? target : null;
 }
 
-/** 🚫️ `undefined` keeps the default mesh raycast; a no-op replaces it so a blocked instance cannot steal sibling vortex hits. */
-export function worldInstanceMeshRaycast(pickEnabled: boolean): (() => null) | undefined {
-  return pickEnabled ? undefined : () => null;
+const skipWorldInstanceRaycast = () => null;
+
+/** 🚫️ Restores the native raycast explicitly because R3F ignores undefined props. */
+export function worldInstanceMeshRaycast<T>(pickEnabled: boolean, nativeRaycast: T): T | typeof skipWorldInstanceRaycast {
+  return pickEnabled ? nativeRaycast : skipWorldInstanceRaycast;
 }
 
 /** 🚫️ Walks a GLB/instance root and disables mesh raycasts when pick is blocked. */
@@ -572,7 +574,7 @@ export function applyWorldInstanceMeshRaycast(
   pickEnabled: boolean,
   meshRaycast: unknown,
 ): void {
-  const raycast = pickEnabled ? meshRaycast : () => null;
+  const raycast = worldInstanceMeshRaycast(pickEnabled, meshRaycast);
   root.traverse((object) => {
     if (!object.isMesh) return;
     object.raycast = raycast;
@@ -802,6 +804,41 @@ export function world3dComponentInteractionTarget(instances: readonly WorldInsta
   const label = references?.[componentId];
   if (!label || !/^[1-9][0-9]{0,19}$/.test(label) || BigInt(label) > 18446744073709551615n || references!.filter(value => value === label).length !== 1) return undefined;
   return { granularity, id: `${id}~${source.handle}~${label}~${source.revision}` };
+}
+
+/** 🧩️ Projects selected interaction targets into the component indices used for drawing and dragging. */
+export function world3dSelectionForDeclaredGranularity(
+  selection: WorldSelectionRecord,
+  granularity: string,
+  instances: readonly WorldInstanceRecord[],
+  meshes: readonly WorldMeshRecord[],
+): WorldSelectionRecord {
+  if (selection.targets || (granularity !== "face" && granularity !== "edge" && granularity !== "vertex")) return selection;
+  const component = (id: string) => {
+    const plain = id.split("~", 1)[0] ?? id;
+    const end = plain.lastIndexOf(".");
+    const stem = plain.slice(0, end);
+    const suffix = `.${granularity}`;
+    const rawIndex = plain.slice(end + 1);
+    if (end < 0 || !stem.endsWith(suffix) || !/^(?:0|[1-9][0-9]*)$/u.test(rawIndex)) return;
+    const key = stem.slice(0, -suffix.length), index = Number(rawIndex);
+    if (!Number.isSafeInteger(index)) return;
+    const instance = instances.find(row => (row.interactionId ?? row.id) === key);
+    if (instance && world3dComponentInteractionTarget(instances, meshes, instance.id, granularity, index)?.id === id) {
+      return { objectId: instance.id, mode: granularity, id: index };
+    }
+  };
+  const selected = (selection.ids ?? []).flatMap(id => component(id) ?? []);
+  const objectId = selected[0]?.objectId;
+  const hovered = selection.hoveredId ? component(selection.hoveredId) : undefined;
+  return {
+    ...selection,
+    selectionMode: granularity,
+    targets: { [granularity]: true, exclusive: true },
+    activeObjectId: objectId ?? null,
+    componentIds: selected.filter(item => item.objectId === objectId).map(item => item.id),
+    hoveredComponent: hovered ?? (selection.hoveredIds ?? []).map(component).find(value => value !== undefined),
+  };
 }
 
 /** 🧿️ The pickable non-instance layers of a `World3dScene`, each named after the scene field it is

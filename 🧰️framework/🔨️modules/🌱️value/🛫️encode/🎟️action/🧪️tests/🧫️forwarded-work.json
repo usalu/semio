@@ -1,0 +1,8 @@
+{
+  "allowance": 8,
+  "priorWork": 2,
+  "turns": [
+    { "quote": 7, "committed": 0, "accepted": false, "total": 2 },
+    { "quote": 3, "committed": 3, "accepted": true, "total": 5 }
+  ]
+}

@@ -127,3 +127,21 @@ export async function partsOfEnvironmentV1({store,env,manifest,signal}){
  if(missing.includes("frontier")&&manifest&&manifest.frontier===null)missing.splice(missing.indexOf("frontier"),1);
  return Object.freeze({complete:missing.length===0,sealed:false,missing,global:found.global?.value,facts:found.facts?.value,frontier:found.frontier?.value??null,membership:found.frontier?.membership??manifest?.membership??null});
 }
+
+/** 📤️ Publishes the three global parts of a manifest the engine assembled (an overlay read: its global fragment, its fact index patched with the rows of the owners it derived, its frontier and membership) as part records of the environment the manifest was built under, with the contributors the engine knows: the whole global payload, the whole frontier and the observation digest of each owner (`facts`). A part whose newest record under that environment already is this record writes nothing. Answers the parts it wrote. */
+export async function publishPartsOfManifestV1({store,manifest,facts={},by,now=Date.now,signal}){
+ const wanted={global:{inputs:{"@global":manifest.global},value:manifest.global,membership:null},facts:{inputs:facts,value:manifest.factIndex,membership:null},...manifest.frontier?{frontier:{inputs:{"@frontier":manifest.frontier},value:manifest.frontier,membership:manifest.membership??null}}:{}},written=[];
+ for(const[part,body]of Object.entries(wanted)){
+  signal?.throwIfAborted();
+  const existing=await store.newest(part,manifest.env,{signal}),record=makePartRecordV1({part,env:manifest.env,...body,seq:await store.nextSeq(part),at:now(),by});
+  if(existing?.id!==record.id){await store.put(record);written.push(part);}
+ }
+ return written;
+}
+
+/** 🛡️ The stored documents the newest part records name, per directory of the generation store (`fragments`, `indexes`, `frontiers`), so the retirement of old generations keeps them. */
+export async function retainedPartsV1(store){
+ const out={fragments:[],indexes:[],frontiers:[]};
+ for(const[part,key]of[["global","fragments"],["facts","indexes"],["frontier","frontiers"]]){const record=await store.latest(part);if(record)out[key].push(record.value);}
+ return out;
+}

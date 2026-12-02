@@ -13,8 +13,9 @@ Feature: Scale and mode of the 3D model are one choice with the 2D drawing
     Then the viewer's polite status names the scale, the mode of the scene and the representation in the reader's language
   Scenario: One scale and one view for 2D and 3D
     Given the viewer of an asset in the 3D model viewpoint
-    When a scale or mode is chosen in the stage or in the controls of the viewer
-    Then both show the same choice, the same patch reaches the address, and the 2D drawing of the next viewpoint is drawn at that scale and view
+    Then the inspector alone offers representation and drawing scale while the stage offers camera controls
+    When a scale or representation is chosen in the inspector
+    Then the choice reaches the address, and the next 2D drawing uses that scale and representation
   Scenario: The custom element
     When the stage of a staffage-figure element chooses a scale or a mode
     Then the attributes scale and view follow and the events staffage-scale and staffage-view fire
@@ -29,3 +30,4 @@ Feature: Scale and mode of the 3D model are one choice with the 2D drawing
     Given a preset drawing scale
     When the reader chooses Custom
     Then the denominator is editable and selecting a preset closes the editor
+    And the comparison and playground use the same preset and custom-scale interaction

@@ -1,0 +1,16 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+const root = process.cwd();
+const registry = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry";
+const { renderCatalogFiles, publishCatalogFilesV1 } = await import(resolve(root, registry, "📽️projection/🟦️.ts"));
+const { TAXONOMY } = await import(resolve(root, registry, "🔎️discovery/🟦️.ts"));
+const { recordingCatalogViewV1, writeCatalogReceiptV1 } = await import(resolve(root, registry, "🧾️catalog-receipt/🟦️.ts"));
+const { registryCatalogInputView } = await import(resolve(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts"));
+const { specificCatalogPublicationV1 } = await import(resolve(root, "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts"));
+const publication = specificCatalogPublicationV1((path: string) => readFileSync(resolve(root, path), "utf8"));
+const recording = recordingCatalogViewV1(registryCatalogInputView(root, TAXONOMY), root);
+const result = renderCatalogFiles(root, recording.view, "exclude", publication);
+const output = resolve(root, publication.outputRoot);
+publishCatalogFilesV1(output, result.files);
+writeCatalogReceiptV1(root, output, recording.observations());
+console.log(`Generated ${result.playgrounds.length} playgrounds`);

@@ -1,5 +1,17 @@
 {
-  "request": ["describe", "raster", "--profile", "prototype", "--facet", "invalid"],
+  "request": [
+    "describe",
+    "raster",
+    "--profile",
+    "prototype",
+    "--facet",
+    "invalid"
+  ],
   "refusal": "usage: components describe",
-  "runtimeProvider": "📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts"
+  "runtimeProvider": "📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts",
+  "iterateSnapshot": {
+    "flag": "--snapshot-sources",
+    "facet": "browser",
+    "buildOption": "snapshotSources"
+  }
 }

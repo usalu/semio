@@ -2,7 +2,7 @@
 use semio_framework_pack_json::ArtifactCanonicalJsonTree;
 use semio_os_spr::Edit;
 use semio_framework_value::{ErasedSnapshotRetirement, ValueError, RetainedAllocationEffect, RetirementPollExit};
-use crate::native_source::{polled, paid_progress};
+use crate::funded_work::{polled, paid_progress};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneSource, RetainedCloneSourceAdmission, RetainedCloneStep};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use std::mem::size_of;

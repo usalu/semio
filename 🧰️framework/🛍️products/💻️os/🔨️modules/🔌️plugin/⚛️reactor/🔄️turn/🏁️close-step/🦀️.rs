@@ -10,7 +10,7 @@ use semio_plugin_actor_host::requests;
 use crate as turn;
 
 #[doc(hidden)]
-pub fn step_reactor_close(cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+pub fn step_reactor_close(ingress:std::pin::Pin<&turn::ReactorTurnState>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
     REACTOR_CLOSES.with(|closes| {
         let Ok(mut closes) = closes.try_borrow_mut() else { return Ok(false) };
         let start = REACTOR_CLOSE_CURSOR.with(Cell::get);
@@ -19,7 +19,7 @@ pub fn step_reactor_close(cx:&mut semio_framework_job::StepContext<'_>) -> Resul
         let state = closes.slots.get_mut(index).expect("selected exact active close");
         if !turn::original_receiving_sources_empty(state.key){return Ok(true)}
         let complete = if !state.command_ingress_complete {
-            state.command_ingress_complete = turn::close_command_ingress_step(state.key,cx)?;
+            state.command_ingress_complete = turn::close_command_ingress_step(ingress,state.key,cx)?;
             false
         } else if !state.requests_complete {
             state.requests_complete = REGISTRY.with(|registry| registry.cancel_instance_step(&mut state.request_cursor) == requests::RequestCloseStep::Complete);

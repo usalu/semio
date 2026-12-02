@@ -37,6 +37,7 @@ fn mounted_path_advances_one_reconcile_opportunity_per_grant() {
 
 #[test]
 fn mounted_document_tree_publishes_nested_interactive_rows() {
+    let _arena = ui_contract::testkit::UiArenaFixture::new();
     let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("independently authored original patch fixture caller");
     let mut original_context=original_caller.context();let cx=&mut original_context;
     let result=(||{
@@ -92,6 +93,8 @@ fn mounted_document_tree_publishes_nested_interactive_rows() {
     assert_eq!(nodes.len(), fixture["nodes"].as_u64().unwrap() as usize);
     let activates = |node: &&&ui_contract::UiNodeRecord| matches!(&node.component, ui_contract::Component::TreeItem(props) if props.target.as_ref().is_some_and(|target| target.activation.is_some()));
     assert_eq!(nodes.iter().filter(activates).count(), fixture["interactiveRows"].as_u64().unwrap() as usize);
+    close_test_patch(patch);
+    close_instance_to_empty(&tracker, 1, cx);
 
     })();
     let fuel=original_context.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original patch fixture caller paid source close");result
@@ -231,6 +234,51 @@ fn mounted_catalogue_reports_producer_failure_once_before_cleanup() {
 
     })();
     let fuel=original_context.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original patch fixture caller paid source close");result
+}
+
+#[test]
+fn producer_fault_preserves_the_acknowledged_reconciler_for_the_next_diff() {
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller");
+    let mut context = caller.context();
+    let cx = &mut context;
+    let result = (|| {
+        let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
+        let tracker = PatchTracker::new();
+        let surface = "73:producer-fault";
+        let admit = |tree: ComponentTree, cx: &mut semio_framework_job::StepContext<'_>| {
+            let mut grant = reserve(&tracker, ui_contract::SurfaceId::try_from(surface).unwrap()).expect("surface admission");
+            let mut source = Some(tree);
+            assert!(grant.commit_source(&mut source, cx).unwrap());
+        };
+        admit(leaf("root", "before"), cx);
+        let first = acknowledge_one_publication(&tracker, surface, cx).expect("first publication");
+        let revision = first.revision;
+        assert!(revision.0 > 0);
+        close_test_patch(first);
+        drain_released_output(&tracker, surface, 1, cx);
+        let mut bad = leaf("root", "bad").root;
+        bad.children.try_push(leaf("duplicate", "one").root).unwrap();
+        bad.children.try_push(leaf("duplicate", "two").root).unwrap();
+        admit(ComponentTree::new(bad), cx);
+        let mut fault = None;
+        for _ in 0..65_536 {
+            tracker.drive_one(cx).unwrap();
+            if let Some(value) = tracker.take_render_fault() { fault = Some(value); break; }
+        }
+        assert!(fault.is_some(), "duplicate source reports a producer fault");
+        drain_released_output(&tracker, surface, 2, cx);
+        let restored = tracker.state.borrow().slots.iter().flatten().find(|slot| slot.surface.as_ref() == surface).unwrap().reconciler.as_ref().unwrap().revision();
+        assert_eq!(restored, revision, "cleanup preserves the acknowledged canonical root");
+        admit(leaf("root", "after"), cx);
+        let next = acknowledge_one_publication(&tracker, surface, cx).expect("next publication");
+        assert_eq!(next.base_revision, revision, "the next diff is based on the host's acknowledged root");
+        close_test_patch(next);
+        close_instance_to_empty(&tracker, 73, cx);
+    })();
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("original caller retirement");
+    result
 }
 
 #[test]

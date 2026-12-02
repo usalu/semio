@@ -1,4 +1,9 @@
 {
+  "utilityCases": [
+    { "id": "reserved-ready", "action": "paste", "staged": { "position": 3 }, "expectedDisabled": false, "expectedNativeDisabled": false },
+    { "id": "reserved-missing", "action": "paste", "staged": {}, "expectedDisabled": true, "expectedNativeDisabled": false },
+    { "id": "ordinary-ready", "action": "addNode", "staged": { "position": 3 }, "expectedDisabled": true, "expectedNativeDisabled": true }
+  ],
   "cases": [
     {
       "id": "en-missing",

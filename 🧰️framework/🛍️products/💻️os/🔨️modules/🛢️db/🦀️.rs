@@ -23,11 +23,13 @@ pub mod engine {
 }
 
 pub mod security {
-    pub use db_security::{Action, BudgetRegistry, Grant, Principal, ReplayGuard, RoleBasedPolicy, SecurityGate, TenantId};
+    pub use db_security::{Action, BudgetRegistry, DocumentLane, Grant, Principal, ReplayGuard, RoleBasedPolicy, SecurityGate, TenantId};
 }
 
 pub mod storage {
-    pub use db_io_core::{DB_IO_OPERATION_PAGES, DB_IO_PAGE_BYTES, DbIoPageWriter, DbIoPages, DbIoTaskKind, PayloadStorage, WalStorage, claimed_backend};
+    pub use db_io_core::{DB_IO_OPERATION_PAGES, DB_IO_PAGE_BYTES, DbIoPageWriter, DbIoPages, DbIoTaskKind, PayloadStorage, WalStorage};
+    #[cfg(feature = "claimed-backend-laws")]
+    pub use db_io_core::claimed_backend;
     pub use db_io_driver::DbStorageOpenRejected;
     pub use db_io_registry::{db_io_census, db_io_copy_pages};
     pub use db_storage::{DbBackend, WalRef};

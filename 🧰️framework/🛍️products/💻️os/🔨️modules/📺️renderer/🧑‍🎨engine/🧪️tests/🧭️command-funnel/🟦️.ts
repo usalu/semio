@@ -1,21 +1,24 @@
 /** 🧭️ The input funnel resolves a surface dispatch of a declared command to its command address once: a panel row reaches `handleCommand`, a window action stays on `handleAction`, and an undeclared id is still refused. */
 import { describe, expect, it, vi } from "vitest";
+import { SemioFaultError } from "@semio-tech/framework";
+import { createDocumentLoadGateV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
 import { createInputLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { runShellInput } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts";
 
 const withDefaults = <T extends object>(base: T): T => new Proxy(base, { get: (target, key) => (key in target ? (target as Record<PropertyKey, unknown>)[key] : vi.fn(() => undefined)) });
 const output = { output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, uiScope: { kind: "none" } };
 
-function harness(role = "editor") {
+function harness(role = "editor", naturalAsAction = false) {
   const app = {
     id: "editor",
     role,
     controllerId: "editor-controller",
     defaultModeId: "edit",
+    panelTabs: [],
     modes: [{ id: "edit", commands: [{ id: "modeVerb", kind: "mutation", semantics: {} }] }],
-    actions: [],
-    commands: [{ id: "addLayer", kind: "mutation", semantics: {} }, { id: "saveArtifactFile", kind: "shell", semantics: {} }, { id: "openArtifactFile", kind: "shell", semantics: {} }],
-    windowKinds: [{ id: "main", actions: [{ id: "pan", kind: "view", semantics: {} }] }],
+    actions: naturalAsAction ? [{ id: "saveArtifactFile", kind: "shell", semantics: {} }, { id: "openArtifactFile", kind: "shell", semantics: {} }] : [],
+    commands: [{ id: "addLayer", kind: "mutation", semantics: {} }, ...(naturalAsAction ? [] : [{ id: "saveArtifactFile", kind: "shell", semantics: {} }, { id: "openArtifactFile", kind: "shell", semantics: {} }])],
+    windowKinds: [{ id: "main", actions: [{ id: "pan", kind: "view", semantics: {} }, { id: "setCamera", kind: "view", semantics: {} }] }],
   };
   const handleCommand = vi.fn(async () => output);
   const handleAction = vi.fn(async () => output);
@@ -23,15 +26,19 @@ function harness(role = "editor") {
   const session = { pluginId: "p", instanceId: 1, app, viewState: { activeModeId: "edit", activeWindowKindId: "main" } };
   const ledger = createInputLedgerV1();
   const notices: string[] = [];
+  const levels: string[] = [];
+  const loadGate = createDocumentLoadGateV1();
+  const activeWindowIdRef: { current: string | null } = { current: null };
+  let completion: unknown = { operation: 0n, revision: 0n };
   const documentTransfer = { saveNaturalFile: vi.fn(async () => {}), openNaturalFile: vi.fn(async () => {}), exportDocumentArchive: vi.fn(async () => {}), importDocumentArchive: vi.fn(async () => {}) };
-  const send = async (verb: string) => {
-    const input = { controllerId: "editor-controller", action: verb, args: { id: 1 } };
-    const entry = ledger.issue(input, { windowId: null, origin: "agent" });
+  const send = async (verb: string, commandAddress?: { owner: { app: { pluginId: string; appId: string } }; commandId: string }, origin: "agent" | "tick" | "gesture" = "agent") => {
+    const input = { controllerId: "editor-controller", action: verb, args: { id: 1 }, commandAddress };
+    const entry = ledger.issue(input, { windowId: activeWindowIdRef.current, origin });
     const settle = (outcome: never) => { ledger.settle(outcome); return outcome; };
     const ports = withDefaults({
       requested: input, entry, session, primaryPluginId: "p", hostMode: false, panel: null,
       loadedPlugins: [{ handle, manifest: { pluginId: "p", apps: [app], commands: [] } }],
-      clipboardFragmentRef: { current: null }, activeWindowIdRef: { current: null }, spawnedIdsRef: { current: [] }, extraWindowInstancesRef: { current: [] },
+      clipboardFragmentRef: { current: null }, activeWindowIdRef, spawnedIdsRef: { current: [] }, extraWindowInstancesRef: { current: [] },
       tutorialPlayingRef: { current: false }, tutorialRecordingRef: { current: false }, tutorialDrivenRef: { current: { active: false } }, tutorialRecorderRef: { current: null },
       activeToolIdRef: { current: null }, activeUtilityByWindowIdRef: { current: {} }, identityRef: { current: null }, uiLocaleRef: { current: "en" }, uiTerminologyRef: { current: undefined },
       treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } }, sessionWorkRef: { current: { begin: () => () => {} } }, historyStore: { get: () => ({ entries: {} }) },
@@ -39,15 +46,15 @@ function harness(role = "editor") {
       captureDialogOrigin: () => undefined, isCurrentDialogOrigin: () => true, captureEffectOwner: () => ({ session }), isCurrentEffectOwner: () => true,
       directBrowserActorForSession: () => null, dropForSealedInstance: () => false, dropForRetiredInstance: () => false, completeIntroductionInteraction: () => {},
       applyHistoryPatch: () => {}, applyLeftoverInteractionView: () => {}, applyHostEffects: async () => {}, refreshHistorySnapshot: () => {}, observeLocalInteraction: () => {},
-      awaitOperationSettle: async () => ({ operation: 0n, revision: 0n }), refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
+      awaitOperationSettle: async () => completion, refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
       applied: () => settle({ kind: "applied", inputSeq: entry.provenance.inputSeq } as never),
-      refuse: (reason: string, detail?: string) => settle({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: false, detail } as never),
-      core: withDefaults({ contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: { loading: () => false } }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
+      refuse: (reason: string, detail?: string, _notified?: boolean, diagnostic?: unknown, _draft?: unknown, level?: string) => { levels.push(level ?? "warning"); return settle({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: false, detail, diagnostic } as never); },
+      core: withDefaults({ contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
       propagateFailure: false, lifecycle: undefined, requiredOperationOwner: undefined, submittedOrigin: undefined, onAction: async () => { throw new Error("no follow-up"); },
     });
     return runShellInput(ports as never);
   };
-  return { send, handleCommand, handleAction, notices, documentTransfer };
+  return { send, handleCommand, handleAction, notices, documentTransfer, loadGate, levels, activeWindowIdRef, app, setCompletion: (value: unknown) => { completion = value; } };
 }
 
 describe("🧭️ input funnel command resolution", () => {
@@ -75,6 +82,23 @@ describe("🧭️ input funnel command resolution", () => {
     expect(handleAction).not.toHaveBeenCalled();
   });
 
+  it("performs declared natural-file actions in the shell", async () => {
+    const { send, handleCommand, handleAction, documentTransfer } = harness("editor", true);
+    expect((await send("openArtifactFile")).kind).toBe("applied");
+    expect((await send("saveArtifactFile")).kind).toBe("applied");
+    expect(documentTransfer.openNaturalFile).toHaveBeenCalledTimes(1);
+    expect(documentTransfer.saveNaturalFile).toHaveBeenCalledTimes(1);
+    expect(handleCommand).not.toHaveBeenCalled();
+    expect(handleAction).not.toHaveBeenCalled();
+  });
+
+  it("refuses a natural-file command addressed to another owner", async () => {
+    const { send, documentTransfer } = harness("editor", true);
+    const outcome = await send("openArtifactFile", { owner: { app: { pluginId: "other", appId: "editor" } }, commandId: "openArtifactFile" });
+    expect(outcome).toMatchObject({ kind: "refused", reason: "undeclared-action" });
+    expect(documentTransfer.openNaturalFile).not.toHaveBeenCalled();
+  });
+
   it("keeps a window action on the action port", async () => {
     const { send, handleCommand, handleAction } = harness();
     await send("pan");
@@ -96,4 +120,42 @@ describe("🧭️ input funnel command resolution", () => {
     expect(handleCommand).not.toHaveBeenCalled();
     expect(handleAction).not.toHaveBeenCalled();
   });
+});
+
+for (const row of [{ origin: "tick", level: "debug" }, { origin: "gesture", level: "warning" }] as const) it(`correlates a ${row.origin} camera input with its actual active document load`, async () => {
+  const h = harness();
+  const release = h.loadGate.begin("p", 1);
+  h.activeWindowIdRef.current = "main";
+  h.handleAction.mockResolvedValueOnce({ ...output, output: { operationId: "9", generation: "1" } } as never);
+  h.setCompletion({ operation: 9n, revision: 0n, fault: new SemioFaultError({ origin: "framework", code: "interactive-job.cancelled", severity: "error", message: "cancelled", scope: {}, retryable: false }) });
+  const result = await h.send("setCamera", undefined, row.origin);
+  expect(result).toMatchObject({ kind: "refused", detail: "interactive-job.cancelled", diagnostic: { code: "interactive-job.cancelled" } });
+  expect(h.levels).toEqual([row.level]);
+  release();
+});
+
+it("does not borrow a camera view declaration from another window", async () => {
+  const h = harness();
+  h.app.windowKinds.push({ id: "other", actions: [{ id: "setCamera", kind: "mutation", semantics: {} }] });
+  h.activeWindowIdRef.current = "other";
+  const release = h.loadGate.begin("p", 1);
+  h.handleAction.mockResolvedValueOnce({ ...output, output: { operationId: "9", generation: "1" } } as never);
+  h.setCompletion({ operation: 9n, revision: 0n, fault: new SemioFaultError({ origin: "framework", code: "interactive-job.cancelled", severity: "error", message: "cancelled", scope: {}, retryable: false }) });
+  const result = await h.send("setCamera", undefined, "tick");
+  expect(result).toMatchObject({ kind: "refused", detail: "interactive-job.cancelled" });
+  expect(h.levels).toEqual(["warning"]);
+  release();
+});
+
+it("does not borrow a window view kind for a typed command with no declared kind", async () => {
+  const h = harness();
+  h.app.commands.push({ id: "setCamera", semantics: {} } as never);
+  h.activeWindowIdRef.current = "main";
+  const release = h.loadGate.begin("p", 1);
+  h.handleCommand.mockResolvedValueOnce({ ...output, output: { operationId: "9", generation: "1" } } as never);
+  h.setCompletion({ operation: 9n, revision: 0n, fault: new SemioFaultError({ origin: "framework", code: "interactive-job.cancelled", severity: "error", message: "cancelled", scope: {}, retryable: false }) });
+  const result = await h.send("setCamera", { owner: { app: { pluginId: "p", appId: "editor" } }, commandId: "setCamera" }, "tick");
+  expect(result).toMatchObject({ kind: "refused", detail: "interactive-job.cancelled" });
+  expect(h.levels).toEqual(["warning"]);
+  release();
 });

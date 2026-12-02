@@ -7,6 +7,7 @@ import { createWasmModuleLoader, type Board2dWasmSession } from "@semio-tech/fra
 import * as flowSessionLoader from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
 import { Board2dHost, beginBoardPeerGesture, endBoardPeerGesture, unregisterBoard2dPeer, boardPeerOwnsGesture } from "@semio-tech/framework-renderer-react";
 import boardSessionFixture from "../../../🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️wasm/🧪️tests/🧫️fixtures/🔣️session-factory.json";
+import { PUZZLE_BOARD_SESSION_FACTORIES } from "../../../🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️wasm/🟦️.ts";
 import boardSessionSchema from "../../../🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json";
 
 const noopAction = () => {};
@@ -74,7 +75,7 @@ describe("app-owned surface session factories", () => {
     const createA = vi.fn().mockResolvedValueOnce(sessions[0]).mockResolvedValueOnce(sessions[1]);
     const createB = vi.fn().mockResolvedValueOnce(sessions[2]).mockResolvedValueOnce(sessions[3]);
     const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 640, 480));
-    const content = (scope: flowSessionLoader.BoardPeerScope, create: () => Promise<Board2dWasmSession>, id: string) => boardTestHost({ pluginId: "puzzle", appId: "s.puzzle2d@1/*#editor", instanceId: 1, scope, create }, id);
+    const content = (scope: flowSessionLoader.BoardPeerScope, create: () => Promise<Board2dWasmSession>, id: string) => boardTestHost({ pluginId: "puzzle", appId: "s.puzzle.puzzle2d@1/*#editor", instanceId: 1, scope, create }, id);
     const views = [render(content(a, createA, "pane.a")), render(content(a, createA, "pane.b")), render(content(b, createB, "pane.a")), render(content(b, createB, "pane.b"))];
     try {
       await waitFor(() => sessions.forEach((session) => expect(session.attach_canvas).toHaveBeenCalledOnce()));
@@ -106,15 +107,17 @@ describe("app-owned surface session factories", () => {
     const newSession = boardTestSession();
     const pending = Promise.withResolvers<void>();
     vi.mocked(oldSession.attach_canvas).mockReturnValue(pending.promise);
-    const factory = { pluginId: "puzzle", appId: "s.puzzle2d@1/*#editor", instanceId: 1, scope, create: vi.fn().mockResolvedValueOnce(oldSession).mockResolvedValueOnce(newSession) };
+    const factory = { pluginId: "puzzle", appId: "s.puzzle.puzzle2d@1/*#editor", instanceId: 1, scope, create: vi.fn().mockResolvedValueOnce(oldSession).mockResolvedValueOnce(newSession) };
     const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 640, 480));
     const first = render(boardTestHost(factory, "pane.a"));
     await waitFor(() => expect(oldSession.attach_canvas).toHaveBeenCalledOnce());
-    const oldPeer = scope.peers.get("board")!.get("pane.a")!;
+    expect(scope.peers.get("board")?.get("pane.a")).toBeUndefined();
+    const oldPeer = { session: oldSession, onPeerGestureEnded: vi.fn() };
     first.unmount();
     const next = render(boardTestHost(factory, "pane.a"));
     try {
-      await waitFor(() => expect(newSession.attach_canvas).toHaveBeenCalledOnce());
+      await waitFor(() => expect(scope.peers.get("board")?.get("pane.a")).toBeDefined());
+      expect(newSession.attach_canvas).toHaveBeenCalledOnce();
       const successor = scope.peers.get("board")!.get("pane.a")!;
       beginBoardPeerGesture(scope, "board", "pane.a", successor);
       unregisterBoard2dPeer(scope, "board", "pane.a", oldPeer);
@@ -162,7 +165,7 @@ describe("app-owned surface session factories", () => {
     const view = render(
       createElement(
         flowSessionLoader.BoardSessionFactoryContext.Provider,
-        { value: { pluginId: "puzzle", appId: "s.puzzle2d@1/*#editor", instanceId: 1, create: () => constructed.promise, scope: flowSessionLoader.createBoardPeerScope() } },
+        { value: { pluginId: "puzzle", appId: "s.puzzle.puzzle2d@1/*#editor", instanceId: 1, create: () => constructed.promise, scope: flowSessionLoader.createBoardPeerScope() } },
         createElement(Board2dHost, {
           node: {
             type: "componentScene",
@@ -231,7 +234,8 @@ describe("app-owned surface session factories", () => {
     const create = vi.fn(async (): Promise<Board2dWasmSession> => {
       throw new Error("A lookup must not construct a session");
     });
-    const registrations = boardSessionFixture.appIds.map((appId) => ({ kind: "board-2d" as const, pluginId: boardSessionFixture.pluginId, appId, create }));
+    const registrations = PUZZLE_BOARD_SESSION_FACTORIES.map((registration) => ({ ...registration, create }));
+    expect(registrations.map((registration) => registration.appId)).toEqual(boardSessionFixture.appIds);
     for (const scope of boardSessionFixture.scopes) {
       const resolved = flowSessionLoader.resolveAppSurfaceSessionFactory(registrations, scope);
       expect(resolved !== null).toBe(scope.matches);

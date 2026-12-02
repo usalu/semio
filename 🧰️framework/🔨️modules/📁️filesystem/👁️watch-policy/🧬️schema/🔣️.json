@@ -166,7 +166,8 @@
       "replicate": "never",
       "unwatched": [
        "nx",
-       "vite"
+       "vite",
+       "replica"
       ],
       "divergence": "excluded"
      },

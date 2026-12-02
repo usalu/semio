@@ -1,0 +1,11 @@
+# MCP Repository Root Binding
+
+The installed Go launcher previously bound the current directory even when no repository was present, so a process launched from `/` served empty resources and could write under `/.🧬semio`. The Go and Rust selectors now use an explicit root first, then `SEMIO_WORKSPACE_ROOT`, then `REPO_ROOT`, then the nearest ancestor with both a `📋️project.json` file and a `package.json` containing `workspaces`. Supplied directories are trusted and validated physically; absent discovery fails. The Go launcher binds the selected root without rediscovering it.
+
+The Go and Rust root-selection corpus tests passed; the shared fixture and schema also passed an independent SQLite/Ajv oracle. The first Rust run exposed a test fixture error: its supposedly unrelated directory was nested within the actual checkout. The fixture now starts that case at the filesystem root, and the corrected run passed.
+
+An actual stdio probe of the rebuilt Go artifact from filesystem root confirmed no-root refusal and nonempty goals, but exposed `repo://tickets` exceeding the 1 MiB response limit. The bounded Go server now returns a first page in the repository listing order with an explicit continuation cursor; `ticket_page` returns further pages and refuses stale cursors if the listing changes. It preserves exact text, including multi-line YAML. The Go pagination and shared output-schema tests passed, as did independent SQLite/Ajv validation of the shared pagination fixture. After routing both Go launcher forms through the bounded server, actual stdio probes of the environment and explicit-root routes returned goals, tickets and the next page.
+
+Rust has the same 1 MiB response limit and implements the same continuation contract. Its shared fixture and synthetic JSON-RPC discovery, resource and continuation tests passed. The separately callable Go CLI `RunMCP` / `CreateMcpServer` factory now uses the same Go paging helper and advertises the tool; its tool-schema test and an actual stdio probe of goals, tickets and continuation passed.
+
+The Go protocol proofs use disposable binaries; the installed executable and the connected server remain unchanged until host-side installation and restart. The Rust executable was not exercised against the live checkout; its protocol test uses a synthetic repository.

@@ -1,6 +1,6 @@
 /** 🖍️ Executes an existing Draw native lifecycle binary against one exact new publication. */
 import { createHash } from "node:crypto";
-import { copyFile, lstat, mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
+import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -24,14 +24,18 @@ if (action !== "plan" && !values.executable) throw Error("An existing dedicated 
 const executable = values.executable ? resolve(values.executable) : undefined;
 const home = await realpath(resolve(values.home ?? process.env.SEMIO_HOME ?? homedir()));
 const { Blake3Hasher, blake3Hex } = await import(join(framework, "🔨️modules/🔏️hash/🟦️.ts"));
-const { componentModelLayoutV1 } = await import(join(plugin, "📦️model/📋️contract/🟦️.ts"));
+const { componentModelLayoutV1, readComponentModelHeadV1 } = await import(join(plugin, "📦️model/📋️contract/🟦️.ts"));
+const { repositoryCachePartitionRootDataV1 } = await import(join(framework, "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts"));
 const { COMPONENT_RECEIPT_MAX_BYTES, parseComponentReceiptV1, componentReceiptBindsV1, componentProfileV1 } = await import(join(plugin, "🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts"));
 const { CATALOG_DESCRIPTOR_MAX_BYTES } = await import(join(plugin, "📇️registry/✅️catalog-verification/🟦️.ts"));
 const { verifySemanticDescriptorPairBytesV1 } = await import(join(plugin, "📇️registry/✅️catalog-verification/🧬️descriptor-pair/🟦️.ts"));
 const { fileDigest, readArtifactBytesV1, readArtifactPrefixV1 } = await import(join(plugin, "🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts"));
 const { validateDrawGuestScenarios } = await import(join(root, draw, "🧪️tests/🌐️guest/🟦️.ts"));
 const mode = componentProfileV1(values.mode);
-const model = resolve(values.model ?? componentModelLayoutV1(join(root, ".cache/b/p/m"), { version: 1, mode, pluginId: "draw", cratePath: draw + "/🧩️component/📦️packages/🦀️rust" }).path);
+const layout = componentModelLayoutV1(repositoryCachePartitionRootDataV1(root, "products"), { version: 1, mode, pluginId: "draw", cratePath: draw + "/🧩️component/📦️packages/🦀️rust" });
+const model = values.model === undefined
+  ? join(layout.directory, readComponentModelHeadV1(JSON.parse(await readFile(layout.head, "utf8"))).generation)
+  : resolve(values.model);
 const files = ["📦️component.wasm", "🔣️.json", "🛂️.descriptor.semio", "🧾️receipt.json"] as const;
 
 async function inspect(directory: string) {

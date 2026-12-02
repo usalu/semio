@@ -120,7 +120,7 @@ test("the budget is divided between agents: one agent in two worktrees never sho
   const addresses=row.rows.map(each=>agentSessionAddressV1(open(each.address.slice(0,12),each.agent,each.weight)));
   const rows=agentSessionCapacityRowsV1({grants:[],waiters:addresses.map((session,at)=>({session,weight:row.rows[at]!.weight}))},setup.sessions),byAddress=new Map(rows.map(each=>[each.address,each.shareBasisPoints]));
   const got=Object.fromEntries(row.rows.map((each,at)=>[each.address,byAddress.get(addresses[at]!)]));
-  expect(got,row.name).toEqual(row.shares as Record<string,number>);expect(got,row.name).toEqual(oracle[index]!);
+  expect(got,row.name).toEqual(row.shares as Record<string,number|undefined>);expect(got,row.name).toEqual(oracle[index]!);
   for(const each of rows)expect(each.waiters>0?each.shareBasisPoints:1,row.name).toBeGreaterThan(0);
  }
 });

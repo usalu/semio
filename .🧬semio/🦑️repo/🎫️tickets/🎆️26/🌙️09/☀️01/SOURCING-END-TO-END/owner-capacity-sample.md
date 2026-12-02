@@ -1,0 +1,3 @@
+# Owner Capacity Sample
+
+At the read-only sample the active owner grant (PID 23440) held seven jobs and 4,759 MB, with 3,739 MB observed and no owner request waiting. Host memory pressure was `warn`, the memory guard was tight, and only 559 MB was spare; an unrelated 768 MB command was waiting. A lightweight process-tree sample could not be admitted under the raised host pressure, so this evidence does not establish how many CPUs the current dependency chain uses or whether a particular unit waits on a broker, wrapper or I/O. It does not justify increasing the future cap while host memory remains similarly constrained. No running process was modified.

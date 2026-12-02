@@ -16,10 +16,8 @@ export const STYLE_DE: Record<keyof typeof STYLE_EN, string> = {
   "style.failed": "Die Fassung im Stil {name} konnte nicht gelesen werden. Verbindung prüfen und erneut versuchen.",
   "style.reason.analytic": "Messansichten (thermisch, Kräfte, Momente) zeigen immer das realistische Modell; eine Zeichnungsdarstellung wählen, um einen Stil zu wählen.",
   "style.reason.none": "Von diesem Asset wurde noch keine Fassung im Stil {name} gezeichnet.",
-  "style.reason.range": "Die Fassung im Stil {name} ist für 1:{min} bis 1:{max} gezeichnet, nicht für 1:{scale}.",
+  "style.reason.range": "Die Fassung im Stil {name} ist für {scales} gezeichnet, nicht für 1:{scale}.",
   "style.reason.volume": "Das 3D-Modell und die Axonometrie im Stil {name} sind für {scales} gebaut, nicht für 1:{scale}.",
   "style.reason.unknown": "Der Stil {name} gehört nicht zum Katalog.",
-  "style.chips": "Stile",
-  "style.chipTitle": "Gezeichnet im Stil {name}",
   "filters.styles": "Stile",
 };

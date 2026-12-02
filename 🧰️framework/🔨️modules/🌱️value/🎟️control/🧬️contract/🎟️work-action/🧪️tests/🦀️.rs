@@ -80,3 +80,29 @@ fn performed_work_keeps_source_context_refusal_independent(){
 fn finished_work_proof_keeps_original_owner_while_next_action_runs(){
  let mut issuer=OriginalWorkActionIssuer::new();let foreign=OriginalWorkActionIssuer::new();let mut scope=OriginalWorkScope::new();let other_scope=OriginalWorkScope::new();let reservation=issuer.issue(&mut scope,2).unwrap();let mut original=None;issuer.commit(&mut scope,reservation,2,&mut original).map_err(|(error,_)|error).unwrap();let identity=original.as_ref().unwrap().action_identity();let address=original.as_ref().unwrap() as *const OriginalWorkActionProof;assert!(!issuer.validates_finished(&scope,original.as_ref().unwrap(),2));issuer.finish_retained(&mut scope,&mut original).unwrap();assert_eq!(original.as_ref().unwrap() as *const OriginalWorkActionProof,address);assert_eq!(original.as_ref().unwrap().action_identity(),identity);assert!(original.as_ref().unwrap().is_finished());assert!(issuer.validates_finished(&scope,original.as_ref().unwrap(),2));assert!(!foreign.validates_finished(&scope,original.as_ref().unwrap(),2));assert!(!issuer.validates_finished(&other_scope,original.as_ref().unwrap(),2));assert!(!issuer.validates_finished(&scope,original.as_ref().unwrap(),3));let next=issuer.issue(&mut scope,1).unwrap();let mut next_proof=None;issuer.commit(&mut scope,next,1,&mut next_proof).map_err(|(error,_)|error).unwrap();assert!(issuer.validates_finished(&scope,original.as_ref().unwrap(),2));issuer.finish(&mut scope,&mut next_proof).unwrap();drop(original);assert!(!issuer.has_live_actions());assert!(!scope.has_live_actions());
 }
+
+#[test]
+fn resident_receiving_committed_proof_keeps_only_its_original_source(){
+ struct Producer{source:crate::OriginalSourceTurnIssuer}
+ impl OriginalWorkRecipient for Producer{
+  type Context<'a,'b>=&'a crate::OriginalSourceTurn where 'b:'a;
+  fn validate_context<'a,'b>(&self,turn:&Self::Context<'a,'b>)->Result<(),ValueError> where 'b:'a{self.source.validate(turn).map_err(Into::into)}
+  fn source_turn<'a,'b>(&self,turn:&Self::Context<'a,'b>)->Option<crate::OriginalSourceTurnIdentity> where 'b:'a{Some(turn.identity())}
+  fn admits<'r,'a,'b>(&mut self,_:&mut Self::Context<'a,'b>,quote:OriginalWorkQuote<'r>,_:u64,_:u64)->OriginalWorkQuoteComplete<'r> where 'b:'a{quote.complete(Ok(true))}
+  fn settle_partial<'r,'a,'b>(&mut self,turn:&mut Self::Context<'a,'b>,check:OriginalWorkPartialCheck<'r>)->OriginalWorkPartialCheckComplete<'r> where 'b:'a{check.complete(self.validate_context(turn))}
+  fn recover_partial<'r,'a,'b>(&mut self,_:&mut Self::Context<'a,'b>,check:OriginalWorkPartialCheck<'r>)->OriginalWorkPartialCheckComplete<'r> where 'b:'a{check.pending()}
+ }
+ let law:serde_json::Value=serde_json::from_str(include_str!("resident-proof.json")).unwrap();
+ for marked in [false,true]{
+  let source=crate::OriginalSourceTurnIssuer::new();let first=source.issue().unwrap();let foreign=source.issue().unwrap();let mut context=&first;let mut authority=OriginalWorkAuthority::new(Producer{source});let(mut action,mut proof)=(None,None);
+  authority.with_loan(&mut context,|loan|{let mut loan=loan.reborrow();let mut work=OriginalWork::empty();work.recipient=Some(&mut loan);let reserved=law["reserved"].as_u64().unwrap();
+   let admitted=if marked{crate::OriginalWorkBorrow::new(&mut work).prepare_resident_receiving(reserved,&mut action)}else{work.prepare_for_action(reserved,&mut action)}.unwrap();assert_eq!(admitted,Some(true));
+   assert_eq!(work.state.retains_resident_receiving(first.identity()),marked);
+   assert!(work.commit_for_action(u128::from(law["actual"].as_u64().unwrap()),action,&mut proof).unwrap());
+   assert!(work.state.action_identity().is_none());assert!(work.has_live_actions());assert!(!proof.as_ref().unwrap().is_finished());
+   assert_eq!(work.state.retains_resident_receiving(first.identity()),law[if marked{"marked"}else{"unmarked"}].as_bool().unwrap());assert_eq!(work.state.retains_resident_receiving(foreign.identity()),law["foreign"].as_bool().unwrap());
+   work.finish_retained_for_action(&mut proof,&mut action).unwrap();assert!(proof.as_ref().unwrap().is_finished());assert_eq!(work.state.retains_resident_receiving(first.identity()),law["finished"].as_bool().unwrap());drop(proof.take());
+  }).unwrap();assert!(!authority.has_live_actions());
+ }
+}
+

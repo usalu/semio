@@ -121,9 +121,23 @@ export function nxFinalStatusV1(input:Readonly<{code:number;signal?:string;cance
 /** 🛑️ {@link settleNxRunV1} that also says, when the run ends in a failure that stands or in an exhausted rerun, which tasks failed, why, and whether another rerun is likely to help. */
 export async function settleNxRunReportedV1(first:NxRunResultV1,label:string,rerun:()=>Promise<NxRunResultV1>,options:ChurnOptionsV1={},write:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):Promise<number>{
  let latest=first.tail,reruns=0;
- const report=():void=>{const summary=nxFailureSummaryOfTailV1(latest);if(summary)for(const line of nxFailureSummaryLinesV1(summary,reruns,options.environment??process.env))write(line);};
+ const report=():void=>{const summary=nxFailureSummaryOfTailV1(latest);if(summary){for(const line of nxFailureSummaryLinesV1(summary,reruns,options.environment??process.env))write(line);return;}for(const line of nxUnreportedTailLinesV1(latest))write(line);};
  let code:number;
  try{code=await settleNxRunV1(first,label,async()=>{reruns++;const next=await rerun();latest=next.tail;return next;},options);}catch(error){report();throw error;}
  if(code!==0)report();
  return code;
+}
+
+/** 🧯️ The last lines of the output of an Nx run that failed without a footer that names a failed task (a crash, a task runner that died, an exit status set after the tasks ended): the last `maximumTailLines` lines without colour codes, progress rows and blank lines, each cut to the declared width, under a bilingual header; empty when the run printed nothing usable. */
+export function nxUnreportedTailLinesV1(tail:string,count:number=summaryPolicy.maximumTailLines):readonly string[]{
+ const noise=new RegExp(summaryPolicy.tailNoisePattern,"u"),rows=tail.split("\n").map(plainLine).filter(line=>line.trim()!==""&&!noise.test(line)).slice(-count).map(line=>[...line].slice(0,summaryPolicy.maximumTailLineCharacters).join(""));
+ return rows.length===0?[]:[`[nx] no failed task is named; the last ${rows.length} output lines of the run follow / Keine fehlgeschlagene Aufgabe ist benannt; es folgen die letzten ${rows.length} Ausgabezeilen des Laufs`,...rows];
+}
+
+/** 🔎️ Watches who sets a non-zero `exitCode` on `target` (the process): while installed every assignment of a status other than 0 keeps the first caller stack (at most `frames` frames) as the origin, so a run that ended clean but still fails with a status set from elsewhere names the setter instead of only the number; `stop` puts the property back as found. */
+export function watchExitCodeOriginV1(target:{exitCode?:unknown}=process,frames:number=6):Readonly<{origin:()=>string|undefined;stop:()=>void}>{
+ const original=Object.getOwnPropertyDescriptor(target,"exitCode"),accessor=original?.get!==undefined||original?.set!==undefined;let value=target.exitCode,found:string|undefined;
+ const read=():unknown=>accessor?original!.get?.call(target):value,write=(next:unknown):void=>{if(accessor)original!.set?.call(target,next);else value=next;};
+ try{Object.defineProperty(target,"exitCode",{configurable:true,enumerable:original?.enumerable??true,get:read,set:next=>{if(found===undefined&&next!==undefined&&next!==null&&Number(next)!==0)found=(new Error().stack??"").split("\n").slice(2,2+frames).map(line=>line.trim()).join(" <- ");write(next);}});}catch{return Object.freeze({origin:()=>undefined,stop:()=>{}});}
+ return Object.freeze({origin:()=>found,stop:()=>{try{Object.defineProperty(target,"exitCode",accessor?original!:{value:read(),writable:true,configurable:true,enumerable:true});}catch{}}});
 }

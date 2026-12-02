@@ -155,7 +155,7 @@ static ENGINE_QUERY_RETIREMENT_RESERVATIONS: [std::sync::atomic::AtomicU64; 3] =
 static ENGINE_QUERY_RETIREMENT_PRESSURE_FAULT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[derive(Clone, Copy)]
-struct EngineQueryRetirementReservation {
+pub struct EngineQueryRetirementReservation {
     tier: u8,
     pub index: u8,
 }

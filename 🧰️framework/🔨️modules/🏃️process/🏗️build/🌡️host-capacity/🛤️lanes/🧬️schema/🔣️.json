@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/lanes/v1",
+  "title": "Capacity lanes by phase: a distinct high-memory lane for link and final steps, a reserved interactive lane for focused tests and probes, and the general lane for everything else; the high-memory lane is protected from starvation",
+  "definitions": {
+    "Policy": {
+      "description": "The authored numbers: megabytes only the interactive lane may use, phases that run in the high-memory lane (measured link peaks, one at a time), how long a high-memory request may wait before the general lane stops admitting new work, and the wait after which a request runs alone.",
+      "const": {
+        "version": 1,
+        "interactiveReserveMegabytes": 1536,
+        "highMemoryPhases": ["link", "final"],
+        "highMemoryConcurrent": 1,
+        "starveMilliseconds": 120000,
+        "aloneMilliseconds": 600000,
+        "pollMilliseconds": 15000
+      }
+    },
+    "Ask": {
+      "description": "One request and the state of the machine: the phase, whether the work is interactive, its least need and wish, the budget of an idle machine, what each lane holds now, how many runs hold anything, how long the oldest high-memory request waits and how long this one waited.",
+      "type": "object",
+      "required": ["phase", "interactive", "needMegabytes", "wantedMegabytes", "budgetMegabytes", "generalHeldMegabytes", "highMemoryHeldMegabytes", "highMemoryRunning", "interactiveHeldMegabytes", "runningTotal", "oldestHighMemoryWaitMilliseconds", "waitedMilliseconds"],
+      "additionalProperties": false,
+      "properties": {
+        "phase": {"type": "string", "minLength": 1},
+        "interactive": {"type": "boolean"},
+        "needMegabytes": {"type": "integer", "minimum": 1},
+        "wantedMegabytes": {"type": "integer", "minimum": 1},
+        "budgetMegabytes": {"type": "integer", "minimum": 0},
+        "generalHeldMegabytes": {"type": "integer", "minimum": 0},
+        "highMemoryHeldMegabytes": {"type": "integer", "minimum": 0},
+        "highMemoryRunning": {"type": "integer", "minimum": 0},
+        "interactiveHeldMegabytes": {"type": "integer", "minimum": 0},
+        "runningTotal": {"type": "integer", "minimum": 0},
+        "oldestHighMemoryWaitMilliseconds": {"type": "integer", "minimum": 0},
+        "waitedMilliseconds": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Decision": {
+      "description": "The one answer: the lane, admit (grant), wait (look again after retry), alone (nothing else runs: the least need) or refuse (above the budget of an idle machine), and the reason.",
+      "type": "object",
+      "required": ["lane", "verdict", "reason", "grantMegabytes", "retryMilliseconds", "roomMegabytes"],
+      "additionalProperties": false,
+      "properties": {
+        "lane": {"enum": ["interactive", "highMemory", "general"]},
+        "verdict": {"enum": ["admit", "wait", "alone", "refuse"]},
+        "reason": {"enum": ["fits", "no-room", "high-memory-busy", "starved-high-memory-drain", "alone-fits", "exceeds-budget"]},
+        "grantMegabytes": {"type": "integer", "minimum": 0},
+        "retryMilliseconds": {"type": "integer", "minimum": 0},
+        "roomMegabytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Messages": {
+      "const": {
+        "en": {
+          "fits": "{operation}: {lane} lane admits {grant} MB ({room} MB room)",
+          "no-room": "{operation}: {lane} lane waits for room: needs {need} MB, {room} MB free",
+          "high-memory-busy": "{operation}: the high-memory lane runs one step at a time, waits",
+          "starved-high-memory-drain": "{operation}: starts nothing new so a waiting link step can run",
+          "alone-fits": "{operation}: nothing else runs, runs alone with {grant} MB",
+          "exceeds-budget": "{operation}: needs {need} MB, an idle machine gives at most {budget} MB"
+        },
+        "de": {
+          "fits": "{operation}: Spur {lane} lässt {grant} MB zu ({room} MB Platz)",
+          "no-room": "{operation}: Spur {lane} wartet auf Platz: braucht {need} MB, {room} MB frei",
+          "high-memory-busy": "{operation}: die Hochspeicher-Spur führt einen Schritt auf einmal aus, wartet",
+          "starved-high-memory-drain": "{operation}: startet nichts Neues, damit ein wartender Link-Schritt laufen kann",
+          "alone-fits": "{operation}: nichts anderes läuft, läuft allein mit {grant} MB",
+          "exceeds-budget": "{operation}: braucht {need} MB, eine ruhende Maschine gibt höchstens {budget} MB"
+        }
+      }
+    }
+  }
+}

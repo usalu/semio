@@ -1,0 +1,12 @@
+/** 🧰 Measures posed brush and crutch contact surfaces in native model geometry. */
+import{readFileSync,writeFileSync}from"node:fs";import{resolve,join}from"node:path";import{Vector3 as V}from"three";import vectors from "./sweep-and-crutches-vectors.json";
+const root=resolve(import.meta.dir,"../../../../../../../"),base=join(root,"🎓️teaching/🏛️architecture/🧍️staffage"),{evaluateDrawing}=await import(join(base,"🔨️modules/🧮️evaluation/🟦️.ts")),{solidOf}=await import(join(base,"🔨️modules/🧊️volume/🟦️.ts")),{tessellateSolid}=await import(join(root,"🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts"));const read=p=>JSON.parse(readFileSync(p,"utf8"));const out=[];
+for(const vector of vectors){const folder=join(base,"🗂️catalog/👤️humans",vector.asset),a=read(join(folder,"🔣️.json")).asset;
+if(process.argv.includes("pure"))a.thermal.respiration.motion=[];
+const frames=[];for(let i=0;i<=(vector.asset==="person-sweeping"?160:180);i++){const t=i/100,s=evaluateDrawing(a,{kind:"clip",clip:vector.clip,timeS:t});frames.push({t,bones:s.bones});}
+for(const style of ["realistic","aquarell","goofy","retro","manga","futuristic"]){const r=style==="realistic"?a:read(join(folder,"🎭️styles",style,"🔣️.json")).rendition;for(const [scale,v]of Object.entries(r.volumes)){
+const sweep=vector.asset==="person-sweeping",solids=v.body.filter(q=>sweep?q.bone==="broom-head":q.bone==="crutch-l"||q.bone==="crutch-r"||q.bone==="ferrule-l"||q.bone==="ferrule-r");
+const geom=solids.map(q=>{const mesh=tessellateSolid(solidOf(q,q.material),{chordM:.0002,minSegments:20,maxSegments:80});const p=[];for(let i=0;i<mesh.positions.length;i+=3)p.push(new V(mesh.positions[i],mesh.positions[i+1],-mesh.positions[i+2]));return {id:q.id,bone:q.bone,p}});
+const sequence=frames.map(({t,bones})=>{let low=Infinity,id="";for(const g of geom){const f=bones[g.bone].frame;const y=Math.min(...g.p.map(p=>f.o.y+p.x*f.u.y+p.y*f.v.y+p.z*f.w.y));if(y<low){low=y;id=g.id}}return {t,low,id};});const held=sequence.filter(e=>e.t>=vector.contact[0]&&e.t<=vector.contact[1]);out.push({asset:vector.asset,style,scale,min:held.reduce((a,b)=>a.low<b.low?a:b),max:held.reduce((a,b)=>a.low>b.low?a:b),sequence});}}}
+writeFileSync(join(import.meta.dir,"🗑️generated","contact-mesh-"+(process.argv[2]??"live")+".json"),JSON.stringify(out));console.log(out.filter(x=>x.scale==="50").map(x=>[x.asset,x.style,x.min,x.max]));
+if(out.some(row=>{const test=vectors.find(v=>v.asset===row.asset);return Math.max(Math.abs(row.min.low),Math.abs(row.max.low))>test.surfaceTolerance}))process.exitCode=1;

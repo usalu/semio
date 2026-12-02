@@ -1,3 +1,4 @@
+use semio_plugin_reactor_core::reconcile_step_opportunities;
 use semio_plugin_reactor_lifecycle::with_state as with_pending;
 use semio_plugin_reactor_turn::{drive_reconcile_within, reconcile_arms_turn};
 use semio_plugin_reactor_turn_limits::{PATCH_CLOSE_UNITS_PER_TURN, PATCH_RETIREMENT_BYTES_PER_UNIT, PATCH_RETIREMENT_ITEMS_PER_UNIT};
@@ -231,6 +232,30 @@ fn a_host_blocked_ready_output_spends_no_opportunity_and_arms_nothing() {
     drain_pending_authority(cx);
     settle_tracker(&tracker, instance,cx);
 
+ })();
+ let fuel=original_context.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original reconcile fixture source close");result
+}
+
+/// 🚪️ A closing instance is retired by the close ladder, never by the drive loop: a tracker whose only work is a close reservation must spend at most one opportunity per drive instead of the whole opportunity budget, or a document-scaled close burns every turn on an empty drive while it drains.
+#[test]
+fn a_closing_instance_does_not_burn_the_drive_loops_opportunity_budget() {
+ let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("independently authored original reconcile fixture caller");
+ let mut original_context=original_caller.context();let cx=&mut original_context;
+ let result=(||{
+    let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
+    let tracker = patches::PatchTracker::new();
+    let key = instance_lifetime::NativeCloseKey::fixture(56, 1);
+    tracker.reserve_close_instance(key).expect("exact close reservation");
+    tracker.activate_close_instance(key).expect("activate retained close");
+    assert!(reconcile_arms_turn(&tracker), "a closing instance still arms the turn until its close completes");
+    let spent = drive_reconcile_within(&tracker, reconcile_step_opportunities(u64::MAX), cx).expect("reconcile drive");
+    assert!(spent <= 1, "a closing instance with nothing to drive spent {spent} opportunities: {}", tracker.debug_state());
+    for _ in 0..PATCH_CLOSE_UNITS_PER_TURN {
+        if tracker.close_step(cx).expect("original fixture tracker close") { break; }
+    }
+    assert!(tracker.close_instance_complete(key).expect("exact retained close receipt"));
+    tracker.release_close_instance(key).expect("retained close release");
+    assert!(!reconcile_arms_turn(&tracker));
  })();
  let fuel=original_context.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original reconcile fixture source close");result
 }

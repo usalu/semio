@@ -83,15 +83,3 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
       }));
   });
 }
-
-/** 🏗️ Builds and publishes the component model of one plugin through the owning component driver (facet "model"); a failed or cancelled build rejects. */
-export async function buildMcpComponentModelV1(workspace: string, invocation: ScriptInvocation, pluginId: string, progress: (line: string) => void, signal: AbortSignal): Promise<void> {
-  const [{ buildComponentClosureV1 }, { repositoryCargoNetworkV1 }, { scriptCompilerAdmissionControlV1 }] = await Promise.all([
-    import("../../../🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts"),
-    import("../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts"),
-    import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts"),
-  ]);
-  signal.throwIfAborted();
-  await buildComponentClosureV1(workspace, new Set([pluginId]), { invocation, facet: "model", network: repositoryCargoNetworkV1(invocation, workspace), control: scriptCompilerAdmissionControlV1(invocation, `mcp:component-model:${pluginId}`, 0, signal), log: progress });
-  signal.throwIfAborted();
-}

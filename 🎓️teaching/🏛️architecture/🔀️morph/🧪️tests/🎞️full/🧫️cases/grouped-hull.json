@@ -1,0 +1,10 @@
+{
+  "partCount": 225,
+  "columns": 15,
+  "recipes": [
+    { "recipe": "scatter", "relation": "many-to-many", "correspondence": { "kind": "order" } },
+    { "recipe": "gather", "relation": "many-to-one", "correspondence": { "kind": "recipe", "name": "fan-in" } }
+  ],
+  "outlinesPerAuthoredPart": 1,
+  "partMode": "hull"
+}

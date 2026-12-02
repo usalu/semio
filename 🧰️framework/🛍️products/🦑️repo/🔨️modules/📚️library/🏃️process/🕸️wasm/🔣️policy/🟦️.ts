@@ -8,7 +8,13 @@ import {withRepositoryCacheStoreV1} from "../../../⚡️caching/💾️storage/
 import {repositoryCachePartitionRootV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {withRepositoryArtifactDestinationV1,stageRepositoryArtifacts} from "../../../⚡️caching/📦️artifacts/🟦️.ts";
 import {repositoryWasmPackageRequestV1} from "../../../⚡️caching/📦️artifacts/🕸️wasm/📋️contract/🟦️.ts";
-import {wasmCompilerSelectionArgumentsV1,withProducedWasmPackageTaskV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🕸️wasm-build/🟦️.ts";
+import {wasmCompilerSelectionArgumentsV1,withProducedWasmPackageTaskV1,isWasmCompilerLaneFullV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🕸️wasm-build/🟦️.ts";
+import {retryAfterOutOfSpaceV1,reportLaneFullV1,unitCacheRootV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
+import {LANE_OWNER_VARIABLE_V1,parseLaneOwnerV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🔐️ownership/🟦️.ts";
+import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+import {CATALOG_LANGUAGES_V1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import {checkResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {NativeImageFullErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import {existsSync,readFileSync,realpathSync} from "node:fs";
 import {join,resolve,relative,dirname,basename} from "node:path";
 import {spawnSync} from "node:child_process";
@@ -54,6 +60,8 @@ export function wasmBuildEnvironment(repoRoot: string, env: NodeJS.ProcessEnv = 
 
 /** 🧭️ Selects optimizer lookup while preserving the pinned generator. */
 export function wasmPackEnvironment(repoRoot: string, bindgen: string, env: Readonly<Record<string,string|undefined>>): Record<string,string|undefined> {
+  const expectedBindgen=process.platform === "win32" ? "wasm-bindgen.exe" : "wasm-bindgen", name=basename(bindgen);
+  if ((process.platform === "win32" ? name.toLowerCase() : name) !== expectedBindgen) throw Error("wasm-pack requires the selected wasm-bindgen executable to be named " + expectedBindgen + "; set SEMIO_TOOL_WASM_BINDGEN to that named executable");
   const optimizer = env.SEMIO_WASM_OPT_BIN ? resolve(repoRoot, env.SEMIO_WASM_OPT_BIN) : preparedBinaryen(repoRoot);
   if (optimizer && basename(optimizer) !== (process.platform === "win32" ? "wasm-opt.exe" : "wasm-opt")) throw new Error("SEMIO_WASM_OPT_BIN must name a wasm-opt executable");
   const inheritedPath=env.PATH??Object.entries(env).find(([key])=>key.toUpperCase()==="PATH")?.[1],environment:Record<string,string|undefined>={...env,SEMIO_TOOL_WASM_BINDGEN:bindgen};
@@ -85,9 +93,19 @@ export async function buildRepositoryWasmWebV1(options:RepositoryWasmBuildOption
  await withRepositoryCompilerStoreV1(workspace,mode,control,environment,async(store,control)=>{
   const preparation={...repositoryCargoPreparationStorageV1(workspace),directory:requireNativeStoragePathV1(store.root,join(store.buildDirectory,"preparation"))};
   await prepareCargoWorkspaceInvocation(preparation,workspace,selection.cargo,options.componentDir,store.environment,control);
-  await withRepositoryCompilerStoreLaneV1(store,control,{crates:[owner],unitCache:false},async(store,control)=>{
+  const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],store.environment).language,report=options.report??(line=>process.stderr.write(line+"\n")),retryable=new WeakSet<object>();
+  try{await retryAfterOutOfSpaceV1({store:store.root,language,report,check:()=>checkResourceLeaseControl(control),retryable:error=>typeof error==="object"&&error!==null&&retryable.has(error)},()=>withRepositoryCompilerStoreLaneV1(store,control,{crates:[owner],unitCache:false},async(store,control)=>{
+   try{
    const compilerEnvironment=store.environment,selected=repositoryWasmBuildPolicyV1(options.rsDir,compilerEnvironment),policy={...selected,workspaceRoot:workspace,mode,sourceOwner:owner,compilerConfiguration:configuration,artifactDirectory:store.captureDirectory,buildDirectory:store.buildDirectory,sourceBoundary:store.sourceBoundary};await store.storage.recheck();
    await buildWasmWebV1({...options,cargoConfigurationSelectors:selectors,storage:store.storage,environment:compilerEnvironment,control,withCargoInputs:repositoryCargoCompilerInputsV1({workspace,invocation:options.invocation,consumption,network:repositoryCargoNetworkV1(options.invocation,workspace),control,storage:store.storage}),consume:capture=>withProducedWasmPackageTaskV1(capture,async package_=>{await withRepositoryCacheStoreV1(workspace,"products",options.invocation,package_.control,(products,productsPhase)=>{const request=repositoryWasmPackageRequestV1(products.root,package_.owner);return withRepositoryArtifactDestinationV1({workspace,invocation:options.invocation,storage:products.storage,control:products.control,phaseControl:productsPhase,directory:request.path},destination=>stageRepositoryArtifacts(destination,request.owner,package_.files));});await package_.recheck();await options.consume(capture);})},policy);await store.storage.recheck();
-  });
+   }catch(error){
+    checkResourceLeaseControl(control);
+    if(isWasmCompilerLaneFullV1(error)){
+     const lane=parseLaneOwnerV1(store.environment[LANE_OWNER_VARIABLE_V1]);
+     if(lane&&(await reportLaneFullV1({root:unitCacheRootV1(store.root),lane:lane.lane,language,report}))?.kind==="grows")retryable.add(error as object);
+    }
+    throw error;
+   }
+  }));}catch(error){if(error instanceof NativeImageFullErrorV1&&isWasmCompilerLaneFullV1(error.cause))throw error.cause;throw error;}
  });
 }

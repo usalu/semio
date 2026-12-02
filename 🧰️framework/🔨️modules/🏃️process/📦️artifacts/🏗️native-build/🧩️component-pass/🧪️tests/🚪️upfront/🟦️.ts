@@ -1,5 +1,8 @@
 /** 🚪️ Tests for the upfront storage admission of a native build. */
 import { expect, test } from "bun:test";
+import {spawnSync} from "node:child_process";
+import {nativeImageVolumeUsedBytesV1} from "../../../💾️storage/🍎️image/⚖️availability/🟦️.ts";
+import backingCases from "./🔣️backing.json" with {type:"json"};
 import { admitNativeBuildUpfrontV1 } from "../../🟦️.ts";
 import { renderRepoErrorV1 } from "../../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
 
@@ -16,4 +19,19 @@ test("upfront admission: a build that cannot fit is refused in both languages be
  expect(still.code).toBe("refused");
  let cancelled=false;
  await expect(admitNativeBuildUpfrontV1({...base,free:()=>11*GIB,reclaim:async()=>undefined,check:()=>{cancelled=true;throw Error("cancelled");}})).rejects.toThrow("cancelled");expect(cancelled).toBe(true);
+});
+
+test("upfront admission credits measured APFS backing space and retains its reserve",async()=>{
+ const oracle=spawnSync("python3",["-I","-c","import json,sqlite3,sys; rows=json.load(sys.stdin); db=sqlite3.connect(':memory:'); print(json.dumps([bool(db.execute('select ? >= max(20, (20 + 10) / 2.0) - max(0, (22 - coalesce(?, 22)) / 2.0) + 2',(row['freeGiB'],row['usedGiB'])).fetchone()[0]) for row in rows]))"],{input:JSON.stringify(backingCases),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual(backingCases.map(row=>row.admitted));
+ const mount="/rust",volume={blocks:96*GIB/4096,bfree:32*GIB/4096,bsize:4096};
+ for(const row of backingCases){
+  const readImage=async()=>row.usedGiB===null?undefined:`<?xml version="1.0"?><plist version="1.0"><dict><key>MountPoint</key><string>${mount}</string><key>FilesystemType</key><string>apfs</string><key>CapacityInUse</key><integer>${row.usedGiB*GIB}</integer></dict></plist>`;
+  const result=await admitNativeBuildUpfrontV1({
+   partition:"/",batches:[{bytes:20*GIB},{bytes:10*GIB}],policy:upfront,reserveBytes:2*GIB,free:()=>row.freeGiB*GIB,
+   slack:async()=>{const used=await nativeImageVolumeUsedBytesV1(mount,volume,"darwin",readImage);return used===undefined?0:Math.max(0,22*GIB-used);},
+  }).then(()=>true,error=>{expect(error.code).toBe("refused");return false;});
+  expect(result).toBe(row.admitted);
+ }
 });

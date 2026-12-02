@@ -21,7 +21,8 @@
   "metadata": {
     "semio": {
       "vitestConfigs": [
-        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts",
+        "{projectRoot}/../../🧪️tests/🌐️dom/🎚️config/🟦️.ts"
       ]
     }
   },

@@ -1,0 +1,7 @@
+# Cut7 Durable Commit Audit
+
+Read-only live-source review, no compiler. Cut7's captured source reported E0560 for `invalid_receipt_retirement`, `journal_receipt_invalid`, and `invalid_receipt_turn_started` in both `DurableOwnedThreeStoreCommitV1` literals. The live struct currently declares all three in `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🛣️map-commit-recovery-hosts-and-assembly-owners/🦀️.rs:49`; both constructors initialize them at `🧱️map-assembly-open-and-recovery-steps/🦀️.rs:693` and `:721`. Do not infer the current struct retired them from the captured failure.
+
+The live commit implementation consumes these fields in invalid-receipt retirement and retains the receiving failure (`🚢️map-assembly-commit-and-publication-steps/🦀️.rs:544`); terminal emptiness also requires their cleanup (`:230`). Simply deleting initializers while preserving the live struct would leave missing fields, and deleting the state would remove the corresponding lifecycle path. The earlier capture had mismatched definitions; a fresh consistent receipt must contain the intended coherent version. Concurrent owner may change these files again.
+
+Repository search across framework, Process and Hub found exactly those two struct literals; remaining uses are type signatures, methods, size calculations and exports. No further concrete struct-constructor mismatch was identified by this search. This is not a type check and does not establish that the wider graph compiles.

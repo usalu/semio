@@ -127,7 +127,7 @@ pub fn b08(c: &Case) -> R {
 pub fn b09(c: &Case) -> R {
     let (phi, dg, a) = (c.pos("phi")?, c.o("dg", 16.0), c.pos("clear")?);
     let req = phi.max(dg + 5.0).max(20.0);
-    Ok(vec![Outcome::length_min("clear", "Clear bar distance", "Lichter Stababstand", a, req, "max(φ, d_g + 5 mm, 20 mm)".into())])
+    Ok(vec![Outcome::length_min("clear", "Clear bar distance", "Lichter Stababstand", a, req, "max(φ, d_g + 5 mm, 20 mm)".into()).steps_de("max(φ; d_g + 5 mm; 20 mm)")])
 }
 
 pub fn dt01(c: &Case) -> R {

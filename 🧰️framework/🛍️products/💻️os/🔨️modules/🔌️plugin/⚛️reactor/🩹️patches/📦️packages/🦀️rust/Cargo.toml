@@ -37,6 +37,7 @@ semio-plugin-abi = { path = "../../../../🚪️io/📦️packages/🦀️rust" 
 semio_ui_contract = { path = "../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
 
 [dev-dependencies]
+semio_ui_contract = { path = "../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract", features = ["testkit"] }
 semio-framework-job = { path = "../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }

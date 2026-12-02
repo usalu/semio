@@ -22,6 +22,11 @@ test("original fixture caller spends one source stock and CPU balance through al
   expect(balance.capacity).toBe(fixture.stock.capacity);
   expect(balance.release).toBe(fixture.stock.release);
   expect(balance.depth).toBe(fixture.stock.depth);
+  const measured = { issued: 20, sourceRemaining: 12, spent: 13, lifetime: 40 };
+  const remaining = Math.min(measured.sourceRemaining, Math.max(0, measured.issued - measured.spent));
+  const settled = applyPatch({ fuel: measured.lifetime }, [{ op: "replace", path: "/fuel", value: measured.lifetime - (measured.issued - remaining) }], true, false).newDocument;
+  expect(remaining).toBe(7);
+  expect(settled.fuel).toBe(27);
   let last = 0;
   const admitted = fixture.clockRegression.map(actual => {
     const permit = actual >= last;
@@ -36,7 +41,8 @@ test("original fixture caller spends one source stock and CPU balance through al
   expect(source).toContain("stock:RetainedCloneGrant");
   expect(source).toContain("spent:RetainedCloneProgress");
   expect(source).toContain("with_retained_loan(grant");
-  expect(source).toContain("self.fuel=cx.original_source_fuel_remaining().min(issued_fuel)");
+  expect(source).toContain("self.fuel=cx.original_source_fuel_remaining().min(issued_fuel.saturating_sub(u64::try_from(cx.original_work_units_spent()).unwrap_or(u64::MAX)))");
+  expect(source).toContain("renewal.lifetime_fuel=renewal.lifetime_fuel.saturating_sub(issued_fuel-self.fuel)");
   expect(source).toContain("pub fn retire_step");
   expect(source).not.toContain("let mut receipt=RetainedCloneProgress::default();let mut cx=");
 });

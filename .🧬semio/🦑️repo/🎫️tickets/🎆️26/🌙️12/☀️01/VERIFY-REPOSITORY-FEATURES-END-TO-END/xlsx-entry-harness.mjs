@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const dir = path.join(process.cwd(), '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🧭️cell-address');
+const parent = fs.readFileSync(path.join(dir, '🦀️.rs'), 'utf8');
+const core = parent.slice(parent.indexOf('/// 🧮️ Incremental byte stream'), parent.indexOf('/// 🧭️ Resumable canonical root-to-target'));
+const table = fs.readFileSync(path.join(dir, '🔤️shared-string-table/🦀️.rs'), 'utf8').replace('//! 🔤️ Bounded selection of a referenced SpreadsheetML shared-string entry.', '').replace('use semio_s_artifact_stdio_zip::opc::RelationshipTargetCursor;', 'use super::RelationshipTargetCursor;');
+const harness = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'xlsx-entry-harness-input.rs'), 'utf8');
+const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '🗑️generated');
+fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(path.join(out, 'entry.rs'), harness.replace('/* CORE */', core).replace('/* TABLE */', table));

@@ -110,6 +110,16 @@ test("the server bound leaves room for what the unit caches hold: the share whil
  }
 });
 
+test("the server bound counts what the fleet uploads and no pin holds yet (young, unreferenced, expired) as headroom when that is more than the percentage",async()=>{
+ const root=directory("transient"),GiB=2**30,host={root,policy:{...CAS_POLICY_V1,capBytes:100*GiB}},room={headroomPercent:8,floorPercent:5,censusMaximumSeconds:3600},none=()=>undefined,base=censusOf(0,Date.now());
+ mkdirSync(join(root,"v1"),{recursive:true});
+ const withClasses=(young:number,unreferenced:number,expired:number):CasCensusV1=>({...base,classes:{...base.classes,pinned:{objects:1,bytes:60*GiB},young:{objects:1,bytes:young},unreferenced:{objects:1,bytes:unreferenced},expired:{objects:1,bytes:expired}},holders:[{kind:"pin",holder:"remote-cache-live-1",label:"remote-cache-live-1",entries:0,objects:1,bytes:60*GiB}]});
+ await writeCasCensusV1(root,withClasses(2*GiB,GiB,0));
+ expect(await remoteCacheBlobBoundV1(host,95,none,room),"transient below the percentage: the percentage").toBe(92*GiB);
+ await writeCasCensusV1(root,withClasses(10*GiB,4*GiB,2*GiB));
+ expect(await remoteCacheBlobBoundV1(host,95,none,room),"transient above the percentage: the transient bytes").toBe(84*GiB);
+});
+
 test("a write the host store refuses at its cap makes room at once: the collection that the admitted-bytes trigger would only start later runs now, so the retry of the upload meets the room",async()=>{
  const tree=directory("relief-tree"),folder=directory("relief-store"),cas=directory("relief-cas"),inner=createCasStoreV1({root:cas,policy:{...CAS_POLICY_V1,minAgeMs:0}}),refuse={value:false},bound={value:undefined as number|undefined};
  const original=inner.putChecked.bind(inner),host={...inner,putChecked:(async(...rest:Parameters<typeof inner.putChecked>)=>{if(refuse.value)throw new CasCapRefusalV1(10,5);return original(...rest);}) as typeof inner.putChecked};

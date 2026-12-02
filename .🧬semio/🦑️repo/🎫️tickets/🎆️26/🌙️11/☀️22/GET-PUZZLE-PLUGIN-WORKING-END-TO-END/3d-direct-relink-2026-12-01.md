@@ -1,0 +1,9 @@
+# Current 3D gesture direct relink
+
+The existing gesture executable in `current-native` was built at 07:59, before the cancellation witness fix in `♻️cancellation/📦️lease/🦀️.rs` at 08:04. The current cancellation rlib at variant `87faa32c074e7661` was rebuilt at 09:20. Fingerprints alone cannot prove that the older editor artifacts use that current rlib: the shared `out` paths have been overwritten by later builds.
+
+The ticket-local `codex-3d-gesture-link.py` first resolved the 58 gesture test externs from the old test fingerprint. Direct rustc failed with 22 E0463 errors. Locator diagnostics show the old editor rlib expects `semio_os_kernel` metadata hash `01052745e2b0d272620b64786e3d899f`, while the rlib now at its original path has hash `fcb21165b28f90a4e9554adf9845e493`. Evidence: `codex-3d-gesture-direct.log` and `codex-3d-gesture-resolve.log` in generated output.
+
+A newer 09:54 3D editor rlib variant `64a169d35c460b4f` exists in the 2D-derived tree. A fresh ticket-local host helper can compile against that production graph, but the gesture test requires feature-specific crate identities and test APIs. Blind mixing fails with duplicate-crate type errors and missing testkit APIs (`codex-3d-gesture-direct2.log`). Matching old feature sets instead shows at least nine missing fresh variants: 3D model, mutation family, and precompute family with `testing`, plus editor session and precompute with `testkit`; the old model and mutations rlibs cannot resolve against overwritten shared artifacts (`codex-3d-gesture-direct3.log`).
+
+Thus an exact current gesture run requires rebuilding the affected feature-specific dependency closure before compiling the test. A direct rebuild is theoretically possible if every feature-compatible dependency and its current extern identities are rebuilt topologically into an isolated ticket output, but it is no longer a low-pressure leaf relink. No test ran; no Cargo build or cache mutation was attempted.

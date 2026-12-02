@@ -7,9 +7,10 @@ import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, posix, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findWorkspaceRoot } from "@semio-tech/process/routing";
+import { requireTestToolV1 } from "@semio-tech/process/testing/toolchain";
 import { launchBrowserV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, nextActivationReceipt, readActivationReceipt } from "../../🟦️.ts";
 import { devStreamMuxServer } from "../../../🔌️vite-plugins/🔀️stream-mux-server/🟦️.ts";
@@ -17,7 +18,7 @@ import { semioActivationVitePlugin } from "../../../🔌️vite-plugins/🚀️a
 import { staticDirMountVitePlugins } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🧫️fixtures/🔣️.json" with { type: "json" };
-import { allocateServeInstancePortV1, claimServeInstanceV1, listServeInstancesV1, parseServeInstanceLeaseV1, publishServeInstanceLeaseV1, readServeInstanceLeaseV1, releaseServeInstanceV1, seedServeInstanceV1, serveInstanceEnvironmentV1, serveInstanceLayoutV1, serveInstanceOwnerKeyV1, serveInstanceRootsV1, stageServeInstanceComponentV1, type ServeInstanceLayoutV1, type ServeInstanceLeaseV1 } from "../🟦️.ts";
+import { allocateServeInstancePortV1, claimServeInstanceV1, listServeInstancesV1, parseServeInstanceLeaseV1, publishServeInstanceLeaseV1, readServeInstanceLeaseV1, releaseServeInstanceV1, seedServeInstanceV1, serveInstanceDataDirectoryV1, serveInstanceNeedsLocalDataV1, serveInstanceEnvironmentV1, serveInstanceLayoutV1, serveInstanceOwnerKeyV1, serveInstanceRootsV1, stageServeInstanceComponentV1, type ServeInstanceLayoutV1, type ServeInstanceLeaseV1 } from "../🟦️.ts";
 
 const workspace = findWorkspaceRoot(), here = dirname(fileURLToPath(import.meta.url)), run = randomUUID().slice(0, 8), roots: string[] = [];
 const longLevel = ["long", "exhaustive"].includes(process.env.SEMIO_TEST_LEVEL ?? "");
@@ -25,8 +26,8 @@ const layout = (name: string, variant = vectors.isolation.variant): ServeInstanc
 const lease = (target: ServeInstanceLayoutV1, pid: number, port = 51000): ServeInstanceLeaseV1 => ({ version: 1, owner: target.owner, variant: target.variant, profile: target.profile, pid, port, origin: `http://127.0.0.1:${port}`, state: "starting", startedAtMs: 1 });
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
-function pythonOracle(): { failures: string[]; coreDigests: { before: string; after: string }; bridgeRebuildDigest: string } {
-  const oracle = spawnSync("python3", ["-I", join(here, "🐍️.py")], { encoding: "utf8" });
+function pythonOracle(): { failures: string[]; coreDigests: { before: string; after: string }; bridgeRebuildDigest: string; dataPaths: Record<string, string> } {
+  const oracle = spawnSync(requireTestToolV1("python"), ["-I", join(here, "🐍️.py")], { encoding: "utf8" });
   expect(oracle.status, oracle.stderr).toBe(0);
   return JSON.parse(oracle.stdout);
 }
@@ -34,6 +35,22 @@ function pythonOracle(): { failures: string[]; coreDigests: { before: string; af
 afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
 describe("serve instance vectors", () => {
+  test("local data policy keeps owner, variant and profile isolated across platforms", () => {
+    const oracle = pythonOracle().dataPaths;
+    for (const row of vectors.dataPaths) {
+      const path = row.platform === "win32" ? win32 : posix;
+      const directory = serveInstanceDataDirectoryV1(row.root, { owner: row.owner, variant: row.variant, profile: row.profile as "prototype" | "release" }, path);
+      expect(directory).toBe(oracle[row.name]);
+      expect(Buffer.byteLength(directory + schema.definitions.DataPolicy.const.documentSuffix, "utf8")).toBeLessThanOrEqual(256);
+    }
+    expect(new Set(Object.values(oracle)).size).toBe(vectors.dataPaths.length);
+    const root = vectors.dataPaths[0].root, identity = { owner: "agent-a", variant: "stdio-pdf-1-7", profile: "prototype" as const };
+    const selected = serveInstanceDataDirectoryV1(root, identity, posix);
+    expect(serveInstanceDataDirectoryV1(root, identity, posix)).toBe(selected);
+    expect(new Set([selected, serveInstanceDataDirectoryV1(root, { ...identity, owner: "agent-b" }, posix), serveInstanceDataDirectoryV1(root, { ...identity, variant: "s" }, posix), serveInstanceDataDirectoryV1(root, { ...identity, profile: "release" }, posix)]).size).toBe(4);
+    for (const row of vectors.dataDecisions) expect(serveInstanceNeedsLocalDataV1({ ...row, profile: row.profile as "prototype" | "release", dataDir: "dataDir" in row ? row.dataDir : undefined, hubUrl: "hubUrl" in row ? row.hubUrl : undefined }), row.name).toBe(row.own);
+    expect(() => serveInstanceDataDirectoryV1("/" + "x".repeat(130), { owner: "agent", variant: "s", profile: "prototype" }, posix)).toThrow("cannot fit");
+  });
   test("owner keys and lease admission agree with the Python oracle", () => {
     expect(pythonOracle().failures).toEqual([]);
     for (const row of vectors.ownerKeys) expect(serveInstanceOwnerKeyV1(row.owner)).toBe(row.key);

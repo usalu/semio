@@ -1,0 +1,134 @@
+{
+  "steps": [
+    {
+      "node": 91,
+      "right": false
+    },
+    {
+      "node": 14,
+      "right": true
+    },
+    {
+      "node": 37,
+      "right": false
+    },
+    {
+      "node": 52,
+      "right": true
+    },
+    {
+      "node": 78,
+      "right": true
+    },
+    {
+      "node": 4,
+      "right": false
+    },
+    {
+      "node": 17,
+      "right": true
+    },
+    {
+      "node": 29,
+      "right": false
+    },
+    {
+      "node": 83,
+      "right": true
+    },
+    {
+      "node": 63,
+      "right": false
+    },
+    {
+      "node": 2,
+      "right": true
+    },
+    {
+      "node": 16,
+      "right": false
+    },
+    {
+      "node": 44,
+      "right": false
+    },
+    {
+      "node": 101,
+      "right": true
+    },
+    {
+      "node": 6,
+      "right": false
+    },
+    {
+      "node": 1,
+      "right": true
+    }
+  ],
+  "expectedPop": [
+    {
+      "node": 1,
+      "right": true
+    },
+    {
+      "node": 6,
+      "right": false
+    },
+    {
+      "node": 101,
+      "right": true
+    },
+    {
+      "node": 44,
+      "right": false
+    },
+    {
+      "node": 16,
+      "right": false
+    },
+    {
+      "node": 2,
+      "right": true
+    },
+    {
+      "node": 63,
+      "right": false
+    },
+    {
+      "node": 83,
+      "right": true
+    },
+    {
+      "node": 29,
+      "right": false
+    },
+    {
+      "node": 17,
+      "right": true
+    },
+    {
+      "node": 4,
+      "right": false
+    },
+    {
+      "node": 78,
+      "right": true
+    },
+    {
+      "node": 52,
+      "right": true
+    },
+    {
+      "node": 37,
+      "right": false
+    },
+    {
+      "node": 14,
+      "right": true
+    },
+    {
+      "node": 91,
+      "right": false
+    }
+  ]
+}

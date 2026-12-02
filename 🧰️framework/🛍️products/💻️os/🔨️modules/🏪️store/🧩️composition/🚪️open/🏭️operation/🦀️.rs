@@ -6,6 +6,11 @@ pub use original_record::OriginalRecordMemberSnapshotOpen;
 
 #[path = "📥️lifted/🚪️open/🦀️.rs"]
 pub mod lifted_member_open;
+#[path = "🌱️local-genesis/🦀️.rs"]
+pub mod local_genesis;
+#[path = "🪢️local-stage/🦀️.rs"]
+pub mod local_stage;
+pub use local_stage::{LocalMemberGenesisProducer, LocalMemberGenesisStage, NoLocalMemberPreparation, RetainedLocalMemberGenesis, StartLocalMember, StartLocalMemberDemand};
 use semio_framework_os_store_member_open::history::dictionary::{MemberHistoryDictionaryLimits, MemberHistoryDictionaryStep};
 use semio_os_store_space_member::factory::{MemberFactorySelection, MemberFactorySelectionStep, SelectedMemberHistoryDictionary, SelectedMemberHistoryInput, SelectedVerifiedMemberHistory};
 use semio_framework_os_store_member_open::history::{MemberHistoryInputStep, MemberHistoryVerification};
@@ -92,6 +97,7 @@ where
     pub source_loan: ManuallyDrop<Option<OriginalCallerSourceLoan>>,
     snapshot_open: ManuallyDrop<Option<C::SnapshotOpen>>,
     pub snapshot: ManuallyDrop<Option<P>>,
+    local_genesis: ManuallyDrop<Option<semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis<P>>>,
     genesis_request: ManuallyDrop<Option<MemberOpenRequest>>,
     pub genesis_pack: ManuallyDrop<Option<Vec<u8>>>,
     genesis_hasher: semio_framework_hash::Hasher,
@@ -133,6 +139,7 @@ where
     fn ownership_is_empty(&self) -> bool {
         self.snapshot_open.is_none()
             && self.snapshot.is_none()
+            && self.local_genesis.is_none()
             && self.genesis_request.is_none()
             && self.genesis_pack.is_none()
             && self.history.is_none()
@@ -197,6 +204,15 @@ where
         close_field!(selection);
         close_field!(history);
         close_field!(snapshot_open);
+        if self.local_genesis.is_some() {
+            let owners = self.owners.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "local member genesis lost its original catalog"))?;
+            let child = RetainedCloneGrant { maximum_items: 1, maximum_depth: grant.maximum_depth - 1, ..grant };
+            let genesis = self.local_genesis.take().expect("observed original local genesis");
+            return match owners.retire_genesis_owned(genesis, child) {
+                Ok((owner, progress)) => { *self.active = Some(owner); Ok(RetainedCloneStep::Progress(progress)) },
+                Err((error, genesis)) => { *self.local_genesis = Some(genesis); Err(error) },
+            };
+        }
         if self.snapshot.is_some() {
             let factory = &self.owners.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "member open lost original snapshot factory"))?.initial_snapshot_retirement;
             let birth = factory.retirement_birth_bytes(self.snapshot.as_ref().expect("observed original snapshot remains retained"));
@@ -236,7 +252,10 @@ where
         if self.constructor_error.is_some() { return semio_os_store_read::artifact_retirement_owned_birth_demands(&self.constructor_error); }
         if self.genesis_request.is_some() { return semio_os_store_read::retirement_owner_demands(&self.genesis_request, body); }
         if self.genesis_pack.is_some() { return semio_os_store_read::artifact_retirement_owned_birth_demands(&self.genesis_pack); }
-        if self.hydration.is_some() { return semio_os_store_read::retirement_owner_demands(&self.hydration, body); }
+        if let Some(hydration) = self.hydration.as_ref() {
+            if let Some(demand) = hydration.original_failure_retirement_demands()? { return Ok(demand); }
+            return semio_os_store_read::retirement_owner_demands(&self.hydration, body);
+        }
         if let Some(member) = self.member.as_ref() {
             if semio_os_store_space_member::lifted_store::SpaceMember::close_owned_terminal_is_empty(member.as_ref()) { return Ok(RetirementDemand { release_bytes: size_of_val(member.as_ref()), depth: 1, ..Default::default() }); }
             let mut demand = semio_os_store_space_member::lifted_store::SpaceMember::close_owned_demands(member.as_ref(), body)?;
@@ -246,9 +265,10 @@ where
         if self.decoded_history.is_some() { return semio_os_store_read::artifact_retirement_owned_birth_demands(&self.decoded_history); }
         macro_rules! child { ($field:ident) => { if self.$field.is_some() { return semio_os_store_read::retirement_owner_demands(&self.$field, body); } }; }
         child!(witness); child!(dictionary); child!(selected); child!(rejected_history_input); child!(selection); child!(history); child!(snapshot_open);
-        if self.snapshot.is_some() {
-            let factory = &self.owners.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "member open lost original snapshot factory"))?.initial_snapshot_retirement;
-            return Ok(RetirementDemand { capacity_bytes: factory.retirement_birth_bytes(self.snapshot.as_ref().expect("observed original snapshot remains retained")), depth: 2, ..Default::default() });
+        if self.local_genesis.is_some() { return Ok(RetirementDemand { capacity_bytes: size_of::<semio_os_store_read::ArtifactGenesisRetirement<P>>(), depth: 2, ..Default::default() }); }
+        if let Some(snapshot) = self.snapshot.as_ref() {
+            let owners = self.owners.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "member open lost original snapshot factory"))?;
+            return owners.initial_snapshot_retirement_demand(snapshot);
         }
         if let Some(owners) = self.owners.as_ref() {
             let mut demand = owners.uninstalled_owners_demands(body)?;
@@ -305,6 +325,7 @@ where
             source_loan: ManuallyDrop::new(Some(source_loan)),
             snapshot_open: ManuallyDrop::new(snapshot_open),
             snapshot: ManuallyDrop::new(None),
+            local_genesis: ManuallyDrop::new(None),
             genesis_request: ManuallyDrop::new(genesis_request),
             genesis_pack: ManuallyDrop::new(None),
             genesis_hasher: semio_framework_hash::Hasher::new(),
@@ -328,6 +349,94 @@ where
             input_buffer_progress: Default::default(),
             diagnostic,
         },progress))
+    }
+
+    /// 📏️ Quotes the shared owner catalog and history page without a snapshot decoder.
+    pub fn begin_local_birth_demand(producer: &C) -> Result<semio_framework_value::retained_clone::RetainedCloneBirthDemand, MemberOpenDiagnostic> {
+        let source = producer.member_store_owners_birth_demand().map_err(|_| MemberOpenDiagnostic::Capacity)?;
+        let capacity_bytes = source.capacity_bytes.checked_add(semio_os_store_owned_schema_decode::OWNED_SCHEMA_DECODE_PAGE_BYTES).ok_or(MemberOpenDiagnostic::Capacity)?;
+        Ok(semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes, depth: source.depth.max(1) })
+    }
+
+    /// 🎟️ Quotes the local opener header and original shared catalog construction.
+    pub fn begin_local_copy_byte_demand(producer: &C) -> Result<usize, MemberOpenDiagnostic> {
+        producer.member_store_owners_copy_byte_demand().map_err(|_| MemberOpenDiagnostic::Capacity)?.checked_add(2 * size_of::<Self>()).and_then(|bytes| bytes.checked_add(semio_os_store_owned_schema_decode::OWNED_SCHEMA_DECODE_PAGE_BYTES)).ok_or(MemberOpenDiagnostic::Capacity)
+    }
+
+    /// 🧱️ Quotes the concrete local opener and its enclosing roster variant.
+    pub fn start_local_demands<O>(producer: &C) -> Result<RetirementDemand, MemberOpenDiagnostic> {
+        let capacity = Self::begin_local_birth_demand(producer)?;
+        let copy = Self::begin_local_copy_byte_demand(producer)?;
+        let copy_bytes = copy.checked_add(2 * size_of::<Option<O>>()).ok_or(MemberOpenDiagnostic::Capacity)?;
+        let capacity_bytes = capacity.capacity_bytes.checked_add(size_of::<Self>()).ok_or(MemberOpenDiagnostic::Capacity)?;
+        let depth = capacity.depth.checked_add(1).ok_or(MemberOpenDiagnostic::Capacity)?;
+        Ok(RetirementDemand { copy_bytes, capacity_bytes, depth, ..Default::default() })
+    }
+
+    /// 📥️ Admits a local genesis into its declaring roster's normal typed open operation.
+    pub fn start_local<O>(
+        admission: &mut crate::local_genesis::MemberGenesisSourceAdmission<P>,
+        opened: &mut Option<O>,
+        cx: &mut StepContext<'_>,
+        parent: &OriginalCallerSourceParent,
+        producer: C,
+        lift: impl FnOnce(Box<Self>) -> O,
+    ) -> Result<bool, OriginalTurnFailure>
+    where P: semio_framework_value::retirement::RetireOwned + Sync {
+        if opened.is_some() { return Err(member_admission_diagnostic(MemberOpenDiagnostic::Stale).into()); }
+        let dialect = &admission.request().ok_or_else(|| member_admission_diagnostic(MemberOpenDiagnostic::Stale))?.admitted_expected().map_err(member_admission_diagnostic)?.dialect;
+        if !F::OPEN_DECLARATIONS.iter().any(|entry| (entry.kind, entry.standard, entry.subset, entry.schema) == (dialect.artifact_kind.as_str(), dialect.standard.as_str(), dialect.subset.as_str(), admission.schema())) {
+            return Err(member_admission_diagnostic(MemberOpenDiagnostic::Identity).into());
+        }
+        if !admission.admit_source(parent, cx)? || cx.should_yield() { return Ok(false); }
+        let demand = Self::start_local_demands::<O>(&producer).map_err(member_admission_diagnostic)?;
+        let outer_copy = 2 * size_of::<Option<O>>();
+        let grant = cx.retained_grant();
+        if cx.fuel_remaining() < (demand.copy_bytes as u64).saturating_add(1) || !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok(false); }
+        let (open, mut receipt) = Self::begin_local(admission, cx, RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - outer_copy, maximum_capacity_bytes: grant.maximum_capacity_bytes - size_of::<Self>(), maximum_depth: grant.maximum_depth - 1, ..grant }, producer)?;
+        receipt.copied_bytes += outer_copy;
+        receipt.retained_capacity_bytes += size_of::<Self>();
+        *opened = Some(lift(Box::new(open)));
+        semio_framework_os_store_member_open::receive_member_close(cx, Ok(RetainedCloneStep::Progress(receipt)))?;
+        Ok(true)
+    }
+
+    /// 🌱️ Transfers a producer-sealed local genesis into the ordinary member history and Store pipeline.
+    pub fn begin_local(admission: &mut crate::local_genesis::MemberGenesisSourceAdmission<P>, cx: &mut StepContext<'_>, grant: RetainedCloneGrant, producer: C) -> Result<(Self, RetainedCloneProgress), OriginalTurnFailure>
+    where P: semio_framework_value::retirement::RetireOwned + Sync {
+        admission.validate(cx)?;
+        let request = admission.request().ok_or_else(|| member_admission_diagnostic(MemberOpenDiagnostic::Stale))?;
+        let replacement = request.replacement();
+        let expires_at_us = request.expires_at_us();
+        let limits = Self::history_verification_limits().map_err(member_admission_diagnostic)?;
+        let required = Self::begin_local_birth_demand(&producer).map_err(member_admission_diagnostic)?;
+        let copy = Self::begin_local_copy_byte_demand(&producer).map_err(member_admission_diagnostic)?;
+        if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_depth < required.depth || grant.maximum_capacity_bytes < required.capacity_bytes || grant.maximum_copy_bytes < copy { return Err(member_admission_diagnostic(MemberOpenDiagnostic::Capacity).into()); }
+        let source_copy = producer.member_store_owners_copy_byte_demand()?;
+        let fixed_copy = copy.checked_sub(source_copy).ok_or_else(|| member_admission_diagnostic(MemberOpenDiagnostic::Capacity))?;
+        let source_capacity = producer.member_store_owners_birth_demand()?.capacity_bytes;
+        let source_grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: grant.maximum_copy_bytes - fixed_copy, maximum_capacity_bytes: source_capacity, ..grant };
+        let (owners, mut diagnostic, constructor_error, source_progress) = match producer.member_store_owners(source_grant) {
+            Ok((owners, progress)) => { let diagnostic = if progress.fits(source_grant) && progress.retained_capacity_bytes == source_capacity { None } else { Some(MemberOpenDiagnostic::Capacity) }; (Some(owners), diagnostic, None, progress) },
+            Err(refused) => (refused.owners, Some(MemberOpenDiagnostic::Capacity), Some(refused.error), refused.progress),
+        };
+        let (request, source_loan, local_genesis) = if diagnostic.is_none() {
+            let (request, loan, genesis) = admission.take(cx).expect("validated local admission remains exact in this synchronous constructor");
+            (request, loan, Some(genesis))
+        } else {
+            let (request, loan) = admission.take_rejected_request(cx).expect("validated local admission retains its request and loan during constructor refusal");
+            (request, loan, None)
+        };
+        let (history, genesis_request) = if diagnostic.is_none() {
+            match MemberHistoryVerification::new(request, limits) {
+                Ok(history) => (Some(history), None),
+                Err(rejected) => { diagnostic = Some(rejected.diagnostic); (None, Some(rejected.request)) },
+            }
+        } else { (None, Some(request)) };
+        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: source_progress.copied_bytes + fixed_copy, retained_capacity_bytes: source_progress.retained_capacity_bytes + semio_os_store_owned_schema_decode::OWNED_SCHEMA_DECODE_PAGE_BYTES, ..source_progress };
+        Ok((Self {
+            producer, source_loan: ManuallyDrop::new(Some(source_loan)), snapshot_open: ManuallyDrop::new(None), snapshot: ManuallyDrop::new(None), local_genesis: ManuallyDrop::new(local_genesis), genesis_request: ManuallyDrop::new(genesis_request), genesis_pack: ManuallyDrop::new(None), genesis_hasher: semio_framework_hash::Hasher::new(), history: ManuallyDrop::new(history), selection: ManuallyDrop::new(None), selected: ManuallyDrop::new(None), rejected_history_input: ManuallyDrop::new(None), dictionary: ManuallyDrop::new(None), witness: ManuallyDrop::new(None), history_page: Some(Box::new([0; semio_os_store_owned_schema_decode::OWNED_SCHEMA_DECODE_PAGE_BYTES])), history_receiving: ManuallyDrop::new(None), decoded_history: ManuallyDrop::new(None), hydration: ManuallyDrop::new(None), owners: ManuallyDrop::new(owners), constructor_error: ManuallyDrop::new(constructor_error), member: ManuallyDrop::new(None), active: ManuallyDrop::new(None), replacement, expires_at_us, phase: if diagnostic.is_some() { Phase::Rejected } else { Phase::History }, input_buffer_progress: Default::default(), diagnostic,
+        }, progress))
     }
 
     pub fn reject(&mut self, diagnostic: MemberOpenDiagnostic) -> MemberOpenStep<Box<ArtifactStore<P, M>>> {
@@ -428,7 +537,22 @@ where
         })
     }
 
-    pub fn step_store(&mut self,cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<MemberOpenStep<Box<ArtifactStore<P,M>>>,OriginalTurnFailure>{self.source_loan.as_ref().ok_or_else(||member_admission_diagnostic(MemberOpenDiagnostic::Stale))?.validate_context(cx)?;if matches!(self.phase,Phase::AdmitHistory|Phase::DecodeHistory){return self.step_original_history(cx,grant)}if self.phase==Phase::Snapshot&&self.owners.as_ref().is_some_and(|owners|owners.constructor_is_complete()){return self.step_original_snapshot(cx,grant)}Ok(self.step_store_inner(cx,grant))}
+    pub fn step_store(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<MemberOpenStep<Box<ArtifactStore<P, M>>>, OriginalTurnFailure> {
+        self.source_loan.as_ref().ok_or_else(|| member_admission_diagnostic(MemberOpenDiagnostic::Stale))?.validate_context(cx)?;
+        if matches!(self.phase, Phase::AdmitHistory | Phase::DecodeHistory) { return self.step_original_history(cx, grant); }
+        if self.phase == Phase::Snapshot && self.owners.as_ref().is_some_and(|owners| owners.constructor_is_complete()) {
+            cx.set_stage("member-open.snapshot.decode");
+            return self.step_original_snapshot(cx, grant);
+        }
+        let label = match self.phase {
+            Phase::History => "member-open.history.verify",
+            Phase::Select => "member-open.history.select",
+            Phase::Selected | Phase::Dictionary => "member-open.history.dictionary",
+            _ => cx.stage(),
+        };
+        if cx.stage() != label { cx.set_stage(label); }
+        Ok(self.step_store_inner(cx, grant))
+    }
 
     fn step_store_inner(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> MemberOpenStep<Box<ArtifactStore<P, M>>> {
         let grant = semio_framework_os_store_member_open::member_step_grant(cx, grant);
@@ -438,6 +562,7 @@ where
         }
         if let Some(owners) = self.owners.as_mut() {
             if !owners.constructor_is_complete() {
+                cx.set_stage("member-open.catalog-constructor");
                 if cx.should_yield() { return MemberOpenStep::Pending(self.replay_progress()); }
                 let demand = match owners.constructor_demands(grant.maximum_copy_bytes) { Ok(demand) => demand, Err(error) => { *self.constructor_error=Some(error); return self.reject(MemberOpenDiagnostic::Capacity); } };
                 if grant.maximum_items == 0 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes || grant.maximum_depth < demand.depth { return MemberOpenStep::Pending(self.replay_progress()); }
@@ -448,13 +573,17 @@ where
             }
         }
         match self.drive_active_hydration_retirement(cx, grant) {
-            Ok(true) => return MemberOpenStep::Pending(self.replay_progress()),
+            Ok(true) => {
+                cx.set_stage("member-open.history.retire");
+                return MemberOpenStep::Pending(self.replay_progress());
+            }
             Ok(false) => {}
             Err(diagnostic) => return self.reject(diagnostic),
         }
         match self.phase {
             Phase::Snapshot => unreachable!("original Snapshot refusal is forwarded before other Member work"),
             Phase::CaptureGenesis => {
+                if cx.stage()!="member-open.snapshot.capture-genesis" { cx.set_stage("member-open.snapshot.capture-genesis"); }
                 let request = self.genesis_request.as_mut().expect("genesis copy retains the admitted request");
                 let frame = match request.step_input(cx) {
                     semio_framework_os_store_member_open::MemberOpenInputStep::Framed(frame) => frame,
@@ -551,38 +680,98 @@ where
                 if cx.should_yield() {
                     return MemberOpenStep::Pending(self.replay_progress());
                 }
+                let local_birth = if self.local_genesis.is_some() {
+                    let metadata = match self.witness.as_mut().unwrap().initial_identity_allocation_bytes(cx) { Ok(bytes) => bytes, Err(diagnostic) => return self.reject(diagnostic) };
+                    let mut demand = semio_os_store_document::persisted_document_hydration::RetainedPersistedDocumentHydration::<P, M>::admitted_genesis_birth_demand();
+                    demand.copy_bytes = match demand.copy_bytes.checked_add(metadata) { Some(bytes) => bytes, None => return self.reject(MemberOpenDiagnostic::Capacity) };
+                    demand.capacity_bytes = match demand.capacity_bytes.checked_add(metadata) { Some(bytes) => bytes, None => return self.reject(MemberOpenDiagnostic::Capacity) };
+                    Some(demand)
+                } else { None };
+                if let Some(demand) = local_birth {
+                    if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) || cx.fuel_remaining() < (demand.copy_bytes as u64).saturating_add(1) { return MemberOpenStep::Pending(self.replay_progress()); }
+                    let history = self.decoded_history.as_ref().expect("decoded local history remains retained");
+                    if !history.edits.is_empty() || !history.transitions.is_empty() || !history.conflicts.is_empty() || history.viewer_line.is_some() || history.viewer_checkpoint.is_some() { return self.reject(MemberOpenDiagnostic::Identity); }
+                }
                 let (expected, owner, schema, actor) = match self.witness.as_mut().unwrap().clone_initial_identity(cx) {
                     Ok(identity) => identity,
                     Err(diagnostic) => return self.reject(diagnostic),
                 };
-                let snapshot = match self.snapshot.take() {
-                    Some(snapshot) => snapshot,
-                    None => return self.reject(MemberOpenDiagnostic::Stale),
-                };
+                if self.local_genesis.is_none() && self.snapshot.is_none() { return self.reject(MemberOpenDiagnostic::Stale); }
                 let history = self.decoded_history.take().expect("decoded history remains retained");
-                *self.hydration = Some(semio_os_store_document::persisted_document_hydration::RetainedPersistedDocumentHydration::from_decoded_pack(
-                    snapshot,
-                    self.genesis_pack.take().expect("admitted genesis Pack remains retained"),
-                    *self.genesis_hasher.finalize().as_bytes(),
-                    history,
-                    {let declared=expected;semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationIdentity{id:declared.artifact_id,dialect:Some(declared.dialect)}},
-                    owner,
-                    schema.to_string(),
-                    self.owners.take().expect("original admitted member owner catalog remains retained"),
-                    cx.operation(),
-                    cx.generation(),
-                    self.expires_at_us,
-                    semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationTarget::Store { generation: 0 },
-                    actor,
-                ));
+                let identity = semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationIdentity { id: expected.artifact_id, dialect: Some(expected.dialect) };
+                let owners = self.owners.take().expect("original admitted member owner catalog remains retained");
+                let target = semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationTarget::Store { generation: 0 };
+                let hydration = if let Some(genesis) = self.local_genesis.take() {
+                    semio_os_store_document::persisted_document_hydration::RetainedPersistedDocumentHydration::from_admitted_genesis(genesis, history, identity, owner, schema.to_string(), owners, cx.operation(), cx.generation(), self.expires_at_us, target, actor)
+                } else {
+                    let snapshot = self.snapshot.take().expect("decoded initial snapshot remains retained");
+                    semio_os_store_document::persisted_document_hydration::RetainedPersistedDocumentHydration::from_decoded_pack(snapshot, self.genesis_pack.take().expect("admitted genesis Pack remains retained"), *self.genesis_hasher.finalize().as_bytes(), history, identity, owner, schema.to_string(), owners, cx.operation(), cx.generation(), self.expires_at_us, target, actor)
+                };
+                *self.hydration = Some(hydration);
+                if let Some(demand) = local_birth {
+                    let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() };
+                    if let Err(diagnostic) = semio_framework_os_store_member_open::record_member_step(cx, progress) { return self.reject(diagnostic); }
+                } else { cx.consume_fuel(1); }
                 self.phase = Phase::Hydrate;
-                cx.consume_fuel(1);
                 MemberOpenStep::Pending(self.replay_progress())
             }
             Phase::Hydrate => {
-                cx.set_stage("member-open.history.hydrate");
+                use semio_os_store_document::persisted_document_hydration::Phase as Hydration;
                 let hydration = self.hydration.as_mut().expect("member persisted hydration remains retained");
-                match hydration.step_store(cx, grant) {
+                let phase = hydration.phase;
+                let stage = if hydration.active.is_some() {
+                    "member-open.history.retire-active"
+                } else {
+                    match phase {
+                        Hydration::ScanPack => "member-open.history.scan-pack",
+                        Hydration::DecodePack => "member-open.history.decode-pack",
+                        Hydration::Begin => "member-open.history.begin",
+                        Hydration::Fold => "member-open.history.fold",
+                        Hydration::AdmitInitializationCatalog => "member-open.history.admit-catalog",
+                        Hydration::BindGenesis => "member-open.history.bind-genesis",
+                        Hydration::AdmitEnvelope => "member-open.history.admit-envelope",
+                        Hydration::BuildAppliedCursor => "member-open.history.build-applied-cursor",
+                        Hydration::BuildRedoCursor => "member-open.history.build-redo-cursor",
+                        Hydration::BeginEdit => "member-open.history.begin-edit",
+                        Hydration::DecodeForward => "member-open.history.decode-forward",
+                        Hydration::DecodeInverse => "member-open.history.decode-inverse",
+                        Hydration::DecodeMetadata => "member-open.history.decode-metadata",
+                        Hydration::FinishEdit => "member-open.history.finish-edit",
+                        Hydration::HydrateChanges => "member-open.history.hydrate-changes",
+                        Hydration::HydrateCheckpoints => "member-open.history.hydrate-checkpoints",
+                        Hydration::HydrateAlternatives => "member-open.history.hydrate-alternatives",
+                        Hydration::HydratePins => "member-open.history.hydrate-pins",
+                        Hydration::PrepareReplay => "member-open.history.prepare-replay",
+                        Hydration::ReplayCursor => "member-open.history.replay-cursor",
+                        Hydration::AdoptInverse => "member-open.history.adopt-inverse",
+                        Hydration::AdoptMessages => "member-open.history.adopt-messages",
+                        Hydration::SettleReplay => "member-open.history.settle-replay",
+                        Hydration::BeginTargets => "member-open.history.begin-targets",
+                        Hydration::DecodeTarget => "member-open.history.decode-target",
+                        Hydration::TargetInputs => "member-open.history.target-inputs",
+                        Hydration::SeedApplied => "member-open.history.seed-applied",
+                        Hydration::SeedRedo => "member-open.history.seed-redo",
+                        Hydration::RetireHistory => "member-open.history.retire-history",
+                        Hydration::RetirePack => "member-open.history.retire-pack",
+                        Hydration::CloseEnvelopeRuntime => "member-open.history.close-envelope-runtime",
+                        Hydration::CloseEnvelopeOwners => "member-open.history.close-envelope-owners",
+                        Hydration::Finish => "member-open.history.finish",
+                        Hydration::Rejected => "member-open.history.rejected",
+                    }
+                };
+                cx.set_stage(stage);
+                #[cfg(not(target_arch = "wasm32"))]
+                let had_failure = hydration.original_failure.is_some() || hydration.original_context_failure.is_some();
+                let step = hydration.step_store(cx, grant);
+                #[cfg(not(target_arch = "wasm32"))]
+                if !had_failure {
+                    if let Some(failure) = hydration.original_failure.as_ref().or(hydration.original_context_failure.as_ref()) {
+                        let message = failure.primary.message();
+                        let end = message.char_indices().nth(512).map_or(message.len(), |(index, _)| index);
+                        eprintln!("member hydration original failure at {phase:?}: {}", &message[..end]);
+                    }
+                }
+                match step {
                     semio_os_store_document::persisted_document_hydration::PersistedDocumentStoreHydrationStep::Pending(progress) => MemberOpenStep::Pending(MemberOpenProgress { phase: MemberOpenPhase::Replay, completed: progress.completed, total: progress.total }),
                     semio_os_store_document::persisted_document_hydration::PersistedDocumentStoreHydrationStep::Rejected(diagnostic) => self.reject(diagnostic),
                     semio_os_store_document::persisted_document_hydration::PersistedDocumentStoreHydrationStep::Ready(member) => {
@@ -641,6 +830,16 @@ where
         if !self.terminal_is_empty()&&grant.maximum_items>0&&grant.maximum_depth<self.next_depth_demand()?{return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"initial member close exceeds original depth").into())}
         if cx.should_yield(){return Ok(RetainedCloneStep::Progress(Default::default()))}
         grant.maximum_copy_bytes=grant.maximum_copy_bytes.min(usize::try_from(cx.fuel_remaining().saturating_sub(1)).unwrap_or(usize::MAX));
+        if self.active.is_none() {
+            if let Some(hydration) = self.hydration.as_mut().filter(|owner| owner.has_original_failure_to_retire()) {
+                let before = cx.retained_progress();
+                let retired = &mut self.active;
+                hydration.retire_original_failure_step(retired, cx, grant)?;
+                let after = cx.retained_progress();
+                let delta = |end:usize, start:usize| end.checked_sub(start).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "member failure receipt moved backwards"));
+                return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items:delta(after.copied_items,before.copied_items)?, copied_bytes:delta(after.copied_bytes,before.copied_bytes)?, retained_capacity_bytes:delta(after.retained_capacity_bytes,before.retained_capacity_bytes)?, released_bytes:delta(after.released_bytes,before.released_bytes)? }));
+            }
+        }
         if let Some(receiving)=self.history_receiving.as_mut(){
             self.phase=Phase::Rejected;self.diagnostic.get_or_insert(MemberOpenDiagnostic::Cancelled);
             let source=self.witness.as_ref().ok_or_else(||member_admission_diagnostic(MemberOpenDiagnostic::Stale))?.original_history_close_source(cx).map_err(member_admission_diagnostic)?;

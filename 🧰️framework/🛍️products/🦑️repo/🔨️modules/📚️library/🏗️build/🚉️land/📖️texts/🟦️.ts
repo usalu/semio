@@ -14,5 +14,8 @@ export type LandLanguageV1="en"|"de";
 /** 🔤️ Renders one message in the chosen language. */
 export const landTextV1=(language:LandLanguageV1,key:LandTextKeyV1,values:TextValuesV1={}):string=>textV1(LAND_TEXTS_V1.catalog,key,language,values);
 
+/** ⚠️ The message of a gate that could not be verified: a gate whose test files waited past the capacity bound and did not run says so (`capacity`, retry later), every other unverified gate says its host budget expired. */
+export const landUnverifiedKeyV1=(_gate:string,reason?:"capacity"):LandTextKeyV1=>reason==="capacity"?"gate.not-run-capacity":"gate.unverified";
+
 /** 🚨️ Builds one refusal of this catalogue as data; the command renders it in the resolved language. */
 export const refuseLandV1=(code:RepoErrorCodeV1,key:LandTextKeyV1,values:TextValuesV1={}):RepoErrorV1=>repoErrorV1(LAND_TEXTS_V1,code,key,values);

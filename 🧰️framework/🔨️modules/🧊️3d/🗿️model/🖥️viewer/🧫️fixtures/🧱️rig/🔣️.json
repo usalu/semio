@@ -1,4 +1,5 @@
 {
+ "liveNodes": { "timeS": 4.5, "metersPerSecond": 0.1, "upperRestY": 1 },
  "document": {
   "version": "semio.model/v1",
   "id": "viewer-rig",

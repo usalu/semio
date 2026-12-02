@@ -30,8 +30,9 @@ use semio_ui_locale::Locale;
 
 fn create(kind: &str, parent: &str, name: &str, selected: &[&str], german_view: bool) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
     let snapshot = demo();
+    let localized_view = german_view.then(german);
     let mut ctx = ctx(selected);
-    ctx.view = german_view.then(german);
+    ctx.view = localized_view.as_ref();
     run(&snapshot, |doc, cfg| handle(&CreateView { kind: kind.into(), parent: parent.into(), name: name.into() }, doc, cfg, &mut ctx))
 }
 
@@ -106,7 +107,8 @@ async fn the_names_speak_the_addressed_locale() {
 #[semio_framework_async_macros::async_test]
 async fn the_new_view_is_selected_and_bound_to_the_addressed_window() {
     let snapshot = demo();
-    let addressed = window_view(Locale::En, &[("window", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID)], Some("window"));
+    let mut addressed = window_view(Locale::En, &[("window", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID)], Some("window"));
+    addressed.active_utility_by_window_id.cold_insert("window".into(), Some("utility".into()));
     let mut ctx = semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&addressed), None, None);
     let emit = run(&snapshot, |doc, cfg| handle(&CreateView { kind: "section".into(), parent: String::new(), name: "Cross".into() }, doc, cfg, &mut ctx)).expect("creates");
     assert_eq!(emit.window_config_mutations.len(), 1, "a section window now shows the new section");
@@ -114,6 +116,9 @@ async fn the_new_view_is_selected_and_bound_to_the_addressed_window() {
     let mut plan_ctx = semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&addressed), None, None);
     let plan = run(&snapshot, |doc, cfg| handle(&CreateView { kind: "plan".into(), parent: String::new(), name: "Another".into() }, doc, cfg, &mut plan_ctx)).expect("creates");
     assert!(plan.window_config_mutations.is_empty(), "a plan does not rebind a section window");
+    drop(ctx);
+    drop(plan_ctx);
+    std::mem::take(&mut addressed.active_utility_by_window_id).retire_cold();
 }
 
 #[semio_framework_async_macros::async_test]

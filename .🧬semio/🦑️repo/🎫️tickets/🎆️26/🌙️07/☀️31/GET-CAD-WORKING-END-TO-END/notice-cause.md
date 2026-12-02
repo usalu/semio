@@ -1,0 +1,25 @@
+# Notice cause: refusals carry their cause end to end
+
+## Root cause
+The Rust side already put the cause into the fault message (`full-operation/🦀️.rs`, `format!("{:?}: {}", kind, message)`). The cause was lost on the host side: the browser actor reports a guest refusal as the rejected-result reason `action-guest-refused: <code>: <message>` (folded, cut at 256 bytes) and `guestRefusalFaultV1` (`🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx`) kept only `{code, params}`. So `settledFaultNoticeV1` got a fault without `message`, the console diagnostic printed `no message`, and the notice named only the code. (The command palette goes through `directBrowserActor` in `program-dispatch`, i.e. this path.)
+
+## Changes
+- Rust `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs`: extracted `WORKER_CONTINUATION_FAULT_CODE`, `worker_continuation_cause`, `worker_continuation_fault` (same behaviour, now testable); new test `worker_continuation_fault_carries_its_cause` in `publication_failure_tests` (cause names kind and message, the bounded wire bytes contain it, a missing cause is named, an authored fault's text is kept).
+- TS `🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx`: `guestRefusalFaultV1` returns `message`; `settledFaultNoticeV1` accepts `message`, prints it to the console (`undeclared refusal <code>: <message>`, plus causes) and an undeclared notice reads `The operation was refused (<code>): <cause>` / `Der Vorgang wurde abgelehnt (<code>): <cause>` (new `UNDECLARED_FAULT_CAUSE_NOTICE_V1`, en+de; falls back to the old text when the message is empty or equals the code). Declared notices are unchanged.
+- Fixtures (language-agnostic): `🛠️ShellHelpers/🧪️tests/🧫️fixtures/🚫️guest-refusal.json` (messages added, new row for `interactive-job.worker-continuation`, expected en+de text), `🔌️PluginRuntime/🧪️tests/🧫️fixtures/🔔️typed-operation-fault-notices.json` (two expected texts now carry the cause).
+- TS test `🛠️ShellHelpers/🧪️tests/🚫️guest-refusal/🟦️.ts`: new test that the console diagnostic prints code and cause.
+
+## Candidate continuation-failure causes for Add Object with no arguments
+Add Object (`CadAddObjectWork`, `🧵️retained-command-tools/➕️add-object/🦀️.rs`) needs no arguments (typology defaults to the box, pane to Shape). Every `Err` in its `advance` becomes `OriginalTurnFailure` and, when the primary is not a typed Fault, the `interactive-job.worker-continuation` refusal with cause `<kind>: <message>`:
+1. `invalid()` = `InvariantViolated: CAD add-object requires the original command and its current pane Model source`: fired by any `ok_or_else(invalid)` (owners missing, `input.context` None, `cad_pane_model(snapshot, pane)` None for the view's pane, a reference read past the pane ordinals, `try_reserve_exact`). Likely when the view-state pane has no Model child in the snapshot.
+2. Framework child-edit qualification refusals from `OriginalChildMemberLookup`, `ChildReadCursor`, `SEMIO_MODEL_CHILD_READ.qualify`, `admit_original_source`, `OriginalChildEditorCommandCursor::take_authority`, `SEMIO_MODEL_CHILD_INSERT_ELEMENT.qualify_original`, `admit_semio_model_insert_element` (value errors about retained grants/receipts, stale source revision/generation, unknown child member).
+3. Budget: `retained_work_can_enter` is never satisfied (silent yield rather than refusal; ends as stall/timeout, not as this notice).
+4. Publication-time store refusal `member requires its exact retained typed preparation and retirement authority` (from `🏪️space-member-for-artifact-store`), reported in earlier native logs (t13) for add_object: the staged `ChildEmitPreparation` is published without its retirement authority.
+
+Most likely: 4 (and with it the earlier recorded add_object cause), because the browser refuses immediately and earlier native runs showed exactly this text; second most likely 1 (pane/view-state or snapshot missing the Shape pane Model child). With the fix, the next browser run prints the exact string in the notice and console, which decides between them. Not edited: cad editor files (owned by `suites`).
+
+## What ran
+- Rust `cargo test --lib --features artifact-app-testing` for `semio-plugin-retained-command-operation` (admit.sh 1536 MB / 2 cores, rust-native.sh): 6 passed, 0 failed (includes the new `worker_continuation_fault_carries_its_cause`). The lib test target did not compile before: the stale test `📃️mounted/🧪️tests/🦀️.rs` used a renamed constant and an undeclared crate. Fixed the test (`TYPED_OPERATION_FAULT_PAGE_BYTES`, `semio_framework_diagnostic::try_decode_fault_bytes`) and added the dev-dependency `semio-framework-diagnostic` in `🧱️owner/📦️packages/🦀️rust/Cargo.toml` (the product was right, the test was stale).
+- TS via `repo test-file` (admit.sh 1536 MB): `guest-refusal` 7 pass / 0 fail, `fault-notices` 15 pass / 0 fail.
+- Not run: browser journey (wasm rebuild needed to see the new notice text), other crates.
+- Logs: `🗑️generated/notice-cause-rust.log`, `notice-cause-rust2.log`, `notice-cause-ts.log`.

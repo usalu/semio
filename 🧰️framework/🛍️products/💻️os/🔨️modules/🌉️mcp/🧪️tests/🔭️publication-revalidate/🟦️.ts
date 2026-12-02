@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import corpus from "./🔣️.json";
 import { createMcpPublicationProbeV1 } from "../../🟦️.ts";
+import { mcpStagingTargetV1 } from "../../📦️binary/🎯️staging/🟦️.ts";
 import { evaluateGeneratedSourceV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
 
 const source = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8");
@@ -50,13 +51,16 @@ const launch = async (row: (typeof corpus.cases)[number]): Promise<{ trace: stri
       options.onStop();
       return 0;
     };
-    const actual = evaluateGeneratedSourceV1(body, "servePublishedMcpStdioV1", { withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, withMcpComponentEnvironmentV1: components, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS" });
+    const actual = evaluateGeneratedSourceV1(body, "servePublishedMcpStdioV1", { withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", mcpStagingTargetV1, process: { platform: "linux" }, withMcpComponentEnvironmentV1: components, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS" });
+    let stages = 0;
     const stage = async () => {
       trace.push("build");
       await new Promise(resolve => setTimeout(resolve, 10));
+      const status = (row as { statuses?: number[] }).statuses?.[stages++] ?? row.status;
+      if (status !== 0) return status;
       if (row.mutate === "binary" || row.mutate === "both") writeFileSync(binary, "binary-22");
       if (row.mutate === "catalog" || row.mutate === "both") writeFileSync(join(catalog, "🔌️plugins.json"), '["x"]');
-      return row.status;
+      return status;
     };
     expect(await actual("repo", [], {}, {}, env, (row as { catalogTarget?: string }).catalogTarget, stage, undefined, createMcpPublicationProbeV1(env))).toBe(0);
     return { trace, changed, served, copied };

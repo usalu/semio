@@ -12,6 +12,7 @@ import {processIdentityOfV1} from "../../../../🔖️identity/🟦️.ts";
 import {requireTestToolV1} from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import metricsSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
+import {storeGateV1} from "../../../../../📁️filesystem/🔌️store-gate/🟦️.ts";
 
 /** 📡️ Contract: every metric of the catalogue has exactly one feeding collector, each collector turns injected probes into the documented numbers, counters become exact deltas across resets and restarts (checked against the independent Python oracle of the ring tests), one process writes a ring directory, and the publication into the store is atomic and bounded.
  * @see ../🟦️.ts */
@@ -290,8 +291,8 @@ const ring=(directory:string,rows:number,spacing:number=1000):void=>{
  collector.close();
 };
 
-test("publication: the first look copies a file whole and atomically, every later look appends only the closed rows in place, the published t0 is the whole ring", () => {
- const from=scratch("from"),to=scratch("to"),events:string[]=[];
+test("publication: the first look copies a file whole and atomically, every later look appends only the closed rows in place, the published t0 is the whole ring", async () => {
+ const from=scratch("from"),to=scratch("to"),events:string[]=[];await storeGateV1.settle(to);
  const collector=createFleetMetricsCollectorV1({directory:from,store:{root:to,origin:"g1-x"},sources:{queueDepth:()=>1},report:line=>events.push(line)});
  for(let index=0;index<25;index++)collector.step(BASE+index*1000);
  const published=join(to,"v1","origins","g1-x","metrics");
@@ -392,8 +393,8 @@ test("publication: every published file is a valid ring at every look while the 
  collector.close();
 });
 
-test("fleet scope: a fleet collector feeds only the fleet metrics of its source, keeps rings of only those ids and publishes below fleet/metrics/<source>", () => {
- const directory=scratch("fleet"),root=scratch("fleetstore"),readings=[100,130,130,131];let at=0;
+test("fleet scope: a fleet collector feeds only the fleet metrics of its source, keeps rings of only those ids and publishes below fleet/metrics/<source>", async () => {
+ const directory=scratch("fleet"),root=scratch("fleetstore"),readings=[100,130,130,131];let at=0;await storeGateV1.settle(root);
  const collector=createFleetMetricsCollectorV1({directory,fleet:{source:"remote-execution",root},sources:{remoteExecution:()=>({running:2,queued:5,offloadedIn:readings[at++]!}),queueDepth:()=>9,unitCounters:()=>unit(0,0,1)}});
  for(let index=0;index<readings.length;index++)collector.step(BASE+index*10_000);
  collector.close();
@@ -433,4 +434,13 @@ test("host sources on this machine: processor, cores, self and volumes answer sa
  const collector=createFleetMetricsCollectorV1({directory:join(directory,"rings"),sources});
  collector.step(BASE);const step=collector.step(BASE+1000);collector.close();
  expect(step.accepted).toBeGreaterThan(8);expect(step.dropped+step.unknown).toBe(0);
+});
+
+test("publication: a store that does not answer the gate is never written, the rings stay local and the collector keeps running", async () => {
+ const from=scratch("from"),to=join(scratch("gone"),"not-mounted"),events:string[]=[];await storeGateV1.settle(to);
+ const collector=createFleetMetricsCollectorV1({directory:from,store:{root:to,origin:"g1-x"},sources:{queueDepth:()=>1},report:line=>events.push(line)});
+ for(let index=0;index<25;index++)collector.step(BASE+index*1000);
+ collector.close();
+ expect(existsSync(to)).toBe(false);
+ expect(readdirSync(from).some(name=>name.endsWith(".ring"))).toBe(true);
 });

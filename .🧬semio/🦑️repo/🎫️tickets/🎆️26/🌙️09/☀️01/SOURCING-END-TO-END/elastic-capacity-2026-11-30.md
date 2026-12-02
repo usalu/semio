@@ -39,7 +39,7 @@ Regrow (`hostRegrowMegabytesV1`, `🎫️gate`):
 | Snapshot | Whole reservations | Before (live status line) | After |
 | --- | --- | --- | --- |
 | 02:45 as observed (4500/778 MB at 1567 s, 5632/229 MB at 99 s) | -2458 MB | -966 MB | +887 MB headroom (grants charged 1034 and 2287 MB) |
-| 5632 MB grant at 120 s (ramp + convergence done) | -2458 MB | 1068 MB spare at 180 s (first admission of the 1536 MB waiters) | 2689 MB: 2048, 1536 and 1536 MB waiters admitted at 120 s, 60 s earlier |
+| 5632 MB grant converged (age 120 s) | -2458 MB | 2133 MB at 180 s (old rule: ramp 60 s + 120 s convergence), the first moment the 1536 MB waiters fit | 2689 MB at 120 s: the 2048 and both 1536 MB waiters fit, 60 s earlier |
 | 4500 MB grant ten minutes after a 5318 MB spike (600 s, holds 778 MB) | n/a | charged 4500 MB (peak floor) | 1078 MB (778 + 2 x 150 MB measured rise), 3422 MB given back |
 
 Timeline of the 99 s old grant (oracle): charge 5632 MB until 60 s, 4346 at 75 s, 3059 at 90 s, 1772 at 105 s, 485 at 120 s; the 1536 MB waiter fits from 120 s (headroom 2689 MB), the 3072 and 4096 MB waiters still wait for real room.
@@ -63,7 +63,19 @@ Timeline of the 99 s old grant (oracle): charge 5632 MB until 60 s, 4346 at 75 s
 
 ## Verification
 
-RESULTS
+All under `repo capacity run --memory=768 -- repo test-file ...` (the queue itself held the runs 15 to 40 minutes: the host was genuinely short of memory, pressure warn, swap 4.8 GB, and a 3 to 5 GB request sat as strict barrier head).
+
+| Files | Result |
+| --- | --- |
+| `📉️elastic-curve/🟦️.ts` (new law vs Python oracle), `📉️elastic-curve/🚪️gate/🟦️.ts` (holder: decay, rise, in-place regrow, restarted ramp) | 10 pass + 1 pass |
+| `🎚️elastic-reservation`, `⛓️hold-and-wait`, `🪢️in-place-growth`, `📉️plan-decline`, `📌️plan-booking`, `🧾️grant-record`, `🧷️shipped-policy` | 7 + 17 + 8 + 2 + 4 + 4 + 1 pass |
+| `🛡️warden/🧪️tests`, `🔼️upgrade`, `🪜️phases/🚪️gate`, `🪢️own-pid-growth`, `🦀️cargo-grant`, `🧪️tests/🟦️.ts`, `🚑️priority` | 78 + 10 + 13 + 7 + 16 + 30 + 10 pass |
+
+0 failures in the final runs. The first run of the new law failed one assertion (a full five-waiter queue admits nothing at the 3072/4096 MB barrier heads: the existing EASY queue rule, unchanged); the law now asserts the waiters that fit start, that the full queue never admits beyond the headroom and that under whole reservations nothing starts.
+
+Live observation with new code in a fresh process: the same ledger read "5275 MB reserved but not yet resident" while the sidecar field was required (every older sidecar rejected), "768 MB" once it became optional.
+
+Not covered by a test: the live behaviour of the warden daemon with `hostPolicy` (covered at the reader and subject level; the daemon picks it up on its next start, `repo service host`/warden restart not done), and a regrow ask preempting through the real gate (the preemption verdict is covered by the pure law, the ask and admission by the holder test).
 
 ## Notes
 

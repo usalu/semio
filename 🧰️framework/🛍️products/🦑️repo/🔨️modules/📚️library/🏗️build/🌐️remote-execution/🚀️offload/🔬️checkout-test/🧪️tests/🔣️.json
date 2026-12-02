@@ -1,6 +1,13 @@
 {
   "version": 1,
   "description": "Language-neutral vectors of the checkout test offload: whether a replica cut holds the cut of a requester (`cover`: per origin the segment and the byte offset, an origin the replica has never seen is behind), which checkout-relative paths name a file inside the checkout (`path`) and whether a test file leaves the machine (`gate`: mode, the host-capacity verdict, the scheduler's idle count, `asked` lists the signals a correct gate reads, in order).",
+  "testLevels": [
+    {"level": "fundamental", "expected": true},
+    {"level": "quick", "expected": true},
+    {"level": "long", "expected": true},
+    {"level": "exhaustive", "expected": true},
+    {"level": "unknown", "expected": false}
+  ],
   "cover": [
     {"name": "equal cuts are covered", "need": {"g1-m01": {"segment": 3, "bytes": 100}}, "have": {"g1-m01": {"segment": 3, "bytes": 100}}, "covered": true, "behind": []},
     {"name": "a later byte in the same segment is covered", "need": {"g1-m01": {"segment": 3, "bytes": 100}}, "have": {"g1-m01": {"segment": 3, "bytes": 101}}, "covered": true, "behind": []},

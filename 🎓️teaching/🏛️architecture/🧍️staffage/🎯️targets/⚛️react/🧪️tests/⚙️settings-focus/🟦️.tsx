@@ -22,10 +22,11 @@ async function open(phone: boolean) {
   act(() => {
     unmount = mountArchive(root, { storage: memoryStorage(), languages: ["en"], catalog: { manifest: () => new Promise(() => undefined), category: async () => null } });
   });
-  const trigger = await screen.findByRole("button", { name: "Display settings" });
+  const name = phone ? "Menu" : "Display settings";
+  const trigger = await screen.findByRole("button", { name });
   act(() => trigger.focus());
   await user.keyboard("{Enter}");
-  return { user, trigger, settings: await screen.findByRole("group", { name: "Display settings" }) };
+  return { user, trigger, settings: await screen.findByRole("group", { name }) };
 }
 
 it("focuses the selected text size, follows the setting order and restores the trigger on Escape", async () => {
@@ -34,6 +35,7 @@ it("focuses the selected text size, follows the setting order and restores the t
   expect(settings.classList.contains("ui-glass")).toBe(true);
   expect(trigger.closest(".staffage-app")?.getAttribute("data-level")).toBe("base");
   const scoped = within(settings);
+  expect(scoped.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
   const textSize = within(scoped.getByRole("radiogroup", { name: "Text size" }));
   expect(document.activeElement).toBe(textSize.getByRole("radio", { checked: true }));
   const inactive = textSize.getByRole("radio", { checked: false });

@@ -202,7 +202,7 @@ fn a_document_socket_admits_a_declared_maximal_batch_and_readmits_an_uncommitted
         assert_eq!(messages[0]["code"], semio_hub_refusal::HUB_TRANSIENT_APPLY_REFUSAL_CODE, "an emptied budget is a transient refusal: {refused}");
         let refilled_ms = (protocol::DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES as u64 * 1_000).div_ceil(DOCUMENT_SOCKET_COMMAND_REFILL_PER_SECOND as u64) + 1;
         assert!(admit_writes(&gate, &principal, &tenant, &document, &envelopes, refilled_ms).await.is_ok(), "an admitted but uncommitted batch is readmitted, never a replay");
-        gate.record_committed(&[(&envelopes[0].actor, &envelopes[0].mutation_id)], refilled_ms);
+        gate.record_committed(&db::security::DocumentLane::Root { parent: document.clone() }, None, &[(&envelopes[0].actor, &envelopes[0].mutation_id)], refilled_ms);
         let replayed = admit_writes(&gate, &principal, &tenant, &document, &envelopes[..1], refilled_ms + 1_000).await.expect_err("a committed operation is a replay within the window");
         assert!(matches!(replayed, db::DbError::Conflict(_)) && messages_for_error(&replayed).is_empty(), "a replay is permanent: {replayed}");
     });

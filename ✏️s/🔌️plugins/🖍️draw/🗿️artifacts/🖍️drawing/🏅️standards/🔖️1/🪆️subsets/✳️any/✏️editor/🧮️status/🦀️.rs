@@ -24,5 +24,6 @@ pub fn engagements(layers:usize,selected:usize,input:String,view:&semio_plugin::
         control:None,controls:None,
         status:Some(vec![WindowEngagementStatus{id:"drawing-layer-count".into(),text:text(layers,selected,labels)}]),
         possible_engagements:None,
+        requested_utility: None,
     })])
 }

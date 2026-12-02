@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-hub-stdio-pptx-registration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The Stdio PPTX registrations, compiled apart from their apps"
+
+[package.metadata.semio]
+role = "hub"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-hub-stdio-pptx-apps = { path = "../../../📦️packages/🦀️rust" }
+# 🧩️ Composition Dependencies
+semio-s-artifact-stdio-pptx = { workspace = true }
+semio-s-artifact-stdio-pptx-base = { workspace = true }
+semio-s-artifact-stdio-pptx-base-model = { workspace = true }
+semio-s-artifact-stdio-pptx-base-mutations = { workspace = true }
+semio-s-artifact-stdio-pptx-strict = { workspace = true }
+semio-s-artifact-stdio-pptx-strict-mutations = { workspace = true }
+semio-s-artifact-stdio-pptx-transitional = { workspace = true }
+# /🧩️ Composition Dependencies

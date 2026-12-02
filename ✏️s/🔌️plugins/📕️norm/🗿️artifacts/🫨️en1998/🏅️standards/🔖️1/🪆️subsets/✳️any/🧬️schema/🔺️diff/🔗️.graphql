@@ -445,7 +445,7 @@ type En1998FoundationPatch {
   pileMomentRdNm: Float
   baseFrictionAngleDeg: Float
   basePorePressurePa: Float
-  pileAxialLoadN: String
+  pileAxialLoadN: Float
 }
 type En1998RetainingWallDelta {
   removed: [En1998RetainingWallRemoval!]!
@@ -672,11 +672,11 @@ type En1998PierPatch {
   modulusMpa: Float
   momentRdNm: Float
   shearRdN: Float
-  reinforcementRatio: String
-  coverM: String
-  concreteFckMpa: String
-  steelFykMpa: String
-  axialLoadN: String
+  reinforcementRatio: Float
+  coverM: Float
+  concreteFckMpa: Float
+  steelFykMpa: Float
+  axialLoadN: Float
   stiffnessBasis: JSON
 }
 type En1998BearingDelta {

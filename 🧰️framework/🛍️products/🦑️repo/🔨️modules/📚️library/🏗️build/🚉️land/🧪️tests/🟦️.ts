@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawn,spawnSync} from "node:child_process";
-import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -12,14 +12,17 @@ import selection from "../../⌨️command/🧭️selection/🔣️.json" with {
 import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
-import {landOverlayBaseV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landRebaseV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
-import {landBuildOverlayV1,landBindDependenciesV1,landBindNestedDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1,landFailedTestNamesV1,landTestFilesV1,landTestRowsV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1,landSpecifiersV1} from "../🔬️gates/🟦️.ts";
+import {landOverlayBaseV1,landDeviceOfV1,landSameDeviceParentV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landRebaseV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
+import {landBuildOverlayV1,landBindDependenciesV1,landBindNestedDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1} from "../🪟️overlay/🟦️.ts";
+import {landFailedTestNamesV1,landTestFilesV1,landTestRowsV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1,landSpecifiersV1} from "../🔬️gates/🟦️.ts";
 import {landResultProblemsV1,landRunV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {renderLandResultV1,runLandCliV1} from "../⌨️command/🟦️.ts";
-import {landRemoveOverlayV1} from "../🔬️gates/🟦️.ts";
+import {landRemoveOverlayV1} from "../🪟️overlay/🟦️.ts";
 import {landBatchPlanV1,landBatchV1,landBlameV1,landChainOrderV1,landChainUnionV1,type LandPlanStageV1,type LandPlanVerdictV1} from "../🧺️batch/🟦️.ts";
 import chains from "./🔣️chain-compose.json" with {type:"json"};
-import {landBareResolverV1,landChangedLiveV1,landClosureV1,landRecheckScopeV1,landSnapshotV1} from "../🔁️recheck/🟦️.ts";
+import nestedBindings from "./🔣️nested-bindings.json" with {type:"json"};
+import {landBareResolverV1} from "../🧭️resolver/🟦️.ts";
+import {landChangedLiveV1,landClosureV1,landRecheckScopeV1,landSnapshotV1} from "../🔁️recheck/🟦️.ts";
 import {landRemoteFleetV1,type LandRemoteOutcomeV1,type LandRemotePortV1} from "../🛰️remote/🟦️.ts";
 
 const checkout=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
@@ -36,7 +39,7 @@ const mini=(directory:string,overrides:Partial<Record<string,unknown>>={}):{root
  write(root,"package.json","{}");
  symlinkSync(resolve(checkout,"node_modules"),join(root,"node_modules"),"junction");
  write(root,"landings.md","# landings\n");
- const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]},...overrides} as unknown as LandPolicyV1;
+ const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,retain:false,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]},...overrides} as unknown as LandPolicyV1;
  return {root,limits,cache,stage};
 };
 const stub:LandFlowPortsV1={running:async()=>[],bench:async()=>({passed:true,lines:[]}),typecheck:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]})};
@@ -497,17 +500,50 @@ test("binding a second root never alters the links of the generation the live ch
  expect(lstatSync(join(overlay,"node_modules")).isSymbolicLink()).toBe(false);
 }));
 
-test("a top folder with its own dependency generation is bound to the overlay too, so a resolver reports the overlay's workspace packages and never the live tree's",scratch(async directory=>{
+test("a reused overlay refreshes retired dependency links from the current workspace generation",scratch(async directory=>{
+ const live=join(directory,"live"),overlay=join(directory,"overlay");
+ const first=join(directory,"first"),second=join(directory,"second");
+ const manifest="node_modules/ajv/package.json",scoped="node_modules/@scope/parser/package.json";
+ for(const [generation,version] of [[first,"1.0.0"],[second,"2.0.0"]] as const){
+  write(generation,manifest,JSON.stringify({version}));write(generation,scoped,JSON.stringify({version}));
+ }
+ const nested="🌎️hub",binding=join(live,"node_modules"),nestedBinding=join(live,nested,"node_modules");
+ mkdirSync(join(live,nested),{recursive:true});mkdirSync(join(overlay,nested),{recursive:true});
+ for(const path of [binding,nestedBinding,join(overlay,nested,"node_modules")])symlinkSync(join(first,"node_modules"),path,"junction");
+ const {landLinkWorkspaceV1}=await import("../🪟️overlay/🟦️.ts");
+ await landLinkWorkspaceV1(live,overlay);
+ for(const folder of [overlay,join(overlay,nested)])for(const name of [manifest,scoped])expect(JSON.parse(read(folder,name)).version).toBe("1.0.0");
+ for(const path of [binding,nestedBinding]){
+  unlinkSync(path);
+  symlinkSync(join(second,"node_modules"),path,"junction");
+ }
+ rmSync(first,{recursive:true});
+ await landLinkWorkspaceV1(live,overlay);
+ for(const folder of [overlay,join(overlay,nested)])for(const name of [manifest,scoped])expect(JSON.parse(read(folder,name)).version).toBe("2.0.0");
+ expect(realpathSync(binding)).toBe(realpathSync(join(second,"node_modules")));
+}));
+
+for(const row of nestedBindings.cases)test(`a top folder maps its scoped dependency generation to captured Source (start linked: ${row.startLinked})`,scratch(async directory=>{
  const live=join(directory,"live"),overlay=join(directory,"overlay"),generation=join(directory,"generation");
- write(live,"✏️s/pkg/package.json","{}");write(overlay,"✏️s/pkg/package.json","{}");write(live,"🌎️hub/a.ts","");write(overlay,"🌎️hub/a.ts","");write(generation,"node_modules/third/index.js","");
- mkdirSync(join(generation,"node_modules/@scope"),{recursive:true});symlinkSync(join(live,"✏️s/pkg"),join(generation,"node_modules/@scope/pkg"),"junction");
- symlinkSync(join(generation,"node_modules"),join(live,"🌎️hub/node_modules"),"junction");symlinkSync(join(generation,"node_modules"),join(overlay,"🌎️hub/node_modules"),"junction");
- const links=()=>readlinkSync(join(generation,"node_modules/@scope/pkg"));const seen=links();
+ const scope=nestedBindings.scope,name=nestedBindings.package,modules=scope+"/node_modules",pack=join(generation,"node_modules",name);
+ for(const [root,owner] of [[live,"live"],[overlay,"overlay"]] as const){
+  write(root,"✏️s/pkg/package.json",JSON.stringify({name,main:"index.cjs"}));
+  write(root,"✏️s/pkg/index.cjs",`module.exports=${JSON.stringify(owner)};`);
+  write(root,scope+"/a.ts","");
+ }
+ write(generation,"node_modules/third/index.js","");
+ mkdirSync(dirname(pack),{recursive:true});symlinkSync(join(live,"✏️s/pkg"),pack,"junction");
+ symlinkSync(join(generation,"node_modules"),join(live,modules),"junction");
+ if(row.startLinked)symlinkSync(join(generation,"node_modules"),join(overlay,modules),"junction");
+ const seen=readlinkSync(pack);
  landBindNestedDependenciesV1(live,overlay,readLandPolicyV1());
- expect(lstatSync(join(overlay,"🌎️hub/node_modules")).isSymbolicLink()).toBe(false);
- expect(realpathSync(join(overlay,"🌎️hub/node_modules/@scope/pkg"))).toBe(realpathSync(join(overlay,"✏️s/pkg")));
- expect(realpathSync(join(overlay,"🌎️hub/node_modules/third"))).toBe(realpathSync(join(generation,"node_modules/third")));
- expect(links(),"the generation the live checkout shares is untouched").toBe(seen);
+ expect(lstatSync(join(overlay,modules)).isSymbolicLink()).toBe(false);
+ expect(realpathSync(join(overlay,modules,name))).toBe(realpathSync(join(overlay,"✏️s/pkg")));
+ expect(realpathSync(join(overlay,modules,"third"))).toBe(realpathSync(join(generation,"node_modules/third")));
+ expect(readlinkSync(pack),"the generation the live checkout shares is untouched").toBe(seen);
+ const node=spawnSync("node",["-e","process.stdout.write(require('node:module').createRequire(process.argv[1])(process.argv[2]))",join(overlay,scope,"a.ts"),name],{encoding:"utf8"});
+ expect(node.status,node.stderr).toBe(0);
+ expect(node.stdout).toBe(row.expectedOwner);
 }));
 
 test("the overlay holds the folders that the source capture walks as real folders and links only what no capture or custody reads (the Cargo configuration is copied), so real Cargo in the overlay is not refused for a linked folder",scratch(async directory=>{
@@ -534,6 +570,33 @@ test("a test bound to the live workspace is deferred past the overlay, runs on t
  expect(redCalls).toEqual(["overlay","live"]);expect(red.status).toBe("failed");expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
 }));
 
+
+test("a test that could not open a checkout file the overlay lacks is refused with the file named as an input to declare, in both languages",scratch(async directory=>{
+ for(const language of ["en","de"] as const){
+  const env=mini(join(directory,language));
+  write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/🟦️.ts","x");write(env.root,"extra/data.json","{}\n");
+  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
+  const tests=async(req:{overlay:string})=>({passed:false,lines:[],failures:[{file:"lib/🧪️tests/🟦️.ts",names:[],detail:"failed ENOENT: no such file or directory, open '"+req.overlay+"/extra/data.json'"}]});
+  const result=await landRunV1(env.root,{...request(env.stage,{outage:true}),language},{...stub,tests,cacheDirectory:env.cache,now:inSlot},env.limits);
+  expect(result.status).toBe("failed");
+  expect(result.gates.find(row=>row.id==="tests")!.detail.join("\n")).toContain(language==="en"?"the test could not open extra/data.json: present in the live tree, absent from the overlay":"der Test konnte extra/data.json nicht öffnen: im Live-Baum vorhanden, im Overlay nicht");
+ }
+}),60000);
+test("a retained overlay stays between runs, is updated in place and the next verdict equals the one on a fresh overlay",scratch(async directory=>{
+ const env=mini(directory,{overlay:{...readLandPolicyV1().overlay,retain:true,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]}});
+ write(env.root,"lib/a.ts","export const a:number=1;\n");write(env.root,"lib/b.ts","export const b:number=1;\n");
+ stageEdit(env,{"lib/a.ts":"export const a:number=2;\n"});
+ const first=await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(first.status,JSON.stringify(first.gates)).not.toBe("failed");
+ const overlay=join(env.cache,"overlay"),lane=readdirSync(overlay)[0]!,kept=join(overlay,lane,"lib","b.ts"),before=lstatSync(kept).ino;
+ expect(existsSync(join(overlay,lane,".land-overlay"))).toBe(true);
+ expect(readFileSync(join(overlay,lane,"lib","a.ts"),"utf8")).toBe("export const a:number=2;\n");
+ write(env.root,"lib/c.ts","export const c:number=3;\n");
+ const second=await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(second.status,JSON.stringify(second.gates)).not.toBe("failed");
+ expect(lstatSync(kept).ino).toBe(before);
+ expect(existsSync(join(overlay,lane,"lib","c.ts"))).toBe(true);
+}));
 
 test("a run removes the scratch overlay of its lane when its gates are done, so idle lanes hold no copy of the live tree",scratch(async directory=>{
  const env=mini(directory);
@@ -1029,7 +1092,7 @@ test("the batch plan spends at most the declared gate runs: a spent budget keeps
 
 test("a gate waits a bounded declared time for an idle worker, names what it waits for, ends at once when cancelled, and takes the checkout it runs in as the workspace root",scratch(async directory=>{
  const env=remoteEnv(directory),changeset=landChangesetV1(env.stage,env.limits),rule=env.limits.gates.remote,asked={root:[] as (string|undefined)[]};
- const answer=(busy:()=>boolean,reason="no-idle-machine")=>(async(input:any)=>{asked.root.push(input.environment.SEMIO_WORKSPACE_ROOT);return busy()?{kind:"local",reason,detail:"No other machine has headroom"}:{kind:"done",origin:"g1-m09",exitCode:0,seconds:1,stderr:"",streamed:false,result:{kind:"typecheck",exitCode:0,tail:"clean"}};}) as never;
+ const answer=(busy:()=>boolean,reason="no-idle-machine")=>(async(input:any)=>{asked.root.push(input.environment.SEMIO_WORKSPACE_ROOT);return busy()?{kind:"local",reason,detail:"No other machine has headroom",retryAfterMilliseconds:rule.pollSeconds*1000}:{kind:"done",origin:"g1-m09",exitCode:0,seconds:1,stderr:"",streamed:false,result:{kind:"typecheck",exitCode:0,tail:"clean"}};}) as never;
  const gate={kind:"typecheck" as const,paths:["lib/a.ts"]};
  let busy=3,clock=1000;const sleeps:number[]=[],notices:string[]=[];
  const fleet=landRemoteFleetV1(env.root,{},{offload:answer(()=>busy-->0),now:()=>clock,sleep:async milliseconds=>{sleeps.push(milliseconds);clock+=milliseconds;}},env.limits);
@@ -1097,6 +1160,27 @@ test("not verified files are shown in the gate lines, kept in the result record 
  }
 }));
 
+test("a law over the tracked files of the checkout is neither refused nor counted verified in an overlay: it is deferred, runs on the live tree after the apply, and a red there rolls the landing back, in both languages",scratch(async directory=>{
+ const law="🧰️framework/🔨️modules/⚙️runtime/🧪️tests/🟦️.ts",other="lib/🧪️tests/🟦️.ts";
+ for(const language of ["en","de"] as const){
+  const env=mini(join(directory,language));
+  write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,other,"x");write(env.root,law,"x");
+  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
+  const calls:string[]=[],tests=(live:{passed:boolean;lines:string[]})=>async(req:{overlay:string;files:readonly string[]})=>{calls.push(req.overlay===env.root?"live:"+req.files.join(","):"overlay");return req.overlay===env.root?live:{passed:true,lines:[],notVerified:[{file:law,missing:"condition tracked-checkout"},{file:other,missing:"memory-headroom"}]};};
+  const green=await landRunV1(env.root,{...request(env.stage,{outage:true}),language},{...stub,tests:tests({passed:true,lines:[]}),cacheDirectory:env.cache,now:inSlot},env.limits);
+  expect(green.status,green.reason).toBe("landed");expect(calls).toEqual(["overlay","live:"+law]);
+  const gate=green.gates.find(row=>row.id==="tests")!;
+  expect(gate.status).toBe("passed");expect(gate.notVerified).toEqual([other]);
+  expect(gate.detail.join("\n")).toContain(language==="en"?law+": a law over the tracked files of the checkout":law+": ein Gesetz über die versionierten Dateien des Checkouts");
+  expect(gate.detail.join("\n")).toContain(other+": ");
+  expect(landResultProblemsV1(green)).toEqual([]);
+  rmSync(env.stage,{recursive:true,force:true});stageEdit(env,{"lib/a.ts":"export const a=3;\n"});
+  calls.length=0;
+  const red=await landRunV1(env.root,{...request(env.stage,{outage:true}),language},{...stub,tests:tests({passed:false,lines:[law+": failed"]}),cacheDirectory:env.cache,now:inSlot},env.limits);
+  expect(calls).toEqual(["overlay","live:"+law]);expect(red.status).toBe("failed");expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
+ }
+}),60000);
+
 const busy=(code:string)=>Object.assign(Error(code),{code});
 
 test("removing an overlay retries a refusal the policy lists, reports the last refusal instead of throwing, and agrees with the Python model",async()=>{
@@ -1149,4 +1233,23 @@ test("an overlay that stays busy before a run refuses that run by name instead o
  const changeset=landChangesetV1(env.stage,env.limits);
  const error=await landBuildOverlayV1(env.root,overlay,changeset,{remove:()=>{throw busy("EBUSY");},sleep:async()=>{}},env.limits).then(()=>undefined,failure=>failure as Error&{key?:string;code?:string;values?:Record<string,unknown>});
  expect(error?.key).toBe("land.overlay.stuck");expect(error?.code).toBe("refused");expect(error?.values).toEqual({directory:overlay,code:"EBUSY"});
+}));
+
+import {createHash as digestOfV1} from "node:crypto";
+test("the overlays of a checkout sit on the device of the checkout so they are clones, a parent on another device is refused whatever volume it is, and the host store volume is never chosen",scratch(directory=>{
+ const hash=digestOfV1("sha256").update("/r").digest("hex").slice(0,4),devices:Record<string,number>={"/r":1,"/h/.l":2,"/.l":1};
+ const deviceOf=(path:string)=>devices[path];
+ expect(landSameDeviceParentV1("/r",["/h/.l","/.l"],deviceOf)).toBe("/.l");
+ expect(landSameDeviceParentV1("/r",["/h/.l"],deviceOf)).toBeUndefined();
+ expect(landSameDeviceParentV1("/missing",["/.l"],deviceOf)).toBeUndefined();
+ expect(landOverlayBaseV1("/r",{},readLandPolicyV1(),"/h",deviceOf)).toBe(join("/.l",hash));
+ expect(landOverlayBaseV1("/r",{},readLandPolicyV1(),"/h",()=>1)).toBe(join("/h",".l",hash));
+ expect(landOverlayBaseV1("/r",{},readLandPolicyV1(),"/h",()=>undefined)).toBe(join("/h",".l",hash));
+ expect(landOverlayBaseV1("/r",{SEMIO_LAND_VOLUME:"/h/.cache/semio/cas"},readLandPolicyV1(),"/h",()=>1)).toBe(join("/h",".l",hash));
+ expect(landOverlayBaseV1("/r",{SEMIO_LAND_CACHE:"/x"},readLandPolicyV1(),"/h",deviceOf).startsWith(join("/x","o"))).toBe(true);
+ const root=join(directory,"checkout"),home=join(directory,"home");mkdirSync(root);mkdirSync(home);
+ const real=landOverlayBaseV1(root,{},readLandPolicyV1(),home);
+ expect(dirname(real)).toBe(join(home,".l"));
+ expect(landDeviceOfV1(join(home,".l"))).toBe(landDeviceOfV1(root));
+ expect(landDeviceOfV1(join(home,"missing","deeper"))).toBe(landDeviceOfV1(home));
 }));

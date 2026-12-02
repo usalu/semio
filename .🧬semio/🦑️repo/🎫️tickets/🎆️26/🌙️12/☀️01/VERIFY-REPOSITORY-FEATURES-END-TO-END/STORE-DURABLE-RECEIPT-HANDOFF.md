@@ -1,0 +1,5 @@
+# Store Durable Receipt Handoff
+
+The live Map host now exposes the coordinator's authenticated receipt handoff type, forwards the two-work funded original receipt transfer, and forwards funded acknowledgement into a caller-owned receipt slot. The coordinator authenticates a private per-handoff identity before settlement; the caller retains the original receipt, while the coordinator retains its stamp for its existing funded retirement path. Concurrent work updated the host and both affected tests to this API.
+
+A lightweight Rust harness extracted the live coordinator acknowledgement and transfer methods and passed one test covering insufficient transfer work and bytes, exact original pointer preservation, rejection by a foreign coordinator without consuming the handoff, insufficient acknowledgement bytes and work, and successful funded acknowledgement into the original receipt destination. The harness stubs the allocation-effect interface and coordinator data; it does not replace full Store or Office compilation, and does not execute the later retirement phase. No managed Cargo build was started.

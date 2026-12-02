@@ -1,0 +1,5 @@
+# XLSX Grid and Clipboard Check
+
+On 2026-12-01, `xlsx-acceptance.sh http://127.0.0.1:6073/ clipboard-en clipboard-de` completed each requested step with exit 0 and 30/30 checks. The wrapper's overall exit was 1 because it also reports earlier native and history statuses; those were not rerun here. Selection by click, shift-click, drag, and shift-arrows passed in both languages, as did formula-aware copy and cut, undo, external TSV paste, sheet reorder and saved-file checks with the independent openpyxl and formulas oracles. One run per language does not prove that the previously observed intermittent drag failure is absent.
+
+The native packet in `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📋️clipboard/🦀️.rs` contains cell text and formula origin but no formatting; paste applies the typed-cell path. Thus normal source-format transfer is not implemented. Existing clipboard assertions do not cover it. The separate `e2e-journey.ts` covers styled workbook preservation, including fills, number formats, merges and widths, through openpyxl.

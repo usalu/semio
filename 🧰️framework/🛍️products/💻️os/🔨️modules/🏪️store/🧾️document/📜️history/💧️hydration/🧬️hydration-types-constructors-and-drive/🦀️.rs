@@ -225,6 +225,31 @@ where
     P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
     M: semio_os_spr::StoreMutationFor<P>+protocol::OpBinaryReceiving,
 {
+    /// 📏️ Quotes the fixed local hydration header and the original HistoryLog Arc allocation.
+    pub fn admitted_genesis_birth_demand() -> RetirementDemand {
+        RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Self>() + 2 * std::mem::size_of::<ArtifactEnvelope<P, M>>() + std::mem::size_of::<semio_os_spr::HistoryLog>(), capacity_bytes: semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<semio_os_spr::HistoryLog>(), depth: 1, ..Default::default() }
+    }
+    /// 🌱️ Retains an already admitted genesis in the ordinary envelope retirement owner until history binds it.
+    pub fn from_admitted_genesis(
+        genesis: semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis<P>,
+        history: semio_os_spr::HistoryLog,
+        expected: PersistedDocumentHydrationIdentity,
+        owner: Option<OwnerRef>,
+        schema: String,
+        owners: DocumentStoreOwners<P, M>,
+        operation: OperationId,
+        generation: Generation,
+        expires_at_us: u64,
+        target: PersistedDocumentHydrationTarget,
+        actor: semio_os_spr::ActorId,
+    ) -> Self {
+        let envelope = crate::empty_document_envelope_from_genesis_owners::<P, M>(String::new(), String::new(), genesis, None);
+        let eager_replay_page = !history.edits.is_empty();
+        let mut hydration = Self::new(None, None, history, expected, owner, schema, owners, operation, generation, expires_at_us, target, Phase::Begin, actor, eager_replay_page);
+        *hydration.envelope = Some(envelope);
+        hydration
+    }
+
     pub fn from_decoded_pack(
         initial: P,
         pack: impl Into<ArtifactGenesisPack>,
@@ -240,7 +265,7 @@ where
         target: PersistedDocumentHydrationTarget,
         actor: semio_os_spr::ActorId,
     ) -> Self where M:protocol::OpBinaryReceiving {
-        let mut hydration = Self::new(Some(pack.into()), Some(initial), history, expected, owner, schema, owners, operation, generation, expires_at_us, target, Phase::Begin, actor);
+        let mut hydration = Self::new(Some(pack.into()), Some(initial), history, expected, owner, schema, owners, operation, generation, expires_at_us, target, Phase::Begin, actor, true);
         hydration.pack_digest = Some(digest);
         hydration
     }
@@ -258,7 +283,7 @@ where
         target: PersistedDocumentHydrationTarget,
         actor: semio_os_spr::ActorId,
     ) -> Self where M:protocol::OpBinaryReceiving {
-        Self::new(Some(pack.into()), None, history, expected, owner, schema, owners, operation, generation, expires_at_us, target, Phase::ScanPack, actor)
+        Self::new(Some(pack.into()), None, history, expected, owner, schema, owners, operation, generation, expires_at_us, target, Phase::ScanPack, actor, true)
     }
 
     pub fn new(
@@ -275,6 +300,7 @@ where
         target: PersistedDocumentHydrationTarget,
         phase: Phase,
         actor: semio_os_spr::ActorId,
+        eager_replay_page: bool,
     ) -> Self where M:protocol::OpBinaryReceiving {
         Self {
             actor: ManuallyDrop::new(actor),
@@ -288,7 +314,7 @@ where
             transition_ledger:ManuallyDrop::new(Some(semio_os_vcs::ArtifactHistoryLedger::empty())),
             normalized_conflicts: ManuallyDrop::new(None),
             replay_ids: ManuallyDrop::new(None),
-            replay_order: ManuallyDrop::new(Some(semio_os_vcs::HistoryPageStack::new())),
+            replay_order: ManuallyDrop::new(Some(if eager_replay_page { semio_os_vcs::HistoryPageStack::new() } else { semio_os_vcs::HistoryPageStack::empty() })),
             replay_total: 0,
             pin_refs: ManuallyDrop::new(Some(std::collections::HashSet::new())),
             loaded_result: ManuallyDrop::new(None),
@@ -363,6 +389,59 @@ where
         if cx.operation()!=self.operation||cx.generation()!=self.generation||!self.original_source.is_some_and(|source|source.matches(cx)){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"fold protocol receiver changed its actual original Source").into())}
         if self.fold_protocol.value.is_some(){receive(&mut self.fold_protocol.value,cx)?}
         Ok(self.fold_protocol.terminal_is_empty())
+    }
+
+    /// 🔎️ Tests whether the bound caller has an original failure awaiting receipt.
+    pub fn has_original_failure_to_retire(&self) -> bool {
+        self.original_failure.is_some() || self.original_context_failure.is_some() ||
+            (self.original_source.is_some() &&
+                (self.fold_protocol.value.is_some() || self.mutation_domain.value.is_some() || self.mutation_receiving.as_ref().is_some_and(|cursor| cursor.domain_failure().is_some())))
+    }
+
+    /// 📏️ Quotes the first complete failure before either caller asks hydration to retire.
+    pub fn original_failure_retirement_demands(&self) -> Result<Option<RetirementDemand>, ValueError> {
+        if self.original_failure.is_some() { return semio_os_store_read::artifact_retirement_owned_birth_demands(&self.original_failure).map(Some); }
+        if self.original_context_failure.is_some() { return semio_os_store_read::artifact_retirement_owned_birth_demands(&self.original_context_failure).map(Some); }
+        if self.original_source.is_some() {
+            if self.fold_protocol.value.is_some() { return semio_os_store_read::artifact_retirement_owned_birth_demands(&self.fold_protocol.value).map(Some); }
+            if self.mutation_domain.value.is_some() { return semio_os_store_read::artifact_retirement_owned_birth_demands(&self.mutation_domain.value).map(Some); }
+            if let Some(cursor) = self.mutation_receiving.as_ref().filter(|cursor| cursor.domain_failure().is_some()) { return cursor.domain_failure_demand().map(Some); }
+        }
+        Ok(None)
+    }
+
+    /// 🧾️ Transfers one complete failure to the original caller’s paid retirement recipient.
+    pub fn retire_original_failure_step(&mut self, retired: &mut Option<Box<dyn ErasedSnapshotRetirement>>, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if retired.is_some() { return Ok(false); }
+        if !self.has_original_failure_to_retire() { return Ok(true); }
+        cx.with_retained_loan(grant, |cx| cx.with_original_retirement(|cx| {
+            if self.original_failure.is_some() || self.original_context_failure.is_some() {
+                return self.receive_original_failures_step(cx, |producer, context, cx| {
+                    let source = if producer.is_some() { producer } else { context };
+                    let demand = semio_os_store_read::artifact_retirement_owned_birth_demands(source)?;
+                    if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok(()); }
+                    semio_framework_job::close_original_effect_step(cx, demand, |effect| semio_framework_value::RetainedWorkPoll::Complete(semio_os_store_read::artifact_retirement_admit_owned(source, retired, effect)))?;
+                    Ok(())
+                });
+            }
+            if self.fold_protocol.value.is_some() {
+                return self.receive_original_fold_protocol_step(cx, |source, cx| {
+                    let demand = semio_os_store_read::artifact_retirement_owned_birth_demands(source)?;
+                    if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok(()); }
+                    semio_framework_job::close_original_effect_step(cx, demand, |effect| semio_framework_value::RetainedWorkPoll::Complete(semio_os_store_read::artifact_retirement_admit_owned(source, retired, effect)))?;
+                    Ok(())
+                });
+            }
+            if self.mutation_domain.value.is_none() {
+                return self.receive_original_mutation_domain_step(cx, |_, _| Ok(()));
+            }
+            self.receive_original_mutation_domain_step(cx, |source, cx| {
+                let demand = semio_os_store_read::artifact_retirement_owned_birth_demands(source)?;
+                if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok(()); }
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| semio_framework_value::RetainedWorkPoll::Complete(semio_os_store_read::artifact_retirement_admit_owned(source, retired, effect)))?;
+                Ok(())
+            })
+        }))
     }
 
     /// 🧯️ An actual receiving callback takes complete producer and context failures before their owner can close.

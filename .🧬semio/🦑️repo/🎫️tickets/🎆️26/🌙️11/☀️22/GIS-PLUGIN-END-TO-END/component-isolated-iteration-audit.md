@@ -1,0 +1,7 @@
+# Component Isolated Iteration Audit
+
+The `components iterate <plugin-id>` implementation calls `buildComponentClosureV1` for the one selected plugin, browser facet and prototype mode. It uses the managed driver, actual Cargo closure, source custody, stage caches and selected-mode publication. It cannot retroactively promote staged output from a failed batch. It may also compile shared transitive dependencies.
+
+The bare command's independent native caller birth was not established: root command fresh capabilities explicitly compose playground, MCP and root test birth, while `ComponentsScript` requires native caller authority. No graph-owned iterate target was found in the project declarations searched. Therefore do not assume the documented root syntax alone has valid authority; an issued parent or supported target must first be established.
+
+The prototype closure does not request `partialProvenance`; the release browser driver selectively enables it. The native driver closes shared provenance after the passes and before resolving the release seal, so one failed custody transfer can stop publication for the batch even after individual stages ran. A fresh owner run repeats admission and Cargo freshness across selected packages; warm compiler lanes and content-addressed stages can reuse work but do not guarantee avoiding compilation. No output or descriptor may be promoted without its actual current custody and transfer checks.

@@ -4,6 +4,7 @@ import cases from "./rejection-cases.json";
 import schema from "./rejection.schema.json";
 import { createPluginUiIntakeRejectionLedgerV1, parsePluginUiIntakeFailureV1, PLUGIN_UI_INTAKE_REJECTED_CODE, PluginUiIntakeRejectedError, pluginUiIntakeRejectionV1 } from "./rejection.ts";
 import { windowFaultFromError, windowFaultTextV1 } from "../../🏛️ShellHost/🩺️fault/🟦️.ts";
+import { PLUGIN_INSTANCE_RETIRED } from "../🪦️instance-retirement/🟦️.ts";
 
 test("the fixture is a valid case table", () => {
   expect(new Ajv2020({ strict: true }).compile(schema)(cases)).toBe(true);
@@ -28,6 +29,22 @@ test("a refused patch names its contract rule, node and localized notice", () =>
 test("the parser reads exactly the contract's own violation text", () => {
   expect(parsePluginUiIntakeFailureV1("Owned UI graph invariants violated (nodeQuota) count=9 max=8")).toEqual({ rule: "nodeQuota", node: null });
   expect(parsePluginUiIntakeFailureV1("Native input rejected")).toEqual({ rule: null, node: null });
+});
+
+test("only a revoked patch for a retired owner settles without a fault", () => {
+  for (const { active, failure, recorded } of cases.retirement) {
+    const logged: PluginUiIntakeRejectedError[] = [];
+    const ledger = createPluginUiIntakeRejectionLedgerV1(error => logged.push(error));
+    const surfaceId = "2:norm-din18599-checks";
+    const error = ledger.record(2, pluginUiIntakeRejectionV1(surfaceId, "intake", failure), !active);
+    const missing = new Error("surface missing");
+    expect(error instanceof PluginUiIntakeRejectedError).toBe(recorded);
+    expect(Object.hasOwn(error, PLUGIN_INSTANCE_RETIRED)).toBe(!recorded);
+    expect(logged).toEqual(recorded ? [error] : []);
+    expect(ledger.explain(2, [surfaceId], missing) instanceof PluginUiIntakeRejectedError).toBe(recorded);
+    ledger.record(2, pluginUiIntakeRejectionV1(surfaceId, "validation", cases.cases[0]!.failure));
+    expect(ledger.explain(2, [surfaceId], error)).toBe(error);
+  }
 });
 
 test("a refresh that fails while the refused surface is unpublished fails with the rejection, once logged", () => {

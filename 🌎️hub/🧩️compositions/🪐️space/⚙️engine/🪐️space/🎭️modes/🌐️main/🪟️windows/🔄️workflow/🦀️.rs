@@ -38,6 +38,7 @@ async fn workflow_engagement(config: &SpaceConfig, node_count: usize) -> WindowE
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "s-media-count".into(), text: format!("{node_count} nodes") }]),
         possible_engagements: None,
+        requested_utility: None,
     }
 }
 

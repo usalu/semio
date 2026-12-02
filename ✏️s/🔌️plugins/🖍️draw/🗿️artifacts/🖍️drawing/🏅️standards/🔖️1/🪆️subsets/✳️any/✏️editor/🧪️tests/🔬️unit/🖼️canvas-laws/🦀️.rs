@@ -204,7 +204,16 @@ async fn import_svg_requests_a_file_and_replaces_the_document_with_the_parsed_sv
     assert!(receipt.effects.iter().any(|effect| matches!(effect, Effect::RequestFileOpen { import_action, read_as, .. } if import_action == "importSvg" && read_as.as_deref() == Some("text"))), "{:?}", receipt.effects);
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30" viewBox="0 0 40 30"><rect x="2" y="3" width="10" height="8" fill="#ff0000"/><circle cx="20" cy="15" r="6" fill="#0000ff"/></svg>"##;
     let (_, receipt) = settled(&mut app, DrawingCommand::ImportSvg(import_svg::ImportSvg { payload: svg.into(), name: Some("two.svg".into()) }), &meta).await;
-    let pack = receipt.effects.iter().find_map(|effect| match effect { Effect::LoadDocument { pack, .. } => Some(pack), _ => None }).expect("the import replaces the document through a load effect");
+    let mut loads = receipt.effects.iter().filter_map(|effect| match effect {
+        Effect::LoadOperationDocument { pack, origin, .. } => {
+            let operation = origin.operation.parse::<u64>().expect("load operation identity");
+            assert!(receipt.completion_operations.contains(&operation), "load belongs to a completed operation");
+            Some(pack)
+        }
+        _ => None,
+    });
+    let pack = loads.next().expect("the import replaces the document through a typed load effect");
+    assert!(loads.next().is_none(), "one import load");
     let imported = <DrawingSnapshot as ArtifactPack>::decode_pack(pack).expect("the published pack decodes");
     let mut painted = 0;
     for _layer in semio_s_artifact_draw_drawing_model::flatten_drawing_layers(&imported.layers) { painted += 1; }

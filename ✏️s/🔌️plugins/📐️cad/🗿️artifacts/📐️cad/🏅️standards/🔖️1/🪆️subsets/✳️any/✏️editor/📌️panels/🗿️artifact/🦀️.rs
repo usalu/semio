@@ -2,7 +2,7 @@
 //! and reference overlays, plus the scene's nodes.
 
 use semio_s_artifact_cad_cad_modes as edit;
-use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::object_name, editor::cad::terminology::typology_label, editor::cad::terminology::CadLabels};
+use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::object_name, editor::cad::terminology::typology_label, editor::cad::terminology::node_name, editor::cad::terminology::CadLabels};
 use semio_s_artifact_cad_cad_kit::{cad_tree_item_static, ui_label, ui_value_bool, ui_value_list, ui_value_map, ui_value_text, CadPlayRuntime, CadPlayView, CAD_INTERACTION_DOMAIN, CAD_PLAY_CONTROLLER_ID};
 use semio_s_artifact_cad_cad_model::geometry::CadObject;
 use semio_s_artifact_cad_cad_inferences::{CAD_MODEL_DEFINITION_BUILDING, CAD_MODEL_DEFINITION_ENERGY, CAD_MODEL_DEFINITION_SHAPE, CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC};
@@ -100,10 +100,10 @@ pub fn reference_tree_item(model_definition_id: &str, reference: &CadReference, 
 
 /// 🌳️ One scene-node row. The `cad` domain covers objects, vertices, edges and faces but not graph nodes, so the row only
 /// names its entity and selects it through the one `setNodeSelection` activation — a view-only verb.
-pub fn node_tree_item(node: &CadNode) -> UiAssemblyResult<BuiltNode> {
+pub fn node_tree_item(node: &CadNode, labels: &CadLabels) -> UiAssemblyResult<BuiltNode> {
     let admission = || PluginAssemblyError::new("ui.fixed-capacity", "cad node row admission failed");
     let args = ui_value_map([("nodeIds", ui_value_list([ui_value_text(&node.id)?])?)])?;
-    ui::tree_item(ui_label(&node.label)?)
+    ui::tree_item(ui_label(&node_name(node, labels))?)
         .try_id(format!("cad-node:{}", node.id))
         .map_err(|_| admission())?
         .icon(ui_key("git-branch")?)
@@ -180,7 +180,7 @@ pub fn build_document_tree(envelope: &CadPlayView, labels: &CadLabels, windows: 
     builder = artifact_references_section(builder, windows, document, CAD_MODEL_DEFINITION_ENERGY, labels)?;
     builder = document_pane_section(builder, windows, labels.pane_structure_classic, "structure-classic", objects_of(CadPaneId::StructureClassic), labels, envelope.axes)?;
     builder = artifact_references_section(builder, windows, document, CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC, labels)?;
-    builder = builder.window_section(windows, "cad-play-document.nodes", Some(ui_label(labels.nodes.as_str())?), true, &document.nodes, node_tree_item)?;
+    builder = builder.window_section(windows, "cad-play-document.nodes", Some(ui_label(labels.nodes.as_str())?), true, &document.nodes, |node| node_tree_item(node, labels))?;
     if let Some(ids) = document_tree_selected_ids(document, &envelope.runtime)? {
         builder = builder.selected(ids)?;
     }

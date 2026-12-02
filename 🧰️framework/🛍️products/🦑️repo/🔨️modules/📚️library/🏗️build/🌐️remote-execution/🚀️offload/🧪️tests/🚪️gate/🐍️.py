@@ -7,13 +7,12 @@ def gate(row, threshold):
     if row["expensive"]:
         if row["fits"]: return (True, True, "final")
         return (True, True, "final-beyond-host") if row.get("beyondHost") else (False, False, "final-wait")
-    pressured = row["slotNow"] and row["host"] == "wait"
-    if row["slotNow"] and not pressured: return (False, False, "local-slot")
-    if row["worth"] == "cheap": return (False, False, "cheap")
+    if row["slotNow"] and row["host"] == "admit" and row["broker"] != "wait": return (False, False, "local-slot")
+    if row["worth"] == "cheap" and row["host"] != "held": return (False, False, "cheap")
     if row["worth"] == "unmeasured" and not row["slotNow"] and row["slotWait"]: return (False, False, "unmeasured")
     if row["door"]: return (True, True, "door")
     if row["slotQueueMilliseconds"] >= threshold: return (True, True, "slot-queue")
-    if row["host"] == "wait": return (True, True, "host-wait")
+    if row["host"] != "admit": return (True, True, "host-wait")
     if row["broker"] == "wait": return (True, True, "broker-wait")
     return (True, False, "headroom")
 

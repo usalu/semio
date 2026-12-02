@@ -11,7 +11,7 @@ import type {TrustV1} from "../🔏️trust/🟦️.ts";
 import {processHolderAliveV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 /** 🧾️ The report of the self-check: whether every module of the replica loaded and every embedded schema and text catalogue is well formed, how many of each were checked, the digest of the checked code (filled in by the command) and the first error. */
-export type SelfCheckV1=Readonly<{version:1;ok:boolean;digest:string|null;modules:number;schemas:number;texts:number;error:string|null}>;
+export type SelfCheckV1=Readonly<{version:1;ok:boolean;digest:string|null;modules:number;schemas:number;texts:number;error:string|null;skipped?:readonly string[]}>;
 
 /** 🔖️ One sealed copy of the code a daemon proved to start: `files` are the repository-relative paths with their hashes. */
 export type SealedCodeV1=Readonly<{version:1;digest:string;createdMs:number;moduleRoot:string;files:readonly Readonly<{path:string;bytes:number;sha256:string;executable:boolean}>[]}>;
@@ -114,6 +114,14 @@ export async function selfCheckV1(root:string,signal?:AbortSignal):Promise<SelfC
  }catch(error){return {version:1,ok:false,digest:null,modules,schemas,texts,error:(error instanceof Error?error.message:String(error)).slice(0,2048)};}
 }
 
+/** ✂️ The members of a self-check report that this code knows (the properties of the `SelfCheck` definition): the child is the newer code and may print members that this daemon has never heard of, which must not make an exit-0 check count as failed (the 11/30 `skipped` member refused every code update of the fleet for a day); a value that is not an object stays as it is and fails the closed shape.
+ * @see ./🧬️schema/🔣️.json */
+export function selfCheckCoreV1(value:unknown):unknown{
+ if(typeof value!=="object"||value===null||Array.isArray(value))return value;
+ const known=Object.keys((schema.definitions.SelfCheck as {properties:Record<string,unknown>}).properties);
+ return Object.fromEntries(Object.entries(value).filter(([name])=>known.includes(name)));
+}
+
 /** 🚀️ The outcome of a self-check child process. */
 export type SelfCheckRunV1=Readonly<{ok:boolean;reason:string;digest:string|null}>;
 
@@ -137,7 +145,7 @@ export function runSelfCheckV1(options:Readonly<{command:string;args:readonly st
    let report:SelfCheckV1|undefined;
    for(const line of out.split("\n").reverse()){
     if(!line.startsWith("{"))continue;
-    try{const value=JSON.parse(line) as unknown;requireResilienceShapeV1("SelfCheck",value,"Closed self-check report required");report=value as SelfCheckV1;break;}catch{}
+    try{const value=selfCheckCoreV1(JSON.parse(line) as unknown);requireResilienceShapeV1("SelfCheck",value,"Closed self-check report required");report=value as SelfCheckV1;break;}catch{}
    }
    if(code===0&&report?.ok===true){finish({ok:true,reason:"",digest:report.digest});return;}
    const detail=report?.error??err.trim().split("\n").filter(line=>line!=="").pop()??"";
@@ -684,4 +692,4 @@ export async function installBootStageV1(root:string,script:string):Promise<Read
 export {yieldingV1} from "./⏳️yielding/🟦️.ts";
 
 /** 🧱️ Re-exported from their own module so that a consumer of these alone does not load this replica self-check module. @see ./🧱️attestation-support/🟦️.ts */
-export {importClosureV1,moduleSourcesV1,restartJitterMillisecondsV1,StoreStalledV1,type FailureSummaryV1} from "./🧱️attestation-support/🟦️.ts";
+export {importClosureV1,moduleSourcesV1,restartJitterMillisecondsV1,StoreStalledV1,withinDeadlineV1,type FailureSummaryV1} from "./🧱️attestation-support/🟦️.ts";

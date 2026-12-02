@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "a bun test file below a tests folder", "path": "m/🧪️tests/🟦️.ts", "text": "import {expect,test} from \"bun:test\";\ntest(\"a\",()=>{});\n", "helpers": [], "test": true},
+  {"name": "a test file one folder deeper", "path": "m/🧪️tests/🧬️child/🟦️.ts", "text": "import {describe, it} from 'bun:test';\n", "helpers": [], "test": true},
+  {"name": "a helper child program without a test API", "path": "m/🧷️sidecars/🧪️tests/🧬️child.ts", "text": "process.stdout.write(\"x\");\n", "helpers": [], "test": false},
+  {"name": "a helper module that only exports a harness", "path": "m/🧪️tests/🧰️harness/🟦️.ts", "text": "export const harness=()=>1;\n", "helpers": [], "test": false},
+  {"name": "a file the suite table names a helper, though it imports the test API", "path": "m/🧪️tests/🧫️declared/🟦️.ts", "text": "import {test} from \"bun:test\";\n", "helpers": ["m/🧪️tests/🧫️declared/🟦️.ts"], "test": false},
+  {"name": "another helper of the table does not hide a test file", "path": "m/🧪️tests/🟦️.ts", "text": "import {test} from \"bun:test\";\n", "helpers": ["m/🧪️tests/🧫️harness/🟦️.ts"], "test": true},
+  {"name": "a vitest file below a tests folder", "path": "m/🧪️tests/🟦️.ts", "text": "import {describe, expect, it} from \"vitest\";\n", "helpers": [], "test": true},
+  {"name": "a test API imported outside a tests folder", "path": "m/code/🟦️.ts", "text": "import {test} from \"bun:test\";\n", "helpers": [], "test": false},
+  {"name": "a tsx source below a tests folder", "path": "m/🧪️tests/🟦️.tsx", "text": "import {test} from \"bun:test\";\n", "helpers": [], "test": false},
+  {"name": "the test entry of the shared test module", "path": "m/🧪️tests/🟦️.ts", "text": "import {expect, test} from \"../../../🧪️test/🟦️.ts\";\n", "helpers": [], "test": true},
+  {"name": "a bare side-effect import names no test", "path": "m/🧪️tests/🟦️.ts", "text": "import \"bun:test\";\n", "helpers": [], "test": false},
+  {"name": "a namespace import of the runner", "path": "m/🧪️tests/🟦️.ts", "text": "import * as bun from \"bun:test\";\n", "helpers": [], "test": true},
+  {"name": "a fixture module below a tests folder", "path": "m/🧪️tests/🧫️fixtures/🟦️.ts", "text": "export default {a:1};\n", "helpers": [], "test": false},
+  {"name": "a name that is no test API", "path": "m/🧪️tests/🟦️.ts", "text": "import {expectation} from \"bun:test\";\n", "helpers": [], "test": false}
+ ]
+}

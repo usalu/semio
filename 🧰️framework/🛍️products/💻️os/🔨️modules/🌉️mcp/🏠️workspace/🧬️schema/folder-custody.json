@@ -7,7 +7,8 @@
     "owners",
     "schemaReads",
     "reopens",
-    "reopenIdentity"
+    "reopenIdentity",
+    "unloadedReads"
   ],
   "properties": {
     "version": {
@@ -70,26 +71,73 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "live", "storedAlias", "ownerSchema", "schema", "error"],
+        "required": [
+          "id",
+          "live",
+          "storedAlias",
+          "ownerSchema",
+          "schema",
+          "error"
+        ],
         "properties": {
-          "id": {"type": "string"},
-          "live": {"type": ["string", "null"]},
-          "storedAlias": {"type": ["string", "null"]},
-          "ownerSchema": {"type": ["string", "null"]},
-          "schema": {"type": ["string", "null"]},
-          "error": {"enum": [null, "PLUGIN_UNAVAILABLE"]}
+          "id": {
+            "type": "string"
+          },
+          "live": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "storedAlias": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownerSchema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "enum": [
+              null,
+              "PLUGIN_UNAVAILABLE"
+            ]
+          }
         }
       }
     },
     "reopenIdentity": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema", "artifactKind", "pluginId", "appId"],
+      "required": [
+        "schema",
+        "artifactKind",
+        "pluginId",
+        "appId"
+      ],
       "properties": {
-        "schema": {"type": "string"},
-        "artifactKind": {"type": "string"},
-        "pluginId": {"type": "string"},
-        "appId": {"type": "string"}
+        "schema": {
+          "type": "string"
+        },
+        "artifactKind": {
+          "type": "string"
+        },
+        "pluginId": {
+          "type": "string"
+        },
+        "appId": {
+          "type": "string"
+        }
       }
     },
     "reopens": {
@@ -97,13 +145,34 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "observed", "durable", "archive", "expected"],
+        "required": [
+          "id",
+          "observed",
+          "durable",
+          "archive",
+          "expected"
+        ],
         "properties": {
-          "id": {"type": "string"},
-          "observed": {"type": "string"},
-          "durable": {"type": "string"},
-          "archive": {"type": "boolean"},
-          "expected": {"enum": ["bind", "reuse", "replace", "conflict"]}
+          "id": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "string"
+          },
+          "durable": {
+            "type": "string"
+          },
+          "archive": {
+            "type": "boolean"
+          },
+          "expected": {
+            "enum": [
+              "bind",
+              "reuse",
+              "replace",
+              "conflict"
+            ]
+          }
         }
       }
     },
@@ -141,7 +210,51 @@
             "type": "boolean"
           },
           "artifactKind": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "unloadedReads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "folder",
+          "commands",
+          "holds",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "boolean"
+          },
+          "commands": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "ReadArtifact",
+                "ReadHistory"
+              ]
+            }
+          },
+          "holds": {
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "stored",
+              "guest"
+            ]
           }
         }
       }

@@ -1,0 +1,12 @@
+{
+  "parent": "parent",
+  "slot": "geometry",
+  "child": "component",
+  "foreignChild": "foreign-component",
+  "dialect": { "artifactKind": "test.demo", "standard": "v1", "subset": "demo" },
+  "value": 23,
+  "generation": 0,
+  "issuedItems": 1,
+  "allocationBytes": 0,
+  "releaseBytes": 0
+}

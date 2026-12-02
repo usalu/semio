@@ -131,3 +131,32 @@ async fn deep_window_requests_never_starve_their_unrequested_ancestors_of_rows()
         }
     }
 }
+
+/// 🔎️ Mounted progress renders the registered cancellation action with lossless identity.
+#[semio_framework_async_macros::async_test]
+async fn worksheet_progress_renders_exact_cancellation_identity() {
+    use semio_plugin::Buildable;
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/📊️sheet-grid/🔣️.json")).unwrap();
+    let fixture = &fixture["operationProgress"];
+    let operation = semio_plugin::ArtifactOperationProgress {
+        tool_id: "create-array-formula".into(), actor: "local".into(),
+        app_instance_id: 1, window_id: None, operation_id: fixture["operationId"].as_u64().unwrap(),
+        generation: fixture["generation"].as_u64().unwrap(), label: LocalizedLabel::native("Create array formula", "Matrixformel erstellen"),
+        completed_units: 2, cancelling: false,
+    };
+    let grid = ui::column().try_id("grid").unwrap().try_build().unwrap();
+    let node = with_operation_progress(grid, &[operation], BASE_CONTROLLER_ID, Locale::De).unwrap();
+    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| {
+        let mut nodes = Vec::new();
+        descendants(node, &mut nodes);
+        let binding = nodes.iter().flat_map(|node| node.bindings.iter()).find(|binding| binding.action.name.as_str() == "cancelTypedOperation").unwrap();
+        assert_eq!(binding.action.scope.as_str(), BASE_CONTROLLER_ID);
+        assert_eq!(binding.trigger, Trigger::Activate);
+        let Some(UiValue::Map(arguments)) = &binding.args else { panic!("cancellation arguments") };
+        for (name, value) in arguments.iter() {
+            assert!(matches!(value, UiValue::Text(text) if Some(text.as_str()) == fixture["arguments"][name.as_str()].as_str()));
+        }
+        assert_eq!(arguments.iter().count(), 2);
+    });
+}

@@ -1,0 +1,39 @@
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\247\265\357\270\217job/\360\237\217\255\357\270\217construction/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\247\265\357\270\217job/\360\237\217\255\357\270\217construction/\360\237\246\200\357\270\217.rs"
+index 6525e6f9cee9..6d0c01ae870a 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\247\265\357\270\217job/\360\237\217\255\357\270\217construction/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\247\265\357\270\217job/\360\237\217\255\357\270\217construction/\360\237\246\200\357\270\217.rs"
+@@ -188,8 +188,8 @@ pub fn original_decoder_teardown_quote(decoder:&super::OriginalJobDecodeOwner)->
+ /// 📏️ Quotes the complete same-turn constructor, candidate, capture and Source result plan. Every construction runs inside its own native frame, so the quote is never shallower than depth 1: a caller demand of depth 0 (a default or empty `RetirementDemand`) is quoted as the frame it needs, never as a quote no ceiling can fit.
+ pub fn original_construction_reserve<O>(demand:OriginalConstructionDemand,work:u64)->Result<(OriginalConstructionDemand,u64),ValueError>{
+  let source=super::OriginalNativeReceivingOutcome::<()>::placement();let capture=std::mem::size_of::<Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>>();
+- let items=demand.items.checked_add(2).and_then(|n|n.checked_add(source.copied_items)).ok_or_else(||ValueError::invariant("construction item quote overflow"))?;
+- let copy=demand.copy_bytes.checked_add(std::mem::size_of::<Option<O>>()).and_then(|n|n.checked_add(capture)).and_then(|n|n.checked_add(source.copied_bytes)).ok_or_else(||ValueError::invariant("construction copy quote overflow"))?;
++ let items=demand.items.checked_add(2).and_then(|n|n.checked_add(source.copied_items)).and_then(|n|n.checked_add(ORIGINAL_CONSTRUCTION_CAPTURE_ITEMS)).ok_or_else(||ValueError::invariant("construction item quote overflow"))?;
++ let copy=demand.copy_bytes.checked_add(std::mem::size_of::<Option<O>>()).and_then(|n|n.checked_add(capture)).and_then(|n|n.checked_add(source.copied_bytes)).and_then(|n|n.checked_add(original_construction_capture_bytes())).ok_or_else(||ValueError::invariant("construction copy quote overflow"))?;
+  let work=work.checked_add(4).ok_or_else(||ValueError::invariant("construction work quote overflow"))?;
+  Ok((OriginalConstructionDemand{items,copy_bytes:copy,depth:demand.depth.max(1),..demand},work))
+ }
+@@ -198,6 +198,8 @@ pub fn original_construction_step_floor<O>(demand:OriginalConstructionDemand)->R
+  let(reserve,_)=original_construction_reserve::<O>(demand,1)?;let items=super::OriginalNativeReceivingOutcome::<()>::placement().copied_items.checked_add(2).and_then(|n|reserve.items.checked_add(n)).ok_or_else(||ValueError::invariant("construction step floor overflow"))?;
+  Ok(RetainedCloneGrant{maximum_items:items,..construction_grant(reserve)})
+ }
++const ORIGINAL_CONSTRUCTION_CAPTURE_ITEMS:usize=1;
++fn original_construction_capture_bytes()->usize{std::mem::size_of::<Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>>()}
+ /// 🎟️ The actual caller retains candidate, allocation frame, complete native child and Source outcome.
+ pub fn admit_original_construction<O>(context:&mut StepContext<'_>,output:&mut Option<O>,admission:&mut OriginalConstructionAdmission,demand:OriginalConstructionDemand,work:u64,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_, '_>,&mut Option<usize>)->semio_framework_value_retained_clone::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<OriginalConstructionStatus,OriginalTurnFailure>{
+  admission.validate(context)?;
+@@ -218,10 +220,11 @@ pub fn admit_original_construction<O>(context:&mut StepContext<'_>,output:&mut O
+  if output.is_some()&&!recovering{return Err(ValueError::invariant("construction requires its original empty candidate").into())}
+  if context.is_cancelled()||context.should_yield(){return Ok(OriginalConstructionStatus::Pending)}
+  if admission.binding.is_none(){if construction_metadata(context,std::mem::size_of_val(&admission.binding),1)?{admission.binding=Some(super::OriginalSourceBinding::borrow(context))}return Ok(OriginalConstructionStatus::Pending)}
+- let candidate=std::mem::size_of::<Option<O>>();let capture=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&admission.child),..Default::default()};let(complete,total_work)=original_construction_reserve::<O>(demand,work)?;
+- let owed=if admission.authority.is_none(){OriginalConstructionDemand{items:complete.items.saturating_add(capture.copied_items),copy_bytes:complete.copy_bytes.saturating_add(capture.copied_bytes),..complete}}else{complete};
++ let candidate=std::mem::size_of::<Option<O>>();let capture=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&admission.child),..Default::default()};let(quoted,total_work)=original_construction_reserve::<O>(demand,work)?;
++ let complete=OriginalConstructionDemand{items:quoted.items.saturating_sub(capture.copied_items),copy_bytes:quoted.copy_bytes.saturating_sub(capture.copied_bytes),..quoted};
++ let owed=if admission.authority.is_none(){quoted}else{complete};
+  let(ceiling,_)=context.original_turn_ceiling();let ceiling=if ceiling.maximum_depth==0{context.retained_grant()}else{ceiling};
+- if work>0&&(owed.items==0||owed.depth==0){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original construction quote names no depth, so no grant can ever fund it: a step with nothing to construct must not admit a construction").into())}
++ if work>0&&!recovering&&(demand.items==0||demand.depth==0){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original construction quote names no depth, so no grant can ever fund it: a step with nothing to construct must not admit a construction").into())}
+  if work>0&&!owed.fits(ceiling){return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,format!("original construction of {} needs {} items, {} copy bytes, {} capacity bytes, {} release bytes at depth {} beyond what the turn ceiling can ever issue ({} items, {} copy bytes, {} capacity bytes, {} release bytes at depth {})",std::any::type_name::<O>(),owed.items,owed.copy_bytes,owed.capacity_bytes,owed.release_bytes,owed.depth,ceiling.maximum_items,ceiling.maximum_copy_bytes,ceiling.maximum_capacity_bytes,ceiling.maximum_release_bytes,ceiling.maximum_depth)).with_retained_progress(RetainedCloneProgress::default()).into())}
+  if work==0||!owed.fits(context.retained_grant())||context.fuel_remaining()<total_work{return Ok(OriginalConstructionStatus::Pending)}
+  // The resident authority keeps the capture reservation across retries until

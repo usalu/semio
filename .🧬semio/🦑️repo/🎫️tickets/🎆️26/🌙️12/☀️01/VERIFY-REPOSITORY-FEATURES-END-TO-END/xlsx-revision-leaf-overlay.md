@@ -1,0 +1,17 @@
+# Borrowed Revision Leaf Overlay Proof
+
+The executable fixture models a root with a single bounded replacement, insertion and removal. Its overlay borrows the unchanged child and replacement nodes, while virtual child lookup produces the shifted order. The target is the inserted child, containing non-ASCII UTF-8. A separate materialized-tree encoder constructs the canonical stream and checks it against the borrowed overlay stream and fixed 262-byte revision `3503de10da567fc0`. A known FNV-1a 64-bit `foobar` vector checks the reference hash. Grants of 1, 2, 7, 64 and 4096 bytes all produce the same result; zero budget and a missing target are checked. Execute with `repo tools exec --light python -- -B <ticket>/xlsx-revision-leaf-overlay.py`.
+
+This is a bounded **leaf proof**, not a Rust implementation or a full retained-work proof. It models the framing in `RevisionAddressCursor` and `RevisionNodeHeaderCursor`; it does not execute those Rust types. Its grant accounts for hash bytes only, not the existing Rust navigation charge. It also does not model shared strings, nested sparse edits, cancellation, arbitrary edit lookup cost, namespace resolution, or authenticated membership. The reference encoder is independently structured but uses no third-party implementation. No production source was changed or compiled.
+
+A production source abstraction must supply both virtual child count to node header framing and virtual child lookup for path, siblings, and subtree traversal. It must preserve the present navigation charge and require bounded, funded lookup, otherwise the existing work limit becomes unsound. A target path may shift after an insertion or removal. Shared-string contribution must still be resolved against the virtual target and streamed separately. These requirements remain open.
+
+## Production revision cursor parity
+
+The independent model's fixture also passed against the actual Rust `RevisionAddressCursor` implementation on the equivalent materialized tree. A light harness uses the production hash, field, node-header, tree and address cursor bodies with a minimal XML type fixture. The cursor produced `3503de10da567fc0` for starting grants 1, 2, 7, 64 and 4096, respected every turn limit, completed after its normal frame and minimum-budget requests, and rejected a missing child. Compiler inputs and the executable were temporary under the ticket. This establishes parity with the current Rust revision format for the fixture. The actual Rust cursor still receives a materialized node and no Store or retained overlay integration ran.
+
+## Borrowed view in the production cursor
+
+The Rust cursor now accepts an immutable XML view with constant-work header and child access. The header includes the effective child count, so removals and insertions are hashed without materializing a new worksheet. The existing materialized-node entry points use the same path. The isolated production-source harness passed the original materialized shape, borrowed replacement/insertion/removal, and a borrowed view with a reduced child count. Each shape matched the independent Python encoder across five starting grants. The crate size check reported 3,636 of 4,000 active lines with nothing over the limits.
+
+This supplies the revision traversal interface. It does not construct an authenticated sparse workbook view, validate shared-string references through that view, or drive retained Store publication.

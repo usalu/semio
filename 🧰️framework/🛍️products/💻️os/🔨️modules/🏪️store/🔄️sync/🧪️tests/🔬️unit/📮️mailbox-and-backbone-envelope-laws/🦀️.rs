@@ -91,7 +91,7 @@ fn document_backbone_mailbox_and_retention_are_exact_bounded_and_terminal() {
     assert!(matches!(receiver.try_recv(), Some(ArtifactActorMsg::DocumentBackbone { message: actual }) if actual == message));
     let ack = BackboneMessage::Ack { op_ids: Vec::new() }.encode_op().expect("ack encodes");
     assert!(matches!(sender.send(ArtifactActorMsg::DocumentBackbone { message: ack }), Err(ArtifactMailboxSendError::Bytes { .. })), "host ingress refuses a Store acknowledgment");
-    let member = BackboneMessage::Member { owner: String::new(), slot: "content".into(), child_id: "child-a".into(), envelopes: encode_envelopes(std::slice::from_ref(&envelope)) }.encode_op().expect("member message encodes");
+    let member = BackboneMessage::Member { owner: String::new(), slot: "content".into(), child_id: "child-a".into(), envelopes: semio_framework_value::paged::PagedBytes::try_from_slice(&encode_envelopes(std::slice::from_ref(&envelope))).unwrap() }.encode_op().expect("member message encodes");
     let rejected = sender.send(ArtifactActorMsg::DocumentBackbone { message: member.clone() }).expect_err("a root document actor cannot flatten a member lane");
     assert!(matches!(rejected.into_message(), ArtifactActorMsg::DocumentBackbone { message: returned } if returned == member), "member refusal returns the exact encoded message to its caller");
     assert!(receiver.try_recv().is_none(), "member refusal leaves root document ingress empty");

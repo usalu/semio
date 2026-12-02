@@ -1,0 +1,116 @@
+{
+ "version": 1,
+ "conditions": {
+  "tracked-checkout": {
+   "kind": "tracked-checkout",
+   "checkoutOnly": true
+  },
+  "headroom": {
+   "kind": "memory-headroom",
+   "megabytes": 1,
+   "floorMegabytes": 0
+  },
+  "also-live": {
+   "kind": "tracked-checkout",
+   "checkoutOnly": true
+  },
+  "not-live": {
+   "kind": "tracked-checkout",
+   "checkoutOnly": false
+  }
+ },
+ "files": [
+  {
+   "file": "m/🧪️tests/🟦️.ts",
+   "conditions": [
+    "tracked-checkout"
+   ]
+  },
+  {
+   "file": "n/🧪️tests/🟦️.ts",
+   "conditions": [
+    "headroom"
+   ]
+  },
+  {
+   "file": "o/🧪️tests/🟦️.ts",
+   "conditions": [
+    "headroom",
+    "also-live"
+   ]
+  },
+  {
+   "file": "p/🧪️tests/🟦️.ts",
+   "managed": [
+    "rust"
+   ]
+  },
+  {
+   "file": "q/🧪️tests/🟦️.ts",
+   "conditions": [
+    "not-live"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "name": "a file that asks for a checkout-only condition",
+   "files": [
+    "m/🧪️tests/🟦️.ts"
+   ],
+   "live": [
+    "m/🧪️tests/🟦️.ts"
+   ]
+  },
+  {
+   "name": "a file that asks only for a machine condition",
+   "files": [
+    "n/🧪️tests/🟦️.ts"
+   ],
+   "live": []
+  },
+  {
+   "name": "a file that asks for both kinds is a live law, the live tree meets what the machine lacks",
+   "files": [
+    "o/🧪️tests/🟦️.ts"
+   ],
+   "live": [
+    "o/🧪️tests/🟦️.ts"
+   ]
+  },
+  {
+   "name": "a file with a managed tool and no condition",
+   "files": [
+    "p/🧪️tests/🟦️.ts"
+   ],
+   "live": []
+  },
+  {
+   "name": "a condition of the same kind that is not checkout-only",
+   "files": [
+    "q/🧪️tests/🟦️.ts"
+   ],
+   "live": []
+  },
+  {
+   "name": "a file with no declared need",
+   "files": [
+    "z/🧪️tests/🟦️.ts"
+   ],
+   "live": []
+  },
+  {
+   "name": "order follows the request and each file is listed once",
+   "files": [
+    "o/🧪️tests/🟦️.ts",
+    "z/🧪️tests/🟦️.ts",
+    "m/🧪️tests/🟦️.ts",
+    "o/🧪️tests/🟦️.ts"
+   ],
+   "live": [
+    "o/🧪️tests/🟦️.ts",
+    "m/🧪️tests/🟦️.ts"
+   ]
+  }
+ ]
+}

@@ -4,6 +4,62 @@ use super::*;
 
 // #region reconcile
 //#region 🌳️DocumentTreeReconcile
+/// 🚚️ Moves a reader-verified JSON lane into its exact scene manifest, returning the displaced owner to the caller for paid retirement.
+/// The caller binds the scene to its live window generation and verifies the original bytes and digest before calling.
+pub fn handoff_verified_world3d_lane(node: &mut UiComponentSceneNode, body_key: &str, verified: &ui_scene::SceneLaneRef, source: &mut Option<String>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Option<semio_framework_value::retained_clone::RetainedCloneProgress> {
+    let lane = ui_scene::World3dSceneLane::from_body_key(body_key)?;
+    if verified.lane != lane.name() || verified.hash.len() != 16 || !verified.hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) { return None; }
+    handoff_verified_world3d_lane_digest(node, lane, verified.bytes as usize, u64::from_str_radix(&verified.hash, 16).ok()?, source, grant)
+}
+
+/// 🫴️ Swaps one verified JSON lane after matching the mounted scene's unique live manifest.
+pub fn handoff_verified_world3d_lane_digest(node: &mut UiComponentSceneNode, lane: ui_scene::World3dSceneLane, expected_bytes: usize, expected_hash: u64, source: &mut Option<String>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Option<semio_framework_value::retained_clone::RetainedCloneProgress> {
+    use ui_scene::World3dSceneLane as Lane;
+    let bytes = 2 * std::mem::size_of::<String>();
+    if grant.maximum_items < 1 || grant.maximum_copy_bytes < bytes || grant.maximum_depth < 1 { return None; }
+    let progress = semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() };
+    let Some(scene) = node.world_3d.as_mut() else { return None };
+    if scene.lanes.len() > ui_contract::UI_DOCUMENT_NODES { return None; }
+    let mut references = scene.lanes.iter().filter(|entry| entry.lane == lane.name());
+    let Some(reference) = references.next() else { return None };
+    if matches!(lane, Lane::Annotations | Lane::ScalarField | Lane::ModellingOptions)
+        || references.next().is_some()
+        || reference.bytes as usize != expected_bytes
+        || reference.hash.len() != 16
+        || !reference.hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        || u64::from_str_radix(&reference.hash, 16).ok() != Some(expected_hash)
+        || source.as_ref().is_none_or(|text| text.len() != expected_bytes) {
+        return None;
+    }
+    let slot = match lane {
+        Lane::Meshes => { let prior = std::mem::replace(&mut scene.meshes_json, source.take().unwrap()); *source = Some(prior); return Some(progress); }
+        Lane::Instances => { let prior = std::mem::replace(&mut scene.instances_json, source.take().unwrap()); *source = Some(prior); return Some(progress); }
+        Lane::Selection => { let prior = std::mem::replace(&mut scene.selection_json, source.take().unwrap()); *source = Some(prior); return Some(progress); }
+        Lane::InstancesDelta => &mut scene.instances_delta_json,
+        Lane::Vortices => &mut scene.vortices_json,
+        Lane::Attractions => &mut scene.attractions_json,
+        Lane::TargetVolumes => &mut scene.target_volumes_json,
+        Lane::References => &mut scene.references_json,
+        Lane::BrushPreview => &mut scene.brush_preview_json,
+        Lane::Interaction => &mut scene.interaction_json,
+        Lane::EngagementPreview => &mut scene.engagement_preview_json,
+        Lane::PickTargets => &mut scene.pick_targets_json,
+        Lane::Lod => &mut scene.lod_json,
+        Lane::Presentation => &mut scene.presentation_json,
+        Lane::Chunking => &mut scene.chunking_json,
+        Lane::Environment => &mut scene.environment_json,
+        Lane::Frame => &mut scene.frame_json,
+        Lane::Fit => &mut scene.fit_json,
+        Lane::Terrain => &mut scene.terrain_json,
+        Lane::Points => &mut scene.points_json,
+        Lane::Status => &mut scene.status_json,
+        Lane::ToolRunTrace => &mut scene.tool_run_trace,
+        Lane::Annotations | Lane::ScalarField | Lane::ModellingOptions => return None,
+    };
+    std::mem::swap(slot, source);
+    Some(progress)
+}
+
 /// 🗺️ Projects one `Component::Surface` record onto the `UiComponentSceneNode` every engine-surface
 /// host already reads — the Rust twin of the React Interpreter's `surfacePropsToComponentSceneNode`,
 /// including its identity rule (`surfaceHostIdentityV1`): `surface_id` is the OWNING DOCUMENT's
@@ -46,6 +102,7 @@ pub(super) fn surface_scene_node(document: &UiDocumentTree, record: &UiNodeRecor
     match props.kind {
         ui_contract::SurfaceKind::World3d => {
             if let Ok(mut scene) = ui_scene::decode::<ui_scene::World3dScene>(props) {
+                scene.snapshot = None;
                 let declared = std::mem::take(&mut scene.lanes);
                 merge_scene_lanes(document, record, &mut scene, &declared, |key| ui_scene::World3dSceneLane::from_body_key(key).map(ui_scene::World3dSceneLane::name));
                 scene.lanes = declared;
@@ -62,6 +119,7 @@ pub(super) fn surface_scene_node(document: &UiDocumentTree, record: &UiNodeRecor
         }
         ui_contract::SurfaceKind::Canvas2d => {
             if let Ok(mut scene) = ui_scene::decode::<ui_scene::Canvas2dScene>(props) {
+                scene.snapshot = None;
                 let declared = std::mem::take(&mut scene.lanes);
                 merge_scene_lanes(document, record, &mut scene, &declared, |key| ui_scene::Canvas2dSceneLane::from_body_key(key).map(ui_scene::Canvas2dSceneLane::name));
                 scene.lanes = declared;
@@ -188,3 +246,4 @@ fn table_row_item(record: &UiNodeRecord) -> Option<UiTreeItemNode> {
 }
 //#endregion 🌳️DocumentTreeReconcile
 // #endregion reconcile
+

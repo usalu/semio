@@ -7925,7 +7925,7 @@
           "de": "Kaltstart: der Knopf wird auf Groß gedreht und gedrückt, der Brenner zündet und Mantel und Haube heizen sich über fünfzehn Minuten auf."
         },
         "durationS": 900,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -7933,6 +7933,11 @@
             "t": 0,
             "pose": "off-afternoon",
             "ease": "step"
+          },
+          {
+            "t": 4.15,
+            "pose": "off-afternoon",
+            "ease": "smooth"
           },
           {
             "t": 5,
@@ -8047,7 +8052,7 @@
           "de": "Nach einer Stunde auf Groß wird der Knopf auf Klein, später auf Aus gedreht; die Flamme erlischt und die heißen Teile kühlen zwanzig Minuten ab."
         },
         "durationS": 1800,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -8057,9 +8062,19 @@
             "ease": "step"
           },
           {
+            "t": 59.45,
+            "pose": "high",
+            "ease": "smooth"
+          },
+          {
             "t": 60,
             "pose": "low",
             "ease": "step"
+          },
+          {
+            "t": 599.45,
+            "pose": "low",
+            "ease": "smooth"
           },
           {
             "t": 600,
@@ -8188,7 +8203,7 @@
           "de": "Die Zugangstür des kalten Heizpilzes schwenkt an ihren Bändern auf, bleibt beim Flaschenwechsel offen und schließt wieder."
         },
         "durationS": 8,
-        "fps": 12,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [

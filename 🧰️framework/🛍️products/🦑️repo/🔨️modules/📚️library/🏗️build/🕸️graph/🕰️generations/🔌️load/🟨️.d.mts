@@ -39,11 +39,17 @@ export interface GenerationHostV1{
  implementationRows():Promise<readonly GenerationRowV1[]>;
  externalDependencies?():Promise<readonly string[]>;
  preflight?():Promise<void>;
+ /** 🚦️ Loads the modules a farm child imports once in a child process (`importProbeV1`); when present, a whole read from the owner records loads them before it starts and refuses within seconds on a broken import; optional. */
+ /** 📏️ Overrides of the read budget (policy, resident megabytes, clock, sampler) for tests and special hosts; optional. */
+ readBudget?:{policy?:import("../🧾️owner-records/🛡️bounded-read/🟨️.mjs").ReadBudgetPolicyV1;resident?:()=>number;now?:()=>number;schedule?:(run:()=>unknown,milliseconds:number)=>()=>void};
+ importProbe?:import("../🧾️owner-records/🛡️bounded-read/🟨️.mjs").ImportProbeV1;
  withShared<T>(body:(store:unknown,control:unknown)=>Promise<T>):Promise<T>;
  /** 🫧️ Whether a live claim of the builder custody rebuilds the whole workspace; optional. */
  wholeBusy?():Promise<boolean>|boolean;
  /** 🫧️ Runs a private, unpublished refresh of the stale owners of a narrow read beside a whole read: no custody claim, the store as a shared cohort; optional. */
  withOverlay?<T>(body:(store:unknown,control:unknown)=>Promise<T>):Promise<T>;
+ /** 🧭️ Runs one overlay read of the owner records and follows a registry fault the read ends with: only that read runs again once the registry rows the fault names are repaired, every owner the earlier reads published stays. */
+ settleRegistry?<T>(attempt:()=>Promise<T>):Promise<T>;
  withBuilder<T>(body:(store:unknown,control:unknown,claim?:import("../🔐️custody/🟨️.mjs").SliceClaimV1)=>Promise<T>,request?:import("../🟨️.mjs").GenerationPendingV1,peerWait?:(blocked:boolean)=>void,purpose?:"build"|"restore"):Promise<T>;
  /** 🤝️ Prepares the stale projects of a pending refresh together with the commands waiting for the same graph before the exclusive build; optional, never fails the command. */
  prefetch?(request:{generation:number;dirty:readonly string[];roots:Readonly<Record<string,string>>;structural:boolean;implementation:string}):Promise<void>;
@@ -65,6 +71,10 @@ export interface GenerationHostV1{
  planUnchanged?(live:GenerationMembershipV1):Promise<boolean>;
  /** 🌐️ The generation exchange with the shared remote cache of the machine group; absent while no remote cache is configured. */
  exchange?:import("../🌐️remote-exchange/🟦️.ts").GenerationExchangeV1;
+ /** 🛰️ The exchange of owner records with the fleet store for one generation store (made once per store root); absent while no remote cache is configured. */
+ /** 🌍️ Replaces the root of this checkout in a text by the root token: the facts digest of an owner is made of neutral paths, so records hold on checkouts with other roots. */
+ neutralText?(text:string):string;
+ ownerExchange?(options:{root:string;fs:import("../🟨️.mjs").GenerationFilePortV1}):import("../🧾️owner-records/🛰️fleet-exchange/🟨️.mjs").FleetExchangeV1|undefined;
  /** 🚪️ Lets one machine of the fleet read the whole workspace while the others wait and fetch what it sealed; absent while no fleet cache is configured. `release` ends the claim after the generation was offered. */
  wholeGate?(request:{identity:string;look():Promise<import("../🌐️remote-exchange/🟦️.ts").GenerationLookV1|undefined>;signal?:AbortSignal}):Promise<{outcome:string;waitedMilliseconds:number;release():Promise<void>}>;
  /** 📍️ Told after every wave the build published, with the generation number, so a build that is cut off keeps a cursor for the newest wave and the next read verifies from it instead of the whole tree; optional. */
@@ -73,7 +83,7 @@ export interface GenerationHostV1{
  waveDone?(info:{generation:number;done:number;total:number}):void|Promise<void>;
  sealed?(record:{generation:number;manifest:string;owners:readonly string[];covered:ReadonlySet<string>|undefined;atMs:number}):void;
 }
-export type GenerationLoadStatsV1=Readonly<{staleFacts:number;closuresVerified:number;ownersReinferred:number;ownersCutOff:number;doubtfulFacts:number;verifiedMilliseconds:number}>;
+export type GenerationLoadStatsV1=Readonly<{staleFacts:number;closuresVerified:number;served:string;ownersReinferred:number;ownersCutOff:number;doubtfulFacts:number;verifiedMilliseconds:number}>;
 /** 📊️ The stats of one load. */
 export function generationLoadStatsV1(result:unknown,verifiedMilliseconds:number):GenerationLoadStatsV1;
 type GenerationExchangeOutcomeV1=import("../🌐️remote-exchange/🟦️.ts").GenerationExchangeOutcomeV1;
@@ -84,7 +94,7 @@ export type LocalWholeGenerationAdoptionV1=Readonly<{generation:number;localMani
 export function restoreExpectedWholeGenerationV1(host:GenerationHostV1,expected:import("../🌐️remote-exchange/🟦️.ts").GenerationHeadCandidateV1,adoption?:Readonly<{beforePublication(local:LocalWholeGenerationAdoptionV1):Promise<void>}>):Promise<RestoreExpectedWholeGenerationOutcomeV1>;
 /** 🫧️ The engine result of an owner-rows read: the manifest the read answered from (an overlay manifest holds the rows its waves computed, `built.dirty` names them), the names of the closure and how it was served. */
 export type OwnerRowsResultV1={readonly current:{readonly pointer:any;readonly manifest:any};readonly names?:ReadonlySet<string>;readonly served?:string;readonly computed?:number;readonly ephemeral?:boolean;readonly built?:boolean;readonly base?:number;readonly facts?:Readonly<Record<string,string>>};
-export function loadGenerationGraphV1(host:GenerationHostV1,options:{rowsOnly:true;closure:readonly string[];policy?:"fresh"}):Promise<{result:OwnerRowsResultV1}>;
+export function loadGenerationGraphV1(host:GenerationHostV1,options:{rowsOnly:true;closure:readonly string[];policy?:"fresh";seed?:string}):Promise<{result:OwnerRowsResultV1}>;
 export function loadGenerationGraphV1(host:GenerationHostV1,options?:{policy?:GenerationGraphPolicyV1;closure?:readonly string[];sealedOnly?:boolean;selection?:unknown;slice?:{selection:unknown;roots:readonly string[];providers?:readonly {consumerRoots:readonly string[];sourcePath:string}[]};lean?:boolean;externalInputs?:readonly string[];pin?:import("../🧷️pin/🟨️.mjs").GenerationPinV1}):Promise<{graph:unknown;stats:GenerationLoadStatsV1}>;
 /** 📦️ Expands compact inputs within the capacity of one capture. */
 export function expandInChunksV1(projects:Record<string,unknown>,expand:(chunk:Record<string,unknown>)=>Promise<Record<string,unknown>>,limits:{maximumProjects:number;maximumBytes:number}):Promise<Record<string,unknown>>;

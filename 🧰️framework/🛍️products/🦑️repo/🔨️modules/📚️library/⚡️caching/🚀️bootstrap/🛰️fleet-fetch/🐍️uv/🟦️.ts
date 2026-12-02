@@ -6,7 +6,7 @@ import {dirname,join} from "node:path";
 import {gunzipSync,gzipSync} from "node:zlib";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {FLEET_FETCH_POLICY_V1 as policy,type FleetFetchContextV1} from "../🟦️.ts";
+import {FLEET_FETCH_POLICY_V1 as policy,fleetFetchSettleV1,type FleetFetchContextV1} from "../🟦️.ts";
 import {blobPathOf,extractFleetPackUnitsV1,packFleetUnitV1,placeBlobV1,planFleetInstallPackV1,poolV1,readUnitCache,unitCachePath,writeUnitCache} from "../📦️install/🟦️.ts";
 import {createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1} from "../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {setupClassV1,setupHostV1,setupTextV1,type SetupHostV1} from "../🧰️setup/🟦️.ts";
@@ -47,6 +47,7 @@ export function fleetUvPointerV1(bytes:Uint8Array):Readonly<{archive:string;sha2
 
 /** 🌱️ Seeds the fleet from a warm uv cache: for every wheel of the lock whose cache pointer records the lock's SHA-256 and whose unpacked archive exists, packs the archive into content-addressed unit blobs (one tar per top-level entry, deduplicated across archives) and writes one signed manifest named by the SHA-256 of the lock. Returns the number of wheels, or `undefined` when nothing could be published (no store, no identity, nothing in the cache). */
 export async function fleetUvPublishV1(context:FleetFetchContextV1,input:Readonly<{cacheDirectory:string;lock:string;check?:()=>void;event?:(event:FleetUvEventV1)=>void;host?:SetupHostV1}>):Promise<number|undefined>{
+ context=await fleetFetchSettleV1(context);
  const directory=directoryOf(context),check=input.check??(()=>{});
  if(directory===undefined||context.root===undefined)return undefined;
  const origin=readFleetMachineV1(context.root)?.originId;
@@ -93,6 +94,7 @@ export async function fleetUvPublishV1(context:FleetFetchContextV1,input:Readonl
 
 /** 🌿️ Seeds an empty or partial uv cache from the fleet before `uv sync --locked` runs: verifies the manifest's signature against the registered origin and its lock digest against this machine's `uv.lock`, extracts the unpacked archives of the wheels the cache does not hold yet and writes uv's own pointer files and the link from each wheel entry to its archive for them. uv then finds every locked wheel in its cache and downloads nothing; if anything is missing or wrong uv downloads it as before, so a bad seed costs time, never correctness. Returns the number of wheels placed. */
 export async function fleetUvRestoreV1(context:FleetFetchContextV1,input:Readonly<{cacheDirectory:string;lock:string;check?:()=>void;event?:(event:FleetUvEventV1)=>void;host?:SetupHostV1}>):Promise<number>{
+ context=await fleetFetchSettleV1(context);
  const directory=directoryOf(context),check=input.check??(()=>{});
  if(directory===undefined||context.root===undefined)return 0;
  const machine=readFleetMachineV1(context.root);if(machine?.storeRoot===undefined)return 0;
@@ -133,6 +135,7 @@ export async function fleetUvRestoreV1(context:FleetFetchContextV1,input:Readonl
 
 /** 🎟️ Takes the fleet claim of one uv seed (the lock and the host class): `ready` as soon as a seed manifest for them is in the group store, `granted` to exactly one machine that then syncs and publishes the seed before it releases, `alone` without a group store or a reachable claim route. */
 export async function fleetUvClaimV1(context:FleetFetchContextV1,lock:string,host:SetupHostV1=setupHostV1(),options:Readonly<{check?:()=>void}>={}):Promise<WorkClaimV1>{
+ context=await fleetFetchSettleV1(context);
  const directory=directoryOf(context),lockSha256=createHash("sha256").update(lock).digest("hex");
  if(directory===undefined)return Object.freeze({outcome:"alone",key:"",waitedMilliseconds:0,release:async()=>{}});
  const manifest=join(directory,fleetUvManifestNameV1(lockSha256,host));

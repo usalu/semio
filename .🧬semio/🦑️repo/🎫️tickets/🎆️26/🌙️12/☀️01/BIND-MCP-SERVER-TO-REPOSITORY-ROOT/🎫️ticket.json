@@ -1,0 +1,156 @@
+{
+  "title": "Bind MCP Server to Repository Root",
+  "emoji": "🔌",
+  "status": "closed",
+  "description": "Resolve MCP workspace reliably from explicit root, environment, or repository markers; verify protocol resources from an unrelated working directory.",
+  "summary": "Bound MCP roots and aligned bounded ticket paging across Go launcher, Go CLI factory and Rust server; validated shared fixtures and Go stdio routes.",
+  "goal": "🎯aioptimizedrepo/🎯repoclient/🎯repobinary/🎯repomcp",
+  "sessions": [
+    "821dbce2-965e-4a76-861b-1d6703993646",
+    "01b7d794-6c39-4704-926b-8d236fa3b335"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-01 02:20:20",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a849835cc0c7cc2d9bd40783d9a7870efcf8120f",
+      "prompt": "Resolve MCP workspace reliably from explicit root, environment, or repository markers; verify protocol resources from an unrelated working directory."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-01 02:44:17",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a849835cc0c7cc2d9bd40783d9a7870efcf8120f",
+      "summary": "Bound Go and Rust MCP roots using explicit, environment and paired workspace precedence; verified both Go protocol routes and bounded ticket continuation.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/📦️packages/🐹️go/🏛️core/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧭️root-selection"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧪️tests/🧭️root-selection/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚪️entrypoint/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🐹️go/🏛️core/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧩️component/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🗄️repository/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧪️tests/📄️ticket-pages"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧫️fixtures/📄️ticket-pages/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧬️schema/📄️ticket-pages/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/BIND-MCP-SERVER-TO-REPOSITORY-ROOT/🧾️binding.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/BIND-MCP-SERVER-TO-REPOSITORY-ROOT/🧪️protocol.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/BIND-MCP-SERVER-TO-REPOSITORY-ROOT/🧪️overlay.ts"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-01 02:44:34",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a849835cc0c7cc2d9bd40783d9a7870efcf8120f",
+      "prompt": "Complete cross-implementation MCP ticket pagination parity for Rust and explicit Go CLI servers."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-01 02:57:55",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a849835cc0c7cc2d9bd40783d9a7870efcf8120f",
+      "summary": "Bound MCP roots and aligned bounded ticket paging across Go launcher, Go CLI factory and Rust server; validated shared fixtures and Go stdio routes.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/📦️packages/🐹️go/🏛️core/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧭️root-selection"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧪️tests/🧭️root-selection/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚪️entrypoint/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🐹️go/🏛️core/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🐹️go/🏭️mcp-factory/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🐹️go/🏬️mcp-resource/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🔗️mcp/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🗄️repository/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧩️component/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🗄️repository/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧪️tests/🤝️protocol-contract/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧪️tests/📄️ticket-pages"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧫️fixtures/📄️ticket-pages/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧬️schema/📄️ticket-pages/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/BIND-MCP-SERVER-TO-REPOSITORY-ROOT/🧾️binding.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/BIND-MCP-SERVER-TO-REPOSITORY-ROOT/🧪️protocol.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/BIND-MCP-SERVER-TO-REPOSITORY-ROOT/🧪️overlay.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/BIND-MCP-SERVER-TO-REPOSITORY-ROOT/🧪️factory.go"
+        }
+      ]
+    }
+  ]
+}

@@ -405,6 +405,10 @@ export function World3dHost(props: ComponentSceneHostProps) {
                 gumballPreviewSourceId={gumballTransformPreviewSourceId}
                 sharedGumballPreview={sharedGumballTransformPreview}
                 onGumballDraggingChanged={setGumballDragActive}
+                onGumballHandleHit={(kind) => {
+                  if (kind) hostRef.current?.setAttribute("data-gumball-handle-hit", kind);
+                  else hostRef.current?.removeAttribute("data-gumball-handle-hit");
+                }}
                 gumballLiveDispatch={gumballLiveDispatch}
                 onGumballDragStart={handleGumballDragStart}
                 onGumballDrag={handleGumballDrag}
@@ -434,8 +438,8 @@ export function World3dHost(props: ComponentSceneHostProps) {
               onConnectDragHover={handleConnectDragHover}
               onConnectDragDrop={handleConnectDragDrop}
             />
-            {connectDragSource && connectDragHoverPosition ? <WorldConnectRubberBand from={connectDragSource.position} to={connectDragHoverPosition} /> : null}
-            <WorldAttractionLines attractions={previewAttractions} />
+            {connectDragSource && connectDragHoverPosition ? <WorldConnectRubberBand color={meshStylePalette.highlighted.lineColor} from={connectDragSource.position} to={connectDragHoverPosition} /> : null}
+            <WorldAttractionLines color={meshStylePalette.neutral.lineColor} attractions={previewAttractions} />
             <CatalogueDropGhost controllerId={node.controllerId} hostRef={hostRef} meshVisuals={meshVisuals} palette={meshStylePalette} />
             <WorldToolRunTrace lane={scene.toolRunTrace} meshes={meshes} trace={toolRunTrace} focus={suggestionFocus} />
             {engagementPreview.length > 0 ? <EngagementPreviewLayer items={engagementPreview} color={colors.hover} /> : null}
@@ -459,7 +463,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
               onSelect={handleTargetVolumeSelect}
               onRelocate={handleTargetVolumeRelocate}
             />
-            {volumeBrushMode && voxelHoverOrigin ? <WorldVoxelPreviewBox origin={voxelHoverOrigin} dims={interaction.voxelDims ?? [1, 1, 1]} gridFactor={interaction.gridFactor ?? DEFAULT_LOD_GRID_FACTOR} /> : null}
+            {volumeBrushMode && voxelHoverOrigin ? <WorldVoxelPreviewBox color={meshStylePalette.provisional.meshColor} origin={voxelHoverOrigin} dims={interaction.voxelDims ?? [1, 1, 1]} gridFactor={interaction.gridFactor ?? DEFAULT_LOD_GRID_FACTOR} /> : null}
             <WorldReferenceLayer
               references={references
                 .filter((reference) => !reference.hidden)
@@ -495,6 +499,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
           />
       ) : null}
       <ContextMenuController
+        focusOwnerRef={hostRef}
         title={contextMenuTitleLabel}
         open={contextMenu != null && (contextMenu.items?.length ?? 0) > 0 && !suggestionPopupOwnsThisWindow}
         position={contextMenu ?? { x: 0, y: 0 }}
@@ -505,6 +510,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
       />
       {suggestionPopupOwnsThisWindow ? (
         <ContextMenuController
+          focusOwnerRef={hostRef}
           title={suggestionMenuTitleLabel}
           open
           closeOnSelect={false}

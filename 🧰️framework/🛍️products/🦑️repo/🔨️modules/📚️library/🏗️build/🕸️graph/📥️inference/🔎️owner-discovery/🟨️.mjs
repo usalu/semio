@@ -12,7 +12,7 @@ import { parserTypescriptV1 } from "../../../🚀️bootstrap/📦️parsers/�
 import { dirname, isAbsolute, join, relative, resolve, posix } from "node:path";
 import { loadCatalogBuildProvidersV1, catalogBuildContributionForManifestV1 } from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts";
 import { importObservedModuleV1, memoizedObservedAsyncComputationV1, observedSourceAnalysisPairV1, observedRequireResolve, observedTypeScriptHost, observedFs, recordRegistryOwnerV1, memoizedObservedComputationV1, observedFieldV1, registerFieldExtractorV1, withObservationRoundV1, observeGlobalFactV1, observeDetachedSyncV1, observationScopeV1, registerGlobalFactV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
-import { generatorContractReadHoldsV1, trackGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
+import { generatorContractReadHoldsV1, selectGeneratorContractsV1, trackGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
 import { pathToFileURL } from "node:url";
 import * as loadedProjectInputs from "../../../../🏗️build/📥️inputs/🟨️.mjs";
 import ownerAdmissionSchema from "../../../🧬️schema/🚪️admission.json" with { type: "json" };
@@ -205,34 +205,31 @@ export function projectAssemblyAuthorityV1(workspaceRoot,nativeRoot,projectsByRo
 /** 🚧️ The characters a generated import path may not hold, compiled once. */
 const UNSAFE_GENERATED_PATH_V1 = /[\\%*?#[\]{}]/u;
 
-/** 🗂️ Indexes ignored output roots once per owned generator contract snapshot. */
-const GENERATED_OUTPUT_INDEXES_V1 = new WeakMap();
+/** 🗂️ Looks up the producers of ignored output roots path by path: the read of one owner records which contracts own an ignored output at each path it asked for, never the listing of every contract.
+ * @see ../📜️contract-reads/🟨️.mjs */
 function generatedOutputIndexV1(contracts,safe){
- let index=GENERATED_OUTPUT_INDEXES_V1.get(contracts);
- if(index===undefined){
-  index=new Map();
-  for(const contract of Object.values(contracts)){
-   if(contract.ownership!=="owned")continue;
-   for(const output of contract.outputRoots??[]){
-    if(output.inclusion!=="ignored")continue;
-    const path=output.path;
+ const seen=new Map();
+ const at=path=>{
+  let producers=seen.get(path);
+  if(producers===undefined){
+   producers=[];
+   for(const contract of selectGeneratorContractsV1(contracts,"ignored-output-at",path))for(const output of contract.outputRoots??[]){
+    if(output.inclusion!=="ignored"||output.path!==path)continue;
     if(!safe(path))throw Error("Canonical generated output root required");
-    const producers=index.get(path)??[];
     producers.push(output.producer??contract);
-    index.set(path,producers);
    }
+   seen.set(path,producers);
   }
-  GENERATED_OUTPUT_INDEXES_V1.set(contracts,index);
- }
- return index;
+  return producers;
+ };
+ return{get:path=>{const producers=at(path);return producers.length?producers:undefined;},has:path=>at(path).length>0};
 }
 
 /** 🏭️ Resolves only one exact ignored output contract to its physical authored task owner. */
 export function readBuildGeneratedCompileOutputV1(path,workspaceRoot,contracts,registry,context){
  const local=buildPath(relative(workspaceRoot,path)),safe=value=>typeof value==="string"&&value!=="."&&value!==""&&!isAbsolute(value)&&posix.normalize(value)===value&&!value.startsWith("../")&&!UNSAFE_GENERATED_PATH_V1.test(value);const refusal=()=>Error("Canonical generated import path required: "+JSON.stringify({path:local.slice(0,256),...(typeof context?.importer==="string"?{importer:context.importer.slice(0,256)}:{}),...(typeof context?.specifier==="string"?{specifier:context.specifier.slice(0,256)}:{})}));if(local==="."||local===""||isAbsolute(local)||posix.normalize(local)!==local||local.startsWith("../")||local.includes("\0"))throw refusal();const matches=[];
  const resolution=ownerAdmissionSchema.$defs.generatedImportResolution.const,index=generatedOutputIndexV1(contracts,safe);
- if(!index.size)return undefined;
- const collect=(output,inferred)=>{
+  const collect=(output,inferred)=>{
   const producers=index.get(output);
   if(producers)for(const producer of producers)matches.push({output,producer,inferred});
  };

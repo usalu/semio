@@ -16,6 +16,8 @@ export type ShellDialogV1 = Readonly<{
   dialogId: string;
   origin: ShellDialogOriginV1;
   seedArgs?: Readonly<Record<string, unknown>>;
+  /** 🎯️ The spawned program whose dialog this is, presented by the primary session: its choices are dispatched to that program's controller. Absent for the primary app's own dialog. */
+  target?: Readonly<{ controllerId: string }>;
 }>;
 
 export type ShellDialogSessionV1 = Readonly<{

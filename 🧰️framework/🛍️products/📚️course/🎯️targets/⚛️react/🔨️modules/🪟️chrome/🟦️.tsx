@@ -102,7 +102,8 @@ export function CourseCard(props: {
         ) : (
           <a
             href={props.href}
-            className="course-card-link text-inherit no-underline outline-none hover:underline"
+            data-layered-zoom={onOpen === undefined ? undefined : ""}
+            className="course-card-link text-inherit no-underline hover:underline focus-visible:underline"
             onClick={(event) => {
               if (onOpen === undefined || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               onOpen();

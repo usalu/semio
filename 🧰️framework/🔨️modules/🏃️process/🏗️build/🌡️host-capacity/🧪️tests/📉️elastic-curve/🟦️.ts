@@ -31,7 +31,7 @@ test("every case gives the charges, the headroom and the verdicts of the oracle"
  expect(expected.cases.length).toBe(fixture.cases.length);
  for(const [at,row] of (fixture.cases as Case[]).entries()){
   const want=expected.cases[at]!,use=row.elastic===false?rigid:policy,ledger=ledgerOf(row),evaluation=decide(ledger,fixture.waiters.map(waiterOf),use);
-  expect(want.name).toBe(row.name);
+  expect(want.name).toBe(row.name!);
   expect(Object.fromEntries(ledger.map(grant=>[grant.id,chargedHostMegabytesV1(use,grant,now)])),row.name).toEqual(want.charges);
   expect({unrealized:evaluation.unrealizedMegabytes,headroom:evaluation.headroomMegabytes},row.name).toEqual({unrealized:want.unrealizedMegabytes,headroom:want.headroomMegabytes});
   expect(Object.fromEntries(fixture.waiters.map(waiter=>[waiter.id,alone(ledger,use,waiter.id)])),row.name).toEqual(want.verdicts);

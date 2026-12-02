@@ -252,6 +252,19 @@ fn float_parity_edge_cases() -> Vec<f64> {
 }
 
 #[test]
+fn float_rounding_matches_canonical_fixture() {
+    let rows: serde_json::Value =
+        serde_json::from_str(crate::text("🧪️tests/🧫️fixtures/🔢️float-rounding.json")).unwrap();
+    for row in rows["binary64"].as_array().unwrap() {
+        let bits = row[0].as_str().unwrap();
+        let expected = row[1].as_str().unwrap();
+        let value = f64::from_bits(u64::from_str_radix(bits, 16).unwrap());
+        assert_eq!(to_string(&Value::Number(Number::Float(value))), expected, "{bits}");
+        assert_eq!(serde_json::to_string(&value).unwrap(), expected, "{bits}");
+    }
+}
+
+#[test]
 fn write_float_matches_serde_json_byte_for_byte() {
     crate::warm();
     let mut checked = 0usize;

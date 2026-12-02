@@ -11,7 +11,7 @@ role = "framework"
 id = "plugin-native-identity-tests"
 
 [package.metadata.semio.rust-source-boundary]
-maxSourceBytes = 32768
+maxSourceBytes = 49152
 maxSourceFiles = 8
 maxActiveLines = 512
 

@@ -1,0 +1,9 @@
+{
+  "schema": "semio.os.shell-dropped-host-effects/v1",
+  "description": "The notice a shell shows when the host-effect owner check discards an effect pass of a guest (its owner is no longer the current session), with the fault code a probe and a law name it by. Effects such as the utility switch after a placement are one-shot; a silent drop left the window armed with no trace.",
+  "code": "shell.hostEffects.owner-not-current",
+  "text": {
+    "en": "A change the program requested was not applied because its window changed meanwhile.",
+    "de": "Eine vom Programm angeforderte Änderung wurde nicht angewendet, weil sich das Fenster inzwischen geändert hat."
+  }
+}

@@ -7,11 +7,14 @@ import Ajv from "ajv";
 import { spawnSync } from "node:child_process";
 import { CargoSourceAttemptV1 } from "../../🧾️receipt/📎️source-witness/🟦️.ts";
 import { formatStampProtocolV1 } from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧷️format-stamps/🟨️.mjs";
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { emitUnitEventV1 } from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts";
+import { NATIVE_BUILD_UNIT_CACHE_LANE_V1 } from "../../🎟️admission/🟦️.ts";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
-import { componentCompileUnitsV1, nativeBuildReusedUnitsV1, announcedRunIdentityV1, announcedUnitIdentityV1, componentBatchesV1, reclaimablePassFilesV1, unitFootprintKindV1, unitGraphHistoryKeyV1, componentArtifactV1, NATIVE_BUILD_DRIVER_POLICY_V1, nativeBuildGenerationKindV1, nativeBuildGenerationV1, nativeBuildPassArgsV1, nativeBuildJobWorkerBudgetV1, profileBuildModeV1, unitGraphClosuresV1, unitGraphIdentityV1 } from "../🟦️.ts";
+import { componentCompileUnitsV1, nativeBuildReusedUnitsV1, nativeBuildUnitReuseTallyV1, announcedRunIdentityV1, announcedUnitIdentityV1, componentBatchesV1, reclaimablePassFilesV1, unitFootprintKindV1, unitGraphHistoryKeyV1, componentArtifactV1, NATIVE_BUILD_DRIVER_POLICY_V1, nativeBuildGenerationKindV1, nativeBuildGenerationV1, nativeBuildPassArgsV1, nativeBuildJobWorkerBudgetV1, profileBuildModeV1, unitGraphClosuresV1, unitGraphIdentityV1 } from "../🟦️.ts";
 import { ConcurrentEditErrorV1, concurrentEditV1 } from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import { failedCompilerMessageFilesV1, failedPassConcurrentEditV1 } from "../🔁️failure-churn/🟦️.ts";
 import { nativeBuildJobAttemptLogPathV1, nativeBuildJobLogNamesV1, runNativeBuildJobAttemptsV1 } from "../🔁️job-attempts/🟦️.ts";
@@ -77,7 +80,7 @@ test("generations: the environment selects warm or fresh; fresh is a new one-let
   expect(first.stages).toBe(join(first.root, "s"));
 });
 
-test("component batches follow the recorded p95 output footprint, estimate unmeasured units by kind (p95 of the kind, else its upper bound, also on a cold empty history) and keep a fitting pass whole", () => {
+test("component batches follow the recorded p95 output footprint, estimate unmeasured units by kind (the median of the kind, else its upper bound, also on a cold empty history) and keep a fitting pass whole", () => {
   const vector = JSON.parse(JSON.stringify(fixture.batches).replaceAll("path+file:///w", "path+" + pathToFileURL(resolve("/w")).href));
   expect(vector.graph.units.map((unit: any) => unitGraphHistoryKeyV1(unit, vector.pass.profile))).toEqual(vector.keys);
   for (const row of vector.kinds) expect(unitFootprintKindV1(row.crate, row.types)).toBe(row.kind);
@@ -141,7 +144,27 @@ test("failed pass inputs: a changed custody digest, a vanished file or a file mo
   const manifest = join(cwd, "plugin", "packages", "rust", "Cargo.toml");
   expect(failedCompilerMessageFilesV1({ package_id: "registry+https://example.org/index#foreign@1.0.0", manifest_path: "/deps/foreign/Cargo.toml", message: { spans: [{ file_name: "src/lib.rs" }, { file_name: "<proc-macro source code>" }] } }, cwd, join(cwd, "hub"))).toEqual([]);
   expect(failedCompilerMessageFilesV1({ package_id: "path+file:///w/plugin/packages/rust#window-config@0.1.0", manifest_path: manifest, message: { spans: [{ file_name: "window-config-0.1.0/../../native/lib.rs" }] } }, cwd, join(cwd, "hub"))).toEqual([manifest, join(cwd, "plugin", "native", "lib.rs")]);
+  expect(failedCompilerMessageFilesV1({ package_id: "path+file:///w/plugin/packages/rust#window-config@0.1.0", manifest_path: manifest, message: { spans: [{ file_name: "window-config-0.1.0/plugin/packages/rust/../../native/lib.rs" }] } }, cwd, join(cwd, "hub"))).toEqual([manifest, join(cwd, "plugin", "native", "lib.rs")]);
   expect(failedCompilerMessageFilesV1({ manifest_path: join(cwd, "c", "Cargo.toml"), message: { spans: [{ file_name: "c/src/lib.rs" }, { file_name: join(cwd, "c", "src", "lib.rs") }, { file_name: resolve("/rustc/library/core.rs") }] } }, cwd, cwd)).toEqual([join(cwd, "c", "Cargo.toml"), join(cwd, "c", "src", "lib.rs")]);
+});
+
+test("failed Cargo macro diagnostics watch the call site for source churn", async () => {
+  const cwd = resolve("/workspace"), cargoWorkspace = join(cwd, "hub");
+  const source = join(cargoWorkspace, "bim", "lib.rs");
+  const message = {
+    package_id: "path+file:///workspace/hub/bim#semio-hub-bim@0.1.0",
+    manifest_path: join(cargoWorkspace, "bim", "Cargo.toml"),
+    target: { src_path: source },
+    message: { spans: [{ file_name: "semio-plugin-reactor-app-0.1.0/framework/lib.rs", is_primary: true, expansion: {
+      span: { file_name: "semio-framework-dispatch-macros-0.1.0/framework/lib.rs", expansion: {
+        span: { file_name: "bim/lib.rs", is_primary: false },
+      } },
+    } }] },
+  };
+  const files = failedCompilerMessageFilesV1(message, cwd, cargoWorkspace);
+  expect(files).toEqual([message.manifest_path, source]);
+  expect(failedCompilerMessageFilesV1(message, cwd, cargoWorkspace, true)).toEqual([source]);
+  expect(await failedPassConcurrentEditV1({ startedMs: 100, files, recheck: async () => undefined, modifiedMs: path => [message.manifest_path, source].includes(path) ? 100 : undefined })).toBeUndefined();
 });
 
 test("job attempt and tail files stay distinct on case-insensitive filesystems", () => {
@@ -228,6 +251,19 @@ test("the driver declares the scheduler registry selection beside its pass selec
   expect(cargoRegistryReadSelectionV1({ manifest: request.manifest, cwd: request.cwd, offline: false })).toBe(JSON.stringify([manifest, root, false]));
   expect(request.environment.CARGO_TARGET_DIR).toBe(join(root, "t"));
   expect(request.environment.CARGO_BUILD_BUILD_DIR).toBe(join(root, "b"));
+});
+
+test("the build progress counts the restores of the lane its compiler chain runs under, whatever lane the environment names", () => {
+  const root = mkdtempSync(join(tmpdir(), "native-reuse-"));
+  try {
+    for (const environment of [{ SEMIO_UNIT_CACHE_ROOT: root }, { SEMIO_UNIT_CACHE_ROOT: root, SEMIO_UNIT_CACHE_LANE: "other" }]) {
+      const tally = nativeBuildUnitReuseTallyV1(environment)!;
+      for (const kind of ["hit", "remote-hit", "miss"] as const) emitUnitEventV1(root, { lane: NATIVE_BUILD_UNIT_CACHE_LANE_V1, kind, crate: "c", key: null, milliseconds: 1, waitedMs: 0 });
+      emitUnitEventV1(root, { lane: "d", kind: "hit", crate: "c", key: null, milliseconds: 1, waitedMs: 0 });
+      expect(tally.read()).toEqual({ local: 1, fleet: 1 });
+    }
+    expect(nativeBuildUnitReuseTallyV1({})).toBeUndefined();
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test("a resumed build counts the units Cargo reused apart from the ones it compiled", () => {

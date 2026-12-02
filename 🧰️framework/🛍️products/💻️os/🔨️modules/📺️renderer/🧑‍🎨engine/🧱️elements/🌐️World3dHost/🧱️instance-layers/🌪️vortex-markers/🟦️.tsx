@@ -99,7 +99,7 @@ export function WorldVortexMarkers({
         const layout = worldVortexArrowLayout(vortex.position, vortex.direction, radius, displayDirection);
         const isConnectSource = connectSourceFullId === vortex.fullId;
         const style = vortex.selected ? palette.selected : vortex.hovered ? palette.hovered : null;
-        const color = isConnectSource ? "#f59e0b" : (style?.meshColor ?? vortex.color ?? "#38bdf8");
+        const color = isConnectSource ? palette.highlighted.meshColor : (style?.meshColor ?? vortex.color ?? palette.neutral.lineColor);
         const materialKey = worldVortexMaterialRevision(vortex.selected, vortex.hovered);
         const materialProps = {
           color,

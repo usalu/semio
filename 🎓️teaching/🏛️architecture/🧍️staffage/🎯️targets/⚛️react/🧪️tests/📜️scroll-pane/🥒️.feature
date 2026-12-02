@@ -6,3 +6,7 @@ Feature: Discoverable scrolling
     And operating the scrollbar, focusing the pane or scrolling the content emphasizes that panel
     When the content fits again
     Then the scrollbar and emphasis disappear
+  Scenario: One scrollbar per overflowing axis
+    Given a host that paints native scrollbars over its content
+    When a pane supplies a persistent thumb for that axis
+    Then the native thumb and track are transparent and the pane remains scrollable by keyboard, wheel or touch

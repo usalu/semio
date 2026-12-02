@@ -70,7 +70,7 @@ struct SurfaceRequestCustodyWork{
 
 #[test]
 fn original_reserved_preparation_pages_metadata_moves_arguments_and_cancels_partial_sources(){
-    type Prep=semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation<EditorApp<SurfaceEditorFixture>>;
+    type Prep=semio_plugin_instance_reserved::ReservedPreparation<EditorApp<SurfaceEditorFixture>>;
     for cancel_phase in 0..=4{
         let text="argument 💧/Ä".repeat(80);let pointer=text.as_ptr();let expected=serde_json::to_vec(&("copy",Some(&text))).unwrap();let mut args=Some(semio_framework_value::DslValue::String(text));
         let mut caller=crate::app_testing::artifact_app_laws::OriginalFixtureCaller::admit().unwrap();let mut original=caller.context();let cx=&mut original;let mut preparation=None;let mut birth=None;let bus=semio_framework::ActionBus::new();

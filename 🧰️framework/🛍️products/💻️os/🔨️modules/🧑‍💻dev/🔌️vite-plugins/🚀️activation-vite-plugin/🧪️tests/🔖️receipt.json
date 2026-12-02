@@ -1,0 +1,130 @@
+[
+  {
+    "before": [
+      [
+        "space",
+        "a"
+      ]
+    ],
+    "after": [
+      [
+        "space",
+        "a"
+      ],
+      [
+        "gis",
+        "b"
+      ]
+    ],
+    "owned": [
+      [
+        "gis",
+        "b"
+      ]
+    ],
+    "reload": false,
+    "built": []
+  },
+  {
+    "before": [
+      [
+        "space",
+        "a"
+      ]
+    ],
+    "after": [
+      [
+        "space",
+        "a"
+      ],
+      [
+        "gis",
+        "b"
+      ]
+    ],
+    "owned": [],
+    "reload": true,
+    "built": [
+      "gis"
+    ]
+  },
+  {
+    "before": [
+      [
+        "space",
+        "a"
+      ],
+      [
+        "gis",
+        "b"
+      ]
+    ],
+    "after": [
+      [
+        "space",
+        "a"
+      ]
+    ],
+    "owned": [],
+    "reload": true,
+    "built": []
+  },
+  {
+    "before": [
+      [
+        "space",
+        "a"
+      ],
+      [
+        "gis",
+        "b"
+      ]
+    ],
+    "after": [
+      [
+        "gis",
+        "c"
+      ],
+      [
+        "space",
+        "a"
+      ]
+    ],
+    "owned": [
+      [
+        "gis",
+        "c"
+      ]
+    ],
+    "reload": false,
+    "built": []
+  },
+  {
+    "before": [
+      [
+        "space",
+        "a"
+      ]
+    ],
+    "after": [
+      [
+        "space",
+        "a"
+      ],
+      [
+        "gis",
+        "c"
+      ]
+    ],
+    "owned": [
+      [
+        "gis",
+        "b"
+      ]
+    ],
+    "reload": true,
+    "built": [
+      "gis"
+    ]
+  }
+]

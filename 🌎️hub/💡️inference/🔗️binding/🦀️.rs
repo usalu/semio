@@ -9,13 +9,13 @@
 
 use std::sync::Arc;
 
-use pack::snapshot::ArtifactPack;
+use pack::snapshot::{ArtifactDsl, ArtifactPack};
 use semio_os_kernel::os_spr::{HybridLogicalTimestamp, Mutation, OpBinary, OpText};
 use semio_os_kernel::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory;
-use semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot;
+use semio_os_kernel::os_store::serialization::{ArtifactCanonicalJsonTree, ArtifactStoreSnapshot};
 use semio_os_kernel::os_store::ArtifactStore;
 use semio_plugin::{ArtifactInferenceExecutionError, ArtifactInferenceService, WireArtifactInferenceBudget};
-use semio_framework_value::{FromValue, ToValue};
+use semio_framework_value::{FromValue, RetireOwned, ToValue};
 
 /// 🚫️ Why a binding refused; the hub maps each refusal onto its own stable route or commit taxonomy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,12 +83,12 @@ pub trait MapInferenceProposalBindingV1: Send + Sync {
 /// assembly, the commit host, the actor-owned recovery owner and the fixed-three WAL verification
 /// require of their parameters.
 pub trait ComposedMapCommitBindingV1: Sized + Send + Sync + 'static {
-    type ParentSnapshot: ArtifactPack + ArtifactStoreSnapshot + Clone + PartialEq + ToValue + FromValue + Send + Sync + 'static;
-    type ParentMutation: Mutation<Self::ParentSnapshot> + semio_os_kernel::os_spr::ColdMutation<Self::ParentSnapshot> + semio_os_kernel::os_spr::StoreMutationFor<Self::ParentSnapshot> + OpBinary + OpText + Clone + ToValue + FromValue + Send + Sync + 'static;
-    type DrawingSnapshot: ArtifactPack + ArtifactStoreSnapshot + Clone + PartialEq + ToValue + FromValue + Send + Sync + 'static;
-    type DrawingMutation: Mutation<Self::DrawingSnapshot> + semio_os_kernel::os_spr::ColdMutation<Self::DrawingSnapshot> + semio_os_kernel::os_spr::StoreMutationFor<Self::DrawingSnapshot> + OpBinary + OpText + Clone + ToValue + FromValue + Send + Sync + 'static;
-    type ValueSnapshot: ArtifactPack + ArtifactStoreSnapshot + Clone + PartialEq + ToValue + FromValue + Send + Sync + 'static;
-    type ValueMutation: Mutation<Self::ValueSnapshot> + semio_os_kernel::os_spr::ColdMutation<Self::ValueSnapshot> + semio_os_kernel::os_spr::StoreMutationFor<Self::ValueSnapshot> + OpBinary + OpText + Clone + ToValue + FromValue + Send + Sync + 'static;
+    type ParentSnapshot: ArtifactPack + ArtifactDsl + ArtifactStoreSnapshot + Clone + PartialEq + ToValue + FromValue + Send + Sync + 'static;
+    type ParentMutation: Mutation<Self::ParentSnapshot> + ArtifactCanonicalJsonTree + semio_os_kernel::os_spr::ColdMutation<Self::ParentSnapshot> + semio_os_kernel::os_spr::StoreMutationFor<Self::ParentSnapshot> + OpBinary + OpText + Clone + ToValue + FromValue + RetireOwned + Send + Sync + 'static;
+    type DrawingSnapshot: ArtifactPack + ArtifactDsl + ArtifactStoreSnapshot + Clone + PartialEq + ToValue + FromValue + Send + Sync + 'static;
+    type DrawingMutation: Mutation<Self::DrawingSnapshot> + ArtifactCanonicalJsonTree + semio_os_kernel::os_spr::ColdMutation<Self::DrawingSnapshot> + semio_os_kernel::os_spr::StoreMutationFor<Self::DrawingSnapshot> + OpBinary + OpText + Clone + ToValue + FromValue + RetireOwned + Send + Sync + 'static;
+    type ValueSnapshot: ArtifactPack + ArtifactDsl + ArtifactStoreSnapshot + Clone + PartialEq + ToValue + FromValue + Send + Sync + 'static;
+    type ValueMutation: Mutation<Self::ValueSnapshot> + ArtifactCanonicalJsonTree + semio_os_kernel::os_spr::ColdMutation<Self::ValueSnapshot> + semio_os_kernel::os_spr::StoreMutationFor<Self::ValueSnapshot> + OpBinary + OpText + Clone + ToValue + FromValue + RetireOwned + Send + Sync + 'static;
 
     /// 🎯️ The exact member ids a fixed-three undo requires, in stable-member order.
     const COMMIT_MEMBERS: [&'static str; 2];

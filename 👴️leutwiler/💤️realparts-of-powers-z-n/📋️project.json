@@ -104,7 +104,8 @@
       "inputs": [
         "{projectRoot}/📜️script.ts",
         "{projectRoot}/🟦️.ts",
-        "{projectRoot}/🧘️lean/**/*"
+        "{projectRoot}/🧘️lean/**/*",
+        "{projectRoot}/🧪️tests/**/*"
       ],
       "outputs": [],
       "options": {

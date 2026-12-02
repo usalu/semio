@@ -10,10 +10,10 @@ import type { Animation, Channel } from "../../../../../../🧰️framework/🔨
 import type { Triple, Quat } from "../🧭️frame/🟦️.ts";
 
 /** ⏱️ The sampling times of a clip in seconds: `k / fps` up to the duration, the duration included. */
-export function frameTimes(clip: Pick<Clip, "durationS" | "fps">): number[] {
-  const count = Math.ceil(clip.durationS * clip.fps - 1e-9);
+export function frameTimes(clip: Pick<Clip, "durationS" | "fps">, fps = clip.fps): number[] {
+  const count = Math.ceil(clip.durationS * fps - 1e-9);
   const times: number[] = [];
-  for (let k = 0; k < count; k++) times.push(k / clip.fps);
+  for (let k = 0; k < count; k++) times.push(k / fps);
   times.push(clip.durationS);
   return times;
 }

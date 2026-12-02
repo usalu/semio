@@ -101,7 +101,7 @@ export function trustedBootstrapResolveDependencies(claims: TrustedBootstrapDesc
 /** 🔗️ Resolves a whole selected closure the way the hub's `validate_bundle` admits it (`🔏️trusted-catalog/🦀️.rs`): each
  * selected identity is exactly one package's own descriptor identity (a closure row naming another package id is foreign),
  * each package's dependencies resolve by [`trustedBootstrapResolveDependencies`], and the dependency graph is acyclic. The
- * linked profile `local-stdio-gis-open-v1` is also held to its exact edge set — GIS depends on stdio, stdio on nothing — as
+ * linked profile `local-stdio-stdio-text-gis-open-v1` is also held to its exact edge set — GIS and stdio-text depend on stdio, stdio on nothing — as
  * the hub's profile fence is, so a publication fails where the hub would refuse to load it. Answers every package's
  * resolved dependencies by plugin id. */
 export function trustedBootstrapResolveClosure(profileId: string, claims: ReadonlyMap<string, TrustedBootstrapDescriptorClaimsV1>, candidates: unknown): ReadonlyMap<string, readonly TrustedBootstrapIdentityV1[]> {
@@ -126,8 +126,8 @@ export function trustedBootstrapResolveClosure(profileId: string, claims: Readon
     }
   }
   if (ordered !== resolved.size) throw new Error("trusted dependency closure contains a cycle");
-  if (profileId === "local-stdio-gis-open-v1" && (resolved.get("gis")?.map((dependency) => dependency.pluginId).join(",") !== "stdio" || resolved.get("stdio")?.length !== 0))
-    throw new Error("local stdio plus GIS profile dependency closure is not exactly gis → stdio");
+  if (profileId === "local-stdio-stdio-text-gis-open-v1" && (resolved.get("gis")?.map((dependency) => dependency.pluginId).join(",") !== "stdio" || resolved.get("stdio-text")?.map((dependency) => dependency.pluginId).join(",") !== "stdio" || resolved.get("stdio")?.length !== 0 || resolved.size !== 3 || selected.map(({ pluginId, packageId }) => `${pluginId}:${packageId}`).join(",") !== "gis:semio:gis,stdio:semio:stdio,stdio-text:semio:stdio-text"))
+    throw new Error("local stdio plus GIS profile dependency closure is not exactly gis → stdio and stdio-text → stdio");
   return resolved;
 }
 

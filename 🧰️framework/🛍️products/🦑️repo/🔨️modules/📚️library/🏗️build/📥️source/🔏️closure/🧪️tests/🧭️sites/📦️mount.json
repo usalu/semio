@@ -1,0 +1,11 @@
+{
+  "package": "fixture-pkg",
+  "entry": "index.cjs",
+  "version": "1.2.3",
+  "changedVersion": "1.2.4",
+  "value": "mounted dependency",
+  "cases": [
+    { "scope": "attached", "mount": true, "accepted": true },
+    { "scope": "ancestor-only", "mount": false, "accepted": false }
+  ]
+}

@@ -21,6 +21,8 @@ enum UiDocumentFramePhase {
     /// between ingress and viewport because layout reads the arena's own parent/child links, which
     /// do not exist until this phase has run (`📓️wgpu-blank-paint-2026-09-12.md` §5).
     Reconcile,
+    ResourceGate,
+    Resource,
     Viewport,
     Layout,
     Paint,
@@ -38,6 +40,9 @@ pub struct UiDocumentFrameCursor {
     phase: UiDocumentFramePhase,
     /// 🩺️ Consecutive `Pending` paint opportunities, reset whenever the phase changes.
     stalled: u32,
+    resource_probe: usize,
+    resource_surface: Option<ui_contract::UiNodeId>,
+    release_resource_hold_after_paint: bool,
     /// ⏱️ Whether the last step advanced THIS document's own ladder ([`Self::last_step_was_own_work`]).
     own_work: bool,
 }
@@ -66,6 +71,8 @@ impl UiDocumentFrameCursor {
         match self.phase {
             UiDocumentFramePhase::Ingress => "ingress",
             UiDocumentFramePhase::Reconcile => "reconcile",
+            UiDocumentFramePhase::ResourceGate => "resource-gate",
+            UiDocumentFramePhase::Resource => "resource",
             UiDocumentFramePhase::Viewport => "viewport",
             UiDocumentFramePhase::Layout => "layout",
             UiDocumentFramePhase::Paint => "paint",
@@ -119,9 +126,9 @@ pub fn stamp_ui_document_tree_selected_item(window_id: &str, generation: u64, se
     UI_ENGINE.with(|cell| cell.borrow_mut().stamp_tree_selected_item(window_id, generation, selected_key))
 }
 
-/// 🔢️ The generation of the surface mounted for `window_id`, `None` when none is: the owner check of an action that names a mounted window.
-pub fn ui_document_window_generation(window_id: &str) -> Option<u64> {
-    UI_ENGINE.with(|cell| cell.borrow().surface_generation(window_id))
+/// 🚚️ Accepts resource feedback for either current document owner, including an unpublished candidate.
+pub fn ui_document_window_accepts_resource_generation(window_id: &str, generation: u64) -> bool {
+    UI_ENGINE.with(|cell| cell.borrow().accepts_resource_generation(window_id, generation))
 }
 
 pub fn begin_ui_document_opportunity(consumed: bool) {
@@ -291,13 +298,84 @@ pub fn render_ui_document_step(
                 semio_ui_wgpu_engine_surface::UiDocumentIngressStatus::Published => cursor.phase = UiDocumentFramePhase::Reconcile,
             },
             UiDocumentFramePhase::Reconcile => match engine.step_document_reconcile(window_id, controller_id, step) {
-                semio_ui_retained_tree::reconcile::UiDocumentReconcileStep::Complete => cursor.phase = UiDocumentFramePhase::Viewport,
+                semio_ui_retained_tree::reconcile::UiDocumentReconcileStep::Complete => {
+                    engine.candidate_resource_reconciled(window_id);
+                    if engine.candidate_needs_scene_resource_probe(window_id) { engine.set_candidate_resource_hold(window_id, true); cursor.phase = UiDocumentFramePhase::ResourceGate; }
+                    else { engine.set_candidate_resource_hold(window_id, false); cursor.phase = UiDocumentFramePhase::Viewport; }
+                }
                 semio_ui_retained_tree::reconcile::UiDocumentReconcileStep::Pending => {}
                 semio_ui_retained_tree::reconcile::UiDocumentReconcileStep::Fault(fault) => {
                     document_debug_log(&format!("[TRACE] ui-doc reconcile fault window={window_id} fault={fault:?}"));
                     cursor.phase = UiDocumentFramePhase::Fault;
                 }
             },
+            UiDocumentFramePhase::ResourceGate => {
+                let Some(owner_generation) = engine.candidate_surface_generation(window_id) else { cursor.own_work = true; return false };
+                for _ in 0..=ui_contract::UI_DOCUMENT_NODES {
+                    if step.should_yield() { cursor.own_work = true; break; }
+                    match engine.candidate_scene_resource_probe(window_id, owner_generation, cursor.resource_probe, step) {
+                        semio_ui_wgpu_engine::SceneResourceProbe::Found(surface) => {
+                            if cursor.resource_surface.is_some_and(|previous| previous != surface) { cursor.phase = UiDocumentFramePhase::Fault; break; }
+                            cursor.resource_surface = Some(surface); cursor.resource_probe += 1;
+                        }
+                        semio_ui_wgpu_engine::SceneResourceProbe::Next => cursor.resource_probe += 1,
+                        semio_ui_wgpu_engine::SceneResourceProbe::End => {
+                            if let Some(surface) = cursor.resource_surface {
+                                if engine.select_candidate_resource_surface(window_id, surface) { cursor.phase = UiDocumentFramePhase::Resource; }
+                                else { cursor.phase = UiDocumentFramePhase::Fault; }
+                            } else if engine.discard_candidate_scene_resources_if_present(window_id) { cursor.phase = UiDocumentFramePhase::Resource; }
+                            else { engine.set_candidate_resource_hold(window_id, false); cursor.phase = UiDocumentFramePhase::Viewport; }
+                            break;
+                        }
+                        semio_ui_wgpu_engine::SceneResourceProbe::Pending => { cursor.own_work = true; break; }
+                    }
+                }
+            }
+            UiDocumentFramePhase::Resource => {
+                let limit = ui_contract::UI_BUILT_CHILDREN_MAX.min(ui_contract::TREE_WINDOW_BODY_NODE_BUDGET).saturating_mul(ui_contract::window_resource::WINDOW_RESOURCE_MAX_BYTES);
+                let Some(owner_generation) = engine.candidate_surface_generation(window_id) else { cursor.own_work = false; return false };
+                let grant = match engine.candidate_resource_turn_grant(window_id, limit) { Ok(grant) => grant, Err(error) => { document_debug_log(&format!("[TRACE] ui-doc resource fault window={window_id} stage={} error={error:?}", engine.candidate_resource_stage(window_id))); cursor.phase = UiDocumentFramePhase::Fault; return false; } };
+                let diagnostics = cfg!(not(target_arch = "wasm32")) && semio_renderer_wgpu_host_base::runtime_diagnostics_enabled();
+                let result = engine.run_candidate_resource_turn(window_id, owner_generation, grant, step, |mut parts, resource_step| {
+                    let mut send = |window: &str, generation: u64, owner: &str, resource: ui_contract::window_resource::WindowResource, page: u32| {
+                        semio_renderer_wgpu_scene_canvas2d::ui_image_loading::publish_window_resource_page(ctx, window, generation, owner, resource, page)
+                    };
+                    for _ in 0..256 {
+                        if resource_step.should_yield() || resource_step.retained_grant().maximum_items == 0 || (diagnostics && resource_step.fuel_remaining() < 2) { break; }
+                        if diagnostics { resource_step.consume_fuel(2); }
+                        let before = diagnostics.then(|| parts.observation()).flatten();
+                        let turn = parts.drive(window_id, limit, resource_step, &mut send)?;
+                        let after = diagnostics.then(|| parts.observation()).flatten();
+                        let event = before.and_then(|old| {
+                            if let Some(new) = after {
+                                if old.requested != new.requested {
+                                    let action = new.requested.or(old.requested)?;
+                                    return Some((if new.requested.is_some() { "request" } else { "clear" }, new, if new.requested.is_some() { action.2 } else { 0 }));
+                                }
+                                if old.next_page != new.next_page && old.requested.is_some() { return Some(("page", new, old.requested?.2)); }
+                            } else if old.phase == "store" { return Some(("verified", old, 0)); }
+                            None
+                        });
+                        if event.is_some() || turn != semio_ui_wgpu_engine_surface::SceneResourceTurn::Progress { return Ok((turn, event)); }
+                    }
+                    Ok((semio_ui_wgpu_engine_surface::SceneResourceTurn::Progress, None))
+                });
+                if let Ok(Some((_, Some((event, observation, page))))) = &result {
+                    let resource = observation.resource;
+                    document_debug_log(&format!("[TRACE] ui-scene-resource {}", serde_json::json!({"event":event,"window":window_id,"generation":owner_generation,"lane":observation.lane,"segment":observation.segment,"page":page,"bytes":observation.bytes,"total":observation.total,"hash":format!("{:016x}", observation.lane_hash),"owner":resource.map(|value| format!("{:016x}", value.owner)),"digest":resource.map(|value| format!("{:016x}", value.digest)),"segmentBytes":resource.map(|value| value.bytes)})));
+                }
+                if diagnostics && matches!(&result, Ok(Some((semio_ui_wgpu_engine_surface::SceneResourceTurn::Ready, _)))) {
+                    document_debug_log(&format!("[TRACE] ui-scene-resource {}", serde_json::json!({"event":"ready","window":window_id,"generation":owner_generation})));
+                }
+                match result {
+                    Ok(Some((semio_ui_wgpu_engine_surface::SceneResourceTurn::Ready, _))) => { cursor.release_resource_hold_after_paint = true; cursor.phase = UiDocumentFramePhase::Viewport; }
+                    Ok(Some((semio_ui_wgpu_engine_surface::SceneResourceTurn::Progress, _))) => cursor.own_work = true,
+                    Ok(Some((semio_ui_wgpu_engine_surface::SceneResourceTurn::Requote, _))) => cursor.own_work = true,
+                    Ok(Some((semio_ui_wgpu_engine_surface::SceneResourceTurn::Waiting, _))) => cursor.own_work = false,
+                    Ok(None) => cursor.own_work = true,
+                    Err(error) => { document_debug_log(&format!("[TRACE] ui-doc resource fault window={window_id} stage={} error={error:?}", engine.candidate_resource_stage(window_id))); cursor.phase = UiDocumentFramePhase::Fault; }
+                }
+            }
             UiDocumentFramePhase::Viewport => {
                 engine.set_theme(*ctx.theme);
                 engine.set_viewport(window_id, viewport_w, viewport_h);
@@ -349,6 +427,7 @@ pub fn render_ui_document_step(
                 }
                 match paint {
                     semio_ui_wgpu_engine_surface::UiFrameStep::Ready | semio_ui_wgpu_engine_surface::UiFrameStep::Missing => {
+                        if cursor.release_resource_hold_after_paint { engine.set_candidate_resource_hold(window_id, false); cursor.release_resource_hold_after_paint = false; }
                         cursor.stalled = 0;
                         cursor.phase = UiDocumentFramePhase::Complete;
                     }

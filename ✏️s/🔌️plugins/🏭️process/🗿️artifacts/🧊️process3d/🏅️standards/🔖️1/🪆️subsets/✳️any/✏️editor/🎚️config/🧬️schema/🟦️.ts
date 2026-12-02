@@ -22,6 +22,12 @@ export interface Process3dConfig {
   contributionsJson: string;
   /** 🗃️ @state config */
   resolvedUpTo?: number | null;
+  /** 🎯️ @state config */
+  utilityRequestWindowId: string;
+  /** 🏹️ @state config */
+  utilityRequest: string;
+  /** 🔢️ @state config */
+  utilityRequestRevision: number;
 }
 
 //#region 🚪️Parsers
@@ -76,7 +82,7 @@ export const process3dConfigGuardConstant = <T extends string | number | boolean
 //#endregion 🚪️Parsers
 
 export function parseProcess3dConfig(value: unknown, at = "$"): Process3dConfig {
-  const row = process3dConfigGuardClosed(process3dConfigGuardObject(value, at), at, ["engagementInput", "cameraPosition", "cameraTarget", "cameraFov", "sunEnabled", "sunAzimuth", "sunElevation", "sunIntensity", "sunColor", "contributionsJson", "resolvedUpTo"]);
+  const row = process3dConfigGuardClosed(process3dConfigGuardObject(value, at), at, ["engagementInput", "cameraPosition", "cameraTarget", "cameraFov", "sunEnabled", "sunAzimuth", "sunElevation", "sunIntensity", "sunColor", "contributionsJson", "resolvedUpTo", "utilityRequestWindowId", "utilityRequest", "utilityRequestRevision"]);
   return {
     engagementInput: process3dConfigGuardString(row["engagementInput"], `${at}.engagementInput`),
     cameraPosition: ((items0) => [process3dConfigGuardNumber(items0[0], `${at}.cameraPosition[0]`), process3dConfigGuardNumber(items0[1], `${at}.cameraPosition[1]`), process3dConfigGuardNumber(items0[2], `${at}.cameraPosition[2]`)])(process3dConfigGuardArray(row["cameraPosition"], `${at}.cameraPosition`, {"minItems": 3, "maxItems": 3})),
@@ -89,5 +95,8 @@ export function parseProcess3dConfig(value: unknown, at = "$"): Process3dConfig 
     sunColor: process3dConfigGuardString(row["sunColor"], `${at}.sunColor`),
     contributionsJson: process3dConfigGuardString(row["contributionsJson"], `${at}.contributionsJson`),
     resolvedUpTo: row["resolvedUpTo"] === undefined ? undefined : (row["resolvedUpTo"] === null ? null : process3dConfigGuardInteger(row["resolvedUpTo"], `${at}.resolvedUpTo`, {"minimum": 0})),
+    utilityRequestWindowId: process3dConfigGuardString(row["utilityRequestWindowId"], `${at}.utilityRequestWindowId`),
+    utilityRequest: process3dConfigGuardString(row["utilityRequest"], `${at}.utilityRequest`),
+    utilityRequestRevision: process3dConfigGuardInteger(row["utilityRequestRevision"], `${at}.utilityRequestRevision`, {"minimum": 0}),
   };
 }

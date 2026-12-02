@@ -87,8 +87,8 @@ impl OriginalPresentedRoster{
   if self.phase==8{
    if self.measure_admission.is_none(){if !metadata(cx)?{return Ok(false)}let owners=self.owners.as_mut().unwrap().original_mut().unwrap();self.measure_admission=Some(RetainedCloneSource::admission_owned(std::mem::take(&mut owners.slots),()));return Ok(false)}
    let admission=self.measure_admission.as_mut().unwrap();
-   if admission.phase()=="ready"{let d=admission.take_output_demand();let mut taken=None;act(cx,d,|effect|{let step=admission.take_output(&mut taken,effect).result?;Ok(((),step.progress()))})?;if taken.is_some(){self.measure=taken;self.measure_admission=None;self.phase=9}return Ok(false)}
-   let d=admission.next_demand()?;act(cx,d,|effect|{let step=admission.advance(effect).result?;Ok(((),step.progress()))})?;return Ok(false)
+   if admission.phase()=="ready"{let d=admission.take_output_demand();act(cx,d,|effect|{let step=admission.take_output(&mut self.measure,effect).result?;Ok(((),step.progress()))})?;if admission.terminal_is_empty(){self.measure_admission=None;self.phase=9}return Ok(false)}
+   let owned=admission.phase()=="projectionStart";let d=if owned{admission.owned_projection_demand()?}else{admission.next_demand()?};act(cx,d,|effect|{let step=if owned{admission.project_owned(effect)}else{admission.advance(effect)}.result?;Ok(((),step.progress()))})?;return Ok(false)
   }
   if self.phase==9{
    if self.measure_projection.is_some(){if metadata(cx)?{self.phase=10}return Ok(false)}
@@ -100,8 +100,9 @@ impl OriginalPresentedRoster{
   if self.phase==11{let tree=self.measure_tree.as_mut().unwrap();if tree.terminal_is_empty(){if !tree.is_complete(){return Err(invalid("presented roster canonical measurement did not complete"))}if metadata(cx)?{self.measure_tree=None;self.phase=12}return Ok(false)}let demand=tree.next_demand()?;let scratch=&mut self.scratch;let Some(step)=act(cx,demand,|effect|{let step=tree.advance(scratch,effect)?;let progress=step.ownership.progress();Ok((step,progress))})?else{return Ok(false)};self.measure_length=self.measure_length.checked_add(step.written_bytes).ok_or_else(||invalid("presented roster canonical extent overflow"))?;if self.measure_length>PRESENTED_MEDIA_DESCRIPTOR_BYTES{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"presented roster canonical output exceeds declared descriptor limit").into())}return Ok(false)}
   if self.phase==12{
    let owners=self.owners.as_mut().unwrap().original_mut().unwrap();
-   if owners.back.is_some(){if metadata(cx)?{owners.slots=owners.back.take().unwrap();self.phase=13}return Ok(false)}
-   let source=self.measure.as_mut().unwrap();let body=cx.retained_grant().maximum_copy_bytes;let d=source.next_take_demand(body)?;let stash=&mut self.back_reply;let back=&mut owners.back;
+   let source=self.measure.as_mut().unwrap();
+   if source.terminal_is_empty(){if metadata(cx)?{owners.slots=owners.back.take().ok_or_else(||invalid("presented roster original measurement output is absent"))?;self.phase=13}return Ok(false)}
+   let body=cx.retained_grant().maximum_copy_bytes;let d=source.next_take_demand(body)?;let stash=&mut self.back_reply;let back=&mut owners.back;
    act(cx,d,|effect|{if let Some(answer)=stash.run(|reply,recover|(if recover{source.recover_take_authority_into(back,body,effect,reply)}else{source.take_authority_into(back,body,effect,reply)}).map(drop))?{return Ok(((),answer.map_err(OriginalRetirementFailure::into_value_error)?.progress()))}Ok(((),Default::default()))})?;return Ok(false)
   }
   if self.phase==13{if !metadata(cx)?{return Ok(false)}if !self.measure.as_ref().unwrap().terminal_is_empty(){return Err(invalid("presented roster original measurement source remains active"))}self.measure=None;self.pin=0;self.phase=14;return Ok(false)}
@@ -132,13 +133,14 @@ impl OriginalPresentedRoster{
   if let Some(tree)=self.measure_tree.as_mut(){if tree.terminal_is_empty(){if !metadata(cx)?{return Ok(false)}self.measure_tree=None;return Ok(false)}let demand=tree.next_demand()?;let _=semio_framework_job::close_original_retained_effect_step(cx,demand,|effect|tree.close_step(effect))?;return Ok(false)}
   if let Some(projection)=self.measure_projection.as_mut(){if projection.terminal_is_empty(){if !metadata(cx)?{return Ok(false)}self.measure_projection=None;return Ok(false)}let body=cx.retained_grant().maximum_copy_bytes;let demand=projection.next_close_demand(body)?;let _=semio_framework_job::close_original_effect_step(cx,demand,|effect|projection.close_step(body,effect))?;return Ok(false)}
   if !self.measure_projecting.terminal_is_empty(){let body=cx.retained_grant().maximum_copy_bytes;let admission=&mut self.measure_projecting;let demand=admission.close_demand(body)?;let _=semio_framework_job::close_original_effect_step(cx,demand,|effect|admission.close_step(body,effect))?;return Ok(false)}
-  if let Some(source)=self.measure.as_mut(){if source.terminal_is_empty(){if !metadata(cx)?{return Ok(false)}self.measure=None;return Ok(false)}let body=cx.retained_grant().maximum_copy_bytes;let demand=source.next_close_demand(body)?;let _=semio_framework_job::close_original_effect_step(cx,demand,|effect|source.close_step(body,effect))?;return Ok(false)}
   if let Some(admission)=self.measure_admission.as_mut(){
    if admission.terminal_is_empty(){if !metadata(cx)?{return Ok(false)}self.measure_admission=None;return Ok(false)}
-   if admission.phase()=="ready"{let d=admission.take_output_demand();let mut taken=None;act(cx,d,|effect|{let step=admission.take_output(&mut taken,effect).result?;Ok(((),step.progress()))})?;if taken.is_some(){self.measure=taken;self.measure_admission=None}return Ok(false)}
+   if admission.phase()=="ready"{let d=admission.take_output_demand();act(cx,d,|effect|{let step=admission.take_output(&mut self.measure,effect).result?;Ok(((),step.progress()))})?;return Ok(false)}
+   if admission.projection_result()==Some(true){let d=admission.discard_projection_demand();act(cx,d,|effect|{let step=admission.discard_projection(effect).result?;Ok(((),step.progress()))})?;return Ok(false)}
    let d=admission.next_return_demand()?;let destination=&mut self.owners.as_mut().and_then(|owners|owners.original_mut()).ok_or_else(||invalid("presented roster owners are retiring"))?.slots;
    act(cx,d,|effect|{let mut returned=None;let step=admission.return_inputs(&mut returned,effect).result?;if let Some((slots,()))=returned{*destination=slots}Ok(((),step.progress()))})?;return Ok(false)
   }
+  if let Some(source)=self.measure.as_mut(){if source.terminal_is_empty(){if !metadata(cx)?{return Ok(false)}self.measure=None;return Ok(false)}let body=cx.retained_grant().maximum_copy_bytes;let demand=source.next_close_demand(body)?;let _=semio_framework_job::close_original_effect_step(cx,demand,|effect|source.close_step(body,effect))?;return Ok(false)}
   if let Some(params)=self.params.as_mut(){if !params.close_step(cx)?{return Ok(false)}if !metadata(cx)?{return Ok(false)}self.params=None;self.decoding=None;return Ok(false)}
   if let Some(assembly)=self.assembly.as_mut(){if !assembly.close_step(cx)?{return Ok(false)}if !metadata(cx)?{return Ok(false)}self.assembly=None;return Ok(false)}
   if self.json_failure.is_some(){if let Some(original)=admit_staged(&mut self.json_failure,&mut self.json_place,cx)?{return Err(original)}return Ok(false)}

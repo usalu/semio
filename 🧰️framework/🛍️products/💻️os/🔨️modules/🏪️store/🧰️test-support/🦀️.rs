@@ -440,7 +440,7 @@ fn document_row_ids(value: &DslValue, ids: &mut std::collections::BTreeSet<Strin
     }
 }
 
-/// 🔗️ The ids an operation payload points at: a top-level `id` and every `…Id`/`…_id` string at any depth. An `id` nested in a payload row is the row's own new identity and joins `introduced` instead. A `newX` field naming a root property of the document (`newProjectId` over `projectId`) assigns that property's value and references nothing.
+/// 🔗️ The ids an operation payload points at: a top-level `id` and every `…Id`/`…_id` string at any depth. An `id` nested in a payload row is the row's own new identity and joins `introduced` instead. A catalogue `entryId` names an entry of the standard, not a row. A `newX` field naming a root property of the document (`newProjectId` over `projectId`) assigns that property's value and references nothing.
 fn payload_row_references(value: &DslValue, depth: usize, root_keys: &std::collections::BTreeSet<String>, references: &mut Vec<(String, String)>, introduced: &mut std::collections::BTreeSet<String>) {
     let normalised = |key: &str| key.replace('_', "").to_lowercase();
     match value {
@@ -451,7 +451,7 @@ fn payload_row_references(value: &DslValue, depth: usize, root_keys: &std::colle
                     DslValue::String(id) if key == "id" => {
                         introduced.insert(id.clone());
                     }
-                    DslValue::String(id) if (key.ends_with("Id") || key.ends_with("_id")) && !normalised(key).strip_prefix("new").is_some_and(|property| property == "id" || root_keys.contains(property)) => references.push((key.clone(), id.clone())),
+                    DslValue::String(id) if (key.ends_with("Id") || key.ends_with("_id")) && !matches!(normalised(key).as_str(), "entryid" | "newentryid") && !normalised(key).strip_prefix("new").is_some_and(|property| property == "id" || root_keys.contains(property)) => references.push((key.clone(), id.clone())),
                     DslValue::String(_) => {}
                     _ => payload_row_references(child, depth + 1, root_keys, references, introduced),
                 }

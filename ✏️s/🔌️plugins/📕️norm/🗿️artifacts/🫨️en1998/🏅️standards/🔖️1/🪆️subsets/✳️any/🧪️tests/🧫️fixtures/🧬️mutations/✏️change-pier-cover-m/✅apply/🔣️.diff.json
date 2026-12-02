@@ -83,7 +83,12 @@
           "modulusMpa": null,
           "momentRdNm": null,
           "shearRdN": null,
-          "reinforcementRatio": null
+          "reinforcementRatio": null,
+          "coverM": 1.5,
+          "concreteFckMpa": null,
+          "steelFykMpa": null,
+          "axialLoadN": null,
+          "stiffnessBasis": null
         }
       }
     ]

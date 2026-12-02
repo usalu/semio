@@ -54,15 +54,25 @@ func hasNativeMCPRootOption(arguments []string) bool {
 }
 
 func main() {
- if len(os.Args) < 2 || os.Args[1] != "mcp" || hasNativeMCPRootOption(os.Args[2:]) {
+ plan := cli.PlanNativeEntrypoint(os.Args[1:])
+ if plan.Kind != "mcp" {
   if err := cli.RunCLI(); err != nil { var exited workspace.ExitError; if errors.As(err, &exited) { os.Exit(exited.Code) }; fmt.Fprintln(os.Stderr, err); os.Exit(1) }; return
  }
-	profile, err := resolveMCPProfile(os.Args[1:], os.LookupEnv)
+ var explicit *string
+ if len(plan.Arguments) != 0 {
+  if !hasNativeMCPRootOption(plan.Arguments) { fmt.Fprintln(os.Stderr, "Expected mcp [--repo <directory>]"); os.Exit(1) }
+  value := plan.Arguments[0]; if len(plan.Arguments) == 2 { value = plan.Arguments[1] } else { value = strings.TrimPrefix(value, "--repo=") }; explicit = &value
+ }
+	profile, err := resolveMCPProfile([]string{"mcp"}, os.LookupEnv)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	if err := workspace.BindWorkingDirectory(); err != nil {
+	cwd, err := os.Getwd()
+ if err == nil {
+  var root string; root, err = workspace.SelectMCPRootFromEnvironment(cwd,explicit); if err == nil { workspace.BindSelectedRoot(root) }
+ }
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

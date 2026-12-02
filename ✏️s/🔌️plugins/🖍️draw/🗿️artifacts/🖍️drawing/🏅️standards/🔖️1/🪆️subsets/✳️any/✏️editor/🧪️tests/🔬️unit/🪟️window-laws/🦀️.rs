@@ -144,17 +144,17 @@ async fn eight_concurrently_admitted_nudges_all_settle_and_move_eight_steps() {
     settle_drawing_geometry(&mut app, meta.view_state.as_deref()).await;
     let before = semio_s_artifact_draw_drawing_model::layer_base(&app.snapshot().unwrap().layers[0]).transform.x;
     let command = DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast {});
-    let mut admitted = std::collections::BTreeSet::new();
+    let mut admitted_ids = std::collections::BTreeSet::new();
     for _ in 0..8 {
         let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("admit one nudge before any settles");
-        let semio_framework_value::DslValue::Object(entries) = &result.output else { panic!("an admitted typed command answers its started operation: {:?}", result.output) };
-        let (_, operation) = entries.iter().find(|(key, _)| key == "operationId").expect("the admission answer names its operation");
-        admitted.insert(format!("{operation:?}"));
+        let operation = result.output.get("operationId").and_then(semio_framework_value::DslValue::as_str).expect("the admission answers with its decimal operation identity");
+        admitted_ids.insert(operation.parse::<u64>().expect("the operation identity fits u64"));
     }
-    assert_eq!(admitted.len(), 8, "eight dispatches before any settle are eight distinct admitted operations: {admitted:?}");
+    assert_eq!(admitted_ids.len(), 8, "eight dispatches before any settle are eight distinct admitted operations: {admitted_ids:?}");
     assert!(semio_plugin::PluginApp::has_pending_typed_operations(&app.0), "the admitted nudges are pending, none settled yet");
     let receipt = artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("eight concurrent nudges settle");
-    assert_eq!(receipt.completion_operations.iter().copied().collect::<std::collections::HashSet<_>>().len(), 8, "every nudge reaches its own terminal witness: {:?}", receipt.completion_operations);
+    let witnessed = receipt.completion_operations.iter().copied().collect::<std::collections::BTreeSet<_>>();
+    assert!(admitted_ids.is_subset(&witnessed), "every nudge reaches its own terminal witness: admitted {admitted_ids:?}, witnessed {witnessed:?}");
     let after = semio_s_artifact_draw_drawing_model::layer_base(&app.snapshot().unwrap().layers[0]).transform.x;
     assert!((after - before - 80.0).abs() < 1e-9, "eight fast nudges move the layer by 80: {before} to {after}");
     artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");

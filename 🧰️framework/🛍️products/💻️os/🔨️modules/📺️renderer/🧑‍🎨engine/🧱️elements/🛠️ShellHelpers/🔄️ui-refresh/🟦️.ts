@@ -333,6 +333,13 @@ export interface UiRefreshCoalescerV1<TRequest> {
   readonly answered: () => number;
 }
 
+/** 📬️ Returns each consumed refresh effect after the pass exits, even when the pass fails. */
+export async function withUiRefreshEffectsV1<T>(run: (capture: (effect: T) => void) => Promise<void>, emit: (effects: readonly T[]) => void): Promise<void> {
+  const effects: T[] = [];
+  try { await run(effect => effects.push(effect)); }
+  finally { if (effects.length) emit(effects); }
+}
+
 export function createUiRefreshCoalescerV1<TRequest extends { readonly scope: UiDirtyScope }>(
   run: (request: TRequest) => Promise<void>,
   merge: (owed: TRequest, next: TRequest) => TRequest,
@@ -492,3 +499,4 @@ export function applyUiRefreshResponseToCache(cache: UiRefreshCache, response: P
 }
 //#endregion UiRefresh
 //#endregion ShellHelpers
+

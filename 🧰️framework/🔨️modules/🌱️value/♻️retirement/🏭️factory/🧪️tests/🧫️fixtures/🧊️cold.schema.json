@@ -1,0 +1,1 @@
+{"type":"object","required":["coldPayloads"],"properties":{"coldPayloads":{"type":"array","minItems":1,"items":{"type":"object","required":["inputBytes","copiedBytes","releasedBytes"],"additionalProperties":false,"properties":{"inputBytes":{"type":"integer","minimum":1},"copiedBytes":{"const":0},"releasedBytes":{"type":"integer","minimum":1}}}}}}

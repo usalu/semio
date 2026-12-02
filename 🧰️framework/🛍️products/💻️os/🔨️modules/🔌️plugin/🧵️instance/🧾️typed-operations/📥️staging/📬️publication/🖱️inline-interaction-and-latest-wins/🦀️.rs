@@ -43,9 +43,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(())
     }
 
+    /// 🚦️ Whether an ordinary typed command of this instance is still computing or publishing, so the next ordinary start must wait to capture the published root.
+    fn ordinary_typed_operation_unsettled(&self)->bool{self.tools.tool_operations.entries_from(0).any(|(_,(_,operation))|operation.ordinary_serial&&matches!(operation.stage,MountedTypedCommandFullOperationStage::Worker|MountedTypedCommandFullOperationStage::Publishing))}
+
     pub async fn advance_latest_wins_command_one(&mut self,retained:RetainedCloneGrant, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         if retained.maximum_items==0||retained.maximum_depth==0{return Ok(());}
         let Some(operation_id) = self.tools.latest_wins_order.items.front().copied() else { return Ok(()) };
+        if self.tools.latest_wins_commands.get(operation_id).is_some_and(|pending| pending.receipt.is_some()) {
+            return Ok(());
+        }
         let mut pending = self.tools.latest_wins_commands.remove(operation_id).expect("exact pending keyed command");
         if pending.closing&&!pending.context_metadata_is_empty(){let result=pending.close_context_metadata(cx);self.tools.latest_wins_commands.insert_admitted(operation_id,pending);result?;return Ok(())}
         if !pending.closing&&pending.lease.is_none(){
@@ -77,6 +83,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 false
             }
         };
+        if pending.receipt.is_some() {
+            self.tools.latest_wins_commands.insert_admitted(operation_id, pending);
+            return Ok(());
+        }
         let reserved = self.tools.typed_operation_reservations[operation_id as usize % ARTIFACT_LIVE_OUTPUT_SLOTS] == Some(operation_id);
         if !reserved || !self.tools.tool_operations.can_insert(operation_id) {
             pending.closing = true;
@@ -87,6 +97,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
         }
         if ready && !pending.closing {
+            if pending.ordinary()&&self.ordinary_typed_operation_unsettled(){self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Ok(())}
             if !pending.context_ready{let result=pending.prepare_context_metadata(cx);self.tools.latest_wins_commands.insert_admitted(operation_id,pending);result?;return Ok(())}
             if !pending.construction.terminal_is_empty(){let result=semio_plugin_job::original_steps::unbuilt(cx,&mut pending.construction);self.tools.latest_wins_commands.insert_admitted(operation_id,pending);result?;return Ok(())}
             let started=self.as_dispatch().start_typed_command_operation(&mut pending,cx).await;
@@ -157,17 +168,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 ui_pending: false,
                 progress: None,
                 progress_pending: false,
-                user_cancel_requested: false,
+                user_cancel_requested: pending.cancel_requested,
                 published_artifact: false,
                 published_config: false,
                 published_window_config: false,
                 command_logged: false,
-                interaction_revalidated: false,
+                interaction_revalidated: false, ordinary_serial: false,
                 terminal_fault: None,
                 retained_close_fault: None, retained_close_fault_retirement:None,retained_close_fault_refusal:None,
                 stage: MountedTypedCommandFullOperationStage::Publishing,
             });
-            mounted.page_publication.plan=Some(semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPagePlan{token:mounted.next_token(),intent:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPageIntent::Raw{lane:TypedOperationResultLane::Fault,reason:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationRawReason::AdmissionCancelled}});
+            mounted.page_publication.plan=Some(semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPagePlan{token:mounted.next_token(),intent:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPageIntent::Raw{lane:if pending.cancel_requested{TypedOperationResultLane::Terminal}else{TypedOperationResultLane::Fault},reason:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationRawReason::AdmissionCancelled}});
             self.tools.tool_operations.insert_admitted(operation_id,mounted);admitted=true;
             Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()}))})();semio_framework_value::RetainedWorkOutcome{result,work:1}})?;Ok(())})?;
             if !admitted{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Ok(())}

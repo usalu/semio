@@ -135,6 +135,8 @@ use semio_framework_test_fixtures::fixture_text;
 use crate::editor::puzzle2d::snapshot::Puzzle2dCommand;
 
 include!("🧰️history-acceptance-source-laws-and-camera-helper/🦀️.rs");
+#[path="📤️original-emission/🦀️.rs"]
+mod original_emission;
 include!("🧮️operations-and-command-envelope-laws/🦀️.rs");
 include!("🎯️board-event-and-ui-scope-laws/🦀️.rs");
 include!("📜️manifest-convergence-and-registry-laws/🦀️.rs");

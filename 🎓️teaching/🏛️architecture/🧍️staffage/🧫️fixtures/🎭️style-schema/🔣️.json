@@ -960,6 +960,35 @@
       ],
       "schemaValid": false,
       "expectCodes": []
+    },
+    {
+      "name": "ground projection requires a planar ground shape",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/rendition/representations/50/geometry/elevation/0/groundProjection",
+          "value": true
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "ground-projection-geometry"
+      ]
+    },
+    {
+      "name": "ground projection is boolean",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/rendition/representations/50/geometry/elevation/0/groundProjection",
+          "value": "yes"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "ground-projection-type",
+        "ground-projection-geometry"
+      ]
     }
   ],
   "asset": [

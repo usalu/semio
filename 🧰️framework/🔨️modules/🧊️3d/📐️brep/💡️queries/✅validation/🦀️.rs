@@ -604,23 +604,23 @@ impl BodyValidationJob {
         None
     }
 
-    fn probe_valence(&mut self, body: &Body) {
+    fn probe_valence(&mut self, body: &Body, scope: Option<&ReachSet>) {
         if self.valence_stage == 0 && self.valence_counts.capacity() == 0 { self.valence_counts.reserve_exact(self.edges.len()); }
-        if let Some((edge, valence)) = self.valence_turn(body, None) {
+        if let Some((edge, valence)) = self.valence_turn(body, scope) {
             self.issues.push_issue(ValidationIssue { entity: format!("edge-{}", edge.raw_index()), code: "non-manifold-edge", message: format!("edge is used by {valence} coedges (2-manifold shapes use at most 2)") });
         }
     }
 
-    fn probe_pcurve_presence(&mut self, body: &Body) {
-        if self.pcurve_slot >= body.coedges.slot_count() { self.phase = BodyValidationPhase::SameParameter; return; }
-        if let Some((id, coedge)) = body.coedges.slot_at(self.pcurve_slot) { check_missing_pcurve(id, coedge, &mut self.issues); }
+    fn probe_pcurve_presence(&mut self, body: &Body, scope: Option<&ReachSet>) {
+        if self.pcurve_slot >= scoped_count!(body, scope, coedges) { self.phase = BodyValidationPhase::SameParameter; return; }
+        if let Some((id, coedge)) = scoped_slot!(body, scope, coedges, self.pcurve_slot) { check_missing_pcurve(id, coedge, &mut self.issues); }
         self.pcurve_slot += 1;
     }
 
     /// 🩺️ Original sixteen-interval sampler and three adaptive refinements, one probe per turn.
-    fn probe_same_parameter(&mut self, body: &Body) {
+    fn probe_same_parameter(&mut self, body: &Body, scope: Option<&ReachSet>) {
         let Some((face_id, coedge_id)) = self.same_pair else {
-            match self.same_faces.step(body, self.live_coedges,None) {
+            match self.same_faces.step(body, self.live_coedges,scope) {
                 FaceCoedgeTurn::Pending => {},
                 FaceCoedgeTurn::Complete => self.phase = BodyValidationPhase::ShellClosure,
                 FaceCoedgeTurn::Coedge(face, coedge) => {
@@ -682,7 +682,7 @@ impl BodyValidationJob {
         }
     }
 
-    fn probe_tolerance(&mut self, body: &Body) {
+    fn probe_tolerance(&mut self, body: &Body, scope: Option<&ReachSet>) {
         if self.tolerance_stage == 0 {
             let Some(&edge_id) = self.edges.get(self.tolerance_edge_cursor) else { self.tolerance_stage = 1; return; };
             if self.tolerance_vertex >= 2 { self.tolerance_edge_cursor += 1; self.tolerance_vertex = 0; return; }
@@ -693,7 +693,7 @@ impl BodyValidationJob {
             if let Some(vertex) = body.vertices.get(vertex_id) { check_tolerance_pair(format!("vertex-{}", vertex_id.raw_index()), vertex.tol, format!("edge-{}", edge_id.raw_index()), edge.tol, &mut self.issues); }
             return;
         }
-        match self.tolerance_faces.step(body, self.live_coedges,None) {
+        match self.tolerance_faces.step(body, self.live_coedges,scope) {
             FaceCoedgeTurn::Pending => {},
             FaceCoedgeTurn::Complete => self.phase = BodyValidationPhase::MissingPcurves,
             FaceCoedgeTurn::Coedge(face_id, coedge_id) => {
@@ -705,7 +705,6 @@ impl BodyValidationJob {
         }
     }
 
-    fn collect_topology(&mut self,body:&Body){self.collect_selected_topology(body,None);}
 
     fn collect_selected_topology(&mut self,body:&Body,scope:Option<&ReachSet>){
         match self.planning_stage {
@@ -759,10 +758,10 @@ impl BodyValidationJob {
         }
     }
 
-    fn probe_loop(&mut self, body: &Body) {
+    fn probe_loop(&mut self, body: &Body, scope: Option<&ReachSet>) {
         let Some(loop_id) = self.loop_id else {
-            if self.loop_slot >= body.loops.slot_count() { self.phase = BodyValidationPhase::EdgeValence; return; }
-            if let Some((id, lp)) = body.loops.slot_at(self.loop_slot) {
+            if self.loop_slot >= scoped_count!(body, scope, loops) { self.phase = BodyValidationPhase::EdgeValence; return; }
+            if let Some((id, lp)) = scoped_slot!(body, scope, loops, self.loop_slot) {
                 self.loop_id = Some(id);
                 self.ring_next = Some(lp.first);
                 self.ring_probe = 0;
@@ -829,15 +828,20 @@ impl BodyValidationJob {
     /// ⏱️ Advances by at most `budget` units. A `budget` of zero is a legal progress probe that
     /// performs no work.
     pub fn step(&mut self, body: &Body, budget: usize) -> BodyValidationProgress {
+        self.step_scoped(body, budget, None)
+    }
+
+    /// 🎯 [`Self::step`] over only the entities `scope` reaches: every per-entity phase walks the reached ids alone, so the units and the work follow the validated shape and not the arena's slots, dead ones included. `None` validates the whole body.
+    pub fn step_scoped(&mut self, body: &Body, budget: usize, scope: Option<&ReachSet>) -> BodyValidationProgress {
         let mut spent = 0usize;
         while spent < budget && !self.is_complete() {
             match self.phase {
-                BodyValidationPhase::CollectingTopology => self.collect_topology(body),
-                BodyValidationPhase::LoopRings => self.probe_loop(body),
-                BodyValidationPhase::EdgeValence => self.probe_valence(body),
-                BodyValidationPhase::ToleranceContainment => self.probe_tolerance(body),
-                BodyValidationPhase::MissingPcurves => self.probe_pcurve_presence(body),
-                BodyValidationPhase::SameParameter => self.probe_same_parameter(body),
+                BodyValidationPhase::CollectingTopology => self.collect_selected_topology(body, scope),
+                BodyValidationPhase::LoopRings => self.probe_loop(body, scope),
+                BodyValidationPhase::EdgeValence => self.probe_valence(body, scope),
+                BodyValidationPhase::ToleranceContainment => self.probe_tolerance(body, scope),
+                BodyValidationPhase::MissingPcurves => self.probe_pcurve_presence(body, scope),
+                BodyValidationPhase::SameParameter => self.probe_same_parameter(body, scope),
                 BodyValidationPhase::ShellClosure => self.cheap(body, check_shell_closure_and_orientation, BodyValidationPhase::FaceLoopWinding),
                 BodyValidationPhase::FaceLoopWinding => self.cheap(body, check_face_loop_winding, BodyValidationPhase::SolidOrientation),
                 BodyValidationPhase::SolidOrientation => {

@@ -6,7 +6,7 @@ grace = int(sys.argv[1])
 
 
 def live(row):
-    proofs = [row["lane"], row["lease"], row["lock"] == "held"]
+    proofs = [row["lane"], row["lease"], row["compiler"], row["lock"] == "held"]
     if row["lock"] == "unsupported":
         proofs.append(row["idleMilliseconds"] < grace)
     return any(proofs)

@@ -4,6 +4,9 @@
   "const": {
     "prefix": "framework.resource.v1.",
     "pageBytes": 131072,
-    "maximumBytes": 4194304
+    "maximumBytes": 4194304,
+    "sceneSupportKey": "framework.resource.scene.v1",
+    "requestAction": "setWindowResourcePage",
+    "requestOwnerArgument": "ownerKey"
   }
 }

@@ -92,6 +92,10 @@ use topology_and_edges::*;
 mod space_runner;
 pub use space_runner::*;
 
+#[path = "👁️watch/🦀️.rs"]
+mod watch;
+pub use watch::*;
+
 #[path = "🧠️wasmtime-node-host/🦀️.rs"]
 mod wasmtime_node_host;
 pub use wasmtime_node_host::*;

@@ -593,7 +593,7 @@ fn graph_gumball_instance(snapshot: &FlowHostSnapshot, target: &str) -> Result<S
         }
         Some((GraphTargetKind::Node, id)) => {
             let kind = source_neuron_kind(snapshot, id).ok_or(GumballRefusal::NoShapeSource)?;
-            let infos = semio_os_flow::flow_neuron_kind_info_map();
+            let infos = semio_os_flow::flow_neuron_kind_infos_ref();
             let info = infos.get().get(kind).ok_or_else(|| GumballRefusal::KindUnavailable(kind.into()))?;
             let output = info.outputs.iter().find(|port| port.value_types.iter().any(|kind| kind == "mesh" || kind == "geometry")).ok_or(GumballRefusal::NoShapeOutput)?;
             Ok(graph_instance_id(id, &output.name, false, 0))
@@ -631,7 +631,7 @@ pub fn ensure_component_node(editor: &mut GraphEditor<'_>, ids: &[String], opera
         Widget::Neuron { id, neuron_kind, .. } if id == target.widget => Some(neuron_kind.clone()),
         _ => None,
     }).ok_or(GumballRefusal::MeshMissing)?;
-    let infos = semio_os_flow::flow_neuron_kind_info_map();
+    let infos = semio_os_flow::flow_neuron_kind_infos_ref();
     let source = infos.get().get(&kind).ok_or_else(|| GumballRefusal::KindUnavailable(kind.clone()))?;
     if !source.outputs.iter().any(|port| port.name == channel.as_ref() && !port.cardinality.is_collection() && port.value_types.iter().any(|kind| kind == "mesh")) {
         return Err(GumballRefusal::NotIndexedMesh);
@@ -783,7 +783,7 @@ pub fn ensure_gumball_node(editor: &mut GraphEditor<'_>, selected_id: &str, oper
     if !matches!(operation, "translate" | "rotate" | "scale") { return Err(GumballRefusal::UnknownOperation); }
     let address = gumball_output_address(selected_id, || editor.snapshot().widgets.iter().any(|widget| widget_id(widget) == selected_id))?;
     let (selected_id, selected_port) = address.as_ref().map_or((selected_id, None), |port| (port.widget, Some(port.channel.as_ref())));
-    let infos = semio_os_flow::flow_neuron_kind_info_map();
+    let infos = semio_os_flow::flow_neuron_kind_infos_ref();
     let source_kind = source_neuron_kind(editor.snapshot(), selected_id).ok_or(GumballRefusal::NoShapeSource)?;
     let source_info = infos.get().get(source_kind).ok_or_else(|| GumballRefusal::KindUnavailable(source_kind.into()))?;
     let source_port = source_info.outputs.iter().find(|port| selected_port.is_none_or(|selected| port.name == selected) && port.value_types.iter().any(|kind| kind == "mesh" || kind == "geometry")).ok_or(GumballRefusal::NoShapeOutput)?;

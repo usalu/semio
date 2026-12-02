@@ -87,7 +87,7 @@ test("the reader merges the sidecar of a grant into its row, and a row without a
  const directory=mkdtempSync(join(tmpdir(),"hcel-"));roots.push(directory);mkdirSync(join(directory,"grants"),{recursive:true});
  const at=Date.now(),boot=hostBootAtV1(directory,at),row=(id:string)=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,admittedAtMs:at-600000,observedMegabytes:1557,pid:process.pid,bootAtMs:boot,retainReservation:true});
  for(const [id,stats] of [["withstats",'{"peakMegabytes":1600,"observations":26,"deviationMegabytes":120,"riseMegabytes":0}'],["badstats_",'{"peakMegabytes":"x"}'],["nostats__",undefined]] as const){
-  writeFileSync(join(directory,"grants",`${id}.format`),'{"format":1}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify(row(id)));
+  writeFileSync(join(directory,"grants",`${id}.format`),'{"format":2}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify(row(id)));
   if(stats!==undefined)writeFileSync(join(directory,"grants",`${id}.stats`),stats);
  }
  const rows=readGrants(directory,at,policy,undefined,undefined,false),byId=new Map(rows.map(grant=>[grant.id,grant]));

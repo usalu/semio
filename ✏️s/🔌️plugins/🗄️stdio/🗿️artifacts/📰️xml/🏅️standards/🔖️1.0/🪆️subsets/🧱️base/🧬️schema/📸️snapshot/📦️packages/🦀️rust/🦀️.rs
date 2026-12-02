@@ -30,7 +30,7 @@ pub mod standards {
                         mod state;
                         pub use state::*;
                         pub use semio_s_artifact_stdio_xml_snapshot_document::snapshot::{
-                            lexemes, markup_facts, ownership, retained, validate_xml_declaration_boundary, validate_xml_document_boundaries, XmlAttr, XmlDeclaration,
+                            lexemes, markup_facts, ownership, retained, validate_xml_boundary_parts, validate_xml_declaration_boundary, validate_xml_document_boundaries, XmlAttr, XmlDeclaration,
                             XmlDoctype, XmlDocument, XmlDtdDeclaration, XmlExternalId, XmlNode, XmlQuote,
                         };
                         pub(crate) use semio_s_artifact_stdio_xml_snapshot_document::snapshot::position;

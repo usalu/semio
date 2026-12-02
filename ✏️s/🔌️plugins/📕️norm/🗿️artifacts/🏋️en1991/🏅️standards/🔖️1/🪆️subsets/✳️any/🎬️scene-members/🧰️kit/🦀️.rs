@@ -571,7 +571,9 @@ pub fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let used = projection_kit::legends::used_layers(&scene.entities, &scene.annotations, LAYER_ANNOTATIONS);
     let roles = role_legend(&scene.entities);
     let fields = std::mem::take(&mut scene.legends);
-    scene.layers = LAYERS.iter().filter(|(id, ..)| used.contains(id)).map(|(id, en, de, visible)| Layer { id: id.to_string(), name: loc(en, de), visible: *visible, locked: false }).collect();
+    let table: Vec<(&str, &str, &str)> = LAYERS.iter().map(|(id, en, de, _)| (*id, *en, *de)).collect();
+    let hidden: Vec<&str> = LAYERS.iter().filter(|(.., visible)| !*visible).map(|(id, ..)| *id).collect();
+    scene.layers = projection_kit::legends::layers(&table, &used, &hidden);
     scene.legends = vec![
         projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
         Legend { id: "roles".into(), title: loc("Materials and actions", "Werkstoffe und Einwirkungen"), scale: LegendScale::Roles { entries: roles } },

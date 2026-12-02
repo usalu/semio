@@ -122,18 +122,20 @@ fn inferred_rows(snapshot: &ModelSnapshot, inference: &ModelInference, row: &Ent
         .collect()
 }
 
-fn summary_rows(snapshot: &ModelSnapshot, labels: &BimLabels) -> Vec<UiAssemblyResult<BuiltNode>> {
-    let mut rows = vec![
-        ui_label(labels.empty_properties.as_str()).and_then(|label| tree_item_desc(format!("{ROOT}.summary.empty"), label, None)),
-        ui_label(labels.summary_schema.as_str()).and_then(|label| tree_item_desc(format!("{ROOT}.summary.schema"), label, Some(snapshot.schema.clone()))),
-    ];
-    rows.extend(
-        semio_s_artifact_bim_model_entities::editor::bim::entities::ENTITIES
-            .iter()
-            .filter(|row| !(row.ids)(snapshot).is_empty())
-            .map(|row| ui_label((row.group)(labels).as_str()).and_then(|label| tree_item_desc(format!("{ROOT}.summary.{}", row.kind), label, Some((row.ids)(snapshot).len().to_string())))),
-    );
+enum SummaryRow { Empty, Schema, Entity(&'static EntityKind) }
+
+fn summary_rows(snapshot: &ModelSnapshot) -> Vec<SummaryRow> {
+    let mut rows = vec![SummaryRow::Empty, SummaryRow::Schema];
+    rows.extend(semio_s_artifact_bim_model_entities::editor::bim::entities::ENTITIES.iter().filter(|row| !(row.ids)(snapshot).is_empty()).map(SummaryRow::Entity));
     rows
+}
+
+fn summary_row(snapshot: &ModelSnapshot, labels: &BimLabels, row: &SummaryRow) -> UiAssemblyResult<BuiltNode> {
+    match row {
+        SummaryRow::Empty => tree_item_desc(format!("{ROOT}.summary.empty"), ui_label(labels.empty_properties.as_str())?, None),
+        SummaryRow::Schema => tree_item_desc(format!("{ROOT}.summary.schema"), ui_label(labels.summary_schema.as_str())?, Some(snapshot.schema.clone())),
+        SummaryRow::Entity(row) => tree_item_desc(format!("{ROOT}.summary.{}", row.kind), ui_label((row.group)(labels).as_str())?, Some((row.ids)(snapshot).len().to_string())),
+    }
 }
 //#endregion 🔖️Rows
 
@@ -232,13 +234,13 @@ fn property_rows(snapshot: &ModelSnapshot, id: &str, labels: &BimLabels) -> Vec<
 
 //#region 🔖️Render
 /// 🔍️ Renders the properties panel for the given selections.
-pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[String], library: &[String], labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
+pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[String], library: &[String], labels: &BimLabels, windows: &semio_plugin::TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let builder = PanelTreeBuilder::new(ROOT)?;
     let Some((row, ids)) = subject(snapshot, elements, library) else {
         let project = ui_node_list(PROJECT_FIELDS.iter().map(|field| authored_row(snapshot, field, &[PROJECT_ID], labels)))?;
         return builder
             .section(format!("{ROOT}.project"), Some(ui_label(labels.section_project.as_str())?), true, project)?
-            .section(format!("{ROOT}.summary"), Some(ui_label(labels.section_summary.as_str())?), true, ui_node_list(summary_rows(snapshot, labels))?)?
+            .window_section(windows, &format!("{ROOT}.summary"), Some(ui_label(labels.section_summary.as_str())?), true, &summary_rows(snapshot), |row| summary_row(snapshot, labels, row))?
             .build();
     };
     let heading = format!("{} {}", (row.label)(labels).as_str(), if ids.len() > 1 { format!("× {}", ids.len()) } else { (row.name)(snapshot, ids[0]).unwrap_or_default() });

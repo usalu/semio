@@ -89,10 +89,8 @@ async fn world_pointer_down_dispatches_a_mutation_for_a_real_click() {
 async fn world_pointer_down_resets_active_utility_to_select() {
     let mut app = app();
     let result = dispatch_with_utility(&mut app, Process3dCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { position: [1.0, 2.0, 3.0] }), "cut");
-    assert!(
-        result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { utility_id, .. } if utility_id == "select")),
-        "placing a step must hand the host a SetActiveUtility(select) effect so the click-to-place utility disengages",
-    );
+    assert!(!result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), "placing a step commits its utility request as state, never as a one-shot host effect");
+    assert_eq!(requested_utility(&mut app, workpiece::PROCESS_3D_PLAY_WINDOW_MAIN), Some(("select".into(), 1)), "placing a step commits the request to disengage the click-to-place utility");
 }
 
 /// 🌉️ Two distinct real clicks each dispatch their own `CreateStep`, appended in order.
@@ -121,6 +119,20 @@ async fn world_face_drag_end_attach_dispatches_a_mutation() {
     let mut app = app();
     let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::WorldFaceDragEnd(world_face_drag_end::WorldFaceDragEnd { normal: [0.0, 0.0, 1.0], start_point: [0.5, 0.5, 1.0], distance: 0.5, face_extent: Some([0.2, 0.2]) }));
     assert!(published_a_document_mutation(&receipt), "an attach face-drag must dispatch its CreateStep mutation");
+}
+
+/// 🧭️ A cleared utility slot is the rendered Select default, while armed tools suppress face drag.
+#[semio_framework_async_macros::async_test]
+async fn face_drag_uses_the_rendered_utility_default() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("utility-ownership.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let utility = case["utility"].as_str();
+        let mut app = app();
+        let (_, receipt) = context::settled_dispatch_with_optional_utility(&mut app, Process3dCommand::WorldFaceDragEnd(world_face_drag_end::WorldFaceDragEnd { normal: [0.0, 0.0, 1.0], start_point: [0.5, 0.5, 1.0], distance: -0.5, face_extent: Some([1.0, 1.0]) }), utility);
+        assert_eq!(published_a_document_mutation(&receipt), case["faceDrag"].as_bool().unwrap(), "utility {utility:?}");
+    }
+    let context = semio_s_artifact_process_process3d_kit::Process3dDispatchCtx { interaction: Default::default(), view_state: None };
+    assert!(context.active_utility().is_err(), "a missing host view must still be rejected");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -329,7 +341,9 @@ fn armed_generic_saw_cut_commits_one_enabled_cut_step(cursor: Option<Option<u64>
     let (mut result, receipt) = act(&mut app, armed, "worldPointerDown", serde_json::json!({"pane": "", "position": [0.0, 0.0, 0.5], "shiftKey": false, "ctrlKey": false, "metaKey": false}));
     result.requested_effects.extend(receipt.effects.iter().cloned());
     assert!(published_a_document_mutation(&receipt), "the armed press commits a document mutation");
-    assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { utility_id, .. } if utility_id == "select")), "the commit disarms back to select");
+    assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Config), "the commit publishes its utility request on the config lane");
+    assert!(!result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), "the commit disarms through committed state, not a host effect");
+    assert_eq!(requested_utility(&mut app, workpiece::PROCESS_3D_PLAY_WINDOW_MAIN), Some(("select".into(), 1)), "the commit disarms back to select");
     let snapshot = app.snapshot().expect("published snapshot");
     assert_eq!(snapshot.step_payloads.len(), before + 1, "exactly one step is added");
     let added = snapshot.step_payloads.iter().filter(|step| step.origin.as_ref().is_some_and(|origin| (origin.machine_id.as_str(), origin.capability_id.as_str()) == ("saw", "cut"))).count();
@@ -381,3 +395,87 @@ async fn armed_generic_saw_cut_commits_while_the_hover_move_is_still_in_flight()
     armed_generic_saw_cut_commits_one_enabled_cut_step(None, true, true);
 }
 //#endregion 🔖️ArmedPlacementCommit
+
+//#region 🔖️PlacementUtilityReturn
+/// 🎯️ The utility request the engagement of window instance `window_id` projects, as the shell reads it: `(utility, revision)`.
+fn requested_utility(app: &mut context::Process3dApp, window_id: &str) -> Option<(String, u32)> {
+    let view: semio_plugin::ViewModel = serde_json::from_value(serde_json::json!({
+        "activeModeId": "edit", "locale": "en", "terminology": "native", "windowId": window_id, "focusedWindowId": window_id,
+        "windowInstances": [{ "id": window_id, "windowKindId": workpiece::PROCESS_3D_PLAY_WINDOW_MAIN }],
+    })).expect("probe view");
+    let engagements = semio_framework_async::poll::resolve_ready(app.window_engagements(&view));
+    engagements.get(window_id)?.requested_utility.as_ref().map(|request| (request.utility.clone(), request.revision))
+}
+
+/// 🧭️ Publication order law: no host may observe a commit's window transient before its effect, so every durable and host lane precedes the ephemeral lanes. Arming publishes one effect and one placement-hover transient.
+#[semio_framework_async_macros::async_test]
+async fn a_commit_publishes_its_effect_page_before_its_window_transient_page() {
+    let mut app = app_with_registry();
+    let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"machineId":"saw","capabilityId":"cut"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view("select"))), ..artifact_app_laws::meta("local") };
+    let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "placeCapability", Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
+    semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+    let receipt = context::settle(&mut app);
+    let position = |wanted| receipt.lanes.iter().position(|lane| *lane == wanted);
+    let effect = position(semio_plugin::app::TypedOperationResultLane::Effect).expect("arming publishes its SetActiveUtility effect page");
+    let transient = position(semio_plugin::app::TypedOperationResultLane::WindowTransient).expect("arming publishes its placement-hover window transient page");
+    assert!(effect < transient, "the effect page must be host-visible before the window transient page: {:?}", receipt.lanes);
+}
+
+/// 🎯️ Contract: every click-placement utility (Cut, Drill, Attach) commits exactly one step and hands the host `SetActiveUtility(select)`, exactly like the Catalogue Place capability.
+fn utility_placement_returns_to_select(utility: &str) {
+    let mut app = app_with_registry();
+    let before = app.snapshot().expect("published snapshot").step_payloads.len();
+    let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"pane":"","position":[0.0,0.0,0.5],"shiftKey":false,"ctrlKey":false,"metaKey":false}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view(utility))), ..artifact_app_laws::meta("local") };
+    let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "worldPointerDown", Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
+    let mut result = semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+    let receipt = context::settle(&mut app);
+    result.requested_effects.extend(receipt.effects.iter().cloned());
+    assert!(published_a_document_mutation(&receipt), "{utility}: the press commits a document mutation");
+    assert_eq!(app.snapshot().expect("published snapshot").step_payloads.len(), before + 1, "{utility}: exactly one step is added");
+    assert!(!result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), "{utility}: the return is committed state, not a host effect");
+    assert_eq!(requested_utility(&mut app, workpiece::PROCESS_3D_PLAY_WINDOW_MAIN), Some(("select".into(), 1)), "{utility}: the commit returns the window to select");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_cut_utility_returns_to_select_after_placing() {
+    utility_placement_returns_to_select("cut");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_drill_utility_returns_to_select_after_placing() {
+    utility_placement_returns_to_select("drill");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_attach_utility_returns_to_select_after_placing() {
+    utility_placement_returns_to_select("attach");
+}
+
+/// ⏳️ The retained path as the browser runs it: the press is admitted, its operation settles AFTER the call answered, and the view the shell captured at dispatch lists no (or a different) window instance. The disarm must still reach the host, whichever way the shell described the window.
+fn deferred_placement_returns_to_select(utility: &str, view: serde_json::Value) {
+    let mut app = app_with_registry();
+    let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"pane":"","position":[0.0,0.0,0.5],"shiftKey":false,"ctrlKey":false,"metaKey":false}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let view: semio_plugin::ViewModel = serde_json::from_value(view).expect("browser view");
+    let probe_window = view.window_id.clone().expect("browser view window");
+    let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..artifact_app_laws::meta("local") };
+    let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "worldPointerDown", Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
+    let mut result = semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+    let receipt = context::settle(&mut app);
+    result.requested_effects.extend(receipt.effects.iter().cloned());
+    assert!(published_a_document_mutation(&receipt), "{utility}: the deferred press still commits");
+    assert_eq!(requested_utility(&mut app, &probe_window), Some(("select".into(), 1)), "{utility}: the deferred commit still returns the window to select");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_placement_commit_returns_to_select_when_the_window_instance_id_differs_from_its_kind() {
+    let window = workpiece::PROCESS_3D_PLAY_WINDOW_MAIN;
+    let instance = format!("{window}:1");
+    deferred_placement_returns_to_select("cut", serde_json::json!({
+        "activeModeId": "edit", "activeUtilityByWindowId": { instance.clone(): "cut" }, "activeUtilityId": "cut", "locale": "en", "terminology": "native",
+        "windowId": instance, "activeWindowKindId": window, "focusedWindowId": instance, "windowInstances": [{ "id": instance, "windowKindId": window }],
+    }));
+}
+
+//#endregion 🔖️PlacementUtilityReturn

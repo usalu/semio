@@ -46,12 +46,12 @@ test("a writing command is a live writer of its ticket while it runs and the own
   let during=null as readonly number[]|null,guarded="";
   await withDriverWritersV1({root,args:["test-file","--json"],environment:{SEMIO_TICKET_DIR:folder},cwd:root},async()=>{
    during=liveTicketWritersV1(root,absolute);
-   guarded=(await guardTicketOutputV1({root,ticketFolder:absolute,folder:join(absolute,"x"),actor:"sweep",status:"open",pressure:true,tracked:async()=>[]})).verdict.reason;
+   guarded=(await guardTicketOutputV1({root,ticketFolder:absolute,folder:join(absolute,"x"),actor:"sweep",status:"closed",tracked:async()=>[]})).verdict.reason;
   });
   expect(during).toEqual([process.pid]);
   expect(guarded).toBe("writers-live");
   expect(liveTicketWritersV1(root,absolute)).toEqual([]);
-  const after=await guardTicketOutputV1({root,ticketFolder:absolute,folder:join(absolute,"x"),actor:"sweep",status:"open",pressure:true,tracked:async()=>[]});
+  const after=await guardTicketOutputV1({root,ticketFolder:absolute,folder:join(absolute,"x"),actor:"sweep",status:"closed",tracked:async()=>[]});
   expect(after.verdict).toEqual({allow:true,reason:"permitted"});
  }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -1,0 +1,25 @@
+{
+  "hostMegabytes": 16384,
+  "samples": [
+    {
+      "megabytes": 5200,
+      "hostMegabytes": 65536,
+      "stopped": true
+    },
+    {
+      "megabytes": 900,
+      "hostMegabytes": 16384,
+      "stopped": true
+    },
+    {
+      "megabytes": 700,
+      "hostMegabytes": 8192,
+      "stopped": false
+    }
+  ],
+  "expected": {
+    "recordedMegabytes": 900,
+    "stoppedFootprintMegabytes": 1800,
+    "biggerOnlyMegabytes": 5200
+  }
+}

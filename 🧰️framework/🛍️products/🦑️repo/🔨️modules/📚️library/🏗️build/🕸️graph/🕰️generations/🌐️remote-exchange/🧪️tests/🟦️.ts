@@ -68,7 +68,7 @@ test("a store that is behind takes the newer state of a peer; a store that is ah
  await seed(peer,ringFiles(20));await seed(behind,ringFiles(20));await seed(ahead,ringFiles(20));
  await load(behind);
  await Bun.sleep(30);
- await applyOps(peer,[{op:"write",path:"pkg/p3/src/index.ts",content:"import \"@syn/p1\";\nexport const edited=1;\n"}]);
+ await applyOps(peer,[{op:"write",path:"pkg/p3/src/index.ts",content:"import \"@syn/p4\";\nimport \"../../p5/src/index\";\nexport const edited=1;\n"}]);
  const base=await load(peer,environment);expect(uploaded(base.said)).toBe(true);
  const same=await load(behind,environment);
  expect(restored(same.said)).toBe(false);
@@ -82,6 +82,17 @@ test("a store that is behind takes the newer state of a peer; a store that is ah
  expect(restored(caught.said)).toBe(true);expect(projects(caught.result)).toBe(22);expect(caught.result.stats.ownersReinferred).toBe(1);
  await load(ahead,environment);
  const newer=await load(ahead,environment);expect(restored(newer.said)||newer.said.some(text=>text.includes("uploaded"))).toBe(false);
+});
+
+test("a peer whose edit changes the edges of an owner holds another state, and a store that is behind takes it",async()=>{
+ const server=await serve(),environment=writer(server),peer=scratch(),behind=scratch();
+ await seed(peer,ringFiles(20));await seed(behind,ringFiles(20));
+ await load(behind);
+ await Bun.sleep(30);
+ await applyOps(peer,[{op:"write",path:"pkg/p3/src/index.ts",content:"import \"@syn/p1\";\nexport const edited=1;\n"}]);
+ const base=await load(peer,environment);expect(uploaded(base.said)).toBe(true);
+ const caught=await load(behind,environment);
+ expect(restored(caught.said)).toBe(true);
 });
 
 test("restore refuses a foreign registry or platform and finds nothing under an unknown key; an older upload never replaces a newer one",async()=>{

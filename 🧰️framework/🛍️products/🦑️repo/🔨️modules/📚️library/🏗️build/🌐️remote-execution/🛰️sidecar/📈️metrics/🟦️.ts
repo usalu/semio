@@ -1,3 +1,4 @@
+import{storeGateV1}from"../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{readFileSync,statSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{Worker}from"node:worker_threads";
@@ -36,7 +37,7 @@ const fresh=(at:unknown,now:number):boolean=>typeof at==="number"&&now-at<=FRESH
  * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🛰️collector/🧬️schema/🔣️.json */
 export function fleetMetricsSourcesV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;origin:string;now?:()=>number;directory?:string}>):MetricsSourcesV1{
  const now=input.now??Date.now,store=input.environment.SEMIO_FLEET_STORE_ROOT,own=store===undefined||store===""?undefined:join(store,"v1","origins",input.origin);
- const read=(name:string):(()=>Json|null)=>own===undefined?()=>null:jsonByStamp(join(own,name));
+ const read=(name:string):(()=>Json|null)=>{if(own===undefined)return()=>null;const load=jsonByStamp(join(own,name));return()=>storeGateV1.open(store)?load():null;};
  const pool=read("pool.json"),slice=read("slice-memory.json"),ready=read("ready.json"),head=read("head.json"),census=jsonByStamp(casCensusPath(input.environment));
  const cache=machinePathV1(input.root,".cache"),nxDirectory=machinePathV1(input.root,".cache",...NX_CACHE_POLICY_V1.directory);
  return {

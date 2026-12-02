@@ -284,6 +284,39 @@ if (import.meta.vitest) {
       }
     });
 
+    it("keeps a link whose silence was the page's own stall, and closes one the server really left silent", async () => {
+      let now = 0;
+      const due: (() => void)[] = [];
+      const timers: StreamMuxTimersV1 = { now: () => now, setTimeout: (run) => due.push(run), clearTimeout: (handle) => void due.splice(due.indexOf(handle as () => void), 1) };
+      let events: { readonly open: () => void; readonly message: (frame: string) => void; readonly closed: () => void } | null = null;
+      let closes = 0;
+      const channel = new StreamMuxChannelV1({ connect(handlers) { events = handlers; return { send: () => undefined, close: () => void (closes += 1) }; } }, timers);
+      channel.open("plugin-modules.watch", "", {});
+      events!.open();
+      const { deadAfterMs, beatMs } = STREAM_MUX_BOUNDS_V1;
+      now += deadAfterMs + beatMs + 1;
+      due.shift()!();
+      expect(closes).toBe(0);
+      expect(due).toHaveLength(1);
+      now += deadAfterMs;
+      due.shift()!();
+      expect(closes).toBe(1);
+      channel.close();
+    });
+
+    it("never closes a link that is still connecting when the idle linger runs", async () => {
+      const clock = new FakeClock();
+      let events: { readonly open: () => void; readonly message: (frame: string) => void; readonly closed: () => void } | null = null;
+      let closes = 0;
+      const channel = new StreamMuxChannelV1({ connect(handlers) { events = handlers; return { send: () => undefined, close: () => void (closes += 1) }; } }, clock);
+      channel.open("plugin-modules.watch", "", {}).close();
+      await clock.advance(STREAM_MUX_BOUNDS_V1.lingerMs * 3);
+      expect(closes).toBe(0);
+      events!.open();
+      await clock.advance(STREAM_MUX_BOUNDS_V1.lingerMs);
+      expect(closes).toBe(1);
+    });
+
     it("bridges a worker port onto the ONE page link: local stream ids, credit and cancel cross the port", async () => {
       const clock = new FakeClock();
       const sent: string[] = [];

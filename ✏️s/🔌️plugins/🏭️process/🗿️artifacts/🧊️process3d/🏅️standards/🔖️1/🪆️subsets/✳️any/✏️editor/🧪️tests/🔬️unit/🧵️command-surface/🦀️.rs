@@ -500,9 +500,10 @@ async fn set_camera_manifest_declares_only_consumed_fields() {
 async fn demo_example_action_loads_the_default_document() {
     let mut app = app_with_registry();
     let result = action(&mut app, "setActiveExample", Some(&DslValue::from(&serde_json::json!({ "exampleId": PROCESS3D_EXAMPLE_DEMO }))));
-    let Effect::LoadDocument { pack, .. } = result.requested_effects.first().expect("demo example action must load a document") else {
-        panic!("expected a LoadDocument effect");
+    let [Effect::LoadOperationDocument { pack, origin, .. }] = result.requested_effects.as_slice() else {
+        panic!("expected exactly one typed document load; received {:?}", result.requested_effects);
     };
+    assert!(origin.receiver > 0 && origin.attempt > 0, "document load retains its typed operation origin");
     let loaded = <Process3dSnapshot as ArtifactPack>::decode_pack(pack).expect("decode example document");
     assert_eq!(loaded, semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document());
 }
@@ -513,7 +514,7 @@ async fn unknown_example_action_is_refused_without_loading_a_document() {
     let mut app = app_with_registry();
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| action(&mut app, "setActiveExample", Some(&DslValue::from(&serde_json::json!({ "exampleId": "no-such-example" }))))));
     if let Ok(result) = outcome {
-        assert!(!result.requested_effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. })), "an unknown example must not load a document");
+        assert!(!result.requested_effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. })), "an unknown example must not load a document");
         assert!(!result.diagnostics.is_empty(), "an unknown example must be reported: {:?}", result.output);
     }
 }
@@ -531,14 +532,15 @@ async fn interaction_actions_decode_into_typed_commands() {
 }
 
 /// 📄️ Example switching exercises the complete registry-backed action path and emits the
-/// architecture's sanctioned whole-document load effect for the requested fixture.
+/// architecture's typed whole-document load effect for the requested fixture.
 #[semio_framework_async_macros::async_test]
 async fn registry_backed_example_action_emits_the_requested_document() {
     let mut app = app_with_registry();
     let result = action(&mut app, "setActiveExample", Some(&DslValue::from(&serde_json::json!({ "exampleId": PROCESS3D_EXAMPLE_PLATE }))));
-    let Effect::LoadDocument { pack, .. } = result.requested_effects.first().expect("example action must load a document") else {
-        panic!("expected a LoadDocument effect");
+    let [Effect::LoadOperationDocument { pack, origin, .. }] = result.requested_effects.as_slice() else {
+        panic!("expected exactly one typed document load; received {:?}", result.requested_effects);
     };
+    assert!(origin.receiver > 0 && origin.attempt > 0, "document load retains its typed operation origin");
     let loaded = <Process3dSnapshot as ArtifactPack>::decode_pack(pack).expect("decode example document");
     assert_eq!(loaded, semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::plate_document());
 }

@@ -1,3 +1,4 @@
+import { KernelOriginalBootstrapStock } from "../../../../../../🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🏛️bootstrap/🟦️.ts";
 import { decodeAppFrame } from "../../../../../../🧰️framework/🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts";
 import { encodeAppCommand } from "../../../../../../🧰️framework/🔨️modules/🧾️app-channel/🎛️command-codec/🟦️.ts";
 import { decodeActorInstanceLifecycle, type ActorInstanceLifetime } from "../../../../../../🧰️framework/🔨️modules/🎭️actor/🚪️lifetime/🟦️.ts";
@@ -34,9 +35,14 @@ async function exercise(input: GuestCheck): Promise<void> {
   if (!page || page.cursor.pageCount !== 1) throw Error("Expected one ReadConfig page");
   for (const appId of input.applicationIds) {
     const actor = appId.split("#").at(-1);
-    const api = await createActorApi(actor, activationGeneration, {
-      operation: 1n, generation: 1n, grant: policy.grant, fuel: policy.fuel, maximumElapsedUs: BigInt(policy.lifetimeUs),
-    }, now, { receipt() {}, hold(refusal: unknown) { throw Error("BIM guest refused its original call", { cause: refusal }); } }, loadCore);
+    const operation = { grant: policy.grant, fuel: policy.fuel, maximumElapsedUs: BigInt(policy.lifetimeUs) };
+    const stock = new KernelOriginalBootstrapStock({ version: 1, operation, stock: { ...operation, grant: { ...Object.fromEntries(Object.entries(policy.grant).map(([axis, amount]) => [axis, axis === "maximumDepth" ? amount : amount * 4])), maximumDepth: policy.grant.maximumDepth } as typeof policy.grant, fuel: policy.fuel * 4 } });
+    const admission = stock.admit();
+    const api = await createActorApi(actor, activationGeneration, admission, now, {
+      receipt(receipt: Parameters<typeof stock.receive>[1]) { stock.receive(admission, receipt); },
+      hold(refusal: unknown) { stock.hold(admission, refusal); throw Error("BIM guest refused its original call", { cause: refusal }); },
+      async succeed() { return stock.succeed(admission); },
+    }, loadCore);
     let event: { kind: string; payload: unknown } | undefined = {
       kind: "instance-open",
       payload: { instance, purpose: { tag: "ordinary" }, activationGeneration, requestSequence: 1, appId, actor, config: new Uint8Array(), assets: [], capabilities: [], quotas: new Uint8Array() },
@@ -56,8 +62,9 @@ async function exercise(input: GuestCheck): Promise<void> {
       for (const effect of result.effects) {
         const bytes = shellFrameBytes(effect, instance);
         const frame = bytes && decodeAppFrame(bytes);
+        if (frame && "Ephemeral" in frame && [frame.Ephemeral.presence, frame.Ephemeral.interaction, frame.Ephemeral.tool_run, frame.Ephemeral.history_edit].every(rows => rows.length === 0)) continue;
         if (phase !== "read" || !frame || !("Config" in frame) || frame.Config.in_reply_to !== seq || configReceived) {
-          throw Error(`${appId} sent an unexpected ReadConfig reply`);
+          throw Error(`${appId} sent an unexpected ${phase} effect: ${JSON.stringify({ effect, frame }, (_, value) => typeof value === "bigint" ? value.toString() : value)}`);
         }
         configReceived = true;
       }
@@ -95,7 +102,8 @@ async function exercise(input: GuestCheck): Promise<void> {
         break;
       }
     }
-    if (!settled || !(await api.closeOriginal()).sourceClosed) throw Error(`${appId} did not reach terminal close`);
+    if (!settled) throw Error(`${appId} did not reach terminal close`);
+    stock.returnClosed(admission, (await api.closeOriginal()).sourceClosed);
   }
 }
 

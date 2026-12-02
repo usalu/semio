@@ -1,0 +1,36 @@
+{
+  "part_path": "xl/worksheets/sheet1.xml",
+  "cell": "C2",
+  "row": 2,
+  "column": 2,
+  "path": [
+    4,
+    0,
+    1
+  ],
+  "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+  "revision": "d7ee92fd71edb6f5",
+  "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetPr><outlinePr summaryBelow=\"1\" summaryRight=\"1\" /><pageSetUpPr /></sheetPr><dimension ref=\"B2:C2\" /><sheetViews><sheetView workbookViewId=\"0\"><selection activeCell=\"A1\" sqref=\"A1\" /></sheetView></sheetViews><sheetFormatPr baseColWidth=\"8\" defaultRowHeight=\"15\" /><sheetData><row r=\"2\"><c r=\"B2\" t=\"n\"><v>13</v></c><c r=\"C2\"><f>1+1</f><v>-999</v></c></row></sheetData><pageMargins left=\"0.75\" right=\"0.75\" top=\"1\" bottom=\"1\" header=\"0.5\" footer=\"0.5\" /></worksheet>",
+  "coordinates": [
+    {
+      "cell": "B2",
+      "row": 2,
+      "column": 1,
+      "path": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "cell": "C2",
+      "row": 2,
+      "column": 2,
+      "path": [
+        4,
+        0,
+        1
+      ]
+    }
+  ]
+}

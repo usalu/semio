@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "root": "/work/semio",
+ "cases": [
+  {"name":"empty lock older than 120 s without git is stale","platform":"darwin","ageMs":150000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[],"expect":{"remove":true,"reason":"stale"}},
+  {"name":"a lock of exactly 120 s is still young","platform":"linux","ageMs":120000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[],"expect":{"remove":false,"reason":"young"}},
+  {"name":"a young lock is never touched","platform":"linux","ageMs":3000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[],"expect":{"remove":false,"reason":"young"}},
+  {"name":"a non-empty lock seen for the first time is growing","platform":"linux","ageMs":900000,"sight":{"ino":1,"size":4096,"mtimeMs":10},"previous":null,"table":[],"expect":{"remove":false,"reason":"growing"}},
+  {"name":"a non-empty lock that changed since the last sight is growing","platform":"linux","ageMs":900000,"sight":{"ino":1,"size":8192,"mtimeMs":20},"previous":{"ino":1,"size":4096,"mtimeMs":10},"table":[],"expect":{"remove":false,"reason":"growing"}},
+  {"name":"a non-empty lock unchanged since the last sight is stale","platform":"linux","ageMs":900000,"sight":{"ino":1,"size":4096,"mtimeMs":10},"previous":{"ino":1,"size":4096,"mtimeMs":10},"table":[],"expect":{"remove":true,"reason":"stale"}},
+  {"name":"a git process with its cwd in the repository holds the lock","platform":"darwin","ageMs":400000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[{"pid":10,"command":"/usr/bin/git status","cwd":"/work/semio"}],"expect":{"remove":false,"reason":"holder"}},
+  {"name":"a git process in a subdirectory holds the lock","platform":"linux","ageMs":400000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[{"pid":10,"command":"git commit -S -m x","cwd":"/work/semio/sub/dir"}],"expect":{"remove":false,"reason":"holder"}},
+  {"name":"a git process of another repository does not hold it","platform":"linux","ageMs":400000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[{"pid":10,"command":"git status","cwd":"/work/other"},{"pid":11,"command":"git fetch","cwd":"/work/semio-sibling"}],"expect":{"remove":true,"reason":"stale"}},
+  {"name":"a git process naming the repository by --git-dir holds it","platform":"linux","ageMs":400000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[{"pid":10,"command":"git --git-dir=/work/semio/.git status","cwd":"/"}],"expect":{"remove":false,"reason":"holder"}},
+  {"name":"a git process with an unknown cwd is treated as holder","platform":"win32","ageMs":400000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[{"pid":10,"command":"\"C:\\Program Files\\Git\\cmd\\git.exe\" status","cwd":null}],"expect":{"remove":false,"reason":"holder"}},
+  {"name":"a Windows path is matched case-insensitively with backslashes","platform":"win32","root":"C:\\Work\\Semio","ageMs":400000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[{"pid":10,"command":"git status -C c:\\work\\semio","cwd":"D:\\elsewhere"}],"expect":{"remove":false,"reason":"holder"}},
+  {"name":"a process that is not git never holds the lock","platform":"darwin","ageMs":400000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[{"pid":10,"command":"/Applications/GitKraken.app/Contents/MacOS/GitKraken","cwd":"/work/semio"},{"pid":11,"command":"/bin/sh -c git","cwd":"/work/semio"}],"expect":{"remove":true,"reason":"stale"}},
+  {"name":"an unreadable process table keeps the lock","platform":"linux","ageMs":400000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":null,"expect":{"remove":false,"reason":"table-unavailable"}},
+  {"name":"git-remote-https counts as git","platform":"linux","ageMs":400000,"sight":{"ino":1,"size":0,"mtimeMs":10},"previous":null,"table":[{"pid":10,"command":"/usr/lib/git-core/git-remote-https origin https://x","cwd":"/work/semio"}],"expect":{"remove":false,"reason":"holder"}}
+ ]
+}

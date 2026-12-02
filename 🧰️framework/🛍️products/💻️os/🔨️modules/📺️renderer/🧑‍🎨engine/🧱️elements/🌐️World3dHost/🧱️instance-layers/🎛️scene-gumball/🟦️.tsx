@@ -10,6 +10,7 @@ export function SceneGumball({
   config,
   active,
   onDraggingChanged,
+  onHandleHit,
   onDragStart,
   onDrag,
   onDragEnd,
@@ -18,6 +19,7 @@ export function SceneGumball({
   readonly config: GumballConfig;
   readonly active: boolean;
   readonly onDraggingChanged: (dragging: boolean) => void;
+  readonly onHandleHit?: (kind: GumballHandleKind | null) => void;
   readonly onDragStart?: (kind: GumballHandleKind, before: GumballPose) => void;
   readonly onDrag?: (kind: GumballHandleKind, pose: GumballPose) => void;
   readonly onDragEnd: (kind: GumballHandleKind, before: GumballPose, after: GumballPose) => void;
@@ -42,6 +44,7 @@ export function SceneGumball({
       <UnifiedGumball
         target={pivotRef.current}
         config={config}
+        onHandleHit={onHandleHit}
         onDraggingChanged={(dragging) => {
           draggingRef.current = dragging;
           onDraggingChanged(dragging);

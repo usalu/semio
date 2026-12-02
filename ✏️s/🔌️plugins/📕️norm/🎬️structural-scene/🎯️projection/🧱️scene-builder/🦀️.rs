@@ -310,12 +310,12 @@ pub fn assemble_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: 
     scene.validate().map(|()| scene)
 }
 
-/// 🎬️ [`assemble_with`] for fragments whose entities were seal-checked when they were built ([`Fragment::seal_violations`]): the validation skips the content hash of every entity, the one law that costs a canonical encoding of the whole scene per pass.
-pub fn assemble_sealed_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: &ProjectionContext, finish: impl FnOnce(&mut StructuralScene)) -> Result<StructuralScene, Vec<Violation>> {
+/// ✅️ Assembles and checks the finished scene against a previously validated scene.
+pub(crate) fn assemble_reusing_validated_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: &ProjectionContext, previous: Option<&StructuralScene>, finish: impl FnOnce(&mut StructuralScene)) -> Result<StructuralScene, Vec<Violation>> {
     let mut scene = merge(fragments, revision);
     finish(&mut scene);
     apply_visibility(&mut scene, ctx);
-    scene.validate_sealed().map(|()| scene)
+    scene.validate_against(previous).map(|()| scene)
 }
 
 /// 🎬️ Assembly with the neutral global parts only.

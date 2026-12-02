@@ -71,7 +71,7 @@ async fn an_armed_capability_pointer_down_places_one_step_on_the_demo_document()
     let doc = ArtifactView::with_operation(&snapshot, &history, operation);
     let config = Process3dConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
-    let view = semio_plugin::ViewModel { active_utility_id: Some(placement::PLACE_CAPABILITY_UTILITY.into()), ..Default::default() };
+    let view = semio_plugin::ViewModel { active_utility_id: Some(placement::PLACE_CAPABILITY_UTILITY.into()), ..semio_plugin::ViewModel::new(semio_plugin::Locale::En, semio_plugin::Terminology::Native) };
     let ctx = semio_s_artifact_process_process3d_kit::Process3dDispatchCtx { interaction: Default::default(), view_state: Some(&view) };
     let machine = &snapshot.workshop.machines[0];
     let chosen = Some((machine.id.as_str(), machine.capabilities[0].id.as_str()));

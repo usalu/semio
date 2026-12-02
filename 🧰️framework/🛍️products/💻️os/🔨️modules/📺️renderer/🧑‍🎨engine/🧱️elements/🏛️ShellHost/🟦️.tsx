@@ -449,7 +449,8 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
           overlayDialog &&
           (() => {
             if (!isCurrentDialogOrigin(overlayDialog.origin)) return null;
-            const dialog = session.app.dialogs?.find((entry) => entry.id === overlayDialog.dialogId);
+            const dialogOwnerApp = overlayDialog.target === undefined ? session.app : localPrograms.flatMap((entry) => entry.manifest.apps ?? []).find((app) => app.controllerId === overlayDialog.target?.controllerId);
+            const dialog = dialogOwnerApp?.dialogs?.find((entry) => entry.id === overlayDialog.dialogId);
             if (!dialog) return null;
             const resolved = resolveDialogDefinition(dialog, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds);
             const artifactKindArgIds = resolved.args.filter((def) => def.schema.kind === "string" && def.schema.format?.kind === "artifactKind").map((def) => def.id);
@@ -464,7 +465,7 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
                 choiceRevisions={choiceRevisions}
                 isCurrent={isCurrentDialogOrigin}
                 close={closeOwnedDialog}
-                dispatch={(action, origin, args) => onAction({ controllerId: origin.controllerId, action, args }, origin)}
+                dispatch={(action, origin, args) => onAction({ controllerId: overlayDialog.target?.controllerId ?? origin.controllerId, action, args }, origin)}
               />
             );
           })()}

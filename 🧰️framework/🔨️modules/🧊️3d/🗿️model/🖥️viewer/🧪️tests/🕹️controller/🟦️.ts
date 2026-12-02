@@ -202,6 +202,41 @@ describe("animation clock", () => {
     expect(Math.abs(rotated[1]!)).toBeGreaterThan(0.1);
     expect(times.length).toBeGreaterThan(3);
   });
+  it("keeps accumulating travel while the scrub clock wraps and plays backwards", async () => {
+    const { viewer, backend } = make();
+    const wave = rig.animations.find((a) => a.id === "wave")!;
+    const channel = { target: { node: "root", path: "translation" }, interpolation: "linear", times: [0, 2], values: [0, 0, 0, 4, 0, 0], cycleTranslation: [4, 0, 0] } as const;
+    await viewer.setDocument({ ...rig, animations: [{ ...wave, channels: [...wave.channels, channel] }] });
+    viewer.setAnimation("wave");
+    viewer.play();
+    flush(0);
+    flush(2000);
+    expect(viewer.clock.playing).toBe(true);
+    expect(viewer.clock.timeS).toBeCloseTo(0, 6);
+    expect(backend.renders.at(-1)!.upper[12]).toBeCloseTo(4, 6);
+    viewer.setRate(-1);
+    flush(2500);
+    expect(viewer.clock.timeS).toBeCloseTo(1.5, 6);
+    expect(backend.renders.at(-1)!.upper[12]).toBeCloseTo(3, 6);
+  });
+  it("draws live node samples at the elapsed time while the scrub clock wraps", async () => {
+    const { timeS, metersPerSecond, upperRestY } = fixture("🧱️rig").liveNodes;
+    const sampleNodes = vi.fn((animation: string, elapsed: number, model: string) => {
+      expect(animation).toBe("wave");
+      expect(model).toBe(rig.id);
+      return { root: { translation: [0, elapsed * metersPerSecond, 0] as const } };
+    });
+    const { viewer, backend } = make({ sampleNodes });
+    await viewer.setDocument(rig);
+    viewer.setAnimation("wave");
+    viewer.play();
+    flush(0);
+    flush(timeS * 1000);
+    const expected = new Vector3(0, upperRestY, 0).addScaledVector(new Vector3(0, 1, 0), timeS * metersPerSecond);
+    expect(sampleNodes).toHaveBeenLastCalledWith("wave", timeS, rig.id);
+    expect(viewer.clock.timeS).toBeCloseTo(timeS % 2, 6);
+    expect(backend.renders.at(-1)!.upper[13]).toBeCloseTo(expected.y, 6);
+  });
   it("clamps a non-looping clip at its end and stops", async () => {
     const { viewer } = await ready();
     viewer.setAnimation("wave");

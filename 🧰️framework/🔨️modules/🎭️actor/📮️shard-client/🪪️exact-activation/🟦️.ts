@@ -104,14 +104,18 @@ export class ShardExactActivations {
   }
 
   disposeActivation(activation: ShardActivation): void {
-    if (activation.teardownPosted) return;
+    const operation = activation.originalAdmission.operation;
+    const retry = activation.teardownPosted;
+    if (retry && this.state.originalClosures.get(operation) !== activation) return;
     if (activation.instance !== null || activation.close !== null) throw new Error("actor-close.native-retirement-pending");
     if (activation.returned !== null) throw new Error("actor-return.retirement-pending");
     const { actorId, slot } = activation;
-    if (!activation.available || !slot.available || this.state.shards[slot.index] !== slot) throw new Error("actor-close.worker-lost");
+    if ((!retry && !activation.available) || !slot.available || this.state.shards[slot.index] !== slot) throw new Error("actor-close.worker-lost");
+    const message = { kind: "dispose", actorId, activationGeneration: activation.generation } satisfies OutboundMessage;
+    if (retry) { slot.worker.postMessage(message); return; }
     activation.operationsAllowed = false;
-    this.state.originalClosures.set(activation.originalAdmission.operation, activation);
-    slot.worker.postMessage({ kind: "dispose", actorId, activationGeneration: activation.generation } satisfies OutboundMessage);
+    this.state.originalClosures.set(operation, activation);
+    slot.worker.postMessage(message);
     this.state.coreModules.release(String(activation.generation));
     activation.teardownPosted = true;
     activation.available = false;

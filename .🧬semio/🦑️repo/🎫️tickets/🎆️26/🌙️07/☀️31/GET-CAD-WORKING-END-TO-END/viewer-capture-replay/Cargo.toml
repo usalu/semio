@@ -1,0 +1,18 @@
+[package]
+name = "ticket-cad-captured-viewer-replay"
+version = "0.0.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+semio-hub-cad-viewer-app = { path = "../../../../../../../../🌎️hub/🧩️compositions/📐️cad/🗃️apps/👁️cad-viewer/📦️packages/🦀️rust" }
+semio-s-artifact-cad-cad-viewer = { path = "../../../../../../../../✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
+semio-plugin = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
+semio-framework-async-macros = { path = "../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+serde_json = "1.0"
+
+[[test]]
+name = "captured_viewer_replay"
+path = "replay.rs"

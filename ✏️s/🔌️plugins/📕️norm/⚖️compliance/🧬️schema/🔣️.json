@@ -162,6 +162,7 @@
         },
         "options": {
           "type": "array",
+          "description": "Choice tokens for OneOf, a JSON row for Insert, or ordered target paths for a joint numeric remedy. Each applicable numeric peer carries the same ordered paths and its own required value.",
           "items": {
             "type": "string"
           }

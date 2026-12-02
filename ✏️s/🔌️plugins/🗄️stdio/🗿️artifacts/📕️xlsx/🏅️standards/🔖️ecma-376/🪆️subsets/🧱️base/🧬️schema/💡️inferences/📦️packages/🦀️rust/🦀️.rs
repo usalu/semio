@@ -17,6 +17,18 @@ pub mod standards {
                 pub mod schema {
                     #[path = "."]
                     pub mod inferences {
+                        #[path = "../../🧮️cell-nodes/🦀️.rs"]
+                        pub mod cell_nodes;
+                        #[path = "../../📐️cell-placement/🦀️.rs"]
+                        pub mod cell_placement;
+                        #[path = "../../🌿️xml-edits/🦀️.rs"]
+                        pub mod xml_edits;
+                        #[path = "../../🧮️array-edit/🦀️.rs"]
+                        pub mod array_edit;
+                        #[path = "../../📚️inventory/🦀️.rs"]
+                        pub mod inventory;
+                        #[path = "../../🧭️cell-address/🦀️.rs"]
+                        pub mod cell_address;
                         #[path = "../../🦀️.rs"]
                         mod component;
                         pub use component::*;

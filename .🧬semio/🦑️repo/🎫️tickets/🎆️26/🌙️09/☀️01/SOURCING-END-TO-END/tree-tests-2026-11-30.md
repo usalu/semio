@@ -22,3 +22,9 @@ Plus `tree-row-rects/🟦️.ts`: 9 pass, 0 fail (was 8/1).
 
 ## Other
 Wasm rebuild: not needed. Not re-run: the other 16 `*.test.tsx` now routed to jsdom (Canvas, PanelTabBar, SharedBorderRow, Table, Select, Label, Surface, LanguageChoice, CardStack, pointer-drag, offscreen-culling); their owners should confirm. Capacity queue wait was ~25 min.
+
+## Follow-up: the two Canvas files that failed under jsdom
+- `🎨️Canvas/🧪️tests/dock-content.test.tsx`: resolved its stylesheet with `resolve("🧰️framework/...")`, i.e. against the cwd. Now `resolve(import.meta.dirname, "../../../🎨️styling/🖌️ui/🎨️.css")` (a `new URL(..., import.meta.url)` fails under vitest: "URL must be of scheme file"). It is already a real-Chromium test (`launchChromium`), so it needed no re-routing. Passes (1 of 1, vitest jsdom route, Chromium path executed).
+- `🎨️Canvas/🧪️tests/footer-chips.test.tsx`: it has no layout assertions that need a browser (the one rect case stubs `getBoundingClientRect`), so no real-browser routing. The 8 failing cases expected `useShellChromePanelBoxes().length` of `"0"` for a visible anchored Panel, but `🖼️Panel/🟦️.tsx` deliberately publishes its own occupied box (`publishShellChromePanelBox`, the registry the safe-area rule reads), so the expectation was wrong and the test had never run before (it needs a DOM). It now asserts the published occupancy is exactly that panel's anchor (stronger than a count), titled "publishing only its own occupied box, never window space"; the remaining absolute / z-panel / centring assertions are unchanged. Passes 17 of 17.
+- Routing law (test-file suite): 32 of 32 pass.
+All via `repo test-file` under a capacity grant.

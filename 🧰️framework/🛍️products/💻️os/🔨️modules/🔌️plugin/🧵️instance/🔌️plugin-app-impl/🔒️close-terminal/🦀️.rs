@@ -7,7 +7,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
     pub(crate) fn command_lease_release_ready(&self,cx:&semio_framework_job::StepContext<'_>)->bool{
         let routing=self.host_event_routing_ref();let owns=routing.owns_original_command_scope(cx);
         (owns&&!self.shared_command_source_pending()||!owns&&routing.awaits_original_command_scope(cx))
-            &&!semio_plugin_instance_jobs::reserved_preparation::ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx)&&!self.owns_original_reserved_mount(cx)&&!self.owns_original_reserved_permit(cx)&&!routing.owns_original_host_event_source(cx)
+            &&!semio_plugin_instance_reserved::ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx)&&!self.owns_original_reserved_mount(cx)&&!self.owns_original_reserved_permit(cx)&&!routing.owns_original_host_event_source(cx)
     }
 
     /// 🔓️ A refused command keeps its lease while the original caller still has a source to retire.
@@ -57,6 +57,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             && self.media.reserved_receipt.is_none()
             && self.media.reserved_mount_construction.terminal_is_empty()
             && self.tools.tool_operations.is_empty()
+            && self.tools.detached_retirement_receipt.is_none()
             && self.original_typing.terminal_is_empty()
             && !self.original_emission.pending()
             && self.host_events.routes.terminal_is_empty()
@@ -142,6 +143,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             self.media.reserved_receipt.is_none(),
             self.media.reserved_mount_construction.terminal_is_empty(),
             self.tools.tool_operations.is_empty(),
+            self.tools.detached_retirement_receipt.is_none(),
             self.original_typing.terminal_is_empty(),
             !self.original_emission.pending(),
             self.host_events.routes.terminal_is_empty(),

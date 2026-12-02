@@ -1080,16 +1080,38 @@
       "libbase-1a.rmeta",
       "base-1a.d",
       "libbase-1ab.rlib",
-      "other-1a.rlib"
+      "other-1a.rlib",
+      "libbase-1a.rmeta.semio-key",
+      "libbase-1a.rmeta.semio-key.1bbc64",
+      "libbase-1a.so.semio-unit",
+      "libbase-1a.so.semio-unit.a1b2c3",
+      "libbase-1a.rcgu.o",
+      "libbase-1a.semio-key.o",
+      "base-1a.d.semio-canonical",
+      "base-1a.exe.semio-run",
+      "base-1a.exe.semio-run.abcdef",
+      "base-1a.semio-run.o",
+      "base-1a.rmeta.semio-canonical"
     ],
     "sizes": {
       "libbase-1a.rlib": 4096,
       "libbase-1a.rmeta": 512,
       "base-1a.d": 64,
       "libbase-1ab.rlib": 9999,
-      "other-1a.rlib": 7777
+      "other-1a.rlib": 7777,
+      "libbase-1a.rmeta.semio-key": 900,
+      "libbase-1a.rmeta.semio-key.1bbc64": 901,
+      "libbase-1a.so.semio-unit": 902,
+      "libbase-1a.so.semio-unit.a1b2c3": 903,
+      "libbase-1a.rcgu.o": 128,
+      "libbase-1a.semio-key.o": 32,
+      "base-1a.d.semio-canonical": 904,
+      "base-1a.exe.semio-run": 905,
+      "base-1a.exe.semio-run.abcdef": 906,
+      "base-1a.semio-run.o": 48,
+      "base-1a.rmeta.semio-canonical": 16
     },
-    "bytes": 4672
+    "bytes": 4896
   },
   "memory": [
     {

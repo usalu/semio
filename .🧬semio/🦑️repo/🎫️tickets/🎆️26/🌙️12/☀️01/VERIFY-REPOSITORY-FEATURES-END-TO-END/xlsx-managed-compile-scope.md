@@ -1,0 +1,17 @@
+# XLSX Managed Compile Scope
+
+The narrow semantic compile is `repo cargo --store=shared --configuration=prototype --parallelism=1 -- check -p semio-s-artifact-stdio-xlsx-base-mutations --lib --no-default-features`. The live mutations manifest declares the library and one optional `testkit` feature, no declared default feature, and lists test-only dependencies separately. This checks the production library with normal dependencies including base-inferences and base-model; it does not compile integration tests, exercise restore or produce an Office component. `--no-default-features` states the intended scope but cannot disable features requested by another selected dependency; selecting only this package/library minimizes that concern. The `repo cargo --help` contract explicitly supports shared store, prototype and positive `--parallelism`; one compiler slot reduces local concurrency, not the peak of one compiler. Run after the current Office work settles and record the managed source receipt. A failure from resource admission is not a semantic compile verdict.
+
+The published component router in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/🟦️.ts:35–67` accepts `components iterate <plugin-id>` with exactly one argument, and `iterateComponentV1` in `💻️os/🔨️modules/🔌️plugin/🏗️build/📦️materialization/🟦️.ts:7–10` selects browser facet, prototype Original, and the managed component closure. It does not expose a parallelism, memory, or model-only iteration argument. Adding `--parallelism=1` after the plugin ID fails router arity; `components describe --facet model` is a distinct descriptor operation and cannot establish the browser component. Driver internals use capacity grants and fleet scheduling (`🧩️driver-stages/🟦️.ts:122,171,251–256`), but an internal `serialCompilerGrowth` parameter is not passed by the iterate route and is not a published CLI flag. No supported retry argument to reduce this specific component’s local pressure was established; preserve managed admission and wait for capacity instead of inventing flags. The narrower Cargo check is a separate verification, not a component retry.
+
+No build or product edit was performed in this audit.
+
+## Scoped mutation-library compilation started
+
+After the Office retry exited on the Store handoff type error, host pressure returned to normal with 4,873 MB available and 0.63 MB/s swap-out. The scoped managed `check` of `semio-s-artifact-stdio-xlsx-base-mutations --lib --no-default-features` began in a one-job shared lane. The command is live and was capturing its input snapshot at the first check. It runs without a concurrent Office build and does not provide a test verdict by itself.
+
+## The scoped build reached the superseded Store type error
+
+The native check exited 101 on sealed snapshot `fc4abc78a938`, which still contained the bare map-host receipt slot. The diagnostic was the same `E0308` as the earlier Office descriptor build. The current source was independently confirmed to use `DurableOwnedGroupJournalReceiptHandoffV1` and the funded acknowledgement API. This native result did not reach or verify the current XLSX mutation crate.
+
+After the scoped check released its lease, the host sampled at 6,290 MB available and normal pressure. The Office wrapper restarted against current source and will run the publication receipt check before Chromium. The authenticated Hub command advanced from waiting for a worker into input inventory and then a 5,607 MB host capacity decision. No new native retry was overlapped with Office.

@@ -26,6 +26,34 @@ pub struct XlsxSheetSlot {
     pub content_type: String,
     pub document: semio_s_artifact_stdio_xml::schema::snapshot::XmlDocument,
     pub part_relationships: Vec<semio_s_artifact_stdio_zip::opc::OpcRelationship>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub workbook_metadata: Vec<XlsxSheetMetadata>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub placement: Option<XlsxSheetPlacement>,
+}
+
+/// 📍️ Original physical positions and content-type override of a removed sheet.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct XlsxSheetPlacement {
+    pub sheet_child_index: usize,
+    pub relationship_index: usize,
+    pub part_index: usize,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub override_index: Option<usize>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub override_content_type: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub owner_index: Option<usize>,
+}
+
+/// 🧾️ Exact before and after metadata for the inverse of a sheet removal.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct XlsxSheetMetadata {
+    pub index: usize,
+    pub before: XmlNode,
+    pub after: XmlNode,
 }
 
 impl InsertSheet {
@@ -50,7 +78,7 @@ impl protocol::MutationKind<XlsxSnapshot, XlsxMutation> for InsertSheet {
 
 impl protocol::ColdMutationKind<XlsxSnapshot, XlsxMutation> for InsertSheet {
     fn diff(&self, base: &XlsxSnapshot) -> protocol::MutationOutcome<XlsxDiff> {
-        plan_outcome(canonical_edit::insert_sheet_plan(base, &self.sheet, self.index, self.slot.as_ref()))
+        plan_outcome(recalculation::sheet_plan(base, recalculation::SheetChange::Insert { sheet: self.sheet.clone(), index: self.index, slot: self.slot.clone() }, false))
     }
     fn inverse(&self, base: &XlsxSnapshot) -> Result<Vec<XlsxMutation>, semio_framework_value::ValueError> {
         Ok(plan_inverse(canonical_edit::insert_sheet_plan(base, &self.sheet, self.index, self.slot.as_ref())))

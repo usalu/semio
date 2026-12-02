@@ -320,10 +320,8 @@ async fn undo_copy(count: i32, mounted_policy:semio_plugin_mounted_owner::Mounte
     let (mut app, probe) = long_replica(&fixture, "long-undo-copy", &actor, count, mounted_policy, identity).await;
     commit_scenario(&mut app, &fixture, "overwrite-supersedes-in-place", mounted_policy, identity, cx).await;
     let before = cx.retained_progress().copied_bytes;
-    semio_framework_job::DBG_POST_ON.store(true,std::sync::atomic::Ordering::Relaxed);
     history_verb(&mut app, &actor, "undo", None, mounted_policy, identity, cx).await;
     pump_until(&mut app, "the undo lands", |app| !app.time_travel.authoring_pending(), mounted_policy, identity, cx).await;
-    semio_framework_job::DBG_POST_ON.store(false,std::sync::atomic::Ordering::Relaxed);for line in semio_framework_job::dbg_post_take(){eprintln!("{line}");}
     let spent = cx.retained_progress().copied_bytes - before;
     drop(probe);
     close(&mut app, cx);
@@ -341,6 +339,34 @@ async fn the_authoring_replay_copies_bounded_bytes_per_operation() {
     let short = undo_copy(100, mounted_policy, &mut identity, cx).await;
     let long = undo_copy(1_000, mounted_policy, &mut identity, cx).await;
     assert!(long.saturating_sub(short) <= 4096 * 900, "the undo copied {short} bytes over 100 operations but {long} over 1000");
+
+    }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
+}
+/// ⚖️ LAW: the draft editor stays on the history body however long the log is — the editor sections lead the first paint's node ledger, so the commands window (which fills whatever is left) can never starve the input rows of a 64-entry or longer history out of the surface.
+#[semio_framework_async_macros::async_test]
+async fn the_draft_editor_keeps_its_inputs_over_a_long_history() {
+    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original external fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+    let (mounted_policy,maximum_identity_bytes)=original_time_travel_fixture_caller();
+    let mut observer=|_|true;
+    let mut identity=semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(maximum_identity_bytes,&mut observer as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).unwrap();
+    let fixture = fixture();
+    let mut app = seeded_app(&fixture, mounted_policy, &mut identity).await;
+    for value in 100..172 {
+        publish_as(&mut app, text(&fixture["actor"]), SetCount { value }.into());
+    }
+    app.render_ctx().refresh_cache().await.expect("the command log backfills the long history");
+    assert!(app.render_ctx().history_patch(true).await.expect("history patch").upserts.len() >= 64, "a history of at least 64 entries");
+    run_step(&mut app, &fixture, &serde_json::json!({ "begin": 0 }), mounted_policy, &mut identity, cx).await;
+    for locale in [Locale::En, Locale::De] {
+        let history = render_history(&mut app, locale, cx).await;
+        for key in ["framework.history.editor", "framework.history.editor.inputs", "framework.history.editor.input.value", "framework.history.editor.accept"] {
+            assert!(find_node(&history, key).is_some(), "{key} survives a long history in {locale:?}: {history}");
+        }
+    }
+    verb(&mut app, &fixture, "historyEditExit", Vec::new(), mounted_policy, &mut identity, cx).await;
+    pump_until(&mut app, "retirement settles", |app| !app.time_travel.has_pending_work(), mounted_policy, &mut identity, cx).await;
+    close(&mut app, cx);
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
 }

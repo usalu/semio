@@ -14,6 +14,12 @@ type Driver = Readonly<{
   now(): number;
 }>;
 
+/** 🪪️ Holds one exact document turn through the serialized media exchange and its settlement. */
+export async function withOriginalMediaDocumentTurnV1<Turn extends { release(): void }, T>(port: { acquireTurn(): Turn | null } | undefined, run: (turn: Turn | null) => Promise<T>): Promise<T> {
+  const turn = port?.acquireTurn() ?? null;
+  try { return await run(turn); } finally { turn?.release(); }
+}
+
 export function createOriginalMediaExchange(
   request: OriginalMediaRequest, owner: bigint, seq: bigint, driver: Driver,
 ): OriginalMediaExchange {

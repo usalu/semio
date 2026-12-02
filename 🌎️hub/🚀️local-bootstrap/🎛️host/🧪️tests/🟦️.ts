@@ -44,7 +44,48 @@ test("neutral Hub Host gated consumers retain actual factory and catalog callbac
 test("neutral Hub Host retains physical owners through canonical and child drainage",()=>{const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts"),"utf8"),start=source.indexOf("async function withLocalHubHostStorageV1"),end=source.indexOf("export function withLocalHubHostCandidateV1",start),owner=source.slice(start,end);expect(owner).toContain("held.bodySettled=true");expect(owner.indexOf("held.bodySettled=true")).toBeLessThan(owner.indexOf("held.live=false"));expect(owner).toContain("value=await withRequestedIssuedResourceControlV1(sink.control,0,");});
 
 test("neutral Hub Host readiness consumes bounded response before JSON decoding",()=>{const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts"),"utf8"),start=source.indexOf("async function waitForLocalHubReadinessV1"),end=source.indexOf("export async function waitForChildExit",start),owner=source.slice(start,end);expect(owner).not.toContain("response.json()");expect(owner).toContain("readLocalHubReadinessV1(response,scope.control)");});
-test("neutral Hub Host development owner uses retained state and catalog instead of path adoption",()=>{const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts"),"utf8");for(const required of["withRepositoryDevelopmentStateV1(","withPublishedDevelopmentLocalHubHostV1(","withMaterializedTrustedCatalogBundleV1(","waitForLocalHubExitV1("])expect(source).toContain(required);for(const free of["spawn(","mkdirSync(","hubDevBinaryPath(","options.binaryPath"])expect(source).not.toContain(free);});
+test("development Hub produces its executable before retaining persistent state",()=>{
+ const workspace=process.cwd();
+ const owner=readFileSync(join(workspace,"🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts"),"utf8");
+ for(const required of["withBuiltLocalHubHostV1(","developmentState:true","withMaterializedTrustedCatalogBundleV1(","waitForLocalHubExitV1("])expect(owner).toContain(required);
+ for(const free of["spawn(","mkdirSync(","hubDevBinaryPath(","options.binaryPath"])expect(owner).not.toContain(free);
+ const source=readFileSync(join(workspace,"🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts"),"utf8");
+ const build=source.slice(source.indexOf("export async function withBuiltLocalHubHostV1"),source.indexOf("export function withCapturedLocalHubHostV1"));
+ expect(build.indexOf("withRepositoryDevelopmentStateV1(")).toBeGreaterThan(build.indexOf("withRepositoryPublishedCargoExecutableV1(manifest"));
+ expect(build).toContain("withDevelopmentLocalHubHostStorageV1(");
+});
+
+test("development Hub checks selected descriptors before building or borrowing its host",()=>{
+ const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts"),"utf8");
+ const preflight=source.indexOf("trustedBootstrapPreflightDescriptorsV1(this.repoRoot,selection)");
+ expect(preflight).toBeGreaterThan(source.indexOf("trustedBootstrapSelectPackages(packages)"));
+ expect(preflight).toBeLessThan(source.indexOf("withBuiltLocalHubHostV1(this.invocation"));
+ expect(preflight).toBeLessThan(source.indexOf("scriptCompilerAdmissionControlV1(this.invocation"));
+});
+
+test("private development Hub verifies its snapshot source under the published reader",()=>{
+ const owner=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts"),"utf8");
+ expect(owner).toContain("snapshotSources:true");
+ const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts"),"utf8");
+ const build=source.slice(source.indexOf("export async function withBuiltLocalHubHostV1"),source.indexOf("export function withCapturedLocalHubHostV1"));
+ expect(build).toContain("captureCheckoutSnapshotV1(");
+ expect(build).toContain("liveSourceOrigin:{workspace,control:phaseControl}");
+ const reader=build.indexOf("withRepositoryPublishedCargoExecutableV1(manifest");
+ const recheck=build.indexOf("await recheckCargoLiveOriginV1(");
+ expect(reader).toBeGreaterThanOrEqual(0);
+ expect(recheck).toBeGreaterThan(reader);
+ expect(recheck).toBeLessThan(build.indexOf("withLocalHubHostStorageV1("));
+});
+
+test("Hub commands that always build a trusted catalog issue release compiler authority",async()=>{
+ const workspace=process.cwd();
+ const {resolveBuildInvocationV1}=await import(join(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🟦️.ts"));
+ for(const target of ["local-hub-owner","trusted-catalog-bootstrap","dev-collaboration"]){
+  const args=["run",`os-hub:${target}`];
+  expect(resolveBuildInvocationV1(workspace,args,{}).env.SEMIO_BUILD_MODE,target).toBe("release");
+  expect(()=>resolveBuildInvocationV1(workspace,args,{SEMIO_BUILD_MODE:"prototype"})).toThrow("Conflicting build modes");
+ }
+});
 
 test("neutral Hub Host broker consumes private run DATA and joins server and accepted tail",()=>{const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/🔐️credential-issuance/🟦️.ts"),"utf8");expect(source).toContain("export function withLocalSessionBrokerV1");expect(source).not.toContain("export function startLocalSessionBroker");expect(source).toContain("await server?.stop(true)");expect(source).toContain("await ledger.drain()");expect(source).toContain("dataDir=context.dataRoot");});
 test("neutral Hub Host built executable binds producer output to the current reader",()=>{const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts"),"utf8"),start=source.indexOf("export async function withBuiltLocalHubHostV1"),end=source.indexOf("/**",start+5),body=source.slice(start,end);expect(body).toContain("stagedSha256");expect(body).toContain("artifact.receipt.digest!==expected.digest");expect(body).toContain("artifact.receipt.permissions!==expected.permissions");});
@@ -73,3 +114,13 @@ test("neutral Hub Host first accepted failure refuses later births and joins exi
 
 test("neutral Hub Host every accepted prebirth admission remains inside rollback",()=>{const path="🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts",source=readFileSync(join(process.cwd(),path),"utf8"),tree=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true);let found=false,guarded=false;function visit(node:ts.Node):void{if(ts.isThrowStatement(node)&&node.getText(tree).includes("Finite local Hub run path required")){found=true;let parent=node.parent;while(parent&&!ts.isFunctionLike(parent)){if(ts.isTryStatement(parent)&&parent.catchClause)guarded=true;parent=parent.parent;}}ts.forEachChild(node,visit);}visit(tree);expect(found).toBe(true);expect(guarded).toBe(true);});
 test("neutral Hub Host requests live run closure before canonical descendant join",()=>{const schedule=corpus.closeSchedule,validate=new Ajv({strict:true}).compile(schema.definitions.CloseSchedule),db=new Database(":memory:");try{expect(validate(schedule)).toBe(true);const rows=db.query("SELECT value FROM json_each(?) ORDER BY key").all(JSON.stringify(schedule))as{value:string}[];expect(rows.map(row=>row.value).join(",")).toBe("body-return,close-request,read-terminal,drain,release");}finally{db.close();}const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts"),"utf8"),start=source.indexOf("async function withLocalHubHostStorageV1"),end=source.indexOf("export function withLocalHubHostCandidateV1",start),owner=source.slice(start,end);expect(owner).toContain("finally{beginLocalHubHostCloseV1(scope);}");expect(owner.indexOf("finally{beginLocalHubHostCloseV1(scope);}")).toBeLessThan(owner.indexOf("await scope.ledger.drain()"));});
+
+test("local I/O matrix builds its Hub from a sealed source snapshot",()=>{
+ const workspace=process.cwd(),routePath="🌎️hub/🧪️tests/🚪️io-matrix/🏠️local-hub.ts",source=readFileSync(join(workspace,routePath),"utf8"),tree=ts.createSourceFile(routePath,source,ts.ScriptTarget.Latest,true),owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="withLocalIoMatrixHubV1");
+ if(!owner)throw Error("Actual local I/O matrix Hub owner required");
+ const calls:ts.CallExpression[]=[];function visit(node:ts.Node):void{if(ts.isCallExpression(node)&&node.expression.getText(tree)==="withBuiltLocalHubHostV1")calls.push(node);ts.forEachChild(node,visit);}visit(owner);
+ expect(calls).toHaveLength(1);const call=calls[0];if(!call)throw Error("Actual built Hub Host call required");
+ expect(call.arguments).toHaveLength(4);const options=call.arguments[3];expect(options&&ts.isObjectLiteralExpression(options)).toBe(true);if(!options||!ts.isObjectLiteralExpression(options))throw Error("Literal snapshot options required");
+ expect(options.properties).toHaveLength(1);const property=options.properties[0];expect(property&&ts.isPropertyAssignment(property)&&property.name.getText(tree)==="snapshotSources"&&property.initializer.kind===ts.SyntaxKind.TrueKeyword).toBe(true);
+ const matrix=readFileSync(join(workspace,"🌎️hub/🧪️tests/🚪️io-matrix/🟦️.ts"),"utf8");expect(matrix).toContain("if (localHub) await withLocalIoMatrixHubV1(invocation, phaseControl, repoRoot, outDir, locale, run)");
+});

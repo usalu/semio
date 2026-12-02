@@ -15,6 +15,27 @@ pub struct RunReport {
     pub clean: Vec<String>,
 }
 
+/// 🎯️ Restricts a workflow to a target and the upstream nodes needed to supply its inputs.
+pub fn select_workflow_target(graph: &mut Workflow, target: &str) -> Result<(), RunError> {
+    if !graph.nodes.iter().any(|node| node.id == target) {
+        return Err(RunError::UnknownNode(target.to_owned()));
+    }
+    let mut incoming: HashMap<String, Vec<String>> = HashMap::new();
+    for edge in &graph.edges {
+        incoming.entry(edge.target_node_id.clone()).or_default().push(edge.source_node_id.clone());
+    }
+    let mut selected = BTreeSet::new();
+    let mut pending = vec![target.to_owned()];
+    while let Some(node) = pending.pop() {
+        if selected.insert(node.clone()) {
+            pending.extend(incoming.get(&node).into_iter().flatten().cloned());
+        }
+    }
+    graph.nodes.retain(|node| selected.contains(&node.id));
+    graph.edges.retain(|edge| selected.contains(&edge.source_node_id) && selected.contains(&edge.target_node_id));
+    Ok(())
+}
+
 fn selected_outputs<'a>(graph: &'a Workflow, bindings: &'a [WorkflowOutputBinding]) -> HashMap<&'a str, BTreeSet<&'a str>> {
     let mut ports: HashMap<_, BTreeSet<_>> = graph.nodes.iter().map(|node| {
         let required = node.outputs.iter().filter(|port| port.spec.required).map(|port| port.id.as_str()).collect();
@@ -79,7 +100,7 @@ pub async fn plan(
         let node = *node_by_id.get(node_id.as_str()).ok_or_else(|| RunError::UnknownNode(node_id.clone()))?;
         let document = documents.get(&node.artifact_ref).cloned().unwrap_or_default();
         let config = configs.get(&node.config_ref).cloned().unwrap_or_default();
-        let (document_fingerprint, config_fingerprint) = node_fingerprints(node_id, &document.1, &config.1, parameter_bindings, parameter_values);
+        let (document_fingerprint, config_fingerprint) = node_fingerprints(node_id, (&document.0, &document.1), (&config.0, &config.1), parameter_bindings, parameter_values);
         let mut input_fingerprints: BTreeMap<String, String> = BTreeMap::new();
         for edge in incoming.get(node_id.as_str()).into_iter().flatten() {
             let fingerprint = prior_node_records.get(&edge.source_node_id).and_then(|record| record.output_fingerprints.iter().find(|entry| entry.port_id == edge.source_port_id)).map(|entry| entry.fingerprint.clone()).unwrap_or_default();
@@ -412,7 +433,7 @@ impl<H: AppChannelHost, B: BlobStore + 'static> SpaceRunner<H, B> {
             let node = *node_by_id.get(node_id.as_str()).ok_or_else(|| RunError::UnknownNode(node_id.clone()))?;
             let document = documents.get(&node.artifact_ref).cloned().unwrap_or_default();
             let config = configs.get(&node.config_ref).cloned().unwrap_or_default();
-            let (document_fingerprint, config_fingerprint) = node_fingerprints(node_id, &document.1, &config.1, parameter_bindings, parameter_values);
+            let (document_fingerprint, config_fingerprint) = node_fingerprints(node_id, (&document.0, &document.1), (&config.0, &config.1), parameter_bindings, parameter_values);
 
             let mut input_fingerprints: BTreeMap<String, String> = BTreeMap::new();
             let mut inputs = Vec::new();

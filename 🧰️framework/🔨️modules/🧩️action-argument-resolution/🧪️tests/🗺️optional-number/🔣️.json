@@ -1,0 +1,5 @@
+[
+  {"staged": {}, "expected": {}},
+  {"staged": {"meshSize": 1}, "expected": {"meshSize": 1}},
+  {"staged": {"meshSize": 1.5}, "expected": {"meshSize": 1.5}}
+]

@@ -29,6 +29,14 @@ test("a missing generated module names its owning target in English and German",
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("advisory source closure skips generated-owner diagnostics", async () => {
+  const root = workspace();
+  try {
+    const failure = await readRustSourceClosureV1(["assets/icons/schema/🦀️.rs"], root, [], read, undefined, undefined, false).catch((error: unknown) => error);
+    expect(isRepoErrorV1(failure) && failure.key).toMatch(/source.unresolved-module$/u);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("generate prerequisites cover every missing generated mount and nothing else", async () => {
   const root = workspace();
   try {

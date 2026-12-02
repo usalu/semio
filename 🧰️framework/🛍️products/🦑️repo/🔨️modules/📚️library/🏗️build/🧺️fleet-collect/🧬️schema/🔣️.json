@@ -372,10 +372,6 @@
       "en": "the volume is short of space and the folder is idle for the pressure limit",
       "de": "das Volume ist knapp und der Ordner ruht seit der Knappheitsgrenze"
      },
-     "reason.open-pressure": {
-      "en": "its ticket is open, the folder is big, long idle and held by no process",
-      "de": "das Ticket ist offen, der Ordner ist groß, lange ungenutzt und von keinem Prozess belegt"
-     },
      "reason.aged": {
       "en": "older than the overlay age limit",
       "de": "älter als die Altersgrenze für Overlays"

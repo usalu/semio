@@ -117,7 +117,7 @@ export function parentFirstOrder(rig: Rig): readonly Bone[] {
 }
 
 /** 🦴️ The world affine of every bone for the offsets and the root placement (`root.x`, `root.y`, `root.angleDeg`), parents first: the orthographic side projection of the 3D chain. A lateral offset (`Bone.z`) never changes an affine, so the plain 2D solve is exact while every rest placement and every offset stays in the sagittal plane; as soon as a bone is spread or twisted, at rest or by an offset, the chain of {@link solveFrames} is projected. The lateral position of every bone, `Bone.z` included, is read from {@link solveChain}. Revolute offsets are clamped to the joint limits, prismatic offsets to their travel, fixed joints ignore offsets. */
-export function solveRig(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { readonly x: number; readonly y: number; readonly angleDeg: number }): Record<Slug, Affine> {
+export function solveRig(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { readonly x: number; readonly y: number; readonly z?: number; readonly angleDeg: number }): Record<Slug, Affine> {
   const spread = solveFrames(rig, offsets, root);
   if (spread !== null) return Object.fromEntries(Object.entries(spread).map(([id, frame]) => [id, frame.affine]));
   const world: Record<Slug, Affine> = {};
@@ -203,9 +203,9 @@ function oriented(parent: Axes, bone: Bone, offset: { readonly angleDeg: number;
 
 const leavesPlane = (bone: Bone, offset: { readonly abductionDeg: number; readonly twistDeg: number }): boolean => (bone.abductionDeg ?? 0) !== 0 || (bone.twistDeg ?? 0) !== 0 || offset.abductionDeg !== 0 || offset.twistDeg !== 0;
 
-function chain(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { readonly x: number; readonly y: number; readonly angleDeg: number }): Record<Slug, SolvedFrame> {
+function chain(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { readonly x: number; readonly y: number; readonly z?: number; readonly angleDeg: number }): Record<Slug, SolvedFrame> {
   const { sin: rs, cos: rc } = sinCosDeg(root.angleDeg);
-  const base: Frame3 = { o: [root.x, root.y, 0], u: [rc, rs, 0], v: [-rs, rc, 0], w: [0, 0, 1] };
+  const base: Frame3 = { o: [root.x, root.y, root.z ?? 0], u: [rc, rs, 0], v: [-rs, rc, 0], w: [0, 0, 1] };
   const result: Record<Slug, SolvedFrame> = {};
   for (const bone of parentFirstOrder(rig)) {
     const parentSolved = bone.parent === null ? undefined : result[bone.parent]!;
@@ -234,13 +234,13 @@ function chain(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { re
  *
  * @see ../../🧬️schema/🟦️.ts — `Bone.abductionDeg`, `Bone.twistDeg`, `Bone.z`, `BoneOffset.abductionDeg`, `BoneOffset.twistDeg`
  */
-export function solveFrames(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { readonly x: number; readonly y: number; readonly angleDeg: number }): Record<Slug, SolvedFrame> | null {
+export function solveFrames(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { readonly x: number; readonly y: number; readonly z?: number; readonly angleDeg: number }): Record<Slug, SolvedFrame> | null {
   const moved = parentFirstOrder(rig).some((bone) => leavesPlane(bone, effectiveOffset(bone, offsets[bone.id])));
   return moved || rig.radialFolds?.length ? chain(rig, offsets, root) : null;
 }
 
 /** 🧊️ The three-dimensional chain of every rig, spread or not: the reference of the single front and plan placement. */
-export function solveChain(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { readonly x: number; readonly y: number; readonly angleDeg: number }): Record<Slug, SolvedFrame> {
+export function solveChain(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { readonly x: number; readonly y: number; readonly z?: number; readonly angleDeg: number }): Record<Slug, SolvedFrame> {
   return chain(rig, offsets, root);
 }
 

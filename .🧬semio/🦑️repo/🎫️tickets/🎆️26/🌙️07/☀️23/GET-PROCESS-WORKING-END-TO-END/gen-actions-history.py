@@ -1,12 +1,13 @@
 exec(open('actions-lib.py').read())
 wait()
 J=lambda v: json.dumps(v)
-PT="(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const cx=r.x+r.width/2,cy=r.y+r.height/2;const pts=[];for(let d=0;d<=Math.max(r.width,r.height)/2;d+=20)for(let k=0;k<16;k++){const a=k*Math.PI/8;pts.push([cx+d*Math.cos(a),cy+d*Math.sin(a)])}const p=pts.find(([x,y])=>x>r.x&&x<r.right&&y>r.y&&y<r.bottom&&document.elementFromPoint(x,y)===c);if(!p)throw new Error('no free canvas point');return JSON.stringify(p)})()"
+PT="(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const cx=r.x+r.width/2,cy=r.y+r.height/2;const pts=[];for(let d=0;d<=Math.max(r.width,r.height)/2;d+=20)for(let k=0;k<16;k++){const a=k*Math.PI/8;pts.push([cx+d*Math.cos(a),cy+d*Math.sin(a)])}const p=pts.find(([x,y])=>x>r.x&&x<r.right&&y>r.y&&y<r.bottom&&(e=>e&&(e===c||e.contains(c)||c.contains(e)||!!e.closest('.semio-world-3d-host')))(document.elementFromPoint(x,y)));if(!p)throw new Error('no free canvas point');return JSON.stringify(p)})()"
 H=("window.__hid=(id)=>document.getElementById('panel:framework.panel.history/framework.history.'+id);"
 "window.__checkin=()=>{const e=window.__hid('checkin');return e?e.innerText.trim():null};"
 "window.__cmds=()=>[...document.querySelectorAll('[data-slot=tree-item-row]')].filter(e=>/framework\\.history\\.entry\\./.test(e.id||'')).map(e=>e.innerText.split('\\n')[0].trim());"
 "window.__alts=()=>[...document.querySelectorAll('[data-slot=tree-item-row]')].filter(e=>/framework\\.history\\.alternative\\./.test(e.id||'')).map(e=>({id:e.id.replace(/^.*framework\\.history\\.alternative\\./,''),text:e.innerText.replace(/\\n/g,' | ')}));"
 "window.__insp=async()=>{await h.panel('Inspection');const t=h.text();const i=t.indexOf('Chat');return t.slice(i,i+220).replace(/\\n/g,'|')};"
+"window.__worldSelection=()=>JSON.parse(document.querySelector('.semio-world-3d-host')?.dataset.selectionJson??'null');"
 "window.__selrows=()=>[...document.querySelectorAll('[data-slot=tree-item-row][aria-selected=true]')].filter(e=>!/^action\\.|framework\\.history/.test(e.id||'')).map(e=>e.innerText.split('\\n')[0].trim());"
 "window.__txt=()=>[...document.querySelectorAll('input[type=text]')];window.__fillLast=(v)=>{const ins=window.__txt();const el=ins[ins.length-1];if(!el)throw new Error('ASSERT no text input');h.setInput(el,v)};"
 "window.__switch=async(id)=>{await h.panel('History');const row=[...document.querySelectorAll('[data-slot=tree-item-row]')].find(e=>(e.id||'').endsWith('framework.history.alternative.'+id));h.ok(row,'alternative row '+id);const b=[...row.querySelectorAll('button[data-slot=action]')].find(x=>/Switch/.test(x.innerText));h.ok(b,'alternative offers Switch: '+row.innerText);b.click();await h.wait(500)};"
@@ -26,9 +27,29 @@ step("S2 Clear Selection clears the row selection and the Inspection","await h.a
 step("S3 click the viewport","await h.actions();return 'v'",pointer=PT,settleMs=2500)
 step("S4 the viewport pick selects the stock in the Inspection","await window.__insp();await h.until(()=>/ID: beam/.test(document.body.innerText),30000,'Inspection of the picked stock');return 'ok'")
 step("S5 Clear Selection clears the viewport pick","await h.actions();await h.click('Clear Selection');await h.until(()=>/No selection/.test(document.body.innerText),30000,'Inspection says No selection');return 'ok'")
-step("S6 Set Granularity geometry/face is accepted and picking still selects the stock","await h.actions();await h.form('Set Granularity…');const ins=window.__txt();h.setInput(ins[0],'geometry');h.setInput(ins[1],'face');await h.wait(400);const before=h.steps();await h.exec();await h.wait(1500);h.ok(!h.notices().some(n=>/rror|ail|eclare/.test(n)),'error notice '+h.json(h.notices()));h.ok(h.steps().n===before.n,'steps changed');return h.json(h.notices())")
+step("S6 Set Granularity geometry/face is accepted and picking still selects the stock","""
+await h.actions();await h.form('Set Granularity…');
+const ins=window.__txt();h.setInput(ins[0],'geometry');h.setInput(ins[1],'face');await h.wait(400);
+const before=h.steps();await h.exec();
+await h.until(()=>{const s=window.__worldSelection();return s?.selectionMode==='face'&&s.targets?.face},30000,'scene face picking');
+h.ok(!h.notices().some(n=>/rror|ail|eclare/.test(n)),'error notice '+h.json(h.notices()));
+h.ok(h.steps().n===before.n,'steps changed');
+return h.json(h.notices());
+""")
 step("S7 click the viewport at face granularity","return 'v'",pointer=PT,settleMs=2500)
-step("S8 face granularity pick selects the stock","await window.__insp();await h.until(()=>/ID: beam/.test(document.body.innerText),30000,'pick at face granularity');await h.actions();await h.click('Clear Selection');await h.until(()=>/No selection/.test(document.body.innerText),30000,'cleared');return 'ok'")
+step("S8 face granularity pick selects the stock","""
+const selected=await h.until(()=>{
+  const s=window.__worldSelection(), id=s?.componentIds?.[0];
+  return s?.selectionMode==='face'&&s.activeObjectId==='beam'&&s.componentIds.length===1&&Number.isInteger(id)&&s.selectedIds.includes('beam.face.'+id)?s:null;
+},30000,'selected stock face');
+await window.__insp();await h.until(()=>/ID: beam/.test(document.body.innerText),30000,'stock inspection for selected face');
+await h.actions();await h.click('Clear Selection');
+await h.until(()=>{
+  const s=window.__worldSelection();
+  return s&&s.selectedIds.length===0&&s.componentIds.length===0&&/No selection/.test(document.body.innerText);
+},30000,'cleared face and inspection');
+return h.json({stock:selected.activeObjectId,face:selected.componentIds[0]});
+""")
 step("S9 Set Granularity geometry/object restores the default granularity","await h.actions();await h.form('Set Granularity…');const ins=window.__txt();h.setInput(ins[0],'geometry');h.setInput(ins[1],'object');await h.wait(400);await h.exec();await h.wait(1500);return h.json(h.notices())")
 step("S10 Set Selection Mode offers Single and Multiple and accepts geometry/Single","await h.actions();await h.form('Set Selection Mode…');const ins=window.__txt();h.setInput(ins[0],'geometry');const cb=[...document.querySelectorAll('[role=combobox]')].filter(b=>b.getAttribute('aria-label')!=='Example').pop();cb.click();await h.wait(600);const opts=[...document.querySelectorAll('[role=option]')].map(e=>e.innerText.trim());h.ok(opts.includes('Single')&&opts.includes('Multiple'),'modes '+h.json(opts));h.find('Single').click();await h.wait(500);const before=h.steps();await h.exec();await h.wait(1500);h.ok(!h.notices().some(n=>/rror|ail|eclare/.test(n)),'error notice '+h.json(h.notices()));h.ok(h.steps().n===before.n,'steps changed');return h.json(opts)")
 step("S11 the picked stock is still selectable after the mode change","return 'v'",pointer=PT,settleMs=2500)

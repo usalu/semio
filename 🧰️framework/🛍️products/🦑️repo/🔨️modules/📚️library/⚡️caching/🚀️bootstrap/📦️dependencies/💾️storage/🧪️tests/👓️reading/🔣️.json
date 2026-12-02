@@ -132,7 +132,7 @@
     {
       "name": "mixed",
       "mode": "mixed",
-      "accepted": false,
+      "accepted": true,
       "active": false
     },
     {

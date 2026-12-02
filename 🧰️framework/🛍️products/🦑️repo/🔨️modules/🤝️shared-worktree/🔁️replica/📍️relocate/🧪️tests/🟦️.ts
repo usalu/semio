@@ -134,7 +134,7 @@ for(const step of ["prepared","moved","planned","files","applied","reported","ad
   const fleet=await build(),origins=await listOriginsV1(fleet.store);
   try{
    let crashed=false;
-   await expect(run(fleet,{fault:reached=>{if(reached===step&&!crashed){crashed=true;throw Error(`[DEBUG] injected crash after ${reached}`);}}})).rejects.toThrow("injected crash");
+   await expect(run(fleet,{fault:reached=>{if(reached===step&&!crashed){crashed=true;throw Error(`injected crash after ${reached}`);}}})).rejects.toThrow("injected crash");
    await run(fleet);
    await checkRelocated(fleet,origins);
   }finally{await shut(fleet.server);}

@@ -3,9 +3,10 @@
  "fleetControlMegabytes": 1536,
  "fleetAvailableMegabytes": 3800,
  "fleetParentGrants": [
-  {"megabytes":1536,"retained":true,"admitted":true},
-  {"megabytes":1536,"retained":false,"admitted":false},
-  {"megabytes":1535,"retained":true,"admitted":false}
+  {"megabytes":1536,"retained":true,"admitted":true,"inherited":true},
+  {"megabytes":1536,"retained":false,"admitted":true,"inherited":false},
+  {"megabytes":1659,"retained":false,"admitted":true,"inherited":false},
+  {"megabytes":1535,"retained":true,"admitted":false,"inherited":false}
  ],
  "fleetRefusals": [
   {"name":"critical pressure","pressure":"critical","availableMegabytes":7000,"swapOutMegabytesPerSecond":0},

@@ -5,6 +5,7 @@ import {createHash} from "node:crypto";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {fleetDurationV1,fleetTextV1,formatFleetReportV1,summarizeFleetV1,validateFleetFactsV1,validateFleetReportV1,type FleetFactsV1,type FleetLanguageV1,type FleetReportV1 as FleetReport} from "../🟦️.ts";
@@ -437,6 +438,7 @@ test("the memory reader lists the origins of the store, reads memory.json bounde
   writeFileSync(join(origins,"big","memory.json"),JSON.stringify(stateOf({code:"x".repeat(300_000)})));
   writeFileSync(join(origins,"observing","memory.json"),JSON.stringify(stateOf({mode:"observe"})));
   writeFileSync(join(origins,"stray.json"),"{}");
+  await storeGateV1.settle(store);
   const result=await readFleetMemoryV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"nobody"} as NodeJS.ProcessEnv,language:"en",now:()=>NOW}),memory=result.memory!;
   expect(Object.keys(memory.origins)).toEqual(["absent","big","fresh","half","invalid","missing","observing"]);
   expect(memory.origins.fresh).toMatchObject({origin:"fresh",absent:false,level:"guard",availableMegabytes:1500,ageSeconds:5});
@@ -444,8 +446,8 @@ test("the memory reader lists the origins of the store, reads memory.json bounde
   for(const name of ["invalid","half","big","missing"])expect(memory.origins[name],name).toBeNull();
   expect(memory.origins.observing!.mode).toBe("observe");
   expect(validateFleetFactsV1({version:1,atMs:NOW,workspace:root,memory,sources:[{id:"memory",ok:true,milliseconds:1}]})).toEqual([]);
-  const none=await readFleetMemoryV1({root,environment:{SEMIO_FLEET_STORE_ROOT:join(root,"nope")} as NodeJS.ProcessEnv,language:"en",now:()=>NOW});
-  expect(none.memory!.origins).toEqual({});
+  await storeGateV1.settle(join(root,"nope"));
+  await expect(readFleetMemoryV1({root,environment:{SEMIO_FLEET_STORE_ROOT:join(root,"nope")} as NodeJS.ProcessEnv,language:"en",now:()=>NOW})).rejects.toThrow(storeGateV1.text(join(root,"nope"))!.en);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -617,11 +619,13 @@ test("rates: every counter comes with trailing windows read from the metric ring
   const handle=openMetricsRingsV1({directory:dir,createdMs:now-120_000});
   for(let second=0;second<60;second++)recordSampleV1(handle,now-60_000+second*1000+10,{"warden.cancelled":second<10?1:0,"build.units.skipped":2});
   closeMetricsRingsV1(handle);
+  await storeGateV1.settle(base);
   const found=await readFleetRatesV1({root:"/w",environment:{SEMIO_FLEET_STORE_ROOT:base},language:"en",now:()=>now,signal:new AbortController().signal});
   expect(found.rates!.windowsSeconds).toEqual([900,3600,86400]);
   expect(Object.keys(found.rates!.origins)).toEqual(["a"]);
   expect(found.rates!.origins.a!["warden.cancelled"]).toEqual([10,10,10]);expect(found.rates!.origins.a!["build.units.skipped"]).toEqual([120,120,120]);
-  expect(await readFleetRatesV1({root:"/w",environment:{SEMIO_FLEET_STORE_ROOT:join(base,"absent")},language:"en",now:()=>now})).toEqual({});
+  await storeGateV1.settle(join(base,"absent"));
+  await expect(readFleetRatesV1({root:"/w",environment:{SEMIO_FLEET_STORE_ROOT:join(base,"absent")},language:"en",now:()=>now})).rejects.toThrow(storeGateV1.text(join(base,"absent"))!.en);
   const facts:FleetFactsV1={version:1,atMs:now,workspace:"/w",sources:[],rates:found.rates};
   const report=summarizeFleetV1(facts,"en");
   expect(report.rates!.fleet["warden.cancelled"]).toEqual([10,10,10]);expect(validateFleetReportV1(report)).toEqual([]);
@@ -725,12 +729,14 @@ test("backlog: a replica behind the declared bound is a finding with its busiest
  try{
   const [{appendEventsV1},{writeAttestationV1},{WATCH_POLICY_V1}]=await Promise.all([import("../../../../🤝️shared-worktree/📒️journal/🟦️.ts"),import("../../../../🤝️shared-worktree/🩺️attest/🟦️.ts"),import("../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts")]);
   const read=(environment:Record<string,string>)=>readFleetBacklogV1({root:"/w",environment,language:"en",now:()=>now,signal:new AbortController().signal});
-  expect(await read({SEMIO_FLEET_STORE_ROOT:join(base,"absent")})).toEqual({});
+  await storeGateV1.settle(join(base,"absent"));
+  await expect(read({SEMIO_FLEET_STORE_ROOT:join(base,"absent")})).rejects.toThrow(storeGateV1.text(join(base,"absent"))!.en);
   const put=(ms:number,sequence:number,path:string,bytes:number)=>({version:1 as const,hlc:`${String(ms).padStart(13,"0")}-${String(sequence).padStart(6,"0")}-s`,operation:"put" as const,path,sha256:"a".repeat(64),bytes,executable:false,base:null});
   const log=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/T/run1.txt",bound=WATCH_POLICY_V1.backlog.maximumBehindEvents;
   await appendEventsV1(base,"s",[...Array.from({length:bound+100},(_,index)=>put(now-1000,index,`.git/objects/aa/${index}`,10)),put(now-500,bound+200,log,2_000_000),put(now-400,bound+201,log,3_000_000),put(now-300,bound+202,log,3_000_000)]);
   const idle={passes:0,lastMs:null,dutyPercent:null},silent={publishMs:{p50:null,p95:null},applyMs:{p50:null,p95:null},samples:{publish:0,apply:0},tiers:{hot:idle,sweep:idle,file:idle,walk:idle,view:idle}};
   await writeAttestationV1(base,{version:1,originId:"w",groupId:"g1",platform:"linux",wallMs:1,hlc:"0000000000001-000000-w",sync:true,code:"d".repeat(64),cursors:{},files:0,manifest:"0".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}});
+  await storeGateV1.settle(base);
   const found=(await read({SEMIO_FLEET_STORE_ROOT:base})).backlog!;
   expect(found.over).toHaveLength(1);
   expect(found.over[0]).toMatchObject({origin:"w",bound,source:"vcs",share:100});
@@ -744,6 +750,37 @@ test("backlog: a replica behind the declared bound is a finding with its busiest
    expect(report.findings.map(row=>row.id)).toEqual(["replica-backlog","ticket-tool-output"]);
    expect(report.findings[0]!.text).toContain("vcs");
    expect(report.findings[1]!.text).toContain(language==="en"?"2.9 MB, rewritten 3 times":"2.9 MB, 3 Mal");
+  }
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("one section runs only the readers it needs and says why when its reader failed, in both languages, instead of printing nothing",async()=>{
+ const asked:string[]=[],readers:FleetReadersV1={
+  offload:async()=>{asked.push("offload");throw Error("the offload reader broke");},
+  leases:async()=>{asked.push("leases");return {};},
+  capacity:async()=>{asked.push("capacity");return {};},
+ };
+ for(const [language,text] of [["en","Section offload is not available: the offload reader broke"],["de","Der Abschnitt offload ist nicht verfügbar: the offload reader broke"]] as const){
+  const lines:string[]=[],refused:string[]=[];
+  const code=await runFleetCliV1("/w",["status","--section=offload"],{SEMIO_LANGUAGE:language},line=>lines.push(line),{readers,now:()=>NOW,refuse:line=>refused.push(line)});
+  expect(code,language).toBe(1);expect(lines,language).toEqual([]);expect(refused,language).toEqual([text]);
+ }
+ expect(new Set(asked)).toEqual(new Set(["offload"]));
+ const readersOk:FleetReadersV1={offload:async()=>({offload:{local:0,fleet:0,builds:[],out:1,refused:2,fellBack:3,reasons:{cheap:5,"local-slot":7}}} as never)};
+ const shown:string[]=[];
+ expect(await runFleetCliV1("/w",["status","--section=offload"],{SEMIO_LANGUAGE:"en"},line=>shown.push(line),{readers:readersOk,now:()=>NOW})).toBe(0);
+ expect(shown.join("\n")).toContain("local-slot");
+});
+
+test("a store that is not mounted fails only the readers that need it, with the reason of the gate in the language asked",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"fleet-gate-")),store=join(base,"not-mounted");
+ try{
+  for(const language of["en","de"]as const){
+   const {readFleetMemoryV1}=await import("../📥️readers/🟦️.ts"),facts=await collectFleetFactsV1({root:base,environment:{SEMIO_FLEET_STORE_ROOT:store} as NodeJS.ProcessEnv,language,now:()=>1_800_000_000_000},{memory:readFleetMemoryV1,rates:readFleetRatesV1,backlog:readFleetBacklogV1},5000);
+   expect(facts.sources.map(row=>[row.id,row.ok])).toEqual([["memory",false],["rates",false],["backlog",false]]);
+   await storeGateV1.settle(store);
+   const reason=storeGateV1.text(store)![language];
+   for(const row of facts.sources)expect(row.error).toBe(reason.slice(0,200));
   }
  }finally{rmSync(base,{recursive:true,force:true});}
 });

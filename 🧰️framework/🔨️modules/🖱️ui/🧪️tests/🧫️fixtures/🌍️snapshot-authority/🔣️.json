@@ -1,0 +1,5 @@
+{
+  "meshes": [{"id":"guest-box","kind":"box"}],
+  "instances": [{"id":"guest-item","mesh":"guest-box","position":[2,3,4]}],
+  "canvas2dLayers": [{"id":"guest-member","kind":"line","x0":2,"y0":3,"x1":4,"y1":5}]
+}

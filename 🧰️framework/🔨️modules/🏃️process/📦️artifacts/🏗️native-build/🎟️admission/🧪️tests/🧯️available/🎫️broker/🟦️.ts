@@ -316,3 +316,59 @@ test("a head unit bigger than the budget never blocks the smaller units behind i
   head.close();
  }finally{await broker.close();}
 });
+
+
+test("a physically refused idle head does not reserve the fitting follower's memory",async()=>{
+ const law=corpus.idleBackfill;
+ let available=margin+law.availableMiB*MiB,clock=1_000_000;
+ const broker=await grantOpen({parentMemoryAllowanceBytes:undefined,physicalBytes:4*GiB,reserveBytes:0,now:()=>clock,available:()=>available,warden:()=>"calm",cancels:()=>[],bounds:{stallMilliseconds:law.headDrainMs}},{big:law.headMiB,small:law.followerMiB});
+ try{
+  broker.observe({nonRustcBytes:3*GiB,swapOutBytesPerSecond:null});
+  const head=await connect(broker.endpoint,unit("big"));
+  expect(await head.verdict(1)).toBe(false);
+  const follower=await connect(broker.endpoint,unit("small"));
+  expect(await follower.verdict(1)).toBe(true);
+  const second=await connect(broker.endpoint,unit("small"));
+  expect(await second.verdict(1)).toBe(false);
+  expect(broker.stats()).toMatchObject({running:law.maximumFollowers,waiting:2});
+  expect(head.rows.some(row=>row.admitted===true)).toBe(false);
+  follower.close();await settle();
+  expect(second.rows.some(row=>row.admitted===true)).toBe(false);
+  available=margin+4*GiB;resample(broker);
+  expect(await head.verdict(2)).toBe(true);
+  expect(second.rows.some(row=>row.admitted===true)).toBe(false);
+  second.close();head.close();
+ }finally{await broker.close();}
+});
+
+
+test("backfill observes guard, active swap, and the head's protected drain interval",async()=>{
+ let clock=1_000_000,level:"calm"|"guard"="guard";
+ const broker=await grantOpen({parentMemoryAllowanceBytes:undefined,physicalBytes:4*GiB,reserveBytes:0,now:()=>clock,available:()=>margin+700*MiB,warden:()=>level,cancels:()=>[],bounds:{stallMilliseconds:60_000}},{big:3000,small:300});
+ try{
+  broker.observe({nonRustcBytes:3*GiB,swapOutBytesPerSecond:null});
+  const head=await connect(broker.endpoint,unit("big"));expect(await head.verdict(1)).toBe(false);
+  const follower=await connect(broker.endpoint,unit("small"));expect(await follower.verdict(1)).toBe(false);
+  level="calm";broker.observe({nonRustcBytes:3*GiB,swapOutBytesPerSecond:ADMISSION_POLICY_V1.swapOutBytesPerSecond+1});await settle();
+  expect(broker.stats()).toMatchObject({running:0,waiting:2});
+  clock+=59_500;broker.observe({nonRustcBytes:3*GiB,swapOutBytesPerSecond:null});await settle();
+  expect(broker.stats()).toMatchObject({running:0,waiting:2});
+  expect(follower.rows.some(row=>row.admitted===true)).toBe(false);
+  head.close();follower.close();
+ }finally{await broker.close();}
+});
+
+
+test("the fitting head takes priority before a queued follower",async()=>{
+ let level:"calm"|"guard"="guard";
+ const broker=await grantOpen({parentMemoryAllowanceBytes:undefined,physicalBytes:4*GiB,reserveBytes:0,now:()=>1_000_000,available:()=>margin+4*GiB,warden:()=>level,cancels:()=>[]},{big:3000,small:300});
+ try{
+  broker.observe({nonRustcBytes:3*GiB,swapOutBytesPerSecond:null});
+  const head=await connect(broker.endpoint,unit("big"));expect(await head.verdict(1)).toBe(false);
+  const follower=await connect(broker.endpoint,unit("small"));expect(await follower.verdict(1)).toBe(false);
+  level="calm";broker.observe({nonRustcBytes:3*GiB,swapOutBytesPerSecond:null});
+  expect(await head.verdict(2)).toBe(true);
+  expect(follower.rows.some(row=>row.admitted===true)).toBe(false);
+  head.close();follower.close();
+ }finally{await broker.close();}
+});

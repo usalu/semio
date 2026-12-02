@@ -113,21 +113,36 @@ where
     pub(super) fn step_bind_genesis(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> PersistedDocumentHydrationStep<P, M> {
         if let Some(rows)=self.normalized_transitions.as_mut(){if !rows.is_empty(){let Some(ledger)=self.transition_ledger.as_mut()else{return self.reject(MemberOpenDiagnostic::Initialization)};let p=match ledger.admit_deque_front(rows,grant){Ok(p)=>p,Err(_)=>return self.reject(MemberOpenDiagnostic::Initialization)};if let Err(d)=semio_framework_os_store_member_open::record_member_step(cx,p){return self.reject(d)}return PersistedDocumentHydrationStep::Pending(self.progress())}match owned_outcome(cx,grant,&mut self.normalized_transitions,&mut self.active).result {Ok(step)=>{if let Err(d)=semio_framework_os_store_member_open::record_member_step(cx,step.progress()){return self.reject(d)}},Err(_)=>return self.reject(MemberOpenDiagnostic::Initialization)}return PersistedDocumentHydrationStep::Pending(self.progress())}
         if self.target!=PersistedDocumentHydrationTarget::Envelope&&!self.initialization_catalog.as_ref().is_some_and(semio_os_store_initialization_runtime::lifted_store::ArtifactStoreInitializationOwnerCatalog::admission_is_complete) { return self.reject(MemberOpenDiagnostic::Initialization); }
-        let child = match hydration_child_grant(grant, cx.fuel_remaining()) { Ok(child) => child, Err(diagnostic) => return self.reject(diagnostic) };
-        let birth = match semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis::<P>::verified_pack_birth_demand() { Ok(birth) => birth, Err(_) => return self.reject(MemberOpenDiagnostic::Capacity) };
-        if birth.admit(child).is_err() { return PersistedDocumentHydrationStep::Pending(self.progress()); }
+        let mut child = match hydration_child_grant(grant, cx.fuel_remaining()) { Ok(child) => child, Err(diagnostic) => return self.reject(diagnostic) };
+        let envelope_copy = 2 * std::mem::size_of::<ArtifactEnvelope<P, M>>();
+        if self.envelope.is_some() {
+            if child.maximum_items == 0 || child.maximum_depth == 0 || grant.maximum_copy_bytes < envelope_copy || cx.fuel_remaining() <= envelope_copy as u64 {
+                return PersistedDocumentHydrationStep::Pending(self.progress());
+            }
+            child.maximum_copy_bytes = envelope_copy;
+        } else {
+            let birth = match semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis::<P>::verified_pack_birth_demand() { Ok(birth) => birth, Err(_) => return self.reject(MemberOpenDiagnostic::Capacity) };
+            if birth.admit(child).is_err() { return PersistedDocumentHydrationStep::Pending(self.progress()); }
+        }
         let history = std::sync::Arc::get_mut(self.history.as_mut().expect("decoded history remains retained")).expect("fold aliases close before genesis binding");
         let fold = self.fold.as_mut().expect("derived history remains retained");
-        let initial = self.initial.take().expect("typed initial snapshot remains retained");
-        let initial_digest = self.pack_digest.unwrap_or_else(|| *self.pack_hasher.finalize().as_bytes());
-        let pack = self.pack.take().expect("stored genesis Pack remains retained");
-        let (genesis, progress) = match semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis::admit_verified_physical_pack(initial, pack, initial_digest, child) {
-            Ok(admitted) => admitted,
-            Err((_, initial, pack)) => { *self.initial = Some(initial); *self.pack = Some(pack); return self.reject(MemberOpenDiagnostic::Initialization); }
-        };
         let expected = self.expected.take().expect("document identity remains retained");
         let schema = self.schema.take().expect("document schema remains retained");
-        let mut envelope = crate::empty_document_envelope_from_genesis_owners::<P, M>(schema, expected.id, genesis, None);
+        let (mut envelope, initial_digest, progress) = if let Some(mut envelope) = self.envelope.take() {
+            let digest = envelope.vcs.genesis.facts().digest();
+            envelope.id = expected.id;
+            envelope.schema = schema;
+            (envelope, digest, RetainedCloneProgress { copied_items: 1, copied_bytes: envelope_copy, ..Default::default() })
+        } else {
+            let initial = self.initial.take().expect("typed initial snapshot remains retained");
+            let digest = self.pack_digest.unwrap_or_else(|| *self.pack_hasher.finalize().as_bytes());
+            let pack = self.pack.take().expect("stored genesis Pack remains retained");
+            let (genesis, progress) = match semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis::admit_verified_physical_pack(initial, pack, digest, child) {
+                Ok(admitted) => admitted,
+                Err((_, initial, pack)) => { *self.initial = Some(initial); *self.pack = Some(pack); *self.expected = Some(expected); *self.schema = Some(schema); return self.reject(MemberOpenDiagnostic::Initialization); }
+            };
+            (crate::empty_document_envelope_from_genesis_owners::<P, M>(schema, expected.id, genesis, None), digest, progress)
+        };
         envelope.dialect = expected.dialect;
         envelope.owner = self.owner.take();
         envelope.active_alternative_id = fold.alternative.take();

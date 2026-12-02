@@ -60,6 +60,9 @@ const remote:RemoteCacheToolV1=Object.freeze<RemoteCacheToolV1>({
  render:(contract)=>Object.freeze({mechanism:"semio-engine",applied:Object.freeze([`url=${remoteCacheBaseUrlV1(contract)}`,`upload=${remoteCacheEffectiveUploadV1(contract)}`,`timeoutSeconds=${contract.timeoutSeconds}`,`retries=${contract.retries}`]),unsupported:Object.freeze(["compression","download"] as const),uploadEnforcedBy:remoteCacheEffectiveUploadV1(contract)?"none":"client"} as const)
 });
 
+/** 📣️ Retains scheduler-side failure reasons at the backend boundary. */
+export function semioFailureDetailsV1(record:Readonly<{tasks:readonly Readonly<{id:string;status:string;reason?:string}>[]}>):string[]{return record.tasks.flatMap(task=>task.status==="failed"&&task.reason?[`[semio] ${task.id}: ${task.reason}`]:[]);}
+
 /** 🪪️ Binds a request to the mode of the original caller, so every planned task carries it in its id. */
 export function semioAuthorizedRequestV1(request:BuildTaskRequestV1,mode:string|undefined):BuildTaskRequestV1{return mode==="prototype"||mode==="release"?{...request,authority:mode}:request;}
 
@@ -116,7 +119,7 @@ async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,
   },...(startWatch?{onSettled:startWatch}:{})});
   const yielded=record.exitCode===0?undefined:record.tasks.find(task=>task.status==="failed"&&task.exitCode===formatStampProtocolV1().exitCode);
   if(yielded)throw staleImplementationV1(both(`Task ${yielded.id} yielded: its process needs a fresh start (exit ${yielded.exitCode})`,`Task ${yielded.id} gab ab: ihr Prozess braucht einen frischen Start (Exit ${yielded.exitCode})`));
-  if(record.exitCode!==0)throw Error(both(`Build invocation failed (${record.exitCode}): ${record.tasks.filter(task=>task.status==="failed").map(task=>task.id).join(", ")||"cancelled"}`,`Build-Aufruf fehlgeschlagen (${record.exitCode}): ${record.tasks.filter(task=>task.status==="failed").map(task=>task.id).join(", ")||"abgebrochen"}`));
+  if(record.exitCode!==0){for(const detail of semioFailureDetailsV1(record))console.error(detail);throw Error(both(`Build invocation failed (${record.exitCode}): ${record.tasks.filter(task=>task.status==="failed").map(task=>task.id).join(", ")||"cancelled"}`,`Build-Aufruf fehlgeschlagen (${record.exitCode}): ${record.tasks.filter(task=>task.status==="failed").map(task=>task.id).join(", ")||"abgebrochen"}`));}
  };
  if(watch===undefined){await openStore(context,async store=>execute(store,new AbortController()));return;}
  const selection=await import("../../../🧭️selection/🟦️.ts"),child=await import("../../../📥️caller/📤️child/🟦️.ts");

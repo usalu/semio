@@ -2,6 +2,7 @@ import{afterAll,expect,test}from"bun:test";
 import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import{storeGateV1}from"../../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{ownerPoolChildLimitsV1}from"../../🟦️.ts";
 import{OWNER_POOL_FLEET_POLICY_V1 as F,ownerPoolMachineOfV1,ownerPoolNoProducerTextV1,ownerPoolProducersV1,ownerPoolReadFleetV1,ownerPoolTurnMillisecondsV1,type OwnerPoolMachineV1}from"../🟦️.ts";
 
@@ -46,7 +47,7 @@ test("when no producer fits the refusal names the sizes of the fleet in both lan
  expect(ownerPoolNoProducerTextV1([],5000,now)).toContain("no machine reports a pool");
 });
 
-test("a status document is a machine only with its size; the store listing skips what is broken",()=>{
+test("a status document is a machine only with its size; the store listing skips what is broken",async()=>{
  const good={version:1,role:"puller",origin:"g",state:"pulling",totalMegabytes:16384,grantMegabytes:4915,rssMegabytes:10,updatedMs:5};
  expect(ownerPoolMachineOfV1(good)?.grantMegabytes).toBe(4915);
  expect(ownerPoolMachineOfV1({...good,totalMegabytes:undefined})).toBeUndefined();
@@ -55,6 +56,7 @@ test("a status document is a machine only with its size; the store listing skips
  const store=mkdtempSync(join(tmpdir(),"fleet-view-"));scratch.push(store);
  for(const [origin,text] of [["a",JSON.stringify({...good,origin:"a"})],["b","{broken"],["c",JSON.stringify({...good,origin:"c",totalMegabytes:32768,grantMegabytes:9830})]]){const directory=join(store,"v1","origins",origin);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"pool.json"),text);}
  mkdirSync(join(store,"v1","origins","d"),{recursive:true});
+ await storeGateV1.settle(store);
  expect(ownerPoolReadFleetV1(store).map(row=>row.origin).sort()).toEqual(["a","c"]);
  expect(ownerPoolReadFleetV1(undefined)).toEqual([]);
  expect(ownerPoolReadFleetV1(join(store,"missing"))).toEqual([]);

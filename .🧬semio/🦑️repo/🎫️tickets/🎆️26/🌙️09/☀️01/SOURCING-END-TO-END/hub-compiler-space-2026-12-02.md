@@ -1,0 +1,9 @@
+# Hub Compiler Space
+
+The b57a9245625f release failed in Cargo while writing GIS gismap archives to lane q369692, after 1,936 compiled units and 18 cache restorations. The failure was ENOSPC. Its temporary lane and shard record had already been retired at the first inspection. The home image then declared 71,939,653,632 bytes and reported about 50 GiB free, as did the host. The next live run reused the q369692 lane ID and mounted a distinct shard at exactly 34,359,738,368 bytes. The missing post-cleanup record did not show that the previous lane used the shared home. No image was manually changed.
+
+The current compiler lane store budget is 66,328,220,140 bytes. Setting SEMIO_CACHE_BUDGET_BYTES to 100 GiB would reduce that derived budget to 48,314,724,647 bytes. No global setting change is justified by these facts.
+
+The managed native artifact path propagated Cargo failures without the existing disk-full collector. It now reports a full dedicated lane when applicable and, only when Cargo itself reports disk-full before production completes, unwinds the attempt, reopens the compiler store, invokes the existing out-of-space collector, checks cancellation, and tries exactly once more. The source snapshot, compiler input and publication checks are re-entered for the retry. Other failures are not retried; a second failure is returned. The existing collector is bounded and observes its own lease and retention protections. No capacity or provenance settings are overridden.
+
+A language-neutral corpus and SQLite comparison exercise one retry, cancellation, a second failure, and refusal to retry noncompiler or non-disk errors. The focused repo test passed two cases. A module import check passed. A broader repo typecheck was cancelled when it began requesting stale generated outputs; no heavy build was started. This does not establish that the restored host headroom will be sufficient for the remaining release.

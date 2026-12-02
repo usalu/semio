@@ -1,8 +1,9 @@
-import { type Effect, fetchDescriptorManifest, type HostEffectDispatchScope, type PluginManifest, scopeContributionsJson } from "@semio-tech/framework";
+import { FRAMEWORK_RESERVED_JOB_KIND, type Effect, fetchDescriptorManifest, type HostEffectDispatchScope, type PluginManifest, scopeContributionsJson } from "@semio-tech/framework";
 import { decodeAppFrame } from "@semio-tech/framework/app-channel";
 import { decodePackWire, encodePackValue, viewContextWireValue } from "@semio-tech/framework/packs";
-import { wireEffectToFriendly, wireSpawnJob } from "@semio-tech/framework-actor/wire-turn";
+import { wireCancelJob, wireEffectToFriendly, wireSpawnJob } from "@semio-tech/framework-actor/wire-turn";
 import { coerceWireBytes, shellFrameBytes, type WireTurnResult, type WireVariant } from "../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+import { wgpuDocumentEffectOriginMatches } from "../📥️operation-document-load/🟦️.ts";
 
 /** 🧭️ Posts a nested `boot-phase` when the frame worker installed the helper. Parent `shell-boot` stays declared. */
 export function declareWgpuBootSubphase(name: string): { leave: (extra?: string) => void } {
@@ -113,7 +114,12 @@ export function wgpuEffectDispatchScope(pluginId: string, appId: string, viewSta
 
 /** 📄️ JSON-safe leftover effects — `req` is a bigint on the wire and JSON.stringify refuses it. */
 export function jsonEffects(effects: readonly Effect[]): unknown[] {
-  return JSON.parse(JSON.stringify(effects, (_key, value) => (typeof value === "bigint" ? Number(value) : value))) as unknown[];
+  const projected = effects.map((effect) => {
+    if (typeof effect !== "object" || !("loadDocument" in effect) || effect.operationOrigin === undefined) return effect;
+    const origin = effect.operationOrigin;
+    return { loadOperationDocument: { ...effect.loadDocument, origin: { ...origin, operation: origin.operation.toString(), generation: origin.generation.toString() } } };
+  });
+  return JSON.parse(JSON.stringify(projected, (_key, value) => (typeof value === "bigint" ? Number(value) : value))) as unknown[];
 }
 
 /** 📡️ A guest's `send-message` to its bound document backbone, projected onto the host `Effect` the
@@ -132,9 +138,21 @@ export function wgpuBackboneMessageEffect(effect: WireVariant): Effect | null {
 export function wgpuHostEffect(effect: WireVariant): Effect | null {
   if (effect.tag === "clipboard-write") {
     const value = effect.val as { readonly fragment: unknown };
-    return { clipboardWrite: { fragment: decodePackWire(coerceWireBytes(value.fragment), "clipboard.fragment") } };
+    return { clipboardWrite: { fragment: decodePackWire(coerceWireBytes(value.fragment), "clipboard.fragment") }, ...(effect.operationOrigin === undefined ? {} : { operationOrigin: effect.operationOrigin }) };
   }
-  return wgpuBackboneMessageEffect(effect) ?? wireEffectToFriendly(effect, decodePackWire);
+  const backbone = wgpuBackboneMessageEffect(effect);
+  if (backbone !== null && typeof backbone === "object" && effect.operationOrigin !== undefined) return { ...backbone, operationOrigin: effect.operationOrigin } as Effect;
+  return backbone ?? wireEffectToFriendly(effect, decodePackWire);
+}
+
+/** 🛑️ Cancels an exact attributed document effect still in this instance's pending carrier. */
+export function cancelPendingWgpuDocumentEffect(instance: number, operation: string, generation: string): boolean {
+  const pending = pendingTurnEffects.get(instance);
+  if (!pending) return false;
+  const kept = pending.filter(effect => effect.tag !== "load-document" || !wgpuDocumentEffectOriginMatches(effect.operationOrigin, instance, operation, generation));
+  if (kept.length === pending.length) return false;
+  if (kept.length) pendingTurnEffects.set(instance, kept); else pendingTurnEffects.delete(instance);
+  return true;
 }
 
 const clipboardEffectReceivers = new Map<number, { readonly offer: (effect: WireVariant) => void; readonly released: Promise<void> }>();
@@ -240,6 +258,16 @@ export function shellFrameAnswersACaller(payload: Uint8Array): boolean {
  * per gesture. The gesture published a perfect wire message and was applied never
  * (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️wgpu-world3d-interaction-2026-09-13.md` §7). */
 const pendingSpawnedJobs = new Map<number, Map<string, Extract<Effect, { readonly spawnJob: unknown }>["spawnJob"]>>();
+const isolatedJobCancellers = new Map<number, Map<string, () => void>>();
+
+/** 🛑️ Registers the live owner of an isolated job for guest cancellation. */
+export function registerIsolatedJobCancellation(instanceId: number, job: bigint, cancel: () => void): () => void {
+  const entries = isolatedJobCancellers.get(instanceId) ?? new Map<string, () => void>();
+  const key = String(job);
+  entries.set(key, cancel);
+  isolatedJobCancellers.set(instanceId, entries);
+  return () => { if (entries.get(key) === cancel) entries.delete(key); if (entries.size === 0) isolatedJobCancellers.delete(instanceId); };
+}
 
 /** 🧵️ How many job→completion→job rounds one drain admits before it refuses to keep going. A reserved
  * tool job completes in one round; the bound exists so a guest that re-spawns forever fails loudly
@@ -255,6 +283,15 @@ export type WgpuSpawnedJobDrain = { readonly frames: readonly Uint8Array[]; read
  * observed twice per gesture (once as the command turn's host effect, once as the leftover drain's),
  * and starting a job twice is a guest-side identity collision, not a retry. */
 export function admitSpawnedJob(instanceId: number, effect: WireVariant): boolean {
+  if (effect.tag === "cancel-job") {
+    const key = String(wireCancelJob(effect).cancelJob.job);
+    const cancel = isolatedJobCancellers.get(instanceId)?.get(key);
+    if (cancel) { cancel(); return true; }
+    const queue = pendingSpawnedJobs.get(instanceId);
+    const queued = queue?.get(key);
+    if (queued?.placement === "isolated" && queued.kind !== FRAMEWORK_RESERVED_JOB_KIND) { queue?.delete(key); if (queue?.size === 0) pendingSpawnedJobs.delete(instanceId); return true; }
+    return false;
+  }
   if (effect.tag !== "spawn-job") return false;
   const { spawnJob } = wireSpawnJob(effect);
   const queue = pendingSpawnedJobs.get(instanceId) ?? new Map();

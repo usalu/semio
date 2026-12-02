@@ -22,10 +22,11 @@ struct Lender<'a> {
     snapshot: &'a Fem3dSnapshot,
     mode: Option<f64>,
     current: bool,
+    stage: &'static str,
 }
 
 impl Fem3dLiveSession for Lender<'_> {
-    fn result_stage(&self, _operation: Option<semio_plugin::AppRenderOperationContext>, _authority: Option<semio_plugin::WindowConfigAuthorityIdentity>) -> Option<&'static str> { Some("fem3d.modes") }
+    fn result_stage(&self, _operation: Option<semio_plugin::AppRenderOperationContext>, _authority: Option<semio_plugin::WindowConfigAuthorityIdentity>) -> Option<&'static str> { Some(self.stage) }
     fn with_result_fields(&self, _operation: Option<semio_plugin::AppRenderOperationContext>, _doc: &Fem3dSnapshot, _authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, _request: Fem3dResultRequest, read: &mut dyn FnMut(Option<&dyn Fem3dResultFields>) -> semio_plugin::UiAssemblyResult<BuiltNode>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
         read(Some(&Lent { snapshot: self.snapshot, mode: self.mode, current: self.current }))
     }
@@ -37,11 +38,15 @@ fn caption(doc: &Fem3dSnapshot, mode: semio_s_fem_app_surface::ResultMode, index
 }
 
 fn frame(doc: &Fem3dSnapshot, mode: semio_s_fem_app_surface::ResultMode, index: u32, lent: Option<f64>, current: bool, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> String {
+    let node = frame_node(doc, doc, mode, index, lent, current, "fem3d.modes", labels, locale);
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection")
+}
+
+fn frame_node(doc: &Fem3dSnapshot, snapshot: &Fem3dSnapshot, mode: semio_s_fem_app_surface::ResultMode, index: u32, lent: Option<f64>, current: bool, stage: &'static str, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> BuiltNode {
     let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32768, maximum_capacity_bytes: 262144, maximum_release_bytes: 1048576, maximum_depth: 4096 };
     let operation = semio_plugin::AppRenderOperationContext { app_instance_id: 9002, base_revision: semio_framework_job::RevisionId(11), generation: semio_framework_job::Generation(19), canonical_base_revision: [23; 32], mounted_policy: semio_plugin::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } };
     let cfg = Fem3dResultsWindowConfig { result_mode: mode, result_mode_index: index, ..Default::default() };
-    let node = render(doc, &cfg, &Fem3dInteractionSnapshot::default(), Some(operation), semio_plugin::WindowConfigAuthorityIdentity::issue(), &Lender { snapshot: doc, mode: lent, current }, labels, locale).expect("mounted mode frame");
-    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection")
+    render(doc, &cfg, &Fem3dInteractionSnapshot::default(), Some(operation), semio_plugin::WindowConfigAuthorityIdentity::issue(), &Lender { snapshot, mode: lent, current, stage }, labels, locale).expect("mounted mode frame")
 }
 
 fn demo() -> Retiring<Fem3dSnapshot> {
@@ -124,4 +129,38 @@ fn every_unsolved_eigen_outcome_has_its_own_localized_caption_and_code() {
     unique.sort();
     unique.dedup();
     assert_eq!(unique.len(), seen.len(), "every outcome and language draws its own caption");
+}
+
+/// 📐️ A rebound field generation uses retained geometry and the current document's deformation scale.
+#[test]
+fn current_scale_moves_retained_geometry_after_rebind() {
+    let mut retained = demo();
+    let mut current = demo();
+    retained.analysis.deformation_scale = 1.0;
+    current.analysis.deformation_scale = 40.0;
+    let node = frame_node(&current, &retained, semio_s_fem_app_surface::ResultMode::Static, 0, None, true, "fem3d.validated", &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En);
+    let surface = node.children[1].children.iter().find(|child| matches!(&child.component, semio_ui_contract::Component::Surface(_))).expect("world surface");
+    let scene: semio_ui_scene::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(surface).expect("world scene");
+    let instances: serde_json::Value = serde_json::from_str(&scene.instances_json).expect("instances");
+    let x = instances[0]["position"][0].as_f64().expect("first node x");
+    let base = retained.nodes.iter().next().expect("first node").x;
+    let amplitude = Fem3dResultsWindowConfig::default().animation.amplitude();
+    assert!((x - (base + 40.0 * amplitude)).abs() < 1e-9, "current scale must position the retained first node: {x}");
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection");
+}
+
+/// ⚠️ Retained fields with a failed or cancelled current generation name the terminal state without claiming work continues.
+#[test]
+fn retained_terminal_captions_do_not_claim_updating() {
+    let doc = demo();
+    for (stage, labels, locale, expected, updating) in [
+        ("fem3d.failed", &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En, "Analysis failed", "Updating results"),
+        ("fem3d.cancelled", &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En, "Analysis cancelled", "Updating results"),
+        ("fem3d.failed", &Fem3dLabels::NATIVE_DE, semio_plugin::Locale::De, "Berechnung fehlgeschlagen", "Ergebnisse werden aktualisiert"),
+        ("fem3d.cancelled", &Fem3dLabels::NATIVE_DE, semio_plugin::Locale::De, "Berechnung abgebrochen", "Ergebnisse werden aktualisiert"),
+    ] {
+        let node = frame_node(&doc, &doc, semio_s_fem_app_surface::ResultMode::Static, 0, None, false, stage, labels, locale);
+        let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection");
+        assert!(json.contains(expected) && !json.contains(updating), "terminal caption {stage}: {json}");
+    }
 }

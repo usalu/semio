@@ -5,6 +5,7 @@ import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {createRemoteCacheBufferBudgetV1,remoteCacheBufferRefusalV1} from "../../🧠️memory/🟦️.ts";
 import {SEALED_HEADER_V1,SEALED_REPLY_HEADER_V1,SEALED_ROUTE_V1,SealedErrorV1,createSealedFetchV1,createSealedHandlerV1,exchangePrivateKeyV1,exchangePublicKeyV1,openRequestV1,requireSealedShapeV1,sealRequestV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -122,4 +123,65 @@ test("the head grammar rejects what a sealed request must never carry",()=>{
  expect(()=>requireSealedShapeV1("ReplyHead",{status:99,headers:{}},"head")).toThrow();
  expect(()=>requireSealedShapeV1("TransportPolicy",{crossGroup:"plain",inGroup:"sealed"},"policy")).toThrow();
  expect(()=>requireSealedShapeV1("TransportPolicy",{crossGroup:"sealed",inGroup:"trusted-lan"},"policy")).not.toThrow();
+});
+
+test("a sealed exchange that does not fit the memory budget while another is in flight is answered 503 with retry-after, the fetch keeps that answer, and everything is released at the end",async()=>{
+ const server=identity(),budget=createRemoteCacheBufferBudgetV1({bytes:5000,copies:5});let release!:()=>void,started!:()=>void,busy=0;
+ const hold=new Promise<void>(done=>{release=done;}),entered=new Promise<void>(done=>{started=done;});
+ const handler=createSealedHandlerV1({privateKey:exchangePrivateKeyV1(server.privateKey),group:"g1",maximumBytes:1<<20,budget,busy:()=>{busy++;return remoteCacheBufferRefusalV1(budget);},handle:async request=>{if(new URL(request.url).pathname.endsWith("hold")){started();await hold;}return new Response("ok");}});
+ const call=(input:RequestInfo|URL,init?:RequestInit)=>handler(new Request(String(input),init)).then(response=>response??new Response("passed on\n",{status:404}));
+ const fetchSealed=createSealedFetchV1({group:"g1",serverKey:()=>server.publicKey,fetch:call as typeof fetch}),target="http://x/semio/claim/ac/"+"d".repeat(64);
+ const first=fetchSealed("http://x/hold");await entered;
+ const second=await fetchSealed(target,{method:"POST",body:new Uint8Array(2000)});
+ expect(second.status).toBe(503);expect(second.headers.get("retry-after")).toBe("1");expect(busy).toBe(1);expect(budget.used()).toBeGreaterThan(0);
+ release();expect((await first).status).toBe(200);expect(budget.used()).toBe(0);
+ expect((await fetchSealed(target,{method:"POST",body:new Uint8Array(2000)})).status).toBe(200);expect(budget.used()).toBe(0);
+});
+
+const sourceOf=(chunks:readonly Uint8Array[],pulled?:{count:number}):ReadableStream<Uint8Array>=>{let index=0;return new ReadableStream<Uint8Array>({pull(controller){if(pulled)pulled.count++;if(index<chunks.length)controller.enqueue(chunks[index++]!);else controller.close();}});};
+const drain=async(stream:ReadableStream<Uint8Array>):Promise<Buffer>=>Buffer.from(await new Response(stream).arrayBuffer());
+
+test("a reply sealed as a stream is byte for byte the reply sealed whole (same seed), opens at the asker, and a body that is shorter or longer than its declaration ends the stream with an error",async()=>{
+ const server=identity(),privateKey=exchangePrivateKeyV1(server.privateKey),publicKey=exchangePublicKeyV1(server.publicKey),now=1_800_000_000_000,seed=Buffer.alloc(32,7);
+ const body=Buffer.alloc(300_001);for(let index=0;index<body.length;index++)body[index]=(index*31+7)&255;
+ const request=sealRequestV1({serverPublic:publicKey,group:"g1",now,request:requestOf()}),incoming=()=>openRequestV1({serverPrivate:privateKey,group:"g1",header:request.headers[SEALED_HEADER_V1]!,body:request.body,now});
+ const head={status:200,headers:{"content-type":"application/octet-stream"}},whole=incoming().seal({...head,body},seed);
+ const cuts=[1,4,17,4096,65536,100_000,body.length],chunks=cuts.map((end,index)=>body.subarray(index===0?0:cuts[index-1]!,end));
+ const streamed=incoming().sealStream(head,body.length,sourceOf(chunks),undefined,seed),bytes=await drain(streamed.body);
+ expect(streamed.header).toBe(whole.header);expect(bytes.equals(Buffer.from(whole.body))).toBe(true);expect(streamed.length).toBe(bytes.length);
+ expect(Buffer.from(request.open(streamed.header,bytes).body).equals(body)).toBe(true);
+ await expect(drain(incoming().sealStream(head,body.length+1,sourceOf(chunks)).body)).rejects.toThrow();
+ await expect(drain(incoming().sealStream(head,body.length-1,sourceOf(chunks)).body)).rejects.toThrow();
+});
+
+test("a reply stream holds back by its consumer: after three chunks were read at most a few more were pulled from the body, the end of the stream runs `done` once, and so does a cancel",async()=>{
+ const server=identity(),privateKey=exchangePrivateKeyV1(server.privateKey),publicKey=exchangePublicKeyV1(server.publicKey),now=1_800_000_000_000;
+ const request=sealRequestV1({serverPublic:publicKey,group:"g1",now,request:requestOf()}),incoming=()=>openRequestV1({serverPrivate:privateKey,group:"g1",header:request.headers[SEALED_HEADER_V1]!,body:request.body,now});
+ const chunks=Array.from({length:200},()=>new Uint8Array(65536)),pulled={count:0};let done=0;
+ const sealed=incoming().sealStream({status:200,headers:{}},200*65536,sourceOf(chunks,pulled),()=>{done++;}),reader=sealed.body.getReader();
+ for(let index=0;index<3;index++)await reader.read();
+ expect(pulled.count).toBeLessThanOrEqual(8);expect(done).toBe(0);
+ await reader.cancel();expect(done).toBe(1);
+ const finished=incoming().sealStream({status:200,headers:{}},3*65536,sourceOf(chunks.slice(0,3)),()=>{done++;});
+ await drain(finished.body);expect(done).toBe(2);
+});
+
+test("the handler streams a reply with a declared length, holds the working chunk of the budget until the stream ended or was cancelled, and a reply without a declared length stays whole",async()=>{
+ const server=identity(),budget=createRemoteCacheBufferBudgetV1({bytes:1<<26,copies:1}),blob=Buffer.alloc(2_000_000,9);
+ const handler=createSealedHandlerV1({privateKey:exchangePrivateKeyV1(server.privateKey),group:"g1",maximumBytes:1<<24,budget,streamBytes:1<<20,handle:async request=>{
+  const path=new URL(request.url).pathname;
+  if(path.endsWith("whole"))return new Response(blob);
+  return new Response(sourceOf([blob.subarray(0,1_000_000),blob.subarray(1_000_000)]),{headers:{"content-length":String(blob.length),"content-type":"application/octet-stream"}});
+ }});
+ const raw=(path:string)=>{const request=sealRequestV1({serverPublic:exchangePublicKeyV1(server.publicKey),group:"g1",now:Date.now(),request:requestOf(path)});return {request,send:()=>handler(new Request("http://x"+SEALED_ROUTE_V1,{method:"POST",headers:request.headers as Record<string,string>,body:request.body as BodyInit}))};};
+ const streamed=raw("/semio/cas/stream"),response=(await streamed.send())!;
+ expect(response.headers.get("content-length")).toBe(String(4+JSON.stringify({status:200,headers:{"content-type":"application/octet-stream"}}).length+blob.length+16));
+ expect(budget.used()).toBeGreaterThanOrEqual(1<<20);expect(budget.used()).toBeLessThan((1<<20)+1000);
+ const bytes=await drain(response.body!);
+ expect(Buffer.from(streamed.request.open(response.headers.get(SEALED_REPLY_HEADER_V1),bytes).body).equals(blob)).toBe(true);
+ expect(budget.used()).toBe(0);
+ const cancelled=(await raw("/semio/cas/stream").send())!;expect(budget.used()).toBeGreaterThanOrEqual(1<<20);await cancelled.body!.cancel();expect(budget.used()).toBe(0);
+ const whole=raw("/semio/cas/whole"),buffered=(await whole.send())!;
+ expect(Buffer.from(whole.request.open(buffered.headers.get(SEALED_REPLY_HEADER_V1),new Uint8Array(await buffered.arrayBuffer())).body).equals(blob)).toBe(true);
+ expect(budget.used()).toBe(0);
 });

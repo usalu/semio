@@ -336,13 +336,34 @@ mod float_format {
         }
     }
 
-    /// ✅️ The correctly-rounded (round-half-to-even) `digit_count`-digit decimal significand for [Design notes](README.md#source-notes-350).
-    pub(super) fn correctly_rounded_digits(magnitude: f64, decimal_exponent: i32, digit_count: usize) -> (Digits, i32) {
-        let (mantissa, binary_exponent) = decompose(magnitude);
-        let scale = decimal_exponent - (digit_count as i32 - 1);
-        let power_of_two = binary_exponent - scale;
-        let power_of_five = -scale;
+    fn scaled(value: u128, twos: i32, fives: i32) -> Option<u128> {
+        let value = value.checked_mul(5u128.checked_pow(fives.max(0) as u32)?)?;
+        let shift = twos.max(0) as u32;
+        value.checked_shl(shift).filter(|_| shift <= value.leading_zeros())
+    }
 
+    fn round_up(comparison: std::cmp::Ordering, odd: bool) -> bool {
+        comparison.is_gt() || (comparison.is_eq() && odd)
+    }
+
+    fn small_significand(mantissa: u64, twos: i32, fives: i32) -> Option<Digits> {
+        let numerator = scaled(u128::from(mantissa), twos, fives)?;
+        let denominator = scaled(1, -twos, -fives)?;
+        let quotient = numerator / denominator;
+        let remainder = numerator - quotient * denominator;
+        let increment = round_up(remainder.cmp(&(denominator - remainder)), quotient & 1 == 1);
+        let mut value = u64::try_from(quotient).ok()?.checked_add(u64::from(increment))?;
+        let mut digits = Digits::new();
+        loop {
+            digits.push(b'0' + (value % 10) as u8);
+            value /= 10;
+            if value == 0 { break; }
+        }
+        digits.reverse();
+        Some(digits)
+    }
+
+    fn large_significand(mantissa: u64, power_of_two: i32, power_of_five: i32) -> Digits {
         let mut numerator = Big::from_u64(mantissa);
         if power_of_five > 0 {
             numerator.mul_pow5(power_of_five as u32);
@@ -359,18 +380,19 @@ mod float_format {
         }
 
         let (mut quotient, remainder) = numerator.div_rem(&denominator);
-        let comparison = remainder.double().cmp(&denominator);
-        let quotient_is_odd = quotient.0[0] & 1 == 1;
-        let round_up = match comparison {
-            std::cmp::Ordering::Greater => true,
-            std::cmp::Ordering::Less => false,
-            std::cmp::Ordering::Equal => quotient_is_odd,
-        };
-        if round_up {
+        if round_up(remainder.double().cmp(&denominator), quotient.0[0] & 1 == 1) {
             quotient.add_one();
         }
+        quotient.to_decimal_digits()
+    }
 
-        let mut digit_string = quotient.to_decimal_digits();
+    /// ✅️ The correctly-rounded (round-half-to-even) `digit_count`-digit decimal significand for [Design notes](README.md#source-notes-350).
+    pub(super) fn correctly_rounded_digits(magnitude: f64, decimal_exponent: i32, digit_count: usize) -> (Digits, i32) {
+        let (mantissa, binary_exponent) = decompose(magnitude);
+        let scale = decimal_exponent - (digit_count as i32 - 1);
+        let twos = binary_exponent - scale;
+        let fives = -scale;
+        let mut digit_string = small_significand(mantissa, twos, fives).unwrap_or_else(|| large_significand(mantissa, twos, fives));
         let mut exponent_adjust = 0;
         if digit_string.len() > digit_count {
             debug_assert_eq!(digit_string.len(), digit_count + 1, "rounding carries at most one extra digit");

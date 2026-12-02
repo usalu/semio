@@ -41,6 +41,7 @@ semio_ui_locale::app_labels! {
     pub struct XlsxViewerLabels {
         row: native_en "Row", native_de "Zeile", reuse_en "Row", reuse_de "Zeile";
         column: native_en "Column", native_de "Spalte", reuse_en "Column", reuse_de "Spalte";
+        sheets: native_en "Sheets", native_de "Tabellenblätter", reuse_en "Sheets", reuse_de "Tabellenblätter";
         unknown_body: native_en "Unknown body: {body}", native_de "Unbekannter Bereich: {body}", reuse_en "Unknown body: {body}", reuse_de "Unbekannter Bereich: {body}";
     }
 }

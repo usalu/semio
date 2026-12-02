@@ -1,6 +1,7 @@
 import type { Asset, DepictionOptions, DrawingScene, EvaluationQuery } from "@teaching/staffage";
 import { unpackAsset, type PackedAsset } from "../../📚️catalog/🗜️payload/🟦️.ts";
 import { evaluateState, inlineSvg, sceneOf, statePoints } from "../🟦️.ts";
+import { clipWindow } from "../🎥️framing/🟦️.ts";
 
 /** 🎞️ Display data sent back from the drawing worker; `points` is what the drawn instant weighs ({@link statePoints}). */
 export type Drawing = Pick<DrawingScene, "widthMm" | "heightMm"> & Pick<DrawingScene["metadata"], "origin" | "mmPerMetre" | "fidelity"> & { readonly markup: string; readonly rootM: number; readonly points: number };
@@ -20,7 +21,7 @@ export function drawFigure(asset: Asset, options: DepictionOptions, query: Evalu
   const state = evaluateState(asset, wrapLoops ? drawingQueryOf(asset, query, options) : query, options.representation);
   const scene = sceneOf(state, options);
   const { origin, mmPerMetre, fidelity } = scene.metadata;
-  return { widthMm: scene.widthMm, heightMm: scene.heightMm, origin, mmPerMetre, fidelity, markup: inlineSvg(scene), rootM: state.bones[asset.rig.root]?.origin.x ?? 0, points: statePoints(state) };
+  return { widthMm: scene.widthMm, heightMm: scene.heightMm, origin, mmPerMetre, fidelity, markup: inlineSvg(scene, wrapLoops ? undefined : clipWindow(asset, query, options)), rootM: state.bones[asset.rig.root]?.origin.x ?? 0, points: statePoints(state) };
 }
 
 /** 📬️ The drawing request protocol, independent of the transport. A catalog asset travels as the compressed payload it was shipped as (`packed`), any other asset as it is.

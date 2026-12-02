@@ -229,12 +229,18 @@ const probeOf=(name:"critical-pressure-gigabyte-swap"|"quiet-no-swap")=>testHost
 
 test("the machine's single admission decision says wait under critical pressure and admit on a calm host, through the injected probe",async()=>{
  const roomy={...BUILD_HOST_CAPACITY_POLICY_V1,load:{...BUILD_HOST_CAPACITY_POLICY_V1.load,perCoreCeiling:100000}};
- const pressured=await localUnitAdmissionV1({probe:probeOf("critical-pressure-gigabyte-swap"),policy:roomy});
+ const pressured=await localUnitAdmissionV1({probe:probeOf("critical-pressure-gigabyte-swap"),policy:roomy,warden:()=>"calm"});
  expect(pressured.verdict).toBe("wait");expect(["pressure-critical","swap","swap-activity"]).toContain(pressured.reason);
- const calm=await localUnitAdmissionV1({probe:probeOf("quiet-no-swap"),policy:roomy});
+ const calm=await localUnitAdmissionV1({probe:probeOf("quiet-no-swap"),policy:roomy,warden:()=>"calm"});
  expect(calm.verdict).toBe("admit");
- const loaded=await localUnitAdmissionV1({probe:probeOf("quiet-no-swap"),policy:{...BUILD_HOST_CAPACITY_POLICY_V1,load:{...BUILD_HOST_CAPACITY_POLICY_V1.load,perCoreCeiling:0}}});
+ const loaded=await localUnitAdmissionV1({probe:probeOf("quiet-no-swap"),policy:{...BUILD_HOST_CAPACITY_POLICY_V1,load:{...BUILD_HOST_CAPACITY_POLICY_V1.load,perCoreCeiling:0}},warden:()=>"calm"});
  expect(loaded.verdict).toBe("wait");expect(loaded.reason).toBe("load");
+});
+
+test("a host warden at guard or danger holds the machine: the verdict is wait for warden whatever the memory sample says, calm leaves it to the capacity decision",async()=>{
+ const roomy={...BUILD_HOST_CAPACITY_POLICY_V1,load:{...BUILD_HOST_CAPACITY_POLICY_V1.load,perCoreCeiling:100000}};
+ for(const level of ["guard","danger"] as const){const held=await localUnitAdmissionV1({probe:probeOf("quiet-no-swap"),policy:roomy,warden:()=>level});expect(held.verdict,level).toBe("wait");expect(held.reason,level).toBe("warden");}
+ for(const level of ["calm",undefined] as const)expect((await localUnitAdmissionV1({probe:probeOf("quiet-no-swap"),policy:roomy,warden:()=>level})).verdict,String(level)).toBe("admit");
 });
 
 test("verdicts are shared within their window and expire after it",()=>{

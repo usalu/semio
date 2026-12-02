@@ -54,6 +54,7 @@ macro_rules! return_walk_template {
         Effect::RequestFileOpen(value)=>{text(&value.params.accept,reserve)?;optional_text(&value.params.read_as,reserve)?;text(&value.params.import_action,reserve)?;optional_bytes(&value.params.args,reserve)},
         Effect::RequestMediaFrames(value)=>{text(&value.params.accept,reserve)?;text(&value.params.frame_action,reserve)?;text(&value.params.done_action,reserve)?;text(&value.params.fallback_action,reserve)?;optional_text(&value.params.payload,reserve)?;optional_bytes(&value.params.args,reserve)},
         Effect::LoadDocument(value)=>{bytes(&value.doc_pack,reserve)?;bytes(&value.spr,reserve)},
+        Effect::LoadOperationDocument(value)=>{bytes(&value.doc_pack,reserve)?;bytes(&value.spr,reserve)},
         Effect::SpawnJob(value)=>{text(&value.kind,reserve)?;bytes(&value.input,reserve)},
         Effect::Respond(value)=>match &value.outcome{effects::RespondResult::Ok(value)|effects::RespondResult::Fault(value)=>bytes(value,reserve)},
         Effect::StorageRead(value)=>text(&value.params.key,reserve),

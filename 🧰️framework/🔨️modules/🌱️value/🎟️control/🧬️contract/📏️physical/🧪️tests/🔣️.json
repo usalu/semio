@@ -1,0 +1,1 @@
+{"scope":"fixture retained owner","kind":"invariantViolated","message":"original retained turn completed with retained owners","progress":{"copiedItems":1,"copiedBytes":7,"retainedCapacityBytes":5,"releasedBytes":3}}

@@ -20,7 +20,7 @@ export function allowedEnvironmentV1(environment){
  for(const name of Object.keys(environment).sort()){
   const value=environment[name];
   if(typeof value!=="string"||value.length===0||name.includes("=")||name.includes("\0"))continue;
-  if(ALLOWED_NAMES_V1.includes(name)||(name.startsWith("SEMIO_")&&!SECRET_NAME_V1.test(name)))out[name]=value;
+  if(ALLOWED_NAMES_V1.includes(name)||(name.startsWith("SEMIO_")&&!SECRET_NAME_V1.test(name)&&name!=="SEMIO_SCRIPT_CAPABILITIES"&&name!=="SEMIO_SCRIPT_POLICY"))out[name]=value;
  }
  return out;
 }

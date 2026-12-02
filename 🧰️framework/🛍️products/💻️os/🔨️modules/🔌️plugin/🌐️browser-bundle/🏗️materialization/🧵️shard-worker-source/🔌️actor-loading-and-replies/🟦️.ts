@@ -184,19 +184,18 @@ function deliverEffectResult(actorId, activationGeneration, envelope) {
   else if (kind === "effect-error") actor.api.rejectEffect(payload.requestId, payload.message);
 }
 
-// 🧹️ A disposed activation never runs again (the host revoked its operations and routing before it
-// posted \`dispose\`, and nothing retries a close), so the worker drops the instance whether or not the
-// guest closed its original source: an unclosed source stays held in the kernel's stock, which the
-// \`sourceClosed: false\` report says, but its instance, linear memory and core module holds go.
+// 🧹️ The exact actor and its core holder remain resident while Original closure is pending.
 async function closeOriginalActor(actorId, activationGeneration) {
   const actor = actors.get(actorId);
   if (!actor || actor.activationGeneration !== activationGeneration) return;
   let closed;
   try {
     closed = await actor.api.closeOriginal();
+    if (closed.operation !== actor.api.originalSource.operation || closed.generation !== actor.api.originalSource.generation) throw new Error("original-turn.source-close-mismatch");
   } catch (failure) {
     closed = { operation: actor.api.originalSource.operation, generation: actor.api.originalSource.generation, sourceClosed: false };
-  } finally {
+  }
+  if (closed.sourceClosed === true) {
     if (actors.get(actorId) === actor) { actors.delete(actorId); grantedBudgets.delete(actorId); }
     coreModules.release(coreModuleHolder(actorId, activationGeneration));
   }

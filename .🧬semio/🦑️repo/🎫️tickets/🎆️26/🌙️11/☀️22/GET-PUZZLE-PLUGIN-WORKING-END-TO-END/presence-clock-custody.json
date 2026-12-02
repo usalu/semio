@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "page": "first-page",
+      "initial": "caller",
+      "steps": [
+        [
+          "wait",
+          "caller"
+        ],
+        [
+          "cancel",
+          "caller"
+        ],
+        [
+          "ready",
+          "caller"
+        ],
+        [
+          "refuse",
+          "caller"
+        ],
+        [
+          "wait",
+          "caller"
+        ],
+        [
+          "ready",
+          "caller"
+        ],
+        [
+          "accept",
+          "instance"
+        ]
+      ]
+    },
+    {
+      "page": "continuation-page",
+      "initial": "lane",
+      "steps": [
+        [
+          "ready",
+          "lane"
+        ],
+        [
+          "refuse",
+          "lane"
+        ],
+        [
+          "cancel",
+          "lane"
+        ],
+        [
+          "ready",
+          "lane"
+        ],
+        [
+          "accept",
+          "instance"
+        ]
+      ]
+    }
+  ]
+}

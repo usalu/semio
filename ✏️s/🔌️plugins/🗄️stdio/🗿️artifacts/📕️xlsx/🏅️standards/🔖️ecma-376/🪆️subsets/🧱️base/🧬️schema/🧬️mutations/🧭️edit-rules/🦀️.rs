@@ -7,13 +7,17 @@
 //!   `insert-shared-string` / `remove-shared-string` at its table position.
 //! - In the workbook, changing the `name` of a `<sheet>` raises `rename-sheet`, inserting a named `<sheet>` raises `insert-sheet` (an empty sheet at that position)
 //!   and removing a `<sheet>` raises `remove-sheet`.
+//! - In the workbook, moving a `<sheet>` child within `<sheets>` raises `move-sheet`: the sheets are reordered and every positional reference follows its sheet.
 //!
-//! Every other node (rows, columns, styles, merged ranges, the other parts, the OPC layer) has no kind and is refused.
+//! Every other node (rows, columns, styles, merged ranges, the other parts, the OPC layer) has no kind and is refused. A move of anything but a sheet and every key rename is refused with a
+//! reason of its own ([`xlsx_edit_fault_notices`] localizes it): a shared string is addressed by its position, a cell by its address, a package entry has no order, and the keys of the
+//! workbook tree are fixed by the file format (a sheet's name is an attribute VALUE, edited through `setSnapshotValue`, never a key).
 
 use super::*;
 use super::recalculation::{xlsx_remove_sheet_mutations, xlsx_rename_sheet_mutations, xlsx_with_recalculated_caches};
 use canonical_edit::{inserted_cell_coordinates, node_cell_value, part_role, shared_string_position, shared_string_text, sheet_element_name, PartRole};
 use semio_framework_value::{DslValue, FromValue, ToValue};
+use semio_ui_locale::LocalizedLabel;
 use semio_s_artifact_stdio_zip::opc::OpcRelationship;
 use semio_s_artifact_stdio_contract::editing::{edited_subtree, EditRules, SnapshotEditError, SnapshotEditEvent};
 
@@ -26,6 +30,38 @@ fn refusal(pointer: &str, message: impl Into<String>) -> SnapshotEditError {
 
 fn unsupported(pointer: &str, message: impl Into<String>) -> SnapshotEditError {
     SnapshotEditError::new("stdio.snapshot-edit.unsupported-path", pointer, message)
+}
+
+const SHARED_STRING_UNMOVABLE: &str = "stdio.xlsx.snapshot-edit.shared-string-unmovable";
+const CELL_UNMOVABLE: &str = "stdio.xlsx.snapshot-edit.cell-unmovable";
+const WORKBOOK_NODE_UNMOVABLE: &str = "stdio.xlsx.snapshot-edit.workbook-node-unmovable";
+const SHEET_MOVE_TARGET: &str = "stdio.xlsx.snapshot-edit.sheet-move-target";
+const PACKAGE_ENTRY_UNMOVABLE: &str = "stdio.xlsx.snapshot-edit.package-entry-unmovable";
+const PART_UNMOVABLE: &str = "stdio.xlsx.snapshot-edit.part-unmovable";
+const KEY_UNRENAMABLE: &str = "stdio.xlsx.snapshot-edit.key-unrenamable";
+pub const ARRAY_RANGE_REQUIRED: &str = "stdio.xlsx.array-partial";
+pub const ARRAY_RANGE_REQUIRED_EN: &str = "Select the whole range and edit its first cell to change the array formula.";
+pub const ARRAY_RANGE_REQUIRED_DE: &str = "Wählen Sie den ganzen Bereich aus und bearbeiten Sie seine erste Zelle, um die Matrixformel zu ändern.";
+pub const ARRAY_COPY_RANGE_REQUIRED: &str = "stdio.xlsx.clipboard.array-partial";
+pub const ARRAY_COPY_RANGE_REQUIRED_EN: &str = "Select the whole array formula range to copy it.";
+
+/// 📢️ Returns localized XLSX fault notices alongside the shared stdio notices.
+pub fn xlsx_edit_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+    static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+        let own = [
+            (ARRAY_RANGE_REQUIRED, ARRAY_RANGE_REQUIRED_EN, ARRAY_RANGE_REQUIRED_DE),
+            (ARRAY_COPY_RANGE_REQUIRED, ARRAY_COPY_RANGE_REQUIRED_EN, "Wählen Sie zum Kopieren den ganzen Matrixformelbereich aus."),
+            (SHARED_STRING_UNMOVABLE, "A shared string cannot be moved: cells refer to it by its position in the table.", "Eine gemeinsame Zeichenfolge kann nicht verschoben werden: Zellen verweisen über ihre Position in der Tabelle darauf."),
+            (CELL_UNMOVABLE, "Rows and cells cannot be moved here: a worksheet places them by their address, such as B7, not by their order.", "Zeilen und Zellen können hier nicht verschoben werden: Ein Arbeitsblatt platziert sie über ihre Adresse, etwa B7, nicht über ihre Reihenfolge."),
+            (WORKBOOK_NODE_UNMOVABLE, "Only worksheets can be reordered in a workbook.", "In einer Arbeitsmappe lassen sich nur Arbeitsblätter umordnen."),
+            (SHEET_MOVE_TARGET, "A worksheet can only be moved to another position among the worksheets.", "Ein Arbeitsblatt lässt sich nur an eine andere Position unter den Arbeitsblättern verschieben."),
+            (PACKAGE_ENTRY_UNMOVABLE, "The order of package relationships and content types has no meaning, so they cannot be moved.", "Die Reihenfolge von Paketbeziehungen und Inhaltstypen hat keine Bedeutung, daher können sie nicht verschoben werden."),
+            (PART_UNMOVABLE, "This part has a fixed structure; its entries cannot be moved.", "Dieser Teil hat eine feste Struktur; seine Einträge können nicht verschoben werden."),
+            (KEY_UNRENAMABLE, "The names inside a workbook are fixed by the file format. To rename a worksheet, change its name value.", "Die Namen innerhalb einer Arbeitsmappe legt das Dateiformat fest. Um ein Arbeitsblatt umzubenennen, ändere seinen Namenswert."),
+        ];
+        semio_s_artifact_stdio_contract::editing::snapshot_edit_fault_notices().iter().cloned().chain(own.into_iter().map(|(code, en, de)| (code, LocalizedLabel::native(en, de)))).collect()
+    });
+    NOTICES.as_slice()
 }
 
 fn event_path(event: &SnapshotEditEvent) -> Option<&str> {
@@ -240,6 +276,51 @@ fn workbook_edit(at: &Located<'_>) -> Result<Option<Vec<XlsxMutation>>, Snapshot
     }
 }
 
+/// 📍️ Where a pointer lands in the workbook part: its part row, the child path to the addressed node and the pointer rest below it.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn part_pointer<'a>(segments: &'a [&'a str], pointer: &str) -> Result<Option<(usize, Vec<usize>, &'a [&'a str])>, SnapshotEditError> {
+    let ["xmlParts", row, "document", "root", tail @ ..] = segments else { return Ok(None) };
+    let part_row = row.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{row}' is no part position")))?;
+    let (path, rest) = locate(tail, pointer)?;
+    Ok(Some((part_row, path, rest)))
+}
+
+/// ↕️ The kinds of moving the value at `from` to `path`: a `<sheet>` of the workbook moves to another position among the sheets (`move-sheet`); every other move is refused with the reason its target kind has.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn move_edit(from: &str, path: &str, snapshot: &XlsxSnapshot) -> Result<Option<Vec<XlsxMutation>>, SnapshotEditError> {
+    let source: Vec<&str> = from.split('/').skip(1).collect();
+    let target: Vec<&str> = path.split('/').skip(1).collect();
+    if matches!(source.as_slice(), ["opc", ..]) {
+        return Err(SnapshotEditError::new(PACKAGE_ENTRY_UNMOVABLE, from, "package relationships and content types have no order"));
+    }
+    let Some((part_row, node, rest)) = part_pointer(&source, from)? else { return Ok(None) };
+    let part = snapshot.xml_parts.get(part_row).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", from, format!("there is no part {part_row}")))?;
+    match part_role(snapshot, &part.path).map_err(|message| refusal(from, message))? {
+        PartRole::SharedStrings => Err(SnapshotEditError::new(SHARED_STRING_UNMOVABLE, from, "a shared string is addressed by its table position")),
+        PartRole::Worksheet(_) => Err(SnapshotEditError::new(CELL_UNMOVABLE, from, "rows and cells are placed by their address")),
+        PartRole::Other => Err(SnapshotEditError::new(PART_UNMOVABLE, from, "the part has a fixed structure")),
+        PartRole::Workbook => {
+            let root = part.document.root.as_ref().ok_or_else(|| refusal(from, "the part has no root element"))?;
+            let ([sheets_index], ["children", position]) = (node.as_slice(), rest) else { return Err(SnapshotEditError::new(WORKBOOK_NODE_UNMOVABLE, from, "only a sheet entry is moved")) };
+            let XmlNode::Element { children, .. } = node_at(root, &[*sheets_index], from)? else { return Err(refusal(from, "the addressed node is not an element")) };
+            let origin = child_position(position, children.len(), from, false)?;
+            let name = children.get(origin).and_then(sheet_element_name).ok_or_else(|| SnapshotEditError::new(WORKBOOK_NODE_UNMOVABLE, from, "only a sheet entry is moved"))?;
+            let landing = match part_pointer(&target, path)? {
+                Some((row, node, ["children", position])) if row == part_row && node.as_slice() == [*sheets_index] => child_position(position, children.len() - 1, path, true)?,
+                _ => return Err(SnapshotEditError::new(SHEET_MOVE_TARGET, path, "a sheet moves within the sheets only")),
+            };
+            let mut others = children.clone();
+            others.remove(origin);
+            let index = others[..landing].iter().filter(|child| sheet_element_name(child).is_some()).count();
+            let current = children[..origin].iter().filter(|child| sheet_element_name(child).is_some()).count();
+            if index == current {
+                return Ok(Some(Vec::new()));
+            }
+            Ok(Some(vec![XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: name.to_string(), index })]))
+        }
+    }
+}
+
 /// 🔢️ The list position `segment` names in a list of `length` rows (`-` appends when `insert`).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn opc_position(segment: &str, length: usize, pointer: &str, insert: bool) -> Result<usize, SnapshotEditError> {
@@ -338,6 +419,11 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &XlsxSnapshot) -> Result<Opt
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn resolved_special(event: &SnapshotEditEvent, snapshot: &XlsxSnapshot) -> Result<Option<Vec<XlsxMutation>>, SnapshotEditError> {
     let Some(pointer) = event_path(event) else { return Ok(None) };
+    match event {
+        SnapshotEditEvent::RenameKey { .. } => return Err(SnapshotEditError::new(KEY_UNRENAMABLE, pointer, "the keys of the workbook tree are fixed by the file format")),
+        SnapshotEditEvent::MoveValue { from, path } => return move_edit(from, path, snapshot),
+        _ => {}
+    }
     let segments: Vec<&str> = pointer.split('/').skip(1).collect();
     match segments.as_slice() {
         ["opc", "relationships", tail @ ..] => return relationship_edit(event, pointer, snapshot, tail),

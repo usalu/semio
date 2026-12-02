@@ -181,15 +181,25 @@ export function coreChecks(a) {
   }, { fresh: true });
 
   for (const ex of a.examples) {
-    add(`example.${ex.toLowerCase().replace(/ /g, "-")}`, "examples", `Example combobox > ${ex}`, `${ex} loaded: combobox shows it, entity counts change, Results re-solve`, d === 2 ? { 2: [18, 109, 138].slice(0, 2) } : { 3: ex === "Demo" ? [114, 154, 155] : ex === "House" ? [114, 156] : [115, 157] }, async x => {
+    add(`example.${ex.toLowerCase().replace(/ /g, "-")}`, "examples", `Open example ${ex}`, `${ex} loaded with its entity roster and settled results`, d === 2 ? { 2: [18, 109, 138].slice(0, 2) } : { 3: ex === "Demo" ? [114, 154, 155] : ex === "House" ? [114, 156] : [115, 157] }, async x => {
       const cb = x.page.getByRole("combobox", { name: "Example" }).first();
       const c0 = await x.counts();
+      const solveTimeout = ex === "House" ? 400000 : 200000;
+      if (((await cb.textContent()) ?? "").trim() === ex) {
+        const solved = await x.solved(solveTimeout);
+        return { pass: sum(c0) > 0 && solved >= 0, observed: `${ex} already loaded with counts ${JSON.stringify(c0)} solved=${solved} ms caption=${JSON.stringify(await x.caption())}` };
+      }
       const r = await x.chooseOption(cb, new RegExp(`^${esc(ex)}$`));
       if (!r.ok) return { pass: false, observed: `option ${ex} missing in [${r.options}]` };
-      await x.page.waitForTimeout(5000);
+      const installed = await x.until(async () => {
+        const label = ((await cb.textContent()) ?? "").trim();
+        const counts = await x.counts();
+        return label === ex && sum(counts) > 0 && JSON.stringify(counts) !== JSON.stringify(c0);
+      }, ex === "House" ? 150000 : 120000, 500);
       const shown = ((await cb.textContent()) ?? "").trim();
-      const c1 = await x.counts(); const solved = await x.solved(ex === "House" ? 400000 : 200000);
-      return { pass: shown.includes(ex) && !!c1 && sum(c1) > 0 && solved >= 0, observed: `combobox="${shown}" options=[${r.options}] counts ${JSON.stringify(c0)} -> ${JSON.stringify(c1)} solved=${solved} ms caption=${JSON.stringify(await x.caption())}` };
+      const c1 = await x.counts();
+      const solved = installed < 0 ? -1 : await x.solved(solveTimeout);
+      return { pass: installed >= 0 && solved >= 0, observed: `combobox="${shown}" options=[${r.options}] counts ${JSON.stringify(c0)} -> ${JSON.stringify(c1)} installed=${installed} ms solved=${solved} ms caption=${JSON.stringify(await x.caption())}` };
     }, { timeout: ex === "House" ? 600000 : 360000, slow: ex !== "Demo", fresh: ex === "Demo" });
   }
   add("example.no-example-then-demo", "examples", "Example > No example, then Demo", "Model cleared (0 nodes), then Demo restored and Results recover", { 2: [19], 3: [154] }, async x => {
@@ -530,7 +540,7 @@ export function coreChecks(a) {
   delDef("del.inspection-element", "Inspection Delete on element", "Element removed", { 2: [51], 3: [44] }, async x => { const r = await x.selectRow(a.rows.element3 ?? a.rows.element2, { group: "Elements" }); if (r.ok === false) return r; await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
   delDef("del.inspection-node", "Inspection Delete on node", "Node and dependents removed", { 2: [52], 3: [] }, async x => { const r = await x.selectRow(a.rows.node2, { group: "Nodes" }); if (r.ok === false) return r; await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
   const ENT = d === 2 ? [["support", "Supports"], ["loadNodal", "Load Cases"], ["region", "Regions"], ["combination", "Combinations"], ["loadCase", "Load Cases"], ["section", "Sections"], ["material", "Materials"]] : [["support", "Supports"], ["loadNodal", "Load Cases"], ["solid", "Solids"], ["combination", "Combinations"], ["loadCase", "Load Cases"], ["section", "Sections"], ["material", "Materials"]];
-  const REFUSAL = { material: [/Nothing was removed: the material .* is still used by/, /Nichts wurde entfernt: Das Material .* wird noch von/], section: [/Nothing was removed: the section .* is still used by/, /Nichts wurde entfernt: Der Querschnitt .* wird noch von/], ...(d === 2 ? { loadCase: [/Nothing was removed: the load case .* is still used by the combinations/, /Nichts wurde entfernt: Der Lastfall .* wird noch von den Kombinationen/] } : {}) };
+  const REFUSAL = { material: [/Nothing was removed: the material .* is still used by/, /Nichts wurde entfernt: Das Material .* wird noch von/], section: [/Nothing was removed: the section .* is still used by/, /Nichts wurde entfernt: Der Querschnitt .* wird noch von/], loadCase: [/Nothing was removed: the load case .* is still used by the combinations/, /Nichts wurde entfernt: Der Lastfall .* wird noch von den Kombinationen/] };
   for (const [k, g] of ENT) {
     if (REFUSAL[k]) add(`del.inspection-${k}`, "delete", `Inspection Delete on a referenced ${k}`, `Refused with an accessible EN notice naming the referrers; nothing removed`, { 2: [53], 3: [] }, async x => {
       const c0 = await cnt(x); if (!c0) return { pass: false, observed: "no summary counts" };
@@ -575,7 +585,7 @@ export function coreChecks(a) {
   ckp("ckp.switch-alternative", "Palette Switch Alternative", "The History alternative list marks the other alternative current after the switch", { 2: [119], 3: [52] }, async x => {
     let at = "start";
     try {
-      const alts = () => x.page.evaluate(() => [...document.querySelectorAll("[id*='framework.history.alternative.']")].map(e => ({ id: e.id.split("alternative.")[1], current: /\bCurrent\b/.test(e.textContent ?? "") })));
+      const alts = () => x.page.evaluate(() => [...document.querySelectorAll("[id*='framework.history.alternative.']")].map(e => ({ id: e.id.split("alternative.")[1], current: /^Current\b/.test(e.querySelector("[data-slot='tree-description']")?.textContent ?? "") })));
       const history = async () => { at = "history panel"; await x.panel("History", true); await sleep(800); return alts(); };
       let rows = await history();
       if (rows.length < 2) {
@@ -624,9 +634,9 @@ export function coreChecks(a) {
     if (!x.exported) return { pass: false, observed: "no exported archive (io.export failed or not run)" };
     const c0 = await x.counts(); const mark = x.mark();
     const picked = await x.importFile(x.exported); if (!picked.ok) return { pass: false, observed: picked.why }; await sleep(6000);
-    await x.solved(200000); await x.toSummary(); const c1 = await x.counts();
+    const settled = await x.solved(200000); await x.toSummary(); const c1 = await x.counts();
     const edit = await x.editField(a.rows.node, "X", { keys: ["node.x"], value: 6.25, group: "Nodes" }); const con = x.consoleSince(mark);
-    return { pass: JSON.stringify(c0) === JSON.stringify(c1) && edit.pass && con.fatal === 0, observed: `counts ${JSON.stringify(c0)} -> ${JSON.stringify(c1)}; edit: ${edit.observed}; fatal=${con.fatal} ${con.fatalFirst.join("|")}` };
+    return { pass: settled >= 0 && JSON.stringify(c0) === JSON.stringify(c1) && edit.pass && con.fatal === 0, observed: `solved=${settled} ms; counts ${JSON.stringify(c0)} -> ${JSON.stringify(c1)}; edit: ${edit.observed}; fatal=${con.fatal} ${con.fatalFirst.join("|")}` };
   }, { timeout: 420000 });
 
   add("clip.copy-paste", "clipboard", "Select element, Copy, Paste", "Element count +1", { 2: [107], 3: [116] }, async x => {

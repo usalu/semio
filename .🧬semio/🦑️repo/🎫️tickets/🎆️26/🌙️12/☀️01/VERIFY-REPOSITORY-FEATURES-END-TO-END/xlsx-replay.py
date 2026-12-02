@@ -1,0 +1,569 @@
+"""🧭 Run sequential managed XLSX browser and ECMA schema replays against a pinned fresh Office core."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import subprocess
+import tempfile
+import time
+
+ROOT = Path.cwd()
+TICKET = Path(__file__).resolve().parent
+GENERATED = TICKET / "🗑️generated"
+CORE = ROOT / ".cache/b/p/m/browser/prototype/modules/💼️stdio-office/semio_hub_stdio_office_component.core.wasm"
+CONFIG = ROOT / "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🏗️builder/🌐️vite/🟦️.ts"
+OLD = "b891893a99984568db5357bca62ab586c62c7b6f94c8c511a806b1a43bd0b635"
+PROFILES = ("strict", "transitional")
+PORT = 6274
+MARKETPLACE = ROOT / "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🔒️strict/🧪️tests/🧫️fixtures/🔒️reuse-marketplaces-strict.xlsx"
+
+
+XLSX_STANDARD = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets'
+XLSX_BASE = f"{XLSX_STANDARD}/🧱️base"
+STDIO = "🌎️hub/🧩️compositions/🗄️stdio"
+OFFICE = f"{STDIO}/🧩️extensions/💼️office"
+OFFICE_SOURCES = {
+    f"{OFFICE}/🦀️.rs",
+    f"{OFFICE}/🧩️component/🦀️.rs",
+    *(f"{STDIO}/🗃️apps/{family}/{source}" for family in ("📝️docx", "📽️pptx", "📊️xlsx", "📰️idml") for source in ("🦀️.rs", "🪪️registration/🦀️.rs")),
+}
+REQUIRED_SOURCES = {
+    *OFFICE_SOURCES,
+    '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🦀️.rs',
+    '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🌿️patch-view/🦀️.rs',
+    '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🪞️identity/🦀️.rs',
+    '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs',
+    '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🦀️.rs',
+    f"{XLSX_BASE}/🧬️schema/🔺️diff/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/💡️inferences/🧭️cell-address/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/💡️inferences/🧭️cell-address/🔤️shared-string-index/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/💡️inferences/🧭️cell-address/🔤️shared-string-table/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/💡️inferences/🧭️cell-address/🧭️worksheet-identity/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/💡️inferences/🌿️xml-edits/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/🏗️construction/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/🧬️mutations/🧭️canonical-edit/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/🧬️mutations/🧭️canonical-edit/🔁️restore-shared/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/🧬️mutations/🔁️restore-shared-formula/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/🧬️mutations/🔁️restore-shared-formula/🧬️schema/🔣️.json",
+    f"{XLSX_BASE}/🧬️schema/🧬️mutations/🧮️create-array-formula/🧬️schema/🔣️.json",
+
+    f"{XLSX_BASE}/🧬️schema/🧬️mutations/🧮️recalculation/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/🧮️calculation/📋️array-calculation/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/💡️inferences/📘️workbook/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/🗣️vocabulary/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/🗣️vocabulary/🔤️shared-string-reference/🦀️.rs",
+    f"{XLSX_BASE}/🧬️schema/🗣️vocabulary/📏️overlap/🦀️.rs",
+    f"{XLSX_BASE}/✏️editor/🦀️.rs",
+    f"{XLSX_BASE}/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🦀️.rs",
+    f"{XLSX_BASE}/✏️editor/📋️clipboard/🦀️.rs",
+    f"{XLSX_STANDARD}/🔒️strict/✏️editor/🦀️.rs",
+    f"{XLSX_STANDARD}/🌉️transitional/✏️editor/🦀️.rs",
+    '✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🪡️list-delta/🦀️.rs',
+    '🧰️framework/🛍️products/💻️os/🔨️modules/🪡️list-delta/🦀️.rs',
+}
+
+
+class CoreDigestMismatch(RuntimeError):
+    """🧷 Signal that the shared core can no longer certify either profile."""
+
+
+def digest(path):
+    """🔐 Hash a component without loading its full bytes into memory."""
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def check_core(expected):
+    """🔒 Refuse an absent, stale or unexpectedly replaced Office publication."""
+    actual = digest(CORE)
+    if actual != expected:
+        raise CoreDigestMismatch(f"Office core digest mismatch: expected {expected}, found {actual}")
+
+
+def registered_surfaces(descriptor):
+    """🔌 Capture stable app and plugin registration fields across publication."""
+    manifest = descriptor["manifest"]
+    apps = [(app["id"], app["dialect"], app["role"]) for app in manifest["apps"]]
+    return (
+        descriptor["packageId"],
+        manifest["pluginId"],
+        apps,
+        manifest["hostedArtifactKinds"],
+        manifest["capabilities"],
+        descriptor["activationEvents"],
+        descriptor["capabilityRequests"],
+    )
+
+
+def require_transpile_binding(core, component_receipt, component, core_sha256):
+    """🔗 Verify the prototype browser cores against the published producer receipt."""
+    path = core.with_name("🧾️transpile.json")
+    if not path.exists():
+        return None
+    producer = json.loads(path.read_text(encoding="utf-8"))
+    observed = producer["transpile"]
+    key = observed["key"]
+    base = "semio_hub_stdio_office_component"
+    canonical = json.dumps(key, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    sha256 = hashlib.sha256(canonical).hexdigest()
+    if (producer["version"] != 1 or producer["profile"] != "prototype" or producer["optimized"] != []
+            or producer["componentReceiptSha256"] != digest(component_receipt) or producer["rawComponentSha256"] != component
+            or key["stage"] != "transpile" or key["schemaVersion"] != 3 or key["tools"]["base"] != base
+            or key["inputs"]["component"] != producer["strippedComponentSha256"] or observed["digest"] != sha256):
+        raise RuntimeError("Published Office transpile receipt does not bind the component")
+    names = [row["path"] for row in observed["files"]]
+    if len(set(names)) != len(names) or any(set(name.split("/")) & {"", ".", ".."} or "\\" in name for name in names):
+        raise RuntimeError("Published Office transpile receipt contains invalid file paths")
+    rows = {row["path"]: row for row in observed["files"] if row["path"].startswith(f"{base}.core") and row["path"].endswith(".wasm")}
+    published = {p.name: p for p in core.parent.glob(f"{base}.core*.wasm")}
+    if core.name not in rows or rows.keys() != published.keys():
+        raise RuntimeError("Published Office transpile receipt does not cover the browser cores")
+    for name, file in published.items():
+        artifact_sha256 = core_sha256 if file == core else digest(file)
+        if rows[name]["sha256"] != artifact_sha256 or rows[name]["bytes"] != file.stat().st_size:
+            raise RuntimeError(f"Published Office transpile receipt disagrees with {name}")
+    return sha256
+
+
+def require_captured_publication(evidence, captured):
+    """🔏 Bind a previously verified publication record to the current immutable artifact."""
+    key = captured.get("transpile_key_sha256")
+    if not isinstance(key, str) or len(key) != 64 or any(c not in "0123456789abcdef" for c in key):
+        raise RuntimeError("Captured Office publication has no valid transpile receipt digest")
+    if evidence["transpile_key_sha256"] not in (None, key) or captured != {**evidence, "transpile_key_sha256": key}:
+        raise RuntimeError("Captured Office publication differs from the current bound artifact and sources")
+    return key
+
+
+def publication_evidence(captured=None):
+    """🧾 Compare the published Office source receipt with the current XLSX source files."""
+    component_receipt = CORE.with_name("🧾️receipt.json")
+    receipt = json.loads(component_receipt.read_text(encoding="utf-8"))
+    sources = json.loads(CORE.with_name("🧾️sources.json").read_text(encoding="utf-8"))
+    expected = {"pluginId": "stdio-office", "packageId": "semio:stdio-office", "profile": "prototype", "target": "wasm32-wasip2"}
+    if any(receipt.get(key) != value for key, value in expected.items()):
+        raise RuntimeError("Published Office receipt does not identify the prototype browser component")
+    if receipt["sourceTreeDigest"] != sources["sourceTreeDigest"]:
+        raise RuntimeError("Published Office receipt and source inventory disagree")
+    source_rows = sources["rows"]
+    ordered_rows = sorted(source_rows, key=lambda row: "\0".join(row).encode("utf-8"))
+    encoded_rows = json.dumps(ordered_rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if hashlib.sha256(encoded_rows).hexdigest() != sources["sourceTreeDigest"]:
+        raise RuntimeError("Published Office source inventory rows disagree with its digest")
+    descriptor_sha256 = digest(CORE.with_name("🛂️.descriptor.semio"))
+    if receipt.get("semanticDescriptorSha256") != descriptor_sha256:
+        raise RuntimeError("Published Office descriptor digest disagrees with its receipt")
+    published = json.loads(CORE.with_name("🔣️.json").read_text(encoding="utf-8"))
+    committed = json.loads((ROOT / OFFICE / "🧩️component/🔣️.json").read_text(encoding="utf-8"))
+    if registered_surfaces(published) != registered_surfaces(committed):
+        raise RuntimeError("Published Office registered surfaces disagree with the committed descriptor")
+    rows = {path: value for path, value in source_rows if ("/📕️xlsx/" in path and path.endswith(".rs")) or path in REQUIRED_SOURCES}
+    if not rows:
+        raise RuntimeError("Published Office source inventory omits XLSX")
+    changed = []
+    omitted = sorted(REQUIRED_SOURCES - rows.keys())
+    missing = []
+    for path, recorded in rows.items():
+        source = ROOT / path
+        if not source.is_file():
+            missing.append(path)
+        elif digest(source) != recorded:
+            changed.append(path)
+    core_sha256 = digest(CORE)
+    transpile_key = require_transpile_binding(CORE, component_receipt, receipt["wasmSha256"], core_sha256)
+    evidence = {
+        "core_sha256": core_sha256,
+        "component_sha256": receipt["wasmSha256"],
+        "transpile_key_sha256": transpile_key,
+        "descriptor_sha256": descriptor_sha256,
+        "registered_apps": len(published["manifest"]["apps"]),
+        "source_tree_sha256": sources["sourceTreeDigest"],
+        "xlsx_rust_sources": sum("/📕️xlsx/" in path for path in rows),
+        "office_assembly_sources": len(OFFICE_SOURCES & rows.keys()),
+        "required_omissions": omitted,
+        "changed": changed,
+        "missing": missing,
+    }
+    if transpile_key is None:
+        if captured is None:
+            raise RuntimeError("Published Office core has no matching repository transpile receipt")
+        evidence["transpile_key_sha256"] = require_captured_publication(evidence, captured)
+    elif captured is not None:
+        require_captured_publication(evidence, captured)
+    return evidence
+
+
+def require_publication(evidence, sealed_source_tree=None):
+    """🔏 Verify live freshness or an explicitly named sealed source tree."""
+    if evidence["core_sha256"] == OLD or evidence["missing"] or evidence["required_omissions"]:
+        raise SystemExit("Published Office core does not cover the current XLSX source")
+    if sealed_source_tree is not None:
+        if evidence["source_tree_sha256"] != sealed_source_tree:
+            raise SystemExit("Published Office receipt does not identify the requested sealed source tree")
+    elif evidence["changed"]:
+        raise SystemExit("Published Office core does not cover the current XLSX source")
+
+
+def managed(memory, *command, shared_grant=False):
+    """🛂 Use the already admitted replay budget or request capacity for this command."""
+    arguments = list(map(str, command))
+    if shared_grant:
+        return arguments
+    return ["repo", "capacity", "run", f"--memory={memory}", "--lang=en", "--", *arguments]
+
+
+def bun(*arguments):
+    """🧰 Resolve Bun through the repository tool registry within an existing grant."""
+    return ["repo", "tools", "exec", "--light", "bun", "--", *map(str, arguments)]
+
+
+def python(*arguments):
+    """🐍 Resolve the independent XML checks through the repository tool registry."""
+    return ["repo", "tools", "exec", "--light", "python3", "--", *map(str, arguments)]
+
+
+def owned_process_group():
+    """🎛️ Keep the managed command and its browser children independently cancellable."""
+    if os.name == "nt":
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {"start_new_session": True}
+
+
+def run(command, log, env=None):
+    """📋 Run one bounded command and retain its output in the ticket."""
+    with log.open("w", encoding="utf-8") as output:
+        with subprocess.Popen(command, cwd=ROOT, env=env, stdout=output, stderr=subprocess.STDOUT, **owned_process_group()) as process:
+            try:
+                status = process.wait(timeout=1800)
+            except (subprocess.TimeoutExpired, KeyboardInterrupt):
+                terminate(process)
+                raise
+    if status:
+        raise RuntimeError(f"Command failed ({status}): {log}")
+
+
+def terminate(process):
+    """🛑 Stop only the owned process group launched by this run."""
+    if process.poll() is not None:
+        return
+    try:
+        if os.name == "nt":
+            process.send_signal(signal.CTRL_BREAK_EVENT)
+        else:
+            os.killpg(process.pid, signal.SIGINT)
+    except ProcessLookupError:
+        process.wait()
+        return
+    try:
+        process.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        try:
+            if os.name == "nt":
+                process.kill()
+            else:
+                os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait()
+
+
+def ready(process):
+    """🚦 Wait for the admitted host, while detecting early exit and respecting cancellation."""
+    deadline = time.monotonic() + 1800
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"Host exited before readiness: {process.returncode}")
+        try:
+            with socket.create_connection(("127.0.0.1", PORT), timeout=1):
+                return
+        except OSError:
+            time.sleep(1)
+    raise TimeoutError("Host was not ready within 30 minutes")
+
+
+def selected_cases(profile, marketplace, escaped_text, phonetic, clear_shared_formula_master, array_formula, array_clipboard):
+    """🗂️ Select the workbook fixtures shared by input validation and browser replay."""
+    cases = [("pool", GENERATED / f"schema-{profile}-pool.xlsx")]
+    if escaped_text:
+        cases.append(("escaped-text", GENERATED / f"schema-{profile}-cdata-text.xlsx"))
+        cases.append(("escaped-shared-text", GENERATED / f"schema-{profile}-pool.xlsx"))
+    if phonetic:
+        cases.append(("phonetic", GENERATED / f"schema-{profile}-rich-phonetic.xlsx"))
+    if clear_shared_formula_master:
+        cases.append(("clear-shared-formula-master", GENERATED / f"schema-{profile}-shared-formula.xlsx"))
+        cases.append(("clear-implicit-shared-formula-master", GENERATED / f"schema-{profile}-shared-formula-implicit.xlsx"))
+    if array_formula:
+        cases.extend((name, GENERATED / f"array-formula-{profile}.xlsx") for name in ("array-formula", "array-fallback"))
+        cases.append(("array-create", GENERATED / f"array-create-{profile}.xlsx"))
+    if array_clipboard:
+        cases.append(("array-clipboard", GENERATED / f"array-formula-{profile}.xlsx"))
+    if profile == "strict" and marketplace:
+        cases.append(("marketplace", MARKETPLACE))
+    return cases
+
+
+def snapshot_inputs(profile, cases, attempt):
+    """📥 Keep each distinct fixture beside the run that validates and opens it."""
+    directory = attempt / f"{profile}-inputs"
+    directory.mkdir()
+    copies = {}
+    for _, source in cases:
+        if source in copies:
+            continue
+        target = directory / source.name
+        with source.open("rb") as incoming, target.open("xb") as retained:
+            shutil.copyfileobj(incoming, retained)
+        copies[source] = target
+    return [(name, copies[source]) for name, source in cases]
+
+
+def validate_inputs(profile, cases, attempt):
+    """📐 Verify the exact selected fixtures against their ECMA profile."""
+    audit = TICKET / "audit-xlsx-ecma-schema.py"
+    for name, source in cases:
+        if not source.is_file():
+            raise FileNotFoundError(source)
+        run(python(audit, "--profile", profile, source), attempt / f"{profile}-{name}-input-schema.log")
+    return audit
+
+
+def replay_case(profile, expected, name, source, saved, env, attempt, audit, *, shared_grant=False):
+    """📄 Verify one workbook journey, saved package and cell oracle."""
+    case_env = dict(env, XLSX_REPLAY_INPUT=str(source), XLSX_REPLAY_OUTPUT=str(saved))
+    if name == "escaped-text":
+        case_env.update(XLSX_REPLAY_INITIAL="_x0041_", XLSX_REPLAY_VALUE="  _x000D_  ")
+    if name == "escaped-shared-text":
+        case_env.update(XLSX_REPLAY_CELL_LABEL="E1", XLSX_REPLAY_INITIAL="  Pool  ", XLSX_REPLAY_VALUE="  _x000D_  ")
+    if name == "phonetic":
+        case_env.update(XLSX_REPLAY_INITIAL="東京", XLSX_REPLAY_VALUE="Tokyo")
+    undo_saved = None
+    clear_saved = None
+    if name in {"clear-shared-formula-master", "clear-implicit-shared-formula-master"}:
+        undo_saved = saved.with_name(f"{saved.stem}-undo.xlsx")
+        clear_saved = saved.with_name(f"{saved.stem}-before-undo.xlsx")
+        case_env.update(XLSX_REPLAY_INITIAL="=C1+1", XLSX_REPLAY_VALUE="", XLSX_REPLAY_DEPENDENT="=D1+1", XLSX_REPLAY_SHARED_UNDO_PATH=str(undo_saved), XLSX_REPLAY_SHARED_CLEARED_PATH=str(clear_saved))
+    if name in {"array-formula", "array-fallback", "array-create"}:
+        expression = "TRANSPOSE(A2:A4)" if name == "array-fallback" else "A2:A4*3"
+        case_env.update(XLSX_REPLAY_CELL_LABEL="B2 array formula B2:B4", XLSX_REPLAY_VALUE=f"={expression}", XLSX_REPLAY_SENTINEL="=A2:A4*4")
+        if name == "array-create":
+            case_env.update(XLSX_REPLAY_INITIAL="", XLSX_REPLAY_CREATE_ARRAY="1")
+        else:
+            case_env.update(XLSX_REPLAY_INITIAL="=A2:A4*2", XLSX_REPLAY_GUARDED_CELL="B3")
+    if name == "array-clipboard":
+        case_env.update(XLSX_REPLAY_PASTE_ARRAY="1", XLSX_REPLAY_CELL_LABEL="B6 array formula B6:B8", XLSX_REPLAY_INITIAL="=A2:A4*2", XLSX_REPLAY_VALUE="=A6:A8*2", XLSX_REPLAY_SENTINEL="=A6:A8*3")
+    run(managed(1536, *bun(TICKET / "xlsx-strict-journey.ts"), shared_grant=shared_grant), attempt / f"{profile}-{name}-browser.log", case_env)
+    check_core(expected)
+    run(python(audit, "--profile", profile, saved), attempt / f"{profile}-{name}-saved-schema.log")
+    if undo_saved is not None:
+        run(python(audit, "--profile", profile, undo_saved), attempt / f"{profile}-{name}-undo-schema.log")
+        run(python(TICKET / "xlsx-strict-oracle.py", "--profile", profile, "--restored-shared-formula-master", source, undo_saved), attempt / f"{profile}-{name}-undo-cells.log")
+    oracle_args = [f"--{name}"] if name in {"escaped-text", "escaped-shared-text", "phonetic"} else []
+    if clear_saved is not None:
+        run(python(audit, "--profile", profile, clear_saved), attempt / f"{profile}-{name}-before-undo-schema.log")
+        oracle_args.extend(("--clear-shared-formula-master", "--cleared-before-undo", str(clear_saved)))
+    oracle = "xlsx-strict-oracle.py"
+    if name in {"array-formula", "array-fallback", "array-create"}:
+        oracle = "audit-xlsx-array-browser-output.py"
+        policy = "invalidated" if name == "array-fallback" else "recalculated"
+        oracle_args = ["--formula", expression, "--cache-policy", policy]
+        if name == "array-create":
+            oracle_args.append("--creation")
+    if name == "array-clipboard":
+        oracle = "audit-xlsx-array-browser-output.py"
+        oracle_args = ["--clipboard"]
+    run(python(TICKET / oracle, "--profile", profile, *oracle_args, source, saved), attempt / f"{profile}-{name}-cells.log")
+    check_core(expected)
+
+
+def replay_cases(profile, expected, cases, outputs, start_host, replay):
+    """🧪 Run the cases with one recovery from a confirmed host exit."""
+    host = start_host()
+    recovered = False
+    failed = []
+
+    def recover_host(name):
+        nonlocal host, recovered
+        status = host.poll()
+        if status is None:
+            return False
+        if recovered:
+            raise RuntimeError(f"Replay host exited again with status {status} during {profile}/{name}")
+        check_core(expected)
+        print(f"RECOVER {profile}/{name}: replay host exited with status {status}", flush=True)
+        recovered = True
+        host = start_host()
+        return True
+
+    for (name, source), saved in zip(cases, outputs, strict=True):
+        check_core(expected)
+        recover_host(name)
+        for retry in (False, True):
+            try:
+                replay(name, source, saved, retry)
+            except CoreDigestMismatch:
+                raise
+            except Exception as error:
+                if recover_host(name):
+                    print(f"INTERRUPTED {profile}/{name}: {error}", flush=True)
+                    continue
+                failed.append(name)
+                print(f"FAIL {profile}/{name}: {error}", flush=True)
+            else:
+                print(f"PASS {profile}/{name}", flush=True)
+            break
+    if failed:
+        raise RuntimeError(f"Failed {profile} cases: {', '.join(failed)}")
+
+
+def execute(profile, expected, cases, *, attempt, shared_grant=False):
+    """📗 Activate, serve, exercise, validate and release one workbook profile."""
+    variant = f"stdio-xlsx-{profile}"
+    cases = snapshot_inputs(profile, cases, attempt)
+    outputs = [attempt / f"{profile}-{name}-saved.xlsx" for name, _ in cases]
+    data = attempt / f"{profile}-data"
+    env = dict(os.environ, XLSX_REPLAY_PROFILE=profile, XLSX_REPLAY_CORE_SHA256=expected, XLSX_REPLAY_URL=f"http://127.0.0.1:{PORT}/")
+    check_core(expected)
+    audit = validate_inputs(profile, cases, attempt)
+    run(managed(256, *bun(TICKET / "xlsx-strict-activate.ts"), shared_grant=shared_grant), attempt / f"{profile}-activation.log", env)
+    check_core(expected)
+    command = managed(512, *bun(ROOT / "node_modules/vite/bin/vite.js", "--mode", "prototype", "--config", CONFIG, "--configLoader", "native", "--host", "127.0.0.1", "--port", PORT, "--strictPort"), shared_grant=shared_grant)
+    alias = ROOT / ".cache" / f"xlsx-replay-{os.getpid()}"
+    made_alias = False
+    try:
+        data.mkdir()
+        try:
+            alias.symlink_to(data, target_is_directory=True)
+            made_alias = True
+        except OSError:
+            pass
+        host_env = dict(env, SEMIO_PLUGIN=variant, SEMIO_RENDERER="react", SEMIO_BUILD_MODE="prototype", SEMIO_BRAND="", VITE_SEMIO_PLUGIN=variant, VITE_SEMIO_RENDERER="react", VITE_SEMIO_APP_ID="", S_OS_PORT=str(PORT), S_LOCAL_ONLY="1", S_HUB_URL="", SEMIO_VITE_HMR="0", S_DATA_DIR=str(alias if made_alias else data), SEMIO_VITE_CACHE_DIRECTORY=str(ROOT / ".cache/b/p/m/vite/state" / f"{variant}-react-prototype-{PORT}"))
+        with (attempt / f"{profile}-host.log").open("w", encoding="utf-8") as host_log:
+            host = None
+
+            def start_host():
+                nonlocal host
+                if host is not None:
+                    terminate(host)
+                try:
+                    with socket.create_connection(("127.0.0.1", PORT), timeout=1):
+                        raise RuntimeError(f"Port {PORT} already in use before starting the {profile} host")
+                except ConnectionRefusedError:
+                    pass
+                host = subprocess.Popen(command, cwd=ROOT, env=host_env, stdout=host_log, stderr=subprocess.STDOUT, **owned_process_group())
+
+                ready(host)
+                check_core(expected)
+                return host
+
+            def replay(name, source, saved, retry):
+                destination = attempt / "retry" if retry else attempt
+                destination.mkdir(exist_ok=True)
+                replay_case(profile, expected, name, source, destination / saved.name, env, destination, audit, shared_grant=shared_grant)
+
+            try:
+                replay_cases(profile, expected, cases, outputs, start_host, replay)
+            finally:
+                if host is not None:
+                    terminate(host)
+
+    finally:
+        if made_alias:
+            alias.unlink()
+        if data.exists():
+            shutil.rmtree(data)
+    print(f"PASS {profile}: browser, ECMA XML schemas and independent cell comparison", flush=True)
+
+
+def main():
+    """🚀 Require an explicitly pinned replacement before running either fixed gate."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--core-sha256", help="Fresh published Office core SHA-256")
+    parser.add_argument("--profile", choices=PROFILES, action="append", help="Replay only the selected profiles")
+    parser.add_argument("--case", action="append", help="Replay only the named cases for the selected profiles")
+    parser.add_argument("--dry-run", action="store_true", help="Show the ordered plan without starting jobs")
+    parser.add_argument("--inputs-only", action="store_true", help="Validate the selected input packages without starting the browser")
+    parser.add_argument("--publication-check", action="store_true", help="Report whether the published Office core covers the current XLSX Rust sources")
+    parser.add_argument("--sealed-source-tree", help="Replay only this exact published source tree and record any live source drift")
+    parser.add_argument("--captured-publication", type=Path, help="Reuse a previously verified publication record for diagnostic replay after stage cache retirement")
+    parser.add_argument("--shared-capacity", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--strict-marketplace", action="store_true", help="Also replay the tracked Strict marketplace fixture using the same host")
+    parser.add_argument("--escaped-text", action="store_true", help="Also replay each profile's escaped-text witness using the same host")
+    parser.add_argument("--phonetic", action="store_true", help="Also replay each profile's rich phonetic witness using the same host")
+    parser.add_argument("--clear-shared-formula-master", action="store_true", help="Also clear, undo and redo a shared formula master while preserving its dependent in each profile")
+    parser.add_argument("--array-formula", action="store_true", help="Also replay array creation, partial refusal, and whole formula replacement in each profile")
+    parser.add_argument("--array-clipboard", action="store_true", help="Also copy and paste a complete native array in each profile")
+    args = parser.parse_args()
+    if args.shared_capacity and not os.environ.get("SEMIO_HOST_CAPACITY_GRANT"):
+        parser.error("Shared replay capacity requires the outer repository capacity grant")
+    profiles = tuple(dict.fromkeys(args.profile or PROFILES))
+    include = (args.strict_marketplace, args.escaped_text, args.phonetic, args.clear_shared_formula_master, args.array_formula, args.array_clipboard)
+    cases_by_profile = {profile: selected_cases(profile, *((True,) * len(include) if args.case else include)) for profile in profiles}
+    if args.case:
+        requested = set(args.case)
+        available = {name for cases in cases_by_profile.values() for name, _ in cases}
+        if missing := requested - available:
+            parser.error(f"Unavailable cases for selected profiles: {', '.join(sorted(missing))}")
+        cases_by_profile = {profile: [(name, source) for name, source in cases if name in requested] for profile, cases in cases_by_profile.items()}
+        for profile, cases in cases_by_profile.items():
+            if not cases:
+                parser.error(f"No requested cases belong to {profile}; select a matching profile")
+    if args.dry_run:
+        selections = {profile: [name for name, _ in cases] for profile, cases in cases_by_profile.items()}
+        plan = {"profiles": profiles, "selections": selections, "steps": ["input schema"]}
+        if not args.inputs_only:
+            plan.update(steps=["verify fresh core", *plan["steps"], "activate", "start managed host", "managed browser edit/save/reopen", "saved schema", "cell comparison", "stop host and clean workspace data"], browser_memory_mb=1536, host_memory_mb=512)
+        print(json.dumps(plan, indent=2))
+        return
+    if args.publication_check:
+        evidence = publication_evidence()
+        print(json.dumps(evidence, ensure_ascii=False, indent=2))
+        require_publication(evidence, args.sealed_source_tree)
+        return
+    if args.inputs_only:
+        GENERATED.mkdir(parents=True, exist_ok=True)
+        attempt = Path(tempfile.mkdtemp(prefix="input-", dir=GENERATED))
+        print(f"XLSX input schema evidence: {attempt}", flush=True)
+        for profile, cases in cases_by_profile.items():
+            validate_inputs(profile, snapshot_inputs(profile, cases, attempt), attempt)
+            print(f"PASS {profile}: {len(cases)} fixture selections", flush=True)
+        return
+    expected = args.core_sha256 or ""
+    if len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected) or expected == OLD:
+        parser.error("--core-sha256 must name a fresh lowercase SHA-256 distinct from the known pre-fix core")
+    GENERATED.mkdir(parents=True, exist_ok=True)
+    check_core(expected)
+    attempt = Path(tempfile.mkdtemp(prefix="x-", dir=GENERATED))
+    print(f"XLSX replay evidence: {attempt}", flush=True)
+    captured = json.loads(args.captured_publication.read_text(encoding="utf-8")) if args.captured_publication else None
+    evidence = publication_evidence(captured)
+    if captured is not None:
+        print(f"Diagnostic replay uses captured publication receipt {evidence['transpile_key_sha256']}.", flush=True)
+    (attempt / "office-publication.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if evidence["core_sha256"] != expected:
+        raise CoreDigestMismatch(f"Office publication evidence names {evidence['core_sha256']}, expected {expected}")
+    require_publication(evidence, args.sealed_source_tree)
+    if args.sealed_source_tree is not None:
+        print(f"Sealed Office source {args.sealed_source_tree}. Recorded live drift: {len(evidence['changed'])} XLSX file(s).", flush=True)
+    check_core(expected)
+    failures = []
+    for profile, cases in cases_by_profile.items():
+        try:
+            execute(profile, expected, cases, attempt=attempt, shared_grant=args.shared_capacity)
+        except CoreDigestMismatch:
+            raise
+        except Exception as error:
+            failures.append(profile)
+            print(f"FAIL {profile}: {error}", flush=True)
+    if failures:
+        raise SystemExit(f"XLSX replay failed for {', '.join(failures)}")
+
+
+if __name__ == "__main__":
+    main()

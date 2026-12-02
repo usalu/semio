@@ -152,13 +152,13 @@ export function frameOf(scene: Scene, input: FrameInput, into: Frame = createFra
 
 let scratch = new Float64Array(0);
 
-/** 🦴️ World-space positions of one primitive under the frame's pose: rigid through its node matrix, skinned through the palette (linear blend). Returns a shared scratch array valid until the next call; `count` is the vertex count. */
-export function posedPositions(scene: Scene, frame: Frame, primitiveIndex: number): Float64Array {
+/** 🦴️ World-space positions of one primitive under the frame's pose: rigid through its node matrix, skinned through the palette (linear blend); a `draw` of the frame's draw list overrides the matrix and palette rows (instances of one primitive). Returns a shared scratch array valid until the next call; `count` is the vertex count. */
+export function posedPositions(scene: Scene, frame: Frame, primitiveIndex: number, draw?: Pick<Draw, "matrixOffset" | "paletteOffset">): Float64Array {
   const p = scene.primitives[primitiveIndex]!;
   if (scratch.length < p.vertexCount * 3) scratch = new Float64Array(p.vertexCount * 3);
   const out = scratch, v = scene.vertices;
   const skin = p.skin >= 0 ? scene.skinning : null;
-  const m = frame.matrices, node = p.nodeIndex * 16;
+  const m = frame.matrices, node = draw ? draw.matrixOffset : p.nodeIndex * 16, paletteBase = draw ? draw.paletteOffset : p.skin >= 0 ? scene.skins[p.skin]!.paletteOffset : 0;
   for (let i = 0; i < p.vertexCount; i++) {
     const vi = p.vertexStart + i, o = vi * 10, x = v[o]!, y = v[o + 1]!, z = v[o + 2]!;
     if (skin) {
@@ -167,7 +167,7 @@ export function posedPositions(scene: Scene, frame: Frame, primitiveIndex: numbe
       for (let k = 0; k < 4; k++) {
         const w = skin[so + 4 + k]!;
         if (w === 0) continue;
-        const a = (scene.skins[p.skin]!.paletteOffset + skin[so + k]!) * 16, P = frame.palette;
+        const a = (paletteBase + skin[so + k]!) * 16, P = frame.palette;
         ox += w * (P[a]! * x + P[a + 4]! * y + P[a + 8]! * z + P[a + 12]!);
         oy += w * (P[a + 1]! * x + P[a + 5]! * y + P[a + 9]! * z + P[a + 13]!);
         oz += w * (P[a + 2]! * x + P[a + 6]! * y + P[a + 10]! * z + P[a + 14]!);

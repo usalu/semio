@@ -127,16 +127,24 @@ fn run_case(entry: &Value, tolerance: &Value) -> Result<String, String> {
     if failures.is_empty() { Ok(format!("volume={volume:.5} area={:.5}", mass.area)) } else { Err(failures.join("; ")) }
 }
 
+/// ⏱️ Per-case budget with optimisations: the slowest cases (sphere-cylinder-offset and torus-box-offset-x fuse) take about 20 s for both together in an optimised build (`kernel-20.log`), so 120 s is a hang guard with a wide margin.
+#[cfg(not(debug_assertions))]
+const CASE_BUDGET_SECONDS: u64 = 120;
+
+/// ⏱️ Per-case budget without optimisations: the slowest measured cases need 180 s and 261 s unoptimised (`kernel-15.log`: boolean 76 to 114 s, mass properties 56 to 86 s, validity 47 to 61 s), so the budget is twice the worst, rounded up to 600 s.
+#[cfg(debug_assertions)]
+const CASE_BUDGET_SECONDS: u64 = 600;
+
 /// 🧪 Every case of the language-agnostic differential fixture, run in parallel: `manifold-3d` measured the expected volume,
 /// area, Euler characteristic and shell count of each `a op b`, and the exact kernel must reproduce them with a valid,
-/// watertight result whose tessellation agrees too. `KB1_ONLY` narrows the run to ids containing any of its comma-separated texts.
+/// watertight result whose tessellation agrees too. `KB1_ONLY` narrows the run to ids containing any of its comma-separated texts; `KB1_LIMIT` overrides the per-case budget [`CASE_BUDGET_SECONDS`]. Run it optimised: `cargo test --release -p semio-framework-3d-brep-boolean --lib boolean_differential_matrix` (the sphere-cylinder and torus-box offset cases take 180 to 260 s unoptimised and about 20 s optimised).
 #[test]
 fn boolean_differential_matrix_matches_manifold_oracle() {
     let fixture: Value = serde_json::from_str(&std::fs::read_to_string(fixture_path!("../../🧪️tests/🧫️fixtures/differential-matrix/🔣️.json")).unwrap()).unwrap();
     let only = std::env::var("KB1_ONLY").ok();
     let cases: Vec<&Value> = fixture["cases"].as_array().unwrap().iter().filter(|c| only.as_ref().is_none_or(|text| text.split(',').any(|part| c["id"].as_str().unwrap().contains(part)))).collect();
     let threads = std::env::var("KB1_THREADS").ok().and_then(|t| t.parse().ok()).unwrap_or(4usize);
-    let limit = std::env::var("KB1_LIMIT").ok().and_then(|t| t.parse().ok()).unwrap_or(120u64);
+    let limit = std::env::var("KB1_LIMIT").ok().and_then(|t| t.parse().ok()).unwrap_or(CASE_BUDGET_SECONDS);
     let next = AtomicUsize::new(0);
     let results: Mutex<Vec<(String, Result<String, String>)>> = Mutex::new(Vec::new());
     std::thread::scope(|scope| {
@@ -265,16 +273,11 @@ fn traced_sphere_cylinder_curve_agrees_with_both_supports_and_pcurves() {
             let p = curve.curve3.eval(t);
             let (a, b) = (curve.pcurve_a.eval(t), curve.pcurve_b.eval(t));
             worst[0] = worst[0].max((p.distance(Pnt3::new(0.0, 0.0, 0.0)) - 1.0).abs());
-            let off = (((p.x - 0.4).powi(2) + p.y.powi(2)).sqrt() - 0.5).abs();
-            if off > worst[1] && off > 1e-6 {
-                eprintln!("TRACE-WORST i={i}/4000 t={t:.5} domain=({:.5},{:.5}) off={off:.3e}", curve.domain.min, curve.domain.max);
-            }
-            worst[1] = worst[1].max(off);
+            worst[1] = worst[1].max((((p.x - 0.4).powi(2) + p.y.powi(2)).sqrt() - 0.5).abs());
             worst[2] = worst[2].max(sphere.eval(a.x, a.y).distance(p));
             worst[3] = worst[3].max(cylinder.eval(b.x, b.y).distance(p));
         }
     }
-    eprintln!("TRACE-DEVIATION curves={} off-sphere={:.3e} off-cylinder={:.3e} pcurve-a={:.3e} pcurve-b={:.3e}", curves.len(), worst[0], worst[1], worst[2], worst[3]);
     assert!(worst.iter().all(|&w| w < 1e-7), "worst deviations {worst:?}");
 }
 

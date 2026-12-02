@@ -34,6 +34,7 @@ export function world3dPointerGestureOracle(repoRoot: string): number {
   const fixture = JSON.parse(readFileSync(join(hostRoot, "🧪️tests/🧫️fixtures/🖱️pointer-gestures.json"), "utf8")) as {
     scene: { surfaceId: string; controllerId: string; windowInstanceId: string; domainId: string; domainGranularityId: string; instances: readonly { id: string; interactionId: string; interactionGranularityId?: string }[] };
     viewport: { width: number; height: number };
+    secondaryContextGesture: { button: number; selectionDispatches: number };
     cameraDebounceMs: number;
     marqueeDragThresholdPx: number;
     gestures: readonly Gesture[];
@@ -92,6 +93,7 @@ export function world3dPointerGestureOracle(repoRoot: string): number {
   check(scene.instances.length > 1 && new Set(scene.instances.map((instance) => instance.interactionId)).size === 1, "the scene must render several instances of ONE topology target, or dedup proves nothing");
   check(scene.instances.some((instance) => instance.interactionGranularityId === undefined), "the scene must keep one instance on the scene granularity fallback");
   check(scene.instances.some((instance) => instance.interactionGranularityId !== undefined), "the scene must declare one per-instance granularity override");
+  check(fixture.secondaryContextGesture.button !== 0 && fixture.secondaryContextGesture.selectionDispatches === 0, "secondary context gestures do not select");
   check(fixture.cameraDebounceMs > 0 && fixture.marqueeDragThresholdPx > 0, "camera debounce and marquee threshold must be positive");
   for (const gesture of fixture.gestures) {
     const expected = gesture.expect;
@@ -147,7 +149,7 @@ export function world3dPointerGestureOracle(repoRoot: string): number {
   const host = world3dHostSource(hostRoot);
   check(host.includes(`dispatch("interactionSelect", ${fixture.wiring.selectionTargetsArgsBuilder}(interactionDomainId, [${fixture.wiring.instanceTargetBuilder}(instances, id, interactionGranularity)], merge))`), "the instance pick must preserve its resolved target through the selection builder");
   check(host.includes(`dispatch("interactionSelect", ${fixture.wiring.selectionArgsBuilder}(interactionDomainId, interactionGranularity, [], merge))`), "the empty click must still clear through the selection builder");
-  check(host.includes(`dispatch("setCamera", ${fixture.wiring.cameraArgsBuilder}(`), "the debounced camera sync must still build its args through the camera builder");
+  check(host.includes(`dispatchSettled("setCamera", ${fixture.wiring.cameraArgsBuilder}(`), "the debounced camera sync must still build its args through the camera builder");
   check(host.includes(`const domainTargets = ${fixture.wiring.targetsBuilder}(instancesRef.current, preview.mergedInstanceIds, interactionGranularity)`), "the marquee release must still resolve instances onto topology targets");
   check(host.includes(`dispatch("interactionSelect", ${fixture.wiring.selectionTargetsArgsBuilder}(interactionDomainId, domainTargets, "replace", method === "lasso" ? "lasso" : "rectangle"))`), "the marquee release must preserve its shape while replacing on the scene domain");
   check(host.includes(fixture.wiring.selectionTargetsAreASet), "the selection args builder must keep collapsing repeated topology ids — the host never emits a duplicate target");

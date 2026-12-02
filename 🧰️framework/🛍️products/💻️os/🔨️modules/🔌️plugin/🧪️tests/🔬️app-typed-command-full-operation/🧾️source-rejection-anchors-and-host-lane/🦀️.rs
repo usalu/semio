@@ -17,23 +17,27 @@
             assert!(!job.contains(forbidden), "forbidden typed-command shortcut returned: {forbidden}");
         }
         let route = source.rfind("async fn dispatch_typed_command_inner").expect("typed command route");
-        let gate = source[route..].find("self.media.require_complete_tool_operation_pipeline(&admission)?").expect("fail-closed full-operation gate");
+        let gate = source[route..].find("self.media.require_complete_tool_operation_pipeline(admission)?").expect("fail-closed full-operation gate");
         let queue = source[route..].find("self.tools.latest_wins_commands.insert_admitted(").expect("latest-wins admission");
         assert!(gate < queue, "incomplete typed command must fail before it is admitted into the latest-wins queue");
         assert!(!source[route..route + queue].contains("self.refresh_cache().await"), "typed dispatch performs no legacy preparation before admission");
-        for decoder in ["let command=A::command_from_action(action,if source.assembled.is_some()", "let command=A::command_from_action(command_id,if assembled.is_some()"] {
-            let decoder = source.find(decoder).expect("typed route decoder");
-            let gate = source[decoder..].find("self.media.require_complete_tool_operation_pipeline(&admission)?").expect("typed route full-operation gate") + decoder;
-            let reducer = source[decoder..].find("self.as_dispatch().dispatch_typed_command_inner(").expect("typed route reducer entry") + decoder;
+        for decoder in ["self.prepare_original_action_source(action,source,cx).await?", "self.prepare_original_action_source(command_id,&mut source,cx).await?"] {
+            let decoder = source.rfind(decoder).expect("typed route decoder");
+            let gate = source[decoder..].find("self.media.require_complete_tool_operation_pipeline(self.original_typed_command.admission.as_ref().unwrap())?").expect("typed route full-operation gate") + decoder;
+            let reducer = source[decoder..].find("self.drive_original_typed_command(").expect("typed route reducer entry") + decoder;
             assert!(gate < reducer, "generic command construction must not reach the reducer before full-operation admission");
         }
-        let intent = source.find("async fn handle_intent_frame(&mut self, intent: &UiIntent").expect("intent route");
+        let intent = source.find("async fn handle_intent_frame(&mut self,intent:&UiIntent").expect("intent route");
         let intent_end = source[intent..].find("async fn resume_task_emit").map(|offset| intent + offset).expect("intent route end");
         let intent_route = &source[intent..intent_end];
         for forbidden in ["serde_json::to_value", "serde_json::to_vec", "A::command_from_intent"] {
             assert!(!intent_route.contains(forbidden), "intent route performed pre-admission work: {forbidden}");
         }
-        assert!(source.contains("pub fn dispatch_typed"), "typed-value route must remain available to the dependency testkit");
+        let testkit = module_source("🧪️tests/🔬️plugin-runtime-plugin-builder-contract/🏃️contract-app-drivers/🦀️.rs");
+        let typed = slice(&testkit, "pub async fn dispatch_typed(", "pub async fn dispatch_action");
+        let dispatch = typed.find("dispatch_original_typed_command(").expect("testkit dispatches through the original typed command");
+        let settle = typed.find("settle_registered_typed_operation(").expect("testkit settles the registered typed operation");
+        assert!(dispatch < settle, "the typed-value testkit settles the operation it dispatched");
     }
 
     /// ♻️ The seven per-lane `Closing` arms collapsed into ONE shared
@@ -46,24 +50,23 @@
     #[test]
     fn fixture_contract_is_anchored_to_the_production_retained_factory_publisher_and_host_receivers() {
         let source = instance_source();
-        let admission_marker = ["async fn admit_command_json_with_", "proof(&self"].concat();
-        let admission_start = source.rfind(&admission_marker).expect("production raw JSON admission");
-        let admission_end = source[admission_start..].find("pub async fn new(app: A, actor").map(|offset| admission_start + offset).expect("admission route end");
+        let admission_start = source.rfind("pub async fn prepare_original_typed_action(").expect("production original action admission");
+        let admission_end = source[admission_start..].find("async fn prepare_original_action_source(").map(|offset| admission_start + offset).expect("admission route end");
         let admission = &source[admission_start..admission_end];
-        let reserve = admission.find(".begin_exact_wire").expect("maximum extent authority");
-        let encode = admission.find("semio_framework_pack_json::to_json_string(&(verb, wire_args))").expect("bounded wire encoder");
-        let seal = admission.find("finish_admitted_prefix").expect("truthful exact prefix");
-        assert!(reserve < encode && encode < seal);
+        let producer = admission.find("self.original_typed_command.produce_action(").expect("original typed producer");
+        let qualify = admission.find("self.prepare_original_typed_admission(cx)").expect("typed admission");
+        let wire = admission.find("self.original_typed_command.admit_wire(catalog,verb,cx)").expect("original wire admission");
+        assert!(producer < qualify && qualify < wire);
 
-        let dispatch_start = source.rfind("async fn start_typed_command_operation").expect("production typed operation setup");
-        let dispatch_end = source[dispatch_start..].find("pub fn dispatch_typed").map(|offset| dispatch_start + offset).expect("production setup end");
+        let dispatch_start = source.rfind("pub async fn dispatch_typed_command_inner(").expect("production typed operation setup");
+        let dispatch_end = source[dispatch_start..].find("/// 📸️ The roots").map(|offset| dispatch_start + offset).expect("production setup end");
         let dispatch = &source[dispatch_start..dispatch_end];
-        assert!(dispatch.contains("PendingLatestWinsCommand {"));
-        assert!(dispatch.contains("admission: Some(admission)"));
-        assert!(dispatch.contains("source_identity:(cx.operation(),cx.generation())"));
+        assert!(dispatch.contains("PendingLatestWinsCommand{"));
+        assert!(dispatch.contains("admission:source.admission.take()"));
+        assert!(dispatch.contains("source_identity:binding"));
 
         let publisher_start = source.rfind("fn publish_mounted_typed_operation_unit").expect("production one-page publisher");
-        let publisher_end = source[publisher_start..].find("pub async fn advance_typed_operation_publication_one").map(|offset| publisher_start + offset).expect("publisher end");
+        let publisher_end = source[publisher_start..].find("fn cancel_stale_publication").map(|offset| publisher_start + offset).expect("publisher end");
         let publisher = &source[publisher_start..publisher_end];
         for retained_seam in ["pending_artifact_publication", "admit_apply_batch", "advance_apply_batch", "ArtifactStoreOneItemAdvance::Published"] {
             assert!(publisher.contains(retained_seam), "production publisher lost its retained one-item seam: {retained_seam}");
@@ -72,17 +75,21 @@
             assert!(!publisher.contains(forbidden), "production publisher restored a monolithic or clone-then-pop shortcut: {forbidden}");
         }
         let freshness = publisher.find("typed-operation pending publication rejected a stale immutable document root").expect("per-turn document freshness gate");
-        let pending_advance = publisher[freshness..].find("\n        if let Some(pending) = mounted.pending_artifact_publication.as_mut() {\n            let grant=").map(|offset| freshness + offset).expect("pending publication advance");
+        let pending_advance = publisher[freshness..].find("\n        if let Some(pending) = mounted.pending_artifact_publication.as_mut() {").map(|offset| freshness + offset).expect("pending publication advance");
         assert!(freshness < pending_advance, "document freshness must fail closed before every retained lane advance");
-        assert!(publisher[..pending_advance].contains("pending.begin_close()"));
+        assert!(publisher[freshness..pending_advance].contains("return self.cancel_stale_publication(mounted, cx, message)"));
+        let stale_close = slice(&source, "fn cancel_stale_publication", "fn advance_mounted_genesis_replacement");
+        assert!(stale_close.contains("mounted.cancellation_lease.as_ref().expect(\"claimed publication lease\").cancel()"));
         assert!(publisher[..pending_advance].contains("self.stores.handoff_mounted_durable_publication(mounted)?"));
         assert!(!publisher.contains("dispatch_emit_group("));
         assert!(!publisher.contains(".await"), "the production one-page publisher is synchronous: its task lane spawns without suspending");
-        assert!(publisher.contains("tasks_task_lane::spawn_task(mounted.meta.instance_id, &mounted.meta, task)?"));
+        assert!(publisher.contains("tasks_task_lane::spawn_task(mounted.meta.instance_id,&mounted.meta,task)?"));
         assert!(publisher.contains("typed_effect_outbox.push"));
         assert!(publisher.contains("typed_event_outbox.push"));
         assert!(publisher.contains("typed_ui_outbox.push"));
-        assert!(source.contains("typed operation can retain exactly one unacknowledged result page"));
+        let operation = module_source("🧵️retained-command/🔄️full-operation/🦀️.rs");
+        assert!(operation.contains("pub result_page: Option<TypedOperationResultPage>"));
+        assert!(operation.contains("self.stage != MountedTypedCommandFullOperationStage::Publishing || self.result_page.is_some() || self.page_publication_pending()"));
 
         let reactor = semio_plugin_test_support::read_source_family_source(&fixture_path!("../../../..").join("⚛️reactor")).expect("the reactor family reads");
         assert!(reactor.contains("take_typed_operation_effect"));
@@ -96,6 +103,22 @@
         assert!(reactor.contains("TypedOperationResultPage::renderer_ack_token"));
         assert!(reactor.contains("plugin_acknowledge_typed_operation_result(runtime, token)"));
         assert!(!reactor.contains("typed_operation_results: _"), "the old typed-result drop route must remain unreachable");
+    }
+
+    /// 🧭️ Stepwise publication law: a commit's lane pages become host-visible durable lanes first, then effects, events and tasks, then the ephemeral presence, transient and window-transient lanes, then the ui and terminal pages, so no host observes a commit's transient without its effects.
+    #[test]
+    fn a_commit_publishes_its_effect_event_and_task_pages_before_its_ephemeral_pages() {
+        let source = instance_source();
+        let publisher_start = source.rfind("fn publish_mounted_typed_operation_unit").expect("production one-page publisher");
+        let publisher_end = source[publisher_start..].find("pub async fn advance_typed_operation_publication_one").map(|offset| publisher_start + offset).expect("publisher end");
+        let publisher = &source[publisher_start..publisher_end];
+        let emit = &publisher[publisher.find("ArtifactToolCompletionValue::Emit(Ok(emit), ephemeral) => {").expect("the commit arm")..];
+        let at = |marker: &str| emit.find(marker).unwrap_or_else(|| panic!("the commit arm lost {marker}"));
+        let host_lanes = [at("typed_effect_outbox.push"), at("typed_event_outbox.push"), at("spawn_task(")].into_iter().max().unwrap();
+        let ephemeral = [at("ephemeral.presence.pop()"), at("ephemeral.transient.pop()"), at("ephemeral.window_transient.pop()")];
+        assert!(ephemeral.iter().all(|lane| host_lanes < *lane), "an ephemeral lane publishes before an effect, event or task page");
+        assert!(ephemeral.iter().all(|lane| *lane < at("typed_ui_outbox.push")), "the ui page publishes before an ephemeral lane");
+        assert!(at("admit_apply_batch") < host_lanes, "a durable lane publishes after an effect page");
     }
 
     #[test]
@@ -196,13 +219,13 @@
         let close = &source[close_start..close_end];
         let completion = close.find("self.completion.take()").expect("completion retirement");
         let completion_retirement = close.find("self.completion_retirement.as_mut()").expect("completion retirement cursor");
-        let context = close.find("self.input_retirement.is_some()").expect("boxed context retirement");
+        let context = close.find("self.context.is_some()").expect("boxed context retirement admission");
         assert!(completion < context && completion_retirement < context, "completion retires before the boxed context in the close step");
         let demands_start = close_end;
         let demands = &source[demands_start..];
         let completion = demands.find("self.completion.is_some()").expect("completion demand");
         let completion_retirement = demands.find("self.completion_retirement.as_ref()").expect("completion cursor demand");
-        let context = demands.find("artifact_retirement_box_demands(owner,copy)").expect("boxed context demand");
+        let context = demands.find("self.context.is_some()").expect("boxed context demand");
         assert!(completion < context && completion_retirement < context, "completion is quoted before the boxed context in the demand quote");
     }
 

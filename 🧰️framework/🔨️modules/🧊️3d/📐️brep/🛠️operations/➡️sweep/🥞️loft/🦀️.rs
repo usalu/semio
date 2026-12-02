@@ -14,7 +14,8 @@
 //! W2-C via `#[path]` from `➡️sweep/🦀️.rs`.
 
 use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
-use semio_framework_3d_brep_representation::arena::{FaceId, SolidId};
+use semio_framework_3d_brep_representation::arena::{EdgeId, FaceId, SolidId, VertexId};
+use std::collections::HashMap;
 use semio_framework_3d_brep_curve::bspline::{elevate_degree, KnotVector};
 use semio_framework_3d_brep_curve::curve_ops::{interpolate_curve, ParamMethod};
 use semio_framework_3d_brep_curve::{Curve2, Curve3, NurbsCurve3};
@@ -64,6 +65,8 @@ pub struct LoftJob {
     loop_sets: Vec<Vec<semio_framework_3d_brep_representation::arena::LoopId>>,
     items: Vec<(usize, usize)>,
     laterals: Vec<FaceId>,
+    travel_along_normal: f64,
+    rails: HashMap<(VertexId, VertexId), EdgeId>,
     plan: Plan,
 }
 
@@ -96,7 +99,15 @@ impl LoftJob {
             items.extend((0..m).map(|k| (li, k)));
         }
         let plan = Plan::new(&[("laterals", items.len()), ("close", 1)]);
-        Ok(Self { profiles: profiles.to_vec(), degree_v, loop_sets, items, laterals: Vec::new(), plan })
+        let frame_of = |face: FaceId| body.faces.get(face).and_then(|f| match body.surfaces.get(f.surface) {
+            Some(Surface::Plane { frame }) => Some((frame.origin, frame.z)),
+            _ => None,
+        });
+        let travel_along_normal = match (frame_of(profiles[0]), frame_of(profiles[n - 1])) {
+            (Some((origin, z)), Some((top, _))) => (top - origin).dot(z),
+            _ => 1.0,
+        };
+        Ok(Self { profiles: profiles.to_vec(), degree_v, loop_sets, items, laterals: Vec::new(), travel_along_normal, rails: HashMap::new(), plan })
     }
 
     /// 🥞 Builds the lateral face of loop `li`, edge position `k`.
@@ -147,27 +158,26 @@ impl LoftJob {
         let last_edge = per_profile[n - 1].0;
         body.edges.get_mut(last_edge).unwrap().curve = body.curves3.insert(Curve3::Nurbs { knots: harmonized[n - 1].knots.clone(), controls: harmonized[n - 1].controls.clone(), weights: harmonized[n - 1].weights.clone() });
 
-        let (start_v0, start_v1) = body.coedge_endpoints(coedge_sets[0][k]).unwrap();
-        let (end_v0, end_v1) = body.coedge_endpoints(coedge_sets[n - 1][k]).unwrap();
-        let last_forward = body.coedges.get(coedge_sets[n - 1][k]).unwrap().forward;
-        let left_positions: Vec<Pnt3> = (0..n)
+        let along: Vec<(_, _)> = (0..n)
             .map(|j| {
-                let (a, _) = body.coedge_endpoints(coedge_sets[j][k]).unwrap();
-                body.vertices.get(a).unwrap().position
+                let (a, b) = body.coedge_endpoints(coedge_sets[j][k]).unwrap();
+                if body.coedges.get(coedge_sets[j][k]).unwrap().forward { (a, b) } else { (b, a) }
             })
             .collect();
-        let right_positions: Vec<Pnt3> = (0..n)
-            .map(|j| {
-                let (_, b) = body.coedge_endpoints(coedge_sets[j][k]).unwrap();
-                body.vertices.get(b).unwrap().position
-            })
-            .collect();
+        let (start_v0, start_v1) = along[0];
+        let (end_v0, end_v1) = along[n - 1];
+        let left_positions: Vec<Pnt3> = along.iter().map(|&(a, _)| body.vertices.get(a).unwrap().position).collect();
+        let right_positions: Vec<Pnt3> = along.iter().map(|&(_, b)| body.vertices.get(b).unwrap().position).collect();
         let left_fit = fit_column(&left_positions, degree_v);
         let right_fit = fit_column(&right_positions, degree_v);
-        let left_curve = body.curves3.insert(Curve3::Nurbs { knots: left_fit.knots.clone(), controls: left_fit.controls, weights: vec![1.0; n] });
-        let right_curve = body.curves3.insert(Curve3::Nurbs { knots: right_fit.knots.clone(), controls: right_fit.controls, weights: vec![1.0; n] });
-        let left_rail = semio_framework_3d_brep_construction::euler::make_edge(body, left_curve, left_fit.knots.domain(), start_v0, end_v0, Tol::DEFAULT, rec);
-        let right_rail = semio_framework_3d_brep_construction::euler::make_edge(body, right_curve, right_fit.knots.domain(), start_v1, end_v1, Tol::DEFAULT, rec);
+        let mut rail = |body: &mut Body, rails: &mut HashMap<(VertexId, VertexId), EdgeId>, fit: &NurbsCurve3, (from, to): (VertexId, VertexId)| {
+            *rails.entry((from, to)).or_insert_with(|| {
+                let curve = body.curves3.insert(Curve3::Nurbs { knots: fit.knots.clone(), controls: fit.controls.clone(), weights: vec![1.0; n] });
+                semio_framework_3d_brep_construction::euler::make_edge(body, curve, fit.knots.domain(), from, to, Tol::DEFAULT, rec)
+            })
+        };
+        let left_rail = rail(body, &mut self.rails, &left_fit, (start_v0, end_v0));
+        let right_rail = rail(body, &mut self.rails, &right_fit, (start_v1, end_v1));
 
         let u0 = harmonized[0].knots.domain().0;
         let u1 = harmonized[0].knots.domain().1;
@@ -176,9 +186,10 @@ impl LoftJob {
         let left_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(u0, vd0), dir: Vec2::new(0.0, vd1 - vd0) });
         let right_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(u1, vd0), dir: Vec2::new(0.0, vd1 - vd0) });
 
-        let members = vec![(edge0, !f0), (left_rail, true), (last_edge, last_forward), (right_rail, false)];
-        let pcurves = vec![(bottom_pc, range0), (left_pc, left_fit.knots.domain()), (top_pc, per_profile[n - 1].2), (right_pc, right_fit.knots.domain())];
-        let face = build_face(body, surf_id, &[LoopSpec { members, pcurves }], false, Tol::DEFAULT, rec);
+        let members = vec![(edge0, true), (right_rail, true), (last_edge, false), (left_rail, false)];
+        let pcurves = vec![(bottom_pc, range0), (right_pc, right_fit.knots.domain()), (top_pc, per_profile[n - 1].2), (left_pc, left_fit.knots.domain())];
+        let flipped = f0 != (self.travel_along_normal > 0.0);
+        let face = build_face(body, surf_id, &[LoopSpec { members, pcurves }], flipped, Tol::DEFAULT, rec);
         self.laterals.push(face);
         Ok(())
     }

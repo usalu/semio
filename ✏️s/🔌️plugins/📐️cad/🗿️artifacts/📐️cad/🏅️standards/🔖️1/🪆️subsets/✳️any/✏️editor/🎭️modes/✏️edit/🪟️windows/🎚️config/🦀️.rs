@@ -268,8 +268,14 @@ pub fn addressed_from_context(ctx: &semio_s_artifact_cad_cad_kit::CadDispatchCtx
 pub fn addressed_for_pane(ctx: &semio_s_artifact_cad_cad_kit::CadDispatchCtx, pane: Option<&str>, config: CadWorldWindowConfig) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
     let view = ctx.view_state.as_ref().ok_or_else(|| semio_plugin::Fault::from("cad.window.required: command has no view state"))?;
     if let Some(pane) = pane {
-        let suffix = pane.rsplit('/').next().unwrap_or(pane);
-        let named = CadPaneId::all().into_iter().find(|candidate| semio_s_artifact_cad_cad_kit::cad_pane_suffix(*candidate) == suffix).ok_or_else(|| semio_plugin::Fault::from(format!("cad.window.pane-unknown: '{pane}' names no CAD pane")))?;
+        let instance = pane.strip_prefix("window:").unwrap_or(pane);
+        let named = match view.window_instances.iter().any(|window| window.id == instance) {
+            true => cad_pane_of_window(view, instance)?,
+            false => {
+                let suffix = pane.rsplit('/').next().unwrap_or(pane);
+                CadPaneId::all().into_iter().find(|candidate| semio_s_artifact_cad_cad_kit::cad_pane_suffix(*candidate) == suffix).ok_or_else(|| semio_plugin::Fault::from(format!("cad.window.pane-unknown: '{pane}' names no CAD pane")))?
+            }
+        };
         let invoking = cad_pane_from_view(view)?;
         if named != invoking {
             return Err(semio_plugin::Fault::from(format!("cad.window.pane-mismatch: command addresses pane '{pane}' but was invoked from the {} window", semio_s_artifact_cad_cad_kit::cad_pane_suffix(invoking))));
@@ -297,6 +303,10 @@ pub fn cad_window_id_for_pane(pane: CadPaneId) -> &'static str {
 /// 🎯️ Resolves the addressed CAD pane from the host's concrete window instance.
 pub fn cad_pane_from_view(view: &ViewModel) -> Result<CadPaneId, Fault> {
     let window_id = view.window_id.as_deref().ok_or_else(|| Fault::from("cad.window.invalid: command has no addressed window instance"))?;
+    cad_pane_of_window(view, window_id)
+}
+/// 🎯️ Resolves the CAD pane of one open window instance by its kind.
+pub fn cad_pane_of_window(view: &ViewModel, window_id: &str) -> Result<CadPaneId, Fault> {
     let window_kind_id = view
         .window_instances
         .iter()

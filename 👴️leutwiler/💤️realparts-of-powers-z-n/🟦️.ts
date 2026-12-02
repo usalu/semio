@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { runCmd } from "@semio-tech/process/execution";
 import{publishPrintArtifact}from"../../🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/🟦️.ts";
 import type{PrintExecutionV1}from"../../🧰️framework/🛍️products/📓️print/📦️artifacts/🎛️operation/🟦️.ts";
+import { verifyAxiomReports } from "./🧘️lean/✅️axiom-report/🟦️.ts";
 
 /** 📌️ Pinned [elan](https://github.com/leanprover/elan/releases/tag/v4.2.4) archives. */
 const elan = {
@@ -20,7 +21,6 @@ const elan = {
 };
 const documents = ["📯️notes", "🏆️proof"];
 const theorems = ["re_pow", "re_pow_even", "c_zero", "c_succ", "a_zero", "a_self", "a_succ", "a_sub", "laplaceBeltrami_defect_general", "laplaceBeltrami_defect", "laplaceBeltrami_iff", "eq_c_of_recursion", "laplaceBeltrami_re_pow", "imI_pow", "imJ_pow", "imK_pow", "s_zero", "s_succ", "s_sub", "defect_VI", "defect_VJ", "laplaceBeltrami_imI_iff", "hyperbolic_imJ_iff", "eq_s_of_recursion", "laplaceBeltrami_imI_pow", "hyperbolic_imJ_pow", "pow_eq_of_sq", "z_pow_eq", "clifford_pow", "clifford_pow_components", "defectN_re", "defectN_im", "defectN_last", "hyperbolic_re_iff", "hyperbolic_im_iff", "hyperbolic_last_iff", "hyperbolic_scalar_pow", "hyperbolic_vector_pow", "hyperbolic_last_pow", "a_five", "a_four", "s_six", "Rpoly_examples", "Spoly_examples", "z_cube_example", "evalPoly_z", "polyA_polyB_eq_zero", "circle_of_roots", "root_not_isolated", "real_quadratic_root_iff", "jPoly_root_iff", "jPoly_root_outside_plane", "quat_pow_eq", "evalPoly_quat", "polyA_polyB_eq_zero_J", "sphere_of_roots_J", "real_poly_root_iff", "real_cubic_root_iff", "real_cubic_circle", "jCubic_root_iff", "pow_eq_j", "exists_pow_eq_j", "pow_eq_j_finite"];
-const axioms = new Set(["propext", "Classical.choice", "Quot.sound"]);
 const executable = (name: string): string => name + (process.platform === "win32" ? ".exe" : "");
 
 /** 🏠️ Workspace-owned `ELAN_HOME`, separate per pinned elan version. */
@@ -77,12 +77,5 @@ export async function verifyAxioms(root: string, repoRoot: string): Promise<void
   writeFileSync(probe, ["import RealPartsOfPowers", ...theorems.map((name) => `#print axioms RealPartsOfPowers.${name}`), ""].join("\n"));
   const result = spawnSync(lake, ["env", "lean", probe], { cwd, env: leanEnvironment(repoRoot), encoding: "utf8" });
   if (result.status !== 0) throw new Error(`Axiom probe failed:\n${result.stdout}${result.stderr}`);
-  const reports = result.stdout.split("\n").filter((line) => line.includes("depends on axioms"));
-  if (reports.length !== theorems.length) throw new Error(`Axiom probe reported ${reports.length} of ${theorems.length} theorems:\n${result.stdout}`);
-  for (const report of reports) {
-    const used = report.slice(report.indexOf("[") + 1, report.indexOf("]")).split(",").map((name) => name.trim());
-    const foreign = used.filter((name) => !axioms.has(name));
-    if (foreign.length > 0) throw new Error(`Non-standard axioms ${foreign.join(", ")}: ${report}`);
-    console.log(`[leutwiler] ${report}`);
-  }
+  for (const report of verifyAxiomReports(result.stdout, theorems)) console.log(`[leutwiler] ${report}`);
 }

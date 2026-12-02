@@ -167,7 +167,7 @@ impl ArtifactEditor for Generation3dPlayApp {
             } else {
                 GENERATION3D_RETAINED_RAW_BYTES
             }, GENERATION3D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation3dPlayApp>>> { if contributions {
-                Box::new(Generation3dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false })
+                Box::new(Generation3dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, registered: false })
             } else if GENERATION3D_DOCUMENT_IO_TOOL_IDS.contains(&tool_id) {
                 Box::new(Generation3dDocumentIoWork::new(tool_id, request.instance_operation_owner.clone()))
             } else if GENERATION3D_FLOW_EVAL_WINDOW_TOOL_IDS.contains(&tool_id) {

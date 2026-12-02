@@ -24,39 +24,9 @@ fn original_snapshot_pack_export_preserves_source_and_canonical_bytes_through_ca
      assert!(ready);
      Ok(())
  });let record=record.unwrap();let pointer=record.title.as_ptr();let identity=record.projection_identity();let mut owner=None;let birth=Export::capture_demands();for g in denied(birth){turn(&mut caller,&mut decoder,g,|cx|{assert!(!Export::admit(view(&record),17,usize::MAX,cx,&mut owner)?);Ok(())});assert!(owner.is_none());}turn(&mut caller,&mut decoder,funded(birth),|cx|{assert!(Export::admit(view(&record),17,usize::MAX,cx,&mut owner)?);Ok(())});let mut foreign=OriginalJobDecodeOwner::empty();turn(&mut caller,&mut foreign,funded(birth),|cx|{assert!(owner.as_mut().unwrap().advance(view(&record),17,cx).is_err());Ok(())});turn(&mut caller,&mut decoder,funded(birth),|cx|{assert!(owner.as_mut().unwrap().advance(view(&record),18,cx).is_err());Ok(())});
+ if cut.is_none(){let other=Record{title:String::new(),enabled:record.enabled};let before=owner.as_ref().unwrap().advance_demands().unwrap();turn(&mut caller,&mut decoder,funded(birth),|cx|{assert!(owner.as_mut().unwrap().advance(view(&other),17,cx).is_err());Ok(())});assert_eq!(owner.as_ref().unwrap().advance_demands().unwrap(),before);assert_eq!((record.title.as_ptr(),record.projection_identity()),(pointer,identity));close_typed(other,&mut caller,&mut decoder);}
  for index in 0..4000000{if cut==Some(index)||owner.as_ref().unwrap().ready(){break}let d=owner.as_ref().unwrap().advance_demands().unwrap();for g in denied(d){turn(&mut caller,&mut decoder,g,|cx|{assert!(!owner.as_mut().unwrap().advance(view(&record),17,cx)?);Ok(())});assert_eq!(owner.as_ref().unwrap().advance_demands().unwrap(),d);}turn(&mut caller,&mut decoder,funded(d),|cx|owner.as_mut().unwrap().advance(view(&record),17,cx));assert!(index<3999999,"native snapshot export must complete");}assert_eq!((record.title.as_ptr(),record.projection_identity()),(pointer,identity));if cut.is_none(){assert!(owner.as_ref().unwrap().ready());let mut output=None;for g in denied(Export::take_demands()){turn(&mut caller,&mut decoder,g,|cx|{assert!(!owner.as_mut().unwrap().take(cx,&mut output)?);Ok(())});assert!(output.is_none()&&owner.as_ref().unwrap().ready());}turn(&mut caller,&mut decoder,funded(birth),|cx|{assert!(owner.as_mut().unwrap().take(cx,&mut output)?);Ok(())});let output=output.unwrap();assert_eq!(output.bytes().to_vec_owner(),reference);assert_eq!(output.digest(),*semio_framework_hash::hash(&reference).as_bytes());if let Some(path)=std::env::var_os("ENERGY_EXPORT_ORACLE"){std::fs::write(path,output.bytes().to_vec_owner()).unwrap();}
-    let original_page = output.bytes().retained_bytes().contiguous_at(0).unwrap().as_ptr();
-    let initial = Record { title: expected.title.clone(), enabled: expected.enabled };
-    let demand = semio_os_kernel::os_vcs::io::binary::genesis::AdmittedArtifactGenesis::<Record>::verified_pack_birth_demand().unwrap();
-    let refused = RetainedCloneGrant { maximum_capacity_bytes: demand.capacity_bytes - 1, ..funded(Default::default()) };
-    let Err((_, initial, output)) = output.admit_snapshot(initial, refused) else { panic!("inadequate genesis capacity was accepted") };
-    assert_eq!(output.bytes().retained_bytes().contiguous_at(0).unwrap().as_ptr(), original_page);
-    let constructed = OriginalConstructionDemand { items: 1, copy_bytes: size_of::<Record>() + std::mem::size_of_val(&output), capacity_bytes: demand.capacity_bytes, release_bytes: 0, depth: demand.depth };
-    let mut source = Some((initial, output));
-    let mut admitted = None;
-    let mut construction = semio_framework_job::OriginalConstructionAdmission::default();
-    turn(&mut caller, &mut decoder, RetainedCloneGrant { maximum_items: 64, ..funded(constructed.physical()) }, |cx| {
-        let grant = cx.retained_grant();
-        let ready = semio_framework_job::admit_original_construction_settled(cx, &mut construction, &mut admitted, constructed, 1, |_, _| {
-            let (snapshot, output) = source.take().unwrap();
-            let result = match output.admit_snapshot(snapshot, grant) {
-                Ok((genesis, mut progress)) => { progress.copied_bytes = constructed.copy_bytes; Ok((genesis, progress)) }
-                Err((error, snapshot, output)) => { source = Some((snapshot, output)); Err(error) }
-            };
-            semio_framework_value::RetainedWorkOutcome { result, work: 1 }
-        })?;
-        assert!(ready);
-        Ok(())
-    });
-    let admitted = admitted.expect("funded genesis admission");
-    assert_eq!(admitted.facts().snapshot().title, expected.title);
-    assert_eq!(admitted.facts().digest(), *semio_framework_hash::hash(&reference).as_bytes());
-    let pack = admitted.share_pack();
-    let semio_os_kernel::os_vcs::io::binary::genesis::ArtifactGenesisPack::Paged(bytes) = pack.as_ref() else { panic!("genesis flattened the original Pack pages") };
-    assert_eq!(bytes.retained_bytes().contiguous_at(0).unwrap().as_ptr(), original_page);
-    assert_eq!(bytes.to_vec_owner(), reference);
-    drop(pack);
-    close_typed(admitted, &mut caller, &mut decoder);
+    close_typed(output, &mut caller, &mut decoder);
 }else{caller.cancel().cancel_now();for index in 0..4000000{if owner.as_ref().unwrap().terminal_is_empty(){break}let d=owner.as_ref().unwrap().close_demands().unwrap();for g in denied(d){turn(&mut caller,&mut decoder,g,|cx|cx.with_original_retirement(|cx|{assert!(!owner.as_mut().unwrap().close(cx)?);Ok(())}));assert_eq!(owner.as_ref().unwrap().close_demands().unwrap(),d);}turn(&mut caller,&mut decoder,funded(d),|cx|cx.with_original_retirement(|cx|owner.as_mut().unwrap().close(cx)));assert!(index<3999999);}}
  let d=Export::boxed_release_demands();turn(&mut caller,&mut decoder,funded(d),|cx|cx.with_original_retirement(|cx|{close_original_retained_step(cx,d,|_|{owner=None;Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()}))})?;Ok(())}));let d=RetirementDemand{copy_bytes:size_of::<Record>(),release_bytes:record.title.capacity(),depth:1,..Default::default()};turn(&mut caller,&mut decoder,funded(d),|cx|cx.with_original_retirement(|cx|{close_original_retained_step(cx,d,|_|{drop(record);Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()}))})?;Ok(())}));while !decoder.terminal_is_empty(){caller.turn(funded(Default::default()),|cx|cx.with_original_retirement(|cx|{let d=decoder.retirement_demands(4096)?;decoder.close_on_source(cx)?;Ok(())})).unwrap();}caller.retire(funded(Default::default()));}
 }

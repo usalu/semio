@@ -1,4 +1,5 @@
 import{afterAll,expect,test}from"bun:test";
+import{storeGateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
@@ -64,13 +65,15 @@ test("admission law: idle headroom is used by one child per core, the machine's 
  expect(own.children).toBe(10);
 });
 
-test("the schema, the pointer and the texts are closed and German twins exist for every English text",()=>{
+test("the schema, the pointer and the texts are closed and German twins exist for every English text",async()=>{
  const errors=validateJsonSchemaSubset({$ref:"#/definitions/Pointer"},{version:2,waves:[{id:"a".repeat(64),createdMs:1,units:2}]},schemaOfPool);
  expect(errors).toEqual([]);
  expect(validateJsonSchemaSubset({$ref:"#/definitions/Pointer"},{version:1,id:"a".repeat(64),createdMs:1,units:2},schemaOfPool).length).toBeGreaterThan(0);
  const en=Object.keys(schemaOfPool.definitions.Texts.const.en).sort(),de=Object.keys(schemaOfPool.definitions.Texts.const.de).sort();
  expect(de).toEqual(en);
- const dir=temp("status"),status=createOwnerPoolStatusV1({store:dir,origin:"g1-test",role:"puller"});
+ const dir=temp("status");
+ await storeGateV1.settle(dir);
+ const status=createOwnerPoolStatusV1({store:dir,origin:"g1-test",role:"puller"});
  status.update({state:"pulling",children:3,target:4,ownersPerMinute:12.5,claimAttempts:7,wave:"w"});status.flush();
  const written=JSON.parse(readFileSync(join(dir,"v1","origins","g1-test","pool.json"),"utf8"));
  expect(validateJsonSchemaSubset({$ref:"#/definitions/Status"},written,schemaOfPool)).toEqual([]);

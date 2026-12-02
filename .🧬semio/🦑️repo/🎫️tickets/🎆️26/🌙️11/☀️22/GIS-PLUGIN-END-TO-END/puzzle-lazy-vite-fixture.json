@@ -1,0 +1,1 @@
+{"package":"@fixture/puzzle-wasm","entry":"engine.js","wasm":"engine_bg.wasm","cases":[{"name":"cold","attempts":0},{"name":"refused","attempts":1},{"name":"concurrent-retry","attempts":2}]}

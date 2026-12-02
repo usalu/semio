@@ -466,6 +466,10 @@
         "mass": {
           "$ref": "#/$defs/SegmentMass"
         },
+        "surfaceOnly": {
+          "const": true,
+          "description": "A massless leaf outside the load-bearing rig. Its full authored length still places visual and thermal surfaces."
+        },
         "section": {
           "$ref": "#/$defs/Section"
         },
@@ -965,7 +969,11 @@
             "bone": {
               "$ref": "#/$defs/Slug"
             },
-            "role": {
+            "groundProjection": {
+            "description": "Carry this planar contour by the horizontal world displacement of its bone, without vertical movement or rotation.",
+            "type": "boolean"
+          },
+          "role": {
               "$ref": "#/$defs/ShapeRole"
             },
             "z": {
@@ -1057,7 +1065,11 @@
             "bone": {
               "$ref": "#/$defs/Slug"
             },
-            "role": {
+            "groundProjection": {
+            "description": "Carry this planar contour by the horizontal world displacement of its bone, without vertical movement or rotation.",
+            "type": "boolean"
+          },
+          "role": {
               "$ref": "#/$defs/ShapeRole"
             },
             "z": {
@@ -1143,7 +1155,11 @@
             "bone": {
               "$ref": "#/$defs/Slug"
             },
-            "role": {
+            "groundProjection": {
+            "description": "Carry this planar contour by the horizontal world displacement of its bone, without vertical movement or rotation.",
+            "type": "boolean"
+          },
+          "role": {
               "$ref": "#/$defs/ShapeRole"
             },
             "z": {
@@ -1232,7 +1248,11 @@
             "bone": {
               "$ref": "#/$defs/Slug"
             },
-            "role": {
+            "groundProjection": {
+            "description": "Carry this planar contour by the horizontal world displacement of its bone, without vertical movement or rotation.",
+            "type": "boolean"
+          },
+          "role": {
               "$ref": "#/$defs/ShapeRole"
             },
             "z": {
@@ -1317,7 +1337,11 @@
             "bone": {
               "$ref": "#/$defs/Slug"
             },
-            "role": {
+            "groundProjection": {
+            "description": "Carry this planar contour by the horizontal world displacement of its bone, without vertical movement or rotation.",
+            "type": "boolean"
+          },
+          "role": {
               "$ref": "#/$defs/ShapeRole"
             },
             "z": {
@@ -1390,7 +1414,11 @@
             "bone": {
               "$ref": "#/$defs/Slug"
             },
-            "role": {
+            "groundProjection": {
+            "description": "Carry this planar contour by the horizontal world displacement of its bone, without vertical movement or rotation.",
+            "type": "boolean"
+          },
+          "role": {
               "$ref": "#/$defs/ShapeRole"
             },
             "z": {
@@ -1463,7 +1491,11 @@
             "bone": {
               "$ref": "#/$defs/Slug"
             },
-            "role": {
+            "groundProjection": {
+            "description": "Carry this planar contour by the horizontal world displacement of its bone, without vertical movement or rotation.",
+            "type": "boolean"
+          },
+          "role": {
               "$ref": "#/$defs/ShapeRole"
             },
             "z": {
@@ -1557,7 +1589,11 @@
             "bone": {
               "$ref": "#/$defs/Slug"
             },
-            "role": {
+            "groundProjection": {
+            "description": "Carry this planar contour by the horizontal world displacement of its bone, without vertical movement or rotation.",
+            "type": "boolean"
+          },
+          "role": {
               "$ref": "#/$defs/ShapeRole"
             },
             "z": {
@@ -2515,7 +2551,7 @@
       }
     },
     "Ease": {
-      "description": "How a key eases into the next one. linear, in (t^2), out (1-(1-t)^2) and step blend the two key states by the eased weight; smooth is a C1 cubic Hermite (Catmull-Rom) segment through the neighbouring keys: tangents are the finite differences across the previous and next key (wrapping for looping clips, zero at the ends of non-looping clips), angles in degrees on bone offsets, translations linear in value space, so velocity is continuous across keys. Scalar tracks follow the same rule. Looping clips drop a last key at or beyond the duration that repeats the first.",
+      "description": "How a key eases into the next one. linear, in (t^2), out (1-(1-t)^2) and step blend the two key states by the eased weight; smooth is a C1 cubic Hermite (Catmull-Rom) segment through the neighbouring keys: tangents are the finite differences across the previous and next key (wrapping for looping clips, zero at the ends of non-looping clips), angles in degrees on bone offsets, translations linear in value space, so velocity is continuous across keys. For a constrained joint channel, shared tangents respect the travel bounds. Scalar tracks use the unconstrained curve. Looping clips drop a last key at or beyond the duration that repeats the first.",
       "enum": [
         "linear",
         "smooth",
@@ -2701,6 +2737,12 @@
         "events",
         "tracks"
       ],
+      "allOf": [
+        {
+          "if": { "required": ["inPlaceVelocity"], "properties": { "inPlaceVelocity": {} } },
+          "then": { "properties": { "rootMotion": { "const": "none" } } }
+        }
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Slug"
@@ -2731,6 +2773,17 @@
         },
         "advanceM": {
           "type": "number"
+        },
+        "inPlaceVelocity": {
+          "description": "Signed +x forward, +z left and optional +y up velocity in m/s for world placement of a clip authored in place.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["forwardMS", "leftMS"],
+          "properties": {
+            "forwardMS": { "type": "number" },
+            "leftMS": { "type": "number" },
+            "upMS": { "type": "number" }
+          }
         },
         "keys": {
           "type": "array",

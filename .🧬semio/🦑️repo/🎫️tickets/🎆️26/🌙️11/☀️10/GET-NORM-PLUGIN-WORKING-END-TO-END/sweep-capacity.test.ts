@@ -36,6 +36,24 @@ for (const row of fixture.cases) test(`scope progression after ${row.outcome}`, 
   expect(started).toEqual(row.started);
 }, 10000);
 
+test("the supervisor closes the child's input and waits for its cleanup", async () => {
+  const source = "import sys; print('ready', flush=True); assert sys.stdin.read() == ''; print('released', flush=True)";
+  const task = startSweepCommand(["repo", "tools", "exec", "--light", "python", "--", "-c", source], new AbortController().signal,
+    { stdio: ["pipe", "pipe", "ignore"], windowsHide: true }, true);
+  const stdout = task.child.stdout!;
+  try {
+    const [ready] = await once(stdout, "data", { signal: AbortSignal.timeout(5000) });
+    expect(String(ready).trim()).toBe("ready");
+    const released = once(stdout, "data", { signal: AbortSignal.timeout(5000) });
+    task.stop();
+    expect(String((await released)[0]).trim()).toBe("released");
+    expect(await task.exit).toBe(0);
+  } finally {
+    task.stop();
+    await task.exit;
+  }
+}, 10000);
+
 const plans = [
   din4108Plan({}),
   din4108Plan({ PLAY_TEST_GUEST: "core.wasm", PLAY_TEST_GUEST_JS: "bindings.js", SEMIO_TECH_PLAY_PORT: "6054" }),

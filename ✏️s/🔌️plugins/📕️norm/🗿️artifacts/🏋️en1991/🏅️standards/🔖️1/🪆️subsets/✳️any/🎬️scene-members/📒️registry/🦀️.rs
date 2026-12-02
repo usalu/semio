@@ -237,7 +237,7 @@ const SCALARS: &[(&str, &[&str])] = &[
     (global::SNOW_SITE, &["snowzone", "altitude", "ensk"]),
     (global::BUILDING, &["depth", "width", "height", "storeycount"]),
     (global::BRIDGE, &["structurekind", "bridgespan", "bridgelanewidth", "bridgetandemx"]),
-    (global::BRIDGE_DECK, &["bridgeloadgroup", "assumedraillm71", "assumedraillm71udl", "assumedrailsw0", "assumedrailsw2"]),
+    (global::BRIDGE_DECK, &["bridgecurveradius", "bridgeloadgroup", "assumedraillm71", "assumedraillm71udl", "assumedrailsw0", "assumedrailsw2"]),
     (global::THERMAL, &["tmax", "tmin", "t0", "thermalelementtype", "thermalbridgetype", "deltatm"]),
     (global::FIRE, &["firemode", "firecurve", "fireduration", "firecompartmentarea", "firecompartmentheight", "fireopeningfactor", "firethermalinertia", "fireoccupancy", "fireloadbasis", "fireloaddensityqf"]),
     (global::CRANE, &["craneclaimed", "craneclass", "hoistclass", "hoistingspeed", "cranex", "cranerunwaylength", "cranewheelbase"]),
@@ -331,10 +331,7 @@ pub const OUTCOME_FAMILIES: &[&str] = &[
     "en1991.input", "en1991.integrity",
 ];
 
-/// 📄️ The check families that belong to the document as a whole (invalid-input and integrity notes of the scalars, and the `none` notes of a structure the document does not claim); they have no 3D owner and select the global badge.
-pub const DOCUMENT_CHECKS: &[&str] = &[
-    "en1991.input.", "en1991.integrity.", "en1991.1-1.imposed.none", "en1991.1-1.self-weight.none", "en1991.1-2.fire.none", "en1991.1-3.snow.none", "en1991.1-4.wind.none", "en1991.1-6.construction", "en1991.1-7.accidental.none", "en1991.2.bridge.none", "en1991.3.crane.none", "en1991.4.silo.none",
-];
+pub use semio_s_artifact_norm_en1991_checks::DOCUMENT_CHECKS;
 
 /// 🧭️ The family of a check id: its longest prefix among [`DRAWN_FAMILIES`] and [`OUTCOME_FAMILIES`].
 pub fn family_of(check_id: &str) -> Option<&'static str> {
@@ -374,6 +371,9 @@ fn drawn_entity(document: &model::En1991Snapshot, filed: &str) -> Option<String>
 
 /// 🧭️ The scene entity that draws `check`: the row its subject names, else the aggregate entity [`report_owner`] files its family under (the deck of a bridge, the building for the pressure and deflection families); `None` for a document-level check. The tone of that entity is the worst check it owns.
 pub fn owner_entity(document: &model::En1991Snapshot, check: &norm::CheckResult) -> Option<String> {
+    if unfiled(check) && is_document_check(&check.id) {
+        return None;
+    }
     let subject = base_id(&check.subject.entity_id);
     drawn_entity(document, if subject.is_empty() { report_owner(&check.id) } else { subject })
 }

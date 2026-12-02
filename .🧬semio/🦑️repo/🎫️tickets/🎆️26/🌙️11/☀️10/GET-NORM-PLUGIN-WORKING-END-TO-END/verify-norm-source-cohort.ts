@@ -1,38 +1,46 @@
 #!/usr/bin/env repo
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { lstat } from "node:fs/promises";
+import { basename } from "node:path";
+import { checkoutSnapshotOfV1, holdCheckoutSnapshotV1, requireCheckoutSnapshotRootV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import { readComponentSourceVerdictV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 import { publishedModules, root } from "./guarded-play.ts";
 
 const defaults = ["norm", "norm-energy", "norm-eurocode", "norm-eurocode-materials", "norm-eurocode-structural"];
-const args = process.argv.slice(2);
-const selected = new Set(args.length ? args : defaults);
-if (args.length && (selected.size !== args.length || args.some(id => !defaults.includes(id)))) {
-  throw Error("Pass one or more distinct Norm plugin IDs");
+
+/** 📸️ Holds one verified physical checkout for a read-only receipt comparison. */
+export async function holdNormSourceSnapshot(snapshot: string) {
+  if (!checkoutSnapshotOfV1(snapshot, root) || !(await lstat(snapshot)).isDirectory()) throw Error("A managed checkout snapshot is required");
+  await holdCheckoutSnapshotV1(root, basename(snapshot));
+  return requireCheckoutSnapshotRootV1(snapshot, root);
 }
 
-const browser = join(root, ".cache/b/p/m/browser/prototype");
-const active = await publishedModules(browser);
-const modules = join(browser, "modules");
-const staged = readdirSync(modules, { withFileTypes: true }).filter(entry => entry.isDirectory()).flatMap(entry => {
-  const directory = join(modules, entry.name);
-  try {
-    const receipt = JSON.parse(readFileSync(join(directory, "🧾️receipt.json"), "utf8"));
-    return [{ directory, pluginId: receipt.pluginId, wasmSha256: receipt.wasmSha256 }];
-  } catch {
-    return [];
-  }
-});
+/** 🌳️ Matches active browser modules to the source digests in their receipts and the selected checkout. */
+export async function inspectNormSourceCohort(selected: readonly string[], active?: Awaited<ReturnType<typeof publishedModules>>, sourceRoot = root) {
+  const receipts = active ?? await publishedModules();
+  return selected.map(pluginId => {
+    const candidates = receipts.filter(receipt => receipt.pluginId === pluginId);
+    const [candidate] = candidates;
+    if (candidates.length !== 1 || !candidate) return { pluginId, activeBrowserModules: candidates.length };
+    return { pluginId, wasmSha256: candidate.wasmSha256, verdict: readComponentSourceVerdictV1(candidate.directory, sourceRoot) };
+  });
+}
 
-for (const pluginId of selected) {
-  const candidates = staged.filter(module => module.pluginId === pluginId && active.some(receipt => receipt.pluginId === pluginId && receipt.wasmSha256 === module.wasmSha256));
-  if (candidates.length !== 1) {
-    console.log(JSON.stringify({ pluginId, activeBrowserModules: candidates.length }));
-    process.exitCode = 1;
-    continue;
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  let sourceRoot = root;
+  if (args[0] === "--snapshot-root") {
+    const snapshot = args[1];
+    if (!snapshot) throw Error("A managed checkout snapshot is required");
+    const { digest } = await holdNormSourceSnapshot(snapshot);
+    console.log(JSON.stringify({ snapshot: digest }));
+    sourceRoot = snapshot;
+    args.splice(0, 2);
   }
-  const [candidate] = candidates;
-  const verdict = readComponentSourceVerdictV1(candidate!.directory, root);
-  console.log(JSON.stringify({ pluginId, wasmSha256: candidate!.wasmSha256, verdict }));
-  if (verdict.kind !== "current") process.exitCode = 1;
+  if (new Set(args).size !== args.length || args.some(id => !defaults.includes(id))) {
+    throw Error("Pass one or more distinct Norm plugin IDs");
+  }
+  for (const result of await inspectNormSourceCohort(args.length ? args : defaults, undefined, sourceRoot)) {
+    console.log(JSON.stringify(result));
+    if (result.verdict?.kind !== "current") process.exitCode = 1;
+  }
 }

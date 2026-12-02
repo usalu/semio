@@ -2,6 +2,14 @@
 
 use super::*;
 use semio_renderer_wgpu_frame_job::frame_demand::{frame_build_admitted_line, FrameDemand};
+#[path = "⏱️present-share/🦀️.rs"]
+mod present_share;
+
+impl present_share::PresentBudget for semio_framework_job::StepContext<'_> {
+    fn should_yield(&self) -> bool { self.should_yield() || self.is_cancelled() || self.retained_grant().maximum_items == 0 }
+    fn remaining(&self) -> u64 { self.fuel_remaining() }
+    fn charge(&mut self) { self.consume_fuel(1); }
+}
 
 /// ⏱️ P1e: this process has exactly one renderer frame callback (`OsHost::redraw`, below) — one
 /// `OperationId` allocated once, lazily, on first frame, rather than a fresh one per call (an
@@ -382,8 +390,17 @@ impl OsHost {
         let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(())}
         let present_deadline_us=cx.now_us().map_or(cx.deadline_us(),|now|now.saturating_add(semio_framework_job::INTERACTIVE_STEP_CEILING_US / 2));
         let present_fuel=cx.fuel_remaining();let mut presented=None;
-        cx.with_original_work_loan(present_fuel,present_deadline_us,|present_cx|{presented=Some(self.presenter.present_step(present_cx));Ok(())})?;
-        match presented.expect("the present step ran inside its work loan"){
+        cx.with_original_work_loan(present_fuel,present_deadline_us,|present_cx|{
+            presented=present_share::drive_present_share(present_cx,|present_cx|{
+                let result=self.presenter.present_step(present_cx);
+                let again=matches!(&result,Ok(semio_renderer_wgpu_frame_presentation::AppPresentStep::Pending));
+                let publication=matches!(&result,Ok(semio_renderer_wgpu_frame_presentation::AppPresentStep::Complete{..}));
+                (result,again,publication)
+            });
+            Ok(())
+        })?;
+        let Some(presented)=presented else {self.scheduler.invalidate(InvalidationReason::RESOURCE_READY);return Ok(())};
+        match presented{
             Ok(semio_renderer_wgpu_frame_presentation::AppPresentStep::Complete{generation,cursor,theme_dark,fullscreen,cursor_wake,retained_control_deadline,shell_clock_deadline,has_animated_primitives,media_slots})=>{
                 let _latency=semio_renderer_wgpu_host_base::frame_latency::FrameLatencyTimer::start(semio_renderer_wgpu_host_base::frame_latency::FrameLatencyAuthority::renderer_frame(generation.0),semio_renderer_wgpu_host_base::frame_latency::FrameLatencyStage::SnapshotPublish,1);
                 self.original_snapshot=Some(semio_renderer_wgpu_host_plumbing::render_snapshot::RenderSnapshot::new(0,semio_cursor_to_request(cursor),cursor,theme_dark,None).with_media_slots(media_slots));

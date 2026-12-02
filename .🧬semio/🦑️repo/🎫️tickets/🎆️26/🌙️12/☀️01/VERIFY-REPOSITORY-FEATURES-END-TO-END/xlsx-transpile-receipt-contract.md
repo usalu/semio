@@ -1,0 +1,7 @@
+# Browser Transpile Receipt Contract
+
+The schema-first receipt module retains the cache request, canonical key digest, and verified output rows for transpilation and per-core optimization. It records distinct raw and stripped component hashes and the component receipt digest. Admission validates key digests, duplicate paths, stripped-input binding, optimization input/output links and profile coverage. Core selection identifies the rows assembly must verify. The neutral fixture deliberately uses different raw and stripped hashes. This is build evidence, not independently authenticated attestation.
+
+Production now carries returned StageCache observations through the driver, compares the raw component with its component receipt, rechecks restored stage rows and final core bytes, and includes the admitted receipt in the atomic module owner payload and scratch limits. A managed component rebuild is still required to produce new evidence; no observations can be invented for a reclaimed past build.
+
+The probe reuses its own input digests for the pre-probe receipt check; a fresh hash verifies each published core after probing and before owner staging. The focused receipt fixture and independent schema oracle passed. Integrated typecheck attempts were terminated by SIGTERM; the actual cache restoration test passed for miss, hit, competing publication, altered output and cancellation. Fleet restoration and an actual browser publication have not yet been exercised in this change.

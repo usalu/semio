@@ -1,0 +1,11 @@
+# Bounded Disk Audit
+
+2026-12-02: C: had 4,379,410,432 bytes free; J: had 151,444,357,120 bytes free. The bounded 2026 ticket search found one verified closed-ticket generated output candidate: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/🗑️generated`, 143,263,748 logical bytes; its `🎫️ticket.json` says `status: closed`. No deletion was performed.
+
+The larger `🌙️11/☀️25/GET-FEM-3D-WORKING-END-TO-END-ON-EVERY-FEATURE/🗑️generated` measures 1,357,172,814 bytes but its ticket is open; `🌙️07/☀️19/HEADLESS-MEDIA-CONTRACT-AND-STUDIO-RUNNER-FOUNDATIONS/🗑️generated` measures 4,152,677 bytes and is also open. Neither is classified disposable. The active ticket's generated Bazel conformance directory measures 191,519,473 bytes and its Nx directory 55,723,111 bytes; these remain active-ticket material. Fleet status showed five active runs including three cargo jobs. Shared caches and native builds were not classified stale. Other inspected root scratch directories `fl`, `native`, `output`, `undefined`, and `units` total under 9 MB. This limited audit does not explain the recent approximately 7 GiB decline and does not establish ownership of uninspected storage.
+
+## Growth follow-up
+
+At the subsequent sample C: had 3,647,623,168 bytes free and J: 148,327,936,000. Windows reported pagefile allocation 18,432 MiB, current use 2,950 MiB and peak 14,410 MiB; `C:\pagefile.sys` was 19,327,352,832 bytes with a December 1 timestamp. This snapshot does not establish pagefile growth as the cause. At least two cargo processes and several rustc processes were active; the largest rustc private allocation was about 1,540 MiB. Build-owned output is not classified stale.
+
+A top-level OS Temp listing found 30 `bazel-jni.*` directories created around 01:16–01:41; their immediate files individually total under 1 MB per directory. The latest `.tmp*` directories similarly had no immediate files totaling over 1 MB. This shallow check does not exclude deeper files, and none was classified disposable without ownership evidence. Largest individual top-level Temp files have unknown ownership and are not candidates. No safe additional large file or definitive growth source was identified, and nothing was deleted.

@@ -40,20 +40,28 @@ export function stalePrefixedTargetsV1(store:string):string[]{
 export function targetUsedAtMsV1(target:string):number{
  let latest=Math.max(modified(target),...policy.markers.map(marker=>modified(join(target,marker))));
  for(const profile of directoriesOf(target)){
-  latest=Math.max(latest,modified(profile),modified(join(profile,policy.lockName)));
+  latest=Math.max(latest,modified(profile),modified(join(profile,policy.lockNames[0]!)));
   for(const name of policy.recencyDirectories)latest=Math.max(latest,modified(join(profile,name)));
  }
  return Math.floor(latest);
 }
 
-/** 🔐️ Whether a running compiler holds a target directory: the compiler's own `.cargo-lock` of a profile directory is locked. */
-export function targetHeldV1(target:string,lock:IncrementalLockPortV1):boolean{
- for(const profile of [target,...directoriesOf(target)]){
-  const probe=lock(join(profile,policy.lockName));
-  if(probe==="held")return true;
-  if(typeof probe==="object")probe.release();
+/** 🔐️ Takes, without waiting, the compiler's own locks of every profile directory of a target (`policy.lockNames`: Cargo's `.cargo-lock` and its build-directory lock): `held` while a running compiler holds one, otherwise the locks this process holds until `release`, so a build that starts meanwhile waits and the check is the exclusion of the removal that follows. */
+export function holdTargetV1(target:string,lock:IncrementalLockPortV1):"held"|Readonly<{release():void}>{
+ const taken:Array<Readonly<{release():void}>>=[];
+ for(const profile of [target,...directoriesOf(target)])for(const name of policy.lockNames){
+  const probe=lock(join(profile,name));
+  if(probe==="held"){for(const row of taken.reverse())row.release();return "held";}
+  if(typeof probe==="object")taken.push(probe);
  }
- return false;
+ return {release:()=>{for(const row of [...taken].reverse())row.release();}};
+}
+
+/** 🔐️ Whether a running compiler holds a target directory (see `holdTargetV1`). */
+export function targetHeldV1(target:string,lock:IncrementalLockPortV1):boolean{
+ const taken=holdTargetV1(target,lock);
+ if(taken==="held")return true;
+ taken.release();return false;
 }
 
 /** 📊️ What a collection did or, in a dry run, would do. */
@@ -80,9 +88,12 @@ export async function collectStaleTargetsV1(store:string,options:CargoGcControlV
   options.signal?.throwIfAborted();
   if(options.dryRun){removed.push(row);say("would",{path:row.path,bytes:size(row.bytes),hours:hours(row.path)});continue;}
   if(options.satisfied?.())break;
-  if(targetHeldV1(row.path,lock)){held++;say("held",{path:row.path});continue;}
-  if(targetUsedAtMsV1(row.path)>(used.get(row.path)??0)){say("changed",{path:row.path});continue;}
-  await removeCargoGcTreeV1(row.path,options);removed.push(row);say("removed",{path:row.path,bytes:size(row.bytes),hours:hours(row.path)});
+  const taken=holdTargetV1(row.path,lock);
+  if(taken==="held"){held++;say("held",{path:row.path});continue;}
+  try{
+   if(targetUsedAtMsV1(row.path)>(used.get(row.path)??0)){say("changed",{path:row.path});continue;}
+   await removeCargoGcTreeV1(row.path,options);removed.push(row);say("removed",{path:row.path,bytes:size(row.bytes),hours:hours(row.path)});
+  }finally{taken.release();}
   try{rmdirSync(dirname(row.path));}catch{}
  }
  const freedBytes=removed.reduce((sum,row)=>sum+row.bytes,0);

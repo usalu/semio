@@ -20,20 +20,48 @@ name = "cad_editor_panes"
 path = "../../🧪️tests/🪧️panes/🦀️.rs"
 
 [[test]]
-name = "cad_editor_commands"
-path = "../../🧪️tests/🧩️suites/🪢️commands/🦀️.rs"
+name = "cad_editor_commands_lanes"
+path = "../../🧪️tests/🧩️suites/🪢️commands-lanes/🦀️.rs"
 
 [[test]]
-name = "cad_editor_import"
-path = "../../🧪️tests/🧩️suites/📥️import/🦀️.rs"
+name = "cad_editor_commands_operations"
+path = "../../🧪️tests/🧩️suites/🪢️commands-operations/🦀️.rs"
 
 [[test]]
-name = "cad_editor_history"
-path = "../../🧪️tests/🧩️suites/⏪️history/🦀️.rs"
+name = "cad_editor_commands_engagement"
+path = "../../🧪️tests/🧩️suites/🪢️commands-engagement/🦀️.rs"
 
 [[test]]
-name = "cad_editor_view"
-path = "../../🧪️tests/🧩️suites/👁️view/🦀️.rs"
+name = "cad_editor_commands_authority"
+path = "../../🧪️tests/🧩️suites/🪢️commands-authority/🦀️.rs"
+
+[[test]]
+name = "cad_editor_import_progress"
+path = "../../🧪️tests/🧩️suites/📥️import-progress/🦀️.rs"
+
+[[test]]
+name = "cad_editor_import_media"
+path = "../../🧪️tests/🧩️suites/📥️import-media/🦀️.rs"
+
+[[test]]
+name = "cad_editor_history_convergence"
+path = "../../🧪️tests/🧩️suites/⏪️history-convergence/🦀️.rs"
+
+[[test]]
+name = "cad_editor_history_forest"
+path = "../../🧪️tests/🧩️suites/⏪️history-forest/🦀️.rs"
+
+[[test]]
+name = "cad_editor_view_model"
+path = "../../🧪️tests/🧩️suites/👁️view-model/🦀️.rs"
+
+[[test]]
+name = "cad_editor_view_scene"
+path = "../../🧪️tests/🧩️suites/👁️view-scene/🦀️.rs"
+
+[[test]]
+name = "cad_editor_view_example"
+path = "../../🧪️tests/🧩️suites/👁️view-example/🦀️.rs"
 
 [dependencies]
 semio-framework-composition-admission = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }

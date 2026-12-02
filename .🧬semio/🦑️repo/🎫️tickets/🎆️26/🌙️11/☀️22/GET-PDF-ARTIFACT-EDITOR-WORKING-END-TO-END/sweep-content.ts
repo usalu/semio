@@ -270,7 +270,6 @@ async function untilCtx(pane: Pane, predicate: (ctx: Ctx) => boolean, ms = 12_00
   return predicate(await ctxOf(pane));
 }
 const pagesLabel = (language: string, number: number, total: number) => `${language === "de" ? "Seite" : "Page"} ${number} / ${total}`;
-const at = (body: string, needle: string) => body.indexOf(needle);
 
 /** 🔁️ One action with its undo and redo (rail), observed through the page fields, the text-layer rows and, when asked, the canvas hash. */
 async function pcycle(pane: Pane, name: string, id: string, args: Record<string, string>, applied: (ctx: Ctx) => boolean, reverted: (ctx: Ctx) => boolean, canvas = true, wait = 12_000) {
@@ -295,6 +294,35 @@ async function pcycle(pane: Pane, name: string, id: string, args: Record<string,
   return pass;
 }
 
+/** 📑️ Checks each retained page order through both readers while preserving the UI and canvas observations. */
+async function structureCycle(pane: Pane, name: string, lang: "en" | "de", id: string, args: Record<string, string>, applied: string, reverted: string, canvas: boolean, wait = 12_000) {
+  const before = canvas ? await stableHash(pane) : "";
+  const evidence: Record<string, unknown> = { id, args };
+  const observe = async (label: string, expected: string) => {
+    const kinds = expected.split(","), first = kinds[0] === "rich" ? "Rich Fixture Helvetica" : "Page two body";
+    const visible = await untilCtx(pane, ctx => ctx.body.includes(pagesLabel(lang, kinds.length, kinds.length)) && textRows(ctx.body).some(row => row.includes(first)), wait);
+    const saved = await pane.save(`${name}-${label}.pdf`);
+    const reader = oracleContent("structure-stage", saved.path, expected);
+    evidence[label] = { visible, reader: reader.output, ok: visible && reader.ok };
+    return visible && reader.ok;
+  };
+  const run = await pane.act(id, args);
+  evidence.alerts = run.alerts.filter(line => /could not|existiert nicht|does not exist/iu.test(line)).slice(0, 2);
+  const changed = canvas ? await untilHash(pane, hash => hash !== before) : undefined;
+  if (changed) evidence.canvasChanged = changed.ok;
+  const appliedOk = await observe("applied", applied);
+  await pane.press("undo");
+  if (canvas) evidence.canvasReverted = (await untilHash(pane, hash => hash === before)).ok;
+  const undoneOk = await observe("undone", reverted);
+  await pane.press("redo");
+  if (changed) evidence.canvasRedone = (await untilHash(pane, hash => hash === changed.hash)).ok;
+  const redoneOk = await observe("redone", applied);
+  const pass = appliedOk && undoneOk && redoneOk && (!canvas || evidence.canvasChanged === true && evidence.canvasReverted === true && evidence.canvasRedone === true);
+  verdicts.push({ step: `${name}: apply, undo, redo`, pass, evidence });
+  await sleep(800);
+  return pass;
+}
+
 async function pagesStructure(browser: Browser, lang: "en" | "de") {
   const pane = await session(browser, lang === "de" ? "de-DE" : "en-US", `structure-${lang}`);
   const tag = `structure-${lang}`;
@@ -307,19 +335,20 @@ async function pagesStructure(browser: Browser, lang: "en" | "de") {
     const two = rows(2), three = rows(3);
     await pcycle(pane, `${tag} insert-page`, "insert-page", { page: "2", width: "300", height: "400" }, ctx => three(ctx) && !two(ctx), ctx => two(ctx) && !three(ctx), true);
     await pcycle(pane, `${tag} remove-page`, "remove-page", { page: "2" }, ctx => two(ctx) && !three(ctx), ctx => three(ctx), true);
-    const bodyFirst = (ctx: Ctx) => at(ctx.body, "Page two body") >= 0 && at(ctx.body, "Page two body") < at(ctx.body, "Rich Fixture Helvetica");
-    const richFirst = (ctx: Ctx) => at(ctx.body, "Rich Fixture Helvetica") >= 0 && at(ctx.body, "Rich Fixture Helvetica") < at(ctx.body, "Page two body");
-    await pcycle(pane, `${tag} move-page`, "move-page", { page: "2", x: "1" }, bodyFirst, richFirst, true);
-    await pcycle(pane, `${tag} replace-page blank`, "replace-page", { page: "2", payload: "", extra: "", width: "300", height: "300" }, ctx => !ctx.body.includes("Rich Fixture Helvetica"), ctx => ctx.body.includes("Rich Fixture Helvetica"), true);
+    await structureCycle(pane, `${tag} move-page`, lang, "move-page", { page: "2", x: "1" }, "two,rich", "rich,two", true);
+    await structureCycle(pane, `${tag} replace-page blank`, lang, "replace-page", { page: "2", payload: "", extra: "", width: "300", height: "300" }, "two,blank", "two,rich", true);
     await pane.shot(`${tag}-edited`);
     await saveAndReopen(pane, tag, `${tag}.pdf`, ["structure", "{pdf}"], rows => rows.some(row => row.includes("Page two body")) && !rows.some(row => row.includes("Rich Fixture Helvetica")));
     const payload = `data:application/pdf;base64,${Buffer.from(await Bun.file(content).arrayBuffer()).toString("base64")}`;
-    await pcycle(pane, `${tag} merge-document payload`, "merge-document", { page: "3", payload, extra: "2" }, ctx => three(ctx) && textRows(ctx.body).filter(row => row === "Text: Page two body").length === 2, ctx => two(ctx), false, 120_000);
+    await structureCycle(pane, `${tag} merge-document payload`, lang, "merge-document", { page: "3", payload, extra: "2" }, "two,blank,two", "two,blank", false, 120_000);
     const merged = await pane.save(`${tag}-merged.pdf`);
     const mergedCheck = oracleContent("merged-pages", merged.path, content);
     verdicts.push({ step: `${tag}: merged page matches the source text and pixels`, pass: mergedCheck.ok, evidence: { bytes: merged.bytes.byteLength, oracle: mergedCheck.output } });
     await pcycle(pane, `${tag} replace-page from payload`, "replace-page", { page: "1", payload, extra: "1", width: "0", height: "0" }, ctx => textRows(ctx.body).some(row => row.includes("Rich Fixture Helvetica")), ctx => !textRows(ctx.body).some(row => row.includes("Rich Fixture Helvetica")), true, 120_000);
-    await saveAndReopen(pane, `${tag} payload`, `${tag}-payload.pdf`, ["page-transfer", "{pdf}", "payload"], rows => rows.some(row => row.includes("Rich Fixture Helvetica")) && rows.some(row => row.includes("Page two body")));
+    await saveAndReopen(pane, `${tag} payload`, `${tag}-payload.pdf`, ["page-transfer", "{pdf}", "payload"], rows => rows.some(row => row.includes("Rich Fixture Helvetica")) && !rows.some(row => row.includes("Page two body")));
+    const pageThree = await pane.act("go-to-page", { page: "3" });
+    const pageThreeVisible = await until(pane, body => body.split("\n").some(line => line.trim() === pagesLabel(lang, 3, 3)) && textRows(body).some(row => row.includes("Page two body")) && !textRows(body).some(row => row.includes("Rich Fixture Helvetica")));
+    verdicts.push({ step: `${tag} payload: reopened third page shows its source text`, pass: pageThreeVisible && !pageThree.covered, evidence: { pageThree, pageThreeVisible } });
     verdicts.push({ step: `${tag}: no console faults`, pass: faultsOutside(pane).length === 0, evidence: { faults: faultsOutside(pane).slice(0, 6) } });
   } finally { await pane.context.close(); }
 }
@@ -338,7 +367,7 @@ async function pagesProps(browser: Browser, lang: "en" | "de") {
       await refusal(pane, `${tag} set-page-rotation 45`, "set-page-rotation", { page: "1", x: "45" }, /^(?:Die Änderung konnte nicht auf das Dokument angewendet werden|.*Dokument.*)/u);
       await refusal(pane, `${tag} insert-text page 99`, "insert-text", { page: "99", x: "72", y: "600", text: "X", height: "14" }, /^Seite 99 existiert nicht\. Geben Sie eine Seitenzahl von 1 bis \d+ ein\.$/u);
       await pcycle(pane, `${tag} insert-text`, "insert-text", { page: "1", x: "300", y: "600", text: "Grüße Äöü", height: "14" }, ctx => textRows(ctx.body).some(row => row.includes("Grüße Äöü")), ctx => !textRows(ctx.body).some(row => row.includes("Grüße Äöü")), false);
-      await pcycle(pane, `${tag} move-page`, "move-page", { page: "2", x: "1" }, ctx => at(ctx.body, "Page two body") >= 0 && at(ctx.body, "Page two body") < at(ctx.body, "Rich Fixture Helvetica"), ctx => at(ctx.body, "Rich Fixture Helvetica") < at(ctx.body, "Page two body"), true);
+      await structureCycle(pane, `${tag} move-page`, lang, "move-page", { page: "2", x: "1" }, "two,rich", "rich,two", true);
       await saveAndReopen(pane, tag, `${tag}.pdf`, ["props-de", "{pdf}"], () => true);
       verdicts.push({ step: `${tag}: no console faults`, pass: faultsOutside(pane).length === 0, evidence: { faults: faultsOutside(pane).slice(0, 6) } });
       const restored = await pane.open(content);
@@ -411,7 +440,7 @@ async function images(browser: Browser, language: "en" | "de" = "en") {
     const rails = await pane.page.locator(`[data-slot="window-engagement-overlay"]:not([data-folded="true"]) [id$=".engagement.toggle"]`).evaluateAll(toggles => toggles.map(toggle => toggle.id));
     for (const id of rails) {
       const toggle = pane.page.locator(`[id="${id}"]`);
-      await toggle.click({ timeout: 5_000 });
+      await clickUncovered(pane.page, `[id="${id}"]`);
       await pane.page.locator(`[data-folded="true"]`).filter({ has: toggle }).waitFor({ state: "visible", timeout: 5_000 });
     }
     const imageLabel = language === "en" ? "Image" : "Bild";
@@ -466,7 +495,14 @@ async function picks(browser: Browser, language: "en" | "de" = "en") {
     const replaced = await withChooser(pane, "replace-page-pick", { page: "1", extra: "1" }, twoPages);
     const gone = await until(pane, body => !body.includes("Rich Fixture Helvetica"), 40_000);
     verdicts.push({ step: `${tag} replace-page-pick: picker opens and page 1 is replaced`, pass: replaced.chooser && gone, evidence: { chooser: replaced.chooser, gone } });
-    await saveAndReopen(pane, tag, `${tag}.pdf`, ["page-transfer", "{pdf}", "picker"], rows => rows.some(row => row.includes("Page two body")) && !rows.some(row => row.includes("Rich Fixture Helvetica")));
+    await saveAndReopen(pane, tag, `${tag}.pdf`, ["page-transfer", "{pdf}", "picker"], rows => rows.length === 0);
+    const currentPage = (body: string, page: number) => body.split("\n").some(line => line.trim() === pagesLabel(language, page, 3));
+    const blankFirst = await until(pane, body => currentPage(body, 1) && textRows(body).length === 0);
+    const goSecond = await pane.act("go-to-page", { page: "2" });
+    const bodySecond = await until(pane, body => currentPage(body, 2) && textRows(body).some(row => row.includes("Page two body")) && !textRows(body).some(row => row.includes("Rich Fixture Helvetica")));
+    const goFirst = await pane.act("go-to-page", { page: "1" });
+    const returnedFirst = await until(pane, body => currentPage(body, 1) && textRows(body).length === 0);
+    verdicts.push({ step: `${tag}: reopened pages show the blank first page and second-page body`, pass: blankFirst && !goSecond.covered && bodySecond && !goFirst.covered && returnedFirst, evidence: { blankFirst, goSecond, bodySecond, goFirst, returnedFirst } });
     const [download] = await Promise.all([pane.page.waitForEvent("download", { timeout: 40_000 }).catch(() => null), pane.act("extract-pages", { extra: "1" })]);
     let oracleOk = false;
     let output = "no download within 40 s";

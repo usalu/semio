@@ -12,11 +12,21 @@ export type CompileCarvingEntryV1 = Readonly<{ crate: string; target: string; me
 /** 🧬️ One carving family: homogeneous generated shards (`pattern` is a regular expression that must match a whole crate name, on `target`) whose peaks vary from run to run. `measuredMegabytes` is the class measurement, the largest peak observed over any shard of the family (`source` says which warden log lines), and `budgetMegabytes` the budget every shard of the family may reach: the class measurement plus the variance margin of the policy law (at most 10 percent). */
 export type CompileCarvingFamilyV1 = Readonly<{ family: string; pattern: string; target: string; measuredMegabytes: number; budgetMegabytes: number; action: string; source: string }>;
 
-/** 🏗️ The compile-memory policy: the active worker class, the budgets of every class, the closed carving list and the closed carving families. */
-export type CompileBudgetPolicyV1 = Readonly<{ workerClass: string; enforcement: "report" | "fail"; classes: Readonly<Record<string, CompileBudgetClassV1>>; carving: readonly CompileCarvingEntryV1[]; families: readonly CompileCarvingFamilyV1[] }>;
+/** 🔗️ One entry of the closed final-link list: a final link measured above the final budget that waits for a split, its measured peak and the memory grant its build asks the capacity gate for (at least the peak, at most 10 percent above it). */
+export type CompileFinalLinkEntryV1 = Readonly<{ crate: string; target: string; measuredMegabytes: number; grantMegabytes: number; action: string }>;
 
-/** 🎚️ The compile-memory policy of the admission schema (`Policy.unitCeiling`). */
-export const UNIT_CEILING_POLICY_V1: CompileBudgetPolicyV1 = schema.definitions.Policy.const.unitCeiling;
+/** 🏗️ The compile-memory policy: the active worker class, the budgets of every class, the closed carving list, the closed final-link list and the closed carving families. */
+export type CompileBudgetPolicyV1 = Readonly<{ workerClass: string; enforcement: "report" | "fail"; classes: Readonly<Record<string, CompileBudgetClassV1>>; carving: readonly CompileCarvingEntryV1[]; finalLinks: readonly CompileFinalLinkEntryV1[]; families: readonly CompileCarvingFamilyV1[] }>;
+
+/** 🔏️ Reads a compile-memory policy from JSON: `enforcement` is admitted only as `report` or `fail`, anything else is a typed fault. */
+export function compileBudgetPolicyV1(value: Omit<CompileBudgetPolicyV1, "enforcement"> & Readonly<{ enforcement: string }>): CompileBudgetPolicyV1 {
+  const { enforcement } = value;
+  if (enforcement !== "report" && enforcement !== "fail") throw new Error(`compile budget policy: enforcement "${enforcement}" is neither report nor fail`);
+  return { ...value, enforcement };
+}
+
+/** 🎚️ The compile-memory policy of the admission schema (`Policy.unitCeiling`), read through {@link compileBudgetPolicyV1}. */
+export const UNIT_CEILING_POLICY_V1: CompileBudgetPolicyV1 = compileBudgetPolicyV1(schema.definitions.Policy.const.unitCeiling);
 
 /** 🚧️ The crate and target of a unit key (`<package>@<crate>|<target>|<profile>|<crate types>`), or `null` for a malformed key. */
 export function unitKeyPartsV1(key: string): Readonly<{ crate: string; target: string }> | null {
@@ -47,6 +57,20 @@ const flagValues = (tokens: readonly string[], flag: string): string[] => tokens
 /** 🪚️ The carving declaration of a unit: its own entry (`crate` and `target` equal) before the family whose pattern matches the whole crate name on its target (then `measuredMegabytes` is the class measurement), `undefined` for an unlisted unit. */
 export function carvingOfUnitV1(policy: CompileBudgetPolicyV1, unit: Readonly<{ crate: string; target: string }>): Readonly<{ measuredMegabytes: number; budgetMegabytes: number }> | undefined {
   return policy.carving.find((one) => one.crate === unit.crate && one.target === unit.target) ?? policy.families.find((one) => one.target === unit.target && new RegExp(`^(?:${one.pattern})$`, "u").test(unit.crate));
+}
+
+/** 🔗️ The final-link declaration of a unit (`crate` and `target` equal), `undefined` for a unit without one. */
+export function finalLinkOfUnitV1(policy: CompileBudgetPolicyV1, unit: Readonly<{ crate: string; target: string }>): CompileFinalLinkEntryV1 | undefined {
+  return policy.finalLinks.find((one) => one.crate === unit.crate && one.target === unit.target);
+}
+
+/** 🎟️ The memory grant a build of a unit asks the capacity gate for, in megabytes: the most of the budget of its kind (a linked unit is `final`, else `library`), the grant of its final-link entry, the budget of its carving entry and the peak learned on this machine (`learnedMegabytes`, the unit ledger) plus the 10 percent variance margin of the policy. The grant, not the generic ceiling, then governs the unit: the host warden cancels it only above the grant.
+ * @see ../🧬️schema/🔣️.json (`Policy.unitCeiling.finalLinks`) */
+export function unitGrantMegabytesV1(policy: CompileBudgetPolicyV1, unit: Readonly<{ crate: string; target: string; final: boolean }>, learnedMegabytes?: number): number {
+  const budget = policy.classes[policy.workerClass];
+  if (!budget) throw Error(`Unknown worker class ${policy.workerClass}`);
+  const learned = learnedMegabytes !== undefined && Number.isFinite(learnedMegabytes) && learnedMegabytes > 0 ? Math.ceil(learnedMegabytes * 1.1) : 0;
+  return Math.max(unit.final ? budget.finalMegabytes : budget.libraryMegabytes, finalLinkOfUnitV1(policy, unit)?.grantMegabytes ?? 0, carvingOfUnitV1(policy, unit)?.budgetMegabytes ?? 0, learned);
 }
 
 /** 🔎️ The unit a compiler command line (`rustc`, `rustdoc`, `clippy-driver`, arguments split at white space) compiles: its crate (`--crate-name`), its target (`--target`, `host` without) and its crate types (`--crate-type`, comma lists split, plus `bin` for a `--test` executable); `null` for a command that names no crate (a probe such as `rustc -vV`). */

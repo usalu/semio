@@ -12,7 +12,7 @@ export type HostWardenKindV1=Readonly<{name:string;rank:number;pattern:string;ac
 /** 🗃️ The pattern tables classification reads: roots (repo-started by ancestry), identities (repo-owned by what the process is, whatever its ancestry), never (excluded whatever they hold) and the ordered kinds. */
 export type HostWardenTablesV1=Readonly<{roots:readonly string[];identities?:readonly string[];never:readonly string[];kinds:readonly HostWardenKindV1[]}>;
 /** 🌡️ The host numbers the ladder reads (schema `Host`): the memory counters, the free swap and the free space of the swap volume (null where unknown or where swap cannot grow). */
-export type HostWardenHostV1=Readonly<{totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;compressedMegabytes:number|null;pressure:"normal"|"warn"|"critical";swapFreeMegabytes:number|null;swapVolumeFreeMegabytes:number|null;swapFileMegabytes?:number;intervalMilliseconds?:number;swapGrowthMegabytesPerMinute?:number|null}>;
+export type HostWardenHostV1=Readonly<{totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;compressedMegabytes:number|null;pressure:"normal"|"warn"|"critical";swapFreeMegabytes:number|null;swapVolumeFreeMegabytes:number|null;swapFileMegabytes?:number;intervalMilliseconds?:number;swapGrowthMegabytesPerMinute?:number|null;compressedGrowthMegabytesPerMinute?:number|null;compressedOwnedMegabytes?:number|null}>;
 /** 🏔️ The runtime ceiling of a compile unit (schema `Ceiling`): the unit (`<crate>|<target>`), its budget kind, the most its resident footprint may reach, whether it is on the carving list of the admission policy and, then, its measured peak. */
 export type HostWardenCeilingV1=Readonly<{unit:string;kind:"library"|"final";megabytes:number;listed:boolean;measuredMegabytes?:number}>;
 /** 🧾️ One row of the process table (schema `ProcessRow`). */
@@ -46,6 +46,10 @@ export type HostWardenDefinitionV1="Host"|"ProcessRow"|"Subject"|"Previous"|"Act
 export const HOST_WARDEN_POLICY_V1:HostWardenPolicyV1=Object.freeze({...schema.definitions.Policy.const});
 /** 🗃️ The authored pattern tables of the warden, frozen. */
 export const HOST_WARDEN_TABLES_V1:HostWardenTablesV1=Object.freeze({roots:Object.freeze([...schema.definitions.Roots.const]),identities:Object.freeze([...schema.definitions.Identities.const]),never:Object.freeze([...schema.definitions.Never.const]),kinds:Object.freeze(schema.definitions.Kinds.const.map(kind=>Object.freeze({...kind,actions:Object.freeze([...kind.actions])}))) as readonly HostWardenKindV1[]});
+/** 🚪️ The program a warden is started from, as a path below the directory of its loop (schema `Entry`). */
+export const HOST_WARDEN_ENTRY_V1:string=schema.definitions.Entry.const;
+/** 🧬️ The files whose bytes make the code digest of a running warden, as paths below the directory of its loop (schema `Sources`). */
+export const HOST_WARDEN_SOURCES_V1:readonly string[]=Object.freeze([...schema.definitions.Sources.const]);
 /** 🪟️ The platforms by what the warden may do there (schema `Platforms`). */
 export const HOST_WARDEN_PLATFORMS_V1=schema.definitions.Platforms.const;
 /** 🧭️ The anchors of the pattern tables (schema `Anchors`): how workspaces are found in command lines and where the repository browser runtime lives below one. */
@@ -94,8 +98,30 @@ export function parseWardenProcessTableV1(text:string):readonly HostWardenRowV1[
 }
 
 const compiled=new Map<string,RegExp>();
-const pattern=(source:string):RegExp=>{let regex=compiled.get(source);if(regex===undefined){regex=new RegExp(source,"u");compiled.set(source,regex);}return regex;};
+const UNICODE_SYNTAX=/\\[pP]\{|\\u\{/u;
+const pattern=(source:string):RegExp=>{let regex=compiled.get(source);if(regex===undefined){regex=new RegExp(source,UNICODE_SYNTAX.test(source)?"u":"");compiled.set(source,regex);}return regex;};
 const matches=(sources:readonly string[],command:string):boolean=>sources.some(source=>pattern(source).test(command));
+
+type CommandVerdictV1={root?:boolean;identity?:boolean;never?:boolean;kind?:number};
+const verdictTables=new WeakMap<object,Map<string,Map<string,CommandVerdictV1>>>();
+const matchCounter={evaluations:0};
+
+/** 🏎️ How many pattern sets the classification evaluated against a command line since the start of the process: a command line is judged once per table and workspace set and remembered while a process of that command line lives, so an unchanged process table costs no evaluation (the memory of a verdict is dropped with the command line). */
+export function hostWardenMatchEvaluationsV1():number{
+ return matchCounter.evaluations;
+}
+
+const verdictsOf=(tables:object,workspaces:readonly string[]):Map<string,CommandVerdictV1>=>{
+ let byWorkspaces=verdictTables.get(tables);if(byWorkspaces===undefined){byWorkspaces=new Map();verdictTables.set(tables,byWorkspaces);}
+ const key=workspaces.join("\u0000");let verdicts=byWorkspaces.get(key);if(verdicts===undefined){byWorkspaces.clear();verdicts=new Map();byWorkspaces.set(key,verdicts);}
+ return verdicts;
+};
+
+const retainVerdicts=(verdicts:Map<string,CommandVerdictV1>,rows:readonly HostWardenRowV1[]):void=>{
+ if(verdicts.size<=rows.length+256)return;
+ const live=new Set(rows.map(row=>row.command));
+ for(const command of[...verdicts.keys()])if(!live.has(command))verdicts.delete(command);
+};
 
 /** 🆔️ The id of a subject: its pid and the first eight hex digits of the sha256 of its start text, so a reused pid is another subject. */
 export function wardenSubjectIdV1(pid:number,start:string):string{
@@ -107,7 +133,7 @@ export function wardenOwnerLabelV1(command:string,prefixes:readonly string[]=[])
  const space=command.indexOf(" "),executable=space<0?command:command.slice(0,space),rest=space<0?"":command.slice(space);
  let text=executable.slice(executable.lastIndexOf("/")+1)+rest;
  for(const prefix of [...prefixes].filter(Boolean).sort((a,b)=>b.length-a.length))text=text.split(prefix).join("");
- return [...text].slice(0,96).join("");
+ return [...text.slice(0,192)].slice(0,96).join("");
 }
 
 /** 🔭️ What classification may be told besides the table: protected path fragments, a pid the subjects must descend from, the prefixes cut from owner labels, the suspension times of earlier ticks and the workspace roots the anchors of the patterns stand for. */
@@ -141,11 +167,16 @@ export function classifyWardenSubjectsV1(rows:readonly HostWardenRowV1[],tables:
  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),protect=options.protect??[],workspaces=options.workspaces??[];
  const identities=(tables.identities??[]).flatMap(source=>{const text=expandWardenPatternV1(source,workspaces);return text===null?[]:[text];});
  const kinds=tables.kinds.flatMap(kind=>{const text=expandWardenPatternV1(kind.pattern,workspaces);return text===null?[]:[{kind,text}];});
- const root=new Map<number,number>(),blocked=new Map<number,boolean>(),inside=new Map<number,boolean>();
+ const root=new Map<number,number>(),blocked=new Map<number,boolean>(),inside=new Map<number,boolean>(),verdicts=verdictsOf(tables,workspaces);
+ const verdictOf=(command:string):CommandVerdictV1=>{let verdict=verdicts.get(command);if(verdict===undefined){verdict={};verdicts.set(command,verdict);}return verdict;};
+ const isRoot=(command:string):boolean=>{const verdict=verdictOf(command);if(verdict.root===undefined){matchCounter.evaluations++;verdict.root=matches(tables.roots,command);}return verdict.root;};
+ const isIdentity=(command:string):boolean=>{const verdict=verdictOf(command);if(verdict.identity===undefined){matchCounter.evaluations++;verdict.identity=matches(identities,command);}return verdict.identity;};
+ const isNever=(command:string):boolean=>{const verdict=verdictOf(command);if(verdict.never===undefined){matchCounter.evaluations++;verdict.never=matches(tables.never,command);}return verdict.never;};
+ const kindOf=(command:string):HostWardenKindV1|undefined=>{const verdict=verdictOf(command);if(verdict.kind===undefined){matchCounter.evaluations++;verdict.kind=kinds.findIndex(candidate=>pattern(candidate.text).test(command));}return kinds[verdict.kind]?.kind;};
  const chain=(row:HostWardenRowV1):HostWardenRowV1[]=>{const seen=new Set<number>(),path:HostWardenRowV1[]=[];for(let at:HostWardenRowV1|undefined=row;at!==undefined&&!seen.has(at.pid)&&path.length<256;at=byPid.get(at.parent)){seen.add(at.pid);path.push(at);}return path;};
  const rootOf=(row:HostWardenRowV1):number=>{
   const known=root.get(row.pid);if(known!==undefined)return known;
-  const found=chain(row).find(link=>matches(tables.roots,link.command))?.pid??0;
+  const found=chain(row).find(link=>isRoot(link.command))?.pid??0;
   root.set(row.pid,found);return found;
  };
  const blockedOf=(row:HostWardenRowV1):boolean=>{
@@ -162,25 +193,37 @@ export function classifyWardenSubjectsV1(rows:readonly HostWardenRowV1[],tables:
  };
  const found=new Map<number,{row:HostWardenRowV1;kind:HostWardenKindV1}>();
  for(const row of rows){
-  if((rootOf(row)===0&&!matches(identities,row.command))||blockedOf(row)||!insideOf(row)||matches(tables.never,row.command))continue;
-  const kind=kinds.find(candidate=>pattern(candidate.text).test(row.command))?.kind;
+  if((rootOf(row)===0&&!isIdentity(row.command))||blockedOf(row)||!insideOf(row)||isNever(row.command))continue;
+  const kind=kindOf(row.command);
   if(kind!==undefined)found.set(row.pid,{row,kind});
  }
  const adopters=new Set<number>();
  for(const {row} of found.values())for(const link of chain(row).slice(1))adopters.add(link.pid);
  for(const row of rows){
-  if(!adopters.has(row.pid)||found.has(row.pid)||blockedOf(row)||!insideOf(row)||matches(tables.never,row.command))continue;
-  const kind=kinds.find(candidate=>pattern(candidate.text).test(row.command))?.kind;
+  if(!adopters.has(row.pid)||found.has(row.pid)||blockedOf(row)||!insideOf(row)||isNever(row.command))continue;
+  const kind=kindOf(row.command);
   if(kind?.adopts===true)found.set(row.pid,{row,kind});
  }
  for(const [pid,{row,kind}] of[...found])if(kind.standalone===true&&chain(row).slice(1).some(link=>found.has(link.pid)))found.delete(pid);
  const kilobytes=new Map<number,number>(),home=(row:HostWardenRowV1):number|undefined=>chain(row).find(link=>found.has(link.pid))?.pid;
  for(const row of rows){const owner=home(row);if(owner!==undefined){kilobytes.set(owner,(kilobytes.get(owner)??0)+row.memoryKilobytes);if(row.cpuSeconds!==undefined)options.owned?.set(`${row.pid}.${row.start}`,{cpuSeconds:row.cpuSeconds,elapsedSeconds:row.elapsedSeconds});}}
+ retainVerdicts(verdicts,rows);
  const ceilingOf=(kind:HostWardenKindV1,row:HostWardenRowV1):Readonly<{ceiling?:HostWardenCeilingV1}>=>{const ceiling=kind.ceiling==="unit"?runtimeCeilingOfCommandV1(options.ceilings??UNIT_CEILING_POLICY_V1,row.command):null;return ceiling===null?{}:{ceiling};};
  return [...found.values()].sort((left,right)=>left.row.pid-right.row.pid).map(({row,kind})=>{
   const id=wardenSubjectIdV1(row.pid,row.start),since=options.suspendedSince?.get(id),seconds=row.stopped&&since!==undefined&&options.nowMs!==undefined?Math.max(0,Math.floor((options.nowMs-since)/1000)):0,top=byPid.get(rootOf(row))??row;
   return Object.freeze({id,pid:row.pid,parent:row.parent,kind:kind.name,rank:kind.rank,elapsedSeconds:row.elapsedSeconds,megabytes:Math.floor((kilobytes.get(row.pid)??0)/1024),suspended:row.stopped,suspendedSeconds:seconds,canSuspend:kind.actions.includes("suspend"),canCancel:kind.actions.includes("cancel"),start:row.start,owner:wardenOwnerLabelV1(top.command,options.prefixes),scope:kind.scope,signal:kind.signal,...kind.capMegabytes===undefined?{}:{capMegabytes:kind.capMegabytes},...kind.capBasisPoints===undefined?{}:{capBasisPoints:kind.capBasisPoints},...kind.admission===undefined?{}:{admission:kind.admission},...kind.capCritical===true?{capCritical:true}:{},...kind.lastResort===true?{lastResort:true}:{},...ceilingOf(kind,row)});
  });
+}
+
+/** 🗜️ The memory our own processes hold compressed or swapped out (megabytes): the sum of the nonresident part of every process a subject's signal scope reaches (macOS `phys_footprint` minus the resident set, Linux the swapped part), each process once; null when no process of the table carries a nonresident part. It is the share of the host-wide compressed memory that is attributable to us, the rest belongs to processes we do not own.
+ * @see ./🧬️schema/🔣️.json (`compressedOwnedMegabytes`) */
+export function ownedCompressedWardenV1(rows:readonly HostWardenRowV1[],subjects:readonly Readonly<{pid:number;scope?:"process"|"group"|"tree"}>[],tables:HostWardenTablesV1=HOST_WARDEN_TABLES_V1,exclude:ReadonlySet<number>=new Set()):number|null{
+ const byPid=new Map(rows.map(row=>[row.pid,row] as const)),seen=new Set<number>();let kilobytes=0,known=false;
+ for(const subject of subjects)for(const pid of planWardenSignalsV1(rows,subject,tables,exclude)){
+  const row=byPid.get(pid);if(row===undefined||seen.has(pid))continue;seen.add(pid);
+  if(row.nonresidentKilobytes!==undefined){known=true;kilobytes+=row.nonresidentKilobytes;}
+ }
+ return known?Math.ceil(kilobytes/1024):null;
 }
 
 /** 🌿️ The pids a signal to a subject reaches, parent first: the pid for scope `process`, the pids of its process group for `group`, the pid and every descendant for `tree`; the pids in `exclude` (the warden itself and its ancestors) and every process that matches a never pattern are left out. */
@@ -209,11 +252,14 @@ const sheltered=(subject:HostWardenSubjectV1):boolean=>subject.grantMegabytes!==
 /** 📏️ How far a subject runs above the memory its owner holds for it (0 without a claim). */
 const excess=(subject:HostWardenSubjectV1):number=>subject.grantMegabytes===undefined?0:Math.max(0,subject.megabytes-subject.grantMegabytes);
 
-/** 🎯️ The order the danger cancel takes its victims, the first is cancelled first: a last-resort subject (the stage that owns a whole build tree: its own cancel frees next to nothing and costs the whole stage with a bare SIGTERM, while its workers are cancelled and requeued by their owner) after everything else, then whatever is not sheltered ({@link sheltered}, inside its grant) before what is, then the memory the end really frees, largest first (the footprint the kernel charges the whole tree, compressed memory and linkers included: a declared final link or a subject above its grant gets no preference, the panel of the OS costs more than a retry), then a suspended one before a running one (it keeps its compressed memory), then the cheapest to lose ({@link order}). */
-const dearer=(left:HostWardenSubjectV1,right:HostWardenSubjectV1):number=>Number(left.lastResort===true)-Number(right.lastResort===true)||Number(sheltered(left))-Number(sheltered(right))||right.megabytes-left.megabytes||Number(right.suspended)-Number(left.suspended)||order(left,right);
+/** 🪜️ The victim tier of a subject, the lowest goes first: 0 without a claim (ungranted or unadmitted, nobody booked its memory), 1 above its grant (the owner booked less than it uses), 2 within its grant (the owner booked what it uses). */
+const tier=(subject:HostWardenSubjectV1):0|1|2=>subject.grantMegabytes===undefined?0:sheltered(subject)?2:1;
+
+/** 🎯️ The order the danger cancel takes its victims, the first is cancelled first: a last-resort subject (the stage that owns a whole build tree: its own cancel frees next to nothing and costs the whole stage with a bare SIGTERM, while its workers are cancelled and requeued by their owner) after everything else, then the {@link tier} (ungranted, then above the grant by the largest {@link excess} first, then within the grant), then the memory the end really frees, largest first (the footprint the kernel charges the whole tree, compressed memory and linkers included: a declared final link or a subject above its grant gets no preference, the panel of the OS costs more than a retry), then a suspended one before a running one (it keeps its compressed memory), then the cheapest to lose ({@link order}). */
+const dearer=(left:HostWardenSubjectV1,right:HostWardenSubjectV1):number=>Number(left.lastResort===true)-Number(right.lastResort===true)||tier(left)-tier(right)||excess(right)-excess(left)||right.megabytes-left.megabytes||Number(right.suspended)-Number(left.suspended)||order(left,right);
 const clamp=(value:number,low:number,high:number):number=>Math.min(high,Math.max(low,value));
 
-/** 🌊️ How deep the swap and the compressed memory are (schema `Policy`): 2 at or above a danger line, 1 at or above a guard line, 0 below. The swap in use is read as a share of the physical memory and, when swap occupancy is known, also as a share of the existing swap plus the disk space available to grow it above the reserve; the compressed memory as a share of the physical memory. The swap that is still free (swap-free) counts only when the swap volume cannot grow by one more swap file above the reserve, or when the available memory is below the resume line (guard depth) or the guard line (danger depth, else guard depth below the resume line): a host with memory to spare and room to grow the swap is not in danger for allocated swap pages the kernel keeps. The source is the first of swap-used, swap-share and compressed that reaches the depth.
+/** 🌊️ How deep the swap and the compressed memory are (schema `Policy`): 2 at or above a danger line, 1 at or above a guard line, 0 below. The swap in use is read as a share of the physical memory and, when swap occupancy is known, also as a share of the existing swap plus the disk space available to grow it above the reserve; the compressed memory as a share of the physical memory. The swap that is still free (swap-free) counts only when the swap volume cannot grow by one more swap file above the reserve, or when the available memory is below the resume line (guard depth) or the guard line (danger depth, else guard depth below the resume line): a host with memory to spare and room to grow the swap is not in danger for allocated swap pages the kernel keeps. The compressed memory is judged by what is actionable: the whole of it when the kernel pressure is critical, else only the part our own processes hold (`compressedOwnedMegabytes`, the whole when unknown) and only while it grows by `compressedGrowthGuardMegabytesPerMinute` (`compressedGrowthMegabytesPerMinute`); a static size, or one an unowned process holds (an idle daemon), never reaches a line, because it does not compete for the memory until it is touched. The source is the first of swap-used, swap-share and compressed that reaches the depth.
  * @see ./🧬️schema/🔣️.json */
 export function swapDepthHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHostV1):Readonly<{depth:0|1|2;compressed:0|1|2;source:"swap-used"|"swap-share"|"compressed"|"swap-free"|null;compressedSource:"compressed"|"swap-free"|null}>{
  const total=host.totalMegabytes,used=host.swapUsedMegabytes,free=host.swapFreeMegabytes,compressed=host.compressedMegabytes;
@@ -223,11 +269,12 @@ export function swapDepthHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenH
  const guardLine=clamp(Math.floor(total*policy.guardBasisPoints/10000),policy.guardMinimumMegabytes,policy.guardMaximumMegabytes),resumeLine=Math.max(guardLine,Math.floor(total*policy.resumeBasisPoints/10000));
  const rawFreeDepth:0|1|2=free===null||used===null||allocated===0||used*10000<allocated*policy.swapFreeMinimumUsedBasisPoints||used*10000<file*policy.swapFreeMinimumUsedBasisPointsOfFile?0:free*10000<file*policy.swapFreeDangerBasisPointsOfFile?2:free*10000<file*policy.swapFreeGuardBasisPointsOfFile?1:0;
  const freeDepth:0|1|2=rawFreeDepth===0||growth<file?rawFreeDepth:host.availableMegabytes<guardLine?rawFreeDepth:host.availableMegabytes<resumeLine?1:0;
+ const grown=host.compressedGrowthMegabytesPerMinute!==undefined&&host.compressedGrowthMegabytesPerMinute!==null&&host.compressedGrowthMegabytesPerMinute>=policy.compressedGrowthGuardMegabytesPerMinute,counted=host.pressure==="critical"?compressed:grown?host.compressedOwnedMegabytes??compressed:null;
  const live=host.pressure!=="normal"||(host.swapOutMegabytesPerSecond!==null&&host.swapOutMegabytesPerSecond>=policy.swapActiveMegabytesPerSecond)||freeDepth>0||host.availableMegabytes<guardLine;
  const lines=[
   ["swap-used",depthOf(used,total,policy.swapUsedGuardBasisPoints,policy.swapUsedDangerBasisPoints)],
   ["swap-share",swapCapacity>0?depthOf(used,swapCapacity,policy.swapShareGuardBasisPoints,policy.swapShareDangerBasisPoints):0],
-  ["compressed",live?depthOf(compressed,total,policy.compressedGuardBasisPoints,policy.compressedDangerBasisPoints):0],
+  ["compressed",live?depthOf(counted,total,policy.compressedGuardBasisPoints,policy.compressedDangerBasisPoints):0],
   ["swap-free",freeDepth],
  ] as const,depth=Math.max(...lines.map(line=>line[1])) as 0|1|2,exhaustion=Math.max(lines[2][1],lines[3][1]) as 0|1|2;
  return{depth,compressed:exhaustion,source:depth===0?null:lines.find(line=>line[1]===depth)![0],compressedSource:exhaustion===0?null:lines[2][1]===exhaustion?"compressed":"swap-free"};
@@ -266,7 +313,7 @@ export function parseWardenSwapV1(platform:string,texts:Readonly<{usage?:string|
  return{swapFreeMegabytes:null,swapVolumeFreeMegabytes:null};
 }
 
-/** ⚖️ Decides one tick of the warden from the host numbers, the subjects and what the previous tick left; pure, no clock and no I/O. The law of the repair of 2026-11-29 (the OS panel for too little application memory showed although the warden ran), which supersedes whatever below says otherwise: the OS pressure critical is always severe danger and ends consumers (never only suspends); the victims go by the memory their end frees (the footprint of the whole tree, largest first, a suspended one before a running one of the same size), and a subject that frees less than `victimMinimumMegabytes` is never a victim or a pause; suspension is used at guard only, and only for a subject of at most `suspendFootprintMaximumMegabytes` (a stopped process keeps its footprint), never again once suspended `flapMaximumSuspensions` times in the window; the swap room is bounded (`swapRoomMaximumBasisPoints`, `swapRoomMaximumMegabytes`) and a swap that grows by `swapGrowthGuardMegabytesPerMinute` below the resume line is guard (trigger swap-growth); the cap of a kind is also bounded by its `capBasisPoints` share of the host; the root of a heavy tree that runs without a grant (`unadmitted`) is ended with reason unadmitted, refused at any level, still claiming only at danger, newest first. The earlier law: guard, danger and resume lines are shares of the physical memory between their bounds. The level is `danger` below the danger line, with a headroom (available memory plus the swap room, bounded by the free disk of the swap volume, see {@link headroomHostWardenV1}) below the headroom danger line, with the swap or compressed memory at danger depth ({@link swapDepthHostWardenV1}) and the available memory below the guard line, or during acute swapping (the swap traffic at or above `swapActiveMegabytesPerSecond` for `swapSustainedSeconds` in a row, counted by a leaky timer that gains the sample interval on a busy sample and loses it on a quiet one, bounded by twice the span, together with the OS pressure at least warn and the available memory below the resume line; this is severe; a single burst, healthy paging with memory to spare and compressed memory, which the kernel gives back, never are), or, whatever the available memory, with the OS pressure critical or the compressed memory at danger depth; `guard` below the guard line, with a headroom below the headroom guard line, with the OS pressure warn, with the compressed memory at guard depth, or with the swap worked or the swap or compressed memory at guard depth and the available memory below the resume line; else `calm`. So the OS pressure alone is at least tight (new work is held and the cheapest subjects are suspended) and critical alone is critical; only a severe danger cancels (suspended subjects first, until the freed megabytes cover the deficit), a danger from the pressure or the compressed memory alone suspends and cancels what stays suspended too long. The deficit is the distance to the guard line (to the resume line with a deep swap), never less than `pressureDeficitMegabytes` while acute swapping, or pressure or compressed memory without a severe shortage, holds the level. A subject of a build-critical kind (`capCritical`: the compile units, the graph pool children, the slice workers) that crosses its cap is not killed first: the level is at least tight (trigger `cap`), the crossing is reported, and when the host itself has no shortage (every measured line is calm) nothing but a crossing non-critical subject (over its grant) is suspended: a subject within its grant is never paused for another subject's crossing; when the host does lack memory the crossers are suspended first, then the others until the overage is covered (the critical ones keep running while the host is quiet), the crossing is reported as an alarm of action `report`, and the subject is cancelled only when the level is danger, when it stays suspended too long (see below) or when it is over its ceiling. When nothing but the compressed or swapped memory holds the level (pressure normal, available memory at or above the guard line, headroom above its guard line, swap not worked) the level only holds new admissions: nothing is suspended or cancelled for it, and after the configured quiet recovery ticks one suspended subject, the most expensive, is resumed per tick, because compressed memory stays high long after the load is gone. A subject over the cap of its kind (`capMegabytes` of the kind, at most `capMaximumBasisPoints` of the physical memory) is cancelled at any level. A subject whose runtime ceiling (`ceiling`, set for compile units) is below its megabytes is cancelled at any level at once, before every cap and every shedding, build-critical or not (a unit does not outgrow the budget its kind or its carving entry declares); the cancel counts as freed memory. The level is quiet when no measured signal is at or below its line: the available memory at or above the guard line, the headroom at or above its guard line, the swap traffic not sustained above `swapActiveMegabytesPerSecond` and the OS pressure not critical; the OS pressure `warn` and the compressed or swapped memory alone are only felt by the kernel, so a quiet level holds new admissions and suspends and cancels nothing (a suspended subject is resumed after the quiet recovery ticks, one per tick, the dearest first). A suspended subject that stays suspended for `suspendMaximumSeconds` is overdue; it is cancelled only while a measured signal is at or below its line (not quiet) and not calm, and resumed when it cannot be cancelled or the level is quiet or calm, with quiet recovery ticks required before a quiet guard resumes. A subject within the memory its owner holds for it (`grantMegabytes`, see {@link applyWardenClaimsV1}) is never cancelled as overdue and is cancelled at danger only when the level is severe, after every subject not within a grant, the furthest above its grant first. A subject its owner holds stopped (`held`) is never a cancel candidate: it is stopped by its owner, not by a failed suspension, and its claim ends within `claimMaximumMilliseconds`. A sheltered subject is also suspended after the subjects not within a grant, and is not a cancel candidate while a subject not within a grant still waits for its pause deadline. A danger cancel is taken only after suspension failed (a pausable subject stays suspended for `pauseDeadlineSeconds`, a cancel-only subject only when every pausable one did) and then in the order of `dearer` (a subject over its cap or ceiling is cancelled before that, then the largest, so a small step is never cancelled before a large process). Victims, suspended, go in the order of `order`: not build-critical first, then the least work lost per megabyte freed (elapsed wall seconds per megabyte), then the cost rank. A subject suspended `flapMaximumSuspensions` times within `flapWindowSeconds`, or resumed less than `resumeHoldSeconds` ago, is not suspended again (damped) unless the level is severe danger. Overdue suspended subjects are cancelled (not calm and not quiet) or resumed (cannot cancel, quiet or calm); in guard and danger the cheapest running subjects are suspended until the suspended megabytes cover the deficit, the most expensive `keepRunning` keeps running unless the swapping is acute; after `calmTicks` calm ticks above the resume line one suspended subject is resumed per tick. A recovered host (quiet or calm, above the resume line, `calmTicks` ticks in a row, a hysteresis between the guard and the resume line; a build-critical subject that still runs over its cap does not delay it, it only holds admissions)  resumes one subject per tick and then waits `resumeSettleSeconds` (`previous.resumedSeconds`) before the next, in the order of the stuck ones (suspended for `suspendHardMaximumSeconds`) first, then the largest grant (the megabytes without a grant), then the longest suspended, then the dearest: the largest holds the most work and takes longest to page in, so it goes first while the host has the most room, and the small ones page in cheaply afterwards. A subject that is overdue is resumed on a recovered host whatever its page-in cost (a swapped-out subject can never be given its whole footprint as available memory; before it is overdue the page-in must fit the room above the guard line), except an unsheltered cancellable one that does not fit, which is cancelled. A subject suspended for `suspendHardMaximumSeconds` is never left: on a recovered host it is resumed first, otherwise it is cancelled (reason `limit`, bilingual, retryable) and a subject that cannot be cancelled is resumed.
+/** ⚖️ Decides one tick of the warden from the host numbers, the subjects and what the previous tick left; pure, no clock and no I/O. The law of 2026-11-30: a unit that runs under a capacity grant is governed by its grant (cancelled only above it, by the grant law), never by the generic ceiling of its kind, which is then a carving report only; the ceiling is a kill rule for an ungranted unit alone. The law of the repair of 2026-11-29 (the OS panel for too little application memory showed although the warden ran), which supersedes whatever below says otherwise: the OS pressure critical is always severe danger and ends consumers (never only suspends); the victims go by the memory their end frees (the footprint of the whole tree, largest first, a suspended one before a running one of the same size), and a subject that frees less than `victimMinimumMegabytes` is never a victim or a pause; suspension is used at guard only, and only for a subject of at most `suspendFootprintMaximumMegabytes` (a stopped process keeps its footprint), never again once suspended `flapMaximumSuspensions` times in the window; the swap room is bounded (`swapRoomMaximumBasisPoints`, `swapRoomMaximumMegabytes`) and a swap that grows by `swapGrowthGuardMegabytesPerMinute` below the resume line is guard (trigger swap-growth); the cap of a kind is also bounded by its `capBasisPoints` share of the host; the root of a heavy tree that runs without a grant (`unadmitted`) is ended with reason unadmitted, refused at any level, still claiming only at danger, newest first. The earlier law: guard, danger and resume lines are shares of the physical memory between their bounds. The level is `danger` below the danger line, with a headroom (available memory plus the swap room, bounded by the free disk of the swap volume, see {@link headroomHostWardenV1}) below the headroom danger line, with the swap or compressed memory at danger depth ({@link swapDepthHostWardenV1}) and the available memory below the guard line, or during acute swapping (the swap traffic at or above `swapActiveMegabytesPerSecond` for `swapSustainedSeconds` in a row, counted by a leaky timer that gains the sample interval on a busy sample and loses it on a quiet one, bounded by twice the span, together with the OS pressure at least warn and the available memory below the resume line; this is severe; a single burst, healthy paging with memory to spare and compressed memory, which the kernel gives back, never are), or, whatever the available memory, with the OS pressure critical or the compressed memory at danger depth; `guard` below the guard line, with a headroom below the headroom guard line, with the OS pressure warn, with the compressed memory at guard depth, or with the swap worked or the swap or compressed memory at guard depth and the available memory below the resume line; else `calm`. So the OS pressure alone is at least tight (new work is held and the cheapest subjects are suspended) and critical alone is critical; only a severe danger cancels (suspended subjects first, until the freed megabytes cover the deficit), a danger from the pressure or the compressed memory alone suspends and cancels what stays suspended too long. The deficit is the distance to the guard line (to the resume line with a deep swap), never less than `pressureDeficitMegabytes` while acute swapping, or pressure or compressed memory without a severe shortage, holds the level. A subject of a build-critical kind (`capCritical`: the compile units, the graph pool children, the slice workers) that crosses its cap is not killed first: the level is at least tight (trigger `cap`), the crossing is reported, and when the host itself has no shortage (every measured line is calm) nothing but a crossing non-critical subject (over its grant) is suspended: a subject within its grant is never paused for another subject's crossing; when the host does lack memory the crossers are suspended first, then the others until the overage is covered (the critical ones keep running while the host is quiet), the crossing is reported as an alarm of action `report`, and the subject is cancelled only when the level is danger, when it stays suspended too long (see below) or when it is over its ceiling. When nothing but the compressed or swapped memory holds the level (pressure normal, available memory at or above the guard line, headroom above its guard line, swap not worked) the level only holds new admissions: nothing is suspended or cancelled for it, and after the configured quiet recovery ticks one suspended subject, the most expensive, is resumed per tick, because compressed memory stays high long after the load is gone. A subject over the cap of its kind (`capMegabytes` of the kind, at most `capMaximumBasisPoints` of the physical memory) is cancelled at any level. A subject whose runtime ceiling (`ceiling`, set for compile units) is below its megabytes is cancelled at any level at once, before every cap and every shedding, build-critical or not (a unit does not outgrow the budget its kind or its carving entry declares); the cancel counts as freed memory. The level is quiet when no measured signal is at or below its line: the available memory at or above the guard line, the headroom at or above its guard line, the swap traffic not sustained above `swapActiveMegabytesPerSecond` and the OS pressure not critical; the OS pressure `warn` and the compressed or swapped memory alone are only felt by the kernel, so a quiet level holds new admissions and suspends and cancels nothing (a suspended subject is resumed after the quiet recovery ticks, one per tick, the dearest first). A suspended subject that stays suspended for `suspendMaximumSeconds` is overdue; it is cancelled only while a measured signal is at or below its line (not quiet) and not calm, and resumed when it cannot be cancelled or the level is quiet or calm, with quiet recovery ticks required before a quiet guard resumes. A subject within the memory its owner holds for it (`grantMegabytes`, see {@link applyWardenClaimsV1}) is never cancelled as overdue and is cancelled at danger only when the level is severe, after every subject not within a grant, the furthest above its grant first. A subject its owner holds stopped (`held`) is never a cancel candidate: it is stopped by its owner, not by a failed suspension, and its claim ends within `claimMaximumMilliseconds`. A sheltered subject is also suspended after the subjects not within a grant, and is not a cancel candidate while a subject not within a grant still waits for its pause deadline. A danger cancel is taken only after suspension failed (a pausable subject stays suspended for `pauseDeadlineSeconds`, a cancel-only subject only when every pausable one did) and then in the order of `dearer` (a subject over its cap or ceiling is cancelled before that, then the largest, so a small step is never cancelled before a large process). Victims, suspended, go in the order of `order`: not build-critical first, then the least work lost per megabyte freed (elapsed wall seconds per megabyte), then the cost rank. A subject suspended `flapMaximumSuspensions` times within `flapWindowSeconds`, or resumed less than `resumeHoldSeconds` ago, is not suspended again (damped) unless the level is severe danger. Overdue suspended subjects are cancelled (not calm and not quiet) or resumed (cannot cancel, quiet or calm); in guard and danger the cheapest running subjects are suspended until the suspended megabytes cover the deficit, the most expensive `keepRunning` keeps running unless the swapping is acute; after `calmTicks` calm ticks above the resume line one suspended subject is resumed per tick. A recovered host (quiet or calm, above the resume line, `calmTicks` ticks in a row, a hysteresis between the guard and the resume line; a build-critical subject that still runs over its cap does not delay it, it only holds admissions)  resumes one subject per tick and then waits `resumeSettleSeconds` (`previous.resumedSeconds`) before the next, in the order of the stuck ones (suspended for `suspendHardMaximumSeconds`) first, then the largest grant (the megabytes without a grant), then the longest suspended, then the dearest: the largest holds the most work and takes longest to page in, so it goes first while the host has the most room, and the small ones page in cheaply afterwards. A subject that is overdue is resumed on a recovered host whatever its page-in cost (a swapped-out subject can never be given its whole footprint as available memory; before it is overdue the page-in must fit the room above the guard line), except an unsheltered cancellable one that does not fit, which is cancelled. A subject suspended for `suspendHardMaximumSeconds` is never left: on a recovered host it is resumed first, otherwise it is cancelled (reason `limit`, bilingual, retryable) and a subject that cannot be cancelled is resumed.
  * @see ./🧬️schema/🔣️.json */
 export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHostV1,subjects:readonly HostWardenSubjectV1[],previous:HostWardenPreviousV1):HostWardenDecisionV1{
  const total=host.totalMegabytes,available=host.availableMegabytes;
@@ -275,14 +322,14 @@ export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHost
  const swapMilliseconds=clamp((previous.swapMilliseconds??0)+(swapBusy?elapsedMilliseconds:-elapsedMilliseconds),0,2*sustainedMilliseconds),swapWorked=swapMilliseconds>=sustainedMilliseconds;
  const room=headroomHostWardenV1(policy,host),headroom=room.headroomMegabytes,deep=swapDepthHostWardenV1(policy,host),pressure=host.pressure==="critical"?2:host.pressure==="warn"?1:0,growing=host.swapGrowthMegabytesPerMinute!==undefined&&host.swapGrowthMegabytesPerMinute!==null&&host.swapGrowthMegabytesPerMinute>=policy.swapGrowthGuardMegabytesPerMinute;
  const kills=(subject:HostWardenSubjectV1):boolean=>subject.canCancel&&subject.keepsProgress!==true&&subject.megabytes>=policy.victimMinimumMegabytes,critical=(subject:HostWardenSubjectV1):boolean=>subject.capCritical===true,canPause=(subject:HostWardenSubjectV1):boolean=>subject.canSuspend&&subject.canCancel,capOf=(subject:HostWardenSubjectV1):number=>subject.grantMegabytes===undefined?Math.min(subject.capMegabytes!,Math.floor(total*policy.capMaximumBasisPoints/10000),subject.capBasisPoints===undefined?Infinity:Math.floor(total*subject.capBasisPoints/10000)):Math.floor(total*policy.capMaximumBasisPoints/10000);
- const over=(subject:HostWardenSubjectV1):boolean=>subject.ceiling!==undefined&&subject.canCancel&&subject.megabytes>subject.ceiling.megabytes;
+ const exceeds=(subject:HostWardenSubjectV1):boolean=>subject.ceiling!==undefined&&subject.canCancel&&subject.megabytes>subject.ceiling.megabytes,over=(subject:HostWardenSubjectV1):boolean=>exceeds(subject)&&subject.grantMegabytes===undefined;
  const capCrossed=(subject:HostWardenSubjectV1):boolean=>subject.canCancel&&(over(subject)||subject.capMegabytes!==undefined&&critical(subject)&&subject.megabytes>capOf(subject));
  const spare=available>=resume&&(headroom===null||headroom>=room.headroomGuardMegabytes)&&deep.depth===0&&pressure===0&&!growing;
  const grantOver=(subject:HostWardenSubjectV1):boolean=>subject.canCancel&&subject.infrastructure!==true&&subject.grantMegabytes!==undefined&&!spare&&excess(subject)>=Math.max(policy.grantOverMinimumMegabytes,Math.floor(subject.grantMegabytes*policy.grantOverBasisPoints/10000));
  const crossed=subjects.filter(subject=>capCrossed(subject)||grantOver(subject)),crossedIds=new Set(crossed.map(subject=>subject.id)),overage=crossed.reduce((sum,subject)=>sum+(capCrossed(subject)?subject.megabytes-(over(subject)?subject.ceiling!.megabytes:capOf(subject)):excess(subject)),0);
  const acute=swapWorked&&pressure>=1&&available<resume;
  const roomy=pressure<2&&available>=guard&&(headroom===null||headroom>=room.headroomDangerMegabytes)&&deep.depth<2,severe=available<danger||(headroom!==null&&headroom<room.headroomDangerMegabytes)||(deep.depth===2&&available<guard)||acute||pressure===2;
- const base:HostWardenDecisionV1["level"]=severe||pressure===2||deep.compressed===2?"danger":available<guard||(headroom!==null&&headroom<room.headroomGuardMegabytes)||pressure>=1||deep.compressed>=1||((swapWorked||growing||deep.depth>=1)&&available<resume)?"guard":"calm",level:HostWardenDecisionV1["level"]=base==="calm"&&crossed.length>0?"guard":base;
+ const base:HostWardenDecisionV1["level"]=severe||deep.compressed===2?"danger":available<guard||(headroom!==null&&headroom<room.headroomGuardMegabytes)||pressure>=1||deep.compressed>=1||((swapWorked||growing||deep.depth>=1)&&available<resume)?"guard":"calm",level:HostWardenDecisionV1["level"]=base==="calm"&&crossed.length>0?"guard":base;
  const trigger:HostWardenTriggerV1|null=level==="calm"?null:base==="calm"?crossed.some(capCrossed)?"cap":"grant":available<(level==="danger"?danger:guard)?"available":headroom!==null&&headroom<(level==="danger"?room.headroomDangerMegabytes:room.headroomGuardMegabytes)?"headroom":level==="danger"?deep.depth===2&&available<guard?deep.source!:deep.compressed===2?deep.compressedSource!:pressure===2?"pressure":"swapping":pressure===1?"pressure":deep.compressed>=1?deep.compressedSource!:deep.depth>=1&&available<resume&&deep.source!==null?deep.source:growing&&!swapWorked?"swap-growth":"swap";
  const quiet=pressure<2&&available>=guard&&!(headroom!==null&&headroom<room.headroomGuardMegabytes)&&!swapWorked&&!growing;
  const calmTicks=level==="calm"?(previous.level==="calm"||previous.calmTicks>0?previous.calmTicks:0)+1:quiet&&available>=resume?previous.calmTicks+1:0,quietReady=quiet&&calmTicks>=policy.calmTicks&&available>=resume;
@@ -308,8 +355,8 @@ export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHost
   acted.add(subject.id);
  };
  for(const subject of [...subjects].sort(order)){
-  if(!over(subject))continue;
-  if(level!=="danger"||!mayCancel){actions.push({action:"report",id:subject.id,reason:"ceiling"});continue;}
+  if(!exceeds(subject))continue;
+  if(!over(subject)||level!=="danger"||!mayCancel){actions.push({action:"report",id:subject.id,reason:"ceiling"});continue;}
   actions.push({action:"cancel",id:subject.id,reason:"ceiling"});acted.add(subject.id);capped+=subject.megabytes;
  }
  for(const subject of [...subjects].sort(order)){
@@ -321,7 +368,7 @@ export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHost
  }
  const overdue=subjects.filter(subject=>subject.suspended&&subject.suspendedSeconds>=(heavy(subject)?policy.heavySuspendMaximumSeconds:policy.suspendMaximumSeconds)&&!acted.has(subject.id)).sort(order);
  const cancelled:HostWardenSubjectV1[]=[];
- for(const subject of subjects.filter(candidate=>candidate.unadmitted!==undefined&&candidate.canCancel&&!acted.has(candidate.id)&&(candidate.unadmitted==="refused"||level==="danger")).sort((left,right)=>left.elapsedSeconds-right.elapsedSeconds||right.megabytes-left.megabytes||left.pid-right.pid)){
+ for(const subject of subjects.filter(candidate=>candidate.unadmitted!==undefined&&candidate.canCancel&&candidate.megabytes>=policy.unadmittedCancelMinimumMegabytes&&!acted.has(candidate.id)&&(candidate.unadmitted==="refused"||level==="danger")).sort((left,right)=>left.elapsedSeconds-right.elapsedSeconds||right.megabytes-left.megabytes||left.pid-right.pid)){
   if(cancels>=policy.maximumCancelsPerTick)break;
   cancel(subject,"unadmitted");cancelled.push(subject);
  }
@@ -334,9 +381,10 @@ export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHost
   const deficit=deficitOf();
   let freed=capped+cancelled.reduce((sum,subject)=>sum+subject.megabytes,0);
   const workDone=subjects.every(candidate=>candidate.infrastructure===true||!candidate.canCancel||candidate.suspended||acted.has(candidate.id));
-  const candidates=subjects.filter(subject=>kills(subject)&&!acted.has(subject.id)&&subject.held!==true&&!(roomy&&sheltered(subject))&&(subject.infrastructure!==true||workDone)).sort(dearer);
+  const candidates=subjects.filter(subject=>kills(subject)&&!acted.has(subject.id)&&subject.held!==true&&!(roomy&&sheltered(subject))&&!(tier(subject)===2&&subject.suspended&&subject.suspendedSeconds<policy.pauseDeadlineSeconds)&&(subject.infrastructure!==true||workDone)).sort(dearer);
   for(const subject of candidates){
    if(freed>=deficit||cancels>=policy.maximumCancelsPerTick)break;
+   if(tier(subject)===2&&!subject.suspended&&canPause(subject)&&!damped(subject)&&suspends<policy.maximumSuspendsPerTick){actions.push({action:"suspend",id:subject.id,reason:"danger"});acted.add(subject.id);suspends++;continue;}
    cancel(subject,"danger");freed+=subject.megabytes;
   }
  }
@@ -426,10 +474,10 @@ export function topWardenOthersV1(rows:readonly HostWardenRowV1[],subjects:reado
  return [...groups.values()].sort((left,right)=>right.kilobytes-left.kilobytes||left.root.pid-right.root.pid).slice(0,Math.max(0,count)).map(group=>Object.freeze({pid:group.root.pid,megabytes:Math.floor(group.kilobytes/1024),processes:group.processes,command:wardenOwnerLabelV1(group.root.command,prefixes)}));
 }
 
-/** 🎟️ One live grant of the capacity gate as the warden reads it: the process that holds it and the megabytes the gate reserved for it. */
-export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;startMs?:number}>;
+/** 🎟️ One live grant of the capacity gate: its process, reserved megabytes and, for a supplementary growth, the parent grant id. */
+export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;startMs?:number;parentId?:string}>;
 
-/** 🛟️ Gives every live grant a subject, so a grant is enforced whatever its process runs: a subject at the pid of a grant carries the sum of the reservations booked on it; a subject without a grant of its own below a granted process carries the reservation of its nearest granted ancestor, so a kind cap never cancels work its owner booked memory for (the whole tree stays bounded by the `granted` subject of that ancestor); a grant whose pid is no subject (a test runner, a shell, an editor job started by the owner) becomes the subject `granted` of its whole process tree (everything below the pid, including other subjects), which the danger cancel takes after every other candidate (`lastResort`). A grant whose pid is not in the table, or whose start time (`startMs`, tolerance `startToleranceMilliseconds`) is another process, is ignored. Pure.
+/** 🛟️ Gives every live grant a subject, so a grant is enforced whatever its process runs: a subject at the pid of a grant carries the sum of the reservations booked on it; a subject without a grant of its own below a granted process carries the reservation of its nearest granted ancestor, so a kind cap never cancels work its owner booked memory for (the whole tree stays bounded by the `granted` subject of that ancestor); a grant whose pid is no subject (a test runner, a shell, an editor job started by the owner) becomes the subject `granted` of its whole process tree (everything below the pid, including other subjects), which the danger cancel takes after every other candidate (`lastResort`). A supplementary growth linked to a live ancestor grant adds the ancestor reservation to the child and its own reservation to the parent tree; unrelated grants remain independent. A grant whose pid is not in the table, or whose start time (`startMs`, tolerance `startToleranceMilliseconds`) is another process, is ignored. Pure.
  * @see ./🧬️schema/🔣️.json (`grantOverMinimumMegabytes`, `grantOverBasisPoints`) */
 export function grantedWardenSubjectsV1(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],nowMs:number,startToleranceMilliseconds:number=5000,suspendedSince:ReadonlyMap<string,number>=new Map()):readonly HostWardenSubjectV1[]{
  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),booked=new Map<number,number>();
@@ -437,6 +485,13 @@ export function grantedWardenSubjectsV1(rows:readonly HostWardenRowV1[],subjects
   const row=byPid.get(grant.pid);
   if(row===undefined||grant.startMs!==undefined&&Math.abs(nowMs-row.elapsedSeconds*1000-grant.startMs)>startToleranceMilliseconds)continue;
   booked.set(grant.pid,(booked.get(grant.pid)??0)+grant.reservedMegabytes);
+ }
+ const valid=grants.filter(grant=>{const row=byPid.get(grant.pid);return row!==undefined&&(grant.startMs===undefined||Math.abs(nowMs-row.elapsedSeconds*1000-grant.startMs)<=startToleranceMilliseconds);}),byId=new Map(valid.map(grant=>[grant.id,grant] as const)),linked=new Set<string>();
+ for(const growth of valid){
+  const parent=byId.get(growth.parentId??"");if(parent===undefined||parent.pid===growth.pid)continue;
+  const seen=new Set<number>();let at=byPid.get(growth.pid)?.parent,descends=false;
+  while(at!==undefined&&!seen.has(at)){if(at===parent.pid){descends=true;break;}seen.add(at);at=byPid.get(at)?.parent;}
+  if(descends){const key=String(growth.pid)+":"+parent.id;if(!linked.has(key)){linked.add(key);booked.set(growth.pid,(booked.get(growth.pid)??0)+parent.reservedMegabytes);}booked.set(parent.pid,(booked.get(parent.pid)??0)+growth.reservedMegabytes);}
  }
  const children=new Map<number,number[]>();for(const row of rows){const list=children.get(row.parent)??[];list.push(row.pid);children.set(row.parent,list);}
  const tree=(pid:number):number=>{let kilobytes=0;const seen=new Set<number>();for(const stack=[pid];stack.length>0;){const at=stack.pop()!;if(seen.has(at))continue;seen.add(at);const row=byPid.get(at);if(row===undefined)continue;kilobytes+=row.memoryKilobytes;stack.push(...children.get(at)??[]);}return Math.floor(kilobytes/1024);};
@@ -527,12 +582,32 @@ export function applyWardenClaimsV1(subjects:readonly HostWardenSubjectV1[],clai
  });
 }
 
+const TREE_SCAN_CHARACTERS=4096;
+const BUN_RUNTIME="/runtimes/bun/";
+const isHexCode=(code:number):boolean=>code>=48&&code<=57||code>=97&&code<=102;
+const isSpaceText=(text:string):boolean=>/\s/u.test(text);
+
+/** 🏎️ Replaces every `<path>/runtimes/bun/<hex>/bun ` of a command line by `bun `, in one pass over the text (the same cut as the regular expression `\S*\/runtimes\/bun\/[0-9a-f]+\/bun ` makes, without its quadratic backtracking over a long token). */
+export function shortenWardenBunRuntimeV1(text:string):string{
+ let result="",copied=0,search=0;
+ for(let at=text.indexOf(BUN_RUNTIME,search);at>=0;at=text.indexOf(BUN_RUNTIME,search)){
+  let end=at+BUN_RUNTIME.length;
+  while(end<text.length&&isHexCode(text.charCodeAt(end)))end++;
+  if(end>at+BUN_RUNTIME.length&&text.startsWith("/bun ",end)){
+   let start=at;
+   while(start>copied&&!isSpaceText(text[start-1]!))start--;
+   result+=text.slice(copied,start)+"bun ";copied=end+5;search=copied;
+  }else search=at+1;
+ }
+ return result+text.slice(copied);
+}
+
 /** 🌲️ The heaviest processes of the repository for the state file: a process counts when its command line names one of the `workspaces`, when it is one of the `roots` (the subjects the warden classified, which may be orphans of a dead command) or when it descends from one that does; the workspace root shows as `~` and the bun runtime path as `bun` in the command; at most `limit` rows, the most CPU time first, then the most memory, then the lowest pid, so the same table gives the same rows. Pure.
  * @see ./🧪️tests/🌲️tree/🐍️.py */
 export function wardenTreeV1(rows:readonly HostWardenRowV1[],workspaces:readonly string[],limit:number=12,roots:readonly number[]=[]):readonly HostWardenTreeRowV1[]{
  const byPid=new Map(rows.map(row=>[row.pid,row])),inside=new Map<number,boolean>();
  const rooted=new Set(roots),named=(row:HostWardenRowV1)=>rooted.has(row.pid)||workspaces.some(root=>root!==""&&row.command.includes(root));
- const short=(command:string)=>workspaces.reduce((text,root)=>root===""?text:text.split(root).join("~"),command).replace(/\S*\/runtimes\/bun\/[0-9a-f]+\/bun /gu,"bun ");
+ const short=(command:string)=>shortenWardenBunRuntimeV1(workspaces.reduce((text,root)=>root===""?text:text.split(root).join("~"),command.slice(0,TREE_SCAN_CHARACTERS)));
  const decide=(row:HostWardenRowV1,seen:Set<number>):boolean=>{
   const known=inside.get(row.pid);if(known!==undefined)return known;
   if(seen.has(row.pid))return false;
@@ -540,6 +615,14 @@ export function wardenTreeV1(rows:readonly HostWardenRowV1[],workspaces:readonly
   const parent=byPid.get(row.parent),value=named(row)||parent!==undefined&&parent.pid!==row.pid&&decide(parent,seen);
   inside.set(row.pid,value);return value;
  };
- return rows.filter(row=>decide(row,new Set())).map(row=>({pid:row.pid,parent:row.parent,elapsedSeconds:row.elapsedSeconds,...row.cpuSeconds===undefined?{}:{cpuSeconds:row.cpuSeconds},megabytes:Math.floor(row.memoryKilobytes/1024),command:short(row.command).slice(0,240)}))
-  .sort((left,right)=>(right.cpuSeconds??-1)-(left.cpuSeconds??-1)||right.megabytes-left.megabytes||left.pid-right.pid).slice(0,limit);
+ return rows.filter(row=>decide(row,new Set()))
+  .sort((left,right)=>(right.cpuSeconds??-1)-(left.cpuSeconds??-1)||Math.floor(right.memoryKilobytes/1024)-Math.floor(left.memoryKilobytes/1024)||left.pid-right.pid).slice(0,limit)
+  .map(row=>({pid:row.pid,parent:row.parent,elapsedSeconds:row.elapsedSeconds,...row.cpuSeconds===undefined?{}:{cpuSeconds:row.cpuSeconds},megabytes:Math.floor(row.memoryKilobytes/1024),command:short(row.command).slice(0,240)}));
+}
+
+/** ⏲️ How long the loop of the warden waits before its next tick: the authored interval of the tick (`baseMilliseconds`: quiet, calm, tight or the observe-only beat), stretched so the tick never takes more than its duty share of one core (`dutyCalmBasisPoints` while calm, `dutyTightBasisPoints` while guarded; the wait is `cost x (10000 - duty) / duty`) and never beyond `paceMaximumMilliseconds`, so a slow tick makes the warden slower and never silent. `costMilliseconds` is the median duration of the latest ticks.
+ * @see ./🧬️schema/🔣️.json */
+export function paceHostWardenV1(policy:HostWardenPolicyV1,input:Readonly<{baseMilliseconds:number;costMilliseconds:number;tight:boolean}>):number{
+ const duty=input.tight?policy.dutyTightBasisPoints:policy.dutyCalmBasisPoints,needed=Math.ceil(Math.max(0,input.costMilliseconds)*(10000-duty)/duty);
+ return Math.min(Math.max(input.baseMilliseconds,needed),Math.max(input.baseMilliseconds,policy.paceMaximumMilliseconds));
 }

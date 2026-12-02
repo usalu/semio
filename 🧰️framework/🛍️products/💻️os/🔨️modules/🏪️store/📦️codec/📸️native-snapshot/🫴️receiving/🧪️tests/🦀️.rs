@@ -37,3 +37,19 @@ fn original_snapshot_record_prefixes_retire_through_the_same_original_snapshot_r
   retire(owner,stock());
  }
 }
+
+#[test]
+fn original_owned_record_receiving_moves_text_backing_into_the_typed_result(){
+ let expected:OriginalRecord=serde_json::from_str(r#"{"text":"owned source remains the same 雪","items":["one","two"]}"#).unwrap();let source=wire(&expected);
+ let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);
+ let(mut owner,_)=OriginalSnapshotRecordReceiving::<OriginalRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();
+ for turn in 0..100000{if owner.record_is_ready(){break}step_once(&mut owner,&source,&mut native);assert!(turn<99999,"record parsing did not settle")}
+ let original={
+  let Some(FieldValue::Record(record))=owner.generic.value.as_ref()else{panic!("the exact parsed record is retained")};
+  let mut matching=record.fields.values().filter_map(|field|match field{FieldValue::Text(text)if text==&expected.text=>Some(text.as_ptr()),_=>None});
+  let original=matching.next().expect("the parsed record owns the expected text");assert!(matching.next().is_none(),"the observed field is unique");original
+ };
+ for turn in 0..100000{if owner.is_ready(){break}step_once(&mut owner,&source,&mut native);assert!(turn<99999,"owned field receiving did not settle")}
+ let mut output=None;owner.take_into(&mut output,stock()).unwrap();let output=output.expect("typed output");assert_eq!(output,expected);assert_eq!(output.text.as_ptr(),original,"owned binding must transfer the actual string allocation");
+ while !owner.terminal_is_empty(){close_once(&mut owner);}retire(output,stock());
+}

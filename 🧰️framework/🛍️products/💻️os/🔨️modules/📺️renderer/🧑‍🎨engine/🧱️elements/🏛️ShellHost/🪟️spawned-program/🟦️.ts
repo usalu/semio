@@ -125,6 +125,44 @@ export function treeWindowViewFieldsOfProgramV1<F extends { readonly treeWindows
   return (treeWindows.length > 0 ? { ...rest, treeWindows } : rest) as F;
 }
 
+/** 🧾️ What each spawned program's refresh passes agree on: the seed of the instance a program id currently stands for and the refresh cache built for that seed. Both are kept PER PROGRAM — one shared pair let the refresh of a background program (`stdio-office-3`) swap the seed under the pass of the program just opened (`stdio-office-4`), whose finished response was then dropped as stale and never asked for again: the editor stayed a skeleton until some unrelated refresh came by. */
+export type SpawnedRefreshLedgerV1<C> = {
+  /** 🌱️ Seats `seed` for the program `programId`, giving it a fresh cache when the seed changed, and returns that cache. */
+  readonly enter: (programId: string, seed: string) => C;
+  /** ✅️ Whether `seed` is still the one `programId` stands for — a pass whose seed moved on must not publish. */
+  readonly current: (programId: string, seed: string) => boolean;
+  /** 🧹️ Forgets every program that is no longer live. */
+  readonly retire: (liveProgramIds: readonly string[]) => void;
+};
+
+export function createSpawnedRefreshLedgerV1<C>(fresh: () => C): SpawnedRefreshLedgerV1<C> {
+  const entries = new Map<string, { readonly seed: string; readonly cache: C }>();
+  return {
+    enter: (programId, seed) => {
+      const known = entries.get(programId);
+      if (known?.seed === seed) return known.cache;
+      const created = { seed, cache: fresh() };
+      entries.set(programId, created);
+      return created.cache;
+    },
+    current: (programId, seed) => entries.get(programId)?.seed === seed,
+    retire: (liveProgramIds) => {
+      for (const programId of [...entries.keys()]) if (!liveProgramIds.includes(programId)) entries.delete(programId);
+    },
+  };
+}
+
+/** 🪧️ The body key a panel tab of the program `spawnedId` streams its tree windows under: namespaced like its windows (`${spawnedId}::<bodyKey>`), because two programs declare the same `framework.history` body and a plain key would hand one program's open rows and windows to the other — and a plain key is never addressed to a spawned program at all ({@link treeWindowViewFieldsOfProgramV1}), so its nested windows stayed unanswered. `null` (the session's own app) keeps the plain key. */
+export function spawnedPanelBodyKeyV1(spawnedId: string | null, bodyKey: string): string {
+  return spawnedId === null ? bodyKey : spawnedWindowInstanceIdV1(spawnedId, bodyKey);
+}
+
+/** 🔎️ The guest body key a tree-window request addressed to a spawned program names once its namespace is stripped: the body of the window instance it spells, else the body key of one of the program's own panel tabs. */
+export function spawnedGuestBodyKeyOfV1(windowInstances: readonly { readonly id: string; readonly bodyKey: string }[], panelBodyKeys: Iterable<string>): (guestId: string) => string | undefined {
+  const panels = new Set(panelBodyKeys);
+  return (guestId) => windowInstances.find((instance) => instance.id === guestId)?.bodyKey ?? (panels.has(guestId) ? guestId : undefined);
+}
+
 /** 🧭️ A shell-keyed record as ONE program knows it — the mode-level chrome (panel bodies, tool measures) of whichever
  * program owns the focused window. The session's own app keeps its plain keys; a spawned program's entries are stored
  * under `${spawnedId}::<id>` (two programs declare the same `framework.panel.toolRun` tab and the same `fill` tool) and

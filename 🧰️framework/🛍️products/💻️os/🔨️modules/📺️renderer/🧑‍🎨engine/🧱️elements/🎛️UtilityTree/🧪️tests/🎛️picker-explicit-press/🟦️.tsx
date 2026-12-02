@@ -95,7 +95,7 @@ describe("🔲️ Selection method utility ids", () => {
 
   it("collects every utility id of a tree, groups and leaves alike", () => {
     const leaf = (id: string): UtilityNode => ({ id, kind: "toggle", iconId: "mouse-pointer", text: id, order: 0, pressed: false, onChange: () => undefined } as UtilityNode);
-    const tree = [leaf("select"), { id: "group:Select", kind: "collection", text: "Select", order: 1, children: [leaf("selectLasso")] } as UtilityNode];
+    const tree = [leaf("select"), { id: "group:Select", kind: "collection", iconId: "mouse-pointer", text: "Select", order: 1, children: [leaf("selectLasso")] } as UtilityNode];
     expect(utilityNodeTreeIds(tree)).toEqual(["select", "group:Select", "selectLasso"]);
   });
 

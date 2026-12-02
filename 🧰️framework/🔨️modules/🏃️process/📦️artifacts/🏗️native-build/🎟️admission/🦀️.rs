@@ -433,6 +433,11 @@ impl Drop for Broker {
     }
 }
 
+/// 🔁️ The exit status of a unit the broker refused beyond its parent memory grant (`EX_TEMPFAIL`): the caller offloads the unit to the fleet or queues it again until the grant has grown, it never fails the build.
+/// @see ../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
+const PARENT_MEMORY_EXIT: u8 = 75;
+const PARENT_MEMORY_TAG: &str = "[parent-memory] ";
+
 /// 🧾️ Interprets a queue reply or a terminal refusal from the owning compiler broker.
 fn decode_verdict(line: &str) -> std::io::Result<bool> {
     match line {
@@ -444,7 +449,7 @@ fn decode_verdict(line: &str) -> std::io::Result<bool> {
         if let Some((predicted, allowance)) = value.split_once(r#","allowanceBytes":"#).and_then(|(peak, limit)| Some((peak.parse::<u64>().ok()?, limit.parse::<u64>().ok()?))) {
             let mib = 1 << 20;
             let message = match reason {
-                "parent-memory" => Some(format!("compiler needs an estimated {} MiB but its parent memory grant allows {} MiB; retry with a larger active grant, a fleet worker, or a smaller compiler unit / Der Compiler benötigt geschätzt {} MiB, die übergeordnete Speicherzuteilung erlaubt {} MiB; mit größerer aktiver Zuteilung, einem Flotten-Worker oder einer kleineren Compiler-Einheit erneut versuchen", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
+                "parent-memory" => Some(format!("{PARENT_MEMORY_TAG}compiler needs an estimated {} MiB but its parent memory grant allows {} MiB; retry with a larger active grant, a fleet worker, or a smaller compiler unit / Der Compiler benötigt geschätzt {} MiB, die übergeordnete Speicherzuteilung erlaubt {} MiB; mit größerer aktiver Zuteilung, einem Flotten-Worker oder einer kleineren Compiler-Einheit erneut versuchen", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
                 "beyond-host" => Some(format!("compiler needs an estimated {} MiB but this host can hold at most {} MiB beside its reserves; the unit belongs to a larger machine of the fleet and is queued there, never compiled here / Der Compiler benötigt geschätzt {} MiB, dieser Host kann neben seinen Reserven höchstens {} MiB halten; die Einheit gehört auf eine größere Maschine der Flotte, wird dort eingereiht und hier nie kompiliert", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
                 "no-host-fits" => Some(format!("compiler needs an estimated {} MiB but the largest host of the fleet can hold at most {} MiB; no machine can run this unit / Der Compiler benötigt geschätzt {} MiB, der größte Host der Flotte kann höchstens {} MiB halten; keine Maschine kann diese Einheit ausführen", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
                 "fleet-placement" => Some("fleet-only pass refused local compilation; use a fleet worker or requeue under an eligible local grant / Der Flottenlauf verweigert lokale Kompilierung; Flotten-Worker verwenden oder mit passender lokaler Zuteilung erneut einreihen".to_string()),
@@ -639,6 +644,14 @@ fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>) -> std::i
     Ok(())
 }
 
+/// 🔌️ The typed notice (English, then German) of a scheduler that could not reach its broker in `ADMISSION_ATTEMPTS` tries. A refused or missing endpoint is a broker that ended or stopped accepting: the broker replaces its listener within its check interval (`Policy.bounds.listenerCheckMilliseconds`), which the pauses of `admit_with_retries` outlast, so a refusal that persists means the build that owned the endpoint is gone.
+/// @see ./🧬️schema/🔣️.json (`Policy.bounds`)
+fn unreachable_broker(crate_name: &str, target: &str, endpoint: &str, error: &std::io::Error) -> String {
+    let gone = matches!(error.kind(), std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::NotFound);
+    let (en, de) = if gone { ("the broker does not accept connections (its build may have ended; rerun the build)", "der Broker nimmt keine Verbindungen an (sein Build ist womöglich beendet; den Build erneut starten)") } else { ("the broker did not answer", "der Broker antwortete nicht") };
+    format!("{crate_name} ({target}): compiler broker admission failed at {endpoint} after up to {ADMISSION_ATTEMPTS} attempts: {error}; {en} / Zulassung beim Compiler-Broker unter {endpoint} nach bis zu {ADMISSION_ATTEMPTS} Versuchen gescheitert: {error}; {de}")
+}
+
 /// 🔏️ Admits, runs and reports one rustc unit through the broker.
 fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, pass: &str) -> Result<ExitCode, String> {
     let broker = admit_with_retries(|| {
@@ -646,7 +659,7 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, p
         broker.send(&admit_request(unit, pass, std::process::id()))?;
         await_admission(|| broker.verdict(ADMISSION_SILENCE))?;
         Ok(broker)
-    }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15))).map_err(|error| format!("{} ({}): compiler broker admission failed at {endpoint} after up to {ADMISSION_ATTEMPTS} attempts: {error}", unit.crate_name, unit.target))?;
+    }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15))).map_err(|error| unreachable_broker(&unit.crate_name, &unit.target, endpoint, &error))?;
     let start_ms = now_ms();
     let mut child = Command::new(rustc).args(args).env_remove("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::piped()).spawn().map_err(|error| format!("cannot run {}: {error}", rustc.to_string_lossy()))?;
     let stderr = child.stderr.take().ok_or("rustc stderr unavailable")?;
@@ -712,7 +725,7 @@ fn main() -> ExitCode {
     let code = match (unit, env::var("SEMIO_BUILD_BROKER").ok(), env::var("SEMIO_BUILD_PASS").ok()) {
         (Some(unit), Some(endpoint), Some(pass)) => scheduled(&rustc, &args, &unit, &endpoint, &pass).unwrap_or_else(|error| {
             eprintln!("semio-build-scheduler: {error}");
-            ExitCode::from(1)
+            ExitCode::from(if error.contains(PARENT_MEMORY_TAG) { PARENT_MEMORY_EXIT } else { 1 })
         }),
         _ => passthrough(&rustc, &args, !copies.is_empty()),
     };
@@ -923,7 +936,10 @@ mod tests {
     fn decodes_terminal_admission_refusals() {
         let parent = decode_verdict(r#"{"v":1,"op":"refused","reason":"parent-memory","predictedBytes":2469606196,"allowanceBytes":2147483648}"#).unwrap_err();
         assert_eq!(parent.kind(), std::io::ErrorKind::PermissionDenied);
-        assert!(parent.to_string().contains("2356 MiB") && parent.to_string().contains("2048 MiB"));
+        assert!(parent.to_string().contains("2356 MiB") && parent.to_string().contains("2048 MiB") && parent.to_string().starts_with(PARENT_MEMORY_TAG));
+        let regression = decode_verdict(r#"{"v":1,"op":"refused","reason":"parent-memory","predictedBytes":2402287616,"allowanceBytes":2392850432}"#).unwrap_err();
+        assert!(regression.to_string().contains("2291 MiB") && regression.to_string().contains("2282 MiB"));
+        assert!(unreachable_broker("c", "host", "e", &parent).contains(PARENT_MEMORY_TAG));
         let placement = decode_verdict(r#"{"v":1,"op":"refused","reason":"fleet-placement","predictedBytes":2469606196,"allowanceBytes":0}"#).unwrap_err();
         assert_eq!(placement.kind(), std::io::ErrorKind::PermissionDenied);
         assert!(placement.to_string().contains("fleet-only pass refused local compilation"));

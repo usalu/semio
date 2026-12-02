@@ -491,7 +491,7 @@ export async function proveGisMapTwoAuthorCompositionFixture(invocation: ScriptI
   const hostiles = fixture.hostiles;
   await proveGisMapSocketRetirement(invocation, repoRoot, fixture.socketRetirement);
   const source = readHubScriptModule(repoRoot, "🧪️tests/🕹️gis-map-process");
-  const start = source.indexOf("\nasync function proveGisMapTwoAuthorShellProcess(");
+  const start = source.indexOf("\nexport async function proveGisMapTwoAuthorShellProcess(");
   const end = source.indexOf("\n/** 🤝️ Drives the bounded two-Author Hub/MCP proposal", start);
   const processOwner = source.slice(start, end);
   const peerStart = source.indexOf("\nasync function startGisMapShellPeerV1(");
@@ -504,7 +504,7 @@ export async function proveGisMapTwoAuthorCompositionFixture(invocation: ScriptI
   assert.ok(peerStart >= 0 && peerEnd > peerStart, "ticket-owned browser peer owner is missing");
   assert.ok(peerOwner.includes('artifactRow.getByRole("button", { name: options.locale === "de" ? "Öffnen" : "Open", exact: true })'), "each author must open its exact artifact row using its explicitly selected locale");
   assert.ok(!processOwner.includes("withMaterializedTrustedCatalogBundleV1(") && !processOwner.includes("validateAndPublishTrustedStdioGisCandidate("), "Shell composition cannot create another current or data root");
-  assert.ok(processOwner.includes("assertGisMapCompositionCurrent(prepared)") && processOwner.includes("dataDir: prepared.dataRoot"), "Shell starts and restarts must retain the prepared current owner");
+  assert.ok(processOwner.includes("withLocalHubHostTaskV1(host,phaseControl") && processOwner.includes("assertGisMapCompositionCurrent(prepared,dataRoot)") && processOwner.includes("startLocalHub(host,profiles"), "Shell starts and restarts must retain the prepared current owner");
   assert.ok(processOwner.includes("shells[0]!.redo()") && processOwner.includes('"durable-collaborative-redo"'), "Shell composition must prove durable collaborative redo after hub restart");
   assert.ok(processOwner.includes("withTestBrowserHostV1({") && processOwner.includes("browserHost: browserHost.receipt"), "Shell composition must close one selected ticket browser host before launch");
   for (const name of ["SEMIO_TEST_ARTIFACT_DIR", "SEMIO_TEST_BROWSER_MODULE_ROOT", "SEMIO_TEST_BROWSER_ACTIVATION_ROOT", "SEMIO_TEST_BROWSER_HOST_RECEIPT"]) assert.ok(peerOwner.includes(name), `Shell peer omits ${name}`);

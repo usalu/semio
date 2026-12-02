@@ -1,0 +1,48 @@
+use semio_ui_declaration::ui::{SurfaceKind, UiComponentSceneNode, UiPresence};
+use semio_ui_retained_tree_tree::reconcile::{handoff_verified_world3d_lane, handoff_verified_world3d_lane_digest};
+
+    fn node() -> UiComponentSceneNode {
+        UiComponentSceneNode {
+            host_id: String::new(), surface_id: "window".into(), controller_id: "bim".into(), component_kind: SurfaceKind::World3d,
+            pane_id: Some("world".into()), binding_id: None, presence: UiPresence::default(), menu: None,
+            canvas_2d: None, world_3d: Some(ui_scene::World3dScene::base("{}".into(), "[]".into(), "[]".into(), "{}".into())),
+            node_graph: None, text_editor: None, table: None, paint_2d: None, virtual_file_system: None, tiled_map: None,
+            board2d: None, icon_render: None, ink_canvas: None, graph_timeline: None, block_list: None, diff_view: None, event_feed: None,
+        }
+    }
+
+    #[test]
+    fn verified_lane_moves_without_copy_and_returns_displaced_owner() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️scene-handoff.json")).unwrap();
+        let bytes = fixture["payload"].as_str().unwrap().repeat(fixture["repeat"].as_u64().unwrap() as usize);
+        let expected = ui_scene::SceneLaneRef { lane: "meshes".into(), bytes: bytes.len() as u32, hash: ui_scene::scene_lane_hash(&bytes) };
+        let mut node = node();
+        node.world_3d.as_mut().unwrap().lanes.push(expected.clone());
+        let mut source = Some(bytes);
+        let original = source.as_ref().unwrap().as_ptr();
+        let old = node.world_3d.as_ref().unwrap().meshes_json.as_ptr();
+        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 2 * std::mem::size_of::<String>(), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+        let mut foreign = expected.clone(); foreign.hash = "0000000000000000".into();
+        assert!(handoff_verified_world3d_lane(&mut node, "framework.scene.world3d.meshes", &expected, &mut source, semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, ..grant }).is_none());
+        assert!(handoff_verified_world3d_lane_digest(&mut node, ui_scene::World3dSceneLane::Meshes, expected.bytes as usize, 0, &mut source, grant).is_none());
+        assert!(!handoff_verified_world3d_lane(&mut node, "framework.scene.world3d.meshes", &foreign, &mut source, grant).is_some());
+        assert_eq!(source.as_ref().unwrap().as_ptr(), original);
+        assert_eq!(node.world_3d.as_ref().unwrap().meshes_json.as_ptr(), old);
+        assert!(handoff_verified_world3d_lane(&mut node, "framework.scene.world3d.meshes", &expected, &mut source, grant).is_some());
+        assert_eq!(node.world_3d.as_ref().unwrap().meshes_json.as_ptr(), original);
+        assert_eq!(source.as_ref().unwrap().as_ptr(), old);
+        assert_eq!(source.as_deref(), Some("[]"));
+        let mut duplicate = Some(String::from("next"));
+        let mut optional = ui_scene::SceneLaneRef { lane: "instancesDelta".into(), bytes: 4, hash: ui_scene::scene_lane_hash("next") };
+        node.world_3d.as_mut().unwrap().lanes.push(optional.clone());
+        assert!(handoff_verified_world3d_lane(&mut node, "framework.scene.world3d.instancesDelta", &optional, &mut duplicate, grant).is_some());
+        assert!(duplicate.is_none());
+        let mut replacement = Some(String::from("more"));
+        let pointer = replacement.as_ref().unwrap().as_ptr();
+        node.world_3d.as_mut().unwrap().lanes.push(optional.clone());
+        assert!(!handoff_verified_world3d_lane(&mut node, "framework.scene.world3d.instancesDelta", &optional, &mut replacement, grant).is_some());
+        assert_eq!(replacement.as_ref().unwrap().as_ptr(), pointer);
+        optional.lane = "annotations".into();
+        assert!(!handoff_verified_world3d_lane(&mut node, "framework.scene.world3d.annotations", &optional, &mut replacement, grant).is_some());
+    }
+

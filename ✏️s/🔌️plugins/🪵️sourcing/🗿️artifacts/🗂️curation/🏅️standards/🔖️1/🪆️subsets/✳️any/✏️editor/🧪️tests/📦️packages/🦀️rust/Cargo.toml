@@ -73,3 +73,7 @@ path = "../../../../../../../../🧪️tests/⏮️history-acceptance/🎯️tar
 [[test]]
 name = "history_conflicts"
 path = "../../../../../../../../🧪️tests/⏮️history-acceptance/🎯️targets/⚔️conflicts/🦀️.rs"
+
+[[test]]
+name = "editor_store_slot"
+path = "../../🎯️targets/♻️store-slot/🦀️.rs"

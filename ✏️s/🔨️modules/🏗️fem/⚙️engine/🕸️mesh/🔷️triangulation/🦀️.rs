@@ -550,6 +550,37 @@ pub(crate) fn constrained_segments(length: f64, spacing: f64) -> usize {
     ((length / spacing) - 1e-9).ceil().max(1.0) as usize
 }
 
+/// 📏️ The most points one mounted mesh job holds at once; the fixed backing of a mounted session is sized to it.
+pub const MOUNTED_MESH_POINT_SLOTS: usize = 80;
+
+/// 📏️ The most triangles one mounted mesh job holds at once; the fixed backing of a mounted session is sized to it.
+pub const MOUNTED_MESH_TRIANGLE_SLOTS: usize = 40;
+
+/// 🧮️ The points and triangles a `width` x `height` rectangle meshes to at `max_edge`: the `(columns + 1) x (rows + 1)` lattice the refinement grid lays down and its `2 x columns x rows` Delaunay triangles. A non-positive `max_edge` is the boundary-only mesh.
+pub fn rectangle_mesh_extent(width: f64, height: f64, max_edge: f64) -> (usize, usize) {
+    let spacing = max_edge / 2f64.sqrt();
+    let (columns, rows) = if max_edge > 0.0 { (constrained_segments(width, spacing), constrained_segments(height, spacing)) } else { (1, 1) };
+    (columns.saturating_add(1).saturating_mul(rows.saturating_add(1)), columns.saturating_mul(rows).saturating_mul(2))
+}
+
+/// 🧭️ The smallest mesh size not below `preferred` (rounded up to a thousandth) at which a `width` x `height` rectangle meshes within the mounted point and triangle slots; `None` for a non-positive or non-finite extent or preference.
+pub fn mounted_rectangle_mesh_size(width: f64, height: f64, preferred: f64) -> Option<f64> {
+    if ![width, height, preferred].iter().all(|value| value.is_finite() && *value > 0.0) { return None; }
+    let fits = |edge: f64| { let (points, triangles) = rectangle_mesh_extent(width, height, edge); points <= MOUNTED_MESH_POINT_SLOTS && triangles <= MOUNTED_MESH_TRIANGLE_SLOTS };
+    let mut edge = preferred;
+    for _ in 0..4096 {
+        if fits(edge) { return Some(edge); }
+        edge = ((edge * 1.01) * 1000.0).ceil() / 1000.0;
+    }
+    None
+}
+
+/// ✅️ Whether a `width` x `height` rectangle meshes at `max_edge` within the mounted point and triangle slots.
+pub fn rectangle_fits_mounted_mesh(width: f64, height: f64, max_edge: f64) -> bool {
+    let (points, triangles) = rectangle_mesh_extent(width, height, max_edge);
+    points <= MOUNTED_MESH_POINT_SLOTS && triangles <= MOUNTED_MESH_TRIANGLE_SLOTS
+}
+
 /// 📐️ The `i`-th of `segments` equally spaced points from `a` towards `b` — `a + (b − a)·i/n` with
 /// the integer product taken first, so a multiple of the spacing lands on its exact binary value and
 /// the same edge walked from either end meets on the same coordinates.

@@ -101,6 +101,26 @@ def owners(frames):
 
 
 class StageEndToEndTests(unittest.TestCase):
+    def test_mixed_subjects_bind_and_resolve_without_losing_bounds_or_parts(self):
+        fixture = json.loads(DOCUMENT.with_name("mixed-subject.json").read_text(encoding="utf-8"))
+        parts = {}
+        for item in fixture["parts"]:
+            part = manim.ImageMobject(np.zeros((2, 2, 3), dtype=np.uint8)) if item["kind"] == "sprite" else manim.Square()
+            parts[item["id"]] = part.scale_to_fit_width(item["width"]).move_to(item["center"])
+        comparison = manim.Group(*parts.values())
+        independent = [comparison.get_critical_point(-np.ones(3)), comparison.get_critical_point(np.ones(3))]
+        np.testing.assert_allclose(independent, fixture["bounds"])
+        stage = stage_module.Stage(manim.Scene(), None)
+        try:
+            stage.bind("named", parts).bind("ordered", tuple(parts.values()))
+            for name in ("named", "ordered"):
+                subject = stage._bound[name].resolve("full")
+                self.assertEqual(list(subject.parts.values()), list(parts.values()))
+                self.assertEqual(subject.mobject.submobjects, comparison.submobjects)
+                np.testing.assert_allclose(subject.bounds, independent)
+        finally:
+            stage.close()
+
     """🎭 One real document, both profiles."""
 
     def setUp(self):

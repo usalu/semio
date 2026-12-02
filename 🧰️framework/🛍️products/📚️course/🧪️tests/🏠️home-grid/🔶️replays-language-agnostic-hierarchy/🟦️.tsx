@@ -15,6 +15,14 @@ import { DESKTOP_CELLS_OF_THE_REFERENCE, TABLET_CELLS_OF_THE_REFERENCE, cards } 
 
 /** 🔷 Registers the replays language agnostic hierarchy tests of the 🏠️ home overview suite. */
 export function registerReplaysLanguageAgnosticHierarchyTests(): void {
+  it("offers one named link for each overview destination", () => {
+    render(<Home session={stubSession()} course={COURSE} />);
+    for (const page of fixture.navigation.pages) {
+      const card = within(screen.getByRole("region", { name: page }));
+      expect(card.getAllByRole("link", { name: page })).toHaveLength(fixture.navigation.linksToPage);
+      expect(card.queryAllByRole("button", { name: /^(Explore|Full leaderboard|All badges|Open)$/u })).toHaveLength(fixture.navigation.duplicateOpenButtons);
+    }
+  });
   it("brings each guided introduction card into the swipe viewport at 375 px", () => {
     atViewport(375, 300);
     const props = { session: stubSession() as unknown as CourseSession, state: STATE, text: courseText("en"), locale: "en" as const, preferences: PREFERENCES, onPreferences: () => undefined };
@@ -90,16 +98,16 @@ export function registerReplaysLanguageAgnosticHierarchyTests(): void {
     const course = { ...COURSE, topics: fixture.hierarchy.topics!.map((topic) => ({ ...topic, quizzes: topic.id === "energy" ? [...QUIZZES] : [] })) };
     render(<Home session={session} course={course} />);
     const user = userEvent.setup();
-    await user.click(within(screen.getByRole("region", { name: "Quizzes" })).getByRole("button", { name: "Explore" }));
+    await user.click(within(screen.getByRole("region", { name: "Quizzes" })).getByRole("link", { name: "Quizzes" }));
     expect(cards().map((card) => card.dataset.card)).toEqual(["topic:energy", "topic:parametric"]);
     expect(pane("quizzes").hasAttribute("data-opened")).toBe(true);
-    await user.click(within(screen.getByRole("region", { name: "Energy" })).getByRole("button", { name: "Explore" }));
+    await user.click(within(screen.getByRole("region", { name: "Energy" })).getByRole("link", { name: "Energy" }));
     expect(cards().map((card) => card.dataset.card)).toEqual(QUIZZES.map((id) => `quiz:${id}`));
     expect(pane("quizzes").hasAttribute("data-opened")).toBe(true);
     expect(pane("energy").hasAttribute("data-opened")).toBe(true);
     await user.keyboard("{Escape}");
     expect(session.open).toHaveBeenLastCalledWith({ screen: "home", page: "quizzes" });
-    await user.click(within(screen.getByRole("region", { name: "Parametric Design" })).getByRole("button", { name: "Explore" }));
+    await user.click(within(screen.getByRole("region", { name: "Parametric Design" })).getByRole("link", { name: "Parametric Design" }));
     expect(pane("parametric").hasAttribute("data-opened")).toBe(true);
     expect(within(pane("parametric")).getByText("Quizzes for this topic are coming soon.")).toBeTruthy();
     expect(within(pane("parametric")).queryByRole("button")).toBeNull();
@@ -179,9 +187,9 @@ export function registerReplaysLanguageAgnosticHierarchyTests(): void {
     const own = body.at(-1)!;
     expect(own.getAttribute("aria-current")).toBe("true");
     expect(within(own).getByRole("rowheader").textContent).toBe("Ada (you)");
-    await userEvent.setup().click(within(board).getByRole("button", { name: "Full leaderboard" }));
+    await userEvent.setup().click(within(board).getByRole("link", { name: "Leaderboard" }));
     expect(session.open).toHaveBeenLastCalledWith({ screen: "home", page: "board" });
-    expect(window.location.hash).toBe("");
+    expect(window.location.hash).toBe("#board");
     expect(cards()).toEqual([]);
     expect(pane("board").hasAttribute("inert")).toBe(false);
     expect(screen.getByRole("table", { name: "Leaderboard" })).toBeTruthy();

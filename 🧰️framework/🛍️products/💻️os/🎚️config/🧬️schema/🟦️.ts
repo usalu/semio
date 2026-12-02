@@ -5,12 +5,12 @@ import type { UiPreferenceDataClass, UiPreferenceKey } from "@semio-tech/framewo
 export const osUiPreferencesSchemaDocument = uiPreferencesSchema;
 
 /** ⏳️ The operation reveal delay's default, range and step in milliseconds, read from the schema itself (`🎨️ui-preferences/🔣️.json` `properties.operationRevealDelay`) — the one declaration the shell, the Rust twin law and the settings control all read. */
-export const UI_OPERATION_REVEAL_DELAY_V1: Readonly<{ default: number; minimum: number; maximum: number; step: number }> = Object.freeze({
-  default: uiPreferencesSchema.properties.operationRevealDelay.default,
-  minimum: uiPreferencesSchema.properties.operationRevealDelay.anyOf[0].minimum,
-  maximum: uiPreferencesSchema.properties.operationRevealDelay.anyOf[0].maximum,
-  step: uiPreferencesSchema.properties.operationRevealDelay.anyOf[0].multipleOf,
-});
+export const UI_OPERATION_REVEAL_DELAY_V1: Readonly<{ default: number; minimum: number; maximum: number; step: number }> = (() => {
+  const declared = uiPreferencesSchema.properties.operationRevealDelay;
+  const integer = declared.anyOf.find((branch) => branch.type === "integer");
+  if (integer?.minimum === undefined || integer.maximum === undefined || integer.multipleOf === undefined) throw Error("operationRevealDelay declares no integer range in the ui-preferences schema");
+  return Object.freeze({ default: declared.default, minimum: integer.minimum, maximum: integer.maximum, step: integer.multipleOf });
+})();
 
 /** 🗂️ The data class of every key, read from the schema itself (`🎨️ui-preferences/🔣️.json` `$defs.DataClasses`) — the one
  * declaration the TypeScript and Rust twins both read. Rows: `🎨️ui-preferences/🧫️fixtures/🗂️data-classes/🔣️.json`. */

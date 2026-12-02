@@ -1,0 +1,9 @@
+# Retained Checkout Compiler Framing
+
+The unit cache previously framed a retained checkout against the enclosing live workspace. This placed the snapshot identifier in the workspace member path and in slot-derived compiler metadata. The producer now validates the retained checkout receipt and source roster, then passes unit-cache-specific routing fields to the compiler. The wrapper selects that checkout as its frame only when the routing fields and retained receipt agree. Existing output leak scans and path-sensitive cache keys remain in force.
+
+A snapshot-frame key contract marker prevents entries created under the old framing from being admitted under the new contract. The first corrected snapshot therefore starts cold; later snapshots can reuse an unchanged unit when all other cache admission conditions are met. Non-snapshot unit keys are unchanged. This correction does not change the separately enforced live-source proof.
+
+The focused Bun law invokes the pinned real Rust compiler through the production wrapper. It captures three physical snapshots under the live workspace's `.cache/s` directory, uses the production provider's receipt-validation and routing helper, and observes `miss`, `local-hit`, `miss`: unchanged unit, unchanged unit in a second snapshot, then changed unit source. Five focused tests and 23 assertions passed. The managed `repo test-file` request was cancelled while waiting for host capacity; the equivalent focused test ran through `repo tools exec --light bun`.
+
+The historical lookup records show that an unchanged PDF codec unit had different slots and different final keys across the two observed release snapshots while its recorded portable input components matched. Those records do not distinguish every cause of the historical final-key difference, so the real-compiler law establishes the corrected behavior rather than attributing every historical miss to framing.

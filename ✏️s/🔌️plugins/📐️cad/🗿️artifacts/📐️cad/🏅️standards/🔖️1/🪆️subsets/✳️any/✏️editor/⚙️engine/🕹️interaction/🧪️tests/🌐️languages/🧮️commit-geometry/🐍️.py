@@ -110,9 +110,9 @@ def hand_cases():
     cases.append({"interaction": "edit.chamfer", "steps": [event("start"), select("w-a"), select("w-b")], "expect": expect_replace(consumed=BARS["w-a"] + BARS["w-b"], created=3, bars=3, wires=1, length=(leg_a - tangent) + chamfer + (leg_b - tangent), bounds=[[0, 0, 0], [4, 5, 0]])})
     area_one, area_two, height = 16.0, 4.0, 3.0
     prismatoid = height / 3 * (area_one + area_two + math.sqrt(area_one * area_two))
-    cases.append({"interaction": "surface.loft", "steps": [event("start"), select("w-sq1", "w-sq2"), event("confirm"), event("confirm"), event("dialog.ok")], "expect": expect_replace(consumed=[], created=1, typology="spatial.shape.surface.loft", volume=prismatoid, bounds=[[0, 0, 0], [4, 4, 3]], volumeBy="mesh", tolerance=1e-4)})
-    cases.append({"interaction": "surface.sweep1", "steps": [event("start"), select("w-rail"), select("w-sec"), event("confirm"), event("confirm"), event("dialog.ok")], "expect": expect_replace(consumed=[], created=1, typology="spatial.shape.surface.sweep1", volume=1.0 * 1.0 * 5.0, bounds=[[0, 0, 0], [1, 1, 5]], volumeBy="mesh", tolerance=1e-4)})
-    cases.append({"interaction": "surface.sweep2", "steps": [event("start"), select("w-rail"), select("w-rail2"), select("w-sec"), event("confirm"), event("dialog.ok")], "expect": expect_replace(consumed=[], created=1, typology="spatial.shape.surface.sweep2", volume=1.0 * 1.0 * 5.0, size=[1, 1, 5], volumeBy="mesh", tolerance=1e-4)})
+    cases.append({"interaction": "surface.loft", "steps": [event("start"), select("w-sq1", "w-sq2"), event("confirm"), event("confirm"), event("dialog.ok")], "expect": expect_replace(consumed=[], created=1, typology="spatial.shape.surface.loft", volume=prismatoid, bounds=[[0, 0, 0], [4, 4, 3]], tolerance=1e-4)})
+    cases.append({"interaction": "surface.sweep1", "steps": [event("start"), select("w-rail"), select("w-sec"), event("confirm"), event("confirm"), event("dialog.ok")], "expect": expect_replace(consumed=[], created=1, typology="spatial.shape.surface.sweep1", volume=1.0 * 1.0 * 5.0, bounds=[[0, 0, 0], [1, 1, 5]], tolerance=1e-4)})
+    cases.append({"interaction": "surface.sweep2", "steps": [event("start"), select("w-rail"), select("w-rail2"), select("w-sec"), event("confirm"), event("dialog.ok")], "expect": expect_replace(consumed=[], created=1, typology="spatial.shape.surface.sweep2", volume=1.0 * 1.0 * 5.0, size=[1, 1, 5], tolerance=1e-4)})
     cases.append({"interaction": "surface.networkSrf", "steps": [event("start"), select("n1", "n2", "n3", "n4"), event("confirm"), event("dialog.ok")], "expect": expect_replace(consumed=[], created=1, typology="spatial.shape.surface.network-srf", area=9.0, bounds=[[0, 0, 0], [3, 3, 0]], tolerance=1e-4)})
     plane = next(item for item in OBJECTS if item["id"] == "plane-1")
     plane_area = plane["extent"][0] * plane["extent"][1]
@@ -129,12 +129,12 @@ def hand_cases():
     union_volume = volume(a) + volume(b) - volume(shared)
     cases.append({"interaction": "edit.split", "prelude": [union_prelude], "steps": split_steps, "expect": expect_replace(created=2, volume=union_volume, bounds=bbox([a[0], a[1], b[0], b[1]]))})
     cases.append({"interaction": "edit.split", "prelude": [extrude_prelude], "steps": split_steps, "expect": expect_replace(created=2, volume=3.0 * 2.0 * depth, bounds=[[0, 0, 0], [3, 2, depth]], tolerance=1e-6)})
-    cases.append({"interaction": "edit.split", "prelude": [loft_prelude], "steps": split_steps, "expect": expect_replace(created=2, volume=prismatoid, bounds=[[0, 0, 0], [4, 4, 3]], volumeBy="mesh", tolerance=1e-4)})
+    cases.append({"interaction": "edit.split", "prelude": [loft_prelude], "steps": split_steps, "expect": expect_replace(created=2, volume=prismatoid, bounds=[[0, 0, 0], [4, 4, 3]], tolerance=1e-4)})
     trim_steps = [event("start"), select("plane-1"), event("confirm"), select("$created.0"), event("confirm")]
     cases.append({"interaction": "edit.trim", "prelude": [extrude_prelude], "steps": trim_steps, "expect": expect_replace(created=1, volume=3.0 * 2.0 * (depth - cut_z), bounds=[[0, 0, cut_z], [3, 2, depth]], tolerance=1e-6)})
     side = lambda z: 4.0 - 2.0 * z / 3.0
     upper_loft = sum(side(cut_z + (index + 0.5) * (height - cut_z) / 20000) ** 2 for index in range(20000)) * (height - cut_z) / 20000
-    cases.append({"interaction": "edit.trim", "prelude": [loft_prelude], "steps": trim_steps, "expect": expect_replace(created=1, volume=upper_loft, bounds=[[0.0, 0.0, cut_z], [4, 4, height]], volumeBy="mesh", tolerance=1e-4)})
+    cases.append({"interaction": "edit.trim", "prelude": [loft_prelude], "steps": trim_steps, "expect": expect_replace(created=1, volume=upper_loft, bounds=[[cut_z / 3.0, cut_z / 3.0, cut_z], [cut_z / 3.0 + side(cut_z), cut_z / 3.0 + side(cut_z), height]], tolerance=1e-4)})
     line, lift = WIRES["w-a"], 2.0
     cases.append({"interaction": "surface.extrudeCrv", "steps": [event("start"), select("w-a"), event("confirm"), event("set.distance", value=lift)], "expect": expect_replace(consumed=[], created=1, typology="spatial.shape.surface.extrude-crv", area=polyline_length(line) * lift, bounds=[[0, 0, 0], [3, 0, lift]], tolerance=1e-4)})
     hit = [1, 1, 2]

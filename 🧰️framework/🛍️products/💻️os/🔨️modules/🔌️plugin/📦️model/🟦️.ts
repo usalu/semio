@@ -6,7 +6,7 @@ import {withArtifactDescriptorSlotV1} from "../../../../../🔨️modules/🏃�
 import {withArtifactDescriptorV1,artifactReadFlagsV1} from "../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import { withRepositoryCacheStoreV1, requireCompilerWriterCustodyV1, withCompilerWorkspaceSharedWriteV1, withCompilerWorkspaceStageWriteV1 } from "../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts, readNativeCallerAuthorityV1 } from "../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
-import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+import {readNativeStorageReservationPolicyV1,requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {withIssuedResourceOperationV1,requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -26,7 +26,6 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {readComponentModelIntentV1,componentModelLayoutV1,componentModelGenerationV1,componentModelGenerationPathV1,type ComponentModelIntentV1} from "./📋️contract/🟦️.ts";
 import {promoteComponentModelGenerationV1} from "./🧭️head/🟦️.ts";
 import {recordStoreContentV1} from "../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs";
-import {machinePathV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import type {captureComponentProductLeaseTaskV1} from "./🔒️lease-task/🟦️.ts";
 import {dirname,join,resolve} from "node:path";
 import {lstat,open,writeFile} from "node:fs/promises";
@@ -36,10 +35,10 @@ import {COMPONENT_RECEIPT_SCHEMA_ID,COMPONENT_TARGET,rustToolchainIdentityFromVe
 import type {NativeBuildStageContextV1,ComponentProvenanceV1} from "@semio-tech/process/native-release";
 import nativeSchema from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🧬️schema/🔣️json/🟦️.ts";
 export interface ComponentModelDeclarationV1{readonly manifest:string;readonly intent:ComponentModelIntentV1;readonly packageId:string;readonly packageName:string}
-export interface ComponentModelPublicationOptionsV1{readonly workspace:string;readonly invocation:ScriptInvocation;readonly storage:NativeStorageReservationV1;readonly control:ResourceLeaseControl;readonly toolchain:RepositoryRustToolchainV1;readonly declarations:readonly ComponentModelDeclarationV1[];readonly withProductLeaseTask:ReturnType<typeof captureComponentProductLeaseTaskV1>}
+export interface ComponentModelPublicationOptionsV1{readonly workspace:string;readonly invocation:ScriptInvocation;readonly storage:NativeStorageReservationV1;readonly storageControl:ResourceLeaseControl;readonly control:ResourceLeaseControl;readonly toolchain:RepositoryRustToolchainV1;readonly declarations:readonly ComponentModelDeclarationV1[];readonly withProductLeaseTask:ReturnType<typeof captureComponentProductLeaseTaskV1>}
 declare const modelBrand:unique symbol;
 export type ComponentModelPublicationV1=Readonly<{readonly[modelBrand]:true}>;
-type Scope={options:ComponentModelPublicationOptionsV1;allowed:ReadonlyMap<string,ComponentModelDeclarationV1>;live:boolean;accepting:boolean;pending:Set<Promise<unknown>>;failures:unknown[];seen:Set<string>;describing:Set<string>;records:Map<string,{component:LinkedComponentV1;emission:SemanticDescriptorEmissionV1}>;retainedBytes:number;toolchainIdentity?:Promise<string>};
+type Scope={options:ComponentModelPublicationOptionsV1;leaseDirectory:string;allowed:ReadonlyMap<string,ComponentModelDeclarationV1>;live:boolean;accepting:boolean;pending:Set<Promise<unknown>>;failures:unknown[];seen:Set<string>;describing:Set<string>;records:Map<string,{component:LinkedComponentV1;emission:SemanticDescriptorEmissionV1}>;retainedBytes:number;toolchainIdentity?:Promise<string>};
 const scopes=new WeakMap<ComponentModelPublicationV1,Scope>(),policy=publicationSchema.definitions.Protocol.const,protocol=schema.definitions.Protocol.const,layoutPolicy=schema.definitions.Layout.const;
 function live(token:ComponentModelPublicationV1,operation?:ResourceLeaseControl):Scope{const scope=scopes.get(token);if(!scope?.live||!scope.accepting)throw Error("Live original component model publication required");requireIssuedResourceControlInvocationV1(scope.options.control,scope.options.invocation);requireNativeStorageReservationV1(scope.options.storage,scope.options.control);const writer=operation??scope.options.control;requireIssuedResourceControlRefinementV1(scope.options.control,writer);requireCompilerWriterCustodyV1(scope.options.storage.backing.root,writer);return scope;}
 
@@ -48,8 +47,9 @@ export function withComponentModelPublicationV1<T>(options:ComponentModelPublica
  const authority=readNativeCallerAuthorityV1(options.invocation.capabilities);requireIssuedResourceControlInvocationV1(options.control,options.invocation);requireNativeStorageReservationV1(options.storage,options.control);
  if(resolve(options.workspace)!==authority.repositoryRoot||options.storage.allocation.kind!=="compiler-workspace"||typeof options.withProductLeaseTask!=="function"||typeof body!=="function"||!options.declarations.length||options.declarations.length>groupSchema.definitions.Protocol.const.maximumArtifacts)throw Error("Finite actual compiler model declarations required");
  const captured=readScriptProcessJsonV1({declarations:options.declarations}),declarations=captured.declarations as unknown as readonly ComponentModelDeclarationV1[];if(Buffer.byteLength(JSON.stringify(captured))>authority.transport.maximumBytes)throw Error("Actual Original declaration transport exceeded");const allowed=new Map<string,ComponentModelDeclarationV1>();for(const row of declarations){const intent=readComponentModelIntentV1(row.intent);if(intent.mode!==authority.original.buildMode||row.manifest!==join(options.workspace,intent.cratePath,"Cargo.toml")||allowed.has(row.manifest)||!row.packageId||row.packageId.length>4096||!row.packageName||row.packageName.length>256)throw Error("Exact declared compiler component required");allowed.set(row.manifest,Object.freeze({...row,intent}));}options=Object.freeze({...options,declarations:Object.freeze([...allowed.values()])});
- return withCompilerWorkspaceSharedWriteV1(options.storage,join(options.workspace,".cache/b/l/m/data"),options.control,async()=>{
-  await requireRepositoryRustToolchainV1(options.toolchain);requireCompilerWriterCustodyV1(options.storage.backing.root,options.control);const token=Object.freeze({})as ComponentModelPublicationV1,scope:Scope={options,allowed,live:true,accepting:true,pending:new Set(),failures:[],seen:new Set(),describing:new Set(),records:new Map(),retainedBytes:0};scopes.set(token,scope);let value:T|undefined,failed=false,primary:unknown;
+ const {leaseDirectory}=readNativeStorageReservationPolicyV1(options.storage,options.storageControl);
+ return withCompilerWorkspaceSharedWriteV1(options.storage,leaseDirectory,options.control,async()=>{
+  await requireRepositoryRustToolchainV1(options.toolchain);requireCompilerWriterCustodyV1(options.storage.backing.root,options.control);const token=Object.freeze({})as ComponentModelPublicationV1,scope:Scope={options,leaseDirectory,allowed,live:true,accepting:true,pending:new Set(),failures:[],seen:new Set(),describing:new Set(),records:new Map(),retainedBytes:0};scopes.set(token,scope);let value:T|undefined,failed=false,primary:unknown;
   try{try{value=await body(token);}catch(error){failed=true;primary=error;}scope.accepting=false;while(scope.pending.size)await Promise.allSettled([...scope.pending]);if(failed)throw primary;if(scope.failures.length)throw scope.failures[0];await options.storage.recheck();checkResourceLeaseControl(options.control);return value as T;}finally{scope.accepting=false;scope.live=false;}
  });
 }
@@ -70,7 +70,7 @@ export function describeComponentModelV1(token:ComponentModelPublicationV1,compo
  const scope=live(token,context.control),{options}=scope;if(scope.describing.has(component.package.manifest)||scope.describing.size>=scope.allowed.size)throw Error("Exact once-only model describe required");scope.describing.add(component.package.manifest);
  const task=withIssuedResourceOperationV1(context.control,async()=>{
   const declared=scope.allowed.get(component.package.manifest);if(!declared||component.package.name!==declared.packageName||component.pass.profile!==buildModePolicy(declared.intent.mode).cargoProfile)throw Error("Exact declared linked model required");await options.storage.recheck();const source=requireNativeStoragePathV1(options.storage.backing.root,component.wasm),target=componentStageTargetV1(options.workspace,declared.manifest),directory=dirname(source),deliverable=Object.freeze({profile:componentProfileV1(component.pass.profile),directory,wasm:source,receipt:join(directory,protocol.receipt)});
-  const actual = await describeComponentStageV1(options.workspace, target, deliverable, context.cache, {invocation: options.invocation, compiler: context.control, environment: context.environment, emitter, cancelled: () => context.signal.aborted, prepareActor: true});
+  const actual = await describeComponentStageV1(options.workspace, options.storage.backing.root, target, deliverable, context.cache, {invocation: options.invocation, compiler: context.control, environment: context.environment, emitter, cancelled: () => context.signal.aborted, prepareActor: true});
   if (actual.jsonBytes.byteLength > CATALOG_DESCRIPTOR_MAX_BYTES || actual.packBytes.byteLength > CATALOG_DESCRIPTOR_MAX_BYTES) throw Error("Finite actual descriptor pair required");
   const {actorImage, ...semantic} = actual;
   const retained = actual.jsonBytes.byteLength + actual.packBytes.byteLength + (actorImage?.byteLength ?? 0);
@@ -112,7 +112,7 @@ export function publishComponentModelV1(token:ComponentModelPublicationV1,compon
   if (maximum < receipt.wasmBytes) throw Error("Model product exceeds publisher grant");
   await options.withProductLeaseTask(()=>withRepositoryCacheStoreV1(options.workspace,"products",options.invocation,options.control,(store,storePhase)=>withArtifactScratchV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,mode:declared.intent.mode,owner:"browser/model/"+declared.intent.pluginId}},scratch=>withArtifactDestinationTaskV1(scratch,options.invocation,async sink=>{
    const wasm=join(sink.directory,protocol.component);
-   await withCompilerWorkspaceStageWriteV1(options.storage,join(options.workspace,".cache/b/l/m/data"),sink.control,writer=>copyModel(source,wasm,maximum,receipt,writer));
+   await withCompilerWorkspaceStageWriteV1(options.storage,scope.leaseDirectory,sink.control,writer=>copyModel(source,wasm,maximum,receipt,writer));
    const files=new Map([[protocol.component,wasm]]);
    for(const[name,bytes]of modelFiles){
     const path=join(sink.directory,name);
@@ -121,7 +121,7 @@ export function publishComponentModelV1(token:ComponentModelPublicationV1,compon
    }
    const layout=componentModelLayoutV1(store.root,declared.intent),generation=componentModelGenerationV1({receipt:receiptBytes,...bindingBytes?{binding:bindingBytes}:{},...actorImageSha256?{actorImageSha256}:{}});
    await withRepositoryArtifactDestinationV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:componentModelGenerationPathV1(layout,generation)},destination=>stageRepositoryArtifacts(destination,layout.owner,files,{immutable:true,timeoutMs:layoutPolicy.writerTimeoutMilliseconds}));
-   await promoteComponentModelGenerationV1(layout,generation,{leaseDirectory:machinePathV1(options.workspace,".cache/b/l/m/data"),signal:sink.control.signal,control:sink.control});
+   await promoteComponentModelGenerationV1(layout,generation,{leaseDirectory:scope.leaseDirectory,signal:sink.control.signal,control:sink.control});
    await recordStoreContentV1({workspaceRoot:options.workspace,paths:[layout.head]});
    await options.storage.recheck();
   }))));

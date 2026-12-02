@@ -3,6 +3,34 @@ use crate::{retirement::controlled::ControlledRetirement,RetireOwned};
 
 use crate::original_factory_fixture::*;
 use crate::driven::{underfunded,leaf,poll,CPU};
+struct FramedMarker(u64);
+struct FramedZero;
+impl ErasedSnapshotRetirement for FramedMarker{
+ fn terminal_is_empty(&self)->bool{true}
+ fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
+ fn next_capacity_byte_demand(&self,_:usize)->Result<usize,ValueError>{Ok(0)}
+ fn next_release_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
+ fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(0)}
+}
+impl ErasedSnapshotRetirement for FramedZero{
+ fn terminal_is_empty(&self)->bool{true}
+ fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
+ fn next_capacity_byte_demand(&self,_:usize)->Result<usize,ValueError>{Ok(0)}
+ fn next_release_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
+ fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(0)}
+}
+#[test]
+fn framed_factory_marks_only_the_actual_admitted_box(){
+ let bytes=size_of::<FramedMarker>();let mut input=Some(7u64);let(mut output,mut answer,mut attempted)=(None,None,None);
+ let(_,heap,actual)=leaf(grant(bytes-1,0,1),CPU,|effect|drop(factory_retire_framed(&mut input,effect,FactoryProducerReply::borrow(&mut output,&mut answer,&mut attempted).unwrap(),FramedMarker)));
+ let denied=answer.take().unwrap();assert!(denied.result.is_err());assert_eq!(denied.work,0);assert_eq!(input,Some(7));assert!(output.is_none());assert_eq!((heap,actual),((0,0),None));
+ let mut prior=None;let(_,heap,actual)=leaf(grant(bytes,0,1),CPU,|effect|{prior=Some(Box::new([1u8;3]));*effect.actual()=Some(3);drop(factory_retire_framed(&mut input,effect,FactoryProducerReply::borrow(&mut output,&mut answer,&mut attempted).unwrap(),FramedMarker))});
+ let occupied=answer.take().unwrap();assert!(occupied.result.is_err());assert_eq!(occupied.work,0);assert_eq!(input,Some(7));assert!(output.is_none());assert_eq!((heap,actual),((3,0),Some(3)));drop(prior.take());
+ let(_,heap,actual)=leaf(grant(bytes,0,1),CPU,|effect|drop(factory_retire_framed(&mut input,effect,FactoryProducerReply::borrow(&mut output,&mut answer,&mut attempted).unwrap(),FramedMarker)));
+ let accepted=answer.take().unwrap();assert_eq!(accepted.work,1);assert_eq!(accepted.result.unwrap().retained_capacity_bytes,bytes);assert!(input.is_none());assert!(output.is_some());assert_eq!((heap,actual),((bytes,0),Some(bytes)));drop(output.take());
+ let mut empty=Some(());let(_,heap,actual)=leaf(grant(0,0,1),CPU,|effect|drop(factory_retire_framed(&mut empty,effect,FactoryProducerReply::borrow(&mut output,&mut answer,&mut attempted).unwrap(),|()|FramedZero)));
+ let zero=answer.take().unwrap();assert_eq!(zero.work,1);assert_eq!(zero.result.unwrap().retained_capacity_bytes,0);assert!(empty.is_none()&&output.is_some());assert_eq!((heap,actual),((0,0),None));drop(output.take());
+}
 fn admit<T:FactoryPayloadRetirement>(owner:Arc<T>)->(Box<dyn FactoryRetirementTicket>,usize) {
  let birth=owner.factory_retirement_birth_bytes();let depth=owner.factory_retirement_depth_demand();let pointer=Arc::as_ptr(&owner)as*const()as usize;
  let source:Arc<dyn FactoryRetirement>=owner;let mut target=None;let mut reply=None;let mut attempted=None;
@@ -25,7 +53,7 @@ fn drain(mut slot:Option<Box<dyn FactoryRetirementTicket>>,maximum_turns:usize,p
         }
         let (turn,heap)=poll(full,work,|effect|close_factory_ticket(&mut slot,262144,effect));let step=turn.result.unwrap();let progress=step.progress();
         assert!(progress.fits(full));assert_eq!(heap,(progress.retained_capacity_bytes,progress.released_bytes));
-        born+=heap.0;freed+=heap.1;if handoff{assert_eq!(progress.copied_bytes,demand.copy_bytes,"terminal metadata handoff copies exactly its quoted ownership move beside its physical release");}if payload!=0&&progress.copied_bytes>=payload{copies+=progress.copied_bytes;}winners+=usize::from(payload!=0&&heap.1==payload);
+        born+=heap.0;freed+=heap.1;if handoff{assert_eq!(progress.copied_bytes,demand.copy_bytes,"terminal metadata handoff copies exactly its quoted ownership move beside its physical release");}if payload!=0&&heap.1==payload{copies+=progress.copied_bytes;winners+=1;}
     }
     assert!(slot.is_none(),"factory original custody did not reach terminal in its original turn bound");
     (born,freed,copies,winners)
@@ -35,7 +63,7 @@ fn drain(mut slot:Option<Box<dyn FactoryRetirementTicket>>,maximum_turns:usize,p
 fn factory_preborn_tickets_consume_concurrent_aliases_and_report_original_physical_bytes() {
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     let count=fixture["aliasCount"].as_u64().unwrap()as usize;
-    for extent in fixture["payloadBytes"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as usize){
+    for row in fixture["coldPayloads"].as_array().unwrap(){let extent=row["inputBytes"].as_u64().unwrap() as usize;let released=row["releasedBytes"].as_u64().unwrap() as usize;
         let original=Arc::new(OwnedFactory {payload:vec![42;extent]});
         let birth=original.factory_retirement_birth_bytes();assert!(birth<=fixture["maximumAdmissionBytes"].as_u64().unwrap()as usize);
         assert_eq!(birth,factory_retirement_frame_bytes::<OwnedFactory>()+original.close_state_birth_bytes());
@@ -45,8 +73,8 @@ fn factory_preborn_tickets_consume_concurrent_aliases_and_report_original_physic
         let receipts:Vec<_>=handles.into_iter().map(|handle|handle.join().unwrap()).collect();
         let born:usize=receipts.iter().map(|row|row.0).sum();let freed:usize=receipts.iter().map(|row|row.1).sum();
         assert_eq!(receipts.iter().map(|row|row.3).sum::<usize>(),fixture["winnerCount"].as_u64().unwrap()as usize);
-        assert_eq!(receipts.iter().map(|row|row.2).sum::<usize>(),extent+size_of::<usize>());
-        assert_eq!(freed,extent+factory_arc_birth_bytes::<OwnedFactory>()+birth*count+born);
+        assert_eq!(receipts.iter().map(|row|row.2).sum::<usize>(),row["copiedBytes"].as_u64().unwrap() as usize);
+        assert_eq!(freed,released+factory_arc_birth_bytes::<OwnedFactory>()+birth*count+born);
     }
 }
 
@@ -67,13 +95,13 @@ struct NestedFactory {#[factory_child] child:Arc<dyn FactoryRetirement>,tag:u64}
 #[test]
 fn factory_preborn_tickets_retire_nested_original_children_without_close_birth() {
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
-    for extent in fixture["payloadBytes"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as usize){
+    for row in fixture["coldPayloads"].as_array().unwrap(){let extent=row["inputBytes"].as_u64().unwrap() as usize;let released=row["releasedBytes"].as_u64().unwrap() as usize;
         let child:Arc<dyn FactoryRetirement>=Arc::new(OwnedFactory {payload:vec![17;extent]});
         let middle:Arc<dyn FactoryRetirement>=Arc::new(NestedFactory {child,tag:1});
         let original=Arc::new(NestedFactory {child:middle,tag:2});assert_eq!(original.tag,fixture["nestedDepth"].as_u64().unwrap());
         let (ticket,birth)=admit(original.clone());assert_eq!(crate::observe_retirement_allocations(||drop(original)).1,(0,0));
-        let (born,freed,copies,winners)=drain(Some(ticket),32,extent);assert_eq!((copies,winners),(extent+size_of::<usize>(),1));
-        assert_eq!(freed,extent+arc_extent::<OwnedFactory>()+2*arc_extent::<NestedFactory>()+birth+born);
+        let (born,freed,copies,winners)=drain(Some(ticket),32,extent);assert_eq!((copies,winners),(row["copiedBytes"].as_u64().unwrap() as usize,1));
+        assert_eq!(freed,released+arc_extent::<OwnedFactory>()+2*arc_extent::<NestedFactory>()+birth+born);
     }
 }
 
@@ -83,11 +111,11 @@ struct InlineFactory {#[factory_owned] payload:OwnedFactory,tag:u64}
 #[test]
 fn factory_preborn_tickets_move_inline_original_payload_into_prefunded_state() {
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();assert_eq!(fixture["inlineOwnedPayload"],true);
-    for extent in fixture["payloadBytes"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as usize){
+    for row in fixture["coldPayloads"].as_array().unwrap(){let extent=row["inputBytes"].as_u64().unwrap() as usize;let released=row["releasedBytes"].as_u64().unwrap() as usize;
         let original=Arc::new(InlineFactory {payload:OwnedFactory {payload:vec![31;extent]},tag:7});assert_eq!(original.tag,7);
         let (ticket,birth)=admit(original.clone());assert_eq!(crate::observe_retirement_allocations(||drop(original)).1,(0,0));
-        let (born,freed,copies,winners)=drain(Some(ticket),16,extent);assert_eq!((copies,winners),(extent+size_of::<usize>(),1));
-        assert_eq!(freed,extent+arc_extent::<InlineFactory>()+birth+born);
+        let (born,freed,copies,winners)=drain(Some(ticket),16,extent);assert_eq!((copies,winners),(row["copiedBytes"].as_u64().unwrap() as usize,1));
+        assert_eq!(freed,released+arc_extent::<InlineFactory>()+birth+born);
     }
 }
 

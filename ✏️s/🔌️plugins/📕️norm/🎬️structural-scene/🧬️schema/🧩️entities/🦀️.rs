@@ -2,7 +2,7 @@
 
 use super::*;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const SCENE_SCHEMA_ID: &str = "semio.norm.structural-scene/v1";
 
@@ -649,7 +649,7 @@ impl Validate for Geometry {
 }
 
 impl SceneEntity {
-    /// ✅️ Every law of the entity except that its content hash matches its content; see [`StructuralScene::validate_sealed`].
+    /// ✅️ Every law of the entity except that its content hash matches its content.
     pub fn check_content(&self, path: &str, out: &mut Vec<Violation>) {
         self.entity.check(&at(path, "entity"), out);
         expect(out, &at(path, "entity.kind"), self.geometry.kind() == self.entity.kind, "kind-matches-geometry");
@@ -676,29 +676,28 @@ impl Validate for SceneEntity {
     }
 }
 
-impl StructuralScene {
-    /// ✅️ [`Validate::validate`] for a scene whose entities were seal-checked when their fragment was built: every other law, without hashing every entity again.
-    pub fn validate_sealed(&self) -> Result<(), Vec<Violation>> {
-        let mut out = Vec::new();
-        self.check_with("$", &mut out, false);
-        if out.is_empty() { Ok(()) } else { Err(out) }
-    }
-}
-
 impl Validate for StructuralScene {
     fn check(&self, path: &str, out: &mut Vec<Violation>) {
-        self.check_with(path, out, true);
+        self.check_with(path, out, None);
     }
 }
 
 impl StructuralScene {
-    fn check_with(&self, path: &str, out: &mut Vec<Violation>, seals: bool) {
+    /// ✅️ Reuses local checks only for entities identical to a previously fully validated scene.
+    pub fn validate_against(&self, previous: Option<&StructuralScene>) -> Result<(), Vec<Violation>> {
+        let prior: Option<BTreeMap<&str, &SceneEntity>> = previous.map(|scene| scene.entities.iter().map(|entity| (entity.entity.id.as_str(), entity)).collect());
+        let mut out = Vec::new();
+        self.check_with("$", &mut out, prior.as_ref());
+        if out.is_empty() { Ok(()) } else { Err(out) }
+    }
+
+    fn check_with(&self, path: &str, out: &mut Vec<Violation>, prior: Option<&BTreeMap<&str, &SceneEntity>>) {
         expect(out, &at(path, "schema"), self.schema == SCENE_SCHEMA_ID, "schema-id");
         self.bounds.check(&at(path, "bounds"), out);
         for (index, entity) in self.entities.iter().enumerate() {
-            let at = nth(path, "entities", index);
-            entity.check_content(&at, out);
-            if seals {
+            if !prior.is_some_and(|entities| entities.get(entity.entity.id.as_str()).is_some_and(|old| *old == entity)) {
+                let at = nth(path, "entities", index);
+                entity.check_content(&at, out);
                 entity.check_seal(&at, out);
             }
         }

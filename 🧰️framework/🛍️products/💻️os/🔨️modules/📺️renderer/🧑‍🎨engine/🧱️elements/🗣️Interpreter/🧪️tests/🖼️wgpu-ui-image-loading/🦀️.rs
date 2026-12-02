@@ -11,6 +11,29 @@ use semio_ui_theme::geometry::Rect;
 //#region UiImageLoadingTests
 const TEST_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="red"/></svg>"#;
 
+#[test]
+fn window_resource_action_reserves_the_complete_owner_address() {
+    use crate::ui_image_loading::publish_window_resource_page;
+    use semio_ui_contract::window_resource::{WindowResource, WINDOW_RESOURCE_REQUEST_ACTION_ID, WINDOW_RESOURCE_REQUEST_OWNER_ARG};
+    let window = "🪟".repeat(128);
+    let owner = format!("{}/{}/31", "a".repeat(512), "b".repeat(512));
+    let resource = WindowResource::new(&window, &owner, "scene").unwrap();
+    let mut draw = semio_ui_draw_contract::DrawList::default();
+    let mut atlas = semio_ui_text::FontAtlas::builtin();
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    let theme = semio_ui_theme::Theme::default();
+    let (mut scroll, mut collapsed, mut selects) = Default::default();
+    {
+        let mut ctx = framework_widget_context(&mut draw, None, &mut atlas, None, &mut input, &theme, &mut scroll, &mut collapsed, &mut selects, None, 0.0);
+        assert!(publish_window_resource_page(&mut ctx, &window, u64::MAX, &owner, resource, 1));
+    }
+    let action = input.take_action_step().unwrap().unwrap().into_descriptor().unwrap();
+    assert_eq!(action.action, WINDOW_RESOURCE_REQUEST_ACTION_ID);
+    let args = action.args.unwrap();
+    assert_eq!(args.get(WINDOW_RESOURCE_REQUEST_OWNER_ARG).and_then(|value| value.as_str()), Some(owner.as_str()));
+    assert_eq!(args.get("windowId").and_then(|value| value.as_str()), Some(window.as_str()));
+}
+
 fn tiny_png_bytes(r: u8, g: u8, b: u8) -> Vec<u8> {
     let img = image::RgbaImage::from_pixel(4, 2, image::Rgba([r, g, b, 255]));
     let mut bytes: Vec<u8> = Vec::new();

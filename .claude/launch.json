@@ -29,6 +29,24 @@
       "port": 6073
     },
     {
+      "name": "volleyball-site",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "run",
+        "@teaching/volleyball-site:dev"
+      ],
+      "port": 6074
+    },
+    {
+      "name": "volleyball-site-native",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd '/Users/ueli/Documents/semio/🎓️teaching/🏐️volleyball/🌐️site/📦️packages/🟦️typescript' && SEMIO_BUILD_MODE=prototype SEMIO_VITE_CACHE_DIRECTORY=/Users/ueli/Documents/semio/.cache/b/p/m/volleyball-preview-vite exec \"$(ls ~/Library/Caches/semio/runtimes/bun/*/bun | head -1)\" x vite --config '../../🏗️builder/🌐️vite/🟦️.ts' --mode prototype --port 6075 --strictPort"
+      ],
+      "port": 6075
+    },
+    {
       "name": "os-shell-frames-native",
       "runtimeExecutable": "sh",
       "runtimeArgs": [

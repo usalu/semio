@@ -51,9 +51,9 @@ fn peer_handles_of(document: &Iso16757Snapshot, scene: &StructuralScene, frame: 
     handles_of(document, &all).into_iter().filter(|handle| frame.transient.peers.iter().any(|peer| peer.drag.handle == handle.id)).collect()
 }
 
-/// ➕ The insert palette: one tool per catalogue collection and per geometry object kind, each inserting a document-valid copy of the last row with a fresh id (an empty collection inserts the default row).
+/// ➕ The insert palette: one tool per placeable catalogue collection (geometry objects are catalogue definitions without a position and enter through the inspector list), each inserting a document-valid copy of the last row with a fresh id (an empty collection inserts the default row).
 pub fn insert_specs() -> Vec<InsertSpec> {
-    const INSERTABLE: [(&str, &str); 7] = [("productGroup", "catalogue.productGroups"), ("productClass", "catalogue.productClasses"), ("productSeries", "catalogue.productSeries"), ("product", "catalogue.products"), ("productIndex", "catalogue.productIndexes"), ("propertyDefinition", "catalogue.propertyDefinitions"), ("geometryObject", "geometry.objects")];
+    const INSERTABLE: [(&str, &str); 6] = [("productGroup", "catalogue.productGroups"), ("productClass", "catalogue.productClasses"), ("productSeries", "catalogue.productSeries"), ("product", "catalogue.products"), ("productIndex", "catalogue.productIndexes"), ("propertyDefinition", "catalogue.propertyDefinitions")];
     INSERTABLE
         .iter()
         .filter_map(|(id, collection)| semio_s_artifact_norm_iso16757_scene::ENTITY_KINDS.iter().find(|kind| kind.id == *id).map(|kind| InsertSpec { id: kind.id.to_string(), collection: collection.to_string(), kind: kind.scene_kind, label_en: kind.label_en.to_string(), label_de: kind.label_de.to_string() }))

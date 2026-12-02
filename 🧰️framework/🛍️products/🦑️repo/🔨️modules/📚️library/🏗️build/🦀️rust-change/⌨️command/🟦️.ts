@@ -1,7 +1,7 @@
 import {existsSync,readFileSync} from "node:fs";
 import {isAbsolute,relative,resolve} from "node:path";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
-import {journalMachineV1} from "../../📜️change-journal/🟦️.ts";
+import {journalMachineV1,journalSettleV1} from "../../📜️change-journal/🟦️.ts";
 import {readRustPolicyV1,rustClosureV1,rustCrateOfPathV1,rustDirectDependentsV1,rustGraphV1,type RustGraphV1,type RustSourcePortV1} from "../🟦️.ts";
 import {rustSourcePortV1} from "../🚦️gate/🟦️.ts";
 import {rustCrateFilesV1,rustHeldLinesV1,rustHeldReadV1,rustInterfaceDigestV1,rustSharedV1} from "../🛡️guard/🟦️.ts";
@@ -22,6 +22,8 @@ export async function runRustChangeCliV1(root:string,args:readonly string[],envi
  const verb=words[0]==="held"?"held":rest.includes("--dependents")||words[0]==="dependents"?"dependents":undefined;
  if(verb===undefined||!Number.isInteger(limit)||limit<1){write(text("usage"));return 2;}
  if(verb==="held"){
+  const skipped=ports.store===undefined?await journalSettleV1(root,environment):undefined;
+  if(skipped!==undefined)write(skipped[language]);
   const store=ports.store??journalMachineV1(root,environment)?.store;
   if(store===undefined){write(text("held.none"));return 1;}
   const now=(ports.now??Date.now)(),records=rustHeldReadV1(store,now);

@@ -31,7 +31,13 @@ fn edge_fixtures() -> Vec<En1992Snapshot> {
     }
     let mut national = En1992Snapshot::liquid_retaining_fem_anchor();
     national.annex = semio_s_plugin_norm_compliance::AnnexChoice::De;
-    vec![beyond_scope, bridge, missing_steel, dangling, orphan, unloaded, deep_beam, national]
+    let mut missing_concrete = En1992Snapshot::compliant_office_frame();
+    missing_concrete.members[0].concrete_grade_id = "missing".into();
+    let mut placed_bars = En1992Snapshot::compliant_office_frame();
+    placed_bars.members[0].bars = vec![semio_s_artifact_norm_en1992_model::BarPoint { id: "p1".into(), layer_id: "bot".into(), y: -0.1, z: -0.2, diameter: 0.02, length: 6.0, bend: semio_s_artifact_norm_en1992_model::BarBend::Straight }];
+    let mut unloaded_anchor = En1992Snapshot::liquid_retaining_fem_anchor();
+    unloaded_anchor.anchors.iter_mut().for_each(|anchor| anchor.actions.clear());
+    vec![beyond_scope, bridge, missing_steel, dangling, orphan, unloaded, deep_beam, national, missing_concrete, placed_bars, unloaded_anchor]
 }
 
 pub(crate) fn report_ids() -> Vec<String> {

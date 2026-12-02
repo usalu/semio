@@ -1,0 +1,5 @@
+[
+  {"first":{"space.space.pack":"workflow","space.space.spr":null,"artifacts/node.pack":"","artifacts/node.spr":"history"},"second":{"space.space.pack":"workflow","space.space.spr":null,"artifacts/node.pack":"","artifacts/node.spr":"history"},"required":["artifacts/node.spr"],"accepted":true},
+  {"first":{"space.space.pack":"workflow","space.space.spr":null,"artifacts/node.pack":"","artifacts/node.spr":"history"},"second":{"space.space.pack":"workflow","space.space.spr":null,"artifacts/node.pack":"","artifacts/node.spr":"changed"},"required":["artifacts/node.spr"],"accepted":false},
+  {"first":{"space.space.pack":"workflow","space.space.spr":null,"artifacts/node.pack":"","artifacts/node.spr":null},"second":{"space.space.pack":"workflow","space.space.spr":null,"artifacts/node.pack":"","artifacts/node.spr":null},"required":["artifacts/node.spr"],"accepted":false}
+]

@@ -5,7 +5,7 @@
   "annex": "en",
   "cases": [
     {
-      "id": "en1991_2_footbridge-load-L-30-b-3",
+      "id": "en1991.2.footbridge-load-L-30-b-3",
       "check": "en1991.2.footbridge-load",
       "citation": {
         "standard": "EN 1991-2",
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "id": "en1991_2_footbridge-load-L-10-b-2",
+      "id": "en1991.2.footbridge-load-L-10-b-2",
       "check": "en1991.2.footbridge-load",
       "citation": {
         "standard": "EN 1991-2",
@@ -71,7 +71,7 @@
       ]
     },
     {
-      "id": "en1991_2_footbridge-load-L-1000-b-4",
+      "id": "en1991.2.footbridge-load-L-1000-b-4",
       "check": "en1991.2.footbridge-load",
       "citation": {
         "standard": "EN 1991-2",
@@ -104,7 +104,7 @@
       ]
     },
     {
-      "id": "en1991_2_rail-dynamic-L-4",
+      "id": "en1991.2.rail-dynamic-L-4",
       "check": "en1991.2.rail-dynamic",
       "citation": {
         "standard": "EN 1991-2",
@@ -136,7 +136,7 @@
       ]
     },
     {
-      "id": "en1991_2_rail-dynamic-L-25",
+      "id": "en1991.2.rail-dynamic-L-25",
       "check": "en1991.2.rail-dynamic",
       "citation": {
         "standard": "EN 1991-2",
@@ -168,7 +168,7 @@
       ]
     },
     {
-      "id": "en1991_2_rail-dynamic-L-100",
+      "id": "en1991.2.rail-dynamic-L-100",
       "check": "en1991.2.rail-dynamic",
       "citation": {
         "standard": "EN 1991-2",
@@ -200,7 +200,7 @@
       ]
     },
     {
-      "id": "en1991_4_bulk-k-mean-phi-20",
+      "id": "en1991.4.bulk-k-mean-phi-20",
       "check": "en1991.4.bulk-k-mean",
       "citation": {
         "standard": "EN 1991-4",
@@ -227,7 +227,7 @@
       ]
     },
     {
-      "id": "en1991_4_bulk-k-mean-phi-30",
+      "id": "en1991.4.bulk-k-mean-phi-30",
       "check": "en1991.4.bulk-k-mean",
       "citation": {
         "standard": "EN 1991-4",
@@ -254,7 +254,7 @@
       ]
     },
     {
-      "id": "en1991_4_bulk-k-mean-phi-40",
+      "id": "en1991.4.bulk-k-mean-phi-40",
       "check": "en1991.4.bulk-k-mean",
       "citation": {
         "standard": "EN 1991-4",
@@ -281,7 +281,7 @@
       ]
     },
     {
-      "id": "en1991_3_machine-force-m-1000-f-25",
+      "id": "en1991.3.machine-force-m-1000-f-25",
       "check": "en1991.3.machine-force",
       "citation": {
         "standard": "EN 1991-3",
@@ -310,7 +310,7 @@
       ]
     },
     {
-      "id": "en1991_3_machine-force-m-250-f-50",
+      "id": "en1991.3.machine-force-m-250-f-50",
       "check": "en1991.3.machine-force",
       "citation": {
         "standard": "EN 1991-3",
@@ -339,7 +339,7 @@
       ]
     },
     {
-      "id": "en1991_2_dispersal-footprint-0_4-0_4-0_1-0_3",
+      "id": "en1991.2.dispersal-footprint-0_4-0_4-0_1-0_3",
       "check": "en1991.2.dispersal-footprint",
       "citation": {
         "standard": "EN 1991-2",
@@ -369,7 +369,7 @@
       ]
     },
     {
-      "id": "en1991_2_dispersal-footprint-0_2-0_6-0-0_25",
+      "id": "en1991.2.dispersal-footprint-0_2-0_6-0-0_25",
       "check": "en1991.2.dispersal-footprint",
       "citation": {
         "standard": "EN 1991-2",

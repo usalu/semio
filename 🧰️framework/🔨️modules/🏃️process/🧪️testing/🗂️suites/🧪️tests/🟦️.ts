@@ -5,7 +5,8 @@ import{dirname,join,resolve,sep}from"node:path";
 import{captureOwnedCommandV1}from"../../../🎛️owned-execution/🟦️.ts";
 import{testScratchRootV1}from"../../🏖️sandbox/🟦️.ts";
 import{testPythonV1}from"../../🧰️toolchain/🟦️.ts";
-import{aggregatedProcessTestFilesV1,discoverProcessTestFilesV1,processTestCoverageV1,processTestProtocolV1,processTestSuiteRunsOnV1,readProcessTestTableV1,type ProcessTestTableV1}from"../🟦️.ts";
+import{readTestSandboxProtocolV1}from"../../🏖️sandbox/📐️layout/🟦️.ts";
+import{aggregatedProcessTestFilesV1,discoverProcessTestFilesV1,processTestCoverageV1,processTestProtocolV1,processTestScratchParentV1,processTestSuiteRunsOnV1,readProcessTestTableV1,type ProcessTestTableV1}from"../🟦️.ts";
 import{runProcessTestSuiteV1}from"../🏃️run/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import table from"../🔣️.json"with{type:"json"};
@@ -110,4 +111,14 @@ test("a file that a route table names outside its own module is named by exactly
   const probe=[...entire,{...entire[0]!,suite:"probe"}],again=new Map<string,number>();for(const row of probe)again.set(row.file,(again.get(row.file)??0)+1);
   expect([...again.values()].some(count=>count>1)).toBe(true);
  }finally{rmSync(scratch,{recursive:true,force:true});}
+});
+
+test("a checkout scratch whose parent leaves no room for a short sandbox root yields to the short host sandbox, a short checkout keeps it",()=>{
+ expect(processTestScratchParentV1("/checkout","checkout")).toBe(join("/checkout",processTestProtocolV1.checkoutScratchDirectory));
+ expect(processTestScratchParentV1("/".padEnd(60,"d"),"checkout")).toBeUndefined();
+ expect(processTestScratchParentV1("/".padEnd(60,"d"),"checkout-test")).toBeUndefined();
+ for(const deep of ["/Users/ueli/Documents/semio","/Users/ueli/.l/3f08/s/repo-2"])for(const scratch of ["checkout","checkout-test"] as const){
+  const parent=processTestScratchParentV1(deep,scratch),layout=readTestSandboxProtocolV1().layout;
+  expect(parent===undefined||parent.length+layout.sessionRootCharacters+layout.idCharacters+2<=layout.maximumRootLength,deep+" "+scratch+": a sandbox root below the scratch parent never passes the declared maximum").toBe(true);
+ }
 });

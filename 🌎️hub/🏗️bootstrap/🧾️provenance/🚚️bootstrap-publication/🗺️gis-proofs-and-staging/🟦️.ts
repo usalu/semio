@@ -104,14 +104,14 @@ export async function proveTrustedGisClosedActorV1(repoRoot: string, dataRoot: s
     const packages = new Map<string, Record<string, any>>(bundle.packages.map((record: Record<string, any>) => [String(record.pluginId), record]));
     const gis = packages.get("gis");
     if (
-      packages.size === 0 || !packages.has("stdio") || !gis || gis.packageId !== "semio:gis" ||
+      packages.size === 0 || !packages.has("stdio") || !packages.has("stdio-text") || !gis || gis.packageId !== "semio:gis" ||
       gis.component?.path !== "packages/gis/component.wasm" || gis.descriptor?.path !== "packages/gis/descriptor.semio" ||
       gis.browserActor?.kind !== "closed-browser-actor" || gis.browserActor.path !== "packages/gis/browser/closed-actor.mjs" ||
       gis.browserActor.sourceComponentSha256 !== gis.component.sha256 ||
       gis.browserActor.sourceDescriptorByteSha256 !== gis.descriptor.sha256
     ) throw new Error("retained GIS browser parent identity differs");
     const receipts = new Map<string, TrustedBootstrapGenerationReceiptV1>();
-    for (const plugin of ["gis", "stdio"] as const) {
+    for (const plugin of ["gis", "stdio", "stdio-text"] as const) {
       const record = packages.get(plugin)!;
       if (record.packageId !== `semio:${plugin}` || record.component?.path !== `packages/${plugin}/component.wasm` || record.descriptor?.path !== `packages/${plugin}/descriptor.semio`)
         throw new Error("retained GIS browser generation closure differs");

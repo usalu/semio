@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import importlib
+import json
 import time
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -288,6 +291,28 @@ class MorphTests(unittest.TestCase):
 
 
 class GroupTests(unittest.TestCase):
+    def test_authored_group_hulls_keep_each_correspondence_and_exact_target(self):
+        fixture = json.loads((Path(__file__).parent / "🧫️cases/grouped-hull.json").read_text(encoding="utf-8"))
+        spec = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.📋️spec.🐍️")
+        stage_module = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🎭️stage.🐍️")
+        dense = manim.VGroup(*[manim.Square(0.06, fill_opacity=1).move_to([i % fixture["columns"] * 0.1, i // fixture["columns"] * 0.1, 0]) for i in range(fixture["partCount"])])
+        self.assertGreater(len(dense.submobjects), morph.HEAVY)
+        for case in fixture["recipes"]:
+            with self.subTest(recipe=case["recipe"]):
+                document = spec.parse({"version": 1, "transitions": [{"id": "test.group-hull", "intent": "abstraction", "source": {"entity": "test.source"}, "target": {"entity": "test.target"}, "recipe": case["recipe"], "relation": case["relation"], "timing": {"duration": 1.0}, "correspondence": case["correspondence"], "final": {"partMode": fixture["partMode"]}}]})
+                self.assertEqual(spec.parse(spec.dump(document)), document)
+                stage = stage_module.Stage(None, document)
+                stage.bind("test.source", {"first": dense.copy(), "second": dense.copy().shift(2 * manim.RIGHT)})
+                targets = {"first": manim.Circle(0.2).shift(2 * manim.UP), "second": manim.Circle(0.2).shift(3 * manim.UP)}
+                stage.bind("test.target", targets if case["recipe"] == "scatter" else targets["first"])
+                source = stage._bound["test.source"].resolve("full")
+                target = stage._bound["test.target"].resolve("full")
+                with patch.object(morph, "Morph", wraps=morph.Morph) as outlines, patch.object(morph, "_parts", side_effect=AssertionError("authored part was split")):
+                    result = play(source.mobject, animation=morph.execute(source, target, transition=document.transitions[0], fps=30))
+                self.assertEqual(outlines.call_count, fixture["outlinesPerAuthoredPart"] * len(source.parts))
+                self.assertEqual(result.mobjects, [target.mobject])
+                stage.close()
+
     """🎆 Many-to-many, many-to-one and one-to-many."""
 
     def test_scatter_140_builds_fast_and_leaves_only_targets(self):

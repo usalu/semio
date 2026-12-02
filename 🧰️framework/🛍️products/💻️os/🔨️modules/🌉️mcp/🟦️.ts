@@ -1,4 +1,5 @@
 import { MCP_BINARY_NAME, MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1, mcpBinaryFreshness, requireMcpBinary, resolveMcpBinaryPath, stageMcpBinaryAsync } from "./📦️binary/🟦️.ts";
+import {mcpStagingTargetV1} from "./📦️binary/🎯️staging/🟦️.ts";
 import {type MissingMcpModelV1} from "./📡️stdio/📦️component-models/🕳️missing/🟦️.ts";
 import {MCP_MANIFEST_REL} from "./📡️stdio/🏗️staging/🟦️.ts";
 import {readNativeCatalogV1} from "../🔌️plugin/📇️registry/📥️runtime/🟦️.ts";
@@ -10,7 +11,7 @@ import{mcpJsonPathV1,mcpJsonArrayV1}from"./📡️stdio/🎫️session/📋️da
 import{withMcpClientSessionV1,type McpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
 export{withMcpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
 export type{McpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
-import{createRequestedIssuedResourceControlV1,withContainedScriptInvocationV1,type ScriptInvocation}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{createRequestedIssuedResourceControlV1,type ScriptInvocation}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{type ResourceLeaseControl}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 /** 🌉️ TypeScript surface of the `🌉️mcp` module (packet `P5-conformance-tests`) — the pieces the
  * conformance test suite under `📦️packages/🟦️typescript` shares: where the real `semio-os-mcp`
@@ -105,8 +106,8 @@ export function createMcpPublicationProbeV1(env: NodeJS.ProcessEnv = process.env
   };
 }
 
-/** 🗄️ Keeps the published executable and catalog components admitted throughout the stdio server lifetime. With a `probe` that finds a usable previous publication, that server answers at once from a private copy of its executable (the publication writer takes an exclusive lease, so no reader can stay admitted during the refresh) while its component readers stay held until the refreshed publication is admitted, or to the end when the refresh fails; the refreshed publication is then admitted for the rest of the lifetime and the gateway swaps to it only when it differs. */
-export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,env:NodeJS.ProcessEnv=process.env,catalogTarget?:string,stage:(target:string,progress:(line:string)=>void,signal:AbortSignal)=>Promise<number>=(target,progress,signal)=>stageMcpBinaryAsync(repoRoot,progress,signal,target),onStop?:(reason:unknown)=>void,probe?:McpPublicationProbeV1,buildModel?:(pluginId:string,progress:(line:string)=>void,signal:AbortSignal)=>Promise<void>):Promise<number>{
+/** 🗄️ Keeps the published executable and catalog components admitted throughout the stdio server lifetime. With a `probe` that finds a usable previous publication, that server answers at once from a private copy of its executable (the publication writer takes an exclusive lease, so no reader can stay admitted during the refresh) while its component readers stay held until the refreshed publication is admitted, or to the end when the refresh fails; the refreshed publication is then admitted for the rest of the lifetime and the gateway swaps to it only when it differs. Every staging target runs even when an earlier one failed (the catalog names the installed plugins and does not depend on the executable), the first failure is the launch status, and a catalog that staged after a failed executable is still served. */
+export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,env:NodeJS.ProcessEnv=process.env,catalogTarget?:string,stage:(target:string,progress:(line:string)=>void,signal:AbortSignal)=>Promise<number>=(target,progress,signal)=>stageMcpBinaryAsync(repoRoot,progress,signal,target),onStop?:(reason:unknown)=>void,probe?:McpPublicationProbeV1,buildModel?:(missing:MissingMcpModelV1,progress:(line:string)=>void,signal:AbortSignal)=>Promise<void>):Promise<number>{
  const {withAdmittedPublishedCargoExecutableV1}=await import("../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts");
  const {readBuildMode}=await import("../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts");
  const mode=readBuildMode((invocation.capabilities as Readonly<{buildMode?:unknown}>|undefined)?.buildMode??MCP_STDIO_BUILD_MODE_V1);
@@ -156,7 +157,9 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   await serveUsable();
   settleExpected(usableServed);
   const targets=[...(env.SEMIO_OS_MCP_BIN?[]:[MCP_BINARY_TARGET]),...(catalogTarget?[catalogTarget]:[])];
-  for(const[index,target]of targets.entries()){signal.throwIfAborted();const status=await stage(target,progress,signal);if(status!==0)return status;signal.throwIfAborted();if(before===undefined||index<targets.length-1)await serveUsable();}
+  let failed=0;
+  for(const[index,target]of targets.entries()){signal.throwIfAborted();const status=await stage(mcpStagingTargetV1(target,mode),progress,signal);failed||=status;signal.throwIfAborted();if(status===0&&(before===undefined||failed!==0||index<targets.length-1))await serveUsable();}
+  if(failed!==0)return failed;
   signal.throwIfAborted();
   let retireFinal=()=>{};
   const finalComponents=new Promise<void>(resolve=>{retireFinal=resolve;});
@@ -174,8 +177,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   await Promise.allSettled([preparing]);
   signal.throwIfAborted();
   if(!acquired&&!usableServed)throw Error("the published MCP server is not admitted yet");
-  const {buildMcpComponentModelV1}=await import("./📡️stdio/📦️component-models/🟦️.ts");
-  await(buildModel??(async(pluginId,log,abort)=>{const {withMcpBuildCapacityV1}=await import("./📡️stdio/🎟️capacity/🟦️.ts");const result=await withMcpBuildCapacityV1(`mcp component model ${pluginId}`,abort,log,()=>withContainedScriptInvocationV1(invocation,inner=>buildMcpComponentModelV1(repoRoot,inner,pluginId,log,abort)));if(result.status==='failed')throw result.error;}))(missing.pluginId,progress,signal);
+  await(buildModel??(async(row,log,abort)=>{const {buildMcpComponentModelV1}=await import("./📡️stdio/📦️component-models/🚀️child/🟦️.ts");await buildMcpComponentModelV1(repoRoot,row,mode,log,abort,process.env);}))(missing,progress,signal);
   signal.throwIfAborted();
   const before=launchEnv[MCP_COMPONENT_MODELS_ENV],retirePrevious=retireComponents;
   let retireNext=()=>{};

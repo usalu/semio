@@ -119,7 +119,11 @@ export function solveTransport(asset: Asset, query: EvaluationQuery, environment
     });
   }
   const flowOptions = options.flow === undefined || options.flow === false ? null : options.flow === true ? {} : options.flow;
-  const flow = flowOptions === null ? null : flowAt(timeS, parcels, emitters, asset.thermal.emitters, ambient, sinks, { ...flowOptions, domain: flowOptions.domain ?? flowDomainOf(track.world.stateAt(timeS).bounds, asset.dimensions.widthM / 2), obstacles: flowOptions.obstacles ?? obstaclesOf(track.world.stateAt(timeS), settings.bodyScale) }, pathlines);
+  let flow: TransportField["flow"] = null;
+  if (flowOptions !== null) {
+    const state = track.world.stateAt(timeS);
+    flow = flowAt(timeS, parcels, emitters, asset.thermal.emitters, ambient, sinks, { ...flowOptions, domain: flowOptions.domain ?? flowDomainOf(state.bounds, asset.dimensions.widthM / 2, state.root.z, state.groundGrade), obstacles: flowOptions.obstacles ?? obstaclesOf(state, settings.bodyScale) }, pathlines);
+  }
   return {
     timeS,
     emitters,

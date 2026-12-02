@@ -65,6 +65,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ items, children, title
   );
 };
 
+let nextWindowFocusOwner = 0;
+
 export interface ContextMenuControllerProps {
   open: boolean;
   position: { x: number; y: number } | null;
@@ -76,6 +78,7 @@ export interface ContextMenuControllerProps {
   titleIcon?: IconSource;
   /** ☑️ When false, selecting a row does not dismiss — the row action owns closing (e.g. acceptSuggestion). Outside pointer / Escape still dismiss. Default true. */
   closeOnSelect?: boolean;
+  focusOwnerRef?: React.RefObject<HTMLElement | null>;
 }
 
 /** 🖱️ True when a pointer event targets any open context menu surface (including sibling menus from split world panes). */
@@ -97,7 +100,7 @@ export function findCheckedContextMenuItem(items: readonly ContextMenuItem[]): C
 /**
  * 🧩️ Controlled right-click menu whose title chip bottom-left anchors at viewport coordinates (puzzle 2d canvas bridge), keeping the first row beside the pointer. Portals to the owning shell's floating layer (or `document.body` standalone) for unclipped `fixed` placement; outside-dismiss uses a `window` capture listener (same as {@link CanvasPickMenu}) so a canvas `stopImmediatePropagation` on pointer-down cannot swallow the bubble phase and leave the menu stuck open.
  **/
-export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ open, position, items, onOpenChange, title, titleIcon = "list", closeOnSelect = true }) => {
+export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ open, position, items, onOpenChange, title, titleIcon = "list", closeOnSelect = true, focusOwnerRef }) => {
   const close = reactHostPort.useCallback(() => onOpenChange(false), [onOpenChange]);
   const floatingHost = useShellFloatingSurfaceHost();
   const flow = useFlow();
@@ -120,7 +123,15 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     rowNodesRef.current.delete(pathKey);
   }, []);
   const focusReturnRef = reactHostPort.useRef<HTMLElement | null>(null);
-  reactHostPort.useEffect(() => {
+  const portalOwner = reactHostPort.useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const pane = focusOwnerRef?.current?.closest<HTMLElement>("[data-window-focus-boundary]");
+    if (!pane) return;
+    const owner = pane.dataset.windowFocusOwner ?? `menu-owner-${++nextWindowFocusOwner}`;
+    pane.dataset.windowFocusOwner = owner;
+    node.dataset.windowFocusOwner = owner;
+  }, [focusOwnerRef]);
+  reactHostPort.useLayoutEffect(() => {
     if (!open) {
       return undefined;
     }
@@ -335,7 +346,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     registerRow,
   };
   return renderPortalInto(
-    <>
+    <div ref={portalOwner} style={{ display: "contents" }} onPointerDown={(event) => event.stopPropagation()} onPointerMove={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()} onPointerCancel={(event) => event.stopPropagation()}>
       <ContextMenuChrome ref={chromeRef} style={{ left: position.x, position: "fixed", top: `calc(${position.y}px - var(--chip-row-height))` }} title={title} icon={titleIcon}>
         <div
           aria-label={title}
@@ -375,7 +386,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
           </ContextMenuWingFrame>
         );
       })}
-    </>,
+    </div>,
     floatingHost,
   );
 };

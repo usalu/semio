@@ -184,6 +184,11 @@ pub fn sr_max_closed(c: f64, phi: f64, rho_p_eff: f64, k1: f64, k2: f64, k3: f64
     k3 * c + k1 * k2 * k4 * phi / rho_p_eff
 }
 
+/// 📏 Maximum crack spacing s_r,max = 1.3 (h − x) for bars farther apart than 5 (c + φ/2) (Eq. 7.14); any consistent length unit.
+pub fn sr_max_far(h: f64, x: f64) -> f64 {
+    1.3 * (h - x)
+}
+
 /// 📏 Crack width w_k = s_r,max (ε_sm − ε_cm) (Eq. 7.8).
 pub fn crack_width_value(sr_max: f64, strain_difference: f64) -> f64 {
     sr_max * strain_difference
@@ -198,12 +203,14 @@ pub fn crack_width(c: &Case) -> Result<Crack, String> {
     let kt = if long { c.ndp("ndp.en1992.kt-long") } else { c.ndp("ndp.en1992.kt-short") };
     let ec = if long { c.opt("phi_inf").map(|p| g.ecm / (1.0 + p)).unwrap_or(g.ecm) } else { g.ecm };
     let ae = c.opt("alpha_e").unwrap_or(es / ec);
-    let sec = crack_section(c, ec, ae)?;
+    let fct = c.o("fct_eff", g.fctm);
+    let mut sec = crack_section(c, ec, ae)?;
+    sec.c.fctm = fct;
     let gross = sec.gross_props();
     let h = gross.z_top - gross.z_bot;
     let (x, ss) = match (c.opt("m_qp"), c.opt("sigma_s")) {
         (_, Some(s)) => (c.opt("x").or_else(|| c.opt("m_qp").and_then(|m| sec.elastic(m, c.o("n_ed", 0.0), false)).map(|e| e.x)).unwrap_or(h / 2.0), s),
-        (Some(m), None) => match sec.elastic(m, c.o("n_ed", 0.0), false).filter(|e| e.x < h - 1e-6) { Some(e) => (e.x, e.sigma_s), None => return Err("section is uncracked: w_k = 0".into()) },
+        (Some(m), None) => match sec.elastic(m, c.o("n_ed", 0.0), false).filter(|e| e.x < h - 1e-6 && m.abs() > sec.cracking(c.o("n_ed", 0.0)).0) { Some(e) => (e.x, e.sigma_s), None => return Err("section is uncracked: w_k = 0".into()) },
         _ => return Err("missing input m_qp or sigma_s".into()),
     };
     let (hc, ac_eff) = sec.crack_zone(x);
@@ -211,14 +218,13 @@ pub fn crack_width(c: &Case) -> Result<Crack, String> {
     let ap = c.o("ap", 0.0);
     let xi1 = if ap > 0.0 { (c.o("xi", 0.5) * phi / c.o("phi_p", phi)).sqrt() } else { 0.0 };
     let rho_p = (a_s + xi1 * xi1 * ap) / ac_eff.max(1e-9);
-    let fct = c.o("fct_eff", g.fctm);
     let ae_eq = c.opt("alpha_e").unwrap_or(es / g.ecm);
     let eps = strain_difference_alpha(ss, es, ae_eq, rho_p, kt, fct);
     let k1 = c.o("k1", 0.8);
     let (e1, e2) = (c.o("eps1", 1.0), c.o("eps2", 0.0));
     let k2 = if c.so("action", "bending") == "tension" { 1.0 } else if c.o("eps1", 0.0) > 0.0 { (e1 + e2) / (2.0 * e1) } else { 0.5 };
     let mut sr = sr_max_closed(cov, phi, rho_p, k1, k2, c.ndp("ndp.en1992.k3-crack"), c.ndp("ndp.en1992.k4-crack"));
-    if let Some(s) = c.opt("s") { if s > 5.0 * (cov + phi / 2.0) { sr = 1.3 * (h - x); } }
+    if let Some(s) = c.opt("s") { if s > 5.0 * (cov + phi / 2.0) { sr = sr_max_far(h, x); } }
     if let (Some(sy), Some(sz), Some(th)) = (c.opt("sr_y"), c.opt("sr_z"), c.opt("theta")) { sr = 1.0 / (th.cos() / sy + th.sin() / sz); }
     Ok(Crack { x, hc_eff: hc, rho_p, sr_max: sr, eps, wk: crack_width_value(sr, eps), sigma_s: ss })
 }

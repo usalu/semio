@@ -1,0 +1,7 @@
+# Capture Authority Research
+
+The retained-executable integration fixture embeds an `OUT_DIR` file with `include_str!`. Source closure admission refuses generated references before Cargo runs, even with a source owner; its unit test explicitly verifies that refusal. Generated-owner lookup diagnoses missing mounted modules and does not provide an alternative for this `OUT_DIR` input. The fixture asserts compiler dep-info and source provenance for the generated file, so removing that input would discard coverage. Resolving the conflict requires a deliberate source-authority design decision.
+
+The dep-info re-entry fixture uses a synthetic checksum-transfer witness. Provenance sealing now requires shared physical custody and calls the witness recheck. The fixture now supplies shared custody and a no-op recheck while preserving the transfer scenario. A directed test was attempted through `repo tools exec bun`, but the capacity scheduler queued a 2048 MiB request behind the active workload; it was cancelled to avoid interference.
+
+Ran the standalone source-admission laws on the current worktree. All 49 passed, including Ajv schema validation, independent rustc and SQLite checks, and the explicit law that rejects `OUT_DIR` closures even when other unit-owned inputs are admitted. The passing law confirms the conflict with the retained-executable integration fixture. It does not settle the fixture's generated-input provenance expectation.

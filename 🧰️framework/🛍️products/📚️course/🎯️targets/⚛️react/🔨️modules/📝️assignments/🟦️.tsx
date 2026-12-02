@@ -34,7 +34,7 @@ export function AssignmentCardView(props: { readonly assignment: Assignment; rea
       icon={<Glyph emoji={assignment.emoji} className="text-sm" />}
       title={localized(assignment.title, locale)}
       footerLeft={<CardLink icon="download" href={assignmentUrl(assignment, locale)} download={file}>{text("course.assignments.download")}</CardLink>}
-      footerRight={onOpen === undefined && !props.locked ? undefined : <CardAction icon="external-link" primary disabled={onOpen === undefined} onClick={onOpen}>{text("course.assignments.open")}</CardAction>}
+      footerRight={!props.locked ? undefined : <CardAction icon="external-link" primary disabled>{text("course.assignments.open")}</CardAction>}
     >
       <p className="m-0 text-xs leading-normal text-foreground">{localized(assignment.description, locale)}</p>
     </CourseCard>

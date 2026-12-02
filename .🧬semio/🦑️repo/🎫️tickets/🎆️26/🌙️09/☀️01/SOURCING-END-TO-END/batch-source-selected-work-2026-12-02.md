@@ -1,0 +1,7 @@
+# Batch Source Selected Work
+
+The original batch source now quotes its selected close turn through the actual typed retirement owner, input retirement factory, or issuer; input and issuer custody moves each add and record their own Work before mutation. Inline backing releases and authority transfers are also paid before the source changes. The typed source-retirement issuer preserves its actual birth Work callback through the erased emission owner.
+
+Custom batch item authorities explicitly refuse selected input and authority-transfer Work until they implement the new quote ports. The built-in typed authority delegates input work to its actual retirement factory and quotes its two-issuer transfer. A finite original Work loan law uses a portable JSON fixture to check denied Work, denied release capacity, and funded source backing release. Compilation and execution await the coordinated native check.
+
+The stale publication library unit suite is bypassed by the independent `batch-source-work` integration target. It constructs the actual public batch source with an explicit test authority, preserves the JSON-driven denied/funded Work and physical receipt checks, and closes the authority before proving terminal empty. No dependency or lockfile change was required. Coordinated command: `repo cargo --store=shared --configuration=prototype --parallelism=1 -- test -p semio-os-store-one-item-publication --test batch-source-work --locked --offline`.

@@ -5,7 +5,7 @@ import {scriptCompilerAdmissionControlV1} from "../../../../../../🔨️modules
 import { readBuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { daemonBudgetOpts, runCmd } from "../../🏃️process/🟦️.ts";
 import { resolveMcpBin } from "../../🚨️policy/🖥️cli/🟦️.ts";
-import { Script, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, scriptInvocationEnvironment } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { Script, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, scriptInvocationEnvironment, type ScriptCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -21,7 +21,32 @@ function requireRepoMcpBinary(root: string): string {
 
 //#region 🔖️DevScript
 export class DevScript extends Script {
+  protected loadDevHubOwnerV1(): Promise<ScriptCommand> {
+    throw Error("Root Hub owner provider required");
+  }
+
   async run(segments: string[]): Promise<void> {
+    if (segments[0] === "hub") {
+      const argv = ["dev", ...segments];
+      const {rootDevHubRequestV1} = await import("./🌱️birth/🟦️.ts");
+      if (!rootDevHubRequestV1(argv)) throw Error("usage: dev hub [loopback-url] [--packages plugin,plugin,…]");
+      const {readOwnedBuildInvocationV1} = await import("../../🏗️build/📥️caller/🟦️.ts");
+      const original = readOwnedBuildInvocationV1(this.repoRoot, this.invocation, argv);
+      if (original.buildMode !== "release") throw Error("Hub requires the original release build mode");
+      const {issueRepositoryScriptProvidersV1} = await import("../../🏃️process/🔌️providers/🟦️.ts");
+      issueRepositoryScriptProvidersV1(process.env);
+      const [{withRepositoryCacheStoreV1}, {withRepositoryCompilerRuntimeEntriesV1}] = await Promise.all([
+        import("../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts"),
+        import("../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts"),
+      ]);
+      const control = createIssuedResourceControlV1(this.invocation, "dev:hub:bootstrap", 0);
+      return withRepositoryCompilerRuntimeEntriesV1(original.codeRoot, this.invocation, control, async () => {
+        const Owner = await withRepositoryCacheStoreV1(this.repoRoot, "dependencies", this.invocation, control, (_dependencies, phase) =>
+          withRepositoryCacheStoreV1(this.repoRoot, "products", this.invocation, phase, () => this.loadDevHubOwnerV1()),
+        );
+        return new Owner(join(this.repoRoot, "🌎️hub/📦️packages/🦀️rust"), this.repoRoot, this.invocation).run(segments.slice(1));
+      });
+    }
     if (segments[0] === "playground") {
       const argv = ["dev", ...segments];
       const { rootDevPlaygroundRequestV1 } = await import("./🌱️birth/🟦️.ts");
@@ -63,7 +88,7 @@ export class DevScript extends Script {
       await this.runMcp(segments.slice(1));
       return;
     }
-    console.error(`[dev] unknown route ${JSON.stringify(segments.join(" "))}: expected playground, storybook, storybook-static, time-travel or mcp.`);
+    console.error(`[dev] unknown route ${JSON.stringify(segments.join(" "))}: expected hub, playground, storybook, storybook-static, time-travel or mcp.`);
     process.exit(1);
   }
 
@@ -144,26 +169,31 @@ export class DevScript extends Script {
    * Streamable HTTP is the dashboard tool `tool:workspace/os-mcp-http` (build task `@semio-tech/framework-os-mcp-rs:dev`).
    * Extra argv passes straight through to the binary (`--folder`, `--hub`, `--principal`, `--scopes`, `--auto-approve`, …). */
   private async runMcpOs(extra: string[]): Promise<void> {
-    const { servePublishedMcpStdioV1, createMcpPublicationProbeV1, takeMcpPluginCatalog, stageMcpBinaryAsync, buildMcpArtifactV1, MCP_BINARY_TARGET } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/🟦️.ts");
+    const { isMcpBinaryStagingTargetV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts");
+    const { servePublishedMcpStdioV1, createMcpPublicationProbeV1, takeMcpPluginCatalog, stageMcpBinaryAsync, buildMcpArtifactV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/🟦️.ts");
     const {withHandledScriptInvocationSignalV1,withContainedScriptInvocationV1} = await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
     const catalog = takeMcpPluginCatalog(extra, this.root), stopped = new AbortController();
     const result = await withHandledScriptInvocationSignalV1(this.invocation,stopped.signal,async invocation=>{
       const control = createIssuedResourceControlV1(invocation, "dev:mcp:stdio", 0);
       const {projectOwnedBuildChildEnvironmentV1} = await import("../../🏗️build/📥️caller/📤️child/🟦️.ts");
       const [{ ensureRootDependenciesV1 }, { rootCommandRegistryV1 }] = await Promise.all([import("../🗂️registry/🥾️provision/🟦️.ts"), import("../🗂️registry/🟦️.ts")]);
-      const { withMcpBuildCapacityV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts");
-      const stage = (target: string, progress: (line: string) => void, signal: AbortSignal): Promise<number> => withMcpBuildCapacityV1(`mcp staging ${target}`, signal, progress, async () => {
+      const { withMcpBuildCapacityV1, mcpBuildChildEnvironmentV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts");
+      const admitted = <T>(target: string, progress: (line: string) => void, signal: AbortSignal, body: () => Promise<T>): Promise<T> => withMcpBuildCapacityV1(`mcp staging ${target}`, signal, progress, async () => {
         await ensureRootDependenciesV1(this.root, rootCommandRegistryV1(), "dev", signal);
-        if (target === MCP_BINARY_TARGET) {
+        return body();
+      });
+      const stage = async (target: string, progress: (line: string) => void, signal: AbortSignal): Promise<number> => {
+        if (isMcpBinaryStagingTargetV1(target)) return admitted(target, progress, signal, async () => {
           progress("[semio-os-mcp] building the owned native publication");
           const built = await withContainedScriptInvocationV1(invocation, inner => buildMcpArtifactV1(this.root, inner, scriptCompilerAdmissionControlV1(inner, "dev:mcp:build", 0, signal), progress));
           if (built.status === "failed") throw built.error;
           return 0;
-        }
+        });
+        await admitted(target, progress, signal, async () => undefined);
         const phase = createRequestedIssuedResourceControlV1(control,0,signal);
-        const environment = await projectOwnedBuildChildEnvironmentV1(this.root, ["run", target, "--output=stream"], invocation, phase);
+        const environment = mcpBuildChildEnvironmentV1(await projectOwnedBuildChildEnvironmentV1(this.root, ["run", target, "--output=stream"], invocation, phase));
         return stageMcpBinaryAsync(this.root, progress, signal, target, environment);
-      });
+      };
       const launchEnvironment = scriptInvocationEnvironment(invocation, { ...process.env, ...catalog.env });
       return servePublishedMcpStdioV1(this.root, catalog.args, invocation, control, launchEnvironment, catalog.target, stage,reason=>stopped.abort(reason), createMcpPublicationProbeV1(launchEnvironment));
     });
@@ -179,5 +209,13 @@ export class DevScript extends Script {
     const bin = requireRepoMcpBinary(this.root);
     runCmd(bin, ["mcp"], { cwd: this.root, ...daemonBudgetOpts({ GOWORK: join(this.root, "go.work"), [REPO_MCP_PROFILE_ENV]: profile }) });
   }
+}
+
+/** 🔌️ Supplies the root-owned Hub constructor without importing a product into repo dispatch. */
+export function createRootDevScriptV1(loadHub: () => Promise<ScriptCommand>): typeof DevScript {
+  if (typeof loadHub !== "function") throw Error("Root Hub owner loader required");
+  return class extends DevScript {
+    protected override loadDevHubOwnerV1(): Promise<ScriptCommand> { return loadHub(); }
+  };
 }
 //#endregion 🔖️DevScript

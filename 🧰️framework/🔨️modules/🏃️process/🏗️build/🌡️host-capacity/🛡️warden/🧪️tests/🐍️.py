@@ -56,6 +56,10 @@ def sheltered(subject):
     return subject.get("grantMegabytes") is not None and subject["megabytes"] <= subject["grantMegabytes"]
 
 
+def tier(subject):
+    return 0 if subject.get("grantMegabytes") is None else 2 if sheltered(subject) else 1
+
+
 def excess(subject):
     return 0 if subject.get("grantMegabytes") is None else max(0, subject["megabytes"] - subject["grantMegabytes"])
 
@@ -94,12 +98,16 @@ def swap_depth(policy, host):
             return 2
         return 1 if value * 10000 >= whole * guard_bp else 0
 
+    rate = host.get("compressedGrowthMegabytesPerMinute")
+    grown = rate is not None and rate >= policy["compressedGrowthGuardMegabytesPerMinute"]
+    owned = host.get("compressedOwnedMegabytes")
+    counted = compressed if host["pressure"] == "critical" else ((compressed if owned is None else owned) if grown else None)
     out = host.get("swapOutMegabytesPerSecond")
     live = host["pressure"] != "normal" or (out is not None and out >= policy["swapActiveMegabytesPerSecond"]) or free_depth > 0 or host["availableMegabytes"] < guard_line
     lines = [
         ("swap-used", depth_of(used, total, policy["swapUsedGuardBasisPoints"], policy["swapUsedDangerBasisPoints"])),
         ("swap-share", depth_of(used, capacity, policy["swapShareGuardBasisPoints"], policy["swapShareDangerBasisPoints"]) if capacity else 0),
-        ("compressed", depth_of(compressed, total, policy["compressedGuardBasisPoints"], policy["compressedDangerBasisPoints"]) if live else 0),
+        ("compressed", depth_of(counted, total, policy["compressedGuardBasisPoints"], policy["compressedDangerBasisPoints"]) if live else 0),
         ("swap-free", free_depth),
     ]
     depth = max(d for _, d in lines)
@@ -140,8 +148,11 @@ def decide(policy, host, subjects, previous):
             return cap_limit
         return min(s["capMegabytes"], cap_limit, total * s["capBasisPoints"] // 10000 if s.get("capBasisPoints") is not None else cap_limit)
 
-    def over(s):
+    def exceeds(s):
         return s.get("ceiling") is not None and s["canCancel"] and s["megabytes"] > s["ceiling"]["megabytes"]
+
+    def over(s):
+        return exceeds(s) and s.get("grantMegabytes") is None
 
     def cap_crossed(s):
         return s["canCancel"] and (over(s) or (s.get("capMegabytes") is not None and s.get("capCritical") and s["megabytes"] > cap_of(s)))
@@ -215,8 +226,8 @@ def decide(policy, host, subjects, previous):
     capped = 0
 
     for s in sorted(subjects, key=order_key):
-        if over(s):
-            if level != "danger":
+        if exceeds(s):
+            if not over(s) or level != "danger" or not (avail < guard or swap_busy or pressure == 2):
                 actions.append({"action": "report", "id": s["id"], "reason": "ceiling"})
                 continue
             actions.append({"action": "cancel", "id": s["id"], "reason": "ceiling"})
@@ -240,7 +251,7 @@ def decide(policy, host, subjects, previous):
 
     overdue = sorted([s for s in subjects if s["suspended"] and s["suspendedSeconds"] >= (policy["heavySuspendMaximumSeconds"] if heavy(s) else policy["suspendMaximumSeconds"]) and s["id"] not in acted], key=order_key)
     cancelled = []
-    for s in sorted([x for x in subjects if x.get("unadmitted") is not None and x["canCancel"] and x["id"] not in acted and (x["unadmitted"] == "refused" or level == "danger")], key=lambda x: (x["elapsedSeconds"], -x["megabytes"], x["pid"])):
+    for s in sorted([x for x in subjects if x.get("unadmitted") is not None and x["canCancel"] and x["megabytes"] >= policy["unadmittedCancelMinimumMegabytes"] and x["id"] not in acted and (x["unadmitted"] == "refused" or level == "danger")], key=lambda x: (x["elapsedSeconds"], -x["megabytes"], x["pid"])):
         if count("cancel") >= policy["maximumCancelsPerTick"]:
             break
         actions.append({"action": "cancel", "id": s["id"], "reason": "unadmitted"})
@@ -304,11 +315,15 @@ def decide(policy, host, subjects, previous):
         deficit = deficit_all
         freed = capped + sum(s["megabytes"] for s in cancelled)
         work_done = all(s.get("infrastructure") or not s["canCancel"] or s["suspended"] or s["id"] in acted for s in subjects)
-        candidates = [s for s in subjects if kills(s) and s["id"] not in acted and not s.get("held") and not (roomy and sheltered(s)) and (not s.get("infrastructure") or work_done)]
-        candidates.sort(key=lambda s: (1 if s.get("lastResort") else 0, 1 if sheltered(s) else 0, -s["megabytes"], 0 if s["suspended"] else 1) + order_key(s))
+        candidates = [s for s in subjects if kills(s) and s["id"] not in acted and not s.get("held") and not (roomy and sheltered(s)) and not (tier(s) == 2 and s["suspended"] and s["suspendedSeconds"] < policy["pauseDeadlineSeconds"]) and (not s.get("infrastructure") or work_done)]
+        candidates.sort(key=lambda s: (1 if s.get("lastResort") else 0, tier(s), -excess(s), -s["megabytes"], 0 if s["suspended"] else 1) + order_key(s))
         for s in candidates:
             if freed >= deficit or count("cancel") == policy["maximumCancelsPerTick"]:
                 break
+            if tier(s) == 2 and not s["suspended"] and s["canSuspend"] and s["canCancel"] and not damped(s) and count("suspend") < policy["maximumSuspendsPerTick"]:
+                actions.append({"action": "suspend", "id": s["id"], "reason": "danger"})
+                acted.add(s["id"])
+                continue
             actions.append({"action": "cancel", "id": s["id"], "reason": "danger"})
             acted.add(s["id"])
             freed += s["megabytes"]
@@ -670,6 +685,10 @@ def paging(sample):
     return out
 
 
+def compressed(sample):
+    return [dict(zip(("level", "trigger"), (r["level"], r["trigger"])), cancel=any(a["action"] == "cancel" for a in r["actions"]), suspend=any(a["action"] == "suspend" for a in r["actions"])) for r in (decide(POLICY, case["host"], case["subjects"], {"level": "calm", "calmTicks": 0}) for case in sample["cases"])]
+
+
 def decisions(fixture):
     out = []
     for case in fixture["decisions"]:
@@ -753,6 +772,8 @@ def main():
         print(json.dumps(decide(POLICY, sample[key], sample["subjects"], previous)))
     elif mode == "--paging":
         print(json.dumps(paging(json.load(open(os.path.join(HERE, "🧘️healthy-paging", "🔣️.json"), encoding="utf-8")))))
+    elif mode == "--compressed":
+        print(json.dumps(compressed(json.load(open(os.path.join(HERE, "🗜️unowned-compressed", "🔣️.json"), encoding="utf-8")))))
     elif mode == "--others":
         print(json.dumps([others(c["rows"], c["subjects"], c["count"], c.get("prefixes", [])) for c in fixture["others"]], ensure_ascii=False))
     elif mode == "--granted":
@@ -798,7 +819,7 @@ def main():
                 json.dump(fixture, handle, ensure_ascii=False, indent=1)
                 handle.write("\n")
     else:
-        sys.exit("usage: 🐍️.py --acute|--warning-churn|--paging|--decide|--classify|--discover|--swap|--others|--holds|--charge|--growth|--unadmitted|--write|--check")
+        sys.exit("usage: 🐍️.py --acute|--warning-churn|--paging|--compressed|--decide|--classify|--discover|--swap|--others|--holds|--charge|--growth|--unadmitted|--write|--check")
 
 
 if __name__ == "__main__":

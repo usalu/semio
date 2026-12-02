@@ -4,7 +4,7 @@
     "kind": "event",
     "durability": "fsync",
     "document": "map-a",
-    "decisionSha256": "58742cc4e82392be05703bf27f97c0160e35eb7b2e19aee3a80da8c559f15b54",
+    "decisionSha256": "7ebe1d95dae6314a5520d5a2150682d7b3a6d6df9a2232f3f0fecd6ee73a73f9",
     "anchorSha256": "8fa0d6568bd058b287a2969948d051c65b73028bc4065219422cc37b3aa7ec88"
   },
   "limits": {

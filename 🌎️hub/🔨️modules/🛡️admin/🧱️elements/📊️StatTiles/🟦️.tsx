@@ -1,6 +1,6 @@
 // #region 🔌️Adapters
 import * as React from "react";
-import { SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
+import { SharedBorderRow, SharedBorderRowCell, UI_MOBILE_MEDIA_QUERY, useMediaQuery } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
 
 /** 📊️ One labelled figure of {@link StatTiles}. */
@@ -9,25 +9,23 @@ export interface StatTile {
   readonly value: React.ReactNode;
 }
 
-/** 📊️ A set of labelled figures as ONE full-bleed band (only its bottom line is its own; the page edges and the band above own the rest): rows of `columns` tiles that share single hairlines (never one border per tile),
- * the last row padded with empty cells so every column keeps its width.
+/** 📊️ A set of labelled figures as ONE full-bleed band (only its bottom line is its own; the page edges and the band above own the rest): rows share single hairlines and the final figures fill the available width.
  *
  * @see ../../../../../🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪢️SharedBorderRow/🟦️.tsx */
 export function StatTiles({ tiles, columns, "data-slot": slot = "admin-stat-tiles" }: { readonly tiles: readonly StatTile[]; readonly columns: number; readonly "data-slot"?: string }): React.ReactElement {
+  const compact = useMediaQuery(UI_MOBILE_MEDIA_QUERY);
+  const rowSize = compact ? Math.min(columns, 2) : columns;
   const rows: StatTile[][] = [];
-  for (let index = 0; index < tiles.length; index += columns) rows.push(tiles.slice(index, index + columns));
+  for (let index = 0; index < tiles.length; index += rowSize) rows.push(tiles.slice(index, index + rowSize));
   return (
     <SharedBorderRow orientation="vertical" edges={["bottom"]} data-slot={slot}>
       {rows.map((row, rowIndex) => (
         <SharedBorderRow key={rowIndex}>
           {row.map((tile) => (
-            <SharedBorderRowCell key={tile.label} className="flex-1 flex-col items-start justify-start gap-single p-single" data-slot="admin-stat-tile">
+            <SharedBorderRowCell key={tile.label} className="min-w-0 flex-1 flex-col items-start justify-start gap-single p-single" data-slot="admin-stat-tile">
               <span className="text-sm text-muted-foreground">{tile.label}</span>
-              <span className="break-words text-lg font-semibold text-emphasized">{tile.value}</span>
+              <span className="max-w-full [overflow-wrap:anywhere] text-lg font-semibold text-emphasized">{tile.value}</span>
             </SharedBorderRowCell>
-          ))}
-          {Array.from({ length: columns - row.length }, (_, filler) => (
-            <SharedBorderRowCell key={`filler-${filler}`} aria-hidden="true" className="flex-1 p-single" />
           ))}
         </SharedBorderRow>
       ))}

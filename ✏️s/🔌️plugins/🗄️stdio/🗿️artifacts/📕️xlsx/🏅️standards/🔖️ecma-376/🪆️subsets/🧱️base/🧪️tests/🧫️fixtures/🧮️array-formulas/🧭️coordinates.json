@@ -1,0 +1,15 @@
+{
+  "schema": "semio.xlsx.worksheet-coordinate/v1",
+  "cases": [
+    { "axis": "row", "reference": "+0002", "position": 2 },
+    { "axis": "row", "reference": "+0", "error": "SpreadsheetML coordinate 0 is outside 1..=1048576" },
+    { "axis": "row", "reference": null, "previous": 41, "position": 42 },
+    { "axis": "row", "reference": null, "previous": 4294967295, "error": "SpreadsheetML coordinate overflow" },
+    { "axis": "cell", "row": 1048576, "reference": "xFd1048576", "position": 16383 },
+    { "axis": "cell", "row": 2, "reference": "b0002", "position": 1 },
+    { "axis": "cell", "row": 1, "reference": "A1B2", "error": "invalid SpreadsheetML cell reference \"A1B2\"" },
+    { "axis": "cell", "row": 1, "reference": "A4294967296", "error": "SpreadsheetML cell \"A4294967296\" does not belong to row 1" },
+    { "axis": "cell", "row": 1, "reference": "XFE2", "error": "SpreadsheetML cell \"XFE2\" does not belong to row 1" },
+    { "axis": "cell", "row": 1, "reference": "XFE1", "error": "SpreadsheetML coordinate 16384 is outside 0..=16383" }
+  ]
+}

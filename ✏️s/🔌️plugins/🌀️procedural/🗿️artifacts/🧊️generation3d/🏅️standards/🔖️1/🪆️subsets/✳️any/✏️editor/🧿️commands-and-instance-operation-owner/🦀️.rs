@@ -187,7 +187,7 @@ impl semio_plugin::ArtifactInstanceOperationOwner for Generation3dInstanceOperat
         use semio_plugin::PluginLifecycleStep;
         use semio_framework_value::retained_clone::RetainedCloneProgress;
         if !self.closing{return retained_catalogue_lifecycle::step(&mut self.operator_catalogue,false,cx,grant)}
-        if !self.operator_catalogue.terminal_is_empty(){return retained_catalogue_lifecycle::step(&mut self.operator_catalogue,true,cx,grant)}
+        if !self.operator_catalogue.terminal_is_empty(){return retained_catalogue_lifecycle::step(&mut self.operator_catalogue,true,cx,grant).map(|step|match step{PluginLifecycleStep::Complete(progress)=>PluginLifecycleStep::Progress(progress),step=>step})}
         if !self.gumball.terminal_is_empty(){
             let d=self.gumball.retirement_demands(grant.maximum_copy_bytes)?;
             let loan=semio_plugin::app::original_lifecycle_grant(cx,grant);

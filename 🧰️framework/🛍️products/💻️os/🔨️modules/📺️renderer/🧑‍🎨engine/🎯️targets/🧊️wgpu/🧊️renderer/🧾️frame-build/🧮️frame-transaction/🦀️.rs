@@ -12,6 +12,8 @@ pub struct FrameTransaction {
     effect_opportunities: u32,
     pub stage: FrameTransactionStage,
     pub phase: AppFrameTransactionPhase,
+    diagnostic_phase: Option<AppFrameTransactionPhase>,
+    diagnostic_phase_turns: u32,
     board_authority_cursor: usize,
     world3d_authority_cursor: usize,
     scene_camera_cursor: Option<semio_renderer_wgpu_scene_state::SceneCameraDispatchCursor>,
@@ -69,6 +71,7 @@ impl FrameTransactionStage {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum AppFrameTransactionPhase {
     SceneCamera,
     BrushMesh,
@@ -80,10 +83,26 @@ enum AppFrameTransactionPhase {
     World3dAuthority,
     RasterUploads,
     Finish,
+    Superseded,
     Terminal,
 }
 
 impl FrameTransaction {
+    pub(super) fn superseded(&mut self, reason: &'static str) -> AppFrameTransactionStep {
+        if semio_framework_job::runtime_diagnostics_enabled() {
+            semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!(
+                "[TRACE] renderer frame transaction generation={} phase={:?} superseded={reason}",
+                self.generation.0, self.phase
+            ));
+        }
+        self.phase = AppFrameTransactionPhase::Superseded;
+        AppFrameTransactionStep::Superseded
+    }
+
+    pub(super) fn retained_outcome(&self) -> Option<AppFrameTransactionStep> {
+        (self.phase == AppFrameTransactionPhase::Superseded).then_some(AppFrameTransactionStep::Superseded)
+    }
+
     /// 🪪️ The lent business authority keeps its own generation; `generation` only selects presentation freshness.
     pub fn with_business_generation(mut self, business_generation: semio_framework_trace::Generation) -> Self {
         self.business_generation = business_generation;
@@ -101,6 +120,8 @@ impl FrameTransaction {
             effect_opportunities: 0,
             stage: FrameTransactionStage::DrainProjectionDeltas,
             phase: AppFrameTransactionPhase::SceneCamera,
+            diagnostic_phase: None,
+            diagnostic_phase_turns: 0,
             board_authority_cursor: 0,
             world3d_authority_cursor: 0,
             scene_camera_cursor: None,
@@ -189,19 +210,39 @@ impl FrameTransaction {
     /// instead of the `alt` placeholder.
     pub fn step(&mut self, runtime: &AppMailbox, handle: &AppHandle, context: &mut semio_framework_job::StepContext<'_>) -> AppFrameTransactionStep {
         let _latency = frame_latency::FrameLatencyTimer::start(frame_latency::FrameLatencyAuthority::renderer_frame(self.generation.0), self.stage.latency_stage(), 1);
+        if semio_framework_job::runtime_diagnostics_enabled() {
+            if self.diagnostic_phase != Some(self.phase) {
+                self.diagnostic_phase = Some(self.phase);
+                self.diagnostic_phase_turns = 0;
+            }
+            self.diagnostic_phase_turns = self.diagnostic_phase_turns.saturating_add(1);
+            let turns = self.diagnostic_phase_turns;
+            if turns == 1 || (turns >= 256 && turns.is_power_of_two()) {
+                semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!(
+                    "[TRACE] renderer frame transaction generation={} phase={:?} turns={turns} fuel={} items={}",
+                    self.generation.0, self.phase, context.fuel_remaining(), context.retained_grant().maximum_items
+                ));
+            }
+        }
         context.set_stage(self.stage_label());
-        if context.operation() != self.operation || context.generation() != self.business_generation || context.is_cancelled() || context.deadline_exceeded() {
-            self.phase = AppFrameTransactionPhase::Terminal;
-            return AppFrameTransactionStep::Superseded;
+        if context.operation() != self.operation || context.generation() != self.business_generation {
+            return self.superseded("caller");
+        }
+        if let Some(outcome) = self.retained_outcome() {
+            return outcome;
+        }
+        if context.is_cancelled() {
+            return self.superseded("canceled");
+        }
+        if context.deadline_exceeded() {
+            return self.superseded("deadline");
         }
         let Some(current_witness) = runtime.presentation_witness_for(self.generation.0) else {
-            self.phase = AppFrameTransactionPhase::Terminal;
-            return AppFrameTransactionStep::Superseded;
+            return self.superseded("missing-presentation-witness");
         };
         if let Some(base_witness) = self.base_witness {
             if base_witness != current_witness {
-                self.phase = AppFrameTransactionPhase::Terminal;
-                return AppFrameTransactionStep::Superseded;
+                return self.superseded("changed-presentation-witness");
             }
         } else {
             self.base_witness = Some(current_witness);
@@ -212,8 +253,7 @@ impl FrameTransaction {
         }
         let Ok(mut app) = runtime.try_lock() else { return AppFrameTransactionStep::Pending };
         if !app.interaction_available() {
-            self.phase = AppFrameTransactionPhase::Terminal;
-            return AppFrameTransactionStep::Superseded;
+            return self.superseded("interaction-owner");
         }
         if !matches!(self.phase, AppFrameTransactionPhase::InputEvents) && app.frame_actions.staged_batch_remaining().is_some() {
             let transfer = {
@@ -546,7 +586,7 @@ impl FrameTransaction {
                     self.phase = AppFrameTransactionPhase::Terminal;
                     return AppFrameTransactionStep::Fault;
                 };
-                world3d_ingest_trace(&surface_id, state, "phase-entry");
+                world3d_ingest_trace(&surface_id, state, "phase-entry", context.fuel_remaining(), context.retained_grant().maximum_items);
                 const TERRAIN_WRITES_PER_FRAME: usize = 512;
                 let mut terrain_budget = semio_framework_value::RetainedCloneGrant {
                     maximum_items: TERRAIN_WRITES_PER_FRAME,
@@ -585,6 +625,7 @@ impl FrameTransaction {
                     context.consume_fuel(1);
                     return AppFrameTransactionStep::Pending;
                 }
+                world3d_ingest_trace(&surface_id, state, "bridge-entry", context.fuel_remaining(), context.retained_grant().maximum_items);
                 match step_world3d_scene_bridge(state, context) {
                     World3dSceneBridgeStep::Pending => return AppFrameTransactionStep::Pending,
                     World3dSceneBridgeStep::Fault => {
@@ -610,7 +651,7 @@ impl FrameTransaction {
                     }
                 }
                 let snapshot_step = step_world3d_snapshot(state, context);
-                world3d_ingest_trace(&surface_id, state, &format!("snapshot-{snapshot_step:?}"));
+                world3d_ingest_trace(&surface_id, state, &format!("snapshot-{snapshot_step:?}"), context.fuel_remaining(), context.retained_grant().maximum_items);
                 if matches!(snapshot_step, World3dSnapshotApplyStep::Complete) {
                     log_debug(&format!("[TRACE] world3d delivery applied surface={surface_id} {}", state.ingest_census()));
                 }
@@ -622,6 +663,7 @@ impl FrameTransaction {
                     }
                     World3dSnapshotApplyStep::Pending => AppFrameTransactionStep::Pending,
                     World3dSnapshotApplyStep::Stale | World3dSnapshotApplyStep::Fault => {
+                        log_debug(&format!("[TRACE] world3d typed snapshot surface={surface_id} step={snapshot_step:?} {}", state.ingest_census()));
                         runtime.record_frame_fault("world3d typed snapshot apply faulted");
                         self.phase = AppFrameTransactionPhase::Terminal;
                         AppFrameTransactionStep::Fault
@@ -785,6 +827,7 @@ impl FrameTransaction {
                     }
                 }
             }
+            AppFrameTransactionPhase::Superseded => AppFrameTransactionStep::Superseded,
             AppFrameTransactionPhase::Terminal => AppFrameTransactionStep::Pending,
         }
     }

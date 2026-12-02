@@ -1,5 +1,6 @@
 //! 🧪️ Unit tests of the checks window; scenarios in [`🥒️.feature`](🥒️.feature). The independent oracles are `serde_json` for the projected tree and `std` sorting for the order.
 
+use super::check_row_label;
 use crate::*;
 use semio_s_plugin_norm_compliance::{AnnexChoice, LocalizedCopy, SubjectRef};
 
@@ -39,8 +40,8 @@ fn the_bar_encodes_value_band_and_the_hundred_percent_tick_with_patterns() {
     assert_eq!(utilisation_bar_text(CheckStatus::NotApplicable, 0.0), "············");
     assert_eq!(UtilisationBand::of(CheckStatus::Pass, 1.01), UtilisationBand::Over);
     assert_eq!(UtilisationBand::of(CheckStatus::UnverifiedBasis, 0.5), UtilisationBand::Unverified);
-    assert_eq!(status_glyph_text(CheckStatus::UnverifiedBasis, 0.5, Locale::En), "? Unverified basis");
-    assert_eq!(status_glyph_text(CheckStatus::UnverifiedBasis, 0.5, Locale::De), "? Ungeprüfte Grundlage");
+    assert_eq!(status_glyph_text(CheckStatus::UnverifiedBasis, Locale::En), "? Unverified basis");
+    assert_eq!(status_glyph_text(CheckStatus::UnverifiedBasis, Locale::De), "? Ungeprüfte Grundlage");
     let fills: std::collections::HashSet<char> = [UtilisationBand::Within, UtilisationBand::Warning, UtilisationBand::Over, UtilisationBand::NotApplicable, UtilisationBand::Unverified].iter().map(|band| band.fill()).collect();
     assert_eq!(fills.len(), 5, "every band has its own pattern");
 }
@@ -121,6 +122,31 @@ fn rows_carry_glyph_text_bar_and_status_beyond_colour_in_both_languages() {
     assert!(en.contains("rogress"), "worst-utilisation progress node: {en}");
     let parsed: serde_json::Value = serde_json::from_str(&en).expect("valid json");
     assert!(parsed.is_object());
+}
+
+#[test]
+fn check_status_and_summary_verdict_are_independent_of_displayed_utilization() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    for row in include_str!("🔣️verdicts.tsv").lines().skip(1) {
+        let fields: Vec<_> = row.split('\t').collect();
+        let status = match fields[0] {
+            "Pass" => CheckStatus::Pass,
+            "UnverifiedBasis" => CheckStatus::UnverifiedBasis,
+            "Fail" => CheckStatus::Fail,
+            _ => panic!("unexpected status"),
+        };
+        let mut report = CheckReport::default();
+        report.push(check("a", "Part", "1", "B1", fields[1].parse().unwrap(), status));
+        assert!(check_row_label(&report.checks[0], Locale::En).starts_with(fields[2]));
+        for (locale, verdict) in [(Locale::En, fields[3]), (Locale::De, fields[4])] {
+            let tree = render(&report, &ChecksViewState::default(), &ChecksWindowSpec::default(), locale);
+            assert!(tree.contains(verdict), "{tree}");
+            if status == CheckStatus::UnverifiedBasis {
+                assert!(tree.contains("?1"), "{tree}");
+                assert!(tree.contains("? Part"), "{tree}");
+            }
+        }
+    }
 }
 
 #[test]

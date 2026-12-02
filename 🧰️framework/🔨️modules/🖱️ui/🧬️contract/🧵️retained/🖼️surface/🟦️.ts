@@ -122,7 +122,10 @@ export class OwnedUiSurface implements OwnedUiSceneReadSource {
 
   beginPatch(baseRevision: number, revision: number): OwnedUiSurfacePatch {
     const source = this.#live(); const base = natural(baseRevision); const next = natural(revision);
-    if (this.#closing || this.#patch || base !== source.view.revision || next <= base) throw new Error("Owned UI patch admission rejected");
+    if (this.#closing || this.#patch || base !== source.view.revision || next <= base) {
+      const reason = this.#closing ? "surfaceClosing" : this.#patch ? "patchActive" : base !== source.view.revision ? "baseRevisionMismatch" : "nonIncreasingRevision";
+      throw new Error(`Owned UI patch admission rejected (${reason}) base=${base} current=${source.view.revision} next=${next} closing=${this.#closing} active=${this.#patch !== null}`);
+    }
     const patch = createPatch(this, source, next, this.#limits); this.#patch = patch; return patch;
   }
   subscribeNode(id: number, notify: () => void): OwnedUiReadSubscription { return this.#subscribe(natural(id), notify); }

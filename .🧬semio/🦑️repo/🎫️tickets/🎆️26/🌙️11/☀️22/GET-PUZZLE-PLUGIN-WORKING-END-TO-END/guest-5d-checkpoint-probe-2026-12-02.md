@@ -1,0 +1,9 @@
+# Guest 5D Checkpoint Probe
+
+Checkpoint durability can be inspected through `ReadDocument`: the Store's operation text owner maps an SPR `HistoryTransition::Commit` to a `commit` line carrying its checkpoint ID. The probe now requires the matching commit line in the guest codec's decoded SPR and in the document operation log after both commands. This is serialized-document evidence, not independent decoding, durable disk installation or a restart test. The changed probe bundled successfully; the added assertion is unexecuted.
+
+The actor probe now has an opt-in `--checkpoint-5d` path following its real genesis and `addPartKind` edit. It sends the framework-reserved `commitCheckpoint` action with a message, then `checkoutCheckpoint` with the returned current checkpoint ID. It waits for each typed operation and requires the same checkpoint identity from fresh history after checkout; the existing creation journal checks and paid closure still run. The source route maps these verbs to framework history commands, with `message` and `checkpointId` respectively. The probe bundled successfully with the repository's Bun tool.
+
+The case has not been executed and its assertions are not a behavioral verdict. At the capacity check, the host warden reported `danger`, admission held for swap pressure, and 11 MB of free swap while native builds were active. The normal 2,350 MB guest actor reservation was not started. The probe can be run with `--genesis --geometry --checkpoint-5d` against a fresh component and matching bridge after capacity is available. The retained component predates the final 3D alias optimization and later edits.
+
+The same probe now checks the selected English or German creation label for the three geometry cases. Prior retained receipts contained English `Create node`, `Create object` and `Create part` labels; the new English assertion has been bundled but not separately executed.

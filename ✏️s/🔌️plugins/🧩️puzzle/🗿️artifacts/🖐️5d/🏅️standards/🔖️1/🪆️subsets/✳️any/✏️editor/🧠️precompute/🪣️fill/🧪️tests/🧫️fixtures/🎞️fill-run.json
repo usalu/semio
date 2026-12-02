@@ -49,7 +49,7 @@
       "sliceUs": 1000,
       "budgetUs": 8000,
       "capacityRefusals": {
-        "capsule-dream": "preparation-capacity:fixture-objects:2048"
+        "capsule-dream": "preparation-capacity:scene_snapshot-objects:2048"
       }
     },
     "finalize": {

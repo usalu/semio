@@ -2752,7 +2752,7 @@
       "dy": 0.6
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "socket-west",
      "socket-east"
@@ -2955,7 +2955,7 @@
       "ease": "smooth"
      },
      {
-      "t": 2,
+      "t": 2.3,
       "pose": "in-service",
       "ease": "smooth"
      },

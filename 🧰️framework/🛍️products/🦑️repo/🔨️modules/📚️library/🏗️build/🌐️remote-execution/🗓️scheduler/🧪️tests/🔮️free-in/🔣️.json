@@ -1,0 +1,491 @@
+{
+ "version": 1,
+ "capturedAtMs": 1796016309694,
+ "source": "scheduler GET /status (workers) and GET /v1/fleet/load (machines), memory.json of every origin of the store; the running actions of the cases are authored (the scheduler does not publish them): megabytes held, milliseconds run, milliseconds a run of the class usually takes",
+ "requester": "g1-server",
+ "machines": [
+  {
+   "origin": "g1-m01",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 12,
+   "running": 1,
+   "draining": false,
+   "reported": true,
+   "cores": 12,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5863,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 6.96,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m02",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3785,
+   "floorMegabytes": 2048,
+   "pressure": "warn",
+   "load": 15.97,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m03",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 8259,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 3.18,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m04",
+   "properties": [
+    "Arch=amd64",
+    "OSFamily=linux",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=x86_64-unknown-linux-gnu",
+    "semio-toolchain=e77b488815717bdf"
+   ],
+   "concurrency": 12,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 12,
+   "totalMegabytes": 15848,
+   "availableMegabytes": 6427,
+   "floorMegabytes": 1981,
+   "pressure": "normal",
+   "load": 10.77,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m05",
+   "properties": [
+    "Arch=amd64",
+    "OSFamily=windows",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=x86_64-pc-windows-msvc",
+    "semio-toolchain=20b3468084db2170"
+   ],
+   "concurrency": 16,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 16,
+   "totalMegabytes": 65447,
+   "availableMegabytes": 32726,
+   "floorMegabytes": 4096,
+   "pressure": "normal",
+   "load": 16,
+   "swapOutMegabytesPerSecond": null
+  },
+  {
+   "origin": "g1-m06",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 6453,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 7.11,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m07",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 2860,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 6.06,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m08",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 6317,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 6.62,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m10",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5776,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 14.19,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m11",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 1,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 6768,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 8.23,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m12",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5827,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 5.1,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m13",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5522,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 4.07,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m14",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 1,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 6225,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 4.31,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m15",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 5177,
+   "floorMegabytes": 2048,
+   "pressure": "normal",
+   "load": 8.01,
+   "swapOutMegabytesPerSecond": 0
+  },
+  {
+   "origin": "g1-m16",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 10,
+   "running": 2,
+   "draining": false,
+   "reported": false
+  },
+  {
+   "origin": "g1-server",
+   "properties": [
+    "Arch=arm64",
+    "OSFamily=macos",
+    "semio-checkout-test=1",
+    "semio-offload-format=argv-1",
+    "semio-offload-format=command-1",
+    "semio-target=aarch64-apple-darwin",
+    "semio-toolchain=312cc5b2932fbb31"
+   ],
+   "concurrency": 8,
+   "running": 0,
+   "draining": false,
+   "reported": true,
+   "cores": 10,
+   "totalMegabytes": 32768,
+   "availableMegabytes": 7336,
+   "floorMegabytes": 4096,
+   "pressure": "normal",
+   "load": 37.98,
+   "swapOutMegabytesPerSecond": null
+  }
+ ],
+ "cases": [
+  {
+   "name": "nobody runs anything",
+   "runs": {}
+  },
+  {
+   "name": "the only run frees too little",
+   "runs": {
+    "g1-m08": [
+     {
+      "megabytes": 1500,
+      "elapsedMs": 10000,
+      "expectedMs": 40000
+     }
+    ]
+   }
+  },
+  {
+   "name": "two runs end one after the other, the second frees enough",
+   "runs": {
+    "g1-m08": [
+     {
+      "megabytes": 1000,
+      "elapsedMs": 10000,
+      "expectedMs": 40000
+     },
+     {
+      "megabytes": 1000,
+      "elapsedMs": 0,
+      "expectedMs": 50000
+     }
+    ]
+   }
+  },
+  {
+   "name": "the soonest of two workers counts",
+   "runs": {
+    "g1-m08": [
+     {
+      "megabytes": 1000,
+      "elapsedMs": 10000,
+      "expectedMs": 40000
+     },
+     {
+      "megabytes": 1000,
+      "elapsedMs": 0,
+      "expectedMs": 50000
+     }
+    ],
+    "g1-m15": [
+     {
+      "megabytes": 4000,
+      "elapsedMs": 5000,
+      "expectedMs": 20000
+     }
+    ]
+   }
+  },
+  {
+   "name": "a run of an unmeasured class cannot be predicted",
+   "runs": {
+    "g1-m15": [
+     {
+      "megabytes": 4000,
+      "elapsedMs": 5000,
+      "expectedMs": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "a worker busy with its own load is never counted",
+   "runs": {
+    "g1-m02": [
+     {
+      "megabytes": 6000,
+      "elapsedMs": 0,
+      "expectedMs": 1000
+     }
+    ]
+   }
+  },
+  {
+   "name": "a run past its usual time is predicted to end now",
+   "runs": {
+    "g1-m15": [
+     {
+      "megabytes": 4000,
+      "elapsedMs": 90000,
+      "expectedMs": 20000
+     }
+    ]
+   }
+  },
+  {
+   "name": "the requester and other platforms never count",
+   "runs": {
+    "g1-server": [
+     {
+      "megabytes": 9000,
+      "elapsedMs": 0,
+      "expectedMs": 1000
+     }
+    ],
+    "g1-m04": [
+     {
+      "megabytes": 9000,
+      "elapsedMs": 0,
+      "expectedMs": 1000
+     }
+    ],
+    "g1-m05": [
+     {
+      "megabytes": 9000,
+      "elapsedMs": 0,
+      "expectedMs": 1000
+     }
+    ]
+   }
+  }
+ ],
+ "need": 6144
+}

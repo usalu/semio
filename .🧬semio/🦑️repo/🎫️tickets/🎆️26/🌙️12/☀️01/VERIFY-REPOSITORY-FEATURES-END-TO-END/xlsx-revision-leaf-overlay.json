@@ -1,0 +1,86 @@
+{
+  "root": {
+    "name": "sheetData",
+    "attrs": [
+      [
+        "xmlns",
+        "urn:x"
+      ]
+    ],
+    "children": [
+      {
+        "name": "row",
+        "attrs": [
+          [
+            "r",
+            "1"
+          ]
+        ],
+        "children": [
+          {
+            "text": "old"
+          }
+        ]
+      },
+      {
+        "name": "row",
+        "attrs": [
+          [
+            "r",
+            "2"
+          ]
+        ],
+        "children": [
+          {
+            "text": "keep"
+          }
+        ]
+      },
+      {
+        "name": "row",
+        "attrs": [
+          [
+            "r",
+            "3"
+          ]
+        ],
+        "children": [
+          {
+            "text": "remove"
+          }
+        ]
+      }
+    ]
+  },
+  "replacement": {
+    "name": "row",
+    "attrs": [
+      [
+        "r",
+        "1"
+      ]
+    ],
+    "children": [
+      {
+        "text": "new"
+      }
+    ]
+  },
+  "insertion": {
+    "name": "row",
+    "attrs": [
+      [
+        "r",
+        "4"
+      ]
+    ],
+    "children": [
+      {
+        "text": "é"
+      }
+    ]
+  },
+  "target": 1,
+  "canonicalBytes": 262,
+  "revision": "3503de10da567fc0"
+}

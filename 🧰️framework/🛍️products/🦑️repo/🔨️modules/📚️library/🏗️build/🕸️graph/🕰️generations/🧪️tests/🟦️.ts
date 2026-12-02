@@ -46,7 +46,7 @@ async function repairWorld(stepped?:GenerationStoreOptionsV1["stepped"]){
  let available=false;
  const compute=async(spec:{cold:boolean;owners:string[]})=>{
   const wanted=spec.cold?names:spec.owners;derived.push(wanted);
-  return{owners:wanted.map(name=>({name,root:name,kind:"project" as const,node:{name,missing:owners.includes(name)&&!available},edges:[],targets:[],rows:[row(name+"/source",sizes.get(name+"/source")??0)]})),env:{digest:sha("env"),rows:[]}};
+  return{owners:wanted.map(name=>({name,root:name,kind:"project" as const,node:{name,missing:owners.includes(name)&&!available},edges:[],targets:[],rows:[row(name+"/source",sizes.get(name+"/source")??0)]})),env:{digest:sha("env"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:sha("env")},rows:[]}};
  };
  const request={identity:IDENTITY,implementation:IMPLEMENTATION,membership,compute};
  const before=await store.refresh(request),parent=before.current.pointer.manifest!;
@@ -449,7 +449,7 @@ test("scale: thousands of owners verify by distinct rows, refresh only the dirty
  const membership=async()=>({digest:sha("members"),frontier:createFrontierV1({directories:[["pkg",1,1]],members:names.map(name=>[name+"/project.json",1] as [string,number]),capturedAt:5}),changes:[] as never[]});
  const compute=async(spec:{cold:boolean;owners:string[]})=>{
   const todo=spec.cold?names:spec.owners;state.computed+=todo.length;
-  return{owners:todo.map(name=>({name,root:name,kind:"project" as const,node:{name},edges:[],targets:["build"],config:name+"/project.json",rows:[...sharedRows,...privateRows(name)]})),env:{digest:sha("env"),rows:[row("env/file",0)]},global:{}};
+  return{owners:todo.map(name=>({name,root:name,kind:"project" as const,node:{name},edges:[],targets:["build"],config:name+"/project.json",rows:[...sharedRows,...privateRows(name)]})),env:{digest:sha("env"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:sha("env")},rows:[row("env/file",0)]},global:{}};
  };
  const started=Date.now(),cold=await store.refresh({identity:IDENTITY,implementation:IMPLEMENTATION,membership,compute});
  expect(cold.built).toBe(true);expect(Object.keys(cold.current.manifest!.owners).length).toBe(owners);expect(Date.now()-started).toBeLessThan(60000);
@@ -509,7 +509,7 @@ test("virtual groups are replaced wholesale, an environment move refreshes only 
    owners:[...real.map(name=>({name,root:name,kind:"project" as const,node:node(name),edges:[{source:name,target:"x"+state.env.slice(0,2)}],targets:["build"],rows:[{kind:"file",path:name,fact:{stale:true}}]})),
     ...edgeOnly.map(name=>({name,partial:"edges" as const,edges:[{source:name,target:"x"+state.env.slice(0,2)}],rows:[]})),
     ...state.group.map(name=>({name,root:name,kind:"project" as const,node:node(name),edges:[],targets:[],tag:"g",rows:[]}))],
-   env:{digest:state.env,rows:[{kind:"file",path:"@env",fact:{stale:true}}]},global:{},replaceTags:["g"],
+   env:{digest:state.env,parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:state.env},rows:[{kind:"file",path:"@env",fact:{stale:true}}]},global:{},replaceTags:["g"],
   };
  };
  const options={identity:IDENTITY,implementation:IMPLEMENTATION,membership,compute:compute as never},first=await store.refresh(options);
@@ -521,7 +521,7 @@ test("virtual groups are replaced wholesale, an environment move refreshes only 
  const third=await store.refresh(options);
  expect(state.log.at(-1)).toBe("delta:");expect(Object.keys(third.current.manifest!.owners).sort()).toEqual(["a","b"]);
  const graph=await store.assemble(third.current);expect(graph.dependencies.map(edge=>(edge as {source:string;target:string}).target).sort()).toEqual(["x"+state.env.slice(0,2),"x"+state.env.slice(0,2)]);
- expect(Object.values(third.current.manifest!.owners).every(row=>row.edgesEnv===third.current.manifest!.env)).toBe(true);
+ expect(Object.values(third.current.manifest!.owners).every(row=>/^[a-f0-9]{64}$/.test(row.edgesReads))).toBe(true);
  const index=await store.readIndex(third.current.manifest!.factIndex);expect(index!.owners.includes("g2")).toBe(false);
 });
 
@@ -549,7 +549,7 @@ test("a shared file edited every few hundred milliseconds never restarts a 300 p
 test("the manifest stamps the implementation of its builder, a generation of another implementation is served as it is, and a manifest of another format is no generation",async()=>{
  const memory=createMemoryFilePort(),state={log:[] as string[]};
  const membership=async()=>({digest:sha("m"),frontier:createFrontierV1({directories:[],members:[],capturedAt:1}),changes:[] as never[]});
- const compute=async(spec:{cold:boolean;owners:string[]})=>{state.log.push(spec.cold?"cold":"delta:"+spec.owners.join("+"));return{owners:[{name:"a",root:"a",kind:"project" as const,node:{name:"a",root:"a"},edges:[],targets:["build"],rows:[{kind:"file",path:"a",fact:{}}]}],env:{digest:sha("env"),rows:[]},global:{},replaceTags:[]};};
+ const compute=async(spec:{cold:boolean;owners:string[]})=>{state.log.push(spec.cold?"cold":"delta:"+spec.owners.join("+"));return{owners:[{name:"a",root:"a",kind:"project" as const,node:{name:"a",root:"a"},edges:[],targets:["build"],rows:[{kind:"file",path:"a",fact:{}}]}],env:{digest:sha("env"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:sha("env")},rows:[]},global:{},replaceTags:[]};};
  const store=createGenerationStoreV1({root:"/memory/gen",fs:memory.port,resources:{facts:"f"},holds:async()=>true}),options=(implementation:string,policy?:"fresh"|"current")=>({identity:IDENTITY,implementation,...(policy?{policy}:{}),membership,compute:compute as never});
  const first=await store.refresh(options(sha("impl-a")));
  expect(first.current.manifest!.implementation).toBe(sha("impl-a"));
@@ -566,7 +566,7 @@ test("the manifest stamps the implementation of its builder, a generation of ano
 
 test("a star neighbor admits every owner of the generation and an unknown root is refused",async()=>{
  const memory=createMemoryFilePort(),membership=async()=>({digest:sha("m"),frontier:createFrontierV1({directories:[],members:[],capturedAt:1}),changes:[] as never[]});
- const compute=async()=>({owners:["a","b","c","d"].map(name=>({name,root:name,kind:"project" as const,node:{name,root:name,targets:{}},edges:name==="d"?[{source:"d",target:"a"}]:[],targets:[],rows:[]})),env:{digest:sha("env"),rows:[]},global:{},replaceTags:[]});
+ const compute=async()=>({owners:["a","b","c","d"].map(name=>({name,root:name,kind:"project" as const,node:{name,root:name,targets:{}},edges:name==="d"?[{source:"d",target:"a"}]:[],targets:[],rows:[]})),env:{digest:sha("env"),parts:{owners:[],packages:[],modules:[],workspaces:[],lock:null,taxonomy:sha("env")},rows:[]},global:{},replaceTags:[]});
  const store=createGenerationStoreV1({root:"/memory/gen",fs:memory.port,resources:{facts:"f"},holds:async()=>true}),built=await store.refresh({identity:IDENTITY,implementation:IMPLEMENTATION,membership,compute:compute as never});
  const neighbors=(fragment:{name?:string})=>fragment.name==="b"?["*"]:[];
  expect([...await store.closureOf(built.current,["b"],{neighbors:(fragment:any)=>neighbors({name:fragment.name})})].sort()).toEqual(["a","b","c","d"]);
@@ -629,11 +629,11 @@ test("an environment edit no recorded lookup touches keeps the fragment of every
   const second=await world.refresh(),next=second.current.manifest!;
   expect(world.log.at(-1)!.full).toEqual(["zz"]);expect(world.log.at(-1)!.edges).toEqual([]);
   expect(next.env).not.toBe(manifest.env);
-  for(const[name,row]of Object.entries(manifest.owners)){expect(next.owners[name]!.fragment,name).toBe(row.fragment);expect(next.owners[name]!.edgesEnv,name).toBe(next.env);expect(next.owners[name]!.reads,name).toEqual(row.reads);}
+  for(const[name,row]of Object.entries(manifest.owners)){expect(next.owners[name]!.fragment,name).toBe(row.fragment);expect(next.owners[name]!.edgesReads,name).toBe(row.edgesReads);expect(next.owners[name]!.reads,name).toEqual(row.reads);}
   await seed(dir,{"pkg/p7/project.json":JSON.stringify({name:"p7",package:"@syn/p7renamed",uses:[]})});
   const third=await world.refresh();
   expect(world.log.at(-1)!.full).toEqual(["p7"]);expect(world.log.at(-1)!.edges).toEqual(["p6"]);
-  expect(Object.values(third.current.manifest!.owners).every(row=>row.edgesEnv===third.current.manifest!.env)).toBe(true);
+  expect(Object.values(third.current.manifest!.owners).every(row=>/^[a-f0-9]{64}$/.test(row.edgesReads))).toBe(true);
   expect(await world.graph(third.current)).toEqual(pythonGraph(dir));
  }finally{clean(dir);}
 },60000);

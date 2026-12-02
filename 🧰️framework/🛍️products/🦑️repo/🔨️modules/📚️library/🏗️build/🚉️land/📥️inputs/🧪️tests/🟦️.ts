@@ -6,7 +6,7 @@ import {dirname,join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import toolSetup from "../../../🧰️tool-setup/🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
-import {landBuildOverlayV1} from "../../🔬️gates/🟦️.ts";
+import {landBuildOverlayV1} from "../../🪟️overlay/🟦️.ts";
 import {readLandPolicyV1} from "../../🟦️.ts";
 import {landOverlayHoldsV1} from "../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
@@ -54,5 +54,23 @@ test("the overlay copies a declared folder and a declared nested file beside the
   await landBuildOverlayV1(live,overlay,staged,{},limits);
   expect(readFileSync(join(overlay,".dev/Dockerfile"),"utf8")).toBe("FROM staged\n");
   expect(readFileSync(join(live,".dev/Dockerfile"),"utf8")).toBe("FROM scratch\n");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a staged land policy is the policy of its own overlay: an input it declares is copied though the live policy lacks it, and no staged policy leaves the live inputs alone",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-land-staged-inputs-")),live=join(directory,"live"),overlay=join(directory,"overlay"),file="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔣️.json";
+ try{
+  write(live,"fw/a.ts","export const a=1;\n");write(live,".ci/flow.yml","on: push\n");write(live,".other/x","x\n");
+  const limits=readLandPolicyV1({...policy,overlay:{...policy.overlay,roots:["fw"],rustRoots:[],links:[],mirrors:{},inputs:[".other"]}});
+  const next=JSON.stringify({...policy,overlay:{...policy.overlay,roots:["fw"],rustRoots:[],links:[],mirrors:{},inputs:[".other",".ci"]}});
+  const none={stage:{},entries:[],bytes:new Map()} as never;
+  await landBuildOverlayV1(live,overlay,none,{},limits);
+  expect(existsSync(join(overlay,".other/x"))).toBe(true);
+  expect(existsSync(join(overlay,".ci"))).toBe(false);
+  const staged={stage:{},entries:[{path:file,op:"write",base:null,after:null,area:"x"}],bytes:new Map([[file,new TextEncoder().encode(next)]])} as never;
+  await landBuildOverlayV1(live,overlay,staged,{},limits);
+  expect(readFileSync(join(overlay,".ci/flow.yml"),"utf8")).toBe("on: push\n");
+  expect(lstatSync(join(overlay,".ci")).isSymbolicLink()).toBe(false);
+  expect(existsSync(join(live,file))).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

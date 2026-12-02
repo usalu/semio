@@ -56,6 +56,34 @@ mod document_window_replacement_tests {
         cancellations.close();
     }
 
+    #[test]
+    fn a_window_renewal_names_and_awaits_a_cancelled_retiring_lease_then_commits_when_it_retires() {
+        let key = |id| ToolOperationKey { app_instance_id: 11, document: ArtifactDocumentAuthority(11), operation_id: semio_framework_job::OperationId(id), base_revision: semio_framework_job::RevisionId(0), generation: semio_framework_job::Generation(0) };
+        let mut cancellations = semio_plugin_testing_laws::artifact_app_laws::KeyedCancellationFixture::open();
+        assert_eq!(cancellations.issuer.renewal_blocker(), None);
+        let lease = cancellations.begin(key(7));
+        for _ in 0..64 {
+            let cx = cancellations.scope.cx();
+            assert!(!cancellations.issuer.renew_scope_generation(cx).unwrap(), "a live lease holds the renewal");
+        }
+        assert!(lease.token.is_cancelled_now(), "the renewal cancels the live lease so it can retire");
+        assert_eq!(cancellations.issuer.renewal_blocker(), Some("a live tool lease still aliases the cancellation registry"));
+        cancellations.close_lease(lease);
+        assert_eq!(cancellations.issuer.renewal_blocker(), None);
+        let mut renewed = false;
+        for _ in 0..100_000 {
+            let cx = cancellations.scope.cx();
+            if cancellations.issuer.renew_scope_generation(cx).unwrap() { renewed = true; break; }
+        }
+        assert!(renewed, "the renewal commits once the cancelled lease retired");
+        let mut fresh = cancellations.begin(key(8));
+        assert!(!fresh.token.is_cancelled_now());
+        assert!(fresh.try_claim_publication().is_some());
+        fresh.finish();
+        cancellations.close_lease(fresh);
+        cancellations.close();
+    }
+
     struct RetirementWindow;
 
     impl semio_plugin_window_transient::window_transient::WindowTransientOwner for RetirementWindow {

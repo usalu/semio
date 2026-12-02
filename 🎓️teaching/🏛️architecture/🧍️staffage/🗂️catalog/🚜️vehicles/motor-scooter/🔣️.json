@@ -20756,16 +20756,16 @@
       "angleDeg": 93
      },
      "wheel-f": {
-      "angleDeg": -1992.8966787159068
+      "angleDeg": -1960.4595218698284
      },
      "wheel-r": {
-      "angleDeg": -1992.8966787159068
+      "angleDeg": -1991.2140097940264
      }
     },
     "root": {
-     "x": 8,
+     "x": 7.870079914743297,
      "y": 0,
-     "angleDeg": -1.675
+     "angleDeg": -1.682668921880289
     },
     "ground": "auto",
     "contacts": [
@@ -20861,6 +20861,371 @@
       "engine-load": 0.5,
       "rolling": 0.6,
       "braking": 0
+     },
+     "regions": {
+      "body-panels": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "steer-assembly": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.7
+      },
+      "headlamp": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "seat": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "engine": {
+       "exposedFraction": 0.5,
+       "sunlitFraction": 0.1
+      },
+      "exhaust-system": {
+       "exposedFraction": 0.9,
+       "sunlitFraction": 0.1
+      },
+      "tyres": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.15,
+       "contact": {
+        "fraction": 0.008,
+        "tempC": 30
+       }
+      },
+      "brake-disc": {
+       "exposedFraction": 0.6,
+       "sunlitFraction": 0.05
+      },
+      "rims": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.15
+      },
+      "handle-grips": {
+       "exposedFraction": 0.594113,
+       "sunlitFraction": 0.45
+      }
+     },
+     "emitters": {
+      "tailpipe": 1
+     }
+    },
+    "loads": []
+   },
+   {
+    "id": "stand-touchdown",
+    "title": {
+     "en": "Stand pads touch",
+     "de": "Ständerfüße setzen auf"
+    },
+    "description": {
+     "en": "Centre stand transfer with both pads fixed to the pavement and the front tyre rolling.",
+     "de": "Beim Aufbocken stehen beide Ständerfüße auf dem Boden und der Vorderreifen rollt."
+    },
+    "key": true,
+    "bones": {
+     "stand": {
+      "angleDeg": 57.094527208926564
+     },
+     "wheel-f": {
+      "angleDeg": -1992.8972776795367
+     },
+     "wheel-r": {
+      "angleDeg": -1992.8960796423564
+     }
+    },
+    "root": {
+     "x": 7.999999999986847,
+     "y": 0,
+     "angleDeg": -0.0005990735502518915
+    },
+    "ground": "auto",
+    "contacts": [
+     "contact-f",
+     "contact-r",
+     "stand-foot-left",
+     "stand-foot-right"
+    ],
+    "thermal": {
+     "operating": {
+      "engine-load": 0.2,
+      "rolling": 0,
+      "braking": 0.3
+     },
+     "regions": {
+      "body-panels": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "steer-assembly": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.7
+      },
+      "headlamp": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "seat": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "engine": {
+       "exposedFraction": 0.5,
+       "sunlitFraction": 0.1
+      },
+      "exhaust-system": {
+       "exposedFraction": 0.9,
+       "sunlitFraction": 0.1
+      },
+      "tyres": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.15,
+       "contact": {
+        "fraction": 0.008,
+        "tempC": 30
+       }
+      },
+      "brake-disc": {
+       "exposedFraction": 0.6,
+       "sunlitFraction": 0.05
+      },
+      "rims": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.15
+      },
+      "handle-grips": {
+       "exposedFraction": 0.594113,
+       "sunlitFraction": 0.45
+      }
+     },
+     "emitters": {
+      "tailpipe": 1
+     }
+    },
+    "loads": []
+   },
+   {
+    "id": "rear-tyre-rising",
+    "title": {
+     "en": "Rear tyre rising",
+     "de": "Hinterreifen hebt ab"
+    },
+    "description": {
+     "en": "Centre stand transfer with both pads fixed to the pavement and the front tyre rolling.",
+     "de": "Beim Aufbocken stehen beide Ständerfüße auf dem Boden und der Vorderreifen rollt."
+    },
+    "key": true,
+    "bones": {
+     "stand": {
+      "angleDeg": 66.07089540669492
+     },
+     "wheel-f": {
+      "angleDeg": -1985.229862217967
+     },
+     "wheel-r": {
+      "angleDeg": -1992.0252156956196
+     }
+    },
+    "root": {
+     "x": 7.969301634938065,
+     "y": 0,
+     "angleDeg": -0.871463020287251
+    },
+    "ground": "auto",
+    "contacts": [
+     "contact-f",
+     "stand-foot-left",
+     "stand-foot-right"
+    ],
+    "thermal": {
+     "operating": {
+      "engine-load": 0.2,
+      "rolling": 0,
+      "braking": 0.3
+     },
+     "regions": {
+      "body-panels": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "steer-assembly": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.7
+      },
+      "headlamp": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "seat": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "engine": {
+       "exposedFraction": 0.5,
+       "sunlitFraction": 0.1
+      },
+      "exhaust-system": {
+       "exposedFraction": 0.9,
+       "sunlitFraction": 0.1
+      },
+      "tyres": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.15,
+       "contact": {
+        "fraction": 0.008,
+        "tempC": 30
+       }
+      },
+      "brake-disc": {
+       "exposedFraction": 0.6,
+       "sunlitFraction": 0.05
+      },
+      "rims": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.15
+      },
+      "handle-grips": {
+       "exposedFraction": 0.594113,
+       "sunlitFraction": 0.45
+      }
+     },
+     "emitters": {
+      "tailpipe": 1
+     }
+    },
+    "loads": []
+   },
+   {
+    "id": "rock-onto-stand",
+    "title": {
+     "en": "Rocking onto the stand",
+     "de": "Auf den Ständer aufbocken"
+    },
+    "description": {
+     "en": "Centre stand transfer with both pads fixed to the pavement and the front tyre rolling.",
+     "de": "Beim Aufbocken stehen beide Ständerfüße auf dem Boden und der Vorderreifen rollt."
+    },
+    "key": true,
+    "bones": {
+     "stand": {
+      "angleDeg": 75.04726360446328
+     },
+     "wheel-f": {
+      "angleDeg": -1977.1564128306316
+     },
+     "wheel-r": {
+      "angleDeg": -1991.424440477156
+     }
+    },
+    "root": {
+     "x": 7.937037327622379,
+     "y": 0,
+     "angleDeg": -1.4722382387508106
+    },
+    "ground": "auto",
+    "contacts": [
+     "contact-f",
+     "stand-foot-left",
+     "stand-foot-right"
+    ],
+    "thermal": {
+     "operating": {
+      "engine-load": 0.2,
+      "rolling": 0,
+      "braking": 0.3
+     },
+     "regions": {
+      "body-panels": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.5
+      },
+      "steer-assembly": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.7
+      },
+      "headlamp": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "seat": {
+       "exposedFraction": 1,
+       "sunlitFraction": 1
+      },
+      "engine": {
+       "exposedFraction": 0.5,
+       "sunlitFraction": 0.1
+      },
+      "exhaust-system": {
+       "exposedFraction": 0.9,
+       "sunlitFraction": 0.1
+      },
+      "tyres": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.15,
+       "contact": {
+        "fraction": 0.008,
+        "tempC": 30
+       }
+      },
+      "brake-disc": {
+       "exposedFraction": 0.6,
+       "sunlitFraction": 0.05
+      },
+      "rims": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.15
+      },
+      "handle-grips": {
+       "exposedFraction": 0.594113,
+       "sunlitFraction": 0.45
+      }
+     },
+     "emitters": {
+      "tailpipe": 1
+     }
+    },
+    "loads": []
+   },
+   {
+    "id": "stand-upright",
+    "title": {
+     "en": "Stand upright",
+     "de": "Ständer senkrecht"
+    },
+    "description": {
+     "en": "Centre stand transfer with both pads fixed to the pavement and the front tyre rolling.",
+     "de": "Beim Aufbocken stehen beide Ständerfüße auf dem Boden und der Vorderreifen rollt."
+    },
+    "key": true,
+    "bones": {
+     "stand": {
+      "angleDeg": 85
+     },
+     "wheel-f": {
+      "angleDeg": -1967.9257683170808
+     },
+     "wheel-r": {
+      "angleDeg": -1991.1282645950841
+     }
+    },
+    "root": {
+     "x": 7.900081756166414,
+     "y": 0,
+     "angleDeg": -1.7684141208226984
+    },
+    "ground": "auto",
+    "contacts": [
+     "contact-f",
+     "stand-foot-left",
+     "stand-foot-right"
+    ],
+    "thermal": {
+     "operating": {
+      "engine-load": 0.2,
+      "rolling": 0,
+      "braking": 0.3
      },
      "regions": {
       "body-panels": {
@@ -21054,6 +21419,26 @@
      {
       "t": 3.5,
       "pose": "rolled-to-stop",
+      "ease": "in"
+     },
+     {
+      "t": 4.59,
+      "pose": "stand-touchdown",
+      "ease": "linear"
+     },
+     {
+      "t": 4.7425,
+      "pose": "rear-tyre-rising",
+      "ease": "smooth"
+     },
+     {
+      "t": 4.895,
+      "pose": "rock-onto-stand",
+      "ease": "smooth"
+     },
+     {
+      "t": 5.064088,
+      "pose": "stand-upright",
       "ease": "smooth"
      },
      {
@@ -21076,16 +21461,16 @@
      {
       "anchor": "contact-r",
       "fromS": 0,
-      "toS": 4.2
+      "toS": 4.59
      },
      {
       "anchor": "stand-foot-left",
-      "fromS": 4.2,
+      "fromS": 4.59,
       "toS": 7
      },
      {
       "anchor": "stand-foot-right",
-      "fromS": 4.2,
+      "fromS": 4.59,
       "toS": 7
      }
     ],
@@ -21128,7 +21513,7 @@
       "target": "tailpipe"
      },
      {
-      "t": 4.2,
+      "t": 4.59,
       "kind": "contact-on",
       "title": {
        "en": "Left stand foot touches down",
@@ -21137,7 +21522,7 @@
       "target": "stand-foot-left"
      },
      {
-      "t": 4.2,
+      "t": 4.59,
       "kind": "contact-on",
       "title": {
        "en": "Right stand foot touches down",
@@ -21146,7 +21531,7 @@
       "target": "stand-foot-right"
      },
      {
-      "t": 4.2,
+      "t": 4.59,
       "kind": "contact-off",
       "title": {
        "en": "Rear wheel lifts",

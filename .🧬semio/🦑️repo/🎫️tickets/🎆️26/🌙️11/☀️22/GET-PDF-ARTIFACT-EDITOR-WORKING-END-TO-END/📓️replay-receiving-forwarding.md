@@ -1,0 +1,5 @@
+# Replay Receiving Forwarding
+
+The typed replay preparation interface exposes its retained native receiving frontier, exact pending demand and a producer-aware recovery call. The active task resumes that frontier against its original decoder before another semantic advance; the retirement adapter exposes the same recovery before erased Work is opened. Derived and raw replay owners forward this custody, and direct initialization, raw retirement, stream abort and checkpoint checkout preflight it on their concrete native decoder. A forwarding regression covers both a pending quoted frame and the initial close frontier with no pending quote.
+
+The repository limits check passed for the core replay and initialization/read/history files. No Cargo test has been run while the native slot is occupied. PostCustody implementation and its original-work regression are owned by the views task. Plugin-side concrete callers and the already-erased HistoryReadPlan retirement boundary are being coordinated separately; the latter cannot recover through the current erased retirement interface alone.

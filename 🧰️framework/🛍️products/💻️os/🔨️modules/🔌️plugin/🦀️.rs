@@ -18,6 +18,8 @@ mod macros_wp4_reactor;
 pub use semio_plugin_mounted_owner::{MountedOwnerIdentityV1, MountedOwnerJobReceiptV1, MountedOwnerPhaseV1, MountedOwnerPolicyV1, MountedOwnerTurnV1};
 pub use semio_plugin_instance_initialization::registration as original_instance_registration;
 pub use semio_plugin_instance_initialization::ephemeral as original_ephemeral;
+#[doc(hidden)]
+pub use semio_plugin_reactor_turn::ReactorTurnState;
 pub use semio_plugin_window_config::OriginalWindowOwnerRegistration;
 
 #[cfg(test)] use semio_ui_locale::{Label, LabelText};
@@ -111,7 +113,7 @@ pub mod app {
         pub use semio_plugin_testing_acceptance::{__EditorApp, acceptance_changes, assert_mounted_history_overwrite, block_on_acceptance};
     }
     pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,OriginalHostConfigurationProjection,OriginalContributionProjection};
-    pub use semio_plugin_decl_surface::{OriginalArtifactEditorBirth,OriginalArtifactViewerBirth,clipboard_work::viewer_copy_emit};
+    pub use semio_plugin_decl_surface::{OriginalArtifactEditorBirth,OriginalArtifactViewerBirth,clipboard_work::{paste_refusal,viewer_copy_emit}};
     pub use semio_plugin_decl_views::{NoConfigGenesisOwner,NoDraftGenesisOwner};
     pub use crate::{MountedOwnerPhaseV1, MountedOwnerTurnV1};
     pub use super::child_emit_preparation::{ChildEmitPreparation,ChildEmitPreparationStep,OwnedChildEmit};
@@ -255,7 +257,7 @@ pub mod artifact_app_laws {
 #[cfg(any(test, feature = "artifact-app-testing"))]
 pub mod reactor_turn_laws {
     pub use semio_plugin_reactor_lifecycle::command_stall::{command_idle_turn_limit, command_stalled, note_command_turn, set_command_idle_turn_limit, COMMAND_IDLE_TURN_LIMIT, COMMAND_STALLED_FAULT_CODE};
-    pub use semio_plugin_reactor_turn::{last_turn_more_work_sources, poll_kernel, retained_command_ingress_occupancy};
+    pub use semio_plugin_reactor_turn::{last_turn_more_work_sources, poll_kernel, retained_command_ingress_occupancy, ReactorTurnState};
 }
 #[cfg(any(test, feature = "artifact-app-testing"))]
 pub use app::authoring_law;
@@ -311,6 +313,7 @@ pub use app::{
     register_artifact_inference_service,
 
     scene_surface,
+    scene_surface_with_resources,
     surface_name,
     section_component_tree,
     selection_count_phrase,
@@ -599,7 +602,7 @@ pub use world3d_host::{
 pub use semio_ui_layout::layout::{
     collect_window_kind_ids, create_default_layout, create_named_layout, create_stack_layout, create_window_layout, ActionDescriptor, ContextMenuHit, ContextMenuItemSpec, ContextMenuRequest, ContextMenuSelectionGroup,
     ContextMenuSurfaceTarget, ContextMenuTextContext, MeasureSelectItem, NamedLayout, UiMenuRef, WindowEngagement, WindowEngagementControl, WindowEngagementInput, WindowEngagementOption, WindowEngagementPossible,
-    WindowEngagementSlot, WindowEngagementStatus, Axis, WindowLayout, WindowLayoutNode, WindowMeasure, WindowOptions,
+    WindowEngagementSlot, WindowEngagementStatus, WindowEngagementUtilityRequest, Axis, WindowLayout, WindowLayoutNode, WindowMeasure, WindowOptions,
     FRAMEWORK_HISTORY_BODY_KEY, FRAMEWORK_PANEL_TAB_ARTIFACT_ID, FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, FRAMEWORK_PANEL_TAB_CATALOGUE_ID, FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL, FRAMEWORK_PANEL_TAB_INSPECTION_ID,
     FRAMEWORK_PANEL_TAB_INSPECTION_LABEL, FRAMEWORK_PANEL_TAB_PARAMETERS_LABEL,
 };

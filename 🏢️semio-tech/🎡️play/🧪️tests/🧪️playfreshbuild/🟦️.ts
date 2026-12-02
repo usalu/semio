@@ -103,7 +103,9 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     });
     it("routes every release driver through the repository compiler store owner and selects its cold generation by the driver's own variable", () => {
       const ts = require("typescript");
-      expect(read(fixture.driver.ownerModule).includes(`export function ${fixture.driver.owner}(`)).toBe(true);
+      const ownerModule = ts.createSourceFile(fixture.driver.ownerModule, read(fixture.driver.ownerModule), ts.ScriptTarget.Latest, true);
+      const isExportedOwner = (node: any): boolean => ts.isFunctionDeclaration(node) && node.name?.text === fixture.driver.owner && node.modifiers?.some((modifier: any) => modifier.kind === ts.SyntaxKind.ExportKeyword) === true;
+      expect(ownerModule.statements.some(isExportedOwner)).toBe(true);
       for (const caller of fixture.driver.callers) {
         const text = read(caller), source = ts.createSourceFile(caller, text, ts.ScriptTarget.Latest, true), calls: any[] = [], names = new Set<string>();
         const visit = (node: any): void => { if (ts.isIdentifier(node)) names.add(node.text); if (ts.isCallExpression(node) && node.expression.getText(source) === fixture.driver.owner) calls.push(node); ts.forEachChild(node, visit); };

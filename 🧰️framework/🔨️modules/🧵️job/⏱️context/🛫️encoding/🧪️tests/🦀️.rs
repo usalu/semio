@@ -116,3 +116,46 @@ fn original_source_issuer_requires_its_actual_fresh_metadata_grant(){
  assert_eq!(authorities,5);assert_eq!(owner.next_authority_copy_bytes(),None);close_source_owner(&mut caller,&mut owner,stock);caller.retire(stock);
 }
 fn observe_heap<T>(run:impl FnOnce()->T)->(T,(usize,usize)){let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(run);(value,(heap.requested_bytes,heap.released_bytes))}
+
+#[test]
+fn recorded_source_lends_native_control_and_its_original_work_effect_together() {
+ let grant=stock();let mut caller=OriginalJobFixtureCaller::admit(OperationId(739),Generation(1),grant,clock,100000,100000);let mut foreign=OriginalJobFixtureCaller::admit(OperationId(740),Generation(1),grant,clock,100000,100000);let mut owner=source_owner(&mut caller,grant);let mut output=None;let mut called=0;
+ let before=caller.fuel_remaining();
+ caller.turn(grant,|cx|cx.with_native_encoding(&mut owner,&mut output,|native,_|{
+  let witness=native.source_witness().expect("recorded source witness");
+  let result=native.with_effect(grant,3,|native,effect|{
+   assert_eq!(effect.work_source_turn(),Some(witness.identity()));
+   assert!(native.work_recipient_identity().is_some());
+   assert!(effect.performed(3).unwrap());called+=1;
+  })?;
+  assert!(result.is_some());Ok(())
+ })).unwrap();
+ assert_eq!(called,1);assert!(output.is_none());assert_eq!(before-caller.fuel_remaining(),5);
+ let refusal=foreign.turn(grant,|cx|cx.with_native_encoding(&mut owner,&mut output,|_,_|panic!("foreign Source entered encoder"))).unwrap_err();
+ assert_eq!(refusal.primary_value().unwrap().kind,semio_framework_value::ValueRefusalKind::InvariantViolated);assert_eq!(called,1);close_original(&mut foreign,refusal,grant);
+ close_source_owner(&mut caller,&mut owner,grant);caller.retire(grant);foreign.retire(grant);
+}
+
+#[test]
+fn recorded_source_refuses_a_direct_write_without_an_admitted_span() {
+ let grant=stock();let mut caller=OriginalJobFixtureCaller::admit(OperationId(741),Generation(1),grant,clock,100000,100000);let mut owner=source_owner(&mut caller,grant);let mut output=None;
+ let refusal=caller.turn(grant,|cx|cx.with_native_encoding(&mut owner,&mut output,|control,output|{allocate_bytes(control,output,16)?;output.as_mut().unwrap().push(42);Ok(())})).unwrap_err();
+ assert_eq!(refusal.primary_value().unwrap().message.as_ref(),"Source byte receiver differs from its admitted physical backing or writes");
+ assert_eq!(output.as_deref(),Some(&[42][..]));assert!(!owner.has_retained_failure());
+ close_original(&mut caller,refusal,grant);close_original(&mut caller,output.take().unwrap(),grant);close_source_owner(&mut caller,&mut owner,grant);caller.retire(grant);
+}
+
+#[test]
+fn recorded_source_admits_a_known_span_inside_one_original_effect() {
+ let grant=stock();let mut caller=OriginalJobFixtureCaller::admit(OperationId(742),Generation(1),grant,clock,100000,100000);let mut owner=source_owner(&mut caller,grant);let mut output=None;let mut spent=0;
+ caller.turn(grant,|cx|cx.with_native_encoding(&mut owner,&mut output,|control,output|{
+  allocate_bytes(control,output,16)?;control.begin_stage(1)?;let witness=control.source_witness().expect("actual Source witness");
+  let turn=control.with_effect(grant,1,|control,effect|{
+   assert_eq!(effect.work_source_turn(),Some(witness.identity()));
+   let mut span=None;assert!(matches!(control.advance_source(witness,1,&mut span),Ok(Some(Ok(true)))));assert!(span.is_none());
+   assert!(effect.performed(1).unwrap());output.as_mut().unwrap().push(42);spent=effect.performed_work();
+  })?;assert!(turn.is_some());Ok(())
+ })).unwrap();
+ assert_eq!(spent,1);assert_eq!(output.as_deref(),Some(&[42][..]));assert!(!owner.has_retained_failure());
+ close_original(&mut caller,output.take().unwrap(),grant);close_source_owner(&mut caller,&mut owner,grant);caller.retire(grant);
+}

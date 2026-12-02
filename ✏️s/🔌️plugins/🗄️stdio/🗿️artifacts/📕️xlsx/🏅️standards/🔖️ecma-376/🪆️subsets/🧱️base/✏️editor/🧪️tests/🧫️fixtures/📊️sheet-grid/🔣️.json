@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "operationProgress": {"operationId": 18446744073709551615, "generation": 9007199254740993, "arguments": {"operationId": "ffffffffffffffff", "generation": "0020000000000001"}},
   "newWorkbook": { "sheetName": "Sheet1" },
   "genericToolProofs": [
     {

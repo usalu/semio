@@ -52,7 +52,7 @@ func pathOf(env []string) string {
 	return ""
 }
 
-// 🏗️A build route starts the pinned runtime with the build script, its prefix and the unchanged arguments, with the runtime and the launcher on the PATH, and the hot path prints nothing.
+// 🏗️A build route starts the pinned runtime with the build script, its prefix and the unchanged arguments, with the runtime and the launcher on the PATH, and the hot path prints only the line of its run (id and path).
 func TestExecuteBuildRoute(t *testing.T) {
 	setup := seededHost(t, map[string]string{}, true)
 	code := setup.host.Execute(context.Background(), setup.root, "build", []string{"run", "a:b", "--", "--x"})
@@ -64,8 +64,13 @@ func TestExecuteBuildRoute(t *testing.T) {
 	if got := pathOf(setup.log.env); !strings.HasPrefix(got, filepath.Dir(setup.exe)+string(os.PathListSeparator)) || !strings.Contains(got, filepath.Join("/self", "bin")) || !strings.HasSuffix(got, "/usr/bin") {
 		t.Fatalf("PATH %q", got)
 	}
-	if len(setup.log.err)+len(setup.log.out) != 0 {
-		t.Fatalf("the hot path must be silent: %q", setup.log.err)
+	if len(setup.log.out) != 0 || len(setup.log.err) != 1 || !strings.Contains(setup.log.err[0], " / Lauf ") {
+		t.Fatalf("the hot path prints exactly the run line: %q %q", setup.log.err, setup.log.out)
+	}
+	directory := strings.TrimPrefix(strings.Split(setup.log.err[0], " / ")[0], "Run ")
+	id := strings.SplitN(directory, ":", 2)[0]
+	if !strings.Contains(strings.Join(setup.log.env, "\x00"), runEnvironmentID+"="+id) || !strings.Contains(strings.Join(setup.log.env, "\x00"), runEnvironmentDirectory+"="+filepath.Join(setup.root, ".cache", "f", "runs", id)) {
+		t.Fatalf("the child receives the run: %q", setup.log.env)
 	}
 }
 
@@ -140,8 +145,13 @@ func TestExecuteForwardHook(t *testing.T) {
 		seen = append([]string{kind}, args...)
 		return true, 9
 	}
-	if code := setup.host.Execute(context.Background(), setup.root, "build", []string{"run", "a:b"}); code != 9 || setup.log.calls != 0 || len(setup.log.err) != 0 || strings.Join(seen, " ") != "build run a:b" {
+	if code := setup.host.Execute(context.Background(), setup.root, "build", []string{"run", "a:b"}); code != 9 || setup.log.calls != 0 || len(setup.log.err) != 1 || strings.Join(seen, " ") != "build run a:b" {
 		t.Fatalf("code=%d calls=%d err=%q seen=%q", code, setup.log.calls, setup.log.err, seen)
+	}
+	forwarded := strings.SplitN(strings.TrimPrefix(setup.log.err[0], "Run "), ":", 2)[0]
+	record, _ := os.ReadFile(filepath.Join(setup.root, ".cache", "f", "runs", forwarded, "run.json"))
+	if !strings.Contains(string(record), `"state":"finished"`) || !strings.Contains(string(record), `"exitCode":9`) {
+		t.Fatalf("the service's exit code closes the run: %s", record)
 	}
 	setup = seededHost(t, map[string]string{}, true)
 	setup.host.Forward = func(context.Context, string, string, []string) (bool, int) { return false, 75 }

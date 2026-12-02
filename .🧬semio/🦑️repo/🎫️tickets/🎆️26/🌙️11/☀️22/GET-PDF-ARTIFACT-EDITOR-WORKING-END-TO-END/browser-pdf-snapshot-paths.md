@@ -1,0 +1,9 @@
+# Browser PDF Snapshot Paths
+
+The focused Chromium trace advanced beyond typed media input: its slot reached zero at turn 11554, then document loading and reconciliation rendered the PDF windows. Snapshot details took 16.7 seconds and grew guest memory by approximately 108 MB. The subsequent continuation remained busy; this trace predates the change below and does not establish that it is the only blocker.
+
+The PDF 1.7 snapshot manually implemented `ToValue` without the path, shape, or key methods. Their trait defaults materialize the complete PDF snapshot for each request. The details provider requests the schema, root shape, keys, and individual field shapes during rendering, repeatedly copying the full COS graph and stream bytes. The collapsed source editor is not responsible for this eager work, and the publication revision reads already captured revision bytes.
+
+The snapshot now delegates path queries directly to their field owners while preserving the explicit intrinsic-octet representation of `documentId`. A regression compares path results, shapes, and keys with the materialized value. Cargo validation and a fresh browser run remain necessary to establish the outcome.
+
+The targeted test on source snapshot `3853badc4be2` exited 101 before any test ran: `semio-os-store-engine-stage` contained duplicate `selected_previous_authority` definitions at the time of capture. It reported 455 units, 203 local hits and 252 compiled. The live file subsequently contained one definition. The retry on snapshot `b23e82be8aba` passed: one test passed, none failed, and 123 were filtered out. It reported 891 units, 343 local hits and 548 compiled; 3,423 used files changed during the run, so this result is snapshot-bound. The source limits check passed. A fresh browser run remains necessary.

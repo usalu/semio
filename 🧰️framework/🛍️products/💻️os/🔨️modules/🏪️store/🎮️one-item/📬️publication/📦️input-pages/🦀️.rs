@@ -74,6 +74,26 @@ impl<T> ArtifactMutationPages<T> {
 
     pub fn len(&self) -> usize { self.written - self.read }
     pub fn is_empty(&self) -> bool { self.len() == 0 }
+    /// 🏁️ Confirms that no input or separately allocated page backing remains.
+    pub fn terminal_is_empty(&self)->bool{self.is_empty()&&self.backing_is_empty()}
+    /// 🫴️ Returns the single original input without releasing its separately owned backing.
+    pub fn return_single(&mut self, output:&mut Option<T>, effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
+        if self.len()!=1||output.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"single original mutation return requires one item and an empty destination"));}
+        let demand=RetirementDemand{copy_bytes:size_of::<T>()+size_of::<Option<T>>(),depth:1,..Default::default()};
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(None)}
+        *output=self.pop_front();
+        Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
+    }
+
+    /// ♻️ Releases one empty page or directory after the exact input has returned.
+    pub fn close_empty_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
+        if !self.is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"mutation page backing still contains original inputs"));}
+        if self.backing_is_empty(){return Ok(Default::default())}
+        let demand=RetirementDemand{copy_bytes:if self.pages.is_empty(){size_of::<Vec<VecDeque<T>>>()}else{size_of::<VecDeque<T>>()},release_bytes:self.empty_release_bytes(),depth:1,..Default::default()};
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(Default::default())}
+        self.release_empty_backing();
+        Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()})
+    }
     pub fn iter(&self) -> impl Iterator<Item = &T> { self.pages.iter().flat_map(|page| page.iter()) }
     pub fn into_mutations(self) -> impl Iterator<Item = T> { self.pages.into_iter().flatten() }
 

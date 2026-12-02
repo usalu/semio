@@ -1,0 +1,7 @@
+{
+  "schema": "backbone-member-wire/v1",
+  "cases": [
+    { "owner": "", "slot": "content", "childId": "child-a", "envelopes": [0, 1, 127, 128, 255], "hex": "01030300076368696c642d6107636f6e74656e740400060001060202060103080500017f80ff" },
+    { "owner": "outer/child", "slot": "model", "childId": "模型-1", "envelopes": [255, 0, 42], "hex": "010303056d6f64656c0b6f757465722f6368696c6408e6a8a1e59e8b2d3104000601010600020602030803ff002a" }
+  ]
+}

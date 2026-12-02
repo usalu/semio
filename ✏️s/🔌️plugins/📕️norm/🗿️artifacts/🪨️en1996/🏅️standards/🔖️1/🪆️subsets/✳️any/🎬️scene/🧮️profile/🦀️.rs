@@ -8,6 +8,8 @@ extern crate semio_s_plugin_norm_compliance as norm;
 use model::{ConcentratedLoad, En1996Snapshot, MasonryWall, WallLoadCase};
 use norm::{AnnexChoice, DesignSituation};
 use schema::checks::masonry as m;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 /// ⚖️ One EN 1990 combination: vertical design force `n` at top, middle and bottom, design shear `v` and design wind pressure `w`.
 #[derive(Clone, Debug, PartialEq)]
@@ -97,12 +99,43 @@ pub fn profile(document: &En1996Snapshot, wall: &MasonryWall, lc: &WallLoadCase)
     }
 }
 
-/// 🧮️ The profile of the load case with the largest station utilisation; `None` for a wall without load cases.
+type Basis = (AnnexChoice, model::MasonryClass, DesignSituation, norm::ReliabilityClass, MasonryWall);
+
+fn basis_of(document: &En1996Snapshot, wall: &MasonryWall) -> Basis {
+    (document.annex, document.masonry_class, document.design_situation, document.reliability_class, wall.clone())
+}
+
+const MEMO_CAPACITY: usize = 4096;
+
+fn memoised<T: Clone>(memo: &'static std::thread::LocalKey<RefCell<HashMap<String, (Basis, T)>>>, document: &En1996Snapshot, wall: &MasonryWall, compute: impl FnOnce() -> T) -> T {
+    let basis = basis_of(document, wall);
+    if let Some(known) = memo.with(|memo| memo.borrow().get(&wall.id).filter(|(known, _)| *known == basis).map(|(_, value)| value.clone())) {
+        return known;
+    }
+    let value = compute();
+    memo.with(|memo| {
+        let mut memo = memo.borrow_mut();
+        if memo.len() >= MEMO_CAPACITY {
+            memo.clear();
+        }
+        memo.insert(wall.id.clone(), (basis, value.clone()));
+    });
+    value
+}
+
+thread_local! {
+    static GOVERNING: RefCell<HashMap<String, (Basis, Option<Profile>)>> = RefCell::new(HashMap::new());
+    static LATERAL: RefCell<HashMap<String, (Basis, Option<Lateral>)>> = RefCell::new(HashMap::new());
+}
+
+/// 🧮️ The profile of the load case with the largest station utilisation; `None` for a wall without load cases. Memoised per wall on the document basis (annex, class, situation, reliability class) and the wall row: every module of one projection asks for it again.
 pub fn governing(document: &En1996Snapshot, wall: &MasonryWall) -> Option<Profile> {
-    wall.load_cases
-        .iter()
-        .map(|lc| profile(document, wall, lc))
-        .max_by(|a, b| a.utilisation[a.governing_station()].total_cmp(&b.utilisation[b.governing_station()]))
+    memoised(&GOVERNING, document, wall, || {
+        wall.load_cases
+            .iter()
+            .map(|lc| profile(document, wall, lc))
+            .max_by(|a, b| a.utilisation[a.governing_station()].total_cmp(&b.utilisation[b.governing_station()]))
+    })
 }
 
 /// 🧱️ The lateral resistance of a wall panel: design moments of resistance per metre in the two directions, the edge conditions of the held sides and the design wind pressure of the governing load case.
@@ -124,6 +157,10 @@ impl Lateral {
 
 /// 🧱️ The lateral resistance of `wall` under the load case with the largest wind pressure; `None` when no load case carries wind.
 pub fn lateral(document: &En1996Snapshot, wall: &MasonryWall) -> Option<Lateral> {
+    memoised(&LATERAL, document, wall, || lateral_of(document, wall))
+}
+
+fn lateral_of(document: &En1996Snapshot, wall: &MasonryWall) -> Option<Lateral> {
     let lc = wall.load_cases.iter().filter(|lc| lc.q_p_wind_pa * lc.c_pe.abs() > 0.0).max_by(|a, b| (a.q_p_wind_pa * a.c_pe.abs()).total_cmp(&(b.q_p_wind_pa * b.c_pe.abs())))?;
     let gamma_m = m::AnnexParams::for_document(document.annex, document.masonry_class, document.design_situation).gamma_m();
     let z = wall.thickness_m * wall.thickness_m / 6.0;

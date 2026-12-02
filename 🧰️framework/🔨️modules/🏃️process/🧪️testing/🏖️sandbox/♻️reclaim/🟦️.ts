@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { detachDiskImagesUnderV1 } from "../🖼️images/🟦️.ts";
+import { detachDiskImagesUnderV1, detachStrandedDiskImagesV1 } from "../🖼️images/🟦️.ts";
 import { readTestSandboxProtocolV1, testProcessAliveV1, testSandboxParentV1, type TestSandboxProtocolV1 } from "../📐️layout/🟦️.ts";
 
 /** ♻️ Names the host facts a reclaim decision depends on, so the decision stays a pure function. */
@@ -58,6 +58,7 @@ export function reclaimAbandonedTestSandboxesV1(options: Readonly<{ parent?: str
     if (!abandonedTestSandboxV1(facts, alive, declared)) { kept.push(root); continue; }
     try { detach(root); rmSync(root, { recursive: true, force: true }); reclaimed.push(root); } catch { kept.push(root); }
   }
+  try { detachStrandedDiskImagesV1(parent, { owner: declared.layout.owner, graceMilliseconds: declared.layout.graceMilliseconds, now, alive }); } catch {}
   const ports = join(parent, declared.ports.directory);
   if (existsSync(ports)) for (const name of readdirSync(ports)) {
     try {

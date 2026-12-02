@@ -49,8 +49,9 @@ self.addEventListener("message", async (event) => {
   }
   if (kind === "dispose") {
     const actor = actors.get(msg.actorId);
-    if (!actor || actor.activationGeneration !== msg.activationGeneration || actor.disposeRequested) return;
+    if (!actor || actor.activationGeneration !== msg.activationGeneration || actor.disposeInProgress) return;
     actor.disposeRequested = true;
+    actor.disposeInProgress = true;
     if (inFlightTurnActors.has(msg.actorId)) actor.api.originalSource.cancel();
     beginRequest();
     const leaveTurn = await enterActorTurn(msg.actorId);
@@ -58,6 +59,7 @@ self.addEventListener("message", async (event) => {
       await closeOriginalActor(msg.actorId, msg.activationGeneration);
     } finally {
       leaveTurn();
+      actor.disposeInProgress = false;
       hostActorInputSeq.delete(msg.actorId);
       endRequest();
     }

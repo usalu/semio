@@ -456,6 +456,26 @@ async fn a_display_only_edit_settles_the_results_without_a_new_job_3d() {
     assert!(!pending(&json), "the re-solve settles: {json}");
 }
 
+/// 🔁️ LAW: a second analysis edit (buckling count) landing while the first physics edit's (modal count) re-solve is still in flight leaves the results settled on the latest revision with no job left (the 2D browser wedge: the caption froze on a superseded generation and nothing was spawned again).
+#[semio_framework_async_macros::async_test]
+async fn a_second_analysis_edit_over_the_running_solve_settles_3d() {
+    use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::set_analysis_settings::SetAnalysisSettings;
+    let pending = |json: &str| ["Preparing", "queued", "Solving", "Generating", "Assembling", "Computing", "Updating"].iter().any(|stage| json.contains(stage));
+    let settings = |modal_count: Option<u32>, buckling_count: Option<u32>| Fem3dCommand::SetAnalysisSettings(SetAnalysisSettings { modal_count, buckling_count, deformation_scale: None, field: None, value: None, window_id: None });
+    let mut app = fem3d_app();
+    let mut drivers = HashMap::new();
+    let first = pump_results(&mut app, &mut drivers, 600).await;
+    assert!(!pending(&first) && drivers.is_empty(), "the model settles: {first}");
+    let (modal, buckling) = (app.snapshot().expect("snapshot").analysis.modal_count, app.snapshot().expect("snapshot").analysis.buckling_count);
+    dispatch(&mut app, settings(Some(u32::try_from(modal).expect("count") + 1), None)).await;
+    let _ = pump_results(&mut app, &mut drivers, 30).await;
+    dispatch(&mut app, settings(None, Some(u32::try_from(buckling).expect("count") + 1))).await;
+    let json = pump_results(&mut app, &mut drivers, 900).await;
+    let ok = !pending(&json) && drivers.is_empty();
+    drain_results(&mut drivers);
+    assert!(ok, "the results settle on the latest revision: {json}");
+}
+
 #[path = "../🎵️mode-wiring/🦀️.rs"]
 mod mode_wiring;
 

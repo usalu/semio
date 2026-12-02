@@ -1,0 +1,60 @@
+{
+ "rootManifest": "Cargo.toml",
+ "groupCrates": 2,
+ "crates": [
+  {"name": "base", "dir": "crates/base", "needs": [], "source": "pub fn base()->u32{1}\n"},
+  {"name": "mid", "dir": "crates/mid", "needs": ["base"], "source": "pub fn mid()->u32{base::base()}\n#[cfg(not(target_arch = \"wasm32\"))]\npub fn host_only()->u32{2}\n"},
+  {"name": "wasmy", "dir": "crates/wasmy", "needs": ["base"], "source": "#[cfg(target_arch = \"wasm32\")]\npub fn bridge()->u32{base::base()}\n"},
+  {"name": "wasmz", "dir": "crates/wasmz", "needs": ["base"], "source": "#[cfg(target_family = \"wasm\")]\npub fn bridge()->u32{base::base()}\n"},
+  {"name": "deep", "dir": "crates/deep", "needs": ["mid"], "source": "#[cfg(target_arch = \"wasm32\")]\npub fn d()->u32{1}\n"},
+  {"name": "p1", "dir": "✏️s/🔌️plugins/p1", "needs": ["base"], "source": "pub fn p1()->u32{base::base()}\n"},
+  {"name": "p2", "dir": "✏️s/🔌️plugins/p2", "needs": ["mid"], "source": "pub fn p2()->u32{mid::mid()}\n"},
+  {"name": "p3", "dir": "✏️s/🔌️plugins/p3", "needs": ["base"], "source": "pub fn p3()->u32{base::base()}\n"}
+ ],
+ "workspaces": {"Cargo.toml": "crates/", "✏️s/🔌️plugins/Cargo.toml": "✏️s/🔌️plugins/"},
+ "cfg": [
+  {"id": "wasm arch", "source": "#[cfg(target_arch = \"wasm32\")]\nfn a(){}", "wasm": true, "native": false},
+  {"id": "not wasm arch", "source": "#[cfg(not(target_arch = \"wasm32\"))]\nfn a(){}", "wasm": false, "native": true},
+  {"id": "unix without wasm family", "source": "#[cfg(all(unix, not(target_family = \"wasm\")))]\nfn a(){}", "wasm": false, "native": true},
+  {"id": "either family", "source": "#[cfg(any(target_arch = \"wasm32\", windows))]\nfn a(){}", "wasm": true, "native": true},
+  {"id": "plain feature", "source": "#[cfg(feature = \"std\")]\nfn a(){}", "wasm": false, "native": false},
+  {"id": "wasi inline", "source": "fn a()->bool{ cfg!(target_os = \"wasi\") }", "wasm": true, "native": false},
+  {"id": "attribute", "source": "#![cfg_attr(target_arch = \"wasm32\", no_std)]", "wasm": true, "native": false},
+  {"id": "wasm and not windows", "source": "#[cfg(all(target_arch = \"wasm32\", not(windows)))]\nfn a(){}", "wasm": true, "native": false},
+  {"id": "test only", "source": "#[cfg(test)]\nmod t{}", "wasm": false, "native": false},
+  {"id": "raw string value", "source": "#[cfg(target_os = r#\"macos\"#)]\nfn a(){}", "wasm": false, "native": true},
+  {"id": "nested negation", "source": "#[cfg(not(not(target_arch = \"wasm32\")))]\nfn a(){}", "wasm": true, "native": false},
+  {"id": "no cfg", "source": "fn a(){}", "wasm": false, "native": false}
+ ],
+ "cases": [
+  {"id": "a changed interface of base", "touched": ["base"], "mode": "closure", "expect": [
+   {"family": "tests", "touched": [], "dependents": ["p1", "p3"]},
+   {"family": "wasm", "touched": [], "dependents": ["p1", "p3", "wasmy", "wasmz"]}
+  ], "groups": [
+   {"family": "tests", "workspace": "✏️s/🔌️plugins/Cargo.toml", "crates": ["p1", "p3"]},
+   {"family": "wasm", "workspace": "Cargo.toml", "crates": ["wasmy", "wasmz"]},
+   {"family": "wasm", "workspace": "✏️s/🔌️plugins/Cargo.toml", "crates": ["p1", "p3"]}
+  ]},
+  {"id": "a changed interface of mid", "touched": ["mid"], "mode": "callers", "expect": [
+   {"family": "tests", "touched": [], "dependents": ["p2"]},
+   {"family": "wasm", "touched": [], "dependents": ["deep", "p2"]}
+  ], "groups": [
+   {"family": "tests", "workspace": "✏️s/🔌️plugins/Cargo.toml", "crates": ["p2"]},
+   {"family": "wasm", "workspace": "Cargo.toml", "crates": ["deep"]},
+   {"family": "wasm", "workspace": "✏️s/🔌️plugins/Cargo.toml", "crates": ["p2"]}
+  ]},
+  {"id": "a changed plugin crate", "touched": ["p1"], "mode": "callers", "expect": [
+   {"family": "tests", "touched": ["p1"], "dependents": []},
+   {"family": "wasm", "touched": ["p1"], "dependents": []}
+  ], "groups": [
+   {"family": "tests", "workspace": "✏️s/🔌️plugins/Cargo.toml", "crates": ["p1"]},
+   {"family": "wasm", "workspace": "✏️s/🔌️plugins/Cargo.toml", "crates": ["p1"]}
+  ]},
+  {"id": "a changed wasm-gated crate", "touched": ["wasmy"], "mode": "callers", "expect": [
+   {"family": "wasm", "touched": ["wasmy"], "dependents": []}
+  ], "groups": [
+   {"family": "wasm", "workspace": "Cargo.toml", "crates": ["wasmy"]}
+  ]},
+  {"id": "a body-only change", "touched": ["base"], "mode": "touched", "expect": [], "groups": []}
+ ]
+}

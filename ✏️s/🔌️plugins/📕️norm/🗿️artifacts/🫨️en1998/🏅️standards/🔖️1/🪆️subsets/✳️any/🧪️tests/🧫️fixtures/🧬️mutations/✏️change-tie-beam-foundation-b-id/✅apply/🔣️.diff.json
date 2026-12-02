@@ -35,45 +35,7 @@
     "removed": [],
     "inserted": [],
     "moved": [],
-    "modified": [
-      {
-        "id": "fd-1",
-        "patch": {
-          "supportedBuildingId": "bldg-office2",
-          "areaM2": null,
-          "pRdPa": null,
-          "passiveResistanceN": null,
-          "kFoundation": null,
-          "kSoil": null,
-          "liqN160": null,
-          "liqFinesPercent": null,
-          "liqDepthM": null,
-          "liqWaterDepthM": null,
-          "liqUnitWeightNM3": null,
-          "liqMagnitude": null,
-          "liqLayerThicknessM": null,
-          "footingWidthM": null,
-          "bearingAxialN": null,
-          "bearingShearN": null,
-          "bearingMomentNm": null,
-          "bearingNMaxN": null,
-          "soilFrictionAngleDeg": null,
-          "pileDiameterM": null,
-          "pileLengthM": null,
-          "pileModulusPa": null,
-          "pileSubgradeModulusNM3": null,
-          "pileHeadShearN": null,
-          "pileHeadFixed": null,
-          "pileInterfaceDepthM": null,
-          "pileUpperVsMS": null,
-          "pileLowerVsMS": null,
-          "pileMomentRdNm": null,
-          "baseFrictionAngleDeg": null,
-          "basePorePressurePa": null,
-          "pileAxialLoadN": null
-        }
-      }
-    ]
+    "modified": []
   },
   "retainingWalls": {
     "removed": [],

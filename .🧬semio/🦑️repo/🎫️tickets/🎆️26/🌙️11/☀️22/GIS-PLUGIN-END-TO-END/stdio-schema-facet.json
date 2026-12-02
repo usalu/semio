@@ -1,0 +1,12 @@
+{
+  "scope": "os.plugin.describe.component-receipt",
+  "catalogFacet": "sources.json",
+  "requiredFacet": "component.json",
+  "reference": "schema://hub.artifact-authority.trusted-catalog/TrustedBundleExecutionProtocolV1",
+  "valid": {
+    "appChannelVersion": 25
+  },
+  "invalid": {
+    "appChannelVersion": 0
+  }
+}

@@ -144,4 +144,74 @@ fn redo_answers_over_a_document_carrying_history() {
 fn revert_to_command_answers_over_a_document_carrying_history() {
     after_history("revertToCommand", Some(serde_json::json!({ "entrySeq": 2 })));
 }
+/// 🔒️ LAW: an editor that polled its pending effects (which keeps one snapshot-read lease between turns) still closes: the close ladder releases the held poll read at its first rung, so the store's lease registry can drain and the fixture teardown settles instead of waiting on a lease only the poll could return.
+#[test]
+fn an_editor_holding_its_polled_snapshot_read_closes_without_stalling() {
+    let mut app = context::app_with_registry();
+    history_document(&mut app);
+    let polled = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::fixture_pending_effects(&mut app.0, None)).expect("pending effects poll");
+    assert!(polled.is_some(), "the poll answered against the committed document");
+    export(&mut app);
+}
+
+/// 🔀️ An archive replacement loads a successor while the original runtime closes the predecessor.
+#[test]
+fn importing_history_while_the_predecessor_closes_does_not_stall() {
+    use semio_plugin_reactor_lifecycle::{life_app_cell::RuntimeAppCell, life_instance_registry::PluginRuntime};
+    use semio_plugin_runtime_instances::inst_cleanup_turns::{plugin_destroy_app, plugin_step_close_cleanup};
+    use semio_s_artifact_process_process3d_editor::Process3dPlayApp;
+    use std::sync::Arc;
+
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let new_raw = |id| {
+        let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_and_members::<semio_plugin::EditorApp<Process3dPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(context::process3d_app_manifest_for_tests, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), policy, &mut semio_plugin::artifact_app_laws::fixture_identity()));
+        ::semio_framework_async::poll::resolve_ready(PluginApp::bind_instance_id(&mut app, id));
+        app
+    };
+    let mut source = context::app_with_registry();
+    history_document(&mut source);
+    action(&mut source, "revertToCommand", Some(&DslValue::from(&serde_json::json!({"entrySeq": 2}))));
+    let archive = export(&mut source);
+    add_cut(&mut source);
+    let predecessor_id = meta("local").instance_id;
+    let successor_id = predecessor_id + 1;
+    let predecessor = std::mem::replace(&mut source.0, new_raw(successor_id + 1));
+    let mut successor = new_raw(successor_id);
+    let cx = source.1.cx();
+    admit_document_archive_load(&mut successor, 84, archive, cx).expect("successor archive admission");
+    let runtime = PluginRuntime::new(policy).expect("runtime policy");
+    for (id, app) in [(predecessor_id, predecessor), (successor_id, successor)] {
+        let cell = Arc::new(RuntimeAppCell::new(semio_plugin::AppInstance { id, app, surface_contexts: Default::default() }, policy));
+        runtime.instances.borrow_mut().insert_admitted(id, cell);
+    }
+    ::semio_framework_async::poll::resolve_ready(plugin_destroy_app(&runtime, predecessor_id)).expect("begin predecessor close");
+    let grant = cx.original_turn_ceiling().0;
+    let mut loaded = false;
+    for turn in 0..1_000_000 {
+        fixture_renew_turn(cx, OriginalFixtureCaller::turn_fuel(), grant).expect("reactor turn renewal");
+        if !loaded {
+            let cell = runtime.instances.borrow().get(successor_id).unwrap().clone();
+            let mut instance = cell.instance.lock().unwrap();
+            let status = ::semio_framework_async::poll::resolve_ready(PluginApp::poll_document_archive_load(&mut instance.app, 84, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx)).expect("successor archive poll");
+            if matches!(status.state, protocol::DocumentArchiveLoadState::Ready | protocol::DocumentArchiveLoadState::Cancelled | protocol::DocumentArchiveLoadState::Fault) {
+                assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready, "{}", String::from_utf8_lossy(&status.fault));
+                PluginApp::acknowledge_document_archive_load(&mut instance.app, 84).expect("archive acknowledgement");
+                loaded = true;
+            } else {
+                PluginApp::maintenance_step(&mut instance.app, cx, policy.maintenance).expect("successor archive maintenance");
+            }
+        }
+        plugin_step_close_cleanup(&runtime, cx).unwrap_or_else(|failure| panic!("predecessor close turn {turn}: {failure:?}"));
+        if loaded && runtime.close_quarantine.borrow().get(predecessor_id).is_none() { break; }
+        assert!(turn < 999_999, "archive replacement did not settle");
+    }
+    ::semio_framework_async::poll::resolve_ready(plugin_destroy_app(&runtime, successor_id)).expect("begin successor close");
+    for turn in 0..1_000_000 {
+        fixture_renew_turn(cx, OriginalFixtureCaller::turn_fuel(), grant).expect("reactor turn renewal");
+        plugin_step_close_cleanup(&runtime, cx).expect("successor close");
+        if runtime.close_quarantine.borrow().get(successor_id).is_none() { break; }
+        assert!(turn < 999_999, "successor close did not settle");
+    }
+}
+
 //#endregion 🕰️HistoryArchiveDoor

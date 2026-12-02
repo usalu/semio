@@ -88,3 +88,18 @@ test("the final files agree with an independent model of last-write-wins per fil
   expect(tails,"files whose newest text was not the last written one").toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("a write that never settles is abandoned after its deadline, so the newest text still reaches the file and the record cannot stay silent behind one stuck call",async()=>{
+ const root=scratch(),file=join(root,"a","status.json");
+ try{
+  let calls=0;
+  const writer=createReadyStoreWriterV1({deadlineMilliseconds:60,rename:async(from,to)=>{calls++;if(calls===1)await new Promise<void>(()=>undefined);await rename(from,to);}});
+  writer.write(file,"stuck");
+  await Bun.sleep(20);
+  writer.write(file,"newest");
+  const settled=await Promise.race([writer.flush().then(()=>true),Bun.sleep(3000).then(()=>false)]);
+  expect(settled,"the flush returns although the first rename never does").toBe(true);
+  expect(readFileSync(file,"utf8")).toBe("newest");
+  expect(writer.pending()).toBe(0);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

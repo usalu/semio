@@ -231,7 +231,7 @@ pub fn sync_world3d_projection_content_frame(session_state: &mut WorldSessionSta
     }
     if bridge_state.scene_bridge.is_some()
         || bridge_state.snapshot_apply.is_some()
-        || bridge_state.scene_bridge_lease.is_some_and(|lease| bridge_state.snapshot_lease != Some(lease))
+        || (bridge_state.scene_bridge_selected && bridge_state.scene_bridge_lease.is_some_and(|lease| bridge_state.snapshot_lease != Some(lease)))
     {
         return;
     }

@@ -32,7 +32,7 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "editorApp": "s.stdio.csv@rfc4180/*#editor",
       "viewerApp": "s.stdio.csv@rfc4180/*#viewer",
       "naturalFile": "declared"
@@ -104,7 +104,7 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "editorApp": "s.stdio.html@5/*#editor",
       "viewerApp": "s.stdio.html@5/*#viewer",
       "naturalFile": "declared"
@@ -164,13 +164,13 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "editorApp": "s.stdio.json@rfc8259/*#editor",
       "viewerApp": "s.stdio.json@rfc8259/*#viewer",
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "editorApp": "s.stdio.json@rfc8259/i-json#editor",
       "viewerApp": "s.stdio.json@rfc8259/i-json#viewer",
       "naturalFile": "declared"
@@ -488,13 +488,13 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "editorApp": "s.stdio.tsv@iana/*#editor",
       "viewerApp": "s.stdio.tsv@iana/*#viewer",
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "editorApp": "s.stdio.txt@utf-8/*#editor",
       "viewerApp": "s.stdio.txt@utf-8/*#viewer",
       "naturalFile": "declared"
@@ -524,13 +524,13 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "editorApp": "s.stdio.xml@1.0/*#editor",
       "viewerApp": "s.stdio.xml@1.0/*#viewer",
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio",
+      "owner": "stdio-text",
       "editorApp": "s.stdio.xml@1.0/valid#editor",
       "viewerApp": "s.stdio.xml@1.0/valid#viewer",
       "naturalFile": "declared"

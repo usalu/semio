@@ -40,6 +40,7 @@ import {
   buildActiveUtilityByWindowId,
   buildUiRefreshRequest,
   createUiRefreshCoalescerV1,
+  withUiRefreshEffectsV1,
   type UiRefreshCoalescerV1,
   uiRefreshAlreadyAnsweredV1,
   mergeRecordPreservingIdentity,
@@ -57,6 +58,8 @@ import { appCommandTakesPageRun, appOwnsCommand, encodeAppCommandInvocation } fr
 import { traceCommitToNextFrame } from "../🔌️extension-runtime/🟦️.ts";
 import { logUnlessRetiredV1, publishPanelBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
+import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
+import type { WindowEngagement } from "@semio-tech/framework";
 
 //#region FrameworkOsShell
 /** 🧩️ What one contributions push is computed against — captured per publish, never read off a
@@ -107,8 +110,9 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
     uiRefreshCacheRef, sessionRef, treeWindowSchedulerRef, refreshUiRef, panelTreeConfigCacheRef, builtNodeStoreCacheRef,
     identityRef, refreshDirectoryHomeRef, captureDialogOrigin, captureEffectOwner, captureProgramEffectOwner,
     browserActorForSessionV1, publishUiRefreshSectionsV1, loadedPluginsRef, registry, extensionLedgerRef, spawnedIdsRef,
-    activeUtilityByWindowIdRef, activeWindowIdRef, shellStateRef, injectActiveTool, resolvedTargetViewState
+    activeUtilityByWindowIdRef, activeWindowIdRef, shellStateRef, injectActiveTool, resolvedTargetViewState, writeUtilityRegister
   } = core;
+  const requestedUtilityLedgerRef = useRef<RequestedUtilityLedgerV1>(new Map());
   
   /**
    * 🧩️ The host→guest contributions push, owned OUTSIDE `refreshUi`'s generation race.
@@ -221,12 +225,11 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
    * that races a refresh cannot leave a freshly mounted pane on a pending body. */
   const unmountedSkippedWindowBodiesRef = useRef<ReadonlyMap<string, string>>(new Map<string, string>());
   const runUiRefreshPass = useCallback(
-    async (nextSession: ActiveSession, scopeArg: UiDirtyScope = { kind: "full" }, extraInstancesOverride?: readonly ExtraWindowInstance[], replaceBodies = false) => {
+    async (nextSession: ActiveSession, scopeArg: UiDirtyScope, extraInstancesOverride: readonly ExtraWindowInstance[] | undefined, replaceBodies: boolean, captureOwedEffects: (owed: { effects: readonly Effect[]; session: ActiveSession; owner: ReturnType<typeof captureEffectOwner>; scope: UiDirtyScope }) => void) => {
       if (scopeArg.kind === "none") return;
       const refreshOwner = captureEffectOwner(nextSession, captureDialogOrigin(nextSession));
       const generation = ++refreshGenerationRef.current;
       if (replaceBodies) replaceBodiesGenerationRef.current = generation;
-      let pendingRefreshEffects: readonly Effect[] = [];
       const loadedPlugins = loadedPluginsRef.current;
       const program = loadedPlugins.find((entry) => entry.handle.pluginId === nextSession.pluginId)?.handle;
       if (!program) return;
@@ -289,6 +292,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         const response = await hopTrace.timeAsync("refresh.guest", { instanceId: nextSession.instanceId, scope: scope.kind, windows: (bodyRequest.windows ?? []).length, panels: (bodyRequest.panels ?? []).length }, () =>
           program.refreshUi(nextSession.instanceId, bodyRequest),
         );
+        if (response.requestedEffects?.length) captureOwedEffects({ effects: response.requestedEffects, session: nextSession, owner: refreshOwner, scope: scopeArg });
         if (generation !== refreshGenerationRef.current && !(replaceBodies && generation === replaceBodiesGenerationRef.current)) return;
         const slotContext = {
           plugins: new Map(loadedPlugins.filter((entry) => !extensionLedgerRef.current.some((extension) => extension.extensionId === entry.handle.pluginId && !extension.enabled)).map((entry) => [entry.handle.pluginId, entry.handle])),
@@ -318,14 +322,13 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         );
         if (generation !== refreshGenerationRef.current && !(replaceBodies && generation === replaceBodiesGenerationRef.current)) return;
         applyUiRefreshResponseToCache(cache, { ...response, windows: resolvedWindows, panels: resolvedPanels });
-        pendingRefreshEffects = response.requestedEffects ?? [];
       }
       if (sectionRequest) {
         try {
           const sections = await hopTrace.timeAsync("refresh.sections", { instanceId: nextSession.instanceId, scope: scope.kind }, () => program.refreshUi(nextSession.instanceId, sectionRequest));
+          if (sections.requestedEffects?.length) captureOwedEffects({ effects: sections.requestedEffects, session: nextSession, owner: refreshOwner, scope: scopeArg });
           if (generation !== refreshGenerationRef.current && !(replaceBodies && generation === replaceBodiesGenerationRef.current)) return;
           applyUiRefreshResponseToCache(cache, { ...sections, windows: [], panels: [] });
-          pendingRefreshEffects = [...pendingRefreshEffects, ...(sections.requestedEffects ?? [])];
         } catch (error) {
           sectionFailure = { error };
         }
@@ -342,6 +345,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         },
       });
       publishUiRefreshSectionsV1(cache, browserActorForSessionV1(nextSession));
+      applyRequestedUtilitiesV1(requestedUtilityLedgerRef.current, (cache.get("engagements")?.value as Readonly<Record<string, WindowEngagement>> | undefined) ?? {}, writeUtilityRegister, isSessionSwitch);
       const freshAppLabelsOverlay = normalizeAppLabelsOverlay(cache.get("labels")?.value as Partial<PluginAppLabelsOverlay> | undefined);
       dispatch({ type: "SET_APP_LABELS_OVERLAY", value: (current) => preserveJsonIdentity(current, freshAppLabelsOverlay) });
       const panelStores = publishPanelBodiesV1(
@@ -361,7 +365,6 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(layoutSeed.modeLayout) });
       }
       await contributionsInstalled;
-      if (pendingRefreshEffects.length) owedPassEffectsRef.current = { effects: pendingRefreshEffects, session: nextSession, owner: refreshOwner, scope: scopeArg };
       if (appRegistrationsJson) {
         const appRegistrationsPushKey = `${nextSession.instanceId}::${appRegistrationsJson}`;
         if (appRegistrationsPushKey !== appRegistrationsJsonRef.current) {
@@ -399,10 +402,9 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
    * completions arrived every few seconds, so each pass was superseded before it applied and NOTHING
    * the guest re-rendered reached the shell (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
    *
-   * 🔁️ A pass's own `requestedEffects` are applied OUTSIDE the pass (`owedPassEffectsRef`, voided
+   * 🔁️ A pass's own `requestedEffects` are applied OUTSIDE the pass (`withUiRefreshEffectsV1`, voided
    * below): applying an effect re-enters `refreshUi`, and a pass that awaits its own re-entrant
    * request waits on itself. */
-  const owedPassEffectsRef = useRef<{ effects: readonly Effect[]; session: ActiveSession; owner: ReturnType<typeof captureEffectOwner>; scope: UiDirtyScope } | null>(null);
   const uiRefreshLaneRef = useRef<UiRefreshCoalescerV1<UiRefreshLaneRequest> | null>(null);
   /** 🚪️ The guest ingress generation the pass in flight submitted its own turn under, `null` while no
    * pass is running. It is captured INSIDE the pass, immediately before the guest crossing, because
@@ -412,16 +414,19 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
     uiRefreshLaneRef.current = createUiRefreshCoalescerV1<UiRefreshLaneRequest>(
       async (request) => {
         passIngressRef.current = guestIngressGenerationV1(request.session.instanceId);
-        try {
-          await hopTrace.timeAsync("refresh", { instanceId: request.session.instanceId, scope: request.scope.kind }, () =>
-            runUiRefreshPassRef.current(request.session, request.scope, request.extraInstances, request.replaceBodies),
-          );
-        } finally {
-          passIngressRef.current = null;
-        }
-        const owedEffects = owedPassEffectsRef.current;
-        owedPassEffectsRef.current = null;
-        if (owedEffects) void applyHostEffectsRef.current(owedEffects.effects, owedEffects.session, owedEffects.scope, owedEffects.owner).catch(logUnlessRetiredV1("refresh-owed host effects failed"));
+        await withUiRefreshEffectsV1<{ effects: readonly Effect[]; session: ActiveSession; owner: ReturnType<typeof captureEffectOwner>; scope: UiDirtyScope }>(async capture => {
+          try {
+            await hopTrace.timeAsync("refresh", { instanceId: request.session.instanceId, scope: request.scope.kind }, () =>
+              runUiRefreshPassRef.current(request.session, request.scope, request.extraInstances, request.replaceBodies, capture),
+            );
+          } finally {
+            passIngressRef.current = null;
+          }
+        }, batches => {
+          const owedEffects = batches[0]!;
+          const effects = batches.flatMap(batch => batch.effects);
+          void applyHostEffectsRef.current(effects, owedEffects.session, owedEffects.scope, owedEffects.owner).catch(logUnlessRetiredV1("refresh-owed host effects failed"));
+        });
       },
       (owed, next) => ({ session: next.session, scope: mergeUiDirtyScopeV1(owed.scope, next.scope), extraInstances: next.extraInstances ?? owed.extraInstances, replaceBodies: owed.replaceBodies || next.replaceBodies, hostInputs: owed.hostInputs || next.hostInputs }),
       () => {},

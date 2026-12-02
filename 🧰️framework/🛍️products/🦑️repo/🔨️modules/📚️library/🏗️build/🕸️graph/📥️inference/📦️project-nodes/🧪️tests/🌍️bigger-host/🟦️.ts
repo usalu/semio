@@ -4,6 +4,7 @@ import{afterAll,expect,test}from"bun:test";
 import{mkdtempSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import fixture from"./host-cost.json";
 import{graphOwnerEnforcementV1,ownHostTableV1}from"../../🟨️.mjs";
 import{recordOwnerCostFileV1}from"../../../../../🪪️graph-state/🙋️wanted/💰️cost/🟦️.ts";
 
@@ -34,4 +35,21 @@ test("the table law: every sample that stays is from a host no bigger than the m
  const own=ownHostTableV1(table as never,16384) as typeof table;
  expect(own.owners.a.samples.map(sample=>sample.megabytes)).toEqual([2,3]);
  expect(own.owners.a.rows).toBe(3);expect(own.owners.a.seconds).toBe(9);expect(own.version).toBe(2);
+});
+
+test("all admission estimates use the same host-specific samples, with bigger-only fallback",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"host-cost-"));scratch.push(root);
+ const path=join(root,".cache/f/graph-costs/owner-costs.3.json"),atMs=Date.now()+60000;
+ for(const sample of fixture.samples)recordOwnerCostFileV1(path,{name:"mixed",kind:"project",seconds:90,rows:10,atMs,...sample});
+ recordOwnerCostFileV1(path,{name:"bigger",kind:"project",seconds:90,rows:10,atMs,...fixture.samples[0]!});
+ const e=await enforce(root,fixture.hostMegabytes),expected=fixture.expected;
+ expect(e.recordedBytes!("mixed")).toBe(expected.recordedMegabytes*MB);
+ expect(e.known!("mixed")).toBe(expected.recordedMegabytes*2);
+ expect(e.stopped!("mixed")).toBe(expected.stoppedFootprintMegabytes);
+ expect(e.heavy!(["mixed"])).toEqual([]);
+ expect(e.neverHere!(["mixed"])).toEqual([]);
+ expect(e.neverHere!(["mixed"],3000)).toEqual([]);
+ expect(e.recordedBytes!("bigger")).toBe(expected.biggerOnlyMegabytes*MB);
+ expect(e.neverHere!(["bigger"])).toEqual([]);
+ expect(e.neverHere!(["bigger"],3000)).toEqual(["bigger"]);
 });

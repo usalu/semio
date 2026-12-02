@@ -23,16 +23,17 @@ pub struct Menu<'a> {
     locale: Locale,
     terminology: Terminology,
     items: Vec<ContextMenuItemSpec>,
+    last_row_available: bool,
 }
 
 impl<'a> Menu<'a> {
     /// 🧭️ An empty menu whose declared rows resolve their labels in `axes` (the call's `ViewModel`).
     pub fn of(registry: &'a AppActionRegistry, axes: &impl LabelAxes) -> Self {
-        Self { registry, locale: axes.locale(), terminology: axes.terminology(), items: Vec::new() }
+        Self { registry, locale: axes.locale(), terminology: axes.terminology(), items: Vec::new(), last_row_available: false }
     }
 
     fn nested(&self) -> Menu<'a> {
-        Menu { registry: self.registry, locale: self.locale, terminology: self.terminology, items: Vec::new() }
+        Menu { registry: self.registry, locale: self.locale, terminology: self.terminology, items: Vec::new(), last_row_available: false }
     }
 
     /// 📌️ Appends a row for a declared action id, resolving `label`/`icon` from the app's `ActionDefinition`. An unresolvable
@@ -48,8 +49,10 @@ impl<'a> Menu<'a> {
 
     fn action_with_args(mut self, action_id: impl Into<String>, args: Option<DslValue>) -> Self {
         let action_id = action_id.into();
+        self.last_row_available = false;
         match self.registry.get(&action_id) {
             Some(definition) => {
+                self.last_row_available = true;
                 self.items.push(ContextMenuItemSpec {
                     id: action_id.clone(),
                     label: Some(definition.label.resolve(self.terminology, self.locale).to_string()),
@@ -66,15 +69,27 @@ impl<'a> Menu<'a> {
 
     /// 🎛️ Appends a row for a declared command id (os/plugin/app/mode-scoped) — same resolution discipline as `action`,
     /// against `AppActionRegistry::get_command`.
-    pub fn command(mut self, command_id: impl Into<String>) -> Self {
+    pub fn command(self, command_id: impl Into<String>) -> Self {
+        self.command_with_args(command_id, None)
+    }
+
+    /// 🎛️ [`Self::command`] carrying the row's dispatch `args`.
+    pub fn command_args(self, command_id: impl Into<String>, args: DslValue) -> Self {
+        self.command_with_args(command_id, Some(args))
+    }
+
+    fn command_with_args(mut self, command_id: impl Into<String>, args: Option<DslValue>) -> Self {
         let command_id = command_id.into();
+        self.last_row_available = false;
         match self.registry.get_command(&command_id) {
             Some(definition) => {
+                self.last_row_available = true;
                 self.items.push(ContextMenuItemSpec {
                     id: command_id.clone(),
                     label: Some(definition.label.resolve(self.terminology, self.locale).to_string()),
                     icon: Some(definition.icon_id.as_str().to_string()),
                     action: Some(command_id),
+                    args,
                     ..Default::default()
                 });
             }
@@ -83,11 +98,20 @@ impl<'a> Menu<'a> {
         self
     }
 
+    /// 💥️ Same as `command`, with `destructive` set — the row for a destructive declared command.
+    pub fn destructive_command(mut self, command_id: impl Into<String>) -> Self {
+        self = self.command(command_id);
+        if self.last_row_available {
+            self.items.last_mut().unwrap().destructive = Some(true);
+        }
+        self
+    }
+
     /// ☑️ Same as `action`, with `checked` set — for a toggleable verb (e.g. "Show grid").
     pub fn checked(mut self, action_id: impl Into<String>, checked: bool) -> Self {
         self = self.action(action_id);
-        if let Some(last) = self.items.last_mut() {
-            last.checked = Some(checked);
+        if self.last_row_available {
+            self.items.last_mut().unwrap().checked = Some(checked);
         }
         self
     }
@@ -95,8 +119,8 @@ impl<'a> Menu<'a> {
     /// 💥️ Same as `action`, with `destructive` set — sorts visually distinct and last in `ContextMenuController`'s rendering.
     pub fn destructive(mut self, action_id: impl Into<String>) -> Self {
         self = self.action(action_id);
-        if let Some(last) = self.items.last_mut() {
-            last.destructive = Some(true);
+        if self.last_row_available {
+            self.items.last_mut().unwrap().destructive = Some(true);
         }
         self
     }
@@ -105,8 +129,10 @@ impl<'a> Menu<'a> {
     /// focusable, never dispatches, and every host announces `reason` (resolved in this menu's axes) as its description —
     /// `.destructive("clearSelection").when(nothing_selected, |m| m.disabled_because(&nothing_selected()))`.
     pub fn disabled_because(mut self, reason: &LocalizedLabel) -> Self {
-        if let Some(last) = self.items.pop() {
-            self.items.push(last.disabled_because(reason.resolve(self.terminology, self.locale).to_string()));
+        if self.last_row_available {
+            if let Some(last) = self.items.pop() {
+                self.items.push(last.disabled_because(reason.resolve(self.terminology, self.locale).to_string()));
+            }
         }
         self
     }
@@ -115,11 +141,13 @@ impl<'a> Menu<'a> {
     /// onto one declared action, e.g. a per-candidate suggestion row).
     pub fn item(mut self, item: ContextMenuItemSpec) -> Self {
         self.items.push(item);
+        self.last_row_available = true;
         self
     }
 
     pub fn separator(mut self) -> Self {
         self.items.push(ContextMenuItemSpec { id: format!("separator-{}", self.items.len()), separator: Some(true), ..Default::default() });
+        self.last_row_available = true;
         self
     }
 
@@ -127,6 +155,7 @@ impl<'a> Menu<'a> {
     pub fn submenu(mut self, id: impl Into<String>, label: impl Into<String>, icon_id: impl Into<IconName>, build: impl FnOnce(Menu<'a>) -> Menu<'a>) -> Self {
         let children = build(self.nested()).build();
         self.items.push(ContextMenuItemSpec { id: id.into(), label: Some(label.into()), icon: Some(icon_id.into().as_str().to_string()), children: (!children.is_empty()).then_some(children), ..Default::default() });
+        self.last_row_available = true;
         self
     }
 
@@ -138,6 +167,7 @@ impl<'a> Menu<'a> {
     pub fn group(mut self, category: impl Into<String>, build: impl FnOnce(Menu<'a>) -> Menu<'a>) -> Self {
         let children = build(self.nested()).build();
         self.items.push(ContextMenuItemSpec { id: format!("menu.group.{}", category.into()), label: None, children: (!children.is_empty()).then_some(children), ..Default::default() });
+        self.last_row_available = true;
         self
     }
 

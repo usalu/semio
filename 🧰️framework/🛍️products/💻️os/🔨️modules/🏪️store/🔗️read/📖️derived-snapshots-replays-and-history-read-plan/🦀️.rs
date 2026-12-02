@@ -79,6 +79,18 @@ impl<P, Mu: Mutation<P> + OpBinary> ArtifactDerivedReplay<P, Mu> {
     pub fn retire_completed_plan(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll {retirement_owner_close(&mut self.plan_retirement,effect)}
 }
 
+impl<P,Mu:Mutation<P>+Sync> ArtifactDerivedReplay<P,Mu>{
+    /// 🛟️ Whether a nested replay producer still needs its original native receiver.
+    pub fn pending_receiving_recovery(&self)->bool{self.failed_operation.as_ref().is_some_and(|owner|owner.pending_receiving_recovery())||self.replay.as_ref().is_some_and(|owner|owner.pending_receiving_recovery())}
+    /// 📏️ Quotes the nested original receiving frame.
+    pub fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{self.failed_operation.as_ref().and_then(|owner|owner.pending_receiving_demand()).or_else(||self.replay.as_ref().and_then(|owner|owner.pending_receiving_demand()))}
+    /// 🔁️ Resumes the original nested producer without opening another Work action.
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+        let turn=if let Some(owner)=self.failed_operation.as_mut().filter(|owner|owner.pending_receiving_recovery()){owner.recover_receiving(body,control)}else if let Some(owner)=self.replay.as_mut().filter(|owner|owner.pending_receiving_recovery()){owner.recover_receiving(body,control)}else{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"derived replay has no pending receiving recovery").into()),work:0}};
+        self.preparation_work=Some(u64::try_from(turn.work).unwrap_or(u64::MAX));if let Ok(progress)=turn.result.as_ref(){self.preparation_receipt=*progress}turn
+    }
+}
+
 /// 📍️ A borrowed checkpoint request selects exact original change and edit ledger positions.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct ArtifactCheckpointSelection{pub identity:(usize,usize),pub phase:u8,pub checkpoint:usize,pub scan:usize,pub change:usize,pub edit:usize,pub current_change:Option<usize>,pub current_edit:Option<usize>,pub comparison:usize,pub complete:bool}
@@ -152,6 +164,18 @@ pub plan: Option<HistoryReadPlan>,
     pub revision: [u8; 32],
     pub marker: PhantomData<fn() -> Mu>,
     pub finished: bool,
+}
+
+impl<P,Mu:Mutation<P>+Sync> ArtifactDerivedHistoryPreview<P,Mu>{
+    /// 🛟️ Whether the nested semantic producer retains native receiving custody.
+    pub fn pending_receiving_recovery(&self)->bool{self.derived_operation.as_ref().is_some_and(|owner|owner.pending_receiving_recovery())}
+    /// 📏️ Quotes the nested original receiving frame.
+    pub fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{self.derived_operation.as_ref().and_then(|owner|owner.pending_receiving_demand())}
+    /// 🔁️ Resumes the original nested producer on its native decoder.
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+        let turn=match self.derived_operation.as_mut().filter(|owner|owner.pending_receiving_recovery()){Some(owner)=>owner.recover_receiving(body,control),None=>return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"history preview has no pending receiving recovery").into()),work:0}};
+        self.preparation_work=Some(u64::try_from(turn.work).unwrap_or(u64::MAX));if let Ok(progress)=turn.result.as_ref(){self.preparation_receipt=*progress}turn
+    }
 }
 
 impl<P, Mu: Mutation<P>> ArtifactDerivedHistoryPreview<P, Mu> {

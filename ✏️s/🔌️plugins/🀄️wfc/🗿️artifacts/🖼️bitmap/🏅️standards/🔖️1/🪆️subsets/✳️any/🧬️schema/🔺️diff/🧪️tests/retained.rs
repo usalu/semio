@@ -34,7 +34,7 @@ fn close_owner(owner:&mut Owner){
     owner.begin_close();
     while !owner.terminal_is_empty(){let d=owner.close_demand(BODY).unwrap();for denied in denied(grant(d),d){assert_eq!(close_once(owner,denied).progress(),Default::default());}assert!(close_once(owner,grant(d)).progress().fits(grant(d)));}
 }
-fn new_owner()->Owner{protocol::begin_retained_diff::<BitmapSnapshot,BitmapDiff>(grant(protocol::retained_diff_birth_demand::<BitmapSnapshot,BitmapDiff>())).unwrap().0}
+fn new_owner()->Owner{protocol::begin_retained_diff::<BitmapSnapshot,BitmapDiff>(grant(protocol::retained_diff_birth_demand::<BitmapSnapshot,BitmapDiff>()), &mut None).unwrap().unwrap().0}
 
 /// 🪢️ One drive of the whole preflight; `stop` cancels after that many funded turns and returns whether the diff was admitted.
 fn run_preflight(owner:&mut Owner,diff:&FixtureSource<BitmapDiff>,original:&FixtureSource<BitmapSnapshot>,post:&PostFixture<BitmapSnapshot>,base:&BitmapSnapshot,stop:Option<usize>)->(Option<bool>,u64){

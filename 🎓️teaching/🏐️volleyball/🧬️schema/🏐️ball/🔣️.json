@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.volleyball.ball/v1",
+  "title": "Volleyball ball catalog",
+  "description": "Ball specifications and the physical coefficients of the ball flight model. Every number carries a unit, a kind (rule, literature or calibrated) and a source. SI units except the FIVB pressure in kgf/cm².",
+  "type": "object",
+  "required": ["balls"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "balls": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/BallSpec" } }
+  },
+  "$defs": {
+    "Text": {
+      "type": "object",
+      "required": ["en", "de"],
+      "additionalProperties": false,
+      "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+    },
+    "Kind": { "enum": ["rule", "literature", "calibrated"], "description": "rule: normative FIVB text; literature: a published measurement or model; calibrated: chosen by this project to reproduce published behaviour." },
+    "Range": {
+      "type": "object",
+      "required": ["min", "nominal", "max", "unit", "kind", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "min": { "type": "number" },
+        "nominal": { "type": "number" },
+        "max": { "type": "number" },
+        "unit": { "type": "string" },
+        "kind": { "$ref": "#/$defs/Kind" },
+        "source": { "type": "string", "minLength": 1 }
+      }
+    },
+    "Parameter": {
+      "type": "object",
+      "required": ["value", "unit", "kind", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "type": "string" },
+        "kind": { "$ref": "#/$defs/Kind" },
+        "source": { "type": "string", "minLength": 1 }
+      }
+    },
+    "Aerodynamics": {
+      "type": "object",
+      "required": ["dragSubcritical", "dragSupercritical", "reynoldsCriticalLow", "reynoldsCriticalHigh", "liftSpinSlope", "liftSaturation", "floatAmplitude", "floatStrouhal", "floatFrequencyRatio", "floatSpinCutoff", "spinTorque"],
+      "additionalProperties": false,
+      "properties": {
+        "dragSubcritical": { "$ref": "#/$defs/Parameter", "description": "Cd below the drag crisis." },
+        "dragSupercritical": { "$ref": "#/$defs/Parameter", "description": "Cd above the drag crisis." },
+        "reynoldsCriticalLow": { "$ref": "#/$defs/Parameter", "description": "Re where the drop starts." },
+        "reynoldsCriticalHigh": { "$ref": "#/$defs/Parameter", "description": "Re where the drop ends." },
+        "liftSpinSlope": { "$ref": "#/$defs/Parameter", "description": "a of CL = S / (a S + b)." },
+        "liftSaturation": { "$ref": "#/$defs/Parameter", "description": "b of CL = S / (a S + b)." },
+        "floatAmplitude": { "$ref": "#/$defs/Parameter", "description": "Peak lateral force coefficient of the wake of a non-spinning ball." },
+        "floatStrouhal": { "$ref": "#/$defs/Parameter", "description": "St = f D / |v| of the main wake oscillation." },
+        "floatFrequencyRatio": { "$ref": "#/$defs/Parameter", "description": "Frequency of the second wake oscillation over the first." },
+        "floatSpinCutoff": { "$ref": "#/$defs/Parameter", "description": "Spin parameter S0 where the wake force falls to one half." },
+        "spinTorque": { "$ref": "#/$defs/Parameter", "description": "Skin friction coefficient of dω/dt = −k ω|ω|." }
+      }
+    },
+    "Surface": {
+      "type": "object",
+      "required": ["restitution", "friction", "sink"],
+      "additionalProperties": false,
+      "properties": {
+        "restitution": { "$ref": "#/$defs/Parameter" },
+        "friction": { "$ref": "#/$defs/Parameter" },
+        "sink": { "$ref": "#/$defs/Parameter", "description": "Depth of the contact plane below the nominal surface in metres." }
+      }
+    },
+    "BallSpec": {
+      "type": "object",
+      "required": ["id", "discipline", "name", "mass", "circumference", "pressure", "aerodynamics", "surfaces"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "discipline": { "enum": ["indoor", "beach"] },
+        "name": { "$ref": "#/$defs/Text" },
+        "mass": { "$ref": "#/$defs/Range" },
+        "circumference": { "$ref": "#/$defs/Range" },
+        "pressure": { "$ref": "#/$defs/Range" },
+        "aerodynamics": { "$ref": "#/$defs/Aerodynamics" },
+        "surfaces": {
+          "type": "object",
+          "required": ["floor", "sand"],
+          "additionalProperties": false,
+          "properties": { "floor": { "$ref": "#/$defs/Surface" }, "sand": { "$ref": "#/$defs/Surface" } }
+        }
+      }
+    }
+  }
+}

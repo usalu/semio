@@ -420,14 +420,14 @@ function trustedBootstrapFixtureReceipt(identity: Readonly<{ pluginId: string; p
 
 /** 🧫️ Constructs only neutral descriptor projections for physical publication-fence laws. */
 export function trustedBootstrapStageFixturePackages(fixture: any, actor: any, component: Uint8Array): { packages: any[]; descriptors: Map<string, Buffer>; modules: Map<string, TrustedBootstrapFixturePluginModuleV1> } {
-  const descriptors = new Map(["gis", "stdio"].map((plugin) => [plugin, Buffer.from(encodePackValue(fixture.descriptors[plugin]))]));
+  const descriptors = new Map(["gis", "stdio", "stdio-text"].map((plugin) => [plugin, Buffer.from(encodePackValue(fixture.descriptors[plugin]))]));
   const identity = (bytes: Uint8Array) => ({ byteLength: bytes.byteLength, sha256: createHash("sha256").update(bytes).digest("hex") });
-  const records = ["gis", "stdio"].map((pluginId) => {
+  const records = ["gis", "stdio", "stdio-text"].map((pluginId) => {
     const source = { component: identity(component), descriptor: identity(descriptors.get(pluginId)!) };
     return {
       pluginId, packageId: `semio:${pluginId}`, version: "0.1.0", ...source,
       receipt: trustedBootstrapFixtureReceipt({ pluginId, packageId: `semio:${pluginId}` }, source.component, source.descriptor.sha256),
-      dependencies: pluginId === "gis" ? [{ pluginId: "stdio", packageId: "semio:stdio", version: "0.1.0" }] : [],
+      dependencies: pluginId !== "stdio" ? [{ pluginId: "stdio", packageId: "semio:stdio", version: "0.1.0" }] : [],
       executionProtocol: fixture.executionProtocol,
       browserActor: pluginId === "gis" ? { ...actor, path: "packages/gis/browser/closed-actor.mjs", sourceComponentSha256: source.component.sha256, sourceDescriptorByteSha256: source.descriptor.sha256 } : { kind: "none" },
     };

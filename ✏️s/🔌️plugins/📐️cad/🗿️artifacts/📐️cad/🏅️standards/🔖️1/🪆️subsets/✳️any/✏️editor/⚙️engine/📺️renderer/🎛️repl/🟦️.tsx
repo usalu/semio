@@ -168,7 +168,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
         ) : null}
       </div>
       {showAside ? (
-        <SharedBorderRow as="aside" orientation="vertical" data-level="pane" className={cn(floatingPaneAsideClass, fillHost ? "max-h-[45%] w-full" : "w-layout-floating-menu-lg")} style={asideStyle}>
+        <SharedBorderRow as="aside" orientation="vertical" data-level="pane" className={cn(floatingPaneAsideClass, fillHost ? "max-h-[45%] w-full" : "max-w-full w-layout-floating-menu-lg")} style={asideStyle}>
         <LevelProvider level="pane">
           <SharedBorderRowCell className="shrink-0">
             <strong className="text-sm font-semibold">{labels.editor}</strong>
@@ -442,19 +442,25 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                 </>
               )}
             </SharedBorderRowCell>
-            <SharedBorderRowCell className="block text-xs">
-              <strong className="text-foreground">{labels.lastResponse}</strong>
-              <pre className="text-muted-foreground mt-half mb-0 max-h-layout-popover overflow-auto text-2xs">{lr ? JSON.stringify(lr, null, 2) : "—"}</pre>
-              {snapshot.diagnostics.length ? (
-                <ul className="text-muted-foreground m-0 list-inside list-disc text-2xs">
-                  {snapshot.diagnostics.map((d, i) => (
-                    <li key={`${d.code}-${i}`}>
-                      [{labels.severity[d.severity]}] {d.code}: {labelText(d.message)}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </SharedBorderRowCell>
+            {(lr || snapshot.diagnostics.length > 0) && (
+              <SharedBorderRowCell className="block text-xs">
+                {lr && (
+                  <details>
+                    <summary className="cursor-pointer font-semibold text-foreground">{labels.lastResponse}</summary>
+                    <pre className="text-muted-foreground mt-half mb-0 max-h-layout-popover overflow-auto text-2xs">{JSON.stringify(lr, null, 2)}</pre>
+                  </details>
+                )}
+                {snapshot.diagnostics.length ? (
+                  <ul className="text-muted-foreground m-0 list-inside list-disc text-2xs">
+                    {snapshot.diagnostics.map((d, i) => (
+                      <li key={`${d.code}-${i}`}>
+                        [{labels.severity[d.severity]}] {d.code}: {labelText(d.message)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </SharedBorderRowCell>
+            )}
           </SharedBorderRow>
         </LevelProvider>
         </SharedBorderRow>

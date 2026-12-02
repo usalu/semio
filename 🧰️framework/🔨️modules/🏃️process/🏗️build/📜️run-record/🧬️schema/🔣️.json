@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/run-record/v1",
+  "description": "EN: Build output and logs of every `repo` run are kept centrally on the machine by run id, below the machine state and outside the replicated worktree; a ticket folder holds only a reference (run id and path). DE: Build-Ausgaben und Protokolle jedes `repo`-Laufs liegen zentral je Maschine unter der Lauf-Kennung, im Maschinenzustand und außerhalb des replizierten Arbeitsbaums; ein Ticket-Ordner enthält nur einen Verweis (Lauf-Kennung und Pfad).",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directory": [".cache", "f", "runs"],
+        "recordFile": "run.json",
+        "outputFile": "output.log",
+        "ticketDirectory": "🗑️generated",
+        "ticketReferenceFile": "run-references.jsonl",
+        "environmentId": "SEMIO_RUN_ID",
+        "environmentDirectory": "SEMIO_RUN_DIRECTORY",
+        "idPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$",
+        "randomCharacters": 6,
+        "maximumCommandCharacters": 200,
+        "maximumOutputBytes": 268435456,
+        "truncatedLine": "[output log full: the rest of the output is not kept here / Ausgabeprotokoll voll: der Rest der Ausgabe wird hier nicht aufbewahrt]\n"
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "run-record",
+        "languages": ["en", "de"],
+        "messages": {
+          "run.started": { "en": "Run {id}: output and log are kept on this machine in {path}", "de": "Lauf {id}: Ausgabe und Protokoll liegen auf dieser Maschine in {path}" },
+          "run.finished": { "en": "Run {id} ended with exit code {code}: output and log in {path}", "de": "Lauf {id} endete mit Exit-Code {code}: Ausgabe und Protokoll in {path}" }
+        }
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "id", "command", "pid", "startedAtMs", "state"],
+      "properties": {
+        "version": { "const": 1 },
+        "id": { "type": "string" },
+        "command": { "type": "string", "minLength": 1 },
+        "pid": { "type": "integer", "minimum": 1 },
+        "startedAtMs": { "type": "integer", "minimum": 0 },
+        "state": { "enum": ["running", "finished"] },
+        "ticket": { "type": "string" },
+        "agent": { "type": "string" },
+        "finishedAtMs": { "type": "integer", "minimum": 0 },
+        "exitCode": { "type": "integer" }
+      }
+    },
+    "IdCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atMs", "pid", "random", "id"],
+      "properties": { "atMs": { "type": "integer" }, "pid": { "type": "integer" }, "random": { "type": "string" }, "id": { "type": "string" } }
+    },
+    "SelectCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "nowMs", "bound", "alive", "entries", "removed"],
+      "properties": {
+        "name": { "type": "string" },
+        "nowMs": { "type": "integer" },
+        "bound": { "type": "object" },
+        "alive": { "type": "array", "items": { "type": "integer" } },
+        "entries": { "type": "array" },
+        "removed": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "ids", "selections"],
+      "properties": {
+        "version": { "const": 1 },
+        "ids": { "type": "array", "items": { "$ref": "#/definitions/IdCase" } },
+        "selections": { "type": "array", "items": { "$ref": "#/definitions/SelectCase" } }
+      }
+    }
+  }
+}

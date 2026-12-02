@@ -1,0 +1,14 @@
+{
+  "tags": ["pointForce", "tK", "prestress", "prestressSteelId", "ductility", "epsUk", "fP01k", "slabSystem"],
+  "rows": [
+    {"template": "members[].height", "path": "members[0].height", "perturbed": true, "changed": false},
+    {"template": "members[].height", "path": "members[1].height", "perturbed": true, "changed": true},
+    {"template": "members[].height", "path": "members[2].height", "perturbed": true, "changed": true},
+    {"template": "members[].forces[].value", "path": "members[0].forces[id=pointForce].value", "perturbed": true, "changed": true},
+    {"template": "members[].forces[].value", "path": "members[0].forces[id=tK].value", "perturbed": true, "changed": false},
+    {"template": "members[].forces[].value", "path": "members[1].forces[id=tK].value", "perturbed": true, "changed": true},
+    {"template": "members[].prestressSteelId", "path": "members[0].prestressSteelId", "perturbed": true, "changed": true},
+    {"template": "members[].unsupported", "path": "members[0].unsupported", "perturbed": false, "changed": false},
+    {"template": "members[].uncovered", "path": "members[0].uncovered", "perturbed": true, "changed": false}
+  ]
+}

@@ -1,6 +1,6 @@
 import { repositoryCachePartitionRootDataV1, withRepositoryCompilerStoreV1, withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import {requireRepositoryCompilerStoreV1,type RepositoryCompilerStoreV1} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
-import {readCompletedCargoRetainedIndexV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/📥️reading/🟦️.ts";
+import {inspectCompletedCargoRetainedWorkspaceV1,readCompletedCargoRetainedIndexV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/📥️reading/🟦️.ts";
 import type {RetainedCompilationFileV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/📁️copy/🟦️.ts";
 import type {CompletedCargoCompilationViewV1} from "@semio-tech/process/artifacts/native-build/receipt/retention/snapshot";
 import {CurrentPhysicalOwnerV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
@@ -106,14 +106,14 @@ export function ensureFreshDescriptorEmitterV1(workspace:string,invocation:Scrip
    inspect:async()=>{
     if(await descriptorEmitterAbsentV1(request.path,intent,actual))return {kind:"missing"};
     try{
-     const stale=await withDescriptorEmitterV1(workspace,invocation,phase(),emitter=>withDescriptorEmitterTaskV1(emitter,invocation,async tool=>{
+     const stale=await withDescriptorEmitterV1(workspace,invocation,phase(),async emitter=>(await inspectDescriptorEmitterWorkspaceV1(emitter,invocation)).kind==="foreign"?null:withDescriptorEmitterTaskV1(emitter,invocation,async tool=>{
       const sources=await staleDescriptorEmitterInputsV1(tool.observation,sourceRoot,tool.control.signal,workspace);
       const cargo=await staleDescriptorEmitterCargoInputsV1(decodeCargoProvenanceV1(tool.observation),sourceRoot,tool.compilation,tool.control.signal,workspace);
       const stale=[...sources.stale,...cargo.stale].sort();
       if(!stale.length&&release)await publishDescriptorEmitterReleaseReplyV1(workspace,invocation,tool.control,release,tool.path,tool.sha256,tool.compilation);
       return stale;
      }));
-     return stale.length?{kind:"stale",changed:stale.length,first:stale[0]!}:{kind:"fresh"};
+     return stale===null?{kind:"unreadable",reason:"foreign compiler workspace"}:stale.length?{kind:"stale",changed:stale.length,first:stale[0]!}:{kind:"fresh"};
     }catch(error){
      actual.signal.throwIfAborted();
      return {kind:"unreadable",reason:error instanceof Error?error.message:String(error)};
@@ -202,6 +202,15 @@ export async function descriptorEmitterReleaseReplyExistsV1(workspace:string,inv
  catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return false;throw error;}
  checkResourceLeaseControl(control);return true;
 }
+/** 🧭️ Checks retained workspace compatibility while holding the artifact reader, before executable access. */
+function inspectDescriptorEmitterWorkspaceV1(token:DescriptorEmitterV1,invocation:ScriptInvocation):Promise<Readonly<{kind:"matching"|"foreign"}>>{
+ const scope=emitters.get(token);if(!scope?.live||scope.invocation!==invocation)throw Error("Live actual descriptor emitter task required");
+ return withRepositoryArtifactTaskV1(scope.reader,invocation,async artifact=>{
+  const prefix=schema.definitions.Protocol.const.compilation,limits=compilerInventory.properties,receipt=await readArtifactBytesV1(join(artifact.path,prefix,"receipt.json"),Math.min(CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1,readNativeCallerAuthorityV1(invocation.capabilities).transport.maximumBytes),artifact.control.signal),index=await readArtifactBytesV1(join(artifact.path,prefix,"index.json"),limits.maximumRetainedIndexBytes.const,artifact.control.signal),result=inspectCompletedCargoRetainedWorkspaceV1(index,receipt,scope.workspace,scope.intent.mode);
+  await artifact.recheck();return result;
+ });
+}
+
 /** ▶️ Retains actual reader custody through executable use and verifies its real compiler witness. */
 export function withDescriptorEmitterTaskV1<T>(token:DescriptorEmitterV1,invocation:ScriptInvocation,body:(tool:Readonly<{path:string;sha256:string;observation:string;compilation:CompletedCargoCompilationViewV1;pin?:DescriptorEmitterPinV1;control:CompilerAdmissionControl;recheck():Promise<void>}>)=>Promise<T>):Promise<T>{
  const scope=emitters.get(token);if(!scope?.live||scope.invocation!==invocation||typeof body!=="function")throw Error("Live actual descriptor emitter task required");return withRepositoryArtifactTaskV1(scope.reader,invocation,async artifact=>{

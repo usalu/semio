@@ -1,0 +1,82 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Fleet exchange of owner records: plan each tree once, every machine of the fleet fetches",
+ "description": "Owner records (and the three part records of an environment) are content addressed and say exactly which components of the environment and which facts of the owner they were derived from, so a record that holds for a reader holds for every machine whose tree is the same. The fleet store keeps them in two layers. Blobs (the content addressed store): the neutral owner record (`record`: the record with the document names of its fragment made from the bytes of the fragment with the root of the producer replaced by a token, so the id of a record is the same on every checkout), the neutral fragment document, the neutral document of a part. Heads (the action cache, one key each, `key = SHA-256 of canonical JSON [domain, kind, ...fields]`): per owner `[domain, 'owner', identity, platform, name]` the note `{version, kind:'owner', name, entries}` with the newest `headRecords` entries by (at, id) of every producer (a producer reads the head, merges its own entries, drops the entries whose blobs the store lost and writes the union; two producers racing may drop one entry of the other, the next publication restores it, the blobs stay valid); per part `[domain, 'part', identity, platform, part, tree]` the note `{version, kind:'part', part, env, tree, record, document}` with `tree` the fingerprint of the observed tree (environment table, observed facts of every owner, implementation). A reader never trusts a head: it judges every fetched record with the same validity function as a local one (`holds`), installs the fragment document under the name its own bytes give and puts the record into the local store, so the reader of the records is unchanged. Nothing is fetched for an owner whose local record holds, nothing waits for a whole read, and a store that does not answer pauses the exchange for `retryMilliseconds`. Deutsch: Ein Eintrag, der für einen Leser gilt, gilt für jede Maschine mit demselben Baum; der Leser prüft jeden geholten Eintrag selbst, installiert das Fragment unter dem Namen seiner eigenen Bytes und legt den Eintrag in den lokalen Speicher, es wird nie auf eine ganze Lesung gewartet.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "domain": "semio.owner-records.v1",
+    "headRecords": 3,
+    "maximumNoteBytes": 8192,
+    "maximumRecordBytes": 262144,
+    "maximumPartRecordBytes": 8388608,
+    "maximumDocumentBytes": 536870912,
+    "maximumSliceBytes": 268435456,
+    "concurrency": 8,
+    "batch": 64,
+    "retryMilliseconds": 30000,
+    "ownerDirectory": "o",
+    "ownerExtension": ".json.br",
+    "parts": {
+     "global": {"directory": "o", "extension": ".json.br"},
+     "facts": {"directory": "x", "extension": ".facts.br"},
+     "frontier": {"directory": "f", "extension": ".json.br"}
+    }
+   }
+  },
+  "Messages": {
+   "const": {
+    "en": {
+     "published": "graph: published {records} owner records to the fleet ({sent} blobs sent, {skipped} owners without a stored fragment)",
+     "fetched": "graph: took {fetched} of {wanted} owner records from the fleet ({absent} not published, {stale} made for another tree)",
+     "partsFetched": "graph: took {parts} part records of tree {tree} from the fleet",
+     "partsPublished": "graph: published {parts} part records of tree {tree} to the fleet",
+     "sliceFetched": "graph: took the plan graph of tree {tree} from the fleet ({bytes} bytes), nothing was planned here",
+     "slicePublished": "graph: published the plan graph of tree {tree} to the fleet ({bytes} bytes)",
+     "failed": "graph: the fleet did not exchange owner records ({reason}), going on without it"
+    },
+    "de": {
+     "published": "Graph: {records} Owner-Einträge an die Flotte veröffentlicht ({sent} Blobs gesendet, {skipped} Owner ohne gespeichertes Fragment)",
+     "fetched": "Graph: {fetched} von {wanted} Owner-Einträgen aus der Flotte übernommen ({absent} nicht veröffentlicht, {stale} für einen anderen Baum gemacht)",
+     "partsFetched": "Graph: {parts} Teil-Einträge des Baums {tree} aus der Flotte übernommen",
+     "partsPublished": "Graph: {parts} Teil-Einträge des Baums {tree} an die Flotte veröffentlicht",
+     "sliceFetched": "Graph: Plan-Graph des Baums {tree} aus der Flotte übernommen ({bytes} Bytes), hier wurde nichts geplant",
+     "slicePublished": "Graph: Plan-Graph des Baums {tree} an die Flotte veröffentlicht ({bytes} Bytes)",
+     "failed": "Graph: die Flotte hat Owner-Einträge nicht ausgetauscht ({reason}), es geht ohne sie weiter"
+    }
+   }
+  },
+  "Hex": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "Blob": {"type": "object", "additionalProperties": false, "required": ["hash", "size"], "properties": {"hash": {"$ref": "#/definitions/Hex"}, "size": {"type": "integer", "minimum": 1}}},
+  "OwnerNote": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "kind", "name", "entries"],
+   "properties": {
+    "version": {"const": 1},
+    "kind": {"const": "owner"},
+    "name": {"type": "string", "minLength": 1},
+    "entries": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"type": "object", "additionalProperties": false, "required": ["id", "at", "record", "fragment"], "properties": {"id": {"$ref": "#/definitions/Hex"}, "at": {"type": "integer", "minimum": 0}, "record": {"$ref": "#/definitions/Blob"}, "fragment": {"$ref": "#/definitions/Blob"}}}}
+   }
+  },
+  "PartNote": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "kind", "part", "env", "tree", "record", "document"],
+   "properties": {"version": {"const": 1}, "kind": {"const": "part"}, "part": {"enum": ["global", "facts", "frontier"]}, "env": {"$ref": "#/definitions/Hex"}, "tree": {"$ref": "#/definitions/Hex"}, "record": {"$ref": "#/definitions/Blob"}, "document": {"$ref": "#/definitions/Blob"}}
+  },
+  "SliceNote": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "kind", "tree", "request", "document"],
+   "properties": {"version": {"const": 1}, "kind": {"const": "slice"}, "tree": {"$ref": "#/definitions/Hex"}, "request": {"$ref": "#/definitions/Hex"}, "document": {"$ref": "#/definitions/Blob"}}
+  },
+  "Fixture": {
+   "type": "object",
+   "description": "Language-agnostic fixture written by the Python oracle: head keys and tree fingerprints for given fields, the merge of two heads, and the neutral id of records.",
+   "required": ["keys", "trees", "merges", "retargets"],
+   "properties": {"keys": {"type": "array"}, "trees": {"type": "array"}, "merges": {"type": "array"}, "retargets": {"type": "array"}}
+  }
+ }
+}

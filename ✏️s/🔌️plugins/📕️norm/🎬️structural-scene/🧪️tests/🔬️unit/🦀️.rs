@@ -381,3 +381,8 @@ fn quantity_kinds_are_declared_in_every_twin_with_their_wire_names() {
         assert!(proto.contains(&format!("{} = ", row["proto"].as_str().expect("proto"))), "{wire} missing in the proto twin");
     }
 }
+
+#[path = "../🧫️fixtures/🎭️mock-projection/🦀️.rs"]
+mod mock_projection;
+#[path = "../../🎯️projection/🧪️tests/🔏️validation-cache/🦀️.rs"]
+mod validation_cache;

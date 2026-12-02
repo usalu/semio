@@ -54,6 +54,12 @@ pub struct Process3dConfig {
     /// ⏱️ The replay cursor: how many timeline steps the viewer resolves, `None` = all of them. VIEW state — the
     /// document is the whole process; stepping through it is never an edit and never history.
     pub resolved_up_to: Option<usize>,
+    /// 🎯️ The window the last committed utility request addresses (empty before any).
+    pub utility_request_window_id: String,
+    /// 🎯️ The utility the last committed placement asked its window to switch to.
+    pub utility_request: String,
+    /// 🎯️ Counts committed requests; the shell applies each revision once.
+    pub utility_request_revision: u32,
 }
 
 //#region 🔖️ArtifactCodec
@@ -136,6 +142,9 @@ impl Default for Process3dConfig {
             sun_color: "#ffffff".into(),
             contributions_json: default_contributions_json(),
             resolved_up_to: None,
+            utility_request_window_id: String::new(),
+            utility_request: String::new(),
+            utility_request_revision: 0,
         }
     }
 }
@@ -175,6 +184,12 @@ pub struct Process3dConfigDiff {
     pub contributions_json: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub resolved_up_to: Option<Process3dOptionalCursor>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub utility_request_window_id: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub utility_request: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub utility_request_revision: Option<u32>,
 }
 
 impl protocol::MutationDiff<Process3dConfig> for Process3dConfigDiff {}
@@ -214,6 +229,15 @@ impl protocol::ColdMutationDiff<Process3dConfig> for Process3dConfigDiff {
         if other.resolved_up_to.is_some() {
             self.resolved_up_to = other.resolved_up_to;
         }
+        if other.utility_request_window_id.is_some() {
+            self.utility_request_window_id = other.utility_request_window_id;
+        }
+        if other.utility_request.is_some() {
+            self.utility_request = other.utility_request;
+        }
+        if other.utility_request_revision.is_some() {
+            self.utility_request_revision = other.utility_request_revision;
+        }
     }
 
     fn apply(&self, unpublished: &mut Process3dConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -252,6 +276,15 @@ impl protocol::ColdMutationDiff<Process3dConfig> for Process3dConfigDiff {
         if let Some(value) = &self.resolved_up_to {
             next.resolved_up_to = value.value.clone();
         }
+        if let Some(value) = &self.utility_request_window_id {
+            next.utility_request_window_id = value.clone();
+        }
+        if let Some(value) = &self.utility_request {
+            next.utility_request = value.clone();
+        }
+        if let Some(value) = &self.utility_request_revision {
+            next.utility_request_revision = *value;
+        }
         *unpublished = next;
         Ok(())
     }
@@ -259,7 +292,7 @@ impl protocol::ColdMutationDiff<Process3dConfig> for Process3dConfigDiff {
 
 impl protocol::DiffAlgebra<Process3dConfig> for Process3dConfigDiff {
     fn is_empty(&self) -> bool {
-        self.engagement_input.is_none() && self.camera_position.is_none() && self.camera_target.is_none() && self.camera_fov.is_none() && self.sun_enabled.is_none() && self.sun_azimuth.is_none() && self.sun_elevation.is_none() && self.sun_intensity.is_none() && self.sun_color.is_none() && self.contributions_json.is_none() && self.resolved_up_to.is_none()
+        self.engagement_input.is_none() && self.camera_position.is_none() && self.camera_target.is_none() && self.camera_fov.is_none() && self.sun_enabled.is_none() && self.sun_azimuth.is_none() && self.sun_elevation.is_none() && self.sun_intensity.is_none() && self.sun_color.is_none() && self.contributions_json.is_none() && self.resolved_up_to.is_none() && self.utility_request_window_id.is_none() && self.utility_request.is_none() && self.utility_request_revision.is_none()
     }
 }
 
@@ -277,6 +310,9 @@ impl protocol::ColdDiffAlgebra<Process3dConfig> for Process3dConfigDiff {
             sun_color: self.sun_color.as_ref().map(|_| base.sun_color.clone()),
             contributions_json: self.contributions_json.as_ref().map(|_| base.contributions_json.clone()),
             resolved_up_to: self.resolved_up_to.as_ref().map(|_| Process3dOptionalCursor { value: base.resolved_up_to.clone() }),
+            utility_request_window_id: self.utility_request_window_id.as_ref().map(|_| base.utility_request_window_id.clone()),
+            utility_request: self.utility_request.as_ref().map(|_| base.utility_request.clone()),
+            utility_request_revision: self.utility_request_revision.as_ref().map(|_| base.utility_request_revision),
         }
     }
 }
@@ -327,6 +363,15 @@ pub struct Process3dConfigSetCursor {
     pub value: Option<usize>,
 }
 
+/// 🎯️ Payload of [`Process3dConfigMutation::SetUtilityRequest`]: the placement commit asks `window_id` to switch to `utility`; `revision` makes the request apply once.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct Process3dConfigSetUtilityRequest {
+    pub window_id: String,
+    pub utility: String,
+    pub revision: u32,
+}
+
 /// 🔢️ [`Process3dConfig`]'s operation enum — one variant per settled interaction (mirrors the pre-B1
 /// `Process3dRuntime` field writes). Every field already carries its own setter, so `backwards()`
 /// returns the SAME variant re-addressed at `base`'s old value — a targeted, in-kind inverse per
@@ -344,6 +389,8 @@ pub enum Process3dConfigMutation {
     SetContributions(Process3dConfigSetContributions),
     #[dsl(key = "cursor")]
     SetCursor(Process3dConfigSetCursor),
+    #[dsl(key = "utility-request")]
+    SetUtilityRequest(Process3dConfigSetUtilityRequest),
 }
 
 //#region 🔖️OpCodec
@@ -485,6 +532,22 @@ impl Mutation<Process3dConfig> for Process3dConfigMutation {
             composition: protocol::MutationComposition::Atomic,
             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
         },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🎯️set-utility-request",
+            semantic_kind: "set-utility-request",
+            display_name: "Set Utility Request",
+            emoji: "🎯️",
+            aggregate_variant: "SetUtilityRequest",
+            payload_schema: "🧬️schema/🔣️.json",
+            text_opcode: None,
+            binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
     ];
 
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
@@ -494,6 +557,7 @@ impl Mutation<Process3dConfig> for Process3dConfigMutation {
             Process3dConfigMutation::SetSun(Process3dConfigSetSun{ .. }) => &Self::DESCRIPTORS[2],
             Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) => &Self::DESCRIPTORS[3],
             Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ .. }) => &Self::DESCRIPTORS[4],
+            Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ .. }) => &Self::DESCRIPTORS[5],
         }
     }
 }
@@ -519,6 +583,12 @@ impl protocol::ColdMutation<Process3dConfig> for Process3dConfigMutation {
             },
             Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json }) => Process3dConfigDiff { contributions_json: (base.contributions_json != *json).then(|| json.clone()), ..Default::default() },
             Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value }) => Process3dConfigDiff { resolved_up_to: (base.resolved_up_to != *value).then(|| Process3dOptionalCursor { value: *value }), ..Default::default() },
+            Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id, utility, revision }) => Process3dConfigDiff {
+                utility_request_window_id: (base.utility_request_window_id != *window_id).then(|| window_id.clone()),
+                utility_request: (base.utility_request != *utility).then(|| utility.clone()),
+                utility_request_revision: (base.utility_request_revision != *revision).then_some(*revision),
+                ..Default::default()
+            },
         })
     }
     fn inverse(&self, base: &Process3dConfig) -> Result<Vec<Self>, semio_framework_value::ValueError> {
@@ -528,6 +598,7 @@ impl protocol::ColdMutation<Process3dConfig> for Process3dConfigMutation {
             Process3dConfigMutation::SetSun(Process3dConfigSetSun{ .. }) => Process3dConfigMutation::SetSun(Process3dConfigSetSun{ enabled: base.sun_enabled, azimuth: base.sun_azimuth, elevation: base.sun_elevation, intensity: base.sun_intensity, color: base.sun_color.clone() }),
             Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) => Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: base.contributions_json.clone() }),
             Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ .. }) => Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: base.resolved_up_to }),
+            Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ .. }) => Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: base.utility_request_window_id.clone(), utility: base.utility_request.clone(), revision: base.utility_request_revision }),
         }])
     }
 }
@@ -551,5 +622,6 @@ mod law_tests {
         protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&Process3dConfigMutation::SetCamera(Process3dConfigSetCamera{ position: [1.0, 2.0, 3.0], target: [0.0, 0.0, 1.0], fov: 30.0 }), &base).await;
         protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&Process3dConfigMutation::SetSun(Process3dConfigSetSun{ enabled: true, azimuth: 10.0, elevation: 20.0, intensity: 0.5, color: "#fff".into() }), &base).await;
         protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: Some(2) }), &base).await;
+        protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: "w".into(), utility: "select".into(), revision: 1 }), &base).await;
     }
 }

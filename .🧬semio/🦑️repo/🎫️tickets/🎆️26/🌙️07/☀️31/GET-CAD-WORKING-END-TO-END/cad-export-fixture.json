@@ -1,0 +1,6 @@
+{
+  "obj": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+  "step": "ISO-10303-21; HEADER; FILE_SCHEMA(('AUTOMOTIVE_DESIGN')); ENDSEC; DATA; #1=CARTESIAN_POINT('',(0.,0.,0.)); #2=CARTESIAN_POINT('',(1.,0.,0.)); #3=CARTESIAN_POINT('',(0.,1.,0.)); #4=ADVANCED_FACE('',(),#6,.T.); #5=CLOSED_SHELL('',(#4)); #6=PLANE('',#1); #7=MANIFOLD_SOLID_BREP('',#5); ENDSEC; END-ISO-10303-21;",
+  "bounds": [[0, 0, 0], [1, 1, 0]],
+  "triangles": 1
+}

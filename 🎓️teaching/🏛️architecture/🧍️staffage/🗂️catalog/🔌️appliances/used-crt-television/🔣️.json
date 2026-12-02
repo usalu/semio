@@ -2268,7 +2268,7 @@
       "dx": 1.2
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "blanket-floor",
      "grip-left",
@@ -2623,7 +2623,7 @@
       "dx": 1.2
      }
     },
-    "ground": "auto",
+    "ground": "authored",
     "contacts": [
      "blanket-floor",
      "stand-foot"
@@ -2824,12 +2824,22 @@
      {
       "t": 0,
       "pose": "carried",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 1.3,
+      "pose": "carried",
+      "ease": "out",
+      "bones": {
+       "carry-lift": {
+        "dy": 0.331
+       }
+      }
      },
      {
       "t": 2.6,
       "pose": "set-down-key",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 3,

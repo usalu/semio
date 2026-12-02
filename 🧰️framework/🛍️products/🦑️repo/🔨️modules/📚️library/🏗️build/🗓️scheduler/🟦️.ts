@@ -1,6 +1,7 @@
+import {hostPriorityOrderV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
-/** 🗓️ Fair global build scheduler core: pure, deterministic and event-sourced. Commands in, events out; state is the fold of the events, so any process (a client under a file lock, the host daemon) can host it. Admission is preemption-free: a started job is never stopped to make room.
+/** 🗓️ Fair global build scheduler core (its job classes rank by `hostPriorityOrderV1`, the one priority model it shares with the host-capacity memory queue): pure, deterministic and event-sourced. Commands in, events out; state is the fold of the events, so any process (a client under a file lock, the host daemon) can host it. Admission is preemption-free: a started job is never stopped to make room.
  * @see ./🧬️schema/🔣️.json the closed schema of requests, events, snapshot, policy and EN+DE texts, ./🧪️tests/🐍️.py the independent oracle */
 export type SchedulerLanguageV1="en"|"de";
 export type SchedulerPriorityV1="background"|"agent"|"interactive";
@@ -16,19 +17,20 @@ export type SchedulerEventV1=
  |Readonly<{type:"started";at:number;jobId:string;runner:string;reserveMegabytes:number}>
  |Readonly<{type:"heartbeat";at:number;ticket:string}>
  |Readonly<{type:"progressed";at:number;ticket:string;progress:SchedulerProgressV1}>
+ |Readonly<{type:"prioritized";at:number;jobId:string;priority:SchedulerPriorityV1|"top"}>
  |Readonly<{type:"cancelled";at:number;ticket:string}>
  |Readonly<{type:"lost";at:number;ticket:string}>
  |Readonly<{type:"expired";at:number;jobId:string}>
  |Readonly<{type:"completed";at:number;jobId:string;exit:SchedulerExitV1;observedPeakMegabytes?:number;reason?:string}>
  |Readonly<{type:"pruned";at:number}>;
 type TicketV1={agent:string;workspace:string;priority:SchedulerPriorityV1;depth:number;lastSeen:number;order:number;state:"live"|"cancelled"|"lost"};
-export type SchedulerJobV1={id:string;key:string;class:JobRequestV1["class"];estimateClass:string;lane?:string;owner:string;weight:number;priority:SchedulerPriorityV1;depth:number;reserveMegabytes:number;submittedAt:number;seq:number;deadlineMs?:number;status:"queued"|"running";tickets:Record<string,TicketV1>;runner?:string;startedAt?:number;progress?:SchedulerProgressV1;stopping?:boolean};
+export type SchedulerJobV1={id:string;key:string;class:JobRequestV1["class"];estimateClass:string;lane?:string;owner:string;weight:number;priority:SchedulerPriorityV1;depth:number;reserveMegabytes:number;submittedAt:number;seq:number;top?:true;deadlineMs?:number;status:"queued"|"running";tickets:Record<string,TicketV1>;runner?:string;startedAt?:number;progress?:SchedulerProgressV1;stopping?:boolean};
 export type SchedulerFinishedV1=Readonly<{jobId:string;key:string;exit:SchedulerExitV1;atMs:number;tickets:readonly string[];estimateClass:string;observedPeakMegabytes?:number;reason?:string}>;
 export type SchedulerStateV1={version:1;seq:number;virtualTime:number;jobs:Record<string,SchedulerJobV1>;ticketJob:Record<string,string>;keyJob:Record<string,string>;agents:Record<string,{vt:number;served:number;lastActive:number}>;finished:SchedulerFinishedV1[]};
 export type SchedulerHostV1=Readonly<{budgetMegabytes:number;availableMegabytes?:number}>;
 export type SchedulerSubmitOutcomeV1=Readonly<{kind:"queued"|"attached"|"busy"|"duplicate"|"invalid";jobId?:string;details?:string}>;
 export type SchedulerTicketStateV1=Readonly<{status:"queued"|"running"|"finished"|"cancelled"|"unknown";role?:"runner"|"watcher";position?:number;exit?:SchedulerExitV1;progress?:SchedulerProgressV1;stopping?:boolean}>;
-export type SchedulerSnapshotJobV1=Readonly<{jobId:string;key:string;class:JobRequestV1["class"];priority:SchedulerPriorityV1;depth:number;owner:string;agents:readonly string[];tickets:number;reserveMegabytes:number;waitedMs:number;position?:number;runMs?:number;progress?:SchedulerProgressV1;stopping?:boolean}>;
+export type SchedulerSnapshotJobV1=Readonly<{jobId:string;key:string;class:JobRequestV1["class"];priority:SchedulerPriorityV1;top?:true;depth:number;owner:string;agents:readonly string[];tickets:number;reserveMegabytes:number;waitedMs:number;position?:number;runMs?:number;progress?:SchedulerProgressV1;stopping?:boolean}>;
 export type SchedulerSnapshotV1=Readonly<{version:1;atMs:number;hostBudgetMegabytes:number;reservedMegabytes:number;running:readonly SchedulerSnapshotJobV1[];queued:readonly SchedulerSnapshotJobV1[];perAgentShare:Readonly<Record<string,Readonly<{running:number;queued:number;served:number;share:number}>>>;finished:readonly SchedulerFinishedV1[]}>;
 
 export const SCHEDULER_POLICY_V1:SchedulerPolicyV1=schema.definitions.Policy.const;
@@ -43,7 +45,7 @@ export function schedulerTextV1(language:SchedulerLanguageV1,key:string,values:R
 /** 🌱 The empty state. */
 export const emptySchedulerStateV1=():SchedulerStateV1=>({version:1,seq:0,virtualTime:0,jobs:{},ticketJob:{},keyJob:{},agents:{},finished:[]});
 const live=(job:SchedulerJobV1):[string,TicketV1][]=>Object.entries(job.tickets).filter(([,ticket])=>ticket.state==="live");
-const rank=(policy:SchedulerPolicyV1,priority:SchedulerPriorityV1):number=>policy.priorityBands.indexOf(priority);
+const rank=(_policy:SchedulerPolicyV1,priority:SchedulerPriorityV1|"top"):number=>-hostPriorityOrderV1(priority);
 const cost=(policy:SchedulerPolicyV1,reserveMegabytes:number):number=>Math.max(policy.minimumCostMilli,Math.floor(reserveMegabytes*1000/policy.referenceMegabytes));
 
 function finish(policy:SchedulerPolicyV1,state:SchedulerStateV1,job:SchedulerJobV1,exit:SchedulerExitV1,at:number,observedPeakMegabytes?:number,reason?:string):void{
@@ -84,6 +86,11 @@ export function applySchedulerEventV1(policy:SchedulerPolicyV1,state:SchedulerSt
    agent.vt=start+Math.floor(cost(policy,event.reserveMegabytes)*1000/job.weight);agent.served++;agent.lastActive=event.at;state.virtualTime=start;
    return;
   }
+  case"prioritized":{
+   const job=state.jobs[event.jobId];if(!job)return;
+   if(event.priority==="top")job.top=true;else{delete job.top;job.priority=event.priority;}
+   return;
+  }
   case"heartbeat":{const id=state.ticketJob[event.ticket],ticket=id===undefined?undefined:state.jobs[id]?.tickets[event.ticket];if(ticket)ticket.lastSeen=event.at;return;}
   case"progressed":{const id=state.ticketJob[event.ticket],job=id===undefined?undefined:state.jobs[id];if(job){job.tickets[event.ticket]!.lastSeen=event.at;if(job.runner===event.ticket)job.progress=event.progress;}return;}
   case"cancelled":case"lost":{
@@ -115,7 +122,7 @@ export function validateJobRequestV1(policy:SchedulerPolicyV1,request:JobRequest
  return problems;
 }
 
-/** ➡️ Decides a submission: attach to the live job with the same key (dedupe), queue a new job, or refuse when the bounded queue is full. */
+/** ➡️ Decides a submission: attach to the live job with the same key (dedupe: one run for every agent that asks for the same request, each ticket keeping its own interest), queue a new job, or refuse when the bounded queue is full. */
 export function decideSubmitV1(policy:SchedulerPolicyV1,state:SchedulerStateV1,request:JobRequestV1,at:number):Readonly<{events:SchedulerEventV1[];outcome:SchedulerSubmitOutcomeV1}>{
  const problems=validateJobRequestV1(policy,request);
  if(problems.length>0)return{events:[],outcome:{kind:"invalid",details:problems.join(",")}};
@@ -130,7 +137,7 @@ export function decideSubmitV1(policy:SchedulerPolicyV1,state:SchedulerStateV1,r
  return{events:[{type:"submitted",at,jobId:request.id,request}],outcome:{kind:"queued",jobId:request.id}};
 }
 
-const effective=(policy:SchedulerPolicyV1,job:SchedulerJobV1,at:number):number=>Math.min(policy.priorityBands.length-1,rank(policy,job.priority)+Math.floor((at-job.submittedAt)/policy.agingMs));
+const effective=(policy:SchedulerPolicyV1,job:SchedulerJobV1,at:number):number=>job.top===true?rank(policy,"top"):Math.min(rank(policy,"interactive"),rank(policy,job.priority)+Math.floor((at-job.submittedAt)/policy.agingMs));
 const startTag=(state:SchedulerStateV1,job:SchedulerJobV1):number=>Math.max(state.agents[job.owner]?.vt??0,state.virtualTime);
 
 function pick(policy:SchedulerPolicyV1,state:SchedulerStateV1,jobs:readonly SchedulerJobV1[],at:number):SchedulerJobV1|undefined{
@@ -139,7 +146,7 @@ function pick(policy:SchedulerPolicyV1,state:SchedulerStateV1,jobs:readonly Sche
  return band.filter(job=>startTag(state,job)<=least+policy.fairnessSlack*1000).sort((a,b)=>b.depth-a.depth||startTag(state,a)-startTag(state,b)||a.seq-b.seq)[0];
 }
 
-/** ⏱️ Decides everything that is due at `at`: lost heartbeats, expired deadlines, then as many starts as fairness, priority, lanes and the host budget allow; stale agents are pruned last. */
+/** ⏱️ Decides everything that is due at `at`: lost heartbeats, expired deadlines, then as many starts as fairness, priority, lanes and the host budget allow (a job marked top starts before every other band, ages no one past it and is never overtaken by a smaller job while it waits for memory); stale agents are pruned last. */
 export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at:number,host:SchedulerHostV1):SchedulerEventV1[]{
  const state=structuredClone(source),events:SchedulerEventV1[]=[],emit=(event:SchedulerEventV1):void=>{events.push(event);applySchedulerEventV1(policy,state,event);};
  for(const job of Object.values(source.jobs).sort((a,b)=>a.seq-b.seq))
@@ -156,7 +163,7 @@ export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at
   const fits=(job:SchedulerJobV1):boolean=>running.length===0||reserved+job.reserveMegabytes<=host.budgetMegabytes&&(host.availableMegabytes===undefined||job.reserveMegabytes+policy.availableHeadroomMegabytes<=host.availableMegabytes);
   const head=pick(policy,state,eligible,at);if(!head)break;
   let chosen:SchedulerJobV1|undefined;
-  if(fits(head))chosen=head;else if(at-head.submittedAt<policy.agingMs)chosen=pick(policy,state,eligible.filter(fits),at);
+  if(fits(head))chosen=head;else if(head.top!==true&&at-head.submittedAt<policy.agingMs)chosen=pick(policy,state,eligible.filter(fits),at);
   if(!chosen)break;
   emit({type:"started",at,jobId:chosen.id,runner:live(chosen).sort((a,b)=>a[1].order-b[1].order)[0]![0],reserveMegabytes:chosen.reserveMegabytes});
  }
@@ -192,7 +199,7 @@ function orderQueue(policy:SchedulerPolicyV1,state:SchedulerStateV1,at:number):S
 
 /** 📸 The read model shown by `repo fleet status` and `repo scheduler status`. */
 export function schedulerSnapshotV1(policy:SchedulerPolicyV1,state:SchedulerStateV1,at:number,host:SchedulerHostV1):SchedulerSnapshotV1{
- const row=(job:SchedulerJobV1,position?:number):SchedulerSnapshotJobV1=>({jobId:job.id,key:job.key,class:job.class,priority:job.priority,depth:job.depth,owner:job.owner,agents:[...new Set(Object.values(job.tickets).map(ticket=>ticket.agent))].sort(),tickets:Object.keys(job.tickets).length,reserveMegabytes:job.reserveMegabytes,waitedMs:Math.max(0,(job.startedAt??at)-job.submittedAt),...position===undefined?{}:{position},...job.startedAt===undefined?{}:{runMs:Math.max(0,at-job.startedAt)},...job.progress?{progress:job.progress}:{},...job.stopping?{stopping:true}:{}});
+ const row=(job:SchedulerJobV1,position?:number):SchedulerSnapshotJobV1=>({jobId:job.id,key:job.key,class:job.class,priority:job.priority,...job.top?{top:true as const}:{},depth:job.depth,owner:job.owner,agents:[...new Set(Object.values(job.tickets).map(ticket=>ticket.agent))].sort(),tickets:Object.keys(job.tickets).length,reserveMegabytes:job.reserveMegabytes,waitedMs:Math.max(0,(job.startedAt??at)-job.submittedAt),...position===undefined?{}:{position},...job.startedAt===undefined?{}:{runMs:Math.max(0,at-job.startedAt)},...job.progress?{progress:job.progress}:{},...job.stopping?{stopping:true}:{}});
  const jobs=Object.values(state.jobs),running=jobs.filter(job=>job.status==="running").sort((a,b)=>a.seq-b.seq).map(job=>row(job)),queued=orderQueue(policy,state,at).map((job,index)=>row(job,index+1));
  const names=new Set([...Object.keys(state.agents),...jobs.map(job=>job.owner)]),total=Object.values(state.agents).reduce((sum,agent)=>sum+agent.served,0),perAgentShare:Record<string,{running:number;queued:number;served:number;share:number}>={};
  for(const name of[...names].sort()){const served=state.agents[name]?.served??0;perAgentShare[name]={running:jobs.filter(job=>job.owner===name&&job.status==="running").length,queued:jobs.filter(job=>job.owner===name&&job.status==="queued").length,served,share:total===0?0:Math.round(served*1000/total)/1000};}
@@ -203,8 +210,8 @@ export function schedulerSnapshotV1(policy:SchedulerPolicyV1,state:SchedulerStat
 export function formatSchedulerSnapshotV1(language:SchedulerLanguageV1,snapshot:SchedulerSnapshotV1):string[]{
  if(snapshot.running.length===0&&snapshot.queued.length===0)return[schedulerTextV1(language,"idle")];
  const text=(key:string,values:Record<string,string|number>)=>schedulerTextV1(language,key,values),lines=[text("header",{running:snapshot.running.length,queued:snapshot.queued.length,reserved:snapshot.reservedMegabytes,budget:snapshot.hostBudgetMegabytes})];
- for(const job of snapshot.running)lines.push(text("runningRow",{key:job.key,agents:job.agents.join(","),reserve:job.reserveMegabytes,class:job.class,seconds:Math.floor((job.runMs??0)/1000),progress:job.progress?text("progress",job.progress):"",stopping:job.stopping?text("stopping",{}):""}));
- for(const job of snapshot.queued)lines.push(text("queuedRow",{position:job.position!,key:job.key,agents:job.agents.join(","),reserve:job.reserveMegabytes,class:job.class,priority:job.priority,depth:job.depth,seconds:Math.floor(job.waitedMs/1000)}));
+ for(const job of snapshot.running)lines.push(text("runningRow",{top:job.top?text("topMark",{}):"",key:job.key,agents:job.agents.join(","),reserve:job.reserveMegabytes,class:job.class,seconds:Math.floor((job.runMs??0)/1000),progress:job.progress?text("progress",job.progress):"",stopping:job.stopping?text("stopping",{}):""}));
+ for(const job of snapshot.queued)lines.push(text("queuedRow",{top:job.top?text("topMark",{}):"",position:job.position!,key:job.key,agents:job.agents.join(","),reserve:job.reserveMegabytes,class:job.class,priority:job.priority,depth:job.depth,seconds:Math.floor(job.waitedMs/1000)}));
  for(const[agent,share]of Object.entries(snapshot.perAgentShare))lines.push(text("share",{agent,running:share.running,queued:share.queued,served:share.served,percent:Math.round(share.share*100)}));
  return lines;
 }

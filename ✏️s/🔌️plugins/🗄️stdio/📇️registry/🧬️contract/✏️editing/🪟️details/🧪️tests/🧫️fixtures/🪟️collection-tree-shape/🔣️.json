@@ -1,4 +1,13 @@
 {
+  "rootAddWindow": {
+    "parent": "stdio-snapshot-details-fields",
+    "section": "stdio-snapshot-details-root-add-untyped",
+    "rows": 7,
+    "insertPath": "/extra",
+    "values": ["", 0, true, false, {}, [], null],
+    "first": "stdio-snapshot-details-root-add-0",
+    "last": "stdio-snapshot-details-root-add-6"
+  },
   "snapshot": {
     "schema": "test.collection-tree-shape",
     "records": [

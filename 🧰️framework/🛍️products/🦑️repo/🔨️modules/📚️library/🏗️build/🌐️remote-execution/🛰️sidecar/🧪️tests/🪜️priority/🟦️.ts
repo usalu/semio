@@ -7,7 +7,7 @@ import {withProvisionedPythonV1} from "../../../../../../../../../🔨️modules
 import {applyServicePriorityV1,applyServiceUnitPriorityV1,launchdPriorityKeysV1,servicePriorityOfRoleV1,servicePriorityOfServiceV1,servicePriorityTextV1,servicePriorityV1,shellPriorityLinesV1,taskPriorityXmlV1,realServicePriorityPortsV1,type ServicePriorityPortsV1} from "../../🪜️priority/🟦️.ts";
 
 const schemaPath=fileURLToPath(new URL("../../🪜️priority/🧬️schema/🔣️.json",import.meta.url)),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
-const ROLES=["agent","scheduler","cache","graph","pool","ready","spool"],SERVICES=["replica","cache","relay","compact"];
+const ROLES=["agent","scheduler","cache","graph","graph-read","pool","ready","spool"],SERVICES=["replica","cache","relay","compact"];
 const children:{kill():void}[]=[];
 afterAll(()=>{for(const child of children)child.kill();});
 
@@ -20,7 +20,7 @@ test("every sidecar role and every service declares a class, and the latency-cri
  expect(Object.keys(servicePriorityV1.roles).sort()).toEqual([...ROLES].sort());
  expect(Object.keys(servicePriorityV1.services).sort()).toEqual([...SERVICES].sort());
  for(const role of ["cache","scheduler","graph"])expect(servicePriorityOfRoleV1(role)).toBe("interactive");
- for(const role of ["pool","ready"])expect(servicePriorityOfRoleV1(role)).toBe("background");
+ for(const role of ["pool","ready","graph-read"])expect(servicePriorityOfRoleV1(role)).toBe("background");
  expect(servicePriorityOfServiceV1("replica")).toBe("interactive");
  expect(servicePriorityOfServiceV1("compact")).toBe("background");
  expect(()=>servicePriorityOfRoleV1("unknown")).toThrow("Undeclared");
@@ -120,11 +120,13 @@ test("the log line names the role, the class, the nice value and the outcome in 
  expect(servicePriorityTextV1(applyServicePriorityV1("cache",ports("darwin",0)))).toContain("inherited from the service that hosts the role / cache Scheduling");
 });
 
-test.skipIf(process.platform==="win32")("a real child process ends up with the nice value ps reports for its role",async()=>{
+test.skipIf(process.platform==="win32")("a real child process ends up with the nice value ps reports for its role, never below the nice value it inherited from this process tree",async()=>{
  const child=spawn("sleep",["30"],{stdio:"ignore"});children.push(child);
  await new Promise(done=>setTimeout(done,100));
- const result=applyServicePriorityV1("pool",realServicePriorityPortsV1(child.pid!));
- expect(result).toMatchObject({name:"background",nice:10,outcome:"applied"});
- const ps=spawnSync("ps",["-o","nice=","-p",String(child.pid)],{encoding:"utf8"});
- expect(Number(ps.stdout.trim())).toBe(10);
+ const nice=()=>Number(spawnSync("ps",["-o","nice=","-p",String(child.pid)],{encoding:"utf8"}).stdout.trim());
+ const inherited=nice(),result=applyServicePriorityV1("pool",realServicePriorityPortsV1(child.pid!));
+ expect(result.name).toBe("background");
+ if(inherited<=10)expect(result).toMatchObject({nice:10,outcome:"applied"});
+ else if(process.platform==="darwin")expect(result).toMatchObject({nice:inherited,outcome:"inherited"});
+ expect(result.nice).toBe(nice());
 });

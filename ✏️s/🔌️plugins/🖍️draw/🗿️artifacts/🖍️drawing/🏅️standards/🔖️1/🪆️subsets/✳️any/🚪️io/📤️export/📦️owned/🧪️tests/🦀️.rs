@@ -5,6 +5,8 @@ use semio_framework_job::{OperationId, Generation, OriginalJobFixtureCaller};
 use semio_framework_test_fixtures::fixture_text;
 use semio_s_artifact_draw_drawing_io::byte_writer::physical_close as close_owned;
 use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
+#[path = "🖼️demo-default/🦀️.rs"]
+mod demo_default;
 
 const TURN_GRANT: RetainedCloneGrant = RetainedCloneGrant {
     maximum_items: 4096,
@@ -26,11 +28,15 @@ fn serializer_caller(operation: u64, generation: u64) -> OriginalJobFixtureCalle
 }
 
 fn advance(job: &mut dyn OwnedSerializerJob, caller: &mut OriginalJobFixtureCaller, fuel: u64) -> OwnedSerializerStep {
-    caller.turn(TURN_GRANT, |cx| {
+    advance_observed(job, caller, fuel, TURN_GRANT).0
+}
+
+fn advance_observed(job: &mut dyn OwnedSerializerJob, caller: &mut OriginalJobFixtureCaller, fuel: u64, grant: RetainedCloneGrant) -> (OwnedSerializerStep, &'static str, u64) {
+    caller.turn(grant, |cx| {
         cx.with_original_work_loan(fuel, cx.original_absolute_deadline_us(), |cx| {
+            let before = cx.fuel_remaining();
             let result = job.advance_serialization(cx);
-            assert!(cx.fuel_remaining() <= fuel);
-            Ok(result)
+            Ok((result, cx.stage(), before - cx.fuel_remaining()))
         })
     }).unwrap()
 }
@@ -79,20 +85,13 @@ fn pump_returns(issuer: &mut Store, active: &mut Option<Box<dyn semio_framework_
             return progress(store::os_store::snapshot_read::artifact_retirement_box_close_step(active, grant.maximum_copy_bytes, effect));
         }
         let (owner, receipt) = issuer.take_returned_snapshot_read_retirement(effect).unwrap();
+        assert!(owner.is_some(), "the quoted retirement demand must fund the admission of a returned read");
         *active = owner;
         receipt
     }));
-    pump_trace("owned", active.is_some(), issuer.returned_snapshot_read_count(), &demand, &grant, &receipt);
     assert!(receipt.fits(grant));
     assert!(!physical.overflowed);
     assert_eq!((physical.requested_bytes, physical.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes));
-}
-
-/// 🔬️ Prints the first pump turns and a sample of the stalled ones: which phase, the quoted demand, the grant and the receipt.
-fn pump_trace(law: &str, active: bool, count: usize, demand: &semio_framework_value::RetirementDemand, grant: &RetainedCloneGrant, receipt: &RetainedCloneProgress) {
-    static TURN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let turn = TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    if turn < 8 || turn % 20_000 == 0 { eprintln!("[returned-pump:{law}] turn={turn} active={active} count={count} demand={demand:?} grant={grant:?} receipt={receipt:?}"); }
 }
 
 fn close_job(mut job: Box<dyn OwnedSerializerJob>, issuer: &mut Store, caller: &mut OriginalJobFixtureCaller) {
@@ -173,7 +172,24 @@ async fn drawing_owned_serializer_original_routes(){
    }
    let grant=RetainedCloneGrant{maximum_items:1,maximum_capacity_bytes:demand.capacity_bytes,maximum_depth:demand.depth,..Default::default()};
    for axis in contract["deniedBirth"].as_array().unwrap(){let mut denied=grant;match axis.as_str().unwrap(){"items"=>denied.maximum_items=0,"capacity"=>denied.maximum_capacity_bytes-=1,_=>denied.maximum_depth=0}let(result,physical)=observe(||io_begin_owned_serialization(request,denied));let refusal=match result{Err(refusal)=>refusal,Ok(_)=>panic!("Denied constructor admitted")};assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));assert_eq!(refusal.progress,Default::default());request=refusal.request;assert_eq!(request.source.get::<DrawingSnapshot>().unwrap()as*const DrawingSnapshot,original);assert_eq!(request.options.as_object().unwrap().as_ptr(),options);assert_eq!(request.route.1.artifact_kind.as_ptr(),route);}
-   let(result,physical)=observe(||io_begin_owned_serialization(request,grant));let admission=match result{Ok(admission)=>admission,Err(refusal)=>panic!("Native route refused: {}",refusal.error)};assert_eq!(physical.requested_bytes,admission.progress.retained_capacity_bytes);assert_eq!(physical.released_bytes,0);assert_eq!(admission.progress.retained_capacity_bytes,demand.capacity_bytes);let mut job=admission.job;let mut caller=serializer_caller(17,generation);assert_eq!(advance(&mut *job,&mut caller,0),OwnedSerializerStep::Pending);let mut completed=false;for _ in 0..1_000_000{match advance(&mut *job,&mut caller,fuel){OwnedSerializerStep::Pending=>{},OwnedSerializerStep::Complete=>{completed=true;break;},other=>panic!("Native serializer failed: {other:?} {}",job.fault().map_or("",|fault|fault.message.as_str()))}}assert!(completed);let output=job.output().unwrap();let page=output.page(0).unwrap().as_ptr();for row in handoffs()["terminalHandoffs"].as_array().unwrap().iter().filter(|row|row["kind"]=="output"&&row["current"]==true&&row["finished"]==true&&row["available"]==true&&row["cancelled"]==false&&row["accepted"]==false){let denied=terminal_grant(row);let(result,physical)=observe(||job.take_output(denied));assert!(result.is_err());assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));assert_eq!(job.output().unwrap().page(0).unwrap().as_ptr(),page);}let(result,physical)=observe(||job.take_output(RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()}));let handoff=result.unwrap().unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));assert_eq!(handoff.progress,RetainedCloneProgress{copied_items:1,..Default::default()});assert_eq!(handoff.output.page(0).unwrap().as_ptr(),page);assert!(job.output().is_none());let bytes=(0..handoff.output.page_count()).flat_map(|index|handoff.output.page(index).unwrap().iter().copied()).collect::<Vec<_>>();
+   let(result,physical)=observe(||io_begin_owned_serialization(request,grant));let admission=match result{Ok(admission)=>admission,Err(refusal)=>panic!("Native route refused: {}",refusal.error)};assert_eq!(physical.requested_bytes,admission.progress.retained_capacity_bytes);assert_eq!(physical.released_bytes,0);assert_eq!(admission.progress.retained_capacity_bytes,demand.capacity_bytes);let mut job=admission.job;let mut caller=serializer_caller(17,generation);assert_eq!(advance(&mut *job,&mut caller,0),OwnedSerializerStep::Pending);let mut completed=false;
+   let mut raster_work = 0;
+   for _ in 0..1_000_000 {
+       let (step, stage, spent) = advance_observed(&mut *job, &mut caller, fuel, TURN_GRANT);
+       assert!(spent <= fuel);
+       if stage == "raster" { raster_work = raster_work.max(spent); }
+       match step {
+           OwnedSerializerStep::Pending => {},
+           OwnedSerializerStep::Complete => { completed = true; break; },
+           other => panic!("Native serializer failed: {other:?} {}", job.fault().map_or("", |fault| fault.message.as_str())),
+       }
+   }
+   assert!(completed);
+   let raster_turn = &contract["rasterTurn"];
+   if format == "png" && Some(fuel) == raster_turn["fuel"].as_u64() {
+       assert!(raster_work >= raster_turn["minimumSpent"].as_u64().unwrap());
+   }
+   let output=job.output().unwrap();let page=output.page(0).unwrap().as_ptr();for row in handoffs()["terminalHandoffs"].as_array().unwrap().iter().filter(|row|row["kind"]=="output"&&row["current"]==true&&row["finished"]==true&&row["available"]==true&&row["cancelled"]==false&&row["accepted"]==false){let denied=terminal_grant(row);let(result,physical)=observe(||job.take_output(denied));assert!(result.is_err());assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));assert_eq!(job.output().unwrap().page(0).unwrap().as_ptr(),page);}let(result,physical)=observe(||job.take_output(RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()}));let handoff=result.unwrap().unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));assert_eq!(handoff.progress,RetainedCloneProgress{copied_items:1,..Default::default()});assert_eq!(handoff.output.page(0).unwrap().as_ptr(),page);assert!(job.output().is_none());let bytes=(0..handoff.output.page_count()).flat_map(|index|handoff.output.page(index).unwrap().iter().copied()).collect::<Vec<_>>();
    if format=="png"{let decoder=png::Decoder::new(std::io::Cursor::new(&bytes));let mut reader=decoder.read_info().unwrap();let mut pixels=vec![0;reader.output_buffer_size()];let info=reader.next_frame(&mut pixels).unwrap();assert_eq!((info.width,info.height),(2,1));assert_eq!(pixels[..info.buffer_size()],contract["expected"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap()as u8).collect::<Vec<_>>());}
    if let Some(directory)=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR"){let directory=std::path::PathBuf::from(directory);std::fs::create_dir_all(&directory).unwrap();std::fs::write(directory.join(format!("{format}-{fuel}.{format}")),&bytes).unwrap();}close_job(job,&mut issuer,&mut caller);caller.retire_exact();close_owned(handoff.output);if fuel==1{for stop in contract["cancelTurns"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()){let read=issuer.snapshot_read().unwrap();let request=OwnedSerializerRequest{source:read.into_erased(),route:(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.into(),target(format)),generation,revision,options:DslValue::Null,children:None};let mut cancelled=match io_begin_owned_serialization(request,grant){Ok(admission)=>admission.job,Err(refusal)=>panic!("{}",refusal.error)};let mut cancel_caller=serializer_caller(18,generation);for _ in 0..stop{if advance(&mut *cancelled,&mut cancel_caller,1)!=OwnedSerializerStep::Pending{break;}}if stop==40{for _ in 0..1_000_000{if cancelled.output().is_some(){break;}assert_ne!(advance(&mut *cancelled,&mut cancel_caller,4096),OwnedSerializerStep::Fault);}assert!(cancelled.output().is_some());}cancel_caller.cancel().cancel().await;assert_eq!(advance(&mut *cancelled,&mut cancel_caller,1),OwnedSerializerStep::Cancelled);assert!(cancelled.output().is_none());assert!(cancelled.take_output(RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()}).is_err());close_job(cancelled,&mut issuer,&mut cancel_caller);cancel_caller.retire_exact();}}
    if fuel==1&&format=="png"{let request=OwnedSerializerRequest{source:issuer.snapshot_read().unwrap().into_erased(),route:(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.into(),target(format)),generation,revision,options:DslValue::Object(vec![("width".into(),DslValue::uint(contract["fault"]["width"].as_u64().unwrap())),("height".into(),DslValue::uint(contract["fault"]["height"].as_u64().unwrap()))]),children:None};let mut failed=match io_begin_owned_serialization(request,grant){Ok(admission)=>admission.job,Err(refusal)=>panic!("{}",refusal.error)};let mut fault_caller=serializer_caller(19,generation);let mut observed=false;for _ in 0..10{if advance(&mut *failed,&mut fault_caller,1)==OwnedSerializerStep::Fault{observed=true;break;}}assert!(observed);let message=failed.fault().unwrap().message.as_ptr();assert!(failed.output().is_none());for row in handoffs()["terminalHandoffs"].as_array().unwrap().iter().filter(|row|row["kind"]=="fault"&&row["current"]==true&&row["finished"]==true&&row["available"]==true&&row["cancelled"]==false&&row["accepted"]==false){let denied=terminal_grant(row);let(result,physical)=observe(||failed.take_fault(denied));assert!(result.is_err());assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));assert_eq!(failed.fault().unwrap().message.as_ptr(),message);}let(result,physical)=observe(||failed.take_fault(RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()}));let handoff=result.unwrap().unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));assert_eq!(handoff.fault.message.as_ptr(),message);assert_eq!(handoff.progress,RetainedCloneProgress{copied_items:1,..Default::default()});assert!(failed.fault().is_none()&&failed.output().is_none());close_job(failed,&mut issuer,&mut fault_caller);fault_caller.retire_exact();close_owned(handoff.fault);}for _ in 0..1_000_000{if issuer.close_owned_terminal_is_empty(){break;}let demand=issuer.close_owned_demands(4096).unwrap();effect_turn(retirement_grant(demand),|effect|progress(issuer.close_owned_step(effect)));}assert!(issuer.close_owned_terminal_is_empty());
@@ -181,6 +197,67 @@ async fn drawing_owned_serializer_original_routes(){
  }
 }
 
+
+#[semio_framework_async_macros::async_test]
+async fn drawing_demo_png_uses_the_mounted_component_preparation_grant() {
+    let contract = corpus();
+    let sample = &contract["demoPng"];
+    let work: serde_json::Value = serde_json::from_str(include_str!("../../../../✏️editor/🎮️commands/📤️export-document/🧪️tests/🧫️fixtures/📦️transport/⏱️work.json")).unwrap();
+    let fuel = work["unitsPerStep"].as_u64().unwrap();
+    let width = sample["width"].as_u64().unwrap() as u32;
+    let height = sample["height"].as_u64().unwrap() as u32;
+    let transparent = sample["transparent"].as_bool().unwrap();
+    let document = semio_s_artifact_draw_drawing_model::io::text::snapshot::parse_dsl(
+        semio_s_artifact_draw_drawing_examples::demo::PRIMARY_TEXT,
+    ).unwrap();
+    let envelope = store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot, semio_s_artifact_draw_drawing_mutations::DrawingMutation>(
+        "drawing.drawing", "mounted-demo-png", document, None,
+        &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer,
+    );
+    let mut issuer = Store::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();
+    issuer.install_document_store_owners_exact(::semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners().unwrap());
+    let generation = issuer.generation();
+    let request = OwnedSerializerRequest {
+        source: issuer.snapshot_read().unwrap().into_erased(),
+        route: (semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.into(), target("png")),
+        generation, revision: issuer.content_revision_now(), children: None,
+        options: DslValue::Object(vec![
+            ("width".into(), DslValue::uint(u64::from(width))),
+            ("height".into(), DslValue::uint(u64::from(height))),
+            ("transparent".into(), DslValue::Bool(transparent)),
+        ]),
+    };
+    let grant = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation;
+    let admission = png_admit(request, grant).unwrap_or_else(|refusal| panic!("Demo PNG admission: {}", refusal.error));
+    let mut job = admission.job;
+    let mut caller = serializer_caller(29, generation);
+    let mut stage = "prepare";
+    for _ in 0..100_000 {
+        let (step, current_stage, _) = advance_observed(&mut *job, &mut caller, fuel, grant);
+        stage = current_stage;
+        match step {
+            OwnedSerializerStep::Pending => {},
+            OwnedSerializerStep::Complete => break,
+            other => panic!("Demo PNG failed at {stage}: {other:?} {}", job.fault().map_or("", |fault| fault.message.as_str())),
+        }
+    }
+    let output = job.output().unwrap_or_else(|| panic!("Demo PNG did not finish, last stage {stage}"));
+    let bytes = (0..output.page_count()).flat_map(|index| output.page(index).unwrap().iter().copied()).collect::<Vec<_>>();
+    let decoder = png::Decoder::new(std::io::Cursor::new(bytes));
+    let mut reader = decoder.read_info().unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    assert_eq!((info.width, info.height), (width, height));
+    assert!(pixels[..info.buffer_size()].chunks_exact(4).any(|pixel| pixel[3] != 0));
+    close_job(job, &mut issuer, &mut caller);
+    caller.retire_exact();
+    for _ in 0..1_000_000 {
+        if issuer.close_owned_terminal_is_empty() { break; }
+        let demand = issuer.close_owned_demands(4096).unwrap();
+        effect_turn(retirement_grant(demand), |effect| progress(issuer.close_owned_step(effect)));
+    }
+    assert!(issuer.close_owned_terminal_is_empty());
+}
 
 #[test]
 fn drawing_compressed_png_original_funding() {
@@ -292,5 +369,25 @@ async fn drawing_owned_cad_text_and_json_routes_emit_independently_readable_byte
    _=>{let parsed:serde_json::Value=serde_json::from_slice(&bytes).expect("an independent JSON reader parses the export");assert_eq!(parsed["schema"],serde_json::json!(semio_s_artifact_draw_drawing_model::DRAWING_DOCUMENT_SCHEMA));assert_eq!(parsed["layers"].as_array().unwrap().len(),document_named(source).layers.len());}
   }
   close_job(job,&mut issuer,&mut caller);caller.retire_exact();close_owned(handoff.output);
+  for _ in 0..1_000_000{if issuer.close_owned_terminal_is_empty(){break;}let demand=issuer.close_owned_demands(4096).unwrap();effect_turn(retirement_grant(demand),|effect|progress(issuer.close_owned_step(effect)));}
+  assert!(issuer.close_owned_terminal_is_empty());
  }
+}
+
+#[test]
+fn raster_diagnostic_matches_neutral_oracle_and_limits_samples() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📊️raster-diagnostic/🔣️.json")).unwrap();
+    let mut diagnostic = RasterDiagnostic::default();
+    let mut emitted = Vec::new();
+    for (index, turn) in fixture["turns"].as_array().unwrap().iter().enumerate() {
+        let phase = match turn["phase"].as_str().unwrap() { "path" => "path", "compositing" => "compositing", _ => panic!("unknown phase") };
+        if diagnostic.record(("raster", phase), turn["work"].as_u64().unwrap(), turn["semantic"].as_u64().unwrap(), turn["silent"].as_bool().unwrap()) { emitted.push((index + 1) as u64); }
+    }
+    let expected = &fixture["expected"];
+    assert_eq!((diagnostic.calls, diagnostic.work, diagnostic.semantic, diagnostic.silent), (expected["callbacks"].as_u64().unwrap(), expected["work"].as_u64().unwrap(), expected["semantic"].as_u64().unwrap(), expected["silent"].as_u64().unwrap()));
+    assert_eq!(serde_json::to_value(emitted).unwrap(), expected["emittedAt"]);
+    let mut periodic = RasterDiagnostic::default();
+    for call in 1..=fixture["interval"].as_u64().unwrap() {
+        assert_eq!(periodic.record(("raster", "path"), 0, 0, true), call == 1 || call == fixture["interval"].as_u64().unwrap());
+    }
 }

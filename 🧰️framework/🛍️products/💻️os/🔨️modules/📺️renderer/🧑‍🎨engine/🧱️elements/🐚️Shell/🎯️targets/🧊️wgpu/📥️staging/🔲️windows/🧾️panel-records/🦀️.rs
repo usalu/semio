@@ -366,7 +366,7 @@ impl PanelProjection<'_> {
             let row_id = self.table_row(row)?;
             children.try_push(row_id).map_err(|_| format!("panel '{}' packs more table rows than one record admits", self.surface_id))?;
         }
-        let props = ui_contract::TableProps { label: measure_label(table.label.as_str()), columns, row_label: None, column_label: None, actions_label: table.actions_label.as_ref().map(|label| measure_label(label.as_str())), window: None, column_window: None };
+        let props = ui_contract::TableProps { label: measure_label(table.label.as_str()), columns, row_label: None, column_label: None, actions_label: table.actions_label.as_ref().map(|label| measure_label(label.as_str())), window: None, column_window: None, interaction_domain: None, granularity: None };
         self.place(id, key, ui_contract::Component::Table(props), Self::stack_layout(ui_contract::Axis::Vertical, ui_contract::SpaceToken::None), PanelRecord { children, activity, disabled, ..PanelRecord::default() })
     }
 
@@ -381,7 +381,7 @@ impl PanelProjection<'_> {
         self.place(
             id,
             key,
-            ui_contract::Component::TableRow(ui_contract::TableRowProps { cells, row_actions, target }),
+            ui_contract::Component::TableRow(ui_contract::TableRowProps { cells, row_actions, target, cell_ids: Default::default() }),
             Self::stack_layout(ui_contract::Axis::Horizontal, ui_contract::SpaceToken::None),
             PanelRecord { disabled: matches!(row.presence.state, semio_ui_declaration::ui::UiState::Disabled), ..PanelRecord::default() },
         )

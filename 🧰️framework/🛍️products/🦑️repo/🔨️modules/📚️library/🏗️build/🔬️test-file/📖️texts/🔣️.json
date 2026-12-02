@@ -226,6 +226,22 @@
       "en": ", {pass} pass, {fail} fail",
       "de": ", {pass} bestanden, {fail} fehlgeschlagen"
     },
+    "row.budget": {
+      "en": ", {running} of {budget} s running budget used",
+      "de": ", {running} von {budget} s Laufbudget verbraucht"
+    },
+    "row.waited": {
+      "en": ", waited {seconds} s for capacity before it ran",
+      "de": ", wartete {seconds} s auf Kapazität, bevor es lief"
+    },
+    "row.not-run-capacity": {
+      "en": "NOT RUN (capacity, retry later)  {file} ({suite}: no capacity grant after {seconds} s; no test ran, this is not a failure)",
+      "de": "NICHT AUSGEFÜHRT (Kapazität, später erneut versuchen)  {file} ({suite}: nach {seconds} s keine Kapazitätszusage; kein Test lief, das ist kein Fehler)"
+    },
+    "run.not-run-capacity": {
+      "en": "[test-file] {file}: not run, waited {seconds} s for a capacity grant (bound {bound} s); waiting: {holder}",
+      "de": "[test-file] {file}: nicht ausgeführt, {seconds} s auf eine Kapazitätszusage gewartet (Grenze {bound} s); wartet: {holder}"
+    },
     "totals.passed": {
       "en": "test-file: {passed} passed, {failed} failed, {skipped} SKIPPED (not passed), {notRun} not run, {seconds} s",
       "de": "test-file: {passed} bestanden, {failed} fehlgeschlagen, {skipped} ÜBERSPRUNGEN (nicht bestanden), {notRun} nicht ausgeführt, {seconds} s"
@@ -233,6 +249,10 @@
     "totals.failed": {
       "en": "test-file: FAILED, {passed} passed, {failed} failed, {skipped} SKIPPED (not passed), {notRun} not run, {seconds} s",
       "de": "test-file: FEHLGESCHLAGEN, {passed} bestanden, {failed} fehlgeschlagen, {skipped} ÜBERSPRUNGEN (nicht bestanden), {notRun} nicht ausgeführt, {seconds} s"
+    },
+    "totals.incomplete": {
+      "en": "test-file: INCOMPLETE, retry later, {passed} passed, {failed} failed, {skipped} SKIPPED (not passed), {notRun} not run, {seconds} s",
+      "de": "test-file: UNVOLLSTÄNDIG, später erneut versuchen, {passed} bestanden, {failed} fehlgeschlagen, {skipped} ÜBERSPRUNGEN (nicht bestanden), {notRun} nicht ausgeführt, {seconds} s"
     },
     "runner.undeclared": {
       "en": "No rule of {table} gives {file} a runner: it imports {imported} and is owned by {owner}. A test file imports the test API of exactly one runner (bun:test or vitest) and is declared by the one rule its imports, owner and place fit; nothing guesses a runner.",
@@ -249,6 +269,14 @@
     "runner.cargo-manifest": {
       "en": "No Cargo manifest around {file} names a crate for it: a Rust test file needs a manifest in a parent directory or in its 📦️packages/🦀️rust",
       "de": "Kein Cargo-Manifest um {file} nennt eine Crate dafür: eine Rust-Testdatei braucht ein Manifest in einem übergeordneten Verzeichnis oder in ihrem 📦️packages/🦀️rust"
+    },
+    "runner.cargo-ambiguous": {
+      "en": "More than one Cargo integration target includes {file}: {targets}. Select a target root explicitly.",
+      "de": "Mehr als ein Cargo-Integrationstest bindet {file} ein: {targets}. Eine Zielwurzel ausdrücklich auswählen."
+    },
+    "runner.cargo-uncompiled": {
+      "en": "Not a runnable test file: {file} is declared as a Rust file no crate compiles; wire it into a crate or delete it",
+      "de": "Keine ausführbare Testdatei: {file} ist als Rust-Datei deklariert, die keine Crate kompiliert; in eine Crate einbinden oder löschen"
     },
     "plan.extra-selection": {
       "en": ", runs `{command}`",
@@ -281,6 +309,10 @@
     "table.verdict-not-run": {
       "en": "NOT RUN",
       "de": "NICHT AUSGEFÜHRT"
+    },
+    "table.verdict-not-run-capacity": {
+      "en": "not run (capacity)",
+      "de": "nicht ausgeführt (Kapazität)"
     },
     "table.local": {
       "en": "here",

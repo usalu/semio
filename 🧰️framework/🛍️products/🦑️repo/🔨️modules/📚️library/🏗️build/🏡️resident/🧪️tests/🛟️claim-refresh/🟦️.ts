@@ -4,6 +4,7 @@ import {expect,test} from "bun:test";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import {HOST_WARDEN_POLICY_V1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
+delete process.env.SEMIO_HOST_CAPACITY;
 
 const elasticity=HOST_POLICY_V1.sliceHostElasticity as Record<string,number>,guard=HOST_POLICY_V1.slicePlanGuard as Record<string,number>,MiB=1048576;
 const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));

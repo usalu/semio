@@ -6,8 +6,9 @@ import { expect } from "bun:test";
 import { createHash } from "node:crypto";
 import { decodeCargoProvenanceV1 } from "../../../🧾️receipt/🟦️.ts";
 import { CargoSourceWitnessV1 } from "../../../🧾️receipt/📎️source-witness/🟦️.ts";
-import { chmodSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { uptime } from "node:os";
 import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import { lawStoragePolicyV1, withLawStorageV1 } from "../../../🧪️tests/🦀️cargo/🟦️.ts";
 import { NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../🟦️.ts";
@@ -51,10 +52,14 @@ for (const scenario of fixture.provenanceSeal.beforeAnnouncement.cases) {
 
 for (const scenario of fixture.provenanceSeal.failedSpan.cases) {
   registerIsolatedBuildTestV1(import.meta.path,"the driver recaptures an authenticated failed span ("+scenario.name+")",{bodyMilliseconds:120_000,scope:{kind:"body"}},async checkpoint=>{
-    const root=mkdtempSync(join(artifacts,"e-")),cargo=stubCargo(root),pass=stubWorkspace(root,"app",["seal-a"],"release");
+    const packages=scenario.packages??["seal-a"],root=mkdtempSync(join(artifacts,"e-")),cargo=stubCargo(root),pass={...stubWorkspace(root,".",packages,"release"),id:"release-app"};
     const source=join(dirname(pass.packages[0]!.manifest),"lib.rs"),expected=fixture.provenanceSeal;
-    writeFileSync(source,expected.originalSource);
-    const run=runStub(root,{version:1,passes:[pass]},cargo,{},"observe-failed-span:"+scenario.name,({outcome})=>{
+    for(const row of pass.packages)writeFileSync(join(dirname(row.manifest),"lib.rs"),expected.originalSource);
+    const ledger=join(root,"ledger"),id="failed_span_fixture",grant=8192;
+    mkdirSync(join(ledger,"grants"),{recursive:true});
+    writeFileSync(join(ledger,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:2,cpu:2,reservedMegabytes:grant,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000}));
+    const environment={SEMIO_HOST_CAPACITY_DIRECTORY:ledger,SEMIO_HOST_CAPACITY_GRANT:id,SEMIO_HOST_CAPACITY_PLAN:JSON.stringify({version:1,id,jobs:2,cpu:2,memoryMegabytes:grant,fixedMegabytes:256,floorMegabytes:2048})};
+    const run=runStub(root,{version:1,passes:[pass]},cargo,{environment,parentGrowth:async()=>undefined,localJobs:{maximum:1,peakMegabytes:()=>512,sample:async()=>({availableMegabytes:16000,ownedMegabytes:0,pressure:"normal"})}},"observe-failed-span:"+scenario.name,({outcome})=>{
       if(!outcome)return;
       const receipts=join(outcome.generation.report,NATIVE_BUILD_DRIVER_POLICY_V1.provenanceDirectory);
       const record=readdirSync(receipts).find(name=>name.startsWith("cargo-unit-provenance-"));
@@ -63,7 +68,7 @@ for (const scenario of fixture.provenanceSeal.failedSpan.cases) {
       expect(units.flatMap(unit=>unit.depInfo).flatMap(row=>row.checksums).find(row=>resolve(row.path)===source))
         .toMatchObject({blake3:Buffer.from(blake3(Buffer.from(expected.editedSource))).toString("hex"),length:Buffer.byteLength(expected.editedSource)});
     });
-    if(scenario.changed)expect((await run).staged).toEqual(["seal-a:release"]);
+    if(scenario.changed)expect([...(await run).staged].sort()).toEqual(packages.map(name=>name+":release").sort());
     else await expect(run).rejects.toThrow(/^Native build failed:/u);
     const calls=readFileSync(cargo.calls,"utf8").trim().split("\n").map(line=>JSON.parse(line));
     expect(calls.filter(row=>row.pid)).toHaveLength(scenario.attempts);

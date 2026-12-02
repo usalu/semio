@@ -1,0 +1,13 @@
+{
+ "_comment": "Hand-authored inputs: memory the ledger does not own (foreignMegabytes) keeps the room under what an aged batch head needs, or leaves exactly what it needs. Expected admissions come from the independent Python oracle, never from the TypeScript implementation.",
+ "stepSeconds": 5,
+ "horizonSeconds": 1200,
+ "agingSeconds": 300,
+ "totalMegabytes": 16384,
+ "floorMegabytes": 4096,
+ "head": {"megabytes": 7168},
+ "stream": {"megabytes": 1200, "arrivalEverySeconds": 10, "runSeconds": 100},
+ "bypassSeconds": 30,
+ "headOfLineSeconds": 60,
+ "cases": {"unachievable": {"foreignMegabytes": 6000, "priority": "interactive"}, "unachievableBatch": {"foreignMegabytes": 6000, "priority": "batch"}, "achievable": {"foreignMegabytes": 4500, "priority": "interactive"}}
+}

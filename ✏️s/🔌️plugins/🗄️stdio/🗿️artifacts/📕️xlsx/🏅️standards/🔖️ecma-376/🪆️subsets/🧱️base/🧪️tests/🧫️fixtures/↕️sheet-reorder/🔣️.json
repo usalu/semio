@@ -1,0 +1,295 @@
+{
+  "schema": "semio.xlsx.sheet-reorder/v1",
+  "oracle": "openpyxl@3.1.5",
+  "cases": [
+    {
+      "id": "first-to-last",
+      "move": {
+        "name": "Alpha",
+        "index": 2
+      },
+      "before": {
+        "sheets": [
+          "Alpha",
+          "Beta",
+          "Gamma"
+        ],
+        "active": "Beta",
+        "scoped": {
+          "Alpha": [
+            "scoped_Alpha"
+          ],
+          "Beta": [
+            "scoped_Beta"
+          ],
+          "Gamma": [
+            "scoped_Gamma"
+          ]
+        },
+        "global": [
+          "global_all"
+        ]
+      },
+      "expected": {
+        "sheets": [
+          "Beta",
+          "Gamma",
+          "Alpha"
+        ],
+        "scoped": {
+          "Beta": [
+            "scoped_Beta"
+          ],
+          "Gamma": [
+            "scoped_Gamma"
+          ],
+          "Alpha": [
+            "scoped_Alpha"
+          ]
+        },
+        "global": [
+          "global_all"
+        ],
+        "values": {
+          "Beta": "Beta",
+          "Gamma": "Gamma",
+          "Alpha": "Alpha"
+        },
+        "active": "Beta"
+      }
+    },
+    {
+      "id": "last-to-first",
+      "move": {
+        "name": "Gamma",
+        "index": 0
+      },
+      "before": {
+        "sheets": [
+          "Alpha",
+          "Beta",
+          "Gamma"
+        ],
+        "active": "Alpha",
+        "scoped": {
+          "Alpha": [
+            "scoped_Alpha"
+          ],
+          "Beta": [
+            "scoped_Beta"
+          ],
+          "Gamma": [
+            "scoped_Gamma"
+          ]
+        },
+        "global": [
+          "global_all"
+        ]
+      },
+      "expected": {
+        "sheets": [
+          "Gamma",
+          "Alpha",
+          "Beta"
+        ],
+        "scoped": {
+          "Gamma": [
+            "scoped_Gamma"
+          ],
+          "Alpha": [
+            "scoped_Alpha"
+          ],
+          "Beta": [
+            "scoped_Beta"
+          ]
+        },
+        "global": [
+          "global_all"
+        ],
+        "values": {
+          "Gamma": "Gamma",
+          "Alpha": "Alpha",
+          "Beta": "Beta"
+        },
+        "active": "Alpha"
+      }
+    },
+    {
+      "id": "middle-to-first-active-follows-its-sheet",
+      "move": {
+        "name": "Beta",
+        "index": 0
+      },
+      "before": {
+        "sheets": [
+          "Alpha",
+          "Beta",
+          "Gamma"
+        ],
+        "active": "Beta",
+        "scoped": {
+          "Alpha": [
+            "scoped_Alpha"
+          ],
+          "Beta": [
+            "scoped_Beta"
+          ],
+          "Gamma": [
+            "scoped_Gamma"
+          ]
+        },
+        "global": [
+          "global_all"
+        ]
+      },
+      "expected": {
+        "sheets": [
+          "Beta",
+          "Alpha",
+          "Gamma"
+        ],
+        "scoped": {
+          "Beta": [
+            "scoped_Beta"
+          ],
+          "Alpha": [
+            "scoped_Alpha"
+          ],
+          "Gamma": [
+            "scoped_Gamma"
+          ]
+        },
+        "global": [
+          "global_all"
+        ],
+        "values": {
+          "Beta": "Beta",
+          "Alpha": "Alpha",
+          "Gamma": "Gamma"
+        },
+        "active": "Beta"
+      }
+    },
+    {
+      "id": "adjacent-swap-active-stays-on-its-sheet",
+      "move": {
+        "name": "Beta",
+        "index": 2
+      },
+      "before": {
+        "sheets": [
+          "Alpha",
+          "Beta",
+          "Gamma",
+          "Delta"
+        ],
+        "active": "Delta",
+        "scoped": {
+          "Alpha": [
+            "scoped_Alpha"
+          ],
+          "Beta": [
+            "scoped_Beta"
+          ],
+          "Gamma": [
+            "scoped_Gamma"
+          ],
+          "Delta": [
+            "scoped_Delta"
+          ]
+        },
+        "global": [
+          "global_all"
+        ]
+      },
+      "expected": {
+        "sheets": [
+          "Alpha",
+          "Gamma",
+          "Beta",
+          "Delta"
+        ],
+        "scoped": {
+          "Alpha": [
+            "scoped_Alpha"
+          ],
+          "Gamma": [
+            "scoped_Gamma"
+          ],
+          "Beta": [
+            "scoped_Beta"
+          ],
+          "Delta": [
+            "scoped_Delta"
+          ]
+        },
+        "global": [
+          "global_all"
+        ],
+        "values": {
+          "Alpha": "Alpha",
+          "Gamma": "Gamma",
+          "Beta": "Beta",
+          "Delta": "Delta"
+        },
+        "active": "Delta"
+      }
+    },
+    {
+      "id": "same-position-is-a-no-op",
+      "move": {
+        "name": "Beta",
+        "index": 1
+      },
+      "before": {
+        "sheets": [
+          "Alpha",
+          "Beta",
+          "Gamma"
+        ],
+        "active": "Gamma",
+        "scoped": {
+          "Alpha": [
+            "scoped_Alpha"
+          ],
+          "Beta": [
+            "scoped_Beta"
+          ],
+          "Gamma": [
+            "scoped_Gamma"
+          ]
+        },
+        "global": [
+          "global_all"
+        ]
+      },
+      "expected": {
+        "sheets": [
+          "Alpha",
+          "Beta",
+          "Gamma"
+        ],
+        "scoped": {
+          "Alpha": [
+            "scoped_Alpha"
+          ],
+          "Beta": [
+            "scoped_Beta"
+          ],
+          "Gamma": [
+            "scoped_Gamma"
+          ]
+        },
+        "global": [
+          "global_all"
+        ],
+        "values": {
+          "Alpha": "Alpha",
+          "Beta": "Beta",
+          "Gamma": "Gamma"
+        },
+        "active": "Gamma"
+      }
+    }
+  ]
+}

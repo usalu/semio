@@ -114,6 +114,12 @@
       "description": { "en": "land: also run repo bench latency --strict as a gate (the command latency budgets of the live installation).", "de": "land: führt zusätzlich repo bench latency --strict als Prüfschritt aus (die Latenzbudgets der installierten Befehle)." }
     },
     {
+      "name": "--list",
+      "value": "none",
+      "operations": ["land"],
+      "description": { "en": "land baseline: print the test files that are red on the live tree (the ledger of live reds) instead of checking every test file of the suites tables on the live tree.", "de": "land baseline: gibt die Testdateien aus, die auf dem Live-Baum rot sind (das Ledger der Live-Rots), statt jede Testdatei der Suite-Tabellen auf dem Live-Baum zu prüfen." }
+    },
+    {
       "name": "--title",
       "value": "required",
       "valueName": "title",
@@ -703,9 +709,9 @@
     {
       "name": "--section",
       "value": "required",
-      "valueName": "summary|memory|runs|queues|bazel|storage|sealed|generation|scheduler|fleet|workers|cas|retention|offload|rates|findings|sources",
+      "valueName": "section",
       "operations": ["fleet"],
-      "description": { "en": "fleet status: print one section of the full report only; implies --detail.", "de": "fleet status: gibt nur einen Abschnitt des vollständigen Berichts aus; schließt --detail ein." }
+      "description": { "en": "fleet status: print one section of the full report only (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, findings, sources); implies --detail.", "de": "fleet status: gibt nur einen Abschnitt des vollständigen Berichts aus (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, findings, sources); schließt --detail ein." }
     },
     {
       "name": "--key",
@@ -719,7 +725,7 @@
       "value": "required",
       "valueName": "band",
       "operations": ["scheduler"],
-      "description": { "en": "scheduler run: priority band background, agent or interactive (default: agent).", "de": "scheduler run: Prioritätsband background, agent oder interactive (Standard: agent)." }
+      "description": { "en": "scheduler run|prioritize: priority class background, agent or interactive (run default: agent); prioritize also takes top, its default: the job starts before every other band.", "de": "scheduler run|prioritize: Prioritätsklasse background, agent oder interactive (Standard bei run: agent); prioritize kennt zusätzlich top, dessen Standard: der Auftrag startet vor jedem anderen Band." }
     },
     {
       "name": "--depth",
@@ -740,7 +746,7 @@
       "value": "required",
       "valueName": "lane",
       "operations": ["scheduler", "land"],
-      "description": { "en": "scheduler run: shared compiler lane (rustc or tsc) whose concurrency is capped; land: the lane name of the landings entry and the lock owner (default: SEMIO_LAND_LANE, else agent).", "de": "scheduler run: gemeinsame Compiler-Spur (rustc oder tsc), deren Parallelität begrenzt ist; land: der Spurname im Eintrag der Landungen und als Sperreninhaber (Standard: SEMIO_LAND_LANE, sonst agent)." }
+      "description": { "en": "scheduler run: shared compiler lane (rustc, tsc or wasm) whose concurrency is capped; land: the lane name of the landings entry and the lock owner (default: SEMIO_LAND_LANE, else agent).", "de": "scheduler run: gemeinsame Compiler-Spur (rustc, tsc oder wasm), deren Parallelität begrenzt ist; land: der Spurname im Eintrag der Landungen und als Sperreninhaber (Standard: SEMIO_LAND_LANE, sonst agent)." }
     },
     {
       "name": "--class",
@@ -1159,16 +1165,24 @@
     {
       "name": "land",
       "requires": "none",
-      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | batch <dir>... | rollback <id> | status [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | batch <dir>... | rollback <id> | status | baseline [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
       "summary": { "en": "Land a staged changeset only once it holds: check it against a scratch overlay of the live tree, then apply all files atomically under the area locks, in the landing slot, with a rollback point and the landings entry.", "de": "Landet einen vorbereiteten Änderungssatz erst, wenn er hält: prüft ihn gegen ein Scratch-Overlay des Live-Baums und wendet dann alle Dateien atomar unter den Bereichssperren im Landefenster an, mit Rücksetzpunkt und Eintrag in den Landungen." },
       "dryRun": true,
       "progress": true,
       "cancellable": true,
-      "flags": ["--json", "--dry-run", "--outage", "--rebase", "--no-wait", "--bench", "--lane", "--title", "--wave"],
+      "flags": ["--json", "--dry-run", "--outage", "--rebase", "--no-wait", "--bench", "--list", "--lane", "--title", "--wave"],
       "examples": [
         {
           "command": "repo land checkout ./stage path/to/file.ts",
           "description": { "en": "Stage a live file: its content hash is remembered as the base and a working copy appears in ./stage/tree/.", "de": "Bereitet eine Live-Datei vor: ihr Inhalts-Hash wird als Basis gemerkt, eine Arbeitskopie erscheint in ./stage/tree/." }
+        },
+        {
+          "command": "repo land baseline",
+          "description": { "en": "Check every test file of the suites tables on the live tree without a stage (idle fleet workers first, progress after each chunk, resumable) and record the red ones in the ledger of live reds; the land tests gate warns about those instead of refusing a stage for them.", "de": "Prüft jede Testdatei der Suite-Tabellen auf dem Live-Baum ohne Änderungssatz (zuerst freie Flotten-Worker, Fortschritt nach jedem Block, fortsetzbar) und trägt die roten im Ledger der Live-Rots ein; das Tests-Gate warnt vor diesen, statt einen Änderungssatz dafür abzulehnen." }
+        },
+        {
+          "command": "repo land baseline --list",
+          "description": { "en": "Print the test files that are red on the live tree, with their failing tests and since when (--json: the ledger document).", "de": "Gibt die Testdateien aus, die auf dem Live-Baum rot sind, mit ihren fehlschlagenden Tests und seit wann (--json: das Ledger-Dokument)." }
         },
         {
           "command": "repo land ./stage",
@@ -1320,7 +1334,7 @@
     {
       "name": "tools",
       "requires": "none",
-      "synopsis": "tools setup [{backends}|toolchains [tool...]|all]|verify [tool...]|list [--json]|exec <tool|command> -- <arguments>",
+      "synopsis": "tools setup [{backends}|toolchains [tool...]|all [role]]|verify [tool...]|list [--json]|exec <tool|command> -- <arguments>",
       "summary": { "en": "Provision the pinned tools for this host, report where it differs from the pins and run every other external tool through the tool registry.", "de": "Richtet die gepinnten Werkzeuge für diesen Rechner ein, meldet, wo er von den Pins abweicht, und führt jedes andere externe Werkzeug über die Werkzeugregistratur aus." },
       "dryRun": false,
       "progress": true,
@@ -1329,7 +1343,7 @@
         {
           "name": "setup",
           "remote": {"mode": "allowed", "execution": "command", "capability": "tools", "memoryMegabytes": 2048, "seconds": 7200, "arguments": [{"name": "targets", "kind": "words", "min": 0, "max": 16}]},
-          "synopsis": "tools setup [{backends}|toolchains [tool...]|all]",
+          "synopsis": "tools setup [{backends}|toolchains [tool...]|all [role]]",
           "summary": { "en": "Install and verify the pinned tools: Nx, Bazel, the native toolchains (Go, uv, Python, .NET, CMake, Ninja, Rust, WebAssembly tools, TeX, browsers) or all of them.", "de": "Installiert und prüft die gepinnten Werkzeuge: Nx, Bazel, die nativen Toolchains (Go, uv, Python, .NET, CMake, Ninja, Rust, WebAssembly-Werkzeuge, TeX, Browser) oder alle." }
         },
         {
@@ -1933,7 +1947,7 @@
       "name": "fleet",
       "remote": {"verb": "clean", "mode": "allowed", "execution": "command", "capability": "clean", "memoryMegabytes": 64, "seconds": 600, "arguments": [{"name": "names", "kind": "names", "min": 1, "max": 32}]},
       "requires": "none",
-      "synopsis": "fleet status|hostname|broken|collect",
+      "synopsis": "fleet status|hostname|broken|schedule|collect",
       "summary": {
         "en": "Show one picture of the shared workspace: who runs what (phase, progress, age, priority, code freshness), the queues with waiting-time estimates, memory admitted against really used, the Bazel servers, storage against its budgets, the sealed implementation and the last graph generation.",
         "de": "Zeigt ein Gesamtbild des gemeinsamen Arbeitsbereichs: wer was ausführt (Phase, Fortschritt, Alter, Priorität, Aktualität des Codes), die Warteschlangen mit Wartezeitschätzungen, zugesagter gegen tatsächlich genutzten Speicher, die Bazel-Server, den Speicher auf dem Datenträger gegen seine Budgets, die versiegelte Implementierung und die letzte Graph-Generation."
@@ -1964,6 +1978,14 @@
           "summary": {
             "en": "Sweep the workspace for broken units: one low-priority `cargo check --tests` (compiler jobs capped by the memory cap and the per-unit ceiling) and `repo typecheck` (importers included) on a consistent source snapshot, only for the crates and TypeScript files changed in the replica journal and their dependents; the ready units are shared over the idle machines of the fleet (a unit nobody took within minutes is taken here); published per unit with status, first error and last editor; `repo fleet status --section broken` shows the fleet's board. --watch keeps sweeping until cancelled.",
             "de": "Prüft den Arbeitsbereich auf kaputte Einheiten: ein `cargo check --tests` mit niedrigster Priorität (Compiler-Jobs durch Speicherdeckel und Obergrenze je Einheit begrenzt) und `repo typecheck` (Importeure eingeschlossen) auf einer konsistenten Quelltext-Momentaufnahme, nur für die im Replika-Journal geänderten Crates und TypeScript-Dateien und ihre Abhängigen; die bereiten Einheiten werden auf die untätigen Rechner der Flotte verteilt (eine Einheit, die binnen Minuten niemand nahm, wird hier genommen); je Einheit mit Status, erstem Fehler und letztem Bearbeiter veröffentlicht; `repo fleet status --section broken` zeigt die Tafel der Flotte. --watch prüft bis zum Abbruch weiter."
+          }
+        },
+        {
+          "name": "schedule",
+          "synopsis": "fleet schedule [--once|--watch] [--plan]",
+          "summary": {
+            "en": "Compile every crate with its tests for the host and every wasm-shipped or wasm-gated crate for the wasm target, once per tree revision (the newest landing, at most one round an hour), only while the machine is idle and at the lowest priority (a job that meets interactive work stops and runs again later); the jobs are shared over the idle machines of the fleet and the compile health record of each machine lists the broken crates with the landings that probably broke them; `repo fleet status --section health` shows the fleet's record. --plan prints the jobs and their owners without compiling; --watch keeps scheduling until cancelled.",
+            "de": "Kompiliert jedes Crate mit seinen Tests für den Host und jedes als Wasm ausgelieferte oder Wasm-spezifische Crate für das Wasm-Ziel, einmal je Baumrevision (die neueste Landung, höchstens ein Durchlauf pro Stunde), nur solange der Rechner untätig ist und mit niedrigster Priorität (ein Auftrag, der auf interaktive Arbeit trifft, hält an und läuft später erneut); die Aufträge werden auf die untätigen Rechner der Flotte verteilt, und der Gesundheitseintrag jedes Rechners nennt die kaputten Crates mit den Landungen, die sie vermutlich zerstört haben; `repo fleet status --section health` zeigt den Eintrag der Flotte. --plan gibt die Aufträge und ihre Besitzer aus, ohne zu kompilieren; --watch plant bis zum Abbruch weiter."
           }
         },
         {
@@ -2027,7 +2049,7 @@
     {
       "name": "scheduler",
       "requires": "none",
-      "synopsis": "scheduler status|cancel|run",
+      "synopsis": "scheduler status|cancel|prioritize|run",
       "summary": {
         "en": "Show or steer the fair global build queue shared by every agent on this machine, or run a command through it.",
         "de": "Zeigt oder steuert die faire globale Build-Warteschlange aller Agenten auf diesem Rechner oder führt einen Befehl über sie aus."
@@ -2053,6 +2075,14 @@
           }
         },
         {
+          "name": "prioritize",
+          "synopsis": "scheduler prioritize <ticket|key|label> [--priority=<class>]",
+          "summary": {
+            "en": "Mark one waiting or running job, or a waiting memory request of the capacity gate, as top priority (it is served before every other class and nothing smaller overtakes it); another class resets it.",
+            "de": "Markiert einen wartenden oder laufenden Auftrag oder eine wartende Speicheranfrage des Kapazitätstors mit höchster Priorität (sie wird vor jeder anderen Klasse bedient, nichts Kleineres überholt sie); eine andere Klasse setzt sie zurück."
+          }
+        },
+        {
           "name": "run",
           "synopsis": "scheduler run [--key=<key>] [--priority=<band>] [--depth=<n>] [--peak-mb=<n>] [--lane=<lane>] [--class=<class>] -- <command...>",
           "summary": {
@@ -2074,6 +2104,10 @@
         {
           "command": "repo scheduler status",
           "description": { "en": "See what runs and waits in the global queue and every agent's share.", "de": "Zeigt, was in der globalen Warteschlange läuft und wartet, und den Anteil jedes Agenten." }
+        },
+        {
+          "command": "repo scheduler prioritize core:build",
+          "description": { "en": "Let the coordinator's build start first; no hold file and no stamp is needed.", "de": "Lässt den Build der Koordination zuerst starten; weder Haltedatei noch Zeitstempel sind nötig." }
         },
         {
           "command": "repo scheduler run --key=core:build --depth=5 --peak-mb=2048 -- repo run core:build",

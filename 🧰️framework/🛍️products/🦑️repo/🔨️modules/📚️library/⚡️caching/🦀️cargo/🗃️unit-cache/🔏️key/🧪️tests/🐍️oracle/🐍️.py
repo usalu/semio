@@ -217,7 +217,7 @@ elif op == "lanes":
     print(json.dumps([{"neutral": neutral(row["text"], row["root"], policy), "restored": (neutral(row["text"], row["root"], policy).replace(policy["key"]["laneToken"], row["root"]) if row["root"] else row["text"])} for row in request["rows"]]))
 elif op == "environments":
     root = request["laneRoot"]
-    print(json.dumps([{"key": select_env(env, root, set(policy["key"]["environmentNames"]), policy["key"]["environmentPrefixes"], policy, True), "build": select_env(env, root, set(policy["buildScript"]["environmentNames"]), policy["buildScript"]["environmentPrefixes"], policy)} for env in request["rows"]]))
+    print(json.dumps([{"key": select_env(env, root, set(policy["key"]["environmentNames"]) | set(policy["key"]["linkerEnvironmentNames"]), policy["key"]["environmentPrefixes"], policy, True), "library": select_env(env, root, set(policy["key"]["environmentNames"]), policy["key"]["environmentPrefixes"], policy, True), "build": select_env(env, root, set(policy["buildScript"]["environmentNames"]), policy["buildScript"]["environmentPrefixes"], policy)} for env in request["rows"]]))
 elif op == "depinfo":
     print(json.dumps([depinfo(t) for t in request["rows"]]))
 elif op == "directives":
@@ -226,7 +226,7 @@ elif op == "keys":
     def contract(k):
         if k["sourceSha256"].startswith("run:"):
             return []
-        return [["determinism", policy["key"]["outputDeterminism"]["version"]]] + ([["cargo", k["cargoIdentity"]]] if k.get("cargoIdentity") else [])
+        return [["determinism", policy["key"]["outputDeterminism"]["version"]]]
     print(json.dumps([hashlib.sha256(dumps([policy["namespace"], k["toolchain"], k["normalized"], k["sourceSha256"], [[e["name"], e["sha256"]] for e in k["externs"]], k["environment"]] + contract(k)).encode("utf8")).hexdigest() for k in request["rows"]]))
 elif op == "hashes":
     print(json.dumps([hashlib.sha256(t.encode("utf8")).hexdigest() for t in request["rows"]]))

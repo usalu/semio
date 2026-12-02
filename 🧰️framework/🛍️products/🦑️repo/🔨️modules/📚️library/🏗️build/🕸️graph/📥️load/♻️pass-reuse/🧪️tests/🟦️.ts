@@ -29,3 +29,20 @@ test("a heap past the ceiling hands the read over whatever the pass forgets",()=
  const heap=Math.ceil(policy.heapMegabytes*policy.ceilingBasisPoints/10000)+1;
  expect(boundary(reuse(1373,0,heap))).toMatchObject({recycles:1,heapMegabytes:heap});
 });
+
+test("the live read: root churn by non-member files forgets no owner at the boundary, the same moved set twice forgets by the plain rule",async()=>{
+ const {createReadTakenMemoV1}=await import("../🟦️.ts"),{mkdtempSync,mkdirSync,rmSync,writeFileSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
+ const root=mkdtempSync(join(tmpdir(),"pass-reuse-")),lines:string[]=[];
+ try{
+  mkdirSync(join(root,"pkg"));writeFileSync(join(root,"pkg","Cargo.toml"),"");
+  const memo=createReadTakenMemoV1();
+  for(let at=0;at<20;at++)memo.remember("owner-"+at,{key:"k",project:{at},rows:[{kind:"readdir",path:root},{kind:"file",path:join(root,"pkg","Cargo.toml")}]});
+  const reuse=createPassReuseV1({memo,environment:sliceRecycleEnvironmentV1(undefined),say:line=>{lines.push(line);}});
+  writeFileSync(join(root,".gitignore"),"x");writeFileSync(join(root,"offload-reachable.json"),"{}");
+  const moved=[join(root,".gitignore"),join(root,"offload-reachable.json"),root];
+  reuse.boundary({round:0,moved:[]});reuse.boundary({round:1,moved});
+  expect(JSON.parse(lines[0]!.slice(14))).toMatchObject({moved:3,evicted:0,entries:20});
+  reuse.boundary({round:2,moved});
+  expect(JSON.parse(lines[1]!.slice(14))).toMatchObject({moved:3,evicted:20,entries:0});
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

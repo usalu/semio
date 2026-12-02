@@ -18,12 +18,7 @@ impl RetireOwned for AuthorityLease{
  fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<ArcLeaseRetirement<Live>>())}
  fn controlled_retirement_supported()->bool{Live::controlled_retirement_supported()}
 }
-/// 🪙️ Records exactly the work a grant-shaped step performed into the caller's one effect.
-pub fn pay(effect:&mut RetainedAllocationEffect<'_>,work:u128)->Result<(),ValueError>{if work==0{return Ok(())}if u64::try_from(work).is_ok_and(|work|effect.performed(work).unwrap_or(false)){Ok(())}else{Err(ValueError::literal(ValueRefusalKind::WorkLimit,"canonical native source exceeds its work ceiling"))}}
-/// 🪙️ A progressing step that recorded no work pays exactly one unit.
-pub fn paid_progress(effect:&mut RetainedAllocationEffect<'_>,step:RetainedCloneStep)->Result<RetainedCloneStep,ValueError>{if effect.performed_work()==0&&step.progress()!=RetainedCloneProgress::default(){pay(effect,1)?;}Ok(step)}
-/// 🚦️ A pending child keeps its resident effect and reports no new progress; a settled failure is kept.
-pub fn polled(poll:OriginalRetirementPoll)->Result<RetainedCloneProgress,ValueError>{match poll{RetainedWorkPoll::Pending{..}=>Ok(Default::default()),RetainedWorkPoll::Complete(turn)=>turn.result.map(|step|step.progress()).map_err(|failure|failure.into_value_error())}}
+pub use semio_os_store_canonical_json::funded_work::{pay, paid_progress, polled};
 fn refusal(reason:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,reason)}
 fn copy(bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()}}
 pub type LeaseClose=ControlledRetirement<semio_framework_value::retirement::arc_custody::ArcLease<Live>>;

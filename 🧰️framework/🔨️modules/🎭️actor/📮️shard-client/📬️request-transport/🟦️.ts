@@ -10,6 +10,7 @@ import { type InboundMessage, type OutboundMessage, publishShardWorkerTurnSpans 
 export class ShardRequestTransport {
   private readonly state: ShardClientState;
   private readonly hub: ShardClientHubPort;
+  private readonly closingSources = new Set<bigint>();
   constructor(hub: ShardClientHubPort) { this.hub = hub; this.state = hub.state; }
 
   spawnShard(index: number): ShardSlot {
@@ -76,8 +77,8 @@ export class ShardRequestTransport {
       return;
     }
     if (message.kind === "original-succession-request") {
-      const original = this.state.actorActivations.get(message.actorId);
-      const known = original && original.slot === slot && original.generation === message.activationGeneration && original.originalAdmission.operation === message.operation && original.originalAdmission.generation === message.generation;
+      const original = this.state.originalClosures.get(message.operation) ?? this.state.actorActivations.get(message.actorId);
+      const known = original && original.slot === slot && original.actorId === message.actorId && original.generation === message.activationGeneration && original.originalAdmission.operation === message.operation && original.originalAdmission.generation === message.generation;
       const drawn = known ? this.state.originalWorkStock.succeed(original.originalAdmission) : Promise.reject(new Error("original-bootstrap.foreign-admission"));
       void drawn.then((admission) => slot.worker.postMessage({ kind: "original-succession-result", request: message.request, admission }), (refusal) => slot.worker.postMessage({ kind: "original-succession-result", request: message.request, refusal }));
       return;
@@ -90,8 +91,9 @@ export class ShardRequestTransport {
     if (message.kind === "original-source-close") {
       const original = this.state.originalClosures.get(message.operation);
       if (!original || original.slot !== slot || original.actorId !== message.actorId || original.generation !== message.activationGeneration || original.originalAdmission.generation !== message.generation) return;
-      if (message.sourceClosed !== true) { this.hub.routing.recycleIdle(slot, message.operation); return; }
-      void (this.state.originalReturns.get(message.operation) ?? Promise.resolve()).then(() => this.state.originalWorkStock.returnClosed(original.originalAdmission, true)).then(() => { this.state.originalClosures.delete(message.operation); this.state.originalReturns.delete(message.operation); this.hub.routing.recycleIdle(slot, message.operation); }).catch(() => {});
+      if (message.sourceClosed !== true || this.closingSources.has(message.operation)) return;
+      this.closingSources.add(message.operation);
+      void (this.state.originalReturns.get(message.operation) ?? Promise.resolve()).then(() => this.state.originalWorkStock.returnClosed(original.originalAdmission, true)).then(() => { this.state.originalClosures.delete(message.operation); this.state.originalReturns.delete(message.operation); this.hub.routing.recycleIdle(slot, message.operation); }).catch(() => {}).finally(() => this.closingSources.delete(message.operation));
       return;
     }
     const entry = this.state.pending.get(message.requestId);

@@ -1,4 +1,9 @@
 {
+  "thumbnailWindows": [
+    { "count": 100, "offset": 0, "rows": 3, "pages": [0, 1, 2] },
+    { "count": 100, "offset": 47, "rows": 3, "pages": [47, 48, 49] },
+    { "count": 100, "offset": 99, "rows": 1, "pages": [99] }
+  ],
   "pages": [
     {
       "width": 200,

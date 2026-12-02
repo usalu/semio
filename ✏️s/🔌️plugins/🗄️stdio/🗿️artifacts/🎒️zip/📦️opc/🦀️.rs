@@ -386,37 +386,9 @@ pub fn owner_for_rels_path(path: &str) -> Option<String> {
     Some(format!("{dir}{name}"))
 }
 
-/// 🧭️ Resolves a relationship `Target` against the directory of its owner part (OPC §9.3:
-/// relative targets are resolved relative to the *source part's* base URI, not the package
-/// root). A leading `/` is package-root-absolute.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn resolve_relationship_target(owner: &str, target: &str) -> String {
-    if let Some(stripped) = target.strip_prefix('/') {
-        return stripped.to_string();
-    }
-    let base_dir = match owner.rfind('/') {
-        Some(slash) => &owner[..=slash],
-        None => "",
-    };
-    normalize_path(&format!("{base_dir}{target}"))
-}
-
-/// 🧹️ Collapses `./` and `../` segments in a `/`-joined path (no filesystem access — pure
-/// string logic, since OPC part paths are always package-internal).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn normalize_path(path: &str) -> String {
-    let mut out: Vec<&str> = Vec::new();
-    for seg in path.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                out.pop();
-            }
-            other => out.push(other),
-        }
-    }
-    out.join("/")
-}
+#[path = "🔗️relationships/🧭️target/🦀️.rs"]
+mod relationship_target;
+pub use relationship_target::{resolve_relationship_target, RelationshipTargetCursor};
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn relationships_to_xml(rels: &[OpcRelationship]) -> XmlDocument {

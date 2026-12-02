@@ -2882,246 +2882,734 @@
       }
      },
      {
-      "t": 1.2,
+      "t": 0.9,
       "pose": "windy",
       "ease": "smooth",
       "bones": {
        "stem-c": {
-        "angleDeg": -0.64
+        "angleDeg": -0.42982
        },
        "shoot-c": {
-        "angleDeg": -2.8
+        "angleDeg": -1.80508
        },
        "stem-1": {
-        "angleDeg": -0.64
+        "angleDeg": -0.4751
        },
        "shoot-1": {
-        "angleDeg": -2.8
+        "angleDeg": -1.98729
        },
        "stem-2": {
-        "angleDeg": -0.64
+        "angleDeg": -0.45073
        },
        "shoot-2": {
-        "angleDeg": -2.8
+        "angleDeg": -1.8898
        },
        "stem-3": {
-        "angleDeg": -0.64
+        "angleDeg": -0.41605
        },
        "shoot-3": {
-        "angleDeg": -2.8
+        "angleDeg": -1.75098
        },
        "stem-4": {
-        "angleDeg": -0.64
+        "angleDeg": -0.39433
        },
        "shoot-4": {
-        "angleDeg": -2.8
+        "angleDeg": -1.66384
        },
        "stem-5": {
-        "angleDeg": -0.64
+        "angleDeg": -0.39701
        },
        "shoot-5": {
-        "angleDeg": -2.8
+        "angleDeg": -1.67461
        },
        "stem-6": {
-        "angleDeg": -0.64
+        "angleDeg": -0.4154
        },
        "shoot-6": {
-        "angleDeg": -2.8
+        "angleDeg": -1.74836
        },
        "stem-7": {
-        "angleDeg": -0.64
+        "angleDeg": -0.44976
        },
        "shoot-7": {
-        "angleDeg": -2.8
+        "angleDeg": -1.88591
        },
        "stem-8": {
-        "angleDeg": -0.64
+        "angleDeg": -0.4796
        },
        "shoot-8": {
-        "angleDeg": -2.8
+        "angleDeg": -2.00532
        }
       }
      },
      {
-      "t": 2.5,
+      "t": 1.7,
       "pose": "windy",
       "ease": "smooth",
       "bones": {
        "stem-c": {
-        "angleDeg": -1.6
+        "angleDeg": -0.91462
        },
        "shoot-c": {
-        "angleDeg": -7.0
+        "angleDeg": -3.7689
        },
        "stem-1": {
-        "angleDeg": -1.6
+        "angleDeg": -1.04824
        },
        "shoot-1": {
-        "angleDeg": -7.0
+        "angleDeg": -4.3145
        },
        "stem-2": {
-        "angleDeg": -1.6
+        "angleDeg": -0.97554
        },
        "shoot-2": {
-        "angleDeg": -7.0
+        "angleDeg": -4.01639
        },
        "stem-3": {
-        "angleDeg": -1.6
+        "angleDeg": -0.86881
        },
        "shoot-3": {
-        "angleDeg": -7.0
+        "angleDeg": -3.58705
        },
        "stem-4": {
-        "angleDeg": -1.6
+        "angleDeg": -0.80185
        },
        "shoot-4": {
-        "angleDeg": -7.0
+        "angleDeg": -3.3236
        },
        "stem-5": {
-        "angleDeg": -1.6
+        "angleDeg": -0.81004
        },
        "shoot-5": {
-        "angleDeg": -7.0
+        "angleDeg": -3.35556
        },
        "stem-6": {
-        "angleDeg": -1.6
+        "angleDeg": -0.86678
        },
        "shoot-6": {
-        "angleDeg": -7.0
+        "angleDeg": -3.57901
        },
        "stem-7": {
-        "angleDeg": -1.6
+        "angleDeg": -0.9726
        },
        "shoot-7": {
-        "angleDeg": -7.0
+        "angleDeg": -4.0044
        },
        "stem-8": {
-        "angleDeg": -1.6
+        "angleDeg": -1.06137
        },
        "shoot-8": {
-        "angleDeg": -7.0
+        "angleDeg": -4.3688
        }
       }
      },
      {
-      "t": 3.6,
+      "t": 2.2,
       "pose": "windy",
       "ease": "smooth",
       "bones": {
        "stem-c": {
-        "angleDeg": -1.12
+        "angleDeg": -1.35556
        },
        "shoot-c": {
-        "angleDeg": -4.9
+        "angleDeg": -5.69069
        },
        "stem-1": {
-        "angleDeg": -1.12
+        "angleDeg": -1.49284
        },
        "shoot-1": {
-        "angleDeg": -4.9
+        "angleDeg": -6.3107
        },
        "stem-2": {
-        "angleDeg": -1.12
+        "angleDeg": -1.43297
        },
        "shoot-2": {
-        "angleDeg": -4.9
+        "angleDeg": -6.02588
        },
        "stem-3": {
-        "angleDeg": -1.12
+        "angleDeg": -1.32369
        },
        "shoot-3": {
-        "angleDeg": -4.9
+        "angleDeg": -5.53129
        },
        "stem-4": {
-        "angleDeg": -1.12
+        "angleDeg": -1.24067
        },
        "shoot-4": {
-        "angleDeg": -4.9
+        "angleDeg": -5.16816
        },
        "stem-5": {
-        "angleDeg": -1.12
+        "angleDeg": -1.25152
        },
        "shoot-5": {
-        "angleDeg": -4.9
+        "angleDeg": -5.21516
        },
        "stem-6": {
-        "angleDeg": -1.12
+        "angleDeg": -1.32135
        },
        "shoot-6": {
-        "angleDeg": -4.9
+        "angleDeg": -5.52096
        },
        "stem-7": {
-        "angleDeg": -1.12
+        "angleDeg": -1.4303
        },
        "shoot-7": {
-        "angleDeg": -4.9
+        "angleDeg": -6.01347
        },
        "stem-8": {
-        "angleDeg": -1.12
+        "angleDeg": -1.50241
        },
        "shoot-8": {
-        "angleDeg": -4.9
+        "angleDeg": -6.35774
        }
       }
      },
      {
-      "t": 5,
+      "t": 2.45,
       "pose": "windy",
       "ease": "smooth",
       "bones": {
        "stem-c": {
-        "angleDeg": -0.56
+        "angleDeg": -1.50235
        },
        "shoot-c": {
-        "angleDeg": -2.45
+        "angleDeg": -6.42195
        },
        "stem-1": {
-        "angleDeg": -0.56
+        "angleDeg": -1.59566
        },
        "shoot-1": {
-        "angleDeg": -2.45
+        "angleDeg": -6.9012
        },
        "stem-2": {
-        "angleDeg": -0.56
+        "angleDeg": -1.57291
        },
        "shoot-2": {
-        "angleDeg": -2.45
+        "angleDeg": -6.74406
        },
        "stem-3": {
-        "angleDeg": -0.56
+        "angleDeg": -1.50504
        },
        "shoot-3": {
-        "angleDeg": -2.45
+        "angleDeg": -6.38501
        },
        "stem-4": {
-        "angleDeg": -0.56
+        "angleDeg": -1.44001
        },
        "shoot-4": {
-        "angleDeg": -2.45
+        "angleDeg": -6.07454
        },
        "stem-5": {
-        "angleDeg": -0.56
+        "angleDeg": -1.44901
        },
        "shoot-5": {
-        "angleDeg": -2.45
+        "angleDeg": -6.11654
        },
        "stem-6": {
-        "angleDeg": -0.56
+        "angleDeg": -1.50334
        },
        "shoot-6": {
-        "angleDeg": -2.45
+        "angleDeg": -6.37665
        },
        "stem-7": {
-        "angleDeg": -0.56
+        "angleDeg": -1.57158
        },
        "shoot-7": {
-        "angleDeg": -2.45
+        "angleDeg": -6.73621
        },
        "stem-8": {
-        "angleDeg": -0.56
+        "angleDeg": -1.59772
        },
        "shoot-8": {
-        "angleDeg": -2.45
+        "angleDeg": -6.92202
+       }
+      }
+     },
+     {
+      "t": 2.65,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stem-c": {
+        "angleDeg": -1.54236
+       },
+       "shoot-c": {
+        "angleDeg": -6.72251
+       },
+       "stem-1": {
+        "angleDeg": -1.58488
+       },
+       "shoot-1": {
+        "angleDeg": -6.98735
+       },
+       "stem-2": {
+        "angleDeg": -1.59829
+       },
+       "shoot-2": {
+        "angleDeg": -6.99447
+       },
+       "stem-3": {
+        "angleDeg": -1.58745
+       },
+       "shoot-3": {
+        "angleDeg": -6.84311
+       },
+       "stem-4": {
+        "angleDeg": -1.55225
+       },
+       "shoot-4": {
+        "angleDeg": -6.63596
+       },
+       "stem-5": {
+        "angleDeg": -1.55788
+       },
+       "shoot-5": {
+        "angleDeg": -6.66647
+       },
+       "stem-6": {
+        "angleDeg": -1.58673
+       },
+       "shoot-6": {
+        "angleDeg": -6.83818
+       },
+       "stem-7": {
+        "angleDeg": -1.59856
+       },
+       "shoot-7": {
+        "angleDeg": -6.99308
+       },
+       "stem-8": {
+        "angleDeg": -1.58123
+       },
+       "shoot-8": {
+        "angleDeg": -6.97976
+       }
+      }
+     },
+     {
+      "t": 2.85,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stem-c": {
+        "angleDeg": -1.51358
+       },
+       "shoot-c": {
+        "angleDeg": -6.69986
+       },
+       "stem-1": {
+        "angleDeg": -1.52066
+       },
+       "shoot-1": {
+        "angleDeg": -6.79268
+       },
+       "stem-2": {
+        "angleDeg": -1.55749
+       },
+       "shoot-2": {
+        "angleDeg": -6.91359
+       },
+       "stem-3": {
+        "angleDeg": -1.59376
+       },
+       "shoot-3": {
+        "angleDeg": -6.99943
+       },
+       "stem-4": {
+        "angleDeg": -1.59964
+       },
+       "shoot-4": {
+        "angleDeg": -6.95699
+       },
+       "stem-5": {
+        "angleDeg": -1.59999
+       },
+       "shoot-5": {
+        "angleDeg": -6.96841
+       },
+       "stem-6": {
+        "angleDeg": -1.59417
+       },
+       "shoot-6": {
+        "angleDeg": -6.99966
+       },
+       "stem-7": {
+        "angleDeg": -1.55881
+       },
+       "shoot-7": {
+        "angleDeg": -6.91758
+       },
+       "stem-8": {
+        "angleDeg": -1.51323
+       },
+       "shoot-8": {
+        "angleDeg": -6.76673
+       }
+      }
+     },
+     {
+      "t": 3.05,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stem-c": {
+        "angleDeg": -1.4421
+       },
+       "shoot-c": {
+        "angleDeg": -6.45907
+       },
+       "stem-1": {
+        "angleDeg": -1.42248
+       },
+       "shoot-1": {
+        "angleDeg": -6.42127
+       },
+       "stem-2": {
+        "angleDeg": -1.47522
+       },
+       "shoot-2": {
+        "angleDeg": -6.62393
+       },
+       "stem-3": {
+        "angleDeg": -1.54418
+       },
+       "shoot-3": {
+        "angleDeg": -6.86872
+       },
+       "stem-4": {
+        "angleDeg": -1.57812
+       },
+       "shoot-4": {
+        "angleDeg": -6.9696
+       },
+       "stem-5": {
+        "angleDeg": -1.57454
+       },
+       "shoot-5": {
+        "angleDeg": -6.96038
+       },
+       "stem-6": {
+        "angleDeg": -1.54534
+       },
+       "shoot-6": {
+        "angleDeg": -6.87251
+       },
+       "stem-7": {
+        "angleDeg": -1.47728
+       },
+       "shoot-7": {
+        "angleDeg": -6.63165
+       },
+       "stem-8": {
+        "angleDeg": -1.41266
+       },
+       "shoot-8": {
+        "angleDeg": -6.38252
+       }
+      }
+     },
+     {
+      "t": 3.25,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stem-c": {
+        "angleDeg": -1.34406
+       },
+       "shoot-c": {
+        "angleDeg": -6.07599
+       },
+       "stem-1": {
+        "angleDeg": -1.30832
+       },
+       "shoot-1": {
+        "angleDeg": -5.94865
+       },
+       "stem-2": {
+        "angleDeg": -1.3686
+       },
+       "shoot-2": {
+        "angleDeg": -6.19944
+       },
+       "stem-3": {
+        "angleDeg": -1.45827
+       },
+       "shoot-3": {
+        "angleDeg": -6.55504
+       },
+       "stem-4": {
+        "angleDeg": -1.5126
+       },
+       "shoot-4": {
+        "angleDeg": -6.75681
+       },
+       "stem-5": {
+        "angleDeg": -1.50615
+       },
+       "shoot-5": {
+        "angleDeg": -6.7336
+       },
+       "stem-6": {
+        "angleDeg": -1.45995
+       },
+       "shoot-6": {
+        "angleDeg": -6.56147
+       },
+       "stem-7": {
+        "angleDeg": -1.37107
+       },
+       "shoot-7": {
+        "angleDeg": -6.20954
+       },
+       "stem-8": {
+        "angleDeg": -1.29765
+       },
+       "shoot-8": {
+        "angleDeg": -5.9033
+       }
+      }
+     },
+     {
+      "t": 3.7,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stem-c": {
+        "angleDeg": -1.10986
+       },
+       "shoot-c": {
+        "angleDeg": -5.04495
+       },
+       "stem-1": {
+        "angleDeg": -1.08157
+       },
+       "shoot-1": {
+        "angleDeg": -4.90648
+       },
+       "stem-2": {
+        "angleDeg": -1.1285
+       },
+       "shoot-2": {
+        "angleDeg": -5.12453
+       },
+       "stem-3": {
+        "angleDeg": -1.21439
+       },
+       "shoot-3": {
+        "angleDeg": -5.52615
+       },
+       "stem-4": {
+        "angleDeg": -1.28264
+       },
+       "shoot-4": {
+        "angleDeg": -5.82598
+       },
+       "stem-5": {
+        "angleDeg": -1.27367
+       },
+       "shoot-5": {
+        "angleDeg": -5.78729
+       },
+       "stem-6": {
+        "angleDeg": -1.21629
+       },
+       "shoot-6": {
+        "angleDeg": -5.53467
+       },
+       "stem-7": {
+        "angleDeg": -1.1305
+       },
+       "shoot-7": {
+        "angleDeg": -5.13434
+       },
+       "stem-8": {
+        "angleDeg": -1.0731
+       },
+       "shoot-8": {
+        "angleDeg": -4.87161
+       }
+      }
+     },
+     {
+      "t": 4.6,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stem-c": {
+        "angleDeg": -0.7258
+       },
+       "shoot-c": {
+        "angleDeg": -3.35454
+       },
+       "stem-1": {
+        "angleDeg": -0.6818
+       },
+       "shoot-1": {
+        "angleDeg": -3.15541
+       },
+       "stem-2": {
+        "angleDeg": -0.72848
+       },
+       "shoot-2": {
+        "angleDeg": -3.37046
+       },
+       "stem-3": {
+        "angleDeg": -0.81023
+       },
+       "shoot-3": {
+        "angleDeg": -3.73651
+       },
+       "stem-4": {
+        "angleDeg": -0.87147
+       },
+       "shoot-4": {
+        "angleDeg": -4.00423
+       },
+       "stem-5": {
+        "angleDeg": -0.86347
+       },
+       "shoot-5": {
+        "angleDeg": -3.96954
+       },
+       "stem-6": {
+        "angleDeg": -0.81196
+       },
+       "shoot-6": {
+        "angleDeg": -3.74412
+       },
+       "stem-7": {
+        "angleDeg": -0.73052
+       },
+       "shoot-7": {
+        "angleDeg": -3.37972
+       },
+       "stem-8": {
+        "angleDeg": -0.67407
+       },
+       "shoot-8": {
+        "angleDeg": -3.11921
+       }
+      }
+     },
+     {
+      "t": 5.6,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stem-c": {
+        "angleDeg": -0.45947
+       },
+       "shoot-c": {
+        "angleDeg": -2.08853
+       },
+       "stem-1": {
+        "angleDeg": -0.4433
+       },
+       "shoot-1": {
+        "angleDeg": -2.01226
+       },
+       "stem-2": {
+        "angleDeg": -0.46302
+       },
+       "shoot-2": {
+        "angleDeg": -2.10461
+       },
+       "stem-3": {
+        "angleDeg": -0.49879
+       },
+       "shoot-3": {
+        "angleDeg": -2.27156
+       },
+       "stem-4": {
+        "angleDeg": -0.52765
+       },
+       "shoot-4": {
+        "angleDeg": -2.40526
+       },
+       "stem-5": {
+        "angleDeg": -0.52375
+       },
+       "shoot-5": {
+        "angleDeg": -2.38728
+       },
+       "stem-6": {
+        "angleDeg": -0.49957
+       },
+       "shoot-6": {
+        "angleDeg": -2.27521
+       },
+       "stem-7": {
+        "angleDeg": -0.46388
+       },
+       "shoot-7": {
+        "angleDeg": -2.10866
+       },
+       "stem-8": {
+        "angleDeg": -0.44004
+       },
+       "shoot-8": {
+        "angleDeg": -1.99694
+       }
+      }
+     },
+     {
+      "t": 6.8,
+      "pose": "windy",
+      "ease": "smooth",
+      "bones": {
+       "stem-c": {
+        "angleDeg": -0.25039
+       },
+       "shoot-c": {
+        "angleDeg": -1.12495
+       },
+       "stem-1": {
+        "angleDeg": -0.2438
+       },
+       "shoot-1": {
+        "angleDeg": -1.09267
+       },
+       "stem-2": {
+        "angleDeg": -0.25087
+       },
+       "shoot-2": {
+        "angleDeg": -1.12679
+       },
+       "stem-3": {
+        "angleDeg": -0.26434
+       },
+       "shoot-3": {
+        "angleDeg": -1.19206
+       },
+       "stem-4": {
+        "angleDeg": -0.27594
+       },
+       "shoot-4": {
+        "angleDeg": -1.24847
+       },
+       "stem-5": {
+        "angleDeg": -0.27433
+       },
+       "shoot-5": {
+        "angleDeg": -1.24063
+       },
+       "stem-6": {
+        "angleDeg": -0.26465
+       },
+       "shoot-6": {
+        "angleDeg": -1.19355
+       },
+       "stem-7": {
+        "angleDeg": -0.25119
+       },
+       "shoot-7": {
+        "angleDeg": -1.12831
+       },
+       "stem-8": {
+        "angleDeg": -0.24265
+       },
+       "shoot-8": {
+        "angleDeg": -1.08713
        }
       }
      },

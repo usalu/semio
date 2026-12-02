@@ -69,6 +69,21 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// so the host can service the other live maintenance queues.
     fn mounted_job_maintenance_phase(_instance_id: u32) -> Option<MountedOwnerPhaseV1> { None }
 
+    /// 🔔️ Takes a retry requested by the mounted owner after releasing a dependency.
+    fn take_mounted_pending_effects_retry(_instance_id: u32) -> bool { false }
+
+    /// 🖼️ Whether a mounted result publication still owes a UI refresh.
+    fn mounted_ui_refresh_pending(_instance_id: u32) -> bool { false }
+
+    /// 📬️ Acknowledges the refresh after the host has admitted its UI scope.
+    fn take_mounted_ui_refresh(_instance_id: u32) -> bool { false }
+
+    /// 📏️ Quotes a pending preparation step that needs a later original grant.
+    fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { None }
+
+    /// 🧹️ Whether this mounted owner retains deferred retirement work.
+    fn mounted_deferred_retirement_pending(_instance_id: u32) -> bool { false }
+
     /// 📏️ Quotes the exact next [`Self::mounted_job_maintenance_step`] turn of the owner-local mounted jobs.
     fn mounted_job_maintenance_demands(_instance_id: u32, _body: usize) -> Result<RetirementDemand, ValueError> {
         Ok(RetirementDemand::default())

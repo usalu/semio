@@ -133,7 +133,7 @@ export function formatPowerW(watts: number, language: Language): string {
 export const rowCompletion = (row: Row): Completion => row.asset?.completion ?? row.entry.completion;
 
 /** 🏃️ Whether an asset has a clip that solves its root motion. */
-export const hasRootMotion = (asset: Asset | undefined): boolean => asset?.clips.some((clip) => clip.rootMotion === "plant") ?? false;
+export const hasRootMotion = (asset: Asset | undefined): boolean => asset?.clips.some((clip) => clip.rootMotion === "plant" || clip.inPlaceVelocity !== undefined) ?? false;
 
 /** 🧮️ Whether a row satisfies every narrowing filter and the query. */
 export function matches(row: Row, filters: Filters): boolean {

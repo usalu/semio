@@ -28,7 +28,7 @@ where
     match loaded {
         Ok(()) => Ok(reloaded),
         Err(reason) => {
-            Box::pin(acceptance_close(&mut reloaded,cx)).await;
+            Box::pin(acceptance_close_after(&mut reloaded,&reason,cx)).await;
             Err(reason)
         }
     }
@@ -80,6 +80,35 @@ where
     Ok(AcceptanceDocumentView { head, children, renders })
 }
 
+fn acceptance_json_difference(left: &Value, right: &Value, path: &str) -> Option<String> {
+    if left == right { return None; }
+    match (left, right) {
+        (Value::Object(a), Value::Object(b)) => {
+            let keys: BTreeSet<&str> = a.keys().chain(b.keys()).map(String::as_str).collect();
+            for key in keys {
+                let next = format!("{path}/{}", key.replace('~', "~0").replace('/', "~1"));
+                match (a.get(key), b.get(key)) {
+                    (Some(x), Some(y)) => if let Some(diff) = acceptance_json_difference(x, y, &next) { return Some(diff); },
+                    (x, y) => return Some(format!("{next}: saved {} vs reloaded {}", x.is_some(), y.is_some())),
+                }
+            }
+            None
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            for index in 0..a.len().min(b.len()) {
+                if let Some(diff) = acceptance_json_difference(&a[index], &b[index], &format!("{path}/{index}")) { return Some(diff); }
+            }
+            Some(format!("{path}: array length {} vs {}", a.len(), b.len()))
+        }
+        (Value::String(a), Value::String(b)) => {
+            let first = a.chars().zip(b.chars()).position(|(x, y)| x != y).unwrap_or_else(|| a.chars().count().min(b.chars().count()));
+            let excerpt = |text: &str| text.chars().skip(first.saturating_sub(40)).take(100).collect::<String>();
+            Some(format!("{path}: string differs at character {first}, saved {:?} vs reloaded {:?}", excerpt(a), excerpt(b)))
+        }
+        _ => Some(format!("{path}: saved {left} vs reloaded {right}")),
+    }
+}
+
 /// 🧐️ Where a reloaded document's view first departs from the saved one, or `None` when it reloads identically.
 fn acceptance_view_difference(saved: &AcceptanceDocumentView, reloaded: &AcceptanceDocumentView) -> Option<String> {
     if saved.head != reloaded.head {
@@ -90,7 +119,13 @@ fn acceptance_view_difference(saved: &AcceptanceDocumentView, reloaded: &Accepta
         return Some(format!("the owned children differ: {:?} saved, {:?} reloaded", names(&saved.children), names(&reloaded.children)));
     }
     saved.renders.iter().zip(&reloaded.renders).find(|(left, right)| left != right).map(|((body, left), (_, right))| match (left, right) {
-        (Ok(left), Ok(right)) => format!("window body {body} renders differently at {}", acceptance_text_difference(left, right)),
+        (Ok(left), Ok(right)) => {
+            let detail = match (serde_json::from_str::<Value>(left), serde_json::from_str::<Value>(right)) {
+                (Ok(a), Ok(b)) => acceptance_json_difference(&a, &b, "").unwrap_or_else(|| acceptance_text_difference(left, right)),
+                _ => acceptance_text_difference(left, right),
+            };
+            format!("window body {body} renders differently at {detail}")
+        },
         (left, right) => format!("window body {body} renders {left:?} saved, {right:?} reloaded"),
     })
 }
@@ -190,7 +225,7 @@ where
     match seeded {
         Ok(()) => Ok(app),
         Err(reason) => {
-            Box::pin(acceptance_close(&mut app,cx)).await;
+            Box::pin(acceptance_close_after(&mut app,&reason,cx)).await;
             Err(reason)
         }
     }

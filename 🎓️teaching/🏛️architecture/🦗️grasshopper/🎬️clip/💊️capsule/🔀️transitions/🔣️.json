@@ -866,6 +866,7 @@
         "uniform": true
       },
       "final": {
+        "partMode": "hull",
         "pathArc": 0.5,
         "dip": 0.0,
         "ghost": 0.0

@@ -26,7 +26,7 @@ async fn document_text_round_trips_authoritative_metadata_messages_conflicts_and
     }
     let parsed = parse_document_text::<DemoSnapshot, SeverityMutation>(&files.dsl, &files.ops, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("parse full-fidelity text");
     assert_eq!(&parsed.envelope, store.envelope());
-    assert_eq!(parsed.snapshot, store.snapshot().expect("live snapshot"));
+    assert_eq!(parsed.snapshot, store.snapshot().expect("live snapshot").into());
     test_support::retire_parsed_document(parsed);
     identity.encode(|control| { assert!(control.owned_bytes() <= IDENTITY_CEILING); Ok::<(), semio_framework_value::ValueError>(()) }).expect("same original cumulative identity observation");
     }));

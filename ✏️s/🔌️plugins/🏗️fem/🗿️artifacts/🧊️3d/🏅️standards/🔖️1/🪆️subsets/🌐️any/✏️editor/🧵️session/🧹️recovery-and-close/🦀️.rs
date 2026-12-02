@@ -188,7 +188,7 @@ fn retire_request_one(app: u32, grant: RetainedCloneGrant) -> Option<PluginLifec
         let mut registry = registry.borrow_mut();
         for slot in 0..ACTIVE_CAPACITY {
             if !registry.retirable_request(app, slot) { continue; }
-            let (owner, _, _) = registry.requests.at(slot).expect("retirable FEM3D request");
+            let (owner, _, key) = registry.requests.at(slot).expect("retirable FEM3D request");
             if registry.pending[slot].take().is_some() { return Some(session_pending(1, 0)); }
             if registry.requested[slot].take().is_some() { return Some(session_pending(1, 0)); }
             if registry.request_specs[slot].take().is_some() { return Some(session_pending(1, 0)); }
@@ -201,7 +201,9 @@ fn retire_request_one(app: u32, grant: RetainedCloneGrant) -> Option<PluginLifec
             }
             if registry.shell_request.iter().any(|request| *request == Some(owner)) { continue; }
             if let Some(progress) = registry.requests.retire_request_step(owner, grant) { return Some(PluginLifecycleStep::Progress(progress)); }
+            let retry = registry.requests.has_selector(app, key);
             assert!(registry.requests.release(owner), "FEM3D original request lease survives through its child retirement");
+            if retry { if let Some(app_slot) = registry.app_slots.lookup(app) { registry.retry_pending_effects[app_slot.index()] = true; } }
             return Some(session_pending(1, 0));
         }
         None
@@ -282,6 +284,8 @@ fn close_step_turn(app_instance_id: u32, cx: &mut StepContext<'_>, grant: Retain
         let owns_request = (0..ACTIVE_CAPACITY).any(|index| registry.requests.at(index).is_some_and(|(_, scope, _)| scope == app_instance_id));
         if owns_request { drop(registry); return Ok(if let Some(step) = retire_request_one(app_instance_id, grant) { step } else { retire_one(app_instance_id, cx, grant)? }); }
         if !registry.requests.has_consumer(app_instance_id) && registry.retiring_count[slot] == 0 && registry.recoveries.iter().all(|recovery| !recovery.contains(app_instance_id)) {
+            registry.retry_pending_effects[slot] = false;
+            registry.ui_refresh_pending[slot] = false;
             assert!(registry.app_slots.release(app_instance_id, lease), "FEM3D original app lease remains live through child retirement");
             return Ok(session_pending(1, 0));
         }

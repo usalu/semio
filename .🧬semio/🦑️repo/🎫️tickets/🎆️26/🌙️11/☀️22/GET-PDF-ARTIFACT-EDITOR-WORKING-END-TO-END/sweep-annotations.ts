@@ -1,12 +1,17 @@
 import { python } from "./command-python.ts";
-import { fixtures, runSteps, session, verdicts } from "./journey-kit.ts";
+import { clickUncovered, fixtures, runSteps, session, verdicts } from "./journey-kit.ts";
 import type { Browser } from "playwright";
 import { join } from "node:path";
 const doc = join(fixtures, "ann-doc.pdf");
 const oracle = (...args: string[]) => { const run = Bun.spawnSync([...python, join(import.meta.dir, "oracle-annotations.py"), ...args], { stdout: "pipe", stderr: "pipe" }); return { ok: run.exitCode === 0, output: `${run.stdout.toString()}${run.stderr.toString()}`.slice(-1500) }; };
 type Pane = Awaited<ReturnType<typeof session>>;
-const rows = async (pane: Pane) => (await pane.text()).split("\n").filter(l => /^(Annotation|Anmerkung|Text|Page \d|Seite \d)/.test(l.trim()));
-const annRows = async (pane: Pane) => (await rows(pane)).filter(l => /^(Annotation|Anmerkung)/.test(l)).length;
+const annotationButtons = '[id$="/pdf-text-layer"] button[id*="/pdf-text-layer-p0-a"]';
+const fixtureFirstPageAnnotations = 5;
+const annRows = async (pane: Pane) => pane.page.locator(annotationButtons).filter({ hasText: /^(Annotation|Anmerkung)(?:\s*:|\s*$)/u }).count();
+const awaitAnnRows = async (pane: Pane, count: number) => {
+  await pane.page.waitForFunction(({ selector, count }) => [...document.querySelectorAll(selector)].filter(element => /^(Annotation|Anmerkung)(?:\s*:|\s*$)/u.test((element.textContent ?? "").trim())).length === count, { selector: annotationButtons, count }, { timeout: 15_000 }).catch(() => undefined);
+  return annRows(pane);
+};
 const wait = (pane: Pane, ms = 1500) => pane.page.waitForTimeout(ms);
 const NUMBERS: Record<string, string[]> = { "set-annotation": ["x", "y", "width", "height"], "set-annotation-style": ["x", "red", "green", "blue"], "set-annotation-border": ["x", "y", "width"], "set-annotation-markup": ["x"], "set-annotation-kind": ["x", "y", "width", "height", "red", "green", "blue"], "set-form-settings": ["x"], "set-field-data": ["x"], "set-resource-detail": ["x", "y", "width", "height", "red", "green", "blue"], "set-optional-content": ["x"], "set-pattern": ["x", "y", "width", "height"], "set-font-metrics": ["x", "y"], "set-form-content": ["x", "y", "width", "height"], "set-glyph": ["x", "y", "width", "height"], "set-page-extra": ["x", "y"], "set-graphics-state": ["x", "y"], "create-annotation": ["x", "y", "width", "height", "red", "green", "blue"] };
 const complete = (id: string, args: Record<string, string>) => ({ ...Object.fromEntries((NUMBERS[id] ?? []).map(key => [key, "0"])), ...args });
@@ -23,8 +28,7 @@ async function create(browser: Browser, language: "en" | "de" = "en") {
   const pane = await session(browser, language === "de" ? "de-DE" : "en-US", `create-${language}`);
   try {
     await pane.open(doc);
-    await wait(pane, 2000);
-    const before = await annRows(pane);
+    const before = await awaitAnnRows(pane, fixtureFirstPageAnnotations);
     const specs: [string, Record<string, string>][] = [
       ["highlight", { page: "1", object: "highlight", text: "Rail hl", x: "72", y: "650", width: "200", height: "14" }],
       ["underline", { page: "1", object: "underline", text: "Rail ul", x: "72", y: "630", width: "200", height: "14" }],
@@ -39,36 +43,35 @@ async function create(browser: Browser, language: "en" | "de" = "en") {
     let count = before;
     for (const [name, args] of specs) {
       const r = await pane.act("create-annotation", args);
-      await wait(pane, 1200);
-      const now = await annRows(pane);
+      const now = await awaitAnnRows(pane, count + 1);
       log.push({ name, grew: now - count, covered: r.covered });
       count = now;
     }
     await pane.shot(`create-${language}-all`);
-    verdicts.push({ step: `${prefix}create-annotation rail: all 8 kinds add a text-layer row`, pass: log.every(l => l.grew === 1 && !l.covered), evidence: { before, log } });
-    const undo = await pane.press("undo"); await wait(pane); const afterUndo = await annRows(pane);
-    const redo = await pane.press("redo"); await wait(pane); const afterRedo = await annRows(pane);
+    verdicts.push({ step: `${prefix}create-annotation rail: all 8 kinds add a text-layer row`, pass: before === fixtureFirstPageAnnotations && log.every(l => l.grew === 1 && !l.covered), evidence: { before, log } });
+    await pane.press("undo"); const afterUndo = await awaitAnnRows(pane, count - 1);
+    await pane.press("redo"); const afterRedo = await awaitAnnRows(pane, count);
     verdicts.push({ step: `${prefix}create-annotation: undo removes, redo restores`, pass: afterUndo === count - 1 && afterRedo === count, evidence: { count, afterUndo, afterRedo } });
     const bad = await refusal(pane, "create-annotation", { page: "1", object: "bogus", text: "x", x: "1", y: "1", width: "5", height: "5" });
     verdicts.push({ step: `${prefix}create-annotation: invalid kind refused with alert`, pass: bad.alerts.length > 0, evidence: bad });
     const saved = await pane.save(language === "de" ? "create-de.pdf" : "create.pdf");
     const o = oracle("create", saved.path);
     verdicts.push({ step: `${prefix}create-annotation: saved file in pymupdf/pypdf`, pass: o.ok, evidence: { oracle: o.output } });
-    const again = await pane.open(saved.path); await wait(pane, 2500);
-    verdicts.push({ step: `${prefix}create-annotation: reopen shows annotations`, pass: again.notice.includes("file-opened") && (await annRows(pane)) >= count, evidence: { notice: again.notice, rows: await annRows(pane) } });
+    const again = await pane.open(saved.path);
+    const reopenedRows = await awaitAnnRows(pane, count);
+    const reopenedNote = await pane.page.locator(annotationButtons).filter({ hasText: /Rail note/u }).count();
+    verdicts.push({ step: `${prefix}create-annotation: reopen shows annotations`, pass: again.notice.includes("file-opened") && reopenedRows === count && reopenedNote === 1, evidence: { notice: again.notice, rows: reopenedRows, reopenedNote } });
   } finally { await pane.context.close(); }
 }
 async function de(browser: Browser) {
   const pane = await session(browser, "de-DE", "de");
   try {
     await pane.open(fix("ann-doc.pdf"));
-    await wait(pane, 2500);
-    const before = await annRows(pane);
+    const before = await awaitAnnRows(pane, fixtureFirstPageAnnotations);
     await pane.act("create-annotation", { page: "1", object: "note", text: "Deutsche Notiz", x: "100", y: "500", width: "20", height: "20" });
-    await wait(pane, 1500);
-    const grew = (await annRows(pane)) - before;
-    const labelsDe = (await pane.text()).includes("Anmerkung");
-    verdicts.push({ step: "de-DE: create-annotation adds a localized row", pass: grew === 1 && labelsDe, evidence: { grew, labelsDe } });
+    const grew = (await awaitAnnRows(pane, before + 1)) - before;
+    const labelsDe = await pane.page.locator(annotationButtons).filter({ hasText: /^Anmerkung\s*:\s*Deutsche Notiz/u }).count() === 1;
+    verdicts.push({ step: "de-DE: create-annotation adds a localized row", pass: before === fixtureFirstPageAnnotations && grew === 1 && labelsDe, evidence: { before, grew, labelsDe } });
     const bad = await refusal(pane, "create-annotation", { page: "1", object: "bogus", text: "x", x: "1", y: "1", width: "5", height: "5" });
     verdicts.push({ step: "de-DE: refusal notice is German", pass: bad.alerts.some(line => line.startsWith("alert|") && /[a-zäöüß]/.test(line) && !/^alert\|[^|]*\|[A-Z][a-z]+ (is|does|needs|cannot)/.test(line)), evidence: bad });
     const saved = await pane.save("de.pdf");
@@ -86,21 +89,34 @@ const flowSession = async (browser: Browser, step: string, file: string, acts: A
     const opened = await pane.open(fix(file));
     if (!opened.notice.startsWith("shell.documentTransfer.file-opened|")) throw new Error(`Failed to open ${file}: ${opened.notice}`);
     await wait(pane, 2500);
+    const seedActions: { submitted: string; covered: boolean; executeState: string[]; faults: string[] }[] = [];
     for (const [id, args] of acts) {
       const cursor = (await pane.notices()).length;
       const r = await pane.act(id, complete(id, args));
       await wait(pane, 700);
       const faults = (await pane.notices()).slice(cursor).filter(line => FAULT.test(line));
+      seedActions.push({ submitted: r.submitted, covered: r.covered, executeState: r.executeState, faults });
       if (mode === "all") verdicts.push({ step: `${title}: ${id} ${JSON.stringify(args).slice(0, 110)} runs without refusal`, pass: faults.length === 0 && !r.covered && r.submitted === "ok" && r.executeState.some(state => state.startsWith("false|") && !state.startsWith("false|true|")), evidence: { faults, notices: r.notices, submitted: r.submitted, executeState: r.executeState } });
     }
-    if (mode !== "all") for (let index = 0; index < acts.length; index++) await pane.press("undo").then(() => wait(pane, 500));
-    if (mode === "redo") for (let index = 0; index < acts.length; index++) await pane.press("redo").then(() => wait(pane, 500));
+    const singleRedo = acts.length === 1 && mode === "redo";
+    const seed = singleRedo ? oracle(oracleMode, (await pane.save(`${step}-redo-seed.pdf`)).path, "present") : undefined;
+    const undoPresses: string[] = [], redoPresses: string[] = [];
+    if (mode !== "all") for (let index = 0; index < acts.length; index++) { undoPresses.push(await pane.press("undo")); await wait(pane, singleRedo ? 2500 : 500); }
+    const undone = singleRedo ? oracle(oracleMode, (await pane.save(`${step}-redo-undone.pdf`)).path, "absent") : undefined;
+    let redoEligible: boolean | undefined;
+    if (singleRedo) {
+      const row = pane.page.locator('[id="panel:framework.panel.history/framework.history.redo"]');
+      if (await row.count() === 0) await clickUncovered(pane.page, '[id="framework.panel.history"]');
+      for (const deadline = Date.now() + 15_000; !(redoEligible = await row.isEnabled().catch(() => false)) && Date.now() < deadline;) await wait(pane, 500);
+    }
+    if (mode === "redo" && (!singleRedo || redoEligible)) for (let index = 0; index < acts.length; index++) { redoPresses.push(await pane.press("redo")); await wait(pane, singleRedo ? 2500 : 500); }
     await pane.shot(`${step}-${mode}`);
     const saved = await pane.save(`${step}-${mode}.pdf`);
     const state = mode === "undo" ? "absent" : "present";
     const checked = oracle(oracleMode, saved.path, state);
     const label = { all: "saved file shows every edit in pymupdf/pypdf", undo: "undoing every action restores the original in the saved file", redo: "redoing every undone action reapplies it in the saved file" }[mode];
-    verdicts.push({ step: `${title}: ${label}`, pass: checked.ok, evidence: { oracle: checked.output, bytes: saved.bytes.byteLength } });
+    const singleProof = !singleRedo || seedActions.every(action => action.submitted === "ok" && !action.covered && action.faults.length === 0 && action.executeState.some(state => state.startsWith("false|") && !state.startsWith("false|true|"))) && seed?.ok === true && undoPresses.every(result => result === "ok") && undone?.ok === true && redoEligible === true && redoPresses.length === acts.length && redoPresses.every(result => result === "ok");
+    verdicts.push({ step: `${title}: ${label}`, pass: checked.ok && singleProof, evidence: { oracle: checked.output, bytes: saved.bytes.byteLength, ...(singleRedo ? { seedActions, seed: seed?.output, undoPresses, undone: undone?.output, redoEligible, redoPresses, notices: (await pane.notices()).slice(-20) } : {}) } });
     if (mode === "all") {
       const again = await pane.open(saved.path);
       await wait(pane, 2500);

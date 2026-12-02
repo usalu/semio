@@ -1,0 +1,483 @@
+{
+  "cases": [
+    {
+      "name": "absent child replacement is refused",
+      "children": ["A", "B", "C"],
+      "modified": [[1, null]],
+      "expected": null
+    },
+    {
+      "name": "absent child replacement remains invalid with a splice",
+      "children": ["A", "A", "B"],
+      "modified": [[1, null]],
+      "removed": [0],
+      "added": [[1, "A"]],
+      "expected": null
+    },
+    {
+      "name": "sparse identical replacement",
+      "children": [
+        "A",
+        "B",
+        "C"
+      ],
+      "modified": [
+        [
+          1,
+          "B"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "sparse changed replacement",
+      "children": [
+        "A",
+        "B",
+        "C"
+      ],
+      "modified": [
+        [
+          1,
+          "D"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "remove then restore exact child",
+      "children": [
+        "A",
+        "B",
+        "C"
+      ],
+      "removed": [
+        1
+      ],
+      "added": [
+        [
+          1,
+          "B"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "shift equal rows",
+      "children": [
+        "A",
+        "A",
+        "B"
+      ],
+      "removed": [
+        0
+      ],
+      "added": [
+        [
+          1,
+          "A"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "shift unequal rows",
+      "children": [
+        "A",
+        "B",
+        "C"
+      ],
+      "removed": [
+        0
+      ],
+      "added": [
+        [
+          1,
+          "A"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "restore ordered attributes",
+      "children": [
+        "A"
+      ],
+      "attrs": [
+        [
+          "id",
+          "one"
+        ],
+        [
+          "r",
+          "2"
+        ]
+      ],
+      "order": [
+        "id",
+        "r"
+      ],
+      "expected": true
+    },
+    {
+      "name": "reordered attributes differ",
+      "children": [
+        "A"
+      ],
+      "attrs": [
+        [
+          "id",
+          "one"
+        ],
+        [
+          "r",
+          "2"
+        ]
+      ],
+      "order": [
+        "r",
+        "id"
+      ],
+      "expected": false
+    },
+    {
+      "name": "duplicate removal refused",
+      "children": [
+        "A",
+        "B"
+      ],
+      "removed": [
+        0,
+        0
+      ],
+      "expected": null
+    }
+  ],
+  "composed": [
+    {
+      "name": "undo implicit successor and exact follower",
+      "base": [
+        {
+          "name": "c",
+          "attrs": [
+            [
+              "s",
+              "7"
+            ],
+            [
+              "r",
+              "C1"
+            ]
+          ],
+          "value": "3"
+        },
+        {
+          "name": "c",
+          "attrs": [
+            [
+              "r",
+              "D1"
+            ]
+          ],
+          "value": "materialized"
+        }
+      ],
+      "forward": {
+        "added": [
+          [
+            0,
+            {
+              "name": "c",
+              "attrs": [
+                [
+                  "r",
+                  "B1"
+                ]
+              ],
+              "value": "master"
+            }
+          ]
+        ],
+        "modified": [
+          [
+            0,
+            {
+              "attributes": {
+                "removed": [
+                  "r"
+                ],
+                "order": [
+                  "s"
+                ]
+              }
+            }
+          ],
+          [
+            1,
+            {
+              "replacement": {
+                "name": "c",
+                "attrs": [
+                  [
+                    "r",
+                    "D1"
+                  ]
+                ],
+                "value": "shared"
+              }
+            }
+          ]
+        ]
+      },
+      "reverse": {
+        "removed": [
+          0
+        ],
+        "modified": [
+          [
+            1,
+            {
+              "attributes": {
+                "added": [
+                  [
+                    "r",
+                    "C1"
+                  ]
+                ],
+                "order": [
+                  "s",
+                  "r"
+                ]
+              }
+            }
+          ],
+          [
+            2,
+            {
+              "replacement": {
+                "name": "c",
+                "attrs": [
+                  [
+                    "r",
+                    "D1"
+                  ]
+                ],
+                "value": "materialized"
+              }
+            }
+          ]
+        ]
+      },
+      "expected": true
+    },
+    {
+      "name": "undo newly inserted row and shifted follower",
+      "base": [
+        {
+          "name": "row",
+          "value": "before"
+        },
+        {
+          "name": "row",
+          "value": "follower"
+        }
+      ],
+      "forward": {
+        "added": [
+          [
+            1,
+            {
+              "name": "row",
+              "value": "anchor"
+            }
+          ]
+        ],
+        "modified": [
+          [
+            1,
+            {
+              "replacement": {
+                "name": "row",
+                "value": "shared"
+              }
+            }
+          ]
+        ]
+      },
+      "reverse": {
+        "removed": [
+          1
+        ],
+        "modified": [
+          [
+            2,
+            {
+              "replacement": {
+                "name": "row",
+                "value": "follower"
+              }
+            }
+          ]
+        ]
+      },
+      "expected": true
+    },
+    {
+      "name": "reject changed unrelated successor order",
+      "base": [
+        {
+          "name": "c",
+          "attrs": [
+            [
+              "s",
+              "7"
+            ],
+            [
+              "r",
+              "C1"
+            ]
+          ],
+          "value": "3"
+        },
+        {
+          "name": "c",
+          "attrs": [
+            [
+              "r",
+              "D1"
+            ]
+          ],
+          "value": "materialized"
+        }
+      ],
+      "forward": {
+        "added": [
+          [
+            0,
+            {
+              "name": "c",
+              "attrs": [
+                [
+                  "r",
+                  "B1"
+                ]
+              ],
+              "value": "master"
+            }
+          ]
+        ],
+        "modified": [
+          [
+            0,
+            {
+              "attributes": {
+                "removed": [
+                  "r"
+                ],
+                "order": [
+                  "s"
+                ]
+              }
+            }
+          ],
+          [
+            1,
+            {
+              "replacement": {
+                "name": "c",
+                "attrs": [
+                  [
+                    "r",
+                    "D1"
+                  ]
+                ],
+                "value": "shared"
+              }
+            }
+          ]
+        ]
+      },
+      "reverse": {
+        "removed": [
+          0
+        ],
+        "modified": [
+          [
+            1,
+            {
+              "attributes": {
+                "added": [
+                  [
+                    "r",
+                    "C1"
+                  ]
+                ],
+                "order": [
+                  "r",
+                  "s"
+                ]
+              }
+            }
+          ],
+          [
+            2,
+            {
+              "replacement": {
+                "name": "c",
+                "attrs": [
+                  [
+                    "r",
+                    "D1"
+                  ]
+                ],
+                "value": "materialized"
+              }
+            }
+          ]
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "reject invalid reverse before it is composed",
+      "base": [
+        {
+          "name": "row",
+          "value": "before"
+        }
+      ],
+      "forward": {
+        "removed": [
+          0
+        ]
+      },
+      "reverse": {
+        "modified": [
+          [
+            0,
+            {
+              "replacement": {
+                "name": "row",
+                "value": "before"
+              }
+            }
+          ]
+        ]
+      },
+      "expected": null
+    }
+  ],
+  "envelopes": [
+    {"flags":[],"expected":true},
+    {"flags":["noParts"],"expected":false},
+    {"flags":["zeroModified"],"expected":false},
+    {"flags":["twoModified"],"expected":false},
+    {"flags":["wrongPart"],"expected":false},
+    {"flags":["opc"],"expected":false},
+    {"flags":["removed"],"expected":false},
+    {"flags":["inserted"],"expected":false},
+    {"flags":["moved"],"expected":false},
+    {"flags":["contentType"],"expected":false},
+    {"flags":["noDocument"],"expected":false}
+  ]
+}

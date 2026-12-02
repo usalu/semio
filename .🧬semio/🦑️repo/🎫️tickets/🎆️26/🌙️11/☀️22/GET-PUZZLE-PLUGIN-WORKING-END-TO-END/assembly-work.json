@@ -1,0 +1,9 @@
+{
+  "post": 7,
+  "work": 0,
+  "expected": {
+    "postRetained": true,
+    "assemblyEmpty": true,
+    "allocated": false
+  }
+}

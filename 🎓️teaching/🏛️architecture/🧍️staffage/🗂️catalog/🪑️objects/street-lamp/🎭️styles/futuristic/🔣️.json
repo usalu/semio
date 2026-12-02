@@ -4,12 +4,12 @@
   "rendition": {
     "asset": "street-lamp",
     "style": "futuristic",
-    "provenance": { "author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-29", "notes": {"en":"Drawn by hand for the futuristic style on the rig of the asset (foundation, pole, arm, head).","de":"Von Hand für den futuristischen Stil auf dem Rig des Assets gezeichnet (Fundament, Mast, Ausleger, Kopf)."} },
+    "provenance": {"author":"semio staffage atelier (futuristic)","method":"handcrafted","created":"2026-11-29","notes":{"en":"Drawn by hand for the futuristic style on the rig of the asset (foundation, pole, arm, head).","de":"Von Hand für den futuristischen Stil auf dem Rig des Assets gezeichnet (Fundament, Mast, Ausleger, Kopf)."}},
     "representations": {
       "50": {
         "status": "authored",
         "denominator": 50,
-        "validRange": { "minDenominator": 20, "maxDenominator": 75 },
+        "validRange": {"minDenominator":20,"maxDenominator":75},
         "geometry": {
           "elevation": [
             {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.25,0],[0.25,0.09],[0.19,0.15],[-0.19,0.15],[-0.25,0.09],[-0.25,0]],"closed":true},
@@ -74,6 +74,140 @@
           "simplified": {"en":"The conical pole became three plates with open seams of 40 mm, the round brace a flat gusset, the luminaire housing one wedge, the lens a single emitter strip.","de":"Der konische Mast wurde zu drei Platten mit 40 mm offenen Fugen, die runde Strebe zu einer ebenen Knagge, das Leuchtengehäuse zu einem Keil, die Linse zu einem einzigen Strahlerstreifen."},
           "omitted": {"en":"Anchor nuts, base cover curve, cooling fins and the pole highlight.","de":"Ankermuttern, Rundung der Fußabdeckung, Kühlrippen und das Glanzlicht des Masts."}
         }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator":75,"maxDenominator":150},
+        "geometry": {
+          "elevation": [
+            {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.25,0],[0.25,0.09],[0.19,0.15],[-0.19,0.15],[-0.25,0.09],[-0.25,0]],"closed":true},
+            {"id":"plinth-light","bone":"foundation","role":"detail","z":1.2,"filled":true,"tone":0.86,"swatch":"cyan","kind":"poly","points":[[-0.19,0.03],[0.19,0.03],[0.19,0.07],[-0.19,0.07]],"closed":true},
+            {"id":"sleeve","bone":"pole","role":"body","z":2,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.03,-0.11],[0.83,-0.11],[0.875,-0.065],[0.875,0.065],[0.83,0.11],[0.03,0.11]],"closed":true},
+            {"id":"core","bone":"pole","role":"body","z":2.5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.875,0.025],[0.875,-0.025],[5.44,-0.025],[5.44,0.025]],"closed":true},
+            {"id":"shaft-0","bone":"pole","role":"body","z":3,"filled":true,"tone":0.42,"swatch":"hull-lift","kind":"poly","points":[[0.91,0.06],[0.91,-0.06],[2.38,-0.055],[2.38,0.055]],"closed":true},
+            {"id":"shaft-1","bone":"pole","role":"body","z":3,"filled":true,"tone":0.42,"swatch":"hull-lift","kind":"poly","points":[[2.42,0.055],[2.42,-0.055],[3.88,-0.05],[3.88,0.05]],"closed":true},
+            {"id":"shaft-2","bone":"pole","role":"body","z":3,"filled":true,"tone":0.42,"swatch":"hull-lift","kind":"poly","points":[[3.92,0.05],[3.92,-0.05],[5.38,-0.045],[5.38,0.045]],"closed":true},
+            {"id":"shaft-light","bone":"pole","role":"detail","z":3.5,"filled":true,"tone":0.86,"swatch":"cyan","kind":"poly","points":[[1.05,0.0125],[1.05,-0.0125],[5.24,-0.0125],[5.24,0.0125]],"closed":true},
+            {"id":"cap","bone":"pole","role":"body","z":4,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[5.42,0.05],[5.42,-0.05],[5.46,-0.09],[5.8,-0.09],[5.84,-0.05],[5.84,0.05],[5.8,0.09],[5.46,0.09]],"closed":true},
+            {"id":"beacon","bone":"pole","role":"detail","z":4.2,"filled":true,"tone":0.62,"swatch":"magenta","kind":"poly","points":[[5.84,0.03],[5.84,-0.03],[5.86,-0.03],[5.88,-0.01],[5.88,0.01],[5.86,0.03]],"closed":true},
+            {"id":"gusset","bone":"arm","role":"body","z":3.8,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.09,-0.43],[0.49,-0.03],[0.37,-0.03],[0.09,-0.31]],"closed":true},
+            {"id":"beam","bone":"arm","role":"body","z":3.9,"filled":true,"tone":0.42,"swatch":"hull-lift","kind":"poly","points":[[0.09,-0.03],[0.66,-0.03],[0.695,0.005],[0.66,0.04],[0.09,0.04]],"closed":true},
+            {"id":"blade","bone":"head","role":"body","z":5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.02,-0.025],[0.04,-0.045],[0.47,-0.045],[0.505,-0.01],[0.505,0.005],[0.31,0.063],[0.07,0.063],[0.02,0.013]],"closed":true},
+            {"id":"emitter","bone":"head","role":"detail","z":5.2,"filled":true,"tone":0.97,"swatch":"glow","kind":"poly","points":[[0.08,-0.06],[0.45,-0.06],[0.45,-0.03],[0.08,-0.03]],"closed":true},
+            {"id":"blade-fin","bone":"head","role":"detail","z":5.3,"filled":false,"tone":0.62,"swatch":"magenta","kind":"poly","points":[[0.09,0.035],[0.32,0.035]],"closed":false}
+          ],
+          "front": [
+            {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.25,0],[0.25,0.09],[0.19,0.15],[-0.19,0.15],[-0.25,0.09],[-0.25,0]],"closed":true},
+            {"id":"plinth-light","bone":"foundation","role":"detail","z":1.2,"filled":true,"tone":0.86,"swatch":"cyan","kind":"poly","points":[[-0.19,0.03],[0.19,0.03],[0.19,0.07],[-0.19,0.07]],"closed":true},
+            {"id":"sleeve","bone":"pole","role":"body","z":2,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.11,0.15],[0.11,0.95],[0.065,0.995],[-0.065,0.995],[-0.11,0.95],[-0.11,0.15]],"closed":true},
+            {"id":"core","bone":"pole","role":"body","z":2.5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[-0.025,0.995],[0.025,0.995],[0.025,5.56],[-0.025,5.56]],"closed":true},
+            {"id":"shaft-0","bone":"pole","role":"body","z":3,"filled":true,"tone":0.42,"swatch":"hull-lift","kind":"poly","points":[[-0.06,1.03],[0.06,1.03],[0.055,2.5],[-0.055,2.5]],"closed":true},
+            {"id":"shaft-1","bone":"pole","role":"body","z":3,"filled":true,"tone":0.42,"swatch":"hull-lift","kind":"poly","points":[[-0.055,2.54],[0.055,2.54],[0.05,4],[-0.05,4]],"closed":true},
+            {"id":"shaft-2","bone":"pole","role":"body","z":3,"filled":true,"tone":0.42,"swatch":"hull-lift","kind":"poly","points":[[-0.05,4.04],[0.05,4.04],[0.045,5.5],[-0.045,5.5]],"closed":true},
+            {"id":"shaft-light","bone":"pole","role":"detail","z":3.5,"filled":true,"tone":0.86,"swatch":"cyan","kind":"poly","points":[[-0.0125,1.17],[0.0125,1.17],[0.0125,5.36],[-0.0125,5.36]],"closed":true},
+            {"id":"cap","bone":"pole","role":"body","z":4,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[-0.05,5.54],[0.05,5.54],[0.09,5.58],[0.09,5.92],[0.05,5.96],[-0.05,5.96],[-0.09,5.92],[-0.09,5.58]],"closed":true},
+            {"id":"beacon","bone":"pole","role":"detail","z":4.2,"filled":true,"tone":0.62,"swatch":"magenta","kind":"poly","points":[[-0.03,5.96],[0.03,5.96],[0.03,5.98],[0.01,6],[-0.01,6],[-0.03,5.98]],"closed":true},
+            {"id":"gusset","bone":"arm","role":"body","z":4.5,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[-0.03,5.37],[0.03,5.37],[0.03,5.77],[-0.03,5.77]],"closed":true},
+            {"id":"beam","bone":"arm","role":"body","z":4.6,"filled":true,"tone":0.42,"swatch":"hull-lift","kind":"poly","points":[[-0.035,5.77],[0.035,5.77],[0.035,5.84],[-0.035,5.84]],"closed":true},
+            {"id":"blade","bone":"head","role":"body","z":5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.11,5.755],[0.137,5.782],[0.137,5.82],[0.094,5.863],[-0.094,5.863],[-0.137,5.82],[-0.137,5.782],[-0.11,5.755]],"closed":true},
+            {"id":"emitter","bone":"head","role":"detail","z":5.2,"filled":true,"tone":0.97,"swatch":"glow","kind":"poly","points":[[-0.09,5.74],[0.09,5.74],[0.09,5.77],[-0.09,5.77]],"closed":true},
+            {"id":"blade-fin","bone":"head","role":"detail","z":5.3,"filled":false,"tone":0.62,"swatch":"magenta","kind":"poly","points":[[-0.075,5.818],[0.075,5.818]],"closed":false}
+          ],
+          "plan": [
+            {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[-0.25,-0.18],[-0.18,-0.25],[0.18,-0.25],[0.25,-0.18],[0.25,0.18],[0.18,0.25],[-0.18,0.25],[-0.25,0.18]],"closed":true},
+            {"id":"sleeve","bone":"pole","role":"body","z":2,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[-0.11,-0.0456],[-0.0456,-0.11],[0.0456,-0.11],[0.11,-0.0456],[0.11,0.0456],[0.0456,0.11],[-0.0456,0.11],[-0.11,0.0456]],"closed":true},
+            {"id":"beam","bone":"arm","role":"body","z":3,"filled":true,"tone":0.42,"swatch":"hull-lift","kind":"poly","points":[[0.09,-0.035],[0.66,-0.035],[0.695,0],[0.66,0.035],[0.09,0.035]],"closed":true},
+            {"id":"cap","bone":"pole","role":"body","z":4,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[-0.09,-0.0373],[-0.0373,-0.09],[0.0373,-0.09],[0.09,-0.0373],[0.09,0.0373],[0.0373,0.09],[-0.0373,0.09],[-0.09,0.0373]],"closed":true},
+            {"id":"beacon","bone":"pole","role":"detail","z":4.2,"filled":true,"tone":0.62,"swatch":"magenta","kind":"poly","points":[[-0.03,-0.0124],[-0.0124,-0.03],[0.0124,-0.03],[0.03,-0.0124],[0.03,0.0124],[0.0124,0.03],[-0.0124,0.03],[-0.03,0.0124]],"closed":true},
+            {"id":"blade","bone":"head","role":"body","z":5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.74,-0.09],[0.787,-0.137],[1.14,-0.137],[1.225,-0.052],[1.225,0.052],[1.14,0.137],[0.787,0.137],[0.74,0.09]],"closed":true},
+            {"id":"blade-fin","bone":"head","role":"detail","z":5.3,"filled":true,"tone":0.62,"swatch":"magenta","kind":"poly","points":[[0.83,-0.015],[1.06,-0.015],[1.06,0.015],[0.83,0.015]],"closed":true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en":"The light pylon at panel level: chamfered plinth with its cyan service strip, navy sleeve, three shaft plates on a dark core under one continuous cyan light line, faceted cap with the magenta beacon, 45° gusset, and the light blade hovering clear of the beam with the white emitter below and the magenta fin above.","de":"Der Lichtpylon auf Paneelebene: gefaster Sockel mit cyanfarbenem Wartungsstreifen, marineblaue Manschette, drei Schaftplatten auf dunklem Kern unter einer durchgehenden cyanfarbenen Lichtlinie, facettierte Kappe mit magentafarbenem Leuchtfeuer, 45°-Knagge und die Lichtklinge, die frei vor dem Balken schwebt, unten der weiße Strahler, oben die magentafarbene Finne."},
+          "proportions": {"en":"Height 6.00 m, reach 1.225 m, plinth 0.50 m, blade width 0.274 m as measured; the shaft tapers in three straight plates from 120 to 90 mm, the open seams stay 40 mm (0.4 mm on paper).","de":"Höhe 6,00 m, Ausladung 1,225 m, Sockel 0,50 m, Klingenbreite 0,274 m wie gemessen; der Schaft verjüngt sich in drei geraden Platten von 120 auf 90 mm, die offenen Fugen bleiben 40 mm (0,4 mm auf dem Papier)."},
+          "simplified": {"en":"The three light strips of the shaft are one light line running over the seams; the service strip, the core and the emitter are widened to 0.3–0.5 mm on paper; the beam lost its seam.","de":"Die drei Lichtstreifen des Schafts sind eine Lichtlinie, die über die Fugen läuft; Wartungsstreifen, Kern und Strahler sind auf 0,3–0,5 mm Papierbreite verbreitert; der Balken verlor seine Fuge."},
+          "omitted": {"en":"The magenta band and the cyan seam of the sleeve, the seam of the beam, the plinth light ring and the blade seams in plan.","de":"Das magentafarbene Band und die cyanfarbene Fuge der Manschette, die Fuge des Balkens, der Sockellichtring und die Klingenfugen im Grundriss."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator":150,"maxDenominator":350},
+        "geometry": {
+          "elevation": [
+            {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.25,0],[0.25,0.09],[0.19,0.15],[-0.19,0.15],[-0.25,0.09],[-0.25,0]],"closed":true},
+            {"id":"plinth-light","bone":"foundation","role":"detail","z":1.2,"filled":true,"tone":0.86,"swatch":"cyan","kind":"poly","points":[[-0.19,0.03],[0.19,0.03],[0.19,0.08],[-0.19,0.08]],"closed":true},
+            {"id":"sleeve","bone":"pole","role":"body","z":2,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.03,-0.11],[0.82,-0.11],[0.86,-0.07],[0.86,0.07],[0.82,0.11],[0.03,0.11]],"closed":true},
+            {"id":"shaft","bone":"pole","role":"body","z":3,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.86,0.07],[0.86,-0.07],[5.46,-0.05],[5.46,0.05]],"closed":true},
+            {"id":"shaft-light","bone":"pole","role":"detail","z":3.5,"filled":true,"tone":0.86,"swatch":"cyan","kind":"poly","points":[[1.18,0.015],[1.18,-0.015],[5.18,-0.015],[5.18,0.015]],"closed":true},
+            {"id":"cap","bone":"pole","role":"body","z":4,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[5.46,-0.09],[5.84,-0.09],[5.88,-0.05],[5.88,0.05],[5.84,0.09],[5.46,0.09]],"closed":true},
+            {"id":"gusset","bone":"arm","role":"body","z":3.8,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.09,-0.43],[0.49,-0.03],[0.37,-0.03],[0.09,-0.31]],"closed":true},
+            {"id":"beam","bone":"arm","role":"body","z":3.9,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.09,-0.03],[0.66,-0.03],[0.66,0.04],[0.09,0.04]],"closed":true},
+            {"id":"blade","bone":"head","role":"body","z":5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.02,-0.025],[0.04,-0.045],[0.465,-0.045],[0.505,-0.005],[0.31,0.063],[0.06,0.063],[0.02,0.023]],"closed":true},
+            {"id":"emitter","bone":"head","role":"detail","z":5.2,"filled":true,"tone":0.97,"swatch":"glow","kind":"poly","points":[[0.08,-0.065],[0.45,-0.065],[0.45,-0.025],[0.08,-0.025]],"closed":true},
+            {"id":"blade-fin","bone":"head","role":"detail","z":5.3,"filled":true,"tone":0.62,"swatch":"magenta","kind":"poly","points":[[0.1,0.05],[0.32,0.05],[0.28,0.1],[0.14,0.1]],"closed":true}
+          ],
+          "front": [
+            {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.25,0],[0.25,0.09],[0.19,0.15],[-0.19,0.15],[-0.25,0.09],[-0.25,0]],"closed":true},
+            {"id":"plinth-light","bone":"foundation","role":"detail","z":1.2,"filled":true,"tone":0.86,"swatch":"cyan","kind":"poly","points":[[-0.19,0.03],[0.19,0.03],[0.19,0.08],[-0.19,0.08]],"closed":true},
+            {"id":"sleeve","bone":"pole","role":"body","z":2,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.11,0.15],[0.11,0.94],[0.07,0.98],[-0.07,0.98],[-0.11,0.94],[-0.11,0.15]],"closed":true},
+            {"id":"shaft","bone":"pole","role":"body","z":3,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[-0.07,0.98],[0.07,0.98],[0.05,5.58],[-0.05,5.58]],"closed":true},
+            {"id":"shaft-light","bone":"pole","role":"detail","z":3.5,"filled":true,"tone":0.86,"swatch":"cyan","kind":"poly","points":[[-0.015,1.3],[0.015,1.3],[0.015,5.3],[-0.015,5.3]],"closed":true},
+            {"id":"cap","bone":"pole","role":"body","z":4,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.09,5.58],[0.09,5.96],[0.05,6],[-0.05,6],[-0.09,5.96],[-0.09,5.58]],"closed":true},
+            {"id":"gusset","bone":"arm","role":"body","z":4.5,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[-0.03,5.37],[0.03,5.37],[0.03,5.77],[-0.03,5.77]],"closed":true},
+            {"id":"blade","bone":"head","role":"body","z":5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.097,5.755],[0.137,5.795],[0.137,5.82],[0.094,5.863],[-0.094,5.863],[-0.137,5.82],[-0.137,5.795],[-0.097,5.755]],"closed":true},
+            {"id":"emitter","bone":"head","role":"detail","z":5.2,"filled":true,"tone":0.97,"swatch":"glow","kind":"poly","points":[[-0.09,5.735],[0.09,5.735],[0.09,5.775],[-0.09,5.775]],"closed":true},
+            {"id":"blade-fin","bone":"head","role":"detail","z":5.3,"filled":true,"tone":0.62,"swatch":"magenta","kind":"poly","points":[[-0.03,5.85],[0.03,5.85],[0.03,5.9],[-0.03,5.9]],"closed":true}
+          ],
+          "plan": [
+            {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[-0.25,-0.18],[-0.18,-0.25],[0.18,-0.25],[0.25,-0.18],[0.25,0.18],[0.18,0.25],[-0.18,0.25],[-0.25,0.18]],"closed":true},
+            {"id":"sleeve","bone":"pole","role":"body","z":2,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[-0.11,-0.0456],[-0.0456,-0.11],[0.0456,-0.11],[0.11,-0.0456],[0.11,0.0456],[0.0456,0.11],[-0.0456,0.11],[-0.11,0.0456]],"closed":true},
+            {"id":"beam","bone":"arm","role":"body","z":3,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.09,-0.035],[0.66,-0.035],[0.66,0.035],[0.09,0.035]],"closed":true},
+            {"id":"cap","bone":"pole","role":"body","z":4,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[-0.09,-0.0373],[-0.0373,-0.09],[0.0373,-0.09],[0.09,-0.0373],[0.09,0.0373],[0.0373,0.09],[-0.0373,0.09],[-0.09,0.0373]],"closed":true},
+            {"id":"blade","bone":"head","role":"body","z":5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.74,-0.137],[1.14,-0.137],[1.225,-0.052],[1.225,0.052],[1.14,0.137],[0.74,0.137]],"closed":true},
+            {"id":"blade-fin","bone":"head","role":"detail","z":5.3,"filled":true,"tone":0.62,"swatch":"magenta","kind":"poly","points":[[0.82,-0.03],[1.04,-0.03],[1.04,0.03],[0.82,0.03]],"closed":true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en":"The light pylon at module level: plinth with cyan strip, dark sleeve, one tapered shaft plate with a cyan light line, dark cap, the 45° gusset and beam, and the light blade that still hovers 80 mm clear, white emitter below, magenta fin above.","de":"Der Lichtpylon auf Modulebene: Sockel mit Cyanstreifen, dunkle Manschette, eine verjüngte Schaftplatte mit cyanfarbener Lichtlinie, dunkle Kappe, die 45°-Knagge mit Balken und die Lichtklinge, die weiterhin 80 mm frei schwebt, unten der weiße Strahler, oben die magentafarbene Finne."},
+          "proportions": {"en":"Height 6.00 m, reach 1.225 m, plinth 0.50 m, blade 0.274 m wide; shaft 140 to 100 mm (0.7 to 0.5 mm on paper).","de":"Höhe 6,00 m, Ausladung 1,225 m, Sockel 0,50 m, Klinge 0,274 m breit; Schaft 140 auf 100 mm (0,7 auf 0,5 mm auf dem Papier)."},
+          "simplified": {"en":"Three shaft plates and their core merged into one plate; two navy steps instead of three; the fin is a filled strip of 50 mm, the emitter 40 mm, the light line 30 mm; the cap takes the beacon's height.","de":"Drei Schaftplatten samt Kern zu einer Platte verschmolzen; zwei Marinestufen statt drei; die Finne ist ein gefüllter Streifen von 50 mm, der Strahler 40 mm, die Lichtlinie 30 mm; die Kappe übernimmt die Höhe des Leuchtfeuers."},
+          "omitted": {"en":"Open shaft seams, core, beacon, beam nose, every seam line.","de":"Offene Schaftfugen, Kern, Leuchtfeuer, Balkennase, jede Fugenlinie."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator":350,"maxDenominator":1000},
+        "geometry": {
+          "elevation": [
+            {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.25,0],[0.25,0.05],[0.15,0.15],[-0.15,0.15],[-0.25,0.05],[-0.25,0]],"closed":true},
+            {"id":"shaft","bone":"pole","role":"body","z":3,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.03,0.09],[0.03,-0.09],[5.88,-0.0625],[5.88,0.0625]],"closed":true},
+            {"id":"beam","bone":"arm","role":"body","z":2.5,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.06,-0.025],[0.55,-0.025],[0.55,0.075],[0.06,0.075]],"closed":true},
+            {"id":"blade","bone":"head","role":"body","z":5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[-0.02,-0.025],[0.505,-0.025],[0.505,0.01],[0.33,0.09],[-0.02,0.09]],"closed":true},
+            {"id":"emitter","bone":"head","role":"body","z":5.2,"filled":true,"tone":0.97,"swatch":"glow","kind":"poly","points":[[0.03,-0.1],[0.47,-0.1],[0.47,-0.025],[0.03,-0.025]],"closed":true}
+          ],
+          "front": [
+            {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.25,0],[0.25,0.05],[0.15,0.15],[-0.15,0.15],[-0.25,0.05],[-0.25,0]],"closed":true},
+            {"id":"shaft","bone":"pole","role":"body","z":3,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[-0.09,0.15],[0.09,0.15],[0.0625,6],[-0.0625,6]],"closed":true},
+            {"id":"blade","bone":"head","role":"body","z":5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.137,5.775],[0.137,5.81],[0.09,5.81],[0.09,5.89],[-0.09,5.89],[-0.09,5.81],[-0.137,5.81],[-0.137,5.775]],"closed":true},
+            {"id":"emitter","bone":"head","role":"body","z":5.2,"filled":true,"tone":0.97,"swatch":"glow","kind":"poly","points":[[-0.1,5.7],[0.1,5.7],[0.1,5.775],[-0.1,5.775]],"closed":true}
+          ],
+          "plan": [
+            {"id":"plinth","bone":"foundation","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[-0.25,-0.15],[-0.15,-0.25],[0.15,-0.25],[0.25,-0.15],[0.25,0.15],[0.15,0.25],[-0.15,0.25],[-0.25,0.15]],"closed":true},
+            {"id":"beam","bone":"arm","role":"body","z":2.5,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[0.06,-0.0625],[0.55,-0.0625],[0.55,0.0625],[0.06,0.0625]],"closed":true},
+            {"id":"shaft","bone":"pole","role":"body","z":3,"filled":true,"tone":0.26,"swatch":"hull","kind":"poly","points":[[-0.09,-0.0373],[-0.0373,-0.09],[0.0373,-0.09],[0.09,-0.0373],[0.09,0.0373],[0.0373,0.09],[-0.0373,0.09],[-0.09,0.0373]],"closed":true},
+            {"id":"blade","bone":"head","role":"body","z":5,"filled":true,"tone":0.14,"swatch":"hull-deep","kind":"poly","points":[[0.7,-0.137],[1.14,-0.137],[1.225,-0.052],[1.225,0.052],[1.14,0.137],[0.7,0.137]],"closed":true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en":"The light pylon as a glyph: a chamfered plinth, one tapered navy shaft, the beam, and the light blade hovering 0.15 m clear of it over a white emitter band, the one light of the sign.","de":"Der Lichtpylon als Zeichen: gefaster Sockel, ein verjüngter marineblauer Schaft, der Balken und die Lichtklinge, die 0,15 m frei davor schwebt, über einem weißen Strahlerband, dem einen Licht des Zeichens."},
+          "proportions": {"en":"Height 6.00 m, reach 1.225 m, plinth 0.50 m; shaft 180 to 125 mm (0.36 to 0.25 mm on paper), blade 115 mm and emitter 75 mm thick so they print.","de":"Höhe 6,00 m, Ausladung 1,225 m, Sockel 0,50 m; Schaft 180 auf 125 mm (0,36 auf 0,25 mm auf dem Papier), Klinge 115 mm und Strahler 75 mm stark, damit sie drucken."},
+          "simplified": {"en":"Sleeve, shaft and cap are one plate; the blade is a wedge over the emitter band; the hover gap is widened from 45 to 150 mm.","de":"Manschette, Schaft und Kappe sind eine Platte; die Klinge ist ein Keil über dem Strahlerband; der Schwebespalt ist von 45 auf 150 mm geweitet."},
+          "omitted": {"en":"Gusset, light line, service strip, fin, beacon and every seam.","de":"Knagge, Lichtlinie, Wartungsstreifen, Finne, Leuchtfeuer und jede Fuge."}
+        }
       }
     },
     "volumes": {
@@ -122,6 +256,87 @@
           "proportions": {"en":"Height 6.00 m, reach 1.225 m, plinth 0.50 m and blade width 0.274 m as drawn; every round section of the drawing is an octagon, every taper a straight facet.","de":"Höhe 6,00 m, Ausladung 1,225 m, Sockel 0,50 m und Klingenbreite 0,274 m wie gezeichnet; jeder runde Querschnitt der Zeichnung ist ein Achteck, jede Verjüngung eine gerade Facette."},
           "simplified": {"en":"The blade is a chamfered slab with a stepped crest instead of a sloped wedge across; the seams of the sleeve and the cap are lit rings between the plates; the shaft lights stand 4 mm proud of the plates.","de":"Die Klinge ist eine gefaste Platte mit gestuftem Kamm statt eines quer geneigten Keils; die Fugen von Manschette und Kappe sind Leuchtringe zwischen den Platten; die Schaftlichter stehen 4 mm vor den Platten."},
           "omitted": {"en":"Anchor nuts, base cover curve, cooling fins, latch and lens detail.","de":"Ankermuttern, Rundung der Fußabdeckung, Kühlrippen, Verschluss und Linsendetail."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id":"plinth","bone":"foundation","material":"concrete","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.18,-0.25],[-0.25,-0.18],[-0.25,0.18],[-0.18,0.25],[0.18,0.25],[0.25,0.18],[0.25,-0.18],[0.18,-0.25]],"from":0,"to":0.09},
+          {"id":"plinth-shoulder","bone":"foundation","material":"concrete","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.18,-0.25],[-0.25,-0.18],[-0.25,0.18],[-0.18,0.25],[0.18,0.25],[0.25,0.18],[0.25,-0.18],[0.18,-0.25]],"from":0.09,"to":0.15,"taperTo":[1,0.76]},
+          {"id":"plinth-light","bone":"foundation","material":"polycarbonate","role":"detail","tone":0.86,"swatch":"cyan","kind":"extrude","plane":"zx","profile":[[-0.183,-0.255],[-0.255,-0.183],[-0.255,0.183],[-0.183,0.255],[0.183,0.255],[0.255,0.183],[0.255,-0.183],[0.183,-0.255]],"from":0.03,"to":0.07},
+          {"id":"sleeve","bone":"pole","material":"galv-steel","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"zx","profile":[[-0.0456,-0.11],[-0.11,-0.0456],[-0.11,0.0456],[-0.0456,0.11],[0.0456,0.11],[0.11,0.0456],[0.11,-0.0456],[0.0456,-0.11]],"from":0.15,"to":0.95,"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"sleeve-shoulder","bone":"pole","material":"galv-steel","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"zx","profile":[[-0.0456,-0.11],[-0.11,-0.0456],[-0.11,0.0456],[-0.0456,0.11],[0.0456,0.11],[0.11,0.0456],[0.11,-0.0456],[0.0456,-0.11]],"from":0.95,"to":0.995,"taperTo":[1,0.59],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"core","bone":"pole","material":"galv-steel","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.0124,-0.03],[-0.03,-0.0124],[-0.03,0.0124],[-0.0124,0.03],[0.0124,0.03],[0.03,0.0124],[0.03,-0.0124],[0.0124,-0.03]],"from":0.99,"to":5.56,"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"shaft-0","bone":"pole","material":"aluminium-anodised","role":"body","tone":0.42,"swatch":"hull-lift","kind":"extrude","plane":"zx","profile":[[-0.0249,-0.06],[-0.06,-0.0249],[-0.06,0.0249],[-0.0249,0.06],[0.0249,0.06],[0.06,0.0249],[0.06,-0.0249],[0.0249,-0.06]],"from":1.03,"to":2.5,"taperTo":[1,0.9166666666666667],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"shaft-1","bone":"pole","material":"aluminium-anodised","role":"body","tone":0.42,"swatch":"hull-lift","kind":"extrude","plane":"zx","profile":[[-0.0228,-0.055],[-0.055,-0.0228],[-0.055,0.0228],[-0.0228,0.055],[0.0228,0.055],[0.055,0.0228],[0.055,-0.0228],[0.0228,-0.055]],"from":2.54,"to":4,"taperTo":[1,0.9090909090909092],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"shaft-2","bone":"pole","material":"aluminium-anodised","role":"body","tone":0.42,"swatch":"hull-lift","kind":"extrude","plane":"zx","profile":[[-0.0207,-0.05],[-0.05,-0.0207],[-0.05,0.0207],[-0.0207,0.05],[0.0207,0.05],[0.05,0.0207],[0.05,-0.0207],[0.0207,-0.05]],"from":4.04,"to":5.5,"taperTo":[1,0.8999999999999999],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"shaft-light-ahead","bone":"pole","material":"polycarbonate","role":"detail","tone":0.86,"swatch":"cyan","kind":"extrude","plane":"zx","profile":[[-0.0125,-0.068],[-0.0125,0.068],[0.0125,0.068],[0.0125,-0.068]],"from":1.17,"to":5.36,"taperTo":[1,0.78],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"shaft-light-across","bone":"pole","material":"polycarbonate","role":"detail","tone":0.86,"swatch":"cyan","kind":"extrude","plane":"zx","profile":[[-0.068,-0.0125],[-0.068,0.0125],[0.068,0.0125],[0.068,-0.0125]],"from":1.17,"to":5.36,"taperTo":[1,0.78],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"cap-neck","bone":"pole","material":"galv-steel","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.0373,-0.09],[-0.09,-0.0373],[-0.09,0.0373],[-0.0373,0.09],[0.0373,0.09],[0.09,0.0373],[0.09,-0.0373],[0.0373,-0.09]],"from":5.54,"to":5.58,"taperTo":[0.556,1],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"cap","bone":"pole","material":"galv-steel","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.0373,-0.09],[-0.09,-0.0373],[-0.09,0.0373],[-0.0373,0.09],[0.0373,0.09],[0.09,0.0373],[0.09,-0.0373],[0.0373,-0.09]],"from":5.58,"to":5.92,"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"cap-crown","bone":"pole","material":"galv-steel","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.0373,-0.09],[-0.09,-0.0373],[-0.09,0.0373],[-0.0373,0.09],[0.0373,0.09],[0.09,0.0373],[0.09,-0.0373],[0.0373,-0.09]],"from":5.92,"to":5.96,"taperTo":[1,0.556],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"beacon","bone":"pole","material":"polycarbonate","role":"detail","tone":0.62,"swatch":"magenta","kind":"extrude","plane":"zx","profile":[[-0.0124,-0.03],[-0.03,-0.0124],[-0.03,0.0124],[-0.0124,0.03],[0.0124,0.03],[0.03,0.0124],[0.03,-0.0124],[0.0124,-0.03]],"from":5.955,"to":5.98,"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"beacon-tip","bone":"pole","material":"polycarbonate","role":"detail","tone":0.62,"swatch":"magenta","kind":"extrude","plane":"zx","profile":[[-0.0124,-0.03],[-0.03,-0.0124],[-0.03,0.0124],[-0.0124,0.03],[0.0124,0.03],[0.03,0.0124],[0.03,-0.0124],[0.0124,-0.03]],"from":5.98,"to":6,"taperTo":[1,0.34],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"gusset","bone":"arm","material":"galv-steel","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"xy","profile":[[0.08,5.37],[0.49,5.77],[0.37,5.77],[0.08,5.49]],"from":-0.03,"to":0.03,"transform":{"translation":[0,-5.8,0]}},
+          {"id":"beam","bone":"arm","material":"aluminium-anodised","role":"body","tone":0.42,"swatch":"hull-lift","kind":"extrude","plane":"yz","profile":[[5.77,-0.035],[5.77,0.035],[5.84,0.035],[5.84,-0.035]],"from":0.08,"to":0.66,"transform":{"translation":[0,-5.8,0]}},
+          {"id":"beam-nose","bone":"arm","material":"aluminium-anodised","role":"body","tone":0.42,"swatch":"hull-lift","kind":"extrude","plane":"yz","profile":[[5.77,-0.035],[5.77,0.035],[5.84,0.035],[5.84,-0.035]],"from":0.66,"to":0.695,"taperTo":[1,0.15],"transform":{"translation":[0,-5.8,0]}},
+          {"id":"blade","bone":"head","material":"aluminium-anodised","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.09,0.74],[-0.137,0.787],[-0.137,1.14],[-0.052,1.225],[0.052,1.225],[0.137,1.14],[0.137,0.787],[0.09,0.74]],"from":5.755,"to":5.805,"transform":{"translation":[-0.72,-5.8,0]}},
+          {"id":"blade-crest","bone":"head","material":"aluminium-anodised","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"xy","profile":[[0.74,5.8],[1.225,5.8],[1.03,5.863],[0.79,5.863],[0.74,5.813]],"from":-0.094,"to":0.094,"transform":{"translation":[-0.72,-5.8,0]}},
+          {"id":"emitter","bone":"head","material":"polycarbonate","role":"detail","tone":0.97,"swatch":"glow","kind":"box","size":[0.37,0.017,0.18],"transform":{"translation":[0.265,-0.0515,0]}},
+          {"id":"blade-fin","bone":"head","material":"polycarbonate","role":"detail","tone":0.62,"swatch":"magenta","kind":"extrude","plane":"xy","profile":[[0.83,5.858],[1.04,5.858],[1,5.882],[0.85,5.882]],"from":-0.015,"to":0.015,"transform":{"translation":[-0.72,-5.8,0]}}
+        ],
+        "decisions": {
+          "essence": {"en":"The light pylon in 22 plates: octagonal plinth with a lit cyan band, navy sleeve, three tapered octagonal shaft plates on a dark core crossed by one cyan light line on four faces, faceted cap with a magenta beacon, 45° gusset under a chamfered beam, and the hovering light blade with white emitter and magenta fin.","de":"Der Lichtpylon in 22 Platten: achteckiger Sockel mit leuchtendem Cyanband, marineblaue Manschette, drei verjüngte achteckige Schaftplatten auf dunklem Kern, von einer cyanfarbenen Lichtlinie auf vier Seiten überzogen, facettierte Kappe mit magentafarbenem Leuchtfeuer, 45°-Knagge unter gefastem Balken und die schwebende Lichtklinge mit weißem Strahler und magentafarbener Finne."},
+          "proportions": {"en":"As drawn at 1:100: 6.00 m high, reach 1.225 m, plinth 0.50 m, blade 0.274 m wide; round sections are octagons.","de":"Wie bei 1:100 gezeichnet: 6,00 m hoch, Ausladung 1,225 m, Sockel 0,50 m, Klinge 0,274 m breit; runde Querschnitte sind Achtecke."},
+          "simplified": {"en":"One sleeve plate instead of four; the shaft lights are two crossed fins over the whole shaft, standing 20 mm proud; the blade is a chamfered slab with a stepped crest.","de":"Eine Manschettenplatte statt vier; die Schaftlichter sind zwei gekreuzte Finnen über den ganzen Schaft, 20 mm vorstehend; die Klinge ist eine gefaste Platte mit gestuftem Kamm."},
+          "omitted": {"en":"Sleeve band and seam, cap seam, beam seam, blade seams.","de":"Manschettenband und -fuge, Kappenfuge, Balkenfuge, Klingenfugen."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id":"plinth","bone":"foundation","material":"concrete","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.18,-0.25],[-0.25,-0.18],[-0.25,0.18],[-0.18,0.25],[0.18,0.25],[0.25,0.18],[0.25,-0.18],[0.18,-0.25]],"from":0,"to":0.09},
+          {"id":"plinth-shoulder","bone":"foundation","material":"concrete","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.18,-0.25],[-0.25,-0.18],[-0.25,0.18],[-0.18,0.25],[0.18,0.25],[0.25,0.18],[0.25,-0.18],[0.18,-0.25]],"from":0.09,"to":0.15,"taperTo":[1,0.76]},
+          {"id":"plinth-light","bone":"foundation","material":"polycarbonate","role":"detail","tone":0.86,"swatch":"cyan","kind":"extrude","plane":"zx","profile":[[-0.185,-0.26],[-0.26,-0.185],[-0.26,0.185],[-0.185,0.26],[0.185,0.26],[0.26,0.185],[0.26,-0.185],[0.185,-0.26]],"from":0.03,"to":0.08},
+          {"id":"sleeve","bone":"pole","material":"galv-steel","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.0456,-0.11],[-0.11,-0.0456],[-0.11,0.0456],[-0.0456,0.11],[0.0456,0.11],[0.11,0.0456],[0.11,-0.0456],[0.0456,-0.11]],"from":0.15,"to":0.94,"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"sleeve-shoulder","bone":"pole","material":"galv-steel","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.0456,-0.11],[-0.11,-0.0456],[-0.11,0.0456],[-0.0456,0.11],[0.0456,0.11],[0.11,0.0456],[0.11,-0.0456],[0.0456,-0.11]],"from":0.94,"to":0.98,"taperTo":[1,0.636],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"shaft","bone":"pole","material":"galv-steel","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"zx","profile":[[-0.029,-0.07],[-0.07,-0.029],[-0.07,0.029],[-0.029,0.07],[0.029,0.07],[0.07,0.029],[0.07,-0.029],[0.029,-0.07]],"from":0.98,"to":5.58,"taperTo":[1,0.714],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"shaft-light","bone":"pole","material":"polycarbonate","role":"detail","tone":0.86,"swatch":"cyan","kind":"extrude","plane":"zx","profile":[[-0.015,-0.1],[-0.015,0.1],[0.015,0.1],[0.015,-0.1]],"from":1.3,"to":5.3,"taperTo":[1,0.74],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"cap","bone":"pole","material":"galv-steel","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.0373,-0.09],[-0.09,-0.0373],[-0.09,0.0373],[-0.0373,0.09],[0.0373,0.09],[0.09,0.0373],[0.09,-0.0373],[0.0373,-0.09]],"from":5.58,"to":5.96,"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"cap-crown","bone":"pole","material":"galv-steel","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.0373,-0.09],[-0.09,-0.0373],[-0.09,0.0373],[-0.0373,0.09],[0.0373,0.09],[0.09,0.0373],[0.09,-0.0373],[0.0373,-0.09]],"from":5.96,"to":6,"taperTo":[1,0.556],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"gusset","bone":"arm","material":"galv-steel","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"xy","profile":[[0.08,5.37],[0.49,5.77],[0.37,5.77],[0.08,5.49]],"from":-0.03,"to":0.03,"transform":{"translation":[0,-5.8,0]}},
+          {"id":"beam","bone":"arm","material":"aluminium-anodised","role":"body","tone":0.26,"swatch":"hull","kind":"box","size":[0.58,0.07,0.07],"transform":{"translation":[0.37,0.005,0]}},
+          {"id":"blade","bone":"head","material":"aluminium-anodised","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.137,0.74],[-0.137,1.14],[-0.052,1.225],[0.052,1.225],[0.137,1.14],[0.137,0.74]],"from":5.755,"to":5.82,"transform":{"translation":[-0.72,-5.8,0]}},
+          {"id":"blade-crest","bone":"head","material":"aluminium-anodised","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"xy","profile":[[0.74,5.815],[1.17,5.815],[1.03,5.863],[0.78,5.863],[0.74,5.823]],"from":-0.094,"to":0.094,"transform":{"translation":[-0.72,-5.8,0]}},
+          {"id":"emitter","bone":"head","material":"polycarbonate","role":"detail","tone":0.97,"swatch":"glow","kind":"box","size":[0.37,0.022,0.18],"transform":{"translation":[0.265,-0.054,0]}},
+          {"id":"blade-fin","bone":"head","material":"polycarbonate","role":"detail","tone":0.62,"swatch":"magenta","kind":"extrude","plane":"xy","profile":[[0.82,5.855],[1.04,5.855],[1,5.9],[0.86,5.9]],"from":-0.03,"to":0.03,"transform":{"translation":[-0.72,-5.8,0]}}
+        ],
+        "decisions": {
+          "essence": {"en":"The light pylon in 15 plates: octagonal plinth with cyan band, dark sleeve, one tapered octagonal shaft with a cyan light fin, dark cap, 45° gusset and beam, hovering blade with white emitter and magenta fin.","de":"Der Lichtpylon in 15 Platten: achteckiger Sockel mit Cyanband, dunkle Manschette, ein verjüngter achteckiger Schaft mit cyanfarbener Lichtfinne, dunkle Kappe, 45°-Knagge und Balken, schwebende Klinge mit weißem Strahler und magentafarbener Finne."},
+          "proportions": {"en":"As drawn at 1:200: 6.00 m high, reach 1.225 m, shaft 140 to 100 mm across the flats.","de":"Wie bei 1:200 gezeichnet: 6,00 m hoch, Ausladung 1,225 m, Schaft 140 auf 100 mm über die Flächen."},
+          "simplified": {"en":"The shaft light is one fin through the shaft, seen from the side and the front as the light line; the blade is a slab chamfered at the nose with a stepped crest.","de":"Das Schaftlicht ist eine Finne durch den Schaft, von der Seite und von vorn als Lichtlinie sichtbar; die Klinge ist eine an der Nase gefaste Platte mit gestuftem Kamm."},
+          "omitted": {"en":"Shaft seams and core, beacon, beam nose.","de":"Schaftfugen und Kern, Leuchtfeuer, Balkennase."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id":"plinth","bone":"foundation","material":"concrete","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.15,-0.25],[-0.25,-0.15],[-0.25,0.15],[-0.15,0.25],[0.15,0.25],[0.25,0.15],[0.25,-0.15],[0.15,-0.25]],"from":0,"to":0.05},
+          {"id":"plinth-shoulder","bone":"foundation","material":"concrete","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.15,-0.25],[-0.25,-0.15],[-0.25,0.15],[-0.15,0.25],[0.15,0.25],[0.25,0.15],[0.25,-0.15],[0.15,-0.25]],"from":0.05,"to":0.15,"taperTo":[1,0.6]},
+          {"id":"shaft","bone":"pole","material":"galv-steel","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"zx","profile":[[-0.0373,-0.09],[-0.09,-0.0373],[-0.09,0.0373],[-0.0373,0.09],[0.0373,0.09],[0.09,0.0373],[0.09,-0.0373],[0.0373,-0.09]],"from":0.15,"to":6,"taperTo":[1,0.694],"transform":{"rotation":[0,0,-0.707107,0.707107],"translation":[-0.12,0,0]}},
+          {"id":"beam","bone":"arm","material":"aluminium-anodised","role":"body","tone":0.26,"swatch":"hull","kind":"box","size":[0.49,0.1,0.125],"transform":{"translation":[0.305,0.025,0]}},
+          {"id":"blade","bone":"head","material":"aluminium-anodised","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"zx","profile":[[-0.137,0.7],[-0.137,1.14],[-0.052,1.225],[0.052,1.225],[0.137,1.14],[0.137,0.7]],"from":5.775,"to":5.81,"transform":{"translation":[-0.72,-5.8,0]}},
+          {"id":"blade-crest","bone":"head","material":"aluminium-anodised","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"xy","profile":[[0.7,5.805],[1.225,5.805],[1.225,5.81],[1.05,5.89],[0.7,5.89]],"from":-0.09,"to":0.09,"transform":{"translation":[-0.72,-5.8,0]}},
+          {"id":"emitter","bone":"head","material":"polycarbonate","role":"body","tone":0.97,"swatch":"glow","kind":"box","size":[0.44,0.08,0.2],"transform":{"translation":[0.25,-0.06,0]}}
+        ],
+        "decisions": {
+          "essence": {"en":"The light pylon in seven plates: plinth, one tapered octagonal shaft, beam, and the hovering wedge blade over its white emitter slab.","de":"Der Lichtpylon in sieben Platten: Sockel, ein verjüngter achteckiger Schaft, Balken und die schwebende Keilklinge über ihrer weißen Strahlerplatte."},
+          "proportions": {"en":"As drawn at 1:500: 6.00 m high, reach 1.225 m, shaft 180 to 125 mm.","de":"Wie bei 1:500 gezeichnet: 6,00 m hoch, Ausladung 1,225 m, Schaft 180 auf 125 mm."},
+          "simplified": {"en":"The blade is a slab chamfered at the nose in plan under a wedge crest; the emitter is a full slab under the blade.","de":"Die Klinge ist eine im Grundriss an der Nase gefaste Platte unter einem Keilkamm; der Strahler ist eine volle Platte unter der Klinge."},
+          "omitted": {"en":"Gusset, sleeve, cap, lights of the shaft and the plinth, fin.","de":"Knagge, Manschette, Kappe, Lichter von Schaft und Sockel, Finne."}
         }
       }
     }

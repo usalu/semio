@@ -48,6 +48,27 @@ it("acknowledges a persisted folder write from a fresh read of the same bytes, w
   expect(Buffer.compare(Buffer.from(await result ?? new Uint8Array()), Buffer.from(expected))).toBe(0);
   expect(probe).toHaveBeenCalledTimes(1);
 });
+it("retries a stale folder read after the only persisted acknowledgment", async () => {
+  vi.useFakeTimers();
+  const expected = new Uint8Array([37, 80, 68, 70]);
+  let listener!: VerifiedReadbackListenerV1<Uint8Array>;
+  const read = vi.fn().mockResolvedValueOnce(new Uint8Array(0)).mockResolvedValueOnce(expected);
+  const unsubscribe = vi.fn();
+  const result = awaitVerifiedReadbackV1({
+    signal: new AbortController().signal, current: () => true, timeoutMs: 1_000,
+    subscribe: next => { listener = next; return unsubscribe; },
+    submit: () => {}, probe: () => {}, read,
+    accepts: actual => Buffer.compare(actual, expected) === 0,
+  });
+  listener.status(true);
+  listener.status(true);
+  await vi.advanceTimersByTimeAsync(25);
+  expect(await result).toEqual(expected);
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(unsubscribe).toHaveBeenCalledTimes(1);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 for (const reason of ["abort", "retired", "timeout", "submit", "probe"] as const) it("cleans up byte verification after " + reason, async () => {
   vi.useFakeTimers();
   const abort = new AbortController(), unsubscribe = vi.fn();

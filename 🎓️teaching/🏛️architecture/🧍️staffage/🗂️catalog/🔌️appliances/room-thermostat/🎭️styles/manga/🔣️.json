@@ -1,0 +1,176 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "room-thermostat",
+    "style": "manga",
+    "provenance": {
+      "author": "semio manga atelier (Astra)",
+      "method": "handcrafted",
+      "created": "2026-12-01",
+      "notes": {"en": "A shallow wall plate groups the LCD, relay lamp and turning set-point dial.", "de": "Eine flache Wandplatte fasst LCD, Relaisleuchte und drehbaren Sollwertknopf."}
+    },
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {"minDenominator": 20, "maxDenominator": 75},
+        "geometry": {
+          "elevation": [
+            {"kind": "loft", "id": "mount", "bone": "housing", "role": "body", "z": -0.008, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [-0.014, -0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.074, 0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "plate", "bone": "housing", "role": "body", "z": 0.008, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.015, -0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "lcd", "bone": "housing", "role": "body", "z": 0.009500000000000001, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.039, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.059, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "dial", "bone": "dial", "role": "body", "z": 0.0135, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.0, 0.0, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [-0.0, 0.0, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]},
+            {"kind": "loft", "id": "index", "bone": "dial", "role": "body", "z": 0.0143, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.002, -0.001, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.011, -0.007, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "call", "bone": "housing", "role": "body", "z": 0.01, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.051, -0.032, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [0.051, -0.032, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]},
+            {"kind": "loft", "id": "digit1", "bone": "housing", "role": "body", "z": 0.011, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.045, 0.014, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.053, 0.014, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "digit12", "bone": "housing", "role": "body", "z": 0.011, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.045, 0.003, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.053, 0.003, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "digit24", "bone": "housing", "role": "body", "z": 0.011, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.045, -0.009, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.053, -0.009, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "front": [
+            {"kind": "loft", "id": "mount", "bone": "housing", "role": "body", "z": 0.044, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [-0.014, -0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.074, 0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "plate", "bone": "housing", "role": "body", "z": 0.045, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.015, -0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "lcd", "bone": "housing", "role": "body", "z": 0.027, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.039, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.059, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "dial", "bone": "dial", "role": "body", "z": 0.017, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.0, 0.0, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [-0.0, 0.0, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]},
+            {"kind": "loft", "id": "index", "bone": "dial", "role": "body", "z": 0.0083, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.002, -0.001, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.011, -0.007, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "call", "bone": "housing", "role": "body", "z": 0.0347, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.051, -0.032, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [0.051, -0.032, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]},
+            {"kind": "loft", "id": "digit1", "bone": "housing", "role": "body", "z": -0.013000000000000001, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.045, 0.014, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.053, 0.014, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "digit12", "bone": "housing", "role": "body", "z": -0.002, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.045, 0.003, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.053, 0.003, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "digit24", "bone": "housing", "role": "body", "z": 0.009999999999999998, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.045, -0.009, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.053, -0.009, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ],
+          "plan": [
+            {"kind": "loft", "id": "mount", "bone": "housing", "role": "body", "z": 0.044, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [-0.014, -0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.074, 0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "plate", "bone": "housing", "role": "body", "z": 0.045, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.015, -0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "lcd", "bone": "housing", "role": "body", "z": 0.029, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.039, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.059, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "dial", "bone": "dial", "role": "body", "z": 0.003000000000000001, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.0, 0.0, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [-0.0, 0.0, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]},
+            {"kind": "loft", "id": "index", "bone": "dial", "role": "body", "z": -0.003, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.002, -0.001, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.011, -0.007, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "call", "bone": "housing", "role": "body", "z": 0.023700000000000002, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.051, -0.032, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [0.051, -0.032, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]},
+            {"kind": "loft", "id": "digit1", "bone": "housing", "role": "body", "z": 0.023, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.045, 0.014, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.053, 0.014, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "digit12", "bone": "housing", "role": "body", "z": 0.023, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.045, 0.003, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.053, 0.003, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "digit24", "bone": "housing", "role": "body", "z": 0.023, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [0.045, -0.009, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.053, -0.009, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Index line and indicator lamp.", "de": "Zeigerstrich und Kontrolllampe."},
+          "simplified": {"en": "Index line and indicator lamp.", "de": "Zeigerstrich und Kontrolllampe."},
+          "proportions": {"en": "A shallow wall plate groups the LCD, relay lamp and turning set-point dial.", "de": "Eine flache Wandplatte fasst LCD, Relaisleuchte und drehbaren Sollwertknopf."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "validRange": {"minDenominator": 75, "maxDenominator": 150},
+        "geometry": {
+          "elevation": [
+            {"kind": "loft", "id": "mount", "bone": "housing", "role": "body", "z": -0.008, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [-0.014, -0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.074, 0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "plate", "bone": "housing", "role": "body", "z": 0.008, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.015, -0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "lcd", "bone": "housing", "role": "body", "z": 0.009500000000000001, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.039, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.059, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "dial", "bone": "dial", "role": "body", "z": 0.0135, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.0, 0.0, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [-0.0, 0.0, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]},
+            {"kind": "loft", "id": "index", "bone": "dial", "role": "body", "z": 0.0143, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.002, -0.001, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.011, -0.007, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "call", "bone": "housing", "role": "body", "z": 0.01, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.051, -0.032, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [0.051, -0.032, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]}
+          ],
+          "front": [
+            {"kind": "loft", "id": "mount", "bone": "housing", "role": "body", "z": 0.044, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [-0.014, -0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.074, 0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "plate", "bone": "housing", "role": "body", "z": 0.045, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.015, -0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "lcd", "bone": "housing", "role": "body", "z": 0.027, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.039, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.059, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "dial", "bone": "dial", "role": "body", "z": 0.017, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.0, 0.0, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [-0.0, 0.0, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]},
+            {"kind": "loft", "id": "index", "bone": "dial", "role": "body", "z": 0.0083, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.002, -0.001, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.011, -0.007, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "call", "bone": "housing", "role": "body", "z": 0.0347, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.051, -0.032, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [0.051, -0.032, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]}
+          ],
+          "plan": [
+            {"kind": "loft", "id": "mount", "bone": "housing", "role": "body", "z": 0.044, "filled": true, "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [-0.014, -0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.074, 0.0, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "plate", "bone": "housing", "role": "body", "z": 0.045, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.015, -0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "lcd", "bone": "housing", "role": "body", "z": 0.029, "filled": true, "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0.039, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.059, 0.0, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "dial", "bone": "dial", "role": "body", "z": 0.003000000000000001, "filled": true, "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.0, 0.0, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [-0.0, 0.0, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]},
+            {"kind": "loft", "id": "index", "bone": "dial", "role": "body", "z": -0.003, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.002, -0.001, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.011, -0.007, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [-0.5, 0.5, 0.5, -0.5]}]},
+            {"kind": "loft", "id": "call", "bone": "housing", "role": "body", "z": 0.023700000000000002, "filled": true, "tone": 0.04, "swatch": "black", "sections": [{"at": [0.051, -0.032, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}, {"at": [0.051, -0.032, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0, "rotation": [0.0, 0.0, -0.70711, 0.70711]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Separate screen and round dial.", "de": "Getrennte Anzeige und Drehknopf."},
+          "simplified": {"en": "Separate screen and round dial.", "de": "Getrennte Anzeige und Drehknopf."},
+          "proportions": {"en": "A shallow wall plate groups the LCD, relay lamp and turning set-point dial.", "de": "Eine flache Wandplatte fasst LCD, Relaisleuchte und drehbaren Sollwertknopf."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id": "mount", "kind": "loft", "bone": "housing", "material": "abs-plastic", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0, -0.044, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.044, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "plate", "kind": "loft", "bone": "housing", "material": "abs-plastic", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, -0.045, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.045, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "lcd", "kind": "loft", "bone": "housing", "material": "lcd-glass", "role": "body", "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0, 0.009, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.029, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "dial", "kind": "loft", "bone": "dial", "material": "abs-plastic", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, -0.014, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0}, {"at": [0, -0.014, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0}], "capStart": true, "capEnd": true, "transform": {"translation": [0.014, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "index", "kind": "loft", "bone": "dial", "material": "abs-plastic", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.001, -0.012, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.007, -0.003, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.014, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "call", "kind": "loft", "bone": "housing", "material": "led-lens", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.032, 0.021, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0}, {"at": [0.032, 0.021, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "digit1", "kind": "loft", "bone": "housing", "material": "lcd-glass", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.014, 0.015, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.014, 0.023, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "digit12", "kind": "loft", "bone": "housing", "material": "lcd-glass", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [-0.003, 0.015, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.003, 0.023, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "digit24", "kind": "loft", "bone": "housing", "material": "lcd-glass", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0.009, 0.015, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.009, 0.023, 0.01], "rx": 0.001, "ry": 0.001, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}}
+        ],
+        "decisions": {
+          "essence": {"en": "Index line and indicator lamp.", "de": "Zeigerstrich und Kontrolllampe."},
+          "simplified": {"en": "Index line and indicator lamp.", "de": "Zeigerstrich und Kontrolllampe."},
+          "proportions": {"en": "A shallow wall plate groups the LCD, relay lamp and turning set-point dial.", "de": "Eine flache Wandplatte fasst LCD, Relaisleuchte und drehbaren Sollwertknopf."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "100": {
+        "status": "authored",
+        "denominator": 100,
+        "body": [
+          {"id": "mount", "kind": "loft", "bone": "housing", "material": "abs-plastic", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0, -0.044, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.044, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "plate", "kind": "loft", "bone": "housing", "material": "abs-plastic", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, -0.045, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.045, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "lcd", "kind": "loft", "bone": "housing", "material": "lcd-glass", "role": "body", "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0, 0.009, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.029, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "dial", "kind": "loft", "bone": "dial", "material": "abs-plastic", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, -0.014, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0}, {"at": [0, -0.014, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0}], "capStart": true, "capEnd": true, "transform": {"translation": [0.014, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "index", "kind": "loft", "bone": "dial", "material": "abs-plastic", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.001, -0.012, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.007, -0.003, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.014, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "call", "kind": "loft", "bone": "housing", "material": "led-lens", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.032, 0.021, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0}, {"at": [0.032, 0.021, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}}
+        ],
+        "decisions": {
+          "essence": {"en": "Separate screen and round dial.", "de": "Getrennte Anzeige und Drehknopf."},
+          "simplified": {"en": "Separate screen and round dial.", "de": "Getrennte Anzeige und Drehknopf."},
+          "proportions": {"en": "A shallow wall plate groups the LCD, relay lamp and turning set-point dial.", "de": "Eine flache Wandplatte fasst LCD, Relaisleuchte und drehbaren Sollwertknopf."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "body": [
+          {"id": "mount", "kind": "loft", "bone": "housing", "material": "abs-plastic", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0, -0.044, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.044, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "plate", "kind": "loft", "bone": "housing", "material": "abs-plastic", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, -0.045, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.045, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "lcd", "kind": "loft", "bone": "housing", "material": "lcd-glass", "role": "body", "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0, 0.009, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.029, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "dial", "kind": "loft", "bone": "dial", "material": "abs-plastic", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, -0.014, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0}, {"at": [0, -0.014, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0}], "capStart": true, "capEnd": true, "transform": {"translation": [0.014, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "index", "kind": "loft", "bone": "dial", "material": "abs-plastic", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.001, -0.012, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.007, -0.003, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.014, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "call", "kind": "loft", "bone": "housing", "material": "led-lens", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.032, 0.021, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0}, {"at": [0.032, 0.021, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}}
+        ],
+        "decisions": {
+          "essence": {"en": "Shallow face with a projecting control.", "de": "Flache Front mit vorspringendem Knopf."},
+          "simplified": {"en": "Shallow face with a projecting control.", "de": "Flache Front mit vorspringendem Knopf."},
+          "proportions": {"en": "A shallow wall plate groups the LCD, relay lamp and turning set-point dial.", "de": "Eine flache Wandplatte fasst LCD, Relaisleuchte und drehbaren Sollwertknopf."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "body": [
+          {"id": "mount", "kind": "loft", "bone": "housing", "material": "abs-plastic", "role": "body", "tone": 0.8, "swatch": "tone-light", "sections": [{"at": [0, -0.044, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.044, -0.01075], "rx": 0.044, "ry": 0.00275, "exponent": 8.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "plate", "kind": "loft", "bone": "housing", "material": "abs-plastic", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, -0.045, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.045, -0.0005], "rx": 0.045, "ry": 0.0085, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "lcd", "kind": "loft", "bone": "housing", "material": "lcd-glass", "role": "body", "tone": 0.5, "swatch": "tone-dark", "sections": [{"at": [0, 0.009, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.029, 0.00875], "rx": 0.027, "ry": 0.00075, "exponent": 12.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "dial", "kind": "loft", "bone": "dial", "material": "abs-plastic", "role": "body", "tone": 1.0, "swatch": "white", "sections": [{"at": [0, -0.014, 0.008], "rx": 0.017, "ry": 0.017, "exponent": 2.0}, {"at": [0, -0.014, 0.0135], "rx": 0.016, "ry": 0.016, "exponent": 2.0}], "capStart": true, "capEnd": true, "transform": {"translation": [0.014, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "index", "kind": "loft", "bone": "dial", "material": "abs-plastic", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.001, -0.012, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.007, -0.003, 0.013], "rx": 0.0013, "ry": 0.0013, "exponent": 2.0, "rotation": [0.70711, 0, 0, 0.70711]}], "capStart": true, "capEnd": true, "transform": {"translation": [0.014, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}},
+          {"id": "call", "kind": "loft", "bone": "housing", "material": "led-lens", "role": "body", "tone": 0.04, "swatch": "black", "sections": [{"at": [0.032, 0.021, 0.008], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0}, {"at": [0.032, 0.021, 0.01], "rx": 0.0027, "ry": 0.0027, "exponent": 2.0}], "capStart": true, "capEnd": true, "transform": {"translation": [0.03, 0, 0], "rotation": [0, 0, -0.70711, 0.70711]}}
+        ],
+        "decisions": {
+          "essence": {"en": "Square face and circular dial.", "de": "Quadratische Front und runder Knopf."},
+          "simplified": {"en": "Square face and circular dial.", "de": "Quadratische Front und runder Knopf."},
+          "proportions": {"en": "A shallow wall plate groups the LCD, relay lamp and turning set-point dial.", "de": "Eine flache Wandplatte fasst LCD, Relaisleuchte und drehbaren Sollwertknopf."},
+          "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
+        }
+      }
+    }
+  }
+}

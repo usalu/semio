@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Window Scene Resource Transport",
+  "description": "A paged scene lane retains its body key and contains ordered UTF-8-aligned window resource segment roots; an inline lane contains its complete text. Segment owner is surface key, lane body key and zero-based segment index joined by slash. Only the active resource page carries text. The consumer verifies every segment and the complete lane identity before publication.",
+  "type": "object",
+  "required": ["surfaceKey", "laneBodyKey", "segmentIndex", "windowId"],
+  "properties": {
+    "surfaceKey": { "type": "string", "minLength": 1 },
+    "laneBodyKey": { "type": "string", "minLength": 1 },
+    "segmentIndex": { "type": "integer", "minimum": 0 },
+    "windowId": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}

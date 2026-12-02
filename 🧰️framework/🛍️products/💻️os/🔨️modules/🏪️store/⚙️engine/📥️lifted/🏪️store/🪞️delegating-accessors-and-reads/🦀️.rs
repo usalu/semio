@@ -264,6 +264,8 @@ where
 
     /// 🪞️ Delegates to [`StoreOwners::returned_snapshot_reads_under_pressure`].
     #[inline] pub fn returned_snapshot_reads_under_pressure(&self) -> bool { self.owners.returned_snapshot_reads_under_pressure() }
+    #[inline] pub fn snapshot_reads_need_pump(&self, allowance: usize) -> bool { self.owners.snapshot_reads_need_pump(allowance) }
+    #[inline] pub fn snapshot_read_headroom(&self) -> bool { self.owners.snapshot_read_headroom() }
 
     /// 🪞️ Delegates to [`StoreOwners::returned_snapshot_read_count`].
     #[inline] pub fn returned_snapshot_read_count(&self) -> usize { self.owners.returned_snapshot_read_count() }

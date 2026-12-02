@@ -26,6 +26,7 @@ import {spyOn} from "bun:test";
 import * as filesystem from "node:fs/promises";
 import {renameSync,utimesSync} from "node:fs";
 import {createPhysicalCargoSourceReaderV1} from "../🟦️.ts";
+import {churnProtocolV1} from "../../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 const issued=()=>phaseCompilerAdmissionControlV1(new AbortController().signal,60000,()=>undefined,()=>new Promise(done=>setImmediate(done)));
 
 test("one run verifies each directory once, opens each unchanged file once and stays bounded per file",async()=>{
@@ -51,4 +52,15 @@ test("a shared file is read again once changed and a cached file still obeys the
  try{writeFileSync(path,"fn one(){}");await new Promise(done=>setTimeout(done,2200));const first=await reader.read(path,request,control),again=await reader.read(path,request,control);expect(again).toBe(first!);
   await expect(reader.read(path,{...request,maximumBytes:4},control)).rejects.toThrow("process.source.read-bytes-exceeded");await expect(reader.read(path,{...request,remainingFiles:0},control)).rejects.toThrow("process.source.read-files-exhausted");await expect(reader.read(path,{...request,expectedBytes:3},control)).rejects.toThrow("process.source.read-extent-mismatched");
   writeFileSync(path,"fn two(){}");utimesSync(path,new Date(),new Date());const changed=await reader.read(path,request,control);expect(Buffer.from(changed!).toString()).toBe("fn two(){}");}finally{rmSync(root,{recursive:true,force:true});}
+},60000);
+
+test("a file that outgrew its budget since an earlier read is a concurrent edit and an oversized file stays a refusal",async()=>{
+ const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Original diagnostic fixture directory required");const ajv=new Ajv(),root=mkdtempSync(join(resolve(base),"sd-")),control=issued();
+ try{for(const row of corpus.drift){expect(ajv.validate(schema.definitions.DriftCase,row)).toBe(true);const path=join(root,row.name+".rs"),reader=createPhysicalCargoSourceReaderV1(false),request={version:1 as const,root,expectedBytes:null,maximumBytes:row.maximumBytes,remainingFiles:1};
+   if(row.firstBytes!==null){writeFileSync(path,Buffer.alloc(row.firstBytes,65));await reader.read(path,{...request,maximumBytes:Math.max(row.firstBytes,row.maximumBytes)},control).catch(()=>null);}
+   if(row.firstBytes!==row.laterBytes||row.firstBytes===null){writeFileSync(path,Buffer.alloc(row.laterBytes,66));utimesSync(path,new Date(Date.now()+5000),new Date(Date.now()+5000));}
+   const failure=await reader.read(path,request,control).then(()=>undefined,(error:unknown)=>error);
+   if(row.verdict==="accepted")expect(failure).toBeUndefined();
+   else if(row.verdict==="concurrent-edit")expect(failure).toMatchObject({code:churnProtocolV1().concurrentEditCode,reason:"identity",path});
+   else expect(failure).toMatchObject({key:"process.source.read-bytes-exceeded"});}}finally{rmSync(root,{recursive:true,force:true});}
 },60000);

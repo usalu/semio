@@ -7,12 +7,12 @@
  * @see ../📡️session/🟦️.ts — the solver client
  * @see ../🖌️overlay/🟦️.ts — the renderer
  */
-import { CAMERAS, axonometricCamera, evaluate, formatNumber, moveFlow, project } from "@teaching/staffage";
+import { CAMERAS, axonometricCamera, cycleOf, evaluate, formatNumber, moveFlow, project } from "@teaching/staffage";
 import type { Asset, DisplayRange, DrawingScene, Environment, EvaluationQuery, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, Language, PlanarViewpoint, Viewpoint } from "@teaching/staffage";
-import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
+import { absoluteFrameTime, type ClockState, type StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator } from "../../🌐️i18n/🟦️.ts";
 import type { SceneFrame } from "../../🧮️pipeline/🟦️.ts";
-import { flowPeriodS, windSector } from "../🟦️.ts";
+import { flowCycleShift, flowPeriodS, windSector } from "../🟦️.ts";
 import { FlowOverlay, type FlowProjection } from "../🖌️overlay/🟦️.ts";
 import { FlowSession, type FlowStatus } from "../📡️session/🟦️.ts";
 
@@ -24,6 +24,7 @@ export type FlowStageOptions = {
   readonly conditions?: FlowConditions;
   readonly detail?: FlowMarkDetail;
   readonly clock: StaffageClock | null;
+  readonly clipFrameTime?: (state: ClockState) => number;
   readonly layers: readonly FlowLayer[];
   readonly theme: "light" | "dark";
   readonly range: DisplayRange;
@@ -72,7 +73,7 @@ const CSS = `
 .semio-flow-status{position:absolute;inline-size:1px;block-size:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 `;
 
-const solveKey = (options: FlowStageOptions): string => JSON.stringify([options.asset.id, options.query.kind, options.query.kind === "pose" ? options.query.pose : options.query.kind === "clip" ? options.query.clip : null, options.environment, options.conditions ?? {}, options.layers.includes("pathlines")]);
+const solveKey = (options: FlowStageOptions): string => JSON.stringify([options.asset.id, options.query.kind, options.query.kind === "pose" ? options.query.pose : options.query.kind === "clip" ? [options.query.clip, options.query.space ?? "actor"] : null, options.environment, options.conditions ?? {}, options.layers.includes("pathlines")]);
 
 /** 🗺️ How the world lands on a drawing that fills `host`: the paper mapping of `scene` in `viewpoint`, through the paper window the figure shows (the whole scene when none), fitted and centred as the inline SVG is, seen from the eye of the viewpoint (so the marks behind the body are hidden as on paper). `null` while the host has no size. */
 export function paperProjection(host: { readonly clientWidth: number; readonly clientHeight: number } | null, scene: DrawingScene, window: SceneFrame | undefined, viewpoint: Viewpoint): FlowProjection | null {
@@ -144,7 +145,7 @@ export class FlowStage {
   #shown: FlowField | null = null;
   #disposed = false;
   #stride: { readonly x: number; readonly y: number; readonly z: number } | null = null;
-  readonly #moved = new WeakMap<FlowField, FlowField>();
+  readonly #moved = new WeakMap<FlowField, { readonly cycle: number; readonly field: FlowField }>();
 
   constructor(parent: HTMLElement, options: FlowStageOptions) {
     const doc = parent.ownerDocument;
@@ -289,22 +290,23 @@ export class FlowStage {
     if (this.#status.textContent !== spoken) this.#status.textContent = spoken;
   }
 
-  /** 🚶️ The field around the figure the clock shows: a loop in which the figure travels (a walk cycle) is solved at a later round of the same phase, so the field is moved back by the whole rounds the rig root travelled since (`moveFlow`); the stride of one round is evaluated once per solve. */
+  /** 🚶️ The developed field at the displayed round of the traveling figure. The stride of one round is evaluated once per solve. */
   #around(flow: FlowField | null): FlowField | null {
     if (flow === null) return null;
     const { asset, query } = this.#options;
     const periodS = flowPeriodS(asset, query);
     if (query.kind !== "clip" || periodS <= 0) return flow;
+    const clock = this.#options.clock;
+    const cycle = cycleOf(clock === null ? query.timeS : (this.#options.clipFrameTime ?? absoluteFrameTime)(clock.state), periodS, true);
     const kept = this.#moved.get(flow);
-    if (kept !== undefined) return kept;
+    if (kept?.cycle === cycle) return kept.field;
     if (this.#stride === null) {
       const from = evaluate(asset, { ...query, timeS: 0 }).bones[asset.rig.root]?.frame.o;
       const to = evaluate(asset, { ...query, timeS: periodS }).bones[asset.rig.root]?.frame.o;
       this.#stride = from === undefined || to === undefined ? { x: 0, y: 0, z: 0 } : { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
     }
-    const rounds = Math.floor(flow.timeS / periodS + 1e-9);
-    const moved = moveFlow(flow, { x: -rounds * this.#stride.x, y: -rounds * this.#stride.y, z: -rounds * this.#stride.z });
-    this.#moved.set(flow, moved);
+    const moved = moveFlow(flow, flowCycleShift(flow.timeS, periodS, cycle, this.#stride));
+    this.#moved.set(flow, { cycle, field: moved });
     return moved;
   }
 

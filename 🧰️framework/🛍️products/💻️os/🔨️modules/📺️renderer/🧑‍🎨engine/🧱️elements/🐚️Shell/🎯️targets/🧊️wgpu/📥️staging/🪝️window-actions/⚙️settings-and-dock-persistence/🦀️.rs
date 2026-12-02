@@ -67,6 +67,8 @@ impl<'ctx> WindowActionsCtx<'ctx> {
 
     /// 🧭️ Advances one document-load boundary before releasing its dependent effects.
     pub fn poll_deferred_document_effects(&mut self) -> bool {
+        let owner = self.document_effect_session();
+        self.settle.document_load_operations.bind(owner);
         let Some(load) = self.settle.deferred_document_load.take() else {
             let Some(batch) = self.settle.held_host_effects.pop_front() else { return false; };
             if batch.session == self.document_effect_session() {
@@ -75,37 +77,77 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             return true;
         };
         match load {
-            DeferredDocumentLoad::Queued { pack, spr, following } => {
+            DeferredDocumentLoad::Queued { pack, spr, origin, following } => {
                 let Some((plugin_id, instance_id)) = self.document_effect_session() else { return true; };
                 if following.session.as_ref().is_none_or(|(id, instance)| id != &plugin_id || *instance != instance_id) {
                     return true;
                 }
+                if origin.as_ref().is_some_and(|origin| origin.receiver != instance_id) {
+                    return true;
+                }
                 let Some(plugin) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id).cloned() else { return true; };
+                let operation = match origin.as_ref() {
+                    Some(origin) => {
+                        let (Ok(operation), Ok(generation)) = (origin.operation.parse::<u64>(), origin.generation.parse::<u64>()) else { return true; };
+                        if operation.to_string() != origin.operation || generation.to_string() != origin.generation { return true; }
+                        Some(semio_renderer_wgpu_shell_surfaces::DocumentLoadOperation { plugin: plugin_id.clone(), instance: instance_id, operation, generation })
+                    }
+                    None => None,
+                };
+                let cancel = match operation.as_ref().map(|key| self.settle.document_load_operations.reserve(key.clone())).transpose() {
+                    Ok(cancel) => cancel,
+                    Err(error) => { self.prefs.note_dispatch_fault(error, &mut self.chrome); return true; }
+                };
+                if cancel.as_ref().is_some_and(|cancel| cancel.load(std::sync::atomic::Ordering::Acquire)) {
+                    if let Some(operation) = &operation { self.settle.document_load_operations.finish(operation, false); }
+                    return true;
+                }
                 let (sender, completion) = std::sync::mpsc::channel();
                 let load = async move {
-                    let result = plugin.load_app_document_pack(instance_id, &pack, &spr).await;
+                    let result = match (origin, cancel) {
+                        (Some(origin), Some(cancel)) => plugin.load_operation_document_pack(instance_id, &pack, &spr, &origin, &cancel).await,
+                        _ => plugin.load_app_document_pack(instance_id, &pack, &spr).await,
+                    };
                     let _ = sender.send(result);
                 };
                 #[cfg(not(target_arch = "wasm32"))]
                 self.settle.submit_shell_io_future(async move { load.await; ShellIoCompletion::Finished });
                 #[cfg(target_arch = "wasm32")]
                 semio_renderer_wgpu_host_base::spawn_app_task(load);
-                self.settle.deferred_document_load = Some(DeferredDocumentLoad::Loading { completion, following });
+                self.settle.deferred_document_load = Some(DeferredDocumentLoad::Loading { completion, operation, following });
             }
-            DeferredDocumentLoad::Loading { following, .. } if following.session != self.document_effect_session() => {}
-            DeferredDocumentLoad::Loading { completion, following } => match completion.try_recv() {
+            DeferredDocumentLoad::Loading { operation, following, .. } if following.session != self.document_effect_session() => {
+                if let Some(operation) = &operation {
+                    if let Some(plugin) = self.plugins.plugins.iter().find(|plugin| plugin.plugin_id == operation.plugin) {
+                        plugin.cancel_operation_document_load(operation.instance, operation.operation, operation.generation);
+                    }
+                    self.settle.document_load_operations.finish(operation, false);
+                }
+            }
+            DeferredDocumentLoad::Loading { completion, operation, following } => match completion.try_recv() {
                 Err(std::sync::mpsc::TryRecvError::Empty) => {
-                    self.settle.deferred_document_load = Some(DeferredDocumentLoad::Loading { completion, following });
+                    self.settle.deferred_document_load = Some(DeferredDocumentLoad::Loading { completion, operation, following });
                     return false;
                 }
                 Ok(Ok(())) => {
+                    let cancelled = operation.as_ref().is_some_and(|operation| self.settle.document_load_operations.finish(operation, true));
+                    if cancelled {
+                        let code = "interactive-job.cancellation-already-finished";
+                        if let Some((en, de)) = semio_framework::kernel::framework_fault_notice(code) {
+                            let text = semio_ui_locale::LocalizedLabel::native(en, de).resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string();
+                            self.chrome.show_transient_notice(text, semio_framework::Severity::Warning, Some(code));
+                        }
+                    }
                     self.settle.owe_refresh(UiDirtyScope::Full);
                     self.apply_host_effects_until_load(&following.controller_id, following.effects);
                 }
                 Ok(Err(error)) => {
-                    let _ = self.prefs.note_refused_open(error, &mut self.chrome);
+                    let cancelled = operation.as_ref().is_some_and(|operation| self.settle.document_load_operations.finish(operation, false));
+                    if !cancelled || !(error.text.contains("document.load-cancelled") || error.text.contains("AbortError")) {
+                        let _ = self.prefs.note_refused_open(error, &mut self.chrome);
+                    }
                 }
-                _ => {}
+                _ => { if let Some(operation) = &operation { self.settle.document_load_operations.finish(operation, false); } }
             },
         }
         true
@@ -130,7 +172,18 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 }
                 semio_framework::kernel::Effect::LoadDocument { pack, spr } => {
                     self.settle.deferred_document_load = Some(DeferredDocumentLoad::Queued {
-                        pack, spr,
+                        pack, spr, origin: None,
+                        following: DeferredHostEffects {
+                            session: self.document_effect_session(),
+                            controller_id: controller_id.into(),
+                            effects: effects.collect(),
+                        },
+                    });
+                    return;
+                }
+                semio_framework::kernel::Effect::LoadOperationDocument { pack, spr, origin } => {
+                    self.settle.deferred_document_load = Some(DeferredDocumentLoad::Queued {
+                        pack, spr, origin: Some(origin),
                         following: DeferredHostEffects {
                             session: self.document_effect_session(),
                             controller_id: controller_id.into(),

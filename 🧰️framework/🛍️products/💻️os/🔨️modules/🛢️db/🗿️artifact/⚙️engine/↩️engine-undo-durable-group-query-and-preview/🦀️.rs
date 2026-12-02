@@ -71,11 +71,11 @@ impl ArtifactEngine {
     /// 📓️ Appends one Store-admitted fixed-three decision as a forced-Fsync event on this
     /// authority's already-retained WAL writer. Admission and capacity rejection complete before
     /// storage I/O; every error returned by `submit` remains an uncertain durable outcome.
-    pub async fn append_durable_group_decision(&mut self, record: store::durable_group::DurableOwnedGroupJournalRecordV1, cancelled: Arc<std::sync::atomic::AtomicBool>, now_ms: u64) -> Result<ArtifactDurableGroupJournalAppendV1, DbError> {
+    pub async fn append_durable_group_decision(&mut self, record: store::durable_group::DurableOwnedGroupJournalRecordV1, cancelled: db_wal_log::WalJournalCancellation, now_ms: u64) -> Result<ArtifactDurableGroupJournalAppendV1, DbError> {
         if let Some(receipt) = self.durable_group_receipts.get(record.decision_sha256()) {
             return Ok(ArtifactDurableGroupJournalAppendV1::Committed(receipt.clone()));
         }
-        if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+        if cancelled.is_cancelled() {
             return Ok(ArtifactDurableGroupJournalAppendV1::Absent);
         }
         let head_edit_id = protocol::MutationId(record.parent_edit_id().to_string());
@@ -90,7 +90,7 @@ impl ArtifactEngine {
         if document.artifact_id != self.protocol_document.0 {
             return Ok(ArtifactDurableGroupJournalAppendV1::Rejected(DbError::InvalidArgument("durable group decision anchor targets a different document".to_string())));
         }
-        let mut control = db_wal_log::WalCursorControl::new(cancelled.clone(), std::time::Instant::now() + std::time::Duration::from_secs(30), 1_000_000)?;
+        let mut control = db_wal_log::WalCursorControl::for_journal(&cancelled, std::time::Instant::now() + std::time::Duration::from_secs(30), 1_000_000)?;
         let event = match admit_wal_bytes(canonical_pack, db_io_core::DB_IO_MAX_READ_BYTES, &mut control).await {
             Ok(event) => event,
             Err(error) => return Ok(ArtifactDurableGroupJournalAppendV1::Rejected(error)),
@@ -104,7 +104,7 @@ impl ArtifactEngine {
             let close = close_wal_record_batch(&mut records).await;
             return Ok(ArtifactDurableGroupJournalAppendV1::Rejected(close.err().unwrap_or(error)));
         }
-        if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+        if cancelled.is_cancelled() {
             close_wal_record_batch(&mut records).await?;
             return Ok(ArtifactDurableGroupJournalAppendV1::Absent);
         }

@@ -2,6 +2,7 @@ import{randomBytes}from"node:crypto";
 import{mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import{bindCatalogV1,handleTextV1}from"../../🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import{storeGateV1,type StoreSkipV1}from"../🔌️store-gate/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 🏷️ The policy of the declared file claims: where the events live, how long a claim lives, the limits of a path, an agent name and an output folder.
@@ -100,12 +101,14 @@ export function claimInputRefusalTextV1(kind:"invalid-path"|"invalid-agent",valu
  return language==="both"?one("en")+" / "+one("de"):one(language);
 }
 
-export type ClaimDirectoriesV1=Readonly<{write:string;read:readonly string[]}>;
+export type ClaimDirectoriesV1=Readonly<{write:string;read:readonly string[];skipped?:StoreSkipV1}>;
 
-/** 📍️ Where the events live: without a fleet store (`SEMIO_FLEET_STORE_ROOT`) one local folder `.cache/f/claims` (never replicated); with one, each origin writes only its own `origins/<origin>/claims` and everybody reads the folders of all origins, so agents on other machines see who edits what. */
+/** 📍️ Where the events live: without a fleet store (`SEMIO_FLEET_STORE_ROOT`) one local folder `.cache/f/claims` (never replicated); with one, each origin writes only its own `origins/<origin>/claims` and everybody reads the folders of all origins, so agents on other machines see who edits what. The store is listed only while `storeGateV1` has a fresh `ok` for it (settle it first); otherwise the local folder is used and `skipped` says why in both languages.
+ * @see ../🔌️store-gate/🟦️.ts */
 export function claimDirectoriesV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;origin?:string}>):ClaimDirectoriesV1{
  const local=join(input.root,...FILE_CLAIMS_POLICY_V1.localDirectory),store=input.environment.SEMIO_FLEET_STORE_ROOT;
  if(store===undefined||store===""||input.origin===undefined||input.origin==="")return Object.freeze({write:local,read:Object.freeze([local])});
+ if(!storeGateV1.open(store))return Object.freeze({write:local,read:Object.freeze([local]),skipped:storeGateV1.skip(store)});
  const origins=join(store,...FILE_CLAIMS_POLICY_V1.fleetOriginsDirectory),own=join(origins,input.origin,FILE_CLAIMS_POLICY_V1.fleetClaimsDirectory);
  let names:string[]=[];
  try{names=readdirSync(origins);}catch{}

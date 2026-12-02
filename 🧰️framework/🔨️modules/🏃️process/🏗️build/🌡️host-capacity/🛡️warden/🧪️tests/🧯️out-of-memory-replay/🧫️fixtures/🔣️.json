@@ -3887,217 +3887,7 @@
       "second": 3,
       "availableMegabytes": 5943,
       "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 14,
-      "availableMegabytes": 5562,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "suspend",
-        3,
-        "guard",
-        75
-       ],
-       [
-        "suspend",
-        6,
-        "guard",
-        972
-       ]
-      ]
-     },
-     {
-      "second": 135,
-      "availableMegabytes": 5645,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "resume",
-        3,
-        "overdue",
-        75
-       ],
-       [
-        "resume",
-        6,
-        "overdue",
-        972
-       ],
-       [
-        "suspend",
-        7,
-        "guard",
-        861
-       ]
-      ]
-     },
-     {
-      "second": 179,
-      "availableMegabytes": 3957,
-      "pressure": "normal",
       "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 182,
-      "availableMegabytes": 3691,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 187,
-      "availableMegabytes": 3698,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 189,
-      "availableMegabytes": 3910,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 202,
-      "availableMegabytes": 3942,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 203,
-      "availableMegabytes": 3889,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 255,
-      "availableMegabytes": 3929,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "resume",
-        7,
-        "overdue",
-        861
-       ],
-       [
-        "suspend",
-        3,
-        "guard",
-        75
-       ],
-       [
-        "suspend",
-        6,
-        "guard",
-        972
-       ]
-      ]
-     },
-     {
-      "second": 286,
-      "availableMegabytes": 4301,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 289,
-      "availableMegabytes": 4535,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 357,
-      "availableMegabytes": 3711,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 359,
-      "availableMegabytes": 3827,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 376,
-      "availableMegabytes": 4752,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "resume",
-        3,
-        "overdue",
-        75
-       ],
-       [
-        "resume",
-        6,
-        "overdue",
-        972
-       ],
-       [
-        "suspend",
-        7,
-        "guard",
-        861
-       ]
-      ]
-     },
-     {
-      "second": 392,
-      "availableMegabytes": 4915,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 393,
-      "availableMegabytes": 5423,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 496,
-      "availableMegabytes": 5686,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "resume",
-        7,
-        "overdue",
-        861
-       ]
-      ]
-     },
-     {
-      "second": 501,
-      "availableMegabytes": 5461,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 503,
-      "availableMegabytes": 5593,
-      "pressure": "normal",
-      "level": "guard",
       "actions": []
      }
     ],
@@ -4157,28 +3947,8 @@
       "second": 3,
       "availableMegabytes": 4323,
       "pressure": "normal",
-      "level": "guard",
+      "level": "calm",
       "actions": []
-     },
-     {
-      "second": 14,
-      "availableMegabytes": 3942,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "suspend",
-        3,
-        "guard",
-        75
-       ],
-       [
-        "suspend",
-        6,
-        "guard",
-        972
-       ]
-      ]
      },
      {
       "second": 96,
@@ -4197,39 +3967,6 @@
      {
       "second": 98,
       "availableMegabytes": 4139,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 135,
-      "availableMegabytes": 5138,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "resume",
-        3,
-        "overdue",
-        75
-       ],
-       [
-        "resume",
-        6,
-        "overdue",
-        972
-       ],
-       [
-        "suspend",
-        7,
-        "guard",
-        861
-       ]
-      ]
-     },
-     {
-      "second": 179,
-      "availableMegabytes": 3450,
       "pressure": "normal",
       "level": "calm",
       "actions": []
@@ -4259,111 +3996,6 @@
       "availableMegabytes": 5024,
       "pressure": "normal",
       "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 189,
-      "availableMegabytes": 5236,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 202,
-      "availableMegabytes": 5268,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 203,
-      "availableMegabytes": 5215,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 255,
-      "availableMegabytes": 5255,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "suspend",
-        3,
-        "guard",
-        75
-       ]
-      ]
-     },
-     {
-      "second": 286,
-      "availableMegabytes": 5627,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 289,
-      "availableMegabytes": 5861,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 357,
-      "availableMegabytes": 5037,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 359,
-      "availableMegabytes": 5153,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 376,
-      "availableMegabytes": 6078,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "resume",
-        3,
-        "overdue",
-        75
-       ]
-      ]
-     },
-     {
-      "second": 392,
-      "availableMegabytes": 6241,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 393,
-      "availableMegabytes": 6749,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 501,
-      "availableMegabytes": 6787,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 503,
-      "availableMegabytes": 6919,
-      "pressure": "normal",
-      "level": "guard",
       "actions": []
      }
     ],
@@ -4420,28 +4052,8 @@
       "second": 3,
       "availableMegabytes": 3715,
       "pressure": "normal",
-      "level": "guard",
+      "level": "calm",
       "actions": []
-     },
-     {
-      "second": 14,
-      "availableMegabytes": 3334,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "suspend",
-        3,
-        "guard",
-        75
-       ],
-       [
-        "suspend",
-        6,
-        "guard",
-        972
-       ]
-      ]
      },
      {
       "second": 55,
@@ -4467,63 +4079,7 @@
       "second": 56,
       "availableMegabytes": 4624,
       "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 135,
-      "availableMegabytes": 5250,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "resume",
-        3,
-        "overdue",
-        75
-       ]
-      ]
-     },
-     {
-      "second": 179,
-      "availableMegabytes": 3562,
-      "pressure": "normal",
       "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 182,
-      "availableMegabytes": 3296,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 187,
-      "availableMegabytes": 3303,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 189,
-      "availableMegabytes": 3515,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 202,
-      "availableMegabytes": 3547,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 203,
-      "availableMegabytes": 3494,
-      "pressure": "normal",
-      "level": "guard",
       "actions": []
      },
      {
@@ -4537,22 +4093,8 @@
       "second": 240,
       "availableMegabytes": 3328,
       "pressure": "normal",
-      "level": "guard",
+      "level": "calm",
       "actions": []
-     },
-     {
-      "second": 255,
-      "availableMegabytes": 3534,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "suspend",
-        3,
-        "guard",
-        75
-       ]
-      ]
      },
      {
       "second": 261,
@@ -4565,35 +4107,7 @@
       "second": 264,
       "availableMegabytes": 3216,
       "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 286,
-      "availableMegabytes": 3906,
-      "pressure": "normal",
       "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 289,
-      "availableMegabytes": 4140,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 357,
-      "availableMegabytes": 3316,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 359,
-      "availableMegabytes": 3432,
-      "pressure": "normal",
-      "level": "guard",
       "actions": []
      },
      {
@@ -4607,49 +4121,7 @@
       "second": 369,
       "availableMegabytes": 3872,
       "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 376,
-      "availableMegabytes": 4357,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": [
-       [
-        "resume",
-        3,
-        "overdue",
-        75
-       ]
-      ]
-     },
-     {
-      "second": 392,
-      "availableMegabytes": 4520,
-      "pressure": "normal",
       "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 393,
-      "availableMegabytes": 5028,
-      "pressure": "normal",
-      "level": "guard",
-      "actions": []
-     },
-     {
-      "second": 501,
-      "availableMegabytes": 5066,
-      "pressure": "normal",
-      "level": "calm",
-      "actions": []
-     },
-     {
-      "second": 503,
-      "availableMegabytes": 5198,
-      "pressure": "normal",
-      "level": "guard",
       "actions": []
      }
     ],

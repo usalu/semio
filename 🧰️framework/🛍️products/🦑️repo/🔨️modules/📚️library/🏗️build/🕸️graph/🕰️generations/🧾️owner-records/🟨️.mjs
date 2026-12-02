@@ -24,6 +24,12 @@ export function makeOwnerRecordV1({row,reads,inference,inputs=null,fragment,impl
  return Object.freeze({version:1,kind:"edges",name:row.name,id:digestOf([row.name,inference,inputs,implementation,readsDigest]),inference,inputs,fragment,implementation,keys,stamps:stampsOf(keys,index),readsDigest,seq,at,by});
 }
 
+/** 🔀️ The record that names `fragment` instead (and as its inference result when the record named the same document twice) with the counter `seq`: how a record moves between machines whose copies of one fragment document carry different names because the root of the checkout is inside its bytes. Everything the record says about validity stays, the id is made again. */
+export function retargetOwnerRecordV1(record,{fragment,seq=record.seq}){
+ const inference=record.inference===record.fragment?fragment:record.inference;
+ return Object.freeze({...record,inference,fragment,seq,id:digestOf([record.name,inference,record.inputs,record.implementation,record.readsDigest])});
+}
+
 /** 🔍️ Admits one stored record: closed, bounded, keys strictly ascending, the id the digest of its content. */
 export function readOwnerRecordV1(bytes){
  if(bytes.length>P.maximumRecordBytes)throw fail("Record within its byte limit required");
@@ -81,7 +87,7 @@ export function closureReadyV1(view,names){
  return Object.freeze({ready:blockers.length===0,blockers});
 }
 
-/** 🗄️ The immutable record store on a file port: one file per record, never overwritten; the head of an owner is its newest file. `put` writes once (false when the record exists), `nextSeq` is the next counter of an owner, `heads` answers the newest `headRecords` readable records per owner newest first plus the count of damaged or foreign files, `sweep` removes records beyond the newest `retain` except pinned ones and those younger than the minimum age (older ones stay for the rollback of an edit). Concurrent writers of one owner leave both files and every reader picks the same newest by (seq, id). */
+/** 🗄️ The immutable record store on a file port: one file per record, never overwritten; the head of an owner is its newest file. `put` writes once (false when the record exists), `nextSeq` is the next counter of an owner, `heads` answers the newest `headRecords` readable records per owner newest first plus the count of damaged or foreign files, `fragments` answers the fragment documents the retained records of every owner name (what the retirement of old generations must keep, whoever derived or fetched them), `sweep` removes records beyond the newest `retain` except pinned ones and those younger than the minimum age (older ones stay for the rollback of an edit). Concurrent writers of one owner leave both files and every reader picks the same newest by (seq, id). */
 export function createOwnerRecordStoreV1({fs,root,now=Date.now}){
  const place=name=>{const h=sha(name);return`${root}/${h.slice(0,2)}/${h.slice(2,34)}`;};
  const files=async name=>(await fs.names(place(name))).filter(file=>FILE.test(file)).sort((a,b)=>cp(b,a));
@@ -105,6 +111,14 @@ export function createOwnerRecordStoreV1({fs,root,now=Date.now}){
    }};
    await Promise.all(Array.from({length:Math.min(P.readParallel,queue.length)},work));
    return{heads,corrupt};
+  },
+  async fragments({signal}={}){
+   const out=new Set();
+   for(const prefix of await fs.names(root))for(const hash of await fs.names(`${root}/${prefix}`)){
+    signal?.throwIfAborted();
+    for(const file of(await fs.names(`${root}/${prefix}/${hash}`)).filter(file=>FILE.test(file)).sort((a,b)=>cp(b,a)).slice(0,P.retain)){const bytes=await fs.read(`${root}/${prefix}/${hash}/${file}`);if(bytes)try{out.add(readOwnerRecordV1(bytes).fragment);}catch{}}
+   }
+   return out;
   },
   async sweep({names,pinned=new Set(),signal}){
    const prefixes=new Set([...pinned].map(id=>id.slice(0,P.idDigits)));let removed=0,kept=0;

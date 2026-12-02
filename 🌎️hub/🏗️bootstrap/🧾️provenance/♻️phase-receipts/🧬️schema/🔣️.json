@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/hub/bootstrap/phase-receipt.json",
+  "title": "Resumable Release Phase Receipt",
+  "$defs": {
+    "Sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "PhaseKeyInputV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generationId", "phase", "inputHashes", "recipe", "lockfileSha256", "toolchain", "target", "features", "prerequisiteReceiptIds"],
+      "properties": {
+        "generationId": { "type": "string", "minLength": 1 },
+        "phase": { "type": "string", "minLength": 1 },
+        "inputHashes": { "type": "array", "items": { "$ref": "#/$defs/Sha256" } },
+        "recipe": { "type": "string", "minLength": 1 },
+        "lockfileSha256": { "$ref": "#/$defs/Sha256" },
+        "toolchain": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "prerequisiteReceiptIds": { "type": "array", "items": { "$ref": "#/$defs/Sha256" } }
+      }
+    },
+    "PhaseReceiptV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "key", "keySha256", "witness", "receiptId"],
+      "properties": {
+        "schema": { "const": "semio.hub.phase-receipt/v1" },
+        "key": { "$ref": "#/$defs/PhaseKeyInputV1" },
+        "keySha256": { "$ref": "#/$defs/Sha256" },
+        "witness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sha256", "byteLength"],
+          "properties": { "sha256": { "$ref": "#/$defs/Sha256" }, "byteLength": { "type": "integer", "minimum": 0 } }
+        },
+        "receiptId": { "$ref": "#/$defs/Sha256" }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# WFC Live Solve Attempt
+
+On 2026-12-02, the WFC 3D native `examples_outcome` suite was selected because it calls the live `solve_with_clock` for the two-room corridor, facade strip, and tower stack, and compares each complete assignment with its committed deterministic outcome. A separate checker in the suite verifies each committed assignment against declared tiles, pins, and every edge's rule. This is the intended execution and witness; reading it does not prove that the solver passed.
+
+From the WFC 3D workspace, `repo cargo --store=shared --configuration=prototype -- test -p semio-s-artifact-wfc-3d --lib examples_outcome` remained at consistent source snapshot capture and was cancelled. No solve ran and no test result is claimed. A search of the WFC TypeScript sources found the relation enumeration but no TypeScript solve implementation. The prototype browser cache had only FEM modules, so there was no prepared WFC browser module to exercise as an alternative. The previous WFC 2D result remains limited to mutation and persistence.
+
+Resume by running the same canonical Cargo command after source snapshot preparation is available, then record the actual test result. No WFC solve defect was established.
+
+## Isolated native fallback
+
+A separate ticket-owned standalone harness, `wfc-solve-harness`, imports the real 3D artifact with its testkit feature. It calls `solve_with_job` for the corridor, facade, and tower examples, compares their full assignments with the committed JSON and independently checks the declared tiles, pins, and each graph edge's allowed/forbidden rules. These are intended assertions only: the harness did not run.
+
+Offline Cargo resolved the isolated harness and compiled the artifact and harness in `J:/t/codex-wfc-harness` and `J:/t/codex-wfc-harness-build` without modifying the shared WFC lock. The default MSVC link stalled for several minutes with unchanged read/write counts and almost no CPU growth. A subsequent final-crate rust-lld Cargo attempt stalled in rustc after its cached diagnostic pass. Direct pinned rust-lld against the preserved original response file also stalled; a bounded two-minute retry with `/threads:1` made virtually no CPU progress and was cancelled. A separate tiny program was reported by the parent to link with both tools, so this is scoped to the large harness link and host state; it is not evidence of a general toolchain startup failure. The original object set and linker arguments remain at `J:/t/codex-wfc-harness-build/debug/build/wfc-solve-evidence/80b1c449ad2d2398/out/rustcV1NaII/linker-arguments` for investigation. The manually authored harness inputs remain in the ticket; generated lock copies were removed.
+
+Static inspection also found broad potential lock drift in the original WFC 3D lock, including the absent optional `semio-s-artifact-stdio-contract-testing` dependency and several shared framework manifest edges. These observations are not a complete Cargo resolution diff, and no shared lock was edited. No actual WFC solve result or solver defect was established.

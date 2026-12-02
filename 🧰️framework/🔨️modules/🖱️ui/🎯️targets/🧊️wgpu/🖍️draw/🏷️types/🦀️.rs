@@ -36,7 +36,7 @@ mod group_alpha;
 pub use group_alpha::{GroupAlpha, GroupAlphaMark, GROUP_ALPHA_DEPTH};
 
 #[cfg(test)]
-#[path = "🫥️group-alpha-tests/🦀️.rs"]
+#[path = "🫥️group-alpha/🧪️tests/🔬️unit/🦀️.rs"]
 mod group_alpha_tests;
 
 #[path = "🎞️chrome-motion/🦀️.rs"]

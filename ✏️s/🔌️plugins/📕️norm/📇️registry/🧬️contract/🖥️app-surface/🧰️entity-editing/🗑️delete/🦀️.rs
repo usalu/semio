@@ -45,7 +45,7 @@ pub fn delete_edits(tree: &DslValue, collection: &str, ids: &[String]) -> Result
     if ids.is_empty() {
         return Err(DeleteRefusal::Nothing);
     }
-    let rows = tree.get(collection).and_then(DslValue::as_array).ok_or_else(|| DeleteRefusal::UnknownCollection(collection.to_owned()))?;
+    let rows = get_value_at_path(tree, collection).ok().and_then(DslValue::as_array).ok_or_else(|| DeleteRefusal::UnknownCollection(collection.to_owned()))?;
     let mut indices = ids
         .iter()
         .map(|id| rows.iter().position(|row| object_id_field(row) == Some(id.as_str())).ok_or_else(|| DeleteRefusal::UnknownId { collection: collection.to_owned(), id: id.clone() }))

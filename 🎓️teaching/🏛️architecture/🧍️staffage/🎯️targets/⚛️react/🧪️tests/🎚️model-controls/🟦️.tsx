@@ -265,23 +265,21 @@ describe("🔗️ one scale and one view for 2D and 3D", () => {
     expect(editor()).toBeNull();
   });
 
-  it("patches the viewer state from the stage, so the scale and view radio groups of the viewer show the same choice", async () => {
+  it("offers one scale and representation selector beside the camera controls", async () => {
     const patches: Partial<ViewerState>[] = [];
     const { container } = render(<Stateful patches={patches} />);
-    await waitFor(() => expect(container.querySelector("[data-model-stage]")!.getAttribute("data-state")).toBe("ready"), { timeout: 60000 });
-    expect(checked("Drawing scale")).toEqual(["1:100"]);
-    fireEvent.click(container.querySelector("[data-group=scale] [data-scale='200']")!);
+    await waitFor(() => expect(container.querySelector("[data-model-stage]")?.getAttribute("data-state")).toBe("ready"), { timeout: 60000 });
+    expect(screen.queryByRole("button", { name: "1:100" })).toBeNull();
+    expect(screen.queryByRole("button", { name: VIEW_NAMES.thermal.en })).toBeNull();
+    expect(screen.getByRole("combobox", { name: ENGLISH["model.camera"] })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "1:200" }));
     expect(patches.at(-1)).toEqual({ scale: 200 });
-    expect(checked("Drawing scale")).toEqual(["1:200"]);
-    fireEvent.click(container.querySelector("[data-group=mode] [data-view='thermal']")!);
+    fireEvent.click(screen.getByRole("radio", { name: VIEW_NAMES.thermal.en }));
     expect(patches.at(-1)).toEqual({ view: "thermal" });
-    expect(checked("Representation")).toEqual([VIEW_NAMES.thermal.en]);
-    expect(container.querySelector("[data-model-stage]")!.getAttribute("data-view")).toBe("thermal");
     fireEvent.click(screen.getByRole("radio", { name: "Plan (top view)" }));
     await waitFor(() => expect(container.querySelector("[data-model-stage]")).toBeNull());
     expect(checked("Drawing scale")).toEqual(["1:200"]);
     expect(checked("Representation")).toEqual([VIEW_NAMES.thermal.en]);
-    expect(container.querySelector("svg")).not.toBeNull();
   });
 
   it("changes the stage when the radio groups of the viewer change, and marks the scale without a model in the viewer's own scale group with its reason", async () => {
@@ -289,7 +287,7 @@ describe("🔗️ one scale and one view for 2D and 3D", () => {
     const { container } = render(<Stateful patches={patches} />);
     await waitFor(() => expect(container.querySelector("[data-model-stage]")!.getAttribute("data-state")).toBe("ready"), { timeout: 60000 });
     fireEvent.click(within(screen.getByRole("radiogroup", { name: "Drawing scale" })).getByRole("radio", { name: "1:50" }));
-    await waitFor(() => expect(pressed([...container.querySelectorAll<HTMLButtonElement>("[data-group=scale] button")])).toEqual(["50"]));
+    await waitFor(() => expect(container.querySelector("[data-model-stage]")?.getAttribute("data-scale")).toBe("50"));
     const radio = within(screen.getByRole("radiogroup", { name: "Drawing scale" })).getByRole("radio", { name: /1:500/u });
     expect(radio.getAttribute("aria-disabled")).toBe("true");
     expect(radio.getAttribute("aria-description") ?? radio.getAttribute("title")).toContain("The smallest part is 0.3 mm on paper.");
@@ -301,7 +299,7 @@ describe("🔗️ one scale and one view for 2D and 3D", () => {
   it("is German in the viewer too", async () => {
     const { container } = render(<Stateful patches={[]} language="de" />);
     await waitFor(() => expect(container.querySelector("[data-model-stage]")!.getAttribute("data-state")).toBe("ready"), { timeout: 60000 });
-    expect(container.querySelector("[data-group=scale]")!.getAttribute("aria-label")).toBe(GERMAN["model.scale"]);
+    expect(screen.queryByRole("button", { name: "1:100" })).toBeNull();
     expect(screen.getByRole("radiogroup", { name: GERMAN["viewer.scale"] })).toBeTruthy();
   });
 });

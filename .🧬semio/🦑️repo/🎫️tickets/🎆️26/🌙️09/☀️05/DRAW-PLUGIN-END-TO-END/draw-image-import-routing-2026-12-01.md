@@ -1,0 +1,5 @@
+# Draw Image Import Routing
+
+Read-only source review: Draw Add Layer with `kind=image` invokes `import_image::request()`, and image drop invokes `request_at`; both emit `RequestFileOpen` with `readAs=dataUrl`, `importAction=importImage`, and args `parentId`/`insertIndex`. That authored effect does not include `originalMedia`. The framework raw-media picker can replace args with an `originalMedia` capsule when `app.original_picker_effect()` returns an issued picker; no Draw source references to those picker or raw-media hooks were found. Therefore the authored route points to ordinary host file selection followed by the direct actor importImage command, rather than the signed-ingress refusal branch. This is a source inference; the actual published effect has not been observed on the current component.
+
+SVG emits a separate `RequestFileOpen` for SVG text with no args, then an importSvg command. `journey-tools-keyboard-28.mjs` contains an Add Layer→Image→PNG chooser→layer→trace scenario; `journey-io-viewer-28.mjs` exercises SVG import and lists importImage only when checking Viewer edit controls, not as an image import.

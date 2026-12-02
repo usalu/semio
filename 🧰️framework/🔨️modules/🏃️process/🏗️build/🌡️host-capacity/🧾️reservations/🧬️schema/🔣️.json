@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/reservations/v1",
+  "title": "One effective reservation per owned process tree: synthetic and explicit grants are reconciled by process identity (pid, start, boot) and released at the end of their phase",
+  "definitions": {
+    "Grant": {
+      "description": "One grant held for an owned process tree: the identity of the tree root, who made it (explicit: the owner asked; synthetic: the broker assumed it), its phase, its megabytes, since when and whether its phase ended.",
+      "type": "object",
+      "required": ["id", "owner", "kind", "phase", "megabytes", "sinceMs", "ended"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "owner": {
+          "type": "object",
+          "required": ["pid", "startMs", "bootId"],
+          "additionalProperties": false,
+          "properties": {"pid": {"type": "integer", "minimum": 1}, "startMs": {"type": "integer", "minimum": 0}, "bootId": {"type": "string", "minLength": 1}}
+        },
+        "kind": {"enum": ["explicit", "synthetic"]},
+        "phase": {"type": "string", "minLength": 1},
+        "megabytes": {"type": "integer", "minimum": 0},
+        "sinceMs": {"type": "integer", "minimum": 0},
+        "ended": {"type": "boolean"}
+      }
+    },
+    "Release": {
+      "description": "Why a grant stops counting: its machine booted again (stale-boot), its owner does not live (owner-dead; a reused pid with another start is another identity), its phase ended (phase-ended), or another grant of the same tree is the effective one (superseded).",
+      "enum": ["stale-boot", "owner-dead", "phase-ended", "superseded"]
+    }
+  }
+}

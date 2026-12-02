@@ -1,0 +1,29 @@
+# Proved Component Replay With Live Play Frontend
+
+## Scope
+
+The desired verification has two separately stated inputs: components whose actual receipt source rows and delivered bytes are proved against one retained checkout, and the current live Play frontend/configuration. It is not proof that the frontend or complete repository matches that checkout. The default live-source freshness behavior must remain unchanged.
+
+## Existing boundaries
+
+`requireCheckoutSnapshotRootV1` checks the origin, receipt/row digest and snapshot directory name, but does not re-hash snapshot files. A replay must hold the snapshot for the full verification and hash actual source files against each receipt-bound canonical source list. `readComponentSourceVerdictV1(module, sourceRoot)` already parses and binds those rows to the receipt and hashes the actual source bytes, while `checkoutSnapshotProvesV1` compares lists against recorded snapshot rows. Both checks are needed, along with receipt, module, descriptor and bridge byte identity before and after staging/serving.
+
+`serveInstanceLayoutV1` already supplies per-owner module, activation and extension paths under the products partition. `seedServeInstanceV1` copies each component and hashes the staged bytes, but recalculates the component hash instead of comparing it with the supplied receipt row, and its activation identity differs from the shared activation's support-plus-module hash. A replay must verify exact pre- and post-copy component and support hashes and validate each relevant receipt binding rather than assuming the two digest forms are interchangeable. Artifact readers and publication APIs must retain the actual source and destination custody for the entire copy.
+
+A ticket-only orchestration cannot currently select a proved snapshot through the normal chain: `stagedComponentFacts` always hashes under its imported live root; `ActivationScript` writes the shared development runtime and hashes live owners; `stagePlaygroundSession` and `withPlaygroundSessionV1` use the shared products session root; Vite's normal builder fixes its session alias and activation component source roots to the live workspace. `serveInstanceRootsV1` and `FrameworkOsDevBuildInventoryV1.browserHost` isolate served module/activation/extension roots but do not change those freshness checks or the session alias. The activation plugin treats a mismatch as missing/stale and invokes a live build; substituting its checks or accepting stale state would not prove replay.
+
+## Smallest sound supported route
+
+Introduce an explicit schema-validated replay context containing the retained snapshot identity and isolated session/runtime roots. Its admission must validate the snapshot belongs to the actual workspace, keep it retained, and verify the actual bytes of every receipt-listed source. Route that context through existing session publication/reader, preparation and activation, component-freshness checks, and Vite activation-plugin source roots; no context means the exact existing live behavior. Restrict isolated output roots to an owned products namespace with bounded paths, not the snapshot itself. The ordinary Vite/frontend code and assets stay live and are reported separately. Use the existing artifact reader/destination and private instance APIs to create isolated session, extension, activation and serve outputs, with an explicit recheck across each copy and before serving. A stale, missing, unbound, foreign-snapshot or byte-substituted component refuses instead of falling back to a live build.
+
+This requires several shared ownership/selection surfaces. A ticket-only custom Vite wrapper that replaces `stagedComponentFacts` or redirects only the receipt check would skip normal validation, so it is not recommended. No production code was changed during this first pass.
+
+## Focused proof
+
+Use a two-root fixture: attest all component receipt rows and package bytes against retained A; change only the live component source to B; prove A remains valid for replay while the default live path rejects it. Verify isolated owned destinations and live frontend input are separate. Reject a changed A file, a missing row, altered module/descriptor/bridge bytes, an unrelated snapshot and failed/cancelled custody. Then run the normal Play interactions and report the exact snapshot and live frontend identities separately.
+
+## Neutral primitive fixture result
+
+The ticket-owned `play-replay-fixture.schema.json`, `play-replay-fixture.json`, `play-replay-oracle.py`, and `play-replay-fixture.test.ts` exercise real source-verdict and private-instance primitives with independently computed Python hashes. A lightweight native Bun run passed one test with 14 assertions: root A is current, divergent live root B is stale, an unbound source list is rejected, the private instance contains A's staged bytes and remains unchanged when its input bridge changes, and removal of an A source makes its verdict stale. The fixture cleans up its own generated files. The repo wrapper first executed a preliminary fixture with an invalid wasm size; after correction its retry remained queued for resource admission, so it was cancelled and the lightweight native test was used.
+
+This is a primitive two-root observation, not an authenticated checkout replay or proof of artifact-owner custody, frontend behavior, or a full Play integration. `requireCheckoutSnapshotRootV1` also does not by itself establish that the directory is under the workspace's actual snapshot base: replay admission must additionally bind it with `checkoutSnapshotOfV1`, retain it with `holdCheckoutSnapshotV1`, and check actual receipt-listed bytes. Retention does not itself make files immutable, so the byte checks must be repeated at the relevant custody boundaries. The shared source, session, activation, and Vite selection surfaces above remain necessary; no partially wired replay path was added.

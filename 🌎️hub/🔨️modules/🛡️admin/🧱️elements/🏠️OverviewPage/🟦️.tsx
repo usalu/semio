@@ -44,6 +44,8 @@ export function OverviewPage(): React.ReactElement {
 
   const rebuild = React.useCallback(() => {
     if (!overview) return;
+    setRebuildOperationId(null);
+    setRebuildStatus(null);
     setRebuilding(true);
     setMessage(null);
     client
@@ -110,12 +112,12 @@ export function OverviewPage(): React.ReactElement {
           {rebuilding && rebuildOperationId ? (
             <Button id="admin-overview-rebuild-cancel" icon="x" text={t("admin.spaces.cancel")} variant="ghost" onClick={() => client.cancelOperation(rebuildOperationId)} />
           ) : null}
-        {rebuildStatus?.progress ? (
+        {rebuilding && rebuildStatus?.progress ? (
           <SharedBorderRowCell className="text-sm text-muted-foreground" role="status">
             {rebuildStatus.progress.completedEvents}/{rebuildStatus.progress.totalEvents}
           </SharedBorderRowCell>
         ) : null}
-        {message ? <SharedBorderRowCell className="text-sm text-muted-foreground">{message}</SharedBorderRowCell> : null}
+        {message ? <SharedBorderRowCell role="status" className="text-sm text-muted-foreground">{message}</SharedBorderRowCell> : null}
       </SharedBorderRow>
     </AdminPage>
   );

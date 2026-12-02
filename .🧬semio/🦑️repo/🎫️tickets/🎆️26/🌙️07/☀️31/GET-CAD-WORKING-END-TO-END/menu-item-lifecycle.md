@@ -1,0 +1,5 @@
+# Context Menu Item Lifecycle
+
+Unknown action and command IDs panic through `debug_assert!` in debug builds and are omitted in release builds. The builder tracks whether the latest attempted row was appended, so destructive, checked, and disabled modifiers cannot mutate a preceding row after an omitted declaration. Custom rows, separators, submenus, and groups restore the current row.
+
+The focused tests exercise declared command presentation and dispatch arguments in English and German using a JSON fixture, and check unknown-ID panic or release omission for command, destructive action, checked action, and a disabled command. `repo test-file` was cancelled after it remained in source snapshot capture. The native sweep passed all 17 window-kits library tests, including the debug panic test, and passed the omission test with package debug assertions disabled. Its later plugin compilation checks reported instance-construction and procedural mutation errors and have not completed, so they do not establish cross-plugin success.

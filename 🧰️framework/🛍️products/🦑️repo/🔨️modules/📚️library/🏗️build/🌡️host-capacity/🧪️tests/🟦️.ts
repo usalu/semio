@@ -144,6 +144,19 @@ test("repo capacity run admits an arbitrary command, hands it the grant and retu
  await expect(runCapacityCommandV1(["frobnicate"],context)).rejects.toThrow("Expected repo capacity status|run");
 });
 
+test("repo capacity run --unit asks for the measured peak of the compile unit: the final-link grant of the policy, the learned ledger peak plus its margin, never less than --memory",async()=>{
+ const directory=fresh(),lines:string[]=[],context={environment:{...process.env,LANG:"en_US.UTF-8"} as NodeJS.ProcessEnv,write:(line:string)=>lines.push(line),directory,policy:fast,sample:async()=>({host:host(),swappedOutMegabytes:0})};
+ const granted=(memory:number)=>["-e",`process.exit(JSON.parse(process.env.SEMIO_HOST_CAPACITY_PLAN).memoryMegabytes===${memory}?0:3)`];
+ expect(await runCapacityCommandV1(["run","--memory=3800","--unit=semio_hub_sourcing_component|wasm32-wasip2|final","--","node",...granted(5307)],context),"the hub component final link asks for 5307 MB although 3800 MB were requested").toBe(0);
+ expect(await runCapacityCommandV1(["run","--memory=6000","--unit=semio_hub_sourcing_component|wasm32-wasip2|final","--","node",...granted(6000)],context),"--memory is a floor").toBe(0);
+ expect(await runCapacityCommandV1(["run","--unit=semio_unknown_component|wasm32-wasip2|final","--","node",...granted(4096)],context),"a final unit never measured asks for the final budget").toBe(0);
+ expect(await runCapacityCommandV1(["run","--unit=semio_unknown|host|library","--","node",...granted(1536)],context),"a library unit never measured asks for the library budget").toBe(0);
+ const history=async()=>new Map([["p@semio_unknown_component|wasm32-wasip2|prototype|cdylib",[{v:1 as const,key:"p@semio_unknown_component|wasm32-wasip2|prototype|cdylib",peakRssBytes:5000*1048576,outputBytes:1,wallMs:1,cpuMs:1,remainingMs:0,atMs:1,lines:10}]]]);
+ expect(await runCapacityCommandV1(["run","--unit=semio_unknown_component|wasm32-wasip2|final","--","node",...granted(5500)],{...context,unitHistory:history}),"the ledger peak of 5000 MB plus the 10 percent margin").toBe(0);
+ await expect(runCapacityCommandV1(["run","--unit=semio_unknown","--","true"],context)).rejects.toThrow("requires <crate>|<target>|<final|library>");
+ expect(readdirSync(join(directory,"grants"))).toEqual([]);
+});
+
 const capacityProbe=[process.execPath,"-e",`
  const [directory,memory,cpu,inherited]=process.argv.slice(1),id=process.env.SEMIO_HOST_CAPACITY_GRANT;
  const fs=require("node:fs"),path=require("node:path"),grant=JSON.parse(fs.readFileSync(path.join(directory,"grants",id+".json"),"utf8"));

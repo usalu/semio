@@ -246,7 +246,7 @@ pub(super) enum DatabaseCreateCatalogDriverAuthority {
     Retry,
 }
 
-pub(super) struct DatabaseCreateCatalogState {
+pub struct DatabaseCreateCatalogState {
     pub pool: Arc<WorkerPool>,
     pub pool_use: Mutex<Option<Arc<WorkerPoolUse>>>,
     pub catalog: Arc<Mutex<CatalogState>>,

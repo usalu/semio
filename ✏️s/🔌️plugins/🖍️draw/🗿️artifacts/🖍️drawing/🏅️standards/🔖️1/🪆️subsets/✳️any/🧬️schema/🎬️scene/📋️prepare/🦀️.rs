@@ -618,6 +618,25 @@ impl<'a> DocumentRasterJob<'a>{
    (result, self.last_turn_work)
   })
  }
+ /// 🏎️ Advances a bounded raster turn under one original effect and its existing deadline.
+ pub fn advance_original_batch(&mut self,cx:&mut StepContext<'_>)->Result<DocumentRasterProgress,OriginalWorkFailure<DocumentSceneError>>{
+  OriginalWorkFailure::qualify(cx)?;
+  self.last_turn_work=0;self.last_turn_semantic_work=0;
+  let grant=cx.retained_grant();let fuel=cx.fuel_remaining();let mut work=RetainedWorkLedger::new(grant);let mut turn=None;
+  let effect=if cx.is_cancelled(){turn=Some((Err(DocumentSceneError::Cancelled),0));Ok(None)}else if cx.should_yield(){Ok(None)}else{cx.with_original_effect(grant,|cx,effect|{
+   let(mut cpu,mut semantic)=(0u64,0u64);let mut result=Ok(self.progress());
+   for _ in 0..64{
+    if cx.is_cancelled(){result=Err(DocumentSceneError::Cancelled);break;}if cpu>=fuel||cx.should_yield()||effect.actual().is_some(){break;}
+    let before=work.receipt();let performed=effect.performed_work();let mut child=effect.nested_within(work.remaining(),fuel-cpu);result=self.advance(1,&mut work,&mut child);drop(child);
+    let unit=self.last_turn_work.max(u64::try_from(effect.performed_work()-performed).unwrap_or(u64::MAX));semantic=semantic.saturating_add(self.last_turn_semantic_work);cpu=cpu.saturating_add(unit);
+    let mut clock=cx.clock_stride();clock.note_work(unit);cx.restore_clock_stride(clock);
+    if result.is_err()||result.as_ref().is_ok_and(|progress|progress.done)||work.blocked()||unit==0&&before==work.receipt(){break;}
+   }
+   self.last_turn_work=cpu;self.last_turn_semantic_work=semantic;turn=Some((result,cpu));
+  })};
+  let(result,cpu)=turn.unwrap_or((Ok(self.progress()),0));let refusal=effect.err();
+  match result{Ok(progress)=>{OriginalWorkFailure::fold_effect(cx,None,work.receipt(),cpu,refusal)?;Ok(progress)},Err(error)=>Err(OriginalWorkFailure::fold_effect(cx,Some(error),work.receipt(),cpu,refusal).expect_err("an original scene failure remains owned"))}
+ }
  pub fn cancel(&mut self){self.cancelled=true;}
  pub fn result(&mut self)->Result<semio_framework_pixels::RasterImage,DocumentSceneError>{if self.cancelled{return Err(DocumentSceneError::Cancelled);}if let Some(e)=&self.failure{return Err(e.clone());}if self.phase!="complete"{return Err(DocumentSceneError::Incomplete);}self.output.take().ok_or(DocumentSceneError::Incomplete)}
  /// 🛂️ Verifies the actual retained source against the current store event authority.

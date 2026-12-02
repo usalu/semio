@@ -391,7 +391,7 @@ impl ArtifactCasMaintenanceSupervisor {
         Arc::new(Self { cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)), healthy: Arc::new(std::sync::atomic::AtomicBool::new(true)), wake: Arc::new(tokio::sync::Notify::new()), task: std::sync::Mutex::new(None) })
     }
 
-    pub(crate) fn healthy(&self) -> bool {
+    pub fn healthy(&self) -> bool {
         self.healthy.load(std::sync::atomic::Ordering::Acquire)
     }
 
@@ -523,7 +523,8 @@ pub fn artifact_cas_sweep_execute_from_env() -> Result<bool, HubError> {
     }
 }
 
-pub(crate) struct ConfiguredArtifactAuthority {
+/// 🗝️ Verified catalog and artifact authority retained together for Hub startup.
+pub struct ConfiguredArtifactAuthority {
     pub catalog: Arc<VerifiedTrustedCatalog>,
     pub authority: Arc<HubArtifactAuthority>,
 }

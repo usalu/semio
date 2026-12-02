@@ -5,6 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Database } from "bun:sqlite";
 import { newHostCapacityIdV1, withHostCapacityV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import { BUILD_HOST_CAPACITY_POLICY_V1 as policy } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
+import { replayCapacity } from "./guarded-play.ts";
 
 const ticket = import.meta.dirname;
 const scenarios = [
@@ -135,22 +136,23 @@ test("publication and browser reentry require a sufficient retained grant", asyn
   try {
     writeFileSync(publication, mock);
     writeFileSync(browser, `
-import {guardedPlay} from ${JSON.stringify(join(ticket,"guarded-play.ts"))};
-await guardedPlay(import.meta.path, async () => {console.log("guarded fixture entered");});
+import {guardedPlay,replayCapacity} from ${JSON.stringify(join(ticket,"guarded-play.ts"))};
+await guardedPlay(import.meta.path, async () => {console.log("guarded fixture entered");}, undefined, args=>args[0]==="replay"?replayCapacity:undefined);
 `);
-    for (const retained of [false, true]) {
-      const expected = db.query("select ?1 and ?2 >= ?3 and ?4 >= ?5 as admitted").get(Number(retained), envelope.megabytes, envelope.megabytes, envelope.cpu, envelope.cpu) as {admitted:number};
+    for (const capacity of [envelope, replayCapacity]) for (const retained of [false, true]) {
       await withHostCapacityV1({ directory, environment: env, policy, control, write: () => undefined,
-        request: {id:newHostCapacityIdV1(),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:envelope.megabytes,minimumMegabytes:envelope.megabytes,perJobMegabytes:0,cpuPerJob:envelope.cpu,...retained?{retainReservation:true}:{}},
+        request: {id:newHostCapacityIdV1(),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:capacity.megabytes,minimumMegabytes:capacity.megabytes,perJobMegabytes:0,cpuPerJob:capacity.cpu,...retained?{retainReservation:true}:{}},
         sample: async () => ({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10},swappedOutMegabytes:0}),
       }, async handle => {
-        const commands = [run(publication,handle.environment), Bun.spawn([process.execPath,browser,"--admitted"],{env:{...env,...handle.environment},stdout:"pipe",stderr:"pipe"})];
-        const outcomes = await Promise.all(commands.map(child=>Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()])));
-        for (const [exit, out, err] of outcomes) {
+        const browserChild = (...args:string[]) => Bun.spawn([process.execPath,browser,"--admitted",...args],{env:{...env,...handle.environment},stdout:"pipe",stderr:"pipe"});
+        const commands = [[run(publication,handle.environment), {megabytes:2048,cpu:1}], [browserChild(), envelope], [browserChild("replay"), replayCapacity]] as const;
+        await Promise.all(commands.map(async ([child, demand])=>{
+          const [exit, out, err] = await Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()]);
+          const expected = db.query("select ?1 and ?2 >= ?3 and ?4 >= ?5 as admitted").get(Number(retained), capacity.megabytes, demand.megabytes, capacity.cpu, demand.cpu) as {admitted:number};
           expect(exit,err).toBe(expected.admitted ? 0 : 1);
           if(expected.admitted)expect(out).not.toBe("");
           else {expect(out).toBe("");expect(err).toContain("retained");}
-        }
+        }));
       });
       expect(readdirSync(join(directory,"grants"))).toEqual([]);
     }

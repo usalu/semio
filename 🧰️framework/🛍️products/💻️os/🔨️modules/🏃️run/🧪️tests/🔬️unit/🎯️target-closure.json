@@ -1,0 +1,6 @@
+[
+  {"target":"node-a","nodes":["node-a"],"edges":[]},
+  {"target":"node-b","nodes":["node-a","node-b"],"edges":["edge-1"]},
+  {"target":"node-c","nodes":["node-a","node-b","node-c"],"edges":["edge-1","edge-2"]},
+  {"target":"missing","nodes":null,"edges":null}
+]

@@ -39,9 +39,11 @@ def xref_offsets(path):
     return sections
 
 
-def read(path, password=""):
+def read(path, password="", expected_encrypted=None):
     mu = pymupdf.open(path)
     py = pypdf.PdfReader(path, strict=True)
+    if expected_encrypted is not None:
+        assert bool(mu.needs_pass) == py.is_encrypted == expected_encrypted, (path, mu.needs_pass, py.is_encrypted, expected_encrypted)
     if mu.needs_pass or py.is_encrypted:
         assert password and mu.authenticate(password) > 0 and py.decrypt(password) > 0, path
     assert mu.page_count == len(py.pages) > 0, (mu.page_count, len(py.pages))
@@ -65,29 +67,50 @@ def ops(path, title, marker):
     print(f"ok ops {path}: 2 pages, rotation 90, A4, text, red rectangle, title")
 
 
+def encryption_expectation(name):
+    algorithms = {"aes128": (4, 4), "aes256": (5, 6), "rc4-128": (2, 3), "rc4-40": (1, 2)}
+    if re.fullmatch(r"(?:en|de)-encrypt-removed\.pdf", name):
+        return None
+    if re.fullmatch(r"(?:en|de)-encrypt-before-removal\.pdf", name):
+        return algorithms["aes128"]
+    match = re.fullmatch(r"(?:en|de)-encrypt-(aes128|aes256|rc4-128|rc4-40)(?:-(redone|undone|reopened-resaved))?\.pdf", name)
+    if match:
+        algorithm, stage = match.groups()
+        assert stage != "reopened-resaved" or algorithm.startswith("aes"), name
+        return None if stage == "undone" else algorithms[algorithm]
+    assert not re.match(r"(?:en|de)-encrypt-", name), f"unknown encryption artifact: {name}"
+    return None
+
+
 def every(folder):
     files = sorted(pathlib.Path(folder).glob("*.pdf"))
     assert files, f"no saved PDFs in {folder}"
     for file in files:
-        password = "user" if re.fullmatch(r"(?:en|de)-encrypt-(?:aes128|aes256|rc4-128|rc4-40)\.pdf", file.name) else ""
-        mu, py = read(str(file), password)
+        encryption = encryption_expectation(file.name)
+        mu, py = read(str(file), "user" if encryption else "", encryption is not None)
+        if encryption:
+            actual = py.trailer["/Encrypt"]
+            assert (int(actual["/V"]), int(actual["/R"])) == encryption, (file, actual)
         for page in mu:
             pixmap = page.get_pixmap(dpi=36)
             assert pixmap.width > 0 and pixmap.height > 0, (file.name, page.number)
-        print(f"ok {file.name}: {xref_offsets(str(file))} xref sections with exact offsets, {mu.page_count} pages, pdf {py.pdf_header}, title {mu.metadata.get('title')!r}, text {mu[0].get_text().strip()[:60]!r}")
+        protection = "plain" if encryption is None else f"password protected V={encryption[0]} R={encryption[1]}"
+        print(f"ok {file.name}: {protection}, {xref_offsets(str(file))} xref sections with exact offsets, {mu.page_count} pages, pdf {py.pdf_header}, title {mu.metadata.get('title')!r}, text {mu[0].get_text().strip()[:60]!r}")
 
 
-def thumbnail_order(path, marker):
+def thumbnail_order(path, marker, page="1"):
     mu, py = read(path)
     assert mu.page_count == len(py.pages) == 2
+    assert page in ("1", "2"), page
+    expected = [page == "1", page == "2"]
     for texts in ([page.get_text() for page in mu], [page.extract_text() for page in py.pages]):
-        assert [marker in text for text in texts] == [True, False], (path, texts)
+        assert [marker in text for text in texts] == expected, (path, texts)
     xref_offsets(path)
-    print(f"both readers found {marker!r} only on the first page")
+    print(f"both readers found {marker!r} only on page {page}")
 
 
 if sys.argv[1] == "thumbnail":
-    thumbnail_order(*sys.argv[2:4])
+    thumbnail_order(*sys.argv[2:5])
 elif sys.argv[1] == "ops":
     ops(*sys.argv[2:5])
 else:

@@ -85,7 +85,7 @@ export function createTestSandboxV1(options: TestSandboxOptionsV1, declared: Tes
   });
   live.set(id, sandbox);
   atTestEnd(() => sandbox.dispose());
-  if (!exitHook) { exitHook = true; process.on("exit", disposeAll); }
+  if (!exitHook) { exitHook = true; process.on("exit", disposeAll); for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(signal, () => { disposeAll(); process.kill(process.pid, signal); }); }
   return sandbox;
 }
 

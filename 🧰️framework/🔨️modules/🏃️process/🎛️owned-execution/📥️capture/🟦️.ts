@@ -96,7 +96,33 @@ export async function writeOwnedCommandOutputV1(sink:OwnedCommandOutputSinkV1,te
 
 /** 🧺️ Shares one actual process owner between bounded separated results and bounded diagnostic tails. */
 export function captureOwnedCommandBodyV1(command:string,args:readonly string[],cwd:string,options:Options,separated:boolean):Promise<Readonly<{result:OwnedCommandCaptureV1;tail:string}>>{return startCapture(command,args,cwd,options,separated);}
-function startCapture(command:string,args:readonly string[],cwd:string,options:Options,separated:boolean,conversation?:ChannelRun):Promise<Readonly<{result:OwnedCommandCaptureV1;tail:string}>>{try{const control=options.control;if(separated){if(!control)throw Error("Actual separated capture control required");requireIssuedResourceControlV1(control);}const input=options.input,output=options.output,environment=options.env,signal=options.signal;if(input!==undefined){if(!control)throw Error("Actual input capture control required");requireIssuedResourceControlV1(control);}const captured=Object.freeze({...(control?{control}:{}),...(signal?{signal}:{}),...(options.onSpawn?{onSpawn:options.onSpawn}:{}),...(input===undefined?{}:{input:readOwnedCommandInputSequenceV1(input)}),...(output?{output:Object.freeze({...output})}:{}),...(environment?{env:Object.freeze({...environment})}:{})}),argv=Object.freeze([...args]);if(conversation){const remaining=control?.remainingMilliseconds();if(!control||remaining===null||remaining===undefined||remaining<1||input!==undefined||typeof conversation.body!=="function"||typeof command!=="string"||command.length>256||command.includes("\0")||typeof cwd!=="string"||cwd.length>256||!isAbsolute(cwd)||cwd.includes("\0")||argv.length>channelPolicy.maximumArguments||argv.some(arg=>typeof arg!=="string"||arg.includes("\0"))||argv.reduce((total,arg)=>total+Buffer.byteLength(arg,"utf8"),0)>channelPolicy.maximumArgumentBytes)throw Error("Finite owned interactive command and actual Original control required");}const run=()=>captureOwnedCommandLiveV1(command,argv,cwd,captured,separated,conversation);if(separated||captured.input){if(!captured.control)throw Error("Actual input capture control required");return withIssuedResourceOperationV1(captured.control,run);}return run();}catch(error){const failure=Promise.reject(error);void failure.catch(()=>{});return failure;}}
+type Captured=Readonly<{result:OwnedCommandCaptureV1;tail:string}>;
+const unavailableSpawnCodes=new Set(schema.definitions.UnavailableObservationSpawn.enum);
+
+function startCapture<T=never>(command:string,args:readonly string[],cwd:string,options:Options,separated:boolean,conversation?:ChannelRun,observation?:{unavailable:T}):Promise<Captured|T>{
+ try{
+  const control=options.control;
+  if(separated){if(!control)throw Error("Actual separated capture control required");requireIssuedResourceControlV1(control);}
+  const input=options.input,output=options.output,environment=options.env,signal=options.signal;
+  if(input!==undefined){if(!control)throw Error("Actual input capture control required");requireIssuedResourceControlV1(control);}
+  const captured=Object.freeze({...(control?{control}:{}),...(signal?{signal}:{}),...(options.onSpawn?{onSpawn:options.onSpawn}:{}),...(input===undefined?{}:{input:readOwnedCommandInputSequenceV1(input)}),...(output?{output:Object.freeze({...output})}:{}),...(environment?{env:Object.freeze({...environment})}:{})}),argv=Object.freeze([...args]);
+  if(conversation){
+   const remaining=control?.remainingMilliseconds();
+   if(!control||remaining===null||remaining===undefined||remaining<1||input!==undefined||typeof conversation.body!=="function"||typeof command!=="string"||command.length>256||command.includes("\0")||typeof cwd!=="string"||cwd.length>256||!isAbsolute(cwd)||cwd.includes("\0")||argv.length>channelPolicy.maximumArguments||argv.some(arg=>typeof arg!=="string"||arg.includes("\0"))||argv.reduce((total,arg)=>total+Buffer.byteLength(arg,"utf8"),0)>channelPolicy.maximumArgumentBytes)throw Error("Finite owned interactive command and actual Original control required");
+  }
+  const run=async()=>{
+   try{return await captureOwnedCommandLiveV1(command,argv,cwd,captured,separated,conversation);}
+   catch(error){
+    const system=error as NodeJS.ErrnoException;
+    if(!observation||!control||!unavailableSpawnCodes.has(system?.code??"")||!/^(?:posix_)?spawn(?: |$)/u.test(system.syscall??""))throw error;
+    checkResourceLeaseControl(control);
+    return observation.unavailable;
+   }
+  };
+  if(separated||captured.input){if(!captured.control)throw Error("Actual input capture control required");return withIssuedResourceOperationV1(captured.control,run);}
+  return run();
+ }catch(error){const failure=Promise.reject(error);void failure.catch(()=>{});return failure;}
+}
 async function captureOwnedCommandLiveV1(command:string,args:readonly string[],cwd:string,options:Options,separated:boolean,conversation?:ChannelRun):Promise<Readonly<{result:OwnedCommandCaptureV1;tail:string}>>{
  const request=options.input,argv=[...args];options=Object.freeze({...options,...(options.output?{output:Object.freeze({...options.output})}:{}),...(options.env?{env:Object.freeze({...options.env})}:{})});
  if(options.output&&validateJsonSchemaSubset(outputSchema,options.output).length)throw Error("Owned data capture requires complete output limits");
@@ -138,3 +164,10 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
 
 /** 🎥️ Captures finite separate streams while joining the actual child before every result or refusal. */
 export function captureOwnedCommandResultV1(command:string,args:readonly string[],cwd:string,options:OwnedCommandCaptureOptionsV1):Promise<OwnedCommandCaptureV1>{const result=captureOwnedCommandBodyV1(command,args,cwd,options,true).then(row=>row.result);void result.catch(()=>{});return result;}
+
+/** 🔭️ Captures a bounded observation and returns null when the operating system cannot spawn its probe. */
+export function captureOwnedObservationV1(command:string,args:readonly string[],cwd:string,options:Pick<OwnedCommandCaptureOptionsV1,"control"|"output">):Promise<OwnedCommandCaptureV1|null>{
+ const result=startCapture(command,args,cwd,options,true,undefined,{unavailable:null}).then(row=>row?.result??null);
+ void result.catch(()=>{});
+ return result;
+}

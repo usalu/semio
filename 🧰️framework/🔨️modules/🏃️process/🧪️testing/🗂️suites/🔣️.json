@@ -477,7 +477,8 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "files": [
-        "🏗️build/🎟️capacity/🧮️units/🧪️tests/🟦️.ts"
+        "🏗️build/🎟️capacity/🧮️units/🧪️tests/🟦️.ts",
+        "🏗️build/🎟️capacity/🧮️units/🧱️limits/🧪️tests/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1143,6 +1144,20 @@
       ]
     },
     {
+      "id": "cargo-assertion-custody",
+      "budgetMs": 300000,
+      "typecheck": "strict",
+      "files": [
+        "🧪️testing/🦀️cargo/🧪️tests/🟦️.ts"
+      ],
+      "testNamePattern": "Cargo assertion retains its artifact",
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    },
+    {
       "id": "test-command",
       "budgetMs": 15000,
       "typecheck": "none",
@@ -1307,6 +1322,8 @@
         "🧪️tests",
         "🆓️free-space",
         "🏗️build/🏠️machine-state",
+        "🏗️build/📜️run-record",
+        "🏗️build/🤫️hot-volume",
         "🏗️build/📈️metrics",
         "🏗️build/💽️disk",
         "🏗️build/🎟️capacity/🧪️tests/🪜️prerequisites",

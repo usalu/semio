@@ -1,0 +1,17 @@
+# Animate Editor Gate Audit
+
+Read-only source and local artifact inspection, 2026-12-01. No test, build, browser or service was started. `repo://goals` returned an empty text resource. This is not a pass report.
+
+## Registered gates
+
+The smallest explicitly registered artifact contract gate is `repo run @semio-tech/animate-presentation-rs:verify-presentation-document-contract-native`. Its package router runs the TypeScript document-contract oracle and strict typecheck, then the Rust `presentation_document_contract` library test. This checks child ownership and round trips, not the editor journey or the independent mutation scenario. The broader registered artifact gate is `repo run @semio-tech/animate-presentation-rs:test`; its router selects fourteen Rust packages. `repo run @semio-tech/animate-plugin:test` is the composition gate. These require the project graph. The graph-free native fallback for the narrow contract is `repo cargo --store=shared --configuration=prototype -- test --manifest-path Cargo.toml -p semio-s-artifact-animate-presentation --lib presentation_document_contract -- --nocapture`; it omits the TypeScript oracle and typecheck. `repo test-file` accepts only JS/TS and is not a runner for the feature or Rust adapter.
+
+The language-agnostic `🧪️tests/🧭️mutate-presentation-1/🥒️.feature` declares differential forward and inverse cases and a long byte-exact identity case. `repo test <testable-id-or-uri>` is the native test interface; exact feature-id resolution and host availability were not established in this audit, so do not equate any guessed invocation with a registered successful run. Its Python oracle is a separate implementation, not a third-party library. The source facet is represented by an opaque touched marker, and the tiles are seeded from a synthetic fixture. The oracle metadata reports a historic standalone hand-built-plan pass, not a current registered real-deck or editor run. The feature says nine variants and seven tile kinds, but its examples list eight mutations, six tile-scoped; resolve against the current schema before treating that count as coverage.
+
+## Stale fixture description
+
+The feature asserts the committed demo DSL persists only the child handle and cannot supply tiles. The current `🖼️assets/🎬️demo/🗣️.dsl.semio` visibly contains the source path, frame and fifteen tile records as well as child handles. The oracle metadata also references an older `🎞️mutate-presentation-1` fixture URI and `🐍️component.py`, while the current case uses `🧭️mutate-presentation-1` and `🐍️.py`. Reconcile these descriptions with current parser and adapter behavior before changing fixtures or claiming real-deck tile coverage. The deck points at `/🖼️assets/🖼️images/🏙️architecture/🏘️habitat-67.png`; verify the served image and decoded source independently.
+
+## Outstanding evidence
+
+No current evidence here establishes an actual editor open, tile edit, undo, save and reopen of the real deck, including persisted child contents and source. No independent rendered output comparison is established by the mutation oracle or document contract. The video engine has renderer unit sources, but their existence does not prove a rendered deck or independent pixel/media oracle. A useful end-to-end gate must capture the real editor actions and reopened data and compare a rendered result with an independent renderer or justified external reference. Verify supported platforms separately. Do not infer a pass from metadata, a unit test, or a historical standalone oracle result.

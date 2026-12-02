@@ -137,6 +137,41 @@ fn walls_with_openings_match_closed_form_fixtures() {
 }
 
 #[test]
+fn curved_wall_subdivision_respects_chord_tolerance_at_every_scale() {
+    let fixtures = fixtures();
+    let case = fixtures["walls"].as_array().unwrap().iter().find(|case| case["uniform_scales"].is_array()).unwrap();
+    let mut triangle_counts = Vec::new();
+    for scale in case["uniform_scales"].as_array().unwrap() {
+        let scale = scale.as_f64().unwrap();
+        let scale_point = |point: Point| Point::new(point.x * scale, point.y * scale);
+        let axis = BulgeSeg::new(scale_point(pt(&case["axis"]["start"])), scale_point(pt(&case["axis"]["end"])), case["axis"]["bulge"].as_f64().unwrap());
+        let left = axis.offset(case["left"].as_f64().unwrap() * scale).unwrap();
+        let right = axis.offset(-case["right"].as_f64().unwrap() * scale).unwrap();
+        let scaled_ring = |points: &Value| ring(points).into_iter().map(scale_point).collect();
+        let face = |row: &Value| ElevationFace { outer: scaled_ring(&row["outer"]), holes: row["holes"].as_array().unwrap().iter().map(scaled_ring).collect() };
+        let tolerance = case["tolerance"].as_f64().unwrap() * scale;
+        let mesh = extrude_between_faces(&face(&case["left_face"]), &face(&case["right_face"]), &left, &right, case["axis_length"].as_f64().unwrap() * scale, 0.0, tolerance);
+        triangle_counts.push(mesh.triangle_count());
+        for curve in [left, right] {
+            let center = curve.center().unwrap();
+            let radius = curve.radius();
+            let mut maximum = 0.0f64;
+            for index in 0..mesh.triangle_count() {
+                let triangle = mesh.triangle(index);
+                for corner in 0..3 {
+                    let [a, b] = [triangle[corner], triangle[(corner + 1) % 3]].map(|p| Point::new(p[0], p[1]) - center);
+                    if (a.hypot() - radius).abs() <= 1e-9 * scale && (b.hypot() - radius).abs() <= 1e-9 * scale {
+                        maximum = maximum.max(radius - ((a + b) * 0.5).hypot());
+                    }
+                }
+            }
+            assert!(maximum > 0.0 && maximum <= tolerance * (1.0 + 1e-8), "scale {scale}: sagitta {maximum}, tolerance {tolerance}");
+        }
+    }
+    assert!(triangle_counts.windows(2).all(|pair| pair[0] == pair[1]), "{triangle_counts:?}");
+}
+
+#[test]
 fn wall_faces_and_reveals_face_outwards() {
     let case = &fixtures()["walls"][0];
     let mesh = wall_of(case);

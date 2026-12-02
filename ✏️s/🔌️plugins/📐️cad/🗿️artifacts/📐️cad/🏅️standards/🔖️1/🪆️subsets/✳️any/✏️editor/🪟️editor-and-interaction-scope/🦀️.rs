@@ -77,6 +77,19 @@ impl ArtifactEditor for CadPlayApp {
         semio_s_artifact_cad_cad_model::snapshot::cad_child_restore_projection(snapshot)
     }
 
+    /// 📦️ Prepares local pane Models through the same declared Semio member roster.
+    fn local_member_genesis() -> Option<store::os_store::member_open::LocalMemberGenesisLauncher<Self::Snapshot, <Self::Members as store::MemberFactory>::Open>> {
+        Some(store::os_store::member_open::LocalMemberGenesisLauncher {
+            birth_demands: semio_s_artifact_cad_cad_play::local_model_genesis_birth_demands::<<Self::Members as store::MemberFactory>::Open>(),
+            launch: |parent, parent_id, request, cx, output| semio_s_artifact_cad_cad_play::launch_local_model_genesis(
+                parent, parent_id, request, cx, output,
+                semio_s_artifact_stdio_semio::LOCAL_MODEL_MEMBER_SCHEMA,
+                semio_s_artifact_stdio_semio::start_local_model_member,
+                semio_s_artifact_stdio_semio::local_model_member_demands,
+            ),
+        })
+    }
+
     /// 🌱️ See [`crate::cad_genesis_child_pack`].
     fn genesis_child_pack(snapshot: &Self::Snapshot, slot: &str, child_id: &str) -> Result<Option<Vec<u8>>,semio_framework_value::ValueError> {
  Ok((||{
@@ -344,21 +357,21 @@ impl ArtifactEditor for CadPlayApp {
 
     /// 🕹️ Interaction-less twin of [`Self::window_engagements_with_request_context`] — the HUD's
     /// selected count reads `0` here, which is correct for an empty `"cad"` domain.
-    fn window_engagements(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
-        Self::window_engagements_body(doc, cfg, view_state, &CadWorldWindowTransient::default(), CadInteractionSnapshot::default())
+    fn window_engagements(_doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
+        Self::window_engagements_body(cfg, view_state, &CadWorldWindowTransient::default(), 0)
     }
 
     /// 🕹️ The engagement HUD's `"N selected"` status reads the live framework-owned `"cad"` selection —
     /// the same one [`Self::render_with_request_context`] paints the world scenes from, so the HUD and
     /// the viewport can never disagree about what is picked.
     fn window_engagements_with_request_context(
-        doc: &ArtifactView<'_, CadSnapshot>,
+        _doc: &ArtifactView<'_, CadSnapshot>,
         cfg: &ConfigView<'_, CadConfig>,
         view_state: &ViewModel,
         transient: &semio_plugin::TransientView<'_, semio_plugin::NoTransient>,
         interaction: &semio_plugin::app::InteractionView<'_>,
     ) -> HashMap<String, WindowEngagement> {
-        Self::window_engagements_body(doc, cfg, view_state, &window_transient::current(transient), CadInteractionSnapshot::from_interaction(interaction))
+        Self::window_engagements_body(cfg, view_state, &window_transient::current(transient), interaction.selection(CAD_INTERACTION_DOMAIN).ids.len())
     }
 
     /// 🪟️ Resolves measures for the exact addressed world-window instance.
@@ -383,7 +396,7 @@ impl ArtifactEditor for CadPlayApp {
     /// `InteractionView` is available here now (via `context_menu_with_request_context`), so gating is
     /// a UX decision this app can revisit — it is no longer an SDK limitation.
     fn context_menu(_request: &ContextMenuRequest, _doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
-        Menu::of(registry, view_state).action("translateSelection").action("rotateSelection").action("scaleSelection").action("duplicateObject").destructive("deleteObject").build()
+        Menu::of(registry, view_state).command("translateSelection").command("rotateSelection").command("scaleSelection").command("duplicateObject").destructive_command("deleteObject").build()
     }
 }
 //#endregion 🔖️PlayApp

@@ -35,6 +35,8 @@ semio-framework-schema-state = { path = "../../../../../../../../../../../../../
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-semio-table-model = { workspace = true }
+semio-s-artifact-stdio-semio-table-member = { workspace = true }
+semio-framework-job = { workspace = true }
 semio-s-artifact-stdio-semio-value-model = { workspace = true }
 semio-s-plugin-norm-app-surface = { workspace = true }
 

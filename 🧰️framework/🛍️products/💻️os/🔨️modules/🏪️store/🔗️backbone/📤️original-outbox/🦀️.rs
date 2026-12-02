@@ -9,6 +9,14 @@ fn error(e:semio_framework_value_paged_list::PagedListError)->ValueError{ValueEr
 const LIMIT:usize=8192;
 /// 📦️ Transport custody owns the original native paged message bytes.
 pub type OriginalBackboneMessageBytes=semio_framework_value::paged::PagedBytes<{isize::MAX as usize}>;
+/// 🪆️ Retains the exact composed member lane until its queued bytes can move with it.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct OriginalBackboneMemberLane {
+    pub owner: String,
+    pub slot: String,
+    pub child_id: String,
+}
+
 /// 📮️ FIFO custody retains the exact prepared byte backing until acknowledged delivery or paid cancellation.
 pub struct OriginalBackboneOutbox{rows:ManuallyDrop<PagedList<Option<OriginalBackboneMessageBytes>,{LIMIT}>>,head:usize,retiring:Option<ControlledRetirement<OriginalBackboneMessageBytes>>,closing:bool}
 impl Default for OriginalBackboneOutbox{fn default()->Self{Self{rows:ManuallyDrop::new(PagedList::empty()),head:0,retiring:None,closing:false}}}
@@ -48,9 +56,42 @@ impl OriginalBackboneOutbox{
     }
     /// 🚇️ Donates directly into the canonical actor queue after its exact physical reservation succeeds.
     pub fn transfer_to_channel_step(&mut self,queue:&mut std::collections::VecDeque<crate::BackboneMessage>,grant:RetainedCloneGrant)->Result<Option<(bool,RetainedCloneProgress)>,ValueError>{
-        let Some(d)=self.channel_demands(queue)?else{return Ok(None)};if !retained_clone_grant_admits(grant,d){return Ok(None)}
+        let Some(demand) = self.channel_demands(queue)? else { return Ok(None); };
+        self.transfer_channel_step(queue, grant, demand, |envelopes| crate::BackboneMessage::Mutations { envelopes })
+    }
+
+    /// 📏️ Quotes the loan exactly, with lane metadata moved only after queue capacity exists.
+    pub fn member_channel_demands(&self, queue: &std::collections::VecDeque<crate::BackboneMessage>) -> Result<Option<RetirementDemand>, ValueError> {
+        let Some(mut demand) = self.channel_demands(queue)? else { return Ok(None); };
+        if self.front().is_some_and(semio_os_spr::atomic_group::AtomicBackboneSender::matches_prepared) {
+            return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "an atomic transport frame cannot move onto one member lane"));
+        }
+        if queue.len() < queue.capacity() {
+            demand.copy_bytes = demand.copy_bytes.checked_add(size_of::<Option<OriginalBackboneMemberLane>>()).ok_or_else(invalid)?;
+        }
+        Ok(Some(demand))
+    }
+
+    /// 🛶️ Donates the original paged mutation owner with its already-admitted member route.
+    pub fn transfer_member_to_channel_step(&mut self, queue: &mut std::collections::VecDeque<crate::BackboneMessage>, lane: &mut Option<OriginalBackboneMemberLane>, grant: RetainedCloneGrant) -> Result<Option<(bool, RetainedCloneProgress)>, ValueError> {
+        if lane.is_none() { return Err(invalid()); }
+        let Some(demand) = self.member_channel_demands(queue)? else { return Ok(None); };
+        self.transfer_channel_step(queue, grant, demand, |envelopes| {
+            let OriginalBackboneMemberLane { owner, slot, child_id } = lane.take().expect("admitted member route retains its original owner");
+            crate::BackboneMessage::Member { owner, slot, child_id, envelopes }
+        })
+    }
+
+    fn transfer_channel_step(
+        &mut self,
+        queue: &mut std::collections::VecDeque<crate::BackboneMessage>,
+        grant: RetainedCloneGrant,
+        d: RetirementDemand,
+        message: impl FnOnce(OriginalBackboneMessageBytes) -> crate::BackboneMessage,
+    ) -> Result<Option<(bool, RetainedCloneProgress)>, ValueError> {
+        if !retained_clone_grant_admits(grant, d) { return Ok(None); }
         if queue.len()==queue.capacity(){let released=queue.capacity()*size_of::<crate::BackboneMessage>();queue.try_reserve_exact(1).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original channel header reservation failed"))?;let p=RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:queue.capacity()*size_of::<crate::BackboneMessage>(),released_bytes:released};if !p.fits(grant){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original channel reservation exceeds its physical quote").with_retained_progress(p))}return Ok(Some((false,p)))}
-        let original=self.rows.get_mut(self.head).and_then(Option::take).ok_or_else(invalid)?;queue.push_back(crate::BackboneMessage::Mutations{envelopes:original});self.head+=1;
+        let original=self.rows.get_mut(self.head).and_then(Option::take).ok_or_else(invalid)?;queue.push_back(message(original));self.head+=1;
         Ok(Some((true,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
     }
     pub fn acknowledgement_demands(&self)->Result<RetirementDemand,ValueError>{if self.closing||self.front().is_none()||self.retiring.is_some(){return Err(invalid())}Ok(RetirementDemand{copy_bytes:size_of::<Option<OriginalBackboneMessageBytes>>()+size_of::<ControlledRetirement<OriginalBackboneMessageBytes>>()+size_of::<usize>(),depth:1,..Default::default()})}

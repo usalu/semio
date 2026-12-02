@@ -93,18 +93,30 @@ static HOST_CONTEXT: Mutex<HostContext> = Mutex::new(HostContext { collection: S
 
 /// 🧭️ The collection of the document that holds the selected rows, and their ids: `selected` carries ids and element paths (`walls[id=w1]`) as the outliner state does; the collection with the most selected rows wins, and a tie never goes to the placement rows (their ids equal the entity they move).
 pub fn selected_rows(tree: &DslValue, selected: &[String]) -> Option<(String, Vec<String>)> {
-    let DslValue::Object(fields) = tree else { return None };
-    fields
-        .iter()
-        .filter_map(|(name, value)| {
-            let rows = value.as_array()?;
+    fn collections<'a>(prefix: &str, value: &'a DslValue, into: &mut Vec<(String, Vec<&'a DslValue>)>) {
+        let DslValue::Object(fields) = value else { return };
+        for (name, field) in fields {
+            let path = if prefix.is_empty() { name.clone() } else { format!("{prefix}.{name}") };
+            match field {
+                DslValue::Array(rows) => into.push((path, rows.iter().collect())),
+                DslValue::Object(entries) if !entries.is_empty() && entries.iter().all(|(key, row)| object_id_field(row) == Some(key.as_str())) => into.push((path, entries.iter().map(|(_, row)| row).collect())),
+                DslValue::Object(_) => collections(&path, field, into),
+                _ => {}
+            }
+        }
+    }
+    let mut found = Vec::new();
+    collections("", tree, &mut found);
+    found
+        .into_iter()
+        .filter_map(|(name, rows)| {
             let ids: Vec<String> = rows
                 .iter()
                 .enumerate()
-                .filter(|(index, row)| object_id_field(row).is_some_and(|id| selected.iter().any(|candidate| candidate == id || *candidate == list_element_path(name, row, *index))))
+                .filter(|(index, row)| object_id_field(row).is_some_and(|id| selected.iter().any(|candidate| candidate == id || *candidate == list_element_path(&name, row, *index))))
                 .filter_map(|(_, row)| object_id_field(row).map(str::to_owned))
                 .collect();
-            (!ids.is_empty()).then(|| (name.clone(), ids))
+            (!ids.is_empty()).then(|| (name, ids))
         })
         .max_by_key(|(name, ids)| (ids.len(), name.as_str() != semio_s_plugin_norm_structural_scene::projection_kit::PLACEMENTS_FIELD))
 }

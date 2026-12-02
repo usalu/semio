@@ -1,0 +1,56 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildMcpComponentModelV1, mcpComponentProjectV1 } from "../🟦️.ts";
+import corpus from "./🔣️.json";
+
+const workspace = mkdtempSync(join(tmpdir(), "semio-model-child-"));
+for (const row of corpus.builds) {
+  mkdirSync(join(workspace, row.cratePath), { recursive: true });
+  writeFileSync(join(workspace, row.cratePath, "Cargo.toml"), `[package]\nname = "${row.package}"\nversion = "0.1.0"\n`);
+}
+
+for (const mode of corpus.modes) for (const row of corpus.builds) {
+  test(`model build child (${mode}): ${row.name}`, async () => {
+    const seen: { args?: readonly string[]; cwd?: string; signal?: AbortSignal; environment?: NodeJS.ProcessEnv } = {};
+    const progress: string[] = [];
+    const abort = new AbortController(), environment = { ...corpus.grant, KEEP: "1" };
+    const run = async (cwd: string, args: readonly string[], log: (line: string) => void, signal?: AbortSignal, env?: NodeJS.ProcessEnv) => {
+      Object.assign(seen, { args, cwd, signal, environment: env });
+      row.lines.forEach(log);
+      return row.status;
+    };
+    const build = buildMcpComponentModelV1(workspace, row, mode, line => progress.push(line), abort.signal, environment, run);
+    if (row.rejects === null) await build; else await expect(build).rejects.toThrow(row.rejects);
+    expect(seen).toEqual({ args: ["run", `${row.package}:${corpus.target}:${mode}`, "--output=stream"], cwd: workspace, signal: abort.signal, environment: { KEEP: "1" } });
+    expect(progress.slice(1)).toEqual(row.lines);
+    expect(progress[0]).toContain(`${row.package}:${corpus.target}:${mode}`);
+  });
+}
+
+test("model build child: a stopped launcher never spawns and the project comes from the Cargo package", async () => {
+  const abort = new AbortController();
+  abort.abort(Error("stop"));
+  let ran = false;
+  const row = corpus.builds[0]!;
+  await expect(buildMcpComponentModelV1(workspace, row, "prototype", () => {}, abort.signal, {}, async () => { ran = true; return 0; })).rejects.toThrow("stop");
+  expect(ran).toBe(false);
+  expect(mcpComponentProjectV1(workspace, row.cratePath)).toBe(row.package);
+  expect(() => mcpComponentProjectV1(workspace, "missing")).toThrow();
+});
+
+test("model build child: an unknown mode never spawns", async () => {
+  let ran = false;
+  await expect(buildMcpComponentModelV1(workspace, corpus.builds[0]!, corpus.unknownMode, () => {}, new AbortController().signal, {}, async () => { ran = true; return 0; })).rejects.toThrow();
+  expect(ran).toBe(false);
+});
+
+test("model build child: the launcher builds in a child, never in its own process", async () => {
+  const text = await Bun.file(new URL("../../../../🟦️.ts", import.meta.url)).text();
+  expect(text).toContain("buildMcpComponentModelV1(repoRoot,row,mode,log,abort,process.env)");
+  expect(text).not.toContain("withMcpBuildCapacityV1");
+  expect(text).not.toContain("withContainedScriptInvocationV1");
+});
+
+process.on("exit", () => rmSync(workspace, { recursive: true, force: true }));

@@ -64,7 +64,11 @@ async fn measure_arg_routes_to_generic_machine_and_dispatches() {
 
 //#region 🔖️SelectionInspector
 fn select(app: &mut context::Process3dApp, id: &str) {
-    let targets = serde_json::to_string(&vec![protocol::InteractionTarget { granularity: "object".into(), id: id.into() }]).expect("targets serialize");
+    select_at(app, id, "object");
+}
+
+fn select_at(app: &mut context::Process3dApp, id: &str, granularity: &str) {
+    let targets = serde_json::to_string(&vec![protocol::InteractionTarget { granularity: granularity.into(), id: id.into() }]).expect("targets serialize");
     let args = DslValue::Object(vec![
         ("domainId".to_string(), DslValue::String(PROCESS3D_INTERACTION_DOMAIN.into())),
         ("targets".to_string(), DslValue::String(targets)),
@@ -79,6 +83,23 @@ async fn empty_selection_still_renders_the_empty_state() {
     let mut app = context::app_with_registry();
     let rendered = context::render(&mut app, PROCESS_3D_PLAY_BODY_INSPECTION);
     assert!(rendered.contains("process3d-play-inspector.empty"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn canonical_stock_faces_render_the_stock_fields() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../stock-face.json")).unwrap();
+    let mut app = context::app_with_registry();
+    assert_eq!(app.snapshot().expect("snapshot").stock_id, "beam");
+    for case in cases.as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        select_at(&mut app, id, if id == "beam" { "object" } else { "face" });
+        let rendered = context::render(&mut app, PROCESS_3D_PLAY_BODY_INSPECTION);
+        let expected = case["stock"].as_bool().unwrap();
+        assert_eq!(rendered.contains("process3d-play-inspector.stock.solid.width.input"), expected, "selection {id}: {rendered}");
+        if expected {
+            assert!(rendered.contains("process3d-play-inspector.stock.id"), "selection {id}: {rendered}");
+        }
+    }
 }
 
 #[semio_framework_async_macros::async_test]

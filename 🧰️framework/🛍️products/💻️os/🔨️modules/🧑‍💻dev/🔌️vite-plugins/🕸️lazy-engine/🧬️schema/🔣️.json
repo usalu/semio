@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "file"],
+  "properties": {
+    "version": {"const": 1},
+    "file": {"enum": ["semio_puzzle.js", "semio_puzzle_bg.wasm"]}
+  },
+  "definitions": {
+    "Protocol": {"const": {"channel": "puzzle-wasm-v1", "header": "x-semio-token", "route": "/__semio_lazy_puzzle__", "maximumBytes": 8589934592}}
+  }
+}

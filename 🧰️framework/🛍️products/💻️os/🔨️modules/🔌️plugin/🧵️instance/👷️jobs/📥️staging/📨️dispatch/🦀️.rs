@@ -148,6 +148,9 @@ impl<A: ArtifactApp> ToolOperations<A> {
             op_lines.drain(..op_lines.len().saturating_sub(HISTORY_ROW_OPERATION_PREVIEW));
         }
         let mut mutations = time_travel::history_mutation_views::<A>(&ops, &outcomes, &reads.labelled);
+        if let Some(edit) = edit.filter(|_| position.is_none()) {
+            mutations = time_travel::history_undone_mutation_views::<A>(edit, &reads.labelled, &std::collections::HashSet::new(), 0, time_travel::HISTORY_ROW_MUTATION_ROWS);
+        }
         mutations.extend(child_edits.iter().flat_map(|child| child.mutations.iter().cloned()));
         let transaction = edit.and_then(|edit| edit.mutation_meta.first()).and_then(|meta| meta.transaction.clone()).or_else(|| child_edits.iter().find_map(|child| child.transaction.clone()));
         let tool_run_label = transaction.as_ref().and_then(|transaction| self.tool_run_transaction_label(&reads.app_id, transaction));

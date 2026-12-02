@@ -658,7 +658,10 @@ async function runRepositoryDependencyProducerCompletionV1(workspace:string,invo
   const scope=await fleetInstallScopeV1(fleet,{
    install:async()=>{
     custody.check();
-    const done=await withRequestedIssuedResourceControlV1(control,grant.maximumElapsedMilliseconds,phase=>captureOwnedCommandResultV1(process.execPath,args,row.plan.directory,{control:phase,env:environment,output:{maximumBytes:Math.min(grant.maximumBytes,limits.maximumOutputBytes),maximumLines:Math.min(grant.maximumLines,limits.maximumOutputLines)}}));
+    const done=await withRequestedIssuedResourceControlV1(control,grant.maximumElapsedMilliseconds,async phase=>{
+     const growth=startInstallGrowthV1({label:row.scope,sample:()=>sampleInstallGrowthV1([row.plan.directory,join(root,dependencyInstallSchema.$defs.ProducerRecipeProtocol.const.cache)]),publish:resource=>phase.publish({resource,mode:"exclusive",elapsedMs:0})});
+     try{return await captureOwnedCommandResultV1(process.execPath,args,row.plan.directory,{control:phase,env:environment,output:{maximumBytes:Math.min(grant.maximumBytes,limits.maximumOutputBytes),maximumLines:Math.min(grant.maximumLines,limits.maximumOutputLines)}});}finally{growth.stop();}
+    });
     checkpoint();
     if(done.status!==0||done.signal!==null)throw Error("Fixed current dependency installer failed",{cause:Object.freeze({version:1,scope:row.scope,status:done.status,signal:done.signal,stdoutSha256:createHash("sha256").update(done.stdout).digest("hex"),stderrSha256:createHash("sha256").update(done.stderr).digest("hex")})});
     terminal=done;
@@ -829,3 +832,4 @@ import{readRepositoryDependencyBootstrapPreparationV1}from"./⚙️setup/📋️
 export function prepareRepositoryDependencyBootstrapV1(invocation:ScriptInvocation,control:ResourceLeaseControl,value:unknown){if(arguments.length!==3)throw Error("Closed actual-funded bootstrap preparation required");return completeRepositoryDependenciesV1(invocation,control,value,"bootstrap");}
 
 import dependencyBootstrapSchemaV1 from"./⚙️setup/🧬️schema.json"with{type:"json"};
+import{sampleInstallGrowthV1,startInstallGrowthV1}from"../../../../../🚀️bootstrap/📦️dependencies/📈️install-growth/🟦️.ts";

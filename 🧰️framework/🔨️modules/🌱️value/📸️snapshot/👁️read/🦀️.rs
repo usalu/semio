@@ -11,6 +11,8 @@ pub use snapshot_read_registry_retirement::{SnapshotReadRegistryAliasRetirement,
 pub const SNAPSHOT_READ_LEASE_CAPACITY: usize = 1_024;
 /// 🌡️ Returned reads awaiting their pump at which an issuer counts as under pressure: an eighth of its table.
 pub const SNAPSHOT_READ_RETURN_PRESSURE: usize = SNAPSHOT_READ_LEASE_CAPACITY / 8;
+/// 🚰️ Vacant slots an issuer keeps in reserve for one turn: below it new reads wait for the pump (backpressure) instead of faulting on exhaustion.
+pub const SNAPSHOT_READ_TURN_RESERVE: usize = SNAPSHOT_READ_LEASE_CAPACITY / 64;
 const ORIGINAL_FREE_SLOTS:[u16;SNAPSHOT_READ_LEASE_CAPACITY]={let mut slots=[0;SNAPSHOT_READ_LEASE_CAPACITY];let mut index=0;while index<SNAPSHOT_READ_LEASE_CAPACITY{slots[index]=index as u16;index+=1}slots};
 /// 📏️ The largest physical release one snapshot registry close step performs: the registry frame or one backing page.
 pub const SNAPSHOT_READ_RELEASE_PAGE_BYTES: usize = 4096;
@@ -411,7 +413,13 @@ impl SnapshotReadLeaseRegistry {
     }
 
     /// 🌡️ True once enough returned reads wait for their pump that the maintenance ladder drains them ahead of its fair rotation.
-    pub fn returned_under_pressure(&self) -> bool { self.returned_count() >= SNAPSHOT_READ_RETURN_PRESSURE }
+    pub fn returned_under_pressure(&self) -> bool { self.returned_count() >= SNAPSHOT_READ_RETURN_PRESSURE || self.has_returned() && !self.has_headroom() }
+
+    /// 🪣️ Slots the issuer can admit right now; a busy registry reports none so an issuer waits instead of faulting.
+    pub fn vacant_count(&self) -> usize { SNAPSHOT_READ_LEASE_CAPACITY - self.occupied_count() }
+
+    /// 🚰️ True while a turn may still issue its reads: a fault-free issue needs [`SNAPSHOT_READ_TURN_RESERVE`] vacant slots, otherwise the issuer waits for the returned-read pump.
+    pub fn has_headroom(&self) -> bool { self.vacant_count() >= SNAPSHOT_READ_TURN_RESERVE }
 
     pub fn returned_admission_demands<T: Send + Sync + 'static>(&self, demand: impl FnOnce(&Arc<T>) -> semio_framework_value::RetirementDemand) -> Result<semio_framework_value::RetirementDemand, SnapshotReadLeaseRefusal> {
         let state = match self.state.try_lock() { Ok(state) => state, Err(std::sync::TryLockError::WouldBlock) => return Err(SnapshotReadLeaseRefusal::Busy), Err(std::sync::TryLockError::Poisoned(_)) => return Err(SnapshotReadLeaseRefusal::Poisoned) };
@@ -502,6 +510,7 @@ impl SnapshotReadLeaseRegistryOwner {
     fn live(&self)->Option<&SnapshotReadRegistryAliasRetirement>{self.0.as_ref().filter(|owner|!owner.closed())}
     pub fn returned_count(&self) -> usize { self.live().map_or(0, |owner| owner.returned_count()) }
     pub fn returned_under_pressure(&self)->bool{self.live().is_some_and(|owner|owner.returned_under_pressure())}
+    pub fn has_headroom(&self)->bool{self.live().is_none_or(|owner|owner.has_headroom())}
     pub fn has_returned(&self)->bool{self.live().is_some_and(|owner|SnapshotReadLeaseRegistry::has_returned(owner))}
 
     pub fn new() -> Self { Self(Some(SnapshotReadRegistryAliasRetirement::new(SnapshotReadRegistryHandle::new()))) }
@@ -958,6 +967,23 @@ pub mod retained_read_return_retirement;
 #[path = "../../../../🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🪞️projection/🦀️.rs"]
 pub mod snapshot_read_projection;
 pub use snapshot_read_projection::SnapshotReadProjection;
+
+/// 📌️ The one read a long-lived consumer retains for a store frontier (generation, content revision): every reader of that frontier reuses it instead of issuing a lease of its own, so the issuer's slot count tracks frontiers, never readers or turns.
+pub struct FrontierRead<T: ?Sized> {
+    generation: u64,
+    revision: [u8; 32],
+    read: SnapshotRead<T>,
+}
+
+impl<T: ?Sized> FrontierRead<T> {
+    pub fn new(generation: u64, revision: [u8; 32], read: SnapshotRead<T>) -> Self { Self { generation, revision, read } }
+
+    /// 🎯️ True while the retained read still belongs to this exact frontier.
+    pub fn holds(&self, generation: u64, revision: [u8; 32]) -> bool { self.generation == generation && self.revision == revision }
+
+    /// 🧳️ Hands the retained read to its reader; the reader gives it back through [`Self::new`] or lets it return.
+    pub fn into_read(self) -> SnapshotRead<T> { self.read }
+}
 
 #[cfg(test)]
 extern crate self as semio_framework_value_snapshot_read;

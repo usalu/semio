@@ -51,3 +51,8 @@ tokio = { version = "1", default-features = false, features = ["macros", "net", 
 
 [dev-dependencies]
 semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-value-native-owned = { workspace = true }
+
+[[test]]
+name = "transaction_inverse_page"
+path = "../../🧪️tests/📋️inverse-page/🦀️.rs"

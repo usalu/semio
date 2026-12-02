@@ -3,6 +3,7 @@
  * @see ../../🟦️.ts (`startAdmissionBrokerV1`) */
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
+import {readFileSync} from "node:fs";
 import {createConnection} from "node:net";
 import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
@@ -102,9 +103,9 @@ test("only a unit no machine of the fleet can hold is refused, with a bilingual 
 test("a growth that is not granted in time ends as the old refusal, and a vanished client cancels the wait",async()=>{
  await scenario({peakMiB:4894,parentMiB:1536,local:host("g1-server",32768,20000),fleet:[],acquire:async()=>({granted:false,reason:"timeout"})},async({client,lines})=>{
   expect(await client.next()).toMatchObject({op:"verdict",admitted:false});
-  expect(await client.next()).toMatchObject({op:"verdict",admitted:true});
+  expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});
   expect(lines.some(line=>line.includes("got no grant growth")&&line.includes("kein Zuteilungswachstum"))).toBe(true);
-  expect(lines.some(line=>line.includes("alone")||line.includes("allein"))).toBe(true);
+  expect(lines.some(line=>line.includes("alone")||line.includes("allein"))).toBe(false);
  });
  let signal:AbortSignal|undefined;
  await scenario({peakMiB:4894,parentMiB:1536,local:host("g1-server",32768,3000),fleet:[],acquire:ask=>new Promise(accept=>{signal=ask.signal;ask.signal.addEventListener("abort",()=>accept({granted:false,reason:"cancelled"}),{once:true});})},async({broker,client,asks})=>{
@@ -134,11 +135,10 @@ test("a growth wait that really waits keeps the client connected with heartbeats
  });
 });
 
-test("a gate that answers cancelled while the client is still connected never closes the connection: the unit runs alone beside its grant",async()=>{
+test("a gate that answers cancelled while the client is still connected never closes the connection: the unit is refused beyond its grant, never run beside it",async()=>{
  await scenario({peakMiB:2191,parentMiB:1536,local:host("g1-m07",16384,6000),fleet:[],acquire:async()=>({granted:false,reason:"cancelled"})},async({client,lines})=>{
   expect(await client.next()).toMatchObject({op:"verdict",admitted:false});
-  expect(await client.next()).toMatchObject({op:"verdict",admitted:true});
-  expect(client.socket.destroyed).toBe(false);
+  expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});
   expect(lines.some(line=>line.includes("cancelled after"))).toBe(false);
  });
 });
@@ -150,6 +150,34 @@ test("without a port, with unknown host facts or under a parent that grants noth
  try{expect(await first.next()).toMatchObject({op:"refused",reason:"parent-memory"});}finally{first.socket.destroy();await noPort.close();}
  await scenario({peakMiB:4894,parentMiB:1536,local:undefined,fleet:[],acquire:async()=>({granted:true,release:()=>{}})},async({client,asks})=>{expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});expect(asks).toHaveLength(0);});
  await scenario({peakMiB:4894,parentMiB:0,local:host("g1-server",32768,20000),fleet:[],acquire:async()=>({granted:true,release:()=>{}})},async({client,asks})=>{expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});expect(asks).toHaveLength(0);});
+});
+
+test("a grant that shrank while a unit waited for its growth is grown again, never refused as a parent-memory shortfall",async()=>{
+ const asks:Ask[]=[];let answer:(row:Awaited<ReturnType<GrantGrowthPortV1["acquire"]>>)=>void=()=>undefined;
+ const port:GrantGrowthPortV1={local:()=>host("g1-server",32768,20000),fleet:()=>[],acquire:ask=>{asks.push(ask);return asks.length===2?new Promise(accept=>{answer=accept;}):Promise.resolve({granted:true,release:()=>undefined});}};
+ const broker=await startAdmissionBrokerV1({physicalBytes:32*1024*MiB,history:history({first:4000,second:4100}),parentMemoryAllowanceBytes:1536*MiB,growth:port,available:()=>undefined,warden:()=>"calm",cancels:()=>[]});
+ broker.registerPass(pass);
+ const first=connect(broker.endpoint,unit("first")),second=connect(broker.endpoint,{...unit("second"),pid:2});
+ try{
+  expect(await first.next()).toMatchObject({op:"verdict",admitted:false});
+  expect(await first.next()).toMatchObject({op:"verdict",admitted:true});
+  expect(await second.next()).toMatchObject({op:"verdict",admitted:false});
+  expect(await eventually(()=>asks.length===2)).toBe(true);
+  first.socket.write(JSON.stringify({v:1,op:"done",exit:0,peakRssBytes:4000*MiB,userMs:1,sysMs:1,startMs:1,endMs:2,rmetaMs:null})+"\n");
+  expect(await eventually(()=>broker.stats().running===0)).toBe(true);
+  answer({granted:true,release:()=>undefined});
+  expect(await eventually(()=>asks.length===3)).toBe(true);
+  for(;;){const reply=await second.next();expect(reply.op).not.toBe("refused");if(reply.admitted===true)break;}
+ }finally{first.socket.destroy();second.socket.destroy();await broker.close();}
+});
+
+test("every site that starts a broker under a parent grant gives it a growth port",()=>{
+ for(const site of ["../../../🧩️component-pass/🟦️.ts","../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts"]){
+  const path=fileURLToPath(new URL(site,import.meta.url)),source=readFileSync(path,"utf8"),start=source.indexOf("startAdmissionBrokerV1({");
+  expect(start,site).toBeGreaterThan(-1);
+  expect(source.slice(start,start+2500),site).toMatch(/growth:\s*(\w+|await grantGrowthPortV1\(\w+\))/u);
+  expect(source,site).toContain("grantGrowthPortV1");
+ }
 });
 
 test("every growth text exists in English and German with the same placeholders",()=>{

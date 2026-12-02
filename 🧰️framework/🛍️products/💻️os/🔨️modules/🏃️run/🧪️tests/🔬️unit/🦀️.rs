@@ -291,6 +291,128 @@ async fn two_node_graph() -> Workflow {
     Workflow { schema: WORKFLOW_SCHEMA.into(), nodes: vec![source, target], edges: vec![edge] }
 }
 
+#[semio_framework_async_macros::async_test]
+async fn selected_target_retains_only_its_transitive_upstream_graph() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🎯️target-closure.json")).expect("target closure cases");
+    for row in rows.as_array().expect("cases") {
+        let mut graph = two_node_graph().await;
+        graph.nodes.push(workflow_node("node-c", Vec::new(), Vec::new()));
+        graph.edges.push(WorkflowEdge { id: "edge-2".into(), source_node_id: "node-b".into(), source_port_id: "out".into(), target_node_id: "node-c".into(), target_port_id: "in".into(), contract: placeholder_media_contract("data.value").await });
+        let result = select_workflow_target(&mut graph, row["target"].as_str().expect("target"));
+        if row["nodes"].is_null() { assert!(matches!(result, Err(RunError::UnknownNode(_)))); continue; }
+        result.expect("selected graph");
+        let nodes: Vec<&str> = graph.nodes.iter().map(|node| node.id.as_str()).collect();
+        let edges: Vec<&str> = graph.edges.iter().map(|edge| edge.id.as_str()).collect();
+        assert_eq!(serde_json::to_value(nodes).unwrap(), row["nodes"]);
+        assert_eq!(serde_json::to_value(edges).unwrap(), row["edges"]);
+    }
+}
+
+#[test]
+fn node_source_fingerprints_cover_pack_and_spr_with_unambiguous_boundaries() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("📸️source-fingerprints.json")).expect("fingerprint cases");
+    let oracle = |kind: &[u8], parts: &[&[u8]]| {
+        let mut hash = blake3::Hasher::new();
+        hash.update(kind);
+        for part in parts { hash.update(&(part.len() as u64).to_le_bytes()); hash.update(part); }
+        hash.finalize().to_hex().to_string()
+    };
+    let mut found = Vec::new();
+    for row in rows.as_array().expect("cases") {
+        let bytes = |key| row[key].as_str().expect("source bytes").as_bytes();
+        let (document, config) = super::run_context::node_fingerprints("node-a", (bytes("documentPack"), bytes("documentSpr")), (bytes("configPack"), bytes("configSpr")), &[], &[]);
+        assert_eq!(document, oracle(b"semio.os-run.document.v1", &[bytes("documentPack"), bytes("documentSpr")]));
+        assert_eq!(config, oracle(b"semio.os-run.config.v1", &[bytes("configPack"), bytes("configSpr"), b""]));
+        found.push((document, config));
+    }
+    assert_ne!(found[0].0, found[1].0); assert_ne!(found[0].0, found[2].0);
+    assert_ne!(found[0].1, found[3].1); assert_ne!(found[0].1, found[4].1);
+    assert_ne!(found[5].0, found[6].0); assert_ne!(found[5].1, found[6].1);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn studio_watch_scope_ignores_outputs_and_tracks_selected_sources() {
+    let graph = two_node_graph().await;
+    let scope = StudioWatchScope::from_workflow(&graph).expect("scope");
+    let rows: serde_json::Value = serde_json::from_str(include_str!("👁️watch-events.json")).expect("watch cases");
+    for row in rows.as_array().expect("cases") {
+        let event: StudioWatchEvent = serde_json::from_value(row["event"].clone()).expect("event");
+        assert_eq!(scope.affected(&event).expect("valid event"), row["affected"].as_bool().expect("affected"));
+    }
+    let invalid = StudioWatchEvent { version: 1, overflow: false, paths: vec![StudioWatchPath { path: "../outside".into(), directory: false }] };
+    assert!(scope.affected(&invalid).is_err());
+    let mut empty = graph.clone();
+    empty.nodes[0].artifact_ref.clear(); empty.nodes[0].config_ref.clear();
+    assert!(StudioWatchScope::from_workflow(&empty).is_ok());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn studio_watch_coalesces_events_retries_and_cancellation() {
+    let graph = two_node_graph().await;
+    let mut watch = StudioWatchCoordinator::new(StudioWatchScope::from_workflow(&graph).expect("scope"));
+    let rows: serde_json::Value = serde_json::from_str(include_str!("👁️watch-events.json")).expect("watch cases");
+    let event = |index: usize| serde_json::from_value::<StudioWatchEvent>(rows[index]["event"].clone()).expect("event");
+    assert!(watch.begin()); assert!(!watch.begin());
+    let fence = watch.snapshot_revision();
+    assert!(!watch.observe(&event(4)).expect("output event"));
+    assert!(watch.snapshot_is_current(fence));
+    assert!(!watch.observe(&event(3)).expect("unselected source event"));
+    assert!(!watch.snapshot_is_current(fence));
+    watch.finish(false).expect("first run"); assert!(!watch.begin());
+    assert!(watch.observe(&event(1)).expect("source event")); assert!(watch.begin());
+    assert!(watch.observe(&event(5)).expect("overflow"));
+    watch.finish(false).expect("second run"); assert!(watch.begin());
+    watch.finish(true).expect("retryable partial pair"); assert!(watch.begin()); watch.finish(false).expect("retry completed");
+    let mut changed = graph.clone(); changed.nodes[0].artifact_ref = "new-source".into();
+    watch.set_scope(StudioWatchScope::from_workflow(&changed).expect("changed scope")); assert!(watch.begin());
+    let fence = watch.snapshot_revision();
+    watch.cancel(); assert!(!watch.snapshot_is_current(fence)); watch.finish(true).expect("cancelled run"); assert!(!watch.begin());
+}
+
+#[test]
+fn studio_watch_receiver_bounds_and_frames_independent_events() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("👁️watch-events.json")).expect("watch cases");
+    let event = serde_json::to_string(&rows[0]["event"]).unwrap();
+    let mut reader = std::io::Cursor::new(format!("{event}\n{event}\n"));
+    assert!(receive_studio_watch_event(&mut reader).unwrap().is_some());
+    assert!(receive_studio_watch_event(&mut reader).unwrap().is_some());
+    assert!(receive_studio_watch_event(&mut reader).unwrap().is_none());
+    assert!(receive_studio_watch_event(&mut std::io::Cursor::new(event)).is_err());
+    assert!(receive_studio_watch_event(&mut std::io::Cursor::new(vec![b'x'; STUDIO_WATCH_MAX_FRAME_BYTES + 1])).is_err());
+    assert!(receive_studio_watch_ready(&mut std::io::Cursor::new(b"{\"version\":1,\"ready\":true}\n")).is_ok());
+    assert!(receive_studio_watch_ready(&mut std::io::Cursor::new(b"{\"version\":1,\"ready\":false}\n")).is_err());
+    assert!(receive_studio_watch_ready(&mut std::io::Cursor::new(b"")).is_err());
+}
+
+#[test]
+fn studio_watch_scope_retries_changes_across_pairs() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("📚️watch-scope.json")).expect("scope cases");
+    for row in rows.as_array().expect("cases") {
+        let members = |name| row[name].as_object().unwrap().iter().map(|(key, value)| (key.clone(), value.as_str().map(|text| text.as_bytes().to_vec()))).collect();
+        let required = row["required"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect();
+        let result = super::watch::confirm_studio_watch_scope(members("first"), members("second"), &required);
+        assert_eq!(result.is_ok(), row["accepted"].as_bool().unwrap());
+        if let Ok(pairs) = result { assert_eq!(pairs["artifacts/node"].pack, Vec::<u8>::new()); }
+    }
+}
+
+#[test]
+fn studio_watch_pairs_reject_missing_or_changing_members_but_admit_explicit_empty_pack() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("📸️watch-pairs.json")).expect("pair cases");
+    for row in rows.as_array().expect("cases") {
+        let bytes = |key| row[key].as_str().map(|value| value.as_bytes().to_vec());
+        let first = (bytes("firstPack"), bytes("firstSpr"));
+        let second = (bytes("secondPack"), bytes("secondSpr"));
+        assert_eq!(super::watch::confirm_studio_watch_pair(first, second, row["historyRequired"].as_bool().expect("history requirement")).is_ok(), row["accepted"].as_bool().expect("accepted"));
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn studio_watch_retries_an_incomplete_workflow_archive() {
+    let pair = StudioWatchPair { pack: b"partial".to_vec(), spr: None };
+    assert!(matches!(parse_studio_watch_workflow(&pair).await, Err(StudioWatchSnapshotError::Retry(_))));
+}
+
 fn empty_documents(graph: &Workflow) -> BTreeMap<String, (Vec<u8>, Vec<u8>)> {
     graph.nodes.iter().map(|node| (node.artifact_ref.clone(), (Vec::new(), Vec::new()))).collect()
 }

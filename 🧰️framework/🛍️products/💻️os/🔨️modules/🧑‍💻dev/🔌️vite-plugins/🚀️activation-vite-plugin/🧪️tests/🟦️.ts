@@ -25,3 +25,29 @@ test("lazy builds receive the one process envelope once and issue a derived invo
   expect(controls[0]!.arguments[0]!.getText(tree)).toBe("child");
   expect(readFileSync(path, "utf8")).not.toMatch(/control\s*=\s*\{\s*\.\.\./);
 });
+
+test("lazy activation checks prepared closure and publishes every repaired member", () => {
+  expect(calls("runtimeComponentClosure").length).toBeGreaterThan(0);
+  expect(calls("preparedComponentVerdict").length).toBeGreaterThan(0);
+  const build = calls("buildComponentClosureV1")[0]!;
+  expect(build.arguments[1]!.getText(tree)).toBe("missing");
+  expect(readFileSync(path, "utf8")).toMatch(/for \(const id of closure\).*publishOne\(id/s);
+});
+
+test("lazy readiness verifies source and artifact identity and isolates prefetch failures", () => {
+  expect(calls("readStagedSourceContentHash").length).toBeGreaterThan(0);
+  expect(calls("activationComponentDigestV1").length).toBeGreaterThan(1);
+  const source = readFileSync(path, "utf8");
+  expect(calls("runtimeComponentClosure")[0]!.arguments[1]!.getText(tree)).toBe("[{ id: pluginId, appScoped: true }]");
+  expect(source).toMatch(/try \{\s*if \(await ready\(row\.pluginId\)\)/);
+  const instance = readFileSync(new URL("../../../♻️activation/🪪️instance/🟦️.ts", import.meta.url), "utf8");
+  expect(instance).toContain("row.sourceContentSha256 === input.sourceContentSha256");
+});
+
+test("replay uses the provided source root and refuses recovery or prefetch", () => {
+  const sources = calls("stagedComponentFacts")[0]!;
+  expect(sources.arguments[2]!.getText(tree)).toBe("options.replaySourceRoot");
+  const source = readFileSync(path, "utf8");
+  expect(source).toMatch(/if \(isReady\) return;\s*if \(options\.replaySourceRoot !== undefined\) throw Error/);
+  expect(source).toContain('if (options.replaySourceRoot === undefined && options.prefetchMissingComponents !== false)');
+});

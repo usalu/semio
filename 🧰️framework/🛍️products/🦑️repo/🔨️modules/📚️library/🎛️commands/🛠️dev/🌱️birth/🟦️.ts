@@ -1,25 +1,30 @@
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { validateJsonSchemaSubset } from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1, mcpStagingTargetV1 } from "../../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts";
+import { readBuildMode, type BuildMode } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import stagingSchema from "../../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🧬️schema/🔣️.json" with { type: "json" };
 
 const protocol = schema.$defs.Protocol.const;
 const generatedOwners = stagingSchema.definitions.Producer.const.prerequisites.map(row => Object.freeze(["run", row.target, protocol.outputFlag]));
 
-/** 🌱️ Declares only the native gateway and explicit catalog descendants of the canonical OS MCP launch. */
-export function rootDevMcpBuildRequestsV1(argv: readonly string[]): readonly (readonly string[])[] | null {
+/** 🧭️ The launcher's build mode for an environment: exactly what `servePublishedMcpStdioV1` derives from the issued invocation. */
+export const rootDevMcpBuildModeV1 = (environment: Readonly<Record<string, string | undefined>>): BuildMode => readBuildMode(environment.SEMIO_BUILD_MODE ?? MCP_STDIO_BUILD_MODE_V1);
+
+/** 🌱️ Declares only the native gateway and explicit catalog descendants of the canonical OS MCP launch, mode-suffixed exactly as the launcher stages them. */
+export function rootDevMcpBuildRequestsV1(argv: readonly string[], mode: BuildMode): readonly (readonly string[])[] | null {
   if (!protocol.prefix.every((word, index) => argv[index] === word) || argv.some(word => protocol.helpFlags.includes(word))) return null;
-  const targets = [protocol.buildTarget], at = argv.indexOf(protocol.catalogFlag, protocol.prefix.length);
+  const targets = [MCP_BINARY_TARGET], at = argv.indexOf(protocol.catalogFlag, protocol.prefix.length);
   if (at >= 0) {
     const target = argv[at + 1];
     if (argv.indexOf(protocol.catalogFlag, at + 1) >= 0 || validateJsonSchemaSubset(schema.$defs.Target, target).length) throw Error("--catalog-target requires one declared build target");
     targets.push(target!);
   }
-  return Object.freeze([...new Set(targets)].map(target => Object.freeze(["run", target, protocol.outputFlag])));
+  return Object.freeze([...new Set(targets)].map(target => Object.freeze(["run", mcpStagingTargetV1(target, mode), protocol.outputFlag])));
 }
 
 /** 🎟️ Issues native resource DATA and exact descendant declarations before the canonical dev invocation is born. */
 export async function rootDevMcpFreshCapabilitiesV1(root: string, argv: readonly string[], environment: Record<string, string | undefined>): Promise<Readonly<Record<string, unknown>> | null> {
-  const requests = rootDevMcpBuildRequestsV1(argv);
+  const mode = rootDevMcpBuildModeV1(environment), requests = rootDevMcpBuildRequestsV1(argv, mode);
   if (!requests) return null;
   const { issueRepositoryScriptProvidersV1 } = await import("../../../🏃️process/🔌️providers/🟦️.ts");
   const { createBuildBootstrapCapabilitiesV1 } = await import("../../../🏗️build/📥️caller/📤️child/🟦️.ts");
@@ -30,7 +35,7 @@ export async function rootDevMcpFreshCapabilitiesV1(root: string, argv: readonly
   const launches = new Map(original.launches.map(launch => [JSON.stringify(launch), launch]));
   for (const request of generatedOwners) launches.set(JSON.stringify(["repo", ...request]), ["repo", ...request]);
   for (const child of descendants) {
-    if (child.tool !== original.tool || child.buildMode !== original.buildMode || JSON.stringify(child.native) !== JSON.stringify(original.native)) throw Error("Same original native gateway resources required");
+    if (child.tool !== original.tool || child.buildMode !== original.buildMode || child.buildMode !== mode || JSON.stringify(child.native) !== JSON.stringify(original.native)) throw Error("Same original native gateway resources required");
     for (const launch of child.launches) launches.set(JSON.stringify(launch), launch);
   }
   return Object.freeze({ ...original, launches: Object.freeze([...launches.values()]) });
@@ -66,4 +71,35 @@ export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: r
   const { generatedScanPortsV1 } = await import("../📡️scan-feed/🟦️.ts");
   const launches = [...capabilities.launches, ...(await generatedPrerequisiteArgumentsV1(root, generatedScanPortsV1(root))).map(child => ["repo", ...child])];
   return Object.freeze({ ...capabilities, launches });
+}
+
+/** 🌐️ Admits the Hub owner's exact default or selected-package request. */
+export function rootDevHubRequestV1(argv: readonly string[]): Readonly<{url?: string; packages?: string}> | null {
+  const {prefix, packagesFlag} = schema.$defs.HubProtocol.const;
+  if (!prefix.every((word, index) => argv[index] === word)) return null;
+  const args = argv.slice(prefix.length);
+  let url: string | undefined, packages: string | undefined;
+  if (args[0] !== undefined && args[0] !== packagesFlag) url = args.shift();
+  if (args.length) {
+    if (args.length !== 2 || args[0] !== packagesFlag) return null;
+    packages = args[1];
+  }
+  const request = {...url === undefined ? {} : {url}, ...packages === undefined ? {} : {packages}};
+  if (validateJsonSchemaSubset(schema.$defs.HubRequest, request).length) return null;
+  if (url !== undefined) try { new URL(url); } catch { return null; }
+  return Object.freeze(request);
+}
+
+/** 🎟️ Issues only the original release-mode native Hub request without graph planning. */
+export async function rootDevHubFreshCapabilitiesV1(root: string, argv: readonly string[], environment: NodeJS.ProcessEnv): Promise<Readonly<Record<string, unknown>> | null> {
+  if (!rootDevHubRequestV1(argv)) return null;
+  const profile = schema.$defs.HubProtocol.const.profile;
+  if (environment.SEMIO_BUILD_MODE !== undefined && environment.SEMIO_BUILD_MODE !== profile) throw Error("Hub profile disagrees with the requested build mode");
+  const [{createNativeBuildCallerCapabilitiesV1}, {parseBuildInvocationV1}] = await Promise.all([
+    import("../../../🏗️build/📥️caller/🟦️.ts"),
+    import("../../../🏗️build/🧭️invocation/🟦️.ts"),
+  ]);
+  const authored = {...environment, SEMIO_BUILD_MODE: profile};
+  const {tool} = parseBuildInvocationV1([], authored);
+  return createNativeBuildCallerCapabilitiesV1(root, argv, tool, authored);
 }

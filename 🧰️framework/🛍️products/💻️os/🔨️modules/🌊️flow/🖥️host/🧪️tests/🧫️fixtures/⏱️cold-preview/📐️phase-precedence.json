@@ -1,0 +1,1 @@
+{"cases":[{"phases":["failed","samplingEdges"],"expected":"failed"},{"phases":["samplingEdges","failed"],"expected":"failed"},{"phases":["invalid","idle"],"expected":"invalid"},{"phases":["idle","invalid"],"expected":"invalid"},{"phases":["samplingEdges","complete"],"expected":"samplingEdges"},{"phases":["failed"],"pending":true,"expected":"failed"}]}

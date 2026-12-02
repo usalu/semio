@@ -13,8 +13,10 @@ export type FailedPassInputsV1=Readonly<{startedMs:number;files:readonly string[
 
 const defaultModifiedMs=(path:string):number|undefined=>{try{return statSync(path).mtimeMs;}catch{return undefined;}};
 
-/** 📍️ Resolve Cargo's package-version remapping against the package manifest, and ordinary source names against the Cargo workspace. */
-export function failedCompilerMessageFilesV1(message:Readonly<{package_id?:unknown;manifest_path?:unknown;target?:Readonly<{src_path?:unknown}>;message?:Readonly<{spans?:readonly Readonly<{file_name?:unknown;is_primary?:unknown}>[]}>}>,cwd:string,cargoWorkspace:string,primarySpansOnly=false):readonly string[]{
+type CompilerSourceSpanV1=Readonly<{file_name?:unknown;is_primary?:unknown;expansion?:Readonly<{span?:CompilerSourceSpanV1}>|null}>;
+
+/** 📍️ Resolves Cargo's package-version paths and watches the outer call site of a macro expansion in the failing package. */
+export function failedCompilerMessageFilesV1(message:Readonly<{package_id?:unknown;manifest_path?:unknown;target?:Readonly<{src_path?:unknown}>;message?:Readonly<{spans?:readonly CompilerSourceSpanV1[]}>}>,cwd:string,cargoWorkspace:string,primarySpansOnly=false):readonly string[]{
  const root=resolve(cwd),manifest=typeof message.manifest_path==="string"&&message.manifest_path?resolve(root,message.manifest_path):undefined;
  const repositoryFile=(path:string)=>{const distance=relative(root,path);return distance!==""&&distance!==".."&&!distance.startsWith(".."+sep)&&!isAbsolute(distance);};
  const files=new Set<string>();
@@ -23,13 +25,19 @@ export function failedCompilerMessageFilesV1(message:Readonly<{package_id?:unkno
  if(!primarySpansOnly&&target&&repositoryFile(target))files.add(target);
  const identity=typeof message.package_id==="string"?message.package_id.split("#")[1]:undefined;
  const pkg=manifest&&dirname(manifest);
+ const packageInWorkspace=pkg&&relative(root,pkg).split(sep).join("/");
  const prefix=pkg&&identity?(identity.includes("@")?identity.replace("@","-"):basename(pkg)+"-"+identity)+"/":undefined;
- for(const {file_name:name,is_primary:primary} of message.message?.spans??[]){
-  if(primarySpansOnly&&primary!==true)continue;
+ for(const span of message.message?.spans??[]){
+  if(primarySpansOnly&&span.is_primary!==true)continue;
+  let source=span;
+  while(source.expansion?.span!==undefined)source=source.expansion.span;
+  const name=source.file_name;
   if(typeof name!=="string"||!name||/^<.*>$/u.test(name))continue;
   const remapped=pkg&&prefix&&name.startsWith(prefix);
   if(manifest&&!repositoryFile(manifest)&&!remapped&&!isAbsolute(name))continue;
-  const path=remapped?resolve(pkg,name.slice(prefix.length)):resolve(cargoWorkspace,name);
+  const sourceName=remapped?name.slice(prefix.length):name;
+  const base=remapped?(packageInWorkspace&&sourceName.startsWith(packageInWorkspace+"/")?root:pkg):cargoWorkspace;
+  const path=resolve(base,sourceName);
   if(repositoryFile(path))files.add(path);
  }
  return [...files];

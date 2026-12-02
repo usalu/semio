@@ -171,6 +171,12 @@ impl BorrowedProjectedPackCursor {
         reservation.checked_add(1).ok_or_else(|| invalid("intrinsic Pack work demand overflow"))
     }
 
+    /// 🎟️ Quotes the next projected-record action, including an expression child.
+    pub fn next_advance_work_demand(&self)->Result<u64,ValueError>{if self.phase==Phase::Expression{if self.expression_state.mode!=1&&self.expression_state.pending_comparison.is_none(){self.expression.next_work_demand()}else{Ok(1)}}else{self.next_intrinsic_advance_work_demand()}}
+
+    /// 🍂️ Quotes one child close including an optional page release.
+    pub fn next_close_work_demand(&self)->u64{if !self.expression.terminal_is_empty(){1}else if !self.symbols.is_empty()||self.symbols.terminal_is_empty()&&(!self.order.is_empty()||self.order.terminal_is_empty()&&(!self.buckets.is_empty()||self.buckets.terminal_is_empty()&&(!self.frames.is_empty()||self.frames.terminal_is_empty()&&(!self.chunks.is_empty()||self.chunks.terminal_is_empty())))){1}else{2}}
+
     /// 🪜️ Quotes the actual next original source path or symbol backing without pricing authority.
     pub fn next_advance_depth_demand(&self) -> Result<usize,ValueError> {
         let source_depth=self.depth.checked_add(1).ok_or_else(||invalid("Pack source depth overflow"))?;

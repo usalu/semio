@@ -1,0 +1,3 @@
+# Durable Group Lean5 Build
+
+The lean5 snapshot failed with E0560 because both three-store coordinator initializers still named `validation_transition_settling` and `validation_error` after those fields had been removed from the coordinator. In the live tree both initializers now omit the obsolete fields, matching the current struct. Recovery validates the decision and receipt before construction; commit construction checks its admitted decision pack. This is a concurrent reconciliation, so no additional Rust edit was made. Lean6 must compile a coherent snapshot to verify it. No Cargo was started by this inspection.

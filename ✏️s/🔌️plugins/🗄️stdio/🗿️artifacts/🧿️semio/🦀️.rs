@@ -179,6 +179,26 @@ pub async fn create_semio_member(id: &str, dialect: &semio_framework_artifact_re
     <SemioMembers as dsl::MemberFactory>::create(id, dialect, initial_pack, actor).await
 }
 
+/// 📑️ History schema of the exact registered Model member envelope.
+pub const LOCAL_MODEL_MEMBER_SCHEMA: &str = <semio_s_artifact_stdio_semio_model_member::SemioModelMember as dsl::MemberFactory>::OPEN_DECLARATIONS[0].schema;
+
+/// 📏️ Quotes the Store's exact Model branch and its enclosing roster slot.
+pub fn local_model_member_demands(
+    _: &dsl::os_store::member_open::MemberGenesisSourceAdmission<semio_s_artifact_stdio_semio_model::schema::snapshot::SemioModelSnapshot>,
+) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+    semio_s_artifact_stdio_semio_model_member::local_model_open_demands::<SemioMembersOpen>()
+}
+
+/// 🌱️ Selects the Model branch of the closed Semio member roster for a sealed local genesis.
+pub fn start_local_model_member(
+    admission: &mut dsl::os_store::member_open::MemberGenesisSourceAdmission<semio_s_artifact_stdio_semio_model::schema::snapshot::SemioModelSnapshot>,
+    output: &mut Option<SemioMembersOpen>,
+    cx: &mut semio_framework_job::StepContext<'_>,
+) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    let parent = cx.original_source_parent()?;
+    semio_s_artifact_stdio_semio_model_member::start_local_model(admission, output, cx, parent, SemioMembersOpen::Model)
+}
+
 /// 📤️ Reopens a Semio member only when its persisted schema and dialect match the requested binding.
 pub async fn open_semio_member(expected: &semio_framework_artifact_reference::ArtifactRef, owner: Option<&dsl::OwnerRef>, envelope_pack: &[u8], actor: protocol::ActorId) -> Result<SemioMembers, dsl::VcsError> {
     <SemioMembers as dsl::MemberFactory>::open(expected, owner, envelope_pack, actor).await

@@ -1,4 +1,4 @@
-import { bootAbort, closed, closing, consumedTopics, diagnosticsStamp, explicitPluginModules, failed, onDemandActivator, onDemandModules, scope, suspensionLedger, typedMediaPlugins, workerCatalog } from "./🧵️state/🟦️.ts";
+import { bootAbort, closed, closing, consumedTopics, diagnosticsStamp, explicitPluginModules, failed, frameTurns, onDemandActivator, onDemandModules, scope, suspensionLedger, typedMediaPlugins, workerCatalog } from "./🧵️state/🟦️.ts";
 import type { BrowserFrameUiMessage } from "../🚚️browser-frame-transport/📋️contract/🟦️.ts";
 import { receive } from "./📨️receive/🟦️.ts";
 import { requestFault } from "./🧯️close-and-fault/🟦️.ts";
@@ -49,7 +49,7 @@ const lazyPluginInstalls = createLazyPluginInstallDoor({
       const outcome = await onDemandActivator?.request({ kind: "plugin", pluginId });
       if (outcome !== undefined && outcome.requested.length > 0 && !outcome.active.includes(pluginId)) throw new Error(`plugin-install.unavailable: ${pluginId}`);
     }
-    const module = onDemandModules.get(pluginId) ?? await monitoredSuspension(`plugin-install:${pluginId}`, () => loadPluginModule(pluginId, moduleUrl, bootAbort.signal, undefined, consumedTopics(pluginId)), suspensionLedger);
+    const module = onDemandModules.get(pluginId) ?? await monitoredSuspension(`plugin-install:${pluginId}`, () => loadPluginModule(pluginId, moduleUrl, bootAbort.signal, undefined, consumedTopics(pluginId), undefined, () => frameTurns?.requestRuntimeWake()), suspensionLedger);
     typedMediaPlugins.set(pluginId, module);
     const handle = pluginHandleForBridge(module);
     void primeContributionManifest(pluginId, moduleUrl).catch(() => {});
@@ -84,7 +84,7 @@ installWgpuDynamicExtensionDoor(globalThis, async (record) => {
   const previous = dynamicExtensionModules.get(record.extensionId);
   dynamicExtensionModules.delete(record.extensionId);
   await previous?.dispose();
-  const module = await monitoredSuspension(`extension-install:${record.extensionId}`, () => loadPluginModule(record.extensionId, record.moduleUrl, bootAbort.signal, undefined, consumedTopics(record.extensionId), record.extends), suspensionLedger);
+  const module = await monitoredSuspension(`extension-install:${record.extensionId}`, () => loadPluginModule(record.extensionId, record.moduleUrl, bootAbort.signal, undefined, consumedTopics(record.extensionId), record.extends, () => frameTurns?.requestRuntimeWake()), suspensionLedger);
   dynamicExtensionModules.set(record.extensionId, module);
   void primeContributionManifest(record.extensionId, record.moduleUrl).catch(() => {});
   return { handle: pluginHandleForBridge(module), manifest: module.manifest };

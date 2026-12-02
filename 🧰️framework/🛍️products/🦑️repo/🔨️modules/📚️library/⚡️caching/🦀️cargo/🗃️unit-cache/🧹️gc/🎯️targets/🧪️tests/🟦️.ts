@@ -29,7 +29,7 @@ test("a collection removes the idle target directories of tickets, oldest first 
  try{
   const old=target(store,"a","host",200,65536),older=target(store,"b","host",300,65536),young=target(store,"c","host",2,65536),held=target(store,"d","host",400,65536),mixed=target(store,"a","mcp",150,65536);
   mkdirSync(join(store,".ticket-e","plain"),{recursive:true});mkdirSync(join(store,"u","l"),{recursive:true});writeFileSync(join(store,"debug-marker.json"),"");
-  writeFileSync(join(held,"debug",policy.lockName),"");
+  writeFileSync(join(held,"debug",policy.lockNames[0]!),"");
   const lock=(path:string)=>path.startsWith(held)?"held" as const:"missing" as const,lines:string[]=[],report={language:"en" as const,write:(line:string)=>{lines.push(line);}};
   expect(stalePrefixedTargetsV1(store).sort()).toEqual([old,mixed,older,young,held].sort());
   const dry=await collectStaleTargetsV1(store,{dryRun:true,needBytes:()=>1e12,lock,report});

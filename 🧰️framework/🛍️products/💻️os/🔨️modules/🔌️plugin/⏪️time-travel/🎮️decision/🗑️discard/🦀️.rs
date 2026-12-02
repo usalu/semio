@@ -48,6 +48,35 @@ pub fn admits(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maxi
 #[doc(hidden)]
 pub fn demand(owner:&dyn ErasedSnapshotRetirement,body:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:owner.next_copy_byte_demand()?,capacity_bytes:owner.next_capacity_byte_demand(body)?,release_bytes:owner.next_release_byte_demand()?,depth:owner.next_depth_demand()?.checked_add(1).ok_or_else(||refusal("Discard original child depth overflow"))?})}
 impl<P,Mu> TimeTravelStoreState<P,Mu> where P: ::protocol::ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + ::protocol::StoreState,Mu: ::protocol::StoreMutationFor<P> {
+ /// 🛟️ Closes displaced native sources while their concrete Store and receiving authorities are still present.
+ pub fn close_discard_sources(&mut self,store:&mut ArtifactStore<P,Mu>,grant:RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<crate::TimeTravelStoreOutput>,semio_framework::Fault>{
+  let Some(original)=self.discard_effects.as_mut().filter(|owner|owner.closing).and_then(|owner|owner.residue.as_mut())else{return Ok(None)};
+  if original.preview_job.is_none()&&original.replay.is_none()&&original.preview_derived.is_none(){return Ok(None)}
+  let preview=original.preview_job.is_some()&&!original.preview_cancelled&&!original.preview_job_closing;let replay=original.replay.is_some()&&!original.replay_cancelled;
+  if preview||replay{
+   let copy_bytes=(usize::from(preview)+usize::from(replay))*size_of::<bool>();let demand=RetirementDemand{copy_bytes,depth:1,..Default::default()};
+   if !admits(grant,demand){return Ok(Some(crate::TimeTravelStoreOutput::OriginalProgress(Default::default())))}
+   let Some((receipt,work))=cx.with_original_effect(grant,|_,effect|{if !effect.performed(1)?{return Ok(Default::default())}if preview{original.preview_cancelled=true}if replay{original.replay_cancelled=true}Ok::<_,ValueError>(RetainedCloneProgress{copied_items:1,copied_bytes:copy_bytes,..Default::default()})}).map_err(ValueError::into_fault)?else{return Ok(Some(crate::TimeTravelStoreOutput::OriginalProgress(Default::default())))};
+   cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));return Ok(Some(crate::TimeTravelStoreOutput::OriginalProgress(receipt.map_err(ValueError::into_fault)?)))
+  }
+  if original.preview_job.is_some()||original.replay.is_some(){return original.run(store,crate::TimeTravelStoreCommand::CloseOriginalSources{grant},Some(cx)).map(Some)}
+  let owner=original.preview_derived.as_mut().expect("displaced derived preview remains present");
+  if !owner.is_closing(){
+   let demand=RetirementDemand{copy_bytes:2*size_of::<bool>(),depth:1,..Default::default()};if !admits(grant,demand){return Ok(Some(crate::TimeTravelStoreOutput::OriginalProgress(Default::default())))}
+   let Some((receipt,work))=cx.with_original_effect(grant,|_,effect|{if !effect.performed(1)?{return Ok(Default::default())}owner.cancel();Ok::<_,ValueError>(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})}).map_err(ValueError::into_fault)?else{return Ok(Some(crate::TimeTravelStoreOutput::OriginalProgress(Default::default())))};
+   cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));return Ok(Some(crate::TimeTravelStoreOutput::OriginalProgress(receipt.map_err(ValueError::into_fault)?)))
+  }
+  if owner.pending_receiving_recovery(){
+   let body=grant.maximum_copy_bytes;let demand=match owner.pending_receiving_demand(){Some(demand)=>demand,None=>owner.next_demand(body).map_err(ValueError::into_fault)?};
+   if !admits(grant,demand){return Ok(Some(crate::TimeTravelStoreOutput::OriginalReceivingProgress(Default::default())))}
+   return Ok(Some(match cx.with_retained_loan(grant,|cx|cx.recover_native_receiving(demand,|native|owner.recover_receiving(body,native))){Ok(progress)=>crate::TimeTravelStoreOutput::OriginalReceivingProgress(progress),Err(failure)=>crate::TimeTravelStoreOutput::OriginalCloseRefused(failure)}))
+  }
+  let demand=original.original_retirement_demands(grant.maximum_copy_bytes).map_err(ValueError::into_fault)?;
+  if !admits(grant,demand){return Ok(Some(crate::TimeTravelStoreOutput::OriginalProgress(Default::default())))}
+  let Some((result,work))=cx.with_original_source_effect(grant,|cx,effect|cx.with_native_retirement(|native|Ok(original.original_retirement_step_controlled(effect,native)))).map_err(ValueError::into_fault)?else{return Ok(Some(crate::TimeTravelStoreOutput::OriginalProgress(Default::default())))};
+  cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));let step=result.map_err(ValueError::into_fault)?.map_err(ValueError::into_fault)?;
+  Ok(Some(crate::TimeTravelStoreOutput::OriginalProgress(step.map_or(Default::default(),|step|step.progress()))))
+ }
  pub(super) fn prepare_discard_effects(&mut self,store:&ArtifactStore<P,Mu>,stage:TimeTravelStage,grant:RetainedCloneGrant)->Result<(bool,RetainedCloneProgress),ValueError>{
   if !TimeTravelEditor::controlled_retirement_supported()||!protocol::InputReplacement::controlled_retirement_supported(){return Err(refusal("Discard original editor schema ownership is unsupported"))}
   let bound=(self as *const _ as usize,store.generation_now(),store.content_revision_now(),stage);
@@ -72,6 +101,7 @@ impl<P,Mu> ErasedSnapshotRetirement for TimeTravelDiscardStoreEffects<P,Mu> wher
  fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{let grant=effect.grant();let result=(||->Result<RetainedCloneStep,RetirementPollExit>{
   if !admits(grant,self.next_demand(body)?){return Ok(RetainedCloneStep::Progress(Default::default()))}self.closing=true;let child=RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant};
   if let Some(original)=self.residue.as_mut(){
+   if original.preview_job.is_some()||original.replay.is_some()||original.preview_derived.is_some(){return Ok(RetainedCloneStep::Progress(Default::default()))}
    let receipt=if original.preview_job.is_some(){self.frames[0].as_mut().unwrap().install_preview(&mut original.preview_job,child)?}else if original.replay.is_some(){self.frames[1].as_mut().unwrap().install_replay(&mut original.replay,child)?}else if original.finished.is_some(){self.frames[2].as_mut().unwrap().install_finished(&mut original.finished,child)?}else if original.preview.is_some(){self.frames[3].as_mut().unwrap().install_derived_snapshot(&mut original.preview,child)?}else if original.head.is_some(){self.frames[4].as_mut().unwrap().install_derived_snapshot(&mut original.head,child)?}else{None};if let Some(receipt)=receipt{return Ok(RetainedCloneStep::Progress(receipt))}
    if let Some(input)=original.preview_input.take(){self.input=Some(ControlledRetirement::new(input).unwrap_or_else(|_|unreachable!("prepared original InputReplacement authority")));return Ok(RetainedCloneStep::Progress(item()))}
    if original.discarded_factory.is_none()&&(original.kind.is_some()||original.staged.is_some()||!original.discarded.is_empty()||original.discarded_pending.is_some()){original.discarded_factory=Some(Arc::clone(self.factory.as_ref().unwrap()));return Ok(RetainedCloneStep::Progress(item()))}
@@ -105,6 +135,16 @@ impl<P,Mu> TimeTravelDiscardStoreEffects<P,Mu> where P: ::protocol::ArtifactPack
 }
 impl<P,Mu:Mutation<P>+::protocol::ColdMutation<P>+Send+'static> Drop for TimeTravelDiscardStoreEffects<P,Mu>{fn drop(&mut self){let empty=self.residue.is_none()&&self.frames.iter().all(Option::is_none)&&self.input.is_none()&&self.editor.is_none()&&self.factory.is_none()&&self.factory_close.is_none();assert!(std::thread::panicking()||empty,"Discard effect custody abandoned original Store owners");if empty{unsafe{ManuallyDrop::drop(&mut self.residue);ManuallyDrop::drop(&mut self.frames);ManuallyDrop::drop(&mut self.factory)}}}}
 
+/// 🧩️ Visits the original composed Store to close its displaced discard sources.
+#[doc(hidden)]
+pub struct DiscardMemberSourceClose<'a,'c>{pub owners:&'a mut dyn TimeTravelOwners,pub grant:RetainedCloneGrant,pub cx:&'a mut semio_framework_job::StepContext<'c>}
+impl store::MemberStoreVisitorMut for DiscardMemberSourceClose<'_,'_>{
+ type Output=Result<Option<crate::TimeTravelStoreOutput>,semio_framework::Fault>;
+ async fn visit_mut<P,Mu>(self,store:&mut ArtifactStore<P,Mu>)->Self::Output where P: ::protocol::ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + semio_framework_schema_composition::ArtifactCompositionFields + ::protocol::StoreState,Mu: protocol::SemanticMutation<P> + ::protocol::StoreMutationFor<P>{
+  let state=self.owners.as_any_mut().downcast_mut::<TimeTravelStoreState<P,Mu>>().ok_or_else(||refusal("Discard original member Store kind changed").into_fault())?;
+  state.close_discard_sources(store,self.grant,self.cx)
+ }
+}
 #[doc(hidden)]
 pub struct DiscardMemberPublication<'a>{pub owners:&'a mut dyn TimeTravelOwners,pub cursor:&'a mut semio_framework_time_travel::TimeTravelDiscardCursor,pub session:&'a mut TimeTravelSession,pub editor:&'a mut Option<TimeTravelEditor>,pub review_children:&'a mut Option<TimeTravelReviewChildren>,pub children:&'a mut Option<ChildContentView>,pub retirements:&'a mut ArtifactFixedRegistry<ChildContentRetirement>,pub child_generation:&'a mut u64,pub view_copy_bytes:usize,pub grant:RetainedCloneGrant}
 impl store::MemberStoreVisitor for DiscardMemberPublication<'_>{

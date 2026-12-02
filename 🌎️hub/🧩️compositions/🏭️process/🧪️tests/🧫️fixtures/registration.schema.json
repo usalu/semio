@@ -3,7 +3,7 @@
   "title": "Process composition registration fixture",
   "type": "object",
   "additionalProperties": false,
-  "required": ["pluginId", "label", "version", "apps", "unknownApp", "capabilities", "exampleCount"],
+  "required": ["pluginId", "label", "version", "apps", "unknownApp", "capabilities", "examples"],
   "properties": {
     "pluginId": { "type": "string", "minLength": 1 },
     "label": { "type": "string", "minLength": 1 },
@@ -36,6 +36,6 @@
         }
       }
     },
-    "exampleCount": { "type": "integer", "minimum": 0 }
+    "examples": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
   }
 }

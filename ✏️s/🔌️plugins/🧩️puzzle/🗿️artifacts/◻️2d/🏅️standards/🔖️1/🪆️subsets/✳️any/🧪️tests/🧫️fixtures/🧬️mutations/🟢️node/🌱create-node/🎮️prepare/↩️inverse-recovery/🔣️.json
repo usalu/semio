@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "id": "advance-pending",
+      "action": "advance",
+      "sequence": [
+        "receive",
+        "pending",
+        "recover",
+        "complete"
+      ],
+      "outputs": 1
+    },
+    {
+      "id": "take-pending",
+      "action": "take",
+      "sequence": [
+        "receive",
+        "pending",
+        "recover",
+        "complete"
+      ],
+      "outputs": 1
+    },
+    {
+      "id": "close-pending",
+      "action": "close",
+      "sequence": [
+        "receive",
+        "pending",
+        "recover",
+        "complete"
+      ],
+      "outputs": 1
+    }
+  ]
+}

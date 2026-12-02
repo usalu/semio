@@ -552,7 +552,8 @@ fn world_windows_show_localized_progress_and_cancel_only_for_their_own_operation
             let body = body.as_str().unwrap();
             let own = scene(body, locale, Some("window-a"), &[operation(Some("window-a"), cancelling)]);
             assert_eq!(own["key"], format!("{body}.with-progress"));
-            assert!(find(&own, body).is_some(), "{body} keeps its own surface");
+            let surface = format!("cad.play.scene3d/{}", body.strip_prefix("cad.play.").unwrap());
+            assert!(find(&own, &surface).is_some(), "{body} keeps its own surface {surface}");
             assert!(has_text(&find(&own, &key).unwrap()["accessibility"], label));
             assert_eq!(find(&own, &format!("{key}.status")).unwrap()["accessibility"]["live"], "polite");
             assert!(has_text(&find(&own, &format!("{key}.status")).unwrap()["component"], caption));
@@ -576,4 +577,95 @@ fn the_operation_progress_scope_names_exactly_the_world_windows() {
     let UiDirtyScope::Partial { window_bodies, panel_bodies, .. } = <CadPlayApp as ArtifactEditor>::operation_progress_scope() else { panic!("a partial scope") };
     assert_eq!(window_bodies, fixture()["progress"]["bodies"].as_array().unwrap().iter().map(|body| body.as_str().unwrap().to_string()).collect::<Vec<_>>());
     assert!(panel_bodies.is_empty());
+}
+
+/// 📥️ LAW: a valid OBJ and a valid STEP file each land as exactly one more object of the Shape pane through the mounted retained import command (the browser refused both with `plugin.internal`); the OBJ's extents agree with an independent parse of its own text (min and max of its `v` lines), the STEP's mesh is the six planar faces its own `ADVANCED_FACE` entities declare.
+#[semio_framework_async_macros::async_test]
+async fn valid_obj_and_step_files_import_into_the_shape_pane_through_the_mounted_command() {
+    let obj = "v 0 0 0\nv 2 0 0\nv 0 3 0\nv 0 0 5\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n";
+    let corners: Vec<[f32; 3]> = obj.lines().filter_map(|line| line.strip_prefix("v ")).map(|line| { let mut axes = line.split(' ').map(|axis| axis.parse::<f32>().unwrap()); [axes.next().unwrap(), axes.next().unwrap(), axes.next().unwrap()] }).collect();
+    let expected: Vec<f32> = (0..3).map(|axis| corners.iter().map(|corner| corner[axis]).fold(f32::MIN, f32::max) - corners.iter().map(|corner| corner[axis]).fold(f32::MAX, f32::min)).collect();
+    let step = String::from_utf8(fixture_dir_file("📦️base.step")).unwrap();
+    let declared_faces = step.matches("ADVANCED_FACE(").count();
+    assert_eq!(declared_faces, 6, "the STEP fixture declares its own face count");
+    for (name, text) in [("tetra.obj", obj.to_string()), ("base.step", step)] {
+        let mut app = new_app().await;
+        let before: std::collections::BTreeSet<String> = pane_objects(&app, CadPaneId::Shape).await.into_iter().map(|object| object.id).collect();
+        let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&text));
+        dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: name.into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|error| panic!("{name} is refused: {error:?}"));
+        let started = std::time::Instant::now();
+        semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1024).await.unwrap_or_else(|fault| panic!("{name} did not settle within 1024 turns: {fault:?}"));
+        assert!(started.elapsed() < std::time::Duration::from_secs(120), "{name} took {:?} to settle", started.elapsed());
+        let after = pane_objects(&app, CadPaneId::Shape).await;
+        let added: Vec<_> = after.iter().filter(|object| !before.contains(&object.id)).collect();
+        assert_eq!(added.len(), 1, "{name} adds exactly one object");
+        let snapshot = app.snapshot().expect("snapshot");
+        let children = app.test_child_content_view();
+        let panes = semio_s_artifact_cad_cad_play::CadComposedPanes::compose(&snapshot, &children);
+        let pane = panes.pane(CadPaneId::Shape);
+        let object = pane.objects.iter().find(|object| object.id == added[0].id).expect("the imported object composes");
+        let mesh = object_mesh_data(object, pane.geometry(CadPaneId::Shape));
+        let positions: Vec<&[f32]> = mesh.positions.chunks_exact(3).collect();
+        assert!(!positions.is_empty() && mesh.indices.len() % 3 == 0, "{name} renders a triangle mesh");
+        let extents: Vec<f32> = (0..3).map(|axis| positions.iter().map(|point| point[axis]).fold(f32::MIN, f32::max) - positions.iter().map(|point| point[axis]).fold(f32::MAX, f32::min)).collect();
+        if name.ends_with(".obj") {
+            for axis in 0..3 {
+                assert!((extents[axis] - expected[axis]).abs() < 1e-3, "{name} extent {axis}: {} vs {}", extents[axis], expected[axis]);
+            }
+            assert_eq!(mesh.indices.len() / 3, 4, "{name} keeps its four triangles");
+        } else {
+            assert!(mesh.indices.len() / 3 >= 2 * declared_faces, "{name} tessellates each of its {declared_faces} planar faces into at least two triangles");
+        }
+        drop(panes);
+        drop(children);
+        close(&mut app);
+    }
+}
+
+/// ⛽️ LAW: the retained cad contract funds every step with exactly the work the picker needs to issue (the framework's own issue cost plus the route, arguments and completion), so `loadRawRequest` can never wait in `picker-admission` for fuel the contract does not grant.
+#[test]
+fn the_retained_contract_funds_the_picker_issue_cost_per_step() {
+    let retained: Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json")).unwrap();
+    let granted = retained["contract"]["workUnitsPerStep"].as_u64().unwrap();
+    assert_eq!(granted, semio_s_artifact_cad_cad_editor::testing::CAD_PICKER_STEP_WORK);
+    assert!(granted > semio_plugin::original_media::RawMediaIntent::ISSUE_WORK);
+}
+
+/// ⏱️ LAW: every large file class of the fixture decodes (or is refused) within a bound on its own thread; a decode that spins fails by naming its class instead of hanging the suite.
+#[test]
+fn every_large_file_class_decodes_within_a_time_bound() {
+    const BOUND: std::time::Duration = std::time::Duration::from_secs(120);
+    for case in fixture()["large"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap().to_owned();
+        let format = CadImportFormat::ALL.into_iter().find(|format| format.id() == case["format"].as_str().unwrap()).unwrap();
+        let payload = semio_framework_value::DslValue::Bytes(generate(&case["generator"]));
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::Builder::new().name(format!("decode-{id}")).stack_size(64 * 1024 * 1024).spawn(move || {
+            let started = std::time::Instant::now();
+            let outcome = decode_cad_import(format, &payload).is_ok();
+            let _ = sender.send((outcome, started.elapsed()));
+        }).unwrap();
+        let (_, elapsed) = receiver.recv_timeout(BOUND).unwrap_or_else(|_| panic!("{id}: decode did not finish within {BOUND:?}"));
+        assert!(elapsed < BOUND, "{id}: {elapsed:?}");
+    }
+}
+
+/// 🧮️ LAW: import admission sizes are overflow-safe on every target (the browser's wasm32 `usize` once panicked on the binary STL size): an absurd declared triangle count is an unknown format, never a wrap or a panic, and the checked size helper agrees with the exact length of a real file.
+#[test]
+fn binary_stl_size_arithmetic_is_checked_and_never_panics_on_absurd_triangle_counts() {
+    use semio_s_artifact_cad_cad_io::import_admission::cad_import_stl_binary_bytes;
+    assert_eq!(cad_import_stl_binary_bytes(0), Some(84));
+    assert_eq!(cad_import_stl_binary_bytes(12), Some(84 + 600));
+    assert_eq!(cad_import_stl_binary_bytes(u64::MAX), None);
+    assert_eq!(cad_import_stl_binary_bytes(u64::from(u32::MAX)), Some(84 + 50 * u64::from(u32::MAX)));
+    for count in [u32::MAX, u32::MAX / 2, 0x0800_0000, 1 << 31] {
+        let mut head = vec![0u8; 84];
+        head[80..84].copy_from_slice(&count.to_le_bytes());
+        for total in [84usize, 85, 1 << 20, CAD_IMPORT_MAXIMUM_BYTES, usize::MAX] {
+            assert_eq!(CadImportFormat::sniff(&head, total), None, "{count} triangles declared in {total} bytes is no STL");
+        }
+    }
+    let mut head = vec![0u8; 84];
+    head[80..84].copy_from_slice(&3u32.to_le_bytes());
+    assert_eq!(CadImportFormat::sniff(&head, 84 + 150), Some(CadImportFormat::Stl));
 }

@@ -36767,17 +36767,49 @@
      {
       "t": 0,
       "pose": "stored",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 1.0,
+      "pose": "stored",
+      "ease": "out",
+      "bones": {
+       "chain-l": {
+        "angleDeg": 90.0
+       },
+       "chain-r": {
+        "angleDeg": -90.0
+       },
+       "eye-l": {
+        "angleDeg": -87.52675
+       },
+       "eye-r": {
+        "angleDeg": 87.52675
+       },
+       "master-link": {
+        "angleDeg": 55.5535
+       }
+      }
      },
      {
       "t": 2.0,
       "pose": "slung",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 2.6,
       "pose": "slung",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 3.8,
+      "pose": "slung",
+      "ease": "out",
+      "bones": {
+       "truss": {
+        "dy": 0.3
+       }
+      }
      },
      {
       "t": 5.0,

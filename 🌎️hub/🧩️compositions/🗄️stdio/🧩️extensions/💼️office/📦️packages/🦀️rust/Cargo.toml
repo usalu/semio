@@ -44,6 +44,14 @@ semio-s-artifact-stdio-xlsx-transitional = { workspace = true }
 semio-s-artifact-stdio-idml = { workspace = true }
 semio-s-artifact-stdio-idml-any = { workspace = true }
 semio-s-artifact-stdio-idml-story = { workspace = true }
+semio-hub-stdio-docx-apps = { path = "../../../../🗃️apps/📝️docx/📦️packages/🦀️rust" }
+semio-hub-stdio-pptx-apps = { path = "../../../../🗃️apps/📽️pptx/📦️packages/🦀️rust" }
+semio-hub-stdio-xlsx-apps = { path = "../../../../🗃️apps/📊️xlsx/📦️packages/🦀️rust" }
+semio-hub-stdio-idml-apps = { path = "../../../../🗃️apps/📰️idml/📦️packages/🦀️rust" }
+semio-hub-stdio-docx-registration = { path = "../../../../🗃️apps/📝️docx/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-pptx-registration = { path = "../../../../🗃️apps/📽️pptx/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-xlsx-registration = { path = "../../../../🗃️apps/📊️xlsx/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-idml-registration = { path = "../../../../🗃️apps/📰️idml/🪪️registration/📦️packages/🦀️rust" }
 # /🧩️ Composition Dependencies
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-framework = { workspace = true }

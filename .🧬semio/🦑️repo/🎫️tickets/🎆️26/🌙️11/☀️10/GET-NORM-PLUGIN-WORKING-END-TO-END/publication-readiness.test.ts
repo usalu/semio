@@ -22,7 +22,9 @@ test("only active paired receipts with browser wrappers and core are ready", asy
       if (row.model !== false) await writeFile(join(model, generation, "📦️component.wasm"), "fixture");
       for (const file of row.files) await writeFile(join(staged, file), "fixture");
     }
-    expect((await publishedModules(root)).map(row => row.pluginId).sort()).toEqual(fixture.expected);
+    const receipts = await publishedModules(root);
+    expect(receipts.map(row => row.pluginId).sort()).toEqual(fixture.expected);
+    expect(receipts.map(row => row.directory).sort()).toEqual(fixture.expected.map(id => join(root, "modules", id)));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

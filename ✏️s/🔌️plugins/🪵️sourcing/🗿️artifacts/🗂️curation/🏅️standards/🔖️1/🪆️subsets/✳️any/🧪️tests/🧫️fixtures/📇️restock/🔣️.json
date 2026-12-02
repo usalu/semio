@@ -1,0 +1,34 @@
+{
+  "contributions": [
+    {
+      "pluginId": "sourcing-module-first",
+      "topicContribution": {
+        "topic": "sourcing.module",
+        "payload": {
+          "appId": "sourcing-curation",
+          "moduleId": "first",
+          "label": "First catalogue",
+          "typologyJson": "{\"id\":\"first\",\"label\":\"First catalogue\"}",
+          "kindsJson": "[{\"id\":\"restock-shared\",\"name\":\"First kind\",\"moduleId\":\"first\",\"typologyPath\":[\"first\"],\"availability\":2,\"geometry\":{\"kind\":\"box\",\"width\":1,\"height\":1,\"depth\":1}}]"
+        }
+      }
+    },
+    {
+      "pluginId": "sourcing-module-second",
+      "topicContribution": {
+        "topic": "sourcing.module",
+        "payload": {
+          "appId": "sourcing-curation",
+          "moduleId": "second",
+          "label": "Second catalogue",
+          "typologyJson": "{\"id\":\"second\",\"label\":\"Second catalogue\"}",
+          "kindsJson": "[{\"id\":\"restock-shared\",\"name\":\"Second kind\",\"moduleId\":\"second\",\"typologyPath\":[\"second\"],\"availability\":3,\"geometry\":{\"kind\":\"box\",\"width\":1,\"height\":1,\"depth\":1}},{\"id\":\"restock-unique\",\"name\":\"Unique kind\",\"moduleId\":\"second\",\"typologyPath\":[\"second\"],\"availability\":4,\"geometry\":{\"kind\":\"box\",\"width\":1,\"height\":1,\"depth\":1}}]"
+        }
+      }
+    }
+  ],
+  "expected": [
+    ["restock-shared", "first", "First kind"],
+    ["restock-unique", "second", "Unique kind"]
+  ]
+}

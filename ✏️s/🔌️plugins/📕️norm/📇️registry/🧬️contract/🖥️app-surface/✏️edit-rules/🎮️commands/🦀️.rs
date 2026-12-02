@@ -146,15 +146,43 @@ pub fn remedy_resolution(report: &CheckReport, check_id: &str, remedy_index: usi
     Ok(RemedyEdit::Set { path, value })
 }
 
+/// 🧩 Numeric remedies may name a joint plan in `options`: each path must have exactly one applicable numeric peer carrying the same ordered plan.
+pub fn remedy_resolutions(report: &CheckReport, check_id: &str, remedy_index: usize, option_index: usize, tree: &semio_framework_value::DslValue) -> Result<Vec<RemedyEdit>, Fault> {
+    let first = remedy_resolution(report, check_id, remedy_index, option_index, tree)?;
+    let check = report.checks.iter().find(|check| check.id == check_id).expect("resolved check");
+    let remedy = &check.remedies[remedy_index];
+    if !matches!(remedy.bound, RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly) || remedy.options.is_empty() {
+        return Ok(vec![first]);
+    }
+    let invalid = || Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-invalid-bundle"), format!("invalid joint remedy {remedy_index} on {check_id}"));
+    if remedy.options.len() > NORM_LIVE_MAX_WRITES || !remedy.options.contains(&remedy.target.path) {
+        return Err(invalid());
+    }
+    let mut edits = Vec::with_capacity(remedy.options.len());
+    for (position, path) in remedy.options.iter().enumerate() {
+        if path.is_empty() || remedy.options[..position].contains(path) { return Err(invalid()); }
+        let mut peers = check.remedies.iter().enumerate().filter(|(_, peer)| peer.target.path == *path && peer.options == remedy.options && peer.applicable && matches!(peer.bound, RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly));
+        let (index, peer) = peers.next().ok_or_else(&invalid)?;
+        if !peer.required.value.is_finite() || peers.next().is_some() { return Err(invalid()); }
+        edits.push(remedy_resolution(report, check_id, index, 0, tree)?);
+    }
+    Ok(edits)
+}
+
 /// 🩹 Writes a resolved remedy into a value tree — the remedy laws' perturbation helper; the mutation path resolves the same edit
 /// to a concrete kind instead.
 pub fn apply_remedy_edit(report: &CheckReport, check_id: &str, remedy_index: usize, option_index: usize, tree: &mut semio_framework_value::DslValue) -> Result<(), Fault> {
-    let outcome = match remedy_resolution(report, check_id, remedy_index, option_index, tree)? {
-        RemedyEdit::Set { path, value } => set_value_at_path(tree, &path, value),
-        RemedyEdit::Remove { path } => remove_value_at_path(tree, &path, 0),
-        RemedyEdit::Insert { path, index, value } => insert_value_at_path(tree, &path, index, Some(value)),
-    };
-    outcome.map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.value-path"), error))
+    let edits = remedy_resolutions(report, check_id, remedy_index, option_index, tree)?;
+    let mut changed = tree.clone();
+    for edit in edits {
+        match edit {
+            RemedyEdit::Set { path, value } => set_value_at_path(&mut changed, &path, value),
+            RemedyEdit::Remove { path } => remove_value_at_path(&mut changed, &path, 0),
+            RemedyEdit::Insert { path, index, value } => insert_value_at_path(&mut changed, &path, index, Some(value)),
+        }.map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.value-path"), error))?;
+    }
+    *tree = changed;
+    Ok(())
 }
 
 /// 🩹 Generic `applyRemedy` — re-evaluates, finds `checkId`, writes SI `required` (or OneOf option) into `remedy.target.path`.
@@ -162,7 +190,8 @@ pub fn handle_apply_remedy<F, Map>(document: &F::Document, check_id: &str, remed
 where
     F: NormFamily,
     F::Document: Clone + semio_framework_value::ToValue,
-    Map: FnOnce(&F::Document, &NormEdit) -> Result<Vec<F::Mutation>, String>,
+    F::Mutation: protocol::Mutation<F::Document> + protocol::ColdMutation<F::Document> + semio_framework_value::retirement::RetireOwned,
+    Map: FnMut(&F::Document, &NormEdit) -> Result<Vec<F::Mutation>, String>,
 {
     handle_apply_remedy_with_option::<F, Map>(document, check_id, remedy_index, 0, resolve)
 }
@@ -172,16 +201,17 @@ pub fn handle_apply_remedy_with_option<F, Map>(document: &F::Document, check_id:
 where
     F: NormFamily,
     F::Document: Clone + semio_framework_value::ToValue,
-    Map: FnOnce(&F::Document, &NormEdit) -> Result<Vec<F::Mutation>, String>,
+    F::Mutation: protocol::Mutation<F::Document> + protocol::ColdMutation<F::Document> + semio_framework_value::retirement::RetireOwned,
+    Map: FnMut(&F::Document, &NormEdit) -> Result<Vec<F::Mutation>, String>,
 {
     let report = F::live_report(document);
     let tree = semio_framework_value::ToValue::to_value(document);
-    let edit = match remedy_resolution(&report, check_id, remedy_index, option_index, &tree)? {
+    let edits: Vec<_> = remedy_resolutions(&report, check_id, remedy_index, option_index, &tree)?.into_iter().map(|edit| match edit {
         RemedyEdit::Set { path, value } => NormEdit::SetField { path, value },
         RemedyEdit::Remove { path } => NormEdit::RemoveItem { path, index: 0 },
         RemedyEdit::Insert { path, index, value } => NormEdit::InsertItem { path, index, value: Some(value) },
-    };
-    commit_snapshot_fields(resolve(document, &edit).map_err(unresolved)?)
+    }).collect();
+    commit_snapshot_fields(resolve_norm_edits(document, &edits, resolve).map_err(unresolved)?)
 }
 //#endregion 🔖️Commands
 
@@ -205,13 +235,14 @@ pub fn validate_writes(writes: &[FieldWrite]) -> Result<(), String> {
     Ok(())
 }
 
-/// 🔢️ Carries a numeric write over to the leaf's own number kind (counts stay integers); other kinds pass through.
+/// 🔢️ Carries a numeric write over to the leaf's own number kind (counts stay integers) and a `true` or `false` choice token over to a flag leaf; other kinds pass through.
 pub fn coerce_like(current: &semio_framework_value::DslValue, value: &semio_framework_value::DslValue) -> semio_framework_value::DslValue {
     use semio_framework_value::{DslValue, Number};
     match (current, value) {
         (DslValue::Number(Number::UInt(_)), DslValue::Number(number)) if number.as_f64() >= 0.0 => DslValue::uint(number.as_f64().round() as u64),
         (DslValue::Number(Number::Int(_)), DslValue::Number(number)) => DslValue::int(number.as_f64().round() as i64),
         (DslValue::Number(Number::Float(_)), DslValue::Number(number)) => DslValue::float(number.as_f64()),
+        (DslValue::Bool(_), DslValue::String(token)) if token == "true" || token == "false" => DslValue::Bool(token == "true"),
         _ => value.clone(),
     }
 }
@@ -289,8 +320,11 @@ where
 
 /// 👻️ `previewRemedy` — the ghost a remedy would write, resolved exactly like `applyRemedy` but kept in the transient lane.
 pub fn preview_remedy(report: &CheckReport, tree: &semio_framework_value::DslValue, check_id: &str, remedy_index: usize, option_index: usize) -> Result<GhostPreview, Fault> {
-    let (path, value) = remedy_edit(report, check_id, remedy_index, option_index, tree)?;
-    Ok(GhostPreview { writes: vec![FieldWrite { path, value }], source: GhostSource::Remedy { check_id: check_id.to_string(), index: remedy_index as u32 } })
+    let writes = remedy_resolutions(report, check_id, remedy_index, option_index, tree)?.into_iter().map(|edit| match edit {
+        RemedyEdit::Set { path, value } => Ok(FieldWrite { path, value }),
+        _ => Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.remedy-preview-structural"), "structural remedies cannot be previewed".to_string())),
+    }).collect::<Result<Vec<_>, _>>()?;
+    Ok(GhostPreview { writes, source: GhostSource::Remedy { check_id: check_id.to_string(), index: remedy_index as u32 } })
 }
 //#endregion 🫧️LiveEdits
 

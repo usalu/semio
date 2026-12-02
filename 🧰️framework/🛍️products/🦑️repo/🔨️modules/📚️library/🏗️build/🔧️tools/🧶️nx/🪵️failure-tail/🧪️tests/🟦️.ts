@@ -3,7 +3,7 @@ import {spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {STALE_IMPLEMENTATION_CODES_V1,concurrentEditOfV1,churnProtocolV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import {createNxFailureTailV1,nxFailureChurnV1,settleNxRunV1,NX_FAILURE_TAIL_POLICY_V1} from "../🟦️.ts";
+import {createNxFailureTailV1,nxFailureChurnV1,nxUnreportedTailLinesV1,settleNxRunReportedV1,settleNxRunV1,watchExitCodeOriginV1,NX_FAILURE_TAIL_POLICY_V1} from "../🟦️.ts";
 import fixture from "./🔣️.json";
 
 const churn=fileURLToPath(new URL("../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/",import.meta.url));
@@ -102,8 +102,33 @@ test("edits that never stop end the retries at the bound of the build layer with
 test("the Nx lane feeds every chunk of the nx process into the tail and settles a failed invocation through it before it reports the exit code",()=>{
  const source=readFileSync(fileURLToPath(new URL("../../../../../⚡️caching/🚀️bootstrap/📜️script.ts",import.meta.url)),"utf8");
  expect(source).toContain('from "../../🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🟦️.ts"');
- expect(source).toMatch(/state\.output\.push\(chunk, output === process\.stderr \? "stderr" : "stdout"\);\s*state\.tail/u);
+ expect(source).toMatch(/state\.output\.push\(chunk, output === process\.stderr \? "stderr" : "stdout"\);(?:\s*if \(output === process\.stdout\) nxCache\.push\(chunk\);)?\s*state\.tail/u);
  const settled=source.indexOf("code = await settleNxRunReportedV1("),loop=source.indexOf("graphChanges.get(completed)?.changed"),generation=source.indexOf("if(pendingGeneration!==undefined&&code===0");
  expect(loop).toBeGreaterThan(0);expect(settled).toBeGreaterThan(loop);expect(generation).toBeGreaterThan(settled);
  const block=source.slice(source.lastIndexOf("if (code !== 0",settled),generation);expect(block).toContain("!cancelled && !invocation.watch");expect(block).toContain("signal: actualPhase.signal");
+});
+
+test("a run that failed without a failed task in its footer still leaves the last lines of its output, bounded, with a bilingual header",async()=>{
+ const rows=Array.from({length:100},(_,at)=>`line ${at}`),tail=["\u001b[31mfirst\u001b[0m","[phase] task=a name=b seconds=1","",...rows].join("\n"),lines=nxUnreportedTailLinesV1(tail,5);
+ expect(lines.slice(1)).toEqual(["line 95","line 96","line 97","line 98","line 99"]);
+ expect(lines[0]).toContain("last 5 output lines");expect(lines[0]).toContain("letzten 5 Ausgabezeilen");
+ expect(nxUnreportedTailLinesV1("[phase] x\n\n")).toEqual([]);
+ const written:string[]=[];
+ expect(await settleNxRunReportedV1({code:1,tail:"cargo: linker not found\nerror: could not compile"},"run x",async()=>({code:1,tail:""}),{},line=>written.push(line))).toBe(1);
+ expect(written.some(line=>line==="error: could not compile")).toBe(true);
+ const footer:string[]=[];
+ await settleNxRunReportedV1({code:1,tail:"Failed tasks:\n\n- a:build\n"},"run x",async()=>({code:1,tail:""}),{},line=>footer.push(line));
+ expect(footer.some(line=>line.includes("a:build"))).toBe(true);expect(footer.some(line=>line.includes("no failed task is named"))).toBe(false);
+});
+
+test("the exit status watch names who set a status other than 0, ignores 0 and puts the property back, for a plain property and for an accessor",()=>{
+ const plain:{exitCode?:unknown}={exitCode:undefined},watch=watchExitCodeOriginV1(plain);function fail():void{plain.exitCode=7;}
+ plain.exitCode=0;expect(watch.origin()).toBeUndefined();
+ fail();expect(plain.exitCode).toBe(7);expect(watch.origin()).toContain("fail");
+ plain.exitCode=9;expect(watch.origin()).toContain("fail");
+ watch.stop();expect(Object.getOwnPropertyDescriptor(plain,"exitCode")).toEqual({value:9,writable:true,enumerable:true,configurable:true});
+ let held:unknown=undefined;const guarded:{exitCode?:unknown}={};Object.defineProperty(guarded,"exitCode",{configurable:true,enumerable:true,get:()=>held,set:next=>{held=next;}});
+ const second=watchExitCodeOriginV1(guarded);function again():void{guarded.exitCode=3;}again();
+ expect(held).toBe(3);expect(second.origin()).toContain("again");second.stop();
+ guarded.exitCode=4;expect(held).toBe(4);expect(typeof Object.getOwnPropertyDescriptor(guarded,"exitCode")!.get).toBe("function");
 });

@@ -70,3 +70,11 @@ semio-s-artifact-stdio-ifc-details = { workspace = true, features = ["testkit"] 
 semio-s-artifact-stdio-ifc-details-wire = { workspace = true, features = ["testkit"] }
 
 serde_json = { workspace = true }
+
+[[test]]
+name = "editor-behavior"
+path = "../../✏️editor/🧪️behavior.rs"
+
+[[test]]
+name = "editor-render-work"
+path = "../../✏️editor/🧪️render-work.rs"

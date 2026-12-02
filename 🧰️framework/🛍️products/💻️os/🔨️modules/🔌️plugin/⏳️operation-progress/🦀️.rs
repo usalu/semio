@@ -29,7 +29,8 @@ use semio_plugin_window_config::WindowConfigOwner;
 
 pub fn decode_operation_cancellation(value: &DslValue) -> Option<(u64, u64)> {
     let DslValue::Object(fields) = value else { return None };
-    if fields.len() != 2 {
+    let window_context = fields.iter().filter(|(name, _)| name == "windowId").count();
+    if window_context > 1 || fields.len() != 2 + window_context {
         return None;
     }
     let read = |key: &str| {

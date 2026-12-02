@@ -4,6 +4,7 @@
   "mutation": {"kind": "set-text", "index": 0, "text": "after"},
   "cases": [
     {"boundary": "decision", "inverseRows": 0, "issuerCalls": 0, "postText": "before"},
+    {"boundary": "source-publication", "inverseRows": 0, "issuerCalls": 0, "postText": "before"},
     {"boundary": "inverse", "inverseRows": 1, "issuerCalls": 1, "postText": "before"}
   ]
 }

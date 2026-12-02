@@ -16,6 +16,7 @@ pub mod editor {
 
 use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadPaneId, snapshot::CadSnapshot, geometry::CAD_OBJECT_PSET, geometry::CadObject, geometry::CadObjectName, geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot};
 use semio_s_artifact_cad_cad_play::CadComposedPanes;
+pub use semio_s_artifact_cad_cad_play::world_scene;
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation, CadDislocateOptions, SetEdit, cad_sun_config_to_world};
 use semio_s_artifact_cad_cad_interaction::{self, CadEngagementScratch, apply_event, can_commit, keyed_transitions, resolve_interaction_key, start_session};
 use semio_s_artifact_cad_cad_transform::{CadPaneModels, CadToolEntry, CadToolLeaf, CadTransformRecord};

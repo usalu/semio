@@ -50,6 +50,7 @@ semio-framework-job-worker-authority = { path = "../../../../../../../../🔨️
 semio-os-kernel = { path = "../../../../../../📦️packages/🦀️rust" }
 semio-plugin-ownership = { path = "../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
 semio-plugin-store-lifecycle = { path = "../../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
+semio-plugin-instance-docs-envelope = { path = "../../🦠️envelope/📦️packages/🦀️rust" }
 semio-plugin-instance-stores = { path = "../../../🏪️stores/📦️packages/🦀️rust" }
 semio-plugin-instance-children = { path = "../../../🪆️children/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
@@ -65,4 +66,4 @@ semio-framework-trace = { workspace = true }
 serde_json = { workspace = true }
 
 [features]
-artifact-app-testing = []
+artifact-app-testing = ["semio-plugin-instance-docs-envelope/artifact-app-testing"]

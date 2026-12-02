@@ -3,7 +3,7 @@ use protocol::{OpBinary, OpText};
 
 /// 🧫️ Every committed `✅apply` mutation vector of the family, decoded through the bridge the repository test host reaches.
 fn vector_mutations() -> Vec<En1992Mutation> {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../🧪️tests/🧫️fixtures/🧬️mutations");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../🧪️tests/🧫️fixtures/🧬️mutations");
     let mut leaves: Vec<_> = std::fs::read_dir(&root).expect("the committed mutation vectors").flatten().map(|entry| entry.path()).collect();
     leaves.sort();
     leaves

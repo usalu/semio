@@ -27,18 +27,43 @@ fn accepted_final_page_preserves_a_terminal_fault() {
     ));
 }
 
+/// 🔎️ The number of call sites of `callee(` in `source` and how many of them are awaited at the closing parenthesis.
+fn call_sites(source: &str, callee: &str) -> (usize, usize) {
+    let mut total = 0;
+    let mut awaited = 0;
+    for (start, _) in source.match_indices(callee) {
+        let mut depth = 1usize;
+        let mut end = start + callee.len();
+        for (offset, byte) in source[end..].bytes().enumerate() {
+            match byte {
+                b'(' => depth += 1,
+                b')' => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 {
+                end += offset + 1;
+                break;
+            }
+        }
+        total += 1;
+        awaited += usize::from(source[end..].starts_with(".await"));
+    }
+    (total, awaited)
+}
+
 #[test]
 fn async_actor_poll_awaits_exchange_and_render_work() {
     let source = turn_source();
     let start = source.find("pub async fn poll_kernel<").expect("native kernel poll");
-    let end = source[start..].find("fn route_exchange_output").map(|offset| start + offset).expect("poll implementation boundary");
-    let poll = &source[start..end];
-    assert!(poll.contains("pub async fn poll_kernel<"));
-    assert!(poll.contains("plugin_exchange_boxed(runtime, cursor.instance, None, identity,cx).await"));
-    assert!(poll.contains("plugin_exchange_boxed(runtime, cursor.instance, Some((cursor.seq, command)), identity,cx).await"));
-    assert!(poll.contains("semio_plugin::plugin_runtime::plugin_render_surface(runtime, instance, &surface_key).await"));
-    assert!(!poll.contains("resolve_ready(semio_plugin::plugin_runtime::plugin_exchange"));
-    assert!(!poll.contains("resolve_ready(semio_plugin::plugin_runtime::plugin_render"));
+    let end = source[start..].find("}\n").map(|offset| start + offset).expect("poll implementation boundary");
+    assert!(source[start..end].contains("poll_kernel_output(runtime, events, command_page, cold_pair_page, budget, |_| Ok(()), |result, ()| result, identity,cx).await"), "the poll entry awaits the paid turn");
+    let (exchanges, awaited_exchanges) = call_sites(&source, "plugin_exchange_turn(");
+    assert!(exchanges >= 2 && exchanges == awaited_exchanges, "every command exchange of the turn is awaited: {awaited_exchanges}/{exchanges}");
+    let (renders, awaited_renders) = call_sites(&source, "plugin_render_surface(");
+    assert!(renders >= 1 && renders == awaited_renders, "every surface render of the turn is awaited: {awaited_renders}/{renders}");
+    assert!(!source.contains("resolve_ready(semio_plugin_runtime_exchange"));
+    assert!(!source.contains("resolve_ready(semio_plugin_runtime_ops::ops_surface_render"));
+    assert!(!source.contains("resolve_ready(plugin_exchange_turn"));
 }
 
 /// 🧷️ Render-time pending effects (an editor's reconcile `SpawnJob`) carry their owning instance into admission, so the job's
@@ -87,11 +112,13 @@ fn every_admitted_command_page_leaves_the_turn_with_a_named_status() {
     let contract = drain_contract();
     let named = contract["reactorStatuses"]["unownedPageFault"].as_str().expect("fault code declared").to_string();
     let source = turn_source();
-    let start = source.find("if let Some((cursor, page)) = command_page {").expect("the page admission chain");
-    let end = source[start..].find("command_ingress = command_ingress_while_owned").map(|offset| start + offset).expect("the chain ends at the ownership rule");
+    let start = source.find("async fn admit_page<").expect("the page admission chain");
+    let end = source[start..].find("async fn admit_presence_page<").map(|offset| start + offset).expect("the chain ends where the presence arm begins");
     let chain = &source[start..end];
+    let terminal = chain.rfind("} else {").expect("the admission chain has a terminal else, so no page can fall out of it unremarked");
 
     assert!(chain.contains(&named), "the chain names the drop it used to perform silently");
-    assert!(chain.contains("} else {\n            // 📥️ The terminal arm this chain never had"), "the admission chain has a terminal else, so no page can fall out of it unremarked");
-    assert!(!chain.contains("} else if let Some(CommandIngressOwner::GenericAssembly { cursor: active, mut pages }) = retained.take() {"), "the assembly arm no longer takes-and-drops every other owner shape");
+    assert!(chain[terminal..].contains(&named), "the terminal else is the arm that names the unowned page");
+    assert!(chain.contains("Some(CommandIngressOwner::GenericAssembly { .. }) => self.loan.take_state()"), "the assembly arm takes only an assembly owner");
+    assert!(!chain.contains("retained.take()"), "the assembly arm no longer takes-and-drops every other owner shape");
 }

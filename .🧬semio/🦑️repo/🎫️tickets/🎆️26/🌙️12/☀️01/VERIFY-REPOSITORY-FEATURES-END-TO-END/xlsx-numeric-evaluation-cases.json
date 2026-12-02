@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "expression": "=1+1",
+      "expected": 2
+    },
+    {
+      "expression": "=3*4-2",
+      "expected": 10
+    },
+    {
+      "expression": "=-5/2",
+      "expected": -2.5
+    },
+    {
+      "expression": "=2^3",
+      "expected": 8
+    },
+    {
+      "expression": "=2^3^2",
+      "expected": 64
+    },
+    {
+      "expression": "=-2^2",
+      "expected": 4
+    },
+    {
+      "expression": "=50%*2",
+      "expected": 1
+    },
+    {
+      "expression": "=1.2e-3+.5E+2",
+      "expected": 50.0012
+    },
+    {
+      "expression": "=TRUE+FALSE",
+      "expected": 1
+    },
+    {
+      "expression": "=-(2+3)%",
+      "expected": -0.05
+    },
+    {
+      "expression": "=2^-3^2",
+      "expected": 0.015625
+    },
+    {
+      "expression": "=--1",
+      "expected": 1
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"cases":[{"id":"short","available":2,"admitted":false},{"id":"exact","available":3,"admitted":true}],"innerCases":[{"id":"short","available":4,"admitted":false},{"id":"exact","available":11,"admitted":true}]}

@@ -5,6 +5,8 @@ import { BundleScript, ScriptRouter } from "../../🧰️framework/🔨️module
 import{createIssuedResourceControlV1}from"../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{withPrintExecutionV1}from"../../🧰️framework/🛍️products/📓️print/📦️artifacts/🎛️operation/🟦️.ts";
 import{preparePrintMaterialV1}from"../../🧰️framework/🛍️products/📓️print/📦️artifacts/📥️material/📤️producer/🟦️.ts";
+import { orchestratorBudgetOpts, runCmd } from "@semio-tech/process/execution";
+import { join } from "node:path";
 import { buildLean,buildPrintDocument,prepareLeanDependencies,verifyAxioms } from "./🟦️.ts";
 
 class DepsScript extends BundleScript {
@@ -21,6 +23,7 @@ class BuildScript extends BundleScript {
 
 class TestScript extends BundleScript {
   async run(): Promise<void> {
+    runCmd(process.execPath, ["test", join(this.root, "🧪️tests/✅️axiom-report/🟦️.ts")], { cwd: this.repoRoot, ...orchestratorBudgetOpts() });
     await verifyAxioms(this.root, this.repoRoot);
   }
 }

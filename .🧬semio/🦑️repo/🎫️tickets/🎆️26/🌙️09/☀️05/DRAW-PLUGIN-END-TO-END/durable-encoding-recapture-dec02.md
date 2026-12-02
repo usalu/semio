@@ -1,0 +1,5 @@
+# Durable Encoding Recapture, 2026-12-02
+
+`🗑️generated/draw-editor-native-serial-retry.log` reported four errors in the durable-group encoding turn after 498 units: a missing root `NativeAllocationFailure`, receiver `with_original_work`, forwarded encoder `with_original_work`, and receiver `with_original_loan`. The subsequent live source already addresses all four: the allocation failure uses `retirement::__control` (the control-contract reexport); receiving exposes the two loans with no-live-action guards; and `NativeForwardedEncodeControl` implements `DerefMut` to the canonical encoder method.
+
+A signature inspection found the receiver and encoder use the same control-contract `OriginalWork`, the construction methods use the same `OriginalConstructionLoan`, the decision error implements `From<ValueError>`, and the nested results align. No definite second-order mismatch was found by reading; only compilation can establish that the current captured closure builds. The parent started the managed recapture. No source was edited and no second build started.

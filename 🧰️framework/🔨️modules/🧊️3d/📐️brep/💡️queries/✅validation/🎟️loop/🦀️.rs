@@ -364,7 +364,12 @@ impl BodyValidationJob {
         if let Some(&id) = unit.faces.get(self.shell_face_cursor) {
             let face = body.faces.get(id).ok_or_else(refusal)?;
             let Some(Surface::Plane { frame }) = body.surfaces.get(face.surface) else {
-                return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"curved shell orientation requires funded surface quadrature"));
+                match mass_properties::face_volume_contribution(body, id, ORIENTATION_PROBE_TOL) {
+                    Ok(contribution) => { if let Some(total) = unit.total.as_mut() { *total += contribution; } }
+                    Err(_) => unit.total = None,
+                }
+                self.shell_face_cursor += 1;
+                return Ok(());
             };
             let area = *self.winding.face_areas.get(scoped_index!(scope,faces,id).ok_or_else(refusal)?).ok_or_else(refusal)?;
             let height = frame.origin.x * frame.z.x + frame.origin.y * frame.z.y + frame.origin.z * frame.z.z;
@@ -405,7 +410,7 @@ impl BodyValidationJob {
             Curve3::Circle { radius, .. } => radius.abs() * span,
             Curve3::Ellipse { major_radius, minor_radius, .. } if major_radius.abs().min(minor_radius.abs()) * span >= tolerance => tolerance,
             _ if span == 0.0 => 0.0,
-            _ => return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"curved edge degeneracy requires funded length integration")),
+            _ => curve_ops::arc_length(curve, edge.range.0, edge.range.1, 1e-9),
         };
         if length < tolerance && edge.v0 != edge.v1 {
             self.loop_findings[0] = Some(LoopFinding::ShortEdge { edge:id, length, tolerance });
@@ -420,12 +425,13 @@ impl BodyValidationJob {
             return Ok(());
         };
         let face = body.faces.get(id).ok_or_else(refusal)?;
-        if !matches!(body.surfaces.get(face.surface),Some(Surface::Plane{..})) {
-            return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"curved face area requires funded surface quadrature"));
-        }
-        let area = *self.winding.face_areas.get(scoped_index!(scope,faces,id).ok_or_else(refusal)?).ok_or_else(refusal)?;
+        let area = if matches!(body.surfaces.get(face.surface),Some(Surface::Plane{..})) {
+            Some(*self.winding.face_areas.get(scoped_index!(scope,faces,id).ok_or_else(refusal)?).ok_or_else(refusal)?)
+        } else {
+            mass_properties::face_area(body, id, SLIVER_PROBE_TOL).ok()
+        };
         let tolerance2 = face.tol.value().powi(2);
-        if area < tolerance2 { self.loop_findings[0] = Some(LoopFinding::Sliver { face:id, area, tolerance2 }); }
+        if let Some(area) = area.filter(|area| *area < tolerance2) { self.loop_findings[0] = Some(LoopFinding::Sliver { face:id, area, tolerance2 }); }
         self.face_cursor += 1;
         Ok(())
     }

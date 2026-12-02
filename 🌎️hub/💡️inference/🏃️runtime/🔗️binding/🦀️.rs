@@ -61,6 +61,8 @@ pub struct GisMapCommitIdentityV1 {
     pub base_digest: String,
     pub timestamp: protocol::HybridLogicalTimestamp,
     pub journal_now_ms: u64,
+    /// ⏱️ The accepted HTTP deadline, absent for checkpoint recovery without a live request.
+    pub request_deadline_ms: Option<u64>,
     pub document_write: Arc<tokio::sync::Mutex<()>>,
     pub ingress: Option<Arc<dyn GisMapApprovalIngressAuthorityV1>>,
     pub operation: GisMapCommitOperationV1,

@@ -48,6 +48,19 @@ pub trait PagedSnapshotReceiver<P>: Send {
     fn terminal_is_empty(&self) -> bool;
 }
 
+/// 📦️ A funded owner prepares one stable canonical Pack view of the exact admitted shared snapshot.
+/// The view must emit the same bytes as the snapshot's authored Pack codec and remain stable until close.
+/// Admission accounts for the boxed owner; close retires its contents before the caller releases the box.
+pub trait OriginalSnapshotPackProjection<P>: Send {
+    fn next_demand(&self, source: &P) -> Result<semio_framework_value::RetirementDemand, ValueError>;
+    fn advance(&mut self, source: &P, grant: semio_framework_value::RetainedCloneGrant, native: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<semio_framework_value::RetainedCloneProgress, ValueError>;
+    fn view(&self, source: &P) -> Result<Option<OriginalSnapshotPackView<'_>>, ValueError>;
+    fn close_demand(&self) -> Result<semio_framework_value::RetirementDemand, ValueError>;
+    fn close_work(&self) -> Result<u64, ValueError>;
+    fn close(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneProgress, ValueError>;
+    fn terminal_is_empty(&self) -> bool;
+}
+
 /// 🏪️ Explicit OS application capabilities authored independently of snapshot encoding.
 pub trait ArtifactStoreSnapshot {
     /// 📥 Selects the typed receiver for its authored canonical Pack borrowed from fixed pages.
@@ -63,6 +76,11 @@ pub trait ArtifactStoreSnapshot {
 
     /// 📤️ Borrows the owner's actual native Pack fields and immutable authored declaration.
     fn native_pack_source(&self) -> Option<OriginalSnapshotPackView<'_>> { None }
+    /// 📐️ Quotes creation of an owned Pack projection, when direct borrowing is unavailable.
+    fn native_pack_projection_demand(_source: &std::sync::Arc<Self>) -> Result<Option<semio_framework_value::RetirementDemand>, ValueError> where Self: Sized { Ok(None) }
+    /// 🌱️ Admits the exact shared source into a paid projection owner.
+    fn admit_native_pack_projection(_source: &std::sync::Arc<Self>, _grant: semio_framework_value::RetainedCloneGrant, _native: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<Option<(Box<dyn OriginalSnapshotPackProjection<Self>>, semio_framework_value::RetainedCloneProgress)>, ValueError> where Self: Sized { Ok(None) }
+
     /// 🧊️ A snapshot explicitly opts into unbounded reference codecs independently of native receiving.
     fn reference_snapshot_codec() -> Option<ArtifactReferenceSnapshotCodec<Self>> where Self:Sized { None }
 
@@ -78,7 +96,7 @@ pub trait ArtifactStoreSnapshot {
 
 #[path="💾️binary/📸️export/🦀️.rs"]
 mod original_snapshot_pack_export;
-pub use original_snapshot_pack_export::{OriginalSnapshotPackView,OriginalSnapshotPackExport,OriginalSnapshotPackOutput};
+pub use original_snapshot_pack_export::{OriginalEncodedArtifactGenesis,OriginalSnapshotPackView,OriginalSnapshotPackExport,OriginalSnapshotPackOutput};
 
 /// 🧊️ Typed reference operations remain separate from original retained receiving and publication.
 pub struct ArtifactReferenceSnapshotCodec<P> {

@@ -10,6 +10,8 @@ export function failureMessageV1(error:unknown):string;
 export function failureFramesV1(error:unknown):string;
 export function failureBlockV1(input:{reference:string;detail:string;error:unknown;refusal:{key:string;fields:Record<string,string>};at?:Date;limit?:number}):string;
 export function mirrorFailureV1(block:string,reference:string,options?:{environment?:Record<string,string|undefined>;root?:string}):string|undefined;
+/** 🚪️ Asks the shared fleet store at the gate once, so the mirror of a failure block never waits on a store nobody asked yet. */
+export function settleFailureMirrorV1(environment?:Record<string,string|undefined>):Promise<void>;
 
 /** 🪜️ The most bytes of stack frames one failure block keeps when the message is longer than the block leaves room for: the frames say where it was thrown, the message is cut instead. */
 export const FAILURE_FRAME_BYTES_V1: 16384;

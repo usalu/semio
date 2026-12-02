@@ -211,7 +211,7 @@ pub const APPROVALS_MODAL_WIDTH: f32 = 512.0;
 /// 📐️ `max-h-96` — the React list's own scroll cap.
 pub const APPROVALS_LIST_MAX_HEIGHT: f32 = 384.0;
 
-/// 📐️ Decision-button width; three of them sit on one row under each request.
+/// 📐️ Preferred decision-button width before actions wrap to another line.
 pub const APPROVALS_DECISION_WIDTH: f32 = 150.0;
 
 /// 🆔️ Control-id prefix every approval control registers under.
@@ -250,13 +250,23 @@ pub struct ApprovalLine {
     pub tone: ApprovalLineTone,
 }
 
+impl ParsedApprovalSummary {
+    fn subject(&self) -> &str {
+        self.capability_title.as_deref().or(self.capability_id.as_deref()).unwrap_or(self.diff_summary.as_str())
+    }
+
+    fn has_distinct_diff(&self) -> bool {
+        !self.diff_summary.is_empty() && self.diff_summary != self.subject()
+    }
+}
+
 /// 📝️ The lines a pending request shows, in React `AgentApprovalAffordance`'s order: WHAT happens
 /// (the verb's title, else its id, else the change itself), the capability id beside a title, the
 /// description, WHAT it applies to, the change summary, WHO asked, the risk, and the polite countdown
 /// (`seconds_left` from [`approval_seconds_remaining`]; `None` = no wait was named).
 pub fn approval_row_lines(parsed: &ParsedApprovalSummary, seconds_left: Option<u64>, locale: Locale) -> Vec<ApprovalLine> {
     let line = |text: String, tone: ApprovalLineTone| ApprovalLine { text, tone };
-    let subject = parsed.capability_title.as_deref().or(parsed.capability_id.as_deref()).unwrap_or(parsed.diff_summary.as_str());
+    let subject = parsed.subject();
     let prefix = if parsed.capability_title.is_some() { approvals_verb_label(locale) } else { approvals_role_label(locale) };
     let mut lines = vec![line(format!("{prefix}: {subject}"), ApprovalLineTone::Text)];
     if let (Some(capability), Some(_)) = (parsed.capability_id.as_ref(), parsed.capability_title.as_ref()) {
@@ -268,7 +278,9 @@ pub fn approval_row_lines(parsed: &ParsedApprovalSummary, seconds_left: Option<u
     if let Some(kind) = parsed.artifact_kind.as_ref() {
         lines.push(line(format!("{}: {kind}", approvals_target_label(locale)), ApprovalLineTone::Muted));
     }
-    lines.push(line(format!("{}: {}", approvals_diff_label(locale), parsed.diff_summary), ApprovalLineTone::Text));
+    if parsed.has_distinct_diff() {
+        lines.push(line(format!("{}: {}", approvals_diff_label(locale), parsed.diff_summary), ApprovalLineTone::Text));
+    }
     if let Some(requested_by) = parsed.requested_by.as_ref() {
         lines.push(line(format!("{}: {requested_by}", approvals_requested_by_label(locale)), ApprovalLineTone::Muted));
     }
@@ -287,7 +299,8 @@ pub fn approval_row_lines(parsed: &ParsedApprovalSummary, seconds_left: Option<u
 /// 📏️ How many text lines one pending request occupies — exactly [`approval_row_lines`]' count, which
 /// does not depend on the countdown's value.
 pub fn approval_row_line_count(parsed: &ParsedApprovalSummary) -> usize {
-    3 + usize::from(parsed.capability_id.is_some() && parsed.capability_title.is_some())
+    2 + usize::from(parsed.has_distinct_diff())
+        + usize::from(parsed.capability_id.is_some() && parsed.capability_title.is_some())
         + usize::from(parsed.description.is_some())
         + usize::from(parsed.artifact_kind.is_some())
         + usize::from(parsed.requested_by.is_some())
@@ -296,9 +309,20 @@ pub fn approval_row_line_count(parsed: &ParsedApprovalSummary) -> usize {
 
 /// 📏️ One request's total height: its text lines, the decision-button row, and the `py-3` gutter
 /// the React `<li>` carries.
-pub fn approval_row_height(parsed: &ParsedApprovalSummary, theme: &Theme) -> f32 {
+pub fn approval_row_height(parsed: &ParsedApprovalSummary, row_width: f32, theme: &Theme) -> f32 {
     let lines = approval_row_line_count(parsed) as f32 * (theme.font_size_small * 1.6);
-    lines + theme.gap_standard + theme.control_height + theme.padding_standard
+    let rows = 3usize.div_ceil(decision_columns(row_width, theme)) as f32;
+    lines + rows * (theme.gap_standard + theme.control_height) + theme.padding_standard
+}
+
+fn decision_columns(width: f32, theme: &Theme) -> usize {
+    let minimum = APPROVALS_DECISION_WIDTH.max(12.0 * theme.font_size_small + 2.0 * theme.gap_standard);
+    ((width + theme.gap_standard) / (minimum + theme.gap_standard)).floor().clamp(1.0, 3.0) as usize
+}
+
+/// 📏️ The dialog width inside the outer viewport gutters.
+pub fn approvals_modal_width(width: f32, theme: &Theme) -> f32 {
+    APPROVALS_MODAL_WIDTH.min((width - theme.padding_standard * 2.0).max(1.0))
 }
 
 /// 📐️ The modal itself, centred, sized to its content and clamped so it never exceeds the
@@ -307,7 +331,7 @@ pub fn approvals_modal_rect(width: f32, height: f32, row_heights: &[f32], theme:
     let header = theme.padding_standard + theme.font_size_body * 1.6 + theme.font_size_small * 1.6;
     let list: f32 = row_heights.iter().sum::<f32>().max(theme.font_size_small * 2.0).min(APPROVALS_LIST_MAX_HEIGHT);
     let modal_h = (header + list + theme.padding_standard * 2.0).min((height - theme.padding_standard * 2.0).max(1.0));
-    let modal_w = APPROVALS_MODAL_WIDTH.min((width - theme.padding_standard * 2.0).max(1.0));
+    let modal_w = approvals_modal_width(width, theme);
     Rect::new((width - modal_w) * 0.5, (height - modal_h) * 0.5, modal_w, modal_h)
 }
 
@@ -317,15 +341,20 @@ pub fn approvals_list_rect(modal: Rect, theme: &Theme) -> Rect {
     Rect::new(modal.x + theme.padding_standard, modal.y + header, (modal.w - theme.padding_standard * 2.0).max(1.0), (modal.h - header - theme.padding_standard).max(1.0))
 }
 
-/// 📐️ The three decision buttons on one request row, left to right: deny, once, session.
+/// 📐️ The three decisions flow in reading order and fill the available space on each line.
 pub fn approval_decision_rects(row: Rect, theme: &Theme) -> [(ApprovalDecision, Rect); 3] {
-    let y = row.y + row.h - theme.padding_standard * 0.5 - theme.control_height;
-    let step = APPROVALS_DECISION_WIDTH + theme.gap_standard;
-    [
-        (ApprovalDecision::Deny, Rect::new(row.x, y, APPROVALS_DECISION_WIDTH, theme.control_height)),
-        (ApprovalDecision::Once, Rect::new(row.x + step, y, APPROVALS_DECISION_WIDTH, theme.control_height)),
-        (ApprovalDecision::Session, Rect::new(row.x + step * 2.0, y, APPROVALS_DECISION_WIDTH, theme.control_height)),
-    ]
+    let columns = decision_columns(row.w, theme);
+    let rows = 3usize.div_ceil(columns);
+    let step_y = theme.control_height + theme.gap_standard;
+    let last_y = row.y + row.h - theme.padding_standard * 0.5 - theme.control_height;
+    std::array::from_fn(|index| {
+        let line = index / columns;
+        let count = columns.min(3 - line * columns);
+        let width = (row.w - (count - 1) as f32 * theme.gap_standard) / count as f32;
+        let x = row.x + (index % columns) as f32 * (width + theme.gap_standard);
+        let y = last_y - (rows - 1 - line) as f32 * step_y;
+        (ApprovalDecision::ALL[index], Rect::new(x, y, width, theme.control_height))
+    })
 }
 //#endregion 🔖️Layout
 

@@ -26,7 +26,7 @@
     "rawWireBytes": 49152,
     "rawBytesPerTool": 8192,
     "decodedItems": 64,
-    "workUnitsPerStep": 16,
+    "workUnitsPerStep": 1030,
     "outputBytes": 16384,
     "stepMicros": 7500,
     "checkpointEverySteps": 64,

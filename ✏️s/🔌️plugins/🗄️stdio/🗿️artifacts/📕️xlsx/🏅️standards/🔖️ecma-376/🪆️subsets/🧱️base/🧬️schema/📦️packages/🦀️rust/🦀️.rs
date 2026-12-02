@@ -19,8 +19,7 @@ pub mod standards {
                     #[path = "../../🦀️.rs"]
                     mod component;
                     pub use component::*;
-                    #[path = "../../🗣️vocabulary/🦀️.rs"]
-                    pub mod vocabulary;
+                    pub use semio_s_artifact_stdio_xlsx_base_vocabulary as vocabulary;
                     #[path = "../../🛡️refusal/🦀️.rs"]
                     pub mod refusal;
                     #[path = "../../🏗️construction/🦀️.rs"]
@@ -39,6 +38,8 @@ pub mod standards {
                     pub mod inferences {
                         #[path = "../../💡️inferences/📘️workbook/🦀️.rs"]
                         pub mod workbook;
+                        #[path = "../../💡️inferences/🧮️array-formula/🦀️.rs"]
+                        pub mod array_formula;
                     }
                     #[path = "."]
                     pub mod diff {

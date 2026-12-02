@@ -1770,6 +1770,44 @@
             "twistMinDeg": -180,
             "twistMaxDeg": 180
           }
+        },
+        {
+          "id": "chest-wall",
+          "parent": "torso",
+          "title": {
+            "en": "Moving chest wall",
+            "de": "Bewegliche Brustwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.4495,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
+        },
+        {
+          "id": "abdominal-wall",
+          "parent": "pelvis",
+          "title": {
+            "en": "Moving abdominal wall",
+            "de": "Bewegliche Bauchwand"
+          },
+          "x": 0,
+          "y": 0,
+          "angleDeg": 0,
+          "surfaceOnly": true,
+          "lengthM": 0.0977,
+          "joint": {
+            "type": "prismatic",
+            "axisDeg": 90,
+            "minM": -0.02,
+            "maxM": 0
+          }
         }
       ],
       "radialFolds": [
@@ -3084,7 +3122,7 @@
         "durationS": 8,
         "fps": 30,
         "loop": false,
-        "rootMotion": "none",
+        "rootMotion": "plant",
         "keys": [
           {
             "t": 0,
@@ -3327,7 +3365,7 @@
         "durationS": 4,
         "fps": 30,
         "loop": false,
-        "rootMotion": "none",
+        "rootMotion": "plant",
         "keys": [
           {
             "t": 0,
@@ -3643,14 +3681,14 @@
         ],
         "motion": [
           {
-            "bone": "torso",
-            "angleDeg": 1.2,
-            "dy": 0.004
+            "bone": "chest-wall",
+            "angleDeg": 0,
+            "dy": -0.004
           },
           {
-            "bone": "pelvis",
-            "angleDeg": 0.5,
-            "dy": 0.003
+            "bone": "abdominal-wall",
+            "angleDeg": 0,
+            "dy": -0.003
           }
         ],
         "source": "authored-estimate",
@@ -5135,7 +5173,7 @@
           {
             "id": "coat",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.56,
@@ -5419,7 +5457,7 @@
           {
             "id": "coat-skirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.56,
@@ -5639,7 +5677,7 @@
           {
             "id": "coat-collar",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.5,
@@ -5699,7 +5737,7 @@
           {
             "id": "coat-lapel-l",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.5,
@@ -5775,7 +5813,7 @@
           {
             "id": "coat-pocket-l",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.46,
@@ -5835,7 +5873,7 @@
           {
             "id": "coat-fold-front-l",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.56,
@@ -5911,7 +5949,7 @@
           {
             "id": "coat-fold-back-l",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.56,
@@ -5987,7 +6025,7 @@
           {
             "id": "coat-lapel-r",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.5,
@@ -6063,7 +6101,7 @@
           {
             "id": "coat-pocket-r",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.46,
@@ -6123,7 +6161,7 @@
           {
             "id": "coat-fold-front-r",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.56,
@@ -6199,7 +6237,7 @@
           {
             "id": "coat-fold-back-r",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.56,
@@ -6275,7 +6313,7 @@
           {
             "id": "coat-yoke",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.52,
@@ -6351,7 +6389,7 @@
           {
             "id": "coat-placket",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.5,
@@ -6427,7 +6465,7 @@
           {
             "id": "coat-placket-skirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.5,
@@ -6503,7 +6541,7 @@
           {
             "id": "coat-belt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.5,
@@ -6563,7 +6601,7 @@
           {
             "id": "coat-buckle",
             "kind": "box",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.3,
@@ -6584,7 +6622,7 @@
           {
             "id": "coat-button-1",
             "kind": "ellipsoid",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.3,
@@ -6604,7 +6642,7 @@
           {
             "id": "coat-button-2",
             "kind": "ellipsoid",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.3,
@@ -6624,7 +6662,7 @@
           {
             "id": "coat-button-3",
             "kind": "ellipsoid",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.3,
@@ -6644,7 +6682,7 @@
           {
             "id": "coat-button-4",
             "kind": "ellipsoid",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.3,
@@ -13928,7 +13966,7 @@
           {
             "id": "th-coat-air",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "still-air",
             "role": "body",
             "tone": 0.7,
@@ -14214,7 +14252,7 @@
           {
             "id": "th-coat-shirt",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "cotton-clothing",
             "role": "body",
             "tone": 0.92,
@@ -14500,7 +14538,7 @@
           {
             "id": "th-coat-skirt-air",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "still-air",
             "role": "body",
             "tone": 0.7,
@@ -14722,7 +14760,7 @@
           {
             "id": "th-coat-skirt-shirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "cotton-clothing",
             "role": "body",
             "tone": 0.92,
@@ -29302,7 +29340,7 @@
           {
             "id": "coat",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.56,
@@ -29426,7 +29464,7 @@
           {
             "id": "coat-skirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.56,
@@ -29518,7 +29556,7 @@
           {
             "id": "coat-belt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.5,
@@ -29562,7 +29600,7 @@
           {
             "id": "coat-collar",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.5,
@@ -29606,7 +29644,7 @@
           {
             "id": "coat-lapel-l",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.5,
@@ -29666,7 +29704,7 @@
           {
             "id": "coat-lapel-r",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "detail",
             "tone": 0.5,
@@ -39595,7 +39633,7 @@
           {
             "id": "coat",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.56,
@@ -39687,7 +39725,7 @@
           {
             "id": "coat-skirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.56,
@@ -39747,7 +39785,7 @@
           {
             "id": "coat-belt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.5,
@@ -39791,7 +39829,7 @@
           {
             "id": "coat-collar",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.5,
@@ -47429,7 +47467,7 @@
           {
             "id": "coat",
             "kind": "loft",
-            "bone": "torso",
+            "bone": "chest-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.56,
@@ -47537,7 +47575,7 @@
           {
             "id": "coat-skirt",
             "kind": "loft",
-            "bone": "pelvis",
+            "bone": "abdominal-wall",
             "material": "rain-shell",
             "role": "body",
             "tone": 0.56,
@@ -54096,7 +54134,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.8,
               "filled": true,
@@ -54190,7 +54228,7 @@
             },
             {
               "id": "coat-belt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -54248,7 +54286,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4.2,
               "filled": true,
@@ -54478,7 +54516,7 @@
             },
             {
               "id": "coat-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4.4,
               "filled": true,
@@ -60392,7 +60430,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -60454,7 +60492,7 @@
             },
             {
               "id": "coat-pocket-l",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "detail",
               "z": 2.2,
               "filled": true,
@@ -60488,7 +60526,7 @@
             },
             {
               "id": "coat-pocket-r",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "detail",
               "z": 2.2,
               "filled": true,
@@ -60518,7 +60556,7 @@
             },
             {
               "id": "coat-belt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.4,
               "filled": true,
@@ -60556,7 +60594,7 @@
             },
             {
               "id": "coat-placket-skirt-line",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "detail",
               "z": 2.5,
               "filled": false,
@@ -60586,7 +60624,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -60672,7 +60710,7 @@
             },
             {
               "id": "coat-lapel-l",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.8,
               "filled": true,
@@ -60718,7 +60756,7 @@
             },
             {
               "id": "coat-lapel-r",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.8,
               "filled": true,
@@ -60764,7 +60802,7 @@
             },
             {
               "id": "coat-placket-line",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.9,
               "filled": false,
@@ -60882,7 +60920,7 @@
             },
             {
               "id": "coat-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.4,
               "filled": true,
@@ -67004,7 +67042,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 1.8,
               "filled": true,
@@ -67234,7 +67272,7 @@
             },
             {
               "id": "coat-belt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -67972,7 +68010,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -68150,7 +68188,7 @@
             },
             {
               "id": "coat-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -71500,7 +71538,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.8,
               "filled": true,
@@ -71546,7 +71584,7 @@
             },
             {
               "id": "coat-belt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -71576,7 +71614,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4.2,
               "filled": true,
@@ -71658,7 +71696,7 @@
             },
             {
               "id": "coat-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4.4,
               "filled": true,
@@ -75308,7 +75346,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -75354,7 +75392,7 @@
             },
             {
               "id": "coat-belt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.4,
               "filled": true,
@@ -75384,7 +75422,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -75438,7 +75476,7 @@
             },
             {
               "id": "coat-lapel-l",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.8,
               "filled": true,
@@ -75476,7 +75514,7 @@
             },
             {
               "id": "coat-lapel-r",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "detail",
               "z": 2.8,
               "filled": true,
@@ -75590,7 +75628,7 @@
             },
             {
               "id": "coat-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.4,
               "filled": true,
@@ -79570,7 +79608,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 1.8,
               "filled": true,
@@ -79680,7 +79718,7 @@
             },
             {
               "id": "coat-belt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -80142,7 +80180,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -80268,7 +80306,7 @@
             },
             {
               "id": "coat-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -83154,7 +83192,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.8,
               "filled": true,
@@ -83188,7 +83226,7 @@
             },
             {
               "id": "coat-belt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 4,
               "filled": true,
@@ -83218,7 +83256,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4.2,
               "filled": true,
@@ -83268,7 +83306,7 @@
             },
             {
               "id": "coat-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4.4,
               "filled": true,
@@ -85532,7 +85570,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -85570,7 +85608,7 @@
             },
             {
               "id": "coat-belt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2.4,
               "filled": true,
@@ -85604,7 +85642,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -85718,7 +85756,7 @@
             },
             {
               "id": "coat-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.4,
               "filled": true,
@@ -88250,7 +88288,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 1.8,
               "filled": true,
@@ -88364,7 +88402,7 @@
             },
             {
               "id": "coat-belt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -88722,7 +88760,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,
@@ -88832,7 +88870,7 @@
             },
             {
               "id": "coat-collar",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3.2,
               "filled": true,
@@ -91354,7 +91392,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 3.8,
               "filled": true,
@@ -91388,7 +91426,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 4.2,
               "filled": true,
@@ -93344,7 +93382,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 2,
               "filled": true,
@@ -93374,7 +93412,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 2.6,
               "filled": true,
@@ -95578,7 +95616,7 @@
             },
             {
               "id": "coat-skirt",
-              "bone": "pelvis",
+              "bone": "abdominal-wall",
               "role": "body",
               "z": 1.8,
               "filled": true,
@@ -95856,7 +95894,7 @@
             },
             {
               "id": "coat",
-              "bone": "torso",
+              "bone": "chest-wall",
               "role": "body",
               "z": 3,
               "filled": true,

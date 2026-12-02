@@ -25,7 +25,7 @@ use semio_plugin_decl_emission::Emit;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_ui_locale::LocalizedLabel;
 use protocol::{OpBinary, OpText};
-use semio_plugin_time_travel::{observe_turn_funding, time_travel_underfunded, SupersedeAuthored, SupersedeAuthoring, SupersedeRole, TIME_TRAVEL_FINALIZE_REQUEST, TIME_TRAVEL_PROGRESS_REFRESH_MS, TIME_TRAVEL_PROGRESS_REFRESH_PERMILLE, TIME_TRAVEL_TURN_WALL_US, TimeTravelActionOutcome, TimeTravelActionRefusal, TimeTravelCommit, TimeTravelEditor, TimeTravelLedger, TimeTravelMemberCommit, TimeTravelMemberMetadata, TimeTravelMemberQuery, TimeTravelMemberRun, TimeTravelMemberSettle, TimeTravelMemberSubject, TimeTravelOwners, TimeTravelPreviewStep, TimeTravelQueryOutput, TimeTravelReplayStep, TimeTravelReviewChildren, TimeTravelStoreCommand, TimeTravelStoreOutput, TimeTravelStoreQuery, TimeTravelStoreState, discard_decision, history_planning_retirement_grant, time_travel_arg_generation, time_travel_selection_value};
+use semio_plugin_time_travel::{observe_turn_funding, time_travel_underfunded, SupersedeAuthored, SupersedeAuthoring, SupersedeRole, TIME_TRAVEL_FINALIZE_REQUEST, TIME_TRAVEL_PROGRESS_REFRESH_MS, TIME_TRAVEL_PROGRESS_REFRESH_PERMILLE, TIME_TRAVEL_TURN_WALL_US, TimeTravelActionOutcome, TimeTravelActionRefusal, TimeTravelCommit, TimeTravelEditor, TimeTravelLedger, TimeTravelMemberCommit, TimeTravelMemberMetadata, TimeTravelMemberOutbound, TimeTravelMemberQuery, TimeTravelMemberRun, TimeTravelMemberSettle, TimeTravelMemberSubject, TimeTravelOwners, TimeTravelPreviewStep, TimeTravelQueryOutput, TimeTravelReplayStep, TimeTravelReviewChildren, TimeTravelStoreCommand, TimeTravelStoreOutput, TimeTravelStoreQuery, TimeTravelStoreState, discard_decision, history_planning_retirement_grant, time_travel_arg_generation, time_travel_selection_value};
 use semio_plugin_command::lifted_command::{TimeTravelPanel, time_travel_arg_text};
 #[cfg(test)]
 use semio_plugin_decl_views::tool_run_contract::ToolRunRetargetableJob;
@@ -36,7 +36,7 @@ use semio_ui_contract::*;
 use semio_plugin_instance_extension::InstanceExtension;
 use semio_plugin_instance_docs::docs_plugin_app_impl::history_changed_event;
 use semio_plugin_decl_emission::ActionMeta;
-use semio_plugin_command::{CommandLogAppend, HISTORY_STEP_BLOCKED_CODE};
+use semio_plugin_command::HISTORY_STEP_BLOCKED_CODE;
 use semio_plugin_interaction::interaction_topology::INTERACTION_ACTION_IDS;
 use semio_plugin_job::reserved_jobs::HISTORY_ACTION_IDS;
 use semio_framework::{ActionKind, ViewModel, REVERT_TO_COMMAND_ACTION_ID};

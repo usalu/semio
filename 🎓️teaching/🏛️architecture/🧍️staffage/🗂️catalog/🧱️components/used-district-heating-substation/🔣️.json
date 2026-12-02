@@ -16610,19 +16610,174 @@
      "de": "Die vier Kugelhähne werden geöffnet, das Regelventil öffnet, und Übertrager, Rohre und die Konvektionsfahne darüber erwärmen sich binnen anderthalb Minuten auf den Nennzustand."
     },
     "durationS": 120,
-    "fps": 5,
+    "fps": 15,
     "loop": false,
     "rootMotion": "none",
     "keys": [
      {
       "t": 0,
       "pose": "reinstalled-off",
-      "ease": "smooth"
+      "ease": "in"
+     },
+     {
+      "t": 0.6,
+      "pose": "reinstalled-off",
+      "ease": "out",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 45.0
+       }
+      }
+     },
+     {
+      "t": 1.2,
+      "pose": "reinstalled-off",
+      "ease": "step",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       }
+      }
+     },
+     {
+      "t": 2,
+      "pose": "reinstalled-off",
+      "ease": "in",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       }
+      }
+     },
+     {
+      "t": 2.6,
+      "pose": "reinstalled-off",
+      "ease": "out",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       },
+       "lever-p2": {
+        "angleDeg": 45.0
+       }
+      }
+     },
+     {
+      "t": 3.2,
+      "pose": "reinstalled-off",
+      "ease": "step",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       },
+       "lever-p2": {
+        "angleDeg": 90
+       }
+      }
+     },
+     {
+      "t": 4,
+      "pose": "reinstalled-off",
+      "ease": "in",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       },
+       "lever-p2": {
+        "angleDeg": 90
+       }
+      }
+     },
+     {
+      "t": 4.6,
+      "pose": "reinstalled-off",
+      "ease": "out",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       },
+       "lever-p2": {
+        "angleDeg": 90
+       },
+       "lever-s1": {
+        "angleDeg": -45.0
+       }
+      }
+     },
+     {
+      "t": 5.2,
+      "pose": "reinstalled-off",
+      "ease": "step",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       },
+       "lever-p2": {
+        "angleDeg": 90
+       },
+       "lever-s1": {
+        "angleDeg": -90
+       }
+      }
+     },
+     {
+      "t": 6,
+      "pose": "reinstalled-off",
+      "ease": "in",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       },
+       "lever-p2": {
+        "angleDeg": 90
+       },
+       "lever-s1": {
+        "angleDeg": -90
+       }
+      }
+     },
+     {
+      "t": 6.6,
+      "pose": "reinstalled-off",
+      "ease": "out",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       },
+       "lever-p2": {
+        "angleDeg": 90
+       },
+       "lever-s1": {
+        "angleDeg": -90
+       },
+       "lever-s2": {
+        "angleDeg": -45.0
+       }
+      }
+     },
+     {
+      "t": 7.2,
+      "pose": "reinstalled-off",
+      "ease": "step",
+      "bones": {
+       "lever-p1": {
+        "angleDeg": 90
+       },
+       "lever-p2": {
+        "angleDeg": 90
+       },
+       "lever-s1": {
+        "angleDeg": -90
+       },
+       "lever-s2": {
+        "angleDeg": -90
+       }
+      }
      },
      {
       "t": 8,
       "pose": "reinstalled",
-      "ease": "smooth"
+      "ease": "step"
      },
      {
       "t": 120,

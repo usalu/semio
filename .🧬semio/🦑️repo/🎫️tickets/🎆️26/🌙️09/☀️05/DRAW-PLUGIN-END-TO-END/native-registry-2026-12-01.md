@@ -1,0 +1,7 @@
+# Native and Registry Verification, 2026-12-01
+
+The Draw-only registry validator (`verify-draw-registry-26.ts`) ran via `repo capacity run --memory=512 --cpu=1 -- repo tools exec --light bun` and exited 0. It verified one generated Draw row and its semantic JSON/Pack pair, with zero errors. It warned that the release component and receipt are absent. This validates the current registry descriptor pair only; it does not validate guest freshness or a global catalog.
+
+A native Draw check was started using the isolated store but cancelled before producing a result, then queued against the shared store and cancelled before admission to prioritize a fresh guest component build. Neither attempt constitutes a compile verdict. Host capacity at that point had concurrent reservations and could not admit the 3 GB native check.
+
+The existing prototype publication passed `attest-draw-journeys-26.ts native-check-dec01 <sha> http://127.0.0.1:6064/ check-only` under a 512 MB grant. Its WASI bytes, model and browser receipts, committed semantic descriptor pair, and finalized browser descriptor reconciled successfully: component SHA-256 `edd97aa249991c2a1fc9bf56f42f4dad6651b7c8c77d3187a722eaf50283c285`, 168,358,902 bytes, semantic SHA-256 `dad5e8184ccd8f25d4be52696b73d1ba8ce181d0c8fa956cd42fc26f11b9807a`. This is a consistency check on an existing prototype, not proof it reflects current source, or that its guest runs correctly.

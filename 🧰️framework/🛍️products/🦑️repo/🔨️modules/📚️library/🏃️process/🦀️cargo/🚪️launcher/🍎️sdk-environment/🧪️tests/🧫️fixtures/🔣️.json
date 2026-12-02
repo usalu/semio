@@ -1,18 +1,181 @@
 [
-  {"name": "python shim at the default Command Line Tools SDK", "platform": "darwin",
-   "environment": {"PATH": "/usr/bin", "SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk", "CPATH": "/usr/local/include", "LIBRARY_PATH": "/usr/local/lib", "MANPATH": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/share/man:/Library/Developer/CommandLineTools/usr/share/man:"},
-   "expected": {"PATH": "/usr/bin"}},
-  {"name": "default Xcode SDK", "platform": "darwin",
-   "environment": {"SDKROOT": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk", "CPATH": "/usr/local/include"},
-   "expected": {}},
-  {"name": "deliberate versioned SDK stays whole", "platform": "darwin",
-   "environment": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX15.2.sdk", "CPATH": "/usr/local/include"},
-   "expected": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX15.2.sdk", "CPATH": "/usr/local/include"}},
-  {"name": "default SDK but a user CPATH stays", "platform": "darwin",
-   "environment": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk", "CPATH": "/opt/homebrew/include"},
-   "expected": {"CPATH": "/opt/homebrew/include"}},
-  {"name": "shell without SDKROOT is unchanged", "platform": "darwin",
-   "environment": {"CPATH": "/usr/local/include"}, "expected": {"CPATH": "/usr/local/include"}},
-  {"name": "other platforms are unchanged", "platform": "linux",
-   "environment": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"}, "expected": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"}}
+  {
+    "name": "python shim at the default Command Line Tools SDK",
+    "platform": "darwin",
+    "environment": {
+      "PATH": "/usr/bin",
+      "SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "CPATH": "/usr/local/include",
+      "LIBRARY_PATH": "/usr/local/lib",
+      "MANPATH": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/share/man:/Library/Developer/CommandLineTools/usr/share/man:"
+    },
+    "expected": {
+      "PATH": "/usr/bin"
+    }
+  },
+  {
+    "name": "default Xcode SDK",
+    "platform": "darwin",
+    "environment": {
+      "SDKROOT": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+      "CPATH": "/usr/local/include"
+    },
+    "expected": {}
+  },
+  {
+    "name": "deliberate versioned SDK stays whole",
+    "platform": "darwin",
+    "environment": {
+      "SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX15.2.sdk",
+      "CPATH": "/usr/local/include"
+    },
+    "expected": {
+      "SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX15.2.sdk",
+      "CPATH": "/usr/local/include"
+    }
+  },
+  {
+    "name": "default SDK but a user CPATH stays",
+    "platform": "darwin",
+    "environment": {
+      "SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "CPATH": "/opt/homebrew/include"
+    },
+    "expected": {
+      "CPATH": "/opt/homebrew/include"
+    }
+  },
+  {
+    "name": "shell without SDKROOT is unchanged",
+    "platform": "darwin",
+    "environment": {
+      "CPATH": "/usr/local/include"
+    },
+    "expected": {
+      "CPATH": "/usr/local/include"
+    }
+  },
+  {
+    "name": "other platforms are unchanged",
+    "platform": "linux",
+    "environment": {
+      "SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
+    },
+    "expected": {
+      "SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
+    }
+  },
+  {
+    "name": "a versioned link to the default SDK is the default SDK",
+    "platform": "darwin",
+    "layout": {
+      "directories": [
+        "Developer/SDKs/MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.5.sdk"
+      ],
+      "links": {
+        "Developer/SDKs/MacOSX.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX27.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.sdk": "MacOSX26.5.sdk"
+      }
+    },
+    "environment": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer",
+      "SDKROOT": "⟨root⟩/Developer/SDKs/MacOSX27.sdk"
+    },
+    "expected": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer"
+    }
+  },
+  {
+    "name": "the real directory behind the default SDK is the default SDK",
+    "platform": "darwin",
+    "layout": {
+      "directories": [
+        "Developer/SDKs/MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.5.sdk"
+      ],
+      "links": {
+        "Developer/SDKs/MacOSX.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX27.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.sdk": "MacOSX26.5.sdk"
+      }
+    },
+    "environment": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer",
+      "SDKROOT": "⟨root⟩/Developer/SDKs/MacOSX27.2.sdk"
+    },
+    "expected": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer"
+    }
+  },
+  {
+    "name": "a link to another SDK stays",
+    "platform": "darwin",
+    "layout": {
+      "directories": [
+        "Developer/SDKs/MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.5.sdk"
+      ],
+      "links": {
+        "Developer/SDKs/MacOSX.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX27.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.sdk": "MacOSX26.5.sdk"
+      }
+    },
+    "environment": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer",
+      "SDKROOT": "⟨root⟩/Developer/SDKs/MacOSX26.sdk"
+    },
+    "expected": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer",
+      "SDKROOT": "⟨root⟩/Developer/SDKs/MacOSX26.sdk"
+    }
+  },
+  {
+    "name": "another real SDK stays",
+    "platform": "darwin",
+    "layout": {
+      "directories": [
+        "Developer/SDKs/MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.5.sdk"
+      ],
+      "links": {
+        "Developer/SDKs/MacOSX.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX27.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.sdk": "MacOSX26.5.sdk"
+      }
+    },
+    "environment": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer",
+      "SDKROOT": "⟨root⟩/Developer/SDKs/MacOSX26.5.sdk"
+    },
+    "expected": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer",
+      "SDKROOT": "⟨root⟩/Developer/SDKs/MacOSX26.5.sdk"
+    }
+  },
+  {
+    "name": "an SDKROOT that names nothing on this host stays",
+    "platform": "darwin",
+    "layout": {
+      "directories": [
+        "Developer/SDKs/MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.5.sdk"
+      ],
+      "links": {
+        "Developer/SDKs/MacOSX.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX27.sdk": "MacOSX27.2.sdk",
+        "Developer/SDKs/MacOSX26.sdk": "MacOSX26.5.sdk"
+      }
+    },
+    "environment": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer",
+      "SDKROOT": "⟨root⟩/Developer/SDKs/MacOSX99.sdk"
+    },
+    "expected": {
+      "DEVELOPER_DIR": "⟨root⟩/Developer",
+      "SDKROOT": "⟨root⟩/Developer/SDKs/MacOSX99.sdk"
+    }
+  }
 ]

@@ -26,6 +26,7 @@ const en = {
   "admin.nav.observability": "Observability",
 
   "admin.session.title": "Hub admin",
+  "admin.language": "Language",
   "admin.session.description": "Administrator access is delivered by the protected local launcher.",
   "admin.session.probing": "Checking admin access…",
   "admin.session.error": "Administrator access is absent or expired. Start a fresh protected admin session:",
@@ -117,6 +118,7 @@ const en = {
   "admin.events.title": "Events",
   "admin.events.since": "Since seq",
   "admin.events.refresh": "Refresh",
+  "admin.events.loadError": "Events could not be loaded.",
   "admin.events.empty": "No events yet.",
   "admin.events.kind": "Kind",
   "admin.events.actor": "Actor",
@@ -179,6 +181,7 @@ const de = {
   "admin.nav.observability": "Beobachtbarkeit",
 
   "admin.session.title": "Hub-Administration",
+  "admin.language": "Sprache",
   "admin.session.description": "Der geschützte lokale Starter stellt den Administratorzugriff bereit.",
   "admin.session.probing": "Admin-Zugriff wird geprüft…",
   "admin.session.error": "Der Administratorzugriff fehlt oder ist abgelaufen. Starte eine neue geschützte Administratorsitzung:",
@@ -270,6 +273,7 @@ const de = {
   "admin.events.title": "Ereignisse",
   "admin.events.since": "Ab Seq",
   "admin.events.refresh": "Aktualisieren",
+  "admin.events.loadError": "Ereignisse konnten nicht geladen werden.",
   "admin.events.empty": "Noch keine Ereignisse.",
   "admin.events.kind": "Art",
   "admin.events.actor": "Akteur",

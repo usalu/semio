@@ -1,0 +1,28 @@
+# Paged Post Custody Native Migration
+
+The paged preparation's post capture, edit projection and post return called the removed synchronous `PostCustody::run` inside a retained allocation effect. The replacement `run_native` owns a resident native receiving frame and must run directly under the original decoder, rather than nesting that decoder operation inside a different effect. Those phases now select the direct path; other ordinary structural work and the final CloseEdit-to-mutation transition retain their prior paid effect.
+
+The native post result preserves its reported work even on refusal, forwards incremental receipt data, and retains empty Pending progress. On cancellation the preparation exposes pending post receiving to its original native recovery, handles failure-owner original birth and delegates subsequent failure retirement through the original close loan. Idle post authority retirement remains paid. The original mutation edit's recovery path remains independent and retains priority over post recovery.
+
+A focused source-custody fixture cancels after observing a real native receiving frame and requires the original caller to recover and fully close it, preserving the original root and issuer. Existing language-neutral source-custody cases exercise accepted/refused operations, exact issuers, denial, and cancellation prefixes. The warm ticket-admitted `mutation_apply` source-custody run was queued under 3072 MB; no result is yet claimed.
+
+The first 3072 MB warm run compiled the migrated paged library and test binary. Both requested native laws stopped before their bodies because the shared fixture asserted that the original decoder scope opens on exactly the fourth turn; the actual current scope was still pending on turn four. A separate failed-seal law also failed in unrelated direct test-effect retirement with `retirement field requires its original producer invocation`. The decoder fixture now permits bounded resumable admission while checking that a denied scope never invokes the operation, and a 1536 MB incremental rerun is queued. This fixture adjustment is not evidence that the underlying tests pass.
+
+With the fixture's outer original scope separately funded and its successful receiving outcome accepted, the focused law reached a further real source failure: both borrowed admissions called plain `advance` at `projectionStart`, which the new contract refuses. Paged preparation now retains the original projection frame and action for both mutation and snapshot admissions, selects each stage's quote and work, and unwinds the projected owner or answer before returning an admission on cancellation. This follows the existing `SnapshotReadSourceStaging` lifecycle. The new implementation has not yet been compiled; its focused rerun is queued. The 1024-turn scope bound is not offered as evidence of liveness by itself.
+
+
+## Focused native verification, latest
+
+The warm 1536 MB admitted build compiled the migrated paged library and `mutation_apply` target. `paged_post_native_receiving_is_recovered_by_the_original_caller_on_cancel` reached native recovery, closed the paged preparation, and closed its decoder. The test then failed in the pre-existing fixture root cleanup: `SharedControlledRetirement::close_step` now refuses without its borrowed producer. A trial of uniquely owned `ControlledRetirement` also failed because Document fields require original-producer retirement; the trial was reverted.
+
+The existing `paged_original_mutation_sources_keep_genuine_refs_and_exact_issuer_through_all_outcomes` initially exposed measured native work 2 versus reported work 1. The effect branch now includes the observed native work in its report; the next run progressed past that assertion and encountered a funded `Blocked` action, still under investigation. Neither law has a passing verdict. Logs: `🗑️generated/link-paged-custody-native-retry13.log` and `🗑️generated/link-paged-custody-native-issuer3.log`.
+
+The later issuer diagnostic identified an empty receipt from a completed admission stage, followed by a phase transition. The generic `record` helper classified that empty receipt as `Blocked`; both staged admission branches now return empty `Progress` for it, without fabricating a receipt. This correction has not yet been rerun. The fixture root cleanup now uses `close_original_effect_step` with a real caller and remains to be verified.
+
+The freshly linked cancellation law passed with its native recovery and original-producer fixture retirement. The issuer law then exposed premature `RetainedCloneSource` drop: transfer of the mutation authority precedes retirement of the source’s return-owner shell. The paged state now waits for source terminal emptiness before clearing it. The focused issuer rerun is queued; no passing issuer verdict yet.
+
+The issuer law progressed through preparing and retiring a candidate after adapting the fixture to `close_factory_ticket_controlled`. Its next exact close revealed that the paged mutation issuer quote omitted the factory’s own `retire_owned_demands` and allocated all copy budget to the transfer. The production quote now adds the complete factory demand to the transfer. `issuer11` is queued for verification.
+
+## Final focused verdict
+
+Both requested native laws pass on the same freshly linked `mutation_apply` binary: `paged_original_mutation_sources_keep_genuine_refs_and_exact_issuer_through_all_outcomes` (1/1, `link-paged-custody-native-issuer11.log`) and `paged_post_native_receiving_is_recovered_by_the_original_caller_on_cancel` (1/1, `paged-cancel-final.log`). The latter was run directly under a 512 MB admitted grant with the same package working directory; the former used the 1536 MB warm build admission.

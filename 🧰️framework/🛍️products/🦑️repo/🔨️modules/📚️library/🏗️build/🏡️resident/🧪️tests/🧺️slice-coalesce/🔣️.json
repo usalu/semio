@@ -280,6 +280,82 @@
      "grant": null
     }
    ]
+  },
+  {
+   "id": "owner-only request does not join a running dependency read of the same task",
+   "maximum": 2,
+   "requests": [
+    {
+     "name": "full",
+     "arguments": [
+      "run",
+      "a:test"
+     ]
+    },
+    {
+     "name": "direct",
+     "arguments": [
+      "run",
+      "a:test",
+      "--exclude-dependencies"
+     ],
+     "after": 100
+    }
+   ],
+   "workers": [
+    {
+     "names": [
+      "full"
+     ],
+     "selection": null,
+     "grant": null
+    },
+    {
+     "names": [
+      "direct"
+     ],
+     "selection": null,
+     "grant": null
+    }
+   ]
+  },
+  {
+   "id": "different owner-only requests do not coalesce",
+   "maximum": 2,
+   "requests": [
+    {
+     "name": "a",
+     "arguments": [
+      "run",
+      "a:test",
+      "--exclude-dependencies"
+     ]
+    },
+    {
+     "name": "b",
+     "arguments": [
+      "run",
+      "b:test",
+      "--exclude-dependencies"
+     ]
+    }
+   ],
+   "workers": [
+    {
+     "names": [
+      "a"
+     ],
+     "selection": null,
+     "grant": null
+    },
+    {
+     "names": [
+      "b"
+     ],
+     "selection": null,
+     "grant": null
+    }
+   ]
   }
  ]
 }

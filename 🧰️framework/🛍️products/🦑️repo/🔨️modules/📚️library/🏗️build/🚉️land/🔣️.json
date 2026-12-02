@@ -34,16 +34,17 @@
     "ownerRegistry": "📋️build-owners.json",
     "manifestFiles": ["Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "📋️project.json"],
     "mirrors": {".cache": 3},
-    "heavyMembers": ["node_modules", "🔌️plugins"],
-    "links": ["node_modules", ".cache", "✏️s", ".🧬semio"],
-    "inputs": [".cargo", ".devcontainer", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🔣️.json", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🟦️.ts"],
+    "heavyMembers": ["node_modules"],
+    "links": ["node_modules", ".cache", "✏️s", ".🧬semio", "🌎️hub"],
+    "inputs": [".cargo", ".devcontainer", ".github", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🔣️.json", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🟦️.ts"],
     "cacheDirectory": "land",
     "variable": "SEMIO_LAND_CACHE",
+    "retain": true,
     "removal": {"attempts": 8, "retryMilliseconds": 2000, "retryCodes": ["EBUSY", "ENOTEMPTY", "EPERM", "EACCES"]}
   },
   "gates": {
     "scriptExtensions": [".ts", ".tsx", ".mts", ".mjs", ".d.mts"],
-    "rustExtensions": [".rs", "Cargo.toml"],
+    "rustExtensions": [".rs", "Cargo.toml", "Cargo.lock"],
     "suiteLaw": {
       "paths": ["/🗂️suites/🔣️.json", "/📋️project.json", "/🖥️platforms/🔣️.json"],
       "testSegment": "/🧪️tests/",
@@ -61,10 +62,8 @@
     "offloadEnvironment": {"SEMIO_TEST_FILE_OFFLOAD": "never"},
     "workspaceBound": ["Exact Original workspace required", "exact managed workspace Source binding required", "Bounded physical current reset intent required", "Exact bounded recovery ancestry required", "must be a real directory, not a symbolic link", "Physical same-volume recovery capsule required"],
     "grantWait": {"milliseconds": 120000, "waiting": ["[capacity] waiting"], "admitted": ["[capacity] admitted"]},
-    "debugMarker": "[DEBUG\u005d ",
-    "debugAllowPaths": [],
     "benchCommand": ["bench", "latency", "--strict"],
-    "remote": {"variable": "SEMIO_LAND_REMOTE", "modes": ["auto", "never"], "typecheckSeconds": 1800, "testSeconds": 900, "parallel": 4, "waitSeconds": 600, "pollSeconds": 15}
+    "remote": {"variable": "SEMIO_LAND_REMOTE", "modes": ["auto", "never"], "typecheckSeconds": 1800, "testSeconds": 900, "parallel": 4, "waitSeconds": 60, "pollSeconds": 15}
   },
   "limits": {"maximumEntries": 512, "maximumBytes": 33554432, "maximumPathCharacters": 256, "diagnosticCharacters": 400},
   "refusedSegments": [".git", "node_modules", ".cache", "target"]

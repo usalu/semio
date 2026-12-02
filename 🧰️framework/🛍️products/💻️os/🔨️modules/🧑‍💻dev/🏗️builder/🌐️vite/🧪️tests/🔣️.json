@@ -1,0 +1,10 @@
+[
+  {
+    "hostPlayground": true,
+    "prefetch": false
+  },
+  {
+    "hostPlayground": false,
+    "prefetch": false
+  }
+]

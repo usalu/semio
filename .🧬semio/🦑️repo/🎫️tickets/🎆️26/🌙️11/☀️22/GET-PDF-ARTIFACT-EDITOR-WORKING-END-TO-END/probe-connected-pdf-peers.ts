@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import type { Locator } from "playwright";
 import type { AppDefinition } from "@semio-tech/framework";
-import { chromium, clickUncovered, out, root, unfoldActionsRail } from "./journey-kit.ts";
+import { chromium, out, pdfPaneControls, root } from "./journey-kit.ts";
 import { insertThroughLiveMcp, saveThroughChrome } from "./probe-pdf-live-export.ts";
 import { productFingerprint } from "./browser-fingerprint.ts";
 import { CONNECTED_AGENT_TEXT, CONNECTED_TEXT } from "./connected-pdf-evidence.mjs";
@@ -97,12 +97,12 @@ try {
   evidence.paths = paths;
   if (joined === null || paths[0] !== paths[1]) throw new Error("Both authenticated users must open the same PDF");
 
-  await unfoldActionsRail(a.page);
-  if (await clickUncovered(a.page, '[id="action.insert-text"]') !== "ok") throw new Error("Insert Text action was unavailable");
+  const controls = pdfPaneControls(a.page);
+  if (await controls.press("insert-text") !== "ok") throw new Error("Insert Text command was unavailable");
   for (const [key, value] of Object.entries({ page: "1", x: "72", y: "700", text: marker, height: "14" })) {
-    await a.page.locator(`[id$="action.insertText.arg.${key}.input"]`).first().fill(value);
+    await (await controls.field("insert-text", key)).fill(value);
   }
-  if (await clickUncovered(a.page, '[id$="action.insertText.execute"]') !== "ok") throw new Error("Insert Text form was unavailable");
+  if (await controls.submit("insert-text") !== "ok") throw new Error("Insert Text form was unavailable");
   const row = b.page.getByRole("button", { name: `Text: ${marker}`, exact: true });
   await row.waitFor({ state: "visible", timeout: 30_000 });
   evidence.remoteText = marker;
@@ -134,20 +134,18 @@ try {
   evidence.caret = caret;
 
   const history = await (async () => {
-    const undo = await clickUncovered(a.page, '[data-slot="window-action-pane"] [id="action.undo"]');
+    const undo = await controls.press("undo");
     const undone = undo === "ok" && await row.waitFor({ state: "hidden", timeout: 15_000 }).then(() => true, () => false);
-    const redo = await clickUncovered(a.page, '[data-slot="window-action-pane"] [id="action.redo"]');
+    const redo = await controls.press("redo");
     const redone = redo === "ok" && await row.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
     return { pass: undone && redone, undo, undone, redo, redone };
   })().catch(error => ({ pass: false, error: String(error) }));
   evidence.history = history;
 
   const agentMarker = CONNECTED_AGENT_TEXT;
-  const agent = await insertThroughLiveMcp(a, hub, space, document, agentMarker).then(async result => {
-    const remote = b.page.getByRole("button", { name: `Text: ${agentMarker}`, exact: true });
-    const replicated = await remote.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
-    return { ...result, pass: result.pass && replicated, replicated };
-  }).catch(error => ({ pass: false, error: String(error) }));
+  const agent = await insertThroughLiveMcp(a, b, hub, space, document, agentMarker, present => Promise.all(sessions.map(session =>
+    session.page.getByRole("button", { name: `Text: ${agentMarker}`, exact: true }).waitFor({ state: present ? "visible" : "hidden", timeout: 30_000 }).then(() => true, () => false),
+  ))).catch(error => ({ pass: false, error: String(error) }));
   evidence.agent = agent;
   const exported = await saveThroughChrome(a.page, marker, agentMarker)
     .then(result => ({ ...result, ...exportDeclaration, pass: result.pass && exportDeclaration.hidden && exportDeclaration.audience === "chrome" && exportDeclaration.outputPort === "artifact:native" }))

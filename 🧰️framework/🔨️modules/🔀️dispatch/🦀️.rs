@@ -486,6 +486,7 @@ fn analyze_and_build_body(item_trait: &ItemTrait) -> TokenStream {
 /// the closed set never promised. Naming the trait makes the call unambiguous by construction. The
 /// trait must be in scope at the closing site either way: the generated `impl Trait for $enum_name`
 /// already names it.
+/// 📦️ An async arm awaits its variant future behind `Box::pin`, so the delegating future holds one pointer per call instead of inlining every variant's nested future layout, which bounds the compiler's layout query depth for large closed sets.
 fn build_delegate_method(trait_ident: &Ident, method: &TraitItemFn) -> syn::Result<TokenStream> {
     let sig = &method.sig;
     let method_name = &sig.ident;
@@ -507,7 +508,7 @@ fn build_delegate_method(trait_ident: &Ident, method: &TraitItemFn) -> syn::Resu
         ReceiverKind::ByMutRef => (quote! { *self }, quote! { ref mut inner }, quote! { inner }),
         ReceiverKind::Arc => (quote! { *self }, quote! { ref inner }, quote! { inner.clone() }),
     };
-    let call = quote! { #trait_ident::#method_name(#receiver_expr #(, #arg_names)*) #dot_await };
+    let call = if dot_await.is_some() { quote! { ::std::boxed::Box::pin(#trait_ident::#method_name(#receiver_expr #(, #arg_names)*)).await } } else { quote! { #trait_ident::#method_name(#receiver_expr #(, #arg_names)*) } };
 
     Ok(quote! {
         #asyncness fn #method_name #generics (#inputs) #output #where_clause {

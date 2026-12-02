@@ -1,0 +1,5 @@
+# Puzzle Advisory Source Boundaries
+
+A live read-only scan of 99 local `semio-s-artifact-puzzle*` manifests used `readRustSourceClosureV1` with the baseline `wasm32-unknown-unknown` cfg and no feature flags. It found no closure over the generic 262,144-byte, 32-file or 4,000-active-line bounds, and no scanner errors. The current text-inverse manifest measured 253,085 bytes, 20 files and 3,429 active lines; this scan followed concurrent edits and does not describe the earlier failed input. The nearby 3D model measured 229,139 bytes, 21 files and 2,753 lines.
+
+This is an advisory manifest scan, not the failed Cargo unit graph: it does not prove which crates are reached, their order, target-specific compiler flags or enabled features. Files were read live and may have moved during observation. One duplicate 2D mutations package name belongs to a retained-clone test manifest, so package names alone must not be used to match Cargo units. Full observations are in the ticket's generated `puzzle-advisory.json`; executable input is `puzzle-advisory-scan.ts`. No Cargo, graph or compiler process was started.

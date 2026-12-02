@@ -15,26 +15,19 @@ use std::mem::{size_of, take};
 
 use semio_framework_3d_brep_spline_construction::nurbs_cuboid::{self, Payload as SplinePayload, Recipe as SplineRecipe};
 
+pub use semio_framework_3d_brep_solid_conics::{apex_section,axial_cylinder_section,conic_section,frustum_section,opening_member,remove_topology_slot,store_demand,store_insert,topology_slot_depth,CircularOpeningOffset,Conic,ConicBoundary,ConicFacePublication,SectionArc};
+
 #[path = "🪅️owned-solid/🦀️.rs"]
 mod owned_solid;
 pub use owned_solid::OwnedSolidPublication;
 
-#[path = "🪷️conic-face-draft/🦀️.rs"]
-mod conic_face_draft;
-pub use conic_face_draft::{Conic,ConicBoundary,ConicFacePublication,SectionArc};
 
 
 #[path = "🧿️annular-boundary/🦀️.rs"]
 mod annular_boundary;
 pub use annular_boundary::plan_annular_revolution;
 
-#[path="📐️conic-section/🦀️.rs"]
-mod conic_section;
-pub use conic_section::{apex_section,axial_cylinder_section,conic_section,frustum_section};
 
-#[path = "🕳️circular-opening-offset/🦀️.rs"]
-mod circular_opening_offset;
-pub use circular_opening_offset::CircularOpeningOffset;
 
 #[path = "📐️rectangular-extrusion/🦀️.rs"]
 mod rectangular_extrusion;
@@ -330,22 +323,6 @@ macro_rules! entity {
 
 fn item() -> Progress { Progress { copied_items: 1, ..Default::default() } }
 
-pub fn store_demand<T, Id: ArenaId>(store: &Store<T, Id>) -> Result<RetirementDemand, ValueError> {
-    Ok(RetirementDemand {
-        capacity_bytes: store.next_insert_capacity_byte_demand(0)?,
-        depth: store.next_insert_depth_demand()?,
-        ..Default::default()
-    })
-}
-
-pub fn store_insert<T, Id: ArenaId>(store: &mut Store<T, Id>, grant: Grant, value: impl FnOnce() -> T) -> Result<(Option<Id>, Progress), ValueError> {
-    if store.next_insert_capacity_byte_demand(0)? != 0 {
-        return store.reserve_insert_step(grant).map(|receipt| (None, receipt))
-            .map_err(|(error, receipt)| error.with_retained_progress(receipt));
-    }
-    store.insert_reserved(value(), grant).map(|(id, receipt)| (Some(id), receipt)).map_err(|(error, _)| error)
-}
-
 impl SolidPublication {
     pub fn handle(&self) -> &str { std::str::from_utf8(&self.handle).expect("the digest uses lowercase hexadecimal") }
     pub fn topology_ready(&self) -> bool { matches!(self.build, Build::Ready) }
@@ -606,33 +583,6 @@ impl SolidPublication {
             Build::Ready => Err(ValueError::invariant("solid primitive topology has already completed")),
         }
     }
-}
-
-macro_rules! each_entity {
-    ($entity:expr, $action:ident) => {
-        match $entity {
-            EntityRef::Vertex(id) => $action!(vertices, id),
-            EntityRef::Edge(id) => $action!(edges, id),
-            EntityRef::Coedge(id) => $action!(coedges, id),
-            EntityRef::Loop(id) => $action!(loops, id),
-            EntityRef::Face(id) => $action!(faces, id),
-            EntityRef::Shell(id) => $action!(shells, id),
-            EntityRef::Solid(id) => $action!(solids, id),
-            EntityRef::Curve3(id) => $action!(curves3, id),
-            EntityRef::Curve2(id) => $action!(curves2, id),
-            EntityRef::Surface(id) => $action!(surfaces, id),
-        }
-    };
-}
-
-pub fn topology_slot_depth(body: &Body, entity: EntityRef) -> Result<usize, ValueError> {
-    macro_rules! depth { ($store:ident, $id:ident) => { body.$store.next_remove_depth_demand($id) }; }
-    each_entity!(entity, depth)
-}
-
-pub fn remove_topology_slot(body: &mut Body, entity: EntityRef) {
-    macro_rules! remove { ($store:ident, $id:ident) => { drop(body.$store.remove($id).expect("unpublished topology arena entry")) }; }
-    each_entity!(entity, remove)
 }
 
 impl SolidPublication {

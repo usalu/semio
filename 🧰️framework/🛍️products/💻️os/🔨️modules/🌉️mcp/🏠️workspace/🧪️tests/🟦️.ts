@@ -43,6 +43,14 @@ test("folder reopen vectors match an independent SQLite binding transition", () 
  }
 });
 
+test("unloaded read vectors match an independent SQLite source decision",()=>{
+ const db=new Database(":memory:");
+ try{
+  const decide=db.query<{source:string},[number,string,number]>("select case when ?1 and json_array_length(?2)=1 and json_extract(?2,'$[0]')='ReadArtifact' and not ?3 then 'stored' else 'guest' end source");
+  for(const row of fixture.unloadedReads)expect(decide.get(Number(row.folder),JSON.stringify(row.commands),Number(row.holds))!.source,row.id).toBe(row.source);
+ }finally{db.close();}
+});
+
 import {readFileSync} from "node:fs";
 import durabilitySchema from "../../../🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/schema.json" with {type:"json"};
 

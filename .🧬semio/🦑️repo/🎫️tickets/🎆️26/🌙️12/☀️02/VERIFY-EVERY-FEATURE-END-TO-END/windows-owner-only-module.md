@@ -1,0 +1,5 @@
+# Windows Owner-Only Module Loading
+
+Windows PowerShell 5.1 inherited a PowerShell 7 module path and autoloaded an incompatible `Microsoft.PowerShell.Security`, failing with duplicate `ObjectSecurity` type members before `Get-Acl`. The owner-only reader now imports the security module from its own `$PSHOME/Modules` explicitly, preserving the inherited environment and target path. No system configuration changes are required.
+
+The focused owner-only Bun suite passed seven tests with one platform skip. Its language-neutral mixed-path fixture drives the actual Windows PowerShell command and compares its SDDL with the independent .NET `Directory.GetAccessControl` API. The previously failing local-Hub generation test passed under `repo tools exec --light node` and the owning Vitest config: one passed, 27 filtered, 1.34 seconds of test execution. An earlier run hit Vitest's default five-second timeout under load; the successful rerun allowed 30 seconds. No WGPU or config-graph source was changed.

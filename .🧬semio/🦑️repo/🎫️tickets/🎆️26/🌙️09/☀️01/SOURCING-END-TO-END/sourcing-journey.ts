@@ -10,7 +10,7 @@ async function journey(browser: Browser, language: "en" | "de") {
   const s = await session(browser, language);
   const { page, t, pool, curated, preview, rowIn, countIn, names, body, settle, eventually, step, kinds, reuse, n } = s;
   try {
-    await page.goto(url);
+    await page.goto(url, { waitUntil: "commit", timeout: 60_000 });
     const beacon = await awaitBeacon(page, Date.now() + 300_000);
     await dismissIntroduction(page);
     await settle(3000);

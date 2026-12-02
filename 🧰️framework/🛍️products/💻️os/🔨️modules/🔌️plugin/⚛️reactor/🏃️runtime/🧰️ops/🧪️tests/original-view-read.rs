@@ -9,6 +9,12 @@ use semio_framework_actor::retained_context::{OriginalActorContextSlot,OriginalA
 use semio_framework_actor::RetainedTurnInput;
 use semio_framework_job::{OriginalSourceBinding,StepBudget,receive_original_retained_work};
 fn clock()->Option<u64>{Some(1000)}
+
+#[test]
+fn original_manifest_metadata_closes_during_source_handoff(){
+ semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::original_manifest_metadata_law();
+}
+
 struct Rig{caller:OriginalJobFixtureCaller,decoder:OriginalJobDecodeOwner,stock:RetainedCloneGrant,calls:usize,born:usize,released:usize,seed:usize}
 impl Rig{
  fn new(policy:&serde_json::Value,seed:usize)->Self{

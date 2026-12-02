@@ -29,7 +29,11 @@ async function journey(browser: Browser, language: "en" | "de") {
   const rowIds = () => page.evaluate(prefix => [...document.querySelectorAll(`[id^='${prefix}'][role=treeitem]`)].map(element => element.id.slice(prefix.length)), historyPrefix);
   const countCell = (kind: string) => rowIn(curated(), kind).getByRole("spinbutton").first();
   const curatedNames = async () => (await names(curated())).filter(name => name !== "No data" && name !== "Keine Daten");
-  const add = async (kind: string) => { await rowIn(pool(), kind).getByRole("button", { name: t.increase, exact: true }).click(); await eventually(async () => assert.ok((await curatedNames()).includes(kind), `${kind} not curated`)); };
+  const add = async (kind: string) => {
+    const before = (await curatedNames()).includes(kind) ? Number(await countCell(kind).inputValue()) : 0;
+    await rowIn(pool(), kind).getByRole("button", { name: t.increase, exact: true }).click();
+    await eventually(async () => { assert.ok((await curatedNames()).includes(kind), `${kind} not curated`); assert.equal(Number(await countCell(kind).inputValue()), before + 1, `${kind} count not applied`); });
+  };
   const sameSet = (left: string[], right: string[]) => assert.deepEqual([...left].sort(), [...right].sort());
   const entry = (hint: RegExp) => page.locator(`[id^='${historyPrefix}framework.history.commands␟'],[id^='${historyPrefix}framework.history.entry.']`).filter({ hasText: hint }).first();
   const commands = commandKit(page, settle, eventually);
@@ -81,10 +85,15 @@ async function journey(browser: Browser, language: "en" | "de") {
   };
   const mutationRow = (hint: string) => page.locator(`[id^='${historyPrefix}framework.history.mutation.']`).filter({ hasText: hint }).first();
   const beginEdit = async (hint: string) => {
-    const row = mutationRow(hint);
-    if (!(await row.isVisible().catch(() => false))) await entry(new RegExp(hint, "u")).locator("button").first().click();
-    await eventually(async () => assert.ok(await row.isVisible(), "mutation row not shown"));
+    const row = mutationRow(hint), item = entry(new RegExp(hint, "u"));
+    await eventually(async () => {
+      if (await row.isVisible().catch(() => false)) return;
+      if ((await item.getAttribute("aria-expanded").catch(() => null)) !== "true") await item.locator("button").first().click();
+      await row.waitFor({ state: "visible", timeout: 4000 }).catch(() => undefined);
+      assert.ok(await row.isVisible(), `mutation row not shown: entry ${await item.count()} expanded ${await item.getAttribute("aria-expanded").catch(() => "none")} mutations ${JSON.stringify((await rowIds()).filter(id => id.includes("mutation")))}`);
+    }, 30_000);
     await row.getByRole("button", { name: l.edit, exact: true }).click();
+    await eventually(async () => assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement | null)?.closest("[id*='/framework.history.editor.input.']") !== null), true, "the product did not reveal the editor and move focus to its first input"), 30_000);
   };
 
   try {
@@ -414,17 +423,18 @@ async function journey(browser: Browser, language: "en" | "de") {
       assert.equal(focused.id, "shell.time-travel.finalize", `focus did not return to the finalize control: ${JSON.stringify(focused)}`);
       return { focused };
     });
-    const later = s.kinds.filter(kind => kind !== kvh).slice(0, 8);
+    const later = s.kinds.filter(kind => kind !== kvh).slice(0, 8), bulk = Array.from({ length: 6 }, () => later).flat();
     await chain("history edit cancel replay then rerun keeps the edit through the commit", async () => {
       await editorInputs().first().fill("3");
       const arm = () => page.evaluate(() => {
-        const host = window as unknown as { __cancel?: { clicked: boolean; observer: MutationObserver } };
+        const host = window as unknown as { __cancel?: { clicked: boolean; armed: number; at: number; observer: MutationObserver } };
         host.__cancel?.observer.disconnect();
-        const state = { clicked: false, observer: new MutationObserver(() => { const button = document.getElementById("shell.time-travel.cancel-replay"); if (button && !state.clicked) { state.clicked = true; button.click(); } }) };
+        const state = { clicked: false, armed: performance.now(), at: 0, observer: new MutationObserver(() => { const button = document.getElementById("shell.time-travel.cancel-replay"); if (button && !state.clicked) { state.clicked = true; state.at = performance.now() - state.armed; button.click(); } }) };
         state.observer.observe(document.body, { subtree: true, childList: true, attributes: true });
         host.__cancel = state;
       });
       const clicked = () => page.evaluate(() => (window as unknown as { __cancel: { clicked: boolean } }).__cancel.clicked);
+      const revealedAfter = () => page.evaluate(() => (window as unknown as { __cancel: { at: number } }).__cancel.at);
       const fault = page.locator(`[id='${historyPrefix}framework.history.timeTravel.fault']`);
       const rerun = control("shell.time-travel.rerun"), finalize = control("shell.time-travel.finalize");
       await arm();
@@ -457,8 +467,8 @@ async function journey(browser: Browser, language: "en" | "de") {
       await eventually(async () => assert.equal(await countCell(kvh).inputValue(), "3", "the edit that survived cancel and rerun was not committed"), 60_000);
       await eventually(async () => assert.equal(await control("ui.timeTravel.exit").count(), 0, "session stayed open after the commit"));
       sameSet(await curatedNames(), [kvh, ...later]);
-      return { later: later.length, attempts };
-    }, [kvh, ...later]);
+      return { commands: bulk.length + 1, attempts, revealedAfterMs: await revealedAfter().catch(() => null) };
+    }, [kvh, ...bulk]);
     await chain("history edit exit after a finished replay restores the unedited document", async () => {
       await editorInputs().first().fill("3");
       await control("ui.timeTravel.accept").click();

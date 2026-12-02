@@ -2,10 +2,12 @@
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
 import{createHash}from"node:crypto";
-import{existsSync,mkdtempSync,readdirSync,readFileSync,rmSync}from"node:fs";
+import{existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{createOwnerFactsPagesV1,ownerFactsResidentCharactersV1,type PagedOwnerEntryV1}from"../🟦️.ts";
+import{scratchHomeV1}from"../../../../../../../../../🔨️modules/🏃️process/🧹️scratch/🟦️.ts";
+import scratchFixture from"./🔣️scratch.json" with {type:"json"};
 import{packAdmissionMemoV1,writeAdmissionMemoV1}from"../../🧠️admission-memo/🟦️.ts";
 
 const entry=(index:number):PagedOwnerEntryV1=>({facts:{project:{name:"owner-"+index},text:"é😀\"\\".repeat(200+index),list:Array.from({length:50},(_,at)=>({at,index}))},rows:[{kind:"file",path:"/w/"+index,fact:{version:index}}]});
@@ -64,4 +66,24 @@ test("a memo written from paged entries is byte-identical to the memo written fr
   await writeAdmissionMemoV1(right,packAdmissionMemoV1({format,scope,admission,observations:[],owners:owners(paged,true)}),1<<30);
   expect(sha(right)).toBe(sha(left));
  }finally{pages.close();rmSync(root,{recursive:true,force:true});}
+});
+
+test("default pages create owned managed scratch lazily and close removes only their directory",()=>{
+ const home=scratchHomeV1();mkdirSync(home,{recursive:true});
+ const control=mkdtempSync(join(home,"owner-facts-control-")),before=new Set(readdirSync(home)),pages=createOwnerFactsPagesV1(scratchFixture);
+ expect(readdirSync(home).filter(name=>!before.has(name))).toEqual([]);
+ let owned:string|undefined;
+ try{
+  const first=entry(1),second=entry(2),expected=JSON.parse(JSON.stringify(first.facts));pages.admit(first);pages.admit(second);
+  const created=readdirSync(home).filter(name=>!before.has(name)&&name.startsWith(`${process.pid}-owner_facts-`));
+  expect(created).toHaveLength(1);owned=join(home,created[0]!);
+  expect(pages.facts(first)).toEqual(expected);
+  expect(readdirSync(owned)).toHaveLength(process.platform==="win32"?1:0);
+  pages.close();expect(existsSync(owned)).toBe(false);expect(existsSync(control)).toBe(true);pages.close();
+ }finally{pages.close();rmSync(control,{recursive:true,force:true});}
+});
+
+test("caller-owned directories and their other files survive close",()=>{
+ const root=directory(),sentinel=join(root,"keep.txt"),pages=createOwnerFactsPagesV1({...scratchFixture,directory:root});
+ try{writeFileSync(sentinel,"keep");pages.admit(entry(1));pages.close();expect(readFileSync(sentinel,"utf8")).toBe("keep");expect(readdirSync(root)).toEqual(["keep.txt"]);}finally{pages.close();rmSync(root,{recursive:true,force:true});}
 });

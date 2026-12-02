@@ -245,8 +245,8 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let mut app = context::app_with_registry().await;
     context::dispatch(&mut app, En1992Command::SetField(set_field::SetField { path: "title".into(), value_json: "\"wave3\"".into() })).await;
     let edited = app.snapshot().expect("projection");
-    let expected = semio_s_artifact_norm_en1992_inferences::evaluate(&edited);
-    assert_eq!(*<En1992Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited), expected, "the retained session equals the full fold");
+    let expected = semio_s_plugin_norm_compliance::incremental_evaluation::owned::<En1992Family>(&edited, semio_s_artifact_norm_en1992_inferences::evaluate(&edited));
+    assert_eq!(*<En1992Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited), expected, "the retained session equals the full fold filed under its owners");
     let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
     let rendered = context::render(&mut app, checks::BODY_CHECKS).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
@@ -257,9 +257,9 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
 
 #[test]
 fn a_picked_entity_selects_its_governing_check_in_every_window() {
-    let report = semio_s_artifact_norm_en1992_inferences::evaluate(&En1992Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
-    let entity = report.checks.iter().find(|check| !check.subject.entity_id.is_empty() && check.status != semio_s_plugin_norm_compliance::CheckStatus::NotApplicable).map(|check| check.subject.entity_id.clone()).expect("a check with an entity");
-    let live = semio_s_plugin_norm_app_surface::LiveView::<En1992Family>::new(En1992Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), None, &[entity.clone()]);
+    let document = En1992Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    let entity = document.members[0].id.clone();
+    let live = semio_s_plugin_norm_app_surface::LiveView::<En1992Family>::new(document, None, &[entity.clone()]);
     assert!(live.selection.contains(&entity));
     assert_eq!(live.focus.as_deref(), Some(entity.as_str()));
     assert!(live.selection.checks_selected().is_some());

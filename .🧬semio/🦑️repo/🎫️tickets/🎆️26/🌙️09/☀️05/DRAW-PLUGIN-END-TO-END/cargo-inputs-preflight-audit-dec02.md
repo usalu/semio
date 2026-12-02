@@ -1,0 +1,7 @@
+# Cargo Inputs Preflight Audit
+
+The launcher's `inputs:begin` precedes `withRepositoryCargoInputsV1`. For a compiler request, this first calls `admitRepositoryCargoInputsV1` and then `ensureRepositoryCargoLocksV1` within the `cargo.inputs.lock-check` profile phase, before it acquires configuration or registry views. A current lock receipt is validated synchronously and its recorded input files are synchronously hashed. An absent or stale receipt proceeds to a `cargo locate-project` child. Thus the absence of a Cargo child is compatible with receipt validation or hashing, but does not establish which operation is active; initial storage and argument admission also precedes the lock check.
+
+The lock manifest collector uses a `seen` set and document cache, so its path dependency traversal is not demonstrably exponential. It runs only when recording a receipt after the Cargo metadata child has completed. The receipt schema has a bounded array of input objects and a simple hash pattern; this inspection did not establish exponential validation. No narrower supported invocation was found that preserves all checks and proves the same composition test.
+
+If the run remains stuck, time the initial admission, receipt read/schema validation and digest loop separately, retaining the existing resource control and full validation. The existing `cargo.inputs.lock-check` profiling boundary can first distinguish that phase from subsequent configuration and registry work. No test or build was started in this audit.

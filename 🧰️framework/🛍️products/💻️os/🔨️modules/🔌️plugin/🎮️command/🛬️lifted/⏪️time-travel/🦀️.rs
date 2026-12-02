@@ -221,6 +221,42 @@ pub fn history_mutation_views<A: ArtifactApp>(ops: &[&store::AppliedMutation<'_,
     history_mutation_views_of::<A::Snapshot, A::Mutation>(ops, outcomes, labelled, time_travel_mutation_label::<A>, A::ROLE == AppRole::Viewer, None)
 }
 
+/// 💤️ The mutation rows of an edit that is not applied now (undone by a checkpoint checkout, an alternative switch or a
+/// history undo): the very projection of [`history_mutation_views`] — each operation built as an [`store::AppliedMutation`]
+/// and labelled by the artifact's own describer — except that nothing of it folds, so no row is editable or withdrawable and
+/// none carries an outcome or a supersession. The operations not in `skip`, in op order, from the `from`-th on, at most `take`.
+#[doc(hidden)]
+pub fn history_undone_mutation_views<A: ArtifactApp>(edit: &protocol::Edit<A::Mutation>, labelled: &HashMap<&str, &MutationView>, skip: &HashSet<&str>, from: usize, take: usize) -> Vec<MutationView> {
+    history_undone_mutation_views_of::<A::Snapshot, A::Mutation>(edit, labelled, skip, from, take, &time_travel_mutation_label::<A>, A::ROLE == AppRole::Viewer, None)
+}
+
+/// 💤️ [`history_undone_mutation_views`] over any store's typed operations: the document's own or one composed member's
+/// (each row naming that member `store`), so an undone member edit keeps its labelled rows instead of a raw operation line.
+#[doc(hidden)]
+#[allow(clippy::too_many_arguments)]
+pub fn history_undone_mutation_views_of<P, Mu>(edit: &protocol::Edit<Mu>, labelled: &HashMap<&str, &MutationView>, skip: &HashSet<&str>, from: usize, take: usize, label_of: &impl Fn(&Mu) -> LocalizedLabel, viewer: bool, store: Option<&str>) -> Vec<MutationView>
+where
+    Mu: ::semio_os_kernel::StoreMutationFor<P>,
+{
+    let ops: Vec<store::AppliedMutation<'_, Mu>> = store::os_spr::mutation_ids_for_edit::<P, Mu>(edit)
+        .into_iter()
+        .zip(edit.forwards.iter())
+        .enumerate()
+        .map(|(index, (mutation_id, operation))| store::AppliedMutation { mutation_id, edit_id: edit.id.as_str(), position: u32::MAX as usize, op_index: index as u32, operation, meta: edit.mutation_meta.get(index), transaction: edit.mutation_meta.get(index).and_then(|meta| meta.transaction.as_ref()), supersession: None, effective: operation.descriptor(), unit: None })
+        .filter(|op| !skip.contains(op.mutation_id.0.as_str()))
+        .skip(from)
+        .take(take)
+        .collect();
+    ops.iter()
+        .map(|op| {
+            let mut view = history_mutation_view_of::<P, Mu>(op, None, labelled, label_of, viewer, store);
+            view.editable = false;
+            view.withdrawable = false;
+            view
+        })
+        .collect()
+}
+
 /// 🧩️ [`history_mutation_views`] over any store's typed operations: the document's own (labelled by the app) or one
 /// composed member's (labelled by its leaves, each row naming that member `store`, design §12). A `viewer` edits nothing.
 fn history_mutation_views_of<P, Mu>(
@@ -407,7 +443,10 @@ impl store::MemberStoreVisitor for MemberHistoryVisitor<'_, '_> {
             let ops: Vec<&store::AppliedMutation<'_, Mu>> = ops.iter().collect();
             let op_count = edit.forwards.len();
             let transaction = edit.mutation_meta.first().and_then(|meta| meta.transaction.clone());
-            let mutations = history_mutation_views_of::<P, Mu>(&ops, &outcomes, self.labelled, |op| protocol::SemanticMutation::<P>::label(op), self.viewer, Some(&self.store));
+            let mut mutations = history_mutation_views_of::<P, Mu>(&ops, &outcomes, self.labelled, |op| protocol::SemanticMutation::<P>::label(op), self.viewer, Some(&self.store));
+            if position.is_none() {
+                mutations = history_undone_mutation_views_of::<P, Mu>(edit, self.labelled, &HashSet::new(), 0, HISTORY_ROW_MUTATION_ROWS, &|op: &Mu| protocol::SemanticMutation::<P>::label(op), self.viewer, Some(&self.store));
+            }
             let intent_label = transaction.as_ref().and_then(|reference| history_intent_label_of::<P, Mu>((self.intent_kinds)(&reference.tool), &ops, &mutations));
             MemberEditHistory {
                 store: self.store.clone(),

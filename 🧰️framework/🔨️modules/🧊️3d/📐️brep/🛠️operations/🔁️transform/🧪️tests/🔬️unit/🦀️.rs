@@ -3,6 +3,25 @@ use crate::primitives::{make_box, make_cylinder, make_sphere};
 use semio_framework_3d_brep_queries::mass_properties::solid_volume;
 use semio_framework_3d_brep_vector::{Pnt3, Vec3};
 
+#[test]
+fn transform_open_shell_keeps_shared_edges_and_translates_vertices() {
+    let mut body = Body::new(); let mut rec = OpRecorder::new();
+    let solid = make_box(&mut body, 2.0, 3.0, 4.0, &mut rec).unwrap();
+    let faces = body.solid_faces(solid);
+    let vertices = |body: &Body, faces: &[FaceId]| -> Vec<Pnt3> { faces.iter().flat_map(|face| body.face_coedges(*face)).filter_map(|coedge| body.coedges.get(coedge).map(|coedge| coedge.edge)).filter_map(|edge| body.edges.get(edge).map(|edge| edge.v0)).filter_map(|vertex| body.vertices.get(vertex).map(|vertex| vertex.position)).collect() };
+    let edges = |body: &Body, faces: &[FaceId]| -> std::collections::HashSet<EdgeId> { faces.iter().flat_map(|face| body.face_coedges(*face)).filter_map(|coedge| body.coedges.get(coedge).map(|coedge| coedge.edge)).collect() };
+    let first_edges = edges(&body, &faces[..1]);
+    let adjacent = *faces.iter().skip(1).find(|face| !first_edges.is_disjoint(&edges(&body, std::slice::from_ref(*face)))).expect("box has adjacent faces");
+    let shell = add_shell(&mut body, vec![faces[0], adjacent], &mut rec);
+    let source_faces = body.shells.get(shell).unwrap().faces.clone();
+    let original = vertices(&body, &source_faces); let source_edges = edges(&body, &source_faces);
+    let transformed = transform_shell(&mut body, shell, &Affine3::translation(Vec3::new(5.0, -2.0, 7.0)), &mut rec).unwrap();
+    let transformed_faces = &body.shells.get(transformed).unwrap().faces;
+    assert_eq!(transformed_faces.len(), source_faces.len());
+    assert_eq!(edges(&body, transformed_faces).len(), source_edges.len());
+    for (before, after) in original.iter().zip(vertices(&body, transformed_faces)) { assert!(after.distance(*before + Vec3::new(5.0, -2.0, 7.0)) < 1e-9); }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn transform_solid_preserves_face_and_edge_counts_for_a_box() {
     let mut body = Body::new();

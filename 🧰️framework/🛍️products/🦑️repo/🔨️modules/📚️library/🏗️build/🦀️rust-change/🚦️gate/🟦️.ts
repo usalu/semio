@@ -4,7 +4,7 @@ import {join,posix} from "node:path";
 import {machineStateDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {brokenParseCargoV1,brokenReadBoardsV1,brokenSectionV1} from "../../💥️broken/🟦️.ts";
 import {journalMachineV1} from "../../📜️change-journal/🟦️.ts";
-import {offloadCheckoutTestV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
+import {checkoutTestMemoRootV1,offloadCheckoutTestV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
 import type {CheckoutTestOverlayEntryV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import type {LandChangesetV1} from "../../🚉️land/🟦️.ts";
 import {rustArgumentsV1,rustClassifyV1,rustGraphUnionV1,rustGraphV1,rustPlanV1,rustScopeV1,rustVerdictV1,type RustChangeV1,type RustErrorV1,type RustGraphV1,type RustGroupV1,type RustPolicyV1,type RustScopeV1,type RustSourcePortV1,type RustVerdictV1,readRustPolicyV1} from "../🟦️.ts";
@@ -93,7 +93,7 @@ export function rustFleetPortV1(root:string,environment:NodeJS.ProcessEnv,graph:
    const entries:CheckoutTestOverlayEntryV1[]=request.changeset.entries.map(row=>({path:row.path,op:row.op,...row.base?{base:row.base}:{},...row.after?{after:row.after}:{}})),bytes=new Map<string,Uint8Array>();
    for(const row of request.changeset.entries)if(row.after&&request.changeset.bytes.has(row.path))bytes.set(row.after,request.changeset.bytes.get(row.path)!);
    const manifests=request.group.crates.map(crate=>posix.join(graph.directories.get(crate)??crate,limits.manifestName)),file=manifests[0]!;
-   const done=await (ports.offload??offloadCheckoutTestV1)({root,memoRoot:root,environment,file,overlay:{value:{entries,gate:{kind:"cargo",paths:manifests}},bytes},needMegabytes:request.group.jobs*limits.gate.memory.ceilingMegabytes,budgetSeconds:limits.gate.budgetSeconds,language:request.language,claim,...request.signal?{signal:request.signal}:{}});
+   const done=await (ports.offload??offloadCheckoutTestV1)({root,memoRoot:checkoutTestMemoRootV1(root),environment,file,overlay:{value:{entries,gate:{kind:"cargo",paths:manifests,...request.group.family===undefined?{}:{family:request.group.family}}},bytes},needMegabytes:request.group.jobs*limits.gate.memory.ceilingMegabytes,budgetSeconds:limits.gate.budgetSeconds,language:request.language,claim,...request.signal?{signal:request.signal}:{}});
    if(done.kind==="local")return unavailable(done.reason,done.detail);
    if(done.kind==="unmet")return unavailable("unmet",done.detail);
    const row=done.result as {errors?:Record<string,RustErrorV1>;built?:string[];tail?:string;exitCode?:number};
@@ -114,10 +114,11 @@ export function rustScopeOfV1(input:Readonly<{root:string;overlay:string;entries
 export function rustLinesV1(language:RustLanguageV1,scope:RustScopeV1,verdict:RustVerdictV1,limits:RustPolicyV1=rules):readonly string[]{
  const text=(key:Parameters<typeof rustTextV1>[1],values:Record<string,string|number>={})=>rustTextV1(language,key,values),lines:string[]=[];
  lines.push(text("scope.line",{mode:scope.mode,touched:verdict.touched.length,dependents:verdict.dependents.length}));
+ if(scope.families?.length)lines.push(text("families.line",{passes:scope.families.map(pass=>pass.family).join(", "),crates:new Set(scope.families.flatMap(pass=>[...pass.touched,...pass.dependents])).size}));
  if(verdict.status==="unverified"){lines.push(text("scope.unverified",{reason:verdict.reason??""}),text("scope.advice"));return lines;}
  const shown=verdict.failures.slice(0,limits.gate.listedFailures);
  for(const row of shown){
-  const error=row.error,place=error.file===undefined?"-":error.file+(error.line===undefined?"":":"+error.line),what=(error.code===undefined?"":error.code+" ")+error.message.split("\n")[0]!.slice(0,limits.gate.diagnosticCharacters);
+  const error=row.error,place=error.file===undefined?"-":error.file+(error.line===undefined?"":":"+error.line),what=(error.family===undefined?"":"["+error.family+"] ")+(error.code===undefined?"":error.code+" ")+error.message.split("\n")[0]!.slice(0,limits.gate.diagnosticCharacters);
   const base={crate:row.crate,error:what,where:place};
   lines.push(row.preexisting===true?text("failure.preexisting",base):row.role==="touched"?text("failure.touched",base):text("failure.dependent",{...base,via:(row.via??[]).join(", ")}));
  }
@@ -148,7 +149,7 @@ export async function rustGateV1(input:Readonly<{root:string;overlay:string;chan
    const run=await local({root:input.root,overlay:input.overlay,group,phase,...ports.signal?{signal:ports.signal}:{}}),parsed=brokenParseCargoV1(run.output,[input.overlay]);
    worker="local";exitCode=run.exitCode;found=parsed.errors;ok=[...parsed.built];tail=run.output.split("\n").filter(line=>/error|failed/u.test(line)).slice(-6).join(" | ");
   }
-  for(const [crate,error] of found)if(!errors.has(crate))errors.set(crate,error);
+  for(const [crate,error] of found)if(!errors.has(crate))errors.set(crate,group.family===undefined?error:{...error,family:group.family});
   for(const crate of ok)built.add(crate);
   if(exitCode!==0&&found.size===0)faults.push(`${group.crates[0]}${group.crates.length>1?" +"+(group.crates.length-1):""}: exit ${exitCode} ${tail}`);
   stats.push({crates:group.crates.length,worker,seconds:Math.round((now()-begin)/10)/100});

@@ -190,7 +190,7 @@
       ]
     },
     {
-      "id": "en1991_1-2_local-fire-hasemi-D-2-Q-5e+06-H-3-r-1",
+      "id": "en1991.1-2.local-fire-hasemi-D-2-Q-5e06-H-3-r-1",
       "check": "en1991.1-2.local-fire-hasemi",
       "citation": {
         "standard": "EN 1991-1-2",
@@ -235,7 +235,7 @@
       ]
     },
     {
-      "id": "en1991_1-2_local-fire-hasemi-D-1-Q-2e+06-H-2_5-r-0_2",
+      "id": "en1991.1-2.local-fire-hasemi-D-1-Q-2e06-H-2_5-r-0_2",
       "check": "en1991.1-2.local-fire-hasemi",
       "citation": {
         "standard": "EN 1991-1-2",
@@ -280,7 +280,7 @@
       ]
     },
     {
-      "id": "en1991_1-2_local-fire-hasemi-D-3-Q-1e+07-H-4-r-6",
+      "id": "en1991.1-2.local-fire-hasemi-D-3-Q-1e07-H-4-r-6",
       "check": "en1991.1-2.local-fire-hasemi",
       "citation": {
         "standard": "EN 1991-1-2",
@@ -325,7 +325,7 @@
       ]
     },
     {
-      "id": "en1991_1-3_snow-guard-680-6-30",
+      "id": "en1991.1-3.snow-guard-680-6-30",
       "check": "en1991.1-3.snow-guard",
       "citation": {
         "standard": "EN 1991-1-3",
@@ -354,7 +354,7 @@
       ]
     },
     {
-      "id": "en1991_1-3_snow-guard-1250-4_5-20",
+      "id": "en1991.1-3.snow-guard-1250-4_5-20",
       "check": "en1991.1-3.snow-guard",
       "citation": {
         "standard": "EN 1991-1-3",
@@ -383,7 +383,7 @@
       ]
     },
     {
-      "id": "en1991_1-3_snow-guard-900-10-45",
+      "id": "en1991.1-3.snow-guard-900-10-45",
       "check": "en1991.1-3.snow-guard",
       "citation": {
         "standard": "EN 1991-1-3",
@@ -412,7 +412,7 @@
       ]
     },
     {
-      "id": "en1991_3_hoist-release-grab-0_4",
+      "id": "en1991.3.hoist-release-grab-0_4",
       "check": "en1991.3.hoist-release",
       "citation": {
         "standard": "EN 1991-3",
@@ -440,7 +440,7 @@
       ]
     },
     {
-      "id": "en1991_3_hoist-release-magnet-0_25",
+      "id": "en1991.3.hoist-release-magnet-0_25",
       "check": "en1991.3.hoist-release",
       "citation": {
         "standard": "EN 1991-3",
@@ -468,7 +468,7 @@
       ]
     },
     {
-      "id": "en1991_3_hoist-release-grab-0",
+      "id": "en1991.3.hoist-release-grab-0",
       "check": "en1991.3.hoist-release",
       "citation": {
         "standard": "EN 1991-3",
@@ -496,7 +496,7 @@
       ]
     },
     {
-      "id": "en1991_2_rail-derailment-load-alpha-1",
+      "id": "en1991.2.rail-derailment-load-alpha-1",
       "check": "en1991.2.rail-derailment-load",
       "citation": {
         "standard": "EN 1991-2",
@@ -538,7 +538,7 @@
       ]
     },
     {
-      "id": "en1991_2_rail-derailment-load-alpha-1_21",
+      "id": "en1991.2.rail-derailment-load-alpha-1_21",
       "check": "en1991.2.rail-derailment-load",
       "citation": {
         "standard": "EN 1991-2",
@@ -580,7 +580,7 @@
       ]
     },
     {
-      "id": "en1991_2_rail-group-bases-30-1_21",
+      "id": "en1991.2.rail-group-bases-30-1_21",
       "check": "en1991.2.rail-group-bases",
       "citation": {
         "standard": "EN 1991-2",
@@ -613,7 +613,7 @@
       ]
     },
     {
-      "id": "en1991_2_rail-group-bases-100-1",
+      "id": "en1991.2.rail-group-bases-100-1",
       "check": "en1991.2.rail-group-bases",
       "citation": {
         "standard": "EN 1991-2",
@@ -646,7 +646,7 @@
       ]
     },
     {
-      "id": "en1991_2_rail-group-bases-400-1_33",
+      "id": "en1991.2.rail-group-bases-400-1_33",
       "check": "en1991.2.rail-group-bases",
       "citation": {
         "standard": "EN 1991-2",
@@ -679,7 +679,7 @@
       ]
     },
     {
-      "id": "en1991_4_dust-vent-area-150-8-100-0_2-0_5",
+      "id": "en1991.4.dust-vent-area-150-8-100-0_2-0_5",
       "check": "en1991.4.dust-vent-area",
       "citation": {
         "standard": "EN 1991-4",
@@ -710,7 +710,7 @@
       ]
     },
     {
-      "id": "en1991_4_dust-vent-area-150-8-100-0_2-1",
+      "id": "en1991.4.dust-vent-area-150-8-100-0_2-1",
       "check": "en1991.4.dust-vent-area",
       "citation": {
         "standard": "EN 1991-4",
@@ -741,7 +741,7 @@
       ]
     },
     {
-      "id": "en1991_4_dust-vent-area-200-9-500-0_1-1_5",
+      "id": "en1991.4.dust-vent-area-200-9-500-0_1-1_5",
       "check": "en1991.4.dust-vent-area",
       "citation": {
         "standard": "EN 1991-4",

@@ -128,11 +128,14 @@ fn retained_document_root_permit_reader_pressure_refuses_then_retries_exact_slot
     assert_eq!(data["pressureAggregateBytes"].as_u64().unwrap() as usize, UI_RESIDENT_AGGREGATE_BYTES);
     let before = UiResidentPermit::snapshot().unwrap();
     let mut available = UI_RESIDENT_AGGREGATE_BYTES - before.bytes;
-    let mut roots: Vec<_> = (0..data["pressureRoots"].as_u64().unwrap())
+    let root_count = data["pressureRoots"].as_u64().unwrap() as usize;
+    let per_root_limit = data["pressureReservationBytes"].as_u64().unwrap() as usize;
+    let mut roots: Vec<_> = (0..root_count)
         .map(|index| {
-            let bytes = available.min(data["pressureReservationBytes"].as_u64().unwrap() as usize);
+            let bytes = available.div_ceil(root_count - index);
+            assert!(bytes <= per_root_limit);
             available -= bytes;
-            finish(&mut assembled(200 + index, bytes))
+            finish(&mut assembled(200 + index as u64, bytes))
         })
         .collect();
     assert_eq!(available, 0);

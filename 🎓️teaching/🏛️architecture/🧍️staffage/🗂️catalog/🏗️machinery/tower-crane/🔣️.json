@@ -456,6 +456,23 @@
      }
     },
     {
+     "id": "skip-gate",
+     "parent": "skip",
+     "title": {
+      "en": "Hinged bottom discharge gate",
+      "de": "Gelenkige Bodenklappe"
+     },
+     "x": 0.21,
+     "y": -1,
+     "angleDeg": 0,
+     "lengthM": 0.42,
+     "joint": {
+      "type": "revolute",
+      "minDeg": 0,
+      "maxDeg": 75
+     }
+    },
+    {
      "id": "rope-1",
      "parent": "trolley",
      "title": {
@@ -5626,12 +5643,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "detail",
        "z": 4.5,
        "filled": true,
@@ -12153,12 +12170,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "detail",
        "z": 4.5,
        "filled": true,
@@ -19241,12 +19258,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "detail",
        "z": 4.5,
        "filled": true,
@@ -25862,12 +25879,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "detail",
        "z": 4.5,
        "filled": true,
@@ -31256,12 +31273,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "detail",
        "z": 4.5,
        "filled": true,
@@ -36953,12 +36970,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "detail",
        "z": 4.5,
        "filled": true,
@@ -42073,12 +42090,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "detail",
        "z": 4.5,
        "filled": true,
@@ -46638,12 +46655,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "detail",
        "z": 4.5,
        "filled": true,
@@ -51352,12 +51369,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "detail",
        "z": 4.5,
        "filled": true,
@@ -56605,12 +56622,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "body",
        "z": 4.5,
        "filled": true,
@@ -60960,12 +60977,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "body",
        "z": 4.5,
        "filled": true,
@@ -65690,12 +65707,12 @@
       },
       {
        "kind": "rect",
-       "x": -0.21,
-       "y": -1.15,
+       "x": -0.42,
+       "y": -0.15,
        "w": 0.42,
        "h": 0.15,
        "id": "skip-gate",
-       "bone": "skip",
+       "bone": "skip-gate",
        "role": "body",
        "z": 4.5,
        "filled": true,
@@ -67978,8 +67995,8 @@
      "de": "Beton absetzen und zurückfahren"
     },
     "description": {
-     "en": "At 38 m the skip is lowered 7 m onto the formwork, the load is released, and the empty hook block is hoisted while the trolley runs back to 8 m.",
-     "de": "Bei 38 m wird der Kübel 7 m auf die Schalung gesenkt, die Last entlassen und die leere Hakenflasche gehoben, während die Laufkatze auf 8 m zurückfährt."
+     "en": "At 38 m radius the skip descends 7 m to the formwork. Its bottom gate opens while concrete pours out, then closes before the empty skip and hook return to 8 m radius.",
+     "de": "Bei 38 m Ausladung sinkt der Kübel um 7 m zur Schalung. Seine Bodenklappe öffnet sich zum Betonieren und schließt wieder, bevor der leere Kübel mit der Hakenflasche auf 8 m Ausladung zurückfährt."
     },
     "durationS": 16,
     "fps": 30,
@@ -68026,7 +68043,7 @@
      {
       "t": 5,
       "pose": "lifting-load",
-      "ease": "smooth",
+      "ease": "in",
       "bones": {
        "trolley": {
         "dx": 35
@@ -68057,6 +68074,166 @@
        },
        "rope-8": {
         "dy": 2
+       }
+      }
+     },
+     {
+      "t": 5.3,
+      "pose": "lifting-load",
+      "ease": "out",
+      "bones": {
+       "trolley": {
+        "dx": 35
+       },
+       "hoist-block": {
+        "dy": -33
+       },
+       "rope-1": {
+        "dy": 0
+       },
+       "rope-2": {
+        "dy": 0
+       },
+       "rope-3": {
+        "dy": 0
+       },
+       "rope-4": {
+        "dy": 0
+       },
+       "rope-5": {
+        "dy": 0
+       },
+       "rope-6": {
+        "dy": 0
+       },
+       "rope-7": {
+        "dy": 0
+       },
+       "rope-8": {
+        "dy": 2
+       },
+       "skip-gate": {
+        "angleDeg": 37.5
+       }
+      }
+     },
+     {
+      "t": 5.6,
+      "pose": "lifting-load",
+      "ease": "step",
+      "bones": {
+       "trolley": {
+        "dx": 35
+       },
+       "hoist-block": {
+        "dy": -33
+       },
+       "rope-1": {
+        "dy": 0
+       },
+       "rope-2": {
+        "dy": 0
+       },
+       "rope-3": {
+        "dy": 0
+       },
+       "rope-4": {
+        "dy": 0
+       },
+       "rope-5": {
+        "dy": 0
+       },
+       "rope-6": {
+        "dy": 0
+       },
+       "rope-7": {
+        "dy": 0
+       },
+       "rope-8": {
+        "dy": 2
+       },
+       "skip-gate": {
+        "angleDeg": 75
+       }
+      }
+     },
+     {
+      "t": 6.5,
+      "pose": "lifting-load",
+      "ease": "in",
+      "bones": {
+       "trolley": {
+        "dx": 35
+       },
+       "hoist-block": {
+        "dy": -33
+       },
+       "rope-1": {
+        "dy": 0
+       },
+       "rope-2": {
+        "dy": 0
+       },
+       "rope-3": {
+        "dy": 0
+       },
+       "rope-4": {
+        "dy": 0
+       },
+       "rope-5": {
+        "dy": 0
+       },
+       "rope-6": {
+        "dy": 0
+       },
+       "rope-7": {
+        "dy": 0
+       },
+       "rope-8": {
+        "dy": 2
+       },
+       "skip-gate": {
+        "angleDeg": 75
+       }
+      }
+     },
+     {
+      "t": 6.75,
+      "pose": "lifting-load",
+      "ease": "out",
+      "bones": {
+       "trolley": {
+        "dx": 35
+       },
+       "hoist-block": {
+        "dy": -33
+       },
+       "rope-1": {
+        "dy": 0
+       },
+       "rope-2": {
+        "dy": 0
+       },
+       "rope-3": {
+        "dy": 0
+       },
+       "rope-4": {
+        "dy": 0
+       },
+       "rope-5": {
+        "dy": 0
+       },
+       "rope-6": {
+        "dy": 0
+       },
+       "rope-7": {
+        "dy": 0
+       },
+       "rope-8": {
+        "dy": 2
+       },
+       "skip-gate": {
+        "angleDeg": 37.5
        }
       }
      },
@@ -81361,7 +81538,7 @@
      {
       "id": "skip-gate",
       "kind": "box",
-      "bone": "skip",
+      "bone": "skip-gate",
       "material": "skip-steel",
       "role": "body",
       "tone": 0.25,
@@ -81372,8 +81549,8 @@
       ],
       "transform": {
        "translation": [
-        0,
-        -1.075,
+        -0.21,
+        -0.075,
         0
        ]
       }
@@ -101552,7 +101729,7 @@
      {
       "id": "skip-gate",
       "kind": "box",
-      "bone": "skip",
+      "bone": "skip-gate",
       "material": "skip-steel",
       "role": "body",
       "tone": 0.25,
@@ -101563,8 +101740,8 @@
       ],
       "transform": {
        "translation": [
-        0,
-        -1.075,
+        -0.21,
+        -0.075,
         0
        ]
       }
@@ -118591,7 +118768,7 @@
      {
       "id": "skip-gate",
       "kind": "box",
-      "bone": "skip",
+      "bone": "skip-gate",
       "material": "skip-steel",
       "role": "body",
       "tone": 0.25,
@@ -118602,8 +118779,8 @@
       ],
       "transform": {
        "translation": [
-        0,
-        -1.075,
+        -0.21,
+        -0.075,
         0
        ]
       }
@@ -133826,7 +134003,7 @@
      {
       "id": "skip-gate",
       "kind": "box",
-      "bone": "skip",
+      "bone": "skip-gate",
       "material": "skip-steel",
       "role": "body",
       "tone": 0.25,
@@ -133837,8 +134014,8 @@
       ],
       "transform": {
        "translation": [
-        0,
-        -1.075,
+        -0.21,
+        -0.075,
         0
        ]
       }

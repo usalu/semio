@@ -67,9 +67,9 @@ impl FlowEvalSession {
             status.units_total = status.units_total.saturating_add(progress.units_total);
             status.faces_done = status.faces_done.saturating_add(progress.faces_done);
             status.faces_total = status.faces_total.saturating_add(progress.faces_total);
-            if progress.phase!=PreviewTessellatePhase::Complete{status.phase=progress.phase;}
+            if progress.phase != PreviewTessellatePhase::Complete && (!status.phase.is_failure() || progress.phase.is_failure()) { status.phase = progress.phase; }
         }
-        if status.units_total == 0 && status.in_flight > 0 {
+        if status.units_total == 0 && status.in_flight > 0 && !status.phase.is_failure() {
             status.phase = PreviewTessellatePhase::SamplingEdges;
         }
         status

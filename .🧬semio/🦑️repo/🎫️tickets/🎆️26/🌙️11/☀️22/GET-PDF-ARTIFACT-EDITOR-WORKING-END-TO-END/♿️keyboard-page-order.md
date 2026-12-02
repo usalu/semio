@@ -1,0 +1,5 @@
+# Keyboard Page Order Acceptance
+
+The four fresh acceptance failures came from a stale oracle assumption: the PDF text layer lists only the current page, as the existing `text_layer_lists_the_current_page_of_a_real_document_with_localized_labels` law asserts. The keyboard move leaves the current page index at one; moving its marked content to page two therefore makes the marker disappear from the layer. The thumbnail move action requests a document mutation, while page navigation has its own transient command; no automatic navigation contract was found.
+
+The journey now saves immediately after the keyboard move and requires both PyMuPDF and pypdf to find `Move Marker` on page two only. The drag still requires both readers to find it on page one after saving and also requires successful reopening. The observed current-layer value remains in evidence. The revised oracle accepted the prior actual page-one browser output and a reversed page-two fixture, and Bun accepted the journey TypeScript syntax. A fresh en/de browser run remains necessary; none was launched during the concurrent compiler run.

@@ -1,4 +1,5 @@
 {
+  "residentCaller": { "sameSource": true, "cancelled": true, "closed": true },
   "cases": [
     {
       "id": "rejected",

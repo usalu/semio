@@ -60,6 +60,7 @@ semio-plugin-ownership = { path = "../../../../🏛️ownership/🧱️owner/�
 semio-plugin-store-lifecycle = { path = "../../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
 semio-plugin-instance-render = { path = "../../../🖼️render/📦️packages/🦀️rust" }
 semio-plugin-instance-dispatch = { path = "../../../📨️dispatch/📦️packages/🦀️rust" }
+semio-plugin-instance-original-typing = { path = "../../../⌨️original-typing/📦️packages/🦀️rust" }
 semio-plugin-instance-typed-ops = { path = "../../../🧾️typed-operations/📦️packages/🦀️rust" }
 semio-plugin-time-travel-turns = { path = "../../../../⏪️time-travel/🧵️instance/📦️packages/🦀️rust" }
 semio-plugin-time-travel = { path = "../../../../⏪️time-travel/📦️packages/🦀️rust" }

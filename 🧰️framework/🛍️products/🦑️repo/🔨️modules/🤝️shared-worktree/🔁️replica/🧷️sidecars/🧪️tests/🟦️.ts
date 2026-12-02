@@ -1,7 +1,7 @@
 import {afterEach,expect,test} from "bun:test";
 import {spawn,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,relative} from "node:path";
 import {countPlatformPeersV1,createSidecarsV1,sidecarBackoffMillisecondsV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
@@ -69,6 +69,19 @@ test("a crashing child never takes the daemon down: it restarts with growing bac
  const gapsFlaky=starts(quick).slice(1,4).map((time,index)=>time-starts(quick)[index]!);
  for(const gap of gapsFlaky)expect(gap,"a run past the stable time resets the back-off to the first delay").toBeLessThan(900);
 });
+
+test("the log of a child that runs for days is kept below its bound by rotating in place: the last bytes stay in <name>.log.1, the child keeps writing to the same file, and a quiet log is left alone",async()=>{
+ const facts=machine(),protocol={logMaximumBytes:300_000,logKeepBytes:50_000,logCheckMilliseconds:30};writeFileSync(join(facts.worktree,"chatty.ts"),'process.on("SIGTERM",()=>process.exit(0));setInterval(()=>{for(let line=0;line<20;line++)console.log("x".repeat(1000));},10);');const supervisor=run(facts,settings([child("chatty","chatty",{script:"chatty.ts"}),child("quiet","stay")]),{protocol}),file=join(facts.worktree,".cache","f","sidecars","chatty.log");
+ drive(supervisor,()=>true);
+ let largest=0,rotated=false;
+ const end=Date.now()+2500;
+ while(Date.now()<end){if(existsSync(file))largest=Math.max(largest,statSync(file).size);rotated=rotated||existsSync(`${file}.1`);await sleep(10);}
+ expect(rotated,"the log rotated while the child ran").toBe(true);
+ expect(statSync(`${file}.1`).size,"the rotated tail is the kept bytes").toBe(50_000);
+ expect(largest,"2 MB per second were written, the file never grew past the bound plus what one check interval writes").toBeLessThan(300_000+600_000);
+ expect(readFileSync(file,"utf8").length,"the child still writes to the same file").toBeGreaterThan(0);
+ expect(existsSync(join(facts.worktree,".cache","f","sidecars","quiet.log.1")),"a log below the bound is never rotated").toBe(false);
+},30000);
 
 test("a child that cannot be started at all (the launcher throws) is a failed start with back-off, never an exception in the daemon",async()=>{
  const facts=machine();let calls=0;

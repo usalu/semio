@@ -4,6 +4,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,utimesS
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {accessDeniedOfV1,deniedPlaceOfV1,failureBlockV1,failureDetailV1,failureMessageV1,failureRefusalV1,mirrorFailureV1,heavyRefusalOfV1,leaseRefusalOfV1,leaseTimeoutRefusalOfV1,serviceFactsV1,wantedRefusalOfV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {ResourceLeaseTimeoutErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
 import {LeaseOrderErrorV1,type LeaseViolationV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
@@ -162,8 +163,9 @@ test("g1-m02 round 27 try 2: the typed graph memory refusal (reference fb106d37,
  for(const language of ["en","de"]){const text=table[language]["host-graph-memory-refused"] as string;expect(text,language).toBeTruthy();expect(placeholders(text)).toEqual(["free","granted","key","need","seconds"]);}
 });
 
-test("an unexpected failure carries its message in the refusal fields and in both texts, and its block lands in the origin folder of the store",()=>{
+test("an unexpected failure carries its message in the refusal fields and in both texts, and its block lands in the origin folder of the store",async()=>{
   const store=mkdtempSync(join(tmpdir(),"fail-store-")),error=Object.assign(new TypeError("x is not iterable"),{code:"E_BOOM"});
+  await storeGateV1.settle(store);
   try{
     const refusal=failureRefusalV1(error,{log:()=>undefined,logPath:"/log",root:"/Users/Shared/semio",environment:{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"g1-test"}});
     expect(refusal).toMatchObject({code:"internal",key:"internal",fields:{log:"/log",message:"TypeError [E_BOOM]: x is not iterable"}});
@@ -184,8 +186,9 @@ test("the block is bounded to 64 KiB and the message of the refusal to 300 chara
   expect(failureMessageV1(huge).length).toBe(300);expect(failureMessageV1("plain text")).toBe("Error: plain text");expect(failureMessageV1("a\n  b")).toBe("Error: a b");
 });
 
-test("no store or origin in the environment writes nothing, an origin that is a path writes nothing, and only the newest 16 references are kept",()=>{
+test("no store or origin in the environment writes nothing, an origin that is a path writes nothing, and only the newest 16 references are kept",async()=>{
   const store=mkdtempSync(join(tmpdir(),"fail-keep-"));
+  await storeGateV1.settle(store);
   try{
     expect(mirrorFailureV1("x","aaaaaaaa",{environment:{}})).toBeUndefined();
     expect(mirrorFailureV1("x","aaaaaaaa",{environment:{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"../x"}})).toBeUndefined();
@@ -226,8 +229,9 @@ test("a lease wait that ran out, of any lease class, is a typed refusal in both 
   expect(text.match(/"host-lease-timeout":"[^"]*\{holderPid\}[^"]*\{holderCommand\}[^"]*\{holderSeconds\}/gu)).toHaveLength(2);
 });
 
-test("a mirrored service failure carries the free-bytes facts of the host volume and the partition mounts when the root is known, and the bare block when it is not",()=>{
+test("a mirrored service failure carries the free-bytes facts of the host volume and the partition mounts when the root is known, and the bare block when it is not",async()=>{
   const store=mkdtempSync(join(tmpdir(),"fail-facts-")),root=mkdtempSync(join(tmpdir(),"fail-root-"));
+  await storeGateV1.settle(store);
   try{
     const environment={SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:"g1-facts"},file=join(store,"v1","origins","g1-facts","service-failure.txt");
     mirrorFailureV1("block A","aaaaaaaa",{environment,root});

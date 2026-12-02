@@ -108,7 +108,7 @@ bindings: Array<ActionBinding>, };"####,
 
 pub(super) const TABLE_PROPS: SchemaMetadata = SchemaMetadata {
     name: "TableProps",
-    version: 1,
+    version: 2,
     typescript: r####"/**
  * 📊️ Props for `Component::Table` — a column-headed data table. The header lives HERE, as props, and
  * every [`TableRowProps`] child is one row, so a table costs one node record plus one per MATERIALISED
@@ -146,12 +146,20 @@ window: TreeWindow | null,
 /**
  * 🍕️ The materialised slice of the logical column list.
  */
-columnWindow: TreeWindow | null, };"####,
+columnWindow: TreeWindow | null,
+/**
+ * 🕹️ The app-declared interaction domain this table's cells pick into, bound by the table's own `Activate` `interactionSelect` binding exactly as a [`TreeProps`] binds its rows.
+ */
+interactionDomain: string | null,
+/**
+ * 🏹️ The interaction granularity every pickable cell of this table picks at; a cell is a pick target when its row carries a [`TableRowProps::cell_ids`] entry for it.
+ */
+granularity: string | null, };"####,
 };
 
 pub(super) const TABLE_ROW_PROPS: SchemaMetadata = SchemaMetadata {
     name: "TableRowProps",
-    version: 2,
+    version: 3,
     typescript: r####"/**
  * 📊️ Props for `Component::TableRow` — one row of a [`TableProps`] table: its cells in column order, its
  * row-scoped actions and its target, all as props, so a row is ONE node record. Actions and activation
@@ -169,7 +177,11 @@ rowActions: Array<RowAction>,
 /**
  * 🎯️ The one target `row_actions` and the activation fire on — present exactly when either is.
  */
-target: RowTarget | null, };"####,
+target: RowTarget | null,
+/**
+ * 🧭️ The pick id of each cell, positional to `cells` (the materialised column slice); empty when the row's cells are not pick targets. A cell's id is what the table's domain selects and what presence marks selected.
+ */
+cellIds: Array<string>, };"####,
 };
 
 pub(super) const TEXT_PROPS: SchemaMetadata = SchemaMetadata {

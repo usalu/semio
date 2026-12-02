@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "receiver",
+    "operation",
+    "generation",
+    "sequence",
+    "attempt",
+    "filename",
+    "mime",
+    "encoding",
+    "bytes"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "receiver": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "operation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "filename": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mime": {
+      "type": "string",
+      "minLength": 1
+    },
+    "encoding": {
+      "enum": [
+        "base64",
+        "identity"
+      ]
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

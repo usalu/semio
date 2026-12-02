@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "the live policy under the live schema",
+   "add": {},
+   "schema": {},
+   "valid": true
+  },
+  {
+   "name": "a key the live schema does not know is refused",
+   "add": {
+    "extra": {
+     "maximum": 3
+    }
+   },
+   "schema": {},
+   "valid": false
+  },
+  {
+   "name": "the same key is accepted under a staged schema that declares it",
+   "add": {
+    "extra": {
+     "maximum": 3
+    }
+   },
+   "schema": {
+    "extra": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "maximum"
+     ],
+     "properties": {
+      "maximum": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "a declared key of the wrong shape is refused under the staged schema",
+   "add": {
+    "extra": {
+     "maximum": -1
+    }
+   },
+   "schema": {
+    "extra": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "maximum"
+     ],
+     "properties": {
+      "maximum": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   },
+   "valid": false
+  }
+ ]
+}

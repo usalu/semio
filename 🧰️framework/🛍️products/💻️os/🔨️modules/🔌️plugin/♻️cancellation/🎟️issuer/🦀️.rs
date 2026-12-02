@@ -73,7 +73,10 @@ impl ToolCancellationIssuer{
  #[doc(hidden)]
  pub fn begin(&mut self,key:&ToolOperationKey,cx:&mut StepContext<'_>)->Result<Option<ToolCancellationLease>,OriginalTurnFailure>{self.begin_original(key,false,cx)}
  #[doc(hidden)]
- pub fn begin_keyed(&mut self,key:&ToolOperationKey,cx:&mut StepContext<'_>)->Result<Option<ToolCancellationLease>,OriginalTurnFailure>{self.begin_original(key,true,cx)}
+ pub fn begin_keyed(&mut self,key:&ToolOperationKey,cx:&mut StepContext<'_>)->Result<Option<ToolCancellationLease>,OriginalTurnFailure>{
+  let began=self.begin_original(key,true,cx);
+  began
+ }
  fn begin_original(&mut self,key:&ToolOperationKey,keyed:bool,cx:&mut StepContext<'_>)->Result<Option<ToolCancellationLease>,OriginalTurnFailure>{
   if self.closing||!self.ready()||self.pending_close.is_some()||cx.should_yield()||cx.is_cancelled(){return Ok(None)}
   let source=(cx.operation(),cx.generation(),cx.original_source_parent()?.source_identity()?);

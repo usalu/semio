@@ -28,7 +28,7 @@ where
     P: PartialEq + semio_os_spr::StoreState,
     Mutation: semio_os_spr::StoreMutationFor<P>,
 {
-    /// [DEBUG] Names which owner keeps this displaced Store's roots from terminal-empty.
+    /// Names which owner keeps this displaced Store's roots from terminal-empty.
     pub fn close_owned_roots_witness(&self) -> String { self.parts_ref().owned_roots_witness() }
     /// 🪞️ Delegates to [`StoreLive::enable_convergence_early_exit`].
     #[inline] pub fn enable_convergence_early_exit(&mut self) { self.live.enable_convergence_early_exit() }

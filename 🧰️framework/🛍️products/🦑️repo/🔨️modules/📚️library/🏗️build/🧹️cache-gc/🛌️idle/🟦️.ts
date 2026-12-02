@@ -1,3 +1,14 @@
+/** 🧯️ Runs the idle collector with its planning mode carried to every effectful phase. */
+export async function runIdleCacheCollectionV1(dryRun:boolean,ports:Readonly<{
+ collectDependencies(dryRun:boolean):Promise<void>;
+ retire():Promise<void>;
+ reclaimImages(dryRun:boolean):Promise<void>;
+}>):Promise<void>{
+ await ports.collectDependencies(dryRun);
+ if(!dryRun)await ports.retire();
+ await ports.reclaimImages(dryRun);
+}
+
 /** 🛌️ What compaction on idle needs from the machine: the clock, the due rule of an image, the stamp of the last compaction, and the in-place reclaim, which takes the exclusive lease of the image with one non-waiting try (so it only runs when this process was the last holder) and ends with the receipt the product prints. */
 export type IdleCompactionPortsV1=Readonly<{
  now():number;

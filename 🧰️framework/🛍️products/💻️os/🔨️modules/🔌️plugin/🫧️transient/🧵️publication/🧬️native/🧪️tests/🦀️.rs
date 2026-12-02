@@ -65,8 +65,9 @@ fn ephemeral_custody(closing:fn(RetirementDemand)->RetainedCloneGrant){
   for turn in 0..100000{
    if owner.empty(){break;}assert!(turn<99999,"original ephemeral prefix failed to close");let d=owner.close_demand(4096).unwrap();let g=closing(d);
    let controlled=owner.requires_original_control();let(step,heap)=close_turn(&mut caller,&mut decoder,&mut owner,g,controlled);let step=step.unwrap();assert!(step.progress().fits(g));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));
+   if law["completeRequiresEmpty"].as_bool().unwrap()&&matches!(step,RetainedCloneStep::Complete(_)){assert!(owner.empty(),"ephemeral preparation completed on close turn {turn} with retained owners after {cut} advance turns");}
   }
-  assert_eq!(owner.empty(),law["terminal"].as_bool().unwrap());let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+  assert_eq!(owner.empty(),law["terminal"].as_bool().unwrap());let controlled=owner.requires_original_control();let(step,heap)=close_turn(&mut caller,&mut decoder,&mut owner,closing(Default::default()),controlled);assert!(matches!(step.unwrap(),RetainedCloneStep::Complete(_)));assert_eq!(heap,(0,0));let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
   while !decoder.terminal_is_empty(){caller.turn(stock,|cx|{decoder.close_on_source(cx)?;Ok(())}).unwrap();}
   caller.retire(stock);
  }

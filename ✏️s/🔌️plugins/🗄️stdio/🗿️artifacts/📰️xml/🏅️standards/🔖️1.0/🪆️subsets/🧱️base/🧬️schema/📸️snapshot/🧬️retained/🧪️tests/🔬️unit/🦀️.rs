@@ -112,3 +112,59 @@ fn flat_retained_xml_copy_materialize_and_retire_preserve_shared_vocabulary() {
         source.close_step(unbounded).expect("retained XML source closes");
     }
 }
+
+#[test]
+fn recursive_xml_node_clone_retains_and_closes() {
+    use crate::standards::v1_0::subsets::base::schema::snapshot::XmlNode;
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/📸️snapshot/🧬️retained/🔣️.json")).unwrap();
+    let mut document = xml_document_from_text(fixture["xml"].as_str().unwrap()).unwrap();
+    let root = document.root.take().expect("fixture root");
+    let expected = root.clone();
+    let unbounded = semio_s_artifact_stdio_contract::testing::unbounded_grant();
+    let (mut source, _) = RetainedCloneSource::admit_owned(root, (), unbounded).map_err(|(error, _, _)| error).unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
+    let close = |cursor: &mut <XmlNode as RetainedClone>::Cursor| {
+        assert!(cursor.begin_close());
+        for _ in 0..100_000 {
+            let copy = cursor.next_close_copy_byte_demand().unwrap();
+            let funded = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: cursor.next_close_capacity_byte_demand(copy).unwrap(), maximum_release_bytes: cursor.next_close_release_byte_demand().unwrap(), maximum_depth: cursor.next_close_depth_demand().unwrap() };
+            let step = cursor.close_step(funded).unwrap();
+            assert!(step.progress().fits(funded));
+            if matches!(step, RetainedCloneStep::Complete(_)) { assert!(cursor.terminal_is_empty()); return; }
+        }
+        panic!("XML node clone did not close");
+    };
+    let mut cursor = XmlNode::retained_clone_cursor();
+    let denied = cursor.advance(source.borrow(), RetainedCloneGrant { maximum_items: 0, ..grant }).unwrap();
+    assert_eq!(denied.progress(), Default::default());
+    let mut turns = 0;
+    let copied = loop {
+        let step = cursor.advance(source.borrow(), grant).unwrap();
+        assert!(step.progress().fits(grant));
+        assert_eq!(source.borrow().get(), &expected);
+        turns += 1;
+        assert!(turns < 100_000);
+        if matches!(step, RetainedCloneStep::Complete(_)) { break cursor.take().unwrap(); }
+    };
+    assert!(turns > 1);
+    assert_eq!(copied, expected);
+    close(&mut cursor);
+    let mut interrupted = XmlNode::retained_clone_cursor();
+    assert!(matches!(interrupted.advance(source.borrow(), grant).unwrap(), RetainedCloneStep::Progress(_)));
+    close(&mut interrupted);
+    document.root = Some(copied);
+    let emitted = xml_document_to_text_checked(&document).unwrap();
+    let mut reader = quick_xml::Reader::from_str(&emitted);
+    let mut elements = 0;
+    loop {
+        match reader.read_event().unwrap() {
+            quick_xml::events::Event::Start(_) | quick_xml::events::Event::Empty(_) => elements += 1,
+            quick_xml::events::Event::Eof => break,
+            _ => {}
+        }
+    }
+    assert_eq!(elements, fixture["expected"]["quickXml"]["elements"].as_u64().unwrap());
+    let (mut output, _) = RetainedCloneSource::admit_owned(document.root.take().unwrap(), (), unbounded).map_err(|(error, _, _)| error).unwrap();
+    while !output.terminal_is_empty() { output.close_step(unbounded).unwrap(); }
+    while !source.terminal_is_empty() { source.close_step(unbounded).unwrap(); }
+}

@@ -10,6 +10,20 @@ use semio_ui_theme::geometry::Rect;
 use semio_ui_declaration::ui::{SurfaceKind, UiComponentSceneNode, UiPresence, World3dScene};
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
 
+#[test]
+fn fem_kind_only_wire_decodes_with_the_native_mesh_parser() {
+    let wire = include_str!("🧫️primitive-kinds.json");
+    let oracle: Vec<serde_json::Value> = serde_json::from_str(wire).unwrap();
+    let meshes = semio_framework_pack_json::from_json_str::<Vec<semio_os_infinite_world_bridge::World3dSceneMeshEntry>>(wire, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the real kind-only wire must decode");
+    assert_eq!(meshes.len(), oracle.len());
+    for (mesh, expected) in meshes.iter().zip(oracle) {
+        assert_eq!(mesh.id, expected["id"].as_str().unwrap());
+        assert_eq!(mesh.kind.as_deref(), expected["kind"].as_str());
+        assert!(mesh.names_a_mesh());
+        assert!(!mesh.has_inline_geometry());
+    }
+}
+
 /// 📖️ Reads one test input at run time (relative to the package manifest) so it does not count as an embedded compile input.
 
 /// 📖️ Reads several test inputs at run time and joins them into the one text the unsplit sources formed.
@@ -171,6 +185,31 @@ fn drive_bridge_to_terminal(state: &mut World3dState) -> World3dSceneBridgeStep 
         assert!(turn < 4_095, "the bridge terminates within its turn ceiling");
     }
     unreachable!("the bridge terminates")
+}
+
+#[test]
+fn sealed_bridge_snapshot_applies_without_another_scene_sync() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture = scene_bridge_fixture();
+    let scene = scene_from_bridge_fixture(&fixture);
+    let mut state = World3dState::new("bridge-handoff".into(), "fixture".into());
+    sync_world3d_state(&mut state, &scene, bounds());
+    assert_eq!(drive_bridge_to_terminal(&mut state), World3dSceneBridgeStep::Complete);
+    assert!(state.bridge.scene_bridge_lease.is_some());
+    state.bridge.scene_bridge_selected = false;
+    assert_eq!(with_world_step_context(64, |context| step_world3d_snapshot(&mut state, context)), World3dSnapshotApplyStep::Idle);
+    assert!(state.bridge.snapshot_apply.is_none(), "an unselected bridge must not replace a typed snapshot");
+    state.bridge.scene_bridge_selected = true;
+    for turn in 0..8192 {
+        match with_world_step_context(64, |context| step_world3d_snapshot(&mut state, context)) {
+            World3dSnapshotApplyStep::Complete => break,
+            World3dSnapshotApplyStep::Pending => {},
+            other => panic!("snapshot did not advance: {other:?}"),
+        }
+        assert!(turn < 8191, "snapshot must complete");
+    }
+    assert_eq!(state.bridge.snapshot_lease, state.bridge.scene_bridge_lease);
+    retire(state);
 }
 
 /// 🩸️ The republication the guest emits while it recomputes — same camera, so no camera page

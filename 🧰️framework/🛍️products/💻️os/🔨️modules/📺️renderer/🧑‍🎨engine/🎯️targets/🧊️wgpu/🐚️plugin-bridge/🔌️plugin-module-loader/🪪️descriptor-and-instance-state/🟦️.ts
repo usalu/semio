@@ -4,6 +4,7 @@
 import { fetchPackageDescriptor } from "@semio-tech/framework";
 import { AppChannelClient, AppChannelRequestSequence } from "@semio-tech/framework/app-channel";
 import { pendingOperationPublications } from "../../🧾️typed-operations-and-handle/🟦️.ts";
+import { wgpuDocumentEffectHandoffs } from "../../📥️operation-document-load/🟦️.ts";
 import { componentPackageReceiptSource } from "@semio-tech/framework-plugin/receipt";
 import { contributionManifests, pendingTurnEffects } from "../../🎛️contributions-and-effects/🟦️.ts";
 import { actorTurnChains, getActivationRegistry, getShardClient, submitActorWork } from "../../🧵️shard-and-actor-calls/🟦️.ts";
@@ -57,6 +58,7 @@ export function createInstanceBookkeeping({ pluginId }: { readonly pluginId: str
     throw new Error(`wgpu-plugin-codec.no-mounted-instance:${pluginId}`);
   };
   const releaseInstance = (instanceId: number, actorId: string): void => {
+    wgpuDocumentEffectHandoffs.retire(instanceId);
     actorIdByInstance.delete(instanceId);
     channelByInstance.delete(instanceId);
     lifecycleByInstance.delete(instanceId);

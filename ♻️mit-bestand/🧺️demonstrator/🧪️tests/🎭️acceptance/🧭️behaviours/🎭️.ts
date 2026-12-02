@@ -442,7 +442,7 @@ test("lifecycle offscreen", tags("lifecycle"), async ({ page }) => {
   await page.locator("[data-layered-overview-button]").click();
   await dismissLandingIntroduction(page);
   const leftAt = Date.now();
-  await page.locator(`[data-layered-card="${scenario.otherPaneId}"] [data-slot="demonstrator-pane-card-open-chip"]`).click();
+  await page.locator(`[data-layered-card="${scenario.otherPaneId}"] button[data-overview-card]`).click();
   await expect(page).toHaveURL(new RegExp(`#${scenario.otherPaneId}$`));
   expect(await waitForPaneShellOutcome(page, scenario.otherPaneId)).toBe("ready");
   await expect(shellOf(page, scenario.openedPaneId), "a pristine pane is released while another is opened").toHaveCount(0, { timeout: policy.suspendOffscreenMs + SHELL_READY_TIMEOUT_MS });

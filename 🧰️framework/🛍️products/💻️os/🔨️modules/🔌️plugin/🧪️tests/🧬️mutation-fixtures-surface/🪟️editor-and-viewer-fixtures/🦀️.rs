@@ -1,6 +1,9 @@
 /// 🪟️ Editor and viewer fixtures of the surface fixture: the `ArtifactEditor` implementation of the editor fixture and the viewer fixture with its `ArtifactViewer` implementation.
 
 impl ArtifactEditor for SurfaceEditorFixture {
+    fn mounted_ui_refresh_pending(instance: u32) -> bool { instance == 314159 && SURFACE_MOUNTED_REFRESH.with(|pending| pending.get()) }
+    fn take_mounted_ui_refresh(instance: u32) -> bool { instance == 314159 && SURFACE_MOUNTED_REFRESH.with(|pending| pending.replace(false)) }
+    fn mounted_job_preparation_retry_demand(operation: crate::app_views::AppRenderOperationContext, snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { (operation.app_instance_id == 314159).then_some(semio_framework_value::RetirementDemand { copy_bytes: snapshot.count as usize, depth: 1, ..Default::default() }) }
     fn owned_mutation_batch_birth_bytes() -> Option<usize> { Some(store::MemberStoreOwnedBatch::scaffold_byte_demand::<Self::Mutation>()) }
     fn admit_owned_mutation_batch(values: &mut Option<Vec<Self::Mutation>>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<Option<(store::MemberStoreOwnedBatch, semio_framework_value::retained_clone::RetainedCloneProgress)>, semio_framework_value::ValueError> { store::MemberStoreOwnedBatch::admit::<Self::Mutation>(values, grant) }
     const DIALECT: Dialect = SURFACE_TESTKIT_DIALECT;

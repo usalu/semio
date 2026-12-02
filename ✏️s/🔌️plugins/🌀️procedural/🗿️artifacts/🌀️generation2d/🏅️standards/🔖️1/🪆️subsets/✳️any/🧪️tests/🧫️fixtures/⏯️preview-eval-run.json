@@ -1061,6 +1061,7 @@
       "operatorVersion",
       "nodeHash",
       "resume",
+      "roundUnits",
       "windowId",
       "windowKindId",
       "extensionId"

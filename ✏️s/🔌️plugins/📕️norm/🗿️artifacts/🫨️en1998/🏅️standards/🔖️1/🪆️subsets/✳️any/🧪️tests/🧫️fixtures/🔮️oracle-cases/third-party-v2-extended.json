@@ -2,7 +2,7 @@
   "$schema": "../../../../../../../../../🔮️oracles/🏃️harness/🧬️schema/🔣️.json",
   "schemaVersion": 1,
   "artifact": "en1998",
-  "annex": "De",
+  "annex": "de",
   "cases": [
     {
       "id": "en1998.3.1.vs30-class-c",
@@ -12,7 +12,7 @@
         "edition": "2004",
         "clause": "3.1.2 Eq. 3.1 v_s,30 = 30 / sum(h_i / v_i) over the top 30 m and Table 3.1 ground class",
         "table": "3.1",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "h": [
@@ -59,7 +59,7 @@
         "edition": "2004",
         "clause": "3.1.2 Eq. 3.1 v_s,30 = 30 / sum(h_i / v_i) over the top 30 m and Table 3.1 ground class",
         "table": "3.1",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "h": [
@@ -106,7 +106,7 @@
         "edition": "2004",
         "clause": "3.1.2 Eq. 3.1 v_s,30 = 30 / sum(h_i / v_i) over the top 30 m and Table 3.1 ground class",
         "table": "3.1",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "h": [
@@ -151,7 +151,7 @@
         "edition": "2004",
         "clause": "3.1.2 Eq. 3.1 v_s,30 = 30 / sum(h_i / v_i) over the top 30 m and Table 3.1 ground class",
         "table": "3.1",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "h": [
@@ -195,7 +195,7 @@
         "standard": "EN 1998-1",
         "edition": "2004",
         "clause": "4.3.5.2 Eq. 4.24 and 4.25 seismic force of a non-structural element",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "a_g": 1.5,
@@ -240,7 +240,7 @@
         "standard": "EN 1998-1",
         "edition": "2004",
         "clause": "4.3.5.2 Eq. 4.24 and 4.25 seismic force of a non-structural element",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "a_g": 1.5,
@@ -285,7 +285,7 @@
         "standard": "EN 1998-1",
         "edition": "2004",
         "clause": "4.3.5.2 Eq. 4.24 and 4.25 seismic force of a non-structural element",
-        "annex": "En"
+        "annex": "en"
       },
       "inputs": {
         "a_g": 1.5,

@@ -1,0 +1,7 @@
+# Editor Companion Runtime Audit
+
+The current 75-test serial Cargo run in `draw-editor-native-api-recapture.log` continued passing tests over approximately 2,600 seconds and most recently entered `utility_laws::marquee_select_covers_contained_layer_only`. This establishes progress but does not identify the active inner operation or exclude a later stall. The retained 37.02-second, 65-test passing direct run was the second companion, so it is not a comparable duration for this binary.
+
+The marquee law invokes more than a dozen real settled document and gesture commands and closes the mounted app. The shared harness also has a bounded loop of up to 100,000 real mounted-vector driver steps when resolving geometry. Those are potential CPU costs, not proof of the current hotspot. A separate exact-filter run can isolate the marquee law, but cannot replace the complete suite.
+
+The exact first-companion manifest directory is `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust`. The previously successful direct-binary method used that owner's authored working directory and matching `CARGO_MANIFEST_DIR`, a managed 1,024 MiB one-CPU capacity reservation, `RUST_MIN_STACK=134217728`, and serial test threads. The specified new binary may be run within that same envelope after the current run settles; its result applies to that compiled binary and does not recapture newer source.

@@ -1,4 +1,5 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import {evaluateHostCapacityV1,forecastHostQuietV1,isHostCapacityV1,quietHostRequestV1,readHostCapacityPolicyV1,recordHostForecastV1,type HostEstimateStoreV1,type HostForecastV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
@@ -61,6 +62,22 @@ test("An upgrade keeps the arrival the run had: it is served before a later arri
  const decisions=(upgradeArrivedAtMs:number)=>evaluateHostCapacityV1(policy,host,[grant],[{request:request("earlieraa1"),arrivedAtMs:4000,pid:6},{request:request("grantaaaa1"),arrivedAtMs:upgradeArrivedAtMs,pid:5,upgrade:true},{request:request("lateraaaa1"),arrivedAtMs:6000,pid:7}],8000).decisions.map(row=>[row.id,row.verdict]);
  expect(decisions(5000),"with its arrival the earlier request is served, the upgrade waits, the later one waits behind").toEqual([["earlieraa1","admit"],["grantaaaa1","wait"],["lateraaaa1","wait"]]);
  expect(decisions(3000),"an arrival before everyone is served first").toEqual([["grantaaaa1","admit"],["earlieraa1","wait"],["lateraaaa1","wait"]]);
+});
+
+test("A top request cannot block a funded rebuild that keeps the held reservation",()=>{
+ const host:HostSampleV1={version:1,atMs:250000,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:3400,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10};
+ const grant:HostGrantV1={id:"heldaaaa01",operation:"command",jobs:1,cpu:1,reservedMegabytes:4096,admittedAtMs:900,observedMegabytes:4096,pid:5,bootAtMs:1,retainReservation:true,arrivedAtMs:900,rebuildScope:"funding-current"};
+ const top:HostRequestV1={id:"topaaaaa01",operation:"command",priority:"top",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,minimumMegabytes:3072,perJobMegabytes:3072,cpuPerJob:1,retainReservation:true};
+ const upgrade:HostRequestV1={...top,id:grant.id,priority:"batch",minimumMegabytes:4096,fixedMegabytes:4096,perJobMegabytes:0};
+ const database=new Database(":memory:");
+ try{
+  const expected=database.query<{verdict:string},[string,number,number]>("select case when ?1 = 'critical' or ?2 > ?3 then 'wait' else 'admit' end as verdict");
+  for(const [pressure,megabytes] of [["normal",4096],["normal",4097],["critical",4096]] as const){
+   const request={...upgrade,fixedMegabytes:megabytes,minimumMegabytes:megabytes};
+   const decisions=evaluateHostCapacityV1(policy,{...host,pressure},[grant],[{request:top,arrivedAtMs:950,pid:6},{request,arrivedAtMs:249000,pid:5,upgrade:true,rebuild:grant.rebuildScope}],250000).decisions;
+   expect(decisions.map(({id,verdict})=>[id,verdict])).toEqual([[top.id,"wait"],[grant.id,expected.get(pressure,megabytes,grant.reservedMegabytes)!.verdict]]);
+  }
+ }finally{database.close();}
 });
 
 test("Quiet requests pass the queue barrier only within maximumQuiet and never become a barrier themselves",()=>{

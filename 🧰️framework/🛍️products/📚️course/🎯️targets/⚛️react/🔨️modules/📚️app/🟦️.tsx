@@ -26,7 +26,7 @@ import { browserStorageArea, localStore, type LocalStore, type StorageArea } fro
 import { ProctorClient, proctorTransport, type ProctorConnect, type RetryTiming } from "../🛂️proctor/🟦️.ts";
 import { Deputy, type CourseMaterial, type CourseMaterialSource } from "../🫡️deputy/🟦️.ts";
 import { CourseSession } from "../🧭️session/🟦️.ts";
-import { DEFAULT_BOARD, boardKey, runAwards, shownLeaderboard, type CourseNotice, type CourseState, type CourseStep } from "../🧭️session/🧮️state/🟦️.ts";
+import { DEFAULT_BOARD, HOME_PAGES, boardKey, runAwards, shownLeaderboard, type CourseNotice, type CourseState, type CourseStep } from "../🧭️session/🧮️state/🟦️.ts";
 import { type CourseConnection } from "../🧭️session/📋️session-model/🟦️.ts";
 import { LOCALE_NAMES, LanguageChoice, LanguageSwitch, effectiveIconMotion, everyLanguage, readPreferences, textScale, withPets, writePreferences, type CoursePreferences } from "../🎛️preferences/🟦️.tsx";
 import { COURSE_LANGUAGE_ANCHOR, CourseIntroduction } from "../👋️introduction/🟦️.tsx";
@@ -56,7 +56,7 @@ import "../../🎨️.css";
  * while the proctor is away; handed in as a {@link CourseMaterialSource} it is fetched while the client already shows,
  * and the device decides by itself from the moment it has arrived), the site's logo URL for the navbar, the site's legal pages for the footer
  * and the site's pets (where its menagerie comes from; fetched only for a learner who wants pets) and the site's posters (the
- * built URL of the poster file each learning clip names) and the site's own language (a BCP 47 tag: what the client speaks
+ * built URLs or a loader for the posters shown on clip pages) and the site's own language (a BCP 47 tag: what the client speaks
  * until its learner chooses another; without one the browser's list preselects). The optional seams
  * replace the network, the presence sockets, the storage, the browser's language list and the retry timing. */
 export interface CourseOptions {
@@ -66,7 +66,7 @@ export interface CourseOptions {
   readonly logo?: string;
   readonly legal?: CourseLegal;
   readonly pets?: CoursePetsSource;
-  readonly posters?: ClipPosters;
+  readonly posters?: ClipPosters | (() => Promise<ClipPosters>);
   readonly language?: string;
   readonly transport?: ProctorConnect;
   readonly presence?: PresenceConnect;
@@ -447,12 +447,13 @@ function Client(props: ClientProps): ReactElement {
       )}
     </span>
   );
+  const editingPreferences = remote === undefined && state.step.screen === "home" && state.step.page === HOME_PAGES.preferences;
   const items: NavbarItem[] = [
     { key: "ways", content: <NavigationControls session={session} state={state} locale={locale} text={text} /> },
     { key: "introduction", content: <CardAction icon="info" aria-label={text("course.introduction.replay")} title={text("course.introduction.replay")} onClick={() => session.open({ screen: "introduction" })}><span className="hidden md:inline">{text("course.introduction.replay")}</span></CardAction> },
     navbarFillItem("fill"),
     { key: "connection", className: "min-w-0 shrink", content: <ConnectionStatus connection={connection} text={text} /> },
-    { key: "language", content: <span data-element-alias={COURSE_LANGUAGE_ANCHOR} className="flex"><LanguageSwitch compact locale={locale} text={text} onChange={(chosen) => onPreferences({ ...preferences, locale: chosen })} /></span> },
+    ...(editingPreferences ? [] : [{ key: "language", content: <span data-element-alias={COURSE_LANGUAGE_ANCHOR} className="flex"><LanguageSwitch compact locale={locale} text={text} onChange={(chosen) => onPreferences({ ...preferences, locale: chosen })} /></span> }]),
     { key: "brand", centered: true, className: "min-w-0 px-single", content: brand },
   ];
   return (
@@ -582,6 +583,14 @@ export function CourseApp(options: CourseOptions): ReactElement {
   const [preferences, setPreferences] = useState<CoursePreferences>(() => readPreferences(store));
   const [observedPreferences, setObservedPreferences] = useState<PresencePreferences | undefined>();
   const [observedScene, setObservedScene] = useState<ObservedScene | undefined>();
+  const shownState = observedScene?.state ?? state;
+  const shownPage = shownState.step.screen === "home" ? shownState.step.page : undefined;
+  const wantsPosters = shownPage === HOME_PAGES.clips || shownState.course?.clips?.some((clip) => clip.id === shownPage) === true;
+  const posterSource = options.posters;
+  const [loadedPosters, setLoadedPosters] = useState<ClipPosters>();
+  const loadPosters = typeof posterSource === "function" ? posterSource : undefined;
+  useBoundedLoad(wantsPosters && loadPosters !== undefined && loadedPosters === undefined, "clip-posters", () => loadPosters!(), setLoadedPosters, options.timing);
+  const posters = typeof posterSource === "function" ? loadedPosters : posterSource;
   const shownPreferences = followedPreferences(preferences, observedPreferences);
   const [requested, setRequested] = useState<CourseLocale | undefined>();
   const [unavailable, setUnavailable] = useState<CourseLocale | undefined>();
@@ -628,8 +637,8 @@ export function CourseApp(options: CourseOptions): ReactElement {
   if (!ready) return <LoadFallback failed={localeFailed} onRetry={retryLocale} onReload={reloadPage} />;
   if (locale !== undefined)
     return (
-      <CoursePetsProvider source={options.pets} choice={shownPreferences.pets} chosen={shownPreferences.petsChosen} play={shownPreferences.petsPlay} mischief={shownPreferences.petsMischief} state={observedScene?.state ?? state} locale={observedScene?.locale ?? locale}>
-        <ClipPostersProvider posters={options.posters}>
+      <CoursePetsProvider source={options.pets} choice={shownPreferences.pets} chosen={shownPreferences.petsChosen} play={shownPreferences.petsPlay} mischief={shownPreferences.petsMischief} state={shownState} locale={observedScene?.locale ?? locale}>
+        <ClipPostersProvider posters={posters}>
           <Client options={options} session={session} presence={presence} state={state} connection={connection} locale={locale} preferences={preferences} onPreferences={change} unavailable={unavailable} onRetryLocale={retryLanguage} onDismissLocale={() => setUnavailable(undefined)} onObservedPreferences={setObservedPreferences} onObservedScene={setObservedScene} />
         </ClipPostersProvider>
       </CoursePetsProvider>

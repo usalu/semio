@@ -8,8 +8,8 @@
     "surfaces": 2817,
     "openings": 1365,
     "constructions": 22,
-    "layers": 21,
-    "materials": 21,
+    "layers": 23,
+    "materials": 23,
     "window_types": 4
   },
   "spaces": {
@@ -67211,8 +67211,8 @@
       "height": 2.785116128,
       "area": 1.4395871798232718,
       "openings": {},
-      "construction": "Timber Floor 30 U=0.172760755",
-      "u_value": 0.172760755
+      "construction": "Flat Roof 39 U=0.137029013",
+      "u_value": 0.137029013
     },
     "sp-u4/w2": {
       "cad": [
@@ -67435,12 +67435,12 @@
         "Spruce Timber 116 mm"
       ]
     },
-    "Timber Floor 30 U=0.172760755": {
-      "u_value": 0.172760755,
+    "Flat Roof 39 U=0.137029013": {
+      "u_value": 0.137029013,
       "layers": [
-        "Spruce Timber 24 mm",
-        "Mineral Wool 160 mm",
-        "Spruce Timber 116 mm"
+        "Bitumen Membrane 10 mm",
+        "Mineral Wool 200 mm",
+        "Spruce Timber 180 mm"
       ]
     },
     "Cellar Door U=1.8": {

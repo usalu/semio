@@ -16,6 +16,23 @@ use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot}
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
 
+fn object_targets(object_id: &str, selection: &[String]) -> Vec<String> {
+    if object_id.is_empty() { selection.to_vec() } else { vec![object_id.to_string()] }
+}
+
+#[cfg(test)]
+mod target_tests {
+    use super::object_targets;
+
+    #[test]
+    fn explicit_object_takes_precedence_over_the_selection() {
+        let selection = vec!["first".into(), "second".into()];
+        assert_eq!(object_targets("", &selection), selection);
+        assert_eq!(object_targets("explicit", &selection), vec!["explicit"]);
+        assert!(object_targets("", &[]).is_empty());
+    }
+}
+
 /// 🪟️ The pane a document-mutating object gesture lands in: the addressed window instance when the
 /// host supplied one, otherwise the shape pane (the layout's first quadrant).
 fn target_pane(ctx: &CadDispatchCtx) -> CadPaneId {
@@ -125,9 +142,9 @@ pub mod delete_object {
         pub object_id: String,
     }
 
-    pub fn handle(payload: &DeleteObject, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+    pub fn handle(payload: &DeleteObject, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let models = cad_pane_models(doc.snapshot, &doc.children);
-        let leaves = delete_object_leaves(&models, &payload.object_id);
+        let leaves = object_targets(&payload.object_id, &ctx.interaction.ids).iter().flat_map(|id| delete_object_leaves(&models, id)).collect();
         Ok(cad_child_leaves_emit(&models, None, leaves))
     }
 }
@@ -143,8 +160,9 @@ pub mod duplicate_object {
         pub object_id: String,
     }
 
-    pub fn handle(payload: &DuplicateObject, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        let entries = duplicate_object_entries(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_id);
+    pub fn handle(payload: &DuplicateObject, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+        let models = cad_pane_models(doc.snapshot, &doc.children);
+        let entries = object_targets(&payload.object_id, &ctx.interaction.ids).iter().flat_map(|id| duplicate_object_entries(&models, id)).collect();
         Ok(cad_transform_tool_emit(doc, "duplicateObject", entries))
     }
 }

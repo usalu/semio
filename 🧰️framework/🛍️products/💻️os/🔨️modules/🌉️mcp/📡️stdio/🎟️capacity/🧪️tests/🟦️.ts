@@ -2,7 +2,7 @@
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
 import {unadmittedWardenRootsV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
-import {withMcpBuildCapacityV1,type McpBuildGateV1} from "../🟦️.ts";
+import {mcpBuildChildEnvironmentV1,withMcpBuildCapacityV1,type McpBuildGateV1} from "../🟦️.ts";
 
 const row=(pid:number,parent:number,command:string)=>({pid,parent,group:pid,memoryKilobytes:300000,stopped:false,elapsedSeconds:60,start:"Sun Nov 29 15:01:00 2026",command});
 
@@ -32,4 +32,9 @@ test("a cancelled wait never starts the build and builds run one at a time",asyn
  const go=(name:string)=>withMcpBuildCapacityV1(name,new AbortController().signal,()=>{},async()=>{order.push(name+":in");await new Promise(done=>setTimeout(done,5));order.push(name+":out");},{gate,environment:{}});
  await Promise.all([go("a"),go("b")]);
  expect(order).toEqual(["a:in","a:out","b:in","b:out"]);
+});
+
+test("a build child that is a repo run of its own never inherits a held grant",()=>{
+ const held={SEMIO_HOST_CAPACITY_GRANT:"g",SEMIO_HOST_CAPACITY_PLAN:"{}",SEMIO_HOST_CAPACITY_PHASE_MARKS:"on",SEMIO_HOST_CAPACITY_HANDOVER:"h"};
+ expect(mcpBuildChildEnvironmentV1({...held,PATH:"/bin",SEMIO_HOST_CAPACITY_DIRECTORY:"/d"})).toEqual({PATH:"/bin",SEMIO_HOST_CAPACITY_DIRECTORY:"/d"});
 });

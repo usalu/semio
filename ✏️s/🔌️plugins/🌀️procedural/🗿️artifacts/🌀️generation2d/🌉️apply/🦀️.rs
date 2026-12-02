@@ -38,16 +38,15 @@ pub enum Generation2dReplayDisplaced {
     Json(semio_framework_value::DslValue),
 }
 
-/// 🧊️ Retires one displaced replay owner at a cold boundary by paying every currency its own close quote names.
+/// 🧊️ Retires a displaced replay owner with the cold disposal of its payload.
 #[cfg(any(test, feature = "testkit"))]
 pub(crate) fn generation2d_retire_displaced_cold(value: Generation2dReplayDisplaced) {
-    use semio_framework_value::retained_clone::RetainedCloneGrant;
-    let birth = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: semio_framework_value::retirement::owned_retirement_birth_bytes::<Generation2dReplayDisplaced>(), maximum_release_bytes: 0, maximum_depth: 2 };
-    let Ok((mut owner, _)) = semio_framework_value::retirement::admit_owned_retirement(value, birth).result else { panic!("cold displaced replay owner refused its own birth") };
-    while !owner.terminal_is_empty() {
-        let copy = owner.next_copy_byte_demand().expect("cold displaced copy demand").max(GENERATION2D_OWNER_BYTES);
-        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: owner.next_capacity_byte_demand(copy).expect("cold displaced capacity demand"), maximum_release_bytes: owner.next_release_byte_demand().expect("cold displaced release demand"), maximum_depth: owner.next_depth_demand().expect("cold displaced depth demand").max(1) };
-        owner.close_step(grant).result.expect("cold displaced replay close");
+    match value {
+        Generation2dReplayDisplaced::Widget(widget) => widget.retire_cold(),
+        Generation2dReplayDisplaced::Layouts(layouts) => layouts.retire_cold(),
+        Generation2dReplayDisplaced::Generation(generation) => semio_framework_value::FromValue::retire_decoded(generation),
+        Generation2dReplayDisplaced::Json(value) => semio_framework_value::FromValue::retire_decoded(value),
+        Generation2dReplayDisplaced::Synapse(_) | Generation2dReplayDisplaced::Layout(_) | Generation2dReplayDisplaced::Camera(_) | Generation2dReplayDisplaced::Text(_) => {}
     }
 }
 

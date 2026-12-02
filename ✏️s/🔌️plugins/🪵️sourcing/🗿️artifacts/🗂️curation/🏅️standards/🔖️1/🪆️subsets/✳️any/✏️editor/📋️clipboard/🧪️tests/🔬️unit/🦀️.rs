@@ -80,6 +80,26 @@ fn paste_refuses_foreign_and_malformed_fragments() {
     assert!(matches!(paste(&document, &malformed, &placement(PasteAnchor::Original)), Err(ClipboardError::ParseFailed(_))));
 }
 
+/// ⚖️ LAW: a refused paste is a declared, localized refusal, never an `app.message`: a foreign media type is `clipboard.paste.incompatible`, an unreadable packet `clipboard.paste.unreadable`, and a copy of the editor's own fragment pastes back without refusal.
+#[test]
+fn a_refused_paste_carries_a_declared_refusal_code_and_the_editors_own_fragment_is_never_refused() {
+    let document = document();
+    let fragment = copy(&document, &ids(&[GLULAM])).expect("copy");
+    assert!(paste(&document, &fragment, &placement(PasteAnchor::Original)).is_ok(), "the editor's own copy round-trips");
+    let mut external = fragment.clone();
+    external.schema = "text.plain".into();
+    external.media_type = semio_plugin::MediaType { class: semio_plugin::MediaClass::Text, form: semio_plugin::MediaForm::Document };
+    let refused = semio_plugin::app::paste_refusal(paste(&document, &external, &placement(PasteAnchor::Original)).expect_err("external text is refused"));
+    assert_eq!(refused.code.0, "clipboard.paste.incompatible");
+    let mut malformed = fragment.clone();
+    malformed.dsl_text = "not json".into();
+    let refused = semio_plugin::app::paste_refusal(paste(&document, &malformed, &placement(PasteAnchor::Original)).expect_err("malformed packet is refused"));
+    assert_eq!(refused.code.0, "clipboard.paste.unreadable");
+    for code in ["clipboard.paste.incompatible", "clipboard.paste.unreadable"] {
+        assert!(semio_plugin::kernel::framework_fault_notice(code).is_some(), "{code} has an EN/DE notice");
+    }
+}
+
 /// ⚖️ LAW: the `rows` topology is the stock catalogue in document order under the `object` granularity, so Select All reaches every kind and a range follows the pool order.
 #[test]
 fn the_rows_topology_lists_every_stock_kind_in_document_order() {

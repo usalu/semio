@@ -1,0 +1,34 @@
+import{statSync,rmSync}from"node:fs";
+import{join}from"node:path";
+import{tmpdir}from"node:os";
+const B="/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/";
+const memoMod=await import(B+"🕸️graph/📥️load/🧠️admission-memo/🟦️.ts");
+const pagesMod=await import(B+"🕸️graph/📥️load/📚️owner-facts-pages/🟦️.ts");
+const packed=await import(B+"🧠️memory/🗜️packed-rows/🟨️.mjs");
+const obs=await import(B+"👁️observation/🟨️.mjs");
+const [file,mode]=[process.argv[2]!,process.argv[3]!];
+const mb=(n:number)=>Math.round(n/1048576);
+const line=(label:string)=>{Bun.gc(true);const m=process.memoryUsage();console.log(mode.padEnd(4),label.padEnd(30),"heapUsed",mb(m.heapUsed),"MB  rss",mb(m.rss),"MB");};
+const store=packed.sharedPackedRowStoreV1(),old=mode==="old";
+const rows=old?Object.freeze({...store,row:store.unpack}):store;
+const pages=pagesMod.createOwnerFactsPagesV1({residentCharacters:pagesMod.ownerFactsResidentCharactersV1(2048,8,4),maximumPageBytes:1<<30,rows});
+const stored=await memoMod.readAdmissionMemoV1(file,file.split("/").pop()!.split(".")[0]!,()=>true);
+const entries:any[]=[],suffixes:string[]=[];
+for await(const owner of memoMod.ownersOfAdmissionMemoV1(stored!)){const entry={facts:owner.facts,rows:obs.shareObservationRowsV1(owner.rows as any)};entries.push(entry);suffixes.push(owner.suffix);pages.admit(entry);}
+const observations=stored!.observations;line("seeded "+entries.length+" owners");
+const held=entries.map(e=>e.rows);const refs=held.reduce((a:number,b:any)=>a+b.length,0);
+line("held rows of all owners ("+refs+" refs)");
+const view=entries.map((entry,at)=>({suffix:suffixes[at]!,get facts(){return pages.facts(entry);},get rows(){return entry.rows;},get ids(){return pages.rowIds(entry);},factsText(){return pages.text(entry);}}));
+const t0=performance.now();
+let memo:any;
+if(old){
+ const byRow=new Map<unknown,number>();let byText:Map<string,number>|undefined;const all=[...observations];all.forEach((row,at)=>{if(!byRow.has(row))byRow.set(row,at);});
+ const texts=()=>{if(byText===undefined){byText=new Map();all.forEach((row,at)=>{const key=JSON.stringify(row);if(!byText!.has(key))byText!.set(key,at);});}return byText;};
+ const at=(row:unknown)=>{let found=byRow.get(row);if(found!==undefined)return found;const key=JSON.stringify(row),index=texts();found=index.get(key);if(found===undefined){found=all.push(row)-1;index.set(key,found);}byRow.set(row,found);return found;};
+ memo={version:2,format:stored!.format,scope:stored!.scope,admission:stored!.admission,observations:all,owners:view.map(o=>({suffix:o.suffix,get facts(){return o.facts;},rows:o.rows.map(at)}))};
+}else memo=memoMod.packAdmissionMemoV1({format:stored!.format,scope:stored!.scope,admission:stored!.admission,observations,owners:view,store});
+console.log(mode.padEnd(4),"pack ms",Math.round(performance.now()-t0),"heapUsed right after",mb(process.memoryUsage().heapUsed),"MB rss",mb(process.memoryUsage().rss),"MB");
+const out=join(tmpdir(),"semio-memo-compare-"+mode+".json"),t1=performance.now();
+const ok=await memoMod.writeAdmissionMemoV1(out,memo,2**31);
+console.log(mode.padEnd(4),"write ms",Math.round(performance.now()-t1),ok,"bytes",statSync(out).size);rmSync(out,{force:true});
+line("end");

@@ -82,7 +82,7 @@
         "extensions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^\\.[a-z]+$"}},
         "imports": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["bun-test", "vitest", "none"]}},
         "owners": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["table", "config", "nobody"]}},
-        "sources": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["browser", "dom", "plain"]}},
+        "sources": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["browser", "dom", "api", "plain"]}},
         "under": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
         "outside": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
         "needs": {"$ref": "#/definitions/DeclaredNeeds"}
@@ -99,13 +99,14 @@
       }
     },
     "Sources": {
-      "description": "What the source of an unowned Vitest file says about the DOM it needs: a file is `browser` when a pattern of `browser` matches its text, else `dom` when a pattern of `dom` matches or the `globals` pattern matches its code (comments and string text removed, `typeof` guards matching `guard` removed), else `plain`.",
+      "description": "What the source of an unowned Vitest file says about the DOM it needs: a file is `browser` when a pattern of `browser` matches its text, else `dom` when a pattern of `dom` matches or the `globals` pattern matches its code (comments and string text removed, `typeof` guards matching `guard` removed), else `api` when a pattern of `api` matches its code (Vitest-only API that Bun's `vitest` shim does not run: `vi.mock` with an `importOriginal` factory, `vi.importActual`, `vi.hoisted` and the like), else `plain`.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["browser", "dom", "globals", "guard"],
+      "required": ["browser", "dom", "api", "globals", "guard"],
       "properties": {
         "browser": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
         "dom": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "api": {"type": "string", "minLength": 1},
         "globals": {"type": "string", "minLength": 1},
         "guard": {"type": "string", "minLength": 1}
       }
@@ -152,6 +153,7 @@
         "environment",
         "defaultBuildMode",
         "elapsedSlackMs",
+        "capacityWaitMs",
         "extensions",
         "pythonHints",
         "oracle",
@@ -188,11 +190,13 @@
             "cargo": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["manifest", "manifestLocations", "arguments"],
+              "required": ["manifest", "manifestLocations", "arguments", "uncompiled", "maximumFundedMs"],
               "properties": {
+                "maximumFundedMs": {"description": "Longest wall-time funding for a Cargo test-file, including cold compiler preparation and execution.", "type": "integer", "minimum": 1800000, "maximum": 7200000},
                 "manifest": {"type": "string", "pattern": "^[A-Za-z.]+$"},
                 "manifestLocations": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
-                "arguments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+                "arguments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                "uncompiled": {"description": "Rust test files no crate of any manifest compiles, declared one by one (dead tests until an owner wires or deletes them). Routing refuses them, and each row must still be refused as having no manifest around it, so a row goes stale the moment the file gains a crate.", "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
               }
             }
           }
@@ -337,7 +341,7 @@
           "required": ["system", "conditions", "files"],
           "properties": {
             "system": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["arguments"], "properties": {"arguments": {"type": "array", "items": {"type": "string"}}, "platforms": {"type": "array", "items": {"enum": ["darwin", "linux", "win32"]}}}}},
-            "conditions": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["kind"], "properties": {"kind": {"enum": ["case-sensitive-file-system", "volume-headroom", "memory-headroom", "source-roots"]}, "platforms": {"type": "array", "items": {"enum": ["darwin", "linux", "win32"]}}, "reference": {"type": "object", "additionalProperties": false, "required": ["file", "pointer"], "properties": {"file": {"type": "string", "minLength": 1}, "pointer": {"type": "string", "pattern": "^(/[A-Za-z0-9_-]+)+$"}}}, "extraGibibytes": {"type": "integer", "minimum": 0}, "megabytes": {"type": "integer", "minimum": 1}, "floorMegabytes": {"type": "integer", "minimum": 0}}}},
+            "conditions": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["kind"], "properties": {"kind": {"enum": ["case-sensitive-file-system", "volume-headroom", "memory-headroom", "source-roots", "tracked-checkout"]}, "checkoutOnly": {"description": "Whether only the live checkout can meet the condition (a land overlay cannot): a test file whose needs are unmet only through such conditions is not refused in an overlay but runs on the live tree right after the landing is applied.", "type": "boolean"}, "platforms": {"type": "array", "items": {"enum": ["darwin", "linux", "win32"]}}, "reference": {"type": "object", "additionalProperties": false, "required": ["file", "pointer"], "properties": {"file": {"type": "string", "minLength": 1}, "pointer": {"type": "string", "pattern": "^(/[A-Za-z0-9_-]+)+$"}}}, "extraGibibytes": {"type": "integer", "minimum": 0}, "megabytes": {"type": "integer", "minimum": 1}, "floorMegabytes": {"type": "integer", "minimum": 0}}}},
             "files": {"type": "array", "items": {"$ref": "#/definitions/Need"}}
           }
         },
@@ -385,6 +389,12 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 3600000
+        },
+        "capacityWaitMs": {
+          "description": "How long a local run of one file waits for its capacity grant before the file is reported not run (capacity); the wait is its own bound and never part of the running budget of the file.",
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 21600000
         },
         "extensions": {
           "type": "array",
@@ -768,6 +778,25 @@
           "type": "array",
           "minItems": 1,
           "items": {"$ref": "#/definitions/Unmet"}
+        },
+        "runningMs": {
+          "description": "The time the child of the file ran, from the moment its capacity grant was held.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "budgetMs": {
+          "description": "The running budget the file was given; the file used runningMs of it.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "waitedMs": {
+          "description": "The time the file waited for its capacity grant, which never counts against its budget.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "notRun": {
+          "description": "Why a not-run row was not run although nothing failed: no capacity grant within the bound.",
+          "enum": ["capacity"]
         }
       }
     },
@@ -817,7 +846,8 @@
         "status": {
           "enum": [
             "passed",
-            "failed"
+            "failed",
+            "incomplete"
           ]
         },
         "seconds": {

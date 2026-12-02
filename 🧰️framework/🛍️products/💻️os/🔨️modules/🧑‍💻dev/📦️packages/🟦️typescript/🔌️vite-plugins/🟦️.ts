@@ -9,9 +9,11 @@ export { semioBackboneVitePlugin } from "../../../🔌️vite-plugins/🧱️bac
 export { reportActivationFreshness, semioActivationVitePlugin } from "../../../🔌️vite-plugins/🚀️activation-vite-plugin/🟦️.ts";
 export { semioBlobVitePlugin } from "../../../🔌️vite-plugins/🫧️blob-vite-plugin/🟦️.ts";
 export { UNWATCHED_REPOSITORY_SEGMENTS, createSourceFreshnessRegistry, repositorySourceWatchRoots, requestedTransformFile, semioPlaygroundReactRefreshCoherenceVitePlugin, semioSourceFreshnessVitePlugins, semioSourceWatchVitePlugin, semioTransformFreshnessVitePlugin, unwatchedRepositoryPathMatcher } from "../../../🔌️vite-plugins/🔖️source-freshness/🟦️.ts";
+export { createSourceClosureV1, governingProjectConfigurationV1, isProjectConfigurationFileV1, parseProjectConfigurationV1, projectConfigurationLinksV1, resolvePackageConfigurationV1 } from "../../../🔌️vite-plugins/🔖️source-freshness/🎯️closure/🟦️.ts";
 export { AGENT_BRIDGE_RENDEZVOUS_DIR_ENV, liveAgentBridgeOfferFor, semioAgentBridgeRendezvousVitePlugin } from "../../../🔌️vite-plugins/🛰️agent-bridge-rendezvous/🟦️.ts";
 export { AGENT_CREDENTIALS_DIR_ENV, semioAgentCredentialInstallVitePlugin } from "../../../🔌️vite-plugins/🔐️agent-credential-install/🟦️.ts";
 export type { DescriptorRouteDecision, DescriptorRouteGuardSpec } from "../../../🔌️vite-plugins/🟦️.ts";
 export type { CanonicalBootstrapFolderMirrorFrontierV1, CanonicalBootstrapFolderMirrorOwnerV1, CanonicalBootstrapFolderMirrorReserveV1 } from "../../../🔌️vite-plugins/📇️bootstrap-folder-mirror/🟦️.ts";
 export type { ActivationComponentSpec } from "../../../🔌️vite-plugins/🚀️activation-vite-plugin/🧬️options/🟦️.ts";
+export type { ClosureViewV1, ClosureWorldV1, SourceClosureV1 } from "../../../🔌️vite-plugins/🔖️source-freshness/🎯️closure/🟦️.ts";
 export type { SourceFreshnessRegistry, SourceStamp } from "../../../🔌️vite-plugins/🔖️source-freshness/🟦️.ts";

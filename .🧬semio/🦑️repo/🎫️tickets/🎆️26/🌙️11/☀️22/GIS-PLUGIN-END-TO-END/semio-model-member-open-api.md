@@ -1,0 +1,9 @@
+# Semio Model Member Open API
+
+The wIeHcrF Cargo log reports three errors while compiling `semio-s-artifact-stdio-semio-model-member`: E0425 for `member_open::MemberGenesisSourceAdmission` at model/member/🦀️.rs:26, and E0599 for `InitialMemberStoreOpen::start_local_demands` at line 20 and `start_local` at line 32. The diagnostic reflects the compiler's consumed source, which did not expose those items at that point.
+
+The current live source has since supplied the exact API: the OS store facade's `member_open` explicitly re-exports `MemberGenesisSourceAdmission` from `semio_os_store_member_open_store::local_genesis`, and the same facade exports `InitialMemberStoreOpen`. The kernel's `os_store` module re-exports the facade. The implementation crate's operation/🦀️.rs defines `start_local_demands<O>(&producer)` and `start_local(admission, opened, cx, parent, producer, lift)` with the matching generic admission and arguments used by model/member/🦀️.rs. Its local-genesis/🦀️.rs owns the admission and retains the original request, encoded genesis and source loan. The model snapshot derives `RetireOwned`, as the admission requires.
+
+No production files were edited and no compiler was started. This is a source-level comparison, not a successful fresh build; later compiler errors or other concurrent edits remain unverified. A new compilation must consume the current implementation rather than the older captured source.
+
+The fresh `wfp2G1b` component pass emitted a newly compiled `semio_s_artifact_stdio_semio_model_member` library for the `wasm32-wasip2` prototype target (Cargo `fresh: false`). The earlier missing API diagnostics did not recur at this checkpoint, verifying the shared member-open API fix in the actual Stdio build graph. Complete Stdio linking and publication are pending.

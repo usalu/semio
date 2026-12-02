@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://semio.tech/framework/build/limits/v1",
-  "title": "Limits: source files and compile units that reach their line limit or memory ceiling, stale locks and derive settings, all warned before they are over",
+  "title": "Limits: source files, crates and compile units that reach their line limit, active line boundary or memory ceiling or are predicted to, stale locks and derive settings, all warned before they are over",
   "definitions": {
     "Status": {
       "enum": [
@@ -22,10 +22,13 @@
         "kind": {
           "enum": [
             "lines",
+            "crate",
             "memory",
             "estimate",
+            "predict",
             "lock",
-            "derive"
+            "derive",
+            "debug"
           ]
         },
         "subject": {
@@ -148,6 +151,45 @@
         "aggregates": {
           "type": "integer",
           "minimum": 0
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Published": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "origin",
+        "atMs",
+        "paths",
+        "report"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "paths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "report": {
+          "$ref": "#/definitions/Report"
         }
       }
     }

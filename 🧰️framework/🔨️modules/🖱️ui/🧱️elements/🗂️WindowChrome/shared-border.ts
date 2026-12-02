@@ -533,7 +533,7 @@ export class BorderCompositor {
         const svg = element.ownerDocument.createElementNS(namespace, "svg");
         svg.setAttribute("data-shared-border-overlay", "");
         svg.setAttribute("aria-hidden", "true");
-        svg.style.cssText = "position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:40";
+        svg.style.cssText = "position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:40";
         frame = { id: boxId(element), svg, attached: element.getAttribute("data-shared-border-attached") };
         const position = element.ownerDocument.defaultView?.getComputedStyle(element).position;
         if (!position || position === "static") {

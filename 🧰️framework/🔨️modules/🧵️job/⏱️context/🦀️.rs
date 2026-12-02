@@ -13,6 +13,26 @@ pub use semio_framework_value_retained_clone::RetirementDemand;
 pub use semio_framework_value_control_contract::{OriginalSourceTurn,OriginalSourceTurnIssuer,OriginalSourceTurnIdentity,OriginalSourceTurnWitness};
 
 use semio_framework_value_retained_clone::{ValueError, ValueRefusalKind};
+/// ⏰️ The reason a native receiving readiness check stopped this invocation.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum NativeReadinessInterruption{Deadline=1,Cancelled=2}
+/// 🧭️ Carries the reason sampled by one original receiving invocation.
+#[derive(Default)]
+pub struct NativeReadinessWitness(std::sync::atomic::AtomicU8);
+impl NativeReadinessWitness {
+    fn record(&self, reason: NativeReadinessInterruption) {
+        self.0.fetch_max(reason as u8, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// 🔍️ Borrows the sampled reason, with cancellation taking precedence.
+    pub fn interruption(&self) -> Option<NativeReadinessInterruption> {
+        match self.0.load(std::sync::atomic::Ordering::Relaxed) {
+            1 => Some(NativeReadinessInterruption::Deadline),
+            2 => Some(NativeReadinessInterruption::Cancelled),
+            _ => None,
+        }
+    }
+}
 #[path="../📬️outcome/⏸️continuation/🦀️.rs"]
 pub(crate) mod original_job_continuation;
 #[doc(hidden)]
@@ -233,7 +253,33 @@ impl<'a> StepContext<'a> {
     /// 🎯️ Like [`Self::with_native_receiving_quoted`], but the quote is the caller's whole indivisible need on every axis, work included: a held scope credit that cannot cover all of it is topped up from fresh stock (or the call waits) instead of serving a shrunken grant whose first action nobody can fund.
     pub fn with_native_receiving_exact(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
         self.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;
-        let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::Receive(&mut |native,grant|operation.take().unwrap()(native,grant)),true)
+        let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::Receive(&mut |native,grant|operation.take().unwrap()(native,grant)),true,None)
+    }
+    /// ⏰️ Reports the actual deadline refusal of this invocation's native readiness predicate.
+    pub fn with_native_receiving_exact_interruption(
+        &mut self,
+        out: &mut Option<OriginalNativeReceivingOutcome>,
+        quote: (RetainedCloneGrant, u64),
+        operation: impl FnOnce(
+            &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,
+            RetainedCloneGrant,
+            &NativeReadinessWitness,
+        ) -> Result<(), ValueError>,
+    ) -> Result<Option<NativeReadinessInterruption>, OriginalTurnFailure> {
+        self.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;
+        let witness = NativeReadinessWitness::default();
+        let mut operation = Some(operation);
+        self.original_receiving_outcome_exact(
+            out,
+            Some(quote),
+            Self::quote_floor(quote.0),
+            semio_framework_job_receiving::OriginalReceivingOperation::Receive(
+                &mut |native, grant| operation.take().unwrap()(native, grant, &witness),
+            ),
+            true,
+            Some(&witness),
+        )?;
+        Ok(witness.interruption())
     }
     /// 🎯️ Like [`Self::with_native_receiving_quoted`], and the callback receives the scope body fuel so its effect stays inside that fuel.
     pub fn with_native_receiving_quoted_work(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,u64)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
@@ -253,7 +299,7 @@ impl<'a> StepContext<'a> {
     /// ♻️ Loans retirement-only authority after cancellation while retaining the original deadline, fuel and physical credits.
     pub fn with_native_retirement<T>(&mut self,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<T,ValueError>)->Result<T,ValueError>{
         if self.fuel_remaining==0{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original retirement turn has no fuel"));}
-        let grant=self.retained_grant();let mut observed=0;let source=self.original_source_turn_identity();let Self{original_decoder,deadline_us,now_us,original_retirement,fuel_remaining,clock,..}=self;let owner=original_decoder.as_deref_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native retirement requires the original Job decoder issuer"))?;let retirement=&*original_retirement;let original_deadline=&*deadline_us;let now=*now_us;let seed=clock.get().recalibrating();let(mut callback_stride,mut deadline_stride,mut ready_stride)=(seed,seed,seed);let mut callback=|_:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|*retirement||callback_stride.before_deadline(now,*original_deadline);let mut deadline=||*retirement||deadline_stride.before_deadline(now,*original_deadline);let mut ready=||*retirement||ready_stride.before_deadline(now,*original_deadline);let mut work=OriginalJobWorkRecipient::new(fuel_remaining,&mut ready).with_source(source);semio_framework_job_receiving::native_call_result(owner.retire(grant,&mut callback,&mut deadline,&mut work,&mut observed,operation))
+        let grant=self.retained_grant();let mut observed=0;let source=self.original_source_turn_identity();let Self{original_decoder,deadline_us,now_us,original_retirement,fuel_remaining,clock,source_turn,..}=self;let witness=source_turn.as_ref().map(|turn|turn.token().witness());let owner=original_decoder.as_deref_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native retirement requires the original Job decoder issuer"))?;let retirement=&*original_retirement;let original_deadline=&*deadline_us;let now=*now_us;let seed=clock.get().recalibrating();let(mut callback_stride,mut deadline_stride,mut ready_stride)=(seed,seed,seed);let mut callback=|_:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|*retirement||callback_stride.before_deadline(now,*original_deadline);let mut deadline=||*retirement||deadline_stride.before_deadline(now,*original_deadline);let mut ready=||*retirement||ready_stride.before_deadline(now,*original_deadline);let mut work=OriginalJobWorkRecipient::new(fuel_remaining,&mut ready).with_source(source);semio_framework_job_receiving::native_call_result(owner.retire(grant,&mut callback,&mut deadline,&mut work,&mut observed,witness,operation))
     }
     /// 🌉️ Runs one non-suspending unit step and retains every original receiving refusal.
     pub fn with_native_receiving_ready(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,step:impl AsyncFnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
@@ -384,7 +430,6 @@ impl<'a> StepContext<'a> {
         Ok(true)
     }
     fn post_retained(&mut self,progress:RetainedCloneProgress,admitted:bool)->Result<(),ValueError>{
-        if progress.copied_bytes!=0&&DBG_POST_ON.load(std::sync::atomic::Ordering::Relaxed){dbg_post(progress.copied_bytes);}
         *self.retained_progress=self.retained_progress.checked_add(progress).map_err(|error|error.with_retained_progress(progress))?;
         let source=self.record_original_source_retained(progress);
         if !admitted{return Err(ValueError::invariant("job child receipt exceeds original remaining retained grant").with_retained_progress(progress));}
@@ -739,17 +784,4 @@ impl NativeEncoderWork{
 /// 🔏️ The private custody surface the facade mounts for the Source children and return places built over the step context.
 #[doc(hidden)]
 pub mod sealed{pub use super::owned_source::{SourceRoots,refused,delta,metadata,metadata_fits,cancel_refusal};}
-
-pub static DBG_POST_ON:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
-static DBG_POST_N:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
-static DBG_POST:std::sync::Mutex<std::collections::BTreeMap<String,(u64,u64)>>=std::sync::Mutex::new(std::collections::BTreeMap::new());
-fn dbg_post(bytes:usize){
-    let n=DBG_POST_N.fetch_add(1,std::sync::atomic::Ordering::Relaxed);if n%8!=0{return}
-    let bt=std::backtrace::Backtrace::force_capture().to_string();
-    let mut frames:Vec<String>=Vec::new();
-    for line in bt.lines(){let t=line.trim();if let Some((idx,rest))=t.split_once(": "){if idx.chars().all(|c|c.is_ascii_digit()){let name=rest.rsplit_once("::h").map_or(rest,|x|x.0).to_string();if name.contains("dbg_post")||name.contains("post_retained")||name.contains("Backtrace")||name.contains("charge_item")||name.contains("charge_retained")||name.contains("core::")||name.contains("alloc::")||name.contains("std::"){continue}frames.push(name.rsplit("::").take(2).collect::<Vec<_>>().join("<"));if frames.len()>=5{break}}}}
-    let key=frames.join(" < ");
-    let mut m=DBG_POST.lock().unwrap();let e=m.entry(key).or_insert((0,0));e.0+=8;e.1+=8*bytes as u64;
-}
-pub fn dbg_post_take()->Vec<String>{let mut m=DBG_POST.lock().unwrap();let mut v:Vec<_>=m.iter().map(|(k,v)|(v.1,v.0,k.clone())).collect();v.sort();v.reverse();m.clear();v.into_iter().take(30).map(|(b,n,k)|format!("[DEBUG] post bytes={b} n={n} {k}")).collect()}
 

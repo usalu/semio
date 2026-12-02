@@ -1,0 +1,38 @@
+ready to land: /Users/ueli/semio-wave-sp/1201/H440/stage (gate check pending (train); land order: independent of other staged lanes, no file overlaps found in W/landing-queue.md; typecheck by the train's gate as well)
+
+# H440 swap causes (12/02) — measurements first
+
+## Measurements (coordinator, 02:2x–02:45, no root)
+| What | Measured | How |
+|---|---|---|
+| Boot daemon tree | `boot.sh` shell 1.4 MB, supervisor `boot.mjs` 12 MB, **daemon child (`supervisor/🟦️.ts --boot-child run`, the replica itself) 1465 MB**, of which 1455 MB runtime heap ("App-Specific Tag 1"), 24 min after start | `footprint -p` |
+| git fsmonitor daemon | 4 MB here; 0.5–2.5 GB on workers m01/m07/m08/m10/m15/m16 (research file) | `footprint -p` |
+| Who enables fsmonitor | **we do**: `normaliseGitConfigV1` wrote `core.fsmonitor=true` on macOS and Windows (H350, landed 11/30 04:37) | source |
+| Marker rights on an attached sparse APFS image | `.fseventsd/` is created by the OS and owned by the user, `no_log` is writable by a user; `.metadata_never_index` writable, `mdutil -s` then says "Indexing disabled." — **no root needed** | real `hdiutil create/attach -nobrowse`, 64 MB image, removed afterwards |
+| Clone / hard link across volumes | `cp -c` falls back to a copy, `link` fails with EXDEV (errno 18) — **land overlays (APFS clones of the 9 GB framework) cannot move to another volume** | same image |
+| Processes that created an FSEvents stream | 18 user processes map FSEvents.framework; ours: replica daemon, sidecar scheduler, one more sidecar role (3, bounded); the rest are Claude Helper (8 helpers up to 3 days old), GitKraken, mdworker | `T/🧰️scripts/H440/fsevents-census.sh` (`vmmap`, works without root; `lsof`, `lsmp`, `sample` cannot count streams) |
+| Replica native watcher | Rust watcher exits on stdin EOF (`stdin_guard`), so no orphan streams after a SIGKILL of the daemon; no leak found by reading `drift`, `unit-cache lock`, `nx observation` (all close their watchers; the lock does not watch on macOS) | source |
+
+Before/after of the FSEvents stream count: the true per-process stream count is not readable without root. Proxy before: 3 fleet processes map the framework, one of them (the resident watch) had a **recursive repo-root watch as fallback** and **replayed history** (`--since <cursor>`) at every restart. After: 0 recursive repo-root watches and 0 `--since` replays in our sources (lint below); one native watcher per daemon. The coordinator's 53 GB fseventsd cannot be shrunk by us without root; the change reduces new growth, it does not give it back.
+
+## What the stage changes (one stage, 29 files)
+1. **fsmonitor off everywhere** (`🌿️git`): the `.git/config` rows are now the declarative `LocalConfig` table in `🌿️git/🧬️schema` (resolved by `gitLocalConfigV1`), `core.fsmonitor=false` on every platform; a checkout whose old config says true is rewritten and its daemon stopped (`git fsmonitor--daemon stop`). Oracle: `🐍️config.py` (own resolver + real git read-back) against fixture `🔧️config.json`. README updated.
+2. **Daemon memory** (`🔁️replica/🛟️supervisor`): at start of `run` the daemon starts the existing shared memory release (`🧠️memory/🫧️release`) with its own line (256 MB, every 15 s, each release reported en/de). Honest limit: nothing could attach to the live 1.4 GB heap to prove how much is garbage; the release only fires when resident/external memory is above the heap share, so a truly live set is not shrunk. `--smol` was not used (execPath may be node).
+3. **Scratch tree** (new `🏗️build/🧽️scratch-tree`, schema-first, bilingual): macOS sparse image mounted at `/tmp/ss` created seeded with `no_log`, attached, silenced (`.fseventsd/no_log`, `.metadata_never_index`) through the existing hot-volume/image-silence stack; Linux `.trackerignore` + `.nomedia` + inotify watch budget check (verdict `raise` with the sysctl command for an admin); Windows `attrib +I`. The daemon calls it once at start and exports `SEMIO_SCRATCH_ROOT` and `SEMIO_PRIVATE_REPOSITORY_PARENT` (the existing sandbox override) only when the tree is silent and the account declared none. Table test with independent Python oracle (24 vectors, full cross product).
+   - **Not done, by measurement:** land overlays stay on the checkout volume (clone required). A link-farm overlay (symlink untouched subtrees, copy only staged paths) would cut their events from ~54 k files to dozens, but needs the land overlay redesign and was out of this lane's reach.
+4. **Admission reserves the measured foreign baseline** (`🌡️host-capacity/🛡️warden`): per 5-minute bucket maxima of `foreign.megabytes`, kept 6 h in `foreign-baseline.json`, baseline = 90th percentile (nearest rank, at least 3 buckets, capped at 60 % of RAM), published as `foreign.baselineMegabytes`; `foreignHostMegabytesV1` and the gate's `foreignOf` use `reservedForeignMegabytesV1` = max(instant, baseline). Python oracle `🪣️baseline.py` + fixture `🪣️baseline.json` (10 vectors), schema policy keys and state field.
+5. **Narrow watches + lint** (coordinator addendum): resident watch supervisor no longer replays history (`--since` removed; any restart reports a loss and the owner reconciles by scan) and no longer falls back to a recursive repo-root watch (falls back to polling); tests updated and one added (no launch passes a cursor). New probe rule `watch` in the land `debug-lines` / `repo limits` probes (`🚧️limits/🐞️probes`): `recursive-watch` (a `watch(`/`watchTree(` call with `recursive: true`) and `history-replay` (`"--since", …cursor`), scripts only, tests exempt, audited allow-list = the scoped vite source-freshness watch; bilingual `debug.watch` text; 7 new fixture cases checked against the Python scanner.
+
+## What ran (local overlay `/Users/ueli/semio-wave-sp/1201/H440/ov`, one process, nice 10; scripts in `T/🧰️scripts/H440/`)
+- 🌿️git tests (config, table + oracle, fsmonitor stop with a real git daemon): 4 pass.
+- scratch-tree tests: 4 pass (fakes; plus the real `hdiutil` experiment above).
+- warden test file: 76 pass, 4 fail; the same file on the live sources in the same overlay: 74 pass, 5 fail (decision/compressed-depth/alarm/jsonschema), so the failures are overlay artefacts of my closure, not caused by the stage; my new baseline test passes.
+- boot.ts, the two new tests (memory release, scratch tree start): 2 pass.
+- probes test: 5 pass incl. every new fixture case equal in TypeScript and Python; 1 fail only because the overlay lacks the real checkout it walks.
+- Typecheck: `tsc` over the 13 staged .ts files in the overlay: no error in any staged file (the supervisor typing error found in the first run is fixed) except two TS2769 at probes test lines 44/68 (the same two errors exist on the live version of that test, so they are not from this stage); the remaining 16 errors are missing modules of the partial overlay.
+- **Never ran:** resident watch tests (need the native watcher build and a mounted `.cache/b`; the overlay stops at `output-root-not-mounted`), the real `ensureScratchTreeV1` on this machine (no `/tmp/ss` was created), the real boot start, `repo land check`, the live warden writing `foreign-baseline.json`.
+
+## Left for a person / later
+- Reboot-free relief for the 53 GB fseventsd is not possible without root; Spotlight privacy exclusions for `~/Documents/semio`, `~/.l-*`, `~/semio-wave-sp` need System Settings (root-free for the user's own account but not scriptable).
+- The multi-root watcher hub (`🔭️watch/🌐️hub`) still forwards `--since` from its protocol; not flagged by the lint (no cursor name), to be closed with the hub owner.
+- ChatGPT/Claude desktop on workers (1.3–3.3 GB) remains a decision.

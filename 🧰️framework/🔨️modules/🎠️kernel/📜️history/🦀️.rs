@@ -397,7 +397,7 @@ pub struct HistoryPatch {
 }
 
 /// 📢️ Framework-owned EN/DE notices of the store and runtime refusals a dispatch answers outside a history-edit session [Design notes](README.md#source-notes-406).
-pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 9] = [
+pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 13] = [
     ("toolTransaction.open", "A tool is still recording — finish or cancel it first.", "Ein Werkzeug zeichnet noch auf — zuerst abschließen oder abbrechen."),
     ("toolTransaction.unknown", "The tool's recording has already ended.", "Die Aufzeichnung des Werkzeugs ist bereits beendet."),
     ("history.full", "This document's history is full ({n} edits).", "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)."),
@@ -407,6 +407,10 @@ pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 9] = [
     ("history.step-blocked", "Later mutations would end with errors — fix or withdraw them first.", "Spätere Mutationen würden mit Fehlern enden — zuerst beheben oder zurückziehen."),
     ("history.unit-spans-documents", "This step also changed other documents, so it cannot be withdrawn on its own yet.", "Dieser Schritt hat auch andere Dokumente geändert und lässt sich daher noch nicht einzeln zurückziehen."),
     ("history.ledger-not-replayable", "This document's history does not replay without errors yet — fix or withdraw the mutations that end with errors, then check in again.", "Der Verlauf dieses Dokuments lässt sich noch nicht fehlerfrei neu anwenden — die Mutationen mit Fehlern beheben oder zurückziehen, dann erneut einchecken."),
+    ("history.checkout-waits-for-replay", "Checkout waits for the running history replay to finish — try again in a moment.", "Der Checkout wartet, bis der laufende Verlaufsabgleich beendet ist — gleich erneut versuchen."),
+    ("history.checkout-waits-for-transaction", "Checkout waits for the running tool to finish recording — try again in a moment.", "Der Checkout wartet, bis das laufende Werkzeug die Aufzeichnung beendet hat — gleich erneut versuchen."),
+    ("history.checkout-waits-for-writer", "Checkout waits for the running analysis to finish — try again in a moment.", "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen."),
+    ("history.checkout-unchanged", "The document already shows this checkpoint — there is nothing to check out.", "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken."),
 ];
 
 /// 🔔️ The `(en, de)` notice of a history-lane refusal `code` ([`HISTORY_NOTICE_LABELS`]); `None` for any other code.
@@ -428,7 +432,7 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 105] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 110] = [
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -491,6 +495,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 105] = [
     ("transaction.group-history-root", "This history step would move a part it may not move.", "Dieser Verlaufsschritt würde einen Teil verschieben, den er nicht verschieben darf."),
     ("transaction.group-history-tail", "This change is no longer the latest step of any part.", "Diese Änderung ist bei keinem Teil mehr der letzte Schritt."),
     ("interactive-job.cancelled", "The action was cancelled.", "Die Aktion wurde abgebrochen."),
+    ("interactive-job.cancellation-already-finished", "This operation has already finished, so it can no longer be cancelled.", "Dieser Vorgang ist bereits abgeschlossen und lässt sich nicht mehr abbrechen."),
     ("interactive-job.tool-completion-busy", "The tool is still finishing — try again in a moment.", "Das Werkzeug wird noch abgeschlossen — gleich erneut versuchen."),
     ("interactive-job.maintenance-tool-authority", "A running tool changed during upkeep — try again.", "Ein laufendes Werkzeug hat sich während der Wartung geändert — erneut versuchen."),
     ("interactive-job.tool-document-retirement-invariant", "The tool could not release its document cleanly — try again.", "Das Werkzeug konnte sein Dokument nicht sauber freigeben — erneut versuchen."),
@@ -534,6 +539,10 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 105] = [
     ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
+    ("clipboard.copy.empty-selection", "Nothing is selected to copy or cut. Select something first.", "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus."),
+    ("clipboard.paste.empty", "The clipboard holds nothing this app can paste. Copy something here first.", "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas."),
+    ("clipboard.paste.incompatible", "The clipboard holds something this app cannot paste. Copy from this app or a compatible one.", "Die Zwischenablage enthält etwas, das diese App nicht einfügen kann. Kopiere aus dieser oder einer kompatiblen App."),
+    ("clipboard.paste.unreadable", "The clipboard content could not be read as a paste here. Copy it again.", "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut."),
 ];
 
 /// 🪧️ The `(en, de)` notice of a framework-namespace refusal `code` ([`FRAMEWORK_FAULT_NOTICE_LABELS`]); `None` for any other code.

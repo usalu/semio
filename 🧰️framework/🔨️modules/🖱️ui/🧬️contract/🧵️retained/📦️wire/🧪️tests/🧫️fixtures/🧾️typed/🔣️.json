@@ -28,8 +28,10 @@
     { "wire": { "type": "image", "src": "framework.ui.image.source.fixture", "sourceBodyBytes": 65537 }, "expected": { "type": "image", "src": "framework.ui.image.source.fixture", "alt": null, "sourceBodyBytes": 65537 } },
     { "wire": { "type": "surface", "kind": "node-graph", "docSchema": "node-graph@1", "doc": { "bytes": [0, 127, 255] } }, "expected": { "type": "surface", "kind": "node-graph", "docSchema": "node-graph@1", "doc": { "bytes": [0, 127, 255] }, "bindings": [] } },
     { "wire": { "type": "extension", "extension": "example", "props": { "nested": [null, true, "Ü"] } }, "expected": { "type": "extension", "extension": "example", "props": { "nested": [null, true, "Ü"] } } },
-    { "wire": { "type": "table", "label": "Rows", "columns": ["Name", "Size"] }, "expected": { "type": "table", "label": "Rows", "columns": ["Name", "Size"], "rowLabel": null, "columnLabel": null, "actionsLabel": null, "window": null, "columnWindow": null } },
-    { "wire": { "type": "tableRow", "cells": ["a.txt", "3"] }, "expected": { "type": "tableRow", "cells": ["a.txt", "3"], "rowActions": [], "target": null } },
+    { "wire": { "type": "table", "label": "Rows", "columns": ["Name", "Size"] }, "expected": { "type": "table", "label": "Rows", "columns": ["Name", "Size"], "rowLabel": null, "columnLabel": null, "actionsLabel": null, "window": null, "columnWindow": null, "interactionDomain": null, "granularity": null } },
+    { "wire": { "type": "table", "label": "Sheet1", "columns": ["A", "B"], "interactionDomain": "cells", "granularity": "cell" }, "expected": { "type": "table", "label": "Sheet1", "columns": ["A", "B"], "rowLabel": null, "columnLabel": null, "actionsLabel": null, "window": null, "columnWindow": null, "interactionDomain": "cells", "granularity": "cell" } },
+    { "wire": { "type": "tableRow", "cells": ["a.txt", "3"] }, "expected": { "type": "tableRow", "cells": ["a.txt", "3"], "rowActions": [], "target": null, "cellIds": [] } },
+    { "wire": { "type": "tableRow", "cells": ["1", "2"], "cellIds": ["Sheet1!A1", "Sheet1!B1"] }, "expected": { "type": "tableRow", "cells": ["1", "2"], "rowActions": [], "target": null, "cellIds": ["Sheet1!A1", "Sheet1!B1"] } },
     { "wire": { "type": "select", "value": "x", "items": [{ "value": "x", "label": "X axis" }, { "value": "y", "label": "Y axis" }], "appearance": "segmented" }, "expected": { "type": "select", "value": "x", "items": [{ "value": "x", "label": "X axis" }, { "value": "y", "label": "Y axis" }], "placeholder": null, "appearance": "segmented" } }
   ],
   "defaults": {

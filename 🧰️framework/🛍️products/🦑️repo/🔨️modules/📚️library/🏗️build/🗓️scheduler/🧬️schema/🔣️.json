@@ -27,11 +27,29 @@
     "availableHeadroomMegabytes": 512,
     "sharedCompilerLanes": {
      "rustc": 2,
-     "tsc": 2
+     "tsc": 2,
+     "wasm": 1
     },
     "compactEveryEvents": 512,
     "lockStaleMs": 15000,
-    "minimumCostMilli": 100
+    "minimumCostMilli": 100,
+    "maxResubmits": 3,
+    "breakRetries": 2,
+    "breakDelayMs": 20000,
+    "fingerprintEntries": 50000,
+    "fingerprintSkips": [
+     "node_modules",
+     ".git",
+     ".cache",
+     "dist",
+     "out",
+     "📤️dist",
+     "🗑️generated",
+     "🤖️generated"
+    ],
+    "fingerprintSkipPrefixes": [
+     "target"
+    ]
    }
   },
   "PolicySchema": {
@@ -57,7 +75,13 @@
     "sharedCompilerLanes",
     "compactEveryEvents",
     "lockStaleMs",
-    "minimumCostMilli"
+    "minimumCostMilli",
+    "maxResubmits",
+    "breakRetries",
+    "breakDelayMs",
+    "fingerprintEntries",
+    "fingerprintSkips",
+    "fingerprintSkipPrefixes"
    ],
    "properties": {
     "version": {
@@ -144,6 +168,34 @@
     "minimumCostMilli": {
      "type": "integer",
      "minimum": 1
+    },
+    "maxResubmits": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "breakRetries": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "breakDelayMs": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "fingerprintEntries": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "fingerprintSkips": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "fingerprintSkipPrefixes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
     }
    }
   },
@@ -443,6 +495,35 @@
      "required": [
       "type",
       "at",
+      "jobId",
+      "priority"
+     ],
+     "properties": {
+      "type": {
+       "const": "prioritized"
+      },
+      "at": {
+       "type": "integer"
+      },
+      "jobId": {
+       "type": "string"
+      },
+      "priority": {
+       "enum": [
+        "background",
+        "agent",
+        "interactive",
+        "top"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "at",
       "ticket"
      ],
      "properties": {
@@ -706,6 +787,9 @@
     },
     "stopping": {
      "type": "boolean"
+    },
+    "top": {
+     "const": true
     }
    }
   },
@@ -813,6 +897,10 @@
        "cancelAt": {
         "type": "integer",
         "minimum": 0
+       },
+       "topAt": {
+        "type": "integer",
+        "minimum": 0
        }
       }
      }
@@ -861,12 +949,12 @@
      "de": "Planer: {running} laufen, {queued} warten, {reserved} von {budget} MB reserviert"
     },
     "runningRow": {
-     "en": "  run {key} [{agents}] {reserve} MB {class}, {seconds}s{progress}{stopping}",
-     "de": "  läuft {key} [{agents}] {reserve} MB {class}, {seconds}s{progress}{stopping}"
+     "en": "  run {key}{top} [{agents}] {reserve} MB {class}, {seconds}s{progress}{stopping}",
+     "de": "  läuft {key}{top} [{agents}] {reserve} MB {class}, {seconds}s{progress}{stopping}"
     },
     "queuedRow": {
-     "en": "  #{position} {key} [{agents}] {reserve} MB {class} {priority} depth {depth}, waiting {seconds}s",
-     "de": "  #{position} {key} [{agents}] {reserve} MB {class} {priority} Tiefe {depth}, wartet {seconds}s"
+     "en": "  #{position} {key}{top} [{agents}] {reserve} MB {class} {priority} depth {depth}, waiting {seconds}s",
+     "de": "  #{position} {key}{top} [{agents}] {reserve} MB {class} {priority} Tiefe {depth}, wartet {seconds}s"
     },
     "progress": {
      "en": " ({phase} {done}/{total})",
@@ -893,8 +981,8 @@
      "de": "Ticket {ticket} ist unbekannt oder bereits beendet"
     },
     "error.syntax": {
-     "en": "usage: repo scheduler status [--json] | repo scheduler cancel <ticket> | repo scheduler run [--key=<k>] [--priority=<p>] [--depth=<n>] [--peak-mb=<n>] -- <command...>",
-     "de": "Verwendung: repo scheduler status [--json] | repo scheduler cancel <Ticket> | repo scheduler run [--key=<k>] [--priority=<p>] [--depth=<n>] [--peak-mb=<n>] -- <Befehl...>"
+     "en": "usage: repo scheduler status [--json] | repo scheduler cancel <ticket> | repo scheduler prioritize <ticket|key> [--priority=<top|background|agent|interactive>] | repo scheduler run [--key=<k>] [--priority=<p>] [--depth=<n>] [--peak-mb=<n>] -- <command...>",
+     "de": "Verwendung: repo scheduler status [--json] | repo scheduler cancel <Ticket> | repo scheduler prioritize <Ticket|Schlüssel> [--priority=<top|background|agent|interactive>] | repo scheduler run [--key=<k>] [--priority=<p>] [--depth=<n>] [--peak-mb=<n>] -- <Befehl...>"
     },
     "error.busy": {
      "en": "scheduler queue is full ({queued} waiting); retry later",
@@ -923,6 +1011,42 @@
     "queuedAt": {
      "en": "Waiting in the scheduler queue at position {position}",
      "de": "Wartet in der Warteschlange des Planers auf Position {position}"
+    },
+    "topMark": {
+     "en": " [top]",
+     "de": " [Vorrang]"
+    },
+    "prioritized": {
+     "en": "Job {target} now has priority {priority}",
+     "de": "Auftrag {target} hat jetzt die Priorität {priority}"
+    },
+    "prioritizeUnknown": {
+     "en": "No queued or running job for {target} (ticket or key)",
+     "de": "Kein wartender oder laufender Auftrag für {target} (Ticket oder Schlüssel)"
+    },
+    "joined": {
+     "en": "Joined the identical build that is already queued or running; its result is shared with this request",
+     "de": "Dem identischen Build beigetreten, der bereits wartet oder läuft; sein Ergebnis gilt auch für diese Anfrage"
+    },
+    "watchProgress": {
+     "en": "Shared build progress: {phase} {done}/{total}",
+     "de": "Fortschritt des gemeinsamen Builds: {phase} {done}/{total}"
+    },
+    "resubmitted": {
+     "en": "The shared run ended without a result (its runner was cancelled or lost); asking again ({attempt}/{max})",
+     "de": "Der gemeinsame Lauf endete ohne Ergebnis (sein Ausführender wurde abgebrochen oder ging verloren); neue Anfrage ({attempt}/{max})"
+    },
+    "breakRetry": {
+     "en": "The build failed while its inputs changed (an edit of another agent was in flight); trying again in {seconds}s ({attempt}/{max})",
+     "de": "Der Build schlug fehl, während sich seine Eingaben änderten (die Änderung eines anderen Agenten war im Gang); neuer Versuch in {seconds}s ({attempt}/{max})"
+    },
+    "prioritizedWaiter": {
+     "en": "Memory request {target} now has priority {priority}",
+     "de": "Speicheranfrage {target} hat jetzt die Priorität {priority}"
+    },
+    "sharedFailed": {
+     "en": "The identical run that this request joined failed; see the output of the agent that ran it",
+     "de": "Der identische Lauf, dem diese Anfrage beigetreten ist, ist fehlgeschlagen; siehe die Ausgabe des Agenten, der ihn ausgeführt hat"
     }
    }
   },

@@ -611,6 +611,13 @@ mod operation_preparation {
             }
             if let Some(retirement) = self.operation_retirement.as_mut() {
                 let control=control.ok_or_else(||VcsError::InverseRefused(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"native replay retirement requires its original decoder")))?;
+                if retirement.pending_receiving_recovery(){
+                    let demand=match retirement.pending_receiving_demand(){Some(demand)=>demand,None=>retirement.next_demand(original.maximum_copy_bytes).map_err(VcsError::InverseRefused)?};
+                    if !semio_framework_value::retained_clone::retained_clone_grant_admits(original,demand){return Ok(false)}
+                    let turn=control.with_retirement(original,|receiving|Ok::<_,ValueError>(retirement.recover_receiving(original.maximum_copy_bytes,receiving))).map_err(VcsError::InverseRefused)?;
+                    self.native_receipt=turn.result.map_err(|failure|VcsError::InverseRefused(failure.into_value_error()))?;
+                    return Ok(false);
+                }
                 if retirement.cursor.as_ref().is_some_and(|cursor| !cursor.terminal_is_empty())
                     && (!control.has_retirement_failure_storage() || control.failure_storage_birth_pending())
                 {

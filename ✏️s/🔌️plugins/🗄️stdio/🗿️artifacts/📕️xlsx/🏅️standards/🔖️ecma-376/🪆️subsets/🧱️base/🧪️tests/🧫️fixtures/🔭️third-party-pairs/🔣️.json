@@ -46,6 +46,20 @@
       }
     },
     {
+      "id": "move-sheet-applied",
+      "generator": "openpyxl@3.1.5",
+      "fixture": "↕️move-sheet-applied",
+      "compare": "grid",
+      "outcome": "applied",
+      "mutation": {
+        "kind": "move-sheet",
+        "params": {
+          "name": "Sheet1",
+          "index": 2
+        }
+      }
+    },
+    {
       "id": "set-cell-applied",
       "generator": "openpyxl@3.1.5",
       "fixture": "✍️set-cell-applied",
@@ -335,6 +349,84 @@
         "params": {
           "isOverride": false,
           "name": "nothing"
+        }
+      }
+    },
+    {
+      "id": "create-array-multi",
+      "generator": "openpyxl@3.1.5",
+      "fixture": "➕array-create-multi",
+      "compare": "array",
+      "outcome": "applied",
+      "mutation": {
+        "kind": "create-array-formula",
+        "params": {
+          "worksheet": {
+            "partPath": "xl/worksheets/sheet1.xml",
+            "nodePath": [
+              4
+            ],
+            "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+            "localName": "sheetData",
+            "revision": "0000000000000000"
+          },
+          "firstRow": 2,
+          "firstCol": 1,
+          "lastRow": 4,
+          "lastCol": 1,
+          "formula": "A2:A4*2"
+        }
+      }
+    },
+    {
+      "id": "create-array-single",
+      "generator": "openpyxl@3.1.5",
+      "fixture": "➕array-create-single",
+      "compare": "array",
+      "outcome": "applied",
+      "mutation": {
+        "kind": "create-array-formula",
+        "params": {
+          "worksheet": {
+            "partPath": "xl/worksheets/sheet1.xml",
+            "nodePath": [
+              4
+            ],
+            "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+            "localName": "sheetData",
+            "revision": "0000000000000000"
+          },
+          "firstRow": 5,
+          "firstCol": 3,
+          "lastRow": 5,
+          "lastCol": 3,
+          "formula": "A2*3"
+        }
+      }
+    },
+    {
+      "id": "create-array-occupied-refused",
+      "generator": "openpyxl@3.1.5",
+      "fixture": "➕array-create-multi",
+      "compare": "array",
+      "outcome": "rejected",
+      "mutation": {
+        "kind": "create-array-formula",
+        "params": {
+          "worksheet": {
+            "partPath": "xl/worksheets/sheet1.xml",
+            "nodePath": [
+              4
+            ],
+            "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+            "localName": "sheetData",
+            "revision": "0000000000000000"
+          },
+          "firstRow": 2,
+          "firstCol": 0,
+          "lastRow": 4,
+          "lastCol": 0,
+          "formula": "A2:A4*2"
         }
       }
     }

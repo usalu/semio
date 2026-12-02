@@ -67,6 +67,22 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     }
   });
 
+  it("carries a table's selection domain and each row's cell pick ids exactly and refuses unknown pick fields", () => {
+    const oracle = new Ajv().compile({ oneOf: [
+      { type: "object", required: ["type", "label", "columns"], additionalProperties: false, properties: { type: { const: "table" }, label: { type: "string" }, columns: { type: "array", items: { type: "string" } }, interactionDomain: { type: "string" }, granularity: { type: "string" } } },
+      { type: "object", required: ["type", "cells"], additionalProperties: false, properties: { type: { const: "tableRow" }, cells: { type: "array", items: { type: "string" } }, cellIds: { type: "array", items: { type: "string" } } } },
+    ] });
+    for (const row of typedFixture.components.filter(candidate => candidate.wire.type === "table" || candidate.wire.type === "tableRow")) {
+      expect(oracle(row.wire)).toBe(true);
+      const owner = prepared("component", row.wire);
+      expect(owner.value).toEqual(row.expected);
+      const retirement = owner.beginClose();
+      while (!retirement.terminalIsEmpty()) retirement.advance({ maxItems: 1, maxBytes: 4096 });
+    }
+    expect(() => prepared("component", { type: "tableRow", cells: ["1"], cellId: ["Sheet1!A1"] })).toThrow("Unknown UI field: cellId");
+    expect(() => prepared("component", { type: "table", label: "Sheet1", columns: ["A"], domain: "cells" })).toThrow("Unknown UI field: domain");
+  });
+
   it("TypedNodeFields preflights every capture before transfer under private reference saturation", () => {
     const source = prepared("node", { ...fixture.node, component: fixture.replacement });
     const replacement = prepared("component", fixture.replacement);

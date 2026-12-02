@@ -5,7 +5,8 @@ import {requireNativeStoragePathV1} from "../🏗️native-build/💾️storage/
 import {checkResourceLeaseControl} from "../../🔒️leases/🟦️.ts";
 import {withArtifactDescriptorSlotV1} from "../📤️publication/📥️sources/🟦️.ts";
 import {FileObservationErrorV1,observePhysicalFileV1} from "../../../📁️filesystem/🧾️observation/🟦️.ts";
-import {concurrentEditV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {concurrentEditV1,ConcurrentEditErrorV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {retryWasmSourceProofV1,createWasmCaptureDirectoriesV1} from "./🔁️proof/🟦️.ts";
 import sourceSchema from "../📤️publication/📥️sources/🧬️schema/🔣️.json" with {type:"json"};
 import {lstat} from "node:fs/promises";
 import {availableParallelism} from "node:os";
@@ -14,11 +15,11 @@ import { acquireCompilerCapacityLeaseV1, renewableCompilerAdmissionControlV1, re
 import { readBuildMode,buildModePolicy, type BuildMode } from "../../🏗️build/🎚️mode/🟦️.ts";
 import { acquireCargoBuildLeaseV1 } from "../🏗️native-build/🔒️lease/🟦️.ts";
 import { cargoJobsV1 } from "../🏗️native-build/🎰️jobserver/🟦️.ts";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve,relative } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, realpathSync, writeFileSync } from "node:fs";
+import { join, resolve,relative,isAbsolute,dirname } from "node:path";
 import { validateJsonSchemaSubset } from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { collectArtifactFiles } from "../🗂️files/🟦️.ts";
-import {runOwnedCommand} from "../../🎛️owned-execution/🟦️.ts";
+import {runOwnedCommand,isOwnedCommandFailureV1} from "../../🎛️owned-execution/🟦️.ts";
 import { admitCargoSelectionV1, type AdmittedCargoSourceRosterV1, type CargoSourceBoundaryPolicyV1 } from "../🏗️native-build/📥️source/🎟️admission/🟦️.ts";
 import {RetainedCargoSourcesV1,type CargoSourceProvenanceV1} from "../🏗️native-build/📥️source/📎️retained/🟦️.ts";
 import {publishCargoSourceDriftV1,watchCargoSourceDriftV1} from "../🏗️native-build/📥️source/👁️drift/🟦️.ts";
@@ -43,7 +44,7 @@ export type WasmBuildPolicyV1 = Readonly<{ version: 1; cwd: string; workspaceRoo
  * `componentDir` is the `🧩️component` cdylib crate wasm-bindgen links (a library crate is never a cdylib). */
 export type WasmPackWebBuildOptions = Readonly<{ storage:NativeStorageReservationV1;consume:(capture:ProducedWasmPackageV1)=>Promise<void>;environment:Readonly<Record<string,string|undefined>>; control: CompilerAdmissionControl;withCargoInputs?:CargoCompilerInputsPortV1; rsDir: string; componentDir: string; logPrefix: string; pkg: WasmPackWebPkg; wasmBaseName: string; threads?: boolean; cargoFeatures?: readonly string[]; noDefaultFeatures?: boolean; cargoConfigurationSelectors: readonly string[]; report?: (line: string) => void }>;
 /** 🔌️ Executes an explicitly selected compiler with bounded cancellation; `admit` refuses the exact Cargo selection before it compiles. */
-export type WasmBuildExecutionPortV1 = Readonly<{ run: (command: string, args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; label: string; signal: AbortSignal;control:CompilerAdmissionControl }>) => Promise<void>; admit: (args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; policy: WasmBuildPolicyV1; storage:NativeStorageReservationV1;control: CompilerAdmissionControl }>) => Promise<AdmittedCargoSourceRosterV1&Readonly<{cargoWorkspace?:string}>> }>;
+export type WasmBuildExecutionPortV1 = Readonly<{ run: (command: string, args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; label: string; signal: AbortSignal;control:CompilerAdmissionControl;compilerBuildDirectory?:string }>) => Promise<void>; admit: (args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; policy: WasmBuildPolicyV1; storage:NativeStorageReservationV1;control: CompilerAdmissionControl }>) => Promise<AdmittedCargoSourceRosterV1&Readonly<{cargoWorkspace?:string}>> }>;
 
 /** 📏️ Admits one wasm-bindgen Cargo selection through the one Source admission owner, keyed by the policy's repository root.
  * @see ../🏗️native-build/📥️source/🎟️admission/🟦️.ts */
@@ -87,14 +88,36 @@ export function wasmCompilerSelectionArgumentsV1(value:unknown):Readonly<{cargo:
  if(validateJsonSchemaSubset(wasmPolicySchema.definitions.CompilerSelection,value,wasmPolicySchema).length)throw Error("Closed finite WASM compiler selection required");const row=value as WasmCompilerSelectionV1,flags=[...(row.configuration?["--config",row.configuration]:[]),...(row.noDefaultFeatures?["--no-default-features"]:[]),...row.features.flatMap(value=>["--features",value])],cargo=appendCargoProfileConfigurationArgumentsV1(["build","--locked","--lib","--manifest-path",row.manifest,"--profile",row.mode,"--target","wasm32-unknown-unknown",...(row.threads?["-Z","build-std=std,panic_abort"]:[]),...flags],row.mode,row.selectors),wasmPackCargo=appendCargoProfileConfigurationArgumentsV1(["--locked","--manifest-path",row.manifest,"--target","wasm32-unknown-unknown",...flags],row.mode,row.selectors);return Object.freeze({cargo,wasmPackCargo});
 }
 
+/** 💽️ Recognizes only rustc's failed write within the selected lane, never an unrelated diagnostic or path. */
+export function wasmLaneFullDiagnosticV1(line:string,lane:string):string|undefined{
+ const match=/^error: failed to write to `([^`]+)`: (?:No space left on device \(os error 28\)|Disk quota exceeded \(os error \d+\)|There is not enough space on the disk\. \(os error 112\))$/u.exec(line),path=match?.[1];
+ if(!path||!isAbsolute(path)||!isAbsolute(lane))return;
+ const part=relative(resolve(lane),resolve(path));return part&&!part.startsWith("..")&&!isAbsolute(part)?resolve(path):undefined;
+}
+function wasmLaneOwnsFullPathV1(path:string,lane:string):boolean{
+ try{
+  const root=realpathSync(lane),device=statSync(root).dev;let current=dirname(path);
+  for(;;){try{const physical=realpathSync(current),part=relative(root,physical);return (part===""||!part.startsWith("..")&&!isAbsolute(part))&&statSync(physical).dev===device;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")return false;const parent=dirname(current);if(parent===current)return false;current=parent;}}
+ }catch{return false;}
+}
+const wasmLaneFullFailuresV1=new WeakSet<object>();
+/** 🧾️ A failed compiler child reported a full write in its actual selected lane. */
+class WasmCompilerLaneFullV1 extends Error{
+ readonly code="ENOSPC";
+ constructor(readonly path:string,cause:unknown){super(`WASM compiler lane is full: ${path}`,{cause});this.name="WasmCompilerLaneFullV1";wasmLaneFullFailuresV1.add(this);}
+}
+/** 🔐️ Accepts only a failure issued by the actual owned compiler command. */
+export function isWasmCompilerLaneFullV1(error:unknown):boolean{return typeof error==="object"&&error!==null&&wasmLaneFullFailuresV1.has(error);}
 /** 🗣️ Streams compiler diagnostics into the owning process's bounded job log under the original compiler deadline itself: the caller's remaining time is never snapshotted into a fixed child budget, so a renewable progress window keeps renewing for the whole compile. */
 export const runWasmBuildCommandV1:WasmBuildExecutionPortV1["run"]=async(command,args,options)=>{
   const control=requestedCompilerAdmissionControlV1(options.control,0);
   const env=scriptResourceProcessEnvironmentV1(control,options.environment);
+  let full:string|undefined;
   try{
-    await runOwnedCommand(command,[...args],options.cwd,options.label,0,{env,control,signal:control.signal,deadline:control,stdout:"stderr",output:wasmPolicySchema.definitions.CompilerOutput.const});
+    await runOwnedCommand(command,[...args],options.cwd,options.label,0,{env,control,signal:control.signal,deadline:control,stdout:"stderr",output:wasmPolicySchema.definitions.CompilerOutput.const,onLine:(line,stream)=>{if(stream==="stderr"&&options.compilerBuildDirectory)full??=wasmLaneFullDiagnosticV1(line,options.compilerBuildDirectory);}});
   }catch(error){
     control.signal.throwIfAborted();
+    if(full&&options.compilerBuildDirectory&&isOwnedCommandFailureV1(error)&&error.outcome.status!==0&&error.outcome.signal===null&&wasmLaneOwnsFullPathV1(full,options.compilerBuildDirectory))throw new WasmCompilerLaneFullV1(full,error);
     throw error;
   }
 };
@@ -102,7 +125,7 @@ export const runWasmBuildCommandV1:WasmBuildExecutionPortV1["run"]=async(command
 /** 👁️ Watches the admitted Rust inputs through one owned compiler command and drains it before propagating proven churn.
  * With `retained`, an edit to a file whose admitted body is held is deferred to the post-compile proof instead of cancelling the command.
  * @see ../🏗️native-build/📥️source/📎️retained/🟦️.ts */
-export function runWasmCargoCommandV1(run:WasmBuildExecutionPortV1["run"],command:string,args:readonly string[],options:Parameters<WasmBuildExecutionPortV1["run"]>[2],sources:AdmittedCargoSourceRosterV1,retained?:RetainedCargoSourcesV1):Promise<void>{
+export function runWasmCargoCommandV1(run:WasmBuildExecutionPortV1["run"],command:string,args:readonly string[],options:Parameters<WasmBuildExecutionPortV1["run"]>[2],sources:AdmittedCargoSourceRosterV1,retained?:RetainedCargoSourcesV1):Promise<Error|undefined>{
   if(options.signal!==options.control.signal)throw Error("Original WASM compiler signal required");
   const drift=new AbortController();
   return withRequestedIssuedResourceControlV1(options.control,0,async control=>{
@@ -119,6 +142,7 @@ export function runWasmCargoCommandV1(run:WasmBuildExecutionPortV1["run"],comman
       control.signal.throwIfAborted();
     }catch(error){
       control.signal.throwIfAborted();
+      if(isWasmCompilerLaneFullV1(error))return error as Error;
       throw error;
     }finally{
       control.signal.removeEventListener("abort",stopOnAbort);
@@ -139,6 +163,12 @@ export function wasmPackBuildArgumentsV1(cargo:readonly string[],mode:BuildMode,
   return ["build","--mode","no-install",...wasmBuildArguments(mode).pack,"--target","web","--out-dir",outDir,"--out-name",wasmBaseName,"--no-pack",...(mode==="prototype"?["--no-opt"]:[]),"--",...forwarded];
 }
 
+/** 🎰️ Restricts an existing local or Cargo job count by a positive explicit Cargo ceiling. */
+export function wasmCargoParallelismV1(maximum:number,environment:Readonly<Record<string,string|undefined>>):number{
+ const raw=environment.CARGO_BUILD_JOBS,value=Number(raw);
+ return raw&&/^[0-9]+$/u.test(raw)&&Number.isSafeInteger(value)&&value>0?Math.min(maximum,value):maximum;
+}
+
 /** 🔨️`wasm-pack build` for `--target web`, restores `pkg/package.json`, verifies wasm output. */
 export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: WasmBuildPolicyV1, port: WasmBuildExecutionPortV1 = { run: runWasmBuildCommandV1, admit: admitWasmCargoSourcesV1 }): Promise<void> {
   requireIssuedResourceControlV1(opts.control);requireNativeStorageReservationV1(opts.storage,opts.control);if(opts.storage.allocation.kind!=="compiler-workspace"||typeof opts.consume!=="function")throw Error("Actual compiler store and completed WASM consumer required");policy=admitWasmPolicy(policy);opts=Object.freeze({...opts,pkg:Object.freeze({...opts.pkg,files:Object.freeze([...opts.pkg.files])}),cargoConfigurationSelectors:Object.freeze([...opts.cargoConfigurationSelectors]),cargoFeatures:Object.freeze([...(opts.cargoFeatures??[])])});for(const path of[policy.artifactDirectory,policy.buildDirectory])requireNativeStoragePathV1(opts.storage.backing.root,path);if(relative(policy.workspaceRoot,resolve(opts.rsDir)).replaceAll("\\","/")!==policy.sourceOwner)throw Error("Exact declared WASM source owner required");if(opts.pkg.files.length>sourceSchema.properties.maximumFiles.const||opts.pkg.files.some(name=>validateJsonSchemaSubset(sourceSchema.definitions.SourceName,name).length))throw Error("Finite canonical declared package files required");
@@ -146,11 +176,12 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
   if (resolve(policy.cwd) !== resolve(opts.rsDir)) throw Error("WASM policy belongs to a different owner");
   const { rsDir, componentDir, logPrefix, report, pkg, wasmBaseName, threads = false, cargoFeatures = [], noDefaultFeatures = false } = opts;
   const selection=wasmCompilerSelectionArgumentsV1({mode:policy.mode,manifest:join(componentDir,"Cargo.toml"),configuration:policy.compilerConfiguration??null,selectors:opts.cargoConfigurationSelectors,threads,features:cargoFeatures,noDefaultFeatures});
+  let laneFull:Error|undefined;
+  await retryWasmSourceProofV1(control,async()=>{
   const captureRoot = policy.artifactDirectory;
   mkdirSync(captureRoot, { recursive: true });
-  const cargoOutput = mkdtempSync(join(captureRoot, "wasm-cargo-"));
-  const packageOutput = mkdtempSync(join(captureRoot, "wasm-package-"));
-  let primaryFailed=false,leased:Awaited<ReturnType<typeof acquireCargoBuildLeaseV1>>|undefined;
+  const {cargoOutput,packageOutput}=createWasmCaptureDirectoriesV1(captureRoot);
+  let primaryFailed=false,leased:Awaited<ReturnType<typeof acquireCargoBuildLeaseV1>>|undefined,proof:ConcurrentEditErrorV1|undefined;
   try {
     const pkgDir=packageOutput;
     const profile = buildModePolicy(policy.mode).cargoProfile;
@@ -162,19 +193,19 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
     const buildLabel = threads ? "cargo build (threaded) + wasm-bindgen" : "wasm-pack build";
     report?.(`[${logPrefix}] ${buildLabel} ${packProfileArgs.join(" ")} --target web --out-dir ${pkgDir} --out-name ${wasmBaseName} --no-pack`);
     const t0 = Date.now();
-    await withCargoCompilerInputsV1({manifest:join(componentDir,"Cargo.toml"),cwd:componentDir,arguments:selection.cargo,environment:buildEnv,control},opts.withCargoInputs,async actual=>{
+    proof=await withCargoCompilerInputsV1({manifest:join(componentDir,"Cargo.toml"),cwd:componentDir,arguments:selection.cargo,environment:buildEnv,control},opts.withCargoInputs,async actual=>{
     leased=await acquireCargoBuildLeaseV1({directory:policy.leaseDirectory,buildDirectory:policy.buildDirectory,targetDirectory:cargoOutput,args:selection.cargo,signal:actual.control.signal,control:actual.control});
     const produced=await actual.withWriter(async control=>{
     let capacity: Awaited<ReturnType<typeof acquireCompilerCapacityLeaseV1>> | undefined,retained:RetainedCargoSourcesV1|undefined,bodyFailed=false;
     try{
-    const signal=control.signal;capacity=await acquireCompilerCapacityLeaseV1({request:{kind:"available",maximumParallelism:Math.max(1,Math.min(availableParallelism(),4))},directory:policy.leaseDirectory,control});checkResourceLeaseControl(control);
-    const environment:Record<string,string|undefined>={...actual.environment,SEMIO_COMPILER_CAPACITY_HELD:"true",SEMIO_COMPILER_PARALLELISM:String(capacity.parallelism)};if(!environment.MAKEFLAGS&&!environment.CARGO_MAKEFLAGS)environment.CARGO_BUILD_JOBS=String(cargoJobsV1(capacity.parallelism,environment));
+    const signal=control.signal;capacity=await acquireCompilerCapacityLeaseV1({request:{kind:"available",maximumParallelism:wasmCargoParallelismV1(Math.max(1,Math.min(availableParallelism(),4)),actual.environment)},directory:policy.leaseDirectory,control});checkResourceLeaseControl(control);
+    const environment:Record<string,string|undefined>={...actual.environment,SEMIO_COMPILER_CAPACITY_HELD:"true",SEMIO_COMPILER_PARALLELISM:String(capacity.parallelism)};if(!environment.MAKEFLAGS&&!environment.CARGO_MAKEFLAGS)environment.CARGO_BUILD_JOBS=String(wasmCargoParallelismV1(cargoJobsV1(capacity.parallelism,environment),environment));
     const sources=await port.admit(actual.arguments,{cwd:componentDir,environment,policy,storage:opts.storage,control});
     retained=await RetainedCargoSourcesV1.admit(sources,{workspace:policy.workspaceRoot,directory:`${cargoOutput}-sources`,storage:opts.storage,control,maxSourceBytes:policy.sourceBoundary.maxSourceBytes});
     const held=retained,invoke=async(command:string,args:readonly string[],monitor?:AdmittedCargoSourceRosterV1)=>{
       checkResourceLeaseControl(control);
-      const options={cwd:componentDir,environment,label:logPrefix,signal,control};
-      if(monitor)await runWasmCargoCommandV1(port.run,command,args,options,monitor,held);
+      const options={cwd:componentDir,environment,label:logPrefix,signal,control,...monitor?{compilerBuildDirectory:policy.buildDirectory}:{}};
+      if(monitor){const full=await runWasmCargoCommandV1(port.run,command,args,options,monitor,held);if(full)return full;}
       else await port.run(command,args,options);
       checkResourceLeaseControl(control);
     };
@@ -185,15 +216,16 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
       }
       const cargoWasm = join(cargoOutput, `wasm32-unknown-unknown/${profileOutDir}`, `${crateName.replace(/-/g, "_")}.wasm`);
       const threadedCargoArgs = actual.arguments;
-      await invoke("cargo", threadedCargoArgs,sources);
+      const full=await invoke("cargo", threadedCargoArgs,sources);if(full)return {laneFull:full};
       if (!existsSync(pkgDir)) mkdirSync(pkgDir, { recursive: true });
       await invoke(policy.bindgen.command, [...policy.bindgen.args, cargoWasm, "--out-dir", pkgDir, "--typescript", "--target", "web", "--out-name", wasmBaseName]);
     } else {
       const buildArgs=wasmPackBuildArgumentsV1(actual.arguments,profile,pkgDir,wasmBaseName);
-      await invoke(policy.wasmPack.command,[...policy.wasmPack.args,...buildArgs],sources);
+      const full=await invoke(policy.wasmPack.command,[...policy.wasmPack.args,...buildArgs],sources);if(full)return {laneFull:full};
     }
     report?.(`[${logPrefix}] wasm build done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
-    const provenance=await held.prove([cargoOutput,policy.buildDirectory],t0,control);
+    let provenance:CargoSourceProvenanceV1;
+    try{provenance=await held.prove([cargoOutput,policy.buildDirectory],t0,control);}catch(error){if(error instanceof ConcurrentEditErrorV1&&error.rank===2)return {proof:error};throw error;}
     report?.(`[${logPrefix}] admitted sources ${provenance.sha256} files=${provenance.files} proven=${provenance.proven} deferred=${provenance.deferred.length}`);
 
     if (!existsSync(pkgDir)) mkdirSync(pkgDir, { recursive: true });
@@ -219,12 +251,17 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
       let failed=false,failure:unknown;for(const cleanup of[async()=>{const held=retained;retained=undefined;await held?.close();},async()=>{const held=capacity;capacity=undefined;held?.release();}])try{await cleanup();}catch(error){if(!failed){failed=true;failure=error;}}if(!bodyFailed&&failed)throw failure;
     }
     });
+    if("laneFull" in produced){laneFull=produced.laneFull;return undefined;}
+    if("proof" in produced)return produced.proof;
     await consumeProducedWasmPackageV1(produced.files,produced.owner,{...opts,control:actual.control},()=>undefined,produced.provenance);
     report?.(`[${logPrefix}] owned ${policy.mode}/${wasmBaseName}_bg.wasm consumed (${produced.sz} MiB)`);
     });
   }catch(error){primaryFailed=true;throw error;}finally{
     let failed=false,failure:unknown;for(const cleanup of[async()=>{const held=leased;leased=undefined;try{held?.release();}catch(error){try{await withIssuedResourceOperationV1(opts.control,async()=>{throw error;});}catch{}throw error;}},async()=>rmSync(cargoOutput,{recursive:true,force:true}),async()=>rmSync(packageOutput,{recursive:true,force:true})])try{await cleanup();}catch(error){if(!failed){failed=true;failure=error;}}if(!primaryFailed&&failed)throw failure;
   }
+  return proof;
+  });
+  if(laneFull)throw laneFull;
 }
 
 

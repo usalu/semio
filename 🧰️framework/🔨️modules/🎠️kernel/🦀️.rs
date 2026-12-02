@@ -97,6 +97,7 @@ pub enum ClipboardError {
     EmptySelection,
     IncompatibleMediaType(MediaType),
     ParseFailed(String),
+    Refused(Fault),
 }
 
 impl std::fmt::Display for ClipboardError {
@@ -105,6 +106,7 @@ impl std::fmt::Display for ClipboardError {
             Self::EmptySelection => formatter.write_str("nothing selected to copy"),
             Self::IncompatibleMediaType(media_type) => write!(formatter, "clipboard fragment media type {media_type:?} not accepted by this app"),
             Self::ParseFailed(message) => write!(formatter, "clipboard fragment failed to parse: {message}"),
+            Self::Refused(fault) => formatter.write_str(&fault.message),
         }
     }
 }
@@ -122,6 +124,18 @@ pub struct PluginDocumentTarget {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub space_id: Option<String>,
+}
+
+/// 🪪️ Original result identity; decimal strings preserve 64-bit values across JSON hosts.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct HostEffectOrigin {
+    pub receiver: u32,
+    pub operation: String,
+    pub generation: String,
+    pub sequence: u32,
+    pub attempt: u8,
 }
 
 /// 🐚️ A typed side effect the guest emits toward the host — `📓️design-abi.md` §2, replacing [Design notes](README.md#source-notes-114).
@@ -159,6 +173,12 @@ pub enum Effect {
     LoadDocument {
         pack: Vec<u8>,
         spr: Vec<u8>,
+    },
+    /// 📮️ Replaces a document on behalf of the exact typed-operation result.
+    LoadOperationDocument {
+        pack: Vec<u8>,
+        spr: Vec<u8>,
+        origin: HostEffectOrigin,
     },
     /// 🌐️ Opens an external URL in a new browser tab — the host-bridge substitute for a program
     /// reaching into `web-sys`/`window()` directly, which the plugin capability lint forbids.

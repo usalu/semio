@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {isAbsolute,resolve} from "node:path";
 import {groupV1,peerStorePathV1,platformV1,readTopologyV1} from "../../🗺️topology/🟦️.ts";
-import {compactV1,dryOpenReplicaV1,fleetCompactV1,joinV1,JoinRefusedV1,OriginTakenV1,ReplicaBusyV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
+import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,JoinRefusedV1,OriginTakenV1,ReplicaBusyV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
 import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
 import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
 import {attestPathV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,viewDiffV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
@@ -18,9 +18,12 @@ import {requestRebaseV1} from "../../🌿️git/🟦️.ts";
 import {normaliseHintPathV1,parseHintTextV1,parseHookInputV1,writeHintV1} from "../../🎣️tiers/🟦️.ts";
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import adoptTexts from "../🧲️adopt/📖️texts/🔣️.json" with {type:"json"};
+import conflictTexts from "../📣️conflicts/📖️texts/🔣️.json" with {type:"json"};
+import {acknowledgeConflictsV1,listConflictsV1,pendingNoticeV1,publicConflictV1,readLocalConflictsV1,retrieveConflictV1,type ConflictHomeV1} from "../📣️conflicts/🟦️.ts";
 import {adoptV1,AdoptRefusedV1,type AdoptCategoryV1,type AdoptPlanV1} from "../🧲️adopt/🟦️.ts";
 import {relocateV1,RelocateRefusedV1,type RelocatePhaseV1} from "../📍️relocate/🟦️.ts";
 import {listAccessV1} from "../../🔐️access/🟦️.ts";
+import {editHealthCommandV1} from "../🚒️edit-health/🟦️.ts";
 
 /** 🎛️ Carries the issued phase into the command: where the repository is, the environment, cancellation, the stdout line sink (NDJSON events and reports) and the stderr line sink (human messages). */
 export type ReplicaCommandContextV1=Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal:AbortSignal;write:(line:string)=>void;notice:(line:string)=>void;readStdin?:()=>Promise<string>}>;
@@ -31,7 +34,7 @@ export type ReplicaCommandResultV1=Readonly<{exitCode:number}>;
 /** 🗣️ The languages of all messages; there is no default among them. */
 export type ReplicaLanguageV1="en"|"de";
 
-type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"self-check"|"touch"|"relocate";
+type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts";
 type Variables=Readonly<Record<string,string|number>>;
 
 const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
@@ -52,16 +55,18 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
   "bootstrap-settle":{valued:["--worktree","--store","--lang"],plain:[]},
   sync:{valued:["--worktree","--lang"],plain:["--on","--off"]},
   rebase:{valued:["--worktree","--lang"],plain:[]},
+  "edit-health":{valued:["--worktree","--store","--lang","--wait"],plain:["--json","--own"]},
   repair:{valued:["--worktree","--lang"],plain:[]},
   fleet:{valued:["--worktree","--store","--lang","--wait"],plain:["--json","--diff"]},
   retire:{valued:["--worktree","--store","--lang","--reason"],plain:["--undo","--force"]},
   touch:{valued:["--worktree","--lang"],plain:["--stdin","--hook"]},
+  conflicts:{valued:["--worktree","--store","--lang","--loser","--show","--out"],plain:["--json","--ack"]},
   "self-check":{valued:["--lang"],plain:[]}
  };
 
 /** 💬️ Renders one catalogue message in one language. */
 export function replicaTextV1(language:ReplicaLanguageV1,key:string,variables:Variables={}):string{
- const message=({...texts.messages,...adoptTexts.messages} as Readonly<Record<string,Readonly<Record<ReplicaLanguageV1,string>>>>)[key];
+ const message=({...texts.messages,...adoptTexts.messages,...conflictTexts.messages} as Readonly<Record<string,Readonly<Record<ReplicaLanguageV1,string>>>>)[key];
  if(!message)throw Error(`Declared replica message required: ${key}`);
  return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Replica message variable missing: ${name}`);return String(value);});
 }
@@ -88,7 +93,7 @@ export function formatReplicaBytesV1(bytes:number):string{
 /** 📝️ The closed arguments of one replica operation: valued options by name, the plain flags that were given, for `retire` the origin named as the first argument and for `touch` every argument that is not an option as a path. */
 export type ReplicaArgumentsV1=Readonly<{operation:Operation;target:string|undefined;paths:readonly string[];values:Readonly<Record<string,string>>;flags:ReadonlySet<string>}>;
 
-/** 🧭️ Reads `seed|join|run|status|snapshot|relay|compact|verify|bootstrap-archive|bootstrap-settle|sync|fleet|rebase|repair|retire <origin>|touch <path>…` with its options (`--name value` or `--name=value`); every unknown, misplaced or repeated option is refused in both languages. */
+/** 🧭️ Reads `seed|join|run|status|snapshot|relay|compact|verify|bootstrap-archive|bootstrap-settle|sync|fleet|edit-health|rebase|repair|retire <origin>|touch <path>…` with its options (`--name value` or `--name=value`); every unknown, misplaced or repeated option is refused in both languages. */
 export function parseReplicaArgumentsV1(args:readonly string[]):ReplicaArgumentsV1{
  const operation=args[0];
  if(operation===undefined||!Object.hasOwn(OPTIONS,operation))throw Error(both("error.syntax"));
@@ -143,7 +148,7 @@ async function resolveOptions(parsed:ReplicaArgumentsV1,context:ReplicaCommandCo
  if(groupId===undefined||originId===undefined)throw Error(both("error.identity"));
  groupV1(topology,groupId);
  const given=parsed.values["--store"],storeRoot=given!==undefined?where(context.root,given):machine?.storeRoot??topology.storeMount[platformV1()],defaults=topology.replica,limits=(name:string,fallback:number,minimum:number,maximum:number):number=>parsed.values[name]===undefined?fallback:whole(name,parsed.values[name]!,minimum,maximum);
- return {worktree,storeRoot,options:{worktree,storeRoot,originId,groupId,pollMilliseconds:limits("--poll",defaults.pollMilliseconds,10,60000),scanSeconds:limits("--scan",defaults.scanSeconds,1,3600),debounceMilliseconds:limits("--debounce",defaults.debounceMilliseconds,0,10000),retentionDays:limits("--retention-days",defaults.retentionDays,0,3650),compaction:defaults.compaction,...topology.sidecars===undefined?{}:{sidecars:topology.sidecars}}};
+ return {worktree,storeRoot,options:{worktree,storeRoot,originId,groupId,pollMilliseconds:limits("--poll",defaults.pollMilliseconds,10,60000),scanSeconds:limits("--scan",defaults.scanSeconds,1,3600),debounceMilliseconds:limits("--debounce",defaults.debounceMilliseconds,0,10000),retentionDays:limits("--retention-days",defaults.retentionDays,0,3650),compaction:defaults.compaction,restartStableMilliseconds:defaults.reload.quietSeconds*1000,minimumUptimeMilliseconds:defaults.reload.minimumIntervalSeconds*1000,restartDeferLimitMilliseconds:defaults.reload.maximumDeferSeconds*1000,restartJitterMilliseconds:defaults.reload.jitterSeconds*1000,fullWalkAfterGapMilliseconds:defaults.reload.fullWalkAfterGapSeconds*1000,...topology.sidecars===undefined?{}:{sidecars:topology.sidecars}}};
 }
 
 function reporter(context:ReplicaCommandContextV1,languages:readonly ReplicaLanguageV1[]):(key:string,variables?:Variables)=>void{
@@ -376,11 +381,45 @@ async function relocate(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV
  }
 }
 
+const conflictHomeOf=(worktree:string,storeRoot:string,originId:string):ConflictHomeV1=>({directory:localPathsV1(worktree).directory,storeRoot,originId,now:Date.now});
+
+async function noticeConflicts(home:ConflictHomeV1,say:(key:string,variables?:Variables)=>void):Promise<void>{
+ const pending=await pendingNoticeV1(home).catch(()=>[]);
+ if(pending.length>0)say("conflicts.notice",{count:pending.length});
+}
+
+const sha256Pattern=/^[0-9a-f]{64}$/u;
+
+async function conflicts(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
+ const values=parsed.values,home=conflictHomeOf(options.worktree,options.storeRoot,options.originId),show=values["--show"];
+ if(show!==undefined){
+  if(!sha256Pattern.test(show))throw Error(both("error.value",{option:"--show"}));
+  if(values["--out"]===undefined)throw Error(both("conflicts.out"));
+  const file=where(context.root,values["--out"]),result=await retrieveConflictV1(options.storeRoot,show,file,context.signal);
+  if(result==="ok"){say("conflicts.shown",{sha:show,file,bytes:(await stat(file)).size});return {exitCode:0};}
+  say(result==="missing"?"conflicts.missing":"conflicts.corrupt",{sha:show});
+  return {exitCode:1};
+ }
+ const own=(await readLocalConflictsV1(home)).map(publicConflictV1),loser=values["--loser"];
+ const stored=(await listConflictsV1(options.storeRoot,loser).catch(()=>[])).filter(item=>item.loserOrigin!==options.originId);
+ const records=[...stored,...loser===undefined||loser===options.originId?own:[]].sort((left,right)=>left.atMs-right.atMs);
+ if(parsed.flags.has("--json"))context.write(JSON.stringify(records));
+ else if(records.length===0)say("conflicts.none");
+ else{
+  say("conflicts.header",{count:records.length});
+  for(const item of records)say("conflicts.item",{time:new Date(item.atMs).toISOString(),path:item.path,loser:item.loserOrigin,winner:item.winnerOrigin,operation:item.winnerOperation,sha:item.loserSha256.slice(0,12),state:item.retrievable?"@conflicts.state.retrievable":"@conflicts.state.gone"});
+ }
+ if(parsed.flags.has("--ack"))say("conflicts.acked",{count:await acknowledgeConflictsV1(home)});
+ return {exitCode:0};
+}
+
 async function touch(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
  const hook=parsed.flags.has("--hook"),stdin=parsed.flags.has("--stdin"),worktree=where(context.root,parsed.values["--worktree"]??context.root),read=context.readStdin??(async()=>"");
  if(hook){
   try{
-   if(await machineOf(worktree)===undefined)return {exitCode:0};
+   const machine=await machineOf(worktree);
+   if(machine===undefined)return {exitCode:0};
+   await noticeConflicts(conflictHomeOf(worktree,machine.storeRoot,machine.originId),say);
    const accepted:string[]=[];
    for(const path of parseHookInputV1(await read()))if(await normaliseHintPathV1(worktree,path)!==undefined)accepted.push(path);
    if(accepted.length>0)await writeHintV1(worktree,accepted);
@@ -388,7 +427,9 @@ async function touch(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,s
   return {exitCode:0};
  }
  if((parsed.paths.length>0?1:0)+(stdin?1:0)!==1)throw Error(both("error.touch"));
- if(await machineOf(worktree)===undefined)throw Error(both("error.identity"));
+ const machine=await machineOf(worktree);
+ if(machine===undefined)throw Error(both("error.identity"));
+ await noticeConflicts(conflictHomeOf(worktree,machine.storeRoot,machine.originId),say);
  const accepted:string[]=[];
  for(const path of stdin?parseHintTextV1(await read()):parsed.paths)if(await normaliseHintPathV1(worktree,path)!==undefined)accepted.push(path);
  if(accepted.length===0){say("touch.none",{worktree});return {exitCode:1};}
@@ -426,7 +467,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  if(parsed.operation==="bootstrap-archive"||parsed.operation==="bootstrap-settle")return {exitCode:await runBootstrapCommandV1(parsed.operation,parsed.flags.has("--force")?{...values,"--force":"1"}:values,{root:context.root,signal,write:context.write,say,format:formatReplicaBytesV1})};
  if(parsed.operation==="relocate")return relocate(parsed,context,say);
  if(parsed.operation==="self-check"){
-  const root=resolve(import.meta.dirname,"..",".."),checked0=await selfCheckV1(root,signal),state=checked0.ok?await scratchOrSkipV1(()=>dryOpenReplicaV1(context.root)):null,smoke=checked0.ok&&(state===null||state===skippedV1)?await scratchOrSkipV1(()=>smokeBootV1(signal)):null,skipped=[state===skippedV1?"dry-open":"",smoke===skippedV1?"smoke-boot":""].filter(name=>name!==""),failure=typeof state==="string"?`local state cannot be opened: ${state}`:typeof smoke==="string"?`the daemon does not boot: ${smoke}`:null,checked=failure===null?checked0:{...checked0,ok:false,error:failure},report={...checked,skipped,digest:checked.ok?await codeDigestV1(root).catch(()=>null):null};
+  const root=resolve(import.meta.dirname,"..",".."),checked0=await selfCheckV1(root,signal),state=checked0.ok?await scratchOrSkipV1(()=>dryOpenReplicaV1(context.root)):null,smoke=checked0.ok&&(state===null||state===skippedV1)?await scratchOrSkipV1(()=>smokeBootV1(signal)):null,skipped=[state===skippedV1?"dry-open":"",smoke===skippedV1?"smoke-boot":""].filter(name=>name!==""),failure=typeof state==="string"?`local state cannot be opened: ${state}`:typeof smoke==="string"?`the daemon does not boot: ${smoke}`:null,checked=failure===null?checked0:{...checked0,ok:false,error:failure},report={...checked,...skipped.length===0?{}:{skipped},digest:checked.ok?await codeDigestV1(root).catch(()=>null):null};
   context.write(JSON.stringify(report));
   if(report.ok)say("selfcheck.ok",{modules:report.modules,schemas:report.schemas,texts:report.texts});else say("selfcheck.failed",{error:report.error??"-"});
   if(report.ok&&skipped.length>0)say("selfcheck.skipped",{checks:skipped.join(", "),temporary:tmpdir()});
@@ -451,6 +492,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   return {exitCode:0};
  }
  if(parsed.operation==="retire")return retire(parsed,options,storeRoot,say);
+ if(parsed.operation==="edit-health")return {exitCode:await editHealthCommandV1({worktree:resolved.worktree,storeRoot,originId:options.originId,languages:replicaLanguagesV1(values["--lang"],context.environment),json:parsed.flags.has("--json"),own:parsed.flags.has("--own"),...values["--wait"]===undefined?{}:{waitSeconds:whole("--wait",values["--wait"],0,3600)},write:context.write,signal})};
  if(parsed.operation==="fleet"){
   if(parsed.flags.has("--diff")){
    if(parsed.flags.has("--json")||values["--wait"]!==undefined)throw Error(both("error.fleet.diff"));
@@ -496,7 +538,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   say("run.start",{worktree:resolved.worktree,store:storeRoot,origin:options.originId,group:options.groupId});
   let restarting=false;
   const fallback=readFallbackV1(context.environment);
-  await runV1({...options,watchRoot:context.environment.SEMIO_FLEET_CODE_WATCH,...fallback===undefined?{}:{fallback}},signal,event=>{
+  await runV1({...options,editHealth:true,watchRoot:context.environment.SEMIO_FLEET_CODE_WATCH,...fallback===undefined?{}:{fallback}},signal,event=>{
    if(event.event==="restarting")restarting=true;
    if(event.event==="store-stuck")say("event.store-stuck",{seconds:String(event.seconds??0),reason:event.reason??"-"});
    if(event.event==="restart-refused")say("event.restart-refused",{digest:(event.reason??"").slice(0,12),reason:event.message??"-"});
@@ -504,6 +546,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
    if(event.event==="retired")say("event.retired",{origin:options.originId,by:event.origin??"-",reason:event.message===""?"-":event.message??"-"});
    if(event.event==="superseded")say("event.superseded",{path:event.path??"",winner:event.winner??"",reason:event.reason??"-"});
    if(event.event==="stale-republish")say("event.stale-republish",{path:event.path??""});
+   if(event.event==="conflict")say("event.conflict",{path:event.path??"",winner:event.winner??"-",sha:(event.loser??"").slice(0,12)});
    if(event.event==="merged")say("event.merged",{path:event.path??"",lost:event.lost??""});
    if(event.event==="stale-base")say("event.stale-base",{path:event.path??"",seconds:String(event.seconds??0)});
    if(event.event==="drift")say("event.drift",{fields:event.reason??"-",attempt:event.count??0});
@@ -518,11 +561,13 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   if(parsed.flags.has("--json"))context.write(JSON.stringify(report));
   else{
    showStatus(report,say);
+   await noticeConflicts(conflictHomeOf(options.worktree,options.storeRoot,options.originId),say);
    if(report.reachable){const fleet=await fleetReportV1(storeRoot,Date.now(),signal).catch(()=>undefined);if(fleet!==undefined&&(fleet.rows.length>0||fleet.warnings.length>0))showFleet(fleet,say,"status.fleet.header");}
    await showPeerStores(options.groupId,options.originId,say);
   }
   return {exitCode:0};
  }
+ if(parsed.operation==="conflicts")return conflicts(parsed,options,context,say);
  if(parsed.operation==="snapshot"){
   const result=await snapshotV1(storeRoot,options.originId,signal,sink);
   if(result===undefined)say("snapshot.empty");else say("snapshot.done",{entries:result.entries,file:result.file,state:result.created?"@snapshot.created":"@snapshot.existing"});

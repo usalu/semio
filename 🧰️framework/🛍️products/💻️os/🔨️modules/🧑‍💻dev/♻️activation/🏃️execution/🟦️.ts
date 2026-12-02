@@ -63,6 +63,7 @@ import { publishActivatedExtension } from "../📥️installation/🟦️.ts";
 import { activationFilesDigest, collectActivationArtifactsV1 } from "../🔖️identity/🟦️.ts";
 
 import { stagedComponentFacts } from "../🔍️freshness/🟦️.ts";
+import { hostStaleActivationV1 } from "../🔁️host-stale/🟦️.ts";
 
 import { playgroundCatalog } from "../../../🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts";
 
@@ -85,9 +86,17 @@ class ActivationScript extends BundleScript {
       for (const directory of [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY]) for (const [name, path] of artifactFiles(join(moduleRoot, directory))) support.set(join(directory, name), path);
       const fontControl=createRequestedIssuedResourceControlV1(scriptCompilerAdmissionControlV1(this.invocation,"activation:font-digest",60000),0,controller.signal),supportDigest=await withInfiniteFontArtifactV1(repoRoot,profile,this.invocation,fontControl,async artifact=>{support.set(FONT_ASSET,join(artifact.path,FONT_ASSET));try{return await activationFilesDigest(support,fontControl.signal);}finally{support.delete(FONT_ASSET);}});
       const verdicts = session.plugins.map((plugin: { readonly pluginId: string }) => preparedComponentVerdict(stagedComponentFacts(moduleRoot, plugin.pluginId)));
-      const healthy = healthyPreparedComponents(verdicts, playgroundCatalog().find((row) => row.variant === variant)?.pluginId ?? variant);
+      const hostId = playgroundCatalog().find((row) => row.variant === variant)?.pluginId ?? variant;
+      const healthy = healthyPreparedComponents(verdicts, hostId);
       for (const line of preparedComponentReportLines(healthy.excluded, `repo run @semio-tech/framework-os-dev:activate-${variant}-${renderer}-${profile}`)) console.warn(line);
-      if (healthy.refusal) throw new Error(healthy.refusal);
+      if (healthy.refusal) {
+        const host = healthy.excluded.find(row => row.pluginId === hostId);
+        if (host?.kind === "stale") {
+          const path = join(moduleRoot, moduleDirectoryName(hostId, runtimeCatalogBuildInventoryV1().moduleDirectories));
+          throw hostStaleActivationV1(host, hostId, path);
+        }
+        throw new Error(healthy.refusal);
+      }
       const completed = await collectActivationArtifactsV1(healthy.prepared.map(pluginId => {
         const moduleDirectory = join(moduleRoot, moduleDirectoryName(pluginId, runtimeCatalogBuildInventoryV1().moduleDirectories));
         const catalogEntry = catalog.get(pluginId);

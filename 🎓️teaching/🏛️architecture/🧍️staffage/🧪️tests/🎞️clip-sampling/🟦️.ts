@@ -8,7 +8,7 @@ import { easeLinear, easeQuadIn, easeQuadOut } from "d3-ease";
 import { MathUtils } from "three";
 import { describe, expect, it } from "vitest";
 import type { Asset, Ease } from "../../🧬️schema/🟦️.ts";
-import { clipOf, contactsAt, ease, frameAt, phaseAt, sampleClip, sampleTrack, wrapTime } from "../../🔨️modules/🎞️animation/🟦️.ts";
+import { clipOf, contactsAt, cycleOf, ease, frameAt, phaseAt, sampleClip, sampleTrack, wrapTime } from "../../🔨️modules/🎞️animation/🟦️.ts";
 import { samplingAsset } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 
@@ -32,6 +32,16 @@ describe("🎞️ clip sampling", () => {
 
   it("wraps looping times and clamps others", () => {
     for (const { t, duration, loop, value } of fixture.wrap) expect(wrapTime(t, duration, loop)).toBeCloseTo(value, 12);
+  });
+
+  it("chooses representable cycle boundaries without swallowing adjacent instants", () => {
+    for (const [duration, cycle] of fixture.cycleBoundaries) {
+      const boundary = duration * cycle;
+      expect(cycleOf(boundary, duration, true)).toBe(cycle);
+      expect(wrapTime(boundary, duration, true)).toBe(0);
+      expect(cycleOf(boundary - 1e-8, duration, true)).toBe(cycle - 1);
+      expect(cycleOf(boundary + 1e-8, duration, true)).toBe(cycle);
+    }
   });
 
   it("numbers frames by floor(t · fps + 1e-9)", () => {

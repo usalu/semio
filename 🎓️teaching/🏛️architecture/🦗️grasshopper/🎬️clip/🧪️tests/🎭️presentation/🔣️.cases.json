@@ -5,6 +5,16 @@
   "excluded": ["🎨️visuals", "🧪️tests", "🧪️cases", "🧱️model"],
   "chapters": [],
   "sequence_dispatch": {"before": "prepare", "after": "complete", "seconds": 0.25, "expected": ["prepare", "FadeIn", "complete"]},
+  "anatomy_labels": {
+    "canvas": {
+      "position": [2.3, -1.4],
+      "text": {"en": "[1] exists in 24 branches · 24 capsules", "de": "[1] existiert in 24 Ästen · 24 Kapseln"}
+    },
+    "viewport": [
+      {"spot": [3.4, -1.0, 0.0], "offset": [-0.6, 0.0], "text": {"en": "ΔZ 0 → 0.0 m", "de": "ΔZ 0 → 0,0 m"}},
+      {"spot": [6.25, -1.0, 0.0], "offset": [0.6, 0.0], "text": {"en": "ΔZ 8 → 22.4 m", "de": "ΔZ 8 → 22,4 m"}}
+    ]
+  },
   "widgets": {
     "components": ["Center Box", "Series", "Graft Tree"],
     "wire_kinds": ["item", "list", "tree"],

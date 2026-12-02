@@ -88,8 +88,19 @@ impl OriginalRenderInteractionStamp<'_> {
                         frame.domain = Some(domain_id);
                     }
                 }
-                if let Some(domain_id) = frame.domain.as_ref() {
-                    if self.derive_node_presence(frame.node, state, &interaction, domain_id.as_str(), body_key, own_color).await? {
+                if let Component::Table(props) = &frame.node.component {
+                    if let Some(domain_id) = props.interaction_domain.clone() {
+                        frame.domain = Some(domain_id);
+                    }
+                }
+                if let Some(domain_id) = frame.domain.clone() {
+                    if let Component::TableRow(row) = &frame.node.component {
+                        for cell_id in row.cell_ids.iter() {
+                            if self.derive_key_presence(cell_id.as_str(), state, &interaction, domain_id.as_str(), body_key, own_color).await? {
+                                marked.insert(cell_id.to_string());
+                            }
+                        }
+                    } else if self.derive_key_presence(frame.node.key.as_str(), state, &interaction, domain_id.as_str(), body_key, own_color).await? {
                         marked.insert(frame.node.key.to_string());
                     }
                 }
@@ -106,7 +117,7 @@ impl OriginalRenderInteractionStamp<'_> {
     }
 
     /// 🧹️ Pushes one CLEARED `PresenceUpdate` per node key this body marked last render and did not
-    /// mark this render, then records `marked` as the new set. `derive_node_presence` reports only
+    /// mark this render, then records `marked` as the new set. `derive_key_presence` reports only
     /// nodes with something to say and `PresenceHub::record_own` holds own presence until it is
     /// overwritten, so this diff is the only write that ever says "this row is no longer selected" —
     /// without it a deselect is invisible and every renderer keeps the stale mark.
@@ -124,13 +135,12 @@ impl OriginalRenderInteractionStamp<'_> {
         Ok(())
     }
 
-    /// 👥️ M2: derives `node`'s `PresenceUpdate` (if it has any own/peer selection or hover on
+    /// 👥️ M2: derives the `PresenceUpdate` of the pick id `key` (a tree node's key, or a table cell's `cell_ids` entry; if it has any own/peer selection or hover on
     /// `domain_id`) and pushes it onto `self.pending_presence`, answering whether it marked the node.
     /// A node with nothing to report is skipped entirely — an idle node costs no outbox entry,
     /// matching `PresenceHub::flush`'s own "only dirty keys" contract downstream; the `false` answer
     /// is what `retire_dropped_presence` diffs against to retire a mark this render dropped.
-    async fn derive_node_presence(&mut self, node: &TreeNode, state: &protocol::InteractionState, interaction: &InteractionView<'_>, domain_id: &str, body_key: &str, own_color: Option<u8>) -> UiAssemblyResult<bool> {
-        let key = node.key.as_str();
+    async fn derive_key_presence(&mut self, key: &str, state: &protocol::InteractionState, interaction: &InteractionView<'_>, domain_id: &str, body_key: &str, own_color: Option<u8>) -> UiAssemblyResult<bool> {
         let own_selected = state.selection.get(domain_id).is_some_and(|selection| selection.ids.iter().any(|id| id == key));
         let own_hovered = self.interaction_hover.get(domain_id).is_some_and(|hover| hover.ids.iter().any(|id| id == key));
         let selecting = interaction.peers_selecting(domain_id, key);
@@ -161,7 +171,7 @@ impl OriginalRenderInteractionStamp<'_> {
         }
         self.pending_presence.push(PresenceUpdate {
             surface: SurfaceId::try_from(body_key).map_err(|_| ui_assembly_error("presence.surface"))?,
-            node_key: node.key.to_string(),
+            node_key: key.to_string(),
             own: OwnPresence { hovered: own_hovered, selected: own_selected, previewed: false, color: own_color },
             peers: marks.into_iter().collect(),
             ttl_ms: PRESENCE_TTL_MS,

@@ -37,6 +37,12 @@ test("the hub registration fixture agrees with the editor and viewer app ids the
   for (const app of fixture.apps) expect(app.id).toMatch(/^s\.process\.process3d@1\/\*#(editor|viewer)$/);
 });
 
+test("the hub registration fixture agrees with the active descriptor examples", () => {
+  const fixture = read(pairs[1]!.fixture) as { examples: string[] };
+  const descriptor = read(resolve(hub, "🧩️component/🔣️.json")) as { manifest: { examples: { id: string }[] } };
+  expect(descriptor.manifest.examples.map((example) => example.id)).toEqual(fixture.examples);
+});
+
 test("the genesis fixture agrees with the authored genesis source", () => {
   const fixture = read(pairs[2]!.fixture) as { schema: string; maximumInitialPackBytes: number; artifactKind: string };
   const source = readFileSync(resolve(genesis, "🦀️.rs"), "utf8");

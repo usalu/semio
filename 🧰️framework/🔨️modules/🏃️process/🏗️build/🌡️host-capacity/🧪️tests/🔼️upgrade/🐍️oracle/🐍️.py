@@ -147,9 +147,9 @@ def evaluate(policy,host,ledger,waiters,now):
                 bypasses=len([g for g in ledger if g["id"]!=r["id"] and g.get("quiet") is not True and g["admittedAtMs"]>=waiter["arrivedAtMs"]])
                 if reservable and (waited>=w_["bypassMilliseconds"] or bypasses>=w_["maximumBypasses"]):
                     if drains:state["blocked"]=True
-                    else:state["reserved"]=True
+                    elif waited<w_["agingMilliseconds"]:state["reserved"]=True
                 elif drains:heads.append({"bypasses":bypasses})
-    return {"floorMegabytes":floor,"unrealizedMegabytes":unrealized,"headroomMegabytes":headroom,"binding":binding,"loadRoom":reported,"decisions":decisions}
+    return {"floorMegabytes":floor,"unrealizedMegabytes":unrealized,"headroomMegabytes":headroom,"binding":binding,"loadRoom":reported,"reachableMegabytes":min(drained_room,drained_budget),"decisions":decisions}
 
 UNIT=1_000_000
 def forecast(policy,estimates,store,leaf,now):

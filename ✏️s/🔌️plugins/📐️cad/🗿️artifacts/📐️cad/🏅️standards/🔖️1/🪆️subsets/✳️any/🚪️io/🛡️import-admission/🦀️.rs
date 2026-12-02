@@ -29,6 +29,11 @@ pub fn cad_import_slices(bytes: usize) -> usize {
 pub fn cad_import_memory_admits(bytes: usize, resident: usize, refusal_ceiling: usize) -> bool {
     resident.saturating_add(bytes.saturating_mul(CAD_IMPORT_WORKING_SET_FACTOR)) <= refusal_ceiling
 }
+
+/// 📐️ The exact byte length of a binary STL holding `triangles` triangles (an 84-byte header and 50 bytes each), `None` where the length overflows: sizes are 64-bit and checked on every target, so no 32-bit `usize` can wrap or panic on a hostile count.
+pub fn cad_import_stl_binary_bytes(triangles: u64) -> Option<u64> {
+    triangles.checked_mul(50)?.checked_add(84)
+}
 //#endregion 🔖️Limits
 
 //#region 🔖️Format
@@ -99,8 +104,8 @@ impl CadImportFormat {
             return Some(Self::Glb);
         }
         if head.len() >= 84 && total >= 84 {
-            let triangles = u32::from_le_bytes([head[80], head[81], head[82], head[83]]) as usize;
-            if total == 84 + 50 * triangles {
+            let triangles = u64::from(u32::from_le_bytes([head[80], head[81], head[82], head[83]]));
+            if cad_import_stl_binary_bytes(triangles).is_some_and(|expected| u64::try_from(total).is_ok_and(|total| total == expected)) {
                 return Some(Self::Stl);
             }
         }

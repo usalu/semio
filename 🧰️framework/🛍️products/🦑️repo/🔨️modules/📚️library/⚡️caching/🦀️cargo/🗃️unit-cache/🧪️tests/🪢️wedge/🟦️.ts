@@ -134,14 +134,23 @@ test("the whole-host wait and the offload slot wait are bounded and leave no cla
  expect(tryAcquireRemoteWaitV1(root,0)).toBeUndefined();
 });
 
-test("a broker that never admits is waited out at its bound, then the slot is taken and the bilingual line names the bound",async()=>{
+test("a unit whose broker headroom times out leaves the compile slot free and reports the bound",async()=>{
  const root=mkdtempSync(join(tmpdir(),"wh-")),endpoint=join(root,"b.sock"),reports:string[]=[];scratch.push(root);
  const broker=createServer(socket=>{socket.on("error",()=>undefined);let text="";socket.on("data",chunk=>{text+=chunk;if(!text.includes("\n"))return;text="";socket.end(JSON.stringify({v:1,op:"headroom",wait:true})+"\n");});});servers.push(broker);
  await new Promise<void>(done=>broker.listen(endpoint,done));
  const facts={crate:"syn",package:"syn",version:"2.0.0",target:"host",crateTypes:["lib"],outDir:"/o",extraFilename:"-1",source:"/s/lib.rs",manifestDir:"/s",primary:false,buildScriptOutDir:null,externs:[]} as unknown as AdmitFactsV1;
  const admission=await awaitCompileAdmissionV1({root,slots:1,crate:"syn",since:Date.now(),environment:{SEMIO_BUILD_BROKER:endpoint,SEMIO_BUILD_PASS:"p1"},facts,alone:false,report:text=>reports.push(text),event:NOISE,bounds:{headroomMaximumWaitMilliseconds:300,headroomPauseMilliseconds:20}});
- expect(admission.timedOut).toBe("headroom");expect(admission.slot).toBeDefined();expect(reports[0]).toContain("did not admit the unit");expect(reports[0]).toContain("nicht zugelassen");
- admission.slot!.release();
+ const otherUnit=tryAcquireSlotV1(root,1);
+ try{
+  expect(admission.timedOut).toBe("headroom");
+  expect(admission.slot).toBeUndefined();
+  expect(otherUnit).toBeDefined();
+  expect(reports[0]).toContain("did not admit the unit");
+  expect(reports[0]).toContain("nicht zugelassen");
+ }finally{
+  otherUnit?.release();
+  admission.slot?.release();
+ }
 });
 
 test("a wait that fails still takes the parked claim back before the error goes on, and a short wait never parks",async()=>{

@@ -1,0 +1,353 @@
+{
+ "version": 1,
+ "plans": [
+  {
+   "id": "agrees",
+   "differs": [],
+   "exclude": "absent",
+   "pending": "none",
+   "remedies": [],
+   "status": "converged"
+  },
+  {
+   "id": "m06 exclude and tracked ignored",
+   "differs": [
+    "guards.infoExclude",
+    "guards.trackedIgnored"
+   ],
+   "exclude": "present",
+   "pending": "none",
+   "remedies": [
+    {
+     "remedy": "clear-exclude",
+     "auto": true,
+     "fields": [
+      "guards.infoExclude",
+      "guards.trackedIgnored"
+     ]
+    }
+   ],
+   "status": "waiting"
+  },
+  {
+   "id": "tracked ignored without private rules",
+   "differs": [
+    "guards.trackedIgnored"
+   ],
+   "exclude": "absent",
+   "pending": "none",
+   "remedies": [
+    {
+     "remedy": "report-tracked-ignored",
+     "auto": false,
+     "fields": [
+      "guards.trackedIgnored"
+     ]
+    }
+   ],
+   "status": "blocked"
+  },
+  {
+   "id": "m07 code refused",
+   "differs": [
+    "code"
+   ],
+   "exclude": "absent",
+   "pending": "refused",
+   "remedies": [
+    {
+     "remedy": "code-refused",
+     "auto": false,
+     "fields": [
+      "code"
+     ]
+    }
+   ],
+   "status": "blocked"
+  },
+  {
+   "id": "code without a verdict yet",
+   "differs": [
+    "code"
+   ],
+   "exclude": "absent",
+   "pending": "none",
+   "remedies": [
+    {
+     "remedy": "code-adopting",
+     "auto": true,
+     "fields": [
+      "code"
+     ]
+    }
+   ],
+   "status": "waiting"
+  },
+  {
+   "id": "manifest",
+   "differs": [
+    "manifest"
+   ],
+   "exclude": "absent",
+   "pending": "none",
+   "remedies": [
+    {
+     "remedy": "rescan",
+     "auto": true,
+     "fields": [
+      "manifest"
+     ]
+    }
+   ],
+   "status": "waiting"
+  },
+  {
+   "id": "head and stage tree share one remedy",
+   "differs": [
+    "head.commit",
+    "indexTree"
+   ],
+   "exclude": "absent",
+   "pending": "none",
+   "remedies": [
+    {
+     "remedy": "git-heal",
+     "auto": true,
+     "fields": [
+      "head.commit",
+      "indexTree"
+     ]
+    }
+   ],
+   "status": "waiting"
+  },
+  {
+   "id": "view only",
+   "differs": [
+    "view.digest"
+   ],
+   "exclude": "absent",
+   "pending": "none",
+   "remedies": [
+    {
+     "remedy": "view-differs",
+     "auto": false,
+     "fields": [
+      "view.digest"
+     ]
+    }
+   ],
+   "status": "blocked"
+  },
+  {
+   "id": "case guards share one remedy",
+   "differs": [
+    "guards.caseIgnore",
+    "guards.caseMismatch",
+    "guards.trackedRefused",
+    "guards.modeMismatch",
+    "guards.pins"
+   ],
+   "exclude": "absent",
+   "pending": "none",
+   "remedies": [
+    {
+     "remedy": "guards-differ",
+     "auto": false,
+     "fields": [
+      "guards.caseIgnore",
+      "guards.caseMismatch",
+      "guards.trackedRefused",
+      "guards.modeMismatch",
+      "guards.pins"
+     ]
+    }
+   ],
+   "status": "blocked"
+  },
+  {
+   "id": "code and exclude together stay blocked by the refusal",
+   "differs": [
+    "code",
+    "guards.infoExclude"
+   ],
+   "exclude": "present",
+   "pending": "refused",
+   "remedies": [
+    {
+     "remedy": "clear-exclude",
+     "auto": true,
+     "fields": [
+      "guards.infoExclude"
+     ]
+    },
+    {
+     "remedy": "code-refused",
+     "auto": false,
+     "fields": [
+      "code"
+     ]
+    }
+   ],
+   "status": "blocked"
+  },
+  {
+   "id": "exclude cleared this round",
+   "differs": [
+    "guards.infoExclude"
+   ],
+   "exclude": "present",
+   "pending": "none",
+   "remedies": [
+    {
+     "remedy": "clear-exclude",
+     "auto": true,
+     "fields": [
+      "guards.infoExclude"
+     ]
+    }
+   ],
+   "status": "healing",
+   "healed": true
+  }
+ ],
+ "reports": [
+  {
+   "id": "the report the daemon knew",
+   "line": {
+    "version": 1,
+    "ok": true,
+    "digest": "3b3ffd7fccb1b5204f8f984449e685c45e81547c981d208a8c9882b0426694a7",
+    "modules": 50,
+    "schemas": 30,
+    "texts": 4,
+    "error": null
+   },
+   "accepted": true
+  },
+  {
+   "id": "the 11/30 report with an empty skipped list",
+   "line": {
+    "version": 1,
+    "ok": true,
+    "digest": "3b3ffd7fccb1b5204f8f984449e685c45e81547c981d208a8c9882b0426694a7",
+    "modules": 50,
+    "schemas": 30,
+    "texts": 4,
+    "error": null,
+    "skipped": []
+   },
+   "accepted": true
+  },
+  {
+   "id": "skipped names a step",
+   "line": {
+    "version": 1,
+    "ok": true,
+    "digest": "3b3ffd7fccb1b5204f8f984449e685c45e81547c981d208a8c9882b0426694a7",
+    "modules": 50,
+    "schemas": 30,
+    "texts": 4,
+    "error": null,
+    "skipped": [
+     "dry-open"
+    ]
+   },
+   "accepted": true
+  },
+  {
+   "id": "a member of a newer child is ignored",
+   "line": {
+    "version": 1,
+    "ok": true,
+    "digest": "3b3ffd7fccb1b5204f8f984449e685c45e81547c981d208a8c9882b0426694a7",
+    "modules": 50,
+    "schemas": 30,
+    "texts": 4,
+    "error": null,
+    "future": {
+     "a": 1
+    }
+   },
+   "accepted": true
+  },
+  {
+   "id": "a failed check keeps its error",
+   "line": {
+    "version": 1,
+    "ok": false,
+    "digest": null,
+    "modules": 50,
+    "schemas": 30,
+    "texts": 4,
+    "error": "Cannot find module"
+   },
+   "accepted": true
+  },
+  {
+   "id": "a wrong version is refused",
+   "line": {
+    "version": 2,
+    "ok": true,
+    "digest": "3b3ffd7fccb1b5204f8f984449e685c45e81547c981d208a8c9882b0426694a7",
+    "modules": 50,
+    "schemas": 30,
+    "texts": 4,
+    "error": null
+   },
+   "accepted": false
+  },
+  {
+   "id": "a digest that is no sha256 is refused",
+   "line": {
+    "version": 1,
+    "ok": true,
+    "digest": "abc",
+    "modules": 50,
+    "schemas": 30,
+    "texts": 4,
+    "error": null
+   },
+   "accepted": false
+  },
+  {
+   "id": "a negative count is refused",
+   "line": {
+    "version": 1,
+    "ok": true,
+    "digest": "3b3ffd7fccb1b5204f8f984449e685c45e81547c981d208a8c9882b0426694a7",
+    "modules": -1,
+    "schemas": 30,
+    "texts": 4,
+    "error": null
+   },
+   "accepted": false
+  },
+  {
+   "id": "a missing member is refused",
+   "line": {
+    "version": 1,
+    "ok": true,
+    "digest": "3b3ffd7fccb1b5204f8f984449e685c45e81547c981d208a8c9882b0426694a7",
+    "modules": 50,
+    "schemas": 30,
+    "error": null
+   },
+   "accepted": false
+  },
+  {
+   "id": "skipped that is no list is refused",
+   "line": {
+    "version": 1,
+    "ok": true,
+    "digest": "3b3ffd7fccb1b5204f8f984449e685c45e81547c981d208a8c9882b0426694a7",
+    "modules": 50,
+    "schemas": 30,
+    "texts": 4,
+    "error": null,
+    "skipped": "dry-open"
+   },
+   "accepted": false
+  }
+ ]
+}

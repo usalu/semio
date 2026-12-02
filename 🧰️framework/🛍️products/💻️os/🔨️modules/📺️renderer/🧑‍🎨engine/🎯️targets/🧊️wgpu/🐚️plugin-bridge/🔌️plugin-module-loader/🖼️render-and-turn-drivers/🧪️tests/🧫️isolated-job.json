@@ -1,0 +1,5 @@
+[
+  { "name": "long isolated job completes", "terminalStep": 40, "cancelAtYield": false, "steps": 40, "wakes": 1, "cancel": 0, "complete": true },
+  { "name": "two admissions publish two wakes", "terminalStep": 65, "cancelAtYield": false, "steps": 65, "wakes": 2, "cancel": 0, "complete": true },
+  { "name": "retired isolated job cancels", "terminalStep": 40, "cancelAtYield": true, "steps": 32, "wakes": 1, "cancel": 1, "complete": false }
+]

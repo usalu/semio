@@ -1,0 +1,23 @@
+# Release bootstrap and link budget audit
+
+The smallest genuine managed bootstrap exposed by the connected owner is its authentication-only route. It retains the full canonical Hub and fresh trusted catalog selected as `stdio,stdio-pdf,gis,space`, validates and publishes the Stdio/GIS candidate, and runs authentication inside the retained host and catalog lifetimes. It skips the MCP build and browser, but does not retain its private catalog after return; it is not the full journey. `check-authority` is cheaper but only checks original release authority and loads three providers, proving no build or catalog. Full `run` additionally builds and retains the canonical MCP executable and starts the browser runner. The exact full route requires prepared current activation assets.
+
+From the workspace root, after the active Cargo has finished and source edits have settled:
+
+```sh
+SEMIO_BUILD_MODE=release SEMIO_OFFLOAD=never SEMIO_UNIT_CACHE_REMOTE=off SEMIO_SOURCE_SNAPSHOT_MODE=on repo --tool=semio exec --projects=os-hub -- repo '../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/connected-pdf-owner.ts' run --auth-only
+```
+
+Remove `--auth-only` for full proof. The project-scoped managed exec supplies original release caller capabilities; `--configuration=release` does not supply them to exec. Let the owner use its Cargo admission, Cargo workspace and artifact staging providers, and let the normal capacity scheduler queue or refuse the request. Do not substitute prototype artifacts or bypass admission. Source snapshot mode alone does not freeze this exec; inspect actual Cargo producer source roots and provenance. Fresh PDF, Space and Stdio activation receipts and activation root are needed for the full runner, not authentication-only.
+
+The prototype profile report establishes that its PDF/Space/Stdio-only component selection uses LTO off and that release settings remain unchanged. The reported actual four-PDF prototype build at `c84318db8468` passing with managed final class 3072 establishes that exact prototype build only, not the release umbrella's link peak or trusted release catalog. The admission audit records cold non-host LTO component-final fallback 6144 MiB, lean non-LTO fallback 3072 MiB, and history estimates from profile-matched peaks; 6144 is a scheduling fallback, not a measured minimum. It does not demonstrate current available capacity or a successful release umbrella link.
+
+Historical PDF component measurements in `🧠️pdf-model-compile-memory.md` show LTO off at 3.49 GB, thin LTO at 5.55 GB, and fat LTO killed at 8.87 GB; these are earlier builds/profiles, not measurements of the current exact release umbrella. The browser journey records an earlier component link killed at 6.79 GB alongside other large compilers and other links completing at 5.08 and 4.40 GB. These establish genuine link-memory risk and sensitivity to concurrent load, not a current release failure or validated release headroom. The unrelated native test link warnings of 4.8–5.3 GB are not component release measurements. Admission must decide using applicable current history; wait for other Cargo work, and do not infer safety from the prototype 3072 class.
+
+Read-only audit; no Cargo, browser, or production source change. Sources: `connected-pdf-owner.ts`, `📓️connected-pdf-owner.md`, `🧭️connected-prerequisites.md`, `🧭️wasm-link-admission.md`, `🏗️pdf-prototype-profile.md`, `🧠️pdf-model-compile-memory.md`, and `🌐️pdf-browser-journey.md`.
+
+## Prototype umbrella peak and release topology
+
+The host warden sampled the rebuilt prototype umbrella at 4,113 MB against the 4,096 MB final-link ceiling, then the managed Cargo run started the PDF 1.4 shard. The unit-cache wrapper can refuse an over-ceiling unit under `fail` enforcement. The current checked-in policy selects `report`; use the recorded Cargo outcome and the four-file custody receipt for acceptance. This sample establishes neither release capacity nor a passing release build.
+
+The prototype profile already selects the component-lean configuration for this four-component set. The production trusted catalog selects the aggregate PDF runtime and publishes a single verified component with its descriptor and receipt. The browser bridge can route an explicit component-id-to-factory table, while governed production materialization currently maps that table to the aggregate. If the release build cannot run at its governed reservation, the architectural reduction is to derive and verify the combined descriptor from the real domain shards and publish those same individually receipted shards in production. The development staging output cannot stand in for that release change.

@@ -22,7 +22,7 @@ fn is_repository_root(path: &Path) -> Result<bool, String> {
     workspace_identity::is_workspace_root(path, |source| semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| matches!(value.get("workspaces"), Some(semio_framework_pack_json::Value::Array(_) | semio_framework_pack_json::Value::Object(_)))).map_err(|error| error.to_string()))
 }
 
-use semio_os_run::{plan, register_builtin_converters, MediaCache, NodeDocumentLoadProgress, RunSink, SpaceBundle, SpaceRunner, WasmtimeNodeHost};
+use semio_os_run::{plan, register_builtin_converters, select_workflow_target, MediaCache, NodeDocumentLoadProgress, RunSink, SpaceBundle, SpaceRunner, WasmtimeNodeHost};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -206,10 +206,6 @@ fn main() {
             std::process::exit(1);
         }
     };
-    if args.watch {
-        eprintln!("[os run] --watch is not implemented yet — re-run the command instead for now (see HEADLESS-MEDIA-CONTRACT follow-up)");
-        std::process::exit(1);
-    }
     if let Err(error) = run(&args) {
         eprintln!("[os run] {error}");
         std::process::exit(1);
@@ -253,20 +249,99 @@ async fn persist_run(bundle: &SpaceBundle, sink: &RunSink) -> Result<(), Box<dyn
 /// crate's own tests (and `SpaceRunner`'s internal test module) keep `semio_framework_async::block_on`
 /// as their own SEPARATE, `#[cfg(test)]`-sanctioned bridge (R4 clause 5), so nothing there changes.
 fn run(args: &Args) -> Result<(), Box<dyn std::error::Error>> {
-    semio_framework_async::block_on(run_async(args))
+    semio_framework_async::block_on(async { if args.watch { watch(args).await } else { run_async(args, None, None).await } })
 }
 
-async fn run_async(args: &Args) -> Result<(), Box<dyn std::error::Error>> {
+/// 👁️ Receives the provisioner's ready/event stream and reruns captured selected inputs.
+async fn watch(args: &Args) -> Result<(), Box<dyn std::error::Error>> {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{mpsc, Mutex};
+    use std::time::Duration;
+    let cancellation = semio_framework_async::CancelToken::root_now();
+    let receiver_cancel = cancellation.clone();
+    let overflow = Arc::new(AtomicBool::new(false));
+    let receiver_overflow = Arc::clone(&overflow);
+    let failure = Arc::new(Mutex::new(None::<String>));
+    let receiver_failure = Arc::clone(&failure);
+    let (ready_send, ready_receive) = mpsc::sync_channel(1);
+    let (events_send, events_receive) = mpsc::sync_channel(64);
+    std::thread::spawn(move || {
+        let mut reader = std::io::BufReader::new(std::io::stdin());
+        if let Err(error) = semio_os_run::receive_studio_watch_ready(&mut reader) {
+            let _ = ready_send.send(Err(error));
+            receiver_cancel.cancel_now();
+            return;
+        }
+        if ready_send.send(Ok(())).is_err() { return; }
+        loop {
+            match semio_os_run::receive_studio_watch_event(&mut reader) {
+                Ok(Some(event)) => match events_send.try_send(event) {
+                    Ok(()) => {},
+                    Err(mpsc::TrySendError::Full(_)) => receiver_overflow.store(true, Ordering::Release),
+                    Err(mpsc::TrySendError::Disconnected(_)) => break,
+                },
+                Ok(None) => break,
+                Err(error) => { *receiver_failure.lock().expect("watch failure lock") = Some(error); break; },
+            }
+        }
+        receiver_cancel.cancel_now();
+    });
+    ready_receive.recv().map_err(|error| error.to_string())?.map_err(|error| format!("Studio watch: {error}"))?;
+    let mut scope: Option<semio_os_run::StudioWatchScope> = None;
+    let mut required_history = BTreeSet::new();
+    let mut pending = true;
+    while !cancellation.is_cancelled_now() {
+        if overflow.swap(false, Ordering::AcqRel) { pending = true; }
+        while let Ok(event) = events_receive.try_recv() {
+            if scope.as_ref().map_or(true, |scope| scope.affected(&event).unwrap_or(true)) { pending = true; }
+        }
+        if !pending {
+            match events_receive.recv_timeout(Duration::from_millis(250)) {
+                Ok(event) => if scope.as_ref().map_or(true, |scope| scope.affected(&event).unwrap_or(true)) { pending = true; },
+                Err(mpsc::RecvTimeoutError::Timeout) => {},
+                Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            }
+            continue;
+        }
+        pending = false;
+        let captured = semio_os_run::capture_studio_watch_inputs(&args.bundle, args.only_node.as_deref(), &required_history, 1 << 30, &mut watch_progress_reporter(cancellation.clone())).await;
+        let inputs = match captured {
+            Ok(inputs) => inputs,
+            Err(semio_os_run::StudioWatchSnapshotError::Cancelled) => break,
+            Err(semio_os_run::StudioWatchSnapshotError::Failed(error)) => return Err(error.into()),
+            Err(semio_os_run::StudioWatchSnapshotError::Retry(error)) => {
+                eprintln!("[os run] waiting for Studio inputs: {error}");
+                pending = true;
+                let _ = events_receive.recv_timeout(Duration::from_millis(250));
+                continue;
+            },
+        };
+        scope = Some(semio_os_run::StudioWatchScope::from_workflow(&inputs.graph)?);
+        required_history.extend(inputs.pairs.iter().filter_map(|(stem, pair)| pair.spr.as_ref().map(|_| format!("{stem}.spr"))));
+        if let Err(error) = run_async(args, Some(inputs), Some(cancellation.clone())).await {
+            if cancellation.is_cancelled_now() { break; }
+            eprintln!("[os run] watched run will retry: {error}");
+            pending = true;
+            let _ = events_receive.recv_timeout(Duration::from_secs(1));
+        }
+    }
+    let stream_failure = failure.lock().map_err(|error| error.to_string())?.take();
+    match stream_failure { Some(error) => Err(format!("Studio watch stream: {error}").into()), None => Ok(()) }
+}
+
+async fn run_async(args: &Args, captured: Option<semio_os_run::StudioWatchInputs>, cancellation: Option<semio_framework_async::CancelToken>) -> Result<(), Box<dyn std::error::Error>> {
     register_builtin_converters();
     let bundle = SpaceBundle::open(&args.bundle);
+    let (snapshot, graph, documents, configs, validation) = if let Some(inputs) = captured {
+        (inputs.snapshot, inputs.graph, inputs.documents, inputs.configs, Some((inputs.scope, inputs.pairs)))
+    } else {
     let (space_pack, space_spr) = bundle.read_space_document()?;
     let parsed: protocol::os_store::text_format::ParsedDocumentText<workflow::WorkflowSnapshot, workflow::WorkflowMutation> = protocol::os_store::text_format::parse_document_pack(&space_pack, &space_spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| error.to_string())?;
     let snapshot = parsed.snapshot;
 
     let mut graph = snapshot.graph.clone();
     if let Some(node_id) = &args.only_node {
-        graph.nodes.retain(|node| &node.id == node_id);
-        graph.edges.retain(|edge| &edge.source_node_id == node_id || &edge.target_node_id == node_id);
+        select_workflow_target(&mut graph, node_id)?;
     }
 
     let mut documents: BTreeMap<String, (Vec<u8>, Vec<u8>)> = BTreeMap::new();
@@ -275,6 +350,8 @@ async fn run_async(args: &Args) -> Result<(), Box<dyn std::error::Error>> {
         documents.insert(node.artifact_ref.clone(), bundle.read_artifact(&node.artifact_ref)?);
         configs.insert(node.config_ref.clone(), bundle.read_config(&node.config_ref)?);
     }
+    (snapshot, graph, documents, configs, None)
+    };
 
     let parameter_values: Vec<semio_framework_artifact_workflow_run::RunParameterValue> = args.params.iter().map(|(parameter_id, value)| semio_framework_artifact_workflow_run::RunParameterValue { parameter_id: parameter_id.clone(), value: value.clone() }).collect();
 
@@ -302,12 +379,12 @@ async fn run_async(args: &Args) -> Result<(), Box<dyn std::error::Error>> {
     let descriptor_paths = resolve_descriptor_paths(&repo_root)?;
     let blob_store = Arc::new(bundle.blob_store());
     let identity_policy:semio_plugin_host_shard::identity::ShardIdentityPolicy=serde_json::from_str(include_str!("../../🔌️plugin/🖥️host/🧵️shard/🪪️identity/⚙️configuration/🔣️.json")).map_err(|error|error.to_string())?;
-    let original_cancel=semio_framework_async::CancelToken::root_now();
+    let original_cancel=cancellation.unwrap_or_else(semio_framework_async::CancelToken::root_now);
     let identity_cancel=original_cancel.clone();
     let identity=semio_plugin_host::shard::native_identity_issuer(identity_policy,move |_|{let original=identity_cancel.clone();Box::new(move |_|!original.is_cancelled_now())});
     let host_driver_policy = semio_framework_pack_json::from_json_str(&std::fs::read_to_string(&args.host_driver_policy)?, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error|error.to_string())?;
     let host = WasmtimeNodeHost::new(plugin_paths, descriptor_paths, Arc::clone(&blob_store),identity,host_driver_policy,semio_framework_job::default_now_us,original_cancel.clone()).await?;
-    let mut runner = SpaceRunner::new(host, blob_store, args.policy,original_cancel).with_document_load_progress(document_load_reporter());
+    let mut runner = SpaceRunner::new(host, blob_store, args.policy,original_cancel.clone()).with_document_load_progress(document_load_reporter());
     let mut cache = FileMediaCache::new(bundle.media_cache_dir());
 
     let mut sink = RunSink::new(semio_framework_artifact_workflow_run::empty_run_document().await);
@@ -326,6 +403,12 @@ async fn run_async(args: &Args) -> Result<(), Box<dyn std::error::Error>> {
     let (io_router_plugins, io_router_keys) = runner.into_host().io_router_stats().await;
     eprintln!("[os run] io-router: {io_router_plugins} plugins / {io_router_keys} keys");
     eprintln!("[os run] merge-policy: {:?}", args.policy);
+    if let Some((scope, pairs)) = &validation {
+        let required = pairs.iter().filter_map(|(stem, pair)| pair.spr.as_ref().map(|_| format!("{stem}.spr"))).collect();
+        let current = semio_os_run::capture_studio_watch_scope(scope, &args.bundle, &required, 1 << 30, &mut watch_progress_reporter(original_cancel.clone()))?;
+        if current != *pairs { return Err("Studio sources changed before publication; retry the run".into()); }
+    }
+    if original_cancel.is_cancelled_now() { return Err("Studio run cancelled before publication".into()); }
     match run_result {
         Ok(report) => {
             println!("recomputed: {:?}", report.recomputed);
@@ -335,11 +418,27 @@ async fn run_async(args: &Args) -> Result<(), Box<dyn std::error::Error>> {
             Ok(())
         }
         Err(error) => {
+            if validation.is_some() { return Err(error.into()); }
             let _ = sink.record(semio_framework_artifact_workflow_run::RunMutation::AppendRunLog(semio_framework_artifact_workflow_run::AppendRunLog { node_id: String::new(), level: "error".into(), message: error.to_string(), at: protocol::os_store::document_materialize::now_iso() })).await;
             let _ = sink.record(semio_framework_artifact_workflow_run::RunMutation::SealRun(semio_framework_artifact_workflow_run::SealRun { status: semio_framework_artifact_workflow_run::RunStatus::Failed })).await;
             persist_run(&bundle, &sink).await?;
             Err(error.into())
         }
+    }
+}
+
+/// 📊️ Reports bounded input-read progress and cooperates with watcher cancellation.
+fn watch_progress_reporter(cancel: semio_framework_async::CancelToken) -> impl FnMut(&Path, u64) -> bool {
+    let mut last_path = PathBuf::new();
+    let mut last_megabytes = u64::MAX;
+    move |path, bytes| {
+        let megabytes = bytes / (64 * 1024 * 1024);
+        if path != last_path.as_path() || megabytes != last_megabytes {
+            eprintln!("[os run] reading {}: {bytes} bytes", path.display());
+            last_path = path.to_path_buf();
+            last_megabytes = megabytes;
+        }
+        !cancel.is_cancelled_now()
     }
 }
 

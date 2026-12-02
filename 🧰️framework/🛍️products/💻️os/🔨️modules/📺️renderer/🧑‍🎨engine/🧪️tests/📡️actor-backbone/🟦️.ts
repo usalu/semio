@@ -8,6 +8,8 @@ import { decodeBackboneMessage, encodeBackboneMessage, encodePackValue, packUInt
 import bindingSchema from "@semio-tech/framework-plugin/backbone/binding/schema.json";
 import bindingFixture from "@semio-tech/framework-plugin/backbone/binding/testing/fixtures.json";
 import rendererSchema from "../../../🧬️schema/🔣️.json";
+import { FRAMEWORK_RESERVED_JOB_KIND } from "@semio-tech/framework";
+import { createSpawnedJobDriver } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts";
 
 const owner = { ...fixture.owner, activationGeneration: BigInt(fixture.owner.activationGeneration) };
 const source = { runtimeKey: owner.runtimeKey, clientInstanceId: owner.clientInstanceId, scope: owner.scope };
@@ -202,6 +204,62 @@ describe("actor-owned document backbone", () => {
     await retired;
     expect(deepEqual(events, fixture.retirement)).toBe(true);
     expect(port.pending).toEqual({ bytes: 0, messages: 0 });
+  });
+
+  it("drains an admitted command's outbound effects before retiring its exact port", async () => {
+    const events: string[] = [];
+    let active = true;
+    const port = new ActorDocumentMessagePortV1(owner, {
+      current: () => active, assertActive: () => {}, limits: fixture.limits,
+      send: bytes => { events.push(`send:${bytes[0]}`); }, deliver: async () => {},
+      retire: async () => { events.push("retire"); },
+    });
+    const turn = port.acquireTurn()!;
+    const retired = port.retire();
+    expect(port.acquireTurn()).toBeNull();
+    expect(port.send(port.uri, Uint8Array.of(1))).toBe(false);
+    expect(port.sendRefusal()).toBe("closing");
+    expect(turn.send("actor://foreign", Uint8Array.of(2))).toBe(false);
+    expect(turn.send(port.uri, Uint8Array.of(3))).toBe(true);
+    await Promise.resolve();
+    expect(events).toEqual(["send:3"]);
+    turn.release();
+    turn.release();
+    await retired;
+    expect(turn.send(port.uri, Uint8Array.of(4))).toBe(false);
+    expect(turn.sendRefusal()).toBe("released");
+    expect(deepEqual(events, fixture.turnRetirement)).toBe(true);
+    const stale = new ActorDocumentMessagePortV1(owner, { current: () => active, assertActive: () => {}, limits: fixture.limits, send: () => { events.push("stale"); }, deliver: async () => {}, retire: async () => {} });
+    const staleTurn = stale.acquireTurn()!;
+    active = false;
+    expect(staleTurn.send(stale.uri, Uint8Array.of(5))).toBe(false);
+    expect(staleTurn.sendRefusal()).toBe("source-stale");
+    staleTurn.release();
+    await stale.retire();
+  });
+
+  it("routes a reserved job completion through its parent turn while the port retires", async () => {
+    const events: string[] = [];
+    const payload = encodeBackboneMessage({kind: "ack", opIds: []});
+    const port = new ActorDocumentMessagePortV1(owner, {
+      current: () => true, assertActive: () => {}, limits: {messageBytes: 4096, pendingBytes: 4096, pendingMessages: 2},
+      send: bytes => { expect(deepEqual(bytes, payload)).toBe(true); events.push("send:3"); }, deliver: async () => {}, retire: async () => { events.push("retire"); },
+    });
+    const turn = port.acquireTurn()!;
+    let retirement: Promise<void> | undefined;
+    const actorId = owner.actorId;
+    const scope = {
+      pluginId: "test", state: { disposing: false }, closingInstances: new Set(), actorIdByInstance: new Map([[owner.instanceId, actorId]]),
+      documentBindings: new Map([[owner.instanceId, {port}]]), turnOutcomes: [],
+      shardClient: { captureActorActivation: () => ({assertActive: () => {}}), startJob: async () => { retirement = port.retire(); }, stepJob: async () => ({status: "done", value: Uint8Array.of(0)}), cancelJob: async () => {} },
+    };
+    const instances = {requireActorId: () => actorId, submitTurn: async () => ({uiPatches: [], nextWake: null, status: {tag: "idle"}, effects: [{tag: "send-message", val: {target: {tag: "backbone", val: port.uri}, payload}}]})};
+    const driver = createSpawnedJobDriver(scope as never, instances as never, {acceptUiPatches: async () => []} as never, {drainTypedOperations: async () => {}});
+    await driver.commitReservedToolSpawnsWhileSerialized(owner.instanceId, actorId, [{tag: "spawn-job", val: {job: 1n, kind: FRAMEWORK_RESERVED_JOB_KIND, input: Uint8Array.of(1)}}], turn);
+    expect(events).toEqual(["send:3"]);
+    turn.release();
+    await retirement;
+    expect(deepEqual(events, fixture.turnRetirement)).toBe(true);
   });
 
   it("bounds retained bytes and messages, owns admitted bytes, and releases reservations after failure", async () => {

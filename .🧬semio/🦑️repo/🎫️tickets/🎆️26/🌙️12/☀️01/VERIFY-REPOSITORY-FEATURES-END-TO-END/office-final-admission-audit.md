@@ -1,0 +1,11 @@
+# Office Final Admission Audit
+
+The Cargo rustc offload path supports linked WebAssembly finals; this is separate from the documented Bazel remote-execution client. The running final has already fallen back to local admission, and the inspected placement code does not establish a mechanism to re-place a unit already waiting there. Retrying would reevaluate placement, but success requires actual compatible worker capacity; it is not guaranteed by pinning.
+
+The default `SEMIO_OFFLOAD=distribute` routes an expensive final to an available fitting worker even if a local slot is free. If none fits during the bounded wait, it falls back locally unless it is known to exceed the host capacity, in which case it queues on the fleet. `SEMIO_OFFLOAD=pin:<origin>` queues every unit at the named worker. Both retain worker resource and portability checks. The final placement reservation uses the measured crate-and-profile peak when present, otherwise the linked-Wasm family estimate, with the policy margin; it is not a measurement of current real use.
+
+A linked action needs a matching host platform, exact Rust compiler, target libraries and identity of rust-lld and wasm-component-ld. It is declined if those linkers cannot be identified, no worker advertises the complete required properties, inputs cannot be represented, or the action exceeds declared limits. Unsupported link arguments, missing input paths, and path-dependent results can also require local execution. No exact refusal for this particular final was observed from the examined aggregate counters.
+
+At the inspected local sample, 4,531 MB was available with a 2,048 MB floor and 4,781 MB unrealized grants. A graph-plan grant reserved 6,351 MB and had observed 2,350 MB; two XLSX Cargo orchestration grants were present. Other work finishing may improve capacity, but the stated 10,649 MB unit estimate plus floor remains substantially above the sample. The earlier reported fleet maximum of 9,830 MB does not demonstrate a fitting worker. No resource-policy bypass, remote retry, or heavy build was performed.
+
+Evidence: `🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts` lines 244–248 and 279–303; `🚀️offload/🟦️.ts` lines 149–168; `🚀️offload/📐️policy/🟦️.ts` lines 88–119; and `🚀️offload/🧬️schema/🔣️.json` mode policy. Fleet and capacity figures are time-dependent snapshots.

@@ -47,7 +47,7 @@ pub fn layer_reorder_payload(layer_id: &(impl std::fmt::Display + ?Sized)) -> St
 pub fn definition() -> PanelTabDefinition {
     PanelTabDefinition {
         kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()),
-        label: semio_ui_locale::LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"),
+        label: semio_ui_locale::LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Dokument"),
         group: PanelGroup::Workbench,
         body_key: Some(DRAWING_PLAY_BODY_LAYERS.into()),
         children: Vec::new(),

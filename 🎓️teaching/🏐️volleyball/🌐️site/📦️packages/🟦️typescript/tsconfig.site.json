@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["../../🟦️.ts", "../../🛟️recovery/**/*.ts", "../../🏗️builder/🌐️vite/🟦️.ts", "../../🎯️targets/**/*.ts", "../../🎯️targets/**/*.tsx"]
+}

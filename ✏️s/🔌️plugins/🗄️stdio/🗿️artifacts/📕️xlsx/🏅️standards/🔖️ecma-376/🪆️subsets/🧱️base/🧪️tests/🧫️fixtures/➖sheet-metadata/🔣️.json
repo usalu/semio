@@ -1,0 +1,80 @@
+{
+  "schema": "semio.xlsx.sheet-removal-metadata/v1",
+  "sheets": [
+    "Alpha",
+    "Beta",
+    "Gamma"
+  ],
+  "names": [
+    {
+      "name": "GlobalRate",
+      "scope": null,
+      "formula": "42"
+    },
+    {
+      "name": "LocalAlpha",
+      "scope": 0,
+      "formula": "11"
+    },
+    {
+      "name": "LocalBeta",
+      "scope": 1,
+      "formula": "22"
+    },
+    {
+      "name": "LocalGamma",
+      "scope": 2,
+      "formula": "33"
+    }
+  ],
+  "cases": [
+    {
+      "id": "remove-first",
+      "index": 0,
+      "active": 2,
+      "first": 1,
+      "remaining": [
+        "Beta",
+        "Gamma"
+      ],
+      "expectedActive": 1,
+      "expectedFirst": 0,
+      "expectedScopes": {
+        "LocalBeta": 0,
+        "LocalGamma": 1
+      }
+    },
+    {
+      "id": "remove-middle-active",
+      "index": 1,
+      "active": 1,
+      "first": 1,
+      "remaining": [
+        "Alpha",
+        "Gamma"
+      ],
+      "expectedActive": 1,
+      "expectedFirst": 1,
+      "expectedScopes": {
+        "LocalAlpha": 0,
+        "LocalGamma": 1
+      }
+    },
+    {
+      "id": "remove-last-active",
+      "index": 2,
+      "active": 2,
+      "first": 2,
+      "remaining": [
+        "Alpha",
+        "Beta"
+      ],
+      "expectedActive": 1,
+      "expectedFirst": 1,
+      "expectedScopes": {
+        "LocalAlpha": 0,
+        "LocalBeta": 1
+      }
+    }
+  ]
+}

@@ -11,4 +11,5 @@ export { WebGl2Backend, createWebGl2Backend } from "./🔶️webgl2/🟦️.ts";
 export { ModelViewer, type ModelViewerOptions, type ViewerStrings, type ViewerStatus, type ViewerControls, type ViewerEvents, type BackendFactory } from "./🕹️controller/🟦️.ts";
 export { parseCssColor } from "./🕹️controller/🎨️color/🟦️.ts";
 export { createFollowState, followPoint, smoothFollow, rootIndexOf, removeRootTravel, type FollowInput, type FollowState, type RootMotion, type ViewerFollow } from "./🎥️follow/🟦️.ts";
+export { sceneOfGeometry, mergeScenes, Stage, type GeometryItem, type PartOffsets, type StageOptions } from "./🎭️stage/🟦️.ts";
 export { defineModelViewerElement } from "./🧩️element/🟦️.ts";

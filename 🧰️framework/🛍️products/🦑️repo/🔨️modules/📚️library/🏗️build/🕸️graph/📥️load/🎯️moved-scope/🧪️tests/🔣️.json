@@ -1,0 +1,33 @@
+{
+  "member": {"basenames": ["Cargo.toml", "package.json"], "suffixes": [".ts"]},
+  "globalSuffixes": ["/🏗️build/🔣️policy.json", "/📚️library/🔣️taxonomy.json"],
+  "before": {
+    "/w": {".gitignore": "f", "Cargo.toml": "f", "README.md": "f", "pkg": "d"},
+    "/w/pkg": {"Cargo.toml": "f", "lib.rs": "f"}
+  },
+  "owners": {
+    "root-lister": [{"kind": "readdir", "path": "/w"}],
+    "root-names-lister": [{"kind": "readdirNames", "path": "/w"}],
+    "pkg-lister": [{"kind": "readdir", "path": "/w/pkg"}, {"kind": "file", "path": "/w/pkg/Cargo.toml"}],
+    "manifest-reader": [{"kind": "file", "path": "/w/Cargo.toml"}],
+    "ignore-reader": [{"kind": "file", "path": "/w/.gitignore"}],
+    "policy-reader": [{"kind": "file", "path": "/w/library/build/policy"}],
+    "untouched": [{"kind": "exists", "path": "/w/elsewhere"}]
+  },
+  "cases": [
+    {"name": "a non-member root file moved with the same listing forgets only the owners naming it", "after": {}, "moved": ["/w/.gitignore"], "forgotten": ["ignore-reader"]},
+    {"name": "the root directory moved by mtime alone forgets nobody", "after": {}, "moved": ["/w"], "forgotten": []},
+    {"name": "a non-member file added at the root forgets nobody", "after": {"/w": {".gitignore": "f", "Cargo.toml": "f", "README.md": "f", "offload-reachable.json": "f", "pkg": "d"}}, "moved": ["/w/offload-reachable.json", "/w"], "forgotten": []},
+    {"name": "a non-member file removed from the root forgets nobody", "after": {"/w": {".gitignore": "f", "Cargo.toml": "f", "pkg": "d"}}, "moved": ["/w/README.md"], "forgotten": []},
+    {"name": "a lock file next to a manifest forgets nobody", "after": {"/w/pkg": {"Cargo.toml": "f", "Cargo.lock": "f", "lib.rs": "f"}}, "moved": ["/w/pkg/Cargo.lock", "/w/pkg"], "forgotten": []},
+    {"name": "a manifest edited in place forgets its readers and no lister", "after": {}, "moved": ["/w/Cargo.toml"], "forgotten": ["manifest-reader"]},
+    {"name": "a member added forgets the listers of its directory", "after": {"/w/pkg": {"Cargo.toml": "f", "index.ts": "f", "lib.rs": "f"}}, "moved": ["/w/pkg/index.ts"], "forgotten": ["pkg-lister"]},
+    {"name": "a member removed forgets the listers of its directory", "after": {"/w": {".gitignore": "f", "README.md": "f", "pkg": "d"}}, "moved": ["/w/Cargo.toml"], "forgotten": ["manifest-reader", "root-lister", "root-names-lister"]},
+    {"name": "a member that changed type forgets the listers of its directory", "after": {"/w/pkg": {"Cargo.toml": "d", "lib.rs": "f"}}, "moved": ["/w/pkg/Cargo.toml"], "forgotten": ["pkg-lister"]},
+    {"name": "a directory added forgets the listers of its parent", "after": {"/w": {".gitignore": "f", "Cargo.toml": "f", "README.md": "f", "pkg": "d", "hub": "d"}}, "moved": ["/w/hub"], "forgotten": ["root-lister", "root-names-lister"]},
+    {"name": "a missing directory is a changed listing", "after": {"/w/pkg": null}, "moved": ["/w/pkg"], "forgotten": ["pkg-lister"]},
+    {"name": "the build policy moved is global", "after": {}, "moved": ["/w/🧰️framework/📚️library/🏗️build/🔣️policy.json"], "forgotten": ["ignore-reader", "manifest-reader", "pkg-lister", "policy-reader", "root-lister", "root-names-lister", "untouched"]},
+    {"name": "the taxonomy moved is global", "after": {}, "moved": ["/w/🧰️framework/📚️library/🔣️taxonomy.json", "/w/.gitignore"], "forgotten": ["ignore-reader", "manifest-reader", "pkg-lister", "policy-reader", "root-lister", "root-names-lister", "untouched"]},
+    {"name": "nothing moved forgets nobody", "after": {}, "moved": [], "forgotten": []}
+  ]
+}

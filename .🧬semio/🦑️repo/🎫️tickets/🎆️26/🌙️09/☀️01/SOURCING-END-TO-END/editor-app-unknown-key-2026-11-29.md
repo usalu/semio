@@ -13,10 +13,11 @@
 ## Runs
 Env: shared wave env plus `CARGO_BUILD_RUSTC=rustc` (the repo `.cargo/config.toml` rustc launcher `📜️script.ts` is not executable natively; see `editor-app-run.sh`), `-j 1`, one target per run, under `repo capacity run`.
 - `editor_app`: 23 passed, 0 failed (`🗑️generated/editor-app-run3.log`).
-- `editor_actions`: see status below.
+- `editor_actions`: NOT yet verified. Runs 2-6 failed before reaching the test: run 2 a peer's half-edited `semio-s-artifact-stdio-semio-brep-viewer`; runs 3, 4 and 6 had rustc SIGTERMed by the host capacity warden mid-compile (4608/5608/6144 MB grants); run 5 asked 8192 MB, which the host can never give (gate refused). Run 7 (5632 MB) is queued: `🗑️generated/editor-actions-run7.log` (ends with `exit 0` and `test result: ok. 30 passed` when green). The edit's `mount_natural_file_commands` path was corrected after run 1 (E0433) but the final form has not yet been compiled to the end (runs were killed mid-compile), so it is unverified.
 
 ## Wasm
 No rebuild needed for the unknown-key fix (test harness only; the browser already resolves commands). The transfer-law fix is also test-only. The separate finding "staged wasm still exposes Save/Open as window actions" is resolved by the coordinator's combined rebuild, not by this change.
 
 ## Open items
-- The `editor_actions` runs were SIGTERMed by the host while rustc compiled the test (signal 15, runs 3 and 4 at 4608 and 6144 MB); see status.
+- Re-run `sh editor-app-run.sh editor_actions <log>` under `repo capacity run --memory=5632 --cpu=2 --` once the host is calm and confirm 30/30; delete the `🗑️generated` logs afterwards.
+- `editor-app-run.sh` (ticket folder) is the plain-cargo runner for one editor-tests target.

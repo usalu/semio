@@ -1,0 +1,5 @@
+# Browser Acceptance Light-First Ordering
+
+`ACC_BROWSER_LIGHT_MEMORY=1800` opts the complete browser gate into running the panels/docs/place action group and then the steps/transfer/history/viewer group before the history-edit/world/machine groups. Only those seven action scenarios receive the specified `BROWSER_MEMORY`; all other scenarios retain their inherited or default reservation. The four remaining interaction scenarios, all 19 report and receipt checks, group result records, and `BROWSER_SERIAL` behavior are unchanged. Without the option, the original group order and reservations remain unchanged. An invalid nonpositive or nonnumeric value stops the browser gate before launching a scenario.
+
+A mock of the actual selector exercised both orders and confirmed all 15 action names plus the other four scenarios, reservation scope, group failure recording, invalid-value refusal and shell syntax. No browser was started or active process changed. A currently running shell must not be assumed to pick up the edited script; use a fresh run if the coordinator elects this option.

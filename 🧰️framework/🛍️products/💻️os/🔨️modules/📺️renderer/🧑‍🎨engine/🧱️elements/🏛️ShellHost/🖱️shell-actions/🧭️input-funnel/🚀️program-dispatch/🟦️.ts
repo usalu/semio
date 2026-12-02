@@ -5,7 +5,7 @@ import { subscribeWorkspaceClipboardWrites } from "../../../../🔌️PluginRunt
 import { type ShellDialogOriginV1 } from "../../../🗨️dialog-origin/🟦️.ts";
 import { type ActionDispatchLifecycleV1, SemioFaultError, SURFACE_FAULT_CODES, resolveUiDirtyScope, hostArmedViewContext } from "@semio-tech/framework";
 import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../../🪟️spawned-program/🟦️.ts";
-import { causalOrderKeyV1, inputCommitReceiptV1, inputDiagnosticV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
+import { causalOrderKeyV1, inputCommitReceiptV1, inputDiagnosticV1, inputOriginNotifiesV1, type InputOriginV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { historyRefreshNeededV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { appFaultNoticeV1, guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1, historyFaultNoticeV1, historyInputDraftDispositionV1, historyOutputNoticeV1, historySilentRefusalOfFaultV1, historySilentRefusalOfOutputV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -19,6 +19,7 @@ import { invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } fr
 import { OBSERVED_INTERACTION_ACTION_IDS } from "../../../🎬️tutorial-recorder/🟦️.tsx";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 import type { PluginWasmHandle } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
+import { writeSystemClipboardText } from "../../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { beginSourceRevisionWorkV1, type SourceRevisionWorkV1 } from "../../../../🛠️ShellHelpers/📝️source-revision/work.ts";
 
 /** 🪪️ Retires the active admitted hash while this exact document has source work in flight. */
@@ -35,7 +36,7 @@ function holdSourceRevision(core: ShellCoreAfterShellUriAndDocuments, session: A
 }
 
 /** 📮️ Runs an action through the hub-mounted browser actor and maps a rejection to a typed refusal. */
-export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserActorCommand, uiTerminologyRef, directBrowserActor, targetSession, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputSeq, applied, refusalReasonForError, core, refuse, propagateFailure }: Pick<ShellCoreAfterShellUriAndDocuments, "dispatchDirectBrowserActorCommand" | "uiTerminologyRef"> & {
+export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserActorCommand, uiTerminologyRef, directBrowserActor, targetSession, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputSeq, inputOrigin, applied, refusalReasonForError, core, refuse, propagateFailure }: Pick<ShellCoreAfterShellUriAndDocuments, "dispatchDirectBrowserActorCommand" | "uiTerminologyRef"> & {
   readonly directBrowserActor: ReturnType<ShellCoreAfterShellUriAndDocuments["directBrowserActorForSession"]>;
   readonly targetSession: ActiveSession;
   readonly dispatchViewState: NonNullable<ReturnType<typeof hostArmedViewContext>>;
@@ -44,6 +45,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
   readonly dispatchWindowId: string | undefined;
   readonly expectedDocumentRevision?: string;
   readonly inputSeq: number;
+  readonly inputOrigin: InputOriginV1;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
   readonly refusalReasonForError: (error: unknown) => { readonly reason: InputRefusalReasonV1; readonly detail?: string; readonly diagnostic?: InputDiagnosticV1; readonly draftDisposition?: InputDraftDispositionV1; };
   readonly core: ShellCoreAfterShellUriAndDocuments;
@@ -69,7 +71,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       const guestRefusal = result.outcome === "rejected" ? guestRefusalFaultV1(result.reason) : null;
       if (guestRefusal !== null) {
         const notice = settledFaultNoticeV1(guestRefusal, targetSession.app, uiTerminologyRef.current);
-        core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
+        if (inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
         return refuse("dispatch-failed", notice.code, true);
       }
       return applied(result.commit ?? undefined);
@@ -80,7 +82,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       const { reason, detail, diagnostic, draftDisposition } = mailboxReason === null ? mapped : { ...mapped, reason: mailboxReason, detail: String(actionError instanceof Error ? actionError.message : actionError) };
       if (reason === "mutation-rejected") core.showMutationRejectedNotice((actionError as SemioFaultError).fault);
       const appNotice = reason === "dispatch-failed" && actionError instanceof SemioFaultError ? appFaultNoticeV1(actionError.fault, targetSession.app, uiTerminologyRef.current) : null;
-      if (appNotice !== null) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
+      if (appNotice !== null && inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
       const outcome = refuse(reason, appNotice?.code ?? detail, reason === "mutation-rejected" || appNotice !== null, diagnostic, draftDisposition);
       if (propagateFailure) throw actionError;
       return outcome;
@@ -105,7 +107,7 @@ async function enterStaleLane(session: ActiveSession): Promise<() => void> {
 }
 
 /** 🎬️ Runs an action through the program handler, applies its history patch and host effects and settles the ledger entry. */
-export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, historyStore, refreshHistorySnapshot, applyHostEffects, observeLocalInteraction, awaitOperationSettle, uiTerminologyRef, uiLocale, dropForSealedInstance, dropForRetiredInstance, targetSession, plugin, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, entry, actionOwner, lifecycle, onAction, actionOrigin, hostWindowId, core, applied, refuse, refusalReasonForError, propagateFailure }: Pick<ShellCoreAfterShellUriAndDocuments, "sessionWorkRef" | "isCurrentEffectOwner" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "historyStore" | "refreshHistorySnapshot" | "applyHostEffects" | "observeLocalInteraction" | "awaitOperationSettle" | "uiTerminologyRef" | "uiLocale" | "dropForSealedInstance" | "dropForRetiredInstance"> & {
+export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, historyStore, refreshHistorySnapshot, applyHostEffects, observeLocalInteraction, awaitOperationSettle, uiTerminologyRef, uiLocale, dropForSealedInstance, dropForRetiredInstance, targetSession, plugin, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, entry, actionOwner, lifecycle, onAction, actionOrigin, hostWindowId, core, applied, refuse, passiveLoadCancellation, refusalReasonForError, propagateFailure }: Pick<ShellCoreAfterShellUriAndDocuments, "sessionWorkRef" | "isCurrentEffectOwner" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "historyStore" | "refreshHistorySnapshot" | "applyHostEffects" | "observeLocalInteraction" | "awaitOperationSettle" | "uiTerminologyRef" | "uiLocale" | "dropForSealedInstance" | "dropForRetiredInstance"> & {
   readonly targetSession: ActiveSession;
   readonly plugin: ShellCoreAfterShellUriAndDocuments["loadedPlugins"][number]["handle"];
   readonly dispatchViewState: NonNullable<ReturnType<typeof hostArmedViewContext>>;
@@ -121,7 +123,8 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
   readonly hostWindowId: string | undefined;
   readonly core: ShellCoreAfterShellUriAndDocuments;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
-  readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1) => InputOutcomeV1;
+  readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level?: "warning" | "debug") => InputOutcomeV1;
+  readonly passiveLoadCancellation?: (fault: string) => boolean;
   readonly refusalReasonForError: (error: unknown) => { readonly reason: InputRefusalReasonV1; readonly detail?: string; readonly diagnostic?: InputDiagnosticV1; readonly draftDisposition?: InputDraftDispositionV1; };
   readonly propagateFailure: boolean;
 }) {
@@ -131,13 +134,14 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
     ? subscribeWorkspaceClipboardWrites(`${targetSession.pluginId}#${targetSession.instanceId}`, fragment => {
       if (!isCurrentEffectOwner(actionOwner)) return false;
       core.clipboardFragmentRef.current = fragment;
+      void writeSystemClipboardText(fragment);
       return true;
     }) : undefined;
   try {
     for (let attempt = 0; ; attempt += 1) {
       const lane = attempt === 0 ? undefined : await enterStaleLane(targetSession);
       try {
-      let response: Awaited<ReturnType<typeof invokeProgramInputV1>>;
+      let response: Awaited<ReturnType<typeof plugin.handleAction>>;
       try {
         response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
       } catch (invokeError) {
@@ -166,7 +170,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
           releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
           continue;
         }
-        if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault)), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
+        if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault), undefined, passiveLoadCancellation?.(completion.fault.fault.code) ? "debug" : "warning"), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
         return programInputResultV1(applied(), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
       }
       await applyHostEffects(response.requestedEffects ?? [], { ...targetSession, viewState: dispatchViewState }, resolveUiDirtyScope(response.uiScope), actionOwner);
@@ -177,7 +181,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
         releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
         continue;
       }
-      if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault)), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
+      if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault), undefined, passiveLoadCancellation?.(completion.fault.fault.code) ? "debug" : "warning"), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
       const loadRefusal = documentLoadRefusalDetailV1(actionOwner);
       if (loadRefusal !== undefined) return programInputResultV1(refuse("not-applied", loadRefusal, true), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
       return programInputResultV1(applied(completion === null ? undefined : inputCommitReceiptV1(completion.operation, completion.revision)), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
@@ -205,7 +209,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       core.showTransientNotice(historyNotice.text, historyNotice.kind, historyNotice.code);
       outcome = refuse("dispatch-failed", historyNotice.code, true, diagnostic, draftDisposition);
     } else if (appNotice !== null) {
-      core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
+      if (inputOriginNotifiesV1(entry.provenance.origin)) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
       outcome = refuse("dispatch-failed", appNotice.code, true, diagnostic);
     } else if (dropForSealedInstance(plugin, targetSession, "action failure", action.action)) {
       outcome = refuse("instance-sealed", `${targetSession.pluginId}#${targetSession.instanceId}`);

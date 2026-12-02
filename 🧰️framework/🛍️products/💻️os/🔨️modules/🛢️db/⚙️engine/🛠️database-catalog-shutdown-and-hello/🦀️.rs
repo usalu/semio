@@ -70,7 +70,7 @@ impl<E: Emit + 'static> Database<E> {
         };
         if let Some((document, slot)) = closing {
             let DatabaseDocumentMountSlot::Closing { mut terminal } = slot else { return Err(DbError::Internal("selected closing mount was not closing".to_string())) };
-            let retired = std::future::poll_fn(|context| std::task::Poll::Ready(std::pin::Pin::new(&mut terminal).poll(context).is_ready())).await;
+            let retired = std::future::poll_fn(|context| std::task::Poll::Ready(std::future::Future::poll(std::pin::Pin::new(&mut terminal), context).is_ready())).await;
             if !retired {
                 self.open_artifacts.lock().expect("db_engine: open_artifacts mutex poisoned").slots.insert(document, DatabaseDocumentMountSlot::Closing { terminal });
                 semio_framework_async::yield_once().await;

@@ -47,7 +47,7 @@ export type RowPoolV1<Row extends{kind:string;path:string;fact:unknown}>=Readonl
  size():number;
 }>;
 /** 🏗️ Creates the weak row pool. */
-export function createRowPoolV1<Row extends{kind:string;path:string;fact:unknown}=any>():RowPoolV1<Row>;
+export function createRowPoolV1<Row extends{kind:string;path:string;fact:unknown}=any>(options?:{hash?:(identity:string)=>number}):RowPoolV1<Row>;
 
 type AuthorityObservationV1=Readonly<{kind:string;path:string;fact?:unknown}>;
 export function encodeAuthorityObservationsV1(observations:readonly AuthorityObservationV1[],maximumBytes:number,check?:()=>void):string;

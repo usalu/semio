@@ -317,12 +317,18 @@ async fn member_owned_batch_admission_keeps_exact_source_on_wrong_type_stale_rev
     let wrong: Vec<i32> = serde_json::from_value(fixture["wrongType"].clone()).unwrap();
     let wrong_pointer = wrong.as_ptr();
     let (wrong, _) = MemberStoreOwnedBatch::try_new(wrong, grant).unwrap_or_else(|_| panic!("funded wrong-type owner"));
+    assert_eq!(wrong.pending_empty(), Some(fixture["wrongType"].as_array().unwrap().is_empty()));
     let mut wrong = make_request(wrong);
     assert!(member.begin_one_item_owned_publication(&mut wrong, ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 4096, ..one_item_test_policy() }).is_err());
     assert_eq!(wrong.mutations.mutations::<i32>().unwrap().as_ptr(), wrong_pointer);
     assert_eq!(serde_json::to_value(wrong.mutations.mutations::<i32>().unwrap()).unwrap(), fixture["wrongType"]);
     close_batch_quoted(&mut wrong.mutations, grant);
     assert!(wrong.mutations.terminal_is_empty());
+    assert_eq!(wrong.mutations.pending_empty(), None);
+    let (mut empty, _) = MemberStoreOwnedBatch::try_new(Vec::<i32>::new(), grant).unwrap_or_else(|_| panic!("funded empty source"));
+    assert_eq!(empty.pending_empty(), Some(true));
+    close_batch_quoted(&mut empty, grant);
+    assert_eq!(empty.pending_empty(), None);
     let values = fixture["values"].as_array().unwrap().iter().map(|row| DemoMutation::SetN(SetN { n: row.as_i64().unwrap() as i32 })).collect::<Vec<_>>();
     let pointer = values.as_ptr();
     let (values, _) = MemberStoreOwnedBatch::try_new(values, grant).unwrap_or_else(|_| panic!("funded exact mutation vector"));

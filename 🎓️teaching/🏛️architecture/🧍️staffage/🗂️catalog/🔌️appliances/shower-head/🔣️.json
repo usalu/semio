@@ -5020,7 +5020,7 @@
           "de": "Der Hebel wird nach fünf Sekunden aufgedreht: der Strahl setzt sofort ein, und Kopf, Griff und Schlauch erwärmen sich in den nächsten fünf Minuten."
         },
         "durationS": 300,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -5028,6 +5028,11 @@
             "t": 0,
             "pose": "off",
             "ease": "step"
+          },
+          {
+            "t": 4.2,
+            "pose": "off",
+            "ease": "smooth"
           },
           {
             "t": 5,
@@ -5144,7 +5149,7 @@
           "de": "Die Dusche läuft eine Minute mit voller Menge, geht für drei Minuten in den Sparmodus und wird abgedreht."
         },
         "durationS": 420,
-        "fps": 1,
+        "fps": 15,
         "loop": false,
         "rootMotion": "none",
         "keys": [
@@ -5154,9 +5159,19 @@
             "ease": "step"
           },
           {
+            "t": 59.6,
+            "pose": "running",
+            "ease": "smooth"
+          },
+          {
             "t": 60,
             "pose": "eco",
             "ease": "step"
+          },
+          {
+            "t": 239.4,
+            "pose": "eco",
+            "ease": "smooth"
           },
           {
             "t": 240,

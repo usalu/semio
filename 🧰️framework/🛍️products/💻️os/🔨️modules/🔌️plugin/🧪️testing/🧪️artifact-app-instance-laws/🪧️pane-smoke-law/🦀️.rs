@@ -33,29 +33,45 @@ where
     P: PartialEq + std::fmt::Debug,
 {
     assert_heap_witness_installed();
-    let _lifetime = arm_host_lifetime(cx);
+    let lifetime = arm_host_lifetime(cx);
     let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(language.view.clone())), ..meta("local") };
     let receiver = action_meta.instance_id;
     dispatch_original_fixture_command(app, &example, &action_meta, mounted_policy, identity, cx).await.expect("pane smoke: dispatch the load-example command");
     let published = settle_registered_typed_operation(app, receiver, mounted_policy, identity, cx).await.expect("pane smoke: load-example publication");
     let (pack, spr) = published.effects.iter().find_map(|effect| match effect {
-        semio_framework::kernel::Effect::LoadDocument { pack, spr } => Some((pack.clone(), spr.clone())),
+        semio_framework::kernel::Effect::LoadDocument { pack, spr } | semio_framework::kernel::Effect::LoadOperationDocument { pack, spr, .. } => Some((pack.clone(), spr.clone())),
         _ => None,
     }).expect("pane smoke: the load-example command publishes a LoadDocument effect");
+    drop(lifetime);
+    let lifetime = arm_host_lifetime(cx);
     load_document(app, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, identity, cx).await.expect("pane smoke: the published example crosses the archive door");
     let loaded = probe(app);
+    drop(lifetime);
+    let lifetime = arm_host_lifetime(cx);
     assert_body_in_catalog(app, language, "loaded", cx).await;
+    drop(lifetime);
+    let lifetime = arm_host_lifetime(cx);
     dispatch_original_fixture_command(app, &command, &action_meta, mounted_policy, identity, cx).await.expect("pane smoke: apply the typed command");
     settle_registered_typed_operation(app, receiver, mounted_policy, identity, cx).await.expect("pane smoke: typed command publication");
     let applied = probe(app);
     assert_ne!(applied, loaded, "pane smoke: the typed command must change the loaded document");
+    drop(lifetime);
+    let lifetime = arm_host_lifetime(cx);
     settle_history_verb_as(app, "undo", &action_meta, receiver, mounted_policy, identity, cx).await;
     assert_eq!(probe(app), loaded, "pane smoke: undo must restore the loaded snapshot");
+    drop(lifetime);
+    let lifetime = arm_host_lifetime(cx);
     settle_history_verb_as(app, "redo", &action_meta, receiver, mounted_policy, identity, cx).await;
     assert_eq!(probe(app), applied, "pane smoke: redo must reapply the typed command");
+    drop(lifetime);
+    let lifetime = arm_host_lifetime(cx);
     assert_body_in_catalog(app, language, "redone", cx).await;
+    drop(lifetime);
+    let lifetime = arm_host_lifetime(cx);
     settle_history_verb_as(app, "undo", &action_meta, receiver, mounted_policy, identity, cx).await;
     assert_eq!(probe(app), loaded, "pane smoke: a second undo must restore the loaded snapshot again");
+    drop(lifetime);
+    let _lifetime = arm_host_lifetime(cx);
     close_registered_fixture_app(app, mounted_policy, cx).expect("pane smoke: the exact retained close retires every owner");
     (loaded, applied)
 }

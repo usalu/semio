@@ -2,7 +2,7 @@
  *
  * The JSON Schema (`🧬️schema/🎭️style/🔣️.json`) checks shape; this module checks meaning, with the stable codes of the style contract: `style-unknown`, `style-asset-mismatch`, `style-bone-unknown`,
  * `style-swatch-unknown`, `style-swatch-forbidden` (raised for the representations of an asset by `validateAsset`), `style-hatch-unknown`, `style-envelope`, `style-view-empty`, `style-range-invalid`,
- * `manifest-styles-mismatch`, and for the styled 3D bodies `style-volumes-mismatch`, `style-material-unknown` and `style-volume-empty` (with the kernel validators of body solids, see {@link volumeIssues}). A rendition is measured against the realistic representation of the asset at the same denominator: the shapes of the rendition replace the geometry of that representation, both are
+ * `manifest-styles-mismatch`, and for the styled 3D bodies `style-volumes-mismatch`, `style-material-unknown`, `style-volume-empty` and `style-outline-unused` (with the kernel validators of body solids, see {@link volumeIssues}). A rendition is measured against the realistic representation of the asset at the same denominator: the shapes of the rendition replace the geometry of that representation, both are
  * evaluated in the default pose, and every edge of the bounding box of every view (the ground line excluded) may deviate from the realistic one by the `envelope.tolerance` of the style, relative to the realistic extent of that view.
  *
  * @see ../../../🧬️schema/🎭️style/🔣️.json — the normative contract
@@ -18,7 +18,7 @@ import type { Issue } from "../🟦️.ts";
 import { volumeIssues, volumeTrapIssues } from "../🧊️volume/🟦️.ts";
 
 /** 📋️ The codes of this module, in the order of the style contract (`style-analytic-view` is raised by depiction, the CLI and the viewer). */
-export const STYLE_CODES = ["style-unknown", "style-asset-mismatch", "style-bone-unknown", "style-swatch-unknown", "style-swatch-forbidden", "style-hatch-unknown", "style-envelope", "style-view-empty", "style-range-invalid", "manifest-styles-mismatch", "style-analytic-view", "style-volumes-mismatch", "style-material-unknown", "style-volume-empty"] as const;
+export const STYLE_CODES = ["style-unknown", "style-asset-mismatch", "style-bone-unknown", "style-swatch-unknown", "style-swatch-forbidden", "style-hatch-unknown", "style-envelope", "style-view-empty", "style-range-invalid", "manifest-styles-mismatch", "style-analytic-view", "style-volumes-mismatch", "style-material-unknown", "style-volume-empty", "style-outline-unused", "ground-projection-type", "ground-projection-geometry"] as const;
 
 /** 📂️ The folder of the styles: `🎭️styles` under the catalog root (the registry) and under every asset folder (its renditions). */
 export const STYLES_FOLDER = "🎭️styles";
@@ -98,6 +98,8 @@ function shapeIssues(asset: Asset, style: Extract<Style, { rendition: "file" }>,
       if (!bones.has(id)) add(`${at}.${member}`, "style-bone-unknown", `Shape "${shape.id}" names the bone "${id}", which the rig of "${asset.id}" does not have; a rendition has no rig of its own.`, `Form "${shape.id}" nennt den Knochen "${id}", den das Rig von "${asset.id}" nicht hat; eine Wiedergabe hat kein eigenes Rig.`);
     };
     bone(shape.bone, "bone");
+    if (shape.groundProjection !== undefined && typeof shape.groundProjection !== "boolean") add(`${at}.groundProjection`, "ground-projection-type", `Ground projection of shape "${shape.id}" must be a boolean.`, `Die Bodenprojektion der Form "${shape.id}" muss ein Wahrheitswert sein.`);
+    if (shape.groundProjection && (shape.role !== "ground" || shape.kind === "member" || shape.kind === "loft" || shape.kind === "body" || shape.solid !== undefined || ("followTip" in shape && shape.followTip))) add(`${at}.groundProjection`, "ground-projection-geometry", `Ground projection of shape "${shape.id}" requires a planar ground shape without a solid or followTip.`, `Die Bodenprojektion der Form "${shape.id}" erfordert eine ebene Bodenform ohne Körper oder followTip.`);
     if (shape.solid?.kind === "revolved") bone(shape.solid.axisBone, "solid.axisBone");
     if (shape.kind === "member") for (const end of ["from", "to"] as const) if (shape[end].bone !== undefined) bone(shape[end].bone!, end);
     const swatch = shape.swatch;
@@ -119,6 +121,7 @@ function bodyIssues(asset: Asset, style: Extract<Style, { rendition: "file" }>, 
     note(`${path}.body`, "style-volume-empty", `The styled body of 1:${volume.denominator} has no solid.`, `Der gestaltete Körper von 1:${volume.denominator} hat keinen Körper.`);
     return found;
   }
+  if (volume.outlineMm !== undefined && style.look.outline === undefined) note(`${path}.outlineMm`, "style-outline-unused", `The styled body of 1:${volume.denominator} states an outline width of ${volume.outlineMm} mm but the style "${style.id}" has no look.outline, so there is no hull to thin.`, `Der gestaltete Körper von 1:${volume.denominator} nennt eine Konturbreite von ${volume.outlineMm} mm, aber der Stil "${style.id}" hat keine look.outline, also keine Hülle zum Verdünnen.`);
   const swatches = new Set(Object.keys(style.swatches));
   volume.body.forEach((solid, index) => {
     const swatch = (solid as { readonly swatch?: string }).swatch;
@@ -148,7 +151,9 @@ function envelopeIssues(asset: Asset, style: Extract<Style, { rendition: "file" 
 function volumesIssues(asset: Asset, style: Extract<Style, { rendition: "file" }>, rendition: Rendition, add: Add): void {
   const drawn = Object.keys(rendition.representations).sort();
   const modelled = Object.keys(rendition.volumes ?? {}).sort();
-  if (drawn.join() !== modelled.join()) add("volumes", "style-volumes-mismatch", `The styled bodies [${modelled.join(", ")}] and the drawn representations [${drawn.join(", ")}] must be the same scales: every scale of a rendition has its 2D drawing and its 3D body.`, `Die gestalteten Körper [${modelled.join(", ")}] und die gezeichneten Darstellungen [${drawn.join(", ")}] müssen dieselben Maßstäbe sein: jeder Maßstab einer Wiedergabe hat seine 2D-Zeichnung und seinen 3D-Körper.`);
+  const lacking = drawn.filter((scale) => !modelled.includes(scale));
+  const extra = modelled.filter((scale) => !drawn.includes(scale) && asset.representations[scale as `${ScaleDenominator}`]?.status === "authored");
+  if (lacking.length > 0 || extra.length > 0) add("volumes", "style-volumes-mismatch", `The styled bodies [${modelled.join(", ")}] and the drawn representations [${drawn.join(", ")}] must be the same scales: every scale of a rendition has its 2D drawing and its 3D body (a body without a drawing is allowed only where the asset has no drawing at that scale).`, `Die gestalteten Körper [${modelled.join(", ")}] und die gezeichneten Darstellungen [${drawn.join(", ")}] müssen dieselben Maßstäbe sein: jeder Maßstab einer Wiedergabe hat seine 2D-Zeichnung und seinen 3D-Körper (ein Körper ohne Zeichnung ist nur erlaubt, wo das Asset in diesem Maßstab keine Zeichnung hat).`, { drawn, modelled });
   for (const [name, volume] of Object.entries(rendition.volumes ?? {}) as [string, StyleVolume][]) {
     const path = `volumes.${name}`;
     if (name !== String(volume.denominator) || !(SCALE_DENOMINATORS as readonly number[]).includes(volume.denominator)) add(path, "style-range-invalid", `The styled body "${name}" declares the denominator ${volume.denominator}; its key is the preset denominator it is modelled for (${SCALE_DENOMINATORS.join(", ")}).`, `Der gestaltete Körper "${name}" nennt den Nenner ${volume.denominator}; sein Schlüssel ist der Preset-Nenner, für den er modelliert ist (${SCALE_DENOMINATORS.join(", ")}).`);
@@ -179,6 +184,7 @@ export function validateRendition(asset: Asset, style: Style, rendition: Renditi
     if (!(validRange.minDenominator > 0 && validRange.minDenominator <= denominator && denominator <= validRange.maxDenominator)) range(`The valid range ${validRange.minDenominator}..${validRange.maxDenominator} of 1:${denominator} must be positive and contain its own denominator.`, `Der Gültigkeitsbereich ${validRange.minDenominator}..${validRange.maxDenominator} von 1:${denominator} muss positiv sein und den eigenen Nenner enthalten.`, { minDenominator: validRange.minDenominator, maxDenominator: validRange.maxDenominator, denominator });
     if (style.pens[key(denominator)] === undefined) range(`The style "${style.id}" has no pens for 1:${denominator}, so it cannot be drawn there.`, `Der Stil "${style.id}" hat keine Stifte für 1:${denominator}, kann dort also nicht gezeichnet werden.`);
     const realistic = asset.representations[key(denominator)];
+    if (realistic?.status === "authored" && (realistic.validRange.minDenominator !== validRange.minDenominator || realistic.validRange.maxDenominator !== validRange.maxDenominator)) range(`The valid range ${validRange.minDenominator}..${validRange.maxDenominator} of 1:${denominator} must equal the range ${realistic.validRange.minDenominator}..${realistic.validRange.maxDenominator} of the asset.`, `Der Gültigkeitsbereich ${validRange.minDenominator}..${validRange.maxDenominator} von 1:${denominator} muss dem Bereich ${realistic.validRange.minDenominator}..${realistic.validRange.maxDenominator} des Assets entsprechen.`, { minDenominator: validRange.minDenominator, maxDenominator: validRange.maxDenominator, denominator });
     if (realistic?.status !== "authored") range(`The asset "${asset.id}" has no authored realistic representation at 1:${denominator} to measure the rendition against.`, `Das Asset "${asset.id}" hat keine gezeichnete realistische Darstellung bei 1:${denominator}, an der sich die Wiedergabe messen ließe.`);
     let empty = false;
     for (const viewpoint of PLANAR_VIEWPOINTS) {

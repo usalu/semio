@@ -61,5 +61,5 @@ async fn add_region_action_emits_set_region_2d() {
     let region = app.snapshot_ref().regions.last().expect("region added");
     assert_eq!(region.outline, vec![[0.0, 0.0], [4.0, 0.0], [4.0, 2.0], [0.0, 2.0]]);
     assert_eq!(region.thickness, 0.02);
-    assert_eq!(region.mesh_size, 0.25);
+    assert!(region.mesh_size > 0.25, "the default grows to fit the mounted mesh capacity");
 }

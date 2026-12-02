@@ -212,7 +212,7 @@ fn the_bond_pattern_has_offset_courses_and_flags_invalid_overlap() {
 fn the_bond_pattern_respects_the_unit_budget() {
     use scene::projection::{ChangedSet, Evaluation, SceneProjector, ViewOptions};
     let mut document = compliant();
-    let template = model::MasonryWall { unit_length_m: 0.02, unit_height_m: 0.05, ..document.walls[0].clone() };
+    let template = model::MasonryWall { unit_length_m: 0.15, unit_height_m: 0.05, ..document.walls[0].clone() };
     document.walls = (0..4).map(|index| model::MasonryWall { id: format!("w{index}"), ..template.clone() }).collect();
     let mut projector = SceneProjector::new(Kit::<En1996Kit>::default());
     let evaluation = Evaluation::default();

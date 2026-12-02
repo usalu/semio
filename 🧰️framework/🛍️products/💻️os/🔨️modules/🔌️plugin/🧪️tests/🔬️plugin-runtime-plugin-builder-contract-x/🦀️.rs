@@ -36,7 +36,7 @@ pub fn reactor_native_lifecycle_open(instance: u32, request_sequence: u64, actor
 
 #[doc(hidden)]
 /// 🏠️ One host-shaped native turn: the persistent caller (it owns the parent source supplier, the actor epoch and the Source dispatch the native lifecycle turn binds) hosts every poll as its own renewed Interactive turn, exactly as the host births one turn per native event.
-pub async fn reactor_native_lifecycle_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: Vec<Event>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> TurnResult {
+pub async fn reactor_native_lifecycle_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, events: Vec<Event>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> TurnResult {
     assert!(events.len() <= 1, "a reactor turn admits at most one event");
     for attempt in 0..64 {
         thread_local! { static LIFECYCLE_ARENA: semio_plugin_testing_laws::FixtureUiArena = semio_plugin_testing_laws::FixtureUiArena::admit(); }
@@ -44,7 +44,7 @@ pub async fn reactor_native_lifecycle_poll(runtime: &semio_plugin_reactor_lifecy
         let mut event = events.first().cloned();
         let polled = host.host_turn(|cx| {
             let budget = reactor_native_lifecycle_budget(cx);
-            ::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, &mut event, &mut None, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))
+            ::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, turn_state.as_ref(), &mut event, &mut None, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))
         });
         match polled {
             Ok(result) => return result,
@@ -60,53 +60,53 @@ pub async fn reactor_native_lifecycle_poll(runtime: &semio_plugin_reactor_lifecy
 
 #[doc(hidden)]
 /// 🚪️ Opens one instance the way the host does: the open event is admitted on one turn and the lifecycle admission advances over the following idle turns (each a fresh host turn on the same caller context) until the Captured receipt is published.
-pub async fn reactor_native_lifecycle_open_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: Vec<Event>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> TurnResult {
-    let mut turn = reactor_native_lifecycle_poll(runtime, events, host).await;
+pub async fn reactor_native_lifecycle_open_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, events: Vec<Event>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> TurnResult {
+    let mut turn = reactor_native_lifecycle_poll(runtime, turn_state.as_ref(), events, host).await;
     for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
         if turn.lifecycle_receipt.is_some() { return turn; }
-        turn = reactor_native_lifecycle_poll(runtime, Vec::new(), host).await;
+        turn = reactor_native_lifecycle_poll(runtime, turn_state.as_ref(), Vec::new(), host).await;
     }
     panic!("the lifecycle admission never published its Captured receipt within its turn bound")
 }
 
 #[doc(hidden)]
 /// 🛑️ Whether one native turn over `event` is refused: the host turn runs, and the refusal it answers is the observable.
-pub async fn reactor_native_lifecycle_is_refused(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, event: Event, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> bool {
+pub async fn reactor_native_lifecycle_is_refused(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, event: Event, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> bool {
     let mut event = Some(event);
     host.host_turn(|cx| {
         let budget = reactor_native_lifecycle_budget(cx);
-        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, &mut event, &mut None, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx)).is_err())
+        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, turn_state.as_ref(), &mut event, &mut None, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx)).is_err())
     }).expect("the refused native turn is itself a funded host turn")
 }
 
 #[doc(hidden)]
 /// 🚫️ The fault code a refused native turn answers, or `None` when the turn was accepted.
-pub async fn reactor_native_lifecycle_refusal_code(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, event: Event, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> Option<String> {
+pub async fn reactor_native_lifecycle_refusal_code(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, event: Event, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> Option<String> {
     let mut event = Some(event);
     host.host_turn(|cx| {
         let budget = reactor_native_lifecycle_budget(cx);
-        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, &mut event, &mut None, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx)).err().and_then(|failure| failure.primary_fault().map(|fault| fault.code.0.to_string())))
+        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, turn_state.as_ref(), &mut event, &mut None, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx)).err().and_then(|failure| failure.primary_fault().map(|fault| fault.code.0.to_string())))
     }).expect("the refused native turn is itself a funded host turn")
 }
 
 #[doc(hidden)]
 /// 💥️ One native turn whose output conversion fails: answers the fault the refused turn carries.
-pub async fn reactor_native_lifecycle_poll_with_output_failure(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: Vec<Event>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> Result<(), semio_framework::Fault> {
+pub async fn reactor_native_lifecycle_poll_with_output_failure(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, events: Vec<Event>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> Result<(), semio_framework::Fault> {
     let mut event = events.into_iter().next();
     host.host_turn(|cx| {
         let budget = reactor_native_lifecycle_budget(cx);
-        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel_output(runtime, &mut event, &mut None, None, budget, |_| Err(semio_plugin_reactor_lifecycle::life_reactor_close::reactor_close_fault("injected output conversion failure")), |_, ()| (), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx)).map_err(|failure| failure.primary_fault().cloned().expect("a refused output carries its primary fault")))
+        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel_output(runtime, turn_state.as_ref(), &mut event, &mut None, None, budget, |_| Err(semio_plugin_reactor_lifecycle::life_reactor_close::reactor_close_fault("injected output conversion failure")), |_, ()| (), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx)).map_err(|failure| failure.primary_fault().cloned().expect("a refused output carries its primary fault")))
     }).expect("the failed-output native turn is itself a funded host turn")
 }
 
 #[doc(hidden)]
 /// 🩹️ One native turn whose output conversion fails (or overruns its clock): answers the fault and the patch receipt the turn staged.
-pub async fn reactor_native_lifecycle_poll_with_patch_output_fault(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: Vec<Event>, late_clock: bool, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> (Result<(), semio_framework::Fault>, Option<semio_framework::kernel::ActorUiPatchReceipt>) {
+pub async fn reactor_native_lifecycle_poll_with_patch_output_fault(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, events: Vec<Event>, late_clock: bool, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> (Result<(), semio_framework::Fault>, Option<semio_framework::kernel::ActorUiPatchReceipt>) {
     let mut receipt = None;
     let mut event = events.into_iter().next();
     let result = host.host_turn(|cx| {
         let budget = reactor_native_lifecycle_budget(cx);
-        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel_output(runtime, &mut event, &mut None, None, budget, |result| {
+        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel_output(runtime, turn_state.as_ref(), &mut event, &mut None, None, budget, |result| {
             receipt = result.ui_patch_receipt;
             if late_clock {
                 std::thread::sleep(std::time::Duration::from_micros(semio_framework_trace::GUEST_LIFECYCLE_TURN_CEILING_US + 1));
@@ -120,24 +120,24 @@ pub async fn reactor_native_lifecycle_poll_with_patch_output_fault(runtime: &sem
 }
 
 #[doc(hidden)]
-pub async fn reactor_native_lifecycle_ack(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, receipt: ActorInstanceLifecycleReceipt, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) {
-    reactor_native_lifecycle_poll(runtime, vec![Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt })], host).await;
+pub async fn reactor_native_lifecycle_ack(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, receipt: ActorInstanceLifecycleReceipt, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) {
+    reactor_native_lifecycle_poll(runtime, turn_state.as_ref(), vec![Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt })], host).await;
 }
 
 #[doc(hidden)]
-pub async fn reactor_native_lifecycle_finish(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, lifetime: ActorInstanceLifetime, request_sequence: u64, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) {
+pub async fn reactor_native_lifecycle_finish(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, turn_state: std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>, lifetime: ActorInstanceLifetime, request_sequence: u64, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) {
     use semio_framework::kernel::{ActorInstanceCloseRequest, ActorInstanceLifecycleReceipt as Receipt, Event};
     let request = ActorInstanceCloseRequest { lifetime, request_sequence };
-    let first = reactor_native_lifecycle_poll(runtime, vec![Event::InstanceClose(request)], host).await.lifecycle_receipt.expect("accepted native close");
+    let first = reactor_native_lifecycle_poll(runtime, turn_state.as_ref(), vec![Event::InstanceClose(request)], host).await.lifecycle_receipt.expect("accepted native close");
     let Receipt::Accepted { close_generation, .. } = first else { panic!("close must publish Accepted before Retired") };
     assert!(close_generation > 0);
     assert!(semio_plugin_reactor_lifecycle::life_instance_registry::instance_lifetime::plugin_capture_instance_close(runtime, lifetime.instance_id).is_err());
-    let duplicate = reactor_native_lifecycle_poll(runtime, vec![Event::InstanceClose(request)], host).await.lifecycle_receipt;
+    let duplicate = reactor_native_lifecycle_poll(runtime, turn_state.as_ref(), vec![Event::InstanceClose(request)], host).await.lifecycle_receipt;
     assert_eq!(duplicate, Some(first), "duplicate exact close retains the same native generation");
-    reactor_native_lifecycle_ack(runtime, first, host).await;
+    reactor_native_lifecycle_ack(runtime, turn_state.as_ref(), first, host).await;
     let mut retired = None;
     for _ in 0..16384 {
-        let turn = reactor_native_lifecycle_poll(runtime, Vec::new(), host).await;
+        let turn = reactor_native_lifecycle_poll(runtime, turn_state.as_ref(), Vec::new(), host).await;
         if let Some(receipt @ Receipt::Retired { .. }) = turn.lifecycle_receipt {
             let lifetimes = runtime.guest_lifetimes.borrow();
             let owner = lifetimes.get(lifetime.instance_id).unwrap().cell.owner().unwrap();
@@ -152,7 +152,7 @@ pub async fn reactor_native_lifecycle_finish(runtime: &semio_plugin_reactor_life
     assert_eq!(retired_generation, close_generation);
     assert!(runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_some(), "terminal receipt keeps its native owner");
     for _ in 0..8 {
-        reactor_native_lifecycle_ack(runtime, retired, host).await;
+        reactor_native_lifecycle_ack(runtime, turn_state.as_ref(), retired, host).await;
         if runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_none() { break; }
     }
     assert!(runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_none(), "exact final ACK releases the structural owner");

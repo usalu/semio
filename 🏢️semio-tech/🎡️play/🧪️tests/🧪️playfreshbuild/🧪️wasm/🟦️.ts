@@ -1,0 +1,30 @@
+import { expect, test } from "bun:test";
+import Ajv from "ajv";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+test("Play prepares the locked wasm tools before the release driver", async () => {
+ const root = resolve(import.meta.dir, "../../../../..");
+ const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🔣️.json", import.meta.url), "utf8"));
+ const project = JSON.parse(readFileSync(new URL("../../../📋️project.json", import.meta.url), "utf8"));
+ const workspace = JSON.parse(readFileSync(resolve(root, "📋️project.json"), "utf8"));
+ const target = project.targets[fixture.release.target];
+ const schema = { type: "array", uniqueItems: true, contains: { const: "workspace:deps-wasm" } };
+ expect(new Ajv({ strict: false }).validate(schema, target.metadata.semio.release.prerequisites)).toBe(true);
+ expect(target.metadata.semio.release.prerequisites).toEqual(fixture.release.prerequisites);
+ expect(workspace.targets["deps-wasm"].options.command).toContain("sync wasm");
+ const graph = await import(resolve(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs"));
+ await graph.libraryBootstrap;
+ const isolated = structuredClone(project);
+ isolated.targets[fixture.release.target].metadata.semio.release.jobs = [];
+ graph.cacheInternals.withReleasePipelinePreparation(isolated, root, [], []);
+ expect(isolated.targets[fixture.release.target].dependsOn).toContain("workspace:deps-wasm");
+ const seen = new Set<string>(), order: string[] = [];
+ const visit = (name:string) => { if(seen.has(name)) return; seen.add(name); for(const dep of workspace.targets[name].dependsOn ?? []) visit(dep.replace(/^workspace:/u, "")); order.push(name); };
+ visit("deps-wasm");
+ expect(order.indexOf("deps-wasm-opt")).toBeGreaterThanOrEqual(0);
+ expect(order.indexOf("deps-trunk")).toBeGreaterThanOrEqual(0);
+ expect(order.indexOf("deps-wasm-opt")).toBeLessThan(order.indexOf("deps-wasm"));
+ expect(order.indexOf("deps-trunk")).toBeLessThan(order.indexOf("deps-wasm"));
+ expect(workspace.targets["deps-trunk"].options.command).toContain("sync trunk");
+});

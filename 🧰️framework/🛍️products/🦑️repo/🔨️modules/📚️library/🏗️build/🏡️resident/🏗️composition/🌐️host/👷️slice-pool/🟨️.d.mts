@@ -4,7 +4,7 @@ export type SliceLoadRequestV1=Readonly<{root:string;arguments?:readonly string[
 export type SliceLoadObserverV1=Readonly<{signal?:AbortSignal;onProgress?:(...row:never[])=>void;wantsReport?:()=>boolean}>;
 /** 🏊️ The ports of one pool: every one has a default of the running host, so a test replaces only what it observes. */
 export type SlicePoolOptionsV1=Readonly<{
- workerUrl:URL;maximum?:number;heartbeatMilliseconds?:number;budgetMegabytes?:number;marginMegabytes?:number;
+ workerUrl:URL;maximum?:number|(()=>number);heartbeatMilliseconds?:number;budgetMegabytes?:number;marginMegabytes?:number;
  elasticity?:Readonly<Record<string,number>>;
  headroom?:()=>Readonly<{limitBytes:number;currentBytes:number;availableBytes?:number}>;
  sampleMilliseconds?:number;note?:()=>void;

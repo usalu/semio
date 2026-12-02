@@ -64,6 +64,9 @@
     }
   ],
   "definitions": {
+    "UnavailableObservationSpawn": {
+      "enum": ["EAGAIN", "EBADF", "EMFILE", "ENFILE", "ENOENT"]
+    },
     "OutputOverflow": {
       "type": "object",
       "additionalProperties": false,

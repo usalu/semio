@@ -28,6 +28,18 @@ const ids = Object.keys(vectors.manifest.casts);
 const read = (root: string, id: string): CastIndex => JSON.parse(readFileSync(join(root, id, "🔣️.json"), "utf8")) as CastIndex;
 const svgOf = (root: string, id: string, name: string): string => readFileSync(join(root, id, name), "utf8");
 
+const { window } = new JSDOM();
+const parser = new window.DOMParser();
+const parseSvg = (svg: string): Document => {
+  const document = parser.parseFromString(svg, "image/svg+xml");
+  if (document.documentElement.localName !== "svg" || document.documentElement.namespaceURI !== "http://www.w3.org/2000/svg") {
+    throw Error(`Invalid cast SVG: ${document.documentElement.textContent}`);
+  }
+  return document;
+};
+
+afterAll(() => window.close());
+
 describe("🎭️ cast manifest schema", () => {
   it("accepts the fixture manifest in ajv and in the twin", () => {
     expect(validate(vectors.manifest), JSON.stringify(validate.errors?.slice(0, 3))).toBe(true);
@@ -150,7 +162,7 @@ atTestLevel(describe, "quick")("🎭️ cast export", { timeout: 60_000 }, () =>
   it("keeps one viewBox and one origin alignment across all frames of every cast", () => {
     for (const id of ids) {
       const index = read(root, id);
-      const boxes = new Set(index.frames.map((name) => new JSDOM(svgOf(root, id, name), { contentType: "image/svg+xml" }).window.document.documentElement.getAttribute("viewBox")));
+      const boxes = new Set([...new Set(index.frames)].map((name) => parseSvg(svgOf(root, id, name)).documentElement.getAttribute("viewBox")));
       expect(boxes.size, id).toBe(1);
       const [, , width, height] = [...boxes][0]!.split(" ").map(Number);
       expect(index.originMm[0]).toBeGreaterThan(0);
@@ -163,7 +175,7 @@ atTestLevel(describe, "quick")("🎭️ cast export", { timeout: 60_000 }, () =>
 
   it("draws the figure only: no text, legend, title or annotation items and a transparent paper", () => {
     for (const id of ids) {
-      const document = new JSDOM(svgOf(root, id, "0000.svg"), { contentType: "image/svg+xml" }).window.document;
+      const document = parseSvg(svgOf(root, id, "0000.svg"));
       expect(document.querySelectorAll("text"), id).toHaveLength(0);
       expect(document.getElementById("staffage-legend")?.children.length ?? 0, id).toBe(0);
       expect(document.getElementById("staffage-annotations")?.children.length ?? 0, id).toBe(0);
@@ -203,10 +215,10 @@ atTestLevel(describe, "quick")("🎭️ cast export", { timeout: 60_000 }, () =>
   });
 
   it("draws the air of a breathing figure with the flow view only: more paths, every one a flow mark, no emitter markers, labels or text", () => {
-    const paths = (svg: string): Element[] => [...new JSDOM(svg, { contentType: "image/svg+xml" }).window.document.querySelectorAll("path")];
+    const pathCount = (svg: string): number => parseSvg(svg).querySelectorAll("path").length;
     const frames = read(root, "breather-plume").frames;
-    const plain = frames.map((name) => paths(svgOf(root, "breather-plain", name)).length);
-    const plume = frames.map((name) => paths(svgOf(root, "breather-plume", name)).length);
+    const plain = frames.map((name) => pathCount(svgOf(root, "breather-plain", name)));
+    const plume = frames.map((name) => pathCount(svgOf(root, "breather-plume", name)));
     expect(Math.min(...plume)).toBeGreaterThan(Math.max(...plain));
     for (const name of frames) {
       const svg = svgOf(root, "breather-plume", name);
@@ -232,7 +244,7 @@ atTestLevel(describe, "quick")("🎭️ cast export", { timeout: 60_000 }, () =>
       const manifest = { version: 1, casts: { cold: { ...base, flowDevelopS: 0.001, flowStrokeMm: 0.75 }, warm: { ...base, flowDevelopS: 5, flowStrokeMm: 0.75, flowSpacingMm: 0.2 }, sparse: { ...base, flowDevelopS: 5, flowSpacingMm: 6 }, trail: { ...base, flowDevelopS: 5, flowSpacingMm: 0.2, flowTrailS: 1 }, still } } as unknown as CastManifest;
       await expect(exportCast({ version: 1, casts: { undeveloped: base } } as unknown as CastManifest, ["undeveloped"], out)).rejects.toThrow("flow layers need flowDevelopS");
       await exportCast(manifest, ["cold", "warm", "sparse", "trail", "still"], out);
-      const strokes = (id: string, frame: number, prefix = "flow-path"): { width: number; opacity: number; parcel: string }[] => [...new JSDOM(svgOf(out, id, read(out, id).frames[frame]!), { contentType: "image/svg+xml" }).window.document.querySelectorAll(`g[id^='${prefix}']`)].map((g) => ({ width: Number(g.querySelector("path")?.getAttribute("stroke-width")), opacity: Number(g.querySelector("path")?.getAttribute("stroke-opacity") ?? 1), parcel: g.id.replace(/-\d+$/u, "") }));
+      const strokes = (id: string, frame: number, prefix = "flow-path"): { width: number; opacity: number; parcel: string }[] => [...parseSvg(svgOf(out, id, read(out, id).frames[frame]!)).querySelectorAll(`g[id^='${prefix}']`)].map((g) => ({ width: Number(g.querySelector("path")?.getAttribute("stroke-width")), opacity: Number(g.querySelector("path")?.getAttribute("stroke-opacity") ?? 1), parcel: g.id.replace(/-\d+$/u, "") }));
       expect(strokes("cold", 0)).toHaveLength(0);
       const warm = strokes("warm", 0);
       expect(new Set(warm.map((line) => line.parcel)).size).toBeGreaterThan(20);

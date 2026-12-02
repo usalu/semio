@@ -1,13 +1,23 @@
 {
   "version": 1,
-  "roots": ["✏️s", "🧰️framework", "🌎️hub", "🎓️teaching"],
+  "roots": [""],
   "dependencyTables": ["dependencies", "dev-dependencies", "build-dependencies"],
   "workspaceKinds": [
     {"prefix": "✏️s/🔌️plugins/", "kind": "artifact", "checkArguments": ["check", "--keep-going", "--lib", "--message-format=json"]}
   ],
+  "families": {
+    "passes": {
+      "tests": {"target": "native", "checkArguments": ["check", "--keep-going", "--tests", "--message-format=json"]},
+      "wasm": {"target": "wasm32-wasip2", "checkArguments": ["check", "--keep-going", "--lib", "--target", "wasm32-wasip2", "--message-format=json"]}
+    },
+    "cfg": {
+      "wasm": ["target_arch=wasm32", "target_family=wasm", "target_os=wasi"],
+      "native": ["unix", "windows", "target_family=unix", "target_family=windows", "target_os=linux", "target_os=macos", "target_os=windows", "target_arch=x86_64", "target_arch=aarch64"]
+    }
+  },
   "rootManifest": "Cargo.toml",
   "manifestArgument": "--manifest-path",
-  "excludedSegments": ["target", "node_modules", ".cache", ".git", "🗑️generated", "🤖️generated"],
+  "excludedSegments": ["target", "node_modules", ".cache", ".git", ".🧬semio", "bazel-out", "dist", "tmp", "temp", "test-results", "🗑️generated", "🤖️generated"],
   "observableExclusions": ["tests", "benches", "examples"],
   "rustExtension": ".rs",
   "limits": {"maximumMountedFiles": 64},

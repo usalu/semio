@@ -11,8 +11,9 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import type { Asset, DisplayRange, EvaluationQuery, Language, View, PlanarViewpoint } from "@teaching/staffage";
 import { type StaffageClock } from "../⏱️clock/🟦️.ts";
+import { absoluteFrameTime, cycleIndex } from "../⏱️clock/🧱️core/🟦️.ts";
 import { writeSvgMarkup } from "../🧮️pipeline/🧬️svg/🟦️.ts";
-import { defaultQuery, depictionOptions } from "../🧮️pipeline/🟦️.ts";
+import { defaultQuery, depictionOptions, evaluateState } from "../🧮️pipeline/🟦️.ts";
 import type { Drawing } from "../🧮️pipeline/🏁️drawing/🟦️.ts";
 import { runFigure } from "../🖼️previews/🚦️live/🟦️.ts";
 import type { Selection } from "../💾️persistence/🟦️.ts";
@@ -26,12 +27,22 @@ export function placementQuery(asset: Asset, selection: Selection | null, timeS:
   return timeS === null && selection === null ? defaultQuery(asset, null) : { kind: "clip", clip, timeS: (timeS ?? 0) + offsetS };
 }
 
+const cycleTravel = new WeakMap<Asset, Map<string, number>>();
+
 /** 🛣️ The extra distance a travelling clip has covered over whole cycles, so a walker keeps going instead of snapping back each loop. */
 export function travelledM(asset: Asset, query: EvaluationQuery): number {
   if (query.kind !== "clip") return 0;
   const clip = asset.clips.find((candidate) => candidate.id === query.clip);
-  if (clip === undefined || clip.rootMotion !== "plant" || clip.advanceM === undefined || clip.durationS <= 0) return 0;
-  return Math.floor(query.timeS / clip.durationS) * clip.advanceM;
+  if (clip === undefined || !clip.loop || clip.durationS <= 0) return 0;
+  let cache = cycleTravel.get(asset);
+  if (cache === undefined) cycleTravel.set(asset, (cache = new Map()));
+  let distance = cache.get(clip.id);
+  if (distance === undefined) {
+    const origin = (timeS: number) => evaluateState(asset, { kind: "clip", clip: clip.id, timeS }).bones[asset.rig.root]!.origin.x;
+    distance = origin(clip.durationS) - origin(0);
+    cache.set(clip.id, distance);
+  }
+  return cycleIndex(query.timeS, clip.durationS) * distance;
 }
 
 /** 📤️ The props of {@link PlacedFigure}. */
@@ -117,7 +128,7 @@ export function PlacedFigure(props: PlacedFigureProps): ReactElement | null {
     let last: { readonly query: EvaluationQuery; readonly drawing: Drawing } | null = null;
     const run = runFigure({
       element, clock, asset, options, wrapLoops: true, liveness: preview ? "budgeted" : "always",
-      time: () => clock.state.frame / clock.state.fps,
+      time: () => latest.current.track === undefined && latest.current.travel !== undefined ? absoluteFrameTime(clock.state) : clock.state.frame / clock.state.fps,
       query: (timeS) => trackedQuery(latest.current, timeS),
       animated: () => latest.current.selection?.kind !== "pose",
       paint: (drawing, query) => {

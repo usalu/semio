@@ -1,0 +1,201 @@
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧩️fragment-cache/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧩️fragment-cache/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🧩️ Fragment cache: scene fragments keyed by the content hash of everything they were projected from, so unchanged entities are reused and deltas stay minimal.
+ 
+ use super::scene_builder::Fragment;
++use crate::Violation;
+ use std::collections::{BTreeMap, BTreeSet};
+ use std::sync::Arc;
+ 
+@@ -22,17 +23,22 @@
+         Self::default()
+     }
+ 
+-    pub fn get_or_build(&mut self, id: &str, key: u64, build: impl FnOnce() -> Fragment) -> Arc<Fragment> {
++    pub fn get_or_build_sealed(&mut self, id: &str, key: u64, build: impl FnOnce() -> Fragment) -> Result<Arc<Fragment>, Vec<Violation>> {
+         if let Some((stored, fragment)) = self.entries.get(id) {
+             if *stored == key {
+                 self.hits += 1;
+-                return Arc::clone(fragment);
++                return Ok(Arc::clone(fragment));
+             }
+         }
+         self.misses += 1;
+-        let fragment = Arc::new(build());
++        let fragment = build();
++        let violations = fragment.seal_violations();
++        if !violations.is_empty() {
++            return Err(violations);
++        }
++        let fragment = Arc::new(fragment);
+         self.entries.insert(id.to_owned(), (key, Arc::clone(&fragment)));
+-        fragment
++        Ok(fragment)
+     }
+ 
+     pub fn retain(&mut self, live: &BTreeSet<String>) {
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🧩️entities/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🧩️entities/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use super::*;
+ 
+-use std::collections::BTreeSet;
++use std::collections::{BTreeMap, BTreeSet};
+ 
+ pub const SCENE_SCHEMA_ID: &str = "semio.norm.structural-scene/v1";
+ 
+@@ -649,7 +649,7 @@
+ }
+ 
+ impl SceneEntity {
+-    /// ✅️ Every law of the entity except that its content hash matches its content; see [`StructuralScene::validate_sealed`].
++    /// ✅️ Every law of the entity except that its content hash matches its content.
+     pub fn check_content(&self, path: &str, out: &mut Vec<Violation>) {
+         self.entity.check(&at(path, "entity"), out);
+         expect(out, &at(path, "entity.kind"), self.geometry.kind() == self.entity.kind, "kind-matches-geometry");
+@@ -676,29 +676,28 @@
+     }
+ }
+ 
++impl Validate for StructuralScene {
++    fn check(&self, path: &str, out: &mut Vec<Violation>) {
++        self.check_with(path, out, None);
++    }
++}
++
+ impl StructuralScene {
+-    /// ✅️ [`Validate::validate`] for a scene whose entities were seal-checked when their fragment was built: every other law, without hashing every entity again.
+-    pub fn validate_sealed(&self) -> Result<(), Vec<Violation>> {
++    /// ✅️ Reuses local checks only for entities identical to a previously fully validated scene.
++    pub fn validate_against(&self, previous: Option<&StructuralScene>) -> Result<(), Vec<Violation>> {
++        let prior: Option<BTreeMap<&str, &SceneEntity>> = previous.map(|scene| scene.entities.iter().map(|entity| (entity.entity.id.as_str(), entity)).collect());
+         let mut out = Vec::new();
+-        self.check_with("$", &mut out, false);
++        self.check_with("$", &mut out, prior.as_ref());
+         if out.is_empty() { Ok(()) } else { Err(out) }
+     }
+-}
+-
+-impl Validate for StructuralScene {
+-    fn check(&self, path: &str, out: &mut Vec<Violation>) {
+-        self.check_with(path, out, true);
+-    }
+-}
+-
+-impl StructuralScene {
+-    fn check_with(&self, path: &str, out: &mut Vec<Violation>, seals: bool) {
++
++    fn check_with(&self, path: &str, out: &mut Vec<Violation>, prior: Option<&BTreeMap<&str, &SceneEntity>>) {
+         expect(out, &at(path, "schema"), self.schema == SCENE_SCHEMA_ID, "schema-id");
+         self.bounds.check(&at(path, "bounds"), out);
+         for (index, entity) in self.entities.iter().enumerate() {
+-            let at = nth(path, "entities", index);
+-            entity.check_content(&at, out);
+-            if seals {
++            if !prior.is_some_and(|entities| entities.get(entity.entity.id.as_str()).is_some_and(|old| *old == entity)) {
++                let at = nth(path, "entities", index);
++                entity.check_content(&at, out);
+                 entity.check_seal(&at, out);
+             }
+         }
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧱️scene-builder/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧱️scene-builder/🦀️.rs
+@@ -310,12 +310,12 @@
+     scene.validate().map(|()| scene)
+ }
+ 
+-/// 🎬️ [`assemble_with`] for fragments whose entities were seal-checked when they were built ([`Fragment::seal_violations`]): the validation skips the content hash of every entity, the one law that costs a canonical encoding of the whole scene per pass.
+-pub fn assemble_sealed_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: &ProjectionContext, finish: impl FnOnce(&mut StructuralScene)) -> Result<StructuralScene, Vec<Violation>> {
++/// ✅️ Assembles and checks the finished scene against a previously validated scene.
++pub(crate) fn assemble_reusing_validated_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: &ProjectionContext, previous: Option<&StructuralScene>, finish: impl FnOnce(&mut StructuralScene)) -> Result<StructuralScene, Vec<Violation>> {
+     let mut scene = merge(fragments, revision);
+     finish(&mut scene);
+     apply_visibility(&mut scene, ctx);
+-    scene.validate_sealed().map(|()| scene)
++    scene.validate_against(previous).map(|()| scene)
+ }
+ 
+ /// 🎬️ Assembly with the neutral global parts only.
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs
+@@ -30,7 +30,7 @@
+ pub use fragment_cache::{fnv64, FragmentCache};
+ pub use report_index::ReportIndex;
+ pub use scene_kit::{canonical_order, project_parts, project_whole, Kit, SITE_ENTITY, KitDoc, Part, SceneKit, ViewKey, ViewOptions, ViewValue};
+-pub use scene_builder::{apply_visibility, assemble, assemble_sealed_with, assemble_with, merge, EntityDraft, Fragment, SceneBuilder};
++pub use scene_builder::{apply_visibility, assemble, assemble_with, merge, EntityDraft, Fragment, SceneBuilder};
+ 
+ use crate::diff::diff;
+ use crate::tessellation::Lod;
+@@ -243,7 +243,7 @@
+         let mut keys: Vec<u64> = Vec::with_capacity(refs.len());
+         let mut fragments = Vec::with_capacity(refs.len() + 1);
+         let mut parts: Vec<std::sync::Arc<Fragment>> = Vec::new();
+-        let sealed = std::cell::RefCell::new(Vec::<Violation>::new());
++        let mut sealed = Vec::<Violation>::new();
+         for r in &refs {
+             let mut subjects: Vec<String> = vec![r.id.clone(), String::new()];
+             let mut dependencies: Vec<String> = Vec::new();
+@@ -255,32 +255,33 @@
+             let key = fnv64([self.fingerprints[&r.id].as_str(), self.sites.get(&r.id).map_or("", String::as_str), eval_key(&r.id), ctx_key.as_str()].into_iter().chain(dependencies.iter().map(String::as_str)).chain([reports.as_str()]));
+             keys.push(key);
+             let projection = &self.projection;
+-            fragments.push(self.cache.get_or_build(&r.id, key, || {
++            match self.cache.get_or_build_sealed(&r.id, key, || {
+                 let mut b = SceneBuilder::new();
+                 b.owned_by(Some(r.clone()));
+                 projection.project_entity(doc, r, &eval.of(&r.id), &eval.reports.slice(&subjects), ctx, &mut b);
+-                let fragment = b.into_fragment();
+-                sealed.borrow_mut().extend(fragment.seal_violations());
+-                fragment
+-            }));
++                b.into_fragment()
++            }) {
++                Ok(fragment) => fragments.push(fragment),
++                Err(violations) => sealed.extend(violations),
++            }
+         }
+         let global_text: Vec<String> = keys.iter().map(|k| hex(*k)).chain(eval_keys.iter().map(|(id, key)| format!("{id}={key}"))).chain([canonical_json(&eval.global), hex(eval.reports.version()), ctx_key]).collect();
+         let global_key = fnv64(global_text.iter().map(String::as_str));
+         let projection = &self.projection;
+-        parts.push(self.cache.get_or_build(GLOBAL, global_key, || {
++        match self.cache.get_or_build_sealed(GLOBAL, global_key, || {
+             let mut b = SceneBuilder::new();
+             projection.project_global(doc, eval, ctx, &mut b);
+-            let fragment = b.into_fragment();
+-            sealed.borrow_mut().extend(fragment.seal_violations());
+-            fragment
+-        }));
+-        let sealed = sealed.into_inner();
++            b.into_fragment()
++        }) {
++            Ok(fragment) => parts.push(fragment),
++            Err(violations) => sealed.extend(violations),
++        }
+         if !sealed.is_empty() {
+             return Err(sealed);
+         }
+         parts.extend(fragments);
+         let projection = &self.projection;
+-        assemble_sealed_with(&parts, SceneRevision { document_seq: ctx.document_seq, report_seq: eval.report_seq }, ctx, |scene| {
++        scene_builder::assemble_reusing_validated_with(&parts, SceneRevision { document_seq: ctx.document_seq, report_seq: eval.report_seq }, ctx, self.previous.as_ref(), |scene| {
+             projection.finish(doc, eval, ctx, scene);
+             if let Some(basis) = projection.basis(doc) {
+                 basis.apply(scene);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🎞️tracks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🎞️tracks/🦀️.rs
+@@ -80,7 +80,11 @@
+     let present: Vec<&str> = MODES.iter().map(|m| m.0).filter(|layer| scene.entities.iter().any(|e| e.layer == *layer)).collect();
+     for entity in scene.entities.iter_mut() {
+         if let (Some(position), Some(overlay)) = (present.iter().position(|layer| *layer == entity.layer), entity.appearance.deformation.as_mut()) {
+-            overlay.index = position as u32 + 1;
++            let index = position as u32 + 1;
++            if overlay.index != index {
++                overlay.index = index;
++                entity.content_hash = entity.compute_hash();
++            }
+         }
+     }
+     scene.tracks.extend(projection_kit::tracks::mode_track(&scene.entities, &MODES));

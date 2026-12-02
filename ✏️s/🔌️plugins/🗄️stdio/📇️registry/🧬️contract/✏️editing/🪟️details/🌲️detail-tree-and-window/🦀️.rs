@@ -152,7 +152,9 @@ fn collection_controls<P: SnapshotDetailsProvider + ?Sized>(
         let variants = tree_window_indexed_section(windows, &variants_id, label(labels.switch_to)?, true, variant_count, |index| {
             let variant = provider.variant(path, labels.locale, index).ok_or_else(|| error("ui.snapshot-details.variant"))?;
             let title = format!("{} {}", labels.switch_to, variant.label);
-            variant_control(&format!("{id}-variant-{index}"), &title, &pointer(path), variant.value, labels, controller_id, publication_revision)
+            let row_id = format!("{id}-variant-{index}");
+            let control = variant_control(&row_id, &title, &pointer(path), variant.value, labels, controller_id, publication_revision)?;
+            control_row(&format!("{row_id}-row"), &title, control)
         })?;
         builder = builder.try_child(variants).map_err(|_| error("ui.snapshot-details.variant-controls"))?;
     }
@@ -170,11 +172,15 @@ fn collection_controls<P: SnapshotDetailsProvider + ?Sized>(
                 property.push(SnapshotDetailPathSegment::Key(key.clone()));
                 let property_path = pointer(&property);
                 if !path_is_bindable(&property_path) {
-                    return text_draft(&format!("{id}-add-property-source-{index}"), provider.source().ok_or_else(|| error("ui.snapshot-details.unbindable-property-without-source"))?, None, labels, publication_revision);
+                    let row_id = format!("{id}-add-property-source-{index}");
+                    let control = text_draft(&row_id, provider.source().ok_or_else(|| error("ui.snapshot-details.unbindable-property-without-source"))?, None, labels, publication_revision)?;
+                    return control_row(&format!("{row_id}-row"), labels.source, control);
                 }
                 let property_label = provider.presentation(&property, labels.locale).map_or_else(|| key.clone(), |presentation| presentation.label);
                 let title = format!("{} {property_label}", labels.add);
-                template_control(&format!("{id}-add-property-{index}"), &title, &property_path, template, true, labels, controller_id, publication_revision)
+                let row_id = format!("{id}-add-property-{index}");
+                let control = template_control(&row_id, &title, &property_path, template, true, labels, controller_id, publication_revision)?;
+                control_row(&format!("{row_id}-row"), &title, control)
             })?;
             builder = builder.try_child(properties).map_err(|_| error("ui.snapshot-details.missing-property-controls"))?;
         }
@@ -183,7 +189,8 @@ fn collection_controls<P: SnapshotDetailsProvider + ?Sized>(
         let insert_path = insert_path.as_deref().expect("checked bindable insertion path");
         let untyped = tree_window_indexed_section(windows, &format!("{id}-add-untyped"), label(labels.add)?, false, candidates.len(), |index| {
             let (title, value) = candidates[index];
-            button(&format!("{id}-add-{index}"), title, "plus", controller_id, INSERT_SNAPSHOT_VALUE_ACTION_ID, static_value_args(insert_path, value)?)
+            let target = semio_plugin::activation_target((action(controller_id, INSERT_SNAPSHOT_VALUE_ACTION_ID)?, Some(static_value_args(insert_path, value)?)))?;
+            ui_contract::tree_item(label(title)?).try_id(format!("{id}-add-{index}")).map_err(|_| error("ui.snapshot-details.add-row-id"))?.target(target).try_build().map_err(|_| error("ui.snapshot-details.add-row"))
         })?;
         builder = builder.try_child(untyped).map_err(|_| error("ui.snapshot-details.untyped-add-controls"))?;
     }
@@ -191,6 +198,10 @@ fn collection_controls<P: SnapshotDetailsProvider + ?Sized>(
         builder = builder.try_child(control_group(&format!("{id}-add"), controls.into_iter().map(Ok))?).map_err(|_| error("ui.snapshot-details.add-controls"))?;
     }
     builder.try_build().map_err(|_| error("ui.snapshot-details.collection-controls"))
+}
+
+fn control_row(id: &str, title: &str, control: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+    ui_contract::tree_item(label(title)?).try_id(id).map_err(|_| error("ui.snapshot-details.control-row-id"))?.try_child(control).map_err(|_| error("ui.snapshot-details.control-row-child"))?.try_build().map_err(|_| error("ui.snapshot-details.control-row"))
 }
 
 fn item_controls(

@@ -1,0 +1,15 @@
+import {readdirSync} from "node:fs";
+import {join} from "node:path";
+import {heapStats} from "bun:jsc";
+const pick=(base:string,suffix:string):string=>{const name=readdirSync(base).find(row=>row.endsWith(suffix));if(!name)throw Error(base+suffix);return join(base,name);};
+const BASE="/Users/ueli/Documents/semio";
+let at=BASE;for(const part of ["framework","products","repo","modules","library","caching","storage","enforcement","budget","paths"])at=pick(at,part);
+const paths=await import(pick(at,".ts"));
+const root=join(paths.repositoryCachePartitionRootDataV1(BASE,"rust"),"u");console.log("unit root",root);
+let g=BASE;for(const part of ["framework","products","repo","modules","library","caching","cargo","unit-cache","gc","supersession"])g=pick(g,part);
+const m=await import(pick(g,".ts"));
+const mem=(label:string)=>{Bun.gc(true);const h=heapStats(),u=process.memoryUsage();console.log(label,"heap",(h.heapSize/1048576).toFixed(0),"MB extra",(h.extraMemorySize/1048576).toFixed(0),"rss",(u.rss/1048576).toFixed(0));};
+mem("start");
+const began=Date.now();const rows=await m.scanUnitDeclarationsV1(root);
+console.log("rows",rows.length,"refs",rows.reduce((s:number,r:any)=>s+r.refs.length,0),"files",rows.reduce((s:number,r:any)=>s+r.files.length,0),Date.now()-began,"ms");
+mem("scanned");

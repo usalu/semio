@@ -1,0 +1,31 @@
+{
+  "stalled": [
+    {"step": "download", "quiet": 0, "expect": false},
+    {"step": "download", "quiet": 599, "expect": false},
+    {"step": "download", "quiet": 600, "expect": true},
+    {"step": "extract", "quiet": 899, "expect": false},
+    {"step": "extract", "quiet": 900, "expect": true},
+    {"step": "verify", "quiet": 1799, "expect": false},
+    {"step": "verify", "quiet": 1800, "expect": true},
+    {"step": "install", "quiet": 1800, "expect": true},
+    {"step": "prepare", "quiet": 1799, "expect": false},
+    {"step": "warm", "quiet": 1200, "expect": true}
+  ],
+  "attempts": [
+    {"kind": "script", "expect": 2},
+    {"kind": "dotnet", "expect": 2},
+    {"kind": "rust", "expect": 2},
+    {"kind": "bootstrap-node", "expect": 2},
+    {"kind": "native", "expect": 1},
+    {"kind": "bun", "expect": 1},
+    {"kind": "python", "expect": 1},
+    {"kind": "binaryen", "expect": 1},
+    {"kind": "unheard-of", "expect": 1}
+  ],
+  "lines": [
+    {"tool": "chromium", "step": "download", "quiet": 42, "bound": 600, "progress": {"received": 104857600, "total": 209715200}},
+    {"tool": "go", "step": "extract", "quiet": 0, "bound": 900, "progress": {}},
+    {"tool": "dotnet", "step": "install", "quiet": 1799, "bound": 1800, "progress": {"received": 3145728}},
+    {"tool": "dependencies", "step": "prepare", "quiet": 7, "bound": 1800, "progress": {}}
+  ]
+}

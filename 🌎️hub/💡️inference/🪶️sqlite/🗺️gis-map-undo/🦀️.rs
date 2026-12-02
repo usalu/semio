@@ -26,7 +26,7 @@ pub enum GisMapApprovalUndoAdmissionV1 {
 }
 
 /// 🧊 One exact retained undo identity needed to resume a committed Store journal after restart.
-pub(crate) struct GisMapApprovalUndoRecoveryV1 {
+pub struct GisMapApprovalUndoRecoveryV1 {
     pub target: GisMapApprovalUndoTargetV1,
     pub idempotency_key: String,
     pub operation_id: String,

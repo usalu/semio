@@ -104,6 +104,29 @@ export function countEventV1(directory:string|undefined,event:string,now:()=>num
  }catch{}
 }
 
+const batched=new Map<string,{directory:string;event:string;count:number;now:()=>number}>();
+let batchTimer:ReturnType<typeof setTimeout>|undefined;
+
+/** 🧺️ Writes the counts that `countEventBatchedV1` still holds, one append per event and directory: what a reader sees when it looks, at the latest, `flushMilliseconds` after the events (a process that ends flushes in its exit hook). */
+export function flushEventCountsV1():void{
+ if(batchTimer!==undefined){clearTimeout(batchTimer);batchTimer=undefined;}
+ const rows=[...batched.values()];batched.clear();
+ for(const row of rows)try{
+  const path=join(row.directory,row.event),text="1".repeat(row.count);
+  try{appendFileSync(path,text);}catch{mkdirSync(row.directory,{recursive:true});appendFileSync(path,text);}
+  try{statSync(join(row.directory,P.sinceFile));}catch{writeFileSync(join(row.directory,P.sinceFile),String(row.now()),{flag:"wx"});}
+ }catch{}
+}
+process.once("exit",flushEventCountsV1);
+
+/** 🔢️ Counts one event like `countEventV1` but holds the count in memory and appends it with the others of the same event after at most `flushMilliseconds`: a hot path (one count per cache hit) then costs a map update and the process one synchronous append per event and tenth of a second, not one per hit, so the event loop is not held by its own bookkeeping. Never throws; a name that is no event name is ignored. */
+export function countEventBatchedV1(directory:string|undefined,event:string,now:()=>number=Date.now,flushMilliseconds:number=100):void{
+ if(!directory||!NAME.test(event))return;
+ const key=join(directory,event),row=batched.get(key);
+ if(row!==undefined)row.count++;else batched.set(key,{directory,event,count:1,now});
+ if(batchTimer===undefined){batchTimer=setTimeout(flushEventCountsV1,flushMilliseconds);batchTimer.unref?.();}
+}
+
 /** 📖️ The counts of the `events` of `directory` (the size of each file; 0 when the file is missing) and the time of the first count in milliseconds, `undefined` before it. */
 export function readEventCountsV1(directory:string,events:readonly string[]):Readonly<{counts:Readonly<Record<string,number>>;sinceMs?:number}>{
  const counts:Record<string,number>={};

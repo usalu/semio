@@ -16,9 +16,9 @@ import { requireNativeStoragePathV1 } from "../../../../../../🔨️modules/�
 export type PhaseOutcome = Readonly<{ results: TestResult[]; problems: string[] }>;
 
 /** 🏃️ Executes one `(case, level, role, implementation)` triple and reads back its owned result stream. */
-export async function executeOne(repoRoot: string, discovered: DiscoveredCase, level: TestLevel, role: TestRole, implementation: Implementation, invocation: ScriptInvocation, phaseControl: ResourceLeaseControl, subjectRawInputs?: SubjectRawInputs): Promise<PhaseOutcome> {
+export async function executeOne(repoRoot: string, discovered: DiscoveredCase, level: TestLevel, role: TestRole, implementation: Implementation, invocation: ScriptInvocation, phaseControl: ResourceLeaseControl, subjectRawInputs?: SubjectRawInputs, scenario?: string): Promise<PhaseOutcome> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);
-  const planned = planExecution(repoRoot, discovered, level, role, implementation);
+  const planned = planExecution(repoRoot, discovered, level, role, implementation, scenario);
   const plan = subjectRawInputs === undefined ? planned.plan : { ...planned.plan, subjectRawInputs };
   const { missingFixtures, planPath } = planned;
   if (subjectRawInputs !== undefined) writeFileSync(planPath, `${JSON.stringify(plan, null, 2)}\n`);

@@ -19,9 +19,10 @@ import { FlowStage, paperProjection, type FlowStageOptions } from "../🌊️flo
 import { translator } from "../🌐️i18n/🟦️.ts";
 import type { ModelStage, StageOptions } from "../🧊️spatial/🖥️stage/🟦️.ts";
 import { DEFAULT_CAMERA, isCameraPreset } from "../🧊️spatial/🟦️.ts";
-import { StaffageClock } from "../⏱️clock/🧱️core/🟦️.ts";
+import { frameTime, StaffageClock } from "../⏱️clock/🧱️core/🟦️.ts";
 import { describeScene, isView, valueText, valuedItems, word } from "../🗣️labels/🟦️.ts";
-import { defaultQuery, figureFrame, inlineSvg, queryAt, sceneExtent, sceneWindow } from "../🧮️pipeline/🟦️.ts";
+import { clipWindow } from "../🧮️pipeline/🎥️framing/🟦️.ts";
+import { defaultQuery, depictionOptions, figureFrame, inlineSvg, queryAt, sceneExtent, sceneWindow } from "../🧮️pipeline/🟦️.ts";
 import { ensureViewpoint, viewpointReady } from "../🧮️pipeline/🦥️lazy/🟦️.ts";
 import type { DepictionRequest, SceneFrame, StaffageFrame } from "../🧮️pipeline/🟦️.ts";
 import { SHEET_ORDER, VIEWPOINT_NAMES, VIEWPOINT_PHRASES, refusalOf, sheetOf, viewpointWord } from "../🔭️viewpoints/🟦️.ts";
@@ -188,7 +189,7 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
     }
 
     #flowOptions(asset: Asset, query: EvaluationQuery, air: Air, request: Omit<DepictionRequest, "viewpoint">, host: HTMLElement, scene: DrawingScene, window: SceneFrame | undefined, viewpoint: Viewpoint, report: boolean): FlowStageOptions {
-      return { asset, query, environment: air.solved, conditions: air.conditions, detail: air.detail, clock: this.clock, layers: air.layers, theme: request.theme ?? "light", range: request.range ?? { mode: "shared" }, scale: request.scale.denominator, language: request.language, projection: () => paperProjection(host, scene, window, viewpoint), ...(report ? { onFlow: this.#onFlow } : {}) };
+      return { asset, query, environment: air.solved, conditions: air.conditions, detail: air.detail, clock: this.clock, clipFrameTime: frameTime, layers: air.layers, theme: request.theme ?? "light", range: request.range ?? { mode: "shared" }, scale: request.scale.denominator, language: request.language, projection: () => paperProjection(host, scene, window, viewpoint), ...(report ? { onFlow: this.#onFlow } : {}) };
     }
 
     #language(): Language | undefined {
@@ -236,12 +237,15 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
       }
       const clock = this.clock;
       const animated = this.hasAttribute("playing") || this.#shared !== null || this.hasAttribute("time");
-      const timeS = clock === null || !animated ? null : clock.state.frame / clock.state.fps;
       if (!this.#visible && this.#state !== null) return;
       const pose = this.getAttribute("pose");
       const clip = this.getAttribute("clip");
-      const base: EvaluationQuery = pose !== null ? { kind: "pose", pose } : clip !== null ? { kind: "clip", clip, timeS: timeS ?? 0 } : defaultQuery(asset, timeS);
-      const query = queryAt(base, timeS);
+      const selected: EvaluationQuery = pose !== null ? { kind: "pose", pose } : clip !== null ? { kind: "clip", clip, timeS: 0 } : defaultQuery(asset, animated ? 0 : null);
+      const duration = selected.kind === "clip" ? asset.clips.find(candidate => candidate.id === selected.clip)?.durationS ?? null : null;
+      if (this.#shared === null && clock !== null && clock.state.durationS !== duration) clock.setDuration(duration);
+      const timeS = clock === null || !animated ? null : frameTime(clock.state);
+      const query = queryAt(selected.kind === "clip" ? { ...selected, space: "world" } : selected, timeS);
+      const base = query.kind === "clip" ? { ...query, timeS: 0 } : query;
       const theme = pick(["light", "dark"] as const, this.getAttribute("theme"));
       const thermalQuantity = pick(THERMAL_QUANTITIES, this.getAttribute("thermal-quantity")) as ThermalQuantity | undefined;
       const forceQuantity = pick(FORCE_QUANTITIES, this.getAttribute("force-quantity")) as ForceQuantity | undefined;
@@ -272,7 +276,7 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
       const analytic = this.hasAttribute("analytic");
       if (modelled) {
         this.#syncFlows(new Map());
-        return this.#renderModel(asset, base, request, language, animated, air);
+        return this.#renderModel(asset, query, request, language, animated, air);
       }
       this.#disposeStage();
       if (viewpoint === "axonometric" && !viewpointReady(viewpoint)) {
@@ -299,7 +303,7 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
         return;
       }
       const { scene } = frame;
-      const window = flowing ? unionFrame(sceneExtent(scene), flowFrameOf(frame.state, viewpoint!, scene.metadata.mmPerMetre, viewpoint === "axonometric" ? axonometricCamera() : undefined)) : sceneWindow(scene);
+      const window = clipWindow(asset, query, depictionOptions({ ...request, viewpoint: viewpoint! }), undefined, flowing) ?? (flowing ? unionFrame(sceneExtent(scene), flowFrameOf(frame.state, viewpoint!, scene.metadata.mmPerMetre, viewpoint === "axonometric" ? axonometricCamera() : undefined)) : sceneWindow(scene));
       const [widthMm, heightMm] = window === undefined ? [scene.widthMm, scene.heightMm] : [window.maxX - window.minX, window.maxY - window.minY];
       const size = fit === "paper" ? `width:${widthMm * zoom}mm;height:${heightMm * zoom}mm` : `width:100%;height:100%;aspect-ratio:${widthMm} / ${heightMm}`;
       const items = valuedItems(scene);
@@ -318,8 +322,6 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
     #renderModel(asset: Asset, base: EvaluationQuery, request: Omit<DepictionRequest, "viewpoint">, language: Language, animated: boolean, air: Air): void {
       const camera = this.getAttribute("camera");
       const preset = isCameraPreset(camera) ? camera : DEFAULT_CAMERA;
-      const clipOf = base.kind === "clip" ? asset.clips.find((candidate) => candidate.id === base.clip) : undefined;
-      if (this.#shared === null && clipOf !== undefined) this.#clock?.setDuration(clipOf.durationS);
       const options: StageOptions = {
         asset,
         query: base,
@@ -373,7 +375,7 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
     }
 
     #renderSheet(asset: Asset, query: EvaluationQuery, request: Omit<DepictionRequest, "viewpoint">, language: Language, zoom: number, flowing: { readonly air: Air; readonly query: EvaluationQuery } | null): void {
-      const sheet = sheetOf(asset, [query], { view: request.view, style: request.style, denominator: request.scale.denominator, language, ...(request.theme === undefined ? {} : { theme: request.theme }), flow: flowing !== null });
+      const sheet = sheetOf(asset, [query], { ...request, denominator: request.scale.denominator, flow: flowing !== null });
       const mm = (value: number): string => `${value * zoom}mm`;
       const frames: Partial<Record<Viewpoint, StaffageFrame>> = {};
       const cells = SHEET_ORDER.map((at) => {

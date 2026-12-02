@@ -173,8 +173,10 @@ class Beat5_DataTrees(_visuals.ClipScene):
         """✈️ Play the declared transition ``trees.<name>``; its target stays in ``self._born`` until ``_settle`` drops it from above the identical drawing."""
         if isinstance(sources, (dict, list)) and not sources:
             return _engine.Wait(0.01)
-        animation = self.stage.transition(f"trees.{name}", source=sources, target=targets)
-        self._born.append(self.stage.mobject(f"trees.{name}.target"))
+        transition_id = f"trees.{name}"
+        animation = self.stage.transition(transition_id, source=sources, target=targets)
+        transition = self.stage.document.transition(transition_id)
+        self._born.append((self.stage.mobject(transition.target.entity), transition.source.entity, transition.target.entity))
         return animation
 
     def _copies(self, tower, keys):
@@ -193,7 +195,10 @@ class Beat5_DataTrees(_visuals.ClipScene):
 
     def _settle(self):
         """🧹 Drop the item tokens of a finished birth; the diagram leaves lie underneath."""
-        self.remove(*self._born)
+        self.remove(*(item for item, _, _ in self._born))
+        for _, source, target in self._born:
+            self.stage.unbind(source)
+            self.stage.unbind(target)
         self._born = []
 
     def _birth(self, name, tower, diagram):
@@ -485,11 +490,11 @@ class Beat5_DataTrees(_visuals.ClipScene):
         self._results = {"src": self._tree, "fl": flat_tree, "gr": graft_tree, "sm": simple_tree, "pm": storey_tree, "pt": tower_tree, "fp": flip_tree}
         dim = lambda color: _draft.mix(color, _draft.BACKGROUND, 0.5)
 
-        self._slots["tower"] = tower = self._tower(ring=False)
+        self._slots["tower"] = self._tower(ring=False)
         self._slots["pipe"] = pipe = self._pipe(None, None, rows=self._flat_rows(0))
         count_chip = self._say(self.tr(f"{width(total)} capsules", f"{width(total)} Kapseln"), (HEAD_X, HEAD_Y), color=INK, edge="l")
         self._slots["head"] = count_chip
-        self.step("hook", _engine.FadeIn(self._dock), _engine.FadeIn(tower), _engine.FadeIn(pipe), _engine.FadeIn(count_chip), seconds=1.4)
+        self.step("hook", _engine.FadeIn(self._dock), _engine.FadeIn(self._slots["tower"]), _engine.FadeIn(pipe), _engine.FadeIn(count_chip), seconds=1.4)
 
         frame = _engine.Rectangle(width=2.0, height=0.33, stroke_color=DATA, stroke_width=3, fill_opacity=0)
         rows21 = [("item", str(index), "Brep") for index in range(PROBE - 3, PROBE + 4)] + [("line", "", "...")]
@@ -503,8 +508,10 @@ class Beat5_DataTrees(_visuals.ClipScene):
         coloured = self._tower(tint=lambda key: TOWER_COLORS[key[1]], ring=False)
         birth = self._birth("birth-tree", coloured, full_diag)
         _release_tower(coloured)
+        del coloured
         self.step("tree", birth, self._swap("tower", self._tower(tint=lambda key: dim(TOWER_COLORS[key[1]]))), _engine.FadeOut(frame), _engine.FadeOut(question), self._swap("pipe", self._pipe(None, self._tree, count=2)), self._swap("head", self._head(self._count_text(self._tree))),
                   _engine.FadeIn(full_diag, lag_ratio=0.01), seconds=2.4)
+        del birth
         self._settle()
         self._slots["diag"] = full_diag
 
@@ -628,6 +635,7 @@ class Beat5_DataTrees(_visuals.ClipScene):
         letter_flight = self._fly("letters", {str(n): letters_row[n].copy().scale(3).move_to(self._centre(example_tower, segments[:n + 1])) for n in range(4)}, {str(n): letters_row[n].copy() for n in range(4)})
         self.step("mapper_example", letter_flight, self._swap("pipe", binding), self._swap("diag", self._diagram(self._tree, FULL, lit=[group21])), self._swap("tower", example_tower), self._swap("thread", self._thread(self._tree)),
                   self._swap("tags", self._chips((self.tr(f"tower {tower_key}, storey {segments[2]}: {width(eight)} capsules", f"Turm {tower_key}, Geschoss {segments[2]}: {width(eight)} Kapseln"), GOOD))), seconds=2.6)
+        del letter_flight
 
         map_pipe = self._pipe("Path Mapper", storey_tree, mapping="{A;B;C;D}(i)->{A;B;C}(i)")
         map_pipe.add(self._mapping("{A;B;C;D}(i)", "{A;B;C}(i)", (-3.1, 1.17)))

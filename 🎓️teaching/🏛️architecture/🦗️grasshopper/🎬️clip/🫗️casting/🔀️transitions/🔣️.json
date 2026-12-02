@@ -400,7 +400,7 @@
         "scenario": null
       },
       "relation": "one-to-one",
-      "recipe": "parts",
+      "recipe": "hull",
       "copy": false,
       "timing": {
         "duration": 1.4,
@@ -420,8 +420,7 @@
         "ghost": 0.0
       },
       "correspondence": {
-        "kind": "recipe",
-        "name": "auto"
+        "kind": "identity"
       }
     },
     {

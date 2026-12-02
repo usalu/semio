@@ -390,13 +390,27 @@ fn round_trip(base: &En1997Snapshot, mutation: &En1997Mutation) -> En1997Snapsho
     forward
 }
 
+/// 🧫️ One committed vector mutation per leaf kind (`🧪️tests/🧫️fixtures/🧬️mutations/<kind>/✅apply`): the carrier of every kind the hand-built samples do not cover.
+fn committed_vector_mutations() -> Vec<En1997Mutation> {
+    let root = semio_framework_test_fixtures::fixture_path!("../../../../🧪️tests/🧫️fixtures/🧬️mutations");
+    let mut kinds: Vec<_> = std::fs::read_dir(&root).expect("committed vector directory").map(|entry| entry.expect("vector kind").path()).collect();
+    kinds.sort();
+    kinds.iter().map(|kind| serde_json::from_str(&std::fs::read_to_string(kind.join("✅apply/🔣️.mutation.json")).expect("committed apply vector")).expect("committed vector decodes")).collect()
+}
+
+fn wire_kind(mutation: &En1997Mutation) -> String {
+    serde_json::to_value(mutation).expect("mutation encodes")["mutation"].as_str().expect("wire tag").to_owned()
+}
+
 #[semio_framework_async_macros::async_test]
 async fn every_variant_registers_an_approved_semantic_descriptor() {
-    for mutation in every_mutation() {
+    let mut covered = std::collections::BTreeSet::new();
+    for mutation in every_mutation().into_iter().chain(committed_vector_mutations()) {
         let descriptor = <En1997Mutation as protocol::SemanticMutation<En1997Snapshot>>::semantics(&mutation);
         assert!(protocol::is_approved_verb(descriptor.verb), "unapproved verb {:?} on {mutation:?}", descriptor.verb);
+        covered.insert(wire_kind(&mutation));
     }
-    assert_eq!(<En1997Mutation as protocol::SemanticMutation<En1997Snapshot>>::kinds().len(), every_mutation().len(), "kinds() must register exactly one descriptor per dispatch variant");
+    assert_eq!(<En1997Mutation as protocol::SemanticMutation<En1997Snapshot>>::kinds().len(), covered.len(), "kinds() must register exactly one descriptor per dispatch variant");
 }
 
 #[semio_framework_async_macros::async_test]

@@ -67,7 +67,7 @@ test("the tool finds its policy and schema in a checkout where the checkout of t
 test("a staged test file whose staged need its overlay cannot meet is not verified and never run, while the tool's own policy would have run it",async()=>{
  const row=cases[1]!,root=checkout("cli",row.staged),file="x/new.test.ts",written:string[]=[],notices:string[]=[];
  for(const table of policy.tables){mkdirSync(dirname(join(root,table.table)),{recursive:true});writeFileSync(join(root,table.table),JSON.stringify({version:1,suites:[{id:"staged",budgetMs:300000,typecheck:"none",files:["../x/other.test.ts"],platforms:["darwin","linux","win32"]}],codeSuites:[],helpers:[]}));}
- mkdirSync(join(root,"x"),{recursive:true});writeFileSync(join(root,file),'throw new Error("a staged file whose need is unmet must never run");\n');
+ mkdirSync(join(root,"x"),{recursive:true});writeFileSync(join(root,file),'import {test} from "bun:test";\nthrow new Error("a staged file whose need is unmet must never run");\n');
  const unmet=async()=>false,needs={platform:process.platform,present:async()=>[],provision:async()=>undefined,system:unmet,condition:unmet},run={needs};
  const code=await runTestFileCliV1(root,["--json","--",file],{SEMIO_TEST_FILE_OFFLOAD:"never"},line=>written.push(line),{directory:root,notice:line=>notices.push(line),run});
  expect(code,notices.join("\n")).toBe(0);

@@ -1,0 +1,152 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://semio.plugin/browser-transpile-receipt/v1",
+  "definitions": {
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "File": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "bytes"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[^/\\\\\\u0000]+(?:/[^/\\\\\\u0000]+)*$"
+        },
+        "sha256": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "schemaVersion",
+        "inputs",
+        "tools"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "transpile",
+            "optimize"
+          ]
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inputs": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/definitions/Sha256"
+          }
+        },
+        "tools": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        }
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "digest",
+        "files"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/definitions/Key"
+        },
+        "digest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/File"
+          }
+        }
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "profile",
+        "componentReceiptSha256",
+        "rawComponentSha256",
+        "strippedComponentSha256",
+        "transpile",
+        "optimized"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "profile": {
+          "enum": [
+            "release",
+            "prototype"
+          ]
+        },
+        "componentReceiptSha256": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "rawComponentSha256": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "strippedComponentSha256": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "transpile": {
+          "$ref": "#/definitions/Observation"
+        },
+        "optimized": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "core",
+              "observation"
+            ],
+            "properties": {
+              "core": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "observation": {
+                "$ref": "#/definitions/Observation"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

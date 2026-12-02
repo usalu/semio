@@ -125,7 +125,7 @@ async fn german_parametric_fire_requires_dedicated_annex_models() {
     for (id, basis) in [("en1991.1-2.gas-temperature", "Annex AA"), ("en1991.1-2.fire-load", "Annex BB")] {
         let check = find(&report, id);
         assert_eq!(check.status, CheckStatus::NotApplicable);
-        assert_eq!(check.clause.section, basis);
+        assert_eq!(check.clause.part, basis);
     }
 }
 

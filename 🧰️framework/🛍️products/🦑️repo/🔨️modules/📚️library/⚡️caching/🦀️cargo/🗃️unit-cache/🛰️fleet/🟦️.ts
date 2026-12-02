@@ -4,6 +4,7 @@ import {closeSync,existsSync,mkdirSync,openSync,readFileSync,readSync,realpathSy
 import {basename,dirname,join} from "node:path";
 import {differingComponentsV1,unitKeyComponentsV1,type RustcUnitV1,type unitKeyV1} from "../🔏️key/🟦️.ts";
 import {tryAcquireRemoteWaitV1} from "../🔒️lock/🟦️.ts";
+import {unitWaitDecisionV1} from "../🔒️lock/⚖️wait/🟦️.ts";
 import {decodeActionResultV1,parseRemoteUnitV1,type KeyComponentsV1} from "./📦️wire/🟦️.ts";
 import {type UnitEventV1} from "../💾️store/🟦️.ts";
 import {createFleetClientV1,readFleetSettingsV1,type FleetClientV1} from "./📡️client/🟦️.ts";
@@ -253,7 +254,9 @@ export async function obtainFleetUnitV1(unit:FleetUnitV1,event:(kind:UnitEventV1
    if(claim.state==="unavailable"&&claim.fault==="down"&&transient<policy.retries){transient++;await pause(policy.retryBackoffMilliseconds*transient);continue;}
    if(claim.state!=="held")return compile(claim.state==="full"?"claims-full":"claims-"+claim.fault);
    if(leave===undefined&&policy.maximumRemoteWaiters>0){const taken=tryAcquireRemoteWaitV1(unit.root,policy.maximumRemoteWaiters);if(taken===undefined){event("remote-skip",0,Date.now()-started,"waiters-full");return compile("waiters-full");}leave=()=>taken.release();}
-   if(limit===undefined){limit=Math.min(policy.maximumWaitMilliseconds,Math.max(policy.minimumWaitMilliseconds,policy.waitFactor*(claim.expectedMilliseconds??policy.defaultExpectedMilliseconds)));deadline=Date.now()+limit;}
+   const verdict=unitWaitDecisionV1({waitedMs:Date.now()-started,expectedMs:claim.expectedMilliseconds,ownCostMs:expected,holderExpectedMs:claim.expectedMilliseconds,limits:{minimumMilliseconds:policy.minimumWaitMilliseconds,maximumMilliseconds:policy.maximumWaitMilliseconds,factor:policy.waitFactor,defaultExpectedMilliseconds:policy.defaultExpectedMilliseconds}});
+   if(verdict.reason==="holder-slower-than-own"){event("remote-wait",0,Date.now()-started,"holder-slower-than-own: "+claim.by+" expects "+Math.round(claim.expectedMilliseconds!/1000)+" s, a compile here took "+Math.round(expected!/1000)+" s");return compile("holder-slower");}
+   if(limit===undefined){limit=verdict.boundMs;deadline=Date.now()+limit;}
    const remaining=deadline-Date.now();
    if(remaining<=0){event("remote-wait",0,Date.now()-started,"timeout");return compile("holder-slow");}
    const waited=await unit.client.await(unit.key,remaining);

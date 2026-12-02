@@ -1,0 +1,15 @@
+{
+  "pending": {
+    "retained": true,
+    "released": 0
+  },
+  "completed": {
+    "retained": false,
+    "released": 1
+  },
+  "host": {
+    "pendingReturned": 0,
+    "completedReturned": 1,
+    "retryPosted": 1
+  }
+}

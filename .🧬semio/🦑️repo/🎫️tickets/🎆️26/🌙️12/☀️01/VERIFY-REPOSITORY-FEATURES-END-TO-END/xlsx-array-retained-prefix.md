@@ -1,0 +1,12 @@
+# XLSX Array Retained Prefix Draft
+
+`xlsx-array-retained-prefix.rs` stages a reusable prefix against the current concrete cursor and preview APIs. It is intended as a child of the private `canonical_edit` module, where `ArrayCreationPreview` is accessible; it is not installed or compiled. Its input constructor accepts a Store-owned `Arc<XlsxSnapshot>` and owned fields, and does not establish that the caller actually obtained them from a Store read. Lookup and preview each execute one budgeted cursor turn, forward actual work and storage demands, transfer snapshot-bound worksheet authority, and quote cursor allocation retirement. Success returns a typed preview before calling the cold `prepared_diff` or `finish`.
+
+The test-first `xlsx-array-prefix-schedule-test.py` passed (one Python unittest). It is only an abstract ordering/cancellation schedule witness, not a test of the Rust draft, parity, a mounted host, or a third-party implementation. A Rust formatting check was cancelled while the repo tool registry waited for capacity; no Cargo build was run. No product file was changed.
+
+## Required work before integration
+
+- Connect the real Store-issued `ArtifactCommandSnapshotRead` and input transfer, prove the owner is the captured root, and retain/revalidate revision and operation identity. Copying, parsing and validation of command fields, including error precedence, require bounded quotes.
+- The draft exposes cursor release quotes but deliberately reports `PayloadRetirementRequired`: the preview API does not expose a complete incremental retirement contract for its owned creation/address/formula or snapshot. The sheet string, authority, input and owner also need quoted retirement. Error paths in `from_worksheet` and successful `into_prepared` currently drop owned values without such accounting; the draft is not safe to mount yet. Quote grants and enforce pending demand identity rather than relying on the caller to reserve exactly the last reported demand.
+- Retain and budget forward and inverse diff construction, recalculation, cache mutations, Store preflight and publication. Revalidate authority at publication and retain exact inverse/history invariants.
+- Compile within the owning crate, prove success/refusal and independent-reader parity, and use the proposed real mounted host to test cancellation at each phase, late turns, full quoted retirement, unchanged Store identity/revision/generation/history, and a subsequent edit across all profiles.

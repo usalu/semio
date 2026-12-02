@@ -10,8 +10,8 @@
  */
 import { ModelViewer, PRESETS, type BackendFactory, type CameraPreset, type ViewerStatus } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
 import type { Asset, FlowConditions, FlowField, FlowMarkDetail, Language, View } from "@teaching/staffage";
-import { VIEWS, authoredScales, modeOf } from "@teaching/staffage";
-import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
+import { VIEWS, authoredScales, evaluateDrawing, modeOf, modelNodePoseOf } from "@teaching/staffage";
+import { frameTime, type StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator, type Key } from "../../🌐️i18n/🟦️.ts";
 import { VIEW_NAMES } from "../../🗣️labels/🟦️.ts";
 import { PREPARE_PHASES, phaseStart, prepareModel, type PreparePhase } from "../🏭️prepare/🟦️.ts";
@@ -33,7 +33,7 @@ export type StageOptions = SpatialRequest & {
   readonly clock?: StaffageClock | null;
   readonly preset: CameraPresetName;
   readonly background?: string | null;
-  readonly toolbar?: boolean;
+  readonly toolbar?: boolean | "camera";
   readonly framed?: boolean;
   readonly reducedMotion?: boolean;
   readonly onPreset?: (preset: CameraPresetName) => void;
@@ -56,7 +56,7 @@ export const FLOW_FIT_MARGIN = 2.6;
 const flowing = (options: StageOptions): boolean => (options.flow?.length ?? 0) > 0 && flowsIn(options.asset, options.view);
 
 const STYLE = `
-.semio-stage{--semio-edge:var(--staffage-model-border,currentColor);position:relative;display:flex;flex-direction:column;gap:0;box-sizing:border-box;inline-size:100%;block-size:100%;min-block-size:var(--staffage-model-min-height,18rem);color:var(--staffage-model-foreground,inherit);font:inherit;font-size:.8125rem}
+.semio-stage{--semio-edge:var(--staffage-model-border,var(--border-normal-color,currentColor));--semio-active:var(--staffage-model-accent,var(--active-base,Highlight));position:relative;display:flex;flex-direction:column;gap:0;box-sizing:border-box;inline-size:100%;block-size:100%;min-block-size:var(--staffage-model-min-height,18rem);color:var(--staffage-model-foreground,inherit);font:inherit;font-size:.8125rem}
 .semio-stage *{box-sizing:border-box}
 .semio-stage[data-framed]{border:1px solid var(--semio-edge)}
 .semio-stage-row{display:flex;flex-wrap:wrap;align-items:stretch;clip-path:inset(1px 0 0 1px)}
@@ -67,16 +67,19 @@ const STYLE = `
 .semio-stage-group:empty{display:none}
 .semio-stage button{min-block-size:var(--staffage-model-target,1.75rem);min-inline-size:var(--staffage-model-target,1.75rem);padding:.125rem .625rem;background:var(--staffage-model-panel,transparent);color:inherit;font:inherit;cursor:pointer}
 .semio-stage-cell{display:flex;align-items:center;padding:.375rem .5rem;background:var(--staffage-model-panel,transparent)}
-.semio-stage button:hover{background:color-mix(in srgb,var(--staffage-model-accent,currentColor) 18%,transparent)}
+.semio-stage-bar[data-camera-only]>button{flex:0 0 max(2rem,var(--staffage-model-target,1.75rem))}
+.semio-stage-camera{display:flex;align-items:center;gap:.5rem;padding-inline:.625rem;min-block-size:var(--staffage-model-target,1.75rem);max-inline-size:100%}
+.semio-stage-camera select{color:inherit;background:var(--staffage-model-panel,transparent);border:0;font:inherit;min-inline-size:0;align-self:center}
+.semio-stage button:hover{background:color-mix(in srgb,var(--semio-active) 18%,transparent)}
 .semio-stage button[aria-disabled="true"]{opacity:.65;cursor:not-allowed}
-.semio-stage button[aria-pressed="true"]{background:var(--staffage-model-accent,Highlight);color:var(--staffage-model-accent-foreground,HighlightText);font-weight:600}
-.semio-stage button:focus-visible,.semio-stage canvas:focus-visible{outline:2px solid var(--staffage-model-focus,var(--staffage-model-accent,Highlight));outline-offset:-2px}
+.semio-stage button[aria-pressed="true"]{background:var(--semio-active);color:var(--staffage-model-accent-foreground,var(--active-foreground,HighlightText));font-weight:600}
+.semio-stage button:focus-visible,.semio-stage select:focus-visible,.semio-stage canvas:focus-visible{outline:2px solid var(--staffage-model-focus,var(--semio-active));outline-offset:-2px}
 .semio-stage-view{position:relative;flex:1 1 auto;min-block-size:12rem;background:var(--staffage-model-background,transparent)}
 .semio-stage[data-ground="transparent"] .semio-stage-view{background-color:#fff;background-image:conic-gradient(#c9c9c9 25%,transparent 0 50%,#c9c9c9 0 75%,transparent 0);background-size:16px 16px}
 .semio-stage canvas{display:block;inline-size:100%;block-size:100%;min-block-size:12rem;outline:none;--semio-viewer-background:var(--staffage-model-background,#f7f3e3)}
 .semio-stage-progress{align-items:stretch}
 .semio-stage-progress .semio-stage-cell:first-child{flex:1 1 8rem}
-.semio-stage-progress progress{flex:1 1 auto;min-inline-size:6rem;block-size:.5rem;accent-color:var(--staffage-model-accent,Highlight)}
+.semio-stage-progress progress{flex:1 1 auto;min-inline-size:6rem;block-size:.5rem;accent-color:var(--semio-active)}
 .semio-stage-notice b{display:block}
 .semio-stage-note{margin:0;padding:.375rem .5rem 0;font-size:.75rem;opacity:.85}
 .semio-stage [hidden]{display:none!important}
@@ -224,8 +227,8 @@ export class ModelStage {
     const next = { ...before, ...patch } as StageOptions;
     this.#options = next;
     if (next.clock !== before.clock) this.#bindClock(next.clock ?? null);
+    if (next.language !== before.language || next.asset !== before.asset || next.toolbar !== before.toolbar) this.#buildBar();
     if (next.language !== before.language || flowing(next) !== flowing(before)) {
-      if (next.language !== before.language) this.#buildBar();
       this.#mountViewer();
       this.#loaded = "";
       this.#requested = "";
@@ -291,8 +294,11 @@ export class ModelStage {
     this.#modes.setAttribute("aria-label", t("model.mode"));
     this.#modes.title = t("model.modeHelp");
     this.#hints.replaceChildren();
+    const cameraOnly = this.#options.toolbar === "camera";
+    const scales = cameraOnly ? [] : scaleChoices(this.#options.asset, this.#options.language);
+    const views = cameraOnly ? [] : VIEWS;
     this.#scales.replaceChildren(
-      ...scaleChoices(this.#options.asset, this.#options.language).map((choice) => {
+      ...scales.map((choice) => {
         const button = doc.createElement("button");
         button.type = "button";
         button.textContent = `1:${choice.scale}`;
@@ -313,7 +319,7 @@ export class ModelStage {
       }),
     );
     this.#modes.replaceChildren(
-      ...VIEWS.map((view) => {
+      ...views.map((view) => {
         const button = doc.createElement("button");
         button.type = "button";
         button.textContent = VIEW_NAMES[view][this.#options.language];
@@ -325,17 +331,36 @@ export class ModelStage {
       }),
     );
     this.#markChoices();
-    this.#presets.replaceChildren(
-      ...CAMERA_PRESETS.map((name) => {
-        const button = doc.createElement("button");
-        button.type = "button";
-        button.textContent = t(`model.camera.${name}` as Key);
-        button.setAttribute("data-preset", name);
-        button.setAttribute("aria-pressed", String(this.#shown === name));
-        button.addEventListener("click", () => this.#choose(name));
-        return button;
-      }),
-    );
+    if (cameraOnly) {
+      const field = doc.createElement("label");
+      field.className = "semio-stage-camera";
+      field.append(t("model.camera"));
+      const select = doc.createElement("select");
+      select.setAttribute("aria-label", t("model.camera"));
+      for (const name of ["free", ...CAMERA_PRESETS] as const) {
+        const option = doc.createElement("option");
+        option.value = name;
+        option.textContent = t(`model.camera.${name}` as Key);
+        option.disabled = name === "free";
+        select.append(option);
+      }
+      select.value = this.#shown ?? "free";
+      select.addEventListener("change", () => this.#choose(select.value as CameraPresetName));
+      field.append(select);
+      this.#presets.replaceChildren(field);
+    } else {
+      this.#presets.replaceChildren(
+        ...CAMERA_PRESETS.map((name) => {
+          const button = doc.createElement("button");
+          button.type = "button";
+          button.textContent = t(`model.camera.${name}` as Key);
+          button.setAttribute("data-preset", name);
+          button.setAttribute("aria-pressed", String(this.#shown === name));
+          button.addEventListener("click", () => this.#choose(name));
+          return button;
+        }),
+      );
+    }
     for (const old of this.#bar.querySelectorAll("[data-action]")) old.remove();
     const action = (name: "zoom-out" | "zoom-in" | "reset", label: string, text: string, run: () => void): void => {
       const button = doc.createElement("button");
@@ -415,6 +440,8 @@ export class ModelStage {
   }
 
   #markPresets(): void {
+    const select = this.#presets.querySelector("select");
+    if (select !== null) select.value = this.#shown ?? "free";
     for (const button of this.#presets.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.getAttribute("data-preset") === this.#shown));
   }
 
@@ -427,12 +454,13 @@ export class ModelStage {
 
   #timeS(): number {
     const clock = this.#clock;
-    if (clock !== null) return clock.state.frame / clock.state.fps;
+    if (clock !== null) return frameTime(clock.state);
     return this.#options.query.kind === "clip" ? this.#options.query.timeS : 0;
   }
 
   #tick(): void {
     if (this.#disposed || !this.#ready || this.#viewer === null || this.#options.query.kind !== "clip") return;
+    this.#viewer.setLoop(this.#clock?.state.loop ?? null);
     this.#viewer.seek(this.#timeS());
     if (this.#clock?.state.playing !== true) this.#refresh();
   }
@@ -478,6 +506,17 @@ export class ModelStage {
       fallback: true,
       background: null,
       autoplay: false,
+      frameAnimation: true,
+      framingTimes: (id) => {
+        const clip = this.#options.asset.clips.find(candidate => candidate.id === id);
+        return clip === undefined ? [] : [...clip.keys, ...clip.events].map(({ t }) => t);
+      },
+      sampleNodes: (animation, timeS, model) => {
+        const { asset, query } = this.#options;
+        const motion = asset.thermal.respiration?.motion;
+        if (asset.id !== model || !motion?.length || !asset.clips.some(clip => clip.id === animation && clip.loop)) return undefined;
+        return modelNodePoseOf(evaluateDrawing(asset, { kind: "clip", clip: animation, timeS, ...(query.kind === "clip" && query.space === "world" ? { space: query.space } : {}) }));
+      },
       ...(flowing(options) ? { fitMargin: FLOW_FIT_MARGIN } : {}),
       preset: this.#shown ?? options.preset,
       ...(options.reducedMotion === undefined ? {} : { reducedMotion: options.reducedMotion }),
@@ -535,7 +574,7 @@ export class ModelStage {
       this.#flow = null;
       return;
     }
-    const flowOptions = { asset: options.asset, query: options.query, environment: options.environment ?? options.asset.thermal.environment, conditions: options.flowConditions ?? {}, detail: options.flowDetail ?? {}, clock: this.#clock, layers, theme: options.theme ?? "light", range: options.range ?? ({ mode: "auto" } as const), scale: options.scale, language: options.language, projection: () => this.#projection(), ...(options.onFlow === undefined ? {} : { onFlow: options.onFlow }) };
+    const flowOptions = { asset: options.asset, query: options.query, environment: options.environment ?? options.asset.thermal.environment, conditions: options.flowConditions ?? {}, detail: options.flowDetail ?? {}, clock: this.#clock, clipFrameTime: frameTime, layers, theme: options.theme ?? "light", range: options.range ?? ({ mode: "auto" } as const), scale: options.scale, language: options.language, projection: () => this.#projection(), ...(options.onFlow === undefined ? {} : { onFlow: options.onFlow }) };
     if (this.#flow === null) this.#flow = new FlowStage(this.#view, flowOptions);
     else this.#flow.update(flowOptions);
 
@@ -662,14 +701,15 @@ export class ModelStage {
       const query = options.query;
       const selection = query.kind === "pose" ? `pose:${query.pose}` : query.kind === "clip" ? `clip:${query.clip}` : "";
       if (force || selection !== this.#selection) {
-        if (query.kind === "pose") viewer.setPose(query.pose);
-        else if (query.kind === "clip") {
+        if (query.kind === "pose") {
+          viewer.setPose(query.pose);
+          viewer.fit(false);
+        } else if (query.kind === "clip") {
           viewer.setAnimation(query.clip, this.#timeS());
           viewer.setLoop(this.#clock?.state.loop ?? null);
         }
         this.#selection = selection;
       }
-      if (force || selection !== this.#selection || options.query.kind !== "clip") viewer.setFollow(query.kind === "clip" ? "bounds" : "off");
       if (query.kind === "clip") viewer.seek(this.#timeS());
       if (force || options.preset !== this.#wanted) {
         this.#wanted = options.preset;
@@ -707,6 +747,7 @@ export class ModelStage {
       this.#progressText.textContent = `${this.#message === "" ? t("model.progress") : this.#message} · ${t("model.progressValue", { percent })}`;
     }
     this.#bar.hidden = options.toolbar === false;
+    this.#bar.toggleAttribute("data-camera-only", options.toolbar === "camera");
     this.#root.toggleAttribute("data-framed", options.framed !== false);
     this.#notice.hidden = phase === "preparing" || phase === "ready" || phase === "idle";
     const noticeKey = `${phase}|${this.#message}|${options.language}`;

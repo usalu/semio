@@ -89,7 +89,7 @@ pub(super) fn writer_context_menu_items(registry: &AppActionRegistry, text: Opti
             }
         })
         .group("transform", |m| {
-            let m = m.action("formatDocument");
+            let m = m.command("formatDocument");
             if can_rename {
                 m.action("commitRename")
             } else {

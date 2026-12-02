@@ -348,7 +348,7 @@ impl En1998Snapshot {
             content_qk_n: 4.0e6,
             content_category: ImposedCategory::E,
             filling_ratio: 0.85,
-            n_rd_n: 2.0e6,
+            n_rd_n: 5.0e6,
             v_rd_n: 1.5e6,
             q_nominal: 1.2,
         }];

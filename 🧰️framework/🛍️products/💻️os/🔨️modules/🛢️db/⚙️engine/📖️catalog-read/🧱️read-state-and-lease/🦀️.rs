@@ -83,7 +83,7 @@ impl DatabaseCatalogReadPhase {
     }
 }
 
-pub(super) struct DatabaseCatalogReadState {
+pub struct DatabaseCatalogReadState {
     pub pool: Arc<WorkerPool>,
     pub _pool_use: Arc<WorkerPoolUse>,
     pub slot: usize,
